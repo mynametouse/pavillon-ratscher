@@ -33,6 +33,7 @@ Entwürfe vergleichen**. Konzept und Reihenfolge der Pakete: Projektdokument `cl
   Strg+Z wieder weg: Saunaplatz, Gemüsegarten (mit Wassertank), Feierabendplatz, Orangerie mit Terrasse, Holz und Geräte,
   Blumenwiese mit Teich (Sitzplatz an einem Ende, Teich mit Bank am anderen). Jede
   steht für sich ohne Warnung (Abstände, Funkenflug, Sonne – per Test gesichert); was der Platz im Garten dazu sagt, zeigt der Berater.
+  Gleich danach zeigt „3D“ die Gruppe aus der Nähe, „Begehen“ stellt die Figur elf Meter vor ihre Front (V20i).
 - Über dem Katalog wählen Knöpfe die Gruppe: Alles, Vorlagen, Häuser, Sauna, Glashäuser, Offen, Ausstattung, Flächen. Karte antippen, dann in den Plan tippen – der Bau steht sofort im 3D-Garten. Vor Ort
   (Ansicht „Begehen“): „Hier setzen“ stellt ihn einige Schritte vor die Figur, die Front zu ihr.
 - **Heranholen** (V20f, in den Eigenschaften): holt den Plan nah an das gewählte Teil; „Plan“ in der Leiste zeigt wieder den ganzen
@@ -162,6 +163,7 @@ Ereignisse: `gbau:modus { on }`, `gbau:geaendert { n }`. `window`: `GBAU`, `GB3D
 | V20f | 03:49 | Gartenteich, acht weitere Dinge, „Heranholen“ |
 | V20g | 04:07 | Entwürfe im Vergleich, Hecken und Zäune mit Grenzabstand nach ThürNRG |
 | V20h | 04:21 | drei Schritte zum Einstieg, Leiste frei in der 3D-Ansicht |
+| V20i | 04:5x | nach einer Vorlage zeigen „3D“ und „Begehen“ das eben Gesetzte aus der Nähe |
 
 **Was die Tests hier nicht sehen:** Falkos Laptop und iPhone (Bildrate mit vielen Dingen im Garten – jedes Ding kostet 2 bis 20
 Zeichenaufrufe), die Bedienung mit dem Finger, echte Preise. Kosten sind grobe Richtwerte, der Berater ist unverbindlich.
