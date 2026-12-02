@@ -147,6 +147,10 @@ export const GBLISTE = (() => {
         ['Insektenhotel', 25, false],
         ['Teichfolie', 11, false],
         ['Wasserpflanzen', 70, false],
+        ['Heckenpflanzen', 3.2, false],
+        ['Wildsträucher', 14, false],
+        ['Staketen', 0.9, true],
+        ['Einschlaghülsen', 9, false],
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }
@@ -202,11 +206,13 @@ export const GBLISTE = (() => {
         S = summe(B),
         f = B.facts;
       L.push(
-        f.flaeche
-          ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, ${de(B.o.w * B.o.d)} m²`
-          : f.klein
-            ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Höhe ${de(f.first, 2)} m`
-            : `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Wandhöhe ${de(B.o.h, 2)} m, First ${de(f.first, 2)} m, Grundfläche ${de(f.grund)} m²`
+        f.linie
+          ? `${f.name}: ${de(B.o.w)} m lang, ${de(B.o.h, 2)} m hoch`
+          : f.flaeche
+            ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, ${de(B.o.w * B.o.d)} m²`
+            : f.klein
+              ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Höhe ${de(f.first, 2)} m`
+              : `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Wandhöhe ${de(B.o.h, 2)} m, First ${de(f.first, 2)} m, Grundfläche ${de(f.grund)} m²`
       );
       if (R.holz.length) L.push('  Konstruktionsholz (Querschnitt in cm, Länge in m)');
       let kat = '';

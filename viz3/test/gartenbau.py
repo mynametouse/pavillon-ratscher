@@ -175,6 +175,15 @@ with lib.browser() as b:
         ck('drafts: A copied to B and changed there, C empty, A as it was; the garden shows the draft chosen',
            okc and stB == {'cur': 'B', 'n': nA - 1, 'live': nA - 1, 'pressed': 'B'} and stC == {'cur': 'C', 'n': 0, 'live': 0} and stA['cur'] == 'A' and stA['n'] == nA and stA['live'] == nA
            and stA['chips'] == ['A' + str(nA), 'B' + str(nA - 1), 'C'], json.dumps([stB, stC, stA]))
+        # the drafts side by side in the list tab
+        E("GBAU.select(0); GBAU.ui.tab = 'listen'; GBAU.select(0)")
+        steps(2)
+        vg = J("""(() => { const t = document.querySelector('#gbau .gb-vgl'); if (!t) return null; const rows = [...t.querySelectorAll('tr')].map(r => [...r.children].map(c => c.textContent.trim()));
+          return { rows: rows.length, head: rows[0], teile: rows[1], cur: t.querySelectorAll('td.cur').length, euro: rows[4].filter(c => c.includes('€')).length }; })()""")
+        ck('the drafts side by side: parts, buildings, timber, cost and warnings of A, B and C in one table',
+           bool(vg) and vg['rows'] == 8 and vg['head'][1:] == ['A', 'B', 'C'] and vg['teile'] == ['Teile', str(nA), str(nA - 1), '–'] and vg['cur'] == 8 and vg['euro'] == 2,
+           json.dumps(vg, ensure_ascii=False))
+        page_shot('k_vergleich')
         # the dimensioned plan for printing
         E("GBAU.recheck()")
         mp = E("GBAU.massplan()")
@@ -254,6 +263,19 @@ with lib.browser() as b:
         steps(3)
         time.sleep(0.3)
         steps(3)
+        # a hedge half a metre inside the boundary: the neighbour law asks for 0.75 m at 1.6 m height; it stops the walker
+        hk = E("""(() => { const g = GPLAN.site().boundary; let best = null; for (let i = 0; i < g.length; i++) { const p = g[i], q = g[(i + 1) % g.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+          if (!best || L > best.L) best = { L, p, q }; } const m = [(best.p[0] + best.q[0]) / 2, (best.p[1] + best.q[1]) / 2], n = [-(best.q[1] - best.p[1]) / best.L, (best.q[0] - best.p[0]) / best.L];
+          let c = [m[0] + n[0] * 0.5, m[1] + n[1] * 0.5]; if (!GBREGELN.inP(c, g)) c = [m[0] - n[0] * 0.5, m[1] - n[1] * 0.5];
+          return GBAU.add('hecke', c[0], c[1], { az: ((Math.atan2(best.q[0] - best.p[0], best.q[1] - best.p[1]) * 180) / Math.PI + 360) % 360 }); })()""")
+        steps(4)
+        time.sleep(0.3)
+        E("GBAU.recheck()")
+        st = J(f"""(() => {{ const w = GBAU.warnings.find(w => w.id === {hk} && w.k === 'hecke-grenze') || {{}}, L = GB3D.LIVE.get({hk});
+          return {{ lvl: w.lvl, text: w.text, law: /§ 45/.test(w.grund || ''), cols: L.B.cols.length, own: !!L.own, hin: !!document.querySelector('#gbau [data-num=h]'), gr: document.querySelectorAll('#gbau [data-gr]').length }}; }})()""")
+        ck('a hedge half a metre from the boundary: a warning with the distance the neighbour law asks for at its height; it lies on the ground and stops the walker; its height can be set',
+           st['lvl'] == 'warn' and '0,75 m' in (st['text'] or '') and st['law'] and st['cols'] == 1 and st['own'] and st['hin'] and st['gr'] == 3, json.dumps(st, ensure_ascii=False))
+        E(f"GBAU.remove({hk})")
         E(f"GBAU.remove({tp}); GBAU.remove({gm}); GBAU.remove({rs})")
         steps(3)
         # an empty draft: the outline follows the pointer before the first thing is set (a real mouse over the plan)

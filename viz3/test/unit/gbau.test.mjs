@@ -9,7 +9,7 @@ import { GBLISTE } from '../../src/gbau/gb_liste.js';
 const nums = p => (p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : [...p.c, p.r, p.len ?? 1]);
 
 test('every type builds: finite parts inside its envelope, colliders, a list, facts', () => {
-  assert.ok(GBKAT.TYPEN.length >= 36);
+  assert.ok(GBKAT.TYPEN.length >= 40);
   assert.equal(new Set(GBKAT.TYPEN.map(T => T.id)).size, GBKAT.TYPEN.length);
   for (const T of GBKAT.TYPEN) {
     const B = GBBAU.build(T.id, {}),
@@ -30,7 +30,7 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
     assert.ok(B.list.length > (T.fl ? 0 : klein ? 1 : 4), T.id + ' list');
     assert.equal(!!B.foot.drape, !!T.fl, T.id + ' areas follow the ground, nothing else does');
     assert.equal(f.klein, klein);
-    if (klein) assert.ok(!f.geschlossen && !B.doors.length && f.dach === 0 && f.first <= 2.3, T.id + ' small thing ' + JSON.stringify(f));
+    if (klein) assert.ok(!f.geschlossen && !B.doors.length && f.dach === 0 && f.first <= 3.5, T.id + ' small thing ' + JSON.stringify(f));
     if (T.kind === 'haus') {
       assert.ok(B.doors.length >= 1 && B.walks.length >= 2 && f.innen > 0 && f.raum > 0, T.id + ' house');
       // the door's gap in the front wall's colliders: no collider covers the middle of the door at the wall line
@@ -178,10 +178,10 @@ test('areas and beds: lying on the ground, their list, the practice of gardening
   // surfaces are cut into cells (to follow the ground), nothing stands in the walker's way, a meadow keeps its grass
   for (const T of GBKAT.TYPEN.filter(T => T.fl)) {
     const B = GBBAU.build(T.id, {});
-    assert.ok(B.facts.flaeche && B.facts.klein && !B.cols.length && !B.walks.length && B.facts.first <= 1.4, T.id);
-    assert.equal(B.foot.bare, T.id !== 'wiese', T.id + ' lawn below');
+    assert.ok(B.facts.flaeche && B.facts.klein && !B.walks.length && (B.facts.linie ? B.cols.length === 1 : !B.cols.length && B.facts.first <= 1.4), T.id);
+    assert.equal(B.foot.bare, !['wiese', 'zaun', 'sichtschutz'].includes(T.id), T.id + ' lawn below');
     if (T.id === 'teich') assert.ok(B.parts.filter(p => p.m === 'w_wasser').length === 3 && B.extra.teich > 2000, 'the pond: three discs of level water');
-    assert.ok(T.id === 'wiese' || T.id === 'teich' || B.parts.some(p => p.t === 'plane' && p.cell <= 0.5), T.id + ' surface');
+    assert.ok(['wiese', 'teich', 'zaun', 'sichtschutz'].includes(T.id) || B.parts.some(p => p.t === 'plane' && p.cell <= 0.5), T.id + ' surface');
     assert.ok(GBLISTE.summe(B).alles > 0, T.id + ' cost');
   }
   // the same bed twice is the same bed (no random numbers), a larger one has more plants
@@ -234,4 +234,27 @@ test('more small things: tank, bench, swing, sandbox, rose arch, cold frame, gri
   W = GBREGELN.check([it(1, 'teich', 0, 0)], site, { plants: [{ x: 1, y: 0, r: 3, tree: true, name: 'Walnuss' }] });
   assert.deepEqual(ks(W), ['teich', 'teich-laub']);
   assert.ok(/3600 Liter/.test(W[0].text));
+});
+
+test('hedges and fences: the neighbour law for hedges by their height, measured from the middle', () => {
+  const site = { boundary: [[-20, -20], [20, -20], [20, 20], [-20, 20]], buildings: [], paths: [], brook: (x, y) => Math.abs(y - 60), wet: 6 };
+  const it = (id, typ, x, y, o = {}, az = 90) => ({ id, typ, x, y, az, B: GBBAU.build(typ, o) }); // az 90: lying east–west, along the south boundary
+  const hg = (y, h) => GBREGELN.check([it(1, 'hecke', 0, y, { h })], site, {}).filter(w => w.k === 'hecke-grenze').map(w => w.lvl)[0];
+  // 1.6 m high: 0.75 m from the middle – 0.5 m is too near, 1 m is enough (a hint: twice beside a field), 2 m is no matter
+  assert.equal(hg(-19.5, 1.6), 'warn');
+  assert.equal(hg(-19, 1.6), 'hint');
+  assert.equal(hg(-18, 1.6), undefined);
+  // 1 m high: 0.25 m; 3 m high: 1.75 m
+  assert.equal(hg(-19.7, 1), 'hint');
+  assert.equal(hg(-19.8, 1), 'warn');
+  assert.equal(hg(-18.5, 3), 'warn');
+  const W = GBREGELN.check([it(1, 'hecke', 0, -19.5, { h: 1.6 })], site, {});
+  assert.ok(/0,75 m/.test(W.find(w => w.k === 'hecke-grenze').text) && /§ 45/.test(W.find(w => w.k === 'hecke-grenze').grund) && W.some(w => w.k === 'hecke' && /§ 39/.test(w.grund)));
+  // a wild hedge: taller, its shrubs counted; fences give a tip; all four stop the walker and lie on the ground
+  const H = GBBAU.build('wildhecke', {}),
+    Z = GBBAU.build('zaun', { w: 10 });
+  assert.ok(H.facts.linie && H.cols.length === 1 && H.list.find(e => /Wildsträucher/.test(e.bez)).m2 === 7);
+  assert.ok(Z.list.find(e => e.bez === 'Zaunpfosten').n === 7 && Z.foot.drape && GBLISTE.summe(Z).eigen < GBLISTE.summe(Z).alles);
+  assert.deepEqual(GBREGELN.check([it(1, 'zaun', 0, 0), it(2, 'sichtschutz', 0, 5)], site, {}).map(w => [w.k, w.lvl]), [['zaun', 'tipp'], ['zaun', 'tipp']]);
+  assert.ok(/Schnitthecke: 6,0 m lang, 1,60 m hoch/.test(GBLISTE.text([{ B: GBBAU.build('hecke', {}) }], { datum: 'x' })));
 });

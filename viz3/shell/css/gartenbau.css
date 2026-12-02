@@ -95,3 +95,11 @@ body[data-gbkat="bauten"] #gplan{display:none!important}
 #gbau .gb-grp button{font:inherit;font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:inherit;cursor:pointer}
 #gbau .gb-grp button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 #gbau .gb-warns li.lv-hint b{color:#a07a00}
+#gbau .gb-vgl{width:100%;border-collapse:collapse;margin:2px 0 10px;font-size:12.5px}
+#gbau .gb-vgl th{text-align:left;font-weight:500;color:var(--muted);padding:3px 4px}
+#gbau .gb-vgl td{text-align:right;padding:3px 6px;border-left:1px solid var(--line);font-variant-numeric:tabular-nums}
+#gbau .gb-vgl td.cur{background:var(--plate)}
+#gbau .gb-vgl tr+tr th,#gbau .gb-vgl tr+tr td{border-top:1px solid var(--line)}
+#gbau .gb-vgl button{font:600 12px var(--f-body);border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:2px 9px;cursor:pointer;color:inherit}
+#gbau .gb-vgl button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#gbau .gb-vgl b.bad{color:#d9534f}

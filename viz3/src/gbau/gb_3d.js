@@ -85,6 +85,8 @@ export const GB3D = (() => {
     bl_rot: () => P(0xd8402f, { roughness: 0.8 }),
     bl_rosa: () => P(0xe58fb0, { roughness: 0.8 }),
     tank: () => P(0xe6ebe8, { roughness: 0.45 }),
+    hecke1: () => P(0x3d6a32, { roughness: 1 }),
+    hecke2: () => P(0x467538, { roughness: 1 }),
     trimw: () => P(0xf1efe8, { roughness: 0.6 }),
     klinker: () => P(0x9a5544, { roughness: 0.9 }),
     sand: () => P(0xd9c79a, { roughness: 1 }),
