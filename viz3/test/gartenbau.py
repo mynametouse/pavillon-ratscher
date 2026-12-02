@@ -1,7 +1,8 @@
 # feat/gartenbau: the mode „Garten & Bau planen“ (gbau/gb_modus.js). Nothing at the start; the mode with its bar and panel over the plan
 # view; a garden hut chosen in the catalogue and set; its options change plan and 3D garden; walls stop the walker, the door opens; the
 # adviser (boundary, stove, building law); the timber list with a rough cost; the views Plan, 3D, Begehen; undo; the plan survives a
-# reload and stands in the garden without the mode. Pictures in out/gartenbau/ (page pictures *.png with the panel, 3D pictures *.jpg).
+# reload and stands in the garden without the mode; small things of the garden (raised bed, hot tub); drafts A, B, C; the dimensioned
+# plan for printing. Pictures in out/gartenbau/ (page pictures *.png with the panel, 3D pictures *.jpg).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 8965 --serve gartenbau
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -44,7 +45,7 @@ with lib.browser() as b:
           cards: document.querySelectorAll('#gbau .gb-card').length, groups: document.querySelectorAll('#gbau h4').length, kat: document.body.dataset.gbkat,
           gplanHidden: !document.getElementById('gplan') || getComputedStyle(document.getElementById('gplan')).display === 'none' })""")
         ck('the mode: bar and panel over the plan view, the catalogue with all types in groups, the plants\' panel out of the way',
-           st['on'] and st['mode'] == 'top' and st['bar'] and st['panel'] and st['cards'] >= 13 and st['groups'] >= 4 and st['kat'] == 'bauten' and st['gplanHidden'], json.dumps(st))
+           st['on'] and st['mode'] == 'top' and st['bar'] and st['panel'] and st['cards'] >= 19 and st['groups'] >= 5 and st['kat'] == 'bauten' and st['gplanHidden'], json.dumps(st))
         page_shot('a_katalog')
         # choose in the catalogue (a click), set it (API – the tap in the plan goes through world/siteplan.js)
         E("document.querySelector('#gbau .gb-card[data-arm=laube]').click()")
@@ -131,23 +132,81 @@ with lib.browser() as b:
         E("GBAU.undo()")
         steps(3)
         ck('undo brings a removed building back', n1 == 1 and E("GBAU.state.items.length") == 2 and E("GB3D.S.n") == 2, str(n1))
+        # small things of the garden: a raised bed lying north–south, a hot tub – in the plan without a roof line, few options, their own advice
+        hb = E("GBAU.add('hochbeet', -3, -24, { az: 0 })")
+        bz = E("GBAU.add('badezuber', 9, -21, {})")
+        steps(6)
+        time.sleep(0.3)
+        E("GBAU.recheck()")
+        E(f"GBAU.select({hb})")
+        steps(3)
+        st = J(f"""(() => {{ const W = GBAU.warnings, i = GB3D.info({hb}), z = GB3D.info({bz}); return {{ tris: i.tris, ztris: z.tris, first: i.facts.first,
+          klein: document.querySelectorAll('#topsvg .gb-f.klein').length, roofs: document.querySelectorAll('#topsvg .gb-roof').length, n: GBAU.state.items.length,
+          dach: !!document.querySelector('#gbau [data-set=dach]'), tuer: !!document.querySelector('#gbau [data-set=tuer]'), h: !!document.querySelector('#gbau [data-num=h]'),
+          name: (document.querySelector('#gbau .gb-selh b') || {{}}).textContent, cards: document.querySelectorAll('#gbau .gb-card').length,
+          beet: (W.find(w => w.id === {hb} && w.k === 'beet-sonne') || {{}}).lvl, zuber: W.some(w => w.id === {bz} && w.k === 'zuber-wasser'),
+          permit: W.filter(w => w.k === 'aussenbereich').map(w => w.text)[0] }}; }})()""")
+        txt = E("GBAU.listText()")
+        ck('small things: a raised bed and a hot tub stand in the garden, drawn without a roof line, with size options only, their own advice and list rows; they need no permit',
+           st['tris'] > 300 and st['ztris'] > 300 and st['klein'] == 2 and st['roofs'] == st['n'] - 2 and not st['dach'] and not st['tuer'] and st['h'] and st['name'] == 'Hochbeet'
+           and st['beet'] == 'gut' and st['zuber'] and 'die 2 geplanten' in (st['permit'] or '') and 'Lärchenbohlen' in txt and 'Badefass' in txt, json.dumps(st, ensure_ascii=False))
+        page_shot('i_hochbeet')
+        E(f"GBAU.select({bz}); GBAU.view('3d')")
+        steps(10)
+        time.sleep(0.4)
+        steps(3)
+        lib.shot(pg, OUT, 'j_badezuber')
+        E("GBAU.view('plan')")
+        steps(6)
+        # drafts A, B, C: a copy into B, B changed, A untouched; the garden shows the draft chosen
+        nA = E("GBAU.state.items.length")
+        okc = E("GBAU.draftCopy('B')")
+        E("document.querySelector('#gbau .gb-entw [data-entw=B]').click()")
+        steps(4)
+        E(f"GBAU.remove({bz})")
+        steps(3)
+        stB = J("({ cur: GBAU.state.entw.cur, n: GBAU.state.items.length, live: GB3D.S.n, pressed: document.querySelector('#gbau .gb-entw [aria-pressed=true]').dataset.entw })")
+        E("GBAU.draft('C')")
+        steps(3)
+        stC = J("({ cur: GBAU.state.entw.cur, n: GBAU.state.items.length, live: GB3D.S.n })")
+        E("GBAU.draft('A')")
+        steps(4)
+        stA = J("({ cur: GBAU.state.entw.cur, n: GBAU.state.items.length, live: GB3D.S.n, chips: [...document.querySelectorAll('#gbau .gb-entw [data-entw]')].map(b => b.textContent) })")
+        ck('drafts: A copied to B and changed there, C empty, A as it was; the garden shows the draft chosen',
+           okc and stB == {'cur': 'B', 'n': nA - 1, 'live': nA - 1, 'pressed': 'B'} and stC == {'cur': 'C', 'n': 0, 'live': 0} and stA['cur'] == 'A' and stA['n'] == nA and stA['live'] == nA
+           and stA['chips'] == ['A' + str(nA), 'B' + str(nA - 1), 'C'], json.dumps([stB, stC, stA]))
+        # the dimensioned plan for printing
+        E("GBAU.recheck()")
+        mp = E("GBAU.massplan()")
+        ck('the dimensioned plan: boundary, every planned thing with its number, sizes and distance to the boundary, a table with cost, the print button',
+           mp.count('class="neu') == nA and mp.count('class="mass"') == nA and '<svg' in mp and 'Entwurf A' in mp and mp.count('<tr>') == nA + 1 and 'Hochbeet' in mp and 'Saunahaus' in mp
+           and 'onclick="print()"' in mp and 'zur Grenze' in mp and '€' in mp, mp[:200])
+        open(os.path.join(OUT, 'massplan.html'), 'w', encoding='utf-8').write(mp)
+        pp = b.new_page(viewport={'width': 1000, 'height': 1300})
+        pp.set_content(mp)
+        pp.screenshot(path=os.path.join(OUT, 'k_massplan.png'), full_page=True)
+        pp.close()
+        print('shot k_massplan', flush=True)
+        E("GBAU.select(0); GBAU.ui.tab = 'katalog'; GBAU.select(0)")
+        E("document.querySelector('#gbau .gb-body').scrollTop = 99999")
+        page_shot('l_katalog_unten')
         progs1 = E("(GAME.R.info.programs || []).length")
         print('programs', progs0, '->', progs1, 'draw', J("GB3D.S"), flush=True)
         E("GBAU.exit()")
         steps(4)
         ck('leaving the mode: bar and panel gone, the buildings stay in the garden',
-           E("document.getElementById('gbbar').hidden && document.getElementById('gbau').hidden && !GBAU.on") and E("GB3D.S.n") == 2, '')
+           E("document.getElementById('gbbar').hidden && document.getElementById('gbau').hidden && !GBAU.on") and E("GB3D.S.n") == 4, '')
         pg.reload()
         lib.boot(pg, port)
         steps(10)
         for i in range(20):
-            if E("GB3D.S.n") == 2:
+            if E("GB3D.S.n") == 4:
                 break
             steps(4)
             time.sleep(0.3)
-        st = J("({ n: GB3D.S.n, items: GBAU.state.items.length, on: GBAU.on, panel: !!document.getElementById('gbau') })")
-        ck('after a reload the planned buildings stand in the garden – without the mode, without its panel',
-           st['n'] == 2 and st['items'] == 2 and not st['on'] and not st['panel'], json.dumps(st))
+        st = J("({ n: GB3D.S.n, items: GBAU.state.items.length, on: GBAU.on, panel: !!document.getElementById('gbau'), cur: GBAU.state.entw.cur, b: (GBAU.state.entw.rest.B || { items: [] }).items.length })")
+        ck('after a reload the planned buildings stand in the garden – without the mode, without its panel; the drafts are kept',
+           st['n'] == 4 and st['items'] == 4 and not st['on'] and not st['panel'] and st['cur'] == 'A' and st['b'] == 3, json.dumps(st))
         E("GBAU.state.items.slice().forEach(i => GBAU.remove(i.id))")
     except Exception as ex:
         ck('section ran: gartenbau', False, repr(ex)[:400])

@@ -63,6 +63,10 @@ export const GB3D = (() => {
     lampe: () => P(0xffe2a8, { emissive: 0xffb866, emissiveIntensity: 0.5, roughness: 0.5 }),
     tonne: () => P(0x2f4a3a, { roughness: 0.6 }),
     reifen: () => SM.tyre,
+    laub: () => P(0x7a5a34, { roughness: 1 }),
+    asche: () => P(0x4a4641, { roughness: 1 }),
+    wasser: () => P(0x2f6f78, { roughness: 0.08, metalness: 0.1 }),
+    sack: () => P(0x18181a, { roughness: 0.5 }),
   };
   function mat(key, o) {
     const F = GBKAT.FARBEN.find(f => f.id === o.farbe) || GBKAT.FARBEN[0];

@@ -9,12 +9,13 @@ import { GBLISTE } from '../../src/gbau/gb_liste.js';
 const nums = p => (p.t === 'box' ? p.a : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : [...p.c, p.r, p.len ?? 1]);
 
 test('every type builds: finite parts inside its envelope, colliders, a list, facts', () => {
-  assert.ok(GBKAT.TYPEN.length >= 13);
+  assert.ok(GBKAT.TYPEN.length >= 19);
   for (const T of GBKAT.TYPEN) {
     const B = GBBAU.build(T.id, {}),
       o = B.o,
       f = B.facts;
-    assert.ok(B.parts.length > 30, T.id + ' parts');
+    const klein = T.kind === 'klein';
+    assert.ok(B.parts.length > (klein ? 12 : 30), T.id + ' parts');
     for (const p of B.parts) assert.ok(nums(p).every(Number.isFinite), T.id + ' finite ' + JSON.stringify(p).slice(0, 120));
     // nothing far outside: footprint plus overhang, porch and the rain barrel; nothing above the ridge but the sauna's flue
     const lim = Math.max(o.w, o.d) / 2 + (o.veranda || 0) + o.ueb + 1.2;
@@ -23,9 +24,11 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
         assert.ok(p.a[0] >= -lim && p.a[1] <= lim && p.a[2] >= -lim && p.a[3] <= lim, T.id + ' inside ' + p.m + ' ' + p.a);
         assert.ok(p.a[5] <= f.first + 0.25 && p.a[4] >= -0.06, T.id + ' height ' + p.m + ' ' + p.a);
       }
-    assert.ok(B.cols.length >= 4 && B.cols.every(c => c[1] > c[0] && c[3] > c[2] && c[5] > c[4]), T.id + ' colliders');
+    assert.ok(B.cols.length >= (klein ? 1 : 4) && B.cols.every(c => c[1] > c[0] && c[3] > c[2] && c[5] > c[4]), T.id + ' colliders');
     assert.ok(f.first > f.wand - 0.01 && f.first < 4.5 && f.grund > 0.9, T.id + ' facts ' + JSON.stringify(f));
-    assert.ok(B.list.length > 4, T.id + ' list');
+    assert.ok(B.list.length > (klein ? 2 : 4), T.id + ' list');
+    assert.equal(f.klein, klein);
+    if (klein) assert.ok(!f.geschlossen && !B.doors.length && f.dach === 0 && f.first <= 2.3, T.id + ' small thing ' + JSON.stringify(f));
     if (T.kind === 'haus') {
       assert.ok(B.doors.length >= 1 && B.walks.length >= 2 && f.innen > 0 && f.raum > 0, T.id + ' house');
       // the door's gap in the front wall's colliders: no collider covers the middle of the door at the wall line
@@ -125,4 +128,43 @@ test('the adviser: boundary, brook, overlap, roof pitch, fire, building law', ()
   assert.ok(W.find(w => w.k === 'abend').lvl === 'gut');
   assert.equal(GBREGELN.dirName(GBREGELN.frontDeg({ az: 270 })), 'Süden');
   assert.equal(GBREGELN.dirName(GBREGELN.frontDeg({ az: 0 })), 'Westen');
+});
+
+test('small things of the garden: sizes, the list with a cost, the adviser', () => {
+  const site = { boundary: [[-20, -20], [20, -20], [20, 20], [-20, 20]], buildings: [{ key: 'bungalow', name: 'Bungalow', foot: [[8, 8], [14, 8], [14, 13], [8, 13]] }], paths: [], brook: (x, y) => Math.abs(y - 60), wet: 6 };
+  const it = (id, typ, x, y, o = {}, az = 270) => ({ id, typ, x, y, az, B: GBBAU.build(typ, o) });
+  const ks = L => L.map(w => w.k);
+  // limits: a raised bed is never deeper than 1.4 m, a compost has one chamber per metre
+  assert.equal(GBKAT.opts('hochbeet', { w: 9, d: 9, h: 3, dach: 'sattel', farbe: 'rot' }).d, 1.4);
+  assert.equal(GBKAT.opts('hochbeet', { dach: 'sattel' }).dach, 'pergola');
+  assert.ok(GBBAU.build('kompost', { w: 3 }).parts.length > GBBAU.build('kompost', { w: 1 }).parts.length);
+  // the list: larch planks and soil for the bed, the tub with its stove; a cost
+  const H = GBBAU.build('hochbeet', {}),
+    SH = GBLISTE.summe(H),
+    Z = GBBAU.build('badezuber', {}),
+    SZ = GBLISTE.summe(Z);
+  assert.ok(H.list.some(e => /Lärchenbohlen/.test(e.bez)) && SH.alles > 100 && SH.alles < 700 && SH.eigen < SH.alles, JSON.stringify(SH));
+  assert.ok(Z.extra.liter > 1200 && Z.extra.liter < 3500 && SZ.alles > 3000 && SZ.alles < 6000, JSON.stringify([Z.extra, SZ]));
+  const txt = GBLISTE.text([{ B: H }, { B: Z }], { datum: '2.12.2026' });
+  assert.ok(/Hochbeet: 2,0 × 1,0 m, Höhe 0,83 m/.test(txt) && /Garten: Lärchenbohlen 4 cm/.test(txt) && /Badefass/.test(txt) && !/Wandhöhe/.test(txt), txt);
+  // in the middle of the plot a bed lying north–south earns praise and nothing else; lying east–west a hint
+  let W = GBREGELN.check([it(1, 'hochbeet', 0, 0, {}, 0)], site, {});
+  assert.deepEqual(ks(W), ['beet-sonne']);
+  assert.equal(W[0].lvl, 'gut');
+  W = GBREGELN.check([it(1, 'hochbeet', 0, 0, {}, 90)], site, {});
+  assert.deepEqual([ks(W), W[0].lvl], [['beet-sonne'], 'hint']);
+  // small things need no permit, cast no distance area and are no pergola; a bed next to a house is fine
+  W = GBREGELN.check([it(1, 'hochbeet', 0, -19, {}, 0), it(2, 'sitzplatz', 6, 6.2), it(3, 'dusche', 0, 5)], site, {});
+  assert.deepEqual(ks(W).filter(k => k !== 'beet-sonne'), [], ks(W).join());
+  // a compost at the boundary; under a tree it is in the right place
+  W = GBREGELN.check([it(1, 'kompost', 0, -19.2)], site, { plants: [{ x: 1.5, y: -18, r: 3, tree: true, name: 'Holunder' }] });
+  assert.ok(ks(W).includes('kompost-grenze') && W.find(w => w.k === 'krone').lvl === 'gut', ks(W).join());
+  // fire: rules, sparks towards a building and a tree, smoke over the boundary; the tub's water
+  W = GBREGELN.check([it(1, 'feuerstelle', 5, 5)], site, { plants: [{ x: 3, y: 5, r: 3, tree: true, name: 'Walnuss' }] });
+  assert.ok(['feuer-regel', 'funken-bau', 'funken-baum'].every(k => ks(W).includes(k)), ks(W).join());
+  W = GBREGELN.check([it(1, 'feuerstelle', 0, -17), it(2, 'badezuber', 0, 0), it(3, 'sauna', 2.2, 0)], site, {});
+  assert.ok(ks(W).includes('feuer-grenze') && ks(W).includes('zuber-wasser') && !ks(W).includes('nah-3') && !ks(W).includes('nah-2'), ks(W).join());
+  // a bed on a house, or outside the plot, still is wrong
+  W = GBREGELN.check([it(1, 'hochbeet', 10, 10), it(2, 'kompost', 0, -20.4)], site, {});
+  assert.ok(ks(W).includes('ueber-bungalow') && ks(W).includes('grenze-aussen'), ks(W).join());
 });

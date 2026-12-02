@@ -14,7 +14,9 @@ Entwürfe vergleichen**. Konzept und Reihenfolge der Pakete: Projektdokument `cl
   Rückgängig und **Beenden**. Rechts das Fenster **Bauten** mit vier Reitern.
 - **Katalog**: 13 Bauten in vier Gruppen – Häuser (Gartenlaube, Laube mit Veranda, Gartenhaus mit Pultdach, Kubus mit Flachdach,
   Blockbohlenhaus, Geräteschuppen), Sauna (Saunahaus, Sauna mit Ruheveranda), Glashäuser (Gewächshaus, Orangerie), offene Bauten
-  (Pergola, offener Sitzpavillon, Holzlager). Karte antippen, dann in den Plan tippen – der Bau steht sofort im 3D-Garten. Vor Ort
+  (Pergola, offener Sitzpavillon, Holzlager) – und seit V20d **Garten und Ausstattung**: Hochbeet (Lärchenbohlen, bepflanzt), Kompost
+  (eine bis drei Kammern), Feuerstelle (Steinring im Kiesbett, Sitzklötze), Badezuber (Holzfass mit Außenofen, Stufen), Sitzplatz (Tisch
+  und Bänke auf Kies), Außendusche (Lattenwand, Brausearm, Wassersack). Kleines hat nur Größe und Lage. Karte antippen, dann in den Plan tippen – der Bau steht sofort im 3D-Garten. Vor Ort
   (Ansicht „Begehen“): „Hier setzen“ stellt ihn einige Schritte vor die Figur, die Front zu ihr.
 - **Im Plan**: ziehen verschiebt (10-cm-Raster), der runde Griff ↻ vor der Front dreht (5°-Schritte, rastet bei 15°), antippen wählt
   aus; Umriss der Wände, gestrichelt das Dach, die Veranda, die Tür mit ihrem Schwenkbereich, die Maße an zwei Seiten. Rot umrandet =
@@ -26,7 +28,13 @@ Entwürfe vergleichen**. Konzept und Reihenfolge der Pakete: Projektdokument `cl
   Betonplatte), Rinne mit Regentonne, eingerichtet/leer; darunter Holz und Kosten des Baus und seine Hinweise; „Von außen ansehen“,
   „Hingehen“. Jede Änderung baut den Bau sofort neu.
 - **Hinweise**: der Berater (unten) für alle Bauten, mit Grund und Quelle zum Aufklappen.
-- **Holz & Kosten**: die Holz- und Materialliste aller Bauten – Kopieren, Herunterladen (.txt), Drucken.
+- **Holz & Kosten**: die Holz- und Materialliste aller Bauten – Kopieren, Herunterladen (.txt), Drucken. **Maßplan drucken** (V20d)
+  öffnet ein Blatt zum Drucken oder als PDF: Grundstücksgrenze, die Gebäude von heute, alles Geplante mit Nummer und Maßen, rot
+  gestrichelt der kleinste Abstand zur Grenze, die ausgewachsenen Kronen geplanter Bäume, Nordpfeil, 5-m-Maßstab; darunter eine
+  Tabelle (Maße, Grundfläche, Höhe, Abstand zur Grenze, Front, Holz, Kosten) und die offenen Warnungen.
+- **Entwürfe A, B, C** (V20d, oben im Fenster): jeder Entwurf ist ein eigener Plan; im Garten steht der gewählte. „Kopie nach B“
+  (Katalog, unten) legt den gezeigten Entwurf als Ausgangspunkt in einen anderen – so lassen sich Varianten vergleichen. „Entwurf
+  leeren“ lässt sich zurücknehmen.
 - **Begehen**: die Türen gehen wie alle Türen auf (E), innen eingerichtet: Laube (Bank, Tisch mit Laterne, Hocker, Wandregal), Schuppen
   (Regal, Geräte, Schubkarre), Sauna (Liegebänke auf zwei Höhen, Holzofen mit Steinen auf Steinplatte mit Hitzeschutz, Ofenrohr über
   Dach, Kübel), Gewächshaus (zwei Beete mit Tomaten, Salat, Kräutern), Orangerie (Kübelpflanzen: Zitrus, Olive, Feige, Lorbeer;
@@ -60,9 +68,14 @@ Hinweise mit Grund und Quelle, **unverbindlich, keine Rechtsberatung** – verbi
   Weg; ein Baum von heute oder eine geplante Pflanze im Grundriss; die ausgewachsene Krone eines geplanten Baums über dem Bau (über einem
   Glashaus: Warnung); freier Platz vor der Tür.
 - **Dach**: Mindest- und Höchstneigung der Deckung (Ziegel ab 22°, Schindeln ab 15°, Gründach bis 15° …), Gewicht von Gründach und Ziegeln.
+  Wer die Dachform wechselt, bekommt eine passende Deckung (Schindeln → Stehfalzblech oder Dachpappe) und eine Meldung dazu.
 - **Fundament**: Betonplatte – Versiegelung, große neue Fundamente wollte Falko vermeiden.
 - **Sauna**: Abnahme durch den bevollmächtigten Bezirksschornsteinfeger, Abstände nach Typenschild, Rohr doppelwandig über Dach, Tür
   nach außen.
+- **Kleines** (V20d) braucht keine Genehmigung und löst keine Abstandsfläche aus – es zählt die Praxis: Hochbeet in Nord-Süd-Richtung
+  (beide Längsseiten in der Sonne), höchstens etwa 1,20 m breit, nicht unter einer Krone; Kompost nicht dicht an die Grenze, im
+  Halbschatten ist er richtig; Feuerstelle: trockenes Holz, Wind, Abstand zum Wald (Forstamt), Funkenflug zu Bauten (5 m) und Bäumen,
+  Rauch zur Grenze; Badezuber: Wasser je Füllung, woher es kommt (Wasserbehörde zum Bach), Aufheizen, Entleeren.
 - **Sonne und Wasser**: lange Glasseite nach Süden; Orangerie ohne Strom frostfrei halten; Veranda nach Westen = Abendsonne; die
   Regentonne am Glashaus (Dachfläche × rund 800 mm × ¾).
 
@@ -71,7 +84,8 @@ Hinweise mit Grund und Quelle, **unverbindlich, keine Rechtsberatung** – verbi
 Je Bau: Konstruktionsholz Stück für Stück (Querschnitt, Länge, Anzahl, laufende Meter), Flächen (Schalung, Dielen, Dachschalung,
 Deckung, Glas), Türen, Fenster, Fundamente, Rinne, Sauna-Ausstattung; Schnittholz in m³; **Rundholzbedarf aus eigenem Holz** (Faustwert
 55 % Ausbeute an der Blockbandsäge); **Kosten grob** in zwei Summen: alles gekauft – und mit eigenem Holz (nur Dach, Glas, Türen,
-Fundament, Schrauben …). Preise sind grobe Richtwerte 2026 für Material ohne Arbeit (Tabelle `PREIS` im Modul).
+Fundament, Schrauben …). Preise sind grobe Richtwerte 2026 für Material ohne Arbeit (Tabelle `PREIS` im Modul). Kleines steht in der
+Rubrik „Garten“ (Lärchenbohlen, Erde, Kies, Feldsteine, Badefass mit Ofen …).
 
 ## Aufbau
 
@@ -84,7 +98,7 @@ Fundament, Schrauben …). Preise sind grobe Richtwerte 2026 für Material ohne 
 | `gbau/gb_3d.js` (GB3D) | 3D: je Bau eine Gruppe, Teile je Material zusammengeführt (8–20 Zeichenaufrufe, 1–7 Tsd. Dreiecke), Geometrie je Optionssatz einmal; eigene Einträge in `COL`/`WALK` (wiederverwendet), Türen als `hingeDoor`, kein Rasen unter dem Bau (`GRASS.bare`) |
 | `gbau/gb_modus.js` (GBAU) | Modus, Leiste `#gbbar`, Fenster `#gbau`, Haken der Draufsicht, Ansichten, Speichern, Rückgängig |
 
-Gespeichert: `pav-gbau-v1` `{ v: 1, nid, items: [{ id, typ, x, y, az, o }] }` über `SAVE.key` – `o` nur die Abweichungen vom Typ; `az` wie
+Gespeichert: `pav-gbau-v1` `{ v: 1, nid, items: [{ id, typ, x, y, az, o }], entw: { cur: 'A', rest: { B: { items, nid } } } }` über `SAVE.key` – `o` nur die Abweichungen vom Typ; `az` wie
 bei den Gartengebäuden (Kompassrichtung der lokalen x-Achse; die Front schaut nach `az − 90°`).
 
 **Gemeinsame Dateien** (klein, markiert): `world/siteplan.js` gibt `ground` heraus (Bodenpunkt unter dem Zeiger); eine Zeile in
@@ -98,13 +112,13 @@ Ereignisse: `gbau:modus { on }`, `gbau:geaendert { n }`. `window`: `GBAU`, `GB3D
   die gezeichneten Pfosten; der Berater an einem Beispielgrundstück.
 - `bash tools/browser_lock.sh python3 viz3/test/run.py --port 8965 --serve gartenbau` (`viz3/extra/gartenbau/tests.txt`): nichts beim
   Start; Modus mit Leiste und Fenster; Laube wählen und setzen; Optionen per Klick; Kollision, Lauffläche, Tür; Berater (Sauna 1 m an
-  der Grenze); Liste; Ansichten; Rückgängig; Beenden; Neuladen. Bilder in `out/gartenbau/` (`*.png` mit Fenster, `*.jpg` 3D).
+  der Grenze); Liste; Ansichten; Rückgängig; Kleines (Hochbeet, Badezuber); Entwürfe A/B/C; Maßplan; Beenden; Neuladen. Bilder in
+  `out/gartenbau/` (`*.png` mit Fenster, `*.jpg` 3D, `k_massplan.png`).
 
 ## Offen / nächste Pakete
 
-- Flächen und Wege (Rasen, Blumenwiese, Beete, Hochbeet, Terrasse, Teich), mehr Pflanzen (Blumen, Stauden, Gemüse, Hecken,
-  Zierbäume), Ausstattung (Sitzgruppe, Feuerstelle, Kompost …), Vorlagen.
-- Maßplan zum Drucken; Entwürfe A/B/C vergleichen.
-- Fasssauna, Badezuber, Außendusche; Anlehn-Gewächshaus; Kletterpflanzen an der Pergola aus der Pflanzen-Datenbank.
-- Laub der Kübelpflanzen ist noch einfach (Kugeln); Schatten der Bauten im Schatten-Reiter des Gartenplaners; im 3D ziehen.
+- Flächen und Wege (Rasen, Blumenwiese, Beete, Terrasse, Teich), mehr Pflanzen (Blumen, Stauden, Gemüse, Hecken, Zierbäume), Vorlagen.
+- Pflanzen des Gartenplaners gehören noch nicht zu den Entwürfen A/B/C (sie gelten für alle drei).
+- Fasssauna; Anlehn-Gewächshaus; Kletterpflanzen an der Pergola aus der Pflanzen-Datenbank.
+- Laub der Kübelpflanzen und Tomaten ist noch einfach (Kugeln); Schatten der Bauten im Schatten-Reiter des Gartenplaners; im 3D ziehen.
 - Telefon: das Fenster ist für den Laptop gebaut (Falko, 19.11.: Handy später).

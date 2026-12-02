@@ -38,6 +38,7 @@ export const GBLISTE = (() => {
     'Glas',
     'Regen',
     'Sauna',
+    'Garten',
     'Ausstattung',
   ];
   // the list of one building: timber rows summed by (kat, bez, q, len), area rows by (kat, bez)
@@ -107,6 +108,24 @@ export const GBLISTE = (() => {
           : b.startsWith('Hitzeschutz')
             ? [160, false]
             : [r.m2 * PREIS.sauna_m2, false];
+    if (r.kat === 'Garten') {
+      // small things of the garden: [price per unit, is it wood one can saw oneself]
+      const P = [
+        ['Lärchenbohlen', 38, true],
+        ['Erde', 40, false],
+        ['Wühlmausgitter', 4, false],
+        ['Feldsteine', 3, false],
+        ['Kies', PREIS.kies_m2, false],
+        ['Sitzklötze', 8, true],
+        ['Badefass', 2900, false],
+        ['Außenofen', 900, false],
+        ['Treppe', 350, false],
+        ['Einfassung', 12, false],
+        ['Tisch', 380, true],
+        ['Solardusche', 60, false],
+      ].find(e => b.startsWith(e[0]));
+      return P ? [r.m2 * P[1], P[2]] : [0, false];
+    }
     return [0, false];
   }
   // sums of one building
@@ -125,7 +144,14 @@ export const GBLISTE = (() => {
       if (wood) {
         holzEur += e;
         // boards as timber volume too: 20–27 mm thick
-        if (r.einheit === 'm²') bretter += r.m2 * (r.bez.startsWith('Dielen') || r.kat === 'Veranda' ? 0.027 : 0.02);
+        if (r.einheit === 'm²')
+          bretter +=
+            r.m2 *
+            (r.bez.startsWith('Lärchenbohlen')
+              ? 0.04
+              : r.bez.startsWith('Dielen') || r.kat === 'Veranda'
+                ? 0.027
+                : 0.02);
       } else restEur += e;
     }
     const klein = (holzEur + restEur) * PREIS.kleinteile;
@@ -150,9 +176,11 @@ export const GBLISTE = (() => {
         S = summe(B),
         f = B.facts;
       L.push(
-        `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Wandhöhe ${de(B.o.h, 2)} m, First ${de(f.first, 2)} m, Grundfläche ${de(f.grund)} m²`
+        f.klein
+          ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Höhe ${de(f.first, 2)} m`
+          : `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Wandhöhe ${de(B.o.h, 2)} m, First ${de(f.first, 2)} m, Grundfläche ${de(f.grund)} m²`
       );
-      L.push('  Konstruktionsholz (Querschnitt in cm, Länge in m)');
+      if (R.holz.length) L.push('  Konstruktionsholz (Querschnitt in cm, Länge in m)');
       let kat = '';
       for (const r of R.holz) {
         if (r.kat !== kat) L.push('  ' + (kat = r.kat));
@@ -160,7 +188,7 @@ export const GBLISTE = (() => {
           `    ${String(r.n).padStart(3)} × ${r.bez} ${de(r.q[0], r.q[0] % 1 ? 1 : 0)}/${de(r.q[1], r.q[1] % 1 ? 1 : 0)}, ${de(r.len, 2)} m  (${de(r.lfm)} lfm)`
         );
       }
-      L.push('  Flächen, Bauteile, Zubehör');
+      if (R.fl.length) L.push('  Flächen, Bauteile, Zubehör');
       for (const r of R.fl)
         L.push(
           `    ${r.kat}: ${r.bez} – ${r.einheit === 'Stück' || r.einheit === 'Satz' ? Math.round(r.m2) : de(r.m2)} ${r.einheit}`
@@ -172,7 +200,7 @@ export const GBLISTE = (() => {
         `  Aus eigenem Holz: rund ${de(S.rund)} Festmeter Rundholz (Faustwert: 55 % Ausbeute an der Blockbandsäge)`
       );
       L.push(
-        `  Kosten grob: alles gekauft etwa ${S.alles} €; mit eigenem Holz etwa ${S.eigen} € (Dach, Glas, Türen, Fundament, Schrauben)`
+        `  Kosten grob: alles gekauft etwa ${S.alles} €; mit eigenem Holz etwa ${S.eigen} € (${f.klein ? 'Zubehör, Schrauben' : 'Dach, Glas, Türen, Fundament, Schrauben'})`
       );
       L.push('');
       tot.m3 += S.m3;
