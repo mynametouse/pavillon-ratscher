@@ -106,3 +106,5 @@ body[data-gbkat="bauten"] #gplan{display:none!important}
 /* in the 3D view the model's phase slider lies at the bottom left: the mode's bar above it; the game's key hints (top right) lie under the panel while planning */
 body[data-gbmodus="1"][data-gbview="3d"] #gbbar{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 84px)}
 body[data-gbmodus="1"] .hint{display:none}
+#gbau .gb-steps{margin:4px 0 10px;padding:8px 10px 8px 28px;background:var(--plate);border-radius:8px;font-size:12.5px;line-height:1.45}
+#gbau .gb-steps li{margin:2px 0}

@@ -986,10 +986,14 @@ export const GBAU = (() => {
     let h = '';
     if (U.tab === 'bau') return renderSel();
     if (U.tab === 'katalog') {
-      h += `<p class="gb-hint">${U.arm ? '<b>' + esc((vorOf(U.arm) || GBKAT.typ(U.arm)).name) + '</b> gewählt – ' + (U.view === 'plan' ? 'jetzt in den Plan tippen.' : 'unten „Hier setzen“ oder zurück in den Plan.') : 'Etwas wählen, dann in den Plan tippen. Ziehen verschiebt, der runde Griff dreht; alles Weitere stellst du danach ein.'}</p>`;
+      h += `<p class="gb-hint">${U.arm ? '<b>' + esc((vorOf(U.arm) || GBKAT.typ(U.arm)).name) + '</b> gewählt – ' + (U.view === 'plan' ? 'jetzt in den Plan tippen.' : 'unten „Hier setzen“ oder zurück in den Plan.') : ST.items.length ? 'Etwas wählen, dann in den Plan tippen. Ziehen verschiebt, der runde Griff dreht; alles Weitere stellst du danach ein.' : 'Der Plan ist noch leer – so geht es:'}</p>`;
       if (U.arm && U.view === 'walk')
         h +=
           '<div class="gb-row"><div class="gb-chips"><button type="button" class="acc" data-gb="here">Hier setzen</button></div></div>';
+      // an empty plan: three steps instead of a manual
+      if (!ST.items.length && !U.arm)
+        h +=
+          '<ol class="gb-steps"><li><b>Wählen</b> – eine Vorlage oder ein einzelnes Teil aus dem Katalog.</li><li><b>Setzen</b> – in den Plan tippen; ziehen verschiebt, der runde Griff dreht.</li><li><b>Anpassen und ansehen</b> – Größe, Dach, Farbe hier im Fenster; unten „3D“ und „Begehen“.</li></ol>';
       // which part of the catalogue: everything, the ready-made groups, or one group of types
       const GR = [
         ['alle', 'Alles'],
