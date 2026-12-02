@@ -18,7 +18,9 @@ Entwürfe vergleichen**. Konzept und Reihenfolge der Pakete: Projektdokument `cl
   (eine bis drei Kammern), Feuerstelle (Steinring im Kiesbett, Sitzklötze), Badezuber (Holzfass mit Außenofen, Stufen), Sitzplatz (Tisch
   und Bänke auf Kies), Außendusche (Lattenwand, Brausearm, Wassersack), Holzterrasse (V20e: Deck auf Balken und Punktfundamenten,
   eben auch am Hang); seit V20f Wassertank (Gitterbox auf Podest), Gartenbank, Schaukel, Sandkasten, Rosenbogen mit Kletterrosen,
-  Frühbeet mit Glasdeckeln, gemauerter Grillplatz, Insektenhotel. Kleines hat nur Größe und Lage. Zusammen 36 Dinge im Katalog.
+  Frühbeet mit Glasdeckeln, gemauerter Grillplatz, Insektenhotel. Kleines hat nur Größe und Lage. Zusammen 40 Dinge im Katalog.
+- **Hecken und Zäune** (V20g): Schnitthecke (Höhe einstellbar), Wildobst-Hecke (Hasel, Holunder, Hundsrose, Kornelkirsche, Aronia),
+  Staketenzaun, Sichtschutzwand aus Lärchenlatten – Linien, die dem Gelände folgen und die Figur aufhalten.
 - **Flächen und Beete** (V20e): Rasenfläche (gemäht, in Mähbahnen), Blumenwiese (die Wiese bleibt, Blumen kommen dazu), Gemüsebeet
   (1,20-m-Beete mit Strohwegen, je Reihe eine andere Kultur, Bretter als Einfassung), Staudenbeet (Gruppen auf Mulch), Kiesfläche,
   Plattenterrasse (Natursteinplatten im Verband), Rindenmulchweg zwischen Randhölzern, seit V20f der **Gartenteich** (natürlicher
@@ -50,6 +52,9 @@ Entwürfe vergleichen**. Konzept und Reihenfolge der Pakete: Projektdokument `cl
   öffnet ein Blatt zum Drucken oder als PDF: Grundstücksgrenze, die Gebäude von heute, alles Geplante mit Nummer und Maßen, rot
   gestrichelt der kleinste Abstand zur Grenze, die ausgewachsenen Kronen geplanter Bäume, Nordpfeil, 5-m-Maßstab; darunter eine
   Tabelle (Maße, Grundfläche, Höhe, Abstand zur Grenze, Front, Holz, Kosten) und die offenen Warnungen.
+- **Entwürfe im Vergleich** (V20g, Reiter Holz & Kosten, sobald zwei Entwürfe etwas enthalten): eine Tabelle A | B | C mit Teilen,
+  Gebäuden und ihrer Grundfläche, Schnittholz, Kosten gekauft und mit eigenem Holz, Warnungen und Hinweisen; ein Tipp auf den
+  Buchstaben zeigt den Entwurf.
 - **Entwürfe A, B, C** (V20d, oben im Fenster): jeder Entwurf ist ein eigener Plan; im Garten steht der gewählte. „Kopie nach B“
   (Katalog, unten) legt den gezeigten Entwurf als Ausgangspunkt in einen anderen – so lassen sich Varianten vergleichen. „Entwurf
   leeren“ lässt sich zurücknehmen.
@@ -98,6 +103,10 @@ Hinweise mit Grund und Quelle, **unverbindlich, keine Rechtsberatung** – verbi
   Blumenwiese – ein- bis zweimal mähen, nicht düngen; Rasen ohne Wasseranschluss; Staudenbeet – Stückzahl, Arten für Sonne oder
   Schatten; große Kiesflächen; Platten im Splittbett mit Gefälle; Beete und Rasen im Gewässerrandstreifen: nicht düngen, keine
   Pflanzenschutzmittel – eine Blumenwiese passt dort hin. Terrassen sind wie Pergolen verfahrensfrei (ThürBO § 63 Abs. 1 Nr. 15 e).
+- **Hecken** (V20g): Grenzabstand nach dem Thüringer Nachbarrechtsgesetz § 45 Abs. 1 je nach Höhe (bis 1 m 0,25 m, bis 1,5 m
+  0,50 m, bis 2 m 0,75 m, darüber 0,75 m plus die Mehrhöhe), gemessen von der Mitte der Pflanzen (§ 47), neben Acker oder Weide das
+  Doppelte (§ 46) – die Werte stehen auch in der Pflanzen-Datenbank (`regeln.json`); Schnittzeiten (BNatSchG § 39 Abs. 5). Zäune und
+  Sichtschutz: Praxis (Pfosten, Igel, Wind), Absprache mit dem Nachbarn, im Außenbereich das Bauamt.
 - **Mehr Kleines** (V20f): Wassertank (wie viel Regen ihn füllt), Schaukel (Freiraum, Fallschutz), Sandkasten, Rosenbogen, Frühbeet
   und Insektenhotel zur Sonne (gelobt nach Süden, Hinweis sonst), Grill (Funkenflug wie der Zuber); Teich: drei Zonen, 80 cm Tiefe,
   Kinder, Laub unter Bäumen, Abstand zum Bach, Gefälle (das weiß nur das Gelände – `GB3D.info(id).relief`).
@@ -139,12 +148,12 @@ Ereignisse: `gbau:modus { on }`, `gbau:geaendert { n }`. `window`: `GBAU`, `GB3D
   Start; Modus mit Leiste und Fenster; Laube wählen und setzen; Optionen per Klick; Kollision, Lauffläche, Tür; Berater (Sauna 1 m an
   der Grenze); Liste; Ansichten; Rückgängig; Kleines (Hochbeet, Badezuber); Entwürfe A/B/C; Maßplan; Hinweise und Umrisse sichtbar;
   Flächen folgen dem Gelände (Rasen 10 × 6 m: jeder Punkt 3 cm über dem Boden); Vorlage setzen und zurücknehmen; Teich am Hang (Wasser waagerecht,
-  Hinweis, Heranholen); Umriss am Zeiger im leeren Plan (echte Maus); Beenden; Neuladen. Bilder in
+  Hinweis, Heranholen); Hecke an der Grenze (Warnung mit dem nötigen Abstand); Entwürfe im Vergleich; Umriss am Zeiger im leeren Plan (echte Maus); Beenden; Neuladen. Bilder in
   `out/gartenbau/` (`*.png` mit Fenster, `*.jpg` 3D, `k_massplan.png`).
 
 ## Offen / nächste Pakete
 
-- Hecken und Zäune als Linie, runde und freie Formen (bisher Rechtecke und der Teich), Flächen aus mehreren Punkten.
+- Hecken, Zäune und Wege mit Knicken (bisher gerade Stücke), runde und freie Formen, Flächen aus mehreren Punkten; ein Gartentor.
 - Mehr Pflanzen in der Pflanzen-Datenbank (Blumen, Stauden, Gemüse einzeln); eigene Vorlagen speichern.
 - Pflanzen des Gartenplaners gehören noch nicht zu den Entwürfen A/B/C (sie gelten für alle drei).
 - Fasssauna; Anlehn-Gewächshaus; Kletterpflanzen an der Pergola aus der Pflanzen-Datenbank.

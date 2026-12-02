@@ -814,6 +814,76 @@ export const GBKAT = (() => {
       lim: Object.assign({ h: [0.1, 0.1] }, lim),
       fest: KLEIN_FEST,
     })),
+    // ---- hedges and fences: lines on the ground that follow it and stop the walker ----
+    ...[
+      [
+        'hecke',
+        'Schnitthecke',
+        'Geschnittene Hecke aus Hainbuche oder Liguster: dicht, grün, Sichtschutz und Nistplatz – der Grenzabstand hängt von der Höhe ab.',
+        6,
+        0.7,
+        1.6,
+        [
+          ['niedrig', 6, 0.6, 1],
+          ['mittel', 6, 0.7, 1.6],
+          ['hoch', 8, 0.9, 2],
+        ],
+        { w: [2, 20], d: [0.5, 1.2], h: [0.6, 3] },
+      ],
+      [
+        'wildhecke',
+        'Wildobst-Hecke',
+        'Frei wachsende Hecke aus Hasel, Holunder, Hundsrose, Kornelkirsche und Aronia: Blüte, Beeren, Vögel – und dicht genug gegen Ziegen.',
+        8,
+        1.6,
+        2.5,
+        [
+          ['kurz', 5, 1.4, 2.2],
+          ['mittel', 8, 1.6, 2.5],
+          ['lang', 14, 1.8, 3],
+        ],
+        { w: [3, 24], d: [1.2, 2.4], h: [1.8, 3.5] },
+      ],
+      [
+        'zaun',
+        'Staketenzaun',
+        'Offener Zaun aus Kastanien- oder Lärchenstaketen an Holzpfosten – hält Tiere draußen und lässt den Blick durch.',
+        6,
+        0.3,
+        1.1,
+        [
+          ['kurz', 4, 0.3, 1.1],
+          ['mittel', 6, 0.3, 1.1],
+          ['lang', 10, 0.3, 1.1],
+        ],
+        { w: [1.5, 24], d: [0.3, 0.3], h: [0.8, 1.4] },
+      ],
+      [
+        'sichtschutz',
+        'Sichtschutzwand',
+        'Wand aus waagerechten Lärchenlatten zwischen Pfosten – Sichtschutz am Sitzplatz, an der Dusche, am Kompost.',
+        3.6,
+        0.3,
+        1.8,
+        [
+          ['ein Feld', 1.8, 0.3, 1.8],
+          ['zwei Felder', 3.6, 0.3, 1.8],
+          ['drei Felder', 5.4, 0.3, 1.8],
+        ],
+        { w: [1.2, 12], d: [0.3, 0.3], h: [1.2, 2] },
+      ],
+    ].map(([id, name, text, w, d, h, gr, lim]) => ({
+      id,
+      name,
+      gruppe: 'Hecken und Zäune',
+      kind: 'klein',
+      fl: true,
+      text,
+      def: H({ w, d, h, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: id, regen: false }),
+      gr,
+      lim,
+      fest: KLEIN_FEST,
+    })),
   ];
   const BY = new Map(TYPEN.map(t => [t.id, t]));
   const idsOf = L => new Set(L.map(e => e.id));

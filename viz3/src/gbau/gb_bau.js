@@ -1407,6 +1407,117 @@ export const GBBAU = (() => {
       K.fl('Garten', 'Feldsteine für das Ufer', ns, 'Stück');
       K.fl('Garten', 'Wasserpflanzen (Seerose, Rohrkolben, Sumpfdotterblume, Tannenwedel)', 1, 'Satz');
       B.info = { teich: Math.round((0.6 * A * 0.5 * 1000) / 100) * 100 };
+    } else if (id === 'hecke') {
+      // a cut hedge: pieces of half a metre (they follow the ground), two greens, a strip of mulch below
+      B.top = o.h;
+      K.plane('mulch', -hw, hw, -hd - 0.1, hd + 0.1, 0.04);
+      const n = Math.max(2, Math.round(o.w / 0.5)),
+        L = o.w / n;
+      for (let i = 0; i < n; i++) {
+        const x = -hw + i * L,
+          dy = hd * (0.93 + rnd(i, 51) * 0.07);
+        K.box(i % 2 ? 'hecke1' : 'hecke2', x, x + L, -dy * 0.94, dy * 0.94, 0.07, o.h - dy * 0.55, 'x');
+        // the top and the flanks swell a little: leaves, not boards
+        K.ball(
+          i % 2 ? 'hecke2' : 'hecke1',
+          [x + L / 2, 0, o.h - dy * 0.78 - rnd(i, 52) * 0.03],
+          Math.max(dy * 1.04, L * 0.62),
+          0.75
+        );
+        K.ball(
+          i % 2 ? 'hecke1' : 'hecke2',
+          [x + L / 2, 0, Math.max(0.3, (o.h - dy) * 0.45)],
+          Math.max(dy * 1.02, L * 0.6),
+          Math.max(0.8, ((o.h - dy) * 0.5) / dy)
+        );
+      }
+      K.col(-hw, hw, -hd, hd, 0, o.h);
+      K.fl('Garten', 'Heckenpflanzen Hainbuche 80–100 cm (3 bis 4 je Meter)', Math.round(o.w * 3.5), 'Stück');
+      K.fl('Garten', 'Rindenmulch oder Häcksel, 5 cm', o.w * (o.d + 0.2));
+    } else if (id === 'wildhecke') {
+      // free-growing shrubs, one every good metre, each a little different; blossom and berries
+      B.top = o.h;
+      K.plane('mulch', -hw, hw, -hd, hd, 0.04);
+      const n = Math.max(2, Math.round(o.w / 1.15)),
+        L = o.w / n,
+        leaf = ['blatt', 'blattdunkel', 'blatthell', 'blatt', 'blattgrau'],
+        dots = ['bl_weiss', 'tomate', 'bl_violett', 'bl_gelb', 'tomate'];
+      for (let i = 0; i < n; i++) {
+        const x = -hw + (i + 0.5) * L + (rnd(i, 61) - 0.5) * 0.25,
+          y = (rnd(i, 62) - 0.5) * hd * 0.5,
+          r = Math.min(hd * 0.95, L * 0.62) * (0.9 + rnd(i, 63) * 0.2),
+          hh = o.h * (0.72 + rnd(i, 64) * 0.28);
+        const lf = leaf[i % 5],
+          lf2 = leaf[(i + 2) % 5];
+        K.ball(lf, [x, y, r * 0.85], r, 0.95);
+        K.ball(lf, [x - r * 0.3, y + hd * 0.12, Math.min(hh - r * 0.7, r * 1.55)], r * 0.8, 1.05);
+        K.ball(lf2, [x + r * 0.35, y - hd * 0.15, Math.min(hh - r * 0.6, r * 1.4)], r * 0.7, 1.1);
+        K.ball(lf, [x + (rnd(i, 67) - 0.5) * r * 0.5, y, hh - r * 0.5], r * 0.55, 1);
+        for (let b = 0; b < 6; b++) {
+          const a = b * 1.05 + rnd(i * 9 + b, 65) * 0.8,
+            zz = hh * (0.3 + rnd(i * 9 + b, 66) * 0.55),
+            rr = r * (zz < r * 1.3 ? 0.98 : 0.72);
+          K.ball(dots[i % 5], [x + Math.cos(a) * rr, y + Math.sin(a) * rr, zz], 0.04, 1, 0);
+        }
+      }
+      K.col(-hw, hw, -hd * 0.6, hd * 0.6, 0, Math.min(1.6, o.h));
+      K.fl('Garten', 'Wildsträucher im Container (Hasel, Holunder, Hundsrose, Kornelkirsche, Aronia)', n, 'Stück');
+      K.fl('Garten', 'Rindenmulch oder Häcksel, 5 cm', A);
+    } else if (id === 'zaun' || id === 'sichtschutz') {
+      // posts every 1.8 m, two rails; pales standing (the fence) or slats lying (the screen). Laid on the ground piece by piece.
+      B.top = o.h;
+      B.bare = false;
+      const fields = Math.max(1, Math.round(o.w / 1.8)),
+        L = o.w / fields,
+        zaun = id === 'zaun';
+      for (let i = 0; i <= fields; i++) {
+        const x = -hw + i * L;
+        K.box('holz', x - 0.045, x + 0.045, -0.045, 0.045, 0, o.h + (zaun ? 0.06 : 0.04), 'z');
+      }
+      for (let i = 0; i < fields; i++) {
+        const x0 = -hw + i * L + 0.045,
+          x1 = x0 + L - 0.09;
+        if (zaun) {
+          for (const z of [0.28, o.h - 0.22])
+            for (const x of spread(x0, x1, 0.6).slice(0, -1))
+              K.box(
+                'moebel',
+                x,
+                Math.min(x1, x + (x1 - x0) / Math.max(1, Math.ceil((x1 - x0) / 0.6))),
+                0.045,
+                0.075,
+                z,
+                z + 0.07,
+                'x',
+                { cast: false }
+              );
+          for (const x of spread(x0 + 0.05, x1 - 0.05, 0.11))
+            K.box('moebel', x - 0.022, x + 0.022, 0.075, 0.095, 0.08, o.h - (Math.round(x * 53) % 3) * 0.02, 'z', {
+              cast: false,
+            });
+        } else {
+          for (let z = 0.12; z < o.h - 0.04; z += 0.105)
+            for (const x of spread(x0, x1, 0.6).slice(0, -1))
+              K.box(
+                'fassH',
+                x,
+                Math.min(x1, x + (x1 - x0) / Math.max(1, Math.ceil((x1 - x0) / 0.6))),
+                -0.011,
+                0.011,
+                z,
+                z + 0.085,
+                'x',
+                { cast: false }
+              );
+        }
+      }
+      K.col(-hw, hw, -0.06, 0.1, 0, o.h);
+      K.holz('Garten', zaun ? 'Zaunpfosten' : 'Pfosten', [9, 9], o.h + 0.6, fields + 1);
+      if (zaun) {
+        K.holz('Garten', 'Zaunriegel', [7, 3], L, 2 * fields);
+        K.fl('Garten', 'Staketen 4,5 × 2 cm, angespitzt', Math.round((o.w / 0.11) * 1), 'Stück');
+      } else K.holz('Garten', 'Lärchenlatten', [8.5, 2.2], L, fields * Math.round((o.h - 0.16) / 0.105));
+      K.fl('Garten', 'Einschlaghülsen oder Pfostenschuhe', fields + 1, 'Stück');
     } else {
       // the mulch path between logs
       K.plane('mulch', -hw, hw, -hd + 0.06, hd - 0.06, 0.05);
@@ -1585,15 +1696,21 @@ export const GBBAU = (() => {
           });
       let k = 0;
       const rose = (x, z, r) => {
-        K.ball(k % 3 ? 'blatt' : 'blattdunkel', [x, (rnd(k, 21) - 0.5) * pd, z], r * 1.15, 0.9);
-        if (k % 2 === 0)
+        const y = (rnd(k, 21) - 0.5) * pd * 1.6,
+          rr = r * (0.75 + rnd(k, 23) * 0.6),
+          ox = (rnd(k, 24) - 0.5) * 0.12;
+        K.ball(k % 3 ? 'blatt' : 'blattdunkel', [x + ox, y, z], rr, 0.85);
+        if (k % 2) K.ball('blatthell', [x - ox, -y * 0.6, z + 0.07], rr * 0.6, 0.9, 0);
+        for (let q = 0; q < 2; q++) {
+          const a = rnd(k * 3 + q, 25) * 6.283;
           K.ball(
-            k % 4 ? 'bl_rosa' : 'bl_weiss',
-            [x + (z < zc ? Math.sign(x) * 0.08 : 0), (rnd(k, 22) - 0.5) * 2 * pd, z + 0.07],
-            0.045,
+            (k + q) % 3 ? 'bl_rosa' : 'bl_weiss',
+            [x + ox + Math.cos(a) * rr * 0.8, y + Math.sin(a) * rr * 0.8, z + (rnd(k * 3 + q, 26) - 0.3) * rr],
+            0.04,
             0.8,
             0
           );
+        }
         k++;
       };
       for (const t of [-1, 1]) for (let z = 0.2; z < zc; z += 0.19) rose(t * R, z, 0.15 - z * 0.012);
@@ -1990,6 +2107,7 @@ export const GBBAU = (() => {
       funken: typ === 'feuerstelle' || typ === 'badezuber' || typ === 'grill',
       klein: T0.kind === 'klein',
       flaeche: !!T0.fl,
+      linie: T0.gruppe === 'Hecken und Zäune',
       terrasse: !!B.terrasse,
       aufenthalt: ['laube', 'sauna', 'orangerie'].includes(o.innen) || ['pulthaus', 'kubus'].includes(typ),
       geschlossen: T0.kind === 'haus',

@@ -123,9 +123,9 @@ export const GBAU = (() => {
     return true;
   }
   let checkT = 0;
-  function recheck() {
-    const site = GPLAN.site ? GPLAN.site() : null,
-      plants = [];
+  // the plants of the planner, grown up: [{ x, y, r, tree, name }]
+  function plantsNow() {
+    const plants = [];
     try {
       if (GPLAN.ready)
         for (const e of GPLAN.entries()) {
@@ -133,6 +133,38 @@ export const GBAU = (() => {
           plants.push({ x: e.x, y: e.y, r: g.w / 2, tree: GPMODEL.isTree(e.p), name: e.p.name });
         }
     } catch (e) {}
+    return plants;
+  }
+  // what a draft comes to – for the comparison of A, B and C (Falko: „Entwürfe vergleichen“)
+  function draftSum(k) {
+    const items = k === ST.entw.cur ? ST.items : (ST.entw.rest[k] || { items: [] }).items,
+      R = { k, n: items.length, bauten: 0, geb: 0, m3: 0, alles: 0, eigen: 0, warn: 0, hint: 0 },
+      L = [];
+    if (GHOST.size > 240) GHOST.clear();
+    for (const it of items) {
+      const B = ghostB(it.typ, it.o);
+      if (!B) continue;
+      const S = GBLISTE.summe(B);
+      R.m3 += S.m3;
+      R.alles += S.alles;
+      R.eigen += S.eigen;
+      if (B.facts.geschlossen) {
+        R.bauten++;
+        R.geb += B.facts.grund;
+      }
+      L.push({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, B });
+    }
+    try {
+      for (const w of GBREGELN.check(L, GPLAN.site ? GPLAN.site() : null, { plants: plantsNow() })) {
+        if (w.lvl === 'warn') R.warn++;
+        else if (w.lvl === 'hint') R.hint++;
+      }
+    } catch (e) {}
+    return R;
+  }
+  function recheck() {
+    const site = GPLAN.site ? GPLAN.site() : null,
+      plants = plantsNow();
     U.warns = GBREGELN.check(
       ST.items.map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, B: built(it) })),
       site,
@@ -567,7 +599,12 @@ export const GBAU = (() => {
   }
   const q$ = s => U.el && U.el.querySelector(s);
   // short names of the groups for the chips
-  const GRK = { 'Garten und Ausstattung': 'Ausstattung', 'Flächen und Beete': 'Flächen', 'Offene Bauten': 'Offen' };
+  const GRK = {
+    'Garten und Ausstattung': 'Ausstattung',
+    'Flächen und Beete': 'Flächen',
+    'Offene Bauten': 'Offen',
+    'Hecken und Zäune': 'Hecken, Zäune',
+  };
   const FLC = {
     rasen: '#7fb35a',
     wiese: '#a9cf7c',
@@ -577,9 +614,28 @@ export const GBAU = (() => {
     platten: '#b4aea2',
     mulchweg: '#6b4a30',
     teich: '#3f7f8a',
+    hecke: '#3d6a32',
+    wildhecke: '#4f8a3c',
+    zaun: '#8a6a45',
+    sichtschutz: '#8a6a45',
   };
   // an area seen from above
   function picFl(T) {
+    const LI = {
+      hecke:
+        '<rect x="6" y="14" width="52" height="25" rx="3" fill="#3d6a32"/><path d="M6,22 h52 M6,30 h52" stroke="#467538" stroke-width="2.5" stroke-dasharray="5 4"/>',
+      wildhecke:
+        '<circle cx="14" cy="27" r="11" fill="#4f8a3c"/><circle cx="30" cy="23" r="13" fill="#2f5f33"/><circle cx="46" cy="27" r="11.5" fill="#7fb24d"/><circle cx="24" cy="33" r="7" fill="#4f8a3c"/><circle cx="40" cy="34" r="6" fill="#2f5f33"/><circle cx="12" cy="24" r="1.3" fill="#f4f2e6"/><circle cx="17" cy="30" r="1.3" fill="#f4f2e6"/><circle cx="28" cy="18" r="1.3" fill="#c2352a"/><circle cx="34" cy="26" r="1.3" fill="#c2352a"/><circle cx="45" cy="22" r="1.3" fill="#8a5fc4"/><circle cx="50" cy="30" r="1.3" fill="#8a5fc4"/>',
+      zaun: '<rect x="6" y="16" width="3" height="23" fill="#8a6a45"/><rect x="55" y="16" width="3" height="23" fill="#8a6a45"/><rect x="6" y="22" width="52" height="2" fill="#8a6a45"/><rect x="6" y="32" width="52" height="2" fill="#8a6a45"/><path d="M12,39 V19 l1.5,-2 l1.5,2 V39 z M19,39 V20 l1.5,-2 l1.5,2 V39 z M26,39 V19 l1.5,-2 l1.5,2 V39 z M33,39 V20 l1.5,-2 l1.5,2 V39 z M40,39 V19 l1.5,-2 l1.5,2 V39 z M47,39 V20 l1.5,-2 l1.5,2 V39 z" fill="#b98f5e"/>',
+      sichtschutz:
+        '<rect x="8" y="8" width="3" height="31" fill="#8a6a45"/><rect x="53" y="8" width="3" height="31" fill="#8a6a45"/><path d="M11,11 h42 M11,15 h42 M11,19 h42 M11,23 h42 M11,27 h42 M11,31 h42 M11,35 h42" stroke="#b98f5e" stroke-width="2.6"/>',
+    };
+    if (LI[T.id])
+      return (
+        '<svg viewBox="0 0 64 44" aria-hidden="true">' +
+        LI[T.id] +
+        '<line x1="2" y1="39" x2="62" y2="39" stroke="#6f8f55" stroke-width="1.4"/></svg>'
+      );
     if (T.id === 'teich')
       return '<svg viewBox="0 0 64 44" aria-hidden="true"><rect x="5" y="7" width="54" height="30" rx="2" fill="#8fbf6a" stroke="#3a332c" stroke-width=".6"/><path d="M14,22 q2,-11 16,-9 q8,-4 16,2 q9,6 0,13 q-9,6 -18,2 q-13,3 -14,-8 z" fill="#3f7f8a" stroke="#8a8377" stroke-width="1.6"/><circle cx="26" cy="22" r="2.4" fill="#3f7a3a"/><circle cx="38" cy="25" r="2" fill="#3f7a3a"/><circle cx="27" cy="21.5" r=".9" fill="#f4f2e6"/><path d="M22,14 v-6 M24.5,14.5 v-7 M27,14 v-5" stroke="#a9b06a" stroke-width=".9"/></svg>';
     const c = FLC[T.id] || '#9c9',
@@ -829,7 +885,7 @@ export const GBAU = (() => {
         ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(f.first, 2)} m hoch</p>`
         : `<p class="gb-facts">${de(f.grund)} m² Grundfläche${f.innen ? ' · ' + de(f.innen) + ' m² innen' : ''} · First ${de(f.first, 2)} m${f.raum ? ' · ' + de(f.raum, 0) + ' m³ umbauter Raum' : ''}</p>`;
     h += `<p class="gb-pos">${pos(it, dB)}</p>`;
-    h += `<div class="gb-row"><label>Größe</label><div class="gb-chips">${T.gr.map(([n, w, d]) => `<button type="button" data-gr="${w},${d}" aria-pressed="${o.w === w && o.d === d}">${esc(n)}</button>`).join('')}</div></div>`;
+    h += `<div class="gb-row"><label>Größe</label><div class="gb-chips">${T.gr.map(([n, w, d, hh]) => `<button type="button" data-gr="${w},${d}${hh ? ',' + hh : ''}" aria-pressed="${o.w === w && o.d === d && (!hh || o.h === hh)}">${esc(n)}</button>`).join('')}</div></div>`;
     h += `<div class="gb-row gb-num"><label>Maße</label><span><input type="number" data-num="w" min="${T.lim.w[0]}" max="${T.lim.w[1]}" step="0.1" value="${o.w}" aria-label="Breite in Metern"> × <input type="number" data-num="d" min="${T.lim.d[0]}" max="${T.lim.d[1]}" step="0.1" value="${o.d}" aria-label="Tiefe in Metern"> m${T.lim.h[0] === T.lim.h[1] ? '' : `, ${f.klein ? 'Höhe' : 'Wand'} <input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="${f.klein ? 'Höhe' : 'Wandhöhe'} in Metern"> m`}</span></div>`;
     h += `<div class="gb-row"><label>Drehen</label><div class="gb-chips"><button type="button" data-rot="-15" title="15° nach links">↺</button><button type="button" data-rot="15" title="15° nach rechts (R)">↻</button><button type="button" data-rot="90">90°</button><span class="gb-az">${f.flaeche ? '' : (T.kind === 'haus' ? 'Tür' : 'Front') + ' nach ' + GBREGELN.dirName(GBREGELN.frontDeg(it))}</span></div></div>`;
     if (!fest.has('dach')) h += chips('dach', GBKAT.DACH, o.dach, { label: 'Dach' });
@@ -976,6 +1032,27 @@ export const GBAU = (() => {
           '<p class="gb-hint">Hinweise mit Quelle, Stand 2.12.2026 – unverbindlich, keine Rechtsberatung. Verbindlich antwortet das Bauamt des Landkreises Hildburghausen.</p>';
       }
     } else {
+      // the drafts side by side, as soon as two of them hold something
+      if (SLOTS.filter(k => draftN(k)).length > 1) {
+        const D = SLOTS.map(draftSum),
+          row = (label, f) =>
+            `<tr><th>${label}</th>${D.map(d => `<td${d.k === ST.entw.cur ? ' class="cur"' : ''}>${d.n ? f(d) : '–'}</td>`).join('')}</tr>`;
+        h +=
+          '<h4>Entwürfe im Vergleich</h4><table class="gb-vgl"><tr><th></th>' +
+          D.map(
+            d =>
+              `<td${d.k === ST.entw.cur ? ' class="cur"' : ''}><button type="button" data-entw="${d.k}" aria-pressed="${d.k === ST.entw.cur}" title="Entwurf ${d.k} zeigen">${d.k}</button></td>`
+          ).join('') +
+          '</tr>' +
+          row('Teile', d => d.n) +
+          row('Gebäude', d => (d.bauten ? d.bauten + ' · ' + de(d.geb) + ' m²' : '–')) +
+          row('Schnittholz', d => de(d.m3, 1) + ' m³') +
+          row('gekauft', d => Math.round(d.alles / 10) * 10 + ' €') +
+          row('eigenes Holz', d => Math.round(d.eigen / 10) * 10 + ' €') +
+          row('Warnungen', d => (d.warn ? `<b class="bad">${d.warn}</b>` : '0')) +
+          row('Hinweise', d => d.hint) +
+          '</table>';
+      }
       if (!ST.items.length)
         h +=
           '<p class="gb-hint">Noch nichts geplant – die Holz- und Materialliste entsteht aus dem, was im Plan steht.</p>';
@@ -1152,9 +1229,10 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     else if (d.view) view(d.view);
     else if (d.set && it) setOpt(it.id, d.set, d.set === 'veranda' ? +d.v : d.v);
     else if (d.gr && it) {
-      const [w, dd] = d.gr.split(',').map(Number);
+      const [w, dd, hh] = d.gr.split(',').map(Number);
       snap();
       it.o.w = w;
+      if (hh) it.o.h = hh;
       setOptQuiet(it, 'd', dd);
       changed();
     } else if (d.rot && it) setOpt(it.id, 'az', it.az + +d.rot);

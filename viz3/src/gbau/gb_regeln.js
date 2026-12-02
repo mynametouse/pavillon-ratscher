@@ -263,6 +263,62 @@ export const GBREGELN = (() => {
             'Platten im Splittbett mit offenen Fugen verlegen, 2 % Gefälle vom Haus weg.',
             'So läuft Regen ab und versickert in den Fugen; unter dem Splitt 15 bis 20 cm Schotter als Frostschutz. Ohne Beton bleibt die Terrasse rückbaubar.'
           );
+        if (ty === 'hecke' || ty === 'wildhecke') {
+          // the neighbour law measures from the middle of the plants (§ 47); the distance grows with the height (§ 45)
+          const need =
+              o.h <= 1 ? 0.25 : o.h <= 1.5 ? 0.5 : o.h <= 2 ? 0.75 : Math.round((0.75 + (o.h - 2)) * 100) / 100,
+            dm = site && site.boundary ? polyDist(corners(it, [-o.w / 2, o.w / 2, -0.01, 0.01]), site.boundary) : 99,
+            dz = v => String(v).replace('.', ','),
+            law =
+              'Thüringer Nachbarrechtsgesetz § 45 Abs. 1: Hecken bis 1 m Höhe 0,25 m, bis 1,5 m 0,50 m, bis 2 m 0,75 m, darüber 0,75 m plus die Mehrhöhe – gemessen von der Mitte der Pflanzen (§ 47). Neben Acker, Weide oder Kleingarten gilt das Doppelte (§ 46).';
+          if (dm < need - 1e-6)
+            add(
+              it.id,
+              'warn',
+              'hecke-grenze',
+              `${nm}, ${dz(o.h)} m hoch: ihre Mitte steht ${de(dm)} m von der Grenze – nötig sind ${dz(need)} m.`,
+              law
+            );
+          else if (dm < 2 * need)
+            add(
+              it.id,
+              'hint',
+              'hecke-grenze',
+              `${nm}: ${de(dm)} m von der Grenze – das reicht (nötig ${dz(need)} m), neben Acker oder Weide aber das Doppelte.`,
+              law
+            );
+          if (ty === 'hecke')
+            add(
+              it.id,
+              'tipp',
+              'hecke',
+              `Schnitthecke ${de(o.w)} m: etwa ${Math.round(o.w * 3.5)} Pflanzen, Schnitt ab Ende Juni.`,
+              'Drei bis vier Pflanzen je Meter (Hainbuche, Liguster, Feldahorn). Vom 1. März bis 30. September sind starke Rückschnitte und das Auf-den-Stock-Setzen verboten, Form- und Pflegeschnitte erlaubt (Bundesnaturschutzgesetz § 39 Abs. 5) – vor dem Schnitt nach Nestern sehen.'
+            );
+          else
+            add(
+              it.id,
+              'tipp',
+              'hecke',
+              `Wildobst-Hecke ${de(o.w)} m: ${Math.max(2, Math.round(o.w / 1.15))} Sträucher, Blüte und Ernte von Mai bis Oktober.`,
+              'Ein Strauch je gutem Meter, bei Platz zweireihig versetzt: Hasel, Holunder, Hundsrose, Kornelkirsche, Aronia, Maibeere. Alle paar Jahre abschnittsweise verjüngen (Oktober bis Februar). Dicht und dornig hält sie auch Ziegen ab.'
+            );
+        } else if (ty === 'zaun')
+          add(
+            it.id,
+            'tipp',
+            'zaun',
+            'Staketenzaun: Pfosten alle 1,80 m, unten eine Handbreit Luft für Igel.',
+            'Kastanie und Lärche halten ohne Anstrich 15 bis 20 Jahre; die Pfosten in Einschlaghülsen statt in Beton – so bleiben sie trocken und der Zaun rückbaubar. Zäune an der Grenze mit dem Nachbarn absprechen; im Außenbereich vorher das Bauamt fragen.'
+          );
+        else if (ty === 'sichtschutz')
+          add(
+            it.id,
+            'tipp',
+            'zaun',
+            'Sichtschutzwand: zwischen den Latten einen Fingerbreit Luft lassen.',
+            'So trocknet das Holz, und der Wind drückt weniger; ab 1,80 m Höhe die Pfosten tiefer setzen oder abstreben. Wände an der Grenze mit dem Nachbarn absprechen; im Außenbereich vorher das Bauamt fragen.'
+          );
         if (db < 10 && (ty === 'gemuese' || ty === 'stauden' || ty === 'rasen'))
           add(
             it.id,
