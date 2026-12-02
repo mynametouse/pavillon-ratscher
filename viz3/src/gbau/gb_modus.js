@@ -46,6 +46,7 @@ export const GBAU = (() => {
     kat: 'bauten',
     tab: 'katalog',
     grp: 'alle',
+    focus: null,
     arm: null,
     sel: 0,
     drag: null,
@@ -83,6 +84,7 @@ export const GBAU = (() => {
     ST.items = n.items;
     ST.nid = n.nid;
     ST.entw.cur = k;
+    U.focus = null;
     U.sel = 0;
     U.undo = [];
     U.built.clear();
@@ -244,6 +246,7 @@ export const GBAU = (() => {
     }
     U.sel = 0;
     U.tab = 'hinweise';
+    U.focus = { x, y, az: Number.isFinite(az) ? az : V.az }; // „3D“ and „Begehen“ show the group just set
     changed();
     return ids;
   }
@@ -454,7 +457,7 @@ export const GBAU = (() => {
         if (V) {
           const ids = addGroup(V.id, gp[0], gp[1]);
           toast(
-            `Vorlage „${V.name}“ gesetzt: ${ids.length} Teile, jedes einzeln zu verschieben und zu ändern. Strg+Z nimmt sie zurück.`,
+            `Vorlage „${V.name}“ gesetzt: ${ids.length} Teile, jedes einzeln zu verschieben und zu ändern – unten „3D“ oder „Begehen“ zeigt sie. Strg+Z nimmt sie zurück.`,
             5200
           );
         } else {
@@ -539,11 +542,14 @@ export const GBAU = (() => {
     } else if (v === '3d') {
       if (!U.tgt0) U.tgt0 = { tgt: P.tgt.slice(), r: P.r, az: P.az, el: P.el };
       go('modell');
-      const small = s && B.facts.klein;
-      P.tgt = s ? [s.x, s.y, small ? 0.6 : 1.2] : [2, -3, 1];
-      P.r = s ? Math.max(small ? 5.5 : 9, Math.max(B.o.w, B.o.d) * 2.6) : 46;
-      P.el = s ? (small ? 22 : 16) : 28;
+      // a chosen thing from close by; a group just set from a little farther; else the whole garden
+      const small = s && B.facts.klein,
+        fo = !s && U.focus;
+      P.tgt = s ? [s.x, s.y, small ? 0.6 : 1.2] : fo ? [fo.x, fo.y, 1] : [2, -3, 1];
+      P.r = s ? Math.max(small ? 5.5 : 9, Math.max(B.o.w, B.o.d) * 2.6) : fo ? 26 : 46;
+      P.el = s ? (small ? 22 : 16) : fo ? 30 : 28;
       if (s) P.az = GBREGELN.frontDeg(s) + 28;
+      else if (fo) P.az = fo.az - 90 + 28;
     } else {
       go('garten');
       if (s) {
@@ -555,6 +561,16 @@ export const GBAU = (() => {
         P.feet = KERN.ground ? KERN.ground(p[0], p[1]) : 0;
         P.yaw = (GBREGELN.frontDeg(s) + 180) % 360;
         P.pitch = -2;
+        P.body = P.yaw;
+      } else if (U.focus) {
+        // a group just set: eleven metres before its front, looking at it
+        const f = U.focus,
+          p = GB3D.toSite(GB3D.rotOf(f), 0, 11);
+        P.x = p[0];
+        P.y = p[1];
+        P.feet = KERN.ground ? KERN.ground(p[0], p[1]) : 0;
+        P.yaw = (GBREGELN.frontDeg(f) + 180) % 360;
+        P.pitch = -4;
         P.body = P.yaw;
       }
     }

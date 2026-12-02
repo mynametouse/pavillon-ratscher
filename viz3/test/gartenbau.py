@@ -238,6 +238,20 @@ with lib.browser() as b:
         time.sleep(0.4)
         stv = J("({ n: GBAU.state.items.length, live: GB3D.S.n, tab: GBAU.ui.tab })")
         page_shot('n_vorlage')
+        # „3D“ right after it shows the group just set (nothing chosen), „Begehen“ stands before it
+        E("GBAU.view('3d')")
+        steps(8)
+        time.sleep(0.4)
+        steps(3)
+        f3 = J("({ tgt: GAME.P.tgt.slice(0, 2), r: GAME.P.r, mode: GAME.P.mode })")
+        lib.shot(pg, OUT, 'n_vorlage_3d')
+        E("GBAU.view('walk')")
+        steps(6)
+        fw = J("({ d: +Math.hypot(GAME.P.x - 2, GAME.P.y - 24).toFixed(1), mode: GAME.P.mode })")
+        E("GBAU.view('plan')")
+        steps(6)
+        ck('after a ready-made group „3D“ shows it from close by and „Begehen“ stands before it',
+           f3['tgt'] == [2, 24] and f3['r'] == 26 and f3['mode'] == 'orbit' and fw['d'] == 11 and fw['mode'] == 'walk', json.dumps([f3, fw]))
         E("GBAU.undo()")
         steps(3)
         ck('a ready-made group: six in the catalogue, chosen there, set in one piece (the adviser speaks), taken back with one undo',
