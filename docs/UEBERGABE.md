@@ -16,6 +16,26 @@ veröffentlicht.
 
 ## Stand
 
+- **2.12.2026: „Garten & Bau planen“, V20c–V20h (Straßen-Chat session_01WqScFDtq8GSy4n7wU7foJx; Falko 2.12. 1:36–1:46: Gartenlauben,
+  Saunen, Orangerien, Beete, Rasen, Blumen „und alles, was dazugehört“ realistisch planen – „als separater Modus …, um zu inspirieren und
+  auszuprobieren“, „bis 5 Uhr durchziehen“; angeklickt: Bauten zuerst, begehbar und eingerichtet, Baurecht + Praxis, Holzliste, Kosten,
+  Maßplan, Entwürfe).** Alles in `viz3/src/gbau/` (sechs Module nach dem Gartenplaner in `src/modules.txt`), `shell/css/gartenbau.css`,
+  `viz3/test/gartenbau.py`, `viz3/test/unit/gbau.test.mjs`, `viz3/extra/gartenbau/tests.txt`; beschrieben in
+  **`docs/features/gartenbau.md`** (Bedienung, Aufbau, Berater mit Quellen, Tests, Versionen der Nacht, offene Pakete). Kurz: ein Katalog
+  mit 40 Dingen (13 Bauten, 15 Dinge zur Ausstattung, 8 Flächen und Beete, 4 Hecken und Zäune) und sechs Vorlagen; **eine**
+  Konstruktionsbeschreibung je Ding (`GBBAU.build(typ, opts)` → Teile, Kollision, Laufflächen, Türen, Umriss, Kennwerte, Stückliste) für
+  3D (`GB3D`), Berater (`GBREGELN`, vier Stufen warn/hint/tipp/gut), Liste und Kosten (`GBLISTE`) und den Modus (`GBAU`: Leiste `#gbbar`,
+  Fenster `#gbau`, Haken der Draufsicht `SITEPLAN.hooks`, Entwürfe A/B/C, Maßplan, Vorlagen, Speicher `pav-gbau-v1`). Flächen, Hecken
+  und Zäune (`T.fl`, `foot.drape`) haben eigene Geometrie, die `GB3D` Punkt für Punkt aufs Gelände legt; Materialien mit `w_` (Teich)
+  liegen waagerecht. **Gemeinsame Dateien:** nur `world/siteplan.js` (Export `ground`), je eine Zeile `shell/menu.html`,
+  `shell/parts.txt`, `src/modules.txt`; der Gartenplaner `gplan/` wird nur benutzt. **Lehren:** (1) die Seite versteckt in der Draufsicht
+  alles mit der Klasse `.hint` und positioniert sie in `stage3d.css` – eigene Elemente nie `hint` nennen (kostete V20c/V20d die gelben
+  Hinweise; jetzt `lv-…` und ein Test auf Sichtbarkeit); (2) Bedienung mit **echter Maus** prüfen (`pg.mouse`), nicht nur über die API –
+  der Umriss am Zeiger fehlte im leeren Plan; (3) ein Kandidat auf `kern/gartenbau` = der künftige `src`-Commit, nach grünem Pflicht-Teil
+  unverändert auf `src` und `live` – sechs Runden in gut zwei Stunden, je ~16 Minuten (`savefuzz` ist der längste Lauf). **Offen:**
+  Falkos Eindruck am Laptop; Linien mit Knicken und freie Formen, Pflanzen in den Entwürfen, mehr Bauten, feineres Laub, Telefon-Layout
+  (Liste in `docs/features/gartenbau.md` und im Projektdokument `claude/pavillon-gartenplaner.md`). Weiter pausiert: „Cockpit im fremden
+  Auto“ (`wip/strassen-2` a98f12f7).
 - **18.11.2026: Fotorealismus Schritt 3, V19m (Fotorealismus-Chat session_01L6Yrpe4euXqyTbnuvdamYz; Falko 18:50: mehr als Licht und
   Schatten – „Gebäude, die gesamte Atmosphäre, auch im Wald“; 19:22: „Parallel und so schnell wie möglich.“; 21:21: online bringen, was
   fertig ist, „und stoppe dann erstmal“).** **Wasser:** `foto/wasser.js` (`WASSER`) ersetzt nach dem Laden die Platten aus
