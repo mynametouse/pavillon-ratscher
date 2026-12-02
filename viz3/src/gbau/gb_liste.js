@@ -133,6 +133,20 @@ export const GBLISTE = (() => {
         ['Splittbett', 9, false],
         ['Dielen', 32, true],
         ['Punktfundamente', 18, false],
+        ['IBC-Tank', 95, false],
+        ['Auslaufhahn', 25, false],
+        ['Schaukelsitze', 35, false],
+        ['Spielsand', 45, false],
+        ['Unkrautvlies', 2.5, false],
+        ['Rosenbogen', 70, false],
+        ['Kletterrosen', 22, false],
+        ['Frühbeetfenster', 30, false],
+        ['Klinker', 0.9, false],
+        ['Grillrost', 90, false],
+        ['Streifenfundament', 160, false],
+        ['Insektenhotel', 25, false],
+        ['Teichfolie', 11, false],
+        ['Wasserpflanzen', 70, false],
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }

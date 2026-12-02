@@ -138,6 +138,19 @@ export const GBAU = (() => {
       site,
       { plants }
     );
+    // what only the terrain knows: water lies level
+    for (const it of ST.items) {
+      const inf = it.typ === 'teich' ? GB3D.info(it.id) : null;
+      if (inf && inf.relief > 0.3)
+        U.warns.push({
+          id: it.id,
+          lvl: 'hint',
+          k: 'teich-hang',
+          text: `Gartenteich: das Gelände fällt hier um ${de(inf.relief)} m – ein Teich braucht einen ebenen Platz.`,
+          grund:
+            'Wasser steht waagerecht: am Hang müsste das untere Ufer als Damm aufgeschüttet und verdichtet werden. Oft liegt ein paar Meter weiter eine ebenere Stelle – den Teich im Plan verschieben und hier wieder nachsehen.',
+        });
+    }
   }
   function changed(o = {}) {
     for (const id of [...U.built.keys()]) if (!item(id)) U.built.delete(id);
@@ -273,7 +286,7 @@ export const GBAU = (() => {
   const handle = (it, B) => GB3D.toSite(GB3D.rotOf(it), 0, B.foot.hy + B.foot.ver + Math.max(1.2, wpp() * 34));
   const wpp = () => P.th / Math.max(1, stage.clientHeight);
   function draw(pr) {
-    if (!ST.items.length || P.mode !== 'top') return '';
+    if ((!ST.items.length && !U.arm) || P.mode !== 'top') return '';
     const pts = L =>
       L.map(p => pr(p[0], p[1], 0.06))
         .map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1))
@@ -518,6 +531,19 @@ export const GBAU = (() => {
     render();
     markDirty(true);
   }
+  // the plan close to a thing; the bar's „Plan“ shows the whole garden again
+  function zoomTo(it) {
+    if (P.mode !== 'top') return;
+    const B = built(it),
+      H = Math.max(1, stage.clientHeight);
+    P.th = Math.max(16, Math.max(B.o.w, B.o.d + B.foot.ver) * 5);
+    const mpp = P.th / H,
+      pw = U.el && !U.el.hidden ? U.el.offsetWidth + 24 : 0;
+    P.tx = it.x + (pw / 2) * mpp;
+    P.ty = it.y + 35 * mpp;
+    markDirty(true);
+    redraw();
+  }
   // ---------------- the panel ----------------
   function makePanel() {
     if (U.el) return U.el;
@@ -550,9 +576,12 @@ export const GBAU = (() => {
     kies: '#c9c2b2',
     platten: '#b4aea2',
     mulchweg: '#6b4a30',
+    teich: '#3f7f8a',
   };
   // an area seen from above
   function picFl(T) {
+    if (T.id === 'teich')
+      return '<svg viewBox="0 0 64 44" aria-hidden="true"><rect x="5" y="7" width="54" height="30" rx="2" fill="#8fbf6a" stroke="#3a332c" stroke-width=".6"/><path d="M14,22 q2,-11 16,-9 q8,-4 16,2 q9,6 0,13 q-9,6 -18,2 q-13,3 -14,-8 z" fill="#3f7f8a" stroke="#8a8377" stroke-width="1.6"/><circle cx="26" cy="22" r="2.4" fill="#3f7a3a"/><circle cx="38" cy="25" r="2" fill="#3f7a3a"/><circle cx="27" cy="21.5" r=".9" fill="#f4f2e6"/><path d="M22,14 v-6 M24.5,14.5 v-7 M27,14 v-5" stroke="#a9b06a" stroke-width=".9"/></svg>';
     const c = FLC[T.id] || '#9c9',
       dot = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
     let s = `<svg viewBox="0 0 64 44" aria-hidden="true"><rect x="5" y="7" width="54" height="30" rx="2" fill="${c}" stroke="#3a332c" stroke-width=".6"/>`;
@@ -624,9 +653,34 @@ export const GBAU = (() => {
       });
     return s + '</svg>';
   }
+  // more small things: the inside of their pictures
+  const KICON = {
+    wassertank:
+      '<rect x="20" y="32" width="24" height="7" fill="#8a6a45"/><rect x="18" y="12" width="28" height="20" rx="1.5" fill="#e6ebe8" stroke="#55585c" stroke-width=".8"/><path d="M23,12v20M28,12v20M33,12v20M38,12v20M43,12v20M18,22h28" stroke="#8f9499" stroke-width=".6" fill="none"/><rect x="29" y="9.5" width="6" height="2.5" fill="#222"/><rect x="30.5" y="30" width="3" height="4" fill="#c0392b"/>',
+    gartenbank:
+      '<rect x="14" y="27" width="36" height="2.4" fill="#b98f5e" stroke="#3a332c" stroke-width=".5"/><rect x="14" y="16" width="36" height="2" fill="#b98f5e"/><rect x="14" y="20" width="36" height="2" fill="#b98f5e"/><rect x="15" y="14" width="2.2" height="25" fill="#8a6a45"/><rect x="46.8" y="14" width="2.2" height="25" fill="#8a6a45"/><rect x="12" y="23.5" width="6" height="1.6" fill="#8a6a45"/><rect x="46" y="23.5" width="6" height="1.6" fill="#8a6a45"/>',
+    schaukel:
+      '<rect x="10" y="7" width="44" height="2.6" fill="#8a6a45"/><path d="M12,39 L14,8 M52,39 L50,8" stroke="#8a6a45" stroke-width="2.4"/><path d="M24,9.6 V27 M32,9.6 V27" stroke="#55585c" stroke-width=".8" fill="none"/><rect x="23" y="26.5" width="10" height="2" fill="#b98f5e"/>',
+    sandkasten:
+      '<rect x="10" y="30" width="44" height="9" fill="#b98f5e" stroke="#3a332c" stroke-width=".6"/><path d="M12,30 q10,-9 22,-1 q8,-5 18,1 z" fill="#d9c79a"/><rect x="40" y="23" width="6" height="6" rx="1" fill="#d8402f"/>',
+    rosenbogen:
+      '<path d="M18,39 V20 a14,14 0 0 1 28,0 V39" fill="none" stroke="#3a332c" stroke-width="3"/><path d="M18,39 V20 a14,14 0 0 1 28,0 V39" fill="none" stroke="#f1efe8" stroke-width="2.2"/><circle cx="18" cy="30" r="3" fill="#4f8a3c"/><circle cx="18" cy="22" r="3" fill="#2f5f33"/><circle cx="22" cy="12" r="3" fill="#4f8a3c"/><circle cx="32" cy="7" r="3" fill="#4f8a3c"/><circle cx="42" cy="12" r="3" fill="#2f5f33"/><circle cx="46" cy="22" r="3" fill="#4f8a3c"/><circle cx="46" cy="31" r="3" fill="#4f8a3c"/><circle cx="19" cy="26" r="1.3" fill="#e58fb0"/><circle cx="27" cy="9" r="1.3" fill="#e58fb0"/><circle cx="38" cy="8.5" r="1.3" fill="#f4f2e6"/><circle cx="45" cy="17" r="1.3" fill="#e58fb0"/><circle cx="46.5" cy="27" r="1.3" fill="#e58fb0"/>',
+    fruehbeet:
+      '<polygon points="12,39 12,24 52,31 52,39" fill="#b98f5e" stroke="#3a332c" stroke-width=".6"/><polygon points="11,23 53,30 53,31.6 11,24.6" fill="#cfe6ee" stroke="#55585c" stroke-width=".5"/><circle cx="22" cy="35" r="1.6" fill="#7fb24d"/><circle cx="30" cy="36" r="1.6" fill="#7fb24d"/><circle cx="38" cy="36.5" r="1.6" fill="#7fb24d"/>',
+    grill:
+      '<rect x="16" y="20" width="22" height="19" fill="#9a5544" stroke="#3a332c" stroke-width=".6"/><rect x="19" y="12" width="16" height="8" fill="#9a5544" stroke="#3a332c" stroke-width=".6"/><rect x="19" y="23" width="16" height="6" fill="#2b2927"/><rect x="20" y="26" width="14" height="2" fill="#e8822a"/><path d="M19,22 h16" stroke="#8f9499" stroke-width="1"/><rect x="38" y="22" width="12" height="2" fill="#b98f5e"/><rect x="48" y="24" width="2.5" height="15" fill="#9a5544"/>',
+    insektenhotel:
+      '<rect x="30.5" y="24" width="3" height="15" fill="#8a6a45"/><rect x="22" y="10" width="20" height="14" fill="#b98f5e" stroke="#3a332c" stroke-width=".6"/><polygon points="20,10 32,3 44,10" fill="#2b2927"/><path d="M32,10 v14 M22,17 h20" stroke="#3a332c" stroke-width=".5"/><circle cx="26" cy="13.5" r="1" fill="#3a332c"/><circle cx="29" cy="14.5" r=".8" fill="#3a332c"/><circle cx="36" cy="20" r="1" fill="#3a332c"/><circle cx="39" cy="21" r=".8" fill="#3a332c"/><rect x="33.5" y="11.5" width="7" height="4.5" fill="#c9b072"/><rect x="23.5" y="18.5" width="7" height="4.5" fill="#b0603f"/>',
+  };
   // small things of the garden: a little drawing each
   function picKlein(T) {
     if (T.fl) return picFl(T);
+    if (KICON[T.id])
+      return (
+        '<svg viewBox="0 0 64 44" aria-hidden="true">' +
+        KICON[T.id] +
+        '<line x1="2" y1="39" x2="62" y2="39" stroke="#6f8f55" stroke-width="1.4"/></svg>'
+      );
     if (T.id === 'holzdeck')
       return '<svg viewBox="0 0 64 44" aria-hidden="true"><rect x="8" y="28" width="48" height="3" fill="#b98f5e" stroke="#3a332c" stroke-width=".6"/><rect x="12" y="31" width="3" height="8" fill="#8f8a80"/><rect x="30.5" y="31" width="3" height="8" fill="#8f8a80"/><rect x="49" y="31" width="3" height="8" fill="#8f8a80"/><rect x="8" y="31" width="48" height="2" fill="#8a6a45"/><rect x="22" y="20" width="9" height="8" rx="1" fill="#6b7f8d"/><rect x="35" y="23" width="8" height="5" fill="#b98f5e"/><line x1="2" y1="39" x2="62" y2="39" stroke="#6f8f55" stroke-width="1.4"/></svg>';
     const W = 64,
@@ -845,7 +899,7 @@ export const GBAU = (() => {
     h += `<p class="gb-cost">${S.m3 >= 0.005 ? 'Holz ' + de(S.m3, 2) + ' m³ · ' : ''}etwa ${S.alles} € gekauft${S.eigen < S.alles ? ', ' + S.eigen + ' € mit eigenem Holz' : ''}</p>`;
     const ws = U.warns.filter(w => w.id === it.id);
     if (ws.length) h += '<ul class="gb-warns">' + ws.map(warnLi).join('') + '</ul>';
-    h += `<div class="gb-row"><div class="gb-chips"><button type="button" class="acc" data-view="3d">Von außen ansehen</button><button type="button" class="acc" data-view="walk">Hingehen</button></div></div>`;
+    h += `<div class="gb-row"><div class="gb-chips"><button type="button" class="acc" data-view="3d">Von außen ansehen</button><button type="button" class="acc" data-view="walk">Hingehen</button>${U.view === 'plan' ? '<button type="button" data-gb="zoom" title="Den Plan nah an dieses Teil holen – „Plan“ unten zeigt wieder den ganzen Garten">Heranholen</button>' : ''}</div></div>`;
     box.innerHTML = h;
   }
   const pos = (it, dB) => `Lage ${de(it.x)} / ${de(it.y)} m${dB != null ? ' · ' + de(dB) + ' m zur Grenze' : ''}`;
@@ -1110,6 +1164,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     } else if (d.gb === 'del' && it) remove(it.id);
     else if (d.gb === 'dup' && it) duplicate(it.id);
     else if (d.gb === 'desel') select(0);
+    else if (d.gb === 'zoom' && it) zoomTo(it);
     else if (d.gb === 'fold') {
       const f = U.el.classList.toggle('folded');
       t.setAttribute('aria-expanded', f ? 'false' : 'true');

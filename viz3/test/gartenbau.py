@@ -234,8 +234,43 @@ with lib.browser() as b:
         ck('a ready-made group: six in the catalogue, chosen there, set in one piece (the adviser speaks), taken back with one undo',
            cards == 6 and armed == 'v:saunaplatz' and len(ids) == 4 and stv['n'] == n0 + 6 and stv['live'] == stv['n'] and stv['tab'] == 'hinweise' and E("GBAU.state.items.length") == n0 + 2,
            json.dumps([cards, armed, ids, stv]))
-        E(f"GBAU.remove({gm}); GBAU.remove({rs})")
+        # a pond: its water lies level on falling ground, the adviser (who asks the terrain) says so; „Heranholen“ brings the plan close
+        tp = E("GBAU.add('teich', 4, 26, {})")
+        steps(6)
+        time.sleep(0.3)
+        E("GBAU.recheck()")
+        E(f"GBAU.select({tp})")
+        steps(2)
+        st = J(f"""(() => {{ const L = GB3D.LIVE.get({tp}), w = L.own.find(e => e.m === 'w_wasser').g.attributes.position; let lo = 1e9, hi = -1e9;
+          for (let i = 0; i < w.count; i++) {{ lo = Math.min(lo, w.getY(i)); hi = Math.max(hi, w.getY(i)); }}
+          const th0 = GAME.P.th; document.querySelector('#gbau [data-gb=zoom]').click();
+          return {{ flat: +(hi - lo).toFixed(3), relief: +GB3D.info({tp}).relief.toFixed(2), hang: GBAU.warnings.some(w => w.id === {tp} && w.k === 'teich-hang'),
+            tipp: GBAU.warnings.some(w => w.id === {tp} && w.k === 'teich'), th0: +th0.toFixed(1), th1: +GAME.P.th.toFixed(1) }}; }})()""")
+        steps(4)
+        page_shot('o_teich_nah')
+        ck('a pond on falling ground: its water lies level, the adviser names the fall; „Heranholen“ brings the plan close to it',
+           st['flat'] < 0.02 and st['relief'] > 0.3 and st['hang'] and st['tipp'] and st['th1'] < st['th0'] * 0.5, json.dumps(st))
+        E("GBAU.view('plan')")
         steps(3)
+        time.sleep(0.3)
+        steps(3)
+        E(f"GBAU.remove({tp}); GBAU.remove({gm}); GBAU.remove({rs})")
+        steps(3)
+        # an empty draft: the outline follows the pointer before the first thing is set (a real mouse over the plan)
+        E("GBAU.draft('C')")
+        steps(2)
+        pg.click('#gbau [data-tab=katalog]')
+        pg.click('#gbau [data-grp=alle]')
+        pg.click('#gbau .gb-card[data-arm=laube]')
+        pg.mouse.move(560, 500)
+        time.sleep(0.15)
+        pg.mouse.move(600, 520)
+        time.sleep(0.3)
+        steps(2)
+        gh = J("({ n: GBAU.state.items.length, ghost: document.querySelectorAll('#topsvg .gb-f.ghost').length, hover: !!GBAU.ui.hover })")
+        E("GBAU.arm(null); GBAU.draft('A')")
+        steps(3)
+        ck('an empty plan: the chosen thing\'s outline follows the pointer', gh['n'] == 0 and gh['ghost'] == 1 and gh['hover'], json.dumps(gh))
         E("GBAU.select(0); GBAU.ui.tab = 'katalog'; GBAU.ui.grp = 'alle'; GBAU.select(0)")
         page_shot('l_katalog')
         E("document.querySelector('#gbau [data-grp=\"Flächen und Beete\"]').click()")

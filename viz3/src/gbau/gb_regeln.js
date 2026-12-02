@@ -231,7 +231,31 @@ export const GBREGELN = (() => {
             `Kiesfläche ${de(A)} m²: große Kiesflächen heizen sich auf und bieten Tieren nichts.`,
             'Als Weg, Sitzplatz oder Stellfläche ist Kies gut – der Regen versickert. Als Fläche lieber bepflanzen oder als Blumenwiese anlegen.'
           );
-        else if (ty === 'platten')
+        else if (ty === 'teich') {
+          add(
+            it.id,
+            'tipp',
+            'teich',
+            `Gartenteich: rund ${B.extra && B.extra.teich} Liter Wasser, die tiefste Stelle mindestens 80 cm.`,
+            'Drei Zonen: Sumpfzone bis 20 cm, Flachwasser bis 50 cm, Tiefwasser ab 80 cm – dort friert er nicht durch. Ein flaches Ufer lässt Igel und Vögel wieder heraus. Mit Regenwasser füllen; ohne Fische kommen Molche, Frösche und Libellen. Für kleine Kinder den Teich einzäunen oder ein Gitter knapp unter die Wasseroberfläche legen. Im Außenbereich vor dem Ausheben beim Bauamt nachfragen.'
+          );
+          if (shade.length)
+            add(
+              it.id,
+              'hint',
+              'teich-laub',
+              `Der Teich liegt unter ${shade[0]}.`,
+              'Laub im Wasser wird zu Schlamm und nährt Algen: Abstand zu Bäumen halten oder im Herbst ein Netz spannen. Fünf bis sechs Stunden Sonne am Tag sind gut.'
+            );
+          if (db < 10)
+            add(
+              it.id,
+              'hint',
+              'bach-teich',
+              `Der Teich liegt ${de(db)} m vom Bach – im Gewässerrandstreifen.`,
+              `Den Teich nicht mit dem Bach verbinden und kein Bachwasser ableiten; im Randstreifen vorher die untere Wasserbehörde fragen (${QUELLE.bach}).`
+            );
+        } else if (ty === 'platten')
           add(
             it.id,
             'tipp',
@@ -509,6 +533,66 @@ export const GBREGELN = (() => {
             'beet-breite',
             `Das Hochbeet ist ${de(Math.min(o.w, o.d))} m breit – die Mitte ist von den Seiten kaum zu erreichen.`,
             'Bis etwa 1,20 m Breite kommt man von beiden Seiten bequem an jede Pflanze.'
+          );
+      }
+      // ---- more small things: the practice ----
+      if (B.extra && B.extra.tank)
+        add(
+          it.id,
+          'tipp',
+          'tank',
+          `Wassertank ${B.extra.tank} Liter: ein Dach von 15 m² füllt ihn mit rund ${Math.round(B.extra.tank / 12)} mm Regen.`,
+          'Je mm Regen bringt ein m² Dach knapp einen Liter (etwa 80 % kommen an). Den Tank dunkel abdecken oder streichen – im Licht wachsen Algen; im Winter leeren oder den Hahn offen lassen. Auf dem Podest passt die Gießkanne unter den Hahn.'
+        );
+      if (typeOf(it) === 'schaukel')
+        add(
+          it.id,
+          'tipp',
+          'schaukel',
+          'Schaukel: zwei Meter freien Raum davor und dahinter, weicher Boden darunter.',
+          'Rasen oder Rindenmulch dämpfen den Fall. Die Pfosten in Pfostenschuhen einbetonieren oder mit Bodenankern sichern, Schaukelhaken und Seile jedes Frühjahr prüfen.'
+        );
+      if (typeOf(it) === 'sandkasten')
+        add(
+          it.id,
+          'tipp',
+          'sandkasten',
+          'Sandkasten: halbschattig stellen und abdecken.',
+          'Eine Plane oder ein Deckel hält Katzen und Laub fern; den Sand alle ein bis zwei Jahre wechseln. Unter den Sand ein Vlies, damit er sich nicht mit der Erde mischt.'
+        );
+      if (typeOf(it) === 'rosenbogen')
+        add(
+          it.id,
+          'tipp',
+          'rosen',
+          'Rosenbogen: sonnig und luftig, je Seite eine Kletterrose.',
+          'Die Triebe schräg bis waagerecht anbinden – dann blühen sie auf ganzer Länge. Robuste, öfter blühende Sorten mit ADR-Prädikat brauchen keinen Pflanzenschutz.'
+        );
+      if (typeOf(it) === 'fruehbeet' || typeOf(it) === 'insektenhotel') {
+        const fd0 = frontDeg(it),
+          off = Math.abs(((fd0 - 180 + 540) % 360) - 180),
+          fb = typeOf(it) === 'fruehbeet';
+        if (off <= 60)
+          add(
+            it.id,
+            'gut',
+            'sonne-klein',
+            fb ? 'Das Frühbeet neigt sich zur Sonne.' : 'Das Insektenhotel schaut in die Sonne.',
+            fb
+              ? 'Nach Süden geneigt fängt der Deckel die flache Frühjahrssonne; an sonnigen Tagen lüften, sonst wird es darunter zu heiß.'
+              : 'Nach Südost bis Süd, regengeschützt und gut einen Meter über dem Boden nehmen Wildbienen es an.'
+          );
+        else
+          add(
+            it.id,
+            'hint',
+            'sonne-klein',
+            fb
+              ? `Das Frühbeet neigt sich nach ${dirName(fd0)} – nach Süden wärmt es am besten.`
+              : `Das Insektenhotel schaut nach ${dirName(fd0)} – Wildbienen brauchen Sonne.`,
+            fb
+              ? 'Die niedrige Seite gehört nach Süden: so fällt die flache Frühjahrssonne auf das Glas.'
+              : 'Die offene Seite nach Südost bis Süd drehen; im Schatten und bei Wetterseite bleibt es leer.'
           );
       }
       // ---- the tub: water, heating, emptying ----

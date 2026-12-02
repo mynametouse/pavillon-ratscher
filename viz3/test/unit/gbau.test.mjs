@@ -9,14 +9,14 @@ import { GBLISTE } from '../../src/gbau/gb_liste.js';
 const nums = p => (p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : [...p.c, p.r, p.len ?? 1]);
 
 test('every type builds: finite parts inside its envelope, colliders, a list, facts', () => {
-  assert.ok(GBKAT.TYPEN.length >= 27);
+  assert.ok(GBKAT.TYPEN.length >= 36);
   assert.equal(new Set(GBKAT.TYPEN.map(T => T.id)).size, GBKAT.TYPEN.length);
   for (const T of GBKAT.TYPEN) {
     const B = GBBAU.build(T.id, {}),
       o = B.o,
       f = B.facts;
     const klein = T.kind === 'klein';
-    assert.ok(B.parts.length > (T.fl ? 7 : klein ? 12 : 30), T.id + ' parts');
+    assert.ok(B.parts.length > (T.fl ? 7 : klein ? 9 : 30), T.id + ' parts');
     for (const p of B.parts) assert.ok(nums(p).every(Number.isFinite), T.id + ' finite ' + JSON.stringify(p).slice(0, 120));
     // nothing far outside: footprint plus overhang, porch and the rain barrel; nothing above the ridge but the sauna's flue
     const lim = Math.max(o.w, o.d) / 2 + (o.veranda || 0) + o.ueb + 1.2;
@@ -26,8 +26,8 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
         assert.ok(p.a[5] <= f.first + 0.25 && p.a[4] >= -0.06, T.id + ' height ' + p.m + ' ' + p.a);
       }
     assert.ok(B.cols.length >= (T.fl || T.id === 'holzdeck' ? 0 : klein ? 1 : 4) && B.cols.every(c => c[1] > c[0] && c[3] > c[2] && c[5] > c[4]), T.id + ' colliders');
-    assert.ok(f.first > f.wand - 0.01 && f.first < 4.5 && f.grund > 0.9, T.id + ' facts ' + JSON.stringify(f));
-    assert.ok(B.list.length > (T.fl ? 0 : klein ? 2 : 4), T.id + ' list');
+    assert.ok(f.first > f.wand - 0.01 && f.first < 4.5 && f.grund > (klein ? 0.15 : 0.9), T.id + ' facts ' + JSON.stringify(f));
+    assert.ok(B.list.length > (T.fl ? 0 : klein ? 1 : 4), T.id + ' list');
     assert.equal(!!B.foot.drape, !!T.fl, T.id + ' areas follow the ground, nothing else does');
     assert.equal(f.klein, klein);
     if (klein) assert.ok(!f.geschlossen && !B.doors.length && f.dach === 0 && f.first <= 2.3, T.id + ' small thing ' + JSON.stringify(f));
@@ -178,9 +178,10 @@ test('areas and beds: lying on the ground, their list, the practice of gardening
   // surfaces are cut into cells (to follow the ground), nothing stands in the walker's way, a meadow keeps its grass
   for (const T of GBKAT.TYPEN.filter(T => T.fl)) {
     const B = GBBAU.build(T.id, {});
-    assert.ok(B.facts.flaeche && B.facts.klein && !B.cols.length && !B.walks.length && B.facts.first <= 0.7, T.id);
+    assert.ok(B.facts.flaeche && B.facts.klein && !B.cols.length && !B.walks.length && B.facts.first <= 1.4, T.id);
     assert.equal(B.foot.bare, T.id !== 'wiese', T.id + ' lawn below');
-    assert.ok(T.id === 'wiese' || B.parts.some(p => p.t === 'plane' && p.cell <= 0.5), T.id + ' surface');
+    if (T.id === 'teich') assert.ok(B.parts.filter(p => p.m === 'w_wasser').length === 3 && B.extra.teich > 2000, 'the pond: three discs of level water');
+    assert.ok(T.id === 'wiese' || T.id === 'teich' || B.parts.some(p => p.t === 'plane' && p.cell <= 0.5), T.id + ' surface');
     assert.ok(GBLISTE.summe(B).alles > 0, T.id + ' cost');
   }
   // the same bed twice is the same bed (no random numbers), a larger one has more plants
@@ -210,4 +211,27 @@ test('areas and beds: lying on the ground, their list, the practice of gardening
     W = GBREGELN.check(items, site, {});
     assert.deepEqual(W.filter(w => w.lvl === 'warn' || /^(ueber|nah|funken|tuer|beet-sonne|sonne-glas|kies-gross)/.test(w.k) && w.lvl !== 'gut').map(w => w.k + ' ' + w.text), [], V.id);
   }
+});
+
+test('more small things: tank, bench, swing, sandbox, rose arch, cold frame, grill, insect hotel – and what the adviser says', () => {
+  const site = { boundary: [[-40, -40], [40, -40], [40, 40], [-40, 40]], buildings: [], paths: [], brook: (x, y) => Math.abs(y - 60), wet: 6 };
+  const it = (id, typ, x, y, o = {}, az = 270) => ({ id, typ, x, y, az, B: GBBAU.build(typ, o) });
+  const ks = L => L.map(w => w.k);
+  for (const id of ['wassertank', 'gartenbank', 'schaukel', 'sandkasten', 'rosenbogen', 'fruehbeet', 'grill', 'insektenhotel']) {
+    const B = GBBAU.build(id, {}),
+      S = GBLISTE.summe(B);
+    assert.ok(B.facts.klein && !B.facts.flaeche && B.cols.length >= 1 && S.alles > 0 && S.alles < 900, id + ' ' + JSON.stringify(S));
+  }
+  assert.equal(GBBAU.build('wassertank', {}).extra.tank, 1000);
+  assert.equal(GBBAU.build('schaukel', { w: 2 }).list.find(e => /Schaukelsitze/.test(e.bez)).m2, 1);
+  // a cold frame and an insect hotel want the sun: the front to the south is praised, to the north a hint
+  let W = GBREGELN.check([it(1, 'fruehbeet', 0, 0, {}, 270), it(2, 'insektenhotel', 5, 0, {}, 90)], site, {});
+  assert.deepEqual(W.filter(w => w.k === 'sonne-klein').map(w => [w.id, w.lvl]), [[1, 'gut'], [2, 'hint']]);
+  // tips are tips; a grill throws sparks towards a planned hut within two metres; a pond under a tree
+  W = GBREGELN.check([it(1, 'wassertank', 0, 0), it(2, 'schaukel', 6, 0), it(3, 'sandkasten', 12, 0), it(4, 'rosenbogen', 18, 0), it(5, 'grill', -8, 0), it(6, 'laube', -11.6, 0)], site, {});
+  assert.deepEqual(W.filter(w => w.lvl === 'tipp').map(w => w.k), ['tank', 'schaukel', 'sandkasten', 'rosen']);
+  assert.ok(ks(W).includes('funken-bau'), ks(W).join());
+  W = GBREGELN.check([it(1, 'teich', 0, 0)], site, { plants: [{ x: 1, y: 0, r: 3, tree: true, name: 'Walnuss' }] });
+  assert.deepEqual(ks(W), ['teich', 'teich-laub']);
+  assert.ok(/3600 Liter/.test(W[0].text));
 });
