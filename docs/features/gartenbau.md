@@ -163,7 +163,7 @@ Ereignisse: `gbau:modus { on }`, `gbau:geaendert { n }`. `window`: `GBAU`, `GB3D
 | V20f | 03:49 | Gartenteich, acht weitere Dinge, „Heranholen“ |
 | V20g | 04:07 | Entwürfe im Vergleich, Hecken und Zäune mit Grenzabstand nach ThürNRG |
 | V20h | 04:21 | drei Schritte zum Einstieg, Leiste frei in der 3D-Ansicht |
-| V20i | 04:5x | nach einer Vorlage zeigen „3D“ und „Begehen“ das eben Gesetzte aus der Nähe |
+| V20i | 04:47 | nach einer Vorlage zeigen „3D“ und „Begehen“ das eben Gesetzte aus der Nähe |
 
 **Was die Tests hier nicht sehen:** Falkos Laptop und iPhone (Bildrate mit vielen Dingen im Garten – jedes Ding kostet 2 bis 20
 Zeichenaufrufe), die Bedienung mit dem Finger, echte Preise. Kosten sind grobe Richtwerte, der Berater ist unverbindlich.
