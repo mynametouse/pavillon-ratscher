@@ -103,3 +103,6 @@ body[data-gbkat="bauten"] #gplan{display:none!important}
 #gbau .gb-vgl button{font:600 12px var(--f-body);border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:2px 9px;cursor:pointer;color:inherit}
 #gbau .gb-vgl button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 #gbau .gb-vgl b.bad{color:#d9534f}
+/* in the 3D view the model's phase slider lies at the bottom left: the mode's bar above it; the game's key hints (top right) lie under the panel while planning */
+body[data-gbmodus="1"][data-gbview="3d"] #gbbar{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 84px)}
+body[data-gbmodus="1"] .hint{display:none}
