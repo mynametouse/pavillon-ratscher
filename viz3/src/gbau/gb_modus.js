@@ -38,7 +38,9 @@ export const GBAU = (() => {
     check: v =>
       v === null || (!!v && typeof v === 'object' && v.v === 1 && Array.isArray(v.items) && v.items.every(okItem)),
   });
-  const ST = { v: 1, nid: 1, items: [] };
+  // entw: the drafts – cur is the one in ST.items, the others wait in rest (Falko: „Entwürfe vergleichen“)
+  const ST = { v: 1, nid: 1, items: [], entw: { cur: 'A', rest: {} } };
+  const SLOTS = ['A', 'B', 'C'];
   const U = {
     on: false,
     kat: 'bauten',
@@ -62,8 +64,39 @@ export const GBAU = (() => {
     if (!v) return;
     ST.items = v.items.map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, o: Object.assign({}, it.o) }));
     ST.nid = Math.max(v.nid | 0, 1, ...ST.items.map(it => it.id + 1));
+    const e = v.entw;
+    if (e && SLOTS.includes(e.cur) && e.rest && typeof e.rest === 'object') {
+      ST.entw = { cur: e.cur, rest: {} };
+      for (const k of SLOTS)
+        if (k !== e.cur && e.rest[k] && Array.isArray(e.rest[k].items) && e.rest[k].items.every(okItem))
+          ST.entw.rest[k] = { items: e.rest[k].items, nid: e.rest[k].nid | 0 || 1 };
+    }
   }
-  const save = () => SAVE.set(KS, { v: 1, nid: ST.nid, items: ST.items });
+  const save = () => SAVE.set(KS, { v: 1, nid: ST.nid, items: ST.items, entw: ST.entw });
+  // another draft becomes the plan; the one shown waits. A draft never used starts empty.
+  function draft(k) {
+    if (!SLOTS.includes(k) || k === ST.entw.cur) return false;
+    ST.entw.rest[ST.entw.cur] = { items: ST.items, nid: ST.nid };
+    const n = ST.entw.rest[k] || { items: [], nid: 1 };
+    delete ST.entw.rest[k];
+    ST.items = n.items;
+    ST.nid = n.nid;
+    ST.entw.cur = k;
+    U.sel = 0;
+    U.undo = [];
+    U.built.clear();
+    changed();
+    return true;
+  }
+  // the plan shown, copied into another draft (which it replaces)
+  function draftCopy(k) {
+    if (!SLOTS.includes(k) || k === ST.entw.cur) return false;
+    ST.entw.rest[k] = JSON.parse(JSON.stringify({ items: ST.items, nid: ST.nid }));
+    save();
+    render();
+    return true;
+  }
+  const draftN = k => (k === ST.entw.cur ? ST.items.length : ST.entw.rest[k] ? ST.entw.rest[k].items.length : 0);
   const item = id => ST.items.find(it => it.id === id) || null;
   const sel = () => item(U.sel);
   // the construction of an item (cached by its options – the plan view asks for it at every redraw)
@@ -160,7 +193,25 @@ export const GBAU = (() => {
     else if (k === 'x' || k === 'y') it[k] = r1(v);
     else {
       it.o[k] = v;
-      if (k === 'dach') delete it.o.neig; // another roof: its usual pitch
+      if (k === 'dach') {
+        delete it.o.neig; // another roof: its usual pitch …
+        // … and a covering that suits it: shingles leak below 15°, a green roof slides off above 15°
+        const f0 = GBKAT.opts(it.typ, it.o),
+          dk = f0 && GBKAT.DECKUNG.find(e => e.id === f0.deck);
+        if (dk && f0.dach !== 'pergola' && f0.deck !== 'glas' && (f0.neig < dk.min || f0.neig > dk.max)) {
+          const nd = ['schindel', 'blech', 'pappe']
+            .map(id => GBKAT.DECKUNG.find(e => e.id === id))
+            .find(e => f0.neig >= e.min && f0.neig <= e.max);
+          if (nd) {
+            it.o.deck = nd.id;
+            if (GBKAT.opts(it.typ, it.o).deck === nd.id)
+              toast(
+                `Deckung jetzt ${nd.name} – ${dk.name}: ${f0.neig < dk.min ? 'erst ab ' + dk.min + '°' : 'nur bis ' + dk.max + '°'} Dachneigung.`,
+                4200
+              );
+          }
+        }
+      }
       // keep only what the catalogue accepts (limits, combinations)
       const full = GBKAT.opts(it.typ, it.o),
         def = GBKAT.typ(it.typ).def;
@@ -206,9 +257,11 @@ export const GBAU = (() => {
         cls =
           'gb-f' +
           (B.facts.geschlossen ? '' : ' open') +
+          (B.facts.klein ? ' klein' : '') +
           (on ? ' on' : '') +
           (flag.get(it.id) ? ' ' + flag.get(it.id) : '');
-      h += `<polygon class="gb-roof${on ? ' on' : ''}" points="${pts(GBREGELN.corners(it, f.roof))}"/>`;
+      if (!B.facts.klein)
+        h += `<polygon class="gb-roof${on ? ' on' : ''}" points="${pts(GBREGELN.corners(it, f.roof))}"/>`;
       h += `<polygon class="${cls}" points="${pts(GBREGELN.corners(it, [-f.hx, f.hx, -f.hy, f.hy]))}"/>`;
       if (f.ver > 0)
         h += `<polygon class="gb-ver" points="${pts(GBREGELN.corners(it, [-f.hx, f.hx, f.hy, f.hy + f.ver]))}"/>`;
@@ -225,7 +278,9 @@ export const GBAU = (() => {
         h += `<path class="gb-door" d="M${pa[0].toFixed(1)},${pa[1].toFixed(1)} L${po[0].toFixed(1)},${po[1].toFixed(1)} A${R.toFixed(1)},${R.toFixed(1)} 0 0 1 ${pb[0].toFixed(1)},${pb[1].toFixed(1)}"/>`;
       }
       const c = pr(it.x, it.y, 0.06);
-      h += `<text class="gb-lb${on ? ' on' : ''}" x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}">${esc(B.facts.name)}</text>`;
+      // a small thing chosen: its name stands in the panel – sizes and handle need the room
+      if (!(on && B.facts.klein))
+        h += `<text class="gb-lb${on ? ' on' : ''}" x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}">${esc(B.facts.name)}</text>`;
       if (on) {
         // sizes along two sides, the handle that turns it
         const m1 = GB3D.toSite(r, 0, -f.hy - Math.max(0.5, wpp() * 16)),
@@ -386,9 +441,10 @@ export const GBAU = (() => {
     } else if (v === '3d') {
       if (!U.tgt0) U.tgt0 = { tgt: P.tgt.slice(), r: P.r, az: P.az, el: P.el };
       go('modell');
-      P.tgt = s ? [s.x, s.y, 1.2] : [2, -3, 1];
-      P.r = s ? Math.max(9, Math.max(B.o.w, B.o.d) * 2.6) : 46;
-      P.el = s ? 16 : 28;
+      const small = s && B.facts.klein;
+      P.tgt = s ? [s.x, s.y, small ? 0.6 : 1.2] : [2, -3, 1];
+      P.r = s ? Math.max(small ? 5.5 : 9, Math.max(B.o.w, B.o.d) * 2.6) : 46;
+      P.el = s ? (small ? 22 : 16) : 28;
       if (s) P.az = GBREGELN.frontDeg(s) + 28;
     } else {
       go('garten');
@@ -418,7 +474,7 @@ export const GBAU = (() => {
     el.hidden = true;
     el.setAttribute('aria-label', 'Bauten planen');
     el.innerHTML =
-      '<header><h3>Bauten</h3><button type="button" class="gb-fold" data-gb="fold" aria-label="Einklappen" aria-expanded="true">▾</button></header>' +
+      '<header><h3>Bauten</h3><span class="gb-entw" role="group" aria-label="Entwurf"></span><button type="button" class="gb-fold" data-gb="fold" aria-label="Einklappen" aria-expanded="true">▾</button></header>' +
       '<nav class="gb-tabs" role="tablist"><button type="button" role="tab" data-tab="katalog">Katalog</button><button type="button" role="tab" data-tab="bau">Eigenschaften</button><button type="button" role="tab" data-tab="hinweise">Hinweise<b></b></button><button type="button" role="tab" data-tab="listen">Holz &amp; Kosten</button></nav>' +
       '<div class="gb-body"></div>';
     (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(el);
@@ -431,8 +487,63 @@ export const GBAU = (() => {
     return el;
   }
   const q$ = s => U.el && U.el.querySelector(s);
+  // small things of the garden: a little drawing each
+  function picKlein(T) {
+    const W = 64,
+      H = 44,
+      wood = '#b98f5e',
+      post = '#8a6a45',
+      dk = '#3a332c';
+    let s = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">`;
+    if (T.id === 'hochbeet') {
+      s += `<rect x="12" y="24" width="40" height="15" fill="${wood}" stroke="${dk}" stroke-width=".8"/>`;
+      for (const y of [29, 34]) s += `<line x1="12" y1="${y}" x2="52" y2="${y}" stroke="${dk}" stroke-width=".4"/>`;
+      for (const [x, r] of [
+        [18, 4],
+        [26, 3],
+        [33, 3.4],
+        [40, 3],
+        [47, 4.4],
+      ])
+        s += `<circle cx="${x}" cy="${24 - r * 0.6}" r="${r}" fill="#5f8f45"/>`;
+      s += '<circle cx="47" cy="19" r="1.3" fill="#c0392b"/><circle cx="18.5" cy="20" r="1.2" fill="#c0392b"/>';
+    } else if (T.id === 'kompost') {
+      for (const x of [11, 33]) {
+        s += `<rect x="${x}" y="21" width="20" height="18" fill="#6b4f35" stroke="${dk}" stroke-width=".6"/>`;
+        for (let y = 23; y < 38; y += 4) s += `<rect x="${x}" y="${y}" width="20" height="2.4" fill="${wood}"/>`;
+      }
+      s += '<path d="M13,21 q9,-8 16,0 z" fill="#7a5a34"/>';
+    } else if (T.id === 'feuerstelle') {
+      s += '<ellipse cx="32" cy="37" rx="20" ry="3.5" fill="#b9b3a6"/>';
+      for (const x of [21, 27, 33, 39, 44])
+        s += `<ellipse cx="${x}" cy="36" rx="3.6" ry="2.6" fill="#8a8377" stroke="${dk}" stroke-width=".4"/>`;
+      s +=
+        '<path d="M32,14 q7,9 3,16 q-3,4 -7,0 q-4,-6 1,-11 q1,4 3,3 q0,-4 0,-8 z" fill="#e8822a"/><path d="M32,23 q3,4 1,7 q-2,2 -3,0 q-1,-3 2,-7 z" fill="#f6c443"/>';
+      for (const x of [6, 52])
+        s += `<rect x="${x}" y="31" width="7" height="8" fill="${wood}" stroke="${dk}" stroke-width=".5"/>`;
+    } else if (T.id === 'badezuber') {
+      s += `<rect x="10" y="22" width="34" height="17" rx="1" fill="${wood}" stroke="${dk}" stroke-width=".8"/>`;
+      for (const y of [26, 35]) s += `<line x1="10" y1="${y}" x2="44" y2="${y}" stroke="#55585c" stroke-width="1.2"/>`;
+      s +=
+        '<rect x="11.5" y="21" width="31" height="2" fill="#4a8f9a"/><rect x="47" y="27" width="8" height="12" fill="#2b2927"/><rect x="50" y="8" width="2.4" height="19" fill="#2b2927"/><rect x="48.4" y="6.5" width="5.6" height="1.6" fill="#2b2927"/>';
+    } else if (T.id === 'sitzplatz') {
+      s += '<rect x="4" y="37" width="56" height="2.5" fill="#c9c2b2"/>';
+      s += `<rect x="20" y="24" width="24" height="2.4" fill="${wood}" stroke="${dk}" stroke-width=".5"/><rect x="23" y="26.4" width="2" height="11" fill="${wood}"/><rect x="39" y="26.4" width="2" height="11" fill="${wood}"/>`;
+      for (const x of [8, 47])
+        s += `<rect x="${x}" y="30" width="9" height="2" fill="${wood}" stroke="${dk}" stroke-width=".5"/><rect x="${x + 1}" y="32" width="1.6" height="5.5" fill="${wood}"/><rect x="${x + 6.4}" y="32" width="1.6" height="5.5" fill="${wood}"/>`;
+    } else {
+      // the shower: slatted screen, post, arm and rose
+      for (let y = 14; y < 37; y += 3.4) s += `<rect x="14" y="${y}" width="24" height="2.2" fill="${wood}"/>`;
+      for (const x of [13, 37]) s += `<rect x="${x}" y="11" width="2.2" height="28" fill="${post}"/>`;
+      s += `<rect x="46" y="6" width="2.2" height="33" fill="${post}"/><path d="M47,9 h-6 v3" fill="none" stroke="#55585c" stroke-width="1.2"/><path d="M39,12 h4 l1,2 h-6 z" fill="#55585c"/>`;
+      for (const x of [39.5, 41, 42.5])
+        s += `<line x1="${x}" y1="15" x2="${x - 0.6}" y2="23" stroke="#4a8f9a" stroke-width=".6"/>`;
+    }
+    return s + `<line x1="2" y1="${H - 5}" x2="${W - 2}" y2="${H - 5}" stroke="#6f8f55" stroke-width="1.4"/></svg>`;
+  }
   // a small front view of a type as a picture for the catalogue
   function pic(T) {
+    if (T.kind === 'klein') return picKlein(T);
     const o = T.def,
       W = 64,
       H = 44,
@@ -518,10 +629,12 @@ export const GBAU = (() => {
       return;
     }
     let h = `<div class="gb-selh"><b>${esc(f.name)}</b><button type="button" data-gb="dup" title="Noch einmal daneben setzen">Duplizieren</button><button type="button" data-gb="del" title="Entfernen (Entf)">Löschen</button><button type="button" class="x" data-gb="desel" aria-label="Auswahl aufheben">×</button></div>`;
-    h += `<p class="gb-facts">${de(f.grund)} m² Grundfläche${f.innen ? ' · ' + de(f.innen) + ' m² innen' : ''} · First ${de(f.first, 2)} m${f.raum ? ' · ' + de(f.raum, 0) + ' m³ umbauter Raum' : ''}</p>`;
+    h += f.klein
+      ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(f.first, 2)} m hoch</p>`
+      : `<p class="gb-facts">${de(f.grund)} m² Grundfläche${f.innen ? ' · ' + de(f.innen) + ' m² innen' : ''} · First ${de(f.first, 2)} m${f.raum ? ' · ' + de(f.raum, 0) + ' m³ umbauter Raum' : ''}</p>`;
     h += `<p class="gb-pos">${pos(it, dB)}</p>`;
     h += `<div class="gb-row"><label>Größe</label><div class="gb-chips">${T.gr.map(([n, w, d]) => `<button type="button" data-gr="${w},${d}" aria-pressed="${o.w === w && o.d === d}">${esc(n)}</button>`).join('')}</div></div>`;
-    h += `<div class="gb-row gb-num"><label>Maße</label><span><input type="number" data-num="w" min="${T.lim.w[0]}" max="${T.lim.w[1]}" step="0.1" value="${o.w}" aria-label="Breite in Metern"> × <input type="number" data-num="d" min="${T.lim.d[0]}" max="${T.lim.d[1]}" step="0.1" value="${o.d}" aria-label="Tiefe in Metern"> m, Wand <input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="Wandhöhe in Metern"> m</span></div>`;
+    h += `<div class="gb-row gb-num"><label>Maße</label><span><input type="number" data-num="w" min="${T.lim.w[0]}" max="${T.lim.w[1]}" step="0.1" value="${o.w}" aria-label="Breite in Metern"> × <input type="number" data-num="d" min="${T.lim.d[0]}" max="${T.lim.d[1]}" step="0.1" value="${o.d}" aria-label="Tiefe in Metern"> m${T.lim.h[0] === T.lim.h[1] ? '' : `, ${f.klein ? 'Höhe' : 'Wand'} <input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="${f.klein ? 'Höhe' : 'Wandhöhe'} in Metern"> m`}</span></div>`;
     h += `<div class="gb-row"><label>Drehen</label><div class="gb-chips"><button type="button" data-rot="-15" title="15° nach links">↺</button><button type="button" data-rot="15" title="15° nach rechts (R)">↻</button><button type="button" data-rot="90">90°</button><span class="gb-az">${T.kind === 'haus' ? 'Tür' : 'Front'} nach ${GBREGELN.dirName(GBREGELN.frontDeg(it))}</span></div></div>`;
     if (!fest.has('dach')) h += chips('dach', GBKAT.DACH, o.dach, { label: 'Dach' });
     if (o.dach === 'sattel' && !fest.has('first') && !(o.veranda > 0))
@@ -550,7 +663,8 @@ export const GBAU = (() => {
         o.wand,
         { label: 'Fassade' }
       );
-    h += chips('farbe', GBKAT.FARBEN, o.farbe, { label: o.wand === 'glas' ? 'Rahmen' : 'Farbe' });
+    if (!fest.has('farbe'))
+      h += chips('farbe', GBKAT.FARBEN, o.farbe, { label: o.wand === 'glas' ? 'Rahmen' : 'Farbe' });
     if (!fest.has('tuer')) h += chips('tuer', GBKAT.TUEREN, o.tuer, { label: 'Tür' });
     if (!fest.has('tuerpos'))
       h += chips(
@@ -583,9 +697,10 @@ export const GBAU = (() => {
         o.fund,
         { label: 'Fundament' }
       );
-    h += `<div class="gb-row"><label>Dazu</label><div class="gb-chips">${fest.has('regen') ? '' : `<button type="button" data-tog="regen" aria-pressed="${!!o.regen}">Rinne + Regentonne</button>`}<button type="button" data-tog="innen" aria-pressed="${o.innen !== 'leer'}">eingerichtet</button></div></div>`;
+    if (!fest.has('regen') || !fest.has('innen'))
+      h += `<div class="gb-row"><label>Dazu</label><div class="gb-chips">${fest.has('regen') ? '' : `<button type="button" data-tog="regen" aria-pressed="${!!o.regen}">Rinne + Regentonne</button>`}${fest.has('innen') ? '' : `<button type="button" data-tog="innen" aria-pressed="${o.innen !== 'leer'}">eingerichtet</button>`}</div></div>`;
     const S = GBLISTE.summe(B);
-    h += `<p class="gb-cost">Holz ${de(S.m3, 2)} m³ · etwa ${S.alles} € gekauft, ${S.eigen} € mit eigenem Holz</p>`;
+    h += `<p class="gb-cost">${S.m3 >= 0.005 ? 'Holz ' + de(S.m3, 2) + ' m³ · ' : ''}etwa ${S.alles} € gekauft${S.eigen < S.alles ? ', ' + S.eigen + ' € mit eigenem Holz' : ''}</p>`;
     const ws = U.warns.filter(w => w.id === it.id);
     if (ws.length) h += '<ul class="gb-warns">' + ws.map(warnLi).join('') + '</ul>';
     h += `<div class="gb-row"><div class="gb-chips"><button type="button" class="acc" data-view="3d">Von außen ansehen</button><button type="button" class="acc" data-view="walk">Hingehen</button></div></div>`;
@@ -600,6 +715,12 @@ export const GBAU = (() => {
     U.el.hidden = !show;
     if (!show) return;
     if (U.tab === 'bau' && !sel()) U.tab = 'katalog';
+    q$('.gb-entw').innerHTML =
+      '<i>Entwurf</i>' +
+      SLOTS.map(
+        k =>
+          `<button type="button" data-entw="${k}" aria-pressed="${k === ST.entw.cur}" title="Entwurf ${k}: ${draftN(k)} Bauten">${k}${draftN(k) ? '<sup>' + draftN(k) + '</sup>' : ''}</button>`
+      ).join('');
     U.el.querySelectorAll('[data-tab]').forEach(b => {
       b.setAttribute('aria-selected', b.dataset.tab === U.tab ? 'true' : 'false');
       if (b.dataset.tab === 'bau') b.disabled = !sel();
@@ -622,8 +743,12 @@ export const GBAU = (() => {
         if (T.gruppe !== grp) h += `<h4>${esc((grp = T.gruppe))}</h4>`;
         h += `<button type="button" class="gb-card" data-arm="${T.id}" aria-pressed="${U.arm === T.id}">${pic(T)}<span><b>${esc(T.name)}</b><small>${esc(T.text)}</small><i>${de(T.def.w)} × ${de(T.def.d)} m</i></span></button>`;
       }
+      const others = SLOTS.filter(k => k !== ST.entw.cur);
       h +=
-        '<p class="gb-hint">Flächen und Beete, mehr Pflanzen, Ausstattung und Vorlagen folgen in den nächsten Versionen.</p>';
+        `<h4>Entwürfe</h4><p class="gb-hint">Entwurf ${ST.entw.cur} ist im Garten zu sehen. Oben A, B, C wechseln den Entwurf – so lassen sich Varianten vergleichen.</p>` +
+        `<div class="gb-row"><div class="gb-chips">${others.map(k => `<button type="button" data-entwcopy="${k}"${ST.items.length ? '' : ' disabled'} title="Entwurf ${k} wird durch eine Kopie von ${ST.entw.cur} ersetzt">Kopie nach ${k}</button>`).join('')}<button type="button" data-gb="clear"${ST.items.length ? '' : ' disabled'}>Entwurf leeren</button></div></div>`;
+      h +=
+        '<p class="gb-hint">Flächen (Rasen, Beete, Wege), mehr Pflanzen und Vorlagen folgen in den nächsten Versionen.</p>';
     } else if (U.tab === 'hinweise') {
       if (!ST.items.length)
         h +=
@@ -648,13 +773,125 @@ export const GBAU = (() => {
           '<p class="gb-hint">Noch nichts geplant – die Holz- und Materialliste entsteht aus dem, was im Plan steht.</p>';
       else {
         h +=
-          '<div class="gb-row"><div class="gb-chips"><button type="button" data-gb="copy">Kopieren</button><button type="button" data-gb="download">Herunterladen</button><button type="button" data-gb="print">Drucken</button></div></div><p class="gb-msg" hidden></p>';
+          '<div class="gb-row"><div class="gb-chips"><button type="button" class="acc" data-gb="massplan" title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF sichern">Maßplan drucken</button><button type="button" data-gb="copy">Liste kopieren</button><button type="button" data-gb="download">Herunterladen</button><button type="button" data-gb="print">Liste drucken</button></div></div><p class="gb-msg" hidden></p>';
         h += `<pre class="gb-list">${esc(listText())}</pre>`;
       }
     }
     body.innerHTML = h;
   }
   const today = () => new Date().toLocaleDateString('de-DE');
+  // ---------------- the dimensioned plan for printing: boundary, the buildings of today, the planned ones with sizes and their
+  // distance to the boundary, planned trees' grown crowns, north, a scale bar, a table (Falko: „Maßplan zum Drucken“) ----------------
+  function massplan() {
+    const site = GPLAN.site ? GPLAN.site() : { boundary: [], buildings: [] },
+      bd = site.boundary,
+      all = [...bd];
+    const its = ST.items
+      .map((it, i) => ({ it, B: built(it), n: i + 1 }))
+      .map(e => Object.assign(e, { foot: C(e.it, e.B), roof: GBREGELN.corners(e.it, e.B.foot.roof) }));
+    for (const e of its) all.push(...e.roof);
+    const xs = all.map(p => p[0]),
+      ys = all.map(p => p[1]),
+      x0 = Math.min(...xs) - 3,
+      x1 = Math.max(...xs) + 3,
+      y0 = Math.min(...ys) - 3,
+      y1 = Math.max(...ys) + 3,
+      k = Math.min(1000 / (x1 - x0), 1300 / (y1 - y0)), // px per metre
+      W = (x1 - x0) * k,
+      H = (y1 - y0) * k,
+      X = p => [(p[0] - x0) * k, (y1 - p[1]) * k], // north is up
+      pts = L =>
+        L.map(p =>
+          X(p)
+            .map(v => v.toFixed(1))
+            .join(',')
+        ).join(' '),
+      T = (p, t, cls = '', dy = 0) =>
+        `<text class="${cls}" x="${X(p)[0].toFixed(1)}" y="${(X(p)[1] + dy).toFixed(1)}">${esc(t)}</text>`,
+      mid = L => [L.reduce((a, p) => a + p[0], 0) / L.length, L.reduce((a, p) => a + p[1], 0) / L.length];
+    let g = `<polygon class="bd" points="${pts(bd)}"/>`;
+    // a building of several parts (bungalow with its lean-tos) gets its name once, at the largest part
+    const area = L =>
+        Math.abs(L.reduce((a, p, i) => a + p[0] * L[(i + 1) % L.length][1] - L[(i + 1) % L.length][0] * p[1], 0)) / 2,
+      big = new Map();
+    for (const b of site.buildings || [])
+      if (!big.has(b.name) || area(b.foot) > area(big.get(b.name).foot)) big.set(b.name, b);
+    for (const b of site.buildings || [])
+      g +=
+        `<polygon class="alt" points="${pts(b.foot)}"/>` +
+        (big.get(b.name) === b ? T(mid(b.foot), b.name, 'altt', 4) : '');
+    try {
+      if (GPLAN.ready)
+        for (const e of GPLAN.entries()) {
+          const r = GPMODEL.sizeAt(e.p, 999, e.seed).w / 2,
+            c = X([e.x, e.y]);
+          if (r > 0.6)
+            g += `<circle class="kr" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${(r * k).toFixed(1)}"/>`;
+          g += `<circle class="st" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="2.2"/>`;
+        }
+    } catch (e) {}
+    const rows = [];
+    for (const e of its) {
+      const { it, B, foot, roof, n } = e,
+        f = B.foot,
+        r = GB3D.rotOf(it),
+        S = GBLISTE.summe(B);
+      g += `${B.facts.klein ? '' : `<polygon class="rf" points="${pts(roof)}"/>`}<polygon class="neu${B.facts.klein ? ' kl' : ''}" points="${pts(foot)}"/>`;
+      if (f.door) {
+        const a = GB3D.toSite(r, f.door[0], f.hy + 0.02),
+          b = GB3D.toSite(r, f.door[1], f.hy + 0.02);
+        g += `<line class="tuer" x1="${X(a)[0].toFixed(1)}" y1="${X(a)[1].toFixed(1)}" x2="${X(b)[0].toFixed(1)}" y2="${X(b)[1].toFixed(1)}"/>`;
+      }
+      // the nearest point of the boundary: a dimension line from the footprint
+      let best = null;
+      for (const p of foot)
+        for (let i = 0; i < bd.length; i++) {
+          const a = bd[i],
+            b = bd[(i + 1) % bd.length],
+            ux = b[0] - a[0],
+            uy = b[1] - a[1],
+            t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / (ux * ux + uy * uy || 1))),
+            q = [a[0] + ux * t, a[1] + uy * t],
+            d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+          if (!best || d < best.d) best = { d, p, q };
+        }
+      if (best && best.d < 40) {
+        const a = X(best.p),
+          b = X(best.q);
+        g +=
+          `<line class="mass" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>` +
+          T(mid([best.p, best.q]), de(best.d) + ' m', 'masst', -3);
+      }
+      g += T([it.x, it.y], String(n), 'nr', 5);
+      g +=
+        T(GB3D.toSite(r, 0, -f.hy - 0.9), de(B.o.w) + ' m', 'masst') +
+        T(GB3D.toSite(r, -f.hx - 1.1, f.ver / 2), de(B.o.d + f.ver) + ' m', 'masst');
+      rows.push(
+        `<tr><td>${n}</td><td>${esc(B.facts.name)}</td><td>${de(B.o.w)} × ${de(B.o.d)}${f.ver ? ' + ' + de(f.ver) + ' Veranda' : ''} m</td><td>${de(B.facts.grund)} m²</td><td>${de(B.facts.first, 2)} m</td><td>${best ? de(best.d) + ' m' : '–'}</td><td>${B.facts.klein ? '–' : (B.facts.geschlossen ? 'Tür' : 'Front') + ' nach ' + GBREGELN.dirName(GBREGELN.frontDeg(it))}</td><td>${S.m3 >= 0.005 ? de(S.m3, 2) + ' m³' : '–'}</td><td>${S.alles} € / ${S.eigen} €</td></tr>`
+      );
+    }
+    // scale bar of 5 m and north
+    const sb = [x0 + 1.5, y0 + 1.5];
+    g +=
+      `<line class="sb" x1="${X(sb)[0]}" y1="${X(sb)[1]}" x2="${X([sb[0] + 5, sb[1]])[0]}" y2="${X(sb)[1]}"/>` +
+      T([sb[0] + 2.5, sb[1]], '5 m', 'masst', -6);
+    g += `<g transform="translate(${W - 34},40)"><path d="M0,-22 L7,8 L0,3 L-7,8 Z" fill="#222"/><text class="masst" x="0" y="24">N</text></g>`;
+    const warn = U.warns.filter(w => w.lvl === 'warn');
+    return `<!doctype html><html lang="de"><meta charset="utf-8"><title>Maßplan – Garten &amp; Bau</title><style>
+body{font:13px/1.45 system-ui,sans-serif;color:#222;margin:18px}h1{font-size:19px;margin:0 0 2px}p{margin:2px 0 10px;color:#555}
+svg{max-width:100%;height:auto;border:1px solid #bbb;background:#fbfaf6}.bd{fill:#eef3e6;stroke:#222;stroke-width:2}.alt{fill:#d9d6cf;stroke:#777;stroke-width:1}
+.altt{font-size:10px;fill:#555;text-anchor:middle}.neu{fill:#f4d9a0;stroke:#222;stroke-width:1.8}.neu.kl{fill:#e3d3b0;stroke-width:1}.rf{fill:none;stroke:#666;stroke-width:.8;stroke-dasharray:4 3}
+.tuer{stroke:#fff;stroke-width:3.4}.mass{stroke:#b3261e;stroke-width:.9;stroke-dasharray:2 2}.masst{font-size:10.5px;fill:#b3261e;text-anchor:middle}
+.nr{font-size:13px;font-weight:700;text-anchor:middle}.kr{fill:#9cc48a;fill-opacity:.25;stroke:#5a8f47;stroke-width:.8;stroke-dasharray:3 2}.st{fill:#3f7a2f}.sb{stroke:#222;stroke-width:3}
+table{border-collapse:collapse;margin-top:12px;width:100%}td,th{border:1px solid #bbb;padding:4px 7px;text-align:left;font-size:12px}th{background:#eee}
+button{font:600 13px system-ui;padding:8px 14px;margin:0 0 12px}@media print{button{display:none}body{margin:8mm}}
+</style><button onclick="print()">Drucken / als PDF sichern</button>
+<h1>Maßplan – Garten &amp; Bau, Entwurf ${ST.entw.cur}</h1><p>Garten bei Ratscher · ${today()} · Norden oben · rot gestrichelt: kleinster Abstand zur Grundstücksgrenze · grün: geplante Bäume, ausgewachsen</p>
+<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" width="${W.toFixed(0)}">${g}</svg>
+<table><tr><th>Nr.</th><th>Bau</th><th>Maße</th><th>Grundfläche</th><th>Höhe (First)</th><th>zur Grenze</th><th>Front</th><th>Holz</th><th>Kosten grob (gekauft / eigenes Holz)</th></tr>${rows.join('')}</table>
+${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen des Beraters:</b> ' + warn.map(w => esc(w.text)).join(' · ') + '</p>' : ''}
+<p style="margin-top:10px">Planungsskizze aus dem Modell, kein Lageplan eines Vermessers. Hinweise zum Baurecht unverbindlich – verbindlich antwortet das Bauamt des Landkreises Hildburghausen.</p></html>`;
+  }
   const listText = () =>
     GBLISTE.text(
       ST.items.map(it => ({ B: built(it) })),
@@ -678,6 +915,25 @@ export const GBAU = (() => {
     if (d.tab) {
       U.tab = d.tab;
       render();
+    } else if (d.entw) {
+      if (draft(d.entw))
+        toast(`Entwurf ${d.entw}: ${ST.items.length ? ST.items.length + ' Bauten' : 'noch leer'}.`, 2200);
+    } else if (d.entwcopy) {
+      if (draftCopy(d.entwcopy))
+        toast(
+          `Entwurf ${ST.entw.cur} nach ${d.entwcopy} kopiert – oben auf ${d.entwcopy} wechseln und dort ändern.`,
+          3600
+        );
+    } else if (d.gb === 'clear') {
+      snap();
+      ST.items = [];
+      U.sel = 0;
+      changed();
+    } else if (d.gb === 'massplan') {
+      const w = window.open('', '_blank');
+      if (!w) return msg('Das Druckfenster wurde blockiert.');
+      w.document.write(massplan());
+      w.document.close();
     } else if (d.arm) arm(U.arm === d.arm ? null : d.arm);
     else if (d.view) view(d.view);
     else if (d.set && it) setOpt(it.id, d.set, d.set === 'veranda' ? +d.v : d.v);
@@ -862,6 +1118,9 @@ export const GBAU = (() => {
     setKat,
     placeHere,
     listText,
+    massplan,
+    draft,
+    draftCopy,
     built,
     recheck,
     get on() {

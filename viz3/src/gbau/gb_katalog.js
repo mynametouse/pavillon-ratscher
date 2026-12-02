@@ -422,6 +422,116 @@ export const GBKAT = (() => {
       lim: { w: [1.2, 6], d: [0.7, 2], h: [1.6, 2.3] },
       fest: ['dach', 'first', 'wand', 'tuer', 'tuerpos', 'fenster', 'veranda', 'regen'],
     },
+    // ---- small things of the garden (kind 'klein'): no walls, roof or door – only size and place ----
+    ...[
+      [
+        'hochbeet',
+        'Hochbeet',
+        'Beet in Arbeitshöhe aus Lärchenbohlen: Gemüse und Kräuter ohne Bücken, die Erde erwärmt sich früh.',
+        2,
+        1,
+        0.8,
+        [
+          ['klein', 1.2, 0.8],
+          ['mittel', 2, 1],
+          ['lang', 3, 1.2],
+        ],
+        { w: [0.8, 4], d: [0.6, 1.4], h: [0.4, 1] },
+      ],
+      [
+        'kompost',
+        'Kompost',
+        'Zwei Kammern aus Latten: links sammelt sich Frisches, rechts reift der fertige Kompost für die Beete.',
+        2,
+        1,
+        0.9,
+        [
+          ['eine Kammer', 1, 1],
+          ['zwei Kammern', 2, 1],
+          ['drei Kammern', 3, 1],
+        ],
+        { w: [1, 3.2], d: [0.9, 1.3], h: [0.8, 1.1] },
+      ],
+      [
+        'feuerstelle',
+        'Feuerstelle',
+        'Steinring im Kiesbett mit Sitzklötzen – für den Abend am Feuer, mit Abstand zu Bäumen und Bauten.',
+        3.2,
+        3.2,
+        0.45,
+        [
+          ['klein', 2.6, 2.6],
+          ['mittel', 3.2, 3.2],
+          ['groß', 4, 4],
+        ],
+        { w: [2.4, 5], d: [2.4, 5], h: [0.45, 0.45] },
+      ],
+      [
+        'badezuber',
+        'Badezuber',
+        'Holzfass zum Baden unter freiem Himmel, mit Holzofen beheizt – passt neben die Sauna, kein Strom nötig.',
+        2.7,
+        2.7,
+        1,
+        [
+          ['4 Personen', 2.4, 2.4],
+          ['6 Personen', 2.7, 2.7],
+          ['8 Personen', 3, 3],
+        ],
+        { w: [2.3, 3.4], d: [2.3, 3.2], h: [0.95, 1.05] },
+      ],
+      [
+        'sitzplatz',
+        'Sitzplatz',
+        'Tisch und zwei Bänke auf einem Kiesbett – der einfachste Platz zum Essen im Freien.',
+        3,
+        2.6,
+        0.75,
+        [
+          ['klein', 2.6, 2.2],
+          ['mittel', 3, 2.6],
+          ['groß', 3.6, 3],
+        ],
+        { w: [2.4, 5], d: [2.1, 4], h: [0.75, 0.75] },
+      ],
+      [
+        'dusche',
+        'Außendusche',
+        'Dusche mit Sichtschutz aus Latten und Holzrost – das Wasser kommt sonnenwarm aus einem schwarzen Sack oder Tank.',
+        1.3,
+        1.3,
+        2.2,
+        [
+          ['schmal', 1.1, 1.1],
+          ['mittel', 1.3, 1.3],
+        ],
+        { w: [1, 1.8], d: [1, 1.8], h: [2.1, 2.3] },
+      ],
+    ].map(([id, name, text, w, d, h, gr, lim]) => ({
+      id,
+      name,
+      gruppe: 'Garten und Ausstattung',
+      kind: 'klein',
+      text,
+      def: H({ w, d, h, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: id, regen: false }),
+      gr,
+      lim,
+      fest: [
+        'dach',
+        'first',
+        'neig',
+        'deck',
+        'wand',
+        'farbe',
+        'tuer',
+        'tuerpos',
+        'fenster',
+        'veranda',
+        'regen',
+        'fund',
+        'innen',
+      ],
+    })),
   ];
   const BY = new Map(TYPEN.map(t => [t.id, t]));
   const idsOf = L => new Set(L.map(e => e.id));
@@ -471,7 +581,7 @@ export const GBKAT = (() => {
     // a porch needs the roof to run forward: gable in front, or a mono-pitch or flat roof
     if (r.veranda > 0 && r.dach === 'sattel') r.first = 'giebel';
     if (!fest.has('regen') && typeof o.regen === 'boolean') r.regen = o.regen;
-    if (o.innen === 'leer' || o.innen === D.innen) r.innen = o.innen;
+    if (!fest.has('innen') && (o.innen === 'leer' || o.innen === D.innen)) r.innen = o.innen;
     // glass on the roof only over glass walls; a double door needs the width
     if (r.deck === 'glas' && r.wand !== 'glas') r.deck = D.deck === 'glas' ? 'schindel' : D.deck;
     if ((r.tuer === 'doppel' || r.tuer === 'doppelglas') && r.w < 2.2)

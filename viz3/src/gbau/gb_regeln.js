@@ -72,6 +72,7 @@ export const GBREGELN = (() => {
   // compass direction the front (local +y) faces
   const frontDeg = it => (((it.az - 90) % 360) + 360) % 360;
   const dirName = deg => SUN[Math.round(deg / 45) % 8];
+  const typeOf = it => it.typ || (it.B && it.B.typ);
   function check(items, site, x = {}) {
     const out = [],
       add = (id, lvl, k, text, grund) => out.push({ id, lvl, k, text, grund: grund || '' });
@@ -107,7 +108,25 @@ export const GBREGELN = (() => {
             );
           if (d < 3 - 1e-6) {
             const privileg = f.geschlossen && !f.aufenthalt && !f.feuer && f.wandMittel <= 3.0;
-            if (!f.geschlossen)
+            if (f.klein) {
+              // small things cast no distance area; what matters is the neighbour: smell and smoke
+              if (typeOf(it) === 'kompost' && d < 1)
+                add(
+                  it.id,
+                  'hint',
+                  'kompost-grenze',
+                  `Kompost: ${de(d)} m von der Grenze.`,
+                  'Dicht an der Grenze stören Geruch und Fliegen die Nachbarn – ein, zwei Meter Abstand und ein Platz im Halbschatten auf offenem Boden sind besser.'
+                );
+              else if (f.funken && d < 5)
+                add(
+                  it.id,
+                  'hint',
+                  'feuer-grenze',
+                  `${nm}: ${de(d)} m von der Grenze – der Rauch zieht hinüber.`,
+                  'Nur trockenes Holz verbrennen und auf den Wind achten; mit etwas Abstand zur Grenze bleibt der Frieden mit den Nachbarn.'
+                );
+            } else if (!f.geschlossen)
               add(
                 it.id,
                 'hint',
@@ -159,7 +178,7 @@ export const GBREGELN = (() => {
           );
         else {
           const d = polyDist(foot, b.foot);
-          if (d < 1)
+          if (d < 1 && !f.klein)
             add(
               it.id,
               'hint',
@@ -188,7 +207,7 @@ export const GBREGELN = (() => {
             `${nm} und ${other.B.facts.name} überschneiden sich.`,
             'Zwei Bauten können nicht am selben Platz stehen.'
           );
-        else if (polyDist(foot, of) < 1)
+        else if (!f.klein && !other.B.facts.klein && polyDist(foot, of) < 1)
           add(
             it.id,
             'hint',
@@ -241,7 +260,24 @@ export const GBREGELN = (() => {
           if (d < p.r) tooClose.push(p.name);
         }
       }
-      if (tooClose.length)
+      if (tooClose.length && f.klein) {
+        if (typeOf(it) === 'hochbeet')
+          add(
+            it.id,
+            'hint',
+            'krone',
+            `Über dem Hochbeet wächst später die Krone von ${tooClose.slice(0, 3).join(', ')}.`,
+            'Gemüse braucht Sonne, mindestens sechs Stunden am Tag. Unter einer Krone wächst es dünn, und die Baumwurzeln holen sich Wasser und Nährstoffe aus dem Beet.'
+          );
+        else if (typeOf(it) === 'kompost')
+          add(
+            it.id,
+            'gut',
+            'krone',
+            `Der Kompost steht im Halbschatten von ${tooClose[0]}.`,
+            'So trocknet er im Sommer nicht aus und rottet gleichmäßig.'
+          );
+      } else if (tooClose.length)
         add(
           it.id,
           f.glas ? 'warn' : 'hint',
@@ -259,7 +295,7 @@ export const GBREGELN = (() => {
             it.id,
             'warn',
             'neigung',
-            `${dk.name} braucht mindestens ${dk.min}° Dachneigung – hier ${o.neig}°.`,
+            `${dk.name}: erst ab ${dk.min}° Dachneigung dicht – hier ${o.neig}°.`,
             'Bei zu flachem Dach läuft das Wasser unter die Deckung. Steiler bauen oder Dachpappe, Blech oder Gründach wählen.'
           );
         if (o.neig > dk.max)
@@ -267,7 +303,7 @@ export const GBREGELN = (() => {
             it.id,
             'warn',
             'neigung',
-            `${dk.name} hält nur bis ${dk.max}° Dachneigung – hier ${o.neig}°.`,
+            `${dk.name}: nur bis ${dk.max}° Dachneigung – hier ${o.neig}°.`,
             'Das Substrat eines Gründachs rutscht auf steilen Dächern ab.'
           );
         if (o.deck === 'gruen')
@@ -315,6 +351,84 @@ export const GBREGELN = (() => {
             'Funkenflug: keine Äste über oder dicht neben der Mündung – 2,5 m Abstand von der ausgewachsenen Krone.'
           );
       }
+      // ---- open fire and the tub's stove: sparks ----
+      if (f.funken) {
+        // an open fire throws sparks farther than a stove's flue with its cap; buildings of today and planned ones
+        const reach = typeOf(it) === 'feuerstelle' ? 5 : 2,
+          nearB = [
+            ...((site && site.buildings) || []).map(b => ({ name: b.name, d: polyDist(foot, b.foot) })),
+            ...items
+              .filter(q => q !== it && !q.B.facts.klein)
+              .map(q => ({ name: q.B.facts.name, d: polyDist(foot, corners(q, wallRect(q.B))) })),
+          ]
+            .filter(e => e.d < reach)
+            .sort((a, b) => a.d - b.d)[0],
+          nearT = (x.plants || []).filter(p => p.tree && Math.hypot(p.x - it.x, p.y - it.y) < p.r + 3)[0];
+        if (nearB)
+          add(
+            it.id,
+            'hint',
+            'funken-bau',
+            `${nm}: nur ${de(nearB.d)} m neben ${nearB.name} – Funkenflug.`,
+            'Offenes Feuer und Ofenrohre werfen Funken: zu Holzbauten, Holzlager und trockenem Gras einige Meter Abstand, Wasser bereitstellen.'
+          );
+        if (nearT)
+          add(
+            it.id,
+            'hint',
+            'funken-baum',
+            `${nm}: darüber wächst später ${nearT.name}.`,
+            'Keine Äste über dem Feuer: Hitze und Funken schaden der Krone.'
+          );
+        if (typeOf(it) === 'feuerstelle')
+          add(
+            it.id,
+            'hint',
+            'feuer-regel',
+            'Feuerstelle: nur trockenes, unbehandeltes Holz; bei Trockenheit und Wind kein Feuer.',
+            'Zum Wald muss offenes Feuer Abstand halten – wie viel hier gilt, sagt das Forstamt. Bei hoher Waldbrandgefahr ganz darauf verzichten. Gartenabfälle gehören auf den Kompost, nicht ins Feuer.'
+          );
+      }
+      // ---- the raised bed: both long sides in the sun, the middle within reach ----
+      if (typeOf(it) === 'hochbeet') {
+        const ax = (((o.w >= o.d ? it.az : it.az + 90) % 180) + 180) % 180, // compass direction of the long axis, 0…180
+          off = Math.min(ax, 180 - ax);
+        if (Math.max(o.w, o.d) >= 1.5 * Math.min(o.w, o.d)) {
+          if (off <= 30)
+            add(
+              it.id,
+              'gut',
+              'beet-sonne',
+              'Das Hochbeet liegt in Nord-Süd-Richtung: beide Längsseiten bekommen Sonne.',
+              'Vormittags die Ostseite, nachmittags die Westseite – so wächst alles gleichmäßig. Hohes (Tomaten, Stangenbohnen) ans Nordende.'
+            );
+          else if (off >= 60)
+            add(
+              it.id,
+              'hint',
+              'beet-sonne',
+              'Das Hochbeet liegt in Ost-West-Richtung – gedreht bekämen beide Längsseiten Sonne.',
+              'In Nord-Süd-Richtung beschatten sich die Reihen am wenigsten. Bleibt es so: Hohes an die Nordseite, Niedriges nach Süden.'
+            );
+        }
+        if (Math.min(o.w, o.d) > 1.3)
+          add(
+            it.id,
+            'hint',
+            'beet-breite',
+            `Das Hochbeet ist ${de(Math.min(o.w, o.d))} m breit – die Mitte ist von den Seiten kaum zu erreichen.`,
+            'Bis etwa 1,20 m Breite kommt man von beiden Seiten bequem an jede Pflanze.'
+          );
+      }
+      // ---- the tub: water, heating, emptying ----
+      if (B.extra && B.extra.liter)
+        add(
+          it.id,
+          'hint',
+          'zuber-wasser',
+          `Badezuber: eine Füllung braucht rund ${Math.round(B.extra.liter / 100) * 100} Liter Wasser.`,
+          'Ohne Wasseranschluss kommt es aus Regentonnen oder einem Tank; ob und wie viel aus dem Bach entnommen werden darf, sagt die untere Wasserbehörde. Der Holzofen braucht zwei bis drei Stunden zum Aufheizen. Das Badewasser ohne Zusätze im Garten versickern lassen, nicht in den Bach leiten.'
+        );
       // ---- sun: glass houses and porches ----
       const fd = frontDeg(it);
       if (f.glas) {
@@ -409,7 +523,7 @@ export const GBREGELN = (() => {
         `Verfahrensfrei sind eingeschossige Gebäude bis 30 m² Grundfläche nur außerhalb des Außenbereichs. Der Garten ist kein Baugrundstück: dort ist Neues nur ausnahmsweise zulässig, Umbau von Bestehendem eher. Vor dem Bauen beim Bauamt des Landkreises Hildburghausen nachfragen – eine Bauvoranfrage klärt es verbindlich (${QUELLE.aussen}). Dieser Hinweis ersetzt keine Rechtsberatung.`
       );
     }
-    if (items.some(it => !it.B.facts.geschlossen && it.B.o.dach === 'pergola'))
+    if (items.some(it => !it.B.facts.geschlossen && !it.B.facts.klein && it.B.o.dach === 'pergola'))
       add(
         null,
         'gut',
