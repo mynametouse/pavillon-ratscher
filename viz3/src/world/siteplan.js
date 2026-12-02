@@ -1170,6 +1170,7 @@ export const SITEPLAN = (() => {
     setTrees,
     publish,
     hooks: HOOKS,
+    ground, // feat/gartenbau: the ground point under a pointer event (the ghost of a building being placed)
   };
 })();
 LATE.SITEPLAN = SITEPLAN;

@@ -1,0 +1,431 @@
+// ===================== feat/gartenbau 4: the adviser for planned buildings – building law and practice (GBREGELN, pure) =====================
+// Falko, 2.12.2026: „Baurecht + Praxis“ – hints with the reason and the source, not legal advice. The garden is his own land but no
+// building plot (most likely „Außenbereich“, § 35 BauGB). Researched 2.12.2026:
+//   · Thüringer Bauordnung § 63 (1) Nr. 1 a: „eingeschossige Gebäude mit einer Grundfläche bis zu 30 m², außer im Außenbereich“ are free of
+//     procedure – so not in the Außenbereich; Nr. 15 e: Terrassen, Pergolen as „unbedeutende Anlagen“ (https://gesetze.co/TH/ThürBO/63).
+//   · ThürBO § 6 (5): Abstandsfläche 0,4 H, at least 3 m; (7): without one of their own at the boundary only „Garagen und Gebäude ohne
+//     Aufenthaltsräume und Feuerstätten mit einer mittleren Wandhöhe bis zu 3 m und einer Gesamtlänge je Grundstücksgrenze bis zu 9 m“,
+//     18 m altogether on one plot (https://gesetze.co/TH/ThürBO/6).
+//   · Gewässerrandstreifen: § 38 WHG, § 29 (1) ThürWG – 10 m in the Außenbereich, 5 m inside built-up areas; no fertiliser or pesticides
+//     there (§ 29 (3)), nothing stored that floods carry away (Umweltbundesamt, overview of the Länder, October 2022).
+// check(items, site, x) → [{ id, lvl: 'warn' | 'hint' | 'gut', k, text, grund }] – id: the building (or null for the whole plan).
+//   items: [{ id, typ, x, y, az, B }] with B = GBBAU.build(...); site: GPLAN.site(); x: { inPoly, edgeDist, plants: [{ x, y, r, tree, name }] }
+import { GBKAT } from './gb_katalog.js';
+export const GBREGELN = (() => {
+  const de = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
+  const QUELLE = {
+    aussen: 'Thüringer Bauordnung § 63 Abs. 1 Nr. 1 a; Baugesetzbuch § 35',
+    abstand: 'Thüringer Bauordnung § 6 Abs. 5 und 7',
+    bach: 'Wasserhaushaltsgesetz § 38; Thüringer Wassergesetz § 29',
+    feuer: 'Thüringer Feuerungsverordnung; Schornsteinfeger-Handwerksgesetz',
+  };
+  // corners of a local rectangle [x0, x1, y0, y1] of a building in site coordinates
+  function corners(it, rect) {
+    const a = (it.az * Math.PI) / 180,
+      c = Math.sin(a),
+      s = Math.cos(a);
+    return [
+      [rect[0], rect[2]],
+      [rect[1], rect[2]],
+      [rect[1], rect[3]],
+      [rect[0], rect[3]],
+    ].map(([lx, ly]) => [it.x + lx * c - ly * s, it.y + lx * s + ly * c]);
+  }
+  const wallRect = B => [-B.foot.hx, B.foot.hx, -B.foot.hy, B.foot.hy + B.foot.ver];
+  function segDist(p, a, b) {
+    const ux = b[0] - a[0],
+      uy = b[1] - a[1],
+      l2 = ux * ux + uy * uy,
+      t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / l2)) : 0;
+    return Math.hypot(a[0] + ux * t - p[0], a[1] + uy * t - p[1]);
+  }
+  // smallest distance between two polygons' edges (0 when they overlap – checked by the caller with inPoly)
+  function polyDist(A, Bp) {
+    let d = Infinity;
+    for (let i = 0; i < A.length; i++)
+      for (let j = 0; j < Bp.length; j++) {
+        d = Math.min(d, segDist(A[i], Bp[j], Bp[(j + 1) % Bp.length]), segDist(Bp[j], A[i], A[(i + 1) % A.length]));
+      }
+    return d;
+  }
+  const inP = (p, poly) => {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i],
+        b = poly[j];
+      if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
+    }
+    return c;
+  };
+  function segX(a, b, c, d) {
+    const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+    return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
+  }
+  function overlap(A, Bp) {
+    if (A.some(p => inP(p, Bp)) || Bp.some(p => inP(p, A))) return true;
+    for (let i = 0; i < A.length; i++)
+      for (let j = 0; j < Bp.length; j++)
+        if (segX(A[i], A[(i + 1) % A.length], Bp[j], Bp[(j + 1) % Bp.length])) return true;
+    return false;
+  }
+  const SUN = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'];
+  // compass direction the front (local +y) faces
+  const frontDeg = it => (((it.az - 90) % 360) + 360) % 360;
+  const dirName = deg => SUN[Math.round(deg / 45) % 8];
+  function check(items, site, x = {}) {
+    const out = [],
+      add = (id, lvl, k, text, grund) => out.push({ id, lvl, k, text, grund: grund || '' });
+    const closed = items.filter(it => it.B.facts.geschlossen);
+    let atBoundary = 0;
+    for (const it of items) {
+      const B = it.B,
+        f = B.facts,
+        o = B.o,
+        nm = f.name,
+        foot = corners(it, wallRect(B)),
+        roofC = corners(it, B.foot.roof);
+      // ---- the boundary: outside, the 3 m of § 6, what may stand at the boundary ----
+      if (site && site.boundary) {
+        const bd = site.boundary;
+        if (foot.some(p => !inP(p, bd)))
+          add(
+            it.id,
+            'warn',
+            'grenze-aussen',
+            `${nm} steht nicht ganz auf dem Grundstück.`,
+            'Alles Geplante muss innerhalb der Grundstücksgrenze stehen.'
+          );
+        else {
+          const d = polyDist(foot, bd);
+          if (roofC.some(p => !inP(p, bd)))
+            add(
+              it.id,
+              'warn',
+              'dach-grenze',
+              `Das Dach von „${nm}“ ragt über die Grenze.`,
+              'Dachüberstand und Rinne müssen auf dem eigenen Grundstück bleiben.'
+            );
+          if (d < 3 - 1e-6) {
+            const privileg = f.geschlossen && !f.aufenthalt && !f.feuer && f.wandMittel <= 3.0;
+            if (!f.geschlossen)
+              add(
+                it.id,
+                'hint',
+                'grenze-offen',
+                `${nm}: ${de(d)} m von der Grenze.`,
+                'Offene Bauten wie Pergolen lösen in der Regel keine Abstandsfläche aus; Rücksicht auf die Nachbarn (Schatten, Einblick) lohnt trotzdem.'
+              );
+            else if (privileg) {
+              atBoundary += Math.max(o.w, o.d);
+              add(
+                it.id,
+                'hint',
+                'grenze-ok',
+                `${nm}: ${de(d)} m von der Grenze – als Gebäude ohne Aufenthaltsraum und Feuerstätte dort zulässig.`,
+                `Ohne eigene Abstandsfläche dürfen Gebäude ohne Aufenthaltsräume und Feuerstätten mit mittlerer Wandhöhe bis 3 m an der Grenze stehen, je Grenze bis 9 m, zusammen bis 18 m (${QUELLE.abstand}).`
+              );
+            } else
+              add(
+                it.id,
+                'warn',
+                'grenze-3m',
+                `${nm}: nur ${de(d)} m von der Grenze – 3 m Abstand halten.`,
+                `${f.feuer ? 'Mit Feuerstätte' : f.aufenthalt ? 'Mit Aufenthaltsraum' : 'Mit mehr als 3 m mittlerer Wandhöhe'} gilt die Abstandsfläche: 0,4 × Wandhöhe, mindestens 3 m (${QUELLE.abstand}).`
+              );
+          }
+        }
+      }
+      // ---- the brook ----
+      if (site && site.brook) {
+        const db = Math.min(...foot.map(p => site.brook(p[0], p[1])));
+        if (db < 10)
+          add(
+            it.id,
+            db < 5 ? 'warn' : 'hint',
+            'bach',
+            `${nm}: ${de(db)} m vom Bach – im Gewässerrandstreifen.`,
+            `Der Randstreifen ist im Außenbereich 10 m breit (im Ort 5 m): dort nichts lagern, was Hochwasser fortträgt, kein Dünger, keine Pflanzenschutzmittel; Bauten am Gewässer können eine wasserrechtliche Genehmigung brauchen – untere Wasserbehörde fragen (${QUELLE.bach}).${db < (site.wet || 6) ? ' Dazu ist der Boden so nah am Bach feucht: Pfostenfüße und Schwellen leiden.' : ''}`
+          );
+      }
+      // ---- other buildings ----
+      for (const b of (site && site.buildings) || []) {
+        if (overlap(foot, b.foot))
+          add(
+            it.id,
+            'warn',
+            'ueber-' + b.key,
+            `${nm} überschneidet sich mit ${b.name === 'Pavillon' ? 'dem geplanten Pavillon' : b.name}.`,
+            'Zwei Bauten können nicht am selben Platz stehen – verschieben oder das andere Gebäude in der Draufsicht versetzen.'
+          );
+        else {
+          const d = polyDist(foot, b.foot);
+          if (d < 1)
+            add(
+              it.id,
+              'hint',
+              'nah-' + b.key,
+              `${nm}: nur ${de(d)} m neben ${b.name}.`,
+              'Unter 1 m kommt man zum Streichen und Reparieren kaum noch an die Wand, und Laub und Nässe bleiben im Spalt.'
+            );
+          else if (f.feuer && d < 5)
+            add(
+              it.id,
+              'hint',
+              'feuer-nah-' + b.key,
+              `${nm}: ${de(d)} m neben ${b.name} – Funkenflug bedenken.`,
+              'Ein Holzofen wirft bei Wind Funken: zu Holzbauten und Holzlagern einige Meter Abstand, Ofenrohr mit Funkenschutz.'
+            );
+        }
+      }
+      for (const other of items) {
+        if (other === it || other.id < it.id) continue;
+        const of = corners(other, wallRect(other.B));
+        if (overlap(foot, of))
+          add(
+            it.id,
+            'warn',
+            'ueber-' + other.id,
+            `${nm} und ${other.B.facts.name} überschneiden sich.`,
+            'Zwei Bauten können nicht am selben Platz stehen.'
+          );
+        else if (polyDist(foot, of) < 1)
+          add(
+            it.id,
+            'hint',
+            'nah-' + other.id,
+            `${nm} und ${other.B.facts.name} stehen weniger als 1 m auseinander.`,
+            'Unter 1 m kommt man kaum noch an die Wände.'
+          );
+      }
+      // ---- the path ----
+      for (const p of (site && site.paths) || []) {
+        const pts = p.pts || p;
+        if (!Array.isArray(pts) || pts.length < 2 || !Array.isArray(pts[0])) continue;
+        let hit = false;
+        for (let i = 0; i + 1 < pts.length && !hit; i++)
+          for (let j = 0; j < 4 && !hit; j++) if (segX(pts[i], pts[i + 1], foot[j], foot[(j + 1) % 4])) hit = true;
+        if (hit) {
+          add(
+            it.id,
+            'warn',
+            'weg',
+            `${nm} steht auf dem Weg.`,
+            'Der Weg durch den Garten bleibt besser frei – oder er wird um den Bau herumgeführt.'
+          );
+          break;
+        }
+      }
+      // ---- trees standing in the garden today ----
+      const inTree = ((site && site.trees) || []).filter(t => inP([t[0], t[1]], foot)).length;
+      if (inTree)
+        add(
+          it.id,
+          'warn',
+          'baum-in',
+          `Im Grundriss von „${nm}“ ${inTree === 1 ? 'steht ein Baum' : 'stehen ' + inTree + ' Bäume'} von heute.`,
+          'Den Bau verschieben – oder der Baum müsste weichen (Fällzeit Oktober bis Februar, Nistzeiten beachten).'
+        );
+      // ---- planned plants and trees ----
+      const tooClose = [];
+      for (const p of x.plants || []) {
+        if (inP([p.x, p.y], foot))
+          add(
+            it.id,
+            'warn',
+            'pflanze-in',
+            `${p.name} steht im Grundriss von „${nm}“.`,
+            'Pflanze oder Bau verschieben.'
+          );
+        else if (p.tree && p.r > 1) {
+          const d = Math.min(...foot.map((q, i) => segDist([p.x, p.y], q, foot[(i + 1) % 4])));
+          if (d < p.r) tooClose.push(p.name);
+        }
+      }
+      if (tooClose.length)
+        add(
+          it.id,
+          f.glas ? 'warn' : 'hint',
+          'krone',
+          `Über „${nm}“ wächst später die Krone von ${tooClose.slice(0, 3).join(', ')}${tooClose.length > 3 ? ' …' : ''}.`,
+          f.glas
+            ? 'Ein Glashaus braucht volle Sonne – Baumschatten und fallende Äste meiden.'
+            : 'Laub in der Rinne, Schatten und Feuchte am Dach, Äste über dem Dach: Abstand von der ausgewachsenen Krone halten.'
+        );
+      // ---- the roof: pitch and weight of the covering ----
+      const dk = GBKAT.DECKUNG.find(e => e.id === o.deck);
+      if (dk && B.facts.dach > 0) {
+        if (o.neig < dk.min)
+          add(
+            it.id,
+            'warn',
+            'neigung',
+            `${dk.name} braucht mindestens ${dk.min}° Dachneigung – hier ${o.neig}°.`,
+            'Bei zu flachem Dach läuft das Wasser unter die Deckung. Steiler bauen oder Dachpappe, Blech oder Gründach wählen.'
+          );
+        if (o.neig > dk.max)
+          add(
+            it.id,
+            'warn',
+            'neigung',
+            `${dk.name} hält nur bis ${dk.max}° Dachneigung – hier ${o.neig}°.`,
+            'Das Substrat eines Gründachs rutscht auf steilen Dächern ab.'
+          );
+        if (o.deck === 'gruen')
+          add(
+            it.id,
+            'hint',
+            'gruendach',
+            `Gründach auf „${nm}“: nass etwa 100 kg je m² – ${de(B.facts.dach * 0.095)} t auf dem Dach.`,
+            'Dafür sind hier Sparren 6/16 statt 6/12 gerechnet. Es hält Regen zurück, kühlt im Sommer und schützt die Dachhaut.'
+          );
+        if (o.deck === 'ziegel')
+          add(
+            it.id,
+            'hint',
+            'ziegel',
+            `Dachziegel auf „${nm}“: etwa 50 kg je m² – das Tragwerk kräftiger wählen.`,
+            'Für leichte Gartenbauten sind Schindeln, Blech oder Pappe üblich.'
+          );
+      }
+      // ---- foundation ----
+      if (o.fund === 'beton' && f.geschlossen)
+        add(
+          it.id,
+          'hint',
+          'beton',
+          `Betonplatte unter „${nm}“: ${de(f.grund)} m² versiegelt.`,
+          'Große neue Fundamente wolltest du vermeiden. Punkt- oder Schraubfundamente tragen einen leichten Holzbau genauso, lassen den Boden offen und sind rückbaubar.'
+        );
+      // ---- fire: the sauna stove ----
+      if (f.feuer) {
+        add(
+          it.id,
+          'hint',
+          'ofen',
+          `Holzofen in „${nm}“: vor dem ersten Anheizen nimmt der bevollmächtigte Bezirksschornsteinfeger Ofen und Ofenrohr ab.`,
+          `Abstände zu Holz nach dem Typenschild des Ofens (hier: Hitzeschutzplatten und Steinplatte), das Rohr doppelwandig durch Decke und Dach, die Mündung über der Dachhaut (${QUELLE.feuer}). Die Tür einer Sauna geht nach außen auf und hat kein Schloss.`
+        );
+        const near = (x.plants || []).filter(p => p.tree && Math.hypot(p.x - it.x, p.y - it.y) < p.r + 2.5);
+        if (near.length)
+          add(
+            it.id,
+            'warn',
+            'funken',
+            `Über dem Ofenrohr von „${nm}“ wächst ${near[0].name}.`,
+            'Funkenflug: keine Äste über oder dicht neben der Mündung – 2,5 m Abstand von der ausgewachsenen Krone.'
+          );
+      }
+      // ---- sun: glass houses and porches ----
+      const fd = frontDeg(it);
+      if (f.glas) {
+        // the long glazed side should look south-east to south-west
+        const longDeg = o.w >= o.d ? fd : (fd + 90) % 360,
+          off = Math.min(...[0, 180].map(a => Math.abs(((longDeg + a - 180 + 540) % 360) - 180)));
+        if (off > 50)
+          add(
+            it.id,
+            'hint',
+            'sonne-glas',
+            `„${nm}“: die lange Glasseite schaut nach ${dirName(longDeg)} – nach Süden fängt sie am meisten Wintersonne.`,
+            'Im Winter steht die Sonne flach im Süden; eine lange Seite nach Südost bis Südwest wärmt das Glashaus ohne Heizung am besten.'
+          );
+        else
+          add(
+            it.id,
+            'gut',
+            'sonne-glas',
+            `„${nm}“ steht gut zur Sonne: die lange Glasseite schaut nach ${dirName((longDeg + (Math.abs(((longDeg - 180 + 540) % 360) - 180) <= 90 ? 0 : 180)) % 360)}.`,
+            'So fällt die flache Wintersonne tief hinein.'
+          );
+        if (o.innen === 'orangerie')
+          add(
+            it.id,
+            'hint',
+            'frost',
+            'Orangerie ohne Stromanschluss: frostfrei hält sie nur mit Hilfe.',
+            'Ein unbeheiztes Glashaus ist nachts kaum 3–5 °C wärmer als draußen. Zitrus, Olive und Feige brauchen im Winter über 0 bis 5 °C: Frostwächter mit Gas oder Petroleum, Wasserfässer als Wärmespeicher, Noppenfolie – oder die Kübel ziehen im Dezember in den Bungalow.'
+          );
+      }
+      if (B.foot.ver > 0) {
+        if (fd > 225 && fd < 315)
+          add(
+            it.id,
+            'gut',
+            'abend',
+            `Die Veranda von „${nm}“ schaut nach Westen: Abendsonne und Sonnenuntergang.`,
+            'Für den Feierabendplatz die beste Seite.'
+          );
+        else if (fd > 315 || fd < 45)
+          add(
+            it.id,
+            'hint',
+            'abend',
+            `Die Veranda von „${nm}“ schaut nach Norden – dort liegt sie meist im Schatten.`,
+            'Nach Westen gibt es Abendsonne, nach Süden Sonne den ganzen Tag, nach Osten Frühstückssonne.'
+          );
+      }
+      // ---- rain water ----
+      if (o.regen && f.dach > 0 && (f.glas || o.innen === 'gewaechshaus'))
+        add(
+          it.id,
+          'gut',
+          'regen',
+          `Die Rinne von „${nm}“ füllt die Regentonne: rund ${de(f.dach * 0.75 * 0.8)} m³ Gießwasser im Jahr.`,
+          `Ohne Wasseranschluss zählt jeder Liter: ${de(f.dach)} m² Dach × rund 800 mm Jahresniederschlag, davon etwa drei Viertel nutzbar.`
+        );
+      // ---- the door needs room ----
+      if (B.foot.door) {
+        const yd = B.foot.hy + B.foot.ver,
+          dz = corners(it, [B.foot.door[0], B.foot.door[1], yd, yd + 1.1]);
+        for (const b of (site && site.buildings) || [])
+          if (overlap(dz, b.foot)) {
+            add(
+              it.id,
+              'warn',
+              'tuer',
+              `Vor der Tür von „${nm}“ steht ${b.name}.`,
+              'Die Tür geht nach außen auf und braucht gut einen Meter freien Platz.'
+            );
+            break;
+          }
+        if (site && site.boundary && dz.some(p => !inP(p, site.boundary)))
+          add(
+            it.id,
+            'warn',
+            'tuer',
+            `Die Tür von „${nm}“ geht zur Grenze hin auf – kein Platz davor.`,
+            'Den Bau drehen, damit die Tür in den Garten zeigt.'
+          );
+      }
+    }
+    // ---- the whole plan: building law in the Außenbereich ----
+    if (closed.length) {
+      const sum = closed.reduce((s, it) => s + it.B.facts.grund, 0);
+      add(
+        null,
+        'hint',
+        'aussenbereich',
+        `Baugenehmigung: ${closed.length === 1 ? 'das geplante Gebäude braucht' : 'die ' + closed.length + ' geplanten Gebäude (' + de(sum) + ' m²) brauchen'} im Außenbereich voraussichtlich eine Genehmigung.`,
+        `Verfahrensfrei sind eingeschossige Gebäude bis 30 m² Grundfläche nur außerhalb des Außenbereichs. Der Garten ist kein Baugrundstück: dort ist Neues nur ausnahmsweise zulässig, Umbau von Bestehendem eher. Vor dem Bauen beim Bauamt des Landkreises Hildburghausen nachfragen – eine Bauvoranfrage klärt es verbindlich (${QUELLE.aussen}). Dieser Hinweis ersetzt keine Rechtsberatung.`
+      );
+    }
+    if (items.some(it => !it.B.facts.geschlossen && it.B.o.dach === 'pergola'))
+      add(
+        null,
+        'gut',
+        'pergola',
+        'Pergolen und Terrassen gelten als unbedeutende Anlagen und sind verfahrensfrei.',
+        'Thüringer Bauordnung § 63 Abs. 1 Nr. 15 e; die übrigen Vorschriften (Grenze, Gewässer, Naturschutz) gelten trotzdem.'
+      );
+    if (atBoundary > 9)
+      add(
+        null,
+        'warn',
+        'grenze-9m',
+        `An der Grenze stehen zusammen ${de(atBoundary)} m Gebäude – erlaubt sind 9 m je Grenze.`,
+        `Ohne Abstandsfläche: je Grundstücksgrenze bis 9 m, auf dem Grundstück zusammen bis 18 m (${QUELLE.abstand}).`
+      );
+    return out;
+  }
+  return { check, corners, wallRect, frontDeg, dirName, polyDist, overlap, inP };
+})();

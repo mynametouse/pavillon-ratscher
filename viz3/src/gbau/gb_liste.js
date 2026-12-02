@@ -1,0 +1,195 @@
+// ===================== feat/gartenbau 5: timber list, material list and a rough cost of the planned buildings (GBLISTE, pure) =====================
+// Falko, 2.12.2026: „Holz- und Materialliste“ for building it himself with the family's own timber (band saw mill, stored wood), and a
+// „Kostenschätzung“. The list is what gbau/gb_bau.js builds: every timber of the drawn frame with cross-section, length and count; the
+// areas of boards, roofing and glass; doors, windows, foundations, the sauna stove. Prices are rough guide values of 2026 (material from a
+// builders' merchant or a saw mill, no labour) – they give the order of magnitude, not an offer.
+import { GBKAT } from './gb_katalog.js';
+export const GBLISTE = (() => {
+  const de = (v, n = 1) => v.toFixed(n).replace('.', ',');
+  const eur = v => Math.round(v / 10) * 10;
+  const PREIS = {
+    holz_m3: 560, // construction timber, per m³
+    bretter_m2: 15, // rough boards 20 mm (sheathing)
+    fassade_m2: 26, // cladding boards, larch or spruce, planed
+    block_m2: 42, // block planks 28–44 mm
+    dielen_m2: 27,
+    glas_m2: 48,
+    fenster: 190,
+    tuer: 260,
+    tuerglas: 120, // extra for a glazed leaf
+    rinne_m: 13,
+    fallrohr_m: 10,
+    tonne: 45,
+    ofen: 1250,
+    ofenrohr_m: 120,
+    sauna_m2: 38, // lining, insulation, vapour barrier
+    kies_m2: 6,
+    stein_m2: 55,
+    kleinteile: 0.08, // screws, brackets, hinges, paint: share of the material
+  };
+  const KATS = [
+    'Fundament',
+    'Boden',
+    'Wände',
+    'Tragwerk',
+    'Dach',
+    'Veranda',
+    'Türen und Fenster',
+    'Glas',
+    'Regen',
+    'Sauna',
+    'Ausstattung',
+  ];
+  // the list of one building: timber rows summed by (kat, bez, q, len), area rows by (kat, bez)
+  function rows(B) {
+    const T = new Map(),
+      A = new Map();
+    for (const e of B.list) {
+      if (e.q) {
+        const k = [e.kat, e.bez, e.q.join('×'), e.len].join('|'),
+          r = T.get(k) || { kat: e.kat, bez: e.bez, q: e.q, len: e.len, n: 0 };
+        r.n += e.n;
+        T.set(k, r);
+      } else {
+        const k = e.kat + '|' + e.bez + '|' + e.einheit,
+          r = A.get(k) || { kat: e.kat, bez: e.bez, einheit: e.einheit, m2: 0 };
+        r.m2 += e.m2;
+        A.set(k, r);
+      }
+    }
+    const holz = [...T.values()].map(r =>
+      Object.assign(r, { m3: (r.q[0] / 100) * (r.q[1] / 100) * r.len * r.n, lfm: r.len * r.n })
+    );
+    holz.sort(
+      (a, b) => KATS.indexOf(a.kat) - KATS.indexOf(b.kat) || b.q[0] * b.q[1] - a.q[0] * a.q[1] || b.len - a.len
+    );
+    const fl = [...A.values()].sort((a, b) => KATS.indexOf(a.kat) - KATS.indexOf(b.kat));
+    return { holz, fl };
+  }
+  // what one row costs (rough): returns [euro, isTimber]
+  function preis(r, o) {
+    if (r.q) return [r.m3 * PREIS.holz_m3, true];
+    const b = r.bez;
+    if (r.kat === 'Fundament') {
+      const f = GBKAT.FUNDAMENTE.find(e => b.startsWith(e.name.split(' (')[0]));
+      if (b.startsWith('Betonplatte')) return [r.m2 * 95, false];
+      return [r.m2 * (f ? f.eur : 12), false];
+    }
+    if (r.kat === 'Dach') {
+      if (b.startsWith('Dachschalung')) return [r.m2 * PREIS.bretter_m2, true];
+      if (b.startsWith('Firstabdeckung')) return [r.m2 * 9, false];
+      const d = GBKAT.DECKUNG.find(e => e.name === b);
+      return [r.m2 * (d ? d.eur : 15), false];
+    }
+    if (r.kat === 'Wände') return [r.m2 * (o.wand === 'block' ? PREIS.block_m2 : PREIS.fassade_m2), true];
+    if (r.kat === 'Boden')
+      return b.startsWith('Dielen')
+        ? [r.m2 * PREIS.dielen_m2, true]
+        : b.startsWith('Kies')
+          ? [r.m2 * PREIS.kies_m2, false]
+          : [r.m2 * PREIS.stein_m2, false];
+    if (r.kat === 'Veranda') return [r.m2 * PREIS.dielen_m2, true];
+    if (r.kat === 'Glas') return [r.m2 * PREIS.glas_m2, false];
+    if (r.kat === 'Türen und Fenster')
+      return b.startsWith('Fenster')
+        ? [r.m2 * PREIS.fenster, false]
+        : [(b.startsWith('Doppel') ? 1.75 : 1) * PREIS.tuer + (b.includes('Glas') ? PREIS.tuerglas : 0), false];
+    if (r.kat === 'Regen')
+      return [
+        r.m2 * (b.startsWith('Dachrinne') ? PREIS.rinne_m : b.startsWith('Fallrohr') ? PREIS.fallrohr_m : PREIS.tonne),
+        false,
+      ];
+    if (r.kat === 'Sauna')
+      return b.startsWith('Holz-Saunaofen')
+        ? [PREIS.ofen, false]
+        : b.startsWith('Ofenrohr')
+          ? [r.m2 * PREIS.ofenrohr_m + 180, false]
+          : b.startsWith('Hitzeschutz')
+            ? [160, false]
+            : [r.m2 * PREIS.sauna_m2, false];
+    return [0, false];
+  }
+  // sums of one building
+  function summe(B) {
+    const R = rows(B);
+    let m3 = 0,
+      holzEur = 0,
+      restEur = 0;
+    for (const r of R.holz) {
+      m3 += r.m3;
+      holzEur += preis(r, B.o)[0];
+    }
+    let bretter = 0;
+    for (const r of R.fl) {
+      const [e, wood] = preis(r, B.o);
+      if (wood) {
+        holzEur += e;
+        // boards as timber volume too: 20–27 mm thick
+        if (r.einheit === 'm²') bretter += r.m2 * (r.bez.startsWith('Dielen') || r.kat === 'Veranda' ? 0.027 : 0.02);
+      } else restEur += e;
+    }
+    const klein = (holzEur + restEur) * PREIS.kleinteile;
+    return {
+      m3: m3 + bretter,
+      kant: m3,
+      bretter,
+      // round timber for it from one's own wood: about 55 % of a log becomes sawn timber on a band saw mill (rule of thumb)
+      rund: (m3 + bretter) / 0.55,
+      alles: eur(holzEur + restEur + klein),
+      eigen: eur(restEur + klein),
+      holzEur: eur(holzEur),
+    };
+  }
+  // the text of the timber and material list of all buildings (copy, download, print)
+  function text(items, o = {}) {
+    const L = ['Holz- und Materialliste – Garten & Bau, ' + (o.datum || ''), ''];
+    let tot = { m3: 0, rund: 0, alles: 0, eigen: 0 };
+    for (const it of items) {
+      const B = it.B,
+        R = rows(B),
+        S = summe(B),
+        f = B.facts;
+      L.push(
+        `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Wandhöhe ${de(B.o.h, 2)} m, First ${de(f.first, 2)} m, Grundfläche ${de(f.grund)} m²`
+      );
+      L.push('  Konstruktionsholz (Querschnitt in cm, Länge in m)');
+      let kat = '';
+      for (const r of R.holz) {
+        if (r.kat !== kat) L.push('  ' + (kat = r.kat));
+        L.push(
+          `    ${String(r.n).padStart(3)} × ${r.bez} ${de(r.q[0], r.q[0] % 1 ? 1 : 0)}/${de(r.q[1], r.q[1] % 1 ? 1 : 0)}, ${de(r.len, 2)} m  (${de(r.lfm)} lfm)`
+        );
+      }
+      L.push('  Flächen, Bauteile, Zubehör');
+      for (const r of R.fl)
+        L.push(
+          `    ${r.kat}: ${r.bez} – ${r.einheit === 'Stück' || r.einheit === 'Satz' ? Math.round(r.m2) : de(r.m2)} ${r.einheit}`
+        );
+      L.push(
+        `  Holz gesamt: ${de(S.kant, 2)} m³ Kantholz + ${de(S.bretter, 2)} m³ Bretter = ${de(S.m3, 2)} m³ Schnittholz`
+      );
+      L.push(
+        `  Aus eigenem Holz: rund ${de(S.rund)} Festmeter Rundholz (Faustwert: 55 % Ausbeute an der Blockbandsäge)`
+      );
+      L.push(
+        `  Kosten grob: alles gekauft etwa ${S.alles} €; mit eigenem Holz etwa ${S.eigen} € (Dach, Glas, Türen, Fundament, Schrauben)`
+      );
+      L.push('');
+      tot.m3 += S.m3;
+      tot.rund += S.rund;
+      tot.alles += S.alles;
+      tot.eigen += S.eigen;
+    }
+    if (items.length > 1) {
+      L.push(
+        `Zusammen: ${de(tot.m3, 2)} m³ Schnittholz (rund ${de(tot.rund)} Festmeter Rundholz); etwa ${tot.alles} € gekauft, etwa ${tot.eigen} € mit eigenem Holz.`
+      );
+      L.push('');
+    }
+    L.push(
+      'Preise: grobe Richtwerte 2026 für Material ohne Arbeit – vor dem Kauf Angebote einholen. Statik und Querschnitte für leichte Gartenbauten; bei Schnee- und Windlast im Zweifel einen Zimmerer fragen.'
+    );
+    return L.join('\n');
+  }
+  return { rows, summe, text, PREIS, de };
+})();

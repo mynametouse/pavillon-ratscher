@@ -1,0 +1,484 @@
+// ===================== feat/gartenbau 1: „Garten & Bau planen“ – the catalogue of garden buildings (GBKAT, pure) =====================
+// Falko, 2.12.2026: „… dass der Gartenplaner diverse Optionen bekommt, um den Garten und Gartenmöbel wie z. B. Gartenlauben oder Saunen
+// oder Orangerien, Beete und so weiter realistisch zu planen und anzupassen … als separater Modus …, der wirklich spezialisiert auf Garten-
+// und Bauplanung liegt, um zu inspirieren und auszuprobieren … viele verschiedene realistische Optionen und Objekte“.
+// A building is { typ, o } – o are its options (all optional, GBKAT.opts fills in the type's defaults and keeps every value inside its
+// limits). The construction (gbau/gb_bau.js) reads only the completed options. Lengths in metres, angles in degrees.
+//   w, d      footprint: width (along the front) and depth          h        wall height above the floor at the low eaves
+//   dach      'sattel' | 'pult' | 'flach'                            first    'giebel' (door in the gable wall) | 'traufe'
+//   neig      roof pitch                                             ueb      roof overhang
+//   deck      roofing (DECKUNG)                                      wand     'deckel' | 'stulp' | 'block' | 'glas' (WAENDE)
+//   farbe     finish of the facade (FARBEN)                          tuer     'einfach' | 'doppel' | 'glas' | 'doppelglas' | 'offen'
+//   tuerpos   'links' | 'mitte' | 'rechts'                           fenster  'keine' | 'eins' | 'zwei' | 'band' | 'tief'
+//   veranda   depth of a roofed porch in front (0 = none)            fund     foundation (FUNDAMENTE)
+//   regen     gutter with a rain barrel                              innen    furnishing (the type's own, or 'leer')
+export const GBKAT = (() => {
+  const FARBEN = [
+    { id: 'natur', name: 'Lärche natur', hex: 0xc89e6b, trim: 0xa67c4e },
+    { id: 'honig', name: 'Honig lasiert', hex: 0xb07a3c, trim: 0xf1efe8 },
+    { id: 'grau', name: 'Silbergrau', hex: 0x8f8d86, trim: 0x67655f },
+    { id: 'schwarz', name: 'Schwarz geflämmt', hex: 0x262321, trim: 0x1b1a19 },
+    { id: 'rot', name: 'Schwedenrot', hex: 0x8b2f24, trim: 0xf1efe8 },
+    { id: 'ocker', name: 'Ocker', hex: 0xc8903c, trim: 0xf1efe8 },
+    { id: 'gruen', name: 'Tannengrün', hex: 0x3f5a45, trim: 0xf1efe8 },
+    { id: 'blau', name: 'Taubenblau', hex: 0x5f7f96, trim: 0xf1efe8 },
+    { id: 'weiss', name: 'Weiß', hex: 0xeeece4, trim: 0x8f8d86 },
+  ];
+  // roofing: the pitch it needs (degrees) and its weight for the adviser (kg per m² of roof, with battens or substrate)
+  const DECKUNG = [
+    { id: 'schindel', name: 'Bitumenschindeln', min: 15, max: 85, kg: 12, eur: 14 },
+    { id: 'pappe', name: 'Dachpappe', min: 2, max: 85, kg: 6, eur: 7 },
+    { id: 'blech', name: 'Stehfalzblech', min: 5, max: 85, kg: 7, eur: 38 },
+    { id: 'well', name: 'Wellblech', min: 8, max: 85, kg: 6, eur: 16 },
+    { id: 'ziegel', name: 'Dachziegel', min: 22, max: 60, kg: 48, eur: 32 },
+    { id: 'gruen', name: 'Gründach (Sedum)', min: 2, max: 15, kg: 95, eur: 55 },
+    { id: 'glas', name: 'Glas', min: 15, max: 60, kg: 14, eur: 60 },
+  ];
+  const WAENDE = [
+    { id: 'deckel', name: 'Boden-Deckel-Schalung (senkrecht)' },
+    { id: 'stulp', name: 'Stülpschalung (waagerecht)' },
+    { id: 'block', name: 'Blockbohlen' },
+    { id: 'glas', name: 'Glas im Holzrahmen' },
+  ];
+  // foundations: none of the first three needs poured concrete (Falko: no large new foundations)
+  const FUNDAMENTE = [
+    { id: 'punkt', name: 'Punktfundamente (Betonsteine)', eur: 9 },
+    { id: 'schraub', name: 'Schraubfundamente', eur: 28 },
+    { id: 'platten', name: 'Gehwegplatten im Kiesbett', eur: 6 },
+    { id: 'beton', name: 'Betonplatte (gegossen)', eur: 95 },
+  ];
+  const TUEREN = [
+    { id: 'einfach', name: 'Brettertür' },
+    { id: 'glas', name: 'Tür mit Glas' },
+    { id: 'doppel', name: 'Doppeltür' },
+    { id: 'doppelglas', name: 'Doppeltür mit Glas' },
+  ];
+  const FENSTER = [
+    { id: 'keine', name: 'keine' },
+    { id: 'eins', name: 'ein Fenster' },
+    { id: 'zwei', name: 'zwei Fenster' },
+    { id: 'band', name: 'Fensterband' },
+    { id: 'tief', name: 'bodentief' },
+  ];
+  const DACH = [
+    { id: 'sattel', name: 'Satteldach' },
+    { id: 'pult', name: 'Pultdach' },
+    { id: 'flach', name: 'Flachdach' },
+  ];
+  // ---- the types. kind: 'haus' (closed timber frame), 'offen' (roof or beams on posts). lim: [min, max] of w, d, h.
+  // gr: sizes for one tap [label, w, d]. fest: options the type does not offer (fixed to its default). ----
+  const H = (o = {}) =>
+    Object.assign(
+      {
+        w: 3,
+        d: 2.4,
+        h: 2.05,
+        dach: 'sattel',
+        first: 'giebel',
+        neig: 25,
+        ueb: 0.3,
+        deck: 'schindel',
+        wand: 'deckel',
+        farbe: 'natur',
+        tuer: 'einfach',
+        tuerpos: 'mitte',
+        fenster: 'eins',
+        veranda: 0,
+        fund: 'punkt',
+        regen: true,
+        innen: 'leer',
+      },
+      o
+    );
+  const TYPEN = [
+    {
+      id: 'laube',
+      name: 'Gartenlaube',
+      gruppe: 'Häuser',
+      kind: 'haus',
+      text: 'Klassisches Gartenhaus aus Holz mit Satteldach, Tür im Giebel, Fenster und Sitzecke.',
+      def: H({ innen: 'laube', fenster: 'zwei', farbe: 'rot' }),
+      gr: [
+        ['klein', 2.4, 2.0],
+        ['mittel', 3.0, 2.4],
+        ['groß', 4.0, 3.0],
+      ],
+      lim: { w: [1.8, 6], d: [1.5, 5], h: [1.9, 2.5] },
+    },
+    {
+      id: 'laube-veranda',
+      name: 'Laube mit Veranda',
+      gruppe: 'Häuser',
+      kind: 'haus',
+      text: 'Gartenlaube mit überdachtem Sitzplatz vor der Tür – Regen- und Sonnenschutz, Abendplatz.',
+      def: H({ w: 3.4, d: 2.6, veranda: 1.8, innen: 'laube', fenster: 'zwei', tuer: 'glas', farbe: 'honig' }),
+      gr: [
+        ['mittel', 3.0, 2.4],
+        ['groß', 3.4, 2.6],
+        ['sehr groß', 4.2, 3.0],
+      ],
+      lim: { w: [2.4, 6], d: [2, 5], h: [1.9, 2.5] },
+    },
+    {
+      id: 'pulthaus',
+      name: 'Gartenhaus mit Pultdach',
+      gruppe: 'Häuser',
+      kind: 'haus',
+      text: 'Modernes Gartenhaus: Pultdach, große Glastür, Fensterband – als Arbeits- oder Gästezimmer im Grünen.',
+      def: H({
+        w: 3.6,
+        d: 2.6,
+        h: 2.15,
+        dach: 'pult',
+        neig: 10,
+        deck: 'blech',
+        wand: 'stulp',
+        farbe: 'schwarz',
+        tuer: 'doppelglas',
+        tuerpos: 'links',
+        fenster: 'band',
+        innen: 'laube',
+      }),
+      gr: [
+        ['klein', 2.8, 2.2],
+        ['mittel', 3.6, 2.6],
+        ['groß', 4.8, 3.0],
+      ],
+      lim: { w: [2, 6], d: [1.8, 5], h: [2, 2.6] },
+    },
+    {
+      id: 'kubus',
+      name: 'Kubus mit Flachdach',
+      gruppe: 'Häuser',
+      kind: 'haus',
+      text: 'Schlichter Würfel mit Flachdach – auf Wunsch mit Gründach, das Regen hält und im Sommer kühlt.',
+      def: H({
+        w: 3,
+        d: 3,
+        h: 2.3,
+        dach: 'flach',
+        neig: 2,
+        ueb: 0.15,
+        deck: 'gruen',
+        wand: 'deckel',
+        farbe: 'grau',
+        tuer: 'glas',
+        fenster: 'tief',
+        innen: 'laube',
+      }),
+      gr: [
+        ['klein', 2.4, 2.4],
+        ['mittel', 3.0, 3.0],
+        ['groß', 4.0, 3.2],
+      ],
+      lim: { w: [2, 6], d: [2, 5], h: [2, 2.6] },
+    },
+    {
+      id: 'blockhaus',
+      name: 'Blockbohlenhaus',
+      gruppe: 'Häuser',
+      kind: 'haus',
+      text: 'Gartenhaus aus Blockbohlen mit überkreuzten Ecken – der übliche Bausatz, schnell aufgestellt.',
+      def: H({
+        w: 3.2,
+        d: 2.6,
+        wand: 'block',
+        farbe: 'natur',
+        tuer: 'doppelglas',
+        fenster: 'eins',
+        innen: 'laube',
+        neig: 20,
+      }),
+      gr: [
+        ['klein', 2.5, 2.0],
+        ['mittel', 3.2, 2.6],
+        ['groß', 4.2, 3.2],
+      ],
+      lim: { w: [2, 6], d: [1.8, 5], h: [1.9, 2.4] },
+    },
+    {
+      id: 'schuppen',
+      name: 'Geräteschuppen',
+      gruppe: 'Häuser',
+      kind: 'haus',
+      text: 'Schmaler Schuppen für Spaten, Rechen, Schubkarre und Rasenmäher, Doppeltür über die ganze Front.',
+      def: H({
+        w: 2.4,
+        d: 1.5,
+        h: 2.0,
+        dach: 'pult',
+        neig: 8,
+        ueb: 0.2,
+        deck: 'pappe',
+        tuer: 'doppel',
+        fenster: 'keine',
+        farbe: 'grau',
+        innen: 'schuppen',
+        regen: false,
+      }),
+      gr: [
+        ['klein', 1.8, 1.2],
+        ['mittel', 2.4, 1.5],
+        ['groß', 3.0, 2.0],
+      ],
+      lim: { w: [1.5, 4], d: [1, 3], h: [1.8, 2.3] },
+    },
+    {
+      id: 'sauna',
+      name: 'Saunahaus',
+      gruppe: 'Sauna',
+      kind: 'haus',
+      text: 'Gartensauna mit Holzofen – ohne Strom. Zwei Liegebänke, Ofen mit Steinen, Ofenrohr über Dach; die Tür geht nach außen auf.',
+      def: H({
+        w: 2.4,
+        d: 2.2,
+        h: 2.05,
+        dach: 'pult',
+        neig: 8,
+        ueb: 0.25,
+        deck: 'blech',
+        wand: 'stulp',
+        farbe: 'schwarz',
+        tuer: 'glas',
+        tuerpos: 'links',
+        fenster: 'eins',
+        innen: 'sauna',
+        regen: false,
+      }),
+      gr: [
+        ['2 Personen', 2.0, 1.8],
+        ['4 Personen', 2.4, 2.2],
+        ['6 Personen', 3.0, 2.4],
+      ],
+      lim: { w: [1.8, 4.5], d: [1.6, 3.5], h: [2, 2.3] },
+      fest: ['fenster', 'wand'],
+    },
+    {
+      id: 'sauna-veranda',
+      name: 'Sauna mit Ruheveranda',
+      gruppe: 'Sauna',
+      kind: 'haus',
+      text: 'Saunahaus mit überdachter Veranda zum Abkühlen – Bank mit Blick in den Garten, Platz für Holz und Tauchfass.',
+      def: H({
+        w: 2.6,
+        d: 2.2,
+        h: 2.05,
+        dach: 'sattel',
+        first: 'giebel',
+        neig: 22,
+        deck: 'schindel',
+        wand: 'stulp',
+        farbe: 'natur',
+        tuer: 'glas',
+        tuerpos: 'mitte',
+        fenster: 'eins',
+        veranda: 1.8,
+        innen: 'sauna',
+        regen: false,
+      }),
+      gr: [
+        ['4 Personen', 2.6, 2.2],
+        ['6 Personen', 3.0, 2.6],
+      ],
+      lim: { w: [2.2, 4.5], d: [1.8, 3.5], h: [2, 2.3] },
+      fest: ['fenster', 'wand'],
+    },
+    {
+      id: 'gewaechshaus',
+      name: 'Gewächshaus',
+      gruppe: 'Glashäuser',
+      kind: 'haus',
+      text: 'Glashaus im Holzrahmen mit Brüstung: Tomaten, Gurken und Anzucht – verlängert die Saison um Wochen.',
+      def: H({
+        w: 2.6,
+        d: 3.2,
+        h: 1.9,
+        neig: 28,
+        ueb: 0.08,
+        deck: 'glas',
+        wand: 'glas',
+        farbe: 'weiss',
+        tuer: 'glas',
+        fenster: 'keine',
+        innen: 'gewaechshaus',
+        regen: true,
+        fund: 'platten',
+      }),
+      gr: [
+        ['klein', 2.0, 2.6],
+        ['mittel', 2.6, 3.2],
+        ['groß', 3.2, 4.4],
+      ],
+      lim: { w: [1.8, 4.5], d: [1.8, 6], h: [1.7, 2.3] },
+      fest: ['fenster', 'wand', 'deck'],
+    },
+    {
+      id: 'orangerie',
+      name: 'Orangerie',
+      gruppe: 'Glashäuser',
+      kind: 'haus',
+      text: 'Hohes Glashaus für Kübelpflanzen – Zitrus, Feige, Olive überwintern hell und frostfrei, im Sommer ein Gartenzimmer.',
+      def: H({
+        w: 4.2,
+        d: 3.0,
+        h: 2.6,
+        dach: 'sattel',
+        first: 'traufe',
+        neig: 22,
+        ueb: 0.15,
+        deck: 'glas',
+        wand: 'glas',
+        farbe: 'gruen',
+        tuer: 'doppelglas',
+        fenster: 'keine',
+        innen: 'orangerie',
+        regen: true,
+        fund: 'punkt',
+      }),
+      gr: [
+        ['klein', 3.2, 2.4],
+        ['mittel', 4.2, 3.0],
+        ['groß', 5.4, 3.6],
+      ],
+      lim: { w: [2.4, 6], d: [2, 5], h: [2.2, 3] },
+      fest: ['fenster', 'wand'],
+    },
+    {
+      id: 'pergola',
+      name: 'Pergola',
+      gruppe: 'Offene Bauten',
+      kind: 'offen',
+      text: 'Pfosten und Auflagehölzer ohne Dach – für Wein, Kiwibeere oder Rosen, gibt lichten Schatten über dem Sitzplatz.',
+      def: H({
+        w: 3.6,
+        d: 2.8,
+        h: 2.3,
+        dach: 'pergola',
+        neig: 0,
+        ueb: 0.35,
+        farbe: 'natur',
+        innen: 'sitz',
+        regen: false,
+        fund: 'punkt',
+      }),
+      gr: [
+        ['klein', 2.6, 2.2],
+        ['mittel', 3.6, 2.8],
+        ['groß', 5.0, 3.2],
+      ],
+      lim: { w: [2, 7], d: [1.5, 5], h: [2.1, 2.8] },
+      fest: ['dach', 'first', 'neig', 'deck', 'wand', 'tuer', 'tuerpos', 'fenster', 'veranda', 'regen'],
+    },
+    {
+      id: 'sitzpavillon',
+      name: 'Offener Sitzpavillon',
+      gruppe: 'Offene Bauten',
+      kind: 'offen',
+      text: 'Dach auf Pfosten mit Kopfbändern – regensicherer Sitzplatz, rundum offen.',
+      def: H({
+        w: 3.2,
+        d: 3.2,
+        h: 2.2,
+        dach: 'sattel',
+        first: 'giebel',
+        neig: 25,
+        ueb: 0.4,
+        deck: 'schindel',
+        farbe: 'natur',
+        innen: 'sitz',
+      }),
+      gr: [
+        ['klein', 2.6, 2.6],
+        ['mittel', 3.2, 3.2],
+        ['groß', 4.2, 3.6],
+      ],
+      lim: { w: [2, 6], d: [2, 5], h: [2.1, 2.6] },
+      fest: ['wand', 'tuer', 'tuerpos', 'fenster', 'veranda'],
+    },
+    {
+      id: 'holzlager',
+      name: 'Holzlager',
+      gruppe: 'Offene Bauten',
+      kind: 'offen',
+      text: 'Unterstand für Brennholz: Pultdach, Lattenwände für den Durchzug, das Holz liegt trocken auf Latten.',
+      def: H({
+        w: 3,
+        d: 1.1,
+        h: 1.9,
+        dach: 'pult',
+        neig: 10,
+        ueb: 0.25,
+        deck: 'well',
+        farbe: 'natur',
+        innen: 'holz',
+        regen: false,
+        latten: true,
+      }),
+      gr: [
+        ['klein', 2.0, 0.9],
+        ['mittel', 3.0, 1.1],
+        ['groß', 4.5, 1.3],
+      ],
+      lim: { w: [1.2, 6], d: [0.7, 2], h: [1.6, 2.3] },
+      fest: ['dach', 'first', 'wand', 'tuer', 'tuerpos', 'fenster', 'veranda', 'regen'],
+    },
+  ];
+  const BY = new Map(TYPEN.map(t => [t.id, t]));
+  const idsOf = L => new Set(L.map(e => e.id));
+  const OK = {
+    farbe: idsOf(FARBEN),
+    deck: idsOf(DECKUNG),
+    wand: idsOf(WAENDE),
+    fund: idsOf(FUNDAMENTE),
+    tuer: idsOf(TUEREN),
+    fenster: idsOf(FENSTER),
+  };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const r1 = v => Math.round(v * 10) / 10;
+  // the complete options of a building: the type's defaults, the given ones where valid, sizes inside the type's limits (10 cm steps)
+  function opts(typ, o = {}) {
+    const T = BY.get(typ);
+    if (!T) return null;
+    const D = T.def,
+      fest = new Set(T.fest || []),
+      r = Object.assign({}, D);
+    const num = (k, a, b) => {
+      if (Number.isFinite(o[k])) r[k] = clamp(o[k], a, b);
+    };
+    num('w', ...T.lim.w);
+    num('d', ...T.lim.d);
+    num('h', ...T.lim.h);
+    r.w = r1(r.w);
+    r.d = r1(r.d);
+    r.h = Math.round(r.h * 20) / 20;
+    for (const k of ['farbe', 'deck', 'wand', 'fund', 'tuer', 'fenster'])
+      if (!fest.has(k) && OK[k].has(o[k])) r[k] = o[k];
+    if (T.kind === 'haus' || T.id === 'sitzpavillon') {
+      if (!fest.has('dach') && ['sattel', 'pult', 'flach'].includes(o.dach)) r.dach = o.dach;
+      if (!fest.has('first') && ['giebel', 'traufe'].includes(o.first)) r.first = o.first;
+    }
+    if (!fest.has('tuerpos') && ['links', 'mitte', 'rechts'].includes(o.tuerpos)) r.tuerpos = o.tuerpos;
+    if (!fest.has('neig') && Number.isFinite(o.neig)) r.neig = o.neig;
+    // another roof than the type's own and no pitch given: that roof's usual pitch
+    else if (r.dach !== D.dach) r.neig = r.dach === 'pult' ? 10 : 25;
+    if (r.dach === 'flach') r.neig = 2;
+    else if (r.dach === 'pult') r.neig = clamp(Math.round(r.neig), 5, 25);
+    else if (r.dach === 'sattel') r.neig = clamp(Math.round(r.neig), 15, 45);
+    if (Number.isFinite(o.ueb)) r.ueb = clamp(r1(o.ueb), 0.05, 0.6);
+    if (!fest.has('veranda') && Number.isFinite(o.veranda)) r.veranda = o.veranda <= 0 ? 0 : clamp(r1(o.veranda), 1, 3);
+    // a mono-pitch roof rises towards the porch: gently
+    if (r.veranda > 0 && r.dach === 'pult') r.neig = Math.min(r.neig, 12);
+    // a porch needs the roof to run forward: gable in front, or a mono-pitch or flat roof
+    if (r.veranda > 0 && r.dach === 'sattel') r.first = 'giebel';
+    if (!fest.has('regen') && typeof o.regen === 'boolean') r.regen = o.regen;
+    if (o.innen === 'leer' || o.innen === D.innen) r.innen = o.innen;
+    // glass on the roof only over glass walls; a double door needs the width
+    if (r.deck === 'glas' && r.wand !== 'glas') r.deck = D.deck === 'glas' ? 'schindel' : D.deck;
+    if ((r.tuer === 'doppel' || r.tuer === 'doppelglas') && r.w < 2.2)
+      r.tuer = r.tuer === 'doppel' ? 'einfach' : 'glas';
+    return r;
+  }
+  const typ = id => BY.get(id) || null;
+  const nameOf = (L, id) => (L.find(e => e.id === id) || {}).name || id;
+  return { TYPEN, FARBEN, DECKUNG, WAENDE, FUNDAMENTE, TUEREN, FENSTER, DACH, opts, typ, nameOf };
+})();
