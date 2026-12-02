@@ -16,7 +16,7 @@ veröffentlicht.
 
 ## Stand
 
-- **2.12.2026: „Garten & Bau planen“, V20c–V20h (Straßen-Chat session_01WqScFDtq8GSy4n7wU7foJx; Falko 2.12. 1:36–1:46: Gartenlauben,
+- **2.12.2026: „Garten & Bau planen“, V20c–V20i (Straßen-Chat session_01WqScFDtq8GSy4n7wU7foJx; Falko 2.12. 1:36–1:46: Gartenlauben,
   Saunen, Orangerien, Beete, Rasen, Blumen „und alles, was dazugehört“ realistisch planen – „als separater Modus …, um zu inspirieren und
   auszuprobieren“, „bis 5 Uhr durchziehen“; angeklickt: Bauten zuerst, begehbar und eingerichtet, Baurecht + Praxis, Holzliste, Kosten,
   Maßplan, Entwürfe).** Alles in `viz3/src/gbau/` (sechs Module nach dem Gartenplaner in `src/modules.txt`), `shell/css/gartenbau.css`,
@@ -32,7 +32,7 @@ veröffentlicht.
   alles mit der Klasse `.hint` und positioniert sie in `stage3d.css` – eigene Elemente nie `hint` nennen (kostete V20c/V20d die gelben
   Hinweise; jetzt `lv-…` und ein Test auf Sichtbarkeit); (2) Bedienung mit **echter Maus** prüfen (`pg.mouse`), nicht nur über die API –
   der Umriss am Zeiger fehlte im leeren Plan; (3) ein Kandidat auf `kern/gartenbau` = der künftige `src`-Commit, nach grünem Pflicht-Teil
-  unverändert auf `src` und `live` – sechs Runden in gut zwei Stunden, je ~16 Minuten (`savefuzz` ist der längste Lauf). **Offen:**
+  unverändert auf `src` und `live` – sieben Runden in gut zwei Stunden, je ~16 Minuten (`savefuzz` ist der längste Lauf). **Offen:**
   Falkos Eindruck am Laptop; Linien mit Knicken und freie Formen, Pflanzen in den Entwürfen, mehr Bauten, feineres Laub, Telefon-Layout
   (Liste in `docs/features/gartenbau.md` und im Projektdokument `claude/pavillon-gartenplaner.md`). Weiter pausiert: „Cockpit im fremden
   Auto“ (`wip/strassen-2` a98f12f7).
