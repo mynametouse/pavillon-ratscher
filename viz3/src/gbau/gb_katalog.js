@@ -575,6 +575,127 @@ export const GBKAT = (() => {
       lim,
       fest: KLEIN_FEST,
     })),
+    // ---- more small things: water, sitting, playing, fire, wildlife ----
+    ...[
+      [
+        'wassertank',
+        'Wassertank',
+        'Gitterbox-Tank auf einem Podest aus Kanthölzern – Regenwasser vom Dach, die Gießkanne passt unter den Hahn.',
+        1.4,
+        1.2,
+        1.5,
+        [
+          ['700 l', 1.2, 1],
+          ['1000 l', 1.4, 1.2],
+        ],
+        { w: [1.1, 1.5], d: [0.9, 1.3], h: [1.5, 1.5] },
+      ],
+      [
+        'gartenbank',
+        'Gartenbank',
+        'Bank aus Lärche mit Lehne und Armauflagen – für den Platz mit dem besten Blick.',
+        1.8,
+        0.7,
+        0.9,
+        [
+          ['zwei Plätze', 1.4, 0.7],
+          ['drei Plätze', 1.8, 0.7],
+          ['lang', 2.4, 0.7],
+        ],
+        { w: [1.2, 2.6], d: [0.7, 0.7], h: [0.9, 0.9] },
+      ],
+      [
+        'schaukel',
+        'Schaukel',
+        'Gestell aus Kantholz mit zwei Schaukelsitzen – braucht freien Raum davor und dahinter.',
+        2.8,
+        2.2,
+        2.3,
+        [
+          ['ein Sitz', 2, 2.2],
+          ['zwei Sitze', 2.8, 2.2],
+        ],
+        { w: [1.8, 3.4], d: [2, 2.6], h: [2.1, 2.5] },
+      ],
+      [
+        'sandkasten',
+        'Sandkasten',
+        'Kasten aus Lärchenbohlen mit Sitzbrettern auf den Ecken, gefüllt mit gewaschenem Spielsand.',
+        2,
+        2,
+        0.3,
+        [
+          ['klein', 1.5, 1.5],
+          ['mittel', 2, 2],
+          ['groß', 2.5, 2.5],
+        ],
+        { w: [1.2, 3], d: [1.2, 3], h: [0.3, 0.3] },
+      ],
+      [
+        'rosenbogen',
+        'Rosenbogen',
+        'Bogen über dem Weg mit Kletterrosen auf beiden Seiten – ein Tor in den Garten.',
+        1.5,
+        0.5,
+        2.3,
+        [
+          ['schmal', 1.2, 0.5],
+          ['mittel', 1.5, 0.5],
+          ['breit', 1.9, 0.6],
+        ],
+        { w: [1.1, 2.2], d: [0.4, 0.8], h: [2.2, 2.5] },
+      ],
+      [
+        'fruehbeet',
+        'Frühbeet',
+        'Kasten mit schrägem Glasdeckel: ab Februar Salat, Radieschen und Jungpflanzen, Wochen vor dem Freiland.',
+        1.5,
+        1,
+        0.45,
+        [
+          ['klein', 1, 0.8],
+          ['mittel', 1.5, 1],
+          ['doppelt', 3, 1],
+        ],
+        { w: [0.8, 3.2], d: [0.7, 1.2], h: [0.45, 0.45] },
+      ],
+      [
+        'grill',
+        'Grillplatz',
+        'Gemauerter Grill aus Klinkern mit Feuerwanne, Rost und Ablage – Abstand zu Holz und Bäumen halten.',
+        1.6,
+        0.8,
+        1,
+        [
+          ['schmal', 1.2, 0.8],
+          ['mit Ablage', 1.6, 0.8],
+        ],
+        { w: [1.1, 2], d: [0.7, 0.9], h: [1, 1] },
+      ],
+      [
+        'insektenhotel',
+        'Insektenhotel',
+        'Nisthilfe für Wildbienen auf einem Pfosten: Hartholz mit Bohrlöchern, Schilfhalme, Lehm – sonnig und regengeschützt.',
+        0.7,
+        0.4,
+        1.7,
+        [
+          ['klein', 0.5, 0.4],
+          ['mittel', 0.7, 0.4],
+        ],
+        { w: [0.5, 1], d: [0.4, 0.4], h: [1.6, 1.9] },
+      ],
+    ].map(([id, name, text, w, d, h, gr, lim]) => ({
+      id,
+      name,
+      gruppe: 'Garten und Ausstattung',
+      kind: 'klein',
+      text,
+      def: H({ w, d, h, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: id, regen: false }),
+      gr,
+      lim,
+      fest: KLEIN_FEST,
+    })),
     // ---- areas and beds (small things with fl: they lie on the ground and follow it) ----
     ...[
       [
@@ -654,6 +775,19 @@ export const GBKAT = (() => {
           ['groß', 6, 4],
         ],
         { w: [1, 12], d: [0.8, 8] },
+      ],
+      [
+        'teich',
+        'Gartenteich',
+        'Naturteich mit Folie: flaches Ufer aus Feldsteinen, Schilf und Seerosen – Wasser für Libellen, Frösche und Vögel.',
+        4,
+        3,
+        [
+          ['klein', 3, 2],
+          ['mittel', 4, 3],
+          ['groß', 6, 4],
+        ],
+        { w: [2.5, 8], d: [1.8, 5.5] },
       ],
       [
         'mulchweg',
@@ -756,7 +890,7 @@ export const GBKAT = (() => {
     {
       id: 'gemuesegarten',
       name: 'Gemüsegarten',
-      text: 'Gewächshaus mit der langen Seite zur Sonne, zwei Hochbeete in Nord-Süd-Richtung, zwei Gemüsebeete, Kompost, ein Weg.',
+      text: 'Gewächshaus mit der langen Seite zur Sonne, zwei Hochbeete in Nord-Süd-Richtung, zwei Gemüsebeete, Kompost, Wassertank, ein Weg.',
       az: 270,
       items: [
         ['gewaechshaus', 0, 0, 90, {}],
@@ -765,6 +899,7 @@ export const GBKAT = (() => {
         ['hochbeet', -2.9, 1.2, 90, {}],
         ['kompost', 4.8, -3.2, 0, {}],
         ['mulchweg', 2, 2.5, 0, {}],
+        ['wassertank', -2.9, -3.5, 0, {}],
       ],
     },
     {
@@ -806,14 +941,16 @@ export const GBKAT = (() => {
     },
     {
       id: 'naturgarten',
-      name: 'Blumenwiese mit Weg',
-      text: 'Zwei Streifen Blumenwiese, dazwischen ein Mulchweg, am Ende ein Sitzplatz – wenig Arbeit, viel Leben.',
+      name: 'Blumenwiese mit Teich',
+      text: 'Zwei Streifen Blumenwiese, dazwischen ein Mulchweg, an einem Ende ein Sitzplatz, am anderen ein Teich mit Bank – wenig Arbeit, viel Leben.',
       az: 270,
       items: [
         ['wiese', 0, -2.6, 0, { w: 10, d: 4 }],
         ['wiese', 0, 2.6, 0, { w: 10, d: 4 }],
         ['mulchweg', 0, 0, 0, { w: 10, d: 1.2 }],
         ['sitzplatz', 6.8, 0, 0, {}],
+        ['teich', -7.4, 0, 0, {}],
+        ['gartenbank', -7.4, 2.6, 180, {}],
       ],
     },
   ];

@@ -71,8 +71,8 @@ export const GB3D = (() => {
     rasen1: () => onGround(P(0x5b8a3c, { roughness: 1 })),
     rasen2: () => onGround(P(0x669643, { roughness: 1 })),
     fl_erde: () => onGround(P(0x5a4838, { roughness: 1 })),
-    fl_kies: () => onGround(P(0x9f988a, { roughness: 1 })),
-    kiesel1: () => P(0x857f73, { roughness: 1 }),
+    fl_kies: () => onGround(P(0x928b7c, { roughness: 1 })),
+    kiesel1: () => P(0x6f6a60, { roughness: 1 }),
     kiesel2: () => P(0xcfc9bb, { roughness: 1 }),
     mulch: () => onGround(P(0x4f3a2a, { roughness: 1 })),
     stroh: () => onGround(P(0xc9b072, { roughness: 1 })),
@@ -84,6 +84,16 @@ export const GB3D = (() => {
     bl_violett: () => P(0x8a5fc4, { roughness: 0.8 }),
     bl_rot: () => P(0xd8402f, { roughness: 0.8 }),
     bl_rosa: () => P(0xe58fb0, { roughness: 0.8 }),
+    tank: () => P(0xe6ebe8, { roughness: 0.45 }),
+    trimw: () => P(0xf1efe8, { roughness: 0.6 }),
+    klinker: () => P(0x9a5544, { roughness: 0.9 }),
+    sand: () => P(0xd9c79a, { roughness: 1 }),
+    // a pond: what lies level with the water ('w_…', see drape)
+    w_wasser: () => P(0x2f6f78, { roughness: 0.08, metalness: 0.1 }),
+    w_damm: () => P(0x5a4838, { roughness: 1, side: THREE.DoubleSide }),
+    w_blatt: () => P(0x3f7a3a, { roughness: 0.7 }),
+    w_weiss: () => P(0xf4f2e6, { roughness: 0.8 }),
+    w_rosa: () => P(0xe58fb0, { roughness: 0.8 }),
   };
   const onGround = m => {
     m.polygonOffset = true;
@@ -92,7 +102,19 @@ export const GB3D = (() => {
     return m;
   };
   // surfaces of areas cast no shadow (they are the ground)
-  const FLAT = new Set(['rasen1', 'rasen2', 'fl_erde', 'fl_kies', 'kiesel1', 'kiesel2', 'mulch', 'stroh', 'halm']);
+  const FLAT = new Set([
+    'rasen1',
+    'rasen2',
+    'fl_erde',
+    'fl_kies',
+    'kiesel1',
+    'kiesel2',
+    'mulch',
+    'stroh',
+    'halm',
+    'w_wasser',
+    'w_blatt',
+  ]);
   function mat(key, o) {
     const F = GBKAT.FARBEN.find(f => f.id === o.farbe) || GBKAT.FARBEN[0];
     const k = key === 'fassV' || key === 'fassH' || key === 'trim' ? key + ':' + F.id : key;
@@ -214,12 +236,28 @@ export const GB3D = (() => {
   function drape(L) {
     const t0 = performance.now(),
       r = L.r;
+    // water lies level: on the highest ground under it (the lower bank would be built up – a dam of earth below hides the step)
+    let lvl = -1e9,
+      lo = 1e9;
+    for (const e of L.own)
+      if (e.m.startsWith('w_') && e.m !== 'w_damm')
+        for (let i = 0; i < e.base.length; i += 3) {
+          const q = toSite(r, e.base[i], -e.base[i + 2]),
+            z = ground(q[0], q[1]);
+          lvl = Math.max(lvl, z);
+          lo = Math.min(lo, z);
+        }
+    L.relief = lvl > -1e8 ? lvl - lo : 0;
     for (const e of L.own) {
       const p = e.g.attributes.position,
-        b = e.base;
+        b = e.base,
+        flat = e.m.startsWith('w_');
       for (let i = 0; i < p.count; i++) {
-        const q = toSite(r, b[i * 3], -b[i * 3 + 2]);
-        p.setY(i, b[i * 3 + 1] + ground(q[0], q[1]) - L.gz);
+        if (flat) p.setY(i, b[i * 3 + 1] + lvl - L.gz);
+        else {
+          const q = toSite(r, b[i * 3], -b[i * 3 + 2]);
+          p.setY(i, b[i * 3 + 1] + ground(q[0], q[1]) - L.gz);
+        }
       }
       p.needsUpdate = true;
       e.g.computeBoundingSphere();
@@ -321,7 +359,7 @@ export const GB3D = (() => {
     }
     scene.add(group);
     const L = { it: Object.assign({}, it, { o: Object.assign({}, it.o) }), key, B, group, doors: [], tris: G.tris };
-    if (own) L.own = G.list.map(e => ({ g: e.g, base: e.g.attributes.position.array.slice() }));
+    if (own) L.own = G.list.map(e => ({ g: e.g, m: e.m, base: e.g.attributes.position.array.slice() }));
     pose(L);
     makeDoors(L);
     bare(L, true);
@@ -443,6 +481,7 @@ export const GB3D = (() => {
           tris: L.tris,
           doors: L.doors.slice(),
           gz: L.gz,
+          relief: L.relief || 0,
           meshes: L.group.children.length,
         }
       : null;
