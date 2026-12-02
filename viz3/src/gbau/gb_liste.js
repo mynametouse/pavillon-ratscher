@@ -123,6 +123,16 @@ export const GBLISTE = (() => {
         ['Einfassung', 12, false],
         ['Tisch', 380, true],
         ['Solardusche', 60, false],
+        ['Rasensaat', 0.6, false],
+        ['Blumenwiesen-Saatgut', 1, false],
+        ['Kompost', 35, false],
+        ['Saatgut', 2.5, false],
+        ['Stauden', 3.5, false],
+        ['Rindenmulch', 4.5, true],
+        ['Natursteinplatten', 55, false],
+        ['Splittbett', 9, false],
+        ['Dielen', 32, true],
+        ['Punktfundamente', 18, false],
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }
@@ -149,9 +159,11 @@ export const GBLISTE = (() => {
             r.m2 *
             (r.bez.startsWith('Lärchenbohlen')
               ? 0.04
-              : r.bez.startsWith('Dielen') || r.kat === 'Veranda'
-                ? 0.027
-                : 0.02);
+              : r.bez.startsWith('Rindenmulch')
+                ? 0
+                : r.bez.startsWith('Dielen') || r.kat === 'Veranda'
+                  ? 0.027
+                  : 0.02);
       } else restEur += e;
     }
     const klein = (holzEur + restEur) * PREIS.kleinteile;
@@ -176,9 +188,11 @@ export const GBLISTE = (() => {
         S = summe(B),
         f = B.facts;
       L.push(
-        f.klein
-          ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Höhe ${de(f.first, 2)} m`
-          : `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Wandhöhe ${de(B.o.h, 2)} m, First ${de(f.first, 2)} m, Grundfläche ${de(f.grund)} m²`
+        f.flaeche
+          ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, ${de(B.o.w * B.o.d)} m²`
+          : f.klein
+            ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Höhe ${de(f.first, 2)} m`
+            : `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Wandhöhe ${de(B.o.h, 2)} m, First ${de(f.first, 2)} m, Grundfläche ${de(f.grund)} m²`
       );
       if (R.holz.length) L.push('  Konstruktionsholz (Querschnitt in cm, Länge in m)');
       let kat = '';

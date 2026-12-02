@@ -15,7 +15,7 @@ import { rebuildGrids } from '../game/walkable.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 export const GB3D = (() => {
-  const S = { n: 0, tris: 0, ms: 0, builds: 0 };
+  const S = { n: 0, tris: 0, ms: 0, builds: 0, drape: 0 };
   // ---------------- materials: made on first use, shared by all buildings ----------------
   const MC = {};
   const P = (hex, o = {}) => plain(Object.assign({ color: hex, roughness: 0.85 }, o));
@@ -67,7 +67,32 @@ export const GB3D = (() => {
     asche: () => P(0x4a4641, { roughness: 1 }),
     wasser: () => P(0x2f6f78, { roughness: 0.08, metalness: 0.1 }),
     sack: () => P(0x18181a, { roughness: 0.5 }),
+    // areas lying on the ground: drawn a little towards the eye, so that the terrain below never flickers through
+    rasen1: () => onGround(P(0x5b8a3c, { roughness: 1 })),
+    rasen2: () => onGround(P(0x669643, { roughness: 1 })),
+    fl_erde: () => onGround(P(0x5a4838, { roughness: 1 })),
+    fl_kies: () => onGround(P(0x9f988a, { roughness: 1 })),
+    kiesel1: () => P(0x857f73, { roughness: 1 }),
+    kiesel2: () => P(0xcfc9bb, { roughness: 1 }),
+    mulch: () => onGround(P(0x4f3a2a, { roughness: 1 })),
+    stroh: () => onGround(P(0xc9b072, { roughness: 1 })),
+    halm: () => P(0x5d8a3e, { roughness: 1 }),
+    halmgras: () => P(0xa9b06a, { roughness: 1 }),
+    bl_weiss: () => P(0xf4f2e6, { roughness: 0.8 }),
+    bl_gelb: () => P(0xf0c92e, { roughness: 0.8 }),
+    bl_blau: () => P(0x4f6fd0, { roughness: 0.8 }),
+    bl_violett: () => P(0x8a5fc4, { roughness: 0.8 }),
+    bl_rot: () => P(0xd8402f, { roughness: 0.8 }),
+    bl_rosa: () => P(0xe58fb0, { roughness: 0.8 }),
   };
+  const onGround = m => {
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = -2;
+    m.polygonOffsetUnits = -4;
+    return m;
+  };
+  // surfaces of areas cast no shadow (they are the ground)
+  const FLAT = new Set(['rasen1', 'rasen2', 'fl_erde', 'fl_kies', 'kiesel1', 'kiesel2', 'mulch', 'stroh', 'halm']);
   function mat(key, o) {
     const F = GBKAT.FARBEN.find(f => f.id === o.farbe) || GBKAT.FARBEN[0];
     const k = key === 'fassV' || key === 'fassH' || key === 'trim' ? key + ':' + F.id : key;
@@ -130,8 +155,19 @@ export const GB3D = (() => {
         g.rotateY(Math.PI / 2);
       }
       g.translate(p.c[0], p.c[2], -p.c[1]);
+    } else if (p.t === 'plane') {
+      // lying flat, cut into cells; the texture in metres like every site surface
+      const [x0, x1, y0, y1] = p.a,
+        w = x1 - x0,
+        d = y1 - y0;
+      g = new THREE.PlaneGeometry(w, d, Math.max(1, Math.ceil(w / p.cell)), Math.max(1, Math.ceil(d / p.cell)));
+      g.rotateX(-Math.PI / 2);
+      g.translate((x0 + x1) / 2, p.z, -(y0 + y1) / 2);
+      const q = g.attributes.position,
+        uv = g.attributes.uv;
+      for (let i = 0; i < q.count; i++) uv.setXY(i, q.getX(i), -q.getZ(i));
     } else {
-      g = new THREE.IcosahedronGeometry(p.r, 1);
+      g = new THREE.IcosahedronGeometry(p.r, p.det ?? 1);
       if (p.sz && p.sz !== 1) g.scale(1, p.sz, 1);
       g.translate(p.c[0], p.c[2], -p.c[1]);
     }
@@ -143,19 +179,14 @@ export const GB3D = (() => {
   }
   // merged geometries of a building's options: kept while a building of that kind stands (moving and turning do not build anew)
   const GEO = new Map();
-  function geos(B, key) {
-    let G = GEO.get(key);
-    if (G) {
-      G.used++;
-      return G;
-    }
+  function merged(B) {
     const t0 = performance.now(),
       by = new Map();
     for (const p of B.parts) {
       if (!by.has(p.m)) by.set(p.m, []);
       by.get(p.m).push(geoOf(p));
     }
-    G = { used: 1, list: [], tris: 0 };
+    const G = { used: 1, list: [], tris: 0 };
     for (const [m, list] of by) {
       const g = list.length > 1 ? BufferGeometryUtils.mergeGeometries(list, false) : list[0];
       if (list.length > 1) for (const q of list) q.dispose();
@@ -166,8 +197,34 @@ export const GB3D = (() => {
     }
     S.ms = +(performance.now() - t0).toFixed(1);
     S.builds++;
+    return G;
+  }
+  function geos(B, key) {
+    let G = GEO.get(key);
+    if (G) {
+      G.used++;
+      return G;
+    }
+    G = merged(B);
     GEO.set(key, G);
     return G;
+  }
+  // areas lie on the ground: every vertex takes the ground's height at its own place, its height above the ground stays. Their
+  // geometry is their own (not shared between two lawns) and is laid anew wherever they are put.
+  function drape(L) {
+    const t0 = performance.now(),
+      r = L.r;
+    for (const e of L.own) {
+      const p = e.g.attributes.position,
+        b = e.base;
+      for (let i = 0; i < p.count; i++) {
+        const q = toSite(r, b[i * 3], -b[i * 3 + 2]);
+        p.setY(i, b[i * 3 + 1] + ground(q[0], q[1]) - L.gz);
+      }
+      p.needsUpdate = true;
+      e.g.computeBoundingSphere();
+    }
+    S.drape = +(performance.now() - t0).toFixed(1);
   }
   function release(key) {
     const G = GEO.get(key);
@@ -196,13 +253,14 @@ export const GB3D = (() => {
     const c = toSite(rotOf(L.it), 0, f.ver / 2);
     G.bare('gbau:' + L.it.id, { c, az: L.it.az, hx: f.hx + 0.05, hy: f.hy + f.ver / 2 + 0.05 });
   }
-  function pose(L) {
+  function pose(L, quick) {
     const it = L.it;
     L.r = rotOf(it);
     L.gz = ground(it.x, it.y);
     L.group.position.copy(V(it.x, it.y, L.gz));
     L.group.rotation.y = (-(it.az - 90) * Math.PI) / 180;
     L.group.updateMatrixWorld(true);
+    if (L.own && !quick) drape(L);
   }
   function dropDoors(L) {
     for (const k of L.doors) {
@@ -248,13 +306,14 @@ export const GB3D = (() => {
     const B = GBBAU.build(it.typ, it.o);
     if (!B) return null;
     const key = keyOf(it),
-      G = geos(B, key),
+      own = !!B.foot.drape,
+      G = own ? merged(B) : geos(B, key),
       group = new THREE.Group();
     group.name = 'gbau:' + it.id;
     for (const e of G.list) {
       const glass = e.m === 'glas' || e.m === 'dach_glas',
         m = new THREE.Mesh(e.g, mat(e.m, B.o));
-      m.castShadow = !glass;
+      m.castShadow = !glass && !(own && FLAT.has(e.m));
       m.receiveShadow = !glass;
       if (glass) m.renderOrder = 2;
       m.userData.gbau = it.id;
@@ -262,6 +321,7 @@ export const GB3D = (() => {
     }
     scene.add(group);
     const L = { it: Object.assign({}, it, { o: Object.assign({}, it.o) }), key, B, group, doors: [], tris: G.tris };
+    if (own) L.own = G.list.map(e => ({ g: e.g, base: e.g.attributes.position.array.slice() }));
     pose(L);
     makeDoors(L);
     bare(L, true);
@@ -274,7 +334,8 @@ export const GB3D = (() => {
     dropDoors(L);
     bare(L, false);
     scene.remove(L.group);
-    release(L.key);
+    if (L.own) for (const e of L.own) e.g.dispose();
+    else release(L.key);
     LIVE.delete(id);
   }
   // colliders and floors of all buildings into the walker's lists
@@ -368,7 +429,7 @@ export const GB3D = (() => {
     if (!L) return;
     const keep = L.it;
     L.it = Object.assign({}, keep, { x, y, az });
-    pose(L);
+    pose(L, true); // areas are laid on the ground anew when the drag ends
     L.it = keep;
     for (const k of L.doors) if (DOORS[k]) DOORS[k].group.visible = false;
     markDirty();

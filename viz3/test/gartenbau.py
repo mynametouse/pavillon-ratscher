@@ -2,7 +2,7 @@
 # view; a garden hut chosen in the catalogue and set; its options change plan and 3D garden; walls stop the walker, the door opens; the
 # adviser (boundary, stove, building law); the timber list with a rough cost; the views Plan, 3D, Begehen; undo; the plan survives a
 # reload and stands in the garden without the mode; small things of the garden (raised bed, hot tub); drafts A, B, C; the dimensioned
-# plan for printing. Pictures in out/gartenbau/ (page pictures *.png with the panel, 3D pictures *.jpg).
+# plan for printing; the adviser's remarks are seen; areas and beds follow the ground; ready-made groups. Pictures in out/gartenbau/ (page pictures *.png with the panel, 3D pictures *.jpg).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 8965 --serve gartenbau
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -134,7 +134,7 @@ with lib.browser() as b:
         ck('undo brings a removed building back', n1 == 1 and E("GBAU.state.items.length") == 2 and E("GB3D.S.n") == 2, str(n1))
         # small things of the garden: a raised bed lying north–south, a hot tub – in the plan without a roof line, few options, their own advice
         hb = E("GBAU.add('hochbeet', -3, -24, { az: 0 })")
-        bz = E("GBAU.add('badezuber', 9, -21, {})")
+        bz = E("GBAU.add('badezuber', 10, -25, {})")
         steps(6)
         time.sleep(0.3)
         E("GBAU.recheck()")
@@ -187,9 +187,59 @@ with lib.browser() as b:
         pp.screenshot(path=os.path.join(OUT, 'k_massplan.png'), full_page=True)
         pp.close()
         print('shot k_massplan', flush=True)
-        E("GBAU.select(0); GBAU.ui.tab = 'katalog'; GBAU.select(0)")
-        E("document.querySelector('#gbau .gb-body').scrollTop = 99999")
-        page_shot('l_katalog_unten')
+        # the adviser's remarks are seen: the page's own class .hint (key hints, hidden in the plan view) must not catch them
+        E("GBAU.select(0); GBAU.ui.tab = 'hinweise'; GBAU.select(0)")
+        steps(2)
+        st = J("""(() => { const li = [...document.querySelectorAll('#gbau .gb-warns li')], f = [...document.querySelectorAll('#topsvg .gb-f')];
+          return { n: li.length, w: GBAU.warnings.length, seen: li.filter(e => e.offsetParent !== null && getComputedStyle(e).display !== 'none').length,
+            hints: li.filter(e => e.classList.contains('lv-hint')).length, svg: f.length, svgSeen: f.filter(e => getComputedStyle(e).display !== 'none').length,
+            flagged: f.filter(e => e.classList.contains('lv-hint') || e.classList.contains('lv-warn')).length }; })()""")
+        ck('every remark of the adviser is seen in the list and every outline in the plan – also those with a hint',
+           st['n'] == st['w'] and st['seen'] == st['n'] and st['hints'] >= 2 and st['svg'] == st['svgSeen'] and st['flagged'] >= 1, json.dumps(st))
+        # areas lie on the ground and follow it; a vegetable bed is planted; nothing of them stops the walker
+        n0 = E("GBAU.state.items.length")
+        gm = E("GBAU.add('gemuese', -3, 22, {})")
+        rs = E("GBAU.add('rasen', 4, 26, { o: { w: 10, d: 6 } })")
+        steps(6)
+        time.sleep(0.3)
+        E("GBAU.recheck()")
+        st = J(f"""(() => {{ const L = GB3D.LIVE.get({rs}), g = L.own[0].g.attributes.position, r = L.r; let worst = 0, lo = 1e9, hi = -1e9;
+          for (let i = 0; i < g.count; i++) {{ const q = GB3D.toSite(r, g.getX(i), -g.getZ(i)), z = L.gz + g.getY(i), d = z - KERN.ground(q[0], q[1]); worst = Math.max(worst, Math.abs(d - 0.03)); lo = Math.min(lo, z); hi = Math.max(hi, z); }}
+          const W = GBAU.warnings; return {{ own: L.own.length, worst: +worst.toFixed(4), relief: +(hi - lo).toFixed(2), cols: L.B.cols.length, fl: document.querySelectorAll('#topsvg .gb-f.fl').length,
+            tipp: W.filter(w => w.id === {gm} && w.lvl === 'tipp').length, tris: GB3D.info({gm}).tris, h: !!document.querySelector('#gbau [data-num=h]'),
+            name: (document.querySelector('#gbau .gb-selh b') || {{}}).textContent, ms: GB3D.S.drape }}; }})()""")
+        ck('areas: a lawn of 10 × 6 m lies 3 cm above the ground at every point, a vegetable bed is planted; both in the plan, no colliders, a tip from the adviser',
+           st['own'] >= 1 and st['worst'] < 0.005 and st['cols'] == 0 and st['fl'] == 2 and st['tipp'] == 1 and st['tris'] > 1500 and not st['h'] and st['name'] == 'Rasenfläche', json.dumps(st, ensure_ascii=False))
+        E(f"GBAU.select({gm}); GBAU.view('3d')")
+        steps(10)
+        time.sleep(0.4)
+        steps(3)
+        lib.shot(pg, OUT, 'm_gemuesebeet')
+        E("GBAU.view('plan')")
+        steps(6)
+        # a ready-made group: chosen in the catalogue, set in one piece, taken back with one undo
+        E("document.querySelector('#gbau [data-tab=katalog]').click()")
+        E("document.querySelector('#gbau [data-grp=vorlagen]').click()")
+        cards = E("document.querySelectorAll('#gbau .gb-card').length")
+        E("document.querySelector('#gbau .gb-card[data-arm=\"v:saunaplatz\"]').click()")
+        armed = E("GBAU.ui.arm")
+        E("GBAU.arm(null)")
+        ids = J("GBAU.addGroup('saunaplatz', 2, 24)")
+        steps(6)
+        time.sleep(0.4)
+        stv = J("({ n: GBAU.state.items.length, live: GB3D.S.n, tab: GBAU.ui.tab })")
+        page_shot('n_vorlage')
+        E("GBAU.undo()")
+        steps(3)
+        ck('a ready-made group: six in the catalogue, chosen there, set in one piece (the adviser speaks), taken back with one undo',
+           cards == 6 and armed == 'v:saunaplatz' and len(ids) == 4 and stv['n'] == n0 + 6 and stv['live'] == stv['n'] and stv['tab'] == 'hinweise' and E("GBAU.state.items.length") == n0 + 2,
+           json.dumps([cards, armed, ids, stv]))
+        E(f"GBAU.remove({gm}); GBAU.remove({rs})")
+        steps(3)
+        E("GBAU.select(0); GBAU.ui.tab = 'katalog'; GBAU.ui.grp = 'alle'; GBAU.select(0)")
+        page_shot('l_katalog')
+        E("document.querySelector('#gbau [data-grp=\"Flächen und Beete\"]').click()")
+        page_shot('l_katalog_flaechen')
         progs1 = E("(GAME.R.info.programs || []).length")
         print('programs', progs0, '->', progs1, 'draw', J("GB3D.S"), flush=True)
         E("GBAU.exit()")
