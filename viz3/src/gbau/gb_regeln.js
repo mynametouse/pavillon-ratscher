@@ -155,7 +155,7 @@ export const GBREGELN = (() => {
         }
       }
       // ---- the brook ----
-      if (site && site.brook) {
+      if (site && site.brook && !f.flaeche) {
         const db = Math.min(...foot.map(p => site.brook(p[0], p[1])));
         if (db < 10)
           add(
@@ -165,6 +165,97 @@ export const GBREGELN = (() => {
             `${nm}: ${de(db)} m vom Bach – im Gewässerrandstreifen.`,
             `Der Randstreifen ist im Außenbereich 10 m breit (im Ort 5 m): dort nichts lagern, was Hochwasser fortträgt, kein Dünger, keine Pflanzenschutzmittel; Bauten am Gewässer können eine wasserrechtliche Genehmigung brauchen – untere Wasserbehörde fragen (${QUELLE.bach}).${db < (site.wet || 6) ? ' Dazu ist der Boden so nah am Bach feucht: Pfostenfüße und Schwellen leiden.' : ''}`
           );
+      }
+      // ---- areas and beds: nothing of building law, the practice of gardening ----
+      if (f.flaeche) {
+        const A = o.w * o.d,
+          ty = typeOf(it),
+          db = site && site.brook ? Math.min(...foot.map(p => site.brook(p[0], p[1]))) : 99,
+          shade = [
+            ...(x.plants || [])
+              .filter(
+                p =>
+                  p.tree &&
+                  p.r > 1 &&
+                  (inP([p.x, p.y], foot) ||
+                    Math.min(...foot.map((q, i) => segDist([p.x, p.y], q, foot[(i + 1) % 4]))) < p.r)
+              )
+              .map(p => p.name),
+            ...(((site && site.trees) || []).some(t => inP([t[0], t[1]], foot)) ? ['einem Baum von heute'] : []),
+          ];
+        if (ty === 'gemuese') {
+          if (shade.length)
+            add(
+              it.id,
+              'hint',
+              'beet-schatten',
+              `Das Gemüsebeet liegt unter ${shade[0]}.`,
+              'Gemüse braucht Sonne, mindestens sechs Stunden am Tag; Baumwurzeln holen sich Wasser und Nährstoffe aus dem Beet. Im Halbschatten gedeihen noch Salat, Spinat, Mangold und Kräuter.'
+            );
+          add(
+            it.id,
+            'tipp',
+            'beet-wasser',
+            `Gemüsebeet ${de(A)} m²: im Sommer rund ${Math.round((A * 20) / 10) * 10} Liter Gießwasser in der Woche.`,
+            'Faustwert 20 Liter je m² und Woche. Ohne Wasseranschluss: Regenwasser vom Dach sammeln (ein Glashaus- oder Laubendach füllt eine Tonne nach der anderen), mulchen, morgens gießen. Fruchtfolge: Starkzehrer (Kohl, Tomaten), dann Mittel-, dann Schwachzehrer.'
+          );
+        } else if (ty === 'wiese')
+          add(
+            it.id,
+            'tipp',
+            'wiese',
+            `Blumenwiese ${de(A)} m²: ein- bis zweimal im Jahr mähen, nicht düngen.`,
+            'Erster Schnitt ab Mitte Juni, wenn die Margeriten verblüht sind, der zweite im September; das Mähgut ein paar Tage liegen lassen (Samen fallen aus) und dann abräumen – auf magerem Boden blüht es am reichsten. Regionales Saatgut säen, im ersten Jahr braucht es Geduld.'
+          );
+        else if (ty === 'rasen')
+          add(
+            it.id,
+            'tipp',
+            'rasen',
+            `Rasen ${de(A)} m²: ohne Wasseranschluss wird er im Hochsommer braun und erholt sich im Herbst.`,
+            'Ein Kräuterrasen mit Klee, Gänseblümchen und Schafgarbe bleibt länger grün, braucht keinen Dünger und nur alle zwei, drei Wochen den Mäher.'
+          );
+        else if (ty === 'stauden')
+          add(
+            it.id,
+            'tipp',
+            'stauden',
+            `Staudenbeet ${de(A)} m²: etwa ${Math.round(A * 7)} Pflanzen, in Gruppen zu drei bis fünf.`,
+            `Sechs bis acht Stauden je m²; eine Mulchschicht spart Gießen und Jäten.${shade.length ? ' Unter Bäumen Schattenstauden wählen: Funkien, Storchschnabel, Elfenblume, Farne.' : ' In voller Sonne ohne Gießen: Lavendel, Katzenminze, Sonnenhut, Fetthenne, Salbei.'}`
+          );
+        else if (ty === 'kies' && A > 20)
+          add(
+            it.id,
+            'hint',
+            'kies-gross',
+            `Kiesfläche ${de(A)} m²: große Kiesflächen heizen sich auf und bieten Tieren nichts.`,
+            'Als Weg, Sitzplatz oder Stellfläche ist Kies gut – der Regen versickert. Als Fläche lieber bepflanzen oder als Blumenwiese anlegen.'
+          );
+        else if (ty === 'platten')
+          add(
+            it.id,
+            'tipp',
+            'platten',
+            'Platten im Splittbett mit offenen Fugen verlegen, 2 % Gefälle vom Haus weg.',
+            'So läuft Regen ab und versickert in den Fugen; unter dem Splitt 15 bis 20 cm Schotter als Frostschutz. Ohne Beton bleibt die Terrasse rückbaubar.'
+          );
+        if (db < 10 && (ty === 'gemuese' || ty === 'stauden' || ty === 'rasen'))
+          add(
+            it.id,
+            'hint',
+            'bach-beet',
+            `${nm}: ${de(db)} m vom Bach – hier nicht düngen und keine Pflanzenschutzmittel.`,
+            `Im Gewässerrandstreifen (im Außenbereich 10 m, im Ort 5 m) sind Dünger und Pflanzenschutzmittel verboten (${QUELLE.bach}).`
+          );
+        else if (db < 10 && ty === 'wiese')
+          add(
+            it.id,
+            'gut',
+            'bach-wiese',
+            'Die Blumenwiese am Bach passt in den Gewässerrandstreifen.',
+            'Ungedüngt und selten gemäht schützt sie das Wasser und ist Lebensraum für Insekten.'
+          );
+        continue;
       }
       // ---- other buildings ----
       for (const b of (site && site.buildings) || []) {
@@ -197,7 +288,7 @@ export const GBREGELN = (() => {
         }
       }
       for (const other of items) {
-        if (other === it || other.id < it.id) continue;
+        if (other === it || other.id < it.id || other.B.facts.flaeche) continue;
         const of = corners(other, wallRect(other.B));
         if (overlap(foot, of))
           add(
@@ -424,7 +515,7 @@ export const GBREGELN = (() => {
       if (B.extra && B.extra.liter)
         add(
           it.id,
-          'hint',
+          'tipp',
           'zuber-wasser',
           `Badezuber: eine Füllung braucht rund ${Math.round(B.extra.liter / 100) * 100} Liter Wasser.`,
           'Ohne Wasseranschluss kommt es aus Regentonnen oder einem Tank; ob und wie viel aus dem Bach entnommen werden darf, sagt die untere Wasserbehörde. Der Holzofen braucht zwei bis drei Stunden zum Aufheizen. Das Badewasser ohne Zusätze im Garten versickern lassen, nicht in den Bach leiten.'
@@ -523,7 +614,11 @@ export const GBREGELN = (() => {
         `Verfahrensfrei sind eingeschossige Gebäude bis 30 m² Grundfläche nur außerhalb des Außenbereichs. Der Garten ist kein Baugrundstück: dort ist Neues nur ausnahmsweise zulässig, Umbau von Bestehendem eher. Vor dem Bauen beim Bauamt des Landkreises Hildburghausen nachfragen – eine Bauvoranfrage klärt es verbindlich (${QUELLE.aussen}). Dieser Hinweis ersetzt keine Rechtsberatung.`
       );
     }
-    if (items.some(it => !it.B.facts.geschlossen && !it.B.facts.klein && it.B.o.dach === 'pergola'))
+    if (
+      items.some(
+        it => it.B.facts.terrasse || (!it.B.facts.geschlossen && !it.B.facts.klein && it.B.o.dach === 'pergola')
+      )
+    )
       add(
         null,
         'gut',

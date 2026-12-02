@@ -16,7 +16,17 @@ Entwürfe vergleichen**. Konzept und Reihenfolge der Pakete: Projektdokument `cl
   Blockbohlenhaus, Geräteschuppen), Sauna (Saunahaus, Sauna mit Ruheveranda), Glashäuser (Gewächshaus, Orangerie), offene Bauten
   (Pergola, offener Sitzpavillon, Holzlager) – und seit V20d **Garten und Ausstattung**: Hochbeet (Lärchenbohlen, bepflanzt), Kompost
   (eine bis drei Kammern), Feuerstelle (Steinring im Kiesbett, Sitzklötze), Badezuber (Holzfass mit Außenofen, Stufen), Sitzplatz (Tisch
-  und Bänke auf Kies), Außendusche (Lattenwand, Brausearm, Wassersack). Kleines hat nur Größe und Lage. Karte antippen, dann in den Plan tippen – der Bau steht sofort im 3D-Garten. Vor Ort
+  und Bänke auf Kies), Außendusche (Lattenwand, Brausearm, Wassersack), Holzterrasse (V20e: Deck auf Balken und Punktfundamenten,
+  eben auch am Hang). Kleines hat nur Größe und Lage.
+- **Flächen und Beete** (V20e): Rasenfläche (gemäht, in Mähbahnen), Blumenwiese (die Wiese bleibt, Blumen kommen dazu), Gemüsebeet
+  (1,20-m-Beete mit Strohwegen, je Reihe eine andere Kultur, Bretter als Einfassung), Staudenbeet (Gruppen auf Mulch), Kiesfläche,
+  Plattenterrasse (Natursteinplatten im Verband), Rindenmulchweg zwischen Randhölzern. Flächen **liegen auf dem Gelände und folgen
+  ihm** Punkt für Punkt, halten niemanden auf und überschneiden sich mit nichts – eine Hütte darf auf Kies stehen. Im Plan greift man
+  zuerst, was steht, dann was liegt.
+- **Vorlagen** (V20e) – fertige Ensembles zum Ausprobieren, mit einem Tipp gesetzt, danach jedes Teil einzeln zu ändern, mit einem
+  Strg+Z wieder weg: Saunaplatz, Gemüsegarten, Feierabendplatz, Orangerie mit Terrasse, Holz und Geräte, Blumenwiese mit Weg. Jede
+  steht für sich ohne Warnung (Abstände, Funkenflug, Sonne – per Test gesichert); was der Platz im Garten dazu sagt, zeigt der Berater.
+- Über dem Katalog wählen Knöpfe die Gruppe: Alles, Vorlagen, Häuser, Sauna, Glashäuser, Offen, Ausstattung, Flächen. Karte antippen, dann in den Plan tippen – der Bau steht sofort im 3D-Garten. Vor Ort
   (Ansicht „Begehen“): „Hier setzen“ stellt ihn einige Schritte vor die Figur, die Front zu ihr.
 - **Im Plan**: ziehen verschiebt (10-cm-Raster), der runde Griff ↻ vor der Front dreht (5°-Schritte, rastet bei 15°), antippen wählt
   aus; Umriss der Wände, gestrichelt das Dach, die Veranda, die Tür mit ihrem Schwenkbereich, die Maße an zwei Seiten. Rot umrandet =
@@ -27,7 +37,9 @@ Entwürfe vergleichen**. Konzept und Reihenfolge der Pakete: Projektdokument `cl
   Türlage, Fenster (keine, eins, zwei, Fensterband, bodentief), Veranda (bis 2,4 m), Fundament (Punkt-, Schraubfundamente, Gehwegplatten,
   Betonplatte), Rinne mit Regentonne, eingerichtet/leer; darunter Holz und Kosten des Baus und seine Hinweise; „Von außen ansehen“,
   „Hingehen“. Jede Änderung baut den Bau sofort neu.
-- **Hinweise**: der Berater (unten) für alle Bauten, mit Grund und Quelle zum Aufklappen.
+- **Hinweise**: der Berater (unten) für alles Geplante, mit Grund und Quelle zum Aufklappen – vier Stufen: Warnung (rot), Hinweis
+  (gelb), Tipp (blau, zählt nicht mit), Gut (grün). Bis V20d waren die gelben Hinweise in der Draufsicht unsichtbar (die Seite
+  versteckt dort alles mit der Klasse `.hint`) – seit V20e eigene Klassennamen (`lv-…`), per Test gesichert.
 - **Holz & Kosten**: die Holz- und Materialliste aller Bauten – Kopieren, Herunterladen (.txt), Drucken. **Maßplan drucken** (V20d)
   öffnet ein Blatt zum Drucken oder als PDF: Grundstücksgrenze, die Gebäude von heute, alles Geplante mit Nummer und Maßen, rot
   gestrichelt der kleinste Abstand zur Grenze, die ausgewachsenen Kronen geplanter Bäume, Nordpfeil, 5-m-Maßstab; darunter eine
@@ -76,6 +88,10 @@ Hinweise mit Grund und Quelle, **unverbindlich, keine Rechtsberatung** – verbi
   (beide Längsseiten in der Sonne), höchstens etwa 1,20 m breit, nicht unter einer Krone; Kompost nicht dicht an die Grenze, im
   Halbschatten ist er richtig; Feuerstelle: trockenes Holz, Wind, Abstand zum Wald (Forstamt), Funkenflug zu Bauten (5 m) und Bäumen,
   Rauch zur Grenze; Badezuber: Wasser je Füllung, woher es kommt (Wasserbehörde zum Bach), Aufheizen, Entleeren.
+- **Flächen und Beete** (V20e, nur Gartenpraxis): Gemüsebeet – Gießwasser je Woche (20 l je m²), Fruchtfolge, nicht unter Kronen;
+  Blumenwiese – ein- bis zweimal mähen, nicht düngen; Rasen ohne Wasseranschluss; Staudenbeet – Stückzahl, Arten für Sonne oder
+  Schatten; große Kiesflächen; Platten im Splittbett mit Gefälle; Beete und Rasen im Gewässerrandstreifen: nicht düngen, keine
+  Pflanzenschutzmittel – eine Blumenwiese passt dort hin. Terrassen sind wie Pergolen verfahrensfrei (ThürBO § 63 Abs. 1 Nr. 15 e).
 - **Sonne und Wasser**: lange Glasseite nach Süden; Orangerie ohne Strom frostfrei halten; Veranda nach Westen = Abendsonne; die
   Regentonne am Glashaus (Dachfläche × rund 800 mm × ¾).
 
@@ -92,10 +108,10 @@ Rubrik „Garten“ (Lärchenbohlen, Erde, Kies, Feldsteine, Badefass mit Ofen �
 | Modul | Aufgabe |
 |---|---|
 | `gbau/gb_katalog.js` (GBKAT, rein) | Typen, Optionen, Grenzen, Farben, Deckungen; `opts(typ, o)` ergänzt und begrenzt |
-| `gbau/gb_bau.js` (GBBAU, rein) | Konstruktion: Teile (`box`, `prism`, `pipe`, `ball` mit Materialschlüssel), Kollision, Laufflächen, Türen, Umriss, Kennwerte, Stückliste |
+| `gbau/gb_bau.js` (GBBAU, rein) | Konstruktion: Teile (`box`, `prism`, `pipe`, `ball`, `plane` mit Materialschlüssel), Kollision, Laufflächen, Türen, Umriss, Kennwerte, Stückliste; Flächen streuen ohne Zufall (`rnd(i, k)`) – dasselbe Beet sieht immer gleich aus |
 | `gbau/gb_liste.js` (GBLISTE, rein) | Holz- und Materialliste, Summen, grobe Kosten |
 | `gbau/gb_regeln.js` (GBREGELN, rein) | Berater |
-| `gbau/gb_3d.js` (GB3D) | 3D: je Bau eine Gruppe, Teile je Material zusammengeführt (8–20 Zeichenaufrufe, 1–7 Tsd. Dreiecke), Geometrie je Optionssatz einmal; eigene Einträge in `COL`/`WALK` (wiederverwendet), Türen als `hingeDoor`, kein Rasen unter dem Bau (`GRASS.bare`) |
+| `gbau/gb_3d.js` (GB3D) | 3D: je Bau eine Gruppe, Teile je Material zusammengeführt (8–20 Zeichenaufrufe, 1–7 Tsd. Dreiecke), Geometrie je Optionssatz einmal; eigene Einträge in `COL`/`WALK` (wiederverwendet), Türen als `hingeDoor`, kein Rasen unter dem Bau (`GRASS.bare`). **Flächen** (`foot.drape`): eigene Geometrie je Fläche, jeder Eckpunkt nimmt die Geländehöhe an seinem Ort (`drape`, 0,2–9 ms; beim Ziehen erst am Ende), Oberflächen mit `polygonOffset`, ohne Schattenwurf |
 | `gbau/gb_modus.js` (GBAU) | Modus, Leiste `#gbbar`, Fenster `#gbau`, Haken der Draufsicht, Ansichten, Speichern, Rückgängig |
 
 Gespeichert: `pav-gbau-v1` `{ v: 1, nid, items: [{ id, typ, x, y, az, o }], entw: { cur: 'A', rest: { B: { items, nid } } } }` über `SAVE.key` – `o` nur die Abweichungen vom Typ; `az` wie
@@ -112,12 +128,14 @@ Ereignisse: `gbau:modus { on }`, `gbau:geaendert { n }`. `window`: `GBAU`, `GB3D
   die gezeichneten Pfosten; der Berater an einem Beispielgrundstück.
 - `bash tools/browser_lock.sh python3 viz3/test/run.py --port 8965 --serve gartenbau` (`viz3/extra/gartenbau/tests.txt`): nichts beim
   Start; Modus mit Leiste und Fenster; Laube wählen und setzen; Optionen per Klick; Kollision, Lauffläche, Tür; Berater (Sauna 1 m an
-  der Grenze); Liste; Ansichten; Rückgängig; Kleines (Hochbeet, Badezuber); Entwürfe A/B/C; Maßplan; Beenden; Neuladen. Bilder in
+  der Grenze); Liste; Ansichten; Rückgängig; Kleines (Hochbeet, Badezuber); Entwürfe A/B/C; Maßplan; Hinweise und Umrisse sichtbar;
+  Flächen folgen dem Gelände (Rasen 10 × 6 m: jeder Punkt 3 cm über dem Boden); Vorlage setzen und zurücknehmen; Beenden; Neuladen. Bilder in
   `out/gartenbau/` (`*.png` mit Fenster, `*.jpg` 3D, `k_massplan.png`).
 
 ## Offen / nächste Pakete
 
-- Flächen und Wege (Rasen, Blumenwiese, Beete, Terrasse, Teich), mehr Pflanzen (Blumen, Stauden, Gemüse, Hecken, Zierbäume), Vorlagen.
+- Teich, Hecken und Zäune als Linie, runde und freie Formen (bisher Rechtecke), Flächen aus mehreren Punkten.
+- Mehr Pflanzen in der Pflanzen-Datenbank (Blumen, Stauden, Gemüse einzeln); eigene Vorlagen speichern.
 - Pflanzen des Gartenplaners gehören noch nicht zu den Entwürfen A/B/C (sie gelten für alle drei).
 - Fasssauna; Anlehn-Gewächshaus; Kletterpflanzen an der Pergola aus der Pflanzen-Datenbank.
 - Laub der Kübelpflanzen und Tomaten ist noch einfach (Kugeln); Schatten der Bauten im Schatten-Reiter des Gartenplaners; im 3D ziehen.

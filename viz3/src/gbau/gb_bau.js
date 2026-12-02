@@ -38,8 +38,13 @@ export const GBBAU = (() => {
       pipe(m, ax, c, len, r, x = {}) {
         P.push(Object.assign({ t: 'pipe', m, ax, c, len, r }, x));
       },
-      ball(m, c, r, sz = 1) {
-        P.push({ t: 'ball', m, c, r, sz });
+      ball(m, c, r, sz = 1, det = 1) {
+        P.push({ t: 'ball', m, c, r, sz, det });
+      },
+      // a surface lying on the ground, cut into cells so that it can follow the terrain (gbau/gb_3d.js drapes areas)
+      plane(m, x0, x1, y0, y1, z, cell = 0.45) {
+        if (x1 - x0 < 1e-3 || y1 - y0 < 1e-3) return;
+        P.push({ t: 'plane', m, a: [x0, x1, y0, y1], z, cell });
       },
       // timber by the piece: kat, name, cross-section [b, h] in cm, length in m, count
       holz(kat, bez, q, len, n = 1) {
@@ -1180,13 +1185,253 @@ export const GBBAU = (() => {
     }
     void kind;
   }
+  // ------------------------------------------------ areas and beds: lying on the ground, following it ------------------------------------------------
+  // deterministic scatter: the same bed looks the same every time it is built
+  const rnd = (i, k = 0) => {
+    const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  // a board or a steel band on edge along one side, in pieces of about a metre so that it follows the ground
+  function edge(K, m, x0, y0, x1, y1, h, t) {
+    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0))),
+      dx = (x1 - x0) / n,
+      dy = (y1 - y0) / n;
+    for (let i = 0; i < n; i++) {
+      const ax = x0 + dx * i,
+        ay = y0 + dy * i;
+      if (dx) K.box(m, ax, ax + dx, ay - t / 2, ay + t / 2, 0, h, 'x', { cast: false });
+      else K.box(m, ax - t / 2, ax + t / 2, ay, ay + dy, 0, h, 'y', { cast: false });
+    }
+  }
+  function flaeche(K, T0, o, B) {
+    const hw = o.w / 2,
+      hd = o.d / 2,
+      A = o.w * o.d,
+      id = T0.id;
+    B.drape = true;
+    B.top = 0.1;
+    if (id === 'rasen') {
+      // mown in lanes of a mower's width: two greens side by side
+      const n = Math.max(2, Math.round(o.d / 0.53)),
+        sw = o.d / n;
+      for (let i = 0; i < n; i++) K.plane(i % 2 ? 'rasen2' : 'rasen1', -hw, hw, -hd + i * sw, -hd + (i + 1) * sw, 0.03);
+      K.fl('Garten', 'Rasensaat (Kräuter- oder Gebrauchsrasen, 25 g je m²)', A);
+    } else if (id === 'wiese') {
+      // the meadow stays and gets its flowers: daisies, buttercups, bellflowers, poppies, clover
+      B.bare = false;
+      B.top = 0.6;
+      const n = Math.min(520, Math.round(A * 9)),
+        col = ['bl_weiss', 'bl_gelb', 'bl_blau', 'bl_rot', 'bl_rosa', 'bl_weiss', 'bl_gelb', 'bl_violett'];
+      for (let i = 0; i < n; i++) {
+        const x = -hw + 0.1 + rnd(i, 1) * (o.w - 0.2),
+          y = -hd + 0.1 + rnd(i, 2) * (o.d - 0.2),
+          z = 0.22 + rnd(i, 3) * 0.38,
+          c = col[Math.floor(rnd(i, 4) * col.length)];
+        K.pipe('halm', 'z', [x, y, z / 2], z, 0.004, { seg: 3 });
+        K.ball(
+          c,
+          [x, y, z],
+          c === 'bl_rot' ? 0.045 : 0.032 + rnd(i, 5) * 0.014,
+          c === 'bl_weiss' || c === 'bl_gelb' ? 0.45 : 0.8,
+          0
+        );
+      }
+      K.fl('Garten', 'Blumenwiesen-Saatgut aus der Region (4 g je m²)', A);
+    } else if (id === 'gemuese') {
+      // beds 1.2 m wide along the width with paths of straw between them, boards around the whole; a different crop in every row
+      B.top = 0.45;
+      K.plane('fl_erde', -hw, hw, -hd, hd, 0.04);
+      const nb = Math.max(1, Math.round((o.d + 0.3) / 1.5)),
+        bw = (o.d - (nb - 1) * 0.3) / nb;
+      for (let b = 0; b < nb; b++) {
+        const y0 = -hd + b * (bw + 0.3);
+        if (b) K.plane('stroh', -hw + 0.03, hw - 0.03, y0 - 0.3, y0, 0.055);
+        const rows = Math.max(1, Math.floor((bw - 0.3) / 0.33) + 1),
+          rs = rows > 1 ? (bw - 0.3) / (rows - 1) : 0;
+        for (let r = 0; r < rows; r++) {
+          const y = y0 + (rows > 1 ? 0.15 + r * rs : bw / 2),
+            crop = (b * 3 + r) % 6,
+            xs = (step, k) =>
+              spread(-hw + 0.2, hw - 0.2, step).map((x, i) => x + (rnd(i + r * 50 + b * 500, k) - 0.5) * 0.04);
+          if (crop === 0) for (const x of xs(0.3, 1)) K.ball('blatthell', [x, y, 0.1], 0.1, 0.6);
+          else if (crop === 1) for (const x of xs(0.45, 2)) K.ball('blattgrau', [x, y, 0.15], 0.16, 0.7);
+          else if (crop === 2) for (const x of xs(0.15, 3)) K.ball('blatt', [x, y, 0.13], 0.055, 1.7, 0);
+          else if (crop === 3)
+            for (const x of xs(0.16, 4)) K.pipe('blattgrau', 'z', [x, y, 0.21], 0.34, 0.022, { r2: 0.012, seg: 4 });
+          else if (crop === 4) for (const x of xs(0.36, 5)) K.ball('blattdunkel', [x, y, 0.17], 0.15, 0.85);
+          else
+            for (const x of xs(0.26, 6)) {
+              K.ball('blattdunkel', [x, y, 0.15], 0.085, 1.3, 0);
+              K.ball('tomate', [x, y, 0.05], 0.03, 1, 0);
+            }
+        }
+      }
+      for (const s of [-1, 1]) {
+        edge(K, 'moebel', -hw, s * hd, hw, s * hd, 0.12, 0.025);
+        edge(K, 'moebel', s * hw, -hd, s * hw, hd, 0.12, 0.025);
+      }
+      K.holz('Garten', 'Beeteinfassung (Bretter)', [12, 2.5], o.w, 2);
+      K.holz('Garten', 'Beeteinfassung (Bretter)', [12, 2.5], o.d, 2);
+      K.fl('Garten', 'Kompost zum Einarbeiten, 3 cm', +(A * 0.03).toFixed(2), 'm³');
+      K.fl('Garten', 'Saatgut und Jungpflanzen', A);
+    } else if (id === 'stauden') {
+      // clumps on mulch; a kind repeats in drifts of a few plants: [leaf, flower, radius, height]
+      B.top = 0.7;
+      K.plane('mulch', -hw, hw, -hd, hd, 0.045);
+      const sp = [
+        ['blattgrau', 'bl_violett', 0.2, 0.8], // lavender, catmint
+        ['blatt', 'bl_gelb', 0.2, 1.15], // coneflower
+        ['blattdunkel', 'bl_rosa', 0.23, 0.7], // cranesbill
+        ['blatthell', 'bl_weiss', 0.18, 0.95], // ox-eye daisy
+        ['blatt', 'bl_blau', 0.16, 1.4], // sage, delphinium
+        ['halmgras', null, 0.2, 1.4], // a grass
+      ];
+      const nx = Math.max(2, Math.round(o.w / 0.5)),
+        ny = Math.max(1, Math.round(o.d / 0.5)),
+        det = nx * ny > 70 ? 0 : 1;
+      let n = 0;
+      for (let i = 0; i < nx; i++)
+        for (let j = 0; j < ny; j++) {
+          const k = i * 31 + j * 17,
+            x = -hw + (i + 0.5) * (o.w / nx) + (rnd(k, 1) - 0.5) * 0.18,
+            y = -hd + (j + 0.5) * (o.d / ny) + (rnd(k, 2) - 0.5) * 0.18,
+            S = sp[Math.floor(rnd(Math.floor(i / 2) * 7 + Math.floor(j / 2) * 13, 3) * sp.length)],
+            r = S[2] * (0.85 + rnd(k, 4) * 0.3),
+            hg = r * S[3];
+          n++;
+          if (!S[1]) {
+            for (let b = 0; b < 5; b++) {
+              const a = b * 1.26 + rnd(k, 6);
+              K.pipe('halmgras', 'z', [x + Math.cos(a) * 0.06, y + Math.sin(a) * 0.06, 0.32], 0.6, 0.008, {
+                r2: 0.03,
+                seg: 4,
+              });
+            }
+            continue;
+          }
+          K.ball(S[0], [x, y, 0.05 + hg * 0.6], r, S[3] * 0.75, det);
+          for (let b = 0; b < 4; b++) {
+            const a = b * 1.57 + rnd(k, 5) * 3;
+            K.ball(
+              S[1],
+              [x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, 0.05 + hg * 1.3 + rnd(k + b, 7) * 0.06],
+              S[3] > 1 ? 0.04 : 0.035,
+              S[3] > 1 ? 1.9 : 0.7,
+              0
+            );
+          }
+        }
+      K.fl('Garten', 'Stauden im 9-cm-Topf (6 bis 8 je m²)', n, 'Stück');
+      K.fl('Garten', 'Rindenmulch oder Häcksel, 5 cm', A);
+    } else if (id === 'kies') {
+      K.plane('fl_kies', -hw, hw, -hd, hd, 0.04);
+      // pebbles lighter and darker than the bed: gravel, not a slab
+      const np = Math.min(420, Math.round(A * 14));
+      for (let i = 0; i < np; i++)
+        K.ball(
+          i % 3 ? 'kiesel1' : 'kiesel2',
+          [-hw + 0.06 + rnd(i, 11) * (o.w - 0.12), -hd + 0.06 + rnd(i, 12) * (o.d - 0.12), 0.047],
+          0.024 + rnd(i, 13) * 0.02,
+          0.5,
+          0
+        );
+      for (const s of [-1, 1]) {
+        edge(K, 'stahl', -hw, s * hd, hw, s * hd, 0.07, 0.006);
+        edge(K, 'stahl', s * hw, -hd, s * hw, hd, 0.07, 0.006);
+      }
+      K.fl('Garten', 'Kies 8/16, 5 cm', A);
+      K.fl('Garten', 'Einfassung aus Stahlband', 2 * (o.w + o.d), 'm');
+    } else if (id === 'platten') {
+      // slabs 60 × 40 cm in running bond on a bed of chippings, open joints
+      B.terrasse = true;
+      K.plane('fl_kies', -hw, hw, -hd, hd, 0.02);
+      const sl = 0.6,
+        j = 0.016,
+        ny = Math.max(1, Math.round(o.d / 0.4)),
+        dd = o.d / ny;
+      for (let r = 0; r < ny; r++) {
+        const y0 = -hd + r * dd;
+        for (let x = -hw - (r % 2 ? sl / 2 : 0); x < hw - 1e-6; x += sl) {
+          const a = Math.max(x, -hw),
+            b = Math.min(x + sl, hw);
+          if (b - a > 0.08)
+            K.box('platte', a + j / 2, b - j / 2, y0 + j / 2, y0 + dd - j / 2, 0.02, 0.055, 'x', { cast: false });
+        }
+      }
+      K.fl('Garten', 'Natursteinplatten 3–4 cm (Sandstein, Muschelkalk)', A);
+      K.fl('Garten', 'Splittbett 2/5, 5 cm, darunter Schotter', A);
+    } else {
+      // the mulch path between logs
+      K.plane('mulch', -hw, hw, -hd + 0.06, hd - 0.06, 0.05);
+      const n = Math.max(1, Math.round(o.w)),
+        L = o.w / n;
+      for (let i = 0; i < n; i++)
+        for (const s of [-1, 1])
+          K.pipe('stamm', 'x', [-hw + (i + 0.5) * L, s * (hd - 0.045), 0.045], L, 0.045, { seg: 6, cap: true });
+      K.fl('Garten', 'Rindenmulch oder Häcksel, 7 cm', A);
+      K.holz('Garten', 'Randhölzer (Rundholz Ø 9 cm)', [9, 9], o.w, 2);
+    }
+    return B;
+  }
   // ------------------------------------------------ small things of the garden ------------------------------------------------
   function klein(K, T0, o) {
     const hw = o.w / 2,
       hd = o.d / 2,
       h = o.h,
       B = { zf: 0, zE: h, doors: [], RF: null, R: null, ver: 0 };
-    if (T0.id === 'hochbeet') {
+    if (T0.fl) return flaeche(K, T0, o, B);
+    if (T0.id === 'holzdeck') {
+      // joists 6/12 on point foundations, larch boards 28 mm across them, fascia boards around; level also on a slope
+      const nj = Math.max(2, Math.ceil(o.w / 0.5) + 1),
+        fx = spread(-hw + 0.15, hw - 0.15, 1.4),
+        fy = spread(-hd + 0.15, hd - 0.15, 1.4);
+      for (let i = 0; i < nj; i++) {
+        const x = -hw + 0.05 + (i * (o.w - 0.1)) / (nj - 1);
+        K.box('holz', x - 0.03, x + 0.03, -hd + 0.025, hd - 0.025, Math.max(0.01, h - 0.148), h - 0.028, 'y', {
+          cast: false,
+        });
+      }
+      for (const x of fx)
+        for (const y of fy)
+          K.box('beton', x - 0.12, x + 0.12, y - 0.12, y + 0.12, -0.05, Math.max(0.02, h - 0.148), 'z', {
+            cast: false,
+          });
+      K.box('boden', -hw, hw, -hd, hd, h - 0.028, h, 'x');
+      for (const s of [-1, 1]) {
+        K.box(
+          'boden',
+          -hw,
+          hw,
+          s > 0 ? hd - 0.022 : -hd,
+          s > 0 ? hd : -hd + 0.022,
+          Math.max(0, h - 0.17),
+          h - 0.028,
+          'x',
+          { cast: false }
+        );
+        K.box(
+          'boden',
+          s > 0 ? hw - 0.022 : -hw,
+          s > 0 ? hw : -hw + 0.022,
+          -hd + 0.022,
+          hd - 0.022,
+          Math.max(0, h - 0.17),
+          h - 0.028,
+          'y',
+          { cast: false }
+        );
+      }
+      K.walk(-hw, hw, -hd, hd, h);
+      if (h > 0.24) {
+        K.box('boden', -0.5, 0.5, hd, hd + 0.3, 0, h / 2, 'x');
+        K.walk(-0.5, 0.5, hd, hd + 0.3, h / 2);
+      }
+      K.holz('Garten', 'Unterkonstruktion', [6, 12], o.d, nj);
+      K.fl('Garten', 'Dielen Lärche 28 mm', o.w * o.d);
+      K.fl('Garten', 'Punktfundamente (Schraubfundament oder Beton im Schalrohr)', fx.length * fy.length, 'Stück');
+      B.top = h;
+      B.terrasse = true;
+    } else if (T0.id === 'hochbeet') {
       // larch planks 4 cm on corner posts, a rim board to sit on, soil to a hand below the rim; lettuce, herbs, two tomatoes
       for (const s of [-1, 1]) {
         K.box('moebel', -hw, hw, s > 0 ? hd - 0.04 : -hd, s > 0 ? hd : -hd + 0.04, 0, h, 'x');
@@ -1421,6 +1666,8 @@ export const GBBAU = (() => {
       feuer: o.innen === 'sauna',
       funken: typ === 'feuerstelle' || typ === 'badezuber',
       klein: T0.kind === 'klein',
+      flaeche: !!T0.fl,
+      terrasse: !!B.terrasse,
       aufenthalt: ['laube', 'sauna', 'orangerie'].includes(o.innen) || ['pulthaus', 'kubus'].includes(typ),
       geschlossen: T0.kind === 'haus',
       glas: o.wand === 'glas',
@@ -1439,7 +1686,8 @@ export const GBBAU = (() => {
         ver: B.ver || 0,
         roof: roofRect,
         door: B.door ? [B.door.a0, B.door.a1] : null,
-        bare: T0.kind !== 'offen' || o.dach !== 'pergola',
+        bare: B.bare !== undefined ? B.bare : T0.kind !== 'offen' || o.dach !== 'pergola',
+        drape: !!B.drape,
       },
       facts,
       list: K.L,

@@ -90,6 +90,22 @@ export const GBKAT = (() => {
       },
       o
     );
+  // small things and areas: size and place only
+  const KLEIN_FEST = [
+    'dach',
+    'first',
+    'neig',
+    'deck',
+    'wand',
+    'farbe',
+    'tuer',
+    'tuerpos',
+    'fenster',
+    'veranda',
+    'regen',
+    'fund',
+    'innen',
+  ];
   const TYPEN = [
     {
       id: 'laube',
@@ -532,6 +548,138 @@ export const GBKAT = (() => {
         'innen',
       ],
     })),
+    // ---- a level timber deck (small thing) ----
+    ...[
+      [
+        'holzdeck',
+        'Holzterrasse',
+        'Deck aus Lärchendielen auf Balken und Punktfundamenten – eben auch am Hang, ohne Betonplatte.',
+        4,
+        3,
+        0.3,
+        [
+          ['klein', 3, 2.4],
+          ['mittel', 4, 3],
+          ['groß', 6, 4],
+        ],
+        { w: [2, 8], d: [1.6, 6], h: [0.15, 0.6] },
+      ],
+    ].map(([id, name, text, w, d, h, gr, lim]) => ({
+      id,
+      name,
+      gruppe: 'Garten und Ausstattung',
+      kind: 'klein',
+      text,
+      def: H({ w, d, h, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: id, regen: false }),
+      gr,
+      lim,
+      fest: KLEIN_FEST,
+    })),
+    // ---- areas and beds (small things with fl: they lie on the ground and follow it) ----
+    ...[
+      [
+        'rasen',
+        'Rasenfläche',
+        'Gemähter Rasen zum Spielen und Liegen – die Wiese drumherum darf wachsen.',
+        6,
+        4,
+        [
+          ['klein', 4, 3],
+          ['mittel', 6, 4],
+          ['groß', 10, 6],
+        ],
+        { w: [2, 16], d: [2, 12] },
+      ],
+      [
+        'wiese',
+        'Blumenwiese',
+        'Margeriten, Glockenblumen, Mohn und Klee: zweimal im Jahr gemäht, blüht und summt sie von Mai bis September.',
+        6,
+        4,
+        [
+          ['klein', 4, 3],
+          ['mittel', 6, 4],
+          ['groß', 10, 6],
+        ],
+        { w: [2, 16], d: [2, 12] },
+      ],
+      [
+        'gemuese',
+        'Gemüsebeet',
+        'Reihen mit Salat, Kohl, Möhren, Lauch und Bohnen; 1,20 m breite Beete mit Wegen dazwischen, Bretter als Einfassung.',
+        4.2,
+        2.7,
+        [
+          ['ein Beet', 3, 1.2],
+          ['zwei Beete', 4.2, 2.7],
+          ['vier Beete', 6, 5.7],
+        ],
+        { w: [1.5, 10], d: [1.2, 7.5] },
+      ],
+      [
+        'stauden',
+        'Staudenbeet',
+        'Blühende Stauden in Gruppen auf gemulchtem Boden – Lavendel, Sonnenhut, Storchschnabel, Margeriten, Salbei, Gräser.',
+        5,
+        1.6,
+        [
+          ['Rabatte', 5, 1.6],
+          ['breit', 4, 3],
+          ['lang', 8, 1.6],
+        ],
+        { w: [1.5, 12], d: [0.8, 5] },
+      ],
+      [
+        'kies',
+        'Kiesfläche',
+        'Kies oder Splitt als Sitzplatz, Stellfläche oder Weg – der Regen versickert.',
+        4,
+        3,
+        [
+          ['Weg', 6, 1.2],
+          ['Platz', 4, 3],
+          ['groß', 6, 5],
+        ],
+        { w: [1, 14], d: [0.8, 8] },
+      ],
+      [
+        'platten',
+        'Plattenterrasse',
+        'Natursteinplatten im Splittbett mit offenen Fugen – eben, trocken, dauerhaft; schmal auch als Weg.',
+        4,
+        3,
+        [
+          ['Weg', 6, 1.2],
+          ['Terrasse', 4, 3],
+          ['groß', 6, 4],
+        ],
+        { w: [1, 12], d: [0.8, 8] },
+      ],
+      [
+        'mulchweg',
+        'Rindenmulchweg',
+        'Weicher Weg aus Häcksel oder Rindenmulch zwischen Randhölzern – aus eigenem Schnittgut.',
+        6,
+        1,
+        [
+          ['kurz', 4, 1],
+          ['mittel', 6, 1],
+          ['lang', 10, 1.2],
+        ],
+        { w: [2, 16], d: [0.6, 2] },
+      ],
+    ].map(([id, name, text, w, d, gr, lim]) => ({
+      id,
+      name,
+      gruppe: 'Flächen und Beete',
+      kind: 'klein',
+      fl: true,
+      text,
+      def: H({ w, d, h: 0.1, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: id, regen: false }),
+      gr,
+      lim: Object.assign({ h: [0.1, 0.1] }, lim),
+      fest: KLEIN_FEST,
+    })),
   ];
   const BY = new Map(TYPEN.map(t => [t.id, t]));
   const idsOf = L => new Set(L.map(e => e.id));
@@ -590,5 +738,85 @@ export const GBKAT = (() => {
   }
   const typ = id => BY.get(id) || null;
   const nameOf = (L, id) => (L.find(e => e.id === id) || {}).name || id;
-  return { TYPEN, FARBEN, DECKUNG, WAENDE, FUNDAMENTE, TUEREN, FENSTER, DACH, opts, typ, nameOf };
+  // ---------------- ready-made groups to try out („um zu inspirieren“): [type, x, y in the group's frame (m), turn (°), options] ----------------
+  // The group's frame is a building's: its front (local +y) looks to az − 90°. Every part stays a part of its own afterwards.
+  const VORLAGEN = [
+    {
+      id: 'saunaplatz',
+      name: 'Saunaplatz',
+      text: 'Sauna mit Ruheveranda, Badezuber mit Abstand zum Holz, Außendusche und ein weicher Weg dorthin.',
+      az: 270,
+      items: [
+        ['sauna-veranda', 0, 0, 0, {}],
+        ['badezuber', 4.9, 1.6, 0, {}],
+        ['dusche', -2.6, 1.2, 0, {}],
+        ['mulchweg', 0, 6.1, 90, {}],
+      ],
+    },
+    {
+      id: 'gemuesegarten',
+      name: 'Gemüsegarten',
+      text: 'Gewächshaus mit der langen Seite zur Sonne, zwei Hochbeete in Nord-Süd-Richtung, zwei Gemüsebeete, Kompost, ein Weg.',
+      az: 270,
+      items: [
+        ['gewaechshaus', 0, 0, 90, {}],
+        ['gemuese', 4.8, 0.1, 0, {}],
+        ['hochbeet', -2.9, -1.2, 90, {}],
+        ['hochbeet', -2.9, 1.2, 90, {}],
+        ['kompost', 4.8, -3.2, 0, {}],
+        ['mulchweg', 2, 2.5, 0, {}],
+      ],
+    },
+    {
+      id: 'feierabend',
+      name: 'Feierabendplatz',
+      text: 'Laube mit Veranda nach Westen in die Abendsonne, Feuerstelle mit Abstand davor, Staudenbeet und Brennholz zur Hand.',
+      az: 0,
+      items: [
+        ['laube-veranda', 0, 0, 0, {}],
+        ['feuerstelle', 0, 9.8, 0, {}],
+        ['stauden', -4.2, 1, 90, {}],
+        ['holzlager', 4.3, -0.4, 0, {}],
+      ],
+    },
+    {
+      id: 'orangerie',
+      name: 'Orangerie mit Terrasse',
+      text: 'Die Glasfront nach Süden, davor eine Plattenterrasse mit Pergola, links und rechts Staudenbeete.',
+      az: 270,
+      items: [
+        ['orangerie', 0, 0, 0, {}],
+        ['platten', 0, 3.8, 0, { w: 6, d: 4.4 }],
+        ['pergola', 0, 4.3, 0, {}],
+        ['stauden', -4.1, 3.8, 90, {}],
+        ['stauden', 4.1, 3.8, 90, {}],
+      ],
+    },
+    {
+      id: 'werkhof',
+      name: 'Holz und Geräte',
+      text: 'Geräteschuppen, Holzlager und Kompost um eine Kiesfläche – trocken, aufgeräumt, mit der Schubkarre erreichbar.',
+      az: 270,
+      items: [
+        ['schuppen', 0, 0, 0, {}],
+        ['holzlager', 3.8, -0.2, 0, {}],
+        ['kompost', -2.9, 0, 0, {}],
+        ['kies', 1.9, 2.4, 0, { w: 6.4, d: 3 }],
+      ],
+    },
+    {
+      id: 'naturgarten',
+      name: 'Blumenwiese mit Weg',
+      text: 'Zwei Streifen Blumenwiese, dazwischen ein Mulchweg, am Ende ein Sitzplatz – wenig Arbeit, viel Leben.',
+      az: 270,
+      items: [
+        ['wiese', 0, -2.6, 0, { w: 10, d: 4 }],
+        ['wiese', 0, 2.6, 0, { w: 10, d: 4 }],
+        ['mulchweg', 0, 0, 0, { w: 10, d: 1.2 }],
+        ['sitzplatz', 6.8, 0, 0, {}],
+      ],
+    },
+  ];
+  const vorlage = id => VORLAGEN.find(v => v.id === id) || null;
+  return { TYPEN, VORLAGEN, FARBEN, DECKUNG, WAENDE, FUNDAMENTE, TUEREN, FENSTER, DACH, opts, typ, nameOf, vorlage };
 })();
