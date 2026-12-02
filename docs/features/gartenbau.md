@@ -11,7 +11,8 @@ Entwürfe vergleichen**. Konzept und Reihenfolge der Pakete: Projektdokument `cl
 
 - **Menü → Gestalten → „Garten & Bau planen“** (`?szenario=gartenbau`) öffnet den Modus: unten die Leiste **Garten & Bau** mit dem
   Katalog-Schalter **Bauten | Pflanzen** (Pflanzen = der Gartenplaner von V16n an derselben Stelle), den Ansichten **Plan | 3D | Begehen**,
-  Rückgängig und **Beenden**. Rechts das Fenster **Bauten** mit vier Reitern.
+  Rückgängig und **Beenden**. Rechts das Fenster **Bauten** mit vier Reitern. Im leeren Plan stehen über dem Katalog drei Schritte
+  zum Einstieg (V20h); in der 3D-Ansicht sitzt die Leiste über dem Bauphasen-Regler, die Tastenhinweise des Spiels sind beim Planen aus.
 - **Katalog**: 13 Bauten in vier Gruppen – Häuser (Gartenlaube, Laube mit Veranda, Gartenhaus mit Pultdach, Kubus mit Flachdach,
   Blockbohlenhaus, Geräteschuppen), Sauna (Saunahaus, Sauna mit Ruheveranda), Glashäuser (Gewächshaus, Orangerie), offene Bauten
   (Pergola, offener Sitzpavillon, Holzlager) – und seit V20d **Garten und Ausstattung**: Hochbeet (Lärchenbohlen, bepflanzt), Kompost
@@ -150,6 +151,20 @@ Ereignisse: `gbau:modus { on }`, `gbau:geaendert { n }`. `window`: `GBAU`, `GB3D
   Flächen folgen dem Gelände (Rasen 10 × 6 m: jeder Punkt 3 cm über dem Boden); Vorlage setzen und zurücknehmen; Teich am Hang (Wasser waagerecht,
   Hinweis, Heranholen); Hecke an der Grenze (Warnung mit dem nötigen Abstand); Entwürfe im Vergleich; Umriss am Zeiger im leeren Plan (echte Maus); Beenden; Neuladen. Bilder in
   `out/gartenbau/` (`*.png` mit Fenster, `*.jpg` 3D, `k_massplan.png`).
+
+## Versionen (2.12.2026, alle mit grünem Pflicht-Teil live)
+
+| Version | live | Inhalt |
+|---|---|---|
+| V20c | 02:43 | der Modus, 13 Bauten, Berater, Holzliste und Kosten |
+| V20d | 03:11 | Entwürfe A/B/C, Maßplan zum Drucken, sechs kleine Dinge |
+| V20e | 03:34 | Flächen und Beete (folgen dem Gelände), sechs Vorlagen, Holzterrasse; Hinweise in der Draufsicht sichtbar |
+| V20f | 03:49 | Gartenteich, acht weitere Dinge, „Heranholen“ |
+| V20g | 04:07 | Entwürfe im Vergleich, Hecken und Zäune mit Grenzabstand nach ThürNRG |
+| V20h | 04:21 | drei Schritte zum Einstieg, Leiste frei in der 3D-Ansicht |
+
+**Was die Tests hier nicht sehen:** Falkos Laptop und iPhone (Bildrate mit vielen Dingen im Garten – jedes Ding kostet 2 bis 20
+Zeichenaufrufe), die Bedienung mit dem Finger, echte Preise. Kosten sind grobe Richtwerte, der Berater ist unverbindlich.
 
 ## Offen / nächste Pakete
 
