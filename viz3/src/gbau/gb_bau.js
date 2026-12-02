@@ -1,0 +1,1246 @@
+// ===================== feat/gartenbau 2: the construction of a garden building from its options (GBBAU, pure) =====================
+// One description for everything: the 3D model (gbau/gb_3d.js draws the parts), the colliders and floors of the walker, the doors, the
+// plan view's outline, and the timber and material list (gbau/gb_liste.js) – what is listed is what stands there.
+// Local frame of a building: x along the front (−w/2 … w/2), y the depth (front wall with the door at +d/2, a porch further out),
+// z up from the ground. Parts:
+//   { t: 'box',   m, a: [x0, x1, y0, y1, z0, z1], g }           g: grain axis of the texture ('x' | 'y' | 'z')
+//   { t: 'prism', m, ax: 'x' | 'y', a0, a1, poly: [[b, z] …] }  a cross-section in the vertical plane across ax, extruded along ax
+//                                                               (b is y for ax 'x', x for ax 'y') – everything that slopes
+//   { t: 'pipe',  m, ax: 'x' | 'y' | 'z', c: [x, y, z], len, r, half, r2 }   a round bar, pipe or pot (half: an open gutter)
+//   { t: 'ball',  m, c: [x, y, z], r, sz }                      foliage, stones, fruit (sz: flattening in z)
+// m is a material key (gb_3d.js MATS). build(typ, o) → { o, parts, cols, walks, doors, foot, facts, list }.
+import { GBKAT } from './gb_katalog.js';
+export const GBBAU = (() => {
+  const TAN = d => Math.tan((d * Math.PI) / 180),
+    COS = d => Math.cos((d * Math.PI) / 180);
+  const F = 0.07, // frame timber of the walls (7 × 7 cm)
+    CL = 0.02, // cladding
+    T = F + CL; // wall thickness
+  const r2 = v => Math.round(v * 100) / 100;
+  function ctx() {
+    const P = [],
+      L = [],
+      C = [],
+      W = [];
+    const K = {
+      P,
+      L,
+      C,
+      W,
+      box(m, x0, x1, y0, y1, z0, z1, g, x = {}) {
+        if (x1 - x0 < 1e-4 || y1 - y0 < 1e-4 || z1 - z0 < 1e-4) return;
+        P.push(Object.assign({ t: 'box', m, a: [x0, x1, y0, y1, z0, z1], g: g || null }, x));
+      },
+      prism(m, ax, a0, a1, poly, x = {}) {
+        if (a1 - a0 < 1e-4) return;
+        P.push(Object.assign({ t: 'prism', m, ax, a0, a1, poly }, x));
+      },
+      pipe(m, ax, c, len, r, x = {}) {
+        P.push(Object.assign({ t: 'pipe', m, ax, c, len, r }, x));
+      },
+      ball(m, c, r, sz = 1) {
+        P.push({ t: 'ball', m, c, r, sz });
+      },
+      // timber by the piece: kat, name, cross-section [b, h] in cm, length in m, count
+      holz(kat, bez, q, len, n = 1) {
+        if (len > 0.02 && n > 0) L.push({ kat, bez, q, len: Math.ceil(len * 20) / 20, n });
+      },
+      // by area (m²) or by the piece without a cross-section
+      fl(kat, bez, m2, einheit = 'm²') {
+        if (m2 > 0) L.push({ kat, bez, m2, einheit });
+      },
+      col(x0, x1, y0, y1, z0, z1) {
+        C.push([x0, x1, y0, y1, z0, z1]);
+      },
+      walk(x0, x1, y0, y1, zt) {
+        W.push([x0, x1, y0, y1, zt]);
+      },
+    };
+    return K;
+  }
+  // free stretches of [a0, a1] beside the openings ops [{ a0, a1 }] (sorted)
+  function gaps(a0, a1, ops) {
+    const out = [];
+    let a = a0;
+    for (const o of ops.slice().sort((p, q) => p.a0 - q.a0)) {
+      if (o.a0 > a + 1e-6) out.push([a, Math.min(o.a0, a1)]);
+      a = Math.max(a, o.a1);
+    }
+    if (a1 > a + 1e-6) out.push([a, a1]);
+    return out;
+  }
+  // rectangles of a wall face [a0, a1] × [z0, z1] around the openings [{ a0, a1, s, h }] (s: sill, h: head)
+  function cut(a0, a1, z0, z1, ops) {
+    const out = [];
+    for (const [p, q] of gaps(a0, a1, ops)) out.push([p, q, z0, z1]);
+    for (const o of ops) {
+      const p = Math.max(a0, o.a0),
+        q = Math.min(a1, o.a1);
+      if (q <= p) continue;
+      if (o.s > z0 + 1e-6) out.push([p, q, z0, Math.min(o.s, z1)]);
+      if (o.h < z1 - 1e-6) out.push([p, q, Math.max(o.h, z0), z1]);
+    }
+    return out;
+  }
+  // evenly spread positions from a to b, no step longer than max (both ends included)
+  function spread(a, b, max) {
+    const n = Math.max(1, Math.ceil((b - a) / max - 1e-6)),
+      out = [];
+    for (let i = 0; i <= n; i++) out.push(a + ((b - a) * i) / n);
+    return out;
+  }
+  // ---------------------------------------------------------------- the roof ----------------------------------------------------------------
+  // R: { kind: 'sattel' | 'pult', ax (the axis the roof is extruded along: the ridge, or the eaves of a mono-pitch), a0, a1 (its ends
+  // with the gable overhang), half (sattel: half the span) or b0, b1 (pult: low and high wall line), zE (top of the wall plate), neig, ov,
+  // deck, open (no sheathing shown from below: rafters only – glass) }. Returns zTop(b): the roof's upper face.
+  function roof(K, R, o) {
+    const tan = TAN(R.neig),
+      cos = COS(R.neig),
+      sh = R.deck === 'gruen' ? 0.16 : 0.12,
+      tv = sh / cos,
+      glass = R.deck === 'glas',
+      ts = glass ? 0 : 0.02 / cos,
+      tc =
+        { schindel: 0.012, pappe: 0.008, blech: 0.012, well: 0.03, ziegel: 0.045, gruen: 0.09, glas: 0.008 }[R.deck] /
+        cos,
+      len = R.a1 - R.a0;
+    // one roof face: from the wall line bw outward to the eaves at be (|b| grows), underside zu(b)
+    // one roof face: b runs from b0 to be, underside zu(b); world position B(f, b). A saddle roof's faces start at the ridge (b0 = 0)
+    // and end at the eaves; a mono-pitch roof's one face starts at its low edge (the eaves) and ends at the high edge.
+    const faces =
+      R.kind === 'sattel'
+        ? [1, -1].map(s => ({ s, b0: 0, be: R.half + R.ov, zu: b => R.zE + (R.half - b) * tan }))
+        : [
+            {
+              s: 1,
+              b0: 0,
+              be: R.b1 - R.b0 + 2 * R.ov + (R.fwd || 0),
+              zu: b => R.zE + (b - R.ov) * tan,
+              off: R.b0 - R.ov,
+            },
+          ];
+    const B = (f, b) => (f.off != null ? f.off + b : f.s * b);
+    const quad = (f, zl, zh) => [
+      [B(f, f.b0), f.zu(f.b0) + zl],
+      [B(f, f.be), f.zu(f.be) + zl],
+      [B(f, f.be), f.zu(f.be) + zh],
+      [B(f, f.b0), f.zu(f.b0) + zh],
+    ];
+    // a fascia board along the extrusion axis at the world position b (outward sign out), its foot at z
+    const fascia = (b, out, z, fh) => {
+      const lo = Math.min(b, b + out * 0.022),
+        hi = Math.max(b, b + out * 0.022);
+      if (R.ax === 'y') K.box('trim', lo, hi, R.a0 - 0.022, R.a1 + 0.022, z - fh, z + tv + ts, 'y');
+      else K.box('trim', R.a0 - 0.022, R.a1 + 0.022, lo, hi, z - fh, z + tv + ts, 'x');
+    };
+    const raft = spread(R.a0 + 0.03, R.a1 - 0.03, glass ? 0.62 : 0.68);
+    for (const f of faces) {
+      for (const a of raft) K.prism(glass ? 'trim' : 'holz', R.ax, a - 0.03, a + 0.03, quad(f, 0, tv));
+      const rl = (f.be - f.b0) / cos;
+      K.holz('Dach', 'Sparren', [6, Math.round(sh * 100)], rl, raft.length);
+      if (!glass) {
+        K.prism('schal', R.ax, R.a0, R.a1, quad(f, tv, tv + ts));
+        K.fl('Dach', 'Dachschalung (Rauspund 20 mm)', rl * len);
+      } else {
+        // glazing bars on the rafters are the rafters themselves; one purlin under the panes at mid-span keeps them from sagging
+        const bm = (f.b0 + f.be) / 2;
+        K.prism('trim', R.ax, R.a0, R.a1, [
+          [B(f, bm - 0.025), f.zu(bm - 0.025) + tv - 0.05],
+          [B(f, bm + 0.025), f.zu(bm + 0.025) + tv - 0.05],
+          [B(f, bm + 0.025), f.zu(bm + 0.025) + tv],
+          [B(f, bm - 0.025), f.zu(bm - 0.025) + tv],
+        ]);
+      }
+      K.prism(
+        'dach_' + R.deck,
+        R.ax,
+        R.a0 - 0.03,
+        R.a1 + 0.03,
+        quad({ ...f, be: f.be + 0.03, b0: f.off != null ? -0.03 : 0 }, tv + ts, tv + ts + tc),
+        { glass }
+      );
+      K.fl('Dach', GBKAT.nameOf(GBKAT.DECKUNG, R.deck), (rl + 0.03) * (len + 0.06));
+      // barge boards at both ends and the fascias at the eaves (a mono-pitch roof: at the high edge too)
+      const fh = o.dach === 'flach' ? 0.1 : 0;
+      for (const [p, q] of [
+        [R.a0 - 0.022, R.a0],
+        [R.a1, R.a1 + 0.022],
+      ])
+        K.prism('trim', R.ax, p, q, quad(f, -fh, tv + ts + tc * 0.5));
+      K.holz('Dach', 'Ortgangbrett', [2.2, 14], rl, 2);
+      if (f.off != null) {
+        f.eb = B(f, 0);
+        f.ez = f.zu(0);
+        f.out = -1;
+        fascia(B(f, f.be), 1, f.zu(f.be), fh);
+        K.holz('Dach', 'Traufbrett', [2.2, 14], len, 1);
+      } else {
+        f.eb = B(f, f.be);
+        f.ez = f.zu(f.be);
+        f.out = f.s;
+      }
+      fascia(f.eb, f.out, f.ez, fh);
+      K.holz('Dach', 'Traufbrett', [2.2, 14], len, 1);
+    }
+    if (R.kind === 'sattel' && !glass && R.deck !== 'gruen') {
+      const zr = R.zE + R.half * tan + tv + ts + tc;
+      if (R.ax === 'y') K.box('dach_' + R.deck, -0.1, 0.1, R.a0 - 0.03, R.a1 + 0.03, zr - 0.04, zr + 0.025, 'y');
+      else K.box('dach_' + R.deck, R.a0 - 0.03, R.a1 + 0.03, -0.1, 0.1, zr - 0.04, zr + 0.025, 'x');
+      K.fl('Dach', 'Firstabdeckung', len + 0.06, 'm');
+    } else if (R.kind === 'sattel' && glass) {
+      const zr = R.zE + R.half * tan + tv;
+      if (R.ax === 'y') K.box('trim', -0.04, 0.04, R.a0, R.a1, zr - 0.1, zr + 0.03, 'y');
+      else K.box('trim', R.a0, R.a1, -0.04, 0.04, zr - 0.1, zr + 0.03, 'x');
+      K.holz('Dach', 'Firstpfette', [8, 12], len, 1);
+    }
+    // gutters at the eaves, one downpipe into a rain barrel
+    if (o.regen) {
+      faces.forEach((f, i) => {
+        const side = f.out,
+          bg = f.eb + f.out * 0.085,
+          zg = f.ez + 0.02;
+        const c = R.ax === 'y' ? [bg, (R.a0 + R.a1) / 2, zg] : [(R.a0 + R.a1) / 2, bg, zg];
+        K.pipe('zink', R.ax, c, len + 0.04, 0.06, { half: true });
+        K.fl('Regen', 'Dachrinne (halbrund, Zink)', len + 0.04, 'm');
+        if (i === 0) {
+          // downpipe at the rear end of this gutter, the barrel below it
+          const ae = R.a0 + 0.12,
+            p = R.ax === 'y' ? [bg, ae] : [ae, bg],
+            zb = 0.95;
+          K.pipe('zink', 'z', [p[0], p[1], (zg + zb) / 2], zg - zb, 0.035);
+          const q = R.ax === 'y' ? [bg + side * 0.12, ae] : [ae, bg + side * 0.12];
+          K.pipe('tonne', 'z', [q[0], q[1], 0.47], 0.9, 0.3, { r2: 0.27, cap: true });
+          K.pipe('tonne', 'z', [q[0], q[1], 0.93], 0.03, 0.31, { cap: true });
+          K.col(q[0] - 0.3, q[0] + 0.3, q[1] - 0.3, q[1] + 0.3, 0, 0.95);
+          K.fl('Regen', 'Fallrohr', r2(zg - zb), 'm');
+          K.fl('Regen', 'Regentonne 200 l', 1, 'Stück');
+        }
+      });
+    }
+    const f0 = faces[0];
+    return {
+      // the roof's upper face above a point of the plan (b across the extrusion axis)
+      top: b => {
+        if (R.kind === 'sattel') return R.zE + (R.half - Math.abs(b)) * tan + tv + ts + tc;
+        return f0.zu(b - f0.off) + tv + ts + tc;
+      },
+      under: b => (R.kind === 'sattel' ? R.zE + (R.half - Math.abs(b)) * tan : f0.zu(b - f0.off)),
+      area: faces.reduce((s, f) => s + ((f.be - f.b0) / cos) * len, 0),
+    };
+  }
+  // ------------------------------------------------------------ closed houses ------------------------------------------------------------
+  function haus(K, T0, o) {
+    const hw = o.w / 2,
+      hd = o.d / 2,
+      zs = 0.12,
+      zf = zs + 0.1 + 0.027,
+      glasW = o.wand === 'glas',
+      fass = o.wand === 'deckel' ? 'fassV' : 'fassH',
+      tan = TAN(o.neig),
+      sattel = o.dach === 'sattel',
+      ridgeY = sattel && o.first === 'giebel',
+      ver = o.veranda || 0;
+    // ---- wall heights: v front, h back, l (−x), r (+x) ----
+    const rise = sattel ? 0 : o.d * tan,
+      hv = o.h + rise, // a mono-pitch roof is high at the front
+      zE = zf + o.h;
+    // ---- foundation and floor ----
+    const fx = spread(-hw + 0.15, hw - 0.15, 1.5),
+      fy = spread(-hd + 0.15, hd - 0.15 + ver, 1.5);
+    if (o.fund === 'beton') {
+      K.box('beton', -hw - 0.05, hw + 0.05, -hd - 0.05, hd + 0.05 + ver, -0.02, zs, 'x');
+      K.fl('Fundament', 'Betonplatte 15 cm', (o.w + 0.1) * (o.d + 0.1 + ver));
+    } else
+      for (const x of fx)
+        for (const y of fy) {
+          if (o.fund === 'punkt') K.box('beton', x - 0.15, x + 0.15, y - 0.15, y + 0.15, -0.05, zs, 'z');
+          else if (o.fund === 'platten') K.box('platte', x - 0.25, x + 0.25, y - 0.25, y + 0.25, zs - 0.05, zs, 'x');
+          else K.pipe('stahl', 'z', [x, y, zs / 2], zs, 0.045, { cap: true });
+        }
+    if (o.fund !== 'beton') K.fl('Fundament', GBKAT.nameOf(GBKAT.FUNDAMENTE, o.fund), fx.length * fy.length, 'Stück');
+    // floor frame: bearers along x under the joists' ends and at every row of foundations, joists along y
+    for (const y of fy) K.box('holz', -hw + 0.02, hw - 0.02, y - 0.04, y + 0.04, zs, zs + 0.05, 'x');
+    K.holz('Boden', 'Lagerholz', [8, 5], o.w - 0.04, fy.length);
+    const jx = spread(-hw + 0.05, hw - 0.05, 0.5);
+    for (const x of jx) K.box('holz', x - 0.03, x + 0.03, -hd + 0.02, hd - 0.02 + ver, zs + 0.05, zs + 0.1, 'y');
+    K.holz('Boden', 'Bodenbalken', [6, 5], o.d - 0.04 + ver, jx.length);
+    const stone = o.innen === 'orangerie' || o.innen === 'gewaechshaus';
+    K.box(stone ? 'platte' : 'boden', -hw + T, hw - T, -hd + T, hd - T, zs + 0.1, zf, 'y', { cast: false });
+    K.fl('Boden', stone ? 'Bodenplatten (Naturstein)' : 'Dielen 27 mm', (o.w - 2 * T) * (o.d - 2 * T));
+    K.walk(-hw + T - 0.02, hw - T + 0.02, -hd + T - 0.02, hd + 0.02, zf);
+    // ---- openings ----
+    const dbl = o.tuer === 'doppel' || o.tuer === 'doppelglas',
+      dW = dbl ? Math.min(1.5, o.w - 0.7) : Math.min(0.85, o.w - 0.6),
+      dH = Math.min(1.95, o.h - 0.12),
+      dC = o.tuerpos === 'links' ? -hw + 0.35 + dW / 2 : o.tuerpos === 'rechts' ? hw - 0.35 - dW / 2 : 0,
+      door = { a0: dC - dW / 2, a1: dC + dW / 2, s: zf, h: zf + dH };
+    const OPS = { v: [door], h: [], l: [], r: [] },
+      WIN = [];
+    const win = (wall, a0, a1, s, h, x = {}) => {
+      const w = Object.assign({ wall, a0, a1, s: zf + s, h: zf + h }, x);
+      OPS[wall].push(w);
+      WIN.push(w);
+    };
+    // the wider free stretch of the front beside the door
+    const freeL = door.a0 - 0.18 - (-hw + 0.3),
+      freeR = hw - 0.3 - (door.a1 + 0.18),
+      fr = freeR >= freeL ? [door.a1 + 0.18, hw - 0.3] : [-hw + 0.3, door.a0 - 0.18],
+      frLen = fr[1] - fr[0],
+      frC = (fr[0] + fr[1]) / 2;
+    const wTop = Math.min(1.85, o.h - 0.2);
+    if (!glasW) {
+      if (o.fenster === 'eins' || o.fenster === 'zwei') {
+        if (frLen >= 1.0) win('v', frC - 0.4, frC + 0.4, 0.95, wTop);
+        else win('r', -0.4, 0.4, 0.95, wTop);
+        if (o.fenster === 'zwei') {
+          if (frLen >= 1.0) win('r', -0.4, 0.4, 0.95, wTop);
+          else win('l', -0.4, 0.4, 0.95, wTop);
+        }
+      } else if (o.fenster === 'band') {
+        const bl = Math.min(o.w - 1.0, 3.2);
+        win('h', -bl / 2, bl / 2, Math.max(1.3, o.h - 0.75), o.h - 0.2, { n: Math.max(2, Math.round(bl / 0.8)) });
+        if (frLen >= 0.9) win('v', frC - 0.3, frC + 0.3, 0.12, wTop, { fix: true });
+      } else if (o.fenster === 'tief') {
+        if (frLen >= 1.1) win('v', frC - 0.45, frC + 0.45, 0.12, wTop, { fix: true });
+        else win('r', -0.45, 0.45, 0.12, wTop, { fix: true });
+      }
+      if (o.innen === 'sauna') {
+        // a sauna keeps its heat: one small window only, in the side wall away from the stove
+        OPS.v = [door];
+        OPS.r = [];
+        OPS.l = [];
+        OPS.h = [];
+        WIN.length = 0;
+        win(door.a0 + door.a1 > 0 ? 'r' : 'l', -0.25, 0.25, 1.1, 1.6, { fix: true });
+      }
+    }
+    // ---- walls: frame, cladding, colliders ----
+    const WALLS = {
+      v: { run: 'x', a0: -hw, a1: hw, out: 1, t: hd, top: hv },
+      h: { run: 'x', a0: -hw, a1: hw, out: -1, t: -hd, top: o.h },
+      l: { run: 'y', a0: -hd, a1: hd, out: -1, t: -hw, top: o.h },
+      r: { run: 'y', a0: -hd, a1: hd, out: 1, t: hw, top: o.h },
+    };
+    // a box of a wall: along the run a0..a1, across the wall from depth p to q (0 = outer face, growing inward), heights z0..z1
+    const wb = (m, Wl, a0, a1, p, q, z0, z1, g, x) => {
+      const t0 = Wl.t - Wl.out * q,
+        t1 = Wl.t - Wl.out * p,
+        lo = Math.min(t0, t1),
+        hi = Math.max(t0, t1);
+      if (Wl.run === 'x') K.box(m, a0, a1, lo, hi, z0, z1, g, x);
+      else K.box(m, lo, hi, a0, a1, z0, z1, g, x);
+    };
+    let cladArea = 0,
+      glassArea = 0;
+    const postLen = [];
+    for (const k of ['v', 'h', 'l', 'r']) {
+      const Wl = WALLS[k],
+        ops = OPS[k],
+        zt = zf + Wl.top,
+        // the frame of the side walls runs between the front and back walls' frames
+        i0 = Wl.run === 'x' ? Wl.a0 + CL : Wl.a0 + T,
+        i1 = Wl.run === 'x' ? Wl.a1 - CL : Wl.a1 - T;
+      // plates
+      for (const [p, q] of gaps(
+        i0,
+        i1,
+        [door].filter(() => k === 'v')
+      ))
+        wb('holz', Wl, p, q, CL, T, zf, zf + F, Wl.run);
+      wb('holz', Wl, i0, i1, CL, T, zt - F, zt, Wl.run);
+      K.holz('Wände', 'Schwelle und Rähm', [7, 7], i1 - i0, 2);
+      // posts: ends, beside the openings, and no field wider than 0.9 m (0.75 m under glass)
+      const xs = new Set([r2(i0 + F / 2), r2(i1 - F / 2)]);
+      for (const op of ops) {
+        xs.add(r2(op.a0 - F / 2));
+        xs.add(r2(op.a1 + F / 2));
+      }
+      for (const [p, q] of gaps(
+        i0 + F,
+        i1 - F,
+        ops.map(op => ({ a0: op.a0 - F, a1: op.a1 + F }))
+      ))
+        if (q - p > (glasW ? 0.75 : 0.9))
+          for (const a of spread(p - F / 2, q + F / 2, glasW ? 0.75 : 0.9).slice(1, -1)) xs.add(r2(a));
+      const posts = [...xs].sort((a, b) => a - b);
+      for (const a of posts) {
+        wb(glasW ? 'trim' : 'holz', Wl, a - F / 2, a + F / 2, CL, T, zf + F, zt - F, 'z');
+        postLen.push(Wl.top - 2 * F);
+      }
+      // rails: over and under the openings, one mid rail in the closed fields
+      for (const op of ops) {
+        wb(glasW ? 'trim' : 'holz', Wl, op.a0 - F, op.a1 + F, CL, T, op.h, op.h + F, Wl.run);
+        K.holz('Wände', 'Riegel', [7, 7], op.a1 - op.a0 + 2 * F, 1);
+        if (op.s > zf + 0.05) {
+          wb('holz', Wl, op.a0 - F, op.a1 + F, CL, T, op.s - F, op.s, Wl.run);
+          K.holz('Wände', 'Riegel', [7, 7], op.a1 - op.a0 + 2 * F, 1);
+        }
+        if (glasW && zt - F - (op.h + F) > 0.06) {
+          wb('glas', Wl, op.a0, op.a1, CL + F / 2 - 0.004, CL + F / 2 + 0.004, op.h + F, zt - F, null, { glass: true });
+          glassArea += (op.a1 - op.a0) * (zt - 2 * F - op.h);
+        }
+      }
+      const bh = glasW ? 0.5 : 0; // the glass houses' boarded base
+      for (let i = 0; i + 1 < posts.length; i++) {
+        const p = posts[i] + F / 2,
+          q = posts[i + 1] - F / 2,
+          mid = (p + q) / 2;
+        if (q - p < 0.05 || ops.some(op => mid > op.a0 - F && mid < op.a1 + F)) continue;
+        const zr = glasW ? zf + bh : zf + Math.min(1.05, Wl.top / 2);
+        wb(glasW ? 'trim' : 'holz', Wl, p, q, CL, T, zr, zr + F, Wl.run);
+        K.holz('Wände', 'Riegel', [7, 7], q - p, 1);
+        if (glasW) {
+          // a pane per field, in the middle of the frame
+          wb('glas', Wl, p, q, CL + F / 2 - 0.004, CL + F / 2 + 0.004, zr + F, zt - F, null, { glass: true });
+          glassArea += (q - p) * (zt - F - zr - F);
+        }
+      }
+      // cladding (the glass houses: only the base)
+      const cz1 = glasW ? zf + bh + F : zt;
+      for (const [p, q, z0, z1] of cut(Wl.a0, Wl.a1, zs + 0.02, cz1, glasW ? ops.filter(op => op === door) : ops)) {
+        wb(glasW ? 'fassH' : fass, Wl, p, q, 0, CL, z0, z1, o.wand === 'deckel' && !glasW ? 'z' : Wl.run);
+        // seen from inside the boards are bare wood (paint is outside only)
+        wb('schal', Wl, p, q, CL, CL + 0.004, Math.max(z0, zf), z1, 'z', { cast: false });
+        cladArea += (q - p) * (z1 - z0);
+        if (o.wand === 'deckel' && !glasW)
+          for (let a = Math.ceil((p + 0.03) / 0.15) * 0.15; a < q - 0.03; a += 0.15)
+            wb(fass, Wl, a - 0.0225, a + 0.0225, -0.014, 0, z0, z1, 'z', { cast: false });
+      }
+      // colliders: the wall, open at the door
+      for (const [p, q] of gaps(Wl.a0, Wl.a1, k === 'v' ? [door] : [])) {
+        if (Wl.run === 'x') K.col(p, q, Math.min(Wl.t, Wl.t - Wl.out * T), Math.max(Wl.t, Wl.t - Wl.out * T), 0, zt);
+        else K.col(Math.min(Wl.t, Wl.t - Wl.out * T), Math.max(Wl.t, Wl.t - Wl.out * T), p, q, 0, zt);
+      }
+    }
+    // corners: corner boards on boarded walls, crossed plank ends on a block house
+    if (!glasW)
+      for (const sx of [-1, 1])
+        for (const sy of [-1, 1]) {
+          const x = sx * hw,
+            y = sy * hd,
+            zt = zf + (sy > 0 ? hv : o.h),
+            bx = (p, q) => [Math.min(p, q), Math.max(p, q)];
+          if (o.wand === 'block') {
+            K.box(fass, ...bx(x, x + sx * 0.07), ...bx(y - sy * 0.045, y), zs + 0.02, zt, 'x');
+            K.box(fass, ...bx(x - sx * 0.045, x), ...bx(y, y + sy * 0.07), zs + 0.02, zt, 'y');
+          } else {
+            K.box('trim', ...bx(x - sx * 0.09, x + sx * 0.013), ...bx(y, y + sy * 0.013), zs + 0.02, zt, 'z', {
+              cast: false,
+            });
+            K.box('trim', ...bx(x, x + sx * 0.013), ...bx(y - sy * 0.09, y), zs + 0.02, zt, 'z', { cast: false });
+          }
+        }
+    K.holz('Wände', glasW ? 'Pfosten (gehobelt, gestrichen)' : 'Pfosten', [7, 7], Math.max(...postLen), postLen.length);
+    if (cladArea > 0)
+      K.fl('Wände', glasW ? 'Schalung der Brüstung' : GBKAT.nameOf(GBKAT.WAENDE, o.wand), cladArea * 1.08);
+    // ---- windows: frame, bars, pane, casing boards outside ----
+    for (const w of WIN) {
+      const Wl = WALLS[w.wall],
+        n = w.n || (w.a1 - w.a0 > 0.7 && !w.fix ? 2 : 1);
+      const fb = (a0, a1, z0, z1) => wb('trim', Wl, a0, a1, CL + 0.005, T - 0.005, z0, z1, null, { cast: false });
+      fb(w.a0, w.a1, w.s, w.s + 0.05);
+      fb(w.a0, w.a1, w.h - 0.05, w.h);
+      fb(w.a0, w.a0 + 0.05, w.s + 0.05, w.h - 0.05);
+      fb(w.a1 - 0.05, w.a1, w.s + 0.05, w.h - 0.05);
+      for (let i = 1; i < n; i++) {
+        const a = w.a0 + ((w.a1 - w.a0) * i) / n;
+        fb(a - 0.02, a + 0.02, w.s + 0.05, w.h - 0.05);
+      }
+      wb('glas', Wl, w.a0 + 0.05, w.a1 - 0.05, CL + F / 2 - 0.004, CL + F / 2 + 0.004, w.s + 0.05, w.h - 0.05, null, {
+        glass: true,
+      });
+      glassArea += (w.a1 - w.a0 - 0.1) * (w.h - w.s - 0.1);
+      // casing boards and the sill
+      for (const [a0, a1, z0, z1] of [
+        [w.a0 - 0.07, w.a0, w.s - 0.02, w.h + 0.07],
+        [w.a1, w.a1 + 0.07, w.s - 0.02, w.h + 0.07],
+        [w.a0, w.a1, w.h, w.h + 0.07],
+      ])
+        wb('trim', Wl, a0, a1, -0.016, 0, z0, z1, null, { cast: false });
+      wb('trim', Wl, w.a0 - 0.09, w.a1 + 0.09, -0.04, CL, w.s - 0.035, w.s, null, { cast: false });
+      K.fl(
+        'Türen und Fenster',
+        `Fenster ${Math.round((w.a1 - w.a0) * 100)} × ${Math.round((w.h - w.s) * 100)} cm${w.fix ? ' (fest verglast)' : ''}`,
+        1,
+        'Stück'
+      );
+    }
+    // ---- the door: casing, threshold, leaves ----
+    {
+      const Wl = WALLS.v;
+      for (const [a0, a1, z0, z1] of [
+        [door.a0 - 0.07, door.a0, zf, door.h + 0.07],
+        [door.a1, door.a1 + 0.07, zf, door.h + 0.07],
+        [door.a0, door.a1, door.h, door.h + 0.07],
+      ])
+        wb('trim', Wl, a0, a1, -0.016, T + 0.004, z0, z1, null, { cast: false });
+      wb('boden', Wl, door.a0, door.a1, 0, T, zs + 0.1, zf, 'x', { cast: false });
+    }
+    const glassDoor = o.tuer === 'glas' || o.tuer === 'doppelglas' || glasW,
+      lw = dbl ? dW / 2 : dW,
+      leaf = (a, dir, key) => ({
+        key,
+        x: a,
+        y: hd - 0.035,
+        dir,
+        w: lw,
+        z0: zf,
+        z1: zf + dH,
+        sign: dir,
+        glass: glassDoor,
+        out: true,
+      });
+    const doors = dbl ? [leaf(door.a0, 1, 'a'), leaf(door.a1, -1, 'b')] : [leaf(door.a0, 1, 'a')];
+    K.fl(
+      'Türen und Fenster',
+      `${dbl ? 'Doppeltür' : 'Tür'}${glassDoor ? ' mit Glas' : ''} ${Math.round(dW * 100)} × ${Math.round(dH * 100)} cm`,
+      1,
+      'Stück'
+    );
+    // ---- roof ----
+    const og = Math.min(o.ueb, 0.35);
+    let R;
+    if (sattel) {
+      R = ridgeY
+        ? {
+            kind: 'sattel',
+            ax: 'y',
+            a0: -hd - og,
+            a1: hd + og + ver,
+            half: hw,
+            zE,
+            neig: o.neig,
+            ov: o.ueb,
+            deck: o.deck,
+          }
+        : { kind: 'sattel', ax: 'x', a0: -hw - og, a1: hw + og, half: hd, zE, neig: o.neig, ov: o.ueb, deck: o.deck };
+    } else
+      R = {
+        kind: 'pult',
+        ax: 'x',
+        a0: -hw - og,
+        a1: hw + og,
+        b0: -hd,
+        b1: hd,
+        zE,
+        neig: o.neig,
+        ov: o.ueb,
+        deck: o.deck,
+        fwd: ver,
+      };
+    const RF = roof(K, R, o);
+    // gable triangles of a saddle roof, or the side walls' wedges under a mono-pitch roof
+    const gableM = glasW ? 'glas' : fass;
+    if (sattel) {
+      const half = R.half,
+        zr = zE + half * tan;
+      for (const s of [-1, 1]) {
+        const t = s * (ridgeY ? hd : hw),
+          a0 = s > 0 ? t - CL : t,
+          a1 = s > 0 ? t : t + CL;
+        if (glasW) {
+          const m0 = s > 0 ? t - CL - F / 2 - 0.004 : t + CL + F / 2 - 0.004;
+          K.prism(
+            'glas',
+            R.ax,
+            m0,
+            m0 + 0.008,
+            [
+              [-half + T, zE],
+              [half - T, zE],
+              [0, zr - T * tan],
+            ],
+            { glass: true }
+          );
+          glassArea += half * half * tan;
+        } else {
+          K.prism(
+            gableM,
+            R.ax,
+            a0,
+            a1,
+            [
+              [-half, zE],
+              [half, zE],
+              [0, zr],
+            ],
+            { g: o.wand === 'deckel' ? 'z' : 'h' }
+          );
+          const b0 = s > 0 ? a0 - 0.004 : a1;
+          K.prism('schal', R.ax, b0, b0 + 0.004, [
+            [-half + CL, zE],
+            [half - CL, zE],
+            [0, zr - CL * tan],
+          ]);
+        }
+        // king post and the two gable rafters as a frame
+        const f0 = s > 0 ? t - T : t + CL,
+          f1 = f0 + F;
+        if (R.ax === 'y') K.box(glasW ? 'trim' : 'holz', -F / 2, F / 2, f0, f1, zE, zr - 0.02, 'z');
+        else K.box(glasW ? 'trim' : 'holz', f0, f1, -F / 2, F / 2, zE, zr - 0.02, 'z');
+        K.holz('Wände', 'Giebelpfosten', [7, 7], half * tan, 1);
+        if (!glasW && o.wand === 'deckel')
+          for (let b = Math.ceil((-half + 0.03) / 0.15) * 0.15; b < half - 0.03; b += 0.15) {
+            const zt = zE + (half - Math.abs(b) - 0.0225) * tan - 0.005;
+            if (zt - zE < 0.03) continue;
+            const o0 = s > 0 ? t : t - 0.014,
+              o1 = o0 + 0.014;
+            if (R.ax === 'y') K.box(fass, b - 0.0225, b + 0.0225, o0, o1, zE, zt, 'z', { cast: false });
+            else K.box(fass, o0, o1, b - 0.0225, b + 0.0225, zE, zt, 'z', { cast: false });
+          }
+        if (!glasW) cladArea += half * half * tan;
+      }
+    } else {
+      for (const s of [-1, 1]) {
+        const t = s * hw,
+          a0 = s > 0 ? t - CL : t,
+          a1 = s > 0 ? t : t + CL;
+        if (glasW) {
+          const m0 = s > 0 ? t - CL - F / 2 - 0.004 : t + CL + F / 2 - 0.004;
+          K.prism(
+            'glas',
+            'x',
+            m0,
+            m0 + 0.008,
+            [
+              [-hd + T, zE],
+              [hd - T, zE],
+              [hd - T, zE + (o.d - T) * tan],
+            ],
+            { glass: true }
+          );
+        } else {
+          K.prism(
+            gableM,
+            'x',
+            a0,
+            a1,
+            [
+              [-hd, zE],
+              [hd, zE],
+              [hd, zE + rise],
+            ],
+            { g: o.wand === 'deckel' ? 'z' : 'h' }
+          );
+          const b0 = s > 0 ? a0 - 0.004 : a1;
+          K.prism('schal', 'x', b0, b0 + 0.004, [
+            [-hd + CL, zE],
+            [hd - CL, zE],
+            [hd - CL, zE + rise - 2 * CL * tan],
+          ]);
+        }
+        if (!glasW && o.wand === 'deckel')
+          for (let b = Math.ceil((-hd + 0.03) / 0.15) * 0.15; b < hd - 0.03; b += 0.15) {
+            const zt = zE + (b - 0.0225 + hd) * tan - 0.005;
+            if (zt - zE < 0.03) continue;
+            const o0 = s > 0 ? t : t - 0.014;
+            K.box(fass, o0, o0 + 0.014, b - 0.0225, b + 0.0225, zE, zt, 'z', { cast: false });
+          }
+      }
+    }
+    if (glassArea > 0) K.fl('Glas', glasW ? 'Verglasung der Wände (ESG 4 mm)' : 'Fensterglas', glassArea);
+    // ---- step, or the porch ----
+    if (ver > 0) {
+      K.box('boden', -hw, hw, hd, hd + ver, zs + 0.1, zf, 'x');
+      K.fl('Veranda', 'Terrassendielen 27 mm', o.w * ver);
+      K.walk(-hw, hw, hd, hd + ver + 0.02, zf);
+      const px = spread(-hw + 0.06, hw - 0.06, 2.4),
+        zt = sattel ? zE : zE + (o.d + ver - 0.06) * tan;
+      for (const x of px) {
+        K.box('holz', x - 0.045, x + 0.045, hd + ver - 0.105, hd + ver - 0.015, zf, zt - 0.12, 'z');
+        K.col(x - 0.06, x + 0.06, hd + ver - 0.12, hd + ver, 0, zt);
+      }
+      K.holz('Veranda', 'Pfosten', [9, 9], zt - zf - 0.12, px.length);
+      K.box('holz', -hw, hw, hd + ver - 0.105, hd + ver - 0.015, zt - 0.12, zt, 'x');
+      K.holz('Veranda', 'Rähm', [9, 12], o.w, 1);
+      // railings at both sides, the front stays open
+      for (const s of [-1, 1]) {
+        const x = s * (hw - 0.06);
+        for (const z of [zf + 0.45, zf + 0.9])
+          K.box('holz', x - 0.02, x + 0.02, hd, hd + ver - 0.1, z - 0.035, z + 0.035, 'y', { cast: false });
+        for (const y of spread(hd + 0.12, hd + ver - 0.2, 0.13))
+          K.box('holz', x - 0.012, x + 0.012, y - 0.02, y + 0.02, zf, zf + 0.45, 'z', { cast: false });
+        K.col(x - 0.04, x + 0.04, hd, hd + ver, 0, zf + 0.95);
+        K.holz('Veranda', 'Geländerholm', [4, 7], ver - 0.1, 2);
+      }
+      // one step up to the porch
+      K.box('boden', -0.6, 0.6, hd + ver, hd + ver + 0.3, 0, zf / 2, 'x');
+      K.walk(-0.6, 0.6, hd + ver, hd + ver + 0.3, zf / 2);
+    } else {
+      K.box('boden', door.a0 - 0.1, door.a1 + 0.1, hd, hd + 0.32, 0, zf / 2 + 0.01, 'x');
+      K.walk(door.a0 - 0.1, door.a1 + 0.1, hd, hd + 0.32, zf / 2 + 0.01);
+      K.holz('Boden', 'Trittstufe', [30, 4], dW + 0.2, 1);
+    }
+    return { zf, zE, door, doors, RF, WALLS, OPS, R, ver, hv };
+  }
+  // ---------------------------------------------------------- open structures ----------------------------------------------------------
+  function offen(K, T0, o) {
+    const hw = o.w / 2,
+      hd = o.d / 2,
+      tan = TAN(o.neig),
+      ps = o.latten ? 0.09 : 0.12,
+      zE = o.h;
+    const px = spread(-hw + ps / 2, hw - ps / 2, o.latten ? 1.5 : 3.2),
+      rows = [-hd + ps / 2, hd - ps / 2];
+    const pult = o.dach === 'pult' || o.dach === 'flach',
+      topOf = y => (pult ? zE + (y + hd) * tan : zE);
+    for (const y of rows)
+      for (const x of px) {
+        K.box('beton', x - 0.14, x + 0.14, y - 0.14, y + 0.14, -0.05, 0.06, 'z');
+        K.box('holz', x - ps / 2, x + ps / 2, y - ps / 2, y + ps / 2, 0.06, topOf(y) - 0.14, 'z');
+        K.col(x - ps / 2 - 0.02, x + ps / 2 + 0.02, y - ps / 2 - 0.02, y + ps / 2 + 0.02, 0, topOf(y));
+      }
+    K.fl('Fundament', 'Punktfundamente mit Pfostenschuh', px.length * 2, 'Stück');
+    K.holz('Tragwerk', 'Pfosten', [ps * 100, ps * 100], topOf(hd) - 0.2, px.length * 2);
+    // beams on the post rows, knee braces at every post
+    for (const y of rows) {
+      const zt = topOf(y);
+      K.box('holz', -hw - 0.25, hw + 0.25, y - 0.04, y + 0.04, zt - 0.14, zt, 'x');
+      if (!o.latten)
+        for (const x of px)
+          for (const s of [-1, 1]) {
+            if (x + s * 0.6 < -hw - 0.2 || x + s * 0.6 > hw + 0.2) continue;
+            K.prism('holz', 'y', y - 0.035, y + 0.035, [
+              [x + s * ps * 0.5, zt - 0.14 - 0.55],
+              [x + s * (ps * 0.5 + 0.07), zt - 0.14 - 0.55],
+              [x + s * (ps * 0.5 + 0.55), zt - 0.14],
+              [x + s * (ps * 0.5 + 0.48), zt - 0.14],
+            ]);
+          }
+    }
+    K.holz('Tragwerk', 'Pfette', [8, 14], o.w + 0.5, 2);
+    if (!o.latten) K.holz('Tragwerk', 'Kopfband', [7, 7], 0.75, px.length * 4 - 4);
+    let RF = null,
+      R = null;
+    if (o.dach === 'pergola') {
+      const xs = spread(-hw - 0.1, hw + 0.1, 0.48);
+      for (const x of xs) K.box('holz', x - 0.025, x + 0.025, -hd - o.ueb, hd + o.ueb, zE, zE + 0.14, 'y');
+      K.holz('Tragwerk', 'Auflageholz', [5, 14], o.d + 2 * o.ueb, xs.length);
+    } else {
+      const og = Math.min(o.ueb, 0.35);
+      if (o.dach === 'sattel') {
+        const ry = o.first === 'giebel';
+        R = ry
+          ? { kind: 'sattel', ax: 'y', a0: -hd - og, a1: hd + og, half: hw, zE, neig: o.neig, ov: o.ueb, deck: o.deck }
+          : { kind: 'sattel', ax: 'x', a0: -hw - og, a1: hw + og, half: hd, zE, neig: o.neig, ov: o.ueb, deck: o.deck };
+        // beams along y at both ends: the eaves plates of a roof with its gable in front, the tie beams of one with the eaves in front
+        for (const s of [-1, 1])
+          K.box('holz', s * (hw - ps / 2) - 0.04, s * (hw - ps / 2) + 0.04, -hd, hd, zE - 0.14, zE, 'y');
+        K.holz('Tragwerk', ry ? 'Fußpfette' : 'Zange', [8, 14], o.d, 2);
+      } else
+        R = {
+          kind: 'pult',
+          ax: 'x',
+          a0: -hw - og,
+          a1: hw + og,
+          b0: -hd,
+          b1: hd,
+          zE,
+          neig: o.neig,
+          ov: o.ueb,
+          deck: o.deck,
+        };
+      RF = roof(K, R, o);
+    }
+    if (o.latten) {
+      // slatted walls at the back and both sides, the floor of slats on bearers
+      const zt = zE - 0.16;
+      for (let z = 0.16; z < zt; z += 0.14) {
+        K.box('fassH', -hw, hw, -hd, -hd + 0.02, z, z + 0.09, 'x', { cast: false });
+        for (const s of [-1, 1])
+          K.box('fassH', s * hw - (s > 0 ? 0.02 : 0), s * hw + (s > 0 ? 0 : 0.02), -hd, hd, z, z + 0.09, 'y', {
+            cast: false,
+          });
+      }
+      const nl = Math.floor((zt - 0.16) / 0.14) + 1;
+      K.holz('Wände', 'Latten', [9, 2], o.w, nl);
+      K.holz('Wände', 'Latten', [9, 2], o.d, nl * 2);
+      K.col(-hw, hw, -hd - 0.02, -hd + 0.04, 0, zt);
+      for (const s of [-1, 1]) K.col(s * hw - 0.03, s * hw + 0.03, -hd, hd, 0, zt);
+      for (const y of spread(-hd + 0.12, hd - 0.12, 0.45))
+        K.box('holz', -hw + 0.03, hw - 0.03, y - 0.04, y + 0.04, 0.02, 0.1, 'x');
+    } else if (o.dach !== 'pergola') {
+      K.box('kies', -hw + 0.02, hw - 0.02, -hd + 0.02, hd - 0.02, 0, 0.035, 'x', { cast: false });
+      K.fl('Boden', 'Kies 8/16, 5 cm', (o.w - 0.04) * (o.d - 0.04));
+    }
+    return { zf: o.latten ? 0.1 : 0.03, zE, doors: [], RF, R, ver: 0 };
+  }
+  // ------------------------------------------------------------ furnishing ------------------------------------------------------------
+  // a slatted top (bench, table, shelf) on legs: x0..x1 × y0..y1, top at zt
+  function slat(K, x0, x1, y0, y1, zt, o = {}) {
+    const along = o.along || (x1 - x0 >= y1 - y0 ? 'x' : 'y'),
+      wid = along === 'x' ? y1 - y0 : x1 - x0,
+      n = Math.max(1, Math.round(wid / 0.1)),
+      sw = wid / n - 0.012,
+      m = o.m || 'moebel';
+    for (let i = 0; i < n; i++) {
+      const c = (along === 'x' ? y0 : x0) + (i + 0.5) * (wid / n);
+      if (along === 'x') K.box(m, x0, x1, c - sw / 2, c + sw / 2, zt - 0.028, zt, 'x', { cast: false });
+      else K.box(m, c - sw / 2, c + sw / 2, y0, y1, zt - 0.028, zt, 'y', { cast: false });
+    }
+    if (o.legs !== false) {
+      const z0 = o.z0 || 0,
+        l = 0.05;
+      for (const [x, y] of [
+        [x0 + 0.03, y0 + 0.03],
+        [x1 - 0.03 - l, y0 + 0.03],
+        [x0 + 0.03, y1 - 0.03 - l],
+        [x1 - 0.03 - l, y1 - 0.03 - l],
+      ])
+        K.box(m, x, x + l, y, y + l, z0, zt - 0.028, 'z', { cast: false });
+      if (along === 'x')
+        for (const y of [y0 + 0.03, y1 - 0.03 - l])
+          K.box(m, x0 + 0.03, x1 - 0.03, y, y + l, zt - 0.11, zt - 0.028, 'x', { cast: false });
+      else
+        for (const x of [x0 + 0.03, x1 - 0.03 - l])
+          K.box(m, x, x + l, y0 + 0.03, y1 - 0.03, zt - 0.11, zt - 0.028, 'y', { cast: false });
+    }
+  }
+  // a plant in a terracotta pot: kind 'zitrus' | 'olive' | 'feige' | 'lorbeer' | 'tomate' | 'salat'
+  function kuebel(K, x, y, z, kind, s = 1) {
+    const big = kind !== 'tomate' && kind !== 'salat',
+      pr = (big ? 0.21 : 0.12) * s,
+      ph = (big ? 0.34 : 0.2) * s;
+    K.pipe('ton', 'z', [x, y, z + ph / 2], ph, pr, { r2: pr * 0.78, cap: true });
+    K.pipe('erde', 'z', [x, y, z + ph - 0.015], 0.02, pr * 0.92, { cap: true });
+    const zt = z + ph;
+    if (kind === 'zitrus' || kind === 'lorbeer' || kind === 'olive') {
+      const th = (kind === 'olive' ? 0.75 : 0.62) * s,
+        cr = (kind === 'olive' ? 0.36 : 0.32) * s,
+        m = kind === 'olive' ? 'blattgrau' : 'blattdunkel';
+      K.pipe('stamm', 'z', [x, y, zt + th / 2], th, 0.02 * s);
+      K.ball(m, [x, y, zt + th + cr * 0.75], cr, kind === 'olive' ? 1.05 : 0.95);
+      K.ball(m, [x + cr * 0.4, y + cr * 0.15, zt + th + cr * 0.5], cr * 0.6);
+      K.ball(m, [x - cr * 0.35, y - cr * 0.3, zt + th + cr * 0.55], cr * 0.62);
+      if (kind === 'zitrus')
+        for (const [dx, dy, dz] of [
+          [0.26, 0.1, 0.55],
+          [-0.2, 0.24, 0.8],
+          [0.05, -0.29, 0.62],
+          [-0.27, -0.08, 0.45],
+          [0.18, -0.2, 1.0],
+        ])
+          K.ball(
+            dz > 0.7 ? 'zitrone' : 'orange',
+            [x + dx * cr * 1.15, y + dy * cr * 1.15, zt + th + cr * dz],
+            0.035 * s
+          );
+    } else if (kind === 'feige') {
+      for (const [dx, dy, h, r] of [
+        [0, 0, 0.75, 0.3],
+        [0.2, 0.1, 0.5, 0.26],
+        [-0.18, 0.12, 0.55, 0.24],
+        [0.02, -0.2, 0.45, 0.25],
+      ]) {
+        K.pipe('stamm', 'z', [x + dx * 0.4 * s, y + dy * 0.4 * s, zt + (h * s) / 2], h * s, 0.014 * s);
+        K.ball('blatt', [x + dx * s, y + dy * s, zt + h * s], r * s, 0.8);
+      }
+    } else if (kind === 'tomate') {
+      K.pipe('stab', 'z', [x, y, zt + 0.7], 1.4, 0.008);
+      for (const [h, r] of [
+        [0.3, 0.2],
+        [0.65, 0.19],
+        [1.0, 0.16],
+        [1.25, 0.11],
+      ])
+        K.ball('blatt', [x + ((h * 7) % 1) * 0.06 - 0.03, y, zt + h], r, 1.15);
+      for (const [dx, dy, h] of [
+        [0.13, 0.05, 0.35],
+        [-0.1, 0.1, 0.5],
+        [0.08, -0.12, 0.72],
+        [-0.12, -0.05, 0.85],
+      ])
+        K.ball('tomate', [x + dx, y + dy, zt + h], 0.032);
+    } else K.ball('blatthell', [x, y, zt + 0.04], pr * 1.05, 0.55);
+  }
+  const INNEN = {
+    laube(K, o, B) {
+      const hw = o.w / 2 - T,
+        hd = o.d / 2 - T,
+        zf = B.zf;
+      // a bench along the back wall, a table before it, two stools, a shelf with pots at the left wall
+      const bl = Math.min(1.8, o.w - 2 * T - 0.5),
+        bx0 = hw - 0.08 - bl;
+      slat(K, bx0, bx0 + bl, -hd + 0.04, -hd + 0.46, zf + 0.45, { z0: zf });
+      K.box('moebel', bx0, bx0 + bl, -hd + 0.01, -hd + 0.035, zf + 0.6, zf + 0.9, 'x', { cast: false });
+      const tl = Math.min(1.2, bl - 0.2),
+        tx = bx0 + bl / 2;
+      if (o.d > 2.1) {
+        slat(K, tx - tl / 2, tx + tl / 2, -hd + 0.6, -hd + 1.25, zf + 0.74, { z0: zf });
+        K.col(tx - tl / 2, tx + tl / 2, -hd + 0.6, -hd + 1.25, zf, zf + 0.74);
+        // an oil lantern and two cups
+        K.pipe('zink', 'z', [tx, -hd + 0.92, zf + 0.78], 0.08, 0.05, { cap: true });
+        K.pipe('lampe', 'z', [tx, -hd + 0.92, zf + 0.88], 0.13, 0.04, { cap: true });
+        K.pipe('zink', 'z', [tx, -hd + 0.92, zf + 0.96], 0.03, 0.05, { r2: 0.02, cap: true });
+        for (const dx of [-0.3, 0.27])
+          K.pipe('tasse', 'z', [tx + dx, -hd + 0.82, zf + 0.785], 0.09, 0.04, { cap: true });
+        if (o.d > 2.5)
+          for (const dx of [-0.3, 0.3])
+            slat(K, tx + dx - 0.19, tx + dx + 0.19, -hd + 1.4, -hd + 1.78, zf + 0.45, { z0: zf });
+      }
+      K.col(bx0, bx0 + bl, -hd, -hd + 0.46, zf, zf + 0.9);
+      // shelf at the −x wall: two boards on brackets with pots and a box
+      for (const z of [1.25, 1.6]) {
+        K.box('moebel', -hw, -hw + 0.22, -hd + 0.25, -hd + 1.25, zf + z, zf + z + 0.025, 'y', { cast: false });
+        for (const y of [-hd + 0.35, -hd + 1.15])
+          K.box('moebel', -hw, -hw + 0.03, y - 0.015, y + 0.015, zf + z - 0.16, zf + z, 'z', { cast: false });
+      }
+      kuebel(K, -hw + 0.11, -hd + 0.45, zf + 1.275, 'salat', 0.55);
+      kuebel(K, -hw + 0.11, -hd + 0.75, zf + 1.275, 'salat', 0.5);
+      K.box('kiste', -hw + 0.02, -hw + 0.2, -hd + 0.9, -hd + 1.2, zf + 1.275, zf + 1.42, 'y', { cast: false });
+      K.box('kiste', -hw + 0.02, -hw + 0.2, -hd + 0.3, -hd + 0.62, zf + 1.625, zf + 1.78, 'y', { cast: false });
+      // coat hooks with a jacket beside the door, a rag rug
+      K.box('moebel', hw - 0.02, hw, hd - 0.9, hd - 0.2, zf + 1.6, zf + 1.68, 'y', { cast: false });
+      K.box('stoff', hw - 0.07, hw - 0.02, hd - 0.75, hd - 0.4, zf + 0.95, zf + 1.62, 'z', { cast: false });
+      if (o.d > 2.1)
+        K.box('teppich', tx - 0.75, tx + 0.75, -hd + 0.5, -hd + 1.45 + (o.d > 2.5 ? 0.45 : 0), zf, zf + 0.008, 'x', {
+          cast: false,
+        });
+      K.fl('Ausstattung', 'Sitzbank, Tisch, Hocker, Wandregal', 1, 'Satz');
+    },
+    schuppen(K, o, B) {
+      const hw = o.w / 2 - T,
+        hd = o.d / 2 - T,
+        zf = B.zf;
+      // a rack along the back wall: three boards between uprights, pots, boxes, a watering can
+      const d = Math.min(0.4, o.d * 0.28);
+      for (const x of [-hw + 0.02, 0, hw - 0.06])
+        K.box('moebel', x, x + 0.04, -hd, -hd + d, zf, zf + 1.75, 'z', { cast: false });
+      for (const z of [0.5, 1.05, 1.6])
+        K.box('moebel', -hw + 0.02, hw - 0.02, -hd, -hd + d, zf + z, zf + z + 0.025, 'x', { cast: false });
+      K.col(-hw, hw, -hd, -hd + d, zf, zf + 1.75);
+      const sx = spread(-hw + 0.25, hw - 0.25, 0.42);
+      sx.forEach((x, i) => {
+        if (i % 3 === 0)
+          K.box('kiste', x - 0.15, x + 0.15, -hd + 0.05, -hd + d - 0.05, zf + 0.525, zf + 0.72, 'x', { cast: false });
+        else K.pipe('ton', 'z', [x, -hd + d / 2, zf + 0.6], 0.15, 0.085, { r2: 0.06, cap: true });
+        if (i % 2 === 0) K.pipe('zink', 'z', [x, -hd + d / 2, zf + 1.2], 0.25, 0.1, { cap: true });
+        else
+          K.box('kiste', x - 0.14, x + 0.14, -hd + 0.06, -hd + d - 0.06, zf + 1.075, zf + 1.22, 'x', { cast: false });
+      });
+      // spade, rake and hoe leaning in the −x corner, a broom
+      const tools = [
+        ['spaten', 0.12],
+        ['rechen', 0.3],
+        ['hacke', 0.48],
+      ];
+      for (const [k, dy] of tools) {
+        const x = -hw + 0.07,
+          y = hd - 0.25 - dy;
+        K.pipe('stiel', 'z', [x, y, zf + 0.78], 1.35, 0.016);
+        if (k === 'spaten')
+          K.box('zink', x - 0.01, x + 0.01, y - 0.09, y + 0.09, zf + 0.02, zf + 0.3, 'z', { cast: false });
+        else if (k === 'rechen')
+          K.box('zink', x - 0.02, x + 0.02, y - 0.2, y + 0.2, zf + 1.42, zf + 1.47, 'y', { cast: false });
+        else K.box('zink', x - 0.015, x + 0.1, y - 0.06, y + 0.06, zf + 1.42, zf + 1.45, 'x', { cast: false });
+      }
+      // a wheelbarrow at the +x side: tray, wheel, handles
+      if (o.w >= 2.2 && o.d >= 1.4) {
+        const x = hw - 0.42,
+          y = hd - 0.75;
+        K.prism('zink', 'x', x - 0.28, x + 0.28, [
+          [y - 0.38, zf + 0.34],
+          [y + 0.38, zf + 0.3],
+          [y + 0.5, zf + 0.58],
+          [y - 0.5, zf + 0.58],
+        ]);
+        K.pipe('reifen', 'x', [x, y + 0.52, zf + 0.19], 0.09, 0.19, { cap: true });
+        for (const s of [-1, 1])
+          K.prism('stiel', 'x', x + s * 0.24 - 0.015, x + s * 0.24 + 0.015, [
+            [y + 0.5, zf + 0.22],
+            [y + 0.5, zf + 0.26],
+            [y - 0.95, zf + 0.6],
+            [y - 0.95, zf + 0.56],
+          ]);
+        for (const s of [-1, 1])
+          K.box('stiel', x + s * 0.2 - 0.015, x + s * 0.2 + 0.015, y - 0.4, y - 0.37, zf, zf + 0.36, 'z', {
+            cast: false,
+          });
+        K.col(x - 0.3, x + 0.3, y - 0.9, y + 0.7, zf, zf + 0.6);
+      }
+      K.fl('Ausstattung', 'Regal, Gartengeräte, Schubkarre', 1, 'Satz');
+    },
+    sauna(K, o, B) {
+      const hw = o.w / 2 - T,
+        hd = o.d / 2 - T,
+        zf = B.zf,
+        zc = zf + o.h - 0.03;
+      // lining of aspen boards on all walls and a flat ceiling – the hot room is closed and smooth
+      for (const [p, q, z0, z1] of cut(-hw, hw, zf, zc, [B.door]))
+        K.box('liner', p, q, hd - 0.012, hd, z0, z1, 'x', { cast: false });
+      K.box('liner', -hw, hw, -hd, -hd + 0.012, zf, zc, 'x', { cast: false });
+      for (const [p, q, z0, z1] of cut(-hd, hd, zf, zc, B.OPS.l))
+        K.box('liner', -hw, -hw + 0.012, p, q, z0, z1, 'y', { cast: false });
+      for (const [p, q, z0, z1] of cut(-hd, hd, zf, zc, B.OPS.r))
+        K.box('liner', hw - 0.012, hw, p, q, z0, z1, 'y', { cast: false });
+      K.box('liner', -hw, hw, -hd, hd, zc, zc + 0.02, 'x', { cast: false });
+      K.fl(
+        'Sauna',
+        'Innenverkleidung Espe/Fichte 15 mm, mit Dämmung 50 mm und Alu-Dampfsperre',
+        2 * (o.w + o.d - 4 * T) * o.h + (o.w - 2 * T) * (o.d - 2 * T)
+      );
+      // two benches along the back wall: the upper one deep enough to lie on, the lower one a step and a seat; a backrest, a head rest
+      const u0 = -hd + 0.012,
+        ud = Math.min(0.62, o.d * 0.3),
+        ld = Math.min(0.5, o.d * 0.24);
+      slat(K, -hw + 0.012, hw - 0.012, u0, u0 + ud, zf + 0.95, { m: 'liner', along: 'x', legs: false });
+      slat(K, -hw + 0.012, hw - 0.012, u0 + ud - 0.02, u0 + ud + ld, zf + 0.5, { m: 'liner', along: 'x', legs: false });
+      for (const x of spread(-hw + 0.08, hw - 0.08, 0.9)) {
+        K.box('liner', x - 0.025, x + 0.025, u0, u0 + ud, zf + 0.82, zf + 0.922, 'y', { cast: false });
+        K.box('liner', x - 0.025, x + 0.025, u0 + ud - 0.06, u0 + ud - 0.01, zf, zf + 0.82, 'z', { cast: false });
+        K.box('liner', x - 0.025, x + 0.025, u0 + ud, u0 + ud + ld, zf + 0.37, zf + 0.472, 'y', { cast: false });
+        K.box('liner', x - 0.025, x + 0.025, u0 + ud + ld - 0.06, u0 + ud + ld - 0.01, zf, zf + 0.37, 'z', {
+          cast: false,
+        });
+      }
+      for (const z of [1.22, 1.4])
+        K.box('liner', -hw + 0.012, hw - 0.012, u0, u0 + 0.02, zf + z, zf + z + 0.09, 'x', { cast: false });
+      K.prism('liner', 'x', hw - 0.5, hw - 0.1, [
+        [u0 + 0.03, zf + 0.95],
+        [u0 + 0.5, zf + 0.95],
+        [u0 + 0.5, zf + 0.97],
+        [u0 + 0.03, zf + 1.07],
+      ]);
+      K.col(-hw, hw, -hd, u0 + ud, zf, zf + 0.95);
+      K.col(-hw, hw, u0 + ud, u0 + ud + ld, zf, zf + 0.5);
+      K.holz('Sauna', 'Bankleisten Espe', [9, 2.8], o.w - 2 * T, Math.round(ud / 0.1) + Math.round((ld + 0.02) / 0.1));
+      // the wood stove beside the door (opposite the hinge side of the room), on a stone slab, a shield of stone boards behind it
+      const sx = B.door.a0 + B.door.a1 > 0 ? -hw + 0.36 : hw - 0.36,
+        sy = hd - 0.4,
+        sd = sx > 0 ? 1 : -1;
+      K.box('platte', sx - 0.34, sx + 0.34, sy - 0.4, hd - 0.012, zf, zf + 0.03, 'x', { cast: false });
+      K.box('platte', sx + sd * 0.33, sx + sd * 0.345, sy - 0.4, hd - 0.012, zf + 0.03, zf + 1.3, 'y', { cast: false });
+      K.box('platte', sx - 0.34, sx + 0.34, hd - 0.03, hd - 0.014, zf + 0.03, zf + 1.3, 'x', { cast: false });
+      for (const [dx, dy] of [
+        [-0.17, -0.2],
+        [0.17, -0.2],
+        [-0.17, 0.2],
+        [0.17, 0.2],
+      ])
+        K.box('ofen', sx + dx - 0.02, sx + dx + 0.02, sy + dy - 0.02, sy + dy + 0.02, zf + 0.03, zf + 0.13, 'z', {
+          cast: false,
+        });
+      K.box('ofen', sx - 0.21, sx + 0.21, sy - 0.25, sy + 0.25, zf + 0.13, zf + 0.68, 'z');
+      K.box('glut', sx - 0.11, sx + 0.11, sy - 0.258, sy - 0.25, zf + 0.22, zf + 0.42, 'z', { cast: false });
+      K.box('ofen', sx - 0.24, sx + 0.24, sy - 0.28, sy + 0.28, zf + 0.68, zf + 0.82, 'z', { cast: false });
+      // the stones in the basket on top
+      for (let i = 0; i < 22; i++) {
+        const a = i * 2.399,
+          r = 0.05 + ((i * 37) % 11) * 0.011;
+        K.ball(
+          'ofenstein',
+          [sx + Math.cos(a) * r * 1.4, sy + Math.sin(a) * r * 1.9, zf + 0.84 + ((i * 13) % 5) * 0.012],
+          0.045 + ((i * 7) % 4) * 0.008,
+          0.8
+        );
+      }
+      // the flue: straight up through ceiling and roof, 0.6 m above it, with a rain cap; a bucket with a ladle on the lower bench
+      const fy = sy + 0.14,
+        zr = B.RF ? B.RF.top(B.R.ax === 'x' ? fy : sx) : zc + 0.3;
+      K.pipe('ofen', 'z', [sx, fy, (zf + 0.82 + zr + 0.6) / 2], zr + 0.6 - zf - 0.82, 0.06);
+      K.pipe('zink', 'z', [sx, fy, zr + 0.03], 0.06, 0.12, { cap: true });
+      K.pipe('ofen', 'z', [sx, fy, zr + 0.66], 0.03, 0.11, { r2: 0.04, cap: true });
+      K.col(sx - 0.26, sx + 0.26, sy - 0.3, sy + 0.3, zf, zf + 0.85);
+      K.pipe('liner', 'z', [-sd * (hw - 0.3), u0 + ud + ld * 0.5, zf + 0.6], 0.2, 0.11, { r2: 0.095, cap: true });
+      K.pipe('stiel', 'y', [-sd * (hw - 0.3), u0 + ud + ld * 0.5 + 0.12, zf + 0.72], 0.34, 0.01);
+      K.fl('Sauna', 'Holz-Saunaofen mit Steinen (etwa 10–16 kW)', 1, 'Stück');
+      K.fl('Sauna', 'Ofenrohr doppelwandig mit Dachdurchführung und Regenhaube', r2(zr + 0.6 - zf - 0.82), 'm');
+      K.fl('Sauna', 'Hitzeschutzplatten und Bodenplatte am Ofen', 1, 'Satz');
+      return { stove: [sx, sy], flue: [sx, fy, zr + 0.6] };
+    },
+    gewaechshaus(K, o, B) {
+      const hw = o.w / 2 - T,
+        hd = o.d / 2 - T,
+        zf = B.zf,
+        bw = Math.min(0.75, (o.w - 2 * T - 0.6) / 2);
+      // two soil beds along the long walls with board edging, the path between them; tomatoes left, lettuce and herbs right
+      for (const s of [-1, 1]) {
+        const x0 = s > 0 ? hw - bw : -hw,
+          x1 = x0 + bw;
+        K.box('erde', x0 + 0.025, x1 - 0.025, -hd + 0.025, hd - 0.35, zf, zf + 0.2, 'y', { cast: false });
+        K.box('moebel', s > 0 ? x0 : x1 - 0.025, s > 0 ? x0 + 0.025 : x1, -hd, hd - 0.33, zf, zf + 0.23, 'y', {
+          cast: false,
+        });
+        K.box('moebel', x0, x1, hd - 0.355, hd - 0.33, zf, zf + 0.23, 'x', { cast: false });
+        K.col(x0, x1, -hd, hd - 0.33, zf, zf + 0.25);
+        const ys = spread(-hd + 0.3, hd - 0.65, 0.55);
+        ys.forEach((y, i) => {
+          if (s < 0) kuebelFree(K, (x0 + x1) / 2, y, zf + 0.2, 'tomate');
+          else if (i % 2)
+            for (const dx of [-0.2, 0, 0.2]) K.ball('blatthell', [(x0 + x1) / 2 + dx, y, zf + 0.23], 0.11, 0.5);
+          else for (const dx of [-0.18, 0.12]) K.ball('blattdunkel', [(x0 + x1) / 2 + dx, y, zf + 0.26], 0.13, 0.7);
+        });
+      }
+      // a watering can at the back of the path
+      K.pipe('zink', 'z', [0, -hd + 0.3, zf + 0.15], 0.28, 0.11, { cap: true });
+      K.pipe('zink', 'y', [0, -hd + 0.52, zf + 0.22], 0.3, 0.015);
+      K.fl('Ausstattung', 'Beeteinfassung, Tomatenstäbe, Gießkanne', 1, 'Satz');
+    },
+    orangerie(K, o, B) {
+      const hw = o.w / 2 - T,
+        hd = o.d / 2 - T,
+        zf = B.zf;
+      // tub plants along the back and the sides: citrus, olive, fig, bay; a plant table with small pots; a bench to sit among them
+      const xs = spread(-hw + 0.45, hw - 0.45, 0.95),
+        kinds = ['zitrus', 'olive', 'zitrus', 'feige', 'lorbeer', 'zitrus', 'olive'];
+      xs.forEach((x, i) => {
+        kuebel(K, x, -hd + 0.42, zf, kinds[i % kinds.length], 1 + ((i * 3) % 4) * 0.08);
+        K.col(x - 0.24, x + 0.24, -hd + 0.18, -hd + 0.66, zf, zf + 1.4);
+      });
+      if (o.d > 2.6) {
+        kuebel(K, -hw + 0.42, 0.25, zf, 'feige', 1.15);
+        K.col(-hw + 0.18, -hw + 0.66, 0.01, 0.49, zf, zf + 1.4);
+        slat(K, hw - 0.55, hw - 0.08, -0.35, 0.95, zf + 0.8, { z0: zf, along: 'y' });
+        for (const [dy, k] of [
+          [-0.15, 'salat'],
+          [0.2, 'salat'],
+          [0.55, 'salat'],
+          [0.8, 'salat'],
+        ])
+          kuebel(K, hw - 0.3, dy, zf + 0.8, k, 0.6 + (dy > 0.3 ? 0.15 : 0));
+        K.col(hw - 0.55, hw, -0.35, 0.95, zf, zf + 0.85);
+      }
+      // a garden bench by the door side wall
+      const bx = Math.min(-0.2, -hw + 1.9);
+      if (o.w > 3.4) {
+        slat(K, bx - 0.7, bx + 0.7, hd - 0.55, hd - 0.1, zf + 0.44, { z0: zf, along: 'x' });
+        K.col(bx - 0.7, bx + 0.7, hd - 0.55, hd - 0.1, zf, zf + 0.5);
+      }
+      K.fl('Ausstattung', 'Pflanztisch, Gartenbank', 1, 'Satz');
+      K.fl('Ausstattung', 'Kübelpflanzen (Zitrus, Olive, Feige, Lorbeer)', xs.length + (o.d > 2.6 ? 1 : 0), 'Stück');
+    },
+    sitz(K, o, B) {
+      const zf = B.zf,
+        tl = Math.min(1.6, o.w - 1.4),
+        tw = 0.8;
+      if (tl < 0.9 || o.d < 2.1) {
+        slat(K, -Math.min(0.8, o.w / 2 - 0.4), Math.min(0.8, o.w / 2 - 0.4), -0.22, 0.22, zf + 0.45, { z0: zf });
+        K.col(-0.8, 0.8, -0.22, 0.22, zf, zf + 0.5);
+        return;
+      }
+      slat(K, -tl / 2, tl / 2, -tw / 2, tw / 2, zf + 0.74, { z0: zf });
+      K.col(-tl / 2, tl / 2, -tw / 2, tw / 2, zf, zf + 0.74);
+      for (const s of [-1, 1]) {
+        const y0 = s > 0 ? tw / 2 + 0.12 : -tw / 2 - 0.5;
+        slat(K, -tl / 2, tl / 2, y0, y0 + 0.38, zf + 0.45, { z0: zf });
+        K.col(-tl / 2, tl / 2, y0, y0 + 0.38, zf, zf + 0.45);
+      }
+      K.pipe('ton', 'z', [0, 0, zf + 0.81], 0.14, 0.09, { r2: 0.07, cap: true });
+      K.ball('blatthell', [0, 0, zf + 0.9], 0.11, 0.8);
+      K.fl('Ausstattung', 'Tisch und zwei Bänke', 1, 'Satz');
+    },
+    holz(K, o, B) {
+      // split logs, 33 cm long, stacked two rows deep between the posts – seen from the front as their cut ends
+      const hw = o.w / 2 - 0.12,
+        hd = o.d / 2,
+        z0 = 0.1,
+        zt = Math.min(o.h - 0.35, 1.7),
+        rows = Math.max(1, Math.min(3, Math.floor((o.d - 0.1) / 0.36))),
+        yF = -hd + 0.04 + rows * 0.34;
+      K.box('scheit', -hw, hw, -hd + 0.04, yF - 0.02, z0, zt, 'y');
+      let n = 0;
+      for (let z = z0 + 0.07, r = 0; z < zt - 0.03; z += 0.115, r++)
+        for (let x = -hw + 0.07 + (r % 2) * 0.062; x < hw - 0.05; x += 0.125) {
+          const j = ((n * 7919) % 13) / 13;
+          K.pipe(
+            'scheitend',
+            'y',
+            [x + (j - 0.5) * 0.02, yF - 0.02 + j * 0.03, z + (j - 0.5) * 0.014],
+            0.06,
+            0.052 + j * 0.012,
+            { seg: 6, cap: true, rot: j * 3 }
+          );
+          n++;
+        }
+      K.col(-hw, hw, -hd, yF + 0.02, 0, zt);
+      K.fl('Ausstattung', 'Brennholz, gestapelt (Raummeter)', r2(2 * hw * (zt - z0) * rows * 0.33), 'rm');
+    },
+  };
+  // a plant standing in a bed (no pot)
+  function kuebelFree(K, x, y, z, kind) {
+    K.pipe('stab', 'z', [x, y, z + 0.75], 1.5, 0.008);
+    for (const [h, r] of [
+      [0.3, 0.2],
+      [0.65, 0.19],
+      [1.0, 0.16],
+      [1.28, 0.11],
+    ])
+      K.ball('blatt', [x + ((h * 7) % 1) * 0.06 - 0.03, y, z + h], r, 1.15);
+    for (const [dx, dy, h] of [
+      [0.13, 0.05, 0.35],
+      [-0.1, 0.1, 0.5],
+      [0.08, -0.12, 0.72],
+      [-0.12, -0.05, 0.88],
+    ])
+      K.ball('tomate', [x + dx, y + dy, z + h], 0.032);
+    void kind;
+  }
+  // ------------------------------------------------------------- the whole -------------------------------------------------------------
+  function build(typ, opts) {
+    const T0 = GBKAT.typ(typ),
+      o = GBKAT.opts(typ, opts);
+    if (!T0 || !o) return null;
+    const K = ctx(),
+      B = T0.kind === 'haus' ? haus(K, T0, o) : offen(K, T0, o);
+    let extra = null;
+    if (o.innen && o.innen !== 'leer' && INNEN[o.innen]) extra = INNEN[o.innen](K, o, B) || null;
+    const hw = o.w / 2,
+      hd = o.d / 2,
+      tan = TAN(o.neig),
+      sattel = o.dach === 'sattel',
+      ridgeY = sattel && o.first === 'giebel',
+      zf = B.zf,
+      wallH = o.h + (T0.kind === 'haus' ? zf : 0),
+      // highest point: the ridge, or the high eaves of a mono-pitch roof
+      rise =
+        o.dach === 'pergola'
+          ? 0.14
+          : sattel
+            ? (ridgeY ? hw : hd) * tan + 0.17
+            : (o.d + (B.ver || 0) + o.ueb) * tan + 0.17,
+      first = wallH + rise,
+      // mean wall height as building law measures it (ground to the roof's skin at the wall, the gable's mean)
+      wandMittel = sattel ? wallH + 0.15 : wallH + (o.d * tan) / 2 + 0.15,
+      ov = o.dach === 'pergola' ? o.ueb : o.ueb + 0.03,
+      roofRect =
+        ridgeY || !sattel
+          ? [-hw - ov, hw + ov, -hd - ov, hd + ov + (B.ver || 0)]
+          : [-hw - ov, hw + ov, -hd - ov, hd + ov];
+    const facts = {
+      name: T0.name,
+      kind: T0.kind,
+      grund: r2(o.w * (o.d + (B.ver || 0))),
+      innen: T0.kind === 'haus' ? r2((o.w - 2 * T) * (o.d - 2 * T)) : 0,
+      raum: T0.kind === 'haus' ? r2(o.w * o.d * (wallH + rise / (sattel ? 2 : 2))) : 0,
+      wand: r2(wallH),
+      wandMittel: r2(wandMittel),
+      first: r2(first),
+      dach: B.RF ? r2(B.RF.area) : 0,
+      feuer: o.innen === 'sauna',
+      aufenthalt: ['laube', 'sauna', 'orangerie'].includes(o.innen) || ['pulthaus', 'kubus'].includes(typ),
+      geschlossen: T0.kind === 'haus',
+      glas: o.wand === 'glas',
+    };
+    return {
+      typ,
+      o,
+      parts: K.P,
+      cols: K.C,
+      walks: K.W,
+      doors: B.doors || [],
+      // outlines for the plan: the walls (or posts' rectangle), the roof, the porch, the door's place
+      foot: {
+        hx: hw,
+        hy: hd,
+        ver: B.ver || 0,
+        roof: roofRect,
+        door: B.door ? [B.door.a0, B.door.a1] : null,
+        bare: T0.kind === 'haus' || o.dach !== 'pergola',
+      },
+      facts,
+      list: K.L,
+      extra,
+    };
+  }
+  return { build, F, CL, T };
+})();

@@ -1,0 +1,387 @@
+// ===================== feat/gartenbau 3: the planned buildings in the 3D garden (GB3D) =====================
+// Draws what gbau/gb_bau.js describes: one group per building, its parts merged by material (a handful of draw calls each), built only
+// when a building is planned. Materials are the garden's own (core/mats.js, garden/site_base.js boardMat) or plain colours – no new
+// shader programs. The walker: walls and furniture as colliders, floors and steps as walk surfaces (own entries of COL and WALK, reused,
+// never removed – game/walkable.js keeps indices), the doors as hinged doors of the walk controller (core/geo.js DOORS).
+import * as THREE from 'three';
+import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { scene, V } from '../core/head.js';
+import { KERN } from '../core/kern.js';
+import { dimIndoor, markDirty, plain } from '../core/assets.js';
+import { MAT } from '../core/mats.js';
+import { boardLeaf, COL, DOORS, glassLeaf, hingeDoor, siteUV, WALK } from '../core/geo.js';
+import { boardMat, MATS as SM } from '../garden/site_base.js';
+import { rebuildGrids } from '../game/walkable.js';
+import { GBKAT } from './gb_katalog.js';
+import { GBBAU } from './gb_bau.js';
+export const GB3D = (() => {
+  const S = { n: 0, tris: 0, ms: 0, builds: 0 };
+  // ---------------- materials: made on first use, shared by all buildings ----------------
+  const MC = {};
+  const P = (hex, o = {}) => plain(Object.assign({ color: hex, roughness: 0.85 }, o));
+  const FIX = {
+    holz: () => MAT.kvh,
+    boden: () => MAT.plank,
+    // seen from inside only (the boards' back, the roof's underside, the sauna's lining): dimmed like the garden buildings' inner walls
+    schal: () => dimIndoor(boardMat(0xdcc9a2, 0.12, true, { wear: 0.05 }), 0.62, 0.5),
+    beton: () => MAT.conc,
+    platte: () => MAT.stone,
+    stahl: () => MAT.galv,
+    zink: () => P(0x9aa1a4, { metalness: 0.65, roughness: 0.42, side: THREE.DoubleSide }),
+    glas: () => MAT.glass,
+    kies: () => P(0xb3ab9a, { roughness: 1 }),
+    dach_schindel: () => SM.shingle,
+    dach_pappe: () => MAT.bitumen,
+    dach_blech: () => MAT.roofGrey,
+    dach_well: () => MAT.corr,
+    dach_ziegel: () => MAT.roofRed,
+    dach_gruen: () => P(0x6f7d46, { roughness: 1 }),
+    dach_glas: () => MAT.glass,
+    moebel: () => MAT.larch,
+    liner: () => dimIndoor(boardMat(0xecc98f, 0.09, false, { wear: 0.03 }), 0.6, 0.35),
+    ofen: () => MAT.blacksteel,
+    ofenstein: () => P(0x7b766f, { roughness: 1 }),
+    glut: () => P(0x2a1208, { emissive: 0xff6a1a, emissiveIntensity: 1.1 }),
+    ton: () => MAT.pot,
+    erde: () => MAT.soil,
+    blatt: () => P(0x4f8a3c, { roughness: 0.9 }),
+    blattdunkel: () => P(0x2f5f33, { roughness: 0.85 }),
+    blattgrau: () => P(0x8a9a7c, { roughness: 0.9 }),
+    blatthell: () => P(0x7fb24d, { roughness: 0.9 }),
+    orange: () => P(0xe8862a, { roughness: 0.6 }),
+    zitrone: () => P(0xe9d240, { roughness: 0.6 }),
+    tomate: () => P(0xc2352a, { roughness: 0.4 }),
+    stamm: () => MAT.logs,
+    scheit: () => MAT.logs,
+    scheitend: () => MAT.logEnd,
+    stab: () => P(0xa58a5f),
+    stiel: () => P(0x9a7a52),
+    kiste: () => P(0xb08a5a),
+    stoff: () => P(0x6b7f8d, { roughness: 1 }),
+    teppich: () => P(0xa35a3c, { roughness: 1 }),
+    tasse: () => P(0xf1efe8, { roughness: 0.4 }),
+    lampe: () => P(0xffe2a8, { emissive: 0xffb866, emissiveIntensity: 0.5, roughness: 0.5 }),
+    tonne: () => P(0x2f4a3a, { roughness: 0.6 }),
+    reifen: () => SM.tyre,
+  };
+  function mat(key, o) {
+    const F = GBKAT.FARBEN.find(f => f.id === o.farbe) || GBKAT.FARBEN[0];
+    const k = key === 'fassV' || key === 'fassH' || key === 'trim' ? key + ':' + F.id : key;
+    if (MC[k]) return MC[k];
+    let m;
+    if (key === 'fassV') m = boardMat(F.hex, 0.14, true, { wear: 0.08 });
+    else if (key === 'fassH') m = boardMat(F.hex, 0.14, false, { wear: 0.08 });
+    else if (key === 'trim') m = P(F.trim, { roughness: 0.7 });
+    else m = (FIX[key] || (() => MAT.kvh))();
+    return (MC[k] = m);
+  }
+  // ---------------- geometry of one part, in the group's frame (three: x = local x, y = up, z = −local y) ----------------
+  const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
+  function geoOf(p) {
+    let g;
+    if (p.t === 'box') {
+      const [x0, x1, y0, y1, z0, z1] = p.a,
+        w = x1 - x0,
+        d = y1 - y0,
+        h = z1 - z0,
+        cx = (x0 + x1) / 2,
+        cy = (y0 + y1) / 2,
+        cz = (z0 + z1) / 2;
+      g = new THREE.BoxGeometry(w, h, d);
+      siteUV(g, cx, cy, cz, p.g || longest(w, d, h), [w, d]);
+      g.translate(cx, cz, -cy);
+    } else if (p.t === 'prism') {
+      const sh = new THREE.Shape(),
+        mir = p.ax === 'y' ? -1 : 1;
+      p.poly.forEach(([b, z], i) => (i ? sh.lineTo(mir * b, z) : sh.moveTo(mir * b, z)));
+      sh.closePath();
+      g = new THREE.ExtrudeGeometry(sh, { depth: p.a1 - p.a0, bevelEnabled: false, steps: 1 });
+      // roofing: rows across the slope – the texture's v runs up the slope, u along the eaves
+      if (p.m.startsWith('dach_')) {
+        const uv = g.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
+      }
+      if (p.ax === 'x') {
+        g.rotateY(Math.PI / 2);
+        g.translate(p.a0, 0, 0);
+      } else {
+        g.rotateY(Math.PI);
+        g.translate(0, 0, -p.a0);
+      }
+    } else if (p.t === 'pipe') {
+      const seg = p.seg || (p.r > 0.15 ? 20 : p.r > 0.04 ? 12 : 8);
+      g = new THREE.CylinderGeometry(
+        p.r,
+        p.r2 ?? p.r,
+        p.len,
+        seg,
+        1,
+        !p.cap,
+        p.rot || 0,
+        p.half ? Math.PI : Math.PI * 2
+      );
+      if (p.ax === 'x') g.rotateZ(-Math.PI / 2);
+      else if (p.ax === 'y') {
+        g.rotateZ(-Math.PI / 2);
+        g.rotateY(Math.PI / 2);
+      }
+      g.translate(p.c[0], p.c[2], -p.c[1]);
+    } else {
+      g = new THREE.IcosahedronGeometry(p.r, 1);
+      if (p.sz && p.sz !== 1) g.scale(1, p.sz, 1);
+      g.translate(p.c[0], p.c[2], -p.c[1]);
+    }
+    const n = g.index ? g.toNonIndexed() : g;
+    if (n !== g) g.dispose();
+    for (const k of Object.keys(n.attributes))
+      if (k !== 'position' && k !== 'normal' && k !== 'uv') n.deleteAttribute(k);
+    return n;
+  }
+  // merged geometries of a building's options: kept while a building of that kind stands (moving and turning do not build anew)
+  const GEO = new Map();
+  function geos(B, key) {
+    let G = GEO.get(key);
+    if (G) {
+      G.used++;
+      return G;
+    }
+    const t0 = performance.now(),
+      by = new Map();
+    for (const p of B.parts) {
+      if (!by.has(p.m)) by.set(p.m, []);
+      by.get(p.m).push(geoOf(p));
+    }
+    G = { used: 1, list: [], tris: 0 };
+    for (const [m, list] of by) {
+      const g = list.length > 1 ? BufferGeometryUtils.mergeGeometries(list, false) : list[0];
+      if (list.length > 1) for (const q of list) q.dispose();
+      if (!g) continue;
+      g.computeBoundingSphere();
+      G.list.push({ m, g });
+      G.tris += g.attributes.position.count / 3;
+    }
+    S.ms = +(performance.now() - t0).toFixed(1);
+    S.builds++;
+    GEO.set(key, G);
+    return G;
+  }
+  function release(key) {
+    const G = GEO.get(key);
+    if (!G || --G.used > 0) return;
+    for (const e of G.list) e.g.dispose();
+    GEO.delete(key);
+  }
+  // ---------------- the buildings standing ----------------
+  const LIVE = new Map(); // id → { it, key, B, group, doors: [keys], r }
+  const keyOf = it => it.typ + '|' + JSON.stringify(GBKAT.opts(it.typ, it.o));
+  const rotOf = it => {
+    const a = (it.az * Math.PI) / 180;
+    return { cx: it.x, cy: it.y, c: Math.sin(a), s: Math.cos(a) };
+  };
+  const toSite = (r, lx, ly) => [r.cx + lx * r.c - ly * r.s, r.cy + lx * r.s + ly * r.c];
+  const ground = (x, y) => {
+    const z = KERN.ground ? KERN.ground(x, y) : 0;
+    return Number.isFinite(z) ? z : 0;
+  };
+  // no lawn under a building: garden/grass.js GRASS.bare(id, rect | null) – the vegetation template follows
+  function bare(L, on) {
+    const G = window.GRASS;
+    if (!G || !G.bare) return;
+    const f = L.B.foot;
+    if (!on || !f.bare) return void G.bare('gbau:' + L.it.id, null);
+    const c = toSite(rotOf(L.it), 0, f.ver / 2);
+    G.bare('gbau:' + L.it.id, { c, az: L.it.az, hx: f.hx + 0.05, hy: f.hy + f.ver / 2 + 0.05 });
+  }
+  function pose(L) {
+    const it = L.it;
+    L.r = rotOf(it);
+    L.gz = ground(it.x, it.y);
+    L.group.position.copy(V(it.x, it.y, L.gz));
+    L.group.rotation.y = (-(it.az - 90) * Math.PI) / 180;
+    L.group.updateMatrixWorld(true);
+  }
+  function dropDoors(L) {
+    for (const k of L.doors) {
+      const d = DOORS[k];
+      if (d) {
+        scene.remove(d.group);
+        d.group.traverse(o => {
+          if (o.isMesh && o.geometry) o.geometry.dispose();
+        });
+        delete DOORS[k];
+      }
+    }
+    L.doors = [];
+  }
+  function makeDoors(L) {
+    dropDoors(L);
+    const o = L.B.o,
+      r = L.r;
+    for (const d of L.B.doors) {
+      const key = 'gbau:' + L.it.id + ':' + d.key,
+        h = d.z1 - d.z0,
+        leaf = d.glass
+          ? glassLeaf(d.w, h)
+          : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
+        [hx, hy] = toSite(r, d.x, d.y),
+        a = [d.dir * r.c, d.dir * r.s];
+      const D = hingeDoor(key, leaf, {
+        hx,
+        hy,
+        a,
+        w: d.w,
+        sign: d.sign,
+        z0: L.gz + d.z0,
+        z1: L.gz + d.z1,
+        thick: 0.06,
+      });
+      D.label = 'Tür';
+      D.gbau = L.it.id;
+      L.doors.push(key);
+    }
+  }
+  function add(it) {
+    const B = GBBAU.build(it.typ, it.o);
+    if (!B) return null;
+    const key = keyOf(it),
+      G = geos(B, key),
+      group = new THREE.Group();
+    group.name = 'gbau:' + it.id;
+    for (const e of G.list) {
+      const glass = e.m === 'glas' || e.m === 'dach_glas',
+        m = new THREE.Mesh(e.g, mat(e.m, B.o));
+      m.castShadow = !glass;
+      m.receiveShadow = !glass;
+      if (glass) m.renderOrder = 2;
+      m.userData.gbau = it.id;
+      group.add(m);
+    }
+    scene.add(group);
+    const L = { it: Object.assign({}, it, { o: Object.assign({}, it.o) }), key, B, group, doors: [], tris: G.tris };
+    pose(L);
+    makeDoors(L);
+    bare(L, true);
+    LIVE.set(it.id, L);
+    return L;
+  }
+  function drop(id) {
+    const L = LIVE.get(id);
+    if (!L) return;
+    dropDoors(L);
+    bare(L, false);
+    scene.remove(L.group);
+    release(L.key);
+    LIVE.delete(id);
+  }
+  // colliders and floors of all buildings into the walker's lists
+  const MC_ = [],
+    MW_ = [];
+  function setCols() {
+    let nc = 0,
+      nw = 0;
+    for (const L of LIVE.values()) {
+      for (const c of L.B.cols) {
+        if (nc >= MC_.length) {
+          MC_.push(COL.length);
+          COL.push([0, 0, 0, 0, 0, -1, 'gbau', null, null, null]);
+        }
+        const e = COL[MC_[nc++]];
+        e[0] = c[0];
+        e[1] = c[1];
+        e[2] = c[2];
+        e[3] = c[3];
+        e[4] = L.gz + c[4];
+        e[5] = L.gz + c[5];
+        e[9] = L.r;
+      }
+      for (const w of L.B.walks) {
+        if (nw >= MW_.length) {
+          MW_.push(WALK.length);
+          WALK.push([0, 0, 0, 0, -50, 'wood', null, null, undefined, null]);
+        }
+        const e = WALK[MW_[nw++]];
+        e[0] = w[0];
+        e[1] = w[1];
+        e[2] = w[2];
+        e[3] = w[3];
+        e[4] = L.gz + w[4];
+        e[9] = L.r;
+      }
+    }
+    // entries no longer needed: a collider with its top below its bottom, a floor far below the ground and of no size
+    for (let i = nc; i < MC_.length; i++) {
+      const e = COL[MC_[i]];
+      e[0] = e[1] = e[2] = e[3] = 0;
+      e[5] = e[4] - 1;
+      e[9] = null;
+    }
+    for (let i = nw; i < MW_.length; i++) {
+      const e = WALK[MW_[i]];
+      e[0] = e[1] = e[2] = e[3] = 0;
+      e[4] = -50;
+      e[9] = null;
+    }
+    rebuildGrids();
+  }
+  // items: [{ id, typ, x, y, az, o }] – what shall stand; everything else of ours goes
+  function sync(items) {
+    const want = new Map(items.map(it => [it.id, it]));
+    let changed = false;
+    for (const id of [...LIVE.keys()]) {
+      const it = want.get(id),
+        L = LIVE.get(id);
+      if (!it || keyOf(it) !== L.key) {
+        drop(id);
+        changed = true;
+      }
+    }
+    for (const it of items) {
+      const L = LIVE.get(it.id);
+      if (!L) {
+        if (add(it)) changed = true;
+      } else if (L.it.x !== it.x || L.it.y !== it.y || L.it.az !== it.az) {
+        L.it.x = it.x;
+        L.it.y = it.y;
+        L.it.az = it.az;
+        pose(L);
+        makeDoors(L);
+        bare(L, true);
+        changed = true;
+      }
+    }
+    if (changed) {
+      setCols();
+      S.n = LIVE.size;
+      S.tris = 0;
+      for (const L of LIVE.values()) S.tris += L.tris;
+      markDirty(true);
+    }
+    return changed;
+  }
+  // while dragging: only the group follows (doors and colliders when the drag ends – sync)
+  function move(id, x, y, az) {
+    const L = LIVE.get(id);
+    if (!L) return;
+    const keep = L.it;
+    L.it = Object.assign({}, keep, { x, y, az });
+    pose(L);
+    L.it = keep;
+    for (const k of L.doors) if (DOORS[k]) DOORS[k].group.visible = false;
+    markDirty();
+  }
+  const info = id => {
+    const L = LIVE.get(id);
+    return L
+      ? {
+          facts: L.B.facts,
+          foot: L.B.foot,
+          tris: L.tris,
+          doors: L.doors.slice(),
+          gz: L.gz,
+          meshes: L.group.children.length,
+        }
+      : null;
+  };
+  return { S, sync, move, info, mat, LIVE, toSite, rotOf };
+})();
+window.GB3D = GB3D;

@@ -1,0 +1,155 @@
+# feat/gartenbau: the mode „Garten & Bau planen“ (gbau/gb_modus.js). Nothing at the start; the mode with its bar and panel over the plan
+# view; a garden hut chosen in the catalogue and set; its options change plan and 3D garden; walls stop the walker, the door opens; the
+# adviser (boundary, stove, building law); the timber list with a rough cost; the views Plan, 3D, Begehen; undo; the plan survives a
+# reload and stands in the garden without the mode. Pictures in out/gartenbau/ (page pictures *.png with the panel, 3D pictures *.jpg).
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 8965 --serve gartenbau
+import sys, os, time, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+
+port = sys.argv[1]
+OUT = lib.out('gartenbau')
+ck = lib.Checks('gartenbau')
+
+with lib.browser() as b:
+    errs = []
+    pg = lib.page(b, 1280, 760, errs, tier='mittel')
+    lib.boot(pg, port)
+    E = pg.evaluate
+    J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
+
+    def steps(n=6, dt=0.05):
+        for _ in range(n):
+            E(f"GAME.step({dt})")
+
+    def page_shot(name):
+        steps(3)
+        E("GAME.shot()")
+        pg.screenshot(path=os.path.join(OUT, name + '.png'))
+        print('shot', name, flush=True)
+
+    try:
+        E("localStorage.removeItem('pav-gbau-v1')")
+        E("if (!DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true)")
+        lib.settle_light(pg)
+        st = J("({ panel: !!document.getElementById('gbau'), n: GB3D.S.n, on: GBAU.on, scen: !!KERN.scenario('gartenbau'), btn: !!document.getElementById('gbaubtn') })")
+        ck('nothing at the start: no panel, no building, the mode off; the scenario and the menu button are there',
+           not st['panel'] and st['n'] == 0 and not st['on'] and st['scen'] and st['btn'], json.dumps(st))
+        progs0 = E("(GAME.R.info.programs || []).length")
+        E("KERN.scenario('gartenbau').run()")
+        steps(10)
+        time.sleep(1.0)
+        steps(4)
+        st = J("""({ on: GBAU.on, mode: GAME.P.mode, bar: !document.getElementById('gbbar').hidden, panel: !document.getElementById('gbau').hidden,
+          cards: document.querySelectorAll('#gbau .gb-card').length, groups: document.querySelectorAll('#gbau h4').length, kat: document.body.dataset.gbkat,
+          gplanHidden: !document.getElementById('gplan') || getComputedStyle(document.getElementById('gplan')).display === 'none' })""")
+        ck('the mode: bar and panel over the plan view, the catalogue with all types in groups, the plants\' panel out of the way',
+           st['on'] and st['mode'] == 'top' and st['bar'] and st['panel'] and st['cards'] >= 13 and st['groups'] >= 4 and st['kat'] == 'bauten' and st['gplanHidden'], json.dumps(st))
+        page_shot('a_katalog')
+        # choose in the catalogue (a click), set it (API – the tap in the plan goes through world/siteplan.js)
+        E("document.querySelector('#gbau .gb-card[data-arm=laube]').click()")
+        arm = E("GBAU.ui.arm")
+        E("GBAU.arm(null)")
+        a = E("GBAU.add('laube', 4, -30, {})")
+        steps(8)
+        time.sleep(0.4)
+        steps(3)
+        st = J(f"""(() => {{ const i = GB3D.info({a}); return {{ arm: '{arm}', sel: GBAU.ui.sel, tris: i.tris, meshes: i.meshes, doors: i.doors.length, first: i.facts.first,
+          svg: document.querySelectorAll('#topsvg .gb-f').length, door: document.querySelectorAll('#topsvg .gb-door').length, handle: document.querySelectorAll('#topsvg .gb-h').length,
+          name: (document.querySelector('#gbau .gb-selh b') || {{}}).textContent, cols: GAME.COLS ? 0 : 0 }}; }})()""")
+        ck('a garden hut chosen and set: it stands in the 3D garden, its outline, door and turning handle in the plan, its properties in the panel',
+           st['arm'] == 'laube' and st['sel'] == a and st['tris'] > 2000 and st['meshes'] >= 8 and st['doors'] == 1 and st['svg'] == 1 and st['door'] == 1 and st['handle'] == 1 and st['name'] == 'Gartenlaube', json.dumps(st))
+        page_shot('b_plan_laube')
+        # options by clicks in the panel: mono-pitch roof, another colour, the large size, a porch
+        b0 = E("GB3D.S.builds")
+        first0 = st['first']
+        E("document.querySelector('#gbau [data-set=dach][data-v=pult]').click()")
+        E("document.querySelector('#gbau [data-set=farbe][data-v=schwarz]').click()")
+        E("document.querySelector('#gbau [data-gr=\"4,3\"]').click()")
+        E("document.querySelector('#gbau [data-set=veranda][data-v=\"1.8\"]').click()")
+        steps(6)
+        st = J(f"""(() => {{ const it = GBAU.state.items[0], B = GBAU.built(it), i = GB3D.info({a}); return {{ o: it.o, w: B.o.w, d: B.o.d, dach: B.o.dach, farbe: B.o.farbe, ver: B.foot.ver,
+          first: i.facts.first, builds: GB3D.S.builds, ver2: document.querySelectorAll('#topsvg .gb-ver').length }}; }})()""")
+        ck('options change it at once: roof, colour, size, porch – built anew, the porch in the plan',
+           st['dach'] == 'pult' and st['farbe'] == 'schwarz' and st['w'] == 4 and st['d'] == 3 and st['ver'] == 1.8 and st['builds'] >= b0 + 3 and st['ver2'] == 1 and st['first'] != first0, json.dumps(st))
+        # the walker: walls are colliders of the walk grid, the floor a walk surface, the door a door of the walk controller
+        st = J(f"""(() => {{ const it = GBAU.state.items[0], B = GBAU.built(it), r = GB3D.rotOf(it), k = GB3D.info({a}).doors[0], d = DOORS[k];
+          const inside = GB3D.toSite(r, 0, 0), wall = GB3D.toSite(r, B.o.w / 2 - 0.04, 0);
+          return {{ key: k, kind: d && d.kind, t: d && d.t, cols: GB3D.LIVE.get({a}).B.cols.length, walks: GB3D.LIVE.get({a}).B.walks.length,
+            floor: KERN.floor ? KERN.floor(inside[0], inside[1]) : null }}; }})()""")
+        E(f"DOORS['{st['key']}'].target = 1")
+        for i in range(30):
+            steps(2)
+        t1 = E(f"DOORS['{st['key']}'].t")
+        ck('walls, floor and the door are the walker\'s: colliders, walk surfaces, a hinged door that opens',
+           st['kind'] == 'hinge' and st['cols'] >= 8 and st['walks'] >= 2 and t1 > 0.95, json.dumps(st) + ' t ' + str(t1))
+        # the adviser: a sauna 1 m from the east boundary – 3 m (stove), the chimney sweep, building law in the Außenbereich
+        s = E("""(() => { const g = GPLAN.site().boundary; let best = null; for (let i = 0; i < g.length; i++) { const p = g[i], q = g[(i + 1) % g.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+          if (!best || L > best.L) best = { L, p, q }; } const m = [(best.p[0] + best.q[0]) / 2, (best.p[1] + best.q[1]) / 2], n = [-(best.q[1] - best.p[1]) / best.L, (best.q[0] - best.p[0]) / best.L];
+          let c = [m[0] + n[0] * 2.4, m[1] + n[1] * 2.4]; if (!GBREGELN.inP(c, g)) c = [m[0] - n[0] * 2.4, m[1] - n[1] * 2.4]; return GBAU.add('sauna', c[0], c[1], {}); })()""")
+        steps(4)
+        time.sleep(0.4)
+        E("GBAU.recheck()")
+        W = J("GBAU.warnings.map(w => [w.id, w.lvl, w.k])")
+        ks = [w[2] for w in W if w[0] == s]
+        ck('the adviser: 3 m to the boundary with a stove, the chimney sweep, building law for the whole plan',
+           'grenze-3m' in ks and 'ofen' in ks and any(w[2] == 'aussenbereich' and w[0] is None for w in W), json.dumps(W)[:500])
+        E("GBAU.select(0); GBAU.ui.tab = 'hinweise'; GBAU.select(0)")
+        page_shot('c_hinweise')
+        # the timber and material list with a rough cost
+        txt = E("GBAU.listText()")
+        ck('the timber and material list: posts, areas, round timber from one\'s own wood, a rough cost for both buildings',
+           'Pfosten 7/7' in txt and 'Festmeter Rundholz' in txt and 'Saunaofen' in txt and 'Zusammen:' in txt and '€' in txt, txt[:300])
+        E("GBAU.select(0); GBAU.ui.tab = 'listen'; GBAU.select(0)")
+        page_shot('d_liste')
+        # views: from outside, on foot inside, back to the plan
+        E(f"GBAU.select({a}); GBAU.view('3d')")
+        steps(10)
+        time.sleep(0.4)
+        m3 = E("GAME.P.mode")
+        page_shot('e_3d')
+        lib.shot(pg, OUT, 'e_3d_laube')
+        E(f"GBAU.select({s}); GBAU.view('3d')")
+        steps(8)
+        lib.shot(pg, OUT, 'f_3d_sauna')
+        E(f"GBAU.select({a}); GBAU.view('walk')")
+        steps(10)
+        mw = E("GAME.P.mode")
+        lib.shot(pg, OUT, 'g_vor_der_tuer')
+        E(f"""(() => {{ const it = GBAU.state.items.find(i => i.id === {s}), B = GBAU.built(it), r = GB3D.rotOf(it), p = GB3D.toSite(r, 0.3, B.foot.hy - 0.5);
+          GAME.P.x = p[0]; GAME.P.y = p[1]; GAME.P.feet = (KERN.ground(p[0], p[1]) || 0) + 0.25; GAME.P.yaw = (GBREGELN.frontDeg(it) + 180) % 360; GAME.P.pitch = -14; GAME.P.body = GAME.P.yaw;
+          GAME.setView3 && GAME.setView3(false); }})()""")
+        steps(10)
+        time.sleep(0.3)
+        lib.shot(pg, OUT, 'h_in_der_sauna')
+        E("GBAU.view('plan')")
+        steps(6)
+        ck('the views: 3D from outside, on foot, back in the plan', m3 == 'orbit' and mw == 'walk' and E("GAME.P.mode") == 'top', f'{m3} {mw}')
+        # undo, then the plan survives a reload and stands without the mode
+        E(f"GBAU.remove({s})")
+        n1 = E("GBAU.state.items.length")
+        E("GBAU.undo()")
+        steps(3)
+        ck('undo brings a removed building back', n1 == 1 and E("GBAU.state.items.length") == 2 and E("GB3D.S.n") == 2, str(n1))
+        progs1 = E("(GAME.R.info.programs || []).length")
+        print('programs', progs0, '->', progs1, 'draw', J("GB3D.S"), flush=True)
+        E("GBAU.exit()")
+        steps(4)
+        ck('leaving the mode: bar and panel gone, the buildings stay in the garden',
+           E("document.getElementById('gbbar').hidden && document.getElementById('gbau').hidden && !GBAU.on") and E("GB3D.S.n") == 2, '')
+        pg.reload()
+        lib.boot(pg, port)
+        steps(10)
+        for i in range(20):
+            if E("GB3D.S.n") == 2:
+                break
+            steps(4)
+            time.sleep(0.3)
+        st = J("({ n: GB3D.S.n, items: GBAU.state.items.length, on: GBAU.on, panel: !!document.getElementById('gbau') })")
+        ck('after a reload the planned buildings stand in the garden – without the mode, without its panel',
+           st['n'] == 2 and st['items'] == 2 and not st['on'] and not st['panel'], json.dumps(st))
+        E("GBAU.state.items.slice().forEach(i => GBAU.remove(i.id))")
+    except Exception as ex:
+        ck('section ran: gartenbau', False, repr(ex)[:400])
+    ck.errors(errs)
+ck.done()

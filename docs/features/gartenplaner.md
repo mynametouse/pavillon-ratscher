@@ -8,6 +8,9 @@ Meilenstein 1 und die günstigen Teile von Meilenstein 4 (Berater, Gilden-Vorlag
 Zeitraffer, in der Baumschule Kammbach kaufen und die Pflanzen heimbringen (Lieferung, Auto, Anhänger, Tragen), dazu die Aufgabe
 `gplan-kaufen` im Tagebuch.
 
+**Seit 2.12.2026 (V20c):** der Planer ist der Katalog „Pflanzen“ im Modus **„Garten & Bau planen“** (`docs/features/gartenbau.md`: Bauten wie
+Laube, Sauna, Orangerie – setzen, anpassen, begehen, Berater, Holzliste); „Garten planen“ im Menü öffnet ihn weiter allein.
+
 ## Bedienen
 
 - **Menü → Gestalten → „Garten planen“** öffnet die Draufsicht mit dem Planer (rechts; am Telefon hochkant unten als Blatt, „▾“ klappt ein).

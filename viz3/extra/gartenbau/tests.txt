@@ -1,0 +1,2 @@
+# feat/gartenbau: the mode „Garten & Bau planen“ – catalogue, placing, options, 3D, doors, adviser, lists, views, the saved plan (viz3/test/gartenbau.py)
+gartenbau
