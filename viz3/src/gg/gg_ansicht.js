@@ -1,7 +1,7 @@
 // ===================== feat/garten-ansicht 2: Plan · Vogelblick · Zu Fuß as one picture at three heights (GGANSICHT) =====================
 // Falko, 3.12.2026: „diese ganze Menüführung zwischen Draufsicht und Begehen, das muss einfach praktisch und gut sein.“ Until now the
 // garden mode's three views were hard cuts without relation. Here:
-//   GGANSICHT.geh(v, { x, y, fokus, sofort })  v = 'plan' | 'vogel' | 'fuss': a short flight instead of the cut (Tab, Shift+Tab);
+//   GGANSICHT.geh(v, { x, y, fokus, ganz, sofort })  v = 'plan' | 'vogel' | 'fuss': a short flight instead of the cut (Tab, Shift+Tab);
 //       what one looked at stays – the plan over the walker, the Vogelblick round the plan's centre or the chosen thing, on foot before
 //       the chosen thing or where one stood
 //   „hier stehen“      a double click on the ground in the plan or the Vogelblick puts the walker there (never into a building or the water)
@@ -39,13 +39,13 @@ export const GGANSICHT = (() => {
     fl: null, // the flight: { A: the camera it began with, t, T, v, d }
     innen: false, // the view's own camera is being asked (the hook lets it through)
     vor: null, // Vorher: { show: the plants' „im Garten“ before }
-    orbit0: null, // the model view's target as the mode found it; tgt: the one set here last
-    tgt: null,
+    orbit0: null, // the model view's target as the mode found it
     eigen: null, // the side the user turned the Vogelblick to: { az, el }
     soll: null, // the side the last change of view set (to notice a turn by hand)
     gesetzt: null, // what the last change of view set (to notice that the view was moved)
     merke: false,
-    planAlt: null, // the plan's zoom when it was left
+    planAlt: null, // the plan as it was left: { tx, ty, th }; ausPlan: the Vogelblick shown came from it
+    ausPlan: false,
     sel: null, // the selection as last seen, selWeg: the one just lost (a double click's first tap deselects)
     selWeg: null,
     gruppe: null, // the group just set that a view has shown already
@@ -139,6 +139,9 @@ export const GGANSICHT = (() => {
           h: Math.max(0.5, s.h),
           front: null,
           klein: s.h < 2.2,
+          // a tree needs room above it in the picture
+          r: GGAR.clamp(Math.max(s.w, s.h) * 2.2 + 5, 6, 26),
+          el0: 24,
         };
       }
       if (sel.art === 'pavillon') {
@@ -159,8 +162,19 @@ export const GGANSICHT = (() => {
           .buildings.filter(b => b.key === sel.id)
           .flatMap(b => b.foot.map(p => [p[0], p[1], b.h]));
         if (!pts.length) return null;
-        const g = GGAR.rahmen(pts);
-        return { x: g.cx, y: g.cy, z: boden(g.cx, g.cy), gr: Math.max(g.w, g.h), h: pts[0][2], front: null };
+        const g = GGAR.rahmen(pts),
+          gr = Math.max(g.w, g.h);
+        // a building of today with what stands around it
+        return {
+          x: g.cx,
+          y: g.cy,
+          z: boden(g.cx, g.cy),
+          gr,
+          h: pts[0][2],
+          front: null,
+          r: GGAR.clamp(gr * 3 + 8, 16, 34),
+          el0: 22,
+        };
       }
       if (Number.isFinite(sel.x) && Number.isFinite(sel.y))
         return {
@@ -250,14 +264,13 @@ export const GGANSICHT = (() => {
     };
     return L;
   }
-  // what covers the picture at its sides (px): the frame says it (GG.frei), else the old panel and bar are measured
+  // what covers the picture at its sides (px)
   function raender() {
     const G = window.GG;
-    if (G && G.on && typeof G.frei === 'function') {
-      try {
-        const r = G.frei();
-        if (r) return r;
-      } catch (e) {}
+    // the frame's library (left) and properties (right), its bar and lever – as GG.planRahmen measures them
+    if (G && G.on && G.el) {
+      const w = el => (el && !el.hidden && el.offsetWidth ? el.offsetWidth + 24 : 0);
+      return { l: w(G.el.bib), r: w(G.el.eig), t: 72, b: 78 };
     }
     const R = { l: 0, r: 0, t: 12, b: 12 },
       pan = $('gbau'),
@@ -362,7 +375,8 @@ export const GGANSICHT = (() => {
           el: P.el,
         },
         fokus: fokusVon(sel),
-        ort: Number.isFinite(o.x) && Number.isFinite(o.y) ? { x: o.x, y: o.y, yaw: o.yaw } : null,
+        ort: Number.isFinite(o.x) && Number.isFinite(o.y) ? { x: o.x, y: o.y, yaw: o.yaw, r: o.r } : null,
+        ganz: !!o.ganz,
         garten: g,
         W: stage.clientWidth,
         H: stage.clientHeight,
@@ -373,6 +387,7 @@ export const GGANSICHT = (() => {
         eigen: S.eigen,
         kam: { h: pose(P.mode).h },
         planAlt: S.planAlt,
+        planZurueck: S.ausPlan && unberuehrt(),
         unberuehrt: unberuehrt(),
         daheim: P.x > g.x0 - 12 && P.x < g.x1 + 12 && P.y > g.y0 - 12 && P.y < g.y1 + 12,
         start: sp && sp.pos ? { x: sp.pos[0], y: sp.pos[1], yaw: sp.yaw, pitch: sp.pitch } : null,
@@ -391,9 +406,15 @@ export const GGANSICHT = (() => {
       P.tx = Z.tx;
       P.ty = Z.ty;
       P.th = Z.th;
+      // the whole garden: with the frame exactly as the frame frames it
+      if (Z.ganz && rahmenAn() && window.GG.planRahmen) {
+        try {
+          window.GG.planRahmen();
+        } catch (e) {}
+      }
     } else if (Z.mode === 'orbit') {
       if (war !== 'orbit') go('modell');
-      P.tgt = S.tgt = Z.tgt.slice();
+      P.tgt = Z.tgt.slice();
       P.r = Z.r;
       P.az = Z.az;
       P.el = Z.el;
@@ -415,7 +436,7 @@ export const GGANSICHT = (() => {
     }
   }
   // the change of view: v = 'plan' | 'vogel' | 'fuss'; o: { x, y: a place, yaw, fokus: { art, id } | { x, y, gr, h, front } | null,
-  // sofort: a cut }. → true when the view is (or is on its way to) v
+  // ganz: the whole garden (plan, Vogelblick), sofort: a cut }. → true when the view is (or is on its way to) v
   function geh(v, o = {}) {
     const mode = MODE[v];
     if (!mode) return false;
@@ -424,12 +445,15 @@ export const GGANSICHT = (() => {
     applyCam();
     const A = pose(P.mode);
     if (S.fl) A.d = S.fl.d > 0 ? S.fl.d : null;
-    if (P.mode === 'top') S.planAlt = { th: P.th };
+    const von = P.mode;
+    if (von === 'top' && mode !== 'top') S.planAlt = { tx: P.tx, ty: P.ty, th: P.th };
     const K = kontext(o),
       Z = v === 'plan' ? GGAR.zielPlan(K.c) : v === 'vogel' ? GGAR.zielVogel(K.c, K.wahl) : GGAR.zielFuss(K.c, K.platz);
     setze(Z);
     S.gesetzt = null;
     S.merke = true;
+    // the Vogelblick round what the plan showed: going back, the plan is exactly as it was left
+    S.ausPlan = mode === 'orbit' && von === 'top' && !K.c.fokus && !K.c.ort;
     const T = S.on && !o.sofort && !ruhig() ? GGAR.dauer(A, eigeneKamera()) : 0;
     if (T > 0) {
       S.fl = { A, t: 0, T, v, d: A.d };
@@ -528,7 +552,7 @@ export const GGANSICHT = (() => {
     if (far > 1) for (let i = 0; i < 3; i++) g[i] = P.tgt[i] + (g[i] - P.tgt[i]) / far;
     const z = GGAR.zoomZu(P.tgt, P.r, g, Math.exp(e.deltaY * 0.0012), 4, ORBMAX()),
       q = z.r / P.r;
-    P.tgt = S.tgt = z.tgt;
+    P.tgt = z.tgt;
     P.r = z.r;
     // the target's height over the ground changes with the distance – so the ground under the pointer really stays under it
     haltZiel(dz * q);
@@ -629,7 +653,7 @@ export const GGANSICHT = (() => {
   }
   function taste(e) {
     if (!S.on || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-    // with the frame, the frame hands the keys over (GG.taste)
+    // with the frame, the frame has the keys (Tab → GG.ansicht → geh; V through GG.taste)
     if (rahmenAn() && window.GG.taste) return;
     if (tippt() || besetzt()) return;
     const k = e.key;
@@ -846,9 +870,11 @@ export const GGANSICHT = (() => {
   function start() {
     if (S.on) return;
     S.on = true;
-    S.orbit0 = P.tgt.slice();
-    S.tgt = null;
+    // (the mode's own first view may have moved the target already – then the mode has kept the one it found)
+    const t0 = GBAU.ui.tgt0 && GBAU.ui.tgt0.tgt;
+    S.orbit0 = (Array.isArray(t0) ? t0 : P.tgt).slice();
     S.eigen = S.soll = S.gesetzt = S.planAlt = S.selWeg = null;
+    S.ausPlan = false;
     S.sel = auswahl();
     const L = (t, n, f, o) => {
       t.addEventListener(n, f, o);
@@ -894,20 +920,18 @@ export const GGANSICHT = (() => {
     S.zug = null;
     for (const f of S.aus.splice(0)) f();
     document.body.dataset.ggVorher = '';
-    // the model view of the game looks at the pavilion again (unless the mode itself has put its target back already)
-    if (S.orbit0 && P.tgt === S.tgt) P.tgt = S.orbit0;
-    S.orbit0 = S.tgt = null;
+    // the model view of the game looks at the pavilion again
+    if (S.orbit0) P.tgt = S.orbit0;
+    S.orbit0 = null;
     markDirty(true);
   }
   const modus = d => (d && d.on ? start() : rahmenAn() || GBAU.on ? null : stop());
   KERN.on('gbau:modus', modus);
   KERN.on('gg:modus', modus);
-  // the frame (gg/gg_rahmen.js): the keys of the mode and the switch in its top bar
+  // the frame (gg/gg_rahmen.js): it changes the views through geh (GG.ansicht) and handles Tab itself; here the key V and the switch in
+  // its top bar
   (window.GGQ = window.GGQ || []).push(GG => {
-    if (GG.taste) {
-      GG.taste('Tab', e => (weiter(e && e.shiftKey ? -1 : 1), true));
-      GG.taste('v', () => (vorher(), true));
-    }
+    if (GG.taste) GG.taste('v', () => (vorher(), true));
     if (GG.leiste && GG.leiste.knopf)
       GG.leiste.knopf({
         id: 'vorher',
@@ -928,7 +952,11 @@ export const GGANSICHT = (() => {
     richtung: (sel, r) => {
       const F = fokusVon(sel);
       return F
-        ? GGAR.besteRichtung(Object.assign({ el0: F.flach ? 30 : F.klein ? 22 : 16 }, F), r || 9, hindernisse(sel))
+        ? GGAR.besteRichtung(
+            Object.assign({}, F, { el0: F.el0 || (F.flach ? 30 : F.klein ? 22 : 16) }),
+            r || 9,
+            hindernisse(sel)
+          )
         : null;
     },
     platz: (x, y) => {

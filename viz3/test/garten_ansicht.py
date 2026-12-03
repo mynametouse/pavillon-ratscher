@@ -29,24 +29,31 @@ with lib.browser() as b:
         for _ in range(n):
             E(f"GAME.step({dt})")
 
-    def shot(name):
-        if SHOTS:
-            lib.shot(pg, OUT, name)
+    MISS = {'n': 0}
 
-    def page_shot(name):
-        # the page with its UI. The picture is drawn and the graphics card has finished it before the page is photographed (a slow
-        # software renderer otherwise lets the screenshot wait beyond its time limit); a picture that fails does not end the checks
+    def shot(name):
+        # the 3D picture alone (read back from the canvas); a picture that fails never fails a check
         if not SHOTS:
             return
-        steps(2)
-        for attempt in range(2):
-            try:
-                E("GAME.shot(); GAME.R.getContext().finish(); 0")
-                pg.screenshot(path=os.path.join(OUT, name + '.png'), timeout=120000, animations='disabled')
-                print('shot', name, flush=True)
-                return
-            except Exception as ex:
-                print('shot failed', name, repr(ex)[:160], flush=True)
+        try:
+            lib.shot(pg, OUT, name)
+        except Exception as ex:
+            print('shot failed', name, repr(ex)[:160], flush=True)
+
+    def page_shot(name):
+        # the page with its UI – optional (lead, 3.12.: on the runners without a graphics card Page.screenshot runs into its time
+        # limit now and then): 40 s, after two misses no further page pictures, a missing picture never fails a check or a section.
+        # (with V20l this is lib.page_shot; until it is on src the same pattern here)
+        if not SHOTS or MISS['n'] >= 2:
+            return
+        try:
+            steps(2)
+            E("GAME.shot(); GAME.R.getContext().finish(); 0")
+            pg.screenshot(path=os.path.join(OUT, name + '.png'), timeout=40000)
+            print('shot', name, flush=True)
+        except Exception as ex:
+            MISS['n'] += 1
+            print('shot missed', name, repr(ex)[:120].replace('\n', ' '), flush=True)
 
     def land(maxn=60):
         """Step until the flight is over; returns the number of steps of 0.05 s it took."""
@@ -135,18 +142,18 @@ with lib.browser() as b:
     # ---------------- the flight, and its end as after a direct jump ----------------
     def flug():
         # the plan with the whole garden
-        E("GGANSICHT.geh('plan', { sofort: true })")
+        E("GGANSICHT.geh('plan', { sofort: true, ganz: true })")
         steps(3)
         c_plan = J("TA.now()")
         P0 = J("TA.P()")
         ck('the plan shows the whole garden (north at the top, straight down)', P0['mode'] == 'top' and P0['th'] > 85 and abs(c_plan['p'][0] - P0['tx']) < 1e-6 and c_plan['p'][2] > 150, json.dumps(P0))
         page_shot('a_plan')
         # the direct jump to the Vogelblick as the reference
-        E("GGANSICHT.geh('vogel', { sofort: true })")
+        E("GGANSICHT.geh('vogel', { sofort: true, ganz: true })")
         steps(3)
         ref = J("({ cam: TA.now(), P: TA.P(), fl: GGANSICHT.fliegt })")
         ck('a cut on request: the Vogelblick at once, the whole garden', not ref['fl'] and ref['P']['mode'] == 'orbit' and ref['P']['r'] >= 60, json.dumps(ref['P']))
-        E("GGANSICHT.geh('plan', { sofort: true })")
+        E("GGANSICHT.geh('plan', { sofort: true, ganz: true })")
         steps(3)
         back = J("TA.now()")
         ck('back in the same plan', same_cam(back, c_plan), '')
@@ -176,7 +183,7 @@ with lib.browser() as b:
         E(f"GGANSICHT.geh('fuss', {{ x: {FX}, y: {FY}, yaw: 200, sofort: true }})")
         settle()
         ref = J("({ cam: TA.now(), P: TA.P() })")
-        E("GGANSICHT.geh('vogel', { sofort: true, fokus: null })")
+        E("GGANSICHT.geh('vogel', { sofort: true, ganz: true })")
         steps(3)
         E(f"GGANSICHT.geh('fuss', {{ x: {FX}, y: {FY}, yaw: 200 }})")
         k = 0
@@ -246,8 +253,22 @@ with lib.browser() as b:
         land()
         ck('Shift+Tab goes back (on foot → Vogelblick → plan); Tab during a flight flies on to the next view',
            m1 == 'orbit' and m2 == 'top' and m3['mode'] == 'walk' and m3['fl'], json.dumps([m1, m2, m3]))
+        # the plan as it was left: moved and zoomed, to the Vogelblick and back
+        E("GBAU.select(0); GGANSICHT.geh('plan', { sofort: true, x: -3, y: -20 })")
+        steps(3)
+        E("GAME.P.th = 37; GAME.P.tx = -3.4; GAME.P.ty = -19.2")
+        steps(2)
+        pg.keyboard.press('Tab')
+        land()
+        v = J("TA.P()")
+        pg.keyboard.press('Shift+Tab')
+        land()
+        p2 = J("TA.P()")
+        ck('the Vogelblick shows what the plan showed; back, the plan is exactly as it was left',
+           v['mode'] == 'orbit' and abs(v['tgt'][0] + 3.4) < 1e-6 and abs(v['tgt'][1] + 19.2) < 1e-6 and abs(v['r'] - 37 * 0.6) < 1e-6
+           and p2['mode'] == 'top' and abs(p2['th'] - 37) < 1e-9 and abs(p2['tx'] + 3.4) < 1e-9 and abs(p2['ty'] + 19.2) < 1e-9, json.dumps([v['tgt'], v['r'], p2['tx'], p2['ty'], p2['th']]))
         # input waits: the wheel during a flight changes nothing
-        E("GGANSICHT.geh('plan', { sofort: true })")
+        E("GGANSICHT.geh('plan', { sofort: true, ganz: true })")
         steps(3)
         E("GGANSICHT.geh('vogel')")
         steps(2)
@@ -271,7 +292,7 @@ with lib.browser() as b:
     # ---------------- „hier stehen“ ----------------
     def hier():
         panel(False)
-        E("GBAU.select(0); GGANSICHT.geh('plan', { sofort: true })")
+        E("GBAU.select(0); GGANSICHT.geh('plan', { sofort: true, ganz: true })")
         steps(3)
         Pp = J("TA.P()")
         # a free place
@@ -290,7 +311,7 @@ with lib.browser() as b:
         for name, p in (('bungalow', bu), ('pavillon', [2.5, 2]), ('bach', br), ('laube', lau)):
             if not p:
                 continue
-            E("GGANSICHT.geh('plan', { sofort: true })")
+            E("GGANSICHT.geh('plan', { sofort: true, ganz: true })")
             steps(2)
             E(f"GGANSICHT.hier({p[0]}, {p[1]}, {{ sofort: true }})")
             settle(12)
@@ -307,7 +328,7 @@ with lib.browser() as b:
         way = max(math.hypot(w1['x'] - w0['x'], w1['y'] - w0['y']), math.hypot(w2['x'] - w1['x'], w2['y'] - w1['y']))
         ck('from there one walks on (not caught in a wall)', way > 0.8, '%.2f m in a second' % way)
         # a real double click in the plan
-        E("GGANSICHT.geh('plan', { sofort: true })")
+        E("GGANSICHT.geh('plan', { sofort: true, ganz: true })")
         steps(4)
         E("GBAU.select(%d)" % SAU)
         steps(2)
@@ -327,7 +348,7 @@ with lib.browser() as b:
            st['fl'] and st['mode'] == 'walk' and math.hypot(Pn['x'] - w['x'], Pn['y'] - w['y']) < 0.1 and math.hypot(g[0] + 3, g[1] + 31) < 0.5 and w['d'] < 2 and dy < 2 and st['sel'] == SAU, json.dumps({'st': st, 'P': Pn, 'want': want_yaw, 'g': g, 'w': w}))
         page_shot('h_hier_stehen')
         # a double click in the Vogelblick: on the ground → there, looking the way the camera looked; on a thing → close to it
-        E("GBAU.select(0); GGANSICHT.geh('vogel', { sofort: true })")
+        E("GBAU.select(0); GGANSICHT.geh('vogel', { sofort: true, ganz: true })")
         steps(4)
         cam_h = E("(GAME.P.az + 180) % 360")
         px = J("TA.scr(-5, 3)")
@@ -341,7 +362,7 @@ with lib.browser() as b:
         Pn = J("TA.P()")
         ck('a double click on the ground in the Vogelblick: the walker stands there, looking the way the camera looked',
            st['fl'] and st['mode'] == 'walk' and math.hypot(Pn['x'] - w['x'], Pn['y'] - w['y']) < 0.4 and w['d'] < 2 and abs((Pn['yaw'] - cam_h + 180) % 360 - 180) < 1, json.dumps({'P': Pn, 'g': g, 'w': w, 'h': cam_h, 'px': px}))
-        E("GGANSICHT.geh('vogel', { sofort: true, fokus: null })")
+        E("GGANSICHT.geh('vogel', { sofort: true, ganz: true })")
         steps(4)
         lp = J(f"TA.scr(TA.it({LAU}).x, TA.it({LAU}).y, 1.6)")
         pg.mouse.dblclick(lp[0], lp[1])
@@ -359,7 +380,7 @@ with lib.browser() as b:
 
     # ---------------- the small plan on foot ----------------
     def mini():
-        E("GBAU.select(0); GGANSICHT.geh('plan', { sofort: true })")
+        E("GBAU.select(0); GGANSICHT.geh('plan', { sofort: true, ganz: true })")
         steps(3)
         h_plan = E("document.getElementById('gg-ansicht-mini').hidden")
         E("GGANSICHT.geh('fuss', { x: -2, y: -15, yaw: 200 })")
@@ -418,7 +439,7 @@ with lib.browser() as b:
     # ---------------- the Vogelblick ----------------
     def vogel():
         panel(False)
-        E("GBAU.select(0); GGANSICHT.geh('vogel', { sofort: true, fokus: null })")
+        E("GBAU.select(0); GGANSICHT.geh('vogel', { sofort: true, ganz: true })")
         steps(3)
         # the sauna stands behind the apple tree: the usual side looks into its crown
         R = J(f"GGANSICHT.richtung({{ art: 'bau', id: {SAU} }}, 9)")
@@ -438,7 +459,7 @@ with lib.browser() as b:
         R2 = J(f"GGANSICHT.richtung({{ art: 'bau', id: {LAU} }}, 9)")
         print('laube', json.dumps({'chosen': [R2['az'], R2['el'], R2['frei']], 'liste': R2['liste'][:5]}), flush=True)
         # the wheel zooms towards the pointer: the ground under the pointer stays
-        E("GBAU.select(0); GGANSICHT.geh('vogel', { sofort: true, fokus: null })")
+        E("GBAU.select(0); GGANSICHT.geh('vogel', { sofort: true, ganz: true })")
         steps(3)
         px = [560, 420]
         g0 = J(f"TA.gnd({px[0]}, {px[1]})")
@@ -457,7 +478,7 @@ with lib.browser() as b:
         Pn = J("TA.P()")
         ck('never under the ground, never closer than four metres', Pn['r'] >= 4 - 1e-9 and c['p'][2] > E(f"KERN.ground({c['p'][0]}, {c['p'][1]})") + 0.3 and Pn['tgt'][2] >= E(f"KERN.ground({Pn['tgt'][0]}, {Pn['tgt'][1]})") + 0.29, json.dumps(Pn))
         # the right button moves the view, the left one turns it
-        E("GGANSICHT.geh('vogel', { sofort: true, fokus: null })")
+        E("GGANSICHT.geh('vogel', { sofort: true, ganz: true })")
         steps(3)
         P0 = J("TA.P()")
         a = [500, 420]
@@ -511,7 +532,7 @@ with lib.browser() as b:
         E(f"GAME.P.x = {Pn['x']}; GAME.P.y = {Pn['y']}; GAME.P.feet = {Pn['feet']}")
         steps(3)
         # in the plan the outlines go too
-        E("GGANSICHT.geh('plan', { sofort: true })")
+        E("GGANSICHT.geh('plan', { sofort: true, ganz: true })")
         steps(4)
         o = J("({ n: document.querySelectorAll('#topsvg .gb-f').length, shown: [...document.querySelectorAll('#topsvg .gb-f, #topsvg .gp-c')].filter(e => getComputedStyle(e).display !== 'none').length })")
         ck('in the plan the outlines of what is planned go too', o['n'] >= N and o['shown'] == 0, json.dumps(o))
@@ -522,7 +543,7 @@ with lib.browser() as b:
         ck('„Nachher“: everything is back exactly – the same groups in the same places, the same walls and floors, the doors, the plants',
            a['n'] == b['n'] and a['col'] == b['col'] and a['doors'] == b['doors'] and a['mats'] == b['mats'] and a['show'] and not a['an'] and a['flag'] == '' and not a['schild'] and a['vis'] >= 1, json.dumps({k: a[k] for k in ('n', 'show', 'an', 'vis')}))
         # the key V; a change of the plan ends „Vorher“
-        E("GGANSICHT.geh('vogel', { sofort: true, fokus: null })")
+        E("GGANSICHT.geh('vogel', { sofort: true, ganz: true })")
         steps(3)
         pg.keyboard.press('v')
         k1 = J("({ an: GGANSICHT.vorherAn, n: GGANSICHT.gruppen() })")
@@ -541,7 +562,7 @@ with lib.browser() as b:
 
     # ---------------- reduced motion ----------------
     def ruhig():
-        E("GBAU.select(0); GGANSICHT.geh('plan', { sofort: true })")
+        E("GBAU.select(0); GGANSICHT.geh('plan', { sofort: true, ganz: true })")
         steps(3)
         pg.emulate_media(reduced_motion='reduce')
         n0 = J("GGANSICHT.S.n")
@@ -567,7 +588,7 @@ with lib.browser() as b:
           const t3 = performance.now(); for (let i = 0; i < 50; i++) GAME.step(0.025); const d = (performance.now() - t3) / 50;
           return {{ richtung_ms: +a.toFixed(3), platz_ms: +b.toFixed(3), schritt_mit_mini_ms: +c.toFixed(2), schritt_ms: +d.toFixed(2), progs: (GAME.R.info.programs || []).length, calls: GAME.R.info.render.calls }}; }})()""")
         print('cost', json.dumps(cost), 'programs at start', progs0, flush=True)
-        E("GGANSICHT.geh('vogel', { sofort: true, fokus: null }); GGANSICHT.vorher(true)")
+        E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); GGANSICHT.vorher(true)")
         steps(3)
         E("GBAU.exit()")
         steps(6)
@@ -583,7 +604,7 @@ with lib.browser() as b:
         # and the mode again
         E("KERN.scenario('gartenbau').run()")
         steps(8)
-        E("GGANSICHT.geh('plan', { sofort: true })")
+        E("GGANSICHT.geh('plan', { sofort: true, ganz: true })")
         steps(3)
         E("GGANSICHT.geh('vogel')")
         f = E("GGANSICHT.fliegt")

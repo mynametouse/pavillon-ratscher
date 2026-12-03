@@ -136,6 +136,27 @@ test('what one looked at stays: plan → Vogelblick round the same point keeps i
   assert.ok(worst < 9, 'walker within 9° of the middle, worst ' + worst.toFixed(1));
 });
 
+test('lifting off, the camera rises over the walker like a lift and turns north only high up; landing is the same way back', () => {
+  const W = fuss(6, 12, 140),
+    Pl = plan(6, 12, 56);
+  let far = 0;
+  for (let i = 0; i <= 40; i++) {
+    const q = G.flug(W, Pl, i / 40);
+    far = Math.max(far, Math.hypot(q.p[0] - 6, q.p[1] - 12));
+  }
+  assert.ok(far < 4.5, 'never more than 4.5 m beside the walker (it starts 3.3 m behind): ' + far.toFixed(2));
+  const half = G.flug(W, Pl, 0.5);
+  assert.ok(Math.abs(G.wrap(half.h - 140)) < 45 && half.n < -70, 'half way up it looks down steeply and has turned little: ' + half.h.toFixed(0) + '° / ' + half.n.toFixed(0) + '°');
+  const down = G.flug(Pl, W, 0.5);
+  assert.ok(Math.abs(G.wrap(down.h - 140)) < 45, 'landing, the plan turns to the walker\'s view first: ' + down.h.toFixed(0) + '°');
+  // the way down is the way up, backwards
+  for (const s of [0.2, 0.5, 0.8]) {
+    const a = G.flug(W, Pl, s),
+      b = G.flug(Pl, W, 1 - s);
+    assert.ok(len(sub(a.p, b.p)) < 1e-6 && Math.abs(G.wrap(a.h - b.h)) < 1e-6 && near(a.n, b.n, 1e-6), 'same path at ' + s);
+  }
+});
+
 test('on the way the camera stays above the ground; from one place on foot to another it hops over what stands between', () => {
   const hill = (x, y) => 30 * Math.exp(-((x - 20) ** 2 + y ** 2) / 200),
     A = fuss(0, 0, 90),
@@ -162,28 +183,50 @@ test('the plan: over the walker, round what the Vogelblick looked at, the whole 
   const c0 = { garten: GARTEN, W: 1280, H: 760, rand: { l: 0, r: 400, t: 60, b: 70 }, orbmax: 420, topmax: 9000 };
   const g = G.planGanz(GARTEN, 1280, 760, c0.rand),
     mpp = g.th / 760;
-  assert.ok(GARTEN.h <= (760 - 130) * mpp + 1e-9 && GARTEN.w <= (1280 - 400) * mpp + 1e-9, 'the whole garden fits beside the panels');
+  assert.ok(GARTEN.h + 4 <= (760 - 130) * mpp + 1e-9 && GARTEN.w + 4 <= (1280 - 400) * mpp + 1e-9, 'the whole garden with two metres round it fits beside the panels');
+  // as the frame frames it (gg_rahmen.js planRahmen): 4 % more than needed, never more than 168 m
+  assert.ok(near(mpp, ((GARTEN.h + 4) / 630) * 1.04, 1e-12) && near(G.planGanz(GARTEN, 1280, 300, { t: 100, b: 100 }).th, 168, 1e-9));
   // its middle sits in the middle of the free part of the picture
   assert.ok(near(g.tx + ((1280 - 400) / 2 - 640) * mpp, GARTEN.cx, 1e-9) && near(g.ty - ((60 + 760 - 70) / 2 - 380) * mpp, GARTEN.cy, 1e-9));
-  const P = { x: 6, y: 12, feet: 0, yaw: 140, pitch: -3, tx: 0, ty: 0, th: 100, tgt: [2, -3, 1], r: 62, az: 225, el: 30 };
-  const w = G.zielPlan({ ...c0, von: 'walk', P, planAlt: { th: 100 } });
+  const P = { x: 6, y: 12, feet: 0, yaw: 140, pitch: -3, tx: 0, ty: 0, th: 100, tgt: [2, -3, 1], r: 68, az: 250, el: 38 };
+  const w = G.zielPlan({ ...c0, von: 'walk', P, planAlt: { tx: 1, ty: 2, th: 100 } });
   assert.deepEqual([w.mode, w.tx, w.ty], ['top', 6, 12]);
   assert.ok(w.th >= 30 && w.th <= 64, 'over the walker, near enough to see what is around: ' + w.th);
-  assert.equal(G.zielPlan({ ...c0, von: 'walk', P, planAlt: { th: 22 } }).th, 30);
+  assert.equal(G.zielPlan({ ...c0, von: 'walk', P, planAlt: { tx: 1, ty: 2, th: 22 } }).th, 30);
+  // the Vogelblick came from the plan and was not moved: the plan is exactly as it was left – unless a thing is looked at
+  const Pz = { ...P, tgt: [-3, -20, 1], r: 24 },
+    back = G.zielPlan({ ...c0, von: 'orbit', P: Pz, planAlt: { tx: -3.2, ty: -19.5, th: 41 }, planZurueck: true });
+  assert.deepEqual([back.tx, back.ty, back.th, back.zurueck], [-3.2, -19.5, 41, true]);
+  assert.deepEqual(
+    [G.zielPlan({ ...c0, von: 'orbit', P: Pz, planAlt: { tx: -3.2, ty: -19.5, th: 41 }, planZurueck: false }).tx, G.zielPlan({ ...c0, von: 'orbit', P: Pz, planAlt: { tx: -3.2, ty: -19.5, th: 41 }, planZurueck: true, fokus: { x: 1, y: 1 } }).tx],
+    [-3, -3]
+  );
   assert.equal(G.zielPlan({ ...c0, von: 'orbit', P }).ganz, true);
   const cl = G.zielPlan({ ...c0, von: 'orbit', P: { ...P, tgt: [8, -29, 1], r: 12 } });
   assert.deepEqual([cl.tx, cl.ty, cl.th], [8, -29, 20]);
   assert.equal(G.zielPlan({ ...c0, von: 'top', P }).ganz, true);
-  assert.deepEqual([G.zielPlan({ ...c0, von: 'top', P, ort: { x: 3, y: 4 } }).tx, G.zielPlan({ ...c0, von: 'top', P, ort: { x: 3, y: 4 } }).ty], [3, 4]);
+  // asked for outright: the whole garden from wherever
+  assert.equal(G.zielPlan({ ...c0, von: 'walk', P, ganz: true }).ganz, true);
+  assert.equal(G.zielVogel({ ...c0, von: 'walk', P, ganz: true, fokus: { x: 1, y: 1, z: 0, gr: 3, h: 3, front: 0 }, boden: () => 0 }).r, 68);
+  // a place asked for: there, close enough to work (44 m at most)
+  const at = G.zielPlan({ ...c0, von: 'top', P, ort: { x: 3, y: 4 } });
+  assert.deepEqual([at.tx, at.ty, at.th], [3, 4, 44]);
+  assert.equal(G.zielPlan({ ...c0, von: 'top', P, ort: { x: 3, y: 4 }, planAlt: { tx: 0, ty: 0, th: 25 } }).th, 25);
 });
 
 test('the Vogelblick: the whole garden at first, round the plan\'s centre, over the walker, a chosen thing from the chosen side', () => {
   const c0 = { garten: GARTEN, W: 1280, H: 760, rand: {}, orbmax: 420, topmax: 9000, boden: () => 0.5 };
   const P = { x: 6, y: 12, feet: 0.2, yaw: 140, pitch: -3, tx: 4, ty: -20, th: 30, tgt: [2, -3, 1], r: 30, az: 100, el: 20 };
   const whole = G.zielVogel({ ...c0, von: 'top', P: { ...P, th: G.planGanz(GARTEN, 1280, 760, {}).th } });
-  assert.ok(whole.ganz && near(whole.tgt[0], GARTEN.cx) && near(whole.tgt[1], GARTEN.cy) && whole.r === 62 && whole.tgt[2] === 1.5);
-  assert.equal(G.zielVogel({ ...c0, orbmax: 70, von: 'orbit', P }).r, 62);
+  assert.ok(whole.ganz && near(whole.tgt[0], GARTEN.cx) && near(whole.tgt[1], GARTEN.cy) && whole.r === 68 && whole.tgt[2] === 1.5);
+  // from west-south-west, 38° high – as the frame shows the whole garden
+  assert.deepEqual([whole.az, whole.el], [250, 38]);
+  assert.equal(G.zielVogel({ ...c0, orbmax: 70, von: 'orbit', P }).r, 68);
   assert.equal(G.zielVogel({ ...c0, orbmax: 50, von: 'orbit', P }).r, 50);
+  // a place asked for, with or without a distance
+  const pl = G.zielVogel({ ...c0, von: 'top', P, ort: { x: 7, y: -9 } }),
+    pr = G.zielVogel({ ...c0, von: 'top', P, ort: { x: 7, y: -9, r: 12 } });
+  assert.deepEqual([pl.tgt, pl.r, pl.el, pr.r], [[7, -9, 1.5], 22, 26, 12]);
   const zo = G.zielVogel({ ...c0, von: 'top', P });
   assert.deepEqual([zo.tgt[0], zo.tgt[1], zo.r], [4, -20, 18]);
   // what the user turned the view to is kept
@@ -197,6 +240,9 @@ test('the Vogelblick: the whole garden at first, round the plan\'s centre, over 
   assert.deepEqual([t.tgt[0], t.tgt[1], t.az, t.el], [8, -29, 250, 28]);
   assert.ok(near(t.r, 9) && near(asked.r, 9) && asked.d.el0 === 16 && near(t.tgt[2], 0.5 + 1.2));
   assert.equal(G.zielVogel({ ...c0, von: 'top', P, fokus: { ...F, gr: 6 } }).r, 6 * 2.6);
+  // a thing that says how it wants to be seen (a tree, a building of today)
+  const tree = G.zielVogel({ ...c0, von: 'top', P, fokus: { ...F, front: null, r: 16, el0: 24 } }, d => ({ az: 225, el: d.el0 }));
+  assert.deepEqual([tree.r, tree.el], [16, 24]);
   assert.equal(G.zielVogel({ ...c0, von: 'top', P, fokus: F }).az, 208);
   const small = G.zielVogel({ ...c0, von: 'top', P, fokus: { ...F, gr: 1.6, h: 0.9, klein: true } }, d => ({ az: d.front + 28, el: d.el0 }));
   assert.deepEqual([small.r, small.el, small.az], [5.5, 22, 208]);

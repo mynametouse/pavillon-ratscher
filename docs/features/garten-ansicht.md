@@ -6,16 +6,22 @@ drei Ansichten des Gartenmodus harte Schnitte ohne Bezug; „Von außen ansehen�
 
 ## Was es tut
 
-- **Ein Flug statt eines Schnitts** – `GGANSICHT.geh('plan' | 'vogel' | 'fuss', { x, y, fokus, sofort })`: von der Kamera, die gerade
-  ist, in 0,4 bis 0,85 s (meist 0,7 s) zur Kamera der neuen Ansicht. Was man ansah, bleibt in der Bildmitte. **Tab** geht Plan →
-  Vogelblick → Zu Fuß → Plan, **Umschalt+Tab** zurück; ein zweites Tab im Flug fliegt von dort weiter. Während des Flugs warten Rad und
-  Maustasten. Wer im Betriebssystem „Bewegung reduzieren“ eingestellt hat (oder `sofort: true`), bekommt den Schnitt.
+- **Ein Flug statt eines Schnitts** – `GGANSICHT.geh('plan' | 'vogel' | 'fuss', { x, y, yaw, r, fokus, ganz, sofort })`: von der
+  Kamera, die gerade ist, in 0,4 bis 0,85 s (meist 0,7 s) zur Kamera der neuen Ansicht. Was man ansah, bleibt in der Bildmitte. **Tab**
+  geht Plan → Vogelblick → Zu Fuß → Plan, **Umschalt+Tab** zurück; ein zweites Tab im Flug fliegt von dort weiter. Während des Flugs
+  warten Rad und Maustasten. Wer im Betriebssystem „Bewegung reduzieren“ eingestellt hat (oder `sofort: true`), bekommt den Schnitt.
+  Der Rahmen ruft `geh` über `GG.ansicht(v, opt)` – `opt` mit `{ x, y, yaw, r, ganz }` geht unverändert durch.
 - **Wohin jede Ansicht geht**
   - **Plan**: von zu Fuß **genau über der Figur** (Bildhöhe 30–64 m: man sieht, was um einen herum ist; ein roter Punkt mit
-    Blickkegel zeigt, wo die Figur steht); aus dem Vogelblick um das, was er zeigte; aus dem Vogelblick des ganzen Gartens der ganze Garten.
-  - **Vogelblick**: zuerst und aus dem Plan des ganzen Gartens **der ganze Garten** (Abstand 62 m, 30° hoch, von Südwesten); aus einem
-    herangeholten Plan um dessen Mitte; von zu Fuß über der Figur in ihrer Blickrichtung; **ein gewähltes Ding von der Seite mit der
-    freiesten Sicht** (siehe unten). Wer den Vogelblick selbst gedreht hat, behält seine Seite für das nächste Mal.
+    Blickkegel zeigt, wo die Figur steht); aus dem Vogelblick, der aus dem Plan kam und nicht verschoben wurde, **genau so, wie der Plan
+    verlassen wurde** (Mitte und Zoom); sonst um das, was der Vogelblick zeigt; `ganz: true`, der Hebel auf „Plan“ im Plan und der
+    Vogelblick des ganzen Gartens: der ganze Garten (mit dem Rahmen über `GG.planRahmen()`, sonst dieselbe Rechnung); `x, y`: dort,
+    höchstens 44 m Bildhöhe.
+  - **Vogelblick**: `ganz: true`, zuerst und aus dem Plan des ganzen Gartens **der ganze Garten** (68 m Abstand, 38° hoch, von
+    Westsüdwest – die Werte des Rahmens); aus einem herangeholten Plan um dessen Mitte; von zu Fuß über der Figur in ihrer
+    Blickrichtung; `x, y` (und `r`): dieser Ort aus 22 m (bzw. `r`), 26° hoch; **ein gewähltes Ding von der Seite mit der freiesten
+    Sicht** (siehe unten; eine Pflanze und ein Gebäude von heute aus etwas mehr Abstand). Wer den Vogelblick selbst gedreht hat,
+    behält seine Seite für das nächste Mal.
   - **Zu Fuß**: ein gewähltes Gebäude: 3,2 m **vor seiner Tür**, den Blick darauf (wie bisher `GBAU.view('walk')`); ein anderes gewähltes
     Ding: sechs bis neun Meter vor seiner Front; nichts gewählt und die Ansicht nicht verschoben: **dort, wo die Figur stand**, mit
     ihrem Blick (Tab – Tab – Tab führt also wieder an denselben Platz); die Ansicht verschoben: sechs bis neun Meter vor dem, was sie
@@ -51,9 +57,15 @@ drei Ansichten des Gartenmodus harte Schnitte ohne Bezug; „Von außen ansehen�
    kurzer); der Horizont bleibt waagerecht. Beim Abheben steigt die Kamera wie ein Aufzug über der Figur; der Plan dreht sich erst oben
    nach Norden (dort ist Drehen nur ein Drehen des Bilds), beim Landen zuerst.
 3. **Plan über der Figur, nicht der ganze Garten.** „Tab hebt genau über der Figur ab“ (Konzept) – die Bildhöhe ist die zuletzt im
-   Plan benutzte, begrenzt auf 30–64 m. Wer danach wieder zu Fuß geht, steht, wo er stand.
-4. **Der ganze Garten im Vogelblick von Südwesten** (Azimut 225°, wie bisher die Modellansicht), 62 m Abstand statt 46 (der Garten ist
-   86 m lang und passte nicht ins Bild).
+   Plan benutzte, begrenzt auf 30–64 m. Wer danach wieder zu Fuß geht, steht, wo er stand. **Die beiden Gedächtnisse des Rahmens
+   liegen damit hier** (Lead, 3.12. 13:30): der Plan, wie er verlassen wurde (`S.planAlt` – genau wiederhergestellt, wenn man aus dem
+   unverschobenen Vogelblick zurückkommt; sein Zoom gilt auch für „über der Figur“), und der Platz der Figur (er steht in `P.x`,
+   `P.y`, `P.yaw` – die Wege des Spiels in Plan und Vogelblick fassen sie nicht an; `geh` liest sie, bevor `go('garten')` sie
+   überschreibt). Der Rückfall des Rahmens stellt den Plan immer wieder her, wie er war, und die Figur immer dorthin, wo sie stand; hier
+   gilt zuerst „was man ansah, bleibt“ (Auftrag): nur wenn die Ansicht nicht verschoben und nichts gewählt wurde, kommen Plan und Figur
+   genau zurück.
+4. **Der ganze Garten im Vogelblick wie im Rahmen**: von Westsüdwest (250°), 38° hoch, 68 m – die Werte aus `gg_rahmen.js` (`GANZ`),
+   damit es mit und ohne dieses Modul gleich aussieht; alles andere im Vogelblick ohne Front von Südwesten (225°, wie die Modellansicht).
 5. **Die Seite mit der freiesten Sicht** ist eine reine Funktion (`GGAR.besteRichtung`): fünfzehn Kandidaten – Front ± 28°, ± 70°,
    Rückseite; je in der üblichen Höhe (16°, kleine Dinge 22°, Flächen 30°), dann 28° und 35° – gegen die Bäume von heute (Kronen als
    Ellipsoide), die Gebäude von heute und das übrige Geplante (Grundrisse bis zu ihrer Höhe). Sieben Sichtlinien je Kandidat (Mitte,
@@ -221,13 +233,14 @@ css/gg_ansicht.css
 
 ### Rahmen `GG`
 
-- Angemeldet über `GGQ`: `GG.taste('Tab', fn)` (fn bekommt, wenn der Rahmen es übergibt, das Ereignis – Umschalt geht zurück),
-  `GG.taste('v', fn)`, `GG.leiste.knopf({ id: 'vorher', order: 40, html, klick, an })`. Solange `GG.on` und `GG.taste` da sind, hört
-  mein eigener Tastenhörer weg; ohne Rahmen (alte Oberfläche, Tests) nimmt er Tab und V selbst (nicht in Eingabefeldern, nicht bei
-  offenem Menü oder offener Modus-Wahl).
-- Gelesen wird `GG.sel` / `GG.waehle` / `GG.armiert` / `GG.neu`, sonst `GBAU.ui.sel`, `GBAU.select`, `GBAU.ui.arm`.
-- **Wunsch**: `GG.frei()` → `{ l, r, t, b }` in px – was die Bibliothek, die Eigenschaften, die Leiste und der Hebel vom Bild verdecken.
-  Damit rahmt „der ganze Garten im Plan“ richtig ein (heute messe ich `#gbau` und `#gbbar`).
+- Angemeldet über `GGQ`: `GG.taste('v', fn)` und `GG.leiste.knopf({ id: 'vorher', order: 40, html, klick, an })`. **Tab binde ich
+  unter `GG` nicht** – der Rahmen nimmt Tab und Umschalt+Tab selbst und ruft `GG.ansicht` → `GGANSICHT.geh`. Solange `GG.on` und
+  `GG.taste` da sind, hört mein eigener Tastenhörer ganz weg; ohne Rahmen (alte Oberfläche, Tests) nimmt er Tab und V selbst (nicht
+  in Eingabefeldern, nicht bei offenem Menü oder offener Modus-Wahl).
+- Gelesen wird `GG.sel` / `GG.waehle` / `GG.armiert` / `GG.neu` / `GG.el.bib` und `GG.el.eig` (was das Bild verdeckt, wie
+  `planRahmen`) / `GG.planRahmen()` (der ganze Garten im Plan), sonst `GBAU.ui.sel`, `GBAU.select`, `GBAU.ui.arm`, `#gbau`, `#gbbar`.
+- `GG.ansicht` merkt sich vor dem Durchreichen weiter `G.fuss` und `G.plan` – mit diesem Modul liest sie niemand mehr (siehe
+  Entscheidung 3); das kann bleiben oder weg.
 - Der kleine Plan sitzt bei `left: var(--gg-mini-left, 14px); top: var(--gg-mini-top, 14px)`; das Schild „Vorher“ oben in der Mitte
   (`.gg-ansicht-vorher`, `top: 14px`) – liegt dort die Leiste des Rahmens, bitte per CSS versetzen oder das Schild ausblenden, wenn der
   Knopf „Vorher | Nachher“ in der Leiste den Zustand zeigt.

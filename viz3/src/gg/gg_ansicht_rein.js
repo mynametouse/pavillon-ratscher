@@ -148,29 +148,40 @@ export const GGAR = (() => {
   // its centre and the height of the picture in metres (P.tx, P.ty, P.th)
   function planGanz(g, W, H, rand) {
     const R = Object.assign({ l: 0, r: 0, t: 0, b: 0 }, rand || {}),
-      mpp = Math.max(g.h / Math.max(80, H - R.t - R.b), g.w / Math.max(80, W - R.l - R.r)) * 1.06;
+      mpp = Math.min(
+        Math.max((g.h + 4) / Math.max(160, H - R.t - R.b), (g.w + 4) / Math.max(160, W - R.l - R.r)) * 1.04,
+        168 / Math.max(1, H)
+      );
     return { tx: g.cx + ((R.r - R.l) / 2) * mpp, ty: g.cy + ((R.t - R.b) / 2) * mpp, th: mpp * H };
   }
-  const R_GANZ = 62;
+  // the whole garden in the Vogelblick: from west-south-west, 38° high, 68 m away (as the frame's GG.ansicht('vogel', { ganz }) shows it)
+  const R_GANZ = 68,
+    EL_GANZ = 38,
+    AZ_GANZ = 250;
   // What a view is asked to show (c):
   //   von     the view of now: 'top' | 'orbit' | 'walk'
   //   P       { x, y, feet, yaw, pitch, tx, ty, th, tgt: [x, y, z], r, az, el } – the walker, the plan, the Vogelblick as they are
   //   fokus   the thing to look at or null: { x, y, z: ground, gr: its largest side, h, front: where its front looks or null, klein,
-  //           flach, vor: { x, y } the spot before its door, fest: { tgt, r, az, el } a fixed Vogelblick (the pavilion) }
-  //   ort     { x, y, yaw } an explicit place („hier stehen“, a click in the small plan) or null
+  //           flach, r, el0: distance and height of its Vogelblick when not by its size, vor: { x, y } the spot before its door,
+  //           fest: { tgt, r, az, el } a fixed Vogelblick (the pavilion) }
+  //   ort     { x, y, yaw, r } an explicit place („hier stehen“, a click in the small plan; r: the Vogelblick's distance) or null
   //   garten  rahmen(boundary);  W, H, rand  the picture and what covers it;  orbmax, topmax  the limits of the game's cameras
   //   boden(x, y) → height of the ground;  eigen: { az, el } the side the user turned the Vogelblick to, or null
-  //   kam: { h } the heading of the camera of now;  planAlt: { th } the plan's zoom when it was left
+  //   kam: { h } the heading of the camera of now;  planAlt: { tx, ty, th } the plan as it was left;
+  //   planZurueck: the Vogelblick came from that plan and was not moved since – the plan comes back exactly as it was left
   //   unberuehrt: the view still shows what the last change set;  start: { x, y, yaw, pitch } the garden's usual place to begin;
-  //   daheim: the walker stands where one can go back to (in or next to the garden)
+  //   daheim: the walker stands where one can go back to (in or next to the garden);  ganz: the whole garden is asked for
   // the plan: over the walker, else around what the Vogelblick looked at; the whole garden from a Vogelblick of the whole garden
   function zielPlan(c) {
     const P = c.P,
       G = planGanz(c.garten, c.W, c.H, c.rand),
       lim = th => clamp(th, 16, Math.min(c.topmax || 170, 170)),
       alt = c.planAlt && c.planAlt.th > 0 ? c.planAlt.th : 0;
-    if (c.ort) return { mode: 'top', tx: c.ort.x, ty: c.ort.y, th: lim(alt ? Math.min(alt, 64) : 48) };
+    if (c.ganz) return { mode: 'top', tx: G.tx, ty: G.ty, th: G.th, ganz: true };
+    if (c.ort) return { mode: 'top', tx: c.ort.x, ty: c.ort.y, th: lim(alt ? Math.min(alt, 44) : 44) };
     if (c.von === 'walk') return { mode: 'top', tx: P.x, ty: P.y, th: clamp(alt || 56, 30, 64) };
+    if (c.von === 'orbit' && c.planZurueck && alt && !c.fokus)
+      return { mode: 'top', tx: c.planAlt.tx, ty: c.planAlt.ty, th: alt, zurueck: true };
     if (c.von === 'orbit') {
       const far = P.r >= 0.85 * Math.min(c.orbmax, R_GANZ),
         mid = Math.hypot(P.tgt[0] - c.garten.cx, P.tgt[1] - c.garten.cy) < 14;
@@ -190,10 +201,19 @@ export const GGAR = (() => {
       },
       eig = c.eigen || {},
       rmax = Math.max(8, c.orbmax || 70);
+    const ganz = () => ({
+      mode: 'orbit',
+      tgt: [g.cx, g.cy, z(g.cx, g.cy) + 1],
+      r: Math.min(rmax, R_GANZ),
+      az: norm(eig.az ?? AZ_GANZ),
+      el: eig.el ?? EL_GANZ,
+      ganz: true,
+    });
+    if (c.ganz) return ganz();
     if (F && F.fest) return Object.assign({ mode: 'orbit' }, F.fest, { tgt: F.fest.tgt.slice() });
     if (F) {
-      const r = clamp(Math.max(F.klein ? 5.5 : 9, F.gr * 2.6), 4, rmax),
-        el0 = F.flach ? 30 : F.klein ? 22 : 16,
+      const r = clamp(F.r > 0 ? F.r : Math.max(F.klein ? 5.5 : 9, F.gr * 2.6), 4, rmax),
+        el0 = F.el0 > 0 ? F.el0 : F.flach ? 30 : F.klein ? 22 : 16,
         w = wahl
           ? wahl(Object.assign({ el0 }, F), r)
           : { az: (Number.isFinite(F.front) ? F.front : 197) + 28, el: el0 };
@@ -209,9 +229,9 @@ export const GGAR = (() => {
       return {
         mode: 'orbit',
         tgt: [c.ort.x, c.ort.y, z(c.ort.x, c.ort.y) + 1],
-        r: clamp(P.r, 9, Math.min(rmax, 40)),
-        az: norm(eig.az ?? 225),
-        el: eig.el ?? 30,
+        r: clamp(c.ort.r > 0 ? c.ort.r : 22, 4, rmax),
+        az: norm(eig.az ?? AZ_GANZ),
+        el: eig.el ?? 26,
       };
     if (c.von === 'walk') return { mode: 'orbit', tgt: [P.x, P.y, P.feet + 1.2], r: 20, az: norm(P.yaw + 180), el: 30 };
     if (c.von === 'top' && P.th < 0.8 * planGanz(g, c.W, c.H, c.rand).th)
@@ -219,17 +239,10 @@ export const GGAR = (() => {
         mode: 'orbit',
         tgt: [P.tx, P.ty, z(P.tx, P.ty) + 1],
         r: clamp(P.th * 0.6, 8, Math.min(rmax, 70)),
-        az: norm(eig.az ?? 225),
+        az: norm(eig.az ?? AZ_GANZ),
         el: eig.el ?? 32,
       };
-    return {
-      mode: 'orbit',
-      tgt: [g.cx, g.cy, z(g.cx, g.cy) + 1],
-      r: Math.min(rmax, R_GANZ),
-      az: norm(eig.az ?? 225),
-      el: eig.el ?? 30,
-      ganz: true,
-    };
+    return ganz();
   }
   // On foot: at an explicit place („hier stehen“) looking the way the camera looked; before the door of a chosen building; six to
   // nine metres before another thing, looking at it; where the walker stood when the view was not moved; else before what the view
@@ -532,6 +545,8 @@ export const GGAR = (() => {
     rahmen,
     planGanz,
     R_GANZ,
+    EL_GANZ,
+    AZ_GANZ,
     zielPlan,
     zielVogel,
     zielFuss,
