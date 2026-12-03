@@ -164,6 +164,7 @@ Ereignisse: `gbau:modus { on }`, `gbau:geaendert { n }`. `window`: `GBAU`, `GB3D
 | V20g | 04:07 | Entwürfe im Vergleich, Hecken und Zäune mit Grenzabstand nach ThürNRG |
 | V20h | 04:21 | drei Schritte zum Einstieg, Leiste frei in der 3D-Ansicht |
 | V20i | 04:47 | nach einer Vorlage zeigen „3D“ und „Begehen“ das eben Gesetzte aus der Nähe |
+| V20k | 3.12. | **aufgeräumt** (erster Schritt von „Garten gestalten“, `docs/plans/plan_garten_gestalten.md`): im Modus nichts mehr vom Spiel im Bild (alte Kopfzeile, Aufgaben-Karte, Entdeckerbuch, Daten-Ansichten, Ortsname, Draufsicht-Leiste, Hotbar, Untertitel der Nachbarn, Knöpfe außer Uhr und Menü – CSS unter `body[data-gbmodus="1"]`); die Ansichten heißen **Plan · Vogelblick · Zu Fuß**; Ereignisse `gbau:auswahl { id }`, `gbau:arm { typ }`, `gbau:ansicht { v }`, `gbau:zieht { id, x, y, az, ende }` |
 
 **Was die Tests hier nicht sehen:** Falkos Laptop und iPhone (Bildrate mit vielen Dingen im Garten – jedes Ding kostet 2 bis 20
 Zeichenaufrufe), die Bedienung mit dem Finger, echte Preise. Kosten sind grobe Richtwerte, der Berater ist unverbindlich.
