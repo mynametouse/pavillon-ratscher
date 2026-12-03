@@ -1,8 +1,8 @@
 // ===================== feat/garten-ideen 3: whole gardens as ideas – in the live garden (GGIDEEN) =====================
 // What gbau/gb_ideen.js (pure) needs from the running model and what it gives back to it: the site of today (construction phase 0 – the
 // old garage on the slab, today's open shed as the workshop, every tree of today), an idea laid into a free draft and shown from above,
-// the shelf „Ideen“ of the library (GG, the frame of the garden mode). Nothing runs before somebody asks for an idea: no request, no
-// geometry, no work per frame – only the registration at the frame's queue.
+// the shelf „Ideen“ of the library (GG, the frame of the garden mode) with the wish in words. Nothing runs before somebody opens the
+// shelf or asks for an idea: no request, no geometry, no work per frame – only the registration at the frame's queue.
 import { KERN } from '../core/kern.js';
 import { COL, BUILD, DOORS } from '../core/geo.js';
 import { markDirty } from '../core/assets.js';
@@ -239,8 +239,10 @@ export const GGIDEEN = (() => {
       pflanzen = (idee.pflanzen || []).map(p => ({ id: p.id, x: p.x, y: p.y }));
     let entwurf = null;
     const GG = window.GG;
-    if (GG && GG.entwurf && GG.entwurf.neu) entwurf = GG.entwurf.neu(idee.name, { items, pflanzen });
-    else {
+    if (GG && GG.entwurf && GG.entwurf.neu) {
+      entwurf = GG.entwurf.neu(idee.name, { items, pflanzen });
+      if (!entwurf) return { ok: false, warum: 'Alle acht Entwürfe sind belegt – erst einen leeren.' };
+    } else {
       // without the frame (the mode as it was, tests): a free one of the drafts A, B, C
       const ST = GBAU.state,
         frei = ['A', 'B', 'C'].filter(k =>
@@ -277,7 +279,7 @@ export const GGIDEEN = (() => {
         if (GPLAN.state.age < 10) GPLAN.setAge(10);
       }
       if (!o.bleib) {
-        if (GG && GG.ansicht) GG.ansicht('vogel', {});
+        if (GG && GG.ansicht) GG.ansicht('vogel', { ganz: true });
         else if (GBAU.on) {
           GBAU.ui.focus = null;
           GBAU.view('3d');
@@ -288,10 +290,263 @@ export const GGIDEEN = (() => {
     KERN.emit('ggideen:gezeigt', { name: idee.name, entwurf, n: items.length });
     return { ok: true, entwurf, items: items.length, pflanzen: pflanzen.length };
   }
+  // ---------------- the shelf „Ideen“ of the library (the frame GG) ----------------
+  const D = GBIDEEN.D;
+  const esc = s =>
+    String(s == null ? '' : s).replace(
+      /[&<>"']/g,
+      c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+    );
+  const eur = v => (Math.round(v / 100) * 100).toLocaleString('de-DE') + ' €';
+  const R = {
+    wunsch: '',
+    themen: new Set(),
+    dichte: 50,
+    status: '',
+    karten: [],
+    kur: null,
+    kurLaeuft: false,
+    gezeigt: null,
+    letzte: null,
+    platz: null,
+    spaeter: false,
+    zeichnet: false,
+  };
+  // the AI with the key the user stored in this browser (npc/ki.js) – only when it offers a plain question (KI.frage)
+  const kiDa = () => !!(window.KI && typeof window.KI.frage === 'function' && window.KI.ready);
+  // the wish understood: with AI when there is a key, else (and whenever the AI fails) by the key words
+  async function verstehe(text) {
+    const w = GBIDEEN.wunsch(text);
+    if (!text.trim()) return Object.assign(w, { zeile: '' });
+    const genannt = () =>
+      [
+        ...Object.keys(w.themen).map(k => (D.THEMEN.find(t => t.id === k) || {}).name),
+        ...w.erkannt.filter(e => e.startsWith('ohne ')),
+        w.dichte != null ? (w.dichte < 0.5 ? 'wenig Arbeit' : 'viel') : '',
+      ].filter(Boolean);
+    let grund = '';
+    if (kiDa()) {
+      try {
+        const r = await window.KI.frage(GBIDEEN.kiFrage(text));
+        const a = r && r.ok ? GBIDEEN.pruefeAntwort(r.text) : null;
+        if (a)
+          return Object.assign(a, {
+            quelle: 'ki',
+            zeile: 'Die KI hat den Wunsch gelesen' + (a.satz ? ': ' + a.satz : '.'),
+          });
+        grund = (r && r.why) || 'die Antwort passte nicht';
+      } catch (e) {
+        grund = 'kein Kontakt';
+      }
+    }
+    const n = genannt();
+    return Object.assign(w, {
+      quelle: 'worte',
+      zeile:
+        (grund ? `Die KI hat nicht geantwortet (${grund}) – ich habe die Stichwörter genommen. ` : '') +
+        (n.length ? 'Verstanden: ' + n.join(', ') + '.' : 'Kein Stichwort erkannt – ein Garten nach den Themen oben.'),
+    });
+  }
+  // the fingerprint of a draft's things: has the user changed the idea since it was laid into it?
+  const spur = items => items.map(it => [it.typ, it.x, it.y, it.az, JSON.stringify(it.o || {})].join(',')).join(';');
+  const inhalt = k => {
+    const ST = GBAU.state;
+    return k === ST.entw.cur ? ST.items : (ST.entw.rest[k] && ST.entw.rest[k].items) || [];
+  };
+  // show an idea in the frame: a new draft (an untouched idea shown before gives its draft back), construction phase 0, the whole
+  // garden from above
+  function zeigeImRahmen(idee) {
+    const GG = window.GG,
+      alt = R.platz,
+      unberuehrt = alt && GBAU.state.entw && spur(inhalt(alt.k)) === alt.spur;
+    const r = zeige(idee, { bleib: true, still: true });
+    if (!r.ok || !r.entwurf) {
+      R.status =
+        'Alle acht Entwürfe sind belegt – einen leeren (oben auf den Buchstaben, dann „leeren“), dann legt sich die Idee hinein.';
+      return r;
+    }
+    if (unberuehrt && alt.k !== r.entwurf && GBAU.draftClear) GBAU.draftClear(alt.k);
+    R.platz = { k: r.entwurf, spur: spur(inhalt(r.entwurf)) };
+    R.gezeigt = idee;
+    try {
+      if (GG && GG.ansicht) GG.ansicht('vogel', { ganz: true });
+    } catch (e) {}
+    toast(
+      `Idee „${idee.name}“ in Entwurf ${r.entwurf} – auf dem Garten von heute (Bauphase 0: die alte Garage steht auf der Platte).`,
+      5200
+    );
+    return r;
+  }
+  const neuZeichnen = () => {
+    const GG = window.GG;
+    if (!GG || !GG.neu) return;
+    // a text field keeps its focus only while the shelf stays as it is: redraw when the user has left it
+    const a = document.activeElement;
+    if (a && a.classList && a.classList.contains('gg-ideen-wunsch')) {
+      R.spaeter = true;
+      return;
+    }
+    R.spaeter = false;
+    GG.neu();
+  };
+  async function start(noch) {
+    if (U.laeuft || R.zeichnet) return;
+    const inp = document.querySelector('.gg-ideen-wunsch'),
+      rng = document.querySelector('.gg-ideen-dichte input');
+    if (inp) R.wunsch = inp.value.trim().slice(0, 300);
+    if (rng) R.dichte = +rng.value;
+    if (inp) inp.blur();
+    R.status = R.wunsch ? 'Ich lese den Wunsch und zeichne …' : 'Ich zeichne …';
+    R.zeichnet = true;
+    neuZeichnen();
+    try {
+      const w = noch && R.letzte ? R.letzte.w : await verstehe(R.wunsch),
+        themen = {};
+      for (const id of R.themen) themen[id] = 1;
+      for (const [k, v] of Object.entries(w.themen || {})) themen[k] = Math.max(themen[k] || 0, v);
+      if (w.dichte != null && !noch) R.dichte = Math.round(w.dichte * 20) * 5;
+      const seed = noch && R.letzte ? R.letzte.seed + 1 : undefined;
+      if (!Object.keys(themen).length) themen[D.THEMEN[Math.floor(Math.random() * D.THEMEN.length)].id] = 1;
+      const idee = await neu({ themen, dichte: R.dichte / 100, muss: w.muss, ohne: w.ohne, stuecke: w.stuecke, seed });
+      if (!idee) {
+        R.status = 'Es ist gerade schon eine Idee in Arbeit.';
+        return;
+      }
+      if (w.name) idee.name = w.name;
+      R.letzte = { w, seed: idee.seed };
+      R.karten = [{ idee, svg: GBIDEEN.skizze(idee, null, { b: 300, quer: true }) }, ...R.karten].slice(0, 6);
+      R.status = w.zeile || '';
+      zeigeImRahmen(idee);
+    } catch (e) {
+      console.error('GGIDEEN', e);
+      R.status = 'Die Idee ist nicht gelungen – noch einmal versuchen.';
+    } finally {
+      R.zeichnet = false;
+      neuZeichnen();
+    }
+  }
+  // the curated gardens are drawn when the shelf is first opened, one after the other
+  async function kuratiere() {
+    if (R.kur || R.kurLaeuft) return;
+    R.kurLaeuft = true;
+    try {
+      try {
+        await GPLAN.loadData();
+      } catch (e) {}
+      const L = [];
+      for (const k of GBIDEEN.kuratiert) {
+        const idee = await GBIDEEN.erzeugeLangsam(Object.assign({}, k), pause);
+        if (idee) L.push({ idee, svg: GBIDEEN.skizze(idee, null, { b: 300, quer: true }) });
+      }
+      R.kur = L;
+    } finally {
+      R.kurLaeuft = false;
+      neuZeichnen();
+    }
+  }
+  const zeile = i =>
+    `${eur(i.kosten.alles)} · ${i.items.length} Teile${i.pflanzen.length ? ' · ' + i.pflanzen.length + ' Pflanzen' : ''}`;
+  const karte = (c, gruppe, n) => ({
+    id: gruppe.slice(0, 3) + n + '-' + c.idee.seed,
+    name: c.idee.name,
+    bild: c.svg,
+    zeile: zeile(c.idee),
+    text: c.idee.text,
+    gruppe,
+    such:
+      'idee ganzer garten ' +
+      Object.keys(c.idee.themen || {})
+        .map(k => (D.THEMEN.find(t => t.id === k) || {}).name || k)
+        .join(' '),
+    an: () => R.gezeigt === c.idee,
+    klick: () => {
+      zeigeImRahmen(c.idee);
+      neuZeichnen();
+    },
+  });
+  function kopf() {
+    const ki = kiDa(),
+      lauf = R.zeichnet;
+    return (
+      '<div class="gg-ideen-kopf">' +
+      `<label class="gg-ideen-feld"><span>Was wünschst du dir?</span><input class="gg-ideen-wunsch" type="text" maxlength="300" placeholder="z. B. Platz für Feste mit Sauna, wenig Arbeit" value="${esc(R.wunsch)}" autocomplete="off" spellcheck="true" enterkeyhint="go"></label>` +
+      `<p class="gg-fein gg-ideen-privat">${ki ? 'Mit deinem KI-Schlüssel – nur der Wunsch und die Namen aus dem Katalog verlassen den Browser.' : 'Stichwörter genügen: Sauna, Gemüse, Teich, Kinder, Feste, Werkstatt, wenig Arbeit …'}</p>` +
+      `<div class="gg-row gg-ideen-themen" role="group" aria-label="Themen">${D.THEMEN.map(t => `<button type="button" class="gg-chip sm${R.themen.has(t.id) ? ' on' : ''}" data-thema="${t.id}" aria-pressed="${R.themen.has(t.id)}" title="${esc(t.kurz)}">${esc(t.name)}</button>`).join('')}</div>` +
+      `<label class="gg-ideen-dichte"><span>wenig</span><input type="range" min="0" max="100" step="5" value="${R.dichte}" aria-label="Wie viel in den Garten kommt"><span>viel</span></label>` +
+      `<div class="gg-row gg-ideen-knoepfe"><button type="button" class="gg-btn pri gg-ideen-neu"${lauf ? ' disabled' : ''}>Neue Idee</button>` +
+      (R.letzte
+        ? `<button type="button" class="gg-btn sm gg-ideen-noch"${lauf ? ' disabled' : ''}>Noch eine</button>`
+        : '') +
+      '</div>' +
+      (R.status ? `<p class="gg-note gg-ideen-status"><span>${esc(R.status)}</span></p>` : '') +
+      '</div>'
+    );
+  }
+  function klick(t) {
+    if (t.closest('.gg-ideen-wunsch')) return;
+    const th = t.closest('[data-thema]');
+    if (th) {
+      const id = th.dataset.thema;
+      if (R.themen.has(id)) R.themen.delete(id);
+      else R.themen.add(id);
+      return;
+    }
+    if (t.closest('.gg-ideen-dichte input')) {
+      R.dichte = +t.value;
+      return;
+    }
+    if (t.closest('.gg-ideen-neu')) start(false);
+    else if (t.closest('.gg-ideen-noch')) start(true);
+  }
+  function eintraege() {
+    if (!R.kur && !R.kurLaeuft) kuratiere();
+    const out = R.karten.map((c, i) => karte(c, 'Deine Ideen', i));
+    for (const [i, c] of (R.kur || []).entries())
+      out.push(karte(c, 'Ausgesucht – ganze Gärten, angesehen und für gut befunden', i));
+    return out;
+  }
+  (window.GGQ = window.GGQ || []).push(GG => {
+    GG.bibliothek.regal({ id: 'ideen', name: 'Ideen', order: 5, kopf, klick, eintraege });
+    // Enter in the wish field starts an idea; leaving the field lets a waiting redraw happen
+    document.addEventListener(
+      'keydown',
+      e => {
+        const t = e.target;
+        if (e.key !== 'Enter' || !t || !t.classList || !t.classList.contains('gg-ideen-wunsch')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        start(false);
+      },
+      true
+    );
+    document.addEventListener(
+      'focusout',
+      e => {
+        const t = e.target;
+        if (R.spaeter && t && t.classList && t.classList.contains('gg-ideen-wunsch')) setTimeout(neuZeichnen, 0);
+      },
+      true
+    );
+  });
   return {
     site0,
     neu,
     zeige,
+    // the shelf: the wish understood (tests), a new idea as the button makes it, its state
+    verstehe,
+    start,
+    get regal() {
+      return {
+        wunsch: R.wunsch,
+        themen: [...R.themen],
+        dichte: R.dichte,
+        status: R.status,
+        karten: R.karten.length,
+        kur: R.kur ? R.kur.length : 0,
+        gezeigt: R.gezeigt ? R.gezeigt.name : null,
+        platz: R.platz,
+      };
+    },
     get idee() {
       return U.idee;
     },

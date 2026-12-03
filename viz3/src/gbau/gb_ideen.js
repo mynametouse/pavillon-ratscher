@@ -3257,7 +3257,7 @@ export const GBIDEEN = (() => {
   // ends at (the yard), or the pond of a nature garden. A lawn or a terrace come after it and lie beside the path.
   const HAUPT = ['saunaplatz', 'kuechengarten', 'werkhof', 'teichplatz'];
   // which pieces a garden gets: the main theme's by density, the core of the other themes of a mixture, what a wish asks for
-  function stueckListe(themen, dichte, muss, ohne, R) {
+  function stueckListe(themen, dichte, muss, ohne, R, extra = []) {
     const T = D.THEMEN.filter(t => (themen[t.id] || 0) > 0.05).sort((a, b) => themen[b.id] - themen[a.id]),
       set = new Set();
     T.forEach((t, ti) => {
@@ -3271,6 +3271,7 @@ export const GBIDEEN = (() => {
       }
     });
     for (const typ of muss) if (D.TYP_STUECK[typ]) set.add(D.TYP_STUECK[typ]);
+    for (const id of extra) if (STUECK[id]) set.add(id);
     for (const id of [...set]) {
       const typen = D.STUECKE[id] ? D.STUECKE[id].typen : [];
       if (typen.length && typen.every(t => ohne.has(t))) set.delete(id);
@@ -3315,7 +3316,7 @@ export const GBIDEEN = (() => {
       wegArt: T.weg,
       thema,
     });
-    const liste = stueckListe(themen, dichte, W.muss, W.ohne, R);
+    const liste = stueckListe(themen, dichte, W.muss, W.ohne, R, opt.stuecke || []);
     let knapp = false;
     // a recipe may stop once its main thing stands (function*): the way to it is laid before the rest of the piece is set
     const beginne = id => {
@@ -3445,6 +3446,126 @@ export const GBIDEEN = (() => {
     }
     return r.value;
   }
+  // ------------------------------------------------------------- the wish in words -------------------------------------------------------------
+  // without AI: German key words (gb_ideen_daten.js WORTE) → themes, things that must be in, pieces; „ohne“, „kein“, „nicht“ in the two
+  // words before a thing turn it into „ohne“; „wenig Arbeit“ thins out, „viel“ fills. → { themen, muss, ohne, stuecke, dichte, erkannt }
+  const NORM = s =>
+    ' ' +
+    String(s || '')
+      .toLowerCase()
+      .replace(/[.,;:!?()"„“”'’/+&-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim() +
+    ' ';
+  // a type and its variants (the sauna and the sauna with a veranda, the summer house and the one with a veranda)
+  const mitVarianten = typ => GBKAT.TYPEN.map(T => T.id).filter(id => id === typ || id.startsWith(typ + '-'));
+  function wunsch(text) {
+    const t = NORM(text).slice(0, 400),
+      themen = {},
+      muss = new Set(),
+      ohne = new Set(),
+      stuecke = new Set(),
+      erkannt = [];
+    let dichte = null;
+    for (const e of D.WORTE)
+      for (const w of e.w) {
+        const i = t.indexOf(' ' + w);
+        if (i < 0) continue;
+        const vor = t.slice(0, i).trim().split(' ').slice(-2),
+          nein = vor.some(v => D.NEIN.includes(v));
+        if (nein) {
+          for (const m of e.muss || []) for (const typ of mitVarianten(m)) ohne.add(typ);
+          for (const s of e.stueck || []) for (const typ of (D.STUECKE[s] || { typen: [] }).typen) ohne.add(typ);
+        } else {
+          for (const [k, v] of Object.entries(e.themen || {})) themen[k] = Math.max(themen[k] || 0, v);
+          for (const m of e.muss || []) muss.add(m);
+          for (const s of e.stueck || []) stuecke.add(s);
+        }
+        erkannt.push((nein ? 'ohne ' : '') + w);
+        break;
+      }
+    for (const e of D.MENGE) {
+      const w = e.w.find(q => t.includes(' ' + q));
+      if (w) {
+        dichte = e.dichte;
+        erkannt.push(w);
+        break;
+      }
+    }
+    for (const m of ohne) muss.delete(m);
+    return { themen, muss: [...muss], ohne: [...ohne], stuecke: [...stuecke], dichte, erkannt };
+  }
+  // ---- with AI (the key the user stored in his own browser, npc/ki.js): the question and the strict form of the answer ----
+  const KI_SCHEMA = {
+    type: 'object',
+    properties: {
+      name: { type: 'string' },
+      themen: {
+        type: 'object',
+        properties: Object.fromEntries(D.THEMEN.map(t => [t.id, { type: 'number' }])),
+        required: D.THEMEN.map(t => t.id),
+        additionalProperties: false,
+      },
+      muss: { type: 'array', items: { type: 'string' } },
+      ohne: { type: 'array', items: { type: 'string' } },
+      dichte: { type: 'number' },
+      satz: { type: 'string' },
+    },
+    required: ['name', 'themen', 'muss', 'ohne', 'dichte', 'satz'],
+    additionalProperties: false,
+  };
+  // what leaves the browser: the wish and the names of the catalogue – nothing about the garden, the place or the person
+  function kiFrage(text) {
+    const typen = GBKAT.TYPEN.map(T => `${T.id} (${T.name})`).join(', '),
+      th = D.THEMEN.map(t => `${t.id}: ${t.name} – ${t.kurz}`).join('; ');
+    return {
+      system:
+        'Du übersetzt den Wunsch eines Gartenbesitzers in Einstellungen für einen Gartenplan-Generator. Antworte nur mit dem JSON nach dem Schema. ' +
+        'themen: Gewicht 0 bis 1 je Thema (mindestens eines über 0,5). muss und ohne: nur Typ-Kennungen aus der Liste. dichte: 0 (wenig Arbeit, viel Platz) bis 1 (üppig). ' +
+        'name: ein kurzer deutscher Name für den Garten (höchstens 5 Wörter). satz: ein deutscher Satz, was der Garten bietet (höchstens 25 Wörter).',
+      user: `Themen: ${th}.\nTypen: ${typen}.\nWunsch: ${String(text || '').slice(0, 400)}`,
+      schema: KI_SCHEMA,
+      max: 500,
+    };
+  }
+  // the answer checked hard: anything off and it is not used (the key words take over). → the wish's form or null
+  function pruefeAntwort(a) {
+    if (typeof a === 'string')
+      try {
+        a = JSON.parse(a);
+      } catch (e) {
+        return null;
+      }
+    if (!a || typeof a !== 'object' || Array.isArray(a)) return null;
+    const typen = new Set(GBKAT.TYPEN.map(T => T.id)),
+      themen = {};
+    if (!a.themen || typeof a.themen !== 'object') return null;
+    for (const [k, v] of Object.entries(a.themen)) {
+      if (!D.THEMEN.some(t => t.id === k)) return null;
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1) return null;
+      if (v > 0.05) themen[k] = Math.round(v * 100) / 100;
+    }
+    if (!Object.keys(themen).length) return null;
+    const liste = x =>
+        Array.isArray(x) && x.length <= 20 && x.every(s => typeof s === 'string' && typen.has(s)) ? x : null,
+      muss = liste(a.muss || []),
+      ohne = liste(a.ohne || []);
+    if (!muss || !ohne) return null;
+    if (typeof a.dichte !== 'number' || !Number.isFinite(a.dichte) || a.dichte < 0 || a.dichte > 1) return null;
+    const kurz = (s, n) => (typeof s === 'string' && s.trim() && s.length <= n && !/[<>{}]/.test(s) ? s.trim() : null),
+      name = kurz(a.name, 60),
+      satz = kurz(a.satz, 240);
+    if (a.name !== undefined && !name) return null;
+    return {
+      themen,
+      muss: muss.filter(m => !ohne.includes(m)),
+      ohne,
+      stuecke: [],
+      dichte: Math.round(a.dichte * 100) / 100,
+      name,
+      satz,
+    };
+  }
   // ------------------------------------------------------------- the sketch -------------------------------------------------------------
   // a small upright plan as SVG: the plot, the brook, today's buildings grey, the things by kind, plants as crowns. o: { b: width in
   // pixels, namen: labels of the larger things }
@@ -3478,7 +3599,12 @@ export const GBIDEEN = (() => {
       h = y1 - y0,
       b = o.b || 150,
       db = o.db || (quelle && (quelle() || {}).db) || null;
-    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0.toFixed(1)} ${(-y1).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" width="${b}" height="${Math.round((b * h) / w)}" class="gg-ideen-skizze" role="img" aria-label="${(idee && idee.name ? idee.name : 'Garten').replace(/[<>&"]/g, '')}"><g transform="scale(1,-1)">`;
+    // quer: the long garden lies on its side (north to the left, east up) – for a card that is wider than high
+    const quer = !!o.quer,
+      label = (idee && idee.name ? idee.name : 'Garten').replace(/[<>&"]/g, '');
+    let s = quer
+      ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${(-y1).toFixed(1)} ${(-x1).toFixed(1)} ${h.toFixed(1)} ${w.toFixed(1)}" width="${b}" height="${Math.round((b * w) / h)}" class="gg-ideen-skizze quer" role="img" aria-label="${label}"><g transform="matrix(0 -1 -1 0 0 0)">`
+      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0.toFixed(1)} ${(-y1).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" width="${b}" height="${Math.round((b * h) / w)}" class="gg-ideen-skizze" role="img" aria-label="${label}"><g transform="scale(1,-1)">`;
     s += `<polygon points="${pts(bd)}" fill="#e7efd9" stroke="#8a977a" stroke-width="0.25"/>`;
     if (site.bach && site.bach.line && site.bach.line.length > 1)
       s += `<polyline points="${pts(site.bach.line)}" fill="none" stroke="#86bde8" stroke-width="${Math.min(3, (site.bach.w || 4) * 0.6)}" stroke-linecap="round" opacity="0.85"/>`;
@@ -3555,7 +3681,7 @@ export const GBIDEEN = (() => {
           ? `<circle cx="${q.x}" cy="${q.y}" r="${r.toFixed(2)}" fill="#3f9440" fill-opacity="0.42" stroke="#2f7a34" stroke-width="0.12"/><circle cx="${q.x}" cy="${q.y}" r="0.28" fill="#2f6a2c"/>`
           : `<circle cx="${q.x}" cy="${q.y}" r="${Math.max(0.25, r).toFixed(2)}" fill="${p.schicht === 'strauch' ? '#58a84a' : '#8cc36a'}" fill-opacity="0.75"/>`;
       }
-    if (o.namen) {
+    if (o.namen && !quer) {
       const seen = new Set();
       items.forEach((it, i) => {
         if (
@@ -3596,6 +3722,14 @@ export const GBIDEEN = (() => {
     },
     get quelle() {
       return quelle;
+    },
+    wunsch,
+    kiFrage,
+    pruefeAntwort,
+    KI_SCHEMA,
+    // the curated gardens: [{ thema | themen, seed, dichte }] – each one the generator's own result, looked at and found good
+    get kuratiert() {
+      return D.KURATIERT;
     },
     _: {
       welt,

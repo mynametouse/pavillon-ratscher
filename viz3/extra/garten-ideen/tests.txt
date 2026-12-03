@@ -1,2 +1,2 @@
-# feat/garten-ideen: whole gardens as ideas – the site of today, an idea made and laid into a free draft, the app's advisers, pictures (viz3/test/garten_ideen.py)
 garten_ideen
+garten_ideen_regal

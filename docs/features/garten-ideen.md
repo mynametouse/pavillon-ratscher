@@ -9,110 +9,140 @@ Auftrag: `docs/plans/auftraege/garten-ideen.md`, gemeinsamer Teil `garten-gemein
 
 | Schritt | Inhalt | Stand |
 |---|---|---|
-| 1 | Standort heute (`site0`) als Fixture, Ideen-Geber für **Wellness** und **Selbstversorger**, Skizze, Unit-Tests, Browser-Test | gepusht; Unit-Tests grün (9, in `tools/check.sh`); der Browser-Test läuft zuerst bei GitHub |
-| 2 | alle sechs Themen, Mischungen, ausgesuchte Gärten | in Arbeit |
-| 3 | Regal „Ideen“ der Bibliothek, Wunsch in Worten (Stichwörter, mit Schlüssel KI) | offen |
+| 1 | Standort heute (`site0`) als Fixture, Ideen-Geber für Wellness und Selbstversorger, Skizze, Tests | fertig (63ae85c) – Browser-Test bei GitHub: 12 von 13 (die Fixture zählte ein Ding von heute mehr; der Vergleich hat jetzt Toleranz) |
+| 2 | alle sechs Themen und Mischungen, zehn ausgesuchte Gärten, Skizzen quer für die Karten | fertig (9c00c3b) |
+| 3 | Regal „Ideen“ in der Bibliothek des Rahmens, Wunsch in Worten (Stichwörter; mit Schlüssel die KI), „Noch eine“ | fertig, Browser-Test `garten_ideen_regal` |
 
-## Was es tut
+## Bedienung (im Rahmen `GG`)
 
-Ein Aufruf baut um die Gebäude von heute einen ganzen Garten – Sauna, Lauben, Beete, Teich, Wege, Hecken, Obstbäume –, jeder Aufruf
-(jeder `seed`) einen anderen. `GBIDEEN.erzeuge({ site, db, thema | themen, dichte, seed, muss, ohne, stil, zeit })` gibt
-`{ name, text, thema, seed, dichte, phase: 0, stil, items: [{ typ, x, y, az, o, st }], pflanzen: [{ id, x, y, st }], kosten: { alles, eigen },
-hinweise: [{ k, text }], stuecke, weg, … }` – `items` sind Katalog-Dinge wie in `GBAU`, `pflanzen` Pflanzen der Datenbank wie in `GPLAN`,
-`st` das Stück, zu dem ein Ding gehört (`'weg'` = Wegstück). `GBIDEEN.skizze(idee, site, { b, namen, db })` zeichnet den kleinen Plan (SVG).
+Bibliothek → **Ideen** (das erste Regal):
 
-### Wie ein Garten entsteht (`viz3/src/gbau/gb_ideen.js`, rein, mit Seed)
+- **„Was wünschst du dir?“** – z. B. „Platz für Feste mit Sauna, wenig Arbeit“; Enter oder **Neue Idee**. Darunter ein Satz, was den
+  Browser verlässt (mit KI-Schlüssel: nur der Wunsch und die Namen aus dem Katalog), ohne Schlüssel: „Stichwörter genügen …“.
+- **Themen** als Chips (mehrere = eine Mischung), **wenig ↔ viel** als Regler.
+- **Neue Idee** zeichnet einen ganzen Garten um die Gebäude von heute und legt ihn sofort in einen **neuen Entwurf** (A–H), zeigt
+  Bauphase 0 (die alte Garage auf der Platte – ein Hinweis sagt es) und den ganzen Garten im Vogelblick. **Noch eine** nimmt den nächsten
+  Seed: war der Entwurf der letzten Idee unberührt, wird er wieder frei (so füllen sich die acht Entwürfe nicht mit Probierstücken); hat
+  man daran etwas geändert, bleibt er, und die nächste Idee bekommt einen neuen. Ideen überschreiben nie einen Entwurf.
+- Darunter die Karten: **Deine Ideen** (die letzten sechs) und **Ausgesucht** (zehn ganze Gärten, angesehen und für gut befunden) – je
+  Skizze (quer: Norden links), Name, Preis, Teile, Pflanzen; ein Klick legt den Garten in einen neuen Entwurf.
+- Die Zeile unter den Knöpfen sagt, was verstanden wurde („Verstanden: Wellness, Feste und Gäste, wenig Arbeit.“) oder – wenn die KI
+  nicht antwortet oder Unsinn schickt – „Die KI hat nicht geantwortet (…) – ich habe die Stichwörter genommen.“
 
-1. **Das Grundstück lesen** (`lies`, einmal je Standort): Raster 0,5 m mit dem, was frei ist; Abstand zur Grenze, zum Bach, zu den
-   Gebäuden, zu den Wegen und Kronen von heute; Sonnenstunden am 21. Juni und 21. März und die Abendstunden (`gplan/gplan_sun.js`,
-   Schatten der Gebäude, der Nachbarscheunen und der Bäume; kahle Kronen im März halb); „Ruhe“ = fern vom Feldweg und vom Nachbarhof.
-2. **Gartenräume**: das lange, schmale Grundstück wird der Länge nach in 2 bis 5 Räume geteilt (Schnitte rasten an den Kanten der
-   Gebäude von heute ein), dazu der Streifen am Bach als eigener Raum – zusammen 3 bis 6.
-3. **Stücke**: ein Thema ist eine Liste von Stücken (Saunaplatz, Teich, Sitzplatz, Küchengarten, Obstwiese …). Jedes Stück ist ein kleines
-   Rezept: sein Hauptding kommt dorthin, wo eine Wertung aus Sonne, Ruhe, Abständen und Wegen am höchsten ist **unter den Plätzen, die
-   keine Regel verletzen**; der Rest folgt ihm (Zuber vor die Saunatür mit Abstand zum Holz, Bank ans Ufer mit Blick übers Wasser,
-   Hochbeete in Nord-Süd-Richtung in einer Reihe, Frühbeet nach Süden, Tank ans Glasdach). Unter den besten Plätzen entscheidet der
-   Seed – der beste am häufigsten.
-4. **Wege zuerst**: das **Rückgrat** läuft vom Tor an der Platte (der Garage von heute, dem Platz des Pavillons) vorbei zur Werkstatt,
-   so gerade es geht; sein Boden bleibt frei, die Stücke reihen sich daran. Sobald das Hauptding eines Stücks steht, bekommt es
-   seinen Abzweig, und auch der bleibt frei. Wege liegen auf einem Meter-Raster: gerade Stücke, rechte Winkel. Ein Mulchweg bekommt
-   an jeder Ecke und Kreuzung eine Trittplatte (sonst lägen die Randhölzer quer über dem Weg).
-5. **Pflanzen**: Obstbäume mit ihren Befruchtern (Apfel ‚Rebella‘ + ‚Rewena‘, Süßkirschen als Paar), Beerenreihen von Nord nach Süd;
-   Grenzabstände nach ThürNRG, keine Krone über Dach, Beet, Teich oder Feuer, das Licht so gezählt, wie der Pflanzen-Berater es zählt
-   (auch für das Alter 20 Jahre).
-6. **Was übrig ist**: Blumenwiese im Gewässerrandstreifen (sie folgt dem Bach), Hecken an der Grenze im doppelten Abstand des
-   § 45 ThürNRG (Schnitthecke 1,5 m hoch: 1,15 m; Wildobst-Hecke 2,2 m hoch: 2 m), niedrige Hecken oder Staudenbeete als Raumteiler
-   mit Rosenbogen, wo der Weg durchgeht.
-7. **Prüfen**: zum Schluss sehen die echten Berater der App das Ergebnis an (`GBREGELN.check`, `GPRULES.check` für 0, 10, 20 Jahre);
-   was sie bemängeln, fliegt wieder hinaus (ein Baum statt des Gebäudes, wenn der Baum schuld ist).
+Ohne Rahmen (`?gartenalt=1`, alte Tests) bleibt `GGIDEEN.neu()` / `GGIDEEN.zeige()`: die Idee geht in einen freien der Entwürfe A, B, C.
 
-Derselbe `seed` gibt denselben Garten (keine Uhr, kein `Math.random` im Ergebnis). Das Zeitbudget (`zeit`, Standard 1200 ms) ist nur
-eine Notbremse: ist es aufgebraucht, bleiben die restlichen Stücke weg (`knapp: true`), Wege und Prüfung laufen trotzdem.
-`erzeugeLangsam(opt, pause)` macht dasselbe in Scheiben (nach jedem Stück ein `await`), damit die Seite lebt.
+## Was ein Garten ist (`viz3/src/gbau/gb_ideen.js`, rein, mit Seed)
 
-### Der Standort von heute (`site0`)
+1. **Das Grundstück lesen** (`lies`, einmal je Standort): Raster 0,5 m; Abstand zur Grenze, zum Bach, zu Gebäuden, Wegen und Kronen von
+   heute; Sonnenstunden am 21. Juni und 21. März und die Abendstunden (`gplan/gplan_sun.js`); „Ruhe“ = fern vom Feldweg und vom Nachbarhof.
+2. **Gartenräume**: 2 bis 5 Räume der Länge nach (Schnitte an den Kanten der Gebäude von heute), dazu der Streifen am Bach – 3 bis 6.
+3. **Stücke**: ein Thema ist eine Liste von Stücken; jedes Stück ist ein Rezept, das sein Hauptding dorthin setzt, wo eine Wertung (Sonne,
+   Ruhe, Abstände, Wege) am höchsten ist **unter den Plätzen, die keine Regel verletzen**, und den Rest folgen lässt. Unter den besten
+   Plätzen entscheidet der Seed. Die Stücke: Saunaplatz (Zuber vor der Tür mit Abstand zum Holz, Dusche, Holzlager), Teich mit Bank und
+   Stauden, Sitzplatz (Pergola, Platten, Holzdeck), Feuerstelle mit Bänken, Kompost, Küchengarten (Gewächshaus mit der langen Seite nach
+   Süden, Gemüse, Hochbeete Nord-Süd, Frühbeet, Tank), Geräteschuppen, Obstwiese (Äpfel als Befruchter-Paar), Beerenreihe Nord-Süd,
+   **Waldgarten** (Apfel mit Befruchter oder Zwetsche und ihre Gilde aus `gilden.json`), **Insektenhotel** nach Süden, **Werkhof**
+   (Kies vor der Werkstatttür, höchstens 20 m², das Rückgrat endet daran), **Trockenplatz** (Holzlager mit Lattenwänden im Halbschatten),
+   **Pausenplatz**, **Festplatz** (offener Pavillon oder große Pergola auf Platten, Grill zwei Meter vom Holz), **Spielrasen** (keine Bäume
+   darauf), **Schaukel und Sandkasten** (Schaukel mit zwei Metern frei davor und dahinter), **Kinderbeete**, **Spielhaus**, **Gästehaus**,
+   **Laube**, **Orangerie**; danach Blumenwiese am Bach und in freien Rechtecken, Schnitthecken als Sichtschutz, Wildobst-Hecke am Zaun zur
+   Weide, Raumteiler mit Rosenbogen.
+4. **Wege zuerst**: das Rückgrat vom Tor an der Platte vorbei zur Werkstatt; das Hauptstück des Themas (Sauna, Küchengarten, Werkhof, Teich
+   eines Naturgartens) steht vorher, die Feuerstelle auch, wenn keine Sauna ihren Platz braucht (es gibt auf dem Grundstück nur eine Tasche,
+   die fünf Meter von allem hat). Abzweige sobald ein Hauptding steht, Wege auf einem Meter-Raster; Höfe und Terrassen liegen mit ihren
+   Kanten auf dem Raster, damit der Weg sie berührt.
+5. **Prüfen**: zum Schluss die Berater der App (`GBREGELN.check`, `GPRULES.check` für 0, 10, 20 Jahre); was sie bemängeln, fliegt hinaus.
 
-`GGIDEEN.site0()` (`viz3/src/gg/gg_ideen.js`) liest ihn aus dem laufenden Modell, `viz3/test/unit/fixtures/garten_site0.json` ist seine
-Kopie für die Unit-Tests (der Browser-Test vergleicht beide; `garten_ideen:export` schreibt die Fixture neu). Inhalt: Grenze; die
-**Gebäude von heute** (Bungalow, Carport, Holzhaus, Gewächshaus, Waschhaus, Werkstatt, die **Garage auf der Platte**); **freigehalten**
-(`reserve`) der Grundriss des Pavillons und der Platz der Garage ab Bauphase 1; die Wege von heute; der Bach als Linie mit Breite;
-alle Bäume von heute (auch die beiden Kirschen, die mit Phase 1 gehen); die jungen Bäume, die Falko gepflanzt hat; was heute
-herumsteht (Tisch, Bänke, Tank, Stapel – die Kollisionskörper der Phase 0 außerhalb der Gebäude); die Außentüren; das Tor; der
-Feldweg; die Nachbarscheunen; der Zaun zur Weide; der Sitzplatz am Bach und die alte Feuerstelle.
+Derselbe Seed gibt denselben Garten. `zeit` (Standard 1200 ms) ist nur eine Notbremse (`knapp: true`); `erzeugeLangsam` rechnet in Scheiben.
 
-### Was die Regeln für dieses Grundstück bedeuten (gesehen an den Karten, 3.12.)
-
-- Eine **Sauna** (Ofen: 5 m zu jedem Gebäude, 3 m zur Grenze, nicht unter Kronen) passt nur in eine Tasche: die Wiese westlich der
-  Mitte (x −7 … −3, y −21 … −13). Alle Wellness-Gärten haben sie deshalb dort; was wechselt, ist Art, Größe, Richtung und alles drumherum.
-- Eine **Feuerstelle** (5 m zu Gebäuden, Grenze und Kronen) findet fast nur dort Platz – steht dort schon eine Sauna, gibt es keine.
-- Der **Süden** gehört den Kronen von Apfel und Kirsche und dem schmalen Streifen neben den Schienen des Sägewerks: dort stehen
-  Bäume, Beete, Kompost, keine Häuser.
+**Der Wunsch in Worten** (`GBIDEEN.wunsch(text)`): deutsche Stichwörter (`gb_ideen_daten.js` WORTE) → Themen, `muss`, `stuecke`;
+„ohne/kein/nicht“ in den zwei Wörtern davor → `ohne` (mit Varianten: „keine Sauna“ = ohne Sauna und Sauna mit Veranda); „wenig Arbeit“
+→ Dichte 0,2, „viel“ → 0,85; Wörter zählen nur am Wortanfang („Bereich“ ist nicht „reich“). **Mit KI** (`GBIDEEN.kiFrage(text)` →
+`KI.frage`): System-Satz, die Liste der Typen und Themen, der Wunsch; Antwort als JSON nach `GBIDEEN.KI_SCHEMA` `{ name, themen, muss,
+ohne, dichte, satz }`, hart geprüft (`pruefeAntwort`: nur bekannte Themen 0…1, nur Katalog-Typen, Dichte 0…1, Name ohne `<>{}`), sonst
+die Stichwörter.
 
 ## Entscheidungen
 
-- **„Nie etwas, wovor der Berater warnt“**: kein Eintrag der Stufe Warnung, und von der Stufe Hinweis nur, was mit dem Ding selbst
-  kommt, egal wo es steht: `aussenbereich` (Baugenehmigung), `ofen` (Schornsteinfeger), `feuer-regel`, `frost` (Orangerie); bei
-  Pflanzen `frost` (Sorte), `boden`, `schutz`. Alles Ortsabhängige (Grenze, Bach, Nähe, Krone, Weg, Licht, Befruchter …) kommt in einer
-  Idee nicht vor – so geprüft im Unit-Test (dort unabhängig vom Ideen-Geber gegen `GBREGELN`/`GPRULES`) und im Browser gegen
-  `GBAU.warnings`/`GPLAN.warnings`.
-- **Freigehaltene Grundrisse**: der Berater der App misst in jeder Bauphase zum geplanten Pavillon und zur Garage am Südende
-  (`GPLAN.site()` kennt die Phase nicht). Eine Idee, die dort etwas hinstellte, bekäme in der App Warnungen – und der Pavillon soll ja
-  kommen. Also bleiben beide Grundrisse frei (in der Skizze gestrichelt).
-- **Flächen überschneiden sich nie** (auch Wege nicht mit Rasen oder Wiese): so flimmert im 3D-Bild nichts, und Blumen stehen nicht im Weg.
-- **Pflanzen**: nur Arten, vor deren früher Blüte der Berater nicht warnt (keine Birnen, keine Schwarze Johannisbeere, keine
-  Stachelbeere); Paare, die einander befruchten, bleiben zusammen.
-- **Wege**: Wellness, Werkhof, Feste aus Kies, die anderen aus Rindenmulch (Naturstein über 100 m wäre unbezahlbar: rund 70 €/m²).
-- **Ohne den Rahmen `GG`** (alte Oberfläche, Tests) legt `GGIDEEN.zeige` die Idee in einen freien der Entwürfe A, B, C (über
-  `GBAU.state.entw.rest` und `GBAU.draft`, ein Schritt); sind alle drei belegt, wird sie abgelehnt – nichts wird überschrieben. Mit
-  dem Rahmen: `GG.entwurf.neu(name, { items, pflanzen })`.
+- **„Nie etwas, wovor der Berater warnt“**: kein Eintrag der Stufe Warnung; von der Stufe Hinweis nur, was mit dem Ding selbst kommt:
+  `aussenbereich`, `ofen`, `feuer-regel`, `frost`; bei Pflanzen `frost`, `boden`, `schutz`.
+- **Freigehaltene Grundrisse**: Pavillon und Garage ab Phase 1 bleiben frei – der Berater der App zählt sie in jeder Phase (bis du
+  `GPLAN.site()` phasenfähig machst; dann gebe ich die Plätze frei).
+- **Flächen überschneiden sich nie**; Bäume und Sträucher dürfen in der Blumenwiese stehen, nicht auf dem Spielrasen.
+- **Pflanzen**: keine Birne, keine Schwarze Johannisbeere, keine Stachelbeere (Spätfrost-Warnung); Befruchter-Paare bleiben zusammen.
+- **Wege**: Wellness, Werkhof, Feste aus Kies; Selbstversorger, Natur, Familie Rindenmulch mit Trittplatten an Ecken und Enden.
+- **Kies höchstens 20 m²** (der Berater nennt größere Kiesflächen), deshalb ist der Werkhof klein; vor der Werkstatttür ist nur drei Meter
+  Platz (Schubkarre auf der einen, die Schienen des Sägewerks auf der anderen Seite).
+- **Noch eine** gibt den unberührten Entwurf der letzten Idee frei (`GBAU.draftClear`), damit Probieren nicht die acht Entwürfe füllt.
+- Ein **Name aus der KI** ersetzt den Namen der Regeln; ihr Satz steht in der Zeile unter den Knöpfen, die Texte der Regeln bleiben.
 
 ## Testen
 
-- `node --test viz3/test/unit/garten_ideen.test.mjs` (in `tools/check.sh`): Standort; je Thema 30 Gärten – Berater (direkt
-  gefragt), alles auf dem Grundstück und im Katalog, nichts in etwas anderem, die Wege ein Netz vom Tor bis zur Werkstatt und zu jeder
-  Tür; gleicher Seed gleicher Garten, anderer Seed ein anderer; Dichte, `muss`/`ohne`; Zeit; in Scheiben dasselbe; die Skizze.
-- `bash tools/browser_lock.sh python3 viz3/test/run.py --port 9074 --serve garten_ideen` (`viz3/extra/garten-ideen/tests.txt`, bei
-  GitHub mit jedem Push ohne `[skip ci]`): nichts beim Start; `site0` gleich der Fixture; Idee in Scheiben erzeugt und in einen freien
-  Entwurf gelegt (Phase 0, von oben, Pflanzen in zehn Jahren); die Berater der App; Bilder je Thema (Plan, Vogelblick von zwei Seiten,
-  nah, zu Fuß); keine neuen Shader; drei Ideen füllen A, B, C, die vierte wird abgelehnt; Beenden. Bilder in `out/garten_ideen/`.
+- `node --test viz3/test/unit/garten_ideen.test.mjs` (in `tools/check.sh`, rund 25 s): Standort; **sechs Themen × 30 Gärten** – die
+  Berater (direkt gefragt), auf dem Grundstück, im Katalog, nichts ineinander, Wege ein Netz vom Tor bis zur Werkstatt und zu jeder Tür,
+  das Hauptstück in mindestens 28 von 30; gleicher Seed gleicher Garten; Dichte, `muss`/`ohne`; Zeit; Scheiben; Skizze; **Mischungen**
+  (3 × 8); **die zehn ausgesuchten Gärten**; **Stichwörter** (auch verneint, auch „Bereich“); **KI-Antworten** (eine gute, elf kaputte).
+- `garten_ideen` (Browser, ohne Rahmen): Standort gleich Fixture, Idee in freien Entwurf, Berater der App, Bilder für Natur, Werkhof,
+  Feste, Familie (`out/garten_ideen/`), Zeichenaufrufe, Shader, drei Entwürfe voll → vierte abgelehnt, Beenden.
+- `garten_ideen_regal` (Browser, `?modus=garten&gg=1`): Regal zuerst, Kopf, ausgesuchte Karten, Wunsch mit echter Tastatur + Enter →
+  Idee mit Sauna in neuem Entwurf, Phase 0, Vogelblick; Berater; „Noch eine“ gibt den unberührten Entwurf frei, nach einer Änderung nicht;
+  KI-Weg mit Stellvertreter (gute, kaputte, keine Antwort); Klick auf eine ausgesuchte Karte. Bilder in `out/garten_ideen_regal/`.
 
 ## Kosten (gemessen)
 
-- Rechnen: `lies` einmal je Standort rund 0,3–0,6 s (hier, in node, ein belasteter Kern), ein Garten danach im Mittel 0,1–0,2 s.
-- Zeichnen: eine Idee sind 30 bis 65 Katalog-Dinge und bis zu 10 Pflanzen – Zeichenaufrufe und Dreiecke misst der Browser-Test
-  (Zeile „cost of an idea“ im Log des Laufs).
+- Rechnen (node, belasteter Rechner): `lies` einmal 0,3–0,6 s; ein Garten im Mittel rund 60 ms, der langsamste von 180 rund 0,3 s. Im
+  Browser bei GitHub 0,1–0,3 s je Idee (in Scheiben). Die zehn ausgesuchten Gärten werden erst beim Öffnen des Regals gezeichnet.
+- Zeichnen: eine Idee sind 25 bis 70 Katalog-Dinge und bis zu 17 Pflanzen (Zeichenaufrufe und Dreiecke im Log von `garten_ideen`,
+  Zeile „cost of an idea“). Keine eigenen Shader, keine Lichter, keine Texturen.
 
 ## Für den Lead
 
-- **Module** (`viz3/src/modules.txt`, Block `# feat/garten-ideen` nach `gbau/gb_modus.js`): `gbau/gb_ideen_daten.js`,
-  `gbau/gb_ideen.js`, `gg/gg_ideen.js`. **Fenster-Namen**: `GBIDEEN`, `GGIDEEN`. **Ereignis**: `ggideen:gezeigt { name, entwurf, n }`.
-  Speicher-Schlüssel: noch keiner.
-- **Vertrag**: `GBIDEEN.erzeuge({ thema, seed, dichte, … })` und `GBIDEEN.skizze(idee)` gehen ohne `site`/`db`: `gg_ideen.js` setzt
-  `GBIDEEN.quelle` (Standort von heute, Pflanzen des Planers, sobald geladen). `GGIDEEN.neu(opt)` (lädt die Pflanzendaten, rechnet in
-  Scheiben) → Idee; `GGIDEEN.zeige(idee)` → `{ ok, entwurf, items, pflanzen }`.
-- **Beobachtungen in deinen Dateien** (nichts geändert):
-  - `gplan/gplan.js` `site()` merkt sich die Bäume beim ersten Aufruf (`siteK` hängt nur an den Gebäuden): wechselt danach die
-    Bauphase, bleiben die beiden Kirschen der Phase 0 draußen bzw. drin. Für die Ideen egal (sie halten zu allen Bäumen Abstand).
-  - Der Berater zählt Pavillon und Garage-Süd in jeder Phase (siehe oben) – wenn die Ideen in Phase 0 den Platz der Garage nutzen
-    sollen, müsste `site()` die Phase kennen.
-- Offen für dich: `GG.entwurf.neu` (Idee mit Pflanzen in einen neuen Entwurf), sonst nichts.
+- **Module** (`modules.txt`, Block `# feat/garten-ideen` nach `gbau/gb_modus.js`): `gbau/gb_ideen_daten.js`, `gbau/gb_ideen.js`,
+  `gg/gg_ideen.js`. **CSS**: `css/gg_ideen.css` in `shell/parts.txt` direkt nach `css/gestalten.css` (Klassen `.gg-ideen-*`).
+- **Fenster-Namen**: `GBIDEEN`, `GGIDEEN`. **Ereignis**: `ggideen:gezeigt { name, entwurf, n }`. **Speicher-Schlüssel**: keiner (die
+  Ideen liegen in den Entwürfen von `pav-gbau-v1`/`pav-gplan-v1`). **Regal**: `GG.bibliothek.regal({ id: 'ideen', order: 5 })`.
+- **Haken in `npc/ki.js`** (bitte so einspielen – ohne ihn arbeitet der Wunsch nur mit Stichwörtern): eine allgemeine Frage mit dem
+  gespeicherten Schlüssel, ohne Gespräch, ohne Gedächtnis.
+
+```diff
+--- a/viz3/src/npc/ki.js
++++ b/viz3/src/npc/ki.js
+@@ -954,6 +954,31 @@ export const KI = (() => {
+     people: () => Object.keys(PERS),
+     // (feat/grenzland-partner, tests) the <lage> a talk with this person would get now – no request is made
+     lage: key => (PERS[key] ? K.situation(sit({ pa: PERS[key], who: key, greet: '' }, false)) : ''),
++    // (feat/garten-ideen) one plain question, the answer as text – JSON when a schema is given; no talk, no memory, nothing about the
++    // player: { system, user, schema, max } → { ok, text } | { ok: false, why }
++    async frage(o = {}) {
++      if (!ready()) return { ok: false, why: 'Kein KI-Schlüssel eingerichtet.' };
++      try {
++        const r = await (
++          await api()
++        ).messages.create({
++          model: K.KI_MODEL,
++          max_tokens: Math.min(1500, o.max || 600),
++          system: String(o.system || ''),
++          messages: [{ role: 'user', content: String(o.user || '') }],
++          thinking: { type: 'disabled' },
++          output_config: o.schema
++            ? { effort: 'low', format: { type: 'json_schema', schema: o.schema } }
++            : { effort: 'low' },
++        });
++        tally(r.usage);
++        const txt = r.content.find(b => b.type === 'text');
++        if (r.stop_reason !== 'end_turn' || !txt) return { ok: false, why: 'Die Antwort kam nicht vollständig.' };
++        return { ok: true, text: txt.text };
++      } catch (e) {
++        return { ok: false, why: why(e) };
++      }
++    },
+     // tests: settings without the panel ({ key, base, hands, on, voice: 'browser' | 'eleven' | 'aus' | … })
+     configure(o = {}) {
+       if ('key' in o) SAVE.set(KK, (S.key = o.key || ''));
+```
+
+  (geprüft mit `git apply --check` gegen `src` 4bcd009; mit echtem Schlüssel nicht getestet – der Test nimmt einen Stellvertreter für
+  `KI.frage`.)
+- **Beobachtungen in deinen Dateien** (nichts geändert): `gplan/gplan.js` `site()` kennt die Bauphase nicht (Pavillon und Garage-Süd
+  zählen auch in Phase 0) und merkt sich die Bäume beim ersten Aufruf.
+- Quellen: keine fremden Daten; die Gilden und Pflanzen sind die des Gartenplaners.

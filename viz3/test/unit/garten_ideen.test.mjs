@@ -131,7 +131,7 @@ test('the site of today: plot, buildings, the plan kept free, brook, trees, door
 });
 
 test('themes: at least two are built, each with pieces, names and a path material', () => {
-  assert.ok(THEMEN.length >= 2, 'themes with all their pieces: ' + THEMEN.map(t => t.id));
+  assert.equal(THEMEN.length, 6, 'themes with all their pieces: ' + THEMEN.map(t => t.id));
   for (const t of G.THEMEN) {
     assert.ok(t.name && t.text && ['mulchweg', 'kies', 'platten'].includes(t.weg) && t.stuecke.length >= 6, t.id);
     for (const [id] of t.stuecke) assert.ok(G.D.STUECKE[id], t.id + ' piece ' + id);
@@ -335,4 +335,133 @@ test("the sketch: an upright SVG with the plot, today's buildings, the things an
   // without an idea: the plot of today alone
   assert.ok(G.skizze(null, SITE).includes('<polygon'));
   assert.equal(G.skizze(idee, null), '');
+});
+
+// what every idea must be, in short (mixtures, curated gardens, wishes): the advisers have nothing, all on the plot
+function gut(idee, wo) {
+  assert.ok(idee && idee.items.length >= 8 && idee.name, wo + ' is a garden');
+  const { out, items } = berater(idee);
+  assert.deepEqual(out, [], wo + ' – the advisers object');
+  for (const it of items)
+    for (const p of GBREGELN.corners(it, GBREGELN.wallRect(it.B)))
+      assert.ok(GBREGELN.inP(p, SITE.boundary), wo + ' on the plot: ' + it.typ);
+}
+
+test('mixtures of themes: the main pieces of both, nothing the advisers warn about', () => {
+  for (const themen of [
+    { wellness: 0.6, natur: 0.4 },
+    { feste: 0.5, familie: 0.5 },
+    { selbstversorger: 0.7, werkhof: 0.5 },
+  ])
+    for (let seed = 1; seed <= 8; seed++) {
+      const idee = G.erzeuge({ site: SITE, db: DB, themen, seed, dichte: dichteVon(seed), zeit: 1e9 }),
+        wo = JSON.stringify(themen) + ' seed ' + seed;
+      gut(idee, wo);
+      const T = Object.keys(themen).map(id => G.THEMEN.find(t => t.id === id));
+      assert.ok(idee.stuecke.includes(T[0].stuecke[0][0]) || seed % 4 === 0, wo + ": the first theme's main piece");
+    }
+});
+
+test('the curated gardens: 8 to 10, each one clean, each with its own name', () => {
+  const K = G.kuratiert;
+  assert.ok(K.length >= 8 && K.length <= 10);
+  const namen = new Set();
+  for (const k of K) {
+    const idee = G.erzeuge(Object.assign({ site: SITE, db: DB, zeit: 1e9 }, k));
+    gut(idee, 'curated ' + JSON.stringify(k));
+    namen.add(idee.name);
+  }
+  assert.equal(namen.size, K.length, [...namen].join(', '));
+  const svg = G.skizze(G.erzeuge(Object.assign({ site: SITE, db: DB, zeit: 1e9 }, K[0])), SITE, {
+      b: 300,
+      quer: true,
+      db: DB,
+    }),
+    m = /width="(\d+)" height="(\d+)"/.exec(svg);
+  assert.ok(m && +m[1] > 2 * +m[2] && !/NaN|undefined/.test(svg), "the card's sketch lies on its side");
+});
+
+test('the wish in key words: themes, must, without, the amount', () => {
+  const a = G.wunsch('Platz für Feste mit Sauna, wenig Arbeit');
+  assert.ok(
+    a.themen.feste > 0.5 && a.themen.wellness > 0.5 && a.muss.includes('sauna') && a.dichte === 0.2,
+    JSON.stringify(a)
+  );
+  const b = G.wunsch('Gemüse und Obst, aber keine Sauna und kein Teich!');
+  assert.ok(
+    b.themen.selbstversorger === 1 && b.muss.includes('gemuese') && b.stuecke.includes('obstwiese'),
+    JSON.stringify(b)
+  );
+  for (const t of ['sauna', 'sauna-veranda', 'teich']) assert.ok(b.ohne.includes(t) && !b.muss.includes(t), t);
+  const c = G.wunsch('Schaukel und Sandkasten für die Enkel, viel Abwechslung');
+  assert.ok(
+    c.themen.familie === 1 && c.muss.includes('schaukel') && c.muss.includes('sandkasten') && c.dichte === 0.85,
+    JSON.stringify(c)
+  );
+  // a word inside another word does not count („Bereich“ is not „reich“, „Gästehaus“ is not „haus“)
+  const d = G.wunsch('Ein schöner Bereich zum Lesen');
+  assert.equal(d.dichte, null);
+  assert.deepEqual(G.wunsch(''), { themen: {}, muss: [], ohne: [], stuecke: [], dichte: null, erkannt: [] });
+  // a garden after the wish: no sauna, no pond, the kitchen garden, still clean
+  const idee = G.erzeuge({
+    site: SITE,
+    db: DB,
+    themen: b.themen,
+    muss: b.muss,
+    ohne: b.ohne,
+    stuecke: b.stuecke,
+    seed: 3,
+    dichte: 0.5,
+    zeit: 1e9,
+  });
+  gut(idee, 'after the wish');
+  const typen = idee.items.map(it => it.typ);
+  assert.ok(
+    !typen.includes('sauna') &&
+      !typen.includes('sauna-veranda') &&
+      !typen.includes('teich') &&
+      idee.stuecke.includes('kuechengarten'),
+    typen.join(',')
+  );
+});
+
+test('the wish with AI: what leaves the browser, good and broken answers', () => {
+  const q = G.kiFrage('Ruhig, mit Sauna und Teich');
+  assert.ok(q.user.includes('Ruhig, mit Sauna und Teich') && q.user.includes('sauna') && q.schema && q.max <= 600);
+  // only the wish and the catalogue: no coordinates, no names of the place
+  assert.ok(!/\d+\.\d+/.test(q.user + q.system) && !/Ratscher|Bungalow|Flurst/i.test(q.user + q.system));
+  const gut1 = {
+    name: 'Abend am Wasser',
+    themen: { wellness: 0.9, selbstversorger: 0, natur: 0.4, werkhof: 0, feste: 0, familie: 0 },
+    muss: ['sauna', 'teich'],
+    ohne: ['grill'],
+    dichte: 0.4,
+    satz: 'Sauna und Teich, sonst Wiese.',
+  };
+  const a = G.pruefeAntwort(JSON.stringify(gut1));
+  assert.deepEqual(a, {
+    themen: { wellness: 0.9, natur: 0.4 },
+    muss: ['sauna', 'teich'],
+    ohne: ['grill'],
+    stuecke: [],
+    dichte: 0.4,
+    name: 'Abend am Wasser',
+    satz: 'Sauna und Teich, sonst Wiese.',
+  });
+  const kaputt = [
+    'kein JSON',
+    '[1,2]',
+    JSON.stringify(Object.assign({}, gut1, { themen: { wellness: 2 } })),
+    JSON.stringify(Object.assign({}, gut1, { themen: { garten: 1 } })),
+    JSON.stringify(Object.assign({}, gut1, { themen: { wellness: 0, natur: 0 } })),
+    JSON.stringify(Object.assign({}, gut1, { muss: ['whirlpool'] })),
+    JSON.stringify(Object.assign({}, gut1, { ohne: 'sauna' })),
+    JSON.stringify(Object.assign({}, gut1, { dichte: '0.5' })),
+    JSON.stringify(Object.assign({}, gut1, { dichte: 7 })),
+    JSON.stringify(Object.assign({}, gut1, { name: '<img src=x onerror=alert(1)>' })),
+    JSON.stringify(Object.assign({}, gut1, { muss: Array(30).fill('sauna') })),
+  ];
+  for (const k of kaputt) assert.equal(G.pruefeAntwort(k), null, k.slice(0, 80));
+  // a type in both lists counts as „without“
+  assert.deepEqual(G.pruefeAntwort(Object.assign({}, gut1, { ohne: ['sauna'] })).muss, ['teich']);
 });

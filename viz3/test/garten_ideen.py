@@ -140,21 +140,25 @@ with lib.browser() as b:
         ok_gl, gl = lib.check_gl(pg, 16)
         ck('shader programs: the ideas bring none of their own (they are catalogue things and planner plants), textures per shader within 16', ok_gl, f"programs {progs0} → {progs1}, max {gl['maxFrag']}")
 
-        # ---- an idea never overwrites a draft: the next takes another one, with A, B, C full it is refused ----
-        E("for (const k of ['A', 'B', 'C']) { GBAU.draft(k); while (GBAU.state.items.length) GBAU.remove(GBAU.state.items[0].id); } GBAU.draft('A'); while (GPLAN.state.items.length) GPLAN.remove(0)")
+        # ---- an idea never overwrites a draft: each takes a free one (A–H since the frame, else A–C), with all taken it is refused ----
+        E("""(() => { const A = GBAU.ALLE || ['A', 'B', 'C']; GBAU.draft(A[0]); while (GBAU.state.items.length) GBAU.remove(GBAU.state.items[0].id);
+              while (GPLAN.state.items.length) GPLAN.remove(0); for (const k of A.slice(1)) { if (GBAU.draftClear) GBAU.draftClear(k); else { GBAU.draft(k); while (GBAU.state.items.length) GBAU.remove(GBAU.state.items[0].id); } } GBAU.draft(A[0]); })()""")
         steps(3)
+        alle = J("GBAU.ALLE || ['A', 'B', 'C']")
         res = []
-        for i in range(4):
+        for i in range(len(alle) + 1):
             E(f"GGIDEEN.neu({{ thema: '{THEMEN[i % len(THEMEN)]}', seed: {40 + i}, dichte: 0.3 }}).then(i => !!i)")
-            res.append(J("GGIDEEN.zeige(GGIDEEN.idee, { still: true })"))
-            steps(4)
-        cnt = J("['A', 'B', 'C'].map(k => k === GBAU.state.entw.cur ? GBAU.state.items.length : ((GBAU.state.entw.rest[k] || {}).items || []).length)")
-        ck('three ideas fill the three drafts, each its own; a fourth is refused and nothing is overwritten',
-           [r['ok'] for r in res] == [True, True, True, False] and len(set(r.get('entwurf') for r in res[:3])) == 3 and cnt == [res[0]['items'], res[1]['items'], res[2]['items']] and 'belegt' in res[3].get('warum', ''),
+            res.append(J("GGIDEEN.zeige(GGIDEEN.idee, { still: true, bleib: true })"))
+            steps(2)
+        cnt = J("(GBAU.ALLE || ['A', 'B', 'C']).map(k => k === GBAU.state.entw.cur ? GBAU.state.items.length : ((GBAU.state.entw.rest[k] || {}).items || []).length)")
+        ok_r = [r for r in res if r['ok']]
+        by = {r['entwurf']: r['items'] for r in ok_r}
+        ck(f'ideas fill the free drafts ({len(alle)} in all; the empty one shown counts as free once another is shown), each its own; when all are taken the next is refused and nothing is overwritten',
+           len(ok_r) == len(alle) and not res[-1]['ok'] and len(set(by)) == len(alle) and all(cnt[alle.index(k)] == n for k, n in by.items()) and 'belegt' in res[-1].get('warum', ''),
            json.dumps(res) + ' ' + json.dumps(cnt))
 
         # ---- the end: the mode off, nothing left of the generator on screen ----
-        E("for (const k of ['A', 'B', 'C']) { GBAU.draft(k); while (GBAU.state.items.length) GBAU.remove(GBAU.state.items[0].id); } GBAU.draft('A'); while (GPLAN.state.items.length) GPLAN.remove(0); GBAU.exit()")
+        E("(() => { const A = GBAU.ALLE || ['A', 'B', 'C']; GBAU.draft(A[0]); while (GBAU.state.items.length) GBAU.remove(GBAU.state.items[0].id); while (GPLAN.state.items.length) GPLAN.remove(0); for (const k of A.slice(1)) if (GBAU.draftClear) GBAU.draftClear(k); GBAU.exit(); })()")
         steps(6)
         st = J("({ on: GBAU.on, n: GB3D.S.n, laeuft: GGIDEEN.laeuft })")
         ck('after „Beenden“: the mode is off, nothing of the ideas stands in the garden', not st['on'] and st['n'] == 0 and not st['laeuft'], json.dumps(st))

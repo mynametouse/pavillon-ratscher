@@ -428,6 +428,18 @@ export const GBIDAT = (() => {
     ],
   };
   // ---- the curated gardens: looked at and found good (docs/features/garten-ideen.md); each one is the generator's own result ----
-  const KURATIERT = [];
+  // (3.12.2026, looked at as plans: docs/features/garten-ideen.md) – a change of the rules changes them; the unit test keeps them clean
+  const KURATIERT = [
+    { thema: 'wellness', seed: 5, dichte: 0.6 },
+    { thema: 'wellness', seed: 4, dichte: 0.6 },
+    { thema: 'selbstversorger', seed: 5, dichte: 0.6 },
+    { thema: 'selbstversorger', seed: 4, dichte: 0.6 },
+    { thema: 'natur', seed: 9, dichte: 0.85 },
+    { thema: 'natur', seed: 7, dichte: 0.85 },
+    { thema: 'werkhof', seed: 1, dichte: 0.5 },
+    { thema: 'feste', seed: 4, dichte: 0.5 },
+    { thema: 'familie', seed: 9, dichte: 0.85 },
+    { themen: { wellness: 0.6, natur: 0.4 }, seed: 2, dichte: 0.6 },
+  ];
   return { THEMEN, STUECKE, TYP_STUECK, STILE, OBST, BEEREN, WALD, WORTE, MENGE, NEIN, NAMEN, KURATIERT };
 })();
