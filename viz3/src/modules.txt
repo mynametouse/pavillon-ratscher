@@ -179,6 +179,9 @@ gg/gg_eigenschaften.js      # Garten gestalten: the properties of what is chosen
 # feat/garten-modelle: the things of the garden mode's library – furniture and small things, free models (CC0) and built ones
 gg/gg_dinge_daten.js        # feat/garten-modelle the things: kind, size, where they belong, what one does with them – pure (GGDATEN)
 gg/gg_dinge.js              # feat/garten-modelle a thing as a group in metres, loaded or built when first used; lamps, seats' places (GGDINGE)
+# feat/garten-aufbau: „Aufbau zeigen“ – a planned building phase by phase, with a cutting list (after the gbau/ modules it reads)
+gbau/gb_aufbau.js           # feat/garten-aufbau the phases of every planned building: names, texts, parts, rows, cost; the cutting list – pure (GBAUFBAU)
+gg/gg_aufbau.js             # feat/garten-aufbau a planned thing shown up to a building phase, X-ray; the section of the properties, the print sheet (GGAUFBAU)
 # feat/welt-dinge: what the aerial photo shows besides buildings, in 3D (after the village, the vehicles and the villagers' cars; before the traffic)
 dinge/dinge_modelle.js      # feat/welt-dinge models: parked cars of five body types without a brand, trailers, pools, bales, woodpiles …; one material, warm programs (DMOD)
 dinge/dinge_zeit.js         # feat/welt-dinge when a parking place has a car: shares by kind, weekday and hour, a place's habit – pure (DZEIT)
