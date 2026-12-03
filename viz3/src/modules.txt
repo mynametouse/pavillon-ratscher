@@ -175,6 +175,10 @@ gbau/gb_modus.js            # feat/gartenbau the mode: bar, catalogue, propertie
 # feat/garten-masse: measures of planned things – distances, snapping, handles, the measuring tape
 gbau/gb_masse.js            # feat/garten-masse distances with their end points, snapping while moving and turning, the handles' arithmetic, the tape – pure (GBMASSE)
 gg/gg_masse.js              # feat/garten-masse the chosen thing's distances and handles in the plan, guide lines, the measuring tape in every view (GGMASSE)
+# Garten gestalten (Falko, 3.12.2026): the workplace of the garden mode – the helpers' modules register through window.GGQ, never by import
+gg/gg_rahmen.js             # Garten gestalten: bar, views, one undo, drafts, keys, the contract for the other modules (GG)
+gg/gg_bibliothek.js         # Garten gestalten: the library – shelves, search, cards; arms what is set next (GG.bibliothek)
+gg/gg_eigenschaften.js      # Garten gestalten: the properties of what is chosen – thing, plant, pavilion, building of today (GG.eigenschaften)
 # feat/welt-dinge: what the aerial photo shows besides buildings, in 3D (after the village, the vehicles and the villagers' cars; before the traffic)
 dinge/dinge_modelle.js      # feat/welt-dinge models: parked cars of five body types without a brand, trailers, pools, bales, woodpiles …; one material, warm programs (DMOD)
 dinge/dinge_zeit.js         # feat/welt-dinge when a parking place has a car: shares by kind, weekday and hour, a place's habit – pure (DZEIT)
