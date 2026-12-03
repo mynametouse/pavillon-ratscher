@@ -1,0 +1,10 @@
+# integration check of V20m (not for src): all garden topics together
+garten_rahmen
+garten_aufbau
+garten_masse:masse+griffe+rasten
+garten_masse:messen+kosten+ende
+garten_masse:gg
+garten_ansicht
+garten_ansicht_gg
+garten_bilder
+garten_modelle
