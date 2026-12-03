@@ -194,27 +194,18 @@ oben gerückt (nicht erneut im Bild geprüft).
 ### Haken in gemeinsamen Dateien (alles, was dieser Zweig außerhalb seiner Dateien ändert)
 
 **1. `viz3/src/gbau/gb_3d.js`** – drei vorhandene Funktionen zusätzlich herausgegeben, keine neue Zeile Logik (die Vorschau nimmt die
-Geometrie aus demselben Vorrat wie ein stehendes Teil; wird gleich danach gesetzt, baut `GB3D` nichts neu):
+Geometrie aus demselben Vorrat wie ein stehendes Teil; wird gleich danach gesetzt, baut `GB3D` nichts neu). Stand nach dem Merge von
+`kern/garten` (V20m), hinter den Zeilen von `aufbau` und `ansicht`:
 
 ```diff
-@@ -488,6 +488,18 @@ export const GB3D = (() => {
-         }
-       : null;
-   };
--  return { S, sync, move, info, mat, LIVE, toSite, rotOf };
-+  return {
-+    S,
-+    sync,
-+    move,
-+    info,
-+    mat,
-+    LIVE,
-+    toSite,
-+    rotOf,
+@@ -527,5 +527,8 @@ export const GB3D = (() => {
+     rotOf,
+     geoOf, // garten-aufbau: the geometry of one part in the group's frame – gg/gg_aufbau.js builds a thing's phases from it
+     sichtbar, // garten-ansicht
 +    geos, // garten-griff: the preview (gg/gg_geist.js) takes the geometries of a thing's options from the same store …
 +    release, // garten-griff: … and gives them back
 +    keyOf, // garten-griff: the store's key of an item
-+  };
+   };
  })();
  window.GB3D = GB3D;
 ```
@@ -238,24 +229,10 @@ Geometrie aus demselben Vorrat wie ein stehendes Teil; wird gleich danach gesetz
 
 ### Bitten an `GBAU` und `GPLAN` (ein Rückgängig-Schritt je Verschieben)
 
-Das Modul nimmt beide Funktionen, sobald es sie gibt (`GBAU.moveTo`, `GPLAN.moveTo`); bis dahin behilft es sich und es geht schon heute
-mit genau einem Schritt: bei `GBAU` über `setOpt` je Wert und Abräumen der überzähligen Schritte von `GBAU.ui.undo`, bei `GPLAN` über
-`moveHere()` mit für die Dauer des Aufrufs versetzter Figur. Beides ist ein Notbehelf – bitte ersetzen:
-
-```js
-// gbau/gb_modus.js, bei duplicate()/select(), und `moveTo,` in das zurückgegebene Objekt
-// garten-griff: a thing moved and turned in one step (one undo) – dragged in the Vogelblick, set down on foot
-function moveTo(id, x, y, az) {
-  const it = item(id);
-  if (!it) return false;
-  snap();
-  it.x = r1(x);
-  it.y = r1(y);
-  if (Number.isFinite(az)) it.az = ((Math.round(az) % 360) + 360) % 360;
-  changed();
-  return true;
-}
-```
+Seit V20m nimmt das Modul `GBAU.setze(id, { x, y, az })` (ein Schritt) – die frühere Bitte um `GBAU.moveTo` ist damit erledigt. Für Pflanzen fehlt
+noch ein Gegenstück: bis dahin `GPLAN.moveHere()` mit für die Dauer des Aufrufs versetzter Figur (ein Schritt, aber ein Notbehelf).
+Ohne `GBAU.setze` (ältere Stände) nimmt es `setOpt` je Wert und räumt die überzähligen Schritte ab (gezählt über `gbau:schritt`) bzw.
+`GG.verlauf.gruppe`.
 
 ```js
 // gplan/gplan.js, bei moveHere(), und `moveTo,` in api
@@ -319,13 +296,22 @@ genaue Prüfung ist `GGGRIFFREIN.schnellOk`).
 - **Tasten über `GG.taste`:** `q`, `r` (beide nur mit armiertem Teil), `escape` (nur beim Ziehen, mit etwas in der Hand oder beim
   Abstecken – vor dem Esc des Rahmens), `1`–`8` (Schnellleiste, nur wenn sie zu sehen ist). `e` geht wie bisher ans Spiel und von dort
   an die Aktion `gg:griff`.
-- **Ein Schritt im Verlauf:** Verschieben (bis `GBAU.moveTo` da ist: drei `setOpt`) und Abstecken (mehrere `GBAU.add`) laufen über
+- **Ein Schritt im Verlauf:** Verschieben (`GBAU.setze`, ohne es drei `setOpt`) und Abstecken (mehrere `GBAU.add`) laufen über
   `GG.verlauf.gruppe(name, fn)`; ohne Rahmen werden die überzähligen Schnappschüsse von `GBAU.ui.undo` genommen (gezählt über
   `gbau:schritt`).
 - **Platz unten:** die Schnellleiste liegt über dem Hebel, mittig im freien Teil (neben der Bibliothek, links der Eigenschaften);
   solange sie zu sehen ist (`body[data-ggschnell="1"]`), rücken `#gghin`, `#ggwerk` und `#actrow` um ihre Höhe nach oben (Regeln in
   `gg_griff.css`; gern in `gestalten.css` übernehmen).
 - `body[data-ggarm="1"]` blendet `#actrow` aus – passt: das Schild über der Vorschau und die Hinweiszeile sagen, was E tut.
+
+### Mit den Nachbarn von V20m (`masse`, `ansicht`)
+
+- **Einrasten:** die Vorschau (zu Fuß und im Vogelblick) und das Ziehen im Vogelblick fragen `GGMASSE.raste(it, x, y, { frei })`
+  (`frei` = Alt beim Ziehen; zu Fuß ist Alt „Maus frei“, dort rastet es immer), der Ring `GGMASSE.rasteWinkel(it, az, { frei })` (ohne
+  Umschalt: zuerst die Richtung der Nachbarn, sonst 15°-Schritte); `GGMASSE.raste(null)`, wenn die Vorschau geht oder ein Ziehen endet.
+- **Maßband:** solange `GGMASSE.misst`, lässt das Modul Klicks und E (Aktion `gg:griff`) dem Band.
+- **Kameraflug:** solange `GGANSICHT.fliegt`, nimmt das Modul weder Klick noch Ziehen noch Rad; Doppelklick bindet es nicht.
+- **Vorher | Nachher** (`GB3D.sichtbar(false)`): ausgeblendete Dinge lassen sich nicht greifen (das Modul nimmt nur sichtbare Gruppen).
 
 ### Neue Namen
 

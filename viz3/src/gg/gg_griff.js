@@ -149,14 +149,15 @@ export const GGGRIFF = (() => {
     return { o: [_o.x, -_o.z, _o.y], d: [_d.x, -_d.z, _d.y] };
   }
   // where a thing would stand: on the grid the plan keeps (10 cm; plants 5 cm), snapped where GGMASSE knows a better place
-  function ort(a, x, y, az, id = 0) {
+  // frei: no snapping (Alt held while dragging in the Vogelblick; on foot Alt frees the mouse instead)
+  function ort(a, x, y, az, id = 0, frei = false) {
     if (a.art !== 'bau') return [Math.round(x * 20) / 20, Math.round(y * 20) / 20];
     let rx = RN.r1(x),
       ry = RN.r1(y);
     const mz = window.GGMASSE;
     if (mz && mz.raste && GBKAT.typ(a.id))
       try {
-        const r = mz.raste({ id, typ: a.id, x: rx, y: ry, az, o: a.o || {} }, rx, ry);
+        const r = mz.raste({ id, typ: a.id, x: rx, y: ry, az, o: a.o || {} }, rx, ry, { frei });
         if (r && Number.isFinite(r.x) && Number.isFinite(r.y)) {
           rx = RN.r1(r.x);
           ry = RN.r1(r.y);
@@ -201,8 +202,20 @@ export const GGGRIFF = (() => {
     if (S.zeigt) {
       S.zeigt = false;
       GGGEIST.weg();
+      rasteAus();
     }
   }
+  // the measures' guide lines of a snap end with the preview or the drag (gg/gg_masse.js)
+  function rasteAus() {
+    const mz = window.GGMASSE;
+    if (mz && mz.raste)
+      try {
+        mz.raste(null);
+      } catch (e) {}
+  }
+  // the measuring tape has the clicks and E while it measures; a camera flight has the wheel and the drags
+  const misst = () => !!(window.GGMASSE && window.GGMASSE.misst);
+  const fliegt = () => !!(window.GGANSICHT && window.GGANSICHT.fliegt);
   // ---------------- on foot ----------------
   function fuss(a) {
     const st = strahl(HUD.LOCK.on),
@@ -464,7 +477,7 @@ export const GGGRIFF = (() => {
       return S.an && armiert() ? 40 : 2;
     },
     label() {
-      if (!S.an || !zuFuss()) return null;
+      if (!S.an || !zuFuss() || misst()) return null;
       const a = armiert();
       if (a && a.hand != null) return S.ziel ? S.hand.name + ' hier absetzen' : null;
       if (S.fass) return S.fass.name + ' anfassen';
@@ -624,6 +637,16 @@ export const GGGRIFF = (() => {
   // ---------------- a thing moved and turned in one step: one undo ----------------
   function verschiebe(id, x, y, az) {
     if (GBAU.moveTo) return GBAU.moveTo(id, x, y, az);
+    // V20m: several values in one undo step
+    if (GBAU.setze) {
+      const it = dingBau(id),
+        v = {};
+      if (!it) return false;
+      if (Number.isFinite(x) && RN.r1(x) !== it.x) v.x = RN.r1(x);
+      if (Number.isFinite(y) && RN.r1(y) !== it.y) v.y = RN.r1(y);
+      if (Number.isFinite(az) && RN.norm(Math.round(az)) !== it.az) v.az = RN.norm(Math.round(az));
+      return Object.keys(v).length ? !!GBAU.setze(id, v) : false;
+    }
     // until GBAU has moveTo: its setOpt takes one undo step per value – together one step (einSchritt)
     const it = dingBau(id);
     if (!it) return false;
@@ -709,7 +732,15 @@ export const GGGRIFF = (() => {
     if (g.wie === 'dreh') {
       const p = RN.ebene(st.o, st.d, g.z);
       if (!p) return;
-      const az = RN.azAus([g.x, g.y], p, e.shiftKey);
+      let az = RN.azAus([g.x, g.y], p, e.shiftKey);
+      // the measures know the directions of the neighbours (parallel to the house, the boundary): those first, unless Alt
+      const mz = window.GGMASSE,
+        l = !e.shiftKey && mz && mz.rasteWinkel && g.ding.art === 'bau' ? dingBau(g.ding.id) : null;
+      if (l)
+        try {
+          const r = mz.rasteWinkel(l, RN.azAus([g.x, g.y], p, true), { frei: e.altKey });
+          if (r && r.art && Number.isFinite(r.az)) az = RN.norm(Math.round(r.az));
+        } catch (er) {}
       if (az === g.az && g.bewegt) return;
       g.az = az;
       g.bewegt = true;
@@ -725,7 +756,8 @@ export const GGGRIFF = (() => {
           p[0] + g.dx,
           p[1] + g.dy,
           g.az,
-          g.ding.art === 'bau' ? g.ding.id : 0
+          g.ding.art === 'bau' ? g.ding.id : 0,
+          !!e.altKey
         );
       if (x === g.x && y === g.y && g.bewegt) return;
       g.x = x;
@@ -744,6 +776,7 @@ export const GGGRIFF = (() => {
     const g = S.zug;
     S.zug = null;
     if (!g) return;
+    rasteAus();
     const bau = g.ding.art === 'bau';
     if (bau && GBAU.ui.drag && GBAU.ui.drag.griff) GBAU.ui.drag = null;
     if (!g.bewegt) {
@@ -901,6 +934,7 @@ export const GGGRIFF = (() => {
   function onDown(e) {
     if (e.pointerType && e.pointerType !== 'mouse') return;
     S.ab = null;
+    if (misst() || fliegt()) return;
     if (!armiert()) {
       // Vogelblick: a thing under the pointer is taken (chosen, and dragged if the pointer moves); free ground is the camera's
       if (P.mode !== 'orbit' || e.target !== cv || e.button !== 0) return;
@@ -943,7 +977,7 @@ export const GGGRIFF = (() => {
     }
     const d = S.ab;
     S.ab = null;
-    if (!d) return;
+    if (!d || misst()) return;
     // a click, not a drag (dragging turns the view)
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || performance.now() - d.t > 700) return;
     // a click on free ground in the Vogelblick lets go of what was chosen
@@ -973,7 +1007,7 @@ export const GGGRIFF = (() => {
     setze();
   }
   function onWheel(e) {
-    if (e.ctrlKey || !armiert()) return;
+    if (e.ctrlKey || !armiert() || fliegt()) return;
     const walk = zuFuss();
     if (walk ? !(HUD.LOCK.on || e.target === cv) : !(P.mode === 'orbit' && e.shiftKey && e.target === cv)) return;
     e.preventDefault();
