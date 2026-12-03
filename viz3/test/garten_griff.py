@@ -81,6 +81,8 @@ HELP = """window.TST = {
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='mittel')
+    # camera flights of the views (gg/gg_ansicht.js) are theirs: here every change of view is a cut, so that the pictures are steady
+    pg.emulate_media(reduced_motion='reduce')
     lib.boot(pg, port)
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
@@ -612,9 +614,12 @@ with lib.browser() as b:
                 pg.mouse.click(pbk[0], pbk[1])
                 steps(3)
                 s1 = J("GGGRIFF.gewaehlt()")
+                # (slower than a double click: that one is the views' „close to it“)
+                time.sleep(0.8)
                 pg.mouse.click(pbk[0], pbk[1])
                 steps(3)
                 s2 = J("GGGRIFF.gewaehlt()")
+                time.sleep(0.8)
                 pg.mouse.click(pbk[0], pbk[1])
                 steps(3)
                 s3 = J("GGGRIFF.gewaehlt()")

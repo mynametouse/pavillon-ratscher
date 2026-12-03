@@ -30,6 +30,8 @@ HELP = """window.TST = {
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='schnell')
+    # camera flights of the views (gg/gg_ansicht.js) are theirs: here every change of view is a cut, so that the pictures are steady
+    pg.emulate_media(reduced_motion='reduce')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
