@@ -488,6 +488,18 @@ export const GB3D = (() => {
         }
       : null;
   };
-  return { S, sync, move, info, mat, LIVE, toSite, rotOf };
+  return {
+    S,
+    sync,
+    move,
+    info,
+    mat,
+    LIVE,
+    toSite,
+    rotOf,
+    geos, // garten-griff: the preview (gg/gg_geist.js) takes the geometries of a thing's options from the same store …
+    release, // garten-griff: … and gives them back
+    keyOf, // garten-griff: the store's key of an item
+  };
 })();
 window.GB3D = GB3D;

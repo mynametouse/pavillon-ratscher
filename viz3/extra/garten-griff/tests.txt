@@ -1,0 +1,2 @@
+# feat/garten-griff: touching things in the garden mode – the preview on foot and in the Vogelblick, wheel, click, Q, Alt (viz3/test/garten_griff.py)
+garten_griff

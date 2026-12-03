@@ -1,0 +1,966 @@
+// ===================== feat/garten-griff 3: touching things in the garden mode – on foot and in the Vogelblick (GGGRIFF) =====================
+// Falko, 3.12.2026: setting things and plants „sowohl beim Begehen als auch bei der Draufsicht“ – the same handling everywhere.
+// On foot (P.mode 'walk'), a building game's handling: what is armed (the library, the quick bar, GBAU.arm, GGGRIFF.arm) stands as a
+// translucent preview (gg/gg_geist.js) where the crosshair meets the ground, 2 to 14 m away, its front to the walker; the wheel turns
+// it (15°, with Shift 5°), a click sets it and it stays armed, Q or the right button ends; Alt held frees the mouse for the library
+// and the properties. A label says what it is, what it costs and whether it fits here. With the mouse free (no pointer lock: the
+// setting, a test, a refusal of the browser) the preview follows the pointer and a click without dragging sets it.
+// Vogelblick (P.mode 'orbit'): the armed thing follows the pointer over the ground, a click sets it, R turns it (Shift+wheel: finely) –
+// the wheel alone zooms as ever.
+// The game's own click (game/hud.js with the mouse caught, game/input.js with it free) is kept away without a hook in those files: this
+// module listens first (capture at the window) and stops the event; after a click with the free mouse it hands game/input.js a
+// pointercancel, so that its list of pressed pointers is cleared as its own pointerup would have done.
+// Nothing runs before the mode starts (the listeners and the tick come with „gbau:modus“) and everything goes when it ends.
+import * as THREE from 'three';
+import { cam, COARSE } from '../core/head.js';
+import { KERN } from '../core/kern.js';
+import { markDirty, whenLoaded } from '../core/assets.js';
+import { P } from '../game/walkable.js';
+import { applyCam } from '../game/camera.js';
+import { cv } from '../game/input.js';
+import { PLAN } from '../pavilion/plan.js';
+import { PLAY } from '../game/play.js';
+import { HUD } from '../game/hud.js';
+import { DOORS } from '../core/geo.js';
+import { GPMODEL as M } from '../gplan/gplan_model.js';
+import { GPLAN } from '../gplan/gplan.js';
+import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBREGELN } from '../gbau/gb_regeln.js';
+import { GB3D } from '../gbau/gb_3d.js';
+import { GBAU } from '../gbau/gb_modus.js';
+import { GGGRIFFREIN as RN } from './gg_griff_rein.js';
+import { GGGEIST } from './gg_geist.js';
+export const GGGRIFF = (() => {
+  const S = {
+    an: false,
+    // armed through GGGRIFF.arm when neither the frame nor GBAU keeps it: a plant
+    eigen: null,
+    aKey: '',
+    // the direction given by the wheel or R (az); null: the front looks to the walker (on foot), the type's own (Vogelblick)
+    dreh: null,
+    // where the preview stands: { x, y, az }
+    ziel: null,
+    zeigt: false,
+    maus: { x: 0, y: 0, auf: false, je: false },
+    ab: null,
+    alt: null,
+    rad: 0,
+    radT: 0,
+    letzte: '',
+    // Vogelblick: what the pointer is over, what is being dragged ({ wie: 'zieh' | 'dreh', ding, … }), the knob's place in the picture
+    hover: null,
+    hoverT: 0,
+    hoverK: '',
+    zug: null,
+    knopf: null,
+    laedt: false,
+    hin: null,
+    rahmen: false,
+    // counted for the tests: things set, clicks kept from the game
+    gesetzt: 0,
+    geschont: 0,
+    kontext: 0,
+    fehler: '',
+  };
+  const rad = d => (d * Math.PI) / 180;
+  const rahmen = () => (window.GG && window.GG.on ? window.GG : null);
+  // ---------------- what is armed ----------------
+  function armiert() {
+    const g = rahmen();
+    if (g && 'armiert' in g) {
+      const a = typeof g.armiert === 'function' ? g.armiert() : g.armiert;
+      return a && a.art && a.id != null ? a : null;
+    }
+    if (GBAU.ui.arm) return { art: 'bau', id: GBAU.ui.arm };
+    return S.eigen;
+  }
+  const vorlage = id => GBKAT.vorlage(String(id).startsWith('v:') ? String(id).slice(2) : id);
+  // arm('bau', type or group) · arm('pflanze', plant id) · arm(null) – through the frame when it is there, else GBAU keeps the catalogue's
+  // things and this module the plants
+  function arm(art, id) {
+    S.dreh = null;
+    const g = rahmen();
+    if (g && g.arm) return void g.arm(art || null, id);
+    if (!art || id == null) {
+      S.eigen = null;
+      if (GBAU.ui.arm) GBAU.arm(null);
+    } else if (art === 'bau') {
+      S.eigen = null;
+      GBAU.arm(GBKAT.typ(id) ? id : vorlage(id) ? 'v:' + vorlage(id).id : null);
+    } else {
+      if (GBAU.ui.arm) GBAU.arm(null);
+      S.eigen = { art, id };
+    }
+    markDirty();
+  }
+  // the least distance on foot: one does not stand inside what one sets
+  function nahGrenze(a) {
+    if (a.art !== 'bau') return 2;
+    const T = GBKAT.typ(a.id);
+    if (T) {
+      const o = GBKAT.opts(a.id, a.o || {});
+      return Math.max(2, Math.max(o.w / 2, o.d / 2 + (o.veranda || 0)) + 1);
+    }
+    const Vg = vorlage(a.id);
+    if (!Vg) return 2;
+    return Math.max(4, ...Vg.items.map(([typ, gx, gy]) => Math.hypot(gx, gy) * 0.6 + 2.5));
+  }
+  const eigenAz = a => {
+    if (a.art !== 'bau') return 0;
+    const T = GBKAT.typ(a.id),
+      Vg = T ? null : vorlage(a.id);
+    return T ? (T.def.veranda > 0 ? 0 : 270) : Vg ? Vg.az : 270;
+  };
+  // ---------------- the look: a ray through the crosshair (the mouse caught) or through the pointer (the mouse free) ----------------
+  const _o = new THREE.Vector3(),
+    _d = new THREE.Vector3();
+  function strahl(mitte) {
+    let nx = 0,
+      ny = 0;
+    if (!mitte && S.maus.je) {
+      const r = cv.getBoundingClientRect();
+      nx = ((S.maus.x - r.left) / Math.max(1, r.width)) * 2 - 1;
+      ny = -((S.maus.y - r.top) / Math.max(1, r.height)) * 2 + 1;
+    }
+    cam.updateMatrixWorld();
+    _o.setFromMatrixPosition(cam.matrixWorld);
+    _d.set(nx, ny, 0.5).unproject(cam).sub(_o).normalize();
+    // the scene's axes to the site's: x = X, y = −Z, z = Y
+    return { o: [_o.x, -_o.z, _o.y], d: [_d.x, -_d.z, _d.y] };
+  }
+  // where a thing would stand: on the grid the plan keeps (10 cm; plants 5 cm), snapped where GGMASSE knows a better place
+  function ort(a, x, y, az, id = 0) {
+    if (a.art !== 'bau') return [Math.round(x * 20) / 20, Math.round(y * 20) / 20];
+    let rx = RN.r1(x),
+      ry = RN.r1(y);
+    const mz = window.GGMASSE;
+    if (mz && mz.raste && GBKAT.typ(a.id))
+      try {
+        const r = mz.raste({ id, typ: a.id, x: rx, y: ry, az, o: a.o || {} }, rx, ry);
+        if (r && Number.isFinite(r.x) && Number.isFinite(r.y)) {
+          rx = RN.r1(r.x);
+          ry = RN.r1(r.y);
+        }
+      } catch (e) {}
+    return [rx, ry];
+  }
+  function zeige(a, x, y, az) {
+    const [rx, ry] = ort(a, x, y, az);
+    S.ziel = { x: rx, y: ry, az };
+    const ok = GGGEIST.zeige(a.art, a.id, { x: rx, y: ry, az, o: a.o, schild: true });
+    S.zeigt = S.zeigt || ok;
+    // a plant's data come on demand (the planner fetches them when it opens)
+    if (!ok && a.art === 'pflanze' && !GPLAN.ready && !S.laedt) {
+      S.laedt = true;
+      Promise.resolve(GPLAN.loadData())
+        .catch(() => {})
+        .then(() => {
+          S.laedt = false;
+          markDirty();
+        });
+    }
+    if (!ok) S.ziel = null;
+    return ok;
+  }
+  function weg() {
+    S.ziel = null;
+    if (S.zeigt) {
+      S.zeigt = false;
+      GGGEIST.weg();
+    }
+  }
+  // ---------------- on foot ----------------
+  function fuss(a) {
+    const st = strahl(HUD.LOCK.on),
+      hit = RN.bodenpunkt(st.o, st.d, KERN.ground, { max: 80 }),
+      yaw = rad(P.yaw),
+      z = RN.ziel([P.x, P.y], hit, [Math.sin(yaw), Math.cos(yaw)], { min: nahGrenze(a), max: 14 }),
+      az = S.dreh != null ? S.dreh : a.art === 'bau' ? RN.azZumGeher([P.x, P.y], [z.x, z.y]) : 0;
+    zeige(a, z.x, z.y, az);
+  }
+  // ---------------- Vogelblick: the armed thing follows the pointer ----------------
+  function vogel(a) {
+    if (!S.maus.auf) return weg();
+    const st = strahl(false),
+      hit = RN.bodenpunkt(st.o, st.d, KERN.ground, { max: 900, st: 1 });
+    if (!hit) return weg();
+    zeige(a, hit[0], hit[1], S.dreh != null ? S.dreh : eigenAz(a));
+  }
+  // ---------------- turning, setting, ending ----------------
+  function drehe(n, step = 15) {
+    const a = armiert();
+    if (!a || a.art !== 'bau') return false;
+    const az0 = S.dreh != null ? S.dreh : S.ziel ? S.ziel.az : eigenAz(a);
+    S.dreh = RN.drehe(az0, n, step);
+    markDirty();
+    return true;
+  }
+  function setze() {
+    const a = armiert(),
+      z = S.ziel;
+    if (!a || !z) return 0;
+    let id = 0;
+    if (a.art === 'bau') {
+      if (GBKAT.typ(a.id)) {
+        id = GBAU.add(a.id, z.x, z.y, { az: z.az, o: a.o || {} });
+        // armed means placing: nothing stays chosen (R, Entf and the properties belong to the next one)
+        if (id && GBAU.ui.sel) GBAU.select(0);
+      } else {
+        const Vg = vorlage(a.id),
+          ids = Vg ? GBAU.addGroup(Vg.id, z.x, z.y, z.az) : [];
+        id = ids[0] || 0;
+        // a whole group is set once
+        if (id) arm(null);
+      }
+      if (id) S.letzte = 'bau';
+    } else if (a.art === 'pflanze') {
+      // what is set shall be seen: the planned plants stand in the garden from now on
+      if (!GPLAN.state.show) GPLAN.setShow(true);
+      const i = GPLAN.add(a.id, z.x, z.y);
+      id = i >= 0 ? i + 1 : 0;
+      if (id) S.letzte = 'pflanze';
+    }
+    if (id) {
+      S.gesetzt++;
+      KERN.emit('gg:gesetzt', { art: a.art, id: a.id, x: z.x, y: z.y, az: z.az });
+      markDirty(true);
+    }
+    return id;
+  }
+  // Q, the right button, Esc: what is in hand goes back
+  function ende() {
+    if (!armiert()) return false;
+    arm(null);
+    return true;
+  }
+  // Entf in the Vogelblick: what is chosen goes (a plant in the ground stays – it is cleared in the planner)
+  function entferne() {
+    const c = gewaehlt(),
+      l = lage(c);
+    if (!l || l.fest) return false;
+    if (c.art === 'bau') GBAU.remove(c.id);
+    else GPLAN.remove(c.id);
+    S.letzte = c.art;
+    S.hover = null;
+    markDirty(true);
+    return true;
+  }
+  function nimmZurueck() {
+    const pf = () => !!(GPLAN.undo && GPLAN.undo()),
+      bau = () => !!GBAU.undo();
+    return S.letzte === 'pflanze' ? pf() || bau() : bau() || pf();
+  }
+  // ---------------- what stands and lies in the garden, for a ray ----------------
+  const boden = (x, y) => {
+    const z = KERN.ground ? KERN.ground(x, y) : 0;
+    return Number.isFinite(z) ? z : 0;
+  };
+  const dingBau = id => GBAU.state.items.find(q => q.id === id) || null;
+  const _ray = new THREE.Raycaster();
+  // every planned thing and every plant that stands, with the distance at which the ray meets it (null: not met)
+  function dinge(st) {
+    const out = [],
+      g = st.boden;
+    for (const it of GBAU.state.items) {
+      const B = GBAU.built(it),
+        L = GB3D.LIVE.get(it.id);
+      if (!B || !L || !L.group.visible) continue;
+      const f = B.foot,
+        fa = B.facts;
+      if (fa.flaeche && !fa.linie)
+        // what lies: the ray's point on the ground inside its outline
+        out.push({
+          art: 'bau',
+          id: it.id,
+          liegt: true,
+          t: g && GBREGELN.inP(g, GBREGELN.corners(it, [-f.hx, f.hx, -f.hy, f.hy])) ? g[3] : null,
+        });
+      else
+        out.push({
+          art: 'bau',
+          id: it.id,
+          liegt: false,
+          t: RN.strahlKasten(st.o, st.d, {
+            x: it.x,
+            y: it.y,
+            az: it.az,
+            r: fa.klein ? [-f.hx, f.hx, -f.hy, f.hy + f.ver] : f.roof,
+            z0: L.gz - (fa.linie ? 0.4 : 0),
+            z1: L.gz + Math.max(0.3, fa.first || B.o.h || 1),
+          }),
+        });
+    }
+    try {
+      if (GPLAN.ready)
+        for (const e of GPLAN.entries()) {
+          if (!e.vis || e.age === null) continue;
+          const c = M.crown(e.p, M.sizeAt(e.p, e.age, e.seed)),
+            gz = boden(e.x, e.y),
+            w = Math.max(0.15, c.tr * 2),
+            tc = RN.strahlKrone(st.o, st.d, [e.x, e.y, gz + c.zc], Math.max(0.2, c.r), Math.max(0.2, c.a)),
+            tt =
+              c.zb > 0.2
+                ? RN.strahlKasten(st.o, st.d, { x: e.x, y: e.y, az: 0, r: [-w, w, -w, w], z0: gz, z1: gz + c.zb })
+                : null;
+          out.push({ art: 'pflanze', id: e.i, liegt: false, t: tc == null ? tt : tt == null ? tc : Math.min(tc, tt) });
+        }
+    } catch (e) {}
+    // nothing behind the ground (a thing beyond a rise)
+    if (g) for (const q of out) if (q.t != null && !q.liegt && q.t > g[3] + 0.6) q.t = null;
+    return out;
+  }
+  // the planned thing whose surface the ray meets first (its real shape: the table under a pergola, not the pergola's box)
+  function exakt(st) {
+    const gs = [];
+    for (const L of GB3D.LIVE.values()) if (L.group.visible) gs.push(L.group);
+    if (!gs.length) return null;
+    _ray.set(_o.set(st.o[0], st.o[2], -st.o[1]), _d.set(st.d[0], st.d[2], -st.d[1]));
+    _ray.far = st.boden ? st.boden[3] + 0.6 : 900;
+    const h = _ray.intersectObjects(gs, true)[0];
+    return h && h.object.userData.gbau ? { art: 'bau', id: h.object.userData.gbau, t: h.distance } : null;
+  }
+  // what the pointer would take: { cands: [{ art, id }], p: [x, y, z] the point where the first is met }
+  function greife(st, weit = 900) {
+    st.boden = RN.bodenpunkt(st.o, st.d, KERN.ground, { max: weit, st: weit > 100 ? 1 : 0.35 });
+    const D = dinge(st).filter(q => q.t == null || q.t <= weit),
+      ex = exakt(st),
+      cands = RN.kandidaten(D, ex && ex.t <= weit ? ex : null);
+    if (!cands.length) return { cands, p: null };
+    const q = D.find(x => RN.gleich(x, cands[0])),
+      t = ex && RN.gleich(ex, cands[0]) ? ex.t : q.t;
+    return { cands, p: [st.o[0] + st.d[0] * t, st.o[1] + st.d[1] * t, st.o[2] + st.d[2] * t] };
+  }
+  // ---------------- what is chosen ----------------
+  function gewaehlt() {
+    const g = rahmen();
+    if (g && 'sel' in g) return g.sel && g.sel.art ? g.sel : null;
+    if (GBAU.ui.sel) return { art: 'bau', id: GBAU.ui.sel };
+    return GPLAN.ui.sel >= 0 && GPLAN.state.items[GPLAN.ui.sel] ? { art: 'pflanze', id: GPLAN.ui.sel } : null;
+  }
+  function waehle(c) {
+    const g = rahmen();
+    if (g && g.waehle) return void g.waehle(c ? c.art : null, c ? c.id : null);
+    if ((c && c.art === 'bau' ? c.id : 0) !== GBAU.ui.sel) GBAU.select(c && c.art === 'bau' ? c.id : 0);
+    if ((c && c.art === 'pflanze' ? c.id : -1) !== GPLAN.ui.sel) GPLAN.select(c && c.art === 'pflanze' ? c.id : -1);
+    markDirty();
+  }
+  // where a chosen thing is: { x, y, az, B | null (a plant), r: the crown's radius now }
+  function lage(c) {
+    if (!c) return null;
+    if (c.art === 'bau') {
+      const it = dingBau(c.id);
+      return it ? { x: it.x, y: it.y, az: it.az, B: GBAU.built(it), typ: it.typ, o: it.o } : null;
+    }
+    const it = GPLAN.state.items[c.id],
+      p = it && GPLAN.data.db.byId.get(it.id);
+    if (!p) return null;
+    const age = GPLAN.ageNow(it, p),
+      s = M.sizeAt(p, age === null ? 0 : age, M.seedOf(it));
+    return {
+      x: it.x,
+      y: it.y,
+      az: 0,
+      B: null,
+      r: Math.max(0.3, s.w / 2),
+      pid: it.id,
+      fest: it.st === 'gepflanzt' || !!it.sch,
+    };
+  }
+  // ---------------- a thing moved and turned in one step: one undo ----------------
+  function verschiebe(id, x, y, az) {
+    if (GBAU.moveTo) return GBAU.moveTo(id, x, y, az);
+    // until GBAU has moveTo: its setOpt takes one undo step per value – the later ones are taken off the pile again
+    const it = dingBau(id),
+      U = GBAU.ui.undo;
+    if (!it) return false;
+    let keep = null;
+    for (const [k, v] of [
+      ['x', x],
+      ['y', y],
+      ['az', az],
+    ]) {
+      if (!Number.isFinite(v) || (k === 'az' ? RN.norm(Math.round(v)) : RN.r1(v)) === it[k]) continue;
+      GBAU.setOpt(id, k, v);
+      if (keep === null) keep = U[U.length - 1];
+      else while (U.length && U[U.length - 1] !== keep) U.pop();
+    }
+    return keep !== null;
+  }
+  function pflanzeNach(i, x, y) {
+    if (GPLAN.moveTo) return GPLAN.moveTo(i, x, y);
+    // until the planner has moveTo: its own „Ausgewählte hierher“ puts the chosen plant 2.2 m before the walker – who is thought
+    // there for the length of this call (one undo step of the planner's own)
+    const keep = [P.x, P.y, P.yaw];
+    let ok = false;
+    try {
+      GPLAN.select(i);
+      P.x = x;
+      P.y = y - 2.2;
+      P.yaw = 0;
+      ok = !!GPLAN.moveHere();
+    } finally {
+      P.x = keep[0];
+      P.y = keep[1];
+      P.yaw = keep[2];
+    }
+    return ok;
+  }
+  // a thing back where it stands in the plan (a drag given up, or one that ended where it began): the group and its doors
+  function stelleZurueck(id) {
+    const it = dingBau(id),
+      inf = it && GB3D.info(id);
+    if (!inf) return;
+    GB3D.move(id, it.x, it.y, it.az);
+    for (const k of inf.doors) if (DOORS[k]) DOORS[k].group.visible = true;
+    markDirty(true);
+  }
+  // ---------------- Vogelblick: choosing, dragging, the ring ----------------
+  function zugAb(e) {
+    const st = strahl(false),
+      sel = gewaehlt(),
+      L = sel && sel.art === 'bau' ? lage(sel) : null;
+    // the ring's knob of what is chosen: turning
+    if (L && S.knopf && Math.hypot(e.clientX - S.knopf[0], e.clientY - S.knopf[1]) < 16) {
+      S.zug = { wie: 'dreh', ding: sel, x: L.x, y: L.y, az: L.az, az0: L.az, z: boden(L.x, L.y), bewegt: false };
+      return true;
+    }
+    const G = greife(st);
+    if (!G.cands.length) return false;
+    const c = G.cands[0],
+      l = lage(c);
+    if (!l) return false;
+    S.zug = {
+      wie: 'zieh',
+      ding: c,
+      cands: G.cands,
+      vorher: sel,
+      px: e.clientX,
+      py: e.clientY,
+      // the level plane through the point that was grasped: it stays under the pointer
+      z: G.p[2],
+      dx: l.x - G.p[0],
+      dy: l.y - G.p[1],
+      x: l.x,
+      y: l.y,
+      az: l.az,
+      fest: !!l.fest,
+      bewegt: false,
+    };
+    if (!RN.gleich(c, sel)) waehle(c);
+    return true;
+  }
+  function zugLauf(e) {
+    const g = S.zug,
+      st = strahl(false);
+    if (g.wie === 'dreh') {
+      const p = RN.ebene(st.o, st.d, g.z);
+      if (!p) return;
+      const az = RN.azAus([g.x, g.y], p, e.shiftKey);
+      if (az === g.az && g.bewegt) return;
+      g.az = az;
+      g.bewegt = true;
+    } else {
+      if (!g.bewegt && Math.hypot(e.clientX - g.px, e.clientY - g.py) < 5) return;
+      // a plant in the ground stays where it is
+      if (g.fest) return;
+      const p = RN.ebene(st.o, st.d, g.z);
+      if (!p) return;
+      const l = lage(g.ding),
+        [x, y] = ort(
+          g.ding.art === 'bau' ? { art: 'bau', id: l.typ, o: l.o } : { art: 'pflanze' },
+          p[0] + g.dx,
+          p[1] + g.dy,
+          g.az,
+          g.ding.art === 'bau' ? g.ding.id : 0
+        );
+      if (x === g.x && y === g.y && g.bewegt) return;
+      g.x = x;
+      g.y = y;
+      g.bewegt = true;
+    }
+    if (g.ding.art === 'bau') {
+      GB3D.move(g.ding.id, g.x, g.y, g.az);
+      // others follow a drag (the place finder, the measures): the mode's own mark and the event the plan's drag gives
+      GBAU.ui.drag = { id: g.ding.id, moved: true, griff: true };
+      KERN.emit('gbau:zieht', { id: g.ding.id, x: g.x, y: g.y, az: g.az, ende: false });
+    }
+    markDirty();
+  }
+  function zugEnde(e, abbruch) {
+    const g = S.zug;
+    S.zug = null;
+    if (!g) return;
+    const bau = g.ding.art === 'bau';
+    if (bau && GBAU.ui.drag && GBAU.ui.drag.griff) GBAU.ui.drag = null;
+    if (!g.bewegt) {
+      // a click: on what was chosen already it takes the next thing behind it
+      if (!abbruch && g.wie === 'zieh' && RN.gleich(g.vorher, g.ding) && g.cands.length > 1)
+        waehle(RN.amKlick(g.cands, g.vorher));
+      return;
+    }
+    let ok = false;
+    if (!abbruch) {
+      if (bau) ok = verschiebe(g.ding.id, g.x, g.y, g.az);
+      else ok = pflanzeNach(g.ding.id, g.x, g.y);
+      if (ok) S.letzte = bau ? 'bau' : 'pflanze';
+    }
+    if (bau) {
+      if (!ok) stelleZurueck(g.ding.id);
+      KERN.emit('gbau:zieht', { id: g.ding.id, x: g.x, y: g.y, az: g.az, ende: true });
+    }
+    markDirty(true);
+  }
+  // the pointer rests over a thing: what a click would take
+  function schwebe() {
+    const now = performance.now(),
+      k = [S.maus.auf && !S.ab, S.maus.x, S.maus.y, P.az, P.el, P.r, P.tgt, GBAU.state.items.length].join();
+    // only when the pointer or the camera moved, and not more often than a ray's work is worth
+    if (k === S.hoverK || now - S.hoverT < 70) return;
+    S.hoverT = now;
+    S.hoverK = k;
+    const h = S.maus.auf && !S.ab ? greife(strahl(false)).cands[0] || null : null;
+    if (!RN.gleich(h, S.hover) && (h || S.hover)) {
+      S.hover = h;
+      cv.style.cursor = h ? 'grab' : '';
+    }
+  }
+  // ---------------- over the picture: what is chosen, its ring and knob, what the pointer is over ----------------
+  let Z = null;
+  function zeichen() {
+    if (Z && Z.g.isConnected) return Z;
+    const svg = GGGEIST.seite().svg,
+      g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('data-g', 'griff');
+    g.innerHTML =
+      '<path class="gg-griff-hv"/><path class="gg-griff-u"/><path class="gg-griff-s"/><path class="gg-griff-u gg-griff-ru"/><path class="gg-griff-r"/><circle class="gg-griff-k" r="8" hidden=""/>';
+    svg.appendChild(g);
+    const q = c => g.querySelector(c);
+    Z = {
+      g,
+      hv: q('.gg-griff-hv'),
+      su: q('.gg-griff-u'),
+      s: q('.gg-griff-s'),
+      ru: q('.gg-griff-ru'),
+      r: q('.gg-griff-r'),
+      k: q('.gg-griff-k'),
+      last: {},
+    };
+    return Z;
+  }
+  // the outline of a thing on the ground, as a path in the picture
+  function umriss(l, Bd) {
+    if (!l) return '';
+    if (!l.B) return GGGEIST.spur(RN.kreis(l.x, l.y, l.r, 32), Bd);
+    const f = l.B.foot;
+    return GGGEIST.spur(
+      GBREGELN.corners(l, [-f.hx, f.hx, -f.hy, f.hy + f.ver]),
+      Bd,
+      l.B.facts.flaeche ? null : boden(l.x, l.y)
+    );
+  }
+  function maleGriff(an) {
+    if (!an && !Z) return;
+    const z = zeichen(),
+      put = (el, k, v) => {
+        if (z.last[k] === v) return;
+        z.last[k] = v;
+        el.setAttribute('d', v);
+      };
+    let hv = '',
+      su = '',
+      ru = '',
+      kn = null;
+    if (an) {
+      const Bd = GGGEIST.bild(),
+        g = S.zug,
+        sel = g ? g.ding : gewaehlt();
+      let l = lage(sel);
+      if (l && g && g.bewegt) l = Object.assign({}, l, { x: g.x, y: g.y, az: g.az });
+      if (S.hover && !g && !RN.gleich(S.hover, sel)) hv = umriss(lage(S.hover), Bd);
+      su = umriss(l, Bd);
+      if (l && l.B) {
+        // the ring that turns it and its knob before the front
+        const R = RN.ring(l, l.B.foot),
+          zz = l.B.facts.flaeche ? null : boden(l.x, l.y);
+        ru = GGGEIST.spur(RN.kreis(R.x, R.y, R.r, 56), Bd, zz);
+        kn = RN.punkt(RN.szene(R.knopf[0], R.knopf[1], boden(R.knopf[0], R.knopf[1]) + 0.05), Bd.V, Bd.P, Bd.W, Bd.H);
+      }
+    }
+    put(z.hv, 'hv', hv);
+    put(z.su, 'su', su);
+    put(z.s, 's', su);
+    put(z.ru, 'ru', ru);
+    put(z.r, 'r', ru);
+    const ks = kn ? kn[0].toFixed(1) + ',' + kn[1].toFixed(1) : '';
+    if (z.last.k !== ks) {
+      z.last.k = ks;
+      z.k.toggleAttribute('hidden', !kn);
+      if (kn) {
+        z.k.setAttribute('cx', kn[0].toFixed(1));
+        z.k.setAttribute('cy', kn[1].toFixed(1));
+      }
+    }
+    // the knob's place on the page (the pointer's coordinates)
+    const r = kn ? cv.getBoundingClientRect() : null;
+    S.knopf = kn ? [r.left + kn[0], r.top + kn[1]] : null;
+  }
+  // ---------------- the mouse ----------------
+  const fein = window.matchMedia ? matchMedia('(pointer: fine)') : { matches: true };
+  // would this click into the picture catch the mouse (game/hud.js canLock)? Then it only catches it and sets nothing.
+  const wirdFangen = () =>
+    !!(
+      HUD.LOCK.want &&
+      fein.matches &&
+      !COARSE &&
+      !HUD.open &&
+      !HUD.invOpen &&
+      !HUD.panelOpen() &&
+      HUD.LOCK.fail < 3 &&
+      cv.requestPointerLock &&
+      !window.FREEZE
+    );
+  const zuFuss = () => P.mode === 'walk' && !PLAN.on && !PLAY.seated();
+  function onMove(e) {
+    // Alt let go while the page did not hear it (another window had the keys)
+    if (S.alt && !e.altKey) altAus();
+    S.maus.auf = e.target === cv;
+    if ((S.maus.auf || S.zug) && !HUD.LOCK.on) {
+      if (S.maus.x !== e.clientX || S.maus.y !== e.clientY) markDirty();
+      S.maus.x = e.clientX;
+      S.maus.y = e.clientY;
+      S.maus.je = true;
+    }
+    if (S.zug) {
+      // the button was let go where the page did not hear it
+      if (e.buttons === 0) return void zugEnde(e, false);
+      applyCam();
+      zugLauf(e);
+    }
+  }
+  // the place for this very moment (a click may come before the tick has seen the last move of the look or the pointer)
+  function jetzt() {
+    const a = armiert();
+    if (!a) return;
+    applyCam();
+    if (zuFuss()) fuss(a);
+    else if (P.mode === 'orbit') vogel(a);
+  }
+  function onDown(e) {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    S.ab = null;
+    if (!armiert()) {
+      // Vogelblick: a thing under the pointer is taken (chosen, and dragged if the pointer moves); free ground is the camera's
+      if (P.mode !== 'orbit' || e.target !== cv || e.button !== 0) return;
+      S.maus.x = e.clientX;
+      S.maus.y = e.clientY;
+      S.maus.auf = S.maus.je = true;
+      applyCam();
+      if (zugAb(e)) {
+        e.stopPropagation();
+        e.preventDefault();
+        // the drag goes on when the pointer leaves the picture
+        try {
+          cv.setPointerCapture(e.pointerId);
+        } catch (er) {}
+      } else S.ab = { x: e.clientX, y: e.clientY, t: performance.now(), b: 0, leer: true };
+      return;
+    }
+    if (zuFuss()) {
+      if (HUD.LOCK.on) {
+        // the mouse is caught: the click sets the thing and nothing else (the game would act on what is in the middle)
+        e.stopPropagation();
+        e.preventDefault();
+        if (e.button === 0) {
+          jetzt();
+          setze();
+        } else if (e.button === 2) ende();
+        return;
+      }
+      if (e.target !== cv || (e.button !== 0 && e.button !== 2)) return;
+      S.ab = { x: e.clientX, y: e.clientY, t: performance.now(), b: e.button, fang: e.button === 0 && wirdFangen() };
+    } else if (P.mode === 'orbit') {
+      if (e.target !== cv || (e.button !== 0 && e.button !== 2)) return;
+      S.ab = { x: e.clientX, y: e.clientY, t: performance.now(), b: e.button, fang: false };
+    }
+  }
+  function onUp(e) {
+    if (S.zug) {
+      e.stopPropagation();
+      return void zugEnde(e, false);
+    }
+    const d = S.ab;
+    S.ab = null;
+    if (!d) return;
+    // a click, not a drag (dragging turns the view)
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || performance.now() - d.t > 700) return;
+    // a click on free ground in the Vogelblick lets go of what was chosen
+    if (d.leer) return void (P.mode === 'orbit' && gewaehlt() && waehle(null));
+    if (!armiert()) return;
+    const walk = zuFuss();
+    if (!walk && P.mode !== 'orbit') return;
+    if (d.b === 2) {
+      S.kontext = performance.now();
+      ende();
+      return;
+    }
+    if (d.fang) return;
+    // on foot the game's own click would act on a door or a thing here (game/input.js clickPick): it does not get this one – and is
+    // told that the pointer is up
+    if (walk) {
+      e.stopPropagation();
+      try {
+        cv.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, bubbles: true }));
+      } catch (er) {}
+      S.geschont++;
+    }
+    S.maus.x = e.clientX;
+    S.maus.y = e.clientY;
+    S.maus.auf = S.maus.je = true;
+    jetzt();
+    setze();
+  }
+  function onWheel(e) {
+    if (e.ctrlKey || !armiert()) return;
+    const walk = zuFuss();
+    if (walk ? !(HUD.LOCK.on || e.target === cv) : !(P.mode === 'orbit' && e.shiftKey && e.target === cv)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    // one notch of a wheel is one step; a touch pad's many small moves add up
+    const dl =
+        (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) *
+        (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1),
+      now = performance.now();
+    if (now - S.radT > 300) S.rad = 0;
+    S.radT = now;
+    S.rad += dl;
+    const n = Math.trunc(S.rad / 50);
+    if (n) {
+      S.rad -= n * 50;
+      drehe(Math.sign(n), walk && !e.shiftKey ? 15 : 5);
+    }
+  }
+  const onOut = e => {
+    if (!e.relatedTarget) S.maus.auf = false;
+  };
+  function onContext(e) {
+    if (S.kontext && performance.now() - S.kontext < 500) e.preventDefault();
+  }
+  // ---------------- Alt held frees the mouse ----------------
+  function altAn() {
+    if (S.alt || !zuFuss()) return;
+    S.alt = { want: HUD.LOCK.want, war: HUD.LOCK.on };
+    // while Alt is held a click must not catch the mouse again (game/hud.js canLock asks LOCK.want)
+    HUD.LOCK.want = false;
+    HUD.unlock();
+    document.body.dataset.ggfrei = '1';
+  }
+  // fang: catch the mouse again (not when the window lost the keys: a refused request counts against the game's own tries)
+  function altAus(fang = true) {
+    const a = S.alt;
+    if (!a) return;
+    S.alt = null;
+    HUD.LOCK.want = a.want;
+    document.body.dataset.ggfrei = '';
+    if (fang && a.war && zuFuss() && document.hasFocus()) HUD.lockNow();
+  }
+  // ---------------- keys ----------------
+  const tasteQ = () => ende();
+  const tasteR = e => drehe(e && e.shiftKey ? -1 : 1, 15);
+  function onKey(e) {
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+    const k = e.key;
+    if (k === 'Alt') {
+      // no menu bar of the browser on Alt alone
+      if (zuFuss() && !HUD.open) {
+        e.preventDefault();
+        if (!e.repeat) altAn();
+      }
+      return;
+    }
+    if (e.repeat || HUD.open || (S.rahmen && rahmen())) return;
+    let done = false;
+    if (S.zug && (k === 'Escape' || k === 'q' || k === 'Q')) {
+      zugEnde(null, true);
+      done = true;
+    } else if ((k === 'q' || k === 'Q') && !e.ctrlKey && !e.metaKey) done = tasteQ();
+    else if (k === 'Escape') done = !!S.eigen && ende();
+    else if ((k === 'Delete' || k === 'Backspace') && P.mode === 'orbit') done = entferne();
+    else if ((k === 'r' || k === 'R') && !e.ctrlKey && !e.metaKey) done = P.mode !== 'top' && tasteR(e);
+    else if ((k === 'z' || k === 'Z') && (e.ctrlKey || e.metaKey)) done = P.mode !== 'top' && nimmZurueck();
+    if (done) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }
+  function onKeyUp(e) {
+    if (e.key === 'Alt' && S.alt) {
+      e.preventDefault();
+      altAus();
+    }
+  }
+  const onBlur = () => {
+    altAus(false);
+    S.ab = null;
+  };
+  // ---------------- the line of hints ----------------
+  const K = t => `<kbd>${t}</kbd>`;
+  function hinweis(a) {
+    let h = '';
+    if (a && P.mode === 'walk')
+      h = `<b>Mausrad</b> dreht · <b>Klick</b> setzt · ${K('Q')} abbrechen · ${K('Alt')} Maus frei`;
+    else if (a && P.mode === 'orbit')
+      h = `<b>Klick</b> setzt · ${K('R')} dreht · <b>Mausrad</b> zoomt · ${K('Q')} abbrechen`;
+    else if (P.mode === 'orbit' && S.zug && S.zug.wie === 'dreh')
+      h = `Front nach ${GBREGELN.dirName(GBREGELN.frontDeg(S.zug))} · ${K('Umschalt')} frei drehen · ${K('Esc')} zurück`;
+    else if (P.mode === 'orbit' && S.zug && S.zug.bewegt) h = `loslassen setzt ab · ${K('Esc')} zurück`;
+    else if (P.mode === 'orbit' && gewaehlt())
+      h = `<b>Ziehen</b> verschiebt · der <b>Ring</b> dreht · ${K('Entf')} löscht · Klick daneben hebt die Auswahl auf`;
+    if (h === (S.hin || '')) return;
+    S.hin = h;
+    const g = rahmen();
+    if (g && g.hinweis) return void g.hinweis(h ? h.replace(/<[^>]+>/g, '') : null);
+    const root = GGGEIST.seite().root;
+    let el = root.querySelector('.gg-griff-hin');
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'gg-griff-hin';
+      root.appendChild(el);
+    }
+    el.hidden = !h;
+    el.innerHTML = h;
+  }
+  // ---------------- every frame while the mode runs ----------------
+  function takt() {
+    if (!S.an) return;
+    try {
+      const mode = P.mode,
+        walk = zuFuss(),
+        a = walk || mode === 'orbit' ? armiert() : null,
+        key = a ? a.art + ':' + a.id : '';
+      if (key !== S.aKey) {
+        S.aKey = key;
+        S.dreh = null;
+      }
+      if (S.alt && !walk) altAus();
+      if (S.zug && mode !== 'orbit') zugEnde(null, true);
+      if (!a) {
+        const vogelfrei = mode === 'orbit';
+        if (vogelfrei) {
+          applyCam();
+          if (!S.zug) schwebe();
+          // while a thing is dragged: its outline in the colour of the place, and the label
+          const g = S.zug,
+            l = g && g.bewegt ? lage(g.ding) : null;
+          if (l && l.B)
+            S.zeigt =
+              GGGEIST.zeige('bau', l.typ, {
+                x: g.x,
+                y: g.y,
+                az: g.az,
+                o: l.o,
+                ohne: g.ding.id,
+                schild: true,
+                rand: true,
+              }) || S.zeigt;
+          else if (l) S.zeigt = GGGEIST.zeige('pflanze', l.pid, { x: g.x, y: g.y, schild: true }) || S.zeigt;
+          else weg();
+        } else {
+          weg();
+          if (S.hover) {
+            S.hover = null;
+            cv.style.cursor = '';
+          }
+        }
+        maleGriff(vogelfrei);
+        hinweis(null);
+        return;
+      }
+      if (S.hover) {
+        S.hover = null;
+        cv.style.cursor = '';
+      }
+      maleGriff(false);
+      // placing: nothing stays chosen meanwhile
+      if (GBAU.ui.sel && !rahmen()) GBAU.select(0);
+      // the camera of this frame (the frame loop sets it only after the ticks)
+      applyCam();
+      if (walk) fuss(a);
+      else vogel(a);
+      hinweis(a);
+    } catch (e) {
+      if (!S.fehler) {
+        S.fehler = String((e && e.stack) || e);
+        console.warn('GGGRIFF', e);
+      }
+    }
+  }
+  // ---------------- the mode starts and ends ----------------
+  const HOEREN = [
+    ['pointermove', onMove, true],
+    ['mouseout', onOut, true],
+    ['pointerdown', onDown, true],
+    ['pointerup', onUp, true],
+    ['wheel', onWheel, { capture: true, passive: false }],
+    ['contextmenu', onContext, true],
+    ['keydown', onKey, true],
+    ['keyup', onKeyUp, true],
+    ['blur', onBlur, false],
+  ];
+  let off = null;
+  function an() {
+    if (S.an) return;
+    S.an = true;
+    for (const [t, f, o] of HOEREN) window.addEventListener(t, f, o);
+    off = KERN.tick(takt, 'gg/gg_griff');
+  }
+  function aus() {
+    if (!S.an) return;
+    S.an = false;
+    for (const [t, f, o] of HOEREN) window.removeEventListener(t, f, o);
+    if (off) off();
+    off = null;
+    altAus();
+    if (S.zug) zugEnde(null, true);
+    S.eigen = S.ziel = S.ab = S.dreh = S.hin = S.hover = S.knopf = null;
+    S.aKey = '';
+    S.zeigt = false;
+    cv.style.cursor = '';
+    Z = null;
+    // the preview and the page's layer with everything in it
+    GGGEIST.frei();
+  }
+  const folge = () => (GBAU.on || rahmen() ? an() : aus());
+  KERN.on('gbau:modus', folge);
+  KERN.on('gg:modus', folge);
+  whenLoaded(folge);
+  // the frame hands its keys over: Q ends, R turns what is armed (the frame's own R turns what is chosen)
+  (window.GGQ = window.GGQ || []).push(GG => {
+    try {
+      const wenn = () => S.an && !!armiert();
+      GG.taste('q', () => tasteQ(), { wenn });
+      GG.taste('r', e => P.mode !== 'top' && tasteR(e), { wenn });
+      S.rahmen = true;
+    } catch (e) {}
+  });
+  return {
+    S,
+    arm,
+    armiert,
+    setze,
+    ende,
+    drehe,
+    gewaehlt,
+    waehle,
+    greife: () => greife(strahl(false)),
+    verschiebe,
+    get an() {
+      return S.an;
+    },
+    // the mouse is free although one walks (Alt held)
+    get mausFrei() {
+      return !!S.alt;
+    },
+  };
+})();
+window.GGGRIFF = GGGRIFF;
+window.GGGRIFFREIN = RN; // for tests and the console
