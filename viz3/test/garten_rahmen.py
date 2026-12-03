@@ -1,0 +1,310 @@
+# Garten gestalten, the workplace of the garden mode (gg/gg_rahmen.js, gg_bibliothek.js, gg_eigenschaften.js): with `?gg` under a test the
+# mode shows one bar, the library, the properties and the lever Plan · Vogelblick · Zu Fuß instead of the old bar and windows. Tested with
+# a real mouse and keys: a card of the library arms a thing, a click in the plan sets it, the properties change it; plants from the same
+# library; one undo and redo over buildings and plants; the views keep the plan's zoom and the walker's place; on foot „Hier setzen“ and
+# the action; what stands today can be chosen in the plan but not dragged; the pavilion's phases; drafts with names and their plants;
+# the small windows; the search; the contract for the other modules (window.GGQ: shelf, section, button, tool, key, events); the game's
+# keys stay away; leaving gives the game its corner back; `?gartenalt=1` keeps the old windows. Pictures in out/garten_rahmen/.
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 8965 --serve garten_rahmen
+import sys, os, time, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+
+port = sys.argv[1]
+OUT = lib.out('garten_rahmen')
+ck = lib.Checks('garten_rahmen')
+
+with lib.browser() as b:
+    errs = []
+    pg = lib.page(b, 1280, 760, errs, tier='schnell')
+    E = pg.evaluate
+    J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
+
+    def steps(n=5, dt=0.05):
+        for _ in range(n):
+            E(f"GAME.step({dt})")
+
+    def raf(n=2):
+        for _ in range(n):
+            E("new Promise(r => requestAnimationFrame(() => r()))")
+
+    def settle(n=4):
+        steps(n); raf()
+
+    def page_shot(name):
+        steps(4); time.sleep(0.2); steps(2); raf()
+        lib.page_shot(pg, OUT, name)
+
+    def px(x, y):
+        """the screen point of a site point in the plan view"""
+        return J(f"(() => {{ const P = GAME.P, st = document.getElementById('stage'), H = st.clientHeight, W = st.clientWidth, m = P.th / H, r = st.getBoundingClientRect(); return [r.left + W / 2 + ({x} - P.tx) / m, r.top + H / 2 - ({y} - P.ty) / m]; }})()")
+
+    def tap(x, y):
+        p = px(x, y)
+        pg.mouse.move(p[0], p[1]); pg.mouse.down(); pg.mouse.up(); settle()
+
+    def view(v):
+        pg.click(f'#gghebel [data-v={v}]'); settle(5); raf()
+
+    def vis(i):
+        return E(f"(() => {{ const e = document.getElementById('{i}'); return !!e && getComputedStyle(e).display !== 'none'; }})()")
+
+    items = lambda: J("GBAU.state.items.map(i => [i.id, i.typ, i.x, i.y, i.az])")
+    plants = lambda: J("GPLAN.state.items.map(i => [i.id, i.x, i.y])")
+
+    try:
+        # ---- the workplace comes with the mode ----
+        lib.boot(pg, port, '?modus=garten&gg=1')
+        E("(() => { window.__ev = []; for (const k of ['gg:modus', 'gg:auswahl', 'gg:arm', 'gg:ansicht']) KERN.on(k, d => __ev.push(k + ' ' + JSON.stringify(d))); })()")
+        settle(10)
+        ck('the workplace is on with the mode', E("GG.on && document.body.dataset.gg === '1'"))
+        ck('bar, library and lever show; the old bar, the old windows and the game\'s corner are away',
+           all(vis(i) for i in ('ggtop', 'ggbib', 'gghebel')) and not any(vis(i) for i in ('gbbar', 'gbau', 'gplan', 'hudtr', 'ggeig', 'ggpop')),
+           str({i: vis(i) for i in ('ggtop', 'ggbib', 'gghebel', 'gbbar', 'gbau', 'gplan', 'hudtr', 'ggeig', 'ggpop')}))
+        o = J("[GG.ansichtNow(), GAME.P.mode, GAME.P.r]")
+        ck('it begins in the Vogelblick over the whole garden', o[0] == 'vogel' and o[1] == 'orbit' and o[2] >= 60, str(o))
+        sh = J("GG.regale.map(r => r.id)")
+        ck('the shelves: corners, buildings, equipment, areas, hedges, plants, what stands today',
+           sh == ['ecken', 'bauten', 'ausstattung', 'flaechen', 'hecken', 'pflanzen', 'bestand'], str(sh))
+        cards = J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, c.querySelector('small').textContent, !!c.querySelector('.gg-bild svg, .gg-bild img')])")
+        ck('Bauten: 13 cards, each with a picture, size and price',
+           len(cards) == 13 and all(c[2] and ' m · ' in c[1] and '€' in c[1] for c in cards), str(cards[:3]))
+        page_shot('01_start')
+
+        # ---- a card arms, the plan sets, the properties change ----
+        pg.click('#ggbib .gg-card >> nth=0'); settle()
+        a = J("[GG.armiert, GBAU.ui.arm, document.getElementById('gghin').hidden, document.getElementById('gghin').textContent, GG.ansichtNow()]")
+        ck('a click on a card arms it; the hint names it; from the Vogelblick the plan comes by itself',
+           a[0] == {'art': 'bau', 'id': 'laube'} and a[1] == 'laube' and not a[2] and 'Gartenlaube' in a[3] and a[4] == 'plan', str(a))
+        pg.keyboard.press('Escape'); raf()
+        ck('Esc lets go of it', E("!GG.armiert && !GBAU.ui.arm && document.getElementById('gghin').hidden"))
+        pg.click('#ggbib .gg-card >> nth=0'); raf()
+        view('plan'); raf()
+        fr = J("(() => { const P = GAME.P, st = document.getElementById('stage'), H = st.clientHeight, W = st.clientWidth, m = P.th / H; const X = x => W / 2 + (x - P.tx) / m, Y = y => H / 2 - (y - P.ty) / m; return [X(-14), X(18), Y(40), Y(-46), document.getElementById('ggbib').getBoundingClientRect().right, W, H, P.mode]; })()")
+        ck('the plan shows the whole garden in the free part of the picture (beside the library, under the bar, over the lever)',
+           fr[7] == 'top' and fr[0] >= fr[4] and fr[1] <= fr[5] and fr[2] >= 60 and fr[3] <= fr[6] - 60, str([round(v) if isinstance(v, (int, float)) else v for v in fr]))
+        tap(1.4, -15.6)
+        it = items()
+        ck('a click in the plan sets the armed thing there, chosen and no longer armed',
+           len(it) == 1 and it[0][1] == 'laube' and abs(it[0][2] - 1.4) < 0.4 and abs(it[0][3] + 15.6) < 0.4 and E("GG.sel && GG.sel.art === 'bau' && !GG.armiert"), str(it) + ' ' + str(J("GG.sel")))
+        ck('the properties appear for it: name, size, turning, roof, colour, cost',
+           vis('ggeig') and all(E(f"!!document.querySelector('#ggeig {q}')") for q in ('.gg-eh b', '[data-gr]', '[data-rot]', '[data-set=dach]', '[data-set=farbe]', '.gb-cost')),
+           E("document.getElementById('ggeig').innerText.slice(0, 160)"))
+        page_shot('02_plan_gesetzt')
+        pg.click('#ggeig [data-set=farbe][data-v=blau]'); raf()
+        pg.click('#ggeig [data-set=dach][data-v=pult]'); raf()
+        o = J("GBAU.state.items[0].o")
+        ck('a colour and a roof chosen in the properties change the thing', o.get('farbe') == 'blau' and o.get('dach') == 'pult', str(o))
+        ck('„Mehr einstellen“ holds the rest (sizes in numbers, door, windows, foundation)',
+           E("(() => { const d = document.querySelector('#ggeig .gg-mehr'); return !!d && !d.open && !!d.querySelector('[data-num=w]') && !!d.querySelector('[data-set=tuer]') && !!d.querySelector('[data-set=fund]'); })()"))
+        E("document.querySelector('#ggeig .gg-mehr summary').click()"); raf()
+        pg.fill('#ggeig [data-num=w]', '3.6'); pg.keyboard.press('Tab'); raf()
+        ck('a width typed in changes it; „Mehr einstellen“ stays open', E("GBAU.built(GBAU.state.items[0]).o.w === 3.6 && document.querySelector('#ggeig .gg-mehr').open"))
+        pg.keyboard.press('r'); raf()
+        ck('R turns the chosen thing by 15°', E("GBAU.state.items[0].az") == (it[0][4] + 15) % 360, str(E("GBAU.state.items[0].az")))
+        bar = J("[document.querySelector('#ggtop [data-gg=kosten]').textContent, document.querySelector('#ggtop [data-gg=undo]').disabled, document.querySelector('#ggtop [data-gg=redo]').disabled]")
+        ck('the bar shows the plan\'s cost; undo is possible, redo not yet', '€' in bar[0] and not bar[1] and bar[2], str(bar))
+
+        # ---- plants from the same library ----
+        pg.click('#ggbib [data-regal=pflanzen]'); raf()
+        pg.wait_for_function("GPLAN.ready && document.querySelectorAll('#ggbib .gg-card').length > 40", timeout=60000)
+        n_all = E("document.querySelectorAll('#ggbib .gg-card').length")
+        pg.click('#ggbib [data-schicht=baum]'); raf()
+        n_tree = E("document.querySelectorAll('#ggbib .gg-card').length")
+        ck('the plants: all of the data base with the guilds; a chip shows one layer', n_all >= 49 and 8 <= n_tree <= 14, f'{n_all} {n_tree}')
+        pg.click('#ggbib .gg-card >> nth=0'); raf()
+        pid = E("GG.armiert && GG.armiert.id")
+        tap(6.5, -22); tap(9.5, -27)
+        pl = plants()
+        ck('an armed plant is set with every click in the plan and stays armed',
+           len(pl) == 2 and all(p[0] == pid for p in pl) and E("GG.armiert && GG.armiert.art === 'pflanze'") and E("GG.sel && GG.sel.art === 'pflanze' && GG.sel.id === 1"), str(pl))
+        pg.keyboard.press('Escape'); raf()
+        ck('Esc ends the setting, the plant set last stays chosen', E("!GG.armiert && GG.sel && GG.sel.art === 'pflanze'"))
+        ck('the properties of a plant: name, size now and grown, planting year, the adviser',
+           all(E(f"!!document.querySelector('#ggeig {q}')") for q in ('.gg-eh b', '.gb-facts', '[data-pf=\"y+\"]', '[data-pf=del]')) and E("!!document.querySelector('#ggeig .gb-warns, #ggeig .gg-note')"),
+           E("document.getElementById('ggeig').innerText.slice(0, 200)"))
+        y0 = E("GPLAN.state.items[1].jahr")
+        pg.click('#ggeig [data-pf="y+"]'); raf()
+        ck('the planting year moves a year', E("GPLAN.state.items[1].jahr") == y0 + 1)
+        page_shot('03_plan_pflanze')
+        tap(1.4, -15.6)
+        ck('a click on the hut chooses it – one selection for buildings and plants', E("GG.sel && GG.sel.art === 'bau' && GPLAN.ui.sel < 0"), str(J("GG.sel")))
+        tap(9.5, -27)
+        ck('and a click on the tree chooses the tree', E("GG.sel && GG.sel.art === 'pflanze' && !GBAU.ui.sel"), str(J("GG.sel")))
+
+        # ---- one undo and redo for everything ----
+        n = 0
+        while not E("document.querySelector('#ggtop [data-gg=undo]').disabled") and n < 30:
+            pg.keyboard.press('Control+z'); raf(); n += 1
+        ck('Strg+Z takes everything back, buildings and plants in the order they came', n >= 7 and not items() and not plants(), f'{n} steps, {items()} {plants()}')
+        m = 0
+        while not E("document.querySelector('#ggtop [data-gg=redo]').disabled") and m < 30:
+            pg.click('#ggtop [data-gg=redo]'); raf(); m += 1
+        o = J("GBAU.state.items.length ? GBAU.state.items[0].o : {}")
+        ck('the bar\'s redo brings all of it back', m == n and len(items()) == 1 and len(plants()) == 2 and o.get('farbe') == 'blau' and o.get('w') == 3.6 and E("GPLAN.state.items[1].jahr") == y0 + 1, f'{m} {o}')
+
+        # ---- the views keep their place ----
+        tap(-9, 30)
+        E("GAME.P.th = 30; GAME.P.tx = 3; GAME.P.ty = -18")
+        view('vogel')
+        ck('Vogelblick', J("[GG.ansichtNow(), GAME.P.mode]") == ['vogel', 'orbit'])
+        view('plan'); raf()
+        p = J("[GAME.P.th, GAME.P.tx, GAME.P.ty]")
+        ck('back in the plan it shows what it showed (zoom and centre kept)', abs(p[0] - 30) < 0.01 and abs(p[1] - 3) < 0.01 and abs(p[2] + 18) < 0.01, str(p))
+        view('plan'); raf()
+        ck('„Plan“ pressed in the plan shows the whole garden again', E("GAME.P.th") > 80, str(E("GAME.P.th")))
+        tap(1.4, -15.6)
+        view('vogel')
+        t = J("GAME.P.tgt")
+        ck('with a thing chosen the Vogelblick looks at it', abs(t[0] - 1.4) < 0.5 and abs(t[1] + 15.6) < 0.5, str(t))
+        page_shot('04_vogel_auswahl')
+        view('fuss')
+        w = J("[GG.ansichtNow(), GAME.P.mode, Math.hypot(GAME.P.x - 1.4, GAME.P.y + 15.6)]")
+        ck('Zu Fuß stands before the chosen thing', w[0] == 'fuss' and w[1] == 'walk' and 2 < w[2] < 9, str(w))
+        ck('what is planned stands in the garden in every view (buildings and planned plants)', E("GB3D.LIVE.size === 1 && GPLAN.state.show === true && GPLAN.ui.open && GPLAN.entries().filter(e => e.vis).length === 2"))
+        page_shot('05_fuss')
+
+        # ---- on foot: set what is armed ----
+        E("GG.waehle(null); GAME.P.x = -4; GAME.P.y = -24; GAME.P.yaw = 180")
+        E("GG.arm('bau', 'gartenbank')"); settle()
+        act = E("(() => { const a = KERN.acts().find(q => q.id === 'gg:hier'); return a ? a.label() : null; })()")
+        ck('on foot the armed thing is the action: „Gartenbank hier setzen“; the hint has the button', act == 'Gartenbank hier setzen' and E("!!document.querySelector('#gghin [data-hier]')"), str(act))
+        page_shot('06_fuss_arm')
+        pg.click('#gghin [data-hier]'); settle()
+        it = items()
+        ck('„Hier setzen“ puts it a few steps ahead', len(it) == 2 and it[1][1] == 'gartenbank' and it[1][3] < -24.5 and abs(it[1][2] + 4) < 1.5 and E("!GG.armiert"), str(it))
+        fp = J("[GAME.P.x, GAME.P.y]")
+        E("GG.waehle(null)"); raf()
+        view('plan'); view('fuss')
+        f2 = J("[GAME.P.x, GAME.P.y]")
+        ck('from the plan back on foot: where the walk was left', abs(fp[0] - f2[0]) < 0.3 and abs(fp[1] - f2[1]) < 0.3, f'{fp} {f2}')
+        # Tab changes the view; the game's own keys stay away
+        v0 = E("GG.ansichtNow()")
+        pg.keyboard.press('Tab'); settle(); v1 = E("GG.ansichtNow()")
+        pg.keyboard.press('Tab'); settle(); v2 = E("GG.ansichtNow()")
+        ck('Tab goes through the views', [v0, v1, v2] == ['fuss', 'plan', 'vogel'], str([v0, v1, v2]))
+        for k in ('j', 'i', 'k', 'g', 't', 'h', 'n', 'p', '1', '5'):
+            pg.keyboard.press(k)
+        settle()
+        ck('keys of the game (journal, inventory, book …) do nothing in the mode',
+           E("!HUD.invOpen && !HUD.open && (!document.getElementById('quests') || document.getElementById('quests').hidden) && !HUD.panelOpen() && GG.on && GG.ansichtNow() === 'vogel'"))
+
+        # ---- what stands today: to choose, not to drag; the pavilion's phases ----
+        view('plan'); view('plan'); raf()
+        b0 = J("[BUILD.bungalow.dx, BUILD.bungalow.dy]")
+        bc = J("GG.bestand('bungalow').c")
+        tap(bc[0], bc[1])
+        ck('a click on a building of today chooses it', J("GG.sel") == {'art': 'bestand', 'id': 'bungalow'} and 'Bungalow' in E("document.querySelector('#ggeig .gg-eh b').textContent"), str(J("GG.sel")))
+        p = px(bc[0], bc[1])
+        pg.mouse.move(p[0], p[1]); pg.mouse.down(); pg.mouse.move(p[0] + 60, p[1] + 30, steps=4); pg.mouse.up(); settle()
+        ck('dragging on it moves the plan, not the building', J("[BUILD.bungalow.dx, BUILD.bungalow.dy]") == b0, str(J("[BUILD.bungalow.dx, BUILD.bungalow.dy]")))
+        pg.click('#ggbib [data-regal=bestand]'); raf()
+        nb = E("document.querySelectorAll('#ggbib .gg-card').length")
+        pg.click('#ggbib .gg-card >> nth=0'); settle(5)
+        ck('the shelf „Bestand“: the pavilion and the buildings; the pavilion chosen shows in the Vogelblick with its phases',
+           nb >= 5 and J("GG.sel") == {'art': 'pavillon', 'id': 'pavillon'} and E("GG.ansichtNow() === 'vogel' && !!document.querySelector('#ggeig [data-pav=ph]') && !!document.querySelector('#ggeig [data-pav=var]')"), f'{nb} {J("GG.sel")}')
+        ph0 = E("PHASE")
+        E("document.querySelector('#ggeig [data-pav=go][data-i=\"0\"]').click()"); settle()
+        ph1 = E("PHASE")
+        ck('„Heute“ shows the garden of today (phase 0), the properties follow', ph1 == 0 and E("document.querySelector('#ggeig [data-pav=ph]').value === '0'"), f'{ph0} → {ph1}')
+        page_shot('07_pavillon_heute')
+        E(f"document.querySelector('#ggeig [data-pav=go][data-i=\"{ph0}\"]').click()"); settle()
+        pg.click('#ggeig [data-eig=zu]'); raf()
+        ck('× lets go of the selection, the properties close', E("!GG.sel") and not vis('ggeig'))
+
+        # ---- drafts: a name, a copy, emptied and brought back ----
+        pg.click('#ggtop [data-gg=entwplus]'); raf()
+        pg.fill('#ggpop [data-entwname]', 'Laube am Weg'); pg.keyboard.press('Tab'); raf()
+        ck('a draft has a name, the bar shows it', E("GBAU.draftName('A') === 'Laube am Weg' && document.querySelector('#ggtop [data-entw=A]').textContent.includes('Laube am Weg')"))
+        page_shot('08_entwurf')
+        pg.click('#ggpop [data-akt=entwkopie]'); settle()
+        d = J("[GBAU.state.entw.cur, GBAU.state.items.length, GPLAN.plannedGet().length, GBAU.draftName(GBAU.state.entw.cur)]")
+        ck('a copy becomes the next free draft with the same things and plants', d[0] == 'B' and d[1] == 2 and d[2] == 2 and d[3] == 'Laube am Weg', str(d))
+        E("document.querySelector('#ggtop [data-gg=entwplus]').click()"); raf()
+        if not vis('ggpop'):
+            E("document.querySelector('#ggtop [data-gg=entwplus]').click()"); raf()
+        pg.click('#ggpop [data-akt=entwweg]'); settle()
+        ck('„Diesen Entwurf leeren“ takes buildings and planned plants away', not items() and E("GPLAN.plannedGet().length") == 0)
+        pg.keyboard.press('Escape'); raf()
+        pg.keyboard.press('Control+z'); settle()
+        ck('one Strg+Z brings both back', len(items()) == 2 and E("GPLAN.plannedGet().length") == 2, f'{len(items())} {E("GPLAN.plannedGet().length")}')
+        E("GBAU.remove(GBAU.state.items[1].id)"); raf()
+        pg.click('#ggtop [data-entw=A]'); settle()
+        d = J("[GBAU.state.entw.cur, GBAU.state.items.length, GPLAN.plannedGet().length]")
+        ck('draft A still has its own things', d == ['A', 2, 2], str(d))
+
+        # ---- the small windows ----
+        # a sauna close to the boundary: the adviser has something to say
+        E("(() => { const B = GPLAN.site().boundary, c = B.reduce((s, p) => [s[0] + p[0] / B.length, s[1] + p[1] / B.length], [0, 0]), m = [(B[0][0] + B[1][0]) / 2, (B[0][1] + B[1][1]) / 2], d = Math.hypot(c[0] - m[0], c[1] - m[1]); return GBAU.add('sauna', m[0] + ((c[0] - m[0]) / d) * 1.6, m[1] + ((c[1] - m[1]) / d) * 1.6, {}); })()")
+        settle(6); time.sleep(0.5); settle(3)
+        h = J("[GG.hinweise().length, document.querySelector('#ggtop [data-gg=hinweise]').textContent]")
+        pg.click('#ggtop [data-gg=hinweise]'); raf()
+        nh = E("document.querySelectorAll('#ggpop .gg-hl li').length")
+        ck('the adviser\'s chip counts warnings and hints of buildings and plants; its window lists them', h[0] >= 1 and str(h[0]) in h[1] and nh == h[0], f'{h} {nh}')
+        page_shot('09_hinweise')
+        E("document.querySelector('#ggpop .gg-hl button').click()"); raf()
+        ck('a hint clicked chooses what it is about', E("!!GG.sel"), str(J("GG.sel")))
+        pg.click('#ggtop [data-gg=listen]'); raf()
+        ck('„Plan & Listen“: the four lists, what is in the plan, the drafts side by side',
+           E("document.querySelectorAll('#ggpop .gg-akt button').length === 4 && document.querySelectorAll('#ggpop .gg-imp li').length === GBAU.state.items.length && !!document.querySelector('#ggpop .gg-vgl')"))
+        page_shot('10_listen')
+        pg.keyboard.press('Escape'); raf()
+        ck('Esc closes the small window first', not vis('ggpop') and E("!!GG.sel"))
+
+        # ---- the search over all shelves ----
+        pg.keyboard.press('b'); raf()
+        ck('B jumps into the search', E("document.activeElement === document.querySelector('#ggbib input')"))
+        pg.keyboard.type('sauna'); raf()
+        names = J("[...document.querySelectorAll('#ggbib .gg-card b')].map(b => b.textContent)")
+        ck('the search finds over all shelves (the template, the two saunas)', 'Saunaplatz' in names and 'Saunahaus' in names and len(names) <= 8, str(names))
+        pg.keyboard.press('Enter'); raf()
+        ck('Enter arms the first found', J("GG.armiert") == {'art': 'bau', 'id': 'v:saunaplatz'}, str(J("GG.armiert")))
+        E("GG.arm(null); GG.bibliothek.zeige('bauten')"); raf()
+
+        # ---- the contract for the other modules ----
+        E("""(() => { window.__t = { n: 0, w: false };
+          (window.GGQ = window.GGQ || []).push(G => {
+            G.bibliothek.regal({ id: 'probe', name: 'Probe', order: 5, eintraege: () => [{ id: 'x1', name: 'Probe-Ding', zeile: 'nur ein Test', klick: () => { __t.n++; } }] });
+            G.eigenschaften.teil({ id: 'probe', order: 40, fuer: s => s.art === 'bau', html: s => '<button type="button" data-probe>Probe ' + s.id + '</button>', klick: t => { if (t.closest('[data-probe]')) __t.n += 10; } });
+            G.leiste.knopf({ id: 'probe', order: 5, html: () => 'Probe', klick: () => { __t.n += 100; }, an: () => false });
+            G.werkzeug({ id: 'probe', name: 'Probe-Werkzeug', order: 5, an: () => __t.w, schalte: v => { __t.w = v; } });
+            G.taste('k', () => { __t.n += 1000; return true; });
+          }); })()""")
+        raf()
+        E("GG.waehle('bau', GBAU.state.items[0].id)"); raf()
+        pg.click('#ggbib [data-regal=probe]'); raf()
+        pg.click('#ggbib .gg-card >> nth=0'); raf()
+        pg.click('#ggeig [data-probe]'); raf()
+        pg.click('#ggtop [data-knopf=probe]'); raf()
+        pg.click('#ggwerk [data-w=probe]'); raf()
+        pg.keyboard.press('k'); raf()
+        t = J("[__t.n, __t.w, document.querySelector('#ggwerk [data-w=probe]').getAttribute('aria-pressed'), GG.regale[0].id]")
+        ck('window.GGQ: a shelf, a section of the properties, a button in the bar, a tool and a key registered later all work', t == [1111, True, 'true', 'probe'], str(t))
+        ev = J("__ev")
+        ck('events for the others: gg:auswahl, gg:arm, gg:ansicht',
+           all(any(e.startswith(k) for e in ev) for k in ('gg:auswahl {"art":"bau"', 'gg:auswahl {"art":"pflanze"', 'gg:arm {"art":"bau","id":"laube"}', 'gg:arm {"art":"pflanze"', 'gg:ansicht {"v":"plan"}', 'gg:ansicht {"v":"fuss"}')), str(ev[:6]))
+        ck.errors(errs)
+        gl = lib.check_gl(pg)
+        ck('textures per shader within the limit', gl[0], gl[1])
+
+        # ---- leaving: the game has its corner back, the planned things stay ----
+        pg.click('#ggtop [data-gg=ende]'); settle(6)
+        ck('„Beenden“: the workplace is gone, the game\'s corner is back, the planner is closed, the planned things stand',
+           E("!GG.on && !document.body.dataset.gg && !GPLAN.ui.open && GB3D.LIVE.size === GBAU.state.items.length && __ev[__ev.length - 1] === 'gg:modus {\"on\":false}'") and vis('hudtr') and not any(vis(i) for i in ('ggtop', 'ggbib', 'ggeig', 'gghebel', 'ggwerk', 'gghin', 'ggpop')),
+           str(J("__ev.slice(-2)")))
+        saved = J("(() => { const v = JSON.parse(localStorage.getItem('pav-gbau-v1')); return [v.items.length, v.entw.cur, v.entw.namen, Object.keys(v.entw.rest), (v.entw.rest.B.pfl || []).length]; })()")
+        ck('saved: the things, the drafts with their names and plants', saved[0] == 3 and saved[1] == 'A' and saved[2].get('A') == 'Laube am Weg' and 'B' in saved[3] and saved[4] == 2, str(saved))
+
+        # ---- the old windows on request ----
+        pg.goto(f'http://localhost:{port}/index.html?modus=garten&gartenalt=1', timeout=300000, wait_until='domcontentloaded')
+        pg.wait_for_function("window.GAME && GAME.loaded && GAME.loaded()", timeout=1500000, polling=2000)
+        time.sleep(2); E("window.FREEZE = true"); settle(8)
+        ck('?gartenalt=1 keeps the old bar and windows', E("GBAU.on && !GG.on && !document.body.dataset.gg") and vis('gbbar') and not vis('ggtop'))
+        ck('and the plan made in the workplace is there', len(items()) == 3 and E("GBAU.draftName('A')") == 'Laube am Weg')
+    except Exception as e:
+        ck('the test ran through', False, repr(e)[:400])
+        try:
+            page_shot('99_fehler')
+        except Exception:
+            pass
+    ck.done()

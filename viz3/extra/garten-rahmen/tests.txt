@@ -1,0 +1,2 @@
+# Garten gestalten, the workplace: bar, library, properties, views, one undo, drafts, the contract window.GGQ (viz3/test/garten_rahmen.py)
+garten_rahmen

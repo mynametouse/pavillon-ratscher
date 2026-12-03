@@ -229,7 +229,8 @@ export const GPLAN = (() => {
   }
   const viewYear = () => year() + ST.age;
   const gameMonth = () => M.monthOfDay(gday());
-  const seasonMonth = () => (U.open ? ST.month : gameMonth());
+  // (Garten gestalten, U.still: the planner works in every view without its window – the plants follow the garden's own month)
+  const seasonMonth = () => (U.open && !U.still ? ST.month : gameMonth());
   const planted = it => it.st === 'gepflanzt';
   // a plant being planted stands in the ground from „Einpflanzen“ on
   const inGround = (it, p) => planted(it) || (!!it.sch && it.sch > M.plantSteps(p).indexOf('pflanzen'));
@@ -321,26 +322,106 @@ export const GPLAN = (() => {
     recheck(o.now);
     if (!o.no3d) view3d();
     redraw();
+    KERN.emit('gplan:geaendert', { n: ST.items.length, sel: U.sel });
   }
   const redraw = () => {
     if (P.mode === 'top' && SITEPLAN.S.on) SITEPLAN.drawOverlay();
     markDirty();
   };
   // undo: the plan's items before each change (setting, moving, deleting, a guild, the planting year), at most 40
-  const UNDO = [];
+  const UNDO = [],
+    REDO = [];
   function snap() {
     UNDO.push(JSON.stringify(ST.items));
     if (UNDO.length > 40) UNDO.shift();
+    REDO.length = 0;
     renderUndo();
+    KERN.emit('gplan:schritt', {});
   }
   function undo() {
     if (!UNDO.length) return false;
+    REDO.push(JSON.stringify(ST.items));
     ST.items = JSON.parse(UNDO.pop());
     U.sel = -1;
     U.drag = null;
     changed();
     renderSel();
     renderUndo();
+    return true;
+  }
+  function redo() {
+    if (!REDO.length) return false;
+    UNDO.push(JSON.stringify(ST.items));
+    ST.items = JSON.parse(REDO.pop());
+    U.sel = -1;
+    U.drag = null;
+    changed();
+    renderSel();
+    renderUndo();
+    return true;
+  }
+  // Garten gestalten: the planned plants (not those in the ground or being planted) belong to a draft – gbau/gb_modus.js swaps them
+  const fest = it => planted(it) || !!it.sch;
+  const plannedGet = () =>
+    ST.items.filter(it => !fest(it)).map(it => ({ id: it.id, x: it.x, y: it.y, jahr: it.jahr | 0 }));
+  function plannedSet(list) {
+    ST.items = ST.items
+      .filter(fest)
+      .concat(
+        (list || [])
+          .filter(e => e && typeof e.id === 'string' && Number.isFinite(e.x) && Number.isFinite(e.y))
+          .map(e => ({ id: e.id, x: r2(e.x), y: r2(e.y), jahr: e.jahr || year(), st: 'geplant' }))
+      );
+    U.sel = -1;
+    U.drag = null;
+    UNDO.length = 0;
+    REDO.length = 0;
+    changed();
+    renderSel();
+    renderUndo();
+  }
+  // all planned plants away in one step (those in the ground stay)
+  function plannedClear() {
+    if (!ST.items.some(it => !fest(it))) return false;
+    snap();
+    ST.items = ST.items.filter(fest);
+    U.sel = -1;
+    U.drag = null;
+    changed();
+    renderSel();
+    return true;
+  }
+  // what the workplace's properties show about one plant of the plan
+  function info(i) {
+    const it = ST.items[i],
+      p = it && D.db.byId.get(it.id);
+    if (!p) return null;
+    const age = ageNow(it, p),
+      seed = M.seedOf(it);
+    return {
+      it,
+      p,
+      name: M.fullName(p),
+      farbe: LCOL[p.schicht],
+      schicht: M.LAYER[p.schicht],
+      zustand: stateText(it, p),
+      fest: fest(it),
+      alter: age,
+      jetzt: M.sizeAt(p, age === null ? 0 : age, seed),
+      gross: M.sizeAt(p, 999, seed),
+      wo: where(it, site()),
+      hinweise: U.warns.filter(w => w.items.includes(i)),
+      tipps: GPRULES.tips(p, D.db),
+    };
+  }
+  function setYear(i, d) {
+    const it = ST.items[i];
+    if (!it || planted(it)) return false;
+    snap();
+    const y = year();
+    it.jahr = Math.max(y - 30, Math.min(y + 30, it.jahr + (d > 0 ? 1 : -1)));
+    changed();
+    renderSel();
     return true;
   }
   function renderUndo() {
@@ -370,6 +451,7 @@ export const GPLAN = (() => {
     U.sel = i >= 0 && i < ST.items.length ? i : -1;
     renderSel();
     redraw();
+    KERN.emit('gplan:auswahl', { i: U.sel });
   }
   function placeGuild(gid, x, y) {
     const g = D.db.guilds.find(q => q.id === gid);
@@ -1027,8 +1109,9 @@ export const GPLAN = (() => {
   }
   function arm(a) {
     U.arm = a;
-    renderBody();
+    if (U.el) renderBody();
     document.body.dataset.gparm = a ? '1' : '';
+    KERN.emit('gplan:arm', { id: a && a.id ? a.id : null, gilde: a && a.guild ? a.guild : null });
   }
   const disarm = () => arm(null);
   function onClick(e) {
@@ -1156,9 +1239,11 @@ export const GPLAN = (() => {
     P.ty = y - offY * mpp;
     markDirty();
   }
-  async function open() {
+  // o.still (Garten gestalten): the planner works without changing the view
+  async function open(o = {}) {
     makePanel();
     U.open = true;
+    U.still = !!o.still;
     U.el.hidden = false;
     document.body.dataset.gplan = '1';
     const b = $('gplanbtn');
@@ -1166,7 +1251,9 @@ export const GPLAN = (() => {
     renderAges();
     renderUndo();
     renderBody();
-    if (U.mode === 'plan') {
+    if (o.still) {
+      /* the view stays */
+    } else if (U.mode === 'plan') {
       if (P.mode !== 'top') go('draufsicht');
       requestAnimationFrame(() => frameGarden());
     } else renderSite();
@@ -1185,6 +1272,7 @@ export const GPLAN = (() => {
   function close() {
     if (!U.el) return;
     U.open = false;
+    U.still = false;
     U.el.hidden = true;
     U.arm = null;
     U.drag = null;
@@ -1323,6 +1411,7 @@ export const GPLAN = (() => {
     'keydown',
     e => {
       if (!U.open || !UNDO.length || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (document.body.dataset.gg) return; // Garten gestalten: one undo for everything (gg/gg_rahmen.js)
       if ((e.key === 'z' || e.key === 'Z') && (e.ctrlKey || e.metaKey)) {
         undo();
         e.preventDefault();
@@ -1333,6 +1422,7 @@ export const GPLAN = (() => {
   );
   window.addEventListener('keydown', e => {
     if (!U.open || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+    if (document.body.dataset.gg) return;
     if ((e.key === 'Delete' || e.key === 'Backspace') && U.sel >= 0 && P.mode === 'top') {
       remove(U.sel);
       e.preventDefault();
@@ -1353,12 +1443,12 @@ export const GPLAN = (() => {
     if (P.mode !== lastMode) {
       lastMode = P.mode;
       // left the plan view (its „Fertig“, a place in the menu): the planner closes; in the plan view again: back to planning
-      if (U.open && U.mode === 'plan' && P.mode !== 'top') close();
+      if (U.open && U.mode === 'plan' && P.mode !== 'top' && !U.still) close();
       else if (U.open && U.mode === 'site' && P.mode === 'top') siteMode(false, true);
       else if (U.open && U.mode === 'site') renderSite();
     }
     siteMarks();
-    if (U.open || D.st !== 'ok' || !ST.items.length) return;
+    if ((U.open && !U.still) || D.st !== 'ok' || !ST.items.length) return;
     acc += dt;
     if (acc < 2) return;
     acc = 0;
@@ -1395,6 +1485,13 @@ export const GPLAN = (() => {
     moveHere,
     probe,
     undo,
+    redo,
+    plannedGet,
+    plannedSet,
+    plannedClear,
+    info,
+    setYear,
+    LCOL,
     listText,
     changed,
     timeLapse,
