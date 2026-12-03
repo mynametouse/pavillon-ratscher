@@ -109,16 +109,17 @@ export const GGMASSE = (() => {
   const breite = t => t.length * 6.65 + 13;
   const pille = (c, t, art) =>
     `<g class="gg-masse-p${art ? ' gg-masse-' + art : ''}" transform="translate(${f1(c[0])},${f1(c[1])})"><rect x="${f1(-breite(t) / 2)}" y="-9.5" width="${f1(breite(t))}" height="19" rx="6"/><text class="gg-masse-t" y="0.5">${esc(t)}</text></g>`;
-  // the first of the places (inside the picture) where a label of width w covers none of those set before
+  // the first of the places (inside the picture) where a label of width w covers none of those set before – else the first that
+  // covers only what may be covered (q.weich: the chosen thing, the mode's own labels at it), never a panel or another label
   function platz(belegt, orte, w, W, H) {
     const rein = c => [Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, c[0])), Math.max(16, Math.min(H - 16, c[1]))],
       rect = c => [c[0] - w / 2 - 3, c[1] - 12, c[0] + w / 2 + 3, c[1] + 12],
-      frei = c => {
+      frei = (c, hart) => {
         const r = rect(c);
-        return !belegt.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+        return !belegt.some(q => (!hart || !q.weich) && r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
       },
       L = orte.map(rein),
-      c = L.find(frei) || L[0];
+      c = L.find(q => frei(q)) || L.find(q => frei(q, true)) || L[0];
     belegt.push(rect(c));
     return c;
   }
@@ -170,24 +171,41 @@ export const GGMASSE = (() => {
       fort = k => [vis[0][0] + u[0] * (ke + 4) + n[0] * k, vis[0][1] + u[1] * (ke + 4) + n[1] * k],
       orte = [neben(0.5, k1), neben(0.5, -k1), neben(0.75, k1), neben(0.75, -k1), neben(0.25, k1), neben(0.25, -k1)];
     orte.push(fort(k1), fort(-k1), ende, neben(0.5, k1 + 22), neben(0.5, -k1 - 22), neben(0.5, k1 + 44));
+    // … and anywhere along what is seen of it (a line running under a panel)
+    for (const t of [0.9, 0.1, 0.6, 0.4]) orte.push(neben(t, k1), neben(t, -k1));
     return platz(belegt, hinten && Lv < w + 24 ? [ende, ...orte] : orte, w, W, H);
   }
-  // a dimension: the dashed line a–b (screen), a tick at b, its label
-  function mass(a, b, t, art, belegt, W, H, hinten) {
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-      n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L],
-      c = schildOrt(a, b, breite(t), belegt, W, H, hinten);
-    return (
-      strich([a, b], 'gg-masse-l') +
-      strich(
+  // a dimension from the site point A to B: the dashed line as the projector draws it (in the bird's view split where the chosen
+  // thing hides it), a tick at B where B is seen, its label beside the longest part that is seen
+  function mass(PR, A, Bp, t, art, belegt, W, H, hinten) {
+    const segs = PR.linie(A, Bp);
+    if (!segs.length) return '';
+    let h = '',
+      best = null;
+    for (const sg of segs) {
+      h += strich(sg, 'gg-masse-l');
+      const a = sg[0],
+        b = sg[sg.length - 1],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (!best || l > best.l) best = { a, b, l };
+    }
+    const last = segs[segs.length - 1],
+      b = last[last.length - 1],
+      b0 = last[Math.max(0, last.length - 2)],
+      pb = PR.p(Bp);
+    if (pb && Math.hypot(pb[0] - b[0], pb[1] - b[1]) < 1.5) {
+      const L = Math.hypot(b[0] - b0[0], b[1] - b0[1]) || 1,
+        n = [-(b[1] - b0[1]) / L, (b[0] - b0[0]) / L];
+      h += strich(
         [
           [b[0] + n[0] * 7, b[1] + n[1] * 7],
           [b[0] - n[0] * 7, b[1] - n[1] * 7],
         ],
         'gg-masse-e'
-      ) +
-      (c ? pille(c, t, art) : '')
-    );
+      );
+    }
+    const c = best.l > 2 ? schildOrt(best.a, best.b, breite(t), belegt, W, H, hinten) : null;
+    return h + (c ? pille(c, t, art) : '');
   }
   // ---------------- projecting: the plan gives its own; outside the plan the camera, lines follow the ground ----------------
   // a projector is { p(q) → [sx, sy] | null, linie(a, b) → [[[sx, sy] …] …] } for site points q = [x, y]
@@ -195,9 +213,58 @@ export const GGMASSE = (() => {
     p: q => pr(q[0], q[1], 0.06),
     linie: (a, b) => [[pr(a[0], a[1], 0.06), pr(b[0], b[1], 0.06)]],
   });
-  function kameraPR(W, H) {
+  // what hides the ground in the bird's view: boxes in a thing's frame { c, u, v, r: [x0, x1, y0, y1], z: [z0, z1] } – its walls up to
+  // the eaves, its roof from the eaves to the ridge (a line on the ground behind it is not drawn across it)
+  function deckel(it) {
+    const B = it ? GBAU.built(it) : null;
+    if (!B || B.facts.flaeche || B.facts.linie) return [];
+    const f = B.foot,
+      { u, v } = GBMASSE.achsen(it.az),
+      z0 = Math.min(...GBMASSE.ecken(it, B).map(q => boden(q[0], q[1]))) - 0.3,
+      wand = z0 + 0.3 + (B.facts.klein ? B.facts.first : B.facts.wand),
+      box = (r, za, zb) => ({ c: [it.x, it.y], u, v, r, z: [za, zb] }),
+      L = [];
+    if (B.facts.kind !== 'offen') L.push(box([-f.hx, f.hx, -f.hy, f.hy], z0, wand));
+    if (!B.facts.klein && f.roof) L.push(box(f.roof, wand - 0.25, z0 + 0.3 + B.facts.first));
+    return L;
+  }
+  // does a box lie between the eye E and the point Q (site coordinates, z up)?
+  function verdeckt(E, Q, D) {
+    for (const b of D) {
+      const loc = p => {
+          const d = [p[0] - b.c[0], p[1] - b.c[1]];
+          return [d[0] * b.u[0] + d[1] * b.u[1], d[0] * b.v[0] + d[1] * b.v[1], p[2]];
+        },
+        e = loc(E),
+        q = loc(Q),
+        lo = [b.r[0], b.r[2], b.z[0]],
+        hi = [b.r[1], b.r[3], b.z[1]];
+      // the eye inside it (walking through a door): it hides nothing
+      if (e.every((x, k) => x > lo[k] && x < hi[k])) continue;
+      let t0 = 0,
+        t1 = 0.999,
+        rein = true;
+      for (let k = 0; k < 3 && rein; k++) {
+        const d = q[k] - e[k];
+        if (Math.abs(d) < 1e-9) {
+          if (e[k] < lo[k] || e[k] > hi[k]) rein = false;
+          continue;
+        }
+        let ta = (lo[k] - e[k]) / d,
+          tb = (hi[k] - e[k]) / d;
+        if (ta > tb) [ta, tb] = [tb, ta];
+        t0 = Math.max(t0, ta);
+        t1 = Math.min(t1, tb);
+        if (t0 > t1) rein = false;
+      }
+      if (rein) return true;
+    }
+    return false;
+  }
+  function kameraPR(W, H, D = []) {
     const near = cam.near * 1.02,
       inv = cam.matrixWorldInverse,
+      E = [cam.position.x, -cam.position.z, cam.position.y],
       sicht = q => V(q[0], q[1], boden(q[0], q[1]) + 0.04).applyMatrix4(inv),
       bild = v => {
         const w = v.clone().applyMatrix4(cam.projectionMatrix);
@@ -208,28 +275,50 @@ export const GGMASSE = (() => {
         const v = sicht(q);
         return v.z > -near ? null : bild(v);
       },
-      // sampled along the ground (the tape lies on it), cut where it passes behind the eye
+      // sampled along the ground (the tape lies on it), cut where it passes behind the eye or behind what hides it; the edges found
+      // by a few halvings
       linie: (a, b) => {
         const n = Math.max(1, Math.min(40, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.75))),
+          at = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
+          da = t => {
+            const q = at(t),
+              v = sicht(q);
+            if (v.z > -near) return null;
+            return D.length && verdeckt(E, [q[0], q[1], boden(q[0], q[1]) + 0.04], D) ? null : v;
+          },
           out = [];
         let cur = [],
-          vor = null;
-        for (let i = 0; i <= n; i++) {
+          vt = 0,
+          vv = da(0);
+        if (vv) cur.push(bild(vv));
+        for (let i = 1; i <= n; i++) {
           const t = i / n,
-            v = sicht([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]),
-            da = v.z <= -near;
-          if (vor && da !== vor.da) {
-            const k = (-near - vor.v.z) / (v.z - vor.v.z),
-              c = bild(vor.v.clone().lerp(v, k));
-            if (da) cur = [c];
-            else {
-              cur.push(c);
+            v = da(t);
+          if (!!v !== !!vv) {
+            let lo = vt,
+              hi = t,
+              vlo = vv,
+              vhi = v;
+            for (let k = 0; k < 5; k++) {
+              const m = (lo + hi) / 2,
+                vm = da(m);
+              if (!!vm === !!vlo) {
+                lo = m;
+                vlo = vm;
+              } else {
+                hi = m;
+                vhi = vm;
+              }
+            }
+            if (vv) {
+              cur.push(bild(vlo));
               if (cur.length > 1) out.push(cur);
               cur = [];
-            }
+            } else cur = [bild(vhi)];
           }
-          if (da) cur.push(bild(v));
-          vor = { v, da };
+          if (v) cur.push(bild(v));
+          vt = t;
+          vv = v;
         }
         if (cur.length > 1) out.push(cur);
         return out;
@@ -240,12 +329,9 @@ export const GGMASSE = (() => {
   function linien(L, PR, belegt, W, H) {
     let h = '';
     for (const l of L) {
-      const segs = PR.linie(l.a, l.b),
-        a = PR.p(l.a),
-        b = PR.p(l.b);
-      if (l.art === 'abstand' && a && b)
-        h += mass(a, b, l.text || '', 'rst', belegt, W, H, / zur Grenze$/.test(l.text || ''));
-      else for (const s of segs) h += strich(s, 'gg-masse-f gg-masse-f-' + l.art);
+      if (l.art === 'abstand')
+        h += mass(PR, l.a, l.b, l.text || '', 'rst', belegt, W, H, / zur Grenze$/.test(l.text || ''));
+      else for (const sg of PR.linie(l.a, l.b)) h += strich(sg, 'gg-masse-f gg-masse-f-' + l.art);
     }
     return h;
   }
@@ -254,11 +340,7 @@ export const GGMASSE = (() => {
     const A = abstaende(it),
       g = A.grenze,
       B = GBMASSE.bau(voll(it)),
-      eins = (e, t, art) => {
-        const a = PR.p(e.a),
-          b = PR.p(e.b);
-        return a && b ? mass(a, b, t, art, belegt, W, H, e === g) : '';
-      };
+      eins = (e, t, art) => mass(PR, e.a, e.b, t, art, belegt, W, H, e === g);
     // a distance the thing has just snapped to is labelled by the snap (in its colour), not twice
     const schon = new Set(S.rast ? S.rast.linien.map(l => l.text) : []),
       tg = g ? GBMASSE.meter(g.d) + ' m zur Grenze' : '';
@@ -301,7 +383,8 @@ export const GGMASSE = (() => {
         box(at(0, f.hy + f.ver + Math.max(1.2, k * 34)), 24, 24)
       );
     }
-    return L.filter(Boolean);
+    // a label may cover these where there is no other place (never a panel, never another label)
+    return L.filter(Boolean).map(r => Object.assign(r, { weich: true }));
   }
   // … and the panels that lie over the picture (the workplace's, or the old windows): looked up a few times a second at most
   let tafelT = -1e9,
@@ -834,7 +917,7 @@ export const GGMASSE = (() => {
   function lageSvg(it) {
     const W = stage.clientWidth,
       H = stage.clientHeight,
-      PR = kameraPR(W, H),
+      PR = kameraPR(W, H, P.mode === 'orbit' ? deckel(it) : []),
       belegt = [...tafeln(), ...(it ? schonDa(it, PR) : [])];
     let h = '';
     if (it) h += masse(it, PR, belegt, W, H);

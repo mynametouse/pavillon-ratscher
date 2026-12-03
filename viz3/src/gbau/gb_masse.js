@@ -110,8 +110,12 @@ export const GBMASSE = (() => {
         ? 'f'
         : 'm');
   const zu = (name, g) => (g === 'f' ? 'zur ' : g === 'm' || g === 'n' ? 'zum ' : 'bis ') + name;
-  // metres for a label: one decimal; two where one would round a distance below 3 m up to „3,0“
-  const meter = d => (d < 3 - 1e-6 && de(d) === '3,0' ? de(Math.floor(d * 100) / 100, 2) : de(d));
+  // metres for a label: one decimal; two where one would round a distance up to a whole or half metre – the adviser's limits (3 m to
+  // the boundary, 1 m between things, the hedges' 0.5 m, 1 m, 2 m) are never said where they are not kept: 2.96 is „2,96“, 0.98 „0,98“
+  const meter = d => {
+    const r = Math.round(d * 10) / 10;
+    return r > d + 1e-6 && Math.abs(r * 2 - Math.round(r * 2)) < 1e-9 ? de(Math.floor(d * 100 + 1e-7) / 100, 2) : de(d);
+  };
   // ---------------- distances of a thing: to the boundary, to the nearest building of today, to the nearest other thing ----------------
   // → { grenze: { d, a, b, aussen }, bau: { d, a, b, name, key, g, ueber }, teil: { d, a, b, name, id, typ, g, ueber } } – a on the
   // thing's footprint (with its veranda), b on the other; null where there is none. ueber: they overlap (d is 0). Areas (lawn, beds,

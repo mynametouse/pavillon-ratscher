@@ -21,11 +21,13 @@ Geprüft: siehe „Testen“. Offen: siehe unten.
 - **Abstände.** Das gewählte Teil zeigt im Plan und im Vogelblick gestrichelte Maßlinien mit Schild: zur **Grenze** (immer), zum
   nächsten **Gebäude von heute** (bis 25 m: „2,0 m zur Garage“) und zum nächsten **anderen geplanten Teil** (bis 8 m: „1,8 m zum
   Hochbeet“). Die Linie setzt in der Mitte der Wand an, wenn sie der Grenze oder dem Nachbarn gegenübersteht, sonst an der Ecke; am
-  fernen Ende ein Querstrich. Die Schilder **folgen beim Ziehen**. Sie halten Abstand vom gewählten Teil, voneinander und von den
-  Fenstern über dem Bild; das Schild einer kurzen Linie zur Grenze steht hinter ihrem Ende, außerhalb des Gartens.
+  fernen Ende ein Querstrich. Die Schilder **folgen beim Ziehen**. Sie liegen nie unter einer Tafel des Arbeitsplatzes und nie auf
+  einem anderen Schild, möglichst auch nicht auf dem gewählten Teil; das Schild einer kurzen Linie zur Grenze steht hinter ihrem Ende,
+  außerhalb des Gartens. Im Vogelblick liegen die Linien auf dem Gelände; wo das gewählte Teil (Wände, Dach) sie verdeckt, fehlen sie.
 - **Farbe des Schilds zur Grenze** = was der Berater sagt: **grün** ab 3 m (Gebäude), **gelb** Hinweis (Schuppen an der Grenze, offene
   Bauten, Kompost unter 1 m), **rot** nicht erlaubt (Laube oder Sauna unter 3 m), weiß ohne Regel (Kleines, Flächen). Hecken nach dem
-  Thüringer Nachbarrecht (Höhe, von der Pflanzenmitte). Ein Gebäude oder Teil näher als 1 m: gelb. 2,96 m heißt „2,96 m“, nicht „3,0 m“.
+  Thüringer Nachbarrecht (Höhe, von der Pflanzenmitte). Ein Gebäude oder Teil näher als 1 m: gelb. Kein Schild rundet auf einen
+  ganzen oder halben Meter auf: 2,96 m heißt „2,96 m“, 0,98 m „0,98 m“ (sonst stünde „3,0 m“ neben einer Warnung).
 - **Griffe** (im Plan). Acht weiße Quadrate am Umriss (Ecken, Seitenmitten); der Griff unter dem Zeiger wird gelb, der Zeiger zeigt
   die Richtung. Eine Seite ziehen ändert Breite oder Tiefe in 10-cm-Schritten innerhalb der Grenzen des Typs, die Gegenseite bleibt
   stehen; eine Ecke ändert beides. Der neue Umriss, seine Größe („4,0 × 2,4 m“) und seine Abstände stehen sofort da, das Teil im
@@ -69,11 +71,12 @@ Vor dem Start des Modus läuft nichts (die Haken tun nichts, solange `GBAU.on` f
 
 ## Kosten
 
-Kein Zeichenaufruf, kein Dreieck, kein Material, kein Shader-Programm (im Test 139 → 139): alles ist SVG über dem Bild – im Plan im
+Kein Zeichenaufruf, kein Dreieck, kein Material, kein Shader-Programm (im Test auf Actions 180 → 180): alles ist SVG über dem Bild – im Plan im
 vorhandenen `#topsvg`, sonst in `#ggmasse` (ein Schild sind 2 Knoten, eine Linie 2, ein Griff 1; ein gewähltes Teil rund 35 Knoten).
 Der Takt `gg/gg_masse` (nur im Modus), mit `KERN.profile` gemessen: **Plan in Ruhe 0,00 ms** je Bild; **Vogelblick, Kamera dreht um ein
-Band mit drei Punkten und ein gewähltes Teil 0,40 ms**; **zu Fuß, offenes Band, Blick dreht 0,20 ms** (Chat-Rechner 0,395 / 0,2025,
-Actions 0,41 / 0,19; neu gezeichnet wird nur, wenn sich Kamera, Teil oder Band geändert haben). Rechnen in node: `abstaende` 0,26 ms
+Band mit drei Punkten und ein gewähltes Teil 0,31–0,41 ms**; **zu Fuß, offenes Band, Blick dreht 0,19 ms** (Actions 3.12. 15:35:
+0,005 / 0,31 / 0,19 ms; Chat-Rechner 13:21: 0,0025 / 0,395 / 0,2025 ms; neu gezeichnet wird nur, wenn sich Kamera, Teil oder Band
+geändert haben; im Vogelblick prüft jeder Stützpunkt einer Linie zwei Kästen des gewählten Teils). Rechnen in node: `abstaende` 0,26 ms
 bei 48 Grenzpunkten, 10 Gebäuden und 20 Teilen, `raste` 0,20 ms, `rasteWinkel` 0,29 ms, `bodenpunkt` 0,006 ms. Ein Griff-Ziehen baut
 das Teil höchstens alle 120 ms neu (`GB3D.sync`; im Test 6 Neubauten für 1 m in 0,4 s).
 
@@ -101,6 +104,10 @@ das Teil höchstens alle 120 ms neu (`GB3D.sync`; im Test 6 Neubauten für 1 m i
   verdeckt (ein Werkzeug, kein Ding im Garten). Zu Fuß gilt immer die Bildmitte („wohin man schaut“), auch bei freier Maus. Ohne den
   Rahmen fängt `gg_masse.js` die Tasten M, Esc und Eingabe selbst ab (M öffnet im Modus dann nicht das Menü); mit dem Rahmen kommen sie
   über `GG.taste`.
+- **Verdecken im Vogelblick:** das gewählte Teil als zwei Kästen (Wände bis zur Traufe, Dach von der Traufe bis zum First, aus
+  `B.foot` und `B.facts`); ein Stützpunkt der Linie hinter ihnen wird nicht gezeichnet (Rand durch fünfmaliges Halbieren). Andere
+  Gebäude verdecken nicht – das wäre ein Strahl gegen die Szene je Stützpunkt; eine Linie quer durch die rote Wand der Laube (im Bild
+  von Actions gesehen) war das Störendste.
 - **Klassen mit Vorsatz:** die Seite versteckt im Plan alles mit der Klasse `hint` – ein Schild mit `class="… hint"` war da, aber
   unsichtbar (im ersten Bild gefunden); der Test prüft seitdem die sichtbare Fläche jedes Schilds.
 - **Nicht gebaut:** Griffe im Vogelblick (der Auftrag nennt den Haken der Draufsicht; dort greift `griff`); Schilder für eine gewählte
@@ -128,9 +135,12 @@ das Teil höchstens alle 120 ms neu (`GB3D.sync`; im Test 6 Neubauten für 1 m i
   und E). Bilder in `out/garten_masse/`: `*.jpg` ist das Bild mit der Überlagerung, auf der Seite zusammengesetzt (geht
   immer; die Schrift ist darin die des Rechners), `*.png` die ganze Seite, wo der Rechner ein Bildschirmfoto schafft.
 
-**Läufe:** Einheitentests grün (`tools/check.sh`, 446 Tests). Im Browser zuletzt lokal am 3.12. 13:21 (Stand `feed742a8` mit kleinen
-Änderungen): 28 von 30 Prüfungen grün, die zwei roten waren Erwartungen des Tests (seitdem angepasst). Auf Actions: siehe den
-nächsten Eintrag unten (wird nach dem Lauf nachgetragen).
+**Läufe:** Einheitentests grün (`tools/check.sh`, 446 Tests). Actions, Lauf 47128277980 (3.12. 15:35, Stand `05326bc42`):
+`garten_masse:masse+griffe+rasten` **19/19**, `garten_masse:messen+kosten+ende` **11/11**, `garten_masse:gg` (echter Rahmen) 8/9 – rot
+war: im Vogelblick lag das Schild zur Grenze unter der Bibliothek (die Linie lief unter sie; Bild `gg_c_vogel.png`). Behoben im
+nächsten Stand (Schilder an jeder Stelle der Linie, die zu sehen ist; das gewählte Teil darf zur Not bedeckt werden, eine Tafel nie);
+dazu die Linie durch die Wand (s. Entscheidungen). Bilder des Laufs im Artefakt `out`: `garten_masse/*.png` (ganze Seite – diesmal ging
+das Bildschirmfoto auf Actions) und `*.jpg` (Bild mit Überlagerung).
 
 ## Offen
 

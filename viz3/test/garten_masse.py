@@ -24,6 +24,12 @@ OUT = lib.out('garten_masse')
 ck = lib.Checks('garten_masse')
 de = lambda v, n=1: f'{v:.{n}f}'.replace('.', ',')
 
+
+def meter(d):
+    # as GBMASSE.meter: two decimals where one would round up to a whole or half metre
+    r = round(d * 10) / 10
+    return de(math.floor(d * 100 + 1e-7) / 100, 2) if r > d + 1e-6 and abs(r * 2 - round(r * 2)) < 1e-9 else de(d)
+
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='mittel')
@@ -169,7 +175,7 @@ with lib.browser() as b:
         E("GBAU.recheck(); TM.neu()")
         L = J("TM.pills()")
         S = J(f"TM.soll({a})")
-        want = [de(S['grenze']) + ' m zur Grenze', de(S['bau']['d']) + ' m ' + ('zur ' if S['bau']['g'] == 'f' else 'zum ') + S['bau']['name']]
+        want = [meter(S['grenze']) + ' m zur Grenze', meter(S['bau']['d']) + ' m ' + ('zur ' if S['bau']['g'] == 'f' else 'zum ') + S['bau']['name']]
         ck('the chosen thing\'s labels in the plan: to the boundary and to the nearest building of today, the numbers of GBREGELN.polyDist',
            [l['t'] for l in L] == want and S['grenze'] >= 4.5 and 2 <= S['bau']['d'] <= 6, json.dumps([L, S], ensure_ascii=False)[:900])
         ck('the label to the boundary is green (3 m and more), the other white; small mono type; both are seen and do not cover each other',
@@ -194,8 +200,8 @@ with lib.browser() as b:
         pg.keyboard.up('Alt')
         steps(4)
         ck('while it is dragged the labels follow: the numbers of the place it is at',
-           h['drag'] and abs(h['S']['x'] - S['x'] + 1.0) < 0.11 and abs(h['S']['y'] - S['y'] + 0.6) < 0.11 and len(h['L']) >= 2 and h['L'][0]['t'] == de(h['S']['grenze']) + ' m zur Grenze'
-           and h['L'][1]['t'].startswith(de(h['S']['bau']['d']) + ' m ') and h['L'][0]['t'] != L[0]['t'], json.dumps(h, ensure_ascii=False)[:600])
+           h['drag'] and abs(h['S']['x'] - S['x'] + 1.0) < 0.11 and abs(h['S']['y'] - S['y'] + 0.6) < 0.11 and len(h['L']) >= 2 and h['L'][0]['t'] == meter(h['S']['grenze']) + ' m zur Grenze'
+           and h['L'][1]['t'].startswith(meter(h['S']['bau']['d']) + ' m ') and h['L'][0]['t'] != L[0]['t'], json.dumps(h, ensure_ascii=False)[:600])
         # the adviser's colours: a sauna 1 m from the boundary is not allowed there (red), a tool shed is (amber); a short line's label
         # stands beyond its end, seen (the page hides its own class „hint“ in the plan – ours are prefixed)
         ids = J("""(() => { const s = TM.seite(); return [GBAU.add('sauna', s.m[0] + s.n[0] * 2.1 - s.t[0] * 4, s.m[1] + s.n[1] * 2.1 - s.t[1] * 4, { az: s.az }),
@@ -212,7 +218,7 @@ with lib.browser() as b:
             page_shot('c_masse_grenze_' + ('sauna' if i == ids[0] else 'schuppen'))
         sa, sc = res
         ck('a sauna 1 m from the boundary: the label is red as the adviser warns; a tool shed there: amber, a hint – both seen',
-           sa['L'][0]['cls'] == 'gg-masse-warn' and sa['L'][0]['fill'] == 'rgb(179, 38, 30)' and sa['W'] == [['grenze-3m', 'warn']] and sa['L'][0]['t'] == de(sa['S']) + ' m zur Grenze'
+           sa['L'][0]['cls'] == 'gg-masse-warn' and sa['L'][0]['fill'] == 'rgb(179, 38, 30)' and sa['W'] == [['grenze-3m', 'warn']] and sa['L'][0]['t'] == meter(sa['S']) + ' m zur Grenze'
            and sc['L'][0]['cls'] == 'gg-masse-hint' and sc['L'][0]['fill'] == 'rgb(244, 227, 200)' and sc['W'] == [['grenze-ok', 'hint']] and 0.5 < sa['S'] < 2 and 0.5 < sc['S'] < 2
            and sa['L'][0]['seen'] and sc['L'][0]['seen'], json.dumps(res, ensure_ascii=False)[:900])
         E("GBAU.select(0)")
@@ -634,6 +640,9 @@ with lib.browser() as b:
         # on foot: M, then E lays the tape where one looks (the frame hands E over while measuring); the hint is the tape's
         pg.click('#gghebel [data-v=fuss]')
         steps(6)
+        # looking a little down, so the look meets the ground a few metres ahead
+        E("GAME.P.pitch = -20")
+        steps(2)
         raf()
         pg.keyboard.press('m')
         raf()

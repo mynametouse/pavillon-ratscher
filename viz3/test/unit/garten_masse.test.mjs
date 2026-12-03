@@ -94,6 +94,11 @@ test('the line for a panel: metres with a comma, the right article, nothing abou
   assert.equal(M.meter(2.94), '2,9');
   assert.equal(M.meter(3), '3,0');
   assert.equal(M.meter(9.14), '9,1');
+  assert.equal(M.meter(0.98), '0,98');
+  assert.equal(M.meter(1.97), '1,97');
+  assert.equal(M.meter(2.04), '2,0');
+  assert.equal(M.meter(1.44), '1,4');
+  assert.equal(M.meter(0.999), '0,99');
 });
 
 test('the colour of the boundary label is what the adviser says', () => {
