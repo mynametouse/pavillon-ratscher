@@ -94,8 +94,10 @@ die Stichwörter.
 
 - Rechnen (node, belasteter Rechner): `lies` einmal 0,3–0,6 s; ein Garten im Mittel rund 60 ms, der langsamste von 180 rund 0,3 s. Im
   Browser bei GitHub 0,1–0,3 s je Idee (in Scheiben). Die zehn ausgesuchten Gärten werden erst beim Öffnen des Regals gezeichnet.
-- Zeichnen: eine Idee sind 25 bis 70 Katalog-Dinge und bis zu 17 Pflanzen (Zeichenaufrufe und Dreiecke im Log von `garten_ideen`,
-  Zeile „cost of an idea“). Keine eigenen Shader, keine Lichter, keine Texturen.
+- Zeichnen (GitHub, Vogelblick über den ganzen Garten, gegenüber dem leeren Garten): Natur 60 Dinge + 11 Pflanzen → +190 Zeichenaufrufe,
+  +145 000 Dreiecke; Werkhof 44 + 4 → +217, +139 000; Feste 45 + 4 → +235, +140 000; Familie 59 + 8 → +193, +105 000. Das ist, was
+  `GB3D` und `GP3D` für so viele Katalog-Dinge und Pflanzen zeichnen – die Ideen bringen keine eigenen Shader, Lichter oder Texturen.
+  Wenn das zu viel ist: in `GB3D` Dinge gleichen Materials über die Typen hinweg zusammenlegen (nicht meine Datei).
 
 ## Für den Lead
 
