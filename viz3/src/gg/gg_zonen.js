@@ -594,6 +594,7 @@ export const GGZONEN = (() => {
       netz: !!U.mesh && U.mesh.visible && U.mesh.parent === scene,
       legende: !!U.leg && !U.leg.hidden,
       zeiger: !!U.zeiger && !U.zeiger.hidden ? U.zeiger.textContent : '',
+      zeigerOrt: U.ptr ? U.ptr.g.map(v => Math.round(v * 100) / 100) : null,
       stat: Object.assign({}, U.stat),
     };
   }

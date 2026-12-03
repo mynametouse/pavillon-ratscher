@@ -119,7 +119,11 @@ with lib.browser() as b:
            and z['passt'] > 50 and z['nein'] > 500 and z['fragen'] < z['zellen'] * 0.6,
            json.dumps({k: z[k] for k in ('grund', 'typ', 'zellen', 'passt', 'hinweis', 'nein', 'fragen', 'az', 'stat')}) + f' steps {n}, {round(time.time() - t0, 1)} s')
         print('reasons', z['gruende'], flush=True)
-        # 1 m inside the west boundary (at the middle of its longest western stretch) and a place where the sauna fits
+        # 1 m inside the west boundary (at the middle of its longest western stretch) and a place where the sauna fits; pending
+        # animation frames first (the plan frames the garden in one) – the camera must not move between measuring and the mouse
+        for _ in range(3):
+            E("Promise.race([new Promise(r => requestAnimationFrame(() => r())), new Promise(r => setTimeout(r, 400))])")
+        steps(2)
         pts = J("""(() => { const S = GPLAN.site(), g = S.boundary, F = GGZONEN.feld; let west = null;
           for (let i = 0; i < g.length; i++) { const p = g[i], q = g[(i + 1) % g.length], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], L = Math.hypot(q[0] - p[0], q[1] - p[1]);
             if (m[0] < -6 && Math.abs(q[0] - p[0]) < L * 0.4 && (!west || L > west.L)) west = { L, m }; }
@@ -142,17 +146,21 @@ with lib.browser() as b:
         ck('the legend: what the colours mean, for which thing, and – without the frame – the switch',
            not leg['hidden'] and 'hier passt es' in leg['text'] and ('nicht erlaubt' in leg['text'] or 'Grenze' in leg['text']) and 'Saunahaus' in leg['text'] and leg['n'] >= 2 and leg['sw'],
            json.dumps(leg))
-        # the reason at the pointer (a real mouse over the plan)
-        pg.mouse.move(pw['page'][0], pw['page'][1])
-        steps(2)
-        zw = Z()['zeiger']
-        page_shot('a_plan_sauna')
-        if pgn:
-            pg.mouse.move(pgn['page'][0], pgn['page'][1])
+        # the reason at the pointer (a real mouse over the plan): what the label says, where the module found the ground under the
+        # mouse, and what the adviser says there
+        def maus(q, soll):
+            pg.mouse.move(q['page'][0], q['page'][1])
             steps(2)
-        zg = Z()['zeiger']
-        ck('the reason at the pointer, in the adviser\'s words: the boundary near it, „hier passt es“ in the green',
-           ('Grenze' in zw or 'Grundstück' in zw) and zg == 'hier passt es', json.dumps([zw, zg], ensure_ascii=False))
+            z = Z()
+            o = z['zeigerOrt']
+            a = J(f"GGZONEN.stufe('sauna', {{}}, 270, {o[0]}, {o[1]})") if o else None
+            return {'text': z['zeiger'], 'ort': o, 'weg': round(((o[0] - soll[0]) ** 2 + (o[1] - soll[1]) ** 2) ** 0.5, 2) if o else None, 'berater': a and a['text']}
+        mw = maus(pw, pts['w'])
+        page_shot('a_plan_sauna')
+        mg = maus(pgn, pts['g']) if pgn else None
+        ck('the reason at the pointer, in the adviser\'s words: the boundary near it, „hier passt es“ in the green – the mouse where the picture has these places',
+           mw['text'] == mw['berater'] and ('Grenze' in mw['text'] or 'Grundstück' in mw['text']) and mw['weg'] < 0.5
+           and mg and mg['text'] == mg['berater'] == 'hier passt es' and mg['weg'] < 0.5, json.dumps([mw, mg], ensure_ascii=False))
         # closer: the west boundary
         E(f"GAME.P.th = 34; GAME.P.tx = {pts['w'][0] + 8}; GAME.P.ty = {pts['w'][1]}")
         steps(4)

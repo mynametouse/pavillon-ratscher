@@ -149,9 +149,9 @@ des Rechnens höchstens sechsmal je Sekunde. Ohne Feld kostet der Takt nichts al
 
 ## Für den Lead
 
-**Zusammenführen:** `feat/garten-zonen` enthält `origin/src` bis V20k (74ab662e). Außerhalb meiner Dateien nur: ein Block in
-`viz3/src/modules.txt` (nach `gbau/gb_modus.js`), eine Zeile in `viz3/shell/parts.txt` (nach `css/gartenbau.css`). `gbau/gb_3d.js` ist
-nicht angefasst.
+**Zusammenführen:** `feat/garten-zonen` enthält `origin/src` bis V20l (ac3439a8, mit dem Rahmen). Außerhalb meiner Dateien nur –
+beides reine Anfügungen gegen `src`: ein Block in `viz3/src/modules.txt` (drei Zeilen nach `gbau/gb_modus.js`), eine Zeile in
+`viz3/shell/parts.txt` (`css/gg_zonen.css` nach `css/gestalten.css`). `gbau/gb_3d.js` ist nicht angefasst.
 
 **Neue `window`-Namen:** `GBZONEN` (rein, `gbau/gb_zonen.js`), `GGZONEN` (`gg/gg_zonen.js`). Takt: `KERN.tick(…, 'gg/gg_zonen')`.
 DOM: `#ggzonen` (Legende), Klassen `gg-zonen-…`; ein `<canvas class="gg-zonen-bild">` vor `#topsvg`; Netz `name = 'gg-zonen'`.

@@ -1,7 +1,8 @@
 # feat/garten-zonen: the place finder inside the frame GG (`?gg`, gg/gg_rahmen.js): its switch in the row of tools over the lever, a card of
 # the library arms a thing → the field, the legend under the bar on the right (beside the properties while they show), a thing set and
 # chosen → its field without itself; the switch off and on by a click; the Vogelblick; „Beenden“ in the bar → nothing left.
-# Pictures in out/garten_zonen_gg/.
+# Clicks go through the elements (JS), not Playwright's waits for a stable element: on Actions the page sometimes paints late. Pictures
+# in out/garten_zonen_gg/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9072 --serve garten_zonen_gg
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -23,8 +24,9 @@ with lib.browser() as b:
             E(f"GAME.step({dt})")
 
     def raf(n=2):
+        # an animation frame, but never waiting long for one (on Actions the page sometimes paints late)
         for _ in range(n):
-            E("new Promise(r => requestAnimationFrame(() => r()))")
+            E("Promise.race([new Promise(r => requestAnimationFrame(() => r())), new Promise(r => setTimeout(r, 400))])")
 
     def settle(n=4):
         steps(n); raf()
@@ -71,7 +73,7 @@ with lib.browser() as b:
         if sauna < 0:
             E("GG.arm('bau', 'sauna')")
         else:
-            pg.click(f'#ggbib .gg-card >> nth={sauna}')
+            E(f"document.querySelectorAll('#ggbib .gg-card')[{sauna}].click()")
         settle()
         n = fertig()
         z = Z()
@@ -106,17 +108,17 @@ with lib.browser() as b:
         page_shot('b_gg_plan_gewaehlt')
 
         # ---- the switch in the row of tools: off – nothing for the thing merely chosen; on again
-        pg.click('#ggwerk [data-w=zonen]'); settle()
+        E("document.querySelector('#ggwerk [data-w=zonen]').click()"); settle()
         z = Z()
         pr = E("document.querySelector('#ggwerk [data-w=zonen]').getAttribute('aria-pressed')")
         ck('a click on the switch: off – the field of the chosen thing goes; the chip says so; remembered',
            not z['an'] and not z['sichtbar'] and pr == 'false' and json.loads(E("localStorage.getItem('pav-gg-zonen-v1')")) == {'v': 1, 'an': False}, json.dumps([z['an'], pr]))
-        pg.click('#ggwerk [data-w=zonen]'); settle()
+        E("document.querySelector('#ggwerk [data-w=zonen]').click()"); settle()
         fertig()
         ck('… and on again', Z()['an'] and Z()['sichtbar'] and E("document.querySelector('#ggwerk [data-w=zonen]').getAttribute('aria-pressed')") == 'true')
 
         # ---- Vogelblick: the mesh, the switch still in the row
-        pg.click('#gghebel [data-v=vogel]'); settle(6)
+        E("document.querySelector('#gghebel [data-v=vogel]').click()"); settle(6)
         steps(6)
         E("GAME.shot()")
         z = Z()
@@ -125,7 +127,7 @@ with lib.browser() as b:
         page_shot('c_gg_vogel_seite')
 
         # ---- „Beenden“ in the bar: nothing left
-        pg.click('#ggtop [data-gg=ende]'); settle(6)
+        E("document.querySelector('#ggtop [data-gg=ende]').click()"); settle(6)
         st = J("""(() => { let mesh = 0; GAME.scene.traverse(o => { if (o.name === 'gg-zonen') mesh++; });
           return { gg: !!GG.on, bild: document.querySelectorAll('.gg-zonen-bild').length, leg: document.querySelectorAll('.gg-zonen-leg').length, zeiger: document.querySelectorAll('.gg-zonen-zeiger').length, mesh }; })()""")
         ck('„Beenden“: the mode ends, nothing of the place finder is left', st == {'gg': False, 'bild': 0, 'leg': 0, 'zeiger': 0, 'mesh': 0}, json.dumps(st))
