@@ -106,10 +106,14 @@ test('the site of today: plot, buildings, the plan kept free, brook, trees, door
   const keys = SITE.buildings.map(b => b.key);
   for (const k of ['bungalow', 'carport', 'holzhaus', 'greenhouse', 'washhouse', 'werkstatt', 'garage'])
     assert.ok(keys.includes(k), k);
-  // phase 0: the old garage stands on the slab at the origin, the pavilion is not there – its footprint and the garage's later place are kept free
+  // phase 0: the old garage stands on the slab at the origin, the pavilion is not there – its footprint is kept free (the app's adviser
+  // counts it in every phase); the garage's later place at the south end is free in phase 0
   const garage = SITE.buildings.find(b => b.key === 'garage');
   assert.ok(GBREGELN.inP([2, 2], garage.foot) && !keys.includes('pavillon'));
-  assert.deepEqual(SITE.reserve.map(b => b.key).sort(), ['garage', 'pavillon']);
+  assert.deepEqual(
+    SITE.reserve.map(b => b.key),
+    ['pavillon']
+  );
   // the trees of today, also the two cherries that go with phase 1
   assert.ok(SITE.trees.filter(t => t[5] === 1).length >= 2);
   assert.ok(

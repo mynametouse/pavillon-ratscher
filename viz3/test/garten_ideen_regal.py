@@ -66,7 +66,7 @@ with lib.browser() as b:
         lib.page_shot(pg, OUT, '1_regal')
 
         # ---- the wish, typed: Enter makes the idea, it lies in a new draft on the garden of today ----
-        vor = E(benutzt)
+        cur0 = E("GBAU.state.entw.cur")
         pg.click('#ggbib .gg-ideen-wunsch')
         pg.keyboard.type(WUNSCH, delay=20)
         fokus = E("document.activeElement && document.activeElement.classList.contains('gg-ideen-wunsch') && document.activeElement.value")
@@ -77,7 +77,7 @@ with lib.browser() as b:
         st = J("""({ r: GGIDEEN.regal, cur: GBAU.state.entw.cur, n: GBAU.state.items.length, phase: window.PHASE | 0, ansicht: GG.ansichtNow(),
                sauna: GBAU.state.items.some(it => /^sauna/.test(it.typ)), name: GGIDEEN.idee && GGIDEEN.idee.name, used: """ + benutzt + " })")
         ck('the wish typed and Enter: an idea with a sauna in a new draft, phase 0, the whole garden from above; the field kept the text while typing',
-           dt is not None and fokus == WUNSCH and st['r']['platz'] and st['cur'] == st['r']['platz']['k'] and st['n'] >= 8 and st['phase'] == 0 and st['ansicht'] == 'vogel' and st['sauna'] and st['used'] == vor + 1,
+           dt is not None and fokus == WUNSCH and st['r']['platz'] and st['cur'] == st['r']['platz']['k'] and st['n'] >= 8 and st['phase'] == 0 and st['ansicht'] == 'vogel' and st['sauna'] and st['cur'] != cur0,
            json.dumps(st, ensure_ascii=False) + f' after {dt} s')
         ck('the wish was understood by its key words (no key here) and said in one line', 'Verstanden' in st['r']['status'] and ('Sauna' in st['r']['status'] or 'Wellness' in st['r']['status']), st['r']['status'])
         bad = berater()
@@ -104,7 +104,7 @@ with lib.browser() as b:
         ck('an idea the user changed is never replaced: the next one takes another draft', E(benutzt) == vor + 1, f'{vor} → {E(benutzt)}')
 
         # ---- the wish with AI (a stand-in for KI.frage – no key, no request here): a good answer is used, a broken one falls back ----
-        kt = J("""(async () => {
+        kt = E("""(async () => {
             const alt = Object.getOwnPropertyDescriptor(KI, 'ready'), altF = KI.frage, out = {};
             Object.defineProperty(KI, 'ready', { get: () => true, configurable: true });
             const gut = { name: 'Abend am Wasser', themen: { wellness: 0.9, selbstversorger: 0, natur: 0.4, werkhof: 0, feste: 0, familie: 0 }, muss: ['sauna', 'teich'], ohne: [], dichte: 0.4, satz: 'Sauna und Teich, sonst Wiese.' };

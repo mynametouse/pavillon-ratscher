@@ -59,8 +59,9 @@ export const GGIDEEN = (() => {
   let S0 = null,
     S0K = '';
   // what the idea generator reads (the same shape as viz3/test/unit/fixtures/garten_site0.json): boundary, the buildings of today and
-  // the footprints kept free for the plan (the pavilion, the garage's place from phase 1 on – the app's adviser counts them in every
-  // phase), paths, the brook as a line with its width, trees, young trees, what stands around, doors, the gate, the lane, the neighbours
+  // the footprint kept free for the plan (the pavilion's slab – the app's adviser counts it in every phase; the garage's later place is
+  // free in phase 0), paths, the brook as a line with its width, trees, young trees, what stands around, doors, the gate, the lane, the
+  // neighbours
   function site0() {
     const S = GPLAN.site(),
       key =
@@ -78,6 +79,8 @@ export const GGIDEEN = (() => {
       near = (p, m) => p[0] > bb[0] - m && p[0] < bb[1] + m && p[1] > bb[2] - m && p[1] < bb[3] + m,
       plan = b => b.key === 'pavillon' || b.key === 'garage',
       kopie = b => ({ key: b.key, name: b.name, g: b.g, h: b.h, foot: b.foot.map(p => p.map(r2)) });
+    // (GPLAN.site() follows the phase: in phase 0 the garage's later place at the south end is free – whatever phase is shown now,
+    // the ideas start from phase 0, so that garage is left out)
     const buildings = S.buildings.filter(b => !plan(b)).map(kopie);
     buildings.push({
       key: 'garage',
@@ -91,7 +94,7 @@ export const GGIDEEN = (() => {
         [PLATTE[0], PLATTE[3]],
       ],
     });
-    const reserve = S.buildings.filter(plan).map(kopie);
+    const reserve = S.buildings.filter(b => b.key === 'pavillon').map(kopie);
     // the brook's axis, a point every metre
     const line = [];
     for (let t = STREAM.tLim[0]; t <= STREAM.tLim[1]; t += 1) {

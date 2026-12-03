@@ -11,7 +11,7 @@ Auftrag: `docs/plans/auftraege/garten-ideen.md`, gemeinsamer Teil `garten-gemein
 |---|---|---|
 | 1 | Standort heute (`site0`) als Fixture, Ideen-Geber für Wellness und Selbstversorger, Skizze, Tests | fertig (63ae85c) – Browser-Test bei GitHub: 12 von 13 (die Fixture zählte ein Ding von heute mehr; der Vergleich hat jetzt Toleranz) |
 | 2 | alle sechs Themen und Mischungen, zehn ausgesuchte Gärten, Skizzen quer für die Karten | fertig (9c00c3b) |
-| 3 | Regal „Ideen“ in der Bibliothek des Rahmens, Wunsch in Worten (Stichwörter; mit Schlüssel die KI), „Noch eine“ | fertig, Browser-Test `garten_ideen_regal` |
+| 3 | Regal „Ideen“ in der Bibliothek des Rahmens, Wunsch in Worten (Stichwörter; mit Schlüssel die KI), „Noch eine“ | fertig; `garten_ideen_regal` lokal 8 von 10 (zwei Fehler im Test selbst, behoben), dann bei GitHub |
 
 ## Bedienung (im Rahmen `GG`)
 
@@ -66,8 +66,10 @@ die Stichwörter.
 
 - **„Nie etwas, wovor der Berater warnt“**: kein Eintrag der Stufe Warnung; von der Stufe Hinweis nur, was mit dem Ding selbst kommt:
   `aussenbereich`, `ofen`, `feuer-regel`, `frost`; bei Pflanzen `frost`, `boden`, `schutz`.
-- **Freigehaltene Grundrisse**: Pavillon und Garage ab Phase 1 bleiben frei – der Berater der App zählt sie in jeder Phase (bis du
-  `GPLAN.site()` phasenfähig machst; dann gebe ich die Plätze frei).
+- **Freigehaltener Grundriss**: nur der Pavillon (seine Platte trägt in Phase 0 die alte Garage; der Berater zählt ihn in jeder
+  Phase). Seit `GPLAN.site()` der Bauphase folgt (cee826a), ist der spätere Platz der Garage im Süden in Phase 0 frei – die Ideen
+  nutzen ihn (oft steht dort jetzt die Sauna oder das Gewächshaus). `site0()` lässt die Garage-Süd immer weg, egal welche Phase gerade
+  gezeigt wird: die Ideen gehen von Phase 0 aus und werden in Phase 0 gezeigt.
 - **Flächen überschneiden sich nie**; Bäume und Sträucher dürfen in der Blumenwiese stehen, nicht auf dem Spielrasen.
 - **Pflanzen**: keine Birne, keine Schwarze Johannisbeere, keine Stachelbeere (Spätfrost-Warnung); Befruchter-Paare bleiben zusammen.
 - **Wege**: Wellness, Werkhof, Feste aus Kies; Selbstversorger, Natur, Familie Rindenmulch mit Trittplatten an Ecken und Enden.
@@ -143,6 +145,4 @@ die Stichwörter.
 
   (geprüft mit `git apply --check` gegen `src` 4bcd009; mit echtem Schlüssel nicht getestet – der Test nimmt einen Stellvertreter für
   `KI.frage`.)
-- **Beobachtungen in deinen Dateien** (nichts geändert): `gplan/gplan.js` `site()` kennt die Bauphase nicht (Pavillon und Garage-Süd
-  zählen auch in Phase 0) und merkt sich die Bäume beim ersten Aufruf.
 - Quellen: keine fremden Daten; die Gilden und Pflanzen sind die des Gartenplaners.
