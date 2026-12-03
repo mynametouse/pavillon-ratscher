@@ -62,6 +62,11 @@ with lib.browser() as b:
             json.dump(site, open(FIX, 'w'), ensure_ascii=False, separators=(',', ':'))
             print('fixture written', FIX, os.path.getsize(FIX), 'bytes', flush=True)
         fix = json.load(open(FIX))
+        json.dump(site, open(os.path.join(OUT, 'site0_live.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+
+        def diff_things(A, B):
+            # the boxes of A that have no box of the same kind in B within 0.3 m
+            return [t for t in A if not any(t[4] == u[4] and all(abs(t[i] - u[i]) <= 0.3 for i in range(4)) for u in B)]
         keys = lambda s: sorted(set(b['key'] for b in s['buildings']))
         near = lambda a, b, tol=0.03: abs(a - b) <= tol
         same_poly = lambda p, q: len(p) == len(q) and all(near(a[0], c[0]) and near(a[1], c[1]) for a, c in zip(p, q))
@@ -72,18 +77,19 @@ with lib.browser() as b:
             'trees': len(site['trees']) == len(fix['trees']) and all(near(a[0], c[0]) and near(a[1], c[1]) and near(a[2], c[2]) for a, c in zip(site['trees'], fix['trees'])),
             'bach': len(site['bach']['line']) == len(fix['bach']['line']) and same_poly(site['bach']['line'], fix['bach']['line']),
             'doors': sorted(d['key'] for d in site['doors']) == sorted(d['key'] for d in fix['doors']),
-            'things': len(site['things']) == len(fix['things']),
+            # small things of today (their colliders): some come with the time of day or a figure's job – two may differ
+            'things': len(diff_things(site['things'], fix['things'])) + len(diff_things(fix['things'], site['things'])) <= 2,
             'paths': len(site['paths']) == len(fix['paths']),
         }
         ck('the site of today (phase 0: the garage on the slab, no pavilion, all trees) equals the fixture of the unit tests',
-           all(d.values()) and site['phase'] == 0 and 'pavillon' not in keys(site), json.dumps(d) + f" things {len(site['things'])}/{len(fix['things'])} in {round(time.time() - t0, 1)} s")
+           all(d.values()) and site['phase'] == 0 and 'pavillon' not in keys(site), json.dumps(d) + f" things {len(site['things'])}/{len(fix['things'])} (only live: {diff_things(site['things'], fix['things'])}, only fixture: {diff_things(fix['things'], site['things'])}) in {round(time.time() - t0, 1)} s")
 
         # ---- an idea: made in slices, laid into a free draft, shown from above in phase 0 ----
         progs0 = E("(GAME.R.info.programs || []).length")
         base = None
         seen = {}
         THEMEN = [t for t in J("GBIDEEN.THEMEN.filter(t => t.stuecke.every(e => typeof GBIDEEN.STUECK[e[0]] === 'function')).map(t => t.id)")]
-        BILD = [t for t in (NUR or THEMEN[:3]) if t in THEMEN]
+        BILD = [t for t in (NUR or ['natur', 'werkhof', 'feste', 'familie']) if t in THEMEN]
         first = True
         for ti, thema in enumerate(BILD):
             # a fresh set of drafts for every theme (the drafts are the old ones A, B, C until the frame brings its own)
@@ -91,7 +97,7 @@ with lib.browser() as b:
             steps(4)
             if base is None:
                 E("GAME.setPhase(0); GBAU.view('3d'); GAME.orbit(205, 40, 74, [2, -5, 1])"); steps(6); E("GAME.shot()")
-                base = J("({ calls: GAME.R.info.render.calls, tris: GAME.R.info.render.triangles })")
+                base = J("(() => { const I = GAME.R.info; I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true; return o; })()")
                 lib.shot(pg, OUT, '0_heute_vogel', 0.9)
             t0 = time.time()
             idee = json.loads(E(f"GGIDEEN.neu({{ thema: '{thema}', seed: {11 + ti}, dichte: 0.6 }}).then(i => JSON.stringify(i))"))
@@ -115,7 +121,7 @@ with lib.browser() as b:
             if first:
                 page_shot(f'{thema}_1_plan_seite')
             E("GBAU.ui.focus = null; GBAU.view('3d'); GAME.orbit(205, 40, 74, [2, -5, 1])"); steps(8); time.sleep(0.4); steps(3); E("GAME.shot()")
-            cost = J("({ calls: GAME.R.info.render.calls, tris: GAME.R.info.render.triangles })")
+            cost = J("(() => { const I = GAME.R.info; I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true; return o; })()")
             lib.shot(pg, OUT, f'{thema}_2_vogel', 0.9)
             E("GAME.orbit(25, 34, 60, [1, -8, 1])"); steps(6); lib.shot(pg, OUT, f'{thema}_3_vogel_nord', 0.9)
             # close to the main piece

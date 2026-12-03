@@ -40,7 +40,8 @@ const BERATER = {
   bridge: SITE.bridge,
   brook: (x, y) => {
     let d = Infinity;
-    for (let i = 0; i + 1 < SITE.bach.line.length; i++) d = Math.min(d, segD([x, y], SITE.bach.line[i], SITE.bach.line[i + 1]));
+    for (let i = 0; i + 1 < SITE.bach.line.length; i++)
+      d = Math.min(d, segD([x, y], SITE.bach.line[i], SITE.bach.line[i + 1]));
     return d;
   },
   ditch: SITE.bach.ditch,
@@ -50,12 +51,28 @@ const BERATER = {
 // notes that come with a thing itself, wherever it stands: the building permit in the Außenbereich, the chimney sweep for a stove, the
 // rules for an open fire, frost in an orangery; for plants late frost of a kind, the soil, protection at planting. Everything else the
 // advisers say (level warn or hint) must not be in a generated garden.
-const MIT_DEM_DING = { bau: new Set(['aussenbereich', 'ofen', 'feuer-regel', 'frost']), pflanze: new Set(['frost', 'boden', 'schutz']) };
+const MIT_DEM_DING = {
+  bau: new Set(['aussenbereich', 'ofen', 'feuer-regel', 'frost']),
+  pflanze: new Set(['frost', 'boden', 'schutz']),
+};
 function berater(idee) {
-  const items = idee.items.map((it, i) => ({ id: i + 1, typ: it.typ, x: it.x, y: it.y, az: it.az, B: GBBAU.build(it.typ, it.o) })),
+  const items = idee.items.map((it, i) => ({
+      id: i + 1,
+      typ: it.typ,
+      x: it.x,
+      y: it.y,
+      az: it.az,
+      B: GBBAU.build(it.typ, it.o),
+    })),
     plants = idee.pflanzen.map(q => {
       const p = DB.byId.get(q.id);
-      return { x: q.x, y: q.y, r: GPMODEL.sizeAt(p, 999, GPMODEL.seedOf(q)).w / 2, tree: GPMODEL.isTree(p), name: p.name };
+      return {
+        x: q.x,
+        y: q.y,
+        r: GPMODEL.sizeAt(p, 999, GPMODEL.seedOf(q)).w / 2,
+        tree: GPMODEL.isTree(p),
+        name: p.name,
+      };
     }),
     out = [];
   for (const w of GBREGELN.check(items, BERATER, { plants }))
@@ -64,11 +81,13 @@ function berater(idee) {
     const plan = { items: idee.pflanzen.map(q => ({ id: q.id, x: q.x, y: q.y, jahr: 2026 })) };
     for (const age of [0, 5, 10, 20])
       for (const w of GPRULES.check(plan, DB, BERATER, { year: 2026, age }))
-        if (w.level === 'warn' || !MIT_DEM_DING.pflanze.has(w.key)) out.push(`Pflanzen (${age} J.) ${w.level} ${w.key}: ${w.text}`);
+        if (w.level === 'warn' || !MIT_DEM_DING.pflanze.has(w.key))
+          out.push(`Pflanzen (${age} J.) ${w.level} ${w.key}: ${w.text}`);
   }
   return { out, items };
 }
-const eng = (it, B, m) => GBREGELN.corners(it, [-B.foot.hx + m, B.foot.hx - m, -B.foot.hy + m, B.foot.hy + B.foot.ver - m]);
+const eng = (it, B, m) =>
+  GBREGELN.corners(it, [-B.foot.hx + m, B.foot.hx - m, -B.foot.hy + m, B.foot.hy + B.foot.ver - m]);
 const dichteVon = seed => [0.2, 0.5, 0.85][seed % 3];
 // gardens are made once and shared by the tests
 const CACHE = new Map();
@@ -85,19 +104,25 @@ function garten(thema, seed, extra = {}) {
 test('the site of today: plot, buildings, the plan kept free, brook, trees, doors', () => {
   assert.ok(SITE.boundary.length > 20 && SITE.bach.line.length > 20 && SITE.trees.length > 20);
   const keys = SITE.buildings.map(b => b.key);
-  for (const k of ['bungalow', 'carport', 'holzhaus', 'greenhouse', 'washhouse', 'werkstatt', 'garage']) assert.ok(keys.includes(k), k);
+  for (const k of ['bungalow', 'carport', 'holzhaus', 'greenhouse', 'washhouse', 'werkstatt', 'garage'])
+    assert.ok(keys.includes(k), k);
   // phase 0: the old garage stands on the slab at the origin, the pavilion is not there – its footprint and the garage's later place are kept free
   const garage = SITE.buildings.find(b => b.key === 'garage');
   assert.ok(GBREGELN.inP([2, 2], garage.foot) && !keys.includes('pavillon'));
   assert.deepEqual(SITE.reserve.map(b => b.key).sort(), ['garage', 'pavillon']);
   // the trees of today, also the two cherries that go with phase 1
   assert.ok(SITE.trees.filter(t => t[5] === 1).length >= 2);
-  assert.ok(SITE.doors.some(d => d.key === 'werkstatt') && SITE.doors.some(d => d.key === 'bungalowS') && SITE.gate.length === 2);
+  assert.ok(
+    SITE.doors.some(d => d.key === 'werkstatt') && SITE.doors.some(d => d.key === 'bungalowS') && SITE.gate.length === 2
+  );
   const L = G.lies(SITE);
   // the plot is long and narrow, the brook in the north: no building ground within 10 m of it, sun in the open middle
   assert.ok(L.box[3] - L.box[2] > 2.5 * (L.box[1] - L.box[0]));
   assert.ok(L.at(L.dB, -5, -15) > 30 && L.at(L.dB, 0, 24) < 10);
-  assert.ok(L.at(L.s6, -5, -15) > 10 && L.at(L.s6, -5, -15) > L.at(L.s6, 9, 13), 'June sun: open lawn against the bungalow\'s north side');
+  assert.ok(
+    L.at(L.s6, -5, -15) > 10 && L.at(L.s6, -5, -15) > L.at(L.s6, 9, 13),
+    "June sun: open lawn against the bungalow's north side"
+  );
   for (const k of [2, 3, 4, 5]) {
     const RM = G.raeume(L, k);
     assert.equal(RM.R.length, k + 1);
@@ -112,7 +137,8 @@ test('themes: at least two are built, each with pieces, names and a path materia
     for (const [id] of t.stuecke) assert.ok(G.D.STUECKE[id], t.id + ' piece ' + id);
     assert.ok((G.D.NAMEN[t.id] || []).length >= 5, t.id + ' names');
   }
-  for (const [typ, st] of Object.entries(G.D.TYP_STUECK)) assert.ok(GBKAT.typ(typ) && G.D.STUECKE[st], typ + ' → ' + st);
+  for (const [typ, st] of Object.entries(G.D.TYP_STUECK))
+    assert.ok(GBKAT.typ(typ) && G.D.STUECKE[st], typ + ' → ' + st);
 });
 
 for (const T of THEMEN)
@@ -133,29 +159,59 @@ for (const T of THEMEN)
       // 2 everything on the plot, as the catalogue allows it
       for (const it of items) {
         assert.ok(it.B && GBKAT.typ(it.typ), wo + ' type ' + it.typ);
-        assert.deepEqual(GBKAT.opts(it.typ, idee.items[it.id - 1].o), it.B.o, wo + ' options within the catalogue: ' + it.typ);
-        for (const p of GBREGELN.corners(it, GBREGELN.wallRect(it.B))) assert.ok(GBREGELN.inP(p, SITE.boundary), wo + ' on the plot: ' + it.typ);
-        assert.ok(Math.abs(it.x * 10 - Math.round(it.x * 10)) < 1e-6 && Number.isInteger(it.az), wo + ' on GBAU\'s grid: ' + it.typ);
+        assert.deepEqual(
+          GBKAT.opts(it.typ, idee.items[it.id - 1].o),
+          it.B.o,
+          wo + ' options within the catalogue: ' + it.typ
+        );
+        for (const p of GBREGELN.corners(it, GBREGELN.wallRect(it.B)))
+          assert.ok(GBREGELN.inP(p, SITE.boundary), wo + ' on the plot: ' + it.typ);
+        assert.ok(
+          Math.abs(it.x * 10 - Math.round(it.x * 10)) < 1e-6 && Number.isInteger(it.az),
+          wo + " on GBAU's grid: " + it.typ
+        );
       }
-      for (const q of idee.pflanzen) assert.ok(DB.byId.has(q.id) && GBREGELN.inP([q.x, q.y], SITE.boundary), wo + ' plant on the plot: ' + q.id);
+      for (const q of idee.pflanzen)
+        assert.ok(DB.byId.has(q.id) && GBREGELN.inP([q.x, q.y], SITE.boundary), wo + ' plant on the plot: ' + q.id);
       // 3 nothing in anything else: what stands not in what stands; what lies not in what lies; what stands on an area only where it
       // belongs (a pergola on its slabs, an arch over the path); no plant in a thing
       const steht = items.filter(it => !it.B.facts.flaeche),
         liegt = items.filter(it => it.B.facts.flaeche);
       for (let i = 0; i < steht.length; i++)
         for (let j = i + 1; j < steht.length; j++)
-          assert.ok(!GBREGELN.overlap(eng(steht[i], steht[i].B, 0), eng(steht[j], steht[j].B, 0)), `${wo}: ${steht[i].typ} in ${steht[j].typ}`);
+          assert.ok(
+            !GBREGELN.overlap(eng(steht[i], steht[i].B, 0), eng(steht[j], steht[j].B, 0)),
+            `${wo}: ${steht[i].typ} in ${steht[j].typ}`
+          );
       for (let i = 0; i < liegt.length; i++)
         for (let j = i + 1; j < liegt.length; j++)
-          assert.ok(!GBREGELN.overlap(eng(liegt[i], liegt[i].B, 0.05), eng(liegt[j], liegt[j].B, 0.05)), `${wo}: ${liegt[i].typ} on ${liegt[j].typ}`);
-      const DARF = { pergola: ['platten'], sitzpavillon: ['platten', 'kies'], rosenbogen: ['platten', 'kies', 'mulchweg'], holzlager: ['kies'], schuppen: ['kies'], sitzplatz: ['kies', 'platten'], grill: ['platten', 'kies'] };
+          assert.ok(
+            !GBREGELN.overlap(eng(liegt[i], liegt[i].B, 0.05), eng(liegt[j], liegt[j].B, 0.05)),
+            `${wo}: ${liegt[i].typ} on ${liegt[j].typ}`
+          );
+      const DARF = {
+        pergola: ['platten'],
+        sitzpavillon: ['platten', 'kies'],
+        rosenbogen: ['platten', 'kies', 'mulchweg'],
+        holzlager: ['kies'],
+        schuppen: ['kies'],
+        sitzplatz: ['kies', 'platten'],
+        grill: ['platten', 'kies'],
+      };
       for (const s of steht)
         for (const a of liegt)
           if (GBREGELN.overlap(eng(s, s.B, 0.05), eng(a, a.B, 0.05)))
-            assert.ok((DARF[s.typ] || []).includes(a.typ) || ((a.typ === 'wiese' || a.typ === 'rasen') && s.B.facts.klein), `${wo}: ${s.typ} stands in ${a.typ}`);
-      for (const q of idee.pflanzen) for (const s of steht) assert.ok(!GBREGELN.inP([q.x, q.y], eng(s, s.B, 0)), `${wo}: ${q.id} in ${s.typ}`);
+            assert.ok(
+              (DARF[s.typ] || []).includes(a.typ) || ((a.typ === 'wiese' || a.typ === 'rasen') && s.B.facts.klein),
+              `${wo}: ${s.typ} stands in ${a.typ}`
+            );
+      for (const q of idee.pflanzen)
+        for (const s of steht) assert.ok(!GBREGELN.inP([q.x, q.y], eng(s, s.B, 0)), `${wo}: ${q.id} in ${s.typ}`);
       // 4 the paths: one net, it begins at the gate and reaches the workshop
-      const weg = items.filter(it => idee.items[it.id - 1].st === 'weg');
+      // (the yard before the workshop is part of the net: the spine ends at it, the door opens onto it)
+      const weg = items.filter(
+        it => idee.items[it.id - 1].st === 'weg' || (idee.items[it.id - 1].st === 'werkhof' && it.typ === 'kies')
+      );
       if (weg.length) {
         wege++;
         const P = weg.map(it => eng(it, it.B, 0)),
@@ -170,7 +226,10 @@ for (const T of THEMEN)
             }
         }
         assert.equal(seen.size, P.length, wo + ' the paths are one net');
-        const nah = p => Math.min(...P.map(q => (GBREGELN.inP(p, q) ? 0 : Math.min(...q.map((a, i) => segD(p, a, q[(i + 1) % q.length]))))));
+        const nah = p =>
+          Math.min(
+            ...P.map(q => (GBREGELN.inP(p, q) ? 0 : Math.min(...q.map((a, i) => segD(p, a, q[(i + 1) % q.length])))))
+          );
         assert.ok(nah(SITE.gate) < 3.6, wo + ' the net begins at the gate: ' + nah(SITE.gate).toFixed(1));
         const werk = SITE.doors.find(d => d.key === 'werkstatt');
         assert.ok(nah([werk.ax, werk.ay]) < 2.5, wo + ' the net reaches the workshop');
@@ -202,7 +261,8 @@ test('the same seed gives the same garden, another seed another one', () => {
       b = G.erzeuge({ site: SITE, db: DB, thema: T.id, seed: 7, dichte: dichteVon(7), zeit: 1e9 });
     assert.deepEqual(b, a, T.id + ' seed 7 twice');
     const texte = new Set();
-    for (let seed = 1; seed <= SEEDS; seed++) texte.add(JSON.stringify(garten(T.id, seed).idee.items.map(it => [it.typ, it.x, it.y, it.az])));
+    for (let seed = 1; seed <= SEEDS; seed++)
+      texte.add(JSON.stringify(garten(T.id, seed).idee.items.map(it => [it.typ, it.x, it.y, it.az])));
     assert.equal(texte.size, SEEDS, T.id + ': every seed its own garden');
   }
 });
@@ -219,7 +279,10 @@ test('density: few things with much lawn … every room has a purpose; must and 
   }
   const mit = garten('selbstversorger', 3, { muss: ['teich'], ohne: ['gewaechshaus', 'kompost'] }).idee,
     typen = mit.items.map(it => it.typ);
-  assert.ok(typen.includes('teich') && !typen.includes('gewaechshaus') && !typen.includes('kompost'), 'must and without: ' + [...new Set(typen)]);
+  assert.ok(
+    typen.includes('teich') && !typen.includes('gewaechshaus') && !typen.includes('kompost'),
+    'must and without: ' + [...new Set(typen)]
+  );
   assert.deepEqual(berater(mit).out, []);
 });
 
@@ -228,25 +291,40 @@ test('the time: a garden is made well within the budget; a budget used up ends e
   for (const T of THEMEN) for (let seed = 1; seed <= SEEDS; seed++) ms.push(garten(T.id, seed).ms);
   ms.sort((a, b) => a - b);
   const median = ms[ms.length >> 1];
-  console.log(`  ${ms.length} gardens: median ${median.toFixed(0)} ms, slowest ${ms[ms.length - 1].toFixed(0)} ms (budget 1200 ms)`);
+  console.log(
+    `  ${ms.length} gardens: median ${median.toFixed(0)} ms, slowest ${ms[ms.length - 1].toFixed(0)} ms (budget 1200 ms)`
+  );
   assert.ok(median < 1200, 'median ' + median.toFixed(0) + ' ms');
   // the clock runs out after the first piece: the rest is left, the paths and the check still happen
   let t = 0;
-  const knapp = G.erzeuge({ site: SITE, db: DB, thema: THEMEN[0].id, seed: 4, dichte: 0.9, zeit: 5, uhr: () => (t += 2) });
+  const knapp = G.erzeuge({
+    site: SITE,
+    db: DB,
+    thema: THEMEN[0].id,
+    seed: 4,
+    dichte: 0.9,
+    zeit: 5,
+    uhr: () => (t += 2),
+  });
   assert.equal(knapp.knapp, true);
-  assert.ok(knapp.items.length > 3 && knapp.stuecke.length < garten(THEMEN[0].id, 4, { dichte: 0.9 }).idee.stuecke.length);
+  assert.ok(
+    knapp.items.length > 3 && knapp.stuecke.length < garten(THEMEN[0].id, 4, { dichte: 0.9 }).idee.stuecke.length
+  );
   assert.deepEqual(berater(knapp).out, []);
 });
 
 test('in slices: the same garden as in one go', async () => {
   const schritte = [],
-    a = await G.erzeugeLangsam({ site: SITE, db: DB, thema: THEMEN[0].id, seed: 11, dichte: 0.5, zeit: 1e9 }, async s => void schritte.push(s)),
+    a = await G.erzeugeLangsam(
+      { site: SITE, db: DB, thema: THEMEN[0].id, seed: 11, dichte: 0.5, zeit: 1e9 },
+      async s => void schritte.push(s)
+    ),
     b = G.erzeuge({ site: SITE, db: DB, thema: THEMEN[0].id, seed: 11, dichte: 0.5, zeit: 1e9 });
   assert.deepEqual(a, b);
   assert.ok(schritte.length >= 6 && schritte.includes('rückgrat') && schritte.includes('wege'), schritte.join(' '));
 });
 
-test('the sketch: an upright SVG with the plot, today\'s buildings, the things and the crowns', () => {
+test("the sketch: an upright SVG with the plot, today's buildings, the things and the crowns", () => {
   const { idee } = garten(THEMEN[THEMEN.length - 1].id, 2),
     svg = G.skizze(idee, SITE, { b: 150, db: DB });
   assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>') && svg.length > 2000 && svg.length < 80000);

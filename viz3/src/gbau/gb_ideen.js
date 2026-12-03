@@ -536,7 +536,7 @@ export const GBIDEEN = (() => {
       glas = F.glas,
       kroneMin = q.krone !== undefined ? q.krone : glas || F.feuer ? 2.5 : F.geschlossen ? -1 : F.funken ? 3.5 : -99,
       bauMin = F.feuer ? 5.2 : F.funken ? funkenMass(typ) + 0.2 : F.klein ? (q.nahOk ?? 0.5) : 1.25;
-    const gang = q.aufTyp ? null : W.gang,
+    const gang = q.aufTyp && !q.gangHalten ? null : W.gang,
       okCell = k =>
         !!L.inn[k] &&
         !(L.blk[k] & ALLES) &&
@@ -663,7 +663,7 @@ export const GBIDEEN = (() => {
     }
     for (const t of W.baeume) {
       const d = inP([t.x, t.y], poly) ? 0 : edgeDist(t.x, t.y, poly);
-      if (!weich && d < 0.5) return false;
+      if (!weich && d < (weg ? 0.3 : 0.5)) return false;
       if (t.tree && (typ === 'gemuese' || typ === 'teich') && d < t.r + 0.2) return false;
     }
     return true;
@@ -1107,13 +1107,18 @@ export const GBIDEEN = (() => {
   // ---- the fire: five metres and more from every building and crown, benches around it ----
   STUECK.feuerplatz = W => {
     const L = W.L;
-    for (const r of raumFuer(W, 'feuerplatz', { ruhe: 0.6, abend: 0.6, sonne: 0.2, platz: 120 })) {
+    // the fire finds few places on this plot (five metres to every building, the boundary and the crowns): the rooms it likes first,
+    // then anywhere
+    const wahl = [...raumFuer(W, 'feuerplatz', { ruhe: 0.6, abend: 0.6, sonne: 0.2, platz: 50 }), null].flatMap(r =>
+      (W.dichte < 0.35 ? [{ w: 2.6, d: 2.6 }] : [{}, { w: 2.6, d: 2.6 }]).map(o => [r, o])
+    );
+    for (const [r, o] of wahl) {
       const f = setz(
         W,
         'feuerstelle',
-        W.dichte < 0.35 ? { w: 2.6, d: 2.6 } : {},
+        o,
         {
-          raum: r.i,
+          raum: r ? r.i : null,
           az: [0],
           wert: (x, y) =>
             0.2 * Math.min(10, feld(W, 'dBau', x, y)) +
@@ -1125,7 +1130,7 @@ export const GBIDEEN = (() => {
         'feuerplatz'
       );
       if (!f) continue;
-      r.last += 120;
+      if (r) r.last += 120;
       platz(W, 'feuerplatz', f, r);
       ziel(W, [f.cx, f.cy - f.B.o.d / 2 - 0.8], 1);
       // benches north and east of it: one looks into the fire and into the evening
@@ -1152,7 +1157,7 @@ export const GBIDEEN = (() => {
       satz(
         W,
         4,
-        `Die Feuerstelle liegt frei ${r.name}: ${de(L.at(L.dBau, f.cx, f.cy) - f.B.o.w / 2, 0)} m bis zum nächsten Bau, ${de(Math.max(0, L.at(L.krD, f.cx, f.cy) - f.B.o.w / 2), 0)} m bis zur nächsten Krone.`
+        `Die Feuerstelle liegt frei ${r ? r.name : 'im Garten'}: ${de(L.at(L.dBau, f.cx, f.cy) - f.B.o.w / 2, 0)} m bis zum nächsten Bau, ${de(Math.max(0, L.at(L.krD, f.cx, f.cy) - f.B.o.w / 2), 0)} m bis zur nächsten Krone.`
       );
       return true;
     }
@@ -1397,9 +1402,11 @@ export const GBIDEEN = (() => {
     }
     for (const a of W.flaechen) {
       if (Math.hypot(a.cx - x, a.cy - y) > a.rad + R + 1) continue;
+      // a tree or a shrub may stand in a meadow, not on the lawn people play on
       const weich = a.typ === 'wiese' || a.typ === 'rasen',
         inn = inP([x, y], a.poly);
-      if (inn && !(weich && woody && q.inWiese !== false)) return false;
+      if (inn && !(a.typ === 'wiese' && woody && q.inWiese !== false)) return false;
+      if (a.typ === 'rasen' && !inn && edgeDist(x, y, a.poly) < 0.8) return false;
       const d = inn ? 0 : edgeDist(x, y, a.poly);
       if (!weich && d < (woody ? 0.7 : 0.3)) return false;
       if (tree && (a.typ === 'gemuese' || a.typ === 'teich') && d < R + 0.3) return false;
@@ -1613,6 +1620,703 @@ export const GBIDEEN = (() => {
     W.plaetze.beeren = { x: start.x, y: start.y + len / 2, r: 0 };
     W.stuecke.push('beeren');
     satz(W, 3, `${n} Beerensträucher stehen in einer Reihe von Nord nach Süd – beide Seiten bekommen Sonne.`);
+    return true;
+  };
+  // ------------------------------------------------------------- the pieces of the other themes -------------------------------------------------------------
+  // the seat a piece refers to: the terrace, the seat, else the house's door to the garden
+  const bezug = W =>
+    W.plaetze.festplatz ||
+    W.plaetze.sitzplatz ||
+    W.plaetze.pausenplatz ||
+    (W.L.haus ? { x: W.L.haus.ax, y: W.L.haus.ay } : null);
+  // are the edges of an area (w × d at x, y, turned az: 0, 90, 180, 270) on the half metres between the points of the path lattice? Then
+  // a path beside it or ending at it touches it (the lattice lies on whole metres).
+  const amGitter = (x, y, az, w, d) => {
+    const quer = az % 180 !== 0,
+      f = v => Math.abs((((v % 1) + 1) % 1) - 0.5) < 0.01;
+    return f(x - (quer ? w : d) / 2) && f(y - (quer ? d : w) / 2);
+  };
+  // n things of one kind in a row: end to end along their long side (laengs) or side by side; gap: the free metres between them
+  function reihe(W, typ, o, n, gap, laengs, q, st, extra) {
+    const B = bau(typ, o);
+    if (!B) return [];
+    const step = (laengs ? B.o.w : B.o.d) + gap,
+      dir = c => richt(laengs ? c.az : c.az - 90),
+      p = suche(
+        W,
+        typ,
+        o,
+        Object.assign({}, q, {
+          dazu: c => {
+            const v = dir(c);
+            for (let i = 1; i < n; i++)
+              if (!passt(W, typ, o, r1(c.x + v[0] * i * step), r1(c.y + v[1] * i * step), c.az, q)) return false;
+            return !q.dazu || q.dazu(c);
+          },
+        })
+      );
+    if (!p) return [];
+    const v = dir(p),
+      out = [];
+    for (let i = 0; i < n; i++)
+      out.push(leg(W, typ, o, r1(p.x + v[0] * i * step), r1(p.y + v[1] * i * step), p.az, st, extra));
+    return out;
+  }
+  // a small house of the garden (for guests, a summer house, the children's): its back to the boundary, the door or the veranda to the
+  // garden – to the west or the south where it can. p: the room's weights (raumFuer) and nah: [place, metres] it likes to be near
+  function haeuschen(W, id, typ, o, p) {
+    for (const r of raumFuer(W, id, p)) {
+      const e = setz(
+        W,
+        typ,
+        o,
+        {
+          raum: p.ueberall ? null : r.i,
+          az: [0, 270, 90, 180],
+          wert: (x, y, az) => {
+            const f = richt(az - 90);
+            return (
+              (p.ruheW ?? 1.5) * feld(W, 'ruhe', x, y) +
+              0.25 * feld(W, 'ab', x + f[0] * 3, y + f[1] * 3) +
+              randWert(W, x, y, az, 0.6) +
+              (az === 0 ? 0.4 : az === 270 ? 0.25 : 0) +
+              (p.nah ? -0.15 * Math.abs(Math.hypot(x - p.nah[0].x, y - p.nah[0].y) - p.nah[1]) : 0)
+            );
+          },
+        },
+        id
+      );
+      if (!e) {
+        if (p.ueberall) break;
+        continue;
+      }
+      r.last += p.platz || 40;
+      platz(W, id, e, r);
+      ziel(W, e.tuer || [e.cx, e.cy], 2);
+      return { e, r };
+    }
+    return null;
+  }
+  // the first of the types a wish asks for, else the given order
+  const zuerst = (W, typen) => {
+    const L2 = typen.filter(t => !W.ohne.has(t)),
+      m = L2.filter(t => W.muss.has(t));
+    return [...m, ...L2.filter(t => !m.includes(t))];
+  };
+  // ---- the forest garden: a fruit tree with its guild (gartenplaner/gilden.json) – herbs at the trunk, comfrey at the crown's edge
+  // for mulch, berries on the sunny side, a nitrogen fixer to the west. An apple gets its pollinator with a guild of its own. ----
+  const GILDEN = ['apfel-gilde', 'zwetschen-gilde'];
+  // what the plant adviser warns about here (early blossom in the valley) stays out of a guild
+  const GILDE_NICHT = new Set(['johannisbeere-schwarz', 'stachelbeere']);
+  const SEITE = { nord: 0, ost: 90, sued: 180, west: 270 };
+  function gilde(W, g, mitte, x, y, st) {
+    const mid = W.db.byId.get(mitte),
+      R = GPMODEL.finalSize(mid).w / 2,
+      neu = [];
+    g.ringe.forEach((ring, j) => {
+      const ids = [];
+      for (const e of ring.pflanzen || []) {
+        if (GILDE_NICHT.has(e.id) || !W.db.byId.has(e.id)) continue;
+        const p = W.db.byId.get(e.id),
+          nmax = GPMODEL.isTree(p) || p.schicht === 'strauch' ? 2 : p.schicht === 'wurzel' ? 0 : 3;
+        for (let k = 0; k < Math.min(e.anzahl || 1, nmax); k++) ids.push(e.id);
+      }
+      const n = ids.length,
+        r = Math.max(0.5, ring.radius_rel * R);
+      ids.forEach((id, k) => {
+        let az;
+        if (ring.seite && SEITE[ring.seite] !== undefined) {
+          const span = n > 1 ? Math.min(120, (n - 1) * 40) : 0;
+          az = SEITE[ring.seite] - span / 2 + (n > 1 ? (span * k) / (n - 1) : 0);
+        } else az = (360 * k) / Math.max(1, n) + j * 23 + 15;
+        const u = richt(az),
+          p = W.db.byId.get(id);
+        // the place the guild names, else a little beside it
+        for (const [dx, dy] of [
+          [0, 0],
+          [0.3, 0],
+          [-0.3, 0],
+          [0, 0.3],
+          [0, -0.3],
+        ]) {
+          const px = Math.round((x + u[0] * r + dx) * 10) / 10,
+            py = Math.round((y + u[1] * r + dy) * 10) / 10;
+          if (passtPfl(W, p, px, py)) {
+            neu.push(pflanz(W, id, px, py, st));
+            break;
+          }
+        }
+      });
+    });
+    return neu;
+  }
+  STUECK.waldgarten = W => {
+    if (!W.db) return false;
+    const L = W.L,
+      gs = W.R.misch((W.db.guilds || []).filter(g => GILDEN.includes(g.id) && W.db.byId.has(g.mitte))),
+      lieb = raumFuer(W, 'waldgarten', { sonne: 1.2, ruhe: 0.6, platz: 60 })[0] || null;
+    for (const g of gs) {
+      // an apple that needs a pollinator: the second variety stands beside it with a guild of its own
+      const mitten =
+          g.mitte === 'apfel-rebella' && W.db.byId.has('apfel-rewena') ? ['apfel-rebella', 'apfel-rewena'] : [g.mitte],
+        alle = [],
+        baeume = [];
+      for (const id of mitten) {
+        const p = W.db.byId.get(id),
+          R0 = GPMODEL.finalSize(p).w / 2,
+          c = suchePfl(W, id, {
+            max: 1500,
+            wert: (x, y, k) => {
+              let w =
+                0.25 * feld(W, 's6', x, y) -
+                0.5 * Math.max(0, R0 + 1.5 - feld(W, 'dG', x, y)) +
+                0.06 * Math.min(10, feld(W, 'dBau', x, y));
+              if (lieb && W.RM.raum[k] === lieb.i) w += 1;
+              for (const t of baeume) w -= 0.3 * Math.abs(Math.hypot(t.x - x, t.y - y) - 1.05 * (t.r + R0));
+              return w;
+            },
+          });
+        if (!c) break;
+        const t = pflanz(W, id, c.x, c.y, 'waldgarten');
+        baeume.push(t);
+        alle.push(t);
+      }
+      if (baeume.length < mitten.length) {
+        for (const t of alle) entferne(W, t);
+        continue;
+      }
+      for (const t of baeume) alle.push(...gilde(W, g, t.id, t.x, t.y, 'waldgarten'));
+      const m = [
+          baeume.reduce((q, t) => q + t.x, 0) / baeume.length,
+          baeume.reduce((q, t) => q + t.y, 0) / baeume.length,
+        ],
+        k = L.idx(m[0], m[1]),
+        r = W.RM.R[W.RM.raum[k]] || null;
+      if (r) r.last += 60;
+      W.plaetze.waldgarten = { x: m[0], y: m[1], r: r ? r.i : 0, name: r ? r.name : '' };
+      if (r) r.zweck = r.zweck || 'waldgarten';
+      W.stuecke.push('waldgarten');
+      ziel(W, [m[0], m[1]], 1, 6);
+      const namen = [...new Set(alle.filter(t => !t.tree).map(t => t.p.name))];
+      satz(
+        W,
+        7,
+        `Ein kleiner Waldgarten ${r && r.name ? r.name : 'im Garten'}: ${baeume.length > 1 ? 'zwei Apfelbäume, die einander befruchten' : baeume[0].p.name}, darunter ${namen.slice(0, 4).join(', ')} – wie die Gilde des Gartenplaners, ohne Rasen und ohne Graben.`
+      );
+      return true;
+    }
+    return false;
+  };
+  // ---- an insect hotel: in the sun, its open side to the south, by the flowers ----
+  STUECK.bienen = W => {
+    if (W.ohne.has('insektenhotel')) return false;
+    const L = W.L,
+      bluete = W.flaechen.filter(a => a.typ === 'wiese' || a.typ === 'stauden'),
+      e = setz(
+        W,
+        'insektenhotel',
+        { w: 1, d: 0.4, h: 1.7 },
+        {
+          az: [270],
+          aufTyp: ['wiese'],
+          gangHalten: true,
+          schritt: 0.5,
+          nimm: 2,
+          wo: (x, y, k) => !W.bel || !W.bel[k] || bluete.some(a => inP([x, y], a.poly)),
+          wert: (x, y) => {
+            let d = 30;
+            for (const a of bluete) d = Math.min(d, inP([x, y], a.poly) ? 0 : edgeDist(x, y, a.poly));
+            // the wall of the hotel stands where nobody walks into its flight path: south of it stays open
+            const vorn = L.at(L.krD, x, y - 2);
+            return 0.3 * feld(W, 's6', x, y) - 0.3 * d + (vorn < 0 ? -1 : 0) + 0.2 * feld(W, 'ruhe', x, y);
+          },
+        },
+        'bienen'
+      );
+    if (!e) return false;
+    if (W.bel) merke(W, e, 0.5);
+    W.stuecke.push('bienen');
+    satz(W, 2, 'Ein Insektenhotel steht in der Sonne bei den Blumen, die offene Seite nach Süden – für Wildbienen.');
+    return true;
+  };
+  // ---- the yard before the workshop: gravel the door opens onto (no more than 20 m², larger gravel heats up), firewood at its side;
+  // the spine ends at its edge ----
+  STUECK.werkhof = function* (W) {
+    const L = W.L,
+      wd = L.werk;
+    if (!wd) return false;
+    const vor = [wd.ax, wd.ay],
+      u0 = [wd.ax - wd.x, wd.ay - wd.y],
+      ul = Math.hypot(u0[0], u0[1]) || 1,
+      u = [u0[0] / ul, u0[1] / ul];
+    let hof = null;
+    // the narrow place before the door (a barrow on one side, the sawmill's rails on the other) may take only a yard three metres wide
+    const gr = [
+      { w: 5, d: 4 },
+      { w: 4, d: 4 },
+      { w: 5, d: 3 },
+      { w: 4, d: 3 },
+      { w: 3, d: 3 },
+    ].filter(g => W.dichte > 0.4 || g.w * g.d <= 16);
+    for (const g of gr) {
+      const B = bau('kies', g);
+      hof = setz(
+        W,
+        'kies',
+        g,
+        {
+          flaeche: true,
+          box: [wd.x - 7, wd.x + 7, wd.y - 7, wd.y + 9],
+          schritt: 0.5,
+          az: [90, 0],
+          rand: 0.5,
+          luft: 0.3,
+          nimm: 2,
+          wert: (x, y, az) => {
+            if (!amGitter(x, y, az, g.w, g.d)) return -Infinity;
+            const poly = eckenVon({ x, y, az }, wallRect(B)),
+              d = inP(vor, poly) ? 0 : edgeDist(vor[0], vor[1], poly);
+            return d > 1.05 ? -Infinity : -d - 0.08 * Math.hypot(x - vor[0], y - vor[1]) + 0.05 * g.w * g.d;
+          },
+        },
+        'werkhof',
+        { hof: true }
+      );
+      if (hof) break;
+    }
+    if (!hof) return false;
+    // where the spine ends: outside the yard's edge, on the side away from the door
+    const ex = richt(hof.it.az),
+      ey = richt(hof.it.az - 90),
+      aus =
+        (Math.abs(u[0] * ex[0] + u[1] * ex[1]) * hof.B.o.w) / 2 +
+        (Math.abs(u[0] * ey[0] + u[1] * ey[1]) * hof.B.o.d) / 2;
+    W.werkZiel = [hof.cx + u[0] * (aus + 0.8), hof.cy + u[1] * (aus + 0.8)];
+    platz(W, 'werkhof', hof, null);
+    yield 'anker';
+    // firewood for the stove of the workshop at the yard's side, its open side to the yard
+    let lager = null;
+    if (!W.ohne.has('holzlager'))
+      lager = setz(
+        W,
+        'holzlager',
+        { w: 2.4, d: 0.9, farbe: W.stil.neben },
+        {
+          box: [hof.cx - 6, hof.cx + 6, hof.cy - 6, hof.cy + 6],
+          schritt: 0.5,
+          nimm: 1,
+          wert: (x, y, az) => {
+            const d = inP([x, y], hof.poly) ? 0 : edgeDist(x, y, hof.poly),
+              f = richt(az - 90),
+              zum = (hof.cx - x) * f[0] + (hof.cy - y) * f[1];
+            return d > 2.5 ? -Infinity : -0.5 * d + (zum > 0 ? 0.8 : -0.8) + 0.2 * randWert(W, x, y, az, 0);
+          },
+        },
+        'werkhof'
+      );
+    satz(
+      W,
+      8,
+      `Vor der Werkstatt liegt ein Kieshof (${de(hof.B.o.w * hof.B.o.d, 0)} m²): Bretter und Stämme werden dort abgeladen, der Regen versickert` +
+        (lager ? '; daneben ein Holzlager für das Brennholz.' : '.')
+    );
+    return true;
+  };
+  // ---- where the boards dry: timber stores with slatted walls in a row, airy, in the half shade (full sun makes boards crack), near
+  // the workshop ----
+  STUECK.trockenplatz = W => {
+    if (W.ohne.has('holzlager')) return false;
+    const L = W.L,
+      ref = W.plaetze.werkhof || (L.werk ? { x: L.werk.ax, y: L.werk.ay } : null),
+      n = W.dichte > 0.6 ? 3 : 2,
+      o = { w: 4.5, d: 1.3, h: 2.1, farbe: W.stil.neben };
+    for (const m of [n, 2]) {
+      const R = reihe(
+        W,
+        'holzlager',
+        o,
+        m,
+        1.4,
+        W.R.chance(0.5),
+        {
+          az: [0, 90, 180, 270],
+          wert: (x, y, az) => {
+            const kr = feld(W, 'krD', x, y);
+            return (
+              (ref ? -0.12 * Math.abs(Math.hypot(x - ref.x, y - ref.y) - 9) : 0) +
+              (kr > -3 && kr < 1.5 ? 0.6 : 0) +
+              0.3 * randWert(W, x, y, az, 0) +
+              (az === 0 || az === 180 ? 0.3 : 0)
+            );
+          },
+        },
+        'trockenplatz'
+      );
+      if (!R.length) continue;
+      platz(W, 'trockenplatz', R[0], null);
+      for (const e of R) ziel(W, ort(e.it, 0, e.B.o.d / 2 + 0.9), 1);
+      satz(
+        W,
+        6,
+        `${R.length === 2 ? 'Zwei' : 'Drei'} Holzlager mit Lattenwänden ${L.at(L.krD, R[0].cx, R[0].cy) < 1.5 ? 'im Halbschatten' : 'in der Luft'}: dort trocknen die Bretter langsam und reißen nicht.`
+      );
+      return true;
+    }
+    return false;
+  };
+  // ---- a seat for the break: near the workshop, in the evening sun, with a look over the garden ----
+  STUECK.pausenplatz = W => {
+    const L = W.L,
+      ref = W.plaetze.werkhof || (L.werk ? { x: L.werk.ax, y: L.werk.ay } : null),
+      typ = W.dichte > 0.5 && !W.ohne.has('sitzpavillon') ? 'sitzpavillon' : 'sitzplatz',
+      o = typ === 'sitzpavillon' ? { w: 2.6, d: 2.6, farbe: W.stil.neben } : {},
+      e = setz(
+        W,
+        typ,
+        o,
+        {
+          az: [0, 90],
+          wert: (x, y) =>
+            (ref ? -0.15 * Math.abs(Math.hypot(x - ref.x, y - ref.y) - 8) : 0) +
+            0.4 * feld(W, 'ab', x, y) +
+            0.06 * feld(W, 's6', x, y) +
+            0.3 * feld(W, 'ruhe', x, y),
+        },
+        'pausenplatz'
+      );
+    if (!e) return false;
+    platz(W, 'pausenplatz', e, W.RM.R[W.RM.raum[L.idx(e.cx, e.cy)]] || null);
+    ziel(W, [e.cx, e.cy], 1, e.rad + 1.2);
+    satz(
+      W,
+      5,
+      `Für die Pause ${typ === 'sitzpavillon' ? 'ein offener Pavillon' : 'ein Tisch mit Bänken'} ${ref ? de(Math.hypot(e.cx - ref.x, e.cy - ref.y), 0) + ' m vom Hof' : 'bei der Werkstatt'}, mit ${de(L.at(L.ab, e.cx, e.cy), 0)} Stunden Abendsonne im Juni.`
+    );
+    return true;
+  };
+  // ---- the place for feasts: a roof on posts (or a large pergola) over slabs, near the house, in the evening sun; the grill a few
+  // metres beside it (sparks) ----
+  STUECK.festplatz = W => {
+    const L = W.L,
+      h = L.haus,
+      arten = zuerst(W, W.R.chance(0.65) ? ['sitzpavillon', 'pergola'] : ['pergola', 'sitzpavillon']);
+    for (const typ of arten) {
+      const po =
+          typ === 'sitzpavillon'
+            ? Object.assign({ farbe: W.stil.neben }, W.dichte > 0.45 ? { w: 4.2, d: 3.6 } : {})
+            : { farbe: W.stil.neben, w: 5, d: 3.2 },
+        B = bau(typ, po),
+        pl = { w: Math.ceil(B.o.w + 1.1), d: Math.ceil(B.o.d + 1.1) },
+        e = setz(
+          W,
+          typ,
+          po,
+          {
+            az: [0, 90],
+            schritt: 0.5,
+            wert: (x, y, az) => {
+              // the slabs' edges on the path lattice: the path reaches them without a gap
+              if (!amGitter(x, y, az, pl.w, pl.d)) return -Infinity;
+              const d = h ? weit([x, y], [h.ax, h.ay]) : 10;
+              return (
+                0.5 * feld(W, 'ab', x, y) +
+                0.06 * feld(W, 's6', x, y) -
+                0.1 * Math.abs(d - 11) +
+                0.35 * feld(W, 'ruhe', x, y) +
+                0.05 * Math.min(6, feld(W, 'krD', x, y))
+              );
+            },
+            dazu: c => passtFl(W, 'platten', pl, c.x, c.y, c.az, { rand: 1.5 }),
+          },
+          'festplatz'
+        );
+      if (!e) continue;
+      const boden = leg(W, 'platten', pl, e.it.x, e.it.y, e.it.az, 'festplatz', { hof: true }),
+        k = L.idx(e.cx, e.cy),
+        r = W.RM.R[W.RM.raum[k]] || null;
+      if (r) r.last += 60;
+      platz(W, 'festplatz', e, r);
+      ziel(W, [e.cx, e.cy], 2, Math.hypot(pl.w, pl.d) / 2 + 1.2);
+      // the grill: beside the slabs, two metres and more from the roof's timber
+      let grill = null;
+      if (!W.ohne.has('grill'))
+        grill = setz(
+          W,
+          'grill',
+          {},
+          {
+            box: [e.cx - 7, e.cx + 7, e.cy - 7, e.cy + 7],
+            schritt: 0.5,
+            nimm: 2,
+            wert: (x, y, az) => {
+              const d = inP([x, y], boden.poly) ? 0 : edgeDist(x, y, boden.poly),
+                f = richt(az - 90),
+                zum = (e.cx - x) * f[0] + (e.cy - y) * f[1];
+              return d > 3 ? -Infinity : -Math.abs(d - 1) + (zum > 0 ? 0.6 : 0);
+            },
+          },
+          'festplatz'
+        );
+      if (W.dichte > 0.5 && !W.ohne.has('stauden')) {
+        const so = { w: Math.max(3, pl.w), d: 1.2 };
+        for (const s of [1, -1]) {
+          const p = ort(boden.it, 0, s * (pl.d / 2 + 1.1));
+          if (passtFl(W, 'stauden', so, halb(p[0]), halb(p[1]), boden.it.az, { rand: 1 })) {
+            leg(W, 'stauden', so, halb(p[0]), halb(p[1]), boden.it.az, 'festplatz');
+            break;
+          }
+        }
+      }
+      satz(
+        W,
+        9,
+        `${typ === 'sitzpavillon' ? 'Ein offener Pavillon' : 'Eine große Pergola'} über ${de(pl.w * pl.d, 0)} m² Platten ist der Platz für die lange Tafel – ${h ? de(weit([e.cx, e.cy], [h.x, h.y]), 0) + ' m vom Bungalow' : 'nah am Haus'}, ${de(L.at(L.ab, e.cx, e.cy), 0)} Stunden Abendsonne im Juni` +
+          (grill ? `; der Grill steht ${de(polyDist(grill.poly, e.poly))} m vom Holz des Dachs.` : '.')
+      );
+      return true;
+    }
+    return false;
+  };
+  // ---- a lawn to play on: in the sun, in sight of the seat, as large as the room allows ----
+  STUECK.spielrasen = W => {
+    if (W.ohne.has('rasen')) return false;
+    const L = W.L,
+      ref = bezug(W),
+      gr =
+        W.dichte > 0.6
+          ? [
+              [10, 7],
+              [9, 6],
+              [8, 6],
+              [7, 5],
+              [6, 4.5],
+              [5, 4],
+            ]
+          : [
+              [9, 6],
+              [8, 6],
+              [7, 5],
+              [6, 4.5],
+              [5, 4],
+            ];
+    for (const [w, d] of gr) {
+      const e = setz(
+        W,
+        'rasen',
+        { w, d },
+        {
+          flaeche: true,
+          az: [0, 90],
+          rand: 1.5,
+          luft: 0.6,
+          nimm: 2,
+          wert: (x, y) =>
+            0.15 * feld(W, 's6', x, y) +
+            0.05 * Math.min(6, feld(W, 'krD', x, y)) -
+            (ref ? 0.12 * Math.abs(Math.hypot(x - ref.x, y - ref.y) - (d / 2 + 6)) : 0) +
+            0.3 * feld(W, 'ruhe', x, y),
+        },
+        'spielrasen'
+      );
+      if (!e) continue;
+      const r = W.RM.R[W.RM.raum[L.idx(e.cx, e.cy)]] || null;
+      if (r) r.last += w * d;
+      platz(W, 'spielrasen', e, r);
+      W.plaetze.spielrasen.e = e;
+      ziel(W, [e.cx, e.cy], 1, Math.hypot(w, d) / 2 + 1);
+      satz(
+        W,
+        6,
+        `Ein Rasen zum Spielen (${de(w * d, 0)} m²) liegt ${r && r.name ? r.name : 'im Garten'}${ref ? ', ' + de(Math.hypot(e.cx - ref.x, e.cy - ref.y), 0) + ' m vom Sitzplatz – in Sicht' : ''}; rundherum darf die Wiese wachsen.`
+      );
+      return true;
+    }
+    return false;
+  };
+  // ---- swing and sandpit: the swing on the lawn with two metres free before and behind it, the sandpit in the half shade, both in
+  // sight of the seat ----
+  STUECK.spielplatz = W => {
+    const L = W.L,
+      ref = bezug(W),
+      rasen = W.plaetze.spielrasen && W.plaetze.spielrasen.e;
+    let n = 0;
+    if (!W.ohne.has('schaukel')) {
+      const B = bau('schaukel', {}),
+        e = setz(
+          W,
+          'schaukel',
+          {},
+          {
+            az: [0, 90],
+            schritt: 0.5,
+            aufTyp: ['rasen'],
+            gangHalten: true,
+            box: rasen ? [rasen.cx - 8, rasen.cx + 8, rasen.cy - 8, rasen.cy + 8] : null,
+            wo: (x, y) => !rasen || inP([x, y], rasen.poly),
+            dazu: c =>
+              !rasen ||
+              eckenVon(c, [-B.foot.hx, B.foot.hx, -B.foot.hy - 2, B.foot.hy + 2]).every(p => inP(p, rasen.poly)),
+            wert: (x, y) =>
+              (ref ? -0.15 * Math.abs(Math.hypot(x - ref.x, y - ref.y) - 9) : 0) +
+              0.05 * Math.min(6, feld(W, 'krD', x, y)),
+          },
+          'spielplatz'
+        );
+      if (e) {
+        n++;
+        platz(W, 'spielplatz', e, null);
+      }
+    }
+    if (!W.ohne.has('sandkasten')) {
+      const e = setz(
+        W,
+        'sandkasten',
+        {},
+        {
+          az: [0],
+          schritt: 0.5,
+          aufTyp: ['rasen'],
+          gangHalten: true,
+          wert: (x, y) => {
+            const kr = feld(W, 'krD', x, y);
+            return (
+              (ref ? -0.2 * Math.abs(Math.hypot(x - ref.x, y - ref.y) - 6) : 0) +
+              (kr > -1.5 && kr < 2 ? 1 : 0) -
+              (rasen && inP([x, y], rasen.poly) ? 0.3 : 0)
+            );
+          },
+        },
+        'spielplatz'
+      );
+      if (e) {
+        n++;
+        if (!W.plaetze.spielplatz) platz(W, 'spielplatz', e, null);
+        ziel(W, [e.cx, e.cy], 1);
+      }
+    }
+    if (!n) return false;
+    satz(
+      W,
+      7,
+      `Schaukel und Sandkasten liegen in Sicht vom Sitzplatz${rasen ? '; die Schaukel steht auf dem Rasen mit zwei Metern Platz davor und dahinter' : ''}.`
+    );
+    return true;
+  };
+  // ---- beds for children: low raised beds in the sun, near the seat (strawberries, radish, sunflowers) ----
+  STUECK.kinderbeete = W => {
+    if (W.ohne.has('hochbeet')) return false;
+    const ref = bezug(W),
+      R = reihe(
+        W,
+        'hochbeet',
+        { w: 1.6, d: 0.8, h: 0.6 },
+        W.dichte > 0.6 ? 3 : 2,
+        0.9,
+        false,
+        {
+          az: [0],
+          schritt: 0.5,
+          wert: (x, y) =>
+            0.25 * feld(W, 's6', x, y) + (ref ? -0.2 * Math.abs(Math.hypot(x - ref.x, y - ref.y) - 6) : 0),
+        },
+        'kinderbeete'
+      );
+    if (!R.length) return false;
+    platz(W, 'kinderbeete', R[0], null);
+    ziel(W, ort(R[0].it, 0, -1), 1);
+    satz(
+      W,
+      3,
+      `${R.length} niedrige Hochbeete für die Kinder (60 cm hoch) stehen in der Sonne, in Nord-Süd-Richtung, nah am Sitzplatz.`
+    );
+    return true;
+  };
+  // ---- a playhouse: a small hut by the lawn, its door to the seat ----
+  STUECK.spielhaus = W => {
+    if (W.ohne.has('laube')) return false;
+    const ref = bezug(W),
+      h = haeuschen(
+        W,
+        'spielhaus',
+        'laube',
+        { w: 1.8, d: 1.5, h: 1.9, farbe: W.R.pick(['rot', 'blau', 'gruen', 'ocker']) },
+        { ruhe: 0.3, sonne: 0.6, platz: 20, ruheW: 0.3, ueberall: true, nah: ref ? [ref, 9] : null }
+      );
+    if (!h) return false;
+    satz(W, 2, 'Ein kleines Spielhaus (1,8 × 1,5 m) steht am Rand des Rasens, die Tür zum Sitzplatz.');
+    return true;
+  };
+  // ---- a guest house: quiet, away from the house, its door or veranda to the evening ----
+  STUECK.gaestehaus = function* (W) {
+    for (const typ of zuerst(W, W.R.misch(['blockhaus', 'pulthaus', 'kubus', 'laube-veranda']))) {
+      const h = haeuschen(
+        W,
+        'gaestehaus',
+        typ,
+        { farbe: W.stil.haus },
+        { ruhe: 2, abend: 0.5, haus: -0.2, platz: 45, nah: L0(W) ? [L0(W), 22] : null }
+      );
+      if (!h) continue;
+      yield 'anker';
+      const nm = {
+        blockhaus: 'ein Blockbohlenhaus',
+        pulthaus: 'ein Gartenhaus mit Pultdach',
+        kubus: 'ein Kubus mit Flachdach',
+        'laube-veranda': 'eine Laube mit Veranda',
+      }[typ];
+      satz(
+        W,
+        6,
+        `Für Gäste ${nm} ${h.r.name}, ${de(weit([h.e.cx, h.e.cy], [W.L.haus ? W.L.haus.x : 0, W.L.haus ? W.L.haus.y : 0]), 0)} m vom Bungalow – nah genug zum Frühstück, weit genug für Ruhe.`
+      );
+      return true;
+    }
+    return false;
+  };
+  const L0 = W => (W.L.haus ? { x: W.L.haus.ax, y: W.L.haus.ay } : null);
+  // ---- a summer house with a veranda to the evening sun ----
+  STUECK.laube = function* (W) {
+    for (const typ of zuerst(W, ['laube-veranda', 'laube', 'blockhaus'])) {
+      const h = haeuschen(W, 'laube', typ, { farbe: W.stil.haus }, { ruhe: 1.5, abend: 1.2, platz: 40 });
+      if (!h) continue;
+      yield 'anker';
+      satz(
+        W,
+        6,
+        `Eine Laube ${h.r.name}${typ === 'laube-veranda' && h.e.it.az === 0 ? ', die Veranda nach Westen in die Abendsonne' : ''}.`
+      );
+      return true;
+    }
+    return false;
+  };
+  // ---- an orangery: glass to the south, near the house (the pots go in and out), never under a crown ----
+  STUECK.orangerie = function* (W) {
+    if (W.ohne.has('orangerie')) return false;
+    const h = L0(W),
+      e = setz(
+        W,
+        'orangerie',
+        { farbe: W.stil.glas === 'schwarz' ? 'schwarz' : 'weiss' },
+        {
+          az: [270, 90],
+          wert: (x, y, az) =>
+            0.3 * feld(W, 's3', x, y) +
+            0.2 * feld(W, 's6', x, y) -
+            (h ? 0.08 * weit([x, y], [h.x, h.y]) : 0) +
+            (az === 270 ? 0.5 : 0) +
+            0.4 * randWert(W, x, y, az, 1),
+        },
+        'orangerie'
+      );
+    if (!e) return false;
+    platz(W, 'orangerie', e, W.RM.R[W.RM.raum[W.L.idx(e.cx, e.cy)]] || null);
+    ziel(W, e.tuer, 2);
+    yield 'anker';
+    satz(
+      W,
+      6,
+      `Eine Orangerie mit der langen Glasseite nach ${himmel(e.it.az - 90)}: im Winter stehen dort Zitronen und Feigen frostfrei.`
+    );
     return true;
   };
   // ------------------------------------------------------------- paths -------------------------------------------------------------
@@ -1916,7 +2620,8 @@ export const GBIDEEN = (() => {
     G.frisch();
     const doors = L.site.doors || [],
       offen = W.ziele.filter(z => !z.da).length;
-    for (const d of doors) G.verbinde(G.knoten([d.ax, d.ay]), 2.5, 10);
+    for (const d of doors)
+      if (!W.flaechen.some(a => a.hof && inP([d.ax, d.ay], a.poly))) G.verbinde(G.knoten([d.ax, d.ay]), 2.5, 10);
     if (W.wegZumBach !== false) {
       const o = (L.site.orte || []).find(q => q.k === 'bachplatz');
       if (o) G.verbinde(G.knoten([o.x + 0.5, o.y - o.r - 1.2]), 2.5, 10);
@@ -2022,6 +2727,16 @@ export const GBIDEEN = (() => {
     for (const s of W.stand) zellen(L, s.it.x, s.it.y, s.it.az, wallRect(s.B), 0.8, k => void (bel[k] = 1));
     for (const a of W.flaechen)
       zellen(L, a.it.x, a.it.y, a.it.az, wallRect(a.B), a.weg ? 0.35 : 0.6, k => void (bel[k] = 1));
+    // herbs and shrubs keep their ground (a meadow under a fruit tree is fine)
+    for (const t of W.baeume) {
+      if (t.tree) continue;
+      const r = t.woody ? Math.max(0.8, t.r) : 0.6;
+      for (let dy = -r; dy <= r; dy += 0.5)
+        for (let dx = -r; dx <= r; dx += 0.5) {
+          const k = L.idx(t.x + dx, t.y + dy);
+          if (k >= 0 && dx * dx + dy * dy <= r * r) bel[k] = 1;
+        }
+    }
     W.bel = bel;
     return bel;
   }
@@ -2523,9 +3238,9 @@ export const GBIDEEN = (() => {
     'gaestehaus',
     'laube',
     'orangerie',
+    'sitzplatz',
     'spielrasen',
     'teichplatz',
-    'sitzplatz',
     'pausenplatz',
     'feuerplatz',
     'spielplatz',
@@ -2539,8 +3254,8 @@ export const GBIDEEN = (() => {
   ];
   const NACHHER = ['raumteiler', 'sichthecke', 'wildhecke', 'bachwiese', 'wiesen', 'bienen'];
   // pieces that take their place before the spine (a theme's first): what has the strictest rules (a stove, glass) or what the spine
-  // ends at (the yard). A lawn, a pond, a terrace come after it and lie beside the path.
-  const HAUPT = ['saunaplatz', 'kuechengarten', 'werkhof'];
+  // ends at (the yard), or the pond of a nature garden. A lawn or a terrace come after it and lie beside the path.
+  const HAUPT = ['saunaplatz', 'kuechengarten', 'werkhof', 'teichplatz'];
   // which pieces a garden gets: the main theme's by density, the core of the other themes of a mixture, what a wish asks for
   function stueckListe(themen, dichte, muss, ohne, R) {
     const T = D.THEMEN.filter(t => (themen[t.id] || 0) > 0.05).sort((a, b) => themen[b.id] - themen[a.id]),
@@ -2620,6 +3335,12 @@ export const GBIDEEN = (() => {
       hauptIt = beginne(haupt);
       if (hauptIt && hauptIt.next().done) hauptIt = null;
     }
+    // the fire has one pocket on this plot (five metres to everything): where no sauna takes it, it is set before the spine
+    const frueh =
+      liste.vor.includes('feuerplatz') && !liste.vor.includes('saunaplatz') && haupt !== 'feuerplatz'
+        ? 'feuerplatz'
+        : null;
+    if (frueh) beginne(frueh);
     rueckgrat(W);
     anschluss(W);
     yield 'rückgrat';
@@ -2629,7 +3350,7 @@ export const GBIDEEN = (() => {
       yield haupt;
     }
     for (const id of liste.vor) {
-      if (id === haupt) continue;
+      if (id === haupt || id === frueh) continue;
       if (knappZeit()) {
         knapp = true;
         break;
