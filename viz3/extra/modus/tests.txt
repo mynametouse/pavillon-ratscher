@@ -1,0 +1,2 @@
+# feat/modus: the start screen – choose a mode while loading, every mode from its tile, „Modus wechseln“, each mode's menu, „Weiter“, ?modus= (viz3/test/modus.py)
+modus

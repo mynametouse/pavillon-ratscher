@@ -1,0 +1,68 @@
+/* the start screen: choose a mode (viz3/src/modus/modus.js) */
+#modus{position:fixed;inset:0;z-index:200;overflow:auto;background:radial-gradient(120% 90% at 50% 0%,var(--plate) 0%,var(--paper) 62%);color:var(--ink);font:400 14px/1.45 var(--f-body);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+body[data-modwahl="1"] #menubtn,body[data-modwahl="1"] .hint{visibility:hidden}
+#modus .md-in{max-width:1120px;margin:0 auto;padding:max(22px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
+#modus .md-head{display:flex;align-items:flex-start;gap:16px}
+#modus .md-head>div{flex:1;min-width:0}
+#modus h1{margin:0;font:700 clamp(26px,4vw,38px)/1.1 var(--f-display);letter-spacing:-.01em;text-wrap:balance}
+#modus .md-head p{margin:6px 0 0;color:var(--muted);max-width:78ch;font-size:15px}
+#modus .md-x{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:400 24px/1 var(--f-body);cursor:pointer}
+#modus button{font:inherit;color:inherit;cursor:pointer}
+#modus button:focus-visible{outline:2px solid var(--larch);outline-offset:3px}
+/* „Weiter“: the mode used last */
+#modus .md-cont{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--ink);color:var(--paper);border:0;border-radius:16px;padding:10px 18px 10px 10px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#modus .md-cont .md-pic{width:112px;aspect-ratio:16/10;border-radius:10px;flex:none}
+#modus .md-cont small{display:block;font:500 11px/1.2 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+#modus .md-cont b{display:block;font:700 21px/1.2 var(--f-display)}
+#modus .md-cont>span:nth-child(2){flex:1;min-width:0}
+#modus .md-cont i{font:400 26px/1 var(--f-body);font-style:normal;opacity:.8}
+#modus .md-cont:hover{filter:brightness(1.08)}
+#modus .md-new{margin:0;padding:10px 14px;border-left:3px solid var(--larch);background:var(--plate);border-radius:8px;max-width:70ch}
+/* the tiles */
+#modus .md-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#modus .md-grid.sm{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#modus .md-more{margin:6px 0 -4px;font:500 11.5px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#modus .md-tile{display:flex;flex-direction:column;min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,.08);transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+#modus .md-tile:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(0,0,0,.16);border-color:var(--larch)}
+#modus .md-tile.wait{border-color:var(--larch);box-shadow:0 0 0 2px var(--larch)}
+#modus .md-go{display:flex;flex-direction:column;flex:1;text-align:left;border:0;background:none;padding:0}
+#modus .md-pic{display:block;width:100%;aspect-ratio:2/1;background:var(--pic) center/cover no-repeat,linear-gradient(150deg,#7f9467,#4f6346 55%,#3c4a38)}
+#modus .md-tile[data-m="grenzland"] .md-pic{background:var(--pic) center/cover no-repeat,linear-gradient(150deg,#6a5a78,#2e2a3a 60%,#191820)}
+#modus .md-tile[data-m="zombie"] .md-pic{background:var(--pic) center/cover no-repeat,linear-gradient(150deg,#3d4a46,#1b2220 60%,#0d1110)}
+#modus .md-tile[data-m="zukunft"] .md-pic{background:var(--pic) center/cover no-repeat,linear-gradient(150deg,#8fa7b6,#4f6a7a 60%,#2b3a44)}
+#modus .md-tile[data-m="werkstatt"] .md-pic{background:var(--pic) center/cover no-repeat,linear-gradient(150deg,#b38b5f,#7a5634 60%,#4a3320)}
+#modus .md-txt{display:flex;flex-direction:column;gap:4px;padding:12px 14px 14px}
+#modus .md-txt b{font:700 18px/1.2 var(--f-display)}
+#modus .md-grid.sm .md-txt b{font-size:15.5px}
+#modus .md-grid.sm .md-go{flex-direction:row;align-items:stretch}
+#modus .md-grid.sm .md-pic{width:38%;flex:none;aspect-ratio:auto;min-height:104px}
+#modus .md-grid.sm .md-txt{padding:10px 12px 12px}
+#modus .md-txt i{font:500 11px/1.2 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;font-style:normal;color:var(--larch)}
+#modus .md-txt small{color:var(--muted);font-size:13px;line-height:1.4}
+#modus .md-grid.sm .md-txt small{font-size:12px}
+#modus .md-txt em{align-self:flex-start;margin-top:2px;font:500 10.5px/1 var(--f-mono);font-style:normal;letter-spacing:.05em;text-transform:uppercase;padding:4px 7px;border-radius:999px;background:var(--plate);color:var(--muted)}
+#modus .md-txt em.md-q{background:var(--larch);color:var(--paper)}
+#modus .md-alt{margin:0 14px 12px;align-self:flex-start;border:1px solid var(--line);background:var(--plate);border-radius:999px;padding:6px 11px;font-size:12px}
+#modus .md-alt:hover{border-color:var(--larch)}
+#modus .md-grid.sm .md-alt{margin:-6px 12px 10px calc(38% + 12px)}
+/* the loading under the tiles */
+#modus .md-foot{display:flex;flex-direction:column;gap:8px;color:var(--muted);font-size:12.5px;padding-top:4px}
+#modus .md-load{display:flex;align-items:center;gap:10px;font:400 12px/1.3 var(--f-mono)}
+#modus .md-load i{flex:none;width:160px;height:6px;border-radius:999px;background:var(--line);position:relative;overflow:hidden}
+#modus .md-load i::after{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--f,0) * 100%);background:var(--larch);border-radius:999px;transition:width .3s ease}
+#modus .md-load span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1100px){ #modus .md-grid.sm{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:640px){
+  #modus .md-grid{grid-template-columns:1fr;gap:10px}
+  #modus .md-grid .md-go{flex-direction:row}
+  #modus .md-grid .md-pic{width:38%;flex:none;aspect-ratio:auto;min-height:96px}
+  #modus .md-grid.sm{grid-template-columns:1fr}
+  #modus .md-cont .md-pic{width:84px}
+  #modus .md-load i{width:90px}
+}
+/* the menu: the mode now on top of the start page; what does not belong to the mode is out */
+#menu .mmodus{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--plate)}
+#menu .mmodus .mm-l{font:500 10.5px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#menu .mmodus b{flex:1;min-width:0;font:700 15px/1.2 var(--f-display)}
+#menu .mmodus .mm-b{flex:none;border:1px solid var(--larch);background:var(--paper);color:var(--ink);border-radius:999px;padding:8px 12px;font:500 13px/1 var(--f-body);cursor:pointer}
+#menu .mod-aus{display:none!important}

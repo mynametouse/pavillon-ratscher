@@ -18,6 +18,7 @@ import { SITEPLAN } from '../world/siteplan.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GPMODEL } from '../gplan/gplan_model.js';
 import { GBKAT } from './gb_katalog.js';
+import { GBPAV } from './gb_pavillon.js';
 import { GBBAU } from './gb_bau.js';
 import { GB3D } from './gb_3d.js';
 import { GBREGELN } from './gb_regeln.js';
@@ -490,10 +491,10 @@ export const GBAU = (() => {
     const b = document.createElement('nav');
     b.id = 'gbbar';
     b.hidden = true;
-    b.setAttribute('aria-label', 'Garten & Bau planen');
+    b.setAttribute('aria-label', 'Garten & Pavillon planen');
     b.innerHTML =
-      '<b class="gb-t">Garten &amp; Bau</b>' +
-      '<span class="gb-g" role="group" aria-label="Katalog"><button type="button" data-kat="bauten">Bauten</button><button type="button" data-kat="pflanzen">Pflanzen</button></span>' +
+      '<b class="gb-t">Garten &amp; Pavillon</b>' +
+      '<span class="gb-g" role="group" aria-label="Was planen"><button type="button" data-kat="pavillon" title="Der Pavillon in der Mitte: Bauphasen, Variante, Fassade, Einrichtung">Pavillon</button><button type="button" data-kat="bauten" title="Lauben, Sauna, Gewächshaus, Beete, Rasen, Teich, Hecken …">Bauten</button><button type="button" data-kat="pflanzen" title="Bäume, Sträucher, Obst – der Gartenplaner mit der Pflanzen-Datenbank">Pflanzen</button></span>' +
       '<span class="gb-g" role="group" aria-label="Ansicht"><button type="button" data-view="plan" title="Draufsicht: setzen, schieben, drehen">Plan</button><button type="button" data-view="3d" title="Von außen ansehen: ziehen dreht, Rad zoomt">3D</button><button type="button" data-view="walk" title="Durch den Garten gehen und hineinschauen">Begehen</button></span>' +
       '<button type="button" data-gb="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>' +
       '<button type="button" class="gb-x" data-gb="exit" title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>';
@@ -520,12 +521,18 @@ export const GBAU = (() => {
       .forEach(b => b.setAttribute('aria-pressed', b.dataset.view === U.view ? 'true' : 'false'));
   }
   function setKat(k) {
-    U.kat = k === 'pflanzen' ? 'pflanzen' : 'bauten';
+    const was = U.kat;
+    U.kat = k === 'pflanzen' || k === 'pavillon' ? k : 'bauten';
     document.body.dataset.gbkat = U.on ? U.kat : '';
     if (U.kat === 'pflanzen') {
       arm(null);
       if (U.view !== 'plan') view('plan');
       if (!GPLAN.ui.open) GPLAN.open();
+    } else if (U.kat === 'pavillon') {
+      // the pavilion from outside, nothing chosen in the garden
+      arm(null);
+      U.sel = 0;
+      if (U.on && (was !== 'pavillon' || U.view === 'plan')) view('3d');
     }
     render();
     renderBar();
@@ -544,11 +551,13 @@ export const GBAU = (() => {
       go('modell');
       // a chosen thing from close by; a group just set from a little farther; else the whole garden
       const small = s && B.facts.klein,
-        fo = !s && U.focus;
-      P.tgt = s ? [s.x, s.y, small ? 0.6 : 1.2] : fo ? [fo.x, fo.y, 1] : [2, -3, 1];
-      P.r = s ? Math.max(small ? 5.5 : 9, Math.max(B.o.w, B.o.d) * 2.6) : fo ? 26 : 46;
-      P.el = s ? (small ? 22 : 16) : fo ? 30 : 28;
+        fo = !s && U.focus,
+        pav = !s && U.kat === 'pavillon';
+      P.tgt = s ? [s.x, s.y, small ? 0.6 : 1.2] : pav ? [3.4, 2.4, 3.2] : fo ? [fo.x, fo.y, 1] : [2, -3, 1];
+      P.r = s ? Math.max(small ? 5.5 : 9, Math.max(B.o.w, B.o.d) * 2.6) : pav ? 24 : fo ? 26 : 46;
+      P.el = s ? (small ? 22 : 16) : pav ? 14 : fo ? 30 : 28;
       if (s) P.az = GBREGELN.frontDeg(s) + 28;
+      else if (pav) P.az = 225;
       else if (fo) P.az = fo.az - 90 + 28;
     } else {
       go('garten');
@@ -607,6 +616,9 @@ export const GBAU = (() => {
     (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(el);
     el.addEventListener('click', onClick);
     el.addEventListener('change', onChange);
+    el.addEventListener('input', e => {
+      if (U.kat === 'pavillon' && e.target.dataset && e.target.dataset.pav) GBPAV.input(e.target, render);
+    });
     el.addEventListener('keydown', e => {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) e.stopPropagation();
     });
@@ -977,11 +989,30 @@ export const GBAU = (() => {
   const pos = (it, dB) => `Lage ${de(it.x)} / ${de(it.y)} m${dB != null ? ' · ' + de(dB) + ' m zur Grenze' : ''}`;
   const warnLi = w =>
     `<li class="lv-${w.lvl}"><details><summary><b>${w.lvl === 'warn' ? 'Warnung' : w.lvl === 'gut' ? 'Gut' : w.lvl === 'tipp' ? 'Tipp' : 'Hinweis'}</b>${esc(w.text)}</summary><small>${esc(w.grund)}</small></details></li>`;
-  function render() {
+  function render(keepInput) {
     if (!U.el) return;
-    const show = U.on && U.kat === 'bauten';
+    const show = U.on && (U.kat === 'bauten' || U.kat === 'pavillon');
     U.el.hidden = !show;
     if (!show) return;
+    const pav = U.kat === 'pavillon';
+    U.el.dataset.kat = U.kat;
+    q$('header h3').textContent = pav ? 'Pavillon' : 'Bauten';
+    U.el.setAttribute('aria-label', pav ? 'Pavillon planen' : 'Bauten planen');
+    if (pav) {
+      // a moving slider keeps its element (re-rendering would drop the drag)
+      if (keepInput !== true) q$('.gb-body').innerHTML = GBPAV.html();
+      else {
+        const f = q$('.gb-body .gb-facts'),
+          tmp = document.createElement('div');
+        tmp.innerHTML = GBPAV.html();
+        if (f) f.replaceWith(tmp.querySelector('.gb-facts'));
+        const c = q$('.gb-body .gb-sec');
+        if (c) c.replaceWith(tmp.querySelector('.gb-sec'));
+        const k = q$('.gb-body .gb-cost');
+        if (k) k.replaceWith(tmp.querySelector('.gb-cost'));
+      }
+      return;
+    }
     if (U.tab === 'bau' && !sel()) U.tab = 'katalog';
     q$('.gb-entw').innerHTML =
       '<i>Entwurf</i>' +
@@ -1211,6 +1242,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
   }
   function onClick(e) {
     const t = e.target.closest('button');
+    if (t && U.kat === 'pavillon' && t.dataset.pav && GBPAV.click(t, U.el, render)) return;
     if (!t) {
       const li = e.target.closest('li[data-pick]');
       if (li && +li.dataset.pick) select(+li.dataset.pick);
@@ -1360,7 +1392,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     redraw();
     KERN.emit('gbau:modus', { on: false });
   }
-  KERN.scenario('gartenbau', { label: 'Garten & Bau planen', order: 13, run: () => enter() });
+  KERN.scenario('gartenbau', { label: 'Garten & Pavillon planen', order: 13, run: () => enter() });
   whenLoaded(() => {
     const b = $('gbaubtn');
     if (b)
@@ -1407,6 +1439,19 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     SITEPLAN.drawOverlay();
   });
   // the view changed from outside (menu, Esc): the bar follows; back in the plan the plants' planner opens again
+  // the pavilion's tab follows a phase or variant set elsewhere (the slider at the bottom left, the menu)
+  let lastPh = '';
+  KERN.tick(() => {
+    if (!U.on || U.kat !== 'pavillon' || !U.el || U.el.dataset.away) return;
+    const ph = window.PHASE + '|' + (document.body.dataset.variant || '');
+    if (ph === lastPh) return;
+    const first = !lastPh;
+    lastPh = ph;
+    if (!first)
+      render(
+        !!(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.pav === 'ph')
+      );
+  }, 'gbau/gb_modus:pav');
   let lastMode = P.mode;
   KERN.tick(() => {
     if (!U.on || P.mode === lastMode) {
