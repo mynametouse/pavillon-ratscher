@@ -187,16 +187,18 @@ export const GGGRIFFREIN = (() => {
   }
 
   // ---------------- staking out: a line between two points, an area between two opposite corners ----------------
-  // the pieces of a line (hedge, fence, path) from a to b: [{ x, y, az, w }] – one piece, or several equal ones when the span is longer
-  // than one piece may be (lim = [min, max] of the type's length); shorter than the least length: one piece of the least length from a
+  // the pieces of a line (hedge, fence, path) from a towards b: [{ x, y, az, w }] – one piece, or several equal ones when the span is
+  // longer than one piece may be (lim = [min, max] of the type's length); shorter than the least length: one piece of the least length
+  // from a; az in whole degrees
   function linie(a, b, lim) {
     const dx = b[0] - a[0],
       dy = b[1] - a[1],
       L = Math.hypot(dx, dy);
     if (!(L > 0.05)) return [];
-    const az = norm((Math.atan2(dx, dy) * 180) / Math.PI),
-      ux = dx / L,
-      uy = dy / L,
+    // whole degrees (as the plan keeps a thing's direction): the pieces run along that direction from a
+    const az = norm(Math.round((Math.atan2(dx, dy) * 180) / Math.PI)),
+      ux = Math.sin(rad(az)),
+      uy = Math.cos(rad(az)),
       n = Math.max(1, Math.ceil(L / lim[1] - 1e-9)),
       w = klemm(r1(L / n), lim[0], lim[1]),
       out = [];

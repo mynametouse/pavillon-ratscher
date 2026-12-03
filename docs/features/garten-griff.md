@@ -124,11 +124,70 @@ Haltens auf `false` gestellt (so fängt ein Klick die Maus nicht wieder), `HUD.u
 
 ## Kosten
 
-Wird nach dem Browser-Lauf eingetragen (Zeichenaufrufe, Dreiecke, ms, Shader-Programme).
+Gemessen auf GitHub Actions (SwiftShader, also ohne Grafikkarte – am Rechner deutlich schneller), Läufe vom 3.12.2026:
+
+| Vorschau | Dreiecke | erster Aufbau | Zeichenaufrufe |
+|---|---|---|---|
+| Laube mit Veranda | 5 456 | 14–55 ms (einmal, danach aus dem Vorrat) | 2 (Tiefe, Farbe) |
+| Vorlage „Saunaplatz“ (4 Teile) | 6 172 | 17–18 ms | 2 |
+| Hochbeet | 3 228 | 8–9 ms | 2 |
+| Rasenfläche 6 × 4 m (ohne Halme, mit Blatt) | 496 | 1,4–1,6 ms | 2 |
+| Schnitthecke 6 m | 2 132 | 3–4 ms | 2 |
+| Gartenteich | 1 164 | 3–4 ms | 2 |
+| Pflanze (Stamm + Kronenkörper) | Stamm des Gartenbaums + ≈ 440 | – | 4 |
+| Abstecken (Block) | 12 | – | 2 |
+
+- **Shader-Programme:** keine neuen – die Vorschau zeichnet mit dem `plain()`-Material des Gartens (189 → 189 beim ersten Zeigen; der
+  Test prüft seitdem genau, dass Tiefen-Durchgang und alle drei Farben Programme benutzen, die es vorher gab). Was wirklich gesetzt
+  wird, bringt seine eigenen Materialien mit (z. B. +1 für die erste Laube) – das ist Sache von `GB3D`.
+- **Je Bild, solange eine Vorschau steht:** eine Gruppe bewegen (kein Neuaufbau), Umriss und Schild als SVG/HTML nur bei Änderung neu
+  geschrieben. Gelände-Anpassung und Berater höchstens zehnmal je Sekunde; der Berater bekommt nur, was im Umkreis von ~14 m plus
+  Größe steht: 0,11 ms allein, ≤ 4,2 ms mit 40 anderen Bauten (unter Last gemessen).
+- **Greifen:** im Vogelblick ein Strahl höchstens alle 70 ms und nur, wenn Zeiger oder Kamera sich bewegt haben; zu Fuß („anfassen“)
+  höchstens alle 100 ms.
+- **Vorrat:** die drei zuletzt gezeigten Vorschauen bleiben (die Schnellleiste wechselt ohne Neuaufbau), Blöcke und reine Umrisse
+  zählen nicht; alles wird bei „Beenden“ zurückgegeben.
+- Bildvergleich (Test): wo die Vorschau steht, ändert sich das Bild im Mittel um 28,5 Stufen, anderswo um 1,0.
 
 ## Getestet
 
-Wird nach dem Browser-Lauf eingetragen.
+Mit echter Maus und Tasten auf GitHub Actions (Lauf 47135330360, Stand `a350cdb32`; Bilder im Artefakt `out`, Ordner
+`garten_griff/` und `garten_griff_gg/`), dazu 8 Tests der reinen Logik in node (`viz3/test/unit/garten_griff.test.mjs`).
+
+- **`garten_griff` 74/75** (ohne Rahmen, die alten Fenster). Der eine Fehler: ein schräg berechnetes Heckenstück bekam `az`
+  90,00001 statt 90 (`GBAU.add` rundet die Richtung nicht) – behoben in `RN.linie` (ganze Grad), Unit-Test angepasst; der nächste
+  Lauf prüft es.
+  - *Zu Fuß:* Vorschau am Fadenkreuz-Bodenpunkt (± 12 cm), Front zum Betrachter, Bild unterscheidet sich dort (28,6) und kaum anderswo
+    (≈ 1); grün mit Schild (Name, Maß, Preis, Grenzabstand), Umriss, Hinweiszeile; Rad 15°/5° ohne Zoom; Richtung bleibt; R/Umschalt+R;
+    Klick setzt genau dort und tut sonst nichts (keine Aktion, Blick folgt danach nicht der Maus, nichts gewählt, bleibt armiert); rot
+    auf dem eben Gesetzten („überschneidet sich mit …“) und an der Grenze, gelb mit Hinweis; freier Zeiger; Ziehen dreht den Blick;
+    Q und rechte Taste beenden; Hochbeet, Vorlage, Rasen, Hecke, Teich; Vorlage einmal gesetzt, Strg+Z; Pflanze mit Kronenring, gesetzt
+    und zurückgenommen, Esc; vor einer Tür setzt der Klick nur; Alt (frei, kein Menü); **mit wirklich gefangener Maus**: Klick setzt,
+    Alt lässt die Maus ohne Menü los, Loslassen fängt sie wieder.
+  - *Vogelblick:* folgt dem Zeiger, R/Umschalt+Rad drehen, Rad zoomt, Ziehen dreht die Kamera, Klick setzt, rechte Taste beendet;
+    Zeigen (gestrichelt), Wählen (Umriss, Ring, Knopf), Abwählen; Terrasse um 3 m/2 m gezogen = genau das, ein Schritt, Strg+Z; Laube am
+    Dach gegriffen bleibt unter dem Zeiger; Tür wieder da; Esc bricht ab; Ring-Knopf: 15°, mit Umschalt frei; Bank auf Terrasse: erster
+    Klick Bank, zweiter Terrasse, dritter Bank; Entf; Pflanze an der Krone gezogen, ein Schritt des Planers; keine neuen Shader.
+  - *Lieferung 3:* Schnellleiste (acht Plätze wie im Zielbild, Taste 3, noch einmal 3, Klick auf Platz 2 fängt die Maus nicht und setzt
+    nichts, Neues kommt nach vorn, gemerkt); E auf geplanter Laube („Laube mit Veranda anfassen“), in der Hand (echte ausgeblendet),
+    mit Rad gedreht und per Klick abgesetzt (ein Schritt), Strg+Z, Q legt unverändert zurück (Tür wieder da); Hecke: Anfang, Länge im
+    Schild, zwei Stücke mit Ecke; Q beendet die Linie, zweites Q legt weg; Rasen zwischen zwei Ecken (4 × 5 m, Mitte stimmt);
+    Schnellleiste im Vogelblick, nicht im Plan.
+  - *Ende:* nach „Beenden“ keine Schicht, Gruppe, Takte, Aktion, kein gefangener Fehler; alle Shader ≤ 16 Texturen; keine Seitenfehler.
+  - Shader: die vier Materialien der Vorschau benutzen nur Programme, die es vor ihr gab.
+- **`garten_griff_gg` 17/17** (mit `?gg`, dem Arbeitsplatz): `gg:griff` statt `gg:hier`; Karte bleibt im Vogelblick, Vorschau folgt dem
+  Zeiger, Hinweiszeile des Rahmens; Schnellleiste neben der Bibliothek, über dem Hebel, Hinweis darüber – nichts überlappt; Klick setzt,
+  Q (über `GG.taste`), Strg+Z/Strg+Y des Rahmens; ein Ziehen = ein Schritt im Verlauf des Rahmens; Taste 2 armiert über den Rahmen und
+  lässt los; zu Fuß „Gartenbank hier setzen“, E setzt an der Vorschau; E auf der Bank nimmt sie auf, Esc legt zurück (kein Menü);
+  Gilde zu Fuß; nach „Beenden“ alles weg.
+
+Bilder selbst angesehen und mit `docs/plans/garten_gestalten/2-zu-fuss.jpg` verglichen: `garten_griff_gg/a_vogel.png` (Vorschau,
+grüner Umriss, Schild, Hinweis, Schnellleiste über dem Hebel), `garten_griff_gg/b_fuss.png`, `garten_griff/b_vorschau.png`,
+`c_gesetzt_rot.png`, `e_hinweis_gelb.png`, `g_pflanze.png` (Kronenkörper), `k_vogel_gedreht.png` (Ring und Knopf),
+`l_schnell.png`, `n_in_der_hand.png`, `o_hecke_spannen.png`. Aufbau wie im Zielbild (durchscheinender Bau, Umriss am Boden, Schild
+mit Name · Maß · Preis und Zustand, Tastenzeile, acht Plätze mit Bild, Zahl, Name); der Hebel sitzt beim Rahmen mittig statt rechts.
+Mit den alten Fenstern verdeckte das Fenster rechts den achten Platz und die Aktionszeile lag auf der Leiste – seither nach links bzw.
+oben gerückt (nicht erneut im Bild geprüft).
 
 ## Für den Lead
 
@@ -234,14 +293,29 @@ genaue Prüfung ist `GGGRIFFREIN.schnellOk`).
   ```
 - **Die Hinweiszeile zu Fuß** kommt von hier (`GG.hinweis(text)`), daher ohne den Knopf `[data-hier]`.
 - **`window.GGGRIFF` ist definiert**: eine Karte bleibt im Vogelblick (Setzen dort ist getestet, siehe „Getestet“).
-- **`viz3/test/garten_rahmen.py` muss danach zwei Stellen ändern** (sonst rot nach dem Zusammenführen):
+- **`viz3/test/garten_rahmen.py` muss danach zwei Stellen ändern** (sonst rot nach dem Zusammenführen; Zeilen wie auf `src` V20l):
   ```diff
+  @@ -77,2 +77,2 @@
+           ck('a click on a card arms it; the hint names it; from the Vogelblick the plan comes by itself',
   -           a[0] == {'art': 'bau', 'id': 'laube'} and a[1] == 'laube' and not a[2] and 'Gartenlaube' in a[3] and a[4] == 'plan', str(a))
   +           a[0] == {'art': 'bau', 'id': 'laube'} and a[1] == 'laube' and not a[2] and 'Gartenlaube' in a[3] and a[4] == ('vogel' if E("!!window.GGGRIFF") else 'plan'), str(a))
+  @@ -170,6 +170,9 @@
+  -        act = E("(() => { const a = KERN.acts().find(q => q.id === 'gg:hier'); return a ? a.label() : null; })()")
+  -        ck('on foot the armed thing is the action: „Gartenbank hier setzen“; the hint has the button', act == 'Gartenbank hier setzen' and E("!!document.querySelector('#gghin [data-hier]')"), str(act))
+  +        act = E("(() => { const a = KERN.acts().find(q => q.id === (window.GGGRIFF ? 'gg:griff' : 'gg:hier')); return a ? a.label() : null; })()")
+  +        ck('on foot the armed thing is the action: „Gartenbank hier setzen“', act == 'Gartenbank hier setzen', str(act))
+           page_shot('06_fuss_arm')
+  -        pg.click('#gghin [data-hier]'); settle()
+  +        c = J("(() => { const r = document.querySelector('#stage canvas').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
+  +        pg.mouse.move(c[0], c[1]); settle()
+  +        pg.keyboard.press('e'); settle()
+           it = items()
+  -        ck('„Hier setzen“ puts it a few steps ahead', len(it) == 2 and it[1][1] == 'gartenbank' and it[1][3] < -24.5 and abs(it[1][2] + 4) < 1.5 and E("!GG.armiert"), str(it))
+  +        ck('E sets it ahead, where its preview stood', len(it) == 2 and it[1][1] == 'gartenbank' and it[1][3] < -24.5 and abs(it[1][2] + 4) < 1.5, str(it))
+  +        pg.keyboard.press('q'); settle()
   ```
-  und bei „on foot the armed thing is the action“ (Zeilen 170–175): die Aktion heißt `gg:griff` statt `gg:hier`, der Knopf
-  `#gghin [data-hier]` fehlt – setzen mit `pg.keyboard.press('e')`; die Bank steht dann an der Vorschau (`GGGEIST.S.x/y`), nicht
-  „a few steps ahead“.
+  (Mit dem Anfassen bleibt ein Teil nach dem Setzen armiert – mehrere hintereinander; Q legt es weg. Ein freier Zeiger über dem Bild
+  bestimmt den Ort, über einem Fenster gilt das Fadenkreuz.)
 - **Tasten über `GG.taste`:** `q`, `r` (beide nur mit armiertem Teil), `escape` (nur beim Ziehen, mit etwas in der Hand oder beim
   Abstecken – vor dem Esc des Rahmens), `1`–`8` (Schnellleiste, nur wenn sie zu sehen ist). `e` geht wie bisher ans Spiel und von dort
   an die Aktion `gg:griff`.

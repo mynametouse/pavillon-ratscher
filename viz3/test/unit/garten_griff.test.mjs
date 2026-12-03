@@ -255,7 +255,9 @@ test('staking out: a hedge between two points, long spans in equal pieces, an ar
   assert.deepEqual([L.length, L[0].w, L[0].x], [1, 2, 2], 'too short: the least length, from the first point');
   assert.deepEqual(G.linie([1, 1], [1.01, 1], lim), []);
   L = G.linie([0, 0], [3, 4], [1, 9]);
-  assert.ok(near(L[0].w, 5) && near(L[0].az, (Math.atan2(3, 4) * 180) / Math.PI));
+  // a slanting line: its direction in whole degrees (36.87° → 37°), the piece starts at the first point
+  assert.ok(near(L[0].w, 5) && L[0].az === 37);
+  assert.ok(near(L[0].x, 2.5 * Math.sin((37 * Math.PI) / 180)) && near(L[0].y, 2.5 * Math.cos((37 * Math.PI) / 180)));
   assert.deepEqual(G.linienEnde([2, 3], []), [2, 3]);
   // areas: the two clicks are opposite corners, the sides run along az
   const la = GBKAT.typ('rasen').lim; // w 2 … 16, d 2 … 12

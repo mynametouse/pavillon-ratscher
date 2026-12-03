@@ -136,7 +136,8 @@ export const GGGRIFF = (() => {
   function strahl(mitte) {
     let nx = 0,
       ny = 0;
-    if (!mitte && S.maus.je) {
+    // (a free pointer over a window – the library, the properties – leaves the preview at the crosshair)
+    if (!mitte && S.maus.je && (S.maus.auf || S.zug)) {
       const r = cv.getBoundingClientRect();
       nx = ((S.maus.x - r.left) / Math.max(1, r.width)) * 2 - 1;
       ny = -((S.maus.y - r.top) / Math.max(1, r.height)) * 2 + 1;
