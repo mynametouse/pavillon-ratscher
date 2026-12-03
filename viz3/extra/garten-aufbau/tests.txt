@@ -1,0 +1,2 @@
+# feat/garten-aufbau: „Aufbau zeigen“ – a planned building phase by phase (viz3/test/garten_aufbau.py follows with the 3D part);
+# the phases, cost and cutting list are checked without a browser: viz3/test/unit/garten_aufbau.test.mjs (in tools/check.sh)
