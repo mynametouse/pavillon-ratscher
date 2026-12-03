@@ -395,6 +395,7 @@ export const GGANSICHT = (() => {
         daheim: P.x > g.x0 - 12 && P.x < g.x1 + 12 && P.y > g.y0 - 12 && P.y < g.y1 + 12,
         start: sp && sp.pos ? { x: sp.pos[0], y: sp.pos[1], yaw: sp.yaw, pitch: sp.pitch } : null,
       };
+    c.weit = c.W / Math.max(200, c.W - c.rand.l - c.rand.r);
     return {
       c,
       wahl: (D, r) => GGAR.besteRichtung(D, r, hindernisse(sel)),
@@ -500,7 +501,14 @@ export const GGANSICHT = (() => {
       if (v.show) GPLAN.setShow(true);
     }
     document.body.dataset.ggVorher = on ? '1' : '';
-    if (S.schild) S.schild.hidden = !on;
+    // with the workplace its hint line says it (the bar's button shows the state); without it the own sign
+    const G = window.GG;
+    if (G && G.on && G.hinweis) {
+      try {
+        G.hinweis(on ? 'Vorher – der Garten ohne das Geplante. V oder „Vorher | Nachher“ zeigt es wieder.' : null);
+      } catch (e) {}
+    }
+    if (S.schild) S.schild.hidden = !on || rahmenAn();
     S.ver++;
     if (P.mode === 'top' && SITEPLAN.S.on) SITEPLAN.drawOverlay();
     if (window.GG && window.GG.neu) window.GG.neu();
@@ -892,6 +900,12 @@ export const GGANSICHT = (() => {
     );
     S.aus.push(KERN.on('gbau:auswahl', merkeAuswahl));
     S.aus.push(KERN.on('gg:auswahl', merkeAuswahl));
+    // something taken from the library to be set: what is planned is shown again
+    S.aus.push(
+      KERN.on('gg:arm', d => {
+        if (d && d.art && S.vor) vorher(false);
+      })
+    );
     // before everything on the canvas: input waits during a flight; the Vogelblick's wheel and right button
     L(window, 'keydown', taste, true);
     L(window, 'wheel', rad, { passive: false, capture: true });

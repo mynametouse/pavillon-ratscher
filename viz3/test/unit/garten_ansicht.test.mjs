@@ -240,6 +240,8 @@ test('the Vogelblick: the whole garden at first, round the plan\'s centre, over 
   assert.deepEqual([t.tgt[0], t.tgt[1], t.az, t.el], [8, -29, 250, 28]);
   assert.ok(near(t.r, 9) && near(asked.r, 9) && asked.d.el0 === 16 && near(t.tgt[2], 0.5 + 1.2));
   assert.equal(G.zielVogel({ ...c0, von: 'top', P, fokus: { ...F, gr: 6 } }).r, 6 * 2.6);
+  // panels over half the picture: from farther (at most 1.7 times)
+  assert.ok(near(G.zielVogel({ ...c0, von: 'top', P, fokus: F, weit: 1.5 }).r, 13.5) && near(G.zielVogel({ ...c0, von: 'top', P, fokus: F, weit: 3 }).r, 15.3));
   // a thing that says how it wants to be seen (a tree, a building of today)
   const tree = G.zielVogel({ ...c0, von: 'top', P, fokus: { ...F, front: null, r: 16, el0: 24 } }, d => ({ az: 225, el: d.el0 }));
   assert.deepEqual([tree.r, tree.el], [16, 24]);

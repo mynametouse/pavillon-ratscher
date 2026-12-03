@@ -126,8 +126,13 @@ with lib.browser() as b:
         land()
         v = P()
         it = J(f"(() => {{ const it = GBAU.state.items.find(q => q.id === {LAU}); return [it.x, it.y]; }})()")
-        ck('with a thing chosen the Vogelblick looks at it from close by', v['mode'] == 'orbit' and abs(v['tgt'][0] - it[0]) < 1e-6 and abs(v['tgt'][1] - it[1]) < 1e-6 and v['r'] < 16, json.dumps(v))
+        ck('with a thing chosen the Vogelblick looks at it, a little farther because library and properties cover the sides',
+           v['mode'] == 'orbit' and abs(v['tgt'][0] - it[0]) < 1e-6 and abs(v['tgt'][1] - it[1]) < 1e-6 and 11 < v['r'] < 16, json.dumps(v))
         shot('c_vogel_laube')
+        try:
+            lib.shot(pg, OUT, 'c_vogel_laube_3d')
+        except Exception as ex:
+            print('note no 3D picture', repr(ex)[:120], flush=True)
         lever('fuss')
         land()
         w = P()
@@ -142,14 +147,25 @@ with lib.browser() as b:
         pg.keyboard.press('v')
         steps(2)
         raf()
-        a = J("({ an: GGANSICHT.vorherAn, n: GGANSICHT.gruppen(), knopf: !!document.querySelector('#ggtop [data-knopf=vorher].on'), sign: !document.getElementById('gg-ansicht-vorher').hidden, view: GAME.P.mode })")
-        ck('V shows the garden before: nothing planned in the picture, the bar\'s button is on', a['an'] and a['n'] == 0 and a['knopf'] and a['view'] == 'orbit', json.dumps(a))
+        a = J("({ an: GGANSICHT.vorherAn, n: GGANSICHT.gruppen(), knopf: !!document.querySelector('#ggtop [data-knopf=vorher].on'), sign: !document.getElementById('gg-ansicht-vorher').hidden, hin: document.getElementById('gghin').hidden ? '' : document.getElementById('gghin').textContent, view: GAME.P.mode })")
+        ck('V shows the garden before: nothing planned in the picture, the bar\'s button is on, the hint line says it',
+           a['an'] and a['n'] == 0 and a['knopf'] and a['view'] == 'orbit' and 'Vorher' in a['hin'] and not a['sign'], json.dumps(a))
         shot('d_vorher')
         pg.click('#ggtop [data-knopf=vorher]')
         steps(2)
         raf()
-        a2 = J("({ an: GGANSICHT.vorherAn, n: GGANSICHT.gruppen(), knopf: !!document.querySelector('#ggtop [data-knopf=vorher].on') })")
-        ck('the bar\'s button brings it all back', not a2['an'] and a2['n'] == N and not a2['knopf'], json.dumps(a2))
+        a2 = J("({ an: GGANSICHT.vorherAn, n: GGANSICHT.gruppen(), knopf: !!document.querySelector('#ggtop [data-knopf=vorher].on'), hin: !document.getElementById('gghin').hidden })")
+        ck('the bar\'s button brings it all back', not a2['an'] and a2['n'] == N and not a2['knopf'] and not a2['hin'], json.dumps(a2))
+        # taking a card of the library to set it shows what is planned again
+        pg.keyboard.press('v')
+        steps(2)
+        pg.click('#ggbib .gg-card >> nth=0')
+        steps(2)
+        raf()
+        a3 = J("({ an: GGANSICHT.vorherAn, arm: GG.armiert, n: GGANSICHT.gruppen() })")
+        ck('a card taken from the library ends „Vorher“', not a3['an'] and a3['arm'] and a3['n'] == N, json.dumps(a3))
+        E("GG.arm(null)")
+        steps(2)
 
         # ---- leaving ----
         E("GGANSICHT.vorher(true)")

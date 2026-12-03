@@ -165,7 +165,8 @@ export const GGAR = (() => {
   //           flach, r, el0: distance and height of its Vogelblick when not by its size, vor: { x, y } the spot before its door,
   //           fest: { tgt, r, az, el } a fixed Vogelblick (the pavilion) }
   //   ort     { x, y, yaw, r } an explicit place („hier stehen“, a click in the small plan; r: the Vogelblick's distance) or null
-  //   garten  rahmen(boundary);  W, H, rand  the picture and what covers it;  orbmax, topmax  the limits of the game's cameras
+  //   garten  rahmen(boundary);  W, H, rand  the picture and what covers it;  weit: W by the free width (a chosen thing from farther);
+  //   orbmax, topmax  the limits of the game's cameras
   //   boden(x, y) → height of the ground;  eigen: { az, el } the side the user turned the Vogelblick to, or null
   //   kam: { h } the heading of the camera of now;  planAlt: { tx, ty, th } the plan as it was left;
   //   planZurueck: the Vogelblick came from that plan and was not moved since – the plan comes back exactly as it was left
@@ -212,7 +213,8 @@ export const GGAR = (() => {
     if (c.ganz) return ganz();
     if (F && F.fest) return Object.assign({ mode: 'orbit' }, F.fest, { tgt: F.fest.tgt.slice() });
     if (F) {
-      const r = clamp(F.r > 0 ? F.r : Math.max(F.klein ? 5.5 : 9, F.gr * 2.6), 4, rmax),
+      // farther when panels cover the sides of the picture (weit: the picture's width by its free width, up to 1.7)
+      const r = clamp((F.r > 0 ? F.r : Math.max(F.klein ? 5.5 : 9, F.gr * 2.6)) * clamp(c.weit || 1, 1, 1.7), 4, rmax),
         el0 = F.el0 > 0 ? F.el0 : F.flach ? 30 : F.klein ? 22 : 16,
         w = wahl
           ? wahl(Object.assign({ el0 }, F), r)

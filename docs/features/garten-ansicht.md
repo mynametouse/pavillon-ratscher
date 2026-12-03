@@ -78,7 +78,13 @@ drei Ansichten des Gartenmodus harte Schnitte ohne Bezug; „Von außen ansehen�
 8. **Im Flug warten Rad und Ziehen; ein Klick beendet den Flug sofort** und wirkt in der Ansicht, zu der er ging (ein Tippen in den
    Plan trifft den Plan). Zuerst schluckte der Klick – der Test des Rahmens tippt aber gleich nach einem Wechsel in den Plan, und
    ein Mensch, der schon weiß, wohin er will, soll nicht warten müssen.
-9. **Der Punkt der Figur im Plan** (über `SITEPLAN.hooks`, nur im Gartenmodus) – stand nicht im Auftrag; ohne ihn sieht man im Plan
+9. **Mit dem Rahmen sagt dessen Hinweiszeile „Vorher“** (`GG.hinweis`), der Knopf „Vorher | Nachher“ in der Leiste ist dann dunkel;
+   das eigene Schild oben in der Mitte gibt es nur ohne Rahmen (oben in der Mitte sitzen im Rahmen seine Meldungen). Wer eine Karte
+   der Bibliothek nimmt, etwas wählt oder ändert, sieht sofort wieder alles.
+10. **Ein gewähltes Ding aus etwas mehr Abstand, wenn Bibliothek und Eigenschaften die Seiten decken**: Abstand × (Bildbreite ÷ freie
+   Breite), höchstens × 1,7 – im Rahmen bei 1280 px etwa × 1,6 (die Laube mit Veranda aus 14 m statt 9 m); sonst lag das Ding halb
+   unter den Fenstern.
+11. **Der Punkt der Figur im Plan** (über `SITEPLAN.hooks`, nur im Gartenmodus) – stand nicht im Auftrag; ohne ihn sieht man im Plan
    nicht, wohin „Zu Fuß“ zurückführt.
 
 ## Aufbau
