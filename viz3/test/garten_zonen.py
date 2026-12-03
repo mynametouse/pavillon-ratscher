@@ -56,14 +56,15 @@ with lib.browser() as b:
     REST = """(() => { let mesh = 0; GAME.scene.traverse(o => { if (o.name === 'gg-zonen') mesh++; });
       return { bild: document.querySelectorAll('.gg-zonen-bild').length, leg: document.querySelectorAll('.gg-zonen-leg').length,
         zeiger: document.querySelectorAll('.gg-zonen-zeiger').length, mesh }; })()"""
-    # a pixel of the field's picture at a site point, and where the picture puts that point on the stage (its CSS matrix) against where
-    # the camera sees the ground there
+    # a pixel of the field's picture at a site point, where the picture puts that point on the stage (its CSS matrix; 'page' the same on
+    # the page, for the mouse) and where the camera's projection matrix after a picture has it ('cam', only for the log: after a render
+    # the matrix may differ from the one the plan's overlay was drawn with – the overlay and the 3D picture agree)
     PIX = """(x, y) => { const c = document.querySelector('.gg-zonen-bild'), F = GGZONEN.feld; if (!c || !F) return null;
       const u = (x - F.x0) / F.st * c.width / F.nx, v = (F.ny - (y - F.y0) / F.st) * c.height / F.ny, d = c.getContext('2d').getImageData(Math.floor(u), Math.floor(v), 1, 1).data;
       const m = (c.style.transform.match(/matrix\\(([^)]+)\\)/) || [0, ''])[1].split(',').map(Number), st = document.getElementById('stage'), r = st.getBoundingClientRect();
       GAME.cam.updateMatrixWorld(); const p = new THREE.Vector3(x, 0.05, -y).project(GAME.cam);
       return { rgba: Array.from(d), at: [m[0] * u + m[2] * v + m[4], m[1] * u + m[3] * v + m[5]], cam: [(p.x + 1) / 2 * st.clientWidth, (1 - p.y) / 2 * st.clientHeight],
-        page: [r.left + (p.x + 1) / 2 * st.clientWidth, r.top + (1 - p.y) / 2 * st.clientHeight], shown: getComputedStyle(c).display }; }"""
+        page: [r.left + m[0] * u + m[2] * v + m[4], r.top + m[1] * u + m[3] * v + m[5]], shown: getComputedStyle(c).display }; }"""
     # the middle of the largest square of cells where the thing of the field shown fits (7, 5, 3 cells wide, at last one cell)
     GRUEN = """(() => { const F = GGZONEN.feld; if (!F) return null;
       for (const h of [3, 2, 1, 0]) { let best = null, bd = Infinity;
@@ -189,8 +190,8 @@ with lib.browser() as b:
            z['netz'] and not z['bild'] and st['mesh'] == 1 and z['stat']['tris'] > 500 and z['stat']['builds'] == 1
            and E("(() => { let m; GAME.scene.traverse(o => { if (o.name === 'gg-zonen') m = o; }); return !!m && m.material.map.image === document.querySelector('.gg-zonen-bild') && m.material.transparent && !m.castShadow && m.material.polygonOffset; })()"),
            json.dumps([z['stat'], st, base, info]) + f' steps {n}')
-        ck('its cost: one draw call per picture, a small unlit shader at the first use (one program per render target it is drawn into)',
-           info['calls']['n'] == 1 and info['progs'] - base['progs'] <= 2, json.dumps([base, info]))
+        ck('its cost: one draw call per pass that draws the scene (the picture, and the ambient occlusion\'s depth pass above „schnell“), a small unlit shader at the first use',
+           1 <= info['calls']['n'] <= 2 and info['progs'] - base['progs'] <= 2, json.dumps([base, info]))
         hz = E("""(() => { let m; GAME.scene.traverse(o => { if (o.name === 'gg-zonen') m = o; }); const p = m.geometry.attributes.position; let worst = 0;
           for (let i = 0; i < p.count; i += 7) worst = Math.max(worst, Math.abs(p.getY(i) - (KERN.ground(p.getX(i), -p.getZ(i)) || 0) - 0.05)); return worst; })()""")
         ck('the mesh follows the ground: every vertex 5 cm above it', hz < 0.01, str(hz))

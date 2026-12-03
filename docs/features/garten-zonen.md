@@ -65,6 +65,10 @@ mehr stimmt, schlägt `viz3/test/unit/garten_zonen.test.mjs` fehl):
    Grenzabstand hoher Hecken bis 5,5 m). Der Bach wird nicht beschnitten (er ist eine Funktion).
 3. Bemerkungen zum ganzen Plan hängen vom Ort nur über das ab, was der Berater dort zum Teil selbst sagt.
 
+**Lage im Plan:** das Bild liegt auf 0,05 Bildpunkte genau unter der Grenzlinie des Plans (`#topsvg`, dieselbe Neuzeichnung; per
+Test). Farben im Bild nah herangeholt (Actions, `b_plan_nah.png`): Rot innen über Gras etwa RGB 186/115/59, im Entwurfsbild
+`1-plan.jpg` 170/120/65 – so kräftig wie dort; Grün 141/183/87 gegen 130/174/84.
+
 **Genauigkeit:** gemessen gegen den Berater, direkt und mit allem an jeder Zelle gefragt: gleich bis auf einzelne Zellen (unter 0,4 %,
 im Test als Grenze). Was abweicht, sind ein Zelle breite Streifen zwischen zwei roten Flächen, die rot bleiben – nie Grün, wo der Berater
 Rot sagt (höchstens zwei Zellen, im Test als Grenze). Innerhalb einer roten Fläche nennt das Feld den Grund der groben Zelle daneben; den
@@ -120,8 +124,11 @@ Nach einer Änderung am Plan (ein anderes Teil verschoben, die Schicht des Grund
 27–72 ms bei 20 Teilen und 12 Pflanzen (Vorlage: bis 170 ms) – im Modus in Scheiben von 5 ms je Bild. Dasselbe Feld ein zweites Mal:
 unter 1 ms. Auf dem Testgrundstück von `gbau.test.mjs` (40 × 40 m): Sauna 15–25 ms.
 
-Im Bild (Werte aus dem Browser-Test, siehe „Testen“): ein Zeichenaufruf, ein Netz mit einem Punkt je Meter, eine Textur von
-122 × 334 Bildpunkten, ein kleines unbeleuchtetes Shader-Programm beim ersten Zeigen. Das Bild neu malen: wenige Millisekunden, während
+Im Bild (gemessen auf Actions, Lauf 47127973228, Stufe „mittel“): das Netz hat 3 938 Dreiecke (ein Punkt je Meter, nur über dem
+Grundstück) und kostet **zwei Zeichenaufrufe je Bild** – das Bild selbst und der Tiefen-Durchgang der Umgebungsverdeckung (N8AO, ab
+Stufe „mittel“; bei „schnell“ einer); Gesamtbild im Test 1 966 → 1 968 Aufrufe. Eine Textur von 244 × 668 Bildpunkten (2 je Zelle).
+**Zwei Shader-Programme beim ersten Zeigen** (190 → 192: das unbeleuchtete Material im Bild und seine Fassung im Durchgang der
+Umgebungsverdeckung), danach keines mehr (zweites Teil: 192 → 192). Netz bauen 8 ms, Bild malen 6–34 ms. Das Bild neu malen: wenige Millisekunden, während
 des Rechnens höchstens sechsmal je Sekunde. Ohne Feld kostet der Takt nichts als ein paar Vergleiche; vor dem Modus kehrt er sofort um.
 
 ## Testen
