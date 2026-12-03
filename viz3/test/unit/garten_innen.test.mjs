@@ -22,7 +22,7 @@ const inR = (h, r) => h[0] >= r[0] - 0.01 && h[1] <= r[1] + 0.01 && h[2] >= r[2]
 const ov = (a, b) => a[0] < b[1] && a[1] > b[0] && a[2] < b[3] && a[3] > b[2];
 
 test('the furnished kinds: arbours and saunas; the own things are complete and drawn with known materials', () => {
-  assert.deepEqual([...new Set(TYPEN.map(T => GBINNEN.art(T.id)))].sort(), ['laube', 'sauna']);
+  assert.deepEqual([...new Set(TYPEN.map(T => GBINNEN.art(T.id)))].sort(), ['gewaechshaus', 'laube', 'orangerie', 'sauna', 'schuppen']);
   assert.ok(TYPEN.length >= 7, TYPEN.map(T => T.id).join());
   // (built by gb_innen.js itself, not by gg_dinge.js: that check of the data does not apply)
   assert.deepEqual(GGDATEN.pruefe(GBINNEN.EIGEN).filter(e => !/is not built/.test(e)), [], 'own things in the format of gg/gg_dinge_daten.js');
@@ -32,7 +32,7 @@ test('the furnished kinds: arbours and saunas; the own things are complete and d
     assert.ok(P.length >= 1, d.id + ': parts');
     for (const p of P) assert.ok(MATS.has(p.m), d.id + ': material ' + p.m);
   }
-  for (const k of ['laube', 'sauna'])
+  for (const k of Object.keys(GBINNEN.SAETZE))
     for (const s of Object.values(GBINNEN.SAETZE[k]))
       for (const rq of s) for (const id of [rq.d, ...(rq.alt || [])]) assert.ok(GBINNEN.ding(id), k + ': thing ' + id);
 });
@@ -202,7 +202,7 @@ test('GBBAU.build with gb_innen: the loose pieces are out of the geometry, the t
   assert.ok(S.innen.liste.some(e => e.d === 'saunakuebel'));
   // empty: the built-ins only; a type not furnished here: as before
   assert.deepEqual(GBBAU.build('laube', { innen: 'leer' }).innen.liste, []);
-  assert.equal(GBBAU.build('schuppen', {}).innen, null);
+  assert.equal(GBBAU.build('holzlager', {}).innen, null);
 });
 
 test('setting a thing near a point: walls, table tops, the ceiling; the cost', () => {
@@ -265,4 +265,46 @@ test('what is built in to use: fire place, tub, swing, shower, tank, beds, cold 
   // nothing to furnish there, but a list of one's own is fine and checked
   assert.equal(GBINNEN.vorschlag('feuerstelle', {}).length, 0);
   assert.ok(GBINNEN.pruefe('feuerstelle', {}, [{ d: 'gartenstuhl', x: 0, y: 0, az: 90 }]).some(n => n.k === 'ueber' || n.k === 'fest' || n.lvl === 'gut'));
+});
+
+test('the inner finish looks real: strike plate, sills and handles, boards across the joists; the sauna: guard rail, vents, a shorter lower bench, the floor plate', () => {
+  const T = GBBAU.T,
+    B = GBBAU.build('laube', {}),
+    o = B.o,
+    hd = o.d / 2;
+  // the floor's boards run along x, across the joists (along y)
+  const floor = B.parts.find(p => p.m === 'boden' && p.t === 'box' && Math.abs(p.a[0] + o.w / 2 - T) < 1e-6);
+  assert.equal(floor.g, 'x');
+  assert.ok(B.parts.filter(p => p.m === 'holz' && p.g === 'y' && p.a[5] - p.a[4] < 0.06).length >= 3, 'joists along y');
+  // the strike plate on the latch side of the door frame at handle height
+  const zf = B.innen.raum.zf,
+    a1 = B.foot.door[1];
+  assert.ok(B.parts.some(p => p.m === 'stahl' && p.t === 'box' && Math.abs(p.a[1] - (a1 + 0.002)) < 0.01 && p.a[4] > zf + 0.9 && p.a[5] < zf + 1.2 && p.a[2] > hd - 0.1), 'strike plate');
+  // every window: a sill inside; the opening ones a handle
+  const R = B.innen.raum;
+  assert.ok(R.fenster.length >= 2);
+  const sills = B.parts.filter(p => p.m === 'trim' && p.t === 'box' && p.a[5] - p.a[4] < 0.03 && p.a[5] > zf + 0.5 && p.a[5] < zf + 1.3);
+  for (const f of R.fenster) assert.ok(sills.some(p => Math.abs(p.a[5] - (zf + f.s)) < 0.005), 'sill under a window at ' + f.s);
+  const handles = B.parts.filter(p => p.m === 'stahl' && p.t === 'box' && p.a[5] - p.a[4] > 0.1 && p.a[5] - p.a[4] < 0.13);
+  assert.ok(handles.length >= R.fenster.length, 'a handle for each opening window: ' + handles.length);
+  // the sauna: no sill inside (lining), the guard rail of aspen beside and before the stove, open at the fire door, two vents
+  for (const sz of [{ w: 1.8, d: 1.6 }, {}, { w: 4.5, d: 3.5 }]) {
+    const S = GBBAU.build('sauna', sz),
+      RS = S.innen.raum,
+      [sx, sy] = [RS.ofen.x, RS.ofen.y],
+      guard = S.parts.filter(p => p.m === 'liner' && p.t === 'box' && p.a[2] < sy && p.a[3] > sy - 0.4 && Math.abs((p.a[0] + p.a[1]) / 2 - sx) < 0.36 && p.a[5] - RS.zf < 0.85 && p.a[5] - RS.zf > 0.3);
+    assert.ok(guard.length >= 7, 'guard rail ' + guard.length);
+    // open before the fire door: no rail crosses the door's middle
+    assert.ok(!guard.some(p => p.a[0] < sx - 0.02 && p.a[1] > sx + 0.02 && p.a[2] < sy - 0.3), 'open at the fire door');
+    assert.equal(S.parts.filter(p => p.m === 'stahl' && p.t === 'box' && p.a[1] - p.a[0] > 0.2 && p.a[5] - p.a[4] < 0.13).length, 2, 'fresh and stale air');
+    // the lower bench keeps clear of the stove (10 cm and more); the plate reaches 50 cm before the fire door
+    const B2 = RS.baenke,
+      d = Math.max(0, Math.max(B2.xu0 - (sx + 0.24), sx - 0.24 - B2.xu1)) || Math.max(0, sy - 0.28 - (B2.u0 + B2.ud + B2.ld));
+    assert.ok(d >= 0.1, JSON.stringify(sz) + ' lower bench ' + d.toFixed(2) + ' m from the stove');
+    assert.ok(S.parts.some(p => p.m === 'platte' && p.a[5] - p.a[4] < 0.04 && p.a[2] <= sy - 0.25 - 0.5 + 1e-6), 'the floor plate before the fire door');
+    assert.ok(!GBINNEN.pruefe('sauna', sz).some(n => n.k === 'ofenbank'), 'the benches keep their distance now');
+  }
+  // what the empty house gets: the same strike plate and sills (they belong to the door and windows), no furnishing phase
+  const L0 = GBBAU.build('laube', { innen: 'leer' });
+  assert.ok(L0.parts.some(p => p.m === 'stahl' && p.ph === 6) && !L0.parts.some(p => p.ph === 8));
 });

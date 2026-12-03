@@ -300,7 +300,7 @@ export const GBBAU = (() => {
     for (const x of jx) K.box('holz', x - 0.03, x + 0.03, -hd + 0.02, hd - 0.02 + ver, zs + 0.05, zs + 0.1, 'y');
     K.holz('Boden', 'Bodenbalken', [6, 5], o.d - 0.04 + ver, jx.length);
     const stone = o.innen === 'orangerie' || o.innen === 'gewaechshaus';
-    K.box(stone ? 'platte' : 'boden', -hw + T, hw - T, -hd + T, hd - T, zs + 0.1, zf, 'y', { cast: false });
+    K.box(stone ? 'platte' : 'boden', -hw + T, hw - T, -hd + T, hd - T, zs + 0.1, zf, 'x', { cast: false }); // garten-innen: 'x' – the boards across the joists
     K.fl('Boden', stone ? 'Bodenplatten (Naturstein)' : 'Dielen 27 mm', (o.w - 2 * T) * (o.d - 2 * T));
     K.walk(-hw + T - 0.02, hw - T + 0.02, -hd + T - 0.02, hd + 0.02, zf);
     // ---- openings ----
@@ -967,6 +967,134 @@ export const GBBAU = (() => {
     K.fl('Ausstattung', 'Wandregal auf Konsolen, Garderobenleiste', 1, 'Satz');
     return { regal, fest };
   }
+  // the inner finish of a closed house (all of them, with gbau/gb_innen.js or without): the lock's strike plate on the latch side of the
+  // door frame; inside every window a sill board and, where it opens, a handle; in a sauna the stove's guard rail of aspen slats (open
+  // before the fire door), the fresh air in low beside the stove and the stale air out under the upper bench on the far side. (The door
+  // leaves have their handles already – core/geo.js boardLeaf, glassLeaf.)
+  function ausbau(K, o, B, extra) {
+    if (!B.door || !B.WALLS) return;
+    const hw = o.w / 2,
+      hd = o.d / 2,
+      zf = B.zf,
+      dbl = B.doors.length > 1,
+      W = B.WALLS;
+    // strike plate, sills and handles come with the windows and the door; the sauna's guard and vents with its fitting out
+    K.phase(6);
+    if (!dbl) {
+      // the leaf hangs at a0 and swings out; its latch meets the frame at a1
+      const a = B.door.a1;
+      K.box('stahl', a - 0.004, a + 0.002, hd - 0.075, hd - 0.035, zf + 0.97, zf + 1.13, 'z', { cast: false });
+      K.box('stahl', a - 0.002, a + 0.006, hd - 0.062, hd - 0.048, zf + 1.04, zf + 1.07, 'z', { cast: false });
+    }
+    let n = 0,
+      sill = 0;
+    for (const k of ['v', 'h', 'l', 'r'])
+      for (const op of B.OPS[k] || []) {
+        if (op === B.door || W[k].top === undefined) continue;
+        const Wl = W[k],
+          at = (a0, a1, p, q, z0, z1, m) => {
+            const t0 = Wl.t - Wl.out * q,
+              t1 = Wl.t - Wl.out * p,
+              lo = Math.min(t0, t1),
+              hi = Math.max(t0, t1);
+            if (Wl.run === 'x') K.box(m, a0, a1, lo, hi, z0, z1, Wl.run, { cast: false });
+            else K.box(m, lo, hi, a0, a1, z0, z1, Wl.run, { cast: false });
+          };
+        // the inner sill (painted like the window): from the window frame 6 cm into the room, 4 cm wider than the opening
+        if (op.s > zf + 0.2 && o.innen !== 'sauna') {
+          at(op.a0 - 0.04, op.a1 + 0.04, CL, T + 0.06, op.s - 0.022, op.s, 'trim');
+          sill += op.a1 - op.a0 + 0.08;
+        }
+        // the handle (an olive) on the inner face of the opening sash, mid-height
+        if (!op.fix) {
+          const zm = (op.s + op.h) / 2,
+            a = op.a1 - 0.09;
+          at(a - 0.012, a + 0.012, T - 0.005, T + 0.02, zm - 0.02, zm + 0.02, 'stahl');
+          at(a - 0.008, a + 0.008, T + 0.014, T + 0.026, zm - 0.11, zm + 0.01, 'stahl');
+        }
+        n++;
+      }
+    K.phase(8);
+    // (listed with the fittings: a few boards' offcuts, no price of their own)
+    if (n && sill > 0 && o.innen !== 'leer')
+      K.fl('Ausstattung', 'Fensterbänke innen (Brett 22 mm, gestrichen)', +sill.toFixed(2), 'm');
+    if (extra && extra.stove) {
+      const [sx, sy] = extra.stove,
+        sd = sx > 0 ? 1 : -1,
+        gx = sx - sd * 0.31,
+        gy = sy - 0.35;
+      // the guard rail: posts and two rails on the room's side of the stove and before it, open at the fire door
+      for (const [x, y] of [
+        [gx, gy],
+        [gx, sy + 0.2],
+        [sx + sd * 0.2, gy],
+      ])
+        K.box('liner', x - 0.02, x + 0.02, y - 0.02, y + 0.02, zf + 0.03, zf + 0.78, 'z', { cast: false });
+      for (const z of [0.35, 0.72]) {
+        K.box('liner', gx - 0.012, gx + 0.012, gy, sy + 0.2, zf + z, zf + z + 0.06, 'y', { cast: false });
+        K.box(
+          'liner',
+          Math.min(gx, sx - sd * 0.12),
+          Math.max(gx, sx - sd * 0.12),
+          gy - 0.012,
+          gy + 0.012,
+          zf + z,
+          zf + z + 0.06,
+          'x',
+          { cast: false }
+        );
+        K.box(
+          'liner',
+          Math.min(sx + sd * 0.12, sx + sd * 0.2),
+          Math.max(sx + sd * 0.12, sx + sd * 0.2),
+          gy - 0.012,
+          gy + 0.012,
+          zf + z,
+          zf + z + 0.06,
+          'x',
+          { cast: false }
+        );
+      }
+      K.col(Math.min(gx, sx + sd * 0.3) - 0.02, Math.max(gx, sx + sd * 0.3) + 0.02, gy - 0.03, sy + 0.3, zf, zf + 0.8);
+      // fresh air low in the front wall beside the stove, stale air out under the upper bench on the far side
+      const ix = hw - T,
+        vx = Math.max(-ix + 0.15, Math.min(ix - 0.15, sx - sd * 0.42));
+      K.box('stahl', vx - 0.12, vx + 0.12, hd - T - 0.016, hd - T - 0.008, zf + 0.06, zf + 0.18, 'x', { cast: false });
+      K.box(
+        'stahl',
+        -sd * (ix - 0.35) - 0.12,
+        -sd * (ix - 0.35) + 0.12,
+        -hd + T + 0.008,
+        -hd + T + 0.016,
+        zf + 0.3,
+        zf + 0.42,
+        'x',
+        { cast: false }
+      );
+      K.holz('Sauna', 'Ofenschutzgitter Espe', [4, 4], 0.75, 3);
+      K.fl('Sauna', 'Zu- und Abluftgitter', 2, 'Stück');
+    }
+  }
+  // garten-innen: the shed's rack along the back wall stays built in (three boards between uprights); tools, barrow, boxes are things
+  function schuppenFest(K, o, B) {
+    const hw = o.w / 2 - T,
+      hd = o.d / 2 - T,
+      zf = B.zf,
+      d = Math.min(0.4, o.d * 0.28);
+    for (const x of [-hw + 0.02, 0, hw - 0.06])
+      K.box('moebel', x, x + 0.04, -hd, -hd + d, zf, zf + 1.75, 'z', { cast: false });
+    for (const z of [0.5, 1.05, 1.6])
+      K.box('moebel', -hw + 0.02, hw - 0.02, -hd, -hd + d, zf + z, zf + z + 0.025, 'x', { cast: false });
+    K.col(-hw, hw, -hd, -hd + d, zf, zf + 1.75);
+    K.fl('Ausstattung', 'Regal an der Rückwand', 1, 'Stück');
+    return {
+      regal: [0.5, 1.05, 1.6].map(z => [-hw + 0.02, hw - 0.02, -hd, -hd + d, z + 0.025, 'h']),
+      // the boards themselves (what stands on them only touches them) and the uprights
+      fest: [0.5, 1.05, 1.6]
+        .map(z => [-hw, hw, -hd, -hd + d, z, z + 0.025])
+        .concat([-hw + 0.02, 0, hw - 0.06].map(x => [x, x + 0.04, -hd, -hd + d, 0, 1.75])),
+    };
+  }
   // garten-innen end
   const INNEN = {
     laube(K, o, B, X) {
@@ -1014,7 +1142,8 @@ export const GBBAU = (() => {
         });
       K.fl('Ausstattung', 'Sitzbank, Tisch, Hocker, Wandregal', 1, 'Satz');
     },
-    schuppen(K, o, B) {
+    schuppen(K, o, B, X) {
+      if (X) return schuppenFest(K, o, B); // garten-innen: the loose things come from gbau/gb_innen.js
       const hw = o.w / 2 - T,
         hd = o.d / 2 - T,
         zf = B.zf;
@@ -1099,11 +1228,17 @@ export const GBBAU = (() => {
       const u0 = -hd + 0.012,
         ud = Math.min(0.62, o.d * 0.3),
         ld = Math.min(0.5, o.d * 0.24);
+      // garten-innen: where the lower bench would reach the stove (small saunas) it stops before the stove's guard rail
+      const sx0 = B.door.a0 + B.door.a1 > 0 ? -hw + 0.36 : hw - 0.36,
+        kurz = u0 + ud + ld > hd - 0.4 - 0.37,
+        lx0 = kurz && sx0 < 0 ? sx0 + 0.39 : -hw + 0.012,
+        lx1 = kurz && sx0 > 0 ? sx0 - 0.39 : hw - 0.012;
       slat(K, -hw + 0.012, hw - 0.012, u0, u0 + ud, zf + 0.95, { m: 'liner', along: 'x', legs: false });
-      slat(K, -hw + 0.012, hw - 0.012, u0 + ud - 0.02, u0 + ud + ld, zf + 0.5, { m: 'liner', along: 'x', legs: false });
+      slat(K, lx0, lx1, u0 + ud - 0.02, u0 + ud + ld, zf + 0.5, { m: 'liner', along: 'x', legs: false }); // garten-innen: lx0, lx1
       for (const x of spread(-hw + 0.08, hw - 0.08, 0.9)) {
         K.box('liner', x - 0.025, x + 0.025, u0, u0 + ud, zf + 0.82, zf + 0.922, 'y', { cast: false });
         K.box('liner', x - 0.025, x + 0.025, u0 + ud - 0.06, u0 + ud - 0.01, zf, zf + 0.82, 'z', { cast: false });
+        if (x < lx0 || x > lx1) continue; // garten-innen: no support where the lower bench stops
         K.box('liner', x - 0.025, x + 0.025, u0 + ud, u0 + ud + ld, zf + 0.37, zf + 0.472, 'y', { cast: false });
         K.box('liner', x - 0.025, x + 0.025, u0 + ud + ld - 0.06, u0 + ud + ld - 0.01, zf, zf + 0.37, 'z', {
           cast: false,
@@ -1118,13 +1253,16 @@ export const GBBAU = (() => {
         [u0 + 0.03, zf + 1.07],
       ]);
       K.col(-hw, hw, -hd, u0 + ud, zf, zf + 0.95);
-      K.col(-hw, hw, u0 + ud, u0 + ud + ld, zf, zf + 0.5);
+      K.col(lx0 - 0.012, lx1 + 0.012, u0 + ud, u0 + ud + ld, zf, zf + 0.5); // garten-innen: lx0, lx1
       K.holz('Sauna', 'Bankleisten Espe', [9, 2.8], o.w - 2 * T, Math.round(ud / 0.1) + Math.round((ld + 0.02) / 0.1));
       // the wood stove beside the door (opposite the hinge side of the room), on a stone slab, a shield of stone boards behind it
       const sx = B.door.a0 + B.door.a1 > 0 ? -hw + 0.36 : hw - 0.36,
         sy = hd - 0.4,
         sd = sx > 0 ? 1 : -1;
-      K.box('platte', sx - 0.34, sx + 0.34, sy - 0.4, hd - 0.012, zf, zf + 0.03, 'x', { cast: false });
+      // garten-innen: the floor plate reaches 50 cm before the fire door and 30 cm to its sides (Feuerungsverordnung § 4 Abs. 8)
+      K.box('platte', Math.max(-hw, sx - 0.42), Math.min(hw, sx + 0.42), sy - 0.75, hd - 0.012, zf, zf + 0.03, 'x', {
+        cast: false,
+      });
       K.box('platte', sx + sd * 0.33, sx + sd * 0.345, sy - 0.4, hd - 0.012, zf + 0.03, zf + 1.3, 'y', { cast: false });
       K.box('platte', sx - 0.34, sx + 0.34, hd - 0.03, hd - 0.014, zf + 0.03, zf + 1.3, 'x', { cast: false });
       for (const [dx, dy] of [
@@ -1165,9 +1303,14 @@ export const GBBAU = (() => {
       K.fl('Sauna', 'Ofenrohr doppelwandig mit Dachdurchführung und Regenhaube', r2(zr + 0.6 - zf - 0.82), 'm');
       K.fl('Sauna', 'Hitzeschutzplatten und Bodenplatte am Ofen', 1, 'Satz');
       // garten-innen: the benches (upper from u0, ud deep; lower ld deep in front of it) and the ceiling for gbau/gb_innen.js
-      return { stove: [sx, sy], flue: [sx, fy, zr + 0.6], baenke: { u0, ud, ld, zo: 0.95, zu: 0.5 }, zc: zc - zf };
+      return {
+        stove: [sx, sy],
+        flue: [sx, fy, zr + 0.6],
+        baenke: { u0, ud, ld, zo: 0.95, zu: 0.5, xu0: lx0, xu1: lx1, kopf: [hw - 0.5, hw - 0.1] },
+        zc: zc - zf,
+      };
     },
-    gewaechshaus(K, o, B) {
+    gewaechshaus(K, o, B, X) {
       const hw = o.w / 2 - T,
         hd = o.d / 2 - T,
         zf = B.zf,
@@ -1191,11 +1334,22 @@ export const GBBAU = (() => {
         });
       }
       // a watering can at the back of the path
+      // garten-innen: the watering can is a thing when gbau/gb_innen.js furnishes; the beds are built in
+      if (X) {
+        K.fl('Ausstattung', 'Beeteinfassung, Tomatenstäbe', 1, 'Satz');
+        return {
+          fest: [-1, 1].map(s =>
+            s > 0 ? [hw - bw, hw, -hd, hd - 0.33, 0, 0.25] : [-hw, -hw + bw, -hd, hd - 0.33, 0, 0.25]
+          ),
+        };
+      }
       K.pipe('zink', 'z', [0, -hd + 0.3, zf + 0.15], 0.28, 0.11, { cap: true });
       K.pipe('zink', 'y', [0, -hd + 0.52, zf + 0.22], 0.3, 0.015);
       K.fl('Ausstattung', 'Beeteinfassung, Tomatenstäbe, Gießkanne', 1, 'Satz');
     },
-    orangerie(K, o, B) {
+    orangerie(K, o, B, X) {
+      // garten-innen: tub plants, the plant table and the bench are things when gbau/gb_innen.js furnishes – the stone floor is all
+      if (X) return { fest: [] };
       const hw = o.w / 2 - T,
         hd = o.d / 2 - T,
         zf = B.zf;
@@ -2227,6 +2381,7 @@ export const GBBAU = (() => {
     const X = EXT.innen && EXT.innen.fuer(T0, o) ? EXT.innen : null;
     if (T0.kind !== 'klein' && o.innen && o.innen !== 'leer' && INNEN[o.innen])
       extra = INNEN[o.innen](K, o, B, X) || null;
+    if (T0.kind === 'haus') ausbau(K, o, B, extra); // garten-innen: strike plate, window sills and handles, the sauna's guard and vents
     const innen = X ? X.bau(T0, o, B, K, extra) : null; // garten-innen: the room, the list of things, their colliders
     const hw = o.w / 2,
       hd = o.d / 2,
