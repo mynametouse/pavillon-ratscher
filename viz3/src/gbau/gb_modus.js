@@ -393,6 +393,24 @@ export const GBAU = (() => {
     changed();
     return true;
   }
+  // garten-masse (handles): several values of a thing in one change – one step of „Rückgängig“, built anew once. x and y keep a
+  // tenth of a millimetre (the middle moves by 5 cm when a side moves by 10).
+  function setze(id, vals) {
+    const it = item(id);
+    if (!it) return false;
+    snap();
+    for (const k of Object.keys(vals)) {
+      if (k === 'az') it.az = ((vals.az % 360) + 360) % 360;
+      else if (k === 'x' || k === 'y') it[k] = Math.round(vals[k] * 1e4) / 1e4;
+      else it.o[k] = vals[k];
+    }
+    const full = GBKAT.opts(it.typ, it.o),
+      def = GBKAT.typ(it.typ).def;
+    it.o = {};
+    for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
+    changed();
+    return true;
+  }
   function duplicate(id) {
     const it = item(id);
     if (!it) return 0;
@@ -463,8 +481,8 @@ export const GBAU = (() => {
         h += `<text class="gb-lb${on ? ' on' : ''}" x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}">${esc(B.facts.name)}</text>`;
       if (on) {
         // sizes along two sides, the handle that turns it
-        const m1 = GB3D.toSite(r, 0, -f.hy - Math.max(0.5, wpp() * 16)),
-          m2 = GB3D.toSite(r, -f.hx - Math.max(0.6, wpp() * 20), f.ver / 2),
+        const m1 = GB3D.toSite(r, 0, -f.hy - Math.max(0.5, wpp() * 26)),
+          m2 = GB3D.toSite(r, -f.hx - Math.max(0.6, wpp() * 30), f.ver / 2),
           p1 = pr(m1[0], m1[1], 0.06),
           p2 = pr(m2[0], m2[1], 0.06),
           hp = handle(it, B),
@@ -524,12 +542,21 @@ export const GBAU = (() => {
       if (g.rot) {
         // the front looks at the pointer; steps of 5°, of 15° near them
         let deg = (Math.atan2(gp[0] - it.x, gp[1] - it.y) * 180) / Math.PI + 90;
-        deg = Math.round(deg / 5) * 5;
-        if (Math.abs(deg / 15 - Math.round(deg / 15)) < 0.34) deg = Math.round(deg / 15) * 15;
+        // garten-masse: parallel to the nearest side of the boundary, building or thing within 5°, else steps of 15° (Alt: free, 1°)
+        const w = window.GGMASSE && GGMASSE.rasteWinkel ? GGMASSE.rasteWinkel(it, deg, { frei: e.altKey }) : null;
+        if (w) deg = e.altKey ? Math.round(w.az) : w.az;
+        else {
+          deg = Math.round(deg / 5) * 5;
+          if (Math.abs(deg / 15 - Math.round(deg / 15)) < 0.34) deg = Math.round(deg / 15) * 15;
+        }
         it.az = ((deg % 360) + 360) % 360;
       } else {
-        it.x = r1(gp[0] + g.dx);
-        it.y = r1(gp[1] + g.dy);
+        // garten-masse: the 3-m line, in line with what stands, a round distance to a neighbour (Alt: free)
+        const x = r1(gp[0] + g.dx),
+          y = r1(gp[1] + g.dy),
+          s = window.GGMASSE && GGMASSE.raste ? GGMASSE.raste(it, x, y, { frei: e.altKey }) : null;
+        it.x = s ? s.x : x;
+        it.y = s ? s.y : y;
       }
       GB3D.move(it.id, it.x, it.y, it.az);
       renderSel(true);
@@ -1615,6 +1642,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     remove,
     clear,
     setOpt,
+    setze,
     select,
     duplicate,
     undo,
