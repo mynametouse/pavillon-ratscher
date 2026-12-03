@@ -1,0 +1,5 @@
+# feat/garten-bilder: the library's pictures in the page – nothing before the mode, the index once, pictures load (viz3/test/garten_bilder.py)
+# (work in progress: this push renders the pictures on GitHub Actions – viz3/test/garten_bilder_rechnen.py; the lines go out again)
+garten_bilder_rechnen:--art+bau
+garten_bilder_rechnen:--art+vorlage,gilde
+garten_bilder_rechnen:--art+pflanze
