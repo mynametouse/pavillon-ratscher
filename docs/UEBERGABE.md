@@ -16,6 +16,22 @@ veröffentlicht.
 
 ## Stand
 
+- **3.12.2026, 13 Uhr: neuer Wunsch – der Gartenmodus soll einfacher, nützlicher und echter werden; Konzept liegt vor, noch nichts gebaut
+  (Straßen-Chat session_01WqScFDtq8GSy4n7wU7foJx).** Falko 11:15: der Gartenmodus „hat wesentlich mehr Potenzial … zur Inspiration, aber auch
+  zur detaillierten Planung“, „die Bedienung muss einfacher werden“, „enorm nützlich … und praktisch“, Gebäude und Objekte „hochrealistisch …,
+  auch was den äußeren und inneren Aufbau angeht“, Benutzung der Gegenstände in den Bauten nachprüfen, gestalten „bis auf die
+  Inneneinrichtung“, Pflanzen „sowohl beim Begehen als auch bei der Draufsicht“, die „Menüführung zwischen Draufsicht und Begehen“ praktisch
+  und gut – „schlag mir relevante Vorschläge vor“. **Geprüft am laufenden V20j** (Grafikstufe „hoch“, rund 70 Bilder): im Modus bleibt die
+  Oberfläche des Spiels stehen (Aufgabe, Entdeckerbuch, Jetpack, alte Draufsicht-Leiste, Daten-Ansichten, alte Kopfzeile); fünf Werkzeuge
+  nebeneinander (`GBAU`, `GPLAN`, Reiter Pavillon mit `#facade`/`#interior`/Stil, `SITEPLAN`, `PLAN`); anfassen nur im Plan, „Pflanzen“ wirft
+  in den Plan zurück; in den geplanten Bauten ist nur die Tür benutzbar, die Einrichtung fest eingebaut, Möbel aus Quadern, Pflanzen als Kugeln;
+  „Von außen ansehen“ landet oft in einer Baumkrone. **Konzept „Garten gestalten“** (ein Arbeitsplatz mit Bibliothek links und Eigenschaften
+  rechts, anfassen in jeder Ansicht, Vorschau zu Fuß mit Schnellleiste, Hebel Plan · Vogelblick · Zu Fuß mit Kameraflug, innen einrichten und
+  benutzen, echter aussehen und „Aufbau zeigen“, Platz-Finder und Sonnenkarte, Ideen und Stile; Reihenfolge A–F) steht im Projekt-Dokument
+  `claude/pavillon-gartenplaner.md`, oberster Abschnitt; vier Bilder (Stand heute, Plan, Zu Fuß, Innen) gingen im Chat an Falko. **Wartet auf
+  Falkos Auswahl** (Empfehlung: A Bedienung, dann B Platz-Finder); offen auch, ob für das Aussehen freie CC0-Modelle geladen werden dürfen.
+  Die Werkzeuge der Bilder liegen nur im Arbeitsordner der Sitzung. Zu berichtigen beim nächsten Schreiben von
+  `claude/pavillon-ratscher-stand.md`: bei V20j steht dort „Gebaut vom Kern-Chat“ – es war der Straßen-Chat.
 - **3.12.2026: Startbildschirm mit Modus-Wahl, V20j (Straßen-Chat session_01WqScFDtq8GSy4n7wU7foJx; Falko 2.12. 19:25: „beim Start der App
   ein Menü, bei dem man auswählt, in welchen Modus man wechseln möchte“; angeklickt: jedes Mal mit „Weiter“, eigenes Menü je Modus,
   Gartenmodus mit Reitern, alle vier weiteren Modi).** `viz3/src/modus/modus.js` (MODUS) und `docs/features/modus.md`: sieben Modi als
