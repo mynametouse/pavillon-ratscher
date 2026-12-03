@@ -116,6 +116,19 @@ selbst ein und kopiert `dist/models/*.glb.json` nach `viz3/dist/models/`. **Kein
 
 ## Kosten (gemessen, SwiftShader, Stufe „mittel“)
 
+**Schritt 2 und 3** (GitHub Actions, Lauf 47132782723, alle 100 Dinge):
+
+- 406 272 Dreiecke zusammen (Mittel 4 063), 168 Meshes (1–6 je Ding). Gebaute Dinge: 196–6 752 Dreiecke, 2–6 Meshes.
+- **Neue Arten von Material** (was ein Shader-Programm bestimmt, ohne die Lichter – deren Zahl ändert sich mit dem Standort der Kamera,
+  dann werden alle Programme neu gemacht; reine Programmzahlen sagen daher wenig): **5** von 83 Arten in der Szene –
+  das Saunaholz (`GB3D.mat('liner')`, alle Sauna-Dinge; gibt es, sobald eine geplante Sauna steht – deren Innenwand ist es), die
+  Flamme der Petroleumlampe (nur wenn sie brennt), die Werkstattlampe (zwei, Schirm und Glas zweiseitig), der Kerzenleuchter (ohne
+  Rauheitsbild). Die übrigen Modelle und alle anderen gebauten Dinge benutzen vorhandene Programme (Fotomaterialien, Palette,
+  Vorhänge, Glas).
+- Höchstens 16 Texturen je Programm (geprüft, 196 Programme).
+
+**Schritt 1:**
+
 - 33 Dinge: 162 133 Dreiecke zusammen (Mittel 4 913), 42 Meshes (1–3 je Ding = Zeichenaufrufe), 3–7 Bilder je Modell.
 - **Kein neues Shader-Programm:** 186 Programme vor, 188 nach allen 33 Dingen – die zwei sind Podest und Figur des Tests. Die Modelle
   benutzen die Programme der vorhandenen Modelle (Farbe + Normale + Rauheit/Metall; durchscheinend; ausgeschnitten).
@@ -127,12 +140,16 @@ selbst ein und kopiert `dist/models/*.glb.json` nach `viz3/dist/models/`. **Kein
 - `node --test viz3/test/unit/garten_modelle.test.mjs` (in `tools/check.sh`): Daten vollständig; jedes Modell hat seine Datei; Größe,
   Dreiecke, Bilder, Format und Lizenz-Nachweis jedes gelieferten Modells; die Maße der Daten stimmen mit dem Modell; Gruppen, Filter;
   jedes gebaute Ding: Teile endlich, Stoffe bekannt, Maße, Fuß auf z = 0, Dreiecke, Meshes, gleich bei jedem Bauen.
-- `bash tools/browser_lock.sh python3 viz3/test/run.py --port 9075 --serve garten_modelle` (80 s; `viz3/extra/garten-modelle/tests.txt`):
+- `bash tools/browser_lock.sh python3 viz3/test/run.py --port 9075 --serve garten_modelle` (≈ 8 min; `viz3/extra/garten-modelle/tests.txt`):
   nichts vor dem ersten `bau()`; jedes Ding lädt oder baut sich ohne Fehler, steht auf der Mitte seiner Standfläche in der Größe der
   Daten; Dreiecke, Bilder, Meshes je Ding; Kopien teilen Geometrie; Lampen, Öfen, Feuer an und aus; Sitzplatz in Gartenkoordinaten;
   danach nichts mehr in der Szene; Texturen je Shader. Bilder: `out/garten_modelle/kontaktbogen_<n>.jpg` (je 24 Bilder, auf einem
   Podest mit 10-cm-Raster neben einer 1,75-m-Figur, von vorn rechts; **in der Seite gezeichnet, ohne Pillow** – auf GitHub Actions gibt es
   kein PIL) und `d_<id>.jpg` einzeln, was brennt auch an (`d_<id>_an.jpg`). `…garten_modelle:holzstuhl,bank` rechnet nur diese.
+  Am Ende nennt er die Arten von Material, die die Szene noch nicht hatte (`NEWPROG`).
+- **Stand 3.12.:** grün auf GitHub Actions (Lauf 47132782723, `garten_modelle` 10/10 in 480 s, 100/100 Dinge, Bilder im Artefakt
+  `out`); die fünf Kontaktbögen angesehen: Größe, Fuß, Vorderseite stimmen (Stehleiter, Fächerregal, Picknicktisch eingeschlossen),
+  Lampen, Öfen und Feuerschale brennen. Die Lichterkette (4 m, Kabel 3 mm) ist im Bild des Tests zu klein – angesehen in der Vorschau.
 
 ## Entscheidungen
 
@@ -155,15 +172,17 @@ selbst ein und kopiert `dist/models/*.glb.json` nach `viz3/dist/models/`. **Kein
 ## Offen
 
 - Vorschaubilder je Ding für die Bibliothek (`bild` der Karten; aus den Bildern des Tests oder als kleines SVG) – noch nicht gemacht.
-- Die Fronten von Stehleiter (`dreh` 270), Fächerregal und Picknicktisch (`dreh` 90) und die Maße von Axt, Ukulele, Besen (lehnen) sind
-  erst im Browser-Test von Schritt 2 und 3 zu sehen (siehe Stand des Tests unten in „Für den Lead“).
+- Die Werkstattlampe und der Kerzenleuchter bringen je ein eigenes Programm mit (oben) – wer das sparen will: Schirm einseitig machen,
+  dem Leuchter ein Rauheitsbild geben (Werkzeug), oder die Dinge weglassen.
 - KTX2: die Bilder der neuen Modelle kommen als WebP; sobald der Workflow `texturen-ktx2.yml` läuft, bekommen sie wie die anderen
   GPU-komprimierte Fassungen (nichts zu ändern).
 
 ## Für den Lead
 
 - **Gemeinsame Dateien:** nur zwei Zeilen in `viz3/src/modules.txt` (Block `# feat/garten-modelle` gleich nach `gbau/gb_modus.js`,
-  im Zweig enthalten). Kein CSS, kein Haken in fremden Dateien, kein Speicher-Schlüssel.
+  im Zweig enthalten; `origin/src` und `feat/garten-rahmen` sind hineingemischt, ohne Konflikt). Kein CSS, kein Haken in fremden
+  Dateien, kein Speicher-Schlüssel. `gg_dinge.js` importiert nur Gemeinsames (`core/assets`, `core/mats`, `garden/garten_kit`:
+  `KM`, `PAL`, `gbau/gb_3d`: `GB3D.mat`) – nicht den Rahmen.
 - **Neue `window`-Namen:** `GGDINGE`. (`GGDATEN` ist nur ein Export von `gg/gg_dinge_daten.js`.)
 - **Quellen und Lizenzen:** die Zeile kommt über `credits_add` von selbst in die Seite. Wer sie lieber in `buildlib/credits.py` hat:
   `'Garten gestalten – Möbel und Kleinteile der Bibliothek: Poly Haven, CC0 (Liste: viz3/extra/garten-modelle/QUELLEN.md)'`
