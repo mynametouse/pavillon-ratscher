@@ -10,8 +10,11 @@ die Benutzung der Gegenstände in den jeweiligen Bauten angeht“; freie 3D-Mode
 | Schritt | Inhalt | Stand |
 |---|---|---|
 | 1 | Was erreichbar ist, das Datenformat, `GGDINGE`, die ersten Dinge (Laube und Sauna zuerst) | **fertig 3.12.** – 33 Dinge: 12 neue Modelle, 21 aus dem Bestand der Seite |
-| 2 | die übrigen Modelle der Wunschliste | offen |
-| 3 | gebaute Dinge (Saunabänke, Saunaofen mit Steinen, Kübel mit Kelle, Sanduhr, Thermometer, Regale mit Dingen, Kübelpflanzen …) | offen |
+| 2 | die übrigen Modelle der Wunschliste | **fertig 3.12.** – 43 neue Modelle (9,3 MB), 68 Dinge mit Modell |
+| 3 | gebaute Dinge (Saunabänke, Saunaofen mit Steinen, Kübel mit Kelle, Sanduhr, Thermometer, Regale mit Dingen, Kübelpflanzen …) | **fertig 3.12.** – 32 gebaute Dinge; zusammen **100 Dinge** |
+
+Die Wunschliste des Auftrags ist ganz abgedeckt (Sitzen 13, Tische 9, Schlafen 2, Licht 8, Ofen & Küche 15, Regale 10, Pflanzen 12,
+Deko 9, Geräte 16, Draußen 6).
 
 ## Was erreichbar ist (3.12.2026, über den Proxy der Sitzung)
 
@@ -35,7 +38,8 @@ GGDINGE.bau('tagesbett', g => { … }, { schatten: false })   // THREE.Group ode
 GGDINGE.licht(g, true)                 // eine Lampe an oder aus (der leuchtende Teil, die Flamme)
 GGDINGE.platz('holzstuhl', 0, { x, y, z, az })   // wo man sitzt: { art, x, y, z, eye, yaw } in Gartenkoordinaten – für PLAY.sit
 GGDINGE.weg(g)                         // eine Kopie wieder entfernen
-GGDINGE.info('tagesbett')              // { tris, tex, meshes, mass } nach dem ersten Bauen
+GGDINGE.info('tagesbett')              // { tris, tex, meshes, leuchtet, mass } nach dem ersten Bauen
+GGDINGE.S                              // { geladen, gebaut, kopien, fehlt } – Zähler
 ```
 
 - **Die Gruppe** ist in Metern, der Ursprung in der Mitte der Standfläche, die Vorderseite nach **+y** – derselbe Rahmen wie ein Bau in
@@ -57,9 +61,16 @@ grobe Richtwerte 2026. `GGDATEN.pruefe()` nennt jeden Fehler der Daten (der Unit
 
 ## Modelle
 
-- **Neu, von Poly Haven (CC0):** 12 Modelle, zusammen 2,8 MB – Holzeimer, Holzbottich, runder Tisch, Holztisch, Tagesbett, Kissen,
-  Petroleumlampe, Hängelampe, Emailletopf, Schaukelstuhl, Gartenstuhl aus Kunststoff, Klapphocker. Jede Datei mit Name, Autor, Adresse,
-  Lizenz, Datum und Größe in `viz3/extra/garten-modelle/QUELLEN.md`.
+- **Neu, von Poly Haven (CC0):** 43 Modelle, zusammen 9,3 MB (96–501 KB je Datei). Schritt 1: Holzeimer, Holzbottich, runder Tisch,
+  Holztisch, Tagesbett, Kissen, Petroleumlampe, Hängelampe, Emailletopf, Schaukelstuhl, Gartenstuhl aus Kunststoff, Klapphocker.
+  Schritt 2: Bauernstuhl, Schemel, Picknicktisch, Blumenhocker, niedriger Tisch, Nachttisch, Sturmlaterne, Werkstattlampe, Kerzenleuchter,
+  Wasserkessel, Teeservice, Krug, Milchkanne, Holzteller, Schneidebrett, Gießkanne, Werkzeugkasten, Stehleiter, Stahlregal,
+  Fächerregal, kleines Regal, Anrichte, Truhe, Besen, Kehrblech, Tontopf, zwei Pflanzkästen, Bild, Gartenzwerg, Holzfass.
+  Jede Datei mit Name, Autor, Adresse, Lizenz, Datum, Größe und MD5 in `viz3/extra/garten-modelle/QUELLEN.md`.
+- **Angesehen und nicht genommen:** Gartenhandschuhe und Pflanzschaufel (Herstellername auf dem Bild), Wanduhr (Name auf dem
+  Zifferblatt), Bilderrahmen 01 (Schrift als Bild), Keramikvase (Strichcode-Aufkleber), Beil (eingeprägtes Zeichen, Aussehen einer
+  bekannten Marke), Steinfeuerstelle (gibt es im Katalog schon), Feuertonne (kein Laubenofen); Zementsack, Gasflasche, Ölfass gar nicht
+  erst geholt (Aufdruck). Gebaut statt geladen, was es bei Poly Haven nicht gibt oder nicht passt (Schritt 3).
 - **Aus dem Bestand der Seite** (schon in `MODELMAN`, ebenfalls Poly Haven CC0): Holzstuhl, Sessel, Bank, Hocker, Fußbank, Beistelltisch,
   Gartengarnitur, Laterne, Schale, Korb, Bücher, Klappkiste, Werkzeugkiste, Topfpflanze, Sukkulente, Vase, Spaten, Leiter,
   Gummistiefel, Gartenschlauch, Regentonne – nichts doppelt geladen.
@@ -69,8 +80,33 @@ grobe Richtwerte 2026. `GGDATEN.pruefe()` nennt jeden Fehler der Daten (der Unit
   `dist/models/<id>.glb.json`, `manifest.json` (`mm`, `credits_add`), `QUELLEN.md`, `modelle.json`.
   `python3 -I tools/garten/modelle_vorschau.py <Arbeitsordner> bild.jpg` zeichnet die geholten Modelle ohne Browser (kleiner
   Software-Renderer: von vorn und schräg, Bodenraster 10 cm, Achsen, 1-m-Stab) – zum Aussuchen und Ausrichten.
-- **Budget:** je Modell ≤ 700 KB (bisher 132–382 KB), ≤ 8 000 Dreiecke, zusammen ≤ 20 MB, höchstens 45 neue Modelle – der Unit-Test hält
-  es fest.
+- **Budget:** je Modell ≤ 700 KB, ≤ 8 000 Dreiecke, zusammen ≤ 20 MB, höchstens 45 neue Modelle – der Unit-Test hält es fest.
+
+## Gebaute Dinge (Schritt 3)
+
+Sauna: Saunabänke in zwei Stufen (1,90 m und 1,50 m; Latten mit gefasten Kanten auf Trägern, Blende, Rückenlehne, Kopfstütze),
+Saunaofen (Mantel aus Schwarzstahl, Korb mit echten Steinen, Schutzgeländer aus Holz, Tür mit Glutfenster), Saunakübel aus Holz mit
+Kupferbändern und Kelle, Sanduhr, Thermometer und Hygrometer mit Zifferblatt, Hakenleiste mit Handtüchern, Saunalampe mit Holzschirm.
+Laube und Küche: kleiner Holzofen aus Guss mit Rohr, Kiste mit Brennholz, zwei Emaillebecher, Lichterkette (16 Birnen), Regal mit Vorräten
+(Eingemachtes, Emaille, Bücher, Töpfe, Saatgut, Äpfel, Sack), Flickenteppich mit Fransen, karierter Vorhang an Stange mit Ringen.
+Schuppen und Glashaus: Pflanztisch mit Aufsatz (Zinkwanne mit Erde, Töpfe, Schaufel, Sack), Rechen, Hacke, Schubkarre, Zinkeimer;
+Zitronen-, Oliven-, Lorbeerbäumchen und Feige im Tonkübel, Tomate am Spiralstab, Kräutertöpfe, Geranien im Kasten.
+Draußen: Sonnenschirm 2,70 m, Hängematte im Gestell, Feuerschale mit Holz und Glut, Kugelgrill, Liegestuhl.
+
+- **Beschrieben in den Daten, gezeichnet hier:** jedes gebaute Ding ist eine Liste von Teilen in `gg_dinge_daten.js` (`GGDATEN.teile(id)`:
+  Brett mit gefasten Kanten, Latte zwischen zwei Punkten, Drehteil, Rohr, Ring, Kugel, Stein, Tuch, Blätter, Prisma, Scheibe) – rein,
+  ohne three.js. `GGDATEN.geo({ THREE, RoundedBoxGeometry }, teil)` macht daraus Geometrie; dieselbe Funktion benutzen die Seite, der
+  Unit-Test und das Vorschau-Werkzeug. Ein Ding sieht jedes Mal gleich aus (eigener Zufall je Ding).
+- **Materialien:** Holz, Stahl, Stein, Stoff aus den Fotomaterialien der Seite (`MAT.larch`, `oak`, `kvh`, `blacksteel`, `logs`, `stone`,
+  das Saunaholz `GB3D.mat('liner')`, `KM.rag`, `KM.curtainRed`, `KM.glassJar`); fünf Bilder zeichnet `gg_dinge.js` beim ersten Gebrauch
+  (zwei Zifferblätter, Streifen der Hängematte und des Liegestuhls, Frottee); **alle einfarbigen Teile in der Palette** des Garten-Kits
+  (`PAL`, wie die Möbel der Gartenbauten) – so ist ein gebautes Ding 2–6 Meshes und braucht kein eigenes Shader-Programm.
+  Glut und Birnen leuchten mit `licht(g, true)`, Flammen der Feuerschale sind nur dann sichtbar.
+- **Größen:** die Maße der Daten sind aus den Teilen gemessen (Unit-Test: auf 2 cm bzw. 3 % genau, Fuß auf z = 0, höchstens 8 000
+  Dreiecke und 6 Meshes). 196–6 752 Dreiecke je Ding (Regal mit Vorräten am meisten). Gebaut wird beim ersten `bau()` sofort,
+  4–100 ms je Ding auf dem Rechner der Sitzung (Node).
+- **Vorschau ohne Browser:** `python3 -I tools/garten/modelle_vorschau.py <Arbeitsordner> bild.jpg --gebaut [id …]` – jedes gebaute Ding
+  von vorn und schräg, mit gemessener Größe gegen die Daten.
 
 ## In den Build
 
@@ -89,12 +125,14 @@ selbst ein und kopiert `dist/models/*.glb.json` nach `viz3/dist/models/`. **Kein
 ## Testen
 
 - `node --test viz3/test/unit/garten_modelle.test.mjs` (in `tools/check.sh`): Daten vollständig; jedes Modell hat seine Datei; Größe,
-  Dreiecke, Bilder, Format und Lizenz-Nachweis jedes gelieferten Modells; die Maße der Daten stimmen mit dem Modell; Gruppen, Filter.
+  Dreiecke, Bilder, Format und Lizenz-Nachweis jedes gelieferten Modells; die Maße der Daten stimmen mit dem Modell; Gruppen, Filter;
+  jedes gebaute Ding: Teile endlich, Stoffe bekannt, Maße, Fuß auf z = 0, Dreiecke, Meshes, gleich bei jedem Bauen.
 - `bash tools/browser_lock.sh python3 viz3/test/run.py --port 9075 --serve garten_modelle` (80 s; `viz3/extra/garten-modelle/tests.txt`):
-  nichts vor dem ersten `bau()`; jedes Ding lädt ohne Fehler, steht auf der Mitte seiner Standfläche in der Größe der Daten; Dreiecke,
-  Bilder, Meshes je Ding; Kopien teilen Geometrie; Lampen an und aus; Sitzplatz in Gartenkoordinaten; danach nichts mehr in der Szene;
-  Texturen je Shader. Bilder: `out/garten_modelle/kontaktbogen_<n>.jpg` (je 24 Dinge auf einem Podest mit 10-cm-Raster neben einer
-  1,75-m-Figur, von vorn rechts) und `d_<id>.jpg` einzeln. `…garten_modelle:holzstuhl,bank` rechnet nur diese.
+  nichts vor dem ersten `bau()`; jedes Ding lädt oder baut sich ohne Fehler, steht auf der Mitte seiner Standfläche in der Größe der
+  Daten; Dreiecke, Bilder, Meshes je Ding; Kopien teilen Geometrie; Lampen, Öfen, Feuer an und aus; Sitzplatz in Gartenkoordinaten;
+  danach nichts mehr in der Szene; Texturen je Shader. Bilder: `out/garten_modelle/kontaktbogen_<n>.jpg` (je 24 Bilder, auf einem
+  Podest mit 10-cm-Raster neben einer 1,75-m-Figur, von vorn rechts; **in der Seite gezeichnet, ohne Pillow** – auf GitHub Actions gibt es
+  kein PIL) und `d_<id>.jpg` einzeln, was brennt auch an (`d_<id>_an.jpg`). `…garten_modelle:holzstuhl,bank` rechnet nur diese.
 
 ## Entscheidungen
 
@@ -107,11 +145,18 @@ selbst ein und kopiert `dist/models/*.glb.json` nach `viz3/dist/models/`. **Kein
 - **Lampen:** der leuchtende Teil bekommt ein eigenes Material, dunkel bis `licht(g, true)`; die Flamme der Petroleumlampe ist nur an
   sichtbar. Licht in den Raum bringt, wer das Ding setzt (geliehenes Licht – keine neuen Punktlichter von hier).
 - **Kein Ofen von Poly Haven:** `barrel_stove` ist eine verrostete Feuertonne, kein Laubenofen – der kleine Holzofen wird gebaut (Schritt 3).
-- Marken und Logos: Modelle mit Aufdruck (Zementsack, Gasflasche, Ölfass) wurden nicht genommen.
+- Marken und Logos: Modelle mit Aufdruck, Herstellernamen oder Strichcode wurden nicht genommen (Liste oben).
+- **Gebautes wird nicht geladen:** es entsteht beim ersten `bau()` aus den Daten (kein Abruf, keine Datei); was dabei schiefgeht, gibt
+  `null` und zählt in `S.fehlt` – nie ein Fehler nach außen.
+- **Mitte:** auch ein gebautes Ding wird auf die Mitte seiner Standfläche gesetzt (wie jedes Modell); ungleiche Dinge (Saunakübel mit
+  Kelle) verschieben sich dabei um wenige Zentimeter.
+- Der Flickenteppich nimmt `KM.rag` – wechselt der Bungalow seinen Stil, wechseln seine Farben mit.
 
 ## Offen
 
-- Schritt 2 und 3 (oben). Vorschaubilder je Ding für die Bibliothek (aus dem Kontaktbogen-Test) – folgt.
+- Vorschaubilder je Ding für die Bibliothek (`bild` der Karten; aus den Bildern des Tests oder als kleines SVG) – noch nicht gemacht.
+- Die Fronten von Stehleiter (`dreh` 270), Fächerregal und Picknicktisch (`dreh` 90) und die Maße von Axt, Ukulele, Besen (lehnen) sind
+  erst im Browser-Test von Schritt 2 und 3 zu sehen (siehe Stand des Tests unten in „Für den Lead“).
 - KTX2: die Bilder der neuen Modelle kommen als WebP; sobald der Workflow `texturen-ktx2.yml` läuft, bekommen sie wie die anderen
   GPU-komprimierte Fassungen (nichts zu ändern).
 
@@ -123,21 +168,32 @@ selbst ein und kopiert `dist/models/*.glb.json` nach `viz3/dist/models/`. **Kein
 - **Quellen und Lizenzen:** die Zeile kommt über `credits_add` von selbst in die Seite. Wer sie lieber in `buildlib/credits.py` hat:
   `'Garten gestalten – Möbel und Kleinteile der Bibliothek: Poly Haven, CC0 (Liste: viz3/extra/garten-modelle/QUELLEN.md)'`
   (dann `credits_add` aus `viz3/extra/garten-modelle/manifest.json` nehmen – das Werkzeug schreibt es neu, siehe `listen()`).
-- **Regale der Bibliothek** (Vorschlag für `gg_bibliothek.js` oder als Block in einem Modul des Rahmens; `raum` = Typ des Baus, in dem
-  man steht, sonst `null`):
+- **Regal der Bibliothek** (ein Regal „Einrichtung“, die Arten als kleine Überschriften; `raum()` = Typ des Baus, der gerade
+  eingerichtet wird, sonst `null` – dann alles):
 
   ```js
   (window.GGQ = window.GGQ || []).push(GG => {
-    GGDINGE.kat.forEach(([kat, name], i) =>
-      GG.bibliothek.regal({
-        id: 'ding-' + kat,
-        name,
-        order: 200 + i,
-        art: 'moebel',
-        eintraege: () => GGDINGE.nach(kat, raum()).map(d => ({ id: d.id, name: d.name, zeile: GGDINGE.zeile(d), text: d.text })),
-      })
-    );
+    const ORT = { laube: 'Laube', sauna: 'Sauna', schuppen: 'Schuppen', glas: 'Glashaus', draussen: 'draußen' };
+    const KAT = new Map(GGDINGE.kat);
+    GG.bibliothek.regal({
+      id: 'dinge',
+      name: 'Einrichtung',
+      order: 200,
+      art: 'moebel',
+      eintraege: () =>
+        GGDINGE.nach(null, raum()).map(d => ({
+          id: d.id,
+          name: d.name,
+          zeile: GGDINGE.zeile(d),
+          text: d.text,
+          gruppe: KAT.get(d.kat),
+          such: [KAT.get(d.kat), ...d.passt.map(o => ORT[o])].join(' '),
+          sel: ['moebel', d.id],
+        })),
+    });
   });
   ```
+  (Mehrere Regale statt eines: `GGDINGE.kat.forEach(([kat, name], i) => GG.bibliothek.regal({ id: 'ding-' + kat, name, order: 200 + i, …
+  eintraege: () => GGDINGE.nach(kat, raum()).map(…) }))`.)
 - **Setzen** (Stufe C): `GGDINGE.bau(id, g => { g.position.copy(V(x, y, z)); g.rotation.y = (-(az - 90) * Math.PI) / 180; scene.add(g); })`,
   entfernen mit `GGDINGE.weg(g)`; Kollision und Sitzplätze aus `d.mass` und `GGDINGE.platz(…)`.
