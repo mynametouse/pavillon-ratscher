@@ -1364,7 +1364,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     U.bar.hidden = false;
     document.body.dataset.gbmodus = '1';
     setKat(U.kat);
-    view('plan');
+    view(U.kat === 'pavillon' ? '3d' : 'plan'); // feat/modus: the garden mode begins with the pavilion
     recheck();
     render();
     const b = $('gbaubtn');

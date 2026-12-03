@@ -9,7 +9,7 @@
 #gbbar button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 #gbbar>button{border:1px solid var(--line);border-radius:999px}
 #gbbar .gb-x{background:var(--plate)}
-body[data-gbkat="bauten"] #gplan{display:none!important}
+body[data-gbkat="bauten"] #gplan,body[data-gbkat="pavillon"] #gplan{display:none!important}
 #gbau{position:absolute;z-index:5;top:112px;right:max(12px,env(safe-area-inset-right,0px));width:min(390px,calc(100% - 24px));max-height:calc(100% - 190px);display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 34px rgba(0,0,0,.3);font:400 13.5px/1.4 var(--f-body);overflow:hidden}
 #gbau[hidden]{display:none}
 #gbau>*{flex:none}

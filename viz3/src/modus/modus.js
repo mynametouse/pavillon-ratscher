@@ -18,7 +18,7 @@ import { $, QS } from '../core/head.js';
 import { SAVE } from '../core/save.js';
 import { KERN } from '../core/kern.js';
 import { LOAD, markDirty } from '../core/assets.js';
-import { P } from '../game/walkable.js';
+import { P, PHASE, setPhase } from '../game/walkable.js';
 import { go } from '../game/player.js';
 import { HUD } from '../game/hud.js';
 import { toast } from '../audio/audio.js';
@@ -60,8 +60,16 @@ export const MODUS = (() => {
       text: 'Den Pavillon in der Mitte wachsen lassen, Lauben, Sauna, Beete, Teich und Bäume setzen – mit Berater, Holzliste und Kosten.',
       big: true,
       run: () => {
+        W.GBAU.setKat('pavillon'); // first the tab, then the mode: it begins in 3D at the pavilion, not in the plan view
+        // the pavilion stands finished (the open world shows today's garage); „Heute“ in the tab goes back
+        if (!PHASE && W.GBPAV) {
+          setPhase(W.GBPAV.sections().slice(-1)[0][1]);
+          setTimeout(
+            () => toast('Der Pavillon fertig – im Reiter „Pavillon“ wächst er von „Heute“ bis „Fertig“.', 5000),
+            700
+          );
+        }
         W.GBAU.enter();
-        W.GBAU.setKat('pavillon');
       },
       on: () => !!(W.GBAU && W.GBAU.on),
       stop: () => {

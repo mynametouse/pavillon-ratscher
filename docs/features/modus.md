@@ -27,7 +27,8 @@ weiteren Modi.
 
   Einstellungen und Hilfe gibt es überall. Die Modi stehen nicht mehr unter „Szenen“; die Knöpfe „Garten & Bau planen“ und
   „Garten planen“ in Gestalten sind weg (das ist jetzt der Modus).
-- **Garten & Pavillon planen** beginnt im neuen Reiter **Pavillon** (Leiste: Pavillon | Bauten | Pflanzen): Bauphase mit Regler,
+- **Garten & Pavillon planen** beginnt in der 3D-Ansicht am fertigen Pavillon (stand er auf „Heute“, steht er jetzt fertig – eine
+  Meldung sagt es), im neuen Reiter **Pavillon** (Leiste: Pavillon | Bauten | Pflanzen): Bauphase mit Regler,
   ◀ ▶ und Bauabschnitten (Heute, Vorbereitung, Sockel, Erdgeschoss … Fertig), Kosten bis hierher und gesamt, „Bauweise, Material
   und Kosten dieser Phase“; Variante Leiter oder Turm; Fassade, Einrichtung, Gartengebäude einrichten (ihre Fenster treten an die
   Stelle des Planungsfensters und geben es beim Schließen zurück); Hineinschauen (Vor der Tür, Bibliothek, Arbeitsraum, Lounge,
