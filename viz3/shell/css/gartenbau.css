@@ -117,3 +117,8 @@ body[data-gbmodus="1"] .hint{display:none}
 /* feat/modus: in the garden mode the bar is the way – no „Losgehen/Draufsicht“, no second phase slider (it is in the tab „Pavillon“) */
 body[data-gbmodus="1"] #orbithud .ohb,body[data-gbmodus="1"] .phases[data-phase-ui]{display:none!important}
 #gbau[data-kat="pavillon"] .gb-tabs,#gbau[data-kat="pavillon"] .gb-entw{display:none}
+/* Garten gestalten, step 0 (V20k): in the garden mode nothing of the game stays on screen – the old page header, the task card, the notices
+   of the discoverer's book, the data views, the place name, the old plan view's bar, the game's hotbar, the neighbours' subtitles, the
+   model's phase bar, the game's buttons except the clock and the menu */
+body[data-gbmodus="1"] header.top,body[data-gbmodus="1"] #qtrack,body[data-gbmodus="1"] #winote,body[data-gbmodus="1"] #widaten,body[data-gbmodus="1"] #ortinfo,body[data-gbmodus="1"] .ov.where,body[data-gbmodus="1"] #sitebar,body[data-gbmodus="1"] #hotbar,body[data-gbmodus="1"] #npcsub,body[data-gbmodus="1"] #orbithud,body[data-gbmodus="1"] #hudtr>:not(#menubtn):not(#clockbtn){display:none!important}
+body[data-gbmodus="1"] #gbau{top:60px;max-height:calc(100% - 136px)}
