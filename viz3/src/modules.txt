@@ -186,6 +186,7 @@ gg/gg_aufbau.js             # feat/garten-aufbau a planned thing shown up to a b
 gbau/gb_innen.js            # feat/garten-innen the furnishing as data: sets laid out for the room, rules, use points; registers with GBBAU – pure (GBINNEN)
 gg/gg_innen.js              # feat/garten-innen the things in the buildings in 3D, loaded when near or chosen (GGINNEN)
 gg/gg_nutzen.js             # feat/garten-innen using them: sit, lie, lamps with the shared garden light (GGNUTZEN)
+gg/gg_einrichten.js         # feat/garten-innen furnishing in the mode: properties, the shelf „Einrichtung“, setting and choosing from above and on foot (GGEINR)
 # feat/welt-dinge: what the aerial photo shows besides buildings, in 3D (after the village, the vehicles and the villagers' cars; before the traffic)
 dinge/dinge_modelle.js      # feat/welt-dinge models: parked cars of five body types without a brand, trailers, pools, bales, woodpiles …; one material, warm programs (DMOD)
 dinge/dinge_zeit.js         # feat/welt-dinge when a parking place has a car: shares by kind, weekday and hour, a place's habit – pure (DZEIT)
