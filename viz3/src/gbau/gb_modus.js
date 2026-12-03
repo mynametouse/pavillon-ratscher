@@ -261,6 +261,13 @@ export const GBAU = (() => {
         });
     }
   }
+  // another construction phase, another garden of today (GPLAN.site()): the adviser looks again
+  KERN.on('phase', () => {
+    if (!ST.items.length) return;
+    recheck();
+    if (U.on) render();
+    redraw();
+  });
   function changed(o = {}) {
     for (const id of [...U.built.keys()]) if (!item(id)) U.built.delete(id);
     GB3D.sync(ST.items);
