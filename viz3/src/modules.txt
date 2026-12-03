@@ -181,6 +181,8 @@ gg/gg_aufbau.js             # feat/garten-aufbau a planned thing shown up to a b
 # feat/garten-masse: measures of planned things – distances, snapping, handles, the measuring tape
 gbau/gb_masse.js            # feat/garten-masse distances with their end points, snapping while moving and turning, the handles' arithmetic, the tape – pure (GBMASSE)
 gg/gg_masse.js              # feat/garten-masse the chosen thing's distances and handles in the plan, guide lines, the measuring tape in every view (GGMASSE)
+# feat/garten-bilder
+gbau/gb_bilder.js           # feat/garten-bilder a picture for every entry of the library: the index on demand, GBBILD.url(art, id) (GBBILD)
 # Garten gestalten (Falko, 3.12.2026): the workplace of the garden mode – the helpers' modules register through window.GGQ, never by import
 gg/gg_rahmen.js             # Garten gestalten: bar, views, one undo, drafts, keys, the contract for the other modules (GG)
 gg/gg_bibliothek.js         # Garten gestalten: the library – shelves, search, cards; arms what is set next (GG.bibliothek)
