@@ -7,11 +7,13 @@
 #   rasten  the 3-m line while dragging in the plan (with the lead's hook in gb_modus.js – stood in for here until it is merged),
 #           guide lines, the angle
 #   messen  plan: point after point, legs, the sum, corners and the foot of the perpendicular catch; bird's view; on foot the tape (E)
-#   rahmen  the frame's contract (GGQ): the tool switch, the keys, the frame's selection – with a stand-in for GG
+#   gg      with the real frame (gg/gg_rahmen.js, page loaded with ?modus=garten&gg=1 – runs alone): the tool „Messen“, the keys handed
+#           over, the hint line, the frame's selection, a handle drag as one step of its history, no label under a panel; bird's view, on foot
 #   kosten  what the per-frame callback costs in the three views
 #   ende    after „Beenden“ nothing is left
 # Pictures in out/garten_masse/ (page pictures *.png).
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9073 --serve garten_masse          (some: garten_masse:masse+griffe)
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9073 --serve garten_masse          (some: garten_masse:masse+griffe;
+#   the frame: garten_masse:gg)
 import sys, os, time, json, math, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -25,7 +27,9 @@ de = lambda v, n=1: f'{v:.{n}f}'.replace('.', ',')
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='mittel')
-    lib.boot(pg, port)
+    # the section gg needs the page with the frame (?gg; under a test it is off without it) – it runs alone
+    GGM = 'gg' in only
+    lib.boot(pg, port, '?modus=garten&gg=1' if GGM else '')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -134,6 +138,10 @@ with lib.browser() as b:
           const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(k)); await img.decode(); g.drawImage(img, 0, 0, W, H); }
         return c.toDataURL('image/jpeg', 0.9); },
       leer() { GBAU.state.items.slice().forEach(i => GBAU.remove(i.id)); },
+      // the labels that lie under a panel of the workplace (or of the old windows)
+      unter(root) { const R = [...document.querySelectorAll('#ggtop,#ggbib,#ggeig,#ggwerk,#gghin,#gghebel,#ggpop,#gbau,#gbbar,#gplan')].filter(e => !e.hidden && getComputedStyle(e).display !== 'none')
+          .map(e => e.getBoundingClientRect()).filter(r => r.width > 4 && r.height > 4);
+        return TM.pills(root).filter(p => R.some(r => p.r[0] < r.right - 1 && p.r[2] > r.left + 1 && p.r[1] < r.bottom - 1 && p.r[3] > r.top + 1)).map(p => p.t); },
     }""")
 
     def modus():
@@ -509,25 +517,137 @@ with lib.browser() as b:
         E("GBAU.view('plan')")
         steps(4)
 
-    def rahmen():
+    def raf(n=2):
+        for _ in range(n):
+            E("new Promise(r => requestAnimationFrame(() => r()))")
+
+    def gg():
+        # the real frame (gg/gg_rahmen.js – the page was loaded with ?modus=garten&gg=1): the tool, the keys, the hint line, its selection,
+        # its one history, its panels
+        steps(6)
+        raf()
+        st = J("({ on: !!(window.GG && GG.on), gb: GBAU.on, body: document.body.dataset.gg })")
+        ck('the frame is on with the mode (?gg)', st['on'] and st['gb'] and st['body'] == '1', json.dumps(st))
+        pg.click('#gghebel [data-v=plan]')
+        steps(4)
+        raf()
         modus()
+        raf()
         o = J("TM.ort('laube', 90, 6, 3, 12)")
+        E(f"TM.zeig({o[0]} + 2, {o[1]}, 30)")
+        steps(2)
+        raf()
+        chip = "document.querySelector('#ggwerk [data-w=messen]')"
+        w0 = J(f"{chip} && [{chip}.textContent, {chip}.getAttribute('aria-pressed')]")
+        pg.click('#ggwerk [data-w=messen]')
+        raf()
+        hin = "(document.getElementById('gghin').hidden ? '' : document.getElementById('gghin').textContent)"
+        w1 = J(f"[GGMASSE.misst, {chip}.getAttribute('aria-pressed'), {hin}]")
+        ck('the frame shows the tool „Messen“ in the plan; a click on it switches measuring on and the hint line says how',
+           w0 == ['Messen', 'false'] and w1[0] and w1[1] == 'true' and w1[2].startswith('Messen:'), json.dumps([w0, w1], ensure_ascii=False))
+        sel0 = J("GG.sel")
+        pg.keyboard.down('Alt')
+        for q in ([o[0], o[1]], [o[0] + 4, o[1]]):
+            pg.mouse.click(*J(f"TM.px({q[0]}, {q[1]})"))
+            time.sleep(0.25)
+        pg.keyboard.up('Alt')
+        M = J("GGMASSE.messung()")
+        pg.keyboard.press('Enter')
+        raf()
+        f1 = J("GGMASSE.messung().fest")
+        pg.keyboard.press('Escape')
+        raf()
+        e1 = J(f"[GGMASSE.misst, {chip}.getAttribute('aria-pressed'), {hin}]")
+        pg.keyboard.press('m')
+        raf()
+        m1 = E("GGMASSE.misst")
+        pg.keyboard.press('m')
+        raf()
+        m2 = J(f"[GGMASSE.misst, {hin}]")
+        ck('with the frame: a click in the plan is a point of the tape (nothing chosen), 4 m; Enter keeps the line, Esc ends measuring and clears the hint; M on and off',
+           len(M['punkte']) == 2 and abs(M['teile'][0] - 4) < 0.1 and J("GG.sel") == sel0 and f1 and e1 == [False, 'false', ''] and m1 and m2 == [False, ''],
+           json.dumps([M, f1, e1, m1, m2], ensure_ascii=False)[:600])
+        # a thing chosen with a click: its labels and handles; no label under a panel of the workplace
         a = E(f"GBAU.add('laube', {o[0]}, {o[1]}, {{ az: 90 }})")
-        E(f"GBAU.select(0); TM.zeig({o[0]} + 3, {o[1]}, 30)")
-        # a stand-in for the frame: what gg_masse.js asks of it through GGQ
-        r = J(f"""(() => {{ const G = window.TG = {{ on: true, sel: null, w: [], t: [], hin: [], neu: 0, werkzeug: o => G.w.push(o), taste: (k, f, o) => G.t.push({{ k, f, o: o || {{}} }}), hinweis: t => G.hin.push(t), neu() {{}} }};
-          window.GG = G; for (const f of window.GGQ || []) f(G);
-          const w = G.w.find(x => x.id === 'messen'), key = k => G.t.find(x => x.k === k), out = {{ w: w && [w.name, w.order, w.an(), w.ansichten], keys: G.t.map(x => x.k) }};
-          // the frame's selection counts where the frame runs
-          TM.neu(); out.none = TM.n('.gg-masse-p'); G.sel = {{ art: 'bau', id: {a} }}; TM.neu(); out.sel = TM.n('.gg-masse-p'); out.griffe = TM.n('.gg-masse-g');
-          G.sel = {{ art: 'pflanze', id: 0 }}; TM.neu(); out.pfl = TM.n('.gg-masse-p'); G.sel = null;
-          w.schalte(true); out.an = [w.an(), GGMASSE.misst, G.hin.length, G.hin[0]]; out.esc = [key('Escape').o.wenn(), key('Escape').f(), GGMASSE.misst];
-          out.aus = [w.an(), GGMASSE.misst, G.hin[G.hin.length - 1]]; out.wenn = key('Escape').o.wenn(); key('m').f(); out.m = GGMASSE.misst; w.schalte(false);
-          G.on = false; delete window.GG; return out; }})()""")
-        ck('the frame (a stand-in): the tool „Messen“ registered through GGQ switches measuring, the keys M, Esc, Enter and E are handed over, the hint line is told and cleared; the frame\'s selection shows the labels and handles',
-           r['w'] == ['Messen', 10, False, ['plan', 'vogel', 'fuss']] and sorted(r['keys']) == ['Enter', 'Escape', 'e', 'm'] and r['none'] == 0 and r['sel'] >= 2 and r['griffe'] == 8 and r['pfl'] == 0
-           and r['an'][:3] == [True, True, 1] and r['an'][3].startswith('Messen:') and r['esc'] == [True, True, False] and r['aus'][:2] == [False, False] and r['aus'][2] is None
-           and r['wenn'] is False and r['m'] is True, json.dumps(r, ensure_ascii=False)[:700])
+        E("GBAU.select(0)")
+        steps(2)
+        raf()
+        c = J(f"TM.px({o[0]}, {o[1]})")
+        pg.mouse.click(c[0], c[1])
+        time.sleep(0.2)
+        steps(2)
+        raf()
+        E("TM.neu()")
+        s1 = J("({ sel: GG.sel, n: TM.n('.gg-masse-g'), L: TM.pills().map(p => [p.t, p.seen]), unter: TM.unter(), eig: !document.getElementById('ggeig').hidden })")
+        ck('a thing chosen in the frame: its labels (seen, none under a panel of the workplace) and its eight handles',
+           s1['sel'] == {'art': 'bau', 'id': a} and s1['n'] == 8 and len(s1['L']) >= 2 and all(l[1] for l in s1['L']) and s1['unter'] == [], json.dumps(s1, ensure_ascii=False))
+        bild('gg_a_plan')
+        # a handle dragged 1 m: one step of the frame's history – „Rückgängig“ once gives size and place of before, „Wiederholen“ the new
+        E("window.TMS = 0; window.TMG = 0; KERN.on('gbau:schritt', () => window.TMS++); KERN.on('gbau:geaendert', () => window.TMG++); 0")
+        cur = f"[GBAU.built(TM.it({a})).o.w, TM.it({a}).x, TM.it({a}).y]"
+        v0 = J(cur)
+        hp = J(f"TM.griff({a}, 1, 0)")
+
+        def held():
+            r = J("TM.unter()")
+            bild('gg_b_griff')
+            return r
+        un = drag(J(f"TM.px({hp[0]}, {hp[1]})"), J(f"TM.px({hp[0]} + 1.0, {hp[1]})"), 10, 0.04, held)
+        steps(3)
+        raf()
+        v1 = J(cur)
+        ev = J("[window.TMS, window.TMG]")
+        pg.click('#ggtop [data-gg=undo]')
+        steps(2)
+        raf()
+        v2 = J(cur)
+        pg.click('#ggtop [data-gg=redo]')
+        steps(2)
+        raf()
+        v3 = J(cur)
+        ck('with the frame a handle drag is one step of its one history: „Rückgängig“ once gives size and place of before, „Wiederholen“ the new; no label under a panel while dragging',
+           abs(v1[0] - v0[0] - 1) < 1e-9 and ev == [1, 1] and v2 == v0 and v3 == v1 and un == [], json.dumps([v0, v1, ev, v2, v3, un]))
+        # Esc while a handle is held goes to us (the frame's keys hand it over): the drag is given up, the thing stays chosen
+        hp = J(f"TM.griff({a}, 1, 0)")
+
+        def held2():
+            r = E("GGMASSE.zieht")
+            pg.keyboard.press('Escape')
+            time.sleep(0.2)
+            return r
+        z = drag(J(f"TM.px({hp[0]}, {hp[1]})"), J(f"TM.px({hp[0]} + 2.0, {hp[1]})"), 8, 0.04, held2)
+        steps(2)
+        raf()
+        v4 = J(f"[{cur}, GG.sel, GGMASSE.zieht]")
+        ck('Esc while a handle is held (through the frame\'s keys): the drag is given up, the thing stays chosen',
+           z and v4[0] == v3 and v4[1] == {'art': 'bau', 'id': a} and not v4[2], json.dumps([z, v4]))
+        # the bird's view: the chosen thing's labels over the picture, none under a panel; the tool is there too
+        pg.click('#gghebel [data-v=vogel]')
+        steps(6)
+        raf()
+        E("GAME.shot()")
+        steps(2)
+        s2 = J(f"({{ v: GG.ansichtNow(), L: TM.pills('#ggmasse').map(p => [p.t, p.seen]), unter: TM.unter('#ggmasse'), chip: !!{chip} }})")
+        ck('the bird\'s view in the frame: the chosen thing\'s labels lie over the picture, seen and under no panel; the tool „Messen“ is there',
+           s2['v'] == 'vogel' and len(s2['L']) >= 1 and all(l[1] for l in s2['L']) and s2['unter'] == [] and s2['chip'], json.dumps(s2, ensure_ascii=False))
+        bild('gg_c_vogel')
+        # on foot: M, then E lays the tape where one looks (the frame hands E over while measuring); the hint is the tape's
+        pg.click('#gghebel [data-v=fuss]')
+        steps(6)
+        raf()
+        pg.keyboard.press('m')
+        raf()
+        f0 = J(f"[GGMASSE.misst, {hin}, GG.ansichtNow()]")
+        pg.keyboard.press('e')
+        time.sleep(0.25)
+        steps(2)
+        f2 = J("GGMASSE.messung()")
+        pg.keyboard.press('m')
+        raf()
+        ck('on foot in the frame: M measures (the hint speaks of the tape), E lays its start, M ends',
+           f0[0] and f0[1].startswith('Maßband:') and f0[2] == 'fuss' and f2 and len(f2['punkte']) == 1 and not E("GGMASSE.misst"), json.dumps([f0, f2], ensure_ascii=False))
+        pg.click('#gghebel [data-v=plan]')
+        steps(4)
         E("TM.leer()")
 
     def kosten():
@@ -580,12 +700,14 @@ with lib.browser() as b:
            st == {'on': False, 'misst': False, 'svg': 0, 'lage': False, 'tick': False, 'act': False, 'cur': '', 'body': '', 'n': 1}, json.dumps(st))
         E("TM.leer()")
 
-    run('masse', masse)
-    run('griffe', griffe)
-    run('rasten', rasten)
-    run('messen', messen)
-    run('rahmen', rahmen)
-    run('kosten', kosten)
-    run('ende', ende)
+    if GGM:
+        run('gg', gg)
+    else:
+        run('masse', masse)
+        run('griffe', griffe)
+        run('rasten', rasten)
+        run('messen', messen)
+        run('kosten', kosten)
+        run('ende', ende)
     ck.errors(errs)
 ck.done()

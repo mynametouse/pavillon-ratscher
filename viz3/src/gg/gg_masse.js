@@ -44,6 +44,7 @@ export const GGMASSE = (() => {
     fehler: 0,
     modus: '',
     ding: '',
+    hin: '',
   };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const f1 = v => v.toFixed(1);
@@ -311,7 +312,9 @@ export const GGMASSE = (() => {
     tafelT = t;
     const r0 = stage.getBoundingClientRect();
     TAFELN = [];
-    for (const el of document.querySelectorAll('#ggtop,#ggbib,#ggeig,#ggwerk,#gghin,#gghebel,#gbau,#gbbar,#gplan')) {
+    for (const el of document.querySelectorAll(
+      '#ggtop,#ggbib,#ggeig,#ggwerk,#gghin,#gghebel,#ggpop,#gbau,#gbbar,#gplan'
+    )) {
       const r = el.getBoundingClientRect();
       if (
         r.width > 4 &&
@@ -635,6 +638,7 @@ export const GGMASSE = (() => {
   };
   function sag(t) {
     const G = S.gg;
+    S.hin = t;
     if (G && G.on && G.hinweis) G.hinweis(t);
     else if (t) toast(t, 5200);
   }
@@ -672,6 +676,7 @@ export const GGMASSE = (() => {
     } else {
       S.mess = null;
       KERN.unact('ggmasse:band');
+      S.hin = '';
       if (S.gg && S.gg.on && S.gg.hinweis) S.gg.hinweis(null);
     }
     document.body.dataset.ggmessen = an ? '1' : '';
@@ -862,6 +867,9 @@ export const GGMASSE = (() => {
         S.hover = null;
         if (S.mess) S.mess.frei = null;
         stage.style.cursor = S.mess && P.mode !== 'walk' ? 'crosshair' : '';
+        // the hint for this view (on foot the tape is laid where one looks)
+        const t = P.mode === 'walk' ? HINWEIS.fuss : HINWEIS.oben;
+        if (S.mess && t !== S.hin) sag(t);
         S.neu = true;
       }
       if (P.mode === 'top') {
@@ -1012,6 +1020,7 @@ export const GGMASSE = (() => {
   function start() {
     if (S.on) return;
     S.on = true;
+    S.modus = P.mode;
     const hoer = (ziel, typ, fn, o) => {
       ziel.addEventListener(typ, fn, o);
       AB.push(() => ziel.removeEventListener(typ, fn, o));
