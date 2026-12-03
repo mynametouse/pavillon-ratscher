@@ -11,7 +11,18 @@ Auftrag: `docs/plans/auftraege/garten-ideen.md`, gemeinsamer Teil `garten-gemein
 |---|---|---|
 | 1 | Standort heute (`site0`) als Fixture, Ideen-Geber für Wellness und Selbstversorger, Skizze, Tests | fertig (63ae85c) – Browser-Test bei GitHub: 12 von 13 (die Fixture zählte ein Ding von heute mehr; der Vergleich hat jetzt Toleranz) |
 | 2 | alle sechs Themen und Mischungen, zehn ausgesuchte Gärten, Skizzen quer für die Karten | fertig (9c00c3b) |
-| 3 | Regal „Ideen“ in der Bibliothek des Rahmens, Wunsch in Worten (Stichwörter; mit Schlüssel die KI), „Noch eine“ | fertig; bei GitHub `garten_ideen` grün, `garten_ideen_regal` 11 von 12 (die Erwartung beim Klick auf eine Karte war im Test falsch – korrigiert) |
+| 3 | Regal „Ideen“ in der Bibliothek des Rahmens, Wunsch in Worten (Stichwörter; mit Schlüssel die KI), „Noch eine“ | fertig; bei GitHub (Lauf 47135061780, Stand e208a5e) `garten_ideen` grün, `garten_ideen_regal` 11 von 12 (die Erwartung beim Klick auf eine Karte war im Test falsch – korrigiert, noch nicht wieder gelaufen) |
+
+Abschluss 3.12. abends (Falko hört für heute auf):
+
+- **Fertig**: alle drei Schritte des Auftrags; `origin/kern/garten` (Kandidat V20m) ist hineingeführt, `tools/check.sh` darauf grün
+  (501 Unit-Tests, davon 17 hier: sechs Themen × 30 Gärten, Mischungen, die zehn ausgesuchten, Stichwörter, KI-Antworten).
+- **Halb fertig**: der Browser-Test `garten_ideen_regal` ist nach der Korrektur der letzten Erwartung und nach dem Merge von V20m nicht
+  wieder gelaufen (letzter Push mit `[skip ci]`); mit echtem KI-Schlüssel ist der Wunsch nicht getestet (`KI.frage` fehlt in `npc/ki.js`,
+  Diff unten). Die Feuerstelle findet auf dem Grundstück nur eine Tasche; der Festplatz steht fast immer nördlich der Platte.
+- **Nächster Schritt**: einen Lauf bei GitHub ohne `[skip ci]` (beide Tests aus `viz3/extra/garten-ideen/tests.txt`) und die Bilder in
+  `out/garten_ideen/` und `out/garten_ideen_regal/` ansehen; dann den Diff für `KI.frage` einspielen und mit Schlüssel einmal von Hand
+  probieren; danach die Gärten mit dem frei gewordenen Garagenplatz noch einmal als Plan ansehen und die ausgesuchten Gärten nachprüfen.
 
 ## Bedienung (im Rahmen `GG`)
 
