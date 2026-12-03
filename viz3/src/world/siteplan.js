@@ -625,13 +625,15 @@ export const SITEPLAN = (() => {
     if (on) {
       if (window.PLANNER && PLANNER.PLAN.on) PLANNER.setPlan(false);
       selInfo();
-      toast(
-        'Draufsicht: Gebäude ziehen zum Verschieben, antippen und ↺ ↻ zum Drehen. „Zaun ziehen“ setzt Punkt für Punkt einen Zaun. Mausrad / zwei Finger: Zoom' +
-          (window.RATSCHER && LATE.RATSCHER.ready
-            ? ' – ganz hinaus bis Ratscher und ins Tal, „Karte“ statt Luftbild.'
-            : '.'),
-        7500
-      );
+      // (the garden mode explains its plan itself – gg/gg_rahmen.js; its buildings of today are not dragged there)
+      if (!document.body.dataset.gg)
+        toast(
+          'Draufsicht: Gebäude ziehen zum Verschieben, antippen und ↺ ↻ zum Drehen. „Zaun ziehen“ setzt Punkt für Punkt einen Zaun. Mausrad / zwei Finger: Zoom' +
+            (window.RATSCHER && LATE.RATSCHER.ready
+              ? ' – ganz hinaus bis Ratscher und ins Tal, „Karte“ statt Luftbild.'
+              : '.'),
+          7500
+        );
     } else {
       S.draw = null;
       S.sel = null;
