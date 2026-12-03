@@ -23,6 +23,8 @@ export const GGAUFBAU = (() => {
   const ST = { id: 0, n: null, rx: false }; // what is shown: thing, phase (1 … k; null: all), X-ray
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   // ---------------------------------------------------------------- 3D ----------------------------------------------------------------
+  let PAN = null, // without the frame: the section's own panel and the thing it is open for
+    panId = 0;
   let A = null, // the stand-ins of the thing shown: { id, L, group, meshes: [{ mesh, m, ph }], seen: Map(child → visible before) }
     XRAY = null,
     off = null,
@@ -131,9 +133,9 @@ export const GGAUFBAU = (() => {
       on = an();
     if (sel !== lastSel) {
       lastSel = sel;
-      if (sel !== ST.id) return ende(true);
+      if (sel !== ST.id) return weg();
     }
-    if (wasOn && !on) return ende(true);
+    if (wasOn && !on) return weg();
     wasOn = on;
     if (play && ST.n != null) {
       play += dt;
@@ -164,6 +166,11 @@ export const GGAUFBAU = (() => {
     markDirty(true);
     neu();
     return true;
+  }
+  // the selection or the mode was left: whole again, and the panel of its own (where there is no frame) goes too
+  function weg() {
+    if (PAN) PAN.hidden = true;
+    return ST.id ? ende(true) : true;
   }
   // id: a planned thing; n: 1 … its number of phases (null: all of them); rx: X-ray. All and no X-ray: the thing as it always stands.
   function zeige(id, n, rx) {
@@ -205,19 +212,19 @@ export const GGAUFBAU = (() => {
       }
   });
   KERN.on('gbau:modus', d => {
-    if (A && d && !d.on) ende(true);
+    if (d && !d.on) weg();
   });
   // another thing chosen (the mode's own selection, or the frame's): whole again at once – the per-frame check catches what tells nobody
   const andere = () => {
     if (!A) return;
     const sel = wahl();
     lastSel = sel;
-    if (sel !== ST.id) ende(true);
+    if (sel !== ST.id) weg();
   };
   KERN.on('gbau:auswahl', andere);
   KERN.on('gg:auswahl', andere);
   KERN.on('gg:modus', d => {
-    if (A && d && !d.on) ende(true);
+    if (d && !d.on) weg();
   });
   // ---------------------------------------------------------------- the section of the properties ----------------------------------------------------------------
   const IC =
@@ -325,8 +332,6 @@ export const GGAUFBAU = (() => {
     return true;
   }
   // ---------------------------------------------------------------- the frame, or a panel of its own ----------------------------------------------------------------
-  let PAN = null,
-    panId = 0;
   function neu() {
     const G = window.GG;
     if (G && G.on && G.neu) G.neu();

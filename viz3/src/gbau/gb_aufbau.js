@@ -529,12 +529,12 @@ export const GBAUFBAU = (() => {
     return out;
   }
   // what a piece with slanted ends needs beyond its length in the list (m, to the full centimetre): rafters and barge boards are cut
-  // plumb at both ends – their depth times the tangent of the pitch; knee braces and the swing's struts are drawn with level cuts
+  // plumb at both ends – their depth times the tangent of the pitch; the swing's struts end level (a knee brace's length in the list
+  // is its long edge already)
   const cm = v => Math.ceil(v * 100 - 1e-6) / 100;
   const SCHRAEG = {
     Sparren: (q, o) => cm((Math.max(q[0], q[1]) / 100) * Math.tan(((o.neig || 0) * Math.PI) / 180)),
     Ortgangbrett: (q, o) => cm((Math.max(q[0], q[1]) / 100) * Math.tan(((o.neig || 0) * Math.PI) / 180)),
-    Kopfband: () => 0.05,
     'Schaukel: Schrägstützen': () => 0.05,
   };
   function zuschnittVon(B, opt = {}) {
@@ -631,7 +631,7 @@ export const GBAUFBAU = (() => {
   const UEBER =
     'Überlänge: länger als das längste Holz – am Stück sägen oder über einem Auflager stoßen (vorher mit einem Zimmerer klären).';
   const ZUGABE =
-    'Längen wie in der Holzliste (auf 5 cm aufgerundet). Sparren, Ortgangbretter, Kopfbänder und Schrägstützen haben schräge Enden: ihre Zugabe ist eingerechnet – trotzdem vor dem Sägen am Bau nachmessen.';
+    'Längen wie in der Holzliste (auf 5 cm aufgerundet). Sparren, Ortgangbretter und Schrägstützen haben schräge Enden: ihre Zugabe ist eingerechnet – trotzdem vor dem Sägen am Bau nachmessen.';
   const saege = s => (s.zu ? ` – schräge Enden, ${de(s.lang, 2)} sägen` : '');
   function textVon(B, o = {}) {
     const Z = zuschnittVon(B, o);
