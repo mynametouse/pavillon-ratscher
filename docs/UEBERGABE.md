@@ -16,6 +16,13 @@ veröffentlicht.
 
 ## Stand
 
+- **3.12.2026: Startbildschirm mit Modus-Wahl, V20j (Straßen-Chat session_01WqScFDtq8GSy4n7wU7foJx; Falko 2.12. 19:25: „beim Start der App
+  ein Menü, bei dem man auswählt, in welchen Modus man wechseln möchte“; angeklickt: jedes Mal mit „Weiter“, eigenes Menü je Modus,
+  Gartenmodus mit Reitern, alle vier weiteren Modi).** `viz3/src/modus/modus.js` (MODUS) und `docs/features/modus.md`: sieben Modi als
+  Kacheln (Bilder `extra/modus/dist/modus/`), „Weiter“, „Modus wechseln“ im Menü, Tabelle `SHOW` für die schlanken Menüs, `?modus=<id>`;
+  der Gartenmodus heißt jetzt „Garten & Pavillon planen“ und beginnt im Reiter **Pavillon** (`gbau/gb_pavillon.js`). **Für neue
+  Features:** ein Modus = ein `KERN.scenario` + eine Zeile in `MODES` (Start, `on()`, `stop()`); neue Menüeinträge in `SHOW` eintragen.
+  Test `viz3/test/modus.py` (13 Prüfungen, echte Maus; braucht ~1,6 GB Browser-Speicher – lokal einmal vom Speicherlimit beendet).
 - **2.12.2026: „Garten & Bau planen“, V20c–V20i (Straßen-Chat session_01WqScFDtq8GSy4n7wU7foJx; Falko 2.12. 1:36–1:46: Gartenlauben,
   Saunen, Orangerien, Beete, Rasen, Blumen „und alles, was dazugehört“ realistisch planen – „als separater Modus …, um zu inspirieren und
   auszuprobieren“, „bis 5 Uhr durchziehen“; angeklickt: Bauten zuerst, begehbar und eingerichtet, Baurecht + Praxis, Holzliste, Kosten,
