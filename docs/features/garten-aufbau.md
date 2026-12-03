@@ -190,7 +190,9 @@ Noch offen (nicht im Auftrag, nur notiert):
   20/20 in 951 s**, alle Seitenbilder kamen. Angesehen: jede Phase sieht aus wie die Baustelle in diesem Stand (nur Fundamente; Boden
   bis an die Außenkante, Veranda noch offen; Gerüst mit Verandapfosten, Rähm und Fußpfetten; Sparren auf den Fußpfetten; …), der
   Abschnitt im Rahmen und das eigene Fenster, das Blatt. Danach nur noch: Kamera der Pergola (stand hinter Bäumen) und die Kostenspalte
-  des Blatts (lief rechts über) – Lauf dazu im Bericht an den Lead.
+  des Blatts (lief rechts über) – **Lauf 47134631313 (e0ae801cb): grün, 20/20 in 647 s**; Pergola mit Kopfbändern 7/7 jetzt frei im
+  Bild (`p1…p4`), das Blatt passt in die Breite. Danach nur noch der Merge von `origin/src` (V20l, gegenüber `feat/garten-rahmen` nur
+  Doku) und diese Doku, beide `[skip ci]`.
 
 ## Für den Lead
 
@@ -256,7 +258,14 @@ dem Lead:
 else if (d.gb === 'aufbau' && it && window.GGAUFBAU) GGAUFBAU.oeffne(it.id);
 ```
 
-### 5 `viz3/src/gbau/gb_bau.js` – markierte Änderungen (105 Zeilen hinzugefügt, 3 geändert: das Kopfband)
+### 5 Hinweis für `innen` (zweite Welle)
+
+`GBAUFBAU.zeige(id, n)` zeigt **alles bis** Phase n – ein Haus „mit Wänden, aber ohne Dach“ gibt es so nicht (die Fassade, Phase 6,
+kommt nach Dachstuhl und Deckung). Für „Einrichten von oben“ reicht der Filter auf die Teile: `B.parts.filter(p => p.ph !== 4 && p.ph !== 5)`
+(Sparren, Giebelpfosten, Dachschalung, Deckung, Ortgang); Giebeldreiecke sind Phase 6 mit Material `fassV`/`fassH` und `t: 'prism'`.
+Brauchen beide dieselbe Bühne, ließe sich `zeige` um eine Auswahl von Phasen erweitern – nicht gebaut.
+
+### 6 `viz3/src/gbau/gb_bau.js` – markierte Änderungen (105 Zeilen hinzugefügt, 3 geändert: das Kopfband)
 
 `GBBAU.build` liefert dasselbe wie vorher, dazu `ph` in jedem Teil und jeder Listenzeile (0 = keine Phase: Flächen) und die fünf
 Korrekturen oben. **Wer einen neuen Typ oder neue Teile baut:** `K.phase(n)` davor setzen – sonst meldet der Unit-Test „a part without a
