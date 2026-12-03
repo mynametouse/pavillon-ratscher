@@ -4,8 +4,8 @@
 // (`ph`, set there by K.phase). This module names the phases in the order a carpenter builds, says in one or two plain sentences what is
 // done and what to watch, and gives the parts, the list rows and the cost of every phase – and a cutting list: per cross-section the
 // lengths and counts, and a simple plan to cut them from bars of 3, 4 and 5 m (first fit decreasing) with the waste.
-//   GBAUFBAU.phasen(typ, o)    → [{ n, ph, id, name, kurz, text, teile, liste: { holz, fl }, zeilen, m3, kosten: { alles, eigen },
-//                                  bis: { alles, eigen, m3 } }]   (areas, hedges and fences: [])
+//   GBAUFBAU.phasen(typ, o)    → [{ n, ph, id, name, kurz, text, teile, liste: { holz, fl }, zeilen, kurzzeilen, m3,
+//                                  kosten: { alles, eigen }, bis: { alles, eigen, m3 } }]   (areas, hedges and fences: [])
 //   GBAUFBAU.zuschnitt(typ, o) → { gruppen: [{ q, name, stuecke, n, lfm, plan: { staebe, zahl, lfm, rest } }], lfm, kauf, rest, bretter }
 //   GBAUFBAU.text(typ, o)      → the cutting list as text; GBAUFBAU.blatt(typ, o) → a sheet to print (phases, cutting list, sketches)
 //   GBAUFBAU.zeige(id, n)      → the planned thing with this id built up to its phase n (null: whole again) – drawn by gg/gg_aufbau.js
@@ -383,6 +383,25 @@ export const GBAUFBAU = (() => {
     r.q
       ? `${r.n} × ${r.bez} ${qn(r.q[0])}/${qn(r.q[1])}, ${de(r.len, 2)} m`
       : `${r.bez} – ${r.einheit === 'Stück' || r.einheit === 'Satz' ? Math.round(r.m2) : de(r.m2)} ${r.einheit}`;
+  // the rows of a phase in short, for a narrow panel: timbers of one name and cross-section in one line
+  function kurzliste(L) {
+    const M = new Map();
+    for (const r of L.holz) {
+      const k = r.bez + '|' + r.q.join('/'),
+        e = M.get(k) || { bez: r.bez, q: r.q, n: 0, lfm: 0, lens: new Set() };
+      e.n += r.n;
+      e.lfm += r.lfm;
+      e.lens.add(r.len);
+      M.set(k, e);
+    }
+    return [...M.values()]
+      .map(
+        e =>
+          `${e.n} × ${e.bez} ${qn(e.q[0])}/${qn(e.q[1])}, ` +
+          (e.lens.size === 1 ? de([...e.lens][0], 2) + ' m' : 'zusammen ' + de(e.lfm) + ' m')
+      )
+      .concat(L.fl.map(zeile));
+  }
   const CACHE = new Map();
   function phasenVon(B) {
     if (!B || !B.o) return [];
@@ -413,6 +432,7 @@ export const GBAUFBAU = (() => {
           bis: { alles: bis.alles, eigen: bis.eigen, m3: bis.m3 },
         };
       P.zeilen = [...P.liste.holz, ...P.liste.fl].map(zeile);
+      P.kurzzeilen = kurzliste(P.liste);
       const fn = v => (typeof v === 'function' ? v(B.o, B, P) : v);
       if (DEF && DEF[ph]) [P.id, P.name, P.kurz, P.text] = DEF[ph](B.o, P);
       else if (!DEF && KLEIN[B.typ] && KLEIN[B.typ][ph - 1]) {

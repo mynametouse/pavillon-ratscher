@@ -488,6 +488,16 @@ export const GB3D = (() => {
         }
       : null;
   };
-  return { S, sync, move, info, mat, LIVE, toSite, rotOf };
+  return {
+    S,
+    sync,
+    move,
+    info,
+    mat,
+    LIVE,
+    toSite,
+    rotOf,
+    geoOf, // garten-aufbau: the geometry of one part in the group's frame – gg/gg_aufbau.js builds a thing's phases from it
+  };
 })();
 window.GB3D = GB3D;
