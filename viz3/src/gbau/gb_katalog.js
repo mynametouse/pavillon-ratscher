@@ -934,6 +934,32 @@ export const GBKAT = (() => {
     if (r.veranda > 0 && r.dach === 'sattel') r.first = 'giebel';
     if (!fest.has('regen') && typeof o.regen === 'boolean') r.regen = o.regen;
     if (!fest.has('innen') && (o.innen === 'leer' || o.innen === D.innen)) r.innen = o.innen;
+    // garten-innen (to the end mark): the loose furniture (gbau/gb_innen.js) – things { d, x, y, az, z } in the building's own frame,
+    // kept when each is well formed (which things exist and where they may stand GBINNEN decides); einr: the set when there is no list
+    if (Array.isArray(o.moebel)) {
+      const cm = v => Math.round(v * 100) / 100;
+      r.moebel = o.moebel
+        .filter(
+          e =>
+            !!e &&
+            typeof e.d === 'string' &&
+            /^[a-z0-9-]{1,40}$/.test(e.d) &&
+            [e.x, e.y].every(v => Number.isFinite(v) && Math.abs(v) < 12)
+        )
+        .slice(0, 80)
+        .map(e => {
+          const q = {
+            d: e.d,
+            x: cm(e.x),
+            y: cm(e.y),
+            az: Number.isFinite(e.az) ? ((Math.round(e.az) % 360) + 360) % 360 : 90,
+          };
+          if (Number.isFinite(e.z) && e.z > 0 && e.z < 4) q.z = cm(e.z);
+          return q;
+        });
+    }
+    if (typeof o.einr === 'string' && /^[a-z]{2,16}$/.test(o.einr)) r.einr = o.einr;
+    // garten-innen end
     // glass on the roof only over glass walls; a double door needs the width
     if (r.deck === 'glas' && r.wand !== 'glas') r.deck = D.deck === 'glas' ? 'schindel' : D.deck;
     if ((r.tuer === 'doppel' || r.tuer === 'doppelglas') && r.w < 2.2)

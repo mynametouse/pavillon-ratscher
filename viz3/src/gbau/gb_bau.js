@@ -17,6 +17,10 @@ export const GBBAU = (() => {
     CL = 0.02, // cladding
     T = F + CL; // wall thickness
   const r2 = v => Math.round(v * 100) / 100;
+  // garten-innen: the loose furniture of a building comes from gbau/gb_innen.js, which registers itself here (it stands below this
+  // module in modules.txt): EXT.innen.fuer(T0, o) – it furnishes this type; .bau(T0, o, B, K, extra) – the room, the list of things and
+  // their colliders. Without it (this module alone, its unit tests) the furnishing is built in as before.
+  const EXT = { innen: null };
   function ctx() {
     const P = [],
       L = [],
@@ -896,8 +900,77 @@ export const GBBAU = (() => {
         K.ball('tomate', [x + dx, y + dy, zt + h], 0.032);
     } else K.ball('blatthell', [x, y, zt + 0.04], pr * 1.05, 0.55);
   }
+  // garten-innen (to the end mark): what is built into an arbour when the loose things come from gbau/gb_innen.js – the wall shelf on
+  // brackets and the coat rail by the door (with a jacket), each on a stretch of wall without a window (the old furnishing hung the
+  // shelf and the rail across the side windows). Returns the shelf's boards (where small things stand) and the built-in boxes.
+  // A wall stretch: wall 'h' | 'v' | 'l' | 'r', a0..a1 along it (x for h/v, y for l/r), p..q the depth from the inner face.
+  const wandRect = (hw, hd, wand, a0, a1, p, q) =>
+    wand === 'h'
+      ? [a0, a1, -hd + p, -hd + q]
+      : wand === 'v'
+        ? [a0, a1, hd - q, hd - p]
+        : wand === 'l'
+          ? [-hw + p, -hw + q, a0, a1]
+          : [hw - q, hw - p, a0, a1];
+  function wandBox(K, m, hw, hd, wand, a0, a1, p, q, z0, z1, g) {
+    const r = wandRect(hw, hd, wand, a0, a1, p, q);
+    K.box(m, ...r, z0, z1, g || (wand === 'h' || wand === 'v' ? 'x' : 'y'), { cast: false });
+    return r;
+  }
+  // a free stretch of length len on one of the walls (in this order) between heights z0..z1 above the floor: { wand, a0, a1 } or null;
+  // at: 'hinten' | 'vorn' – the end of a side wall it keeps to
+  function wandFrei(B, o, walls, len, z0, z1, at) {
+    const hw = o.w / 2 - T,
+      hd = o.d / 2 - T;
+    for (const w of walls) {
+      const side = w === 'l' || w === 'r',
+        r0 = (side ? -hd : -hw) + 0.06,
+        r1 = (side ? hd : hw) - 0.06,
+        ops = (B.OPS[w] || [])
+          .filter(op => op.s - B.zf < z1 + 0.05 && op.h - B.zf > z0 - 0.05)
+          .map(op => ({ a0: op.a0 - 0.12, a1: op.a1 + 0.12 }));
+      if (w === 'v') ops.push({ a0: B.door.a0 - 0.15, a1: B.door.a1 + 0.15 });
+      const free = gaps(r0, r1, ops).filter(([p, q]) => q - p >= len - 1e-6);
+      if (!free.length) continue;
+      const [p, q] = at === 'vorn' && side ? free[free.length - 1] : free[0];
+      return at === 'vorn' && side ? { wand: w, a0: q - len, a1: q } : { wand: w, a0: p, a1: p + len };
+    }
+    return null;
+  }
+  function laubeFest(K, o, B) {
+    const hw = o.w / 2 - T,
+      hd = o.d / 2 - T,
+      zf = B.zf,
+      regal = [],
+      fest = [];
+    // the shelf: up to a metre long, two boards 22 cm deep at 1,25 and 1,60 m, a bracket under each end
+    const sl = Math.min(1.0, (o.d - 2 * T) * 0.5),
+      S = sl >= 0.5 && wandFrei(B, o, ['l', 'r', 'h'], sl, 1.05, 1.9, 'hinten');
+    if (S) {
+      // over a bench at the back wall the boards go higher – a seated head reaches about 1,35 m
+      const zs = S.wand === 'h' ? [1.45, 1.8] : [1.25, 1.6];
+      for (const z of zs) {
+        const bx = wandBox(K, 'moebel', hw, hd, S.wand, S.a0, S.a1, 0, 0.22, zf + z, zf + z + 0.025);
+        for (const a of [S.a0 + 0.1, S.a1 - 0.1])
+          wandBox(K, 'moebel', hw, hd, S.wand, a - 0.015, a + 0.015, 0, 0.03, zf + z - 0.16, zf + z, 'z');
+        regal.push(bx.concat([z + 0.025, S.wand]));
+      }
+      fest.push(wandRect(hw, hd, S.wand, S.a0, S.a1, 0, 0.22).concat([zs[0] - 0.16, zs[0] + 0.025]));
+    }
+    // the coat rail by the door: 70 cm at 1,60 m with a jacket on it
+    const G = wandFrei(B, o, ['r', 'l', 'v'], 0.7, 0.9, 1.75, 'vorn');
+    if (G && !(S && S.wand === G.wand && G.a0 < S.a1 && G.a1 > S.a0)) {
+      wandBox(K, 'moebel', hw, hd, G.wand, G.a0, G.a1, 0, 0.02, zf + 1.6, zf + 1.68);
+      const j = wandBox(K, 'stoff', hw, hd, G.wand, G.a0 + 0.15, G.a1 - 0.2, 0.02, 0.07, zf + 0.95, zf + 1.62, 'z');
+      fest.push(j.concat([0.95, 1.68]));
+    }
+    K.fl('Ausstattung', 'Wandregal auf Konsolen, Garderobenleiste', 1, 'Satz');
+    return { regal, fest };
+  }
+  // garten-innen end
   const INNEN = {
-    laube(K, o, B) {
+    laube(K, o, B, X) {
+      if (X) return laubeFest(K, o, B); // garten-innen: the loose things come from gbau/gb_innen.js
       const hw = o.w / 2 - T,
         hd = o.d / 2 - T,
         zf = B.zf;
@@ -1003,7 +1076,7 @@ export const GBBAU = (() => {
       }
       K.fl('Ausstattung', 'Regal, Gartengeräte, Schubkarre', 1, 'Satz');
     },
-    sauna(K, o, B) {
+    sauna(K, o, B, X) {
       const hw = o.w / 2 - T,
         hd = o.d / 2 - T,
         zf = B.zf,
@@ -1016,7 +1089,7 @@ export const GBBAU = (() => {
         K.box('liner', -hw, -hw + 0.012, p, q, z0, z1, 'y', { cast: false });
       for (const [p, q, z0, z1] of cut(-hd, hd, zf, zc, B.OPS.r))
         K.box('liner', hw - 0.012, hw, p, q, z0, z1, 'y', { cast: false });
-      K.box('liner', -hw, hw, -hd, hd, zc, zc + 0.02, 'x', { cast: false });
+      K.box('liner', -hw, hw, -hd, hd, zc, zc + 0.02, 'x', { cast: false, decke: true }); // garten-innen: decke – left out when furnishing from above
       K.fl(
         'Sauna',
         'Innenverkleidung Espe/Fichte 15 mm, mit Dämmung 50 mm und Alu-Dampfsperre',
@@ -1084,12 +1157,15 @@ export const GBBAU = (() => {
       K.pipe('zink', 'z', [sx, fy, zr + 0.03], 0.06, 0.12, { cap: true });
       K.pipe('ofen', 'z', [sx, fy, zr + 0.66], 0.03, 0.11, { r2: 0.04, cap: true });
       K.col(sx - 0.26, sx + 0.26, sy - 0.3, sy + 0.3, zf, zf + 0.85);
-      K.pipe('liner', 'z', [-sd * (hw - 0.3), u0 + ud + ld * 0.5, zf + 0.6], 0.2, 0.11, { r2: 0.095, cap: true });
-      K.pipe('stiel', 'y', [-sd * (hw - 0.3), u0 + ud + ld * 0.5 + 0.12, zf + 0.72], 0.34, 0.01);
+      // garten-innen: the bucket with its ladle is a loose thing when gbau/gb_innen.js furnishes
+      if (!X)
+        K.pipe('liner', 'z', [-sd * (hw - 0.3), u0 + ud + ld * 0.5, zf + 0.6], 0.2, 0.11, { r2: 0.095, cap: true });
+      if (!X) K.pipe('stiel', 'y', [-sd * (hw - 0.3), u0 + ud + ld * 0.5 + 0.12, zf + 0.72], 0.34, 0.01);
       K.fl('Sauna', 'Holz-Saunaofen mit Steinen (etwa 10–16 kW)', 1, 'Stück');
       K.fl('Sauna', 'Ofenrohr doppelwandig mit Dachdurchführung und Regenhaube', r2(zr + 0.6 - zf - 0.82), 'm');
       K.fl('Sauna', 'Hitzeschutzplatten und Bodenplatte am Ofen', 1, 'Satz');
-      return { stove: [sx, sy], flue: [sx, fy, zr + 0.6] };
+      // garten-innen: the benches (upper from u0, ud deep; lower ld deep in front of it) and the ceiling for gbau/gb_innen.js
+      return { stove: [sx, sy], flue: [sx, fy, zr + 0.6], baenke: { u0, ud, ld, zo: 0.95, zu: 0.5 }, zc: zc - zf };
     },
     gewaechshaus(K, o, B) {
       const hw = o.w / 2 - T,
@@ -2147,7 +2223,11 @@ export const GBBAU = (() => {
       B = T0.kind === 'haus' ? haus(K, T0, o) : T0.kind === 'klein' ? klein(K, T0, o) : offen(K, T0, o);
     let extra = null;
     K.phase(8); // garten-aufbau: furnishing
-    if (T0.kind !== 'klein' && o.innen && o.innen !== 'leer' && INNEN[o.innen]) extra = INNEN[o.innen](K, o, B) || null;
+    // garten-innen: X – gbau/gb_innen.js furnishes this type: INNEN builds only what is built in, the loose things are a list (B.innen)
+    const X = EXT.innen && EXT.innen.fuer(T0, o) ? EXT.innen : null;
+    if (T0.kind !== 'klein' && o.innen && o.innen !== 'leer' && INNEN[o.innen])
+      extra = INNEN[o.innen](K, o, B, X) || null;
+    const innen = X ? X.bau(T0, o, B, K, extra) : null; // garten-innen: the room, the list of things, their colliders
     const hw = o.w / 2,
       hd = o.d / 2,
       tan = TAN(o.neig),
@@ -2210,7 +2290,14 @@ export const GBBAU = (() => {
       facts,
       list: K.L,
       extra: extra || B.info || null,
+      innen, // garten-innen: { raum, liste, eigen } of gbau/gb_innen.js, or null
     };
   }
-  return { build, F, CL, T };
+  return {
+    build,
+    F,
+    CL,
+    T,
+    EXT, // garten-innen: where gbau/gb_innen.js registers itself
+  };
 })();

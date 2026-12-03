@@ -1,0 +1,4 @@
+# feat/garten-innen: the planned buildings furnished with real things and used – sets in 3D, colliders, sit, lie, lamps at night,
+# the sauna, other size / moved / removed / undone, no new shader program, outside the mode (viz3/test/garten_innen.py);
+# sets, rules and use points without a browser: viz3/test/unit/garten_innen.test.mjs (in tools/check.sh)
+garten_innen

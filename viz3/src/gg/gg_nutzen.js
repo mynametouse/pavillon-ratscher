@@ -1,0 +1,289 @@
+// ===================== feat/garten-innen: using what stands in the planned buildings (GGNUTZEN) =====================
+// Falko, 3.12.2026: „… auch was die Benutzung der Gegenstände in den jeweiligen Bauten angeht“. Every use point of a furnished building
+// (gbau/gb_innen.js: the things' own `nutzen` and what is built in – the sauna's benches) becomes an entry of the action button
+// (KERN.act) while its things are loaded (gg/gg_innen.js): sitting and lying through the game's own seats (PLAY.sit, as garden/garten_in.js
+// does it for the buildings of today), lamps and lanterns with real light. The light: the garden buildings' one shared point light
+// (garden/garten_in.js GARTEN, registered in GLAMPS like the atelier's lamps – no new light, no new shader program; it goes to the lit
+// lamp in the room one stands in). KERN.lights.borrow lends the pavilion's lights only while the pavilion does not need them – within
+// 60 m of it, the whole garden, it does (core/kern.js pool home()), so it cannot light a planned arbour; see the feature doc.
+// A lamp on the ceiling is switched at the door and comes on by itself at dusk while someone is near (like the pavilion's); lanterns
+// and oil lamps are lit by hand. In the mode on foot and in the open world alike.
+import { KERN } from '../core/kern.js';
+import { markDirty } from '../core/assets.js';
+import { PLAY, SFX } from '../game/play.js';
+import { CLOCK } from '../time/clock.js';
+import { DN } from '../time/daynight.js';
+import { GLAMPS } from '../garden/garten_kit.js';
+import { GARTEN } from '../garden/garten_in.js';
+import { GB3D } from '../gbau/gb_3d.js';
+import { GBINNEN } from '../gbau/gb_innen.js';
+import { GGDINGE } from './gg_dinge.js';
+import { GGINNEN } from './gg_innen.js';
+export const GGNUTZEN = (() => {
+  const S = { acts: 0, lampen: 0, sitzt: 0, licht: 0 };
+  // per building: { sig, acts: [ids], lamps: [lamp] }
+  const B = new Map();
+  // lamp: { key, id, i, k, n, rec (GLAMPS entry), elektrisch, an, hand: { an, nacht } | null }
+  const LAMPEN = new Map();
+  const safe = (f, d) => {
+    try {
+      return f();
+    } catch (e) {
+      console.warn('gg/gg_nutzen', e);
+      return d;
+    }
+  };
+  // site ↔ the building's frame
+  const zuLokal = (L, x, y) => {
+    const r = L.r,
+      dx = x - r.cx,
+      dy = y - r.cy;
+    return [dx * r.c + dy * r.s, -dx * r.s + dy * r.c];
+  };
+  const zuWelt = (L, x, y) => GB3D.toSite(L.r, x, y);
+  // is the walker in this building (or on its porch)
+  function drin(L, x, y, z) {
+    const R = L.B.innen && L.B.innen.raum;
+    if (!R) return false;
+    const [lx, ly] = zuLokal(L, x, y);
+    if (z !== undefined && (z < L.gz - 0.5 || z > L.gz + R.zf + R.zh + 1)) return false;
+    if (Math.abs(lx) <= R.hw + 0.05 && Math.abs(ly) <= R.hd + 0.05) return true;
+    const V = R.veranda;
+    return !!V && lx >= V[0] - 0.1 && lx <= V[1] + 0.1 && ly >= V[2] - 0.2 && ly <= V[3] + 0.2;
+  }
+  // dusk: the sun a little under the horizon (the pavilion's lamps come on about then)
+  function nacht() {
+    return safe(() => {
+      if (DN.mode === 'night') return true;
+      if (!DN.active) return false;
+      return DN.sky(DN.jdOf(CLOCK.t)).sunEl < -2;
+    }, false);
+  }
+  const name = n => {
+    const d = n.d ? GBINNEN.ding(n.d) : null;
+    return d ? d.name : '';
+  };
+  // ---------------- seats and beds ----------------
+  function sitzAct(id, n, k) {
+    const aid = 'gginnen:' + id + ':' + k,
+      lie = n.art === 'liegen',
+      L = () => GB3D.LIVE.get(id);
+    KERN.act({
+      id: aid,
+      r: n.fest ? 1.5 : 1.2,
+      prio: -0.12,
+      label: () => {
+        if (PLAY.seat || !L()) return null;
+        return n.d ? n.label + ' · ' + name(n) : n.label;
+      },
+      pos: () => {
+        const l = L();
+        if (!l) return null;
+        const [x, y] = zuWelt(l, n.x, n.y);
+        return [x, y, l.gz + l.B.innen.raum.zf + n.eye - 0.6];
+      },
+      gest3: null,
+      run: () => {
+        const l = L();
+        if (!l) return;
+        const [x, y] = zuWelt(l, n.x, n.y),
+          o = {
+            x,
+            y,
+            eye: l.gz + l.B.innen.raum.zf + n.eye,
+            yaw: (((n.yaw + l.it.az - 90) % 360) + 360) % 360,
+            pitch: lie ? 10 : -4,
+            kind: lie ? 'lie' : 'sit',
+            leaveLabel: 'Aufstehen',
+            onSit: () => {
+              S.sitzt++;
+              if (SFX.drop) SFX.drop();
+              KERN.emit('gginnen:sitzt', { id, art: n.art, d: n.d, i: n.i });
+            },
+            onLeave: () => KERN.emit('gginnen:steht', { id }),
+          };
+        if (lie) {
+          o.primary = () => {
+            if (DN.canSleep && DN.canSleep()) DN.sleep();
+          };
+          o.primaryLabel = () => (DN.canSleep && DN.canSleep() ? 'Schlafen bis 7 Uhr' : '');
+        }
+        PLAY.sit(o);
+      },
+    });
+    return aid;
+  }
+  // ---------------- lamps ----------------
+  function lampe(id, L, n, k) {
+    const d = GBINNEN.ding(n.d),
+      key = 'gginnen:' + id + ':' + n.i + ':' + n.k,
+      elektrisch = !!(d && d.decke),
+      R = L.B.innen.raum,
+      // where the light comes from: just under a ceiling lamp's shade, in the glass of a lantern
+      rec = {
+        key,
+        b: { c: [L.it.x, L.it.y], az: L.it.az },
+        lx: n.x,
+        ly: n.y,
+        z: L.gz + R.zf + n.z,
+        mat: null,
+        glow: 0,
+        dist: Math.max(3, (n.weite || 4) * 1.1),
+        inten: (n.staerke || 1) * (elektrisch ? 3.2 : 2.4),
+        color: n.farbe || 0xffd6a0,
+        sw: null,
+        label: d ? d.name : 'Lampe',
+        room: (x, y, z) => {
+          const l = GB3D.LIVE.get(id);
+          return !!l && drin(l, x, y, z);
+        },
+        r: 1.3,
+      };
+    const lp = {
+      key,
+      id,
+      i: n.i,
+      k: n.k,
+      n,
+      rec,
+      elektrisch,
+      an: false,
+      hand: null,
+      verandaLampe: R.veranda && n.y > R.hd,
+    };
+    GLAMPS.push(rec);
+    LAMPEN.set(key, lp);
+    const aid = 'gginnen:' + id + ':' + k;
+    KERN.act({
+      id: aid,
+      r: 1.3,
+      prio: 0.05,
+      label: () => {
+        const l = GB3D.LIVE.get(id);
+        if (!l || PLAY.seat) return null;
+        if (elektrisch) return lp.an ? 'Licht aus' : 'Licht an';
+        const nm = d && d.id === 'laterne' ? 'Laterne' : 'Lampe';
+        return lp.an ? nm + ' löschen' : nm + ' anzünden';
+      },
+      pos: () => {
+        const l = GB3D.LIVE.get(id);
+        if (!l) return null;
+        const p = n.schalter || [n.x, n.y, n.z],
+          [x, y] = zuWelt(l, p[0], p[1]);
+        return [x, y, l.gz + R.zf + (n.schalter ? p[2] : Math.min(n.z, 1.4))];
+      },
+      run: () => schalte(key),
+    });
+    return aid;
+  }
+  function setze(lp, an) {
+    if (lp.an === an) return;
+    lp.an = an;
+    safe(() => GARTEN.set(lp.key, an, true));
+    const t = GGINNEN.dinge(lp.id).find(q => q.i === lp.i);
+    if (t && t.g) GGDINGE.licht(t.g, an);
+    S.licht += an ? 1 : 0;
+    KERN.emit('gginnen:licht', { id: lp.id, i: lp.i, an });
+    markDirty(true);
+  }
+  // by hand: holds until day turns to night or back
+  function schalte(key, an) {
+    const lp = LAMPEN.get(key);
+    if (!lp) return false;
+    const v = an === undefined ? !lp.an : !!an;
+    lp.hand = { an: v, nacht: nacht() };
+    setze(lp, v);
+    if (SFX.click) SFX.click();
+    return v;
+  }
+  function weg(id) {
+    const E = B.get(id);
+    if (!E) return;
+    for (const a of E.acts) KERN.unact(a);
+    for (const lp of E.lamps) {
+      safe(() => GARTEN.set(lp.key, false, true));
+      const j = GLAMPS.indexOf(lp.rec);
+      if (j >= 0) GLAMPS.splice(j, 1);
+      LAMPEN.delete(lp.key);
+    }
+    B.delete(id);
+    safe(() => GARTEN.place(true));
+  }
+  // the use points of one building registered anew (its list or its build changed)
+  function melde(id, L) {
+    const hand = new Map();
+    const alt = B.get(id);
+    if (alt) for (const lp of alt.lamps) hand.set(lp.i + ':' + lp.k, { an: lp.an, hand: lp.hand });
+    weg(id);
+    const I = L.B.innen,
+      E = { sig: GGINNEN.ALL.get(id).sig + '|' + L.it.x + '|' + L.it.y + '|' + L.it.az, L, acts: [], lamps: [] },
+      N = GBINNEN.nutzenR(I.raum, I.liste),
+      sichtbar = new Set(GGINNEN.dinge(id).map(t => t.i));
+    N.forEach((n, k) => {
+      // a thing a phone leaves out is not used either
+      if (n.d && !sichtbar.has(n.i)) return;
+      if (n.art === 'sitzen' || n.art === 'liegen') E.acts.push(sitzAct(id, n, k));
+      else if (n.art === 'licht') {
+        E.acts.push(lampe(id, L, n, k));
+        const lp = LAMPEN.get('gginnen:' + id + ':' + n.i + ':' + n.k),
+          h = hand.get(n.i + ':' + n.k);
+        if (h) lp.hand = h.hand;
+        E.lamps.push(lp);
+      }
+    });
+    B.set(id, E);
+    S.acts = [...B.values()].reduce((s, q) => s + q.acts.length, 0);
+    S.lampen = LAMPEN.size;
+  }
+  // ---------------- per frame (throttled) ----------------
+  let acc = 0;
+  KERN.tick(dt => {
+    if (!GGINNEN.ALL.size && !B.size) return;
+    acc += dt;
+    if (acc < 0.3) return;
+    acc = 0;
+    for (const [id, Eg] of GGINNEN.ALL) {
+      const L = GB3D.LIVE.get(id);
+      if (!L) continue;
+      const E = B.get(id),
+        sig = Eg.sig + '|' + L.it.x + '|' + L.it.y + '|' + L.it.az;
+      if (!E || E.sig !== sig || E.L !== L) melde(id, L);
+    }
+    for (const id of [...B.keys()]) if (!GGINNEN.ALL.has(id) || !GB3D.LIVE.has(id)) weg(id);
+    // lamps: by hand until day and night change; a ceiling lamp by itself at dusk while someone is within 40 m
+    const nt = nacht(),
+      o = KERN.where ? KERN.where() : null;
+    for (const lp of LAMPEN.values()) {
+      const L = GB3D.LIVE.get(lp.id);
+      if (!L) continue;
+      lp.rec.b.c[0] = L.it.x;
+      lp.rec.b.c[1] = L.it.y;
+      lp.rec.b.az = L.it.az;
+      lp.rec.z = L.gz + L.B.innen.raum.zf + lp.n.z;
+      if (lp.hand && lp.hand.nacht !== nt) lp.hand = null;
+      const nah = !!o && Math.hypot(o[0] - L.it.x, o[1] - L.it.y) < 40,
+        want = lp.hand ? lp.hand.an : lp.elektrisch && nt && nah;
+      setze(lp, want);
+      // a lamp whose thing has just loaded shows its glow
+      const t = GGINNEN.dinge(lp.id).find(q => q.i === lp.i);
+      if (t && t.g && !!t.g.userData.an !== lp.an) GGDINGE.licht(t.g, lp.an);
+    }
+  }, 'gg/gg_nutzen');
+  return {
+    S,
+    LAMPEN,
+    schalte,
+    nacht,
+    // the lamps of a building: [{ key, i, an, elektrisch }]
+    lampen: id =>
+      [...LAMPEN.values()]
+        .filter(q => q.id === id)
+        .map(q => ({ key: q.key, i: q.i, an: q.an, elektrisch: q.elektrisch })),
+    acts: id => (B.get(id) ? B.get(id).acts.slice() : []),
+    drin: (id, x, y, z) => {
+      const L = GB3D.LIVE.get(id);
+      return !!L && drin(L, x, y, z);
+    },
+  };
+})();
+window.GGNUTZEN = GGNUTZEN;
