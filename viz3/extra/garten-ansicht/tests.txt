@@ -1,2 +1,6 @@
 # feat/garten-ansicht: Plan · Vogelblick · Zu Fuß – the flight between the views, Tab, „hier stehen“, the small plan on foot, the Vogelblick's freest side, Vorher | Nachher (viz3/test/garten_ansicht.py)
 garten_ansicht
+# the same with the workplace GG (?gg): lever, Tab, V and the bar's button through the frame (viz3/test/garten_ansicht_gg.py)
+garten_ansicht_gg
+# the frame's own test with this module in the bundle (GG.ansicht hands every change of view to GGANSICHT.geh)
+garten_rahmen

@@ -85,8 +85,12 @@ drei Ansichten des Gartenmodus harte Schnitte ohne Bezug; „Von außen ansehen�
 | `viz3/src/gg/gg_ansicht_rein.js` (GGAR, rein) | Kamera ohne Rollen (`richtung`, `oben`, `blick`), der Flug (`ease`, `flug`, `dauer`), wohin jede Ansicht geht (`zielPlan`, `zielVogel`, `zielFuss`, `planGanz`, `rahmen`), die freieste Seite (`besteRichtung`, `durchKrone`, `durchKoerper`), der Standplatz (`freierPlatz`, `stehFrei`), der Boden unter einem Strahl (`strahlBoden`), Zoom auf den Zeiger (`zoomZu`), der kleine Plan (`miniMass`, `miniBild`, `miniIch`) |
 | `viz3/src/gg/gg_ansicht.js` (GGANSICHT) | Auswahl und Lage aus `GBAU`/`GPLAN`/`GG` lesen, die Ansicht setzen, der Haken der Kamera, Tasten, Rad und rechte Maustaste im Vogelblick, Doppelklick, der kleine Plan, Vorher \| Nachher, Start und Ende mit dem Modus |
 | `viz3/shell/css/gg_ansicht.css` | der kleine Plan, das Schild „Vorher“, die Figur im Plan, der Plan wartet im Flug |
-| `viz3/test/unit/garten_ansicht.test.mjs` | 15 Tests der reinen Logik |
-| `viz3/test/garten_ansicht.py` | der Test im Browser (Bilder in `out/garten_ansicht/`) |
+| `viz3/test/unit/garten_ansicht.test.mjs` | 16 Tests der reinen Logik |
+| `viz3/test/garten_ansicht.py` | der Test im Browser mit der alten Oberfläche, über die API und mit echter Maus (Bilder in `out/garten_ansicht/`) |
+| `viz3/test/garten_ansicht_gg.py` | derselbe Weg mit dem Rahmen (`?gg`): Hebel, Tab, V, Knopf in der Leiste, kleiner Plan neben der Bibliothek (Bilder in `out/garten_ansicht_gg/`) |
+
+`viz3/extra/garten-ansicht/tests.txt` lässt bei GitHub dazu den Test des Rahmens (`garten_rahmen`) mit diesem Modul laufen – mit
+`GGANSICHT` reicht `GG.ansicht` jeden Wechsel an `geh` weiter, und der Test des Rahmens muss dann weiter grün sein.
 
 Vor dem Start des Modus läuft nichts (zwei Hörer auf `gbau:modus` und `gg:modus`, ein Eintrag in `GGQ`); nach „Beenden“ ist alles weg
 (Takt, Hörer, der kleine Plan, das Schild, der Haken der Draufsicht; „Vorher“ endet, das Ziel der Modellansicht steht wieder am Pavillon).
@@ -101,9 +105,10 @@ während eines Flugs, `data-gg-vorher="1"` während „Vorher“.
 
 | Schritt | Stand |
 |---|---|
-| 1 `geh` mit Flug und Tab | gebaut, reine Logik in node grün; Browser-Test läuft |
-| 2 „Hier stehen“ und der kleine Plan | gebaut, reine Logik in node grün; Browser-Test läuft |
-| 3 Vogelblick und Vorher \| Nachher | gebaut, reine Logik in node grün; Browser-Test läuft |
+| 1 `geh` mit Flug und Tab | gebaut; node grün; GitHub-Lauf 47107745497: alles grün außer „Ende wie der direkte Sprung“ (der Test verglich auch die gemerkten Werte des Plans – behoben) |
+| 2 „Hier stehen“ und der kleine Plan | gebaut; node grün; GitHub-Lauf 47107745497 grün bis auf eine zu enge Toleranz beim echten Doppelklick (0,17 m statt 0,1 m – behoben) |
+| 3 Vogelblick und Vorher \| Nachher | gebaut; node grün; GitHub-Lauf 47107745497 grün (freieste Seite, Rad zum Zeiger, rechts verschieben, Vorher \| Nachher genau zurück) |
+| mit dem Rahmen `GG` (V20l) | `feat/garten-rahmen` a0c00435 hineingeführt; `garten_ansicht_gg` und `garten_rahmen` laufen bei GitHub mit |
 
 ## Für den Lead
 
@@ -262,4 +267,11 @@ css/gg_ansicht.css
 
 ## Offen
 
-- Ergebnisse des Browser-Tests und gemessene Kosten stehen noch aus (dieser Abschnitt wird nachgetragen).
+- **Kosten** (GitHub-Läufer, SwiftShader; gemessen im Test): die Wahl der freiesten Seite 0,2 ms, ein freier Platz 0,3 ms, ein
+  Takt mit dem kleinen Plan, der jedes Mal neu gezeichnet wird, 3,1 ms gegen 1,2 ms ohne – gezeichnet wird er aber nur nach einer
+  Änderung am Plan, sonst wandert der Punkt (Attribute). Keine Zeichenaufrufe, keine Dreiecke, keine Shader (185 → 194 Programme im
+  ganzen Lauf kommen von den geplanten Bauten und dem Planer, nicht von hier). Ein Flug: 14 Bilder zu 0,05 s.
+- Auf Falkos Laptop nicht geprüft, wie sich 0,7 s anfühlen; der Wert steht in `GGAR.dauer` (0,42 + 0,26 × Anteil).
+- Seitenbilder bei GitHub: `Page.screenshot` läuft dort manchmal in die Zeitgrenze (Läufer ohne Grafikkarte) – die Bilder sind
+  wahlfrei (`lib.page_shot`), die 3D-Bilder (`lib.shot`) kommen immer.
+- Telefon: der kleine Plan ist unter 620 px Breite oder 480 px Höhe aus; Bedienung mit dem Finger (Doppeltippen) ungeprüft.

@@ -348,6 +348,8 @@ export const GGANSICHT = (() => {
         : { mode: 'walk', x: P.x, y: P.y, k: 1 };
   // the view still shows what the last change of view set (turning the Vogelblick round its target does not move it)
   function unberuehrt() {
+    // still on its way (a flight, or the first frame after a cut): nobody can have moved it – input waits
+    if (S.merke) return true;
     const g = S.gesetzt,
       z = zustand();
     return !!g && g.mode === z.mode && Math.hypot(g.x - z.x, g.y - z.y) < 1.5 && Math.abs(Math.log(z.k / g.k)) < 0.14;
@@ -931,7 +933,7 @@ export const GGANSICHT = (() => {
   // the frame (gg/gg_rahmen.js): it changes the views through geh (GG.ansicht) and handles Tab itself; here the key V and the switch in
   // its top bar
   (window.GGQ = window.GGQ || []).push(GG => {
-    if (GG.taste) GG.taste('v', () => (vorher(), true));
+    if (GG.taste) GG.taste('v', e => (e && e.repeat) || (S.on && (vorher(), true)));
     if (GG.leiste && GG.leiste.knopf)
       GG.leiste.knopf({
         id: 'vorher',

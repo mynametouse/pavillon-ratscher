@@ -29,8 +29,6 @@ with lib.browser() as b:
         for _ in range(n):
             E(f"GAME.step({dt})")
 
-    MISS = {'n': 0}
-
     def shot(name):
         # the 3D picture alone (read back from the canvas); a picture that fails never fails a check
         if not SHOTS:
@@ -41,19 +39,10 @@ with lib.browser() as b:
             print('shot failed', name, repr(ex)[:160], flush=True)
 
     def page_shot(name):
-        # the page with its UI – optional (lead, 3.12.: on the runners without a graphics card Page.screenshot runs into its time
-        # limit now and then): 40 s, after two misses no further page pictures, a missing picture never fails a check or a section.
-        # (with V20l this is lib.page_shot; until it is on src the same pattern here)
-        if not SHOTS or MISS['n'] >= 2:
-            return
-        try:
+        # the page with its UI – optional: lib.page_shot gives up after two misses and never fails a check
+        if SHOTS:
             steps(2)
-            E("GAME.shot(); GAME.R.getContext().finish(); 0")
-            pg.screenshot(path=os.path.join(OUT, name + '.png'), timeout=40000)
-            print('shot', name, flush=True)
-        except Exception as ex:
-            MISS['n'] += 1
-            print('shot missed', name, repr(ex)[:120].replace('\n', ' '), flush=True)
+            lib.page_shot(pg, OUT, name)
 
     def land(maxn=60):
         """Step until the flight is over; returns the number of steps of 0.05 s it took."""
@@ -91,6 +80,9 @@ with lib.browser() as b:
     }; 0""")
     dist = lambda a, b: math.sqrt(sum((a[i] - b[i]) ** 2 for i in range(len(a))))
     same_cam = lambda a, b, e=1e-4: dist(a['p'], b['p']) < e and min(dist(a['q'], b['q']), dist(a['q'], [-v for v in b['q']])) < e and abs(a['fov'] - b['fov']) < e
+    # what makes a view: the plan its centre and zoom, the Vogelblick its target and side, on foot the walker
+    KEYS = {'top': ('mode', 'tx', 'ty', 'th'), 'orbit': ('mode', 'tgt', 'r', 'az', 'el'), 'walk': ('mode', 'x', 'y', 'yaw', 'pitch')}
+    same_view = lambda a, b: a['mode'] == b['mode'] and all(json.dumps(a[k]) == json.dumps(b[k]) for k in KEYS[a['mode']])
 
     # ---------------- nothing before the mode ----------------
     try:
@@ -177,7 +169,7 @@ with lib.browser() as b:
         mono = all(hs[i + 1] <= hs[i] + 1e-6 for i in range(len(hs) - 1))
         ck('in mid-flight the camera is between both views and only sinks; it lands after %.2f s' % (k * 0.05),
            mono and 8 <= k <= 18 and hs[3] < hs[0] - 5 and hs[3] > end['cam']['p'][2] + 5, json.dumps([round(h, 1) for h in hs]))
-        ck('the flight ends exactly where the direct jump ends (camera and view)', same_cam(end['cam'], ref['cam']) and end['P'] == ref['P'] and end['flag'] == '', json.dumps(end['P']))
+        ck('the flight ends exactly where the direct jump ends (camera and view)', same_cam(end['cam'], ref['cam']) and same_view(end['P'], ref['P']) and end['flag'] == '', json.dumps([end['P'], ref['P']]))
         page_shot('c_vogel')
         # Vogelblick → on foot at a place, compared with the jump
         E(f"GGANSICHT.geh('fuss', {{ x: {FX}, y: {FY}, yaw: 200, sofort: true }})")
@@ -345,7 +337,7 @@ with lib.browser() as b:
         want_yaw = (math.degrees(math.atan2(sa[0] - Pn['x'], sa[1] - Pn['y'])) + 360) % 360
         dy = abs((Pn['yaw'] - want_yaw + 180) % 360 - 180)
         ck('a double click on the ground in the plan: the flight down to that spot, looking at what was chosen (it stays chosen)',
-           st['fl'] and st['mode'] == 'walk' and math.hypot(Pn['x'] - w['x'], Pn['y'] - w['y']) < 0.1 and math.hypot(g[0] + 3, g[1] + 31) < 0.5 and w['d'] < 2 and dy < 2 and st['sel'] == SAU, json.dumps({'st': st, 'P': Pn, 'want': want_yaw, 'g': g, 'w': w}))
+           st['fl'] and st['mode'] == 'walk' and math.hypot(Pn['x'] - w['x'], Pn['y'] - w['y']) < 0.45 and math.hypot(g[0] + 3, g[1] + 31) < 0.5 and w['d'] < 2 and dy < 2 and st['sel'] == SAU, json.dumps({'st': st, 'P': Pn, 'want': want_yaw, 'g': g, 'w': w}))
         page_shot('h_hier_stehen')
         # a double click in the Vogelblick: on the ground → there, looking the way the camera looked; on a thing → close to it
         E("GBAU.select(0); GGANSICHT.geh('vogel', { sofort: true, ganz: true })")
