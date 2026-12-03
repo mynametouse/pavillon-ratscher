@@ -91,10 +91,10 @@ with lib.browser() as b:
            vis('ggeig') and all(E(f"!!document.querySelector('#ggeig {q}')") for q in ('.gg-eh b', '[data-gr]', '[data-rot]', '[data-set=dach]', '[data-set=farbe]', '.gb-cost')),
            E("document.getElementById('ggeig').innerText.slice(0, 160)"))
         page_shot('02_plan_gesetzt')
-        pg.click('#ggeig [data-set=farbe][data-v=rot]'); raf()
+        pg.click('#ggeig [data-set=farbe][data-v=blau]'); raf()
         pg.click('#ggeig [data-set=dach][data-v=pult]'); raf()
         o = J("GBAU.state.items[0].o")
-        ck('a colour and a roof chosen in the properties change the thing', o.get('farbe') == 'rot' and o.get('dach') == 'pult', str(o))
+        ck('a colour and a roof chosen in the properties change the thing', o.get('farbe') == 'blau' and o.get('dach') == 'pult', str(o))
         ck('„Mehr einstellen“ holds the rest (sizes in numbers, door, windows, foundation)',
            E("(() => { const d = document.querySelector('#ggeig .gg-mehr'); return !!d && !d.open && !!d.querySelector('[data-num=w]') && !!d.querySelector('[data-set=tuer]') && !!d.querySelector('[data-set=fund]'); })()"))
         E("document.querySelector('#ggeig .gg-mehr summary').click()"); raf()
@@ -141,7 +141,7 @@ with lib.browser() as b:
         while not E("document.querySelector('#ggtop [data-gg=redo]').disabled") and m < 30:
             pg.click('#ggtop [data-gg=redo]'); raf(); m += 1
         o = J("GBAU.state.items.length ? GBAU.state.items[0].o : {}")
-        ck('the bar\'s redo brings all of it back', m == n and len(items()) == 1 and len(plants()) == 2 and o.get('farbe') == 'rot' and o.get('w') == 3.6 and E("GPLAN.state.items[1].jahr") == y0 + 1, f'{m} {o}')
+        ck('the bar\'s redo brings all of it back', m == n and len(items()) == 1 and len(plants()) == 2 and o.get('farbe') == 'blau' and o.get('w') == 3.6 and E("GPLAN.state.items[1].jahr") == y0 + 1, f'{m} {o}')
 
         # ---- the views keep their place ----
         tap(-9, 30)
