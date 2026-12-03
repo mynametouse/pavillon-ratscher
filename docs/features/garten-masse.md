@@ -159,7 +159,7 @@ das Bildschirmfoto auf Actions) und `*.jpg` (Bild mit Überlagerung).
   `viz3/shell/parts.txt` (`css/gg_masse.css` nach `css/gartenbau.css`). Sonst nichts außerhalb meiner Dateien.
 - **Haken in `viz3/src/gbau/gb_modus.js`** (`HOOK.move` – Einrasten beim Schieben und Drehen im Plan; ohne ihn rastet im
   Plan nichts, alles andere geht. Dazu, nicht nötig: `GBAU.setze(id, { w, d, x, y })` – mehrere Werte in einer Änderung, `x`/`y` fein;
-  gibt es sie, nimmt `gg_masse.js` sie am Ende eines Griff-Ziehens). Passt auf `gb_modus.js` mit V20l (Stand dieses Branches),
+  gibt es sie, nimmt `gg_masse.js` sie am Ende eines Griff-Ziehens). Passt auf `gb_modus.js` von `src` ac3439a8 (V20l, live),
   `git apply --check` geprüft, Prettier sauber:
 
 ```diff
