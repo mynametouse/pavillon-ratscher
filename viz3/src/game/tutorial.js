@@ -282,7 +282,11 @@ export const TUT = (() => {
   if (auto) {
     const wait = setInterval(() => {
       if (!LOAD.ready) return;
+      // feat/modus (modus/modus.js): not while the start screen asks for a mode, and only in the open world
+      const MO = window.MODUS;
+      if (MO && (MO.choosing || !MO.cur)) return;
       clearInterval(wait);
+      if (MO && MO.cur !== 'welt') return;
       setTimeout(() => !S.on && welcome(), 1200);
     }, 500);
   }
