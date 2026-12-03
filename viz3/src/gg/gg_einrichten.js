@@ -19,6 +19,7 @@ import { cam, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain } from '../core/assets.js';
 import { P } from '../game/walkable.js';
+import { applyCam } from '../game/camera.js';
 import { PLAY } from '../game/play.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GB3D } from '../gbau/gb_3d.js';
@@ -105,6 +106,7 @@ export const GGEINR = (() => {
       p =>
         p.ph !== 4 &&
         p.ph !== 5 &&
+        !(p.ph === 7 && p.m === 'zink') &&
         !p.decke &&
         bottom(p) < zE - 0.01 &&
         // the flue goes up through the roof
@@ -195,6 +197,8 @@ export const GGEINR = (() => {
   const RC = new THREE.Raycaster(),
     V2 = new THREE.Vector2();
   function strahl(e) {
+    // (the frame loop sets the camera only after the per-frame callbacks: on foot it is set here, where the walker looks now)
+    if (!e && P.mode === 'walk') applyCam();
     cam.updateMatrixWorld();
     if (!e) {
       V2.set(0, 0);
@@ -304,13 +308,13 @@ export const GGEINR = (() => {
     const h = trifft(L, strahl(null), GBINNEN.ding(ding), true);
     return h && h.t < 8 ? { id, L, lx: h.lx, ly: h.ly } : null;
   }
-  // the thing under the pointer: { id, i, g }
+  // the thing under the pointer: { id, i, g } (on foot only within reach: 3 m)
   function dingUnter(rc) {
     const list = [];
     for (const E of GGINNEN.ALL.values()) if (E.group.visible && E.group.parent) list.push(E.group);
     if (!list.length) return null;
     const h = rc.intersectObjects(list, true)[0];
-    if (!h) return null;
+    if (!h || (P.mode === 'walk' && h.distance > 3)) return null;
     let o = h.object;
     while (o && !(o.userData && o.userData.innen)) o = o.parent;
     let grp = o;

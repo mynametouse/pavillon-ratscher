@@ -11,6 +11,7 @@
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { PLAY, SFX } from '../game/play.js';
+import { P } from '../game/walkable.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { GLAMPS } from '../garden/garten_kit.js';
@@ -74,7 +75,7 @@ export const GGNUTZEN = (() => {
       r: n.fest ? 1.5 : 1.2,
       prio: -0.12,
       label: () => {
-        if (PLAY.seat || !L()) return null;
+        if (PLAY.seat || !L() || !seite(id, n)) return null;
         return n.d ? n.label + ' · ' + name(n) : n.label;
       },
       pos: () => {
@@ -113,6 +114,22 @@ export const GGNUTZEN = (() => {
       },
     });
     return aid;
+  }
+  // game time (seconds), for what moves while one uses it – the swing
+  let uhr = 0;
+  KERN.tick(dt => {
+    uhr += dt;
+  }, 'gg/gg_nutzen:uhr');
+  // inside a closed building one uses what is inside, on its porch or outside what is there – not through the wall
+  function seite(id, n) {
+    const l = GB3D.LIVE.get(id),
+      R = l && l.B.innen && l.B.innen.raum,
+      p = P;
+    if (!R || !R.tuer || !p) return true;
+    const innenPunkt = Math.abs(n.x) <= R.hw + 0.05 && Math.abs(n.y) <= R.hd + 0.05,
+      [lx, ly] = zuLokal(l, p.x, p.y),
+      innenIch = Math.abs(lx) <= R.hw + 0.05 && Math.abs(ly) <= R.hd + 0.05;
+    return innenPunkt === innenIch;
   }
   const denke = (t, ms) => {
     if (PLAY.think) PLAY.think(t, ms);
@@ -157,7 +174,7 @@ export const GGNUTZEN = (() => {
       prio: 0.02,
       label: () => {
         const z = GGFEUER.zustand(key);
-        if (!z || PLAY.seat || !GB3D.LIVE.get(id)) return null;
+        if (!z || PLAY.seat || !GB3D.LIVE.get(id) || !seite(id, n)) return null;
         return (z.brennt ? 'Holz nachlegen' : z.holz ? 'Feuer anzünden' : 'Holz einlegen') + ' · ' + wer;
       },
       pos: posOf(id, n),
@@ -198,7 +215,7 @@ export const GGNUTZEN = (() => {
       prio: 0.04,
       label: () => {
         const z = GGFEUER.zustand(ofenKey);
-        if (!z || !GB3D.LIVE.get(id)) return null;
+        if (!z || !GB3D.LIVE.get(id) || !seite(id, n)) return null;
         return `Aufguss · ${z.t} °C · ${z.rh} %`;
       },
       pos: posOf(id, n, 0.9),
@@ -270,7 +287,7 @@ export const GGNUTZEN = (() => {
         const z0 = l.gz + l.B.innen.raum.zf,
           seil = Math.max(0.8, (n.pivot || 2) - n.z),
           T = 2 * Math.PI * Math.sqrt(seil / 9.81),
-          t0 = performance.now(),
+          t0 = uhr,
           [x, y] = zuWelt(l, n.x, n.y);
         PLAY.sit({
           x,
@@ -284,7 +301,7 @@ export const GGNUTZEN = (() => {
           follow: () => {
             const ll = GB3D.LIVE.get(id);
             if (!ll) return null;
-            const t = (performance.now() - t0) / 1000,
+            const t = uhr - t0,
               th = ((Math.min(1, t / 3) * 28 * Math.PI) / 180) * Math.sin((2 * Math.PI * t) / T),
               ly = n.y + Math.sin(th) * (seil + 0.3),
               lz = (n.pivot || 2) - Math.cos(th) * (seil - 0.76),
@@ -311,7 +328,7 @@ export const GGNUTZEN = (() => {
       r: 1.4,
       prio: 0,
       label: () => {
-        if (PLAY.seat || !GB3D.LIVE.get(id)) return null;
+        if (PLAY.seat || !GB3D.LIVE.get(id) || !seite(id, n)) return null;
         if (n.was === 'dusche') return GGFEUER.laeuft(id) ? 'Wasser aus' : 'Duschen';
         if (n.art === 'oeffnen') return OFFEN.get(key) ? 'Schließen' : n.label;
         return n.label;
@@ -410,7 +427,7 @@ export const GGNUTZEN = (() => {
       prio: 0.05,
       label: () => {
         const l = GB3D.LIVE.get(id);
-        if (!l || PLAY.seat) return null;
+        if (!l || PLAY.seat || !seite(id, n.schalter ? { x: n.schalter[0], y: n.schalter[1] } : n)) return null;
         if (elektrisch) return lp.an ? 'Licht aus' : 'Licht an';
         const nm = d && d.id === 'laterne' ? 'Laterne' : 'Lampe';
         return lp.an ? nm + ' löschen' : nm + ' anzünden';

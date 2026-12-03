@@ -52,7 +52,7 @@ with lib.browser() as b:
         E("if (!DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true)")
         lib.settle_light(pg)
         st = J("""({ api: ['vorschlag', 'pruefe', 'nutzen', 'stelle'].every(k => typeof GBINNEN[k] === 'function'), hook: !!(GBBAU.EXT && GBBAU.EXT.innen),
-          gebaut: GGINNEN.S.gebaut, eigen: GGINNEN.S.eigen, acts: KERN.acts().filter(a => a.id && a.id.startsWith('gginnen:')).length, lamps: GGNUTZEN.LAMPEN.size,
+          gebaut: GGINNEN.S.gebaut, eigen: GGINNEN.S.eigen, acts: KERN.acts().filter(a => a.id && a.id.startsWith('gginnen:') && a.id !== 'gginnen:waehle').length, waehle: !!KERN.acts().find(a => a.id === 'gginnen:waehle' && !a.label()), lamps: GGNUTZEN.LAMPEN.size,
           groups: (() => { let n = 0; GAME.scene.traverse(o => { if (o.name && o.name.startsWith('gginnen:')) n++; }); return n; })(), ticks: KERN.ticks().filter(t => t.startsWith('gg/gg_innen') || t.startsWith('gg/gg_nutzen')) })""")
         ck('nothing at the start: no things made, no actions, no lamps; the module is hooked into the construction',
            st['api'] and st['hook'] and st['gebaut'] == 0 and st['eigen'] == 0 and st['acts'] == 0 and st['lamps'] == 0 and st['groups'] == 0, json.dumps(st))

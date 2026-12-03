@@ -5,13 +5,23 @@ was die Benutzung der Gegenstände in den jeweiligen Bauten angeht. Und es sollt
 den Garten zu gestalten.“ Auftrag: `docs/plans/auftraege/garten-innen.md`, gemeinsamer Teil `garten-gemeinsam.md`. Zielbild:
 `docs/plans/garten_gestalten/3-innen.jpg`.
 
-## Stand
+## Stand (3.12.2026 abends, angehalten auf Wunsch des Leads)
 
 | Schritt | Inhalt | Stand |
 |---|---|---|
-| 1 | `GBINNEN` (Sätze, Regeln, Nutzpunkte) für Lauben und Saunen; die Dinge in 3D statt der eingebackenen Quader; sitzen, liegen, Licht | gebaut; erster Lauf 18/24 (ein Fehler: Dinge, die sofort da sind, gingen verloren – behoben) |
-| 2 | Einrichten im Modus: Abschnitt der Eigenschaften, Regal „Einrichtung“, Setzen von oben und zu Fuß, Wählen, Eigenschaften eines Dings | gebaut, Browser-Test `garten_innen_ein` |
-| 3 | Dinge draußen und Eingebautes benutzen (Feuerstelle, Zuber, Schaukel, Dusche, Beete, Frühbeet, Gewächshaus, Hahn); Saunaofen, Aufguss, Feuer; der innere Aufbau | Benutzen gebaut (Browser-Test `garten_innen_nutzen`); übrige Bauten einrichten und innerer Aufbau offen |
+| 1 | `GBINNEN` (Sätze, Regeln, Nutzpunkte); die Dinge in 3D statt der eingebackenen Quader; sitzen, liegen, Licht | **fertig** – Lauf 47137798712: `garten_innen` 23/24, der eine Fehler war der Test selbst (er zählte die beim Laden angemeldete Aktion `gginnen:waehle`, deren Beschriftung außerhalb des Modus leer ist; im Test berichtigt, noch nicht erneut gelaufen) |
+| 2 | Einrichten im Modus: Abschnitt, Regal „Einrichtung“, ohne Dach von oben, Setzen und Wählen von oben und zu Fuß, Drehen, Schieben, An die Wand, Tauschen, Entfernen, Ziehen, Rückgängig, Entwürfe, Neuladen | **fast fertig** – `garten_innen_ein` 17/20: drei Fehler, alle behoben, aber noch nicht gelaufen: (a) der Test las das Regal über einen Getter, den `Object.assign` beim Rahmen eingefroren hat, (b) der Abschnitt war im Moment der Prüfung noch nicht gezeichnet (der Test muss auf das Element warten), (c) zu Fuß nahm die Vorschau den Strahl der noch nicht nachgeführten Kamera – jetzt `applyCam()` vor dem Strahl |
+| 3 | Benutzen: Saunaofen und Aufguss, Feuerstelle, Zuber, Schaukel, Dusche, Beete, Frühbeet, Gewächshaus, Hahn, draußen auch; Schuppen, Gewächshaus, Orangerie einrichten; innerer Ausbau | **halb** – `garten_innen_nutzen` 10/12; behoben, nicht gelaufen: die Schaukel schwang in Echtzeit statt Spielzeit (jetzt eine eigene Spieluhr), am Feuer nahm E das ferne Ding im Fadenkreuz (Wählen zu Fuß jetzt nur bis 3 m), Aktionen gingen durch die Wand (jetzt nur von der richtigen Seite). Innerer Ausbau (Schließblech, Fensterbänke, Fenstergriffe, Dielen quer zu den Balken, Ofenschutzgitter, Zu- und Abluft, kürzere untere Bank, Bodenplatte 50 cm vor der Feuertür) und die Sätze für Schuppen, Gewächshaus, Orangerie sind gebaut und unit-getestet, im Browser noch nicht angesehen |
+
+**Zuletzt gepusht:** der WIP-Stand mit allen Änderungen oben (`[skip ci]`); der letzte Lauf auf Actions ist 47137798712 (Stand vor
+diesen Berichtigungen). `bash tools/check.sh` ist grün (494 Unit-Tests, davon 10 von `garten_innen`).
+
+**Nächster Schritt:** im Test `garten_innen_ein` auf `#ggeig [data-teil="innen"]` warten (`pg.wait_for_selector`) und das Regal am Chip
+`.gg-regale .gg-chip.on` prüfen; im Test `garten_innen_nutzen` die kleinen Dinge weg von der Werkstatt stellen (bei x 9–14, y −8 … −22
+statt um (−8, −36)) und den Läufer in geschlossenen Bauten zur Mitte hin vor die Aktion stellen (`GI.vor`); dann ein Lauf auf Actions,
+die Bilder ansehen (Flammen jetzt dunkler orange, Rauch und Dampf kleiner und blasser – vorher sahen die Flammen wie helle Papiertüten
+aus und der Rauch wie große Glaskugeln), Kosten (Dreiecke, Programme) eintragen, Bericht an den Lead. Danach: Hängelampe über dem Tisch
+höher hängen, wo das Dach offen ist (Firstbalken statt Rähm), Telefon-Ansicht prüfen.
 
 ## Wie es funktioniert
 
@@ -132,13 +142,20 @@ Werkstattlampe und Kerzenleuchter (je ein eigenes Shader-Programm) stehen in kei
 - **Telefone und Tablets** (grober Zeiger, `QUALITY` `low`) und die Stufe „schnell“ bekommen nur, was man benutzt (Sitze, Lampen) und das
   Große – kein Kleines, keine Dekoration. Was dort fehlt, hat auch keine Aktion.
 
-## Was mir am Bau aufgefallen ist
+## Was mir am Bau aufgefallen ist – und was jetzt stimmt (markiert `// garten-innen`, je mit Unit-Test)
 
-1. **Saunabänke am Ofen:** die untere Bank läuft über die ganze Breite, der Ofen steht neben der Tür – in kleinen Saunen (unter etwa
-   2,4 × 2,2 m) reicht die untere Bank bis an den Ofen (0–21 cm). `pruefe` meldet es (`ofenbank`); der Umbau (untere Bank vor dem Ofen
-   kürzen, Schutzgitter) folgt mit Schritt 3.
-2. **Bodenplatte vor dem Saunaofen:** 15 cm vor der Feuertür – FeuV § 4 Abs. 8 verlangt 50 cm nach vorn und 30 cm zur Seite (Schritt 3).
-3. **Regal und Garderobe der alten Laube** hingen quer über den Seitenfenstern – mit `gb_innen` behoben (siehe oben).
+1. **Saunabänke am Ofen:** in kleinen Saunen reichte die untere Bank bis an den Ofen (0–21 cm). Jetzt endet sie 8 cm vor dem
+   **Ofenschutzgitter** (Espe, 31 cm neben und 35 cm vor dem Ofen, vor der Feuertür offen); ihre Stützen fallen dort weg.
+2. **Bodenplatte vor dem Saunaofen:** reichte 15 cm vor die Feuertür – jetzt 50 cm nach vorn und 30 cm zur Seite (FeuV § 4 Abs. 8).
+3. **Zu- und Abluft der Sauna** fehlten: Zuluft unten in der Vorderwand neben dem Ofen, Abluft unter der oberen Bank auf der anderen Seite.
+4. **Dielen liefen längs der Bodenbalken** (beide entlang y) – Dielen gehören quer über die Balken: jetzt entlang x.
+5. **Regal und Garderobe der alten Laube** hingen quer über den Seitenfenstern – jetzt an einer Wandstelle ohne Fenster; über einer Bank
+   an der Rückwand höher (1,45 / 1,80 m).
+6. **Schließblech** an der Zarge auf der Klinkenseite (die Türblätter haben ihre Griffe schon, `core/geo.js`), **Fensterbänke innen**
+   (gestrichen wie die Fenster) und **Fenstergriffe** an jedem Fenster, das aufgeht.
+7. **Keine Sockelleisten:** eine Laube in Ständerbauweise mit Schalung nur außen hat innen keine Wandfläche – man sieht Schwelle,
+   Ständer und die Rückseite der Bretter; eine Sockelleiste gäbe es dort nicht.
+8. Offen: die Hängelampe hängt am Rähm (2,05 m) – unter einem offenen Satteldach könnte sie am Firstbalken höher hängen.
 
 ## Testen
 
@@ -157,9 +174,11 @@ Werkstattlampe und Kerzenleuchter (je ein eigenes Shader-Programm) stehen in kei
 - `viz3/src/gbau/gb_katalog.js`, `opts()`: hält eine wohlgeformte Liste `moebel` (höchstens 80 Dinge, auf cm gerundet, `az` 0…359) und
   `einr` (Kleinbuchstaben) – 22 Zeilen, nur hinzugefügt.
 - `viz3/src/gbau/gb_bau.js`: `EXT` (Anmeldung von `gb_innen`), `laubeFest` mit `wandRect`/`wandBox`/`wandFrei` (Regal und Garderobe an
-  einer Wand ohne Fenster), `INNEN.laube`/`INNEN.sauna` bekommen `X` (dann nur Eingebautes; der Kübel fällt weg; die Sauna gibt ihre
-  Bänke und die Deckenhöhe zurück), die Saunadecke trägt `decke: true`, `build()` ruft `X.bau` und gibt `innen` zurück. Ohne `gb_innen`
-  baut alles wie vorher (die Unit-Tests `gbau` und `garten_aufbau` laufen unverändert).
+  einer Wand ohne Fenster), `schuppenFest` (nur das Regal), `INNEN.laube`/`schuppen`/`sauna`/`gewaechshaus`/`orangerie` bekommen `X`
+  (dann nur Eingebautes; Kübel und Gießkanne fallen weg; die Sauna gibt Bänke, Kopfstütze und Deckenhöhe zurück), die Saunadecke trägt
+  `decke: true`, die untere Saunabank endet vor dem Ofen (`lx0`, `lx1`), die Bodenplatte vor der Feuertür ist größer, die Dielen laufen
+  entlang x, `ausbau()` (Schließblech, Fensterbänke und -griffe in Phase 6; Ofenschutzgitter und Lüftung in Phase 8), `build()` ruft
+  `ausbau` und `X.bau` und gibt `innen` zurück. Die Unit-Tests `gbau`, `garten_aufbau` und `garten_aufbau_konstruktion` bleiben grün.
 - `viz3/src/modules.txt`: Block `# feat/garten-innen` nach `gg/gg_aufbau.js` (fünf Zeilen: `gb_innen`, `gg_innen`, `gg_feuer`,
   `gg_nutzen`, `gg_einrichten`).
 

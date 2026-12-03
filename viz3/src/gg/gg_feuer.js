@@ -125,7 +125,7 @@ export const GGFEUER = (() => {
     const l = L(q.id);
     if (!l) return;
     if (!FMAT) {
-      FMAT = plain({ color: 0x3a1a06, emissive: 0xffa040, emissiveIntensity: 2.3, roughness: 1 });
+      FMAT = plain({ color: 0x1a0802, emissive: 0xff6a1a, emissiveIntensity: 1.5, roughness: 1 });
       const pts = [
         [0, 0],
         [0.09, 0.05],
@@ -171,7 +171,7 @@ export const GGFEUER = (() => {
       }
       const a = f.userData.a,
         k = 0.75 + 0.35 * Math.sin(t * 9 + a * 3) * Math.sin(t * 5.3 + a);
-      f.scale.set(0.9 + 0.2 * Math.sin(t * 7 + a), k * (q.zuber ? 0.6 : 1.2), 0.9 + 0.2 * Math.cos(t * 6 + a));
+      f.scale.set(0.55 + 0.15 * Math.sin(t * 7 + a), k * (q.zuber ? 0.5 : 0.95), 0.55 + 0.15 * Math.cos(t * 6 + a));
       f.rotation.y = t * 0.7 + a;
     }
   }
@@ -221,8 +221,8 @@ export const GGFEUER = (() => {
       }
       for (let k = 0; k < 3; k++) p.p[k] += p.v[k] * dt;
       p.m.position.copy(V(p.p[0], p.p[1], p.p[2]));
-      p.m.scale.setScalar((p.dampf ? 0.08 : 0.1) + u * (p.dampf ? 0.35 : 0.7));
-      p.m.material.opacity = (p.dampf ? 0.5 : 0.35) * Math.sin(Math.PI * Math.min(1, u * 1.3));
+      p.m.scale.setScalar((p.dampf ? 0.06 : 0.07) + u * (p.dampf ? 0.22 : 0.32));
+      p.m.material.opacity = (p.dampf ? 0.38 : 0.22) * Math.sin(Math.PI * Math.min(1, u * 1.3));
     }
     return any;
   }
