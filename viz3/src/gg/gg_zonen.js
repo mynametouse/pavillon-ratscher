@@ -63,6 +63,7 @@ export const GGZONEN = (() => {
     ver: 0, // counts changes of the plan (gbau:geaendert)
     pfl: '', // the planned plants, as a short signature
     pflT: 0,
+    siteObj: null, // the adviser's site the field was worked out for (GPLAN.site() gives a new object when it changes)
     fragAz: null, // the turn a preview asked for last (GGZONEN.stufe) and when
     fragT: 0,
     zieht: null, // a thing dragged, as the event gbau:zieht tells it: { id, x, y, az, t }
@@ -158,6 +159,13 @@ export const GGZONEN = (() => {
     if (t - U.pflT > 500) {
       U.pflT = t;
       U.pfl = pflSig();
+      // the adviser's site follows the construction phase (in phase 0 the garage's later place is free) and buildings moved in the
+      // old plan view: another site object – the field is worked out anew
+      const S = site();
+      if (S !== U.siteObj) {
+        if (U.siteObj) U.ver++;
+        U.siteObj = S;
+      }
     }
     const w = wunsch(),
       sig = sigOf(w);
@@ -489,6 +497,7 @@ export const GGZONEN = (() => {
     U.legKey = '';
     U.fragAz = null;
     U.zieht = null;
+    U.siteObj = null;
     GBZONEN.vergiss();
   }
   // ---------------- the mode's beat ----------------

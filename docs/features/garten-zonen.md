@@ -4,13 +4,23 @@ Falko, 3.12.2026 (Plan „Garten gestalten“, Vorschlag 6): „Platz-Finder: be
 Hinweis, rot nicht erlaubt (3 m zur Grenze, Bach, Bestand, Wege), gerechnet aus den Regeln des Beraters.“ Auftrag:
 `docs/plans/auftraege/garten-zonen.md`, gemeinsamer Teil `garten-gemeinsam.md`. Hilfs-Agent `zonen` des Straßen-Chats.
 
-## Stand (3.12.2026)
+## Stand (3.12.2026, 17:40 – Feierabend)
 
 | Stufe | Inhalt | Stand |
 |---|---|---|
-| 1 | `GBZONEN.feld` mit Einheitentests, das Bild im Plan | gebaut, Einheitentests grün (10); Actions-Lauf 47107890159: 23/25 – die zwei Fehler lagen in meinen Prüfungen (Lage gegen die Kamera statt gegen die Umrisse gemessen, Zeichenaufrufe falsch gezählt), neu gefasst |
-| 2 | das Netz auf dem Gelände (Vogelblick, zu Fuß) | gebaut; auf Actions geprüft (Netz da, folgt dem Boden auf 0,1 mm, weg nach Ausblenden, kein neuer Shader beim zweiten Mal) |
-| 3 | folgt dem Modus, Schalter, Legende, Grund am Zeiger | gebaut; auf Actions geprüft (alte Bedienung); im Rahmen `GG` (V20l, hineingeführt 87a42352): eigener Test `garten_zonen_gg` |
+| 1 | `GBZONEN.feld` mit Einheitentests, das Bild im Plan | **fertig**: Einheitentests grün (10, in `tools/check.sh`); Bild liegt auf 0,05 px unter den Umrissen des Plans (Actions) |
+| 2 | das Netz auf dem Gelände (Vogelblick, zu Fuß) | **fertig**: auf Actions geprüft (Netz da, folgt dem Boden, weg nach Ausblenden, kein neuer Shader beim zweiten Mal) |
+| 3 | folgt dem Modus, Schalter, Legende, Grund am Zeiger | **fertig gebaut**; im Rahmen `garten_zonen_gg` 10/10 grün (Lauf 47135755040); alte Bedienung `garten_zonen` 24/25 – die eine Prüfung (Grund am Zeiger) scheiterte am Test, nicht am Modul (siehe unten), behoben in 3915dcda9 |
+
+**Halb fertig:** der Lauf 47138961098 (3915dcda9: Legende im Rahmen unten rechts, Test misst nach dem Rahmen des Plans) lief beim
+Aufhören noch – sein Ergebnis ist nicht gesehen. Danach hineingeführt und nur mit `tools/check.sh` geprüft (grün, 494 Einheitentests):
+`origin/kern/garten` (V20m-Kandidat 0bb3f59f6: Maße, Kameraflug, Aufbau, Modelle, Bilder) und eine kleine Änderung in `gg_zonen.js`
+(das Feld wird neu gerechnet, wenn `GPLAN.site()` ein neues Grundstück liefert – es folgt seit V20m der Bauphase). Diese beiden sind
+gepusht mit `[skip ci]`, **im Browser noch nicht gelaufen**.
+
+**Nächster Schritt:** Ergebnis von Lauf 47138961098 ansehen (`gh run download 47138961098 -n out`); dann einen Push ohne `[skip ci]`
+auf dem Stand mit V20m – `garten_zonen` und `garten_zonen_gg` zusammen mit den Maßen (`GGMASSE`) und dem Kameraflug (`GGANSICHT`);
+Bilder ansehen (Legende unten rechts im Rahmen, Maßlinien über dem Feld).
 
 Bilder (Actions, alte Bedienung): Plan mit Sauna `a_plan_sauna.png`, nah an der Westgrenze `b_plan_nah.png`, Vogelblick
 `c_vogel_sauna.jpg`, Laube `d_vogel_laube.jpg`, zu Fuß `e_fuss_sauna.jpg` und `e_fuss_sauna_boden.jpg`, gewähltes Teil
