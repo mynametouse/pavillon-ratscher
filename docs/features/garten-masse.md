@@ -12,9 +12,9 @@ seine Abstände, es rastet ein, wo man es haben will, Griffe ändern die Größe
 | 1 | `GBMASSE` (rein, mit Tests), Abstands-Schilder des gewählten Teils | fertig |
 | 2 | Griffe (Größe ändern) | fertig |
 | 3 | Einrasten (Rechnen, Hilfslinien, Aufrufe für andere), Messen in Plan, Vogelblick und zu Fuß | fertig; im Plan rastet es erst mit dem Haken des Leads in `gb_modus.js` (Diff unten) |
-| – | mit dem Rahmen `GG` (V20l, `feat/garten-rahmen` a0c004358 hereingeholt) | Werkzeug „Messen“, Tasten, Hinweiszeile, Auswahl, ein Schritt im Verlauf je Griff-Ziehen; Test `garten_masse:gg` mit dem echten Rahmen |
+| – | mit dem Rahmen `GG` (V20l, `src` ac3439a8 hereingeholt) | fertig: Werkzeug „Messen“, Tasten, Hinweiszeile, Auswahl, ein Schritt im Verlauf je Griff-Ziehen; Test `garten_masse:gg` mit dem echten Rahmen |
 
-Geprüft: siehe „Testen“. Offen: siehe unten.
+Alle drei Browser-Aufträge grün auf Actions (Lauf 47134888140, Stand `53bc1d50b`: 19/19, 11/11, 9/9). Offen: siehe unten.
 
 ## Bedienen
 
@@ -74,8 +74,9 @@ Vor dem Start des Modus läuft nichts (die Haken tun nichts, solange `GBAU.on` f
 Kein Zeichenaufruf, kein Dreieck, kein Material, kein Shader-Programm (im Test auf Actions 180 → 180): alles ist SVG über dem Bild – im Plan im
 vorhandenen `#topsvg`, sonst in `#ggmasse` (ein Schild sind 2 Knoten, eine Linie 2, ein Griff 1; ein gewähltes Teil rund 35 Knoten).
 Der Takt `gg/gg_masse` (nur im Modus), mit `KERN.profile` gemessen: **Plan in Ruhe 0,00 ms** je Bild; **Vogelblick, Kamera dreht um ein
-Band mit drei Punkten und ein gewähltes Teil 0,31–0,41 ms**; **zu Fuß, offenes Band, Blick dreht 0,19 ms** (Actions 3.12. 15:35:
-0,005 / 0,31 / 0,19 ms; Chat-Rechner 13:21: 0,0025 / 0,395 / 0,2025 ms; neu gezeichnet wird nur, wenn sich Kamera, Teil oder Band
+Band mit drei Punkten und ein gewähltes Teil 0,3–0,8 ms**; **zu Fuß, offenes Band, Blick dreht 0,2–0,4 ms** (Actions 3.12. 16:10 mit
+dem Verdecken: 0,0 / 0,82 / 0,37 ms – der Läufer war diesmal insgesamt langsamer, die Aufträge brauchten 1,7-mal so lange; 15:35 ohne
+Verdecken: 0,005 / 0,31 / 0,19 ms; Chat-Rechner 13:21: 0,0025 / 0,395 / 0,2025 ms; neu gezeichnet wird nur, wenn sich Kamera, Teil oder Band
 geändert haben; im Vogelblick prüft jeder Stützpunkt einer Linie zwei Kästen des gewählten Teils). Rechnen in node: `abstaende` 0,26 ms
 bei 48 Grenzpunkten, 10 Gebäuden und 20 Teilen, `raste` 0,20 ms, `rasteWinkel` 0,29 ms, `bodenpunkt` 0,006 ms. Ein Griff-Ziehen baut
 das Teil höchstens alle 120 ms neu (`GB3D.sync`; im Test 6 Neubauten für 1 m in 0,4 s).
@@ -135,7 +136,10 @@ das Teil höchstens alle 120 ms neu (`GB3D.sync`; im Test 6 Neubauten für 1 m i
   und E). Bilder in `out/garten_masse/`: `*.jpg` ist das Bild mit der Überlagerung, auf der Seite zusammengesetzt (geht
   immer; die Schrift ist darin die des Rechners), `*.png` die ganze Seite, wo der Rechner ein Bildschirmfoto schafft.
 
-**Läufe:** Einheitentests grün (`tools/check.sh`, 446 Tests). Actions, Lauf 47128277980 (3.12. 15:35, Stand `05326bc42`):
+**Läufe:** Einheitentests grün (`tools/check.sh`, 446 Tests). **Actions, Lauf 47134888140 (3.12. 16:10, Stand `53bc1d50b`, mit
+`src` V20l): alle grün – `masse+griffe+rasten` 19/19, `messen+kosten+ende` 11/11, `gg` 9/9**; im Vogelblick steht das Schild zur
+Grenze neben seiner Linie, die Linie zur Werkstatt hinter der Laube ist verdeckt (`gg_c_vogel.png`). Davor Lauf 47128277980 (15:35,
+Stand `05326bc42`):
 `garten_masse:masse+griffe+rasten` **19/19**, `garten_masse:messen+kosten+ende` **11/11**, `garten_masse:gg` (echter Rahmen) 8/9 – rot
 war: im Vogelblick lag das Schild zur Grenze unter der Bibliothek (die Linie lief unter sie; Bild `gg_c_vogel.png`). Behoben im
 nächsten Stand (Schilder an jeder Stelle der Linie, die zu sehen ist; das gewählte Teil darf zur Not bedeckt werden, eine Tafel nie);
