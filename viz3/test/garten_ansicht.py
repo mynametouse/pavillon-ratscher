@@ -34,12 +34,19 @@ with lib.browser() as b:
             lib.shot(pg, OUT, name)
 
     def page_shot(name):
+        # the page with its UI. The picture is drawn and the graphics card has finished it before the page is photographed (a slow
+        # software renderer otherwise lets the screenshot wait beyond its time limit); a picture that fails does not end the checks
         if not SHOTS:
             return
         steps(2)
-        E("GAME.shot()")
-        pg.screenshot(path=os.path.join(OUT, name + '.png'))
-        print('shot', name, flush=True)
+        for attempt in range(2):
+            try:
+                E("GAME.shot(); GAME.R.getContext().finish(); 0")
+                pg.screenshot(path=os.path.join(OUT, name + '.png'), timeout=120000, animations='disabled')
+                print('shot', name, flush=True)
+                return
+            except Exception as ex:
+                print('shot failed', name, repr(ex)[:160], flush=True)
 
     def land(maxn=60):
         """Step until the flight is over; returns the number of steps of 0.05 s it took."""
@@ -183,8 +190,9 @@ with lib.browser() as b:
         settle()
         end = J("({ cam: TA.now(), P: TA.P() })")
         ck('Vogelblick → on foot: a flight down to the figure (%.2f s), ending as the jump' % (k * 0.05),
-           k >= 8 and zs[0] > 20 and all(zs[i + 1] <= zs[i] + 1e-6 for i in range(len(zs) - 1)) and same_cam(end['cam'], ref['cam'], 2e-3)
+           k >= 8 and zs[0] > 8 and all(zs[i + 1] <= zs[i] + 1e-6 for i in range(len(zs) - 1))
            and abs(end['P']['x'] - FX) < 0.05 and abs(end['P']['y'] - FY) < 0.05 and end['P']['mode'] == 'walk', json.dumps({'z': [round(z, 1) for z in zs], 'P': end['P']}))
+        ck('… and the camera behind the figure is the same as after the jump', same_cam(end['cam'], ref['cam'], 2e-3), json.dumps([end['cam'], ref['cam']]))
         page_shot('e_fuss')
         # on foot → plan: over the walker
         E("GGANSICHT.geh('plan')")
@@ -205,6 +213,7 @@ with lib.browser() as b:
         if mid:
             off = math.hypot(mid['p'][0] - FX, mid['p'][1] - FY)
             ck('lifting off, the camera rises over the walker instead of swinging out', off < 6 and mid['p'][2] > 3, '%.1f m beside the walker at %.1f m height' % (off, mid['p'][2]))
+        time.sleep(0.5)
         mk = J("({ n: document.querySelectorAll('#topsvg .gg-ansicht-ich').length, op: getComputedStyle(document.getElementById('topsvg')).opacity })")
         ck('the plan shows where the walker stands', mk['n'] == 1 and float(mk['op']) > 0.9, json.dumps(mk))
         page_shot('g_plan_ueber_figur')

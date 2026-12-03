@@ -28,7 +28,7 @@
 body[data-gg-vorher="1"] #topsvg :is(.gb-f,.gb-roof,.gb-ver,.gb-door,.gb-lb,.gb-dim,.gb-hl,.gb-h,.gb-ht,.gp-grown,.gp-ring,.gp-rl){display:none}
 body[data-gg-vorher="1"] #topsvg .gp-c:not(.pl):not(.wip),body[data-gg-vorher="1"] #topsvg .gp-c:not(.pl):not(.wip)+.gp-t,body[data-gg-vorher="1"] #topsvg .gp-c:not(.pl):not(.wip)+.gp-lb,body[data-gg-vorher="1"] #topsvg .gp-c:not(.pl):not(.wip)+.gp-t+.gp-lb{display:none}
 /* the walker in the plan: where „Zu Fuß“ leads back to */
-#topsvg .gg-ansicht-ich polygon{fill:rgba(255,255,255,.38);stroke:rgba(255,255,255,.7);stroke-width:1}
+#topsvg .gg-ansicht-ich polygon{fill:rgba(255,255,255,.3);stroke:rgba(255,255,255,.55);stroke-width:1}
 #topsvg .gg-ansicht-ich circle{fill:#d6322a;stroke:#fff;stroke-width:2}
 /* while a flight lasts the plan's drawing waits (it is drawn for the plan's own camera) and comes back softly */
 body[data-gbmodus="1"] #topsvg,body[data-gbmodus="1"] #topscale{transition:opacity .16s ease}

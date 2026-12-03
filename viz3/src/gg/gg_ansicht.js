@@ -48,11 +48,11 @@ export const GGANSICHT = (() => {
     planAlt: null, // the plan's zoom when it was left
     sel: null, // the selection as last seen, selWeg: the one just lost (a double click's first tap deselects)
     selWeg: null,
+    gruppe: null, // the group just set that a view has shown already
     ver: 0,
     aus: [],
     mini: null,
     zug: null,
-    letzt: 0,
     n: { flug: 0, schnitt: 0 },
   };
   const boden = (x, y) => {
@@ -77,9 +77,14 @@ export const GGANSICHT = (() => {
     if (U.sel) return { art: 'bau', id: U.sel };
     if (U.kat === 'pflanzen' && GPLAN.ui && GPLAN.ui.sel >= 0) return { art: 'pflanze', id: GPLAN.ui.sel };
     if (U.kat === 'pavillon') return { art: 'pavillon', id: 0 };
-    // a group just set: the views show it (as GBAU.view did)
-    if (U.focus) return { x: U.focus.x, y: U.focus.y, gr: 10, h: 3, front: U.focus.az - 90 };
     return null;
+  }
+  // a group just set (a ready-made ensemble): the next change of view shows it, once (GBAU.view showed it every time)
+  function gruppe() {
+    const f = GBAU.on && GBAU.ui.focus;
+    if (!f || f === S.gruppe) return null;
+    S.gruppe = f;
+    return { x: f.x, y: f.y, gr: 10, h: 3, front: f.az - 90 };
   }
   const gleich = (a, b) => (!a && !b) || (!!a && !!b && a.art === b.art && a.id === b.id && a.x === b.x && a.y === b.y);
   function waehle(sel) {
@@ -336,7 +341,7 @@ export const GGANSICHT = (() => {
   }
   function kontext(o) {
     const g = GGAR.rahmen(GPLAN.site().boundary),
-      sel = 'fokus' in o ? o.fokus : auswahl(),
+      sel = 'fokus' in o ? o.fokus : auswahl() || gruppe(),
       sp = KERN.spots().garten,
       L = stehLage(),
       frei = (x, y) => GGAR.stehFrei(x, y, L),
@@ -369,7 +374,7 @@ export const GGANSICHT = (() => {
         kam: { h: pose(P.mode).h },
         planAlt: S.planAlt,
         unberuehrt: unberuehrt(),
-        daheim: P.x > g.x0 - 12 && P.x < g.x1 + 12 && P.y > g.y0 - 12 && P.y < g.y1 + 12 && frei(P.x, P.y),
+        daheim: P.x > g.x0 - 12 && P.x < g.x1 + 12 && P.y > g.y0 - 12 && P.y < g.y1 + 12,
         start: sp && sp.pos ? { x: sp.pos[0], y: sp.pos[1], yaw: sp.yaw, pitch: sp.pitch } : null,
       };
     return {
@@ -435,7 +440,7 @@ export const GGANSICHT = (() => {
       endeFlug();
       S.n.schnitt++;
     }
-    miniZeig();
+    miniSicher(0);
     markDirty(true);
     KERN.emit('gg:flug', { v, an: !!S.fl });
     return true;
@@ -443,9 +448,6 @@ export const GGANSICHT = (() => {
   const ansicht = () => NAME[P.mode] || 'fuss';
   // Tab: plan → Vogelblick → on foot → plan; Shift+Tab back
   function weiter(dir = 1) {
-    const t = performance.now();
-    if (t - S.letzt < 12) return false;
-    S.letzt = t;
     const v = S.fl ? S.fl.v : ansicht();
     return geh(FOLGE[(FOLGE.indexOf(v) + (dir < 0 ? 2 : 1)) % 3]);
   }
@@ -524,10 +526,12 @@ export const GGANSICHT = (() => {
       far = g ? Math.hypot(g[0] - P.tgt[0], g[1] - P.tgt[1]) / (2.5 * P.r) : 0;
     // a point near the horizon would pull the view far away: not farther than two and a half distances from the target
     if (far > 1) for (let i = 0; i < 3; i++) g[i] = P.tgt[i] + (g[i] - P.tgt[i]) / far;
-    const z = GGAR.zoomZu(P.tgt, P.r, g, Math.exp(e.deltaY * 0.0012), 4, ORBMAX());
-    P.tgt = z.tgt;
+    const z = GGAR.zoomZu(P.tgt, P.r, g, Math.exp(e.deltaY * 0.0012), 4, ORBMAX()),
+      q = z.r / P.r;
+    P.tgt = S.tgt = z.tgt;
     P.r = z.r;
-    haltZiel(dz);
+    // the target's height over the ground changes with the distance – so the ground under the pointer really stays under it
+    haltZiel(dz * q);
     markDirty();
   }
   function zeigerAb(e) {
@@ -759,6 +763,18 @@ export const GGANSICHT = (() => {
       miniIch();
     }
   }
+  // the small plan must never stop a frame or a change of view: after an error it stays away
+  function miniSicher(dt) {
+    try {
+      miniZeig(dt);
+    } catch (e) {
+      if (S.mini && !S.mini.aus) {
+        S.mini.aus = true;
+        S.mini.el.hidden = true;
+        console.warn('gg_ansicht: kleiner Plan', e);
+      }
+    }
+  }
   // for tests and the others: the small plan as it is
   function mini() {
     const m = S.mini;
@@ -784,7 +800,7 @@ export const GGANSICHT = (() => {
       if (!S.on || P.mode !== 'top') return '';
       const a = (P.yaw * Math.PI) / 180,
         c = pr(P.x, P.y, 0.1),
-        k = [-0.5, 0.5].map(d => pr(P.x + Math.sin(a + d) * 7, P.y + Math.cos(a + d) * 7, 0.1)),
+        k = [-0.5, 0.5].map(d => [c[0] + Math.sin(a + d) * 44, c[1] - Math.cos(a + d) * 44]),
         f = p => p[0].toFixed(1) + ',' + p[1].toFixed(1);
       return `<g class="gg-ansicht-ich"><polygon points="${f(c)} ${f(k[0])} ${f(k[1])}"/><circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="5"/></g>`;
     },
@@ -825,16 +841,7 @@ export const GGANSICHT = (() => {
       S.soll = { az: P.az, el: P.el };
     }
     merkeAuswahl();
-    // the small plan must never stop the frame: after an error it stays away
-    try {
-      miniZeig(dt);
-    } catch (e) {
-      if (S.mini && !S.mini.aus) {
-        S.mini.aus = true;
-        S.mini.el.hidden = true;
-        console.warn('gg_ansicht: kleiner Plan', e);
-      }
-    }
+    miniSicher(dt);
   }
   function start() {
     if (S.on) return;
