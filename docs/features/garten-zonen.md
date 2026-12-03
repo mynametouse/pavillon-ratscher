@@ -12,8 +12,10 @@ Hinweis, rot nicht erlaubt (3 m zur Grenze, Bach, Bestand, Wege), gerechnet aus 
 | 2 | das Netz auf dem Gelände (Vogelblick, zu Fuß) | **fertig**: auf Actions geprüft (Netz da, folgt dem Boden, weg nach Ausblenden, kein neuer Shader beim zweiten Mal) |
 | 3 | folgt dem Modus, Schalter, Legende, Grund am Zeiger | **fertig gebaut**; im Rahmen `garten_zonen_gg` 10/10 grün (Lauf 47135755040); alte Bedienung `garten_zonen` 24/25 – die eine Prüfung (Grund am Zeiger) scheiterte am Test, nicht am Modul (siehe unten), behoben in 3915dcda9 |
 
-**Halb fertig:** der Lauf 47138961098 (3915dcda9: Legende im Rahmen unten rechts, Test misst nach dem Rahmen des Plans) lief beim
-Aufhören noch – sein Ergebnis ist nicht gesehen. Danach hineingeführt und nur mit `tools/check.sh` geprüft (grün, 494 Einheitentests):
+**Halb fertig:** Lauf 47138961098 (3915dcda9: Legende im Rahmen unten rechts, Test misst nach dem Rahmen des Plans): `garten_zonen`
+**25/25 grün**, `garten_zonen_gg` 9/10 – nach dem Klick auf den Schalter war das Feld aus und gemerkt, der Chip in `#ggwerk` zeigte aber
+noch `aria-pressed="true"` (im Lauf davor stimmte es; vermutlich zeichnet der Rahmen die Reihe erst im nächsten Animationsbild – im
+Test länger warten oder `GG.neu()` abwarten, ansehen). Danach hineingeführt und nur mit `tools/check.sh` geprüft (grün, 494 Einheitentests):
 `origin/kern/garten` (V20m-Kandidat 0bb3f59f6: Maße, Kameraflug, Aufbau, Modelle, Bilder) und eine kleine Änderung in `gg_zonen.js`
 (das Feld wird neu gerechnet, wenn `GPLAN.site()` ein neues Grundstück liefert – es folgt seit V20m der Bauphase). Diese beiden sind
 gepusht mit `[skip ci]`, **im Browser noch nicht gelaufen**.
