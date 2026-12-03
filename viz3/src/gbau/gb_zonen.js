@@ -827,7 +827,7 @@ export const GBZONEN = (() => {
   // sRGB and opacity: green very light, red clearly seen (docs/plans/garten_gestalten/1-plan.jpg). Red is strongest along its border
   // towards green and yellow – there the eye needs it – and lighter deep inside, so that the garden stays readable where a thing is
   // not allowed on most of the plot (a summer house: about two thirds of it). [r, g, b, opacity, opacity deep inside]
-  const FARBE = [null, [120, 214, 122, 0.2, 0.2], [248, 190, 52, 0.42, 0.42], [228, 58, 40, 0.66, 0.42]];
+  const FARBE = [null, [120, 214, 122, 0.2, 0.2], [248, 190, 52, 0.42, 0.42], [228, 58, 40, 0.66, 0.5]];
   function bild(F, o = {}) {
     const f = Math.max(1, Math.round(o.f || 2)),
       w = F.nx * f,

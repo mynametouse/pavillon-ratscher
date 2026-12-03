@@ -1,2 +1,4 @@
 # feat/garten-zonen: the place finder – the field's picture on the plan, the mesh in the Vogelblick and on foot, following the mode, the switch (viz3/test/garten_zonen.py)
 garten_zonen
+# the same inside the frame GG (?gg): the switch in the row of tools, the legend beside library and properties (viz3/test/garten_zonen_gg.py)
+garten_zonen_gg

@@ -8,9 +8,18 @@ Hinweis, rot nicht erlaubt (3 m zur Grenze, Bach, Bestand, Wege), gerechnet aus 
 
 | Stufe | Inhalt | Stand |
 |---|---|---|
-| 1 | `GBZONEN.feld` mit Einheitentests, das Bild im Plan | gebaut, Einheitentests grün; im Browser: siehe „Testen“ |
-| 2 | das Netz auf dem Gelände (Vogelblick, zu Fuß) | gebaut; im Browser: siehe „Testen“ |
-| 3 | folgt dem Modus, Schalter, Legende, Grund am Zeiger | gebaut; im Browser: siehe „Testen“ |
+| 1 | `GBZONEN.feld` mit Einheitentests, das Bild im Plan | gebaut, Einheitentests grün (10); Actions-Lauf 47107890159: 23/25 – die zwei Fehler lagen in meinen Prüfungen (Lage gegen die Kamera statt gegen die Umrisse gemessen, Zeichenaufrufe falsch gezählt), neu gefasst |
+| 2 | das Netz auf dem Gelände (Vogelblick, zu Fuß) | gebaut; auf Actions geprüft (Netz da, folgt dem Boden auf 0,1 mm, weg nach Ausblenden, kein neuer Shader beim zweiten Mal) |
+| 3 | folgt dem Modus, Schalter, Legende, Grund am Zeiger | gebaut; auf Actions geprüft (alte Bedienung); im Rahmen `GG` (V20l, hineingeführt 87a42352): eigener Test `garten_zonen_gg` |
+
+Bilder (Actions, alte Bedienung): Plan mit Sauna `a_plan_sauna.png`, nah an der Westgrenze `b_plan_nah.png`, Vogelblick
+`c_vogel_sauna.jpg`, Laube `d_vogel_laube.jpg`, zu Fuß `e_fuss_sauna.jpg` und `e_fuss_sauna_boden.jpg`, gewähltes Teil
+`f_plan_wahl.png` – im Artefakt `out` des Laufs, Ordner `garten_zonen/`. Mit Rahmen: `garten_zonen_gg/`.
+
+**Mein Blick auf die Bilder** (gegen `docs/plans/garten_gestalten/1-plan.jpg`): im ganzen Garten liest sich das Feld gut – Grün hell,
+Gelb deutlich, Rot an der Grenze zu Grün und Gelb kräftig. Nah herangeholt wirkte das Rot innen (Deckkraft 0,42) über hellem Gras
+eher olivbraun als rot – jetzt 0,5. Im Vogelblick liegt das Feld sauber auf dem Gelände, Bäume und Bauten stehen darüber. Zu Fuß ist
+es gut zu sehen, hohes Gras verdeckt es stellenweise.
 
 ## Bedienen
 

@@ -66,10 +66,28 @@ with lib.browser() as b:
         page: [r.left + (p.x + 1) / 2 * st.clientWidth, r.top + (1 - p.y) / 2 * st.clientHeight], shown: getComputedStyle(c).display }; }"""
     # the middle of the largest square of cells where the thing of the field shown fits (7, 5, 3 cells wide, at last one cell)
     GRUEN = """(() => { const F = GGZONEN.feld; if (!F) return null;
-      for (const h of [3, 2, 1, 0]) for (let j = h; j < F.ny - h; j++) for (let i = h; i < F.nx - h; i++) { let ok = true;
-        for (let dj = -h; dj <= h && ok; dj++) for (let di = -h; di <= h && ok; di++) if (F.lv[(j + dj) * F.nx + i + di] !== 1) ok = false;
-        if (ok) return [F.x0 + (i + 0.5) * F.st, F.y0 + (j + 0.5) * F.st]; }
+      for (const h of [3, 2, 1, 0]) { let best = null, bd = Infinity;
+        for (let j = h; j < F.ny - h; j++) for (let i = h; i < F.nx - h; i++) { let ok = true;
+          for (let dj = -h; dj <= h && ok; dj++) for (let di = -h; di <= h && ok; di++) if (F.lv[(j + dj) * F.nx + i + di] !== 1) ok = false;
+          const x = F.x0 + (i + 0.5) * F.st, y = F.y0 + (j + 0.5) * F.st, d = Math.hypot(x - 1, y + 8);
+          if (ok && d < bd) { bd = d; best = [x, y]; } }
+        if (best) return best; }
       return null; })()"""
+    # where the picture puts the first corner of the boundary, against where the plan's own outline (#topsvg .bound) has it – both
+    # come from the same redraw of the plan's overlay; and the camera's numbers, for the log
+    UNTER = """(() => { const c = document.querySelector('.gg-zonen-bild'), F = GGZONEN.feld, b = GPLAN.site().boundary, poly = document.querySelector('#topsvg polygon.bound');
+      if (!c || !F || !poly) return null;
+      const m = (c.style.transform.match(/matrix\\(([^)]+)\\)/) || [0, ''])[1].split(',').map(Number), pts = poly.getAttribute('points').trim().split(/\\s+/).map(q => q.split(',').map(Number));
+      let worst = 0;
+      for (let k = 0; k < b.length; k += 6) { const u = (b[k][0] - F.x0) / F.st * c.width / F.nx, v = (F.ny - (b[k][1] - F.y0) / F.st) * c.height / F.ny;
+        worst = Math.max(worst, Math.abs(m[0] * u + m[2] * v + m[4] - pts[k][0]), Math.abs(m[1] * u + m[3] * v + m[5] - pts[k][1])); }
+      const st = document.getElementById('stage'), sz = new THREE.Vector2(); GAME.R.getSize(sz);
+      return { worst, n: Math.ceil(b.length / 6), aspect: GAME.cam.aspect, stage: [st.clientWidth, st.clientHeight], gl: [sz.x, sz.y] }; })()"""
+    # draw calls of the place finder's mesh in one picture, and of the whole picture (a wrapper around the renderer, WORKFLOW.md §7)
+    CALLS = """(() => { const R = GAME.R, o = R.renderBufferDirect; let n = 0, all = 0;
+      R.renderBufferDirect = function (c, s, g, m, obj) { all++; if (obj && obj.name === 'gg-zonen') n++; return o.apply(this, arguments); };
+      try { GAME.shot(); } finally { R.renderBufferDirect = o; } return { n, all }; })()"""
+    PNAMES = "GAME.R.info.programs.map(p => p.name + ':' + p.cacheKey.length)"
     PROGS = "GAME.R.info.programs.length"
 
     try:
@@ -113,11 +131,11 @@ with lib.browser() as b:
            pts['lw']['lv'] == 3 and pw['rgba'][0] > 180 and pw['rgba'][1] < 100 and pw['rgba'][3] > 70
            and pgn and pts['lg']['lv'] == 1 and pgn['rgba'][1] > pgn['rgba'][0] + 50 and 15 < pgn['rgba'][3] < 70,
            json.dumps([pts, pw['rgba'], pgn and pgn['rgba']]))
-        off = lambda q: max(abs(q['at'][0] - q['cam'][0]), abs(q['at'][1] - q['cam'][1])) if q and None not in q['at'] else 99
-        dw, dg = off(pw), off(pgn)
-        ck('the picture lies on the ground: its place on the stage is where the camera sees these points (under the plan\'s outlines)',
-           pw['shown'] == 'block' and dw < 1.5 and dg < 1.5 and E("(() => { const c = document.querySelector('.gg-zonen-bild'), s = document.getElementById('topsvg'); return c.nextElementSibling === s; })()"),
-           json.dumps([pw['at'], pw['cam'], pgn and pgn['at'], pgn and pgn['cam']]))
+        un = J(UNTER)
+        print('camera', json.dumps([pw['at'], pw['cam'], pgn and pgn['at'], pgn and pgn['cam'], un]), flush=True)
+        ck('the picture lies under the plan\'s outlines: the boundary\'s corners where the plan draws them (same redraw), the canvas right below #topsvg',
+           pw['shown'] == 'block' and un and un['worst'] < 1.0 and E("(() => { const c = document.querySelector('.gg-zonen-bild'), s = document.getElementById('topsvg'); return c.nextElementSibling === s; })()"),
+           json.dumps(un))
         leg = J("""(() => { const el = document.getElementById('ggzonen'); return { hidden: !el || el.hidden, text: el ? el.textContent : '', n: el ? el.querySelectorAll('.gg-zonen-e').length : 0,
           sw: el ? !!el.querySelector('[data-zonen=schalter][aria-pressed=true]') : false, box: el ? el.getBoundingClientRect().toJSON() : null }; })()""")
         ck('the legend: what the colours mean, for which thing, and – without the frame – the switch',
@@ -156,7 +174,8 @@ with lib.browser() as b:
         E(ORBIT)
         steps(4)
         E("GAME.shot()")
-        base = J("({ calls: GAME.R.info.render.calls, tris: GAME.R.info.render.triangles, progs: " + PROGS + " })")
+        base = J("({ calls: " + CALLS + ", progs: " + PROGS + " })")
+        names0 = J(PNAMES)
         print('Vogelblick without the field', json.dumps(base), flush=True)
         E("GBAU.arm('sauna')")
         n = fertig()
@@ -164,13 +183,14 @@ with lib.browser() as b:
         E("GAME.shot()")
         z = Z()
         st = J(REST)
-        info = J("({ calls: GAME.R.info.render.calls, tris: GAME.R.info.render.triangles, progs: " + PROGS + " })")
+        info = J("({ calls: " + CALLS + ", progs: " + PROGS + " })")
+        print('new programs', [q for q in J(PNAMES) if q not in names0], flush=True)
         ck('Vogelblick: the same picture as the texture of one mesh draped over the terrain; the plan\'s picture is hidden',
            z['netz'] and not z['bild'] and st['mesh'] == 1 and z['stat']['tris'] > 500 and z['stat']['builds'] == 1
            and E("(() => { let m; GAME.scene.traverse(o => { if (o.name === 'gg-zonen') m = o; }); return !!m && m.material.map.image === document.querySelector('.gg-zonen-bild') && m.material.transparent && !m.castShadow && m.material.polygonOffset; })()"),
            json.dumps([z['stat'], st, base, info]) + f' steps {n}')
-        ck('its cost: one draw call, one small shader program at the first use',
-           info['calls'] - base['calls'] <= 1 and info['progs'] - base['progs'] <= 1, json.dumps([base, info]))
+        ck('its cost: one draw call per picture, a small unlit shader at the first use (one program per render target it is drawn into)',
+           info['calls']['n'] == 1 and info['progs'] - base['progs'] <= 2, json.dumps([base, info]))
         hz = E("""(() => { let m; GAME.scene.traverse(o => { if (o.name === 'gg-zonen') m = o; }); const p = m.geometry.attributes.position; let worst = 0;
           for (let i = 0; i < p.count; i += 7) worst = Math.max(worst, Math.abs(p.getY(i) - (KERN.ground(p.getX(i), -p.getZ(i)) || 0) - 0.05)); return worst; })()""")
         ck('the mesh follows the ground: every vertex 5 cm above it', hz < 0.01, str(hz))
