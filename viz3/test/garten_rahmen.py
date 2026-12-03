@@ -32,14 +32,8 @@ with lib.browser() as b:
         steps(n); raf()
 
     def page_shot(name):
-        # (a picture for the eye: a slow screenshot on a machine without a graphics card is no failure of the workplace)
         steps(4); time.sleep(0.2); steps(2); raf()
-        try:
-            E("GAME.shot()")
-            pg.screenshot(path=os.path.join(OUT, name + '.png'), timeout=90000)
-            print('shot', name, flush=True)
-        except Exception as e:
-            print('note no picture', name, repr(e)[:120], flush=True)
+        lib.page_shot(pg, OUT, name)
 
     def px(x, y):
         """the screen point of a site point in the plan view"""
@@ -78,9 +72,10 @@ with lib.browser() as b:
         page_shot('01_start')
 
         # ---- a card arms, the plan sets, the properties change ----
-        pg.click('#ggbib .gg-card >> nth=0'); raf()
-        a = J("[GG.armiert, GBAU.ui.arm, document.getElementById('gghin').hidden, document.getElementById('gghin').textContent]")
-        ck('a click on a card arms it; the hint names it', a[0] == {'art': 'bau', 'id': 'laube'} and a[1] == 'laube' and not a[2] and 'Gartenlaube' in a[3], str(a))
+        pg.click('#ggbib .gg-card >> nth=0'); settle()
+        a = J("[GG.armiert, GBAU.ui.arm, document.getElementById('gghin').hidden, document.getElementById('gghin').textContent, GG.ansichtNow()]")
+        ck('a click on a card arms it; the hint names it; from the Vogelblick the plan comes by itself',
+           a[0] == {'art': 'bau', 'id': 'laube'} and a[1] == 'laube' and not a[2] and 'Gartenlaube' in a[3] and a[4] == 'plan', str(a))
         pg.keyboard.press('Escape'); raf()
         ck('Esc lets go of it', E("!GG.armiert && !GBAU.ui.arm && document.getElementById('gghin').hidden"))
         pg.click('#ggbib .gg-card >> nth=0'); raf()

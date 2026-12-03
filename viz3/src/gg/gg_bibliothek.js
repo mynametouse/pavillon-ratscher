@@ -417,7 +417,12 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     try {
       if (e.klick) e.klick(e);
       else if (an(e)) GG.arm(null);
-      else GG.arm(e.art, e.id);
+      else {
+        GG.arm(e.art, e.id);
+        // from the Vogelblick straight to the plan, where a click sets it (until things can be set in every view: gg/gg_griff.js)
+        if (GG.ansichtNow() === 'vogel' && !window.GGGRIFF && ['bau', 'pflanze', 'gilde'].includes(e.art))
+          GG.ansicht('plan');
+      }
     } catch (er) {
       console.error('GG.bibliothek', er);
     }
