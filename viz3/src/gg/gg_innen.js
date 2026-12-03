@@ -25,7 +25,7 @@ export const GGINNEN = (() => {
   const lite = () => QUALITY === 'low' || RENDER.tier === 'schnell';
   // on a phone: what one uses and what is big; small things and decoration stay away
   const zeigen = d =>
-    !lite() || (d.nutzen || []).some(n => n.art !== 'nehmen') || (!d.klein && !d.flach && d.kat !== 'deko');
+    !lite() || (d.nutzen || []).some(n => n.art !== 'nehmen') || (!d.klein && !GBINNEN.flach(d) && d.kat !== 'deko');
   // ---------------- own things: parts merged by material once, copies share geometry and materials ----------------
   const OWN = new Map();
   function eigen(id) {
@@ -94,6 +94,8 @@ export const GGINNEN = (() => {
     group.name = 'gginnen:' + id;
     if (group.parent !== L.group) L.group.add(group);
     const E = { id, L, sig: sigOf(I), group, things: [], wait: 0 };
+    // registered before the things are made: a thing made at once (built, or a model already loaded) calls back right away
+    ALL.set(id, E);
     const pool = new Map();
     if (old) for (const t of old.things) if (t.g) (pool.get(t.e.d) || pool.set(t.e.d, []).get(t.e.d)).push(t.g);
     I.liste.forEach((e, i) => {
@@ -129,7 +131,6 @@ export const GGINNEN = (() => {
     });
     // what was not taken over goes
     for (const list of pool.values()) for (const g of list) weg({ e: { d: g.userData.ding }, g });
-    ALL.set(id, E);
     S.gebaut++;
     KERN.emit('gginnen:geladen', { id });
     markDirty(true);
@@ -166,7 +167,7 @@ export const GGINNEN = (() => {
         if (E.L !== L || E.sig !== sigOf(I)) lade(L);
         continue;
       }
-      if (!I.liste.length) continue;
+      if (!I.liste.length && !(I.raum.eingebaut || []).length) continue;
       const nah = o && Math.hypot(o[0] - L.it.x, o[1] - L.it.y) < NAH;
       if (nah || gewaehlt(id)) lade(L);
     }

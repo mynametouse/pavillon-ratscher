@@ -9,9 +9,9 @@ den Garten zu gestalten.“ Auftrag: `docs/plans/auftraege/garten-innen.md`, gem
 
 | Schritt | Inhalt | Stand |
 |---|---|---|
-| 1 | `GBINNEN` (Sätze, Regeln, Nutzpunkte) für Lauben und Saunen; die Dinge in 3D statt der eingebackenen Quader; sitzen, liegen, Licht | gebaut, Browser-Test auf Actions |
-| 2 | Einrichten im Modus: Abschnitt der Eigenschaften, Regal „Einrichtung“, Setzen von oben, Wählen, Eigenschaften eines Dings | offen |
-| 3 | übrige Bauten und Dinge draußen; Ofen, Aufguss, Feuer; zu Fuß; der innere Aufbau | offen |
+| 1 | `GBINNEN` (Sätze, Regeln, Nutzpunkte) für Lauben und Saunen; die Dinge in 3D statt der eingebackenen Quader; sitzen, liegen, Licht | gebaut; erster Lauf 18/24 (ein Fehler: Dinge, die sofort da sind, gingen verloren – behoben) |
+| 2 | Einrichten im Modus: Abschnitt der Eigenschaften, Regal „Einrichtung“, Setzen von oben und zu Fuß, Wählen, Eigenschaften eines Dings | gebaut, Browser-Test `garten_innen_ein` |
+| 3 | Dinge draußen und Eingebautes benutzen (Feuerstelle, Zuber, Schaukel, Dusche, Beete, Frühbeet, Gewächshaus, Hahn); Saunaofen, Aufguss, Feuer; der innere Aufbau | Benutzen gebaut (Browser-Test `garten_innen_nutzen`); übrige Bauten einrichten und innerer Aufbau offen |
 
 ## Wie es funktioniert
 
@@ -39,6 +39,46 @@ den Garten zu gestalten.“ Auftrag: `docs/plans/auftraege/garten-innen.md`, gem
   jemand näher als 40 m ist (wie die des Pavillons); Laterne und Petroleumlampe zündet man an. Von Hand Geschaltetes gilt, bis Tag und
   Nacht wechseln.
 
+## Einrichten im Modus (`gg/gg_einrichten.js`, `GGEINR`)
+
+- **Bau wählen → rechts „Einrichtung“:** die Sätze als Chips (Schlicht · Gemütlich · Leer, „Eigene“ sobald etwas von Hand geändert ist),
+  „7 Dinge · rund 1 120 € (neben den Kosten des Baus)“, die Hinweise zum Raum, **„Einrichten“**. Ein Satz ist ein Klick und ein Schritt
+  zurück (Strg+Z).
+- **„Einrichten“:** der Bau nah im Vogelblick, **ohne Dach und Decke** (Stellvertreter aus seinen eigenen Teilen ohne Dachstuhl, Deckung,
+  Giebel und Saunadecke – seine eigenen Netze ruhen solange), links öffnet das Regal **„Einrichtung“**: die Arten als Chips, die Dinge,
+  die in diesen Bau passen (`GGDINGE` und die eigenen), jede Karte mit Name, Größe und Preis (Bilder bringt `bilder` über
+  `GBBILD.url('moebel', id)`, bis dahin eine Zeichnung je Art). „Fertig eingerichtet“, ein anderer Bau oder keine Auswahl beendet es; in
+  den anderen Ansichten hat der Bau sein Dach.
+- **Setzen:** Karte anklicken (unten steht, was passiert) → **Klick in den Raum** setzt das Ding (`GBINNEN.stelle`: Wandsachen an die
+  nächste Wand, Kleines auf Tisch, Brett oder Bank unter dem Zeiger, Hängendes an die Decke). Es bleibt gewählt; Esc beendet.
+  **Zu Fuß** steht das Ding durchscheinend dort, wo das Fadenkreuz Boden, Tischplatte oder Wand trifft; das **Mausrad dreht** es um 15°,
+  ein **Klick setzt** es.
+- **Wählen:** Klick auf ein Ding (von oben, zu Fuß ins Fadenkreuz) → rechts sein Abschnitt: Name, „Gartenlaube · an der Rückwand“, Größe,
+  Preis, ↺ ↻, „An die Wand“, „Entfernen“, **„Tauschen gegen“** ähnliche Dinge derselben Art; ein gelber Ring am Boden zeigt, welches.
+  **Ziehen** verschiebt es (Wandsachen bleiben an der Wand), **Pfeiltasten** 10 cm in der Richtung des Bildschirms, **R** dreht 15°
+  (Umschalt+R zurück), **Entf** entfernt. Jede Änderung ist ein Schritt des einen Rückgängig (`GBAU.setOpt(id, 'moebel', liste)`).
+- **Zu Fuß mit E:** ein Ding ohne eigene Benutzung („Tisch versetzen · drehen · entfernen“) wählt E aus; bei Sitz, Bett und Lampe bleibt
+  E das Benutzen, gewählt wird dort mit einem Klick (siehe Entscheidungen).
+
+## Benutzen (`gg/gg_nutzen.js`, `gg/gg_feuer.js`)
+
+| Bau | was E tut |
+|---|---|
+| Laube (jeder Satz) | Hinsetzen auf Bank, Stuhl, Hocker, Sessel, Schaukelstuhl; Hinlegen aufs Tagesbett (nachts „Schlafen bis 7 Uhr“); Licht an/aus am Schalter neben der Tür, Laterne/Lampe anzünden; kleiner Holzofen (`holzofen`): Holz einlegen, anzünden, nachlegen |
+| Sauna | Oben/unten hinsetzen, oben hinlegen; **Saunaofen:** Holz einlegen („aus der Holzkiste“, „vom Holzlager“ oder „aus dem Schuppen“), Feuer anzünden – die Glut im Ofenfenster leuchtet (kalt bleibt sie dunkel), sein Licht flackert, Rauch steigt aus dem Rohr, die Hitze steigt bis 85 °C; **Aufguss · 82 °C · 18 %**: Dampf über den Steinen, Zischen, die Feuchte springt und fällt wieder – nur mit Kübel und heißem Ofen („wenig Wasser, eine Kelle nach der anderen; nie Öl pur auf die Steine“); Saunalampe an der Wand mit Schalter |
+| Feuerstelle | Holz aufschichten, anzünden – Flammen, Funken, Rauch, Licht; „Ans Feuer setzen“ auf jeden Sitzklotz, der Blick ins Feuer |
+| Badezuber | Zuberofen anheizen (Rauch aus dem Rohr), „Ins Fass steigen“ – die Augen knapp über dem Rand, „Aussteigen“ |
+| Schaukel | „Schaukeln“ – der Blick schwingt wie ein Pendel vom Balken (Schwingdauer aus der Seillänge) |
+| Außendusche | „Duschen“: Wasser läuft aus der Brause (rauscht), „Wasser aus“ |
+| Hochbeet, Frühbeet, Gewächshaus | gießen (mit einem Satz Sinn), Frühbeet „Fenster öffnen“ (die Fenster sind dann ab), Gewächshaus „Lüften“ |
+| Wassertank | „Gießkanne füllen“ am Hahn |
+| Gartenbank, Sitzplatz, Pergola, Sitzpavillon | Hinsetzen |
+
+Das gilt im Modus zu Fuß und draußen in der offenen Welt. Licht kommt vom einen Gartenlicht (siehe Entscheidungen), Flammen, Funken,
+Rauch und Dampf sind Kugeln und Tropfen mit einem leuchtenden bzw. durchscheinenden Material der gewöhnlichen Art (kein neues
+Shader-Programm), die Töne entstehen im Web-Audio-Graphen (Knistern, Zischen, Wasser – keine Aufnahmen, keine Lizenzen). Ein Feuer brennt
+mit einer Ladung Holz zehn Minuten (schneller als echt), Nachlegen verlängert es.
+
 ## Regeln (`GBINNEN.pruefe` – in der Form des Beraters `{ lvl, k, text, grund }`)
 
 | `k` | Stufe | wann |
@@ -62,9 +102,10 @@ offene Kamine).
 
 ## Eigene Dinge (bis `GGDINGE` sie hat)
 
-In `GBINNEN.EIGEN`, im Format von `gg/gg_dinge_daten.js` (`bau: 'innen'`), gebaut aus Teilen wie ein Bau (`GBINNEN.teile(id)`) und
-gezeichnet mit `GB3D.geoOf` und `GB3D.mat` – kein neues Shader-Programm: **Flickenteppich**, **Kopfstütze** (Espe, schräg), **Thermometer
-und Hygrometer**, **Sanduhr**. Wenn `modelle` echte Modelle dafür bringt, fallen sie hier weg.
+Seit `modelle` fertig ist (100 Dinge, in diesen Zweig gemergt), kommen Flickenteppich, Sanduhr, Thermometer (`klimamesser`), Kübel mit
+Kelle (`saunakuebel`), Saunalampe und Handtuchleiste von dort. Übrig ist in `GBINNEN.EIGEN` nur die **Kopfstütze** (Espe, schräg) – im
+Format von `gg/gg_dinge_daten.js` (`bau: 'innen'`), aus Teilen gebaut (`GBINNEN.teile`) und mit `GB3D.geoOf`/`GB3D.mat` gezeichnet.
+Werkstattlampe und Kerzenleuchter (je ein eigenes Shader-Programm) stehen in keinem Satz.
 
 ## Entscheidungen (3.12.2026)
 
@@ -80,6 +121,14 @@ und Hygrometer**, **Sanduhr**. Wenn `modelle` echte Modelle dafür bringt, falle
 - **Ein Takt, der sofort zurückkehrt:** damit Dinge auch in der offenen Welt stehen (der Gartenmodus lässt seine Bauten nach „Beenden“
   stehen), läuft der Takt `gg/gg_innen` immer, kehrt aber zurück, solange kein geplanter Bau steht, und schaut sonst viermal je Sekunde
   nach.
+- **E zu Fuß: benutzen vor wählen.** Der Auftrag nennt E auf einem Ding zum Wählen („Stuhl versetzen · drehen · entfernen“) und E zum
+  Benutzen (Sitzen) – beides auf demselben Stuhl geht nicht. E wählt Dinge ohne eigene Benutzung (Tisch, Regal, Pflanze, Teppich); auf
+  Sitz, Bett und Lampe bleibt E das Benutzen, gewählt wird dort mit einem Klick ins Fadenkreuz (im Modus zu Fuß, ohne gewähltes Ding).
+- **Eingebautes Benutzbares der kleinen Dinge** (Feuerstelle, Zuber, Schaukel, Dusche, Tank, Beete, Bank, Sitzplatz, Gewächshaus): die
+  Stellen rechnet `gb_innen.js` aus denselben Formeln wie `gb_bau.js` (statt weiterer Haken dort); der Unit-Test hält sie gegen die Teile
+  (Sitzbrett unter jedem Schaukelplatz, Klotz unter jedem Sitz am Feuer, Brause über dem Duschplatz, Wasser im Zuber).
+- **Die Glut** in Saunaofen, Zuberofen und Feuerstelle leuchtete bisher immer (gemeinsames Material `glut`). Sie ist nun nur zu sehen,
+  solange es brennt – das Netz ist je Bau eigen, sein Material bleibt geteilt.
 - **Telefone und Tablets** (grober Zeiger, `QUALITY` `low`) und die Stufe „schnell“ bekommen nur, was man benutzt (Sitze, Lampen) und das
   Große – kein Kleines, keine Dekoration. Was dort fehlt, hat auch keine Aktion.
 
@@ -111,14 +160,27 @@ und Hygrometer**, **Sanduhr**. Wenn `modelle` echte Modelle dafür bringt, falle
   einer Wand ohne Fenster), `INNEN.laube`/`INNEN.sauna` bekommen `X` (dann nur Eingebautes; der Kübel fällt weg; die Sauna gibt ihre
   Bänke und die Deckenhöhe zurück), die Saunadecke trägt `decke: true`, `build()` ruft `X.bau` und gibt `innen` zurück. Ohne `gb_innen`
   baut alles wie vorher (die Unit-Tests `gbau` und `garten_aufbau` laufen unverändert).
-- `viz3/src/modules.txt`: Block `# feat/garten-innen` nach `gg/gg_aufbau.js` (drei Zeilen).
+- `viz3/src/modules.txt`: Block `# feat/garten-innen` nach `gg/gg_aufbau.js` (fünf Zeilen: `gb_innen`, `gg_innen`, `gg_feuer`,
+  `gg_nutzen`, `gg_einrichten`).
+
+### Bitte an `modelle` (über den Lead)
+
+- Die Hängelampe (`haengelampe`) leuchtet angeschaltet kaum sichtbar – der Raum wird hell, die Kugel bleibt grau (Bild
+  `out/garten_innen/a5_nacht_tisch.jpg` des ersten Laufs). Ein kräftigeres Leuchten des Glases (`glow`) wäre schön.
+- Sie ist mit Kabel 95 cm hoch: unter einer Decke von 2,05 m hängt die Kugel auf 1,10 m – über dem Tisch richtig, frei im Raum in
+  Kopfhöhe. Die Sätze hängen sie nur über den Tisch.
 
 ### Neue Namen
 
 - `window`: `GBINNEN`, `GGINNEN`, `GGNUTZEN`.
 - Ereignisse: `gginnen:geladen { id }`, `gginnen:ding { id, i }`, `gginnen:weg { id }`, `gginnen:sitzt { id, art, d, i }`,
   `gginnen:steht { id }`, `gginnen:licht { id, i, an }`.
-- Takte: `gg/gg_innen`, `gg/gg_nutzen`. Aktionen: `gginnen:<bau>:<n>`. Lampen in `GLAMPS`: `gginnen:<bau>:<i>:<k>`.
+- `window` dazu: `GGEINR` (Einrichten), `GGFEUER` (Feuer, Aufguss, Dusche).
+- Ereignisse dazu: `gginnen:einrichten { id, an }`, `gginnen:gesetzt { id, d, i }`, `gginnen:feuer { key, was }`, `gginnen:offen { id, an }`.
+- Am Rahmen angemeldet (über `GGQ`): Abschnitt `innen` (Bau, order 20), Abschnitt `moebel` (gewähltes Ding, order 10), Regal
+  `einrichtung` (order 35, `art: 'moebel'`), Tasten Entf/Rücktaste/R/Pfeile nur solange ein Ding gewählt ist (`wenn`).
+- Takte: `gg/gg_innen`, `gg/gg_nutzen`, `gg/gg_einrichten`, `gg/gg_feuer`. Aktionen: `gginnen:<bau>:<n>`, `gginnen:waehle`. Lampen in
+  `GLAMPS`: `gginnen:<bau>:<i>:<k>`, Feuer `gginnen-feuer:<bau>:<n>`.
 - Keine Speicher-Schlüssel (die Liste steht in `pav-gbau-v1`), keine Fremdquellen, keine Assets.
 
 ## Kosten

@@ -24,7 +24,8 @@ const ov = (a, b) => a[0] < b[1] && a[1] > b[0] && a[2] < b[3] && a[3] > b[2];
 test('the furnished kinds: arbours and saunas; the own things are complete and drawn with known materials', () => {
   assert.deepEqual([...new Set(TYPEN.map(T => GBINNEN.art(T.id)))].sort(), ['laube', 'sauna']);
   assert.ok(TYPEN.length >= 7, TYPEN.map(T => T.id).join());
-  assert.deepEqual(GGDATEN.pruefe(GBINNEN.EIGEN), [], 'own things in the format of gg/gg_dinge_daten.js');
+  // (built by gb_innen.js itself, not by gg_dinge.js: that check of the data does not apply)
+  assert.deepEqual(GGDATEN.pruefe(GBINNEN.EIGEN).filter(e => !/is not built/.test(e)), [], 'own things in the format of gg/gg_dinge_daten.js');
   for (const d of GBINNEN.EIGEN) {
     assert.ok(!GGDATEN.byId.has(d.id), d.id + ': not twice');
     const P = GBINNEN.teile(d.id);
@@ -81,7 +82,7 @@ test('every type × three sizes × every set: the proposal fits – inside, door
           const d = GBINNEN.ding(e.d),
             h = GBINNEN.huelle(e, R);
           assert.ok(inR(h, [-R.hw, R.hw, -R.hd, R.hd]) || (R.veranda && inR(h, R.veranda)), tag + ': inside ' + e.d);
-          if (!d.klein && !d.decke && !d.flach && h[4] < 1) for (const z of frei) assert.ok(!ov(h, z.r), tag + ': ' + e.d + ' in the way ' + z.k);
+          if (!d.klein && !d.decke && !GBINNEN.flach(d) && h[4] < 1) for (const z of frei) assert.ok(!ov(h, z.r), tag + ': ' + e.d + ' in the way ' + z.k);
           if (R.ofen && !(R.veranda && inR(h, R.veranda))) {
             const o = R.ofen.r,
               a = Math.hypot(Math.max(0, h[0] - o[1], o[0] - h[1]), Math.max(0, h[2] - o[3], o[2] - h[3]));
@@ -112,9 +113,10 @@ test('an arbour: bench, table, seats, a lamp over the table; the porch gets its 
   assert.ok(V.some(e => e.y > RV.d / 2), 'something on the porch');
   const S = GBINNEN.vorschlag('sauna', {}, 'gemuetlich'),
     RS = GBINNEN.raum('sauna', {}),
-    eimer = S.find(e => e.d === 'holzeimer');
+    eimer = S.find(e => e.d === 'saunakuebel');
   assert.ok(eimer && Math.abs(eimer.z - RS.baenke.zu) < 0.01, 'the bucket on the lower bench');
-  assert.ok(S.some(e => e.d === 'saunathermometer' && e.z > 1.2), 'a thermometer on the wall');
+  assert.ok(S.some(e => e.d === 'klimamesser' && e.z > 1.2), 'a thermometer on the wall');
+  assert.ok(S.some(e => e.d === 'saunalampe' && e.z > 1.2), 'a lamp on the wall');
   assert.ok(S.some(e => e.d === 'kopfstuetze' && Math.abs(e.z - RS.baenke.zo) < 0.01), 'a head rest on the upper bench');
 });
 
@@ -197,16 +199,16 @@ test('GBBAU.build with gb_innen: the loose pieces are out of the geometry, the t
   assert.ok(S.parts.some(p => p.m === 'ofenstein') && S.parts.some(p => p.m === 'liner'), 'built-ins');
   assert.ok(!S.parts.some(p => p.m === 'stiel'), 'no baked ladle');
   assert.ok(S.parts.some(p => p.decke), 'the ceiling is marked (furnishing from above leaves it out)');
-  assert.ok(S.innen.liste.some(e => e.d === 'holzeimer'));
+  assert.ok(S.innen.liste.some(e => e.d === 'saunakuebel'));
   // empty: the built-ins only; a type not furnished here: as before
   assert.deepEqual(GBBAU.build('laube', { innen: 'leer' }).innen.liste, []);
-  assert.equal(GBBAU.build('gewaechshaus', {}).innen, null);
+  assert.equal(GBBAU.build('schuppen', {}).innen, null);
 });
 
 test('setting a thing near a point: walls, table tops, the ceiling; the cost', () => {
   const R = GBINNEN.raum('sauna', {}),
-    w = GBINNEN.stelle('sauna', {}, 'saunathermometer', -R.hw + 0.2, -0.3, []);
-  assert.ok(Math.abs(w.x - (-R.hw + 0.012 + 0.0175 + 0.01)) < 0.02 && w.az === 180 && w.z === 1.55, JSON.stringify(w));
+    w = GBINNEN.stelle('sauna', {}, 'klimamesser', -R.hw + 0.2, -0.3, []);
+  assert.ok(Math.abs(w.x - (-R.hw + 0.012 + 0.01 + 0.01)) < 0.02 && w.az === 180 && w.z === 1.45, JSON.stringify(w));
   const L = [{ d: 'tisch-holz', x: 0, y: -0.3, az: 90 }],
     k = GBINNEN.stelle('laube', {}, 'laterne', 0.1, -0.25, L);
   assert.equal(k.z, 0.74, 'onto the table');
@@ -220,4 +222,47 @@ test('setting a thing near a point: walls, table tops, the ceiling; the cost', (
   assert.equal(GBINNEN.satz('laube', {}), 'gemuetlich');
   assert.equal(GBINNEN.satz('laube', { moebel: [] }), 'eigen');
   assert.deepEqual(GBINNEN.saetze('sauna').map(s => s.id), ['schlicht', 'gemuetlich', 'leer']);
+});
+
+test('what is built in to use: fire place, tub, swing, shower, tank, beds, cold frame, bench, seats – where gb_bau.js builds them', () => {
+  const at = (typ, o = {}) => GBINNEN.nutzen(typ, o),
+    B = (typ, o = {}) => GBBAU.build(typ, o);
+  // the swing: a seat board under each place
+  for (const w of [2.0, 3.0]) {
+    const N = at('schaukel', { w }).filter(n => n.art === 'schaukeln'),
+      P = B('schaukel', { w }).parts.filter(p => p.t === 'box' && p.m === 'moebel');
+    assert.equal(N.length, w >= 2.6 ? 2 : 1);
+    for (const n of N) assert.ok(P.some(p => Math.abs((p.a[0] + p.a[1]) / 2 - n.x) < 0.01 && Math.abs(p.a[5] - n.z) < 0.01), 'seat board at ' + n.x);
+  }
+  // the fire place: the fire in the middle, a stump under every seat
+  const F = at('feuerstelle'),
+    FP = B('feuerstelle').parts.filter(p => p.t === 'pipe' && p.m === 'stamm');
+  assert.ok(F.some(n => n.art === 'feuer'));
+  const st = F.filter(n => n.art === 'sitzen');
+  assert.equal(st.length, FP.length);
+  for (const n of st) {
+    assert.ok(FP.some(p => Math.hypot(p.c[0] - n.x, p.c[1] - n.y) < 0.02), 'stump at ' + n.x + ',' + n.y);
+    // looking into the fire: the look points at the middle
+    const yx = Math.sin((n.yaw * Math.PI) / 180), yy = Math.cos((n.yaw * Math.PI) / 180);
+    assert.ok(-(n.x * yx + n.y * yy) > 0.9 * Math.hypot(n.x, n.y), 'looks at the fire');
+  }
+  // the tub: in the water, its stove; the shower under its rose; the tank's tap
+  const Z = at('badezuber'), ZP = B('badezuber').parts.find(p => p.m === 'wasser');
+  const bad = Z.find(n => n.art === 'baden');
+  assert.ok(bad && Math.hypot(bad.wasser[0] - ZP.c[0], bad.wasser[1] - ZP.c[1]) < 0.01 && bad.eye > ZP.c[2], JSON.stringify(bad));
+  assert.ok(Z.some(n => n.art === 'ofen' && n.zuber));
+  const D = at('dusche').find(n => n.art === 'wasser' && n.was === 'dusche'),
+    DP = B('dusche').parts.filter(p => p.m === 'stahl' && p.t === 'pipe' && p.ax === 'z');
+  assert.ok(D && DP.some(p => Math.hypot(p.c[0] - D.brause[0], p.c[1] - D.brause[1]) < 0.01), 'under the rose');
+  assert.ok(at('wassertank').some(n => n.art === 'wasser' && n.was === 'hahn'));
+  for (const typ of ['hochbeet', 'fruehbeet', 'gewaechshaus']) assert.ok(at(typ).some(n => n.art === 'giessen'), typ);
+  assert.ok(at('fruehbeet').some(n => n.art === 'oeffnen') && at('gewaechshaus').some(n => n.art === 'oeffnen'));
+  assert.equal(at('gartenbank').filter(n => n.art === 'sitzen').length, 2);
+  assert.equal(at('pergola').filter(n => n.art === 'sitzen').length, 4);
+  // the sauna: its stove and the Aufguss
+  const S = at('sauna');
+  assert.ok(S.some(n => n.art === 'ofen' && n.flue) && S.some(n => n.art === 'aufguss'));
+  // nothing to furnish there, but a list of one's own is fine and checked
+  assert.equal(GBINNEN.vorschlag('feuerstelle', {}).length, 0);
+  assert.ok(GBINNEN.pruefe('feuerstelle', {}, [{ d: 'gartenstuhl', x: 0, y: 0, az: 90 }]).some(n => n.k === 'ueber' || n.k === 'fest' || n.lvl === 'gut'));
 });

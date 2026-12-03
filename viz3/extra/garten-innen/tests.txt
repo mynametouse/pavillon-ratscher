@@ -2,3 +2,9 @@
 # the sauna, other size / moved / removed / undone, no new shader program, outside the mode (viz3/test/garten_innen.py);
 # sets, rules and use points without a browser: viz3/test/unit/garten_innen.test.mjs (in tools/check.sh)
 garten_innen
+# furnishing in the mode with a real mouse and keys: section, sets, „Einrichten“ without roof, the shelf, setting, choosing, turning,
+# moving, swapping, removing, dragging, undo, on foot, drafts, reload (viz3/test/garten_innen_ein.py)
+garten_innen_ein
+# the use matrix: sauna stove and Aufguss, fire place, tub, swing, shower, beds, cold frame, glass house, tap; outside the mode too
+# (viz3/test/garten_innen_nutzen.py)
+garten_innen_nutzen

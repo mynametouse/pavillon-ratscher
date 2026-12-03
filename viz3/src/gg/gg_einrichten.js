@@ -193,9 +193,7 @@ export const GGEINR = (() => {
   const neu = () => gg() && GG.neu && GG.neu();
   // ---------------- rays: the pointer or the crosshair on the floor of a building, on its things ----------------
   const RC = new THREE.Raycaster(),
-    V2 = new THREE.Vector2(),
-    PL = new THREE.Plane(),
-    HIT = new THREE.Vector3();
+    V2 = new THREE.Vector2();
   function strahl(e) {
     cam.updateMatrixWorld();
     if (!e) {
@@ -249,7 +247,7 @@ export const GGEINR = (() => {
     }
     for (const e of I.liste) {
       const d = GBINNEN.ding(e.d);
-      if (!d || d.klein || d.decke || d.flach || d.wand) continue;
+      if (!d || d.klein || d.decke || GBINNEN.flach(d) || d.wand) continue;
       const h = GBINNEN.huelle(e, R);
       if (h[5] < 1.3 && h[5] > 0.25) out.push({ r: h.slice(0, 4), z: h[5] });
     }
@@ -309,7 +307,7 @@ export const GGEINR = (() => {
   // the thing under the pointer: { id, i, g }
   function dingUnter(rc) {
     const list = [];
-    for (const [id, E] of GGINNEN.ALL) if (E.group.visible && E.group.parent) list.push(E.group);
+    for (const E of GGINNEN.ALL.values()) if (E.group.visible && E.group.parent) list.push(E.group);
     if (!list.length) return null;
     const h = rc.intersectObjects(list, true)[0];
     if (!h) return null;
@@ -653,13 +651,20 @@ export const GGEINR = (() => {
   }, 'gg/gg_einrichten');
   // ---------------- on foot: E on a thing chooses it – unless it is used with E (a seat, a lamp): then a click chooses it ----------------
   const benutzbar = d => (d.nutzen || []).some(n => n.art === 'sitzen' || n.art === 'liegen' || n.art === 'licht');
+  // the thing in the crosshair, looked up at most every 0.15 s (the action button asks every frame)
+  let blick = { t: 0, h: null };
+  const imBlick = () => {
+    const t = performance.now();
+    if (t - blick.t > 150) blick = { t, h: dingUnter(strahl(null)) };
+    return blick.h;
+  };
   KERN.act({
     id: 'gginnen:waehle',
     r: 2.2,
     prio: -0.3,
     label: () => {
       if (!an() || GG.ansichtNow() !== 'fuss' || armM() || PLAY.seat) return null;
-      const h = dingUnter(strahl(null));
+      const h = imBlick();
       if (!h) return null;
       const I = innen(h.id),
         e = I && I.liste[h.i],

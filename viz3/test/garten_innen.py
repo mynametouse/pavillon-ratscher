@@ -113,9 +113,9 @@ with lib.browser() as b:
         pg.keyboard.press('e')
         steps(14)
         se = J("PLAY.seat ? { kind: PLAY.seat.kind, eye: PLAY.seat.eye, x: PLAY.seat.x, y: PLAY.seat.y, yaw: PLAY.seat.yaw } : null")
-        cam = J("[GAME.cam.position.x, -GAME.cam.position.z, GAME.cam.position.y]")
         Ls = J(f"{{ gz: GI.L({a}).gz, zf: GI.L({a}).B.innen.raum.zf }}")
         lib.shot(pg, OUT, 'a3_sitzt')
+        cam = J("[GAME.cam.position.x, -GAME.cam.position.z, GAME.cam.position.y]")
         ck('E on a chair: one sits down – the eyes at the seat\'s height, looking out from the chair',
            lbl and lbl.startswith('Hinsetzen') and se and se['kind'] == 'sit' and abs(se['eye'] - (Ls['gz'] + Ls['zf'] + n['eye'])) < 0.02
            and abs(cam[2] - se['eye']) < 0.1, f'label {lbl} seat {json.dumps(se)} cam {cam}')
@@ -159,8 +159,8 @@ with lib.browser() as b:
         si = J(f"GGINNEN.info({s})")
         RS = J(f"GI.L({s}).B.innen.raum")
         print('sauna', json.dumps(si), flush=True)
-        ck('the sauna: bucket on the lower bench, head rests, thermometer and sand glass on the wall – loaded; no baked ladle',
-           ok and all(d in si['dinge'] for d in ('holzeimer', 'kopfstuetze', 'saunathermometer', 'sanduhr')) and not E(f"GI.L({s}).B.parts.some(p => p.m === 'stiel')"), json.dumps(si))
+        ck('the sauna: bucket with ladle on the lower bench, lamp, thermometer and sand glass on the wall, head rests – loaded; no baked ladle',
+           ok and all(d in si['dinge'] for d in ('saunakuebel', 'saunalampe', 'kopfstuetze', 'klimamesser', 'sanduhr')) and not E(f"GI.L({s}).B.parts.some(p => p.m === 'stiel')"), json.dumps(si))
         E(f"GI.stell({s}, 0, {RS['hd']} - 0.3, 180, -18)")
         steps(5)
         lib.shot(pg, OUT, 'b1_sauna_innen')

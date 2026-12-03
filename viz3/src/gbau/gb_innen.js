@@ -29,20 +29,10 @@ export const GBINNEN = (() => {
         .replace('.', ',')
         .replace(/,(\d)0$/, ',$1');
   // ---------------------------------------------------------------- own things ----------------------------------------------------------------
-  // What GGDINGE does not have (yet): built here from parts like a building's (gg/gg_innen.js draws them with GB3D's materials – no new
+  // What GGDINGE does not have (since modelle's step 3 it has the rug, the sand glass, the thermometer, the bucket with its ladle and
+  // the sauna lamp – only the head rest is left here): built here from parts like a building's (gg/gg_innen.js draws them with GB3D's materials – no new
   // shader programs). Same fields as gg/gg_dinge_daten.js; bau: 'innen'.
   const EIGEN = [
-    {
-      id: 'teppich',
-      name: 'Flickenteppich',
-      text: 'Gewebter Flickenteppich aus Stoffresten – warm unter den Füßen.',
-      kat: 'deko',
-      bau: 'innen',
-      mass: [1.2, 0.01, 0.8],
-      flach: true,
-      passt: ['laube'],
-      preis: 45,
-    },
     {
       id: 'kopfstuetze',
       name: 'Kopfstütze',
@@ -54,43 +44,14 @@ export const GBINNEN = (() => {
       passt: ['sauna'],
       preis: 35,
     },
-    {
-      id: 'saunathermometer',
-      name: 'Thermometer und Hygrometer',
-      text: 'Zwei Zeiger auf einem Brett: Hitze und Feuchte unter der Decke.',
-      kat: 'deko',
-      bau: 'innen',
-      mass: [0.2, 0.3, 0.035],
-      wand: true,
-      hoch: 1.55,
-      passt: ['sauna'],
-      preis: 40,
-    },
-    {
-      id: 'sanduhr',
-      name: 'Sanduhr, 15 Minuten',
-      text: 'Die Sanduhr an der Wand zählt den Gang.',
-      kat: 'deko',
-      bau: 'innen',
-      mass: [0.09, 0.2, 0.07],
-      wand: true,
-      hoch: 1.3,
-      passt: ['sauna'],
-      preis: 15,
-    },
   ];
   const EIGEN_BY = new Map(EIGEN.map(d => [d.id, d]));
   const ding = id => GGDATEN.byId.get(id) || EIGEN_BY.get(id) || null;
   // the parts of an own thing in its frame (origin at the base centre, front +y, z up) – the part format of gbau/gb_bau.js
   function teile(id) {
     const P = [],
-      box = (m, x0, x1, y0, y1, z0, z1, g) => P.push({ t: 'box', m, a: [x0, x1, y0, y1, z0, z1], g: g || null }),
-      pipe = (m, ax, c, len, r, x = {}) => P.push(Object.assign({ t: 'pipe', m, ax, c, len, r }, x)),
-      ball = (m, c, r, sz = 1) => P.push({ t: 'ball', m, c, r, sz, det: 1 });
-    if (id === 'teppich') {
-      box('teppich', -0.6, 0.6, -0.4, 0.4, 0, 0.008, 'x');
-      for (const s of [-1, 1]) box('stoff', s * 0.6 - 0.02, s * 0.6 + 0.02, -0.4, 0.4, 0, 0.006, 'y');
-    } else if (id === 'kopfstuetze') {
+      box = (m, x0, x1, y0, y1, z0, z1, g) => P.push({ t: 'box', m, a: [x0, x1, y0, y1, z0, z1], g: g || null });
+    if (id === 'kopfstuetze') {
       // a wedge rising towards its back (−y), on two runners
       P.push({
         t: 'prism',
@@ -106,26 +67,25 @@ export const GBINNEN = (() => {
         ],
       });
       for (const x of [-0.16, 0.16]) box('liner', x - 0.02, x + 0.02, -0.15, 0.15, 0, 0.02, 'y');
-    } else if (id === 'saunathermometer') {
-      box('liner', -0.1, 0.1, -0.0175, 0.0025, 0, 0.3, 'z');
-      for (const z of [0.21, 0.09]) {
-        pipe('ofen', 'y', [0, 0.008, z], 0.012, 0.062);
-        pipe('tasse', 'y', [0, 0.016, z], 0.004, 0.055);
-        box('ofen', -0.003, 0.003, 0.016, 0.0185, z - 0.002, z + 0.045);
-      }
-    } else if (id === 'sanduhr') {
-      box('liner', -0.045, 0.045, -0.035, -0.02, 0, 0.2, 'z');
-      for (const z of [0.012, 0.188]) box('liner', -0.04, 0.04, -0.03, 0.035, z - 0.012, z, 'x');
-      for (const x of [-0.033, 0.033]) pipe('liner', 'z', [x, 0.02, 0.1], 0.18, 0.005);
-      ball('glas', [0, 0.003, 0.145], 0.03, 1.2);
-      ball('glas', [0, 0.003, 0.055], 0.03, 1.2);
-      ball('sand', [0, 0.003, 0.045], 0.022, 0.7);
     }
     return P;
   }
   // ------------------------------------------------------------- kinds and sets -------------------------------------------------------------
   // which buildings this module furnishes: the type's own furnishing (GBKAT def.innen) → the kind of room
   const ART = { laube: 'laube', sauna: 'sauna' };
+  // types with nothing to furnish but something built in to use: small things of the garden, the glass house, the seats under a roof
+  const NUTZ_TYP = new Set([
+      'feuerstelle',
+      'badezuber',
+      'schaukel',
+      'dusche',
+      'hochbeet',
+      'fruehbeet',
+      'wassertank',
+      'gartenbank',
+      'sitzplatz',
+    ]),
+    NUTZ_INNEN = new Set(['gewaechshaus', 'sitz']);
   const SATZNAME = { schlicht: 'Schlicht', gemuetlich: 'Gemütlich', leer: 'Leer' };
   const STANDARD = { laube: 'gemuetlich', sauna: 'gemuetlich' };
   // a set: requests in order of importance, each placed where it fits or left out. id names a placed thing for later requests;
@@ -149,6 +109,7 @@ export const GBINNEN = (() => {
         { d: 'holzstuhl', um: 'T', n: 2 },
         { d: 'haengelampe', decke: 'T' },
         { d: 'vase', auf: 'T' },
+        { d: 'becher', auf: 'T' },
         { d: 'tagesbett', wand: ['l', 'r', 'h'], an: 'hinten', alt: ['schaukelstuhl', 'sessel'] },
         { d: 'topfpflanze', ecke: ['vl', 'vr', 'hl', 'hr'] },
         { d: 'buecher', regal: 1 },
@@ -161,12 +122,17 @@ export const GBINNEN = (() => {
       leer: [],
     },
     sauna: {
-      schlicht: [{ d: 'holzeimer', bank: 'unten' }],
+      schlicht: [
+        { d: 'saunakuebel', bank: 'unten', alt: ['holzeimer'] },
+        { d: 'saunalampe', wand: ['l', 'r', 'h'], an: 'mitte' },
+      ],
       gemuetlich: [
-        { d: 'holzeimer', bank: 'unten' },
+        { d: 'saunakuebel', bank: 'unten', alt: ['holzeimer'] },
+        { d: 'saunalampe', wand: ['l', 'r', 'h'], an: 'mitte' },
         { d: 'kopfstuetze', bank: 'oben', n: 2 },
-        { d: 'saunathermometer', wand: ['l', 'r', 'h'], an: 'hinten' },
+        { d: 'klimamesser', wand: ['l', 'r', 'h'], an: 'hinten' },
         { d: 'sanduhr', wand: ['l', 'r', 'h'], an: 'hinten' },
+        { d: 'handtuch', veranda: true },
         { d: 'bank', veranda: true },
         { d: 'hocker', veranda: true },
       ],
@@ -205,13 +171,14 @@ export const GBINNEN = (() => {
   const flaecheSchn = (a, b, g = 0) => a[0] < b[1] - g && a[1] > b[0] + g && a[2] < b[3] - g && a[3] > b[2] + g;
   const rectDist = (a, b) => Math.hypot(Math.max(0, a[0] - b[1], b[0] - a[1]), Math.max(0, a[2] - b[3], b[2] - a[3]));
   // things standing on the floor (they block the way): not on a table, not hanging, not flat, not high on a wall
-  const amBoden = (d, h) => !d.klein && !d.decke && !d.flach && h[4] < 1.0;
+  const flach = d => !!d.flach || d.mass[1] < 0.03;
+  const amBoden = (d, h) => !d.klein && !d.decke && !flach(d) && h[4] < 1.0;
   // ------------------------------------------------------------------ the room ------------------------------------------------------------------
   // from the construction (inside GBBAU.build): the inner rectangle, floor and plate height, the door, windows, porch, the stove,
   // the sauna's benches, the arbour's shelf boards and what else is built in
   function raumVon(T0, o, B, extra) {
-    const T = GBBAU.T,
-      kind = ART[T0.def.innen] || null,
+    const T = T0.kind === 'haus' ? GBBAU.T : 0,
+      kind = T0.kind === 'haus' ? ART[T0.def.innen] || null : null,
       hw = o.w / 2 - T,
       hd = o.d / 2 - T,
       X = extra || {},
@@ -227,7 +194,7 @@ export const GBINNEN = (() => {
       hw: cm(hw),
       hd: cm(hd),
       zf: B.zf,
-      zh: X.zc || o.h,
+      zh: X.zc || (T0.kind === 'haus' ? o.h : Math.max(2.2, o.h || 0)),
       tuer: B.door ? { a0: B.door.a0, a1: B.door.a1, lw: (B.doors[0] && B.doors[0].w) || B.door.a1 - B.door.a0 } : null,
       fenster,
       ver: B.ver || 0,
@@ -248,7 +215,97 @@ export const GBINNEN = (() => {
       R.baenke = { u0, ud, ld, zo, zu, x0: -hw + 0.012, x1: hw - 0.012 };
       R.fest.push([-hw, hw, u0, u0 + ud, 0, zo], [-hw, hw, u0 + ud - 0.02, u0 + ud + ld, 0, zu]);
     }
+    R.eingebaut = eingebaut(T0, o, B, X, R);
     return R;
+  }
+  // what is built in and can be used – the positions as gbau/gb_bau.js builds them (the unit test holds them against its parts).
+  // z and eye above the floor (B.zf); yaw compass-like in the building's frame (0 = towards its front, +y)
+  function eingebaut(T0, o, B, X, R) {
+    const out = [],
+      hw = o.w / 2,
+      hd = o.d / 2,
+      h = o.h,
+      add = (art, x, y, z, label, more) =>
+        out.push(
+          Object.assign(
+            { art, x: cm(x), y: cm(y), z: cm(z), label, d: null, i: -1, k: out.length, fest: art },
+            more || {}
+          )
+        ),
+      sitz = (x, y, z, yaw, label, more) =>
+        add('sitzen', x, y, z, label, Object.assign({ eye: cm(z + 0.76), yaw, zu: [cm(x), cm(y)] }, more));
+    const id = T0.id;
+    if (X.stove) {
+      // the sauna's stove: wood in through the fire door (it faces the room, −y), the stones on top for the Aufguss
+      const [sx, sy] = X.stove;
+      add('ofen', sx, sy - 0.62, 0.35, 'Saunaofen', {
+        flue: X.flue ? [cm(X.flue[0]), cm(X.flue[1]), cm(X.flue[2] - B.zf)] : null,
+        ofen: [sx, sy],
+      });
+      add('aufguss', sx, sy, 0.86, 'Aufguss', { r: 1.7, ofen: [sx, sy] });
+    } else if (id === 'feuerstelle') {
+      const Rr = Math.min(hw, hd),
+        ns = Rr > 1.8 ? 5 : 4;
+      add('feuer', 0, 0, 0.25, 'Feuerstelle', { r: 1.6 });
+      for (let i = 0; i < ns; i++) {
+        const a = Math.PI * (0.15 + (i * 1.7) / ns),
+          x = Math.cos(a) * (Rr - 0.4),
+          y = Math.sin(a) * (Rr - 0.4);
+        // on the stump, looking into the fire
+        sitz(x, y, 0.43, ((((Math.atan2(-x, -y) * 180) / Math.PI) % 360) + 360) % 360, 'Ans Feuer setzen');
+      }
+    } else if (id === 'badezuber') {
+      const r = Math.min(hd - 0.45, hw - 0.45, 1.1),
+        cx = -hw + r + 0.1,
+        cy = -hd + r + 0.1,
+        sx = cx + r + 0.32;
+      // in the water up to the shoulders, the eyes over the rim; in through the steps in front
+      add('baden', cx, cy + r * 0.3, h - 0.45, 'Ins Fass steigen', {
+        eye: cm(h + 0.22),
+        yaw: 0,
+        zu: [cm(cx), cm(cy + r + 0.75)],
+        wasser: [cm(cx), cm(cy), cm(h)],
+        liter: Math.round((Math.PI * (r - 0.07) ** 2 * (h - 0.2) * 1000) / 100) * 100,
+      });
+      add('ofen', sx, cy + 0.62, 0.35, 'Zuberofen', { flue: [cm(sx), cm(cy), 2.25], ofen: [sx, cy], zuber: true });
+    } else if (id === 'schaukel') {
+      const zb = h - 0.07,
+        seats = o.w >= 2.6 ? [-0.55, 0.55] : [0];
+      for (const sx of seats)
+        add('schaukeln', sx, 0, 0.5, 'Schaukeln', { eye: 1.26, yaw: 0, zu: [cm(sx), 0.6], pivot: cm(zb) });
+    } else if (id === 'dusche') {
+      add('wasser', hw - 0.56, -hd + 0.45, 0.07, 'Duschen', {
+        was: 'dusche',
+        brause: [cm(hw - 0.56), cm(-hd + 0.135), cm(h - 0.09)],
+      });
+    } else if (id === 'wassertank') {
+      const td = o.d - 0.2;
+      add('wasser', 0, td / 2 + 0.12, 0.44, 'Gießkanne füllen', { was: 'hahn' });
+    } else if (id === 'hochbeet') add('giessen', 0, hd + 0.3, Math.min(0.9, h), 'Hochbeet gießen');
+    else if (id === 'fruehbeet') {
+      add('giessen', -Math.min(0.4, hw / 2), hd + 0.35, 0.3, 'Frühbeet gießen');
+      add('oeffnen', Math.min(0.4, hw / 2), hd + 0.35, 0.35, 'Fenster öffnen', { was: 'fruehbeet' });
+    } else if (id === 'gartenbank') {
+      const bw = hw - 0.06;
+      for (const x of o.w >= 1.1 ? [-bw / 2, bw / 2] : [0]) sitz(x, 0.1, 0.45, 0, 'Hinsetzen');
+    } else if (T0.def.innen === 'sitz') {
+      // the table and benches of a seat (gbau/gb_bau.js INNEN.sitz)
+      const zf = 0,
+        tl = Math.min(1.6, o.w - 1.4),
+        tw = 0.8;
+      if (tl < 0.9 || o.d < 2.1) for (const x of [-0.4, 0.4]) sitz(x, 0, zf + 0.45, 0, 'Hinsetzen');
+      else
+        for (const s of [-1, 1]) {
+          const y0 = s > 0 ? tw / 2 + 0.12 : -tw / 2 - 0.5;
+          for (const x of [-tl / 4, tl / 4]) sitz(x, y0 + 0.19, zf + 0.45, s > 0 ? 180 : 0, 'Hinsetzen');
+        }
+    } else if (T0.def.innen === 'gewaechshaus') {
+      const hd2 = o.d / 2 - GBBAU.T;
+      add('giessen', 0, 0, 0.5, 'Beete gießen');
+      add('oeffnen', 0, hd2 - 0.35, 1.0, 'Lüften', { was: 'gewaechshaus' });
+    }
+    void R;
+    return out;
   }
   // the ways that must stay free: inside the door (it opens outwards – inside one walks in), on the porch the door's swing and the way
   // to the step
@@ -376,7 +433,7 @@ export const GBINNEN = (() => {
   };
   // the use points of the built-ins: the sauna's benches (sit along both, lie on the upper one), the stove
   function nutzenFest(R) {
-    const out = [];
+    const out = (R.eingebaut || []).map(n => Object.assign({}, n));
     if (R.baenke) {
       const B = R.baenke,
         zu = [0, B.u0 + B.ud + B.ld + 0.3],
@@ -462,8 +519,8 @@ export const GBINNEN = (() => {
         }
         if (n.art === 'licht') {
           Object.assign(p, { farbe: n.farbe, weite: n.weite, staerke: n.staerke });
-          // a lamp on the ceiling has its switch by the door (on the latch side, 1,05 m – where switches sit); one carries the others
-          if (d.decke && R.tuer) {
+          // a fixed lamp (ceiling, wall) has its switch by the door (on the latch side, 1,05 m – where switches sit)
+          if ((d.decke || (d.wand && d.hoch)) && R.tuer) {
             const sx = R.tuer.a1 + 0.14 < R.hw - 0.05 ? R.tuer.a1 + 0.14 : R.tuer.a0 - 0.14;
             p.schalter = [cm(sx), cm(R.hd - 0.02), 1.05];
           }
@@ -541,18 +598,18 @@ export const GBINNEN = (() => {
         add('hint', 'luft', `${name} steht in der Luft`, 'Kleines gehört auf einen Tisch, ein Brett oder eine Bank.');
     }
     // overlaps: with the other things and with what is built in
-    if (!d.flach)
+    if (!flach(d))
       liste.forEach((q, j) => {
         if (j === i) return;
         const dq = ding(q.d);
-        if (!dq || dq.flach) return;
+        if (!dq || flach(dq)) return;
         const hq = huelle(q, R);
         // a small thing on a table touches it from above – that is meant
         if (schneidet(h, hq, 0.015))
           add('warn', 'ueber', `${name} steckt in ${dq.name}`, 'Zwei Dinge können nicht am selben Platz stehen.');
       });
     for (const f of R.fest)
-      if (!d.flach && schneidet(h, f, 0.015))
+      if (!flach(d) && schneidet(h, f, 0.015))
         add(
           'warn',
           'fest',
@@ -561,7 +618,7 @@ export const GBINNEN = (() => {
         );
     if (nurHart && out.some(q => q.lvl === 'warn')) return out;
     // the ways: inside the door, on the porch the door's swing and the step
-    if (amBoden(d, h) && !d.flach)
+    if (amBoden(d, h) && !flach(d))
       for (const z of freiZonen(R))
         if (flaecheSchn(h, z.r, 0.005)) {
           if (z.k === 'tuer')
@@ -580,7 +637,7 @@ export const GBINNEN = (() => {
             );
         }
     // windows: nothing higher than the sill right in front of one
-    if (!aufVer && !d.flach && !d.klein)
+    if (!aufVer && !flach(d) && !d.klein)
       for (const f of R.fenster) {
         const wr =
           f.wand === 'h'
@@ -648,7 +705,8 @@ export const GBINNEN = (() => {
         grund: 'Hinter der Tür steht etwas – man kommt nicht herein.',
         i: -1,
       });
-    else {
+    else if (R.tuer) {
+      // (open buildings and small things are reached from every side)
       const n = ohneWeg(R, liste, W);
       if (n) {
         const nm = n.d ? ding(n.d).name : n.fest === 'oben' ? 'obere Bank' : 'untere Bank';
@@ -865,7 +923,7 @@ export const GBINNEN = (() => {
               (amBoden(d, huelle(c, R)) || (d.nutzen || []).some(u => u.art === 'sitzen' || u.art === 'liegen'))
             ) {
               const W = weg(R, liste);
-              ok = (!R.tuer || W.drinnen > 0) && !ohneWeg(R, liste, W);
+              ok = !R.tuer || (W.drinnen > 0 && !ohneWeg(R, liste, W));
             }
             if (ok) {
               gesetzt = c;
@@ -892,7 +950,8 @@ export const GBINNEN = (() => {
   const satzVon = (kind, o) => (o.einr && SAETZE[kind] && SAETZE[kind][o.einr] ? o.einr : STANDARD[kind]);
   // the hook GBBAU.build calls: the room, the list in effect, the loose things' colliders
   const HOOK = {
-    fuer: (T0, o) => !!ART[T0.def.innen] && T0.kind === 'haus' && !!o,
+    fuer: (T0, o) =>
+      !!o && ((T0.kind === 'haus' && !!ART[T0.def.innen]) || NUTZ_TYP.has(T0.id) || NUTZ_INNEN.has(T0.def.innen)),
     bau(T0, o, B, K, extra) {
       const R = raumVon(T0, o, B, extra),
         satz = satzVon(R.kind, o),
@@ -909,7 +968,7 @@ export const GBINNEN = (() => {
           h = huelle(e, R);
         if (h && amBoden(d, h) && h[5] - h[4] > 0.12) K.col(h[0], h[1], h[2], h[3], B.zf + h[4], B.zf + h[5]);
       }
-      return { raum: R, liste, eigen, satz: eigen ? 'eigen' : o.innen === 'leer' ? 'leer' : satz };
+      return { raum: R, liste, eigen, satz: eigen ? 'eigen' : o.innen === 'leer' || !R.kind ? 'leer' : satz };
     },
   };
   if (GBBAU.EXT) GBBAU.EXT.innen = HOOK;
@@ -983,7 +1042,7 @@ export const GBINNEN = (() => {
       }
       for (const q of L) {
         const dq = ding(q.d);
-        if (!dq || dq.klein || dq.decke || dq.flach) continue;
+        if (!dq || dq.klein || dq.decke || flach(dq)) continue;
         const hq = huelle(q, R);
         if (x >= hq[0] && x <= hq[1] && y >= hq[2] && y <= hq[3] && hq[5] > z && hq[5] < 1.3) z = hq[5];
       }
@@ -1031,6 +1090,7 @@ export const GBINNEN = (() => {
     ding,
     teile,
     huelle,
+    flach,
     lokal,
     raum,
     von,
