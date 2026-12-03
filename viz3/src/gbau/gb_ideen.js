@@ -691,6 +691,8 @@ export const GBIDEEN = (() => {
     if (B.facts.flaeche) {
       // an area: `fest` – nothing walks through it (a pond, a bed, a hedge)
       e.fest = !(typ === 'wiese' || typ === 'rasen' || typ === 'kies' || typ === 'platten' || typ === 'mulchweg');
+      // a yard or a terrace: the paths end at its edge
+      if (extra.hof) e.hof = true;
       W.flaechen.push(e);
     } else {
       if (B.foot.door && !extra.frei) {
@@ -804,7 +806,9 @@ export const GBIDEEN = (() => {
     if (r) r.zweck = r.zweck || id;
     if (!W.stuecke.includes(id)) W.stuecke.push(id);
   };
-  const ziel = (W, p, g) => W.ziele.push({ p, g: g || 1, st: W.jetzt || '' });
+  // a place a path shall lead to. g: 2 – a door, a main place (a longer way is worth it); r: how far from p the path may end (the half
+  // width of a terrace)
+  const ziel = (W, p, g, r) => W.ziele.push({ p, g: g || 1, r: r || 3.2, st: W.jetzt || '' });
   // where one sits: nothing that smells or smokes comes close
   const sitze = W =>
     ['sitzplatz', 'festplatz', 'pausenplatz', 'teichplatz', 'saunaplatz', 'laube']
@@ -1469,7 +1473,7 @@ export const GBIDEEN = (() => {
       }
     cand.sort((a, b) => b.w - a.w || a.y - b.y || a.x - b.x);
     for (let i = 0; i < cand.length && i < (q.max || 500); i++)
-      if (passtPfl(W, p, cand[i].x, cand[i].y, q)) return cand[i];
+      if (passtPfl(W, p, cand[i].x, cand[i].y, q) && (!q.dazu || q.dazu(cand[i]))) return cand[i];
     return null;
   }
   // ---- the orchard: fruit trees with their pollinators, as far apart as their crowns ask, near each other and in line; where the
@@ -1670,7 +1674,7 @@ export const GBIDEEN = (() => {
               y = G.py(j);
             for (const f of feste) {
               if (Math.hypot(f.cx - x, f.cy - y) > f.rad + 1.2) continue;
-              if (inP([x, y], f.poly) || edgeDist(x, y, f.poly) < 0.75) {
+              if (inP([x, y], f.poly) || edgeDist(x, y, f.poly) < (f.hof ? 0.45 : 0.75)) {
                 ok = 0;
                 break;
               }
@@ -1689,14 +1693,15 @@ export const GBIDEEN = (() => {
           }
         }
     };
-    // the free lattice point nearest to a place (within 3 m)
-    G.knoten = p => {
+    // the free lattice point nearest to a place (within 3 m, or within r)
+    G.knoten = (p, r = 3.2) => {
       let best = -1,
-        bd = 3.2;
+        bd = r;
       const ci = Math.round(p[0] - L.x0 - 1),
-        cj = Math.round(p[1] - L.y0 - 1);
-      for (let j = cj - 3; j <= cj + 3; j++)
-        for (let i = ci - 3; i <= ci + 3; i++) {
+        cj = Math.round(p[1] - L.y0 - 1),
+        m = Math.ceil(r);
+      for (let j = cj - m; j <= cj + m; j++)
+        for (let i = ci - m; i <= ci + m; i++) {
           if (i < 0 || j < 0 || i >= NX || j >= NY || !G.frei[nk(i, j)]) continue;
           const d = Math.hypot(G.px(i) - p[0], G.py(j) - p[1]);
           if (d < bd - 1e-9) {
@@ -1866,7 +1871,8 @@ export const GBIDEEN = (() => {
         x = m[0] + (werk.ax - m[0]) * t + (W.R() - 0.5) * 9,
         k = L.idx(x, y);
       if (k >= 0 && L.inn[k] && L.dG[k] >= 4) leg2([x, y], 5);
-      leg2([werk.ax, werk.ay], 5);
+      // (a yard before the workshop's door: the spine ends at its edge)
+      leg2(W.werkZiel || [werk.ax, werk.ay], 5);
     }
     haltFrei(W, G, G.netz);
     G.spine = G.netz.slice();
@@ -1893,7 +1899,7 @@ export const GBIDEEN = (() => {
     if (!Z.length) return;
     G.frisch();
     for (const z of Z.sort((a, b) => b.g - a.g)) {
-      const neu = G.verbinde(G.knoten(z.p), 2.5, z.g > 1 ? 70 : 40);
+      const neu = G.verbinde(G.knoten(z.p, z.r), 2.5, z.g > 1 ? 70 : 40);
       z.da = neu ? 1 : 0;
       if (neu && neu.length) haltFrei(W, G, neu);
     }
@@ -2531,9 +2537,10 @@ export const GBIDEEN = (() => {
     'waldgarten',
     'beeren',
   ];
-  const NACHHER = ['raumteiler', 'sichthecke', 'wildhecke', 'bienen', 'bachwiese', 'wiesen'];
-  // pieces that may take their place before the spine (a theme's first)
-  const HAUPT = ['saunaplatz', 'kuechengarten', 'werkhof', 'festplatz', 'spielrasen', 'teichplatz'];
+  const NACHHER = ['raumteiler', 'sichthecke', 'wildhecke', 'bachwiese', 'wiesen', 'bienen'];
+  // pieces that take their place before the spine (a theme's first): what has the strictest rules (a stove, glass) or what the spine
+  // ends at (the yard). A lawn, a pond, a terrace come after it and lie beside the path.
+  const HAUPT = ['saunaplatz', 'kuechengarten', 'werkhof'];
   // which pieces a garden gets: the main theme's by density, the core of the other themes of a mixture, what a wish asks for
   function stueckListe(themen, dichte, muss, ohne, R) {
     const T = D.THEMEN.filter(t => (themen[t.id] || 0) > 0.05).sort((a, b) => themen[b.id] - themen[a.id]),
