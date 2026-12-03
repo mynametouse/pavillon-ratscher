@@ -216,14 +216,26 @@ export const GBMASSE = (() => {
       ],
     };
   };
-  // a round distance to a neighbour
+  // a round distance to a neighbour – measured square to a wall of the thing or of the neighbour (a gap one can pace out); from
+  // corner to corner across nothing snaps
   const wunschAbstand = (item, B, o, k) => pos => {
     const F = ecken({ x: pos[0], y: pos[1], az: item.az }, B);
     if (GBREGELN.overlap(F, o.P)) return null;
     const n = naechste(F, o.P);
     if (!n || n.d < 1e-6) return null;
+    const m = [(n.a[0] - n.b[0]) / n.d, (n.a[1] - n.b[1]) / n.d],
+      { u, v } = achsen(item.az),
+      np = o.P.length,
+      // along a wall of the neighbour at b the gap must not run
+      quer = n.kanten.some(j => {
+        const e0 = o.P[j],
+          e1 = o.P[(j + 1) % np],
+          le = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]);
+        return le > 1e-6 && Math.abs((m[0] * (e1[0] - e0[0]) + m[1] * (e1[1] - e0[1])) / le) < 0.05;
+      });
+    if (!quer && Math.min(Math.abs(m[0] * u[0] + m[1] * u[1]), Math.abs(m[0] * v[0] + m[1] * v[1])) > 0.05) return null;
     return {
-      m: [(n.a[0] - n.b[0]) / n.d, (n.a[1] - n.b[1]) / n.d],
+      m,
       delta: k + LUFT - n.d,
       linien: [{ a: n.a, b: n.b, art: 'abstand', text: de(k) + ' m ' + zu(o.name, o.g) }],
     };
@@ -275,12 +287,12 @@ export const GBMASSE = (() => {
       const n = GBREGELN.overlap(F0, o.P) ? null : naechste(F0, o.P);
       o.d = n ? n.d : 0;
     }
-    // 2 a round distance (1 m, 2 m …) to the three nearest things that stand
+    // 2 a round distance (1 m, 2 m … 5 m) to the three nearest things that stand
     for (const o of A.filter(o => !o.flaeche && o.d > 0)
       .sort((p, q) => p.d - q.d)
       .slice(0, 3)) {
       const k = Math.round(o.d);
-      if (k >= 1 && k <= 12) add(wunschAbstand(item, B, o, k), 1, 'abstand');
+      if (k >= 1 && k <= 5) add(wunschAbstand(item, B, o, k), 1, 'abstand');
     }
     // 3 edges and centres in line with the sides of what stands or lies within reach
     const mine = [

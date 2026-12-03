@@ -182,6 +182,13 @@ test('snapping: in line with a building of today, a round distance to it, both a
   const dd = M.abstaende(Object.assign({}, a, { x: s.x, y: s.y }), [a, o], site).teil.d;
   assert.ok(dd >= 1 && dd < 1.001, String(dd));
   assert.ok(s.linien.some(l => l.text === '1,0 m zur Gartenlaube'));
+  // from corner to corner across, or to something far away: no round distance (2.12 m + 2.12 m make 3.0 m across)
+  a = it(1, 'hochbeet', 8 - 2.12 - 1, 8 - 2.12 - 0.5);
+  s = M.raste(a, a.x, a.y, [a], { boundary: site.boundary, buildings: [site.buildings[0]] });
+  near(M.abstaende(a, [a], { boundary: site.boundary, buildings: [site.buildings[0]] }).bau.d, 3, 0.01);
+  assert.ok(!s.art.includes('abstand'), JSON.stringify(s.art));
+  a = it(1, 'laube', 0.6, 10.6);
+  assert.ok(!M.raste(a, a.x, a.y, [a], { boundary: site.boundary, buildings: [site.buildings[0]] }).art.includes('abstand'), '5.9 m is no neighbour');
   // a turned thing lines up with what is turned alike – and not with what is not
   const t1 = it(1, 'hochbeet', 0, 0, {}, 30),
     t2 = it(2, 'hochbeet', 3 * Math.sin((30 * Math.PI) / 180) + 0.08, 3 * Math.cos((30 * Math.PI) / 180) - 0.1, {}, 30);

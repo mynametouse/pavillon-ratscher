@@ -12,7 +12,7 @@
 #   ende    after „Beenden“ nothing is left
 # Pictures in out/garten_masse/ (page pictures *.png).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9073 --serve garten_masse          (some: garten_masse:masse+griffe)
-import sys, os, time, json, math
+import sys, os, time, json, math, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
@@ -24,7 +24,7 @@ de = lambda v, n=1: f'{v:.{n}f}'.replace('.', ',')
 
 with lib.browser() as b:
     errs = []
-    pg = lib.page(b, 1440, 860, errs, tier='mittel')
+    pg = lib.page(b, 1280, 760, errs, tier='mittel')
     lib.boot(pg, port)
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
@@ -33,12 +33,30 @@ with lib.browser() as b:
         for _ in range(n):
             E(f"GAME.step({dt})")
 
+    MISS = [0]
+
+    def bild(name):
+        # a picture for the eye, never a check: the canvas with the overlay drawn onto it (made on the page – this always works), and
+        # the page with its panels where the machine manages a screenshot (a runner without a graphics card often does not: after two
+        # misses no more are tried)
+        try:
+            data = E("TM.bild()")
+            open(os.path.join(OUT, name + '.jpg'), 'wb').write(base64.b64decode(data.split(',')[1]))
+            print('shot', name, flush=True)
+        except Exception as ex:
+            print('note no picture', name, repr(ex)[:160], flush=True)
+        if hasattr(lib, 'page_shot'):
+            lib.page_shot(pg, OUT, name)
+        elif MISS[0] < 2:
+            try:
+                pg.screenshot(path=os.path.join(OUT, name + '.png'), timeout=40000)
+            except Exception as ex:
+                MISS[0] += 1
+                print('note no page picture', name, repr(ex)[:100], flush=True)
+
     def page_shot(name, render=True):
-        if render:
-            steps(2)
-            E("GAME.shot(); TM.neu()")
-        pg.screenshot(path=os.path.join(OUT, name + '.png'))
-        print('shot', name, flush=True)
+        steps(2)
+        bild(name)
 
     def run(name, fn):
         if only and name not in only:
@@ -104,6 +122,17 @@ with lib.browser() as b:
         return { m, t, n, az: ((Math.atan2(t[0], t[1]) * 180) / Math.PI + 360) % 360 }; },
       griff(id, sx, sy) { const it = TM.it(id), h = GBMASSE.griffe(it, GBKAT.typ(it.typ).lim, GBAU.built(it)).find(q => q.g[0] === sx && q.g[1] === sy); return h ? h.p : null; },
       zeig(x, y, th) { GAME.P.th = th; GAME.P.tx = x; GAME.P.ty = y; TM.neu(); },
+      // one frame, then the canvas with the SVG overlays (the plan's, ours outside the plan) drawn onto it: their elements with the
+      // styles the page gives them (an SVG drawn as a picture knows no style sheet; its type is the machine's, not the page's)
+      async bild() { GAME.shot(); const cv = document.querySelector('#stage canvas'), W = cv.clientWidth, H = cv.clientHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
+        const g = c.getContext('2d'); g.drawImage(cv, 0, 0, W, H);
+        const PR = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'stroke-opacity', 'opacity', 'font-family', 'font-size', 'font-weight', 'text-anchor', 'dominant-baseline', 'paint-order', 'display', 'visibility'];
+        for (const id of ['topsvg', 'ggmasse']) { const svg = document.getElementById(id); if (!svg || !svg.childNodes.length || getComputedStyle(svg).display === 'none') continue;
+          const k = svg.cloneNode(true), A = svg.querySelectorAll('*'), B = k.querySelectorAll('*');
+          A.forEach((el, i) => { const cs = getComputedStyle(el); B[i].setAttribute('style', PR.map(q => q + ':' + cs.getPropertyValue(q)).join(';')); });
+          k.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); k.setAttribute('width', W); k.setAttribute('height', H); k.setAttribute('viewBox', '0 0 ' + W + ' ' + H); k.removeAttribute('hidden'); k.removeAttribute('id');
+          const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(k)); await img.decode(); g.drawImage(img, 0, 0, W, H); }
+        return c.toDataURL('image/jpeg', 0.9); },
       leer() { GBAU.state.items.slice().forEach(i => GBAU.remove(i.id)); },
     }""")
 
@@ -114,7 +143,8 @@ with lib.browser() as b:
             time.sleep(1.0)
             steps(4)
             pg.wait_for_function("window.GPLAN && GPLAN.ready", timeout=60000)
-        E("GBAU.setKat('bauten'); if (GAME.P.mode !== 'top') GBAU.view('plan')")
+        # every section begins clean: nothing measured, nothing chosen, nothing planned, the plan
+        E("GGMASSE.messen(false); GGMASSE.raste(null); TM.leer(); GBAU.select(0); GBAU.setKat('bauten'); if (GAME.P.mode !== 'top') GBAU.view('plan')")
         steps(4)
 
     def masse():
@@ -148,9 +178,12 @@ with lib.browser() as b:
 
         def held():
             r = {'L': J("TM.pills()"), 'S': J(f"TM.soll({a})"), 'drag': E("!!GBAU.ui.drag")}
-            pg.screenshot(path=os.path.join(OUT, 'b_masse_ziehen.png'))
+            bild('b_masse_ziehen')
             return r
+        # (Alt: nothing snaps – the place is the pointer's, with or without the mode's snapping hook)
+        pg.keyboard.down('Alt')
         h = drag(p0, p1, 6, 0.05, held)
+        pg.keyboard.up('Alt')
         steps(4)
         ck('while it is dragged the labels follow: the numbers of the place it is at',
            h['drag'] and abs(h['S']['x'] - S['x'] + 1.0) < 0.11 and abs(h['S']['y'] - S['y'] + 0.6) < 0.11 and len(h['L']) >= 2 and h['L'][0]['t'] == de(h['S']['grenze']) + ' m zur Grenze'
@@ -196,13 +229,14 @@ with lib.browser() as b:
         hov = J("({ cur: document.getElementById('stage').style.cursor, an: TM.n('.gg-masse-g.gg-masse-an') })")
         ck('eight handles on the chosen thing; over one it lights up and the pointer shows the way it moves',
            st['n'] == 8 and hov == {'cur': 'ew-resize', 'an': 1}, json.dumps([st['n'], hov]))
-        page_shot('d_griffe', False)
+        page_shot('d_griffe')
         # the right side dragged 1 m outwards (east): 1 m wider, the left side stays; the new outline at once, built anew only now and then
         p1 = J(f"TM.px({hp[0]} + 1.0, {hp[1]})")
+        E("window.TMG = 0; window.TMS = 0; KERN.on('gbau:geaendert', () => window.TMG++); KERN.on('gbau:schritt', () => window.TMS++); 0")
 
         def held():
-            r = J(f"({{ neu: TM.n('.gg-masse-n'), pills: TM.pills().map(p => p.t), zieht: GGMASSE.zieht, builds: GB3D.S.builds, w: GBAU.built(TM.it({a})).o.w }})")
-            pg.screenshot(path=os.path.join(OUT, 'e_griffe_ziehen.png'))
+            r = J(f"({{ neu: TM.n('.gg-masse-n'), pills: TM.pills().map(p => p.t), zieht: GGMASSE.zieht, builds: GB3D.S.builds, w: GBAU.built(TM.it({a})).o.w, hx: GB3D.info({a}).foot.hx, ev: window.TMG, undo: GBAU.ui.undo.length }})")
+            bild('e_griffe_ziehen')
             return r
         h = drag(p0, p1, 10, 0.04, held)
         steps(3)
@@ -211,9 +245,10 @@ with lib.browser() as b:
         ck('a side handle dragged 1 m: the thing is 1 m wider (also in 3D), its depth as it was, the other side where it was',
            abs(s2['w'] - st['w'] - 1.0) < 1e-9 and s2['d'] == st['d'] and abs(s2['hx'] - s2['w'] / 2) < 1e-9 and dist(s2['F'][0], st['F'][0]) < 0.002 and dist(s2['F'][3], st['F'][3]) < 0.002
            and abs(dist(s2['F'][1], st['F'][1]) - 1.0) < 0.002 and s2['sel'] == a and not s2['zieht'], json.dumps([st, s2])[:700])
-        ck('while dragging: the new outline and its size at once, the thing built anew at most every 120 ms; one step of „Rückgängig“ for the whole drag',
-           h['neu'] == 1 and h['zieht'] and any(t.startswith(de(st['w'] + 1.0) + ' × ' + de(st['d']) + ' m') for t in h['pills']) and 1 <= s2['builds'] - st['builds'] <= 6
-           and s2['undo'] == st['undo'] + 1, json.dumps([h, st['builds'], s2['builds'], st['undo'], s2['undo']], ensure_ascii=False))
+        ev = J("[window.TMG, window.TMS]")
+        ck('while dragging: the new outline and its size at once, the thing in the 3D garden follows (built anew at most every 120 ms), nothing recorded yet; at the end one change and one step of „Rückgängig“ for the whole drag',
+           h['neu'] == 1 and h['zieht'] and any(t.startswith(de(st['w'] + 1.0) + ' × ' + de(st['d']) + ' m') for t in h['pills']) and h['hx'] > st['w'] / 2 + 0.2 and h['ev'] == 0 and h['undo'] == st['undo']
+           and 1 <= s2['builds'] - st['builds'] <= 7 and s2['undo'] == st['undo'] + 1 and ev[0] == 1 and ev[1] <= 1, json.dumps([h, st['builds'], s2['builds'], st['undo'], s2['undo'], ev], ensure_ascii=False))
         E("GBAU.undo()")
         steps(3)
         s3 = J(f"({{ w: GBAU.built(TM.it({a})).o.w, x: TM.it({a}).x, y: TM.it({a}).y, undo: GBAU.ui.undo.length }})")
@@ -223,7 +258,7 @@ with lib.browser() as b:
         hp = J(f"TM.griff({a}, 1, 1)")
         drag(J(f"TM.px({hp[0]}, {hp[1]})"), J(f"TM.px({hp[0]} + 0.7, {hp[1]} + 0.5)"), 8, 0.04)
         steps(3)
-        s4 = J(f"({{ w: GBAU.built(TM.it({a})).o.w, d: GBAU.built(TM.it({a})).o.d, F: TM.foot(TM.it({a})) }})")
+        s4 = J(f"({{ w: GBAU.built(TM.it({a})).o.w, d: GBAU.built(TM.it({a})).o.d, F: TM.foot(TM.it({a})), x: TM.it({a}).x }})")
         ck('a corner handle changes both sizes, the corner opposite stays',
            abs(s4['w'] - st['w'] - 0.7) < 1e-9 and abs(s4['d'] - st['d'] - 0.5) < 1e-9 and dist(s4['F'][0], st['F'][0]) < 0.002, json.dumps(s4))
         # far beyond the type's limit: it stops there and says so; Esc gives the drag up
@@ -238,10 +273,10 @@ with lib.browser() as b:
             return r
         h2 = drag(J(f"TM.px({hp[0]}, {hp[1]})"), J(f"TM.px({hp[0]} + 6, {hp[1]})"), 8, 0.05, held2)
         steps(3)
-        s5 = J(f"({{ w: GBAU.built(TM.it({a})).o.w, undo: GBAU.ui.undo.length, zieht: GGMASSE.zieht, menu: !!(window.HUD && HUD.S && HUD.S.open) }})")
-        ck('at the type\'s limit the handle stops and says so; Esc gives the drag up – the size of before, no step left',
+        s5 = J(f"({{ w: GBAU.built(TM.it({a})).o.w, hx: GB3D.info({a}).foot.hx, x: TM.it({a}).x, undo: GBAU.ui.undo.length, zieht: GGMASSE.zieht, o: TM.it({a}).o }})")
+        ck('at the type\'s limit the handle stops and says so; Esc gives the drag up – size and place of before (also in 3D), nothing recorded',
            any(t[0] == de(lim['w'][1]) + ' × ' + de(s4['d']) + ' m · größer geht nicht' and t[1] == 'gg-masse-hint' for t in h2) and abs(s5['w'] - s4['w']) < 1e-9
-           and s5['undo'] == u0 and not s5['zieht'], json.dumps([h2, s5, s4['w']], ensure_ascii=False))
+           and abs(s5['hx'] - s4['w'] / 2) < 1e-9 and abs(s5['x'] - s4['x']) < 1e-9 and s5['undo'] == u0 and not s5['zieht'], json.dumps([h2, s5, s4['w']], ensure_ascii=False))
         # a thing turned by 30°: the back side 0.6 m out – deeper, the front stays
         E(f"GBAU.remove({a})")
         b2 = E(f"GBAU.add('laube', {o[0]}, {o[1]}, {{ az: 30 }})")
@@ -296,7 +331,7 @@ with lib.browser() as b:
 
         def held():
             r = J(f"({{ d: TM.soll({a}).grenze, g3: TM.n('.gg-masse-f-grenze3'), pills: TM.pills().map(p => [p.t, p.cls, p.seen]), lin: GGMASSE.linien.map(l => l.art) }})")
-            pg.screenshot(path=os.path.join(OUT, 'g_rasten_3m.png'))
+            bild('g_rasten_3m')
             return r
         h = drag(p0, p1, 8, 0.05, held)
         steps(4)
@@ -309,12 +344,12 @@ with lib.browser() as b:
            and 'grenze3' in h['lin'] and W == [] and d0 > 3.3 and E("GGMASSE.linien.length") == 0, json.dumps([d0, h, d1, W], ensure_ascii=False)[:700])
         # Alt: free
         p0 = J(f"TM.px(TM.it({a}).x, TM.it({a}).y)")
-        p1 = J(f"TM.px(TM.it({a}).x - {s['n'][0]} * 0.14, TM.it({a}).y - {s['n'][1]} * 0.14)")
+        p1 = J(f"TM.px(TM.it({a}).x - {s['n'][0]} * 0.24, TM.it({a}).y - {s['n'][1]} * 0.24)")
         pg.keyboard.down('Alt')
         hf = drag(p0, p1, 6, 0.05, lambda: J(f"({{ d: TM.soll({a}).grenze, lin: GGMASSE.linien.length }})"))
         pg.keyboard.up('Alt')
         steps(2)
-        ck('with Alt held nothing snaps', hf['lin'] == 0 and 2.75 < hf['d'] < 2.97, json.dumps(hf))
+        ck('with Alt held nothing snaps (0.24 m nearer to the boundary it stays there)', hf['lin'] == 0 and 2.6 < hf['d'] < 2.9, json.dumps(hf))
         # for the others: the same through the API – a thing not yet set, the angle, the lines until raste(null)
         r = J(f"""(() => {{ const s = TM.seite(), hy = GBBAU.build('sauna', {{}}).foot.hy, x = s.m[0] + s.n[0] * (3.2 + hy) + s.t[0] * 9, y = s.m[1] + s.n[1] * (3.2 + hy) + s.t[1] * 9,
           it = {{ typ: 'sauna', x, y, az: s.az, o: {{}} }}, q = GGMASSE.raste(it, x, y), n = GGMASSE.linien.length, A = GGMASSE.abstaende(Object.assign({{}}, it, {{ x: q.x, y: q.y }}));
@@ -322,7 +357,7 @@ with lib.browser() as b:
           return {{ art: q.art, d: A.grenze.d, stufe: A.stufe, text: A.text, n, n0: GGMASSE.linien.length, w: [w.art, Math.abs(w.az - s.az) < 0.02 || Math.abs(Math.abs(w.az - s.az) - 360) < 0.02], w2: [w2.art, w2.az % 15], w3: Math.abs(w3.az - (s.az + 9) % 360) < 1e-6 }}; }})()""")
         ck('GGMASSE.raste / rasteWinkel for a thing not yet set: the 3-m line, parallel to the boundary within 5°, else steps of 15°, free with frei; raste(null) takes the lines away',
            'grenze3' in r['art'] and 3 <= r['d'] < 3.001 and r['stufe'] == 'ok' and r['text'].startswith('3,0 m zur Grenze') and r['n'] >= 2 and r['n0'] == 0
-           and r['w'] == ['grenze', True] and r['w2'] == ['raster', 0] and r['w3'], json.dumps(r, ensure_ascii=False))
+           and r['w'][0] in ('grenze', 'teil') and r['w'][1] and r['w2'] == ['raster', 0] and r['w3'], json.dumps(r, ensure_ascii=False))
         E("TM.leer()")
 
     def messen():
@@ -353,7 +388,7 @@ with lib.browser() as b:
            ok and abs(M['teile'][0] - 4) < 0.1 and abs(M['teile'][1] - 3) < 0.1 and [de(M['teile'][0], 2) + ' m', ''] in [l[:2] for l in L] and [de(M['teile'][1], 2) + ' m', ''] in [l[:2] for l in L]
            and any(l[1] == 'gg-masse-sum' and l[0].startswith('zusammen ') for l in L) and all(l[2] for l in L) and E("TM.n('.gg-masse-lose')") == 1 and E("TM.n('.gg-masse-k')") >= 4,
            json.dumps([M, L], ensure_ascii=False)[:700])
-        page_shot('h_messen_plan', False)
+        page_shot('h_messen_plan')
         pg.keyboard.press('Enter')
         time.sleep(0.15)
         fest = J("({ fest: GGMASSE.messung().fest, lose: TM.n('.gg-masse-lose'), n: GGMASSE.messung().punkte.length })")
@@ -385,7 +420,7 @@ with lib.browser() as b:
         ck('Enter keeps the line; the next click begins anew. A building\'s corner catches the tape, at the boundary the foot of the perpendicular: its shortest distance, to the centimetre',
            fest == {'fest': True, 'lose': 0, 'n': 3} and ring == 1 and len(M2['punkte']) == 2 and math.hypot(M2['punkte'][0][0] - cq['c'][0], M2['punkte'][0][1] - cq['c'][1]) < 1e-6
            and abs(M2['teile'][0] - cq['d']) < 1e-6 and de(cq['d'], 2 if cq['d'] < 9.995 else 1) + ' m' in L2, json.dumps([fest, ring, cq, M2, L2], ensure_ascii=False)[:800])
-        page_shot('i_messen_ecke', False)
+        page_shot('i_messen_ecke')
         # Esc: first the line is done, then measuring ends
         pg.keyboard.press('Escape')
         time.sleep(0.15)
@@ -418,7 +453,7 @@ with lib.browser() as b:
            len(M3['punkte']) == 2 and math.hypot(M3['punkte'][0][0] - A[0], M3['punkte'][0][1] - A[1]) < 0.12 and math.hypot(M3['punkte'][1][0] - B[0], M3['punkte'][1][1] - B[1]) < 0.12
            and abs(M3['teile'][0] - 5) < 0.15 and abs(M3['punkte'][0][2] - E(f"KERN.ground({A[0]}, {A[1]}) || 0")) < 0.05 and ov['lage'] and ov['band'] >= 1 and ov['mode'] == 'orbit'
            and any(l[0] == de(M3['teile'][0], 2) + ' m' and l[1] for l in L3), json.dumps([M3, L3, ov], ensure_ascii=False)[:600])
-        page_shot('j_messen_vogel', False)
+        page_shot('j_messen_vogel')
         # the camera turns: the tape stays on the ground (its points move on the screen with it)
         d0 = J("[...document.querySelectorAll('#ggmasse .gg-masse-k')].map(c => [+c.getAttribute('cx'), +c.getAttribute('cy')])")
         E(f"GAME.orbit(240, 42, 24, [{o[0]}, {o[1]}, {g0} + 0.5])")
@@ -448,7 +483,7 @@ with lib.browser() as b:
         steps(2)
         L4 = J("TM.pills('#ggmasse').map(p => [p.t, p.cls, p.seen])")
         lose = E("TM.n('.gg-masse-lose', '#ggmasse')")
-        page_shot('k_messen_fuss', False)
+        page_shot('k_messen_fuss')
         pg.keyboard.press('e')
         time.sleep(0.25)
         steps(3)

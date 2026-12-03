@@ -25,6 +25,7 @@ import { SITEPLAN } from '../world/siteplan.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
+import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBMASSE } from '../gbau/gb_masse.js';
 export const GGMASSE = (() => {
@@ -144,27 +145,37 @@ export const GGMASSE = (() => {
       [a[0] + d[0] * t1, a[1] + d[1] * t1],
     ];
   }
-  // where the label of the screen line a–b goes: beside the middle of what is seen of it; a line shorter than its label gets it
-  // beyond its far end – out of the way of the thing it starts from
-  function schildOrt(a, b, w, belegt, W, H) {
+  // where the label of the screen line a–b goes: beside the middle of what is seen of it, clear of the line (above a line that
+  // runs across, next to one that runs up); then beside its far and its near part; hinten: a line shorter than its label gets it
+  // beyond its far end first – the boundary's label then stands outside the garden. The first place that covers nothing set before
+  // (the chosen thing, the panels, other labels) is taken.
+  function schildOrt(a, b, w, belegt, W, H, hinten) {
     const vis = sichtbar(a, b, W, H);
     if (!vis) return null;
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
       u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L],
       // the side of the line that looks up the screen
       n = u[0] > 0 ? [u[1], -u[0]] : [-u[1], u[0]],
-      m = [(vis[0][0] + vis[1][0]) / 2, (vis[0][1] + vis[1][1]) / 2],
-      neben = [14, -14, 34, -34, 54, -54].map(k => [m[0] + n[0] * k, m[1] + n[1] * k]),
-      k = (Math.abs(u[0]) * w) / 2 + Math.abs(u[1]) * 9.5 + 11,
-      hinten = [vis[1][0] + u[0] * k, vis[1][1] + u[1] * k],
-      kurz = Math.hypot(vis[1][0] - vis[0][0], vis[1][1] - vis[0][1]) < w + 24;
-    return platz(belegt, kurz ? [hinten, ...neben] : neben, w, W, H);
+      Lv = Math.hypot(vis[1][0] - vis[0][0], vis[1][1] - vis[0][1]),
+      auf = t => [vis[0][0] + (vis[1][0] - vis[0][0]) * t, vis[0][1] + (vis[1][1] - vis[0][1]) * t],
+      k1 = (Math.abs(n[0]) * w) / 2 + Math.abs(n[1]) * 9.5 + 6,
+      neben = (t, k) => {
+        const m = auf(t);
+        return [m[0] + n[0] * k, m[1] + n[1] * k];
+      },
+      ke = (Math.abs(u[0]) * w) / 2 + Math.abs(u[1]) * 9.5 + 11,
+      ende = [vis[1][0] + u[0] * ke, vis[1][1] + u[1] * ke],
+      // beside the line, beginning a little way from its start and running on past its end
+      fort = k => [vis[0][0] + u[0] * (ke + 4) + n[0] * k, vis[0][1] + u[1] * (ke + 4) + n[1] * k],
+      orte = [neben(0.5, k1), neben(0.5, -k1), neben(0.75, k1), neben(0.75, -k1), neben(0.25, k1), neben(0.25, -k1)];
+    orte.push(fort(k1), fort(-k1), ende, neben(0.5, k1 + 22), neben(0.5, -k1 - 22), neben(0.5, k1 + 44));
+    return platz(belegt, hinten && Lv < w + 24 ? [ende, ...orte] : orte, w, W, H);
   }
   // a dimension: the dashed line a–b (screen), a tick at b, its label
-  function mass(a, b, t, art, belegt, W, H) {
+  function mass(a, b, t, art, belegt, W, H, hinten) {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
       n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L],
-      c = schildOrt(a, b, breite(t), belegt, W, H);
+      c = schildOrt(a, b, breite(t), belegt, W, H, hinten);
     return (
       strich([a, b], 'gg-masse-l') +
       strich(
@@ -231,7 +242,8 @@ export const GGMASSE = (() => {
       const segs = PR.linie(l.a, l.b),
         a = PR.p(l.a),
         b = PR.p(l.b);
-      if (l.art === 'abstand' && a && b) h += mass(a, b, l.text || '', 'rst', belegt, W, H);
+      if (l.art === 'abstand' && a && b)
+        h += mass(a, b, l.text || '', 'rst', belegt, W, H, / zur Grenze$/.test(l.text || ''));
       else for (const s of segs) h += strich(s, 'gg-masse-f gg-masse-f-' + l.art);
     }
     return h;
@@ -244,7 +256,7 @@ export const GGMASSE = (() => {
       eins = (e, t, art) => {
         const a = PR.p(e.a),
           b = PR.p(e.b);
-        return a && b ? mass(a, b, t, art, belegt, W, H) : '';
+        return a && b ? mass(a, b, t, art, belegt, W, H, e === g) : '';
       };
     // a distance the thing has just snapped to is labelled by the snap (in its colour), not twice
     const schon = new Set(S.rast ? S.rast.linien.map(l => l.text) : []),
@@ -261,21 +273,57 @@ export const GGMASSE = (() => {
     }
     return h;
   }
-  // where the mode itself writes at the chosen thing (its sizes along two sides, its name, the handle that turns it): kept free
-  function schonDa(it, p) {
-    const B = GBAU.built(it);
+  // what labels keep clear of: the chosen thing itself and what the mode writes at it (its sizes along two sides, its name, the handle
+  // that turns it) …
+  function schonDa(it, PR) {
+    // (an outline not built yet – a handle is being dragged – must not go through the mode's cache of constructions)
+    const B = GBMASSE.bau(voll(it));
     if (!B) return [];
     const f = B.foot,
       { u, v } = GBMASSE.achsen(it.az),
-      at = (lx, ly) => p([it.x + lx * u[0] + ly * v[0], it.y + lx * u[1] + ly * v[1]]),
-      k = wpp(),
-      box = (c, w, hh) => [c[0] - w / 2, c[1] - hh / 2, c[0] + w / 2, c[1] + hh / 2];
-    return [
-      box(at(0, -f.hy - Math.max(0.5, k * 16)), 52, 18),
-      box(at(-f.hx - Math.max(0.6, k * 20), f.ver / 2), 52, 18),
-      box(at(0, f.hy + f.ver + Math.max(1.2, k * 34)), 24, 24),
-      box(at(0, 0), B.facts.klein ? 0 : B.facts.name.length * 6.6, 16),
-    ];
+      at = (lx, ly) => PR.p([it.x + lx * u[0] + ly * v[0], it.y + lx * u[1] + ly * v[1]]),
+      E = [at(-f.hx, -f.hy), at(f.hx, -f.hy), at(f.hx, f.hy + f.ver), at(-f.hx, f.hy + f.ver)].filter(Boolean),
+      box = (c, w, hh) => (c ? [c[0] - w / 2, c[1] - hh / 2, c[0] + w / 2, c[1] + hh / 2] : null),
+      L = [];
+    if (E.length === 4)
+      L.push([
+        Math.min(...E.map(q => q[0])) - 6,
+        Math.min(...E.map(q => q[1])) - 6,
+        Math.max(...E.map(q => q[0])) + 6,
+        Math.max(...E.map(q => q[1])) + 6,
+      ]);
+    if (P.mode === 'top') {
+      const k = wpp();
+      L.push(
+        box(at(0, -f.hy - Math.max(0.5, k * 16)), 52, 18),
+        box(at(-f.hx - Math.max(0.6, k * 20), f.ver / 2), 52, 18),
+        box(at(0, f.hy + f.ver + Math.max(1.2, k * 34)), 24, 24)
+      );
+    }
+    return L.filter(Boolean);
+  }
+  // … and the panels that lie over the picture (the workplace's, or the old windows): looked up a few times a second at most
+  let tafelT = -1e9,
+    TAFELN = [];
+  function tafeln() {
+    const t = performance.now();
+    if (t - tafelT < 300) return TAFELN;
+    tafelT = t;
+    const r0 = stage.getBoundingClientRect();
+    TAFELN = [];
+    for (const el of document.querySelectorAll('#ggtop,#ggbib,#ggeig,#ggwerk,#gghin,#gghebel,#gbau,#gbbar,#gplan')) {
+      const r = el.getBoundingClientRect();
+      if (
+        r.width > 4 &&
+        r.height > 4 &&
+        r.right > r0.left &&
+        r.left < r0.right &&
+        r.bottom > r0.top &&
+        r.top < r0.bottom
+      )
+        TAFELN.push([r.left - r0.left - 4, r.top - r0.top - 4, r.right - r0.left + 4, r.bottom - r0.top + 4]);
+    }
+    return TAFELN;
   }
   // ---------------- the handles ----------------
   // a site point on the screen (pixels of the stage), with the camera as it stands
@@ -332,40 +380,53 @@ export const GGMASSE = (() => {
     return ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'][k];
   }
   const gleich = (a, b) => (a ? !!b && a[0] === b[0] && a[1] === b[1] : !b);
-  function griffeSvg(it, PR, belegt, W, H) {
+  // while a handle is dragged: the outline the thing will have, at once – the thing itself follows a moment later – and its size
+  // beside the handle held (at the type's limit it says so)
+  function zugSvg(it, PR, belegt, W, H) {
     const z = S.zug && S.zug.id === it.id ? S.zug : null;
-    let h = '';
-    if (z && z.neu) {
-      // the outline it will have, at once – the thing itself follows a moment later
-      const st = z.start,
-        r = z.neu,
-        E = GBREGELN.corners({ x: r.x, y: r.y, az: st.az }, [-r.w / 2, r.w / 2, -r.d / 2, r.d / 2 + st.ver]).map(PR.p);
-      h += `<polygon class="gg-masse-n" points="${E.map(q => f1(q[0]) + ',' + f1(q[1])).join(' ')}"/>`;
-      // its size beside the handle held; at the type's limit it says so
-      const hp = PR.p(
-          GBMASSE.griffe({ x: r.x, y: r.y, az: st.az }, null, { foot: { hx: r.w / 2, hy: r.d / 2, ver: st.ver } }).find(
-            q => gleich(q.g, z.g)
-          ).p
-        ),
-        mi = PR.p([r.x, r.y]),
-        L = Math.hypot(hp[0] - mi[0], hp[1] - mi[1]) || 1,
-        am = r.am[0] || r.am[1],
-        t =
-          GBMASSE.de(r.w) +
-          ' × ' +
-          GBMASSE.de(r.d) +
-          ' m' +
-          (am ? (am < 0 ? ' · kleiner geht nicht' : ' · größer geht nicht') : ''),
-        w = breite(t),
-        k = (Math.abs(hp[0] - mi[0]) / L) * (w / 2) + (Math.abs(hp[1] - mi[1]) / L) * 9.5 + 16;
-      h += pille(
-        platz(belegt, [[hp[0] + ((hp[0] - mi[0]) / L) * k, hp[1] + ((hp[1] - mi[1]) / L) * k]], w, W, H),
-        t,
-        am ? 'hint' : 'rst'
+    if (!z || !z.neu) return '';
+    const st = z.start,
+      r = z.neu,
+      E = GBREGELN.corners({ x: r.x, y: r.y, az: st.az }, [-r.w / 2, r.w / 2, -r.d / 2, r.d / 2 + st.ver]).map(PR.p),
+      griff = GBMASSE.griffe({ x: r.x, y: r.y, az: st.az }, null, {
+        foot: { hx: r.w / 2, hy: r.d / 2, ver: st.ver },
+      }).find(q => gleich(q.g, z.g)),
+      hp = PR.p(griff.p),
+      mi = PR.p([r.x, r.y]);
+    if (E.some(q => !q) || !hp || !mi) return '';
+    const L = Math.hypot(hp[0] - mi[0], hp[1] - mi[1]) || 1,
+      d = [(hp[0] - mi[0]) / L, (hp[1] - mi[1]) / L],
+      am = r.am[0] || r.am[1],
+      t =
+        GBMASSE.de(r.w) +
+        ' × ' +
+        GBMASSE.de(r.d) +
+        ' m' +
+        (am ? (am < 0 ? ' · kleiner geht nicht' : ' · größer geht nicht') : ''),
+      w = breite(t),
+      k = Math.abs(d[0]) * (w / 2) + Math.abs(d[1]) * 9.5 + 16,
+      c = platz(
+        belegt,
+        [
+          [hp[0] + d[0] * k, hp[1] + d[1] * k],
+          [hp[0] + d[0] * k - d[1] * 26, hp[1] + d[1] * k + d[0] * 26],
+          [hp[0] + d[0] * k + d[1] * 26, hp[1] + d[1] * k - d[0] * 26],
+        ],
+        w,
+        W,
+        H
       );
-    }
-    if (S.mess || GBAU.ui.arm) return h;
-    const vor = wird(it);
+    return (
+      `<polygon class="gg-masse-n" points="${E.map(q => f1(q[0]) + ',' + f1(q[1])).join(' ')}"/>` +
+      pille(c, t, am ? 'hint' : 'rst')
+    );
+  }
+  // the handles: white squares on the outline, turned with it; the one under the pointer or held is marked
+  function griffeSvg(it, PR) {
+    if (S.mess || GBAU.ui.arm) return '';
+    const z = S.zug && S.zug.id === it.id ? S.zug : null,
+      vor = wird(it);
+    let h = '';
     for (const g of vor ? griffeFrei(vor, PR.p) : griffeAmSchirm(it, PR.p)) {
       const on = z ? gleich(z.g, g.g) : gleich(S.hover, g.g);
       h += `<rect class="gg-masse-g${on ? ' gg-masse-an' : ''}" x="${f1(g.s[0] - 4.5)}" y="${f1(g.s[1] - 4.5)}" width="9" height="9" rx="2" transform="rotate(${f1(g.w)} ${f1(g.s[0])} ${f1(g.s[1])})"/>`;
@@ -390,54 +451,80 @@ export const GGMASSE = (() => {
       w = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
     return GBMASSE.griffe(vor, T.lim, B).map(h => Object.assign(h, { s: p(h.p), w }));
   }
-  // what a drag has come to goes into the plan: the thing is built anew. One drag is one step of „Rückgängig“.
-  let ZUG = 0;
-  function setze(z) {
+  // While a handle is dragged the thing itself follows at most every 120 ms: its size and place are written into the plan's item and
+  // the 3D garden is built anew – nothing is recorded, saved or announced yet (as when the mode itself drags a thing).
+  function folge(z) {
     const it = item(z.id),
       r = z.neu;
     if (!it || !r || (r.w === z.last.w && r.d === z.last.d)) return;
     z.t = performance.now();
     z.last = { w: r.w, d: r.d };
-    const erst = !z.n++;
-    if (typeof GBAU.setze === 'function') {
-      GBAU.setze(z.id, { w: r.w, d: r.d, x: r.x, y: r.y }, { zug: 'ggmasse:' + z.key });
-      return;
-    }
-    // the mode as it is: every setOpt is a step of its own and rounds x and y to 10 cm (the middle moves by 5 cm). So: one setOpt that
-    // changes nothing takes the picture this drag is taken back to; later ones put their own picture in its place
-    const U = GBAU.ui,
-      liste = Array.isArray(U.undo);
-    if (erst) GBAU.setOpt(z.id, 'w', z.start.w);
-    const alt = liste && U.undo.length ? U.undo.pop() : null;
+    z.n++;
     it.x = r.x;
     it.y = r.y;
+    it.o.w = r.w;
     it.o.d = r.d;
-    GBAU.setOpt(z.id, 'w', r.w);
-    if (alt !== null && U.undo.length) U.undo[U.undo.length - 1] = alt;
+    GB3D.sync(GBAU.state.items);
   }
-  // at most every 120 ms while the handle moves
   function bald() {
     const z = S.zug;
     if (!z || !z.neu || z.timer || (z.neu.w === z.last.w && z.neu.d === z.last.d)) return;
     const warte = 120 - (performance.now() - z.t);
-    if (warte <= 0) setze(z);
+    if (warte <= 0) folge(z);
     else
       z.timer = setTimeout(() => {
         z.timer = 0;
         if (S.zug === z) {
-          setze(z);
+          folge(z);
           neu();
         }
       }, warte);
   }
-  // a drag given up (Esc): the thing as it was
+  // the thing as it was when the drag began
+  function zurueck(z) {
+    const it = item(z.id);
+    if (!it) return null;
+    it.x = z.start.x;
+    it.y = z.start.y;
+    it.o = Object.assign({}, z.start.o);
+    return it;
+  }
+  // The drag is over: the whole of it goes into the plan as one change – one step of „Rückgängig“ (one gbau:schritt for the frame's
+  // history), saved, checked by the adviser. GBAU.setze does that where the mode has it; else: the picture of before is laid on the
+  // mode's pile by hand, x, y and d are written (setOpt would round the middle to 10 cm – it moves by 5), one setOpt('w') builds, saves
+  // and announces, and the picture it took in between is dropped.
+  function fertig(z) {
+    clearTimeout(z.timer);
+    const r = z.neu,
+      st = z.start,
+      it = zurueck(z);
+    if (!it) return false;
+    if (!r || (r.w === st.w && r.d === st.d)) {
+      if (z.n) GB3D.sync(GBAU.state.items);
+      return false;
+    }
+    if (typeof GBAU.setze === 'function') {
+      GBAU.setze(z.id, { w: r.w, d: r.d, x: r.x, y: r.y });
+      return true;
+    }
+    const U = GBAU.ui,
+      liste = Array.isArray(U.undo);
+    if (liste) U.undo.push(JSON.stringify({ items: GBAU.state.items, nid: GBAU.state.nid }));
+    it.x = r.x;
+    it.y = r.y;
+    it.o.d = r.d;
+    GBAU.setOpt(z.id, 'w', r.w);
+    if (liste && U.undo.length) U.undo.pop();
+    return true;
+  }
+  // a drag given up (Esc): the thing as it was – nothing was recorded
   function zugWeg() {
     const z = S.zug;
     if (!z) return false;
     clearTimeout(z.timer);
     S.zug = null;
     S.hover = null;
-    if (z.n && GBAU.undo) GBAU.undo();
+    if (zurueck(z) && z.n) GB3D.sync(GBAU.state.items);
     stage.style.cursor = '';
     neu();
     return true;
@@ -500,6 +587,16 @@ export const GGMASSE = (() => {
       max: P.mode === 'walk' ? 80 : 600,
     });
   }
+  // the point of the plan under a point of the picture, as world/siteplan.js takes it (the level z = 0) – with the camera as it
+  // stands, so nothing is drawn anew for asking
+  function planPunkt(mx, my) {
+    const c = cam.position,
+      w = V(0, 0, 0)
+        .set((mx / stage.clientWidth) * 2 - 1, 1 - (my / stage.clientHeight) * 2, 0.5)
+        .unproject(cam),
+      t = w.y !== c.y ? -c.y / (w.y - c.y) : -1;
+    return t > 0 ? [c.x + (w.x - c.x) * t, -(c.z + (w.z - c.z) * t)] : null;
+  }
   let klickT = 0;
   // a click of the tape at the ground point p. Plan and bird's view: point after point (a kept line begins anew); on foot: the start,
   // then the end is kept, then a new start
@@ -547,7 +644,12 @@ export const GGMASSE = (() => {
     if (!S.on || an === !!S.mess) return !!S.mess;
     if (an) {
       S.mess = { pts: [], frei: null, fest: false };
-      if (GBAU.ui.arm) GBAU.arm(null);
+      // nothing waits to be set while measuring
+      if (S.gg && S.gg.on && S.gg.arm) S.gg.arm(null);
+      else {
+        if (GBAU.ui.arm) GBAU.arm(null);
+        if (GPLAN.arm && GPLAN.ui && GPLAN.ui.arm) GPLAN.arm(null);
+      }
       // on foot: the action button and E lay the tape (as a click does while the mouse turns the view)
       KERN.act({
         id: 'ggmasse:band',
@@ -663,12 +765,13 @@ export const GGMASSE = (() => {
       if (!S.on || !GBAU.on || P.mode !== 'top') return '';
       const PR = planPR(pr),
         it = gewaehlt(),
-        belegt = it ? schonDa(it, PR.p) : [];
+        belegt = [...tafeln(), ...(it ? schonDa(wird(it) || it, PR) : [])];
       let h = '';
+      if (it) h += zugSvg(it, PR, belegt, W, H);
       // while a handle is dragged: the distances of the outline it will have
       if (it) h += masse(wird(it) || it, PR, belegt, W, H);
       if (S.rast) h += linien(S.rast.linien, PR, belegt, W, H);
-      if (it) h += griffeSvg(it, PR, belegt, W, H);
+      if (it) h += griffeSvg(it, PR);
       h += messSvg(PR, belegt, W, H);
       return h ? '<g class="gg-masse">' + h + '</g>' : '';
     },
@@ -685,7 +788,7 @@ export const GGMASSE = (() => {
       S.zug = {
         id: it.id,
         g: h.g,
-        start: { x: it.x, y: it.y, az: it.az, w: B.o.w, d: B.o.d, ver: B.foot.ver },
+        start: { x: it.x, y: it.y, az: it.az, w: B.o.w, d: B.o.d, ver: B.foot.ver, o: Object.assign({}, it.o) },
         lim: GBKAT.typ(it.typ).lim,
         off: [h.p[0] - gp[0], h.p[1] - gp[1]],
         neu: null,
@@ -693,7 +796,6 @@ export const GGMASSE = (() => {
         t: 0,
         timer: 0,
         n: 0,
-        key: ++ZUG,
       };
       S.hover = h.g;
       return 'take';
@@ -708,11 +810,10 @@ export const GGMASSE = (() => {
     up() {
       const z = S.zug;
       if (!z) return;
-      clearTimeout(z.timer);
-      setze(z);
       S.zug = null;
+      const da = fertig(z);
       neu();
-      if (z.n) KERN.emit('ggmasse:groesse', { id: z.id, w: z.last.w, d: z.last.d });
+      if (da) KERN.emit('ggmasse:groesse', { id: z.id, w: z.neu.w, d: z.neu.d });
     },
     tap(e, gp) {
       if (!S.on || !GBAU.on || P.mode !== 'top' || !S.mess) return false;
@@ -729,7 +830,7 @@ export const GGMASSE = (() => {
     const W = stage.clientWidth,
       H = stage.clientHeight,
       PR = kameraPR(W, H),
-      belegt = [];
+      belegt = [...tafeln(), ...(it ? schonDa(it, PR) : [])];
     let h = '';
     if (it) h += masse(it, PR, belegt, W, H);
     if (S.rast) h += linien(S.rast.linien, PR, belegt, W, H);
@@ -852,8 +953,7 @@ export const GGMASSE = (() => {
         M = S.mess;
       if (P.mode === 'top') {
         // the plan: the loose end (or, before a new line, the mark of where it would begin) follows the pointer
-        if (!SITEPLAN.ground) return;
-        const gp = SITEPLAN.ground(e);
+        const gp = planPunkt(s[0], s[1]);
         M.frei = gp ? fange([gp[0], gp[1], boden(gp[0], gp[1])], e.altKey) : null;
         SITEPLAN.drawOverlay();
       } else if (P.mode === 'orbit') {
@@ -904,7 +1004,7 @@ export const GGMASSE = (() => {
       GG.taste('m', () => (messen(), true));
       GG.taste('Escape', () => zugWeg() || esc0(), { wenn: () => !!S.mess || !!S.zug });
       GG.taste('Enter', () => messFertig(), { wenn: () => !!S.mess });
-      GG.taste('e', () => messKlick(blick()), { ansicht: 'fuss', wenn: () => !!S.mess });
+      GG.taste('e', () => (messKlick(blick()), true), { ansicht: 'fuss', wenn: () => !!S.mess });
     }
   });
   // ---------------- start and end with the mode ----------------
@@ -932,7 +1032,7 @@ export const GGMASSE = (() => {
   }
   function ende() {
     if (!S.on) return;
-    if (S.zug) clearTimeout(S.zug.timer);
+    zugWeg();
     messen(false);
     S.on = false;
     S.rast = S.zug = S.hover = null;
