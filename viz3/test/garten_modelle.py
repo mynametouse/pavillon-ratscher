@@ -2,10 +2,11 @@
 # bau(); every thing loads or builds without an error, stands on its base centre in the size the data states; triangles, images and
 # meshes of each printed; copies share geometry; lamps go on and off; a missing id gives null. And the pictures to look at: each thing
 # on a podium (0.9 m, above the meadow) with a 10 cm grid (bold every 50 cm) beside a 1.75 m figure, seen from its front and its right-hand side –
-# out/garten_modelle/kontaktbogen_<n>.jpg (24 things each), single pictures out/garten_modelle/d_<id>.jpg.
+# out/garten_modelle/kontaktbogen_<n>.jpg (24 pictures each, drawn in the page – no Pillow needed), single pictures
+# out/garten_modelle/d_<id>.jpg (a lamp, a stove, a fire bowl also burning: d_<id>_an.jpg).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9075 --serve garten_modelle
 #   … --serve garten_modelle:holzstuhl,bank        only these things (pictures and checks of them)
-import sys, os, time, json, math, base64, io
+import sys, os, time, json, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
@@ -31,6 +32,24 @@ SETUP = """window.GM = (() => {
   part(new T.BoxGeometry(0.38, 0.6, 0.21), 0, 0, 1.15); part(new T.CylinderGeometry(0.05, 0.055, 0.1, 8), 0, 0, 1.49); part(new T.SphereGeometry(0.108, 14, 10), 0, 0, 1.642).scale.set(0.92, 1, 1);
   stage.add(fig);
   const R = {}; let cur = null;
+  // the contact sheets: 6 × 4 pictures of 320 × 260 with three lines of text above each
+  const sheets = []; let sc = null, sn = 0;
+  function tile(t1, t2, t3, warm) {
+    const src = document.querySelector('#stage canvas');
+    if (!sc || sn === 24) { sc = document.createElement('canvas'); sc.width = 1920; sc.height = 1200; const q0 = sc.getContext('2d'); q0.fillStyle = '#1c1c1c'; q0.fillRect(0, 0, 1920, 1200); sheets.push(sc); sn = 0; }
+    const q = sc.getContext('2d'), x = (sn % 6) * 320, y = Math.floor(sn / 6) * 300;
+    q.drawImage(src, x, y + 40, 320, 260);
+    q.textBaseline = 'top'; q.textAlign = 'left'; q.font = 'bold 14px sans-serif'; q.fillStyle = warm ? '#ffe296' : '#ffffff'; q.fillText(t1.slice(0, 30), x + 5, y + 4);
+    q.font = '13px sans-serif'; q.fillStyle = '#96aac8'; q.textAlign = 'right'; q.fillText(t2, x + 315, y + 5);
+    q.textAlign = 'left'; q.fillStyle = '#c8c8be'; q.fillText(t3.slice(0, 52), x + 5, y + 22);
+    sn++;
+  }
+  function sheet(k) {
+    const c = sheets[k]; if (!c) return null;
+    const rows = k === sheets.length - 1 ? Math.ceil(sn / 6) : 4, o = document.createElement('canvas');
+    o.width = 1920; o.height = rows * 300; o.getContext('2d').drawImage(c, 0, 0);
+    return o.toDataURL('image/jpeg', 0.88);
+  }
   function show(id) {
     if (cur) { GGDINGE.weg(cur); cur = null; }
     R[id] = undefined;
@@ -41,7 +60,7 @@ SETUP = """window.GM = (() => {
         g.position.set(0, top, 0); stage.add(g); cur = g; stage.updateMatrixWorld(true);
         const inv = stage.matrixWorld.clone().invert(), box = new T.Box3(), v = new T.Vector3();
         let geos = [];
-        g.traverse(m => { if (!m.isMesh) return; geos.push(m.geometry.uuid); const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).applyMatrix4(inv); box.expandByPoint(v); } });
+        g.traverse(m => { if (!m.isMesh || m.userData.flamme) return; geos.push(m.geometry.uuid); const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).applyMatrix4(inv); box.expandByPoint(v); } });
         const sz = box.getSize(new T.Vector3()), ce = box.getCenter(new T.Vector3());
         // stage frame: x across, y up, z = −deep
         const w = sz.x, h = sz.y, dp = sz.z, big = Math.max(w, h, dp) >= 0.5;
@@ -53,12 +72,12 @@ SETUP = """window.GM = (() => {
         window.FOVX = fov; GAME.view(px, py, pz, (AZ - 90 + 35 + 180) % 360, -15, fov);
         const inf = GGDINGE.info(id) || {};
         R[id] = { ok: true, w: +w.toFixed(3), h: +h.toFixed(3), d: +dp.toFixed(3), base: +(box.min.y - top).toFixed(3), topz: +(box.max.y - top).toFixed(3), offx: +ce.x.toFixed(3), offy: +(-ce.z).toFixed(3),
-          tris: inf.tris, tex: inf.tex, meshes: inf.meshes, mass: inf.mass, geos, lamp: !!(d.leucht || d.flamme) };
+          tris: inf.tris, tex: inf.tex, meshes: inf.meshes, mass: inf.mass, geos, lamp: !!inf.leuchtet };
         DIRTY.shadow = true; DIRTY.frame = true;
       });
     } catch (e) { R[id] = { ok: false, why: String(e && e.stack || e).slice(0, 400) }; }
   }
-  return { R, show, cur: () => cur, stage, fig, end() { if (cur) GGDINGE.weg(cur); cur = null; GAME.scene.remove(stage); } };
+  return { R, show, tile, sheet, n: () => sheets.length, cur: () => cur, stage, fig, end() { if (cur) GGDINGE.weg(cur); cur = null; GAME.scene.remove(stage); } };
 })(); 0"""
 
 with lib.browser() as b:
@@ -85,13 +104,7 @@ with lib.browser() as b:
         own = set(json.load(open(os.path.join(lib.ROOT, 'viz3', 'extra', 'garten-modelle', 'manifest.json')))['mm'].keys())
         if ONLY:
             data = [d for d in data if d['id'] in ONLY]
-        from PIL import Image, ImageDraw, ImageFont
-        try:
-            font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 13)
-            fbold = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 14)
-        except Exception:
-            font = fbold = ImageFont.load_default()
-        tiles, res = [], {}
+        tiles, res = 0, {}
         t0 = time.time()
         for d in data:
             i = d['id']
@@ -108,26 +121,21 @@ with lib.browser() as b:
                 print('THING', i, 'failed', r.get('why'), flush=True)
                 continue
             # no GAME.step here: the camera is a walker's eye, physics would lift it to eye height above the ground
-            raw = E(f"(() => {{ GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.9); }})()")
-            jpg = base64.b64decode(raw.split(',')[1])
-            open(os.path.join(OUT, 'd_' + i + '.jpg'), 'wb').write(jpg)
-            im = Image.open(io.BytesIO(jpg)).convert('RGB').resize((320, 260), Image.LANCZOS)
-            tile = Image.new('RGB', (320, 300), (28, 28, 28))
-            tile.paste(im, (0, 40))
-            dr = ImageDraw.Draw(tile)
-            dr.text((5, 3), d['name'][:26], fill=(255, 255, 255), font=fbold)
-            dr.text((315 - dr.textlength(i, font=font), 4), i, fill=(150, 170, 200), font=font)
-            dr.text((5, 21), f"{r['w']:.2f} × {r['h']:.2f} × {r['d']:.2f} m · {r['tris']} △ · {r['tex']} B. · {d['modell'] or 'gebaut'}"[:50], fill=(200, 200, 190), font=font)
-            tiles.append(tile)
+            line = f"{r['w']:.2f} × {r['h']:.2f} × {r['d']:.2f} m · {r['tris']} △ · {r['tex']} B. · {d['modell'] or 'gebaut'}"
+            raw = E(f"(() => {{ GAME.shot(); GM.tile({json.dumps(d['name'])}, '{i}', {json.dumps(line)}, false); return document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.9); }})()")
+            open(os.path.join(OUT, 'd_' + i + '.jpg'), 'wb').write(base64.b64decode(raw.split(',')[1]))
+            tiles += 1
+            if r['lamp']:
+                # the same thing burning (a lamp, a stove, a fire bowl)
+                raw = E(f"(() => {{ GGDINGE.licht(GM.cur(), true); GAME.shot(); GM.tile({json.dumps(d['name'] + ' – an')}, '{i}', 'GGDINGE.licht(g, true)', true); const u = document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.9); GGDINGE.licht(GM.cur(), false); return u; }})()")
+                open(os.path.join(OUT, 'd_' + i + '_an.jpg'), 'wb').write(base64.b64decode(raw.split(',')[1]))
+                tiles += 1
             print('THING', i, f"{r['w']:.2f} x {r['h']:.2f} x {r['d']:.2f} m (data {d['mass']})", 'tris', r['tris'], 'images', r['tex'], 'meshes', r['meshes'], 'base', r['base'], 'off', r['offx'], r['offy'], flush=True)
-        print('pictures', len(tiles), 'in', round(time.time() - t0), 's', flush=True)
-        for k in range(0, len(tiles), 24):
-            part = tiles[k:k + 24]
-            sheet = Image.new('RGB', (6 * 320, ((len(part) + 5) // 6) * 300), (28, 28, 28))
-            for j, t in enumerate(part):
-                sheet.paste(t, ((j % 6) * 320, (j // 6) * 300))
-            sheet.save(os.path.join(OUT, f'kontaktbogen_{k // 24 + 1}.jpg'), quality=90)
-            print('sheet', f'kontaktbogen_{k // 24 + 1}.jpg', len(part), flush=True)
+        print('pictures', tiles, 'in', round(time.time() - t0), 's', flush=True)
+        for k in range(E("GM.n()")):
+            raw = E(f"GM.sheet({k})")
+            open(os.path.join(OUT, f'kontaktbogen_{k + 1}.jpg'), 'wb').write(base64.b64decode(raw.split(',')[1]))
+            print('sheet', f'kontaktbogen_{k + 1}.jpg', flush=True)
         bad = [i for i, r in res.items() if not r.get('ok')]
         ck('every thing loads or builds without an error', not bad and len(res) == len(data), f"{len(res) - len(bad)}/{len(data)} " + ', '.join(f"{i}: {res[i].get('why')}" for i in bad[:6]))
         okr = {i: r for i, r in res.items() if r.get('ok')}
@@ -163,7 +171,7 @@ with lib.browser() as b:
         for i in lamps:
             lst.append(J(f"""(() => {{ let g = null; GGDINGE.bau('{i}', q => (g = q)); const see = () => {{ let fl = 0, em = 0; g.traverse(m => {{ if (!m.isMesh) return; if (m.userData.flamme && m.visible) fl++; if (m.userData.leucht) em += m.material.emissiveIntensity; }}); return [fl, +em.toFixed(2)]; }};
               const a = see(); GGDINGE.licht(g, true); const b = see(); GGDINGE.licht(g, false); const c = see(); GGDINGE.weg(g); return {{ id: '{i}', off: a, on: b, off2: c }}; }})()"""))
-        ck('lamps: dark at first, on (the glowing part or the flame), off again',
+        ck('lamps, stoves, fire: dark at first, on (the glowing part or the flame), off again',
            (bool(lamps) or bool(ONLY)) and all(x['off'] == [0, 0] and (x['on'][0] > 0 or x['on'][1] > 0) and x['off2'] == [0, 0] for x in lst), json.dumps(lst))
         # a seat's place in the garden: a chair at (10, 20) turned so that its front looks east
         if not ONLY:

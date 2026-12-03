@@ -31,7 +31,8 @@ LIMIT_KB, LIMIT_TRIS = 700, 8000
 
 # The models: key = Poly Haven id (also the slot in window.MODELMAN and the file name). px: larger side of the images (512 is plenty for
 # small things; furniture one stands next to gets 1024 for its colour image: px_col), tris: triangle budget (≤ 8 000), err: the
-# simplifier's first tolerance (share of the model's size).
+# simplifier's first tolerance (share of the model's size), mask: part of the name of a material that is cut out by its alpha instead of
+# blended (bristles: they write depth then and need no sorting).
 MODELLE = {
     # sauna and arbour (increment 1)
     'wooden_bucket_01': dict(px=512),
@@ -46,7 +47,43 @@ MODELLE = {
     'plastic_monobloc_chair_01': dict(px=512),
     'wooden_table_02': dict(px=512, px_col=1024),
     'folding_wooden_stool': dict(px=512),
+    # the rest of the list (increment 2)
+    'painted_wooden_stool': dict(px=512),
+    'wooden_picnic_table': dict(px=512, px_col=1024),
+    'WoodenTable_02': dict(px=512),
+    'small_wooden_table_01': dict(px=512),
+    'Lantern_01': dict(px=512, tris=7000),
+    'hanging_industrial_lamp': dict(px=512),
+    'wooden_candlestick': dict(px=256),
+    'vintage_electric_kettle': dict(px=512, tris=7000),
+    'tea_set_01': dict(px=512),
+    'wooden_cutting_board': dict(px=512),
+    'carved_wooden_plate': dict(px=512),
+    'metal_jug': dict(px=512),
+    'watering_can_metal_01': dict(px=512, tris=7000),
+    'metal_toolbox': dict(px=512, tris=7000),
+    'wooden_ladder': dict(px=512, px_col=1024),
+    'steel_frame_shelves_01': dict(px=512, px_col=1024),
+    'wooden_display_shelves_01': dict(px=512, px_col=1024),
+    'wooden_broom': dict(px=512, tris=7000, mask='bristles'),
+    'wooden_crate_01': dict(px=512),
+    'planter_pot_clay': dict(px=512),
+    'planter_box_01': dict(px=512),
+    'planter_box_03': dict(px=512),
+    'hanging_picture_frame_02': dict(px=512),
+    'garden_gnome': dict(px=512, tris=7000),
+    'wine_barrel_01': dict(px=512, px_col=1024),
+    'painted_wooden_cabinet': dict(px=512, px_col=1024),
+    'painted_wooden_nightstand': dict(px=512),
+    'painted_wooden_shelves': dict(px=512),
+    'painted_wooden_chair_02': dict(px=512),
+    'jug_01': dict(px=512),
+    'dustpan': dict(px=512),
 }
+# Looked at and not taken (3.12.2026) – a word mark or a label in the colour image (no brands, no logos in the model): garden_gloves_01 and
+# trowel_01 (a maker's name), wall_clock (a name on the dial), hanging_picture_frame_01 (a text as the picture), ceramic_vase_01 (a bar
+# code sticker), hatchet (a small stamped mark, the look of a known make); cement_bag, propane_tank, Barrel_01 (prints) were not fetched. barrel_stove is a rusty fire barrel, not a stove; stone_fire_pit
+# would be a second fire place beside the catalogue's own.
 
 NODE_SCRIPT = r"""
 // written by tools/garten/modelle_holen.py – one Poly Haven glTF → glTF JSON with meshopt geometry and WebP images inline
@@ -57,7 +94,7 @@ import { dedup, prune, weld, simplify, textureCompress, reorder, meshopt, getBou
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 await MeshoptEncoder.ready; await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
-const [src, dst, px, pxCol, budget, err0, zw] = process.argv.slice(2);
+const [src, dst, px, pxCol, budget, err0, zw, mask] = process.argv.slice(2);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const doc = await io.read(src);
 const root = doc.getRoot();
@@ -66,6 +103,7 @@ const root = doc.getRoot();
 const dropped = [];
 for (const ext of root.listExtensionsUsed())
   if (/^KHR_materials_/.test(ext.extensionName) && ext.extensionName !== 'KHR_materials_emissive_strength') { dropped.push(ext.extensionName); ext.dispose(); }
+if (mask) for (const m of root.listMaterials()) if (m.getName().includes(mask)) m.setAlphaMode('MASK').setAlphaCutoff(0.45);
 await doc.transform(dedup(), prune());
 const tris = () => root.listMeshes().reduce((n, m) => n + m.listPrimitives().reduce((k, p) => k + (p.getIndices() ? p.getIndices().getCount() / 3 : p.getAttribute('POSITION').getCount() / 3), 0), 0);
 const t0 = tris(), steps = [];
@@ -196,7 +234,7 @@ def convert(work, gt, gl, aid, cfg):
     dst = os.path.join(OUT, aid + '.glb.json')
     px = cfg.get('px', 512)
     r = subprocess.run(['node', os.path.join(gt, 'modelle_opt.mjs'), gl, dst, str(px), str(cfg.get('px_col', px)),
-                        str(cfg.get('tris', LIMIT_TRIS)), str(cfg.get('err', 0.002)), os.path.join(work, 'zw', aid + '.glb')],
+                        str(cfg.get('tris', LIMIT_TRIS)), str(cfg.get('err', 0.002)), os.path.join(work, 'zw', aid + '.glb'), cfg.get('mask', '')],
                        capture_output=True, text=True, cwd=gt)
     if r.returncode:
         raise SystemExit(f'{aid}: node failed: {(r.stderr or r.stdout)[-600:]}')

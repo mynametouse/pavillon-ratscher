@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 
@@ -19,7 +21,7 @@ const D = GGDATEN;
 
 test('the data: every thing complete, ids unique, categories and places known', () => {
   assert.deepEqual(D.pruefe(), []);
-  assert.ok(D.DINGE.length >= 30, 'things: ' + D.DINGE.length);
+  assert.ok(D.DINGE.length >= 60, 'things: ' + D.DINGE.length);
   for (const [k] of D.KAT) assert.ok(k === 'schlafen' || D.nach(k).length >= 1, 'a thing of the kind ' + k);
   for (const o of D.ORTE) assert.ok(D.nach(null, o).length >= 5, 'things for ' + o);
   // the check finds mistakes
@@ -66,7 +68,11 @@ test('every model has its file; the delivered models keep their budget and are r
     assert.ok(quellen.includes('`' + id + '`') && quellen.includes(r.autoren[0]), id + ': in QUELLEN.md');
     // the format of viz3/dist/models: glTF JSON, everything inline, meshopt geometry, WebP images, plain materials
     assert.equal(g.asset.version, '2.0');
-    assert.deepEqual([...g.extensionsUsed].sort(), ['EXT_meshopt_compression', 'EXT_texture_webp', 'KHR_mesh_quantization'], id + ': extensions');
+    assert.deepEqual(
+      [...g.extensionsUsed].filter(e => e !== 'KHR_materials_emissive_strength').sort(), // (a lamp's glow may carry its strength)
+      ['EXT_meshopt_compression', 'EXT_texture_webp', 'KHR_mesh_quantization'],
+      id + ': extensions'
+    );
     assert.ok(g.buffers.every(b => !b.uri || b.uri.startsWith('data:')), id + ': buffers inline');
     assert.ok(g.images.length >= 1 && g.images.length <= 8 && g.images.every(i => i.uri.startsWith('data:image/webp;base64,')), id + ': images inline as WebP');
     assert.ok(r.images.every(i => Math.max(i.w, i.h) <= 1024), id + ': images at most 1024 px');
@@ -90,8 +96,49 @@ test('what belongs where: groups of buildings, the filter, the library line, a s
   assert.equal(D.nach('sitzen', 'raumschiff').length, D.nach('sitzen').length); // an unknown building: no filter
   assert.equal(D.zeile(D.byId.get('holzstuhl')), '0,43 × 0,54 m · 45 €');
   assert.deepEqual(D.massAus({ dreh: 90, skal: 2 }, [1, 2, 3]), [6, 4, 2]);
-  // seats look to the front unless the data says otherwise; every seat and bed within the thing
+  // seats at a sitting height (the upper bench of a sauna higher); every seat and bed within the thing
   for (const d of D.DINGE)
     for (const n of d.nutzen || [])
-      if (n.art === 'sitzen') assert.ok(n.eye > 0.9 && n.eye < 1.45, d.id + ' eye ' + n.eye);
+      if (n.art === 'sitzen') assert.ok(n.eye > 0.9 && n.eye < (d.kat === 'sitzen' && d.bau ? 1.85 : 1.45), d.id + ' eye ' + n.eye);
+});
+
+test('built things: their parts make sound geometry in the size the data states, standing on z = 0, within the budget', () => {
+  const K = { THREE, RoundedBoxGeometry },
+    built = D.DINGE.filter(d => d.bau),
+    v = new THREE.Vector3();
+  assert.ok(built.length >= 25, 'built things: ' + built.length);
+  for (const d of built) {
+    const parts = D.teile(d.id),
+      box = new THREE.Box3(),
+      groups = new Set();
+    assert.ok(parts && parts.length >= 1, d.id + ': parts');
+    let tris = 0;
+    for (const p of parts) {
+      const st = D.STOFF[p.m];
+      assert.ok(st, `${d.id}: material key ${p.m}`);
+      const g = D.geo(K, p);
+      assert.ok(g, `${d.id}: part ${p.t}`);
+      if (d.lehnt) g.rotateX((d.lehnt * Math.PI) / 180);
+      const P = g.attributes.position;
+      assert.ok(P.array.every(Number.isFinite) && g.attributes.normal.array.every(Number.isFinite), `${d.id}: ${p.t} of ${p.m} finite`);
+      assert.equal(g.attributes.uv.count, P.count, d.id + ': uv');
+      tris += P.count / 3;
+      // the meshes gg_dinge.js makes of them: one per photo material or picture, one per glowing stuff, the plain colours in two
+      groups.add(st.glow ? (p.an ? 'an:' : 'gl:') + p.m : st.mat || (st.bild ? 'bild:' + st.bild : st.zwei ? 'pal2' : 'pal1'));
+      if (!p.an) for (let i = 0; i < P.count; i++) box.expandByPoint(v.fromBufferAttribute(P, i));
+    }
+    const sz = box.getSize(new THREE.Vector3()),
+      w = [sz.x, sz.y, sz.z];
+    for (let i = 0; i < 3; i++)
+      assert.ok(Math.abs(w[i] - d.mass[i]) <= Math.max(0.02, d.mass[i] * 0.03), `${d.id}: mass ${d.mass} but the parts give ${w.map(x => x.toFixed(3))}`);
+    if (!d.decke) assert.ok(Math.abs(box.min.y) <= 0.012, `${d.id}: base at ${box.min.y.toFixed(3)}`);
+    assert.ok(tris <= 8000, `${d.id}: ${tris} triangles`);
+    assert.ok(groups.size <= 6, `${d.id}: ${groups.size} meshes (${[...groups].join(' ')})`);
+  }
+  // a thing looks the same every time
+  const a = D.sammler(),
+    b = D.sammler();
+  D.BAU.olive(a, {});
+  D.BAU.olive(b, {});
+  assert.deepEqual(a.P, b.P);
 });
