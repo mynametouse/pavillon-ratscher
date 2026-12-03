@@ -432,6 +432,12 @@ export const GG = (() => {
     // what happens in the panels stays there (the picture behind neither turns nor zooms nor takes the mouse)
     for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
       for (const e of Object.values(G.el)) e.addEventListener(k, ev => ev.stopPropagation(), { passive: true });
+    // a button clicked with the mouse does not keep the keys (Space jumps, Enter acts – they must not press it again)
+    for (const e of Object.values(G.el))
+      e.addEventListener('click', ev => {
+        const b = ev.detail > 0 && ev.target.closest ? ev.target.closest('button') : null;
+        if (b && document.activeElement === b) b.blur();
+      });
     if (api.bibliothek.bind) api.bibliothek.bind(G.el.bib);
     if (api.eigenschaften.bind) api.eigenschaften.bind(G.el.eig);
   }

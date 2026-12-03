@@ -52,9 +52,10 @@ body[data-gg="1"][data-ggv="plan"] #stage{cursor:default}
 body[data-gg="1"][data-gbarm="1"][data-ggv="plan"] #stage,body[data-gg="1"][data-gparm="1"][data-ggv="plan"] #stage{cursor:crosshair}
 
 /* ---- the bar on top ---- */
-#ggtop{position:absolute;z-index:7;top:12px;left:12px;right:12px;height:48px;display:flex;align-items:center;gap:8px;padding:0 8px;white-space:nowrap}
+#ggtop{position:absolute;z-index:7;top:12px;left:12px;right:12px;height:48px;display:flex;align-items:center;gap:8px;padding:0 8px;white-space:nowrap;overflow:hidden}
+#ggtop>*{flex:none}
 #ggtop .gg-ttl{font:700 16px/1 var(--f-display);margin:0 4px 0 2px}
-#ggtop .gg-sp{flex:1;min-width:4px}
+#ggtop .gg-sp{flex:1 1 auto;min-width:4px}
 #ggtop .gg-sep{flex:none;width:1px;height:24px;background:var(--line)}
 #ggtop .gg-entw{display:flex;gap:4px;align-items:center;min-width:0}
 #ggtop .gg-en{max-width:150px;overflow:hidden;text-overflow:ellipsis}
@@ -179,5 +180,6 @@ body[data-gg="1"]:not([data-ggsel=""]) #actrow{right:336px}
 /* something armed on foot: the hint's own „Hier setzen“ stands for the game's action button */
 body[data-gg="1"][data-ggarm="1"] #actrow{display:none}
 #p-3d:has(#ggwerk:not([hidden])) #actrow{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 140px)}
-body[data-gg="1"] #geoattr{left:324px;right:auto;bottom:4px;max-width:calc(100% - 660px)}
-body[data-gg="1"] #topscale{left:324px;bottom:26px}
+body[data-gg="1"] #topscale{left:324px;bottom:max(14px,env(safe-area-inset-bottom,0px))}
+body[data-gg="1"] #geoattr{left:324px;right:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 34px);max-width:280px}
+#p-3d:has(#ggbib.zu) #topscale,#p-3d:has(#ggbib.zu) #geoattr{left:12px}

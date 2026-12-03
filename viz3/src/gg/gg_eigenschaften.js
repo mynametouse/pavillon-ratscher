@@ -212,12 +212,17 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
     el.addEventListener('pointerdown', e => {
       if (e.target && e.target.type === 'range') E.zieht = true;
     });
+    // (capture: the panel keeps its pointer events to itself)
     for (const k of ['pointerup', 'pointercancel'])
-      window.addEventListener(k, () => {
-        if (!E.zieht) return;
-        E.zieht = false;
-        GG.neu();
-      });
+      window.addEventListener(
+        k,
+        () => {
+          if (!E.zieht) return;
+          E.zieht = false;
+          GG.neu();
+        },
+        true
+      );
     // „Mehr einstellen“ stays open or closed from thing to thing
     el.addEventListener(
       'toggle',

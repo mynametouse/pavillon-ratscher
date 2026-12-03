@@ -16,7 +16,7 @@ ck = lib.Checks('garten_rahmen')
 
 with lib.browser() as b:
     errs = []
-    pg = lib.page(b, 1440, 860, errs, tier='schnell')
+    pg = lib.page(b, 1280, 760, errs, tier='schnell')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -32,10 +32,14 @@ with lib.browser() as b:
         steps(n); raf()
 
     def page_shot(name):
+        # (a picture for the eye: a slow screenshot on a machine without a graphics card is no failure of the workplace)
         steps(4); time.sleep(0.2); steps(2); raf()
-        E("GAME.shot()")
-        pg.screenshot(path=os.path.join(OUT, name + '.png'))
-        print('shot', name, flush=True)
+        try:
+            E("GAME.shot()")
+            pg.screenshot(path=os.path.join(OUT, name + '.png'), timeout=90000)
+            print('shot', name, flush=True)
+        except Exception as e:
+            print('note no picture', name, repr(e)[:120], flush=True)
 
     def px(x, y):
         """the screen point of a site point in the plan view"""
