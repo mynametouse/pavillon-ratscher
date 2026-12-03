@@ -17,19 +17,23 @@ const PFL = path.join(HERE, '../../extra/pflanzen/dist/gartenplaner');
 const json = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const ARTEN = json(path.join(PFL, 'pflanzen.json')).arten;
 const GILDEN = json(path.join(PFL, 'gilden.json')).gilden;
-// what the increments of the brief have delivered so far (all four: every entry must have its picture)
-const FERTIG = { bau: T => false, vorlage: () => false, pflanze: () => false, gilde: () => false };
+// the buildings of today as the library names them (keys of GPLAN.site().buildings, gplan/gplan.js – not loadable without a browser)
+const BESTAND = ['pavillon', 'garage', 'werkstatt', 'holzhaus', 'bungalow', 'greenhouse', 'washhouse', 'carport'];
+// what the increments of the brief have delivered so far (all: every entry must have its picture)
+const FERTIG = { bau: T => false, vorlage: () => false, pflanze: () => false, gilde: () => false, bestand: () => false };
 const WANT = [
   ...GBKAT.TYPEN.filter(FERTIG.bau).map(T => 'bau-' + T.id),
   ...GBKAT.VORLAGEN.filter(FERTIG.vorlage).map(V => 'vorlage-' + V.id),
   ...ARTEN.filter(FERTIG.pflanze).map(p => 'pflanze-' + p.id),
   ...GILDEN.filter(FERTIG.gilde).map(g => 'gilde-' + g.id),
+  ...BESTAND.filter(FERTIG.bestand).map(k => 'bestand-' + k),
 ];
 const KNOWN = new Set([
   ...GBKAT.TYPEN.map(T => 'bau-' + T.id),
   ...GBKAT.VORLAGEN.map(V => 'vorlage-' + V.id),
   ...ARTEN.map(p => 'pflanze-' + p.id),
   ...GILDEN.map(g => 'gilde-' + g.id),
+  ...BESTAND.map(k => 'bestand-' + k),
 ]);
 const FILES = fs.existsSync(DIR) ? fs.readdirSync(DIR).filter(f => f.endsWith('.jpg')) : [];
 const HOW = ' – render: bash tools/browser_lock.sh python3 tools/garten/bilder.py';
@@ -79,10 +83,19 @@ test('index.json lists exactly the pictures that are there', () => {
 
 test('GBBILD: nothing before the mode starts, the index once, url and fehlt', async () => {
   // an index of its own (the logic does not depend on which pictures are rendered yet)
-  const INDEX = { 'bau-laube': 1, 'bau-sauna-veranda': 1, 'vorlage-orangerie': 1, 'pflanze-apfel-rebella': 1, 'gilde-apfel-gilde': 1 };
+  const INDEX = {
+    'bau-laube': 1,
+    'bau-sauna-veranda': 1,
+    'vorlage-orangerie': 1,
+    'pflanze-apfel-rebella': 1,
+    'gilde-apfel-gilde': 1,
+    'bestand-bungalow': 1,
+  };
   const calls = [];
   let answer = { ok: true, json: async () => INDEX };
-  globalThis.window = { GPLAN: { data: { db: { list: ARTEN, guilds: GILDEN } } } };
+  // the planner as far as GBBILD asks it: its database and the site's buildings (the bungalow has two rectangles)
+  const buildings = [...BESTAND, 'bungalow'].map(k => ({ key: k, name: k[0].toUpperCase() + k.slice(1) }));
+  globalThis.window = { GPLAN: { data: { db: { list: ARTEN, guilds: GILDEN } }, site: () => ({ buildings }) } };
   globalThis.fetch = async url => {
     calls.push(url);
     if (answer instanceof Error) throw answer;
@@ -96,7 +109,7 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   assert.deepEqual(GBBILD.stand, { st: 'none', n: 0 });
   // everything that should have one: the catalogue and – with the planner's data – plants and guilds
   const alle = GBBILD.alle();
-  assert.equal(alle.length, GBKAT.TYPEN.length + GBKAT.VORLAGEN.length + ARTEN.length + GILDEN.length);
+  assert.equal(alle.length, GBKAT.TYPEN.length + GBKAT.VORLAGEN.length + ARTEN.length + GILDEN.length + BESTAND.length);
   assert.deepEqual(new Set(alle.map(e => e.art + '-' + e.id)), KNOWN);
   assert.ok(alle.every(e => typeof e.name === 'string' && e.name.length > 1));
   // a failed request, then an answer that is no index: no pictures, and the next start of the mode asks again
@@ -112,12 +125,15 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   let told = 0,
     neu = 0;
   KERN.on('gbbild:bereit', e => (told = e.n));
-  window.GG = { neu: () => neu++ };
   window.ASSET_BASE = 'https://example.org/site/';
   KERN.emit('gbau:modus', { on: true });
   const n = await GBBILD.lade();
-  assert.equal(n, 5);
-  assert.equal(told, 5);
+  assert.equal(n, 6);
+  assert.equal(told, 6);
+  // the frame is asked through its queue to draw the cards again (it may start later: the queue keeps the call)
+  assert.equal(window.GGQ.length, 1);
+  window.GGQ[0]({ neu: () => neu++ });
+  window.GGQ[0]({});
   assert.equal(neu, 1);
   assert.ok(GBBILD.bereit);
   assert.equal(calls.length, 3);
@@ -126,21 +142,24 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   assert.equal(GBBILD.url('bau', 'sauna-veranda'), 'https://example.org/site/gbau/bilder/bau-sauna-veranda.jpg');
   assert.equal(GBBILD.url('vorlage', 'orangerie'), 'https://example.org/site/gbau/bilder/vorlage-orangerie.jpg');
   assert.equal(GBBILD.url('bau', 'orangerie'), '', 'the type orangerie is not the ready-made group orangerie');
+  assert.equal(GBBILD.url('bestand', 'bungalow'), 'https://example.org/site/gbau/bilder/bestand-bungalow.jpg');
+  assert.equal(GBBILD.url('bestand', 'carport'), '');
   assert.equal(GBBILD.url('bau', 'gibt-es-nicht'), '');
   assert.equal(GBBILD.url('moebel', 'laube'), '');
   // once: leaving and starting the mode again asks nothing
   KERN.emit('gbau:modus', { on: false });
   KERN.emit('gbau:modus', { on: true });
-  assert.equal(await GBBILD.lade(), 5);
+  assert.equal(await GBBILD.lade(), 6);
   assert.equal(calls.length, 3);
-  // what is missing: everything but the five; the forms of the list
-  assert.equal(GBBILD.fehlt().length, alle.length - 5);
+  assert.equal(window.GGQ.length, 1);
+  // what is missing: everything but the six; the forms of the list
+  assert.equal(GBBILD.fehlt().length, alle.length - 6);
   assert.ok(!GBBILD.fehlt().includes('gilde-apfel-gilde') && GBBILD.fehlt().includes('bau-orangerie'));
   assert.deepEqual(GBBILD.fehlt([{ art: 'bau', id: 'laube' }, ['bau', 'gibt-es-nicht'], ['vorlage', 'orangerie']]), ['bau-gibt-es-nicht']);
   // only what an index may hold gets in
   assert.deepEqual(
-    GBBILD.lies({ 'bau-laube': 1, 'bau-x': 0, 'bau-y': '1', 'moebel-z': 1, '../boese': 1, 'bau-A': 1, 'gilde-apfel-gilde': 3 }),
-    { 'bau-laube': 1, 'gilde-apfel-gilde': 3 }
+    GBBILD.lies({ 'bau-laube': 1, 'bau-x': 0, 'bau-y': '1', 'moebel-z': 1, '../boese': 1, 'bau-A': 1, 'gilde-apfel-gilde': 3, 'bestand-carport': 1 }),
+    { 'bau-laube': 1, 'gilde-apfel-gilde': 3, 'bestand-carport': 1 }
   );
   assert.deepEqual(GBBILD.lies(null), {});
   assert.deepEqual(GBBILD.lies([1, 2]), {});

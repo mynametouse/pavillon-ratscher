@@ -3,3 +3,5 @@
 garten_bilder_rechnen:--art+bau
 garten_bilder_rechnen:--art+vorlage,gilde
 garten_bilder_rechnen:--art+pflanze
+garten_bilder_rechnen:--art+bestand+--gross
+garten_bilder_rechnen:--erkunden+--nur+bau-laube,bau-gartenbank,pflanze-weissklee,vorlage-saunaplatz+--tag+178

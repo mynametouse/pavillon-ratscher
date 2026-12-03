@@ -25,8 +25,8 @@ import argparse, base64, hashlib, json, os, re, socket, subprocess, sys, time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'viz3', 'test'))
 ZIEL = os.path.join(ROOT, 'viz3', 'extra', 'garten-bilder', 'dist', 'gbau', 'bilder')
-ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde']
-KEY_RE = re.compile(r'^(bau|vorlage|pflanze|gilde)-[a-z0-9]+(-[a-z0-9]+)*$')
+ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand']
+KEY_RE = re.compile(r'^(bau|vorlage|pflanze|gilde|bestand)-[a-z0-9]+(-[a-z0-9]+)*$')
 BREIT, HOCH = 400, 300          # the picture saved
 MAX_BYTES = 30000               # each
 MAX_ALLE = 3 * 1024 * 1024      # all together
@@ -36,18 +36,26 @@ BLICK = 50.0                    # compass direction the camera looks to: meadow,
 ZEIT = 15 + 20 / 60             # game clock (1 June): the sun (232°, 52° high) stands behind the camera – fronts lit, the side a little less
 WIESE_TAG = 174                 # day of the year for the vegetation only (23 June): this meadow is cut for hay between day 166 and 172,
                                 # then it is short and calm – on 1 June it stands 0.7 m high, in flower, and hides a bench
+WIESE_FREI = 0.75               # … checked at the start of every run: a box 40 cm high must stand this free at the place
 FUELL = (0.72, 0.64)            # the thing's bounds fill this share of the frame's width / height (a card may crop to 2:1)
 # other azimuths to try when something hides the thing: the whole set-up (thing and camera) turned by so many degrees
 AUSWEICH = [0, 24, -24, 48, -48, 90, -90, 180]
+# the buildings of today stand where they stand: the camera goes round them, beginning on the sun's side (degrees from there), and
+# takes the direction from which most of the building's box is seen; BESTAND_BLICK: a direction to look to that is tried first
+BESTAND_RUND = [0, -30, 30, -60, 60, -90, 90, -120, 120, -150, 150, 180]
+BESTAND_FREI = 0.8              # at least this share of the box must be free (eaves and porches stand before it: never all of it)
+BESTAND_BLICK = {}
 
 
 def rezept(e):
     """How an entry is set and seen: dreh – the camera stands so many degrees right of the thing's front; el – its elevation;
     fov – vertical field of view; gruppe – so many plants in a loose group; frei – the lawn's grass is taken away round it."""
+    if e['art'] == 'bestand':
+        return dict(el=20, fov=30)
     if e['art'] == 'vorlage':
         return dict(dreh=28, el=34, fov=40)
     if e['art'] == 'gilde':
-        return dict(dreh=0, el=30, fov=40, frei=True)
+        return dict(dreh=0, el=24, fov=36, alter=20)   # grown up: the tree with its partners under and round the crown
     if e['art'] == 'pflanze':
         if e['schicht'] in ('baum', 'kleinbaum'):
             return dict(dreh=0, el=20, fov=30)
@@ -90,6 +98,8 @@ window.BT = (() => {
     const db = GPLAN.data.db;
     for (const p of db.list) L.push({ art: 'pflanze', id: p.id, name: M().fullName(p), schicht: p.schicht, form: p.form });
     for (const g of db.guilds) L.push({ art: 'gilde', id: g.id, name: g.name });
+    const seen = new Set();
+    for (const b of GPLAN.site().buildings) if (!seen.has(b.key)) { seen.add(b.key); L.push({ art: 'bestand', id: b.key, name: b.name, h: b.h }); }
     return L;
   }
   // ---- the place as it should be for every picture ----
@@ -146,14 +156,14 @@ window.BT = (() => {
       fromBau(ids);
     } else {
       GPLAN.setShow(true);
-      if (GPLAN.state.age !== 10) GPLAN.setAge(10);
+      if (GPLAN.state.age !== (rz.alter || 10)) GPLAN.setAge(rz.alter || 10);
       const db = GPLAN.data.db, a = rad(blick), f = [Math.sin(a), Math.cos(a)], r = [f[1], -f[0]];
       if (e.art === 'gilde') {
         if (!GPLAN.placeGuild(e.id, x, y)) throw new Error('keine Gilde ' + e.id);
       } else {
         const p = db.byId.get(e.id);
         if (!p) throw new Error('keine Pflanze ' + e.id);
-        const n = rz.gruppe || 1, s = Math.max(0.22, M().sizeAt(p, 10).w * 1.05);
+        const n = rz.gruppe || 1, s = Math.max(0.22, M().sizeAt(p, rz.alter || 10).w * 1.05);
         const Q = [[0, 0], [-0.9, 0.5], [0.8, 0.65], [-0.55, -0.75], [0.75, -0.55]].slice(0, n);
         for (const [u, w] of Q) GPLAN.add(e.id, x + (r[0] * u + f[0] * w) * s, y + (r[1] * u + f[1] * w) * s, { quiet: true });
         GPLAN.changed({ now: true });
@@ -205,6 +215,7 @@ window.BT = (() => {
   }
   // one picture from the fitted camera (the walker's eyes, set by hand: any place, any field of view; no step in between)
   function bild(slot, K) {
+    if (cv().width !== W || cv().height !== H) throw new Error('Bildfläche ' + cv().width + ' × ' + cv().height + ' statt ' + W + ' × ' + H);
     P.mode = 'walk'; P.x = K.C[0]; P.y = K.C[1]; P.feet = K.C[2] - P.eyeH; P.yaw = K.blick; P.pitch = -K.el; P.body = K.blick;
     window.FOVX = K.fov;
     try { GAME.shot(); } finally {
@@ -254,7 +265,7 @@ window.BT = (() => {
     return all ? n / all : 0;
   };
   // ---- a plain box where the thing stands (from 0.4 m above the ground: grass does not count), seen from the same camera ----
-  function kasten(pts, K, on) {
+  function kasten(pts, K, on, lo = 0.4, hi = 1.4) {
     if (!on) { if (S.box) S.box.visible = false; return null; }
     const a = rad(K.blick), f = [Math.sin(a), Math.cos(a)], r = [f[1], -f[0]];
     let u0 = 1e9, u1 = -1e9, w0 = 1e9, w1 = -1e9, z1 = -1e9;
@@ -263,7 +274,7 @@ window.BT = (() => {
       u0 = Math.min(u0, uu); u1 = Math.max(u1, uu); w0 = Math.min(w0, ww); w1 = Math.max(w1, ww); z1 = Math.max(z1, pts[i + 2]);
     }
     const mx = K.c[0] + r[0] * (u0 + u1) / 2 + f[0] * (w0 + w1) / 2, my = K.c[1] + r[1] * (u0 + u1) / 2 + f[1] * (w0 + w1) / 2, g = gnd(mx, my);
-    const zb = g + 0.4, zt = Math.max(z1, g + 1.4), sx = Math.max(0.3, u1 - u0), sy = Math.max(0.3, w1 - w0);
+    const zb = g + lo, zt = Math.max(z1, g + hi), sx = Math.max(0.3, u1 - u0), sy = Math.max(0.3, w1 - w0);
     if (!S.box) {
       S.boxMat = new T.MeshBasicMaterial({ color: 0xff00ff, fog: false, toneMapped: false });
       S.box = new T.Mesh(new T.BoxGeometry(1, 1, 1), S.boxMat);
@@ -356,6 +367,43 @@ window.BT = (() => {
     R.ms = Math.round(performance.now() - t0);
     return R;
   }
+  // ---- a building of today, where it stands: seen looking to `blick`; only the box can be asked (it cannot be taken away) ----
+  // o: { key, blick, el, fov, fuell }
+  function bestand(o) {
+    const t0 = performance.now(), R = { key: 'bestand-' + o.key }, pts = [];
+    leer();
+    for (const b of GPLAN.site().buildings)
+      if (b.key === o.key) for (const [x, y] of b.foot) { const g = gnd(x, y); pts.push(x, y, g, x, y, g + b.h); }
+    if (!pts.length) throw new Error('kein Gebäude ' + o.key);
+    const K = passe(pts, o.blick, o.el, o.fov, o.fuell[0], o.fuell[1]);
+    R.karte = warte();
+    ruhe(K, 6);
+    bild('mit', K);
+    const box = rahmen(pts);
+    R.lost = GAME.R.getContext().isContextLost();
+    R.fuell = [+((box[1] - box[0]) / NW).toFixed(3), +((box[3] - box[2]) / NH).toFixed(3)];
+    try {
+      const cs = kasten(pts, K, true);
+      bild('kasten', K);
+      const hull = huelle(cs), mk = maske('mit', 'kasten', 60);
+      let n = 0;
+      if (hull) for (let i = 0; i < hull.length; i++) n += hull[i];
+      R.lum = +mk.lum.toFixed(1);
+      R.kasten = n > 12 ? +anteil(mk, 0, NW, 0, NH, hull).toFixed(3) : null;
+    } catch (err) {
+      R.kasten = null;
+      R.kastenFehler = String(err).slice(0, 200);
+    }
+    kasten(null, null, false);
+    R.K = { C: K.C.map(v => +v.toFixed(2)), c: K.c.map(v => +v.toFixed(2)), D: +K.D.toFixed(2), blick: K.blick, el: K.el, fov: K.fov };
+    R.ms = Math.round(performance.now() - t0);
+    return R;
+  }
+  // keep a picture under another name (the best of several tries)
+  function halte(von, nach) {
+    const c = S.pic[nach] || (S.pic[nach] = Object.assign(document.createElement('canvas'), { width: W, height: H }));
+    c.getContext('2d', { willReadFrequently: true }).drawImage(S.pic[von], 0, 0);
+  }
   function jpeg(slot, w, h, max) {
     const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d');
     g.imageSmoothingEnabled = true;
@@ -369,6 +417,21 @@ window.BT = (() => {
     }
     return { url, q: +q.toFixed(2) };
   }
+  // how free a low box (2 × 2 m, from 0.2 to 0.6 m above the ground) stands at the place: 1 on a mown meadow, far less in high grass
+  function wiese(x, y, blick) {
+    leer();
+    warte();
+    const g = gnd(x, y), pts = [];
+    for (const i of [-1, 1]) for (const j of [-1, 1]) pts.push(x + i, y + j, g + 0.2, x + i, y + j, g + 0.6);
+    const K = passe(pts, blick, 20, 30, 0.5, 0.5);
+    ruhe(K, 3);
+    bild('ohne', K);
+    const cs = kasten(pts, K, true, 0.2, 0.6);
+    bild('kasten', K);
+    kasten(null, null, false);
+    const hull = huelle(cs), mk = maske('kasten', 'ohne', 60);
+    return hull ? +anteil(mk, 0, NW, 0, NH, hull).toFixed(3) : null;
+  }
   // is the picture there at all? (mean brightness of a frame of the model view, the state of the graphics context)
   function probe() {
     GAME.shot();
@@ -379,7 +442,7 @@ window.BT = (() => {
     for (let i = 0; i < d.length; i += 4) l += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
     return { lum: +(l / (d.length / 4)).toFixed(1), lost: GAME.R.getContext().isContextLost(), programme: GAME.R.info.programs.length };
   }
-  return { S, sonne, liste, bereite, warte, leer, setze, passe, ruhe, bild, maske, kasten, aufnahme, jpeg, step, gnd, probe };
+  return { S, sonne, liste, bereite, warte, leer, setze, passe, ruhe, bild, maske, kasten, aufnahme, bestand, halte, jpeg, step, gnd, probe, wiese };
 })();
 """
 
@@ -434,7 +497,8 @@ def write_index(ziel=ZIEL, quiet=False):
 
 
 def sheet(ziel, out, names=None, cols=8):
-    """Contact sheets with Pillow: out/sheet.jpg (everything) and one per kind (larger). Without Pillow: a note, nothing else."""
+    """Contact sheets with Pillow: out/sheet.jpg (everything, small) and out/sheet-<art>-<n>.jpg (twelve to a page, full size).
+    Without Pillow: a note, nothing else."""
     try:
         from PIL import Image, ImageDraw
     except Exception:
@@ -465,10 +529,16 @@ def sheet(ziel, out, names=None, cols=8):
         made.append(path)
 
     os.makedirs(out, exist_ok=True)
+    for f in os.listdir(out):
+        if re.match(r'^sheet(-[a-z]+-\d+)?\.jpg$', f):
+            os.remove(os.path.join(out, f))
     one(os.path.join(out, 'sheet.jpg'), keys, cols, 200, 150)
     for a in ARTEN:
-        one(os.path.join(out, f'sheet-{a}.jpg'), [k for k in keys if k.startswith(a + '-')], 4, 400, 300)
-    print('Kontaktbogen:', ', '.join(os.path.relpath(p, ROOT) for p in made), flush=True)
+        ks = [k for k in keys if k.startswith(a + '-')]
+        for n in range(0, len(ks), 12):
+            one(os.path.join(out, f'sheet-{a}-{n // 12 + 1}.jpg'), ks[n:n + 12], 4, 400, 300)
+    if made:
+        print(f'Kontaktbogen: {os.path.relpath(made[0], ROOT)} und {len(made) - 1} Seiten sheet-<art>-<n>.jpg', flush=True)
     return made
 
 
@@ -544,22 +614,23 @@ def main(argv):
                 if state['pg']:
                     state['pg'].close()
                 errs = state['errs'] = []
-                # the page's header takes 57 px: the canvas is then 800 × 600 (checked below)
-                pg = state['pg'] = lib.page(b, 800, 657, errs, tier='hoch')
+                pg = state['pg'] = lib.page(b, 800, 600, errs, tier='hoch')
                 lib.boot(pg, a.port, '?szenario=gartenbau')
                 E = pg.evaluate
-                cs = json.loads(E("JSON.stringify((() => { const c = document.querySelector('#stage canvas'); return [c.width, c.height]; })())"))
-                if cs != [800, 600]:
-                    pg.set_viewport_size({'width': 800, 'height': 657 + 600 - cs[1]})
-                    time.sleep(1.0)
-                    E("GAME.step(0.05)")
-                    cs = json.loads(E("JSON.stringify((() => { const c = document.querySelector('#stage canvas'); return [c.width, c.height]; })())"))
-                if cs != [800, 600]:
-                    raise RuntimeError(f'canvas {cs} statt 800 × 600')
                 pg.wait_for_function('window.GPLAN && GPLAN.ready', timeout=120000)
                 E(JS + '\n0')
                 # the model view, eyes instead of the figure, a June afternoon, the clock stands
-                E("GBAU.view('3d'); GAME.setView3 && GAME.setView3(false)")
+                E("GBAU.view('3d'); GAME.setView3 && GAME.setView3(false); BT.step(2)")
+                # the picture area exactly 800 × 600: the window is sized by what the page leaves for the stage (in the garden mode the
+                # page's header is hidden since V20k – before, it took 57 px)
+                for k in range(8):
+                    cs = json.loads(E("JSON.stringify((() => { window.dispatchEvent(new Event('resize')); const c = document.querySelector('#stage canvas'), s = document.getElementById('stage') || document.body; return [c.width, c.height, s.clientWidth, s.clientHeight, innerWidth, innerHeight]; })())"))
+                    if cs[:2] == [800, 600]:
+                        break
+                    pg.set_viewport_size({'width': cs[4] + 800 - cs[2], 'height': cs[5] + 600 - cs[3]})
+                    time.sleep(0.6)
+                else:
+                    raise RuntimeError(f'Bildfläche {cs[:2]} statt 800 × 600')
                 E(f"if (!DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + {a.zeit} * 60; DN.update(true)")
                 lib.settle_light(pg)
                 E(f"BEWUCHS.set({{ doy: {a.tag} }}); BT.bereite(); BT.leer(); BT.step(6)")
@@ -582,7 +653,7 @@ def main(argv):
             pg = start()
             E = pg.evaluate
             J = lambda s: json.loads(pg.evaluate('JSON.stringify(' + s + ')'))
-            log('Licht', J("({ sonne: BT.sonne(), dn: { az: DN.state.sunAz, el: DN.state.sunEl }, datum: DN.dateStr(CLOCK.t, true), uhr: CLOCK.hm(), dbg: DN.dbg(), wetter: WETTER.state().label, programme: GAME.R.info.programs.length })"))
+            log('Licht', J("({ sonne: BT.sonne(), datum: DN.dateStr(CLOCK.t, true), uhr: CLOCK.hm(), belichtung: DN.dbg().exp, wetter: WETTER.state().label, bauphase: GAME.phase() + ' von ' + (GAME.PHASES.length - 1), programme: GAME.R.info.programs.length })"))
 
             def save_big(name, slot):
                 d = os.path.join(out, 'gross')
@@ -590,6 +661,22 @@ def main(argv):
                 url = E(f"BT.S.pic['{slot}'].toDataURL('image/jpeg', 0.9)")
                 open(os.path.join(d, name + '.jpg'), 'wb').write(base64.b64decode(url.split(',')[1]))
 
+            def leer_bild(bl, d, name):
+                # the empty place as the camera of a hut sees it (12 m away, 20° above)
+                K = f"{{ C: [{platz[0]} - Math.sin({bl} * Math.PI / 180) * 11.3, {platz[1]} - Math.cos({bl} * Math.PI / 180) * 11.3, 5.3], c: [{platz[0]}, {platz[1]}, 1.2], D: 12, blick: {bl}, el: 20, fov: 30 }}"
+                E(f"(() => {{ const K = {K}; BT.leer(); BT.warte(); BT.ruhe(K, 4); BT.bild('leer', K); }})()")
+                os.makedirs(d, exist_ok=True)
+                url = E("BT.S.pic.leer.toDataURL('image/jpeg', 0.9)")
+                open(os.path.join(d, name + '.jpg'), 'wb').write(base64.b64decode(url.split(',')[1]))
+
+            # for the record: the place as it is before anything is set (look at it – nothing but meadow should be there)
+            leer_bild(a.blick, out, 'leer')
+            frei = E(f"BT.wiese({platz[0]}, {platz[1]}, {a.blick})")
+            log(f'Wiese am Platz: ein 40 cm hoher Kasten steht zu {round((frei or 0) * 100)} % frei (Bewuchs-Tag {a.tag:g})')
+            lauf['wiese'] = frei
+            if frei is not None and frei < WIESE_FREI and not a.erkunden:
+                raise SystemExit(f'Die Wiese am Platz steht zu hoch ({round(frei * 100)} % frei, nötig {round(WIESE_FREI * 100)} %): sie ist am Bewuchs-Tag {a.tag:g} nicht gemäht. '
+                                 'Den richtigen Tag zeigt --erkunden (Zeilen „Wiese am Tag …“); dann --tag N oder WIESE_TAG im Werkzeug.')
             if a.erkunden:
                 tab = []
                 for h in (12, 13, 14, 15, 16, 17, 18, 19):
@@ -599,11 +686,14 @@ def main(argv):
                     log(f'Sonne {h:2d} Uhr: Azimut {s["az"]:6.1f}°, Höhe {s["el"]:5.1f}°')
                 E(f"CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + {a.zeit} * 60; DN.update(true)")
                 lib.settle_light(pg)
+                # the meadow through June and July: when is it cut?
+                for d in range(150, 200, 4):
+                    E(f"BEWUCHS.set({{ doy: {d} }}); BT.step(4)")
+                    log(f'Wiese am Tag {d}: zu {round((E(f"BT.wiese({platz[0]}, {platz[1]}, {a.blick})") or 0) * 100)} % frei')
+                E(f"BEWUCHS.set({{ doy: {a.tag} }}); BT.step(4)")
                 # the place empty, as the camera of a hut sees it, for some directions
-                for bl in (a.blick - 30, a.blick, a.blick + 30, a.blick + 60):
-                    K = f"{{ C: [{platz[0]} - Math.sin({bl} * Math.PI / 180) * 11.3, {platz[1]} - Math.cos({bl} * Math.PI / 180) * 11.3, 5.3], c: [{platz[0]}, {platz[1]}, 1.2], D: 12, blick: {bl}, el: 20, fov: 30 }}"
-                    E(f"(() => {{ const K = {K}; BT.ruhe(K, 4); BT.bild('leer', K); }})()")
-                    save_big(f'erkunden_leer_{round(bl) % 360:03d}', 'leer')
+                for bl in (a.blick - 30, a.blick + 30, a.blick + 60):
+                    leer_bild(bl, os.path.join(out, 'gross'), f'erkunden_leer_{round(bl) % 360:03d}')
                     log('leer', round(bl) % 360)
             todo = [e for e in J('BT.liste()') if e['art'] in arten]
             if a.gruppe:
@@ -615,28 +705,59 @@ def main(argv):
             if a.erkunden and not nur and not a.gruppe and not a.art:
                 todo = []
             log(f'{len(todo)} Bilder zu rechnen' + (' (erkunden: nichts wird gespeichert)' if a.erkunden else ''))
+            def versuche_ding(e, rz, key):
+                # a catalogue thing, a group, a plant, a guild: set on the meadow; turned to other azimuths until nothing hides it
+                R, bad, used = None, ['nicht versucht'], None
+                for dw in AUSWEICH:
+                    bl = (a.blick + dw) % 360
+                    R = J(f"BT.aufnahme({json.dumps({'e': e, 'rz': rz, 'x': platz[0], 'y': platz[1], 'blick': bl, 'fuell': FUELL, 'thr': 30})})")
+                    bad, used = urteil(R, e, rz), dw
+                    if a.gross or bad:
+                        for sl in ('mit', 'ohne', 'kasten'):
+                            try:
+                                save_big(f'{key}_{sl}' + (f'_{dw:+d}' if dw else ''), sl)
+                            except Exception:
+                                pass
+                    if not bad or 'schwarz' in bad[0]:
+                        break
+                    log(f'  {key}: Blick {bl:.0f}° – ' + '; '.join(bad))
+                return R, bad, used
+
+            def versuche_bestand(e, rz, key):
+                # a building of today: round it, beginning on the sun's side – the direction from which most of its box is seen
+                sun, best, used = J('BT.sonne()')['az'], None, None
+                rund = [(sun + 180 + d) % 360 for d in BESTAND_RUND]
+                if e['id'] in BESTAND_BLICK:
+                    rund.insert(0, BESTAND_BLICK[e['id']])
+                for n, bl in enumerate(rund):
+                    Rb = J(f"BT.bestand({json.dumps({'key': e['id'], 'blick': bl, 'el': rz['el'], 'fov': rz['fov'], 'fuell': FUELL})})")
+                    if Rb.get('lost') or (Rb.get('lum') is not None and Rb['lum'] < 12):
+                        return Rb, ['Bild schwarz oder Grafik verloren'], None, 'best'
+                    frei = Rb.get('kasten') or 0
+                    if a.gross:
+                        save_big(f'{key}_{round(bl):03d}', 'mit')
+                    if best is None or frei > (best.get('kasten') or 0) + 0.03:
+                        best, used = Rb, round(bl)
+                        E("BT.halte('mit', 'best')")
+                    # quite free: take it at once; free enough: once the three directions on the sun's side are tried
+                    if frei >= 0.97 or ((best.get('kasten') or 0) >= 0.93 and n >= 2):
+                        break
+                best.update(mitte=1.0, imRahmen=1.0)
+                frei = best.get('kasten') or 0
+                return best, ([] if frei >= BESTAND_FREI else [f'von keiner Seite frei zu sehen (Kasten höchstens zu {round(frei * 100)} % frei)']), used, 'best'
+
             reloads = 0
             i = 0
             while i < len(todo):
                 e = todo[i]
                 key = e['art'] + '-' + e['id']
                 rz = rezept(e)
-                R, bad, used = None, ['nicht versucht'], None
+                R, bad, used, slot = None, ['nicht versucht'], None, 'mit'
                 try:
-                    for dw in AUSWEICH:
-                        bl = (a.blick + dw) % 360
-                        R = J(f"BT.aufnahme({json.dumps({'e': e, 'rz': rz, 'x': platz[0], 'y': platz[1], 'blick': bl, 'fuell': FUELL, 'thr': 30})})")
-                        bad = urteil(R, e, rz)
-                        used = dw
-                        if a.gross or bad:
-                            for slot in ('mit', 'ohne', 'kasten'):
-                                try:
-                                    save_big(f'{key}_{slot}' + (f'_{dw:+d}' if dw else ''), slot)
-                                except Exception:
-                                    pass
-                        if not bad or 'schwarz' in bad[0]:
-                            break
-                        log(f'  {key}: Blick {bl:.0f}° – ' + '; '.join(bad))
+                    if e['art'] == 'bestand':
+                        R, bad, used, slot = versuche_bestand(e, rz, key)
+                    else:
+                        R, bad, used = versuche_ding(e, rz, key)
                 except Exception as ex:
                     bad = ['Fehler: ' + str(ex)[:300]]
                 if bad and ('schwarz' in bad[0] or 'Fehler' in bad[0]) and reloads < 3:
@@ -657,7 +778,7 @@ def main(argv):
                     failed.append((key, bad))
                     log(f'FEHLT {key}: ' + '; '.join(bad))
                     continue
-                j = J(f"BT.jpeg('mit', {BREIT}, {HOCH}, {MAX_BYTES})")
+                j = J(f"BT.jpeg('{slot}', {BREIT}, {HOCH}, {MAX_BYTES})")
                 data = base64.b64decode(j['url'].split(',')[1])
                 if len(data) > MAX_BYTES or jpeg_size(data) != (BREIT, HOCH):
                     failed.append((key, [f'JPEG {len(data)} Bytes, {jpeg_size(data)}']))
@@ -670,7 +791,7 @@ def main(argv):
                 lauf['bilder'][key]['bytes'] = len(data)
                 lauf['bilder'][key]['q'] = j['q']
                 log(f"ok    {key:34s} {len(data) / 1024:5.1f} kB q{j['q']:.2f}  {R['ms']:5d} ms  Füllung {R['fuell'][0]:.2f} × {R['fuell'][1]:.2f}  Mitte {R['mitte']:.2f}  Rahmen {R['imRahmen']:.2f}  Kasten {R.get('kasten')}"
-                    + (f'  gedreht {used:+d}°' if used else ''))
+                    + (f'  Blick {used}°' if e['art'] == 'bestand' else f'  gedreht {used:+d}°' if used else ''))
             lauf['sonne'] = J('BT.sonne()')
             lauf['programme'] = E('GAME.R.info.programs.length')
             pe = [x for x in state['errs'] if x.startswith('PAGEERR')]
