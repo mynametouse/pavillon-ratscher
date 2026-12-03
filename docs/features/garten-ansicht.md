@@ -114,10 +114,10 @@ während eines Flugs, `data-gg-vorher="1"` während „Vorher“.
 
 | Schritt | Stand |
 |---|---|
-| 1 `geh` mit Flug und Tab | gebaut; node grün; GitHub-Lauf 47107745497: alles grün außer „Ende wie der direkte Sprung“ (der Test verglich auch die gemerkten Werte des Plans – behoben) |
-| 2 „Hier stehen“ und der kleine Plan | gebaut; node grün; GitHub-Lauf 47107745497 grün bis auf eine zu enge Toleranz beim echten Doppelklick (0,17 m statt 0,1 m – behoben) |
-| 3 Vogelblick und Vorher \| Nachher | gebaut; node grün; GitHub-Lauf 47107745497 grün (freieste Seite, Rad zum Zeiger, rechts verschieben, Vorher \| Nachher genau zurück) |
-| mit dem Rahmen `GG` (V20l) | `feat/garten-rahmen` a0c00435 hineingeführt; `garten_ansicht_gg` und `garten_rahmen` laufen bei GitHub mit |
+| 1 `geh` mit Flug und Tab | gebaut; **grün** – GitHub-Lauf 47135776071 (`00284890`): `garten_ansicht` 50/50, `garten_ansicht_gg` 16/16, `garten_rahmen` 60/60, smoke |
+| 2 „Hier stehen“ und der kleine Plan | gebaut; **grün** (derselbe Lauf) |
+| 3 Vogelblick und Vorher \| Nachher | gebaut; **grün** (derselbe Lauf) |
+| mit dem Rahmen `GG` (V20l) | hineingeführt; `garten_ansicht_gg` (Hebel, Tab, V, Knopf, kleiner Plan neben der Bibliothek) und der Test des Rahmens selbst grün mit diesem Modul |
 
 ## Für den Lead
 
@@ -213,7 +213,10 @@ gg/gg_ansicht.js            # feat/garten-ansicht the views of the garden mode: 
 css/gg_ansicht.css
 ```
 
-### `GBAU.view` über `GGANSICHT.geh` führen (Vorschlag für `gbau/gb_modus.js`, von mir nicht angefasst)
+### `GBAU.view` über `GGANSICHT.geh` führen (nur noch für die alte Oberfläche `?gartenalt=1`; von mir nicht angefasst)
+
+Mit dem Rahmen geht jeder Wechsel schon über `GG.ansicht` → `GGANSICHT.geh`. Nur die alte Leiste (`#gbbar`, `?gartenalt=1`, schmale
+Bildschirme) ruft weiter `GBAU.view` und schneidet; wer dort auch fliegen will:
 
 `geh` setzt `P.mode` und die Kamera selbst; `view` behält nur, was zur Oberfläche gehört. Gegen den Stand von V20k:
 
