@@ -1,0 +1,41 @@
+/* „Aufbau zeigen“ (feat/garten-aufbau, gg/gg_aufbau.js): a planned building phase by phase – the section in the properties of the frame
+   (a button while the thing stands whole; slider, phases, text, parts, cost, „Röntgen“, „Zuschnittliste“ while it is built up), and
+   the same section in a small panel of its own where there is no frame. Everything it needs is scoped to .gg-aufbau; buttons and chips
+   are the frame's .gg-btn and .gg-chip (shell/css/gestalten.css). No p, ul or h4 inside: #ggeig styles those by id. */
+.gg-aufbau{font:400 13px/1.4 var(--f-body);color:var(--ink)}
+.gg-aufbau button{font:500 12.5px/1 var(--f-body);color:var(--ink);cursor:pointer}
+.gg-aufbau button:focus-visible,.gg-aufbau input:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+.gg-aufbau .gg-aufbau-auf{width:100%}
+.gg-aufbau-ic{flex:none}
+.gg-aufbau.on{display:flex;flex-direction:column;gap:9px}
+.gg-aufbau-kopf{display:flex;align-items:center;gap:8px}
+.gg-aufbau-name{flex:1;min-width:0;font:700 14.5px/1.25 var(--f-display)}
+.gg-aufbau-name i{margin-right:5px;font:500 11px/1 var(--f-mono);font-style:normal;color:var(--muted);white-space:nowrap}
+.gg-aufbau-regler{display:flex;align-items:center;gap:6px}
+.gg-aufbau-regler input{flex:1;min-width:0;height:28px;margin:0;accent-color:var(--larch)}
+.gg-aufbau-regler button{flex:none;width:30px;height:30px;padding:0;border-radius:9px;border:1px solid var(--line);background:var(--paper)}
+.gg-aufbau-regler button.spiel{width:auto;padding:0 10px}
+.gg-aufbau-regler button.spiel[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.gg-aufbau-marken{display:flex;flex-wrap:wrap;gap:4px}
+.gg-aufbau-marken button{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px 0 4px;border:1px solid var(--line);border-radius:999px;background:var(--paper);font-size:12px;white-space:nowrap}
+.gg-aufbau-marken i{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:var(--plate);font:500 10.5px/1 var(--f-mono);font-style:normal}
+.gg-aufbau-marken .da{color:var(--muted)}
+.gg-aufbau-marken .da i{background:#dcebd9;color:#1f5a31}
+.gg-aufbau-marken .on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.gg-aufbau-marken .on i{background:#f4c542;color:#23241f}
+.gg-aufbau-text{margin:0}
+.gg-aufbau-teile{margin:0;padding:0 0 0 9px;list-style:none;border-left:2px solid var(--line);font-size:12px;color:var(--muted)}
+.gg-aufbau-teile>div{margin:1px 0}
+.gg-aufbau-teile .mehr{font-style:italic}
+.gg-aufbau-kosten{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;padding:8px 10px;border-radius:9px;background:var(--plate);font-size:12.5px}
+.gg-aufbau-kosten dt{font:500 10.5px/1.7 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.gg-aufbau-kosten dd{margin:0;text-align:right;font-weight:500}
+.gg-aufbau-kosten small{display:block;font-weight:400;font-size:11.5px;color:var(--muted)}
+.gg-aufbau-fuss{display:flex;align-items:center;gap:6px}
+.gg-aufbau-fuss .gg-btn{margin-left:auto}
+/* without the frame: a panel of its own at the lower left */
+.gg-aufbau-pan{position:absolute;z-index:6;left:max(12px,env(safe-area-inset-left,0px));bottom:76px;width:min(318px,calc(100% - 24px));max-height:calc(100% - 190px);overflow:auto;padding:12px;background:var(--paper);background:color-mix(in srgb,var(--paper) 96%,transparent);color:var(--ink);border:1px solid rgba(0,0,0,.1);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.gg-aufbau-pan[hidden]{display:none}
+.gg-aufbau-pan header{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.gg-aufbau-pan h3{flex:1;margin:0;font:700 16px/1.2 var(--f-display)}
+.gg-aufbau-pan header button{border:0;background:none;padding:2px 6px;font:400 20px/1 var(--f-body);color:var(--muted);cursor:pointer}

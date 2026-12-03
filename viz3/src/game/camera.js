@@ -24,7 +24,9 @@ export const ORBMAX = () => (window.RATSCHER && LATE.RATSCHER.ready ? 420 : 70);
 // feat/zeitreise-regie: a film camera sets the view before every view mode (the time journey, zukunft/zk_regie.js): fn() → true when it did
 /** @type {{ fn: null | (() => boolean) }} */
 export const CAMSET = { fn: null };
+export const GGCAM = { fn: null }; // garten-ansicht: set only while a flight between the garden mode's views lasts (gg/gg_ansicht.js): fn() → true when it set the camera
 export function applyCam() {
+  if (GGCAM.fn && GGCAM.fn()) return; // garten-ansicht
   if (CAMSET.fn && CAMSET.fn()) return; // feat/zeitreise-regie
   if (P.mode === 'top') {
     P.th = Math.min(P.th, TOPMAX());

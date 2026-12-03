@@ -1,0 +1,2 @@
+# feat/garten-modelle: the things of the garden mode's library – every thing loads or builds, sizes, lamps, the contact sheet (viz3/test/garten_modelle.py)
+garten_modelle

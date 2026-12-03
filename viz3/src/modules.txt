@@ -176,6 +176,20 @@ gbau/gb_modus.js            # feat/gartenbau the mode: bar, catalogue, propertie
 gbau/gb_ideen_daten.js      # feat/garten-ideen themes, pieces, colour schemes, plants, key words of a wish, names – data (GBIDAT)
 gbau/gb_ideen.js            # feat/garten-ideen the generator: reads the plot, rooms, pieces by score and rule, paths, plants, the advisers' check – pure (GBIDEEN)
 gg/gg_ideen.js              # feat/garten-ideen the site of today for the generator, an idea into a free draft, the shelf „Ideen“ (GGIDEEN)
+# feat/garten-modelle: the things of the garden mode's library – furniture and small things, free models (CC0) and built ones
+gg/gg_dinge_daten.js        # feat/garten-modelle the things: kind, size, where they belong, what one does with them – pure (GGDATEN)
+gg/gg_dinge.js              # feat/garten-modelle a thing as a group in metres, loaded or built when first used; lamps, seats' places (GGDINGE)
+# feat/garten-aufbau: „Aufbau zeigen“ – a planned building phase by phase, with a cutting list (after the gbau/ modules it reads)
+gbau/gb_aufbau.js           # feat/garten-aufbau the phases of every planned building: names, texts, parts, rows, cost; the cutting list – pure (GBAUFBAU)
+gg/gg_aufbau.js             # feat/garten-aufbau a planned thing shown up to a building phase, X-ray; the section of the properties, the print sheet (GGAUFBAU)
+# feat/garten-masse: measures of planned things – distances, snapping, handles, the measuring tape
+gbau/gb_masse.js            # feat/garten-masse distances with their end points, snapping while moving and turning, the handles' arithmetic, the tape – pure (GBMASSE)
+gg/gg_masse.js              # feat/garten-masse the chosen thing's distances and handles in the plan, guide lines, the measuring tape in every view (GGMASSE)
+# feat/garten-bilder
+gbau/gb_bilder.js           # feat/garten-bilder a picture for every entry of the library: the index on demand, GBBILD.url(art, id) (GBBILD)
+# feat/garten-ansicht: Plan · Vogelblick · Zu Fuß as one picture at three heights (after the mode it serves)
+gg/gg_ansicht_rein.js       # feat/garten-ansicht the flight between two cameras, where each view goes, the freest side, the standing spot, the small plan – pure (GGAR)
+gg/gg_ansicht.js            # feat/garten-ansicht the views of the garden mode: flight, Tab, „hier stehen“, small plan on foot, Vogelblick, Vorher | Nachher (GGANSICHT)
 # Garten gestalten (Falko, 3.12.2026): the workplace of the garden mode – the helpers' modules register through window.GGQ, never by import
 gg/gg_rahmen.js             # Garten gestalten: bar, views, one undo, drafts, keys, the contract for the other modules (GG)
 gg/gg_bibliothek.js         # Garten gestalten: the library – shelves, search, cards; arms what is set next (GG.bibliothek)

@@ -1,0 +1,39 @@
+/* feat/garten-ansicht (gg/gg_ansicht.js): Plan · Vogelblick · Zu Fuß – the small plan on foot (top left, as in the design picture
+   „Zu Fuß“), the sign of „Vorher“, the walker in the plan, what waits while a flight between the views lasts */
+.gg-ansicht-mini{position:absolute;z-index:5;left:var(--gg-mini-left,14px);top:var(--gg-mini-top,14px);padding:8px 8px 6px;border-radius:14px;background:rgba(30,30,27,.8);color:#f1f2ec;border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.3);font:400 13px/1.4 var(--f-body);-webkit-user-select:none;user-select:none}
+.gg-ansicht-mini[hidden]{display:none}
+.gg-ansicht-mini svg{display:block;cursor:pointer;touch-action:none;border-radius:8px;overflow:hidden}
+.gg-ansicht-m-garten{fill:#b9d39a;stroke:#fff;stroke-width:1.5;stroke-linejoin:round}
+.gg-ansicht-m-weg{fill:none;stroke:#e9e2cc;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.gg-ansicht-m-bach{fill:none;stroke:#6fb7c9;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.gg-ansicht-m-haus{fill:#77796f}
+.gg-ansicht-m-bau{fill:#9b6a3a}
+.gg-ansicht-m-flaeche{fill:#a9c98a;stroke:rgba(60,90,50,.35);stroke-width:.6}
+.gg-ansicht-m-linie{fill:#5f8a4a}
+.gg-ansicht-m-teich{fill:#6fb7c9}
+.gg-ansicht-m-pflanze{fill:#4f8a3c;opacity:.7}
+.gg-ansicht-m-bau.an,.gg-ansicht-m-flaeche.an,.gg-ansicht-m-linie.an,.gg-ansicht-m-teich.an{fill:#f4c542;stroke:#23241f;stroke-width:1.2}
+.gg-ansicht-m-kegel{fill:rgba(255,255,255,.45);pointer-events:none}
+.gg-ansicht-m-ich{fill:#d6322a;stroke:#fff;stroke-width:1.5;pointer-events:none}
+.gg-ansicht-m-fuss{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0;padding:5px 2px 0;border:0;background:none;color:#b9bcb1;font:500 10.5px/1.2 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;cursor:pointer}
+.gg-ansicht-m-fuss:hover{color:#f1f2ec}
+.gg-ansicht-key{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;border:1px solid currentColor;font:500 10.5px/1 var(--f-mono);letter-spacing:0;text-transform:none;opacity:.9}
+@media (max-height:480px),(max-width:620px){.gg-ansicht-mini{display:none}}
+/* with the workplace (gg/gg_rahmen.js, body[data-gg]): beside its library and under its bar; under the folded library's button */
+body[data-gg="1"] .gg-ansicht-mini{left:var(--gg-mini-left,324px);top:var(--gg-mini-top,72px)}
+body[data-gg="1"]:has(#ggbib.zu) .gg-ansicht-mini,body[data-gg="1"]:has(#ggbib[hidden]) .gg-ansicht-mini{left:var(--gg-mini-left,12px);top:var(--gg-mini-top,124px)}
+/* „Vorher“: a sign says why the planned things are gone; in the plan their outlines go too (what is planted stays) */
+.gg-ansicht-vorher{position:absolute;z-index:6;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;height:36px;padding:0 5px 0 14px;border-radius:999px;background:rgba(24,24,22,.84);color:#f1f2ec;border:1px solid rgba(255,255,255,.14);box-shadow:0 6px 18px rgba(0,0,0,.35);font:400 13px/1 var(--f-body);white-space:nowrap}
+.gg-ansicht-vorher[hidden]{display:none}
+body[data-gg="1"] .gg-ansicht-vorher{top:72px}
+.gg-ansicht-vorher b{font-weight:500;color:#f4c542}
+.gg-ansicht-vorher button{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 6px 0 11px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#f1f2ec;font:500 12.5px/1 var(--f-body);cursor:pointer}
+.gg-ansicht-vorher button:hover{background:rgba(255,255,255,.2)}
+body[data-gg-vorher="1"] #topsvg :is(.gb-f,.gb-roof,.gb-ver,.gb-door,.gb-lb,.gb-dim,.gb-hl,.gb-h,.gb-ht,.gp-grown,.gp-ring,.gp-rl){display:none}
+body[data-gg-vorher="1"] #topsvg .gp-c:not(.pl):not(.wip),body[data-gg-vorher="1"] #topsvg .gp-c:not(.pl):not(.wip)+.gp-t,body[data-gg-vorher="1"] #topsvg .gp-c:not(.pl):not(.wip)+.gp-lb,body[data-gg-vorher="1"] #topsvg .gp-c:not(.pl):not(.wip)+.gp-t+.gp-lb{display:none}
+/* the walker in the plan: where „Zu Fuß“ leads back to */
+#topsvg .gg-ansicht-ich polygon{fill:rgba(255,255,255,.3);stroke:rgba(255,255,255,.55);stroke-width:1}
+#topsvg .gg-ansicht-ich circle{fill:#d6322a;stroke:#fff;stroke-width:2}
+/* while a flight lasts the plan's drawing waits (it is drawn for the plan's own camera) and comes back softly */
+body[data-gbmodus="1"] #topsvg,body[data-gbmodus="1"] #topscale{transition:opacity .16s ease}
+body[data-gg-flug="1"] #topsvg,body[data-gg-flug="1"] #topscale{opacity:0;transition:none}
