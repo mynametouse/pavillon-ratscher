@@ -92,6 +92,11 @@ Bildhöhe füllt (was zuerst erreicht ist) und mittig sitzt – eine Karte, die 
 | Sträucher, Kletterpflanzen | – | 18° | 30° |
 | Kräuter, Bodendecker, Zwiebeln: fünf in lockerer Gruppe, Gras ringsum weggenommen | – | 30° | 30° |
 | Gilden (10 Jahre) | – | 30° | 40° |
+| Gebäude von heute (Bestand) | dort, wo sie stehen: rundum in 30°-Schritten von der Sonnenseite her, die freieste Richtung | 20° | 30° |
+
+Pflanzen und Gilden werden nach dem gerahmt, was der Planer zeichnet (Hülle jeder Instanz seiner Bäume, Büsche, Blüten), nicht nach
+der Krone in den Daten – ein Kräuterhorst ist gezeichnet viel kleiner. Die **Gebäude von heute** lassen sich nicht wegnehmen: geprüft
+wird nur der Kasten (≥ 80 % frei); das Bild zeigt sie mit ihrer Umgebung.
 
 Die Kamera ist die Sicht „Zu Fuß“ ohne Figur, von Hand gesetzt (`P.x/y/feet/yaw/pitch`, `window.FOVX`) – die Modellansicht hält die
 Kamera mindestens 3 m über dem Boden und hat einen festen Bildwinkel von 45°. Zwischen Setzen und Bild läuft kein Schritt der Physik.
@@ -155,10 +160,10 @@ shot/step/P/cam/R/scene/setView3`, `window.FOVX`, `KERN.ground`, `CLOCK.t`, `DN.
 |---|---|---|
 | 1 Werkzeug, 13 Bauten, 6 Vorlagen | fertig | Lauf 47126647655 (Actions, `garten_bilder_rechnen:--art+bau`, `--art+vorlage,gilde`): 40/40 und 11/11 ok, nichts verdeckt (Kasten überall zu 100 % frei); Kontaktbögen angesehen |
 | 2 alles andere des Katalogs (27 kleine Dinge, Flächen, Hecken, Zäune) | fertig, im selben Lauf | dto. – die Blumenwiese erst um 24° gedreht (die Blumen sind von vorn kaum zu sehen) |
-| 3 Pflanzen (44) und Gilden (5) | in Arbeit | Gilden: 5/5 ok; Pflanzen: Kräuter und Bodendecker wurden nach der Krone der Daten gerahmt – zu weit (Weißklee: „nichts zu sehen“); jetzt nach dem, was gezeichnet ist |
-| Bestand (8 Gebäude von heute, Absprache mit dem Lead) | in Arbeit | erster Lauf auf Actions |
+| 3 Pflanzen (44) und Gilden (5) | 43 Pflanzen im Zweig; Weißklee und die Gilden im nächsten Lauf | Lauf 47126647655: 43/44 ok (Bäume und Sträucher mit 10 Jahren im Laub, Kräuter zu fünft); Weißklee (5–15 cm) „nichts zu sehen“ – gerahmt nach der Krone der Daten, gezeichnet viel kleiner; jetzt rahmt das Werkzeug nach dem Gezeichneten. Gilden 5/5, aber mit 20 Jahren verdeckt der Baum die Partner – wieder mit 10 Jahren |
+| Bestand (8 Gebäude von heute, Absprache mit dem Lead) | fertig | Lauf 47126647655: 8/8, dort fotografiert, wo sie stehen (Bauphase „fertig“: die alte Garage steht als Blechschuppen am Südende); die freieste Richtung von der Sonnenseite her, Kasten zu 84–100 % frei (Dachüberstände, Bäume am Rand) |
 
-Je Bild 15–27 kB, die 46 Bilder zusammen 982 kB. Rechenzeit auf Actions: 3,5–5,5 s je Bild (Vorlagen und Gilden 8–10 s).
+Je Bild 15–29 kB, die 97 Bilder zusammen 2,24 MB. Rechenzeit auf Actions: 3,5–5,5 s je Bild (Vorlagen und Gilden 8–10 s).
 
 **Gesehen und für gut befunden (3.12., Kontaktbögen):** jeder Bau steht frei auf kurzer Wiese, von vorn rechts, die Front im Licht,
 der Schatten nach hinten; oben im Bild ein Streifen Bachböschung und Feldweg (die Karte 300:180 schneidet ihn größtenteils ab).

@@ -1,7 +1,8 @@
 # feat/garten-bilder: the pictures of the library in the page (gbau/gb_bilder.js, GBBILD; rendered by tools/garten/bilder.py). Nothing is
 # asked for before the garden mode starts; with the mode the index arrives once; every entry the index names has a picture that loads at
 # 400 × 300; what should have a picture and has none (GBBILD.fehlt) is what the files say; a gallery as a library would show them
-# (out/garten_bilder/galerie.png – look at it); leaving and starting the mode again asks nothing anew.
+# (out/garten_bilder/galerie.png – look at it); leaving and starting the mode again asks nothing anew. With the frame (?gg=1, the
+# workplace of „Garten gestalten“): the library's cards show the pictures (out/garten_bilder/bibliothek.png).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9071 --serve garten_bilder
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -80,5 +81,34 @@ with lib.browser() as b:
         steps(3)
     except Exception as ex:
         ck('section ran: garten_bilder', False, repr(ex)[:400])
+    # ---- with the frame: the library's cards carry the pictures (the frame starts under test only with ?gg=1) ----
+    try:
+        reqs.clear()
+        lib.boot(pg, port, '?gg=1')
+        E("KERN.scenario('gartenbau').run()")
+        steps(8)
+        pg.wait_for_function('GBBILD.bereit', timeout=30000)
+        pg.wait_for_function('window.GPLAN && GPLAN.ready', timeout=60000)
+        steps(4)
+        time.sleep(1.0)
+        st = J(r"""(() => { const c = [...document.querySelectorAll('.gg-card')], im = c.map(k => k.querySelector('.gg-bild img')).filter(Boolean);
+          return { on: !!(window.GG && GG.on), cards: c.length, imgs: im.length, ours: im.filter(i => /gbau\/bilder\/[a-z]+-[a-z0-9-]+\.jpg$/.test(i.getAttribute('src'))).length }; })()""")
+        # the pictures in view are loaded (the rest lazily, when scrolled to)
+        n = E(r"""async () => { const im = [...document.querySelectorAll('.gg-card .gg-bild img')].filter(i => /gbau\/bilder\//.test(i.src)).slice(0, 8);
+          for (const i of im) { i.loading = 'eager'; if (!i.complete) await new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 8000); }); }
+          return im.filter(i => i.naturalWidth === 400 && i.naturalHeight === 300).length; }""")
+        steps(2)
+        E("GAME.shot()")
+        try:
+            pg.screenshot(path=os.path.join(OUT, 'bibliothek.png'), timeout=60000)
+            print('shot bibliothek', flush=True)
+        except Exception as ex:
+            print('note: no page picture', repr(ex)[:200], flush=True)
+        ck('with the frame: the library\'s cards show the pictures (the first eight loaded at 400 × 300)',
+           st['on'] and st['cards'] >= 6 and st['ours'] >= 6 and n >= 6 and reqs.count('index.json') == 1, json.dumps(st) + f' loaded {n}')
+        E("GBAU.exit()")
+        steps(3)
+    except Exception as ex:
+        ck('section ran: the library with pictures', False, repr(ex)[:400])
     ck.errors(errs)
 ck.done()
