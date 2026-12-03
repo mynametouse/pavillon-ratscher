@@ -207,6 +207,18 @@ export const GGAUFBAU = (() => {
   KERN.on('gbau:modus', d => {
     if (A && d && !d.on) ende(true);
   });
+  // another thing chosen (the mode's own selection, or the frame's): whole again at once – the per-frame check catches what tells nobody
+  const andere = () => {
+    if (!A) return;
+    const sel = wahl();
+    lastSel = sel;
+    if (sel !== ST.id) ende(true);
+  };
+  KERN.on('gbau:auswahl', andere);
+  KERN.on('gg:auswahl', andere);
+  KERN.on('gg:modus', d => {
+    if (A && d && !d.on) ende(true);
+  });
   // ---------------------------------------------------------------- the section of the properties ----------------------------------------------------------------
   const IC =
     '<svg class="gg-aufbau-ic" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2 11.5 8 14l6-2.5M2 8.5 8 11l6-2.5M8 2 2 5l6 2.5L14 5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
