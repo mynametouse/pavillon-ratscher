@@ -538,6 +538,8 @@ export const GGGEIST = (() => {
     root.innerHTML =
       '<svg class="gg-griff-ov" aria-hidden="true"><g data-g="geist"><path class="gg-griff-u"/><path class="gg-griff-f"/><path class="gg-griff-kr"/></g></svg>' +
       '<div class="gg-griff-schild" hidden><div class="gg-griff-name"><b></b><span></span></div><div class="gg-griff-stand"><i aria-hidden="true"></i><span></span></div></div>';
+    // with the lead's frame the bars lie elsewhere (viz3/shell/css/gg_griff.css)
+    if (window.GG && window.GG.on) root.classList.add('gg-griff-rahmen');
     stage.appendChild(root);
     const q = s => root.querySelector(s);
     D = {

@@ -92,4 +92,111 @@ Wird nach dem Browser-Lauf eingetragen.
 
 ## Für den Lead
 
-Folgt unten nach dem ersten grünen Lauf (Haken als Diff, `window`-Namen, Speicher-Schlüssel, Bitten an `GBAU`/`GPLAN`).
+### Haken in gemeinsamen Dateien (alles, was dieser Zweig außerhalb seiner Dateien ändert)
+
+**1. `viz3/src/gbau/gb_3d.js`** – drei vorhandene Funktionen zusätzlich herausgegeben, keine neue Zeile Logik (die Vorschau nimmt die
+Geometrie aus demselben Vorrat wie ein stehendes Teil; wird gleich danach gesetzt, baut `GB3D` nichts neu):
+
+```diff
+@@ -488,6 +488,18 @@ export const GB3D = (() => {
+         }
+       : null;
+   };
+-  return { S, sync, move, info, mat, LIVE, toSite, rotOf };
++  return {
++    S,
++    sync,
++    move,
++    info,
++    mat,
++    LIVE,
++    toSite,
++    rotOf,
++    geos, // garten-griff: the preview (gg/gg_geist.js) takes the geometries of a thing's options from the same store …
++    release, // garten-griff: … and gives them back
++    keyOf, // garten-griff: the store's key of an item
++  };
+ })();
+ window.GB3D = GB3D;
+```
+
+**2. `viz3/src/modules.txt`** – nach `gbau/gb_modus.js`:
+
+```diff
++# feat/garten-griff: touching things on foot and in the Vogelblick (after the mode whose things and plants it sets)
++gg/gg_griff_rein.js         # feat/garten-griff rays and the ground, the preview's place and turn, the adviser about one candidate, staking out, picking, the quick bar – pure (GGGRIFFREIN)
++gg/gg_geist.js              # feat/garten-griff the translucent preview of a catalogue thing, a group or a plant, its outline and label over the picture (GGGEIST)
++gg/gg_griff.js              # feat/garten-griff on foot: the preview at the crosshair, wheel, click, Q, Alt; Vogelblick: it follows the pointer (GGGRIFF)
+```
+
+**3. `viz3/shell/parts.txt`** – nach `css/gartenbau.css`: `css/gg_griff.css`.
+
+**Keine Haken in `game/hud.js` und `game/input.js`** (siehe „Aufbau“). Dafür nutzt das Modul, was `HUD` schon herausgibt:
+`HUD.LOCK` (`on`, `want`, `fail`), `HUD.lockNow()`, `HUD.unlock()`, `HUD.open`, `HUD.invOpen`, `HUD.panelOpen()`.
+
+### Bitten an `GBAU` und `GPLAN` (ein Rückgängig-Schritt je Verschieben)
+
+Das Modul nimmt beide Funktionen, sobald es sie gibt (`GBAU.moveTo`, `GPLAN.moveTo`); bis dahin behilft es sich und es geht schon heute
+mit genau einem Schritt: bei `GBAU` über `setOpt` je Wert und Abräumen der überzähligen Schritte von `GBAU.ui.undo`, bei `GPLAN` über
+`moveHere()` mit für die Dauer des Aufrufs versetzter Figur. Beides ist ein Notbehelf – bitte ersetzen:
+
+```js
+// gbau/gb_modus.js, bei duplicate()/select(), und `moveTo,` in das zurückgegebene Objekt
+// garten-griff: a thing moved and turned in one step (one undo) – dragged in the Vogelblick, set down on foot
+function moveTo(id, x, y, az) {
+  const it = item(id);
+  if (!it) return false;
+  snap();
+  it.x = r1(x);
+  it.y = r1(y);
+  if (Number.isFinite(az)) it.az = ((Math.round(az) % 360) + 360) % 360;
+  changed();
+  return true;
+}
+```
+
+```js
+// gplan/gplan.js, bei moveHere(), und `moveTo,` in api
+// garten-griff: a planned plant moved in one step (one undo); a plant in the ground stays
+function moveTo(i, x, y) {
+  const it = ST.items[i];
+  if (!it || planted(it) || it.sch) return false;
+  snap();
+  it.x = r2(x);
+  it.y = r2(y);
+  changed();
+  renderSel();
+  return true;
+}
+```
+
+### Neue Namen
+
+- `window`: `GGGRIFFREIN`, `GGGEIST`, `GGGRIFF`.
+- Seite: `#gggriff` (Schicht über dem Bild, nur im Modus), `body[data-ggfrei="1"]` solange Alt die Maus freihält.
+- Ereignisse: `gg:gesetzt { art, id, x, y, az }` nach jedem Setzen zu Fuß oder im Vogelblick. Beim Ziehen im Vogelblick sendet das Modul
+  `gbau:zieht { id, x, y, az, ende }` wie der Plan und setzt für die Dauer `GBAU.ui.drag = { id, moved: true, griff: true }`
+  (so folgen Platz-Finder und Maße auch dort).
+- Takte: `gg/gg_griff` (im Modus), `gg/gg_geist` (solange eine Vorschau gezeigt wird).
+- Speicher-Schlüssel: noch keiner (die Schnellleiste bringt `pav-gg-schnell-v1`, Zeile folgt mit Lieferung 3).
+
+### Für den Rahmen `GG` und die Nachbarn
+
+- Das Modul meldet sich über `window.GGQ` an und nimmt dann: `GG.armiert` / `GG.arm(art, id)`, `GG.sel` / `GG.waehle(art, id)`,
+  `GG.hinweis(text)` (reiner Text, ohne Tasten-Auszeichnung), `GG.taste('q', …)` und `GG.taste('r', …)` (beide mit `wenn`: nur wenn
+  etwas gewählt/armiert ist – das R des Rahmens für die Auswahl bleibt sonst frei). Ohne Rahmen hört es selbst auf Q, R, Esc, Entf, Strg+Z.
+  Gruppen nimmt es als `'v:<id>'` oder als bloße Vorlagen-Id.
+- **Alt** hört das Modul immer selbst (`keydown`/`keyup` in der Fangphase am `window`) – der Rahmen darf Alt nicht schlucken.
+- **Mausrad zu Fuß** und **Umschalt+Mausrad im Vogelblick** hält es an, solange etwas armiert ist; sonst bleibt das Rad beim Spiel bzw.
+  bei `ansicht`.
+- Ist der Rahmen an (`GG.on`), bekommt `#gggriff` die Klasse `gg-griff-rahmen` – dann liegt die Hinweiszeile 14 px über dem unteren Rand
+  statt über `#gbbar` (Variable `--gg-griff-b` in `gg_griff.css`).
+- **`applyCam()` je Bild:** das Modul ruft im Takt `applyCam()` (der Bildlauf setzt die Kamera erst nach den Takten; ohne das hinge
+  die Vorschau ein Bild hinter dem Blick und der Umriss schwämme). An `ansicht`: der Flug-Haken in `applyCam` darf nicht je Aufruf
+  weiterzählen (nur nach der Zeit).
+- An `ansicht`: Doppelklick („hier stehen“, „nah heran“) bitte nicht auslösen, solange etwas armiert ist (`GBAU.ui.arm` bzw.
+  `GG.armiert`) – wer zwei Teile schnell nacheinander setzt, klickt doppelt. Ziehen mit der linken Taste gehört der Kamera nur, wenn
+  `pointerdown` bei ihr ankommt: liegt ein Ding unter dem Zeiger, hält `griff` das Ereignis in der Fangphase an.
+- `GGGEIST.zeige(art, id, { x, y, az, lv, text, o, ohne, schild, spanne, rand })` steht allen offen (z. B. dem Ziehen im Plan):
+  `lv` weglassen = die Vorschau fragt selbst (GGZONEN, sonst Berater); `rand: true` = nur Umriss und Schild, nichts in der Szene;
+  `GGGEIST.weg()` blendet aus. `GGGEIST.S` hat `lv`, `text`, `zeile`, `name`, `mass`, `preis`.
