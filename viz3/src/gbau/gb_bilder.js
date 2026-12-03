@@ -1,0 +1,111 @@
+// ===================== feat/garten-bilder: a picture for every entry of the library (GBBILD) =====================
+// The library of the garden workplace shows every thing with a picture rendered from the model itself: tools/garten/bilder.py sets each
+// catalogue entry alone on open grass, frames it and saves viz3/extra/garten-bilder/dist/gbau/bilder/<art>-<id>.jpg (400 × 300) plus
+// index.json { "<art>-<id>": 1 } – what is there.
+//   art: 'bau' (a type of GBKAT.TYPEN), 'vorlage' (GBKAT.VORLAGEN, its id without 'v:'), 'pflanze' (a plant of the planner's database),
+//        'gilde' (a guild), 'bestand' (a building of today by its key: pavillon, garage, werkstatt, holzhaus, bungalow, greenhouse …)
+// Nothing at page load: the index is fetched once when the garden mode starts (event gbau:modus – or the frame calls GBBILD.lade()).
+// Until it is there, and for an entry without a picture, url() gives '' – the library then shows the entry without one.
+//   GBBILD.lade() → Promise<number of pictures>     GBBILD.url(art, id) → 'gbau/bilder/bau-sauna.jpg' | ''
+//   GBBILD.alle() → [{ art, id, name }] everything that should have a picture     GBBILD.fehlt(liste?) → keys without one (tests)
+// Event: gbbild:bereit { n } when the index has arrived; the frame is asked through its queue (window.GGQ) to render again: GG.neu().
+import { KERN } from '../core/kern.js';
+import { GBKAT } from './gb_katalog.js';
+export const GBBILD = (() => {
+  const DIR = 'gbau/bilder/';
+  const ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand'];
+  const KEY_RE = /^(bau|vorlage|pflanze|gilde|bestand)-[a-z0-9]+(-[a-z0-9]+)*$/;
+  const S = { st: 'none', idx: {}, n: 0, p: null };
+  const base = () => window.ASSET_BASE || '';
+  const key = (art, id) => art + '-' + id;
+  // only what the index may hold: known kinds, plain ids, a positive number
+  function lies(j) {
+    const idx = {};
+    if (j && typeof j === 'object' && !Array.isArray(j))
+      for (const [k, v] of Object.entries(j)) if (KEY_RE.test(k) && Number.isInteger(v) && v > 0) idx[k] = v;
+    return idx;
+  }
+  function lade() {
+    if (S.p) return S.p;
+    S.st = 'loading';
+    S.p = Promise.resolve()
+      .then(() => fetch(base() + DIR + 'index.json', { cache: 'no-cache' }))
+      .then(r => (r && r.ok ? r.json() : null))
+      .catch(() => null)
+      .then(j => {
+        S.idx = lies(j);
+        S.n = Object.keys(S.idx).length;
+        S.st = S.n ? 'ok' : 'fail';
+        // nothing came (offline, an old copy of the page): the next start of the mode asks again
+        if (!S.n) S.p = null;
+        try {
+          KERN.emit('gbbild:bereit', { n: S.n });
+          // the frame (gg/gg_rahmen.js) draws its cards again – through its queue, whether it has started yet or not
+          if (S.n)
+            (window.GGQ = window.GGQ || []).push(GG => {
+              if (GG && GG.neu) GG.neu();
+            });
+        } catch (e) {}
+        return S.n;
+      });
+    return S.p;
+  }
+  function url(art, id) {
+    const k = key(art, id);
+    return S.idx[k] ? base() + DIR + k + '.jpg' : '';
+  }
+  // everything that should have a picture: the catalogue's types and ready-made groups, and – once the planner has loaded its data –
+  // every plant and guild; the buildings of today as the planner's site knows them
+  function alle() {
+    const L = [];
+    for (const T of GBKAT.TYPEN) L.push({ art: 'bau', id: T.id, name: T.name });
+    for (const V of GBKAT.VORLAGEN) L.push({ art: 'vorlage', id: V.id, name: V.name });
+    const GP = window.GPLAN,
+      db = GP && GP.data && GP.data.db;
+    if (db && Array.isArray(db.list)) {
+      for (const p of db.list)
+        L.push({ art: 'pflanze', id: p.id, name: p.name + (p.sorte ? ' ‚' + p.sorte + '‘' : '') });
+      for (const g of db.guilds || []) L.push({ art: 'gilde', id: g.id, name: g.name });
+    }
+    try {
+      const seen = new Set();
+      for (const b of GP && GP.site ? GP.site().buildings : [])
+        if (!seen.has(b.key)) {
+          seen.add(b.key);
+          L.push({ art: 'bestand', id: b.key, name: b.name });
+        }
+    } catch (e) {}
+    return L;
+  }
+  // which of them have none (liste: [{ art, id }] or [[art, id]]; default: alle())
+  function fehlt(liste) {
+    const out = [];
+    for (const e of liste || alle()) {
+      const art = Array.isArray(e) ? e[0] : e.art,
+        id = Array.isArray(e) ? e[1] : e.id;
+      if (!S.idx[key(art, id)]) out.push(key(art, id));
+    }
+    return out;
+  }
+  // the garden mode starts: fetch the index (registering only – nothing is fetched before)
+  KERN.on('gbau:modus', e => {
+    if (e && e.on) lade();
+  });
+  return {
+    lade,
+    url,
+    alle,
+    fehlt,
+    key,
+    lies,
+    ARTEN,
+    DIR,
+    get bereit() {
+      return S.st === 'ok';
+    },
+    get stand() {
+      return { st: S.st, n: S.n };
+    },
+  };
+})();
+window.GBBILD = GBBILD;

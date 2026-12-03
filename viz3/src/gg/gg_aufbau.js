@@ -6,8 +6,9 @@
 // 3D: the thing's own meshes are hidden and stand-ins take their place – one mesh per material and phase, built once from the same
 // parts (GB3D.geoOf), in the thing's own group; a change of phase only switches meshes on and off. Nothing exists before the first
 // GBAUFBAU.zeige and nothing is left after the thing is whole again (geometries freed, the per-frame callback off).
-// UI: a section of the frame's properties (GG.eigenschaften.teil, through the queue GGQ); without the frame the same section in a small
-// panel of its own (GGAUFBAU.oeffne(id)). Leaving the selection or the mode shows the thing whole again.
+// UI: a section of the frame's properties (GG.eigenschaften.teil, order 30, through the queue GGQ; GG.neu() after every change of
+// state); without the frame the same section in a small panel of its own (GGAUFBAU.oeffne(id)). Leaving the selection or the mode shows
+// the thing whole again.
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { $, stage } from '../core/head.js';
@@ -23,6 +24,8 @@ export const GGAUFBAU = (() => {
   const ST = { id: 0, n: null, rx: false }; // what is shown: thing, phase (1 … k; null: all), X-ray
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   // ---------------------------------------------------------------- 3D ----------------------------------------------------------------
+  let PAN = null, // without the frame: the section's own panel and the thing it is open for
+    panId = 0;
   let A = null, // the stand-ins of the thing shown: { id, L, group, meshes: [{ mesh, m, ph }], seen: Map(child → visible before) }
     XRAY = null,
     off = null,
@@ -131,9 +134,9 @@ export const GGAUFBAU = (() => {
       on = an();
     if (sel !== lastSel) {
       lastSel = sel;
-      if (sel !== ST.id) return ende(true);
+      if (sel !== ST.id) return weg();
     }
-    if (wasOn && !on) return ende(true);
+    if (wasOn && !on) return weg();
     wasOn = on;
     if (play && ST.n != null) {
       play += dt;
@@ -142,7 +145,7 @@ export const GGAUFBAU = (() => {
         const k = phasenOf(ST.id).length;
         if (ST.n >= k) play = 0;
         else zeige(ST.id, ST.n + 1, ST.rx);
-        frisch();
+        neu();
       }
     }
   }
@@ -165,8 +168,14 @@ export const GGAUFBAU = (() => {
     neu();
     return true;
   }
+  // the selection or the mode was left: whole again, and the panel of its own (where there is no frame) goes too
+  function weg() {
+    if (PAN) PAN.hidden = true;
+    return ST.id ? ende(true) : true;
+  }
   // id: a planned thing; n: 1 … its number of phases (null: all of them); rx: X-ray. All and no X-ray: the thing as it always stands.
-  function zeige(id, n, rx) {
+  // The section follows at once (still: not now – the slider being dragged sets its texts itself)
+  function zeige(id, n, rx, still) {
     const L = GB3D.LIVE.get(id),
       k = phasenOf(id).length;
     if (!L || !k) return false;
@@ -191,10 +200,10 @@ export const GGAUFBAU = (() => {
           ende(false);
         }
       }, 'gg/gg_aufbau');
-    if (neuOffen) neu();
+    if (!still) neu();
     return true;
   }
-  GBAUFBAU.buehne({ zeige, stand: () => ({ id: ST.id, n: ST.n, rx: ST.rx }) });
+  GBAUFBAU.buehne({ zeige: (id, n, rx) => zeige(id, n, rx), stand: () => ({ id: ST.id, n: ST.n, rx: ST.rx }) });
   // a change of the plan (options, undo, another draft) reaches the stand-ins at once, not only with the next frame
   KERN.on('gbau:geaendert', () => {
     if (A)
@@ -205,19 +214,19 @@ export const GGAUFBAU = (() => {
       }
   });
   KERN.on('gbau:modus', d => {
-    if (A && d && !d.on) ende(true);
+    if (d && !d.on) weg();
   });
   // another thing chosen (the mode's own selection, or the frame's): whole again at once – the per-frame check catches what tells nobody
   const andere = () => {
     if (!A) return;
     const sel = wahl();
     lastSel = sel;
-    if (sel !== ST.id) ende(true);
+    if (sel !== ST.id) weg();
   };
   KERN.on('gbau:auswahl', andere);
   KERN.on('gg:auswahl', andere);
   KERN.on('gg:modus', d => {
-    if (A && d && !d.on) ende(true);
+    if (d && !d.on) weg();
   });
   // ---------------------------------------------------------------- the section of the properties ----------------------------------------------------------------
   const IC =
@@ -227,13 +236,13 @@ export const GGAUFBAU = (() => {
     const p = P[n - 1],
       Z = p.kurzzeilen;
     return (
-      `<p class="gg-aufbau-text">${esc(p.text)}</p>` +
+      `<div class="gg-aufbau-text">${esc(p.text)}</div>` +
       (Z.length
-        ? `<ul class="gg-aufbau-teile">${Z.slice(0, 7)
-            .map(z => `<li>${esc(z)}</li>`)
+        ? `<div class="gg-aufbau-teile" role="list">${Z.slice(0, 7)
+            .map(z => `<div role="listitem">${esc(z)}</div>`)
             .join(
               ''
-            )}${Z.length > 7 ? `<li class="mehr">und ${Z.length - 7} weitere – alle in der Zuschnittliste</li>` : ''}</ul>`
+            )}${Z.length > 7 ? `<div role="listitem" class="mehr">und ${Z.length - 7} weitere – alle in der Zuschnittliste</div>` : ''}</div>`
         : '') +
       `<dl class="gg-aufbau-kosten"><dt>Diese Phase</dt><dd>${p.kosten.alles ? 'etwa ' + eur(p.kosten.alles) : 'nichts zu kaufen'}${p.kosten.alles && p.kosten.eigen < p.kosten.alles ? `<small>${eur(p.kosten.eigen)} mit eigenem Holz</small>` : ''}</dd>` +
       `<dt>Bis hierher</dt><dd>${eur(p.bis.alles)}${p.bis.eigen < p.bis.alles ? `<small>${eur(p.bis.eigen)} mit eigenem Holz</small>` : ''}</dd></dl>`
@@ -265,25 +274,21 @@ export const GGAUFBAU = (() => {
       `<button type="button" class="gg-btn" data-aufbau="liste" title="Aufbau in Phasen und Zuschnittliste – zum Drucken oder als PDF">Zuschnittliste</button></div></div>`
     );
   }
-  // what changes with the phase, set into the section that stands (a slider being dragged keeps its element)
+  // while the slider is dragged: what changes with the phase, set into the section that stands (the frame does not render the
+  // properties anew while a slider is held – the element under the finger stays)
   function frisch() {
-    const el = document.querySelector('.gg-aufbau.on');
-    if (!el || +el.dataset.id !== ST.id) return;
     const P = phasenOf(ST.id);
     if (!P.length) return;
-    const n = ST.n == null ? P.length : ST.n,
-      q = s => el.querySelector(s),
-      r = q('[data-aufbau="n"]');
-    if (r && +r.value !== n) r.value = n;
-    q('.gg-aufbau-name').innerHTML = kopf(P, n);
-    q('.gg-aufbau-marken').innerHTML = marken(P, n);
-    q('.gg-aufbau-info').innerHTML = info(P, n);
-    const x = q('[data-aufbau="rx"]');
-    x.classList.toggle('on', ST.rx);
-    x.setAttribute('aria-pressed', ST.rx ? 'true' : 'false');
-    const s = q('[data-aufbau="spiel"]');
-    s.textContent = play ? 'Halt' : 'Abspielen';
-    s.setAttribute('aria-pressed', play ? 'true' : 'false');
+    const n = ST.n == null ? P.length : ST.n;
+    for (const el of document.querySelectorAll('.gg-aufbau.on')) {
+      if (+el.dataset.id !== ST.id) continue;
+      const q = s => el.querySelector(s),
+        r = q('[data-aufbau="n"]');
+      if (r && +r.value !== n) r.value = n;
+      q('.gg-aufbau-name').innerHTML = kopf(P, n);
+      q('.gg-aufbau-marken').innerHTML = marken(P, n);
+      q('.gg-aufbau-info').innerHTML = info(P, n);
+    }
   }
   function drucke(id) {
     const L = GB3D.LIVE.get(id);
@@ -314,19 +319,32 @@ export const GGAUFBAU = (() => {
       play = play ? 0 : 0.001;
       if (play && n >= phasenOf(id).length) zeige(id, 1, ST.rx);
     }
+    neu();
+    // a key pressed the button: the section is drawn anew – the focus goes to the same button there
+    const fo = document.activeElement === t && t.dataset.aufbau !== 'zu' && t.dataset.aufbau !== 'liste';
+    if (fo) {
+      const sel = `.gg-aufbau[data-id="${id}"] [data-aufbau="${k === 'auf' ? '+' : k}"]${k === 'p' ? `[data-n="${t.dataset.n}"]` : ''}`;
+      requestAnimationFrame(() => {
+        const b = document.querySelector(sel);
+        if (b && document.activeElement !== b) b.focus();
+      });
+    }
+    return true;
+  }
+  // the slider: live while it is dragged (input), eingabe when it is let go (change) – both show the phase at once
+  function live(target, id) {
+    if (!target || !target.dataset || target.dataset.aufbau !== 'n') return false;
+    play = 0;
+    zeige(id, +target.value, ST.rx, true);
     frisch();
     return true;
   }
   function eingabe(target, id) {
-    if (!target || !target.dataset || target.dataset.aufbau !== 'n') return false;
-    play = 0;
-    zeige(id, +target.value, ST.rx);
-    frisch();
+    if (!live(target, id)) return false;
+    neu();
     return true;
   }
   // ---------------------------------------------------------------- the frame, or a panel of its own ----------------------------------------------------------------
-  let PAN = null,
-    panId = 0;
   function neu() {
     const G = window.GG;
     if (G && G.on && G.neu) G.neu();
@@ -356,7 +374,8 @@ export const GGAUFBAU = (() => {
         if (e.target.closest('[data-aufbau="x"]')) return schliesse();
         klick(e.target, panId);
       });
-      PAN.addEventListener('input', e => eingabe(e.target, panId));
+      PAN.addEventListener('input', e => live(e.target, panId));
+      PAN.addEventListener('change', e => eingabe(e.target, panId));
       PAN.addEventListener('keydown', e => {
         if (e.target.tagName === 'INPUT') e.stopPropagation();
       });
@@ -375,13 +394,14 @@ export const GGAUFBAU = (() => {
     if (!GG || !GG.eigenschaften || !GG.eigenschaften.teil) return;
     GG.eigenschaften.teil({
       id: 'aufbau',
-      order: 70,
+      order: 30,
       fuer: sel => !!sel && sel.art === 'bau' && phasenOf(sel.id).length > 0,
       html: sel => html(sel.id),
       klick: (target, sel) => klick(target, sel.id),
       eingabe: (target, sel) => eingabe(target, sel.id),
+      live: (target, sel) => live(target, sel.id),
     });
   });
-  return { S, zeige, ende: () => ende(true), html, klick, eingabe, drucke, oeffne, schliesse, durch };
+  return { S, zeige, ende: () => ende(true), html, klick, eingabe, live, drucke, oeffne, schliesse, durch };
 })();
 window.GGAUFBAU = GGAUFBAU;

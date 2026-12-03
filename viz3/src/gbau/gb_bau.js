@@ -368,7 +368,8 @@ export const GBBAU = (() => {
     let cladArea = 0,
       glassArea = 0;
     const postLen = [];
-    K.phase(3, { glas: 6, fassV: 6, fassH: 6, schal: 6 }); // garten-aufbau: frame; panes and cladding later
+    // garten-aufbau: the frame; panes and cladding come later, the floor's strips under the sills belong to the floor
+    K.phase(3, { glas: 6, fassV: 6, fassH: 6, schal: 6, boden: 2, platte: 2, Boden: 2 });
     for (const k of ['v', 'h', 'l', 'r']) {
       const Wl = WALLS[k],
         ops = OPS[k],
@@ -383,6 +384,11 @@ export const GBBAU = (() => {
         [door].filter(() => k === 'v')
       ))
         wb('holz', Wl, p, q, CL, T, zf, zf + F, Wl.run);
+      // garten-aufbau: the floor runs on under the sills – they used to float 27 mm above the joists
+      for (const [p, q] of gaps(i0, i1, k === 'v' ? [door] : [])) {
+        wb(stone ? 'platte' : 'boden', Wl, p, q, CL, T, zs + 0.1, zf, Wl.run, { cast: false });
+        K.fl('Boden', stone ? 'Bodenplatten (Naturstein)' : 'Dielen 27 mm', (q - p) * F);
+      }
       wb('holz', Wl, i0, i1, CL, T, zt - F, zt, Wl.run);
       K.holz('Wände', 'Schwelle und Rähm', [7, 7], i1 - i0, 2);
       // posts: ends, beside the openings, and no field wider than 0.9 m (0.75 m under glass)
@@ -460,6 +466,8 @@ export const GBBAU = (() => {
           if (o.wand === 'block') {
             K.box(fass, ...bx(x, x + sx * 0.07), ...bx(y - sy * 0.045, y), zs + 0.02, zt, 'x');
             K.box(fass, ...bx(x - sx * 0.045, x), ...bx(y, y + sy * 0.07), zs + 0.02, zt, 'y');
+            // garten-aufbau: the planks run on 7 cm past the corner – those ends are plank too
+            cladArea += 2 * 0.07 * (zt - zs - 0.02);
           } else {
             K.box('trim', ...bx(x - sx * 0.09, x + sx * 0.013), ...bx(y, y + sy * 0.013), zs + 0.02, zt, 'z', {
               cast: false,
@@ -678,6 +686,12 @@ export const GBBAU = (() => {
           }
       }
     }
+    // garten-aufbau: the gables' boards – and the side walls' wedges under a mono-pitch roof, of boards or of glass – belong to the
+    // list too: the cladding's row was written before them
+    K.phase(6);
+    if (!glasW)
+      K.fl('Wände', GBKAT.nameOf(GBKAT.WAENDE, o.wand), (sattel ? 2 * R.half * R.half * tan : o.d * rise) * 1.08);
+    else if (!sattel) glassArea += (o.d - 2 * T) * (o.d - T) * tan;
     if (glassArea > 0) K.fl('Glas', glasW ? 'Verglasung der Wände (ESG 4 mm)' : 'Fensterglas', glassArea);
     // ---- step, or the porch ----
     if (ver > 0) {
@@ -695,6 +709,13 @@ export const GBBAU = (() => {
       K.holz('Veranda', 'Pfosten', [9, 9], zt - zf - 0.12, px.length);
       K.box('holz', -hw, hw, hd + ver - 0.105, hd + ver - 0.015, zt - 0.12, zt, 'x');
       K.holz('Veranda', 'Rähm', [9, 12], o.w, 1);
+      // garten-aufbau: under a saddle roof the eaves run on over the porch – a purlin on each side, hung between the house wall and
+      // the porch's plate, carries the rafters' feet there (they used to hang in the air)
+      if (sattel) {
+        for (const x of [-hw + 0.06, hw - 0.06])
+          K.box('holz', x - 0.045, x + 0.045, hd - CL, hd + ver - 0.105, zt - 0.12, zt, 'y');
+        K.holz('Veranda', 'Fußpfette', [9, 12], ver - 0.105 + CL, 2);
+      }
       K.phase(7); // garten-aufbau: railings and the step
       // railings at both sides, the front stays open
       for (const s of [-1, 1]) {
@@ -744,16 +765,18 @@ export const GBBAU = (() => {
         for (const x of px)
           for (const s of [-1, 1]) {
             if (x + s * 0.6 < -hw - 0.2 || x + s * 0.6 > hw + 0.2) continue;
+            // garten-aufbau: a timber of 7 × 7 cm at 45°, cut plumb at the post and level under the beam (it was 5.3 cm thin, its
+            // ends cut level in the air)
             K.prism('holz', 'y', y - 0.035, y + 0.035, [
               [x + s * ps * 0.5, zt - 0.14 - 0.55],
-              [x + s * (ps * 0.5 + 0.07), zt - 0.14 - 0.55],
               [x + s * (ps * 0.5 + 0.55), zt - 0.14],
-              [x + s * (ps * 0.5 + 0.48), zt - 0.14],
+              [x + s * (ps * 0.5 + 0.55 - 0.07 * Math.SQRT2), zt - 0.14],
+              [x + s * ps * 0.5, zt - 0.14 - 0.55 + 0.07 * Math.SQRT2],
             ]);
           }
     }
     K.holz('Tragwerk', 'Pfette', [8, 14], o.w + 0.5, 2);
-    if (!o.latten) K.holz('Tragwerk', 'Kopfband', [7, 7], 0.75, px.length * 4 - 4);
+    if (!o.latten) K.holz('Tragwerk', 'Kopfband', [7, 7], 0.55 * Math.SQRT2, px.length * 4 - 4); // garten-aufbau: its long edge
     let RF = null,
       R = null;
     if (o.dach === 'pergola') {
@@ -788,7 +811,7 @@ export const GBBAU = (() => {
       RF = roof(K, R, o);
     }
     if (o.latten) {
-      K.phase(6, { holz: 7 }); // garten-aufbau: slatted walls; the bearers on the ground come last
+      K.phase(6, { holz: 7, Boden: 7 }); // garten-aufbau: slatted walls; the bearers on the ground come last
       // slatted walls at the back and both sides, the floor of slats on bearers
       const zt = zE - 0.16;
       for (let z = 0.16; z < zt; z += 0.14) {
@@ -805,6 +828,8 @@ export const GBBAU = (() => {
       for (const s of [-1, 1]) K.col(s * hw - 0.03, s * hw + 0.03, -hd, hd, 0, zt);
       for (const y of spread(-hd + 0.12, hd - 0.12, 0.45))
         K.box('holz', -hw + 0.03, hw - 0.03, y - 0.04, y + 0.04, 0.02, 0.1, 'x');
+      // garten-aufbau: the bearers under the stack are timber to saw too – they were missing in the list
+      K.holz('Boden', 'Lagerholz', [8, 8], o.w - 0.06, spread(-hd + 0.12, hd - 0.12, 0.45).length);
     } else if (o.dach !== 'pergola') {
       K.phase(7); // garten-aufbau: the gravel floor after the roof
       K.box('kies', -hw + 0.02, hw - 0.02, -hd + 0.02, hd - 0.02, 0, 0.035, 'x', { cast: false });
