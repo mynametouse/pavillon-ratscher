@@ -166,10 +166,12 @@ DOM: `#ggzonen` (Legende), Klassen `gg-zonen-…`; ein `<canvas class="gg-zonen-
 **Rahmen `GG`** (Vertrag `docs/features/garten-gestalten.md` auf `feat/garten-rahmen`, V20l): angemeldet über `window.GGQ`:
 `GG.werkzeug({ id: 'zonen', name: 'Platz-Finder', order: 30, an, schalte })` – der Schalter steht dann in `#ggwerk`, in allen drei
 Ansichten. Gelesen werden `GG.on`, `GG.armiert` (`art: 'bau'`), `GG.sel` (`art: 'bau'`), gerufen `GG.neu()` nach dem Schalten. Mit
-Rahmen zeigt die Legende keinen eigenen Schalter und sitzt unter der Leiste rechts (`body[data-gg="1"] .gg-zonen-leg{right:12px;
-top:72px}`), neben den Eigenschaften, solange sie zu sehen sind (`body[data-gg="1"]:not([data-ggsel=""])`: `right:336px`). Ohne
-Rahmen (`?gartenalt=1`, alte Tests): oben links, mit Schalter. **Mit dem Rahmen im Browser noch nicht geprüft** – er war beim Bauen
-noch nicht in `src`.
+Rahmen zeigt die Legende keinen eigenen Schalter und steht als kleine Spalte **unten rechts im Bild** (`right:12px`, neben den
+Eigenschaften `right:336px`, höchstens 150 bzw. 130 px breit) – oben unter der Leiste stand sie zuerst wie im Entwurfsbild, deckte
+dort aber die Meldungen (`.toast`, Actions-Bild `b_gg_plan_gewaehlt.png`). Ohne Rahmen (`?gartenalt=1`, alte Tests): oben links, mit
+Schalter. Im Rahmen geprüft: `garten_zonen_gg` 10/10 auf Actions (Lauf 47135755040, noch mit der Legende oben).
+**Beobachtet im Rahmen (deine Dateien):** der Chip „Platz-Finder“ in `#ggwerk` überdeckt den rechten Rand der Quellenzeile `#geoattr`
+(beide unten links/mittig über dem Hebel, Bild `b_gg_plan_gewaehlt.png`, Actions).
 
 **Ereignisse:** gehört werden `gbau:geaendert` (der Plan hat sich geändert) und `gbau:zieht { id, x, y, az, ende }` (auch für Ziehen, das
 nicht über `GBAU.ui.drag` läuft – Vogelblick); `GBAU.ui.arm`, `.drag`, `.sel` und `P.mode` liest der Takt je Bild.

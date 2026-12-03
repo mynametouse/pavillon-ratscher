@@ -1,5 +1,5 @@
 # feat/garten-zonen: the place finder inside the frame GG (`?gg`, gg/gg_rahmen.js): its switch in the row of tools over the lever, a card of
-# the library arms a thing → the field, the legend under the bar on the right (beside the properties while they show), a thing set and
+# the library arms a thing → the field, the legend at the bottom right (beside the properties while they show), a thing set and
 # chosen → its field without itself; the switch off and on by a click; the Vogelblick; „Beenden“ in the bar → nothing left.
 # Clicks go through the elements (JS), not Playwright's waits for a stable element: on Actions the page sometimes paints late. Pictures
 # in out/garten_zonen_gg/.
@@ -81,10 +81,10 @@ with lib.browser() as b:
         leg = J("(() => { const e = document.getElementById('ggzonen'); return { text: e ? e.textContent : '', sw: e ? e.querySelectorAll('[data-zonen=schalter]').length : -1 }; })()")
         ck('a card arms the sauna: its field in the plan, complete after a few frames',
            z['sichtbar'] and z['typ'] == 'sauna' and z['grund'] == 'arm' and z['fertig'] and z['bild'] and E("GG.ansichtNow()") == 'plan', json.dumps([z['typ'], z['grund'], n]))
-        top, bib, eig, hebel = box('#ggtop'), box('#ggbib'), box('#ggeig'), box('#gghebel')
-        ck('the legend: under the bar on the right, meeting neither library nor lever; no switch of its own (the frame has it)',
-           lg and top and lg[1] >= top[3] and lg[2] <= 1281 and lg[2] > 900 and not meet(lg, bib) and not meet(lg, hebel) and leg['sw'] == 0 and 'hier passt es' in leg['text'],
-           json.dumps([lg, top, bib, hebel, leg], ensure_ascii=False))
+        top, bib, eig, hebel, werk, hin = box('#ggtop'), box('#ggbib'), box('#ggeig'), box('#gghebel'), box('#ggwerk'), box('#gghin')
+        ck('the legend: a small column at the bottom right, meeting none of bar, library, lever, tools and hint; no switch of its own (the frame has it)',
+           lg and lg[2] <= 1281 and lg[2] > 1200 and lg[3] > 700 and lg[2] - lg[0] <= 151 and not any(meet(lg, q) for q in (top, bib, hebel, werk, hin))
+           and leg['sw'] == 0 and 'hier passt es' in leg['text'], json.dumps([lg, top, bib, hebel, werk, hin, leg], ensure_ascii=False))
         page_shot('a_gg_plan_sauna')
 
         # ---- set it where it fits (a click in the plan), chosen: the properties show, the legend moves beside them
@@ -104,7 +104,9 @@ with lib.browser() as b:
         ck('set by a click where it fits (the label at the pointer said so); chosen: the field for it, without itself',
            zeiger == 'hier passt es' and len(it) == 1 and it[0][1] == 'sauna' and z['grund'] == 'wahl' and z['ohne'] == it[0][0]
            and J(f"GBZONEN.stufe(GGZONEN.feld, {g[0]}, {g[1]})")['lv'] == 1, json.dumps([zeiger, it, z['grund'], z['ohne']], ensure_ascii=False))
-        ck('the properties show: the legend beside them, not under them', eig and lg and not meet(lg, eig) and lg[2] <= eig[0] + 1, json.dumps([lg, eig]))
+        hebel, werk, hin = box('#gghebel'), box('#ggwerk'), box('#gghin')
+        ck('the properties show: the legend beside them, still clear of lever, tools and hint',
+           eig and lg and not meet(lg, eig) and lg[2] <= eig[0] + 1 and not any(meet(lg, q) for q in (hebel, werk, hin)), json.dumps([lg, eig, hebel, werk, hin]))
         page_shot('b_gg_plan_gewaehlt')
 
         # ---- the switch in the row of tools: off – nothing for the thing merely chosen; on again

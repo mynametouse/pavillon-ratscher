@@ -123,6 +123,8 @@ with lib.browser() as b:
         # animation frames first (the plan frames the garden in one) – the camera must not move between measuring and the mouse
         for _ in range(3):
             E("Promise.race([new Promise(r => requestAnimationFrame(() => r())), new Promise(r => setTimeout(r, 400))])")
+        # the plan's framing of the garden, which GBAU.view('plan') leaves to an animation frame: done now, so the camera stays put
+        E("GPLAN.frameGarden && GPLAN.frameGarden()")
         steps(2)
         pts = J("""(() => { const S = GPLAN.site(), g = S.boundary, F = GGZONEN.feld; let west = null;
           for (let i = 0; i < g.length; i++) { const p = g[i], q = g[(i + 1) % g.length], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], L = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -149,6 +151,9 @@ with lib.browser() as b:
         # the reason at the pointer (a real mouse over the plan): what the label says, where the module found the ground under the
         # mouse, and what the adviser says there
         def maus(q, soll):
+            # where the picture has the place right now (the plan frames the garden in an animation frame of its own – it may come late)
+            E("GAME.shot()")
+            q = J(f"({PIX})({soll[0]}, {soll[1]})")
             pg.mouse.move(q['page'][0], q['page'][1])
             steps(2)
             z = Z()
