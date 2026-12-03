@@ -1011,7 +1011,8 @@ export const GGGRIFF = (() => {
     const walk = zuFuss();
     if (walk ? !(HUD.LOCK.on || e.target === cv) : !(P.mode === 'orbit' && e.shiftKey && e.target === cv)) return;
     e.preventDefault();
-    e.stopPropagation();
+    // (the views' own wheel listens at the window too: it must not zoom while the wheel turns the preview)
+    e.stopImmediatePropagation();
     // one notch of a wheel is one step; a touch pad's many small moves add up
     const dl =
         (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) *

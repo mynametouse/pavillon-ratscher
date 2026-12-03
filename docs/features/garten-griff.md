@@ -6,11 +6,19 @@ Falko, 3.12.2026: Dinge und Pflanzen setzen „sowohl beim Begehen als auch bei 
 
 ## Stand
 
+Stand 3.12.2026 abends (Falko hört für heute auf; Zweig `feat/garten-griff`, gebaut gegen `kern/garten` = V20m-Kandidat).
+
 | Lieferung | Inhalt | Stand |
 |---|---|---|
-| 1 | Vorschau (Bau, Vorlage, Fläche, Hecke, Pflanze) und Setzen zu Fuß; im Vogelblick folgt das Gewählte dem Zeiger, Klick setzt | gebaut, siehe „Getestet“ |
-| 2 | Vogelblick: Klick wählt, Ziehen verschiebt, Ring dreht, Zeiger zeigt, was genommen würde | gebaut, siehe „Getestet“ |
-| 3 | Schnellleiste 1–8, E fasst Vorhandenes an, Abstecken von Flächen, Hecken, Zäunen, Wegen; mit dem Rahmen `GG` (V20l) | gebaut, siehe „Getestet“ |
+| 1 | Vorschau (Bau, Vorlage, Fläche, Hecke, Pflanze, Gilde) und Setzen zu Fuß; im Vogelblick folgt das Gewählte dem Zeiger, Klick setzt | **fertig**, grün auf Actions (Lauf 47135330360, `a350cdb32`, auf V20l) |
+| 2 | Vogelblick: Klick wählt, Ziehen verschiebt, Ring dreht, Zeiger zeigt, was genommen würde | **fertig**, grün (derselbe Lauf) |
+| 3 | Schnellleiste 1–8, E fasst Vorhandenes an, Abstecken von Flächen, Hecken, Zäunen, Wegen; mit dem Rahmen `GG` | **fertig bis auf eine Prüfung**: `garten_griff` 74/75 (ein Heckenstück bekam `az` 90,00001 – seither in ganzen Grad, Unit-Test grün, Browser noch nicht), `garten_griff_gg` 17/17 |
+| V20m | Einrasten über `GGMASSE`, `GBAU.setze`, Vorrang für Maßband und Kameraflug (`7172b1ed5`, `4a3081fc3`) | **halb**: gebaut, `tools/check.sh` grün, Actions-Lauf 47140112211 lief beim Schluss noch; danach (nur lokal geprüft: Format, Lint) das Rad hält den Zoom von `ansicht` an (`stopImmediatePropagation`) – WIP-Commit, ungetestet im Browser |
+
+**Nächster Schritt:** Ergebnis von Lauf 47140112211 ansehen (`gh run view 47140112211 -R mynametouse/pavillon-ratscher`, Bilder
+`gh run download … -n out`), Fehler beheben, dann ein Lauf auf dem WIP-Stand (Rad/Zoom mit `ansicht`; Einrasten im Vogelblick prüfen:
+ein Test, der eine Laube neben eine andere zieht und die Hilfslinien von `GGMASSE.linien` sieht). Offen bleiben: eigene Vorschau für
+Gilden und Möbel (`moebel`), eine getragene Pflanze ausblenden (bräuchte einen Haken in `gplan/gplan_3d.js`), `GPLAN.moveTo`.
 
 ## Bedienen
 
