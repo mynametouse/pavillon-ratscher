@@ -474,6 +474,36 @@ export const GB3D = (() => {
     for (const k of L.doors) if (DOORS[k]) DOORS[k].group.visible = false;
     markDirty();
   }
+  // garten-ansicht: before | after – everything planned leaves the picture and the walker's way (v false: groups hidden, door leaves
+  // taken off, the lawn back, colliders and floors emptied) and comes back as it was (v true); nothing is built anew. Without v: is it shown?
+  let hidden = false;
+  function sichtbar(v) {
+    if (v === undefined || !v === hidden) return !hidden;
+    hidden = !v;
+    for (const L of LIVE.values()) {
+      L.group.visible = !hidden;
+      bare(L, !hidden);
+      if (hidden) dropDoors(L);
+      else makeDoors(L);
+    }
+    if (hidden) {
+      for (const i of MC_) {
+        const e = COL[i];
+        e[0] = e[1] = e[2] = e[3] = 0;
+        e[5] = e[4] - 1;
+        e[9] = null;
+      }
+      for (const i of MW_) {
+        const e = WALK[i];
+        e[0] = e[1] = e[2] = e[3] = 0;
+        e[4] = -50;
+        e[9] = null;
+      }
+      rebuildGrids();
+    } else setCols();
+    markDirty(true);
+    return !hidden;
+  }
   const info = id => {
     const L = LIVE.get(id);
     return L
@@ -498,6 +528,7 @@ export const GB3D = (() => {
     toSite,
     rotOf,
     geoOf, // garten-aufbau: the geometry of one part in the group's frame – gg/gg_aufbau.js builds a thing's phases from it
+    sichtbar, // garten-ansicht
   };
 })();
 window.GB3D = GB3D;
