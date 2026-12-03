@@ -62,8 +62,8 @@ Schritt in die nächste Phase mit Platz.
   geteilten durchscheinenden Material (Deckkraft 0,17, ohne Schatten) – das Gerüst zeigt sich; geht mit jeder Phase.
 - **Türflügel** hängen erst ab der Phase „Fassade“ (`DOORS[k].group.visible`).
 - **Andere Optionen**, während eine Phase gezeigt wird: die Stellvertreter werden neu gebaut, die Phase bleibt, soweit es sie noch gibt.
-- **Gemessen** (Actions, Laube mit Veranda, SwiftShader): einmal bauen 7,8–21 ms, 27 Meshes statt 19, 5 456 Dreiecke; ein Phasenwechsel
-  0,01–0,2 ms; kein neues Shader-Programm (187 → 187 um das Röntgenbild).
+- **Gemessen** (Actions, Laube mit Veranda, SwiftShader, Lauf 47128643185): einmal bauen 10–22 ms, 27 Meshes statt 19, 5 540 Dreiecke;
+  ein Phasenwechsel 0,01–0,2 ms; kein neues Shader-Programm (191 → 191 über den ganzen Test, auch mit Röntgen).
 
 ## Bedienen
 
@@ -186,7 +186,11 @@ Noch offen (nicht im Auftrag, nur notiert):
   **Der Abschnitt mit echter Maus**: Knopf, ▶, der Regler **gezogen und gehalten** (Phase folgt, Element bleibt) und losgelassen (neu
   gezeichnet), Marke, Röntgen, Abspielen, „Zuschnittliste“ (Fenster, `z_blatt.png`), „Fertig“; dann `GG.stop()` und das eigene Fenster.
   Seitenbilder (`u1`, `u3`, `u7`, `v1`) über `lib.page_shot` – nie Bedingung einer Prüfung.
-- CI: Lauf 47104809009 (Stand 866d654ce, ohne Rahmen): 19/19. Der Lauf zum Stand dieser Fassung steht im Bericht an den Lead.
+- CI: Lauf 47104809009 (866d654ce, ohne Rahmen): 19/19. **Lauf 47128643185 (eea835003, im Rahmen): smoke grün, `garten_aufbau`
+  20/20 in 951 s**, alle Seitenbilder kamen. Angesehen: jede Phase sieht aus wie die Baustelle in diesem Stand (nur Fundamente; Boden
+  bis an die Außenkante, Veranda noch offen; Gerüst mit Verandapfosten, Rähm und Fußpfetten; Sparren auf den Fußpfetten; …), der
+  Abschnitt im Rahmen und das eigene Fenster, das Blatt. Danach nur noch: Kamera der Pergola (stand hinter Bäumen) und die Kostenspalte
+  des Blatts (lief rechts über) – Lauf dazu im Bericht an den Lead.
 
 ## Für den Lead
 

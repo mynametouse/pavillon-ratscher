@@ -703,7 +703,7 @@ export const GBAUFBAU = (() => {
     let h = '';
     if (P.length) {
       h +=
-        '<h2>Aufbau in Phasen</h2><table class="ph"><colgroup><col style="width:4%"><col style="width:13%"><col style="width:41%"><col style="width:28%"><col style="width:14%"></colgroup><tr><th>Nr.</th><th>Phase</th><th>Was getan wird</th><th>Teile</th><th>Kosten grob<br>gekauft / eigenes Holz</th></tr>';
+        '<h2>Aufbau in Phasen</h2><table class="ph"><colgroup><col style="width:4%"><col style="width:13%"><col style="width:38%"><col style="width:28%"><col style="width:17%"></colgroup><tr><th>Nr.</th><th>Phase</th><th>Was getan wird</th><th>Teile</th><th>Kosten grob<br>gekauft / eigenes Holz</th></tr>';
       for (const p of P)
         h += `<tr><td>${p.n}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.text)}</td><td>${p.zeilen.map(esc).join('<br>') || '–'}</td><td class="r">${p.kosten.alles} € / ${p.kosten.eigen} €<br><small>bis hierher ${p.bis.alles} € / ${p.bis.eigen} €</small></td></tr>`;
       h += '</table>';
@@ -730,7 +730,7 @@ export const GBAUFBAU = (() => {
         '</table>';
     return `<!doctype html><html lang="de"><meta charset="utf-8"><title>Aufbau und Zuschnitt – ${esc(B.facts.name)}</title><style>
 body{font:13px/1.45 system-ui,sans-serif;color:#222;margin:18px;max-width:900px}h1{font-size:19px;margin:0 0 2px}h2{font-size:15px;margin:18px 0 6px}h3{font-size:13.5px;margin:12px 0 4px}h3 small{font-weight:400;color:#555}
-p{margin:2px 0 8px;color:#444}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 7px;text-align:left;vertical-align:top;font-size:12px}th{background:#eee}table.ph{table-layout:fixed}table.ph td{overflow-wrap:anywhere}
+p{margin:2px 0 8px;color:#444}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 7px;text-align:left;vertical-align:top;font-size:12px}th{background:#eee}table.ph{table-layout:fixed}table.ph td{overflow-wrap:anywhere}table.ph .r{white-space:normal}
 table.s{width:auto;min-width:420px;margin-bottom:6px}.r{text-align:right;white-space:nowrap}small{color:#555}.g{break-inside:avoid}svg{display:block;max-width:100%;height:auto;margin:4px 0 10px}
 .st{fill:#f4e6c8;stroke:#222;stroke-width:1}.re{fill:url(#h);stroke:#999;stroke-width:1;stroke-dasharray:3 2}.l{font:11px system-ui,sans-serif;fill:#222}.m{font:11.5px system-ui,sans-serif;fill:#444}
 button{font:600 13px system-ui;padding:8px 14px;margin:0 0 12px}@media print{button{display:none}body{margin:8mm}}

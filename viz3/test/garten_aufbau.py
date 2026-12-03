@@ -202,10 +202,11 @@ with lib.browser() as b:
         gw = E("GBAU.add('gewaechshaus', 11, -24, {})")
         pe = E("GBAU.add('pergola', -9, -31, {})")
         steps(6)
-        for i, nm, ns in ((gw, 'g', (3, 4, 5, 6)), (pe, 'p', (1, 2, 3, 4))):
+        # the pergola (front to the south, az 270) seen from the east-south-east like the arbour – from its front trees stand before it
+        for i, nm, ns, dz in ((gw, 'g', (3, 4, 5, 6), 38), (pe, 'p', (1, 2, 3, 4), -58)):
             E(f"GBAU.select({i}); GBAU.view('3d')")
             steps(6)
-            look(i, daz=38, el=22)
+            look(i, daz=dz, el=24)
             nms = J(f"GBAUFBAU.phasenVon(GB3D.LIVE.get({i}).B).map(p => p.id)")
             for n in ns:
                 E(f"GBAUFBAU.zeige({i}, {n})")
