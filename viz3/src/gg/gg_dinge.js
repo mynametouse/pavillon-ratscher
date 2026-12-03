@@ -265,15 +265,9 @@ export const GGDINGE = (() => {
     if (SMAT.has(key)) return SMAT.get(key);
     const side = st.zwei ? THREE.DoubleSide : THREE.FrontSide;
     let m;
-    if (art === 'an')
-      m = new THREE.MeshStandardMaterial({
-        color: st.c,
-        emissive: st.glow,
-        emissiveIntensity: 2.4,
-        roughness: 1,
-        side,
-      });
-    else if (art === 'gl') m = plain({ color: st.c, roughness: 0.6, side });
+    // flames: plain, seen from both sides, always glowing (the program of the garden's curtains); embers and bulbs: dark until lit
+    if (art === 'an') m = plain({ color: st.c, emissive: st.glow, emissiveIntensity: 2.4, roughness: 1, side });
+    else if (art === 'gl') m = plain({ color: st.c, roughness: 0.6, emissiveIntensity: 0, side });
     else if (art === 'pal') m = st.zwei ? PAL.M.double : PAL.M.front;
     else if (st.mat) m = (FOTO[st.mat] || (() => MAT.kvh))();
     else if (st.bild) m = plain({ map: bild(st.bild), roughness: st.r ?? 0.9, side });

@@ -105,6 +105,11 @@ with lib.browser() as b:
         if ONLY:
             data = [d for d in data if d['id'] in ONLY]
         tiles, res = 0, {}
+        # what decides a material's shader program apart from the lights (their number changes with where the camera is, and then every
+        # program is made anew – counting programs alone says little): kept per thing, compared with the scene's materials at the end
+        E("""GM.sigOf = mt => [mt.type, !!mt.map, !!mt.normalMap, !!mt.roughnessMap, !!mt.metalnessMap, !!mt.aoMap, !!mt.emissiveMap, !!mt.alphaMap, !!mt.transparent, mt.alphaTest > 0,
+          !!mt.vertexColors, mt.side, JSON.stringify(mt.userData.svDim || null), JSON.stringify(mt.userData.grime || null), !!mt.userData.svPatched, !!mt.flatShading, !!mt.bumpMap, !!mt.lightMap].join('|');
+          GM.sigs = {}; GM.keep = id => { const s = GM.sigs[id] = GM.sigs[id] || {}; GM.cur().traverse(m => { if (m.isMesh) for (const mt of [].concat(m.material)) s[GM.sigOf(mt)] = (mt.name || mt.type) + (mt.map ? ' map' : '') + (mt.normalMap ? ' nrm' : '') + (mt.transparent ? ' transp' : '') + (mt.alphaTest ? ' cut' : '') + (mt.side === 2 ? ' double' : '') + (mt.vertexColors ? ' vcol' : '') + (mt.userData.svPatched ? '' : ' unpatched') + (mt.userData.svDim ? ' dim' : ''); }); }; 0""")
         t0 = time.time()
         for d in data:
             i = d['id']
@@ -130,6 +135,7 @@ with lib.browser() as b:
                 raw = E(f"(() => {{ GGDINGE.licht(GM.cur(), true); GAME.shot(); GM.tile({json.dumps(d['name'] + ' – an')}, '{i}', 'GGDINGE.licht(g, true)', true); const u = document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.9); GGDINGE.licht(GM.cur(), false); return u; }})()")
                 open(os.path.join(OUT, 'd_' + i + '_an.jpg'), 'wb').write(base64.b64decode(raw.split(',')[1]))
                 tiles += 1
+            E(f"GM.keep('{i}')")
             print('THING', i, f"{r['w']:.2f} x {r['h']:.2f} x {r['d']:.2f} m (data {d['mass']})", 'tris', r['tris'], 'images', r['tex'], 'meshes', r['meshes'], 'base', r['base'], 'off', r['offx'], r['offy'], flush=True)
         print('pictures', tiles, 'in', round(time.time() - t0), 's', flush=True)
         for k in range(E("GM.n()")):
@@ -152,8 +158,10 @@ with lib.browser() as b:
         ck('each thing stands on its base centre (a hanging one hangs from its top) in the size the data states', not off, ' | '.join(off[:8]))
         heavy = [f"{i}: {r['tris']}" for i, r in okr.items() if r['tris'] > 8000 and (byid[i]['bau'] or byid[i]['modell'] in own)]
         old = [f"{i}: {r['tris']}" for i, r in okr.items() if r['tris'] > 8000 and byid[i]['modell'] and byid[i]['modell'] not in own]
-        ck('new models and built things: at most 8 000 triangles, 8 images, 6 meshes',
-           not heavy and all(r['tex'] <= 8 and 1 <= r['meshes'] <= 6 for r in okr.values()), ' | '.join(heavy[:8]) + (' (older models over it: ' + ', '.join(old) + ')' if old else ''))
+        # images: what a model brings (a built thing uses the page's materials – nothing new to load)
+        many = [f"{i}: {r['tex']} images, {r['meshes']} meshes" for i, r in okr.items() if (r['tex'] > 8 and byid[i]['modell']) or not 1 <= r['meshes'] <= 6]
+        ck('new models and built things: at most 8 000 triangles, 6 meshes; a model at most 8 images',
+           not heavy and not many, ' | '.join(heavy[:8] + many[:8]) + (' (older models over it: ' + ', '.join(old) + ')' if old else ''))
         tot = sum(r['tris'] for r in okr.values())
         print('COST things', len(okr), 'triangles', tot, 'mean', round(tot / max(1, len(okr))), 'meshes', sum(r['meshes'] for r in okr.values()), flush=True)
         # copies share geometry and materials; nothing is loaded twice
@@ -184,7 +192,13 @@ with lib.browser() as b:
         print('COST shader programs', progs0, '→', st['programs'], '(the podium and the figure of this test are two of them)', flush=True)
         ok, r = lib.check_gl(pg, 16)
         ck('no shader program needs more than 16 textures', ok, f"max {r['maxFrag']} bad {len(r['bad'])} broken {len(r['broken'])} programs {r['programs']}")
-        json.dump({'things': res, 'programs': [progs0, st['programs']]}, open(os.path.join(OUT, 'ergebnis.json'), 'w'), indent=1)
+        progs = J("""(() => { const sc = new Set(), walk = o => { if (o === GM.stage) return; if (o.isMesh) for (const mt of [].concat(o.material)) sc.add(GM.sigOf(mt)); for (const c of o.children) walk(c); }; walk(GAME.scene);
+          const neu = {}; for (const [id, s] of Object.entries(GM.sigs)) for (const [k, what] of Object.entries(s)) if (!sc.has(k)) (neu[k] = neu[k] || { what, ids: [] }).ids.push(id);
+          return { scene: sc.size, neu: Object.values(neu) }; })()""")
+        for v in progs['neu']:
+            print('NEWPROG', v['what'], '–', ', '.join(v['ids'][:12]) + (' …' if len(v['ids']) > 12 else ''), flush=True)
+        print('COST kinds of material (apart from lights) the scene had not yet:', len(progs['neu']), 'of', progs['scene'], 'in the scene', flush=True)
+        json.dump({'things': res, 'programs': [progs0, st['programs']], 'new_programs': progs}, open(os.path.join(OUT, 'ergebnis.json'), 'w'), indent=1)
     except Exception as e:
         import traceback
         traceback.print_exc()
