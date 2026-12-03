@@ -69,6 +69,7 @@ HELP = """window.TST = {
   ort(id) { const L = GB3D.LIVE.get(id), q = GBAU.state.items.find(q => q.id === id);
     return { g: [L.group.position.x, -L.group.position.z], it: [q.x, q.y], doors: GB3D.info(id).doors.map(k => !!(DOORS[k] && DOORS[k].group.visible)), u: GBAU.ui.undo.length, menu: HUD.open }; },
   krone(i) { const e = GPLAN.entries()[i], c = GPLAN.M.crown(e.p, GPLAN.M.sizeAt(e.p, e.age, e.seed)); return TST.pix(e.x, e.y, (KERN.ground(e.x, e.y) || 0) + c.zc); },
+  ruhig(x, y) { TST.steh(x, y, 270, -11.4); for (let i = 0; i < 3; i++) GAME.step(0.05); return GAME.step(0.05).best; },
   schnell() { const el = document.querySelector('#gggriff .gg-griff-schnell'), B = el ? [...el.querySelectorAll('.gg-griff-sl')] : [], r = el ? el.getBoundingClientRect() : null;
     return { n: B.length, sichtbar: !!el && !el.hidden && !!r && r.width > 0, ids: GGSCHNELL.liste().map(e => e.id), on: B.findIndex(b => b.classList.contains('on')),
       unten: r ? innerHeight - r.bottom : -1, knopf: B.map(b => { const q = b.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }) }; },
@@ -147,6 +148,7 @@ with lib.browser() as b:
                             break
                 lib.shot(pg, OUT, 'a_ohne')
                 p0 = E("TST.progs()")
+                E("window.P0 = new Set(GAME.R.info.programs.map(p => p.id)); 0")
                 E("GGGRIFF.arm('bau', 'laube-veranda')")
                 steps(6)
                 g = J("TST.geist()")
@@ -336,8 +338,12 @@ with lib.browser() as b:
                 if lost:
                     print('note: the graphics context was lost', lost, 'time(s) during this test – shader programs', progs, 'say nothing then', flush=True)
                 else:
-                    ck('no new shader program for a preview: the first, red, amber, a small thing, a group, an area, a hedge, a plant (what is really set may compile the garden\'s own)',
-                       all(a == b for a, b, _ in progs), json.dumps(progs, ensure_ascii=False))
+                    # the preview's own materials (depth, fits, hint, not allowed – all drawn by now) use programs that were there before it;
+                    # the count of all programs is only a note: what is really set (a summer house, the sauna) brings the garden's own
+                    pm = J("GGGEIST.mats.map(m => { const q = GAME.R.properties.get(m).currentProgram; return q ? (P0.has(q.id) ? 'alt' : 'neu') : 'nie'; })")
+                    print('note: shader programs around the previews', json.dumps(progs, ensure_ascii=False), flush=True)
+                    ck('no new shader program for a preview: its depth pass and its three colours (fits, hint, not allowed) use programs the garden had before',
+                       len(pm) == 4 and all(v == 'alt' for v in pm), json.dumps(pm))
                 # ------------------------------------------------------------ the game's click against the armed one, at a door
                 door = J("""(() => { const it = GBAU.state.items[0], B = GBAU.built(it), r = GB3D.rotOf(it), k = GB3D.info(it.id).doors[0], p = GB3D.toSite(r, (B.foot.door[0] + B.foot.door[1]) / 2, B.foot.hy + B.foot.ver + 1.1);
                   TST.steh(p[0], p[1], (GBREGELN.frontDeg(it) + 180) % 360, -4); return { k, x: p[0], y: p[1] }; })()""")
@@ -383,6 +389,7 @@ with lib.browser() as b:
                     if locked:
                         E("GGGRIFF.arm('bau', 'gartenbank')")
                         n0 = E("GBAU.state.items.length")
+                        E("window.GZ = []; KERN.on('gg:gesetzt', d => GZ.push(d)); 0")
                         pg.mouse.move(mx + 200, my + 120)
                         pg.mouse.down()
                         pg.mouse.up()
@@ -391,7 +398,11 @@ with lib.browser() as b:
                         exp = J("TST.boden(0, 0)")
                         diag = J("({ n: GBAU.state.items.length, lock: HUD.LOCK.on, ple: !!document.pointerLockElement, mode: GAME.P.mode, arm: GGGRIFF.armiert(), ziel: GGGRIFF.S.ziel, gesetzt: GGGRIFF.S.gesetzt, f: GGGRIFF.S.fehler, modus: GBAU.on })")
                         print('note: the click with the mouse caught –', json.dumps([n0, diag]), flush=True)
-                        ok1 = bool(E("GBAU.state.items.length") == n0 + 1 and it and exp and it['typ'] == 'gartenbank' and abs(it['x'] - exp[0]) < 0.15 and abs(it['y'] - exp[1]) < 0.15)
+                        gz = J("GZ[0] || null")
+                        wk = J("[GAME.P.x, GAME.P.y]")
+                        # (the frame loop runs here: the look may have moved on since the click – the event says where it was set)
+                        ok1 = bool(E("GBAU.state.items.length") == n0 + 1 and it and gz and it['typ'] == 'gartenbank' and abs(it['x'] - gz['x']) < 0.06 and abs(it['y'] - gz['y']) < 0.06
+                                   and 1.9 < ((it['x'] - wk[0]) ** 2 + (it['y'] - wk[1]) ** 2) ** 0.5 < 14.2)
                         pg.keyboard.down('Alt')
                         wait("!document.pointerLockElement", 6000)
                         mid = J("({ lock: !!document.pointerLockElement, menu: HUD.open, frei: GGGRIFF.mausFrei })")
@@ -562,7 +573,7 @@ with lib.browser() as b:
                 steps(3)
                 back = J(f"TST.ort({hut})")
                 ck('Esc gives a drag up: the thing is back, its door too, no undo step, no menu',
-                   abs(moved['g'][0] - it['x']) > 0.5 and abs(back['g'][0] - it['x']) < 0.01 and abs(back['g'][1] - it['y']) < 0.01 and back['it'] == [it['x'], it['y']] and back['doors'] == [True] and back['u'] == u0 and not back['menu'],
+                   ((moved['g'][0] - it['x']) ** 2 + (moved['g'][1] - it['y']) ** 2) ** 0.5 > 0.5 and abs(back['g'][0] - it['x']) < 0.01 and abs(back['g'][1] - it['y']) < 0.01 and back['it'] == [it['x'], it['y']] and back['doors'] == [True] and back['u'] == u0 and not back['menu'],
                    json.dumps([moved, back]))
                 # ------------------------------------------------------------ the ring turns it: 15° steps, free with Shift
                 E(f"GBAU.setOpt({hut}, 'x', -5); GBAU.setOpt({hut}, 'y', -10); GGGRIFF.waehle({{ art: 'bau', id: {hut} }})")
@@ -659,8 +670,15 @@ with lib.browser() as b:
                 E("GGGRIFF.arm(null); GBAU.select(0); GBAU.ui.focus = null")
                 for q in J("GBAU.state.items.map(q => q.id)"):
                     E(f"GBAU.remove({q})")
-                E("GBAU.ui.undo.length = 0; localStorage.removeItem('pav-gg-schnell-v1'); GGSCHNELL.S.l = null")
-                G2 = J("TST.platz('laube-veranda', 0, [2, -18], 3)") or {'x': 0, 'y': -15}
+                E("GBAU.ui.undo.length = 0; SAVE.del('pav-gg-schnell-v1'); GGSCHNELL.S.l = null")
+                # a place where a summer house fits and the walker 8 m east of it has no action of the game at hand (a gate, a door)
+                G2 = None
+                for nahe in ([2, -18], [4, 0], [-4, 8], [2, 20], [0, -28], [8, -6], [-6, -4]):
+                    q = J(f"TST.platz('laube-veranda', 0, {json.dumps(nahe)}, 3)")
+                    if q and J(f"TST.ruhig({q['x']} + 8, {q['y']})") is None:
+                        G2 = q
+                        break
+                G2 = G2 or {'x': 0, 'y': -15}
                 print('a place for part 3:', G2, flush=True)
                 x0, y0 = G2['x'], G2['y']
                 hin = lambda: E(f"TST.steh({x0} + 8, {y0}, 270, -{PITCH})")
@@ -764,7 +782,8 @@ with lib.browser() as b:
                 hin()
                 E("GGGRIFF.arm('bau', 'hecke')")
                 steps(3)
-                pa, pb, pc = at(x0 + 2, y0 - 3), at(x0 + 2, y0 + 3), at(x0 + 5, y0 + 3)
+                # from 9 m to 4 m before the walker (5 m east), then 2 m north: all in the free part of the picture
+                pa, pb, pc = at(x0 - 1, y0 - 1), at(x0 + 4, y0 - 1), at(x0 + 4, y0 + 1)
                 n0 = E("GBAU.state.items.length")
                 pg.mouse.move(pa[0], pa[1])
                 steps(3)
@@ -778,7 +797,7 @@ with lib.browser() as b:
                 lib.shot(pg, OUT, 'o_hecke_spannen')
                 page_shot('o_hecke_spannen')
                 ck('the first click sets nothing and marks the start; the preview spans from there to the pointer, its length in the label',
-                   E("GBAU.state.items.length") == n0 and pf and abs(pf['a'][0] - x0 - 2) < 0.15 and abs(pf['a'][1] - y0 + 3) < 0.15 and g['an'] and '6,0 m lang' in g['mass'] and abs(g['y'] - y0) < 0.15,
+                   E("GBAU.state.items.length") == n0 and pf and abs(pf['a'][0] - x0 + 1) < 0.15 and abs(pf['a'][1] - y0 + 1) < 0.15 and g['an'] and '5,0 m lang' in g['mass'] and abs(g['x'] - x0 - 1.5) < 0.15,
                    json.dumps([pf, g['x'], g['y'], g['az'], g['mass']], ensure_ascii=False))
                 u0 = E("GBAU.ui.undo.length")
                 pg.mouse.click(pb[0], pb[1])
@@ -790,9 +809,9 @@ with lib.browser() as b:
                 steps(3)
                 h2 = J("GBAU.state.items.filter(q => q.typ === 'hecke')")
                 w = lambda q: (q['o'] or {}).get('w', 6)
-                ck('the second click sets the hedge from the start to there (6 m north); the third a corner on (3 m east); one undo step each',
-                   len(h1) == 1 and abs(h1[0]['x'] - x0 - 2) < 0.15 and abs(h1[0]['y'] - y0) < 0.15 and h1[0]['az'] in (0, 180) and abs(w(h1[0]) - 6) < 0.15
-                   and len(h2) == 2 and abs(h2[1]['x'] - x0 - 3.5) < 0.15 and abs(h2[1]['y'] - y0 - 3) < 0.15 and h2[1]['az'] in (90, 270) and abs(w(h2[1]) - 3) < 0.15 and E("GBAU.ui.undo.length") == u0 + 2,
+                ck('the second click sets the hedge from the start to there (5 m east); the third a corner on (2 m north); one undo step each',
+                   len(h1) == 1 and abs(h1[0]['x'] - x0 - 1.5) < 0.15 and abs(h1[0]['y'] - y0 + 1) < 0.15 and h1[0]['az'] in (90, 270) and abs(w(h1[0]) - 5) < 0.15
+                   and len(h2) == 2 and abs(h2[1]['x'] - x0 - 4) < 0.15 and abs(h2[1]['y'] - y0) < 0.15 and h2[1]['az'] in (0, 180) and abs(w(h2[1]) - 2) < 0.15 and E("GBAU.ui.undo.length") == u0 + 2,
                    json.dumps([h1, h2, u0, E("GBAU.ui.undo.length")]))
                 pg.keyboard.press('q')
                 steps(2)

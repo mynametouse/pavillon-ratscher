@@ -5,7 +5,8 @@
 //                  builds, taken from its store (the thing set right after needs no second build), welded into one mesh;
 //                  spanne: true – a plain block of o.w × o.d instead (a hedge or an area while it is staked out: no building per step);
 //                  rand: true – only the outline and the label (a standing thing while it is dragged); mass: the size in words instead
-//   art 'pflanze': a plant of the planner – the tree gplan/gplan_3d.js would draw, ten years old, and the ring of its grown crown.
+//   art 'pflanze': a plant of the planner – the trunk gplan/gplan_3d.js would draw and a soft body of its crown, ten years old, and the ring
+//                  of its grown crown.
 // One translucent material per state (fits, hint, not allowed) of the garden's plain kind – no new shader program – drawn in two
 // passes, depth first and then colour, so that only the nearest surface shows: a faded building, not an x-ray of its frame. No shadow,
 // no collision, nothing a ray can hit; moving it moves one group. What lies on the ground (areas, hedges) and the parts of a group
@@ -288,7 +289,7 @@ export const GGGEIST = (() => {
       o: { w: f.w, d: f.d },
     };
   }
-  // ---------------- a plant: the planner's tree at ten years, the ring of the grown crown ----------------
+  // ---------------- a plant: the planner's trunk and its crown at ten years, the ring of the grown crown ----------------
   // the garden's own kinds stand in for the planner's (the same presets: fruit tree, the two bushes; a herb is a low bush)
   const ERSATZ = { obst: 'apple', busch1: 'bushA', busch2: 'bushB', kraut: 'bushB' };
   function pflanze(id) {
@@ -312,17 +313,29 @@ export const GGGEIST = (() => {
         t === 'kletter'
           ? THREE.MathUtils.clamp((s.w * 0.22) / K.R, sy * 0.25, sy * 0.6)
           : THREE.MathUtils.clamp(s.w / 2 / K.R, sy * 0.5, sy * 1.8);
+      // the crown as one soft body of its size in ten years (leaf cards without their texture read as splinters in the preview)
       try {
-        leaf = K.lg.index ? treeLeafLevels(K)[1] : K.lg;
+        const c = M.crown(p, s);
+        leaf = new THREE.SphereGeometry(1, 20, 12);
+        leaf.scale(Math.max(0.15, c.r) / sx, Math.max(0.15, c.a) / sy, Math.max(0.15, c.r) / sx);
+        leaf.translate(0, c.zc / sy, 0);
       } catch (e) {
-        leaf = K.lg;
+        leaf = null;
       }
+      if (!leaf)
+        try {
+          leaf = K.lg.index ? treeLeafLevels(K)[1] : K.lg;
+        } catch (e) {
+          leaf = K.lg;
+        }
     }
     return {
       art: 'pflanze',
       p,
       K,
       leaf,
+      // (made here: given back with the preview)
+      krone: leaf && leaf.type === 'SphereGeometry' ? leaf : null,
       sx,
       sy,
       R: Math.max(0.15, g.w / 2),
@@ -339,6 +352,7 @@ export const GGGEIST = (() => {
   function gib(E) {
     if (!E) return;
     if (E.g) E.g.dispose();
+    if (E.krone) E.krone.dispose();
     for (const k of E.keys || []) GB3D.release(k);
   }
   function hole(art, id, a, k) {
@@ -837,6 +851,10 @@ export const GGGEIST = (() => {
     },
     get gruppe() {
       return G;
+    },
+    // the preview's materials (depth pass, then fits / hint / not allowed) – for the tests: they must reuse the garden's programs
+    get mats() {
+      return MT ? [MT.tief, ...MT.haut] : [];
     },
   };
 })();

@@ -43,6 +43,11 @@ with lib.browser() as b:
             return lib.page_shot(pg, OUT, name)
         print('note no picture', name, '(lib.page_shot missing)', flush=True)
 
+    def raf(n=2):
+        # the frame draws its parts in the next animation frame
+        for _ in range(n):
+            E("new Promise(r => requestAnimationFrame(() => r()))")
+
     def fehler(name, e):
         import traceback
         traceback.print_exc()
@@ -77,6 +82,7 @@ with lib.browser() as b:
             px = J(f"TST.pix({x0}, {y0}, {g0})")
             pg.mouse.move(px[0], px[1])
             steps(4)
+            raf()
             g = J("({ an: GGGEIST.S.an, x: GGGEIST.S.x, y: GGGEIST.S.y, lv: GGGEIST.S.lv })")
             hin = J("[!document.getElementById('gghin').hidden, document.getElementById('gghin').textContent]")
             ck('its preview follows the pointer; the frame\'s hint line says how to set and turn it', g['an'] and abs(g['x'] - x0) < 0.2 and abs(g['y'] - y0) < 0.2 and hin[0] and 'Klick' in hin[1] and 'dreht' in hin[1], json.dumps([g, hin], ensure_ascii=False))
@@ -130,10 +136,12 @@ with lib.browser() as b:
         try:
             E("GG.ansicht('fuss')")
             steps(4)
-            E(f"TST.steh({x0} + 8, {y0} + 5, 270, -{PITCH})")
-            pg.mouse.move(mx, my)
+            # 8 m east of the free place (checked free), looking west and down: the bench comes 3 m beside the summer house set before
+            E(f"TST.steh({x0} + 8, {y0}, 270, -{PITCH})")
+            pg.mouse.move(mx + 260, my + 40)
             E("GG.arm('bau', 'gartenbank')")
             steps(4)
+            raf()
             g = J("({ an: GGGEIST.S.an, x: GGGEIST.S.x, y: GGGEIST.S.y, az: GGGEIST.S.az })")
             best = J("GAME.step(0.05).best")
             hin = J("[!document.getElementById('gghin').hidden, document.getElementById('gghin').textContent, !!document.querySelector('#gghin [data-hier]')]")
@@ -144,6 +152,7 @@ with lib.browser() as b:
             n0 = len(J("TST.items()"))
             pg.keyboard.press('e')
             steps(3)
+            raf()
             it = J("TST.items()")
             ck('E sets it where the preview stood', len(it) == n0 + 1 and it[-1][1] == 'gartenbank' and abs(it[-1][2] - g['x']) < 0.06 and abs(it[-1][3] - g['y']) < 0.06 and it[-1][4] == g['az'], json.dumps([it[-1], g]))
             pg.keyboard.press('q')
@@ -157,15 +166,42 @@ with lib.browser() as b:
             time.sleep(0.15)
             steps(3)
             fa = J("GGGRIFF.S.fass && GGGRIFF.S.fass.c")
+            best = J("GAME.step(0.05).best")
+            print('note: offered before E:', best, flush=True)
             pg.keyboard.press('e')
             steps(3)
             h = J(f"[GGGRIFF.S.hand && GGGRIFF.S.hand.c, GB3D.LIVE.get({bank}).group.visible]")
             pg.keyboard.press('Escape')
             steps(3)
             h2 = J(f"[GGGRIFF.S.hand, GB3D.LIVE.get({bank}).group.visible, HUD.open]")
-            ck('E on the bench takes it up; Esc puts it back (no menu)', fa == {'art': 'bau', 'id': bank} and h == [{'art': 'bau', 'id': bank}, False] and h2 == [None, True, False], json.dumps([fa, h, h2]))
+            ck('E on the bench takes it up; Esc puts it back (no menu)', fa == {'art': 'bau', 'id': bank} and h == [{'art': 'bau', 'id': bank}, False] and h2 == [None, True, False], json.dumps([fa, best, h, h2], ensure_ascii=False))
+            if E("HUD.open"):
+                pg.keyboard.press('Escape')
+                steps(2)
             sb = J("TST.box('#gggriff .gg-griff-schnell')")
             ck('on foot the quick bar is there too', bool(sb), json.dumps(sb))
+            # a guild of the planner: set round the point one looks at, once
+            ok = False
+            for _ in range(40):
+                if E("GPLAN.ready"):
+                    ok = True
+                    break
+                E("GPLAN.loadData && GPLAN.loadData(); 0")
+                time.sleep(0.5)
+                steps(1)
+            gid = J("GPLAN.ready && (GPLAN.data.db.guilds || [])[0] ? GPLAN.data.db.guilds[0].id : null") if ok else None
+            if gid:
+                np0 = E("GPLAN.state.items.length")
+                E(f"GG.arm('gilde', '{gid}')")
+                pg.mouse.move(mx, my)
+                steps(4)
+                z = J("GGGRIFF.S.ziel")
+                pg.mouse.click(mx, my)
+                steps(3)
+                np1 = E("GPLAN.state.items.length")
+                ck('a guild is set round the point one looks at, then nothing is armed', np1 > np0 and z and J("GG.armiert") is None, json.dumps([gid, np0, np1, z]))
+            else:
+                print('note: no guild in the planner data', flush=True)
         except Exception as e:
             fehler('fuss', e)
 

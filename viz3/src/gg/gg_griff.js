@@ -84,11 +84,13 @@ export const GGGRIFF = (() => {
     const g = rahmen();
     if (g && 'armiert' in g) {
       const a = typeof g.armiert === 'function' ? g.armiert() : g.armiert;
-      return a && a.art && a.id != null ? a : null;
+      // only what this module sets (other arts of the frame, e.g. furniture, belong to their own modules)
+      return a && WAS.has(a.art) && a.id != null ? a : null;
     }
     if (GBAU.ui.arm) return { art: 'bau', id: GBAU.ui.arm };
     return S.eigen;
   }
+  const WAS = new Set(['bau', 'pflanze', 'gilde']);
   const vorlage = id => GBKAT.vorlage(String(id).startsWith('v:') ? String(id).slice(2) : id);
   // arm('bau', type or group) · arm('pflanze', plant id) · arm(null) – through the frame when it is there, else GBAU keeps the catalogue's
   // things and this module the plants
@@ -162,6 +164,12 @@ export const GGGRIFF = (() => {
     return [rx, ry];
   }
   function zeige(a, x, y, az) {
+    // a guild of plants: no preview of its own (the planner spreads it round the point) – only the place
+    if (a.art === 'gilde') {
+      if (S.zeigt) weg();
+      S.ziel = { x: Math.round(x * 20) / 20, y: Math.round(y * 20) / 20, az: 0 };
+      return true;
+    }
     const [rx, ry] = ort(a, x, y, az, a.hand || 0);
     S.ziel = { x: rx, y: ry, az };
     // (what is carried is left out of the adviser's look: it does not stand in its own way)
@@ -348,6 +356,15 @@ export const GGGRIFF = (() => {
       const i = GPLAN.add(a.id, z.x, z.y);
       id = i >= 0 ? i + 1 : 0;
       if (id) S.letzte = 'pflanze';
+    } else if (a.art === 'gilde' && GPLAN.ready) {
+      if (!GPLAN.state.show) GPLAN.setShow(true);
+      const n = GPLAN.placeGuild ? GPLAN.placeGuild(a.id, z.x, z.y) : 0;
+      id = n > 0 ? n : 0;
+      if (id) {
+        S.letzte = 'pflanze';
+        // a guild is set once (as the frame does)
+        arm(null);
+      }
     }
     if (id) {
       S.gesetzt++;
@@ -452,7 +469,9 @@ export const GGGRIFF = (() => {
       if (S.fass) return S.fass.name + ' anfassen';
       if (!a || !S.ziel) return null;
       if (S.pflock) return S.pflock.art === 'linie' ? 'Stück setzen' : 'Fläche setzen';
-      return (GGGEIST.S.name || 'Es') + (pflockArt(a) ? ': Anfang hier' : ' hier setzen');
+      const g = rahmen(),
+        nm = a.art === 'gilde' ? (g && g.armName && g.armName()) || 'Gilde' : GGGEIST.S.name || 'Es';
+      return nm + (pflockArt(a) ? ': Anfang hier' : ' hier setzen');
     },
     pos() {
       if (!S.an) return null;
@@ -856,8 +875,6 @@ export const GGGRIFF = (() => {
     );
   const zuFuss = () => P.mode === 'walk' && !PLAN.on && !PLAY.seated();
   function onMove(e) {
-    // Alt let go while the page did not hear it (another window had the keys)
-    if (S.alt && !e.altKey) altAus();
     S.maus.auf = e.target === cv;
     if ((S.maus.auf || S.zug) && !HUD.LOCK.on) {
       if (S.maus.x !== e.clientX || S.maus.y !== e.clientY) markDirty();
@@ -1051,6 +1068,7 @@ export const GGGRIFF = (() => {
           : `<b>Klick</b> setzt die Fläche · <b>Mausrad</b> dreht sie · ${K('Q')} abbrechen`;
     else if (pa)
       h = `<b>Klick</b> setzt den Anfang${pa === 'linie' ? ', jeder weitere Klick eine Ecke' : ', der zweite die Ecke gegenüber'} · ${K('Q')} abbrechen`;
+    else if (a && a.art === 'gilde') h = `<b>Klick</b> setzt die Gilde rund um diesen Punkt · ${K('Q')} abbrechen`;
     else if (a && P.mode === 'walk')
       h = `<b>Mausrad</b> dreht · <b>Klick</b> setzt · ${K('Q')} abbrechen · ${K('E')} Vorhandenes anfassen · ${K('Alt')} Maus frei`;
     else if (a && P.mode === 'orbit')
