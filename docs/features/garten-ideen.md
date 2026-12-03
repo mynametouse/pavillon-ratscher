@@ -11,7 +11,7 @@ Auftrag: `docs/plans/auftraege/garten-ideen.md`, gemeinsamer Teil `garten-gemein
 |---|---|---|
 | 1 | Standort heute (`site0`) als Fixture, Ideen-Geber für Wellness und Selbstversorger, Skizze, Tests | fertig (63ae85c) – Browser-Test bei GitHub: 12 von 13 (die Fixture zählte ein Ding von heute mehr; der Vergleich hat jetzt Toleranz) |
 | 2 | alle sechs Themen und Mischungen, zehn ausgesuchte Gärten, Skizzen quer für die Karten | fertig (9c00c3b) |
-| 3 | Regal „Ideen“ in der Bibliothek des Rahmens, Wunsch in Worten (Stichwörter; mit Schlüssel die KI), „Noch eine“ | fertig; `garten_ideen_regal` lokal 8 von 10 (zwei Fehler im Test selbst, behoben), dann bei GitHub |
+| 3 | Regal „Ideen“ in der Bibliothek des Rahmens, Wunsch in Worten (Stichwörter; mit Schlüssel die KI), „Noch eine“ | fertig; bei GitHub `garten_ideen` grün, `garten_ideen_regal` 11 von 12 (die Erwartung beim Klick auf eine Karte war im Test falsch – korrigiert) |
 
 ## Bedienung (im Rahmen `GG`)
 
@@ -25,7 +25,8 @@ Bibliothek → **Ideen** (das erste Regal):
   Seed: war der Entwurf der letzten Idee unberührt, wird er wieder frei (so füllen sich die acht Entwürfe nicht mit Probierstücken); hat
   man daran etwas geändert, bleibt er, und die nächste Idee bekommt einen neuen. Ideen überschreiben nie einen Entwurf.
 - Darunter die Karten: **Deine Ideen** (die letzten sechs) und **Ausgesucht** (zehn ganze Gärten, angesehen und für gut befunden) – je
-  Skizze (quer: Norden links), Name, Preis, Teile, Pflanzen; ein Klick legt den Garten in einen neuen Entwurf.
+  Skizze (quer: Norden links), Name, Preis, Teile, Pflanzen; ein Klick legt den Garten in einen neuen Entwurf (auch hier gibt eine
+  unberührte Idee davor ihren Entwurf frei – sie bleibt als Karte unter „Deine Ideen“).
 - Die Zeile unter den Knöpfen sagt, was verstanden wurde („Verstanden: Wellness, Feste und Gäste, wenig Arbeit.“) oder – wenn die KI
   nicht antwortet oder Unsinn schickt – „Die KI hat nicht geantwortet (…) – ich habe die Stichwörter genommen.“
 

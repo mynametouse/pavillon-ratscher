@@ -126,11 +126,14 @@ with lib.browser() as b:
 
         # ---- a curated card: into a new draft ----
         vor = E(benutzt)
+        cur1 = E("GBAU.state.entw.cur")
         name = E("(() => { const c = [...document.querySelectorAll('#ggbib .gg-card')].pop(); c.click(); return c.querySelector('b').textContent; })()")
         steps(6)
         raf(2)
-        st3 = J("({ used: " + benutzt + ", gezeigt: GGIDEEN.regal.gezeigt, phase: window.PHASE | 0 })")
-        ck('a click on a curated card lays that garden into a new draft', st3['used'] == vor + 1 and st3['gezeigt'] == name and st3['phase'] == 0, json.dumps(st3, ensure_ascii=False) + ' ' + name)
+        st3 = J("({ used: " + benutzt + ", gezeigt: GGIDEEN.regal.gezeigt, phase: window.PHASE | 0, cur: GBAU.state.entw.cur, n: GBAU.state.items.length })")
+        # (the idea shown before was not changed: its draft is given back, as with „Noch eine“)
+        ck('a click on a curated card lays that garden into a new draft (an untouched idea before it gives its draft back)',
+           st3['used'] == vor and st3['cur'] != cur1 and st3['n'] >= 8 and st3['gezeigt'] == name and st3['phase'] == 0, json.dumps(st3, ensure_ascii=False) + ' ' + name)
         bad = berater()
         ck('the curated garden: the app\'s advisers have nothing to warn about', not bad, ' | '.join(bad[:4]))
         lib.shot(pg, OUT, '3_kuratiert_bild', 0.9)
