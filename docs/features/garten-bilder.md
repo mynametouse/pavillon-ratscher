@@ -147,6 +147,12 @@ shot/step/P/cam/R/scene/setView3`, `window.FOVX`, `KERN.ground`, `CLOCK.t`, `DN.
   der Meldung.
 - Keine Versionsnummern an den Adressen: GitHub Pages lässt Bilder nach zehn Minuten neu prüfen.
 
+## Kosten
+
+Kein Bild, keine Geometrie, kein Shader, keine Arbeit je Bild: `GBBILD` meldet sich nur bei `gbau:modus` an. Beim Start des Modus
+eine Anfrage (`index.json`, 2,5 kB); jedes Bild 15–29 kB, geladen erst, wenn seine Karte zu sehen ist (`loading="lazy"` im Rahmen).
+Alle 103 zusammen 2,37 MB (Grenze laut Auftrag 3 MB). Rechnen: 3,5–11 s je Bild auf Actions, ein Lauf je Art 5–18 min.
+
 ## Testen
 
 - `node --test viz3/test/unit/garten_bilder.test.mjs` (in `tools/check.sh`): jeder Eintrag aus `gb_katalog.js`, `pflanzen.json`,
@@ -160,10 +166,10 @@ shot/step/P/cam/R/scene/setView3`, `window.FOVX`, `KERN.ground`, `CLOCK.t`, `DN.
 |---|---|---|
 | 1 Werkzeug, 13 Bauten, 6 Vorlagen | fertig | Lauf 47126647655 (Actions, `garten_bilder_rechnen:--art+bau`, `--art+vorlage,gilde`): 40/40 und 11/11 ok, nichts verdeckt (Kasten überall zu 100 % frei); Kontaktbögen angesehen |
 | 2 alles andere des Katalogs (27 kleine Dinge, Flächen, Hecken, Zäune) | fertig, im selben Lauf | dto. – die Blumenwiese erst um 24° gedreht (die Blumen sind von vorn kaum zu sehen) |
-| 3 Pflanzen (44) und Gilden (5) | 43 Pflanzen im Zweig; Weißklee und die Gilden im nächsten Lauf | Lauf 47126647655: 43/44 ok (Bäume und Sträucher mit 10 Jahren im Laub, Kräuter zu fünft); Weißklee (5–15 cm) „nichts zu sehen“ – gerahmt nach der Krone der Daten, gezeichnet viel kleiner; jetzt rahmt das Werkzeug nach dem Gezeichneten. Gilden 5/5, aber mit 20 Jahren verdeckt der Baum die Partner – wieder mit 10 Jahren |
-| Bestand (8 Gebäude von heute, Absprache mit dem Lead) | fertig | Lauf 47126647655: 8/8, dort fotografiert, wo sie stehen (Bauphase „fertig“: die alte Garage steht als Blechschuppen am Südende); die freieste Richtung von der Sonnenseite her, Kasten zu 84–100 % frei (Dachüberstände, Bäume am Rand) |
+| 3 Pflanzen (44) und Gilden (5) | fertig | Lauf 47132018914: 44/44 und 5/5, Kasten überall frei. Pflanzen jetzt nach dem Gezeichneten gerahmt (Weißklee, Kräuter füllen das Bild), alle 44 aus diesem Lauf; Gilden mit 10 Jahren, das Gras ringsum weggenommen. Die Blumenwiese neu von 24° (die Blumen lesbar statt Punkte). |
+| Bestand (8 Gebäude von heute, Absprache mit dem Lead) | fertig | Lauf 47126647655: 8/8, dort fotografiert, wo sie stehen, in der Bauphase, mit der der Gartenmodus beginnt (30 von 30, „fertig“): die Karte Pavillon zeigt den fertigen Pavillon, die Garage steht als Blechschuppen am Südende des Gartens (so, wie `GPLAN.site()` sie ab Phase 1 führt; in Phase 0 stünde sie auf der Platte, wo der Pavillon hinkommt). Freieste Richtung von der Sonnenseite her, Kasten zu 84–100 % frei |
 
-Je Bild 15–29 kB, die 97 Bilder zusammen 2,24 MB. Rechenzeit auf Actions: 3,5–5,5 s je Bild (Vorlagen und Gilden 8–10 s).
+Je Bild 15–29 kB, alle 103 Bilder zusammen 2,37 MB. Rechenzeit auf Actions: 3,5–5,5 s je Bild (Vorlagen und Gilden 8–10 s).
 
 **Gesehen und für gut befunden (3.12., Kontaktbögen):** jeder Bau steht frei auf kurzer Wiese, von vorn rechts, die Front im Licht,
 der Schatten nach hinten; oben im Bild ein Streifen Bachböschung und Feldweg (die Karte 300:180 schneidet ihn größtenteils ab).

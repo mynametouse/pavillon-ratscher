@@ -14,7 +14,7 @@ ck = lib.Checks('garten_bilder')
 DIR = os.path.join(lib.ROOT, 'viz3', 'extra', 'garten-bilder', 'dist', 'gbau', 'bilder')
 INDEX = json.load(open(os.path.join(DIR, 'index.json'), encoding='utf-8'))
 # every entry of the catalogue, every plant and every guild has its picture (False while the increments of the brief were delivered)
-VOLL = False
+VOLL = True
 
 with lib.browser() as b:
     errs, reqs = [], []
@@ -90,7 +90,16 @@ with lib.browser() as b:
         pg.wait_for_function('GBBILD.bereit', timeout=30000)
         pg.wait_for_function('window.GPLAN && GPLAN.ready', timeout=60000)
         steps(4)
-        time.sleep(1.0)
+        # the frame draws its cards again when the index has arrived (GBBILD → window.GGQ → GG.neu(), on the next animation frame)
+        try:
+            pg.wait_for_function("document.querySelector('.gg-card .gg-bild img')", timeout=20000)
+            von_selbst = True
+        except Exception:
+            von_selbst = False
+            diag = J("(() => { let raf = false; requestAnimationFrame(() => (raf = true)); return { on: !!(window.GG && GG.on), ggq: typeof window.GGQ, isArr: Array.isArray(window.GGQ), url: GBBILD.url('bau', 'laube') }; })()")
+            print('note: no picture in the cards by itself', json.dumps(diag), flush=True)
+            E("GG.neu()")
+            time.sleep(1.5)
         st = J(r"""(() => { const c = [...document.querySelectorAll('.gg-card')], im = c.map(k => k.querySelector('.gg-bild img')).filter(Boolean);
           return { on: !!(window.GG && GG.on), cards: c.length, imgs: im.length, ours: im.filter(i => /gbau\/bilder\/[a-z]+-[a-z0-9-]+\.jpg$/.test(i.getAttribute('src'))).length }; })()""")
         # the pictures in view are loaded (the rest lazily, when scrolled to)
@@ -104,8 +113,8 @@ with lib.browser() as b:
             print('shot bibliothek', flush=True)
         except Exception as ex:
             print('note: no page picture', repr(ex)[:200], flush=True)
-        ck('with the frame: the library\'s cards show the pictures (the first eight loaded at 400 × 300)',
-           st['on'] and st['cards'] >= 6 and st['ours'] >= 6 and n >= 6 and reqs.count('index.json') == 1, json.dumps(st) + f' loaded {n}')
+        ck('with the frame: the library\'s cards show the pictures by themselves once the index is there (the first eight loaded at 400 × 300)',
+           von_selbst and st['on'] and st['cards'] >= 6 and st['ours'] >= 6 and n >= 6 and reqs.count('index.json') == 1, json.dumps(st) + f' loaded {n}, by itself {von_selbst}')
         E("GBAU.exit()")
         steps(3)
     except Exception as ex:
