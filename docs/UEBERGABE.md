@@ -16,6 +16,20 @@ veröffentlicht.
 
 ## Stand
 
+- **3.12.2026, 12:40: „Garten gestalten“ wird gebaut – alle sieben Vorschläge, mit acht Hilfs-Agenten (Straßen-Chat
+  session_01WqScFDtq8GSy4n7wU7foJx).** Falko 11:55: „bitte die Vorschläge alle so umsetzen, in der richtigen Reihenfolge, sodass Stück für
+  Stück getestet werden kann“; freie 3D-Modelle (CC0) dürfen geladen werden; mehr ganze Gärten als Inspiration und „eine Funktion …, die neue
+  Inspirationen generiert, bis auf die Bauten, die bereits fest sind in der Ausgangslage“. Angeklickt: Ideen-Geber nach Regeln **plus Wunsch in
+  Worten (KI)**; stehen bleibt **nur der Bestand von heute** (nicht der Pavillon); die ganzen Gärten **früh, nach dem Platz-Finder**; **so viele
+  Hilfs-Agenten wie möglich**. 12:05: „effizient und schnell bei gleicher Qualität … Zwischenversionen live nehmen zum frühzeitigen Nutzen“.
+  **Plan** `docs/plans/plan_garten_gestalten.md` (mit Bildern in `docs/plans/garten_gestalten/`), **Aufträge**
+  `docs/plans/auftraege/garten-gemeinsam.md` (Vertrag des Rahmens `GG`, Besitz der Dateien, Regeln) und `garten-bilder`, `-zonen`, `-masse`,
+  `-ideen`, `-modelle`, `-ansicht`, `-griff`, `-aufbau`; Zweige `feat/garten-<thema>`, Stand mit `bash tools/agents.sh`. Der Lead baut den
+  Rahmen (`viz3/src/gg/gg_rahmen.js` …: Leiste, Bibliothek, Eigenschaften, eine Rückgängig-Liste, Entwürfe mit Pflanzen) und führt zusammen.
+  Reihenfolge der Versionen: aufräumen → Rahmen → Anfassen und Ansichten → Platz-Finder und Maße → Ideen → Innen → Aussehen und Aufbau →
+  Sonnenkarte, Listen → Stile. Zweite Welle der Agenten, sobald Rahmen und Modelle da sind: `innen`, `sonne`, `listen`. Zeitplan, den Falko
+  bekommen hat: Rahmen heute ~17 Uhr, Anfassen und Ansichten abends, Platz-Finder nachts, Ideen 4.12. vormittags, Innen 4.12., Aussehen
+  4.–5.12., Rest 5.12.
 - **3.12.2026, 13 Uhr: neuer Wunsch – der Gartenmodus soll einfacher, nützlicher und echter werden; Konzept liegt vor, noch nichts gebaut
   (Straßen-Chat session_01WqScFDtq8GSy4n7wU7foJx).** Falko 11:15: der Gartenmodus „hat wesentlich mehr Potenzial … zur Inspiration, aber auch
   zur detaillierten Planung“, „die Bedienung muss einfacher werden“, „enorm nützlich … und praktisch“, Gebäude und Objekte „hochrealistisch …,
