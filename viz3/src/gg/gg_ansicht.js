@@ -11,6 +11,7 @@
 // How the flight works: the view changes at once (P.mode and the view's own values – so the end is the same as after a direct jump);
 // while the flight lasts, a hook at the top of applyCam (game/camera.js GGCAM) lets the view's own camera be set, reads it and blends
 // from the camera the flight began with to it (gg/gg_ansicht_rein.js flug). The target is the live camera: the flight ends in it exactly.
+// During a flight the wheel and dragging wait; a click ends the flight at once and acts in the view it was going to.
 // Nothing runs before the garden mode starts (only listeners for its start), everything is gone after „Beenden“.
 import * as THREE from 'three';
 import { $, cam, stage } from '../core/head.js';
@@ -562,10 +563,10 @@ export const GGANSICHT = (() => {
   }
   function zeigerAb(e) {
     if (!imBild(e)) return;
+    // a click during a flight does not act on the moving camera: the flight ends at once and the click acts in the view it was going to
     if (S.fl) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      return;
+      endeFlug();
+      if (P.mode === 'top' && SITEPLAN.S.on) SITEPLAN.drawOverlay();
     }
     if (P.mode !== 'orbit' || e.button !== 2) return;
     // the right button moves the view: the ground under the pointer follows the pointer

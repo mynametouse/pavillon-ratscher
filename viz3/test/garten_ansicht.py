@@ -271,6 +271,18 @@ with lib.browser() as b:
         r1 = J("({ r: GAME.P.r, fl: GGANSICHT.fliegt, th: GAME.P.th })")
         land()
         ck('input waits while the flight lasts (the wheel does nothing)', r1['fl'] and abs(r1['r'] - r0) < 1e-9, json.dumps(r1))
+        # a click during a flight ends it at once and acts in the view it was going to (a tap in the plan reaches the plan)
+        E("GBAU.select(0); GGANSICHT.geh('vogel', { sofort: true, ganz: true })")
+        steps(3)
+        E("GGANSICHT.geh('plan')")
+        steps(2)
+        fl0 = E("GGANSICHT.fliegt")
+        pg.mouse.click(520, 380)
+        time.sleep(0.2)
+        c1 = J("({ fl: GGANSICHT.fliegt, cam: TA.now(), P: TA.P() })")
+        h = c1['P']['th'] / (2 * math.tan(math.radians(15)))
+        ck('a click during a flight ends it at once: the camera is the plan\'s',
+           fl0 and not c1['fl'] and c1['P']['mode'] == 'top' and abs(c1['cam']['p'][0] - c1['P']['tx']) < 1e-6 and abs(c1['cam']['p'][1] - c1['P']['ty']) < 1e-6 and c1['cam']['p'][2] >= h - 1e-6, json.dumps(c1))
         # a text field keeps its Tab
         E("(() => { const i = document.createElement('input'); i.id = 'ggtest-in'; document.body.appendChild(i); i.focus(); })()")
         m0 = E("GAME.P.mode")

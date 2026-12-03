@@ -75,7 +75,10 @@ drei Ansichten des Gartenmodus harte Schnitte ohne Bezug; „Von außen ansehen�
    geschlossen.
 7. **Ein zweites Modul**: die reine Logik liegt in `gg/gg_ansicht_rein.js` (ohne Browser in node getestet), der Rest in
    `gg/gg_ansicht.js`. Nur `GGANSICHT` kommt auf `window` (die reine Logik als `GGANSICHT.rein`).
-8. **Der Punkt der Figur im Plan** (über `SITEPLAN.hooks`, nur im Gartenmodus) – stand nicht im Auftrag; ohne ihn sieht man im Plan
+8. **Im Flug warten Rad und Ziehen; ein Klick beendet den Flug sofort** und wirkt in der Ansicht, zu der er ging (ein Tippen in den
+   Plan trifft den Plan). Zuerst schluckte der Klick – der Test des Rahmens tippt aber gleich nach einem Wechsel in den Plan, und
+   ein Mensch, der schon weiß, wohin er will, soll nicht warten müssen.
+9. **Der Punkt der Figur im Plan** (über `SITEPLAN.hooks`, nur im Gartenmodus) – stand nicht im Auftrag; ohne ihn sieht man im Plan
    nicht, wohin „Zu Fuß“ zurückführt.
 
 ## Aufbau
