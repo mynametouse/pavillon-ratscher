@@ -1,10 +1,11 @@
-# feat/garten-aufbau: „Aufbau zeigen“ (gbau/gb_aufbau.js, gg/gg_aufbau.js). Nothing at the start; an arbour with a porch built up in its
-# eight phases with a picture each – only the foundation, then the floor, the frame … –, the door leaf from the façade on, the time of a
-# phase change; „Röntgen“ (cladding and roofing translucent, one shared material, no broken shader); whole again (stand-ins gone,
-# geometries freed); other options, another selection, the end of the mode and removing the thing while it is shown; small things
-# (raised bed), a glass house, a pergola; areas have no phases; the section of the properties (own panel without the frame: slider,
-# steps, chips, text, parts, cost), the sheet „Zuschnittliste“ in its own window; the registration with the frame (a stand-in for GG).
-# Pictures in out/garten_aufbau/ (3D pictures *.jpg, page pictures *.png, the sheet z_blatt.png).
+# feat/garten-aufbau: „Aufbau zeigen“ (gbau/gb_aufbau.js, gg/gg_aufbau.js) with the workplace of the garden mode (GG, `?gg=1`). Nothing at
+# the start but the section registered; an arbour with a porch built up in its eight phases with a picture each – only the foundation,
+# then the floor, the frame with the porch's purlins … –, the door leaf from the façade on, the time of a phase change; „Röntgen“
+# (cladding and roofing translucent, one shared material, no broken shader); whole again (stand-ins gone, geometries freed); other
+# options, another selection, the end of the mode and removing the thing while it is shown; small things (raised bed), a glass house, a
+# pergola; areas have no phases; the section in the frame's properties with a real mouse (button, steps, a slider dragged and held,
+# chips, „Röntgen“, „Abspielen“, the sheet „Zuschnittliste“ in its own window, „Fertig“); without the frame the panel of its own.
+# Pictures in out/garten_aufbau/ (3D pictures *.jpg, page pictures *.png – optional, lib.page_shot –, the sheet z_blatt.png).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9078 --serve garten_aufbau
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -17,7 +18,8 @@ ck = lib.Checks('garten_aufbau')
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='mittel')
-    lib.boot(pg, port)
+    # the workplace of the garden mode under a test only with ?gg (gg/gg_rahmen.js)
+    lib.boot(pg, port, '?gg=1')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -25,11 +27,15 @@ with lib.browser() as b:
         for _ in range(n):
             E(f"GAME.step({dt})")
 
+    def raf(n=2):
+        for _ in range(n):
+            E("new Promise(r => requestAnimationFrame(() => r()))")
+
     def page_shot(name):
+        """a picture of the page for the eye – never a condition of a check (lib.page_shot: 40 s at most, none after two misses)"""
         steps(2)
-        E("GAME.shot()")
-        pg.screenshot(path=os.path.join(OUT, name + '.png'))
-        print('shot', name, flush=True)
+        raf()
+        lib.page_shot(pg, OUT, name)
 
     MISS = []
 
@@ -41,7 +47,7 @@ with lib.browser() as b:
             MISS.append(sel + ' ' + repr(ex)[:120])
             E("document.querySelector(%s).click()" % json.dumps(sel))
 
-    def look(i, daz=38, el=24, k=2.5, up=1.1):
+    def look(i, daz=32, el=26, k=2.5, up=1.1):
         """the orbit camera before the front of thing i, a little to the side and above"""
         E(f"""(() => {{ const it = GBAU.state.items.find(q => q.id === {i}), B = GBAU.built(it), g = KERN.ground(it.x, it.y) || 0;
           GAME.orbit(GBREGELN.frontDeg(it) + {daz}, {el}, Math.max(5.5, Math.max(B.o.w, B.o.d + B.foot.ver) * {k}), [it.x, it.y, g + {up}]); }})()""")
@@ -58,14 +64,17 @@ with lib.browser() as b:
         E("localStorage.removeItem('pav-gbau-v1')")
         E("if (!DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true)")
         lib.settle_light(pg)
-        st = J("({ pan: !!document.getElementById('ggaufbau'), builds: GGAUFBAU.S.builds, st: GBAUFBAU.stand(), q: (window.GGQ || []).length, api: ['phasen', 'zuschnitt', 'text', 'blatt', 'zeige', 'roentgen'].every(k => typeof GBAUFBAU[k] === 'function') })")
-        ck('nothing at the start: no panel, no stand-in built, nothing shown; the interface and the registration for the frame are there',
-           not st['pan'] and st['builds'] == 0 and st['st'] == {'id': 0, 'n': None, 'rx': False} and st['q'] >= 1 and st['api'], json.dumps(st))
+        st = J("({ pan: !!document.getElementById('ggaufbau'), builds: GGAUFBAU.S.builds, st: GBAUFBAU.stand(), gg: !!(window.GG && GG.on), teil: ((window.GG && GG.teile || []).find(t => t.id === 'aufbau') || {}).order, api: ['phasen', 'zuschnitt', 'text', 'blatt', 'zeige', 'roentgen'].every(k => typeof GBAUFBAU[k] === 'function') })")
+        ck('nothing at the start: no panel, no stand-in built, nothing shown; the interface is there, the section registered with the frame (order 30)',
+           not st['pan'] and st['builds'] == 0 and st['st'] == {'id': 0, 'n': None, 'rx': False} and not st['gg'] and st['teil'] == 30 and st['api'], json.dumps(st))
         E("KERN.scenario('gartenbau').run()")
         steps(10)
         time.sleep(1.0)
         steps(4)
-        a = E("GBAU.add('laube-veranda', 4, -30, {})")
+        raf()
+        ck('the workplace is on with the mode', E("!!(window.GG && GG.on)"))
+        # turned round: its front (door and porch) looks to the east, where no tree stands before it
+        a = E("GBAU.add('laube-veranda', 4, -30, { az: 180 })")
         steps(8)
         time.sleep(0.4)
         E(f"GBAU.select({a}); GBAU.view('3d')")
@@ -86,6 +95,11 @@ with lib.browser() as b:
             S.append(J(f"({STATE})({a})"))
             lib.shot(pg, OUT, f"a{p['n']}_{p['id']}")
         print('states', json.dumps(S), 'ms', ms, 'cost', J("GGAUFBAU.S"), flush=True)
+        # the frame's rafters over the porch on their purlins, from the side and below
+        E(f"GBAUFBAU.zeige({a}, 4)")
+        look(a, daz=75, el=10, k=1.5, up=1.9)
+        lib.shot(pg, OUT, 'a4_fusspfetten')
+        look(a)
         ck('phase by phase more stands: the stand-ins seen grow with every phase, the thing\'s own meshes rest',
            all(s['own'] == 0 and s['st'] == {'id': a, 'n': i + 1, 'rx': False} for i, s in enumerate(S)) and all(S[i]['seen'] > S[i - 1]['seen'] and S[i]['tris'] > S[i - 1]['tris'] for i in range(1, 8))
            and S[0]['seen'] == 1 and S[7]['seen'] == S[7]['stand'], json.dumps([[s['seen'], s['tris']] for s in S]))
@@ -101,8 +115,8 @@ with lib.browser() as b:
         x = J(f"({STATE})({a})")
         lib.shot(pg, OUT, 'a_roentgen')
         p1 = E("(GAME.R.info.programs || []).length")
-        look(a, daz=-150, el=30)
-        lib.shot(pg, OUT, 'a_roentgen_hinten')
+        look(a, daz=32, el=62, k=2.2)
+        lib.shot(pg, OUT, 'a_roentgen_oben')
         look(a)
         E(f"GBAUFBAU.zeige({a}, 5)")
         steps(2)
@@ -169,7 +183,7 @@ with lib.browser() as b:
         # ---- a small thing in its steps; an area has none
         E(f"GBAU.select({hb}); GBAU.view('3d')")
         steps(6)
-        look(hb, el=30, k=3.2, up=0.5)
+        look(hb, daz=38, el=30, k=3.2, up=0.5)
         H = J(f"GBAUFBAU.phasenVon(GB3D.LIVE.get({hb}).B).map(p => p.name)")
         hs = []
         for n in range(1, len(H) + 1):
@@ -186,12 +200,12 @@ with lib.browser() as b:
         E(f"GBAU.remove({rs})")
         # ---- a glass house and a pergola: frame, rafters, glass
         gw = E("GBAU.add('gewaechshaus', 11, -24, {})")
-        pe = E("GBAU.add('pergola', -4, -31, {})")
+        pe = E("GBAU.add('pergola', -9, -31, {})")
         steps(6)
         for i, nm, ns in ((gw, 'g', (3, 4, 5, 6)), (pe, 'p', (1, 2, 3, 4))):
             E(f"GBAU.select({i}); GBAU.view('3d')")
             steps(6)
-            look(i, el=22)
+            look(i, daz=38, el=22)
             nms = J(f"GBAUFBAU.phasenVon(GB3D.LIVE.get({i}).B).map(p => p.id)")
             for n in ns:
                 E(f"GBAUFBAU.zeige({i}, {n})")
@@ -199,88 +213,127 @@ with lib.browser() as b:
                 lib.shot(pg, OUT, f'{nm}{n}_{nms[n - 1]}')
             E(f"GBAUFBAU.zeige({i}, null)")
         steps(2)
-        # ---- the section of the properties, here in a panel of its own (no frame): button, slider, steps, chips, X-ray, the sheet
+        # ---- the section in the frame's properties, with a real mouse: button, steps, the slider dragged and held, chips, X-ray, play, sheet
         E(f"GBAU.select({a}); GBAU.view('3d')")
         steps(6)
+        raf()
         look(a)
-        closed = E(f"GGAUFBAU.html({a})")
-        ok = E(f"GGAUFBAU.oeffne({a})")
+        SEC = '#ggeig section[data-teil=aufbau]'
+        u0 = J(f"""(() => {{ const e = document.getElementById('ggeig'); return {{ shown: !!e && !e.hidden, teile: [...e.querySelectorAll('section.gg-teil')].map(s => s.dataset.teil),
+          auf: !!e.querySelector('{SEC} [data-aufbau=auf]'), sel: GG.sel }}; }})()""")
+        click(f'{SEC} [data-aufbau=auf]')
         steps(2)
-        u1 = J("""(() => { const p = document.getElementById('ggaufbau'), q = s => p.querySelector(s); return { hidden: p.hidden, title: q('h3').textContent, name: q('.gg-aufbau-name').textContent, max: q('[data-aufbau=n]').max,
-          val: q('[data-aufbau=n]').value, chips: [...p.querySelectorAll('.gg-aufbau-marken button')].map(b => b.textContent), on: q('.gg-aufbau-marken .on').textContent, text: q('.gg-aufbau-text').textContent,
-          teile: p.querySelectorAll('.gg-aufbau-teile li').length, kosten: q('.gg-aufbau-kosten').textContent, w: p.offsetWidth, h: p.offsetHeight, st: GBAUFBAU.stand() }; })()""")
+        raf()
+        UI = f"""(() => {{ const p = document.querySelector('{SEC}'), q = s => p && p.querySelector(s); if (!q('.gg-aufbau.on')) return {{ on: false, st: GBAUFBAU.stand(), auf: !!q('[data-aufbau=auf]') }};
+          return {{ on: true, name: q('.gg-aufbau-name').textContent, max: q('[data-aufbau=n]').max, val: q('[data-aufbau=n]').value, chips: [...p.querySelectorAll('.gg-aufbau-marken button')].map(b => b.textContent),
+            an: (q('.gg-aufbau-marken .on') || {{}}).textContent, text: q('.gg-aufbau-text').textContent, teile: [...p.querySelectorAll('.gg-aufbau-teile > div')].map(d => d.textContent),
+            kosten: q('.gg-aufbau-kosten').textContent, rx: q('[data-aufbau=rx]').getAttribute('aria-pressed'), spiel: q('[data-aufbau=spiel]').textContent, w: p.offsetWidth,
+            pad: getComputedStyle(q('.gg-aufbau-teile')).paddingLeft, st: GBAUFBAU.stand() }}; }})()"""
+        u1 = J(UI)
+        E(f"document.querySelector('{SEC}').scrollIntoView({{ block: 'end' }})")
         page_shot('u1_fundament')
-        click('#ggaufbau [data-aufbau="+"]')
-        click('#ggaufbau [data-aufbau="+"]')
+        click(f'{SEC} [data-aufbau="+"]')
+        raf()
+        click(f'{SEC} [data-aufbau="+"]')
         steps(2)
-        u3 = J("({ st: GBAUFBAU.stand(), name: document.querySelector('#ggaufbau .gg-aufbau-name').textContent, val: document.querySelector('#ggaufbau [data-aufbau=n]').value, teile: [...document.querySelectorAll('#ggaufbau .gg-aufbau-teile li')].map(l => l.textContent) })")
+        raf()
+        u3 = J(UI)
         page_shot('u3_wandgeruest')
-        # the slider, as a drag sets it
-        E("(() => { const r = document.querySelector('#ggaufbau [data-aufbau=n]'); r.value = 5; r.dispatchEvent(new Event('input', { bubbles: true })); })()")
+        # the slider dragged with the mouse: while it is held the phase follows and the element stays; let go, the section is drawn anew
+        E(f"(() => {{ const r = document.querySelector('{SEC} [data-aufbau=n]'); r.scrollIntoView({{ block: 'center' }}); r.__mark = 1; }})()")
+        raf()
+        bb = pg.locator(f'{SEC} [data-aufbau=n]').bounding_box()
+        xat = lambda v: bb['x'] + 8 + (bb['width'] - 16) * (v - 1) / 7
+        yy = bb['y'] + bb['height'] / 2
+        pg.mouse.move(xat(3), yy)
+        pg.mouse.down()
+        for v in (3.5, 4, 4.5, 5):
+            pg.mouse.move(xat(v), yy, steps=2)
+            steps(1)
+        raf()
+        u5h = J(f"({{ st: GBAUFBAU.stand(), same: !!(document.querySelector('{SEC} [data-aufbau=n]') || {{}}).__mark, name: document.querySelector('{SEC} .gg-aufbau-name').textContent, seen: ({STATE})({a}).seen }})")
+        pg.mouse.up()
         steps(2)
-        u5 = J("({ st: GBAUFBAU.stand(), name: document.querySelector('#ggaufbau .gg-aufbau-name').textContent, same: !!document.querySelector('#ggaufbau [data-aufbau=n]'), kosten: document.querySelector('#ggaufbau .gg-aufbau-kosten').textContent })")
-        click('#ggaufbau .gg-aufbau-marken [data-n="7"]')
-        click('#ggaufbau [data-aufbau=rx]')
+        raf(3)
+        u5 = J(UI)
+        u5['frisch'] = not E(f"!!(document.querySelector('{SEC} [data-aufbau=n]') || {{}}).__mark")
+        click(f'{SEC} .gg-aufbau-marken [data-n="7"]')
+        raf()
+        click(f'{SEC} [data-aufbau=rx]')
         steps(2)
-        u7 = J("({ st: GBAUFBAU.stand(), rx: document.querySelector('#ggaufbau [data-aufbau=rx]').getAttribute('aria-pressed'), on: document.querySelector('#ggaufbau .gg-aufbau-marken .on').textContent })")
+        raf()
+        u7 = J(UI)
         page_shot('u7_veranda_roentgen')
-        ck('the section: one button while the thing stands whole; opened it shows slider, eight steps, text, parts and cost of the phase',
-           'data-aufbau="auf"' in closed and 'Aufbau zeigen' in closed and ok and not u1['hidden'] and u1['title'] == 'Laube mit Veranda' and u1['name'] == '1 von 8 Fundament' and u1['max'] == '8' and u1['val'] == '1'
-           and len(u1['chips']) == 8 and u1['on'] == '1Fundament' and 'Punktfundamente' in u1['text'] and u1['teile'] >= 1 and '€' in u1['kosten'] and u1['st'] == {'id': a, 'n': 1, 'rx': False} and u1['w'] <= 320,
-           json.dumps(u1, ensure_ascii=False))
-        ck('steps, the slider, a chip and „Röntgen“ set the phase; the slider keeps its element while it is moved',
+        ck('the section in the frame\'s properties: below the thing\'s own section, a button while it stands whole; opened: slider, eight steps, text, parts, cost',
+           u0['shown'] and 'bau' in u0['teile'] and 'aufbau' in u0['teile'] and u0['teile'].index('aufbau') > u0['teile'].index('bau') and u0['auf'] and u0['sel'] == {'art': 'bau', 'id': a}
+           and u1['on'] and u1['name'] == '1 von 8 Fundament' and u1['max'] == '8' and u1['val'] == '1' and len(u1['chips']) == 8 and u1['an'] == '1Fundament'
+           and 'Punktfundamente' in u1['text'] and len(u1['teile']) >= 1 and '€' in u1['kosten'] and u1['st'] == {'id': a, 'n': 1, 'rx': False} and u1['w'] <= 312 and u1['pad'] == '9px',
+           json.dumps([u0, u1], ensure_ascii=False))
+        ck('steps, the slider held and let go, a chip and „Röntgen“ set the phase; while the slider is held the frame keeps its element and the 3D follows',
            u3['st']['n'] == 3 and u3['name'] == '3 von 8 Wandgerüst' and u3['val'] == '3' and any('Pfosten 7/7' in t for t in u3['teile'])
-           and u5['st']['n'] == 5 and u5['name'].startswith('5 von 8') and u5['same'] and 'Bis hierher' in u5['kosten']
-           and u7['st'] == {'id': a, 'n': 7, 'rx': True} and u7['rx'] == 'true' and u7['on'] == '7Veranda', json.dumps([u3, u5, u7], ensure_ascii=False))
+           and u5h['st']['n'] == 5 and u5h['same'] and u5h['name'].startswith('5 von 8') and u5h['seen'] > S[2]['seen']
+           and u5['st']['n'] == 5 and u5['val'] == '5' and u5['frisch'] and 'Bis hierher' in u5['kosten']
+           and u7['st'] == {'id': a, 'n': 7, 'rx': True} and u7['rx'] == 'true' and u7['an'] == '7Veranda', json.dumps([u3, u5h, u5, u7], ensure_ascii=False))
         # „Abspielen“ builds it up step by step
-        click('#ggaufbau [data-aufbau=rx]')
-        click('#ggaufbau .gg-aufbau-marken [data-n="6"]')
-        click('#ggaufbau [data-aufbau=spiel]')
+        click(f'{SEC} [data-aufbau=rx]')
+        raf()
+        click(f'{SEC} .gg-aufbau-marken [data-n="6"]')
+        raf()
+        click(f'{SEC} [data-aufbau=spiel]')
         steps(30)
-        pl1 = J("({ st: GBAUFBAU.stand(), b: document.querySelector('#ggaufbau [data-aufbau=spiel]').textContent })")
+        raf()
+        pl1 = J(UI)
         steps(60)
-        pl2 = J("({ st: GBAUFBAU.stand(), b: document.querySelector('#ggaufbau [data-aufbau=spiel]').textContent, val: document.querySelector('#ggaufbau [data-aufbau=n]').value })")
-        ck('„Abspielen“ builds on phase by phase and stops at the last', pl1['st']['n'] == 7 and pl1['b'] == 'Halt' and pl2['st']['n'] == 8 and pl2['b'] == 'Abspielen' and pl2['val'] == '8', json.dumps([pl1, pl2]))
+        raf()
+        pl2 = J(UI)
+        ck('„Abspielen“ builds on phase by phase and stops at the last', pl1['st']['n'] == 7 and pl1['spiel'] == 'Halt' and pl2['st']['n'] == 8 and pl2['spiel'] == 'Abspielen' and pl2['val'] == '8', json.dumps([pl1['st'], pl1['spiel'], pl2['st'], pl2['spiel']]))
         # „Zuschnittliste“: the sheet in a window of its own
         blatt = ''
         try:
             with pg.expect_popup(timeout=20000) as pi:
-                pg.click('#ggaufbau [data-aufbau=liste]')
+                pg.click(f'{SEC} [data-aufbau=liste]', timeout=10000)
             pop = pi.value
             pop.wait_for_load_state()
             blatt = pop.content()
             pop.set_viewport_size({'width': 940, 'height': 1200})
-            pop.screenshot(path=os.path.join(OUT, 'z_blatt.png'), full_page=True)
-            print('shot z_blatt', flush=True)
+            try:
+                pop.screenshot(path=os.path.join(OUT, 'z_blatt.png'), full_page=True, timeout=40000)
+                print('shot z_blatt', flush=True)
+            except Exception as ex:
+                print('note no picture z_blatt', repr(ex)[:160], flush=True)
             pop.close()
         except Exception as ex:
             print('popup', repr(ex)[:200], flush=True)
         open(os.path.join(OUT, 'zuschnitt.html'), 'w', encoding='utf-8').write(blatt or E(f"GBAUFBAU.blattVon(GB3D.LIVE.get({a}).B, {{ datum: '3.12.2026' }})"))
         open(os.path.join(OUT, 'zuschnitt.txt'), 'w', encoding='utf-8').write(E(f"GBAUFBAU.textVon(GB3D.LIVE.get({a}).B, {{ datum: '3.12.2026' }})"))
         ck('„Zuschnittliste“ opens the sheet to print: the phases, every cross-section with its pieces and a sketch of the timbers',
-           'Aufbau und Zuschnitt – Laube mit Veranda' in blatt and blatt.count('<svg viewBox') == 8 and 'Wandgerüst' in blatt and 'Sparren – schräge Enden' in blatt and 'Drucken' in blatt, blatt[:160])
-        click('#ggaufbau [data-aufbau=zu]')
+           'Aufbau und Zuschnitt – Laube mit Veranda' in blatt and blatt.count('<svg viewBox') == 8 and 'Wandgerüst' in blatt and 'Fußpfette' in blatt and 'Sparren – schräge Enden' in blatt and 'Drucken' in blatt, blatt[:160])
+        click(f'{SEC} [data-aufbau=zu]')
         steps(2)
-        z = J(f"({{ s: ({STATE})({a}), btn: !!document.querySelector('#ggaufbau [data-aufbau=auf]'), on: !!document.querySelector('#ggaufbau .gg-aufbau.on') }})")
+        raf()
+        z = J(f"({{ s: ({STATE})({a}), ui: {UI} }})")
+        ck('„Fertig“ shows the thing whole and the button again', z['s']['stand'] == -1 and z['s']['st']['id'] == 0 and not z['ui']['on'] and z['ui']['auf'], json.dumps(z))
+        # ---- without the frame (narrow screens, ?gartenalt=1): the same section in a panel of its own
+        E("GG.stop()")
+        steps(2)
+        raf()
+        E(f"GBAU.select({a})")
+        ok = E(f"GGAUFBAU.oeffne({a})")
+        steps(2)
+        v1 = J("""(() => { const p = document.getElementById('ggaufbau'), q = s => p.querySelector(s); return { hidden: p.hidden, title: q('h3').textContent, name: q('.gg-aufbau-name').textContent, st: GBAUFBAU.stand(), w: p.offsetWidth }; })()""")
+        page_shot('v1_eigenes_fenster')
+        click('#ggaufbau [data-aufbau="+"]')
+        E("(() => { const r = document.querySelector('#ggaufbau [data-aufbau=n]'); r.__mark = 1; r.value = 5; r.dispatchEvent(new Event('input', { bubbles: true })); })()")
+        v2 = J("({ st: GBAUFBAU.stand(), same: !!document.querySelector('#ggaufbau [data-aufbau=n]').__mark, name: document.querySelector('#ggaufbau .gg-aufbau-name').textContent })")
+        E("document.querySelector('#ggaufbau [data-aufbau=n]').dispatchEvent(new Event('change', { bubbles: true }))")
+        v3 = J("({ st: GBAUFBAU.stand(), name: document.querySelector('#ggaufbau .gg-aufbau-name').textContent })")
         click('#ggaufbau [data-aufbau=x]')
-        ck('every control of the panel is reached by a real click', not MISS, ' | '.join(MISS[:3]))
-        ck('„Fertig“ shows the thing whole and the button again; × closes the panel', z['s']['stand'] == -1 and z['s']['st']['id'] == 0 and z['btn'] and not z['on'] and E("document.getElementById('ggaufbau').hidden"), json.dumps(z))
-        # ---- the frame: registered through the queue, the section handed over, clicks and inputs taken, the frame's selection followed
-        E(f"""(() => {{ window.__T = []; window.__neu = 0;
-          const GG = {{ on: true, sel: {{ art: 'bau', id: {a} }}, neu() {{ window.__neu++; }}, eigenschaften: {{ teil(t) {{ window.__T.push(t); }} }} }};
-          for (const f of window.GGQ || []) f(GG); window.GG = GG; }})()""")
-        f1 = J(f"""(() => {{ const t = window.__T.find(q => q.id === 'aufbau'), sel = {{ art: 'bau', id: {a} }}, box = document.createElement('div'); document.body.appendChild(box); box.id = 'ggtest'; box.innerHTML = t.html(sel);
-          const r = {{ n: window.__T.filter(q => q.id === 'aufbau').length, id: t.id, fuer: [t.fuer(sel), t.fuer({{ art: 'pflanze', id: 0 }}), t.fuer(null), t.fuer({{ art: 'bau', id: 99999 }})], closed: !!box.querySelector('[data-aufbau=auf]') }};
-          t.klick(box.querySelector('[data-aufbau=auf]'), sel); box.innerHTML = t.html(sel); r.open = !!box.querySelector('.gg-aufbau.on'); r.neu = window.__neu; r.st = GBAUFBAU.stand();
-          const s = box.querySelector('[data-aufbau=n]'); s.value = 4; t.eingabe(s, sel); r.st4 = GBAUFBAU.stand(); r.name = box.querySelector('.gg-aufbau-name').textContent; return r; }})()""")
-        steps(2)
-        E(f"GG.sel = {{ art: 'bau', id: {hb} }}")
-        steps(2)
-        f2 = J("({ st: GBAUFBAU.stand(), neu: window.__neu })")
-        E("document.getElementById('ggtest').remove(); delete window.GG; delete window.__T")
-        ck('with the frame: one section „aufbau“ for buildings with phases; its button, slider and the frame\'s selection work as in the panel',
-           f1['n'] == 1 and f1['id'] == 'aufbau' and f1['fuer'] == [True, False, False, False] and f1['closed'] and f1['open'] and f1['neu'] >= 1 and f1['st'] == {'id': a, 'n': 1, 'rx': False}
-           and f1['st4']['n'] == 4 and f1['name'] == '4 von 8 Dachstuhl' and f2['st']['id'] == 0 and f2['neu'] > f1['neu'], json.dumps([f1, f2], ensure_ascii=False))
+        v4 = J(f"({{ hidden: document.getElementById('ggaufbau').hidden, st: GBAUFBAU.stand(), s: ({STATE})({a}).stand }})")
+        ck('without the frame a panel of its own: title, steps, the slider live and let go; × closes it and shows the thing whole',
+           ok and not v1['hidden'] and v1['title'] == 'Laube mit Veranda' and v1['name'] == '1 von 8 Fundament' and v1['st'] == {'id': a, 'n': 1, 'rx': False} and v1['w'] <= 320
+           and v2['st']['n'] == 5 and v2['same'] and v2['name'].startswith('5 von 8') and v3['st']['n'] == 5 and v4['hidden'] and v4['st']['id'] == 0 and v4['s'] == -1,
+           json.dumps([v1, v2, v3, v4], ensure_ascii=False))
+        ck('every control is reached by a real click', not MISS, ' | '.join(MISS[:3]))
         print('cost', J("GGAUFBAU.S"), 'programs', p0, '->', E("(GAME.R.info.programs || []).length"), flush=True)
         E("GBAU.state.items.slice().forEach(i => GBAU.remove(i.id))")
         steps(2)

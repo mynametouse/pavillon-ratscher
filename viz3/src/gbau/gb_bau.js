@@ -462,6 +462,8 @@ export const GBBAU = (() => {
           if (o.wand === 'block') {
             K.box(fass, ...bx(x, x + sx * 0.07), ...bx(y - sy * 0.045, y), zs + 0.02, zt, 'x');
             K.box(fass, ...bx(x - sx * 0.045, x), ...bx(y, y + sy * 0.07), zs + 0.02, zt, 'y');
+            // garten-aufbau: the planks run on 7 cm past the corner – those ends are plank too
+            cladArea += 2 * 0.07 * (zt - zs - 0.02);
           } else {
             K.box('trim', ...bx(x - sx * 0.09, x + sx * 0.013), ...bx(y, y + sy * 0.013), zs + 0.02, zt, 'z', {
               cast: false,

@@ -83,9 +83,10 @@ test('houses and open buildings: the phases a carpenter builds in, small things 
   assert.match(t('laube', { fund: 'schraub' }, 'fundament'), /Schraubfundamente lotrecht/);
   assert.match(t('laube', { fund: 'beton' }, 'fundament'), /Platte .* gießen/);
   assert.match(t('laube', { fund: 'beton' }, 'boden'), /auf die Platte/);
-  assert.match(t('laube', {}, 'boden'), /Sperrbahn .*Dielen/);
+  assert.match(t('laube', {}, 'boden'), /Sperrbahn .*Dielen bis an die Außenkante: die Wände stehen darauf/);
   assert.match(t('gewaechshaus', {}, 'boden'), /Bodenplatten/);
-  assert.match(t('laube-veranda', {}, 'geruest'), /Die 3 Verandapfosten und ihr Rähm .*tragen später das Dach/);
+  assert.match(t('laube-veranda', {}, 'geruest'), /Die 3 Verandapfosten, ihr Rähm und links und rechts je eine Fußpfette vom Haus zum Rähm gehören dazu: sie tragen später das Dach/);
+  assert.match(t('laube-veranda', { dach: 'pult' }, 'geruest'), /Die 3 Verandapfosten und ihr Rähm gehören dazu: sie tragen/);
   assert.match(t('laube', {}, 'dachstuhl'), /Giebelpfosten .*68 cm/);
   assert.match(t('pulthaus', {}, 'dachstuhl'), /vom niedrigen Rähm hinten auf das hohe vorn/);
   assert.match(t('kubus', {}, 'dachstuhl'), /2° Gefälle/);
@@ -223,19 +224,27 @@ test('the cutting list: the list\'s timbers by cross-section, cut from timbers o
     sp = Z.gruppen.find(g => g.name === '6/12').stuecke.find(s => s.bez === 'Sparren'),
     og = Z.gruppen.find(g => g.name === '2,2/14').stuecke.find(s => s.bez === 'Ortgangbrett');
   assert.deepEqual([sp.zu, og.zu, sp.lang], [0.06, 0.07, 2.06]);
-  assert.equal(GBAUFBAU.zuschnitt('pergola', {}).gruppen.find(g => g.name === '7/7').stuecke[0].zu, 0.05);
+  // a knee brace is listed at its long edge (gbau/gb_bau.js): no allowance on top
+  assert.deepEqual(GBAUFBAU.zuschnitt('pergola', {}).gruppen.find(g => g.name === '7/7').stuecke.map(s => [s.bez, s.len, s.zu]), [['Kopfband', 0.8, 0]]);
   assert.ok(Z.gruppen.find(g => g.name === '7/7').stuecke.every(s => s.zu === 0));
   // the larch post lying or standing is the same timber; the groups from the strongest cross-section down
   const V = GBAUFBAU.zuschnitt('laube-veranda', {});
   assert.deepEqual(V.gruppen.map(g => g.name), ['9/12', '9/9', '6/12', '7/7', '5/8', '2,2/14', '5/6', '4/7']);
   assert.ok(V.rest / V.kauf < 0.15, 'waste ' + V.rest / V.kauf);
-  const txt = GBAUFBAU.text('laube-veranda', {}, { datum: '3.12.2026' });
+  const txt = GBAUFBAU.text('laube-veranda', {}, { datum: '3.12.2026' }),
+    BV = GBBAU.build('laube-veranda', {}),
+    RV = GBLISTE.rows(BV),
+    de1 = v => GBLISTE.de(v, 1);
   assert.match(txt, /7\/7 – 46 Stück, 74,9 lfm/);
   assert.match(txt, / 19 ×  1,95 {2}Pfosten/);
+  assert.match(txt, / 2 ×  1,75 {2}Fußpfette/);
   assert.match(txt, /Sparren – schräge Enden, 2,31 sägen/);
   assert.match(txt, /Dafür sägen oder kaufen: \d+ × 5 m/);
-  assert.match(txt, /Zusammen 90 Stück mit 199,3 lfm aus \d+ Hölzern/);
-  assert.match(txt, /Dazu Bretter nach Fläche:\n +7,8 m² {2}Dielen 27 mm/);
+  assert.ok(txt.includes(`Zusammen ${RV.holz.reduce((s, r) => s + r.n, 0)} Stück mit ${de1(RV.holz.reduce((s, r) => s + r.lfm, 0))} lfm aus `), txt);
+  // the floor's boards with the strips under the sills (gbau/gb_bau.js): 8,5 m², not the 7,8 m² inside the walls
+  const dielen = BV.list.filter(e => e.bez === 'Dielen 27 mm').reduce((s, e) => s + e.m2, 0);
+  assert.ok(dielen > (BV.o.w - 0.18) * (BV.o.d - 0.18) + 0.5);
+  assert.ok(txt.includes(`Dazu Bretter nach Fläche:\n     ${de1(dielen)} m²  Dielen 27 mm`), txt);
   // longer than the longest timber: named
   assert.match(GBAUFBAU.text('pergola', { w: 7 }), /2 × Überlänge 7,5 m: 7,50[\s\S]*Überlänge: länger als das längste Holz/);
   assert.match(GBAUFBAU.text('rasen', {}), /Kein Holz nach Stück/);
@@ -271,7 +280,8 @@ test('the sheet to print: phases with texts, rows and cost, the cutting list wit
   const h = GBAUFBAU.blatt('laube-veranda', {}, { datum: '3.12.2026' });
   assert.ok(h.startsWith('<!doctype html>') && h.includes('onclick="print()"') && h.includes('Aufbau und Zuschnitt – Laube mit Veranda 3,4 × 2,6 m, Veranda 1,8 m'));
   assert.equal((h.match(/<tr><td>\d<\/td><td><b>/g) || []).length, 8);
-  assert.ok(h.includes('<b>Wandgerüst</b>') && h.includes('19 × Pfosten 7/7, 1,95 m') && h.includes('bis hierher 3680 € / 1780 €'));
+  const S = GBLISTE.summe(GBBAU.build('laube-veranda', {}));
+  assert.ok(h.includes('<b>Wandgerüst</b>') && h.includes('19 × Pfosten 7/7, 1,95 m') && h.includes(`bis hierher ${S.alles} € / ${S.eigen} €`), 'whole ' + JSON.stringify(S));
   assert.equal((h.match(/<svg viewBox/g) || []).length, 8);
   assert.ok((h.match(/class="st"/g) || []).length >= 20 && h.includes('class="re"') && h.includes('Sparren – schräge Enden, 2,31 sägen'));
   assert.ok(!/undefined|NaN|\[object/.test(h));
