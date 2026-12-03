@@ -149,9 +149,21 @@ shot/step/P/cam/R/scene/setView3`, `window.FOVX`, `KERN.ground`, `CLOCK.t`, `DN.
   nachgestelltem `fetch` (nichts beim Laden, Index einmal, Adressen, `fehlt`, kaputter Index, offline).
 - `bash tools/browser_lock.sh python3 viz3/test/run.py --port 9071 --serve garten_bilder` (CI: `viz3/extra/garten-bilder/tests.txt`).
 
-## Stand
+## Stand (Lieferungen)
 
-Siehe unten „Lieferungen“ – wird mit jeder Lieferung nachgetragen.
+| Schritt | Stand | geprüft |
+|---|---|---|
+| 1 Werkzeug, 13 Bauten, 6 Vorlagen | fertig | Lauf 47126647655 (Actions, `garten_bilder_rechnen:--art+bau`, `--art+vorlage,gilde`): 40/40 und 11/11 ok, nichts verdeckt (Kasten überall zu 100 % frei); Kontaktbögen angesehen |
+| 2 alles andere des Katalogs (27 kleine Dinge, Flächen, Hecken, Zäune) | fertig, im selben Lauf | dto. – die Blumenwiese erst um 24° gedreht (die Blumen sind von vorn kaum zu sehen) |
+| 3 Pflanzen (44) und Gilden (5) | in Arbeit | Gilden: 5/5 ok; Pflanzen: Kräuter und Bodendecker wurden nach der Krone der Daten gerahmt – zu weit (Weißklee: „nichts zu sehen“); jetzt nach dem, was gezeichnet ist |
+| Bestand (8 Gebäude von heute, Absprache mit dem Lead) | in Arbeit | erster Lauf auf Actions |
+
+Je Bild 15–27 kB, die 46 Bilder zusammen 982 kB. Rechenzeit auf Actions: 3,5–5,5 s je Bild (Vorlagen und Gilden 8–10 s).
+
+**Gesehen und für gut befunden (3.12., Kontaktbögen):** jeder Bau steht frei auf kurzer Wiese, von vorn rechts, die Front im Licht,
+der Schatten nach hinten; oben im Bild ein Streifen Bachböschung und Feldweg (die Karte 300:180 schneidet ihn größtenteils ab).
+Schwächer: die Blumenwiese (Blumen auf Wiese – das Ding ist ja die Wiese), die Rasenfläche (hellgrüne Bahnen), Gilden (die Kräuter
+unter dem Baum sind klein).
 
 ## Für den Lead
 

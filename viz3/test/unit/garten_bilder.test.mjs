@@ -20,7 +20,7 @@ const GILDEN = json(path.join(PFL, 'gilden.json')).gilden;
 // the buildings of today as the library names them (keys of GPLAN.site().buildings, gplan/gplan.js – not loadable without a browser)
 const BESTAND = ['pavillon', 'garage', 'werkstatt', 'holzhaus', 'bungalow', 'greenhouse', 'washhouse', 'carport'];
 // what the increments of the brief have delivered so far (all: every entry must have its picture)
-const FERTIG = { bau: T => false, vorlage: () => false, pflanze: () => false, gilde: () => false, bestand: () => false };
+const FERTIG = { bau: () => true, vorlage: () => true, pflanze: () => false, gilde: () => false, bestand: () => false };
 const WANT = [
   ...GBKAT.TYPEN.filter(FERTIG.bau).map(T => 'bau-' + T.id),
   ...GBKAT.VORLAGEN.filter(FERTIG.vorlage).map(V => 'vorlage-' + V.id),

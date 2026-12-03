@@ -55,7 +55,7 @@ def rezept(e):
     if e['art'] == 'vorlage':
         return dict(dreh=28, el=34, fov=40)
     if e['art'] == 'gilde':
-        return dict(dreh=0, el=24, fov=36, alter=20)   # grown up: the tree with its partners under and round the crown
+        return dict(dreh=0, el=30, fov=40, frei=True)   # ten years old: grown up the middle tree (an alder: 20 m) hides the partners
     if e['art'] == 'pflanze':
         if e['schicht'] in ('baum', 'kleinbaum'):
             return dict(dreh=0, el=20, fov=30)
@@ -64,6 +64,8 @@ def rezept(e):
         return dict(dreh=0, el=30, fov=30, gruppe=5, frei=True)
     if e['gruppe'] == 'Hecken und Zäune':
         return dict(dreh=60, el=18, fov=30)       # along their length, at an angle
+    if e['id'] == 'wiese':
+        return dict(dreh=35, el=24, fov=30)       # the flower meadow: its flowers seen from lower, else they are dots
     if e['fl']:
         return dict(dreh=35, el=40, fov=30)       # areas, pond, paths: from above
     if e['kind'] == 'klein':
@@ -163,21 +165,50 @@ window.BT = (() => {
       } else {
         const p = db.byId.get(e.id);
         if (!p) throw new Error('keine Pflanze ' + e.id);
-        const n = rz.gruppe || 1, s = Math.max(0.22, M().sizeAt(p, rz.alter || 10).w * 1.05);
+        // a group: as close as the clumps are drawn (a herb's clump is about as wide as it is high, not as its crown in the data)
+        const z = M().sizeAt(p, rz.alter || 10), n = rz.gruppe || 1, s = Math.max(0.16, Math.min(z.w, z.h * 2) * 1.1);
         const Q = [[0, 0], [-0.9, 0.5], [0.8, 0.65], [-0.55, -0.75], [0.75, -0.55]].slice(0, n);
         for (const [u, w] of Q) GPLAN.add(e.id, x + (r[0] * u + f[0] * w) * s, y + (r[1] * u + f[1] * w) * s, { quiet: true });
         GPLAN.changed({ now: true });
       }
-      for (const q of GPLAN.entries()) {
-        if (q.age === null) continue;
-        const s = M().sizeAt(q.p, q.age, q.seed), c = M().crown(q.p, s), z0 = gnd(q.x, q.y);
-        pts.push(q.x, q.y, z0, q.x, q.y, z0 + s.h);
-        for (const [k, dz] of [[1, 0], [0.72, 0.7], [0.72, -0.7]])
-          for (let i = 0; i < 8; i++) {
-            const b = (i * Math.PI) / 4;
-            pts.push(q.x + Math.sin(b) * c.r * k, q.y + Math.cos(b) * c.r * k, z0 + Math.max(0.02, c.zc + dz * c.a));
+      // what is drawn: the bounds of every instance of the planner's meshes (bark, leaves, blossom), as a rounded body (the middles
+      // of the faces and the corners drawn in) – the crown in the data is wider than a clump of herbs is drawn
+      const G = GPLAN.G3 && GPLAN.G3.group;
+      if (G) {
+        G.updateMatrixWorld(true);
+        const m = new T.Matrix4(), v = new T.Vector3(), c = new T.Vector3(), hs = new T.Vector3();
+        G.traverse(o => {
+          if (!o.isInstancedMesh || !o.count || !o.visible) return;
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+          const bb = o.geometry.boundingBox;
+          bb.getCenter(c);
+          bb.getSize(hs).multiplyScalar(0.5);
+          for (let i = 0; i < o.count; i++) {
+            o.getMatrixAt(i, m);
+            m.premultiply(o.matrixWorld);
+            for (const [a, b, d] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+              v.set(c.x + a * hs.x, c.y + b * hs.y, c.z + d * hs.z).applyMatrix4(m);
+              if (Math.hypot(v.x - x, -v.z - y) < 30) pts.push(v.x, -v.z, v.y);
+            }
+            for (const a of [-0.62, 0.62]) for (const b of [-0.62, 0.62]) for (const d of [-0.62, 0.62]) {
+              v.set(c.x + a * hs.x, c.y + b * hs.y, c.z + d * hs.z).applyMatrix4(m);
+              // only what stands at the place (the planner's group may hold other things, e.g. pots elsewhere)
+              if (Math.hypot(v.x - x, -v.z - y) < 30) pts.push(v.x, -v.z, v.y);
+            }
           }
+        });
       }
+      if (!pts.length)
+        for (const q of GPLAN.entries()) {
+          if (q.age === null) continue;
+          const s = M().sizeAt(q.p, q.age, q.seed), c = M().crown(q.p, s), z0 = gnd(q.x, q.y);
+          pts.push(q.x, q.y, z0, q.x, q.y, z0 + s.h);
+          for (const [k, dz] of [[1, 0], [0.72, 0.7], [0.72, -0.7]])
+            for (let i = 0; i < 8; i++) {
+              const b = (i * Math.PI) / 4;
+              pts.push(q.x + Math.sin(b) * c.r * k, q.y + Math.cos(b) * c.r * k, z0 + Math.max(0.02, c.zc + dz * c.a));
+            }
+        }
     }
     return pts;
   }
