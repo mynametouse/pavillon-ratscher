@@ -311,7 +311,7 @@ test('step by step: a coarse picture first, the borders after; the result is the
 test('the picture: north up, red inside the boundary, a light green in the middle, nothing outside and on buildings of today, soft edges', () => {
   const site = fix(),
     F = GBZONEN.feld({ typ: 'sauna' }, [], site, {}),
-    B = GBZONEN.bild(F, { f: 2, weich: 1 }),
+    B = GBZONEN.bild(F, { f: 2 }),
     px = (x, y) => {
       const i = Math.floor(((x - F.x0) / F.st) * B.f),
         j = B.h - 1 - Math.floor(((y - F.y0) / F.st) * B.f),
@@ -322,9 +322,13 @@ test('the picture: north up, red inside the boundary, a light green in the middl
   const red = px(-19, 0),
     green = px(0, 0),
     yellow = px(0, 15.25);
-  assert.ok(red[0] > 190 && red[1] < 90 && red[3] > 110, 'red 1 m inside the west boundary ' + red);
-  assert.ok(green[1] > green[0] + 60 && green[3] > 20 && green[3] < 60, 'a light green in the middle ' + green);
-  assert.ok(yellow[0] > 200 && yellow[1] > 140 && yellow[2] < 90 && yellow[3] > 90, 'yellow in the brook strip ' + yellow);
+  assert.ok(red[0] > 190 && red[1] < 90 && red[3] > 80, 'red 1 m inside the west boundary ' + red);
+  assert.ok(green[1] > green[0] + 60 && green[3] > 20 && green[3] < 70, 'a light green in the middle ' + green);
+  assert.ok(yellow[0] > 200 && yellow[1] > 140 && yellow[2] < 90 && yellow[3] > 80, 'yellow in the brook strip ' + yellow);
+  // red is strongest along its border towards the green (there the eye needs it), lighter deep inside
+  let edge = 0;
+  for (let x = -17.4; x < -15.6; x += 0.25) edge = Math.max(edge, px(x, 0)[3]);
+  assert.ok(GBZONEN.stufe(F, -16.1, 0).lv === 3 && GBZONEN.stufe(F, -15.4, 0).lv === 1 && edge > red[3] + 25, 'the red\'s border ' + edge + ' against ' + red[3]);
   // outside: fading out within half a metre, nothing at the picture's edge; nothing on the bungalow
   assert.ok(px(-20.2, 0)[3] > 0 && px(-20.2, 0)[3] < red[3] && px(-20.9, 0)[3] === 0, px(-20.2, 0) + ' / ' + px(-20.9, 0));
   assert.ok(B.data[3] === 0 && B.data[B.data.length - 1] === 0);
@@ -338,7 +342,9 @@ test('the picture: north up, red inside the boundary, a light green in the middl
   // hard edges on request
   const H = GBZONEN.bild(F, { f: 1, weich: 0 });
   assert.equal(H.w, F.nx);
-  assert.equal(new Set(Array.from({ length: H.w * H.h }, (_, i) => H.data[i * 4 + 3])).size, 4);
+  // nothing, green, yellow, and red from its border (strongest) to deep inside
+  const alphas = new Set(Array.from({ length: H.w * H.h }, (_, i) => H.data[i * 4 + 3]));
+  assert.ok(alphas.size >= 5 && alphas.size <= 8 && alphas.has(0) && Math.max(...alphas) === Math.round(0.66 * 255), [...alphas].join(' '));
   // the legend names what is shown; one reason alone is named
   const Lg = GBZONEN.legende(F);
   assert.deepEqual(Lg.map(e => e.lv), [1, 2, 3]);

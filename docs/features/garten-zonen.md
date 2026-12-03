@@ -92,6 +92,95 @@ Pflanzen als Teil, das gesetzt wird (ihr Berater ist `GPRULES`; offen).
 - **Unbeleuchtetes Material** (`MeshBasicMaterial` mit dem Bild als Textur): ein kleines Shader-Programm beim ersten Zeigen, danach
   keines mehr; das Material bleibt bis „Beenden“, Netz und Textur gehen mit jedem Ausblenden.
 
+## Kosten (gemessen)
+
+Feld für das ganze Grundstück in node (Prozessorzeit, beste von sechs; nachgebautes Grundstück aus `viz3/site.json`: 48 Ecken, acht
+Gebäude, 29 Bäume, Wege, Bach – 7 130 Zellen):
+
+| Teil | Fragen an den Berater | Zeit |
+|---|---|---|
+| Gartenlaube | 2 050 | 44 ms |
+| Saunahaus | 2 610 | 44 ms |
+| Geräteschuppen (klein: Rand und Wege dichter) | 3 930 | 65 ms |
+| Hochbeet | 3 430 | 42 ms |
+| Feuerstelle | 3 050 | 74 ms |
+| Vorlage Saunaplatz (vier Teile) | 2 960 | 239 ms |
+| alle 7 130 Zellen einzeln (zum Vergleich, Laube) | 7 130 | 270–500 ms |
+
+Nach einer Änderung am Plan (ein anderes Teil verschoben, die Schicht des Grundstücks bleibt): 9–30 ms bei 7 Teilen und 3 Pflanzen,
+27–72 ms bei 20 Teilen und 12 Pflanzen (Vorlage: bis 170 ms) – im Modus in Scheiben von 5 ms je Bild. Dasselbe Feld ein zweites Mal:
+unter 1 ms. Auf dem Testgrundstück von `gbau.test.mjs` (40 × 40 m): Sauna 15–25 ms.
+
+Im Bild (Werte aus dem Browser-Test, siehe „Testen“): ein Zeichenaufruf, ein Netz mit einem Punkt je Meter, eine Textur von
+122 × 334 Bildpunkten, ein kleines unbeleuchtetes Shader-Programm beim ersten Zeigen. Das Bild neu malen: wenige Millisekunden, während
+des Rechnens höchstens sechsmal je Sekunde. Ohne Feld kostet der Takt nichts als ein paar Vergleiche; vor dem Modus kehrt er sofort um.
+
+## Testen
+
+- `node --test viz3/test/unit/garten_zonen.test.mjs` (in `tools/check.sh`, zehn Tests): Sauna auf dem Testgrundstück (rot an der Grenze,
+  grün in der Mitte, gelb im Gewässerrandstreifen, Schuppen darf an die Grenze, Tür zur Grenze nicht); schneller als 150 ms
+  (Prozessorzeit, auch auf dem nachgebauten echten Grundstück) mit weit weniger Fragen als Zellen; **das Feld gegen den direkt gefragten
+  Berater** (mit allem, an jeder bzw. jeder n-ten Zelle; leerer Plan und Plan mit sechs Teilen und drei Pflanzen); zugeschnittenes
+  Grundstück = ganzes Grundstück; andere Teile und Pflanzen; die 9 m an der Grenze; eine Stelle genau; Vorlagen; Schritt für Schritt;
+  das Bild (Farben, Norden oben, weiche Ränder, nichts über dem Bungalow) und die Legende.
+- `bash tools/browser_lock.sh python3 viz3/test/run.py --port 9072 --serve garten_zonen` (`viz3/extra/garten-zonen/tests.txt`, bei
+  GitHub mit jedem Push ohne `[skip ci]`): nichts vor dem Modus; Sauna gewählt – Feld sofort grob, nach wenigen Bildern fertig; Bild
+  rot 1 m innerhalb der Westgrenze, hellgrün, wo sie passt; das Bild liegt, wo die Kamera diese Punkte sieht (unter `#topsvg`); Legende
+  und Schalter; Grund am Zeiger (echte Maus); `GGZONEN.stufe`; Vogelblick: Netz mit dem Bild als Textur, folgt dem Boden; ausblenden →
+  weg; anderes Teil → kein neuer Shader; zu Fuß; gewähltes Teil (ohne sich selbst), anderes Teil im Weg; Schalter aus/an (gemerkt);
+  gezogen; von Hand; Texturen je Shader; „Beenden“ → alles weg. Bilder in `out/garten_zonen/` (`a_plan_sauna.png`, `b_plan_nah.png`,
+  `c_vogel_sauna.jpg`, `d_vogel_laube.jpg`, `e_fuss_sauna.jpg`, `f_plan_wahl.png`).
+
 ## Für den Lead
 
-Siehe unten nach dem ersten Browser-Lauf (Haken, Namen, Schlüssel, Messwerte).
+**Zusammenführen:** `feat/garten-zonen` enthält `origin/src` bis V20k (74ab662e). Außerhalb meiner Dateien nur: ein Block in
+`viz3/src/modules.txt` (nach `gbau/gb_modus.js`), eine Zeile in `viz3/shell/parts.txt` (nach `css/gartenbau.css`). `gbau/gb_3d.js` ist
+nicht angefasst.
+
+**Neue `window`-Namen:** `GBZONEN` (rein, `gbau/gb_zonen.js`), `GGZONEN` (`gg/gg_zonen.js`). Takt: `KERN.tick(…, 'gg/gg_zonen')`.
+DOM: `#ggzonen` (Legende), Klassen `gg-zonen-…`; ein `<canvas class="gg-zonen-bild">` vor `#topsvg`; Netz `name = 'gg-zonen'`.
+
+**Gespeichert:** `pav-gg-zonen-v1` `{ v: 1, an: true | false }` – der Schalter. Das Modul meldet den Schlüssel selbst an
+(`SAVE.key`, geprüft beim Lesen; `savefuzz` sieht ihn über `SAVE.keys()`). Für die Liste in `core/save.js`:
+
+```js
+  K('pav-gg-zonen-v1', 'Platz-Finder: Schalter', 'json', null, v => v === null || (obj(v) && v.v === 1 && typeof v.an === 'boolean')); // feat/garten-zonen (gg/gg_zonen.js)
+```
+
+**Rahmen `GG`** (Vertrag `docs/features/garten-gestalten.md` auf `feat/garten-rahmen`, V20l): angemeldet über `window.GGQ`:
+`GG.werkzeug({ id: 'zonen', name: 'Platz-Finder', order: 30, an, schalte })` – der Schalter steht dann in `#ggwerk`, in allen drei
+Ansichten. Gelesen werden `GG.on`, `GG.armiert` (`art: 'bau'`), `GG.sel` (`art: 'bau'`), gerufen `GG.neu()` nach dem Schalten. Mit
+Rahmen zeigt die Legende keinen eigenen Schalter und sitzt unter der Leiste rechts (`body[data-gg="1"] .gg-zonen-leg{right:12px;
+top:72px}`), neben den Eigenschaften, solange sie zu sehen sind (`body[data-gg="1"]:not([data-ggsel=""])`: `right:336px`). Ohne
+Rahmen (`?gartenalt=1`, alte Tests): oben links, mit Schalter. **Mit dem Rahmen im Browser noch nicht geprüft** – er war beim Bauen
+noch nicht in `src`.
+
+**Ereignisse:** gehört werden `gbau:geaendert` (der Plan hat sich geändert) und `gbau:zieht { id, x, y, az, ende }` (auch für Ziehen, das
+nicht über `GBAU.ui.drag` läuft – Vogelblick); `GBAU.ui.arm`, `.drag`, `.sel` und `P.mode` liest der Takt je Bild.
+
+**Für `griff`:** `GGZONEN.stufe(typ, o, az, x, y, ohne?)` → `{ lv: 0 | 1 | 2, text, k, satz, aussen }`; `ohne` = id des Teils, das
+gerade bewegt wird. Fragt `griff` so mit der Drehung seiner Vorschau, dreht sich das Feld des gewählten Teils mit (15°-Schritte).
+
+**Wunsch an `gbau/gb_regeln.js` (klein, nicht nötig):** `segDist` mit `Math.sqrt` statt `Math.hypot` – dasselbe Ergebnis, der Berater
+wird um 10–25 % schneller (Feld der Laube 44 → 35 ms, Vorlage Saunaplatz 239 → 126 ms):
+
+```diff
+@@ function segDist(p, a, b) {
+       l2 = ux * ux + uy * uy,
+       t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / l2)) : 0;
+-    return Math.hypot(a[0] + ux * t - p[0], a[1] + uy * t - p[1]);
++    const dx = a[0] + ux * t - p[0],
++      dy = a[1] + uy * t - p[1];
++    return Math.sqrt(dx * dx + dy * dy);
+   }
+```
+
+Und wer mag: ein Feld `kurz` an den Bemerkungen des Beraters (zwei, drei Worte) – dann entfällt meine Tabelle `KURZ`.
+
+**ARCHITECTURE.md:** Abschnitt Module: `GBZONEN`, `GGZONEN`; gespeicherte Schlüssel: `pav-gg-zonen-v1`.
+
+## Offen
+
+- Pflanzen setzen (Berater `GPRULES`) hat noch kein Feld; das Gefälle für den Teich fehlt im Feld.
+- Zu Fuß verdeckt hohes Gras das Bild auf dem Boden teilweise (siehe Bilder) – ob das so reicht, entscheidet der Blick darauf.
+- Telefon: Legende und Zeiger-Schild sind für den Laptop gebaut.

@@ -21,6 +21,7 @@ import { $, scene, stage, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { P } from '../game/walkable.js';
+import { applyCam } from '../game/camera.js';
 import { SITEPLAN } from '../world/siteplan.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GPMODEL } from '../gplan/gplan_model.js';
@@ -114,8 +115,9 @@ export const GGZONEN = (() => {
       const az = U.fragAz !== null && jetzt() - U.fragT < 400 ? U.fragAz : undefined;
       return { spec: { typ: arm, o: {}, az }, ohne: null, grund: 'arm' };
     }
-    // dragged: in the plan (GBAU.ui.drag) or wherever gbau:zieht comes from (a drag in the Vogelblick) – its turn as it is dragged
-    if (U.zieht && jetzt() - U.zieht.t > 4000) U.zieht = null;
+    // dragged: in the plan (GBAU.ui.drag) or wherever gbau:zieht comes from (a drag in the Vogelblick) – its turn as it is dragged;
+    // a drag that never said „ende“ is over after eight seconds without news
+    if (U.zieht && jetzt() - U.zieht.t > 8000) U.zieht = null;
     const zieht = ui.drag ? ding(ui.drag.id) : U.zieht ? ding(U.zieht.id) : null;
     if (zieht) {
       const az = !ui.drag && U.zieht && Number.isFinite(U.zieht.az) ? U.zieht.az : zieht.az;
@@ -178,6 +180,7 @@ export const GGZONEN = (() => {
     if (!U.cv) {
       const c = document.createElement('canvas');
       c.className = 'gg-zonen-bild';
+      c.style.display = 'none';
       c.setAttribute('aria-hidden', 'true');
       const svg = $('topsvg');
       if (svg && svg.parentNode) svg.parentNode.insertBefore(c, svg);
@@ -205,7 +208,7 @@ export const GGZONEN = (() => {
     // while the borders sharpen the picture is renewed a few times a second, not every frame
     if (!jetztGleich && !F.fertig && t - U.maltT < 160) return;
     leinwand(F);
-    const B = GBZONEN.bild(F, { f: PIX, weich: 1 });
+    const B = GBZONEN.bild(F, { f: PIX });
     U.ctx.putImageData(new ImageData(B.data, B.w, B.h), 0, 0);
     U.gemalt = F.n;
     U.maltT = t;
@@ -225,8 +228,9 @@ export const GGZONEN = (() => {
     if (U.mesh) U.mesh.visible = da && !plan;
     if (U.cv) {
       if (!da || !plan) U.cv.style.display = 'none';
-      // newly in the plan: the overlay is drawn once more, its hook below lays the picture on the ground
-      else if (U.cv.style.display === 'none' && SITEPLAN.S && SITEPLAN.S.on) SITEPLAN.drawOverlay();
+      // newly in the plan: the camera is set once more – that redraws the plan's overlay, and its hook below lays the picture on the
+      // ground (not drawOverlay alone: the camera may still stand where another view left it)
+      else if (U.cv.style.display === 'none' && SITEPLAN.S && SITEPLAN.S.on) applyCam();
     }
     markDirty();
   }
@@ -365,7 +369,7 @@ export const GGZONEN = (() => {
     if (!U.leg) {
       const el = document.createElement('div');
       el.id = 'ggzonen';
-      el.className = 'gg-zonen-leg gg-pan';
+      el.className = 'gg-zonen-leg';
       el.setAttribute('role', 'group');
       el.setAttribute('aria-label', 'Platz-Finder');
       el.addEventListener('click', e => {
@@ -375,13 +379,12 @@ export const GGZONEN = (() => {
       U.leg = el;
     }
     U.leg.hidden = false;
-    U.leg.classList.toggle('gg-zonen-rahmen', !!G);
     if (key === U.legKey) return;
     U.legKey = key;
     // without the frame the switch sits here; with it, in the frame's row of tools
     let h = G
       ? ''
-      : `<button type="button" class="gg-zonen-schalter gg-chip${U.an ? ' on' : ''}" data-zonen="schalter" aria-pressed="${U.an}" title="Zeigt auch für das gewählte Teil, wo es passt. Beim Setzen und Schieben färbt sich der Boden immer.">Platz-Finder</button>`;
+      : `<button type="button" class="gg-zonen-schalter gg-chip sm" data-zonen="schalter" aria-pressed="${U.an}" title="Zeigt auch für das gewählte Teil, wo es passt. Beim Setzen und Schieben färbt sich der Boden immer.">Platz-Finder</button>`;
     if (L.length) {
       h += `<span class="gg-zonen-was gg-mono">${esc(F.name || '')}</span>`;
       for (const e of L) {
@@ -544,16 +547,17 @@ export const GGZONEN = (() => {
     return U.an;
   }
   function zeige(was) {
-    if (was === null || was === undefined) U.hand = undefined;
-    else if (typeof was === 'number') {
+    // unknown things show nothing by hand: the mode is followed (as with null)
+    U.hand = undefined;
+    if (typeof was === 'number') {
       const it = ding(was);
-      U.hand = it ? { spec: { typ: it.typ, o: it.o, az: it.az }, ohne: it.id } : null;
-    } else {
+      if (it) U.hand = { spec: { typ: it.typ, o: it.o, az: it.az }, ohne: it.id };
+    } else if (was !== null && was !== undefined) {
       const spec = typeof was === 'string' ? { typ: was } : was;
-      U.hand = bekannt(spec && spec.typ) ? { spec: { typ: spec.typ, o: spec.o || {}, az: spec.az }, ohne: null } : null;
+      if (bekannt(spec && spec.typ)) U.hand = { spec: { typ: spec.typ, o: spec.o || {}, az: spec.az }, ohne: null };
     }
     folge();
-    return !!U.ziel;
+    return U.hand !== undefined && !!U.ziel;
   }
   // one place exactly, for a preview: 0 fits, 1 hint, 2 not allowed (the contract of docs/plans/auftraege/garten-gemeinsam.md)
   function stufe(typ, o, az, x, y, ohne) {

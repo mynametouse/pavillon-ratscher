@@ -32,11 +32,25 @@ with lib.browser() as b:
                 return i + 1
         return -1
 
+    miss = [0]
+
     def page_shot(name):
+        """a picture of the page with its UI – never a reason to fail: on Actions Page.screenshot times out now and then"""
         steps(2)
-        E("GAME.shot()")
-        pg.screenshot(path=os.path.join(OUT, name + '.png'))
-        print('shot', name, flush=True)
+        if miss[0] >= 2:
+            return False
+        try:
+            E("GAME.shot()")
+            if hasattr(lib, 'page_shot'):
+                lib.page_shot(pg, OUT, name)
+            else:
+                pg.screenshot(path=os.path.join(OUT, name + '.png'), timeout=40000)
+                print('shot', name, flush=True)
+            return True
+        except Exception as e:
+            miss[0] += 1
+            print('no page picture', name, repr(e)[:160], flush=True)
+            return False
 
     # what is left of the place finder on the page and in the scene
     REST = """(() => { let mesh = 0; GAME.scene.traverse(o => { if (o.name === 'gg-zonen') mesh++; });
@@ -46,9 +60,17 @@ with lib.browser() as b:
     # the camera sees the ground there
     PIX = """(x, y) => { const c = document.querySelector('.gg-zonen-bild'), F = GGZONEN.feld; if (!c || !F) return null;
       const u = (x - F.x0) / F.st * c.width / F.nx, v = (F.ny - (y - F.y0) / F.st) * c.height / F.ny, d = c.getContext('2d').getImageData(Math.floor(u), Math.floor(v), 1, 1).data;
-      const m = (c.style.transform.match(/matrix\\(([^)]+)\\)/) || [0, ''])[1].split(',').map(Number), st = document.getElementById('stage');
-      const p = new THREE.Vector3(x, 0.05, -y).project(GAME.cam);
-      return { rgba: Array.from(d), at: [m[0] * u + m[2] * v + m[4], m[1] * u + m[3] * v + m[5]], cam: [(p.x + 1) / 2 * st.clientWidth, (1 - p.y) / 2 * st.clientHeight], shown: getComputedStyle(c).display }; }"""
+      const m = (c.style.transform.match(/matrix\\(([^)]+)\\)/) || [0, ''])[1].split(',').map(Number), st = document.getElementById('stage'), r = st.getBoundingClientRect();
+      GAME.cam.updateMatrixWorld(); const p = new THREE.Vector3(x, 0.05, -y).project(GAME.cam);
+      return { rgba: Array.from(d), at: [m[0] * u + m[2] * v + m[4], m[1] * u + m[3] * v + m[5]], cam: [(p.x + 1) / 2 * st.clientWidth, (1 - p.y) / 2 * st.clientHeight],
+        page: [r.left + (p.x + 1) / 2 * st.clientWidth, r.top + (1 - p.y) / 2 * st.clientHeight], shown: getComputedStyle(c).display }; }"""
+    # the middle of the largest square of cells where the thing of the field shown fits (7, 5, 3 cells wide, at last one cell)
+    GRUEN = """(() => { const F = GGZONEN.feld; if (!F) return null;
+      for (const h of [3, 2, 1, 0]) for (let j = h; j < F.ny - h; j++) for (let i = h; i < F.nx - h; i++) { let ok = true;
+        for (let dj = -h; dj <= h && ok; dj++) for (let di = -h; di <= h && ok; di++) if (F.lv[(j + dj) * F.nx + i + di] !== 1) ok = false;
+        if (ok) return [F.x0 + (i + 0.5) * F.st, F.y0 + (j + 0.5) * F.st]; }
+      return null; })()"""
+    PROGS = "GAME.R.info.programs.length"
 
     try:
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-zonen-v1')")
@@ -65,7 +87,6 @@ with lib.browser() as b:
         steps(8)
         st = J(REST)
         ck('the mode with nothing armed or chosen: still nothing', st['bild'] == 0 and st['mesh'] == 0 and not Z()['sichtbar'], json.dumps(st))
-        progs0 = E("GAME.R.info.programs.length")
 
         # ---- a sauna armed in the plan
         t0 = time.time()
@@ -83,21 +104,17 @@ with lib.browser() as b:
         pts = J("""(() => { const S = GPLAN.site(), g = S.boundary, F = GGZONEN.feld; let west = null;
           for (let i = 0; i < g.length; i++) { const p = g[i], q = g[(i + 1) % g.length], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], L = Math.hypot(q[0] - p[0], q[1] - p[1]);
             if (m[0] < -6 && Math.abs(q[0] - p[0]) < L * 0.4 && (!west || L > west.L)) west = { L, m }; }
-          let best = null;
-          for (const h of [3, 2, 1, 0]) { if (best) break;
-            for (let j = h; j < F.ny - h && !best; j++) for (let i = h; i < F.nx - h && !best; i++) { let ok = true;
-              for (let dj = -h; dj <= h && ok; dj++) for (let di = -h; di <= h && ok; di++) if (F.lv[(j + dj) * F.nx + i + di] !== 1) ok = false;
-              if (ok) best = [F.x0 + (i + 0.5) * F.st, F.y0 + (j + 0.5) * F.st]; } }
-          const w = [west.m[0] + 1, west.m[1]];
-          return { w, g: best, lw: GBZONEN.stufe(F, w[0], w[1]), lg: best && GBZONEN.stufe(F, best[0], best[1]) }; })()""")
+          const w = [west.m[0] + 1, west.m[1]], gr = """ + GRUEN + """;
+          return { w, g: gr, lw: GBZONEN.stufe(F, w[0], w[1]), lg: gr && GBZONEN.stufe(F, gr[0], gr[1]) }; })()""")
+        E("GAME.shot()")
         pw = J(f"({PIX})({pts['w'][0]}, {pts['w'][1]})")
         pgn = J(f"({PIX})({pts['g'][0]}, {pts['g'][1]})") if pts['g'] else None
         ck('the picture: red 1 m inside the west boundary, a light green where the sauna fits',
-           pts['lw']['lv'] == 3 and pw['rgba'][0] > 180 and pw['rgba'][1] < 100 and pw['rgba'][3] > 100
+           pts['lw']['lv'] == 3 and pw['rgba'][0] > 180 and pw['rgba'][1] < 100 and pw['rgba'][3] > 70
            and pgn and pts['lg']['lv'] == 1 and pgn['rgba'][1] > pgn['rgba'][0] + 50 and 15 < pgn['rgba'][3] < 70,
            json.dumps([pts, pw['rgba'], pgn and pgn['rgba']]))
-        dw = max(abs(pw['at'][0] - pw['cam'][0]), abs(pw['at'][1] - pw['cam'][1]))
-        dg = max(abs(pgn['at'][0] - pgn['cam'][0]), abs(pgn['at'][1] - pgn['cam'][1])) if pgn else 99
+        off = lambda q: max(abs(q['at'][0] - q['cam'][0]), abs(q['at'][1] - q['cam'][1])) if q and None not in q['at'] else 99
+        dw, dg = off(pw), off(pgn)
         ck('the picture lies on the ground: its place on the stage is where the camera sees these points (under the plan\'s outlines)',
            pw['shown'] == 'block' and dw < 1.5 and dg < 1.5 and E("(() => { const c = document.querySelector('.gg-zonen-bild'), s = document.getElementById('topsvg'); return c.nextElementSibling === s; })()"),
            json.dumps([pw['at'], pw['cam'], pgn and pgn['at'], pgn and pgn['cam']]))
@@ -107,12 +124,12 @@ with lib.browser() as b:
            not leg['hidden'] and 'hier passt es' in leg['text'] and ('nicht erlaubt' in leg['text'] or 'Grenze' in leg['text']) and 'Saunahaus' in leg['text'] and leg['n'] >= 2 and leg['sw'],
            json.dumps(leg))
         # the reason at the pointer (a real mouse over the plan)
-        pg.mouse.move(pw['cam'][0] + E("document.getElementById('stage').getBoundingClientRect().left"), pw['cam'][1] + E("document.getElementById('stage').getBoundingClientRect().top"))
+        pg.mouse.move(pw['page'][0], pw['page'][1])
         steps(2)
         zw = Z()['zeiger']
         page_shot('a_plan_sauna')
         if pgn:
-            pg.mouse.move(pgn['cam'][0] + E("document.getElementById('stage').getBoundingClientRect().left"), pgn['cam'][1] + E("document.getElementById('stage').getBoundingClientRect().top"))
+            pg.mouse.move(pgn['page'][0], pgn['page'][1])
             steps(2)
         zg = Z()['zeiger']
         ck('the reason at the pointer, in the adviser\'s words: the boundary near it, „hier passt es“ in the green',
@@ -121,8 +138,7 @@ with lib.browser() as b:
         E(f"GAME.P.th = 34; GAME.P.tx = {pts['w'][0] + 8}; GAME.P.ty = {pts['w'][1]}")
         steps(4)
         page_shot('b_plan_nah')
-        E("GBAU.view('plan')")
-        steps(4)
+        pg.mouse.move(4, 400)
 
         # ---- the preview's question: one place exactly (the contract: 0 fits, 1 hint, 2 not allowed)
         sw = J(f"GGZONEN.stufe('sauna', {{}}, 270, {pts['w'][0]}, {pts['w'][1]})")
@@ -130,25 +146,35 @@ with lib.browser() as b:
         ck('one place exactly, for a preview: not allowed (2) near the boundary with the reason, fits (0) in the green',
            sw['lv'] == 2 and len(sw['text']) > 5 and sg and sg['lv'] == 0 and sg['text'] == 'hier passt es', json.dumps([sw, sg], ensure_ascii=False))
 
-        # ---- Vogelblick: the mesh
+        # ---- Vogelblick: first without the place finder (what this view compiles by itself), then with the mesh
+        E("GBAU.arm(null)")
+        steps(3)
         E("GBAU.view('3d')")
         steps(8)
         g0 = E(f"KERN.ground({pts['w'][0] + 8}, {pts['w'][1]}) || 0")
-        E(f"GAME.orbit(70, 38, 46, [{pts['w'][0] + 8}, {pts['w'][1]}, {g0} + 1])")
+        ORBIT = f"GAME.orbit(70, 38, 46, [{pts['w'][0] + 8}, {pts['w'][1]}, {g0} + 1])"
+        E(ORBIT)
         steps(4)
+        E("GAME.shot()")
+        base = J("({ calls: GAME.R.info.render.calls, tris: GAME.R.info.render.triangles, progs: " + PROGS + " })")
+        print('Vogelblick without the field', json.dumps(base), flush=True)
+        E("GBAU.arm('sauna')")
+        n = fertig()
+        E(ORBIT)
         E("GAME.shot()")
         z = Z()
         st = J(REST)
-        info = J("({ calls: GAME.R.info.render.calls, tris: GAME.R.info.render.triangles })")
+        info = J("({ calls: GAME.R.info.render.calls, tris: GAME.R.info.render.triangles, progs: " + PROGS + " })")
         ck('Vogelblick: the same picture as the texture of one mesh draped over the terrain; the plan\'s picture is hidden',
            z['netz'] and not z['bild'] and st['mesh'] == 1 and z['stat']['tris'] > 500 and z['stat']['builds'] == 1
            and E("(() => { let m; GAME.scene.traverse(o => { if (o.name === 'gg-zonen') m = o; }); return !!m && m.material.map.image === document.querySelector('.gg-zonen-bild') && m.material.transparent && !m.castShadow && m.material.polygonOffset; })()"),
-           json.dumps([z['stat'], st, info]))
-        hz = J(f"""(() => {{ let m; GAME.scene.traverse(o => {{ if (o.name === 'gg-zonen') m = o; }}); const p = m.geometry.attributes.position; let worst = 0;
-          for (let i = 0; i < p.count; i += 7) worst = Math.max(worst, Math.abs(p.getY(i) - (KERN.ground(p.getX(i), -p.getZ(i)) || 0) - 0.05)); return worst; }})()""")
+           json.dumps([z['stat'], st, base, info]) + f' steps {n}')
+        ck('its cost: one draw call, one small shader program at the first use',
+           info['calls'] - base['calls'] <= 1 and info['progs'] - base['progs'] <= 1, json.dumps([base, info]))
+        hz = E("""(() => { let m; GAME.scene.traverse(o => { if (o.name === 'gg-zonen') m = o; }); const p = m.geometry.attributes.position; let worst = 0;
+          for (let i = 0; i < p.count; i += 7) worst = Math.max(worst, Math.abs(p.getY(i) - (KERN.ground(p.getX(i), -p.getZ(i)) || 0) - 0.05)); return worst; })()""")
         ck('the mesh follows the ground: every vertex 5 cm above it', hz < 0.01, str(hz))
         lib.shot(pg, OUT, 'c_vogel_sauna')
-        progs1 = E("GAME.R.info.programs.length")
         # hide and show again with another thing: no further shader
         E("GBAU.arm(null)")
         steps(4)
@@ -157,12 +183,14 @@ with lib.browser() as b:
         ck('hide (nothing armed any more): the mesh and the picture are gone', st['mesh'] == 0 and not zh['sichtbar'] and not zh['netz'] and not zh['bild'], json.dumps(st))
         E("GBAU.arm('laube')")
         fertig()
+        E(ORBIT)
         E("GAME.shot()")
         z = Z()
-        progs2 = E("GAME.R.info.programs.length")
+        progs2 = E(PROGS)
         ck('another thing: the mesh again, and no new shader after the first use',
-           z['netz'] and z['typ'] == 'laube' and progs2 == progs1 and progs1 - progs0 <= 1, f'programs {progs0} → {progs1} → {progs2}')
+           z['netz'] and z['typ'] == 'laube' and progs2 == info['progs'], f"programs {base['progs']} → {info['progs']} → {progs2}")
         lib.shot(pg, OUT, 'd_vogel_laube')
+        gl = J(GRUEN)
 
         # ---- on foot
         E("GBAU.arm('sauna')")
@@ -176,25 +204,28 @@ with lib.browser() as b:
         z = Z()
         ck('on foot: the mesh is there too', z['netz'] and z['sichtbar'] and E("GAME.P.mode") == 'walk', json.dumps([z['netz'], z['grund']]))
         lib.shot(pg, OUT, 'e_fuss_sauna')
-        page_shot('e_fuss_sauna_seite')
+        E("GAME.P.pitch = -32")
+        steps(3)
+        lib.shot(pg, OUT, 'e_fuss_sauna_boden')
         E("GBAU.arm(null)")
         steps(3)
 
         # ---- a thing chosen: the field for it, without itself; another planned thing is in its way; dragged: the same field
         E("GBAU.view('plan')")
         steps(6)
-        a = E(f"GBAU.add('laube', {pts['g'][0]}, {pts['g'][1]}, {{}})")
+        gx, gy = gl if gl else pts['g']
+        a = E(f"GBAU.add('laube', {gx}, {gy}, {{}})")
         fertig()
         z = Z()
-        own = J(f"GBZONEN.stufe(GGZONEN.feld, {pts['g'][0]}, {pts['g'][1]})")
+        own = J(f"GBZONEN.stufe(GGZONEN.feld, {gx}, {gy})")
         ck('a thing chosen (the switch is on): where could this thing go – it is not in its own way',
-           z['grund'] == 'wahl' and z['ohne'] == a and z['typ'] == 'laube' and own['lv'] in (1, 2), json.dumps([z['grund'], z['ohne'], own], ensure_ascii=False))
-        s2 = E(f"GBAU.add('schuppen', {pts['g'][0] + 6}, {pts['g'][1]}, {{}})")
+           z['grund'] == 'wahl' and z['ohne'] == a and z['typ'] == 'laube' and own['lv'] == 1, json.dumps([z['grund'], z['ohne'], own], ensure_ascii=False))
+        s2 = E(f"GBAU.add('schuppen', {gx}, {gy + 5}, {{}})")
         E(f"GBAU.select({a})")
         fertig()
-        blk = J(f"GBZONEN.stufe(GGZONEN.feld, {pts['g'][0] + 6}, {pts['g'][1]})")
+        blk = J(f"GBZONEN.stufe(GGZONEN.feld, {gx}, {gy + 5})")
         ck('another planned thing is in the way: red there, with its name',
-           Z()['ohne'] == a and blk['lv'] == 3, json.dumps(blk, ensure_ascii=False))
+           Z()['ohne'] == a and blk['lv'] == 3 and 'Geräteschuppen' in ' '.join(Z()['gruende']), json.dumps(blk, ensure_ascii=False))
         page_shot('f_plan_wahl')
         E("GGZONEN.schalte(false)")
         steps(3)
@@ -210,6 +241,15 @@ with lib.browser() as b:
         steps(3)
         ck('dragged: the field for the thing although the switch is off – and gone when the drag ends',
            zd['sichtbar'] and zd['grund'] == 'zieht' and zd['ohne'] == a and not Z()['sichtbar'], json.dumps([zd['grund'], zd['ohne']]))
+        # the mode's event for a drag elsewhere (Vogelblick): the same, until it ends
+        E(f"KERN.emit('gbau:zieht', {{ id: {s2}, x: {gx}, y: {gy + 5}, az: 270, ende: false }})")
+        steps(2)
+        fertig()
+        ze = Z()
+        E(f"KERN.emit('gbau:zieht', {{ id: {s2}, x: {gx}, y: {gy + 5}, az: 270, ende: true }})")
+        steps(3)
+        ck('the event gbau:zieht: the field for that thing, gone with „ende“',
+           ze['sichtbar'] and ze['grund'] == 'zieht' and ze['ohne'] == s2 and ze['typ'] == 'schuppen' and not Z()['sichtbar'], json.dumps([ze['grund'], ze['ohne'], ze['typ']]))
         E("document.querySelector('#ggzonen [data-zonen=schalter]').click()")
         steps(3)
         fertig()
@@ -225,10 +265,11 @@ with lib.browser() as b:
         h2 = E(f"GGZONEN.zeige({s2})")
         fertig()
         zi = Z()
+        h3 = E("GGZONEN.zeige('gibt-es-nicht')")
         E("GGZONEN.zeige(null)")
         steps(3)
-        ck('by hand: a type, an item, nothing', h1 and zh['typ'] == 'hochbeet' and zh['grund'] == 'hand' and h2 and zi['typ'] == 'schuppen' and zi['ohne'] == s2 and not Z()['sichtbar'],
-           json.dumps([zh['typ'], zi['typ'], zi['ohne']]))
+        ck('by hand: a type, an item, nothing', h1 and zh['typ'] == 'hochbeet' and zh['grund'] == 'hand' and h2 and zi['typ'] == 'schuppen' and zi['ohne'] == s2 and not h3 and not Z()['sichtbar'],
+           json.dumps([zh['typ'], zi['typ'], zi['ohne'], h3]))
 
         # ---- every program within the textures a GPU must allow
         ok, r = lib.check_gl(pg, 16)

@@ -14,6 +14,7 @@
 //   stufe(feld, x, y) → { lv, text }                   the field at a place
 //   punkt(spec, items, site, x, px, py, { ohne }) → { lv, text, k, satz, alle, aussen }   the adviser's answer exactly at one place
 //   bild(feld, { f, weich }) → { w, h, data }           the field as an RGBA picture, north up, soft edges, nothing over buildings of today
+//                                                       (f pixels per cell, weich: how soft – 0 = hard, 1.5 = usual)
 //   legende(feld) → [{ lv, n, text, gruende }]          what the picture shows · vergiss(): everything kept is let go
 // How it stays fast (one answer of the adviser costs 40–120 µs on the real plot, which has 7 000 cells of half a metre):
 //   · two layers. The site's layer (boundary, brook, buildings and trees of today, paths) depends only on the thing and its turn: kept
@@ -823,45 +824,61 @@ export const GBZONEN = (() => {
     };
   }
   // ---------------- the picture: one colour per answer, soft edges, north up ----------------
-  // sRGB and opacity: green very light, red clearly seen (docs/plans/garten_gestalten/1-plan.jpg)
-  const FARBE = [null, [58, 170, 88, 0.15], [242, 180, 44, 0.44], [218, 58, 42, 0.54]];
+  // sRGB and opacity: green very light, red clearly seen (docs/plans/garten_gestalten/1-plan.jpg). Red is strongest along its border
+  // towards green and yellow – there the eye needs it – and lighter deep inside, so that the garden stays readable where a thing is
+  // not allowed on most of the plot (a summer house: about two thirds of it). [r, g, b, opacity, opacity deep inside]
+  const FARBE = [null, [120, 214, 122, 0.2, 0.2], [248, 190, 52, 0.42, 0.42], [228, 58, 40, 0.66, 0.42]];
   function bild(F, o = {}) {
     const f = Math.max(1, Math.round(o.f || 2)),
       w = F.nx * f,
       h = F.ny * f,
       col = o.farbe || FARBE,
-      pass = Math.max(0, Math.round((o.weich === undefined ? 1 : o.weich) * f)),
+      pass = Math.max(0, Math.round((o.weich === undefined ? 1.5 : o.weich) * f)),
       a = new Float32Array(w * h * 4),
-      b = new Float32Array(w * h * 4);
+      b = new Float32Array(w * h * 4),
+      // how deep a red cell lies inside the red: 0 at a cell beside green or yellow, up to TIEF
+      TIEF = 4,
+      tief = new Uint8Array(F.nx * F.ny).fill(TIEF);
+    for (let r = 0; r < TIEF; r++)
+      for (let j = 0; j < F.ny; j++)
+        for (let i = 0; i < F.nx; i++) {
+          const q = j * F.nx + i;
+          if (F.lv[q] !== 3 || tief[q] < TIEF) continue;
+          let near = false;
+          for (let dj = -1; dj <= 1 && !near; dj++)
+            for (let di = -1; di <= 1 && !near; di++) {
+              const ii = i + di,
+                jj = j + dj,
+                p = jj * F.nx + ii;
+              if (ii < 0 || jj < 0 || ii >= F.nx || jj >= F.ny) continue;
+              near = r === 0 ? F.lv[p] === 1 || F.lv[p] === 2 : tief[p] === r - 1;
+            }
+          if (near) tief[q] = r;
+        }
     for (let py = 0; py < h; py++) {
       const j = F.ny - 1 - ((py / f) | 0);
       for (let px = 0; px < w; px++) {
         const q = j * F.nx + ((px / f) | 0),
           c = F.bau && F.bau[q] ? null : col[F.lv[q]];
         if (!c) continue;
-        const p = (py * w + px) * 4;
-        a[p] = c[0] * c[3];
-        a[p + 1] = c[1] * c[3];
-        a[p + 2] = c[2] * c[3];
-        a[p + 3] = c[3];
+        const p = (py * w + px) * 4,
+          al = c.length > 4 ? c[3] + ((c[4] - c[3]) * tief[q]) / TIEF : c[3];
+        a[p] = c[0] * al;
+        a[p + 1] = c[1] * al;
+        a[p + 2] = c[2] * al;
+        a[p + 3] = al;
       }
     }
     // blurred with premultiplied colour (no dark fringe towards the transparent outside): 1-2-1 along x, then along y, a few times
+    const n4 = w * h * 4,
+      w4 = w * 4;
     for (let r = 0; r < pass; r++) {
-      for (let py = 0; py < h; py++)
-        for (let px = 0; px < w; px++) {
-          const p = (py * w + px) * 4,
-            l = px > 0 ? p - 4 : p,
-            g = px < w - 1 ? p + 4 : p;
-          for (let k = 0; k < 4; k++) b[p + k] = (a[l + k] + 2 * a[p + k] + a[g + k]) / 4;
-        }
-      for (let py = 0; py < h; py++)
-        for (let px = 0; px < w; px++) {
-          const p = (py * w + px) * 4,
-            u = py > 0 ? p - w * 4 : p,
-            d = py < h - 1 ? p + w * 4 : p;
-          for (let k = 0; k < 4; k++) a[p + k] = (b[u + k] + 2 * b[p + k] + b[d + k]) / 4;
-        }
+      for (let p = 0; p < n4; p++) {
+        const x4 = p % w4;
+        b[p] = ((x4 >= 4 ? a[p - 4] : a[p]) + 2 * a[p] + (x4 < w4 - 4 ? a[p + 4] : a[p])) * 0.25;
+      }
+      for (let p = 0; p < n4; p++)
+        a[p] = ((p >= w4 ? b[p - w4] : b[p]) + 2 * b[p] + (p < n4 - w4 ? b[p + w4] : b[p])) * 0.25;
     }
     const data = new Uint8ClampedArray(w * h * 4);
     for (let p = 0; p < data.length; p += 4) {
