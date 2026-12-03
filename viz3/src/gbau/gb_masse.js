@@ -414,7 +414,8 @@ export const GBMASSE = (() => {
     return out;
   }
   // the size and the place after the handle g went to the point p: start = { x, y, az, w, d, ver } is the thing when the drag began.
-  // Steps of `schritt` (10 cm) within lim; the side opposite stays where it is (x, y to a tenth of a millimetre).
+  // Steps of `schritt` (10 cm) within lim; the side opposite stays where it is (x, y to a tenth of a millimetre). am: [w, d] – −1 or 1
+  // where the pointer asks for less or more than the type allows.
   function groesse(start, g, p, lim, opt = {}) {
     const { u, v } = achsen(start.az),
       st = opt.schritt || 0.1,
@@ -428,15 +429,21 @@ export const GBMASSE = (() => {
       d = start.d,
       dx = 0,
       dy = 0;
+    const am = [0, 0],
+      rand = (val, [a, b]) => (val < a - st / 2 ? -1 : val > b + st / 2 ? 1 : 0);
     if (g[0]) {
-      w = kl(g[0] > 0 ? lx + hx : hx - lx, lim.w);
+      const soll = g[0] > 0 ? lx + hx : hx - lx;
+      w = kl(soll, lim.w);
+      am[0] = rand(soll, lim.w);
       dx = (g[0] * (w - start.w)) / 2;
     }
     if (g[1]) {
-      d = kl(g[1] > 0 ? ly + hy - ver : hy - ly, lim.d);
+      const soll = g[1] > 0 ? ly + hy - ver : hy - ly;
+      d = kl(soll, lim.d);
+      am[1] = rand(soll, lim.d);
       dy = (g[1] * (d - start.d)) / 2;
     }
-    return { w, d, x: r4(start.x + dx * u[0] + dy * v[0]), y: r4(start.y + dx * u[1] + dy * v[1]) };
+    return { w, d, x: r4(start.x + dx * u[0] + dy * v[0]), y: r4(start.y + dx * u[1] + dy * v[1]), am };
   }
   // ---------------- the measuring tape ----------------
   // points [[x, y] …] → the legs' lengths and their sum (lengths in the plan: what a plan is dimensioned with)
@@ -486,6 +493,41 @@ export const GBMASSE = (() => {
     }
     return best;
   }
+  // what catches a point of the tape: N = { punkte: [[x, y] …], kanten: [[a, b] …] }, von: the tape's last point. First a corner
+  // within tol; then, on an edge, the foot of the perpendicular from `von` (the shortest way to a wall or to the boundary); then
+  // the nearest point of an edge (within 0.7 tol). → { p, art: 'ecke' | 'lot' | 'kante' } or null
+  function fangAn(p, N, tol, von) {
+    const e = fang(p, N.punkte || [], tol);
+    if (e) return { p: [e[0], e[1]], art: 'ecke' };
+    let best = null,
+      bd = tol;
+    if (von)
+      for (const [a, b] of N.kanten || []) {
+        const ux = b[0] - a[0],
+          uy = b[1] - a[1],
+          l2 = ux * ux + uy * uy;
+        if (l2 < 1e-9) continue;
+        const t = ((von[0] - a[0]) * ux + (von[1] - a[1]) * uy) / l2;
+        if (t < 0 || t > 1) continue;
+        const q = [a[0] + ux * t, a[1] + uy * t],
+          d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        // not the point one comes from
+        if (d <= bd && Math.hypot(q[0] - von[0], q[1] - von[1]) > 0.05) {
+          bd = d;
+          best = q;
+        }
+      }
+    if (best) return { p: best, art: 'lot' };
+    bd = tol * 0.7;
+    for (const [a, b] of N.kanten || []) {
+      const [d, q] = lot(p, a, b);
+      if (d <= bd) {
+        bd = d;
+        best = q;
+      }
+    }
+    return best ? { p: best, art: 'kante' } : null;
+  }
   return {
     abstaende,
     text,
@@ -498,6 +540,7 @@ export const GBMASSE = (() => {
     band,
     bodenpunkt,
     fang,
+    fangAn,
     naechste,
     ecken,
     achsen,

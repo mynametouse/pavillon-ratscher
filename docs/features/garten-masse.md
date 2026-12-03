@@ -9,9 +9,9 @@ seine Abstände, es rastet ein, wo man es haben will, Griffe ändern die Größe
 
 | Stufe | Inhalt | Stand |
 |---|---|---|
-| 1 | `GBMASSE` (rein, mit Tests), Abstands-Schilder im Plan | gebaut, Einheitentests grün; Browser-Test `garten_masse:masse` siehe unten |
-| 2 | Griffe (Größe ändern) | offen |
-| 3 | Einrasten im Plan (braucht den Haken des Leads, Diff unten), Messen | Rechenteil fertig und getestet (`GBMASSE.raste`, `rasteWinkel`, `strecke`, `bodenpunkt`); Bedienung offen |
+| 1 | `GBMASSE` (rein, mit Tests), Abstands-Schilder im Plan | fertig; lokal im Browser geprüft (3.12. 12:42, Bilder angesehen) |
+| 2 | Griffe (Größe ändern) | gebaut; Browser-Test `garten_masse:griffe` läuft auf Actions (Stand dieses Commits: noch nicht grün gesehen) |
+| 3 | Einrasten im Plan (braucht den Haken des Leads, Diff unten), Messen in allen drei Ansichten | gebaut; Rechenteil mit Einheitentests grün; Browser-Tests `rasten`, `messen`, `rahmen`, `kosten` laufen auf Actions |
 
 ## Bedienen (Stufe 1)
 

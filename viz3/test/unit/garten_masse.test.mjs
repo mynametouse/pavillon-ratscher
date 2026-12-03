@@ -274,9 +274,10 @@ test('handles: eight on the footprint, the side opposite stays, 10-cm steps with
   near(Math.hypot(E[0][0] - F[0][0], E[0][1] - F[0][1]), 0, 2e-4, 'opposite corner stays');
   // the type's limits hold: 2.4 … 6 m wide, 2 … 5 m deep
   r = M.groesse(start, [1, 1], at(at(F[2], 30, u), 30, v), T.lim);
-  assert.deepEqual([r.w, r.d], [T.lim.w[1], T.lim.d[1]]);
+  assert.deepEqual([r.w, r.d, r.am], [T.lim.w[1], T.lim.d[1], [1, 1]]);
   r = M.groesse(start, [1, 1], at(at(F[2], -30, u), -30, v), T.lim);
-  assert.deepEqual([r.w, r.d], [T.lim.w[0], T.lim.d[0]]);
+  assert.deepEqual([r.w, r.d, r.am], [T.lim.w[0], T.lim.d[0], [-1, -1]]);
+  assert.deepEqual(M.groesse(start, [1, 0], at(mid.p, 1, u), T.lim).am, [0, 0]);
   assert.deepEqual(GBKAT.opts(a.typ, { w: r.w, d: r.d }).w, r.w);
   // a size that is fixed has no handle: a fence only at its two ends, a bench likewise
   assert.deepEqual(M.griffe(it(1, 'zaun', 0, 0), GBKAT.typ('zaun').lim).map(h => h.g), [[-1, 0], [1, 0]]);
@@ -313,4 +314,15 @@ test('the tape: legs and their sum, where a look meets the ground, corners catch
   const C = [[0, 0], [4, 0], [4, 3]];
   assert.deepEqual(M.fang([3.9, 0.2], C, 0.3), [4, 0]);
   assert.equal(M.fang([2, 1.5], C, 0.3), null);
+  // corners first; on an edge the foot of the perpendicular from the last point (the shortest way to the wall); else the edge itself
+  const N = { punkte: C, kanten: [[[0, 0], [4, 0]], [[4, 0], [4, 3]], [[-5, -8], [9, -8]]] };
+  assert.deepEqual(M.fangAn([3.8, 0.1], N, 0.3, null), { p: [4, 0], art: 'ecke' });
+  assert.deepEqual(M.fangAn([2.2, -7.9], N, 0.3, [2, 5]), { p: [2, -8], art: 'lot' });
+  const k = M.fangAn([2.2, -7.9], N, 0.3, null);
+  assert.equal(k.art, 'kante');
+  near(k.p[0], 2.2, 1e-9);
+  near(k.p[1], -8, 1e-9);
+  assert.equal(M.fangAn([2.2, -7.9], N, 0.3, [30, 5]).art, 'kante', 'the foot of the perpendicular lies beyond the edge');
+  assert.equal(M.fangAn([2, -6], N, 0.3, [2, 5]), null);
+  assert.equal(M.fangAn([2, -6], {}, 0.3, null), null);
 });

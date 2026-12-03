@@ -1,2 +1,3 @@
 # feat/garten-masse: measures in the garden mode – the chosen thing's distance labels, handles, snapping, the measuring tape (viz3/test/garten_masse.py)
-garten_masse
+garten_masse:masse+griffe+rasten
+garten_masse:messen+rahmen+kosten+ende
