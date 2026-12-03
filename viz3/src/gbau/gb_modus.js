@@ -42,6 +42,10 @@ export const GBAU = (() => {
   // entw: the drafts – cur is the one in ST.items, the others wait in rest (Falko: „Entwürfe vergleichen“)
   const ST = { v: 1, nid: 1, items: [], entw: { cur: 'A', rest: {} } };
   const SLOTS = ['A', 'B', 'C'];
+  // Garten gestalten (gg/gg_rahmen.js): up to eight drafts, each with a name and with its planned plants
+  const ALLE = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  const okPfl = L =>
+    Array.isArray(L) && L.every(e => !!e && typeof e.id === 'string' && Number.isFinite(e.x) && Number.isFinite(e.y));
   const U = {
     on: false,
     kat: 'bauten',
@@ -55,6 +59,7 @@ export const GBAU = (() => {
     bar: null,
     warns: [],
     undo: [],
+    redo: [],
     view: 'plan',
     tgt0: null,
     built: new Map(),
@@ -68,19 +73,28 @@ export const GBAU = (() => {
     ST.items = v.items.map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, o: Object.assign({}, it.o) }));
     ST.nid = Math.max(v.nid | 0, 1, ...ST.items.map(it => it.id + 1));
     const e = v.entw;
-    if (e && SLOTS.includes(e.cur) && e.rest && typeof e.rest === 'object') {
-      ST.entw = { cur: e.cur, rest: {} };
-      for (const k of SLOTS)
-        if (k !== e.cur && e.rest[k] && Array.isArray(e.rest[k].items) && e.rest[k].items.every(okItem))
+    if (e && ALLE.includes(e.cur) && e.rest && typeof e.rest === 'object') {
+      ST.entw = { cur: e.cur, rest: {}, namen: {} };
+      for (const k of ALLE) {
+        if (k !== e.cur && e.rest[k] && Array.isArray(e.rest[k].items) && e.rest[k].items.every(okItem)) {
           ST.entw.rest[k] = { items: e.rest[k].items, nid: e.rest[k].nid | 0 || 1 };
+          if (okPfl(e.rest[k].pfl))
+            ST.entw.rest[k].pfl = e.rest[k].pfl.map(q => ({ id: q.id, x: q.x, y: q.y, jahr: q.jahr | 0 }));
+        }
+        const nm = e.namen && e.namen[k];
+        if (typeof nm === 'string' && nm.trim()) ST.entw.namen[k] = nm.trim().slice(0, 40);
+      }
     }
   }
   const save = () => SAVE.set(KS, { v: 1, nid: ST.nid, items: ST.items, entw: ST.entw });
   // another draft becomes the plan; the one shown waits. A draft never used starts empty.
   function draft(k) {
-    if (!SLOTS.includes(k) || k === ST.entw.cur) return false;
+    if (!ALLE.includes(k) || k === ST.entw.cur) return false;
+    // the plants planned (not those in the ground) belong to the draft; a draft from before knows none and keeps those shown
+    const pfl = GPLAN.plannedGet ? GPLAN.plannedGet() : null;
     ST.entw.rest[ST.entw.cur] = { items: ST.items, nid: ST.nid };
-    const n = ST.entw.rest[k] || { items: [], nid: 1 };
+    if (pfl) ST.entw.rest[ST.entw.cur].pfl = pfl;
+    const n = ST.entw.rest[k] || { items: [], nid: 1, pfl: pfl ? [] : undefined };
     delete ST.entw.rest[k];
     ST.items = n.items;
     ST.nid = n.nid;
@@ -88,14 +102,60 @@ export const GBAU = (() => {
     U.focus = null;
     U.sel = 0;
     U.undo = [];
+    U.redo = [];
     U.built.clear();
+    if (n.pfl && GPLAN.plannedSet) GPLAN.plannedSet(n.pfl);
     changed();
+    KERN.emit('gbau:entwurf', { k });
+    return true;
+  }
+  const draftName = (k, name) => {
+    if (!ST.entw.namen) ST.entw.namen = {};
+    if (name !== undefined && ALLE.includes(k)) {
+      if (name && String(name).trim()) ST.entw.namen[k] = String(name).trim().slice(0, 40);
+      else delete ST.entw.namen[k];
+      save();
+    }
+    return ST.entw.namen[k] || '';
+  };
+  const draftUsed = k =>
+    k === ST.entw.cur || !!(ST.entw.rest[k] && (ST.entw.rest[k].items.length || (ST.entw.rest[k].pfl || []).length));
+  // a new draft filled with things and plants (an idea, a copy), shown at once; null when all eight are taken
+  function draftNew(name, d = {}) {
+    const k = ALLE.find(q => !draftUsed(q));
+    if (!k) return null;
+    let nid = 1;
+    const items = (d.items || [])
+      .filter(e => e && GBKAT.typ(e.typ) && [e.x, e.y].every(Number.isFinite))
+      .map(e => ({
+        id: nid++,
+        typ: e.typ,
+        x: r1(e.x),
+        y: r1(e.y),
+        az: Number.isFinite(e.az) ? ((Math.round(e.az) % 360) + 360) % 360 : 270,
+        o: Object.assign({}, e.o || {}),
+      }));
+    ST.entw.rest[k] = {
+      items,
+      nid,
+      pfl: okPfl(d.pflanzen) ? d.pflanzen.map(q => ({ id: q.id, x: q.x, y: q.y, jahr: q.jahr | 0 })) : [],
+    };
+    draftName(k, name || '');
+    draft(k);
+    return k;
+  }
+  function draftClear(k) {
+    if (!ALLE.includes(k) || k === ST.entw.cur) return false;
+    delete ST.entw.rest[k];
+    if (ST.entw.namen) delete ST.entw.namen[k];
+    save();
     return true;
   }
   // the plan shown, copied into another draft (which it replaces)
   function draftCopy(k) {
-    if (!SLOTS.includes(k) || k === ST.entw.cur) return false;
+    if (!ALLE.includes(k) || k === ST.entw.cur) return false;
     ST.entw.rest[k] = JSON.parse(JSON.stringify({ items: ST.items, nid: ST.nid }));
+    if (GPLAN.plannedGet) ST.entw.rest[k].pfl = GPLAN.plannedGet();
     save();
     render();
     return true;
@@ -114,10 +174,24 @@ export const GBAU = (() => {
   function snap() {
     U.undo.push(JSON.stringify({ items: ST.items, nid: ST.nid }));
     if (U.undo.length > 40) U.undo.shift();
+    U.redo.length = 0;
+    KERN.emit('gbau:schritt', {});
   }
   function undo() {
     const s = U.undo.pop();
     if (!s) return false;
+    U.redo.push(JSON.stringify({ items: ST.items, nid: ST.nid }));
+    const v = JSON.parse(s);
+    ST.items = v.items;
+    ST.nid = v.nid;
+    if (!item(U.sel)) U.sel = 0;
+    changed();
+    return true;
+  }
+  function redo() {
+    const s = U.redo.pop();
+    if (!s) return false;
+    U.undo.push(JSON.stringify({ items: ST.items, nid: ST.nid }));
     const v = JSON.parse(s);
     ST.items = v.items;
     ST.nid = v.nid;
@@ -300,6 +374,15 @@ export const GBAU = (() => {
       it.o = {};
       for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
     }
+    changed();
+    return true;
+  }
+  // everything planned away in one step
+  function clear() {
+    if (!ST.items.length) return false;
+    snap();
+    ST.items = [];
+    U.sel = 0;
     changed();
     return true;
   }
@@ -549,8 +632,9 @@ export const GBAU = (() => {
     U.view = v;
     if (v === 'plan') {
       if (P.mode !== 'top') go('draufsicht');
-      if (!GPLAN.ui.open) GPLAN.open();
-      else requestAnimationFrame(() => GPLAN.frameGarden());
+      // (Garten gestalten frames the plan itself, between its panels)
+      if (!GPLAN.ui.open) GPLAN.open(document.body.dataset.gg ? { still: true } : {});
+      else if (!document.body.dataset.gg) requestAnimationFrame(() => GPLAN.frameGarden());
     } else if (v === '3d') {
       if (!U.tgt0) U.tgt0 = { tgt: P.tgt.slice(), r: P.r, az: P.az, el: P.el };
       go('modell');
@@ -912,17 +996,43 @@ export const GBAU = (() => {
       if (p) p.textContent = pos(it, dB);
       return;
     }
-    let h = `<div class="gb-selh"><b>${esc(f.name)}</b><button type="button" data-gb="dup" title="Noch einmal daneben setzen">Duplizieren</button><button type="button" data-gb="del" title="Entfernen (Entf)">Löschen</button><button type="button" class="x" data-gb="desel" aria-label="Auswahl aufheben">×</button></div>`;
+    box.innerHTML = selParts(it).h;
+  }
+  // the properties of a thing in named pieces: the old window shows them one after another, the workplace (gg/gg_eigenschaften.js)
+  // arranges them – a few on top, the rest under „Mehr einstellen“
+  function selParts(it) {
+    const T = GBKAT.typ(it.typ),
+      B = built(it),
+      o = B.o,
+      f = B.facts,
+      fest = new Set(T.fest || []),
+      site = GPLAN.site ? GPLAN.site() : null,
+      dB = site ? GBREGELN.polyDist(C(it, B), site.boundary) : null,
+      rows = [];
+    let h = '',
+      h0 = 0;
+    const cut = k => {
+      if (h.length > h0) rows.push([k, h.slice(h0)]);
+      h0 = h.length;
+    };
+    h += `<div class="gb-selh"><b>${esc(f.name)}</b><button type="button" data-gb="dup" title="Noch einmal daneben setzen">Duplizieren</button><button type="button" data-gb="del" title="Entfernen (Entf)">Löschen</button><button type="button" class="x" data-gb="desel" aria-label="Auswahl aufheben">×</button></div>`;
+    cut('kopf');
     h += f.flaeche
       ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(o.w * o.d)} m²</p>`
       : f.klein
         ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(f.first, 2)} m hoch</p>`
         : `<p class="gb-facts">${de(f.grund)} m² Grundfläche${f.innen ? ' · ' + de(f.innen) + ' m² innen' : ''} · First ${de(f.first, 2)} m${f.raum ? ' · ' + de(f.raum, 0) + ' m³ umbauter Raum' : ''}</p>`;
+    cut('fakten');
     h += `<p class="gb-pos">${pos(it, dB)}</p>`;
+    cut('lage');
     h += `<div class="gb-row"><label>Größe</label><div class="gb-chips">${T.gr.map(([n, w, d, hh]) => `<button type="button" data-gr="${w},${d}${hh ? ',' + hh : ''}" aria-pressed="${o.w === w && o.d === d && (!hh || o.h === hh)}">${esc(n)}</button>`).join('')}</div></div>`;
+    cut('gr');
     h += `<div class="gb-row gb-num"><label>Maße</label><span><input type="number" data-num="w" min="${T.lim.w[0]}" max="${T.lim.w[1]}" step="0.1" value="${o.w}" aria-label="Breite in Metern"> × <input type="number" data-num="d" min="${T.lim.d[0]}" max="${T.lim.d[1]}" step="0.1" value="${o.d}" aria-label="Tiefe in Metern"> m${T.lim.h[0] === T.lim.h[1] ? '' : `, ${f.klein ? 'Höhe' : 'Wand'} <input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="${f.klein ? 'Höhe' : 'Wandhöhe'} in Metern"> m`}</span></div>`;
+    cut('masse');
     h += `<div class="gb-row"><label>Drehen</label><div class="gb-chips"><button type="button" data-rot="-15" title="15° nach links">↺</button><button type="button" data-rot="15" title="15° nach rechts (R)">↻</button><button type="button" data-rot="90">90°</button><span class="gb-az">${f.flaeche ? '' : (T.kind === 'haus' ? 'Tür' : 'Front') + ' nach ' + GBREGELN.dirName(GBREGELN.frontDeg(it))}</span></div></div>`;
+    cut('drehen');
     if (!fest.has('dach')) h += chips('dach', GBKAT.DACH, o.dach, { label: 'Dach' });
+    cut('dach');
     if (o.dach === 'sattel' && !fest.has('first') && !(o.veranda > 0))
       h += chips(
         'first',
@@ -933,8 +1043,10 @@ export const GBAU = (() => {
         o.first,
         { label: 'First' }
       );
+    cut('first');
     if (o.dach === 'sattel' || o.dach === 'pult')
       h += `<div class="gb-row gb-num"><label>Neigung</label><span><input type="range" data-num="neig" min="${o.dach === 'pult' ? 5 : 15}" max="${o.dach === 'pult' ? 25 : 45}" step="1" value="${o.neig}" aria-label="Dachneigung in Grad"> <output>${o.neig}°</output></span></div>`;
+    cut('neig');
     if (!fest.has('deck') && o.dach !== 'pergola')
       h += chips(
         'deck',
@@ -942,6 +1054,7 @@ export const GBAU = (() => {
         o.deck,
         { label: 'Deckung' }
       );
+    cut('deck');
     if (!fest.has('wand'))
       h += chips(
         'wand',
@@ -949,9 +1062,12 @@ export const GBAU = (() => {
         o.wand,
         { label: 'Fassade' }
       );
+    cut('wand');
     if (!fest.has('farbe'))
       h += chips('farbe', GBKAT.FARBEN, o.farbe, { label: o.wand === 'glas' ? 'Rahmen' : 'Farbe' });
+    cut('farbe');
     if (!fest.has('tuer')) h += chips('tuer', GBKAT.TUEREN, o.tuer, { label: 'Tür' });
+    cut('tuer');
     if (!fest.has('tuerpos'))
       h += chips(
         'tuerpos',
@@ -963,7 +1079,9 @@ export const GBAU = (() => {
         o.tuerpos,
         { label: 'Türlage' }
       );
+    cut('tuerpos');
     if (!fest.has('fenster')) h += chips('fenster', GBKAT.FENSTER, o.fenster, { label: 'Fenster' });
+    cut('fenster');
     if (!fest.has('veranda'))
       h += chips(
         'veranda',
@@ -976,6 +1094,7 @@ export const GBAU = (() => {
         o.veranda,
         { label: 'Veranda' }
       );
+    cut('veranda');
     if (T.kind === 'haus')
       h += chips(
         'fund',
@@ -983,14 +1102,19 @@ export const GBAU = (() => {
         o.fund,
         { label: 'Fundament' }
       );
+    cut('fund');
     if (!fest.has('regen') || !fest.has('innen'))
       h += `<div class="gb-row"><label>Dazu</label><div class="gb-chips">${fest.has('regen') ? '' : `<button type="button" data-tog="regen" aria-pressed="${!!o.regen}">Rinne + Regentonne</button>`}${fest.has('innen') ? '' : `<button type="button" data-tog="innen" aria-pressed="${o.innen !== 'leer'}">eingerichtet</button>`}</div></div>`;
+    cut('dazu');
     const S = GBLISTE.summe(B);
     h += `<p class="gb-cost">${S.m3 >= 0.005 ? 'Holz ' + de(S.m3, 2) + ' m³ · ' : ''}etwa ${S.alles} € gekauft${S.eigen < S.alles ? ', ' + S.eigen + ' € mit eigenem Holz' : ''}</p>`;
+    cut('kosten');
     const ws = U.warns.filter(w => w.id === it.id);
     if (ws.length) h += '<ul class="gb-warns">' + ws.map(warnLi).join('') + '</ul>';
+    cut('warn');
     h += `<div class="gb-row"><div class="gb-chips"><button type="button" class="acc" data-view="3d">Von außen ansehen</button><button type="button" class="acc" data-view="walk">Hingehen</button>${U.view === 'plan' ? '<button type="button" data-gb="zoom" title="Den Plan nah an dieses Teil holen – „Plan“ unten zeigt wieder den ganzen Garten">Heranholen</button>' : ''}</div></div>`;
-    box.innerHTML = h;
+    cut('ansicht');
+    return { h, rows, T, B, dB };
   }
   const pos = (it, dB) => `Lage ${de(it.x)} / ${de(it.y)} m${dB != null ? ' · ' + de(dB) + ' m zur Grenze' : ''}`;
   const warnLi = w =>
@@ -1416,6 +1540,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     'keydown',
     e => {
       if (!U.on || e.repeat) return;
+      if (document.body.dataset.gg) return; // Garten gestalten has the mode's keys (gg/gg_rahmen.js: one undo for everything)
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
       const it = sel();
       if (e.key === 'Escape' && U.arm) {
@@ -1481,6 +1606,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     exit,
     add,
     remove,
+    clear,
     setOpt,
     select,
     duplicate,
@@ -1496,6 +1622,20 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     draftCopy,
     built,
     recheck,
+    redo,
+    selParts,
+    pic: T => pic(T),
+    picVor: V => picVor(V),
+    warnLi: w => warnLi(w),
+    draftSum,
+    draftNew,
+    draftName,
+    draftUsed,
+    draftClear,
+    ALLE,
+    zoomTo,
+    onClick: e => onClick(e),
+    onChange: e => onChange(e),
     get on() {
       return U.on;
     },
