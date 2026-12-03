@@ -32,3 +32,22 @@ body[data-gbmodus="1"] #gggriff:not(.gg-griff-rahmen){--gg-griff-b:70px}
 #gggriff .gg-griff-s{stroke:#f4c542;stroke-width:2.5;fill:rgba(244,197,66,.08)}
 #gggriff .gg-griff-r{stroke:#f4c542;stroke-width:2;fill:none}
 #gggriff .gg-griff-k{fill:#fff;stroke:#f4c542;stroke-width:3;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+/* the quick bar (gg/gg_schnell.js): eight places at the bottom, above the bar of the mode or the lever of the views */
+#gggriff .gg-griff-schnell{position:absolute;left:50%;bottom:calc(var(--gg-griff-b) + 6px);transform:translateX(-50%);display:flex;gap:6px;padding:6px;border-radius:14px;background:rgba(24,24,22,.78);box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:auto}
+#gggriff.gg-griff-rahmen{--gg-griff-b:66px}
+body:has(#ggbib:not([hidden]):not(.zu)) #gggriff.gg-griff-rahmen .gg-griff-schnell{left:calc(50% + 156px)}
+body:has(#ggbib:not([hidden]):not(.zu))[data-ggsel]:not([data-ggsel=""]) #gggriff.gg-griff-rahmen .gg-griff-schnell{left:calc(50% - 6px)}
+#gggriff .gg-griff-sl{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:58px;height:58px;padding:3px 2px 3px;border:1.5px solid rgba(255,255,255,.16);border-radius:10px;background:rgba(255,255,255,.08);color:#f1f2ec;font:500 9.5px/1.1 var(--f-body);cursor:pointer}
+#gggriff .gg-griff-sl:hover{border-color:rgba(255,255,255,.5)}
+#gggriff .gg-griff-sl.on{border-color:#f4c542;box-shadow:0 0 0 2px rgba(244,197,66,.45)}
+#gggriff .gg-griff-sl:focus-visible{outline:2px solid #f4c542;outline-offset:2px}
+#gggriff .gg-griff-nr{position:absolute;left:4px;top:3px;font:600 10px/1 var(--f-mono);opacity:.85}
+#gggriff .gg-griff-bild{display:flex;align-items:center;justify-content:center;width:50px;height:32px;margin-bottom:3px;overflow:hidden;border-radius:6px}
+#gggriff .gg-griff-bild img,#gggriff .gg-griff-bild svg{max-width:100%;max-height:100%;object-fit:cover}
+#gggriff .gg-griff-nm{max-width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gggriff[data-schnell="1"] .gg-griff-hin{bottom:calc(var(--gg-griff-b) + 80px)}
+/* with the frame: its hint, its tools and the game's action row go up by the height of the bar while the bar is shown */
+body[data-ggschnell="1"] #gghin{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 136px)}
+body[data-ggschnell="1"] #ggwerk{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 136px)}
+body[data-ggschnell="1"] #ggwerk:not([hidden])~#gghin{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 172px)}
+body[data-gg="1"][data-ggschnell="1"] #actrow{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 184px)}

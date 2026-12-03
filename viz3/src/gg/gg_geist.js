@@ -1,9 +1,10 @@
 // ===================== feat/garten-griff 2: the preview – a translucent copy of what is about to be set (GGGEIST) =====================
-// GGGEIST.zeige(art, id, { x, y, az, lv, text, o, ohne, schild, spanne }) shows or moves it, GGGEIST.weg() hides it, GGGEIST.frei()
+// GGGEIST.zeige(art, id, { x, y, az, lv, text, o, ohne, schild, spanne, rand, mass }) shows or moves it, GGGEIST.weg() hides it, GGGEIST.frei()
 // gives everything back (the mode ends).
 //   art 'bau':     a type of the catalogue or a ready-made group ('v:<id>' or its id, gbau/gb_katalog.js) – the geometry gbau/gb_3d.js
 //                  builds, taken from its store (the thing set right after needs no second build), welded into one mesh;
-//                  spanne: true – a plain block of o.w × o.d instead (a hedge or an area while it is staked out: no building per step)
+//                  spanne: true – a plain block of o.w × o.d instead (a hedge or an area while it is staked out: no building per step);
+//                  rand: true – only the outline and the label (a standing thing while it is dragged); mass: the size in words instead
 //   art 'pflanze': a plant of the planner – the tree gplan/gplan_3d.js would draw, ten years old, and the ring of its grown crown.
 // One translucent material per state (fits, hint, not allowed) of the garden's plain kind – no new shader program – drawn in two
 // passes, depth first and then colour, so that only the nearest surface shows: a faded building, not an x-ray of its frame. No shadow,
@@ -271,10 +272,11 @@ export const GGGEIST = (() => {
     if (!f) return null;
     const linie = T.gruppe === 'Hecken und Zäune';
     if (!BLOCK) BLOCK = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+    // (a line while it is staked out may be longer than one piece: its whole length is shown, the adviser looks at one piece)
     return {
       art: 'block',
-      w: f.w,
-      d: f.d,
+      w: o && o.w > 0 ? o.w : f.w,
+      d: o && o.d > 0 ? o.d : f.d,
       h: linie ? f.h : 0.08,
       hoch: linie ? f.h : 0.3,
       tris: 12,
@@ -740,6 +742,8 @@ export const GGGEIST = (() => {
       if (Number.isFinite(a.az)) S.az = RN.norm(a.az);
       S.ohne = a.ohne || 0;
       S.schild = !!a.schild;
+      // the size in words may be given (a line staked out: its length and pieces)
+      S.mass = a.mass || S.e.mass;
       S.fest = Number.isFinite(a.lv);
       if (S.fest) {
         const lv = Math.max(0, Math.min(2, Math.round(a.lv)));
