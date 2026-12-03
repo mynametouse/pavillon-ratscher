@@ -165,6 +165,7 @@ Ereignisse: `gbau:modus { on }`, `gbau:geaendert { n }`. `window`: `GBAU`, `GB3D
 | V20h | 04:21 | drei Schritte zum Einstieg, Leiste frei in der 3D-Ansicht |
 | V20i | 04:47 | nach einer Vorlage zeigen „3D“ und „Begehen“ das eben Gesetzte aus der Nähe |
 | V20k | 3.12. | **aufgeräumt** (erster Schritt von „Garten gestalten“, `docs/plans/plan_garten_gestalten.md`): im Modus nichts mehr vom Spiel im Bild (alte Kopfzeile, Aufgaben-Karte, Entdeckerbuch, Daten-Ansichten, Ortsname, Draufsicht-Leiste, Hotbar, Untertitel der Nachbarn, Knöpfe außer Uhr und Menü – CSS unter `body[data-gbmodus="1"]`); die Ansichten heißen **Plan · Vogelblick · Zu Fuß**; Ereignisse `gbau:auswahl { id }`, `gbau:arm { typ }`, `gbau:ansicht { v }`, `gbau:zieht { id, x, y, az, ende }` |
+| V20l | 3.12. | **der Arbeitsplatz „Garten gestalten“** (`docs/features/garten-gestalten.md`): Leiste, Bibliothek, Eigenschaften und der Hebel Plan · Vogelblick · Zu Fuß ersetzen Leiste und Fenster dieses Modus (die alten: `?gartenalt=1`). `GBAU` dazu: Entwürfe A–H mit Namen und ihren geplanten Pflanzen, `redo`, `clear`, `selParts`, Ereignisse `gbau:schritt`, `gbau:entwurf` |
 
 **Was die Tests hier nicht sehen:** Falkos Laptop und iPhone (Bildrate mit vielen Dingen im Garten – jedes Ding kostet 2 bis 20
 Zeichenaufrufe), die Bedienung mit dem Finger, echte Preise. Kosten sind grobe Richtwerte, der Berater ist unverbindlich.
@@ -173,7 +174,7 @@ Zeichenaufrufe), die Bedienung mit dem Finger, echte Preise. Kosten sind grobe R
 
 - Hecken, Zäune und Wege mit Knicken (bisher gerade Stücke), runde und freie Formen, Flächen aus mehreren Punkten; ein Gartentor.
 - Mehr Pflanzen in der Pflanzen-Datenbank (Blumen, Stauden, Gemüse einzeln); eigene Vorlagen speichern.
-- Pflanzen des Gartenplaners gehören noch nicht zu den Entwürfen A/B/C (sie gelten für alle drei).
+- (erledigt mit V20l: geplante Pflanzen gehören zum Entwurf; was in der Erde steht, bleibt in jedem.)
 - Fasssauna; Anlehn-Gewächshaus; Kletterpflanzen an der Pergola aus der Pflanzen-Datenbank.
 - Laub der Kübelpflanzen und Tomaten ist noch einfach (Kugeln); Schatten der Bauten im Schatten-Reiter des Gartenplaners; im 3D ziehen.
 - Telefon: das Fenster ist für den Laptop gebaut (Falko, 19.11.: Handy später).

@@ -46,6 +46,19 @@ def shot(pg, d, name, q=0.88):
     data = pg.evaluate(f"(() => {{ GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', {q}); }})()")
     open(os.path.join(d, name + '.jpg'), 'wb').write(base64.b64decode(data.split(',')[1])); print('shot', name, flush=True)
 
+_missed = []
+
+def page_shot(pg, d, name, timeout=40000):
+    """The whole page with its UI as <d>/<name>.png – a picture for the eye, optional by design: on machines without a graphics card
+    (GitHub Actions) a page screenshot is sometimes held back for longer than any sensible time-out. Then a note is printed and, after
+    two misses, further pictures are skipped (so a test never fails or runs out of time over its pictures). Returns True when written."""
+    if len(_missed) >= 2: return False
+    try:
+        pg.evaluate("GAME.shot()")
+        pg.screenshot(path=os.path.join(d, name + '.png'), timeout=timeout); print('shot', name, flush=True); return True
+    except Exception as e:
+        _missed.append(name); print('note no picture', name, repr(e)[:120], flush=True); return False
+
 def settle_light(pg, tries=80):
     """After changing the clock or the light mode: wait until the day/night textures (sky, image light, baked GI mix) are there."""
     for i in range(tries):

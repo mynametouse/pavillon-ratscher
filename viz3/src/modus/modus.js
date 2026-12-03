@@ -65,7 +65,13 @@ export const MODUS = (() => {
         if (!PHASE && W.GBPAV) {
           setPhase(W.GBPAV.sections().slice(-1)[0][1]);
           setTimeout(
-            () => toast('Der Pavillon fertig – im Reiter „Pavillon“ wächst er von „Heute“ bis „Fertig“.', 5000),
+            () =>
+              toast(
+                document.body.dataset.gg
+                  ? 'Der Pavillon steht fertig da – in der Bibliothek unter „Bestand“ wächst er von „Heute“ bis „Fertig“.'
+                  : 'Der Pavillon fertig – im Reiter „Pavillon“ wächst er von „Heute“ bis „Fertig“.',
+                5000
+              ),
             700
           );
         }
