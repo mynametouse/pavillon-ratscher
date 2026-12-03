@@ -15,8 +15,10 @@ Werkzeug, das die Bilder rechnet, die Bilder selbst und das kleine Modul, das si
 | `viz3/test/garten_bilder.py` | im Browser (CI): nichts vor dem Modus, Index einmal, Bilder laden in der Seite, Galerie als Bild |
 | `viz3/test/garten_bilder_rechnen.py` | dünne Hülle: das Werkzeug als Job auf GitHub Actions (statt mit dem einen Browser des Chat-Rechners) |
 
-`art` ist `bau` (ein Typ aus `GBKAT.TYPEN`, 40), `vorlage` (`GBKAT.VORLAGEN`, 6), `pflanze` (Pflanzen-Datenbank des Gartenplaners, 44)
-oder `gilde` (5) – zusammen 95 Bilder. Der Typ `orangerie` und die Vorlage `orangerie` sind zwei Bilder (`bau-orangerie`,
+`art` ist `bau` (ein Typ aus `GBKAT.TYPEN`, 40), `vorlage` (`GBKAT.VORLAGEN`, 6, id ohne `v:`), `pflanze` (Pflanzen-Datenbank des
+Gartenplaners, 44), `gilde` (5) – zusammen 95 Bilder, wie im Auftrag – und seit der Absprache mit dem Lead (3.12., 13:30) `bestand`:
+die Gebäude von heute nach ihrem Schlüssel in `GPLAN.site().buildings` (`pavillon`, `garage`, `werkstatt`, `holzhaus`, `bungalow`,
+`greenhouse`, `washhouse`, `carport`). Der Typ `orangerie` und die Vorlage `orangerie` sind zwei Bilder (`bau-orangerie`,
 `vorlage-orangerie`).
 
 ## `GBBILD` (für die Bibliothek)
@@ -31,9 +33,14 @@ GBBILD.bereit, GBBILD.stand       // true, sobald der Index da ist; { st: 'none'
 
 - **Beim Laden der Seite passiert nichts** (keine Anfrage). Das Modul hört auf `gbau:modus { on: true }` und holt dann den Index – der
   Rahmen muss `lade()` nicht selbst rufen (darf es aber: derselbe Promise). Kommt nichts (offline), fragt der nächste Start des Modus neu.
-- Ist der Index da: Ereignis `gbbild:bereit { n }` und, wenn es den Rahmen gibt, `GG.neu()` – die Bibliothek zeichnet sich mit Bildern neu.
+- Ist der Index da: Ereignis `gbbild:bereit { n }` und `GG.neu()` über die Warteschlange des Rahmens (`window.GGQ`) – die Bibliothek
+  zeichnet ihre Karten mit Bildern neu, gleich ob der Rahmen schon läuft oder erst später startet.
 - Ein Eintrag ohne Bild gibt `''`: die Karte zeigt dann nur Namen und Zeile.
-- Im Index gilt nur, was ein Bild sein kann (`bau|vorlage|pflanze|gilde` + schlichte id, Wert eine positive Zahl) – alles andere fällt weg.
+- Im Index gilt nur, was ein Bild sein kann (`bau|vorlage|pflanze|gilde|bestand` + schlichte id, Wert eine positive Zahl) – alles
+  andere fällt weg.
+- **Ausschnitt der Karte:** das Bild ist 4:3; das Ding sitzt mittig und füllt höchstens 72 % der Breite und 64 % der Höhe. Die
+  Karte des Rahmens (300:180, `object-fit: cover`) schneidet oben und unten je 10 % ab – das Ding füllt dort bis 80 % der Höhe. Ein
+  sehr breiter Kasten (290 × 100) würde Hohes anschneiden: dort `object-fit: contain` oder ein eigenes, breites Bild.
 - Die Bilder selbst lädt der Browser erst, wenn eine Karte sie zeigt (`<img loading="lazy">` empfohlen).
 
 ## Das Werkzeug
