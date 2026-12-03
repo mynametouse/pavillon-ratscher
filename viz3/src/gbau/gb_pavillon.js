@@ -80,7 +80,7 @@ export const GBPAV = (() => {
     h += '</div>';
     h += '<h4>Hineinschauen</h4><div class="gb-chips">';
     for (const [s, name] of ROOMS) h += `<button type="button" data-pav="room" data-s="${s}">${esc(name)}</button>`;
-    h += '</div><p class="gb-hint">Zurück: unten „3D“ oder „Plan“.</p>';
+    h += '</div><p class="gb-hint">Zurück: unten „Vogelblick“ oder „Plan“.</p>';
     return h;
   }
   // a panel of the pavilion (façade, furnishing, garden buildings) takes the place of the mode's panel while it is open
