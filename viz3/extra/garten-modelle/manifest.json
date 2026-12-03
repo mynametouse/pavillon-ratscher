@@ -1,0 +1,185 @@
+{
+ "mm": {
+  "folding_wooden_stool": {
+   "file": "folding_wooden_stool.glb.json",
+   "bbox": [
+    0.528,
+    0.442,
+    0.547
+   ],
+   "bmin": [
+    -0.263,
+    0,
+    -0.272
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "modern_ceiling_lamp_01": {
+   "file": "modern_ceiling_lamp_01.glb.json",
+   "bbox": [
+    0.432,
+    0.952,
+    0.432
+   ],
+   "bmin": [
+    -0.216,
+    0.221,
+    -0.214
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "plastic_monobloc_chair_01": {
+   "file": "plastic_monobloc_chair_01.glb.json",
+   "bbox": [
+    0.642,
+    0.88,
+    0.628
+   ],
+   "bmin": [
+    -0.321,
+    0,
+    -0.336
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "pot_enamel_01": {
+   "file": "pot_enamel_01.glb.json",
+   "bbox": [
+    0.263,
+    0.178,
+    0.18
+   ],
+   "bmin": [
+    -0.131,
+    0,
+    -0.09
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "Rockingchair_01": {
+   "file": "Rockingchair_01.glb.json",
+   "bbox": [
+    0.708,
+    0.995,
+    0.834
+   ],
+   "bmin": [
+    -0.354,
+    0.102,
+    -0.354
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "round_wooden_table_02": {
+   "file": "round_wooden_table_02.glb.json",
+   "bbox": [
+    0.796,
+    0.746,
+    0.796
+   ],
+   "bmin": [
+    -0.398,
+    0,
+    -0.398
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "throw_pillows_01": {
+   "file": "throw_pillows_01.glb.json",
+   "bbox": [
+    0.94,
+    0.45,
+    0.452
+   ],
+   "bmin": [
+    -0.464,
+    -0.002,
+    -0.176
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "vintage_day_bed": {
+   "file": "vintage_day_bed.glb.json",
+   "bbox": [
+    1.973,
+    1.127,
+    0.855
+   ],
+   "bmin": [
+    -0.986,
+    0,
+    -0.469
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "vintage_oil_lamp": {
+   "file": "vintage_oil_lamp.glb.json",
+   "bbox": [
+    0.22,
+    0.802,
+    0.22
+   ],
+   "bmin": [
+    -0.11,
+    0,
+    -0.11
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "wooden_bucket_01": {
+   "file": "wooden_bucket_01.glb.json",
+   "bbox": [
+    0.367,
+    0.55,
+    0.342
+   ],
+   "bmin": [
+    -0.184,
+    0,
+    -0.17
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "wooden_bucket_02": {
+   "file": "wooden_bucket_02.glb.json",
+   "bbox": [
+    0.615,
+    0.35,
+    0.616
+   ],
+   "bmin": [
+    -0.308,
+    0,
+    -0.309
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "wooden_table_02": {
+   "file": "wooden_table_02.glb.json",
+   "bbox": [
+    1.134,
+    0.8,
+    0.706
+   ],
+   "bmin": [
+    -0.567,
+    0,
+    -0.353
+   ],
+   "front": 0,
+   "nodes": []
+  }
+ },
+ "credits_add": "<li>Garten gestalten – Möbel und Kleinteile der Bibliothek (12 Modelle: Stühle, Tische, Lampen, Geschirr, Eimer, Gartengerät, Regale, Töpfe): Poly Haven, CC0 – Modelle von Ulan Cabanilla, Jorge Camacho, James Ray Cock, Serhii Khromov, Monsta3D, Kuutti Siitonen, Aron Łyczek</li>"
+}
