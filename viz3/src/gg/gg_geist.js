@@ -583,6 +583,30 @@ export const GGGEIST = (() => {
     }
     return RN.pfad(RN.insBild(P3, Bd.V, Bd.P, Bd.W, Bd.H));
   }
+  // the free width of the picture between the windows at its sides (the frame's library and properties, the old windows): [left, right]
+  // in pixels of the stage, looked up twice a second
+  const SEITEN = ['ggbib', 'ggeig', 'gbau', 'gplan'];
+  let FREI = null;
+  function zwischen(W) {
+    const now = performance.now();
+    if (FREI && FREI.W === W && now - FREI.t < 500) return FREI.v;
+    const sr = stage.getBoundingClientRect();
+    let l = 8,
+      r = W - 8;
+    for (const id of SEITEN) {
+      const el = document.getElementById(id),
+        q = el && !el.hidden ? el.getBoundingClientRect() : null;
+      if (!q || q.width < 40 || q.height < 160 || q.width > W * 0.6) continue;
+      if (q.left - sr.left < W * 0.25) l = Math.max(l, q.right - sr.left + 8);
+      else if (sr.right - q.right < W * 0.25) r = Math.min(r, q.left - sr.left - 8);
+    }
+    if (r - l < 200) {
+      l = 8;
+      r = W - 8;
+    }
+    FREI = { W, t: now, v: [l, r] };
+    return FREI.v;
+  }
   const setze = (el, k, v) => {
     if (D.last[k] === v) return;
     D.last[k] = v;
@@ -628,17 +652,28 @@ export const GGGEIST = (() => {
       const p = RN.punkt(RN.szene(S.x, S.y, S.gz + E.hoch + 0.3), Bd.V, Bd.P, Bd.W, Bd.H);
       if (!p || p[0] < -80 || p[0] > Bd.W + 80 || p[1] > Bd.H + 40) show = false;
       else {
-        // (not under the buttons at the top, not over the bars at the bottom)
-        const x = Math.max(170, Math.min(Bd.W - 170, p[0])),
-          y = Math.max(190, Math.min(Bd.H - 190, p[1] - 14));
-        setze(d.schild, 's:schild', `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-100%)`);
+        const ms = [S.mass, S.preis].filter(Boolean).join(' · '),
+          fr = zwischen(Bd.W),
+          bk = S.name + '|' + ms + '|' + S.zeile + '|' + (fr[1] - fr[0]);
         setze(d.name, 't:name', S.name);
-        setze(d.mass, 't:mass', [S.mass, S.preis].filter(Boolean).join(' · '));
+        setze(d.mass, 't:mass', ms);
         setze(d.zeile, 't:zeile', S.zeile);
         setze(d.stand, 'c:stand', 'gg-griff-stand lv' + S.lv);
+        setze(d.schild, 'h:schild', false);
+        // its width, measured when its words change: it stays between the windows at the sides
+        if (d.bk !== bk) {
+          d.bk = bk;
+          d.stand.style.maxWidth = Math.max(160, fr[1] - fr[0]) + 'px';
+          d.bw = d.schild.offsetWidth || 340;
+        }
+        // (not under the buttons at the top, not over the bars at the bottom)
+        const hw = Math.min(d.bw, fr[1] - fr[0]) / 2,
+          x = Math.max(fr[0] + hw, Math.min(fr[1] - hw, p[0])),
+          y = Math.max(190, Math.min(Bd.H - 190, p[1] - 14));
+        setze(d.schild, 's:schild', `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-100%)`);
       }
     }
-    setze(d.schild, 'h:schild', !show);
+    if (!show) setze(d.schild, 'h:schild', true);
   }
   // ---------------- the frame's work while a preview is shown ----------------
   let off = null;
@@ -781,6 +816,7 @@ export const GGGEIST = (() => {
       D.root.remove();
       D = null;
     }
+    FREI = null;
   }
   return {
     S,

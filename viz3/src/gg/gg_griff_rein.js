@@ -100,6 +100,11 @@ export const GGGRIFFREIN = (() => {
           t = t.slice(pre.length);
           break;
         }
+    // „A und B überschneiden sich“ without A: „überschneidet sich mit B“
+    const u = /^und (.+) überschneiden sich$/.exec(t),
+      n = u ? null : /^und (.+) stehen (weniger als .+) auseinander$/.exec(t);
+    if (u) t = 'überschneidet sich mit ' + u[1];
+    else if (n) t = n[2] + ' neben ' + n[1];
     return t;
   }
   // lv 0 fits, 1 hint, 2 not allowed (a warning). Remarks the thing gets anywhere (ueberall: Set of 'lvl:k' – its roof, its stove,
