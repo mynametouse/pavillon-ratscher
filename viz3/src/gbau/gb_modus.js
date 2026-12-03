@@ -315,6 +315,7 @@ export const GBAU = (() => {
     else if (U.tab === 'bau') U.tab = 'katalog';
     render();
     redraw();
+    KERN.emit('gbau:auswahl', { id: U.sel });
   }
   // ---------------- the plan view (hooks of world/siteplan.js) ----------------
   const active = () => U.on && P.mode === 'top';
@@ -443,11 +444,14 @@ export const GBAU = (() => {
       GB3D.move(it.id, it.x, it.y, it.az);
       renderSel(true);
       redraw();
+      KERN.emit('gbau:zieht', { id: it.id, x: it.x, y: it.y, az: it.az, ende: false });
     },
     up() {
-      const g = U.drag;
+      const g = U.drag,
+        it = g && item(g.id);
       U.drag = null;
       if (g && g.moved) changed();
+      if (g && g.moved && it) KERN.emit('gbau:zieht', { id: it.id, x: it.x, y: it.y, az: it.az, ende: true });
     },
     tap(e, gp) {
       if (!active()) return false;
@@ -458,7 +462,7 @@ export const GBAU = (() => {
         if (V) {
           const ids = addGroup(V.id, gp[0], gp[1]);
           toast(
-            `Vorlage „${V.name}“ gesetzt: ${ids.length} Teile, jedes einzeln zu verschieben und zu ändern – unten „3D“ oder „Begehen“ zeigt sie. Strg+Z nimmt sie zurück.`,
+            `Vorlage „${V.name}“ gesetzt: ${ids.length} Teile, jedes einzeln zu verschieben und zu ändern – unten „Vogelblick“ oder „Zu Fuß“ zeigt sie. Strg+Z nimmt sie zurück.`,
             5200
           );
         } else {
@@ -484,6 +488,7 @@ export const GBAU = (() => {
     if (U.arm && GPLAN.arm) GPLAN.arm(null);
     render();
     redraw();
+    KERN.emit('gbau:arm', { typ: U.arm });
   }
   // ---------------- the mode's bar ----------------
   function makeBar() {
@@ -495,7 +500,7 @@ export const GBAU = (() => {
     b.innerHTML =
       '<b class="gb-t">Garten &amp; Pavillon</b>' +
       '<span class="gb-g" role="group" aria-label="Was planen"><button type="button" data-kat="pavillon" title="Der Pavillon in der Mitte: Bauphasen, Variante, Fassade, Einrichtung">Pavillon</button><button type="button" data-kat="bauten" title="Lauben, Sauna, Gewächshaus, Beete, Rasen, Teich, Hecken …">Bauten</button><button type="button" data-kat="pflanzen" title="Bäume, Sträucher, Obst – der Gartenplaner mit der Pflanzen-Datenbank">Pflanzen</button></span>' +
-      '<span class="gb-g" role="group" aria-label="Ansicht"><button type="button" data-view="plan" title="Draufsicht: setzen, schieben, drehen">Plan</button><button type="button" data-view="3d" title="Von außen ansehen: ziehen dreht, Rad zoomt">3D</button><button type="button" data-view="walk" title="Durch den Garten gehen und hineinschauen">Begehen</button></span>' +
+      '<span class="gb-g" role="group" aria-label="Ansicht"><button type="button" data-view="plan" title="Draufsicht: setzen, schieben, drehen">Plan</button><button type="button" data-view="3d" title="Von schräg oben ansehen: ziehen dreht, Rad zoomt">Vogelblick</button><button type="button" data-view="walk" title="Durch den Garten gehen und hineinschauen">Zu Fuß</button></span>' +
       '<button type="button" data-gb="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>' +
       '<button type="button" class="gb-x" data-gb="exit" title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>';
     (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(b);
@@ -587,6 +592,7 @@ export const GBAU = (() => {
     renderBar();
     render();
     markDirty(true);
+    KERN.emit('gbau:ansicht', { v });
   }
   // the plan close to a thing; the bar's „Plan“ shows the whole garden again
   function zoomTo(it) {
@@ -1040,7 +1046,7 @@ export const GBAU = (() => {
       // an empty plan: three steps instead of a manual
       if (!ST.items.length && !U.arm)
         h +=
-          '<ol class="gb-steps"><li><b>Wählen</b> – eine Vorlage oder ein einzelnes Teil aus dem Katalog.</li><li><b>Setzen</b> – in den Plan tippen; ziehen verschiebt, der runde Griff dreht.</li><li><b>Anpassen und ansehen</b> – Größe, Dach, Farbe hier im Fenster; unten „3D“ und „Begehen“.</li></ol>';
+          '<ol class="gb-steps"><li><b>Wählen</b> – eine Vorlage oder ein einzelnes Teil aus dem Katalog.</li><li><b>Setzen</b> – in den Plan tippen; ziehen verschiebt, der runde Griff dreht.</li><li><b>Anpassen und ansehen</b> – Größe, Dach, Farbe hier im Fenster; unten „Vogelblick“ und „Zu Fuß“.</li></ol>';
       // which part of the catalogue: everything, the ready-made groups, or one group of types
       const GR = [
         ['alle', 'Alles'],
@@ -1467,6 +1473,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
       document.body.dataset.gbkat = U.kat;
       renderBar();
       render();
+      KERN.emit('gbau:ansicht', { v });
     }
   }, 'gbau/gb_modus');
   return {
