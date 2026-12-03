@@ -1,0 +1,1027 @@
+// ===================== Garten gestalten – the workplace of the garden mode (GG) =====================
+// Falko, 3.12.2026: „die Bedienung muss einfacher werden … enorm nützlich … und praktisch“ (docs/plans/plan_garten_gestalten.md).
+// One workplace instead of five tools: a slim bar on top (drafts, one undo and redo for everything, the cost and the hints of the whole
+// plan, lists), the library on the left (gg/gg_bibliothek.js: one catalogue for buildings, equipment, areas, hedges and plants), the
+// properties on the right (gg/gg_eigenschaften.js: only when something is chosen), the lever of the views at the bottom: Plan ·
+// Vogelblick · Zu Fuß. It sits on the controllers that exist – GBAU (gbau/gb_modus.js: things, drafts, adviser, lists) and GPLAN
+// (gplan/gplan.js: plants) – and replaces their bar and windows while the mode is on; `?gartenalt=1` keeps the old ones, and so do
+// narrow screens (the phone's layout comes later) and tests (webdriver without `?gg`).
+// Other modules never import this one: they register through `window.GGQ` (docs/plans/auftraege/garten-gemeinsam.md, the contract).
+import { $, QS, stage } from '../core/head.js';
+import { KERN } from '../core/kern.js';
+import { markDirty, whenLoaded } from '../core/assets.js';
+import { P } from '../game/walkable.js';
+import { HUD } from '../game/hud.js';
+import { toast } from '../audio/audio.js';
+import { SITEPLAN } from '../world/siteplan.js';
+import { GPLAN } from '../gplan/gplan.js';
+import { GBAU } from '../gbau/gb_modus.js';
+import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBLISTE } from '../gbau/gb_liste.js';
+
+export const GG = (() => {
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const eur = v => (Math.round(v / 10) * 10).toLocaleString('de-DE') + ' €';
+  const de = (v, n = 1) => (+v).toFixed(n).replace('.', ',');
+  const IC = {
+    menu: '<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>',
+    undo: '<path d="M5 6h5a3.5 3.5 0 0 1 0 7H6"/><path d="M7.5 3.5 5 6l2.5 2.5"/>',
+    redo: '<path d="M11 6H6a3.5 3.5 0 0 0 0 7h4"/><path d="M8.5 3.5 11 6 8.5 8.5"/>',
+    plan: '<rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M2 7h12M7 2v12"/>',
+    vogel: '<path d="M8 2l6 3v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3M8 8v6"/>',
+    fuss: '<circle cx="8" cy="3" r="1.6"/><path d="M8 5v5M8 6.5 5 8.5M8 6.5l3 1.5M8 10l-2.5 4M8 10l2.5 4"/>',
+    warn: '<path d="M8 2l6.5 11.5h-13z"/><path d="M8 6.5V10M8 11.8v.2"/>',
+    check: '<path d="M3 8.5 6.5 12 13 4.5"/>',
+    list: '<path d="M5.5 4h8M5.5 8h8M5.5 12h8"/><circle cx="2.8" cy="4" r=".6"/><circle cx="2.8" cy="8" r=".6"/><circle cx="2.8" cy="12" r=".6"/>',
+    clock: '<circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/>',
+    plus: '<path d="M8 3v10M3 8h10"/>',
+    x: '<path d="M4 4l8 8M12 4l-8 8"/>',
+    search: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/>',
+    trash: '<path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/>',
+    copy: '<rect x="5" y="5" width="8" height="8" rx="1.2"/><path d="M3 10.5V3.8a.8.8 0 0 1 .8-.8h6.7"/>',
+    rotl: '<path d="M3 8a5 5 0 1 0 1.6-3.7"/><path d="M3 2.5v3h3"/>',
+    rotr: '<path d="M13 8a5 5 0 1 1-1.6-3.7"/><path d="M13 2.5v3h-3"/>',
+    door: '<path d="M4 14V2.5h7V14M3 14h10"/><circle cx="9.2" cy="8.5" r=".6"/>',
+    eye: '<path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>',
+    zoom: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14M7 5v4M5 7h4"/>',
+    left: '<path d="M10 3 5 8l5 5"/>',
+    right: '<path d="M6 3l5 5-5 5"/>',
+    haus: '<path d="M2.5 8 8 3l5.5 5M4 7v6h8V7"/><path d="M7 13v-3h2v3"/>',
+    baum: '<circle cx="8" cy="6" r="4.2"/><path d="M8 10.2V14.5M6 14.5h4"/>',
+    stil: '<circle cx="8" cy="8" r="6"/><circle cx="5.5" cy="6.5" r=".8"/><circle cx="8.5" cy="5" r=".8"/><circle cx="11" cy="7.5" r=".8"/>',
+  };
+  const ic = (n, s = 15) =>
+    `<svg class="gg-ic" width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;
+  const VIEW = { plan: 'plan', '3d': 'vogel', walk: 'fuss' },
+    VBACK = { plan: 'plan', vogel: '3d', fuss: 'walk' },
+    VNAME = { plan: 'Plan', vogel: 'Vogelblick', fuss: 'Zu Fuß' };
+  const G = {
+    on: false,
+    sel: null,
+    armiert: null,
+    regale: [],
+    teile: [],
+    knoepfe: [],
+    werkzeuge: [],
+    tasten: [],
+    hist: [],
+    redo: [],
+    busy: false,
+    pop: null,
+    el: {},
+    html: {},
+    hin: null,
+    neuT: 0,
+    plan: null, // the plan's last centre and zoom
+    fuss: null, // where the walker stood last
+    last: { bau: 0, pfl: -1 },
+  };
+  // the new workplace is on for people at a desk; phones keep the old windows for now, and so do the tests of those windows
+  const enabled = () =>
+    !QS.has('gartenalt') &&
+    (!navigator.webdriver || QS.has('gg')) &&
+    (QS.has('gg') || (window.innerWidth >= 900 && window.innerHeight >= 500));
+  const byOrder = (a, b) => (a.order || 50) - (b.order || 50);
+  const put = (L, o) => {
+    if (!o || !o.id) return o;
+    const i = L.findIndex(e => e.id === o.id);
+    if (i >= 0) L[i] = o;
+    else L.push(o);
+    L.sort(byOrder);
+    neu();
+    return o;
+  };
+  const safe = (f, d) => {
+    try {
+      return f();
+    } catch (e) {
+      console.error('GG', e);
+      return d;
+    }
+  };
+  // ---------------- selection and what is armed ----------------
+  function setSel(s) {
+    const same = (G.sel && s && G.sel.art === s.art && G.sel.id === s.id) || (!G.sel && !s);
+    G.sel = s;
+    if (!same) KERN.emit('gg:auswahl', s ? { art: s.art, id: s.id } : { art: null, id: null });
+    neu();
+  }
+  // the two planners each keep their own selection; the workplace has one: whichever changed last wins, the other lets go
+  function syncSel() {
+    if (!G.on) return;
+    const b = GBAU.ui.sel || 0,
+      p = GPLAN.ui ? GPLAN.ui.sel : -1,
+      nb = b !== G.last.bau,
+      np = p !== G.last.pfl;
+    G.last.bau = b;
+    G.last.pfl = p;
+    if (nb && b) {
+      if (p >= 0) {
+        G.last.pfl = -1;
+        GPLAN.select(-1);
+      }
+      return setSel({ art: 'bau', id: b });
+    }
+    if (np && p >= 0) {
+      if (b) {
+        G.last.bau = 0;
+        GBAU.select(0);
+      }
+      return setSel({ art: 'pflanze', id: p });
+    }
+    if (G.sel && G.sel.art === 'bau' && !b) return setSel(p >= 0 ? { art: 'pflanze', id: p } : null);
+    if (G.sel && G.sel.art === 'pflanze' && p < 0) return setSel(b ? { art: 'bau', id: b } : null);
+    neu();
+  }
+  function waehle(art, id) {
+    if (art === 'bau') return void GBAU.select(id);
+    if (art === 'pflanze') return void GPLAN.select(id);
+    if (GBAU.ui.sel) GBAU.select(0);
+    if (GPLAN.ui && GPLAN.ui.sel >= 0) GPLAN.select(-1);
+    setSel(art ? { art, id } : null);
+  }
+  function setArm(a) {
+    const same = (G.armiert && a && G.armiert.art === a.art && G.armiert.id === a.id) || (!G.armiert && !a);
+    G.armiert = a;
+    if (!same) KERN.emit('gg:arm', a ? { art: a.art, id: a.id } : { art: null, id: null });
+    neu();
+  }
+  function arm(art, id) {
+    if (!art) {
+      if (GBAU.ui.arm) GBAU.arm(null);
+      if (GPLAN.ui && GPLAN.ui.arm) GPLAN.arm(null);
+      return setArm(null);
+    }
+    if (art === 'bau') {
+      if (GPLAN.ui && GPLAN.ui.arm) GPLAN.arm(null);
+      GBAU.arm(id);
+    } else if (art === 'pflanze' || art === 'gilde') {
+      if (GBAU.ui.arm) GBAU.arm(null);
+      GPLAN.arm(art === 'gilde' ? { guild: id } : { id });
+    } else {
+      if (GBAU.ui.arm) GBAU.arm(null);
+      if (GPLAN.ui && GPLAN.ui.arm) GPLAN.arm(null);
+      setArm({ art, id });
+    }
+  }
+  // what is armed, in words
+  function armName() {
+    const a = G.armiert;
+    if (!a) return '';
+    return safe(() => {
+      if (a.art === 'bau') {
+        const T = GBKAT.typ(a.id) || GBKAT.vorlage(String(a.id).replace(/^v:/, ''));
+        return T ? T.name : '';
+      }
+      const db = GPLAN.data && GPLAN.data.db;
+      if (a.art === 'pflanze') {
+        const p = db && db.byId.get(a.id);
+        return p ? GPLAN.M.fullName(p) : '';
+      }
+      if (a.art === 'gilde') {
+        const g = db && (db.guilds || []).find(q => q.id === a.id);
+        return g ? g.name : '';
+      }
+      return '';
+    }, '');
+  }
+  // ---------------- views ----------------
+  const ansichtNow = () => VIEW[GBAU.ui.view] || 'plan';
+  // the whole garden in the free part of the plan (between library and properties, under the bar, over the lever)
+  function planRahmen() {
+    if (P.mode !== 'top') return;
+    const W = stage.clientWidth,
+      H = Math.max(1, stage.clientHeight),
+      wOf = el => (el && !el.hidden && el.offsetWidth ? el.offsetWidth + 24 : 0),
+      L = wOf(G.el.bib),
+      R = wOf(G.el.eig),
+      top = 72,
+      bot = 78,
+      bx = [-14, 18],
+      by = [-46, 40],
+      vw = Math.max(160, W - L - R),
+      vh = Math.max(160, H - top - bot);
+    P.th = Math.min(Math.max(((by[1] - by[0]) * H) / vh, ((bx[1] - bx[0]) * H) / vw) * 1.04, 168);
+    const mpp = P.th / H;
+    P.tx = (bx[0] + bx[1]) / 2 - ((L - R) / 2) * mpp;
+    P.ty = (by[0] + by[1]) / 2 + ((top - bot) / 2) * mpp;
+    markDirty(true);
+    if (SITEPLAN.S.on) SITEPLAN.drawOverlay();
+  }
+  // the Vogelblick looks at a place
+  function schau(x, y, z, r, el, az) {
+    if (P.mode !== 'orbit') return;
+    P.tgt = [x, y, z == null ? 1 : z];
+    if (r) P.r = r;
+    if (el != null) P.el = el;
+    if (az != null) P.az = az;
+    markDirty(true);
+  }
+  // the whole garden from above: x, y, z of the middle, distance, elevation, direction
+  const GANZ = [2, -4, 1, 68, 38, 250];
+  const mitte = pts => pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length], [0, 0]);
+  // a building of today: { key, name, h, c: its middle }
+  function bestand(key) {
+    const S = safe(() => (GPLAN.site ? GPLAN.site() : null), null),
+      L = S ? S.buildings.filter(b => b.key === key) : [];
+    return L.length ? { key, name: L[0].name, h: L[0].h, c: mitte(L.flatMap(b => b.foot)) } : null;
+  }
+  function ansicht(v, opt) {
+    if (!VBACK[v]) return;
+    const o = opt || {},
+      was = ansichtNow();
+    if (was === 'fuss' && P.mode === 'walk') G.fuss = { x: P.x, y: P.y, feet: P.feet, yaw: P.yaw, pitch: P.pitch };
+    if (was === 'plan' && P.mode === 'top') G.plan = { th: P.th, tx: P.tx, ty: P.ty };
+    if (window.GGANSICHT && window.GGANSICHT.geh) return void window.GGANSICHT.geh(v, o);
+    GBAU.view(VBACK[v]);
+    const xy = Number.isFinite(o.x) && Number.isFinite(o.y),
+      s = G.sel,
+      pf = s && s.art === 'pflanze' ? GPLAN.state.items[s.id] : null;
+    if (v === 'plan') {
+      // the plan as it was left; the whole garden the first time and when „Plan“ is pressed in the plan
+      const keep = was !== 'plan' && !o.ganz ? G.plan : null;
+      requestAnimationFrame(() => {
+        if (P.mode !== 'top') return;
+        if (xy) {
+          P.th = Math.min(P.th, 44);
+          P.tx = o.x;
+          P.ty = o.y;
+        } else if (keep) {
+          P.th = keep.th;
+          P.tx = keep.tx;
+          P.ty = keep.ty;
+        } else return planRahmen();
+        markDirty(true);
+        if (SITEPLAN.S.on) SITEPLAN.drawOverlay();
+      });
+    } else if (v === 'vogel') {
+      const b = s && s.art === 'bestand' ? bestand(s.id) : null;
+      if (o.ganz) schau(...GANZ);
+      else if (xy) schau(o.x, o.y, 1, o.r || 22, 26);
+      else if (pf) schau(pf.x, pf.y, 1, 16, 24);
+      else if (b) schau(b.c[0], b.c[1], 1.4, 26, 22);
+      else if (s && s.art === 'pavillon') schau(3.4, 2.4, 3.2, 24, 14, 225);
+    } else {
+      const stell = (x, y, yaw) => {
+        P.x = x;
+        P.y = y;
+        P.feet = KERN.ground ? KERN.ground(x, y) : P.feet;
+        P.yaw = yaw;
+        P.body = yaw;
+        P.pitch = -2;
+      };
+      if (xy) stell(o.x, o.y, Number.isFinite(o.yaw) ? o.yaw : P.yaw);
+      else if (pf) stell(pf.x, pf.y - 4.5, 0);
+      else if (!GBAU.ui.sel && !GBAU.ui.focus && G.fuss && was !== 'fuss') {
+        // back where the walk was left
+        P.x = G.fuss.x;
+        P.y = G.fuss.y;
+        P.feet = G.fuss.feet;
+        P.yaw = G.fuss.yaw;
+        P.body = G.fuss.yaw;
+        P.pitch = G.fuss.pitch;
+      }
+      markDirty(true);
+    }
+  }
+  // ---------------- one undo and redo for everything ----------------
+  const un = s => (s === 'gbau' ? GBAU.undo() : s === 'gplan' ? GPLAN.undo() : s.zurueck()),
+    re = s => (s === 'gbau' ? GBAU.redo() : s === 'gplan' ? GPLAN.redo() : s.vor());
+  function schritt(s) {
+    if (G.busy || !s) return;
+    G.hist.push(s);
+    if (G.hist.length > 80) G.hist.shift();
+    G.redo.length = 0;
+    neu();
+  }
+  function zurueck() {
+    const s = G.hist.pop();
+    if (!s) return void toast('Nichts zum Zurücknehmen.', 1600);
+    G.busy = true;
+    safe(() => un(s));
+    G.busy = false;
+    G.redo.push(s);
+    syncSel();
+  }
+  function vor() {
+    const s = G.redo.pop();
+    if (!s) return;
+    G.busy = true;
+    safe(() => re(s));
+    G.busy = false;
+    G.hist.push(s);
+    syncSel();
+  }
+  // several changes as one step (fn changes through GBAU and GPLAN; undone in reverse order)
+  function gruppe(name, fn) {
+    const main = G.hist,
+      got = [];
+    G.hist = got;
+    safe(fn);
+    G.hist = main;
+    if (!got.length) return false;
+    schritt({ name, zurueck: () => got.slice().reverse().forEach(un), vor: () => got.forEach(re) });
+    return true;
+  }
+  // ---------------- drafts ----------------
+  function entwurf(k, quiet) {
+    G.busy = true;
+    const ok = safe(() => GBAU.draft(k), false);
+    G.busy = false;
+    if (ok && !quiet) {
+      G.hist.length = 0;
+      G.redo.length = 0;
+    }
+    syncSel();
+    return ok;
+  }
+  function entwurfNeu(name, d) {
+    const prev = GBAU.state.entw.cur;
+    G.busy = true;
+    const k = safe(() => GBAU.draftNew(name, d || {}), null);
+    G.busy = false;
+    if (!k) {
+      toast('Alle acht Entwürfe sind belegt – erst einen leeren.', 3600);
+      return null;
+    }
+    G.hist.length = 0;
+    G.redo.length = 0;
+    schritt({ name: 'Entwurf ' + k, zurueck: () => entwurf(prev, true), vor: () => entwurf(k, true) });
+    syncSel();
+    return k;
+  }
+  // ---------------- sums of the whole plan ----------------
+  function summe() {
+    const R = { alles: 0, eigen: 0, m3: 0, n: 0 };
+    for (const it of GBAU.state.items)
+      safe(() => {
+        const S = GBLISTE.summe(GBAU.built(it));
+        R.alles += S.alles;
+        R.eigen += S.eigen;
+        R.m3 += S.m3;
+        R.n++;
+      });
+    return R;
+  }
+  function hinweise() {
+    const L = [];
+    for (const w of GBAU.warnings || [])
+      if (w.lvl === 'warn' || w.lvl === 'hint')
+        L.push({ lv: w.lvl, text: w.text, grund: w.grund || '', art: 'bau', id: w.id || 0 });
+    for (const w of GPLAN.warnings || [])
+      if (w.level === 'warn' || w.level === 'hint')
+        L.push({
+          lv: w.level,
+          text: w.text,
+          grund: w.reason || w.grund || '',
+          art: 'pflanze',
+          id: (w.items || [-1])[0],
+        });
+    L.sort((a, b) => (a.lv === b.lv ? 0 : a.lv === 'warn' ? -1 : 1));
+    return L;
+  }
+  // ---------------- the page's parts ----------------
+  const host = () => ($('npcpanel') && $('npcpanel').parentNode) || stage;
+  // a part gets new HTML only when it changed (a click keeps its focus, a list its scroll position)
+  function fill(el, k, h) {
+    if (G.html[k] === h) return false;
+    G.html[k] = h;
+    el.innerHTML = h;
+    return true;
+  }
+  function make() {
+    if (G.el.top) return;
+    const mk = (tag, id, label) => {
+      const e = document.createElement(tag);
+      e.id = id;
+      e.hidden = true;
+      if (label) e.setAttribute('aria-label', label);
+      host().appendChild(e);
+      return e;
+    };
+    G.el.top = mk('nav', 'ggtop', 'Garten gestalten');
+    G.el.bib = mk('aside', 'ggbib', 'Bibliothek');
+    G.el.eig = mk('aside', 'ggeig', 'Eigenschaften');
+    G.el.werk = mk('div', 'ggwerk', 'Werkzeuge');
+    G.el.hin = mk('div', 'gghin');
+    G.el.hebel = mk('nav', 'gghebel', 'Ansicht');
+    G.el.pop = mk('div', 'ggpop');
+    G.el.top.addEventListener('click', onTop);
+    G.el.hebel.addEventListener('click', e => {
+      const b = e.target.closest('[data-v]');
+      if (b) ansicht(b.dataset.v, { ganz: b.dataset.v === ansichtNow() });
+    });
+    G.el.werk.addEventListener('click', e => {
+      const b = e.target.closest('[data-w]'),
+        w = b && G.werkzeuge.find(q => q.id === b.dataset.w);
+      if (!w) return;
+      safe(() => w.schalte(!w.an()));
+      neu();
+    });
+    G.el.hin.addEventListener('click', e => {
+      if (e.target.closest('[data-hier]')) hierSetzen();
+      else if (e.target.closest('[data-armx]')) arm(null);
+    });
+    G.el.pop.addEventListener('click', onPop);
+    G.el.pop.addEventListener('change', e => {
+      if (e.target && e.target.dataset && 'entwname' in e.target.dataset) {
+        GBAU.draftName(GBAU.state.entw.cur, e.target.value);
+        neu();
+      }
+    });
+    // what happens in the panels stays there (the picture behind neither turns nor zooms nor takes the mouse)
+    for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
+      for (const e of Object.values(G.el)) e.addEventListener(k, ev => ev.stopPropagation(), { passive: true });
+    // a button clicked with the mouse does not keep the keys (Space jumps, Enter acts – they must not press it again)
+    for (const e of Object.values(G.el))
+      e.addEventListener('click', ev => {
+        const b = ev.detail > 0 && ev.target.closest ? ev.target.closest('button') : null;
+        if (b && document.activeElement === b) b.blur();
+      });
+    if (api.bibliothek.bind) api.bibliothek.bind(G.el.bib);
+    if (api.eigenschaften.bind) api.eigenschaften.bind(G.el.eig);
+  }
+  function renderTop() {
+    const e = GBAU.state.entw,
+      S = summe(),
+      H = hinweise(),
+      nw = H.filter(h => h.lv === 'warn').length,
+      used = GBAU.ALLE.filter(k => GBAU.draftUsed(k) || 'ABC'.includes(k));
+    let h = `<button type="button" class="gg-sq" data-gg="menu" title="Menü: Modus wechseln, Einstellungen, Hilfe (Esc)" aria-label="Menü">${ic('menu')}</button><b class="gg-ttl">Garten gestalten</b><span class="gg-sep"></span><span class="gg-mono gg-nh">Entwurf</span><span class="gg-entw" role="group" aria-label="Entwurf">`;
+    for (const k of used) {
+      const nm = GBAU.draftName(k),
+        cur = k === e.cur;
+      h += `<button type="button" class="gg-chip sm${cur ? ' on' : ''}" data-entw="${k}" aria-pressed="${cur}" title="${esc(cur ? 'Entwurf ' + k + (nm ? ': ' + nm : '') + ' – benennen, kopieren, leeren' : 'Entwurf ' + k + (nm ? ': ' + nm : '') + ' zeigen')}">${k}${cur && nm ? '<span class="gg-en"> · ' + esc(nm) + '</span>' : ''}</button>`;
+    }
+    h += `<button type="button" class="gg-chip sm" data-gg="entwplus" title="Entwurf: neu, kopieren, benennen, leeren" aria-label="Entwürfe verwalten">${ic('plus', 12)}</button></span>`;
+    h += `<span class="gg-sp"></span><button type="button" class="gg-sq" data-gg="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"${G.hist.length ? '' : ' disabled'}>${ic('undo')}</button><button type="button" class="gg-sq" data-gg="redo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen"${G.redo.length ? '' : ' disabled'}>${ic('redo')}</button><span class="gg-sep"></span>`;
+    for (const k of G.knoepfe) {
+      const inner = safe(() => k.html(), '');
+      if (inner)
+        h += `<button type="button" class="gg-chip${safe(() => k.an && k.an(), false) ? ' on' : ''}" data-knopf="${esc(k.id)}">${inner}</button>`;
+    }
+    const cb = $('clockbtn'),
+      ct = cb && cb.querySelector('.hbt') ? cb.querySelector('.hbt').textContent.trim() : '';
+    if (ct)
+      h += `<button type="button" class="gg-chip" data-gg="uhr" title="Tag und Uhrzeit im Garten – Licht und Schatten folgen">${ic('clock')}<span>${esc(ct)}</span></button>`;
+    h += `<button type="button" class="gg-chip" data-gg="kosten" title="Kosten aller geplanten Dinge, grob: alles gekauft · mit eigenem Holz">${S.n ? `<b>${eur(S.alles)}</b><span class="gg-leise gg-nh">· ${eur(S.eigen)} mit eigenem Holz</span>` : '<span class="gg-leise">noch nichts geplant</span>'}</button>`;
+    h += `<button type="button" class="gg-chip ${H.length ? (nw ? 'bad' : 'warn') : 'ok'}" data-gg="hinweise" title="Was der Berater zum ganzen Plan sagt">${ic(H.length ? 'warn' : 'check', 13)}${H.length ? H.length + (H.length === 1 ? ' Hinweis' : ' Hinweise') : 'keine Hinweise'}</button>`;
+    h += `<button type="button" class="gg-btn pri" data-gg="listen">${ic('list')}Plan &amp; Listen</button><button type="button" class="gg-btn" data-gg="ende" title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>`;
+    fill(G.el.top, 'top', h);
+  }
+  function renderHebel() {
+    const v = ansichtNow();
+    fill(
+      G.el.hebel,
+      'hebel',
+      ['plan', 'vogel', 'fuss']
+        .map(
+          k =>
+            `<button type="button" class="gg-seg${k === v ? ' on' : ''}" data-v="${k}" aria-pressed="${k === v}">${ic(k)}${VNAME[k]}</button>`
+        )
+        .join('') + '<span class="gg-key" title="Tab wechselt die Ansicht">Tab</span>'
+    );
+  }
+  function renderWerk() {
+    const v = ansichtNow(),
+      L = G.werkzeuge.filter(w => !w.ansichten || w.ansichten.includes(v));
+    G.el.werk.hidden = !G.on || !L.length;
+    fill(
+      G.el.werk,
+      'werk',
+      L.map(w => {
+        const on = safe(() => !!w.an(), false);
+        return `<button type="button" class="gg-chip sm${on ? ' on' : ''}" data-w="${esc(w.id)}" aria-pressed="${on}">${esc(w.name)}</button>`;
+      }).join('')
+    );
+  }
+  function renderHin() {
+    let h = '';
+    const a = G.armiert,
+      v = ansichtNow();
+    if (G.hin) h = `<span>${esc(G.hin)}</span>`;
+    else if (a && (a.art === 'bau' || a.art === 'pflanze' || a.art === 'gilde')) {
+      h =
+        `<b>${esc(armName())}</b>` +
+        (v === 'plan'
+          ? '<span>in den Plan klicken setzt es</span>'
+          : v === 'fuss'
+            ? '<button type="button" class="gg-btn acc" data-hier>Hier setzen</button><span><span class="gg-key">E</span> oder Klick ins Bild – ein paar Schritte vor dir</span>'
+            : '<span>zum Setzen in den Plan oder zu Fuß <span class="gg-key">Tab</span></span>') +
+        `<button type="button" class="gg-sq sm" data-armx title="Abbrechen (Esc)" aria-label="Abbrechen">${ic('x', 13)}</button>`;
+    }
+    G.el.hin.hidden = !G.on || !h;
+    fill(G.el.hin, 'hin', h);
+  }
+  // on foot: what is armed a few steps ahead
+  const voraus = d => {
+    const r = (P.yaw * Math.PI) / 180;
+    return [P.x + Math.sin(r) * d, P.y + Math.cos(r) * d];
+  };
+  function hierSetzen() {
+    const a = G.armiert;
+    if (!a || P.mode !== 'walk') return false;
+    if (a.art === 'bau') return !!GBAU.placeHere();
+    if (a.art === 'pflanze') {
+      const [x, y] = voraus(2.4);
+      return GPLAN.add(a.id, x, y) >= 0;
+    }
+    if (a.art === 'gilde') {
+      const [x, y] = voraus(6),
+        n = GPLAN.placeGuild(a.id, x, y);
+      arm(null);
+      return n > 0;
+    }
+    return false;
+  }
+  // (the game's action button and a click into the picture do the same while something is armed)
+  KERN.act({
+    id: 'gg:hier',
+    r: 4,
+    prio: 6,
+    label: () => {
+      const a = G.on && P.mode === 'walk' ? G.armiert : null,
+        n = a && (a.art === 'bau' || a.art === 'pflanze' || a.art === 'gilde') ? armName() : '';
+      return n ? n + ' hier setzen' : null;
+    },
+    pos: () => {
+      const [x, y] = voraus(2.4);
+      return [x, y, P.feet + 0.4];
+    },
+    run: () => hierSetzen(),
+  });
+  function render() {
+    if (!G.on || !G.el.top) return;
+    document.body.dataset.ggv = ansichtNow();
+    document.body.dataset.ggsel = G.sel ? G.sel.art : '';
+    document.body.dataset.ggarm = G.armiert ? '1' : '';
+    renderTop();
+    renderHebel();
+    renderWerk();
+    renderHin();
+    safe(() => api.bibliothek.render && api.bibliothek.render(G.el.bib, fill));
+    safe(() => api.eigenschaften.render && api.eigenschaften.render(G.el.eig, fill));
+    if (G.pop) renderPop();
+    else G.el.pop.hidden = true;
+  }
+  // re-render soon (many changes in one frame make one rendering)
+  function neu() {
+    if (!G.on || G.neuT) return;
+    G.neuT = requestAnimationFrame(() => {
+      G.neuT = 0;
+      render();
+    });
+  }
+  // ---------------- the small window under the bar: hints, plan and lists, the drafts ----------------
+  function pop(k) {
+    G.pop = G.pop === k ? null : k;
+    render();
+  }
+  function renderPop() {
+    const el = G.el.pop;
+    el.hidden = !G.pop || !G.on;
+    if (el.hidden) return;
+    let h = '';
+    if (G.pop === 'hinweise') {
+      const H = hinweise();
+      h = '<h4>Was der Berater zum Plan sagt</h4>';
+      h += H.length
+        ? '<ul class="gg-hl">' +
+          H.map(
+            w =>
+              `<li class="${w.lv}"><button type="button" data-zeig="${w.art}:${w.id}" title="Zeigen"><b>${w.lv === 'warn' ? 'Warnung' : 'Hinweis'}</b> ${esc(w.text)}</button>${w.grund ? `<details><summary>Warum?</summary><small>${esc(w.grund)}</small></details>` : ''}</li>`
+          ).join('') +
+          '</ul>'
+        : '<p class="gg-leise">Nichts einzuwenden: Grenzabstand, Bach, Nachbarbauten, Dach, Sonne, Feuerstätte und Pflanzabstände passen.</p>';
+      h +=
+        '<p class="gg-fein">Mit Quelle geprüft, aber unverbindlich und keine Rechtsberatung – verbindlich antwortet das Bauamt des Landkreises Hildburghausen.</p>';
+    } else if (G.pop === 'listen') {
+      const S = summe(),
+        its = GBAU.state.items,
+        np = GPLAN.state && GPLAN.state.items ? GPLAN.state.items.length : 0;
+      h = `<h4>Plan &amp; Listen</h4><p class="gg-leise">${S.n ? S.n + (S.n === 1 ? ' geplantes Teil' : ' geplante Teile') + ' · ' + eur(S.alles) + ' gekauft, ' + eur(S.eigen) + ' mit eigenem Holz · ' + de(S.m3) + ' m³ Schnittholz' : 'Noch keine Bauten geplant'}${np ? ' · ' + np + (np === 1 ? ' Pflanze' : ' Pflanzen') : ''}</p>`;
+      h += `<div class="gg-akt"><button type="button" class="gg-btn" data-akt="massplan"${S.n ? '' : ' disabled'} title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np ? '' : ' disabled'}>Einkaufsliste Baumschule</button></div>`;
+      if (its.length) {
+        h += '<h4>Im Plan</h4><ul class="gg-imp">';
+        for (const it of its) {
+          const B = safe(() => GBAU.built(it), null);
+          if (B)
+            h += `<li><button type="button" data-zeig="bau:${it.id}"${G.sel && G.sel.art === 'bau' && G.sel.id === it.id ? ' class="on"' : ''}><b>${esc(B.facts.name)}</b><span>${de(B.o.w)} × ${de(B.o.d)} m</span></button></li>`;
+        }
+        h += '</ul>';
+      }
+      const used = GBAU.ALLE.filter(k => GBAU.draftUsed(k));
+      if (used.length > 1) {
+        const D = used.map(k => safe(() => GBAU.draftSum(k), null)).filter(Boolean),
+          cur = GBAU.state.entw.cur;
+        h +=
+          '<h4>Entwürfe im Vergleich</h4><table class="gg-vgl"><tr><th></th>' +
+          D.map(
+            d =>
+              `<th${d.k === cur ? ' class="cur"' : ''}>${d.k}${GBAU.draftName(d.k) ? '<small>' + esc(GBAU.draftName(d.k)) + '</small>' : ''}</th>`
+          ).join('') +
+          '</tr>';
+        for (const [n, f] of [
+          ['Teile', d => d.n],
+          ['Gebäude', d => (d.bauten ? d.bauten + ' · ' + de(d.geb) + ' m²' : '–')],
+          ['gekauft', d => eur(d.alles)],
+          ['eigenes Holz', d => eur(d.eigen)],
+          ['Warnungen', d => (d.warn ? `<b class="bad">${d.warn}</b>` : '0')],
+          ['Hinweise', d => d.hint],
+        ])
+          h += `<tr><th>${n}</th>${D.map(d => `<td${d.k === cur ? ' class="cur"' : ''}>${f(d)}</td>`).join('')}</tr>`;
+        h += '</table>';
+      }
+    } else if (G.pop === 'entwplus') {
+      const cur = GBAU.state.entw.cur,
+        voll = !GBAU.ALLE.some(k => !GBAU.draftUsed(k)),
+        leer = !GBAU.state.items.length && !(GPLAN.plannedGet ? GPLAN.plannedGet().length : 0);
+      h =
+        `<h4>Entwurf ${cur}</h4><label class="gg-name">Name<input type="text" maxlength="40" data-entwname value="${esc(GBAU.draftName(cur))}" placeholder="z. B. Laube am Teich"></label>` +
+        `<div class="gg-akt"><button type="button" class="gg-btn" data-akt="entwkopie"${voll || leer ? ' disabled' : ''} title="Dieselben Dinge noch einmal, zum Verändern">Als neuen Entwurf kopieren</button><button type="button" class="gg-btn" data-akt="entwleer"${voll ? ' disabled' : ''}>Neuer leerer Entwurf</button><button type="button" class="gg-btn" data-akt="entwweg"${leer ? ' disabled' : ''} title="Alles Geplante dieses Entwurfs entfernen (Rückgängig holt es zurück)">Diesen Entwurf leeren</button></div>` +
+        '<p class="gg-fein">Bis zu acht Entwürfe (A–H), jeder mit seinen Bauten und geplanten Pflanzen. Was schon in der Erde steht, bleibt in jedem Entwurf.</p>';
+    }
+    el.dataset.k = G.pop;
+    fill(
+      el,
+      'pop',
+      `<button type="button" class="gg-sq sm gg-popx" data-akt="zu" aria-label="Schließen">${ic('x', 13)}</button>` + h
+    );
+  }
+  function fenster(html) {
+    const w = window.open('', '_blank');
+    if (!w) return void toast('Das Fenster wurde vom Browser blockiert.', 2600);
+    w.document.write(html);
+    w.document.close();
+  }
+  const textFenster = (titel, text) =>
+    fenster(
+      '<title>' +
+        esc(titel) +
+        '</title><pre style="font:13px/1.45 ui-monospace,monospace;white-space:pre-wrap;max-width:100ch;margin:24px auto;padding:0 16px">' +
+        esc(text) +
+        '</pre>'
+    );
+  // choose a thing of the plan and bring it into view
+  function zeig(art, id) {
+    waehle(art, id);
+    const v = ansichtNow();
+    if (art === 'bau') {
+      const it = GBAU.state.items.find(q => q.id === id);
+      if (it && v === 'plan') GBAU.zoomTo(it);
+      else if (it && v === 'vogel') ansicht('vogel');
+    } else if (art === 'pflanze') {
+      const it = GPLAN.state.items[id];
+      if (it && v === 'plan') {
+        P.tx = it.x;
+        P.ty = it.y;
+        markDirty(true);
+        if (SITEPLAN.S.on) SITEPLAN.drawOverlay();
+      } else if (it && v === 'vogel') schau(it.x, it.y, 1, 16, 24);
+    }
+  }
+  function onPop(e) {
+    const z = e.target.closest('[data-zeig]');
+    if (z) {
+      const [art, id] = z.dataset.zeig.split(':');
+      if (Number.isFinite(+id) && +id >= 0 && (art !== 'bau' || +id > 0)) zeig(art, +id);
+      return;
+    }
+    const b = e.target.closest('[data-akt]');
+    if (!b) return;
+    const a = b.dataset.akt;
+    if (a === 'zu') pop(G.pop);
+    else if (a === 'massplan') fenster(GBAU.massplan());
+    else if (a === 'holz') textFenster('Holz- und Materialliste', GBAU.listText());
+    else if (a === 'pflanz') textFenster('Pflanzliste', GPLAN.listText('plan'));
+    else if (a === 'kauf') textFenster('Einkaufsliste', GPLAN.listText('shop'));
+    else if (a === 'entwleer') {
+      if (entwurfNeu('', {})) toast('Entwurf ' + GBAU.state.entw.cur + ' – noch leer.', 2200);
+    } else if (a === 'entwkopie') {
+      const von = GBAU.state.entw.cur,
+        k = entwurfNeu(GBAU.draftName(von), {
+          items: GBAU.state.items.map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o })),
+          pflanzen: GPLAN.plannedGet ? GPLAN.plannedGet() : [],
+        });
+      if (k) toast(`Entwurf ${k} ist eine Kopie von ${von} – hier weiter verändern.`, 3200);
+    } else if (a === 'entwweg') {
+      if (
+        gruppe('Entwurf leeren', () => {
+          GBAU.clear();
+          if (GPLAN.plannedClear) GPLAN.plannedClear();
+        })
+      )
+        toast('Entwurf geleert – Strg+Z holt alles zurück.', 3200);
+      syncSel();
+    }
+  }
+  function onTop(e) {
+    const en = e.target.closest('[data-entw]');
+    if (en) {
+      const k = en.dataset.entw;
+      if (k === GBAU.state.entw.cur) return pop('entwplus');
+      if (entwurf(k)) {
+        const n = GBAU.state.items.length,
+          nm = GBAU.draftName(k);
+        toast(
+          `Entwurf ${k}${nm ? ' „' + nm + '“' : ''}: ${n ? n + (n === 1 ? ' Teil' : ' Teile') : 'noch leer'}.`,
+          2200
+        );
+      }
+      return;
+    }
+    const kn = e.target.closest('[data-knopf]');
+    if (kn) {
+      const k = G.knoepfe.find(q => q.id === kn.dataset.knopf);
+      if (k) safe(() => k.klick());
+      return neu();
+    }
+    const b = e.target.closest('[data-gg]');
+    if (!b) return;
+    const a = b.dataset.gg;
+    if (a === 'menu') HUD.setMenu(true);
+    else if (a === 'undo') zurueck();
+    else if (a === 'redo') vor();
+    else if (a === 'uhr') {
+      const cb = $('clockbtn');
+      if (cb) cb.click();
+    } else if (a === 'hinweise' || a === 'listen' || a === 'entwplus') pop(a);
+    else if (a === 'kosten') pop('listen');
+    else if (a === 'ende') GBAU.exit();
+  }
+  // ---------------- the plan view: what stands today can be chosen, but stays where it is ----------------
+  const HOOK = {
+    down: () => (G.on ? 'keep' : false),
+    tap(e, gp) {
+      if (!G.on) return false;
+      const S = safe(() => (GPLAN.site ? GPLAN.site() : null), null),
+        b = S && S.buildings.find(q => GPLAN.RULES.inPoly(gp[0], gp[1], q.foot));
+      if (b) waehle(b.key === 'pavillon' ? 'pavillon' : 'bestand', b.key);
+      else if (G.sel && (G.sel.art === 'bestand' || G.sel.art === 'pavillon')) waehle(null);
+      return true;
+    },
+  };
+  // ---------------- keys: the mode's own first, only walking and acting reach the game ----------------
+  const GAME_KEYS = new Set([
+    'w',
+    'a',
+    's',
+    'd',
+    'arrowup',
+    'arrowdown',
+    'arrowleft',
+    'arrowright',
+    'shift',
+    ' ',
+    'c',
+    'x',
+    'z',
+    'e',
+    'q',
+    'v',
+    'f',
+    'm',
+    'enter',
+    'capslock',
+    'control',
+    'alt',
+    'meta',
+  ]);
+  window.addEventListener(
+    'keydown',
+    e => {
+      if (!G.on || HUD.open || HUD.invOpen) return;
+      const k = String(e.key || '').toLowerCase(),
+        v = ansichtNow(),
+        stop = () => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        };
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement && document.activeElement.tagName)) {
+        // typing in the search or a number: Esc leaves the field (and does not open the game's menu)
+        if (k === 'escape') {
+          document.activeElement.blur();
+          stop();
+        }
+        return;
+      }
+      const mod = e.ctrlKey || e.metaKey;
+      for (const t of G.tasten) {
+        if (t.key !== k || (t.o.ansicht && t.o.ansicht !== v) || !!t.o.strg !== mod) continue;
+        if (safe(() => (!t.o.wenn || t.o.wenn()) && t.fn(e) === true, false)) return stop();
+      }
+      if (k === 'tab') {
+        if (!e.repeat) {
+          const L = ['plan', 'vogel', 'fuss'];
+          ansicht(L[(L.indexOf(v) + (e.shiftKey ? 2 : 1)) % 3]);
+        }
+        return stop();
+      }
+      if (mod && k === 'z') {
+        if (e.shiftKey) vor();
+        else zurueck();
+        return stop();
+      }
+      if (mod && k === 'y') {
+        vor();
+        return stop();
+      }
+      if (mod && k === 'd') {
+        if (G.sel && G.sel.art === 'bau' && !e.repeat) GBAU.duplicate(G.sel.id);
+        return stop();
+      }
+      if (mod) return; // the browser's own
+      if (k === 'escape') {
+        if (HUD.panelOpen && HUD.panelOpen()) return; // a window of the game (clock, façade …) closes first
+        if (G.pop) {
+          pop(G.pop);
+          return stop();
+        }
+        if (G.armiert) {
+          arm(null);
+          return stop();
+        }
+        if (G.sel && v !== 'fuss') {
+          waehle(null);
+          return stop();
+        }
+        return; // the game's menu
+      }
+      if ((k === 'delete' || k === 'backspace') && G.sel && v !== 'fuss') {
+        if (G.sel.art === 'bau') GBAU.remove(G.sel.id);
+        else if (G.sel.art === 'pflanze') GPLAN.remove(G.sel.id);
+        return stop();
+      }
+      if (k === 'r' && G.sel && G.sel.art === 'bau' && v !== 'fuss') {
+        const it = GBAU.state.items.find(q => q.id === G.sel.id);
+        if (it && !e.repeat) GBAU.setOpt(it.id, 'az', it.az + (e.shiftKey ? -15 : 15));
+        return stop();
+      }
+      if (k === 'b') {
+        if (HUD.unlock) HUD.unlock();
+        if (api.bibliothek.suche) api.bibliothek.suche();
+        return stop();
+      }
+      // everything else belongs to the game outside the mode (journal, inventory, discoverer's book, strategy view, dog …)
+      if (!GAME_KEYS.has(k) && !/^f\d+$/.test(k)) e.stopImmediatePropagation();
+    },
+    true
+  );
+  // on foot Esc lets go of the mouse – for the library and the properties; the menu comes with the next Esc (game/hud.js opens it at
+  // once when the mouse is let go, as in games: here that would stand in the way every time)
+  document.addEventListener('pointerlockchange', () => {
+    if (G.on && !document.pointerLockElement && P.mode === 'walk' && HUD.open) HUD.setMenu(false);
+  });
+  // ---------------- on and off with the mode ----------------
+  function start() {
+    if (G.on || !enabled()) return;
+    make();
+    G.on = true;
+    document.body.dataset.gg = '1';
+    for (const k of ['top', 'bib', 'eig', 'hebel']) G.el[k].hidden = false;
+    G.hist.length = 0;
+    G.redo.length = 0;
+    G.pop = null;
+    G.html = {};
+    G.plan = null;
+    // our hook of the plan view comes last (what nobody else took)
+    const hi = SITEPLAN.hooks.indexOf(HOOK);
+    if (hi >= 0) SITEPLAN.hooks.splice(hi, 1);
+    SITEPLAN.hooks.push(HOOK);
+    // one catalogue, no tabs: the plants' planner works along without its window, and what is planned stands in the garden in every view
+    safe(() => {
+      if (GBAU.ui.kat !== 'bauten') GBAU.setKat('bauten');
+      GPLAN.open({ still: true });
+      if (!GPLAN.state.show) GPLAN.setShow(true);
+      if (window.GBBILD && window.GBBILD.lade) window.GBBILD.lade();
+    });
+    G.last = { bau: GBAU.ui.sel || 0, pfl: GPLAN.ui ? GPLAN.ui.sel : -1 };
+    G.sel = G.last.bau ? { art: 'bau', id: G.last.bau } : null;
+    G.armiert = null;
+    KERN.emit('gg:modus', { on: true });
+    render();
+    // the whole garden from above at first
+    if (P.mode !== 'walk') safe(() => ansicht('vogel', { ganz: true }));
+    markDirty(true);
+  }
+  function stop() {
+    if (!G.on) return;
+    G.on = false;
+    document.body.dataset.gg = '';
+    document.body.dataset.ggv = '';
+    document.body.dataset.ggsel = '';
+    document.body.dataset.ggarm = '';
+    for (const k of Object.keys(G.el)) G.el[k].hidden = true;
+    G.sel = null;
+    G.armiert = null;
+    G.pop = null;
+    G.hin = null;
+    const hi = SITEPLAN.hooks.indexOf(HOOK);
+    if (hi >= 0) SITEPLAN.hooks.splice(hi, 1);
+    KERN.emit('gg:modus', { on: false });
+    markDirty(true);
+  }
+  KERN.on('gbau:modus', d => (d && d.on ? start() : stop()));
+  for (const k of ['gbau:auswahl', 'gplan:auswahl', 'gbau:geaendert', 'gplan:geaendert', 'gbau:entwurf'])
+    KERN.on(k, syncSel);
+  KERN.on('gplan:daten', () => G.on && neu());
+  KERN.on('gbau:arm', d => {
+    if (!G.on) return;
+    if (d && d.typ) setArm({ art: 'bau', id: d.typ });
+    else if (G.armiert && G.armiert.art === 'bau') setArm(null);
+  });
+  KERN.on('gplan:arm', d => {
+    if (!G.on) return;
+    if (d && d.id) setArm({ art: 'pflanze', id: d.id });
+    else if (d && d.gilde) setArm({ art: 'gilde', id: d.gilde });
+    else if (G.armiert && (G.armiert.art === 'pflanze' || G.armiert.art === 'gilde')) setArm(null);
+  });
+  KERN.on('gbau:ansicht', d => {
+    if (!G.on) return;
+    KERN.emit('gg:ansicht', { v: VIEW[d && d.v] || 'plan' });
+    neu();
+  });
+  KERN.on('gbau:schritt', () => G.on && schritt('gbau'));
+  KERN.on('gplan:schritt', () => G.on && schritt('gplan'));
+  // the adviser answers a moment after a change; the clock in the bar follows the game's; the pavilion's phase may change elsewhere
+  let lastW = '';
+  KERN.tick(() => {
+    if (!G.on) return;
+    const cb = $('clockbtn'),
+      ct = cb && cb.querySelector('.hbt') ? cb.querySelector('.hbt').textContent : '',
+      w = [
+        (GBAU.warnings || []).length,
+        (GPLAN.warnings || []).length,
+        ct,
+        GBAU.ui.view,
+        window.PHASE,
+        document.body.dataset.variant || '',
+      ].join('|');
+    if (w !== lastW) {
+      lastW = w;
+      neu();
+    }
+  }, 'gg/gg_rahmen');
+  const api = {
+    get on() {
+      return G.on;
+    },
+    get sel() {
+      return G.sel;
+    },
+    get armiert() {
+      return G.armiert;
+    },
+    get regale() {
+      return G.regale;
+    },
+    get teile() {
+      return G.teile;
+    },
+    get el() {
+      return G.el;
+    },
+    waehle,
+    arm,
+    armName,
+    ansicht,
+    ansichtNow,
+    planRahmen,
+    schau,
+    bestand,
+    zeig,
+    hierSetzen,
+    neu,
+    ic,
+    esc,
+    eur,
+    de,
+    summe,
+    hinweise,
+    hinweis(t) {
+      G.hin = t || null;
+      neu();
+    },
+    bibliothek: { regal: o => put(G.regale, o) },
+    eigenschaften: { teil: o => put(G.teile, o) },
+    leiste: { knopf: o => put(G.knoepfe, o) },
+    werkzeug: o => put(G.werkzeuge, o),
+    taste(key, fn, o) {
+      G.tasten.push({ key: String(key).toLowerCase(), fn, o: o || {} });
+    },
+    verlauf: { schritt, zurueck, vor, gruppe },
+    entwurf: { neu: entwurfNeu, zeige: entwurf },
+    start,
+    stop,
+  };
+  // the queue of the other modules (they never import the workplace): drained now and whenever something is pushed later
+  whenLoaded(() => {
+    const q = Array.isArray(window.GGQ) ? window.GGQ : [];
+    const run = f => safe(() => f(api));
+    window.GGQ = { push: run };
+    q.forEach(run);
+    if (GBAU.on) start();
+  });
+  return api;
+})();
+window.GG = GG;
