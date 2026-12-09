@@ -1,0 +1,9 @@
+# integration check of V20r (only on this branch, not for src): the garden topics together
+garten_listen
+garten_listen_jahr
+garten_listen_plan
+garten_sonne
+garten_rahmen
+gartenbau
+garten_griff_gg
+garten_innen_ein
