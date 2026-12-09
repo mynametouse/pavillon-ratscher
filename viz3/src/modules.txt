@@ -174,6 +174,9 @@ gbau/gb_3d.js               # feat/gartenbau the planned buildings in the 3D gar
 gbau/gb_pavillon.js         # feat/modus the pavilion's tab in the garden mode: phase, variant, façade, furnishing, rooms (GBPAV)
 gbau/gb_bestand.js          # garten-bestand the buildings of today changed in a draft: moved, turned, taken away – applied to the world (GBBEST)
 gbau/gb_modus.js            # feat/gartenbau the mode: bar, catalogue, properties, plan view hooks, the saved plan pav-gbau-v1 (GBAU)
+# feat/garten-sonne: the sun map below this line
+gplan/gp_sonnenkarte.js     # feat/garten-sonne sun hours per cell over a day with the shadows of what stands and what is planned – pure (GPSONNE)
+gg/gg_sonne.js              # feat/garten-sonne the sun map in the plan and the Vogelblick: months, years, with or without what is planned, a click (GGSONNE)
 # feat/garten-zonen: the place finder below this line
 gbau/gb_zonen.js            # feat/garten-zonen where a thing fits: the adviser asked cell by cell, two layers, coarse first – pure (GBZONEN)
 gg/gg_zonen.js              # feat/garten-zonen the place finder: the field under the plan's outlines and draped over the terrain, follows the mode (GGZONEN)
@@ -214,6 +217,10 @@ gg/gg_innen.js              # feat/garten-innen the things in the buildings in 3
 gg/gg_feuer.js              # feat/garten-innen fire, stoves, the Aufguss, the shower: state, light, glow, flames, smoke, steam, sounds (GGFEUER)
 gg/gg_nutzen.js             # feat/garten-innen using them: sit, lie, lamps with the shared garden light (GGNUTZEN)
 gg/gg_einrichten.js         # feat/garten-innen furnishing in the mode: properties, the shelf „Einrichtung“, setting and choosing from above and on foot (GGEINR)
+# feat/garten-listen: the project list with year and state, the year slider, the garden plan to print (after the frame whose queue it uses)
+gbau/gb_projekte.js         # feat/garten-listen year and state of every planned thing, the project list by year with cost, wood and work – pure (GBPROJ)
+gg/gg_projekte.js           # feat/garten-listen the window „Projekte“ under the bar, year and state in the properties (GGPROJEKTE)
+gg/gg_gartenplan.js         # feat/garten-listen the garden plan as a page to print: plan with measures, pictures of the views, years, lists, hints (GGGARTENPLAN)
 # feat/welt-dinge: what the aerial photo shows besides buildings, in 3D (after the village, the vehicles and the villagers' cars; before the traffic)
 dinge/dinge_modelle.js      # feat/welt-dinge models: parked cars of five body types without a brand, trailers, pools, bales, woodpiles …; one material, warm programs (DMOD)
 dinge/dinge_zeit.js         # feat/welt-dinge when a parking place has a car: shares by kind, weekday and hour, a place's habit – pure (DZEIT)

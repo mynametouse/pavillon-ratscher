@@ -1,0 +1,26 @@
+/* Sonnenkarte (feat/garten-sonne, gg/gg_sonne.js): the map's picture under the plan's outlines, the panel with its scale, months, years
+   and the place clicked, the ring at that place. The map's colours come from gplan/gp_sonnenkarte.js (grey-blue little sun … warm
+   orange much). In the frame (body[data-gg]) the panel sits at the top left of the picture, beside the library – the bottom is the
+   lever's, the tools' and the hint's, the bottom right the place finder's legend, the middle of the top the toasts' */
+.gg-sonne-bild{position:absolute;left:0;top:0;z-index:1;display:none;transform-origin:0 0;pointer-events:none;will-change:transform}
+.gg-sonne-pan{position:absolute;z-index:5;left:max(12px,env(safe-area-inset-left,0px));top:12px;box-sizing:border-box;width:264px;display:flex;flex-direction:column;gap:7px;padding:10px 12px 11px;background:var(--paper);background:color-mix(in srgb,var(--paper) 96%,transparent);color:var(--ink);border:1px solid rgba(0,0,0,.1);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);font:400 12.5px/1.35 var(--f-body)}
+.gg-sonne-pan[hidden]{display:none}
+body[data-gg="1"] .gg-sonne-pan{left:324px;top:72px}
+#ggbib.zu~.gg-sonne-pan{left:12px;top:122px}
+.gg-sonne-kopf{display:flex;flex-direction:column;gap:3px}
+.gg-sonne-kopf b{font:700 14px/1.2 var(--f-display)}
+.gg-sonne-kopf .gg-mono{font:500 10.5px/1.25 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:normal}
+.gg-sonne-skala{position:relative;display:flex;justify-content:space-between;padding-top:14px;font:500 10.5px/1 var(--f-mono);color:var(--muted)}
+.gg-sonne-skala i{position:absolute;left:0;right:0;top:0;height:9px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.gg-sonne-reihe{display:flex;flex-wrap:wrap;gap:4px}
+.gg-sonne-reihe .gg-chip{cursor:pointer}
+.gg-sonne-reihe .gg-chip.sm{padding:0 7px}
+.gg-sonne-satz{margin:1px 0 0;padding-top:7px;border-top:1px solid var(--line);font:500 12.5px/1.35 var(--f-body)}
+.gg-sonne-pkt circle{fill:none;stroke:#1d1d1b;stroke-width:2.2;filter:drop-shadow(0 0 2px #fff)}
+.gg-sonne-pkt circle.k{fill:#1d1d1b;stroke:none}
+.gg-sonne-pkt text{font:600 12.5px/1 var(--f-body);fill:#1d1d1b;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+.gg-sonne-zeit{position:absolute;z-index:8;left:0;top:66px;box-sizing:border-box;width:292px;display:flex;flex-direction:column;gap:8px;padding:11px 12px 12px;background:var(--paper);background:color-mix(in srgb,var(--paper) 97%,transparent);color:var(--ink);border:1px solid rgba(0,0,0,.1);border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.32);font:400 12.5px/1.35 var(--f-body)}
+.gg-sonne-zeit[hidden]{display:none}
+.gg-sonne-notiz{margin:0;padding:7px 9px;border-radius:9px;background:var(--gg-warnbg,#f4e3c8);color:var(--gg-warnfg,#a8591b);font-size:12px;line-height:1.38}
+.gg-sonne-fuss{justify-content:space-between;padding-top:8px;border-top:1px solid var(--line)}
+.gg-sonne-fuss .gg-btn:disabled{opacity:.4;cursor:default}

@@ -1,0 +1,610 @@
+// ===================== feat/garten-listen: the project list by year, year and state of a thing in its properties (GGPROJEKTE) =====================
+// Falko, 3.12.2026 („alle Vorschläge“): „Projektliste mit Jahr und Stand (Idee – geplant – gebaut)“ – the garden is built over years, with
+// own wood and own hands; the list says what comes when and what it costs per year (gbau/gb_projekte.js computes it).
+// UI: a button „Projekte“ in the frame's top bar (GG.leiste.knopf) opens a small window under the bar (#ggproj, where the frame's own
+// „Plan & Listen“ opens – one of the two at a time): on top what this year asks for, then the years 2026 … 2040 that have something, each
+// thing with its state chip (a click: Idee → geplant → gebaut → Idee), its year − / + and its cost, the plants with their planting year
+// and a rough price, the sums per year. A section of the properties (GG.eigenschaften.teil, order 25): year − / + and the state chips.
+// Changes go through GBAU.setOpt (options jahr, stand) and GPLAN.setYear – undo, drafts and saving come with them. Without the frame the
+// same window opens through GGPROJEKTE.oeffne(). Nothing runs before the mode starts: only registering; the window is made at first use.
+// The year slider (tool „Jahr“ over the view, GG.werkzeug): the garden of a year 2026 … 2040 – planned things of later years and ideas
+// leave the 3D garden and the walker's way (GB3D.jahrSicht, nothing built anew; in the plan they stay, veiled, with their year), the
+// plants stand at their age in that year (the planner's preview age, as its „Kronen in 5/10/20 Jahren“), wood older than three years
+// greys (copies of the wood materials with the same shader program, only the colour differs). „Heute“ ends it: everything as before.
+import { $, stage } from '../core/head.js';
+import { KERN } from '../core/kern.js';
+import { markDirty } from '../core/assets.js';
+import { MAT } from '../core/mats.js';
+import { P } from '../game/walkable.js';
+import { toast } from '../audio/audio.js';
+import { SITEPLAN } from '../world/siteplan.js';
+import { GPLAN } from '../gplan/gplan.js';
+import { GBREGELN } from '../gbau/gb_regeln.js';
+import { GB3D } from '../gbau/gb_3d.js';
+import { GBAU } from '../gbau/gb_modus.js';
+import { GBPROJ } from '../gbau/gb_projekte.js';
+export const GGPROJEKTE = (() => {
+  const U = { auf: false, el: null, html: '', n: 0 };
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const safe = (f, d) => {
+    try {
+      return f();
+    } catch (e) {
+      console.warn('gg_projekte', e);
+      return d;
+    }
+  };
+  const { NAME, STAND, VON, BIS, eur } = GBPROJ;
+  const IC =
+    '<svg class="gg-ic" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.8v2.6M10.5 1.8v2.6M5 9.5h2M9 9.5h2M5 12h2"/></svg>';
+  // the current year: the garden's own (the game calendar plus the garden's time-lapse), as the plants count it
+  const heute = () => {
+    const y = safe(() => (GPLAN.year ? GPLAN.year() : 0), 0);
+    return GBPROJ.okJahr(y) ? y : new Date().getFullYear();
+  };
+  const item = id => GBAU.state.items.find(q => q.id === id) || null;
+  // the list of the plan as it stands: things of the draft shown, plants of the planner (when its data are there)
+  function daten() {
+    const items = GBAU.state.items.map(it => ({
+      id: it.id,
+      typ: it.typ,
+      o: it.o,
+      B: safe(() => GBAU.built(it), null),
+    }));
+    const plants = [];
+    if (GPLAN.ready)
+      safe(() =>
+        GPLAN.state.items.forEach((it, i) => {
+          const p = GPLAN.data.db.byId.get(it.id);
+          if (p)
+            plants.push({
+              i,
+              jahr: it.jahr,
+              fest: it.st === 'gepflanzt' || !!it.sch,
+              p,
+              name: GPLAN.M && GPLAN.M.fullName ? GPLAN.M.fullName(p) : p.name,
+            });
+        })
+      );
+    return GBPROJ.jahre(items, plants, { heute: heute() });
+  }
+  // ---------------- changes ----------------
+  // a planned thing: its year (VON … BIS) and its state, each one step of „Rückgängig“ through GBAU
+  function setze(id, w = {}) {
+    const it = item(id);
+    if (!it) return false;
+    let ok = false;
+    if (w.jahr !== undefined) {
+      const j = Math.max(VON, Math.min(BIS, Math.round(w.jahr)));
+      if (j !== GBPROJ.jahrOf(it, heute())) ok = GBAU.setOpt(id, 'jahr', j) || ok;
+    }
+    if (w.stand !== undefined && STAND.includes(w.stand) && w.stand !== GBPROJ.standOf(it))
+      ok = GBAU.setOpt(id, 'stand', w.stand) || ok;
+    neu();
+    return ok;
+  }
+  const schiebe = (id, d) => {
+    const it = item(id);
+    return !!it && setze(id, { jahr: GBPROJ.jahrOf(it, heute()) + d });
+  };
+  const weiter = id => {
+    const it = item(id);
+    return !!it && setze(id, { stand: GBPROJ.weiter(GBPROJ.standOf(it)) });
+  };
+  // a plant of the plan: its planting year (not of one in the ground), inside VON … BIS
+  function pflanzJahr(i, d) {
+    const it = GPLAN.state && GPLAN.state.items ? GPLAN.state.items[i] : null;
+    if (!it || it.st === 'gepflanzt' || it.sch) return false;
+    if ((d < 0 && it.jahr <= VON) || (d > 0 && it.jahr >= BIS)) return false;
+    const ok = !!GPLAN.setYear(i, d);
+    neu();
+    return ok;
+  }
+  // ---------------- the window ----------------
+  const chip = (s, extra = '') =>
+    `<button type="button" class="gg-chip sm gg-projekte-st st-${s}" data-proj="stand"${extra} title="Stand: ${NAME[s]} – ein Klick: ${NAME[GBPROJ.weiter(s)]}">${NAME[s]}</button>`;
+  const jahrKnoepfe = (j, k, frei = true) =>
+    frei
+      ? `<span class="gg-projekte-j"><button type="button" data-proj="${k}-" aria-label="ein Jahr früher" title="ein Jahr früher"${j <= VON ? ' disabled' : ''}>−</button><b>${j}</b><button type="button" data-proj="${k}+" aria-label="ein Jahr später" title="ein Jahr später"${j >= BIS ? ' disabled' : ''}>+</button></span>`
+      : `<span class="gg-projekte-j"><b>${j}</b></span>`;
+  function zeile(r, R, frisch) {
+    if (r.art === 'bau')
+      return (
+        `<li class="gg-projekte-z st-${r.stand}" data-id="${r.id}"><button type="button" class="gg-projekte-n" data-zeig="bau:${r.id}" title="Zeigen">${esc(r.name)}${frisch && r.jahr < R.heute ? `<small>seit ${r.jahr}</small>` : ''}</button>` +
+        chip(r.stand) +
+        jahrKnoepfe(r.jahr, 'j') +
+        `<span class="gg-projekte-k" title="alles gekauft · mit eigenem Holz ${eur(r.eigen)} · etwa ${r.std} Stunden Arbeit">${eur(r.alles)}</span></li>`
+      );
+    return (
+      `<li class="gg-projekte-z pf${r.fest ? ' fest' : ''}" data-i="${r.i}"><button type="button" class="gg-projekte-n" data-zeig="pflanze:${r.i}" title="Zeigen">${esc(r.name)}${frisch && r.jahr < R.heute ? `<small>seit ${r.jahr}</small>` : ''}</button>` +
+      `<span class="gg-chip sm gg-projekte-pf${r.fest ? ' ok' : ''}">${r.fest ? 'gepflanzt' : 'pflanzen'}</span>` +
+      jahrKnoepfe(r.jahr, 'p', !r.fest) +
+      `<span class="gg-projekte-k" title="grober Preis mit Schutz – geschätzt">≈ ${eur(r.eur)}</span></li>`
+    );
+  }
+  const summe = F =>
+    (F.summe.n ? `<b>${eur(F.summe.alles)}</b> · ${eur(F.summe.eigen)} mit eigenem Holz` : '') +
+    (F.pflanzN
+      ? `${F.summe.n ? ' · ' : ''}${F.pflanzN} ${F.pflanzN === 1 ? 'Pflanze' : 'Pflanzen'} ≈ ${eur(F.pflanzEur)}`
+      : '');
+  function html() {
+    const R = daten(),
+      G = R.gesamt,
+      nB = G.summe.n,
+      nP = G.pflanzN;
+    let h = `<h4>${IC}Projekte nach Jahren</h4>`;
+    if (!nB && !nP)
+      return (
+        h +
+        '<p class="gg-leise">Noch nichts geplant. Was aus der Bibliothek gesetzt wird, steht hier mit Jahr und Stand – zuerst im laufenden Jahr.</p>'
+      );
+    h += `<p class="gg-leise">${nB ? nB + (nB === 1 ? ' Bau' : ' Bauten') : ''}${nB && nP ? ' · ' : ''}${nP ? nP + (nP === 1 ? ' Pflanze' : ' Pflanzen') : ''} · ${eur(G.summe.alles + G.pflanzEur)} gekauft · ${eur(G.summe.eigen + G.pflanzEur)} mit eigenem Holz</p>`;
+    // what this year asks for (and what is left over from earlier years)
+    h += `<section class="gg-projekte-jetzt"><h5>Steht ${R.heute} an</h5>`;
+    h += R.ansteht.length
+      ? `<ul>${R.ansteht.map(r => zeile(r, R, true)).join('')}</ul>`
+      : `<p class="gg-leise">Für ${R.heute} ist nichts mehr offen.</p>`;
+    h += '</section>';
+    for (const F of GBPROJ.belegt(R)) {
+      const ist = F.jahr === R.heute && F !== R.frueher && F !== R.spaeter;
+      h += `<section class="gg-projekte-jahr${ist ? ' heute' : ''}" data-jahr="${F.jahr}"><header><b>${esc(GBPROJ.fachName(R, F))}</b><span>${summe(F)}</span></header>`;
+      if (F.dinge.length || F.pflanzen.length)
+        h += `<ul>${F.dinge.map(r => zeile(r, R)).join('')}${F.pflanzen.map(r => zeile(r, R)).join('')}</ul>`;
+      else h += '<p class="gg-leise">nichts geplant</p>';
+      if (F.summe.n)
+        h += `<p class="gg-projekte-s">${GBPROJ.de(F.summe.m3, 2)} m³ Holz · etwa ${Math.round(F.summe.std)} Std. Arbeit${F.ideen.n ? ` · davon Ideen ${eur(F.ideen.alles)}` : ''}${F.gebaut.n ? ` · gebaut ${eur(F.gebaut.alles)}` : ''}</p>`;
+      h += '</section>';
+    }
+    h += `<p class="gg-projekte-ges"><b>Zusammen</b> ${GBPROJ.summeText(G.summe)}${nP ? ` · ${nP} ${nP === 1 ? 'Pflanze' : 'Pflanzen'} ≈ ${eur(G.pflanzEur)}` : ''}</p>`;
+    h += `<div class="gg-akt"><button type="button" class="gg-btn pri" data-proj="plan" title="Plan mit Maßen, Bilder der Ansichten, Projekte nach Jahren, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button><button type="button" class="gg-btn" data-proj="text" title="Die Liste als Text – zum Kopieren oder Drucken">Als Text</button></div>`;
+    h +=
+      '<p class="gg-fein">Kosten: grobe Richtwerte 2026 für Material ohne Arbeit, wie in der Holz- und Materialliste; Pflanzen mit Schutz geschätzt. Arbeitsstunden: geschätzte Faustwerte für den Selbstbau – kein Zeitplan.</p>';
+    return h;
+  }
+  function make() {
+    if (U.el) return U.el;
+    const el = document.createElement('div');
+    el.id = 'ggproj';
+    el.className = 'gg-pan gg-projekte-pan';
+    el.hidden = true;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Projekte nach Jahren');
+    el.innerHTML =
+      '<button type="button" class="gg-sq sm gg-projekte-x" data-proj="zu" aria-label="Schließen" title="Schließen (Esc)"><svg class="gg-ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button><div class="gg-projekte-in"></div>';
+    (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(el);
+    el.addEventListener('click', klick);
+    // what happens in the window stays there (the picture behind neither turns nor zooms nor takes the mouse)
+    for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
+      el.addEventListener(k, ev => ev.stopPropagation(), { passive: true });
+    el.addEventListener('click', ev => {
+      const b = ev.detail > 0 && ev.target.closest ? ev.target.closest('button') : null;
+      if (b && document.activeElement === b) b.blur();
+    });
+    return (U.el = el);
+  }
+  function render() {
+    if (!U.auf || !U.el) return;
+    const h = safe(html, '');
+    if (h === U.html) return;
+    U.html = h;
+    U.el.querySelector('.gg-projekte-in').innerHTML = h;
+    U.n++;
+  }
+  // re-render soon (several changes in one frame make one rendering); the frame's properties and bar too
+  let neuT = 0;
+  function neu() {
+    const G = window.GG;
+    if (G && G.on && G.neu) G.neu();
+    if (!U.auf || neuT) return;
+    neuT = requestAnimationFrame(() => {
+      neuT = 0;
+      render();
+    });
+  }
+  function oeffne() {
+    make();
+    // one small window under the bar at a time: the frame's own closes
+    const pz = document.querySelector('#ggpop:not([hidden]) [data-akt="zu"]');
+    if (pz) pz.click();
+    U.auf = true;
+    U.el.hidden = false;
+    U.html = '';
+    render();
+    neu();
+    return true;
+  }
+  function zu() {
+    if (!U.auf) return false;
+    U.auf = false;
+    if (U.el) U.el.hidden = true;
+    neu();
+    return true;
+  }
+  const toggle = () => (U.auf ? (zu(), false) : oeffne());
+  function textFenster() {
+    const w = window.open('', '_blank');
+    if (!w) return void toast('Das Fenster wurde vom Browser blockiert.', 2600);
+    w.document.write(
+      '<title>Projekte nach Jahren</title><pre style="font:13px/1.45 ui-monospace,monospace;white-space:pre-wrap;max-width:100ch;margin:24px auto;padding:0 16px">' +
+        esc(GBPROJ.text(daten(), { datum: new Date().toLocaleDateString('de-DE') })) +
+        '</pre>'
+    );
+    w.document.close();
+  }
+  function klick(e) {
+    const t = e.target;
+    const z = t.closest('[data-zeig]');
+    if (z) {
+      const [art, id] = z.dataset.zeig.split(':'),
+        G = window.GG;
+      if (G && G.on && G.zeig) G.zeig(art, +id);
+      else if (art === 'bau') GBAU.select(+id);
+      else if (GPLAN.select) GPLAN.select(+id);
+      return;
+    }
+    const b = t.closest('[data-proj]');
+    if (!b || b.disabled) return;
+    const k = b.dataset.proj,
+      li = b.closest('li'),
+      id = li && li.dataset.id ? +li.dataset.id : 0,
+      i = li && li.dataset.i !== undefined ? +li.dataset.i : -1;
+    if (k === 'zu') zu();
+    else if (k === 'text') textFenster();
+    else if (k === 'plan') {
+      if (window.GGGARTENPLAN && window.GGGARTENPLAN.drucke) window.GGGARTENPLAN.drucke();
+    } else if (k === 'stand' && id) weiter(id);
+    else if ((k === 'j-' || k === 'j+') && id) schiebe(id, k === 'j+' ? 1 : -1);
+    else if ((k === 'p-' || k === 'p+') && i >= 0) pflanzJahr(i, k === 'p+' ? 1 : -1);
+  }
+  // ---------------- the section of the properties: year and state of the chosen thing ----------------
+  function teilHtml(id) {
+    const it = item(id);
+    if (!it) return '';
+    const j = GBPROJ.jahrOf(it, heute()),
+      s = GBPROJ.standOf(it);
+    return (
+      `<div class="gg-projekte-teil" data-id="${id}">` +
+      `<div class="gb-row"><label>Jahr</label><div class="gb-chips"><button type="button" data-proj="j-" aria-label="ein Jahr früher" title="ein Jahr früher"${j <= VON ? ' disabled' : ''}>−</button><span class="gb-az"><b>${j}</b></span><button type="button" data-proj="j+" aria-label="ein Jahr später" title="ein Jahr später"${j >= BIS ? ' disabled' : ''}>+</button></div></div>` +
+      `<div class="gb-row"><label>Stand</label><div class="gb-chips">${STAND.map(q => `<button type="button" data-proj="s" data-stand="${q}" aria-pressed="${q === s}">${NAME[q]}</button>`).join('')}</div></div></div>`
+    );
+  }
+  function teilKlick(t, id) {
+    const b = t && t.closest ? t.closest('[data-proj]') : null;
+    if (!b || b.disabled) return false;
+    const k = b.dataset.proj;
+    if (k === 'j-' || k === 'j+') schiebe(id, k === 'j+' ? 1 : -1);
+    else if (k === 's') setze(id, { stand: b.dataset.stand });
+    else return false;
+    // a key pressed the button: the section is drawn anew – the focus goes to the same button there
+    if (document.activeElement === b) {
+      const sel = `.gg-projekte-teil[data-id="${id}"] [data-proj="${k}"]${k === 's' ? `[data-stand="${b.dataset.stand}"]` : ''}`;
+      requestAnimationFrame(() => {
+        const n = document.querySelector(sel);
+        if (n && document.activeElement !== n && !n.disabled) n.focus();
+      });
+    }
+    return true;
+  }
+  // ---------------- the year slider: the garden of a year ----------------
+  const J = { on: false, jahr: 0, age0: 0, el: null, weg: new Set(), aus: [], pfl: false, grau: new Map(), n: 0 };
+  const jMin = () => Math.min(BIS, Math.max(VON, heute()));
+  // wood that weathers: the façade's boards (not the dimmed inner lining), the frame's timber, decks and furniture
+  const holzig = m =>
+    !!m &&
+    (m === MAT.kvh || m === MAT.plank || m === MAT.larch || (m.name === 'boards' && !(m.userData && m.userData.svDim)));
+  // a grey copy of a wood material: the same shader program (onBeforeCompile and its cache key go along), only its colour is mixed
+  // towards a silver grey of its own brightness – k 0 … 1
+  function grauVon(m, k) {
+    let L = J.grau.get(m);
+    if (!L) J.grau.set(m, (L = {}));
+    const kk = Math.round(k * 10) / 10;
+    if (L[kk]) return L[kk];
+    const c = m.clone();
+    c.onBeforeCompile = m.onBeforeCompile;
+    c.customProgramCacheKey = m.customProgramCacheKey;
+    c.userData = m.userData;
+    if (c.color) {
+      const y = 0.95 * (0.299 * c.color.r + 0.587 * c.color.g + 0.114 * c.color.b);
+      c.color.lerp(c.color.clone().setRGB(y * 1.02, y * 1.02, y * 1.04), kk);
+    }
+    c.name = (m.name || 'holz') + ':grau' + kk;
+    return (L[kk] = c);
+  }
+  // the meshes of one thing: wood materials swapped for grey copies by its age in the year shown (3 years: a little, 8: more)
+  function vergraue(L, alter) {
+    const k = alter >= 8 ? 0.55 : alter >= 3 ? 0.3 : 0;
+    for (const c of L.group.children) {
+      if (!c.isMesh) continue;
+      const m0 = c.userData.ggGrau0 || c.material;
+      if (!holzig(m0)) continue;
+      if (k) {
+        c.userData.ggGrau0 = m0;
+        c.material = grauVon(m0, k);
+      } else if (c.userData.ggGrau0) {
+        c.material = m0;
+        delete c.userData.ggGrau0;
+      }
+    }
+  }
+  function grauWeg() {
+    for (const L of GB3D.LIVE.values())
+      for (const c of L.group.children)
+        if (c.userData && c.userData.ggGrau0) {
+          c.material = c.userData.ggGrau0;
+          delete c.userData.ggGrau0;
+        }
+  }
+  // the year shown on the garden: things, plants, wood
+  function anwenden() {
+    const H = heute(),
+      y = J.jahr,
+      weg = new Set();
+    for (const it of GBAU.state.items) if (GBPROJ.standOf(it) === 'idee' || GBPROJ.jahrOf(it, H) > y) weg.add(it.id);
+    J.weg = weg;
+    if (GB3D.jahrSicht) GB3D.jahrSicht(weg);
+    for (const it of GBAU.state.items) {
+      const L = GB3D.LIVE.get(it.id);
+      if (L && !weg.has(it.id)) safe(() => vergraue(L, y - GBPROJ.jahrOf(it, H)));
+    }
+    // the plants: the planner's preview age – planted ones that much older, planned ones from their planting year on
+    if (GPLAN.state) {
+      GPLAN.state.age = Math.max(0, y - safe(() => GPLAN.year(), H));
+      safe(() => GPLAN.view3d());
+    }
+    J.n++;
+    redraw();
+  }
+  const redraw = () => {
+    if (P.mode === 'top' && SITEPLAN.S && SITEPLAN.S.on) safe(() => SITEPLAN.drawOverlay());
+    markDirty(true);
+  };
+  // in the plan the things of later years and the ideas stay, veiled, with their year: one plans with them
+  const HOOK = {
+    draw(pr) {
+      if (!J.on || P.mode !== 'top' || !J.weg.size) return '';
+      let h = '';
+      for (const it of GBAU.state.items) {
+        if (!J.weg.has(it.id)) continue;
+        const B = safe(() => GBAU.built(it), null);
+        if (!B) continue;
+        const f = B.foot,
+          pts = GBREGELN.corners(it, [-f.hx, f.hx, -f.hy, f.hy + f.ver])
+            .map(p => pr(p[0], p[1], 0.06))
+            .map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1))
+            .join(' '),
+          c = pr(it.x, it.y, 0.06),
+          idee = GBPROJ.standOf(it) === 'idee';
+        h += `<polygon class="gg-projekte-schleier" points="${pts}"/>`;
+        h += `<text class="gg-projekte-ab" x="${c[0].toFixed(1)}" y="${(c[1] + 15).toFixed(1)}">${idee ? 'Idee' : 'ab ' + GBPROJ.jahrOf(it, heute())}</text>`;
+      }
+      return h;
+    },
+  };
+  function jahrHtml() {
+    const y = J.jahr,
+      H = heute(),
+      nB = GBAU.state.items.length - J.weg.size,
+      later = [...J.weg].filter(id => {
+        const it = item(id);
+        return it && GBPROJ.standOf(it) !== 'idee';
+      }).length,
+      nP =
+        GPLAN.state && GPLAN.state.items
+          ? GPLAN.state.items.filter(q => GBPROJ.okJahr(q.jahr) && q.jahr <= y).length
+          : 0;
+    return (
+      `<div class="gg-projekte-jr"><button type="button" class="gg-btn sm" data-jahr="heute" title="Zurück zu heute – alles wie vorher">Heute</button>` +
+      `<button type="button" class="gg-sq sm" data-jahr="-" aria-label="ein Jahr zurück" title="ein Jahr zurück"${y <= jMin() ? ' disabled' : ''}>◀</button>` +
+      `<input type="range" data-jahr="r" min="${jMin()}" max="${BIS}" step="1" value="${y}" aria-label="Jahr">` +
+      `<button type="button" class="gg-sq sm" data-jahr="+" aria-label="ein Jahr weiter" title="ein Jahr weiter"${y >= BIS ? ' disabled' : ''}>▶</button>` +
+      `<b class="gg-projekte-jz">${y}</b></div>` +
+      `<div class="gg-projekte-jt">Der Garten ${y}: ${nB} ${nB === 1 ? 'Bau' : 'Bauten'}${nP ? ` · ${nP} ${nP === 1 ? 'Pflanze' : 'Pflanzen'}` : ''}${y > H ? ` · Bäume ${y - H} ${y - H === 1 ? 'Jahr' : 'Jahre'} älter` : ''}${later ? ` · ${later} ${later === 1 ? 'kommt' : 'kommen'} später` : ''}</div>`
+    );
+  }
+  function jahrRender(still) {
+    if (!J.el) return;
+    if (still) {
+      const z = J.el.querySelector('.gg-projekte-jz'),
+        t = J.el.querySelector('.gg-projekte-jt');
+      const tmp = document.createElement('div');
+      tmp.innerHTML = jahrHtml();
+      if (z) z.textContent = String(J.jahr);
+      if (t) t.textContent = tmp.querySelector('.gg-projekte-jt').textContent;
+      return;
+    }
+    J.el.innerHTML = jahrHtml();
+  }
+  function jahrMake() {
+    if (J.el) return J.el;
+    const el = document.createElement('div');
+    el.id = 'ggjahr';
+    el.className = 'gg-pan gg-projekte-jahrbar';
+    el.hidden = true;
+    el.setAttribute('role', 'group');
+    el.setAttribute('aria-label', 'Jahr');
+    (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(el);
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-jahr]');
+      if (!b || b.disabled) return;
+      const k = b.dataset.jahr;
+      if (k === 'heute') jahrAus();
+      else if (k === '-' || k === '+') zeigeJahr(J.jahr + (k === '+' ? 1 : -1));
+    });
+    el.addEventListener('input', e => {
+      if (e.target.dataset.jahr === 'r') zeigeJahr(+e.target.value, true);
+    });
+    el.addEventListener('change', e => {
+      if (e.target.dataset.jahr === 'r') zeigeJahr(+e.target.value);
+    });
+    for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
+      el.addEventListener(k, ev => ev.stopPropagation(), { passive: true });
+    // arrows on the slider stay there (the game's keys do not walk)
+    el.addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT') e.stopPropagation();
+    });
+    el.addEventListener('click', ev => {
+      const b = ev.detail > 0 && ev.target.closest ? ev.target.closest('button') : null;
+      if (b && document.activeElement === b) b.blur();
+    });
+    return (J.el = el);
+  }
+  // y: a year; still: the slider is being dragged (its element stays)
+  function zeigeJahr(y, still) {
+    if (!J.on) jahrAn(true);
+    const j = Math.max(jMin(), Math.min(BIS, Math.round(y)));
+    if (j === J.jahr && J.n) return void jahrRender(still);
+    J.jahr = j;
+    anwenden();
+    jahrRender(still);
+    neuRahmen();
+    return true;
+  }
+  function jahrAn(v) {
+    if (!v) return jahrAus();
+    if (J.on) return true;
+    J.on = true;
+    J.age0 = GPLAN.state ? GPLAN.state.age : 0;
+    J.pfl = false;
+    J.jahr = jMin();
+    J.n = 0;
+    jahrMake().hidden = false;
+    document.body.dataset.ggJahr = '1';
+    if (!SITEPLAN.hooks.includes(HOOK)) SITEPLAN.hooks.push(HOOK);
+    // a change of the plan, the frame's „Vorher | Nachher“: the year is shown anew (sync shows everything again)
+    J.aus.push(
+      KERN.on('gbau:geaendert', () => {
+        if (J.on) anwenden();
+      })
+    );
+    J.aus.push(
+      KERN.on('gplan:geaendert', () => {
+        if (!J.on) return;
+        J.pfl = true;
+        anwenden();
+      })
+    );
+    J.aus.push(
+      KERN.on('gg:vorher', d => {
+        if (J.on && d && !d.on) anwenden();
+      })
+    );
+    anwenden();
+    jahrRender();
+    neuRahmen();
+    return true;
+  }
+  function jahrAus() {
+    if (!J.on) return false;
+    J.on = false;
+    for (const f of J.aus.splice(0)) safe(f);
+    if (GB3D.jahrSicht) safe(() => GB3D.jahrSicht(null));
+    safe(grauWeg);
+    J.weg = new Set();
+    if (GPLAN.state) {
+      GPLAN.state.age = J.age0;
+      // changed while a year was shown: saved again with the age of before
+      safe(() => (J.pfl && GPLAN.changed ? GPLAN.changed() : GPLAN.view3d()));
+    }
+    const i = SITEPLAN.hooks.indexOf(HOOK);
+    if (i >= 0) SITEPLAN.hooks.splice(i, 1);
+    if (J.el) J.el.hidden = true;
+    document.body.dataset.ggJahr = '';
+    redraw();
+    neuRahmen();
+    return true;
+  }
+  const neuRahmen = () => {
+    const G = window.GG;
+    if (G && G.on && G.neu) G.neu();
+  };
+  // ---------------- keeping up ----------------
+  for (const k of ['gbau:geaendert', 'gplan:geaendert', 'gbau:entwurf'])
+    KERN.on(k, () => {
+      if (U.auf) neu();
+    });
+  KERN.on('gbau:modus', d => {
+    if (d && !d.on && !(window.GG && window.GG.on)) {
+      zu();
+      jahrAus();
+    }
+  });
+  // a page left while a year is shown must not keep the planner's age
+  window.addEventListener('pagehide', () => jahrAus());
+  (window.GGQ = window.GGQ || []).push(GG => {
+    if (!GG) return;
+    if (GG.leiste && GG.leiste.knopf)
+      GG.leiste.knopf({
+        id: 'projekte',
+        order: 30,
+        html: () => IC + '<span>Projekte</span>',
+        klick: () => toggle(),
+        an: () => U.auf,
+      });
+    if (GG.eigenschaften && GG.eigenschaften.teil)
+      GG.eigenschaften.teil({
+        id: 'projekt',
+        order: 25,
+        fuer: sel => !!sel && sel.art === 'bau' && !!item(sel.id),
+        html: sel => teilHtml(sel.id),
+        klick: (target, sel) => teilKlick(target, sel.id),
+      });
+    // the year slider: a tool over the view, in every view
+    if (GG.werkzeug) GG.werkzeug({ id: 'jahr', name: 'Jahr', order: 50, an: () => J.on, schalte: v => jahrAn(!!v) });
+    // Esc closes the window first
+    if (GG.taste) GG.taste('escape', () => zu(), { wenn: () => U.auf });
+    bindTop();
+  });
+  // the frame's own small window opens (its bar's buttons): ours closes – the frame makes its elements when it starts
+  function bindTop() {
+    const G = window.GG,
+      top = G && G.el && G.el.top;
+    if (!top || top.__ggproj) return;
+    top.__ggproj = true;
+    top.addEventListener('click', () => {
+      if (!U.auf) return;
+      requestAnimationFrame(() => {
+        const p = document.getElementById('ggpop');
+        if (p && !p.hidden) zu();
+      });
+    });
+  }
+  KERN.on('gg:modus', d => {
+    if (d && d.on) bindTop();
+    else {
+      zu();
+      jahrAus();
+    }
+  });
+  return {
+    daten,
+    setze,
+    schiebe,
+    weiter,
+    pflanzJahr,
+    oeffne,
+    zu,
+    toggle,
+    html,
+    teilHtml,
+    heute,
+    jahr: (y, still) => (y === null || y === false ? jahrAus() : zeigeJahr(y, still)),
+    jahrAn,
+    jahrAus,
+    get jahrNun() {
+      return J.on ? J.jahr : null;
+    },
+    get jahrWeg() {
+      return [...J.weg];
+    },
+    get auf() {
+      return U.auf;
+    },
+    get el() {
+      return U.el;
+    },
+    get n() {
+      return U.n;
+    },
+  };
+})();
+window.GGPROJEKTE = GGPROJEKTE;
