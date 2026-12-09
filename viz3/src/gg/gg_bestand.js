@@ -473,6 +473,18 @@ export const GGBEST = (() => {
     if (c && (c.dx || c.dy || c.da)) h += kn('data-gbest="zur"', 'undo', 'Zurück', 'An seinen Platz von heute');
     return h + '</div>';
   }
+  // Entf / Rücktaste on what stands today (gg/gg_rahmen.js): a building taken away, a small thing removed, a tree felled – as the buttons
+  function entferne(art, id) {
+    if (art === 'baum')
+      return faelle(id, true) ? (toast(GBBEST.baum(id).name + ' ist in diesem Entwurf gefällt.', 2200), true) : false;
+    const k = art === 'heute' ? 'h:' + id : art === 'bestand' ? id : null;
+    if (!k || GBBEST.weg(k) || !abreissen(k, true)) return false;
+    toast(
+      GBBEST.name(k) + (istDing(k) ? ' ist in diesem Entwurf entfernt.' : ' ist in diesem Entwurf abgerissen.'),
+      2200
+    );
+    return true;
+  }
   // the small thing of today at a point (a tap in the plan): its key, the smallest footprint first
   function dingBei(x, y) {
     let best = null;
@@ -544,6 +556,7 @@ export const GGBEST = (() => {
     baumBei,
     faelle,
     dingBei,
+    entferne,
   };
 })();
 window.GGBEST = GGBEST;

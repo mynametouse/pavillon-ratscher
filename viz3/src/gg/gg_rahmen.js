@@ -879,6 +879,8 @@ export const GG = (() => {
       if ((k === 'delete' || k === 'backspace') && G.sel && v !== 'fuss') {
         if (G.sel.art === 'bau') GBAU.remove(G.sel.id);
         else if (G.sel.art === 'pflanze') GPLAN.remove(G.sel.id);
+        // garten-bestand (V20t): what stands today – taken away, removed or felled in the draft (gg/gg_bestand.js)
+        else if (window.GGBEST && window.GGBEST.entferne) window.GGBEST.entferne(G.sel.art, G.sel.id);
         return stop();
       }
       if (k === 'r' && G.sel && G.sel.art === 'bau' && v !== 'fuss') {
