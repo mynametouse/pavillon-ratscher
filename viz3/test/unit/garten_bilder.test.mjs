@@ -112,7 +112,8 @@ test('every picture is a JPEG of 400 × 300 below 30 kB, all together below 5 MB
     assert.ok(d.length > 3000, f + ' is almost empty (' + d.length + ' bytes)');
     assert.ok(KNOWN.has(f.slice(0, -4)), f + ': no such entry any more – delete the picture, then python3 tools/garten/bilder.py --index');
   }
-  assert.ok(total <= 5 * 1024 * 1024, 'all pictures: ' + total + ' bytes');
+  // (5 MB with the buildings of today and the furniture; 6 MB with the small things of today – garten-bestand V20t)
+  assert.ok(total <= 6 * 1024 * 1024, 'all pictures: ' + total + ' bytes');
 });
 
 test('index.json lists exactly the pictures that are there', () => {

@@ -29,7 +29,7 @@ ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand', 'moebel', 'heute']
 KEY_RE = re.compile(r'^(bau|vorlage|pflanze|gilde|bestand|moebel|heute)-[a-z0-9]+(-[a-z0-9]+)*$')
 BREIT, HOCH = 400, 300          # the picture saved
 MAX_BYTES = 30000               # each
-MAX_ALLE = 5 * 1024 * 1024      # all together (3 MB in the brief for 95 entries; with the buildings of today and the furniture 5 MB)
+MAX_ALLE = 6 * 1024 * 1024      # all together (3 MB in the brief for 95 entries; with the buildings of today and the furniture 5 MB; with the small things of today 6 MB)
 # ---- one place, one light, one direction for all (found 3.12.2026, see the feature doc) ----
 PLATZ = (30.0, -19.0)           # site metres: the meadow east of the garden, between its fence, the brook and the paddock
 BLICK = 50.0                    # compass direction the camera looks to: meadow, the brook's bank, the track, the field – no tree, no building
