@@ -113,10 +113,15 @@ window.BT = (() => {
     for (const d of window.GGDINGE ? GGDINGE.liste : [])
       L.push({ art: 'moebel', id: d.id, name: d.name, kat: d.kat, mass: d.mass, wand: !!d.wand, hoch: d.hoch || 0, decke: !!d.decke, klein: !!d.klein,
         licht: (d.nutzen || []).some(n => n.art === 'licht' || n.art === 'feuer') });
+    // the furnishing's own things (gbau/gb_innen.js, drawn by gg/gg_innen.js): no model to load
+    for (const d of window.GBINNEN ? GBINNEN.EIGEN : [])
+      L.push({ art: 'moebel', id: d.id, name: d.name, kat: d.kat, mass: d.mass, wand: !!d.wand, hoch: d.hoch || 0, decke: !!d.decke, klein: !!d.klein, licht: false });
     return L;
   }
   // ---- furniture: a model is loaded once before its picture (GGDINGE.bau calls back later); after that a copy comes at once ----
+  const eigenes = id => !!(window.GBINNEN && GBINNEN.EIGEN.some(q => q.id === id));
   function hole(id) {
+    if (eigenes(id)) return Promise.resolve(true);
     return new Promise(res => {
       const t = setTimeout(() => res(false), 45000);
       try {
@@ -153,7 +158,7 @@ window.BT = (() => {
     S.wand.visible = false;
   }
   function wegDing() {
-    if (S.ding) { GGDINGE.weg(S.ding); S.ding = null; }
+    if (S.ding) { if (eigenes(S.ding.userData.ding)) S.ding.parent && S.ding.parent.remove(S.ding); else GGDINGE.weg(S.ding); S.ding = null; }
   }
   // ---- the place as it should be for every picture ----
   // Ronald's mowing tractor is parked on this meadow (npc/npc.js MOWER.home): it has driven off for the pictures
@@ -195,10 +200,11 @@ window.BT = (() => {
     if (e.art === 'moebel') {
       // a copy of the thing (loaded before: hole), standing on the floor, hanging from the ceiling's height or on the wall
       let g = null;
-      GGDINGE.bau(e.id, q => (g = q));
+      if (eigenes(e.id)) g = GGINNEN.eigen(e.id);
+      else GGDINGE.bau(e.id, q => (g = q));
       if (!g) throw new Error('kein Ding ' + e.id + ' (nicht geladen)');
       S.ding = g;
-      const d = GGDINGE.finde(e.id), boden = gnd(x, y) + BODEN_HOCH, h = d.mass[1];
+      const d = GGDINGE.finde(e.id) || GBINNEN.ding(e.id), boden = gnd(x, y) + BODEN_HOCH, h = d.mass[1];
       const z = d.decke ? boden + 0.9 + h : d.wand && d.hoch ? boden + d.hoch : boden;
       g.position.set(x, z, -y);
       g.rotation.set(0, (-(az - 90) * Math.PI) / 180, 0);

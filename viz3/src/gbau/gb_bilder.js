@@ -4,7 +4,7 @@
 // index.json { "<art>-<id>": 1 } – what is there.
 //   art: 'bau' (a type of GBKAT.TYPEN), 'vorlage' (GBKAT.VORLAGEN, its id without 'v:'), 'pflanze' (a plant of the planner's database),
 //        'gilde' (a guild), 'bestand' (a building of today by its key: pavillon, garage, werkstatt, holzhaus, bungalow, greenhouse …),
-//        'moebel' (a thing of the furnishing, by its GGDINGE id: tagesbett, saunaofen, giesskanne …)
+//        'moebel' (a thing of the furnishing, by its GGDINGE id: tagesbett, saunaofen, giesskanne … – or one of GBINNEN.EIGEN: kopfstuetze)
 // Nothing at page load: the index is fetched once when the garden mode starts (event gbau:modus – or the frame calls GBBILD.lade()).
 // Until it is there, and for an entry without a picture, url() gives '' – the library then shows the entry without one.
 //   GBBILD.lade() → Promise<number of pictures>     GBBILD.url(art, id) → 'gbau/bilder/bau-sauna.jpg' | ''
@@ -85,6 +85,9 @@ export const GBBILD = (() => {
     } catch (e) {}
     const DG = window.GGDINGE;
     if (DG && Array.isArray(DG.liste)) for (const d of DG.liste) L.push({ art: 'moebel', id: d.id, name: d.name });
+    // the furnishing's own things (gbau/gb_innen.js: the head rest) stand on the same shelf
+    const GI = window.GBINNEN;
+    if (GI && Array.isArray(GI.EIGEN)) for (const d of GI.EIGEN) L.push({ art: 'moebel', id: d.id, name: d.name });
     return L;
   }
   // which of them have none (liste: [{ art, id }] or [[art, id]]; default: alle())

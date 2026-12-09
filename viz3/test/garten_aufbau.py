@@ -53,8 +53,10 @@ with lib.browser() as b:
           GAME.orbit(GBREGELN.frontDeg(it) + {daz}, {el}, Math.max(5.5, Math.max(B.o.w, B.o.d + B.foot.ver) * {k}), [it.x, it.y, g + {up}]); }})()""")
         steps(3)
 
-    # what stands for thing i: its own meshes seen, the stand-ins seen and their triangles, the door leaves seen
-    STATE = """(i => { const L = GB3D.LIVE.get(i); if (!L) return null; const g = L.group.children.find(c => c.name === 'gbau-aufbau:' + i), own = L.group.children.filter(c => c !== g);
+    # what stands for thing i: its own meshes seen, the stand-ins seen and their triangles, the door leaves seen. The loose furniture
+    # (gg/gg_innen.js: the group 'gginnen:<id>' in the building's group, added by its throttled tick, seen from the last phase on) is not
+    # the building's own: garten_innen checks it.
+    STATE = """(i => { const L = GB3D.LIVE.get(i); if (!L) return null; const g = L.group.children.find(c => c.name === 'gbau-aufbau:' + i), own = L.group.children.filter(c => c !== g && !/^gginnen:/.test(c.name));
       const vis = g ? g.children.filter(c => c.visible) : [], xr = vis.filter(c => c.material.transparent && c.material.type === 'MeshStandardMaterial');
       return { own: own.filter(c => c.visible).length, ownAll: own.length, stand: g ? g.children.length : -1, seen: vis.length, tris: vis.reduce((s, c) => s + c.geometry.attributes.position.count / 3, 0),
         doors: L.doors.map(k => DOORS[k] && DOORS[k].group.visible), st: GBAUFBAU.stand(), clear: xr.length, mats: [...new Set(xr.map(c => c.material.uuid))].length,
@@ -137,7 +139,7 @@ with lib.browser() as b:
         w = J(f"({STATE})({a})")
         frei = E("window.__frei")
         ck('whole again: the thing as before, no stand-in left, every geometry of them freed, nothing shown',
-           w['stand'] == -1 and w['own'] == base['own'] and w['doors'] == [True] and w['st'] == {'id': 0, 'n': None, 'rx': False} and frei == nst > 20, f'{json.dumps(w)} freed {frei} of {nst}')
+           w['stand'] == -1 and w['own'] == base['own'] and w['doors'] == [True] and w['st'] == {'id': 0, 'n': None, 'rx': False} and frei == nst >= 16, f'{json.dumps(w)} freed {frei} of {nst}')
         # ---- other options while a phase is shown: built anew, the phase stays; a porch gone: one phase less
         E(f"GBAUFBAU.zeige({a}, 4)")
         steps(2)

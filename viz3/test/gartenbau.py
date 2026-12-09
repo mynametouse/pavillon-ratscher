@@ -24,10 +24,9 @@ with lib.browser() as b:
             E(f"GAME.step({dt})")
 
     def page_shot(name):
+        # optional by design (lib.page_shot): on Actions a page screenshot is sometimes held back past any time-out
         steps(3)
-        E("GAME.shot()")
-        pg.screenshot(path=os.path.join(OUT, name + '.png'))
-        print('shot', name, flush=True)
+        lib.page_shot(pg, OUT, name)
 
     try:
         E("localStorage.removeItem('pav-gbau-v1')")
@@ -193,9 +192,12 @@ with lib.browser() as b:
         open(os.path.join(OUT, 'massplan.html'), 'w', encoding='utf-8').write(mp)
         pp = b.new_page(viewport={'width': 1000, 'height': 1300})
         pp.set_content(mp)
-        pp.screenshot(path=os.path.join(OUT, 'k_massplan.png'), full_page=True)
+        try:
+            pp.screenshot(path=os.path.join(OUT, 'k_massplan.png'), full_page=True, timeout=40000)
+            print('shot k_massplan', flush=True)
+        except Exception as ex:
+            print('no shot k_massplan (optional):', repr(ex)[:160], flush=True)
         pp.close()
-        print('shot k_massplan', flush=True)
         # the adviser's remarks are seen: the page's own class .hint (key hints, hidden in the plan view) must not catch them
         E("GBAU.select(0); GBAU.ui.tab = 'hinweise'; GBAU.select(0)")
         steps(2)
