@@ -22,6 +22,14 @@ E wählt zu Fuß ein Ding nur, wo kein Benutzen näher ist (die Aktion sitzt am 
 neues Programm – weicher ginge es mit einer Rauch-Textur, Sache für `modelle`/`bilder`); große Lauben (4 × 3 m) mit vollem Satz liegen
 über 25 000 Dreiecken (Telefone bekommen den kleinen Satz).
 
+**V20q (Lead, 9.12. vormittags):** zusammengeführt auf V20p. Zwei Funde am Rahmen behoben: die Ansicht folgt nach dem Eröffnungsflug
+der Kamera (`gb_modus.js`), `GG.bibliothek.regalId` ist ein echter Getter (`gg_bibliothek.js`). Im Vogelblick nahm `gg/gg_griff.js`
+(seit V20o) beim Klick auf ein Ding im Bau den Bau selbst – jetzt fragt griff vorher `GGEINR.faengt(e)`: solange ein Ding der
+Einrichtung armiert ist oder ein Bau eingerichtet wird und der Zeiger auf einem seiner Dinge oder seinem Boden steht, gehört der Klick
+dem Einrichten. Läufe: `garten_innen` 24/24, `garten_innen_nutzen` 12/12 (Actions), `garten_innen_ein` 20/20 (lokal).
+Offen (Aussehen): die Hängelampe leuchtet angeschaltet nicht sichtbar (das Milchglas ist mit der Kappe ein Material des Modells – nur die
+kleine Birne `globe` leuchtet); Rauch und Dampf sind noch blasse Kugeln.
+
 ## Wie es funktioniert
 
 - **Die Einrichtung ist eine Liste in den Optionen eines Baus:** `o.moebel = [{ d, x, y, az, z }]` – `d` ein Ding aus `GGDINGE` (oder ein

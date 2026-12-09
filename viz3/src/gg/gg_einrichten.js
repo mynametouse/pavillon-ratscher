@@ -924,6 +924,15 @@ export const GGEINR = (() => {
       return h ? { id: h.id, i: h.i } : null;
     },
     geist: () => (ST.geist && ST.geist.p ? Object.assign({}, ST.geist.p, { da: !!ST.geist.g }) : null),
+    // V20q: gg/gg_griff.js asks before it takes a planned thing in the Vogelblick – furnishing keeps the pointer when one of its things is
+    // armed, or while a building is furnished (roof off) and the pointer is on one of its things or on its floor
+    faengt(e) {
+      if (!an() || sicht() !== 'vogel' || P.mode !== 'orbit') return false;
+      if (armM()) return true;
+      if (!ST.id || !LIVE(ST.id)) return false;
+      const rc = strahl(e);
+      return !!dingUnter(rc) || !!boden(rc, ST.id);
+    },
     get id() {
       return ST.id;
     },

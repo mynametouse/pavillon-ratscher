@@ -232,6 +232,8 @@ export const GGINNEN = (() => {
     },
     gruppe: id => (ALL.get(id) ? ALL.get(id).group : null),
     lite,
+    // a copy of one of gbau/gb_innen.js's own things (the library's picture, tools/garten/bilder.py) – null for any other id
+    eigen: id => (GBINNEN.EIGEN.some(q => q.id === id) ? eigen(id) : null),
   };
 })();
 window.GGINNEN = GGINNEN;
