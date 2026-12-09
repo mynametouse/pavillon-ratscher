@@ -16,6 +16,27 @@ veröffentlicht.
 
 ## Stand
 
+- **9.12.2026, nachmittags: V20p–V20t „Garten gestalten“ (Falko 09:39: „bis 20R … in hoher Qualität …, ohne viele Hilfsagenten …
+  Pflanzen und Darstellungen wirklich realistisch … alles Bestehende in einem bestimmten Modus verschiebbar … auch wenn man neue
+  Gartenideen generiert“; Straßen-Chat session_01WqScFDtq8GSy4n7wU7foJx, ohne Hilfs-Agenten).** Nacheinander: **V20p** Varianten
+  und Alter (`stile` 2/3) mit den Möbelbildern (`bilder`); **V20q** Einrichten und Benutzen (`innen`); **V20r** Projektliste,
+  Jahres-Regler, Gartenplan zum Drucken (`listen`) und Sonnenkarte, Jahreszeit und Licht (`sonne`) – live bis 12:50; dann **V20s** und
+  **V20t** zusammen (V20s ging nicht einzeln live, Abschnitt „Nachrichten“ in `docs/PARALLEL.md`): **V20s** Pflanzen echt
+  (`feat/garten-pflanzen`: Beete, Hochbeet, Gewächshaus, Kübel und die Stauden des Planers mit den Bildern der Vegetationsvorlage –
+  `gbau/gb_karten.js` GBKARTEN –, Schnitthecke aus gezeichneten Hainbuchenblättern, Wildobst-Hecke aus Sträuchern der Vorlage über
+  `window.SITE_STRAEUCHER`, Rasen und Wiese der Vorlage über `window.SITE_KLASSE`, Rauch als Wolken) und den Bestand im Entwurf
+  verändern (`gbau/gb_bestand.js` GBBEST, `gg/gg_bestand.js` GGBEST: Gebäude von heute verschieben, drehen, abreißen, ersetzen; Bäume von
+  heute fällen – `garden/trees.js` BAUMREG; Ideen mit „Bestand darf weichen“); **V20t** das Kleine von heute (`feat/garten-heute`:
+  `garden/heute_reg.js` HEUTE – jedes kleine Ding von Falkos Fotos eine eigene Gruppe mit Kollision und Sitzplätzen, im Entwurf als
+  `best['h:' + key]`; Regal „Kleines von heute“ mit Bildern; Ideen räumen weg, was im Weg steht; dazu der Fehler aus V20q in
+  `gg/gg_nutzen.js` beim Wechseln zwischen Entwürfen behoben). Feature-Beschreibung
+  `docs/features/garten-bestand.md`, `docs/features/garten-pflanzen.md`.
+  - **Achtung beim Pushen eines `feat/*`-Zweigs:** ohne eigene `viz3/extra/<thema>/tests.txt` prüft der Feature-Lauf alle Themen (gut
+    200 Jobs, belegt die Test-Rechner); `feat/garten-pflanzen` und `feat/garten-heute` haben ihre.
+  - **Offen:** Falkos Eindruck am Laptop (Arbeitsplatz, Bestand verändern, Pflanzenbilder); Ideen fällen keine Bäume; die Sträucher und
+    Säume der Vegetationsvorlage im Garten sind keine einzelnen Dinge; Kleines von heute ist für den Berater kein Hindernis; Narzissenbild
+    außerhalb der Saison; Telefon-Layout.
+
 - **9.12.2026, 09:10: Pause auf Falkos Wunsch nach V20o („Bitte bringe noch Version 20 live und stoppe dann zunächst“; Straßen-Chat
   session_01WqScFDtq8GSy4n7wU7foJx).** Live: **V20n** (9.12. 02:25: Platz-Finder `zonen`; Ideen `ideen` mit sechs Themen, zehn ganzen
   Gärten und Wunsch in Worten über `KI.frage`; Maßstab und Quellenzeile unter der Bibliothek) und **V20o** (src fd4b02654, 09:05,
