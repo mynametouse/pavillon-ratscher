@@ -136,7 +136,12 @@ das Teil höchstens alle 120 ms neu (`GB3D.sync`; im Test 6 Neubauten für 1 m i
   und E). Bilder in `out/garten_masse/`: `*.jpg` ist das Bild mit der Überlagerung, auf der Seite zusammengesetzt (geht
   immer; die Schrift ist darin die des Rechners), `*.png` die ganze Seite, wo der Rechner ein Bildschirmfoto schafft.
 
-**Läufe:** Einheitentests grün (`tools/check.sh`, 446 Tests). **Actions, Lauf 47134888140 (3.12. 16:10, Stand `53bc1d50b`, mit
+**Kameraflug (V20m, 9.12.):** im gemeinsamen Lauf von V20m war `garten_masse:gg` einmal 8/9 – die Klicks für das Maßband kamen, während
+`GGANSICHT` noch in den Plan flog (0,7 s, unter dem Test von `GAME.step` getrieben): der erste Klick beendet den Flug, die Pixel waren
+aber mit der fliegenden Kamera gerechnet, der Punkt lag daneben (4,94 statt 4 m). Der Test wartet jetzt nach jedem Wechsel der Ansicht,
+bis `GGANSICHT.fliegt` falsch ist (`landen()`), und hält das in der Prüfung fest; gefangen hat nichts (die Klicks sind mit Alt).
+
+**Läufe:** Einheitentests grün (`tools/check.sh`). **Actions, Lauf 47134888140 (3.12. 16:10, Stand `53bc1d50b`, mit
 `src` V20l): alle grün – `masse+griffe+rasten` 19/19, `messen+kosten+ende` 11/11, `gg` 9/9**; im Vogelblick steht das Schild zur
 Grenze neben seiner Linie, die Linie zur Werkstatt hinter der Laube ist verdeckt (`gg_c_vogel.png`). Davor Lauf 47128277980 (15:35,
 Stand `05326bc42`):
