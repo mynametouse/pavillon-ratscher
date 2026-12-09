@@ -1,0 +1,3 @@
+# feat/garten-pflanzen (V20s): plants as pictures of the vegetation template, the buildings and trees of today changed in a draft
+garten_bestand
+gartenbau

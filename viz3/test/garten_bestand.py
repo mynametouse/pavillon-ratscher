@@ -255,9 +255,12 @@ with lib.browser() as b:
         E("GG.ansicht('vogel', { ganz: true })")
         steps(12)
         lib.shot(pg, OUT, 'd_idee')
+        # (the draft keeps a change cleaned up: { dx, dy, da, weg })
+        ib = {k: bool(v.get('weg')) for k, v in ((idee or {}).get('best') or {}).items()}
+        zb = {k: bool(v.get('weg')) for k, v in (z.get('best') or {}).items()}
         ck('„Bestand darf weichen“: the idea goes without one or two smaller buildings, says so, and its draft has them taken away',
-           idee and idee['best'] and 1 <= len(idee['best']) <= 2 and idee['text'].startswith('Ohne ') and z['ok'] and z['best'] == idee['best']
-           and z['weg'] == sorted(idee['best'].keys()), json.dumps([idee, z], ensure_ascii=False))
+           idee and 1 <= len(ib) <= 2 and idee['text'].startswith('Ohne ') and z['ok'] and zb == ib and all(ib.values())
+           and z['weg'] == sorted(ib.keys()), json.dumps([idee, z], ensure_ascii=False))
         # ---- after a reload the draft's change is there again
         E("GG.entwurf.zeige('A')")
         steps(4)
