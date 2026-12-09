@@ -6,7 +6,7 @@
 # „Zurück zu heute“); the tool off: nothing shown; „Beenden“: back to today, nothing left. Pictures (optional by design)
 # in out/garten_sonne/.
 #   PAV_LOCK_WAIT=3600 bash tools/browser_lock.sh python3 viz3/test/run.py --port 9080 --serve garten_sonne
-import sys, os, time, json
+import sys, os, time, json, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
@@ -46,6 +46,24 @@ with lib.browser() as b:
         steps(3); raf()
         lib.page_shot(pg, OUT, name)
 
+    def planbild(name):
+        """the plan as the eye sees it without a page screenshot (those time out on Actions): the 3D picture with the map's canvas
+        and the ring laid over it the way the page lays them – optional, never a check"""
+        try:
+            data = E("""(() => { GAME.shot(); const gl = document.querySelector('#stage canvas'), mp = document.querySelector('.gg-sonne-bild'),
+                a = gl.getBoundingClientRect(), k = gl.width / a.width, c = document.createElement('canvas'), x = c.getContext('2d');
+              c.width = gl.width; c.height = gl.height; x.drawImage(gl, 0, 0);
+              if (mp && mp.style.display !== 'none') { const b = (mp.offsetParent || mp.parentNode).getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(mp).transform);
+                x.setTransform(k, 0, 0, k, (b.left - a.left) * k, (b.top - a.top) * k); x.transform(m.a, m.b, m.c, m.d, m.e, m.f); x.imageSmoothingEnabled = true; x.drawImage(mp, 0, 0); x.setTransform(1, 0, 0, 1, 0, 0); }
+              const z = GGSONNE.zustand(), q = z.punkt && GGSONNE.schirm(z.punkt.x, z.punkt.y);
+              if (q) { x.lineWidth = 2.5 * k; x.strokeStyle = '#1d1d1b'; x.beginPath(); x.arc((q[0] - a.left) * k, (q[1] - a.top) * k, 7 * k, 0, 7); x.stroke();
+                x.font = (13 * k) + 'px sans-serif'; x.fillStyle = '#1d1d1b'; x.fillText(z.satz, (q[0] - a.left + 12) * k, (q[1] - a.top + 4) * k); }
+              return c.toDataURL('image/jpeg', 0.86); })()""")
+            open(os.path.join(OUT, name + '.jpg'), 'wb').write(base64.b64decode(data.split(',')[1]))
+            print('shot', name, flush=True)
+        except Exception as e:
+            print('note no picture', name, repr(e)[:160], flush=True)
+
     def box(sel):
         return J(f"(() => {{ const e = document.querySelector('{sel}'); if (!e || e.hidden || getComputedStyle(e).display === 'none') return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }})()")
 
@@ -71,6 +89,9 @@ with lib.browser() as b:
         return J(f"(() => {{ const P = GAME.P, st = document.getElementById('stage'), H = st.clientHeight, W = st.clientWidth, m = P.th / H, r = st.getBoundingClientRect(); return [r.left + W / 2 + ({x} - P.tx) / m, r.top + H / 2 - ({y} - P.ty) / m]; }})()")
 
     meet = lambda a, c: a and c and not (a[2] <= c[0] or c[2] <= a[0] or a[3] <= c[1] or c[3] <= a[1])
+    # a view is there when the camera's flight to it is over (gg/gg_ansicht.js: until then the camera is between two views)
+    RUHE = "!(window.GGANSICHT && GGANSICHT.fliegt)"
+    PLAN_DA = "GG.ansichtNow() === 'plan' && GAME.P.mode === 'top' && " + RUHE
 
     try:
         lib.boot(pg, port, '?modus=garten&gg=1')
@@ -81,7 +102,7 @@ with lib.browser() as b:
         # the frame may open in the Vogelblick: the plan by the lever
         if E("GG.ansichtNow()") != 'plan':
             klick('#gghebel [data-v=plan]')
-            warte("GG.ansichtNow() === 'plan' && GAME.P.mode === 'top'", 60)
+        warte(PLAN_DA, 80)
         settle(4)
         w = J("(() => { const b = document.querySelector('#ggwerk [data-w=sonne]'); const z = GGSONNE.zustand(); return { on: GG.on, view: GG.ansichtNow(), b: !!b, text: b ? b.textContent : '', pressed: b ? b.getAttribute('aria-pressed') : null, an: z.an, rech: z.stat.rechnungen, bild: document.querySelectorAll('.gg-sonne-bild').length, pan: document.querySelectorAll('.gg-sonne-pan').length }; })()")
         ck('the frame is on (plan); the tool „Sonnenkarte“ sits in its row, off; nothing worked out, nothing drawn',
@@ -116,7 +137,8 @@ with lib.browser() as b:
         # the budget: the whole plot and a day in ≤ 300 ms (the best of the runs so far – the first one also warms the page up, and
         # this machine is shared)
         ck('worked out within the budget (≤ 300 ms for the whole plot and a day)', 0 < zd['stat']['bestMs'] <= 300, json.dumps(zd['stat']))
-        page_shot('a_plan_dezember')
+        planbild('a_plan_dezember')
+        page_shot('a_plan_dezember_seite')
 
         # ---- a click in the plan at an open place (the sunniest cell with sunny neighbours in the middle of the plot)
         klick('#ggsonne [data-sonne-monat="3"]')
@@ -126,10 +148,10 @@ with lib.browser() as b:
             for (let dj = -2; dj <= 2 && ok; dj++) for (let di = -2; di <= 2 && ok; di++) { const c = (j + dj) * K.nx + i + di; if (K.innen[c] !== 1) ok = false; else s += K.h[c]; }
             const x = K.x0 + (i + 0.5) * K.st, y = K.y0 + (j + 0.5) * K.st; if (ok && y > -36 && y < -12) L.push([s, x, y]); }
           L.sort((a, b) => b[0] - a[0]);
-          for (const [s, x, y] of L) { const sx = r.left + W / 2 + (x - P.tx) / m, sy = r.top + H / 2 - (y - P.ty) / m, e = document.elementFromPoint(sx, sy);
+          for (const [s, x, y] of L) { const q = GGSONNE.schirm(x, y), sx = q ? q[0] : r.left + W / 2 + (x - P.tx) / m, sy = q ? q[1] : r.top + H / 2 - (y - P.ty) / m, e = document.elementFromPoint(sx, sy);
             if (e && (e === st || st.contains(e)) && sx > 340 && sy > 340 && sy < H - 130) return [x, y]; }
           return L.length ? [L[0][1], L[0][2]] : null; })()""")
-        p = px(g[0], g[1])
+        p = J(f"GGSONNE.schirm({g[0]}, {g[1]})") or px(g[0], g[1])
         hit = E(f"(() => {{ const e = document.elementFromPoint({p[0]}, {p[1]}); return e ? (e.id || e.className || e.tagName) + '' : ''; }})()")
         print('place', g, 'screen', p, 'element', hit, flush=True)
         pg.mouse.move(p[0], p[1]); steps(1)
@@ -142,7 +164,7 @@ with lib.browser() as b:
            z['satz'].startswith('Hier ') and 'am 21. März' in z['satz'] and '(' in z['satz'] and satz == z['satz'] and ring == 1
            and z['punkt'] and abs(z['punkt']['x'] - g[0]) < 0.6 and abs(z['punkt']['y'] - g[1]) < 0.6 and abs(z['punkt']['h'] - wert) < 0.75,
            json.dumps([g, z['satz'], z['punkt'], wert, ring], ensure_ascii=False))
-        page_shot('b_plan_klick')
+        planbild('b_plan_klick')
 
         # ---- a planned sauna 2.5 m south of the place: the place loses its sun; moved 15 m north of it: it comes back (no button pressed)
         h0 = z['punkt']['h']
@@ -178,19 +200,19 @@ with lib.browser() as b:
            isinstance(ix, (int, float)) and ix >= 0 and y20['jahre'] == 20 and y20['punkt']['h'] < y0 - 1
            and E("document.querySelector('#ggsonne [data-sonne-jahre=\"20\"]').getAttribute('aria-pressed')") == 'true',
            json.dumps([pid, ix, y0, y20['punkt'], h0], ensure_ascii=False))
-        page_shot('c_plan_20_jahre')
+        planbild('c_plan_20_jahre')
         klick('#ggsonne [data-sonne-jahre="0"]')
 
         # ---- the Vogelblick: one mesh on the terrain, the plan's picture hidden, the panel still there
         klick('#gghebel [data-v=vogel]'); settle(6)
-        warte("GGSONNE.zustand().netz", 30)
+        warte("GGSONNE.zustand().netz && " + RUHE, 80)
         zv = Z()
         ck('Vogelblick: the map lies on the terrain as one mesh, the plan’s picture is hidden, the panel stays',
            zv['netz'] and not zv['bild'] and zv['panel'] and zv['stat']['tris'] > 500, json.dumps([zv['netz'], zv['bild'], zv['panel'], zv['stat']]))
         lib.shot(pg, OUT, 'd_vogel')
         page_shot('d_vogel_seite')
         klick('#gghebel [data-v=plan]'); settle(6)
-        warte("GGSONNE.zustand().bild", 30)
+        warte("GGSONNE.zustand().bild && " + PLAN_DA, 80)
         ck('back in the plan: the picture again, no mesh', Z()['bild'] and not Z()['netz'])
 
         # ---- season and evening at one click: the button in the bar, its menu; Winter, Abend (dark: said in the hint), Sommer, back
@@ -245,7 +267,8 @@ with lib.browser() as b:
         E("GGSONNE.jahreszeit('winter')"); settle()
         E("document.querySelector('#ggtop [data-gg=ende]').click()"); settle(6)
         nach = J("({ t: CLOCK.t, e: DN.e0 })")
-        ck('„Beenden“ with a season set: back to today', nach == vor, json.dumps([vor, nach]))
+        # (after „Beenden“ the game walks again and its clock runs on a little)
+        ck('„Beenden“ with a season set: back to today', nach['e'] == vor['e'] and abs(nach['t'] - vor['t']) < 2, json.dumps([vor, nach]))
         st = J("""(() => { let mesh = 0; GAME.scene.traverse(o => { if (o.name === 'gg-sonne') mesh++; });
           return { gg: !!GG.on, an: GGSONNE.an, bild: document.querySelectorAll('.gg-sonne-bild').length, pan: document.querySelectorAll('.gg-sonne-pan').length, menu: document.querySelectorAll('.gg-sonne-zeit').length, mesh }; })()""")
         ck('„Beenden“: the mode ends, nothing of the sun map is left', st == {'gg': False, 'an': False, 'bild': 0, 'pan': 0, 'menu': 0, 'mesh': 0}, json.dumps(st))

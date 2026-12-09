@@ -61,6 +61,7 @@ export const GGSONNE = (() => {
     pan: null,
     panKey: '',
     pkt: null, // the place clicked: GPSONNE.punkt + satz
+    pr: null, // the plan's projection as its overlay last drew (site point → pixels of the picture)
     down: null,
     hoert: false,
     stat: { rechnungen: 0, ms: 0, kartenMs: 0, bestMs: 0, bildMs: 0, netzMs: 0, tris: 0 },
@@ -191,7 +192,7 @@ export const GGSONNE = (() => {
     if (!K) return;
     const t0 = jetzt();
     leinwand(K.nx, K.ny);
-    const B = GPSONNE.bild(K, { alpha: 0.62 });
+    const B = GPSONNE.bild(K);
     U.ctx.putImageData(new ImageData(B.data, B.w, B.h), 0, 0);
     U.gemalt = true;
     if (U.tex) U.tex.needsUpdate = true;
@@ -236,6 +237,7 @@ export const GGSONNE = (() => {
         a[1],
       ];
     if (!m.every(Number.isFinite)) return '';
+    U.pr = pr;
     c.style.display = 'block';
     c.style.transform = 'matrix(' + m.map(v => v.toFixed(4)).join(',') + ')';
     const p = U.pkt;
@@ -307,6 +309,8 @@ export const GGSONNE = (() => {
       U.mat = new THREE.MeshBasicMaterial({
         map: U.tex,
         transparent: true,
+        // unlit over the lit ground it looks stronger than in the plan: softer
+        opacity: 0.62,
         depthWrite: false,
         polygonOffset: true,
         polygonOffsetFactor: -3,
@@ -806,6 +810,14 @@ export const GGSONNE = (() => {
       return U.K;
     },
     wert: (x, y) => (U.K ? GPSONNE.wert(U.K, x, y) : null),
+    // where a site point is on the screen (client pixels) – the plan's own projection, as the overlay last drew it (tests)
+    schirm(x, y) {
+      const host = U.cv && (U.cv.offsetParent || U.cv.parentNode);
+      if (!U.pr || !host || P.mode !== 'top') return null;
+      const q = U.pr(x, y, HOCH),
+        r = host.getBoundingClientRect();
+      return q && q.every(Number.isFinite) ? [r.left + q[0], r.top + q[1]] : null;
+    },
     jahreszeit,
     tageszeit,
     heute,

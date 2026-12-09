@@ -452,7 +452,7 @@ export const GPSONNE = (() => {
   }
   // a pixel per cell, row 0 the north edge (as a picture is drawn); the margin fades out
   function bild(K, o = {}) {
-    const a = o.alpha === undefined ? 0.62 : o.alpha,
+    const a = o.alpha === undefined ? 0.55 : o.alpha,
       w = K.nx,
       hgt = K.ny,
       data = new Uint8ClampedArray(w * hgt * 4);
@@ -466,7 +466,7 @@ export const GPSONNE = (() => {
         data[q] = col[0];
         data[q + 1] = col[1];
         data[q + 2] = col[2];
-        data[q + 3] = Math.round(255 * a * (v === 1 ? 1 : 0.45));
+        data[q + 3] = Math.round(255 * a * (v === 1 ? 1 : 0.35));
       }
     return { data, w, h: hgt };
   }
