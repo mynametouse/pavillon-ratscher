@@ -139,7 +139,9 @@ with lib.browser() as b:
         E("GBAU.recheck()")
         E(f"GBAU.select({hb})")
         steps(3)
-        st = J(f"""(() => {{ const W = GBAU.warnings, i = GB3D.info({hb}), z = GB3D.info({bz}); return {{ tris: i.tris, ztris: z.tris, first: i.facts.first,
+        # (garten-pflanzen, V20s: the raised bed's plants are pictures of the bed atlas – fewer triangles than the balls they replaced)
+        st = J(f"""(() => {{ const W = GBAU.warnings, i = GB3D.info({hb}), z = GB3D.info({bz}); let karten = 0;
+          GB3D.LIVE.get({hb}).group.traverse(o => {{ if (o.isMesh && o.material && o.material.name === 'pflanzen-karten') karten++; }}); return {{ tris: i.tris, ztris: z.tris, first: i.facts.first, karten, bereit: GBKARTEN.bereit,
           klein: document.querySelectorAll('#topsvg .gb-f.klein').length, roofs: document.querySelectorAll('#topsvg .gb-roof').length, n: GBAU.state.items.length,
           dach: !!document.querySelector('#gbau [data-set=dach]'), tuer: !!document.querySelector('#gbau [data-set=tuer]'), h: !!document.querySelector('#gbau [data-num=h]'),
           name: (document.querySelector('#gbau .gb-selh b') || {{}}).textContent, cards: document.querySelectorAll('#gbau .gb-card').length,
@@ -147,7 +149,7 @@ with lib.browser() as b:
           permit: W.filter(w => w.k === 'aussenbereich').map(w => w.text)[0] }}; }})()""")
         txt = E("GBAU.listText()")
         ck('small things: a raised bed and a hot tub stand in the garden, drawn without a roof line, with size options only, their own advice and list rows; they need no permit',
-           st['tris'] > 300 and st['ztris'] > 300 and st['klein'] == 2 and st['roofs'] == st['n'] - 2 and not st['dach'] and not st['tuer'] and st['h'] and st['name'] == 'Hochbeet'
+           st['tris'] > 150 and (st['karten'] >= 1 or not st['bereit']) and st['ztris'] > 300 and st['klein'] == 2 and st['roofs'] == st['n'] - 2 and not st['dach'] and not st['tuer'] and st['h'] and st['name'] == 'Hochbeet'
            and st['beet'] == 'gut' and st['zuber'] and 'die 2 geplanten' in (st['permit'] or '') and 'Lärchenbohlen' in txt and 'Badefass' in txt, json.dumps(st, ensure_ascii=False))
         page_shot('i_hochbeet')
         E(f"GBAU.select({bz}); GBAU.view('3d')")
