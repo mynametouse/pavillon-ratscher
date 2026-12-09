@@ -185,7 +185,7 @@ with lib.browser() as b:
         steps(10)
         rp = J("""(() => { const it = GBAU.state.items[GBAU.state.items.length - 1]; return { n: GBAU.state.items.length, it: { typ: it.typ, x: it.x, y: it.y, az: it.az, w: it.o.w, d: it.o.d }, weg: !!BUILD.holzhaus.weg, sel: GG.sel }; })()""")
         lib.shot(pg, OUT, 'c2_blockhaus')
-        ck('„Ersetzen …“: a list of types; the log house stands in the wooden house's middle and direction, in its size as far as the type allows; the wooden house is gone; the new one chosen',
+        ck("„Ersetzen …“: a list of types; the log house stands in the wooden house's middle and direction, in its size as far as the type allows; the wooden house is gone; the new one chosen",
            'blockhaus' in typen and len(typen) >= 10 and rp['n'] == n0 + 1 and rp['it']['typ'] == 'blockhaus' and rp['weg'] and abs(rp['it']['x'] - U['x']) < 0.15 and abs(rp['it']['y'] - U['y']) < 0.15
            and min(abs(((rp['it']['az'] - U['az']) % 180 + 180) % 180), 180 - abs(((rp['it']['az'] - U['az']) % 180 + 180) % 180)) in (0, 90) and rp['sel']['art'] == 'bau',
            json.dumps([U, rp, typen[:4]]))
@@ -194,6 +194,26 @@ with lib.browser() as b:
         ck('one undo takes both back: no log house, the wooden house stands', J("({ n: GBAU.state.items.length, weg: !!BUILD.holzhaus.weg })") == {'n': n0, 'weg': False})
         E("GG.verlauf.vor()")
         steps(6)
+        # ---- a tree of today felled, one undo, felled again
+        T = J("GGBEST.baeume().map(b => ({ idx: b.idx, h: b.h, r: b.r, x: b.x, y: b.y }))")
+        t = sorted(T, key=lambda q: -q['h'])[0]
+        nt0 = E("GPLAN.site().trees.length")
+        E(f"GG.waehle('baum', {t['idx']})")
+        steps(3)
+        sec3 = J("""(() => { const s = document.querySelector('#ggeig section[data-teil="baum-heute"]'); return s ? [...s.querySelectorAll('[data-gbaum]')].map(b => b.dataset.gbaum) : null; })()""")
+        click('#ggeig [data-gbaum="weg"]')
+        steps(4)
+        TB = f"""(() => {{ const R = BAUMREG.get({t['idx']}), m = new THREE.Matrix4(); return {{ zero: R.inst.length > 0 && R.inst.every(([im, i]) => {{ im.getMatrixAt(i, m); return Math.abs(m.determinant()) < 1e-9; }}),
+          col: R.col == null || GAME.COL[R.col][7] >= 1e8, n: GPLAN.site().trees.length, best: GBAU.state.best.baeume || [] }}; }})()"""
+        tb = J(TB)
+        ck("a tree of today chosen (the shelf lists the garden's trees): „Fällen“ – no crown, no trunk, not in the site; the draft has it",
+           len(T) >= 3 and sec3 == ['weg'] and tb['zero'] and tb['col'] and tb['n'] == nt0 - 1 and tb['best'] == [t['idx']], json.dumps([len(T), sec3, tb, nt0]))
+        E("GG.verlauf.zurueck()")
+        steps(3)
+        tb2 = J(TB)
+        ck('one undo: the tree stands again', not tb2['zero'] and tb2['n'] == nt0 and tb2['best'] == [], json.dumps(tb2))
+        E("GG.verlauf.vor()")
+        steps(3)
         # ---- the draft's alone: another draft, „Vorher“, saving, the plan of the site
         best = J("GBAU.state.best")
         E("GG.entwurf.zeige('B')")
@@ -202,7 +222,7 @@ with lib.browser() as b:
         E("GG.entwurf.zeige('A')")
         steps(6)
         a2 = J("({ best: GBAU.state.best, weg: GBBEST.KEYS.filter(k => BUILD[k] && BUILD[k].weg).sort() })")
-        ck('the change is the draft's: draft B shows the garden of today, back in A it is there again',
+        ck("the change is the draft's: draft B shows the garden of today, back in A it is there again",
            b1['best'] == {} and b1['weg'] == [] and b1['dx'] == gh0['dx'] and a2['best'] == best and a2['weg'] == ['carport', 'holzhaus'], json.dumps([b1, a2, best]))
         E("GGANSICHT.vorher(true)")
         steps(3)
@@ -236,7 +256,7 @@ with lib.browser() as b:
         E(HELP)
         steps(6)
         r1 = J("({ best: GBAU.state.best, weg: GBBEST.KEYS.filter(k => BUILD[k] && BUILD[k].weg).sort(), dx: BUILD.greenhouse.dx, site: localStorage.getItem('pav-site') })")
-        ck('after a reload the draft's change is there again – outside the mode too; the plan of the site unchanged',
+        ck("after a reload the draft's change is there again – outside the mode too; the plan of the site unchanged",
            r1['best'] == best and r1['weg'] == ['carport', 'holzhaus'] and r1['site'] == site0, json.dumps(r1))
         progs1 = E("(GAME.R.info.programs || []).length")
         print('programs', progs0, '->', progs1, flush=True)

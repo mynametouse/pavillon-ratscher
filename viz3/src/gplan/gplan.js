@@ -163,6 +163,7 @@ export const GPLAN = (() => {
         ':' +
         Object.keys(BLD)
           .map(b => (BUILD[b] ? BUILD[b].dx + ',' + BUILD[b].dy + ',' + BUILD[b].da + (BUILD[b].weg ? 'w' : '') : ''))
+          .concat(window.GBBEST ? ['b' + GBBEST.baeume.join(',')] : [])
           .join('|');
     if (siteC && k === siteK) return siteC;
     siteK = k;
@@ -193,7 +194,9 @@ export const GPLAN = (() => {
       wet: 6,
       // a tree of today that goes with a construction phase (site.js [5], garden/trees.js) casts no shade from that phase on
       trees: S0.trees.filter(
-        t =>
+        (t, i) =>
+          // garten-bestand: a tree felled in the draft (gbau/gb_bestand.js) is not there
+          !(window.GBBEST && GBBEST.baumWeg(i)) &&
           (t[5] == null || (window.PHASE | 0) < t[5]) &&
           (GPRULES.inPoly(t[0], t[1], S0.garden) || GPRULES.edgeDist(t[0], t[1], S0.garden) < 8)
       ),

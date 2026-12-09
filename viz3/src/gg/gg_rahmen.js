@@ -760,9 +760,12 @@ export const GG = (() => {
     tap(e, gp) {
       if (!G.on) return false;
       const S = safe(() => (GPLAN.site ? GPLAN.site() : null), null),
-        b = S && S.buildings.find(q => GPLAN.RULES.inPoly(gp[0], gp[1], q.foot));
+        b = S && S.buildings.find(q => GPLAN.RULES.inPoly(gp[0], gp[1], q.foot)),
+        // garten-bestand: a tree of today – its trunk within reach (gg/gg_bestand.js)
+        t = !b && window.GGBEST ? window.GGBEST.baumBei(gp[0], gp[1]) : null;
       if (b) waehle(b.key === 'pavillon' ? 'pavillon' : 'bestand', b.key);
-      else if (G.sel && (G.sel.art === 'bestand' || G.sel.art === 'pavillon')) waehle(null);
+      else if (t != null) waehle('baum', t);
+      else if (G.sel && (G.sel.art === 'bestand' || G.sel.art === 'pavillon' || G.sel.art === 'baum')) waehle(null);
       return true;
     },
   };

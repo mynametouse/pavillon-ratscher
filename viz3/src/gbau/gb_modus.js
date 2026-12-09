@@ -51,11 +51,15 @@ export const GBAU = (() => {
   // a draft's changes to the buildings of today, cleaned up: only known buildings, only real changes
   function bestOf(b) {
     const out = {};
-    if (b && typeof b === 'object' && !Array.isArray(b))
+    if (b && typeof b === 'object' && !Array.isArray(b)) {
       for (const k of GBBEST.KEYS) {
         const c = GBBEST.norm(b[k]);
         if (c) out[k] = c;
       }
+      // trees of today felled in the draft (their index in the site's list)
+      const L = GBBEST.baeumeOf(b.baeume);
+      if (L.length) out.baeume = L;
+    }
     return out;
   }
   const bestN = b => Object.keys(b || {}).length;
@@ -424,11 +428,27 @@ export const GBAU = (() => {
     const L = key && typeof key === 'object' ? key : { [key]: c },
       neu = Object.assign({}, ST.best);
     for (const [k, v] of Object.entries(L)) {
+      if (k === 'baeume') {
+        neu.baeume = v;
+        continue;
+      }
       if (!GBBEST.KEYS.includes(k)) continue;
       const n = GBBEST.norm(v);
       if (n) neu[k] = n;
       else delete neu[k];
     }
+    if (JSON.stringify(bestOf(neu)) === JSON.stringify(ST.best)) return false;
+    snap();
+    ST.best = bestOf(neu);
+    changed();
+    return true;
+  }
+  // garten-bestand: a tree of today felled in this draft (weg) or standing again – one step of „Rückgängig“
+  function baum(idx, weg) {
+    const L = new Set(ST.best.baeume || []);
+    if (weg) L.add(idx);
+    else L.delete(idx);
+    const neu = Object.assign({}, ST.best, { baeume: [...L] });
     if (JSON.stringify(bestOf(neu)) === JSON.stringify(ST.best)) return false;
     snap();
     ST.best = bestOf(neu);
@@ -1713,6 +1733,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     draftUsed,
     draftClear,
     bestand,
+    baum,
     ALLE,
     zoomTo,
     onClick: e => onClick(e),

@@ -271,6 +271,18 @@ import { GBLISTE } from '../gbau/gb_liste.js';
             text: GBBEST.name(k) + ' – in diesem Entwurf abgerissen; gewählt lässt es sich wieder aufbauen.',
             klick: () => GG.waehle('bestand', k),
           });
+      // garten-bestand: the trees of today in the garden – chosen, one can be felled in the draft
+      for (const b of window.GGBEST ? GGBEST.baeume() : [])
+        out.push({
+          id: 'baum' + b.idx,
+          sel: ['baum', b.idx],
+          name: b.name,
+          bild: `<svg viewBox="0 0 64 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7"><circle cx="32" cy="17" r="12"${b.weg ? ' stroke-dasharray="3 3"' : ''}/><path d="M32 29v12M26 41h12"/></svg>`,
+          zeile: b.weg ? 'im Entwurf gefällt' : 'etwa ' + Math.round(b.h) + ' m hoch',
+          text: b.name + ' von heute – im Entwurf fällen.',
+          gruppe: 'Bäume von heute',
+          klick: () => GG.waehle('baum', b.idx),
+        });
       return out;
     },
   });

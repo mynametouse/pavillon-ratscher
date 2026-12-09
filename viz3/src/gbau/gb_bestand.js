@@ -26,7 +26,10 @@
 //   GBBEST.norm(c)                    a change cleaned up, or null for none
 //   GBBEST.zurueck()                  every change taken back – returns them for setze (world/siteplan.js around loading its plan)
 //   GBBEST.vorher(on)                 „Vorher“ of the workplace: the buildings of today as they are, until vorher(false)
+//   best.baeume = [idx …]             trees of today felled (their index in the site's list, garden/trees.js BAUMREG): hidden, no trunk
+//   GBBEST.baum(idx)                  { idx, x, y, r, h, name, weg } of a tree of today, or null   GBBEST.baumWeg(idx)   GBBEST.baeume
 // Events: gbbest:geaendert { keys } after a change was applied.
+import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { BUILD, bldRects, bldSet, COL, DOORS, inRect, WALK } from '../core/geo.js';
@@ -136,6 +139,70 @@ export const GBBEST = (() => {
     for (const d of B.descs) d.b.weg = aus;
     return true;
   }
+  // ---------------- the trees of today (garden/trees.js BAUMREG, by their index in the site's list): felled in a draft ----------------
+  // A felled tree: its instances (bark, crown, every level) get an empty matrix – the one before is kept –, its trunk's collider is off.
+  const FELL = new Set(),
+    MATR = new Map(),
+    LEER = new THREE.Matrix4().makeScale(0, 0, 0),
+    M4 = new THREE.Matrix4();
+  const mk = (im, i) => im.uuid + ':' + i;
+  function baumSetzen(idx, weg) {
+    const R = window.BAUMREG && window.BAUMREG.get(idx);
+    if (!R || weg === FELL.has(idx)) return false;
+    if (weg) FELL.add(idx);
+    else FELL.delete(idx);
+    for (const [im, i] of R.inst) {
+      const k = mk(im, i);
+      if (weg && !MATR.has(k)) {
+        im.getMatrixAt(i, M4);
+        MATR.set(k, M4.clone());
+        im.setMatrixAt(i, LEER);
+      } else if (!weg && MATR.has(k)) {
+        im.setMatrixAt(i, MATR.get(k));
+        MATR.delete(k);
+      }
+      im.instanceMatrix.needsUpdate = true;
+    }
+    if (R.col != null && COL[R.col]) sperre(COL[R.col], 7, weg);
+    return true;
+  }
+  // a tree's instances that came later (a model tree loads after the draft was laid on)
+  function baeumeNach() {
+    for (const idx of FELL) {
+      const R = window.BAUMREG && window.BAUMREG.get(idx);
+      if (!R) continue;
+      for (const [im, i] of R.inst)
+        if (!MATR.has(mk(im, i))) {
+          im.getMatrixAt(i, M4);
+          MATR.set(mk(im, i), M4.clone());
+          im.setMatrixAt(i, LEER);
+          im.instanceMatrix.needsUpdate = true;
+          markDirty(true);
+        }
+    }
+  }
+  // a list of felled trees cleaned up: known ones, each once, in order
+  const baeumeOf = L =>
+    Array.isArray(L)
+      ? [...new Set(L.filter(i => Number.isInteger(i) && i >= 0 && window.BAUMREG && window.BAUMREG.has(i)))].sort(
+          (a, b) => a - b
+        )
+      : [];
+  // what a tree of today is called (site.js: [x, y, crown radius, height, kind])
+  const BAUMNAME = { alder: 'Erle', cherry: 'Kirschbaum', apple: 'Apfelbaum', willow: 'Weide', tree: 'Laubbaum' };
+  function baum(idx) {
+    const t = window.SITE && window.SITE.trees && window.SITE.trees[idx];
+    if (!t || !(window.BAUMREG && window.BAUMREG.has(idx))) return null;
+    return {
+      idx,
+      x: t[0],
+      y: t[1],
+      r: t[2],
+      h: t[3],
+      name: BAUMNAME[t[4]] || (t[3] > 12 ? 'Großer Baum' : 'Baum'),
+      weg: FELL.has(idx),
+    };
+  }
   // a phase change shows again what has a phase (game/walkable.js applyVisibility): what is taken away stays hidden
   function nachPhase() {
     for (const k of KEYS) {
@@ -154,6 +221,7 @@ export const GBBEST = (() => {
     acc += dt;
     if (acc < 0.5) return;
     acc = 0;
+    if (FELL.size) baeumeNach();
     for (const k of KEYS) {
       const B = BUILD[k];
       if (!B || !B.weg) continue;
@@ -199,6 +267,12 @@ export const GBBEST = (() => {
       }
       keys.push(k);
     }
+    // the trees: felled what the draft fells, the others stand
+    const soll = new Set(baeumeOf(want.baeume));
+    let bm = false;
+    for (const idx of [...FELL]) if (!soll.has(idx)) bm = baumSetzen(idx, false) || bm;
+    for (const idx of soll) if (!FELL.has(idx)) bm = baumSetzen(idx, true) || bm;
+    if (bm) keys.push('baeume');
     if (o.leicht) {
       if (keys.length) {
         S.offen = true;
@@ -216,6 +290,8 @@ export const GBBEST = (() => {
     KERN.emit('gbbest:geaendert', { keys });
     return true;
   }
+  // the trees of the site that stand (gplan/gplan.js site() leaves the felled ones out)
+  const baumWeg = idx => FELL.has(idx);
   const inWeg = (x, y, pad = 0.15) => {
     for (const k in AKT) {
       if (!AKT[k].weg || !BUILD[k]) continue;
@@ -256,6 +332,12 @@ export const GBBEST = (() => {
     S,
     zurueck,
     vorher,
+    baum,
+    baumWeg,
+    baeumeOf,
+    get baeume() {
+      return [...FELL].sort((a, b) => a - b);
+    },
     name: k => NAMEN[k] || (BUILD[k] && BUILD[k].short) || k,
     wegOk: k => WEG_OK.has(k),
     setze,

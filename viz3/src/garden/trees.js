@@ -183,29 +183,40 @@ export const TREEG = new THREE.Group();
 TREEG.userData.noMerge = true;
 scene.add(TREEG);
 window.TREEG = TREEG; // trees within 55 m: hidden in the plan view on request
+// garten-bestand (V20s): the trees of today (S0.trees by index) – the instances that draw each and its trunk's collider, so that a
+// draft of the garden mode can fell one (gbau/gb_bestand.js): idx → { inst: [[InstancedMesh, i] …], col: index in COL | null }
+export const BAUMREG = new Map();
+window.BAUMREG = BAUMREG;
+const baumReg = idx => {
+  if (idx == null) return null;
+  if (!BAUMREG.has(idx)) BAUMREG.set(idx, { inst: [], col: null });
+  return BAUMREG.get(idx);
+};
 const GLBT = { fir: [], smalltree: [] };
 // phEnd: the tree is there until that construction phase only (a tree of today where the plan builds) – own group, collider until then
-function addTreeInst(kind, x, y, h, r, phEnd) {
+// idx: the index of a tree of today in S0.trees (garten-bestand: BAUMREG)
+function addTreeInst(kind, x, y, h, r, phEnd, idx) {
+  const reg = baumReg(idx);
   if (phEnd != null && TREES[kind]) {
-    TREES[kind].items.push([x, y, h, r, phEnd]);
-    treeTrunks.push([x, y, Math.min(0.28, 0.06 + h * 0.012), phEnd]);
+    TREES[kind].items.push([x, y, h, r, phEnd, idx]);
+    treeTrunks.push([x, y, Math.min(0.28, 0.06 + h * 0.012), phEnd, idx]);
     return;
   }
   if (kind === 'pine' && MODELS.fir) {
-    GLBT.fir.push({ x, y, s: (h / 14.08) * rr(0.95, 1.05) });
-    treeTrunks.push([x, y, 0.2]);
+    GLBT.fir.push({ x, y, s: (h / 14.08) * rr(0.95, 1.05), inst: reg && reg.inst });
+    treeTrunks.push([x, y, 0.2, undefined, idx]);
     return;
   }
   if (kind === 'apple' && MODELS.smalltree) {
     const s = Math.min(h / 3.4, 1.9) * rr(0.9, 1.05);
-    GLBT.smalltree.push({ x, y, s: [s * rr(0.9, 1.1), s, s * rr(0.9, 1.1)] });
-    treeTrunks.push([x, y, 0.16]);
+    GLBT.smalltree.push({ x, y, s: [s * rr(0.9, 1.1), s, s * rr(0.9, 1.1)], inst: reg && reg.inst });
+    treeTrunks.push([x, y, 0.16, undefined, idx]);
     return;
   }
   const K = TREES[kind];
   if (!K) return;
-  K.items.push([x, y, h, r]);
-  treeTrunks.push([x, y, Math.min(0.28, 0.06 + h * 0.012)]);
+  K.items.push([x, y, h, r, undefined, idx]);
+  treeTrunks.push([x, y, Math.min(0.28, 0.06 + h * 0.012), undefined, idx]);
 }
 // distant trees: a third of the leaf cards, each card enlarged (same crown density from afar, a third of the triangles)
 export function thinCards(geo, keep, grow) {
@@ -270,7 +281,9 @@ function flushTreeInst() {
       const parent = grp[0].a[4] != null ? phaseGroup(grp[0].a[4]) : isFar ? scene : TREEG;
       const ib = new THREE.InstancedMesh(isFar ? K.bgMid : K.bg, K.bark, grp.length),
         il = new THREE.InstancedMesh(isFar ? K.lgFar : K.lg, K.leaf, grp.length);
-      grp.forEach(({ a: [x, y, h, r] }, i) => {
+      grp.forEach(({ a }, i) => {
+        const [x, y, h, r] = a;
+        if (a[5] != null && BAUMREG.has(a[5])) BAUMREG.get(a[5]).inst.push([ib, i]); // garten-bestand
         const sy = h / K.H,
           sx = THREE.MathUtils.clamp(r / K.R, sy * 0.75, sy * 1.3);
         q.setFromAxisAngle(up, rnd() * 6.283);
@@ -307,8 +320,10 @@ function flushTreeInst() {
       }
     }
   }
-  for (const [x, y, rad, ph] of treeTrunks)
+  for (const [x, y, rad, ph, idx] of treeTrunks) {
+    if (idx != null && BAUMREG.has(idx)) BAUMREG.get(idx).col = COL.length; // garten-bestand
     COL.push([x - rad, x + rad, y - rad, y + rad, 0, 4, 'tree', ph != null ? 0 : undefined, ph]);
+  }
   // V17g: the glTF fir and apple trees thin their twigs and leaves beyond 30 / 40 m, the apples draw no boughs beyond 45 m (inside the crown)
   if (GLBT.fir.length)
     instanceVariants('fir', GLBT.fir, {
@@ -469,14 +484,14 @@ function buildTrees() {
     // a trunk in a footprint: the tree would grow through the roof – not tested for a tree of today that stands where the plan builds
     // (t[5]: its last phase; it goes with that phase, and the buildings it stands beside today are not in the way)
     if (t[5] == null && inBuilding(x, y, 0.8)) return;
-    if (KIND_OF[t[4]]) return addTreeInst(KIND_OF[t[4]], x, y, h, r, t[5]);
+    if (KIND_OF[t[4]]) return addTreeInst(KIND_OF[t[4]], x, y, h, r, t[5], i);
     let kind = 'ash';
     if (r >= 4.5) kind = 'oakA';
     else if (h <= 8.0) kind = 'apple';
     else if (r < 2.4 && h > 10.5) kind = i % 2 ? 'pine' : 'aspen';
     else if (r >= 3.0) kind = i % 2 ? 'oakB' : 'oakA';
     else kind = i % 3 === 0 ? 'aspen' : 'ash';
-    addTreeInst(kind, x, y, h, r);
+    addTreeInst(kind, x, y, h, r, undefined, i);
   });
   hedges();
   const keep0 = Object.fromEntries(Object.entries(TREES).map(([k, K]) => [k, K.items.length])),
