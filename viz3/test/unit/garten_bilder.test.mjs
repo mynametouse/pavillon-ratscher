@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
+import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIR = path.join(HERE, '../../extra/garten-bilder/dist/gbau/bilder');
@@ -20,13 +21,16 @@ const GILDEN = json(path.join(PFL, 'gilden.json')).gilden;
 // the buildings of today as the library names them (keys of GPLAN.site().buildings, gplan/gplan.js – not loadable without a browser)
 const BESTAND = ['pavillon', 'garage', 'werkstatt', 'holzhaus', 'bungalow', 'greenhouse', 'washhouse', 'carport'];
 // what the increments of the brief have delivered so far (all: every entry must have its picture)
-const FERTIG = { bau: () => true, vorlage: () => true, pflanze: () => true, gilde: () => true, bestand: () => true };
+// (the furniture: rendered on GitHub Actions, then taken into the branch – until then not demanded)
+const FERTIG = { bau: () => true, vorlage: () => true, pflanze: () => true, gilde: () => true, bestand: () => true, moebel: () => false };
+const DINGE = GGDATEN.DINGE;
 const WANT = [
   ...GBKAT.TYPEN.filter(FERTIG.bau).map(T => 'bau-' + T.id),
   ...GBKAT.VORLAGEN.filter(FERTIG.vorlage).map(V => 'vorlage-' + V.id),
   ...ARTEN.filter(FERTIG.pflanze).map(p => 'pflanze-' + p.id),
   ...GILDEN.filter(FERTIG.gilde).map(g => 'gilde-' + g.id),
   ...BESTAND.filter(FERTIG.bestand).map(k => 'bestand-' + k),
+  ...DINGE.filter(FERTIG.moebel).map(d => 'moebel-' + d.id),
 ];
 const KNOWN = new Set([
   ...GBKAT.TYPEN.map(T => 'bau-' + T.id),
@@ -34,6 +38,7 @@ const KNOWN = new Set([
   ...ARTEN.map(p => 'pflanze-' + p.id),
   ...GILDEN.map(g => 'gilde-' + g.id),
   ...BESTAND.map(k => 'bestand-' + k),
+  ...DINGE.map(d => 'moebel-' + d.id),
 ]);
 const FILES = fs.existsSync(DIR) ? fs.readdirSync(DIR).filter(f => f.endsWith('.jpg')) : [];
 const HOW = ' – render: bash tools/browser_lock.sh python3 tools/garten/bilder.py';
@@ -62,7 +67,9 @@ test('every entry of the catalogue and of the plant database has a picture', () 
   );
 });
 
-test('every picture is a JPEG of 400 × 300 below 30 kB, all together below 3 MB, none of a thing that is gone', () => {
+// all together: 3 MB in the brief for the 95 entries of the catalogue and the planner; with the buildings of today and the 100 things of the
+// furnishing (added by the lead, 3.12. and 9.12.) the budget is 5 MB – the library loads only the pictures of the cards in view
+test('every picture is a JPEG of 400 × 300 below 30 kB, all together below 5 MB, none of a thing that is gone', () => {
   let total = 0;
   for (const f of FILES) {
     const d = fs.readFileSync(path.join(DIR, f));
@@ -72,7 +79,7 @@ test('every picture is a JPEG of 400 × 300 below 30 kB, all together below 3 MB
     assert.ok(d.length > 3000, f + ' is almost empty (' + d.length + ' bytes)');
     assert.ok(KNOWN.has(f.slice(0, -4)), f + ': no such entry any more – delete the picture, then python3 tools/garten/bilder.py --index');
   }
-  assert.ok(total <= 3 * 1024 * 1024, 'all pictures: ' + total + ' bytes');
+  assert.ok(total <= 5 * 1024 * 1024, 'all pictures: ' + total + ' bytes');
 });
 
 test('index.json lists exactly the pictures that are there', () => {
@@ -95,7 +102,10 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   let answer = { ok: true, json: async () => INDEX };
   // the planner as far as GBBILD asks it: its database and the site's buildings (the bungalow has two rectangles)
   const buildings = [...BESTAND, 'bungalow'].map(k => ({ key: k, name: k[0].toUpperCase() + k.slice(1) }));
-  globalThis.window = { GPLAN: { data: { db: { list: ARTEN, guilds: GILDEN } }, site: () => ({ buildings }) } };
+  globalThis.window = {
+    GPLAN: { data: { db: { list: ARTEN, guilds: GILDEN } }, site: () => ({ buildings }) },
+    GGDINGE: { liste: DINGE },
+  };
   globalThis.fetch = async url => {
     calls.push(url);
     if (answer instanceof Error) throw answer;
@@ -109,7 +119,11 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   assert.deepEqual(GBBILD.stand, { st: 'none', n: 0 });
   // everything that should have one: the catalogue and – with the planner's data – plants and guilds
   const alle = GBBILD.alle();
-  assert.equal(alle.length, GBKAT.TYPEN.length + GBKAT.VORLAGEN.length + ARTEN.length + GILDEN.length + BESTAND.length);
+  assert.equal(
+    alle.length,
+    GBKAT.TYPEN.length + GBKAT.VORLAGEN.length + ARTEN.length + GILDEN.length + BESTAND.length + DINGE.length
+  );
+  assert.ok(DINGE.length >= 100);
   assert.deepEqual(new Set(alle.map(e => e.art + '-' + e.id)), KNOWN);
   assert.ok(alle.every(e => typeof e.name === 'string' && e.name.length > 1));
   // a failed request, then an answer that is no index: no pictures, and the next start of the mode asks again
@@ -158,8 +172,8 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   assert.deepEqual(GBBILD.fehlt([{ art: 'bau', id: 'laube' }, ['bau', 'gibt-es-nicht'], ['vorlage', 'orangerie']]), ['bau-gibt-es-nicht']);
   // only what an index may hold gets in
   assert.deepEqual(
-    GBBILD.lies({ 'bau-laube': 1, 'bau-x': 0, 'bau-y': '1', 'moebel-z': 1, '../boese': 1, 'bau-A': 1, 'gilde-apfel-gilde': 3, 'bestand-carport': 1 }),
-    { 'bau-laube': 1, 'gilde-apfel-gilde': 3, 'bestand-carport': 1 }
+    GBBILD.lies({ 'bau-laube': 1, 'bau-x': 0, 'bau-y': '1', 'zeug-z': 1, '../boese': 1, 'bau-A': 1, 'gilde-apfel-gilde': 3, 'bestand-carport': 1, 'moebel-tagesbett': 1 }),
+    { 'bau-laube': 1, 'gilde-apfel-gilde': 3, 'bestand-carport': 1, 'moebel-tagesbett': 1 }
   );
   assert.deepEqual(GBBILD.lies(null), {});
   assert.deepEqual(GBBILD.lies([1, 2]), {});

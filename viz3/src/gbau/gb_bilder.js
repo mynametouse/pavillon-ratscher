@@ -3,7 +3,8 @@
 // catalogue entry alone on open grass, frames it and saves viz3/extra/garten-bilder/dist/gbau/bilder/<art>-<id>.jpg (400 × 300) plus
 // index.json { "<art>-<id>": 1 } – what is there.
 //   art: 'bau' (a type of GBKAT.TYPEN), 'vorlage' (GBKAT.VORLAGEN, its id without 'v:'), 'pflanze' (a plant of the planner's database),
-//        'gilde' (a guild), 'bestand' (a building of today by its key: pavillon, garage, werkstatt, holzhaus, bungalow, greenhouse …)
+//        'gilde' (a guild), 'bestand' (a building of today by its key: pavillon, garage, werkstatt, holzhaus, bungalow, greenhouse …),
+//        'moebel' (a thing of the furnishing, by its GGDINGE id: tagesbett, saunaofen, giesskanne …)
 // Nothing at page load: the index is fetched once when the garden mode starts (event gbau:modus – or the frame calls GBBILD.lade()).
 // Until it is there, and for an entry without a picture, url() gives '' – the library then shows the entry without one.
 //   GBBILD.lade() → Promise<number of pictures>     GBBILD.url(art, id) → 'gbau/bilder/bau-sauna.jpg' | ''
@@ -13,8 +14,8 @@ import { KERN } from '../core/kern.js';
 import { GBKAT } from './gb_katalog.js';
 export const GBBILD = (() => {
   const DIR = 'gbau/bilder/';
-  const ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand'];
-  const KEY_RE = /^(bau|vorlage|pflanze|gilde|bestand)-[a-z0-9]+(-[a-z0-9]+)*$/;
+  const ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand', 'moebel'];
+  const KEY_RE = /^(bau|vorlage|pflanze|gilde|bestand|moebel)-[a-z0-9]+(-[a-z0-9]+)*$/;
   const S = { st: 'none', idx: {}, n: 0, p: null };
   const base = () => window.ASSET_BASE || '';
   const key = (art, id) => art + '-' + id;
@@ -55,7 +56,7 @@ export const GBBILD = (() => {
     return S.idx[k] ? base() + DIR + k + '.jpg' : '';
   }
   // everything that should have a picture: the catalogue's types and ready-made groups, and – once the planner has loaded its data –
-  // every plant and guild; the buildings of today as the planner's site knows them
+  // every plant and guild; the buildings of today as the planner's site knows them; the things of the furnishing (gg/gg_dinge.js)
   function alle() {
     const L = [];
     for (const T of GBKAT.TYPEN) L.push({ art: 'bau', id: T.id, name: T.name });
@@ -75,6 +76,8 @@ export const GBBILD = (() => {
           L.push({ art: 'bestand', id: b.key, name: b.name });
         }
     } catch (e) {}
+    const DG = window.GGDINGE;
+    if (DG && Array.isArray(DG.liste)) for (const d of DG.liste) L.push({ art: 'moebel', id: d.id, name: d.name });
     return L;
   }
   // which of them have none (liste: [{ art, id }] or [[art, id]]; default: alle())

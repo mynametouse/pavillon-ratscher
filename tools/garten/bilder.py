@@ -25,11 +25,11 @@ import argparse, base64, hashlib, json, os, re, socket, subprocess, sys, time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'viz3', 'test'))
 ZIEL = os.path.join(ROOT, 'viz3', 'extra', 'garten-bilder', 'dist', 'gbau', 'bilder')
-ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand']
-KEY_RE = re.compile(r'^(bau|vorlage|pflanze|gilde|bestand)-[a-z0-9]+(-[a-z0-9]+)*$')
+ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand', 'moebel']
+KEY_RE = re.compile(r'^(bau|vorlage|pflanze|gilde|bestand|moebel)-[a-z0-9]+(-[a-z0-9]+)*$')
 BREIT, HOCH = 400, 300          # the picture saved
 MAX_BYTES = 30000               # each
-MAX_ALLE = 3 * 1024 * 1024      # all together
+MAX_ALLE = 5 * 1024 * 1024      # all together (3 MB in the brief for 95 entries; with the buildings of today and the furniture 5 MB)
 # ---- one place, one light, one direction for all (found 3.12.2026, see the feature doc) ----
 PLATZ = (30.0, -19.0)           # site metres: the meadow east of the garden, between its fence, the brook and the paddock
 BLICK = 50.0                    # compass direction the camera looks to: meadow, the brook's bank, the track, the field – no tree, no building
@@ -38,6 +38,9 @@ WIESE_TAG = 174                 # day of the year for the vegetation only (23 Ju
                                 # then it is short and calm – on 1 June it stands 0.7 m high, in flower, and hides a bench
 WIESE_FREI = 0.75               # … checked at the start of every run: a box 40 cm high must stand this free at the place
 FUELL = (0.72, 0.64)            # the thing's bounds fill this share of the frame's width / height (a card may crop to 2:1)
+# furniture (art moebel, gg/gg_dinge.js) stands indoors: on a floor of boards laid over the meadow, wall things before a light wall
+BODEN_HOCH = 1.0                # the floor's top above the ground: the mown meadow, its flowers and the low bank of the brook stay below
+BODEN_GROSS = 60                # its size (m): at 26° and more above the horizon nothing but floor (or the wall) is behind a thing
 # other azimuths to try when something hides the thing: the whole set-up (thing and camera) turned by so many degrees
 AUSWEICH = [0, 24, -24, 48, -48, 90, -90, 180]
 # the buildings of today stand where they stand: the camera goes round them, beginning on the sun's side (degrees from there), and
@@ -52,6 +55,11 @@ def rezept(e):
     fov – vertical field of view; gruppe – so many plants in a loose group; frei – the lawn's grass is taken away round it."""
     if e['art'] == 'bestand':
         return dict(el=20, fov=30)
+    if e['art'] == 'moebel':
+        h = e['mass'][1]
+        # front right like a building; small things and what stands on a table from higher up, flat things (a plate, a rug) from 45°
+        el = 45 if h < 0.06 else 34 if (e.get('klein') or h < 0.35) else 26
+        return dict(dreh=28, el=el, fov=30)
     if e['art'] == 'vorlage':
         return dict(dreh=28, el=34, fov=40)
     if e['art'] == 'gilde':
@@ -102,7 +110,47 @@ window.BT = (() => {
     for (const g of db.guilds) L.push({ art: 'gilde', id: g.id, name: g.name });
     const seen = new Set();
     for (const b of GPLAN.site().buildings) if (!seen.has(b.key)) { seen.add(b.key); L.push({ art: 'bestand', id: b.key, name: b.name, h: b.h }); }
+    for (const d of window.GGDINGE ? GGDINGE.liste : [])
+      L.push({ art: 'moebel', id: d.id, name: d.name, kat: d.kat, mass: d.mass, wand: !!d.wand, hoch: d.hoch || 0, decke: !!d.decke, klein: !!d.klein,
+        licht: (d.nutzen || []).some(n => n.art === 'licht' || n.art === 'feuer') });
     return L;
+  }
+  // ---- furniture: a model is loaded once before its picture (GGDINGE.bau calls back later); after that a copy comes at once ----
+  function hole(id) {
+    return new Promise(res => {
+      const t = setTimeout(() => res(false), 45000);
+      try {
+        GGDINGE.bau(id, g => { clearTimeout(t); if (g) GGDINGE.weg(g); res(!!g); });
+      } catch (e) { clearTimeout(t); res(false); }
+    });
+  }
+  // the stage of the furniture: a floor of boards (the floors of the planned buildings: gb_3d.js 'boden'), a light wall for wall things
+  function buehne(on) {
+    if (!on) {
+      if (S.boden) S.boden.visible = false;
+      if (S.wand) S.wand.visible = false;
+      return;
+    }
+    if (!S.boden) {
+      const N = BODEN_GROSS, g = new T.PlaneGeometry(N, N, 1, 1);
+      g.rotateX(-Math.PI / 2);
+      const q = g.attributes.position, uv = g.attributes.uv;
+      for (let i = 0; i < q.count; i++) uv.setXY(i, q.getX(i), -q.getZ(i));
+      S.boden = new T.Mesh(g, GB3D.mat('boden', {}));
+      S.boden.receiveShadow = true;
+      S.boden.userData.noMerge = true;
+      GAME.scene.add(S.boden);
+      S.wand = new T.Mesh(new T.BoxGeometry(1, 1, 1), GB3D.mat('trimw', {}));
+      S.wand.receiveShadow = true;
+      S.wand.castShadow = false;
+      S.wand.userData.noMerge = true;
+      GAME.scene.add(S.wand);
+    }
+    S.boden.visible = true;
+    S.wand.visible = false;
+  }
+  function wegDing() {
+    if (S.ding) { GGDINGE.weg(S.ding); S.ding = null; }
   }
   // ---- the place as it should be for every picture ----
   // Ronald's mowing tractor is parked on this meadow (npc/npc.js MOWER.home): it has driven off for the pictures
@@ -118,6 +166,7 @@ window.BT = (() => {
   }
   // ---- empty the place ----
   function leer() {
+    wegDing();
     for (const it of GBAU.state.items.slice()) GBAU.remove(it.id);
     if (GPLAN.state.items.length) { GPLAN.state.items.length = 0; GPLAN.changed({ now: true }); }
     if (S.bare) { GRASS.bare('garten-bilder', null); S.bare = false; }
@@ -140,7 +189,41 @@ window.BT = (() => {
         });
       }
     };
-    if (e.art === 'bau') {
+    if (e.art === 'moebel') {
+      // a copy of the thing (loaded before: hole), standing on the floor, hanging from the ceiling's height or on the wall
+      let g = null;
+      GGDINGE.bau(e.id, q => (g = q));
+      if (!g) throw new Error('kein Ding ' + e.id + ' (nicht geladen)');
+      S.ding = g;
+      const d = GGDINGE.finde(e.id), boden = gnd(x, y) + BODEN_HOCH, h = d.mass[1];
+      const z = d.decke ? boden + 0.9 + h : d.wand && d.hoch ? boden + d.hoch : boden;
+      g.position.set(x, z, -y);
+      g.rotation.set(0, (-(az - 90) * Math.PI) / 180, 0);
+      GAME.scene.add(g);
+      g.updateMatrixWorld(true);
+      if (e.licht) GGDINGE.licht(g, true);
+      const v = new T.Vector3();
+      g.traverse(o => {
+        if (!o.isMesh || !o.geometry || !o.visible) return;
+        const p = o.geometry.attributes.position;
+        for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push(v.x, -v.z, v.y); }
+      });
+      if (d.wand && S.wand) {
+        // the wall right behind its back: the thing's own bounds in its frame (leaning tools lean back into it)
+        const bb = new T.Box3(), inv = new T.Matrix4().copy(g.matrixWorld).invert();
+        g.traverse(o => {
+          if (!o.isMesh || !o.geometry || !o.visible) return;
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+          bb.union(o.geometry.boundingBox.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld)));
+        });
+        const back = -bb.max.z, r = GB3D.rotOf({ x, y, az }), c = GB3D.toSite(r, 0, back - 0.035), wh = Math.max(4, z - boden + h + 2);
+        S.wand.scale.set(14, wh, 0.05);
+        S.wand.position.set(c[0], boden + wh / 2 - 0.02, -c[1]);
+        S.wand.rotation.set(0, (-(az - 90) * Math.PI) / 180, 0);
+        S.wand.visible = true;
+        S.wand.updateMatrixWorld(true);
+      }
+    } else if (e.art === 'bau') {
       const id = GBAU.add(e.id, x, y, { az });
       if (!id) throw new Error('kein Typ ' + e.id);
       fromBau([id]);
@@ -351,6 +434,7 @@ window.BT = (() => {
   function aufnahme(o) {
     const t0 = performance.now(), e = o.e, rz = o.rz, R = { key: e.art + '-' + e.id };
     leer();
+    buehne(e.art === 'moebel');
     const front = o.blick + 180 - (rz.dreh || 0);
     let pts = setze(e, o.x, o.y, front, rz, o.blick);
     if (pts.length < 6) throw new Error('nichts zu sehen: ' + R.key);
@@ -366,7 +450,8 @@ window.BT = (() => {
     bild('mit', K);
     const lost = GAME.R.getContext().isContextLost();
     const box = rahmen(pts);
-    // without it (the cleared lawn stays: only the thing itself is asked)
+    // without it (the cleared lawn, the floor and the wall stay: only the thing itself is asked)
+    wegDing();
     for (const it of GBAU.state.items.slice()) GBAU.remove(it.id);
     if (GPLAN.state.items.length) { GPLAN.state.items.length = 0; GPLAN.changed({ now: true }); }
     step(1);
@@ -381,7 +466,8 @@ window.BT = (() => {
     R.alle = +(m.reduce((s, v) => s + v, 0) / (NW * NH)).toFixed(3);
     // the box in its place
     try {
-      const cs = kasten(pts, K, true);
+      // on the floor of the furniture the box starts at the floor (no grass there); a small thing's box is at least 15 cm high
+      const cs = e.art === 'moebel' ? kasten(pts, K, true, BODEN_HOCH + 0.005, BODEN_HOCH + 0.15) : kasten(pts, K, true);
       bild('kasten', K);
       const hull = huelle(cs), mk = maske('kasten', 'ohne', 60);
       let n = 0;
@@ -394,6 +480,7 @@ window.BT = (() => {
     }
     kasten(null, null, false);
     leer();
+    buehne(false);
     R.K = { C: K.C.map(v => +v.toFixed(2)), c: K.c.map(v => +v.toFixed(2)), D: +K.D.toFixed(2), blick: K.blick, el: K.el, fov: K.fov };
     R.ms = Math.round(performance.now() - t0);
     return R;
@@ -473,7 +560,7 @@ window.BT = (() => {
     for (let i = 0; i < d.length; i += 4) l += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
     return { lum: +(l / (d.length / 4)).toFixed(1), lost: GAME.R.getContext().isContextLost(), programme: GAME.R.info.programs.length };
   }
-  return { S, sonne, liste, bereite, warte, leer, setze, passe, ruhe, bild, maske, kasten, aufnahme, bestand, halte, jpeg, step, gnd, probe, wiese };
+  return { S, sonne, liste, bereite, warte, leer, setze, passe, ruhe, bild, maske, kasten, aufnahme, bestand, halte, jpeg, step, gnd, probe, wiese, hole, buehne };
 })();
 """
 
@@ -604,7 +691,7 @@ def main(argv):
     ap.add_argument('--neu', action='store_true', help='render also what exists')
     ap.add_argument('--nur', default='', help='only these: bau-sauna,pflanze-hasel or plain ids (always rendered anew)')
     ap.add_argument('--art', default='', help='only these kinds: bau,vorlage,pflanze,gilde')
-    ap.add_argument('--gruppe', default='', help='only catalogue groups whose name contains this (e.g. Häuser, Flächen)')
+    ap.add_argument('--gruppe', default='', help='only catalogue groups (or kinds of furniture) whose name contains one of these: Häuser,Flächen or sitzen,tisch')
     ap.add_argument('--ziel', default=ZIEL, help='where the pictures go (default: the feature\'s dist folder)')
     ap.add_argument('--out', default=os.path.join(ROOT, 'out', 'garten-bilder'), help='sheet, run log, the big pictures of failed entries')
     ap.add_argument('--index', action='store_true', help='no browser: write index.json and the sheet from the pictures that are there')
@@ -649,7 +736,7 @@ def main(argv):
                 lib.boot(pg, a.port, '?szenario=gartenbau')
                 E = pg.evaluate
                 pg.wait_for_function('window.GPLAN && GPLAN.ready', timeout=120000)
-                E(JS + '\n0')
+                E(JS.replace('BODEN_HOCH', str(BODEN_HOCH)).replace('BODEN_GROSS', str(BODEN_GROSS)) + '\n0')
                 # the model view, eyes instead of the figure, a June afternoon, the clock stands
                 E("GBAU.view('3d'); GAME.setView3 && GAME.setView3(false); BT.step(2)")
                 # the picture area exactly 800 × 600: the window is sized by what the page leaves for the stage (in the garden mode the
@@ -728,7 +815,8 @@ def main(argv):
                     log('leer', round(bl) % 360)
             todo = [e for e in J('BT.liste()') if e['art'] in arten]
             if a.gruppe:
-                todo = [e for e in todo if a.gruppe.lower() in (e.get('gruppe') or e['art']).lower()]
+                gr = [g.strip().lower() for g in a.gruppe.split(',') if g.strip()]
+                todo = [e for e in todo if any(g in (e.get('gruppe') or e.get('kat') or e['art']).lower() for g in gr)]
             if nur:
                 todo = [e for e in todo if e['art'] + '-' + e['id'] in nur or e['id'] in nur]
             elif not a.neu:
@@ -739,6 +827,8 @@ def main(argv):
             def versuche_ding(e, rz, key):
                 # a catalogue thing, a group, a plant, a guild: set on the meadow; turned to other azimuths until nothing hides it
                 R, bad, used = None, ['nicht versucht'], None
+                if e['art'] == 'moebel' and not pg.evaluate(f"BT.hole({json.dumps(e['id'])})"):
+                    return None, ['Modell nicht geladen'], None
                 for dw in AUSWEICH:
                     bl = (a.blick + dw) % 360
                     R = J(f"BT.aufnahme({json.dumps({'e': e, 'rz': rz, 'x': platz[0], 'y': platz[1], 'blick': bl, 'fuell': FUELL, 'thr': 30})})")
