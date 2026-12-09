@@ -521,6 +521,7 @@ export const PLAY = (() => {
   function reach(a) {
     const p = val(a.pos);
     if (!p) return null;
+    if (window.GBBEST && GBBEST.inWeg(p[0], p[1])) return null; // garten-bestand: a building of today taken away in the draft
     const d = Math.hypot(p[0] - P.x, p[1] - P.y);
     if (d > val(a.r)) return null;
     if (p[2] < P.feet - 0.6 || p[2] > P.feet + 2.5) return null;

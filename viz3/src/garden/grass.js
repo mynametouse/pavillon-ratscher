@@ -55,7 +55,8 @@ function footRects() {
     });
   }
   for (const B of Object.values(window.BUILD || {}))
-    for (const r of bldRects(B)) {
+    for (const r of B.weg ? [] : bldRects(B)) {
+      // garten-bestand: a building taken away in the draft (gbau/gb_bestand.js) leaves its grass
       const c = rectCorners(r),
         xs = c.map(q => q[0]),
         ys = c.map(q => q[1]);

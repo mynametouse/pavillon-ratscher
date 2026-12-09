@@ -1,0 +1,360 @@
+// ===================== garten-bestand (V20s): changing the buildings of today in the workplace (GGBEST) =====================
+// Falko, 9.12.2026: „Es soll auch alles Bestehende in einem bestimmten Modus verschiebbar sein und wenn wirklich komplett anders aussehen
+// können … Also alles soll grundsätzlich verschiebbar sein und veränderbar.“ A building of today chosen in the workplace (the library's
+// shelf „Bestand“, a click in the plan) gets a section „Im Entwurf verändern“ under its properties:
+//   Verschieben – a switch: while it is on, the building is dragged in the plan or in the Vogelblick (R or the buttons turn it by 15°,
+//                 Shift+R by 5°); Esc or the switch again ends it. One drag is one step of „Rückgängig“.
+//   ↺ ↻         – turned by 15° around its middle.
+//   Abreißen    – taken away in this draft (it stays in the library's shelf, „Wieder aufbauen“ brings it back).
+//   Ersetzen …  – taken away, and a planned building of the catalogue stands in its place: its middle, its direction, its size as far as
+//                 the type allows (one step of „Rückgängig“). That is how a building of today can look completely different.
+//   Zurück      – where the plan of the site puts it.
+// Every change is the draft's (GBAU.bestand → gbau/gb_bestand.js): the garden of today stays the start of every draft, the other drafts and
+// the plan of the site do not see it. While a building is dragged, only it moves (bldSet through GBBEST); colliders, floors and the grass
+// follow when it is let go.
+//   GGBEST.zieht        the drag running: { key, x0, y0, c0 } or null
+//   GGBEST.bewegen(k)   the switch „Verschieben“ for k (null: off)       GGBEST.drehe(k, grad)   GGBEST.ersetze(k, typ) → id of the new thing
+import * as THREE from 'three';
+import { cam } from '../core/head.js';
+import { KERN } from '../core/kern.js';
+import { markDirty } from '../core/assets.js';
+import { BUILD, bldRects, inRect, rectCorners } from '../core/geo.js';
+import { P } from '../game/walkable.js';
+import { toast } from '../audio/audio.js';
+import { SITEPLAN } from '../world/siteplan.js';
+import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBBEST } from '../gbau/gb_bestand.js';
+import { GBAU } from '../gbau/gb_modus.js';
+export const GGBEST = (() => {
+  const S = { an: null, zieht: null, ersetzen: null, n: 0 };
+  let GGr = null;
+  const de = (v, n = 1) => (+v).toFixed(n).replace('.', ',');
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const aendOf = k => Object.assign({ dx: 0, dy: 0, da: 0, weg: false }, GBBEST.aend(k) || {});
+  // ---------------- the footprint: middle, direction of the long side, length and depth (all its rectangles together) ----------------
+  function umriss(k) {
+    const R = bldRects(BUILD[k] || { rects: [] });
+    if (!R.length) return null;
+    const g = R.reduce((a, r) => (r.hx * r.hy > a.hx * a.hy ? r : a)),
+      a = (g.az * Math.PI) / 180,
+      ux = [Math.sin(a), Math.cos(a)],
+      vy = [-Math.cos(a), Math.sin(a)];
+    let u0 = 1e9,
+      u1 = -1e9,
+      v0 = 1e9,
+      v1 = -1e9;
+    for (const r of R)
+      for (const p of rectCorners(r)) {
+        const u = p[0] * ux[0] + p[1] * ux[1],
+          v = p[0] * vy[0] + p[1] * vy[1];
+        u0 = Math.min(u0, u);
+        u1 = Math.max(u1, u);
+        v0 = Math.min(v0, v);
+        v1 = Math.max(v1, v);
+      }
+    const um = (u0 + u1) / 2,
+      vm = (v0 + v1) / 2;
+    return { x: ux[0] * um + vy[0] * vm, y: ux[1] * um + vy[1] * vm, az: g.az, w: u1 - u0, d: v1 - v0 };
+  }
+  // ---------------- changes (each one step of „Rückgängig“) ----------------
+  function setze(k, c) {
+    const ok = GBAU.bestand(k, c);
+    if (ok) S.n++;
+    if (GGr) GGr.neu();
+    return ok;
+  }
+  function drehe(k, grad) {
+    if (!BUILD[k]) return false;
+    const c = aendOf(k);
+    c.da += grad;
+    return setze(k, c);
+  }
+  function abreissen(k, aus = true) {
+    if (!BUILD[k] || (aus && !GBBEST.wegOk(k))) return false;
+    if (S.an === k) S.an = null;
+    const c = aendOf(k);
+    c.weg = aus;
+    return setze(k, c);
+  }
+  function zurueck(k) {
+    const c = aendOf(k);
+    return setze(k, c.weg ? { weg: true } : null);
+  }
+  // the types that can stand in its place: buildings, open buildings and a few areas
+  const ERSATZ = [
+    'laube',
+    'pulthaus',
+    'blockhaus',
+    'kubus',
+    'schuppen',
+    'sauna-veranda',
+    'gewaechshaus',
+    'orangerie',
+    'sitzpavillon',
+    'pergola',
+    'holzlager',
+    'holzdeck',
+    'gemuese',
+    'teich',
+    'wiese',
+  ];
+  function ersetze(k, typ) {
+    const T = GBKAT.typ(typ),
+      U = umriss(k);
+    if (!T || !U || !GBBEST.wegOk(k)) return 0;
+    // the long side of the new thing along the long side of the old one
+    const lang = U.w >= U.d,
+      o = GBKAT.opts(typ, { w: lang ? U.w : U.d, d: lang ? U.d : U.w }),
+      az = (((Math.round(lang ? U.az : U.az + 90) % 360) + 360) % 360) | 0;
+    let id = 0;
+    const tu = () => {
+      abreissen(k, true);
+      id = GBAU.add(typ, Math.round(U.x * 10) / 10, Math.round(U.y * 10) / 10, { az, o: { w: o.w, d: o.d } });
+    };
+    if (GGr && GGr.verlauf && GGr.verlauf.gruppe) GGr.verlauf.gruppe(T.name + ' statt ' + GBBEST.name(k), tu);
+    else tu();
+    S.ersetzen = null;
+    if (id && GGr) GGr.waehle('bau', id);
+    return id;
+  }
+  // ---------------- the switch „Verschieben“ and the drag ----------------
+  function bewegen(k) {
+    S.an = k && BUILD[k] && !GBBEST.weg(k) ? k : null;
+    if (GGr) {
+      GGr.hinweis(
+        S.an
+          ? GBBEST.name(S.an) +
+              ' verschieben: im Plan oder im Vogelblick ziehen · R dreht um 15° (Umschalt: 5°) · Esc beendet'
+          : null
+      );
+      GGr.neu();
+    }
+  }
+  const sicht = () => (P.mode === 'top' ? 'plan' : P.mode === 'orbit' ? 'vogel' : '');
+  function trifft(k, gp) {
+    return !!gp && bldRects(BUILD[k]).some(r => inRect(r, gp[0], gp[1], 0.4));
+  }
+  function start(k, gp) {
+    S.zieht = { key: k, x0: gp[0], y0: gp[1], c0: aendOf(k), c: null };
+    document.body.dataset.ggBestZieht = '1';
+  }
+  function lauf(gp) {
+    const Z = S.zieht;
+    if (!Z || !gp) return;
+    const c = Object.assign({}, Z.c0, {
+      dx: Math.round((Z.c0.dx + gp[0] - Z.x0) * 20) / 20,
+      dy: Math.round((Z.c0.dy + gp[1] - Z.y0) * 20) / 20,
+    });
+    if (Z.c && Z.c.dx === c.dx && Z.c.dy === c.dy) return;
+    Z.c = c;
+    GBBEST.setze(Object.assign({}, GBAU.state.best, { [Z.key]: c }), { leicht: true });
+    if (GGr) GGr.hinweis(GBBEST.name(Z.key) + ': ' + de(Math.hypot(c.dx - Z.c0.dx, c.dy - Z.c0.dy)) + ' m verschoben');
+    if (P.mode === 'top' && SITEPLAN.S.on) SITEPLAN.drawOverlay();
+    markDirty(true);
+  }
+  function ende(abbruch) {
+    const Z = S.zieht;
+    S.zieht = null;
+    delete document.body.dataset.ggBestZieht;
+    if (!Z) return;
+    if (!abbruch && Z.c) setze(Z.key, Z.c);
+    // nothing kept from the drag that the draft does not have (a cancel, or no change)
+    GBBEST.setze(GBAU.state.best);
+    if (S.an) bewegen(S.an);
+  }
+  // the plan view: first of the plan's hooks while „Verschieben“ is on (world/siteplan.js)
+  const HAKEN = {
+    down(e, gp) {
+      if (!S.an || !GGr || !GGr.on || e.button > 0 || !trifft(S.an, gp)) return false;
+      start(S.an, gp);
+      return 'take';
+    },
+    move(e, gp) {
+      lauf(gp);
+    },
+    up(e, gp) {
+      ende(false);
+    },
+    // a building taken away in the draft: its place as a dashed outline („abgerissen“)
+    draw(pr) {
+      if (!GGr || !GGr.on) return '';
+      let h = '';
+      for (const k of GBBEST.KEYS) {
+        if (!GBBEST.weg(k) || !BUILD[k]) continue;
+        for (const r of bldRects(BUILD[k])) {
+          const pts = rectCorners(r).map(p => pr(p[0], p[1], 0.05));
+          h += `<polygon class="gg-best-weg" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
+        }
+        const c = bldRects(BUILD[k])[0],
+          q = pr(c.c[0], c.c[1], 0.1);
+        h += `<text class="gg-best-weg-t" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${esc(GBBEST.name(k))} – abgerissen</text>`;
+      }
+      return h;
+    },
+  };
+  SITEPLAN.hooks.unshift(HAKEN);
+  // a click in the Vogelblick on a building of today chooses it, when the handle of the workplace (gg/gg_griff.js) chose nothing there
+  const RC = new THREE.Raycaster(),
+    NDC = new THREE.Vector2();
+  function getroffen(e) {
+    const el = e.target && e.target.closest ? e.target.closest('canvas') : null;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    NDC.set(((e.clientX - r.left) / r.width) * 2 - 1, (-(e.clientY - r.top) / r.height) * 2 + 1);
+    cam.updateMatrixWorld();
+    RC.setFromCamera(NDC, cam);
+    const roots = GBBEST.KEYS.filter(k => BUILD[k] && !BUILD[k].weg && BUILD[k].root.visible).map(k => BUILD[k].root),
+      hit = RC.intersectObjects(roots, true).find(h => h.object.visible);
+    if (!hit) return null;
+    for (let o = hit.object; o; o = o.parent) if (o.userData && o.userData.bldRoot) return o.userData.bldRoot;
+    return null;
+  }
+  let tipp = null;
+  function waehleBeimKlick(e) {
+    const t = tipp;
+    tipp = null;
+    if (!t || !GGr || !GGr.on || sicht() !== 'vogel' || GGr.armiert || S.zieht) return;
+    if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 5 || performance.now() - t.t > 600) return;
+    const k = getroffen(e);
+    if (!k) return;
+    setTimeout(() => {
+      if (!GGr.on || (GGr.sel && GGr.sel.art !== 'bestand')) return;
+      if (!GGr.sel || GGr.sel.id !== k) GGr.waehle('bestand', k);
+    }, 0);
+  }
+  // the Vogelblick: before the handle of the workplace (gg/gg_griff.js listens from the start of the mode, this from the page's start)
+  function vDown(e) {
+    if (e.button === 0 && GGr && GGr.on && sicht() === 'vogel')
+      tipp = { x: e.clientX, y: e.clientY, t: performance.now() };
+    if (!S.an || !GGr || !GGr.on || sicht() !== 'vogel' || e.button !== 0) return;
+    const gp = SITEPLAN.ground(e);
+    if (!trifft(S.an, gp)) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    start(S.an, gp);
+  }
+  function vMove(e) {
+    if (!S.zieht || sicht() !== 'vogel') return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    lauf(SITEPLAN.ground(e));
+  }
+  function vUp(e) {
+    if (!S.zieht) {
+      if (e.type === 'pointerup' && e.button === 0) waehleBeimKlick(e);
+      return;
+    }
+    if (sicht() !== 'vogel') return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    ende(e.type === 'pointercancel');
+  }
+  window.addEventListener('pointerdown', vDown, { capture: true });
+  window.addEventListener('pointermove', vMove, { capture: true });
+  window.addEventListener('pointerup', vUp, { capture: true });
+  window.addEventListener('pointercancel', vUp, { capture: true });
+  // ---------------- the section of the properties ----------------
+  function html(s) {
+    const k = s.id,
+      B = BUILD[k];
+    if (!B || !GGr) return '';
+    const { ic } = GGr,
+      c = GBBEST.aend(k),
+      weg = GBBEST.weg(k),
+      kn = (attr, icon, text, title, an) =>
+        `<button type="button" class="gg-btn sm${an ? ' on' : ''}" ${attr}${an != null ? ` aria-pressed="${an ? 'true' : 'false'}"` : ''} title="${esc(title)}">${icon ? ic(icon, 14) : ''}${esc(text)}</button>`;
+    let st;
+    if (weg) st = 'In diesem Entwurf abgerissen.';
+    else if (c && (c.dx || c.dy) && c.da)
+      st = `In diesem Entwurf ${de(Math.hypot(c.dx, c.dy))} m verschoben und um ${de(Math.abs(c.da), 0)}° gedreht.`;
+    else if (c && (c.dx || c.dy)) st = `In diesem Entwurf ${de(Math.hypot(c.dx, c.dy))} m verschoben.`;
+    else if (c && c.da) st = `In diesem Entwurf um ${de(Math.abs(c.da), 0)}° gedreht.`;
+    else st = 'Steht, wo es heute steht.';
+    let h = `<h4>Im Entwurf verändern</h4><p class="gg-note">${ic('haus', 14)}<span>${esc(st)} Gilt nur für diesen Entwurf – der Garten von heute bleibt die Ausgangslage.</span></p><div class="gg-akt">`;
+    if (weg) h += kn('data-gbest="auf"', 'haus', 'Wieder aufbauen', 'Steht wieder (an seinem Platz in diesem Entwurf)');
+    else {
+      h += kn('data-gbest="zieh"', 'zoom', 'Verschieben', 'Im Plan oder im Vogelblick ziehen; R dreht', S.an === k);
+      h += kn('data-gbest="l"', 'rotl', '', 'Um 15° nach links drehen');
+      h += kn('data-gbest="r"', 'rotr', '', 'Um 15° nach rechts drehen');
+      if (GBBEST.wegOk(k)) {
+        h += kn('data-gbest="weg"', 'trash', 'Abreißen', 'In diesem Entwurf abreißen');
+        h += kn('data-gbest="ers"', 'copy', 'Ersetzen …', 'Ein neues Gebäude an seine Stelle', S.ersetzen === k);
+      }
+    }
+    if (c && (c.dx || c.dy || c.da)) h += kn('data-gbest="zur"', 'undo', 'Zurück', 'An seinen Platz von heute');
+    h += '</div>';
+    if (S.ersetzen === k && !weg) {
+      const U = umriss(k);
+      h += `<div class="gg-best-ers"><p class="gg-note"><span>Statt ${esc(GBBEST.name(k))} (${U ? de(U.w) + ' × ' + de(U.d) + ' m' : ''}) – in seiner Größe, so weit der Typ es zulässt:</span></p><div class="gg-best-liste">`;
+      for (const id of ERSATZ) {
+        const T = GBKAT.typ(id);
+        if (!T) continue;
+        const bild = window.GBBILD && GBBILD.url ? GBBILD.url('bau', id) : '';
+        h += `<button type="button" class="gg-best-typ" data-gbest-typ="${esc(id)}" title="${esc(T.name)} an seine Stelle">${bild ? `<img src="${esc(bild)}" alt="" loading="lazy">` : ''}<span>${esc(T.name)}</span></button>`;
+      }
+      h += '</div></div>';
+    }
+    return h;
+  }
+  function klick(t, s) {
+    const k = s && s.id,
+      b = t.closest('[data-gbest],[data-gbest-typ]');
+    if (!b || !k) return;
+    if (b.dataset.gbestTyp) return void ersetze(k, b.dataset.gbestTyp);
+    const a = b.dataset.gbest;
+    if (a === 'zieh') bewegen(S.an === k ? null : k);
+    else if (a === 'l') drehe(k, 15);
+    else if (a === 'r') drehe(k, -15);
+    else if (a === 'weg') abreissen(k, true) && toast(GBBEST.name(k) + ' ist in diesem Entwurf abgerissen.', 2200);
+    else if (a === 'auf') abreissen(k, false);
+    else if (a === 'zur') zurueck(k);
+    else if (a === 'ers') {
+      S.ersetzen = S.ersetzen === k ? null : k;
+      if (GGr) GGr.neu();
+    }
+  }
+  (window.GGQ = window.GGQ || []).push(GG => {
+    GGr = GG;
+    GG.eigenschaften.teil({ id: 'bestand-aendern', order: 11, fuer: s => s.art === 'bestand', html, klick });
+    // R turns the building being moved (the frame's R turns a planned thing – this one only while „Verschieben“ is on)
+    GG.taste('r', e => (S.an ? (drehe(S.an, e && e.shiftKey ? 5 : 15), true) : false), { wenn: () => !!S.an });
+    GG.taste('escape', () => (S.zieht ? (ende(true), true) : S.an ? (bewegen(null), true) : false), {
+      wenn: () => !!(S.an || S.zieht),
+    });
+  });
+  // the switch goes with the selection, the mode and the draft
+  KERN.on('gg:auswahl', a => {
+    if (S.an && (!a || a.art !== 'bestand' || a.id !== S.an)) bewegen(null);
+    if (S.ersetzen && (!a || a.id !== S.ersetzen)) S.ersetzen = null;
+  });
+  KERN.on('gbau:modus', m => {
+    if (m && !m.on) {
+      if (S.zieht) ende(true);
+      S.an = null;
+      S.ersetzen = null;
+    }
+  });
+  // „Vorher | Nachher“ (gg/gg_ansicht.js): before is the garden of today – the buildings too
+  KERN.on('gg:vorher', v => {
+    if (S.zieht) ende(true);
+    GBBEST.vorher(!!(v && v.on));
+  });
+  KERN.on('gbau:entwurf', () => {
+    if (S.zieht) ende(true);
+    if (S.an) bewegen(null);
+  });
+  return {
+    S,
+    get zieht() {
+      return S.zieht;
+    },
+    bewegen,
+    drehe,
+    abreissen,
+    zurueck,
+    ersetze,
+    umriss,
+    ERSATZ,
+  };
+})();
+window.GGBEST = GGBEST;

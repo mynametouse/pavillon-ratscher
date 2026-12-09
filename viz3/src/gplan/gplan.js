@@ -162,7 +162,7 @@ export const GPLAN = (() => {
         ph +
         ':' +
         Object.keys(BLD)
-          .map(b => (BUILD[b] ? BUILD[b].dx + ',' + BUILD[b].dy + ',' + BUILD[b].da : ''))
+          .map(b => (BUILD[b] ? BUILD[b].dx + ',' + BUILD[b].dy + ',' + BUILD[b].da + (BUILD[b].weg ? 'w' : '') : ''))
           .join('|');
     if (siteC && k === siteK) return siteC;
     siteK = k;
@@ -170,7 +170,8 @@ export const GPLAN = (() => {
       { key: 'pavillon', name: 'Pavillon', g: 'm', h: 7.2, gen: 'des Pavillons', foot: rectCorners(PAV) },
     ];
     for (const [k, [name, g, h, gen]] of Object.entries(BLD))
-      if (BUILD[k] && (k !== 'garage' || ph >= PHN.garage))
+      // garten-bestand: one taken away in the draft (gbau/gb_bestand.js) is not there
+      if (BUILD[k] && !BUILD[k].weg && (k !== 'garage' || ph >= PHN.garage))
         for (const r of bldRects(BUILD[k])) buildings.push({ key: k, name, g, h, gen, foot: rectCorners(r) });
     const B = STREAM.BR,
       U0 = STREAM.U,
@@ -297,6 +298,7 @@ export const GPLAN = (() => {
     v3day = gday();
     GP3D.sync(entries(), { month: seasonMonth() });
   }
+  GP3D.neu = () => view3d(); // garten-pflanzen: once the bed pictures have come (gplan/gplan_3d.js)
   // another construction phase, another garden of today (site()): the adviser looks again
   KERN.on('phase', () => {
     if (D.st === 'ok' && ST.items.length) recheck();

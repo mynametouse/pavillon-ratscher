@@ -1,0 +1,10 @@
+/* garten-bestand (V20s): the buildings of today changed in a draft – the section of the properties, the list „Ersetzen“, the plan (gg/gg_bestand.js) */
+#ggeig .gg-btn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.gg-best-liste{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 8px}
+.gg-best-typ{display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;padding:4px;border-radius:9px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:500 11px/1.2 var(--f-body);text-align:center;cursor:pointer}
+.gg-best-typ:hover{border-color:var(--muted)}
+.gg-best-typ img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px}
+.gg-best-typ span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#topsvg .gg-best-weg{fill:#fff;fill-opacity:.06;stroke:#fff;stroke-opacity:.8;stroke-width:1.5;stroke-dasharray:6 4}
+#topsvg .gg-best-weg-t{fill:#fff;fill-opacity:.9;font:500 11px/1 var(--f-mono);text-anchor:middle;paint-order:stroke;stroke:rgba(0,0,0,.45);stroke-width:3px}
+body[data-gg-best-zieht] #stage canvas{cursor:grabbing}

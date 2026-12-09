@@ -10,6 +10,7 @@
 import { $, QS, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
+import { rectCorners } from '../core/geo.js';
 import { P } from '../game/walkable.js';
 import { HUD } from '../game/hud.js';
 import { toast } from '../audio/audio.js';
@@ -224,7 +225,10 @@ export const GG = (() => {
   function bestand(key) {
     const S = safe(() => (GPLAN.site ? GPLAN.site() : null), null),
       L = S ? S.buildings.filter(b => b.key === key) : [];
-    return L.length ? { key, name: L[0].name, h: L[0].h, c: mitte(L.flatMap(b => b.foot)) } : null;
+    if (L.length) return { key, name: L[0].name, h: L[0].h, c: mitte(L.flatMap(b => b.foot)) };
+    // garten-bestand: taken away in the draft (gbau/gb_bestand.js) – still chosen, to be built again
+    const R = window.GBBEST && GBBEST.weg(key) && window.BUILD && BUILD[key] ? GBBEST.rechtecke(key) : [];
+    return R.length ? { key, name: GBBEST.name(key), h: 0, c: mitte(R.flatMap(r => rectCorners(r))), weg: true } : null;
   }
   function ansicht(v, opt) {
     if (!VBACK[v]) return;

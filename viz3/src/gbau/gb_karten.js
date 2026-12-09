@@ -198,8 +198,8 @@ export const GBKARTEN = (() => {
     c.translate(x, y);
     c.rotate(a);
     const g = c.createLinearGradient(-w / 2, -l * 0.1, w / 2, l * 0.1);
-    g.addColorStop(0, farbe(h * 1.08, r));
-    g.addColorStop(1, farbe(h * 0.8, r));
+    g.addColorStop(0, farbe(h * 1.02, r));
+    g.addColorStop(1, farbe(h * 0.7, r));
     c.fillStyle = g;
     c.beginPath();
     c.moveTo(0, -l / 2);
@@ -234,14 +234,14 @@ export const GBKARTEN = (() => {
     };
     let k = 101;
     const haut = mach(512, (c, n) => {
-      c.fillStyle = 'rgb(34,34,30)';
+      c.fillStyle = 'rgb(58,60,50)';
       c.fillRect(0, 0, n, n);
       const px = n / HAUT_M,
         N = 680;
       for (let i = 0; i < N; i++, k++) {
         // from the deep leaves to the outer ones
         const t = i / N,
-          l = (0.05 + h01(k, 1) * 0.04) * px,
+          l = (0.045 + h01(k, 1) * 0.03) * px,
           x = h01(k, 2) * n,
           y = h01(k, 3) * n,
           h = 0.3 + t * 0.55 + h01(k, 5) * 0.15;
@@ -279,7 +279,7 @@ export const GBKARTEN = (() => {
       const N = 130;
       for (let i = 0; i < N; i++, k++) {
         const t = i / N,
-          l = (0.05 + h01(k, 1) * 0.04) * px,
+          l = (0.045 + h01(k, 1) * 0.03) * px,
           rr = R * Math.sqrt(h01(k, 10)) * (0.78 + 0.22 * h01(k, 11)) - l * 0.25,
           a = h01(k, 12) * 6.2832;
         blatt(
@@ -288,7 +288,7 @@ export const GBKARTEN = (() => {
           m + Math.sin(a) * rr,
           l,
           h01(k, 4) * 6.2832,
-          0.45 + t * 0.45 + h01(k, 5) * 0.12,
+          0.4 + t * 0.4 + h01(k, 5) * 0.12,
           h01(k, 6) * 2 - 1
         );
       }
@@ -321,14 +321,14 @@ export const GBKARTEN = (() => {
     return KERN;
   }
   // the hornbeam's year as the tint of its pale leaves (linear rgb): [day, tint]; the core takes KERN_F of it
-  const KERN_F = 0.62;
+  const KERN_F = 0.8;
   const JAHR = [
     [1, [0.3, 0.15, 0.055]],
     [105, [0.3, 0.15, 0.055]],
-    [128, [0.2, 0.36, 0.07]],
-    [160, [0.11, 0.2, 0.055]],
-    [262, [0.115, 0.195, 0.05]],
-    [288, [0.42, 0.33, 0.06]],
+    [128, [0.17, 0.34, 0.055]],
+    [160, [0.085, 0.175, 0.035]],
+    [262, [0.09, 0.17, 0.035]],
+    [288, [0.42, 0.31, 0.05]],
     [312, [0.36, 0.19, 0.06]],
     [366, [0.3, 0.15, 0.055]],
   ];
@@ -429,9 +429,15 @@ export const GBKARTEN = (() => {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     return g;
   }
+  // how tall a species of the bed atlas grows (m) – the planner scales its pictures to its plants (gplan/gplan_3d.js)
+  const hoehe = art => {
+    const h = BWARTEN.beet[art] && BWARTEN.beet[art].hoehe_m;
+    return Array.isArray(h) ? (h[0] + h[1]) / 2 : +h || 0;
+  };
   return {
     S,
     lade,
+    hoehe,
     material,
     laubMaterial,
     kernMaterial,
