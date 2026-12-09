@@ -16,6 +16,28 @@ veröffentlicht.
 
 ## Stand
 
+- **9.12.2026, 09:10: Pause auf Falkos Wunsch nach V20o („Bitte bringe noch Version 20 live und stoppe dann zunächst“; Straßen-Chat
+  session_01WqScFDtq8GSy4n7wU7foJx).** Live: **V20n** (9.12. 02:25: Platz-Finder `zonen`; Ideen `ideen` mit sechs Themen, zehn ganzen
+  Gärten und Wunsch in Worten über `KI.frage`; Maßstab und Quellenzeile unter der Bibliothek) und **V20o** (src fd4b02654, 09:05,
+  Pflicht-Teil grün: Anfassen im Vogelblick und zu Fuß mit Vorschau, Schnellleiste 1–8, Hecken abstecken `griff`; neun Stile `stile`
+  Stufe 1; Eigenschaften eines Baus geteilt in `bau` und `bau-rest`). Die Nacht (Falko 01:34: „intensiv weiter … bis 4:50“) endete schon
+  gegen 02:30: die Wochengrenze der Nutzung hielt alle Agenten und den Lead an, deshalb ging V20o erst um 09:05 live. Der Stand jedes
+  Agenten ist gesichert (WIP-Commit mit `[skip ci]`, ungetestet); die Agenten der Nacht sind beendet – neu starten mit Verweis auf den
+  Auftrag und `docs/features/garten-<thema>.md` („Stand“).
+  - **Offen, nach Reife** (Zweig `feat/garten-<thema>`): (1) `stile` bbb94db9d: Stufe 2 (Varianten als Bilder, sechs Fassungen des
+    gewählten Baus) und 3 (Alter: neu – vergraut – bemoost) gebaut; Lauf 48205949957 29/30 – der Test bricht am Ende mit `TypeError` ab
+    (JSON aus `None`), vermutlich nur der Test. (2) `bilder` 6d9816efb: die 100 Möbelbilder gerechnet (Lauf 48202582302: 99/100, der
+    Klimamesser fiel nur durch die Prüfung) und eingecheckt (88a3315de); alle Bilder zusammen 4,7 MB von 5 MB. (3) `innen` eb25df48b:
+    Einrichten von oben und zu Fuß, Benutzen; Lauf 48200406435: `garten_innen` 23/24 (Dreiecksgrenze), `garten_innen_nutzen` 8/12,
+    `garten_innen_ein` 6/10; die Berichtigungen 905b002aa und das WIP sind ungetestet. (4) `listen` a5a786ba1: Projektliste (Lauf
+    48201476200: 17/18 – „nichts gebaut vor dem ersten Gebrauch“), Jahres-Regler und Gartenplan zum Drucken (28b1e7100) gebaut,
+    ungetestet. (5) `sonne` f27d59c11: Sonnenstunden je Stelle in Plan und Vogelblick, Jahreszeit und Licht mit einem Klick; Lauf
+    48202886354 22/23 („Beenden“ mit gesetzter Jahreszeit kehrt nicht zu heute zurück), die Berichtigungen danach ungetestet.
+    Vorschlag: nächster Kandidat `stile` 2/3 + `bilder` + `innen`, danach `listen` + `sonne` – je ein Lauf auf dem eigenen Zweig, dann
+    `kern/garten`, Pflicht-Teil, live.
+  - **Tests anpassen:** `garten_zonen_gg` 6/10 seit `griff` – Bewaffnen im Vogelblick schaltet nicht mehr in den Plan, der Test muss
+    ausdrücklich in den Plan wechseln; `garten_bilder` (Bilder im Rahmen, zeitabhängig) war im gemeinsamen Lauf einmal rot, einzeln grün.
+
 - **3.12.2026, 17:15: Pause auf Falkos Wunsch nach V20m („stelle die nächste Version noch live und stoppe dann“; Straßen-Chat
   session_01WqScFDtq8GSy4n7wU7foJx).** Live: **V20k** (12:52, aufgeräumt), **V20l** (15:40, der Arbeitsplatz `GG`), **V20m** (src 0bb3f59f6:
   Maße/Griffe/Einrasten/Messen `masse`, Kameraflug/hier stehen/kleiner Plan/Vorher|Nachher `ansicht`, „Aufbau zeigen“ mit Zuschnittliste und
