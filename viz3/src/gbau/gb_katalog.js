@@ -87,6 +87,8 @@ export const GBKAT = (() => {
         fund: 'punkt',
         regen: true,
         innen: 'leer',
+        // garten-stile: how the wood and the roof have aged – 'neu' | 'grau' (vergraut) | 'moos' (bemoost); gbau/gb_stile.js, GB3D.mat
+        alter: 'neu',
       },
       o
     );
@@ -934,6 +936,8 @@ export const GBKAT = (() => {
     if (r.veranda > 0 && r.dach === 'sattel') r.first = 'giebel';
     if (!fest.has('regen') && typeof o.regen === 'boolean') r.regen = o.regen;
     if (!fest.has('innen') && (o.innen === 'leer' || o.innen === D.innen)) r.innen = o.innen;
+    // garten-stile: the age of houses and open buildings (small things, areas, hedges stay new)
+    if ((T.kind === 'haus' || T.kind === 'offen') && ['neu', 'grau', 'moos'].includes(o.alter)) r.alter = o.alter;
     // glass on the roof only over glass walls; a double door needs the width
     if (r.deck === 'glas' && r.wand !== 'glas') r.deck = D.deck === 'glas' ? 'schindel' : D.deck;
     if ((r.tuer === 'doppel' || r.tuer === 'doppelglas') && r.w < 2.2)

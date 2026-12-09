@@ -118,6 +118,9 @@ export const GB3D = (() => {
     'w_blatt',
   ]);
   function mat(key, o) {
+    // garten-stile: an aged thing (o.alter 'grau' | 'moos'): the same material's tinted twin, made once (alt below)
+    if (o && (o.alter === 'grau' || o.alter === 'moos'))
+      return alt(key, mat(key, Object.assign({}, o, { alter: 'neu' })), o);
     const F = GBKAT.FARBEN.find(f => f.id === o.farbe) || GBKAT.FARBEN[0];
     const k = key === 'fassV' || key === 'fassH' || key === 'trim' ? key + ':' + F.id : key;
     if (MC[k]) return MC[k];
@@ -127,6 +130,26 @@ export const GB3D = (() => {
     else if (key === 'trim') m = P(F.trim, { roughness: 0.7 });
     else m = (FIX[key] || (() => MAT.kvh))();
     return (MC[k] = m);
+  }
+  // garten-stile: the twin of a material for an aged thing – a clone that keeps its shader (onBeforeCompile and its cache key copied, so
+  // three finds the program that exists: no new one), the colour from GBSTILE.alterFarbe (gbau/gb_stile.js, through window: it loads
+  // later); shared by every thing of that colour and age. Without a tint (glass, a green roof, metal that does not grey) the material itself.
+  const ALT = {};
+  function alt(key, base, o) {
+    const k = key + ':' + o.farbe + ':' + o.alter;
+    if (ALT[k]) return ALT[k];
+    const S = window.GBSTILE,
+      c =
+        base && base.color && S && S.alterFarbe
+          ? S.alterFarbe([base.color.r, base.color.g, base.color.b], key, o, !!base.map)
+          : null;
+    if (!c) return (ALT[k] = base);
+    const m = base.clone();
+    m.onBeforeCompile = base.onBeforeCompile;
+    m.customProgramCacheKey = base.customProgramCacheKey;
+    m.color.setRGB(c[0], c[1], c[2]);
+    m.name = (base.name || key) + ':' + o.alter;
+    return (ALT[k] = m);
   }
   // ---------------- geometry of one part, in the group's frame (three: x = local x, y = up, z = −local y) ----------------
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');

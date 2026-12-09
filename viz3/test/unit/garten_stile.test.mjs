@@ -167,3 +167,76 @@ test('chips: a small house in the style\'s colours, the roof as it would be', ()
   assert.ok(GBSTILE.bild(GBSTILE.muster({ typ: 'gewaechshaus', o: {} }, 'geflammt')).includes('#cfe3ea'), 'glass walls on a glass house');
   assert.equal(GBSTILE.bild(null), '');
 });
+
+test('„Varianten“: six versions – other styles in its size, then other sizes; valid, none as it is, none twice; applied they are recognised', () => {
+  for (const T of styledTypes)
+    for (const o0 of [{}, { w: T.lim.w[1] }]) {
+      const it = setze({ typ: T.id, o: {} }, o0),
+        L = GBSTILE.varianten(it, 6),
+        tag = T.id + ' ' + JSON.stringify(o0),
+        cur = JSON.stringify(GBKAT.opts(T.id, it.o));
+      assert.ok(L.length >= 4 && L.length <= 6, tag + ': count ' + L.length);
+      assert.equal(new Set(L.map(v => v.id)).size, L.length, tag + ': ids unique');
+      const seen = new Set();
+      for (const v of L) {
+        const full = GBKAT.opts(T.id, Object.assign({}, it.o, v.vals)),
+          k = JSON.stringify(full);
+        assert.notEqual(k, cur, tag + ' ' + v.id + ': not as it is now');
+        assert.ok(!seen.has(k), tag + ' ' + v.id + ': not twice');
+        seen.add(k);
+        for (const q of Object.keys(v.vals)) assert.equal(full[q], v.vals[q], tag + ' ' + v.id + ': the catalogue keeps ' + q);
+        assert.ok(v.name && v.name.length > 3, tag + ': a name');
+        if (v.stil) assert.equal((GBSTILE.erkenne(setze(it, v.vals)) || {}).id, v.stil, tag + ' ' + v.id + ': applied, the style is recognised');
+        if (v.gr) assert.ok(T.gr.some(g => g[0] === v.gr && full.w === g[1] && full.d === g[2]), tag + ' ' + v.id + ': a size of the catalogue');
+      }
+    }
+  const L = GBSTILE.varianten({ typ: 'laube', o: {} }, 6);
+  assert.equal(L.length, 6);
+  assert.deepEqual(L.slice(0, 4).map(v => v.gr), [null, null, null, null], 'four styles in its own size first');
+  assert.deepEqual(L.slice(4).map(v => v.gr), ['klein', 'groß'], 'then the two other sizes');
+  assert.equal(GBSTILE.varianten({ typ: 'hochbeet', o: {} }).length, 0, 'small things: none');
+});
+
+test('Alter: neu – vergraut – bemoost; the catalogue keeps it for houses and open buildings; tints a carpenter would see', () => {
+  const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2],
+    sat = c => (Math.max(...c) - Math.min(...c)) / Math.max(...c);
+  assert.deepEqual(
+    GBSTILE.ALTER.map(a => [a.id, a.name]),
+    [
+      ['neu', 'neu'],
+      ['grau', 'vergraut'],
+      ['moos', 'bemoost'],
+    ]
+  );
+  assert.equal(GBKAT.opts('laube', { alter: 'grau' }).alter, 'grau');
+  assert.equal(GBKAT.opts('pergola', { alter: 'moos' }).alter, 'moos');
+  assert.equal(GBKAT.opts('laube', {}).alter, 'neu', 'new by default');
+  assert.equal(GBKAT.opts('hochbeet', { alter: 'moos' }).alter, 'neu', 'small things stay new');
+  assert.equal(GBKAT.opts('laube', { alter: 'alt' }).alter, 'neu', 'an unknown value: new');
+  // GBAU.setze keeps it; 'neu' is the default and not stored
+  const a = setze({ typ: 'laube', o: {} }, { alter: 'moos' });
+  assert.equal(a.o.alter, 'moos');
+  assert.equal(setze(a, { alter: 'neu' }).o.alter, undefined);
+  // a style keeps the age, the age keeps the style; the catalogue look ignores the age
+  const b = setze(a, GBSTILE.anwenden(a, 'schwedenrot'));
+  assert.equal(b.o.alter, 'moos');
+  assert.equal(GBSTILE.erkenne(b).id, 'schwedenrot');
+  assert.equal(GBSTILE.katalog(a), true);
+  assert.ok(GBSTILE.varianten(a).every(v => !('alter' in v.vals)), 'the variants keep the age');
+  // the tints: untreated larch silver, moss darker and greener, paint only fades, metal stays, a black felt gets green
+  const larch = [1.27, 0.89, 0.44];
+  const g = GBSTILE.alterFarbe(larch, 'fassV', { farbe: 'natur', alter: 'grau' }, true),
+    m = GBSTILE.alterFarbe(larch, 'fassV', { farbe: 'natur', alter: 'moos' }, true);
+  assert.ok(sat(g) < sat(larch) * 0.5, 'untreated larch turns grey ' + g);
+  assert.ok(lum(m) < lum(g) && m[1] / m[0] > g[1] / g[0], 'moss: darker and greener ' + m);
+  const rg = GBSTILE.alterFarbe([0.56, 0.07, 0.05], 'fassV', { farbe: 'rot', alter: 'grau' }, true);
+  assert.ok(rg[0] > rg[1] * 2, 'a red paint fades but stays red ' + rg);
+  assert.equal(GBSTILE.alterFarbe([0.5, 0.5, 0.5], 'dach_blech', { alter: 'grau' }, true), null, 'metal does not grey');
+  const felt = GBSTILE.alterFarbe([0.007, 0.006, 0.005], 'dach_pappe', { alter: 'moos' }, false);
+  assert.ok(felt[1] > felt[0] && felt[1] > 0.02, 'moss on black felt shows green ' + felt);
+  const sh = GBSTILE.alterFarbe([1, 1, 1], 'dach_schindel', { alter: 'moos' }, true);
+  assert.ok(sh[1] > sh[0] && sh[1] > sh[2] && lum(sh) < 0.8, 'moss on shingles: darker, greener');
+  for (const k of ['glas', 'dach_glas', 'dach_gruen', 'erde', 'moebel', 'boden'])
+    assert.equal(GBSTILE.alterFarbe([0.5, 0.5, 0.5], k, { farbe: 'natur', alter: 'moos' }, true), null, k + ' does not age');
+  assert.equal(GBSTILE.alterFarbe(larch, 'fassV', { farbe: 'natur', alter: 'neu' }, true), null, 'new: no tint');
+});
