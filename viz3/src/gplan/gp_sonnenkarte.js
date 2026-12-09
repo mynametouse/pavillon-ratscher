@@ -18,6 +18,7 @@
 //   GPSONNE.punkt(x, y, tag, hindernisse, o)        → { h, max, zeiten: [[t0, t1] …], text: '10:20–17:40' }
 //   GPSONNE.hindernisse({ site, phase, items, bau, pflanzen, monat })   the obstacles of the garden of today and of what is planned
 //   GPSONNE.farbe(h) → [r, g, b] · GPSONNE.bild(karte, { alpha }) → RGBA picture, a pixel per cell, row 0 north · GPSONNE.satz(p, tag)
+//   GPSONNE.naechster(epochTag, m, d) → the next such day (season at one click)
 import { GPSUN } from './gplan_sun.js';
 import { GPMODEL } from './gplan_model.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
@@ -269,6 +270,12 @@ export const GPSONNE = (() => {
     if (p.h < 0.25) return 'Hier' + (p.max > 0 ? ' kaum Sonne' : ' keine Sonne') + am;
     return 'Hier ' + de(h) + ' h Sonne' + am + (p.text ? ' (' + p.text + ')' : '');
   }
+  // the next day m/d on or after an epoch day (days since 1970): spring after a summer today is next year's
+  function naechster(e, m, d) {
+    const y = new Date(e * 864e5).getUTCFullYear(),
+      a = Date.UTC(y, m - 1, d) / 864e5;
+    return a >= e ? a : Date.UTC(y + 1, m - 1, d) / 864e5;
+  }
   // ---------------- the obstacles of the garden ----------------
   // a point of a thing's local frame in site coordinates (the frame of GBREGELN.corners and GB3D.toSite: az turns the local x axis)
   const ort = (it, lx, ly) => {
@@ -483,6 +490,7 @@ export const GPSONNE = (() => {
     wert,
     punkt,
     satz,
+    naechster,
     hindernisse,
     ausBau,
     pavillon,

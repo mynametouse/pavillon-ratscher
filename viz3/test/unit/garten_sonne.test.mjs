@@ -238,3 +238,12 @@ test('budget: the whole real plot with today’s buildings and trees, planned th
   const b = S0.bld.bungalow;
   assert.ok(S.wert(K, b.c[0], b.c[1]) < 0.01, 'under the bungalow');
 });
+
+test('season at one click: the next such day from today', () => {
+  const e = (y, m, d) => Date.UTC(y, m - 1, d) / 864e5;
+  assert.equal(S.naechster(e(2026, 12, 9), 1, 15), e(2027, 1, 15), 'winter after 9 December: next January');
+  assert.equal(S.naechster(e(2026, 12, 9), 6, 21), e(2027, 6, 21), 'summer after December: next June');
+  assert.equal(S.naechster(e(2026, 3, 1), 4, 15), e(2026, 4, 15), 'spring in March: this April');
+  assert.equal(S.naechster(e(2026, 6, 21), 6, 21), e(2026, 6, 21), 'the day itself');
+  assert.equal(S.naechster(e(2026, 10, 11), 10, 10), e(2027, 10, 10), 'a day after: next year');
+});

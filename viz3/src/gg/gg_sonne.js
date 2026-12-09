@@ -10,9 +10,14 @@
 //     September · Dezember (and the game's month when it is none of them), years heute · in 10 J. · in 20 J., mit Geplantem / ohne.
 //   · a click in the plan: „Hier 6,5 h Sonne am 21. Juni (9:10–15:40)“ in the panel and at the place.
 //   · worked out anew a moment after the plan changed (gbau:geaendert, gplan:geaendert, the phase, the site; debounced).
+//   · season and evening at one click: a button in the frame's bar (before the clock) with a small menu Frühling · Sommer · Herbst ·
+//     Winter (15 April, 21 June, 10 October, 15 January – the next one from today) and Morgen · Mittag · Abend (8:00, 13:00, 19:30),
+//     „Zurück zu heute“; it sets the game's date and clock as the clock window does (DN.e0, CLOCK.t) – plants, leaves, light and
+//     shadows follow by themselves. A winter evening is dark: the hint says so. „Beenden“ goes back to today.
 // Without the frame (old windows, tests) the same through the API:
 //   GGSONNE.zeige(bool) · .monat(m) · .jahre(0 | 10 | 20) · .geplant(bool) · .punkt(x, y) → the place as GPSONNE.punkt with .satz ·
-//   .zustand() → what is shown (tests) · .karte → the map
+//   .zustand() → what is shown (tests) · .karte → the map · .jahreszeit('fruehling' | 'sommer' | 'herbst' | 'winter') ·
+//   .tageszeit('morgen' | 'mittag' | 'abend') · .heute() → back to today · .zeit() → what is set
 import * as THREE from 'three';
 import { $, scene, stage, V, COARSE } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -23,6 +28,9 @@ import { SITEPLAN } from '../world/siteplan.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GPSONNE } from '../gplan/gp_sonnenkarte.js';
+import { CLOCK } from '../time/clock.js';
+import { DN } from '../time/daynight.js';
+import { toast } from '../audio/audio.js';
 export const GGSONNE = (() => {
   // the mesh: a vertex every MASCHE cells, a little over the ground; recomputing waits WARTE ms after the last change
   const MASCHE = 2,
@@ -55,7 +63,7 @@ export const GGSONNE = (() => {
     pkt: null, // the place clicked: GPSONNE.punkt + satz
     down: null,
     hoert: false,
-    stat: { rechnungen: 0, ms: 0, kartenMs: 0, bildMs: 0, netzMs: 0, tris: 0 },
+    stat: { rechnungen: 0, ms: 0, kartenMs: 0, bestMs: 0, bildMs: 0, netzMs: 0, tris: 0 },
   };
   const jetzt = () => performance.now();
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -115,6 +123,8 @@ export const GGSONNE = (() => {
     for (const q of pl) h = (h * 31 + Math.round(q.x * 10) * 7 + Math.round(q.y * 10) * 13 + (q.jahr | 0)) % 1e9;
     return [
       U.monat,
+      monatNow(),
+      spielTag().y,
       U.jahre,
       U.geplant,
       window.PHASE | 0,
@@ -145,6 +155,7 @@ export const GGSONNE = (() => {
     male();
     U.stat.rechnungen++;
     U.stat.kartenMs = U.K.ms;
+    U.stat.bestMs = U.stat.bestMs ? Math.min(U.stat.bestMs, U.K.ms) : U.K.ms;
     U.stat.ms = +(jetzt() - t0).toFixed(1);
     panel();
     return true;
@@ -460,6 +471,7 @@ export const GGSONNE = (() => {
     markDirty();
   }
   function ende() {
+    zeitEnde();
     weg();
     if (U.mat) {
       U.mat.dispose();
@@ -505,13 +517,23 @@ export const GGSONNE = (() => {
   function takt() {
     const on = modusAn();
     if (!on) {
-      if (warAn || U.an || U.cv || U.mat || U.pan) ende();
+      if (warAn || U.an || U.cv || U.mat || U.pan || Z.menu || Z.heute) ende();
       warAn = false;
       return;
     }
     warAn = true;
-    if (!U.an) return;
     const t = jetzt();
+    if (Z.hinT && t > Z.hinT) {
+      Z.hinT = 0;
+      const G = rahmen();
+      if (G && G.hinweis) G.hinweis(null);
+    }
+    // the open menu follows the clock and its button (a few times a second)
+    if (Z.offen && t - Z.menuT > 250) {
+      Z.menuT = t;
+      menu();
+    }
+    if (!U.an) return;
     // the plan changes without telling (plants, buildings of today moved, the phase): looked at twice a second
     if (t - U.sigT > 500) {
       U.sigT = t;
@@ -539,6 +561,187 @@ export const GGSONNE = (() => {
   KERN.on('gbau:geaendert', bald);
   KERN.on('gplan:geaendert', bald);
   KERN.on('phase', bald);
+  // ---------------- season and evening at one click: a button in the bar and its small menu ----------------
+  const ZEITEN = {
+      fruehling: { name: 'Frühling', m: 4, d: 15 },
+      sommer: { name: 'Sommer', m: 6, d: 21 },
+      herbst: { name: 'Herbst', m: 10, d: 10 },
+      winter: { name: 'Winter', m: 1, d: 15 },
+    },
+    STUNDEN = {
+      morgen: { name: 'Morgen', h: 8 },
+      mittag: { name: 'Mittag', h: 13 },
+      abend: { name: 'Abend', h: 19.5 },
+    };
+  // heute: the game's date and clock before the first click ({ e0, t }), zeit / stunde: what was chosen
+  const Z = { heute: null, zeit: '', stunde: '', menu: null, offen: false, notiz: '', hinT: 0, menuT: 0 };
+  const tagNr = () => Math.floor(CLOCK.t / 1440);
+  const epochTag = () => DN.e0 + tagNr();
+  function merke() {
+    if (!Z.heute) Z.heute = { e0: DN.e0, t: CLOCK.t };
+  }
+  // the date and the clock as the clock window sets them (time/daynight.js winBind, time/clock.js)
+  function setzeTag(e) {
+    DN.e0 = e - tagNr();
+    CLOCK.ui();
+  }
+  function setzeStunde(h) {
+    CLOCK.t = tagNr() * 1440 + Math.round(h * 60);
+  }
+  // the next such day from today (the day before the first click): spring after a summer today is next year's
+  function jahreszeit(k) {
+    const J = ZEITEN[k];
+    if (!J) return false;
+    merke();
+    setzeTag(GPSONNE.naechster(Z.heute.e0 + Math.floor(Z.heute.t / 1440), J.m, J.d));
+    Z.zeit = k;
+    nachZeit();
+    return true;
+  }
+  function tageszeit(k) {
+    const S = STUNDEN[k];
+    if (!S) return false;
+    merke();
+    setzeStunde(S.h);
+    Z.stunde = k;
+    nachZeit();
+    return true;
+  }
+  function heute() {
+    const H = Z.heute;
+    Z.zeit = '';
+    Z.stunde = '';
+    Z.notiz = '';
+    if (!H) return false;
+    Z.heute = null;
+    DN.e0 = H.e0;
+    CLOCK.t = H.t;
+    CLOCK.ui();
+    nachZeit();
+    return true;
+  }
+  // after a change: the light anew, the map follows when it shows the game's month; a dark evening is said in the hint
+  function nachZeit() {
+    const d = new Date(epochTag() * 864e5),
+      tg = { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() },
+      L = GPSONNE.lauf(tg),
+      h = (((CLOCK.t % 1440) + 1440) % 1440) / 60;
+    Z.notiz = '';
+    if (Z.heute && L.set !== null && (h >= L.set + 0.4 || (L.rise !== null && h < L.rise - 0.4)))
+      Z.notiz =
+        'Um ' +
+        GPSONNE.hm(h) +
+        ' ist es am ' +
+        tg.d +
+        '. ' +
+        MON[tg.m - 1] +
+        ' schon dunkel – die Sonne geht um ' +
+        GPSONNE.hm(L.set) +
+        ' unter' +
+        (h < L.rise ? ' und um ' + GPSONNE.hm(L.rise) + ' auf.' : '.');
+    const G = rahmen();
+    if (Z.notiz) {
+      if (G && G.hinweis) {
+        G.hinweis(Z.notiz);
+        Z.hinT = jetzt() + 7000;
+      } else toast(Z.notiz, 5000);
+    } else if (Z.hinT && G && G.hinweis) {
+      G.hinweis(null);
+      Z.hinT = 0;
+    }
+    if (U.an && !U.monat) bald();
+    menu();
+    markDirty();
+    if (G && G.neu) G.neu();
+  }
+  const zeitName = () =>
+    [Z.zeit ? ZEITEN[Z.zeit].name : '', Z.stunde ? STUNDEN[Z.stunde].name : ''].filter(Boolean).join(' · ');
+  const SONNE_IC =
+    '<svg class="gg-ic" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>';
+  function menu() {
+    const G = rahmen();
+    if (!Z.offen || !G) {
+      if (Z.menu) Z.menu.hidden = true;
+      return;
+    }
+    if (!Z.menu) {
+      const el = document.createElement('div');
+      el.id = 'ggzeit';
+      el.className = 'gg-sonne-zeit';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-label', 'Jahreszeit und Tageszeit');
+      el.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.dataset.zeit) jahreszeit(b.dataset.zeit);
+        else if (b.dataset.stunde) tageszeit(b.dataset.stunde);
+        else if ('heute' in b.dataset) heute();
+        else if ('zu' in b.dataset) zeitMenu(false);
+        if (e.detail > 0 && document.activeElement === b) b.blur();
+      });
+      for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
+        el.addEventListener(k, ev => ev.stopPropagation(), { passive: true });
+      (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(el);
+      Z.menu = el;
+    }
+    const chip = (attr, k, on, txt, tip) =>
+      `<button type="button" class="gg-chip sm${on ? ' on' : ''}" data-${attr}="${k}" aria-pressed="${on}" title="${esc(tip)}">${esc(txt)}</button>`;
+    let h = `<div class="gg-sonne-kopf"><b>Jahreszeit und Licht</b><span class="gg-mono">${esc(safe(() => DN.dateStr(CLOCK.t, true), ''))} · ${CLOCK.hm()} Uhr</span></div><div class="gg-sonne-reihe" role="group" aria-label="Jahreszeit">`;
+    for (const [k, J] of Object.entries(ZEITEN)) h += chip('zeit', k, Z.zeit === k, J.name, J.d + '. ' + MON[J.m - 1]);
+    h += '</div><div class="gg-sonne-reihe" role="group" aria-label="Tageszeit">';
+    for (const [k, S] of Object.entries(STUNDEN))
+      h += chip('stunde', k, Z.stunde === k, S.name, GPSONNE.hm(S.h) + ' Uhr');
+    h += '</div>';
+    if (Z.notiz) h += `<p class="gg-sonne-notiz">${esc(Z.notiz)}</p>`;
+    h += `<div class="gg-sonne-reihe gg-sonne-fuss"><button type="button" class="gg-btn sm" data-heute${Z.heute ? '' : ' disabled'}>Zurück zu heute</button><button type="button" class="gg-btn sm" data-zu>Fertig</button></div>`;
+    if (Z.menu.dataset.h !== h) {
+      Z.menu.dataset.h = h;
+      Z.menu.innerHTML = h;
+    }
+    Z.menu.hidden = false;
+    // under the button in the bar
+    const b = document.querySelector('#ggtop [data-knopf="jahreszeit"]'),
+      host = Z.menu.offsetParent || Z.menu.parentNode;
+    if (b && host && host.getBoundingClientRect) {
+      const r = b.getBoundingClientRect(),
+        q = host.getBoundingClientRect(),
+        w = Z.menu.offsetWidth || 280;
+      Z.menu.style.left = Math.max(8, Math.min(q.width - w - 8, r.left - q.left + r.width / 2 - w / 2)) + 'px';
+      Z.menu.style.top = Math.round(r.bottom - q.top + 8) + 'px';
+    }
+  }
+  function zeitMenu(v) {
+    Z.offen = v === undefined ? !Z.offen : !!v;
+    hoereMenu(Z.offen);
+    menu();
+    const G = rahmen();
+    if (G && G.neu) G.neu();
+    return Z.offen;
+  }
+  // a click elsewhere closes the menu
+  const draussen = e => {
+    if (!Z.offen || !Z.menu || Z.menu.contains(e.target)) return;
+    const b = e.target && e.target.closest ? e.target.closest('[data-knopf="jahreszeit"]') : null;
+    if (!b) zeitMenu(false);
+  };
+  let menuHoert = false;
+  function hoereMenu(on) {
+    if (on === menuHoert) return;
+    menuHoert = on;
+    if (on) window.addEventListener('pointerdown', draussen, { capture: true, passive: true });
+    else window.removeEventListener('pointerdown', draussen, { capture: true });
+  }
+  function zeitEnde() {
+    // back to today when the mode ends: the season was a look ahead, not a jump of the game
+    if (Z.heute) heute();
+    Z.offen = false;
+    hoereMenu(false);
+    if (Z.menu) {
+      Z.menu.remove();
+      Z.menu = null;
+    }
+    Z.hinT = 0;
+  }
   // ---------------- the frame's row of tools ----------------
   (window.GGQ = window.GGQ || []).push(GG => {
     if (GG && GG.werkzeug)
@@ -550,6 +753,15 @@ export const GGSONNE = (() => {
         schalte: v => zeige(v),
         ansichten: ['plan', 'vogel'],
       });
+    if (GG && GG.leiste && GG.leiste.knopf)
+      GG.leiste.knopf({
+        id: 'jahreszeit',
+        order: 30,
+        html: () => SONNE_IC + '<span>' + esc(zeitName() || 'Jahreszeit') + '</span>',
+        klick: () => zeitMenu(),
+        an: () => Z.offen || !!Z.heute,
+      });
+    if (GG && GG.taste) GG.taste('Escape', () => (Z.offen ? (zeitMenu(false), true) : false), { wenn: () => Z.offen });
   });
   function zustand() {
     const K = U.K;
@@ -601,6 +813,19 @@ export const GGSONNE = (() => {
       return U.K;
     },
     wert: (x, y) => (U.K ? GPSONNE.wert(U.K, x, y) : null),
+    jahreszeit,
+    tageszeit,
+    heute,
+    zeitMenu,
+    zeit: () => ({
+      zeit: Z.zeit,
+      stunde: Z.stunde,
+      heute: Z.heute ? Object.assign({}, Z.heute) : null,
+      offen: Z.offen && !!Z.menu && !Z.menu.hidden,
+      notiz: Z.notiz,
+      datum: safe(() => DN.dateStr(CLOCK.t, true), ''),
+      uhr: CLOCK.hm(),
+    }),
   };
 })();
 window.GGSONNE = GGSONNE;

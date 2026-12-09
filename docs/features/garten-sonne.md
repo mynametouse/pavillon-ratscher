@@ -22,6 +22,18 @@ Sauna? Auftrag: `docs/plans/auftraege/garten-sonne.md`.
 - **Neu gerechnet** einen Augenblick nach jeder Änderung: Bauten gesetzt, verschoben, gelöscht (`gbau:geaendert`), Pflanzen
   (`gplan:geaendert`), die Bauphase (`phase`), die Gebäude von heute – auch ohne Ereignis (eine Signatur, zweimal je Sekunde).
 
+## Jahreszeit und Licht mit einem Klick
+
+- **Knopf „Jahreszeit“** in der Leiste oben (vor der Uhr) öffnet ein kleines Fenster darunter: **Frühling · Sommer · Herbst ·
+  Winter** (15. April, 21. Juni, 10. Oktober, 15. Januar – jeweils der nächste ab heute) und **Morgen · Mittag · Abend** (8:00,
+  13:00, 19:30). Es stellt Datum und Uhr des Spiels wie das Fenster der Uhr (`DN.e0`, `CLOCK.t`); Pflanzen, Laub, Licht und
+  Schatten folgen von selbst. Der Knopf nennt dann, was gewählt ist („Sommer · Abend“).
+- **Im Winter ist es abends dunkel:** die Hinweiszeile unten und das Fenster sagen es („Um 19:30 ist es am 15. Januar schon dunkel –
+  die Sonne geht um 16:40 unter.“).
+- **„Zurück zu heute“** stellt Datum und Uhr wie vor dem ersten Klick; **„Beenden“** des Modus tut das auch (die Jahreszeit ist ein
+  Blick voraus, kein Sprung des Spiels). Esc oder „Fertig“ schließt das Fenster.
+- Zeigt die Sonnenkarte den Monat des Spiels (voreingestellt), folgt sie der gewählten Jahreszeit.
+
 ## Wie gerechnet wird (`viz3/src/gplan/gp_sonnenkarte.js`, `GPSONNE`, rein)
 
 - **Die Sonne** ist die der Seite: `GPSUN` (`gplan/gplan_sun.js`, die NOAA-Formeln von `time/daynight.js`, Ortszeit mit Sommerzeit,
@@ -59,14 +71,15 @@ Sauna? Auftrag: `docs/plans/auftraege/garten-sonne.md`.
 
 ## Tests
 
-- `viz3/test/unit/garten_sonne.test.mjs` (8, ohne Browser): Schattenlänge einer 3-m-Wand am 21. Juni und 21. Dezember mittags gegen
+- `viz3/test/unit/garten_sonne.test.mjs` (9, ohne Browser): der nächste Tag einer Jahreszeit; Schattenlänge einer 3-m-Wand am 21. Juni und 21. Dezember mittags gegen
   h / tan(Höhe) (1,5 m und 10,4 m); nördlich der Wand im Dezember keine Sonne, im Juni morgens und abends; ein Baum östlich einer
   Stelle nimmt ihren Vormittag, westlich den Abend, kahl im Dezember weniger; Karte = Stelle Zelle für Zelle; der Satz; die
   Hindernisse (Pavillon nach Phase, Laub, Sauna, Hecke, Pergola, Rasen, ein Apfelbaum in 0/10/20 Jahren); das Bild; Budget mit dem
   echten Grundstück (`viz3/site.json`).
 - `viz3/test/garten_sonne.py` (`extra/garten-sonne/tests.txt`, mit echter Maus): Werkzeug an, Monate Juni und Dezember, Klick in den
   Plan, eine geplante Sauna südlich der Stelle nimmt ihre Sonne und gibt sie nach dem Verschieben zurück (ohne Knopf), „ohne“, ein
-  geplanter Baum in 20 Jahren, Vogelblick (Netz), Werkzeug aus (nichts gerechnet), „Beenden“ (nichts übrig). Bilder in
+  geplanter Baum in 20 Jahren, Vogelblick (Netz), Jahreszeit (Winter + Abend dunkel, Sommer, „Zurück zu heute“, Esc), Werkzeug aus
+  (nichts gerechnet), „Beenden“ (zurück zu heute, nichts übrig). Bilder in
   `out/garten_sonne/` (optional).
 
 ## Für den Lead
@@ -76,7 +89,8 @@ Sauna? Auftrag: `docs/plans/auftraege/garten-sonne.md`.
   Regeln unter `body[data-gg]` greifen). Beide nur angehängt (`merge=union`). Keine Haken in Dateien des Leads.
 - **Neue `window`-Namen:** `GGSONNE`, `GPSONNE`. **Kein Speicherschlüssel** (das Werkzeug startet aus, der Monat folgt dem Spiel).
 - **Werkzeug:** `GG.werkzeug({ id: 'sonne', name: 'Sonnenkarte', order: 20, ansichten: ['plan', 'vogel'] })` – zwischen „Messen“
-  (10) und „Platz-Finder“ (30).
+  (10) und „Platz-Finder“ (30). **Knopf der Leiste:** `GG.leiste.knopf({ id: 'jahreszeit', order: 30 })` (vor „Vorher | Nachher“,
+  40), Taste Esc nur solange sein Fenster offen ist. `GG.hinweis` nur für den dunklen Abend (7 s).
 - **Abweichungen vom Auftrag:** (1) Koordinaten: der Auftrag nennt 50,47° N, 10,78° E; gerechnet wird mit der Sonne der Seite
   (`GPSUN`, 50,4991° N, 10,7692° E) – „reuse, do not copy“. (2) „east of a tree loses the morning“ ist so herum nicht richtig: eine
   Stelle **westlich** eines Baums (der Baum östlich von ihr) verliert den Vormittag, östlich davon den Abend – beides ist getestet.
@@ -86,6 +100,5 @@ Sauna? Auftrag: `docs/plans/auftraege/garten-sonne.md`.
 
 ## Offen
 
-- Stufe 2 dieses Auftrags: der Knopf „Jahreszeit und Abend“ in der Leiste (Frühling · Sommer · Herbst · Winter, Morgen · Mittag ·
-  Abend, „Zurück zu heute“).
 - Ein Horizont aus dem Gelände (die Hügel um Ratscher nehmen im Winter die tiefe Sonne früher als 3°).
+- Telefon-Layout (der Rahmen ist dort noch aus; die API läuft).
