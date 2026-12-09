@@ -181,6 +181,13 @@ with lib.browser() as b:
         steps(3)
         raf(2)
         ck('a tap in the plan chooses a small thing of today (the young apple tree)', J("GG.sel") == {'art': 'heute', 'id': 'jung-apple'}, json.dumps([J("GG.sel"), q]))
+        pg.keyboard.press('Delete')
+        steps(3)
+        ja = J("GHT.st('jung-apple')")
+        E("GG.verlauf.zurueck()")
+        steps(3)
+        jb = J("GHT.st('jung-apple')")
+        ck('Entf removes the chosen small thing, one undo brings it back', ja['weg'] and not ja['vis'] and not jb['weg'] and jb['vis'], json.dumps([ja, jb]))
         # ---- the fence at the field path: only taken away
         E("GG.waehle('heute', 'zaun')")
         steps(2)
