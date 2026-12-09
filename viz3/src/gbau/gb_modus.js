@@ -1619,12 +1619,14 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
   }, 'gbau/gb_modus:pav');
   let lastMode = P.mode;
   KERN.tick(() => {
-    if (!U.on || P.mode === lastMode) {
+    // the view follows the camera's mode – also when the mode did not change while the view was set otherwise (the opening flight of
+    // „Garten gestalten“ ends in the Vogelblick the camera already had: found by feat/garten-innen, 9.12.)
+    const v = P.mode === 'top' ? 'plan' : P.mode === 'orbit' ? '3d' : 'walk';
+    if (!U.on || (P.mode === lastMode && v === U.view)) {
       lastMode = P.mode;
       return;
     }
     lastMode = P.mode;
-    const v = P.mode === 'top' ? 'plan' : P.mode === 'orbit' ? '3d' : 'walk';
     if (v !== U.view) {
       U.view = v;
       document.body.dataset.gbview = v;

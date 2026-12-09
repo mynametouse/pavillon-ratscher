@@ -796,8 +796,12 @@ export function patchSV(m) {
   if (m.userData.svPatched) return m;
   m.userData.svPatched = true;
   const prev = m.onBeforeCompile;
+  // garten-stile (V20p): what the material did before this patch, kept on it (own properties – a clone copies neither): an aged twin of
+  // a planned building starts from it and gets a patch of its own (gbau/gb_3d.js alt)
+  m.svPrev = prev;
   m.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
+    if (m.svMoos) sh.uniforms.uGMoos = m.svMoos; // garten-stile (V20p): moss of „bemoost“ (grime below)
     sh.uniforms.uSV = SV.tex;
     sh.uniforms.uSVMin = SV.min;
     sh.uniforms.uSVSize = SV.size;
@@ -835,6 +839,7 @@ export function patchSV(m) {
     sh.fragmentShader =
       'precision highp sampler3D;\nuniform sampler3D uSV, uGIA, uGIB; uniform vec3 uSVMin, uSVSize, uGIMin, uGISize, uGITint; uniform float uSVOn, uSVFloor, uSVGain, uGIOn, uGILo, uGIHi, uGIK; varying vec3 vSVW;\n' +
       (G ? GRIME_GLSL : '') +
+      (G && m.svMoos ? 'uniform float uGMoos;\n' : '') +
       (G
         ? sh.fragmentShader.replace(
             '#include <map_fragment>',
@@ -850,7 +855,7 @@ export function patchSV(m) {
          float sk = gNoise(vec2((vSVW.x + vSVW.z) * 7.0, vSVW.y * 0.45)) * 0.65 + gNoise(vec2((vSVW.x - vSVW.z) * 17.0, vSVW.y * 0.9)) * 0.35;   // rain streaks running down
          diffuseColor.rgb *= 1.0 - ${G[3].toFixed(3)} * smoothstep(0.5, 0.9, sk);`
              : ''
-         } }`
+         }${m.svMoos ? MOOS_GLSL : ''} }`
           )
         : sh.fragmentShader
       ).replace(
@@ -888,11 +893,13 @@ export function patchSV(m) {
         .replace('void main() {', (LFB_FIG ? FIGSH_GLSL : '') + (lfb === LFB_LEAK ? LEAK_GLSL : '') + 'void main() {');
   };
   const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
+  m.svKeyPrev = key; // garten-stile (V20p): see svPrev
   m.customProgramCacheKey = () =>
     (key ? key() : '') +
     '|sv' +
     (m.userData.svDim ? m.userData.svDim.join('_') : '') +
     (m.userData.grime ? '|g' + m.userData.grime.join('_') : '') +
+    (m.svMoos ? '|gm' : '') +
     (m.userData.leak ? '|lk' : '');
   return m;
 }
@@ -900,9 +907,36 @@ export function patchSV(m) {
 const GRIME_GLSL = `float gHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gNoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), u.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), u.x), u.y); }
 `;
-export function grime(m, k = 0.45, h = 0.45, v = 0.08, st = 0) {
+// garten-stile (V20p): moss of an aged planned building („bemoost“), strength by the uniform uGMoos (0 for „vergraut“: the same program).
+// Cushions in patches on what faces up (roofs, sills, rims), more where it faces north (model north is three's −z); a green foot on the
+// walls where the rain splashes (h: the height over the ground, from the grime block); their colour from dark in the hollows to
+// yellow-green where the cushions catch the light – the cushion's grain finer than the patches.
+const MOOS_GLSL = `
+         if (uGMoos > 0.001) {
+         #ifndef FLAT_SHADED
+           vec3 nW = normalize(inverseTransformDirection(vNormal, viewMatrix)) * (gl_FrontFacing ? 1.0 : -1.0);
+         #else
+           vec3 nW = normalize(cross(dFdx(vSVW), dFdy(vSVW)));
+         #endif
+           float up = smoothstep(0.3, 0.75, nW.y), north = smoothstep(-0.35, 0.65, -nW.z);
+           // value noise in turned and warped coordinates: no edges along the grid of the noise
+           vec2 pw = vSVW.xz + vec2(vSVW.y * 0.7, -vSVW.y * 0.4), r1 = mat2(0.8, -0.6, 0.6, 0.8) * pw, r2 = mat2(0.28, -0.96, 0.96, 0.28) * pw;
+           float w = gNoise(r2 * 2.3 + 7.1) - 0.5;
+           float q1 = gNoise(r1 * 1.1 + 3.7), q2 = gNoise(r1 * 4.6 + w * 1.4 + 11.2);
+           float q3 = gNoise(r2 * 17.0 + w * 3.0 + 5.3) * 0.7 + gNoise(r1 * 33.0 + 2.1) * 0.3, q4 = gNoise(r2 * 63.0 + 1.9);
+           float cov = q3 * 0.6 + q2 * 0.4, t = mix(0.7, 0.6, north) - 0.1 * q1;   // cushions of a few cm in groups, where it is damp
+           float onTop = up * smoothstep(t - 0.07, t + 0.07, cov);
+           float atFoot = (1.0 - up) * (1.0 - smoothstep(0.02, 0.45, h)) * smoothstep(0.42, 0.6, q2 * 0.6 + q3 * 0.4) * mix(0.55, 1.0, north);
+           float mo = uGMoos * clamp(max(onTop, 0.75 * atFoot) * (0.8 + 0.2 * q4), 0.0, 1.0);
+           diffuseColor.rgb *= mix(vec3(1.0), vec3(0.82, 0.9, 0.66), uGMoos * up * 0.35 * smoothstep(0.35, 0.7, q1));   // a film of algae around
+           vec3 mc = mix(vec3(0.022, 0.036, 0.008), vec3(0.085, 0.115, 0.024), clamp(q4 * 0.45 + q3 * 0.35 + q2 * 0.2, 0.0, 1.0));
+           diffuseColor.rgb = mix(diffuseColor.rgb, mc, mo);
+         }`;
+// moos (garten-stile, V20p): a uniform { value } – the material gets the moss above, as strong as its value
+export function grime(m, k = 0.45, h = 0.45, v = 0.08, st = 0, moos = null) {
   if (!m || !m.isMaterial) return m;
   m.userData.grime = [k, h, v, st];
+  if (moos) m.svMoos = moos;
   patchSV(m);
   m.needsUpdate = true;
   return m;

@@ -198,6 +198,8 @@ export const GGSTILE = (() => {
       hid = [];
     if (L && L.group.visible) hid.push(L.group);
     if (L) for (const k of L.doors) if (DOORS[k] && DOORS[k].group.visible) hid.push(DOORS[k].group);
+    // V20p: the frame's helpers in the 3D picture stay out of it – the place finder's field (gg/gg_zonen.js) and the preview (gg_geist.js)
+    for (const o of scene.children) if (o.visible && (o.name === 'gg-zonen' || o.name === 'gg-geist')) hid.push(o);
     X.cam.position.copy(K.pos);
     X.cam.lookAt(K.tgt);
     X.cam.layers.mask = cam.layers.mask;
@@ -325,6 +327,8 @@ export const GGSTILE = (() => {
     if (VAR.id && VAR.id !== id) zu();
     const st = stand(it),
       auf = VAR.id === id;
+    // V20p: the aged looks' programs compiled in the background while the section shows (gbau/gb_3d.js vorbereiten) – once per colour
+    if (altert(it.typ)) setTimeout(() => GB3D.vorbereiten(it.typ, GBKAT.opts(it.typ, it.o)), 0);
     return (
       `<div class="gg-stile-kopf"><span class="gg-mono">Stil</span><span class="gg-stile-was${st.frei ? ' frei' : ''}">${esc(st.name)}</span><button type="button" class="gg-btn sm${auf ? ' pri' : ''}" data-stil-var aria-pressed="${auf}" title="Sechs Fassungen dieses Baus als Bilder – ein Klick übernimmt eine">Varianten</button></div>` +
       `<div class="gg-stile-grid" role="group" aria-label="Stil">` +

@@ -271,7 +271,7 @@ with lib.browser() as b:
         pg.keyboard.press('Control+z')
         settle(3)
         g3 = J(AGE)
-        ck('Strg+Z twice: new again, the materials of the catalogue', J(f"GBAU.state.items.find(q => q.id === {a}).o.alter") is None and g3['alt'] == 0 and g3['doors'] == 0 and J(UI)['alterOn'] == ['neu'], json.dumps(g3))
+        ck('Strg+Z twice: new again, the materials of the catalogue', E(f"GBAU.state.items.find(q => q.id === {a}).o.alter ?? null") is None and g3['alt'] == 0 and g3['doors'] == 0 and J(UI)['alterOn'] == ['neu'], json.dumps(g3))
         r = J(f"[GGSTILE.alter({a}, 'moos'), GGSTILE.alter({a}, 'moos'), GGSTILE.alter({h}, 'grau'), GGSTILE.alter({a}, 'alt')]")
         ck('GGSTILE.alter without the frame: sets, nothing twice, not for a raised bed or an unknown age', r == [True, False, False, False], json.dumps(r))
         ck('clicks went to the controls themselves (nothing lay over them)', not MISS, ' | '.join(MISS[:3]))

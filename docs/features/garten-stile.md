@@ -97,13 +97,26 @@ neun Mal `GBKAT.opts` (unter 1 ms); keine Geometrie, kein Material, kein Shader.
 - Das Alter ist eine Option des Katalogs: `o.alter` = `'neu' | 'grau' | 'moos'` (nur Häuser und offene Bauten; Vorgabe `'neu'`, wird
   nicht gespeichert). Damit geht es mit `GBAU.setze` (ein Schritt), wird mit dem Bau gespeichert, kopiert und in Entwürfen geführt,
   und `GB3D` baut den Bau beim Wechsel neu (sein Schlüssel enthält die Optionen).
-- `GB3D.mat(key, o)` gibt einem gealterten Bau den **Zwilling** des Materials: ein Klon, der seinen Shader behält
-  (`onBeforeCompile` und dessen Cache-Schlüssel mitgenommen – three findet das Programm, das es gibt), mit der Farbe aus
-  `GBSTILE.alterFarbe` (rein, getestet). Ein Zwilling je Material, Farbe und Alter, für alle Bauten geteilt – kein Material je Bau,
-  keine Arbeit je Frame, **kein neues Shader-Programm** (im Test gezählt). Glas, Gründach und Blech (beim Vergrauen) bleiben, wie sie
-  sind. Türblätter (`makeDoors`), „Aufbau zeigen“ (`GGAUFBAU`) und die Bilder der Varianten nehmen dieselben Zwillinge.
-- Die Farbe ist ein Multiplikator auf dem Foto der Bretter: ein kühler Schub nimmt dem warmen Holzfoto die Farbe, so wird Lärche
-  silbergrau; Moos: × (0,72 · 0,82 · 0,62) auf das Holz, auf Dächern × (0,62 · 0,78 · 0,46) bzw. dunkelgrün auf schwarzer Pappe.
+- `GB3D.mat(key, o)` gibt einem gealterten Bau den **Zwilling** des Materials, mit der Farbe aus `GBSTILE.alterFarbe` (rein,
+  getestet). Ein Zwilling je Material, Farbe und Alter, für alle Bauten geteilt – kein Material je Bau, keine Arbeit je Frame. Glas,
+  Gründach und Blech bleiben, wie sie sind. Türblätter (`makeDoors`), „Aufbau zeigen“ (`GGAUFBAU`) und die Bilder der Varianten nehmen
+  dieselben Zwillinge.
+- **V20p (Lead, 9.12., Falko: „realistisch und nicht so spielzeughaft“)** – vorher war das Alter nur eine Tönung (vergraut wirkte wie
+  hellgrau gestrichen, bemoost wie ein grün gestrichenes Dach):
+  - **Rohes Holz** (Farben natur, honig, grau – Bretter und Leisten) wird zum **Foto verwitterter Bretter** (`boardMat` mit
+    `photo: 'weatherwood'`, Mittel wie verwitterte Lärche: silbergrau mit etwas Braun; bemoost dunkler und feucht). Farbe verblasst und
+    wird kreidig, bemoost stumpfer und dunkler; Dachpappe wird blasser, Schindeln und Ziegel verlieren etwas Farbe.
+  - Jeder Zwilling bekommt die **Verwitterung der Gartenhäuser** (`core/assets.js` `grime`: Erde und Spritzwasser am Fuß, Flecken,
+    Regenstreifen) und bemoost das **Moos**: Polster von wenigen Zentimetern in Gruppen auf allem, was nach oben zeigt (mehr nach Norden),
+    ein grüner Fuß an den Wänden, ein Algenfilm drumherum – im Shader aus der Lage gerechnet (gedrehtes, verzerrtes Rauschen, keine
+    Textur, kein neuer Sampler: die Grenze von 16 Texturen je Shader ist ausgeschöpft). `grime(m, k, h, v, st, moos)` – `moos` ist ein
+    Uniform `{ value }`: vergraut 0, bemoost 1, **dieselben Programme** für beide.
+  - Ein Zwilling ist ein Klon *ohne* den Patch der Basis (`patchSV` merkt sich `svPrev`/`svKeyPrev` am Material), neu gepatcht mit seinen
+    eigenen Einstellungen – der alte Weg (Patch der Basis mitnehmen) las die Einstellungen der Basis.
+  - Neue Programme: eine Handvoll (eins je Grundmaterial), **im Hintergrund vorbereitet**, sobald der Abschnitt „Stil“ eines Baus
+    erscheint (`GB3D.vorbereiten(typ, o)` → `render/render.js` `warmUp`: in der Variante für das Render-Target des Composers, mit den
+    Lichtern der Szene – `compileAsync` auf die Leinwand gab andere Programme, im Test zwei neue beim Klick) – der Klick auf vergraut
+    oder bemoost wartet auf kein Kompilieren.
 
 ## Für den Lead
 
@@ -138,3 +151,5 @@ neun Mal `GBKAT.opts` (unter 1 ms); keine Geometrie, kein Material, kein Shader.
 - Stufe 1 (Stile mit Kacheln in den Eigenschaften, ein Schritt im Verlauf): fertig.
 - Stufe 2 (Varianten als Bilder, in der Seite gerechnet): fertig.
 - Stufe 3 (Alter: neu – vergraut – bemoost, im Garten und in den Bildern): fertig.
+- V20p (Lead, 9.12.): Alter mit Foto verwitterter Bretter, Verwitterung und Moos im Shader (oben); die Hilfen des Rahmens (Feld des
+  Platz-Finders, Vorschau) bleiben aus den Bildern der Varianten; Test: ein `undefined` brach den Lauf am Ende ab (29/30) – jetzt 34/34.

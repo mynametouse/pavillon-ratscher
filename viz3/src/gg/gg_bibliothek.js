@@ -449,8 +449,8 @@ import { GBLISTE } from '../gbau/gb_liste.js';
       if (B.el) B.el.querySelector('input').value = '';
       GG.neu();
     },
-    get regalId() {
-      return B.regal;
-    },
   });
+  // the shelf shown now – a getter on the object itself (Object.assign above would read a getter once and keep that value; found by
+  // feat/garten-innen, 9.12.)
+  Object.defineProperty(GG.bibliothek, 'regalId', { get: () => B.regal, configurable: true, enumerable: true });
 })();

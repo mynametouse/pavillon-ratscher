@@ -232,10 +232,14 @@ test('Alter: neu – vergraut – bemoost; the catalogue keeps it for houses and
   const rg = GBSTILE.alterFarbe([0.56, 0.07, 0.05], 'fassV', { farbe: 'rot', alter: 'grau' }, true);
   assert.ok(rg[0] > rg[1] * 2, 'a red paint fades but stays red ' + rg);
   assert.equal(GBSTILE.alterFarbe([0.5, 0.5, 0.5], 'dach_blech', { alter: 'grau' }, true), null, 'metal does not grey');
-  const felt = GBSTILE.alterFarbe([0.007, 0.006, 0.005], 'dach_pappe', { alter: 'moos' }, false);
-  assert.ok(felt[1] > felt[0] && felt[1] > 0.02, 'moss on black felt shows green ' + felt);
+  // V20p: the moss itself is drawn by the shader in patches (core/assets.js grime) – the roofing only pales or dulls, no green tint
+  const felt = GBSTILE.alterFarbe([0.007, 0.006, 0.005], 'dach_pappe', { alter: 'moos' }, false),
+    feltG = GBSTILE.alterFarbe([0.007, 0.006, 0.005], 'dach_pappe', { alter: 'grau' }, false);
+  assert.ok(lum(feltG) > lum(felt) && lum(felt) > 0.006 && lum(feltG) < 0.05, 'old felt pales and stays dark ' + felt + ' ' + feltG);
   const sh = GBSTILE.alterFarbe([1, 1, 1], 'dach_schindel', { alter: 'moos' }, true);
-  assert.ok(sh[1] > sh[0] && sh[1] > sh[2] && lum(sh) < 0.8, 'moss on shingles: darker, greener');
+  assert.ok(lum(sh) < 1 && Math.max(...sh) - Math.min(...sh) < 0.1, 'shingles under moss: a little duller and darker, not green ' + sh);
+  // untreated boards: the mean of weathered larch (the photo of weathered boards is drawn with it: gbau/gb_3d.js alt)
+  assert.ok(g[0] > g[2] && g[0] - g[2] < 0.08 && lum(g) > 0.2 && lum(g) < 0.32, 'weathered larch: silver grey with a little brown ' + g);
   for (const k of ['glas', 'dach_glas', 'dach_gruen', 'erde', 'moebel', 'boden'])
     assert.equal(GBSTILE.alterFarbe([0.5, 0.5, 0.5], k, { farbe: 'natur', alter: 'moos' }, true), null, k + ' does not age');
   assert.equal(GBSTILE.alterFarbe(larch, 'fassV', { farbe: 'natur', alter: 'neu' }, true), null, 'new: no tint');

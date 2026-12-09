@@ -7,8 +7,9 @@ import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
-import { dimIndoor, markDirty, plain } from '../core/assets.js';
+import { dimIndoor, grime, markDirty, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
+import { warmUp } from '../render/render.js';
 import { boardLeaf, COL, DOORS, glassLeaf, hingeDoor, siteUV, WALK } from '../core/geo.js';
 import { boardMat, MATS as SM } from '../garden/site_base.js';
 import { rebuildGrids } from '../game/walkable.js';
@@ -131,10 +132,17 @@ export const GB3D = (() => {
     else m = (FIX[key] || (() => MAT.kvh))();
     return (MC[k] = m);
   }
-  // garten-stile: the twin of a material for an aged thing – a clone that keeps its shader (onBeforeCompile and its cache key copied, so
-  // three finds the program that exists: no new one), the colour from GBSTILE.alterFarbe (gbau/gb_stile.js, through window: it loads
-  // later); shared by every thing of that colour and age. Without a tint (glass, a green roof, metal that does not grey) the material itself.
-  const ALT = {};
+  // garten-stile: the twin of a material for an aged thing, the colour from GBSTILE.alterFarbe (gbau/gb_stile.js, through window: it loads
+  // later); shared by every thing of that colour and age. Without a tint (glass, a green roof, metal) the material itself.
+  // V20p (Falko 9.12.: „realistisch und nicht so spielzeughaft“): untreated wood (natur, honig, grau: the boards outside) becomes the photo
+  // of weathered boards (garden/site_base.js boardMat, photo weatherwood) instead of a tinted new board; every twin gets the garden's
+  // weathering (core/assets.js grime: soil and splash near the ground, patches, rain streaks) and „bemoost“ its moss – the same grime for
+  // both ages, the moss by a uniform (0 for vergraut), so the two share their programs: a handful, compiled in the background before
+  // they are first needed (vorbereiten).
+  const ALT = {},
+    MOOS = { grau: { value: 0 }, moos: { value: 1 } },
+    ROHW = new Set(['natur', 'honig', 'grau']);
+  const GRIME_ALT = [0.5, 0.55, 0.11, 0.16];
   function alt(key, base, o) {
     const k = key + ':' + o.farbe + ':' + o.alter;
     if (ALT[k]) return ALT[k];
@@ -144,12 +152,60 @@ export const GB3D = (() => {
           ? S.alterFarbe([base.color.r, base.color.g, base.color.b], key, o, !!base.map)
           : null;
     if (!c) return (ALT[k] = base);
-    const m = base.clone();
-    m.onBeforeCompile = base.onBeforeCompile;
-    m.customProgramCacheKey = base.customProgramCacheKey;
-    m.color.setRGB(c[0], c[1], c[2]);
+    let m;
+    if ((key === 'fassV' || key === 'fassH') && ROHW.has(o.farbe)) {
+      const hex = new THREE.Color().setRGB(c[0], c[1], c[2]).getHex();
+      m = boardMat(hex, 0.14, key === 'fassV', { wear: 0.1, photo: 'weatherwood', rough: 0.9 });
+    } else {
+      // a fresh copy of what the material was before the garden's patch (core/assets.js patchSV keeps it), patched anew with its own
+      // weathering (a clone copies neither onBeforeCompile nor the cache key; the base's patch reads the base's settings)
+      m = base.clone();
+      m.userData.svPatched = false;
+      m.onBeforeCompile = base.svPrev || THREE.Material.prototype.onBeforeCompile;
+      m.customProgramCacheKey = base.svKeyPrev || THREE.Material.prototype.customProgramCacheKey;
+      m.color.setRGB(c[0], c[1], c[2]);
+    }
+    grime(m, ...GRIME_ALT, MOOS[o.alter]);
     m.name = (base.name || key) + ':' + o.alter;
     return (ALT[k] = m);
+  }
+  // the aged twins of a thing's materials (both ages: they share their programs), compiled before they are needed – in the render-target
+  // variant the composer draws with (render/render.js warmUp: compile(), the driver finishes in the background where it can) – called when
+  // a thing with an age shows in the properties, so a click on „vergraut“ or „bemoost“ does not wait for a compile. → the number compiled
+  const PREP = new Set();
+  function vorbereiten(typ, o0) {
+    const keys = [
+        'fassV',
+        'fassH',
+        'trim',
+        'holz',
+        'dach_schindel',
+        'dach_pappe',
+        'dach_blech',
+        'dach_well',
+        'dach_ziegel',
+      ],
+      mats = [];
+    for (const a of ['grau', 'moos']) {
+      const o = Object.assign({}, o0, { alter: a });
+      for (const key of keys) {
+        const base = mat(key, Object.assign({}, o, { alter: 'neu' })),
+          m = mat(key, o);
+        if (m !== base && !PREP.has(m)) mats.push(m);
+      }
+    }
+    if (!mats.length) return 0;
+    const g = new THREE.Group(),
+      box = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+    for (const m of mats) {
+      PREP.add(m);
+      const x = new THREE.Mesh(box, m);
+      x.castShadow = x.receiveShadow = true;
+      g.add(x);
+    }
+    warmUp(g);
+    box.dispose();
+    return mats.length;
   }
   // ---------------- geometry of one part, in the group's frame (three: x = local x, y = up, z = −local y) ----------------
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
@@ -555,6 +611,7 @@ export const GB3D = (() => {
     geos, // garten-griff: the preview (gg/gg_geist.js) takes the geometries of a thing's options from the same store …
     release, // garten-griff: … and gives them back
     keyOf, // garten-griff: the store's key of an item
+    vorbereiten, // garten-stile (V20p): the aged twins compiled in the background
   };
 })();
 window.GB3D = GB3D;

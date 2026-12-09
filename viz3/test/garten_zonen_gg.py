@@ -78,6 +78,14 @@ with lib.browser() as b:
            w['on'] and w['b'] and w['text'] == 'Platz-Finder' and w['pressed'] == 'true' and not w['field'], json.dumps(w))
 
         # ---- a card of the library arms the sauna: the field, the legend on the right under the bar
+        # (since feat/garten-griff a thing armed in the Vogelblick is placed there – this part of the test works in the plan, so it goes there
+        # first and waits for the camera flight to land)
+        E("GG.ansicht('plan')")
+        k = 0
+        while k < 120 and E("!!(window.GGANSICHT && GGANSICHT.fliegt)"):
+            E("GAME.step(0.05)")
+            k += 1
+        settle()
         sauna = E("[...document.querySelectorAll('#ggbib .gg-card')].findIndex(c => (c.querySelector('b') || {}).textContent === 'Saunahaus')")
         if sauna < 0:
             E("GG.arm('bau', 'sauna')")
