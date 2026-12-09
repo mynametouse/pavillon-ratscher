@@ -73,7 +73,8 @@ with lib.browser() as b:
         doc = ''
         try:
             with pg.expect_popup(timeout=120000) as pi_:
-                pg.click('#ggproj [data-proj=plan]', timeout=120000)
+                # the pictures are made right after the window opened: no waiting after the click (on Actions they take long)
+                pg.click('#ggproj [data-proj=plan]', timeout=120000, no_wait_after=True)
             pop = pi_.value
             pop.wait_for_load_state()
             # the pictures are rendered after the window opened (SwiftShader: seconds per picture)

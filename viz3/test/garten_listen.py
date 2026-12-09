@@ -43,9 +43,10 @@ with lib.browser() as b:
     def click(sel):
         """a real click; where something lies over the control, a click by script (counted)"""
         try:
-            pg.click(sel, timeout=5000)
+            # (on Actions a change can keep the page busy a few seconds: a longer wait than at the desk)
+            pg.click(sel, timeout=15000)
         except Exception as ex:
-            MISS.append(sel + ' ' + repr(ex)[:120])
+            MISS.append(sel + ' ' + repr(ex)[-400:])
             E("document.querySelector(%s).click()" % json.dumps(sel))
         raf()
 
