@@ -14,12 +14,9 @@ Stand 9.12.2026 nachts (für V20n, mit `zonen`; Zweig `feat/garten-griff`, gebau
 | 2 | Vogelblick: Klick wählt, Ziehen verschiebt, Ring dreht, Zeiger zeigt, was genommen würde | fertig |
 | 3 | Schnellleiste 1–8, E fasst Vorhandenes an, Abstecken von Flächen, Hecken, Zäunen, Wegen; mit dem Rahmen `GG` | fertig |
 | V20m | Einrasten über `GGMASSE`, `GBAU.setze`, Vorrang für Maßband und Kameraflug, das Rad hält den Zoom von `ansicht` an | fertig |
-| Lead | `garten_rahmen.py` angepasst, `hierSetzen()` → `GGGRIFF.setze()`, Schlüssel in `core/save.js` (alle markiert) | in diesem Zweig |
+| Lead | `garten_rahmen.py` angepasst, `hierSetzen()` → `GGGRIFF.setze()`, Schlüssel in `core/save.js` (alle markiert) | in diesem Zweig, `garten_rahmen` 60/60 |
 
-Lauf 47140112211 (V20m, `7172b1ed5`): `garten_griff_gg` grün, `garten_griff` 72/75 – Shift+Rad zoomte zugleich (Rad von `ansicht`,
-behoben mit `stopImmediatePropagation`), zwei Prüfungen erwarteten den Punkt ohne Einrasten (jetzt: gesetzt, wo die Vorschau stand;
-das Dach-Ziehen mit Alt = ohne Einrasten). Der nächste Lauf prüft `garten_griff`, `garten_griff_gg` und `garten_rahmen` (die Zeile
-`garten_rahmen` in `viz3/extra/garten-griff/tests.txt` nur für diesen Lauf).
+**Grün auf Actions:** Lauf 48201969196 (`069b99fcf`, auf V20m): `garten_griff` 75/75, `garten_griff_gg` 17/17, `garten_rahmen` 60/60.
 
 Offen: eigene Vorschau für Gilden und Möbel (`moebel`), eine getragene Pflanze ausblenden (Haken in `gplan/gplan_3d.js`),
 `GPLAN.moveTo`.
@@ -162,6 +159,15 @@ Gemessen auf GitHub Actions (SwiftShader, also ohne Grafikkarte – am Rechner d
 - Bildvergleich (Test): wo die Vorschau steht, ändert sich das Bild im Mittel um 28,5 Stufen, anderswo um 1,0.
 
 ## Getestet
+
+**9.12.2026, auf V20m (Actions):** Lauf 48199357655 (`196922ef9`): `garten_griff` **75/75**, `garten_griff_gg` **17/17**,
+`garten_rahmen` 58/60 – die Hinweiszeile nannte das armierte Teil nicht und ging nach Esc erst mit dem nächsten Takt; behoben in
+`069b99fcf` (Name vorn in der Zeile, `gg:arm` leert sie sofort). **Lauf 48201969196 (`069b99fcf`): `garten_griff` 75/75,
+`garten_griff_gg` 17/17, `garten_rahmen` 60/60, smoke grün.** Bilder angesehen: `garten_griff_gg/a_vogel.png` (Vorschau, grüner Umriss,
+Schild, Hinweis mit Namen, das Werkzeug „Messen“ darüber, Schnellleiste mit den Modellbildern von `bilder`, Hebel darunter – nichts
+überlappt). Danach nur noch die Zeile `garten_rahmen` aus `viz3/extra/garten-griff/tests.txt` genommen und Doku (`[skip ci]`).
+
+Frühere Läufe (3.12., vor V20m):
 
 Mit echter Maus und Tasten auf GitHub Actions (Lauf 47135330360, Stand `a350cdb32`; Bilder im Artefakt `out`, Ordner
 `garten_griff/` und `garten_griff_gg/`), dazu 8 Tests der reinen Logik in node (`viz3/test/unit/garten_griff.test.mjs`).
