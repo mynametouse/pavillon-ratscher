@@ -25,8 +25,8 @@ import argparse, base64, hashlib, json, os, re, socket, subprocess, sys, time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'viz3', 'test'))
 ZIEL = os.path.join(ROOT, 'viz3', 'extra', 'garten-bilder', 'dist', 'gbau', 'bilder')
-ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand', 'moebel']
-KEY_RE = re.compile(r'^(bau|vorlage|pflanze|gilde|bestand|moebel)-[a-z0-9]+(-[a-z0-9]+)*$')
+ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand', 'moebel', 'heute']
+KEY_RE = re.compile(r'^(bau|vorlage|pflanze|gilde|bestand|moebel|heute)-[a-z0-9]+(-[a-z0-9]+)*$')
 BREIT, HOCH = 400, 300          # the picture saved
 MAX_BYTES = 30000               # each
 MAX_ALLE = 5 * 1024 * 1024      # all together (3 MB in the brief for 95 entries; with the buildings of today and the furniture 5 MB)
@@ -47,6 +47,7 @@ AUSWEICH = [0, 24, -24, 48, -48, 90, -90, 180]
 # takes the direction from which most of the building's box is seen; BESTAND_BLICK: a direction to look to that is tried first
 BESTAND_RUND = [0, -30, 30, -60, 60, -90, 90, -120, 120, -150, 150, 180]
 BESTAND_FREI = 0.8              # at least this share of the box must be free (eaves and porches stand before it: never all of it)
+HEUTE_FREI = 0.55               # garten-bestand (V20t): a small thing of today stands in the grass and among other things
 BESTAND_BLICK = {}
 
 
@@ -55,6 +56,9 @@ def rezept(e):
     fov – vertical field of view; gruppe – so many plants in a loose group; frei – the lawn's grass is taken away round it."""
     if e['art'] == 'bestand':
         return dict(el=20, fov=30)
+    if e['art'] == 'heute':
+        # garten-bestand (V20t): a small thing of today where it stands – a little from above (the grass round it, the slabs, a fire place)
+        return dict(el=30, fov=30)
     if e['art'] == 'moebel':
         h = e['mass'][1]
         # front right like a building; small things and what stands on a table from higher up, flat things (a plate, a rug) from 45°
@@ -110,6 +114,8 @@ window.BT = (() => {
     for (const g of db.guilds) L.push({ art: 'gilde', id: g.id, name: g.name });
     const seen = new Set();
     for (const b of GPLAN.site().buildings) if (!seen.has(b.key)) { seen.add(b.key); L.push({ art: 'bestand', id: b.key, name: b.name, h: b.h }); }
+    // garten-bestand (V20t): the small things of today (garden/heute_reg.js)
+    for (const H of window.HEUTE ? HEUTE.values() : []) L.push({ art: 'heute', id: H.key, name: H.name });
     for (const d of window.GGDINGE ? GGDINGE.liste : [])
       L.push({ art: 'moebel', id: d.id, name: d.name, kat: d.kat, mass: d.mass, wand: !!d.wand, hoch: d.hoch || 0, decke: !!d.decke, klein: !!d.klein,
         licht: (d.nutzen || []).some(n => n.art === 'licht' || n.art === 'feuer') });
@@ -506,8 +512,13 @@ window.BT = (() => {
   // ---- a building of today, where it stands: seen looking to `blick`; only the box can be asked (it cannot be taken away) ----
   // o: { key, blick, el, fov, fuell }
   function bestand(o) {
-    const t0 = performance.now(), R = { key: 'bestand-' + o.key }, pts = [];
+    const heute = o.key.startsWith('h:'), t0 = performance.now(), R = { key: (heute ? 'heute-' + o.key.slice(2) : 'bestand-' + o.key) }, pts = [];
     leer();
+    if (heute) {
+      // garten-bestand (V20t): a small thing of today – the box of its group (garden/heute_reg.js)
+      const HD = HEUTE.get(o.key.slice(2)), b = new T.Box3().setFromObject(HD.root);
+      for (const x of [b.min.x, b.max.x]) for (const z of [b.min.z, b.max.z]) pts.push(x, -z, b.min.y, x, -z, Math.max(b.max.y, b.min.y + 0.25));
+    } else
     for (const b of GPLAN.site().buildings)
       if (b.key === o.key) for (const [x, y] of b.foot) { const g = gnd(x, y); pts.push(x, y, g, x, y, g + b.h); }
     if (!pts.length) throw new Error('kein Gebäude ' + o.key);
@@ -873,7 +884,8 @@ def main(argv):
                 if e['id'] in BESTAND_BLICK:
                     rund.insert(0, BESTAND_BLICK[e['id']])
                 for n, bl in enumerate(rund):
-                    Rb = J(f"BT.bestand({json.dumps({'key': e['id'], 'blick': bl, 'el': rz['el'], 'fov': rz['fov'], 'fuell': FUELL})})")
+                    bk = ('h:' + e['id']) if e['art'] == 'heute' else e['id']
+                    Rb = J(f"BT.bestand({json.dumps({'key': bk, 'blick': bl, 'el': rz['el'], 'fov': rz['fov'], 'fuell': FUELL})})")
                     if Rb.get('lost') or (Rb.get('lum') is not None and Rb['lum'] < 12):
                         return Rb, ['Bild schwarz oder Grafik verloren'], None, 'best'
                     frei = Rb.get('kasten') or 0
@@ -887,7 +899,8 @@ def main(argv):
                         break
                 best.update(mitte=1.0, imRahmen=1.0)
                 frei = best.get('kasten') or 0
-                return best, ([] if frei >= BESTAND_FREI else [f'von keiner Seite frei zu sehen (Kasten höchstens zu {round(frei * 100)} % frei)']), used, 'best'
+                grenze = HEUTE_FREI if e['art'] == 'heute' else BESTAND_FREI
+                return best, ([] if frei >= grenze else [f'von keiner Seite frei zu sehen (Kasten höchstens zu {round(frei * 100)} % frei)']), used, 'best'
 
             reloads = 0
             i = 0
@@ -897,7 +910,7 @@ def main(argv):
                 rz = rezept(e)
                 R, bad, used, slot = None, ['nicht versucht'], None, 'mit'
                 try:
-                    if e['art'] == 'bestand':
+                    if e['art'] in ('bestand', 'heute'):
                         R, bad, used, slot = versuche_bestand(e, rz, key)
                     else:
                         R, bad, used = versuche_ding(e, rz, key)
@@ -934,7 +947,7 @@ def main(argv):
                 lauf['bilder'][key]['bytes'] = len(data)
                 lauf['bilder'][key]['q'] = j['q']
                 log(f"ok    {key:34s} {len(data) / 1024:5.1f} kB q{j['q']:.2f}  {R['ms']:5d} ms  Füllung {R['fuell'][0]:.2f} × {R['fuell'][1]:.2f}  Mitte {R['mitte']:.2f}  Rahmen {R['imRahmen']:.2f}  Kasten {R.get('kasten')}"
-                    + (f'  Blick {used}°' if e['art'] == 'bestand' else f'  gedreht {used:+d}°' if used else ''))
+                    + (f'  Blick {used}°' if e['art'] in ('bestand', 'heute') else f'  gedreht {used:+d}°' if used else ''))
             lauf['sonne'] = J('BT.sonne()')
             lauf['programme'] = E('GAME.R.info.programs.length')
             pe = [x for x in state['errs'] if x.startswith('PAGEERR')]

@@ -229,7 +229,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     name: 'Bestand',
     order: 90,
     kopf: () =>
-      '<p class="gg-leise">Was heute im Garten steht, ist die Ausgangslage jedes Entwurfs. Gewählt lässt es sich im Entwurf verschieben, drehen, abreißen oder durch Neues ersetzen – der Garten von heute bleibt. Der Pavillon in der Mitte wächst von „Heute“ bis „Fertig“.</p>',
+      '<p class="gg-leise">Was heute im Garten steht, ist die Ausgangslage jedes Entwurfs: die Gebäude, das Kleine (Tisch, Bänke, Terrasse, junge Bäume …) und die Bäume. Gewählt lässt es sich im Entwurf verschieben, drehen, abreißen oder durch Neues ersetzen, ein Baum fällen – der Garten von heute bleibt. Der Pavillon in der Mitte wächst von „Heute“ bis „Fertig“.</p>',
     eintraege: () => {
       const S = GPLAN.site ? GPLAN.site() : null,
         seen = new Set(),
@@ -271,6 +271,38 @@ import { GBLISTE } from '../gbau/gb_liste.js';
             text: GBBEST.name(k) + ' – in diesem Entwurf abgerissen; gewählt lässt es sich wieder aufbauen.',
             klick: () => GG.waehle('bestand', k),
           });
+      // garten-bestand (V20t): the small things of today – chosen, they can be moved, turned or taken away in the draft
+      const HEUTE_SVG = {
+        moebel: '<path d="M14 24h36M18 24v14M46 24v14M14 24v-9M22 18h20M32 18v20"/>',
+        platz: '<path d="M8 32 20 18h36L44 32z"/><path d="M14 25h36M26 18l-6 14M38 18l-6 14"/>',
+        holz: '<circle cx="22" cy="32" r="6"/><circle cx="38" cy="32" r="6"/><circle cx="30" cy="21" r="6"/><circle cx="46" cy="21" r="6"/>',
+        zaun: '<path d="M10 38V16l3-4 3 4v22M28 38V16l3-4 3 4v22M46 38V16l3-4 3 4v22M6 22h52M6 32h52"/>',
+        jung: '<circle cx="32" cy="15" r="8"/><path d="M32 23v15M24 38h16"/><ellipse cx="32" cy="38.5" rx="12" ry="2"/>',
+        weg: '<ellipse cx="16" cy="36" rx="6" ry="2.6"/><ellipse cx="30" cy="28" rx="6" ry="2.6"/><ellipse cx="44" cy="20" rx="6" ry="2.6"/>',
+        ding: '<path d="M22 38V18h20v20M26 18v-4h12v4"/>',
+      };
+      for (const d of window.GBBEST && window.GBBEST.dinge ? window.GBBEST.dinge() : []) {
+        const id = d.key.slice(2);
+        out.push({
+          id: d.key,
+          sel: ['heute', id],
+          name: d.name,
+          bild:
+            bild('heute', id) ||
+            `<svg viewBox="0 0 64 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7"${d.weg ? ' stroke-dasharray="3 3"' : ''}>${HEUTE_SVG[d.art] || HEUTE_SVG.ding}<line x1="6" y1="39.6" x2="58" y2="39.6" stroke-width="1.2"/></svg>`,
+          zeile: d.weg ? 'im Entwurf entfernt' : GBBEST.aend(d.key) ? 'im Entwurf verändert' : 'steht heute im Garten',
+          text:
+            d.name +
+            (d.fest
+              ? ' von heute – im Entwurf entfernen.'
+              : ' von heute – im Entwurf verschieben, drehen oder entfernen.'),
+          gruppe: 'Kleines von heute',
+          klick: () => {
+            GG.waehle('heute', id);
+            if (GG.ansichtNow() !== 'fuss') GG.ansicht('vogel');
+          },
+        });
+      }
       // garten-bestand: the trees of today in the garden – chosen, one can be felled in the draft
       for (const b of window.GGBEST ? GGBEST.baeume() : [])
         out.push({

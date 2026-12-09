@@ -290,7 +290,9 @@ export const BWKARTE = (() => {
     // a lawn inside Falko's garden is his own (class 18): it grows until he mows it
     if ((c & 31) === 1 && inPoly(x, y, S0.garden)) c = (c & 0xe0) | 18;
     const T = STREAM.TERR;
-    if (T) {
+    // garten-bestand (marked, V20t): a draft moved or took away the slab terrace – its place of today grows again (gbau/gb_bestand.js;
+    // where it lies now GRASS.bare keeps the grass out)
+    if (T && !(window.GBBEST && GBBEST.terrasseVerlegt && GBBEST.terrasseVerlegt())) {
       const [t, o] = STREAM.loc(x, y);
       if (t > T.t - T.ht - 0.85 && t < T.t + T.ht + 0.25 && o > T.o - T.ho - 0.9 && o < T.o + T.ho + 0.25) return 0;
     }

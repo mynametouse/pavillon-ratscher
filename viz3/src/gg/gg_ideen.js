@@ -14,6 +14,8 @@ import { GPLAN } from '../gplan/gplan.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
+import { GBREGELN } from '../gbau/gb_regeln.js';
+import { inRect, rectCorners } from '../core/geo.js';
 export const GGIDEEN = (() => {
   const r2 = v => Math.round(v * 100) / 100;
   const inP = (p, poly) => {
@@ -236,15 +238,39 @@ export const GGIDEEN = (() => {
     return L.slice(0, R() < 0.45 ? 2 : 1);
   }
   // the site of today without these buildings: their place, doors and what stood at them are free
-  function ohneBestand(s, weg) {
+  // garten-bestand (V20t): and the small things of today that may give way (the table, the benches, the tank, the young trees …): their
+  // place is free – what the idea then puts there takes them away (imWeg)
+  function ohneBestand(s, weg, dinge = []) {
     const W = new Set(weg),
       fort = s.buildings.filter(b => W.has(b.key)),
-      nah = p => fort.some(b => inP(p, b.foot) || edgeD(p, b.foot) < 1.2);
+      nah = p => fort.some(b => inP(p, b.foot) || edgeD(p, b.foot) < 1.2),
+      R = dinge.map(d => GBBEST.rechtecke(d.key, null)[0]).filter(Boolean),
+      klein = p => R.some(r => inRect(r, p[0], p[1], 0.3));
     return Object.assign({}, s, {
       buildings: s.buildings.filter(b => !W.has(b.key)),
       doors: s.doors.filter(d => !nah([d.x, d.y])),
-      things: s.things.filter(t => !nah([(t[0] + t[1]) / 2, (t[2] + t[3]) / 2])),
+      things: s.things.filter(t => {
+        const c = [(t[0] + t[1]) / 2, (t[2] + t[3]) / 2];
+        return !nah(c) && !klein(c);
+      }),
+      young: (s.young || []).filter(t => !klein(t)),
       ohne: [...W],
+    });
+  }
+  // garten-bestand (V20t): the small things of today that may give way – all but the fence at the field path and the stepping stones
+  const weichtDinge = () => (GBBEST.dinge ? GBBEST.dinge().filter(d => !d.fest) : []);
+  // … and those an idea's things or plants stand on (their place of today)
+  function imWeg(idee, dinge) {
+    const F = [];
+    for (const it of idee.items || []) {
+      const B = GBIDEEN.bau(it.typ, it.o);
+      if (B && B.foot) F.push(GBREGELN.corners(it, [-B.foot.hx, B.foot.hx, -B.foot.hy, B.foot.hy]));
+    }
+    return dinge.filter(d => {
+      const r = GBBEST.rechtecke(d.key, null)[0];
+      if (!r) return false;
+      const P = rectCorners(r);
+      return F.some(f => GBREGELN.overlap(f, P)) || (idee.pflanzen || []).some(p => inRect(r, p.x, p.y, 0.5));
     });
   }
   const undListe = L => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1]);
@@ -264,7 +290,8 @@ export const GGIDEEN = (() => {
         // garten-bestand: o.bestand – one or two smaller buildings of today give way (o.weg: these)
         s0 = o.bestand || Array.isArray(o.weg) ? site0() : null,
         weg = s0 ? (Array.isArray(o.weg) ? o.weg.filter(k => GBBEST.wegOk(k)) : wasWeicht(seed, s0)) : [],
-        site = weg.length ? ohneBestand(s0, weg) : null,
+        dinge = s0 ? weichtDinge() : [],
+        site = weg.length || dinge.length ? ohneBestand(s0, weg, dinge) : null,
         idee = await GBIDEEN.erzeugeLangsam(
           Object.assign({}, o, site ? { site } : {}, {
             seed,
@@ -274,9 +301,13 @@ export const GGIDEEN = (() => {
           pause
         );
       if (idee && site) {
-        idee.best = Object.fromEntries(weg.map(k => [k, { weg: true }]));
+        const fort = imWeg(idee, dinge);
+        idee.best = Object.fromEntries(weg.map(k => [k, { weg: true }]).concat(fort.map(d => [d.key, { weg: true }])));
         idee.site0 = site;
-        idee.text = 'Ohne ' + undListe(weg.map(k => GBBEST.name(k))) + ' von heute. ' + (idee.text || '');
+        idee.text =
+          (weg.length ? 'Ohne ' + undListe(weg.map(k => GBBEST.name(k))) + ' von heute. ' : '') +
+          (fort.length ? 'Weggeräumt: ' + undListe(fort.map(d => d.name)) + '. ' : '') +
+          (idee.text || '');
       }
       if (idee) {
         U.idee = idee;
@@ -432,9 +463,12 @@ export const GGIDEEN = (() => {
     try {
       if (GG && GG.ansicht) GG.ansicht('vogel', { ganz: true });
     } catch (e) {}
-    const ohne = idee.best ? Object.keys(idee.best).map(k => GBBEST.name(k)) : [];
+    // (garten-bestand V20t: the buildings by name, the small things cleared away counted)
+    const K = idee.best ? Object.keys(idee.best) : [],
+      ohne = K.filter(k => !k.startsWith('h:')).map(k => GBBEST.name(k)),
+      klein = K.filter(k => k.startsWith('h:')).length;
     toast(
-      `Idee „${idee.name}“ in Entwurf ${r.entwurf} – auf dem Garten von heute${ohne.length ? ', ohne ' + undListe(ohne) : ''} (Bauphase 0: die alte Garage steht auf der Platte).`,
+      `Idee „${idee.name}“ in Entwurf ${r.entwurf} – auf dem Garten von heute${ohne.length ? ', ohne ' + undListe(ohne) : ''}${klein ? (ohne.length ? ' und ' : ', ') + (klein === 1 ? 'ein kleines Ding weggeräumt' : klein + ' kleine Dinge weggeräumt') : ''} (Bauphase 0: die alte Garage steht auf der Platte).`,
       5200
     );
     return r;
@@ -546,7 +580,7 @@ export const GGIDEEN = (() => {
       `<p class="gg-fein gg-ideen-privat">${ki ? 'Mit deinem KI-Schlüssel – nur der Wunsch und die Namen aus dem Katalog verlassen den Browser.' : 'Stichwörter genügen (Sauna, Gemüse, Kinder, wenig Arbeit …) – mit KI-Schlüssel gehen nur der Wunsch und die Namen aus dem Katalog hinaus.'}</p>` +
       `<div class="gg-row gg-ideen-themen" role="group" aria-label="Themen">${D.THEMEN.map(t => `<button type="button" class="gg-chip sm${R.themen.has(t.id) ? ' on' : ''}" data-thema="${t.id}" aria-pressed="${R.themen.has(t.id)}" title="${esc(t.kurz)}">${esc(t.name)}</button>`).join('')}</div>` +
       `<label class="gg-ideen-dichte"><span>wenig</span><input type="range" min="0" max="100" step="5" value="${R.dichte}" aria-label="Wie viel in den Garten kommt"><span>viel</span></label>` +
-      `<div class="gg-row gg-ideen-bestand" role="group" aria-label="Bestand"><button type="button" class="gg-chip sm${R.bestand ? '' : ' on'}" data-ideen-bestand="0" aria-pressed="${!R.bestand}" title="Alle Gebäude von heute bleiben stehen">Bestand bleibt</button><button type="button" class="gg-chip sm${R.bestand ? ' on' : ''}" data-ideen-bestand="1" aria-pressed="${R.bestand}" title="Carport, Waschhaus, Gewächshaus oder Holzhaus dürfen für die Idee weichen – nur im Entwurf der Idee">Bestand darf weichen</button></div>` +
+      `<div class="gg-row gg-ideen-bestand" role="group" aria-label="Bestand"><button type="button" class="gg-chip sm${R.bestand ? '' : ' on'}" data-ideen-bestand="0" aria-pressed="${!R.bestand}" title="Alles von heute bleibt, wo es ist">Bestand bleibt</button><button type="button" class="gg-chip sm${R.bestand ? ' on' : ''}" data-ideen-bestand="1" aria-pressed="${R.bestand}" title="Carport, Waschhaus, Gewächshaus oder Holzhaus dürfen für die Idee weichen, Tisch, Bänke, Tank und junge Bäume werden weggeräumt, wo Neues hinkommt – nur im Entwurf der Idee">Bestand darf weichen</button></div>` +
       `<div class="gg-row gg-ideen-knoepfe"><button type="button" class="gg-btn pri gg-ideen-neu"${lauf ? ' disabled' : ''}>Neue Idee</button>` +
       (R.letzte
         ? `<button type="button" class="gg-btn sm gg-ideen-noch"${lauf ? ' disabled' : ''}>Noch eine</button>`

@@ -8,3 +8,5 @@
 #topsvg .gg-best-weg{fill:#fff;fill-opacity:.06;stroke:#fff;stroke-opacity:.8;stroke-width:1.5;stroke-dasharray:6 4}
 #topsvg .gg-best-weg-t{fill:#fff;fill-opacity:.9;font:500 11px/1 var(--f-mono);text-anchor:middle;paint-order:stroke;stroke:rgba(0,0,0,.45);stroke-width:3px}
 body[data-gg-best-zieht] #stage canvas{cursor:grabbing}
+/* garten-bestand (V20t): a small thing of today taken away – a smaller label */
+#topsvg .gg-best-weg-t.klein{font-size:9.5px}
