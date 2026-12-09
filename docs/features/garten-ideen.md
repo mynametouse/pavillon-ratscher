@@ -13,6 +13,9 @@ Auftrag: `docs/plans/auftraege/garten-ideen.md`, gemeinsamer Teil `garten-gemein
 | 2 | alle sechs Themen und Mischungen, zehn ausgesuchte Gärten, Skizzen quer für die Karten | fertig (9c00c3b) |
 | 3 | Regal „Ideen“ in der Bibliothek des Rahmens, Wunsch in Worten (Stichwörter; mit Schlüssel die KI), „Noch eine“ | fertig; bei GitHub (Lauf 47135061780, Stand e208a5e) `garten_ideen` grün, `garten_ideen_regal` 11 von 12 (die Erwartung beim Klick auf eine Karte war im Test falsch – korrigiert, noch nicht wieder gelaufen) |
 
+9.12. nachts: `origin/src` (V20m live) hineingeführt, `KI.frage` in `npc/ki.js` eingespielt, `tools/check.sh` grün, ein Lauf bei GitHub
+mit beiden Browser-Tests.
+
 Abschluss 3.12. abends (Falko hört für heute auf):
 
 - **Fertig**: alle drei Schritte des Auftrags; `origin/kern/garten` (Kandidat V20m) ist hineingeführt, `tools/check.sh` darauf grün
@@ -117,8 +120,10 @@ die Stichwörter.
   `gg/gg_ideen.js`. **CSS**: `css/gg_ideen.css` in `shell/parts.txt` direkt nach `css/gestalten.css` (Klassen `.gg-ideen-*`).
 - **Fenster-Namen**: `GBIDEEN`, `GGIDEEN`. **Ereignis**: `ggideen:gezeigt { name, entwurf, n }`. **Speicher-Schlüssel**: keiner (die
   Ideen liegen in den Entwürfen von `pav-gbau-v1`/`pav-gplan-v1`). **Regal**: `GG.bibliothek.regal({ id: 'ideen', order: 5 })`.
-- **Haken in `npc/ki.js`** (bitte so einspielen – ohne ihn arbeitet der Wunsch nur mit Stichwörtern): eine allgemeine Frage mit dem
-  gespeicherten Schlüssel, ohne Gespräch, ohne Gedächtnis.
+- **Haken in `npc/ki.js`** – auf deine Bitte vom 9.12. (01:40) von mir selbst eingespielt, markiert `// garten-ideen`: eine allgemeine
+  Frage mit dem gespeicherten Schlüssel, ohne Gespräch, ohne Gedächtnis. Der Schlüssel bleibt im Browser (`SAVE` `pav-ki-key`, wie
+  bisher); hinaus gehen nur der Wunsch und die Namen aus dem Katalog. Die Antwort darf in `muss`/`ohne` nur Katalog-Typen nennen (`enum`
+  im Schema) und wird trotzdem hart geprüft.
 
 ```diff
 --- a/viz3/src/npc/ki.js
@@ -157,6 +162,6 @@ die Stichwörter.
        if ('key' in o) SAVE.set(KK, (S.key = o.key || ''));
 ```
 
-  (geprüft mit `git apply --check` gegen `src` 4bcd009; mit echtem Schlüssel nicht getestet – der Test nimmt einen Stellvertreter für
-  `KI.frage`.)
+  (so eingespielt, nur der Kommentar heißt jetzt `// garten-ideen: …`; mit echtem Schlüssel nicht getestet – der Browser-Test nimmt einen
+  Stellvertreter für `KI.frage`.)
 - Quellen: keine fremden Daten; die Gilden und Pflanzen sind die des Gartenplaners.

@@ -3506,8 +3506,9 @@ export const GBIDEEN = (() => {
         required: D.THEMEN.map(t => t.id),
         additionalProperties: false,
       },
-      muss: { type: 'array', items: { type: 'string' } },
-      ohne: { type: 'array', items: { type: 'string' } },
+      // only the catalogue's types: the answer cannot name a thing that does not exist
+      muss: { type: 'array', items: { type: 'string', enum: GBKAT.TYPEN.map(T => T.id) } },
+      ohne: { type: 'array', items: { type: 'string', enum: GBKAT.TYPEN.map(T => T.id) } },
       dichte: { type: 'number' },
       satz: { type: 'string' },
     },
