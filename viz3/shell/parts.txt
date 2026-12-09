@@ -28,6 +28,7 @@ css/gg_masse.css
 css/gg_ansicht.css
 css/gestalten.css
 css/gg_zonen.css
+css/gg_ideen.css
 css/modus.css
 css/ki.css
 css/verkehr.css
