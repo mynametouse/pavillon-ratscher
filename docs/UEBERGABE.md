@@ -16,6 +16,29 @@ veröffentlicht.
 
 ## Stand
 
+- **3.12.2026, 17:15: Pause auf Falkos Wunsch nach V20m („stelle die nächste Version noch live und stoppe dann“; Straßen-Chat
+  session_01WqScFDtq8GSy4n7wU7foJx).** Live: **V20k** (12:52, aufgeräumt), **V20l** (15:40, der Arbeitsplatz `GG`), **V20m** (src 0bb3f59f6:
+  Maße/Griffe/Einrasten/Messen `masse`, Kameraflug/hier stehen/kleiner Plan/Vorher|Nachher `ansicht`, „Aufbau zeigen“ mit Zuschnittliste und
+  fünf Konstruktions-Korrekturen `aufbau`, Bilder der Bibliothek `bilder`, 100 Möbel/Kleinteile `modelle`, Berater nach Bauphase). Alle
+  Agenten gestoppt, ihr Stand ist gepusht. Das Fable-Kontingent ist bis 9.12. aufgebraucht – die Agenten liefen danach mit Opus 5.5 weiter
+  (fortsetzen mit SendMessage an die Agenten-ID geht; sonst neu starten mit Verweis auf Auftrag und `docs/features/garten-<thema>.md` „Stand“).
+  - **Offen, in dieser Reihenfolge:** (1) `griff` (`feat/garten-griff` c9d1eff38, WIP): Anfassen im Vogelblick und zu Fuß, Vorschau,
+    Schnellleiste, Abstecken – 17/17 im Rahmen und 74/75 grün vor V20m; danach angepasst, ein Lauf fehlt. Beim Übernehmen: `garten_rahmen.py`
+    nach dem Diff in `docs/features/garten-griff.md` anpassen (sonst rot), `hierSetzen()` → `GGGRIFF.setze()`, Speicher-Schlüssel
+    `pav-gg-schnell-v1` in `core/save.js`, `gb_3d.js` exportiert `geos`, `release`, `keyOf`. (2) `zonen` (`feat/garten-zonen` e26f7ff36):
+    Platz-Finder fertig, 25/25 und 9/10 (Test liest vor dem Neuzeichnen); Schlüssel `pav-gg-zonen-v1` in `core/save.js`. (3) `ideen`
+    (`feat/garten-ideen` e23442a1d, WIP): Generator mit sechs Themen, zehn ausgesuchten Gärten, Regal „Ideen“ – ein Lauf fehlt; `KI.frage` in
+    `npc/ki.js` nach dem Diff in `docs/features/garten-ideen.md`. (4) `innen` (`feat/garten-innen` ce0116beb, WIP): Möbel als Teile,
+    Einrichten von oben und zu Fuß, Benutzen (Sitzen, Liegen, Licht, Saunaofen, Aufguss, Feuer, Zuber, Dusche, Schaukel …), Innenausbau in
+    `gb_bau.js` – Läufe 23/24, 17/20, 10/12, Korrekturen ungetestet; Änderungen an `gb_katalog.js`/`gb_bau.js` sind im Branch (markiert).
+    (5) `bilder`: Bilder der 100 Möbel (`GBBILD.url('moebel', id)`), Plan in `docs/features/garten-bilder.md`. (6) danach Stufe E
+    (Sonnenkarte, Projektliste, Jahres-Regler, Gartenplan als PDF) und F (Stile, Varianten) – Aufträge noch zu schreiben.
+  - **Bekannte Testschwächen:** `garten_masse:gg` (Messen-Klick während des Kameraflugs) und `garten_bilder` (Bilder im Rahmen, zeitabhängig)
+    waren im gemeinsamen Lauf je einmal rot, einzeln grün; im Browser geprüft: die Karten zeigen ihre Bilder. Seitenbilder (`pg.screenshot`)
+    laufen auf Actions oft in die Zeitgrenze – nur über `lib.page_shot`.
+  - **Zusammenführen:** `viz3/src/modules.txt` und `viz3/shell/parts.txt` mit `merge=union` (in `.git/info/attributes` des Haupt-Repos);
+    danach doppelte Blöcke prüfen (`innen` fand welche).
+
 - **3.12.2026, 12:40: „Garten gestalten“ wird gebaut – alle sieben Vorschläge, mit acht Hilfs-Agenten (Straßen-Chat
   session_01WqScFDtq8GSy4n7wU7foJx).** Falko 11:55: „bitte die Vorschläge alle so umsetzen, in der richtigen Reihenfolge, sodass Stück für
   Stück getestet werden kann“; freie 3D-Modelle (CC0) dürfen geladen werden; mehr ganze Gärten als Inspiration und „eine Funktion …, die neue
