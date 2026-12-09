@@ -64,8 +64,9 @@ with lib.browser() as b:
         o = J("[GG.ansichtNow(), GAME.P.mode, GAME.P.r]")
         ck('it begins in the Vogelblick over the whole garden', o[0] == 'vogel' and o[1] == 'orbit' and o[2] >= 60, str(o))
         sh = J("GG.regale.map(r => r.id)")
-        ck('the shelves: corners, buildings, equipment, areas, hedges, plants, what stands today',
-           sh == ['ecken', 'bauten', 'ausstattung', 'flaechen', 'hecken', 'pflanzen', 'bestand'], str(sh))
+        OWN = ['ecken', 'bauten', 'ausstattung', 'flaechen', 'hecken', 'pflanzen', 'bestand']
+        ck('the shelves: corners, buildings, equipment, areas, hedges, plants, what stands today (other modules may add theirs, e.g. the ideas first)',
+           [x for x in sh if x in OWN] == OWN, str(sh))
         cards = J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, c.querySelector('small').textContent, !!c.querySelector('.gg-bild svg, .gg-bild img')])")
         ck('Bauten: 13 cards, each with a picture, size and price',
            len(cards) == 13 and all(c[2] and ' m · ' in c[1] and '€' in c[1] for c in cards), str(cards[:3]))
@@ -275,7 +276,7 @@ with lib.browser() as b:
         # ---- the contract for the other modules ----
         E("""(() => { window.__t = { n: 0, w: false };
           (window.GGQ = window.GGQ || []).push(G => {
-            G.bibliothek.regal({ id: 'probe', name: 'Probe', order: 5, eintraege: () => [{ id: 'x1', name: 'Probe-Ding', zeile: 'nur ein Test', klick: () => { __t.n++; } }] });
+            G.bibliothek.regal({ id: 'probe', name: 'Probe', order: 1, eintraege: () => [{ id: 'x1', name: 'Probe-Ding', zeile: 'nur ein Test', klick: () => { __t.n++; } }] });
             G.eigenschaften.teil({ id: 'probe', order: 40, fuer: s => s.art === 'bau', html: s => '<button type="button" data-probe>Probe ' + s.id + '</button>', klick: t => { if (t.closest('[data-probe]')) __t.n += 10; } });
             G.leiste.knopf({ id: 'probe', order: 5, html: () => 'Probe', klick: () => { __t.n += 100; }, an: () => false });
             G.werkzeug({ id: 'probe', name: 'Probe-Werkzeug', order: 5, an: () => __t.w, schalte: v => { __t.w = v; } });
