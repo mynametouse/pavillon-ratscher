@@ -62,10 +62,12 @@ Sauna? Auftrag: `docs/plans/auftraege/garten-sonne.md`.
 ## Kosten (gemessen)
 
 - **Rechnung:** das ganze Grundstück an einem Junitag (99 Schritte, 54 Hindernisse, 5400 Schatten): **11 ms** in node auf dem
-  Chat-Rechner (Raster einmal 10 ms); Budget im Auftrag 300 ms. Im Browser misst der Test `stat.kartenMs`.
-- **Plan:** ein Canvas (1 Pixel je Meter, vom Browser weich vergrößert) unter `#topsvg`, per CSS-Matrix auf den Boden gelegt – kein
-  WebGL. **Vogelblick:** ein Netz (ein Draw-Call, ~3000 Dreiecke), `MeshBasicMaterial` mit Canvas-Textur, durchsichtig – dasselbe
-  Programm wie das Feld des Platz-Finders; das Material bleibt bis „Beenden“ (kein Shader zweimal). Kein Licht, keine Schatten.
+  Chat-Rechner (Raster einmal 10 ms); Budget im Auftrag 300 ms. Im Browser (GitHub Actions, ohne Grafikkarte, Lauf 48202886354):
+  erste Rechnung 42 ms (mit Aufwärmen), danach 6–9 ms; mit Bild und Fenster 12–15 ms.
+- **Plan:** ein Canvas (1 Pixel je Meter, vom Browser weich vergrößert, 55 % deckend, der Rand 5 m schwächer) unter `#topsvg`, per
+  CSS-Matrix auf den Boden gelegt – kein WebGL. **Vogelblick:** ein Netz (ein Draw-Call, 1508 Dreiecke, gebaut in 4 ms),
+  `MeshBasicMaterial` mit Canvas-Textur, durchsichtig – dasselbe Programm wie das Feld des Platz-Finders; das Material bleibt bis
+  „Beenden“ (kein Shader zweimal). Kein Licht, keine Schatten.
 - **Aus:** der Takt kehrt sofort zurück; nach „Beenden“ ist nichts übrig (Canvas, Fenster, Netz, Material).
 - Telefone: nur der Plan (kein Netz im Vogelblick, `COARSE`).
 
@@ -79,8 +81,11 @@ Sauna? Auftrag: `docs/plans/auftraege/garten-sonne.md`.
 - `viz3/test/garten_sonne.py` (`extra/garten-sonne/tests.txt`, mit echter Maus): Werkzeug an, Monate Juni und Dezember, Klick in den
   Plan, eine geplante Sauna südlich der Stelle nimmt ihre Sonne und gibt sie nach dem Verschieben zurück (ohne Knopf), „ohne“, ein
   geplanter Baum in 20 Jahren, Vogelblick (Netz), Jahreszeit (Winter + Abend dunkel, Sommer, „Zurück zu heute“, Esc), Werkzeug aus
-  (nichts gerechnet), „Beenden“ (zurück zu heute, nichts übrig). Bilder in
-  `out/garten_sonne/` (optional).
+  (nichts gerechnet), „Beenden“ (zurück zu heute, nichts übrig). Bilder in `out/garten_sonne/` (optional): `a_plan_dezember`,
+  `b_plan_klick`, `c_plan_20_jahre` sind das 3D-Bild des Plans mit der Karte und dem Ring darübergelegt wie auf der Seite (Seitenfotos
+  bleiben auf Actions oft aus), `d_vogel` das Netz im Vogelblick.
+- Erster Lauf auf Actions (48202886354, `9c5d6f4f4`): smoke grün, `garten_sonne` 22/23 – rot nur „Beenden mit Jahreszeit: zurück
+  zu heute“, weil die Uhr danach zu Fuß 0,3 min weiterlief (Test mit Spielraum korrigiert).
 
 ## Für den Lead
 
