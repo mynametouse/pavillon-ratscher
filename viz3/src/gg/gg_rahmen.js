@@ -519,6 +519,7 @@ export const GG = (() => {
     return [P.x + Math.sin(r) * d, P.y + Math.cos(r) * d];
   };
   function hierSetzen() {
+    if (window.GGGRIFF && window.GGGRIFF.an && P.mode === 'walk') return !!window.GGGRIFF.setze(); // garten-griff: where the preview stands
     const a = G.armiert;
     if (!a || P.mode !== 'walk') return false;
     if (a.art === 'bau') return !!GBAU.placeHere();

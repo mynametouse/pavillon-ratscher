@@ -27,8 +27,24 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
     );
   };
   // ---------------- a planned thing ----------------
-  const OBEN = ['gr', 'drehen', 'dach', 'wand', 'farbe', 'dazu'],
+  function bauKlick(t, s, e) {
+    const b = t.closest('button');
+    if (b && b.dataset.view) return void GG.ansicht({ plan: 'plan', '3d': 'vogel', walk: 'fuss' }[b.dataset.view]);
+    GBAU.onClick(e);
+  }
+  function bauEingabe(t, s, e) {
+    GBAU.onChange(e);
+  }
+  // with styles (gg/gg_stile.js: a section of order 12 between head and the rest) roof, cladding and colour go under „Mehr einstellen“
+  const LOOK = ['dach', 'wand', 'farbe'],
     MEHR = ['masse', 'first', 'neig', 'deck', 'tuer', 'tuerpos', 'fenster', 'veranda', 'fund', 'lage'];
+  const stile = it => {
+    try {
+      return !!(window.GBSTILE && window.GGSTILE && window.GBSTILE.fuer(it.typ).length);
+    } catch (e) {
+      return false;
+    }
+  };
   GG.eigenschaften.teil({
     id: 'bau',
     order: 10,
@@ -38,13 +54,32 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
       if (!it) return '';
       const R = GBAU.selParts(it),
         rows = new Map(R.rows),
-        row = k => rows.get(k) || '',
-        mehr = MEHR.map(row).join('');
+        row = k => rows.get(k) || '';
       return (
         kopf(R.B.facts.name, R.T.gruppe) +
         row('fakten') +
-        `<div class="gg-akt">${knopf('data-gb="dup"', 'copy', 'Kopie', 'Noch einmal daneben setzen (Strg+D)')}${knopf('data-gb="del"', 'trash', 'Löschen', 'Entfernen (Entf)')}${blicke()}${GG.ansichtNow() === 'plan' ? knopf('data-gb="zoom"', 'zoom', 'Heranholen', 'Den Plan nah an dieses Teil holen') : ''}</div>` +
-        OBEN.map(row).join('') +
+        `<div class="gg-akt">${knopf('data-gb="dup"', 'copy', 'Kopie', 'Noch einmal daneben setzen (Strg+D)')}${knopf('data-gb="del"', 'trash', 'Löschen', 'Entfernen (Entf)')}${blicke()}${GG.ansichtNow() === 'plan' ? knopf('data-gb="zoom"', 'zoom', 'Heranholen', 'Den Plan nah an dieses Teil holen') : ''}</div>`
+      );
+    },
+    klick: bauKlick,
+    eingabe: bauEingabe,
+  });
+  // the rest of a planned thing: size and turning on top, the look (unless styles show it), „Mehr einstellen“, cost, the adviser
+  GG.eigenschaften.teil({
+    id: 'bau-rest',
+    order: 14,
+    fuer: s => s.art === 'bau',
+    html(s) {
+      const it = GBAU.state.items.find(q => q.id === s.id);
+      if (!it) return '';
+      const R = GBAU.selParts(it),
+        rows = new Map(R.rows),
+        row = k => rows.get(k) || '',
+        st = stile(it),
+        oben = ['gr', 'drehen', ...(st ? [] : LOOK), 'dazu'],
+        mehr = [...(st ? LOOK : []), ...MEHR].map(row).join('');
+      return (
+        oben.map(row).join('') +
         (mehr
           ? `<details class="gg-mehr"${E.mehr ? ' open' : ''}><summary>Mehr einstellen</summary>${mehr}</details>`
           : '') +
@@ -52,14 +87,8 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
         row('warn')
       );
     },
-    klick(t, s, e) {
-      const b = t.closest('button');
-      if (b && b.dataset.view) return void GG.ansicht({ plan: 'plan', '3d': 'vogel', walk: 'fuss' }[b.dataset.view]);
-      GBAU.onClick(e);
-    },
-    eingabe(t, s, e) {
-      GBAU.onChange(e);
-    },
+    klick: bauKlick,
+    eingabe: bauEingabe,
   });
   // ---------------- a plant of the plan ----------------
   GG.eigenschaften.teil({
