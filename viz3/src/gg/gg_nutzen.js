@@ -73,7 +73,9 @@ export const GGNUTZEN = (() => {
     KERN.act({
       id: aid,
       r: n.fest ? 1.5 : 1.2,
-      prio: -0.12,
+      get prio() {
+        return -0.12 + vorGriff();
+      },
       label: () => {
         if (PLAY.seat || !L() || !seite(id, n)) return null;
         return n.d ? n.label + ' · ' + name(n) : n.label;
@@ -115,6 +117,9 @@ export const GGNUTZEN = (() => {
     });
     return aid;
   }
+  // in the workplace on foot gg/gg_griff.js takes planned things up with E (its action: prio 2, from up to 16 m): standing at a use, the
+  // use comes first – a step farther away (out of the use's reach) E takes the thing up; while something is armed griff sets it (prio 40)
+  const vorGriff = () => (window.GGGRIFF && GGGRIFF.an && !(GGGRIFF.armiert && GGGRIFF.armiert()) ? 3 : 0);
   // game time (seconds), for what moves while one uses it – the swing
   let uhr = 0;
   KERN.tick(dt => {
@@ -171,7 +176,9 @@ export const GGNUTZEN = (() => {
     KERN.act({
       id: aid,
       r: n.r || 1.4,
-      prio: 0.02,
+      get prio() {
+        return 0.02 + vorGriff();
+      },
       label: () => {
         const z = GGFEUER.zustand(key);
         if (!z || PLAY.seat || !GB3D.LIVE.get(id) || !seite(id, n)) return null;
@@ -212,7 +219,9 @@ export const GGNUTZEN = (() => {
     KERN.act({
       id: aid,
       r: n.r || 1.7,
-      prio: 0.04,
+      get prio() {
+        return 0.04 + vorGriff();
+      },
       label: () => {
         const z = GGFEUER.zustand(ofenKey);
         if (!z || !GB3D.LIVE.get(id) || !seite(id, n)) return null;
@@ -240,7 +249,9 @@ export const GGNUTZEN = (() => {
     KERN.act({
       id: aid,
       r: 1.6,
-      prio: -0.05,
+      get prio() {
+        return -0.05 + vorGriff();
+      },
       label: () => (PLAY.seat || !GB3D.LIVE.get(id) ? null : n.label),
       pos: posOf(id, n),
       run: () => {
@@ -278,7 +289,9 @@ export const GGNUTZEN = (() => {
     KERN.act({
       id: aid,
       r: 1.3,
-      prio: -0.05,
+      get prio() {
+        return -0.05 + vorGriff();
+      },
       label: () => (PLAY.seat || !GB3D.LIVE.get(id) ? null : n.label),
       pos: posOf(id, n, n.eye - 0.6),
       run: () => {
@@ -326,7 +339,9 @@ export const GGNUTZEN = (() => {
     KERN.act({
       id: aid,
       r: 1.4,
-      prio: 0,
+      get prio() {
+        return 0 + vorGriff();
+      },
       label: () => {
         if (PLAY.seat || !GB3D.LIVE.get(id) || !seite(id, n)) return null;
         if (n.was === 'dusche') return GGFEUER.laeuft(id) ? 'Wasser aus' : 'Duschen';
@@ -424,7 +439,9 @@ export const GGNUTZEN = (() => {
     KERN.act({
       id: aid,
       r: 1.3,
-      prio: 0.05,
+      get prio() {
+        return 0.05 + vorGriff();
+      },
       label: () => {
         const l = GB3D.LIVE.get(id);
         if (!l || PLAY.seat || !seite(id, n.schalter ? { x: n.schalter[0], y: n.schalter[1] } : n)) return null;
