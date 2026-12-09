@@ -320,7 +320,7 @@ export const GGEINR = (() => {
     let grp = o;
     while (grp && !(grp.name && grp.name.startsWith('gginnen:'))) grp = grp.parent;
     if (!o || !grp) return null;
-    return { id: +grp.name.split(':')[1], i: o.userData.innen.i, g: o };
+    return { id: +grp.name.split(':')[1], i: o.userData.innen.i, g: o, p: h.point };
   }
   // ---------------- setting ----------------
   function setze(id, d, lx, ly, az) {
@@ -665,7 +665,7 @@ export const GGEINR = (() => {
   KERN.act({
     id: 'gginnen:waehle',
     r: 2.2,
-    prio: -0.3,
+    prio: -0.6,
     label: () => {
       if (!an() || GG.ansichtNow() !== 'fuss' || armM() || PLAY.seat) return null;
       const h = imBlick();
@@ -675,7 +675,11 @@ export const GGEINR = (() => {
         d = e && GBINNEN.ding(e.d);
       return d && !benutzbar(d) ? d.name + ' versetzen · drehen · entfernen' : null;
     },
-    pos: () => [P.x, P.y, P.feet + 1],
+    // where the thing is hit: a use right in front (a stump at the fire, a bench) stays nearer than choosing what lies behind it
+    pos: () => {
+      const h = imBlick();
+      return h && h.p ? [h.p.x, -h.p.z, Math.max(P.feet, Math.min(P.feet + 2, h.p.y))] : [P.x, P.y, P.feet + 1];
+    },
     run: () => {
       const h = dingUnter(strahl(null));
       if (h) waehle(h.id, h.i);

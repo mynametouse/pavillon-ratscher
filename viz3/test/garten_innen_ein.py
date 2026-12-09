@@ -81,6 +81,8 @@ with lib.browser() as b:
         E(f"GG.waehle('bau', {a})")
         loaded(a)
         neu()
+        # the properties draw their sections on the next frame: wait for the sets
+        warte("!!document.querySelector('#ggeig [data-teil=innen] [data-satz]')", 30)
         sec = J("""(() => { const s = document.querySelector('#ggeig [data-teil="innen"]'); return s ? { chips: [...s.querySelectorAll('[data-satz]')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')),
           kosten: (s.querySelector('.gb-facts') || {}).textContent || '', ein: !!s.querySelector('[data-in="ein"]'), ok: !!s.querySelector('.gg-note.ok') } : null; })()""")
         lib.page_shot(pg, OUT, 'a0_abschnitt')
@@ -98,9 +100,10 @@ with lib.browser() as b:
         neu()
         click('#ggeig [data-in="ein"]')
         steps(6)
+        warte("!!document.querySelector('#ggbib .gg-regale .gg-chip.on[data-regal=einrichtung]')", 20)
         E("GI.cam()")
         cut = J(f"""(() => {{ const L = GI.L({a}), g = L.group.children.find(c => c.name === 'gginnen-schnitt:{a}'), own = L.group.children.filter(c => c !== g && !(c.name || '').startsWith('gginnen'));
-          return {{ id: GGEINR.id, v: GG.ansichtNow(), cut: !!g, meshes: g ? g.children.length : 0, ownSeen: own.filter(c => c.visible).length, regal: GG.bibliothek.regalId, r: GAME.P.r, el: GAME.P.el,
+          return {{ id: GGEINR.id, v: GG.ansichtNow(), cut: !!g, meshes: g ? g.children.length : 0, ownSeen: own.filter(c => c.visible).length, regal: ((document.querySelector('#ggbib .gg-regale .gg-chip.on') || {{}}).dataset || {{}}).regal, r: GAME.P.r, el: GAME.P.el,
             dach: L.B.parts.filter(p => p.ph === 4 || p.ph === 5).length, kopf: (document.querySelector('#ggbib .gg-kopf') || {{}}).textContent || '' }}; }})()""")
         lib.shot(pg, OUT, 'a1_einrichten_von_oben')
         lib.page_shot(pg, OUT, 'a1_einrichten_seite')

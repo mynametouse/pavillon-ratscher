@@ -35,12 +35,28 @@ with lib.browser() as b:
     E("""window.GI = {
       L: id => GB3D.LIVE.get(id),
       acts: id => KERN.acts().filter(a => a.id && a.id.startsWith('gginnen:' + id + ':')).map(a => { let l = null; try { l = a.label(); } catch (e) {} return { id: a.id, l }; }),
-      // the walker before the action whose label starts with p, looking at it
+      // the walker before the action whose label starts with p, looking at it: a use inside a closed building from inside (towards the
+      // room's middle, on its floor), any other from outside (away from the building's middle)
       vor(id, p) { const a = KERN.acts().find(q => q.id && q.id.startsWith('gginnen:' + id + ':') && ((() => { try { return (q.label() || '').startsWith(p); } catch (e) { return false; } })()));
-        if (!a) return null; const ps = a.pos(), L = GB3D.LIVE.get(id), P = GAME.P, c = [L.it.x, L.it.y];
-        let dx = ps[0] - c[0], dy = ps[1] - c[1]; const h = Math.hypot(dx, dy) || 1; dx /= h; dy /= h;
-        P.x = ps[0] + dx * 0.7; P.y = ps[1] + dy * 0.7; if (h < 0.3) { P.x = ps[0]; P.y = ps[1] + 0.8; }
-        P.feet = KERN.ground(P.x, P.y); P.yaw = Math.atan2(ps[0] - P.x, ps[1] - P.y) * 180 / Math.PI; P.body = P.yaw; P.pitch = -15; P.vz = 0; return a.id; },
+        if (!a) return null; const ps = a.pos(), L = GB3D.LIVE.get(id), P = GAME.P, c = [L.it.x, L.it.y], r = L.r, R = L.B.innen && L.B.innen.raum;
+        const lx = (ps[0] - r.cx) * r.c + (ps[1] - r.cy) * r.s, ly = -(ps[0] - r.cx) * r.s + (ps[1] - r.cy) * r.c;
+        if (R && R.tuer && Math.abs(lx) <= R.hw + 0.05 && Math.abs(ly) <= R.hd + 0.05) {
+          const h = Math.hypot(lx, ly), k = h < 0.3 ? 0 : Math.min(0.6, h) / h, cl = (v, m) => Math.max(-m, Math.min(m, v));
+          let qx = lx - lx * k, qy = ly - ly * k; if (h < 0.3) qy = ly + 0.6;
+          qx = cl(qx, R.hw - 0.25); qy = cl(qy, R.hd - 0.25); const q = GB3D.toSite(r, qx, qy);
+          P.x = q[0]; P.y = q[1]; P.feet = L.gz + R.zf;
+        } else {
+          let dx = ps[0] - c[0], dy = ps[1] - c[1]; const h = Math.hypot(dx, dy) || 1; dx /= h; dy /= h;
+          P.x = ps[0] + dx * 0.7; P.y = ps[1] + dy * 0.7; if (h < 0.3) { P.x = ps[0]; P.y = ps[1] + 0.8; }
+          P.feet = KERN.ground(P.x, P.y);
+        }
+        P.yaw = Math.atan2(ps[0] - P.x, ps[1] - P.y) * 180 / Math.PI; P.body = P.yaw; P.pitch = -15; P.vz = 0; return a.id; },
+      // a planned thing on the first of the places that is free: on the plot, not over a building of today (the workshop, the log yard …),
+      // a path, a tree or another planned thing
+      platz(typ, cands) { for (const [x, y] of cands) { const id = GBAU.add(typ, x, y, { az: 270 }); GBAU.recheck();
+          const bad = GBAU.warnings.filter(w => w.lvl === 'warn' && ((w.id === id && /^(ueber-|weg$|baum-in|pflanze-in|grenze-aussen)/.test(w.k)) || w.k === 'ueber-' + id));
+          if (!bad.length) return [id, x, y]; GBAU.remove(id); }
+        return [GBAU.add(typ, cands[0][0], cands[0][1], { az: 270 }), cands[0][0], cands[0][1], 'besetzt']; },
       run(id, p) { const a = KERN.acts().find(q => q.id && q.id.startsWith('gginnen:' + id + ':') && ((() => { try { return (q.label() || '').startsWith(p); } catch (e) { return false; } })())); if (!a) return false; PLAY.run(a); return true; },
       best: () => (PLAY.best ? PLAY.best.label() : null),
     }""")
@@ -69,9 +85,21 @@ with lib.browser() as b:
         steps(10)
         time.sleep(1.0)
         ids = {}
-        for typ, x, y in [('sauna', 8, -29), ('feuerstelle', -8, -36), ('badezuber', -3, -37), ('schaukel', 2, -38), ('dusche', 6, -38.5),
-                          ('hochbeet', 10, -36), ('fruehbeet', 12, -40), ('wassertank', -10, -41), ('gewaechshaus', 6, -43)]:
-            ids[typ] = E(f"GBAU.add('{typ}', {x}, {y}, {{ az: 270 }})")
+        wo = {}
+        # on the open lawn north of the workshop and its log yard (x −2.7…−0.3 up to y −27.75): the west strip, the middle, the east side
+        for typ, cands in [('sauna', [(8, -29), (11.5, -29)]),
+                           ('feuerstelle', [(-6.5, -30), (-6.5, -26), (-6, -19)]),
+                           ('badezuber', [(-6.5, -23.5), (-6.5, -21), (2.5, -26.5)]),
+                           ('schaukel', [(-6.5, -18), (-6.5, -15.5), (3, -26)]),
+                           ('dusche', [(-3.5, -15), (-2.5, -18), (1.5, -26.5)]),
+                           ('hochbeet', [(12, -33.5), (12, -24), (3, -27)]),
+                           ('fruehbeet', [(12, -26), (3.5, -27), (12, -36)]),
+                           ('wassertank', [(-2, -25.5), (4, -27.5), (12.5, -31)]),
+                           ('gewaechshaus', [(12, -21), (3, -25), (-3, -20)])]:
+            r = J(f"GI.platz('{typ}', {json.dumps(cands)})")
+            ids[typ] = r[0]
+            wo[typ] = r[1:]
+        print('places', json.dumps(wo), flush=True)
         E("GG.waehle(null)")
         steps(4)
         E("GBAU.view('walk')")
