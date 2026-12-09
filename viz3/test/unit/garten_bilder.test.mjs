@@ -22,14 +22,7 @@ const GILDEN = json(path.join(PFL, 'gilden.json')).gilden;
 // the buildings of today as the library names them (keys of GPLAN.site().buildings, gplan/gplan.js – not loadable without a browser)
 const BESTAND = ['pavillon', 'garage', 'werkstatt', 'holzhaus', 'bungalow', 'greenhouse', 'washhouse', 'carport'];
 // what the increments of the brief have delivered so far (all: every entry must have its picture)
-const FERTIG = {
-  bau: () => true,
-  vorlage: () => true,
-  pflanze: () => true,
-  gilde: () => true,
-  bestand: () => true,
-  moebel: () => true,
-};
+const FERTIG = { bau: () => true, vorlage: () => true, pflanze: () => true, gilde: () => true, bestand: () => true, moebel: () => true };
 const DINGE = GGDATEN.DINGE;
 // the furnishing's own things (gbau/gb_innen.js EIGEN: the head rest) stand on the same shelf
 const EIGEN = GBINNEN.EIGEN;
@@ -88,21 +81,14 @@ test('every picture is a JPEG of 400 × 300 below 30 kB, all together below 5 MB
     assert.deepEqual(jpegSize(d), [400, 300], f + ' size');
     assert.ok(d.length <= 30000, f + ' has ' + d.length + ' bytes');
     assert.ok(d.length > 3000, f + ' is almost empty (' + d.length + ' bytes)');
-    assert.ok(
-      KNOWN.has(f.slice(0, -4)),
-      f + ': no such entry any more – delete the picture, then python3 tools/garten/bilder.py --index'
-    );
+    assert.ok(KNOWN.has(f.slice(0, -4)), f + ': no such entry any more – delete the picture, then python3 tools/garten/bilder.py --index');
   }
   assert.ok(total <= 5 * 1024 * 1024, 'all pictures: ' + total + ' bytes');
 });
 
 test('index.json lists exactly the pictures that are there', () => {
   const idx = json(path.join(DIR, 'index.json'));
-  assert.deepEqual(
-    Object.keys(idx).sort(),
-    FILES.map(f => f.slice(0, -4)).sort(),
-    'run python3 tools/garten/bilder.py --index'
-  );
+  assert.deepEqual(Object.keys(idx).sort(), FILES.map(f => f.slice(0, -4)).sort(), 'run python3 tools/garten/bilder.py --index');
   assert.ok(Object.values(idx).every(v => Number.isInteger(v) && v > 0));
 });
 
@@ -140,13 +126,7 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   const alle = GBBILD.alle();
   assert.equal(
     alle.length,
-    GBKAT.TYPEN.length +
-      GBKAT.VORLAGEN.length +
-      ARTEN.length +
-      GILDEN.length +
-      BESTAND.length +
-      DINGE.length +
-      EIGEN.length
+    GBKAT.TYPEN.length + GBKAT.VORLAGEN.length + ARTEN.length + GILDEN.length + BESTAND.length + DINGE.length + EIGEN.length
   );
   assert.ok(DINGE.length >= 100);
   assert.deepEqual(new Set(alle.map(e => e.art + '-' + e.id)), KNOWN);
@@ -181,11 +161,7 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   assert.equal(GBBILD.url('bau', 'sauna-veranda'), 'https://example.org/site/gbau/bilder/bau-sauna-veranda.jpg');
   assert.equal(GBBILD.url('vorlage', 'orangerie'), 'https://example.org/site/gbau/bilder/vorlage-orangerie.jpg');
   assert.equal(GBBILD.url('bau', 'orangerie'), '', 'the type orangerie is not the ready-made group orangerie');
-  assert.equal(
-    GBBILD.url('bau', 'v:orangerie'),
-    GBBILD.url('vorlage', 'orangerie'),
-    'a group as the catalogue arms it'
-  );
+  assert.equal(GBBILD.url('bau', 'v:orangerie'), GBBILD.url('vorlage', 'orangerie'), 'a group as the catalogue arms it');
   assert.equal(GBBILD.url('bestand', 'bungalow'), 'https://example.org/site/gbau/bilder/bestand-bungalow.jpg');
   assert.equal(GBBILD.url('bestand', 'carport'), '');
   assert.equal(GBBILD.url('bau', 'gibt-es-nicht'), '');
@@ -199,22 +175,10 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   // what is missing: everything but the six; the forms of the list
   assert.equal(GBBILD.fehlt().length, alle.length - 6);
   assert.ok(!GBBILD.fehlt().includes('gilde-apfel-gilde') && GBBILD.fehlt().includes('bau-orangerie'));
-  assert.deepEqual(GBBILD.fehlt([{ art: 'bau', id: 'laube' }, ['bau', 'gibt-es-nicht'], ['vorlage', 'orangerie']]), [
-    'bau-gibt-es-nicht',
-  ]);
+  assert.deepEqual(GBBILD.fehlt([{ art: 'bau', id: 'laube' }, ['bau', 'gibt-es-nicht'], ['vorlage', 'orangerie']]), ['bau-gibt-es-nicht']);
   // only what an index may hold gets in
   assert.deepEqual(
-    GBBILD.lies({
-      'bau-laube': 1,
-      'bau-x': 0,
-      'bau-y': '1',
-      'zeug-z': 1,
-      '../boese': 1,
-      'bau-A': 1,
-      'gilde-apfel-gilde': 3,
-      'bestand-carport': 1,
-      'moebel-tagesbett': 1,
-    }),
+    GBBILD.lies({ 'bau-laube': 1, 'bau-x': 0, 'bau-y': '1', 'zeug-z': 1, '../boese': 1, 'bau-A': 1, 'gilde-apfel-gilde': 3, 'bestand-carport': 1, 'moebel-tagesbett': 1 }),
     { 'bau-laube': 1, 'gilde-apfel-gilde': 3, 'bestand-carport': 1, 'moebel-tagesbett': 1 }
   );
   assert.deepEqual(GBBILD.lies(null), {});
