@@ -601,7 +601,8 @@ export const GG = (() => {
         its = GBAU.state.items,
         np = GPLAN.state && GPLAN.state.items ? GPLAN.state.items.length : 0;
       h = `<h4>Plan &amp; Listen</h4><p class="gg-leise">${S.n ? S.n + (S.n === 1 ? ' geplantes Teil' : ' geplante Teile') + ' · ' + eur(S.alles) + ' gekauft, ' + eur(S.eigen) + ' mit eigenem Holz · ' + de(S.m3) + ' m³ Schnittholz' : 'Noch keine Bauten geplant'}${np ? ' · ' + np + (np === 1 ? ' Pflanze' : ' Pflanzen') : ''}</p>`;
-      h += `<div class="gg-akt"><button type="button" class="gg-btn" data-akt="massplan"${S.n ? '' : ' disabled'} title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np ? '' : ' disabled'}>Einkaufsliste Baumschule</button></div>`;
+      // garten-listen: the whole garden plan to print (gg/gg_gartenplan.js) first
+      h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan"${S.n ? '' : ' disabled'} title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np ? '' : ' disabled'}>Einkaufsliste Baumschule</button></div>`;
       if (its.length) {
         h += '<h4>Im Plan</h4><ul class="gg-imp">';
         for (const it of its) {
@@ -693,6 +694,8 @@ export const GG = (() => {
     const a = b.dataset.akt;
     if (a === 'zu') pop(G.pop);
     else if (a === 'massplan') fenster(GBAU.massplan());
+    else if (a === 'gartenplan')
+      window.GGGARTENPLAN && window.GGGARTENPLAN.drucke(); // garten-listen
     else if (a === 'holz') textFenster('Holz- und Materialliste', GBAU.listText());
     else if (a === 'pflanz') textFenster('Pflanzliste', GPLAN.listText('plan'));
     else if (a === 'kauf') textFenster('Einkaufsliste', GPLAN.listText('shop'));
