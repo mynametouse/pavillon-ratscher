@@ -954,6 +954,32 @@ export const KI = (() => {
     people: () => Object.keys(PERS),
     // (feat/grenzland-partner, tests) the <lage> a talk with this person would get now – no request is made
     lage: key => (PERS[key] ? K.situation(sit({ pa: PERS[key], who: key, greet: '' }, false)) : ''),
+    // garten-ideen: one plain question with the key stored in this browser, the answer as text – JSON when a schema is given; no
+    // talk, no memory, nothing about the player (the wish for a garden, gg/gg_ideen.js).
+    // { system, user, schema, max } → { ok, text } | { ok: false, why }
+    async frage(o = {}) {
+      if (!ready()) return { ok: false, why: 'Kein KI-Schlüssel eingerichtet.' };
+      try {
+        const r = await (
+          await api()
+        ).messages.create({
+          model: K.KI_MODEL,
+          max_tokens: Math.min(1500, o.max || 600),
+          system: String(o.system || ''),
+          messages: [{ role: 'user', content: String(o.user || '') }],
+          thinking: { type: 'disabled' },
+          output_config: o.schema
+            ? { effort: 'low', format: { type: 'json_schema', schema: o.schema } }
+            : { effort: 'low' },
+        });
+        tally(r.usage);
+        const txt = r.content.find(b => b.type === 'text');
+        if (r.stop_reason !== 'end_turn' || !txt) return { ok: false, why: 'Die Antwort kam nicht vollständig.' };
+        return { ok: true, text: txt.text };
+      } catch (e) {
+        return { ok: false, why: why(e) };
+      }
+    },
     // tests: settings without the panel ({ key, base, hands, on, voice: 'browser' | 'eleven' | 'aus' | … })
     configure(o = {}) {
       if ('key' in o) SAVE.set(KK, (S.key = o.key || ''));
