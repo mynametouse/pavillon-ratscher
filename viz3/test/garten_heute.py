@@ -115,11 +115,11 @@ with lib.browser() as b:
         # ---- „Verschieben“ and a drag in the Vogelblick
         t0 = J("GHT.st('tisch')")
         fp0 = E("GHT.fp('tisch')")
-        pa = E("GAME.shot(), (GAME.R.info.programs || []).length")
         click('#ggeig [data-gbest="zieh"]')
         steps(2)
         E("GAME.orbit(200, 55, 20, [9.3, 3.7, 1])")
         steps(6)
+        pa = E("GAME.shot(), (GAME.R.info.programs || []).length")
         c = t0['r']['c']
         p0 = J(f"GHT.scr({c[0]}, {c[1]}, 0.5)")
         p1 = J(f"GHT.scr({c[0] + 2}, {c[1] - 1}, 0.5)")
