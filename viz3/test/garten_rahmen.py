@@ -91,13 +91,14 @@ with lib.browser() as b:
            vis('ggeig') and all(E(f"!!document.querySelector('#ggeig {q}')") for q in ('.gg-eh b', '[data-gr]', '[data-rot]', '[data-set=dach]', '[data-set=farbe]', '.gb-cost')),
            E("document.getElementById('ggeig').innerText.slice(0, 160)"))
         page_shot('02_plan_gesetzt')
+        ck('„Mehr einstellen“ holds the rest (sizes in numbers, door, windows, foundation)',
+           E("(() => { const d = document.querySelector('#ggeig .gg-mehr'); return !!d && !d.open && !!d.querySelector('[data-num=w]') && !!d.querySelector('[data-set=tuer]') && !!d.querySelector('[data-set=fund]'); })()"))
+        # (with styles – gg/gg_stile.js – roof, cladding and colour are under „Mehr einstellen“ too)
+        E("document.querySelector('#ggeig .gg-mehr summary').click()"); raf()
         pg.click('#ggeig [data-set=farbe][data-v=blau]'); raf()
         pg.click('#ggeig [data-set=dach][data-v=pult]'); raf()
         o = J("GBAU.state.items[0].o")
         ck('a colour and a roof chosen in the properties change the thing', o.get('farbe') == 'blau' and o.get('dach') == 'pult', str(o))
-        ck('„Mehr einstellen“ holds the rest (sizes in numbers, door, windows, foundation)',
-           E("(() => { const d = document.querySelector('#ggeig .gg-mehr'); return !!d && !d.open && !!d.querySelector('[data-num=w]') && !!d.querySelector('[data-set=tuer]') && !!d.querySelector('[data-set=fund]'); })()"))
-        E("document.querySelector('#ggeig .gg-mehr summary').click()"); raf()
         pg.fill('#ggeig [data-num=w]', '3.6'); pg.keyboard.press('Tab'); raf()
         ck('a width typed in changes it; „Mehr einstellen“ stays open', E("GBAU.built(GBAU.state.items[0]).o.w === 3.6 && document.querySelector('#ggeig .gg-mehr').open"))
         pg.keyboard.press('r'); raf()
