@@ -45,6 +45,17 @@ export const GBBAU = (() => {
       ball(m, c, r, sz = 1, det = 1) {
         P.push({ t: 'ball', m, c, r, sz, det });
       },
+      // garten-pflanzen (V20s): a plant of a bed as the picture of its species – gbau/gb_karten.js draws two crossed cards in the picture
+      // of the day; art: an id of the species of the beds (bewuchs/bw_arten.js BWARTEN.beet: salat, kohl, tomate, lavendel …), c: its
+      // foot, h: a scale of the species' height, k: its seed (when it comes, how tall, which way it turns)
+      pflanze(art, c, h = 1, k = 0, x = null) {
+        P.push(Object.assign({ t: 'pflanze', m: 'pflanze', art, c, h, k }, x));
+      },
+      // garten-pflanzen (V20s): the leafy skin of a cut hedge – leaf sprays on the sides, the top and the ends of a box (gbau/gb_karten.js
+      // huelle), dichte: sprays per square metre, k: the seed
+      huelle(m, x0, x1, y0, y1, z0, z1, dichte = 70, k = 0, ende = [true, true]) {
+        P.push({ t: 'huelle', m, a: [x0, x1, y0, y1, z0, z1], dichte, k, ende });
+      },
       // a surface lying on the ground, cut into cells so that it can follow the terrain (gbau/gb_3d.js drapes areas)
       plane(m, x0, x1, y0, y1, z, cell = 0.45) {
         if (x1 - x0 < 1e-3 || y1 - y0 < 1e-3) return;
@@ -74,7 +85,7 @@ export const GBBAU = (() => {
       ph = n;
       phBy = by || null;
     };
-    for (const f of ['box', 'prism', 'pipe', 'ball', 'plane', 'holz', 'fl']) {
+    for (const f of ['box', 'prism', 'pipe', 'ball', 'plane', 'holz', 'fl', 'pflanze', 'huelle']) {
       const put = K[f],
         A = f === 'holz' || f === 'fl' ? L : P;
       K[f] = (...a) => {
@@ -1354,8 +1365,11 @@ export const GBBAU = (() => {
         ys.forEach((y, i) => {
           if (s < 0) kuebelFree(K, (x0 + x1) / 2, y, zf + 0.2, 'tomate');
           else if (i % 2)
-            for (const dx of [-0.2, 0, 0.2]) K.ball('blatthell', [(x0 + x1) / 2 + dx, y, zf + 0.23], 0.11, 0.5);
-          else for (const dx of [-0.18, 0.12]) K.ball('blattdunkel', [(x0 + x1) / 2 + dx, y, zf + 0.26], 0.13, 0.7);
+            for (const dx of [-0.2, 0, 0.2])
+              K.pflanze('salat', [(x0 + x1) / 2 + dx, y, zf + 0.2], 1, i * 10 + dx * 50 + 7);
+          else
+            for (const dx of [-0.18, 0.12])
+              K.pflanze('erdbeere', [(x0 + x1) / 2 + dx, y, zf + 0.2], 1, i * 10 + dx * 50 + 3);
         });
       }
       // a watering can at the back of the path
@@ -1424,7 +1438,7 @@ export const GBBAU = (() => {
         K.col(-tl / 2, tl / 2, y0, y0 + 0.38, zf, zf + 0.45);
       }
       K.pipe('ton', 'z', [0, 0, zf + 0.81], 0.14, 0.09, { r2: 0.07, cap: true });
-      K.ball('blatthell', [0, 0, zf + 0.9], 0.11, 0.8);
+      K.pflanze('lavendel', [0, 0, zf + 0.87], 0.75, 11); // garten-pflanzen: lavender in the pot
       K.fl('Ausstattung', 'Tisch und zwei Bänke', 1, 'Satz');
     },
     holz(K, o, B) {
@@ -1454,29 +1468,10 @@ export const GBBAU = (() => {
       K.fl('Ausstattung', 'Brennholz, gestapelt (Raummeter)', r2(2 * hw * (zt - z0) * rows * 0.33), 'rm');
     },
   };
-  // a plant standing in a bed (no pot)
+  // a plant standing in a bed (no pot) – garten-pflanzen (V20s): the picture of its species (a tomato on its stake, a lettuce …) instead
+  // of a column of balls; kind: an id of BWARTEN.beet
   function kuebelFree(K, x, y, z, kind) {
-    // a staked tomato in summer: a bushy column of leaves around the stake, the fruit hanging out of it – the lower ones ripe
-    K.pipe('stab', 'z', [x, y, z + 0.75], 1.5, 0.008);
-    for (let i = 0; i < 8; i++) {
-      const a = i * 2.4,
-        d = 0.03 + (i % 3) * 0.02;
-      K.ball(
-        i % 4 === 1 ? 'blattdunkel' : 'blatt',
-        [x + Math.cos(a) * d, y + Math.sin(a) * d, z + 0.2 + i * 0.145],
-        0.18 - i * 0.008,
-        0.95
-      );
-    }
-    for (let i = 0; i < 5; i++) {
-      const a = i * 2.4 + 1.2;
-      K.ball(
-        i < 3 ? 'tomate' : 'blatthell',
-        [x + Math.cos(a) * 0.17, y + Math.sin(a) * 0.17, z + 0.28 + i * 0.16],
-        0.036
-      );
-    }
-    void kind;
+    K.pflanze(kind === 'tomate' ? 'tomate' : kind, [x, y, z], 1, Math.round((x * 31 + y * 17 + z * 7) * 100));
   }
   // ------------------------------------------------ areas and beds: lying on the ground, following it ------------------------------------------------
   // deterministic scatter: the same bed looks the same every time it is built
@@ -1484,6 +1479,63 @@ export const GBBAU = (() => {
     const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
     return v - Math.floor(v);
   };
+  // garten-pflanzen (V20s): what grows in the beds – ids of bewuchs/bw_arten.js BWARTEN.beet (their pictures: gbau/gb_karten.js). The
+  // vegetable garden's crops in the order the rows take them, each at its spacing in the row (m, as gardeners plant them, carrots and
+  // onions as their clumps); the perennials of the template „Staudenbeet“ with their shares
+  const GEMUESE = [
+      'salat',
+      'kohl',
+      'moehre',
+      'zwiebel',
+      'bohne',
+      'lauch',
+      'tomate',
+      'erdbeere',
+      'kartoffel',
+      'rhabarber',
+      'kuerbis',
+    ],
+    GEMUESE_AB = {
+      salat: 0.28,
+      kohl: 0.48,
+      moehre: 0.12,
+      zwiebel: 0.14,
+      bohne: 0.42,
+      lauch: 0.16,
+      tomate: 0.6,
+      erdbeere: 0.3,
+      kartoffel: 0.38,
+      rhabarber: 0.95,
+      kuerbis: 1.1,
+    },
+    STAUDEN = [
+      ['lavendel', 0.15],
+      ['katzenminze', 0.15],
+      ['sonnenhut_gelb', 0.15],
+      ['sonnenhut_rot', 0.1],
+      ['fetthenne', 0.12],
+      ['aster', 0.1],
+      ['frauenmantel', 0.1],
+      ['chinaschilf', 0.05],
+      ['beetrose', 0.08],
+    ];
+  // a wild fruit hedge (Wildobst-Hecke): ids of BWARTEN.straeucher with shares
+  const WILDHECKE = [
+    ['hasel', 0.2],
+    ['holunder', 0.14],
+    ['schlehe', 0.15],
+    ['hundsrose', 0.15],
+    ['kornelkirsche', 0.12],
+    ['felsenbirne', 0.12],
+    ['weissdorn', 0.12],
+  ];
+  // one of [[id, share] …] by r in [0, 1)
+  function waehle(L, r) {
+    const sum = L.reduce((t, e) => t + e[1], 0);
+    let a = r * sum;
+    for (const e of L) if ((a -= e[1]) < 0) return e[0];
+    return L[L.length - 1][0];
+  }
   // a board or a steel band on edge along one side, in pieces of about a metre so that it follows the ground
   function edge(K, m, x0, y0, x1, y1, h, t) {
     const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0))),
@@ -1504,31 +1556,17 @@ export const GBBAU = (() => {
     B.drape = true;
     B.top = 0.1;
     if (id === 'rasen') {
-      // mown in lanes of a mower's width: two greens side by side
-      const n = Math.max(2, Math.round(o.d / 0.53)),
-        sw = o.d / n;
-      for (let i = 0; i < n; i++) K.plane(i % 2 ? 'rasen2' : 'rasen1', -hw, hw, -hd + i * sw, -hd + (i + 1) * sw, 0.03);
+      // garten-pflanzen (V20s): the real blades of the vegetation template grow there as a lawn mown short (bewuchs/bw_karte.js reads
+      // the class: gbau/gb_3d.js stamps it) – no flat green lanes any more
+      B.bare = false;
+      B.klasse = 1;
       K.fl('Garten', 'Rasensaat (Kräuter- oder Gebrauchsrasen, 25 g je m²)', A);
     } else if (id === 'wiese') {
-      // the meadow stays and gets its flowers: daisies, buttercups, bellflowers, poppies, clover
+      // garten-pflanzen (V20s): a hay meadow of the template – its grasses, their heads and its wildflowers through the year (daisies,
+      // margerites, buttercups, bellflowers, clover …), cut twice a year – instead of balls on stems
       B.bare = false;
+      B.klasse = 4;
       B.top = 0.6;
-      const n = Math.min(520, Math.round(A * 9)),
-        col = ['bl_weiss', 'bl_gelb', 'bl_blau', 'bl_rot', 'bl_rosa', 'bl_weiss', 'bl_gelb', 'bl_violett'];
-      for (let i = 0; i < n; i++) {
-        const x = -hw + 0.1 + rnd(i, 1) * (o.w - 0.2),
-          y = -hd + 0.1 + rnd(i, 2) * (o.d - 0.2),
-          z = 0.22 + rnd(i, 3) * 0.38,
-          c = col[Math.floor(rnd(i, 4) * col.length)];
-        K.pipe('halm', 'z', [x, y, z / 2], z, 0.004, { seg: 3 });
-        K.ball(
-          c,
-          [x, y, z],
-          c === 'bl_rot' ? 0.045 : 0.032 + rnd(i, 5) * 0.014,
-          c === 'bl_weiss' || c === 'bl_gelb' ? 0.45 : 0.8,
-          0
-        );
-      }
       K.fl('Garten', 'Blumenwiesen-Saatgut aus der Region (4 g je m²)', A);
     } else if (id === 'gemuese') {
       // beds 1.2 m wide along the width with paths of straw between them, boards around the whole; a different crop in every row
@@ -1541,22 +1579,21 @@ export const GBBAU = (() => {
         if (b) K.plane('stroh', -hw + 0.03, hw - 0.03, y0 - 0.3, y0, 0.055);
         const rows = Math.max(1, Math.floor((bw - 0.3) / 0.33) + 1),
           rs = rows > 1 ? (bw - 0.3) / (rows - 1) : 0;
+        // garten-pflanzen (V20s): a crop to a row at its spacing, as the pictures of Ratscher's vegetable gardens in the picture of the
+        // day (bare soil in winter) – before: green balls
         for (let r = 0; r < rows; r++) {
           const y = y0 + (rows > 1 ? 0.15 + r * rs : bw / 2),
-            crop = (b * 3 + r) % 6,
-            xs = (step, k) =>
-              spread(-hw + 0.2, hw - 0.2, step).map((x, i) => x + (rnd(i + r * 50 + b * 500, k) - 0.5) * 0.04);
-          if (crop === 0) for (const x of xs(0.3, 1)) K.ball('blatthell', [x, y, 0.1], 0.1, 0.6);
-          else if (crop === 1) for (const x of xs(0.45, 2)) K.ball('blattgrau', [x, y, 0.15], 0.16, 0.7);
-          else if (crop === 2) for (const x of xs(0.15, 3)) K.ball('blatt', [x, y, 0.13], 0.055, 1.7, 0);
-          else if (crop === 3)
-            for (const x of xs(0.16, 4)) K.pipe('blattgrau', 'z', [x, y, 0.21], 0.34, 0.022, { r2: 0.012, seg: 4 });
-          else if (crop === 4) for (const x of xs(0.36, 5)) K.ball('blattdunkel', [x, y, 0.17], 0.15, 0.85);
-          else
-            for (const x of xs(0.26, 6)) {
-              K.ball('blattdunkel', [x, y, 0.15], 0.085, 1.3, 0);
-              K.ball('tomate', [x, y, 0.05], 0.03, 1, 0);
-            }
+            art = GEMUESE[(b * 5 + r * 3) % GEMUESE.length],
+            step = GEMUESE_AB[art] || 0.3,
+            xs = spread(-hw + 0.2, hw - 0.2, step);
+          xs.forEach((x, i) =>
+            K.pflanze(
+              art,
+              [x + (rnd(i + r * 50 + b * 500, 1) - 0.5) * 0.05, y + (rnd(i + r * 50 + b * 500, 2) - 0.5) * 0.04, 0.05],
+              1,
+              i + r * 97 + b * 997
+            )
+          );
         }
       }
       for (const s of [-1, 1]) {
@@ -1571,48 +1608,20 @@ export const GBBAU = (() => {
       // clumps on mulch; a kind repeats in drifts of a few plants: [leaf, flower, radius, height]
       B.top = 0.7;
       K.plane('mulch', -hw, hw, -hd, hd, 0.045);
-      const sp = [
-        ['blattgrau', 'bl_violett', 0.2, 0.8], // lavender, catmint
-        ['blatt', 'bl_gelb', 0.2, 1.15], // coneflower
-        ['blattdunkel', 'bl_rosa', 0.23, 0.7], // cranesbill
-        ['blatthell', 'bl_weiss', 0.18, 0.95], // ox-eye daisy
-        ['blatt', 'bl_blau', 0.16, 1.4], // sage, delphinium
-        ['halmgras', null, 0.2, 1.4], // a grass
-      ];
-      const nx = Math.max(2, Math.round(o.w / 0.5)),
-        ny = Math.max(1, Math.round(o.d / 0.5)),
-        det = nx * ny > 70 ? 0 : 1;
+      // garten-pflanzen (V20s): the perennials of the template „Staudenbeet“ of the beds of Ratscher (lavender, catmint, coneflowers,
+      // stonecrop, asters, lady's mantle, a grass, a rose) in drifts – a kind repeats over a few plants, about six to the square metre,
+      // each in the picture of the day – before: balls with coloured dots
+      const nx = Math.max(2, Math.round(o.w / 0.42)),
+        ny = Math.max(1, Math.round(o.d / 0.42));
       let n = 0;
       for (let i = 0; i < nx; i++)
         for (let j = 0; j < ny; j++) {
           const k = i * 31 + j * 17,
-            x = -hw + (i + 0.5) * (o.w / nx) + (rnd(k, 1) - 0.5) * 0.18,
-            y = -hd + (j + 0.5) * (o.d / ny) + (rnd(k, 2) - 0.5) * 0.18,
-            S = sp[Math.floor(rnd(Math.floor(i / 2) * 7 + Math.floor(j / 2) * 13, 3) * sp.length)],
-            r = S[2] * (0.85 + rnd(k, 4) * 0.3),
-            hg = r * S[3];
+            x = -hw + (i + 0.5) * (o.w / nx) + (rnd(k, 1) - 0.5) * 0.16,
+            y = -hd + (j + 0.5) * (o.d / ny) + (rnd(k, 2) - 0.5) * 0.16,
+            art = waehle(STAUDEN, rnd(Math.floor(i / 2) * 7 + Math.floor(j / 2) * 13, 3));
+          K.pflanze(art, [x, y, 0.05], 1, k * 3 + 1);
           n++;
-          if (!S[1]) {
-            for (let b = 0; b < 5; b++) {
-              const a = b * 1.26 + rnd(k, 6);
-              K.pipe('halmgras', 'z', [x + Math.cos(a) * 0.06, y + Math.sin(a) * 0.06, 0.32], 0.6, 0.008, {
-                r2: 0.03,
-                seg: 4,
-              });
-            }
-            continue;
-          }
-          K.ball(S[0], [x, y, 0.05 + hg * 0.6], r, S[3] * 0.75, det);
-          for (let b = 0; b < 4; b++) {
-            const a = b * 1.57 + rnd(k, 5) * 3;
-            K.ball(
-              S[1],
-              [x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, 0.05 + hg * 1.3 + rnd(k + b, 7) * 0.06],
-              S[3] > 1 ? 0.04 : 0.035,
-              S[3] > 1 ? 1.9 : 0.7,
-              0
-            );
-          }
         }
       K.fl('Garten', 'Stauden im 9-cm-Topf (6 bis 8 je m²)', n, 'Stück');
       K.fl('Garten', 'Rindenmulch oder Häcksel, 5 cm', A);
@@ -1701,57 +1710,51 @@ export const GBBAU = (() => {
       K.fl('Garten', 'Wasserpflanzen (Seerose, Rohrkolben, Sumpfdotterblume, Tannenwedel)', 1, 'Satz');
       B.info = { teich: Math.round((0.6 * A * 0.5 * 1000) / 100) * 100 };
     } else if (id === 'hecke') {
-      // a cut hedge: pieces of half a metre (they follow the ground), two greens, a strip of mulch below
+      // garten-pflanzen (V20s): a cut hornbeam hedge – a core of deep leaves and a skin of leaf tufts on every face, in the colour of the
+      // season (fresh in May, the dry brown leaves through the winter: hornbeam keeps them); the top and the flanks a little uneven,
+      // in pieces of half a metre that follow the ground – before: green boxes with swellings
       B.top = o.h;
       K.plane('mulch', -hw, hw, -hd - 0.1, hd + 0.1, 0.04);
       const n = Math.max(2, Math.round(o.w / 0.5)),
         L = o.w / n;
       for (let i = 0; i < n; i++) {
         const x = -hw + i * L,
-          dy = hd * (0.93 + rnd(i, 51) * 0.07);
-        K.box(i % 2 ? 'hecke1' : 'hecke2', x, x + L, -dy * 0.94, dy * 0.94, 0.07, o.h - dy * 0.55, 'x');
-        // the top and the flanks swell a little: leaves, not boards
-        K.ball(
-          i % 2 ? 'hecke2' : 'hecke1',
-          [x + L / 2, 0, o.h - dy * 0.78 - rnd(i, 52) * 0.03],
-          Math.max(dy * 1.04, L * 0.62),
-          0.75
-        );
-        K.ball(
-          i % 2 ? 'hecke1' : 'hecke2',
-          [x + L / 2, 0, Math.max(0.3, (o.h - dy) * 0.45)],
-          Math.max(dy * 1.02, L * 0.6),
-          Math.max(0.8, ((o.h - dy) * 0.5) / dy)
+          dy = hd * (0.94 + rnd(i, 51) * 0.06),
+          zt = o.h - rnd(i, 52) * 0.05;
+        // the core the same depth in every piece (no seams), well inside the skin: its faces carry the deeper leaves
+        K.box('heckekern', x, x + L, -hd + 0.1, hd - 0.1, 0.06, o.h - 0.13, 'x');
+        K.huelle(
+          'heckelaub',
+          x - (i ? 0 : 0.03),
+          x + L + (i === n - 1 ? 0.03 : 0),
+          -dy,
+          dy,
+          0.1,
+          zt,
+          64,
+          7000 + i * 31,
+          [i === 0, i === n - 1]
         );
       }
       K.col(-hw, hw, -hd, hd, 0, o.h);
       K.fl('Garten', 'Heckenpflanzen Hainbuche 80–100 cm (3 bis 4 je Meter)', Math.round(o.w * 3.5), 'Stück');
       K.fl('Garten', 'Rindenmulch oder Häcksel, 5 cm', o.w * (o.d + 0.2));
     } else if (id === 'wildhecke') {
-      // free-growing shrubs, one every good metre, each a little different; blossom and berries
+      // garten-pflanzen (V20s): free-growing shrubs of the vegetation template – hazel, elder, sloe, dog rose, cornelian cherry,
+      // serviceberry, hawthorn – one every good metre in a loose double row, each its own height; their leaves, blossom and berries
+      // through the year (bewuchs/bw_strauch.js draws them: B.straeucher, placed by gbau/gb_3d.js) – before: green balls with dots
       B.top = o.h;
       K.plane('mulch', -hw, hw, -hd, hd, 0.04);
-      const n = Math.max(2, Math.round(o.w / 1.15)),
-        L = o.w / n,
-        leaf = ['blatt', 'blattdunkel', 'blatthell', 'blatt', 'blattgrau'],
-        dots = ['bl_weiss', 'tomate', 'bl_violett', 'bl_gelb', 'tomate'];
+      const n = Math.max(2, Math.round(o.w / 1.05)),
+        L = o.w / n;
+      B.straeucher = [];
       for (let i = 0; i < n; i++) {
-        const x = -hw + (i + 0.5) * L + (rnd(i, 61) - 0.5) * 0.25,
-          y = (rnd(i, 62) - 0.5) * hd * 0.5,
-          r = Math.min(hd * 0.95, L * 0.62) * (0.9 + rnd(i, 63) * 0.2),
-          hh = o.h * (0.72 + rnd(i, 64) * 0.28);
-        const lf = leaf[i % 5],
-          lf2 = leaf[(i + 2) % 5];
-        K.ball(lf, [x, y, r * 0.85], r, 0.95);
-        K.ball(lf, [x - r * 0.3, y + hd * 0.12, Math.min(hh - r * 0.7, r * 1.55)], r * 0.8, 1.05);
-        K.ball(lf2, [x + r * 0.35, y - hd * 0.15, Math.min(hh - r * 0.6, r * 1.4)], r * 0.7, 1.1);
-        K.ball(lf, [x + (rnd(i, 67) - 0.5) * r * 0.5, y, hh - r * 0.5], r * 0.55, 1);
-        for (let b = 0; b < 6; b++) {
-          const a = b * 1.05 + rnd(i * 9 + b, 65) * 0.8,
-            zz = hh * (0.3 + rnd(i * 9 + b, 66) * 0.55),
-            rr = r * (zz < r * 1.3 ? 0.98 : 0.72);
-          K.ball(dots[i % 5], [x + Math.cos(a) * rr, y + Math.sin(a) * rr, zz], 0.04, 1, 0);
-        }
+        const sp = waehle(WILDHECKE, rnd(i, 60)),
+          x = -hw + (i + 0.5) * L + (rnd(i, 61) - 0.5) * 0.3,
+          y = (i % 2 ? 0.22 : -0.22) * hd + (rnd(i, 62) - 0.5) * hd * 0.3,
+          hh = o.h * (0.75 + rnd(i, 64) * 0.35),
+          ww = Math.min(o.d * 1.15, Math.max(L * 1.5, hh * 0.85));
+        B.straeucher.push({ sp, x, y, h: hh, w: ww, rot: rnd(i, 65) });
       }
       K.col(-hw, hw, -hd * 0.6, hd * 0.6, 0, Math.min(1.6, o.h));
       K.fl('Garten', 'Wildsträucher im Container (Hasel, Holunder, Hundsrose, Kornelkirsche, Aronia)', n, 'Stück');
@@ -1973,7 +1976,7 @@ export const GBBAU = (() => {
           A.push([Math.cos((i / 12) * Math.PI) * (R - t), zc + Math.sin((i / 12) * Math.PI) * (R - t)]);
         return A;
       };
-      K.phase(1, { blatt: 2, blattdunkel: 2, blatthell: 2, bl_rosa: 2, bl_weiss: 2 }); // garten-aufbau: arch; roses
+      K.phase(1, { blatt: 2, blattdunkel: 2, blatthell: 2, bl_rosa: 2, bl_weiss: 2, beetrose: 2 }); // garten-aufbau: arch; roses
       for (const s of [-1, 1]) {
         K.prism('trimw', 'y', s * pd - 0.02, s * pd + 0.02, arch(0.04));
         for (const t of [-1, 1])
@@ -1999,27 +2002,28 @@ export const GBBAU = (() => {
           K.box('trimw', t * (R - 0.02) - 0.012, t * (R - 0.02) + 0.012, -pd, pd, z - 0.012, z + 0.012, 'y', {
             cast: false,
           });
+      // garten-pflanzen (V20s): two climbing roses in the picture of the day (gbau/gb_karten.js, the bed roses' drawings): up each post
+      // from the ground, then along the bow – the cards follow it – where the canes meet over the middle; bare in winter
       let k = 0;
-      const rose = (x, z, r) => {
-        const y = (rnd(k, 21) - 0.5) * pd * 1.6,
-          rr = r * (0.75 + rnd(k, 23) * 0.6),
-          ox = (rnd(k, 24) - 0.5) * 0.12;
-        K.ball(k % 3 ? 'blatt' : 'blattdunkel', [x + ox, y, z], rr, 0.85);
-        if (k % 2) K.ball('blatthell', [x - ox, -y * 0.6, z + 0.07], rr * 0.6, 0.9, 0);
-        for (let q = 0; q < 2; q++) {
-          const a = rnd(k * 3 + q, 25) * 6.283;
-          K.ball(
-            (k + q) % 3 ? 'bl_rosa' : 'bl_weiss',
-            [x + ox + Math.cos(a) * rr * 0.8, y + Math.sin(a) * rr * 0.8, z + (rnd(k * 3 + q, 26) - 0.3) * rr],
-            0.04,
-            0.8,
-            0
-          );
+      for (const t of [-1, 1]) {
+        // up the post: pictures of their natural size one above the other (a stretched one has leaves the size of hands)
+        for (let z = 0.02; z < zc - 0.1; z += 0.5)
+          for (let q = 0; q < 2; q++)
+            K.pflanze(
+              'beetrose',
+              [t * (R - 0.04) + (rnd(k, 31) - 0.5) * 0.14, (q - 0.5) * pd * 0.7, z],
+              1.05,
+              4100 + k++
+            );
+        // the bow from the post's top to the middle, in four pieces, each grown along it
+        for (let i = 0; i < 4; i++) {
+          const th = (Math.PI / 2) * (i / 4),
+            x = t * Math.cos(th) * R,
+            z = zc + Math.sin(th) * R,
+            tg = [-t * Math.sin(th), 0, Math.cos(th)];
+          K.pflanze('beetrose', [x, (rnd(k, 32) - 0.5) * pd * 0.8, z], 0.85, 4100 + k++, { auf: tg, quer: [0, 1, 0] });
         }
-        k++;
-      };
-      for (const t of [-1, 1]) for (let z = 0.2; z < zc; z += 0.19) rose(t * R, z, 0.15 - z * 0.012);
-      for (let i = 0; i <= 10; i++) rose(Math.cos((i / 10) * Math.PI) * R, zc + Math.sin((i / 10) * Math.PI) * R, 0.11);
+      }
       for (const t of [-1, 1]) K.col(t * R - 0.1, t * R + 0.1, -hd, hd, 0, zc);
       K.holz('Garten', 'Rosenbogen: Pfosten', [4, 4], zc, 4);
       K.fl('Garten', 'Rosenbogen: Bögen und Sprossen (Stahl oder gebogene Leisten)', 1, 'Satz');
@@ -2042,7 +2046,8 @@ export const GBBAU = (() => {
         ]);
       K.box('erde', -hw + 0.03, hw - 0.03, -hd + 0.03, hd - 0.03, 0.02, 0.12, 'x', { cast: false });
       for (const x of spread(-hw + 0.15, hw - 0.15, 0.22))
-        for (const y of spread(-hd + 0.18, hd - 0.18, 0.24)) K.ball('blatthell', [x, y, 0.14], 0.05, 0.8, 0);
+        for (const y of spread(-hd + 0.18, hd - 0.18, 0.24))
+          K.pflanze('salat', [x, y, 0.12], 0.6, Math.round(x * 97 + y * 31));
       for (let i = 0; i < n; i++) {
         const x0 = -hw + i * lw;
         K.prism('glas', 'x', x0 + 0.04, x0 + lw - 0.04, [
@@ -2231,9 +2236,14 @@ export const GBBAU = (() => {
       const xs = spread(-hw + 0.28, hw - 0.28, 0.34);
       xs.forEach((x, i) => {
         if (i === 0 || i === xs.length - 1) kuebelFree(K, x, 0, h - 0.07, 'tomate');
-        else if (i % 2)
-          for (const y of spread(-hd + 0.22, hd - 0.22, 0.3)) K.ball('blatthell', [x, y, h - 0.03], 0.11, 0.5);
-        else for (const y of spread(-hd + 0.22, hd - 0.22, 0.3)) K.ball('blattdunkel', [x, y, h], 0.1, 0.8);
+        else
+          for (const y of spread(-hd + 0.22, hd - 0.22, 0.3))
+            K.pflanze(
+              i % 2 ? 'salat' : i % 4 ? 'zwiebel' : 'erdbeere',
+              [x, y, h - 0.07],
+              1,
+              Math.round(x * 97 + y * 31) + i
+            );
       });
       K.col(-hw, hw, -hd, hd, 0, h);
       K.fl('Garten', 'Lärchenbohlen 4 cm', 2 * (o.w + o.d) * h);
@@ -2263,7 +2273,7 @@ export const GBBAU = (() => {
         else {
           K.box('erde', x0, x1, -hd + 0.05, hd - 0.05, 0, h * 0.5, 'x', { cast: false });
           K.ball('laub', [(x0 + x1) / 2, 0, h * 0.5], Math.min(cw, o.d) * 0.36, 0.55);
-          K.ball('blatthell', [(x0 + x1) / 2 + 0.15, 0.12, h * 0.62], 0.14, 0.5);
+          K.pflanze('kuerbis', [(x0 + x1) / 2 + 0.15, 0.12, h * 0.75], 0.8, 5); // garten-pflanzen: a pumpkin grows on the compost
         }
       }
       K.col(-hw, hw, -hd, hd, 0, h);
@@ -2466,6 +2476,8 @@ export const GBBAU = (() => {
         door: B.door ? [B.door.a0, B.door.a1] : null,
         bare: B.bare !== undefined ? B.bare : T0.kind !== 'offen' || o.dach !== 'pergola',
         drape: !!B.drape,
+        klasse: B.klasse || 0, // garten-pflanzen: what grows there by the vegetation template (1 lawn, 4 hay meadow; 0: as the map says)
+        straeucher: B.straeucher || null, // garten-pflanzen: shrubs drawn by the vegetation template [{ sp, x, y, h, w, rot }] (local)
       },
       facts,
       list: K.L,

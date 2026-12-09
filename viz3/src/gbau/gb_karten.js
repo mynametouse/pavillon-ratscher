@@ -1,0 +1,449 @@
+// ===================== garten-pflanzen: the plants of planned beds as pictures, like Ratscher's beds (GBKARTEN) =====================
+// Falko, 9.12.2026: „Schau auch, dass die Pflanzen und Darstellungen wirklich realistisch sind und nicht so spielzeughaft.“ The vegetables,
+// perennials, roses and herbs of a planned bed, a raised bed, a cold frame or the glass house were green balls; now they are drawn the way
+// the vegetation template draws the beds of Ratscher: the helper bewuchs-pflanzen's drawings (dist/bewuchs/beete.png – 8 × 8 cells of
+// 128 px, one plant from the side, its foot at the bottom middle; beete.json: how wide and how high each drawing reaches in its cell) on two
+// crossed cards per plant, each side its own triangles with a normal leaning upwards (no dark back), in the picture of the day – young,
+// ripe, in bloom, in fruit – from the species' year (bewuchs/bw_arten.js BWARTEN.beet: jahr, bilder, hoehe_m, streuung_tage), each plant
+// a few days earlier or later and a little taller or smaller than the next; none where the species has nothing in the bed at that time
+// (lettuce in January: bare soil). One material for every planned plant (the atlas, alpha test, the garden's light patch): one program.
+// The geometry is the thing's own – gbau/gb_3d.js merges a thing's parts by material, so a bed is one draw call more. A thing with
+// plants is built anew when the week of the year changes (gbau/gb_3d.js keyOf) and when the pictures have come.
+//   GBKARTEN.lade()            → Promise (once; the pictures and their measures)
+//   GBKARTEN.bereit            the pictures are there (before: no cards)
+//   GBKARTEN.material()        the shared material
+//   GBKARTEN.karte(p, doy)     the cards of one plant part { art, c: [x, y, z], h, k } (gbau/gb_bau.js K.pflanze) as a BufferGeometry in
+//                              the thing's frame (three: x, z up, −y), or null (not in the bed today, or the pictures not there yet)
+//   GBKARTEN.woche()           the week of the year of the game's clock (0 before the clock runs)
+//   GBKARTEN.doy()             the day of the year of the game's clock
+//   GBKARTEN.bild(art, doy, k) { stufe, zelle, hoehe } – the picture of that plant on that day, or null (tests)
+import * as THREE from 'three';
+import { BASE } from '../core/head.js';
+import { markDirty, patchSV, TXL } from '../core/assets.js';
+import { BWARTEN } from '../bewuchs/bw_arten.js';
+export const GBKARTEN = (() => {
+  const S = { bereit: false, laed: null, err: '', karten: 0 };
+  // the cells' measures: [oben, breite] by 'col,row' (without the table: the drawing reaches the top, full width)
+  const ZELLE = new Map();
+  let TEX = null,
+    MAT = null;
+  // a hash of a seed and a salt → [0, 1)
+  const h01 = (k, s) => {
+    let x = Math.imul((k | 0) ^ Math.imul(s | 0, 0x9e3779b1), 0x85ebca6b);
+    x ^= x >>> 13;
+    x = Math.imul(x, 0xc2b2ae35);
+    x ^= x >>> 16;
+    return (x >>> 0) / 4294967296;
+  };
+  function doy() {
+    if (!window.DN || !window.CLOCK || !DN.jdOf) return 160;
+    const d = new Date((DN.jdOf(CLOCK.t) - 2440587.5) * 864e5);
+    return (d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1;
+  }
+  const woche = () => (window.DN && window.CLOCK ? Math.floor((doy() - 1) / 7) : 0);
+  function lade() {
+    if (S.laed) return S.laed;
+    const A = BWARTEN.atlas_beete || { bild: 'bewuchs/beete.png', daten: 'bewuchs/beete.json' };
+    const tabelle = fetch(BASE + A.daten)
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => {
+        for (const z of (j && j.zellen) || [])
+          if (z && Array.isArray(z.zelle))
+            ZELLE.set(z.zelle[0] + ',' + z.zelle[1], [
+              Number.isFinite(z.oben) ? Math.max(0.3, Math.min(1, z.oben)) : 0.97,
+              Number.isFinite(z.breite) ? Math.max(0.2, Math.min(1, z.breite)) : 1,
+            ]);
+      })
+      .catch(() => null);
+    const bild = new Promise(res =>
+      TXL.load(
+        BASE + A.bild,
+        t => res(t),
+        undefined,
+        () => res(null)
+      )
+    );
+    S.laed = Promise.all([bild, tabelle]).then(([t]) => {
+      if (!t) {
+        S.err = 'beete.png nicht geladen';
+        return false;
+      }
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      TEX = t;
+      if (MAT) {
+        MAT.map = t;
+        MAT.needsUpdate = true;
+      }
+      S.bereit = true;
+      markDirty(true);
+      return true;
+    });
+    return S.laed;
+  }
+  function material() {
+    if (MAT) return MAT;
+    MAT = patchSV(
+      new THREE.MeshStandardMaterial({ map: TEX, alphaTest: 0.45, roughness: 0.82, metalness: 0, envMapIntensity: 0.6 })
+    );
+    MAT.name = 'pflanzen-karten';
+    if (!TEX) lade();
+    return MAT;
+  }
+  // the picture of a plant on day d: its stage from the species' year, a few days earlier or later by its seed; null when the species
+  // has nothing in the bed then, or this plant is not among the share of that stage
+  function bild(art, d, k = 0) {
+    const P = BWARTEN.beet && BWARTEN.beet[art];
+    if (!P || !Array.isArray(P.jahr) || !P.bilder) return null;
+    const sp = P.streuung_tage || 0,
+      t = ((((d + (h01(k, 1) - 0.5) * 2 * sp - 1) % 365) + 365) % 365) + 1;
+    for (const e of P.jahr) {
+      const [stufe, von, bis, anteil] = e;
+      if (t < von || t > bis) continue;
+      if (Number.isFinite(anteil) && h01(k, 2) > anteil) return null;
+      const b = P.bilder[stufe];
+      if (!b || !Array.isArray(b.zelle)) return null;
+      return { stufe, zelle: b.zelle, hoehe: b.hoehe || 1 };
+    }
+    return null;
+  }
+  // the cards of one plant: two crossed quads, each side with its own triangles (front side only, the normal leaning up – the garden's
+  // light from above, not black from behind); the foot 2 cm in the soil. Upright by default; p.auf: the direction the plant grows (model
+  // [x, y, z], a rose along the bow of an arch), p.quer: the width of the first card (else turned by the seed)
+  const UP = 0.62;
+  const norm = v => {
+    const L = Math.hypot(v[0], v[1], v[2]) || 1;
+    return [v[0] / L, v[1] / L, v[2] / L];
+  };
+  const kreuz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  function karte(p, d = doy()) {
+    if (!S.bereit) return null;
+    const P = BWARTEN.beet && BWARTEN.beet[p.art],
+      b = P && bild(p.art, d, p.k);
+    if (!b) return null;
+    const [col, row] = b.zelle,
+      [oben, breite] = ZELLE.get(col + ',' + row) || [0.97, 1],
+      hm = P.hoehe_m || [0.3, 0.5],
+      hp = (hm[0] + (hm[1] - hm[0]) * h01(p.k, 3)) * b.hoehe * (p.h || 1),
+      H = hp / oben,
+      W = H * breite,
+      u0 = (col + 0.5 - breite / 2) / 8,
+      u1 = (col + 0.5 + breite / 2) / 8,
+      v1 = 1 - row / 8,
+      v0 = 1 - (row + 1) / 8,
+      c = p.c,
+      auf = norm(p.auf || [0, 0, 1]),
+      a0 = h01(p.k, 4) * Math.PI;
+    // the first card's width: given, else turned by the seed – square to the growing direction either way
+    let w1 = p.quer || [Math.cos(a0), Math.sin(a0), 0];
+    const dt = w1[0] * auf[0] + w1[1] * auf[1] + w1[2] * auf[2];
+    w1 = norm([w1[0] - auf[0] * dt, w1[1] - auf[1] * dt, w1[2] - auf[2] * dt]);
+    const w2 = norm(kreuz(auf, w1)),
+      // model (x, y, z up) → three (x, z, −y)
+      T = v => [v[0], v[2], -v[1]];
+    const pos = [],
+      nor = [],
+      uv = [];
+    for (const w of [w1, w2]) {
+      const n0 = norm(kreuz(w, auf));
+      for (const s of [1, -1]) {
+        // the side's normal leaning towards the sky (model z)
+        const N = T(norm([n0[0] * s * (1 - UP), n0[1] * s * (1 - UP), n0[2] * s * (1 - UP) + UP]));
+        const at = (i, j) => [
+          c[0] + (w[0] * W * i) / 2 + auf[0] * (H * j - 0.02),
+          c[1] + (w[1] * W * i) / 2 + auf[1] * (H * j - 0.02),
+          c[2] + (w[2] * W * i) / 2 + auf[2] * (H * j - 0.02),
+        ];
+        const q = [
+          [...T(at(-1, 0)), u0, v0],
+          [...T(at(1, 0)), u1, v0],
+          [...T(at(1, 1)), u1, v1],
+          [...T(at(-1, 1)), u0, v1],
+        ];
+        // the winding: (q1 − q0) × (q2 − q0) points along n0 – the side s = 1 is counter-clockwise as given, the other reversed
+        const tri = s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
+        for (const i of tri) {
+          pos.push(q[i][0], q[i][1], q[i][2]);
+          nor.push(N[0], N[1], N[2]);
+          uv.push(q[i][3], q[i][4]);
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    S.karten++;
+    return g;
+  }
+  // ---------------- a cut hedge's skin (garten-pflanzen V20s) ----------------
+  // A clipped hornbeam hedge is a wall of leaves: its leaves are drawn once in the page (no picture to fetch) – oval, 5 to 9 cm, a
+  // pointed tip, the midrib and the fine parallel side veins of the hornbeam, the deeper ones darker. Two canvases: HAUT – a seamless
+  // tile (HAUT_M metres a side) of leaves over a dark ground on the faces of the core; BUESCHEL – a round tuft of leaves and twigs on
+  // a transparent ground for the sprays of the skin (round: no card shows a straight edge). The leaves are drawn pale and neutral; the
+  // colour of the season sits on the two shared materials (fresh in May, deep green, yellow in October, the dry brown leaves through
+  // the winter – hornbeam keeps them), the core a shade darker than the skin.
+  const HAUT_M = 0.6;
+  let LAUB = null,
+    KERN = null,
+    HB = null;
+  const farbe = (h, r) =>
+    'rgb(' +
+    [h * (1 + 0.06 * r), h, h * (0.9 - 0.1 * r)].map(v => Math.round(255 * Math.max(0, Math.min(1, v)))).join(',') +
+    ')';
+  // one leaf: centre x, y, length l (px), angle a, lightness h (0..1), hue r (−1 yellowish … 1 bluish)
+  function blatt(c, x, y, l, a, h, r) {
+    const w = l * 0.52;
+    c.save();
+    c.translate(x, y);
+    c.rotate(a);
+    const g = c.createLinearGradient(-w / 2, -l * 0.1, w / 2, l * 0.1);
+    g.addColorStop(0, farbe(h * 1.08, r));
+    g.addColorStop(1, farbe(h * 0.8, r));
+    c.fillStyle = g;
+    c.beginPath();
+    c.moveTo(0, -l / 2);
+    c.bezierCurveTo(w * 0.8, -l * 0.26, w * 0.62, l * 0.32, 0, l / 2);
+    c.bezierCurveTo(-w * 0.62, l * 0.32, -w * 0.8, -l * 0.26, 0, -l / 2);
+    c.fill();
+    c.strokeStyle = 'rgba(12,16,6,0.2)';
+    c.lineWidth = Math.max(0.5, l * 0.028);
+    c.beginPath();
+    c.moveTo(0, -l * 0.46);
+    c.lineTo(0, l * 0.5);
+    for (let i = -3; i <= 3; i++) {
+      const yy = i * l * 0.1 + l * 0.05;
+      c.moveTo(0, yy);
+      c.lineTo(w * 0.36, yy - l * 0.1);
+      c.moveTo(0, yy);
+      c.lineTo(-w * 0.36, yy - l * 0.1);
+    }
+    c.stroke();
+    c.restore();
+  }
+  function heckenBilder() {
+    if (HB) return HB;
+    const mach = (n, f) => {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = n;
+      f(cv.getContext('2d'), n);
+      const t = new THREE.CanvasTexture(cv);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      return t;
+    };
+    let k = 101;
+    const haut = mach(512, (c, n) => {
+      c.fillStyle = 'rgb(34,34,30)';
+      c.fillRect(0, 0, n, n);
+      const px = n / HAUT_M,
+        N = 680;
+      for (let i = 0; i < N; i++, k++) {
+        // from the deep leaves to the outer ones
+        const t = i / N,
+          l = (0.05 + h01(k, 1) * 0.04) * px,
+          x = h01(k, 2) * n,
+          y = h01(k, 3) * n,
+          h = 0.3 + t * 0.55 + h01(k, 5) * 0.15;
+        // seamless: a leaf over an edge is drawn again on the other side
+        for (const dx of [-n, 0, n])
+          for (const dy of [-n, 0, n])
+            if (Math.abs(x + dx - n / 2) < n / 2 + l && Math.abs(y + dy - n / 2) < n / 2 + l)
+              blatt(c, x + dx, y + dy, l, h01(k, 4) * 6.2832, h, h01(k, 6) * 2 - 1);
+      }
+    });
+    haut.wrapS = haut.wrapT = THREE.RepeatWrapping;
+    haut.repeat.set(1 / HAUT_M, 1 / HAUT_M);
+    const bueschel = mach(256, (c, n) => {
+      // a card of about 40 cm: the tuft keeps its leaves inside the round
+      const px = n / 0.4,
+        m = n / 2,
+        lmax = 0.09 * px,
+        R = m - lmax / 2 - 2;
+      c.lineCap = 'round';
+      for (let i = 0; i < 6; i++, k++) {
+        const a = h01(k, 7) * 6.2832,
+          rr = R * (0.55 + h01(k, 8) * 0.4);
+        c.strokeStyle = 'rgb(96,84,66)';
+        c.lineWidth = 1.4 + h01(k, 9) * 1.2;
+        c.beginPath();
+        c.moveTo(m, m);
+        c.quadraticCurveTo(
+          m + Math.cos(a + 0.35) * rr * 0.5,
+          m + Math.sin(a + 0.35) * rr * 0.5,
+          m + Math.cos(a) * rr,
+          m + Math.sin(a) * rr
+        );
+        c.stroke();
+      }
+      const N = 130;
+      for (let i = 0; i < N; i++, k++) {
+        const t = i / N,
+          l = (0.05 + h01(k, 1) * 0.04) * px,
+          rr = R * Math.sqrt(h01(k, 10)) * (0.78 + 0.22 * h01(k, 11)) - l * 0.25,
+          a = h01(k, 12) * 6.2832;
+        blatt(
+          c,
+          m + Math.cos(a) * rr,
+          m + Math.sin(a) * rr,
+          l,
+          h01(k, 4) * 6.2832,
+          0.45 + t * 0.45 + h01(k, 5) * 0.12,
+          h01(k, 6) * 2 - 1
+        );
+      }
+    });
+    HB = { haut, bueschel };
+    return HB;
+  }
+  function laubMaterial() {
+    if (LAUB) return LAUB;
+    LAUB = patchSV(
+      new THREE.MeshStandardMaterial({
+        alphaTest: 0.5,
+        roughness: 0.8,
+        metalness: 0,
+        envMapIntensity: 0.6,
+        side: THREE.DoubleSide,
+      })
+    );
+    LAUB.name = 'hecke-laub';
+    LAUB.map = heckenBilder().bueschel;
+    jahreszeit(doy());
+    return LAUB;
+  }
+  function kernMaterial() {
+    if (KERN) return KERN;
+    KERN = patchSV(new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, envMapIntensity: 0.5 }));
+    KERN.name = 'hecke-kern';
+    KERN.map = heckenBilder().haut;
+    jahreszeit(doy());
+    return KERN;
+  }
+  // the hornbeam's year as the tint of its pale leaves (linear rgb): [day, tint]; the core takes KERN_F of it
+  const KERN_F = 0.62;
+  const JAHR = [
+    [1, [0.3, 0.15, 0.055]],
+    [105, [0.3, 0.15, 0.055]],
+    [128, [0.2, 0.36, 0.07]],
+    [160, [0.11, 0.2, 0.055]],
+    [262, [0.115, 0.195, 0.05]],
+    [288, [0.42, 0.33, 0.06]],
+    [312, [0.36, 0.19, 0.06]],
+    [366, [0.3, 0.15, 0.055]],
+  ];
+  function jahreszeit(d) {
+    let i = 0;
+    while (i < JAHR.length - 2 && d > JAHR[i + 1][0]) i++;
+    const [d0, a0] = JAHR[i],
+      [d1, a1] = JAHR[i + 1],
+      t = Math.max(0, Math.min(1, (d - d0) / Math.max(1, d1 - d0))),
+      m = a0.map((v, j) => v + (a1[j] - v) * t);
+    if (LAUB) LAUB.color.setRGB(m[0], m[1], m[2]);
+    if (KERN) KERN.color.setRGB(m[0] * KERN_F, m[1] * KERN_F, m[2] * KERN_F);
+  }
+  function huelle(p) {
+    const [x0, x1, y0, y1, z0, z1] = p.a,
+      ende = p.ende || [true, true],
+      faces = [
+        // [normal, centre, axis u (half), axis v (half)]
+        [
+          [0, 1, 0],
+          [(x0 + x1) / 2, y1, (z0 + z1) / 2],
+          [(x1 - x0) / 2, 0, 0],
+          [0, 0, (z1 - z0) / 2],
+        ],
+        [
+          [0, -1, 0],
+          [(x0 + x1) / 2, y0, (z0 + z1) / 2],
+          [(x1 - x0) / 2, 0, 0],
+          [0, 0, (z1 - z0) / 2],
+        ],
+        [
+          [0, 0, 1],
+          [(x0 + x1) / 2, (y0 + y1) / 2, z1],
+          [(x1 - x0) / 2, 0, 0],
+          [0, (y1 - y0) / 2, 0],
+        ],
+      ];
+    if (ende[0])
+      faces.push([
+        [-1, 0, 0],
+        [x0, (y0 + y1) / 2, (z0 + z1) / 2],
+        [0, (y1 - y0) / 2, 0],
+        [0, 0, (z1 - z0) / 2],
+      ]);
+    if (ende[1])
+      faces.push([
+        [1, 0, 0],
+        [x1, (y0 + y1) / 2, (z0 + z1) / 2],
+        [0, (y1 - y0) / 2, 0],
+        [0, 0, (z1 - z0) / 2],
+      ]);
+    const pos = [],
+      nor = [],
+      uv = [],
+      T = v => [v[0], v[2], -v[1]];
+    let k = p.k | 0;
+    for (const [n, c, U, V] of faces) {
+      const area = 4 * Math.hypot(...U) * Math.hypot(...V),
+        cnt = Math.max(1, Math.round(area * (p.dichte || 64)));
+      for (let q = 0; q < cnt; q++, k++) {
+        const fu = h01(k, 11) * 2 - 1,
+          fv = h01(k, 12) * 2 - 1,
+          off = -0.03 + h01(k, 13) * 0.08,
+          s = 0.26 + h01(k, 14) * 0.16,
+          ctr = [0, 1, 2].map(j => c[j] + U[j] * fu + V[j] * fv + n[j] * off);
+        // a direction along the face, turned at random (on the sides mostly upwards), and the card tilted out of the face by up to 40°
+        const a = n[2] === 1 ? h01(k, 15) * 6.2832 : (h01(k, 15) - 0.5) * 2.4 + Math.PI / 2,
+          eu = norm(U),
+          ev = norm(V),
+          t1 = norm([0, 1, 2].map(j => eu[j] * Math.cos(a) + ev[j] * Math.sin(a))),
+          al = (h01(k, 16) - 0.5) * 1.4,
+          nn = norm([0, 1, 2].map(j => n[j] * Math.cos(al) + t1[j] * Math.sin(al))),
+          a1 = norm([0, 1, 2].map(j => t1[j] * Math.cos(al) - n[j] * Math.sin(al))),
+          a2 = norm(kreuz(nn, a1));
+        const cs = [
+          [-1, -1, 0, 0],
+          [1, -1, 1, 0],
+          [1, 1, 1, 1],
+          [-1, 1, 0, 1],
+        ].map(([i, j, u, v]) => [...T([0, 1, 2].map(m => ctr[m] + (a1[m] * i * s) / 2 + (a2[m] * j * s) / 2)), u, v]);
+        // the winding so that the side towards the face's normal is the front
+        const e1 = [cs[1][0] - cs[0][0], cs[1][1] - cs[0][1], cs[1][2] - cs[0][2]],
+          e2 = [cs[2][0] - cs[0][0], cs[2][1] - cs[0][1], cs[2][2] - cs[0][2]],
+          tn = kreuz(e1, e2),
+          nT = T(n),
+          tri = tn[0] * nT[0] + tn[1] * nT[1] + tn[2] * nT[2] >= 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2],
+          N = T(norm([0, 1, 2].map(j => n[j] * 0.55 + nn[j] * 0.3 + (j === 2 ? 0.35 : 0))));
+        for (const i of tri) {
+          pos.push(cs[i][0], cs[i][1], cs[i][2]);
+          nor.push(N[0], N[1], N[2]);
+          uv.push(cs[i][3], cs[i][4]);
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    return g;
+  }
+  return {
+    S,
+    lade,
+    material,
+    laubMaterial,
+    kernMaterial,
+    jahreszeit,
+    huelle,
+    karte,
+    bild,
+    doy,
+    woche,
+    get bereit() {
+      return S.bereit;
+    },
+  };
+})();
+window.GBKARTEN = GBKARTEN;

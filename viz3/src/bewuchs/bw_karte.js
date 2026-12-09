@@ -274,6 +274,12 @@ export const BWKARTE = (() => {
         v = g.h - 1 - Math.floor((y - g.y0) / g.res);
       c = u >= 0 && v >= 0 && u < g.w && v < g.h ? g.px[v * g.w + u] : dataAt(x, y);
     } else c = S.fallback ? ruleAt(x, y) : dataAt(x, y);
+    // garten-pflanzen (marked, V20s): areas planned in „Garten gestalten“ say what grows there – a lawn mown short, a hay meadow with its
+    // flowers (gbau/gb_3d.js: window.SITE_KLASSE [{ r: rect { c, az, hx, hy }, x0, x1, y0, y1, k: class }]); the vigour as the map has it
+    const SK = window.SITE_KLASSE;
+    if (SK && SK.length)
+      for (const q of SK)
+        if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && inRect(q.r, x, y)) c = q.k | (c & 0xe0 || 0x60);
     if (!(c & 31)) return 0;
     // … and nothing where the runtime knows better
     if (x > -1.0 && x < 6.8 && y > -1.0 && y < 5.0) return 0;

@@ -435,6 +435,24 @@ export const BWSTRAUCH = (() => {
     S.cy = y;
     // the shrubs within R, nearest first
     const list = [];
+    // garten-pflanzen (marked, V20s): shrubs planned in „Garten gestalten“ (a wild fruit hedge – gbau/gb_3d.js): window.SITE_STRAEUCHER
+    // { v, A: [x, y, species id, h, w, turn] × n } – the species by id, drawn like the map's (the modelled site has none of those)
+    const XS = window.SITE_STRAEUCHER;
+    if (XS && XS.A && XS.A.length) {
+      if (XS.si !== S.sp.length) {
+        XS.si = S.sp.length;
+        XS.F = new Float32Array(XS.A.length);
+        for (let o = 0; o + 5 < XS.A.length; o += 6) {
+          const si = S.idx[XS.A[o + 2]];
+          XS.F.set([XS.A[o], XS.A[o + 1], si === undefined ? -1 : si, XS.A[o + 3], XS.A[o + 4], XS.A[o + 5]], o);
+        }
+      }
+      for (let o = 0; o + 5 < XS.F.length; o += 6) {
+        if (XS.F[o + 2] < 0) continue;
+        const dd = Math.hypot(XS.F[o] - x, XS.F[o + 1] - y);
+        if (dd < S.R) list.push([dd, XS.F, o]);
+      }
+    }
     for (const c of BWKARTE.cells.values()) {
       if (!c.shrubs) continue;
       if (Math.max(Math.abs((c.i + 0.5) * CELL - x), Math.abs((c.j + 0.5) * CELL - y)) > CELL / 2 + S.R) continue;
@@ -585,6 +603,13 @@ export const BWSTRAUCH = (() => {
     if (S.queue.length) buildOne();
     if (Math.floor(doy) !== Math.floor(S.doy)) {
       S.doy = doy;
+      S.dirty = true;
+    }
+    // garten-pflanzen: the planned shrubs changed
+    const XS = window.SITE_STRAEUCHER;
+    if (XS && XS.v !== S.xv) {
+      S.xv = XS.v;
+      XS.si = -1;
       S.dirty = true;
     }
     if (S.dirty || !(Math.hypot(x - S.cx, y - S.cy) < 20)) rebuild(x, y, Math.floor(S.doy));
