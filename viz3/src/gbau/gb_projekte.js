@@ -1,0 +1,259 @@
+// ===================== feat/garten-listen: year and state of every planned thing, the project list by year (GBPROJ, pure) =====================
+// Falko, 3.12.2026 („alle Vorschläge“): „Projektliste mit Jahr und Stand (Idee – geplant – gebaut) und ein Jahres-Regler 2026 → 2040:
+// Bauten erscheinen in ihrem Jahr, Bäume wachsen, Holz vergraut.“ The garden is built over years, with own wood and own hands – the list
+// says what comes when and what it costs per year.
+// A planned thing keeps its year and state in its options (gbau/gb_katalog.js opts() lets both through, so they survive every change,
+// undo, the drafts and the saved plan pav-gbau-v1): o.jahr – an integer year, missing: the current year; o.stand – 'idee' | 'geplant' |
+// 'gebaut', missing: 'geplant'. Plants have their planting year already (gplan: it.jahr) and are in the ground or planned.
+//   GBPROJ.jahrOf(it, heute), standOf(it), weiter(stand)   year, state, the state after a click (Idee → geplant → gebaut → Idee)
+//   GBPROJ.arbeit(B)                                        hours of work for one thing – an estimate, rules of thumb in STD below
+//   GBPROJ.pflanzEur(p)                                     rough price of one plant with its protection – an estimate, PFLANZE below
+//   GBPROJ.jahre(items, plants, { heute, von, bis })        the project list by year with sums (shape at the function)
+//   GBPROJ.text(L, o)                                       the project list as text (copy, print)
+import { GBBAU } from './gb_bau.js';
+import { GBLISTE } from './gb_liste.js';
+export const GBPROJ = (() => {
+  const VON = 2026,
+    BIS = 2040;
+  const STAND = ['idee', 'geplant', 'gebaut'];
+  const NAME = { idee: 'Idee', geplant: 'geplant', gebaut: 'gebaut' };
+  const okJahr = v => Number.isInteger(v) && v >= 2000 && v <= 2100;
+  const jahrOf = (it, heute) => (it && it.o && okJahr(it.o.jahr) ? it.o.jahr : heute);
+  const standOf = it => (it && it.o && STAND.includes(it.o.stand) ? it.o.stand : 'geplant');
+  const weiter = s => STAND[(STAND.indexOf(STAND.includes(s) ? s : 'geplant') + 1) % 3];
+  const de = GBLISTE.de;
+  // ---------------- work: hours (person-hours) to build it oneself – an estimate ----------------
+  // Rules of thumb (our estimate, not a measurement): makers of garden-house kits give two people 2–4 days for 7–9 m² from prepared parts;
+  // sawn from one's own wood, cut and joined by hand it takes two to three times as long – about 12 hours per m² of floor (porch
+  // included); a glass house less (no cladding, no lining), a sauna more (lining, insulation, stove). Open buildings on posts about 5 h per
+  // m² of roof. Small things a fixed time each; areas per m² (lawn: dig, level, sow; paving with its bed about 1,5 h/m²); hedges and fences
+  // per metre. A first idea of the effort per year, not a schedule.
+  const STD = {
+    haus: 12,
+    glas: 9,
+    sauna: 14,
+    offen: 5,
+    hochbeet: 8,
+    kompost: 6,
+    feuerstelle: 6,
+    badezuber: 5,
+    sitzplatz: 10,
+    dusche: 8,
+    wassertank: 3,
+    gartenbank: 6,
+    schaukel: 12,
+    sandkasten: 6,
+    rosenbogen: 3,
+    fruehbeet: 5,
+    grill: 14,
+    insektenhotel: 4,
+    // per m²
+    holzdeck: 2.5,
+    rasen: 0.15,
+    wiese: 0.12,
+    gemuese: 0.4,
+    stauden: 0.5,
+    kies: 0.6,
+    platten: 1.5,
+    teich: 2.5,
+    mulchweg: 0.3,
+    // per metre
+    hecke: 0.6,
+    wildhecke: 0.8,
+    zaun: 1.2,
+    sichtschutz: 1.8,
+  };
+  function arbeit(B) {
+    if (!B || !B.facts) return 0;
+    const f = B.facts,
+      o = B.o,
+      typ = B.typ;
+    let h;
+    if (f.geschlossen)
+      h = f.grund * (f.feuer ? STD.sauna : f.glas ? STD.glas : STD.haus) + (f.feuer ? 10 : 0) + (o.veranda > 0 ? 6 : 0);
+    else if (f.kind === 'offen') h = Math.max(12, f.grund * STD.offen);
+    else if (f.linie) h = o.w * (STD[typ] || 1);
+    else if (f.flaeche || typ === 'holzdeck') h = o.w * o.d * (STD[typ] || 0.3);
+    else h = STD[typ] || 6;
+    return Math.max(1, Math.round(h));
+  }
+  // ---------------- plants: a rough price at the nursery with what protects them – an estimate ----------------
+  // Guide values 2026 (our estimate from nursery price lists): fruit tree half or full standard about 45 €, small tree 30 €, shrub and
+  // climber 14 €, perennial 4 €, ground cover 3 €, bulb or root 2 €; vole basket 6 €, stake with tie 6 €, browse guard and trunk guard
+  // 4 € each, frost fleece 5 €.
+  const PFLANZE = { baum: 45, kleinbaum: 30, strauch: 14, kletter: 14, kraut: 4, boden: 3, wurzel: 2 };
+  const SCHUTZ = { wuehlmauskorb: 6, pfahl: 6, verbissschutz: 4, stammschutz: 4, frostschutz: 5 };
+  function pflanzEur(p) {
+    if (!p) return 0;
+    let e = PFLANZE[p.schicht] || 10;
+    for (const s of p.schutz || []) e += SCHUTZ[s] || 0;
+    return e;
+  }
+  const leer = () => ({ n: 0, alles: 0, eigen: 0, holzEur: 0, m3: 0, std: 0 });
+  const plus = (S, d) => {
+    S.n++;
+    S.alles += d.alles;
+    S.eigen += d.eigen;
+    S.holzEur += d.holzEur;
+    S.m3 += d.m3;
+    S.std += d.std;
+  };
+  // items: [{ id, typ, o, B? }] (B: the construction – built here when missing); plants: [{ i, jahr, fest, p, name? }] (fest: in the
+  // ground or being planted; p: the plant's record with schicht, schutz). o: { heute (the current year), von, bis (the years listed) }.
+  // → { heute, von, bis,
+  //     jahre: [{ jahr, dinge: [row], pflanzen: [plant row], summe, offen, ideen, gebaut, pflanzEur, pflanzN }] for every year von … bis,
+  //     frueher, spaeter: the same for things before von and after bis (null when there are none),
+  //     gesamt: { summe, offen, ideen, gebaut, pflanzEur, pflanzN },
+  //     ansteht: [row | plant row] – what this year asks for: things of this year or overdue ones not yet built, plants of this year or
+  //              overdue ones not yet in the ground }
+  //   row: { art: 'bau', id, typ, name, jahr, stand, alles, eigen, holzEur, m3, std }   (alles, eigen, holzEur, m3: GBLISTE.summe)
+  //   plant row: { art: 'pflanze', i, id, name, jahr, fest, eur }
+  // summe: every thing of the year; offen: those still to build ('geplant'); ideen; gebaut – each { n, alles, eigen, holzEur, m3, std }.
+  function jahre(items, plants, o = {}) {
+    const heute = okJahr(o.heute) ? o.heute : VON,
+      von = okJahr(o.von) ? o.von : VON,
+      bis = okJahr(o.bis) && o.bis >= von ? o.bis : BIS;
+    const neu = jahr => ({
+      jahr,
+      dinge: [],
+      pflanzen: [],
+      summe: leer(),
+      offen: leer(),
+      ideen: leer(),
+      gebaut: leer(),
+      pflanzEur: 0,
+      pflanzN: 0,
+    });
+    const J = [];
+    for (let y = von; y <= bis; y++) J.push(neu(y));
+    const R = { heute, von, bis, jahre: J, frueher: null, spaeter: null, gesamt: neu(0), ansteht: [] };
+    const fach = y =>
+      y < von
+        ? R.frueher || (R.frueher = neu(von - 1))
+        : y > bis
+          ? R.spaeter || (R.spaeter = neu(bis + 1))
+          : J[y - von];
+    for (const it of items || []) {
+      const B = it.B || GBBAU.build(it.typ, it.o || {});
+      if (!B) continue;
+      const S = GBLISTE.summe(B),
+        jahr = jahrOf(it, heute),
+        stand = standOf(it),
+        row = {
+          art: 'bau',
+          id: it.id,
+          typ: it.typ,
+          name: B.facts.name,
+          jahr,
+          stand,
+          alles: S.alles,
+          eigen: S.eigen,
+          holzEur: S.holzEur,
+          m3: S.m3,
+          std: arbeit(B),
+        },
+        F = fach(jahr),
+        teil = stand === 'idee' ? 'ideen' : stand === 'gebaut' ? 'gebaut' : 'offen';
+      F.dinge.push(row);
+      for (const T of [F, R.gesamt]) {
+        plus(T.summe, row);
+        plus(T[teil], row);
+      }
+      if (stand === 'geplant' && jahr <= heute) R.ansteht.push(row);
+    }
+    for (const q of plants || []) {
+      if (!q || !q.p) continue;
+      const jahr = okJahr(q.jahr) ? q.jahr : heute,
+        row = {
+          art: 'pflanze',
+          i: q.i,
+          id: q.p.id,
+          name: q.name || q.p.name,
+          jahr,
+          fest: !!q.fest,
+          eur: pflanzEur(q.p),
+        },
+        F = fach(jahr);
+      F.pflanzen.push(row);
+      for (const T of [F, R.gesamt]) {
+        T.pflanzN++;
+        T.pflanzEur += row.eur;
+      }
+      if (!row.fest && jahr <= heute) R.ansteht.push(row);
+    }
+    const ord = { idee: 2, geplant: 0, gebaut: 1 };
+    for (const F of [...J, R.frueher, R.spaeter])
+      if (F) {
+        F.dinge.sort((a, b) => ord[a.stand] - ord[b.stand] || b.alles - a.alles || a.id - b.id);
+        F.pflanzen.sort((a, b) => a.name.localeCompare(b.name, 'de') || a.i - b.i);
+      }
+    R.ansteht.sort((a, b) => a.jahr - b.jahr || (a.art === b.art ? 0 : a.art === 'bau' ? -1 : 1));
+    return R;
+  }
+  // the years that have something (with the current one always), in order – what a list shows
+  const belegt = R =>
+    [R.frueher, ...R.jahre, R.spaeter].filter(F => F && (F.dinge.length || F.pflanzen.length || F.jahr === R.heute));
+  const eur = v => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, '.') + ' €';
+  // one line of sums: „1.230 € gekauft · 640 € mit eigenem Holz · 0,8 m³ Holz · etwa 40 Std.“
+  const summeText = S =>
+    S.n
+      ? `${eur(S.alles)} gekauft · ${eur(S.eigen)} mit eigenem Holz · ${de(S.m3, 2)} m³ Holz · etwa ${Math.round(S.std)} Std.`
+      : 'nichts';
+  const fachName = (R, F) =>
+    F === R.frueher
+      ? 'vor ' + R.von
+      : F === R.spaeter
+        ? 'nach ' + R.bis
+        : String(F.jahr) + (F.jahr === R.heute ? ' (dieses Jahr)' : '');
+  // the project list as text: per year the things with state and cost, the plants, the sums; o: { datum, titel }
+  function text(R, o = {}) {
+    const L = [(o.titel || 'Projekte nach Jahren – Garten bei Ratscher') + (o.datum ? ', ' + o.datum : ''), ''];
+    for (const F of belegt(R)) {
+      L.push(fachName(R, F));
+      for (const r of F.dinge)
+        L.push(
+          `  ${NAME[r.stand].padEnd(8)} ${r.name} – ${eur(r.alles)} gekauft, ${eur(r.eigen)} mit eigenem Holz, etwa ${r.std} Std.`
+        );
+      for (const r of F.pflanzen)
+        L.push(`  ${(r.fest ? 'gepflanzt' : 'pflanzen').padEnd(8)} ${r.name} – etwa ${eur(r.eur)}`);
+      if (!F.dinge.length && !F.pflanzen.length) L.push('  nichts geplant');
+      if (F.summe.n)
+        L.push('  Bauten: ' + summeText(F.summe) + (F.ideen.n ? ` (davon Ideen ${eur(F.ideen.alles)})` : ''));
+      if (F.pflanzN) L.push(`  Pflanzen: ${F.pflanzN}, etwa ${eur(F.pflanzEur)}`);
+      L.push('');
+    }
+    const G = R.gesamt;
+    L.push(
+      'Zusammen: ' +
+        summeText(G.summe) +
+        (G.pflanzN ? `; ${G.pflanzN} ${G.pflanzN === 1 ? 'Pflanze' : 'Pflanzen'}, etwa ${eur(G.pflanzEur)}` : '')
+    );
+    L.push(
+      'Kosten: grobe Richtwerte 2026 für Material ohne Arbeit (Holz- und Materialliste); Pflanzen mit Schutz nach Baumschul-Preislisten geschätzt. Arbeitsstunden: geschätzte Faustwerte für den Selbstbau – kein Zeitplan.'
+    );
+    return L.join('\n');
+  }
+  return {
+    VON,
+    BIS,
+    STAND,
+    NAME,
+    STD,
+    PFLANZE,
+    SCHUTZ,
+    okJahr,
+    jahrOf,
+    standOf,
+    weiter,
+    arbeit,
+    pflanzEur,
+    jahre,
+    belegt,
+    de,
+    eur,
+    summeText,
+    fachName,
+    text,
+  };
+})();
+if (typeof window !== 'undefined') window.GBPROJ = GBPROJ;
