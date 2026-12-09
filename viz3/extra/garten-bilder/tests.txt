@@ -1,7 +1,7 @@
 # feat/garten-bilder: the library's pictures in the page – nothing before the mode, the index once, pictures load, the frame's cards
 # show them (viz3/test/garten_bilder.py). To render pictures on Actions see viz3/test/garten_bilder_rechnen.py.
-# (work in progress: this push renders the furniture – the lines go out again)
-garten_bilder_rechnen:--art+moebel+--gruppe+sitzen,tisch,schlafen
-garten_bilder_rechnen:--art+moebel+--gruppe+licht,ofen
-garten_bilder_rechnen:--art+moebel+--gruppe+regal,pflanze,deko
-garten_bilder_rechnen:--art+moebel+--gruppe+geraet,draussen
+# (work in progress: this push renders the furniture – the lines go out again; the group comes first: the job's name is cut at 40 signs)
+garten_bilder_rechnen:--gruppe+sitzen,tisch,schlafen+--art+moebel
+garten_bilder_rechnen:--gruppe+licht,ofen+--art+moebel
+garten_bilder_rechnen:--gruppe+regal,pflanze,deko+--art+moebel
+garten_bilder_rechnen:--gruppe+geraet,draussen+--art+moebel

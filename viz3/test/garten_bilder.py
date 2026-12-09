@@ -42,8 +42,8 @@ with lib.browser() as b:
         ck('with the mode the index arrives: as many pictures as the files, a URL for a hut, none for what does not exist',
            st['stand'] == {'st': 'ok', 'n': len(INDEX)} and st['url'].endswith('gbau/bilder/bau-laube.jpg') and st['nix'] == '' and reqs == ['index.json'],
            json.dumps(st['stand']) + ' ' + st['url'] + ' ' + str(reqs[:4]))
-        ck('what should have a picture: the catalogue (40 + 6), the plants and the guilds; missing is what the files say' + (' – nothing' if VOLL else ''),
-           len(st['alle']) >= 90 and sorted(st['fehlt']) == want and (not VOLL or not want), f"{len(st['alle'])} entries, {len(st['fehlt'])} without a picture: {st['fehlt'][:6]}")
+        ck('what should have a picture: the catalogue (40 + 6), the plants and guilds, the buildings of today, the furniture (100); missing is what the files say' + (' – nothing' if VOLL else ''),
+           len(st['alle']) >= 200 and sorted(st['fehlt']) == want and (not VOLL or not want), f"{len(st['alle'])} entries, {len(st['fehlt'])} without a picture: {st['fehlt'][:6]}")
         # pictures load in the page: one of each kind that is there, at 400 × 300
         keys = [k for k in ('bau-laube', 'bau-orangerie', 'vorlage-saunaplatz', 'bau-teich', 'pflanze-apfel-rebella', 'gilde-apfel-gilde') if k in INDEX]
         got = json.loads(E("""async keys => { const out = [];
@@ -62,7 +62,7 @@ with lib.browser() as b:
           await Promise.all(ims.map(im => im.complete ? 0 : new Promise(res => { im.onload = im.onerror = res; })));
           return ims.filter(im => im.naturalWidth === 400 && im.naturalHeight === 300).length; }""")
         try:
-            pg.locator('#gbb-gal').screenshot(path=os.path.join(OUT, 'galerie.png'))
+            pg.locator('#gbb-gal').screenshot(path=os.path.join(OUT, 'galerie.png'), timeout=15000)
             print('shot galerie', flush=True)
         except Exception as ex:
             print('note: no gallery picture', repr(ex)[:200], flush=True)
@@ -104,17 +104,30 @@ with lib.browser() as b:
         ck('with the frame: GBBILD asks it to draw again once the index is there, and every entry of its shelves carries its picture',
            st['on'] and st['neu'] >= 1 and len(mit) >= 6 and all(v[0] > 0 and v[1] >= v[0] - (1 if k == 'ecken' else 0) for k, v in mit.items()),
            json.dumps(st, ensure_ascii=False))
-        # the drawn cards: where animation frames come (the chat machine), the cards change by themselves
+        # the drawn cards: GBBILD is ready (gbbild:bereit has come), then the frame redraws on its next animation frame – wait for two,
+        # then for the pictures in the cards; where no frame comes in time, ask once more (GG.neu) before giving up
+        frames = "async () => await Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))), new Promise(r => setTimeout(() => r(false), 10000))])"
+        zweiter = False
         try:
-            pg.wait_for_function("document.querySelector('.gg-card .gg-bild img')", timeout=15000)
+            pg.wait_for_function('GBBILD.bereit', timeout=30000)
+            if not E(frames):
+                print('note: no animation frame within 10 s', flush=True)
+            try:
+                pg.wait_for_function("document.querySelectorAll('.gg-card .gg-bild img').length >= 6", timeout=20000)
+            except Exception:
+                E("GG.neu()")
+                E(frames)
+                pg.wait_for_function("document.querySelectorAll('.gg-card .gg-bild img').length >= 6", timeout=20000)
+                zweiter = True
+                print('note: the cards changed only after a second GG.neu()', flush=True)
             st = J(r"""(() => { const im = [...document.querySelectorAll('.gg-card .gg-bild img')]; return { imgs: im.length, ours: im.filter(i => /gbau\/bilder\//.test(i.getAttribute('src'))).length }; })()""")
             n = E(r"""async () => { const im = [...document.querySelectorAll('.gg-card .gg-bild img')].slice(0, 8);
               for (const i of im) { i.loading = 'eager'; if (!i.complete) await new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 8000); }); }
               return im.filter(i => i.naturalWidth === 400 && i.naturalHeight === 300).length; }""")
-            ck('the library\'s cards show the pictures by themselves (the first eight loaded at 400 × 300)', st['ours'] >= 6 and n >= 6, json.dumps(st) + f' loaded {n}')
+            ck('the library\'s cards show the pictures (the first eight loaded at 400 × 300)', st['ours'] >= 6 and n >= 6, json.dumps(st) + f' loaded {n}' + (' – after a second GG.neu()' if zweiter else ''))
             E("GAME.shot()")
             try:
-                pg.screenshot(path=os.path.join(OUT, 'bibliothek.png'), timeout=60000)
+                pg.screenshot(path=os.path.join(OUT, 'bibliothek.png'), timeout=20000)
                 print('shot bibliothek', flush=True)
             except Exception as ex:
                 print('note: no page picture', repr(ex)[:200], flush=True)

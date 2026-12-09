@@ -3,7 +3,9 @@
 # (each line is a job of its own, they run side by side; arguments of the tool joined with '+'):
 #     garten_bilder_rechnen:--art+bau
 #     garten_bilder_rechnen:--art+vorlage,gilde
-#     garten_bilder_rechnen:--art+pflanze
+#     garten_bilder_rechnen:--gruppe+sitzen,tisch,schlafen+--art+moebel
+# The job (and its artifact) is named after the line cut to 40 signs: what tells two lines apart must come first, else their
+# artifacts collide and all but one are lost.
 # The pictures come back in the artifact „out“ (out/garten-bilder/<job>/bilder/*.jpg, sheets beside them):
 #     gh run download <run> -n out -D /tmp/gb && cp /tmp/gb/garten-bilder/*/bilder/*.jpg viz3/extra/garten-bilder/dist/gbau/bilder/
 #     python3 tools/garten/bilder.py --index        # index.json and out/garten-bilder/sheet.jpg – look at it
