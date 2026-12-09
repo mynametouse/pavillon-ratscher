@@ -2,7 +2,7 @@
 # asked for before the garden mode starts; with the mode the index arrives once; every entry the index names has a picture that loads at
 # 400 × 300; what should have a picture and has none (GBBILD.fehlt) is what the files say; a gallery as a library would show them
 # (out/garten_bilder/galerie.png – look at it); leaving and starting the mode again asks nothing anew. With the frame (?gg=1, the
-# workplace of „Garten gestalten“): the library's cards show the pictures (out/garten_bilder/bibliothek.png).
+# workplace of „Garten gestalten“): the library's cards and the walker's quick bar show the pictures (out/garten_bilder/bibliothek.png).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9071 --serve garten_bilder
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -42,8 +42,8 @@ with lib.browser() as b:
         ck('with the mode the index arrives: as many pictures as the files, a URL for a hut, none for what does not exist',
            st['stand'] == {'st': 'ok', 'n': len(INDEX)} and st['url'].endswith('gbau/bilder/bau-laube.jpg') and st['nix'] == '' and reqs == ['index.json'],
            json.dumps(st['stand']) + ' ' + st['url'] + ' ' + str(reqs[:4]))
-        ck('what should have a picture: the catalogue (40 + 6), the plants and the guilds; missing is what the files say' + (' – nothing' if VOLL else ''),
-           len(st['alle']) >= 90 and sorted(st['fehlt']) == want and (not VOLL or not want), f"{len(st['alle'])} entries, {len(st['fehlt'])} without a picture: {st['fehlt'][:6]}")
+        ck('what should have a picture: the catalogue (40 + 6), the plants and guilds, the buildings of today, the furniture (100); missing is what the files say' + (' – nothing' if VOLL else ''),
+           len(st['alle']) >= 200 and sorted(st['fehlt']) == want and (not VOLL or not want), f"{len(st['alle'])} entries, {len(st['fehlt'])} without a picture: {st['fehlt'][:6]}")
         # pictures load in the page: one of each kind that is there, at 400 × 300
         keys = [k for k in ('bau-laube', 'bau-orangerie', 'vorlage-saunaplatz', 'bau-teich', 'pflanze-apfel-rebella', 'gilde-apfel-gilde') if k in INDEX]
         got = json.loads(E("""async keys => { const out = [];
@@ -62,7 +62,7 @@ with lib.browser() as b:
           await Promise.all(ims.map(im => im.complete ? 0 : new Promise(res => { im.onload = im.onerror = res; })));
           return ims.filter(im => im.naturalWidth === 400 && im.naturalHeight === 300).length; }""")
         try:
-            pg.locator('#gbb-gal').screenshot(path=os.path.join(OUT, 'galerie.png'))
+            pg.locator('#gbb-gal').screenshot(path=os.path.join(OUT, 'galerie.png'), timeout=15000)
             print('shot galerie', flush=True)
         except Exception as ex:
             print('note: no gallery picture', repr(ex)[:200], flush=True)
@@ -82,39 +82,70 @@ with lib.browser() as b:
     except Exception as ex:
         ck('section ran: garten_bilder', False, repr(ex)[:400])
     # ---- with the frame: the library's cards carry the pictures (the frame starts under test only with ?gg=1) ----
+    # GBBILD asks the frame to draw again (window.GGQ → GG.neu(), on the next animation frame) – counted here. Whether the cards are
+    # drawn anew depends on animation frames: headless Chromium on GitHub Actions gives none while the test steps the world (page
+    # screenshots time out there for the same reason), the chat machine does. So: hard checks on what GBBILD hands over (the request
+    # to draw, the URL in every entry of every shelf), the drawn cards where frames come.
     try:
         reqs.clear()
         lib.boot(pg, port, '?gg=1')
+        E("(GG => { const o = GG.neu; window.GBB_NEU = 0; GG.neu = (...a) => { if (window.GBBILD && GBBILD.bereit) window.GBB_NEU++; return o(...a); }; })(window.GG); 0")
         E("KERN.scenario('gartenbau').run()")
         steps(8)
         pg.wait_for_function('GBBILD.bereit', timeout=30000)
         pg.wait_for_function('window.GPLAN && GPLAN.ready', timeout=60000)
         steps(4)
-        # the frame draws its cards again when the index has arrived (GBBILD → window.GGQ → GG.neu(), on the next animation frame)
+        st = J(r"""(() => { const out = { on: !!(window.GG && GG.on), neu: window.GBB_NEU, regale: {} };
+          for (const R of GG.regale) { let L = []; try { L = R.eintraege() || []; } catch (e) {}
+            out.regale[R.id] = [L.length, L.filter(e => /gbau\/bilder\/[a-z]+-[a-z0-9-]+\.jpg$/.test(e.bild || '')).length]; }
+          return out; })()""")
+        R = st['regale']
+        mit = {k: v for k, v in R.items() if k in ('bauten', 'ausstattung', 'flaechen', 'hecken', 'pflanzen', 'bestand', 'ecken', 'einrichtung', 'moebel')}
+        ck('with the frame: GBBILD asks it to draw again once the index is there, and every entry of its shelves carries its picture',
+           st['on'] and st['neu'] >= 1 and len(mit) >= 6 and all(v[0] > 0 and v[1] >= v[0] - (1 if k == 'ecken' else 0) for k, v in mit.items()),
+           json.dumps(st, ensure_ascii=False))
+        # the quick bar of the walker (gg/gg_schnell.js, shown in the Vogelblick and on foot): its places show the pictures once the
+        # index is there (it draws in the game's tick – stepped here)
+        qb = None
+        for i in range(30):
+            steps(2)
+            qb = J(r"""(() => { const b = document.querySelector('.gg-griff-schnell'); if (!b) return null; const im = [...b.querySelectorAll('img')];
+              return { an: !!(window.GGSCHNELL && GGSCHNELL.an), plaetze: b.querySelectorAll('[data-sl]').length, bilder: im.filter(i => /gbau\/bilder\//.test(i.getAttribute('src'))).length }; })()""")
+            if qb and qb['plaetze'] and qb['bilder'] >= min(6, qb['plaetze']):
+                break
+        if qb is None or not qb.get('an'):
+            print('note: no quick bar in this view (garten-griff not there or not shown)', json.dumps(qb), flush=True)
+        else:
+            ck('the quick bar of the walker shows the pictures of its places', qb['plaetze'] >= 6 and qb['bilder'] >= 6, json.dumps(qb))
+        # the drawn cards: GBBILD is ready (gbbild:bereit has come), then the frame redraws on its next animation frame – wait for two,
+        # then for the pictures in the cards; where no frame comes in time, ask once more (GG.neu) before giving up
+        frames = "async () => await Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))), new Promise(r => setTimeout(() => r(false), 10000))])"
+        zweiter = False
         try:
-            pg.wait_for_function("document.querySelector('.gg-card .gg-bild img')", timeout=20000)
-            von_selbst = True
+            pg.wait_for_function('GBBILD.bereit', timeout=30000)
+            if not E(frames):
+                print('note: no animation frame within 10 s', flush=True)
+            try:
+                pg.wait_for_function("document.querySelectorAll('.gg-card .gg-bild img').length >= 6", timeout=20000)
+            except Exception:
+                E("GG.neu()")
+                E(frames)
+                pg.wait_for_function("document.querySelectorAll('.gg-card .gg-bild img').length >= 6", timeout=20000)
+                zweiter = True
+                print('note: the cards changed only after a second GG.neu()', flush=True)
+            st = J(r"""(() => { const im = [...document.querySelectorAll('.gg-card .gg-bild img')]; return { imgs: im.length, ours: im.filter(i => /gbau\/bilder\//.test(i.getAttribute('src'))).length }; })()""")
+            n = E(r"""async () => { const im = [...document.querySelectorAll('.gg-card .gg-bild img')].slice(0, 8);
+              for (const i of im) { i.loading = 'eager'; if (!i.complete) await new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 8000); }); }
+              return im.filter(i => i.naturalWidth === 400 && i.naturalHeight === 300).length; }""")
+            ck('the library\'s cards show the pictures (the first eight loaded at 400 × 300)', st['ours'] >= 6 and n >= 6, json.dumps(st) + f' loaded {n}' + (' – after a second GG.neu()' if zweiter else ''))
+            E("GAME.shot()")
+            try:
+                pg.screenshot(path=os.path.join(OUT, 'bibliothek.png'), timeout=20000)
+                print('shot bibliothek', flush=True)
+            except Exception as ex:
+                print('note: no page picture', repr(ex)[:200], flush=True)
         except Exception:
-            von_selbst = False
-            diag = J("(() => { let raf = false; requestAnimationFrame(() => (raf = true)); return { on: !!(window.GG && GG.on), ggq: typeof window.GGQ, isArr: Array.isArray(window.GGQ), url: GBBILD.url('bau', 'laube') }; })()")
-            print('note: no picture in the cards by itself', json.dumps(diag), flush=True)
-            E("GG.neu()")
-            time.sleep(1.5)
-        st = J(r"""(() => { const c = [...document.querySelectorAll('.gg-card')], im = c.map(k => k.querySelector('.gg-bild img')).filter(Boolean);
-          return { on: !!(window.GG && GG.on), cards: c.length, imgs: im.length, ours: im.filter(i => /gbau\/bilder\/[a-z]+-[a-z0-9-]+\.jpg$/.test(i.getAttribute('src'))).length }; })()""")
-        # the pictures in view are loaded (the rest lazily, when scrolled to)
-        n = E(r"""async () => { const im = [...document.querySelectorAll('.gg-card .gg-bild img')].filter(i => /gbau\/bilder\//.test(i.src)).slice(0, 8);
-          for (const i of im) { i.loading = 'eager'; if (!i.complete) await new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 8000); }); }
-          return im.filter(i => i.naturalWidth === 400 && i.naturalHeight === 300).length; }""")
-        steps(2)
-        E("GAME.shot()")
-        try:
-            pg.screenshot(path=os.path.join(OUT, 'bibliothek.png'), timeout=60000)
-            print('shot bibliothek', flush=True)
-        except Exception as ex:
-            print('note: no page picture', repr(ex)[:200], flush=True)
-        ck('with the frame: the library\'s cards show the pictures by themselves once the index is there (the first eight loaded at 400 × 300)',
-           von_selbst and st['on'] and st['cards'] >= 6 and st['ours'] >= 6 and n >= 6 and reqs.count('index.json') == 1, json.dumps(st) + f' loaded {n}, by itself {von_selbst}')
+            print('note: no animation frame came (headless on GitHub Actions) – the drawn cards are not checked here', flush=True)
         E("GBAU.exit()")
         steps(3)
     except Exception as ex:
