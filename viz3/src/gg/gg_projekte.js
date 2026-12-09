@@ -398,7 +398,7 @@ export const GGPROJEKTE = (() => {
       `<input type="range" data-jahr="r" min="${jMin()}" max="${BIS}" step="1" value="${y}" aria-label="Jahr">` +
       `<button type="button" class="gg-sq sm" data-jahr="+" aria-label="ein Jahr weiter" title="ein Jahr weiter"${y >= BIS ? ' disabled' : ''}>▶</button>` +
       `<b class="gg-projekte-jz">${y}</b></div>` +
-      `<div class="gg-projekte-jt">Der Garten ${y}: ${nB} ${nB === 1 ? 'Bau' : 'Bauten'}${nP ? ` · ${nP} ${nP === 1 ? 'Pflanze' : 'Pflanzen'}` : ''}${y > H ? ` · Bäume ${y - H} ${y - H === 1 ? 'Jahr' : 'Jahre'} älter` : ''}${later ? ` · ${later} kommen später` : ''}</div>`
+      `<div class="gg-projekte-jt">Der Garten ${y}: ${nB} ${nB === 1 ? 'Bau' : 'Bauten'}${nP ? ` · ${nP} ${nP === 1 ? 'Pflanze' : 'Pflanzen'}` : ''}${y > H ? ` · Bäume ${y - H} ${y - H === 1 ? 'Jahr' : 'Jahre'} älter` : ''}${later ? ` · ${later} ${later === 1 ? 'kommt' : 'kommen'} später` : ''}</div>`
     );
   }
   function jahrRender(still) {

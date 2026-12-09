@@ -5,7 +5,8 @@
 // the views rendered from the page (the Vogelblick over the whole garden, the chosen or the biggest things from their freest side –
 // GGANSICHT.richtung); the project list by year with cost (GBPROJ); the timber and material list (GBAU.listText); the plant and shopping
 // lists (GPLAN.listText); the adviser's warnings and hints with their reasons; the note on building law. No external libraries.
-// Pictures: the camera is set for one frame each (GAME.shot, then the canvas as JPEG) and put back as it was – nothing else changes.
+// Pictures: the camera is set for one frame each (GAME.shot, then the canvas as JPEG) and put back as it was in the same task – one
+// picture per task, nothing else changes.
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { P } from '../game/walkable.js';
@@ -16,7 +17,7 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GBPROJ } from '../gbau/gb_projekte.js';
 import { GGPROJEKTE } from './gg_projekte.js';
 export const GGGARTENPLAN = (() => {
-  const S = { n: 0, ms: 0, bilder: 0 };
+  const S = { n: 0, fertig: 0, ms: 0, bilder: 0 };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const safe = (f, d) => {
     try {
@@ -78,41 +79,50 @@ export const GGGARTENPLAN = (() => {
     );
     return its.slice(0, n);
   }
-  // one frame with the camera of the orbit view at tgt, r, az, el – the canvas as JPEG ('' when it shows nothing)
-  function bild(tgt, r, az, el) {
-    P.tgt = tgt;
-    P.r = r;
-    P.az = az;
-    P.el = el;
-    GAME.shot();
-    const url = GAME.R.domElement.toDataURL('image/jpeg', 0.84);
-    return url && url.length > 4000 ? url : '';
+  // where the pictures look from: the whole garden from above, then the things from their freest side
+  function ziele(max) {
+    const g = garten(),
+      L = [
+        {
+          titel: 'Vogelblick über den ganzen Garten',
+          tgt: [g.cx, g.cy, boden(g.cx, g.cy) + 1],
+          r: g.r,
+          az: 205,
+          el: 36,
+        },
+      ];
+    for (const { it, B } of dinge(max - 1)) {
+      const gr = Math.max(B.o.w, B.o.d + B.foot.ver),
+        h = B.facts.first || 1,
+        r = clamp(gr * 2.6, B.facts.klein ? 5.5 : 8, 30),
+        w = safe(
+          () => (window.GGANSICHT && GGANSICHT.richtung ? GGANSICHT.richtung({ art: 'bau', id: it.id }, r) : null),
+          null
+        );
+      L.push({
+        titel: B.facts.name + ' – von seiner freiesten Seite',
+        id: it.id,
+        tgt: [it.x, it.y, boden(it.x, it.y) + clamp(h * 0.45, 0.6, 1.2)],
+        r,
+        az: w && Number.isFinite(w.az) ? w.az : GBREGELN.frontDeg(it) + 28,
+        el: w && Number.isFinite(w.el) ? w.el : B.facts.klein ? 24 : 18,
+      });
+    }
+    return L;
   }
-  function bilder(max = 4) {
-    const out = [];
-    if (!window.GAME || !GAME.shot || !GAME.R) return out;
-    const keep = { mode: P.mode, tgt: P.tgt ? P.tgt.slice() : null, r: P.r, az: P.az, el: P.el },
-      t0 = performance.now();
+  // one picture: the orbit camera at z for one frame (GAME.shot), the canvas as JPEG, the camera back as it was – all in one task, so
+  // that neither the main view nor anything per frame ever sees the borrowed camera ('' when the picture shows nothing)
+  function bildEins(z) {
+    const keep = { mode: P.mode, tgt: P.tgt ? P.tgt.slice() : null, r: P.r, az: P.az, el: P.el };
     try {
       P.mode = 'orbit';
-      const g = garten(),
-        u = bild([g.cx, g.cy, boden(g.cx, g.cy) + 1], g.r, 205, 36);
-      if (u) out.push({ titel: 'Vogelblick über den ganzen Garten', url: u });
-      for (const { it, B } of dinge(max - 1)) {
-        const gr = Math.max(B.o.w, B.o.d + B.foot.ver),
-          h = B.facts.first || 1,
-          r = clamp(gr * 2.6, B.facts.klein ? 5.5 : 8, 30),
-          w = safe(
-            () => (window.GGANSICHT && GGANSICHT.richtung ? GGANSICHT.richtung({ art: 'bau', id: it.id }, r) : null),
-            null
-          ),
-          az = w && Number.isFinite(w.az) ? w.az : GBREGELN.frontDeg(it) + 28,
-          el = w && Number.isFinite(w.el) ? w.el : B.facts.klein ? 24 : 18,
-          url = bild([it.x, it.y, boden(it.x, it.y) + clamp(h * 0.45, 0.6, 1.2)], r, az, el);
-        if (url) out.push({ titel: B.facts.name + ' – von seiner freiesten Seite', url, id: it.id });
-      }
-    } catch (e) {
-      console.warn('gg_gartenplan pictures', e);
+      P.tgt = z.tgt.slice();
+      P.r = z.r;
+      P.az = z.az;
+      P.el = z.el;
+      GAME.shot();
+      const url = GAME.R.domElement.toDataURL('image/jpeg', 0.84);
+      return url && url.length > 4000 ? url : '';
     } finally {
       P.mode = keep.mode;
       if (keep.tgt) P.tgt = keep.tgt;
@@ -120,6 +130,17 @@ export const GGGARTENPLAN = (() => {
       P.az = keep.az;
       P.el = keep.el;
       markDirty(true);
+    }
+  }
+  // the pictures one by one, a short breath between them (a long block of frames can make a weak graphics card give up) → Promise
+  async function bilder(max = 4) {
+    const out = [];
+    if (!window.GAME || !GAME.shot || !GAME.R) return out;
+    const t0 = performance.now();
+    for (const z of safe(() => ziele(max), [])) {
+      const url = safe(() => bildEins(z), '');
+      if (url) out.push({ titel: z.titel, url, id: z.id });
+      await new Promise(r => setTimeout(r, 40));
     }
     S.ms = Math.round(performance.now() - t0);
     S.bilder = out.length;
@@ -211,7 +232,8 @@ ul.gp-hin b{font:600 8pt/1 ui-monospace,monospace;letter-spacing:.05em;text-tran
       '<p class="gp-recht"><b>Unverbindlich, keine Rechtsberatung.</b> Eine Planungsskizze aus dem Modell, kein Lageplan eines Vermessers; die Hinweise zum Baurecht sind mit Quelle geprüft, aber unverbindlich – verbindlich antwortet das Bauamt des Landkreises Hildburghausen.</p>';
     return h + '</body></html>';
   }
-  // the button: a window first (the browser lets it open only on the click), then the pictures, then the page
+  // the button: a window first (the browser lets it open only on the click) with a word that the plan is coming, then – once that
+  // window could show it – the pictures and the page
   function drucke() {
     const w = window.open('', '_blank');
     if (!w) {
@@ -223,19 +245,21 @@ ul.gp-hin b{font:600 8pt/1 ui-monospace,monospace;letter-spacing:.05em;text-tran
       w.document.write(
         '<!doctype html><meta charset="utf-8"><title>Gartenplan</title><p style="font:15px system-ui;margin:40px">Der Gartenplan wird erstellt …</p>'
       );
-    } catch (e) {}
-    const b = bilder();
-    const doc = html({ bilder: b });
-    try {
-      w.document.open();
-      w.document.write(doc);
       w.document.close();
-      const k = w.document.querySelector('.gp-druck');
-      if (k) k.addEventListener('click', () => w.print());
-    } catch (e) {
-      console.warn('gg_gartenplan', e);
-      return false;
-    }
+    } catch (e) {}
+    setTimeout(async () => {
+      try {
+        const doc = html({ bilder: await bilder() });
+        w.document.open();
+        w.document.write(doc);
+        w.document.close();
+        const k = w.document.querySelector('.gp-druck');
+        if (k) k.addEventListener('click', () => w.print());
+        S.fertig++;
+      } catch (e) {
+        console.warn('gg_gartenplan', e);
+      }
+    }, 60);
     return true;
   }
   return {

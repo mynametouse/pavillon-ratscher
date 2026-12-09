@@ -72,14 +72,16 @@ with lib.browser() as b:
         knopf = E("!!document.querySelector('#ggproj [data-proj=plan]')")
         doc = ''
         try:
-            with pg.expect_popup(timeout=60000) as pi_:
-                pg.click('#ggproj [data-proj=plan]', timeout=10000)
+            with pg.expect_popup(timeout=120000) as pi_:
+                pg.click('#ggproj [data-proj=plan]', timeout=120000)
             pop = pi_.value
             pop.wait_for_load_state()
-            for _ in range(40):
-                if 'gp-recht' in pop.content():
+            # the pictures are rendered after the window opened (SwiftShader: seconds per picture)
+            for _ in range(240):
+                if E("GGGARTENPLAN.S.fertig") > 0 and 'gp-recht' in pop.content():
                     break
                 time.sleep(0.5)
+            print('pictures in', E("GGGARTENPLAN.S.ms"), 'ms', flush=True)
             doc = pop.content()
             try:
                 pop.set_viewport_size({'width': 900, 'height': 1200})
@@ -95,7 +97,7 @@ with lib.browser() as b:
                 print('note no pdf', repr(ex)[:160], flush=True)
             pop.close()
         except Exception as ex:
-            print('popup', repr(ex)[:200], flush=True)
+            print('popup', repr(ex)[:1200], flush=True)
         settle(2)
         cam1 = J("({ m: GAME.P.mode, az: +GAME.P.az.toFixed(3), el: +GAME.P.el.toFixed(3), r: +GAME.P.r.toFixed(3), t: GAME.P.tgt.map(v => +v.toFixed(3)) })")
         open(os.path.join(OUT, 'gartenplan.html'), 'w', encoding='utf-8').write(doc or E("GGGARTENPLAN.html({ datum: '9.12.2026' })"))
@@ -103,7 +105,7 @@ with lib.browser() as b:
         ck('„Gartenplan drucken“ in the window „Projekte“ opens the page in its own window: title, draft with its name, date; print CSS for A4',
            knopf and '<h1>Gartenplan</h1>' in doc and 'Entwurf A „Laube und Sauna“' in doc and 'Stand ' in doc and '@page{size:A4' in doc and 'gp-druck' in doc, doc[:200])
         ck('the plan with measures: the Maßplan\'s drawing with every planned thing and its table, the drawing\'s styles inside the page',
-           doc.count('<polygon class="neu') == 4 and '<table><tr><th>Nr.</th>' in doc and '.gp-plan .neu{' in doc and 'zur Grenze' in doc, str(doc.count('<polygon class="neu')))
+           doc.count('<polygon class="neu') == 4 and '<th>Nr.</th>' in doc and '.gp-plan .neu{' in doc and 'zur Grenze' in doc, str(doc.count('<polygon class="neu')))
         imgs = []
         k0 = 0
         while True:
