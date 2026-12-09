@@ -9,3 +9,14 @@
 .gg-stile-chip.on{border-color:var(--gg-sel,#f4c542);box-shadow:inset 0 0 0 1.5px var(--gg-sel,#f4c542);background:color-mix(in srgb,var(--gg-sel,#f4c542) 18%,var(--gg-feld,var(--paper)))}
 .gg-stile-chip span{display:block;max-width:100%;overflow-wrap:anywhere}
 .gg-stile-sw{display:block;flex:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.12))}
+/* „Varianten“: six pictures of the chosen thing (300 × 180, shown at half size), two per row; the name under each */
+#ggeig .gg-stile-kopf .gg-btn{flex:none}
+.gg-stile-var{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.gg-stile-v{display:flex;flex-direction:column;min-width:0;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--gg-feld,var(--paper));color:var(--ink);font:400 11.5px/1.2 var(--f-body);text-align:left;overflow:hidden;cursor:pointer}
+.gg-stile-v:hover{border-color:var(--muted)}
+.gg-stile-vb{display:flex;align-items:center;justify-content:center;aspect-ratio:5/3;background:var(--plate,#e9e6dc)}
+.gg-stile-v:not(.fertig) .gg-stile-vb{animation:gg-stile-warte 1.2s ease-in-out infinite alternate}
+.gg-stile-vb img{display:block;width:100%;height:100%;object-fit:cover}
+.gg-stile-vn{display:block;padding:4px 7px 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@keyframes gg-stile-warte{from{opacity:.55}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){.gg-stile-v:not(.fertig) .gg-stile-vb{animation:none}}

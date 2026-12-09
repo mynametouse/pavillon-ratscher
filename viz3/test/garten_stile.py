@@ -3,7 +3,9 @@
 # „wie im Katalog“ and no style on; a click sets a style as one step of „Rückgängig“ (one gbau:schritt), its chip is on and the name shows;
 # another style (roof form, door, windows), Strg+Z back to the first, Strg+Z back to the catalogue's look, Strg+Y again; a colour by hand
 # is „eigener Stil“ with no chip on; a click on the style the thing has makes no step; a glass house gets only frame colours; a small thing
-# has no section; the old window (?gartenalt) through GGSTILE. Pictures in out/garten_stile/ (3D *.jpg, the page *.png – optional).
+# has no section; GGSTILE without the frame; „Varianten“: six pictures of 300 × 180 rendered in the page (not empty, scrolled into view),
+# a click on one applies it in one step, the pictures of the new state, no new shader program, closed again nothing left behind (geometries,
+# textures), Strg+Z. Pictures in out/garten_stile/ (3D *.jpg, the six variants v0…v5.jpg, the page *.png – optional).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9082 --serve garten_stile
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -166,6 +168,63 @@ with lib.browser() as b:
         E(f"GG.waehle('bau', {a})")
         settle(2)
         page_shot('03_waldhuette')
+
+        # ---- „Varianten“: six pictures rendered in the page, one by one; a click applies one; no new program after the first set; freed
+        MEM = "JSON.stringify({ p: (GAME.R.info.programs || []).length, g: GAME.R.info.memory.geometries, t: GAME.R.info.memory.textures })"
+        m0 = json.loads(E(MEM))
+        vl = J(f"GGSTILE.varianten({a})")
+        print('varianten', json.dumps(vl, ensure_ascii=False), flush=True)
+        ck('six variants of the log hut: other styles in its size, then the other sizes; none as it is now',
+           len(vl) == 6 and len({v['id'] for v in vl}) == 6 and sum(1 for v in vl if v['gr']) >= 1 and sum(1 for v in vl if not v['gr']) >= 4 and all(v['stil'] != 'waldhuette' or v['gr'] for v in vl),
+           json.dumps([v['name'] for v in vl], ensure_ascii=False))
+        click(f'{SEC} [data-stil-var]')
+        t0 = time.time()
+        pg.wait_for_function("GGSTILE.fertig", timeout=300000, polling=500)
+        tv = round(time.time() - t0, 1)
+        settle(1)
+        PICS = f"""(() => {{ const L = [...document.querySelectorAll('{SEC} .gg-stile-v')]; const c = document.createElement('canvas'); c.width = 60; c.height = 36; const x = c.getContext('2d');
+          return L.map(b => {{ const im = b.querySelector('img'); if (!im || !im.complete) return {{ ok: false }}; x.drawImage(im, 0, 0, 60, 36); const d = x.getImageData(0, 0, 60, 36).data; let s = 0, q = 0, n = d.length / 4;
+            for (let i = 0; i < d.length; i += 4) {{ const l = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; s += l; q += l * l; }} const m = s / n;
+            return {{ ok: im.src.startsWith('data:image/jpeg'), w: im.naturalWidth, h: im.naturalHeight, mean: Math.round(m), sd: Math.round(Math.sqrt(Math.max(0, q / n - m * m))), name: b.querySelector('.gg-stile-vn').textContent, k: im.src.length }}; }}); }})()"""
+        pv = J(PICS)
+        m1 = json.loads(E(MEM))
+        print('pictures', json.dumps(pv, ensure_ascii=False), 'cost', J("GGSTILE.S"), 'in', tv, 's', 'mem', m0, m1, flush=True)
+        ck('„Varianten“ clicked: six pictures of 300 × 180 in the panel, each with its name, none empty or all one colour',
+           len(pv) == 6 and all(p['ok'] and p['w'] == 300 and p['h'] == 180 and p['sd'] >= 6 and 15 <= p['mean'] <= 245 for p in pv) and len({p['k'] for p in pv}) >= 5,
+           json.dumps(pv, ensure_ascii=False)[:600])
+        # the six pictures as files for the eye (the page's own JPEGs)
+        import base64
+        for i, src in enumerate(J(f"[...document.querySelectorAll('{SEC} .gg-stile-v img')].map(im => im.src)")):
+            open(os.path.join(OUT, f'v{i}.jpg'), 'wb').write(base64.b64decode(src.split(',', 1)[1]))
+        sv = J("(() => { const v = document.querySelector('#ggeig .gg-stile-var'), e = document.getElementById('ggeig'); if (!v) return null; const a = v.getBoundingClientRect(), b = e.getBoundingClientRect(); return [Math.round(a.top), Math.round(a.bottom), Math.round(b.top), Math.round(b.bottom)]; })()")
+        ck('the pictures are scrolled into view in the panel', sv and sv[0] >= sv[2] - 2 and sv[0] < sv[3], str(sv))
+        page_shot('04_varianten')
+        n1 = E("__st")
+        v0 = vl[0]
+        click(f'{SEC} .gg-stile-v[data-var="0"]')
+        settle(2)
+        o4 = opts(a)
+        ck('a click on the first picture applies that variant in one step',
+           E("__st") - n1 == 1 and all(o4[k] == v for k, v in v0['vals'].items()), json.dumps(v0['vals']) + ' ' + json.dumps(o4))
+        pg.wait_for_function("GGSTILE.fertig", timeout=300000, polling=500)
+        m2 = json.loads(E(MEM))
+        ck('the six pictures of the new state come; no new shader program after the first set', m2['p'] == m1['p'], f'{m0} {m1} {m2}')
+        click(f'{SEC} [data-stil-var]')
+        settle(1)
+        mA = json.loads(E(MEM))
+        ck('„Varianten“ again closes them: pictures gone, the targets freed', J(UI) and not E("!!document.querySelector('.gg-stile-var')") and not E("GGSTILE.rig") and E("GGSTILE.offen") == 0, f'{mA}')
+        click(f'{SEC} [data-stil-var]')
+        pg.wait_for_function("GGSTILE.fertig", timeout=300000, polling=500)
+        click(f'{SEC} [data-stil-var]')
+        settle(1)
+        mB = json.loads(E(MEM))
+        ck('open and closed once more: no geometry, texture or program left behind', mB == mA, f'{mA} → {mB}')
+        pg.keyboard.press('Control+z')
+        settle(2)
+        ck('Strg+Z takes the variant back', E(f"GGSTILE.erkenne({a})") == 'waldhuette', str(E(f"GGSTILE.erkenne({a})")))
+        url = E(f"GGSTILE.bild({a}, 1)")
+        ck('without the frame: GGSTILE.bild renders one picture', url.startswith('data:image/jpeg') and len(url) > 3000, f'{len(url)}')
+        E(f"GGSTILE.zu()")
         ck('clicks went to the controls themselves (nothing lay over them)', not MISS, ' | '.join(MISS[:3]))
         ck.errors(errs)
         gl = lib.check_gl(pg)

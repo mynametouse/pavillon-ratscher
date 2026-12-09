@@ -167,3 +167,32 @@ test('chips: a small house in the style\'s colours, the roof as it would be', ()
   assert.ok(GBSTILE.bild(GBSTILE.muster({ typ: 'gewaechshaus', o: {} }, 'geflammt')).includes('#cfe3ea'), 'glass walls on a glass house');
   assert.equal(GBSTILE.bild(null), '');
 });
+
+test('„Varianten“: six versions – other styles in its size, then other sizes; valid, none as it is, none twice; applied they are recognised', () => {
+  for (const T of styledTypes)
+    for (const o0 of [{}, { w: T.lim.w[1] }]) {
+      const it = setze({ typ: T.id, o: {} }, o0),
+        L = GBSTILE.varianten(it, 6),
+        tag = T.id + ' ' + JSON.stringify(o0),
+        cur = JSON.stringify(GBKAT.opts(T.id, it.o));
+      assert.ok(L.length >= 4 && L.length <= 6, tag + ': count ' + L.length);
+      assert.equal(new Set(L.map(v => v.id)).size, L.length, tag + ': ids unique');
+      const seen = new Set();
+      for (const v of L) {
+        const full = GBKAT.opts(T.id, Object.assign({}, it.o, v.vals)),
+          k = JSON.stringify(full);
+        assert.notEqual(k, cur, tag + ' ' + v.id + ': not as it is now');
+        assert.ok(!seen.has(k), tag + ' ' + v.id + ': not twice');
+        seen.add(k);
+        for (const q of Object.keys(v.vals)) assert.equal(full[q], v.vals[q], tag + ' ' + v.id + ': the catalogue keeps ' + q);
+        assert.ok(v.name && v.name.length > 3, tag + ': a name');
+        if (v.stil) assert.equal((GBSTILE.erkenne(setze(it, v.vals)) || {}).id, v.stil, tag + ' ' + v.id + ': applied, the style is recognised');
+        if (v.gr) assert.ok(T.gr.some(g => g[0] === v.gr && full.w === g[1] && full.d === g[2]), tag + ' ' + v.id + ': a size of the catalogue');
+      }
+    }
+  const L = GBSTILE.varianten({ typ: 'laube', o: {} }, 6);
+  assert.equal(L.length, 6);
+  assert.deepEqual(L.slice(0, 4).map(v => v.gr), [null, null, null, null], 'four styles in its own size first');
+  assert.deepEqual(L.slice(4).map(v => v.gr), ['klein', 'groß'], 'then the two other sizes');
+  assert.equal(GBSTILE.varianten({ typ: 'hochbeet', o: {} }).length, 0, 'small things: none');
+});

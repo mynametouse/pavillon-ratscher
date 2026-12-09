@@ -253,6 +253,49 @@ export const GBSTILE = (() => {
         : `<rect x="5" y="9.5" width="16" height="9.5" fill="${hex(m.wand)}" stroke="${hex(m.trim)}" stroke-width="1.1"/><rect x="11" y="12.5" width="4" height="6.5" fill="${hex(m.trim)}" opacity=".85"/>`;
     return `<svg class="gg-stile-sw" width="${w}" height="${h}" viewBox="0 0 26 20" aria-hidden="true"><g fill="${hex(m.deck)}">${roof}</g>${body}</svg>`;
   }
+  // „Varianten“: n versions of a planned thing for pictures – other styles in its own size first, then the catalogue's other sizes
+  // (klein / mittel / groß …) each in another style; none as the thing is now, none twice. → [{ id, stil, gr, name, vals }], vals for
+  // one GBAU.setze (one undo step).
+  function varianten(it, n = 6) {
+    const T = it && GBKAT.typ(it.typ);
+    if (!T || !styled(T)) return [];
+    const o = it.o || {},
+      cur = GBKAT.opts(it.typ, o),
+      jetzt = erkenne(it),
+      L = fuer(it.typ).filter(S => S !== jetzt),
+      gr = (T.gr || []).filter(g => Math.abs(g[1] - cur.w) > 0.05 || Math.abs(g[2] - cur.d) > 0.05),
+      out = [],
+      seen = new Set([JSON.stringify(cur)]);
+    const add = (S, g) => {
+      if (out.length >= n) return;
+      const v = Object.assign({}, S ? anwenden(it, S) : {});
+      if (g) {
+        v.w = g[1];
+        v.d = g[2];
+        if (g[3]) v.h = g[3];
+      }
+      const full = GBKAT.opts(it.typ, Object.assign({}, o, v)),
+        k = JSON.stringify(full);
+      if (!Object.keys(v).length || seen.has(k)) return;
+      seen.add(k);
+      for (const q of Object.keys(v)) v[q] = full[q];
+      out.push({
+        id: (S ? S.id : 'so') + (g ? '@' + g[0] : ''),
+        stil: S ? S.id : null,
+        gr: g ? g[0] : null,
+        name: (S ? S.name : 'dieser Stil') + (g ? ' · ' + g[0] : ''),
+        vals: v,
+      });
+    };
+    const nGr = Math.min(gr.length, 2),
+      nSt = Math.max(0, n - nGr);
+    L.slice(0, nSt).forEach(S => add(S, null));
+    gr.slice(0, nGr).forEach((g, i) => add(L[nSt + i] || L[i] || null, g));
+    // fewer than n (few styles or sizes): more pairs of style and size
+    for (let i = 0; out.length < n && i < (L.length + 1) * Math.max(1, gr.length); i++)
+      add(L[i % Math.max(1, L.length)] || null, gr.length ? gr[i % gr.length] : null);
+    return out;
+  }
   return {
     STILE,
     TUER,
@@ -265,6 +308,7 @@ export const GBSTILE = (() => {
     muster,
     bild,
     passt,
+    varianten,
     stil: id => BY.get(id) || null,
   };
 })();

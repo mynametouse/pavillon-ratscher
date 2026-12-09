@@ -14,6 +14,12 @@ einstellbar (neu – vergraut – bemoost)“. Auftrag: `docs/plans/auftraege/ga
   entspricht); wer danach von Hand etwas ändert (Farbe, Deckung …), sieht „eigener Stil“ und keine Kachel markiert. Größe und Lage
   gehören nicht zum Stil.
 - Ein Klick auf den Stil, den der Bau schon hat, ändert nichts (kein leerer Schritt im Verlauf).
+- **Varianten** – der Knopf rechts neben „Stil“: sechs Bilder des gewählten Baus in anderen Fassungen, eins nach dem anderen gerechnet
+  und gleich gezeigt (das Fenster rollt sie ins Bild). Zuerst vier andere Stile in seiner Größe, dann die anderen Größen des Katalogs
+  (klein / mittel / groß, bei der Sauna 2 / 4 / 6 Personen) in je einem weiteren Stil; nie die Fassung, die er hat, nie zweimal
+  dieselbe. Jedes Bild zeigt den Bau **dort, wo er steht**, im Licht des Gartens und von der freiesten Seite (dieselbe Seite, die der
+  Vogelblick wählt). Ein Klick auf ein Bild übernimmt die Fassung – ein Schritt, Strg+Z nimmt ihn zurück; danach kommen die sechs
+  Fassungen des neuen Stands. Ein zweiter Klick auf „Varianten“, eine andere Auswahl oder „Beenden“ schließen die Bilder.
 
 ## Die Stile (`viz3/src/gbau/gb_stile.js`, `GBSTILE`, rein)
 
@@ -64,98 +70,34 @@ Schnittstelle: `GBSTILE.fuer(typ)` → Liste · `GBSTILE.anwenden(it, stil)` →
 Nichts läuft vor dem Modus: das Modul meldet nur seinen Abschnitt an. Kosten: die Kacheln rechnen beim Zeichnen der Eigenschaften
 neun Mal `GBKAT.opts` (unter 1 ms); keine Geometrie, kein Material, kein Shader.
 
+### Wie die Bilder der Varianten entstehen
+
+- `GBSTILE.varianten(it, 6)` (rein) wählt die sechs Fassungen; `gg_stile.js` baut jede aus `GBBAU.build` mit der Geometrie von
+  `GB3D.geoOf` (je Material zusammengefasst) und den **geteilten Materialien** `GB3D.mat`, Türblätter geschlossen (`boardLeaf`,
+  `glassLeaf`). Für den Augenblick des Bildes steht sie an der Stelle des Baus (seine Gruppe und seine Türblätter sind so lange
+  unsichtbar), dann wird **die Szene des Gartens** von einer eigenen Kamera in ein kleines Ziel gezeichnet.
+- Das Ziel ist ein Half-Float-Ziel wie das des Composers – damit sind die Programme der Materialien genau die, die es schon gibt (die
+  Render-Target-Variante ohne Tonemapping). Danach die `OutputPass` des Composers (AgX, sRGB; ihr Programm gibt es auch schon) in ein
+  8-Bit-Ziel, `readRenderTargetPixels`, Zeilen umgedreht, JPEG über eine Canvas. **Kein neues Licht, kein Schattenpass** (die
+  Schattenkarten werden genommen, wie sie sind; `shadowMap.autoUpdate`/`needsUpdate` wie beim Spiegel des Cockpits gerettet und
+  zurückgesetzt). Ohne AO und SMAA des großen Bildes.
+- Je Bild werden die Geometrien gleich wieder freigegeben; die zwei Ziele, sobald die Bilder schließen. Die `OutputPass` bleibt für
+  die Sitzung (ihr Viereck ist das geteilte von three – `dispose` würde es dem Composer wegnehmen).
+- Gemessen (SwiftShader, Testrechner ohne Grafikkarte): **6 Bilder in 1,6 s**, je Bild ~315 ms, davon ~6 ms Bauen, 295 Draw-Calls,
+  ~3 500 Dreiecke der Variante; **kein neues Shader-Programm** (182 → 182 schon beim ersten Satz); nach dem Schließen dieselbe Zahl an
+  Geometrien und Texturen wie vorher. Auf einem Laptop mit Grafikkarte ist ein Bild ein paar Millisekunden – ein Bild je Frame.
+
 ## Für den Lead
 
 1. **Zeilen** (Union-Merge, nur angehängt): `viz3/src/modules.txt` – Block `# feat/garten-stile` nach `gg/gg_ansicht.js` (vor dem
    Rahmen): `gbau/gb_stile.js`, `gg/gg_stile.js`. `viz3/shell/parts.txt` – `css/gg_stile.css` nach `css/gartenbau.css`.
 2. **Neue `window`-Namen:** `GBSTILE`, `GGSTILE`. Kein Speicher-Schlüssel (die Stile stehen in den Optionen jedes Baus, also in
-   `pav-gbau-v1`).
-3. **Der Abschnitt sitzt nach dem ganzen Abschnitt „bau“** (order 10 enthält Kopf, Aktionen, Zeilen, „Mehr einstellen“, Kosten und
-   Hinweise), also unter den Hinweisen des Beraters. Gedacht war „direkt unter dem Kopf“. Vorschlag: den Abschnitt „bau“ in zwei Teile
-   schneiden – Kopf, Fakten, Aktionen (order 10) und der Rest (order 14) – und, sobald es Stile gibt, **Dach, Fassade, Farbe unter
-   „Mehr einstellen“** (die Stile ersetzen genau diese drei Reihen; Größe, Drehen und „Dazu“ bleiben oben). Fertiger Diff für
-   `viz3/src/gg/gg_eigenschaften.js`:
-
-   ```diff
-   -  const OBEN = ['gr', 'drehen', 'dach', 'wand', 'farbe', 'dazu'],
-   -    MEHR = ['masse', 'first', 'neig', 'deck', 'tuer', 'tuerpos', 'fenster', 'veranda', 'fund', 'lage'];
-   -  GG.eigenschaften.teil({
-   -    id: 'bau',
-   -    order: 10,
-   -    fuer: s => s.art === 'bau',
-   -    html(s) {
-   -      const it = GBAU.state.items.find(q => q.id === s.id);
-   -      if (!it) return '';
-   -      const R = GBAU.selParts(it),
-   -        rows = new Map(R.rows),
-   -        row = k => rows.get(k) || '',
-   -        mehr = MEHR.map(row).join('');
-   -      return (
-   -        kopf(R.B.facts.name, R.T.gruppe) +
-   -        row('fakten') +
-   -        `<div class="gg-akt">…</div>` +
-   -        OBEN.map(row).join('') +
-   -        (mehr
-   -          ? `<details class="gg-mehr"${E.mehr ? ' open' : ''}><summary>Mehr einstellen</summary>${mehr}</details>`
-   -          : '') +
-   -        row('kosten') +
-   -        row('warn')
-   -      );
-   -    },
-   -    klick(t, s, e) { … },
-   -    eingabe(t, s, e) { … },
-   -  });
-   +  // garten-stile: with the styles right under the head (section 'stile', order 12) roof, cladding and colour move under „Mehr einstellen“
-   +  const stile = it => !!(window.GBSTILE && GBSTILE.fuer(it.typ).length),
-   +    OBEN = it => (stile(it) ? ['gr', 'drehen', 'dazu'] : ['gr', 'drehen', 'dach', 'wand', 'farbe', 'dazu']),
-   +    MEHR = it => (stile(it) ? ['dach', 'wand', 'farbe'] : []).concat(['masse', 'first', 'neig', 'deck', 'tuer', 'tuerpos', 'fenster', 'veranda', 'fund', 'lage']);
-   +  const teile = s => {
-   +    const it = GBAU.state.items.find(q => q.id === s.id);
-   +    if (!it) return null;
-   +    const R = GBAU.selParts(it),
-   +      rows = new Map(R.rows);
-   +    return { it, R, row: k => rows.get(k) || '' };
-   +  };
-   +  const bauKlick = (t, s, e) => {
-   +    const b = t.closest('button');
-   +    if (b && b.dataset.view) return void GG.ansicht({ plan: 'plan', '3d': 'vogel', walk: 'fuss' }[b.dataset.view]);
-   +    GBAU.onClick(e);
-   +  };
-   +  GG.eigenschaften.teil({
-   +    id: 'bau',
-   +    order: 10,
-   +    fuer: s => s.art === 'bau',
-   +    html(s) {
-   +      const P = teile(s);
-   +      if (!P) return '';
-   +      return kopf(P.R.B.facts.name, P.R.T.gruppe) + P.row('fakten') + `<div class="gg-akt">…</div>`;
-   +    },
-   +    klick: bauKlick,
-   +    eingabe: (t, s, e) => GBAU.onChange(e),
-   +  });
-   +  GG.eigenschaften.teil({
-   +    id: 'bau-mehr',
-   +    order: 14,
-   +    fuer: s => s.art === 'bau',
-   +    html(s) {
-   +      const P = teile(s);
-   +      if (!P) return '';
-   +      const mehr = MEHR(P.it).map(P.row).join('');
-   +      return (
-   +        OBEN(P.it).map(P.row).join('') +
-   +        (mehr ? `<details class="gg-mehr"${E.mehr ? ' open' : ''}><summary>Mehr einstellen</summary>${mehr}</details>` : '') +
-   +        P.row('kosten') +
-   +        P.row('warn')
-   +      );
-   +    },
-   +    klick: bauKlick,
-   +    eingabe: (t, s, e) => GBAU.onChange(e),
-   +  });
-   ```
-
-   (`…` = die bisherige Zeile der Aktionen unverändert.) Mit dem Schnitt braucht `garten_rahmen.py` vor dem Klick auf
-   `[data-set=farbe]` / `[data-set=dach]` ein offenes „Mehr einstellen“ (`garten_stile.py` öffnet es schon selbst, wenn nötig), und der
-   Rahmen könnte `#ggeig .gg-teil[data-teil=bau-mehr]` ohne Trennlinie zeichnen.
+   `pav-gbau-v1`). `GGSTILE`: `anwenden(id, stil)`, `erkenne(id)`, `stand(id)`, `varianten(id)`, `bild(id, i)` (ein Bild als
+   JPEG-Adresse), `waehle(id, i)`, `zu()`, `S` (Kosten), `offen`, `fertig`.
+3. **Platz des Abschnitts – erledigt vom Lead (9.12. nachts):** der Abschnitt „bau“ des Rahmens ist jetzt Kopf, Fakten und Aktionen
+   (order 10) und „bau-rest“ (order 14: Größe, Drehen, dann das Aussehen, „Mehr einstellen“, Kosten, Berater); wo
+   `GBSTILE.fuer(typ)` Stile hat, stehen Dach, Fassade und Farbe unter „Mehr einstellen“. „Stil“ bleibt bei order 12 – also direkt
+   unter dem Kopf. `garten_rahmen.py` öffnet „Mehr einstellen“ vor dem Klick auf Farbe und Dach; `garten_stile.py` auch.
 4. **Wünsche an den Katalog** (nicht nötig, nur schöner): eine Deckung „Schiefer“ (Thüringer Schiefer, dunkel blaugrau) – heute nimmt
    „Schiefer und Holz“ das graue Stehfalzblech; eine Farbe „Nussbraun“ für die Waldhütte (heute verwittertes Silbergrau);
    Holzschindeln für „Lärche natur“ auf steilen Dächern (heute grüne Bitumenschindeln); Fensterläden für „Bauerngarten“.
@@ -169,4 +111,5 @@ neun Mal `GBKAT.opts` (unter 1 ms); keine Geometrie, kein Material, kein Shader.
 ## Stand
 
 - Stufe 1 (Stile mit Kacheln in den Eigenschaften, ein Schritt im Verlauf): fertig.
-- Stufe 2 (Varianten als Bilder) und Stufe 3 (Alter): in Arbeit.
+- Stufe 2 (Varianten als Bilder, in der Seite gerechnet): fertig.
+- Stufe 3 (Alter): in Arbeit.
