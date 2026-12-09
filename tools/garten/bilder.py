@@ -190,11 +190,18 @@ window.BT = (() => {
         const L = GB3D.LIVE.get(id);
         if (!L) continue;
         L.group.updateMatrixWorld(true);
+        const n0 = pts.length;
         L.group.traverse(o => {
           if (!o.isMesh || !o.geometry) return;
           const p = o.geometry.attributes.position;
           for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push(v.x, -v.z, v.y); }
         });
+        // garten-pflanzen (V20s): a lawn or a meadow is the vegetation template's (no geometry of its own) – its outline, knee-high
+        if (pts.length - n0 < 12) {
+          const f = L.B.foot, it = L.it, a = it.az * Math.PI / 180, c = Math.sin(a), s = Math.cos(a), hz = Math.max(0.3, L.B.top || 0.3);
+          for (const [lx, ly] of [[-f.hx, -f.hy], [f.hx, -f.hy], [f.hx, f.hy], [-f.hx, f.hy]])
+            for (const z of [0, hz]) { const x = it.x + lx * c - ly * s, y = it.y + lx * s + ly * c; pts.push(x, y, gnd(x, y) + z); }
+        }
       }
     };
     if (e.art === 'moebel') {
@@ -749,6 +756,8 @@ def main(argv):
                 lib.boot(pg, a.port, '?szenario=gartenbau')
                 E = pg.evaluate
                 pg.wait_for_function('window.GPLAN && GPLAN.ready', timeout=120000)
+                # garten-pflanzen (V20s): the plants of beds and the planner's perennials are pictures of the bed atlas – loaded first
+                E("window.GBKARTEN ? GBKARTEN.lade().then(() => 1) : 0")
                 E(JS.replace('BODEN_HOCH', str(BODEN_HOCH)).replace('BODEN_GROSS', str(BODEN_GROSS)) + '\n0')
                 # the model view, eyes instead of the figure, a June afternoon, the clock stands
                 E("GBAU.view('3d'); GAME.setView3 && GAME.setView3(false); BT.step(2)")

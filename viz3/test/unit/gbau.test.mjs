@@ -6,7 +6,11 @@ import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 
-const nums = p => (p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : [...p.c, p.r, p.len ?? 1]);
+// garten-pflanzen (V20s): a plant of a bed (a picture of the bed atlas: middle, height factor, seed) and a hedge's skin of leaf tufts
+const nums = p =>
+  p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : p.t === 'pflanze' ? [...p.c, p.h, p.k] : p.t === 'huelle' ? [...p.a, p.dichte ?? 64, p.k ?? 0] : [...p.c, p.r, p.len ?? 1];
+// lawn and meadow are the vegetation template's (the class under them, gbau/gb_3d.js) – no parts of their own
+const VORLAGE = ['rasen', 'wiese'];
 
 test('every type builds: finite parts inside its envelope, colliders, a list, facts', () => {
   assert.ok(GBKAT.TYPEN.length >= 40);
@@ -16,7 +20,8 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
       o = B.o,
       f = B.facts;
     const klein = T.kind === 'klein';
-    assert.ok(B.parts.length > (T.fl ? 7 : klein ? 9 : 30), T.id + ' parts');
+    // (the wild hedge's shrubs are the template's too: B.foot.straeucher, drawn by bewuchs/bw_strauch.js)
+    assert.ok(VORLAGE.includes(T.id) ? B.foot.klasse > 0 : T.id === 'wildhecke' ? B.foot.straeucher.length > 2 : B.parts.length > (T.fl ? 7 : klein ? 9 : 30), T.id + ' parts');
     for (const p of B.parts) assert.ok(nums(p).every(Number.isFinite), T.id + ' finite ' + JSON.stringify(p).slice(0, 120));
     // nothing far outside: footprint plus overhang, porch and the rain barrel; nothing above the ridge but the sauna's flue
     const lim = Math.max(o.w, o.d) / 2 + (o.veranda || 0) + o.ueb + 1.2;
@@ -179,9 +184,9 @@ test('areas and beds: lying on the ground, their list, the practice of gardening
   for (const T of GBKAT.TYPEN.filter(T => T.fl)) {
     const B = GBBAU.build(T.id, {});
     assert.ok(B.facts.flaeche && B.facts.klein && !B.walks.length && (B.facts.linie ? B.cols.length === 1 : !B.cols.length && B.facts.first <= 1.4), T.id);
-    assert.equal(B.foot.bare, !['wiese', 'zaun', 'sichtschutz'].includes(T.id), T.id + ' lawn below');
+    assert.equal(B.foot.bare, !['rasen', 'wiese', 'zaun', 'sichtschutz'].includes(T.id), T.id + ' lawn below');
     if (T.id === 'teich') assert.ok(B.parts.filter(p => p.m === 'w_wasser').length === 3 && B.extra.teich > 2000, 'the pond: three discs of level water');
-    assert.ok(['wiese', 'teich', 'zaun', 'sichtschutz'].includes(T.id) || B.parts.some(p => p.t === 'plane' && p.cell <= 0.5), T.id + ' surface');
+    assert.ok(['rasen', 'wiese', 'teich', 'zaun', 'sichtschutz'].includes(T.id) || B.parts.some(p => p.t === 'plane' && p.cell <= 0.5), T.id + ' surface');
     assert.ok(GBLISTE.summe(B).alles > 0, T.id + ' cost');
   }
   // the same bed twice is the same bed (no random numbers), a larger one has more plants
@@ -253,7 +258,7 @@ test('hedges and fences: the neighbour law for hedges by their height, measured 
   // a wild hedge: taller, its shrubs counted; fences give a tip; all four stop the walker and lie on the ground
   const H = GBBAU.build('wildhecke', {}),
     Z = GBBAU.build('zaun', { w: 10 });
-  assert.ok(H.facts.linie && H.cols.length === 1 && H.list.find(e => /Wildsträucher/.test(e.bez)).m2 === 7);
+  assert.ok(H.facts.linie && H.cols.length === 1 && H.list.find(e => /Wildsträucher/.test(e.bez)).m2 === 8 && H.foot.straeucher.length === 8);
   assert.ok(Z.list.find(e => e.bez === 'Zaunpfosten').n === 7 && Z.foot.drape && GBLISTE.summe(Z).eigen < GBLISTE.summe(Z).alles);
   assert.deepEqual(GBREGELN.check([it(1, 'zaun', 0, 0), it(2, 'sichtschutz', 0, 5)], site, {}).map(w => [w.k, w.lvl]), [['zaun', 'tipp'], ['zaun', 'tipp']]);
   assert.ok(/Schnitthecke: 6,0 m lang, 1,60 m hoch/.test(GBLISTE.text([{ B: GBBAU.build('hecke', {}) }], { datum: 'x' })));

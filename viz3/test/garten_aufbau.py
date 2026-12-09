@@ -158,6 +158,13 @@ with lib.browser() as b:
         # ---- leaving the selection, the mode; removing the thing
         hb = E("GBAU.add('hochbeet', -3, -24, { az: 0 })")
         steps(4)
+        # garten-pflanzen (V20s): the bed's plants are pictures of the bed atlas – loaded once a planted thing stands
+        for _ in range(60):
+            if E("!window.GBKARTEN || GBKARTEN.bereit"):
+                break
+            steps(2)
+            time.sleep(0.25)
+        steps(4)
         E(f"GBAU.select({a}); GBAUFBAU.zeige({a}, 3)")
         steps(2)
         s1 = J(f"({STATE})({a})")

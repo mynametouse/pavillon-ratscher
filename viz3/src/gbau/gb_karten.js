@@ -304,7 +304,6 @@ export const GBKARTEN = (() => {
         roughness: 0.8,
         metalness: 0,
         envMapIntensity: 0.6,
-        side: THREE.DoubleSide,
       })
     );
     LAUB.name = 'hecke-laub';
@@ -414,8 +413,12 @@ export const GBKARTEN = (() => {
           e2 = [cs[2][0] - cs[0][0], cs[2][1] - cs[0][1], cs[2][2] - cs[0][2]],
           tn = kreuz(e1, e2),
           nT = T(n),
-          tri = tn[0] * nT[0] + tn[1] * nT[1] + tn[2] * nT[2] >= 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2],
+          vorn = tn[0] * nT[0] + tn[1] * nT[1] + tn[2] * nT[2] >= 0,
+          // both sides, each its own triangles with the same normal leaning out and up: a card seen from behind is lit like its
+          // front, never a dark sliver (a double-sided material would turn its normal round)
+          tri = [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2],
           N = T(norm([0, 1, 2].map(j => n[j] * 0.55 + nn[j] * 0.3 + (j === 2 ? 0.35 : 0))));
+        if (!vorn) tri.reverse();
         for (const i of tri) {
           pos.push(cs[i][0], cs[i][1], cs[i][2]);
           nor.push(N[0], N[1], N[2]);

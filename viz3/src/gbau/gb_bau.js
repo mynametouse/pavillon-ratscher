@@ -1757,7 +1757,12 @@ export const GBBAU = (() => {
         B.straeucher.push({ sp, x, y, h: hh, w: ww, rot: rnd(i, 65) });
       }
       K.col(-hw, hw, -hd * 0.6, hd * 0.6, 0, Math.min(1.6, o.h));
-      K.fl('Garten', 'Wildsträucher im Container (Hasel, Holunder, Hundsrose, Kornelkirsche, Aronia)', n, 'Stück');
+      K.fl(
+        'Garten',
+        'Wildsträucher im Container (Hasel, Holunder, Schlehe, Hundsrose, Kornelkirsche, Felsenbirne, Weißdorn)',
+        n,
+        'Stück'
+      );
       K.fl('Garten', 'Rindenmulch oder Häcksel, 5 cm', A);
     } else if (id === 'zaun' || id === 'sichtschutz') {
       // posts every 1.8 m, two rails; pales standing (the fence) or slats lying (the screen). Laid on the ground piece by piece.
