@@ -253,6 +253,47 @@ export const GBSTILE = (() => {
         : `<rect x="5" y="9.5" width="16" height="9.5" fill="${hex(m.wand)}" stroke="${hex(m.trim)}" stroke-width="1.1"/><rect x="11" y="12.5" width="4" height="6.5" fill="${hex(m.trim)}" opacity=".85"/>`;
     return `<svg class="gg-stile-sw" width="${w}" height="${h}" viewBox="0 0 26 20" aria-hidden="true"><g fill="${hex(m.deck)}">${roof}</g>${body}</svg>`;
   }
+  // ---------------- age: neu – vergraut – bemoost (Falko's proposal 5: „Alter einstellbar“) ----------------
+  // The option o.alter of houses and open buildings (gbau/gb_katalog.js keeps it); GB3D.mat gives an aged thing a twin of each material
+  // with the colour from alterFarbe – the same shader, made once per material and age (gbau/gb_3d.js, alt).
+  const ALTER = [
+    { id: 'neu', name: 'neu', text: 'Wie frisch gebaut.' },
+    {
+      id: 'grau',
+      name: 'vergraut',
+      text: 'Nach ein paar Jahren in Sonne und Regen: rohes Holz silbergrau, Farbe verblasst.',
+    },
+    { id: 'moos', name: 'bemoost', text: 'Lange feucht und im Schatten: das Holz dunkler, Moos auf dem Dach.' },
+  ];
+  // what ages: the boards outside, their trim, the frame's timber; the roofings (a green roof and glass stay as they are)
+  const HOLZ = new Set(['fassV', 'fassH', 'trim', 'holz']),
+    DACHE = new Set(['dach_schindel', 'dach_pappe', 'dach_blech', 'dach_well', 'dach_ziegel']),
+    METALL = new Set(['dach_blech', 'dach_well']),
+    // untreated or glazed wood turns silver; a paint only fades
+    ROH = new Set(['natur', 'honig', 'grau']);
+  const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const mal = (a, f) => [a[0] * f[0], a[1] * f[1], a[2] * f[2]];
+  // the aged colour of one material: c its colour (linear RGB, as three keeps it), key its key in GB3D, o the thing's options (farbe,
+  // alter), textured: the colour multiplies a picture (boards, tiles …) – a cool shift then greys the picture's warm wood.
+  // → [r, g, b] or null (this material does not age)
+  function alterFarbe(c, key, o, textured) {
+    const a = o && o.alter;
+    if ((a !== 'grau' && a !== 'moos') || !Array.isArray(c)) return null;
+    if (HOLZ.has(key)) {
+      const roh = key === 'holz' || (key !== 'trim' && ROH.has(o.farbe)),
+        g = mix(c, [lum(c), lum(c), lum(c)], roh ? 0.8 : 0.35);
+      let r = roh ? mal(g, textured ? [0.86, 0.98, 1.16] : [0.95, 1, 1.07]) : mal(g, [1.04, 1.04, 1.04]);
+      if (a === 'moos') r = mal(r, [0.72, 0.82, 0.62]);
+      return r;
+    }
+    if (DACHE.has(key)) {
+      if (a === 'grau') return METALL.has(key) ? null : mal(mix(c, [lum(c), lum(c), lum(c)], 0.3), [1.06, 1.06, 1.06]);
+      // moss: a darker green over the roofing (a dark plain felt gets its colour, a picture is tinted)
+      return textured ? mal(c, [0.62, 0.78, 0.46]) : mix(c, [0.05, 0.08, 0.02], 0.5);
+    }
+    return null;
+  }
   // „Varianten“: n versions of a planned thing for pictures – other styles in its own size first, then the catalogue's other sizes
   // (klein / mittel / groß …) each in another style; none as the thing is now, none twice. → [{ id, stil, gr, name, vals }], vals for
   // one GBAU.setze (one undo step).
@@ -309,6 +350,8 @@ export const GBSTILE = (() => {
     bild,
     passt,
     varianten,
+    ALTER,
+    alterFarbe,
     stil: id => BY.get(id) || null,
   };
 })();

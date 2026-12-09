@@ -12,7 +12,9 @@
 //   output pass (tone mapping, sRGB) into an 8-bit target that is read back into a JPEG. No new light, no shadow pass (the shadow maps
 //   are used as they are). A click on a picture applies that variant (one GBAU.setze). Geometries are freed after each picture, the
 //   targets when the pictures close, the thing is chosen otherwise or the mode ends.
-// Without the frame the same works through GGSTILE.anwenden(id, stil), .erkenne(id), .varianten(id), .bild(id, i), .waehle(id, i).
+// - „Alter“: neu – vergraut – bemoost, the option o.alter (one GBAU.setze); GB3D.mat gives the thing tinted twins of its materials.
+// Without the frame the same works through GGSTILE.anwenden(id, stil), .erkenne(id), .alter(id, a), .varianten(id), .bild(id, i),
+// .waehle(id, i).
 // Nothing runs before the mode starts: the module only registers its section.
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -302,6 +304,20 @@ export const GGSTILE = (() => {
     if (L.some(v => !VAR.bilder.has(keyOf(it, v)))) plane();
     return h;
   }
+  // ---------------------------------------------------------------- age ----------------------------------------------------------------
+  // neu – vergraut – bemoost: the option o.alter (gbau/gb_katalog.js); GB3D.mat tints the thing's materials, the pictures of the
+  // variants show it too. Only where the catalogue keeps the option (a type without it shows no row).
+  const altert = typ => GBKAT.opts(typ, { alter: 'grau' }).alter === 'grau';
+  function alter(id, a) {
+    const it = item(id);
+    if (!it || !altert(it.typ) || !GBSTILE.ALTER.some(e => e.id === a)) return false;
+    return setze(it, { alter: a });
+  }
+  function alterHtml(it) {
+    if (!altert(it.typ)) return '';
+    const al = GBKAT.opts(it.typ, it.o).alter || 'neu';
+    return `<div class="gb-row gg-stile-alter"><label>Alter</label><div class="gb-chips" role="group" aria-label="Alter">${GBSTILE.ALTER.map(e => `<button type="button" data-alter="${e.id}" aria-pressed="${al === e.id}" title="${esc(e.text)}">${esc(e.name)}</button>`).join('')}</div></div>`;
+  }
   function html(id) {
     const it = item(id),
       L = stile(it);
@@ -317,6 +333,7 @@ export const GGSTILE = (() => {
           `<button type="button" class="gg-stile-chip${st.id === S.id ? ' on' : ''}" data-stil="${S.id}" aria-pressed="${st.id === S.id}" title="${esc(S.text)}">${GBSTILE.bild(GBSTILE.muster(it, S), 30, 23)}<span>${esc(S.name)}</span></button>`
       ).join('') +
       '</div>' +
+      alterHtml(it) +
       (auf ? varHtml(it) : '')
     );
   }
@@ -331,6 +348,7 @@ export const GGSTILE = (() => {
         const b = t.closest('button');
         if (!b) return;
         if (b.dataset.stil) anwenden(s.id, b.dataset.stil);
+        else if (b.dataset.alter) alter(s.id, b.dataset.alter);
         else if ('stilVar' in b.dataset) {
           if (VAR.id === s.id) zu();
           else {
@@ -362,6 +380,7 @@ export const GGSTILE = (() => {
   return {
     anwenden,
     erkenne,
+    alter,
     html,
     stand: id => (item(id) ? stand(item(id)) : null),
     varianten,

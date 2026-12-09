@@ -21,6 +21,11 @@ einstellbar (neu – vergraut – bemoost)“. Auftrag: `docs/plans/auftraege/ga
   Vogelblick wählt). Ein Klick auf ein Bild übernimmt die Fassung – ein Schritt, Strg+Z nimmt ihn zurück; danach kommen die sechs
   Fassungen des neuen Stands. Ein zweiter Klick auf „Varianten“, eine andere Auswahl oder „Beenden“ schließen die Bilder.
 
+- **Alter** – die Reihe unter den Stilen: **neu – vergraut – bemoost**. „vergraut“: rohes und lasiertes Holz (Lärche natur, Honig,
+  Silbergrau, das Gebälk) wird silbergrau, Farbe verblasst nur; Schindeln, Pappe und Ziegel bleichen leicht aus, Blech bleibt.
+  „bemoost“: dazu dunkler und grünlicher, Moos auf dem Dach (auf schwarzer Pappe dunkelgrün). Ein Klick ist ein Schritt; Stil und
+  Alter sind unabhängig (ein Stil behält das Alter, das Alter den Stil), und die Bilder der Varianten zeigen das Alter mit.
+
 ## Die Stile (`viz3/src/gbau/gb_stile.js`, `GBSTILE`, rein)
 
 Jeder Stil ist eine Menge der Optionen, die der Katalog (`GBKAT`) für den Typ wirklich hat – nie ein Wert, den es dort nicht gibt.
@@ -87,18 +92,38 @@ neun Mal `GBKAT.opts` (unter 1 ms); keine Geometrie, kein Material, kein Shader.
   ~3 500 Dreiecke der Variante; **kein neues Shader-Programm** (182 → 182 schon beim ersten Satz); nach dem Schließen dieselbe Zahl an
   Geometrien und Texturen wie vorher. Auf einem Laptop mit Grafikkarte ist ein Bild ein paar Millisekunden – ein Bild je Frame.
 
+### Wie das Alter gezeichnet wird
+
+- Das Alter ist eine Option des Katalogs: `o.alter` = `'neu' | 'grau' | 'moos'` (nur Häuser und offene Bauten; Vorgabe `'neu'`, wird
+  nicht gespeichert). Damit geht es mit `GBAU.setze` (ein Schritt), wird mit dem Bau gespeichert, kopiert und in Entwürfen geführt,
+  und `GB3D` baut den Bau beim Wechsel neu (sein Schlüssel enthält die Optionen).
+- `GB3D.mat(key, o)` gibt einem gealterten Bau den **Zwilling** des Materials: ein Klon, der seinen Shader behält
+  (`onBeforeCompile` und dessen Cache-Schlüssel mitgenommen – three findet das Programm, das es gibt), mit der Farbe aus
+  `GBSTILE.alterFarbe` (rein, getestet). Ein Zwilling je Material, Farbe und Alter, für alle Bauten geteilt – kein Material je Bau,
+  keine Arbeit je Frame, **kein neues Shader-Programm** (im Test gezählt). Glas, Gründach und Blech (beim Vergrauen) bleiben, wie sie
+  sind. Türblätter (`makeDoors`), „Aufbau zeigen“ (`GGAUFBAU`) und die Bilder der Varianten nehmen dieselben Zwillinge.
+- Die Farbe ist ein Multiplikator auf dem Foto der Bretter: ein kühler Schub nimmt dem warmen Holzfoto die Farbe, so wird Lärche
+  silbergrau; Moos: × (0,72 · 0,82 · 0,62) auf das Holz, auf Dächern × (0,62 · 0,78 · 0,46) bzw. dunkelgrün auf schwarzer Pappe.
+
 ## Für den Lead
 
 1. **Zeilen** (Union-Merge, nur angehängt): `viz3/src/modules.txt` – Block `# feat/garten-stile` nach `gg/gg_ansicht.js` (vor dem
    Rahmen): `gbau/gb_stile.js`, `gg/gg_stile.js`. `viz3/shell/parts.txt` – `css/gg_stile.css` nach `css/gartenbau.css`.
 2. **Neue `window`-Namen:** `GBSTILE`, `GGSTILE`. Kein Speicher-Schlüssel (die Stile stehen in den Optionen jedes Baus, also in
-   `pav-gbau-v1`). `GGSTILE`: `anwenden(id, stil)`, `erkenne(id)`, `stand(id)`, `varianten(id)`, `bild(id, i)` (ein Bild als
+   `pav-gbau-v1`). `GGSTILE`: `anwenden(id, stil)`, `erkenne(id)`, `alter(id, a)`, `stand(id)`, `varianten(id)`, `bild(id, i)` (ein Bild als
    JPEG-Adresse), `waehle(id, i)`, `zu()`, `S` (Kosten), `offen`, `fertig`.
 3. **Platz des Abschnitts – erledigt vom Lead (9.12. nachts):** der Abschnitt „bau“ des Rahmens ist jetzt Kopf, Fakten und Aktionen
    (order 10) und „bau-rest“ (order 14: Größe, Drehen, dann das Aussehen, „Mehr einstellen“, Kosten, Berater); wo
    `GBSTILE.fuer(typ)` Stile hat, stehen Dach, Fassade und Farbe unter „Mehr einstellen“. „Stil“ bleibt bei order 12 – also direkt
    unter dem Kopf. `garten_rahmen.py` öffnet „Mehr einstellen“ vor dem Klick auf Farbe und Dach; `garten_stile.py` auch.
-4. **Wünsche an den Katalog** (nicht nötig, nur schöner): eine Deckung „Schiefer“ (Thüringer Schiefer, dunkel blaugrau) – heute nimmt
+4. **Kleine markierte Änderungen in gemeinsamen Dateien (Stufe 3, Alter)** – nur angefügt, mit `// garten-stile`:
+   - `viz3/src/gbau/gb_katalog.js`: in `H()` die Vorgabe `alter: 'neu'`; in `opts()` nach der Zeile `innen`:
+     `if ((T.kind === 'haus' || T.kind === 'offen') && ['neu', 'grau', 'moos'].includes(o.alter)) r.alter = o.alter;`
+   - `viz3/src/gbau/gb_3d.js`: am Anfang von `mat()` zwei Zeilen (gealtert → `alt(key, mat(key, { …o, alter: 'neu' }), o)`), dazu die
+     neue Funktion `alt()` direkt nach `mat()` (Zwilling mit dem Shader des Originals, Farbe aus `window.GBSTILE.alterFarbe`).
+   Wenn ein Zusammenführen dort kollidiert: diese vier Stellen von Hand übernehmen (sie hängen von nichts anderem ab). Ohne sie
+   zeigt der Abschnitt keine Reihe „Alter“ (er fragt `GBKAT.opts(typ, { alter: 'grau' })`) – Stile und Varianten gehen trotzdem.
+5. **Wünsche an den Katalog** (nicht nötig, nur schöner): eine Deckung „Schiefer“ (Thüringer Schiefer, dunkel blaugrau) – heute nimmt
    „Schiefer und Holz“ das graue Stehfalzblech; eine Farbe „Nussbraun“ für die Waldhütte (heute verwittertes Silbergrau);
    Holzschindeln für „Lärche natur“ auf steilen Dächern (heute grüne Bitumenschindeln); Fensterläden für „Bauerngarten“.
    „Landhaus ocker“ bringt auf steilen Dächern Ziegel – der Berater gibt dazu seinen Hinweis (schweres Dach), keine Warnung.
@@ -112,4 +137,4 @@ neun Mal `GBKAT.opts` (unter 1 ms); keine Geometrie, kein Material, kein Shader.
 
 - Stufe 1 (Stile mit Kacheln in den Eigenschaften, ein Schritt im Verlauf): fertig.
 - Stufe 2 (Varianten als Bilder, in der Seite gerechnet): fertig.
-- Stufe 3 (Alter): in Arbeit.
+- Stufe 3 (Alter: neu – vergraut – bemoost, im Garten und in den Bildern): fertig.

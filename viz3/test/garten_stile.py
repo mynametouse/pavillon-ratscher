@@ -5,7 +5,8 @@
 # is „eigener Stil“ with no chip on; a click on the style the thing has makes no step; a glass house gets only frame colours; a small thing
 # has no section; GGSTILE without the frame; „Varianten“: six pictures of 300 × 180 rendered in the page (not empty, scrolled into view),
 # a click on one applies it in one step, the pictures of the new state, no new shader program, closed again nothing left behind (geometries,
-# textures), Strg+Z. Pictures in out/garten_stile/ (3D *.jpg, the six variants v0…v5.jpg, the page *.png – optional).
+# textures), Strg+Z; age neu – vergraut – bemoost: one step each, tinted twins of the thing's materials and door leaf, no new shader program,
+# the variants keep the age, Strg+Z back to new. Pictures in out/garten_stile/ (3D *.jpg, the variants v0…v5.jpg, the page *.png – optional).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9082 --serve garten_stile
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -60,6 +61,7 @@ with lib.browser() as b:
     UI = f"""(() => {{ const s = document.querySelector('{SEC}'); if (!s) return null;
       return {{ chips: [...s.querySelectorAll('[data-stil]')].map(b => b.dataset.stil), on: [...s.querySelectorAll('[data-stil].on')].map(b => b.dataset.stil),
         pressed: [...s.querySelectorAll('[data-stil][aria-pressed=true]')].map(b => b.dataset.stil), was: (s.querySelector('.gg-stile-was') || {{}}).textContent,
+        alter: [...s.querySelectorAll('[data-alter]')].map(b => b.dataset.alter), alterOn: [...s.querySelectorAll('[data-alter][aria-pressed=true]')].map(b => b.dataset.alter),
         svg: s.querySelectorAll('[data-stil] svg').length, order: [...document.querySelectorAll('#ggeig section.gg-teil')].map(q => q.dataset.teil) }}; }})()"""
     opts = lambda i: J(f"GBKAT.opts(GBAU.state.items.find(q => q.id === {i}).typ, GBAU.state.items.find(q => q.id === {i}).o)")
 
@@ -225,6 +227,53 @@ with lib.browser() as b:
         url = E(f"GGSTILE.bild({a}, 1)")
         ck('without the frame: GGSTILE.bild renders one picture', url.startswith('data:image/jpeg') and len(url) > 3000, f'{len(url)}')
         E(f"GGSTILE.zu()")
+
+        # ---- age: neu – vergraut – bemoost (the thing's materials get tinted twins with the same shader)
+        AGE = f"""(() => {{ const L = GB3D.LIVE.get({a}); if (!L) return null; const ms = L.group.children.filter(c => c.isMesh).map(c => c.material), old = m => /:(grau|moos)$/.test(m.name || '');
+          let dl = 0; for (const k of L.doors) if (DOORS[k]) DOORS[k].group.traverse(c => {{ if (c.isMesh && c.material && old(c.material)) dl++; }});
+          const f = ms.find(m => /^boards/.test(m.name || ''));
+          return {{ n: ms.length, alt: ms.filter(old).length, names: [...new Set(ms.map(m => m.name))], doors: dl, wand: f ? [f.color.r, f.color.g, f.color.b].map(v => +v.toFixed(3)) : null }}; }})()"""
+        E(f"GG.waehle('bau', {a})")
+        settle(2)
+        u = J(UI)
+        g0 = J(AGE)
+        ck('the row „Alter“ under the styles: neu, vergraut, bemoost – neu on, nothing tinted', u['alter'] == ['neu', 'grau', 'moos'] and u['alterOn'] == ['neu'] and g0['alt'] == 0, json.dumps([u['alter'], u['alterOn'], g0]))
+        pa = E("(GAME.R.info.programs || []).length")
+        n2 = E("__st")
+        click(f'{SEC} [data-alter=grau]')
+        settle(3)
+        g1 = J(AGE)
+        u = J(UI)
+        look(a)
+        lib.shot(pg, OUT, 'a5_vergraut')
+        ck('„vergraut“ clicked: o.alter grau in one step, the boards, trim, timber and roof in tinted twins, the door leaf too; the style stays',
+           J(f"GBAU.state.items.find(q => q.id === {a}).o.alter") == 'grau' and E("__st") - n2 == 1 and g1['alt'] >= 2 and g1['doors'] >= 1 and u['alterOn'] == ['grau'] and u['was'] == 'Waldhütte',
+           json.dumps(g1) + ' ' + json.dumps(u['alterOn']))
+        click(f'{SEC} [data-alter=moos]')
+        settle(3)
+        g2 = J(AGE)
+        look(a)
+        lib.shot(pg, OUT, 'a6_bemoost')
+        pb = E("(GAME.R.info.programs || []).length")
+        lw = lambda c: 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+        ck('„bemoost“: darker and greener boards than vergraut; no new shader program for the aged looks',
+           g2['alt'] >= 2 and g1['wand'] and g2['wand'] and lw(g2['wand']) < lw(g1['wand']) and g2['wand'][1] / g2['wand'][0] > g1['wand'][1] / g1['wand'][0] and pb == pa,
+           f"{g1['wand']} → {g2['wand']} programs {pa} → {pb}")
+        click(f'{SEC} [data-stil-var]')
+        pg.wait_for_function("GGSTILE.fertig", timeout=300000, polling=500)
+        im = J(f"[...document.querySelectorAll('{SEC} .gg-stile-v img')].map(i => i.src)")
+        if im:
+            open(os.path.join(OUT, 'v_bemoost.jpg'), 'wb').write(base64.b64decode(im[0].split(',', 1)[1]))
+        ck('the variants of a mossy thing are mossy too (they keep its age)', all('alter' not in v['vals'] for v in J(f"GGSTILE.varianten({a})")) and len(im) == 6, f'{len(im)}')
+        click(f'{SEC} [data-stil-var]')
+        pg.keyboard.press('Control+z')
+        settle(2)
+        pg.keyboard.press('Control+z')
+        settle(3)
+        g3 = J(AGE)
+        ck('Strg+Z twice: new again, the materials of the catalogue', J(f"GBAU.state.items.find(q => q.id === {a}).o.alter") is None and g3['alt'] == 0 and g3['doors'] == 0 and J(UI)['alterOn'] == ['neu'], json.dumps(g3))
+        r = J(f"[GGSTILE.alter({a}, 'moos'), GGSTILE.alter({a}, 'moos'), GGSTILE.alter({h}, 'grau'), GGSTILE.alter({a}, 'alt')]")
+        ck('GGSTILE.alter without the frame: sets, nothing twice, not for a raised bed or an unknown age', r == [True, False, False, False], json.dumps(r))
         ck('clicks went to the controls themselves (nothing lay over them)', not MISS, ' | '.join(MISS[:3]))
         ck.errors(errs)
         gl = lib.check_gl(pg)
