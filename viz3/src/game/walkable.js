@@ -126,9 +126,12 @@ function applyVisibility() {
   });
 }
 export function setPhase(n) {
+  const was = window.PHASE;
   PHASE = Math.max(0, Math.min(LATE.PHASES.length - 1, n | 0));
   window.PHASE = PHASE;
   applyVisibility();
+  // (Garten gestalten: the advisers check against what the phase shows – gplan/gplan.js site())
+  if (was !== PHASE) KERN.emit('phase', { ph: PHASE, was });
   SV.on.value = PHASE >= PHN.egOSB ? 1 : 0;
   SV.floor.value = PHASE >= PHN.windows ? (window.SVMAN?.floor ?? 0.15) : 0.55;
   if (window.giApply) giApply();

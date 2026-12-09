@@ -1,0 +1,650 @@
+{
+ "mm": {
+  "carved_wooden_plate": {
+   "file": "carved_wooden_plate.glb.json",
+   "bbox": [
+    0.272,
+    0.038,
+    0.269
+   ],
+   "bmin": [
+    -0.137,
+    -0.002,
+    -0.142
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "dustpan": {
+   "file": "dustpan.glb.json",
+   "bbox": [
+    0.332,
+    0.1,
+    0.368
+   ],
+   "bmin": [
+    -0.166,
+    -0.001,
+    -0.192
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "folding_wooden_stool": {
+   "file": "folding_wooden_stool.glb.json",
+   "bbox": [
+    0.528,
+    0.442,
+    0.547
+   ],
+   "bmin": [
+    -0.263,
+    0,
+    -0.272
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "garden_gnome": {
+   "file": "garden_gnome.glb.json",
+   "bbox": [
+    0.257,
+    0.599,
+    0.21
+   ],
+   "bmin": [
+    -0.144,
+    0,
+    -0.098
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "hanging_industrial_lamp": {
+   "file": "hanging_industrial_lamp.glb.json",
+   "bbox": [
+    0.55,
+    1.355,
+    0.55
+   ],
+   "bmin": [
+    -0.275,
+    -1.34,
+    -0.275
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "hanging_picture_frame_02": {
+   "file": "hanging_picture_frame_02.glb.json",
+   "bbox": [
+    0.752,
+    0.5,
+    0.033
+   ],
+   "bmin": [
+    -0.376,
+    -0.279,
+    0.002
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "jug_01": {
+   "file": "jug_01.glb.json",
+   "bbox": [
+    0.275,
+    0.211,
+    0.168
+   ],
+   "bmin": [
+    -0.152,
+    0,
+    -0.084
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "Lantern_01": {
+   "file": "Lantern_01.glb.json",
+   "bbox": [
+    0.122,
+    0.294,
+    0.096
+   ],
+   "bmin": [
+    -0.061,
+    0,
+    -0.048
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "metal_jug": {
+   "file": "metal_jug.glb.json",
+   "bbox": [
+    0.197,
+    0.288,
+    0.195
+   ],
+   "bmin": [
+    -0.098,
+    0,
+    -0.098
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "metal_toolbox": {
+   "file": "metal_toolbox.glb.json",
+   "bbox": [
+    0.4,
+    0.305,
+    0.271
+   ],
+   "bmin": [
+    -0.2,
+    0,
+    -0.157
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "modern_ceiling_lamp_01": {
+   "file": "modern_ceiling_lamp_01.glb.json",
+   "bbox": [
+    0.432,
+    0.952,
+    0.432
+   ],
+   "bmin": [
+    -0.216,
+    0.221,
+    -0.214
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "painted_wooden_cabinet": {
+   "file": "painted_wooden_cabinet.glb.json",
+   "bbox": [
+    1.195,
+    1.182,
+    0.617
+   ],
+   "bmin": [
+    -0.595,
+    0,
+    -0.282
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "painted_wooden_chair_02": {
+   "file": "painted_wooden_chair_02.glb.json",
+   "bbox": [
+    0.639,
+    1.264,
+    0.662
+   ],
+   "bmin": [
+    -0.335,
+    0,
+    -0.363
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "painted_wooden_nightstand": {
+   "file": "painted_wooden_nightstand.glb.json",
+   "bbox": [
+    0.505,
+    0.616,
+    0.509
+   ],
+   "bmin": [
+    -0.253,
+    0,
+    -0.249
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "painted_wooden_shelves": {
+   "file": "painted_wooden_shelves.glb.json",
+   "bbox": [
+    0.511,
+    1.125,
+    0.367
+   ],
+   "bmin": [
+    -0.256,
+    -0.001,
+    0
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "painted_wooden_stool": {
+   "file": "painted_wooden_stool.glb.json",
+   "bbox": [
+    0.385,
+    0.579,
+    0.406
+   ],
+   "bmin": [
+    -0.187,
+    -0.001,
+    -0.19
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "planter_box_01": {
+   "file": "planter_box_01.glb.json",
+   "bbox": [
+    0.913,
+    0.425,
+    0.414
+   ],
+   "bmin": [
+    -0.457,
+    0,
+    -0.207
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "planter_box_03": {
+   "file": "planter_box_03.glb.json",
+   "bbox": [
+    0.914,
+    0.855,
+    0.656
+   ],
+   "bmin": [
+    -0.457,
+    0,
+    -0.329
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "planter_pot_clay": {
+   "file": "planter_pot_clay.glb.json",
+   "bbox": [
+    0.266,
+    0.222,
+    0.263
+   ],
+   "bmin": [
+    -0.134,
+    0,
+    -0.12
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "plastic_monobloc_chair_01": {
+   "file": "plastic_monobloc_chair_01.glb.json",
+   "bbox": [
+    0.642,
+    0.88,
+    0.628
+   ],
+   "bmin": [
+    -0.321,
+    0,
+    -0.336
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "pot_enamel_01": {
+   "file": "pot_enamel_01.glb.json",
+   "bbox": [
+    0.263,
+    0.178,
+    0.18
+   ],
+   "bmin": [
+    -0.131,
+    0,
+    -0.09
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "Rockingchair_01": {
+   "file": "Rockingchair_01.glb.json",
+   "bbox": [
+    0.708,
+    0.995,
+    0.834
+   ],
+   "bmin": [
+    -0.354,
+    0.102,
+    -0.354
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "round_wooden_table_02": {
+   "file": "round_wooden_table_02.glb.json",
+   "bbox": [
+    0.796,
+    0.746,
+    0.796
+   ],
+   "bmin": [
+    -0.398,
+    0,
+    -0.398
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "small_wooden_table_01": {
+   "file": "small_wooden_table_01.glb.json",
+   "bbox": [
+    0.916,
+    0.533,
+    0.44
+   ],
+   "bmin": [
+    -0.458,
+    0,
+    -0.22
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "steel_frame_shelves_01": {
+   "file": "steel_frame_shelves_01.glb.json",
+   "bbox": [
+    10.973,
+    21.405,
+    5.02
+   ],
+   "bmin": [
+    -5.486,
+    -0.011,
+    -2.51
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "tea_set_01": {
+   "file": "tea_set_01.glb.json",
+   "bbox": [
+    0.918,
+    0.165,
+    0.484
+   ],
+   "bmin": [
+    -0.44,
+    -0.001,
+    -0.284
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "throw_pillows_01": {
+   "file": "throw_pillows_01.glb.json",
+   "bbox": [
+    0.94,
+    0.45,
+    0.452
+   ],
+   "bmin": [
+    -0.464,
+    -0.002,
+    -0.176
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "vintage_day_bed": {
+   "file": "vintage_day_bed.glb.json",
+   "bbox": [
+    1.973,
+    1.127,
+    0.855
+   ],
+   "bmin": [
+    -0.986,
+    0,
+    -0.469
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "vintage_electric_kettle": {
+   "file": "vintage_electric_kettle.glb.json",
+   "bbox": [
+    0.321,
+    0.304,
+    0.248
+   ],
+   "bmin": [
+    -0.165,
+    0,
+    -0.124
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "vintage_oil_lamp": {
+   "file": "vintage_oil_lamp.glb.json",
+   "bbox": [
+    0.22,
+    0.802,
+    0.22
+   ],
+   "bmin": [
+    -0.11,
+    0,
+    -0.11
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "watering_can_metal_01": {
+   "file": "watering_can_metal_01.glb.json",
+   "bbox": [
+    0.191,
+    0.197,
+    0.452
+   ],
+   "bmin": [
+    -0.095,
+    -0.001,
+    -0.175
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "wine_barrel_01": {
+   "file": "wine_barrel_01.glb.json",
+   "bbox": [
+    0.742,
+    0.871,
+    0.756
+   ],
+   "bmin": [
+    -0.371,
+    0.001,
+    -0.371
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "wooden_broom": {
+   "file": "wooden_broom.glb.json",
+   "bbox": [
+    0.49,
+    1.453,
+    0.113
+   ],
+   "bmin": [
+    -0.245,
+    -0.122,
+    -0.056
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "wooden_bucket_01": {
+   "file": "wooden_bucket_01.glb.json",
+   "bbox": [
+    0.367,
+    0.55,
+    0.342
+   ],
+   "bmin": [
+    -0.184,
+    0,
+    -0.17
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "wooden_bucket_02": {
+   "file": "wooden_bucket_02.glb.json",
+   "bbox": [
+    0.615,
+    0.35,
+    0.616
+   ],
+   "bmin": [
+    -0.308,
+    0,
+    -0.309
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "wooden_candlestick": {
+   "file": "wooden_candlestick.glb.json",
+   "bbox": [
+    0.097,
+    0.22,
+    0.099
+   ],
+   "bmin": [
+    -0.049,
+    0,
+    -0.049
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "wooden_crate_01": {
+   "file": "wooden_crate_01.glb.json",
+   "bbox": [
+    0.825,
+    0.35,
+    0.409
+   ],
+   "bmin": [
+    -0.413,
+    -0.008,
+    -0.196
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "wooden_cutting_board": {
+   "file": "wooden_cutting_board.glb.json",
+   "bbox": [
+    0.45,
+    0.041,
+    0.247
+   ],
+   "bmin": [
+    -0.224,
+    0,
+    -0.123
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "wooden_display_shelves_01": {
+   "file": "wooden_display_shelves_01.glb.json",
+   "bbox": [
+    0.371,
+    1.556,
+    1.078
+   ],
+   "bmin": [
+    -0.186,
+    0,
+    -0.539
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "wooden_ladder": {
+   "file": "wooden_ladder.glb.json",
+   "bbox": [
+    0.959,
+    1.335,
+    0.5
+   ],
+   "bmin": [
+    -0.485,
+    0,
+    -0.25
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "wooden_picnic_table": {
+   "file": "wooden_picnic_table.glb.json",
+   "bbox": [
+    2.241,
+    0.746,
+    3.022
+   ],
+   "bmin": [
+    -1.121,
+    0,
+    -1.502
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "wooden_table_02": {
+   "file": "wooden_table_02.glb.json",
+   "bbox": [
+    1.134,
+    0.8,
+    0.706
+   ],
+   "bmin": [
+    -0.567,
+    0,
+    -0.353
+   ],
+   "front": 0,
+   "nodes": []
+  },
+  "WoodenTable_02": {
+   "file": "WoodenTable_02.glb.json",
+   "bbox": [
+    0.301,
+    0.418,
+    0.301
+   ],
+   "bmin": [
+    -0.15,
+    0,
+    -0.15
+   ],
+   "front": 0,
+   "nodes": []
+  }
+ },
+ "credits_add": "<li>Garten gestalten – Möbel und Kleinteile der Bibliothek (43 Modelle: Stühle, Tische, Lampen, Geschirr, Eimer, Gartengerät, Regale, Töpfe): Poly Haven, CC0 – Modelle von Balen, Jurita Burger, Ulan Cabanilla, Fran Calvente, Jorge Camacho, Rico Cilliers, James Ray Cock, Josh Dean, SV Garip, Serhii Khromov, Bhargav Kubal, Amal Kumar, Anzor Lezhava, Rajil Jose Macatangay, Jan Martens, Monsta3D, Charles Nderitu, Mateusz Sadek, Kirill Sannikov, Kuutti Siitonen, Miroslav Turura, Aron Łyczek</li>"
+}
