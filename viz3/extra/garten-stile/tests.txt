@@ -1,0 +1,3 @@
+# feat/garten-stile: named styles of a planned thing in the properties – nine styles, one click one undo step, „eigener Stil“, glass houses,
+# Strg+Z/Strg+Y with the keys (viz3/test/garten_stile.py); the styles without a browser: viz3/test/unit/garten_stile.test.mjs (in tools/check.sh)
+garten_stile
