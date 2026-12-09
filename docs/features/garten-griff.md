@@ -205,6 +205,11 @@ oben gerückt (nicht erneut im Bild geprüft).
 
 ### Haken in gemeinsamen Dateien (alles, was dieser Zweig außerhalb seiner Dateien ändert)
 
+Seit 9.12. stehen im Zweig selbst (auf Bitte des Leads, alle mit `garten-griff` markiert): die Zeile in `core/save.js`, der Einzeiler in
+`gg/gg_rahmen.js` `hierSetzen()` und die Anpassung von `viz3/test/garten_rahmen.py` (beides unten als Diff beschrieben); dazu für einen
+Lauf die Zeile `garten_rahmen` in `viz3/extra/garten-griff/tests.txt` (beim Zusammenführen weglassen – das Thema `garten-rahmen` hat
+den Test selbst).
+
 **1. `viz3/src/gbau/gb_3d.js`** – drei vorhandene Funktionen zusätzlich herausgegeben, keine neue Zeile Logik (die Vorschau nimmt die
 Geometrie aus demselben Vorrat wie ein stehendes Teil; wird gleich danach gesetzt, baut `GB3D` nichts neu). Stand nach dem Merge von
 `kern/garten` (V20m), hinter den Zeilen von `aufbau` und `ansicht`:
@@ -261,20 +266,20 @@ function moveTo(i, x, y) {
 }
 ```
 
-### Speicher-Schlüssel (Zeile für `core/save.js`, bei den Garten-Schlüsseln)
+### Speicher-Schlüssel (Zeile in `core/save.js`, bei den Garten-Schlüsseln – im Zweig eingetragen)
 
 ```js
   K('pav-gg-schnell-v1', 'Garten gestalten: Schnellleiste', 'json', null, v => v === null || (!!v && v.v === 1 && Array.isArray(v.l) && v.l.length <= 8)); // feat/garten-griff (gg/gg_schnell.js): { v: 1, l: [{ a: 'bau' | 'pflanze', i: id, t }] }
 ```
 
-Bis die Zeile da ist, meldet `gg_schnell.js` den Schlüssel selbst bei `SAVE` an (nur wenn `SAVE.keys()` ihn noch nicht kennt; die
+Fehlt die Zeile (ein Stand ohne sie), meldet `gg_schnell.js` den Schlüssel selbst bei `SAVE` an (nur wenn `SAVE.keys()` ihn noch nicht kennt; die
 genaue Prüfung ist `GGGRIFFREIN.schnellOk`).
 
 ### Mit dem Rahmen `GG` – was sich für `feat/garten-rahmen` ändert
 
 - **`gg:hier` wird abgemeldet** (`KERN.unact('gg:hier')` in der `GGQ`-Anmeldung), an seiner Stelle steht `gg:griff` (Prio 40 solange
   etwas armiert ist, sonst 2): „<Name> hier setzen“ setzt dort, wo die Vorschau steht; „<Name> anfassen“ nimmt Geplantes auf.
-  Vorschlag für `gg_rahmen.js`, damit auch ein anderer Aufrufer von `GG.hierSetzen()` an der Vorschau setzt:
+  In `gg_rahmen.js` (im Zweig eingetragen), damit auch ein anderer Aufrufer von `GG.hierSetzen()` an der Vorschau setzt:
   ```js
   function hierSetzen() {
     if (window.GGGRIFF && window.GGGRIFF.an && P.mode === 'walk') return !!window.GGGRIFF.setze(); // garten-griff: where the preview stands
@@ -282,7 +287,8 @@ genaue Prüfung ist `GGGRIFFREIN.schnellOk`).
   ```
 - **Die Hinweiszeile zu Fuß** kommt von hier (`GG.hinweis(text)`), daher ohne den Knopf `[data-hier]`.
 - **`window.GGGRIFF` ist definiert**: eine Karte bleibt im Vogelblick (Setzen dort ist getestet, siehe „Getestet“).
-- **`viz3/test/garten_rahmen.py` muss danach zwei Stellen ändern** (sonst rot nach dem Zusammenführen; Zeilen wie auf `src` V20l):
+- **`viz3/test/garten_rahmen.py` ändert sich an drei Stellen** (im Zweig eingetragen; Zeilen wie auf `src` V20l – dazu wartet der
+  Test vor dem E, bis ein Kameraflug von `ansicht` zu Ende ist, und legt nach den Spieltasten `1`/`5` das damit Armierte weg):
   ```diff
   @@ -77,2 +77,2 @@
            ck('a click on a card arms it; the hint names it; from the Vogelblick the plan comes by itself',

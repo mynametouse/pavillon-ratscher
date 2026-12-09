@@ -1114,6 +1114,12 @@ export const GGGRIFF = (() => {
     else if (P.mode === 'orbit' && S.zug && S.zug.bewegt) h = `loslassen setzt ab · ${K('Esc')} zurück`;
     else if (P.mode === 'orbit' && gewaehlt())
       h = `<b>Ziehen</b> verschiebt · der <b>Ring</b> dreht · ${K('Entf')} löscht · Klick daneben hebt die Auswahl auf`;
+    // the line names what is in hand first (as the frame's own line does)
+    if (h && a) {
+      const g = rahmen(),
+        nm = S.hand ? S.hand.name : (g && g.armName && g.armName()) || GGGEIST.S.name || '';
+      if (nm) h = `<b>${nm.replace(/[<>&]/g, '')}</b> · ` + h;
+    }
     if (h === (S.hin || '')) return;
     S.hin = h;
     const g = rahmen();
@@ -1250,6 +1256,13 @@ export const GGGRIFF = (() => {
   const folge = () => (GBAU.on || rahmen() ? an() : aus());
   KERN.on('gbau:modus', folge);
   KERN.on('gg:modus', folge);
+  // the frame let go of what was armed (Esc, a card again): the line follows at once, not only with the next frame's tick
+  KERN.on('gg:arm', () => {
+    if (!S.an) return;
+    try {
+      hinweis(P.mode === 'walk' || P.mode === 'orbit' ? armiert() : null);
+    } catch (e) {}
+  });
   whenLoaded(folge);
   // the frame hands its keys over: Q ends, R turns what is armed (the frame's own R turns what is chosen)
   (window.GGQ = window.GGQ || []).push(GG => {
