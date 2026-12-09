@@ -49,6 +49,15 @@ with lib.browser() as b:
             except Exception as e:
                 print('note no picture', name, repr(e)[:120], flush=True)
 
+    def chip(soll):
+        """the frame draws its row of tools again in an animation frame of its own (GG.neu): wait until the chip says it, polled by time
+        (on Actions the page sometimes paints late; never longer than 20 s)"""
+        try:
+            pg.wait_for_function(f"(() => {{ const b = document.querySelector('#ggwerk [data-w=zonen]'); return !!b && b.getAttribute('aria-pressed') === '{soll}'; }})()",
+                                 timeout=20000, polling=200)
+        except Exception as e:
+            print('note chip not redrawn', soll, repr(e)[:120], flush=True)
+
     def box(sel):
         return J(f"(() => {{ const e = document.querySelector('{sel}'); if (!e || e.hidden || getComputedStyle(e).display === 'none') return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }})()")
 
@@ -111,11 +120,13 @@ with lib.browser() as b:
 
         # ---- the switch in the row of tools: off – nothing for the thing merely chosen; on again
         E("document.querySelector('#ggwerk [data-w=zonen]').click()"); settle()
+        chip('false')
         z = Z()
         pr = E("document.querySelector('#ggwerk [data-w=zonen]').getAttribute('aria-pressed')")
         ck('a click on the switch: off – the field of the chosen thing goes; the chip says so; remembered',
            not z['an'] and not z['sichtbar'] and pr == 'false' and json.loads(E("localStorage.getItem('pav-gg-zonen-v1')")) == {'v': 1, 'an': False}, json.dumps([z['an'], pr]))
         E("document.querySelector('#ggwerk [data-w=zonen]').click()"); settle()
+        chip('true')
         fertig()
         ck('… and on again', Z()['an'] and Z()['sichtbar'] and E("document.querySelector('#ggwerk [data-w=zonen]').getAttribute('aria-pressed')") == 'true')
 

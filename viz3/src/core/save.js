@@ -255,6 +255,14 @@ window.SAVE = SAVE;
     null,
     v => v === null || (obj(v) && v.v === 1)
   ); // feat/cockpit (vehicles/cockpit_set.js)
+  // garten-zonen: the switch „Platz-Finder“ (gg/gg_zonen.js; the module registers the same key itself)
+  K(
+    'pav-gg-zonen-v1',
+    'Platz-Finder: Schalter',
+    'json',
+    null,
+    v => v === null || (obj(v) && v.v === 1 && typeof v.an === 'boolean')
+  ); // garten-zonen
   for (const h of [
     'pav-v14',
     'pav-v15',

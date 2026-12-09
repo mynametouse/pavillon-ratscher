@@ -4,7 +4,7 @@ Falko, 3.12.2026 (Plan „Garten gestalten“, Vorschlag 6): „Platz-Finder: be
 Hinweis, rot nicht erlaubt (3 m zur Grenze, Bach, Bestand, Wege), gerechnet aus den Regeln des Beraters.“ Auftrag:
 `docs/plans/auftraege/garten-zonen.md`, gemeinsamer Teil `garten-gemeinsam.md`. Hilfs-Agent `zonen` des Straßen-Chats.
 
-## Stand (3.12.2026, 17:40 – Feierabend)
+## Stand (9.12.2026, 01:50)
 
 | Stufe | Inhalt | Stand |
 |---|---|---|
@@ -12,17 +12,12 @@ Hinweis, rot nicht erlaubt (3 m zur Grenze, Bach, Bestand, Wege), gerechnet aus 
 | 2 | das Netz auf dem Gelände (Vogelblick, zu Fuß) | **fertig**: auf Actions geprüft (Netz da, folgt dem Boden, weg nach Ausblenden, kein neuer Shader beim zweiten Mal) |
 | 3 | folgt dem Modus, Schalter, Legende, Grund am Zeiger | **fertig gebaut**; im Rahmen `garten_zonen_gg` 10/10 grün (Lauf 47135755040); alte Bedienung `garten_zonen` 24/25 – die eine Prüfung (Grund am Zeiger) scheiterte am Test, nicht am Modul (siehe unten), behoben in 3915dcda9 |
 
-**Halb fertig:** Lauf 47138961098 (3915dcda9: Legende im Rahmen unten rechts, Test misst nach dem Rahmen des Plans): `garten_zonen`
-**25/25 grün**, `garten_zonen_gg` 9/10 – nach dem Klick auf den Schalter war das Feld aus und gemerkt, der Chip in `#ggwerk` zeigte aber
-noch `aria-pressed="true"` (im Lauf davor stimmte es; vermutlich zeichnet der Rahmen die Reihe erst im nächsten Animationsbild – im
-Test länger warten oder `GG.neu()` abwarten, ansehen). Danach hineingeführt und nur mit `tools/check.sh` geprüft (grün, 494 Einheitentests):
-`origin/kern/garten` (V20m-Kandidat 0bb3f59f6: Maße, Kameraflug, Aufbau, Modelle, Bilder) und eine kleine Änderung in `gg_zonen.js`
-(das Feld wird neu gerechnet, wenn `GPLAN.site()` ein neues Grundstück liefert – es folgt seit V20m der Bauphase). Diese beiden sind
-gepusht mit `[skip ci]`, **im Browser noch nicht gelaufen**.
-
-**Nächster Schritt:** Ergebnis von Lauf 47138961098 ansehen (`gh run download 47138961098 -n out`); dann einen Push ohne `[skip ci]`
-auf dem Stand mit V20m – `garten_zonen` und `garten_zonen_gg` zusammen mit den Maßen (`GGMASSE`) und dem Kameraflug (`GGANSICHT`);
-Bilder ansehen (Legende unten rechts im Rahmen, Maßlinien über dem Feld).
+**9.12., 01:40:** `origin/src` (V20m live) hineingeführt. Die wackelige Prüfung in `garten_zonen_gg` (Chip `aria-pressed` gleich nach
+dem Klick gelesen, der Rahmen zeichnet die Werkzeugreihe aber erst im nächsten Animationsbild) wartet jetzt mit
+`pg.wait_for_function(…, polling=200)` bis zu 20 s auf den neuen Zustand. Schlüssel `pav-gg-zonen-v1` in `core/save.js` eingetragen
+(`// garten-zonen`). Der schnellere Abstand im Berater (`segDist`) bleibt draußen – der Maße-Test vergleicht bitgenau (siehe „Für den
+Lead“). Vorher grün auf Actions: Lauf 47138961098 `garten_zonen` 25/25; `garten_zonen_gg` 10/10 in Lauf 47135755040, 9/10 in
+47138961098 (eben diese Prüfung).
 
 Bilder (Actions, alte Bedienung): Plan mit Sauna `a_plan_sauna.png`, nah an der Westgrenze `b_plan_nah.png`, Vogelblick
 `c_vogel_sauna.jpg`, Laube `d_vogel_laube.jpg`, zu Fuß `e_fuss_sauna.jpg` und `e_fuss_sauna_boden.jpg`, gewähltes Teil
@@ -169,7 +164,8 @@ beides reine Anfügungen gegen `src`: ein Block in `viz3/src/modules.txt` (drei 
 DOM: `#ggzonen` (Legende), Klassen `gg-zonen-…`; ein `<canvas class="gg-zonen-bild">` vor `#topsvg`; Netz `name = 'gg-zonen'`.
 
 **Gespeichert:** `pav-gg-zonen-v1` `{ v: 1, an: true | false }` – der Schalter. Das Modul meldet den Schlüssel selbst an
-(`SAVE.key`, geprüft beim Lesen; `savefuzz` sieht ihn über `SAVE.keys()`). Für die Liste in `core/save.js`:
+(`SAVE.key`, geprüft beim Lesen; `savefuzz` sieht ihn über `SAVE.keys()`). **Seit 9.12. auch in der Liste in `core/save.js`**
+(markiert `// garten-zonen`, nach `pav-cockpit-v1`):
 
 ```js
   K('pav-gg-zonen-v1', 'Platz-Finder: Schalter', 'json', null, v => v === null || (obj(v) && v.v === 1 && typeof v.an === 'boolean')); // feat/garten-zonen (gg/gg_zonen.js)
@@ -191,8 +187,10 @@ nicht über `GBAU.ui.drag` läuft – Vogelblick); `GBAU.ui.arm`, `.drag`, `.sel
 **Für `griff`:** `GGZONEN.stufe(typ, o, az, x, y, ohne?)` → `{ lv: 0 | 1 | 2, text, k, satz, aussen }`; `ohne` = id des Teils, das
 gerade bewegt wird. Fragt `griff` so mit der Drehung seiner Vorschau, dreht sich das Feld des gewählten Teils mit (15°-Schritte).
 
-**Wunsch an `gbau/gb_regeln.js` (klein, nicht nötig):** `segDist` mit `Math.sqrt` statt `Math.hypot` – dasselbe Ergebnis, der Berater
-wird um 10–25 % schneller (Feld der Laube 44 → 35 ms, Vorlage Saunaplatz 239 → 126 ms):
+**`gbau/gb_regeln.js` – nicht übernommen (9.12.):** `segDist` mit `Math.sqrt` statt `Math.hypot` machte den Berater 10–25 % schneller
+(Feld der Laube 44 → 35 ms, Vorlage Saunaplatz 239 → 126 ms), aber `viz3/test/unit/garten_masse.test.mjs` vergleicht seine Abstände
+bitgenau mit denen des Beraters (`strictEqual`, Unterschied in der letzten Stelle: 1,3217184713348389 gegen …387) – deshalb gelassen.
+Wer es will, ändert beide zusammen (oder der Test vergleicht auf 1e-9):
 
 ```diff
 @@ function segDist(p, a, b) {
