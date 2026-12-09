@@ -29,6 +29,8 @@ aussehen können. Wenn man neue Gartenideen generiert. Also alles soll grundsät
   die vier jungen Bäume, die zwei Pflanzlöcher und die Trittsteine vom Tor. Im Regal „Bestand“ stehen sie unter **„Kleines von heute“**;
   gewählt (Regal, Tipp im Plan, Klick im Vogelblick) haben sie denselben Abschnitt **„Im Entwurf verändern“**: **Verschieben** (Plan und
   Vogelblick, R dreht), **↺ ↻**, **Entfernen** / **Wieder hinstellen**, **Zurück**. Zaun und Trittsteine lassen sich nur entfernen.
+  **Entf** (oder Rücktaste) nimmt Gewähltes von heute aus dem Entwurf – ein Gebäude wird abgerissen, ein kleines Ding entfernt, ein
+  Baum gefällt –, wie die Knöpfe, ein Schritt von „Rückgängig“.
   Was dazugehört, geht mit: die Kollision (als gedrehte Kästen wie die der Gebäude), der Sitzplatz der weißen Bank und der Bank am Bach;
   entfernt ist nichts mehr da (kein Kasten, kein Hinsetzen), im Plan steht der Platz gestrichelt mit „… – entfernt“. Die verlegte
   Terrasse hält das Gras unter sich fern, an ihrem alten Platz wächst es wieder.
