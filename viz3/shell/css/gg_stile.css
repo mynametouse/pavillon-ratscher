@@ -1,0 +1,11 @@
+/* feat/garten-stile: the styles of a planned thing in the properties of „Garten gestalten“ (gg/gg_stile.js) – a grid of small houses
+   in each style's colours, the one the thing has marked like everything chosen (--gg-sel) */
+#ggeig .gg-stile-kopf{display:flex;align-items:baseline;gap:8px;margin:0 0 6px}
+#ggeig .gg-stile-was{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12.5px/1.3 var(--f-body);color:var(--ink)}
+#ggeig .gg-stile-was.frei{font-weight:400;font-style:italic;color:var(--muted)}
+.gg-stile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.gg-stile-chip{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:6px 3px 5px;border:1px solid var(--line);border-radius:10px;background:var(--gg-feld,var(--paper));color:var(--ink);font:400 11.5px/1.15 var(--f-body);text-align:center;cursor:pointer}
+.gg-stile-chip:hover{border-color:var(--muted)}
+.gg-stile-chip.on{border-color:var(--gg-sel,#f4c542);box-shadow:inset 0 0 0 1.5px var(--gg-sel,#f4c542);background:color-mix(in srgb,var(--gg-sel,#f4c542) 18%,var(--gg-feld,var(--paper)))}
+.gg-stile-chip span{display:block;max-width:100%;overflow-wrap:anywhere}
+.gg-stile-sw{display:block;flex:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.12))}

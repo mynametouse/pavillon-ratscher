@@ -23,11 +23,15 @@ css/schleusingen.css
 css/amt.css
 css/gartenplaner.css
 css/gartenbau.css
+css/gg_stile.css
+css/gg_griff.css
 css/gg_aufbau.css
 css/gg_masse.css
 css/gg_ansicht.css
 css/gestalten.css
 css/gg_projekte.css
+css/gg_zonen.css
+css/gg_ideen.css
 css/modus.css
 css/ki.css
 css/verkehr.css

@@ -1,0 +1,14 @@
+/* feat/garten-ideen: the shelf „Ideen“ of the library – the wish, the themes, the amount, the buttons (cards are the frame's .gg-card) */
+.gg-ideen-kopf{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
+.gg-ideen-feld{display:flex;flex-direction:column;gap:4px}
+.gg-ideen-feld span{font:500 12px/1.2 var(--f-body);color:var(--ink)}
+.gg-ideen-wunsch{width:100%;box-sizing:border-box;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--gg-feld);color:var(--ink);font:400 13px/1 var(--f-body)}
+.gg-ideen-wunsch:focus{outline:2px solid var(--larch);outline-offset:0}
+.gg-ideen-privat{margin:0}
+.gg-ideen-themen{flex-wrap:wrap;gap:5px}
+.gg-ideen-dichte{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
+.gg-ideen-dichte input{flex:1;min-width:0;accent-color:var(--larch)}
+.gg-ideen-knoepfe{gap:6px}
+.gg-ideen-knoepfe .gg-btn[disabled]{opacity:.55;cursor:progress}
+.gg-ideen-status{margin:0}
+.gg-card .gg-bild svg.gg-ideen-skizze{object-fit:contain;background:var(--gg-feld)}
