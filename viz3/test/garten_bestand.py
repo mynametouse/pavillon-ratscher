@@ -249,7 +249,7 @@ with lib.browser() as b:
         s0 = J("GGIDEEN.site0().buildings.map(b => b.key).sort()")
         ck('the ideas read the garden of today whatever the draft shows', 'carport' in s0 and 'holzhaus' in s0, json.dumps(s0))
         idee = E("""(async () => { const i = await GGIDEEN.neu({ themen: { wellness: 1 }, dichte: 0.5, seed: 11, bestand: true });
-          return i ? { best: i.best, text: i.text, n: i.items.length, frei: i.items.filter(it => Object.keys(i.best || {}).some(k => GBT.R(k).some(r => GEOH.inRect(r, it.x, it.y)))).length } : null; })()""")
+          return i ? { best: i.best, text: i.text, n: i.items.length, frei: i.items.filter(it => Object.keys(i.best || {}).filter(k => BUILD[k]).some(k => GBT.R(k).some(r => GEOH.inRect(r, it.x, it.y)))).length } : null; })()""")
         z = J("(() => { const r = GGIDEEN.zeige(GGIDEEN.idee, { bleib: true, still: true }); return Object.assign(r, { best: GBAU.state.best, weg: GBBEST.KEYS.filter(k => BUILD[k] && BUILD[k].weg).sort() }); })()")
         steps(10)
         E("GG.ansicht('vogel', { ganz: true })")
