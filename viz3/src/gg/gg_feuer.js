@@ -1,0 +1,444 @@
+// ===================== feat/garten-innen: fire, stoves, steam and water in the planned buildings (GGFEUER) =====================
+// What gg/gg_nutzen.js needs when something burns or runs: the sauna's stove, the tub's stove, a small wood stove (GGDINGE 'holzofen'),
+// the fire place, a fire bowl; the Aufguss; the outdoor shower. Per source a state – wood laid, burning, how long still, the sauna's
+// heat and moisture – and what shows and sounds while it burns: light (the garden buildings' one shared light, garden/garten_in.js,
+// registered like a lamp and flickering), the glow of the embers (the building's own 'glut' mesh is shown only then; things through
+// GGDINGE.licht), flames and sparks at an open fire (lathe drops and small balls with one glowing material of the common kind), smoke from
+// the flue and steam over the stones (spheres with a translucent material of the common kind, one copy per puff – no new shader program;
+// gg/gg_aufbau.js and the preview use the same kind), and sounds made in the Web Audio graph (crackle, hiss, water – no recordings).
+// Nothing exists before the first fire; flames, puffs and their materials are made on first use and live in a small pool.
+import * as THREE from 'three';
+import { V } from '../core/head.js';
+import { KERN } from '../core/kern.js';
+import { markDirty, plain } from '../core/assets.js';
+import { audio } from '../audio/audio.js';
+import { GLAMPS } from '../garden/garten_kit.js';
+import { GARTEN } from '../garden/garten_in.js';
+import { GB3D } from '../gbau/gb_3d.js';
+import { GGDINGE } from './gg_dinge.js';
+import { GGINNEN } from './gg_innen.js';
+export const GGFEUER = (() => {
+  const S = { feuer: 0, aufguss: 0, puffs: 0, flammen: 0 };
+  // per source key: { key, id (building), art: 'ofen' | 'feuer', x, y, z (the fire, building frame above its floor), flue: [x, y, z] | null,
+  //   sauna, zuber, i (index of a thing, or −1), holz: 0 | 1, brennt, rest (s of burning left), t (°C, sauna), rh (%), rec (light) }
+  const Q = new Map();
+  const BRENN = 600; // seconds a fire burns on one load of wood (sped up: a real one burns about an hour)
+  const L = id => GB3D.LIVE.get(id) || null;
+  const welt = (q, x, y, z) => {
+    const l = L(q.id);
+    if (!l) return null;
+    const p = GB3D.toSite(l.r, x, y);
+    return [p[0], p[1], l.gz + l.B.innen.raum.zf + z];
+  };
+  function quelle(key, o) {
+    let q = Q.get(key);
+    if (!q) {
+      q = { key, holz: 0, brennt: false, rest: 0, t: 18, rh: 12, rec: null, flammen: null, dampf: 0 };
+      Q.set(key, q);
+    }
+    Object.assign(q, o);
+    // cold: no glow (the building may just have been built anew)
+    glut(q);
+    return q;
+  }
+  function weg(key) {
+    const q = Q.get(key);
+    if (!q) return;
+    licht(q, false);
+    flammen(q, false);
+    Q.delete(key);
+  }
+  // ---------------- light and glow ----------------
+  function licht(q, an) {
+    if (an && !q.rec) {
+      const l = L(q.id);
+      if (!l) return;
+      q.rec = {
+        key: 'gginnen-feuer:' + q.key,
+        b: { c: [l.it.x, l.it.y], az: l.it.az },
+        lx: q.x,
+        ly: q.y,
+        z: l.gz + l.B.innen.raum.zf + q.z + 0.15,
+        mat: null,
+        glow: 0,
+        dist: q.art === 'feuer' ? 7 : 3.4,
+        inten: q.art === 'feuer' ? 4 : 2.2,
+        color: 0xff8a3a,
+        sw: null,
+        label: 'Feuer',
+        room: (x, y) => {
+          const ll = L(q.id);
+          if (!ll) return false;
+          const r = ll.r,
+            dx = x - r.cx,
+            dy = y - r.cy,
+            lx = dx * r.c + dy * r.s,
+            ly = -dx * r.s + dy * r.c,
+            R = ll.B.innen.raum;
+          return Math.abs(lx) <= R.hw + 0.3 && Math.abs(ly) <= R.hd + 0.3;
+        },
+        r: 1,
+      };
+      GLAMPS.push(q.rec);
+    }
+    if (!q.rec) return;
+    try {
+      GARTEN.set(q.rec.key, an, true);
+    } catch (e) {}
+    if (!an) {
+      const j = GLAMPS.indexOf(q.rec);
+      if (j >= 0) GLAMPS.splice(j, 1);
+      q.rec = null;
+    }
+  }
+  // the embers: the building's own glowing mesh (sauna stove's window, the fire place's bed, the tub stove's door) only while it burns;
+  // a thing (stove, fire bowl) through GGDINGE.licht
+  function glut(q) {
+    const l = L(q.id);
+    if (!l) return;
+    if (q.i >= 0) {
+      const t = GGINNEN.dinge(q.id).find(x => x.i === q.i);
+      if (t && t.g && !!t.g.userData.an !== q.brennt) GGDINGE.licht(t.g, q.brennt);
+      return;
+    }
+    const m = GB3D.mat('glut', l.B.o);
+    for (const c of l.group.children)
+      if (c.isMesh && c.material === m && c.visible !== q.brennt) {
+        c.visible = q.brennt;
+        markDirty();
+      }
+  }
+  // ---------------- flames and sparks at an open fire ----------------
+  let FMAT = null,
+    FGEO = null,
+    SGEO = null;
+  function flammen(q, an) {
+    if (!an) {
+      if (q.flammen) {
+        if (q.flammen.parent) q.flammen.parent.remove(q.flammen);
+        q.flammen = null;
+        markDirty();
+      }
+      return;
+    }
+    if (q.flammen) return;
+    const l = L(q.id);
+    if (!l) return;
+    if (!FMAT) {
+      FMAT = plain({ color: 0x1a0802, emissive: 0xff6a1a, emissiveIntensity: 1.5, roughness: 1 });
+      const pts = [
+        [0, 0],
+        [0.09, 0.05],
+        [0.12, 0.15],
+        [0.09, 0.3],
+        [0.04, 0.45],
+        [0, 0.55],
+      ].map(([r, y]) => new THREE.Vector2(r, y));
+      FGEO = new THREE.LatheGeometry(pts, 10);
+      SGEO = new THREE.IcosahedronGeometry(0.012, 0);
+    }
+    const g = new THREE.Group();
+    g.name = 'gginnen-flammen';
+    for (let k = 0; k < 6; k++) {
+      const f = new THREE.Mesh(FGEO, FMAT),
+        a = k * 1.9;
+      f.position.set(Math.cos(a) * 0.12 * (k % 3), 0, Math.sin(a) * 0.12 * (k % 3));
+      f.userData.a = a;
+      f.castShadow = false;
+      g.add(f);
+    }
+    for (let k = 0; k < 10; k++) {
+      const sp = new THREE.Mesh(SGEO, FMAT);
+      sp.userData.funke = { t: Math.random() * 2, a: k * 2.4 };
+      sp.castShadow = false;
+      g.add(sp);
+    }
+    g.position.set(q.x, l.B.innen.raum.zf + q.z - 0.15, -q.y);
+    l.group.add(g);
+    q.flammen = g;
+    S.flammen++;
+  }
+  function flackern(q, t) {
+    const g = q.flammen;
+    if (!g) return;
+    for (const f of g.children) {
+      if (f.userData.funke) {
+        const s = f.userData.funke,
+          u = ((t * 0.6 + s.t) % 2) / 2;
+        f.position.set(Math.cos(s.a + u * 3) * (0.1 + u * 0.3), 0.3 + u * 2.2, Math.sin(s.a + u * 3) * (0.1 + u * 0.3));
+        f.visible = u < 0.85;
+        continue;
+      }
+      const a = f.userData.a,
+        k = 0.75 + 0.35 * Math.sin(t * 9 + a * 3) * Math.sin(t * 5.3 + a);
+      f.scale.set(0.55 + 0.15 * Math.sin(t * 7 + a), k * (q.zuber ? 0.5 : 0.95), 0.55 + 0.15 * Math.cos(t * 6 + a));
+      f.rotation.y = t * 0.7 + a;
+    }
+  }
+  // ---------------- smoke and steam: puffs from a small pool ----------------
+  const PUFFS = [];
+  let PGEO = null;
+  function puff(id, x, y, z, dampf) {
+    const l = L(id);
+    if (!l) return;
+    if (!PGEO) PGEO = new THREE.IcosahedronGeometry(1, 1);
+    let p = PUFFS.find(q => !q.an);
+    if (!p) {
+      if (PUFFS.length >= 40) return;
+      const m = new THREE.Mesh(
+        PGEO,
+        plain({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, roughness: 1 })
+      );
+      m.castShadow = false;
+      m.receiveShadow = false;
+      m.renderOrder = 4;
+      m.name = 'gginnen-puff';
+      p = { m, an: false };
+      PUFFS.push(p);
+    }
+    const w = GB3D.toSite(l.r, x, y);
+    p.an = true;
+    p.t = 0;
+    p.life = dampf ? 2.2 : 6;
+    p.dampf = dampf;
+    p.p = [w[0] + (Math.random() - 0.5) * 0.06, w[1] + (Math.random() - 0.5) * 0.06, l.gz + l.B.innen.raum.zf + z];
+    p.v = [(Math.random() - 0.5) * 0.1 + (dampf ? 0 : 0.15), (Math.random() - 0.5) * 0.1, dampf ? 0.55 : 0.45];
+    p.m.material.color.setHex(dampf ? 0xf4f4f2 : 0x8d8984);
+    l.group.parent.add(p.m);
+    S.puffs++;
+  }
+  function puffsTick(dt) {
+    let any = false;
+    for (const p of PUFFS) {
+      if (!p.an) continue;
+      any = true;
+      p.t += dt;
+      const u = p.t / p.life;
+      if (u >= 1) {
+        p.an = false;
+        if (p.m.parent) p.m.parent.remove(p.m);
+        continue;
+      }
+      for (let k = 0; k < 3; k++) p.p[k] += p.v[k] * dt;
+      p.m.position.copy(V(p.p[0], p.p[1], p.p[2]));
+      p.m.scale.setScalar((p.dampf ? 0.06 : 0.07) + u * (p.dampf ? 0.22 : 0.32));
+      p.m.material.opacity = (p.dampf ? 0.38 : 0.22) * Math.sin(Math.PI * Math.min(1, u * 1.3));
+    }
+    return any;
+  }
+  // ---------------- sounds (Web Audio, by distance and side) ----------------
+  let NB = null;
+  function noise(ctx) {
+    if (!NB) {
+      NB = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const a = NB.getChannelData(0);
+      for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+    }
+    return NB;
+  }
+  function klang(kind, at, dauer = 1) {
+    const A = audio.raw && audio.raw();
+    if (!A || A.ctx.state !== 'running' || !at) return;
+    const ctx = A.ctx,
+      sp = audio.spatial ? audio.spatial(at[0], at[1], 5) : { vol: 1, pan: 0 };
+    if (sp.vol < 0.02) return;
+    const t = ctx.currentTime + 0.01,
+      pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    if (pan) {
+      pan.pan.value = Math.max(-1, Math.min(1, sp.pan));
+      pan.connect(A.sfx);
+    }
+    const out = pan || A.sfx;
+    const burst = (t0, f, q, v, len, typ = 'bandpass') => {
+      const s = ctx.createBufferSource(),
+        fl = ctx.createBiquadFilter(),
+        g = ctx.createGain();
+      s.buffer = noise(ctx);
+      fl.type = typ;
+      fl.frequency.value = f;
+      fl.Q.value = q;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v * sp.vol), t0 + Math.min(0.05, len / 4));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+      s.connect(fl);
+      fl.connect(g);
+      g.connect(out);
+      s.start(t0, Math.random() * 0.5, len + 0.05);
+    };
+    if (kind === 'knistern')
+      for (let k = 0; k < 2 + Math.floor(Math.random() * 3); k++)
+        burst(
+          t + k * (0.04 + Math.random() * 0.1),
+          900 + Math.random() * 2600,
+          1.2,
+          0.06 + Math.random() * 0.06,
+          0.05 + Math.random() * 0.05
+        );
+    else if (kind === 'zischen') burst(t, 4200, 0.6, 0.22, 1.6, 'highpass');
+    else if (kind === 'wasser') burst(t, 1800, 0.4, 0.1, dauer, 'bandpass');
+  }
+  // ---------------- what one does ----------------
+  // lay wood (from the wood crate, the wood store or the shed – said in the text), light it, put more on
+  function einlegen(key) {
+    const q = Q.get(key);
+    if (!q || q.holz) return false;
+    q.holz = 1;
+    KERN.emit('gginnen:feuer', { key, was: 'holz' });
+    return true;
+  }
+  function anzuenden(key) {
+    const q = Q.get(key);
+    if (!q || !q.holz) return false;
+    q.holz = 0;
+    q.brennt = true;
+    q.rest = BRENN;
+    S.feuer++;
+    licht(q, true);
+    if (q.art === 'feuer' && q.i < 0) flammen(q, true);
+    glut(q);
+    KERN.emit('gginnen:feuer', { key, was: 'an' });
+    markDirty(true);
+    return true;
+  }
+  function nachlegen(key) {
+    const q = Q.get(key);
+    if (!q || !q.brennt) return false;
+    q.rest = Math.min(BRENN * 1.5, q.rest + BRENN * 0.6);
+    KERN.emit('gginnen:feuer', { key, was: 'nach' });
+    return true;
+  }
+  function aus(q) {
+    q.brennt = false;
+    q.rest = 0;
+    licht(q, false);
+    flammen(q, false);
+    glut(q);
+    KERN.emit('gginnen:feuer', { key: q.key, was: 'aus' });
+    markDirty(true);
+  }
+  // the Aufguss: a ladle of water on the stones – steam, a hiss, the moisture jumps, the heat is felt more
+  function aufguss(key) {
+    const q = Q.get(key);
+    if (!q || !q.sauna) return false;
+    q.rh = Math.min(45, q.rh + 9);
+    q.dampf = 2.2;
+    S.aufguss++;
+    klang('zischen', welt(q, q.x, q.y, q.z + 0.9));
+    for (let k = 0; k < 6; k++)
+      puff(q.id, q.x + (Math.random() - 0.5) * 0.25, q.y + 0.55 + (Math.random() - 0.5) * 0.2, q.z + 0.95, true);
+    KERN.emit('gginnen:feuer', { key, was: 'aufguss' });
+    markDirty();
+    return true;
+  }
+  // ---------------- the shower: water from the rose while it runs ----------------
+  let WMAT = null,
+    WGEO = null;
+  const WASSER = new Map();
+  function dusche(id, brause, an) {
+    const l = L(id),
+      k = id + ':' + brause.join(',');
+    let w = WASSER.get(k);
+    if (!an) {
+      if (w && w.m.parent) w.m.parent.remove(w.m);
+      WASSER.delete(k);
+      markDirty();
+      return false;
+    }
+    if (!l) return false;
+    if (!WMAT) {
+      WMAT = plain({ color: 0xcfe6f2, transparent: true, opacity: 0.28, depthWrite: false, roughness: 0.1 });
+      WGEO = new THREE.CylinderGeometry(0.06, 0.2, 1, 14, 1, true);
+    }
+    if (!w) {
+      const m = new THREE.Mesh(WGEO, WMAT),
+        R = l.B.innen.raum,
+        hgt = brause[2] - 0.05;
+      m.scale.set(1, hgt, 1);
+      m.position.set(brause[0], R.zf + 0.05 + hgt / 2, -brause[1]);
+      m.renderOrder = 4;
+      m.castShadow = false;
+      m.name = 'gginnen-wasser';
+      l.group.add(m);
+      w = { m, t: 0, at: brause };
+      WASSER.set(k, w);
+    }
+    w.t = 0;
+    markDirty();
+    return true;
+  }
+  // ---------------- per frame ----------------
+  let acc = 0,
+    tt = 0;
+  KERN.tick(dt => {
+    if (!Q.size && !PUFFS.some(p => p.an) && !WASSER.size) return;
+    tt += dt;
+    acc += dt;
+    let dirty = puffsTick(dt);
+    const o = KERN.where ? KERN.where() : null;
+    for (const q of Q.values()) {
+      if (!L(q.id)) {
+        Q.delete(q.key);
+        continue;
+      }
+      // the sauna's heat follows its fire: up to about 85 °C in 45 minutes (here quicker), down again when it is out; moisture fades
+      if (q.sauna) {
+        const ziel = q.brennt ? 85 : 18,
+          k = q.brennt ? 0.012 : 0.004;
+        q.t += (ziel - q.t) * Math.min(1, k * dt * 10);
+        q.rh += (12 - q.rh) * Math.min(1, 0.02 * dt);
+      }
+      if (!q.brennt) continue;
+      q.rest -= dt;
+      if (q.rest <= 0) {
+        aus(q);
+        continue;
+      }
+      // flicker of the light that is with this fire
+      if (q.rec && GARTEN.cur && GARTEN.cur() === q.rec.key)
+        GARTEN.light.intensity = q.rec.inten * (0.8 + 0.2 * Math.sin(tt * 13.7) * Math.sin(tt * 7.1 + 1));
+      flackern(q, tt);
+      if (q.flammen) dirty = true;
+      if (acc > 0.35) {
+        const w = welt(q, q.x, q.y, q.z),
+          d = o && w ? Math.hypot(o[0] - w[0], o[1] - w[1]) : 99;
+        if (d < 9) klang('knistern', w);
+        if (q.flue && Math.random() < 0.6) puff(q.id, q.flue[0], q.flue[1], q.flue[2] + 0.05, false);
+        else if (q.art === 'feuer' && !q.flue && q.i < 0 && Math.random() < 0.5) puff(q.id, q.x, q.y, q.z + 0.7, false);
+        glut(q);
+      }
+    }
+    for (const [k, w] of WASSER) {
+      w.t += dt;
+      w.m.rotation.y += dt * 3;
+      dirty = true;
+      if (acc > 0.35) {
+        const l = L(+k.split(':')[0]);
+        if (l) klang('wasser', GB3D.toSite(l.r, w.at[0], w.at[1]), 0.5);
+      }
+      if (w.t > 60 || !L(+k.split(':')[0])) dusche(+k.split(':')[0], w.at, false);
+    }
+    if (acc > 0.35) acc = 0;
+    if (dirty) markDirty();
+  }, 'gg/gg_feuer');
+  return {
+    S,
+    Q,
+    quelle,
+    weg,
+    einlegen,
+    anzuenden,
+    nachlegen,
+    aufguss,
+    dusche,
+    klang,
+    zustand: key => {
+      const q = Q.get(key);
+      return q
+        ? { holz: q.holz, brennt: q.brennt, rest: Math.round(q.rest), t: Math.round(q.t), rh: Math.round(q.rh) }
+        : null;
+    },
+    laeuft: id => [...WASSER.keys()].some(k => k.startsWith(id + ':')),
+    BRENN,
+  };
+})();
+window.GGFEUER = GGFEUER;
