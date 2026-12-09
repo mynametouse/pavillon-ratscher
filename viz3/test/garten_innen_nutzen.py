@@ -37,7 +37,15 @@ with lib.browser() as b:
       acts: id => KERN.acts().filter(a => a.id && a.id.startsWith('gginnen:' + id + ':')).map(a => { let l = null; try { l = a.label(); } catch (e) {} return { id: a.id, l }; }),
       // the walker before the action whose label starts with p, looking at it: a use inside a closed building from inside (towards the
       // room's middle, on its floor), any other from outside (away from the building's middle)
-      vor(id, p) { const a = KERN.acts().find(q => q.id && q.id.startsWith('gginnen:' + id + ':') && ((() => { try { return (q.label() || '').startsWith(p); } catch (e) { return false; } })()));
+      // the walker in the room's middle (a closed building's uses inside are offered only from inside) or 4 m before it
+      rein(id) { const L = GB3D.LIVE.get(id), R = L.B.innen && L.B.innen.raum, P = GAME.P;
+        if (R && R.tuer) { const q = GB3D.toSite(L.r, 0, 0); P.x = q[0]; P.y = q[1]; P.feet = L.gz + R.zf; return true; } return false; },
+      raus(id) { const L = GB3D.LIVE.get(id), P = GAME.P; P.x = L.it.x; P.y = L.it.y + 4; P.feet = KERN.ground(P.x, P.y); },
+      such(id, p) { return KERN.acts().find(q => q.id && q.id.startsWith('gginnen:' + id + ':') && ((() => { try { return (q.label() || '').startsWith(p); } catch (e) { return false; } })())); },
+      // every use offered, from inside and from outside
+      alle(id) { const s = new Set(), sam = () => { for (const a of GI.acts(id)) if (a.l) s.add(a.l); };
+        if (GI.rein(id)) sam(); GI.raus(id); sam(); return [...s]; },
+      vor(id, p) { let a = GI.such(id, p); if (!a && GI.rein(id)) a = GI.such(id, p); if (!a) { GI.raus(id); a = GI.such(id, p); }
         if (!a) return null; const ps = a.pos(), L = GB3D.LIVE.get(id), P = GAME.P, c = [L.it.x, L.it.y], r = L.r, R = L.B.innen && L.B.innen.raum;
         const lx = (ps[0] - r.cx) * r.c + (ps[1] - r.cy) * r.s, ly = -(ps[0] - r.cx) * r.s + (ps[1] - r.cy) * r.c;
         if (R && R.tuer && Math.abs(lx) <= R.hw + 0.05 && Math.abs(ly) <= R.hd + 0.05) {
@@ -86,12 +94,13 @@ with lib.browser() as b:
         time.sleep(1.0)
         ids = {}
         wo = {}
-        # on the open lawn north of the workshop and its log yard (x −2.7…−0.3 up to y −27.75): the west strip, the middle, the east side
+        # on the open lawn north of the workshop and its log yard (x −2.7…−0.3 up to y −27.75): the west strip (the fire 5 m off the
+        # boundary's bushes), the middle, the east side
         for typ, cands in [('sauna', [(8, -29), (11.5, -29)]),
-                           ('feuerstelle', [(-6.5, -30), (-6.5, -26), (-6, -19)]),
-                           ('badezuber', [(-6.5, -23.5), (-6.5, -21), (2.5, -26.5)]),
-                           ('schaukel', [(-6.5, -18), (-6.5, -15.5), (3, -26)]),
-                           ('dusche', [(-3.5, -15), (-2.5, -18), (1.5, -26.5)]),
+                           ('feuerstelle', [(-5, -26), (-5, -29.5), (3.5, -26.5)]),
+                           ('badezuber', [(-6.5, -21), (-6.5, -23.5), (2.5, -26.5)]),
+                           ('schaukel', [(-6.5, -16.5), (-6.5, -18), (3, -26)]),
+                           ('dusche', [(-3.5, -14.5), (-2.5, -18), (1.5, -26.5)]),
                            ('hochbeet', [(12, -33.5), (12, -24), (3, -27)]),
                            ('fruehbeet', [(12, -26), (3.5, -27), (12, -36)]),
                            ('wassertank', [(-2, -25.5), (4, -27.5), (12.5, -31)]),
@@ -107,7 +116,7 @@ with lib.browser() as b:
         for typ, i in ids.items():
             E(f"(() => {{ const L = GB3D.LIVE.get({i}), P = GAME.P; P.x = L.it.x; P.y = L.it.y + 4; P.feet = KERN.ground(P.x, P.y); }})()")
             warte(f"GGINNEN.ALL.has({i}) && GI.acts({i}).length > 0", 30)
-        M = {typ: [q['l'] for q in J(f"GI.acts({i})") if q['l']] for typ, i in ids.items()}
+        M = {typ: J(f"GI.alle({i})") for typ, i in ids.items()}
         print('uses', json.dumps(M, ensure_ascii=False), flush=True)
         ck('every type offers its uses', all(M[t] for t in ids) and any(l.startswith('Holz einlegen') for l in M['sauna']) and any(l.startswith('Aufguss') for l in M['sauna'])
            and any(l.startswith('Holz einlegen') for l in M['feuerstelle']) and 'Ans Feuer setzen' in M['feuerstelle'] and 'Ins Fass steigen' in M['badezuber']

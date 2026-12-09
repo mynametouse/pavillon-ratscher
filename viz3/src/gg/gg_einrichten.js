@@ -173,7 +173,11 @@ export const GGEINR = (() => {
       r = Math.max(R.w, R.d + R.ver) * 1.25 + 3.2,
       c = GB3D.toSite(L.r, 0, R.ver / 2);
     if (gg()) {
-      if (GG.ansichtNow() !== 'vogel') GG.ansicht('vogel');
+      if (sicht() !== 'vogel') GG.ansicht('vogel');
+      // after the workplace's opening flight the camera can be in the Vogelblick while GBAU's view still says „plan“ (its plan overlay
+      // then takes the clicks): GBAU's own switch sets the view right before the camera goes to the room
+      else if (GG.ansichtNow() !== 'vogel' && !document.body.dataset.ggFlug && window.GBAU && GBAU.view)
+        GBAU.view('3d');
       GG.schau(c[0], c[1], g + 0.5, r, 58, it.az - 90 + 24);
       if (GG.bibliothek.zeige) GG.bibliothek.zeige('einrichtung');
     }
@@ -193,6 +197,9 @@ export const GGEINR = (() => {
     neu();
   }
   const neu = () => gg() && GG.neu && GG.neu();
+  // the view the camera is in (the frame's name follows GBAU's view, which the opening flight of the workplace can leave at „plan“
+  // while the camera looks from the Vogelblick)
+  const sicht = () => (P.mode === 'orbit' ? 'vogel' : P.mode === 'walk' ? 'fuss' : 'plan');
   // ---------------- rays: the pointer or the crosshair on the floor of a building, on its things ----------------
   const RC = new THREE.Raycaster(),
     V2 = new THREE.Vector2();
@@ -476,7 +483,7 @@ export const GGEINR = (() => {
     'pointerdown',
     e => {
       if (!an() || e.button !== 0) return;
-      const v = GG.ansichtNow();
+      const v = sicht();
       if (v === 'fuss' && P.mode === 'walk') {
         if (!canvasOf(e) && !document.pointerLockElement) return;
         const d = armM();
@@ -560,7 +567,7 @@ export const GGEINR = (() => {
         }
         return;
       }
-      if (!dn || GG.ansichtNow() !== 'vogel' || P.mode !== 'orbit') return;
+      if (!dn || sicht() !== 'vogel' || P.mode !== 'orbit') return;
       if (Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 5 || performance.now() - dn.t > 600) return;
       const rc = strahl(e),
         d = armM();
@@ -586,7 +593,7 @@ export const GGEINR = (() => {
   window.addEventListener(
     'wheel',
     e => {
-      if (!an() || GG.ansichtNow() !== 'fuss' || !armM() || !ST.geist) return;
+      if (!an() || sicht() !== 'fuss' || !armM() || !ST.geist) return;
       ST.gaz = ((((ST.gaz ?? (ST.geist.p ? ST.geist.p.az : 90)) + (e.deltaY > 0 ? 15 : -15)) % 360) + 360) % 360;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -615,7 +622,7 @@ export const GGEINR = (() => {
     }
     // on foot with a thing armed: the preview at the crosshair, in the room one stands in
     const d = armM();
-    if (d && GG.ansichtNow() === 'fuss' && P.mode === 'walk') {
+    if (d && sicht() === 'fuss' && P.mode === 'walk') {
       let Z = null;
       for (const [id, L] of GB3D.LIVE)
         if (L.B.innen) {
@@ -637,7 +644,7 @@ export const GGEINR = (() => {
         const dd = GBINNEN.ding(d);
         GG.hinweis(
           (dd ? dd.name : 'Ding') +
-            (GG.ansichtNow() === 'fuss'
+            (sicht() === 'fuss'
               ? ': Klick setzt es dort, wo du hinschaust · Mausrad dreht · Esc beendet'
               : ': in den Raum klicken setzt es · bleibt gewählt für mehr · Esc beendet')
         );
@@ -667,7 +674,7 @@ export const GGEINR = (() => {
     r: 2.2,
     prio: -0.6,
     label: () => {
-      if (!an() || GG.ansichtNow() !== 'fuss' || armM() || PLAY.seat) return null;
+      if (!an() || sicht() !== 'fuss' || armM() || PLAY.seat) return null;
       const h = imBlick();
       if (!h) return null;
       const I = innen(h.id),
@@ -866,7 +873,7 @@ export const GGEINR = (() => {
     const pfeil = (sx, sy) => () => {
       const m = selM(),
         L = m && LIVE(m.id);
-      if (!m || !L || GG.ansichtNow() === 'fuss') return false;
+      if (!m || !L || sicht() === 'fuss') return false;
       const a = (P.mode === 'top' ? 0 : (P.az + 180) * Math.PI) / 180,
         // the screen's right and up on the ground (site), then in the building's frame
         rx = Math.cos(a),

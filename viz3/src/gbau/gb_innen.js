@@ -132,7 +132,6 @@ export const GBINNEN = (() => {
         { d: 'topfpflanze', ecke: ['vl', 'vr', 'hl', 'hr'] },
         { d: 'buecher', regal: 1 },
         { d: 'sukkulente', regal: 0 },
-        { d: 'korb', regal: 0 },
         { d: 'schaukelstuhl', veranda: true },
         { d: 'beistelltisch', veranda: true, id: 'VT' },
         { d: 'petroleumlampe', auf: 'VT' },
@@ -227,6 +226,14 @@ export const GBINNEN = (() => {
     const [s, c] = achse(e.az);
     return [e.x + ax * s - ay * c, e.y + ax * c + ay * s];
   }
+  // where a thing hangs from at (x, y), above the floor: the ceiling where there is one; in a room open to a saddle roof the rafters
+  // above it (8 cm under their top line), so a lamp over the table hangs from the roof and not at head height from the wall's top
+  function hangZ(R, x, y) {
+    const D = R && R.dach;
+    if (!D) return R ? R.zh : 2;
+    const a = D.first === 'giebel' ? D.w / 2 - Math.abs(x) : D.d / 2 - Math.abs(y);
+    return cm(Math.max(R.zh, Math.min(R.zh + 1.2, R.zh + Math.max(0, a) * D.tan - 0.08)));
+  }
   // the box a thing fills in the building's frame: [x0, x1, y0, y1, z0, z1], z above the floor
   function huelle(e, raum) {
     const d = ding(e.d);
@@ -237,7 +244,7 @@ export const GBINNEN = (() => {
       hx = Math.abs(w * s) + Math.abs(t * c),
       hy = Math.abs(w * c) + Math.abs(t * s),
       h = d.mass[1],
-      top = d.decke ? (Number.isFinite(e.z) ? e.z : raum ? raum.zh : 2) : (e.z || 0) + h;
+      top = d.decke ? (Number.isFinite(e.z) ? e.z : raum ? hangZ(raum, e.x, e.y) : 2) : (e.z || 0) + h;
     return [e.x - hx, e.x + hx, e.y - hy, e.y + hy, top - h, top];
   }
   const schneidet = (a, b, g = 0) =>
@@ -269,6 +276,11 @@ export const GBINNEN = (() => {
       hd: cm(hd),
       zf: B.zf,
       zh: X.zc || (T0.kind === 'haus' ? o.h : Math.max(2.2, o.h || 0)),
+      // open to a saddle roof (no ceiling): what hangs goes up to the rafters (hangZ)
+      dach:
+        !X.zc && T0.kind === 'haus' && o.dach === 'sattel' && o.neig > 0
+          ? { first: o.first, w: o.w, d: o.d, tan: Math.tan((o.neig * Math.PI) / 180) }
+          : null,
       tuer: B.door ? { a0: B.door.a0, a1: B.door.a1, lw: (B.doors[0] && B.doors[0].w) || B.door.a1 - B.door.a0 } : null,
       fenster,
       ver: B.ver || 0,
@@ -658,7 +670,7 @@ export const GBINNEN = (() => {
       else add('warn', 'draussen', `${name} steht nicht im Bau`, 'Es liegt außerhalb der Wände.');
       return out;
     }
-    if (h[5] > R.zh + 0.02 && !aufVer)
+    if (h[5] > (d.decke ? hangZ(R, e.x, e.y) : R.zh) + 0.02 && !aufVer)
       add(
         'warn',
         'hoch',
@@ -959,8 +971,8 @@ export const GBINNEN = (() => {
         C.push({ d: d.id, x: p.x + dx, y: p.y + dy, az: p.az, z: 0 });
     } else if (rq.decke) {
       const p = platz[rq.decke];
-      if (p) C.push({ d: d.id, x: p.x, y: p.y, az: p.az, z: R.zh });
-      C.push({ d: d.id, x: 0, y: 0, az: 90, z: R.zh });
+      if (p) C.push({ d: d.id, x: p.x, y: p.y, az: p.az, z: hangZ(R, p.x, p.y) });
+      C.push({ d: d.id, x: 0, y: 0, az: 90, z: hangZ(R, 0, 0) });
     } else if (rq.regal !== undefined) {
       const B = R.regal[rq.regal] || R.regal[0];
       if (B) {
@@ -1121,7 +1133,7 @@ export const GBINNEN = (() => {
     };
     let p;
     if (d.wand && d.hoch) p = Object.assign(anWand(near), { z: d.hoch });
-    else if (d.decke) p = { x, y, az: Number.isFinite(az) ? az : 90, z: R.zh };
+    else if (d.decke) p = { x, y, az: Number.isFinite(az) ? az : 90, z: hangZ(R, x, y) };
     else if (d.klein) {
       // the highest surface under the point: a table, a shelf board, a sauna bench – else the floor
       let z = 0,
@@ -1188,6 +1200,7 @@ export const GBINNEN = (() => {
     ding,
     teile,
     huelle,
+    hangZ,
     flach,
     lokal,
     raum,

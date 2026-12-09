@@ -5,23 +5,22 @@ was die Benutzung der Gegenstände in den jeweiligen Bauten angeht. Und es sollt
 den Garten zu gestalten.“ Auftrag: `docs/plans/auftraege/garten-innen.md`, gemeinsamer Teil `garten-gemeinsam.md`. Zielbild:
 `docs/plans/garten_gestalten/3-innen.jpg`.
 
-## Stand (3.12.2026 abends, angehalten auf Wunsch des Leads)
+## Stand (9.12.2026 nachts)
 
 | Schritt | Inhalt | Stand |
 |---|---|---|
-| 1 | `GBINNEN` (Sätze, Regeln, Nutzpunkte); die Dinge in 3D statt der eingebackenen Quader; sitzen, liegen, Licht | **fertig** – Lauf 47137798712: `garten_innen` 23/24, der eine Fehler war der Test selbst (er zählte die beim Laden angemeldete Aktion `gginnen:waehle`, deren Beschriftung außerhalb des Modus leer ist; im Test berichtigt, noch nicht erneut gelaufen) |
-| 2 | Einrichten im Modus: Abschnitt, Regal „Einrichtung“, ohne Dach von oben, Setzen und Wählen von oben und zu Fuß, Drehen, Schieben, An die Wand, Tauschen, Entfernen, Ziehen, Rückgängig, Entwürfe, Neuladen | **fast fertig** – `garten_innen_ein` 17/20: drei Fehler, alle behoben, aber noch nicht gelaufen: (a) der Test las das Regal über einen Getter, den `Object.assign` beim Rahmen eingefroren hat, (b) der Abschnitt war im Moment der Prüfung noch nicht gezeichnet (der Test muss auf das Element warten), (c) zu Fuß nahm die Vorschau den Strahl der noch nicht nachgeführten Kamera – jetzt `applyCam()` vor dem Strahl |
-| 3 | Benutzen: Saunaofen und Aufguss, Feuerstelle, Zuber, Schaukel, Dusche, Beete, Frühbeet, Gewächshaus, Hahn, draußen auch; Schuppen, Gewächshaus, Orangerie einrichten; innerer Ausbau | **halb** – `garten_innen_nutzen` 10/12; behoben, nicht gelaufen: die Schaukel schwang in Echtzeit statt Spielzeit (jetzt eine eigene Spieluhr), am Feuer nahm E das ferne Ding im Fadenkreuz (Wählen zu Fuß jetzt nur bis 3 m), Aktionen gingen durch die Wand (jetzt nur von der richtigen Seite). Innerer Ausbau (Schließblech, Fensterbänke, Fenstergriffe, Dielen quer zu den Balken, Ofenschutzgitter, Zu- und Abluft, kürzere untere Bank, Bodenplatte 50 cm vor der Feuertür) und die Sätze für Schuppen, Gewächshaus, Orangerie sind gebaut und unit-getestet, im Browser noch nicht angesehen |
+| 1 | `GBINNEN` (Sätze, Regeln, Nutzpunkte); die Dinge in 3D statt der eingebackenen Quader; sitzen, liegen, Licht | **fertig** – Lauf 48200406435: `garten_innen` 23/24; rot war nur die Dreiecksgrenze (29 076 statt ≤ 26 000), weil der Satz „Gemütlich“ seit dem WIP-Stand einen Weidenkorb aufs Brett stellte (≈ 4 200 Dreiecke) – der Korb ist aus dem Satz genommen (wieder 9 Dinge, im Lauf vorher 24 856 Dreiecke) |
+| 2 | Einrichten im Modus: Abschnitt, Regal „Einrichtung“, ohne Dach von oben, Setzen und Wählen von oben und zu Fuß, Drehen, Schieben, An die Wand, Tauschen, Entfernen, Ziehen, Rückgängig, Entwürfe, Neuladen | **berichtigt, Lauf ausstehend** – seit V20m (Kameraflug) sagt `GG.ansichtNow()` nach dem Eröffnungsflug des Arbeitsplatzes „plan“, obwohl die Kamera im Vogelblick steht (`GBAU.ui.view` folgt nur einem Wechsel von `P.mode`): Klicks in den Raum wurden deshalb verworfen (`garten_innen_ein` 6/10). `gg_einrichten.js` fragt jetzt die Kamera selbst (`sicht()` aus `P.mode`), der Test wartet das Ende eines Flugs ab |
+| 3 | Benutzen: Saunaofen und Aufguss, Feuerstelle, Zuber, Schaukel, Dusche, Beete, Frühbeet, Gewächshaus, Hahn, draußen auch; Schuppen, Gewächshaus, Orangerie einrichten; innerer Ausbau | **berichtigt, Lauf ausstehend** – Feuerstelle, Zuber, Schaukel (schwingt jetzt in Spielzeit), Dusche, Hochbeet, Hahn, Frühbeet grün; rot nur, weil der Test die Aktionen in Sauna und Gewächshaus von draußen suchte, wo sie seit der Wand-Regel nicht angeboten werden – er sucht sie jetzt von drinnen. Die Dinge draußen stehen im Test auf freiem Rasen nördlich der Werkstatt (der Berater prüft jeden Platz) |
 
-**Zuletzt gepusht:** der WIP-Stand mit allen Änderungen oben (`[skip ci]`); der letzte Lauf auf Actions ist 47137798712 (Stand vor
-diesen Berichtigungen). `bash tools/check.sh` ist grün (494 Unit-Tests, davon 10 von `garten_innen`).
+**Zuletzt:** Lauf 48200406435 auf Actions (sha 460dbdb59): `smoke` grün, `garten_innen` 23/24, `garten_innen_nutzen` 8/12, `garten_innen_ein` 6/10
+(Gründe oben). Danach berichtigt und als zweiter Lauf gepusht. Dazu: die Hängelampe hängt unter offenem Satteldach an den Sparren über
+dem Tisch (`GBINNEN.hangZ`; in der Laube 3,0 × 2,4 m Unterkante 1,72 m, 0,98 m über der Tischplatte – vorher 1,10 m, in Kopfhöhe am Tisch);
+E wählt zu Fuß ein Ding nur, wo kein Benutzen näher ist (die Aktion sitzt am getroffenen Punkt, `prio` −0,6).
 
-**Nächster Schritt:** im Test `garten_innen_ein` auf `#ggeig [data-teil="innen"]` warten (`pg.wait_for_selector`) und das Regal am Chip
-`.gg-regale .gg-chip.on` prüfen; im Test `garten_innen_nutzen` die kleinen Dinge weg von der Werkstatt stellen (bei x 9–14, y −8 … −22
-statt um (−8, −36)) und den Läufer in geschlossenen Bauten zur Mitte hin vor die Aktion stellen (`GI.vor`); dann ein Lauf auf Actions,
-die Bilder ansehen (Flammen jetzt dunkler orange, Rauch und Dampf kleiner und blasser – vorher sahen die Flammen wie helle Papiertüten
-aus und der Rauch wie große Glaskugeln), Kosten (Dreiecke, Programme) eintragen, Bericht an den Lead. Danach: Hängelampe über dem Tisch
-höher hängen, wo das Dach offen ist (Firstbalken statt Rähm), Telefon-Ansicht prüfen.
+**Nächster Schritt:** Telefon-Ansicht ansehen; der Rauch der Öfen liest sich aus der Nähe noch als blasse Kugeln (gleiches Material, kein
+neues Programm – weicher ginge es mit einer Rauch-Textur, Sache für `modelle`/`bilder`); große Lauben (4 × 3 m) mit vollem Satz liegen
+über 25 000 Dreiecken (Telefone bekommen den kleinen Satz).
 
 ## Wie es funktioniert
 
@@ -182,12 +181,21 @@ Werkstattlampe und Kerzenleuchter (je ein eigenes Shader-Programm) stehen in kei
 - `viz3/src/modules.txt`: Block `# feat/garten-innen` nach `gg/gg_aufbau.js` (fünf Zeilen: `gb_innen`, `gg_innen`, `gg_feuer`,
   `gg_nutzen`, `gg_einrichten`).
 
+### Gefunden am Rahmen (9.12.2026)
+
+- Nach dem Eröffnungsflug von „Garten gestalten“ (Szenario `gartenbau`) steht die Kamera im Vogelblick (`P.mode === 'orbit'`), aber
+  `GBAU.ui.view` und damit `GG.ansichtNow()` bleiben `plan`, und die Leiste zeigt „Plan“ an (lokal nachgestellt, Bild
+  `out/garten_innen_ein/a1_einrichten_seite.png` von Lauf 48200406435). `gb_modus.js` gleicht die Ansicht nur bei einem Wechsel von
+  `P.mode` ab, `gg_ansicht.js` setzt im Flug `P.mode` über `go()` nur, wenn sich der Modus ändert. `gg_einrichten.js` fragt deshalb die
+  Kamera selbst; der Rahmen sollte den Abgleich nach einem Flug einmal erzwingen.
+- `GG.bibliothek.regalId` ist ein Getter, den `Object.assign` beim Anmelden einmal ausliest – er bleibt auf dem ersten Regal stehen.
+
 ### Bitte an `modelle` (über den Lead)
 
 - Die Hängelampe (`haengelampe`) leuchtet angeschaltet kaum sichtbar – der Raum wird hell, die Kugel bleibt grau (Bild
   `out/garten_innen/a5_nacht_tisch.jpg` des ersten Laufs). Ein kräftigeres Leuchten des Glases (`glow`) wäre schön.
-- Sie ist mit Kabel 95 cm hoch: unter einer Decke von 2,05 m hängt die Kugel auf 1,10 m – über dem Tisch richtig, frei im Raum in
-  Kopfhöhe. Die Sätze hängen sie nur über den Tisch.
+- Sie ist mit Kabel 95 cm hoch. Unter offenem Satteldach hängt sie jetzt an den Sparren über dem Tisch (Unterkante rund 1,7 m); unter
+  einer Decke von 2,05 m (Sauna) hinge die Kugel auf 1,10 m – dort nehmen die Sätze die Saunaleuchte an der Wand.
 
 ### Neue Namen
 
@@ -204,4 +212,15 @@ Werkstattlampe und Kerzenleuchter (je ein eigenes Shader-Programm) stehen in kei
 
 ## Kosten
 
-Werden nach dem Lauf auf Actions eingetragen.
+Gemessen auf Actions (`garten_innen`, Laube 3,0 × 2,4 m „Gemütlich“, Sauna 2,4 × 2,2 m):
+
+| | Lauf 47137798712 | Lauf 48200406435 |
+|---|---|---|
+| Laube eingerichtet | 9 Dinge, 24 856 Dreiecke, 12 Meshes | 10 Dinge (mit Weidenkorb), 29 076 Dreiecke, 13 Meshes – Korb jetzt raus |
+| Sauna eingerichtet | 6 Dinge, 3 236 Dreiecke, 14 Meshes | 5 Dinge, 3 200 Dreiecke, 13 Meshes |
+| Shader-Programme | 185 → 185 → 192 → 192 | 175 → 175 → 180 → 180 |
+
+Die Programme: vor der Laube → nach dem Laden der Laube → vor der zweiten Laube → nach der zweiten Laube. Die zweite eingerichtete Laube
+bringt kein neues Programm. Der Sprung dazwischen (+5 bzw. +7) umfasst das erste Zeichnen der Laube, die Sauna mit Ofen und das Nachtlicht
+und ist nicht einzeln zugeordnet. Keine neuen Lichter (die Lampen und Feuer nehmen das eine Gartenlicht `GARTEN`), höchstens 40 Rauch- und
+Dampfwölkchen aus einem Vorrat, nichts wird vor dem Modus oder aus der Ferne geladen (bis 35 m oder gewählt).

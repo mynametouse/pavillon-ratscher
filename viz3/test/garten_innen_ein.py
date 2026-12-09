@@ -100,10 +100,11 @@ with lib.browser() as b:
         neu()
         click('#ggeig [data-in="ein"]')
         steps(6)
-        warte("!!document.querySelector('#ggbib .gg-regale .gg-chip.on[data-regal=einrichtung]')", 20)
+        warte("!!document.querySelector('#ggbib .gg-regale .gg-chip.on[data-regal=einrichtung]') && !document.body.dataset.ggFlug && GAME.P.mode === 'orbit'", 20)
         E("GI.cam()")
+        # (the view by the camera: after the workplace's opening flight GG.ansichtNow() can still say „plan“ while the camera is in the Vogelblick)
         cut = J(f"""(() => {{ const L = GI.L({a}), g = L.group.children.find(c => c.name === 'gginnen-schnitt:{a}'), own = L.group.children.filter(c => c !== g && !(c.name || '').startsWith('gginnen'));
-          return {{ id: GGEINR.id, v: GG.ansichtNow(), cut: !!g, meshes: g ? g.children.length : 0, ownSeen: own.filter(c => c.visible).length, regal: ((document.querySelector('#ggbib .gg-regale .gg-chip.on') || {{}}).dataset || {{}}).regal, r: GAME.P.r, el: GAME.P.el,
+          return {{ id: GGEINR.id, v: {{ top: 'plan', orbit: 'vogel', walk: 'fuss' }}[GAME.P.mode], frame: GG.ansichtNow(), cut: !!g, meshes: g ? g.children.length : 0, ownSeen: own.filter(c => c.visible).length, regal: ((document.querySelector('#ggbib .gg-regale .gg-chip.on') || {{}}).dataset || {{}}).regal, r: GAME.P.r, el: GAME.P.el,
             dach: L.B.parts.filter(p => p.ph === 4 || p.ph === 5).length, kopf: (document.querySelector('#ggbib .gg-kopf') || {{}}).textContent || '' }}; }})()""")
         lib.shot(pg, OUT, 'a1_einrichten_von_oben')
         lib.page_shot(pg, OUT, 'a1_einrichten_seite')
@@ -221,6 +222,7 @@ with lib.browser() as b:
         loaded(s)
         E(f"GGEINR.start({s})")
         steps(4)
+        warte("!document.body.dataset.ggFlug && GAME.P.mode === 'orbit'", 20)
         E("GI.cam()")
         RS = J(f"GI.L({s}).B.innen.raum")
         B = RS['baenke']
@@ -238,6 +240,7 @@ with lib.browser() as b:
         E(f"GG.waehle('bau', {a})")
         E("GG.ansicht('fuss')")
         steps(4)
+        warte("!document.body.dataset.ggFlug && GAME.P.mode === 'walk'", 20)
         E(f"GI.stell({a}, 0.3, {R['hd']} - 0.45, 200, -38)")
         steps(4)
         E("GG.arm('moebel', 'laterne')")

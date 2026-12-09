@@ -107,7 +107,11 @@ test('an arbour: bench, table, seats, a lamp over the table; the porch gets its 
   const t = L.find(e => e.d === 'tisch-holz'),
     lamp = L.find(e => e.d === 'haengelampe'),
     R = GBINNEN.raum('laube', {});
-  assert.ok(Math.abs(lamp.x - t.x) < 0.01 && Math.abs(lamp.y - t.y) < 0.01 && lamp.z === R.zh, 'the lamp hangs over the table');
+  assert.ok(Math.abs(lamp.x - t.x) < 0.01 && Math.abs(lamp.y - t.y) < 0.01 && lamp.z === GBINNEN.hangZ(R, lamp.x, lamp.y), 'the lamp hangs over the table');
+  // the arbour is open to its saddle roof: the lamp hangs from the rafters, its globe well above the heads at the table (≥ 0.6 m over the top)
+  const hl = GBINNEN.huelle(lamp, R),
+    ht = GBINNEN.huelle(t, R);
+  assert.ok(lamp.z > R.zh && hl[4] - ht[5] >= 0.6 && hl[5] <= R.zh + 1.2, JSON.stringify([lamp, hl, ht]));
   const V = GBINNEN.vorschlag('laube-veranda', {}, 'gemuetlich'),
     RV = GBINNEN.raum('laube-veranda', {});
   assert.ok(V.some(e => e.y > RV.d / 2), 'something on the porch');
@@ -214,7 +218,10 @@ test('setting a thing near a point: walls, table tops, the ceiling; the cost', (
   assert.equal(k.z, 0.74, 'onto the table');
   const RL = GBINNEN.raum('laube', {}),
     h = GBINNEN.stelle('laube', {}, 'haengelampe', 0.2, 0.1, L);
-  assert.equal(h.z, RL.zh, 'to the ceiling');
+  assert.equal(h.z, GBINNEN.hangZ(RL, 0.2, 0.1), 'up to the rafters');
+  assert.ok(h.z > RL.zh, 'higher than the wall top under the open roof');
+  const RS = GBINNEN.raum('sauna', {});
+  assert.equal(GBINNEN.hangZ(RS, 0, 0), RS.zh, 'the sauna has a ceiling');
   const b = GBINNEN.stelle('laube', {}, 'bank', 0.1, -RL.hd + 0.3, L);
   assert.equal(b.az, 90, 'back to the back wall');
   assert.ok(Math.abs(b.y - (-RL.hd + 0.26)) < 0.02, JSON.stringify(b));
