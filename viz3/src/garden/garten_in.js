@@ -35,7 +35,7 @@ const GARTEN = (() => {
     let best = null,
       bd = 1e9;
     for (const l of GLAMPS) {
-      if (!S.on[l.key]) continue;
+      if (!S.on[l.key] || (l.b && l.b.weg)) continue; // garten-bestand: its building taken away in the draft (gbau/gb_bestand.js)
       const p = pos(l),
         d = Math.hypot(p[0] - P.x, p[1] - P.y) - (l.room(P.x, P.y, P.feet + 1) ? 100 + l.inten : 0);
       if (d < bd) {

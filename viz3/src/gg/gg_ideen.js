@@ -13,6 +13,7 @@ import { toast } from '../audio/audio.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
+import { GBBEST } from '../gbau/gb_bestand.js';
 export const GGIDEEN = (() => {
   const r2 = v => Math.round(v * 100) / 100;
   const inP = (p, poly) => {
@@ -62,15 +63,27 @@ export const GGIDEEN = (() => {
   // the footprint kept free for the plan (the pavilion's slab – the app's adviser counts it in every phase; the garage's later place is
   // free in phase 0), paths, the brook as a line with its width, trees, young trees, what stands around, doors, the gate, the lane, the
   // neighbours
+  // garten-bestand: always the garden of today – a draft's changes to its buildings (gbau/gb_bestand.js) are taken back while it is read
   function site0() {
-    const S = GPLAN.site(),
-      key =
-        Object.keys(BUILD)
-          .map(k => BUILD[k].dx + ',' + BUILD[k].dy + ',' + BUILD[k].da)
-          .join('|') +
-        '#' +
-        FENCES.length;
+    const key =
+      Object.keys(BUILD)
+        .map(k => {
+          const b = GBBEST.basis(k);
+          return b.dx + ',' + b.dy + ',' + b.da;
+        })
+        .join('|') +
+      '#' +
+      FENCES.length;
     if (S0 && key === S0K) return S0;
+    const gb = GBBEST.zurueck();
+    try {
+      return lies0(key);
+    } finally {
+      GBBEST.setze(gb);
+    }
+  }
+  function lies0(key) {
+    const S = GPLAN.site();
     const SI = window.SITE || {},
       bd = S.boundary,
       xs = bd.map(p => p[0]),
@@ -204,6 +217,37 @@ export const GGIDEEN = (() => {
   }
   // the generator asks here when a caller gives it no site: the garden of today, the planner's plants (once they are loaded)
   GBIDEEN.quelle = () => ({ site: GPLAN.site ? site0() : null, db: GPLAN.ready ? GPLAN.data.db : null });
+  // ---------------- garten-bestand (V20s): ideas that may take buildings of today away ----------------
+  // Falko, 9.12.2026: „… wenn wirklich komplett anders aussehen können. Wenn man neue Gartenideen generiert.“ With the switch „Bestand
+  // darf weichen“ an idea starts from the garden of today without one or two of its smaller buildings (seeded – the same seed, the same
+  // ones): the carport with the caravan, the wash house, the greenhouse, the wooden house. The generator plans on the free ground; the
+  // draft the idea goes into has them taken away (GBAU.state.best), so the idea looks as it was drawn.
+  const WEICHT = ['carport', 'washhouse', 'greenhouse', 'holzhaus'];
+  function wasWeicht(seed, s) {
+    let a = (Math.imul(seed | 0, 2654435761) ^ 0x9e3779b9) >>> 0;
+    const R = () => (a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296;
+    const L = WEICHT.filter(k => GBBEST.wegOk(k) && s.buildings.some(b => b.key === k));
+    for (let i = L.length - 1; i > 0; i--) {
+      const j = Math.floor(R() * (i + 1)),
+        t = L[i];
+      L[i] = L[j];
+      L[j] = t;
+    }
+    return L.slice(0, R() < 0.45 ? 2 : 1);
+  }
+  // the site of today without these buildings: their place, doors and what stood at them are free
+  function ohneBestand(s, weg) {
+    const W = new Set(weg),
+      fort = s.buildings.filter(b => W.has(b.key)),
+      nah = p => fort.some(b => inP(p, b.foot) || edgeD(p, b.foot) < 1.2);
+    return Object.assign({}, s, {
+      buildings: s.buildings.filter(b => !W.has(b.key)),
+      doors: s.doors.filter(d => !nah([d.x, d.y])),
+      things: s.things.filter(t => !nah([(t[0] + t[1]) / 2, (t[2] + t[3]) / 2])),
+      ohne: [...W],
+    });
+  }
+  const undListe = L => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1]);
   // ---------------- an idea in the garden ----------------
   const U = { idee: null, seed: 0, zuletzt: [], laeuft: false };
   const pause = () => new Promise(r => setTimeout(r, 0));
@@ -217,14 +261,23 @@ export const GGIDEEN = (() => {
         await GPLAN.loadData();
       } catch (e) {}
       const seed = Number.isFinite(o.seed) ? o.seed : (U.seed = (U.seed || Math.floor(Date.now() % 100000)) + 1),
+        // garten-bestand: o.bestand – one or two smaller buildings of today give way (o.weg: these)
+        s0 = o.bestand || Array.isArray(o.weg) ? site0() : null,
+        weg = s0 ? (Array.isArray(o.weg) ? o.weg.filter(k => GBBEST.wegOk(k)) : wasWeicht(seed, s0)) : [],
+        site = weg.length ? ohneBestand(s0, weg) : null,
         idee = await GBIDEEN.erzeugeLangsam(
-          Object.assign({}, o, {
+          Object.assign({}, o, site ? { site } : {}, {
             seed,
             // what the last ideas did, to keep the next one apart from them
             vermeide: U.zuletzt.flatMap(i => Object.entries(i.plaetze || {}).map(([s, r]) => s + '@' + r)),
           }),
           pause
         );
+      if (idee && site) {
+        idee.best = Object.fromEntries(weg.map(k => [k, { weg: true }]));
+        idee.site0 = site;
+        idee.text = 'Ohne ' + undListe(weg.map(k => GBBEST.name(k))) + ' von heute. ' + (idee.text || '');
+      }
       if (idee) {
         U.idee = idee;
         U.zuletzt = [idee, ...U.zuletzt].slice(0, 3);
@@ -243,7 +296,7 @@ export const GGIDEEN = (() => {
     let entwurf = null;
     const GG = window.GG;
     if (GG && GG.entwurf && GG.entwurf.neu) {
-      entwurf = GG.entwurf.neu(idee.name, { items, pflanzen });
+      entwurf = GG.entwurf.neu(idee.name, { items, pflanzen, best: idee.best || {} });
       if (!entwurf) return { ok: false, warum: 'Alle acht Entwürfe sind belegt – erst einen leeren.' };
     } else {
       // without the frame (the mode as it was, tests): a free one of the drafts A, B, C
@@ -263,9 +316,13 @@ export const GGIDEEN = (() => {
         ST.entw.rest[entwurf] = {
           items: items.map((it, i) => Object.assign({ id: i + 1 }, it)),
           nid: items.length + 1,
+          best: idee.best || {},
         };
         GBAU.draft(entwurf);
       }
+      // garten-bestand: the idea's buildings of today taken away also in the draft shown (one step)
+      if (idee.best && entwurf === ST.entw.cur && Object.keys(idee.best).length && !Object.keys(ST.best).length)
+        GBAU.bestand(idee.best);
       GBAU.select(0);
       // the plants join the planner's plan (one step back takes them all out again)
       if (pflanzen.length && GPLAN.ready) {
@@ -314,6 +371,7 @@ export const GGIDEEN = (() => {
     platz: null,
     spaeter: false,
     zeichnet: false,
+    bestand: false, // garten-bestand: „Bestand darf weichen“
   };
   // the AI with the key the user stored in this browser (npc/ki.js) – only when it offers a plain question (KI.frage)
   const kiDa = () => !!(window.KI && typeof window.KI.frage === 'function' && window.KI.ready);
@@ -374,8 +432,9 @@ export const GGIDEEN = (() => {
     try {
       if (GG && GG.ansicht) GG.ansicht('vogel', { ganz: true });
     } catch (e) {}
+    const ohne = idee.best ? Object.keys(idee.best).map(k => GBBEST.name(k)) : [];
     toast(
-      `Idee „${idee.name}“ in Entwurf ${r.entwurf} – auf dem Garten von heute (Bauphase 0: die alte Garage steht auf der Platte).`,
+      `Idee „${idee.name}“ in Entwurf ${r.entwurf} – auf dem Garten von heute${ohne.length ? ', ohne ' + undListe(ohne) : ''} (Bauphase 0: die alte Garage steht auf der Platte).`,
       5200
     );
     return r;
@@ -410,14 +469,25 @@ export const GGIDEEN = (() => {
       if (w.dichte != null && !noch) R.dichte = Math.round(w.dichte * 20) * 5;
       const seed = noch && R.letzte ? R.letzte.seed + 1 : undefined;
       if (!Object.keys(themen).length) themen[D.THEMEN[Math.floor(Math.random() * D.THEMEN.length)].id] = 1;
-      const idee = await neu({ themen, dichte: R.dichte / 100, muss: w.muss, ohne: w.ohne, stuecke: w.stuecke, seed });
+      const idee = await neu({
+        themen,
+        dichte: R.dichte / 100,
+        muss: w.muss,
+        ohne: w.ohne,
+        stuecke: w.stuecke,
+        seed,
+        bestand: R.bestand,
+      });
       if (!idee) {
         R.status = 'Es ist gerade schon eine Idee in Arbeit.';
         return;
       }
       if (w.name) idee.name = w.name;
       R.letzte = { w, seed: idee.seed };
-      R.karten = [{ idee, svg: GBIDEEN.skizze(idee, null, { b: 300, quer: true }) }, ...R.karten].slice(0, 6);
+      R.karten = [{ idee, svg: GBIDEEN.skizze(idee, idee.site0 || null, { b: 300, quer: true }) }, ...R.karten].slice(
+        0,
+        6
+      );
       R.status = w.zeile || '';
       zeigeImRahmen(idee);
     } catch (e) {
@@ -476,6 +546,7 @@ export const GGIDEEN = (() => {
       `<p class="gg-fein gg-ideen-privat">${ki ? 'Mit deinem KI-Schlüssel – nur der Wunsch und die Namen aus dem Katalog verlassen den Browser.' : 'Stichwörter genügen (Sauna, Gemüse, Kinder, wenig Arbeit …) – mit KI-Schlüssel gehen nur der Wunsch und die Namen aus dem Katalog hinaus.'}</p>` +
       `<div class="gg-row gg-ideen-themen" role="group" aria-label="Themen">${D.THEMEN.map(t => `<button type="button" class="gg-chip sm${R.themen.has(t.id) ? ' on' : ''}" data-thema="${t.id}" aria-pressed="${R.themen.has(t.id)}" title="${esc(t.kurz)}">${esc(t.name)}</button>`).join('')}</div>` +
       `<label class="gg-ideen-dichte"><span>wenig</span><input type="range" min="0" max="100" step="5" value="${R.dichte}" aria-label="Wie viel in den Garten kommt"><span>viel</span></label>` +
+      `<div class="gg-row gg-ideen-bestand" role="group" aria-label="Bestand"><button type="button" class="gg-chip sm${R.bestand ? '' : ' on'}" data-ideen-bestand="0" aria-pressed="${!R.bestand}" title="Alle Gebäude von heute bleiben stehen">Bestand bleibt</button><button type="button" class="gg-chip sm${R.bestand ? ' on' : ''}" data-ideen-bestand="1" aria-pressed="${R.bestand}" title="Carport, Waschhaus, Gewächshaus oder Holzhaus dürfen für die Idee weichen – nur im Entwurf der Idee">Bestand darf weichen</button></div>` +
       `<div class="gg-row gg-ideen-knoepfe"><button type="button" class="gg-btn pri gg-ideen-neu"${lauf ? ' disabled' : ''}>Neue Idee</button>` +
       (R.letzte
         ? `<button type="button" class="gg-btn sm gg-ideen-noch"${lauf ? ' disabled' : ''}>Noch eine</button>`
@@ -496,6 +567,12 @@ export const GGIDEEN = (() => {
     }
     if (t.closest('.gg-ideen-dichte input')) {
       R.dichte = +t.value;
+      return;
+    }
+    const bs = t.closest('[data-ideen-bestand]');
+    if (bs) {
+      R.bestand = bs.dataset.ideenBestand === '1';
+      neuZeichnen();
       return;
     }
     if (t.closest('.gg-ideen-neu')) start(false);

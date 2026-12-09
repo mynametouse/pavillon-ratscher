@@ -94,7 +94,8 @@ export const SITEPLAN = (() => {
   function siteState() {
     const bld = {};
     for (const k of BKEYS) {
-      const B = BUILD[k];
+      // garten-bestand: where the plan of the site puts it, never where a draft moved it (gbau/gb_bestand.js)
+      const B = window.GBBEST ? GBBEST.basis(k) : BUILD[k];
       if (B.dx || B.dy || B.da) bld[k] = { dx: r2(B.dx), dy: r2(B.dy), da: r2(B.da) };
     }
     const isDef = FENCES.length === 1 && FENCES[0].builtin && sameSpec(fenceSpec(FENCES[0]), FENCE_DEFAULT);
@@ -118,6 +119,8 @@ export const SITEPLAN = (() => {
           f => f && typeof f === 'object' && Array.isArray(f.pts) && f.pts.length >= 2 && f.pts.every(okPt)
         )
       : null;
+    // garten-bestand: the plan of the site under a draft's changes – they are taken back first and laid on again after
+    const gbbest = window.GBBEST ? GBBEST.zurueck() : null;
     for (const k of BKEYS) {
       const q0 = bld[k],
         q = q0 && typeof q0 === 'object' ? q0 : { dx: 0, dy: 0, da: 0 },
@@ -132,6 +135,7 @@ export const SITEPLAN = (() => {
       for (const f of FENCES.slice()) rmFence(f);
       for (const sp of want) mkFence(sp);
     }
+    if (gbbest) GBBEST.setze(gbbest);
     after(save);
   }
   function after(save = true) {
@@ -204,14 +208,16 @@ export const SITEPLAN = (() => {
   }
   function pickBld(e, gp) {
     _rc.setFromCamera(ndc(e), cam);
+    // garten-bestand: what a draft of the garden mode changed is the draft's (gbau/gb_bestand.js), not the plan of the site's
+    const frei = k => !(window.GBBEST && GBBEST.aend(k));
     const hits = _rc.intersectObjects(
-      BKEYS.map(k => BUILD[k].root),
+      BKEYS.filter(frei).map(k => BUILD[k].root),
       true
     );
     for (const h of hits) {
       for (let o = h.object; o; o = o.parent) if (o.userData && o.userData.bldRoot) return o.userData.bldRoot;
     }
-    if (gp) for (const k of BKEYS) if (bldRects(BUILD[k]).some(r => inRect(r, gp[0], gp[1]))) return k;
+    if (gp) for (const k of BKEYS) if (frei(k) && bldRects(BUILD[k]).some(r => inRect(r, gp[0], gp[1]))) return k;
     return null;
   }
   function segDist(p, a, b) {
@@ -576,7 +582,7 @@ export const SITEPLAN = (() => {
         continue;
       }
       const B = BUILD[k],
-        R = bldRects(B);
+        R = B.weg ? [] : bldRects(B); // garten-bestand: one taken away in the draft has no label
       if (R.length) put(pr(R[0].c[0], R[0].c[1], 2.6), B.short, cls);
     }
     put(pr(-20, 2), 'Hubert', 'nb');

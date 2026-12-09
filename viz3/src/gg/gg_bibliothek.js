@@ -229,7 +229,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     name: 'Bestand',
     order: 90,
     kopf: () =>
-      '<p class="gg-leise">Was heute im Garten steht, bleibt in jedem Entwurf – hier wählst du es aus, um es anzusehen. Der Pavillon in der Mitte wächst von „Heute“ bis „Fertig“.</p>',
+      '<p class="gg-leise">Was heute im Garten steht, ist die Ausgangslage jedes Entwurfs. Gewählt lässt es sich im Entwurf verschieben, drehen, abreißen oder durch Neues ersetzen – der Garten von heute bleibt. Der Pavillon in der Mitte wächst von „Heute“ bis „Fertig“.</p>',
     eintraege: () => {
       const S = GPLAN.site ? GPLAN.site() : null,
         seen = new Set(),
@@ -245,14 +245,44 @@ import { GBLISTE } from '../gbau/gb_liste.js';
           bild:
             bild('bestand', b.key) ||
             `<svg viewBox="0 0 64 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7">${pav ? '<path d="M22 39V13h20v26M19 13h26M25 13V7h14v6M27 39V28h10v11M26 19h4M34 19h4"/>' : '<path d="M14 23 32 9l18 14M18 21v18h28V21M28 39V28h8v11"/>'}<line x1="6" y1="39.6" x2="58" y2="39.6" stroke-width="1.2"/></svg>`,
-          zeile: pav ? 'Bauphasen, Variante, Fassade, innen' : 'steht heute im Garten',
-          text: pav ? 'Das Aussichtshaus auf der alten Garagenplatte.' : b.name + ' – bleibt, wie es ist.',
+          zeile: pav
+            ? 'Bauphasen, Variante, Fassade, innen'
+            : window.GBBEST && GBBEST.aend(b.key)
+              ? 'im Entwurf verändert'
+              : 'steht heute im Garten',
+          text: pav
+            ? 'Das Aussichtshaus auf der alten Garagenplatte.'
+            : b.name + ' – im Entwurf verschieben, drehen, abreißen oder ersetzen.',
           klick: () => {
             GG.waehle(pav ? 'pavillon' : 'bestand', b.key);
             if (GG.ansichtNow() !== 'fuss') GG.ansicht('vogel');
           },
         });
       }
+      // garten-bestand: what the draft took away stays on the shelf – chosen, it can be built again
+      for (const k of window.GBBEST ? GBBEST.KEYS : [])
+        if (GBBEST.weg(k) && !seen.has(k))
+          out.push({
+            id: k,
+            sel: ['bestand', k],
+            name: GBBEST.name(k),
+            bild: bild('bestand', k),
+            zeile: 'im Entwurf abgerissen',
+            text: GBBEST.name(k) + ' – in diesem Entwurf abgerissen; gewählt lässt es sich wieder aufbauen.',
+            klick: () => GG.waehle('bestand', k),
+          });
+      // garten-bestand: the trees of today in the garden – chosen, one can be felled in the draft
+      for (const b of window.GGBEST ? GGBEST.baeume() : [])
+        out.push({
+          id: 'baum' + b.idx,
+          sel: ['baum', b.idx],
+          name: b.name,
+          bild: `<svg viewBox="0 0 64 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7"><circle cx="32" cy="17" r="12"${b.weg ? ' stroke-dasharray="3 3"' : ''}/><path d="M32 29v12M26 41h12"/></svg>`,
+          zeile: b.weg ? 'im Entwurf gefällt' : 'etwa ' + Math.round(b.h) + ' m hoch',
+          text: b.name + ' von heute – im Entwurf fällen.',
+          gruppe: 'Bäume von heute',
+          klick: () => GG.waehle('baum', b.idx),
+        });
       return out;
     },
   });

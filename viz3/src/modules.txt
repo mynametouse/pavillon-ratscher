@@ -169,8 +169,10 @@ gbau/gb_katalog.js          # feat/gartenbau the catalogue: types, options, limi
 gbau/gb_bau.js              # feat/gartenbau the construction of a building from its options: parts, colliders, doors, timber – pure (GBBAU)
 gbau/gb_liste.js            # feat/gartenbau timber and material list, rough cost – pure (GBLISTE)
 gbau/gb_regeln.js           # feat/gartenbau the adviser for buildings: building law and practice – pure (GBREGELN)
+gbau/gb_karten.js           # garten-pflanzen the plants of planned beds as the pictures of Ratscher's beds: crossed cards, the picture of the day (GBKARTEN)
 gbau/gb_3d.js               # feat/gartenbau the planned buildings in the 3D garden: merged by material, colliders, floors, doors (GB3D)
 gbau/gb_pavillon.js         # feat/modus the pavilion's tab in the garden mode: phase, variant, façade, furnishing, rooms (GBPAV)
+gbau/gb_bestand.js          # garten-bestand the buildings of today changed in a draft: moved, turned, taken away – applied to the world (GBBEST)
 gbau/gb_modus.js            # feat/gartenbau the mode: bar, catalogue, properties, plan view hooks, the saved plan pav-gbau-v1 (GBAU)
 # feat/garten-sonne: the sun map below this line
 gplan/gp_sonnenkarte.js     # feat/garten-sonne sun hours per cell over a day with the shadows of what stands and what is planned – pure (GPSONNE)
@@ -208,6 +210,7 @@ gg/gg_stile.js              # feat/garten-stile the section „Stil“ of the pr
 gg/gg_rahmen.js             # Garten gestalten: bar, views, one undo, drafts, keys, the contract for the other modules (GG)
 gg/gg_bibliothek.js         # Garten gestalten: the library – shelves, search, cards; arms what is set next (GG.bibliothek)
 gg/gg_eigenschaften.js      # Garten gestalten: the properties of what is chosen – thing, plant, pavilion, building of today (GG.eigenschaften)
+gg/gg_bestand.js            # garten-bestand the buildings of today changed in the workplace: move, turn, take away, replace (GGBEST)
 # feat/garten-innen: furnishing the planned buildings with real things and using them (after the things, the phases and the mode they read)
 gbau/gb_innen.js            # feat/garten-innen the furnishing as data: sets laid out for the room, rules, use points; registers with GBBAU – pure (GBINNEN)
 gg/gg_innen.js              # feat/garten-innen the things in the buildings in 3D, loaded when near or chosen (GGINNEN)

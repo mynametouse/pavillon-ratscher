@@ -1512,6 +1512,7 @@ export function instanceVariants(id, items, o = {}) {
             m4.compose(V(it.x, it.y, it.z ?? 0), q, sc);
             out.multiplyMatrices(m4, part.local);
             im.setMatrixAt(i, out);
+            if (it.inst) it.inst.push([im, i]); // garten-bestand: where it stands (garden/trees.js: a tree of today felled in a draft)
             if (it.c != null) im.setColorAt(i, new THREE.Color(it.c, it.c, it.c));
           });
           im.castShadow = o.cast ?? true;

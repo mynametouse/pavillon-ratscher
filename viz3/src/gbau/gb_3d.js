@@ -10,11 +10,12 @@ import { KERN } from '../core/kern.js';
 import { dimIndoor, grime, markDirty, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { warmUp } from '../render/render.js';
-import { boardLeaf, COL, DOORS, glassLeaf, hingeDoor, siteUV, WALK } from '../core/geo.js';
+import { boardLeaf, COL, DOORS, glassLeaf, hingeDoor, rectCorners, siteUV, WALK } from '../core/geo.js';
 import { boardMat, MATS as SM } from '../garden/site_base.js';
 import { rebuildGrids } from '../game/walkable.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
+import { GBKARTEN } from './gb_karten.js';
 export const GB3D = (() => {
   const S = { n: 0, tris: 0, ms: 0, builds: 0, drape: 0 };
   // ---------------- materials: made on first use, shared by all buildings ----------------
@@ -97,6 +98,9 @@ export const GB3D = (() => {
     w_blatt: () => P(0x3f7a3a, { roughness: 0.7 }),
     w_weiss: () => P(0xf4f2e6, { roughness: 0.8 }),
     w_rosa: () => P(0xe58fb0, { roughness: 0.8 }),
+    pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
+    heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
+    heckekern: () => GBKARTEN.kernMaterial(),
   };
   const onGround = m => {
     m.polygonOffset = true;
@@ -269,6 +273,20 @@ export const GB3D = (() => {
       const q = g.attributes.position,
         uv = g.attributes.uv;
       for (let i = 0; i < q.count; i++) uv.setXY(i, q.getX(i), -q.getZ(i));
+    } else if (p.t === 'huelle') {
+      g = GBKARTEN.huelle(p); // garten-pflanzen: a cut hedge's skin of leaf sprays
+    } else if (p.t === 'pflanze') {
+      // garten-pflanzen: two crossed cards in the picture of the day (gbau/gb_karten.js), or nothing (not in the bed now, no pictures yet)
+      g = GBKARTEN.karte(p);
+      if (!g) {
+        g = new THREE.BufferGeometry();
+        for (const [k, n] of [
+          ['position', 3],
+          ['normal', 3],
+          ['uv', 2],
+        ])
+          g.setAttribute(k, new THREE.Float32BufferAttribute([], n));
+      }
     } else {
       g = new THREE.IcosahedronGeometry(p.r, p.det ?? 1);
       if (p.sz && p.sz !== 1) g.scale(1, p.sz, 1);
@@ -286,8 +304,14 @@ export const GB3D = (() => {
     const t0 = performance.now(),
       by = new Map();
     for (const p of B.parts) {
+      const g = geoOf(p);
+      // (a plant not in the bed today has no cards)
+      if (!g.attributes.position.count) {
+        g.dispose();
+        continue;
+      }
       if (!by.has(p.m)) by.set(p.m, []);
-      by.get(p.m).push(geoOf(p));
+      by.get(p.m).push(g);
     }
     const G = { used: 1, list: [], tris: 0 };
     for (const [m, list] of by) {
@@ -351,9 +375,46 @@ export const GB3D = (() => {
     for (const e of G.list) e.g.dispose();
     GEO.delete(key);
   }
+  // garten-pflanzen: the pictures are loaded once a thing with plants stands; when they come and when the week changes, those things are
+  // built anew (sync compares their keys)
+  let pflWas = '';
+  KERN.tick(() => {
+    let any = false;
+    for (const L of LIVE.values())
+      if (PFL.has(L.it.typ)) {
+        any = true;
+        break;
+      }
+    if (!any) return;
+    if (!GBKARTEN.bereit) GBKARTEN.lade();
+    const w = GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-');
+    if (w !== pflWas) GBKARTEN.jahreszeit(GBKARTEN.doy());
+    if (w === pflWas) return;
+    const first = !pflWas;
+    pflWas = w;
+    if (first && !GBKARTEN.bereit) return;
+    const G = window.GBAU;
+    if (G && G.state && Array.isArray(G.state.items)) sync(G.state.items);
+  }, 'gbau/gb_3d:pflanzen');
   // ---------------- the buildings standing ----------------
   const LIVE = new Map(); // id → { it, key, B, group, doors: [keys], r }
-  const keyOf = it => it.typ + '|' + JSON.stringify(GBKAT.opts(it.typ, it.o));
+  // garten-pflanzen: a thing with plants carries the week of the year (their pictures change with it) and whether the pictures are there
+  const PFL = new Set([
+    'gemuese',
+    'stauden',
+    'hochbeet',
+    'fruehbeet',
+    'gewaechshaus',
+    'sitzplatz',
+    'kompost',
+    'rosenbogen',
+    'hecke',
+  ]);
+  const keyOf = it =>
+    it.typ +
+    '|' +
+    JSON.stringify(GBKAT.opts(it.typ, it.o)) +
+    (PFL.has(it.typ) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '');
   const rotOf = it => {
     const a = (it.az * Math.PI) / 180;
     return { cx: it.x, cy: it.y, c: Math.sin(a), s: Math.cos(a) };
@@ -365,12 +426,58 @@ export const GB3D = (() => {
   };
   // no lawn under a building: garden/grass.js GRASS.bare(id, rect | null) – the vegetation template follows
   function bare(L, on) {
+    klasse(L, on);
     const G = window.GRASS;
     if (!G || !G.bare) return;
     const f = L.B.foot;
     if (!on || !f.bare) return void G.bare('gbau:' + L.it.id, null);
     const c = toSite(rotOf(L.it), 0, f.ver / 2);
     G.bare('gbau:' + L.it.id, { c, az: L.it.az, hx: f.hx + 0.05, hy: f.hy + f.ver / 2 + 0.05 });
+  }
+  // garten-pflanzen (V20s): a planned lawn or meadow tells the vegetation template what grows there – window.SITE_KLASSE, read by
+  // bewuchs/bw_karte.js (marked hook) when it builds its site texture: [{ id, r: rect { c, az, hx, hy }, x0, x1, y0, y1, k: class }]
+  const KL = (window.SITE_KLASSE = window.SITE_KLASSE || []);
+  // garten-pflanzen (V20s): a wild fruit hedge's shrubs to the vegetation template – window.SITE_STRAEUCHER { v, A: [x, y, species,
+  // h, w, turn] × n } (bewuchs/bw_strauch.js, marked hook), rebuilt whole when a planned thing with shrubs comes, moves or goes
+  const STR = new Map(),
+    XS = (window.SITE_STRAEUCHER = window.SITE_STRAEUCHER || { v: 0, A: [] });
+  function straeucher(L, on) {
+    const id = L.it.id,
+      list = on && L.B.foot.straeucher;
+    if (!list && !STR.has(id)) return;
+    if (list) {
+      const r = rotOf(L.it);
+      STR.set(
+        id,
+        list.flatMap(q => {
+          const [x, y] = toSite(r, q.x, q.y);
+          return [x, y, q.sp, q.h, q.w, q.rot];
+        })
+      );
+    } else STR.delete(id);
+    XS.A = [...STR.values()].flat();
+    XS.v++;
+  }
+  function klasse(L, on) {
+    straeucher(L, on);
+    const id = 'gbau:' + L.it.id,
+      i = KL.findIndex(q => q.id === id),
+      k = on ? L.B.foot.klasse || 0 : 0;
+    let q = null;
+    if (k) {
+      const r = { c: [L.it.x, L.it.y], az: L.it.az, hx: L.B.foot.hx, hy: L.B.foot.hy },
+        cs = rectCorners(r),
+        xs = cs.map(p => p[0]),
+        ys = cs.map(p => p[1]);
+      q = { id, r, k, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    }
+    const was = i >= 0 ? KL[i] : null;
+    if (!q && !was) return;
+    if (q && was && JSON.stringify(q) === JSON.stringify(was)) return;
+    if (i >= 0) KL.splice(i, 1);
+    if (q) KL.push(q);
+    const G = window.GRASS;
+    if (G && G.onFoot) G.onFoot();
   }
   function pose(L, quick) {
     const it = L.it;
@@ -432,7 +539,7 @@ export const GB3D = (() => {
     for (const e of G.list) {
       const glass = e.m === 'glas' || e.m === 'dach_glas',
         m = new THREE.Mesh(e.g, mat(e.m, B.o));
-      m.castShadow = !glass && !(own && FLAT.has(e.m));
+      m.castShadow = !glass && !(own && FLAT.has(e.m)) && e.m !== 'pflanze' && e.m !== 'heckelaub';
       m.receiveShadow = !glass;
       if (glass) m.renderOrder = 2;
       m.userData.gbau = it.id;

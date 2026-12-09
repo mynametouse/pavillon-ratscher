@@ -139,7 +139,9 @@ with lib.browser() as b:
         E("GBAU.recheck()")
         E(f"GBAU.select({hb})")
         steps(3)
-        st = J(f"""(() => {{ const W = GBAU.warnings, i = GB3D.info({hb}), z = GB3D.info({bz}); return {{ tris: i.tris, ztris: z.tris, first: i.facts.first,
+        # (garten-pflanzen, V20s: the raised bed's plants are pictures of the bed atlas – fewer triangles than the balls they replaced)
+        st = J(f"""(() => {{ const W = GBAU.warnings, i = GB3D.info({hb}), z = GB3D.info({bz}); let karten = 0;
+          GB3D.LIVE.get({hb}).group.traverse(o => {{ if (o.isMesh && o.material && o.material.name === 'pflanzen-karten') karten++; }}); return {{ tris: i.tris, ztris: z.tris, first: i.facts.first, karten, bereit: GBKARTEN.bereit,
           klein: document.querySelectorAll('#topsvg .gb-f.klein').length, roofs: document.querySelectorAll('#topsvg .gb-roof').length, n: GBAU.state.items.length,
           dach: !!document.querySelector('#gbau [data-set=dach]'), tuer: !!document.querySelector('#gbau [data-set=tuer]'), h: !!document.querySelector('#gbau [data-num=h]'),
           name: (document.querySelector('#gbau .gb-selh b') || {{}}).textContent, cards: document.querySelectorAll('#gbau .gb-card').length,
@@ -147,7 +149,7 @@ with lib.browser() as b:
           permit: W.filter(w => w.k === 'aussenbereich').map(w => w.text)[0] }}; }})()""")
         txt = E("GBAU.listText()")
         ck('small things: a raised bed and a hot tub stand in the garden, drawn without a roof line, with size options only, their own advice and list rows; they need no permit',
-           st['tris'] > 300 and st['ztris'] > 300 and st['klein'] == 2 and st['roofs'] == st['n'] - 2 and not st['dach'] and not st['tuer'] and st['h'] and st['name'] == 'Hochbeet'
+           st['tris'] > 150 and (st['karten'] >= 1 or not st['bereit']) and st['ztris'] > 300 and st['klein'] == 2 and st['roofs'] == st['n'] - 2 and not st['dach'] and not st['tuer'] and st['h'] and st['name'] == 'Hochbeet'
            and st['beet'] == 'gut' and st['zuber'] and 'die 2 geplanten' in (st['permit'] or '') and 'Lärchenbohlen' in txt and 'Badefass' in txt, json.dumps(st, ensure_ascii=False))
         page_shot('i_hochbeet')
         E(f"GBAU.select({bz}); GBAU.view('3d')")
@@ -214,13 +216,16 @@ with lib.browser() as b:
         steps(6)
         time.sleep(0.3)
         E("GBAU.recheck()")
-        st = J(f"""(() => {{ const L = GB3D.LIVE.get({rs}), g = L.own[0].g.attributes.position, r = L.r; let worst = 0, lo = 1e9, hi = -1e9;
-          for (let i = 0; i < g.count; i++) {{ const q = GB3D.toSite(r, g.getX(i), -g.getZ(i)), z = L.gz + g.getY(i), d = z - KERN.ground(q[0], q[1]); worst = Math.max(worst, Math.abs(d - 0.03)); lo = Math.min(lo, z); hi = Math.max(hi, z); }}
-          const W = GBAU.warnings; return {{ own: L.own.length, worst: +worst.toFixed(4), relief: +(hi - lo).toFixed(2), cols: L.B.cols.length, fl: document.querySelectorAll('#topsvg .gb-f.fl').length,
-            tipp: W.filter(w => w.id === {gm} && w.lvl === 'tipp').length, tris: GB3D.info({gm}).tris, h: !!document.querySelector('#gbau [data-num=h]'),
-            name: (document.querySelector('#gbau .gb-selh b') || {{}}).textContent, ms: GB3D.S.drape }}; }})()""")
-        ck('areas: a lawn of 10 × 6 m lies 3 cm above the ground at every point, a vegetable bed is planted; both in the plan, no colliders, a tip from the adviser',
-           st['own'] >= 1 and st['worst'] < 0.005 and st['cols'] == 0 and st['fl'] == 2 and st['tipp'] == 1 and st['tris'] > 1500 and not st['h'] and st['name'] == 'Rasenfläche', json.dumps(st, ensure_ascii=False))
+        # garten-pflanzen (V20s): a lawn is no green plane any more – the vegetation template's mown lawn grows there (the class stamped
+        # for bewuchs/bw_karte.js: window.SITE_KLASSE); a bed is planted with the pictures of the bed atlas (gbau/gb_karten.js)
+        st = J(f"""(() => {{ const L = GB3D.LIVE.get({rs}), K = (window.SITE_KLASSE || []).find(q => q.id === 'gbau:{rs}'), G = GB3D.LIVE.get({gm});
+          let karten = 0; G.group.traverse(o => {{ if (o.isMesh && o.material && o.material.name === 'pflanzen-karten') karten++; }});
+          const W = GBAU.warnings; return {{ own: L.own.length, klasse: K ? K.k : null, rect: K ? [K.r.hx, K.r.hy] : null, cols: L.B.cols.length, fl: document.querySelectorAll('#topsvg .gb-f.fl').length,
+            tipp: W.filter(w => w.id === {gm} && w.lvl === 'tipp').length, tris: GB3D.info({gm}).tris, karten, bereit: GBKARTEN.bereit, h: !!document.querySelector('#gbau [data-num=h]'),
+            name: (document.querySelector('#gbau .gb-selh b') || {{}}).textContent }}; }})()""")
+        ck("areas: a lawn of 10 × 6 m is the template's mown lawn (class 1 over its outline, no plane), a vegetable bed is planted with pictures; both in the plan, no colliders, a tip from the adviser",
+           st['klasse'] == 1 and st['rect'] == [5, 3] and st['cols'] == 0 and st['fl'] == 2 and st['tipp'] == 1 and st['tris'] > 300 and (st['karten'] >= 1 or not st['bereit'])
+           and not st['h'] and st['name'] == 'Rasenfläche', json.dumps(st, ensure_ascii=False))
         E(f"GBAU.select({gm}); GBAU.view('3d')")
         steps(10)
         time.sleep(0.4)

@@ -10,6 +10,7 @@
 import { $, QS, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
+import { rectCorners } from '../core/geo.js';
 import { P } from '../game/walkable.js';
 import { HUD } from '../game/hud.js';
 import { toast } from '../audio/audio.js';
@@ -224,7 +225,10 @@ export const GG = (() => {
   function bestand(key) {
     const S = safe(() => (GPLAN.site ? GPLAN.site() : null), null),
       L = S ? S.buildings.filter(b => b.key === key) : [];
-    return L.length ? { key, name: L[0].name, h: L[0].h, c: mitte(L.flatMap(b => b.foot)) } : null;
+    if (L.length) return { key, name: L[0].name, h: L[0].h, c: mitte(L.flatMap(b => b.foot)) };
+    // garten-bestand: taken away in the draft (gbau/gb_bestand.js) – still chosen, to be built again
+    const R = window.GBBEST && GBBEST.weg(key) && window.BUILD && BUILD[key] ? GBBEST.rechtecke(key) : [];
+    return R.length ? { key, name: GBBEST.name(key), h: 0, c: mitte(R.flatMap(r => rectCorners(r))), weg: true } : null;
   }
   function ansicht(v, opt) {
     if (!VBACK[v]) return;
@@ -759,9 +763,12 @@ export const GG = (() => {
     tap(e, gp) {
       if (!G.on) return false;
       const S = safe(() => (GPLAN.site ? GPLAN.site() : null), null),
-        b = S && S.buildings.find(q => GPLAN.RULES.inPoly(gp[0], gp[1], q.foot));
+        b = S && S.buildings.find(q => GPLAN.RULES.inPoly(gp[0], gp[1], q.foot)),
+        // garten-bestand: a tree of today – its trunk within reach (gg/gg_bestand.js)
+        t = !b && window.GGBEST ? window.GGBEST.baumBei(gp[0], gp[1]) : null;
       if (b) waehle(b.key === 'pavillon' ? 'pavillon' : 'bestand', b.key);
-      else if (G.sel && (G.sel.art === 'bestand' || G.sel.art === 'pavillon')) waehle(null);
+      else if (t != null) waehle('baum', t);
+      else if (G.sel && (G.sel.art === 'bestand' || G.sel.art === 'pavillon' || G.sel.art === 'baum')) waehle(null);
       return true;
     },
   };

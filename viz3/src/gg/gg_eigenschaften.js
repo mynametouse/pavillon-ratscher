@@ -171,8 +171,8 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
       if (!b) return '';
       const v = GG.ansichtNow();
       return (
-        kopf(b.name, 'steht heute im Garten') +
-        `<p class="gg-note">${ic('haus', 14)}<span>Bleibt, wie es ist: der Bestand von heute ist die Ausgangslage aller Entwürfe.</span></p>` +
+        // garten-bestand: what changes in the draft is the section below (gg/gg_bestand.js)
+        kopf(b.name, b.weg ? 'im Entwurf abgerissen' : 'steht heute im Garten') +
         `<div class="gg-akt">${v !== 'vogel' ? knopf('data-eigv="vogel"', 'eye', 'Ansehen', 'Von schräg oben ansehen') : ''}${v !== 'plan' ? knopf('data-eigv="plan"', 'plan', 'Im Plan', 'Im Plan zeigen') : ''}${EINRICHTEN[s.id] && $('stilmenubtn') ? knopf('data-best="stil"', 'stil', 'Einrichten', 'Stil, Farben und Möbel der Gartengebäude') : ''}</div>`
       );
     },

@@ -23,6 +23,7 @@ import { GBBAU } from './gb_bau.js';
 import { GB3D } from './gb_3d.js';
 import { GBREGELN } from './gb_regeln.js';
 import { GBLISTE } from './gb_liste.js';
+import { GBBEST } from './gb_bestand.js';
 export const GBAU = (() => {
   const okItem = it =>
     !!it &&
@@ -40,12 +41,28 @@ export const GBAU = (() => {
       v === null || (!!v && typeof v === 'object' && v.v === 1 && Array.isArray(v.items) && v.items.every(okItem)),
   });
   // entw: the drafts – cur is the one in ST.items, the others wait in rest (Falko: „Entwürfe vergleichen“)
-  const ST = { v: 1, nid: 1, items: [], entw: { cur: 'A', rest: {} } };
+  // best: the draft's changes to the buildings of today (gbau/gb_bestand.js – garten-bestand V20s)
+  const ST = { v: 1, nid: 1, items: [], best: {}, entw: { cur: 'A', rest: {} } };
   const SLOTS = ['A', 'B', 'C'];
   // Garten gestalten (gg/gg_rahmen.js): up to eight drafts, each with a name and with its planned plants
   const ALLE = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
   const okPfl = L =>
     Array.isArray(L) && L.every(e => !!e && typeof e.id === 'string' && Number.isFinite(e.x) && Number.isFinite(e.y));
+  // a draft's changes to the buildings of today, cleaned up: only known buildings, only real changes
+  function bestOf(b) {
+    const out = {};
+    if (b && typeof b === 'object' && !Array.isArray(b)) {
+      for (const k of GBBEST.KEYS) {
+        const c = GBBEST.norm(b[k]);
+        if (c) out[k] = c;
+      }
+      // trees of today felled in the draft (their index in the site's list)
+      const L = GBBEST.baeumeOf(b.baeume);
+      if (L.length) out.baeume = L;
+    }
+    return out;
+  }
+  const bestN = b => Object.keys(b || {}).length;
   const U = {
     on: false,
     kat: 'bauten',
@@ -72,12 +89,13 @@ export const GBAU = (() => {
     if (!v) return;
     ST.items = v.items.map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, o: Object.assign({}, it.o) }));
     ST.nid = Math.max(v.nid | 0, 1, ...ST.items.map(it => it.id + 1));
+    ST.best = bestOf(v.best);
     const e = v.entw;
     if (e && ALLE.includes(e.cur) && e.rest && typeof e.rest === 'object') {
       ST.entw = { cur: e.cur, rest: {}, namen: {} };
       for (const k of ALLE) {
         if (k !== e.cur && e.rest[k] && Array.isArray(e.rest[k].items) && e.rest[k].items.every(okItem)) {
-          ST.entw.rest[k] = { items: e.rest[k].items, nid: e.rest[k].nid | 0 || 1 };
+          ST.entw.rest[k] = { items: e.rest[k].items, nid: e.rest[k].nid | 0 || 1, best: bestOf(e.rest[k].best) };
           if (okPfl(e.rest[k].pfl))
             ST.entw.rest[k].pfl = e.rest[k].pfl.map(q => ({ id: q.id, x: q.x, y: q.y, jahr: q.jahr | 0 }));
         }
@@ -86,18 +104,19 @@ export const GBAU = (() => {
       }
     }
   }
-  const save = () => SAVE.set(KS, { v: 1, nid: ST.nid, items: ST.items, entw: ST.entw });
+  const save = () => SAVE.set(KS, { v: 1, nid: ST.nid, items: ST.items, best: ST.best, entw: ST.entw });
   // another draft becomes the plan; the one shown waits. A draft never used starts empty.
   function draft(k) {
     if (!ALLE.includes(k) || k === ST.entw.cur) return false;
     // the plants planned (not those in the ground) belong to the draft; a draft from before knows none and keeps those shown
     const pfl = GPLAN.plannedGet ? GPLAN.plannedGet() : null;
-    ST.entw.rest[ST.entw.cur] = { items: ST.items, nid: ST.nid };
+    ST.entw.rest[ST.entw.cur] = { items: ST.items, nid: ST.nid, best: ST.best };
     if (pfl) ST.entw.rest[ST.entw.cur].pfl = pfl;
     const n = ST.entw.rest[k] || { items: [], nid: 1, pfl: pfl ? [] : undefined };
     delete ST.entw.rest[k];
     ST.items = n.items;
     ST.nid = n.nid;
+    ST.best = bestOf(n.best);
     ST.entw.cur = k;
     U.focus = null;
     U.sel = 0;
@@ -119,7 +138,11 @@ export const GBAU = (() => {
     return ST.entw.namen[k] || '';
   };
   const draftUsed = k =>
-    k === ST.entw.cur || !!(ST.entw.rest[k] && (ST.entw.rest[k].items.length || (ST.entw.rest[k].pfl || []).length));
+    k === ST.entw.cur ||
+    !!(
+      ST.entw.rest[k] &&
+      (ST.entw.rest[k].items.length || (ST.entw.rest[k].pfl || []).length || bestN(ST.entw.rest[k].best))
+    );
   // a new draft filled with things and plants (an idea, a copy), shown at once; null when all eight are taken
   function draftNew(name, d = {}) {
     const k = ALLE.find(q => !draftUsed(q));
@@ -139,6 +162,7 @@ export const GBAU = (() => {
       items,
       nid,
       pfl: okPfl(d.pflanzen) ? d.pflanzen.map(q => ({ id: q.id, x: q.x, y: q.y, jahr: q.jahr | 0 })) : [],
+      best: bestOf(d.best),
     };
     draftName(k, name || '');
     draft(k);
@@ -154,7 +178,7 @@ export const GBAU = (() => {
   // the plan shown, copied into another draft (which it replaces)
   function draftCopy(k) {
     if (!ALLE.includes(k) || k === ST.entw.cur) return false;
-    ST.entw.rest[k] = JSON.parse(JSON.stringify({ items: ST.items, nid: ST.nid }));
+    ST.entw.rest[k] = JSON.parse(JSON.stringify({ items: ST.items, nid: ST.nid, best: ST.best }));
     if (GPLAN.plannedGet) ST.entw.rest[k].pfl = GPLAN.plannedGet();
     save();
     render();
@@ -171,8 +195,9 @@ export const GBAU = (() => {
     return e.B;
   }
   // ---------------- changes ----------------
+  const schnapp = () => JSON.stringify({ items: ST.items, nid: ST.nid, best: ST.best });
   function snap() {
-    U.undo.push(JSON.stringify({ items: ST.items, nid: ST.nid }));
+    U.undo.push(schnapp());
     if (U.undo.length > 40) U.undo.shift();
     U.redo.length = 0;
     KERN.emit('gbau:schritt', {});
@@ -180,10 +205,11 @@ export const GBAU = (() => {
   function undo() {
     const s = U.undo.pop();
     if (!s) return false;
-    U.redo.push(JSON.stringify({ items: ST.items, nid: ST.nid }));
+    U.redo.push(schnapp());
     const v = JSON.parse(s);
     ST.items = v.items;
     ST.nid = v.nid;
+    ST.best = bestOf(v.best);
     if (!item(U.sel)) U.sel = 0;
     changed();
     return true;
@@ -191,10 +217,11 @@ export const GBAU = (() => {
   function redo() {
     const s = U.redo.pop();
     if (!s) return false;
-    U.undo.push(JSON.stringify({ items: ST.items, nid: ST.nid }));
+    U.undo.push(schnapp());
     const v = JSON.parse(s);
     ST.items = v.items;
     ST.nid = v.nid;
+    ST.best = bestOf(v.best);
     if (!item(U.sel)) U.sel = 0;
     changed();
     return true;
@@ -270,6 +297,7 @@ export const GBAU = (() => {
   });
   function changed(o = {}) {
     for (const id of [...U.built.keys()]) if (!item(id)) U.built.delete(id);
+    GBBEST.setze(ST.best);
     GB3D.sync(ST.items);
     save();
     clearTimeout(checkT);
@@ -386,10 +414,44 @@ export const GBAU = (() => {
   }
   // everything planned away in one step
   function clear() {
-    if (!ST.items.length) return false;
+    if (!ST.items.length && !bestN(ST.best)) return false;
     snap();
     ST.items = [];
+    ST.best = {};
     U.sel = 0;
+    changed();
+    return true;
+  }
+  // garten-bestand (V20s): a building of today changed in this draft – moved, turned, taken away ({ dx, dy, da, weg } on top of the
+  // plan of the site, gbau/gb_bestand.js), or back as it is (c null). One step of „Rückgängig“. Several at once: bestand({ key: c, … }).
+  function bestand(key, c) {
+    const L = key && typeof key === 'object' ? key : { [key]: c },
+      neu = Object.assign({}, ST.best);
+    for (const [k, v] of Object.entries(L)) {
+      if (k === 'baeume') {
+        neu.baeume = v;
+        continue;
+      }
+      if (!GBBEST.KEYS.includes(k)) continue;
+      const n = GBBEST.norm(v);
+      if (n) neu[k] = n;
+      else delete neu[k];
+    }
+    if (JSON.stringify(bestOf(neu)) === JSON.stringify(ST.best)) return false;
+    snap();
+    ST.best = bestOf(neu);
+    changed();
+    return true;
+  }
+  // garten-bestand: a tree of today felled in this draft (weg) or standing again – one step of „Rückgängig“
+  function baum(idx, weg) {
+    const L = new Set(ST.best.baeume || []);
+    if (weg) L.add(idx);
+    else L.delete(idx);
+    const neu = Object.assign({}, ST.best, { baeume: [...L] });
+    if (JSON.stringify(bestOf(neu)) === JSON.stringify(ST.best)) return false;
+    snap();
+    ST.best = bestOf(neu);
     changed();
     return true;
   }
@@ -1565,6 +1627,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
         U.on ? exit() : enter();
       });
     load();
+    GBBEST.setze(ST.best);
     if (ST.items.length) {
       GB3D.sync(ST.items);
       recheck();
@@ -1669,6 +1732,8 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     draftName,
     draftUsed,
     draftClear,
+    bestand,
+    baum,
     ALLE,
     zoomTo,
     onClick: e => onClick(e),

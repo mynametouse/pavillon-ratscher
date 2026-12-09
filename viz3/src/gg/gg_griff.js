@@ -619,6 +619,25 @@ export const GGGRIFF = (() => {
       const it = dingBau(c.id);
       return it ? { x: it.x, y: it.y, az: it.az, B: GBAU.built(it), typ: it.typ, o: it.o } : null;
     }
+    // garten-bestand: a building of today – its footprint as the outline; never taken up or removed here (gg/gg_bestand.js moves it)
+    if (c.art === 'bestand') {
+      const U = window.GGBEST ? window.GGBEST.umriss(c.id) : null;
+      if (!U) return null;
+      const a = (U.az * Math.PI) / 180,
+        ux = [Math.sin(a), Math.cos(a)],
+        vy = [-Math.cos(a), Math.sin(a)],
+        poly = [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ].map(([i, j]) => [
+          U.x + (ux[0] * U.w * i + vy[0] * U.d * j) / 2,
+          U.y + (ux[1] * U.w * i + vy[1] * U.d * j) / 2,
+        ]);
+      return { x: U.x, y: U.y, az: 0, B: null, r: 0, poly, fest: true };
+    }
+    if (c.art !== 'pflanze') return null;
     const it = GPLAN.state.items[c.id],
       p = it && GPLAN.data.db.byId.get(it.id);
     if (!p) return null;
@@ -837,6 +856,7 @@ export const GGGRIFF = (() => {
   // the outline of a thing on the ground, as a path in the picture
   function umriss(l, Bd) {
     if (!l) return '';
+    if (l.poly) return GGGEIST.spur(l.poly, Bd, null); // garten-bestand
     if (!l.B) return GGGEIST.spur(RN.kreis(l.x, l.y, l.r, 32), Bd);
     const f = l.B.foot;
     return GGGEIST.spur(
@@ -1114,6 +1134,12 @@ export const GGGRIFF = (() => {
     else if (P.mode === 'orbit' && S.zug && S.zug.wie === 'dreh')
       h = `Front nach ${GBREGELN.dirName(GBREGELN.frontDeg(S.zug))} · ${K('Umschalt')} frei drehen · ${K('Esc')} zurück`;
     else if (P.mode === 'orbit' && S.zug && S.zug.bewegt) h = `loslassen setzt ab · ${K('Esc')} zurück`;
+    else if (P.mode === 'orbit' && gewaehlt() && gewaehlt().art === 'bestand')
+      // garten-bestand: a building of today moves only with „Verschieben“ (gg/gg_bestand.js sets its own line then)
+      h =
+        window.GGBEST && window.GGBEST.S.an
+          ? ''
+          : `<b>Verschieben</b> in den Eigenschaften lässt es ziehen · Klick daneben hebt die Auswahl auf`;
     else if (P.mode === 'orbit' && gewaehlt())
       h = `<b>Ziehen</b> verschiebt · der <b>Ring</b> dreht · ${K('Entf')} löscht · Klick daneben hebt die Auswahl auf`;
     // the line names what is in hand first (as the frame's own line does)

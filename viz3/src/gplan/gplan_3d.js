@@ -9,6 +9,7 @@
 // Planting in the game (gplan/gplan_game.js): the hole with its heap of soil, the vole basket, the stake, the tree disc or the mulch – simple
 // shapes in that same material with instance colours; plants in containers (the nursery, the stock) stand on pots of it.
 import * as THREE from 'three';
+import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain } from '../core/assets.js';
@@ -17,7 +18,25 @@ import { buildTreeKind, thinCards, TREES } from '../garden/trees.js';
 import { rebuildGrids } from '../game/walkable.js';
 import { GPMODEL as M } from './gplan_model.js';
 export const GP3D = (() => {
-  const S = { built: false, G: null, kinds: {}, meshes: {}, ncol: 0, stats: {} };
+  const S = { built: false, G: null, kinds: {}, meshes: {}, ncol: 0, stats: {}, karten: null };
+  // garten-pflanzen (V20s): the perennials, bulbs and ground covers of the plan drawn like the beds of Ratscher – the bed atlas's picture
+  // of the day on crossed cards (gbau/gb_karten.js, window.GBKARTEN: it loads later) – instead of a small bush with dots. The atlas has
+  // no drawing of every species: the nearest in look stands in (comfrey – catmint's purple spikes, chives – the onion's tubes, wild garlic
+  // and lady's mantle – soft broad leaves, clover and woodruff – a low evergreen carpet, garlic – the leek's upright leaves).
+  const KARTE = {
+    'beinwell-bocking-14': 'katzenminze',
+    schnittlauch: 'zwiebel',
+    narzisse: 'narzisse',
+    baerlauch: 'frauenmantel',
+    kapuzinerkresse: 'tagetes',
+    schafgarbe: 'fetthenne',
+    rhabarber: 'rhabarber',
+    walderdbeere: 'erdbeere',
+    weissklee: 'immergruen',
+    waldmeister: 'immergruen',
+    knoblauch: 'lauch',
+  };
+  let kartenWarten = false;
   const m4 = new THREE.Matrix4(),
     q = new THREE.Quaternion(),
     up = new THREE.Vector3(0, 1, 0),
@@ -234,7 +253,8 @@ export const GP3D = (() => {
     const byKind = {},
       dots = [],
       cols = [],
-      potList = [];
+      potList = [],
+      karten = [];
     // a plant in a container: planting size, standing on its pot
     for (const c of pots) {
       const pot = potSize(c.p);
@@ -247,6 +267,18 @@ export const GP3D = (() => {
         se = M.season(p, month),
         z0 = e.z0 !== undefined ? e.z0 : KERN.ground(e.x, e.y),
         sh = shapeOf(p);
+      // a perennial with a picture of the bed atlas: its picture of the day (it knows the year itself)
+      const GK = window.GBKARTEN;
+      if (sh === 'herb' && KARTE[p.id] && GK) {
+        if (GK.bereit) {
+          karten.push({ e, s, z0, art: KARTE[p.id] });
+          continue;
+        }
+        if (!kartenWarten) {
+          kartenWarten = true;
+          GK.lade().then(() => view3dNeu && view3dNeu());
+        }
+      }
       // perennials that die back: gone in winter, low while budding
       if (sh === 'herb') {
         if (se.k <= 0) continue;
@@ -324,11 +356,59 @@ export const GP3D = (() => {
     });
     dm.count = dots.length;
     done(dm);
+    const nk = drawKarten(karten, month);
     const np = drawParts(props, potList);
     setCols(cols);
-    S.stats = { trees: nt, bushes: nb, dots: dots.length, cols: cols.length, parts: np, pots: potList.length };
+    S.stats = {
+      trees: nt,
+      bushes: nb,
+      dots: dots.length,
+      cols: cols.length,
+      parts: np,
+      pots: potList.length,
+      karten: nk,
+    };
     markDirty(true);
   }
+  // the perennials as pictures: one mesh in the shared material of the beds' pictures; a ground cover is several plants over its width
+  function drawKarten(L, month) {
+    if (S.karten) {
+      S.G.remove(S.karten);
+      S.karten.geometry.dispose();
+      S.karten = null;
+    }
+    const GK = window.GBKARTEN;
+    if (!L.length || !GK || !GK.bereit) return 0;
+    const doy = Math.round((month - 1) * 30.44 + 15),
+      G = [];
+    for (const { e, s, z0, art } of L) {
+      const h0 = GK.hoehe(art) || 0.5,
+        h = THREE.MathUtils.clamp(s.h / h0, 0.45, 2.2),
+        boden = e.p.schicht === 'boden',
+        n = boden ? THREE.MathUtils.clamp(Math.round(s.w * s.w * 7), 1, 9) : 1,
+        k0 = Math.floor(M.hash01(e.seed + 'k') * 1e6);
+      for (let j = 0; j < n; j++) {
+        const a = M.hash01(e.seed + 'a' + j) * 6.2832,
+          r = n > 1 ? Math.sqrt(M.hash01(e.seed + 'r' + j)) * s.w * 0.42 : 0,
+          g = GK.karte({ art, c: [e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, z0], h, k: k0 + j }, doy);
+        if (g) G.push(g);
+      }
+    }
+    if (!G.length) return 0;
+    const geo = BufferGeometryUtils.mergeGeometries(G);
+    G.forEach(g => g.dispose());
+    if (!geo) return 0;
+    const m = new THREE.Mesh(geo, GK.material());
+    m.name = 'gplan-karten';
+    m.castShadow = false;
+    m.receiveShadow = true;
+    m.userData.noMerge = true;
+    S.G.add(m);
+    S.karten = m;
+    return G.length;
+  }
+  // set by the planner (gplan/gplan.js): draws the plan again once the bed pictures have come
+  let view3dNeu = null;
   // ---------------- what stands round a plant in the ground, and the pots ----------------
   // a container by the plant's size: trees 20 l, shrubs and climbers 5 l, perennials 1 l (diameter d, height h in m)
   function potSize(p) {
@@ -588,6 +668,11 @@ export const GP3D = (() => {
       return nMark;
     },
     kindOf,
+    KARTE,
+    // the planner's redraw for when the bed pictures have come (gplan/gplan.js)
+    set neu(f) {
+      view3dNeu = f;
+    },
     get group() {
       return S.G;
     },
