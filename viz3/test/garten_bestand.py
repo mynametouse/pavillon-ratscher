@@ -28,7 +28,8 @@ HELP = """window.GBT = {
       doors: B.doors.map(q => DOORS[q.key] ? { k: q.key, on: !(DOORS[q.key].ph >= 1e8), vis: DOORS[q.key].group ? DOORS[q.key].group.visible : null } : null).filter(Boolean),
       c: c.map(v => Math.round(v * 100) / 100), az: R[0].az, site: GPLAN.site().buildings.some(q => q.key === k), inWeg: GBBEST.inWeg(c[0], c[1]), aend: GBBEST.aend(k) }; },
   // a point of the site on the screen (page pixels)
-  scr(x, y, z) { const v = new THREE.Vector3(x, z || 0, -y); GAME.cam.updateMatrixWorld(); v.project(GAME.cam);
+  // (the frame loop stands still under a test: the camera of the view is set first – the plan's or the Vogelblick's, as SITEPLAN.ground does)
+  scr(x, y, z) { SITEPLAN.ground({ clientX: 0, clientY: 0 }); const v = new THREE.Vector3(x, z || 0, -y); GAME.cam.updateMatrixWorld(); v.project(GAME.cam);
     const r = document.querySelector('#stage canvas').getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },
 }"""
 
@@ -57,6 +58,14 @@ with lib.browser() as b:
             MISS.append(sel + ' ' + repr(ex)[:120])
             E("document.querySelector(%s).click()" % json.dumps(sel))
         raf()
+
+    def landen(n=100):
+        # the camera flight between the views (gg/gg_ansicht.js) ends before a point is projected or clicked
+        k = 0
+        while k < n and E("!!(window.GGANSICHT && GGANSICHT.fliegt)"):
+            E("GAME.step(0.05)")
+            k += 1
+        return k
 
     def blick(k, az=210, el=32, r=24):
         E(f"""(() => {{ const c = GBT.R('{k}')[0].c, g = KERN.ground(c[0], c[1]) || 0; GAME.orbit({az}, {el}, {r}, [c[0], c[1], g + 1]); }})()""")
@@ -113,6 +122,7 @@ with lib.browser() as b:
         gh0 = J("GBT.st('greenhouse')")
         E("GG.waehle('bestand', 'greenhouse'); GG.ansicht('plan')")
         steps(8)
+        landen()
         raf(3)
         E(f"""(() => {{ const c = GBT.R('greenhouse')[0].c; GAME.P.tx = c[0]; GAME.P.ty = c[1]; GAME.P.th = Math.min(GAME.P.th, 30); }})()""")
         steps(4)
@@ -134,9 +144,10 @@ with lib.browser() as b:
         raf(2)
         gh1 = J("GBT.st('greenhouse')")
         lib.page_shot(pg, OUT, 'b1_plan_verschoben')
+        g1 = gh1['aend'] or {'dx': 0, 'dy': 0, 'da': 0, 'weg': False}
         ck('„Verschieben“ on, the greenhouse dragged in the plan with the mouse: it follows while held, the draft has the change, the colliders moved',
-           on == {'an': 'greenhouse', 'pressed': 'true'} and mid['zieht'] and gh1['aend'] and abs(gh1['aend']['dx'] - 3) < 0.35 and abs(gh1['aend']['dy'] + 2) < 0.35
-           and gh1['rot'] != gh0['rot'] and gh1['site'] and not gh1['weg'], json.dumps([on, mid, gh1['aend']]))
+           on == {'an': 'greenhouse', 'pressed': 'true'} and mid['zieht'] and gh1['aend'] and abs(g1['dx'] - 3) < 0.35 and abs(g1['dy'] + 2) < 0.35
+           and gh1['rot'] != gh0['rot'] and gh1['site'] and not gh1['weg'], json.dumps([on, mid, gh1['aend'], p0, p1]))
         pg.keyboard.press('r')
         steps(4)
         gh2 = J("GBT.st('greenhouse')")
@@ -146,17 +157,18 @@ with lib.browser() as b:
         ck('Esc ends „Verschieben“, the building stays chosen', J("({ an: GGBEST.S.an, sel: GG.sel })") == {'an': None, 'sel': {'art': 'bestand', 'id': 'greenhouse'}})
         E("GG.verlauf.zurueck()")
         steps(3)
-        ck('one undo per change: the turn back, the drag still there', J("GBT.st('greenhouse').aend") == {'dx': gh1['aend']['dx'], 'dy': gh1['aend']['dy'], 'da': 0, 'weg': False})
+        ck('one undo per change: the turn back, the drag still there', J("GBT.st('greenhouse').aend") == {'dx': g1['dx'], 'dy': g1['dy'], 'da': 0, 'weg': False}, json.dumps(J("GBT.st('greenhouse').aend")))
         # ---- the Vogelblick: dragging the chosen building there too
         E("GG.ansicht('vogel')")
         steps(6)
+        landen()
         raf(2)
         blick('greenhouse', 200, 50, 26)
         click('#ggeig [data-gbest="zieh"]')
         c = J("GBT.st('greenhouse').c")
         p0 = J(f"GBT.scr({c[0]}, {c[1]}, 0.3)")
         p1 = J(f"GBT.scr({c[0] - 2}, {c[1] + 1}, 0.3)")
-        a0 = J("GBT.st('greenhouse').aend")
+        a0 = J("GBT.st('greenhouse').aend") or {'dx': 0, 'dy': 0, 'da': 0, 'weg': False}
         pg.mouse.move(p0[0], p0[1])
         pg.mouse.down()
         for t in (0.3, 0.6, 1.0):
