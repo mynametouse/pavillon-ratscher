@@ -4,15 +4,16 @@
 // heat and moisture – and what shows and sounds while it burns: light (the garden buildings' one shared light, garden/garten_in.js,
 // registered like a lamp and flickering), the glow of the embers (the building's own 'glut' mesh is shown only then; things through
 // GGDINGE.licht), flames and sparks at an open fire (lathe drops and small balls with one glowing material of the common kind), smoke from
-// the flue and steam over the stones (spheres with a translucent material of the common kind, one copy per puff – no new shader program;
-// gg/gg_aufbau.js and the preview use the same kind), and sounds made in the Web Audio graph (crackle, hiss, water – no recordings).
+// the flue and steam over the stones (soft clouds facing the camera, unlit like the place finder's field, one copy per puff – no new
+// shader program), and sounds made in the Web Audio graph (crackle, hiss, water – no recordings).
 // Nothing exists before the first fire; flames, puffs and their materials are made on first use and live in a small pool.
 import * as THREE from 'three';
-import { V } from '../core/head.js';
+import { cam, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain } from '../core/assets.js';
 import { audio } from '../audio/audio.js';
 import { GLAMPS } from '../garden/garten_kit.js';
+import { sun } from '../garden/env.js';
 import { GARTEN } from '../garden/garten_in.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GGDINGE } from './gg_dinge.js';
@@ -176,18 +177,50 @@ export const GGFEUER = (() => {
     }
   }
   // ---------------- smoke and steam: puffs from a small pool ----------------
+  // garten-pflanzen (V20s, „nicht spielzeughaft“): a puff is a soft cloud facing the camera – a picture drawn once in the page (a round
+  // falloff with a frayed edge, no ball), turning slowly, growing and thinning as it rises; unlit (the field of the place finder has the
+  // same kind of material – no new shader program), its colour following the daylight so that it does not glow at night
   const PUFFS = [];
-  let PGEO = null;
+  let PGEO = null,
+    PTEX = null;
+  function wolke() {
+    if (PTEX) return PTEX;
+    const n = 128,
+      cv = document.createElement('canvas');
+    cv.width = cv.height = n;
+    const c = cv.getContext('2d'),
+      img = c.createImageData(n, n);
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const dx = ((x + 0.5) / n) * 2 - 1,
+          dy = ((y + 0.5) / n) * 2 - 1,
+          r = Math.hypot(dx, dy),
+          // a frayed edge: two waves of different length round the middle
+          w =
+            0.5 + 0.25 * Math.sin(Math.atan2(dy, dx) * 5 + r * 3) + 0.25 * Math.sin(dx * 9.1 + Math.sin(dy * 6.7) * 2),
+          a = Math.pow(Math.max(0, 1 - r * (0.92 + 0.3 * w)), 1.7),
+          i = (y * n + x) * 4;
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+        img.data[i + 3] = Math.round(255 * Math.min(1, a * 1.3));
+      }
+    c.putImageData(img, 0, 0);
+    PTEX = new THREE.CanvasTexture(cv);
+    PTEX.colorSpace = THREE.SRGBColorSpace;
+    return PTEX;
+  }
+  const ROT = new THREE.Quaternion(),
+    ZA = new THREE.Vector3(0, 0, 1),
+    COL0 = new THREE.Color();
   function puff(id, x, y, z, dampf) {
     const l = L(id);
     if (!l) return;
-    if (!PGEO) PGEO = new THREE.IcosahedronGeometry(1, 1);
+    if (!PGEO) PGEO = new THREE.PlaneGeometry(1, 1);
     let p = PUFFS.find(q => !q.an);
     if (!p) {
       if (PUFFS.length >= 40) return;
       const m = new THREE.Mesh(
         PGEO,
-        plain({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, roughness: 1 })
+        new THREE.MeshBasicMaterial({ map: wolke(), transparent: true, opacity: 0, depthWrite: false })
       );
       m.castShadow = false;
       m.receiveShadow = false;
@@ -203,7 +236,9 @@ export const GGFEUER = (() => {
     p.dampf = dampf;
     p.p = [w[0] + (Math.random() - 0.5) * 0.06, w[1] + (Math.random() - 0.5) * 0.06, l.gz + l.B.innen.raum.zf + z];
     p.v = [(Math.random() - 0.5) * 0.1 + (dampf ? 0 : 0.15), (Math.random() - 0.5) * 0.1, dampf ? 0.55 : 0.45];
-    p.m.material.color.setHex(dampf ? 0xf4f4f2 : 0x8d8984);
+    p.dreh = Math.random() * 6.283;
+    p.w = (Math.random() - 0.5) * 0.6;
+    p.farbe = dampf ? 0xf4f4f2 : 0x9a968f;
     l.group.parent.add(p.m);
     S.puffs++;
   }
@@ -221,8 +256,14 @@ export const GGFEUER = (() => {
       }
       for (let k = 0; k < 3; k++) p.p[k] += p.v[k] * dt;
       p.m.position.copy(V(p.p[0], p.p[1], p.p[2]));
-      p.m.scale.setScalar((p.dampf ? 0.06 : 0.07) + u * (p.dampf ? 0.22 : 0.32));
-      p.m.material.opacity = (p.dampf ? 0.38 : 0.22) * Math.sin(Math.PI * Math.min(1, u * 1.3));
+      // facing the camera, turning slowly about the view; a quad twice the old ball's size (its soft edge is mostly clear)
+      p.dreh += p.w * dt;
+      p.m.quaternion.copy(cam.quaternion).multiply(ROT.setFromAxisAngle(ZA, p.dreh));
+      p.m.scale.setScalar(2.2 * ((p.dampf ? 0.06 : 0.07) + u * (p.dampf ? 0.22 : 0.32)));
+      p.m.material.opacity = (p.dampf ? 0.5 : 0.32) * Math.sin(Math.PI * Math.min(1, u * 1.3));
+      // the light of the day on it: grey by day, dim at dusk, nearly unseen at night
+      const hell = THREE.MathUtils.clamp(0.14 + (sun.visible ? sun.intensity : 0) * 0.26, 0.14, 1);
+      p.m.material.color.copy(COL0.setHex(p.farbe).multiplyScalar(hell));
     }
     return any;
   }
