@@ -268,7 +268,9 @@ with lib.browser() as b:
         ck('B jumps into the search', E("document.activeElement === document.querySelector('#ggbib input')"))
         pg.keyboard.type('sauna'); raf()
         names = J("[...document.querySelectorAll('#ggbib .gg-card b')].map(b => b.textContent)")
-        ck('the search finds over all shelves (the template, the two saunas)', 'Saunaplatz' in names and 'Saunahaus' in names and len(names) <= 8, str(names))
+        # (since V20q the shelf „Einrichtung“ of feat/garten-innen is searched too: the sauna's furniture comes after the buildings)
+        ck('the search finds over all shelves (the template, the two saunas first, then the furniture)',
+           {'Saunaplatz', 'Saunahaus', 'Sauna mit Ruheveranda'} <= set(names[:4]) and len(names) <= 16, str(names))
         pg.keyboard.press('Enter'); raf()
         ck('Enter arms the first found', J("GG.armiert") == {'art': 'bau', 'id': 'v:saunaplatz'}, str(J("GG.armiert")))
         E("GG.arm(null); GG.bibliothek.zeige('bauten')"); raf()

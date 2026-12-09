@@ -935,6 +935,8 @@ export const GGGRIFF = (() => {
     if (e.pointerType && e.pointerType !== 'mouse') return;
     S.ab = null;
     if (misst() || fliegt()) return;
+    // V20q: while a building is furnished, its things and its floor are furnishing's (gg/gg_einrichten.js)
+    if (window.GGEINR && GGEINR.faengt && GGEINR.faengt(e)) return;
     if (!armiert()) {
       // Vogelblick: a thing under the pointer is taken (chosen, and dragged if the pointer moves); free ground is the camera's
       if (P.mode !== 'orbit' || e.target !== cv || e.button !== 0) return;
