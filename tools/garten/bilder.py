@@ -125,7 +125,7 @@ window.BT = (() => {
     });
   }
   // the stage of the furniture: a floor of boards (the floors of the planned buildings: gb_3d.js 'boden'), a light wall for wall things
-  function buehne(on) {
+  function buehne(on, x, y) {
     if (!on) {
       if (S.boden) S.boden.visible = false;
       if (S.wand) S.wand.visible = false;
@@ -146,6 +146,9 @@ window.BT = (() => {
       S.wand.userData.noMerge = true;
       GAME.scene.add(S.wand);
     }
+    // under the place: its top BODEN_HOCH above the ground there
+    S.boden.position.set(x, gnd(x, y) + BODEN_HOCH, -y);
+    S.boden.updateMatrixWorld(true);
     S.boden.visible = true;
     S.wand.visible = false;
   }
@@ -315,7 +318,7 @@ window.BT = (() => {
       box = [x0, x1, y0, y1];
       const k = Math.max((x1 - x0) / 2 / fw, (y1 - y0) / 2 / fh), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
       for (let q = 0; q < 3; q++) c[q] += r[q] * mx * th * D + u[q] * my * tv * D;
-      D = Math.min(400, Math.max(0.8, D * k));
+      D = Math.min(400, Math.max(0.3, D * k));
       if (Math.abs(k - 1) < 1e-4 && Math.abs(mx) < 1e-4 && Math.abs(my) < 1e-4) break;
     }
     return { C, c, D, blick, el, fov, box, lo, hi };
@@ -379,9 +382,10 @@ window.BT = (() => {
     return all ? n / all : 0;
   };
   // ---- a plain box where the thing stands (from 0.4 m above the ground: grass does not count), seen from the same camera ----
-  function kasten(pts, K, on, lo = 0.4, hi = 1.4) {
+  function kasten(pts, K, on, lo = 0.4, hi = 1.4, achse) {
     if (!on) { if (S.box) S.box.visible = false; return null; }
-    const a = rad(K.blick), f = [Math.sin(a), Math.cos(a)], r = [f[1], -f[0]];
+    // axes: the camera's (default), or the thing's own (achse: compass direction of its front)
+    const a = rad(achse !== undefined ? achse : K.blick), f = [Math.sin(a), Math.cos(a)], r = [f[1], -f[0]];
     let u0 = 1e9, u1 = -1e9, w0 = 1e9, w1 = -1e9, z1 = -1e9;
     for (let i = 0; i < pts.length; i += 3) {
       const dx = pts[i] - K.c[0], dy = pts[i + 1] - K.c[1], uu = dx * r[0] + dy * r[1], ww = dx * f[0] + dy * f[1];
@@ -434,7 +438,7 @@ window.BT = (() => {
   function aufnahme(o) {
     const t0 = performance.now(), e = o.e, rz = o.rz, R = { key: e.art + '-' + e.id };
     leer();
-    buehne(e.art === 'moebel');
+    buehne(e.art === 'moebel', o.x, o.y);
     const front = o.blick + 180 - (rz.dreh || 0);
     let pts = setze(e, o.x, o.y, front, rz, o.blick);
     if (pts.length < 6) throw new Error('nichts zu sehen: ' + R.key);
@@ -467,7 +471,7 @@ window.BT = (() => {
     // the box in its place
     try {
       // on the floor of the furniture the box starts at the floor (no grass there); a small thing's box is at least 15 cm high
-      const cs = e.art === 'moebel' ? kasten(pts, K, true, BODEN_HOCH + 0.005, BODEN_HOCH + 0.15) : kasten(pts, K, true);
+      const cs = e.art === 'moebel' ? kasten(pts, K, true, BODEN_HOCH + 0.005, BODEN_HOCH + 0.15, front) : kasten(pts, K, true);
       bild('kasten', K);
       const hull = huelle(cs), mk = maske('kasten', 'ohne', 60);
       let n = 0;
@@ -673,7 +677,9 @@ def urteil(R, e, rz):
         bad.append('Bild schwarz oder Grafik verloren')
         return bad
     # the thing changed the picture where it stands: its middle, or – for things one looks through or that lie flat – a share of its frame
-    if R['mitte'] < 0.3 and R['imRahmen'] < 0.07:
+    # (a string of lights, a thermometer on the wall – 5 cm deep or less – fill little of their frame: 2 % is enough there)
+    duenn = e.get('art') == 'moebel' and e['mass'][2] <= 0.05
+    if R['mitte'] < 0.3 and R['imRahmen'] < (0.02 if duenn else 0.07):
         bad.append(f"nichts zu sehen (Mitte {R['mitte']}, im Rahmen {R['imRahmen']})")
     # nothing in front of the box that stands in its place
     if R.get('kasten') is not None and R['kasten'] < 0.965:
