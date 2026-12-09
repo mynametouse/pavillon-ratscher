@@ -186,20 +186,15 @@ Die 103 Bilder von Katalog, Planer und Bestand zusammen 2,37 MB; mit den Möbeln
 | 2 alles andere des Katalogs (27 kleine Dinge, Flächen, Hecken, Zäune) | fertig, im selben Lauf | dto. – die Blumenwiese erst um 24° gedreht (die Blumen sind von vorn kaum zu sehen) |
 | 3 Pflanzen (44) und Gilden (5) | fertig (in V20m) | Lauf 47132018914: 44/44 und 5/5, Kasten überall frei. Pflanzen jetzt nach dem Gezeichneten gerahmt (Weißklee, Kräuter füllen das Bild), alle 44 aus diesem Lauf; Gilden mit 10 Jahren, das Gras ringsum weggenommen. Die Blumenwiese neu von 24° (die Blumen lesbar statt Punkte). |
 | Bestand (8 Gebäude von heute, Absprache mit dem Lead) | fertig | Lauf 47126647655: 8/8, dort fotografiert, wo sie stehen, in der Bauphase, mit der der Gartenmodus beginnt (30 von 30, „fertig“): die Karte Pavillon zeigt den fertigen Pavillon, die Garage steht als Blechschuppen am Südende des Gartens (so, wie `GPLAN.site()` sie ab Phase 1 führt; in Phase 0 stünde sie auf der Platte, wo der Pavillon hinkommt). Freieste Richtung von der Sonnenseite her, Kasten zu 84–100 % frei |
-| Möbel (`moebel`, die 100 Dinge von `GGDINGE`, Auftrag des Leads 3.12. ~16:30) | **nicht begonnen** – angehalten, Falko hört für heute auf | – |
+| Möbel (`moebel`, die 100 Dinge von `GGDINGE`, Auftrag des Leads 3.12./9.12.) | fertig (9.12.) | Lauf 48202582302 (Actions, vier Läufe nach Art): 99/100 ok, Kasten frei; der Klimamesser (2 cm tief, an der Wand) fiel nur durch die Prüfung – ihr Kasten war mindestens 30 cm tief und reichte in die Wand; sein Bild ist das geprüfte 800 × 600-Bild desselben Laufs, mit Pillow auf 400 × 300 gebracht (das Werkzeug ist berichtigt: Kasten mit eigener Tiefe). Erster Lauf 48200499292 verworfen (Boden lag am Ursprung) |
 
-Je Bild 15–29 kB, alle 103 Bilder zusammen 2,37 MB. Rechenzeit auf Actions: 3,5–5,5 s je Bild (Vorlagen und Gilden 8–10 s).
+Je Bild 7–30 kB, alle 203 Bilder zusammen 4,7 MB (Grenze 5 MB – für weitere Dinge wird es eng: dann die Möbelbilder mit 24 kB statt 30 kB rechnen). Rechenzeit auf Actions: 3,5–5,5 s je Bild (Vorlagen und Gilden 8–10 s).
 
-**Nächster Schritt: Möbelbilder** (für das Regal „Einrichtung“ von `innen`; `GBBILD.url('moebel', id)`, id = `GGDINGE`-id):
-1. `origin/feat/garten-modelle` (04598f2b9 oder neuer) hineinführen; `moebel` in `ARTEN`/`KEY_RE` von `gb_bilder.js` und
-   `tools/garten/bilder.py`, `alle()` um `GGDINGE.liste`, Unit-Test um `GGDATEN` (`gg/gg_dinge_daten.js`).
-2. Im Werkzeug: das Ding vorher laden (`GGDINGE.bau(id, cb)` ist bei Modellen asynchron – ein eigenes `await` vor `aufnahme`), auf
-   einen **Dielenboden** stellen statt auf die Wiese: eine Fläche 40 × 40 m aus `GAME.MAT.plank` (UV in Metern wie die Flächen in
-   `gb_3d.js`) 25 cm über dem Gelände – die gemähte Wiese bleibt darunter, kein Halm, kein Horizont bei 20–35° Höhe. Wandsachen
-   (`wand`) vor eine helle Wand, in ihrer Höhe `hoch`; Hängendes (`decke`, Ursprung oben) mit der Unterkante etwa 0,9 m über dem Boden;
-   Lampen, Öfen, Feuerschale mit `GGDINGE.licht(g, true)`. Kamera wie bei Bauten (vorn rechts, 28°), Kleines (`klein`) von 35° oben.
-   Kasten-Prüfung ab der Bodenoberkante (`kasten(pts, K, true, 0.26, 0.3)` – sonst fängt sie bei 40 cm an und kleine Dinge fielen durch).
-3. Auf Actions rechnen (`garten_bilder_rechnen:--art+moebel`, ggf. nach `kat` geteilt), Kontaktbogen ansehen, `--index`, Unit-Test.
+**Möbel gesehen (9.12., Kontaktbögen):** jedes Ding auf Dielen, vorn rechts, Kleines nah und lesbar (Becher, Teller, Kerze mit Flamme);
+Wandsachen vor der hellen Wand, Werkzeug lehnt an ihr, Bild, Handtuch, Sanduhr, Thermometer und Saunalampe hängen in ihrer Höhe;
+Öfen glühen, die Feuerschale brennt. Schwächer: die Lichterkette (4 m, dünn – klein im Bild), Lampen leuchten bei Tag kaum sichtbar.
+Aufgefallen an den Modellen (nicht hier zu ändern, `modelle`): die Erdsäcke tragen aufgedruckte Schrift („COMPOST“, ein
+Markenname-artiger Schriftzug), das Bild im Rahmen ist schwarz.
 
 **Gesehen und für gut befunden (3.12., Kontaktbögen):** jeder Bau steht frei auf kurzer Wiese, von vorn rechts, die Front im Licht,
 der Schatten nach hinten; oben im Bild ein Streifen Bachböschung und Feldweg (die Karte 300:180 schneidet ihn größtenteils ab).

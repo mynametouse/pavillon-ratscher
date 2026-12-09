@@ -382,7 +382,7 @@ window.BT = (() => {
     return all ? n / all : 0;
   };
   // ---- a plain box where the thing stands (from 0.4 m above the ground: grass does not count), seen from the same camera ----
-  function kasten(pts, K, on, lo = 0.4, hi = 1.4, achse) {
+  function kasten(pts, K, on, lo = 0.4, hi = 1.4, achse, mind = 0.3) {
     if (!on) { if (S.box) S.box.visible = false; return null; }
     // axes: the camera's (default), or the thing's own (achse: compass direction of its front)
     const a = rad(achse !== undefined ? achse : K.blick), f = [Math.sin(a), Math.cos(a)], r = [f[1], -f[0]];
@@ -392,7 +392,7 @@ window.BT = (() => {
       u0 = Math.min(u0, uu); u1 = Math.max(u1, uu); w0 = Math.min(w0, ww); w1 = Math.max(w1, ww); z1 = Math.max(z1, pts[i + 2]);
     }
     const mx = K.c[0] + r[0] * (u0 + u1) / 2 + f[0] * (w0 + w1) / 2, my = K.c[1] + r[1] * (u0 + u1) / 2 + f[1] * (w0 + w1) / 2, g = gnd(mx, my);
-    const zb = g + lo, zt = Math.max(z1, g + hi), sx = Math.max(0.3, u1 - u0), sy = Math.max(0.3, w1 - w0);
+    const zb = g + lo, zt = Math.max(z1, g + hi), sx = Math.max(mind, u1 - u0), sy = Math.max(mind, w1 - w0);
     if (!S.box) {
       S.boxMat = new T.MeshBasicMaterial({ color: 0xff00ff, fog: false, toneMapped: false });
       S.box = new T.Mesh(new T.BoxGeometry(1, 1, 1), S.boxMat);
@@ -471,7 +471,8 @@ window.BT = (() => {
     // the box in its place
     try {
       // on the floor of the furniture the box starts at the floor (no grass there); a small thing's box is at least 15 cm high
-      const cs = e.art === 'moebel' ? kasten(pts, K, true, BODEN_HOCH + 0.005, BODEN_HOCH + 0.15, front) : kasten(pts, K, true);
+      // (a thing 2 cm deep on the wall keeps its own depth: a box of at least 30 cm would reach into the wall)
+      const cs = e.art === 'moebel' ? kasten(pts, K, true, BODEN_HOCH + 0.005, BODEN_HOCH + 0.15, front, 0.02) : kasten(pts, K, true);
       bild('kasten', K);
       const hull = huelle(cs), mk = maske('kasten', 'ohne', 60);
       let n = 0;
