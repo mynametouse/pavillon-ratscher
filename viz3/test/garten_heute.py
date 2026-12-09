@@ -115,6 +115,7 @@ with lib.browser() as b:
         # ---- „Verschieben“ and a drag in the Vogelblick
         t0 = J("GHT.st('tisch')")
         fp0 = E("GHT.fp('tisch')")
+        pa = E("GAME.shot(), (GAME.R.info.programs || []).length")
         click('#ggeig [data-gbest="zieh"]')
         steps(2)
         E("GAME.orbit(200, 55, 20, [9.3, 3.7, 1])")
@@ -143,6 +144,8 @@ with lib.browser() as b:
         steps(3)
         ck('two undo steps: the table stands where it stood, its colliders exactly as before', J("GHT.st('tisch')")['aend'] is None and E("GHT.fp('tisch')") == fp0
            and J("GHT.st('tisch')")['pos'] == [0, 0, 0])
+        pb = E("GAME.shot(), (GAME.R.info.programs || []).length")
+        ck('moving and turning compiles no shader (the same picture, the same programs)', pb == pa, f'{pa} -> {pb}')
         # ---- the white bench: moved, its seat goes along; taken away and back
         s0 = J("GHT.sitz('weisse-bank')")
         E("GG.waehle('heute', 'bank')")
@@ -237,7 +240,6 @@ with lib.browser() as b:
         ck("saved with the draft; after a reload the bench and the terrace stand where the draft put them",
            sv == best and r1['best'] == best and r1['bank']['aend'] == {'dx': -2, 'dy': 1.5, 'da': -30, 'weg': False} and r1['terr'] and r1['bank']['vis'], json.dumps([best, r1]))
         print('programs', progs0, '->', progs1, flush=True)
-        ck('moving and taking away compiles no shader', progs1 <= progs0 + 1, f'{progs0} -> {progs1}')
         if MISS:
             print('clicks by script:', MISS, flush=True)
     except Exception as ex:
