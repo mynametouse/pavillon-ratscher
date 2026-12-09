@@ -21,8 +21,35 @@ const ARTEN = json(path.join(PFL, 'pflanzen.json')).arten;
 const GILDEN = json(path.join(PFL, 'gilden.json')).gilden;
 // the buildings of today as the library names them (keys of GPLAN.site().buildings, gplan/gplan.js – not loadable without a browser)
 const BESTAND = ['pavillon', 'garage', 'werkstatt', 'holzhaus', 'bungalow', 'greenhouse', 'washhouse', 'carport'];
+// garten-bestand (V20t): the small things of today (garden/heute_reg.js HEUTE, marked in garden/garten_heute.js – needs the scene)
+const HEUTE = [
+  'feuerstelle',
+  'tisch',
+  'waesche',
+  'bretter',
+  'terrasse',
+  'zaun',
+  'pflanztisch',
+  'bank',
+  'tank',
+  'liegestuhl',
+  'jung-red',
+  'jung-berry',
+  'jung-apple',
+  'jung-yellow',
+  'pflanzloecher',
+  'trittsteine',
+];
 // what the increments of the brief have delivered so far (all: every entry must have its picture)
-const FERTIG = { bau: () => true, vorlage: () => true, pflanze: () => true, gilde: () => true, bestand: () => true, moebel: () => true };
+const FERTIG = {
+  bau: () => true,
+  vorlage: () => true,
+  pflanze: () => true,
+  gilde: () => true,
+  bestand: () => true,
+  moebel: () => true,
+  heute: () => true,
+};
 const DINGE = GGDATEN.DINGE;
 // the furnishing's own things (gbau/gb_innen.js EIGEN: the head rest) stand on the same shelf
 const EIGEN = GBINNEN.EIGEN;
@@ -34,6 +61,7 @@ const WANT = [
   ...BESTAND.filter(FERTIG.bestand).map(k => 'bestand-' + k),
   ...DINGE.filter(FERTIG.moebel).map(d => 'moebel-' + d.id),
   ...EIGEN.filter(FERTIG.moebel).map(d => 'moebel-' + d.id),
+  ...HEUTE.filter(FERTIG.heute).map(k => 'heute-' + k),
 ];
 const KNOWN = new Set([
   ...GBKAT.TYPEN.map(T => 'bau-' + T.id),
@@ -43,6 +71,7 @@ const KNOWN = new Set([
   ...BESTAND.map(k => 'bestand-' + k),
   ...DINGE.map(d => 'moebel-' + d.id),
   ...EIGEN.map(d => 'moebel-' + d.id),
+  ...HEUTE.map(k => 'heute-' + k),
 ]);
 const FILES = fs.existsSync(DIR) ? fs.readdirSync(DIR).filter(f => f.endsWith('.jpg')) : [];
 const HOW = ' – render: bash tools/browser_lock.sh python3 tools/garten/bilder.py';
@@ -83,7 +112,8 @@ test('every picture is a JPEG of 400 × 300 below 30 kB, all together below 5 MB
     assert.ok(d.length > 3000, f + ' is almost empty (' + d.length + ' bytes)');
     assert.ok(KNOWN.has(f.slice(0, -4)), f + ': no such entry any more – delete the picture, then python3 tools/garten/bilder.py --index');
   }
-  assert.ok(total <= 5 * 1024 * 1024, 'all pictures: ' + total + ' bytes');
+  // (5 MB with the buildings of today and the furniture; 6 MB with the small things of today – garten-bestand V20t)
+  assert.ok(total <= 6 * 1024 * 1024, 'all pictures: ' + total + ' bytes');
 });
 
 test('index.json lists exactly the pictures that are there', () => {
@@ -110,6 +140,8 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
     GPLAN: { data: { db: { list: ARTEN, guilds: GILDEN } }, site: () => ({ buildings }) },
     GGDINGE: { liste: DINGE },
     GBINNEN: { EIGEN },
+    // garten-bestand (V20t): the small things of today as garden/heute_reg.js registers them
+    HEUTE: new Map(HEUTE.map(k => [k, { key: k, name: 'Ding ' + k }])),
   };
   globalThis.fetch = async url => {
     calls.push(url);
@@ -126,7 +158,14 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   const alle = GBBILD.alle();
   assert.equal(
     alle.length,
-    GBKAT.TYPEN.length + GBKAT.VORLAGEN.length + ARTEN.length + GILDEN.length + BESTAND.length + DINGE.length + EIGEN.length
+    GBKAT.TYPEN.length +
+      GBKAT.VORLAGEN.length +
+      ARTEN.length +
+      GILDEN.length +
+      BESTAND.length +
+      DINGE.length +
+      EIGEN.length +
+      HEUTE.length
   );
   assert.ok(DINGE.length >= 100);
   assert.deepEqual(new Set(alle.map(e => e.art + '-' + e.id)), KNOWN);

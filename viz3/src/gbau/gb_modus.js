@@ -48,12 +48,13 @@ export const GBAU = (() => {
   const ALLE = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
   const okPfl = L =>
     Array.isArray(L) && L.every(e => !!e && typeof e.id === 'string' && Number.isFinite(e.x) && Number.isFinite(e.y));
-  // a draft's changes to the buildings of today, cleaned up: only known buildings, only real changes
+  // a draft's changes to the buildings of today, cleaned up: only known buildings, only real changes (garten-bestand V20t: the small
+  // things of today too, 'h:' + their key)
   function bestOf(b) {
     const out = {};
     if (b && typeof b === 'object' && !Array.isArray(b)) {
-      for (const k of GBBEST.KEYS) {
-        const c = GBBEST.norm(b[k]);
+      for (const k of GBBEST.schluessel()) {
+        const c = GBBEST.norm(b[k], k);
         if (c) out[k] = c;
       }
       // trees of today felled in the draft (their index in the site's list)
@@ -432,8 +433,8 @@ export const GBAU = (() => {
         neu.baeume = v;
         continue;
       }
-      if (!GBBEST.KEYS.includes(k)) continue;
-      const n = GBBEST.norm(v);
+      if (!GBBEST.schluessel().includes(k)) continue;
+      const n = GBBEST.norm(v, k);
       if (n) neu[k] = n;
       else delete neu[k];
     }

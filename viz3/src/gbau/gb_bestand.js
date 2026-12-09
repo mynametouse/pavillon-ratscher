@@ -28,6 +28,14 @@
 //   GBBEST.vorher(on)                 „Vorher“ of the workplace: the buildings of today as they are, until vorher(false)
 //   best.baeume = [idx …]             trees of today felled (their index in the site's list, garden/trees.js BAUMREG): hidden, no trunk
 //   GBBEST.baum(idx)                  { idx, x, y, r, h, name, weg } of a tree of today, or null   GBBEST.baumWeg(idx)   GBBEST.baeume
+// garten-bestand (V20t): the small things of today (garden/heute_reg.js HEUTE: the table with its chairs, the benches, the tank, the
+// slab terrace, the young trees …) under 'h:' + their key – moved and turned around their turning point (their group, their colliders
+// and floors as turned boxes like the buildings' own, their seats), or taken away (hidden, colliders and floors „never“, no action on
+// them – inWeg). The fence at the field path and the stepping stones can only be taken away. The slab terrace keeps the grass out where
+// it lies (garden/grass.js GRASS.bare); its place of today grows again (bewuchs/bw_karte.js asks GBBEST.terrasseVerlegt()).
+//   GBBEST.dinge()                    [{ key: 'h:…', name, art, fest, weg, r: footprint now }] in the order of the garden
+//   GBBEST.schluessel()               every key a draft may change: the buildings, then the small things
+//   GBBEST.fest(key)                  can only be taken away
 // Events: gbbest:geaendert { keys } after a change was applied.
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
@@ -46,6 +54,10 @@ export const GBBEST = (() => {
   };
   const KEYS = Object.keys(NAMEN);
   const WEG_OK = new Set(['bungalow', 'holzhaus', 'garage', 'carport', 'greenhouse', 'washhouse']);
+  // garten-bestand (V20t): a small thing of today by its key in a draft ('h:tisch' → garden/heute_reg.js HEUTE 'tisch')
+  const hDing = k =>
+    typeof k === 'string' && k.startsWith('h:') && window.HEUTE ? window.HEUTE.get(k.slice(2)) || null : null;
+  const HKEYS = () => (window.HEUTE ? [...window.HEUTE.keys()].map(k => 'h:' + k) : []);
   // never: a phase from that no game reaches (core/geo.js: colliders [7], walk surfaces [6], doors .ph)
   const NIE = 1e9;
   const BASE = {}, // key → the plan of the site's { dx, dy, da }, taken when a draft first changed it
@@ -60,10 +72,12 @@ export const GBBEST = (() => {
     const w = ((((fin(a) + 180) % 360) + 360) % 360) - 180;
     return Math.abs(w) < 1e-6 ? 0 : r2(w);
   };
-  function norm(c) {
+  // k (garten-bestand V20t): a key that can only be taken away (GBBEST.fest) keeps only that
+  function norm(c, k) {
     if (!c || typeof c !== 'object') return null;
     const o = { dx: r2(fin(c.dx)), dy: r2(fin(c.dy)), da: winkel(c.da), weg: !!c.weg };
     if (Math.abs(o.dx) > 400 || Math.abs(o.dy) > 400) return null;
+    if (k && hDing(k) && hDing(k).fest) return o.weg ? { dx: 0, dy: 0, da: 0, weg: true } : null;
     return o.dx || o.dy || o.da || o.weg ? o : null;
   }
   const gleich = (a, b) =>
@@ -138,6 +152,118 @@ export const GBBEST = (() => {
     // the descriptors the lamps, seats and jobs of the garden buildings are placed by (garden/garten_kit.js: their .b)
     for (const d of B.descs) d.b.weg = aus;
     return true;
+  }
+  // ---------------- garten-bestand (V20t): the small things of today, moved, turned or taken away ----------------
+  const YA = new THREE.Vector3(0, 1, 0),
+    QV = new THREE.Vector3(),
+    ORIG = new Map(); // a collider or floor of a small thing that a draft moved → its box, heights and turn of today
+  const hoehe = (x, y) => {
+    const g = KERN.ground(x, y);
+    return Number.isFinite(g) ? g : 0;
+  };
+  // where a point of the thing goes with a change (turned counter-clockwise by da around its turning point, then moved)
+  function lageVon(H, c) {
+    const t = c || { dx: 0, dy: 0, da: 0 },
+      th = (t.da * Math.PI) / 180,
+      co = Math.cos(th),
+      si = Math.sin(th),
+      [px, py] = H.c;
+    return {
+      th,
+      f: (x, y) => [px + (x - px) * co - (y - py) * si + t.dx, py + (x - px) * si + (y - py) * co + t.dy],
+    };
+  }
+  function dingRecht(H, c) {
+    const { f } = lageVon(H, c),
+      t = c || { da: 0 };
+    return { c: f(H.r0.c[0], H.r0.c[1]), az: H.r0.az - t.da, hx: H.r0.hx, hy: H.r0.hy };
+  }
+  // a collider (col) or floor laid where the thing stands now: its box of today in its own frame, turned and moved with the thing –
+  // or exactly as it was
+  function lege(e, bewegt, L, dz, col) {
+    let o = ORIG.get(e);
+    if (!bewegt) {
+      if (o) {
+        for (let i = 0; i < 4; i++) e[i] = o[i];
+        e[4] = o[4];
+        if (col) e[5] = o[5];
+        e[9] = o.rot;
+        ORIG.delete(e);
+      }
+      return;
+    }
+    if (!o) {
+      o = e.slice(0, 6);
+      o.rot = e[9];
+      ORIG.set(e, o);
+    }
+    let cx, cy, a0, B4;
+    if (o.rot) {
+      cx = o.rot.cx;
+      cy = o.rot.cy;
+      a0 = Math.atan2(o.rot.s, o.rot.c);
+      B4 = [o[0], o[1], o[2], o[3]];
+    } else {
+      cx = (o[0] + o[1]) / 2;
+      cy = (o[2] + o[3]) / 2;
+      a0 = 0;
+      B4 = [o[0] - cx, o[1] - cx, o[2] - cy, o[3] - cy];
+    }
+    const p = L.f(cx, cy),
+      a = a0 + L.th;
+    for (let i = 0; i < 4; i++) e[i] = B4[i];
+    e[9] = { cx: p[0], cy: p[1], c: Math.cos(a), s: Math.sin(a) };
+    e[4] = o[4] + dz;
+    if (col) e[5] = o[5] + dz;
+  }
+  function dingSetzen(H, c) {
+    const t = c || { dx: 0, dy: 0, da: 0, weg: false },
+      L = lageVon(H, t),
+      bewegt = !!(t.dx || t.dy || t.da),
+      p = L.f(H.c[0], H.c[1]),
+      dz0 = bewegt ? hoehe(p[0], p[1]) - hoehe(H.c[0], H.c[1]) : 0,
+      // the ground where it stands now (the garden is flat: only on the brook's bank does a thing go up or down)
+      dz = Math.abs(dz0) < 0.02 ? 0 : dz0,
+      aus = !!t.weg,
+      R = H.root;
+    // the group: turned about the vertical through the turning point, then moved (the world's x east, z south)
+    R.quaternion.setFromAxisAngle(YA, L.th);
+    QV.set(H.c[0], 0, -H.c[1]).applyQuaternion(R.quaternion);
+    R.position.set(H.c[0] - QV.x + t.dx, dz, -H.c[1] - QV.z - t.dy);
+    R.updateMatrixWorld(true);
+    R.visible = !aus;
+    for (let i = H.col[0]; i < H.col[1]; i++) {
+      if (!COL[i]) continue;
+      lege(COL[i], bewegt, L, dz, true);
+      sperre(COL[i], 7, aus);
+    }
+    for (let i = H.walk[0]; i < H.walk[1]; i++) {
+      if (!WALK[i]) continue;
+      lege(WALK[i], bewegt, L, dz, false);
+      sperre(WALK[i], 6, aus);
+    }
+    // its seats (garden/garten_kit.js GSEATS: placed by their descriptor .b) go along; taken away, inWeg hides them
+    for (const q of H.seats) {
+      q.s.b.c = L.f(q.c0[0], q.c0[1]);
+      q.s.b.az = q.az0 - t.da;
+      q.s.b.weg = aus;
+    }
+  }
+  // the slab terrace keeps the grass out where it lies now (its place of today: bewuchs/bw_karte.js)
+  function terrasseGras() {
+    const H = hDing('h:terrasse'),
+      c = AKT['h:terrasse'];
+    if (!H || !window.GRASS || !GRASS.bare) return;
+    const r = c && !c.weg ? dingRecht(H, c) : null;
+    GRASS.bare('heute:terrasse', r ? Object.assign({}, r, { hx: r.hx + 0.2, hy: r.hy + 0.2 }) : null);
+  }
+  const terrasseVerlegt = () => !!AKT['h:terrasse'];
+  function dinge() {
+    return HKEYS().map(k => {
+      const H = hDing(k),
+        c = AKT[k] || null;
+      return { key: k, name: H.name, art: H.art, fest: H.fest, weg: !!(c && c.weg), r: dingRecht(H, c) };
+    });
   }
   // ---------------- the trees of today (garden/trees.js BAUMREG, by their index in the site's list): felled in a draft ----------------
   // A felled tree: its instances (bark, crown, every level) get an empty matrix – the one before is kept –, its trunk's collider is off.
@@ -267,6 +393,17 @@ export const GBBEST = (() => {
       }
       keys.push(k);
     }
+    // garten-bestand (V20t): the small things of today
+    for (const k of HKEYS()) {
+      const H = hDing(k),
+        // the fence and the stepping stones can only be taken away
+        c = norm(want[k], k);
+      if (gleich(c, AKT[k] || null)) continue;
+      dingSetzen(H, c);
+      if (c) AKT[k] = c;
+      else delete AKT[k];
+      keys.push(k);
+    }
     // the trees: felled what the draft fells, the others stand
     const soll = new Set(baeumeOf(want.baeume));
     let bm = false;
@@ -282,6 +419,7 @@ export const GBBEST = (() => {
     }
     if (!keys.length && !S.offen) return false;
     S.offen = false;
+    terrasseGras();
     rebuildGrids();
     if (window.footHideApply) window.footHideApply();
     S.n++;
@@ -294,13 +432,22 @@ export const GBBEST = (() => {
   const baumWeg = idx => FELL.has(idx);
   const inWeg = (x, y, pad = 0.15) => {
     for (const k in AKT) {
-      if (!AKT[k].weg || !BUILD[k]) continue;
+      if (!AKT[k].weg) continue;
+      // garten-bestand (V20t): a small thing taken away – nothing to do on it (its seat)
+      const H = hDing(k);
+      if (H) {
+        if (inRect(dingRecht(H, AKT[k]), x, y, pad)) return true;
+        continue;
+      }
+      if (!BUILD[k]) continue;
       for (const r of bldRects(BUILD[k])) if (inRect(r, x, y, pad)) return true;
     }
     return false;
   };
   // the footprint with a change (default: the one applied) – where it would stand, for previews and the ideas
   function rechtecke(k, aend) {
+    const H = hDing(k);
+    if (H) return [dingRecht(H, aend === undefined ? AKT[k] || null : norm(aend))];
     const B = BUILD[k];
     if (!B) return [];
     const b = basis(k),
@@ -338,8 +485,12 @@ export const GBBEST = (() => {
     get baeume() {
       return [...FELL].sort((a, b) => a - b);
     },
-    name: k => NAMEN[k] || (BUILD[k] && BUILD[k].short) || k,
-    wegOk: k => WEG_OK.has(k),
+    name: k => NAMEN[k] || (hDing(k) && hDing(k).name) || (BUILD[k] && BUILD[k].short) || k,
+    wegOk: k => WEG_OK.has(k) || !!hDing(k),
+    fest: k => !!(hDing(k) && hDing(k).fest),
+    dinge,
+    schluessel: () => KEYS.concat(HKEYS()),
+    terrasseVerlegt,
     setze,
     aend: k => (AKT[k] ? Object.assign({}, AKT[k]) : null),
     alle: () => JSON.parse(JSON.stringify(AKT)),

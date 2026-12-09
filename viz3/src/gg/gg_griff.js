@@ -620,8 +620,9 @@ export const GGGRIFF = (() => {
       return it ? { x: it.x, y: it.y, az: it.az, B: GBAU.built(it), typ: it.typ, o: it.o } : null;
     }
     // garten-bestand: a building of today – its footprint as the outline; never taken up or removed here (gg/gg_bestand.js moves it)
-    if (c.art === 'bestand') {
-      const U = window.GGBEST ? window.GGBEST.umriss(c.id) : null;
+    // garten-bestand (V20t): a small thing of today the same way ('h:' + its key in the draft)
+    if (c.art === 'bestand' || c.art === 'heute') {
+      const U = window.GGBEST ? window.GGBEST.umriss(c.art === 'heute' ? 'h:' + c.id : c.id) : null;
       if (!U) return null;
       const a = (U.az * Math.PI) / 180,
         ux = [Math.sin(a), Math.cos(a)],
@@ -1134,7 +1135,7 @@ export const GGGRIFF = (() => {
     else if (P.mode === 'orbit' && S.zug && S.zug.wie === 'dreh')
       h = `Front nach ${GBREGELN.dirName(GBREGELN.frontDeg(S.zug))} · ${K('Umschalt')} frei drehen · ${K('Esc')} zurück`;
     else if (P.mode === 'orbit' && S.zug && S.zug.bewegt) h = `loslassen setzt ab · ${K('Esc')} zurück`;
-    else if (P.mode === 'orbit' && gewaehlt() && gewaehlt().art === 'bestand')
+    else if (P.mode === 'orbit' && gewaehlt() && (gewaehlt().art === 'bestand' || gewaehlt().art === 'heute'))
       // garten-bestand: a building of today moves only with „Verschieben“ (gg/gg_bestand.js sets its own line then)
       h =
         window.GGBEST && window.GGBEST.S.an

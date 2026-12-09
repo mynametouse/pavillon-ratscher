@@ -145,6 +145,20 @@ export const GGANSICHT = (() => {
           el0: 24,
         };
       }
+      // garten-bestand (V20t): a small thing of today – its footprint where the draft puts it (gbau/gb_bestand.js)
+      if (sel.art === 'heute' && window.GBBEST && window.GBBEST.dinge) {
+        const d = window.GBBEST.dinge().find(q => q.key === 'h:' + sel.id);
+        if (!d) return null;
+        return {
+          x: d.r.c[0],
+          y: d.r.c[1],
+          z: boden(d.r.c[0], d.r.c[1]),
+          gr: Math.max(1, 2 * Math.max(d.r.hx, d.r.hy)),
+          h: d.art === 'jung' ? 2 : 1.2,
+          front: null,
+          klein: true,
+        };
+      }
       if (sel.art === 'pavillon') {
         const sp = KERN.spots().eingang;
         return {

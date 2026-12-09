@@ -18,6 +18,11 @@
 //   GGBEST.zieht        the drag running: { key, x0, y0, c0 } or null
 //   GGBEST.bewegen(k)   the switch „Verschieben“ for k (null: off)       GGBEST.drehe(k, grad)   GGBEST.ersetze(k, typ) → id of the new thing
 //   GGBEST.baumBei(x, y)  the tree of today whose trunk is near (index) or null     GGBEST.baeume()  the garden's trees of today
+// garten-bestand (V20t): the small things of today (garden/heute_reg.js: the table with its chairs, the benches, the tank, the terrace at
+// the brook, the young trees …) are chosen as art 'heute' (id: their key; in the draft 'h:' + key) – from the shelf „Bestand“, a tap in
+// the plan, a click in the Vogelblick. Their section „Im Entwurf verändern“: Verschieben (plan and Vogelblick, R turns), ↺ ↻, Entfernen
+// / Wieder hinstellen, Zurück; the fence at the field path and the stepping stones only Entfernen.
+//   GGBEST.dingBei(x, y)  the small thing of today at a point (its key) or null
 import * as THREE from 'three';
 import { cam } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -35,9 +40,13 @@ export const GGBEST = (() => {
   const de = (v, n = 1) => (+v).toFixed(n).replace('.', ',');
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const aendOf = k => Object.assign({ dx: 0, dy: 0, da: 0, weg: false }, GBBEST.aend(k) || {});
+  // garten-bestand (V20t): the footprint of a building of today or of a small thing ('h:' + key)
+  const istDing = k => typeof k === 'string' && k.startsWith('h:');
+  const gibt = k => (istDing(k) ? GBBEST.schluessel().includes(k) : !!BUILD[k]);
+  const rechte = k => (istDing(k) ? GBBEST.rechtecke(k) : BUILD[k] ? bldRects(BUILD[k]) : []);
   // ---------------- the footprint: middle, direction of the long side, length and depth (all its rectangles together) ----------------
   function umriss(k) {
-    const R = bldRects(BUILD[k] || { rects: [] });
+    const R = rechte(k);
     if (!R.length) return null;
     const g = R.reduce((a, r) => (r.hx * r.hy > a.hx * a.hy ? r : a)),
       a = (g.az * Math.PI) / 180,
@@ -112,13 +121,13 @@ export const GGBEST = (() => {
     return ok;
   }
   function drehe(k, grad) {
-    if (!BUILD[k]) return false;
+    if (!gibt(k) || GBBEST.fest(k)) return false;
     const c = aendOf(k);
     c.da += grad;
     return setze(k, c);
   }
   function abreissen(k, aus = true) {
-    if (!BUILD[k] || (aus && !GBBEST.wegOk(k))) return false;
+    if (!gibt(k) || (aus && !GBBEST.wegOk(k))) return false;
     if (S.an === k) S.an = null;
     const c = aendOf(k);
     c.weg = aus;
@@ -167,7 +176,7 @@ export const GGBEST = (() => {
   }
   // ---------------- the switch „Verschieben“ and the drag ----------------
   function bewegen(k) {
-    S.an = k && BUILD[k] && !GBBEST.weg(k) ? k : null;
+    S.an = k && gibt(k) && !GBBEST.weg(k) && !GBBEST.fest(k) ? k : null;
     if (GGr) {
       GGr.hinweis(
         S.an
@@ -180,7 +189,7 @@ export const GGBEST = (() => {
   }
   const sicht = () => (P.mode === 'top' ? 'plan' : P.mode === 'orbit' ? 'vogel' : '');
   function trifft(k, gp) {
-    return !!gp && bldRects(BUILD[k]).some(r => inRect(r, gp[0], gp[1], 0.4));
+    return !!gp && rechte(k).some(r => inRect(r, gp[0], gp[1], istDing(k) ? 0.25 : 0.4));
   }
   function start(k, gp) {
     S.zieht = { key: k, x0: gp[0], y0: gp[1], c0: aendOf(k), c: null };
@@ -237,6 +246,14 @@ export const GGBEST = (() => {
           q = pr(c.c[0], c.c[1], 0.1);
         h += `<text class="gg-best-weg-t" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${esc(GBBEST.name(k))} – abgerissen</text>`;
       }
+      // garten-bestand (V20t): a small thing taken away – its place dashed
+      for (const d of GBBEST.dinge()) {
+        if (!d.weg) continue;
+        const pts = rectCorners(d.r).map(p => pr(p[0], p[1], 0.05)),
+          q = pr(d.r.c[0], d.r.c[1], 0.1);
+        h += `<polygon class="gg-best-weg" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
+        h += `<text class="gg-best-weg-t klein" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${esc(d.name)} – entfernt</text>`;
+      }
       // felled trees: a dashed circle of their crown
       for (const idx of GBBEST.baeume) {
         const b = GBBEST.baum(idx);
@@ -263,6 +280,8 @@ export const GGBEST = (() => {
     RC.setFromCamera(NDC, cam);
     const roots = GBBEST.KEYS.filter(k => BUILD[k] && !BUILD[k].weg && BUILD[k].root.visible).map(k => BUILD[k].root),
       baumMs = [];
+    // garten-bestand (V20t): the small things of today
+    for (const H of (window.HEUTE && window.HEUTE.values()) || []) if (H.root.visible) roots.push(H.root);
     for (const R of (window.BAUMREG && window.BAUMREG.values()) || [])
       for (const [m] of R.inst) if (baumMs.indexOf(m) < 0 && m.visible !== false) baumMs.push(m);
     const hits = RC.intersectObjects(roots.concat(baumMs), true).filter(h => h.object.visible);
@@ -272,8 +291,10 @@ export const GGBEST = (() => {
         if (idx != null && !GBBEST.baumWeg(idx)) return { art: 'baum', id: idx };
         continue;
       }
-      for (let o = hit.object; o; o = o.parent)
+      for (let o = hit.object; o; o = o.parent) {
         if (o.userData && o.userData.bldRoot) return { art: 'bestand', id: o.userData.bldRoot };
+        if (o.userData && o.userData.heute) return { art: 'heute', id: o.userData.heute };
+      }
     }
     return null;
   }
@@ -286,7 +307,8 @@ export const GGBEST = (() => {
     const g = getroffen(e);
     if (!g) return;
     setTimeout(() => {
-      if (!GGr.on || (GGr.sel && GGr.sel.art !== 'bestand' && GGr.sel.art !== 'baum')) return;
+      if (!GGr.on || (GGr.sel && GGr.sel.art !== 'bestand' && GGr.sel.art !== 'baum' && GGr.sel.art !== 'heute'))
+        return;
       if (!GGr.sel || GGr.sel.art !== g.art || GGr.sel.id !== g.id) GGr.waehle(g.art, g.id);
     }, 0);
   }
@@ -365,15 +387,23 @@ export const GGBEST = (() => {
     return h;
   }
   function klick(t, s) {
-    const k = s && s.id,
-      b = t.closest('[data-gbest],[data-gbest-typ]');
+    aktion(s && s.id, t);
+  }
+  // garten-bestand (V20t): the same buttons for a small thing of today ('h:' + its key)
+  function aktion(k, t) {
+    const b = t.closest('[data-gbest],[data-gbest-typ]');
     if (!b || !k) return;
     if (b.dataset.gbestTyp) return void ersetze(k, b.dataset.gbestTyp);
     const a = b.dataset.gbest;
     if (a === 'zieh') bewegen(S.an === k ? null : k);
     else if (a === 'l') drehe(k, 15);
     else if (a === 'r') drehe(k, -15);
-    else if (a === 'weg') abreissen(k, true) && toast(GBBEST.name(k) + ' ist in diesem Entwurf abgerissen.', 2200);
+    else if (a === 'weg')
+      abreissen(k, true) &&
+        toast(
+          GBBEST.name(k) + (istDing(k) ? ' ist in diesem Entwurf entfernt.' : ' ist in diesem Entwurf abgerissen.'),
+          2200
+        );
     else if (a === 'auf') abreissen(k, false);
     else if (a === 'zur') zurueck(k);
     else if (a === 'ers') {
@@ -401,8 +431,79 @@ export const GGBEST = (() => {
       toast(GBBEST.baum(s.id).name + ' ist in diesem Entwurf gefällt.', 2200);
     else if (b.dataset.gbaum === 'auf') faelle(s.id, false);
   }
+  // ---------------- garten-bestand (V20t): a small thing of today – its own header, what the draft did with it, the buttons ----------------
+  const DING_IC = {
+    moebel: 'stuhl',
+    platz: 'flaeche',
+    holz: 'holz',
+    zaun: 'zaun',
+    jung: 'baum',
+    weg: 'weg',
+    ding: 'haus',
+  };
+  function dingHtml(s) {
+    const k = 'h:' + s.id,
+      d = GBBEST.dinge().find(q => q.key === k);
+    if (!d || !GGr) return '';
+    const { ic } = GGr,
+      c = GBBEST.aend(k),
+      kn = (attr, icon, text, title, an) =>
+        `<button type="button" class="gg-btn sm${an ? ' on' : ''}" ${attr}${an != null ? ` aria-pressed="${an ? 'true' : 'false'}"` : ''} title="${esc(title)}">${icon ? ic(icon, 14) : ''}${esc(text)}</button>`;
+    let st;
+    if (d.weg) st = 'In diesem Entwurf entfernt.';
+    else if (c && (c.dx || c.dy) && c.da)
+      st = `In diesem Entwurf ${de(Math.hypot(c.dx, c.dy))} m verschoben und um ${de(Math.abs(c.da), 0)}° gedreht.`;
+    else if (c && (c.dx || c.dy)) st = `In diesem Entwurf ${de(Math.hypot(c.dx, c.dy))} m verschoben.`;
+    else if (c && c.da) st = `In diesem Entwurf um ${de(Math.abs(c.da), 0)}° gedreht.`;
+    else st = 'Steht, wo es heute steht.';
+    const gr = `Etwa ${de(d.r.hx * 2)} × ${de(d.r.hy * 2)} m.`;
+    let h =
+      `<header class="gg-eh"><div><b>${esc(d.name)}</b><small>${d.weg ? 'im Entwurf entfernt' : c ? 'im Entwurf verändert' : 'steht heute im Garten'}</small></div><button type="button" class="gg-sq sm" data-eig="zu" title="Auswahl aufheben (Esc)" aria-label="Auswahl aufheben">${ic('x', 13)}</button></header>` +
+      `<h4>Im Entwurf verändern</h4><p class="gg-note">${ic(DING_IC[d.art] || 'haus', 14)}<span>${esc(gr)} ${esc(st)}${d.fest ? ' Lässt sich nur entfernen.' : ''} Gilt nur für diesen Entwurf – der Garten von heute bleibt die Ausgangslage.</span></p><div class="gg-akt">`;
+    if (d.weg)
+      h += kn('data-gbest="auf"', 'haus', 'Wieder hinstellen', 'Steht wieder (an seinem Platz in diesem Entwurf)');
+    else {
+      if (!d.fest) {
+        h += kn('data-gbest="zieh"', 'zoom', 'Verschieben', 'Im Plan oder im Vogelblick ziehen; R dreht', S.an === k);
+        h += kn('data-gbest="l"', 'rotl', '', 'Um 15° nach links drehen');
+        h += kn('data-gbest="r"', 'rotr', '', 'Um 15° nach rechts drehen');
+      }
+      h += kn('data-gbest="weg"', 'trash', 'Entfernen', 'In diesem Entwurf entfernen');
+    }
+    if (c && (c.dx || c.dy || c.da)) h += kn('data-gbest="zur"', 'undo', 'Zurück', 'An seinen Platz von heute');
+    return h + '</div>';
+  }
+  // Entf / Rücktaste on what stands today (gg/gg_rahmen.js): a building taken away, a small thing removed, a tree felled – as the buttons
+  function entferne(art, id) {
+    if (art === 'baum')
+      return faelle(id, true) ? (toast(GBBEST.baum(id).name + ' ist in diesem Entwurf gefällt.', 2200), true) : false;
+    const k = art === 'heute' ? 'h:' + id : art === 'bestand' ? id : null;
+    if (!k || GBBEST.weg(k) || !abreissen(k, true)) return false;
+    toast(
+      GBBEST.name(k) + (istDing(k) ? ' ist in diesem Entwurf entfernt.' : ' ist in diesem Entwurf abgerissen.'),
+      2200
+    );
+    return true;
+  }
+  // the small thing of today at a point (a tap in the plan): its key, the smallest footprint first
+  function dingBei(x, y) {
+    let best = null;
+    for (const d of GBBEST.dinge()) {
+      if (d.weg || !inRect(d.r, x, y, 0.2)) continue;
+      const a = d.r.hx * d.r.hy;
+      if (!best || a < best.a) best = { k: d.key.slice(2), a };
+    }
+    return best ? best.k : null;
+  }
   (window.GGQ = window.GGQ || []).push(GG => {
     GGr = GG;
+    GG.eigenschaften.teil({
+      id: 'heute',
+      order: 10,
+      fuer: s => s.art === 'heute',
+      html: dingHtml,
+      klick: (t, s) => aktion(s && 'h:' + s.id, t),
+    });
     GG.eigenschaften.teil({ id: 'bestand-aendern', order: 11, fuer: s => s.art === 'bestand', html, klick });
     GG.eigenschaften.teil({
       id: 'baum-heute',
@@ -419,7 +520,8 @@ export const GGBEST = (() => {
   });
   // the switch goes with the selection, the mode and the draft
   KERN.on('gg:auswahl', a => {
-    if (S.an && (!a || a.art !== 'bestand' || a.id !== S.an)) bewegen(null);
+    const sk = a && (a.art === 'bestand' ? a.id : a.art === 'heute' ? 'h:' + a.id : null);
+    if (S.an && sk !== S.an) bewegen(null);
     if (S.ersetzen && (!a || a.id !== S.ersetzen)) S.ersetzen = null;
   });
   KERN.on('gbau:modus', m => {
@@ -453,6 +555,8 @@ export const GGBEST = (() => {
     baeume,
     baumBei,
     faelle,
+    dingBei,
+    entferne,
   };
 })();
 window.GGBEST = GGBEST;

@@ -13,6 +13,7 @@ import { STREAM } from './stream_geo.js';
 import { GSEATS, leaf, rng } from './garten_kit.js';
 import { FENCE_MAT } from './fences.js';
 import { worldOf } from './site_base.js';
+import { heuteAn, heuteAus } from './heute_reg.js'; // garten-bestand (V20t): each thing below its own group (HEUTE)
 phase(null);
 const white = plain({ color: 0xf1f1ec, roughness: 0.5 }),
   pink = plain({ color: 0xd98fa0, roughness: 0.8, side: THREE.DoubleSide }),
@@ -21,6 +22,7 @@ const white = plain({ color: 0xf1f1ec, roughness: 0.5 }),
   charred = plain({ color: 0x2a2420, roughness: 1 });
 // ---- the burnt-out fire place south-east of the caravan (7230, 7231: 2–3 m in front of both confirmed standpoints): charred boards and
 // twigs criss-cross on a low dark patch of ash (the same random draws as the brush pile it was until 30.10.2026) ----
+heuteAn('feuerstelle', 'Alte Feuerstelle', { art: 'platz' }); // garten-bestand (V20t)
 {
   const [x, y] = [-1.25, 10.0];
   cyl(x, y, 0, 0.06, 0.62, plain({ color: 0x2f2a25, roughness: 1 }), 12, 0.75, { col: false });
@@ -40,7 +42,9 @@ const white = plain({ color: 0xf1f1ec, roughness: 0.5 }),
     );
   }
 }
+heuteAus(); // garten-bestand (V20t)
 // ---- white plastic table, two chairs and the pink parasol ----
+heuteAn('tisch', 'Tisch mit Stühlen und Schirm', { art: 'moebel', c: [9.3, 3.7] }); // garten-bestand (V20t)
 {
   const [x, y] = [9.3, 3.7]; // in front of the washhouse's painted front, south-west of the bungalow (photos 7236, 7237)
   cyl(x, y, 0.7, 0.73, 0.55, white, 24);
@@ -75,7 +79,9 @@ const white = plain({ color: 0xf1f1ec, roughness: 0.5 }),
   cyl(px, py, 0, 2.05, 0.02, MAT.steel, 8, undefined, { col: false });
   cyl(px, py, 1.0, 2.05, 0.03, pink, 12, 0.16, { col: false });
 }
+heuteAus(); // garten-bestand (V20t)
 // ---- the old clothes-line pole, rusty steel with a crossbar, by the lawn west of the washhouse (photo 7239) ----
+heuteAn('waesche', 'Wäschestange', { art: 'ding', c: [8.9, 0.2] }); // garten-bestand (V20t)
 {
   const [x, y] = [8.9, 0.2],
     rust = plain({ color: 0x7a4a33, roughness: 0.85, metalness: 0.3 });
@@ -83,6 +89,7 @@ const white = plain({ color: 0xf1f1ec, roughness: 0.5 }),
   beam([x - 0.02, y, 2.2], [x + 0.75, y + 0.02, 2.2], 0.04, 0.04, rust);
   beam([x, y, 1.75], [x + 0.45, y + 0.01, 2.18], 0.03, 0.03, rust, { cast: false });
 }
+heuteAus(); // garten-bestand (V20t)
 // ---- along the field path (site.js path: the OSM track past the garden, heading 117°): s along it from its west end, o across (+ field side)
 const [PA, PB] = S0.path,
   PL = Math.hypot(PB[0] - PA[0], PB[1] - PA[1]),
@@ -108,6 +115,7 @@ function colAlong(s0, s1, o, half, z1, tag) {
   }
 }
 // ---- the board stack under a white tarpaulin on the garden side of the path, along it (photos 7186, 7187) ----
+heuteAn('bretter', 'Bretterstapel unter Plane', { art: 'holz', az: (Math.atan2(U[0], U[1]) * 180) / Math.PI }); // garten-bestand (V20t)
 {
   const s = 17.0,
     o = -3.0,
@@ -146,6 +154,7 @@ function colAlong(s0, s1, o, half, z1, tag) {
     );
   colAlong(s - L / 2, s + L / 2, o, w / 2 + 0.05, h, 'boards');
 }
+heuteAus(); // garten-bestand (V20t)
 // ---- the logs on the field side of the path, along it (photos 7188, 7189): two long ones on cross pieces, a pile of short ones further west ----
 {
   const s0 = 9.5,
@@ -177,6 +186,12 @@ function colAlong(s0, s1, o, half, z1, tag) {
 // ---- the slab terrace at the brook west of the gate (photos 7204–7207): grey concrete slabs on the garden side, the steps down to the
 // water at its north-east corner (garden/stream.js), on its west side the green bench with a little table between its two seats, a
 // terracotta pot, a white plastic chair at the bank, a lantern and two grave lights by the steps ----
+// garten-bestand (V20t): the terrace with its bench, pot, chair and lantern is one thing (the grave lights stay by the steps)
+heuteAn('terrasse', 'Plattenterrasse am Bach', {
+  art: 'platz',
+  az: (Math.atan2(STREAM.U[0], STREAM.U[1]) * 180) / Math.PI,
+  c: STREAM.wpt(STREAM.TERR.t, STREAM.TERR.o),
+});
 {
   const T = STREAM.TERR,
     u = STREAM.U, // along the brook (east-south-east)
@@ -280,6 +295,7 @@ function colAlong(s0, s1, o, half, z1, tag) {
     B(x - 0.095, x + 0.095, y - 0.095, y + 0.095, 0.06, 0.32, glass, { col: false, cast: false });
     cyl(x, y, 0.33, 0.45, 0.15, grey, 4, 0.02, { col: false });
     cyl(x, y, 0.45, 0.5, 0.02, grey, 6, undefined, { col: false });
+    heuteAus(); // garten-bestand (V20t)
     const glow = plain({ color: 0xf2f0e8, roughness: 0.3 }),
       cap = plain({ color: 0x9a9c9a, roughness: 0.4, metalness: 0.6 });
     for (const [dt, dn] of [
@@ -349,6 +365,12 @@ function colLine(a, b, z1, tag, ph0, ph1) {
 // the slab over the culvert the double gate of rusty frames with chain-link, both leaves open into the garden over the banks (the drive of
 // v16d:bridge passes between its posts); a short piece of chain-link across the brook west of the gate (7199, 7206) ----
 phase(0, 1);
+// garten-bestand (V20t): taken away, never moved; its footprint along the brook
+heuteAn('zaun', 'Zaun und Tor am Feldweg', {
+  art: 'zaun',
+  fest: true,
+  az: (Math.atan2(STREAM.U[0], STREAM.U[1]) * 180) / Math.PI,
+});
 {
   const ST = STREAM,
     oF = t => ST.cOff(t) - ST.WT - 0.08, // just outside the top of the bank, path side
@@ -436,9 +458,11 @@ phase(0, 1);
     bar([pa[0], pa[1], Math.max(za, zb) + 0.7], [pb[0], pb[1], Math.max(za, zb) + 0.7], 0.03, rust);
   }
 }
+heuteAus(); // garten-bestand (V20t)
 phase(null);
 // ---- the green potting table at the brook (7199, 7206): a green metal stand with a white sink, pots and bowls on the top, a shelf below;
 // on the garden-side top of the bank between the slab terrace and the gate, its back to the brook ----
+heuteAn('pflanztisch', 'Pflanztisch', { art: 'moebel', az: (Math.atan2(STREAM.U[0], STREAM.U[1]) * 180) / Math.PI }); // garten-bestand (V20t)
 {
   const t = STREAM.TB - 2.5,
     o = STREAM.cOff(t) + STREAM.WT + 0.6,
@@ -491,8 +515,10 @@ phase(null);
     null,
   ]);
 }
+heuteAus(); // garten-bestand (V20t)
 // ---- the white garden bench north-west of the greenhouse, facing west over the lawn (7237, 7240, 7243, 7244): slats, backrest, armrests;
 // one can sit on it ----
+heuteAn('bank', 'Weiße Bank', { art: 'moebel', az: 16, c: [9.6, -1.1] }); // garten-bestand (V20t)
 {
   const b = { c: [9.6, -1.1], az: 16 }, // local x along the bench, y to the west (its front)
     W2 = (lx, ly) => worldOf(b, lx, ly),
@@ -534,14 +560,18 @@ phase(null);
     r: 1.2,
   });
 }
+heuteAus(); // garten-bestand (V20t)
 // ---- a round white water tank with a black lid between the bench and the greenhouse (7240, 7242, 7243) ----
+heuteAn('tank', 'Wassertank', { art: 'ding', c: [9.85, -2.4] }); // garten-bestand (V20t)
 {
   const [x, y] = [9.85, -2.4];
   cyl(x, y, 0, 0.42, 0.32, white, 18, 0.3, { col: false });
   cyl(x, y, 0.42, 0.45, 0.17, plain({ color: 0x1e1f1d, roughness: 0.6 }), 14, undefined, { col: false, cast: false });
   COL.push([x - 0.33, x + 0.33, y - 0.33, y + 0.33, 0, 0.45, 'tank', null, null]);
 }
+heuteAus(); // garten-bestand (V20t)
 // ---- the white plastic lounge chair south of the greenhouse (7243, 7244) ----
+heuteAn('liegestuhl', 'Liegestuhl', { art: 'moebel', az: 290, c: [8.35, -5.65] }); // garten-bestand (V20t)
 {
   const b = { c: [8.35, -5.65], az: 290 },
     W2 = (lx, ly) => worldOf(b, lx, ly),
@@ -560,6 +590,7 @@ phase(null);
   const p = W2(0, 0);
   COL.push([p[0] - 0.35, p[0] + 0.35, p[1] - 0.35, p[1] + 0.35, 0, 0.6, 'chair', null, null]);
 }
+heuteAus(); // garten-bestand (V20t)
 // ---- the young trees Falko planted in the meadow west of the hut, each in a dug patch (7248–7259): a small tree with red-orange autumn
 // leaves (7254–7258), one with dark berries (7248, 7249), a young apple tree (7250); two more patches dug for planting (7251–7253); one with
 // yellow leaves north of the bungalow (7212–7214). Own
@@ -576,12 +607,21 @@ phase(null);
     yellow: [0xc9a43a, 0xd8b84a, 0x9aa246].map(c => plain({ color: c, roughness: 0.8, side: THREE.DoubleSide })),
   };
   const patch = (x, y, r) => cyl(x, y, -0.01, 0.025, r, soil, 16, r * 1.05, { col: false, cast: false });
+  // garten-bestand (V20t): what each is called in the garden mode's library
+  const JUNG_NAME = {
+    red: 'Junger Baum mit rotem Laub',
+    berry: 'Junger Strauch mit Beeren',
+    apple: 'Junger Apfelbaum',
+    yellow: 'Junger Baum mit gelbem Laub',
+  };
   for (const [x, y, h, kind, nLeaves] of [
     [-0.3, -10.9, 1.9, 'red', 80],
     [-4.0, -7.2, 1.5, 'berry', 16],
     [-4.4, -9.6, 2.0, 'apple', 22],
     [9.1, 19.9, 1.7, 'yellow', 18], // north of the bungalow, by the east fence (7212–7214)
   ]) {
+    // garten-bestand (V20t): each young tree a thing of its own
+    heuteAn('jung-' + kind, JUNG_NAME[kind], { art: 'jung', c: [x, y] });
     patch(x, y, 0.45);
     cyl(x, y, 0, h, 0.018, bark, 6, 0.01, { col: false });
     const nb = 4;
@@ -606,13 +646,17 @@ phase(null);
         me.position.set(x + Math.cos(a) * 0.12, z, -(y + Math.sin(a) * 0.12));
         scene.add(tagPh(me));
       }
+    heuteAus(); // garten-bestand (V20t)
   }
+  heuteAn('pflanzloecher', 'Zwei Pflanzlöcher', { art: 'jung' }); // garten-bestand (V20t)
   patch(-5.4, -9.3, 0.42);
   patch(-5.0, -10.5, 0.4);
+  heuteAus(); // garten-bestand (V20t)
 }
 // ---- phase 0: round concrete stepping stones in the lawn from the slab at the gate southwards (7197, 7201) – where the plan has its gravel
 // path ----
 phase(0, 1);
+heuteAn('trittsteine', 'Trittsteine vom Tor', { art: 'weg', fest: true }); // garten-bestand (V20t): taken away, never moved
 {
   const stone = plain({ color: 0x6f6e66, roughness: 0.95 }),
     [a, b] = [STREAM.bridgeGardenEnd, [2.35, 21.9]],
@@ -624,4 +668,5 @@ phase(0, 1);
     cyl(x, y, -0.02, 0.012, 0.21 + 0.03 * Math.sin(i * 1.7), stone, 9, undefined, { col: false, cast: false });
   }
 }
+heuteAus(); // garten-bestand (V20t)
 phase(null);

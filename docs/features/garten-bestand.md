@@ -1,4 +1,4 @@
-# Garten gestalten – den Bestand im Entwurf verändern (V20s)
+# Garten gestalten – den Bestand im Entwurf verändern (V20s, V20t)
 
 Falko, 9.12.2026 09:39: „Es soll auch alles Bestehende in einem bestimmten Modus verschiebbar sein und wenn wirklich komplett anders
 aussehen können. Wenn man neue Gartenideen generiert. Also alles soll grundsätzlich verschiebbar sein und veränderbar.“
@@ -23,13 +23,26 @@ aussehen können. Wenn man neue Gartenideen generiert. Also alles soll grundsät
   Regal „Bestand“ wählt ihn; **Fällen** nimmt ihn aus diesem Entwurf (keine Krone, kein Stamm, kein Schatten für Sonnenkarte und Berater),
   **Wieder stehen lassen** bringt ihn zurück. Im Plan steht er gestrichelt mit „… – gefällt“. Versetzen lässt sich ein Baum nicht – ein
   gewachsener Baum wird gefällt und neu gepflanzt (Gartenplaner).
+- **Das Kleine von heute (V20t):** jedes kleine Ding von Falkos Fotos ist ein eigenes Ding – die alte Feuerstelle, Tisch mit Stühlen
+  und Schirm, die Wäschestange, der Bretterstapel unter Plane, die Plattenterrasse am Bach (mit grüner Bank, Topf, Stuhl und Laterne;
+  die Grablichter bleiben an den Stufen), der Zaun mit Tor am Feldweg, der Pflanztisch, die weiße Bank, der Wassertank, der Liegestuhl,
+  die vier jungen Bäume, die zwei Pflanzlöcher und die Trittsteine vom Tor. Im Regal „Bestand“ stehen sie unter **„Kleines von heute“**;
+  gewählt (Regal, Tipp im Plan, Klick im Vogelblick) haben sie denselben Abschnitt **„Im Entwurf verändern“**: **Verschieben** (Plan und
+  Vogelblick, R dreht), **↺ ↻**, **Entfernen** / **Wieder hinstellen**, **Zurück**. Zaun und Trittsteine lassen sich nur entfernen.
+  **Entf** (oder Rücktaste) nimmt Gewähltes von heute aus dem Entwurf – ein Gebäude wird abgerissen, ein kleines Ding entfernt, ein
+  Baum gefällt –, wie die Knöpfe, ein Schritt von „Rückgängig“.
+  Was dazugehört, geht mit: die Kollision (als gedrehte Kästen wie die der Gebäude), der Sitzplatz der weißen Bank und der Bank am Bach;
+  entfernt ist nichts mehr da (kein Kasten, kein Hinsetzen), im Plan steht der Platz gestrichelt mit „… – entfernt“. Die verlegte
+  Terrasse hält das Gras unter sich fern, an ihrem alten Platz wächst es wieder.
 - **Gilt nur für diesen Entwurf:** ein anderer Entwurf zeigt den Garten von heute; „Vorher“ (V) zeigt den Bestand wie heute, „Nachher“
   den Entwurf. Die Änderungen werden mit dem Plan gespeichert und stehen nach dem Neuladen wieder da – auch außerhalb des Modus, wie die
   geplanten Dinge. Der Plan des Grundstücks (alte Draufsicht, `pav-site`, veröffentlicht als `plan.json`) übernimmt sie nie.
 - **Ideen-Geber:** im Regal „Ideen“ der Schalter **„Bestand bleibt | Bestand darf weichen“**. Mit „darf weichen“ geht jede Idee ohne
   ein oder zwei der kleineren Gebäude von heute aus (Carport, Waschhaus, Gewächshaus oder Holzhaus – derselbe Zufall, dieselben): der
   Generator plant auf dem freien Boden, die Skizze zeigt den Garten ohne sie, der Text beginnt mit „Ohne … von heute.“, und der Entwurf
-  der Idee hat sie abgerissen. Die Ideen lesen immer den Garten von heute, egal welcher Entwurf gerade gezeigt wird.
+  der Idee hat sie abgerissen. Seit V20t räumt sie dazu weg, was vom Kleinen von heute dort steht, wo sie plant (Tisch, Bänke, Tank,
+  Liegestuhl, junge Bäume, Feuerstelle …; „Weggeräumt: …“ im Text) – die Terrasse, der Zaun und die Trittsteine bleiben. Die Ideen lesen
+  immer den Garten von heute, egal welcher Entwurf gerade gezeigt wird.
 
 ## Wie es gebaut ist
 
@@ -39,6 +52,7 @@ aussehen können. Wenn man neue Gartenideen generiert. Also alles soll grundsät
 | `viz3/src/gg/gg_bestand.js` | `GGBEST`: der Abschnitt „Im Entwurf verändern“, Ziehen im Plan (Haken der Draufsicht, zuerst) und im Vogelblick (eigene Zeiger vor `gg/gg_griff.js`), R und Esc, „Ersetzen …“, Klick im Vogelblick wählt ein Gebäude von heute |
 | `viz3/src/gbau/gb_modus.js` | `GBAU.state.best` je Entwurf, in Rückgängig, Entwürfen, Kopie, `draftNew(name, { best })`, Speichern (`pav-gbau-v1` `best`); `GBAU.bestand(key, c)` (ein Schritt) |
 | `viz3/shell/css/gg_bestand.css` | Liste „Ersetzen“, gestrichelter Platz im Plan |
+| `viz3/src/garden/heute_reg.js` (V20t) | `HEUTE`: die kleinen Dinge von heute als eigene Dinge – `heuteAn(key, name, o)` vor und `heuteAus()` nach einem Block von `garden/garten_heute.js` sammeln, was er gebaut hat: seine Meshes in eine eigene Gruppe (`mergeRoot`: `render/zmerge.js` fasst je Ding zusammen), seine Kollisionskästen, Böden und Sitzplätze; Umriss entlang `o.az` |
 
 - **Gefällte Bäume** stehen als `best.baeume = [Index …]` (ihr Platz in der Baumliste des Grundstücks, `site.js`): ihre Instanzen (Rinde,
   Krone, jede Stufe; auch die Modellbäume Apfel und Fichte) bekommen eine leere Matrix – die alte bleibt gemerkt –, der Kollisionskasten des
@@ -52,6 +66,12 @@ aussehen können. Wenn man neue Gartenideen generiert. Also alles soll grundsät
   ist nicht erreichbar (`game/play.js` fragt `GBBEST.inWeg`), seine Lampen leuchten nicht (`garden/garten_in.js`), das Gras wächst
   wieder (`garden/grass.js`), und im Grundstück für Berater, Ideen und Sonnenkarte fehlt es (`gplan/gplan.js` `site()`). Wieder aufgebaut
   steht alles genau wie vorher (Test: Fingerabdruck der Kollision).
+- **Das Kleine von heute** steht im Entwurf als `best['h:' + key] = { dx, dy, da, weg }` (`GBBEST.dinge()`, `GBBEST.schluessel()`,
+  `GBBEST.fest(key)`): gedreht wird um seinen Drehpunkt gegen den Uhrzeigersinn wie die Gebäude, die Gruppe bekommt Drehung und Lage, jeder
+  Kollisionskasten wird zum gedrehten Kasten (`[9] = { cx, cy, c, s }`, der Kasten von heute bleibt gemerkt), die Höhe folgt dem Boden, die
+  Sitzplätze (`GSEATS[].b`) gehen mit. Die Terrasse meldet ihren neuen Platz als kahle Stelle (`GRASS.bare('heute:terrasse', …)`), ihr
+  alter Platz wächst wieder zu (`bewuchs/bw_karte.js` fragt `GBBEST.terrasseVerlegt()`). Ihre Bilder in der Bibliothek rechnet
+  `tools/garten/bilder.py` wie die der Gebäude von heute an ihrem Platz (Art `heute`).
 - **Ziehen ist billig:** solange gezogen wird, bewegt sich nur das Gebäude (`setze(…, { leicht: true })`); Kollisionsraster, Gras und
   Ereignis folgen beim Loslassen.
 - **Haken in fremden Dateien** (alle markiert `garten-bestand`): `game/play.js` (`reach`), `garden/garten_in.js` (`pick`),
@@ -60,15 +80,23 @@ aussehen können. Wenn man neue Gartenideen generiert. Also alles soll grundsät
   nicht greifen, Beschriftung eines abgerissenen fehlt), `gg/gg_rahmen.js` (`bestand()` kennt abgerissene), `gg/gg_bibliothek.js`
   (Regal „Bestand“), `gg/gg_eigenschaften.js` (Kopf), `gg/gg_ideen.js` (Schalter, Grundstück ohne, Entwurf mit `best`),
   `gg/gg_griff.js` (Umriss eines gewählten Gebäudes von heute im Vogelblick, Hinweiszeile), `garden/trees.js` (`BAUMREG`),
-  `core/assets.js` (`instanceVariants`: `it.inst`).
+  `core/assets.js` (`instanceVariants`: `it.inst`). Seit V20t: `garden/garten_heute.js` (`heuteAn`/`heuteAus` um jedes Ding),
+  `bewuchs/bw_karte.js` (die Terrasse von heute hält das Gras nur fern, solange sie dort liegt), `gg/gg_ansicht.js` (Kameraflug zu einem
+  kleinen Ding), `gg/gg_rahmen.js` (Tipp im Plan, Symbole).
 
 ## Tests
 
+- `viz3/test/garten_heute.py` (V20t, echte Maus): jedes kleine Ding eine eigene Gruppe, Regal „Kleines von heute“, Tisch wählen und im
+  Vogelblick ziehen (Kollision am neuen Platz), R, zweimal Rückgängig genau wie vorher, die Bank mit ihrem Sitzplatz verschoben, entfernt
+  (Kasten aus, kein Hinsetzen, gestrichelt im Plan) und wieder hingestellt, Tipp im Plan wählt den Tank, der Zaun nur entfernbar, die
+  verlegte Terrasse und das Gras, Vorher, eine Idee räumt weg, Speichern und Neuladen, kein neuer Shader.
 - `viz3/test/garten_bestand.py` (echte Maus und Tasten): Abreißen (alles aus, nichts im Grundstück, keine Aktion darin), Rückgängig
   genau wie vorher, Ziehen im Plan und im Vogelblick, R, Esc, Ersetzen (Mitte, Richtung, Größe; ein Schritt), Entwürfe, Vorher, Speichern
   (nie im Grundstücksplan), Neuladen, Ideen mit „Bestand darf weichen“, einen Baum fällen und zurück.
 
 ## Offen
 
-- Die Ideen fällen keine Bäume (sie planen um sie herum); Hecken und Büsche von heute lassen sich noch nicht entfernen.
+- Die Ideen fällen keine Bäume (sie planen um sie herum); die Sträucher und Säume der Vegetationsvorlage im Garten lassen sich nicht
+  einzeln entfernen (sie wachsen nach der Karte, nicht als Dinge von heute). Die Stämme auf der Feldseite des Wegs gehören nicht zum Garten.
+- Kleines von heute ist für den Berater kein Hindernis (eine Laube darf auf den Tisch geplant werden; die Ideen räumen ihn dann weg).
 - Schiebetüren und Luken: `bldSet` verschiebt nur ihren Aktionspunkt, nicht ihren Kasten (wie in der alten Draufsicht).

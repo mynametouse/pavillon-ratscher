@@ -97,7 +97,9 @@ with lib.browser() as b:
         steps(4)
         st = J(r"""(() => { const out = { on: !!(window.GG && GG.on), neu: window.GBB_NEU, regale: {} };
           for (const R of GG.regale) { let L = []; try { L = R.eintraege() || []; } catch (e) {}
-            out.regale[R.id] = [L.length, L.filter(e => /gbau\/bilder\/[a-z]+-[a-z0-9-]+\.jpg$/.test(e.bild || '')).length]; }
+            // (the trees of today keep a drawn sign – garten-bestand: nineteen trees, no picture each)
+            const M = L.filter(e => !(e.sel && e.sel[0] === 'baum'));
+            out.regale[R.id] = [M.length, M.filter(e => /gbau\/bilder\/[a-z]+-[a-z0-9-]+\.jpg$/.test(e.bild || '')).length]; }
           return out; })()""")
         R = st['regale']
         mit = {k: v for k, v in R.items() if k in ('bauten', 'ausstattung', 'flaechen', 'hecken', 'pflanzen', 'bestand', 'ecken', 'einrichtung', 'moebel')}

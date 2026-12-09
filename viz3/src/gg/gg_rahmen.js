@@ -49,6 +49,12 @@ export const GG = (() => {
     right: '<path d="M6 3l5 5-5 5"/>',
     haus: '<path d="M2.5 8 8 3l5.5 5M4 7v6h8V7"/><path d="M7 13v-3h2v3"/>',
     baum: '<circle cx="8" cy="6" r="4.2"/><path d="M8 10.2V14.5M6 14.5h4"/>',
+    // garten-bestand (V20t): the small things of today
+    stuhl: '<path d="M5 2.5V14M5 9h6v5"/>',
+    flaeche: '<rect x="2.5" y="4" width="11" height="8" rx="1"/><path d="M6.2 4v8M9.8 4v8M2.5 8h11"/>',
+    holz: '<circle cx="5" cy="11" r="2.2"/><circle cx="11" cy="11" r="2.2"/><circle cx="8" cy="6.6" r="2.2"/>',
+    zaun: '<path d="M3.5 14V5l1.2-2L6 5v9M10 14V5l1.2-2 1.3 2v9M2 7.5h12M2 11h12"/>',
+    weg: '<ellipse cx="4.5" cy="12" rx="2" ry="1.3"/><ellipse cx="8" cy="8" rx="2" ry="1.3"/><ellipse cx="11.5" cy="4" rx="2" ry="1.3"/>',
     stil: '<circle cx="8" cy="8" r="6"/><circle cx="5.5" cy="6.5" r=".8"/><circle cx="8.5" cy="5" r=".8"/><circle cx="11" cy="7.5" r=".8"/>',
   };
   const ic = (n, s = 15) =>
@@ -259,7 +265,12 @@ export const GG = (() => {
         if (SITEPLAN.S.on) SITEPLAN.drawOverlay();
       });
     } else if (v === 'vogel') {
-      const b = s && s.art === 'bestand' ? bestand(s.id) : null;
+      const b =
+        s && s.art === 'bestand'
+          ? bestand(s.id)
+          : s && s.art === 'heute' && window.GBBEST && window.GBBEST.dinge
+            ? (d => (d ? { c: d.r.c } : null))(window.GBBEST.dinge().find(q => q.key === 'h:' + s.id))
+            : null;
       if (o.ganz) schau(...GANZ);
       else if (xy) schau(o.x, o.y, 1, o.r || 22, 26);
       else if (pf) schau(pf.x, pf.y, 1, 16, 24);
@@ -764,11 +775,18 @@ export const GG = (() => {
       if (!G.on) return false;
       const S = safe(() => (GPLAN.site ? GPLAN.site() : null), null),
         b = S && S.buildings.find(q => GPLAN.RULES.inPoly(gp[0], gp[1], q.foot)),
+        // garten-bestand (V20t): a small thing of today (gg/gg_bestand.js)
+        d = !b && window.GGBEST && window.GGBEST.dingBei ? window.GGBEST.dingBei(gp[0], gp[1]) : null,
         // garten-bestand: a tree of today – its trunk within reach (gg/gg_bestand.js)
-        t = !b && window.GGBEST ? window.GGBEST.baumBei(gp[0], gp[1]) : null;
+        t = !b && d == null && window.GGBEST ? window.GGBEST.baumBei(gp[0], gp[1]) : null;
       if (b) waehle(b.key === 'pavillon' ? 'pavillon' : 'bestand', b.key);
+      else if (d != null) waehle('heute', d);
       else if (t != null) waehle('baum', t);
-      else if (G.sel && (G.sel.art === 'bestand' || G.sel.art === 'pavillon' || G.sel.art === 'baum')) waehle(null);
+      else if (
+        G.sel &&
+        (G.sel.art === 'bestand' || G.sel.art === 'pavillon' || G.sel.art === 'baum' || G.sel.art === 'heute')
+      )
+        waehle(null);
       return true;
     },
   };
@@ -861,6 +879,8 @@ export const GG = (() => {
       if ((k === 'delete' || k === 'backspace') && G.sel && v !== 'fuss') {
         if (G.sel.art === 'bau') GBAU.remove(G.sel.id);
         else if (G.sel.art === 'pflanze') GPLAN.remove(G.sel.id);
+        // garten-bestand (V20t): what stands today – taken away, removed or felled in the draft (gg/gg_bestand.js)
+        else if (window.GGBEST && window.GGBEST.entferne) window.GGBEST.entferne(G.sel.art, G.sel.id);
         return stop();
       }
       if (k === 'r' && G.sel && G.sel.art === 'bau' && v !== 'fuss') {

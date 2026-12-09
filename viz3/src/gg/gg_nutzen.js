@@ -43,6 +43,12 @@ export const GGNUTZEN = (() => {
     return [dx * r.c + dy * r.s, -dx * r.s + dy * r.c];
   };
   const zuWelt = (L, x, y) => GB3D.toSite(L.r, x, y);
+  // a planned thing with its interior, or null: an id of another draft can stand for a thing without one (an idea laid into drafts one
+  // after the other – garten-bestand V20t: GAME.step threw „reading 'raum'“ in the throttled tick and in the uses' places)
+  const lebt = id => {
+    const l = GB3D.LIVE.get(id);
+    return l && l.B && l.B.innen && l.B.innen.raum ? l : null;
+  };
   // is the walker in this building (or on its porch)
   function drin(L, x, y, z) {
     const R = L.B.innen && L.B.innen.raum;
@@ -69,7 +75,7 @@ export const GGNUTZEN = (() => {
   function sitzAct(id, n, k) {
     const aid = 'gginnen:' + id + ':' + k,
       lie = n.art === 'liegen',
-      L = () => GB3D.LIVE.get(id);
+      L = () => lebt(id);
     KERN.act({
       id: aid,
       r: n.fest ? 1.5 : 1.2,
@@ -127,7 +133,7 @@ export const GGNUTZEN = (() => {
   }, 'gg/gg_nutzen:uhr');
   // inside a closed building one uses what is inside, on its porch or outside what is there – not through the wall
   function seite(id, n) {
-    const l = GB3D.LIVE.get(id),
+    const l = lebt(id),
       R = l && l.B.innen && l.B.innen.raum,
       p = P;
     if (!R || !R.tuer || !p) return true;
@@ -140,14 +146,14 @@ export const GGNUTZEN = (() => {
     if (PLAY.think) PLAY.think(t, ms);
   };
   const posOf = (id, n, z) => () => {
-    const l = GB3D.LIVE.get(id);
+    const l = lebt(id);
     if (!l) return null;
     const [x, y] = zuWelt(l, n.x, n.y);
     return [x, y, l.gz + l.B.innen.raum.zf + (z === undefined ? n.z : z)];
   };
   // where the wood comes from (said in the text): the crate beside the stove, the wood store of the plan, else the shed
   function holzher(id) {
-    const I = GB3D.LIVE.get(id) && GB3D.LIVE.get(id).B.innen;
+    const I = lebt(id) && lebt(id).B.innen;
     if (I && I.liste.some(e => e.d === 'holzkiste')) return 'aus der Holzkiste';
     if (window.GBAU && GBAU.state.items.some(q => q.typ === 'holzlager')) return 'vom Holzlager';
     return 'aus dem Schuppen';
@@ -181,7 +187,7 @@ export const GGNUTZEN = (() => {
       },
       label: () => {
         const z = GGFEUER.zustand(key);
-        if (!z || PLAY.seat || !GB3D.LIVE.get(id) || !seite(id, n)) return null;
+        if (!z || PLAY.seat || !lebt(id) || !seite(id, n)) return null;
         return (z.brennt ? 'Holz nachlegen' : z.holz ? 'Feuer anzünden' : 'Holz einlegen') + ' · ' + wer;
       },
       pos: posOf(id, n),
@@ -213,7 +219,7 @@ export const GGNUTZEN = (() => {
   function aufgussAct(id, L, n, k, ofenKey) {
     const aid = 'gginnen:' + id + ':' + k,
       kuebel = () => {
-        const l = GB3D.LIVE.get(id);
+        const l = lebt(id);
         return !!l && l.B.innen.liste.some(e => ['saunakuebel', 'holzeimer', 'zinkeimer'].includes(e.d));
       };
     KERN.act({
@@ -224,7 +230,7 @@ export const GGNUTZEN = (() => {
       },
       label: () => {
         const z = GGFEUER.zustand(ofenKey);
-        if (!z || !GB3D.LIVE.get(id) || !seite(id, n)) return null;
+        if (!z || !lebt(id) || !seite(id, n)) return null;
         return `Aufguss · ${z.t} °C · ${z.rh} %`;
       },
       pos: posOf(id, n, 0.9),
@@ -252,10 +258,10 @@ export const GGNUTZEN = (() => {
       get prio() {
         return -0.05 + vorGriff();
       },
-      label: () => (PLAY.seat || !GB3D.LIVE.get(id) ? null : n.label),
+      label: () => (PLAY.seat || !lebt(id) ? null : n.label),
       pos: posOf(id, n),
       run: () => {
-        const l = GB3D.LIVE.get(id);
+        const l = lebt(id);
         if (!l) return;
         const [x, y] = zuWelt(l, n.x, n.y),
           z0 = l.gz + l.B.innen.raum.zf;
@@ -292,10 +298,10 @@ export const GGNUTZEN = (() => {
       get prio() {
         return -0.05 + vorGriff();
       },
-      label: () => (PLAY.seat || !GB3D.LIVE.get(id) ? null : n.label),
+      label: () => (PLAY.seat || !lebt(id) ? null : n.label),
       pos: posOf(id, n, n.eye - 0.6),
       run: () => {
-        const l = GB3D.LIVE.get(id);
+        const l = lebt(id);
         if (!l) return;
         const z0 = l.gz + l.B.innen.raum.zf,
           seil = Math.max(0.8, (n.pivot || 2) - n.z),
@@ -312,7 +318,7 @@ export const GGNUTZEN = (() => {
           leaveLabel: 'Absteigen',
           // the view sways with the seat: a pendulum along the building's y, from the beam
           follow: () => {
-            const ll = GB3D.LIVE.get(id);
+            const ll = lebt(id);
             if (!ll) return null;
             const t = uhr - t0,
               th = ((Math.min(1, t / 3) * 28 * Math.PI) / 180) * Math.sin((2 * Math.PI * t) / T),
@@ -343,14 +349,14 @@ export const GGNUTZEN = (() => {
         return 0 + vorGriff();
       },
       label: () => {
-        if (PLAY.seat || !GB3D.LIVE.get(id) || !seite(id, n)) return null;
+        if (PLAY.seat || !lebt(id) || !seite(id, n)) return null;
         if (n.was === 'dusche') return GGFEUER.laeuft(id) ? 'Wasser aus' : 'Duschen';
         if (n.art === 'oeffnen') return OFFEN.get(key) ? 'Schließen' : n.label;
         return n.label;
       },
       pos: posOf(id, n),
       run: () => {
-        const l = GB3D.LIVE.get(id);
+        const l = lebt(id);
         if (!l) return;
         if (n.was === 'dusche') {
           const an = !GGFEUER.laeuft(id);
@@ -416,7 +422,7 @@ export const GGNUTZEN = (() => {
         sw: null,
         label: d ? d.name : 'Lampe',
         room: (x, y, z) => {
-          const l = GB3D.LIVE.get(id);
+          const l = lebt(id);
           return !!l && drin(l, x, y, z);
         },
         r: 1.3,
@@ -443,14 +449,14 @@ export const GGNUTZEN = (() => {
         return 0.05 + vorGriff();
       },
       label: () => {
-        const l = GB3D.LIVE.get(id);
+        const l = lebt(id);
         if (!l || PLAY.seat || !seite(id, n.schalter ? { x: n.schalter[0], y: n.schalter[1] } : n)) return null;
         if (elektrisch) return lp.an ? 'Licht aus' : 'Licht an';
         const nm = d && d.id === 'laterne' ? 'Laterne' : 'Lampe';
         return lp.an ? nm + ' löschen' : nm + ' anzünden';
       },
       pos: () => {
-        const l = GB3D.LIVE.get(id);
+        const l = lebt(id);
         if (!l) return null;
         const p = n.schalter || [n.x, n.y, n.z],
           [x, y] = zuWelt(l, p[0], p[1]);
@@ -556,18 +562,18 @@ export const GGNUTZEN = (() => {
     if (acc < 0.3) return;
     acc = 0;
     for (const [id, Eg] of GGINNEN.ALL) {
-      const L = GB3D.LIVE.get(id);
+      const L = lebt(id);
       if (!L) continue;
       const E = B.get(id),
         sig = Eg.sig + '|' + L.it.x + '|' + L.it.y + '|' + L.it.az;
       if (!E || E.sig !== sig || E.L !== L) melde(id, L);
     }
-    for (const id of [...B.keys()]) if (!GGINNEN.ALL.has(id) || !GB3D.LIVE.has(id)) weg(id, true);
+    for (const id of [...B.keys()]) if (!GGINNEN.ALL.has(id) || !lebt(id)) weg(id, true);
     // lamps: by hand until day and night change; a ceiling lamp by itself at dusk while someone is within 40 m
     const nt = nacht(),
       o = KERN.where ? KERN.where() : null;
     for (const lp of LAMPEN.values()) {
-      const L = GB3D.LIVE.get(lp.id);
+      const L = lebt(lp.id);
       if (!L) continue;
       lp.rec.b.c[0] = L.it.x;
       lp.rec.b.c[1] = L.it.y;
@@ -594,7 +600,7 @@ export const GGNUTZEN = (() => {
         .map(q => ({ key: q.key, i: q.i, an: q.an, elektrisch: q.elektrisch })),
     acts: id => (B.get(id) ? B.get(id).acts.slice() : []),
     drin: (id, x, y, z) => {
-      const L = GB3D.LIVE.get(id);
+      const L = lebt(id);
       return !!L && drin(L, x, y, z);
     },
   };
