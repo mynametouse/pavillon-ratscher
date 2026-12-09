@@ -13,8 +13,12 @@ Auftrag: `docs/plans/auftraege/garten-ideen.md`, gemeinsamer Teil `garten-gemein
 | 2 | alle sechs Themen und Mischungen, zehn ausgesuchte Gärten, Skizzen quer für die Karten | fertig (9c00c3b) |
 | 3 | Regal „Ideen“ in der Bibliothek des Rahmens, Wunsch in Worten (Stichwörter; mit Schlüssel die KI), „Noch eine“ | fertig; bei GitHub (Lauf 47135061780, Stand e208a5e) `garten_ideen` grün, `garten_ideen_regal` 11 von 12 (die Erwartung beim Klick auf eine Karte war im Test falsch – korrigiert, noch nicht wieder gelaufen) |
 
-9.12. nachts: `origin/src` (V20m live) hineingeführt, `KI.frage` in `npc/ki.js` eingespielt, `tools/check.sh` grün, ein Lauf bei GitHub
-mit beiden Browser-Tests.
+9.12. nachts: `origin/src` (V20m live) hineingeführt, `KI.frage` in `npc/ki.js` eingespielt, `tools/check.sh` grün. **Grün bei
+GitHub**: Lauf 48199345702 auf 0a2f652 – smoke, `garten_ideen` 19/19, `garten_ideen_regal` 12/12. Die Bilder aus dem Vogelblick
+(`out/garten_ideen/<thema>_2_vogel.jpg`) zeigen je Thema einen Garten, den man so anlegen könnte: Natur (Teich mit Bank, Mulchwege,
+Wildobst-Hecke am Weidezaun; die Wiesen sieht man von oben kaum), Werkhof (Kieshof vor der Werkstatt, zwei Holzlager im Halbschatten,
+Pausen-Pavillon, Schuppen; das Kieswegnetz im Süden etwas dicht), Feste (Pavillon auf Platten, Rasen, Feuerstelle mit Bänken, Teich,
+Gästehaus), Familie (Rasen mit Schaukel, Sandkasten, Tisch, Spielhaus, Kinderbeete, Feuerstelle, Beerenreihe).
 
 Abschluss 3.12. abends (Falko hört für heute auf):
 
