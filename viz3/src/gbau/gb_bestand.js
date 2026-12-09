@@ -72,10 +72,12 @@ export const GBBEST = (() => {
     const w = ((((fin(a) + 180) % 360) + 360) % 360) - 180;
     return Math.abs(w) < 1e-6 ? 0 : r2(w);
   };
-  function norm(c) {
+  // k (garten-bestand V20t): a key that can only be taken away (GBBEST.fest) keeps only that
+  function norm(c, k) {
     if (!c || typeof c !== 'object') return null;
     const o = { dx: r2(fin(c.dx)), dy: r2(fin(c.dy)), da: winkel(c.da), weg: !!c.weg };
     if (Math.abs(o.dx) > 400 || Math.abs(o.dy) > 400) return null;
+    if (k && hDing(k) && hDing(k).fest) return o.weg ? { dx: 0, dy: 0, da: 0, weg: true } : null;
     return o.dx || o.dy || o.da || o.weg ? o : null;
   }
   const gleich = (a, b) =>
@@ -391,10 +393,9 @@ export const GBBEST = (() => {
     }
     // garten-bestand (V20t): the small things of today
     for (const k of HKEYS()) {
-      const H = hDing(k);
-      let c = norm(want[k]);
-      // the fence and the stepping stones can only be taken away
-      if (c && H.fest && (c.dx || c.dy || c.da)) c = c.weg ? { dx: 0, dy: 0, da: 0, weg: true } : null;
+      const H = hDing(k),
+        // the fence and the stepping stones can only be taken away
+        c = norm(want[k], k);
       if (gleich(c, AKT[k] || null)) continue;
       dingSetzen(H, c);
       if (c) AKT[k] = c;

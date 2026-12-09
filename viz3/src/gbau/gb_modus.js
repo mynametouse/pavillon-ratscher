@@ -54,7 +54,7 @@ export const GBAU = (() => {
     const out = {};
     if (b && typeof b === 'object' && !Array.isArray(b)) {
       for (const k of GBBEST.schluessel()) {
-        const c = GBBEST.norm(b[k]);
+        const c = GBBEST.norm(b[k], k);
         if (c) out[k] = c;
       }
       // trees of today felled in the draft (their index in the site's list)
@@ -434,7 +434,7 @@ export const GBAU = (() => {
         continue;
       }
       if (!GBBEST.schluessel().includes(k)) continue;
-      const n = GBBEST.norm(v);
+      const n = GBBEST.norm(v, k);
       if (n) neu[k] = n;
       else delete neu[k];
     }

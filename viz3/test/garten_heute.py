@@ -4,7 +4,7 @@
 # the table has the section „Im Entwurf verändern“; „Verschieben“ and a drag in the Vogelblick move it (its colliders as turned boxes at
 # the new place, one undo step), R turns it; the white bench moved takes its seat along, taken away it is hidden, without collider and
 # seat, dashed in the plan – „Wieder hinstellen“ brings it back; the fence at the field path can only be taken away; the slab terrace
-# moved keeps the grass out where it lies; a tap in the plan chooses the tank; undo leaves the colliders exactly as they were; „Vorher“
+# moved keeps the grass out where it lies; a tap in the plan chooses a young tree; undo leaves the colliders exactly as they were; „Vorher“
 # shows the garden of today; an idea with „Bestand darf weichen“ clears what stands where it plans; after a reload the draft's changes
 # are back. Pictures in out/garten_heute/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9071 --serve garten_heute
@@ -171,8 +171,8 @@ with lib.browser() as b:
         steps(3)
         bz = J("GHT.st('bank')")
         ck('„Wieder hinstellen“: the bench stands again where the draft moved it', bz['vis'] and bz['off'] == 0 and bz['aend'] == {'dx': -2, 'dy': 1.5, 'da': -30, 'weg': False}, json.dumps(bz))
-        # ---- a tap in the plan chooses the tank
-        tk = J("GHT.st('tank')")
+        # ---- a tap in the plan chooses a small thing (the young apple tree in the meadow)
+        tk = J("GHT.st('jung-apple')")
         E(f"GAME.P.tx = {tk['r']['c'][0]}; GAME.P.ty = {tk['r']['c'][1]}; GAME.P.th = 24")
         steps(3)
         raf(2)
@@ -180,7 +180,7 @@ with lib.browser() as b:
         pg.mouse.click(q[0], q[1])
         steps(3)
         raf(2)
-        ck('a tap in the plan chooses a small thing of today (the tank)', J("GG.sel") == {'art': 'heute', 'id': 'tank'}, json.dumps([J("GG.sel"), q]))
+        ck('a tap in the plan chooses a small thing of today (the young apple tree)', J("GG.sel") == {'art': 'heute', 'id': 'jung-apple'}, json.dumps([J("GG.sel"), q]))
         # ---- the fence at the field path: only taken away
         E("GG.waehle('heute', 'zaun')")
         steps(2)
@@ -209,7 +209,7 @@ with lib.browser() as b:
         # ---- an idea with „Bestand darf weichen“ clears what stands where it plans
         idee = None
         for seed in (23, 5, 41, 8, 77):
-            idee = E(f"""(async () => {{ const i = await GGIDEEN.neu({{ themen: {{ gemuese: 1, wellness: 1, kinder: 1 }}, dichte: 0.8, seed: {seed}, bestand: true }});
+            idee = E(f"""(async () => {{ const i = await GGIDEEN.neu({{ themen: {{ wellness: 1, selbstversorger: 1 }}, dichte: 0.7, seed: {seed}, bestand: true }});
               return i ? {{ best: i.best, text: i.text, n: i.items.length }} : null; }})()""")
             if idee and any(k.startswith('h:') for k in (idee['best'] or {})):
                 break
