@@ -155,6 +155,7 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   assert.equal(GBBILD.url('bau', 'sauna-veranda'), 'https://example.org/site/gbau/bilder/bau-sauna-veranda.jpg');
   assert.equal(GBBILD.url('vorlage', 'orangerie'), 'https://example.org/site/gbau/bilder/vorlage-orangerie.jpg');
   assert.equal(GBBILD.url('bau', 'orangerie'), '', 'the type orangerie is not the ready-made group orangerie');
+  assert.equal(GBBILD.url('bau', 'v:orangerie'), GBBILD.url('vorlage', 'orangerie'), 'a group as the catalogue arms it');
   assert.equal(GBBILD.url('bestand', 'bungalow'), 'https://example.org/site/gbau/bilder/bestand-bungalow.jpg');
   assert.equal(GBBILD.url('bestand', 'carport'), '');
   assert.equal(GBBILD.url('bau', 'gibt-es-nicht'), '');

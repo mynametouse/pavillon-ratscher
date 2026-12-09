@@ -46,12 +46,19 @@ export const GBBILD = (() => {
             (window.GGQ = window.GGQ || []).push(GG => {
               if (GG && GG.neu) GG.neu();
             });
+          // the quick bar of the walker (gg/gg_schnell.js, garten-griff) draws again only when its own key changes: it is asked to
+          if (S.n && window.GGSCHNELL && window.GGSCHNELL.S) window.GGSCHNELL.S.key = '';
         } catch (e) {}
         return S.n;
       });
     return S.p;
   }
   function url(art, id) {
+    // a ready-made group as the catalogue arms it ('bau', 'v:saunaplatz') is the picture of the template
+    if (art === 'bau' && typeof id === 'string' && id.startsWith('v:')) {
+      art = 'vorlage';
+      id = id.slice(2);
+    }
     const k = key(art, id);
     return S.idx[k] ? base() + DIR + k + '.jpg' : '';
   }

@@ -2,7 +2,7 @@
 # asked for before the garden mode starts; with the mode the index arrives once; every entry the index names has a picture that loads at
 # 400 × 300; what should have a picture and has none (GBBILD.fehlt) is what the files say; a gallery as a library would show them
 # (out/garten_bilder/galerie.png – look at it); leaving and starting the mode again asks nothing anew. With the frame (?gg=1, the
-# workplace of „Garten gestalten“): the library's cards show the pictures (out/garten_bilder/bibliothek.png).
+# workplace of „Garten gestalten“): the library's cards and the walker's quick bar show the pictures (out/garten_bilder/bibliothek.png).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9071 --serve garten_bilder
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -100,10 +100,23 @@ with lib.browser() as b:
             out.regale[R.id] = [L.length, L.filter(e => /gbau\/bilder\/[a-z]+-[a-z0-9-]+\.jpg$/.test(e.bild || '')).length]; }
           return out; })()""")
         R = st['regale']
-        mit = {k: v for k, v in R.items() if k in ('bauten', 'ausstattung', 'flaechen', 'hecken', 'pflanzen', 'bestand', 'ecken')}
+        mit = {k: v for k, v in R.items() if k in ('bauten', 'ausstattung', 'flaechen', 'hecken', 'pflanzen', 'bestand', 'ecken', 'einrichtung', 'moebel')}
         ck('with the frame: GBBILD asks it to draw again once the index is there, and every entry of its shelves carries its picture',
            st['on'] and st['neu'] >= 1 and len(mit) >= 6 and all(v[0] > 0 and v[1] >= v[0] - (1 if k == 'ecken' else 0) for k, v in mit.items()),
            json.dumps(st, ensure_ascii=False))
+        # the quick bar of the walker (gg/gg_schnell.js, shown in the Vogelblick and on foot): its places show the pictures once the
+        # index is there (it draws in the game's tick – stepped here)
+        qb = None
+        for i in range(30):
+            steps(2)
+            qb = J(r"""(() => { const b = document.querySelector('.gg-griff-schnell'); if (!b) return null; const im = [...b.querySelectorAll('img')];
+              return { an: !!(window.GGSCHNELL && GGSCHNELL.an), plaetze: b.querySelectorAll('[data-sl]').length, bilder: im.filter(i => /gbau\/bilder\//.test(i.getAttribute('src'))).length }; })()""")
+            if qb and qb['plaetze'] and qb['bilder'] >= min(6, qb['plaetze']):
+                break
+        if qb is None or not qb.get('an'):
+            print('note: no quick bar in this view (garten-griff not there or not shown)', json.dumps(qb), flush=True)
+        else:
+            ck('the quick bar of the walker shows the pictures of its places', qb['plaetze'] >= 6 and qb['bilder'] >= 6, json.dumps(qb))
         # the drawn cards: GBBILD is ready (gbbild:bereit has come), then the frame redraws on its next animation frame – wait for two,
         # then for the pictures in the cards; where no frame comes in time, ask once more (GG.neu) before giving up
         frames = "async () => await Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))), new Promise(r => setTimeout(() => r(false), 10000))])"
