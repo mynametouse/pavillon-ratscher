@@ -1,0 +1,57 @@
+/* feat/garten-griff (gg/gg_geist.js, gg_griff.js, gg_schnell.js): what is drawn over the picture while one touches things in the garden mode –
+   the preview's outline on the ground and its label, the line of hints, the quick bar. The layer #gggriff exists only while the mode runs. */
+#gggriff{position:absolute;inset:0;z-index:4;overflow:hidden;pointer-events:none;font:400 13px/1.4 var(--f-body);color:var(--ink);--gg-griff-b:14px}
+body[data-gbmodus="1"] #gggriff:not(.gg-griff-rahmen){--gg-griff-b:70px}
+#gggriff [hidden]{display:none!important}
+#gggriff .gg-griff-ov{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#gggriff .gg-griff-ov path{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+#gggriff .gg-griff-u{stroke:rgba(0,0,0,.36);stroke-width:5}
+#gggriff .gg-griff-f{stroke:#8df0a6;stroke-width:2.5;fill:rgba(110,230,140,.10)}
+#gggriff .gg-griff-kr{stroke:#8df0a6;stroke-width:2;stroke-dasharray:7 6;fill:rgba(110,230,140,.06)}
+#gggriff .lv1 .gg-griff-f,#gggriff .lv1 .gg-griff-kr{stroke:#ffcb72;fill:rgba(255,190,90,.12)}
+#gggriff .lv2 .gg-griff-f,#gggriff .lv2 .gg-griff-kr{stroke:#ff8a7f;fill:rgba(255,90,80,.15)}
+#gggriff .gg-griff-schild{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:6px;white-space:nowrap;will-change:transform}
+#gggriff .gg-griff-name,#gggriff .gg-griff-stand,#gggriff .gg-griff-hin{display:flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#gggriff .gg-griff-name{background:color-mix(in srgb,var(--paper) 97%,transparent);color:var(--ink)}
+#gggriff .gg-griff-name b{font:700 14px/1.2 var(--f-display)}
+#gggriff .gg-griff-name span{color:var(--muted)}
+#gggriff .gg-griff-name span:empty{display:none}
+#gggriff .gg-griff-stand{max-width:min(92vw,760px);background:#256b3a;color:#fff}
+#gggriff .gg-griff-stand span{overflow:hidden;text-overflow:ellipsis}
+#gggriff .gg-griff-stand i{flex:none;font:700 13px/1 var(--f-body);font-style:normal}
+#gggriff .gg-griff-stand.lv0 i::before{content:"✓"}
+#gggriff .gg-griff-stand.lv1{background:#f4e3c8;color:#7a3f10}
+#gggriff .gg-griff-stand.lv1 i::before{content:"!"}
+#gggriff .gg-griff-stand.lv2{background:#b3261e;color:#fff}
+#gggriff .gg-griff-stand.lv2 i::before{content:"✕"}
+#gggriff .gg-griff-hin{position:absolute;left:50%;bottom:calc(var(--gg-griff-b) + 4px);transform:translateX(-50%);gap:0;white-space:pre;background:rgba(24,24,22,.82);color:#f1f2ec;font-size:12.5px;max-width:calc(100% - 24px);overflow:hidden}
+#gggriff .gg-griff-hin b{font-weight:500}
+#gggriff kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;margin-right:5px;padding:0 5px;border-radius:5px;border:1px solid currentColor;font:500 10.5px/1 var(--f-mono);opacity:.9}
+/* Vogelblick: what the pointer is over (white), what is chosen (yellow) with the ring that turns it and its knob */
+#gggriff .gg-griff-hv{stroke:rgba(255,255,255,.92);stroke-width:2;stroke-dasharray:5 4;filter:drop-shadow(0 0 2px rgba(0,0,0,.7))}
+#gggriff .gg-griff-s{stroke:#f4c542;stroke-width:2.5;fill:rgba(244,197,66,.08)}
+#gggriff .gg-griff-r{stroke:#f4c542;stroke-width:2;fill:none}
+#gggriff .gg-griff-k{fill:#fff;stroke:#f4c542;stroke-width:3;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+/* the quick bar (gg/gg_schnell.js): eight places at the bottom, above the bar of the mode or the lever of the views */
+#gggriff .gg-griff-schnell{position:absolute;left:50%;bottom:calc(var(--gg-griff-b) + 6px);transform:translateX(-50%);display:flex;gap:6px;padding:6px;border-radius:14px;background:rgba(24,24,22,.78);box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:auto}
+#gggriff.gg-griff-rahmen{--gg-griff-b:66px}
+body:has(#ggbib:not([hidden]):not(.zu)) #gggriff.gg-griff-rahmen .gg-griff-schnell{left:calc(50% + 156px)}
+body:has(#ggbib:not([hidden]):not(.zu))[data-ggsel]:not([data-ggsel=""]) #gggriff.gg-griff-rahmen .gg-griff-schnell{left:calc(50% - 6px)}
+#gggriff .gg-griff-sl{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:58px;height:58px;padding:3px 2px 3px;border:1.5px solid rgba(255,255,255,.16);border-radius:10px;background:rgba(255,255,255,.08);color:#f1f2ec;font:500 9.5px/1.1 var(--f-body);cursor:pointer}
+#gggriff .gg-griff-sl:hover{border-color:rgba(255,255,255,.5)}
+#gggriff .gg-griff-sl.on{border-color:#f4c542;box-shadow:0 0 0 2px rgba(244,197,66,.45)}
+#gggriff .gg-griff-sl:focus-visible{outline:2px solid #f4c542;outline-offset:2px}
+#gggriff .gg-griff-nr{position:absolute;left:4px;top:3px;font:600 10px/1 var(--f-mono);opacity:.85}
+#gggriff .gg-griff-bild{display:flex;align-items:center;justify-content:center;width:50px;height:32px;margin-bottom:3px;overflow:hidden;border-radius:6px}
+#gggriff .gg-griff-bild img,#gggriff .gg-griff-bild svg{max-width:100%;max-height:100%;object-fit:cover}
+#gggriff .gg-griff-nm{max-width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gggriff[data-schnell="1"] .gg-griff-hin{bottom:calc(var(--gg-griff-b) + 80px)}
+/* with the frame: its hint, its tools and the game's action row go up by the height of the bar while the bar is shown */
+body[data-ggschnell="1"] #gghin{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 136px)}
+body[data-ggschnell="1"] #ggwerk{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 136px)}
+body[data-ggschnell="1"] #ggwerk:not([hidden])~#gghin{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 172px)}
+body[data-gg="1"][data-ggschnell="1"] #actrow{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 184px)}
+/* the old windows (no frame): the bar keeps left of the mode's window at the right, the game's action row goes above it */
+body:not([data-gg="1"]) #gggriff:not(.gg-griff-rahmen) .gg-griff-schnell{left:calc(50% - 48px)}
+body[data-ggschnell="1"]:not([data-gg="1"]) #actrow{margin-bottom:80px}
+body:not([data-gg="1"]) #gggriff:not(.gg-griff-rahmen) .gg-griff-hin{left:calc(50% - 48px)}

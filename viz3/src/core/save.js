@@ -206,6 +206,13 @@ window.SAVE = SAVE;
   K('pav-amt-v1', 'Ortsvorsteher: Wahl, Meinungen, Versprechen, Anliegen', 'json', null, obj); // feat/ortsvorsteher (amt/amt.js)
   K('pav-gplan-v1', 'Gartenplaner', 'json', null, v => !!v && (v.v === 1 || v.v === 2) && Array.isArray(v.items)); // gplan/gplan.js
   K(
+    'pav-gg-schnell-v1',
+    'Garten gestalten: Schnellleiste',
+    'json',
+    null,
+    v => v === null || (!!v && v.v === 1 && Array.isArray(v.l) && v.l.length <= 8)
+  ); // feat/garten-griff (gg/gg_schnell.js): { v: 1, l: [{ a: 'bau' | 'pflanze', i: id, t }] }
+  K(
     'pav-stil-v1',
     'Einrichtung der Gartengebäude: Stil, Akzentfarbe, Klappsofa, Töpfern, Malen',
     'json',
@@ -255,6 +262,14 @@ window.SAVE = SAVE;
     null,
     v => v === null || (obj(v) && v.v === 1)
   ); // feat/cockpit (vehicles/cockpit_set.js)
+  // garten-zonen: the switch „Platz-Finder“ (gg/gg_zonen.js; the module registers the same key itself)
+  K(
+    'pav-gg-zonen-v1',
+    'Platz-Finder: Schalter',
+    'json',
+    null,
+    v => v === null || (obj(v) && v.v === 1 && typeof v.an === 'boolean')
+  ); // garten-zonen
   for (const h of [
     'pav-v14',
     'pav-v15',

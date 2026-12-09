@@ -1,0 +1,145 @@
+# feat/garten-ideen: the shelf „Ideen“ in the workplace of the garden mode (GG, `?gg` under a test) – it comes first in the library, the
+# wish typed with the real keyboard and Enter makes an idea that lies in a new draft on the garden of today (phase 0, from above, the
+# whole garden); „Noch eine“ gives the untouched draft back instead of taking another one; the curated gardens appear as cards and a
+# click lays one into a new draft; nothing the app's advisers warn about. Pictures in out/garten_ideen_regal/.
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9074 --serve garten_ideen_regal
+import sys, os, time, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+
+port = sys.argv[1]
+OUT = lib.out('garten_ideen_regal')
+ck = lib.Checks('garten_ideen_regal')
+MIT_DEM_DING = {'aussenbereich', 'ofen', 'feuer-regel', 'frost'}
+PFL_MIT = {'frost', 'boden', 'schutz'}
+WUNSCH = 'Platz für Feste mit Sauna, wenig Arbeit'
+
+with lib.browser() as b:
+    errs = []
+    pg = lib.page(b, 1280, 760, errs, tier='mittel')
+    E = pg.evaluate
+    J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
+
+    def steps(n=6, dt=0.05):
+        for _ in range(n):
+            E(f"GAME.step({dt})")
+
+    def raf(n=2):
+        for _ in range(n):
+            E("new Promise(r => requestAnimationFrame(() => r()))")
+
+    def warte(js, s=120):
+        t0 = time.time()
+        while time.time() - t0 < s:
+            if E(js):
+                return round(time.time() - t0, 1)
+            steps(2)
+            raf(1)
+            time.sleep(0.3)
+        return None
+
+    def berater():
+        st = J("""({ warn: GBAU.warnings.filter(w => w.lvl === 'warn' || w.lvl === 'hint').map(w => w.lvl + ' ' + w.k + ': ' + w.text),
+              pw: GPLAN.warnings.map(w => w.level + ' ' + w.key + ': ' + w.text) })""")
+        bad = [w for w in st['warn'] if w.split(' ')[0] == 'warn' or w.split(' ')[1].rstrip(':') not in MIT_DEM_DING]
+        badp = [w for w in st['pw'] if w.split(' ')[0] == 'warn' or w.split(' ')[1].rstrip(':') not in PFL_MIT]
+        return bad + badp
+
+    benutzt = "GBAU.ALLE.filter(k => GBAU.draftUsed(k)).length"
+    try:
+        lib.boot(pg, port, '?modus=garten&gg=1')
+        E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gplan-v1')")
+        steps(6)
+        raf()
+        st = J("({ on: !!(window.GG && GG.on), erstes: GG.regale[0] && GG.regale[0].id, wach: GGIDEEN.wach, karten: GGIDEEN.regal.karten })")
+        ck('the workplace is on; the shelf „Ideen“ comes first; nothing is read or made yet', st['on'] and st['erstes'] == 'ideen' and not st['wach'] and st['karten'] == 0, json.dumps(st))
+
+        # ---- the shelf opens: the wish field, the themes, the amount, the button; the curated gardens are drawn one by one ----
+        E("GG.bibliothek.zeige('ideen')")
+        raf(3)
+        kopf = J("({ feld: !!document.querySelector('#ggbib .gg-ideen-wunsch'), chips: document.querySelectorAll('#ggbib .gg-ideen-themen [data-thema]').length, regler: !!document.querySelector('#ggbib .gg-ideen-dichte input'), knopf: !!document.querySelector('#ggbib .gg-ideen-neu'), privat: (document.querySelector('#ggbib .gg-ideen-privat') || {}).textContent || '' })")
+        ck('the head of the shelf: wish field, six theme chips, the amount, „Neue Idee“, one line on what leaves the browser', kopf['feld'] and kopf['chips'] == 6 and kopf['regler'] and kopf['knopf'] and len(kopf['privat']) > 20, json.dumps(kopf, ensure_ascii=False))
+        dt = warte("GGIDEEN.regal.kur >= 8", 240)
+        raf(2)
+        n = E("document.querySelectorAll('#ggbib .gg-card').length")
+        ck('the curated gardens appear as cards with a sketch', dt is not None and n >= 8 and E("!!document.querySelector('#ggbib .gg-card svg.gg-ideen-skizze')"), f'{n} cards after {dt} s')
+        lib.page_shot(pg, OUT, '1_regal')
+
+        # ---- the wish, typed: Enter makes the idea, it lies in a new draft on the garden of today ----
+        cur0 = E("GBAU.state.entw.cur")
+        pg.click('#ggbib .gg-ideen-wunsch')
+        pg.keyboard.type(WUNSCH, delay=20)
+        fokus = E("document.activeElement && document.activeElement.classList.contains('gg-ideen-wunsch') && document.activeElement.value")
+        pg.keyboard.press('Enter')
+        dt = warte("GGIDEEN.regal.karten >= 1 && !GGIDEEN.laeuft", 120)
+        steps(8)
+        raf(2)
+        st = J("""({ r: GGIDEEN.regal, cur: GBAU.state.entw.cur, n: GBAU.state.items.length, phase: window.PHASE | 0, ansicht: GG.ansichtNow(),
+               sauna: GBAU.state.items.some(it => /^sauna/.test(it.typ)), name: GGIDEEN.idee && GGIDEEN.idee.name, used: """ + benutzt + " })")
+        ck('the wish typed and Enter: an idea with a sauna in a new draft, phase 0, the whole garden from above; the field kept the text while typing',
+           dt is not None and fokus == WUNSCH and st['r']['platz'] and st['cur'] == st['r']['platz']['k'] and st['n'] >= 8 and st['phase'] == 0 and st['ansicht'] == 'vogel' and st['sauna'] and st['cur'] != cur0,
+           json.dumps(st, ensure_ascii=False) + f' after {dt} s')
+        ck('the wish was understood by its key words (no key here) and said in one line', 'Verstanden' in st['r']['status'] and ('Sauna' in st['r']['status'] or 'Wellness' in st['r']['status']), st['r']['status'])
+        bad = berater()
+        ck('the app\'s advisers have nothing to warn about', not bad, ' | '.join(bad[:4]))
+        lib.page_shot(pg, OUT, '2_idee_vogel')
+        lib.shot(pg, OUT, '2_idee_bild', 0.9)
+
+        # ---- „Noch eine“: another idea, the untouched draft is given back (no draft more is used) ----
+        erst = st['r']['platz']['k']
+        pg.click('#ggbib .gg-ideen-noch')
+        dt = warte("GGIDEEN.regal.karten >= 2 && !GGIDEEN.laeuft", 120)
+        steps(6)
+        raf(2)
+        st2 = J("({ r: GGIDEEN.regal, cur: GBAU.state.entw.cur, used: " + benutzt + ", erstFrei: !GBAU.draftUsed('" + erst + "') || GBAU.state.entw.cur === '" + erst + "' })")
+        ck('„Noch eine“ makes another idea and gives the untouched draft back', dt is not None and st2['used'] == st['used'] and st2['erstFrei'] and st2['r']['karten'] == 2, json.dumps(st2, ensure_ascii=False))
+
+        # ---- a changed idea stays: after a change, the next idea takes a new draft ----
+        E("GBAU.remove(GBAU.state.items[GBAU.state.items.length - 1].id)")
+        steps(2)
+        vor = E(benutzt)
+        pg.click('#ggbib .gg-ideen-noch')
+        warte("GGIDEEN.regal.karten >= 3 && !GGIDEEN.laeuft", 120)
+        steps(4)
+        ck('an idea the user changed is never replaced: the next one takes another draft', E(benutzt) == vor + 1, f'{vor} → {E(benutzt)}')
+
+        # ---- the wish with AI (a stand-in for KI.frage – no key, no request here): a good answer is used, a broken one falls back ----
+        kt = E("""(async () => {
+            const alt = Object.getOwnPropertyDescriptor(KI, 'ready'), altF = KI.frage, out = {};
+            Object.defineProperty(KI, 'ready', { get: () => true, configurable: true });
+            const gut = { name: 'Abend am Wasser', themen: { wellness: 0.9, selbstversorger: 0, natur: 0.4, werkhof: 0, feste: 0, familie: 0 }, muss: ['sauna', 'teich'], ohne: [], dichte: 0.4, satz: 'Sauna und Teich, sonst Wiese.' };
+            let frage = null;
+            KI.frage = async q => ((frage = q), { ok: true, text: JSON.stringify(gut) });
+            out.gut = await GGIDEEN.verstehe('Ruhig, mit Sauna und Teich');
+            out.frei = !!frage && frage.user.includes('Ruhig, mit Sauna und Teich') && !/\\d+\\.\\d+/.test(frage.user + frage.system);
+            KI.frage = async () => ({ ok: true, text: '{"themen": {"wellness": 7}}' });
+            out.kaputt = await GGIDEEN.verstehe('Ruhig, mit Sauna und Teich');
+            KI.frage = async () => ({ ok: false, why: 'Keine Verbindung zum KI-Dienst.' });
+            out.weg = await GGIDEEN.verstehe('Ruhig, mit Sauna und Teich');
+            Object.defineProperty(KI, 'ready', alt);
+            if (altF) KI.frage = altF; else delete KI.frage;
+            return out;
+          })()""")
+        ck('the wish with AI: a good answer is used, a broken one or none falls back to the key words with one plain line; only the wish and the catalogue go out',
+           kt['gut']['quelle'] == 'ki' and kt['gut']['name'] == 'Abend am Wasser' and kt['frei'] and kt['kaputt']['quelle'] == 'worte' and 'Stichwörter' in kt['kaputt']['zeile'] and 'Keine Verbindung' in kt['weg']['zeile'] and 'sauna' in kt['weg']['muss'],
+           json.dumps({k: v.get('zeile') for k, v in kt.items() if isinstance(v, dict)}, ensure_ascii=False))
+
+        # ---- a curated card: into a new draft ----
+        vor = E(benutzt)
+        cur1 = E("GBAU.state.entw.cur")
+        name = E("(() => { const c = [...document.querySelectorAll('#ggbib .gg-card')].pop(); c.click(); return c.querySelector('b').textContent; })()")
+        steps(6)
+        raf(2)
+        st3 = J("({ used: " + benutzt + ", gezeigt: GGIDEEN.regal.gezeigt, phase: window.PHASE | 0, cur: GBAU.state.entw.cur, n: GBAU.state.items.length })")
+        # (the idea shown before was not changed: its draft is given back, as with „Noch eine“)
+        ck('a click on a curated card lays that garden into a new draft (an untouched idea before it gives its draft back)',
+           st3['used'] == vor and st3['cur'] != cur1 and st3['n'] >= 8 and st3['gezeigt'] == name and st3['phase'] == 0, json.dumps(st3, ensure_ascii=False) + ' ' + name)
+        bad = berater()
+        ck('the curated garden: the app\'s advisers have nothing to warn about', not bad, ' | '.join(bad[:4]))
+        lib.shot(pg, OUT, '3_kuratiert_bild', 0.9)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        ck('the test ran through', False, str(e)[:300])
+    ck.errors(errs)
+    ck.done()
