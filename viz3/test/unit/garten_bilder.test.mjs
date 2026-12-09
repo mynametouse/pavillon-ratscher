@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
+import { GBINNEN } from '../../src/gbau/gb_innen.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIR = path.join(HERE, '../../extra/garten-bilder/dist/gbau/bilder');
@@ -23,6 +24,8 @@ const BESTAND = ['pavillon', 'garage', 'werkstatt', 'holzhaus', 'bungalow', 'gre
 // what the increments of the brief have delivered so far (all: every entry must have its picture)
 const FERTIG = { bau: () => true, vorlage: () => true, pflanze: () => true, gilde: () => true, bestand: () => true, moebel: () => true };
 const DINGE = GGDATEN.DINGE;
+// the furnishing's own things (gbau/gb_innen.js EIGEN: the head rest) stand on the same shelf
+const EIGEN = GBINNEN.EIGEN;
 const WANT = [
   ...GBKAT.TYPEN.filter(FERTIG.bau).map(T => 'bau-' + T.id),
   ...GBKAT.VORLAGEN.filter(FERTIG.vorlage).map(V => 'vorlage-' + V.id),
@@ -30,6 +33,7 @@ const WANT = [
   ...GILDEN.filter(FERTIG.gilde).map(g => 'gilde-' + g.id),
   ...BESTAND.filter(FERTIG.bestand).map(k => 'bestand-' + k),
   ...DINGE.filter(FERTIG.moebel).map(d => 'moebel-' + d.id),
+  ...EIGEN.filter(FERTIG.moebel).map(d => 'moebel-' + d.id),
 ];
 const KNOWN = new Set([
   ...GBKAT.TYPEN.map(T => 'bau-' + T.id),
@@ -38,6 +42,7 @@ const KNOWN = new Set([
   ...GILDEN.map(g => 'gilde-' + g.id),
   ...BESTAND.map(k => 'bestand-' + k),
   ...DINGE.map(d => 'moebel-' + d.id),
+  ...EIGEN.map(d => 'moebel-' + d.id),
 ]);
 const FILES = fs.existsSync(DIR) ? fs.readdirSync(DIR).filter(f => f.endsWith('.jpg')) : [];
 const HOW = ' – render: bash tools/browser_lock.sh python3 tools/garten/bilder.py';
@@ -104,6 +109,7 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   globalThis.window = {
     GPLAN: { data: { db: { list: ARTEN, guilds: GILDEN } }, site: () => ({ buildings }) },
     GGDINGE: { liste: DINGE },
+    GBINNEN: { EIGEN },
   };
   globalThis.fetch = async url => {
     calls.push(url);
@@ -120,7 +126,7 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   const alle = GBBILD.alle();
   assert.equal(
     alle.length,
-    GBKAT.TYPEN.length + GBKAT.VORLAGEN.length + ARTEN.length + GILDEN.length + BESTAND.length + DINGE.length
+    GBKAT.TYPEN.length + GBKAT.VORLAGEN.length + ARTEN.length + GILDEN.length + BESTAND.length + DINGE.length + EIGEN.length
   );
   assert.ok(DINGE.length >= 100);
   assert.deepEqual(new Set(alle.map(e => e.art + '-' + e.id)), KNOWN);
