@@ -1,0 +1,3 @@
+# integration check of V20t (only on this branch, not for src): garten_bestand again after its test fix – the other garden tests passed on the same app (run 48305854274)
+garten_bestand
+garten_heute
