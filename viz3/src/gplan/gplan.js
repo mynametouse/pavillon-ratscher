@@ -14,7 +14,7 @@ import { SAVE } from '../core/save.js';
 import { $, BASE, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { LOADLOG, markDirty, whenLoaded } from '../core/assets.js';
-import { BUILD, bldRects, rectCorners } from '../core/geo.js';
+import { BUILD, bldRects, rectCorners, PHN } from '../core/geo.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { PATHS, S0 } from '../garden/env.js';
 import { P } from '../game/walkable.js';
@@ -150,20 +150,27 @@ export const GPLAN = (() => {
     washhouse: ['Waschhaus', 'n', 2.6, 'des Waschhauses'],
     carport: ['Carport', 'm', 2.9, 'des Carports'],
   };
-  // the site changes only when a building is moved in the plan view: cached by the buildings' offsets
+  // the site changes when a building is moved in the plan view or the construction phase changes: cached by both. What stands is what
+  // the phase shows: the pavilion's slab is always taken (the old garage stands on it in phase 0, the pavilion later); the garage at the
+  // south end only from phase 1 (garden/garage.js) – in phase 0 its place is free and the two cherry trees there stand (Garten gestalten:
+  // the ideas start from the garden of today, Falko 3.12.2026)
   let siteC = null,
     siteK = '';
   function site() {
-    const k = Object.keys(BLD)
-      .map(b => (BUILD[b] ? BUILD[b].dx + ',' + BUILD[b].dy + ',' + BUILD[b].da : ''))
-      .join('|');
+    const ph = window.PHASE | 0,
+      k =
+        ph +
+        ':' +
+        Object.keys(BLD)
+          .map(b => (BUILD[b] ? BUILD[b].dx + ',' + BUILD[b].dy + ',' + BUILD[b].da : ''))
+          .join('|');
     if (siteC && k === siteK) return siteC;
     siteK = k;
     const buildings = [
       { key: 'pavillon', name: 'Pavillon', g: 'm', h: 7.2, gen: 'des Pavillons', foot: rectCorners(PAV) },
     ];
     for (const [k, [name, g, h, gen]] of Object.entries(BLD))
-      if (BUILD[k])
+      if (BUILD[k] && (k !== 'garage' || ph >= PHN.garage))
         for (const r of bldRects(BUILD[k])) buildings.push({ key: k, name, g, h, gen, foot: rectCorners(r) });
     const B = STREAM.BR,
       U0 = STREAM.U,
@@ -290,6 +297,10 @@ export const GPLAN = (() => {
     v3day = gday();
     GP3D.sync(entries(), { month: seasonMonth() });
   }
+  // another construction phase, another garden of today (site()): the adviser looks again
+  KERN.on('phase', () => {
+    if (D.st === 'ok' && ST.items.length) recheck();
+  });
   function recheck(now) {
     clearTimeout(checkT);
     const run = () => {
