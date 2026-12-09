@@ -1,0 +1,40 @@
+/* feat/garten-listen: the project list by year (#ggproj, viz3/src/gg/gg_projekte.js) – a small window under the bar like the frame's
+   „Plan & Listen“ – and the section „Jahr · Stand“ of the properties. The .gg-* pieces come from gestalten.css. */
+#ggproj{position:absolute;z-index:8;top:68px;right:12px;width:min(470px,calc(100% - 24px));max-height:calc(100% - 150px);overflow-y:auto;overscroll-behavior:contain;padding:14px;scrollbar-width:thin}
+#ggproj[hidden]{display:none}
+#ggproj button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+#ggproj .gg-projekte-x{position:absolute;top:10px;right:10px}
+#ggproj h4{display:flex;align-items:center;gap:7px;margin:0 30px 6px 0;font:700 14px/1.2 var(--f-display)}
+#ggproj h5{margin:0 0 4px;font:500 10.5px/1.2 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+#ggproj p{margin:4px 0}
+#ggproj ul{list-style:none;margin:4px 0;padding:0}
+#ggproj .gg-projekte-jetzt{margin:10px 0 12px;padding:9px 10px 6px;border-radius:11px;background:var(--plate)}
+#ggproj .gg-projekte-jahr{padding:8px 0 6px;border-top:1px solid var(--line)}
+#ggproj .gg-projekte-jahr header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:2px}
+#ggproj .gg-projekte-jahr header b{font:700 14px/1.2 var(--f-display)}
+#ggproj .gg-projekte-jahr header span{font-size:12px;color:var(--muted);text-align:right}
+#ggproj .gg-projekte-jahr header span b{font:600 12.5px/1.2 var(--f-body);color:var(--ink)}
+#ggproj .gg-projekte-jahr.heute header b{color:var(--larch)}
+#ggproj .gg-projekte-z{display:grid;grid-template-columns:minmax(0,1fr) auto auto 64px;align-items:center;gap:6px;min-height:32px}
+#ggproj .gg-projekte-n{display:block;min-width:0;padding:4px 0;border:0;background:none;color:var(--ink);font:400 12.5px/1.25 var(--f-body);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#ggproj .gg-projekte-n:hover{text-decoration:underline}
+#ggproj .gg-projekte-n small{margin-left:6px;font-size:11px;color:var(--gg-warn)}
+#ggproj .st-idee .gg-projekte-n{color:var(--muted);font-style:italic}
+#ggproj .gg-projekte-st{min-width:66px;justify-content:center}
+#ggproj .gg-projekte-st.st-idee{border-style:dashed;color:var(--muted)}
+#ggproj .gg-projekte-st.st-geplant{background:var(--gg-warnbg);border-color:transparent;color:var(--gg-warnfg)}
+#ggproj .gg-projekte-st.st-gebaut{background:var(--gg-okbg);border-color:transparent;color:var(--gg-okfg)}
+#ggproj .gg-projekte-pf{min-width:66px;justify-content:center;cursor:default;color:var(--muted)}
+#ggproj .gg-projekte-pf:hover{border-color:var(--line)}
+#ggproj .gg-projekte-pf.ok{color:var(--gg-okfg)}
+#ggproj .gg-projekte-j{display:inline-flex;align-items:center;gap:2px}
+#ggproj .gg-projekte-j b{min-width:36px;text-align:center;font:500 12.5px/1 var(--f-body)}
+#ggproj .gg-projekte-j button{width:24px;height:24px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--paper);color:var(--ink);font:400 13px/1 var(--f-body);cursor:pointer}
+#ggproj .gg-projekte-j button:hover:not(:disabled){border-color:var(--muted)}
+#ggproj .gg-projekte-j button:disabled{opacity:.35;cursor:default}
+#ggproj .gg-projekte-k{font:500 12.5px/1 var(--f-body);text-align:right;white-space:nowrap}
+#ggproj .pf .gg-projekte-k{color:var(--muted);font-weight:400}
+#ggproj .gg-projekte-s{font-size:11.5px;color:var(--muted)}
+#ggproj .gg-projekte-ges{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px}
+#ggproj .gg-projekte-ges b{font:700 13px/1.2 var(--f-display);margin-right:6px}
+#ggeig .gg-projekte-teil .gb-az b{display:inline-block;min-width:34px;text-align:center}
