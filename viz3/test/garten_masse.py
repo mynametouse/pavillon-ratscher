@@ -43,6 +43,17 @@ with lib.browser() as b:
         for _ in range(n):
             E(f"GAME.step({dt})")
 
+    def landen(n=100):
+        # the camera flight between the views (gg/gg_ansicht.js, about 0.7 s, driven by GAME.step under a test) must end before a
+        # point is projected or clicked: a click in the flight ends it and acts on the camera it was flying to – at another pixel
+        k = 0
+        while k < n and E("!!(window.GGANSICHT && GGANSICHT.fliegt)"):
+            E("GAME.step(0.05)")
+            k += 1
+        if k >= n:
+            print('note the camera flight did not end', flush=True)
+        return k
+
     MISS = [0]
 
     def bild(name):
@@ -160,6 +171,7 @@ with lib.browser() as b:
         # every section begins clean: nothing measured, nothing chosen, nothing planned, the plan
         E("GGMASSE.messen(false); GGMASSE.raste(null); TM.leer(); GBAU.select(0); GBAU.setKat('bauten'); if (GAME.P.mode !== 'top') GBAU.view('plan')")
         steps(4)
+        landen()
 
     def masse():
         st = J("({ on: GGMASSE.on, svg: document.querySelectorAll('.gg-masse').length, lage: !!document.getElementById('ggmasse'), gb: GBAU.on, tick: KERN.ticks().includes('gg/gg_masse') })")
@@ -446,6 +458,7 @@ with lib.browser() as b:
         # the bird's view: two clicks on the ground, 5 m apart
         E("GBAU.view('3d')")
         steps(6)
+        landen()
         g0 = E(f"KERN.ground({o[0]}, {o[1]}) || 0")
         E(f"GAME.orbit(200, 42, 24, [{o[0]}, {o[1]}, {g0} + 0.5])")
         steps(2)
@@ -481,6 +494,7 @@ with lib.browser() as b:
         # on foot: the tape. E lays its start where one looks, it follows the look, E again keeps it
         E("GBAU.view('walk')")
         steps(4)
+        landen()
         E(f"GAME.P.x = {o[0]}; GAME.P.y = {o[1]}; GAME.P.feet = KERN.ground({o[0]}, {o[1]}) || 0; GAME.P.yaw = 20; GAME.P.body = 20; GAME.P.pitch = -22; GAME.setView3 && GAME.setView3(false)")
         steps(6)
         E("GGMASSE.messen(true)")
@@ -535,6 +549,7 @@ with lib.browser() as b:
         st = J("({ on: !!(window.GG && GG.on), gb: GBAU.on, body: document.body.dataset.gg })")
         ck('the frame is on with the mode (?gg)', st['on'] and st['gb'] and st['body'] == '1', json.dumps(st))
         pg.click('#gghebel [data-v=plan]')
+        landen()
         steps(4)
         raf()
         modus()
@@ -552,6 +567,9 @@ with lib.browser() as b:
         ck('the frame shows the tool „Messen“ in the plan; a click on it switches measuring on and the hint line says how',
            w0 == ['Messen', 'false'] and w1[0] and w1[1] == 'true' and w1[2].startswith('Messen:'), json.dumps([w0, w1], ensure_ascii=False))
         sel0 = J("GG.sel")
+        # (no flight running: the pixels are those of the plan's camera; Alt: nothing catches the tape)
+        landen()
+        fl = E("!!(window.GGANSICHT && GGANSICHT.fliegt)")
         pg.keyboard.down('Alt')
         for q in ([o[0], o[1]], [o[0] + 4, o[1]]):
             pg.mouse.click(*J(f"TM.px({q[0]}, {q[1]})"))
@@ -571,8 +589,8 @@ with lib.browser() as b:
         raf()
         m2 = J(f"[GGMASSE.misst, {hin}]")
         ck('with the frame: a click in the plan is a point of the tape (nothing chosen), 4 m; Enter keeps the line, Esc ends measuring and clears the hint; M on and off',
-           len(M['punkte']) == 2 and abs(M['teile'][0] - 4) < 0.1 and J("GG.sel") == sel0 and f1 and e1 == [False, 'false', ''] and m1 and m2 == [False, ''],
-           json.dumps([M, f1, e1, m1, m2], ensure_ascii=False)[:600])
+           not fl and len(M['punkte']) == 2 and abs(M['teile'][0] - 4) < 0.1 and J("GG.sel") == sel0 and f1 and e1 == [False, 'false', ''] and m1 and m2 == [False, ''],
+           json.dumps([fl, M, f1, e1, m1, m2], ensure_ascii=False)[:600])
         # a thing chosen with a click: its labels and handles; no label under a panel of the workplace
         a = E(f"GBAU.add('laube', {o[0]}, {o[1]}, {{ az: 90 }})")
         E("GBAU.select(0)")
@@ -629,6 +647,7 @@ with lib.browser() as b:
            z and v4[0] == v3 and v4[1] == {'art': 'bau', 'id': a} and not v4[2], json.dumps([z, v4]))
         # the bird's view: the chosen thing's labels over the picture, none under a panel; the tool is there too
         pg.click('#gghebel [data-v=vogel]')
+        landen()
         steps(6)
         raf()
         E("GAME.shot()")
@@ -639,6 +658,7 @@ with lib.browser() as b:
         bild('gg_c_vogel')
         # on foot: M, then E lays the tape where one looks (the frame hands E over while measuring); the hint is the tape's
         pg.click('#gghebel [data-v=fuss]')
+        landen()
         steps(6)
         # looking a little down, so the look meets the ground a few metres ahead
         E("GAME.P.pitch = -20")
@@ -656,6 +676,7 @@ with lib.browser() as b:
         ck('on foot in the frame: M measures (the hint speaks of the tape), E lays its start, M ends',
            f0[0] and f0[1].startswith('Maßband:') and f0[2] == 'fuss' and f2 and len(f2['punkte']) == 1 and not E("GGMASSE.misst"), json.dumps([f0, f2], ensure_ascii=False))
         pg.click('#gghebel [data-v=plan]')
+        landen()
         steps(4)
         E("TM.leer()")
 
