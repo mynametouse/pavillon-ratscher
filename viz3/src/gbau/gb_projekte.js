@@ -256,3 +256,4 @@ export const GBPROJ = (() => {
     text,
   };
 })();
+if (typeof window !== 'undefined') window.GBPROJ = GBPROJ;

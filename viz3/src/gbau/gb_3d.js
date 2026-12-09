@@ -504,6 +504,49 @@ export const GB3D = (() => {
     markDirty(true);
     return !hidden;
   }
+  // garten-listen: the year slider – single things leave the picture and the walker's way (ids: a Set of ids to hide; null or empty:
+  // all back as they were); nothing is built anew. A change of the plan (sync) shows everything again – the caller hands its list anew.
+  let jahrWeg = null;
+  function jahrSicht(ids) {
+    jahrWeg = ids && ids.size ? new Set(ids) : null;
+    if (hidden) return 0;
+    let n = 0;
+    for (const L of LIVE.values()) {
+      const aus = !!jahrWeg && jahrWeg.has(L.it.id);
+      if (aus) n++;
+      if (L.group.visible === !aus) continue;
+      L.group.visible = !aus;
+      bare(L, !aus);
+      if (aus) dropDoors(L);
+      else makeDoors(L);
+    }
+    setCols();
+    // setCols wrote the colliders and floors of all things in the order of LIVE: those of the things away are emptied
+    if (jahrWeg) {
+      let nc = 0,
+        nw = 0;
+      for (const L of LIVE.values()) {
+        const aus = jahrWeg.has(L.it.id);
+        for (let k = 0; k < L.B.cols.length; k++, nc++)
+          if (aus) {
+            const e = COL[MC_[nc]];
+            e[0] = e[1] = e[2] = e[3] = 0;
+            e[5] = e[4] - 1;
+            e[9] = null;
+          }
+        for (let k = 0; k < L.B.walks.length; k++, nw++)
+          if (aus) {
+            const e = WALK[MW_[nw]];
+            e[0] = e[1] = e[2] = e[3] = 0;
+            e[4] = -50;
+            e[9] = null;
+          }
+      }
+      rebuildGrids();
+    }
+    markDirty(true);
+    return n;
+  }
   const info = id => {
     const L = LIVE.get(id);
     return L
@@ -529,6 +572,7 @@ export const GB3D = (() => {
     rotOf,
     geoOf, // garten-aufbau: the geometry of one part in the group's frame – gg/gg_aufbau.js builds a thing's phases from it
     sichtbar, // garten-ansicht
+    jahrSicht, // garten-listen
   };
 })();
 window.GB3D = GB3D;

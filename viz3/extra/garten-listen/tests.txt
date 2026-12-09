@@ -4,3 +4,7 @@
 garten_listen
 # the frame's own test with this module in the bundle (one more button in the bar, one more section in the properties)
 garten_rahmen
+# step 2: the year slider – things of later years and ideas leave the garden and come back exactly, plants older, wood greys (viz3/test/garten_listen_jahr.py)
+garten_listen_jahr
+# step 3: the garden plan to print – plan, pictures, years, lists, hints, the note (viz3/test/garten_listen_plan.py)
+garten_listen_plan

@@ -1,6 +1,6 @@
 /* feat/garten-listen: the project list by year (#ggproj, viz3/src/gg/gg_projekte.js) – a small window under the bar like the frame's
    „Plan & Listen“ – and the section „Jahr · Stand“ of the properties. The .gg-* pieces come from gestalten.css. */
-#ggproj{position:absolute;z-index:8;top:68px;right:12px;width:min(470px,calc(100% - 24px));max-height:calc(100% - 150px);overflow-y:auto;overscroll-behavior:contain;padding:14px;scrollbar-width:thin}
+#ggproj{position:absolute;z-index:8;top:68px;right:12px;width:min(470px,calc(100% - 24px));max-height:calc(100% - 196px);overflow-y:auto;overscroll-behavior:contain;padding:14px;scrollbar-width:thin}
 #ggproj[hidden]{display:none}
 #ggproj button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
 #ggproj .gg-projekte-x{position:absolute;top:10px;right:10px}
@@ -22,7 +22,7 @@
 #ggproj .st-idee .gg-projekte-n{color:var(--muted);font-style:italic}
 #ggproj .gg-projekte-st{min-width:66px;justify-content:center}
 #ggproj .gg-projekte-st.st-idee{border-style:dashed;color:var(--muted)}
-#ggproj .gg-projekte-st.st-geplant{background:var(--gg-warnbg);border-color:transparent;color:var(--gg-warnfg)}
+#ggproj .gg-projekte-st.st-geplant{background:var(--plate);border-color:transparent;color:var(--ink)}
 #ggproj .gg-projekte-st.st-gebaut{background:var(--gg-okbg);border-color:transparent;color:var(--gg-okfg)}
 #ggproj .gg-projekte-pf{min-width:66px;justify-content:center;cursor:default;color:var(--muted)}
 #ggproj .gg-projekte-pf:hover{border-color:var(--line)}
@@ -38,3 +38,16 @@
 #ggproj .gg-projekte-ges{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px}
 #ggproj .gg-projekte-ges b{font:700 13px/1.2 var(--f-display);margin-right:6px}
 #ggeig .gg-projekte-teil .gb-az b{display:inline-block;min-width:34px;text-align:center}
+/* the year slider (tool „Jahr“): under the bar at the left of the free part of the picture */
+#ggjahr{position:absolute;z-index:7;top:70px;left:324px;display:flex;flex-direction:column;gap:3px;padding:7px 10px 6px;max-width:calc(100% - 348px)}
+#ggjahr[hidden]{display:none}
+#ggbib.zu~#ggjahr{left:170px}
+#ggjahr button:focus-visible,#ggjahr input:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+#ggjahr .gg-projekte-jr{display:flex;align-items:center;gap:6px}
+#ggjahr input[type=range]{width:190px;margin:0 2px;accent-color:var(--larch)}
+#ggjahr .gg-projekte-jz{min-width:46px;font:700 18px/1 var(--f-display);text-align:right}
+#ggjahr .gg-projekte-jt{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-gg-jahr="1"] .toast{top:136px}
+/* the plan while a year is shown: things of later years and ideas veiled, with their year */
+.gg-projekte-schleier{fill:var(--paper);fill-opacity:.72;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:4 3}
+.gg-projekte-ab{font:600 11px var(--f-body);fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}

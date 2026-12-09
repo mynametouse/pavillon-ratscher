@@ -10,8 +10,8 @@ was wann kommt und was es im Jahr kostet. Auftrag: `docs/plans/auftraege/garten-
 | Schritt | Inhalt | Stand |
 |---|---|---|
 | 1 | Jahr und Stand je Ding, die Projektliste, Jahr · Stand in den Eigenschaften | gebaut, Tests `garten_listen` (Browser) und `unit/garten_listen.test.mjs` |
-| 2 | Jahres-Regler | offen |
-| 3 | Gartenplan als Druckseite | offen |
+| 2 | Jahres-Regler | gebaut, Test `garten_listen_jahr` |
+| 3 | Gartenplan als Druckseite | gebaut, Test `garten_listen_plan` |
 
 ## Bedienung
 
@@ -28,6 +28,20 @@ was wann kommt und was es im Jahr kostet. Auftrag: `docs/plans/auftraege/garten-
 - **In den Eigenschaften eines Baus** (unter dem Abschnitt des Dings): **Jahr − / +** und **Stand: Idee · geplant · gebaut**.
 - Jede Änderung ist ein Schritt des einen **Rückgängig** (Strg+Z), gehört zum Entwurf und wird mit dem Plan gespeichert.
 - Ohne den Rahmen (alte Fenster, Tests): `GGPROJEKTE.oeffne()` zeigt dasselbe Fenster.
+- **Jahres-Regler:** das Werkzeug **„Jahr“** in der Reihe über der Ansicht (in jeder Ansicht) zeigt unter der Leiste links einen Regler
+  2026 … 2040 mit ◀ ▶ und „Heute“. Er zeigt **den Garten jenes Jahres**: Geplantes späterer Jahre und Ideen verschwinden aus dem
+  3D-Garten und aus dem Weg (Türen, Wände, Böden), die Pflanzen stehen in ihrem Alter in jenem Jahr (später Gepflanztes noch nicht),
+  Holz, das älter als drei Jahre ist, wird grauer (ab acht Jahren deutlich). Im **Plan** bleiben spätere Dinge und Ideen stehen –
+  verschleiert, mit „ab 2031“ oder „Idee“ –, weil man mit ihnen plant. Unter dem Regler: „Der Garten 2031: 3 Bauten · 5 Pflanzen ·
+  Bäume 5 Jahre älter · 1 kommt später“. **„Heute“** (oder das Werkzeug noch einmal, „Beenden“) stellt alles genau wieder her.
+  Änderungen am Plan, während ein Jahr gezeigt wird, gelten sofort, das Jahr bleibt.
+- **Gartenplan drucken** (im Fenster „Projekte“, Knopf oben in der Reihe unten): eine Seite in einem neuen Fenster, A4 mit
+  Druck-Stil – „Drucken → Als PDF speichern“ gibt ein sauberes PDF. Darin: Titel, Entwurf mit Namen, Datum; vier Zahlen (Bauten,
+  Pflanzen, Kosten gekauft · mit eigenem Holz, Arbeit und Holz); **der Plan mit Maßen** (Zeichnung und Tabelle des Maßplans); **Bilder
+  der Ansichten** – der Vogelblick über den ganzen Garten und bis zu drei Dinge (das gewählte zuerst, sonst die größten) von ihrer
+  freiesten Seite; die **Projekte nach Jahren** mit Stand, Kosten, Holz, Arbeit und Jahressummen; die **Hinweise des Beraters** mit
+  ihren Gründen; die **Holz- und Materialliste**; **Pflanzliste** und **Einkaufsliste**; zum Schluss „Unverbindlich, keine
+  Rechtsberatung … Bauamt des Landkreises Hildburghausen“.
 
 ## Entscheidungen
 
@@ -51,6 +65,20 @@ was wann kommt und was es im Jahr kostet. Auftrag: `docs/plans/auftraege/garten-
   vom Aufwand je Jahr, kein Zeitplan – so steht es auch im Fenster.
 - **„Steht an“** zeigt geplante Dinge dieses Jahres und frühere, die noch nicht gebaut sind, und Pflanzen dieses Jahres und frühere,
   die noch nicht in der Erde sind. Ideen stehen nie an.
+- **Jahres-Regler – was besser liest:** Ideen sind im Jahresbild **nicht zu sehen** (statt als Geister): das Jahresbild zeigt, was in
+  jenem Jahr wirklich steht; Geister brauchten ein durchscheinendes Material (ein neues Shader-Programm) und machten das Bild unruhig.
+  Im Plan stehen sie verschleiert mit „Idee“. Der Regler beginnt beim laufenden Jahr (frühere Jahre zeigen nichts Neues).
+- **Holz vergraut ohne neues Shader-Programm:** Kopien der Holz-Materialien (Fassadenbretter, Konstruktionsholz, Dielen, Lärche –
+  nicht die gedimmte Innenverkleidung) mit derselben `onBeforeCompile` und demselben Programmschlüssel, nur die Farbe zum Silbergrau
+  ihrer Helligkeit gemischt (30 % ab drei Jahren, 55 % ab acht); der Test prüft, dass jede graue Kopie mit dem Programm ihres
+  Originals zeichnet. Zwei Stufen je Holz, höchstens zehn Kopien.
+- **Pflanzen im Jahr:** das Vorschau-Alter des Planers (`GPLAN.state.age`, sonst nur 0/5/10/20 über die alten Knöpfe) wird auf
+  `Jahr − laufendes Jahr` gesetzt und `GPLAN.view3d()` gerufen; „Heute“ setzt es zurück. Wurde in der Zeit an den Pflanzen etwas
+  geändert, speichert „Heute“ den Planer noch einmal mit dem alten Alter (sonst stünde ein Zwischen-Alter im Speicher, das beim Laden
+  ohnehin auf 0 fiele).
+- **Bilder des Gartenplans** werden aus dem laufenden Modell gerechnet: für jedes Bild die Kamera der Vogelblick-Ansicht für ein Bild
+  gesetzt (`GAME.shot`, dann das Bild der Zeichenfläche als JPEG), danach steht die Kamera wieder genau wie vorher. Die Seite öffnet
+  zuerst (der Browser erlaubt das Fenster nur beim Klick), zeigt „wird erstellt …“ und bekommt dann Bilder und Inhalt.
 - **Ein eigenes Fenster statt eines Teils von „Plan & Listen“:** das Fenster des Rahmens gehört dem Lead; ein Knopf der Leiste ist im
   Vertrag. Beide nehmen denselben Platz und lösen einander ab.
 
@@ -59,9 +87,13 @@ was wann kommt und was es im Jahr kostet. Auftrag: `docs/plans/auftraege/garten-
 | Datei | Inhalt |
 |---|---|
 | `viz3/src/gbau/gb_projekte.js` | `GBPROJ` (rein): `jahrOf`, `standOf`, `weiter`, `arbeit(B)`, `pflanzEur(p)`, `jahre(items, plants, { heute })` → Jahre mit Dingen, Pflanzen, Summen (`summe`, `offen`, `ideen`, `gebaut`), `frueher`, `spaeter`, `gesamt`, `ansteht`; `belegt(R)`, `text(R)` |
-| `viz3/src/gg/gg_projekte.js` | `GGPROJEKTE`: das Fenster `#ggproj`, der Knopf der Leiste, der Abschnitt der Eigenschaften (order 25); `daten()`, `setze(id, { jahr, stand })`, `schiebe`, `weiter`, `pflanzJahr(i, d)`, `oeffne()`, `zu()`, `heute()` |
+| `viz3/src/gg/gg_projekte.js` | `GGPROJEKTE`: das Fenster `#ggproj`, der Knopf der Leiste, der Abschnitt der Eigenschaften (order 25); `daten()`, `setze(id, { jahr, stand })`, `schiebe`, `weiter`, `pflanzJahr(i, d)`, `oeffne()`, `zu()`, `heute()`; der Jahres-Regler `#ggjahr` (Werkzeug `jahr`): `jahr(y)` / `jahr(null)`, `jahrAn`, `jahrAus`, `jahrNun`, `jahrWeg` |
+| `viz3/src/gg/gg_gartenplan.js` | `GGGARTENPLAN`: `drucke()` (Fenster, Bilder, Seite), `html({ bilder, datum })`, `bilder(max)`, `massTeile()` (Zeichnung, Tabelle, Stil aus `GBAU.massplan()`), `hinweise()`, `S` (Zähler, ms der Bilder) |
+| `viz3/src/gbau/gb_3d.js` | markiert hinzugefügt: `GB3D.jahrSicht(ids)` – einzelne Dinge aus Bild und Weg (Gruppe, Türen, Rasen-Aussparung, Kollision und Böden), nichts neu gebaut |
 | `viz3/shell/css/gg_projekte.css` | Aussehen (Klassen `gg-projekte-*`, Fenster `#ggproj`) |
-| `viz3/test/garten_listen.py` | Browser mit echter Maus (Bilder `out/garten_listen/`) |
+| `viz3/test/garten_listen.py` | Browser mit echter Maus: die Projektliste (Bilder `out/garten_listen/`) |
+| `viz3/test/garten_listen_jahr.py` | Browser: der Jahres-Regler mit echter Maus (Bilder `out/garten_listen_jahr/`) |
+| `viz3/test/garten_listen_plan.py` | Browser: „Gartenplan drucken“, die Seite, ihre Bilder (HTML, PNG, PDF in `out/garten_listen_plan/`) |
 | `viz3/test/unit/garten_listen.test.mjs` | Jahre, Summen gleich `GBLISTE`, Katalog behält beide Felder, Arbeit, Text |
 
 Kosten: nichts vor dem ersten Öffnen (nur Anmelden beim Rahmen); das Fenster rechnet bei jeder Änderung des Plans die Liste neu
@@ -76,9 +108,21 @@ Stand baut das Ding im 3D-Garten einmal neu (die Optionen sind sein Schlüssel i
       if (Number.isInteger(o.jahr) && o.jahr >= 2000 && o.jahr <= 2100) r.jahr = o.jahr;
       if (o.stand === 'idee' || o.stand === 'geplant' || o.stand === 'gebaut') r.stand = o.stand;
   ```
-- `modules.txt`: Block `# feat/garten-listen` nach `gg/gg_eigenschaften.js` (`gbau/gb_projekte.js`, `gg/gg_projekte.js`);
+- **`viz3/src/gbau/gb_3d.js`**: eine neue Funktion `jahrSicht(ids)` neben `sichtbar` (markiert `// garten-listen`), am Ende des
+  zurückgegebenen Objekts `jahrSicht, // garten-listen` – nur hinzugefügt, nichts umgestellt.
+- **„Gartenplan drucken“ auch in „Plan & Listen“** (der Auftrag nennt dort den Knopf; das Fenster gehört dem Rahmen) – ein fertiger
+  Zusatz für `viz3/src/gg/gg_rahmen.js`, bis dahin steht der Knopf im Fenster „Projekte“:
+  ```diff
+  -      h += `<div class="gg-akt"><button type="button" class="gg-btn" data-akt="massplan"…>Maßplan</button>…</div>`;
+  +      h += `<div class="gg-akt">${window.GGGARTENPLAN ? '<button type="button" class="gg-btn pri" data-akt="gartenplan" title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>' : ''}<button type="button" class="gg-btn" data-akt="massplan"…>Maßplan</button>…</div>`;
+  …
+       else if (a === 'massplan') fenster(GBAU.massplan());
+  +    else if (a === 'gartenplan') window.GGGARTENPLAN && window.GGGARTENPLAN.drucke(); // garten-listen
+  ```
+- `modules.txt`: Block `# feat/garten-listen` nach `gg/gg_eigenschaften.js` (`gbau/gb_projekte.js`, `gg/gg_projekte.js`, `gg/gg_gartenplan.js`);
   `parts.txt`: `css/gg_projekte.css` nach `css/gestalten.css`.
-- Neue `window`-Namen: `GGPROJEKTE`, `GBPROJ`. Kein neuer Speicherschlüssel. Keine Fremdquellen.
+- Neue `window`-Namen: `GGPROJEKTE`, `GBPROJ`, `GGGARTENPLAN`. Kein neuer Speicherschlüssel. Keine Fremdquellen. Werkzeug-Id `jahr`
+  (order 50), `body[data-gg-jahr]` solange ein Jahr gezeigt wird (die Meldungen rücken dann unter den Regler).
 - Im Rahmen genutzt: `GG.leiste.knopf({ id: 'projekte', order: 30 })`, `GG.eigenschaften.teil({ id: 'projekt', order: 25 })`,
   `GG.taste('escape', …, { wenn })` (nur solange das Fenster offen ist), `GG.zeig`, `GG.neu`. Wenn „Plan & Listen“ aufgeht, schließt
   `#ggproj` (Klick auf `#ggtop`, danach `#ggpop` sichtbar); öffnet `#ggproj`, klickt es den Schließknopf von `#ggpop`. Schöner wäre
