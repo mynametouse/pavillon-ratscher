@@ -221,13 +221,15 @@ export const GBBEST = (() => {
       L = lageVon(H, t),
       bewegt = !!(t.dx || t.dy || t.da),
       p = L.f(H.c[0], H.c[1]),
-      dz = bewegt ? hoehe(p[0], p[1]) - hoehe(H.c[0], H.c[1]) : 0,
+      dz0 = bewegt ? hoehe(p[0], p[1]) - hoehe(H.c[0], H.c[1]) : 0,
+      // the ground where it stands now (the garden is flat: only on the brook's bank does a thing go up or down)
+      dz = Math.abs(dz0) < 0.02 ? 0 : dz0,
       aus = !!t.weg,
       R = H.root;
     // the group: turned about the vertical through the turning point, then moved (the world's x east, z south)
     R.quaternion.setFromAxisAngle(YA, L.th);
     QV.set(H.c[0], 0, -H.c[1]).applyQuaternion(R.quaternion);
-    R.position.set(H.c[0] - QV.x + t.dx, Math.abs(dz) < 0.02 ? 0 : dz, -H.c[1] - QV.z - t.dy);
+    R.position.set(H.c[0] - QV.x + t.dx, dz, -H.c[1] - QV.z - t.dy);
     R.updateMatrixWorld(true);
     R.visible = !aus;
     for (let i = H.col[0]; i < H.col[1]; i++) {
