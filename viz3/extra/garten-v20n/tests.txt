@@ -1,0 +1,10 @@
+# integration check of V20n (only on this branch, not for src): the garden topics together
+garten_rahmen
+garten_zonen
+garten_zonen_gg
+garten_ideen
+garten_ideen_regal
+garten_masse:gg
+garten_ansicht_gg
+garten_bilder
+garten_aufbau
