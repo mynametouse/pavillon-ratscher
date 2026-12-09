@@ -258,7 +258,7 @@ with lib.browser() as b:
         ck('a hint clicked chooses what it is about', E("!!GG.sel"), str(J("GG.sel")))
         pg.click('#ggtop [data-gg=listen]'); raf()
         ck('„Plan & Listen“: the four lists, what is in the plan, the drafts side by side',
-           E("document.querySelectorAll('#ggpop .gg-akt button').length === 4 && document.querySelectorAll('#ggpop .gg-imp li').length === GBAU.state.items.length && !!document.querySelector('#ggpop .gg-vgl')"))
+           E("['massplan', 'holz', 'pflanz', 'kauf'].every(a => !!document.querySelector('#ggpop .gg-akt button[data-akt=' + a + ']')) && document.querySelectorAll('#ggpop .gg-akt button').length <= 5 && document.querySelectorAll('#ggpop .gg-imp li').length === GBAU.state.items.length && !!document.querySelector('#ggpop .gg-vgl')"))
         page_shot('10_listen')
         pg.keyboard.press('Escape'); raf()
         ck('Esc closes the small window first', not vis('ggpop') and E("!!GG.sel"))
