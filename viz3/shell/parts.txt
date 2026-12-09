@@ -27,6 +27,7 @@ css/gg_aufbau.css
 css/gg_masse.css
 css/gg_ansicht.css
 css/gestalten.css
+css/gg_sonne.css
 css/modus.css
 css/ki.css
 css/verkehr.css
