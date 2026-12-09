@@ -627,18 +627,11 @@ export const GGSONNE = (() => {
       L = GPSONNE.lauf(tg),
       h = (((CLOCK.t % 1440) + 1440) % 1440) / 60;
     Z.notiz = '';
-    if (Z.heute && L.set !== null && (h >= L.set + 0.4 || (L.rise !== null && h < L.rise - 0.4)))
-      Z.notiz =
-        'Um ' +
-        GPSONNE.hm(h) +
-        ' ist es am ' +
-        tg.d +
-        '. ' +
-        MON[tg.m - 1] +
-        ' schon dunkel – die Sonne geht um ' +
-        GPSONNE.hm(L.set) +
-        ' unter' +
-        (h < L.rise ? ' und um ' + GPSONNE.hm(L.rise) + ' auf.' : '.');
+    const am = ' ist es am ' + tg.d + '. ' + MON[tg.m - 1];
+    if (Z.heute && L.set !== null && h >= L.set + 0.4)
+      Z.notiz = 'Um ' + GPSONNE.hm(h) + am + ' schon dunkel – die Sonne geht um ' + GPSONNE.hm(L.set) + ' unter.';
+    else if (Z.heute && L.rise !== null && h < L.rise - 0.4)
+      Z.notiz = 'Um ' + GPSONNE.hm(h) + am + ' noch dunkel – die Sonne geht erst um ' + GPSONNE.hm(L.rise) + ' auf.';
     const G = rahmen();
     if (Z.notiz) {
       if (G && G.hinweis) {

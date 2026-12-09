@@ -71,11 +71,11 @@ Sauna? Auftrag: `docs/plans/auftraege/garten-sonne.md`.
 
 ## Tests
 
-- `viz3/test/unit/garten_sonne.test.mjs` (9, ohne Browser): der nächste Tag einer Jahreszeit; Schattenlänge einer 3-m-Wand am 21. Juni und 21. Dezember mittags gegen
-  h / tan(Höhe) (1,5 m und 10,4 m); nördlich der Wand im Dezember keine Sonne, im Juni morgens und abends; ein Baum östlich einer
+- `viz3/test/unit/garten_sonne.test.mjs` (9, ohne Browser): Schattenlänge einer 3-m-Wand am 21. Juni und 21. Dezember mittags
+  gegen h / tan(Höhe) (1,5 m und 10,4 m); nördlich der Wand im Dezember keine Sonne, im Juni morgens und abends; ein Baum östlich einer
   Stelle nimmt ihren Vormittag, westlich den Abend, kahl im Dezember weniger; Karte = Stelle Zelle für Zelle; der Satz; die
   Hindernisse (Pavillon nach Phase, Laub, Sauna, Hecke, Pergola, Rasen, ein Apfelbaum in 0/10/20 Jahren); das Bild; Budget mit dem
-  echten Grundstück (`viz3/site.json`).
+  echten Grundstück (`viz3/site.json`); der nächste Tag einer Jahreszeit.
 - `viz3/test/garten_sonne.py` (`extra/garten-sonne/tests.txt`, mit echter Maus): Werkzeug an, Monate Juni und Dezember, Klick in den
   Plan, eine geplante Sauna südlich der Stelle nimmt ihre Sonne und gibt sie nach dem Verschieben zurück (ohne Knopf), „ohne“, ein
   geplanter Baum in 20 Jahren, Vogelblick (Netz), Jahreszeit (Winter + Abend dunkel, Sommer, „Zurück zu heute“, Esc), Werkzeug aus
