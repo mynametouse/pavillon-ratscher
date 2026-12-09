@@ -75,7 +75,7 @@ with lib.browser() as b:
         pg.click('#ggbib .gg-card >> nth=0'); settle()
         a = J("[GG.armiert, GBAU.ui.arm, document.getElementById('gghin').hidden, document.getElementById('gghin').textContent, GG.ansichtNow()]")
         ck('a click on a card arms it; the hint names it; from the Vogelblick the plan comes by itself',
-           a[0] == {'art': 'bau', 'id': 'laube'} and a[1] == 'laube' and not a[2] and 'Gartenlaube' in a[3] and a[4] == 'plan', str(a))
+           a[0] == {'art': 'bau', 'id': 'laube'} and a[1] == 'laube' and not a[2] and 'Gartenlaube' in a[3] and a[4] == ('vogel' if E("!!window.GGGRIFF") else 'plan'), str(a))
         pg.keyboard.press('Escape'); raf()
         ck('Esc lets go of it', E("!GG.armiert && !GBAU.ui.arm && document.getElementById('gghin').hidden"))
         pg.click('#ggbib .gg-card >> nth=0'); raf()
@@ -167,12 +167,20 @@ with lib.browser() as b:
         # ---- on foot: set what is armed ----
         E("GG.waehle(null); GAME.P.x = -4; GAME.P.y = -24; GAME.P.yaw = 180")
         E("GG.arm('bau', 'gartenbank')"); settle()
-        act = E("(() => { const a = KERN.acts().find(q => q.id === 'gg:hier'); return a ? a.label() : null; })()")
-        ck('on foot the armed thing is the action: „Gartenbank hier setzen“; the hint has the button', act == 'Gartenbank hier setzen' and E("!!document.querySelector('#gghin [data-hier]')"), str(act))
+        # garten-griff: with gg/gg_griff.js the preview stands where the crosshair meets the ground; its action „… hier setzen“ (gg:griff)
+        # takes the place of the frame's gg:hier, E sets it there, and it stays armed (Q lets go)
+        for _ in range(40):
+            if not E("!!(window.GGANSICHT && GGANSICHT.fliegt)"): break
+            settle(2)
+        c = J("(() => { const r = document.querySelector('#stage canvas').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
+        pg.mouse.move(c[0], c[1]); settle()
+        act = E("(() => { const a = KERN.acts().find(q => q.id === (window.GGGRIFF ? 'gg:griff' : 'gg:hier')); return a ? a.label() : null; })()")
+        ck('on foot the armed thing is the action: „Gartenbank hier setzen“', act == 'Gartenbank hier setzen', str(act))
         page_shot('06_fuss_arm')
-        pg.click('#gghin [data-hier]'); settle()
+        pg.keyboard.press('e'); settle()
         it = items()
-        ck('„Hier setzen“ puts it a few steps ahead', len(it) == 2 and it[1][1] == 'gartenbank' and it[1][3] < -24.5 and abs(it[1][2] + 4) < 1.5 and E("!GG.armiert"), str(it))
+        ck('E sets it ahead, where its preview stood', len(it) == 2 and it[1][1] == 'gartenbank' and it[1][3] < -24.5 and abs(it[1][2] + 4) < 1.5, str(it))
+        pg.keyboard.press('q'); settle()
         fp = J("[GAME.P.x, GAME.P.y]")
         E("GG.waehle(null)"); raf()
         view('plan'); view('fuss')
@@ -188,6 +196,8 @@ with lib.browser() as b:
         settle()
         ck('keys of the game (journal, inventory, book …) do nothing in the mode',
            E("!HUD.invOpen && !HUD.open && (!document.getElementById('quests') || document.getElementById('quests').hidden) && !HUD.panelOpen() && GG.on && GG.ansichtNow() === 'vogel'"))
+        # garten-griff: 1–8 are the quick bar's keys in the mode (1, 5 armed a thing) – let go of it
+        E("GG.arm(null)"); raf()
 
         # ---- what stands today: to choose, not to drag; the pavilion's phases ----
         view('plan'); view('plan'); raf()

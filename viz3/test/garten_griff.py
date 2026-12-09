@@ -467,12 +467,15 @@ with lib.browser() as b:
                 E(f"GAME.orbit(118, 42, 26, [-2, -9, {g0} + 1])")
                 pg.mouse.move(px[0], px[1])
                 steps(3)
+                gv = J("TST.geist()")
                 pg.mouse.click(px[0], px[1])
                 steps(4)
                 it = J("GBAU.state.items[GBAU.state.items.length - 1] || null")
-                ck('a click sets it under the pointer, turned as shown; it stays armed',
-                   E("GBAU.state.items.length") == n0 + 1 and it and it['typ'] == 'hochbeet' and abs(it['x'] + 3) < 0.2 and abs(it['y'] + 8) < 0.2 and it['az'] == az3 and E("GGGRIFF.armiert()") is not None,
-                   json.dumps(it))
+                # (the measures may snap the preview by up to 30 cm to a guide line – it is set where the preview stood)
+                ck('a click sets it under the pointer where its preview stood, turned as shown; it stays armed',
+                   E("GBAU.state.items.length") == n0 + 1 and it and it['typ'] == 'hochbeet' and abs(it['x'] - gv['x']) < 0.06 and abs(it['y'] - gv['y']) < 0.06
+                   and abs(it['x'] + 3) < 0.35 and abs(it['y'] + 8) < 0.35 and it['az'] == az3 and E("GGGRIFF.armiert()") is not None,
+                   json.dumps([it, gv['x'], gv['y']]))
                 pg.mouse.click(px[0] + 60, px[1], button='right')
                 steps(3)
                 ck('the right button ends in the Vogelblick too', E("GGGRIFF.armiert()") is None and not E("GGGEIST.S.an"), '')
@@ -548,6 +551,8 @@ with lib.browser() as b:
                 pa, pb = at(-5, -10, 2.3), at(-2, -12.5, 2.3)
                 pg.mouse.move(pa[0], pa[1])
                 steps(2)
+                # Alt held while dragging: no snapping (gg/gg_masse.js) – the pointer alone decides
+                pg.keyboard.down('Alt')
                 pg.mouse.down()
                 pg.mouse.move(pa[0] + 3, pa[1] + 3)
                 zz = J("GGGRIFF.S.zug && { z: GGGRIFF.S.zug.z, dx: GGGRIFF.S.zug.dx, dy: GGGRIFF.S.zug.dy }")
@@ -555,6 +560,7 @@ with lib.browser() as b:
                 steps(2)
                 ex = J(f"TST.weg([{pa[0]}, {pa[1]}], [{pb[0]}, {pb[1]}], {zz['z'] if zz else 0})")
                 pg.mouse.up()
+                pg.keyboard.up('Alt')
                 steps(4)
                 it = J(f"GBAU.state.items.find(q => q.id === {hut})")
                 ck('a hut dragged by its roof moves as far as the pointer moved on the level of the grasped point',

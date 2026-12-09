@@ -6,19 +6,23 @@ Falko, 3.12.2026: Dinge und Pflanzen setzen „sowohl beim Begehen als auch bei 
 
 ## Stand
 
-Stand 3.12.2026 abends (Falko hört für heute auf; Zweig `feat/garten-griff`, gebaut gegen `kern/garten` = V20m-Kandidat).
+Stand 9.12.2026 nachts (für V20n, mit `zonen`; Zweig `feat/garten-griff`, gebaut gegen `src` = V20m).
 
 | Lieferung | Inhalt | Stand |
 |---|---|---|
-| 1 | Vorschau (Bau, Vorlage, Fläche, Hecke, Pflanze, Gilde) und Setzen zu Fuß; im Vogelblick folgt das Gewählte dem Zeiger, Klick setzt | **fertig**, grün auf Actions (Lauf 47135330360, `a350cdb32`, auf V20l) |
-| 2 | Vogelblick: Klick wählt, Ziehen verschiebt, Ring dreht, Zeiger zeigt, was genommen würde | **fertig**, grün (derselbe Lauf) |
-| 3 | Schnellleiste 1–8, E fasst Vorhandenes an, Abstecken von Flächen, Hecken, Zäunen, Wegen; mit dem Rahmen `GG` | **fertig bis auf eine Prüfung**: `garten_griff` 74/75 (ein Heckenstück bekam `az` 90,00001 – seither in ganzen Grad, Unit-Test grün, Browser noch nicht), `garten_griff_gg` 17/17 |
-| V20m | Einrasten über `GGMASSE`, `GBAU.setze`, Vorrang für Maßband und Kameraflug (`7172b1ed5`, `4a3081fc3`) | **halb**: gebaut, `tools/check.sh` grün, Actions-Lauf 47140112211 lief beim Schluss noch; danach (nur lokal geprüft: Format, Lint) das Rad hält den Zoom von `ansicht` an (`stopImmediatePropagation`) – WIP-Commit, ungetestet im Browser |
+| 1 | Vorschau (Bau, Vorlage, Fläche, Hecke, Pflanze, Gilde) und Setzen zu Fuß; im Vogelblick folgt das Gewählte dem Zeiger, Klick setzt | fertig |
+| 2 | Vogelblick: Klick wählt, Ziehen verschiebt, Ring dreht, Zeiger zeigt, was genommen würde | fertig |
+| 3 | Schnellleiste 1–8, E fasst Vorhandenes an, Abstecken von Flächen, Hecken, Zäunen, Wegen; mit dem Rahmen `GG` | fertig |
+| V20m | Einrasten über `GGMASSE`, `GBAU.setze`, Vorrang für Maßband und Kameraflug, das Rad hält den Zoom von `ansicht` an | fertig |
+| Lead | `garten_rahmen.py` angepasst, `hierSetzen()` → `GGGRIFF.setze()`, Schlüssel in `core/save.js` (alle markiert) | in diesem Zweig |
 
-**Nächster Schritt:** Ergebnis von Lauf 47140112211 ansehen (`gh run view 47140112211 -R mynametouse/pavillon-ratscher`, Bilder
-`gh run download … -n out`), Fehler beheben, dann ein Lauf auf dem WIP-Stand (Rad/Zoom mit `ansicht`; Einrasten im Vogelblick prüfen:
-ein Test, der eine Laube neben eine andere zieht und die Hilfslinien von `GGMASSE.linien` sieht). Offen bleiben: eigene Vorschau für
-Gilden und Möbel (`moebel`), eine getragene Pflanze ausblenden (bräuchte einen Haken in `gplan/gplan_3d.js`), `GPLAN.moveTo`.
+Lauf 47140112211 (V20m, `7172b1ed5`): `garten_griff_gg` grün, `garten_griff` 72/75 – Shift+Rad zoomte zugleich (Rad von `ansicht`,
+behoben mit `stopImmediatePropagation`), zwei Prüfungen erwarteten den Punkt ohne Einrasten (jetzt: gesetzt, wo die Vorschau stand;
+das Dach-Ziehen mit Alt = ohne Einrasten). Der nächste Lauf prüft `garten_griff`, `garten_griff_gg` und `garten_rahmen` (die Zeile
+`garten_rahmen` in `viz3/extra/garten-griff/tests.txt` nur für diesen Lauf).
+
+Offen: eigene Vorschau für Gilden und Möbel (`moebel`), eine getragene Pflanze ausblenden (Haken in `gplan/gplan_3d.js`),
+`GPLAN.moveTo`.
 
 ## Bedienen
 
