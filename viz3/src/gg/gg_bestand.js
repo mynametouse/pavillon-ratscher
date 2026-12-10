@@ -35,8 +35,21 @@ import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBAU } from '../gbau/gb_modus.js';
 export const GGBEST = (() => {
-  const S = { an: null, zieht: null, ersetzen: null, n: 0 };
   let GGr = null;
+  // garten-tempo (V20u): „Verschieben“ is on for what is chosen (S.an: its key) unless its button switched it off (S.aus) – Falko,
+  // 10.12.2026, did not find that a building of today can be moved: it had to be switched on first
+  const S = {
+    aus: false,
+    zieht: null,
+    ersetzen: null,
+    n: 0,
+    get an() {
+      return this.aus ? null : wahlKey();
+    },
+    set an(k) {
+      this.aus = !k;
+    },
+  };
   const de = (v, n = 1) => (+v).toFixed(n).replace('.', ',');
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const aendOf = k => Object.assign({ dx: 0, dy: 0, da: 0, weg: false }, GBBEST.aend(k) || {});
@@ -44,6 +57,12 @@ export const GGBEST = (() => {
   const istDing = k => typeof k === 'string' && k.startsWith('h:');
   const gibt = k => (istDing(k) ? GBBEST.schluessel().includes(k) : !!BUILD[k]);
   const rechte = k => (istDing(k) ? GBBEST.rechtecke(k) : BUILD[k] ? bldRects(BUILD[k]) : []);
+  // the key of the frame's choice if it is a building or a small thing of today that can be moved in this draft
+  function wahlKey() {
+    const s = GGr && GGr.on && GGr.sel,
+      k = s && (s.art === 'bestand' ? s.id : s.art === 'heute' ? 'h:' + s.id : null);
+    return k && gibt(k) && !GBBEST.weg(k) && !GBBEST.fest(k) ? k : null;
+  }
   // ---------------- the footprint: middle, direction of the long side, length and depth (all its rectangles together) ----------------
   function umriss(k) {
     const R = rechte(k);
@@ -126,9 +145,17 @@ export const GGBEST = (() => {
     c.da += grad;
     return setze(k, c);
   }
+  // garten-tempo (V20u): pushed by d = [dx, dy] metres (the arrow keys of the frame); s: the frame's choice
+  function schiebe(s, d) {
+    const k = s && (s.art === 'heute' ? 'h:' + s.id : s.art === 'bestand' ? s.id : null);
+    if (!k || !gibt(k) || GBBEST.weg(k) || GBBEST.fest(k)) return false;
+    const c = aendOf(k);
+    c.dx = Math.round((c.dx + d[0]) * 20) / 20;
+    c.dy = Math.round((c.dy + d[1]) * 20) / 20;
+    return setze(k, c);
+  }
   function abreissen(k, aus = true) {
     if (!gibt(k) || (aus && !GBBEST.wegOk(k))) return false;
-    if (S.an === k) S.an = null;
     const c = aendOf(k);
     c.weg = aus;
     return setze(k, c);
@@ -176,23 +203,46 @@ export const GGBEST = (() => {
   }
   // ---------------- the switch „Verschieben“ and the drag ----------------
   function bewegen(k) {
-    S.an = k && gibt(k) && !GBBEST.weg(k) && !GBBEST.fest(k) ? k : null;
-    if (GGr) {
-      GGr.hinweis(
-        S.an
-          ? GBBEST.name(S.an) +
-              ' verschieben: im Plan oder im Vogelblick ziehen · R dreht um 15° (Umschalt: 5°) · Esc beendet'
-          : null
-      );
-      GGr.neu();
-    }
+    // on for k (chosen, if it is not), off with null
+    if (k && GGr && wahlKey() !== k && gibt(k))
+      GGr.waehle(istDing(k) ? 'heute' : 'bestand', istDing(k) ? k.slice(2) : k);
+    S.aus = !(k && wahlKey() === k);
+    zeigeHinweis();
+    if (GGr) GGr.neu();
+  }
+  // the line under the bar says what can be done with what is chosen (only ours is taken away again)
+  let hin = false;
+  function zeigeHinweis() {
+    const k = S.an;
+    if (!GGr || (!k && !hin)) return;
+    hin = !!k;
+    GGr.hinweis(
+      k
+        ? GBBEST.name(k) +
+            ': ziehen verschiebt (Plan und Vogelblick) · Pfeiltasten 10 cm · R dreht um 15° · Entf ' +
+            (istDing(k) ? 'entfernt' : 'reißt ab') +
+            ' · alles nur in diesem Entwurf'
+        : null
+    );
   }
   const sicht = () => (P.mode === 'top' ? 'plan' : P.mode === 'orbit' ? 'vogel' : '');
   function trifft(k, gp) {
     return !!gp && rechte(k).some(r => inRect(r, gp[0], gp[1], istDing(k) ? 0.25 : 0.4));
   }
-  function start(k, gp) {
-    S.zieht = { key: k, x0: gp[0], y0: gp[1], c0: aendOf(k), c: null };
+  // garten-tempo (V20u): a planned thing standing there goes first (a bench on the terrace of today is taken, not the terrace)
+  const frei = gp => !(GBAU.treffer && GBAU.treffer(gp));
+  function start(k, gp, e) {
+    S.zieht = {
+      key: k,
+      x0: gp[0],
+      y0: gp[1],
+      c0: aendOf(k),
+      c: null,
+      px: e ? e.clientX : 0,
+      py: e ? e.clientY : 0,
+      los: !e,
+      sch: 0,
+    };
     document.body.dataset.ggBestZieht = '1';
   }
   function lauf(gp) {
@@ -204,10 +254,14 @@ export const GGBEST = (() => {
     });
     if (Z.c && Z.c.dx === c.dx && Z.c.dy === c.dy) return;
     Z.c = c;
-    GBBEST.setze(Object.assign({}, GBAU.state.best, { [Z.key]: c }), { leicht: true });
+    // garten-tempo (V20u): the shadow map (as costly as a frame of everything) follows four times a second, and when it is let go
+    const t = performance.now(),
+      sch = t - Z.sch > 250;
+    if (sch) Z.sch = t;
+    GBBEST.setze(Object.assign({}, GBAU.state.best, { [Z.key]: c }), { leicht: true, schatten: sch });
     if (GGr) GGr.hinweis(GBBEST.name(Z.key) + ': ' + de(Math.hypot(c.dx - Z.c0.dx, c.dy - Z.c0.dy)) + ' m verschoben');
     if (P.mode === 'top' && SITEPLAN.S.on) SITEPLAN.drawOverlay();
-    markDirty(true);
+    markDirty(sch);
   }
   function ende(abbruch) {
     const Z = S.zieht;
@@ -217,12 +271,12 @@ export const GGBEST = (() => {
     if (!abbruch && Z.c) setze(Z.key, Z.c);
     // nothing kept from the drag that the draft does not have (a cancel, or no change)
     GBBEST.setze(GBAU.state.best);
-    if (S.an) bewegen(S.an);
+    zeigeHinweis();
   }
   // the plan view: first of the plan's hooks while „Verschieben“ is on (world/siteplan.js)
   const HAKEN = {
     down(e, gp) {
-      if (!S.an || !GGr || !GGr.on || e.button > 0 || !trifft(S.an, gp)) return false;
+      if (!S.an || !GGr || !GGr.on || e.button > 0 || !trifft(S.an, gp) || !frei(gp)) return false;
       start(S.an, gp);
       return 'take';
     },
@@ -318,15 +372,19 @@ export const GGBEST = (() => {
       tipp = { x: e.clientX, y: e.clientY, t: performance.now() };
     if (!S.an || !GGr || !GGr.on || sicht() !== 'vogel' || e.button !== 0) return;
     const gp = SITEPLAN.ground(e);
-    if (!trifft(S.an, gp)) return;
+    if (!trifft(S.an, gp) || !frei(gp)) return;
     e.stopImmediatePropagation();
     e.preventDefault();
-    start(S.an, gp);
+    start(S.an, gp, e);
   }
   function vMove(e) {
-    if (!S.zieht || sicht() !== 'vogel') return;
+    const Z = S.zieht;
+    if (!Z || sicht() !== 'vogel') return;
     e.stopImmediatePropagation();
     e.preventDefault();
+    // a click is not a push: the thing follows once the pointer has gone 5 px
+    if (!Z.los && Math.hypot(e.clientX - Z.px, e.clientY - Z.py) < 5) return;
+    Z.los = true;
     lauf(SITEPLAN.ground(e));
   }
   function vUp(e) {
@@ -363,7 +421,13 @@ export const GGBEST = (() => {
     let h = `<h4>Im Entwurf verändern</h4><p class="gg-note">${ic('haus', 14)}<span>${esc(st)} Gilt nur für diesen Entwurf – der Garten von heute bleibt die Ausgangslage.</span></p><div class="gg-akt">`;
     if (weg) h += kn('data-gbest="auf"', 'haus', 'Wieder aufbauen', 'Steht wieder (an seinem Platz in diesem Entwurf)');
     else {
-      h += kn('data-gbest="zieh"', 'zoom', 'Verschieben', 'Im Plan oder im Vogelblick ziehen; R dreht', S.an === k);
+      h += kn(
+        'data-gbest="zieh"',
+        'zoom',
+        'Verschieben',
+        'An: im Plan oder im Vogelblick ziehen, Pfeiltasten schieben 10 cm, R dreht. Aus: ein Zug darauf dreht die Ansicht',
+        S.an === k
+      );
       h += kn('data-gbest="l"', 'rotl', '', 'Um 15° nach links drehen');
       h += kn('data-gbest="r"', 'rotr', '', 'Um 15° nach rechts drehen');
       if (GBBEST.wegOk(k)) {
@@ -464,7 +528,13 @@ export const GGBEST = (() => {
       h += kn('data-gbest="auf"', 'haus', 'Wieder hinstellen', 'Steht wieder (an seinem Platz in diesem Entwurf)');
     else {
       if (!d.fest) {
-        h += kn('data-gbest="zieh"', 'zoom', 'Verschieben', 'Im Plan oder im Vogelblick ziehen; R dreht', S.an === k);
+        h += kn(
+          'data-gbest="zieh"',
+          'zoom',
+          'Verschieben',
+          'An: im Plan oder im Vogelblick ziehen, Pfeiltasten schieben 10 cm, R dreht. Aus: ein Zug darauf dreht die Ansicht',
+          S.an === k
+        );
         h += kn('data-gbest="l"', 'rotl', '', 'Um 15° nach links drehen');
         h += kn('data-gbest="r"', 'rotr', '', 'Um 15° nach rechts drehen');
       }
@@ -512,16 +582,16 @@ export const GGBEST = (() => {
       html: baumHtml,
       klick: baumKlick,
     });
-    // R turns the building being moved (the frame's R turns a planned thing – this one only while „Verschieben“ is on)
+    // R turns the building being moved (the frame's R turns a planned thing – this one while „Verschieben“ is on: V20u, whenever
+    // it is chosen). Esc gives up a drag; without one it is the frame's (the choice goes, and „Verschieben“ with it)
     GG.taste('r', e => (S.an ? (drehe(S.an, e && e.shiftKey ? 5 : 15), true) : false), { wenn: () => !!S.an });
-    GG.taste('escape', () => (S.zieht ? (ende(true), true) : S.an ? (bewegen(null), true) : false), {
-      wenn: () => !!(S.an || S.zieht),
-    });
+    GG.taste('escape', () => (ende(true), true), { wenn: () => !!S.zieht });
   });
   // the switch goes with the selection, the mode and the draft
   KERN.on('gg:auswahl', a => {
-    const sk = a && (a.art === 'bestand' ? a.id : a.art === 'heute' ? 'h:' + a.id : null);
-    if (S.an && sk !== S.an) bewegen(null);
+    // garten-tempo (V20u): what is chosen can be dragged at once; its button switches that off until something else is chosen
+    S.aus = false;
+    zeigeHinweis();
     if (S.ersetzen && (!a || a.id !== S.ersetzen)) S.ersetzen = null;
   });
   KERN.on('gbau:modus', m => {
@@ -531,6 +601,19 @@ export const GGBEST = (() => {
       S.ersetzen = null;
     }
   });
+  // garten-tempo (V20u): said once per visit, as long as this draft has left the garden of today as it is – what stands can be changed
+  let gesagt = false;
+  KERN.on('gg:modus', m => {
+    if (!m || !m.on || gesagt) return;
+    gesagt = true;
+    setTimeout(() => {
+      if (!GGr || !GGr.on || Object.keys(GBAU.state.best || {}).length || (GBAU.state.baeume || []).length) return;
+      toast(
+        'Auch was heute im Garten steht, lässt sich verändern: Gebäude, Bank oder Terrasse anklicken und ziehen, mit R drehen, mit Entf abreißen. Bäume anklicken und fällen. Alles gilt nur im Entwurf.',
+        9000
+      );
+    }, 2500);
+  });
   // „Vorher | Nachher“ (gg/gg_ansicht.js): before is the garden of today – the buildings too
   KERN.on('gg:vorher', v => {
     if (S.zieht) ende(true);
@@ -538,7 +621,7 @@ export const GGBEST = (() => {
   });
   KERN.on('gbau:entwurf', () => {
     if (S.zieht) ende(true);
-    if (S.an) bewegen(null);
+    zeigeHinweis();
   });
   return {
     S,
@@ -546,6 +629,7 @@ export const GGBEST = (() => {
       return S.zieht;
     },
     bewegen,
+    schiebe,
     drehe,
     abreissen,
     zurueck,

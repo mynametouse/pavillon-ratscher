@@ -492,7 +492,7 @@ export const GBAU = (() => {
   const active = () => U.on && P.mode === 'top';
   const C = (it, B) => GBREGELN.corners(it, GBREGELN.wallRect(B));
   const handle = (it, B) => GB3D.toSite(GB3D.rotOf(it), 0, B.foot.hy + B.foot.ver + Math.max(1.2, wpp() * 34));
-  const wpp = () => P.th / Math.max(1, stage.clientHeight);
+  const wpp = () => (SITEPLAN.wpp ? SITEPLAN.wpp() : P.th / Math.max(1, stage.clientHeight));
   function draw(pr) {
     if ((!ST.items.length && !U.arm) || P.mode !== 'top') return '';
     const pts = L =>
@@ -575,7 +575,27 @@ export const GBAU = (() => {
           B = built(it);
         if (B && B.facts.flaeche === fl && GBREGELN.inP(gp, C(it, B))) return it;
       }
-    return null;
+    // garten-tempo (V20u): a small thing (a rain barrel, a post) is taken within 10 px of its outline – at most 60 cm
+    let best = null,
+      bd = Math.min(0.6, Math.max(0.15, wpp() * 10));
+    for (const it of ST.items) {
+      const B = built(it);
+      if (!B || B.facts.flaeche) continue;
+      const c = C(it, B);
+      for (let i = 0; i < c.length; i++) {
+        const a = c[i],
+          b = c[(i + 1) % c.length],
+          ex = b[0] - a[0],
+          ey = b[1] - a[1],
+          t = Math.max(0, Math.min(1, ((gp[0] - a[0]) * ex + (gp[1] - a[1]) * ey) / (ex * ex + ey * ey || 1))),
+          d = Math.hypot(gp[0] - a[0] - t * ex, gp[1] - a[1] - t * ey);
+        if (d < bd) {
+          bd = d;
+          best = it;
+        }
+      }
+    }
+    return best;
   }
   const HOOK = {
     draw,
@@ -1739,6 +1759,8 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     zoomTo,
     onClick: e => onClick(e),
     onChange: e => onChange(e),
+    // garten-tempo (V20u): the planned thing at a point of the ground (what a tap in the plan would take) or null
+    treffer: gp => hit(gp),
     get on() {
       return U.on;
     },

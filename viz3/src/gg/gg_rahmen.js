@@ -11,6 +11,7 @@ import { $, QS, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
 import { rectCorners } from '../core/geo.js';
+import { MOTION } from '../render/render.js';
 import { P } from '../game/walkable.js';
 import { HUD } from '../game/hud.js';
 import { toast } from '../audio/audio.js';
@@ -790,6 +791,48 @@ export const GG = (() => {
       return true;
     },
   };
+  // ---------------- garten-tempo (V20u): quick frames while something is dragged, the arrows' way ----------------
+  // A thing dragged with the camera standing still was drawn like a standing picture: in full quality, and only every 2.5 frame times
+  // (game/game.js) – a drag stuttered. A pointer that moves with its button down (a thing, a handle, a line being staked out) or with
+  // something armed (the preview follows it) now counts as movement, like walking: quick frames with every step, the sharp one 160 ms
+  // after the last.
+  // (The loop asks whether the last move was less than 160 ms ago; on a slow graphics card a frame takes longer than that, so the
+  // moment is kept fresh by a tick for 400 ms after each step of the pointer – the tick runs just before the loop decides.)
+  let ziehT = -1e9;
+  window.addEventListener(
+    'pointermove',
+    e => {
+      if (G.on && (e.buttons & 1 || G.armiert || e.pointerType === 'touch')) ziehT = performance.now();
+    },
+    { capture: true, passive: true }
+  );
+  for (const ev of ['pointerup', 'pointercancel'])
+    window.addEventListener(ev, () => (ziehT = -1e9), { capture: true, passive: true });
+  KERN.tick(() => {
+    if (G.on && performance.now() - ziehT < 400) MOTION.lastMove = performance.now();
+  });
+  // an arrow key as a way on the ground: the plan has east to the right and north up; the Vogelblick the site's axis nearest to the look
+  let pfeilLetzter = { wer: '', t: 0 };
+  function pfeilWeg(k, m) {
+    let ux = 0,
+      uy = 1;
+    if (P.mode === 'orbit') {
+      const a = (P.az * Math.PI) / 180,
+        fx = -Math.sin(a),
+        fy = -Math.cos(a);
+      if (Math.abs(fx) > Math.abs(fy)) {
+        ux = Math.sign(fx);
+        uy = 0;
+      } else {
+        ux = 0;
+        uy = Math.sign(fy);
+      }
+    }
+    const rx = uy,
+      ry = -ux,
+      w = k === 'arrowleft' ? [-rx, -ry] : k === 'arrowright' ? [rx, ry] : k === 'arrowup' ? [ux, uy] : [-ux, -uy];
+    return [w[0] * m, w[1] * m];
+  }
   // ---------------- keys: the mode's own first, only walking and acting reach the game ----------------
   const GAME_KEYS = new Set([
     'w',
@@ -887,6 +930,40 @@ export const GG = (() => {
         const it = GBAU.state.items.find(q => q.id === G.sel.id);
         if (it && !e.repeat) GBAU.setOpt(it.id, 'az', it.az + (e.shiftKey ? -15 : 15));
         return stop();
+      }
+      // garten-tempo (V20u): the arrows push what is chosen by 10 cm (Shift: 1 m) – right, left, up and down as the picture shows it.
+      // A key held down is one step of „Rückgängig“, however far it went.
+      if (/^arrow/.test(k) && G.sel && v !== 'fuss') {
+        const d = pfeilWeg(k, e.shiftKey ? 1 : 0.1),
+          u0 = GBAU.ui.undo.length,
+          h0 = G.hist.length,
+          wer = G.sel.art + ':' + G.sel.id,
+          now = performance.now();
+        let ok = false;
+        if (G.sel.art === 'bau') {
+          const it = GBAU.state.items.find(q => q.id === G.sel.id);
+          if (it)
+            ok = GBAU.setze(it.id, {
+              x: Math.round((it.x + d[0]) * 100) / 100,
+              y: Math.round((it.y + d[1]) * 100) / 100,
+            });
+        } else if (window.GGBEST && window.GGBEST.schiebe) ok = safe(() => window.GGBEST.schiebe(G.sel, d), false);
+        if (ok) {
+          // the push before this one (the same thing, a moment ago) and this one are one step
+          if (
+            pfeilLetzter.wer === wer &&
+            now - pfeilLetzter.t < 1500 &&
+            GBAU.ui.undo.length === u0 + 1 &&
+            G.hist.length === h0 + 1
+          ) {
+            GBAU.ui.undo.pop();
+            G.hist.pop();
+          }
+          pfeilLetzter = { wer, t: now };
+          MOTION.lastMove = now;
+          return stop();
+        }
+        if (G.sel.art === 'bau' || G.sel.art === 'bestand' || G.sel.art === 'heute') return stop();
       }
       if (k === 'b') {
         if (HUD.unlock) HUD.unlock();
@@ -1039,6 +1116,14 @@ export const GG = (() => {
     werkzeug: o => put(G.werkzeuge, o),
     taste(key, fn, o) {
       G.tasten.push({ key: String(key).toLowerCase(), fn, o: o || {} });
+    },
+    // garten-tempo (V20u): milliseconds since the pointer last dragged or led a preview (tests; quick frames while it is below 400)
+    get ziehtSeit() {
+      return performance.now() - ziehT;
+    },
+    // … and since the render loop last counted a movement (render/render.js MOTION.lastMove)
+    get bewegtSeit() {
+      return performance.now() - MOTION.lastMove;
     },
     verlauf: { schritt, zurueck, vor, gruppe },
     entwurf: { neu: entwurfNeu, zeige: entwurf },

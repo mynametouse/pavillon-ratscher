@@ -196,12 +196,39 @@ export const SITEPLAN = (() => {
     _pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
     _v = new THREE.Vector3(),
     _p = new THREE.Vector3();
+  // garten-tempo (V20u): the size of the stage and the picture's place on the page are kept – they were asked of the layout with
+  // every point of the overlay, and a question right after the overlay was written makes the browser lay the page out anew (several
+  // times per pointer move while something is dragged in the plan). Fresh after a resize, a scroll and with every press of the pointer.
+  const SZ = { w: 0, h: 0, r: null };
+  const sz = () => {
+    if (!SZ.r) {
+      SZ.w = stage.clientWidth;
+      SZ.h = stage.clientHeight;
+      SZ.r = cv.getBoundingClientRect();
+    }
+    return SZ;
+  };
+  const szNeu = () => (SZ.r = null);
+  window.addEventListener('resize', szNeu);
+  window.addEventListener('scroll', szNeu, { capture: true, passive: true });
+  window.addEventListener('pointerdown', szNeu, { capture: true, passive: true });
+  if (window.ResizeObserver) new ResizeObserver(szNeu).observe(stage);
   function ndc(e) {
-    const r = cv.getBoundingClientRect();
+    const r = sz().r;
     return new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, (-(e.clientY - r.top) / r.height) * 2 + 1);
   }
+  // garten-tempo (V20u): asking for the ground under the pointer applies the camera – and that drew the overlay anew (onCam), three
+  // times per pointer move of a drag. Unless the camera has moved since the overlay was drawn, a question draws nothing.
+  let fragt = false,
+    camK = '';
+  const camKey = () => [P.mode, P.tx, P.ty, P.th, sz().w, SZ.h].join('|');
   function ground(e) {
-    applyCam();
+    fragt = true;
+    try {
+      applyCam();
+    } finally {
+      fragt = false;
+    }
     cam.updateMatrixWorld();
     _rc.setFromCamera(ndc(e), cam);
     return _rc.ray.intersectPlane(_pl, _v) ? [_v.x, -_v.z] : null;
@@ -249,7 +276,7 @@ export const SITEPLAN = (() => {
       s += Math.hypot(f.pts[i + 1][0] - f.pts[i][0], f.pts[i + 1][1] - f.pts[i][1]);
     return s;
   };
-  const wpp = () => P.th / Math.max(1, stage.clientHeight); // metres per screen pixel on the ground
+  const wpp = () => P.th / Math.max(1, sz().h); // metres per screen pixel on the ground
   // ---------- selection, checks ----------
   const PAV = { c: [2.95, 2], az: 90, hx: 3.95, hy: 3.05 }; // pavilion with cantilevers (and tower)
   function rectsOverlap(a, b) {
@@ -486,7 +513,8 @@ export const SITEPLAN = (() => {
     sc = $('topscale');
   function pr(x, y, z = 0) {
     _p.copy(V(x, y, z)).project(cam);
-    return [((_p.x + 1) / 2) * stage.clientWidth, ((1 - _p.y) / 2) * stage.clientHeight];
+    const z0 = sz();
+    return [((_p.x + 1) / 2) * z0.w, ((1 - _p.y) / 2) * z0.h];
   }
   const poly = (pts, cls) =>
     `<polygon class="${cls}" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
@@ -499,8 +527,9 @@ export const SITEPLAN = (() => {
       svg.innerHTML = '';
       return;
     }
-    const W = stage.clientWidth,
-      H = stage.clientHeight;
+    const W = sz().w,
+      H = SZ.h;
+    camK = camKey();
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     cam.updateMatrixWorld();
     let h = '';
@@ -562,8 +591,8 @@ export const SITEPLAN = (() => {
     ))
       if (k !== S.sel) L.push([k, 'bl']);
     const placed = [],
-      W0 = stage.clientWidth,
-      H0 = stage.clientHeight;
+      W0 = SZ.w,
+      H0 = SZ.h;
     const put = (p, s, cls, ang, fs = 12.5) => {
       const w = s.length * fs * 0.6 + 8,
         hh = fs * 0.75,
@@ -652,7 +681,8 @@ export const SITEPLAN = (() => {
     markDirty(true);
   }
   function onCam() {
-    if (S.on) drawOverlay();
+    if (!S.on || (fragt && camKey() === camK)) return;
+    drawOverlay();
   }
   function setTrees(v, remember = true) {
     if (remember) S.trees = v;
@@ -856,7 +886,7 @@ export const SITEPLAN = (() => {
       if (!isTop()) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      const r = cv.getBoundingClientRect(),
+      const r = sz().r,
         px = e.clientX - r.left - r.width / 2,
         py = e.clientY - r.top - r.height / 2,
         k0 = wpp();
@@ -1179,6 +1209,7 @@ export const SITEPLAN = (() => {
     publish,
     hooks: HOOKS,
     ground, // feat/gartenbau: the ground point under a pointer event (the ghost of a building being placed)
+    wpp, // garten-tempo (V20u): metres per pixel of the plan, from the kept size of the stage (no question to the layout)
   };
 })();
 LATE.SITEPLAN = SITEPLAN;

@@ -932,7 +932,9 @@ export const GGGRIFF = (() => {
   function onMove(e) {
     S.maus.auf = e.target === cv;
     if ((S.maus.auf || S.zug) && !HUD.LOCK.on) {
-      if (S.maus.x !== e.clientX || S.maus.y !== e.clientY) markDirty();
+      // garten-tempo (V20u): a new frame only where the picture changes with the pointer – a preview following it, a thing dragged.
+      // (The pointer wandering over the Vogelblick asked for a full frame with every move; its marks are drawn over the picture.)
+      if ((S.maus.x !== e.clientX || S.maus.y !== e.clientY) && (S.zug || armiert())) markDirty();
       S.maus.x = e.clientX;
       S.maus.y = e.clientY;
       S.maus.je = true;

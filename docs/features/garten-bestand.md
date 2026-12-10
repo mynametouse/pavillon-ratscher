@@ -7,9 +7,10 @@ aussehen können. Wenn man neue Gartenideen generiert. Also alles soll grundsät
 
 - **Ein Gebäude von heute wählen:** im Regal „Bestand“ der Bibliothek, mit einem Klick im Plan oder (neu) mit einem Klick im Vogelblick.
   Unter seinen Eigenschaften steht der Abschnitt **„Im Entwurf verändern“**:
-  - **Verschieben** – ein Schalter: solange er an ist, zieht man das Gebäude im Plan oder im Vogelblick an seinen neuen Platz (die
-    Kamera bleibt stehen), **R** dreht es um 15° (mit Umschalt 5°), **Esc** oder der Schalter beendet es. Jedes Ziehen ist ein Schritt
-    von „Rückgängig“.
+  - **Verschieben** – seit V20u mit der Auswahl an (`docs/features/garten-tempo.md`): man zieht das gewählte Gebäude im Plan oder im
+    Vogelblick an seinen neuen Platz (die Kamera bleibt stehen), die **Pfeiltasten** schieben es um 10 cm, **R** dreht es um 15° (mit
+    Umschalt 5°). Der Knopf schaltet das Ziehen für diese Auswahl aus, **Esc** gibt die Auswahl frei. Jedes Ziehen ist ein Schritt von
+    „Rückgängig“.
   - **↺ ↻** – um 15° um seine Mitte gedreht.
   - **Abreißen** – in diesem Entwurf weg (Bungalow, Holzhaus, Garage, Carport, Gewächshaus, Waschhaus; die Werkstatt lässt sich nur
     verschieben – ihre Maschinen, die Säge und das Aggregat gehören zum Spiel). Es bleibt im Regal „Bestand“ („im Entwurf abgerissen“),

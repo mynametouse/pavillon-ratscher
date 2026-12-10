@@ -115,7 +115,7 @@ with lib.browser() as b:
         # ---- „Verschieben“ and a drag in the Vogelblick
         t0 = J("GHT.st('tisch')")
         fp0 = E("GHT.fp('tisch')")
-        click('#ggeig [data-gbest="zieh"]')
+        # V20u: „Verschieben“ is on with the choice (no click on the switch)
         steps(2)
         E("GAME.orbit(200, 55, 20, [9.3, 3.7, 1])")
         steps(6)

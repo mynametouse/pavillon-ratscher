@@ -413,7 +413,8 @@ export const GBBEST = (() => {
     if (o.leicht) {
       if (keys.length) {
         S.offen = true;
-        markDirty(true);
+        // garten-tempo (V20u): a drag asks for the shadow map only now and then (o.schatten false: a frame without a new one)
+        markDirty(o.schatten !== false);
       }
       return keys.length > 0;
     }

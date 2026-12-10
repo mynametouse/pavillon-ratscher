@@ -55,7 +55,7 @@ export const GGMASSE = (() => {
     return Number.isFinite(z) ? z : 0;
   };
   // metres on the ground per pixel of the plan
-  const wpp = () => P.th / Math.max(1, stage.clientHeight);
+  const wpp = () => (SITEPLAN.wpp ? SITEPLAN.wpp() : P.th / Math.max(1, stage.clientHeight));
   const imPlan = () => P.mode === 'top' && SITEPLAN.S.on;
   // the thing chosen: the frame's selection where the frame runs, else the mode's own
   function gewaehlt() {

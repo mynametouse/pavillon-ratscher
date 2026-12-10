@@ -1130,6 +1130,9 @@ export function loadModel(id, cb, matFix) {
         if (o.isMesh) {
           const ms = Array.isArray(o.material) ? o.material : [o.material];
           ms.forEach(mt => {
+            // garten-tempo (V20u): no glTF material lets light through (KHR_materials_transmission) – with one such thing in view
+            // three draws every opaque thing a second time for it (the compost bags in the workshop doubled the whole frame)
+            if (mt.transmission > 0) mt.transmission = 0;
             if (mt.isMeshStandardMaterial) {
               patchSV(mt);
               if (mt.map) mt.map.anisotropy = ANISO;
@@ -1377,7 +1380,13 @@ export function loadGLBRaw(id, cb) {
   }
   GLL.load(
     BASE + 'models/' + mm.file,
-    g => cb(g),
+    g => {
+      // garten-tempo (V20u): as in loadModel – nothing drawn through a transmission pass
+      g.scene.traverse(o => {
+        if (o.material) for (const mt of [].concat(o.material)) if (mt.transmission > 0) mt.transmission = 0;
+      });
+      cb(g);
+    },
     undefined,
     () => cb(null)
   );
