@@ -16,6 +16,20 @@ veröffentlicht.
 
 ## Stand
 
+- **11.12.2026, 11:08: V21f „Garten gestalten: Wasser“ ist live – danach Pause auf Falkos Wunsch** (`src`/`live` 42d9d37e7; Straßen-Chat).
+  Falko, 10:44: „die nächste Version live nehmen, die möglich ist, und dann erstmal stoppen und pausieren“. **V21f:** Runder Teich,
+  Langer Teich, Teich in freier Form und Bachlauf (`gbau/gb_bau.js` `gewaesser`/`kette`; `gb_3d.js` `w_bach`, `teichEbene`;
+  `GBKAT.wasser(id)`; die beiden abgesteckten über `T.pflock === 'linie'` in `gg/gg_griff.js`); `docs/features/garten-wasser.md`,
+  Tests `garten_wasser.test.mjs` (6), `garten_wasser.py` (15), Liste `viz3/extra/garten-wasser/tests.txt`. **Damit sind die fünf
+  Schritte aus Falkos Reihenfolge vom 10.12. live** (1 Finden/Greifen/Flüssiger V20u · 2 Bestand richtigstellen V20v, V20w ·
+  3 Anbauten und Umbauen V20x–V20z · 4 Realismus V21a–V21d · 5 Wasser und Zäune V21e, V21f). **Nichts in Arbeit, kein offener
+  Kandidat.** **Wer weitermacht, fragt Falko zuerst nach seinem Eindruck und der Richtung.** Offen und nicht begonnen (angeboten,
+  nicht bestellt): Fenster und Türen der Gebäude von heute versetzen, Durchgang vom angebauten Raum ins Haus; ein Tor, das in eine
+  Zaunlinie einrastet; das Umbau-Material in „Plan & Listen“; „steht nicht (mehr)“, fehlender Baum, Baumgröße, Größen der Gebäude von
+  heute; Dorfbäume mit Jahreszeit; Dach des Bungalows im geplanten Zustand (Frage an Falko gestellt); Quellstein, Stufe, Steg und
+  Pumpe für den Bachlauf. **Merken:** (1) der Berater prüft 120 ms verzögert – Tests warten, bevor sie `GBAU.warnings` lesen;
+  (2) das Gelände des Gartens ist im Modell eben; (3) `wetter` ist rot, unabhängig vom Gartenmodus (`docs/PARALLEL.md`, 11.12. 07:37);
+  (4) der Zweig `feat/garten-vergleich` liegt noch auf GitHub (Löschen war dem Chat nicht erlaubt).
 - **11.12.2026, 10:26: V21c + V21d + V21e „Garten gestalten: Körnung, Zäune und Tore“ sind live** (`src`/`live` 6cabe5acb; Straßen-Chat) –
   Schritt 4 zu Ende und Schritt 5, erster Teil. **V21c:** die Espen des Dorfs sind im Sommer grün (`garden/laub_jahr.js` `dorfEspen`:
   Instanzfarben der 3D-Espen in `RATSCHER.mid`, ferne Karten `RATSCHER.trees` mit dem Bild einer anderen Laubbaumart über `aKind`;
