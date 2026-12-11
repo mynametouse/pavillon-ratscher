@@ -115,6 +115,8 @@ werk/werk.js                # workshop game: end-grain board (WERK)
 werk/werkui.js              # machine windows, workpiece card, workshop book (WUI)
 time/skydata.js             # generated: stars + Milky Way (tools/nightsky/mk_sky.py)
 time/daynight.js            # day and night after the clock: sun, moon, stars, light blending (DN)
+garden/laub_jahr_rein.js    # garten-realismus the leaves of the garden's trees through the year: phases, colours, each kind's days – pure (LAUBREIN)
+garden/laub_jahr.js         # garten-realismus … applied to the garden's own leaf meshes (garden/trees.js) after the game's date; crowns for the apple trees (LAUBJAHR)
 garden/workshop_lamp.js     # workshop LED lights with motion sensor (WLAMP)
 npc/hours.js                # neighbours at home at night
 # feat/nachbarn: neighbour routines below this line

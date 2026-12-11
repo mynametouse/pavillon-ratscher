@@ -1,0 +1,31 @@
+# feat/garten-realismus (V21a): the garden's own trees and hedge bushes wear the season (garden/laub_jahr.js: their leaf meshes get a
+# twin of the leaf cards and the season's colours; crowns of leaves for the old apple trees) – the trees of today in the garden mode,
+# the season switch, the planner's plants (they share the kinds' materials), and the tests that look at the garden's trees
+garten_laub
+garten_richtig
+garten_bestand
+garten_heute
+garten_sonne
+garten_stile
+garten_aufbau
+garten_flott
+garten_tempo
+garten_umbau
+garten_anbau
+gartenbau
+gartenplaner
+garten_rahmen
+garten_listen_jahr
+garten_griff
+garten_griff_gg
+garten_ansicht
+garten_ansicht_gg
+garten
+baeume
+wetter
+hubert_hof
+blickpunkte
+strategie_oben
+v16c
+welt_wald
+zukunft_welt
