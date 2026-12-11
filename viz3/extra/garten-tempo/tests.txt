@@ -19,3 +19,4 @@ v12a
 werkstatt_heute
 strategie
 wissen
+# (Feature-Lauf des Kandidaten V20u, zweiter Durchgang: nur auf diesem Branch)
