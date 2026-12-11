@@ -69,6 +69,12 @@ with lib.browser() as b:
         for _ in range(n):
             E("new Promise(r => requestAnimationFrame(() => r()))")
 
+    def berater():
+        # the adviser checks 120 ms after the last change (gb_modus.js changed → recheck): wait for it before reading its notes
+        time.sleep(0.5)
+        raf(1)
+        return J("GBAU.warnings.map(w => [w.id, w.lvl, w.k, w.text])")
+
     def blick(az, el, dist, x, y, z=0.3):
         E(f"GAME.orbit({az}, {el}, {dist}, [{x}, {y}, {z}])")
         steps(8)
@@ -126,7 +132,7 @@ with lib.browser() as b:
            json.dumps([round(dist(W[i]['enden'][1], W[i + 1]['enden'][0]), 3) for i in range(len(W) - 1)]))
         ck('the lawn is cleared under the half discs beyond a piece’s ends too', all(w['rasen'] is not None and w['bareX'] > 0.2 and abs(w['rasen'] - (w['hx'] + w['bareX'] + 0.05)) < 0.01 for w in W),
            json.dumps([[w['hx'], round(w['bareX'], 3), w['rasen']] for w in W]))
-        tip = J("GBAU.warnings.map(w => [w.id, w.lvl, w.k])")
+        tip = [w[:3] for w in berater()]
         ck('the adviser has a tip for every water: litres for the ponds, pump and steps for every piece of the brook',
            [rund, 'tipp', 'teich'] in tip and [lang, 'tipp', 'teich'] in tip and all([i, 'tipp', 'bachlauf'] in tip for i in lauf), json.dumps(tip)[:300])
         # ---- the same line as a pond in any shape
@@ -165,7 +171,7 @@ with lib.browser() as b:
            len(F) == 2 and all(abs(w['lvl'] - top) < 1e-4 and abs(w['lo'] - (top + 0.05)) < 1e-3 and abs(w['hi'] - w['lo']) < 1e-3 for w in F)
            and min(w['lvl0'] for w in F) < top - 0.3 and max(w['relief'] for w in F) > 0.3,
            json.dumps([[round(w['lvl0'], 3), round(w['lvl'], 3), w['relief']] for w in F]))
-        hang = J("GBAU.warnings.filter(w => w.k === 'teich-hang').map(w => [w.id, w.text])")
+        hang = [[w[0], w[3]] for w in berater() if w[2] == 'teich-hang']
         ck('the adviser says so: „… ein Teich braucht einen ebenen Platz“', any(h[0] in frei2 and 'ebenen Platz' in h[1] and h[1].startswith('Teich in freier Form') for h in hang), json.dumps(hang, ensure_ascii=False)[:300])
         # the highest piece goes: the rest lies at the highest of what is left
         ih = max(range(len(F)), key=lambda i: F[i]['lvl0'])
