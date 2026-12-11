@@ -16,6 +16,18 @@ veröffentlicht.
 
 ## Stand
 
+- **11.12.2026, 02:20: V20u „Garten gestalten: flüssiger und griffiger“ ist live** (`src`/`live` 0145069da; Straßen-Chat). Falko hat am 10.12. per
+  Fragen die Richtung festgelegt (wörtlich und vollständig im Projektdokument `claude/pavillon-gartenplaner.md`, Abschnitt „Richtung seit
+  10.12.“): Schwerpunkt Garten gestalten; erst das Störende, dann Neues; Reihenfolge **1 Finden/Greifen/Flüssiger (V20u, fertig) → 2 Bestand
+  richtigstellen und speichern (große Bäume verschieben, Korrektur als neues „heute“ für alle Geräte, Entwürfe als Datei) → 3 Anbauten und
+  Umbauen (ihm wichtiger als Verschieben) → 4 Realismus-Durchgang → 5 Wasser und Zäune**; jede Version so schnell wie möglich live.
+  V20u: `docs/features/garten-tempo.md` (Messung `viz3/test/garten_tempo.py`, Test `garten_flott`). Zwei markierte Haken in gemeinsamen
+  Dateien (`core/assets.js` transmission = 0, `world/siteplan.js` gemerkte Bühnengröße und `onCam`). **Gelernt:** ein `feat/*`-Push ohne
+  neue Commits (derselbe Stand wie `kern/garten`) startet keinen Feature-Lauf – ein eigener Commit muss dabei sein; Feature-Läufe von
+  V20s/V20t hatten `gartenplaner` und `garten_griff` nicht in der Liste – beide schlugen seit V20s fehl (Programm der Pflanzenbilder,
+  behoben in V20u); der Testrechner des Chats verliert bei `garten_griff` gelegentlich den Browser (Speicher) – dafür GitHub nehmen.
+  Der Vergleichszweig `feat/garten-vergleich` (V20t plus zwei Tests) kann weg. **Offen:** Schritt 2; Start 65 MB (KTX2 live erst nach
+  Falkos Prüfung mit `?tex2=1`); rund 1 100 Zeichenaufrufe je Bild im Plan.
 - **9.12.2026, nachmittags: V20p–V20t „Garten gestalten“ (Falko 09:39: „bis 20R … in hoher Qualität …, ohne viele Hilfsagenten …
   Pflanzen und Darstellungen wirklich realistisch … alles Bestehende in einem bestimmten Modus verschiebbar … auch wenn man neue
   Gartenideen generiert“; Straßen-Chat session_01WqScFDtq8GSy4n7wU7foJx, ohne Hilfs-Agenten).** Nacheinander: **V20p** Varianten
