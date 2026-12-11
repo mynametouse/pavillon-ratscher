@@ -16,6 +16,21 @@ veröffentlicht.
 
 ## Stand
 
+- **11.12.2026, 05:35: V20x + V20y „Garten gestalten: Anbauten“ sind live** (`src`/`live` db37034c5; Straßen-Chat) – Schritt 3 von
+  Falkos Reihenfolge, erster und zweiter Teil. **V20x:** Gruppe „Anbauten“ im Regal „Bauten“ – **Vordach am Haus** und **Veranda am
+  Haus** (`kind: 'offen'`, `anbau`; `gbau/gb_bau.js` `anbau()`): in Reichweite einer Hauswand (Gebäude von heute oder geplantes
+  geschlossenes Haus) rasten sie an (`gbau/gb_anbau_rein.js` `wand()`, `gbau/gb_anbau.js`: `an`, `traufe`, `aufz` werden bei jeder
+  Änderung neu bestimmt – `gb_modus.js` `anbauten()`), das Dach endet unter der am Modell gemessenen Traufe oder sitzt, wo man darunter
+  nicht stehen könnte, auf dem Dach (Bungalow). **V20y:** die Holzterrasse rastet ebenso an (`anWand`); **Raum am Haus** und
+  **Wintergarten am Haus** (`kind: 'haus'`, `anbau: 'raum'`): `haus()` mit `rueck` (Pultdach hoch an der Rückwand, Tür vorn), `raumFit()`
+  passt Höhe und Neigung unter die Traufe (bis 1,95 m vorn) oder baut höher als die Traufe (`ueber`, an der Traufseite mit Kehlrinne);
+  `build()` gibt für diese Typen die gewünschten Optionen zurück und baut mit den angepassten. Doku `docs/features/garten-anbau.md`,
+  Tests `garten_anbau` (Unit 14, Browser 19 Prüfungen), Themenliste `viz3/extra/garten-anbau/tests.txt`. **Gelernt:** der Themenlauf
+  von V20x fiel an `garten_rahmen`, das fest 13 Karten im Regal „Bauten“ zählte – der Test zählt jetzt am Katalog. **Offen:** kein
+  Durchgang vom Raum ins Haus und der zurückgeschnittene Dachüberstand bleibt sichtbar (Gebäude von heute lassen sich nicht schneiden);
+  ein Giebelhaus in seiner Form verlängern; der Anbau wandert nicht mit seinem Haus. **In Arbeit: Schritt 3, dritter Teil „Umbauen“**
+  (V20z im Arbeitsbaum des Straßen-Chats: `gbau/gb_umbau.js`, `gb_umbau_rein.js`, `gg/gg_umbau.js` – Fassade streichen, Dach neu
+  decken; lokal grün, noch nicht veröffentlicht).
 - **11.12.2026, 03:47: V20v + V20w „Garten gestalten: den Bestand richtigstellen“ sind live** (`src`/`live` 0db74df69; Straßen-Chat) –
   Schritt 2 von Falkos Reihenfolge. **V20v:** ein Baum von heute wird im Gartenmodus an seinen echten Platz gezogen; das ändert nicht den
   Entwurf, sondern den Grundstücksplan (`site.heute.baum = [[x0, y0, dx, dy] …]`, benannt nach dem Platz laut `site.js`): gilt in jedem
