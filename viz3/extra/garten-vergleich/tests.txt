@@ -1,0 +1,3 @@
+# comparison only (not for src): do these two fail on V20t (src 588ff103b) as well?
+gartenplaner
+garten_griff
