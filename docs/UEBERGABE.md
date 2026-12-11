@@ -16,6 +16,30 @@ veröffentlicht.
 
 ## Stand
 
+- **11.12.2026, 08:19: V21a + V21b „Garten gestalten: Realismus“ sind live** (`src`/`live` 9b0707aa0; Straßen-Chat) – Schritt 4 von
+  Falkos Reihenfolge, erster und zweiter Teil. **V21a (Pflanzen und Bäume):** die Bäume und Heckensträucher des Gartens
+  (`garden/trees.js`) tragen die Jahreszeit des Spieldatums – `garden/laub_jahr_rein.js` (`LAUBREIN.zustand(doy, art)`: Phase, Anteil
+  der Blätter, Farbfaktoren; Tage je Art) und `garden/laub_jahr.js` (`LAUBJAHR`). **Wichtig für alle, die mit `TREES[art]` zeichnen:**
+  Blattmaterial, Bild und Blattkarten der Arten sind geteilt (Gartenplaner, Dorf, Städte, Grenzland, Zukunft) und bleiben
+  unverändert; gesetzt werden nur die eigenen Laub-Netze des Gartens (in `TREEG`, in den Gruppen der Bauphasen, der Ring jenseits von
+  55 m): Instanzfarbe mal Jahreszeit, und `mesh.geometry` ist dort ein Zwilling der Blattkarten (dieselben Attribute, eigener
+  gemischter Index, eigener Zeichenbereich – kahl = 0). Espe und ein Heckenstrauch (gelber Herbstzweig `aspen_color.png`) sind im
+  Sommer über die Instanzfarbe grün getönt. Die alten Apfelbäume (Modell `island_tree_02`) bekommen eine Laubkrone (ein
+  Instanz-Netz `apple crowns` mit dem Blattmaterial von `TREES.apple`, in `BAUMREG` eingetragen – gefällt und richtiggestellt geht sie
+  mit). Der Tag wird je Spieltag und bei Datumssprüngen gelesen (`DN.e0` + Uhr-Tag – die „Jahreszeit“ des Gartenmodus stellt
+  `DN.e0`). `?nolaubjahr` schaltet ab. **V21b (Boden und Wasser):** der Gartenteich – `w_wasser` ist ein eigenes Material mit dem
+  Shader-Programm des Bachs (`gbau/gb_3d.js` `stillesWasser`: sucht einmal das Material mit dem Schlüssel `brook` in der Szene, klont
+  es, eigene Zeit-Uniform; kein neues Programm), drei flache randlose Scheiben auf einer Höhe (`scheibe`, Bild in Metern `uvm`),
+  Kiesstreifen `w_ufer`, gerundete Feldsteine (`K.ball(…, { knorrig, s, rot })`), alles `w_…` (waagerecht, am Hang auf dem Damm);
+  das Wasser des Badezubers ebenso. Doku `docs/features/garten-realismus.md`, Tests `garten_laub` (Unit 6, Browser 15),
+  `garten_teich` (Unit 4, Browser 11), Themenliste `viz3/extra/garten-realismus/tests.txt`. **Gelernt:** (1) der erste Entwurf von
+  V21a setzte Farbe, Sichtbarkeit und Zeichenbereich am geteilten Blattmaterial und an `K.lg` – das hätte die Pflanzen des
+  Gartenplaners doppelt gefärbt und die Bäume anderer Module ausgedünnt; vor dem Ändern eines `TREES`-Teils immer `grep TREES` über
+  `viz3/src`. (2) `viz3/test/wetter.py` ist rot, unabhängig von V21a/V21b (drei Prüfungen, auch mit `?nolaubjahr`; `docs/PARALLEL.md`,
+  11.12. 07:37) – nicht in der Themenliste. **Offen:** die Bäume des Dorfs (`world/ratscher.js`) haben keine Jahreszeit; Rasen und
+  Wiese bleiben im Winter grün; Teiche in freier Form und Wasserlauf (Schritt 5). **In Arbeit:** V21c (die Espen des Dorfs im Sommer
+  grün – Instanzen von `RATSCHER.mid` getönt, ferne Karten `RATSCHER.trees` mit dem Bild einer anderen Laubbaumart) und V21d (Kies,
+  Mulch, Erde, Sand mit Körnung: `gb_3d.js` `korn`), beide lokal grün im Arbeitsbaum des Straßen-Chats.
 - **11.12.2026, 06:02: V20z „Garten gestalten: Umbauen“ ist live** (`src`/`live` 0d019d957; Straßen-Chat) – Schritt 3 von Falkos
   Reihenfolge, dritter Teil; damit ist Schritt 3 (Anbauten und Umbauen) veröffentlicht. Bungalow, Holzhaus, Waschhaus und Werkstatt
   haben in den Eigenschaften „Umbauen“: Fassade in einer Farbe des Katalogs, Dach mit einer Deckung des Katalogs. Im Entwurf als
