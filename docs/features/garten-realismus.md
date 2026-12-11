@@ -1,4 +1,4 @@
-# Garten gestalten – Realismus: Laub nach der Jahreszeit, Laubkronen für die Apfelbäume (V21a), der Gartenteich (V21b)
+# Garten gestalten – Realismus: Laub nach der Jahreszeit, Laubkronen für die Apfelbäume (V21a), der Gartenteich (V21b), die Espen des Dorfs (V21c), Kies, Mulch, Erde mit Körnung (V21d)
 
 Falko, 10.12.2026 (angeklickt): echter aussehen – **Pflanzen und Bäume**, Gebäude und Material, Boden und Wasser, Licht und Schatten.
 Dies ist Schritt 4 der Reihenfolge im Projektdokument `claude/pavillon-gartenplaner.md`. Befund aus der Durchsicht (1. Juni,
@@ -62,22 +62,59 @@ Laub-Netze des Gartens (`garden/trees.js`: in `TREEG`, in den Gruppen der Baupha
 **Warum Scheiben ohne Rand:** die drei Wasserscheiben überlappen. Als flache Zylinder stand der Rand der einen 1 mm über der anderen
 – eine gestrichelte Linie im Wasser. Jetzt liegen sie auf einer Höhe; das Wasser schreibt keine Tiefe (wie der Bach) und deckt.
 
+## V21c – die Baumreihe hinter dem Garten: die Espen des Dorfs sind im Sommer grün
+
+Ein Viertel der Laubbäume des Dorfs (`world/ratscher.js`, aus den gemessenen Kronen) ist die Espe des Bausatzes – mit dem gelben
+Herbstzweig. Im Juni stand hinter dem Garten eine goldbraune Baumreihe. `LAUBJAHR` richtet das einmal nach dem Laden, ohne
+`world/ratscher.js` zu ändern:
+
+- **Die 3D-Kronen im Umkreis von 100 m** (`RATSCHER.mid`, Blattmaterial der Espe): Instanzfarbe mal der Tönung auf Sommergrün.
+- **Die fernen Karten** (`RATSCHER.trees`, Art je Instanz im Attribut `aKind`): die Espen bekommen das Bild einer der anderen
+  Laubbaumarten des Dorfs (nicht der Kiefer). Eine Karte ist Rinde und Laub in einem Bild – eine Tönung hätte die hellen Stämme blau
+  gemacht.
+
+Die Bäume des Dorfs haben weiter keine Jahreszeit (ihre Karten sind Bilder der Sommerbäume).
+
+## V21d – Material: Kies, Mulch, Erde und Sand haben Körnung
+
+Vorher glatte Farbflächen – ein Kiesplatz las sich wie ein gestrichenes Brett. Jetzt tragen sie ein kleines Bild:
+
+- **Kies** (Sitzplatz, Feuerstelle, Kiesfläche, Splittbett, der Uferstreifen des Teichs mit gröberen Kieseln): runde Steine, jeder
+  in seinem Grau, mit heller Seite und dunklen Fugen. **Rindenmulch** (Staudenbeet, Hecke, Mulchweg): kurze Späne kreuz und quer.
+  **Erde** (Gemüsebeet, Hochbeet, Frühbeet, Töpfe): Krümel und einzelne Schollen. **Sand** (Sandkasten): feines Korn.
+- **Feuerstelle:** der Ring ist aus gerundeten Feldsteinen, jeder anders geformt (vorher dreizehn gleiche glatte Kugeln).
+- 22 Bilder im Regal neu gerechnet (Feuerstelle, Sitzplatz, Beete, Kiesfläche, Hecken, Teich, die sechs fertigen Ecken …).
+
+| Datei | Änderung |
+|---|---|
+| `gbau/gb_3d.js` | `korn(art, farbe, gross)`: das Bild wird einmal im Browser gezeichnet (256 px, ein halber Meter je Wiederholung, nahtlos, eigene Zufallszahlen – immer gleich), in der Farbe, die die Fläche hatte; Material: schlicht mit Bild – das Programm der Schindeldächer, **kein neues Shader-Programm** (im Test gezählt). Schlüssel `kies`, `fl_kies`, `w_ufer`, `mulch`, `erde`, `fl_erde`, `sand` |
+| `gbau/gb_bau.js` | runde Kiesflächen mit Texturkoordinaten in Metern (`uvm`), Feuerring aus Feldsteinen (`knorrig`) |
+
+`erde` war vorher `MAT.soil` (geteilt mit dem Garten von heute); die geplanten Dinge haben jetzt ihr eigenes Material, `MAT.soil` ist
+unverändert.
+
 ## Noch offen
 
-- Die Bäume des Dorfs (`world/ratscher.js`) behalten ihr eines Aussehen – ihre fernen Karten sind Bilder der Sommerbäume; die Espen
-  dort bleiben gelb. Eine Jahreszeit für sie braucht den Atlas neu.
+- Die Bäume des Dorfs (`world/ratscher.js`) haben keine Jahreszeit – im Winter ist der Garten kahl, das Dorf grün. Dafür braucht es
+  den Atlas der fernen Karten je Jahreszeit.
+- Der gelbe Espenzweig steckt weiter im Bausatz: Stadtgrün, Grenzland und die Säulenbäume des Gartenplaners zeichnen damit. Sauber
+  wäre ein grünes Bild für alle (Vorschlag an den Kern-Chat in `docs/PARALLEL.md`).
 - Rasen und Wiese bleiben im Winter grün; Schnee kommt vom Wetter (`wetter/`).
 - Teiche in freier Form und ein Wasserlauf: Schritt 5.
-- Schritt 4 weiter: Gebäude und Material, Licht und Schatten.
+- Gebäude: das Dach des Bungalows ist im geplanten Zustand (`todayLook`, ab Bauphase 1) eine glatte helle Fläche ohne sichtbare
+  Deckung – eine Frage an Falko, was dort geplant ist. Licht und Schatten: Mittag und Abend durchgesehen, kein auffälliger Mangel.
 
 ## Tests
 
 - `viz3/test/unit/garten_laub.test.mjs` (6): Phasen und Tage, Anteil, Farben, grüne Arten, `gruen()`.
-- `viz3/test/garten_laub.py` (15, im Browser): 1. Juni alles voll und grün, die gelben Arten grün getönt, Geteiltes wie gebaut;
+- `viz3/test/garten_laub.py` (17, im Browser; zwei davon V21c: die Espen des Dorfs): 1. Juni alles voll und grün, die gelben Arten grün getönt, Geteiltes wie gebaut;
   Kronen der Apfelbäume am Platz des Baums, mit ihm gefällt und richtiggestellt; „Winter“ kahl (keine Karte gezeichnet), „Herbst“,
   „Frühling“, „Sommer“; 28. Oktober golden, das Laub fällt.
 - V21b: `viz3/test/unit/garten_teich.test.mjs` (4): Scheiben, Kiesstreifen, Damm, alles waagerecht, Feldsteine, Stückliste.
   `viz3/test/garten_teich.py` (11, im Browser): Material und Programm des Wassers, Bild in Metern, glatte Steine, Schatten, Liste; das
   Wasser des Badezubers; am Hang alles waagerecht.
-- Themenliste `viz3/extra/garten-realismus/tests.txt` (31 Tests; `wetter` nicht – drei seiner Prüfungen schlagen am 11.12. mit und
-  ohne das Laub-Modul fehl, siehe `docs/PARALLEL.md`).
+- V21d: `viz3/test/unit/garten_korn.test.mjs` (2), `viz3/test/garten_korn.py` (6, im Browser): Bilder auf allen sechs Flächenarten,
+  Körnung und Farbe, kein neues Shader-Programm, Kiesbett in Metern, Feuerring.
+- Themenliste `viz3/extra/garten-realismus/tests.txt` (30 Tests; `wetter` nicht – drei seiner Prüfungen schlagen am 11.12. mit und
+  ohne das Laub-Modul fehl, siehe `docs/PARALLEL.md`; `zukunft_welt` und `welt_wald` liefen für V21a und V21b zweimal grün und sind
+  seit V21c nicht mehr dabei – sie dauern 50 Minuten und berühren weder die Espen des Dorfs noch die Körnung).

@@ -2040,7 +2040,7 @@ export const GBBAU = (() => {
       D.forEach((d, i) => {
         // (flat discs at one height: where they overlap no rim of one shows in the other; the dam ends just inside the band's edge)
         K.pipe('w_wasser', 'z', [d[0], d[1], 0.05], 0, d[2], { scheibe: true, seg: 30, uvm: 1.2 });
-        K.pipe('w_ufer', 'z', [d[0], d[1], 0.03], 0, d[2] + UFER, { scheibe: true, seg: 30 });
+        K.pipe('w_ufer', 'z', [d[0], d[1], 0.03], 0, d[2] + UFER, { scheibe: true, seg: 30, uvm: 1 });
         K.pipe('w_damm', 'z', [d[0], d[1], -0.575], 1.2, d[2] + UFER - 0.012, { seg: 30 });
         const n = Math.round((2 * Math.PI * d[2]) / 0.27);
         for (let k = 0; k < n; k++) {
@@ -2690,11 +2690,19 @@ export const GBBAU = (() => {
     } else if (T0.id === 'feuerstelle') {
       const R = Math.min(hw, hd);
       K.phase(1, { asche: 2, scheit: 2, glut: 2, stamm: 2, scheitend: 2 }); // garten-aufbau: bed and ring; the rest
-      K.pipe('kies', 'z', [0, 0, 0.02], 0.04, R, { cap: true, seg: 28 });
+      K.pipe('kies', 'z', [0, 0, 0.02], 0.04, R, { cap: true, seg: 28, uvm: 1 });
       K.pipe('asche', 'z', [0, 0, 0.05], 0.04, 0.5, { cap: true, seg: 18 });
       for (let i = 0; i < 13; i++) {
         const a = (i / 13) * Math.PI * 2;
-        K.ball('ofenstein', [Math.cos(a) * 0.62, Math.sin(a) * 0.62, 0.11], 0.15 + ((i * 5) % 3) * 0.015, 0.75);
+        // (garten-realismus, V21d) field stones, each its own rounded shape, a little in and out of the ring
+        K.ball(
+          'ofenstein',
+          [Math.cos(a) * (0.62 + (rnd(i, 51) - 0.5) * 0.05), Math.sin(a) * (0.62 + (rnd(i, 51) - 0.5) * 0.05), 0.1],
+          0.14 + ((i * 5) % 3) * 0.015,
+          0.7 + rnd(i, 52) * 0.15,
+          1,
+          { knorrig: i + 60, s: [1 + rnd(i, 53) * 0.25, 0.85 + rnd(i, 54) * 0.2], rot: a + (rnd(i, 55) - 0.5) }
+        );
       }
       // split logs leaning together, a glow under them
       for (let i = 0; i < 5; i++) {

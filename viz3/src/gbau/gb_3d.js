@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
-import { dimIndoor, grime, markDirty, plain } from '../core/assets.js';
+import { ANISO, dimIndoor, grime, markDirty, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { warmUp } from '../render/render.js';
 import { boardLeaf, COL, DOORS, glassLeaf, hingeDoor, rectCorners, siteUV, WALK } from '../core/geo.js';
@@ -31,7 +31,7 @@ export const GB3D = (() => {
     stahl: () => MAT.galv,
     zink: () => P(0x9aa1a4, { metalness: 0.65, roughness: 0.42, side: THREE.DoubleSide }),
     glas: () => MAT.glass,
-    kies: () => P(0xb3ab9a, { roughness: 1 }),
+    kies: () => korn('kies', 0xb3ab9a),
     dach_schindel: () => SM.shingle,
     dach_pappe: () => MAT.bitumen,
     dach_blech: () => MAT.roofGrey,
@@ -45,7 +45,7 @@ export const GB3D = (() => {
     ofenstein: () => P(0x7b766f, { roughness: 1 }),
     glut: () => P(0x2a1208, { emissive: 0xff6a1a, emissiveIntensity: 1.1 }),
     ton: () => MAT.pot,
-    erde: () => MAT.soil,
+    erde: () => korn('erde', 0x5a4838),
     blatt: () => P(0x4f8a3c, { roughness: 0.9 }),
     blattdunkel: () => P(0x2f5f33, { roughness: 0.85 }),
     blattgrau: () => P(0x8a9a7c, { roughness: 0.9 }),
@@ -72,11 +72,11 @@ export const GB3D = (() => {
     // areas lying on the ground: drawn a little towards the eye, so that the terrain below never flickers through
     rasen1: () => onGround(P(0x5b8a3c, { roughness: 1 })),
     rasen2: () => onGround(P(0x669643, { roughness: 1 })),
-    fl_erde: () => onGround(P(0x5a4838, { roughness: 1 })),
-    fl_kies: () => onGround(P(0x928b7c, { roughness: 1 })),
+    fl_erde: () => onGround(korn('erde', 0x5a4838)),
+    fl_kies: () => onGround(korn('kies', 0x928b7c)),
     kiesel1: () => P(0x6f6a60, { roughness: 1 }),
     kiesel2: () => P(0xcfc9bb, { roughness: 1 }),
-    mulch: () => onGround(P(0x4f3a2a, { roughness: 1 })),
+    mulch: () => onGround(korn('mulch', 0x4f3a2a)),
     stroh: () => onGround(P(0xc9b072, { roughness: 1 })),
     halm: () => P(0x5d8a3e, { roughness: 1 }),
     halmgras: () => P(0xa9b06a, { roughness: 1 }),
@@ -91,12 +91,12 @@ export const GB3D = (() => {
     hecke2: () => P(0x467538, { roughness: 1 }),
     trimw: () => P(0xf1efe8, { roughness: 0.6 }),
     klinker: () => P(0x9a5544, { roughness: 0.9 }),
-    sand: () => P(0xd9c79a, { roughness: 1 }),
+    sand: () => korn('sand', 0xd9c79a),
     // a pond: what lies level with the water ('w_…', see drape)
     w_wasser: () => stillesWasser('teichwasser', 0x24332a, 0.14),
     w_damm: () => P(0x5a4838, { roughness: 1, side: THREE.DoubleSide }),
     // garten-realismus (V21b): the band of pebbles round the water, field stones of three greys, reeds and bulrushes
-    w_ufer: () => P(0x847e70, { roughness: 1 }),
+    w_ufer: () => korn('kies', 0x847e70, 1.9),
     w_stein1: () => P(0x7f796d, { roughness: 0.95 }),
     w_stein2: () => P(0x5d5b53, { roughness: 0.95 }),
     w_stein3: () => P(0x9a927f, { roughness: 0.95 }),
@@ -108,6 +108,131 @@ export const GB3D = (() => {
     pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
     heckekern: () => GBKARTEN.kernMaterial(),
+  };
+  // garten-realismus (V21d): gravel, mulch, soil and sand have grain. Before they were plain colours – a gravel seat or a bed of
+  // bark mulch read as a painted board. A small picture per kind and colour, drawn once in the browser (always the same: its own
+  // random numbers), half a metre wide, repeating; the surfaces' texture coordinates are metres. The material is a plain one
+  // with a picture – the program of the shingle roofs, no new one. gross: the grain's size (1: pebbles 8–16 mm).
+  const KORN = new Map();
+  function kornBild(art, hex, gross) {
+    const key = art + ':' + hex + ':' + gross;
+    if (KORN.has(key)) return KORN.get(key);
+    const N = 256,
+      c = document.createElement('canvas');
+    c.width = c.height = N;
+    const q = c.getContext('2d'),
+      B = new THREE.Color(hex),
+      sr = B.clone().convertLinearToSRGB();
+    let seed = 7919 + art.length * 131 + (hex % 9973);
+    const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    // a tone of the colour: f its brightness, w a touch warmer (+) or cooler (−)
+    const ton = (f, w = 0) =>
+      `rgb(${Math.round(Math.min(255, sr.r * 255 * f * (1 + w)))},${Math.round(Math.min(255, sr.g * 255 * f))},${Math.round(Math.min(255, sr.b * 255 * f * (1 - w)))})`;
+    // drawn again across the edges, so that the picture repeats without a seam
+    const rund = (x, y, r, draw) => {
+      for (const dx of x < r ? [0, N] : x > N - r ? [0, -N] : [0])
+        for (const dy of y < r ? [0, N] : y > N - r ? [0, -N] : [0]) draw(x + dx, y + dy);
+    };
+    if (art === 'kies') {
+      // pebbles: rounded, each its own grey, a light side and the dark gaps between them
+      q.fillStyle = ton(0.6);
+      q.fillRect(0, 0, N, N);
+      const n = Math.round(1150 / (gross * gross));
+      for (let i = 0; i < n; i++) {
+        const x = rnd() * N,
+          y = rnd() * N,
+          a = (2.6 + rnd() * 3.6) * gross,
+          b = a * (0.6 + rnd() * 0.35),
+          w = rnd() * Math.PI,
+          f = 0.9 + rnd() * 0.24,
+          wa = (rnd() - 0.5) * 0.1;
+        rund(x, y, a + 2, (X, Y) => {
+          q.fillStyle = ton(f * 0.78, wa);
+          q.beginPath();
+          q.ellipse(X + 0.7, Y + 0.9, a, b, w, 0, 6.2832);
+          q.fill();
+          q.fillStyle = ton(f, wa);
+          q.beginPath();
+          q.ellipse(X, Y, a * 0.9, b * 0.88, w, 0, 6.2832);
+          q.fill();
+          q.fillStyle = ton(f * 1.08, wa);
+          q.beginPath();
+          q.ellipse(X - a * 0.2, Y - b * 0.25, a * 0.45, b * 0.4, w, 0, 6.2832);
+          q.fill();
+        });
+      }
+    } else if (art === 'mulch') {
+      // bark chips: short splinters lying every way, dark between them
+      q.fillStyle = ton(0.55);
+      q.fillRect(0, 0, N, N);
+      for (let i = 0; i < 1500; i++) {
+        const x = rnd() * N,
+          y = rnd() * N,
+          l = 5 + rnd() * 11,
+          b = 1.6 + rnd() * 2.6,
+          w = rnd() * Math.PI,
+          f = 0.7 + rnd() * 0.75,
+          wa = rnd() * 0.14;
+        rund(x, y, l, (X, Y) => {
+          q.save();
+          q.translate(X, Y);
+          q.rotate(w);
+          q.fillStyle = ton(f * 0.7, wa);
+          q.fillRect(-l / 2 + 0.6, -b / 2 + 0.8, l, b);
+          q.fillStyle = ton(f, wa);
+          q.fillRect(-l / 2, -b / 2, l, b);
+          q.restore();
+        });
+      }
+    } else {
+      // soil: crumbs and a few clods; sand: fine grains
+      const sand = art === 'sand';
+      q.fillStyle = ton(sand ? 0.97 : 0.86);
+      q.fillRect(0, 0, N, N);
+      for (let i = 0; i < (sand ? 5200 : 3400); i++) {
+        const x = rnd() * N,
+          y = rnd() * N,
+          r = sand ? 0.5 + rnd() * 0.8 : 0.7 + rnd() * 2.1,
+          f = sand ? 0.9 + rnd() * 0.2 : 0.68 + rnd() * 0.62,
+          wa = sand ? (rnd() - 0.5) * 0.06 : rnd() * 0.08;
+        rund(x, y, r + 1, (X, Y) => {
+          q.fillStyle = ton(f, wa);
+          q.beginPath();
+          q.arc(X, Y, r, 0, 6.2832);
+          q.fill();
+        });
+      }
+      if (!sand)
+        for (let i = 0; i < 70; i++) {
+          const x = rnd() * N,
+            y = rnd() * N,
+            r = 3 + rnd() * 4,
+            f = 0.8 + rnd() * 0.4;
+          rund(x, y, r + 2, (X, Y) => {
+            q.fillStyle = ton(f * 0.7);
+            q.beginPath();
+            q.arc(X + 0.8, Y + 1, r, 0, 6.2832);
+            q.fill();
+            q.fillStyle = ton(f);
+            q.beginPath();
+            q.arc(X, Y, r * 0.9, 0, 6.2832);
+            q.fill();
+          });
+        }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(2, 2);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = ANISO;
+    t.name = 'korn ' + key;
+    KORN.set(key, t);
+    return t;
+  }
+  const korn = (art, hex, gross = 1) => {
+    const m = plain({ color: 0xffffff, map: kornBild(art, hex, gross), roughness: 1 });
+    m.name = 'korn:' + art;
+    return m;
   };
   // garten-realismus (V21b): still water – a pond's (dark green) or a tub's (clear, dark from the wood below): the sky in it. Drawn
   // with the brook's program (garden/stream.js: its ripples from two samples of one normal map), a material of its own: opaque (a

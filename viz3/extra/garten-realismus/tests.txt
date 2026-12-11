@@ -3,9 +3,13 @@
 # the season switch, the planner's plants (they share the kinds' materials), and the tests that look at the garden's trees
 # (not here: wetter – on 11.12.2026 three of its checks fail with and without the leaf module, `?nolaubjahr`: the lawn's materials
 # handed to the wind 1 instead of 2, one new shader program while the weather changes, hoarfrost at noon 0.34; see docs/PARALLEL.md)
+# (since V21c not here: zukunft_welt, welt_wald – 50 minutes; green twice for V21a and V21b, runs 48725501573 and 48731460100; the
+# village's aspens and the grain textures do not touch them)
+# V21c: the village's aspens green in summer (garten_laub); V21d: gravel, mulch, soil, sand with grain (garten_korn)
 # V21b: the garden pond (gbau/gb_bau.js teich, gbau/gb_3d.js: still dark water with the brook's program, pebbles, field stones)
 garten_laub
 garten_teich
+garten_korn
 garten_bilder
 garten_listen
 garten_ideen_regal
@@ -33,5 +37,3 @@ hubert_hof
 blickpunkte
 strategie_oben
 v16c
-welt_wald
-zukunft_welt
