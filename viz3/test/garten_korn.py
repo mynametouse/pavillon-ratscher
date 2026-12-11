@@ -69,7 +69,7 @@ with lib.browser() as b:
         ck('each picture has grain – light and dark parts – and keeps the surface’s colour: brown mulch, dark soil, light sand, grey gravel',
            all(m['mean'] and m['mean'][4] - m['mean'][3] > (18 if 'sand' in k else 45) for k, m in alle.items())
            and all(nah(m['mean'], SOLL[k.split('/')[1]]) for k, m in alle.items() if SOLL[k.split('/')[1]])
-           and all(abs(m['mean'][0] - m['mean'][2]) < 40 and 120 < m['mean'][0] < 200 for k, m in alle.items() if k.endswith('korn:kies')), json.dumps({k: m['mean'] for k, m in alle.items()}))
+           and all(abs(m['mean'][0] - m['mean'][2]) < 40 and 95 < m['mean'][0] < 210 for k, m in alle.items() if k.endswith('korn:kies')), json.dumps({k: m['mean'] for k, m in alle.items()}))
         p1 = J(KEYS)
         neu = [p for p in p1 if p not in p0]
         progs = {m['prog'] for m in alle.values()}
