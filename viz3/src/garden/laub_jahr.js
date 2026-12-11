@@ -19,10 +19,15 @@
 // found by name) and the crown follow the year as kind 'apple'.
 // The day is read from the clock once a game day and whenever the date jumps (the garden mode's „Jahreszeit“, the clock's months).
 // `?nolaubjahr` keeps the trees as they were built.
-// Not yet: the village's trees (world/ratscher.js – their far cards are pictures of the summer trees) keep their one look.
+// The village's trees (world/ratscher.js – 3D crowns within 100 m, beyond that cards with pictures of the summer trees) keep their one
+// look all year. But a quarter of its broadleaf trees are the kit's aspen and wore the yellow twig: a golden-brown treeline behind
+// the garden in June. Its 3D aspens get the same tint to summer green on their leaves, once; its far aspens are drawn with the
+// pictures of its other broadleaf trees (a card is bark and leaves in one picture – a tint would turn the pale trunks blue) (V21c).
 //   LAUBJAHR.setze(doy?)   apply a day of the year (default: the clock's) → true when something changed
 //   LAUBJAHR.jetzt()       { doy, kronen, arten: { kind: { phase, sichtbar, anteil, gelb, gruen: tinted green } } } (tests)
 //   LAUBJAHR.blatt(kind)   what the kind's leaves wear now: the factor on the colours, cards drawn, the colour that shows (tests)
+//   LAUBJAHR.dorf()        the village's aspens: { nah: 3D crowns tinted, fern: cards given another picture, art: the aspen's number
+//                          among the village's kinds, ersatz: the numbers drawn instead, komp: the tint } (tests)
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { QS, scene } from '../core/head.js';
@@ -51,6 +56,7 @@ export const LAUBJAHR = (() => {
     bereit = false;
   const STAND = {},
     S0 = { kronen: 0 },
+    DORF = { nah: 0, fern: 0, art: null, nadel: null, ersatz: null, komp: null, n: -1 },
     tmp = new THREE.Color();
   const lin = (r, g, b) => tmp.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
   // the mean colour of a leaf picture (linear), as it is and with its yellow leaves turned green (LAUBREIN.gruen)
@@ -273,6 +279,72 @@ export const LAUBJAHR = (() => {
       });
     });
   }
+  // the village's aspens (world/ratscher.js). Its 3D crowns with the aspen's leaf material (RATSCHER.mid): their instance colours
+  // times the tint to summer green. Its far cards (RATSCHER.trees, the kind of each instance in aKind): those of the aspen's kind
+  // get the picture of another broadleaf kind (not the pine's). Each mesh once; looked at again when the village has built more.
+  const DORF_DA = new WeakSet();
+  function dorfEspen() {
+    const R = window.RATSCHER,
+      K = TREES.aspen;
+    if (!R || !K || !K.leaf || !Array.isArray(R.mid) || !Array.isArray(R.trees)) return;
+    const n = R.mid.length + R.trees.length;
+    if (n === DORF.n) return;
+    DORF.n = n;
+    if (!DORF.komp) {
+      const B = gelbesBild(K.leaf) ? bildMittel(K.leaf.map) : null;
+      if (!B) return;
+      DORF.komp = B.roh.map((v, i) => THREE.MathUtils.clamp(B.gruen[i] / Math.max(0.004, v), 0.05, 2.6));
+    }
+    const f = DORF.komp;
+    let neu = false;
+    for (const im of R.mid) {
+      const c = im.isInstancedMesh && im.material === K.leaf ? im.instanceColor : null;
+      if (!c || FARB.has(c)) continue;
+      FARB.add(c);
+      const a = c.array;
+      for (let i = 0; i < a.length; i++) a[i] *= f[i % 3];
+      c.needsUpdate = true;
+      DORF.nah += c.count;
+      neu = true;
+    }
+    // the aspen's and the pine's numbers among the village's kinds: those of a tree whose 3D bark is the kind's (the village's
+    // list: oak, ash, oak, aspen, pine)
+    if (DORF.art == null) {
+      const nr = (Kx, sonst) => {
+        const r =
+          Kx && (R.treeRecs || []).find(t => t.inst && t.inst[0] && t.inst[0][0] && t.inst[0][0].material === Kx.bark);
+        return r ? r.kind : sonst;
+      };
+      DORF.art = nr(K, 3);
+      DORF.nadel = nr(TREES.pine, 4);
+    }
+    for (const im of R.trees) {
+      const k = im.isInstancedMesh && im.geometry ? im.geometry.attributes.aKind : null;
+      if (!k || DORF_DA.has(im)) continue;
+      DORF_DA.add(im);
+      if (!DORF.ersatz) {
+        const da = new Set();
+        for (const q of R.trees) {
+          const kq = q.geometry && q.geometry.attributes.aKind;
+          if (kq) for (let i = 0; i < kq.count; i++) da.add(Math.round(kq.getX(i)));
+        }
+        DORF.ersatz = [...da].filter(v => v !== DORF.art && v !== DORF.nadel).sort((x, y) => x - y);
+      }
+      if (!DORF.ersatz.length) continue;
+      let m = 0;
+      for (let i = 0; i < k.count; i++) {
+        if (Math.round(k.getX(i)) !== DORF.art) continue;
+        k.setX(i, DORF.ersatz[(i * 7 + 3) % DORF.ersatz.length]);
+        m++;
+      }
+      if (m) {
+        k.needsUpdate = true;
+        DORF.fern += m;
+        neu = true;
+      }
+    }
+    if (neu) markDirty();
+  }
   // the game's day: the clock's day and the date's offset (the clock window and the garden mode's „Jahreszeit“ set the date by DN.e0)
   const tagJetzt = () => (Number(DN.e0) || 0) + Math.floor(CLOCK.t / 1440);
   function doyJetzt() {
@@ -406,15 +478,28 @@ export const LAUBJAHR = (() => {
       bereit = true;
       TAG = tagJetzt();
       setze();
+      try {
+        dorfEspen();
+      } catch (e) {
+        console.warn('laub_jahr: the village aspens', e);
+      }
     });
     KERN.tick(() => {
       if (!bereit) return;
+      dorfEspen();
       const t = tagJetzt();
       if (t === TAG) return;
       TAG = t;
       setze();
     }, 'garden/laub_jahr');
   }
-  return { setze, jetzt, blatt };
+  const dorf = () => ({
+    nah: DORF.nah,
+    fern: DORF.fern,
+    art: DORF.art,
+    ersatz: DORF.ersatz ? DORF.ersatz.slice() : null,
+    komp: DORF.komp ? DORF.komp.slice() : null,
+  });
+  return { setze, jetzt, blatt, dorf };
 })();
 window.LAUBJAHR = LAUBJAHR;

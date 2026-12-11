@@ -5,6 +5,7 @@
 #   - each old apple tree has a crown of leaves, standing where the tree stands, and it goes with the tree (felled, put right)
 #   - the garden mode's „Jahreszeit“ sets the leaves: autumn colours, bare in winter (no leaves, no leaf shadows), leafing out in spring
 #   - leafing out and the fall draw a share of the leaf cards
+#   - (V21c) the village's aspens beyond the garden are green in June: 3D crowns tinted, far cards with another broadleaf picture
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9076 --serve garten_laub
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -70,6 +71,19 @@ with lib.browser() as b:
         G0 = {k: A['blatt'][k]['geteilt'] for k in ARTEN}
         heil = lambda X: all(X['blatt'][k]['geteilt'] == G0[k] and G0[k]['sichtbar'] and G0[k]['karten'] for k in ARTEN)
         ck('what a kind shares with the rest of the game (its leaf material, its picture, its leaf cards – the planner’s plants, the village’s trees draw with them) is as built', heil(A), json.dumps(G0))
+        # ---- V21c: the village's aspens (world/ratscher.js) – a quarter of its broadleaf trees wore the yellow twig in June
+        D = J("LAUBJAHR.dorf()")
+        V = J("""(() => { const R = RATSCHER, a = LAUBJAHR.dorf().art; let fern = 0, alle = 0, nah = [], andere = [];
+          for (const im of R.trees) { const k = im.geometry.attributes.aKind; if (!k) continue; for (let i = 0; i < k.count; i++) { alle++; if (Math.round(k.getX(i)) === a) fern++; } }
+          const seen = new Set();
+          for (const im of R.mid) { const c = im.instanceColor; if (!c || seen.has(c) || !im.material.map) continue; const bark = !im.customDepthMaterial && !im.material.alphaTest; if (bark) continue; seen.add(c);
+            let r = 0, g = 0, b = 0; for (let i = 0; i < c.count; i++) { r += c.getX(i); g += c.getY(i); b += c.getZ(i); }
+            (/aspen_color/i.test(im.material.map.image.src || '') ? nah : andere).push([+(r / c.count).toFixed(2), +(g / c.count).toFixed(2), +(b / c.count).toFixed(2)]); }
+          return { fern, alle, nah, andere: andere.slice(0, 4) }; })()""")
+        ck('the village’s far aspens are drawn with the pictures of its other broadleaf trees (a card is bark and leaves in one – no tint): none wears the yellow picture',
+           D['fern'] > 100 and V['fern'] == 0 and V['alle'] > D['fern'] and D['art'] not in D['ersatz'] and len(D['ersatz']) >= 2, json.dumps([D, V['fern'], V['alle']]))
+        ck('the village’s 3D aspens are tinted to summer green on their leaves, its other trees keep their colours',
+           (D['nah'] == 0 or (len(V['nah']) > 0 and all(c[1] > c[0] * 3 for c in V['nah']))) and all(abs(c[0] - c[1]) < 0.02 and abs(c[1] - c[2]) < 0.02 for c in V['andere']), json.dumps([D['nah'], V['nah'], V['andere']]))
         # ---- the old apple trees: a crown of leaves over the model's boughs
         Ap = J("LB.aepfel()")
         ck('every old apple tree has a crown of leaves where its trunk stands, a few metres high',
