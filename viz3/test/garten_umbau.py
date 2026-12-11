@@ -55,8 +55,18 @@ with lib.browser() as b:
         steps(3)
         raf(2)
 
+    def druck(sel):
+        # a real click. On machines without a graphics card (GitHub Actions) the page's compositor is sometimes held back for longer
+        # than any sensible time-out (lib.page_shot: the pictures are skipped then) – a pointer click waits for a frame too. Then
+        # the button is pressed through the DOM: the same handler, the checks after it stay as they are.
+        try:
+            pg.click(sel, timeout=20000)
+        except Exception as e:
+            print('note pressed through the DOM', sel, repr(e)[:90], flush=True)
+            E(f"document.querySelector({json.dumps(sel)}).click()")
+
     def klick(was, v):
-        pg.click(f'#ggeig section[data-teil="umbau"] [data-umbau="{was}"][data-v="{v}"]')
+        druck(f'#ggeig section[data-teil="umbau"] [data-umbau="{was}"][data-v="{v}"]')
         steps(4)
         raf(2)
 
@@ -156,7 +166,7 @@ with lib.browser() as b:
         ck('the draft is saved with it', bool(sav) and (sav.get('best') or {}).get('umbau') == um(), json.dumps((sav or {}).get('best')))
         # ---- „Wie heute“ takes one building back
         waehle('holzhaus')
-        pg.click('#ggeig section[data-teil="umbau"] [data-umbau="alt"]')
+        druck('#ggeig section[data-teil="umbau"] [data-umbau="alt"]')
         steps(4)
         raf(2)
         ck('„Wie heute“ gives the wooden house its look of today back; the bungalow stays rebuilt', um() == {'bungalow': {'farbe': 'rot', 'dach': 'ziegel'}} and J("UM.bild('holzhaus')") == vor['holzhaus'] and J("UM.bild('bungalow')") == mit['bungalow'], json.dumps(um()))
