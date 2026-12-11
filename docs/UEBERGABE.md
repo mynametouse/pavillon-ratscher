@@ -16,6 +16,20 @@ veröffentlicht.
 
 ## Stand
 
+- **11.12.2026, 10:26: V21c + V21d + V21e „Garten gestalten: Körnung, Zäune und Tore“ sind live** (`src`/`live` 6cabe5acb; Straßen-Chat) –
+  Schritt 4 zu Ende und Schritt 5, erster Teil. **V21c:** die Espen des Dorfs sind im Sommer grün (`garden/laub_jahr.js` `dorfEspen`:
+  Instanzfarben der 3D-Espen in `RATSCHER.mid`, ferne Karten `RATSCHER.trees` mit dem Bild einer anderen Laubbaumart über `aKind`;
+  `world/ratscher.js` unverändert). **V21d:** Kies, Mulch, Erde, Sand mit Körnung (`gbau/gb_3d.js` `korn`/`kornBild`, im Browser
+  gezeichnete Bilder, kein neues Programm; `erde` ist jetzt ein eigenes Material des Gartenmodus). **V21e:** sechs Zäune und zwei Tore
+  (`gb_bau.js` `zaunNeu`, `gb_3d.js` `draht`/`torLeaf`; Torflügel sind Türen; `docs/features/garten-zaeune.md`). Tests: `garten_laub`
+  (17), `garten_korn` (6), `garten_zaeune` (12), Themenlisten `viz3/extra/garten-realismus/tests.txt` und `garten-zaeune/tests.txt`.
+  **Für die nächste Sitzung:** (1) `garten_umbau.py` drückt seine Knöpfe über das DOM, wenn GitHubs Rechner den Seitenaufbau anhält
+  (zwei rote Runden am selben Klick nach einem zurückgehaltenen Seitenbild; `docs/PARALLEL.md`, 11.12. 10:26). (2) Das Gelände des
+  Gartens ist im Modell eben (`KERN.ground` = 0, nur der Graben des Bachs schneidet ein). (3) `GBAU.add` rundet Orte auf 10 cm –
+  abgesteckte Stücke (Zäune, Wasser) können an den Enden bis 14 cm versetzt sein. **In Arbeit: V21f Wasser** – Runder Teich, Langer
+  Teich, Teich in freier Form und Bachlauf (abgesteckt), lokal grün im Arbeitsbaum des Straßen-Chats (`docs/features/garten-wasser.md`).
+  **Offen:** Dorfbäume ohne Jahreszeit; Dach des Bungalows im geplanten Zustand glatt (Frage an Falko); ein Tor rastet nicht in eine
+  Zaunlinie ein; `wetter` rot.
 - **11.12.2026, 08:19: V21a + V21b „Garten gestalten: Realismus“ sind live** (`src`/`live` 9b0707aa0; Straßen-Chat) – Schritt 4 von
   Falkos Reihenfolge, erster und zweiter Teil. **V21a (Pflanzen und Bäume):** die Bäume und Heckensträucher des Gartens
   (`garden/trees.js`) tragen die Jahreszeit des Spieldatums – `garden/laub_jahr_rein.js` (`LAUBREIN.zustand(doy, art)`: Phase, Anteil
