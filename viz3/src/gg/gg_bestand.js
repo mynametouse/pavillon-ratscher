@@ -31,6 +31,11 @@
 // (SITEPLAN.sichere) and for the other devices when the plan is published („Teilen“). One step of „Rückgängig“ each; „Zurück zum
 // Grundstand“ puts it where the site has it. In the plan a thin line leads from there to where it stands.
 //   GGBEST.richte(idx, { dx, dy } | null)   put a tree right (null: as the site has it) → true when it changed
+// garten-richtig (V20w): a building or small thing of today that the draft moved or turned can be taken over as today – „Als Heute
+// übernehmen“: it really stands like that. The plan of the site takes the change (a building's base, a small thing's: site.heute.ding),
+// the draft lets go of it – one step of „Rückgängig“ –, and every draft and the game have it there. „Zurück zum Grundstand“ takes a
+// small thing's base back.
+//   GGBEST.uebernehme(key) → true      GGBEST.grundZurueck(key) → true
 import * as THREE from 'three';
 import { cam } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -192,6 +197,44 @@ export const GGBEST = (() => {
     if (GGr) GGr.neu();
     if (P.mode === 'top' && SITEPLAN.S.on) SITEPLAN.drawOverlay();
     return true;
+  }
+  // ---------------- garten-richtig (V20w): what the draft changed of a building or small thing, taken over as today ----------------
+  const r2 = v => Math.round(v * 100) / 100;
+  // the plan of the site changed and kept as one step of „Rückgängig“; dazu: what else belongs to the step (changes of the draft)
+  function planSchritt(name, neu, dazu) {
+    const alt = SITEPLAN.siteState(),
+      tu = () => {
+        GGr.verlauf.schritt({ name, zurueck: () => SITEPLAN.applySite(alt), vor: () => SITEPLAN.applySite(neu) });
+        SITEPLAN.applySite(neu);
+        if (dazu) dazu();
+      };
+    if (!GGr || !GGr.verlauf || JSON.stringify(alt) === JSON.stringify(neu)) return false;
+    GGr.verlauf.gruppe(name, tu);
+    S.n++;
+    GGr.neu();
+    if (P.mode === 'top' && SITEPLAN.S.on) SITEPLAN.drawOverlay();
+    return true;
+  }
+  function uebernehme(k) {
+    const c = GBBEST.aend(k);
+    if (!c || c.weg || !(c.dx || c.dy || c.da) || istBaum(k) || !gibt(k) || GBBEST.fest(k)) return false;
+    const neu = SITEPLAN.siteState(),
+      g = GBBEST.basis(k),
+      ziel = { dx: r2(g.dx + c.dx), dy: r2(g.dy + c.dy), da: r2(g.da + c.da) };
+    if (istDing(k)) {
+      neu.heute = neu.heute || {};
+      neu.heute.ding = Object.assign({}, neu.heute.ding, { [k.slice(2)]: ziel });
+    } else neu.bld = Object.assign({}, neu.bld, { [k]: ziel });
+    return planSchritt(GBBEST.name(k) + ' als Heute übernommen', neu, () => GBAU.bestand(k, null));
+  }
+  // a small thing of today back where the site has it (a building's base is moved in the Draufsicht or here by „Als Heute übernehmen“)
+  function grundZurueck(k) {
+    if (!istDing(k) || !gibt(k)) return false;
+    const neu = SITEPLAN.siteState();
+    if (!neu.heute || !neu.heute.ding || !neu.heute.ding[k.slice(2)]) return false;
+    neu.heute = Object.assign({}, neu.heute, { ding: Object.assign({}, neu.heute.ding) });
+    delete neu.heute.ding[k.slice(2)];
+    return planSchritt(GBBEST.name(k) + ' zurück zum Grundstand', neu);
   }
   function setze(k, c) {
     if (istBaum(k)) return richte(+k.slice(2), c);
@@ -536,7 +579,7 @@ export const GGBEST = (() => {
       }
     }
     if (c && (c.dx || c.dy || c.da)) h += kn('data-gbest="zur"', 'undo', 'Zurück', 'An seinen Platz von heute');
-    h += '</div>';
+    h += '</div>' + heuteHtml(k, c, weg);
     if (S.ersetzen === k && !weg) {
       const U = umriss(k);
       h += `<div class="gg-best-ers"><p class="gg-note"><span>Statt ${esc(GBBEST.name(k))} (${U ? de(U.w) + ' × ' + de(U.d) + ' m' : ''}) – in seiner Größe, so weit der Typ es zulässt:</span></p><div class="gg-best-liste">`;
@@ -550,6 +593,20 @@ export const GGBEST = (() => {
     }
     return h;
   }
+  // garten-richtig (V20w): under the buttons of a building or small thing – what the draft moved can be taken over as today; a
+  // small thing put right says so and can go back
+  function heuteHtml(k, c, weg) {
+    if (!GGr || weg || GBBEST.fest(k)) return '';
+    const { ic } = GGr,
+      g = istDing(k) ? GBBEST.basis(k) : null,
+      richtig = !!g && !!(g.dx || g.dy || g.da);
+    let h = '';
+    if (c && (c.dx || c.dy || c.da))
+      h += `<p class="gg-fein">Steht ${istDing(k) ? 'es' : 'das Gebäude'} in echt schon so? <button type="button" class="gg-btn sm" data-gbest="heute" title="Gilt dann überall – in jedem Entwurf und im Spiel – und bleibt auf diesem Gerät gespeichert">${ic('check', 13)}Als Heute übernehmen</button></p>`;
+    if (richtig)
+      h += `<p class="gg-fein">Richtiggestellt: ${de(Math.hypot(g.dx, g.dy))} m${g.da ? ', ' + de(Math.abs(g.da), 0) + '° gedreht' : ''} gegenüber dem Grundstand. <button type="button" class="gg-btn sm" data-gbest="grund0" title="An den Platz, den das Modell von sich aus hat">Zurück zum Grundstand</button></p>`;
+    return h;
+  }
   function klick(t, s) {
     aktion(s && s.id, t);
   }
@@ -561,6 +618,17 @@ export const GGBEST = (() => {
     const a = b.dataset.gbest;
     // garten-richtig (V20v): „Teilen“ of the plan of the site – what was put right goes to the other devices with the published plan
     if (a === 'teilen') return void (SITEPLAN.teilen && SITEPLAN.teilen());
+    // (V20w)
+    if (a === 'heute')
+      return void (
+        uebernehme(k) &&
+        toast(
+          GBBEST.name(k) +
+            ': als Heute übernommen – gilt jetzt in jedem Entwurf und im Spiel. Für andere Geräte: Menü → Teilen.',
+          4200
+        )
+      );
+    if (a === 'grund0') return void grundZurueck(k);
     if (a === 'zieh') bewegen(S.an === k ? null : k);
     else if (a === 'l') drehe(k, 15);
     else if (a === 'r') drehe(k, -15);
@@ -670,7 +738,7 @@ export const GGBEST = (() => {
       h += kn('data-gbest="weg"', 'trash', 'Entfernen', 'In diesem Entwurf entfernen');
     }
     if (c && (c.dx || c.dy || c.da)) h += kn('data-gbest="zur"', 'undo', 'Zurück', 'An seinen Platz von heute');
-    return h + '</div>';
+    return h + '</div>' + heuteHtml(k, c, d.weg);
   }
   // Entf / Rücktaste on what stands today (gg/gg_rahmen.js): a building taken away, a small thing removed, a tree felled – as the buttons
   function entferne(art, id) {
@@ -761,6 +829,8 @@ export const GGBEST = (() => {
     },
     bewegen,
     richte,
+    uebernehme,
+    grundZurueck,
     schiebe,
     drehe,
     abreissen,

@@ -239,6 +239,72 @@ with lib.browser() as b:
            a1['g'] == {'dx': 2, 'dy': 1} and a2['b']['g'] == {'dx': -1.5, 'dy': 0.5} and nah(a2['i']['x'] - i0['x'], -1.5, 0.02) and a2['l'] == [[b1['xs'], b1['ys'], -1.5, 0.5]]
            and a3['b']['g'] is None and nah(a3['i']['x'], i0['x'], 0.011) and a3['l'] is None,
            json.dumps([a1, a2, a3]))
+        # ---- (V20w) a small thing and a building of today moved in the draft are taken over as today
+        E("GG.entwurf.zeige('A')")
+        steps(6)
+        DG = "(() => { const d = GBBEST.dinge().find(q => q.key === 'h:bank'); let l = null; try { l = (JSON.parse(localStorage.getItem('pav-site') || 'null').heute || {}).ding || null; } catch (e) {} return { c: d.r.c, az: d.r.az, aend: GBBEST.aend('h:bank'), basis: GBBEST.basis('h:bank'), lager: l, best: GBAU.state.best['h:bank'] || null }; })()"
+        k0 = J(DG)
+        E("GBAU.bestand('h:bank', { dx: 1.5, dy: -0.5, da: 30 })")
+        E("GG.waehle('heute', 'bank')")
+        steps(3)
+        raf(2)
+        k1 = J(DG)
+        kn = E("""!!document.querySelector('#ggeig [data-gbest="heute"]')""")
+        pg.click('#ggeig [data-gbest="heute"]')
+        steps(4)
+        raf(2)
+        k2 = J(DG)
+        ziel = {'dx': 1.5, 'dy': -0.5, 'da': 30}
+        ck('the white bench moved and turned in the draft, „Als Heute übernehmen“: it stands where it stood, but the plan of the site has the change and the draft has let go of it; kept in this browser',
+           kn and k1['aend'] and k1['c'] != k0['c'] and k2['aend'] is None and k2['best'] is None and k2['basis'] == ziel
+           and nah(k2['c'][0], k1['c'][0], 0.011) and nah(k2['c'][1], k1['c'][1], 0.011) and k2['az'] == k1['az'] and k2['lager'] == {'bank': ziel},
+           json.dumps([k0, k1, k2]))
+        pg.keyboard.press('Control+z')
+        steps(4)
+        k4 = J(DG)
+        pg.keyboard.press('Control+y')
+        steps(4)
+        k5 = J(DG)
+        E("GG.entwurf.zeige('B')")
+        steps(6)
+        k3 = J(DG)
+        E("GG.entwurf.zeige('A')")
+        steps(6)
+        ck('draft B shows the bench where it was taken over as today', nah(k3['c'][0], k1['c'][0], 0.011) and nah(k3['c'][1], k1['c'][1], 0.011) and k3['az'] == k1['az'] and k3['aend'] is None, json.dumps(k3))
+        ck('one „Rückgängig“ takes both back – the draft has its change again, the plan of the site is as before, the bench has not moved; „Wiederholen“ takes it over again',
+           k4['aend'] == {'dx': 1.5, 'dy': -0.5, 'da': 30, 'weg': False} and k4['basis'] == {'dx': 0, 'dy': 0, 'da': 0} and k4['lager'] is None and nah(k4['c'][0], k1['c'][0], 0.011)
+           and k5['aend'] is None and k5['basis'] == ziel and nah(k5['c'][0], k1['c'][0], 0.011), json.dumps([k4, k5]))
+        E("GG.waehle('heute', 'bank')")
+        steps(2)
+        raf(2)
+        txt = E("document.querySelector('#ggeig').textContent")
+        pg.click('#ggeig [data-gbest="grund0"]')
+        steps(4)
+        k6 = J(DG)
+        ck('the bench put right says so; „Zurück zum Grundstand“ puts it where the model has it', 'Richtiggestellt' in txt and k6['basis'] == {'dx': 0, 'dy': 0, 'da': 0} and nah(k6['c'][0], k0['c'][0], 0.011) and k6['lager'] is None, json.dumps(k6))
+        pg.keyboard.press('Control+z')
+        steps(4)
+        k7 = J(DG)
+        BG = "({ dx: BUILD.greenhouse.dx, dy: BUILD.greenhouse.dy, da: BUILD.greenhouse.da, aend: GBBEST.aend('greenhouse'), plan: SITEPLAN.siteState().bld.greenhouse || null, basis: GBBEST.basis('greenhouse') })"
+        g0 = J(BG)
+        E("GBAU.bestand('greenhouse', { dx: 1, dy: 0.5 })")
+        E("GG.waehle('bestand', 'greenhouse')")
+        steps(3)
+        raf(2)
+        g1 = J(BG)
+        pg.click('#ggeig [data-gbest="heute"]')
+        steps(4)
+        raf(2)
+        g2 = J(BG)
+        pg.keyboard.press('Control+z')
+        steps(4)
+        g3 = J(BG)
+        ck('the greenhouse moved in the draft, „Als Heute übernehmen“: the plan of the site has it there, the draft has no change, it has not moved; „Rückgängig“ gives the draft its change back',
+           g1['aend'] and nah(g1['dx'] - g0['dx'], 1, 0.011) and g2['aend'] is None and g2['plan'] and nah(g2['plan']['dx'] - g0['basis']['dx'], 1, 0.011) and nah(g2['plan']['dy'] - g0['basis']['dy'], 0.5, 0.011)
+           and nah(g2['dx'], g1['dx'], 0.011) and nah(g2['dy'], g1['dy'], 0.011) and g3['aend'] == {'dx': 1, 'dy': 0.5, 'da': 0, 'weg': False} and nah(g3['dx'], g1['dx'], 0.011) and g3['plan'] == g0['plan'],
+           json.dumps([g0, g1, g2, g3]))
+        E("GBAU.bestand('greenhouse', null)")
+        steps(3)
         # ---- a draft as a file: a planned thing and a small thing of today taken away – saved, loaded into a free draft; a copy keeps the change of today
         E("GG.entwurf.zeige('A')")
         steps(6)
@@ -311,14 +377,17 @@ with lib.browser() as b:
         lib.page_shot(pg, OUT, 'c_datei')
         # ---- loaded anew: the tree stands right from the start – in the game too –, and what is painted round its trunk
         soll = J(f"RI.baum({i})")
+        bank = J("GBBEST.basis('h:bank')")
         lib.boot(pg, port, '')
         E(HELP)
         steps(6)
-        n1 = J(f"({{ b: RI.baum({i}), i: RI.inst({i}), c: RI.col({i}), start: [...HEUTEFIX.START], ort: HEUTEFIX.orte()[{i}].slice(0, 2), orig: HEUTEFIX.ORIG[{i}], modus: !!(window.GG && GG.on) }})")
-        ck('the page loaded anew, outside the garden mode: the tree stands where it was put right – instances, trunk, the site’s list –, and the worn disc, the litter and the tufts were laid there',
+        n1 = J(f"""({{ b: RI.baum({i}), i: RI.inst({i}), c: RI.col({i}), start: [...HEUTEFIX.START], ort: HEUTEFIX.orte()[{i}].slice(0, 2), orig: HEUTEFIX.ORIG[{i}], modus: !!(window.GG && GG.on),
+          bank: GBBEST.basis('h:bank'), bankc: GBBEST.dinge().find(q => q.key === 'h:bank').r.c }})""")
+        ck('the page loaded anew, outside the garden mode: the tree stands where it was put right – instances, trunk, the site’s list –, the worn disc, the litter and the tufts were laid there; the bench stands where it was taken over as today',
            not n1['modus'] and n1['b']['g'] == soll['g'] == {'dx': 2, 'dy': 1} and nah(n1['i']['x'] - i0['x'], 2, 0.02) and nah(n1['i']['y'] - i0['y'], 1, 0.02) and nah(n1['c']['x'] - c0['x'], 2, 0.02)
-           and n1['start'] == [[i, [2, 1]]] and nah(n1['ort'][0], n1['orig'][0] + 2, 0.011) and nah(n1['ort'][1], n1['orig'][1] + 1, 0.011) and n1['b']['liste'] == n1['ort'],
-           json.dumps(n1))
+           and n1['start'] == [[i, [2, 1]]] and nah(n1['ort'][0], n1['orig'][0] + 2, 0.011) and nah(n1['ort'][1], n1['orig'][1] + 1, 0.011) and n1['b']['liste'] == n1['ort']
+           and bank == {'dx': 1.5, 'dy': -0.5, 'da': 30} and n1['bank'] == bank and nah(n1['bankc'][0], k7['c'][0], 0.011) and nah(n1['bankc'][1], k7['c'][1], 0.011) and nah(k7['c'][0], k1['c'][0], 0.011),
+           json.dumps([n1, bank, k7, k1]))
         E("localStorage.removeItem('pav-site'); localStorage.removeItem('pav-gbau-v1')")
     except Exception as ex:
         ck('the test ran to its end', False, repr(ex)[:300])

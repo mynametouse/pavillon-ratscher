@@ -1,4 +1,4 @@
-# Garten gestalten – Bäume richtigstellen, Entwürfe als Datei (V20v)
+# Garten gestalten – den Bestand richtigstellen, Entwürfe als Datei (V20v, V20w)
 
 Falko, 10.12.2026: „Was auch blöd war, dass die bestehenden Bäume, die schon da sind, also die großen Bäume, nicht verschoben werden
 können. Denn die stehen ja teilweise nicht an der echten Position, aber könnte ich mit ein paar Klicks an die richtige schieben und
@@ -30,6 +30,24 @@ dauerhaft, auch auf anderen Geräten). Dies ist Schritt 2 der Reihenfolge im Pro
 - **Behoben:** Im Vogelblick ließ sich ein Baum aus mehr als etwa 30 m nicht anklicken (gesucht wurde nur in der nahen Stufe seiner
   Rinde, die dann nicht gezeichnet wird); jetzt zählt, was von ihm zu sehen ist – auch die Krone.
 
+## V20w – Gebäude und Kleines „Als Heute übernehmen“
+
+Ein Gebäude oder ein kleines Ding von heute lässt sich im Entwurf verschieben und drehen – das ist ein Plan. Steht es in echt schon so
+(die Bank steht woanders, das Gewächshaus einen Meter weiter), übernimmt man die Lage:
+
+- **„Als Heute übernehmen“** steht in den Eigenschaften unter den Knöpfen, sobald der Entwurf das Gewählte verschoben oder gedreht hat.
+  Der Grundstücksplan nimmt die Änderung, der Entwurf lässt sie los; das Ding bleibt stehen, wo es steht, und steht jetzt in jedem
+  Entwurf, bei „Vorher“ und im Spiel so. Ein Schritt von „Rückgängig“ nimmt beides zurück (der Entwurf hat seine Änderung wieder).
+- Ein kleines Ding, das richtiggestellt ist, sagt es („Richtiggestellt: 1,6 m, 30° gedreht gegenüber dem Grundstand“) und hat
+  **„Zurück zum Grundstand“**. Gebäude verschiebt man im Grundstand weiter auch in der Draufsicht.
+- Andere Entwürfe, die dasselbe Ding verschoben haben, behalten ihren Abstand zum (jetzt richtigen) Platz.
+- Gespeichert in diesem Browser mit dem Grundstücksplan; für andere Geräte wie bei den Bäumen über „Teilen“.
+
+Technik: `gbau/gb_bestand.js` hält für kleine Dinge eine Grundlage unter der Änderung des Entwurfs (`GRUNDH`, angewandt wird die Summe –
+beide drehen um den Drehpunkt des Dings; `GBBEST.grundDing(obj)`, `grundDingState()`, `basis('h:…')`), `world/siteplan.js` trägt sie als
+`site.heute.ding = { schluessel: { dx, dy, da } }`; die Grundlage der Gebäude ist die des Grundstücksplans (`site.bld`).
+`gg/gg_bestand.js`: `uebernehme(key)`, `grundZurueck(key)`, beide als ein Schritt über `GG.verlauf.gruppe`.
+
 ## Technik
 
 | Datei | Änderung |
@@ -55,16 +73,17 @@ gleich was richtiggestellt ist, und die Nummern (auf die sich „gefällt“ in 
 
 ## Tests
 
-- `viz3/test/garten_richtig.py` (20 Prüfungen, echte Maus und Tasten, Download und Dateiauswahl): Tipp im Plan wählt, Ziehen stellt
+- `viz3/test/garten_richtig.py` (25 Prüfungen seit V20w, echte Maus und Tasten, Download und Dateiauswahl): Tipp im Plan wählt, Ziehen stellt
   richtig (Instanzen, Stamm, Liste, Grundstück der Berater, gespeicherter Plan; Entwurf unberührt); Pfeiltasten als ein Schritt;
   Rückgängig; Vogelblick am Fuß und am Stamm; Hüllkugeln bei 24 m; gefällt und wieder stehend; Entwurf B und „Vorher“; „Teilen …“ über
   dem Arbeitsplatz; veröffentlichte Pläne mit und ohne `hv`; Datei sichern, laden, alle, Kaputtes; Kopie mit Bestand; nach dem Neuladen
-  außerhalb des Gartenmodus.
+  außerhalb des Gartenmodus. V20w: die weiße Bank und das Gewächshaus als Heute übernommen, Rückgängig und Wiederholen, Entwurf B,
+  „Zurück zum Grundstand“, nach dem Neuladen.
 - Themenliste `viz3/extra/garten-richtig/tests.txt` (23 Tests).
 
 ## Offen
 
-- Gebäude und kleine Dinge von heute lassen sich im Entwurf verschieben, aber noch nicht „als Heute übernehmen“ (nächste Version).
+- Ein Ding von heute, das es in echt nicht mehr gibt, lässt sich nur im Entwurf entfernen – noch nicht „als Heute“.
 - Einen Baum, den es in echt nicht gibt, als „steht nicht“ markieren; einen fehlenden ergänzen; Höhe und Krone anpassen.
 - Die Scheibe am Boden folgt erst nach dem Neuladen.
 - Die Nachbarbäume rings um den Garten lassen sich im Vogelblick wählen und ebenso richtigstellen; im Plan wählt der Tipp nur die

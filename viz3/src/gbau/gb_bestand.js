@@ -50,10 +50,17 @@
 // (name, rechtecke, weg); a draft holds no such key.
 //   GBBEST.baum(idx)                  … x, y: where it stands; xs, ys: where the site has it; richtig: put right
 //   GBBEST.baumKey                    felled trees and trees put right as a text (gplan/gplan.js: its picture of the site)
+// garten-richtig (V20w): a small thing of today put right the same way – where it really stands and how it is turned, for every
+// draft and the game: a base { dx, dy, da } under the draft's change (both together are what is applied; both turn about the thing's
+// turning point, so they add up). Kept with the plan of the site (site.heute.ding = { key: { dx, dy, da } }). The buildings' base is
+// the plan of the site's own (BUILD's dx, dy, da).
+//   GBBEST.grundDing(obj)             the small things put right, all of them → true when something moved
+//   GBBEST.grundDingState()           the object to store         GBBEST.basis('h:…')   one thing's base
 // Events: gbbest:geaendert { keys } after a change was applied.
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
-import { markDirty } from '../core/assets.js';
+import { markDirty, whenLoaded } from '../core/assets.js';
+import { SAVE } from '../core/save.js';
 import { BUILD, bldRects, bldSet, COL, DOORS, inRect, WALK } from '../core/geo.js';
 import { rebuildGrids } from '../game/walkable.js';
 export const GBBEST = (() => {
@@ -82,6 +89,8 @@ export const GBBEST = (() => {
   const NIE = 1e9;
   const BASE = {}, // key → the plan of the site's { dx, dy, da }, taken when a draft first changed it
     AKT = {}, // key → the change applied now
+    GRUNDH = {}, // garten-richtig (V20w): 'h:' + key → { dx, dy, da } a small thing of today put right
+    EFF = {}, // 'h:' + key → what is applied to it: put right and the draft's change together
     ALT = new Map(); // what a removal changed → the value before (colliders, floors, doors)
   const S = { n: 0, ms: 0, offen: false };
   let LAST = {}, // the changes last asked for (world/siteplan.js lays them on again after loading its plan: zurueck)
@@ -100,9 +109,18 @@ export const GBBEST = (() => {
     if (k && hDing(k) && hDing(k).fest) return o.weg ? { dx: 0, dy: 0, da: 0, weg: true } : null;
     return o.dx || o.dy || o.da || o.weg ? o : null;
   }
+  // garten-richtig (V20w): a small thing's base and the draft's change together
+  const plus = (g, c) =>
+    !g
+      ? c
+      : !c
+        ? { dx: g.dx, dy: g.dy, da: g.da, weg: false }
+        : { dx: r2(g.dx + c.dx), dy: r2(g.dy + c.dy), da: winkel(g.da + c.da), weg: c.weg };
   const gleich = (a, b) =>
     (!a && !b) || (!!a && !!b && a.dx === b.dx && a.dy === b.dy && a.da === b.da && a.weg === b.weg);
   const basis = k => {
+    // garten-richtig (V20w): a small thing of today – where it was put right
+    if (hDing(k)) return Object.assign({ dx: 0, dy: 0, da: 0 }, GRUNDH[k] || {});
     const B = BUILD[k];
     if (!B) return { dx: 0, dy: 0, da: 0 };
     return AKT[k] && BASE[k] ? Object.assign({}, BASE[k]) : { dx: B.dx, dy: B.dy, da: B.da };
@@ -272,17 +290,17 @@ export const GBBEST = (() => {
   // the slab terrace keeps the grass out where it lies now (its place of today: bewuchs/bw_karte.js)
   function terrasseGras() {
     const H = hDing('h:terrasse'),
-      c = AKT['h:terrasse'];
+      c = EFF['h:terrasse'];
     if (!H || !window.GRASS || !GRASS.bare) return;
     const r = c && !c.weg ? dingRecht(H, c) : null;
     GRASS.bare('heute:terrasse', r ? Object.assign({}, r, { hx: r.hx + 0.2, hy: r.hy + 0.2 }) : null);
   }
-  const terrasseVerlegt = () => !!AKT['h:terrasse'];
+  const terrasseVerlegt = () => !!EFF['h:terrasse'];
   function dinge() {
     return HKEYS().map(k => {
       const H = hDing(k),
         c = AKT[k] || null;
-      return { key: k, name: H.name, art: H.art, fest: H.fest, weg: !!(c && c.weg), r: dingRecht(H, c) };
+      return { key: k, name: H.name, art: H.art, fest: H.fest, weg: !!(c && c.weg), r: dingRecht(H, EFF[k] || null) };
     });
   }
   // ---------------- the trees of today (garden/trees.js BAUMREG, by their index in the site's list): felled in a draft, put right for good ----------------
@@ -510,10 +528,15 @@ export const GBBEST = (() => {
       const H = hDing(k),
         // the fence and the stepping stones can only be taken away
         c = norm(want[k], k);
-      if (gleich(c, AKT[k] || null)) continue;
-      dingSetzen(H, c);
+      // garten-richtig (V20w): on top of where it was put right
+      const e = plus(GRUNDH[k] || null, c),
+        eNeu = !gleich(e, EFF[k] || null);
+      if (gleich(c, AKT[k] || null) && !eNeu) continue;
+      if (eNeu) dingSetzen(H, e);
       if (c) AKT[k] = c;
       else delete AKT[k];
+      if (e) EFF[k] = e;
+      else delete EFF[k];
       keys.push(k);
     }
     // the trees: felled what the draft fells, the others stand
@@ -550,7 +573,7 @@ export const GBBEST = (() => {
       // garten-bestand (V20t): a small thing taken away – nothing to do on it (its seat)
       const H = hDing(k);
       if (H) {
-        if (inRect(dingRecht(H, AKT[k]), x, y, pad)) return true;
+        if (inRect(dingRecht(H, EFF[k] || AKT[k]), x, y, pad)) return true;
         continue;
       }
       if (!BUILD[k]) continue;
@@ -568,7 +591,7 @@ export const GBBEST = (() => {
       return b ? [{ c: [b.x, b.y], az: 0, hx: g, hy: g }] : [];
     }
     const H = hDing(k);
-    if (H) return [dingRecht(H, aend === undefined ? AKT[k] || null : norm(aend))];
+    if (H) return [dingRecht(H, aend === undefined ? EFF[k] || null : plus(GRUNDH[k] || null, norm(aend, k)))];
     const B = BUILD[k];
     if (!B) return [];
     const b = basis(k),
@@ -595,8 +618,33 @@ export const GBBEST = (() => {
     VOR = !!on;
     return anwenden(VOR ? {} : LAST);
   }
+  // ---------------- garten-richtig (V20w): the small things of today put right ----------------
+  function grundDing(obj) {
+    const neu = {};
+    if (obj && typeof obj === 'object' && !Array.isArray(obj))
+      for (const k of HKEYS()) {
+        const H = hDing(k),
+          c = H.fest ? null : norm(obj[k.slice(2)]);
+        if (c && (c.dx || c.dy || c.da)) neu[k] = { dx: c.dx, dy: c.dy, da: c.da };
+      }
+    if (JSON.stringify(neu) === JSON.stringify(GRUNDH)) return false;
+    for (const k of Object.keys(GRUNDH)) delete GRUNDH[k];
+    Object.assign(GRUNDH, neu);
+    S.offen = true;
+    return anwenden(VOR ? {} : LAST);
+  }
+  const grundDingState = () =>
+    Object.fromEntries(Object.entries(GRUNDH).map(([k, g]) => [k.slice(2), { dx: g.dx, dy: g.dy, da: g.da }]));
   // garten-richtig (V20v): what this browser's plan of the site put right, from the start (garden/heute_frueh.js read it)
   if (window.HEUTEFIX && window.HEUTEFIX.START.size) grund(window.HEUTEFIX.START);
+  // (V20w) the small things once everything is built (the plan of the site lays its own on when a published plan is newer)
+  whenLoaded(() => {
+    if (Object.keys(GRUNDH).length) return;
+    try {
+      const st = JSON.parse(SAVE.raw('pav-site') || 'null');
+      if (st && st.v === 1 && st.heute && typeof st.heute === 'object') grundDing(st.heute.ding);
+    } catch (e) {}
+  });
   return {
     KEYS,
     S,
@@ -607,6 +655,8 @@ export const GBBEST = (() => {
     grund,
     grundState,
     grundVon,
+    grundDing,
+    grundDingState,
     baeumeOf,
     get baeume() {
       return [...FELL].sort((a, b) => a - b);
