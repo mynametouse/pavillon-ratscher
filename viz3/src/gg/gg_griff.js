@@ -638,6 +638,11 @@ export const GGGRIFF = (() => {
         ]);
       return { x: U.x, y: U.y, az: 0, B: null, r: 0, poly, fest: true };
     }
+    // garten-richtig (V20v): a tree of today – the ring round its trunk that takes it (gg/gg_bestand.js moves it)
+    if (c.art === 'baum') {
+      const R = window.GBBEST && window.GBBEST.rechtecke ? window.GBBEST.rechtecke('b:' + c.id)[0] : null;
+      return R && !window.GBBEST.baumWeg(c.id) ? { x: R.c[0], y: R.c[1], az: 0, B: null, r: R.hx, fest: true } : null;
+    }
     if (c.art !== 'pflanze') return null;
     const it = GPLAN.state.items[c.id],
       p = it && GPLAN.data.db.byId.get(it.id);
@@ -1137,7 +1142,11 @@ export const GGGRIFF = (() => {
     else if (P.mode === 'orbit' && S.zug && S.zug.wie === 'dreh')
       h = `Front nach ${GBREGELN.dirName(GBREGELN.frontDeg(S.zug))} · ${K('Umschalt')} frei drehen · ${K('Esc')} zurück`;
     else if (P.mode === 'orbit' && S.zug && S.zug.bewegt) h = `loslassen setzt ab · ${K('Esc')} zurück`;
-    else if (P.mode === 'orbit' && gewaehlt() && (gewaehlt().art === 'bestand' || gewaehlt().art === 'heute'))
+    else if (
+      P.mode === 'orbit' &&
+      gewaehlt() &&
+      (gewaehlt().art === 'bestand' || gewaehlt().art === 'heute' || gewaehlt().art === 'baum')
+    )
       // garten-bestand: a building of today moves only with „Verschieben“ (gg/gg_bestand.js sets its own line then)
       h =
         window.GGBEST && window.GGBEST.S.an

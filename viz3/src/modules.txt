@@ -24,6 +24,7 @@ pavilion/house_ladder.js    # variant B: ladder stairs, trapdoor, roof hatch
 pavilion/interior.js        # furniture, lamps (LIGHTS) – shared and variant A
 pavilion/interior_ladder.js # variant B furnishing
 garden/stream_geo.js        # the stream: shared geometry (STREAM)
+garden/heute_frueh.js       # garten-richtig the trees of today put right, read from this browser's plan before the ground is painted (HEUTEFIX)
 garden/env.js               # sky dome, sun light + shadow box, ground, far terrain, neighbour sheds
 garden/site_base.js         # existing garden buildings: helpers and materials
 garden/garten_kit.js        # feat/garten: furnishing kit for the garden buildings (small things, canvas textures, lamp/seat registries)
@@ -212,6 +213,7 @@ gg/gg_rahmen.js             # Garten gestalten: bar, views, one undo, drafts, ke
 gg/gg_bibliothek.js         # Garten gestalten: the library – shelves, search, cards; arms what is set next (GG.bibliothek)
 gg/gg_eigenschaften.js      # Garten gestalten: the properties of what is chosen – thing, plant, pavilion, building of today (GG.eigenschaften)
 gg/gg_bestand.js            # garten-bestand the buildings of today changed in the workplace: move, turn, take away, replace (GGBEST)
+gg/gg_datei.js              # garten-richtig drafts as files: one or all saved as a download, loaded into free drafts (GGDATEI)
 # feat/garten-innen: furnishing the planned buildings with real things and using them (after the things, the phases and the mode they read)
 gbau/gb_innen.js            # feat/garten-innen the furnishing as data: sets laid out for the room, rules, use points; registers with GBBAU – pure (GBINNEN)
 gg/gg_innen.js              # feat/garten-innen the things in the buildings in 3D, loaded when near or chosen (GGINNEN)

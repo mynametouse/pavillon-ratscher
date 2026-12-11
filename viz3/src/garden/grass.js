@@ -5,6 +5,7 @@ import { ANISO, cellsOf, GLL, instanceVariants, markDirty, MODELS, patchSV, vegR
 import { bldRects, inRect, rectCorners } from '../core/geo.js';
 import { STREAM } from './stream_geo.js';
 import { GEO_REAL, gmask, S0, toPxF } from './env.js';
+import { HEUTEFIX } from './heute_frueh.js';
 import { inLocal } from './site_base.js';
 // feat/bewuchs: the vegetation template (viz3/src/bewuchs/) draws the lawn and its flowers – the clumps and the three meadow flowers are not
 // built (their random slots still are, so the garden's random sequence stays); the mowing grid, the tint and GRASS.* stay the interface
@@ -682,7 +683,8 @@ function buildDetailPlants() {
     if (side === 3 && y > 2.0 && y < 4.2) continue;
     tufts.push({ x, y, s: rr(1.6, 2.6), c: rr(0.8, 1.05) });
   }
-  for (const tr of S0.trees) {
+  // garten-richtig (V20v): the tufts round a trunk stand where the tree was put right (garden/heute_frueh.js)
+  for (const tr of HEUTEFIX.orte()) {
     if (Math.hypot(tr[0] - 2, tr[1] - 2) > 30) continue;
     for (let k = 0; k < 6; k++) {
       const a = rnd() * 6.283,

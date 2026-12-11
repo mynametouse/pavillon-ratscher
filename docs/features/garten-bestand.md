@@ -22,8 +22,9 @@ aussehen können. Wenn man neue Gartenideen generiert. Also alles soll grundsät
   - **Zurück** – an seinen Platz von heute.
 - **Bäume von heute:** ein Klick auf einen Baum im Vogelblick, ein Tipp an seinen Stamm im Plan oder ein Eintrag „Bäume von heute“ im
   Regal „Bestand“ wählt ihn; **Fällen** nimmt ihn aus diesem Entwurf (keine Krone, kein Stamm, kein Schatten für Sonnenkarte und Berater),
-  **Wieder stehen lassen** bringt ihn zurück. Im Plan steht er gestrichelt mit „… – gefällt“. Versetzen lässt sich ein Baum nicht – ein
-  gewachsener Baum wird gefällt und neu gepflanzt (Gartenplaner).
+  **Wieder stehen lassen** bringt ihn zurück. Im Plan steht er gestrichelt mit „… – gefällt“. Im Entwurf versetzen lässt sich ein Baum nicht – ein
+  gewachsener Baum wird gefällt und neu gepflanzt (Gartenplaner). Steht er im Modell am falschen Platz, stellt man ihn richtig: das
+  gilt dann überall, nicht nur im Entwurf (V20v, `garten-richtig.md`).
 - **Das Kleine von heute (V20t):** jedes kleine Ding von Falkos Fotos ist ein eigenes Ding – die alte Feuerstelle, Tisch mit Stühlen
   und Schirm, die Wäschestange, der Bretterstapel unter Plane, die Plattenterrasse am Bach (mit grüner Bank, Topf, Stuhl und Laterne;
   die Grablichter bleiben an den Stufen), der Zaun mit Tor am Feldweg, der Pflanztisch, die weiße Bank, der Wassertank, der Liegestuhl,

@@ -36,6 +36,20 @@
 //   GBBEST.dinge()                    [{ key: 'h:…', name, art, fest, weg, r: footprint now }] in the order of the garden
 //   GBBEST.schluessel()               every key a draft may change: the buildings, then the small things
 //   GBBEST.fest(key)                  can only be taken away
+// garten-richtig (V20v): a tree of today put right – Falko, 10.12.2026: „die großen Bäume … stehen ja teilweise nicht an der echten
+// Position, aber könnte ich mit ein paar Klicks an die richtige schieben und dann eben muss ich auch speichern können“ – everywhere and
+// for good: the planner, every draft, the game, other devices. A grown tree is not moved in a plan (it is felled and planted anew), so
+// moving one is no change of a draft: it says where the tree really stands. That is part of the plan of the site (world/siteplan.js
+// keeps it in this browser and publishes it; garden/heute_frueh.js: the format), kept and applied here:
+//   GBBEST.grund(L, o?)               the trees put right, all of them (the stored list [[x0, y0, dx, dy] …]); o.probe: only shown (a
+//                                     drag), o.schatten false: without a new shadow map → true when something moved
+//   GBBEST.grundState()               the list to store          GBBEST.grundVon(idx)   { dx, dy } of one tree, or null
+// The trees are built where the site has them; one put right has its instances (bark, crown, every level) shifted and its trunk's
+// collider too, the bounding spheres of its meshes are worked out anew, and its place in the site's list (window.SITE.trees) is the
+// right one – so the advisers, the ideas, the sun map and the game read it there. A tree is named 'b:' + its index for the workplace
+// (name, rechtecke, weg); a draft holds no such key.
+//   GBBEST.baum(idx)                  … x, y: where it stands; xs, ys: where the site has it; richtig: put right
+//   GBBEST.baumKey                    felled trees and trees put right as a text (gplan/gplan.js: its picture of the site)
 // Events: gbbest:geaendert { keys } after a change was applied.
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
@@ -58,6 +72,12 @@ export const GBBEST = (() => {
   const hDing = k =>
     typeof k === 'string' && k.startsWith('h:') && window.HEUTE ? window.HEUTE.get(k.slice(2)) || null : null;
   const HKEYS = () => (window.HEUTE ? [...window.HEUTE.keys()].map(k => 'h:' + k) : []);
+  // garten-richtig (V20v): a tree of today by its key in the workplace ('b:12' → the site's tree 12), null for anything else
+  const bIdx = k => {
+    if (typeof k !== 'string' || !k.startsWith('b:') || !/^\d+$/.test(k.slice(2))) return null;
+    const i = +k.slice(2);
+    return window.BAUMREG && window.BAUMREG.has(i) ? i : null;
+  };
   // never: a phase from that no game reaches (core/geo.js: colliders [7], walk surfaces [6], doors .ph)
   const NIE = 1e9;
   const BASE = {}, // key → the plan of the site's { dx, dy, da }, taken when a draft first changed it
@@ -265,46 +285,85 @@ export const GBBEST = (() => {
       return { key: k, name: H.name, art: H.art, fest: H.fest, weg: !!(c && c.weg), r: dingRecht(H, c) };
     });
   }
-  // ---------------- the trees of today (garden/trees.js BAUMREG, by their index in the site's list): felled in a draft ----------------
-  // A felled tree: its instances (bark, crown, every level) get an empty matrix – the one before is kept –, its trunk's collider is off.
+  // ---------------- the trees of today (garden/trees.js BAUMREG, by their index in the site's list): felled in a draft, put right for good ----------------
+  // A felled tree: its instances (bark, crown, every level) get an empty matrix, its trunk's collider is off. One put right (V20v):
+  // its instances are shifted, its collider too. Both start from the matrix and the collider as they were built (kept at the first touch).
   const FELL = new Set(),
-    MATR = new Map(),
-    LEER = new THREE.Matrix4().makeScale(0, 0, 0),
+    RUECK = new Map(), // idx → [dx, dy] it is shown away from where the site has it (put right, or a drag on its way)
+    GRUND = new Map(), // idx → [dx, dy] put right (kept in the plan of the site)
+    M0 = new Map(), // an instance → its matrix as built
+    C0 = new Map(), // idx → its collider's box as built
+    NEU = new Set(), // meshes whose instances changed: their bounding spheres are due
     M4 = new THREE.Matrix4();
   const mk = (im, i) => im.uuid + ':' + i;
-  function baumSetzen(idx, weg) {
+  function baumZeigen(idx) {
     const R = window.BAUMREG && window.BAUMREG.get(idx);
-    if (!R || weg === FELL.has(idx)) return false;
-    if (weg) FELL.add(idx);
-    else FELL.delete(idx);
+    if (!R) return;
+    const d = RUECK.get(idx) || null,
+      weg = FELL.has(idx);
     for (const [im, i] of R.inst) {
       const k = mk(im, i);
-      if (weg && !MATR.has(k)) {
+      let m0 = M0.get(k);
+      if (!m0) {
         im.getMatrixAt(i, M4);
-        MATR.set(k, M4.clone());
-        im.setMatrixAt(i, LEER);
-      } else if (!weg && MATR.has(k)) {
-        im.setMatrixAt(i, MATR.get(k));
-        MATR.delete(k);
+        M0.set(k, (m0 = M4.clone()));
       }
+      M4.copy(m0);
+      // the world's x east, z south
+      if (d) {
+        M4.elements[12] += d[0];
+        M4.elements[14] -= d[1];
+      }
+      // felled: nothing of it is drawn (no size), where it stands – the mesh's sphere keeps its place
+      if (weg) for (const j of [0, 1, 2, 4, 5, 6, 8, 9, 10]) M4.elements[j] = 0;
+      im.setMatrixAt(i, M4);
       im.instanceMatrix.needsUpdate = true;
+      NEU.add(im);
     }
-    if (R.col != null && COL[R.col]) sperre(COL[R.col], 7, weg);
+    const e = R.col != null ? COL[R.col] : null;
+    if (e) {
+      let c0 = C0.get(idx);
+      if (!c0) C0.set(idx, (c0 = e.slice(0, 4)));
+      const dx = d ? d[0] : 0,
+        dy = d ? d[1] : 0;
+      e[0] = c0[0] + dx;
+      e[1] = c0[1] + dx;
+      e[2] = c0[2] + dy;
+      e[3] = c0[3] + dy;
+      sperre(e, 7, weg);
+    }
+  }
+  // the bounding spheres of the meshes whose instances changed – and of those that draw the same instances (the crown and the
+  // further levels share the bark's matrices: garden/trees.js, core/assets.js instanceVariants). The camera's cut and the levels by
+  // distance go by them.
+  function kugeln() {
+    for (const im of NEU)
+      for (const m of im.parent ? im.parent.children : [im])
+        if (m.isInstancedMesh && m.instanceMatrix === im.instanceMatrix) {
+          m.computeBoundingSphere();
+          if (m.boundingBox) m.computeBoundingBox();
+        }
+    NEU.clear();
+  }
+  function baumSetzen(idx, weg) {
+    if (!(window.BAUMREG && window.BAUMREG.has(idx)) || weg === FELL.has(idx)) return false;
+    if (weg) FELL.add(idx);
+    else FELL.delete(idx);
+    baumZeigen(idx);
     return true;
   }
   // a tree's instances that came later (a model tree loads after the draft was laid on)
   function baeumeNach() {
-    for (const idx of FELL) {
+    let n = 0;
+    for (const idx of new Set([...FELL, ...RUECK.keys()])) {
       const R = window.BAUMREG && window.BAUMREG.get(idx);
-      if (!R) continue;
-      for (const [im, i] of R.inst)
-        if (!MATR.has(mk(im, i))) {
-          im.getMatrixAt(i, M4);
-          MATR.set(mk(im, i), M4.clone());
-          im.setMatrixAt(i, LEER);
-          im.instanceMatrix.needsUpdate = true;
-          markDirty(true);
-        }
+      if (!R || R.inst.every(([im, i]) => M0.has(mk(im, i)))) continue;
+      baumZeigen(idx);
+      n++;
+    }
+    if (n) {
+      kugeln();
+      markDirty(true);
     }
   }
   // a list of felled trees cleaned up: known ones, each once, in order
@@ -319,16 +378,69 @@ export const GBBEST = (() => {
   function baum(idx) {
     const t = window.SITE && window.SITE.trees && window.SITE.trees[idx];
     if (!t || !(window.BAUMREG && window.BAUMREG.has(idx))) return null;
+    const o = BAUM0[idx] || [t[0], t[1]],
+      d = RUECK.get(idx) || null;
     return {
       idx,
-      x: t[0],
-      y: t[1],
+      x: d ? r2(o[0] + d[0]) : o[0],
+      y: d ? r2(o[1] + d[1]) : o[1],
+      xs: o[0],
+      ys: o[1],
       r: t[2],
       h: t[3],
       name: BAUMNAME[t[4]] || (t[3] > 12 ? 'Großer Baum' : 'Baum'),
       weg: FELL.has(idx),
+      richtig: GRUND.has(idx),
     };
   }
+  // ---------------- garten-richtig (V20v): the trees put right ----------------
+  const BAUM0 = (window.HEUTEFIX && window.HEUTEFIX.ORIG) || [];
+  const gleichM = (A, B) =>
+    A.size === B.size && [...A].every(([i, d]) => B.has(i) && B.get(i)[0] === d[0] && B.get(i)[1] === d[1]);
+  // L: the stored list, or a Map(index → [dx, dy]). o.probe: shown only (a drag on its way – grund(grundState()) or the next real
+  // call puts back what is kept)
+  function grund(L, o = {}) {
+    const M = L instanceof Map ? new Map(L) : window.HEUTEFIX ? window.HEUTEFIX.lese(L) : new Map();
+    for (const [i, d] of [...M])
+      if (!(window.BAUMREG && window.BAUMREG.has(i)) || !BAUM0[i] || !(d[0] || d[1]) || Math.hypot(d[0], d[1]) > 80)
+        M.delete(i);
+    const anders = !gleichM(M, RUECK);
+    if (anders) {
+      for (const idx of new Set([...RUECK.keys(), ...M.keys()])) {
+        const a = RUECK.get(idx),
+          b = M.get(idx);
+        if (a && b && a[0] === b[0] && a[1] === b[1]) continue;
+        if (b) RUECK.set(idx, b);
+        else RUECK.delete(idx);
+        baumZeigen(idx);
+      }
+      kugeln();
+    }
+    if (o.probe) {
+      if (anders) markDirty(o.schatten !== false);
+      return anders;
+    }
+    const neu = !gleichM(M, GRUND);
+    GRUND.clear();
+    for (const [i, d] of M) GRUND.set(i, d);
+    // the site's list has each tree where it stands
+    const T = (window.SITE && window.SITE.trees) || [];
+    T.forEach((t, i) => {
+      if (!BAUM0[i]) return;
+      const d = GRUND.get(i);
+      t[0] = d ? r2(BAUM0[i][0] + d[0]) : BAUM0[i][0];
+      t[1] = d ? r2(BAUM0[i][1] + d[1]) : BAUM0[i][1];
+    });
+    if (!anders && !neu) return false;
+    rebuildGrids();
+    markDirty(true);
+    KERN.emit('gbbest:geaendert', { keys: ['heute'] });
+    return true;
+  }
+  const grundState = () => (window.HEUTEFIX ? window.HEUTEFIX.liste(GRUND) : []);
+  const grundVon = idx => (GRUND.has(idx) ? { dx: GRUND.get(idx)[0], dy: GRUND.get(idx)[1] } : null);
+  // how far a pointer may be from the trunk to take a chosen tree (its crown's inner part, at least a metre)
+  const baumGriff = t => Math.max(1, (t[2] || 0) * 0.6);
   // a phase change shows again what has a phase (game/walkable.js applyVisibility): what is taken away stays hidden
   function nachPhase() {
     for (const k of KEYS) {
@@ -347,7 +459,7 @@ export const GBBEST = (() => {
     acc += dt;
     if (acc < 0.5) return;
     acc = 0;
-    if (FELL.size) baeumeNach();
+    if (FELL.size || RUECK.size) baeumeNach();
     for (const k of KEYS) {
       const B = BUILD[k];
       if (!B || !B.weg) continue;
@@ -410,6 +522,7 @@ export const GBBEST = (() => {
     for (const idx of [...FELL]) if (!soll.has(idx)) bm = baumSetzen(idx, false) || bm;
     for (const idx of soll) if (!FELL.has(idx)) bm = baumSetzen(idx, true) || bm;
     if (bm) keys.push('baeume');
+    kugeln();
     if (o.leicht) {
       if (keys.length) {
         S.offen = true;
@@ -447,6 +560,13 @@ export const GBBEST = (() => {
   };
   // the footprint with a change (default: the one applied) – where it would stand, for previews and the ideas
   function rechtecke(k, aend) {
+    // garten-richtig (V20v): a tree – the square round its trunk that takes it, where the tree is shown
+    const bi = bIdx(k);
+    if (bi != null) {
+      const b = baum(bi),
+        g = baumGriff(window.SITE.trees[bi]);
+      return b ? [{ c: [b.x, b.y], az: 0, hx: g, hy: g }] : [];
+    }
     const H = hDing(k);
     if (H) return [dingRecht(H, aend === undefined ? AKT[k] || null : norm(aend))];
     const B = BUILD[k];
@@ -475,6 +595,8 @@ export const GBBEST = (() => {
     VOR = !!on;
     return anwenden(VOR ? {} : LAST);
   }
+  // garten-richtig (V20v): what this browser's plan of the site put right, from the start (garden/heute_frueh.js read it)
+  if (window.HEUTEFIX && window.HEUTEFIX.START.size) grund(window.HEUTEFIX.START);
   return {
     KEYS,
     S,
@@ -482,11 +604,30 @@ export const GBBEST = (() => {
     vorher,
     baum,
     baumWeg,
+    grund,
+    grundState,
+    grundVon,
     baeumeOf,
     get baeume() {
       return [...FELL].sort((a, b) => a - b);
     },
-    name: k => NAMEN[k] || (hDing(k) && hDing(k).name) || (BUILD[k] && BUILD[k].short) || k,
+    // felled trees and trees put right as a text (gplan/gplan.js: its picture of the site is kept until this changes)
+    get baumKey() {
+      return (
+        [...FELL].sort((a, b) => a - b).join(',') +
+        ';' +
+        [...GRUND]
+          .sort((a, b) => a[0] - b[0])
+          .map(([i, d]) => i + ':' + d[0] + ',' + d[1])
+          .join('|')
+      );
+    },
+    name: k =>
+      NAMEN[k] ||
+      (hDing(k) && hDing(k).name) ||
+      (bIdx(k) != null && baum(bIdx(k)) && baum(bIdx(k)).name) ||
+      (BUILD[k] && BUILD[k].short) ||
+      k,
     wegOk: k => WEG_OK.has(k) || !!hDing(k),
     fest: k => !!(hDing(k) && hDing(k).fest),
     dinge,
@@ -495,7 +636,7 @@ export const GBBEST = (() => {
     setze,
     aend: k => (AKT[k] ? Object.assign({}, AKT[k]) : null),
     alle: () => JSON.parse(JSON.stringify(AKT)),
-    weg: k => !!(AKT[k] && AKT[k].weg),
+    weg: k => (bIdx(k) != null ? FELL.has(bIdx(k)) : !!(AKT[k] && AKT[k].weg)),
     inWeg,
     basis,
     rechtecke,

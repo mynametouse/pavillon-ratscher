@@ -8,6 +8,7 @@ import { phase } from '../core/geo.js';
 import { DETAIL } from '../core/detail.js';
 import { KERN } from '../core/kern.js';
 import { STREAM } from './stream_geo.js';
+import { HEUTEFIX } from './heute_frueh.js';
 export const S0 = window.SITE;
 // real surroundings (27_ratscher): with the geodata package the made-up far land, forest blobs, lake and village are only a fallback –
 // they are hidden as soon as the real terrain is built (FAKEENV); the made-up far trees are not planted at all
@@ -400,7 +401,8 @@ export const gpaint = mkCanvasG(GPX),
       g.fill();
     }
   }
-  for (const q of S0.trees) {
+  // garten-richtig (V20v): a tree put right has its worn disc where it stands (garden/heute_frueh.js)
+  for (const q of HEUTEFIX.orte()) {
     g.fillStyle = 'rgba(52,60,30,0.28)';
     const c = toPx(q[0], q[1]);
     g.beginPath();
@@ -477,7 +479,8 @@ const litTex = (() => {
     toPx = toPxF(n);
   q.fillStyle = '#000';
   q.fillRect(0, 0, n, n);
-  for (const t of S0.trees) {
+  // garten-richtig (V20v): under a tree put right (garden/heute_frueh.js)
+  for (const t of HEUTEFIX.orte()) {
     const p = toPx(t[0], t[1]),
       r = (((t[2] || 2.5) * 1.05) / GSZ) * n;
     const gr = q.createRadialGradient(p[0], p[1], 0, p[0], p[1], r);

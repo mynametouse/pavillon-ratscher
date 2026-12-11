@@ -271,7 +271,10 @@ export const GG = (() => {
           ? bestand(s.id)
           : s && s.art === 'heute' && window.GBBEST && window.GBBEST.dinge
             ? (d => (d ? { c: d.r.c } : null))(window.GBBEST.dinge().find(q => q.key === 'h:' + s.id))
-            : null;
+            : // garten-richtig (V20v): a tree of today, where the draft has it
+              s && s.art === 'baum' && window.GBBEST && window.GBBEST.baum
+              ? (t => (t ? { c: [t.x, t.y] } : null))(window.GBBEST.baum(s.id))
+              : null;
       if (o.ganz) schau(...GANZ);
       else if (xy) schau(o.x, o.y, 1, o.r || 22, 26);
       else if (pf) schau(pf.x, pf.y, 1, 16, 24);
@@ -653,11 +656,19 @@ export const GG = (() => {
     } else if (G.pop === 'entwplus') {
       const cur = GBAU.state.entw.cur,
         voll = !GBAU.ALLE.some(k => !GBAU.draftUsed(k)),
-        leer = !GBAU.state.items.length && !(GPLAN.plannedGet ? GPLAN.plannedGet().length : 0);
+        // garten-richtig (V20v): what the draft changes of the garden of today counts too
+        leer =
+          !GBAU.state.items.length &&
+          !(GPLAN.plannedGet ? GPLAN.plannedGet().length : 0) &&
+          !Object.keys(GBAU.state.best || {}).length;
       h =
         `<h4>Entwurf ${cur}</h4><label class="gg-name">Name<input type="text" maxlength="40" data-entwname value="${esc(GBAU.draftName(cur))}" placeholder="z. B. Laube am Teich"></label>` +
         `<div class="gg-akt"><button type="button" class="gg-btn" data-akt="entwkopie"${voll || leer ? ' disabled' : ''} title="Dieselben Dinge noch einmal, zum Verändern">Als neuen Entwurf kopieren</button><button type="button" class="gg-btn" data-akt="entwleer"${voll ? ' disabled' : ''}>Neuer leerer Entwurf</button><button type="button" class="gg-btn" data-akt="entwweg"${leer ? ' disabled' : ''} title="Alles Geplante dieses Entwurfs entfernen (Rückgängig holt es zurück)">Diesen Entwurf leeren</button></div>` +
-        '<p class="gg-fein">Bis zu acht Entwürfe (A–H), jeder mit seinen Bauten und geplanten Pflanzen. Was schon in der Erde steht, bleibt in jedem Entwurf.</p>';
+        '<p class="gg-fein">Bis zu acht Entwürfe (A–H), jeder mit seinen Bauten und geplanten Pflanzen. Was schon in der Erde steht, bleibt in jedem Entwurf.</p>' +
+        // garten-richtig (V20v): drafts as files (gg/gg_datei.js)
+        (window.GGDATEI
+          ? `<h4>Als Datei</h4><div class="gg-akt"><button type="button" class="gg-btn" data-akt="dateieiner"${leer ? ' disabled' : ''} title="Diesen Entwurf als Datei herunterladen">Diesen Entwurf sichern</button><button type="button" class="gg-btn" data-akt="dateialle" title="Alle belegten Entwürfe in einer Datei herunterladen">Alle sichern</button><button type="button" class="gg-btn" data-akt="dateiladen"${voll ? ' disabled' : ''} title="Eine gesicherte Datei in einen freien Entwurf laden">Aus Datei laden …</button></div><p class="gg-fein">Die Datei enthält Bauten, geplante Pflanzen und was der Entwurf am Bestand ändert – zum Aufheben oder für ein anderes Gerät. Geladen wird in einen freien Entwurf, nichts wird ersetzt.</p>`
+          : '');
     }
     el.dataset.k = G.pop;
     fill(
@@ -722,6 +733,8 @@ export const GG = (() => {
         k = entwurfNeu(GBAU.draftName(von), {
           items: GBAU.state.items.map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o })),
           pflanzen: GPLAN.plannedGet ? GPLAN.plannedGet() : [],
+          // garten-richtig (V20v): with what the draft changes of the garden of today (a copy had left it out)
+          best: JSON.parse(JSON.stringify(GBAU.state.best || {})),
         });
       if (k) toast(`Entwurf ${k} ist eine Kopie von ${von} – hier weiter verändern.`, 3200);
     } else if (a === 'entwweg') {
@@ -733,7 +746,14 @@ export const GG = (() => {
       )
         toast('Entwurf geleert – Strg+Z holt alles zurück.', 3200);
       syncSel();
-    }
+    } else if (a === 'dateieiner' || a === 'dateialle') safe(() => window.GGDATEI.sichere(a === 'dateialle'));
+    else if (a === 'dateiladen')
+      safe(() =>
+        window.GGDATEI.waehleDatei().then(r => {
+          if (r && r.ok) syncSel();
+          neu();
+        })
+      );
   }
   function onTop(e) {
     const en = e.target.closest('[data-entw]');
@@ -963,7 +983,8 @@ export const GG = (() => {
           MOTION.lastMove = now;
           return stop();
         }
-        if (G.sel.art === 'bau' || G.sel.art === 'bestand' || G.sel.art === 'heute') return stop();
+        if (G.sel.art === 'bau' || G.sel.art === 'bestand' || G.sel.art === 'heute' || G.sel.art === 'baum')
+          return stop();
       }
       if (k === 'b') {
         if (HUD.unlock) HUD.unlock();

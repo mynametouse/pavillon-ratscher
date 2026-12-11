@@ -163,7 +163,7 @@ export const GPLAN = (() => {
         ':' +
         Object.keys(BLD)
           .map(b => (BUILD[b] ? BUILD[b].dx + ',' + BUILD[b].dy + ',' + BUILD[b].da + (BUILD[b].weg ? 'w' : '') : ''))
-          .concat(window.GBBEST ? ['b' + GBBEST.baeume.join(',')] : [])
+          .concat(window.GBBEST ? ['b' + GBBEST.baumKey] : [])
           .join('|');
     if (siteC && k === siteK) return siteC;
     siteK = k;
@@ -196,6 +196,7 @@ export const GPLAN = (() => {
       trees: S0.trees.filter(
         (t, i) =>
           // garten-bestand: a tree felled in the draft (gbau/gb_bestand.js) is not there
+          // (garten-richtig, V20v: one put right stands in this list where it really stands – GBBEST.baumKey above)
           !(window.GBBEST && GBBEST.baumWeg(i)) &&
           (t[5] == null || (window.PHASE | 0) < t[5]) &&
           (GPRULES.inPoly(t[0], t[1], S0.garden) || GPRULES.edgeDist(t[0], t[1], S0.garden) < 8)

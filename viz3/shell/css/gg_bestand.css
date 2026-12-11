@@ -10,3 +10,9 @@
 body[data-gg-best-zieht] #stage canvas{cursor:grabbing}
 /* garten-bestand (V20t): a small thing of today taken away – a smaller label */
 #topsvg .gg-best-weg-t.klein{font-size:9.5px}
+/* garten-richtig (V20v): a tree of today put right – the line from where the site has it; the chosen tree – the ring that takes it */
+#topsvg .gg-best-von{fill:#fff;fill-opacity:.85;stroke:#fff;stroke-opacity:.75;stroke-width:1.2;stroke-dasharray:3 3;pointer-events:none}
+#topsvg .gg-best-wahl{fill:#fff;fill-opacity:.08;stroke:#fff;stroke-opacity:.95;stroke-width:1.8;pointer-events:none}
+/* garten-richtig (V20v): „Teilen“ opened from the garden mode lies over its panels */
+body[data-gg="1"] #sharebox{z-index:9;top:72px}
+#ggeig .gg-fein .gg-btn{margin-left:4px}

@@ -1,0 +1,24 @@
+# feat/garten-richtig (V20v): trees of today put right for good (plan of the site), drafts as files; ground painting, plan view and Bestand touched
+garten_richtig
+garten_flott
+garten_bestand
+garten_heute
+gartenbau
+gartenplaner
+garten_masse
+garten_zonen
+garten_zonen_gg
+garten_griff
+garten_griff_gg
+garten_ansicht
+garten_ansicht_gg
+garten_rahmen
+garten_sonne
+garten_listen_jahr
+garten_ideen
+v12a
+werkstatt_heute
+strategie
+wissen
+garage
+savefuzz

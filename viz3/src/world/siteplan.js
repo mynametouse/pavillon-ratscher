@@ -99,7 +99,23 @@ export const SITEPLAN = (() => {
       if (B.dx || B.dy || B.da) bld[k] = { dx: r2(B.dx), dy: r2(B.dy), da: r2(B.da) };
     }
     const isDef = FENCES.length === 1 && FENCES[0].builtin && sameSpec(fenceSpec(FENCES[0]), FENCE_DEFAULT);
-    return { v: 1, bld, fences: isDef ? null : FENCES.map(fenceSpec) };
+    const st = { v: 1, bld, fences: isDef ? null : FENCES.map(fenceSpec) };
+    // garten-richtig (V20v): the trees of today put right belong to the plan of the site (gbau/gb_bestand.js keeps and applies
+    // them, garden/heute_frueh.js: the format) – before that module is there, what this browser has stored
+    let baum = null;
+    if (window.GBBEST && GBBEST.grundState) baum = GBBEST.grundState();
+    else
+      try {
+        const alt = JSON.parse(LS.get('pav-site') || 'null');
+        baum = alt && alt.heute && Array.isArray(alt.heute.baum) ? alt.heute.baum : null;
+      } catch (e) {}
+    if (baum && baum.length) st.heute = { baum };
+    return st;
+  }
+  // garten-richtig (V20v): the plan of the site kept in this browser as it is now (a tree put right in the garden mode)
+  function sichere() {
+    LS.set('pav-site', JSON.stringify(siteState()));
+    changed();
   }
   // move a building; furniture added by hand that stands inside it moves along
   function moveBld(k, dx, dy, da) {
@@ -109,7 +125,8 @@ export const SITEPLAN = (() => {
     bldSet(k, dx, dy, da);
     B.extra = null;
   }
-  function applySite(st, { save = true } = {}) {
+  // heuteBleibt (garten-richtig, V20v): a plan from before trees could be put right says nothing about them – they stay
+  function applySite(st, { save = true, heuteBleibt = false } = {}) {
     st = st && st.v === 1 ? st : { v: 1, bld: {}, fences: null };
     // broken stored plans (test/savefuzz.py: "fences": 3 stopped the start) – only entries of the right shape count
     const bld = st.bld && typeof st.bld === 'object' && !Array.isArray(st.bld) ? st.bld : {};
@@ -136,6 +153,8 @@ export const SITEPLAN = (() => {
       for (const sp of want) mkFence(sp);
     }
     if (gbbest) GBBEST.setze(gbbest);
+    if (!heuteBleibt && window.GBBEST && GBBEST.grund)
+      GBBEST.grund(st.heute && typeof st.heute === 'object' && !Array.isArray(st.heute) ? st.heute.baum : null);
     after(save);
   }
   function after(save = true) {
@@ -169,6 +188,8 @@ export const SITEPLAN = (() => {
   function fullState() {
     return {
       v: 1,
+      // garten-richtig (V20v): this plan knows the trees put right (site.heute; none: all stand where the site has them)
+      hv: 1,
       ts: Date.now(),
       variant: VARIANT,
       facade: FACADE.state(),
@@ -184,7 +205,7 @@ export const SITEPLAN = (() => {
       for (const t of ['house', 'tower', 'frame'])
         if (pl.facade[t] && pl.facade[t] !== FACADE.state()[t]) FACADE.apply(t, pl.facade[t]);
     if (pl.style && window.STYLE) STYLE.applyAll(pl.style);
-    if (pl.site) applySite(pl.site);
+    if (pl.site) applySite(pl.site, { heuteBleibt: !pl.hv });
     if (pl.layout) {
       LS.set('pav-layout', JSON.stringify(pl.layout));
       PLANNER.applyLayout(pl.layout);
@@ -1070,7 +1091,7 @@ export const SITEPLAN = (() => {
     let h = `<p>Öffentlicher Link, ohne Claude-Konto:<br><a href="${PUB.site}" target="_blank" rel="noopener">${PUB.site.replace('https://', '')}</a> <button type="button" id="sh-copy">Link kopieren</button></p>`;
     h += `<h4>Dein Planstand für alle</h4><p class="st" id="sh-state"></p>`;
     if (ON_SITE && T)
-      h += `<p>Veröffentlicht, was du hier eingestellt hast: Variante, Fassade, Einrichtung, Gebäude und Zäune aus der Draufsicht, Möbel aus „Planen“.</p><div class="acts"><button type="button" class="acc" id="sh-pub">Für alle veröffentlichen</button><button type="button" id="sh-revert">Zurück zum veröffentlichten Stand</button></div><p class="small"><button type="button" class="lnk" id="sh-forget">Schlüssel in diesem Browser löschen</button></p>`;
+      h += `<p>Veröffentlicht, was du hier eingestellt hast: Variante, Fassade, Einrichtung, Gebäude und Zäune aus der Draufsicht, richtiggestellte Bäume, Möbel aus „Planen“.</p><div class="acts"><button type="button" class="acc" id="sh-pub">Für alle veröffentlichen</button><button type="button" id="sh-revert">Zurück zum veröffentlichten Stand</button></div><p class="small"><button type="button" class="lnk" id="sh-forget">Schlüssel in diesem Browser löschen</button></p>`;
     else if (ON_SITE)
       h += `<p>Zum Veröffentlichen einmal einen GitHub-Schlüssel hinterlegen. Er bleibt nur in diesem Browser.</p><ol><li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Neuen Schlüssel anlegen</a> (Fine-grained token), Ablauf nach Wunsch.</li><li>Repository access: <b>Only select repositories</b> → <b>pavillon-ratscher</b>.</li><li>Permissions → Repository → <b>Contents: Read and write</b>. Erzeugen, kopieren, hier einfügen:</li></ol><div class="acts"><input type="password" id="sh-tok" placeholder="github_pat_…" autocomplete="off"><button type="button" class="acc" id="sh-save">Speichern</button></div><div class="acts"><button type="button" id="sh-revert">Zurück zum veröffentlichten Stand</button></div>`;
     else
@@ -1196,6 +1217,8 @@ export const SITEPLAN = (() => {
     onCam,
     applySite,
     siteState,
+    sichere, // garten-richtig (V20v)
+    teilen: () => openShare(true), // garten-richtig (V20v): „Teilen“ opened from the garden mode
     fullState,
     applyFull,
     select,
