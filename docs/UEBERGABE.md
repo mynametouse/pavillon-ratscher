@@ -16,6 +16,18 @@ veröffentlicht.
 
 ## Stand
 
+- **11.12.2026, 06:02: V20z „Garten gestalten: Umbauen“ ist live** (`src`/`live` 0d019d957; Straßen-Chat) – Schritt 3 von Falkos
+  Reihenfolge, dritter Teil; damit ist Schritt 3 (Anbauten und Umbauen) veröffentlicht. Bungalow, Holzhaus, Waschhaus und Werkstatt
+  haben in den Eigenschaften „Umbauen“: Fassade in einer Farbe des Katalogs, Dach mit einer Deckung des Katalogs. Im Entwurf als
+  `best.umbau = { [key]: { farbe?, dach? } }` (`gbau/gb_umbau_rein.js`: Format, Kosten, `dachRat`); `gbau/gb_umbau.js` erkennt Fassade
+  und Dachdeckung **am Modell** (Netze je Material, gemessen nach Blickrichtung der Flächen – keine Datei der Gebäude angefasst),
+  tauscht Material und, für die Deckung, die Geometrie gegen eine Kopie mit Texturkoordinaten in Metern; `GBBEST.anwenden` ruft
+  `GBUMBAU.setze` (Entwurfswechsel, Rückgängig, „Vorher“ folgen). Doku `docs/features/garten-umbau.md`, Tests `garten_umbau` (Unit 4,
+  Browser 16 Prüfungen), Themenliste `viz3/extra/garten-umbau/tests.txt`. **Offen:** Fenster und Türen versetzen, Wände öffnen
+  (Durchgang zum Anbau), Material in „Plan & Listen“, „Als Heute übernehmen“ für einen Umbau. **Als Nächstes: Schritt 4,
+  Realismus-Durchgang.** Erster Befund (Bilder des Gartenmodus am 1. Juni): die Sträucher der Heckengürtel tragen das gelbe
+  Espenlaub des Baumbaukastens (`aspen_color.png`) und die Apfelbäume (`island_tree_02`) fast kein Laub – Herbst im Juni; das Wasser
+  des Gartenteichs ist eine flache blaue Scheibe mit kantigen Steinen.
 - **11.12.2026, 05:35: V20x + V20y „Garten gestalten: Anbauten“ sind live** (`src`/`live` db37034c5; Straßen-Chat) – Schritt 3 von
   Falkos Reihenfolge, erster und zweiter Teil. **V20x:** Gruppe „Anbauten“ im Regal „Bauten“ – **Vordach am Haus** und **Veranda am
   Haus** (`kind: 'offen'`, `anbau`; `gbau/gb_bau.js` `anbau()`): in Reichweite einer Hauswand (Gebäude von heute oder geplantes
