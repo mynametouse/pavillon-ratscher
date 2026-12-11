@@ -132,6 +132,8 @@ export const GBBAU = (() => {
   // R: { kind: 'sattel' | 'pult', ax (the axis the roof is extruded along: the ridge, or the eaves of a mono-pitch), a0, a1 (its ends
   // with the gable overhang), half (sattel: half the span) or b0, b1 (pult: low and high wall line), zE (top of the wall plate), neig, ov,
   // deck, open (no sheathing shown from below: rafters only – glass) }. Returns zTop(b): the roof's upper face.
+  // garten-anbau (V20x): a mono-pitch roof with dir: -1 rises towards smaller b (b0: its low line, b1: its high line, below b0); with
+  // wand its high edge ends at a wall – no fascia there but a flashing up the wall.
   function roof(K, R, o) {
     const tan = TAN(R.neig),
       cos = COS(R.neig),
@@ -153,12 +155,13 @@ export const GBBAU = (() => {
             {
               s: 1,
               b0: 0,
-              be: R.b1 - R.b0 + 2 * R.ov + (R.fwd || 0),
+              be: Math.abs(R.b1 - R.b0) + 2 * R.ov + (R.fwd || 0),
               zu: b => R.zE + (b - R.ov) * tan,
-              off: R.b0 - R.ov,
+              off: R.dir < 0 ? R.b0 + R.ov : R.b0 - R.ov,
+              dir: R.dir < 0 ? -1 : 1,
             },
           ];
-    const B = (f, b) => (f.off != null ? f.off + b : f.s * b);
+    const B = (f, b) => (f.off != null ? f.off + f.dir * b : f.s * b);
     const quad = (f, zl, zh) => [
       [B(f, f.b0), f.zu(f.b0) + zl],
       [B(f, f.be), f.zu(f.be) + zl],
@@ -198,7 +201,8 @@ export const GBBAU = (() => {
         R.ax,
         R.a0 - 0.03,
         R.a1 + 0.03,
-        quad({ ...f, be: f.be + 0.03, b0: f.off != null ? -0.03 : 0 }, tv + ts, tv + ts + tc),
+        // (garten-anbau: at a wall the covering ends on the wall's line)
+        quad({ ...f, be: f.be + (R.wand ? 0 : 0.03), b0: f.off != null ? -0.03 : 0 }, tv + ts, tv + ts + tc),
         { glass }
       );
       K.fl('Dach', GBKAT.nameOf(GBKAT.DECKUNG, R.deck), (rl + 0.03) * (len + 0.06));
@@ -213,9 +217,29 @@ export const GBBAU = (() => {
       if (f.off != null) {
         f.eb = B(f, 0);
         f.ez = f.zu(0);
-        f.out = -1;
-        fascia(B(f, f.be), 1, f.zu(f.be), fh);
-        K.holz('Dach', 'Traufbrett', [2.2, 14], len, 1);
+        f.out = -f.dir;
+        if (R.wand) {
+          // garten-anbau (V20x): the high edge lies against a wall – a zinc flashing on the covering and up the wall
+          const bw = B(f, f.be),
+            zw = f.zu(f.be) + tv + ts + tc,
+            b2 = bw - f.dir * 0.12;
+          K.prism('zink', R.ax, R.a0, R.a1, [
+            [bw, zw + 0.002],
+            [b2, zw - 0.12 * tan + 0.002],
+            [b2, zw - 0.12 * tan + 0.008],
+            [bw, zw + 0.008],
+          ]);
+          K.prism('zink', R.ax, R.a0, R.a1, [
+            [bw, zw],
+            [bw + f.dir * 0.006, zw],
+            [bw + f.dir * 0.006, zw + 0.14],
+            [bw, zw + 0.14],
+          ]);
+          K.fl('Dach', 'Wandanschlussblech (Zink)', len, 'm');
+        } else {
+          fascia(B(f, f.be), f.dir, f.zu(f.be), fh);
+          K.holz('Dach', 'Traufbrett', [2.2, 14], len, 1);
+        }
       } else {
         f.eb = B(f, f.be);
         f.ez = f.zu(f.be);
@@ -266,9 +290,10 @@ export const GBBAU = (() => {
       // the roof's upper face above a point of the plan (b across the extrusion axis)
       top: b => {
         if (R.kind === 'sattel') return R.zE + (R.half - Math.abs(b)) * tan + tv + ts + tc;
-        return f0.zu(b - f0.off) + tv + ts + tc;
+        return f0.zu((b - f0.off) * f0.dir) + tv + ts + tc;
       },
-      under: b => (R.kind === 'sattel' ? R.zE + (R.half - Math.abs(b)) * tan : f0.zu(b - f0.off)),
+      under: b => (R.kind === 'sattel' ? R.zE + (R.half - Math.abs(b)) * tan : f0.zu((b - f0.off) * f0.dir)),
+      dick: tv + ts + tc, // garten-anbau: the roof's build-up, measured plumb
       area: faces.reduce((s, f) => s + ((f.be - f.b0) / cos) * len, 0),
     };
   }
@@ -847,6 +872,232 @@ export const GBBAU = (() => {
       K.fl('Boden', 'Kies 8/16, 5 cm', (o.w - 0.04) * (o.d - 0.04));
     }
     return { zf: o.latten ? 0.1 : 0.03, zE, doors: [], RF, R, ver: 0 };
+  }
+  // ------------------------------------------------- garten-anbau (V20x): lean-tos -------------------------------------------------
+  // Falko, 10.12.2026: „bestehende Gebäude verändern … oder erweitern zu können, denn das passiert ja auch im echten Leben, dass man
+  // Bestehendes verändert, vielleicht Anbauten macht. Anbauten finde ich sogar wichtiger als verschieben.“ A canopy (Vordach) or a
+  // veranda against the wall of a building that stands – of today or planned. Its frame: x along that wall, y away from it (the wall's
+  // line at −d/2, the open front at +d/2). Built as a carpenter would: a wall plate (Streichbalken) anchored to the wall carries the
+  // rafters' heads, a plate on posts with knee braces their feet; the mono-pitch roof falls away from the wall, a zinc flashing closes
+  // the joint, the gutter hangs at the front. o.traufe: the height the roof's skin may reach at the wall (under the eaves of the house
+  // it leans on – gbau/gb_anbau.js measures it): the pitch is taken back to 5° at least, then the front plate is lowered. Without a
+  // wall (o.an empty: it stands free) a second row of posts carries the high side.
+  // Under low eaves (a bungalow's are at 2.1 m) nobody could stand under such a roof. Then – where the house's roof rises behind the
+  // wall (o.aufz: its skin 30 cm inside the wall's line) – the lean-to is set on the roof instead, as terrace roofs on bungalows are:
+  // steel brackets through the covering onto the rafters carry a plate up to 35 cm above the roof, 30 cm behind the wall's line, and
+  // the lean-to's roof starts there, above the eaves (which drain under it as before).
+  // The veranda has a deck of boards on joists and railings between the posts, the middle of the front open.
+  function anbau(K, T0, o) {
+    const hw = o.w / 2,
+      hd = o.d / 2,
+      ps = 0.12,
+      an = !!o.an,
+      deck = T0.anbau === 'veranda',
+      zB = deck ? 0.16 : 0, // the floor: the deck's boards, or the ground
+      y1 = hd - ps / 2, // the posts' row at the front
+      span = o.d;
+    // the pitch and the front plate's height that fit: under the eaves – or, where nobody could stand under that, on the roof
+    const passe = (lim, weit) => {
+      let t = TAN(o.neig),
+        z = o.h + zB;
+      if (z + weit * t > lim) {
+        t = Math.max(TAN(5), (lim - z) / weit);
+        if (z + weit * t > lim) z = lim - weit * t;
+      }
+      return { tan: t, zE: z };
+    };
+    let F = passe(an && o.traufe > 0 ? o.traufe - 0.17 : Infinity, span), // (the rafters' underside at the wall)
+      auf = 0; // how far behind the wall's line the plate stands on the roof
+    if (an && o.aufz > 0 && F.zE - 0.14 - zB < 2) {
+      const G = passe(o.aufz + 0.35, span + 0.3);
+      if (G.zE > F.zE + 0.05) {
+        F = G;
+        auf = 0.3;
+        // the plate clears the house's roof by a hand's breadth: a steeper roof (20° at most), then a higher front
+        const zMin = o.aufz + 0.22;
+        if (F.zE + (span + auf) * F.tan < zMin) {
+          F.tan = Math.min(TAN(20), (zMin - F.zE) / (span + auf));
+          if (F.zE + (span + auf) * F.tan < zMin) F.zE = zMin - (span + auf) * F.tan;
+        }
+      }
+    }
+    const tan = F.tan,
+      zE = F.zE,
+      neig = (Math.atan(tan) * 180) / Math.PI,
+      topOf = y => zE + (hd - y) * tan,
+      zW = topOf(-hd - auf),
+      // an odd number of bays no wider than 3.2 m: the middle of the front is a bay, not a post (the way in, the door behind it)
+      nb = Math.max(1, Math.ceil((o.w - ps) / 3.2)) | 1,
+      px = Array.from({ length: nb + 1 }, (_, i) => -hw + ps / 2 + ((o.w - ps) * i) / nb),
+      rows = an ? [y1] : [y1, -hd + ps / 2];
+    K.phase(3, { beton: 1, Fundament: 1 }); // garten-aufbau: posts, plates and braces; their footings first
+    for (const y of rows) {
+      const zt = topOf(y);
+      for (const x of px) {
+        K.box('beton', x - 0.14, x + 0.14, y - 0.14, y + 0.14, -0.05, 0.06, 'z');
+        K.box('holz', x - ps / 2, x + ps / 2, y - ps / 2, y + ps / 2, 0.06, zt - 0.14, 'z');
+        K.col(x - ps / 2 - 0.02, x + ps / 2 + 0.02, y - ps / 2 - 0.02, y + ps / 2 + 0.02, 0, zt);
+      }
+      K.box('holz', -hw - 0.2, hw + 0.2, y - 0.04, y + 0.04, zt - 0.14, zt, 'x');
+      for (const x of px)
+        for (const sg of [-1, 1]) {
+          if (x + sg * 0.6 < -hw - 0.15 || x + sg * 0.6 > hw + 0.15) continue;
+          K.prism('holz', 'y', y - 0.035, y + 0.035, [
+            [x + sg * ps * 0.5, zt - 0.14 - 0.55],
+            [x + sg * (ps * 0.5 + 0.55), zt - 0.14],
+            [x + sg * (ps * 0.5 + 0.55 - 0.07 * Math.SQRT2), zt - 0.14],
+            [x + sg * ps * 0.5, zt - 0.14 - 0.55 + 0.07 * Math.SQRT2],
+          ]);
+        }
+    }
+    K.fl('Fundament', 'Punktfundamente mit Pfostenschuh', px.length * rows.length, 'Stück');
+    K.holz('Tragwerk', 'Pfosten', [ps * 100, ps * 100], topOf(y1) - 0.2, px.length * rows.length);
+    K.holz('Tragwerk', 'Pfette', [8, 14], o.w + 0.4, rows.length);
+    K.holz('Tragwerk', 'Kopfband', [7, 7], 0.55 * Math.SQRT2, Math.max(0, px.length * 2 - 2) * rows.length);
+    if (an && auf) {
+      // on the roof: a plate 8 × 14 on steel brackets that go through the covering onto the house's rafters, one every 90 cm
+      const yp = -hd - auf,
+        zr = o.aufz, // the house's roof under the plate
+        bx = spread(-hw + 0.2, hw - 0.2, 0.9);
+      K.box('holz', -hw, hw, yp - 0.04, yp + 0.04, zW - 0.14, zW, 'x');
+      K.holz('Tragwerk', 'Pfette auf dem Dach', [8, 14], o.w, 1);
+      for (const x of bx) {
+        K.box('zink', x - 0.03, x + 0.03, yp - 0.03, yp + 0.03, zr - 0.02, zW - 0.14, 'z');
+        K.box('zink', x - 0.07, x + 0.07, yp - 0.06, yp + 0.06, zr - 0.02, zr + 0.012, 'x', { cast: false });
+      }
+      K.fl('Tragwerk', 'Dachsparrenhalter (Stahl, verzinkt) mit Abdichtung', bx.length, 'Stück');
+    } else if (an) {
+      // the wall plate: 6 × 16 cm flat against the wall, its top under the rafters; an anchor every 60 cm
+      K.box('holz', -hw, hw, -hd, -hd + 0.06, zW - 0.16, zW, 'x');
+      K.holz('Tragwerk', 'Streichbalken an der Wand', [6, 16], o.w, 1);
+      const na = Math.max(2, Math.ceil(o.w / 0.6) + 1);
+      for (const x of spread(-hw + 0.15, hw - 0.15, 0.6))
+        K.pipe('zink', 'y', [x, -hd + 0.062, zW - 0.08], 0.012, 0.014, { cap: true });
+      K.fl('Tragwerk', 'Schwerlastanker M12 mit Scheibe', na, 'Stück');
+    }
+    const og = Math.min(o.ueb, 0.3),
+      R = {
+        kind: 'pult',
+        ax: 'x',
+        a0: -hw - og,
+        a1: hw + og,
+        b0: hd,
+        b1: -hd - auf,
+        dir: -1,
+        zE,
+        neig,
+        ov: o.ueb,
+        // at a wall the roof ends on its line; on the roof a hand's breadth behind the plate
+        fwd: an ? (auf ? 0.1 : 0) - o.ueb : 0,
+        wand: an && !auf,
+        deck: o.deck,
+      },
+      RF = roof(K, R, o);
+    if (deck) {
+      // the deck: joists 6 × 12 across the boards (away from the wall) on footings, larch boards 27 mm along the wall, a fascia in front
+      K.phase(7, { beton: 1, Fundament: 1 });
+      const jx = spread(-hw + 0.05, hw - 0.05, 0.5),
+        fy = spread(-hd + 0.2, hd - 0.2, 1.5);
+      for (const x of jx) {
+        K.box('holz', x - 0.03, x + 0.03, -hd + 0.02, hd - 0.03, zB - 0.147, zB - 0.027, 'y', { cast: false });
+        for (const y of fy)
+          if (Math.abs(y - y1) > 0.3 || px.every(q => Math.abs(q - x) > 0.3))
+            K.box('beton', x - 0.1, x + 0.1, y - 0.1, y + 0.1, -0.05, zB - 0.147, 'z', { cast: false });
+      }
+      K.holz('Boden', 'Lagerholz', [6, 12], o.d - 0.05, jx.length);
+      K.fl('Fundament', 'Betonplatten 30 × 30 unter den Lagerhölzern', jx.length * fy.length, 'Stück');
+      K.box('boden', -hw, hw, -hd, hd, zB - 0.027, zB, 'x');
+      K.box('boden', -hw, hw, hd - 0.022, hd, 0.01, zB - 0.027, 'x', { cast: false });
+      for (const sg of [-1, 1])
+        K.box('boden', sg > 0 ? hw - 0.022 : -hw, sg > 0 ? hw : -hw + 0.022, -hd, hd - 0.022, 0.01, zB - 0.027, 'y', {
+          cast: false,
+        });
+      K.fl('Boden', 'Terrassendielen Lärche 27 mm', o.w * o.d);
+      K.walk(-hw, hw, -hd, hd, zB);
+      // railings: a top and a bottom rail with balusters between the posts – the bay in the middle of the front stays open, and so
+      // do the sides' ends at the wall when the veranda stands free
+      if (o.gelaender) {
+        const zh = zB + 0.92,
+          zu = zB + 0.1,
+          feld = (a0, a1, quer, c) => {
+            // a0 … a1 along x (quer false, at y = c) or along y (quer true, at x = c)
+            if (a1 - a0 < 0.25) return;
+            const B2 = (lo, hi, z0, z1, g) =>
+              quer
+                ? K.box('holz', c - lo, c + lo, a0, a1, z0, z1, g, { cast: false })
+                : K.box('holz', a0, a1, c - lo, c + lo, z0, z1, g, { cast: false });
+            B2(0.03, 0.03, zh - 0.045, zh, quer ? 'y' : 'x');
+            B2(0.02, 0.02, zu, zu + 0.06, quer ? 'y' : 'x');
+            for (const t of spread(a0 + 0.1, a1 - 0.1, 0.12))
+              if (quer)
+                K.box('holz', c - 0.014, c + 0.014, t - 0.014, t + 0.014, zu + 0.06, zh - 0.045, 'z', { cast: false });
+              else
+                K.box('holz', t - 0.014, t + 0.014, c - 0.014, c + 0.014, zu + 0.06, zh - 0.045, 'z', { cast: false });
+            if (quer) K.col(c - 0.04, c + 0.04, a0, a1, 0, zh);
+            else K.col(a0, a1, c - 0.04, c + 0.04, 0, zh);
+            K.holz('Geländer', 'Handlauf', [6, 4.5], a1 - a0, 1);
+            K.holz('Geländer', 'Untergurt', [4, 6], a1 - a0, 1);
+            K.holz('Geländer', 'Stab', [2.8, 2.8], zh - zu - 0.105, spread(a0 + 0.1, a1 - 0.1, 0.12).length);
+          };
+        // the front: every bay between two posts but the one nearest the middle (with two posts only: the left and right thirds)
+        const bays = px.slice(0, -1).map((x, i) => [x + ps / 2, px[i + 1] - ps / 2]),
+          mid = bays.reduce(
+            (b, q, i) => (Math.abs((q[0] + q[1]) / 2) < Math.abs((bays[b][0] + bays[b][1]) / 2) ? i : b),
+            0
+          );
+        bays.forEach((q, i) => {
+          if (i !== mid) return feld(q[0], q[1], false, y1);
+          const w = q[1] - q[0],
+            c = (q[0] + q[1]) / 2,
+            tor = Math.min(1.2, Math.max(0.9, w * 0.4));
+          if (w - tor > 0.7) {
+            // a wide bay: railings left and right of the way in, each ending at a short post
+            for (const sg of [-1, 1]) {
+              const xe = c + sg * (tor / 2 + 0.045);
+              K.box('holz', xe - 0.045, xe + 0.045, y1 - 0.045, y1 + 0.045, zB, zh + 0.03, 'z');
+              K.col(xe - 0.06, xe + 0.06, y1 - 0.06, y1 + 0.06, 0, zh + 0.03);
+              feld(sg > 0 ? xe + 0.045 : q[0], sg > 0 ? q[1] : xe - 0.045, false, y1);
+            }
+            K.holz('Geländer', 'Pfosten am Zugang', [9, 9], zh + 0.03 - zB, 2);
+          }
+        });
+        // the sides: from the front post to the wall (a short post there when it leans on a wall, the back post when it stands free)
+        for (const sg of [-1, 1]) {
+          const x = sg * (hw - ps / 2);
+          if (an) {
+            K.box('holz', x - 0.045, x + 0.045, -hd + 0.01, -hd + 0.1, zB, zh + 0.03, 'z');
+            K.holz('Geländer', 'Wandpfosten', [9, 9], zh + 0.03 - zB, 1);
+          }
+          feld(-hd + (an ? 0.1 : ps), y1 - ps / 2, true, x);
+        }
+      }
+    }
+    return {
+      zf: zB,
+      zE,
+      doors: [],
+      RF,
+      R,
+      ver: 0,
+      bare: deck,
+      first: RF.top(-hd - auf - (auf ? 0.1 : 0)),
+      roofRect: [
+        -hw - og - 0.03,
+        hw + og + 0.03,
+        an ? -hd - auf - (auf ? 0.13 : 0) : -hd - o.ueb - 0.03,
+        hd + o.ueb + 0.03,
+      ],
+      anbau: {
+        art: T0.anbau,
+        an: o.an || '',
+        wand: r2(RF.top(-hd)), // the roof's skin at the wall
+        auf: auf > 0, // set on the house's roof (above its eaves) instead of under them
+        licht: r2(zE - 0.14 - zB), // headroom under the front plate
+        neig: Math.round(neig * 10) / 10,
+        flacher: neig < o.neig - 0.05,
+        tiefer: zE < o.h + zB - 0.005,
+      },
+    };
   }
   // ------------------------------------------------------------ furnishing ------------------------------------------------------------
   // a slatted top (bench, table, shelf) on legs: x0..x1 × y0..y1, top at zt
@@ -2414,7 +2665,14 @@ export const GBBAU = (() => {
       o = GBKAT.opts(typ, opts);
     if (!T0 || !o) return null;
     const K = ctx(),
-      B = T0.kind === 'haus' ? haus(K, T0, o) : T0.kind === 'klein' ? klein(K, T0, o) : offen(K, T0, o);
+      // garten-anbau (V20x): a lean-to against a wall
+      B = T0.anbau
+        ? anbau(K, T0, o)
+        : T0.kind === 'haus'
+          ? haus(K, T0, o)
+          : T0.kind === 'klein'
+            ? klein(K, T0, o)
+            : offen(K, T0, o);
     let extra = null;
     K.phase(8); // garten-aufbau: furnishing
     // garten-innen: X – gbau/gb_innen.js furnishes this type: INNEN builds only what is built in, the loose things are a list (B.innen)
@@ -2437,12 +2695,13 @@ export const GBBAU = (() => {
           : sattel
             ? (ridgeY ? hw : hd) * tan + 0.17
             : (o.d + (B.ver || 0) + o.ueb) * tan + 0.17,
-      first = T0.kind === 'klein' ? B.top || o.h : wallH + rise,
+      first = B.first != null ? B.first : T0.kind === 'klein' ? B.top || o.h : wallH + rise,
       // mean wall height as building law measures it (ground to the roof's skin at the wall, the gable's mean)
       wandMittel = T0.kind === 'klein' ? o.h : sattel ? wallH + 0.15 : wallH + (o.d * tan) / 2 + 0.15,
       ov = o.dach === 'pergola' ? o.ueb : o.ueb + 0.03,
-      roofRect =
-        ridgeY || !sattel
+      roofRect = B.roofRect
+        ? B.roofRect
+        : ridgeY || !sattel
           ? [-hw - ov, hw + ov, -hd - ov, hd + ov + (B.ver || 0)]
           : [-hw - ov, hw + ov, -hd - ov, hd + ov];
     const facts = {
@@ -2464,6 +2723,7 @@ export const GBBAU = (() => {
       aufenthalt: ['laube', 'sauna', 'orangerie'].includes(o.innen) || ['pulthaus', 'kubus'].includes(typ),
       geschlossen: T0.kind === 'haus',
       glas: o.wand === 'glas',
+      anbau: B.anbau || null, // garten-anbau (V20x): a lean-to { art, an: the wall it leans on, wand, licht, neig, flacher, tiefer }
     };
     return {
       typ,

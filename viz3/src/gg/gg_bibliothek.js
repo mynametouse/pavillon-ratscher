@@ -182,7 +182,8 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     name: 'Bauten',
     order: 20,
     art: 'bau',
-    eintraege: () => typen(['Häuser', 'Sauna', 'Glashäuser', 'Offene Bauten'], true),
+    // garten-anbau (V20x): lean-tos against a wall, right after the houses
+    eintraege: () => typen(['Häuser', 'Anbauten', 'Sauna', 'Glashäuser', 'Offene Bauten'], true),
   });
   GG.bibliothek.regal({
     id: 'ausstattung',

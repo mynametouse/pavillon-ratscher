@@ -163,6 +163,11 @@ export const GGGRIFF = (() => {
           ry = RN.r1(r.y);
         }
       } catch (e) {}
+    // garten-anbau (V20x): a lean-to takes hold of the wall within reach – its place and its turn (the third value)
+    if (!frei && GBKAT.typ(a.id) && GBKAT.typ(a.id).anbau && GBAU.anbauOrt) {
+      const an = GBAU.anbauOrt(a.id, a.o || {}, x, y, id);
+      if (an) return [an.x, an.y, an.az];
+    }
     return [rx, ry];
   }
   function zeige(a, x, y, az) {
@@ -172,7 +177,9 @@ export const GGGRIFF = (() => {
       S.ziel = { x: Math.round(x * 20) / 20, y: Math.round(y * 20) / 20, az: 0 };
       return true;
     }
-    const [rx, ry] = ort(a, x, y, az, a.hand || 0);
+    const [rx, ry, azWand] = ort(a, x, y, az, a.hand || 0);
+    // garten-anbau (V20x): at a wall a lean-to stands square to it, whatever the wheel turned
+    if (azWand != null) az = azWand;
     S.ziel = { x: rx, y: ry, az };
     // (what is carried is left out of the adviser's look: it does not stand in its own way)
     const ok = GGGEIST.zeige(a.art, a.id, {
@@ -776,7 +783,7 @@ export const GGGRIFF = (() => {
       const p = RN.ebene(st.o, st.d, g.z);
       if (!p) return;
       const l = lage(g.ding),
-        [x, y] = ort(
+        [x, y, azWand] = ort(
           g.ding.art === 'bau' ? { art: 'bau', id: l.typ, o: l.o } : { art: 'pflanze' },
           p[0] + g.dx,
           p[1] + g.dy,
@@ -784,9 +791,10 @@ export const GGGRIFF = (() => {
           g.ding.art === 'bau' ? g.ding.id : 0,
           !!e.altKey
         );
-      if (x === g.x && y === g.y && g.bewegt) return;
+      if (x === g.x && y === g.y && g.bewegt && (azWand == null || azWand === g.az)) return;
       g.x = x;
       g.y = y;
+      if (azWand != null) g.az = azWand; // garten-anbau (V20x)
       g.bewegt = true;
     }
     if (g.ding.art === 'bau') {

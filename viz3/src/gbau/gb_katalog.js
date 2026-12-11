@@ -413,6 +413,70 @@ export const GBKAT = (() => {
       lim: { w: [2, 6], d: [2, 5], h: [2.1, 2.6] },
       fest: ['wand', 'tuer', 'tuerpos', 'fenster', 'veranda'],
     },
+    // garten-anbau (V20x): lean-tos against the wall of a building that stands (gbau/gb_bau.js anbau, gbau/gb_anbau.js finds the wall).
+    // an: the wall it leans on ('' – it stands free), traufe: how high its roof may reach there; both are set when it is placed.
+    {
+      id: 'anbau-vordach',
+      name: 'Vordach am Haus',
+      gruppe: 'Anbauten',
+      kind: 'offen',
+      anbau: 'vordach',
+      text: 'Pultdach, das sich an eine Hauswand lehnt: ein Balken an der Wand, vorn Pfosten. Trockener Platz vor der Tür, für Brennholz, Fahrräder oder die Bank. Rastet an die nächste Wand und bleibt unter deren Traufe.',
+      def: H({
+        w: 3,
+        d: 1.8,
+        h: 2.1,
+        dach: 'pult',
+        neig: 10,
+        ueb: 0.25,
+        deck: 'blech',
+        farbe: 'natur',
+        innen: 'leer',
+        an: '',
+        traufe: 0,
+        aufz: 0,
+        gelaender: false,
+        frei: false,
+      }),
+      gr: [
+        ['klein', 2.0, 1.2],
+        ['mittel', 3.0, 1.8],
+        ['groß', 4.5, 2.4],
+      ],
+      lim: { w: [1.2, 8], d: [0.9, 4], h: [1.9, 2.8] },
+      fest: ['dach', 'first', 'wand', 'tuer', 'tuerpos', 'fenster', 'veranda', 'innen', 'fund'],
+    },
+    {
+      id: 'anbau-veranda',
+      name: 'Veranda am Haus',
+      gruppe: 'Anbauten',
+      kind: 'offen',
+      anbau: 'veranda',
+      text: 'Überdachter Sitzplatz an der Hauswand: Holzdeck auf Lagerhölzern, Pultdach auf Pfosten, Geländer mit offenem Zugang. Rastet an die nächste Wand und bleibt unter deren Traufe.',
+      def: H({
+        w: 4,
+        d: 2.4,
+        h: 2.15,
+        dach: 'pult',
+        neig: 8,
+        ueb: 0.3,
+        deck: 'blech',
+        farbe: 'natur',
+        innen: 'leer',
+        an: '',
+        traufe: 0,
+        aufz: 0,
+        gelaender: true,
+        frei: false,
+      }),
+      gr: [
+        ['klein', 3.0, 1.8],
+        ['mittel', 4.0, 2.4],
+        ['groß', 5.5, 3.0],
+      ],
+      lim: { w: [2, 8], d: [1.5, 4], h: [1.95, 2.8] },
+      fest: ['dach', 'first', 'wand', 'tuer', 'tuerpos', 'fenster', 'veranda', 'innen', 'fund'],
+    },
     {
       id: 'holzlager',
       name: 'Holzlager',
@@ -967,6 +1031,21 @@ export const GBKAT = (() => {
     }
     if (typeof o.einr === 'string' && /^[a-z]{2,16}$/.test(o.einr)) r.einr = o.einr;
     // garten-innen end
+    // garten-anbau (V20x): the wall a lean-to leans on and the height its roof may reach there (gbau/gb_anbau.js sets both); the
+    // veranda's railings
+    if (T.anbau) {
+      r.an = typeof o.an === 'string' && /^[a-z0-9:_-]{1,24}$/i.test(o.an) ? o.an : '';
+      r.traufe =
+        r.an && Number.isFinite(o.traufe) && o.traufe > 1.5 && o.traufe < 9 ? Math.round(o.traufe * 100) / 100 : 0;
+      // aufz: the house's roof 30 cm inside the wall's line, where it rises behind the wall (a lean-to may be set on it)
+      r.aufz =
+        r.traufe && Number.isFinite(o.aufz) && o.aufz > r.traufe && o.aufz < 9 ? Math.round(o.aufz * 100) / 100 : 0;
+      r.gelaender = T.anbau === 'veranda' ? o.gelaender !== false : false;
+      // frei: it shall stand free although a wall is near (set with Alt held)
+      r.frei = o.frei === true;
+      if (r.frei) r.an = '';
+      r.neig = clamp(Math.round(r.neig), 5, 20);
+    }
     // glass on the roof only over glass walls; a double door needs the width
     if (r.deck === 'glas' && r.wand !== 'glas') r.deck = D.deck === 'glas' ? 'schindel' : D.deck;
     if ((r.tuer === 'doppel' || r.tuer === 'doppelglas') && r.w < 2.2)

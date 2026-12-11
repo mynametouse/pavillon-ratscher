@@ -339,6 +339,8 @@ export const GBREGELN = (() => {
       }
       // ---- other buildings ----
       for (const b of (site && site.buildings) || []) {
+        // garten-anbau (V20x): a lean-to stands at its house on purpose
+        if (o.an && o.an === b.key) continue;
         if (overlap(foot, b.foot))
           add(
             it.id,
@@ -370,6 +372,8 @@ export const GBREGELN = (() => {
       for (const other of items) {
         if (other === it || other.id < it.id || other.B.facts.flaeche) continue;
         const of = corners(other, wallRect(other.B));
+        // garten-anbau (V20x): a lean-to and the planned house it leans on
+        if (o.an === 'p:' + other.id || other.B.o.an === 'p:' + it.id) continue;
         if (overlap(foot, of))
           add(
             it.id,
@@ -387,8 +391,8 @@ export const GBREGELN = (() => {
             'Unter 1 m kommt man kaum noch an die Wände.'
           );
       }
-      // ---- the path ----
-      for (const p of (site && site.paths) || []) {
+      // ---- the path ---- (garten-anbau, V20x: a canopy or veranda may stand over the path to the door)
+      for (const p of f.anbau ? [] : (site && site.paths) || []) {
         const pts = p.pts || p;
         if (!Array.isArray(pts) || pts.length < 2 || !Array.isArray(pts[0])) continue;
         let hit = false;
@@ -459,14 +463,54 @@ export const GBREGELN = (() => {
             : 'Laub in der Rinne, Schatten und Feuchte am Dach, Äste über dem Dach: Abstand von der ausgewachsenen Krone halten.'
         );
       // ---- the roof: pitch and weight of the covering ----
-      const dk = GBKAT.DECKUNG.find(e => e.id === o.deck);
+      const dk = GBKAT.DECKUNG.find(e => e.id === o.deck),
+        // garten-anbau (V20x): a lean-to's pitch as built (taken back to fit under the eaves)
+        neigIst = f.anbau ? f.anbau.neig : o.neig;
+      if (f.anbau) {
+        const wirt =
+          ((site && site.buildings) || []).find(b => b.key === f.anbau.an) ||
+          (items.find(q => 'p:' + q.id === f.anbau.an) || { B: { facts: {} } }).B.facts ||
+          {};
+        if (!f.anbau.an)
+          add(
+            it.id,
+            'tipp',
+            'anbau-frei',
+            `${nm} steht frei – an eine Hauswand gezogen, lehnt es sich an.`,
+            'Am Haus trägt ein Balken an der Wand die hohe Seite, ein Blech schließt die Fuge; frei stehend braucht es eine zweite Pfostenreihe.'
+          );
+        else if (f.anbau.licht < 1.95)
+          add(
+            it.id,
+            'warn',
+            'anbau-niedrig',
+            `Unter „${nm}“ bleiben nur ${de(f.anbau.licht, 2)} m Durchgangshöhe – die Traufe ${wirt.name ? 'von ' + wirt.name + ' ' : ''}liegt niedrig.`,
+            'Das Dach muss unter der Traufe des Hauses enden. Mehr Höhe gibt es an der Giebelseite, mit weniger Tiefe – oder der Boden unter dem Vordach wird abgesenkt.'
+          );
+        else if (f.anbau.auf)
+          add(
+            it.id,
+            'tipp',
+            'anbau-auf',
+            `„${nm}“ sitzt auf dem Dach ${wirt.name ? 'von ' + wirt.name : 'des Hauses'}: unter der niedrigen Traufe könnte niemand stehen.`,
+            'So werden Terrassendächer an Bungalows gebaut: verzinkte Dachsparrenhalter gehen durch die Deckung auf die Sparren des Hauses und tragen die Pfette über der Traufe; jede Durchdringung wird abgedichtet. Die Dachrinne des Hauses läuft darunter weiter. Die Sparren des Hauses müssen die Last tragen – ein Zimmermann schaut es sich an.'
+          );
+        else if (f.anbau.flacher || f.anbau.tiefer)
+          add(
+            it.id,
+            'tipp',
+            'anbau-passt',
+            `„${nm}“ ist an die Traufe ${wirt.name ? 'von ' + wirt.name + ' ' : ''}angepasst: ${de(f.anbau.neig, 0)}° Neigung, ${de(f.anbau.licht, 2)} m Durchgangshöhe.`,
+            'Das Dach eines Anbaus endet unter der Traufe des Hauses; dafür ist es flacher oder vorn niedriger gebaut als eingestellt.'
+          );
+      }
       if (dk && B.facts.dach > 0) {
-        if (o.neig < dk.min)
+        if (neigIst < dk.min)
           add(
             it.id,
             'warn',
             'neigung',
-            `${dk.name}: erst ab ${dk.min}° Dachneigung dicht – hier ${o.neig}°.`,
+            `${dk.name}: erst ab ${dk.min}° Dachneigung dicht – hier ${de(neigIst, 0)}°.`,
             'Bei zu flachem Dach läuft das Wasser unter die Deckung. Steiler bauen oder Dachpappe, Blech oder Gründach wählen.'
           );
         if (o.neig > dk.max)

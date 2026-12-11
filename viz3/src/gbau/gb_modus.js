@@ -24,6 +24,7 @@ import { GB3D } from './gb_3d.js';
 import { GBREGELN } from './gb_regeln.js';
 import { GBLISTE } from './gb_liste.js';
 import { GBBEST } from './gb_bestand.js';
+import { GBANBAU } from './gb_anbau.js';
 export const GBAU = (() => {
   const okItem = it =>
     !!it &&
@@ -296,9 +297,35 @@ export const GBAU = (() => {
     if (U.on) render();
     redraw();
   });
+  // garten-anbau (V20x): every lean-to takes hold of the wall it stands at (its place, its turn, the height under the eaves) – or
+  // stands free when none is within reach
+  function anbauten() {
+    for (const it of ST.items) {
+      const T = GBKAT.typ(it.typ);
+      if (!T || !T.anbau) continue;
+      const r = GBANBAU.anlegen(it, ST.items, built),
+        o = Object.assign({}, it.o);
+      if (r) {
+        it.x = r.x;
+        it.y = r.y;
+        it.az = r.az;
+        o.an = r.an;
+        o.traufe = r.traufe;
+        o.aufz = r.aufz;
+      } else {
+        delete o.an;
+        delete o.traufe;
+        delete o.aufz;
+      }
+      const full = GBKAT.opts(it.typ, o);
+      it.o = {};
+      for (const q of Object.keys(full)) if (full[q] !== T.def[q]) it.o[q] = full[q];
+    }
+  }
   function changed(o = {}) {
     for (const id of [...U.built.keys()]) if (!item(id)) U.built.delete(id);
     GBBEST.setze(ST.best);
+    anbauten();
     GB3D.sync(ST.items);
     save();
     clearTimeout(checkT);
@@ -640,6 +667,17 @@ export const GBAU = (() => {
           s = window.GGMASSE && GGMASSE.raste ? GGMASSE.raste(it, x, y, { frei: e.altKey }) : null;
         it.x = s ? s.x : x;
         it.y = s ? s.y : y;
+        // garten-anbau (V20x): a lean-to takes hold of the wall it is dragged to (Alt: it stands free)
+        if (GBKAT.typ(it.typ).anbau) {
+          if (e.altKey) it.o.frei = true;
+          else delete it.o.frei;
+          const an = GBANBAU.ort(it, x, y, ST.items, built);
+          if (an) {
+            it.x = an.x;
+            it.y = an.y;
+            it.az = an.az;
+          }
+        }
       }
       GB3D.move(it.id, it.x, it.y, it.az);
       renderSel(true);
@@ -1761,6 +1799,8 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     onChange: e => onChange(e),
     // garten-tempo (V20u): the planned thing at a point of the ground (what a tap in the plan would take) or null
     treffer: gp => hit(gp),
+    // garten-anbau (V20x): where a lean-to of this type would stand when set at (x, y) – at the wall within reach, or null
+    anbauOrt: (typ, o, x, y, id = 0) => GBANBAU.ort({ typ, o: o || {}, id }, x, y, ST.items, built),
     get on() {
       return U.on;
     },

@@ -65,6 +65,9 @@ export const GGDATEN = (() => {
     fruehbeet: 'glas',
     pergola: 'draussen',
     sitzpavillon: 'draussen',
+    // garten-anbau (V20x): under a canopy or on a veranda stands what stands outdoors
+    'anbau-vordach': 'draussen',
+    'anbau-veranda': 'draussen',
     sitzplatz: 'draussen',
     holzdeck: 'draussen',
     terrasse: 'draussen',
