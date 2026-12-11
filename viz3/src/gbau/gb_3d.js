@@ -67,7 +67,7 @@ export const GB3D = (() => {
     reifen: () => SM.tyre,
     laub: () => P(0x7a5a34, { roughness: 1 }),
     asche: () => P(0x4a4641, { roughness: 1 }),
-    wasser: () => P(0x2f6f78, { roughness: 0.08, metalness: 0.1 }),
+    wasser: () => stillesWasser('wasser', 0x27353a, 0.09), // (V21b) clear water in a tub, a butt, a bucket: dark, the sky in it
     sack: () => P(0x18181a, { roughness: 0.5 }),
     // areas lying on the ground: drawn a little towards the eye, so that the terrain below never flickers through
     rasen1: () => onGround(P(0x5b8a3c, { roughness: 1 })),
@@ -93,8 +93,15 @@ export const GB3D = (() => {
     klinker: () => P(0x9a5544, { roughness: 0.9 }),
     sand: () => P(0xd9c79a, { roughness: 1 }),
     // a pond: what lies level with the water ('w_…', see drape)
-    w_wasser: () => P(0x2f6f78, { roughness: 0.08, metalness: 0.1 }),
+    w_wasser: () => stillesWasser('teichwasser', 0x24332a, 0.14),
     w_damm: () => P(0x5a4838, { roughness: 1, side: THREE.DoubleSide }),
+    // garten-realismus (V21b): the band of pebbles round the water, field stones of three greys, reeds and bulrushes
+    w_ufer: () => P(0x847e70, { roughness: 1 }),
+    w_stein1: () => P(0x7f796d, { roughness: 0.95 }),
+    w_stein2: () => P(0x5d5b53, { roughness: 0.95 }),
+    w_stein3: () => P(0x9a927f, { roughness: 0.95 }),
+    w_halm: () => P(0x93a35c, { roughness: 1 }),
+    w_kolben: () => P(0x4a3324, { roughness: 1 }),
     w_blatt: () => P(0x3f7a3a, { roughness: 0.7 }),
     w_weiss: () => P(0xf4f2e6, { roughness: 0.8 }),
     w_rosa: () => P(0xe58fb0, { roughness: 0.8 }),
@@ -102,6 +109,43 @@ export const GB3D = (() => {
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
     heckekern: () => GBKARTEN.kernMaterial(),
   };
+  // garten-realismus (V21b): still water – a pond's (dark green) or a tub's (clear, dark from the wood below): the sky in it. Drawn
+  // with the brook's program (garden/stream.js: its ripples from two samples of one normal map), a material of its own: opaque (a
+  // pond's three discs overlap), the ripples faint and almost at rest – they drift a few centimetres a second while frames are
+  // drawn anyway. Without the brook (no such material in the scene): plain dark water. Before: a turquoise disc.
+  let BACH; // the brook's material (looked for once)
+  function stillesWasser(name, hex, skala) {
+    if (BACH === undefined) {
+      BACH = null;
+      scene.traverse(o => {
+        const m = o.material;
+        if (BACH || !m || Array.isArray(m) || !m.normalMap || typeof m.customProgramCacheKey !== 'function') return;
+        try {
+          if (m.customProgramCacheKey() === 'brook') BACH = m;
+        } catch (e) {
+          /* not the brook */
+        }
+      });
+    }
+    if (!BACH) return P(hex, { roughness: 0.08 });
+    const m0 = BACH,
+      U = { value: 0 },
+      m = m0.clone();
+    m.onBeforeCompile = sh => {
+      m0.onBeforeCompile(sh);
+      sh.uniforms.uWT = U;
+    };
+    m.customProgramCacheKey = m0.customProgramCacheKey;
+    m.name = name;
+    m.color.set(hex);
+    m.opacity = 1;
+    m.envMapIntensity = 0.9;
+    m.normalScale.set(skala, skala);
+    m.onBeforeRender = () => {
+      U.value = ((performance.now() / 1000) * 0.04) % 600;
+    };
+    return m;
+  }
   const onGround = m => {
     m.polygonOffset = true;
     m.polygonOffsetFactor = -2;
@@ -120,6 +164,7 @@ export const GB3D = (() => {
     'stroh',
     'halm',
     'w_wasser',
+    'w_ufer',
     'w_blatt',
   ]);
   function mat(key, o) {
@@ -246,22 +291,34 @@ export const GB3D = (() => {
       }
     } else if (p.t === 'pipe') {
       const seg = p.seg || (p.r > 0.15 ? 20 : p.r > 0.04 ? 12 : 8);
-      g = new THREE.CylinderGeometry(
-        p.r,
-        p.r2 ?? p.r,
-        p.len,
-        seg,
-        1,
-        !p.cap,
-        p.rot || 0,
-        p.half ? Math.PI : Math.PI * 2
-      );
-      if (p.ax === 'x') g.rotateZ(-Math.PI / 2);
-      else if (p.ax === 'y') {
-        g.rotateZ(-Math.PI / 2);
-        g.rotateY(Math.PI / 2);
+      if (p.scheibe) {
+        // (garten-realismus, V21b) a flat disc facing up – a level surface without a rim (the discs of a pond's water)
+        g = new THREE.CircleGeometry(p.r, seg);
+        g.rotateX(-Math.PI / 2);
+      } else {
+        g = new THREE.CylinderGeometry(
+          p.r,
+          p.r2 ?? p.r,
+          p.len,
+          seg,
+          1,
+          !p.cap,
+          p.rot || 0,
+          p.half ? Math.PI : Math.PI * 2
+        );
+        if (p.ax === 'x') g.rotateZ(-Math.PI / 2);
+        else if (p.ax === 'y') {
+          g.rotateZ(-Math.PI / 2);
+          g.rotateY(Math.PI / 2);
+        }
       }
       g.translate(p.c[0], p.c[2], -p.c[1]);
+      // (garten-realismus, V21b) a level surface with its picture in metres – the discs of a pond's water share one picture
+      if (p.uvm) {
+        const q = g.attributes.position,
+          uv = g.attributes.uv;
+        for (let i = 0; i < q.count; i++) uv.setXY(i, q.getX(i) / p.uvm, -q.getZ(i) / p.uvm);
+      }
     } else if (p.t === 'plane') {
       // lying flat, cut into cells; the texture in metres like every site surface
       const [x0, x1, y0, y1] = p.a,
@@ -289,7 +346,30 @@ export const GB3D = (() => {
       }
     } else {
       g = new THREE.IcosahedronGeometry(p.r, p.det ?? 1);
-      if (p.sz && p.sz !== 1) g.scale(1, p.sz, 1);
+      if (p.knorrig != null) {
+        // (garten-realismus, V21b) a field stone: the ball pushed in and out a little – always the same for a seed –, drawn out
+        // sideways, flattened; its normals those of the rounded shape (smooth: no facets)
+        const q = g.attributes.position,
+          nm = g.attributes.normal,
+          s = p.knorrig * 1.37,
+          sx = (p.s && p.s[0]) || 1,
+          sy = (p.s && p.s[1]) || 1,
+          sv = p.sz || 1;
+        for (let i = 0; i < q.count; i++) {
+          const x = q.getX(i) / p.r,
+            y = q.getY(i) / p.r,
+            z = q.getZ(i) / p.r,
+            f =
+              1 +
+              0.15 * Math.sin(x * 2.3 + s) * Math.cos(y * 1.9 + s * 1.7) +
+              0.1 * Math.sin(z * 3.1 + s * 0.6) +
+              0.05 * Math.sin((x + y) * 4.7 + s * 2.3),
+            l = Math.hypot(x / sx, y / sv, z / sy) || 1;
+          q.setXYZ(i, x * p.r * f * sx, y * p.r * f * sv, z * p.r * f * sy);
+          nm.setXYZ(i, x / sx / l, y / sv / l, z / sy / l);
+        }
+        if (p.rot) g.rotateY(p.rot);
+      } else if (p.sz && p.sz !== 1) g.scale(1, p.sz, 1);
       g.translate(p.c[0], p.c[2], -p.c[1]);
     }
     const n = g.index ? g.toNonIndexed() : g;

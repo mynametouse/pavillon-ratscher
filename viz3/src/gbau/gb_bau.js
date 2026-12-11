@@ -42,8 +42,10 @@ export const GBBAU = (() => {
       pipe(m, ax, c, len, r, x = {}) {
         P.push(Object.assign({ t: 'pipe', m, ax, c, len, r }, x));
       },
-      ball(m, c, r, sz = 1, det = 1) {
-        P.push({ t: 'ball', m, c, r, sz, det });
+      // x (garten-realismus, V21b – a field stone): knorrig: a seed – the ball pushed in and out a little, s: [along x, along y]
+      // drawn out, rot: turned about the vertical
+      ball(m, c, r, sz = 1, det = 1, x = null) {
+        P.push(Object.assign({ t: 'ball', m, c, r, sz, det }, x));
       },
       // garten-pflanzen (V20s): a plant of a bed as the picture of its species – gbau/gb_karten.js draws two crossed cards in the picture
       // of the day; art: an id of the species of the beds (bewuchs/bw_arten.js BWARTEN.beet: salat, kohl, tomate, lavendel …), c: its
@@ -2020,36 +2022,73 @@ export const GBBAU = (() => {
       K.fl('Garten', 'Natursteinplatten 3–4 cm (Sandstein, Muschelkalk)', A);
       K.fl('Garten', 'Splittbett 2/5, 5 cm, darunter Schotter', A);
     } else if (id === 'teich') {
-      // three overlapping discs make a natural outline. The water lies level ('w_' materials – gb_3d sets it on the highest ground
-      // under it, a dam of earth below hides the step on falling ground); the bank of field stones follows the ground.
+      // three overlapping discs make a natural outline. All of the pond lies level ('w_' materials – gb_3d sets it on the highest
+      // ground under it, a dam of earth below hides the step on falling ground): the water, round it a hand lower a band of pebbles
+      // (the liner's edge under them), field stones on the water line, reeds in the shallows.
+      // garten-realismus (V21b): the water still and dark with the sky in it (gb_3d w_wasser, its picture in metres: uvm); the
+      // stones rounded field stones of many sizes (before: twenty-sided balls of one grey on a turquoise disc)
       B.top = 1.4;
       const D = [
         [-hw * 0.28, -hd * 0.05, hd * 0.82],
         [hw * 0.3, hd * 0.1, hd * 0.72],
         [0, -hd * 0.1, hd * 0.6],
       ];
+      const UFER = 0.2,
+        STEIN = ['w_stein1', 'w_stein2', 'w_stein3'];
       const inside = (x, y, skip, m) => D.some((d, j) => j !== skip && Math.hypot(x - d[0], y - d[1]) < d[2] - m);
       let ns = 0;
       D.forEach((d, i) => {
-        K.pipe('w_wasser', 'z', [d[0], d[1], 0.05 + i * 0.001], 0.004, d[2], { cap: true, seg: 30 });
-        K.pipe('w_damm', 'z', [d[0], d[1], -0.56], 1.2, d[2] + 0.015, { seg: 30 });
-        const n = Math.round((2 * Math.PI * d[2]) / 0.3);
+        // (flat discs at one height: where they overlap no rim of one shows in the other; the dam ends just inside the band's edge)
+        K.pipe('w_wasser', 'z', [d[0], d[1], 0.05], 0, d[2], { scheibe: true, seg: 30, uvm: 1.2 });
+        K.pipe('w_ufer', 'z', [d[0], d[1], 0.03], 0, d[2] + UFER, { scheibe: true, seg: 30 });
+        K.pipe('w_damm', 'z', [d[0], d[1], -0.575], 1.2, d[2] + UFER - 0.012, { seg: 30 });
+        const n = Math.round((2 * Math.PI * d[2]) / 0.27);
         for (let k = 0; k < n; k++) {
-          const a = (k / n) * Math.PI * 2,
-            x = d[0] + Math.cos(a) * d[2],
-            y = d[1] + Math.sin(a) * d[2];
+          const q0 = k + i * 100,
+            a = ((k + (rnd(q0, 35) - 0.5) * 0.5) / n) * Math.PI * 2,
+            ca = Math.cos(a),
+            sa = Math.sin(a),
+            x = d[0] + ca * d[2],
+            y = d[1] + sa * d[2];
           if (inside(x, y, i, 0.05)) continue;
-          K.ball(k % 3 ? 'ofenstein' : 'kiesel2', [x, y, 0.07], 0.11 + rnd(k + i * 100, 31) * 0.07, 0.6, 0);
-          ns++;
+          // a field stone on the water line: every fifth place stays open (the pebbles run into the water there), every fifth
+          // stone is a big one; each a different, rounded shape, half sunk in the bank
+          if (rnd(q0, 36) > 0.2) {
+            const r = (k % 5 === 0 ? 0.13 : 0.075) + rnd(q0, 31) * 0.06,
+              ro = d[2] + (rnd(q0, 37) - 0.35) * 0.09;
+            K.ball(
+              STEIN[Math.floor(rnd(q0, 38) * 3)],
+              [d[0] + ca * ro, d[1] + sa * ro, 0.045 + r * 0.22],
+              r,
+              0.5 + rnd(q0, 39) * 0.25,
+              1,
+              {
+                knorrig: q0,
+                s: [1 + rnd(q0, 44) * 0.5, 0.75 + rnd(q0, 45) * 0.35],
+                rot: rnd(q0, 46) * 6.283,
+              }
+            );
+            ns++;
+          }
+          // pebbles on the band behind the stones (two per place, fist-sized)
+          for (let b = 0; b < 2; b++) {
+            const q = q0 * 5 + b,
+              ro = d[2] + 0.05 + rnd(q, 47) * (UFER - 0.07),
+              aa = a + (rnd(q, 48) - 0.5) * 0.28,
+              px = d[0] + Math.cos(aa) * ro,
+              py = d[1] + Math.sin(aa) * ro;
+            if (inside(px, py, i, -UFER)) continue;
+            K.ball(STEIN[(q0 + b) % 3], [px, py, 0.04], 0.03 + rnd(q, 49) * 0.03, 0.6, 0);
+          }
           // reeds and bulrushes in the shallow water of the far side (local −y)
-          if (Math.sin(a) < -0.35 && k % 2 === 0)
-            for (let b = 0; b < 4; b++) {
+          if (sa < -0.35 && k % 2 === 0)
+            for (let b = 0; b < 5; b++) {
               const q = k * 7 + b + i * 300,
                 hh = 0.8 + rnd(q, 32) * 0.6,
-                px = x - Math.cos(a) * 0.24 + (rnd(q, 33) - 0.5) * 0.25,
-                py = y - Math.sin(a) * 0.24 + (rnd(q, 34) - 0.5) * 0.2;
-              K.pipe('halmgras', 'z', [px, py, hh / 2], hh, 0.004, { r2: 0.012, seg: 3 });
-              if (b === 0) K.pipe('stamm', 'z', [px, py, hh + 0.02], 0.13, 0.018, { seg: 5, cap: true });
+                px = x - ca * 0.24 + (rnd(q, 33) - 0.5) * 0.25,
+                py = y - sa * 0.24 + (rnd(q, 34) - 0.5) * 0.2;
+              K.pipe('w_halm', 'z', [px, py, 0.05 + hh / 2], hh, 0.004, { r2: 0.012, seg: 3 });
+              if (b === 0) K.pipe('w_kolben', 'z', [px, py, 0.05 + hh + 0.02], 0.13, 0.018, { seg: 5, cap: true });
             }
         }
       });
@@ -2064,6 +2103,11 @@ export const GBBAU = (() => {
       }
       K.fl('Garten', 'Teichfolie EPDM 1 mm mit Schutzvlies', (o.w + 2.4) * (o.d + 2.4));
       K.fl('Garten', 'Feldsteine für das Ufer', ns, 'Stück');
+      K.fl(
+        'Garten',
+        'Kies 16/32 für den Uferstreifen (20 cm breit, 5 cm stark)',
+        Math.round(2 * Math.PI * Math.sqrt((hw * hw + hd * hd) / 2) * UFER * 10) / 10
+      );
       K.fl('Garten', 'Wasserpflanzen (Seerose, Rohrkolben, Sumpfdotterblume, Tannenwedel)', 1, 'Satz');
       B.info = { teich: Math.round((0.6 * A * 0.5 * 1000) / 100) * 100 };
     } else if (id === 'hecke') {

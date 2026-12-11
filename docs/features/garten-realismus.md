@@ -1,10 +1,11 @@
-# Garten gestalten – Realismus: das Laub folgt der Jahreszeit, die Apfelbäume tragen Kronen (V21a)
+# Garten gestalten – Realismus: Laub nach der Jahreszeit, Laubkronen für die Apfelbäume (V21a), der Gartenteich (V21b)
 
 Falko, 10.12.2026 (angeklickt): echter aussehen – **Pflanzen und Bäume**, Gebäude und Material, Boden und Wasser, Licht und Schatten.
-Dies ist Schritt 4 der Reihenfolge im Projektdokument `claude/pavillon-gartenplaner.md`, erster Teil. Befund aus der Durchsicht
-(1. Juni, mittags): die Heckensträucher goldgelb, die alten Apfelbäume fast kahl – Herbst im Juni.
+Dies ist Schritt 4 der Reihenfolge im Projektdokument `claude/pavillon-gartenplaner.md`. Befund aus der Durchsicht (1. Juni,
+mittags): die Heckensträucher goldgelb, die alten Apfelbäume fast kahl – Herbst im Juni; der Gartenteich eine flache türkise
+Scheibe mit zwanzigflächigen grauen Kugeln.
 
-## Was neu ist
+## V21a – Pflanzen und Bäume: was neu ist
 
 - **Die Bäume und Heckensträucher des Gartens tragen die Jahreszeit** – nach dem Datum des Spiels: kahl von Mitte November bis
   Mitte April, Austrieb bis Mitte Mai (erst wenige, frisch gelbgrüne Blätter, dann Tag für Tag mehr), im Sommer voll und grün, ab
@@ -20,7 +21,7 @@ Dies ist Schritt 4 der Reihenfolge im Projektdokument `claude/pavillon-gartenpla
 - **„Jahreszeit“ im Gartenmodus** (Frühling, Sommer, Herbst, Winter) zeigt es mit einem Klick; kahle Bäume werfen auch keinen
   Laubschatten mehr – die Sonnenstunden im Winter sieht man jetzt am Boden.
 
-## Technik
+## V21a – Technik
 
 | Datei | Änderung |
 |---|---|
@@ -40,12 +41,34 @@ Laub-Netze des Gartens (`garden/trees.js`: in `TREEG`, in den Gruppen der Baupha
 
 `?nolaubjahr` lässt die Bäume, wie sie gebaut sind. `garden/trees.js` ist nicht verändert.
 
+## V21b – Boden und Wasser: der Gartenteich
+
+- **Stilles, dunkles Wasser, in dem sich der Himmel spiegelt** – statt der türkisen Scheibe. Von oben dunkelgrün, flach gesehen
+  hell vom Himmel, mit feinen Wellen, die kaum wandern.
+- **Ein Ufer.** Rund ums Wasser ein handbreit tieferer Streifen Kies (20 cm, der Folienrand liegt darunter), auf der Wasserlinie
+  **Feldsteine**: gerundet, jeder anders geformt, in vielen Größen und drei Grautönen, halb im Ufer; dazwischen bleibt jede fünfte
+  Stelle offen, dahinter liegen faustgroße Kiesel.
+- **Alles liegt waagerecht.** Wasser, Kiesstreifen, Steine, Schilf und Rohrkolben liegen auf einer Höhe – auf fallendem Gelände auf
+  dem Damm, nicht den Hang hinunter (vorher folgten die Steine dem Boden und verschwanden auf der Talseite im Damm).
+- **Stückliste:** die Feldsteine wie sie liegen, dazu Kies 16/32 für den Uferstreifen.
+- **Badezuber:** sein Wasser ist dasselbe stille Wasser, klar und dunkel, mit dem Himmel darin (vorher türkis).
+- Die Bilder im Regal (`bau-teich`, `vorlage-naturgarten`, `bau-badezuber`) sind neu gerechnet.
+
+| Datei | Änderung |
+|---|---|
+| `gbau/gb_bau.js` (`teich`) | Wasser und Kiesstreifen als flache Scheiben auf einer Höhe (`scheibe`, das Wasserbild in Metern: `uvm`), Damm unter dem Streifen, Feldsteine (`K.ball(…, { knorrig, s, rot })`), Kiesel, Schilf – alles `w_…` (waagerecht) |
+| `gbau/gb_3d.js` | `w_wasser` und `wasser` (`stillesWasser`): eigenes Material mit dem Programm des Bachs (`garden/stream.js` – kein neues Shader-Programm), dunkelgrün, deckend, Wellen fast in Ruhe; `w_ufer`, `w_stein1–3`, `w_halm`, `w_kolben`; Teile: Scheibe ohne Rand, Feldstein (Kugel eingedrückt, gestreckt, glatte Normalen) |
+
+**Warum Scheiben ohne Rand:** die drei Wasserscheiben überlappen. Als flache Zylinder stand der Rand der einen 1 mm über der anderen
+– eine gestrichelte Linie im Wasser. Jetzt liegen sie auf einer Höhe; das Wasser schreibt keine Tiefe (wie der Bach) und deckt.
+
 ## Noch offen
 
 - Die Bäume des Dorfs (`world/ratscher.js`) behalten ihr eines Aussehen – ihre fernen Karten sind Bilder der Sommerbäume; die Espen
   dort bleiben gelb. Eine Jahreszeit für sie braucht den Atlas neu.
 - Rasen und Wiese bleiben im Winter grün; Schnee kommt vom Wetter (`wetter/`).
-- Schritt 4 weiter: Boden und Wasser (der Teich ist eine flache hellblaue Scheibe), Gebäude und Material, Licht und Schatten.
+- Teiche in freier Form und ein Wasserlauf: Schritt 5.
+- Schritt 4 weiter: Gebäude und Material, Licht und Schatten.
 
 ## Tests
 
@@ -53,4 +76,8 @@ Laub-Netze des Gartens (`garden/trees.js`: in `TREEG`, in den Gruppen der Baupha
 - `viz3/test/garten_laub.py` (15, im Browser): 1. Juni alles voll und grün, die gelben Arten grün getönt, Geteiltes wie gebaut;
   Kronen der Apfelbäume am Platz des Baums, mit ihm gefällt und richtiggestellt; „Winter“ kahl (keine Karte gezeichnet), „Herbst“,
   „Frühling“, „Sommer“; 28. Oktober golden, das Laub fällt.
-- Themenliste `viz3/extra/garten-realismus/tests.txt` (28 Tests).
+- V21b: `viz3/test/unit/garten_teich.test.mjs` (4): Scheiben, Kiesstreifen, Damm, alles waagerecht, Feldsteine, Stückliste.
+  `viz3/test/garten_teich.py` (11, im Browser): Material und Programm des Wassers, Bild in Metern, glatte Steine, Schatten, Liste; das
+  Wasser des Badezubers; am Hang alles waagerecht.
+- Themenliste `viz3/extra/garten-realismus/tests.txt` (31 Tests; `wetter` nicht – drei seiner Prüfungen schlagen am 11.12. mit und
+  ohne das Laub-Modul fehl, siehe `docs/PARALLEL.md`).

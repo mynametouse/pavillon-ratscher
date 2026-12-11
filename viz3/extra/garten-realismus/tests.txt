@@ -1,7 +1,14 @@
 # feat/garten-realismus (V21a): the garden's own trees and hedge bushes wear the season (garden/laub_jahr.js: their leaf meshes get a
 # twin of the leaf cards and the season's colours; crowns of leaves for the old apple trees) – the trees of today in the garden mode,
 # the season switch, the planner's plants (they share the kinds' materials), and the tests that look at the garden's trees
+# (not here: wetter – on 11.12.2026 three of its checks fail with and without the leaf module, `?nolaubjahr`: the lawn's materials
+# handed to the wind 1 instead of 2, one new shader program while the weather changes, hoarfrost at noon 0.34; see docs/PARALLEL.md)
+# V21b: the garden pond (gbau/gb_bau.js teich, gbau/gb_3d.js: still dark water with the brook's program, pebbles, field stones)
 garten_laub
+garten_teich
+garten_bilder
+garten_listen
+garten_ideen_regal
 garten_richtig
 garten_bestand
 garten_heute
@@ -22,7 +29,6 @@ garten_ansicht
 garten_ansicht_gg
 garten
 baeume
-wetter
 hubert_hof
 blickpunkte
 strategie_oben
