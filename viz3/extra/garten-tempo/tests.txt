@@ -16,8 +16,6 @@ garten_sonne
 garten_listen_jahr
 garten_ideen
 v12a
-v12b
-v12d
 workshop
 werkstatt_heute
 strategie

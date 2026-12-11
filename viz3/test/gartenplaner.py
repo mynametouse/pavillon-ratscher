@@ -98,6 +98,7 @@ with lib.browser() as b:
         G['edge'] = pt
         # shader programs: one frame of the plan view without the plants, then with them (the same view)
         E("GAME.step(0.1); GAME.shot()"); pA = E("GAME.R.info.programs.length")
+        E("window.PA0 = new Set((GAME.R.info.programs || []).map(p => p.cacheKey))")
         E(f"GPLAN.add('{G['apple']}', -3.5, -8.5)")
         E(f"GPLAN.add('{G['apple']}', {pt[0]}, {pt[1]})")
         d = E(f"GPLAN.RULES.edgeDist({pt[0]}, {pt[1]}, GPLAN.site().boundary)")
@@ -106,7 +107,8 @@ with lib.browser() as b:
         n = E(f"GPLAN.placeGuild('{gid[0]}', 10, -38)") if gid else 0
         E("GAME.step(0.3)"); time.sleep(0.5); E("GAME.step(0.3); GAME.shot()")
         pB = E("GAME.R.info.programs.length"); G['pB'] = pB
-        ck('no new shader programs for the planned plants (trees, mounds; plan view)', pB <= pA, f'{pA} -> {pB}')
+        ck('no new shader programs for the planned plants (trees, mounds; plan view)', pB <= pA,
+           f'{pA} -> {pB} ' + E("(GAME.R.info.programs || []).filter(p => !PA0.has(p.cacheKey)).map(p => p.name + ' ' + String(p.cacheKey).slice(0, 900)).join(' || ')"))
         W = J("GPLAN.warnings.map(w => [w.level, w.key, w.items, w.text])")
         print('warnings', json.dumps(W, ensure_ascii=False), flush=True)
         import re

@@ -201,7 +201,7 @@ with lib.browser() as b:
         # garten-griff: 1–8 are the quick bar's keys in the mode (1, 5 armed a thing) – let go of it
         E("GG.arm(null)"); raf()
 
-        # ---- what stands today: to choose, not to drag; the pavilion's phases ----
+        # ---- what stands today: chosen, a drag on it moves it in the draft (V20u; until then: to choose, not to drag); the pavilion's phases ----
         view('plan'); view('plan'); raf()
         b0 = J("[BUILD.bungalow.dx, BUILD.bungalow.dy]")
         bc = J("GG.bestand('bungalow').c")
@@ -209,7 +209,12 @@ with lib.browser() as b:
         ck('a click on a building of today chooses it', J("GG.sel") == {'art': 'bestand', 'id': 'bungalow'} and 'Bungalow' in E("document.querySelector('#ggeig .gg-eh b').textContent"), str(J("GG.sel")))
         p = px(bc[0], bc[1])
         pg.mouse.move(p[0], p[1]); pg.mouse.down(); pg.mouse.move(p[0] + 60, p[1] + 30, steps=4); pg.mouse.up(); settle()
-        ck('dragging on it moves the plan, not the building', J("[BUILD.bungalow.dx, BUILD.bungalow.dy]") == b0, str(J("[BUILD.bungalow.dx, BUILD.bungalow.dy]")))
+        b1 = J("[BUILD.bungalow.dx, BUILD.bungalow.dy]")
+        ae = J("GBBEST.aend('bungalow')")
+        E("GG.verlauf.zurueck()"); settle()
+        b2 = J("[BUILD.bungalow.dx, BUILD.bungalow.dy]")
+        ck('V20u: dragging on the chosen building moves it in the draft (one step of „Rückgängig“ brings it back)',
+           ae and (abs(b1[0] - b0[0]) > 0.3 or abs(b1[1] - b0[1]) > 0.3) and b2 == b0 and J("GBBEST.aend('bungalow')") is None, str([b0, b1, ae, b2]))
         pg.click('#ggbib [data-regal=bestand]'); raf()
         nb = E("document.querySelectorAll('#ggbib .gg-card').length")
         pg.click('#ggbib .gg-card >> nth=0'); settle(5)

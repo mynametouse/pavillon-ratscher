@@ -501,6 +501,7 @@ with lib.browser() as b:
                 E(cam)
                 steps(3)
                 pw0 = E("TST.progs()")
+                E("window.PW0 = new Set((GAME.R.info.programs || []).map(p => p.cacheKey))")
                 at = lambda x, y, z=0.0: J(f"TST.pix({x}, {y}, (KERN.ground({x}, {y}) || 0) + {z})")
                 ov = lambda: J("TST.griff()")
                 ph = at(-5, -10, 1.2)
@@ -669,7 +670,8 @@ with lib.browser() as b:
                 steps(3)
                 pit = J("GPLAN.state.items[PI]")
                 ck('one undo of the planner brings the plant back', pit['x'] == 3 and pit['y'] == -13, json.dumps(pit))
-                ck('choosing, dragging and turning in the Vogelblick compile no shader', E("TST.progs()") == pw0, f'{pw0} → {E("TST.progs()")}')
+                ck('choosing, dragging and turning in the Vogelblick compile no shader', E("TST.progs()") == pw0,
+                   f'{pw0} → {E("TST.progs()")} ' + E("(GAME.R.info.programs || []).filter(p => !PW0.has(p.cacheKey)).map(p => p.name + ' ' + String(p.cacheKey).slice(0, 700)).join(' || ')"))
                 E("GPLAN.remove(PI); GBAU.select(0)")
                 steps(2)
             except Exception as e:
