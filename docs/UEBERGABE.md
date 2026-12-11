@@ -16,6 +16,19 @@ veröffentlicht.
 
 ## Stand
 
+- **11.12.2026, 03:47: V20v + V20w „Garten gestalten: den Bestand richtigstellen“ sind live** (`src`/`live` 0db74df69; Straßen-Chat) –
+  Schritt 2 von Falkos Reihenfolge. **V20v:** ein Baum von heute wird im Gartenmodus an seinen echten Platz gezogen; das ändert nicht den
+  Entwurf, sondern den Grundstücksplan (`site.heute.baum = [[x0, y0, dx, dy] …]`, benannt nach dem Platz laut `site.js`): gilt in jedem
+  Entwurf, bei „Vorher“ und im Spiel, liegt in `pav-site` dieses Browsers und geht mit `plan.json` („Teilen“ → „Für alle veröffentlichen“,
+  `hv: 1`) auf andere Geräte. Die Bäume werden weiter am Platz laut `site.js` gebaut und danach verschoben (`GBBEST.grund`); was beim Start
+  um den Stamm gemalt wird, fragt `HEUTEFIX.orte()` (`garden/heute_frueh.js`, früh geladen). Entwürfe als Datei (`gg/gg_datei.js`).
+  **V20w:** „Als Heute übernehmen“ für Gebäude (Grundlage = `site.bld`) und kleine Dinge (`site.heute.ding`, Grundlage unter der Änderung
+  des Entwurfs in `gbau/gb_bestand.js`). Doku `docs/features/garten-richtig.md`, Test `garten_richtig` (25 Prüfungen), Themenliste
+  `viz3/extra/garten-richtig/tests.txt`. **Gelernt:** `garten_griff` fiel in zwei von vier Läufen an derselben Stelle aus (nach dem
+  Loslassen von Alt fängt der Browser der Testrechner die Maus nicht immer von selbst) – der Test nimmt jetzt den nächsten Klick ins Bild
+  und schreibt auf, was der Browser meldet. **Offen zu Schritt 2:** „steht nicht (mehr)“ für Bäume und Dinge als Heute, fehlende Bäume
+  ergänzen, Größen der Gebäude von heute. **In Arbeit: Schritt 3, Anbauten** – erste Fassung im Arbeitsbaum des Straßen-Chats
+  (`gbau/gb_anbau.js`, `gb_anbau_rein.js`, `gb_bau.js` anbau(), Typen `anbau-vordach`, `anbau-veranda`; noch nicht veröffentlicht).
 - **11.12.2026, 02:20: V20u „Garten gestalten: flüssiger und griffiger“ ist live** (`src`/`live` 0145069da; Straßen-Chat). Falko hat am 10.12. per
   Fragen die Richtung festgelegt (wörtlich und vollständig im Projektdokument `claude/pavillon-gartenplaner.md`, Abschnitt „Richtung seit
   10.12.“): Schwerpunkt Garten gestalten; erst das Störende, dann Neues; Reihenfolge **1 Finden/Greifen/Flüssiger (V20u, fertig) → 2 Bestand
