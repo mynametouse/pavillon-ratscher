@@ -16,7 +16,6 @@ garten_sonne
 garten_listen_jahr
 garten_ideen
 v12a
-workshop
 werkstatt_heute
 strategie
 wissen

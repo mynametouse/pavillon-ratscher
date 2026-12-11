@@ -18,7 +18,7 @@
 //   GBKARTEN.doy()             the day of the year of the game's clock
 //   GBKARTEN.bild(art, doy, k) { stufe, zelle, hoehe } – the picture of that plant on that day, or null (tests)
 import * as THREE from 'three';
-import { BASE } from '../core/head.js';
+import { BASE, scene } from '../core/head.js';
 import { markDirty, patchSV, TXL } from '../core/assets.js';
 import { BWARTEN } from '../bewuchs/bw_arten.js';
 export const GBKARTEN = (() => {
@@ -76,10 +76,28 @@ export const GBKARTEN = (() => {
         MAT.needsUpdate = true;
       }
       S.bereit = true;
+      waerme();
       markDirty(true);
       return true;
     });
     return S.laed;
+  }
+  // garten-tempo (V20u): the plant pictures' program is compiled with everything else – while the page loads, and with the first frame
+  // of the plan view (no fog there: another variant) – not when the first plant is set (one shader compiled in the middle of
+  // designing; the tests of the plants' planner and of the Vogelblick found it). One triangle under the ground carries the material.
+  let warm = null;
+  function waerme() {
+    if (warm) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, -60, 0, 0.01, -60, 0, 0, -60, 0.01], 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0], 2));
+    warm = new THREE.Mesh(g, material());
+    warm.name = 'pflanzen-karten:warm';
+    warm.frustumCulled = false;
+    warm.receiveShadow = true;
+    warm.userData.noMerge = true;
+    scene.add(warm);
   }
   function material() {
     if (MAT) return MAT;
@@ -456,3 +474,5 @@ export const GBKARTEN = (() => {
   };
 })();
 window.GBKARTEN = GBKARTEN;
+// garten-tempo (V20u): the pictures belong to the start (they were fetched with the first thing that has plants)
+GBKARTEN.lade();

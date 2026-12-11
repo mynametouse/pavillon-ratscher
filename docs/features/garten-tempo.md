@@ -36,6 +36,9 @@ je Schritt sind es.
   (frisch nach Größenänderung, Rollen, Zeigerdruck) und zeichnet die Beschriftung bei einer bloßen Frage nach dem Boden unter dem Zeiger
   (`SITEPLAN.ground`) nur noch, wenn sich die Kamera seit dem letzten Zeichnen bewegt hat. Neu: `SITEPLAN.wpp()` (Meter je Pixel).
 - **Der Zeiger über dem Vogelblick** verlangte bei jeder Bewegung ein Bild (`gg/gg_griff.js`), obwohl seine Marken über dem Bild liegen.
+- **Die erste gesetzte Pflanze übersetzte ein Programm** (seit V20s: das Material der Pflanzenbilder entstand erst mit ihr – ein Stocken
+  mitten im Gestalten; die Tests `gartenplaner` und `garten_griff` zeigten es, sie liefen bei V20s und V20t nicht mit). `gbau/gb_karten.js`
+  lädt die Bilder beim Start und legt ein Dreieck unter den Boden, das ihr Material trägt: das Programm wird mit allen anderen übersetzt.
 
 ## Bedienung – was neu ist
 
@@ -71,7 +74,10 @@ je Schritt sind es.
   und am Bestand, ein Rückgängig-Schritt; Greifen neben dem Umriss.
 - `viz3/test/garten_tempo.py` – die Messung (kein Bestehen oder Durchfallen): `bash tools/browser_lock.sh python3
   viz3/test/garten_tempo.py 8966 schnell <name> '&tex2=0'`, mit `TEMPO_NUR=laden` nur der Start mit Profil.
-- Angepasst: `garten_bestand.py`, `garten_heute.py` (kein Klick mehr auf „Verschieben“; Esc gibt die Auswahl frei).
+- Angepasst: `garten_bestand.py`, `garten_heute.py` (kein Klick mehr auf „Verschieben“; Esc gibt die Auswahl frei), `garten_rahmen.py`
+  (ein Zug am gewählten Gebäude von heute verschiebt es – bis V20t: die Draufsicht), `gartenplaner.py` (zählt die Pflanzschritte, nicht
+  die gleichnamigen Rückgängig-Meldungen; schlug schon bei V20t fehl), `garten_griff.py` und `gartenplaner.py` nennen ein neu
+  übersetztes Programm beim Namen.
 
 ## Offen – was die Messung noch zeigt
 

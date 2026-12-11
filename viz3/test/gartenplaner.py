@@ -243,7 +243,9 @@ with lib.browser() as b:
         ck('planting: the apple is planted, with the planting day of the game calendar', st.get('st') == 'gepflanzt' and st.get('pd') == gd and 'sch' not in st, json.dumps(st))
         evs = J("KERN.events().slice(-30).map(e => [e.name, e.data])")
         print('events', json.dumps(evs, ensure_ascii=False)[:600], flush=True)
-        ck('planting: events gplan:schritt for each step and gplan:gepflanzt with the plant', 'gplan:gepflanzt' in json.dumps(evs) and json.dumps(evs).count('gplan:schritt') == len(steps), json.dumps(evs)[:300])
+        # (since „Garten gestalten“ the planner also says gplan:schritt {} for every step of „Rückgängig“ – counted here are the steps of planting)
+        ck('planting: events gplan:schritt for each step and gplan:gepflanzt with the plant',
+           'gplan:gepflanzt' in json.dumps(evs) and sum(1 for e in evs if e[0] == 'gplan:schritt' and (e[1] or {}).get('schritt')) == len(steps), json.dumps(evs)[:300])
         E("GAME.step(0.1); GAME.shot()"); pB = E("GAME.R.info.programs.length")
         ck('planting: no new shader programs for hole, heap, stake and the young tree', pB <= pA, f'{pA} -> {pB}')
         lib.shot(pg, OUT, 'k_gepflanzt')
