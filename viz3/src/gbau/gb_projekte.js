@@ -62,6 +62,15 @@ export const GBPROJ = (() => {
     wildhecke: 0.8,
     zaun: 1.2,
     sichtschutz: 1.8,
+    // garten-zaeune (V21e), per metre – the gates: a day for the single one, two for the pair (o.w × this)
+    maschendraht: 0.5,
+    stabmatte: 0.6,
+    jaegerzaun: 0.7,
+    lattenzaun: 1.5,
+    koppelzaun: 0.6,
+    weidenzaun: 2.5,
+    gartentor: 6,
+    einfahrtstor: 5,
   };
   function arbeit(B) {
     if (!B || !B.facts) return 0;

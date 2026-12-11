@@ -12,6 +12,41 @@
 //   items: [{ id, typ, x, y, az, B }] with B = GBBAU.build(...); site: GPLAN.site(); x: { inPoly, edgeDist, plants: [{ x, y, r, tree, name }] }
 import { GBKAT } from './gb_katalog.js';
 export const GBREGELN = (() => {
+  // garten-zaeune (V21e): [the tip, why and how] for the fences and gates of the catalogue's group „Hecken und Zäune“
+  const ZAUN_TIPP = {
+    maschendraht: [
+      'Maschendrahtzaun: Pfosten alle 2,50 m in Punktfundamenten, an Enden und Ecken eine Strebe, drei Spanndrähte.',
+      'Das Geflecht erst spannen, wenn der Beton nach einer Woche fest ist. Unten eine Handbreit Luft für Igel – für Hund und Ziege statt dessen 20 cm eingraben. Zäune an der Grenze mit dem Nachbarn absprechen.',
+    ],
+    stabmatte: [
+      'Stabmattenzaun: Felder von 2,50 m, die Pfosten 60 bis 80 cm tief in Punktfundamenten.',
+      'Die Matten sind steif – bei Gefälle treppt man sie Feld für Feld ab. Sie halten Jahrzehnte ohne Pflege und wirken streng; mit Kletterpflanzen oder einer Hecke davor weicher. Zäune an der Grenze mit dem Nachbarn absprechen.',
+    ],
+    jaegerzaun: [
+      'Jägerzaun: als Rolle gekauft, zwischen Pfosten alle 2 m auseinandergezogen und an zwei Riegel genagelt.',
+      'Kesseldruckimprägnierte Kiefer hält 10 bis 15 Jahre. Die Spitzen unten 5 cm über dem Boden enden lassen, damit sie nicht faulen; Pfosten in Einschlaghülsen.',
+    ],
+    lattenzaun: [
+      'Lattenzaun: die Latten mit einem Fingerbreit Fuge an zwei Riegel schrauben, oben schräg geschnitten – so läuft das Wasser ab.',
+      'Lärche oder Douglasie bleiben roh (sie vergrauen) oder bekommen eine Lasur; unten 5 cm Luft zum Boden. Ab 1,80 m Höhe die Pfosten tiefer setzen oder abstreben.',
+    ],
+    koppelzaun: [
+      'Koppelzaun: Ziegen hält er nur mit Knotengitter oder Litze dahinter – sie steigen zwischen den Riegeln durch.',
+      'Die Pfosten angespitzt 70 cm tief rammen; die Riegel auf die Seite der Tiere, damit sie sie nicht abdrücken. Robinie und Eiche halten am längsten, Fichte nur imprägniert.',
+    ],
+    weidenzaun: [
+      'Flechtzaun: Ruten im Winter schneiden und frisch verflechten, dicke und dünne Enden im Wechsel.',
+      'Haselpfähle alle 40 cm, 30 cm tief. Frisch gesteckte Weidenpfähle treiben aus – wer das nicht will, nimmt Hasel oder Kastanie. Der Zaun hält acht bis zwölf Jahre und lässt sich aus eigenem Schnittgut erneuern.',
+    ],
+    gartentor: [
+      'Gartentor: lichte Weite {licht} m – die Schubkarre braucht 0,80 m, der Aufsitzmäher 1,10 m.',
+      'Die Torpfosten 80 cm tief setzen, sie tragen den Flügel. Die Strebe läuft vom unteren Band schräg hinauf zur Riegelseite – anders herum sackt der Flügel ab. Unten 7 cm Luft, damit er über Gras und Schnee geht.',
+    ],
+    einfahrtstor: [
+      'Einfahrtstor: lichte Weite {licht} m – ein Auto braucht 2,50 m, der Traktor mit Anhänger 3,50 m.',
+      'Beide Flügel gehen nach innen auf: dahinter so viel Platz freihalten, wie ein Flügel breit ist. Der Bodenriegel greift in eine Hülse im Boden; die Pfosten 80 cm tief in Beton.',
+    ],
+  };
   const de = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
   const QUELLE = {
     aussen: 'Thüringer Bauordnung § 63 Abs. 1 Nr. 1 a; Baugesetzbuch § 35',
@@ -319,6 +354,12 @@ export const GBREGELN = (() => {
             'Sichtschutzwand: zwischen den Latten einen Fingerbreit Luft lassen.',
             'So trocknet das Holz, und der Wind drückt weniger; ab 1,80 m Höhe die Pfosten tiefer setzen oder abstreben. Wände an der Grenze mit dem Nachbarn absprechen; im Außenbereich vorher das Bauamt fragen.'
           );
+        else if (ZAUN_TIPP[ty]) {
+          // garten-zaeune (V21e): the six fences and two gates added – one tip each, the gates with their clear width
+          const z = ZAUN_TIPP[ty],
+            licht = B.extra && B.extra.licht;
+          add(it.id, 'tipp', 'zaun', z[0].replace('{licht}', (licht || 0).toFixed(2).replace('.', ',')), z[1]);
+        }
         if (db < 10 && (ty === 'gemuese' || ty === 'stauden' || ty === 'rasen'))
           add(
             it.id,

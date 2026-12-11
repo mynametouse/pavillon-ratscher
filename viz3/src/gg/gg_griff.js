@@ -251,6 +251,7 @@ export const GGGRIFF = (() => {
     if (!a || a.art !== 'bau' || a.hand != null) return null;
     const T = GBKAT.typ(a.id);
     if (!T) return null;
+    if (T.tor) return null; // garten-zaeune (V21e): a gate is set at once
     if (T.gruppe === 'Hecken und Zäune' || a.id === 'mulchweg') return 'linie';
     return T.fl ? 'flaeche' : null;
   }

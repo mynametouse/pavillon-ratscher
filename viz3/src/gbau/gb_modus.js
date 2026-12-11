@@ -897,6 +897,15 @@ export const GBAU = (() => {
     wildhecke: '#4f8a3c',
     zaun: '#8a6a45',
     sichtschutz: '#8a6a45',
+    // garten-zaeune (V21e)
+    maschendraht: '#4d6a4a',
+    stabmatte: '#4a4f55',
+    jaegerzaun: '#8a6a45',
+    lattenzaun: '#8a6a45',
+    koppelzaun: '#8a6a45',
+    weidenzaun: '#7a5c3a',
+    gartentor: '#6b4f33',
+    einfahrtstor: '#6b4f33',
   };
   // an area seen from above
   function picFl(T) {

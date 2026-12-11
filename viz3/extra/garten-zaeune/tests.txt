@@ -1,0 +1,25 @@
+# feat/garten-zaeune (V21e): six more fences and two gates in the catalogue's group „Hecken und Zäune“ (gbau/gb_katalog.js, gb_bau.js
+# zaunNeu, gb_3d.js wire sheets and the gates' leaves as doors, gb_regeln.js tips, gb_liste.js prices) – the garden mode's catalogue,
+# staking out, lists, pictures and the things that enumerate the fences
+garten_zaeune
+gartenbau
+garten_griff
+garten_griff_gg
+garten_rahmen
+garten_bilder
+garten_listen
+garten_listen_jahr
+garten_masse
+garten_zonen
+garten_aufbau
+garten_ansicht
+garten_ansicht_gg
+garten_ideen
+garten_stile
+garten_flott
+garten_tempo
+garten_bestand
+garten_innen
+gartenplaner
+garten_teich
+garten_korn

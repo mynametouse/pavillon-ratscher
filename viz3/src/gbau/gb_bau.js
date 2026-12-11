@@ -2220,6 +2220,8 @@ export const GBBAU = (() => {
         K.fl('Garten', 'Staketen 4,5 × 2 cm, angespitzt', Math.round((o.w / 0.11) * 1), 'Stück');
       } else K.holz('Garten', 'Lärchenlatten', [8.5, 2.2], L, fields * Math.round((o.h - 0.16) / 0.105));
       K.fl('Garten', 'Einschlaghülsen oder Pfostenschuhe', fields + 1, 'Stück');
+    } else if (ZAUN_NEU.has(id)) {
+      zaunNeu(K, id, o, B);
     } else {
       // the mulch path between logs
       K.plane('mulch', -hw, hw, -hd + 0.06, hd - 0.06, 0.05);
@@ -2232,6 +2234,255 @@ export const GBBAU = (() => {
       K.holz('Garten', 'Randhölzer (Rundholz Ø 9 cm)', [9, 9], o.w, 2);
     }
     return B;
+  }
+  // ---------------- garten-zaeune (V21e – Falko, 10.12.2026: „verschiedene Zäune“): six more fences, two gates ----------------
+  // Local frame: x along the fence, z up; the fair side faces local +y. All of them lie on the ground piece by piece (as the pale
+  // fence), stop the walker and keep the lawn under them. The gates' leaves are hinged doors (B.doors, tor: true – gb_3d builds a
+  // leaf of pales); they open to the garden's side (local −y).
+  const ZAUN_NEU = new Set([
+    'maschendraht',
+    'stabmatte',
+    'jaegerzaun',
+    'lattenzaun',
+    'koppelzaun',
+    'weidenzaun',
+    'gartentor',
+    'einfahrtstor',
+  ]);
+  // a convex outline [[x, z] …] cut to x0 … x1
+  function clipX(poly, x0, x1) {
+    for (const [lim, keep] of [
+      [x0, x => x >= x0],
+      [x1, x => x <= x1],
+    ]) {
+      const out = [];
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i],
+          b = poly[(i + 1) % poly.length],
+          ka = keep(a[0]),
+          kb = keep(b[0]);
+        if (ka) out.push(a);
+        if (ka !== kb) {
+          const t = (lim - a[0]) / (b[0] - a[0]);
+          out.push([lim, a[1] + (b[1] - a[1]) * t]);
+        }
+      }
+      poly = out;
+      if (poly.length < 3) return null;
+    }
+    return poly;
+  }
+  function zaunNeu(K, id, o, B) {
+    const hw = o.w / 2,
+      h = o.h,
+      m1 = v => Math.round(v * 10) / 10;
+    B.top = h;
+    B.bare = false;
+    const felder = L0 => Math.max(1, Math.round(o.w / L0));
+    if (id === 'maschendraht') {
+      // steel tube posts every 2.5 m at most, a strut at each end, three tension wires, the mesh on the fair side
+      const n = Math.max(1, Math.ceil(o.w / 2.5 - 1e-6)),
+        L = o.w / n;
+      for (let i = 0; i <= n; i++)
+        K.pipe('zaunpf', 'z', [-hw + i * L, 0, (h + 0.05) / 2], h + 0.05, 0.019, { seg: 8, cap: true });
+      for (const s of [-1, 1]) {
+        const x0 = s * (hw - 0.02),
+          x1 = s * (hw - Math.min(0.9, L * 0.45));
+        K.prism('zaunpf', 'y', -0.014, 0.014, [
+          [x1 - 0.014, 0.02],
+          [x1 + 0.014, 0.02],
+          [x0 + 0.014, h * 0.72],
+          [x0 - 0.014, h * 0.72],
+        ]);
+      }
+      K.box('maschen', -hw, hw, 0.019, 0.021, 0.04, h - 0.01, 'z', { cast: false });
+      for (const z of [0.07, h / 2, h - 0.04])
+        K.box('zaunpf', -hw, hw, 0.021, 0.025, z, z + 0.004, 'x', { cast: false });
+      K.col(-hw, hw, -0.03, 0.04, 0, h);
+      K.fl('Garten', `Maschendrahtgeflecht ${Math.round(h * 100)} cm hoch, grün ummantelt`, m1(o.w), 'm');
+      K.fl('Garten', 'Zaunpfosten Stahlrohr 38 mm, grün', n + 1, 'Stück');
+      K.fl('Garten', 'Zaunstreben mit Schelle', 2, 'Stück');
+      K.fl('Garten', 'Spanndraht mit Spannern', m1(o.w * 3), 'm');
+      K.fl('Garten', 'Punktfundamente 30 × 30 × 60 cm', n + 3, 'Stück');
+    } else if (id === 'stabmatte') {
+      // rigid panels of 2.5 m between box posts
+      const n = Math.max(1, Math.ceil(o.w / 2.5 - 1e-6)),
+        L = o.w / n;
+      for (let i = 0; i <= n; i++) {
+        const x = -hw + i * L;
+        K.box('anthrazit', x - 0.03, x + 0.03, -0.02, 0.02, 0, h + 0.06, 'z');
+        K.box('anthrazit', x - 0.034, x + 0.034, -0.024, 0.024, h + 0.06, h + 0.07, 'x', { cast: false });
+      }
+      for (let i = 0; i < n; i++)
+        K.box('stabmatte', -hw + i * L + 0.03, -hw + (i + 1) * L - 0.03, 0.02, 0.026, 0.05, h, 'z', { cast: false });
+      K.col(-hw, hw, -0.03, 0.04, 0, h);
+      K.fl('Garten', `Doppelstabmatten 6/5/6, 250 × ${Math.round(h * 100)} cm, anthrazit`, n, 'Stück');
+      K.fl('Garten', 'Stabmattenpfosten 60 × 40 mm mit Klemmen', n + 1, 'Stück');
+      K.fl('Garten', 'Punktfundamente 30 × 30 × 60 cm', n + 1, 'Stück');
+    } else if (id === 'jaegerzaun') {
+      // crossed half-round slats (a lattice of lozenges) on two rails between wooden posts, the tips free above the upper rail
+      const n = felder(2),
+        L = o.w / n,
+        dx = (h - 0.06) / Math.tan((62 * Math.PI) / 180),
+        sw = 0.04;
+      for (let i = 0; i <= n; i++) {
+        const x = -hw + i * L;
+        K.box('holz', x - 0.045, x + 0.045, -0.09, 0, 0, h - 0.08, 'z');
+      }
+      for (const z of [0.2, h - 0.26]) K.box('moebel', -hw, hw, 0, 0.03, z, z + 0.06, 'x', { cast: false });
+      let ns = 0;
+      for (const [dir, y0] of [
+        [1, 0.03],
+        [-1, 0.05],
+      ])
+        for (let x = -hw - dx; x < hw + dx; x += 0.135) {
+          const a = dir > 0 ? x : x + dx,
+            b = dir > 0 ? x + dx : x,
+            P = clipX(
+              [
+                [a, 0.06],
+                [a + sw, 0.06],
+                [b + sw, h - 0.03],
+                [b + sw / 2, h],
+                [b, h - 0.03],
+              ],
+              -hw,
+              hw
+            );
+          if (!P) continue;
+          K.prism('moebel', 'y', y0, y0 + 0.02, P, { cast: false });
+          ns++;
+        }
+      K.col(-hw, hw, -0.09, 0.08, 0, h);
+      K.fl('Garten', `Jägerzaun ${Math.round(h * 100)} cm, Kiefer kesseldruckimprägniert (Rolle)`, m1(o.w), 'm');
+      K.holz('Garten', 'Zaunpfosten', [9, 9], h + 0.5, n + 1);
+      K.fl('Garten', 'Einschlaghülsen oder Pfostenschuhe', n + 1, 'Stück');
+      B.info = { latten: ns };
+    } else if (id === 'lattenzaun') {
+      // boards standing close on two rails, each cut on the slant at its top; posts behind
+      const n = felder(1.8),
+        L = o.w / n,
+        bw = 0.095,
+        fuge = 0.015,
+        nb = Math.max(1, Math.floor((o.w + fuge) / (bw + fuge))),
+        st = o.w / nb;
+      for (let i = 0; i <= n; i++) {
+        const x = -hw + i * L;
+        K.box('holz', x - 0.045, x + 0.045, -0.09, 0, 0, h - 0.1, 'z');
+      }
+      for (const z of [0.22, h - 0.3]) K.box('moebel', -hw, hw, 0, 0.035, z, z + 0.07, 'x', { cast: false });
+      for (let i = 0; i < nb; i++) {
+        const x = -hw + i * st + (st - bw) / 2;
+        K.prism('fassV', 'y', 0.035, 0.055, [
+          [x, 0.05],
+          [x + bw, 0.05],
+          [x + bw, h - 0.035],
+          [x, h],
+        ]);
+      }
+      K.col(-hw, hw, -0.09, 0.06, 0, h);
+      K.holz('Garten', 'Zaunlatten', [9.5, 2], h - 0.05, nb);
+      K.holz('Garten', 'Zaunriegel', [7, 3.5], L, 2 * n);
+      K.holz('Garten', 'Zaunpfosten', [9, 9], h + 0.5, n + 1);
+      K.fl('Garten', 'Einschlaghülsen oder Pfostenschuhe', n + 1, 'Stück');
+    } else if (id === 'koppelzaun') {
+      // round posts, three rails of round wood on the fair side
+      const n = Math.max(1, Math.ceil(o.w / 2.5 - 1e-6)),
+        L = o.w / n;
+      for (let i = 0; i <= n; i++) {
+        const x = -hw + i * L;
+        K.pipe('moebel', 'z', [x, -0.02, (h + 0.08) / 2], h + 0.08, 0.06, { seg: 10, cap: true });
+      }
+      for (const f of [0.3, 0.62, 0.93])
+        for (let i = 0; i < n; i++)
+          K.pipe('moebel', 'x', [-hw + (i + 0.5) * L, 0.075, h * f], L, 0.04, { seg: 8, cap: true });
+      K.col(-hw, hw, -0.08, 0.09, 0, h);
+      K.holz('Garten', 'Rundpfosten Ø 12 cm, gespitzt', [12, 12], h + 0.7, n + 1);
+      K.holz('Garten', 'Riegel aus Rundholz Ø 8 cm', [8, 8], L, 3 * n);
+      K.fl('Garten', 'Tellerkopfschrauben 8 × 160', 6 * n, 'Stück');
+    } else if (id === 'weidenzaun') {
+      // hazel stakes every 40 cm, willow rods woven round them: in front of one stake, behind the next – and the other way a row up
+      const n = Math.max(2, Math.round(o.w / 0.4)),
+        L = o.w / n,
+        rh = 0.032,
+        rows = Math.max(3, Math.floor((h - 0.05) / rh));
+      for (let i = 0; i <= n; i++)
+        K.pipe('stamm', 'z', [-hw + i * L, 0, (h + 0.04) / 2], h + 0.04, 0.02, { seg: 6, cap: true });
+      for (let r = 0; r < rows; r++) {
+        const z = 0.03 + r * rh;
+        for (let i = 0; i <= n; i++) {
+          const x = -hw + i * L,
+            x0 = Math.max(-hw - 0.03, x - L / 2 - 0.02),
+            x1 = Math.min(hw + 0.03, x + L / 2 + 0.02),
+            y = (i + r) % 2 ? 0.028 : -0.028;
+          K.box(r % 3 === 1 ? 'weide2' : 'weide1', x0, x1, y - 0.011, y + 0.011, z, z + rh - 0.006, 'x', {
+            cast: r % 2 === 0,
+          });
+        }
+      }
+      K.col(-hw, hw, -0.05, 0.05, 0, h);
+      K.fl(
+        'Garten',
+        'Weidenruten 2 m, frisch (Bund zu 50 Stück)',
+        Math.max(1, Math.ceil((rows * o.w) / 1.7 / 50)),
+        'Bund'
+      );
+      K.fl('Garten', 'Haselpfähle Ø 4 cm, gespitzt', n + 1, 'Stück');
+      B.info = { ruten: Math.ceil((rows * o.w) / 1.7) };
+    } else {
+      // a gate: posts with caps, a stop, the leaves as doors. One leaf (Gartentor) or two (Einfahrtstor)
+      const zwei = id === 'einfahrtstor',
+        pw = zwei ? 0.14 : 0.1,
+        ph = h + 0.18,
+        spalt = 0.012,
+        lw = zwei ? (o.w - 2 * pw - 3 * spalt) / 2 : o.w - 2 * pw - 2 * spalt;
+      for (const s of [-1, 1]) {
+        const x = s * (hw - pw / 2);
+        K.box('holz', x - pw / 2, x + pw / 2, -pw / 2, pw / 2, 0, ph, 'z');
+        K.box('moebel', x - pw / 2 - 0.012, x + pw / 2 + 0.012, -pw / 2 - 0.012, pw / 2 + 0.012, ph, ph + 0.025, 'x');
+        K.box('beton', x - pw / 2 - 0.06, x + pw / 2 + 0.06, -pw / 2 - 0.06, pw / 2 + 0.06, 0, 0.03, 'x', {
+          cast: false,
+        });
+        K.col(x - pw / 2, x + pw / 2, -pw / 2, pw / 2, 0, ph);
+        // the pins of the strap hinges
+        for (const z of [0.3, h - 0.22])
+          K.pipe('stahl', 'z', [x - s * (pw / 2 + 0.006), -0.02, z], 0.07, 0.008, { seg: 6, cap: true });
+      }
+      // what the leaves close against: a stop on the latch post, or a drop-bolt stone in the middle of two leaves
+      if (zwei) K.box('beton', -0.09, 0.09, -0.09, 0.09, 0, 0.035, 'x', { cast: false });
+      else K.box('moebel', hw - pw - 0.006, hw - pw, 0.005, 0.03, 0.12, h - 0.05, 'z', { cast: false });
+      const z0 = 0.07,
+        leaf = (x, dir, key) => ({
+          key,
+          x,
+          y: 0,
+          dir,
+          w: lw,
+          z0,
+          z1: h,
+          sign: dir,
+          glass: false,
+          out: false,
+          tor: true,
+        });
+      B.doors = zwei
+        ? [leaf(-hw + pw + spalt, 1, 'a'), leaf(hw - pw - spalt, -1, 'b')]
+        : [leaf(-hw + pw + spalt, 1, 'a')];
+      const nl = Math.max(3, Math.round(lw / 0.115)) * (zwei ? 2 : 1);
+      K.holz('Garten', 'Torpfosten', [pw * 100, pw * 100], ph + 0.8, 2);
+      K.holz('Garten', 'Torlatten', [8.5, 2], h - z0, nl);
+      K.holz('Garten', 'Torrahmen (Riegel und Strebe)', [7, 3.5], lw * 1.5, zwei ? 4 : 2);
+      K.fl(
+        'Garten',
+        zwei
+          ? 'Torbeschlag: vier Ladenbänder mit Kloben, Bodenriegel, Überwurf'
+          : 'Torbeschlag: zwei Ladenbänder mit Kloben, Riegel',
+        1,
+        'Satz'
+      );
+      K.fl('Garten', 'Punktfundamente 30 × 30 × 60 cm', 2, 'Stück');
+      B.info = { fluegel: zwei ? 2 : 1, licht: Math.round((o.w - 2 * pw) * 100) / 100 };
+    }
   }
   // ------------------------------------------------ small things of the garden ------------------------------------------------
   function klein(K, T0, o) {

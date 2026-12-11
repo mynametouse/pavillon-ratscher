@@ -7,11 +7,12 @@ import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
-import { ANISO, dimIndoor, grime, markDirty, plain } from '../core/assets.js';
+import { ANISO, dimIndoor, grime, markDirty, patchSV, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { warmUp } from '../render/render.js';
 import { boardLeaf, COL, DOORS, glassLeaf, hingeDoor, rectCorners, siteUV, WALK } from '../core/geo.js';
 import { boardMat, MATS as SM } from '../garden/site_base.js';
+import { FENCE_MAT } from '../garden/fences.js';
 import { rebuildGrids } from '../game/walkable.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
@@ -105,10 +106,111 @@ export const GB3D = (() => {
     w_blatt: () => P(0x3f7a3a, { roughness: 0.7 }),
     w_weiss: () => P(0xf4f2e6, { roughness: 0.8 }),
     w_rosa: () => P(0xe58fb0, { roughness: 0.8 }),
+    // garten-zaeune (V21e): wire fences (the garden's own chain-link material and program; a grid for rigid panels), their posts,
+    // willow rods
+    maschen: () => draht('maschen', 0x2e4a2b),
+    stabmatte: () => draht('stab', 0x363b40),
+    zaunpf: () => FENCE_MAT.meshPost,
+    anthrazit: () => P(0x363b40, { metalness: 0.35, roughness: 0.5 }),
+    weide1: () => P(0x8a6a42, { roughness: 1 }),
+    weide2: () => P(0x6f5335, { roughness: 1 }),
     pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
     heckekern: () => GBKARTEN.kernMaterial(),
   };
+  // garten-zaeune (V21e): a fence of wire is a thin sheet with a picture of its wires for the alpha – the material of the garden's
+  // chain-link fence of today (garden/fences.js: same settings, so the same program). 'maschen': its lozenges of 5 cm; 'stab': the
+  // grid of a rigid panel, upright wires every 5 cm, pairs of lying wires every 20 cm. The sheets' texture coordinates are metres.
+  const DRAHT = {};
+  function draht(art, hex) {
+    if (DRAHT[art]) return DRAHT[art];
+    let t;
+    if (art === 'maschen' && FENCE_MAT.mesh && FENCE_MAT.mesh.alphaMap) {
+      t = FENCE_MAT.mesh.alphaMap.clone();
+      t.repeat.set(5, 5);
+    } else {
+      const n = 128,
+        c = document.createElement('canvas');
+      c.width = c.height = n;
+      const q = c.getContext('2d');
+      q.fillStyle = '#fff';
+      // 20 cm a repeat: four upright wires, one pair of lying wires
+      for (let k = 0; k < 4; k++) q.fillRect(k * 32 + 12, 0, 7, n);
+      q.fillRect(0, 54, n, 7);
+      q.fillRect(0, 66, n, 7);
+      t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = ANISO;
+      t.repeat.set(5, 5);
+    }
+    t.needsUpdate = true;
+    const m = patchSV(
+      new THREE.MeshStandardMaterial({
+        color: hex,
+        alphaMap: t,
+        transparent: true,
+        side: THREE.DoubleSide,
+        roughness: 0.55,
+        metalness: 0.25,
+        depthWrite: false,
+      })
+    );
+    m.name = 'draht:' + art;
+    return (DRAHT[art] = m);
+  }
+  // garten-zaeune (V21e): the leaf of a gate – pales on two rails with a brace, strap hinges and a latch. In the frame of a door
+  // leaf (core/geo.js hingeDoor): x from the hinge along the leaf, y up, z across. The pales are on the gate's fair side (the
+  // thing's local +y), rails, brace and hinges behind them: that is the leaf's −z when it runs along +x (dir 1), its +z for the
+  // second leaf of a pair (dir −1) – sz turns the depths round. Merged: two meshes.
+  function torLeaf(w, h, o, dir = 1) {
+    const sz = dir < 0 ? -1 : 1,
+      holz = [],
+      eisen = [],
+      box = (L, x0, x1, y0, y1, za, zb) => {
+        const z0 = Math.min(za * sz, zb * sz),
+          z1 = Math.max(za * sz, zb * sz),
+          g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
+        siteUV(g, (x0 + x1) / 2, (z0 + z1) / 2, (y0 + y1) / 2, 'z');
+        g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+        L.push(g);
+      };
+    const zu = 0.16,
+      zo = h - 0.2;
+    // two rails, the brace from the lower hinge up to the latch side
+    box(holz, 0, w, zu, zu + 0.07, 0, 0.035);
+    box(holz, 0, w, zo, zo + 0.07, 0, 0.035);
+    {
+      const dx = w - 0.1,
+        dz = zo - zu - 0.07,
+        g = new THREE.BoxGeometry(Math.hypot(dx, dz) - 0.04, 0.065, 0.03);
+      siteUV(g, 0, 0, 0, 'x');
+      g.rotateZ(Math.atan2(dz, dx));
+      g.translate(w / 2, zu + 0.07 + dz / 2, 0.017 * sz);
+      holz.push(g);
+    }
+    // the pales, a finger apart, each a little shorter or longer at its top
+    const n = Math.max(3, Math.round(w / 0.115)),
+      st = w / n;
+    for (let i = 0; i < n; i++) {
+      const x = i * st + (st - 0.085) / 2;
+      box(holz, x, x + 0.085, 0, h - 0.02 - ((i * 7) % 3) * 0.008, -0.02, 0);
+    }
+    // strap hinges on the rails, the latch at the free end
+    for (const y of [zu + 0.02, zo + 0.02]) box(eisen, -0.012, Math.min(w * 0.55, 0.42), y, y + 0.03, 0.035, 0.04);
+    box(eisen, w - 0.16, w + 0.02, zo - 0.12, zo - 0.095, 0.035, 0.047);
+    const G = new THREE.Group();
+    for (const [L, m] of [
+      [holz, mat('moebel', o)],
+      [eisen, mat('ofen', o)],
+    ]) {
+      const g = BufferGeometryUtils.mergeGeometries(L, false);
+      for (const q of L) q.dispose();
+      const me = new THREE.Mesh(g, m);
+      me.castShadow = me.receiveShadow = true;
+      G.add(me);
+    }
+    return G;
+  }
   // garten-realismus (V21d): gravel, mulch, soil and sand have grain. Before they were plain colours – a gravel seat or a bed of
   // bark mulch read as a painted board. A small picture per kind and colour, drawn once in the browser (always the same: its own
   // random numbers), half a metre wide, repeating; the surfaces' texture coordinates are metres. The material is a plain one
@@ -713,9 +815,11 @@ export const GB3D = (() => {
     for (const d of L.B.doors) {
       const key = 'gbau:' + L.it.id + ':' + d.key,
         h = d.z1 - d.z0,
-        leaf = d.glass
-          ? glassLeaf(d.w, h)
-          : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
+        leaf = d.tor
+          ? torLeaf(d.w, h, o, d.dir) // garten-zaeune (V21e): a gate's leaf of pales
+          : d.glass
+            ? glassLeaf(d.w, h)
+            : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
         [hx, hy] = toSite(r, d.x, d.y),
         a = [d.dir * r.c, d.dir * r.s];
       const D = hingeDoor(key, leaf, {
@@ -728,7 +832,7 @@ export const GB3D = (() => {
         z1: L.gz + d.z1,
         thick: 0.06,
       });
-      D.label = 'Tür';
+      D.label = d.tor ? 'Tor' : 'Tür';
       D.gbau = L.it.id;
       L.doors.push(key);
     }
@@ -743,10 +847,12 @@ export const GB3D = (() => {
     group.name = 'gbau:' + it.id;
     for (const e of G.list) {
       const glass = e.m === 'glas' || e.m === 'dach_glas',
+        wire = e.m === 'maschen' || e.m === 'stabmatte', // garten-zaeune (V21e): a sheet of wire throws no shadow of a sheet
         m = new THREE.Mesh(e.g, mat(e.m, B.o));
-      m.castShadow = !glass && !(own && FLAT.has(e.m)) && e.m !== 'pflanze' && e.m !== 'heckelaub';
-      m.receiveShadow = !glass;
+      m.castShadow = !glass && !wire && !(own && FLAT.has(e.m)) && e.m !== 'pflanze' && e.m !== 'heckelaub';
+      m.receiveShadow = !glass && !wire;
       if (glass) m.renderOrder = 2;
+      else if (wire) m.renderOrder = 1;
       m.userData.gbau = it.id;
       group.add(m);
     }

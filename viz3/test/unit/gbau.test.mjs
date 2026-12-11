@@ -35,7 +35,8 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
     assert.ok(B.list.length > (T.fl ? 0 : klein ? 1 : 4), T.id + ' list');
     assert.equal(!!B.foot.drape, !!T.fl, T.id + ' areas follow the ground, nothing else does');
     assert.equal(f.klein, klein);
-    if (klein) assert.ok(!f.geschlossen && !B.doors.length && f.dach === 0 && f.first <= 3.5, T.id + ' small thing ' + JSON.stringify(f));
+    // (garten-zaeune, V21e: a gate is a small thing with doors – its leaves)
+    if (klein) assert.ok(!f.geschlossen && (!B.doors.length || T.tor) && f.dach === 0 && f.first <= 3.5, T.id + ' small thing ' + JSON.stringify(f));
     if (T.kind === 'haus') {
       assert.ok(B.doors.length >= 1 && B.walks.length >= 2 && f.innen > 0 && f.raum > 0, T.id + ' house');
       // the door's gap in the front wall's colliders: no collider covers the middle of the door at the wall line
@@ -181,12 +182,15 @@ test('areas and beds: lying on the ground, their list, the practice of gardening
   const it = (id, typ, x, y, o = {}, az = 270) => ({ id, typ, x, y, az, B: GBBAU.build(typ, o) });
   const ks = L => L.map(w => w.k);
   // surfaces are cut into cells (to follow the ground), nothing stands in the walker's way, a meadow keeps its grass
+  // (garten-zaeune, V21e: the fences are the group's types that are no hedge – eight more of them; a gate has two posts in the way)
+  const ZAEUNE = GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && !/hecke/.test(T.id)).map(T => T.id);
+  assert.ok(ZAEUNE.includes('zaun') && ZAEUNE.includes('sichtschutz') && ZAEUNE.length >= 10, ZAEUNE.join());
   for (const T of GBKAT.TYPEN.filter(T => T.fl)) {
     const B = GBBAU.build(T.id, {});
-    assert.ok(B.facts.flaeche && B.facts.klein && !B.walks.length && (B.facts.linie ? B.cols.length === 1 : !B.cols.length && B.facts.first <= 1.4), T.id);
-    assert.equal(B.foot.bare, !['rasen', 'wiese', 'zaun', 'sichtschutz'].includes(T.id), T.id + ' lawn below');
+    assert.ok(B.facts.flaeche && B.facts.klein && !B.walks.length && (B.facts.linie ? B.cols.length === (T.tor ? 2 : 1) : !B.cols.length && B.facts.first <= 1.4), T.id);
+    assert.equal(B.foot.bare, !['rasen', 'wiese', ...ZAEUNE].includes(T.id), T.id + ' lawn below');
     if (T.id === 'teich') assert.ok(B.parts.filter(p => p.m === 'w_wasser').length === 3 && B.extra.teich > 2000, 'the pond: three discs of level water');
-    assert.ok(['rasen', 'wiese', 'teich', 'zaun', 'sichtschutz'].includes(T.id) || B.parts.some(p => p.t === 'plane' && p.cell <= 0.5), T.id + ' surface');
+    assert.ok(['rasen', 'wiese', 'teich', ...ZAEUNE].includes(T.id) || B.parts.some(p => p.t === 'plane' && p.cell <= 0.5), T.id + ' surface');
     assert.ok(GBLISTE.summe(B).alles > 0, T.id + ' cost');
   }
   // the same bed twice is the same bed (no random numbers), a larger one has more plants

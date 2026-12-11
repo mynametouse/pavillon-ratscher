@@ -90,9 +90,9 @@ export const GBMASSE = (() => {
   }
   // ---------------- names for the labels: „zur Garage“, „zum Bungalow“, „zum Hochbeet“ ----------------
   const GENUS = {
-    f: 'laube laube-veranda sauna-veranda orangerie pergola feuerstelle dusche holzdeck gartenbank schaukel rasen wiese kies platten hecke wildhecke sichtschutz',
-    n: 'pulthaus blockhaus sauna gewaechshaus holzlager hochbeet fruehbeet insektenhotel gemuese stauden',
-    m: 'kubus schuppen sitzpavillon kompost badezuber sitzplatz wassertank sandkasten rosenbogen grill teich mulchweg zaun',
+    f: 'laube laube-veranda sauna-veranda orangerie pergola feuerstelle dusche holzdeck gartenbank schaukel rasen wiese kies platten hecke wildhecke sichtschutz stabmatte',
+    n: 'pulthaus blockhaus sauna gewaechshaus holzlager hochbeet fruehbeet insektenhotel gemuese stauden gartentor einfahrtstor',
+    m: 'kubus schuppen sitzpavillon kompost badezuber sitzplatz wassertank sandkasten rosenbogen grill teich mulchweg zaun maschendraht jaegerzaun lattenzaun koppelzaun weidenzaun',
   };
   const GEN = new Map();
   for (const g of Object.keys(GENUS)) for (const t of GENUS[g].split(' ')) GEN.set(t, g);

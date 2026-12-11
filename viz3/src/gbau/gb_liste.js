@@ -151,6 +151,18 @@ export const GBLISTE = (() => {
         ['Wildsträucher', 14, false],
         ['Staketen', 0.9, true],
         ['Einschlaghülsen', 9, false],
+        // garten-zaeune (V21e)
+        ['Maschendrahtgeflecht', 4.2, false],
+        ['Zaunpfosten Stahlrohr', 13, false],
+        ['Zaunstreben', 12, false],
+        ['Spanndraht', 0.35, false],
+        ['Doppelstabmatten', 42, false],
+        ['Stabmattenpfosten', 26, false],
+        ['Jägerzaun', 13, false],
+        ['Tellerkopfschrauben', 0.45, false],
+        ['Weidenruten', 14, false],
+        ['Haselpfähle', 1.8, true],
+        ['Torbeschlag', 48, false],
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }
