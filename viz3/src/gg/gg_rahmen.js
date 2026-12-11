@@ -20,6 +20,8 @@ import { GPLAN } from '../gplan/gplan.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
+import { GBUMBAU } from '../gbau/gb_umbau.js';
+import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 
 export const GG = (() => {
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -380,6 +382,18 @@ export const GG = (() => {
         R.m3 += S.m3;
         R.n++;
       });
+    // garten-umbau (V20z): buildings of today with a new coat of paint or roof covering in this draft – material bought
+    safe(() => {
+      const U = (GBAU.state.best || {}).umbau || {};
+      for (const k of Object.keys(U)) {
+        const K = GBUMBAUREIN.kosten(GBUMBAU.fakten(k), U[k]);
+        if (!K.summe) continue;
+        R.alles += K.summe;
+        R.eigen += K.summe;
+        R.umbau = (R.umbau || 0) + K.summe;
+        R.n++;
+      }
+    });
     return R;
   }
   function hinweise() {

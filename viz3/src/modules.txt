@@ -176,6 +176,8 @@ gbau/gb_3d.js               # feat/gartenbau the planned buildings in the 3D gar
 gbau/gb_pavillon.js         # feat/modus the pavilion's tab in the garden mode: phase, variant, façade, furnishing, rooms (GBPAV)
 gbau/gb_anbau_rein.js       # garten-anbau the wall a lean-to leans on: the geometry – pure (GBANBAUREIN)
 gbau/gb_anbau.js            # garten-anbau the wall a lean-to leans on: found among the buildings that stand, the height under their eaves (GBANBAU)
+gbau/gb_umbau_rein.js       # garten-umbau a building of today rebuilt in a draft: the format, which roofing suits, rough cost – pure (GBUMBAUREIN)
+gbau/gb_umbau.js            # garten-umbau … applied to its model: façade and roof covering found on the meshes, new paint, new roofing (GBUMBAU)
 gbau/gb_bestand.js          # garten-bestand the buildings of today changed in a draft: moved, turned, taken away – applied to the world (GBBEST)
 gbau/gb_modus.js            # feat/gartenbau the mode: bar, catalogue, properties, plan view hooks, the saved plan pav-gbau-v1 (GBAU)
 # feat/garten-sonne: the sun map below this line
@@ -217,6 +219,7 @@ gg/gg_eigenschaften.js      # Garten gestalten: the properties of what is chosen
 gg/gg_bestand.js            # garten-bestand the buildings of today changed in the workplace: move, turn, take away, replace (GGBEST)
 gg/gg_datei.js              # garten-richtig drafts as files: one or all saved as a download, loaded into free drafts (GGDATEI)
 gg/gg_anbau.js              # garten-anbau a lean-to in the properties: where it leans, how it was fitted; the veranda's railings (GGANBAU)
+gg/gg_umbau.js              # garten-umbau a building of today in the properties: paint the façade, cover the roof anew, what it takes (GGUMBAU)
 # feat/garten-innen: furnishing the planned buildings with real things and using them (after the things, the phases and the mode they read)
 gbau/gb_innen.js            # feat/garten-innen the furnishing as data: sets laid out for the room, rules, use points; registers with GBBAU – pure (GBINNEN)
 gg/gg_innen.js              # feat/garten-innen the things in the buildings in 3D, loaded when near or chosen (GGINNEN)

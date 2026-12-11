@@ -56,6 +56,8 @@
 // the plan of the site's own (BUILD's dx, dy, da).
 //   GBBEST.grundDing(obj)             the small things put right, all of them → true when something moved
 //   GBBEST.grundDingState()           the object to store         GBBEST.basis('h:…')   one thing's base
+// garten-umbau (V20z): best.umbau = { [key]: { farbe?, dach? } } – a building's new coat of paint and roof covering in a draft; applied
+// by gbau/gb_umbau.js with every setze („Vorher“ takes it back like the rest).
 // Events: gbbest:geaendert { keys } after a change was applied.
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
@@ -63,6 +65,7 @@ import { markDirty, whenLoaded } from '../core/assets.js';
 import { SAVE } from '../core/save.js';
 import { BUILD, bldRects, bldSet, COL, DOORS, inRect, WALK } from '../core/geo.js';
 import { rebuildGrids } from '../game/walkable.js';
+import { GBUMBAU } from './gb_umbau.js';
 export const GBBEST = (() => {
   const NAMEN = {
     bungalow: 'Bungalow',
@@ -546,15 +549,22 @@ export const GBBEST = (() => {
     for (const idx of soll) if (!FELL.has(idx)) bm = baumSetzen(idx, true) || bm;
     if (bm) keys.push('baeume');
     kugeln();
+    // garten-umbau (V20z): a building's new coat of paint and new roof covering (want.umbau, gbau/gb_umbau.js)
+    const um = GBUMBAU.setze(want.umbau);
     if (o.leicht) {
       if (keys.length) {
         S.offen = true;
         // garten-tempo (V20u): a drag asks for the shadow map only now and then (o.schatten false: a frame without a new one)
         markDirty(o.schatten !== false);
       }
-      return keys.length > 0;
+      return keys.length > 0 || um;
     }
-    if (!keys.length && !S.offen) return false;
+    // (a new look alone moves nothing: no grids, no grass – only the word that something changed)
+    if (!keys.length && !S.offen) {
+      if (um) KERN.emit('gbbest:geaendert', { keys: ['umbau'] });
+      return um;
+    }
+    if (um) keys.push('umbau');
     S.offen = false;
     terrasseGras();
     rebuildGrids();

@@ -1,0 +1,21 @@
+# feat/garten-umbau (V20z): a building of today rebuilt in a draft – new paint, new roof covering; the draft's changes to the garden of
+# today (gbau/gb_bestand.js), the mode's saved plan and the workplace's frame (the total) touched
+garten_umbau
+garten_bestand
+garten_heute
+garten_richtig
+garten_anbau
+garten_flott
+gartenbau
+gartenplaner
+garten_griff
+garten_griff_gg
+garten_ansicht
+garten_ansicht_gg
+garten_rahmen
+garten_listen
+garten_listen_jahr
+garten_ideen
+garten_sonne
+garten_stile
+garten_innen

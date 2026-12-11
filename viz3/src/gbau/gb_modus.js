@@ -25,6 +25,7 @@ import { GBREGELN } from './gb_regeln.js';
 import { GBLISTE } from './gb_liste.js';
 import { GBBEST } from './gb_bestand.js';
 import { GBANBAU } from './gb_anbau.js';
+import { GBUMBAUREIN } from './gb_umbau_rein.js';
 export const GBAU = (() => {
   const okItem = it =>
     !!it &&
@@ -61,6 +62,9 @@ export const GBAU = (() => {
       // trees of today felled in the draft (their index in the site's list)
       const L = GBBEST.baeumeOf(b.baeume);
       if (L.length) out.baeume = L;
+      // garten-umbau (V20z): buildings of today with a new coat of paint or roof covering ({ [key]: { farbe?, dach? } })
+      const um = GBUMBAUREIN.norm(b.umbau);
+      if (um) out.umbau = um;
     }
     return out;
   }
@@ -456,8 +460,10 @@ export const GBAU = (() => {
     const L = key && typeof key === 'object' ? key : { [key]: c },
       neu = Object.assign({}, ST.best);
     for (const [k, v] of Object.entries(L)) {
-      if (k === 'baeume') {
-        neu.baeume = v;
+      // (garten-umbau, V20z: 'umbau' – the buildings' new look, all of them at once)
+      if (k === 'baeume' || k === 'umbau') {
+        if (v == null) delete neu[k];
+        else neu[k] = v;
         continue;
       }
       if (!GBBEST.schluessel().includes(k)) continue;
