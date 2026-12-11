@@ -68,8 +68,10 @@ with lib.browser() as b:
         ck('the shelves: corners, buildings, equipment, areas, hedges, plants, what stands today (other modules may add theirs, e.g. the ideas first)',
            [x for x in sh if x in OWN] == OWN, str(sh))
         cards = J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, c.querySelector('small').textContent, !!c.querySelector('.gg-bild svg, .gg-bild img')])")
-        ck('Bauten: 13 cards, each with a picture, size and price',
-           len(cards) == 13 and all(c[2] and ' m · ' in c[1] and '€' in c[1] for c in cards), str(cards[:3]))
+        # (as many as the catalogue has houses, lean-tos, saunas, glass houses and open buildings: 13 until V20w, the lean-tos since)
+        soll = J("GBKAT.TYPEN.filter(T => ['Häuser', 'Anbauten', 'Sauna', 'Glashäuser', 'Offene Bauten'].includes(T.gruppe)).length")
+        ck('Bauten: a card for every building of the catalogue (13 and the lean-tos), each with a picture, size and price',
+           len(cards) == soll and soll >= 13 and all(c[2] and ' m · ' in c[1] and '€' in c[1] for c in cards), str([len(cards), soll, cards[:3]]))
         page_shot('01_start')
 
         # ---- a card arms, the plan sets, the properties change ----

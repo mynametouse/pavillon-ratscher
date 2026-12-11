@@ -68,6 +68,9 @@ export const GGDATEN = (() => {
     // garten-anbau (V20x): under a canopy or on a veranda stands what stands outdoors
     'anbau-vordach': 'draussen',
     'anbau-veranda': 'draussen',
+    // (V20y) the rooms built on to a house
+    'anbau-raum': 'laube',
+    'anbau-wintergarten': 'glas',
     sitzplatz: 'draussen',
     holzdeck: 'draussen',
     terrasse: 'draussen',

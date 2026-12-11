@@ -94,15 +94,15 @@ with lib.browser() as b:
         time.sleep(1.0)
         steps(4)
         raf()
-        # ---- the library: the group „Anbauten“ with its two cards and their pictures
+        # ---- the library: the group „Anbauten“ with its cards and their pictures (V20y: the room and the conservatory too)
         for _ in range(40):
             if E("window.GBBILD && GBBILD.url('bau', 'anbau-vordach') !== ''"):
                 break
             time.sleep(0.25)
         bib = J("""(() => { const T = GBKAT.TYPEN.filter(t => t.anbau).map(t => [t.id, t.gruppe, GBBILD.url('bau', t.id)]);
-          const el = document.querySelector('#ggbib'); return { T, kopf: !!el && [...el.querySelectorAll('h4, h5, .gg-kopf, .gg-mono')].some(h => /Anbauten/i.test(h.textContent)), karten: !!el && /Vordach am Haus/.test(el.textContent) && /Veranda am Haus/.test(el.textContent) }; })()""")
-        ck('the library has „Anbauten“ right after the houses: the canopy and the veranda, each with a picture rendered from the model',
-           [t[0] for t in bib['T']] == ['anbau-vordach', 'anbau-veranda'] and all(t[1] == 'Anbauten' and t[2].endswith('.jpg') for t in bib['T']) and bib['kopf'] and bib['karten'], json.dumps(bib, ensure_ascii=False))
+          const el = document.querySelector('#ggbib'); return { T, kopf: !!el && [...el.querySelectorAll('h4, h5, .gg-kopf, .gg-mono')].some(h => /Anbauten/i.test(h.textContent)), karten: !!el && ['Vordach am Haus', 'Veranda am Haus', 'Raum am Haus', 'Wintergarten am Haus'].every(n => el.textContent.includes(n)) }; })()""")
+        ck('the library has „Anbauten“ right after the houses: the canopy, the veranda, the room and the conservatory, each with a picture rendered from the model',
+           [t[0] for t in bib['T']] == ['anbau-vordach', 'anbau-veranda', 'anbau-raum', 'anbau-wintergarten'] and all(t[1] == 'Anbauten' and t[2].endswith('.jpg') for t in bib['T']) and bib['kopf'] and bib['karten'], json.dumps(bib, ensure_ascii=False))
         # ---- the plan: armed and set down a metre before the studio's high wall – it takes hold of the wall
         sicht('plan')
         W = J("AN.wand('holzhaus', 0, 1)")
@@ -223,7 +223,65 @@ with lib.browser() as b:
         steps(4)
         p2 = J(f"AN.ding({vp}, null)")
         ck('the house removed: the canopy stands free where it stood', 'an' not in p2['o'] and p2['reihen'] == 2 and nah(p2['x'], p1['x'], 0.011), json.dumps(p2))
+        # ---- (V20y) a timber terrace set down before the carport's wall lies flush against it
+        Wc = J("AN.wand('carport', 0, 0)")
+        pc = aussen(Wc, 2.0)
+        td = E(f"GBAU.add('holzdeck', {pc[0]}, {pc[1]}, {{}})")
+        steps(6)
+        t1 = J(f"AN.ding({td}, {json.dumps(Wc)})")
+        ck('a timber terrace set down before the carport lies flush against its wall, square to it; the carport is no overlap',
+           all(abs(q) < 0.02 for q in t1['ab']) and t1['quer'] > 0.9999 and t1['o'].get('an') == 'carport' and not any(k.startswith('ueber-carport') for k in t1['rat']), json.dumps(t1))
         lib.page_shot(pg, OUT, 'c_ende')
+        # ---- (V20y) a room built on to the bungalow, at its eaves side (where the veranda stood): it does not fit under the eaves –
+        # built as wished and higher than them, with a valley gutter on the bungalow's roof
+        E(f"GBAU.remove({vr})")
+        steps(3)
+        RAUM = """(id => { const it = GBAU.state.items.find(q => q.id === id), B = GBAU.built(it), hd = B.o.d / 2;
+          return { tuer: B.doors.map(d => Math.round((d.y - hd) * 100) / 100), boden: B.walks.map(w => w[4]), kehle: B.list.some(e => /Kehlrinne/.test(e.bez)), blech: B.list.some(e => /Wandanschlussblech/.test(e.bez)),
+            anker: B.list.some(e => /Schwerlastanker/.test(e.bez)), glasdach: B.parts.some(p => p.m === 'dach_glas'), zu: B.facts.geschlossen, h: B.o.h, neig: B.o.neig }; })"""
+        rb = E(f"GBAU.add('anbau-raum', {pb[0]}, {pb[1]}, {{}})")
+        steps(6)
+        r1 = J(f"AN.ding({rb}, {json.dumps(Wb)})")
+        rh = J(f"AN.hoehen({rb}, 'bungalow', {json.dumps(Wb)})")
+        rx = J(f"{RAUM}({rb})")
+        ck('a room at the bungalow’s eaves side stands with its back on the wall’s line, square to it; under the eaves it would be too low, so it is built as wished and higher than them, a valley gutter on the bungalow’s roof; the adviser explains it',
+           all(abs(q) < 0.02 for q in r1['ab']) and r1['quer'] > 0.9999 and r1['o'].get('an') == 'bungalow' and r1['anbau']['art'] == 'raum' and r1['anbau']['ueber'] and r1['anbau']['kehle'] and nah(r1['anbau']['licht'], rx['h'], 0.006)
+           and rh['haus'] and rh['oben'] > rh['haus'] + 0.2 and rx['kehle'] and rx['anker'] and 'anbau-ueber' in r1['rat'] and not any(k.startswith(('nah-bungalow', 'ueber-bungalow', 'anbau-niedrig')) for k in r1['rat']),
+           json.dumps([r1, rh, rx]))
+        ck('it is a closed room: its door in the front wall, away from the house, a floor to walk on', rx['zu'] and len(rx['tuer']) >= 1 and all(abs(t) < 0.1 for t in rx['tuer']) and len(rx['boden']) >= 1, json.dumps(rx))
+        E(f"GG.waehle('bau', {rb})")
+        steps(3)
+        raf(2)
+        eigr = J("""(() => { const s = document.querySelector('#ggeig section[data-teil="anbau"]'); return s ? s.textContent : null; })()""")
+        ck('the properties of the room say where it stands and how it meets the roof', bool(eigr) and 'Bungalow' in eigr and 'Kehlrinne' in eigr and 'Wandhöhe vorn' in eigr, json.dumps(eigr, ensure_ascii=False))
+        E("GG.waehle(null)")
+        E(f"GAME.orbit({(math.degrees(math.atan2(Wb['n'][0], Wb['n'][1])) + 140) % 360}, 26, 11, [{r1['x']}, {r1['y']}, 1.5])")
+        steps(8)
+        E("GAME.shot()")
+        lib.page_shot(pg, OUT, 'd_raum_am_bungalow')
+        # ---- at the bungalow's gable a narrow room fits under the roof's edge: flatter, its roof ending on the wall with a flashing
+        Wg = J("AN.wand('bungalow', 0, 3)")
+        pgb = aussen(Wg, 1.6)
+        rg = E(f"GBAU.add('anbau-raum', {pgb[0]}, {pgb[1]}, {{ o: {{ w: 2.4 }} }})")
+        steps(6)
+        g1 = J(f"AN.ding({rg}, {json.dumps(Wg)})")
+        gx = J(f"{RAUM}({rg})")
+        ck('a narrow room at the bungalow’s gable fits under the roof’s edge there: laid flatter, 1.95 m or more at the front, a flashing where its roof ends on the wall',
+           all(abs(q) < 0.02 for q in g1['ab']) and g1['quer'] > 0.9999 and g1['o'].get('an') == 'bungalow' and not g1['anbau']['ueber'] and g1['anbau']['flacher'] and g1['anbau']['licht'] >= 1.95 - 1e-6
+           and g1['anbau']['wand'] <= g1['o'].get('traufe', 0) + 0.011 and gx['blech'] and not gx['kehle'] and 'anbau-passt' in g1['rat'], json.dumps([g1, gx]))
+        # ---- the conservatory at the studio: glass walls and roof, its back the studio's wall
+        E(f"GBAU.remove({rg})")
+        pw = aussen(W, 1.6)
+        wg = E(f"GBAU.add('anbau-wintergarten', {pw[0]}, {pw[1]}, {{}})")
+        steps(6)
+        w1 = J(f"AN.ding({wg}, {json.dumps(W)})")
+        wx = J(f"{RAUM}({wg})")
+        ck('a conservatory at the studio: flush and square, glass on the roof, the studio no neighbour too near',
+           all(abs(q) < 0.02 for q in w1['ab']) and w1['quer'] > 0.9999 and w1['o'].get('an') == 'holzhaus' and wx['glasdach'] and wx['zu'] and not any(k.startswith(('nah-holzhaus', 'ueber-holzhaus')) for k in w1['rat']), json.dumps([w1, wx]))
+        E(f"GAME.orbit({(math.degrees(math.atan2(W['n'][0], W['n'][1])) + 215) % 360}, 16, 11, [{w1['x']}, {w1['y']}, 1.5])")
+        steps(8)
+        E("GAME.shot()")
+        lib.page_shot(pg, OUT, 'e_wintergarten_am_atelier')
     except Exception as ex:
         ck('the test ran to its end', False, repr(ex)[:300])
         try:

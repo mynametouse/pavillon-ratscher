@@ -164,7 +164,7 @@ export const GGGRIFF = (() => {
         }
       } catch (e) {}
     // garten-anbau (V20x): a lean-to takes hold of the wall within reach – its place and its turn (the third value)
-    if (!frei && GBKAT.typ(a.id) && GBKAT.typ(a.id).anbau && GBAU.anbauOrt) {
+    if (!frei && GBKAT.typ(a.id) && (GBKAT.typ(a.id).anbau || GBKAT.typ(a.id).anWand) && GBAU.anbauOrt) {
       const an = GBAU.anbauOrt(a.id, a.o || {}, x, y, id);
       if (an) return [an.x, an.y, an.az];
     }

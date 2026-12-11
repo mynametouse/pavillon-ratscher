@@ -310,9 +310,20 @@ export const GBBAU = (() => {
       ridgeY = sattel && o.first === 'giebel',
       ver = o.veranda || 0;
     // ---- wall heights: v front, h back, l (−x), r (+x) ----
-    const rise = sattel ? 0 : o.d * tan,
-      hv = o.h + rise, // a mono-pitch roof is high at the front
-      zE = zf + o.h;
+    // garten-anbau (V20y): a room built on to a house (T0.anbau 'raum') has its mono-pitch roof high at the back, where the house
+    // stands, and falling to the front: rueck. an: it stands at a wall; ueber: higher than the house's eaves there (raumFit)
+    const rueck = T0.anbau === 'raum' && !sattel,
+      an = rueck && !!o.an,
+      ueber = an && !!o.ueber,
+      rise = sattel ? 0 : o.d * tan,
+      hv = o.h + (rueck ? 0 : rise), // a mono-pitch roof is high at the front (a room at a house: at the back)
+      hb = o.h + (rueck ? rise : 0),
+      zE = zf + o.h,
+      // … where the house's roof rises behind the wall (o.aufz: its skin 30 cm inside) its water runs against the room's back: a
+      // valley gutter (kehle). zw: the house's roof skin at the wall's line, sw: its slope
+      zw = ueber ? o.traufe + 0.15 : 0,
+      sw = ueber && o.aufz > zw ? Math.min(1.2, (o.aufz - zw) / 0.3) : 0,
+      kehle = sw > 0 && zf + hb > zw + 0.12;
     // ---- foundation and floor ----
     const fx = spread(-hw + 0.15, hw - 0.15, 1.5),
       fy = spread(-hd + 0.15, hd - 0.15 + ver, 1.5);
@@ -368,8 +379,11 @@ export const GBBAU = (() => {
           else win('l', -0.4, 0.4, 0.95, wTop);
         }
       } else if (o.fenster === 'band') {
-        const bl = Math.min(o.w - 1.0, 3.2);
-        win('h', -bl / 2, bl / 2, Math.max(1.3, o.h - 0.75), o.h - 0.2, { n: Math.max(2, Math.round(bl / 0.8)) });
+        // (a room at a house: its back is the house's wall – the band looks out of a side wall)
+        const bl = Math.min((rueck ? o.d : o.w) - 1.0, 3.2);
+        win(rueck ? 'r' : 'h', -bl / 2, bl / 2, Math.max(1.3, o.h - 0.75), o.h - 0.2, {
+          n: Math.max(2, Math.round(bl / 0.8)),
+        });
         if (frLen >= 0.9) win('v', frC - 0.3, frC + 0.3, 0.12, wTop, { fix: true });
       } else if (o.fenster === 'tief') {
         if (frLen >= 1.1) win('v', frC - 0.45, frC + 0.45, 0.12, wTop, { fix: true });
@@ -388,7 +402,7 @@ export const GBBAU = (() => {
     // ---- walls: frame, cladding, colliders ----
     const WALLS = {
       v: { run: 'x', a0: -hw, a1: hw, out: 1, t: hd, top: hv },
-      h: { run: 'x', a0: -hw, a1: hw, out: -1, t: -hd, top: o.h },
+      h: { run: 'x', a0: -hw, a1: hw, out: -1, t: -hd, top: hb },
       l: { run: 'y', a0: -hd, a1: hd, out: -1, t: -hw, top: o.h },
       r: { run: 'y', a0: -hd, a1: hd, out: 1, t: hw, top: o.h },
     };
@@ -410,6 +424,8 @@ export const GBBAU = (() => {
       const Wl = WALLS[k],
         ops = OPS[k],
         zt = zf + Wl.top,
+        // garten-anbau (V20y): a glass room's back at a house is the house's wall – the frame stands against it without panes
+        bloss = an && glasW && k === 'h',
         // the frame of the side walls runs between the front and back walls' frames
         i0 = Wl.run === 'x' ? Wl.a0 + CL : Wl.a0 + T,
         i1 = Wl.run === 'x' ? Wl.a1 - CL : Wl.a1 - T;
@@ -467,7 +483,7 @@ export const GBBAU = (() => {
         const zr = glasW ? zf + bh : zf + Math.min(1.05, Wl.top / 2);
         wb(glasW ? 'trim' : 'holz', Wl, p, q, CL, T, zr, zr + F, Wl.run);
         K.holz('Wände', 'Riegel', [7, 7], q - p, 1);
-        if (glasW) {
+        if (glasW && !bloss) {
           // a pane per field, in the middle of the frame
           wb('glas', Wl, p, q, CL + F / 2 - 0.004, CL + F / 2 + 0.004, zr + F, zt - F, null, { glass: true });
           glassArea += (q - p) * (zt - F - zr - F);
@@ -475,12 +491,15 @@ export const GBBAU = (() => {
       }
       // cladding (the glass houses: only the base)
       const cz1 = glasW ? zf + bh + F : zt;
-      for (const [p, q, z0, z1] of cut(Wl.a0, Wl.a1, zs + 0.02, cz1, glasW ? ops.filter(op => op === door) : ops)) {
+      for (const [p, q, z0, z1] of bloss
+        ? []
+        : cut(Wl.a0, Wl.a1, zs + 0.02, cz1, glasW ? ops.filter(op => op === door) : ops)) {
         wb(glasW ? 'fassH' : fass, Wl, p, q, 0, CL, z0, z1, o.wand === 'deckel' && !glasW ? 'z' : Wl.run);
         // seen from inside the boards are bare wood (paint is outside only)
         wb('schal', Wl, p, q, CL, CL + 0.004, Math.max(z0, zf), z1, 'z', { cast: false });
         cladArea += (q - p) * (z1 - z0);
-        if (o.wand === 'deckel' && !glasW)
+        // (garten-anbau: no battens on a back wall that stands against a house)
+        if (o.wand === 'deckel' && !glasW && !(an && k === 'h'))
           for (let a = Math.ceil((p + 0.03) / 0.15) * 0.15; a < q - 0.03; a += 0.15)
             wb(fass, Wl, a - 0.0225, a + 0.0225, -0.014, 0, z0, z1, 'z', { cast: false });
       }
@@ -497,17 +516,20 @@ export const GBBAU = (() => {
         for (const sy of [-1, 1]) {
           const x = sx * hw,
             y = sy * hd,
-            zt = zf + (sy > 0 ? hv : o.h),
+            zt = zf + (sy > 0 ? hv : hb),
             bx = (p, q) => [Math.min(p, q), Math.max(p, q)];
+          // garten-anbau (V20y): at a house nothing of the back corners reaches behind the wall's line
+          const hint = an && sy < 0;
           if (o.wand === 'block') {
             K.box(fass, ...bx(x, x + sx * 0.07), ...bx(y - sy * 0.045, y), zs + 0.02, zt, 'x');
-            K.box(fass, ...bx(x - sx * 0.045, x), ...bx(y, y + sy * 0.07), zs + 0.02, zt, 'y');
+            if (!hint) K.box(fass, ...bx(x - sx * 0.045, x), ...bx(y, y + sy * 0.07), zs + 0.02, zt, 'y');
             // garten-aufbau: the planks run on 7 cm past the corner – those ends are plank too
-            cladArea += 2 * 0.07 * (zt - zs - 0.02);
+            cladArea += (hint ? 1 : 2) * 0.07 * (zt - zs - 0.02);
           } else {
-            K.box('trim', ...bx(x - sx * 0.09, x + sx * 0.013), ...bx(y, y + sy * 0.013), zs + 0.02, zt, 'z', {
-              cast: false,
-            });
+            if (!hint)
+              K.box('trim', ...bx(x - sx * 0.09, x + sx * 0.013), ...bx(y, y + sy * 0.013), zs + 0.02, zt, 'z', {
+                cast: false,
+              });
             K.box('trim', ...bx(x, x + sx * 0.013), ...bx(y - sy * 0.09, y), zs + 0.02, zt, 'z', { cast: false });
           }
         }
@@ -597,7 +619,25 @@ export const GBBAU = (() => {
             deck: o.deck,
           }
         : { kind: 'sattel', ax: 'x', a0: -hw - og, a1: hw + og, half: hd, zE, neig: o.neig, ov: o.ueb, deck: o.deck };
-    } else
+    } else if (rueck)
+      // garten-anbau (V20y): low at the front, high at the back; at a house the roof ends on the wall's line with a zinc flashing up
+      // the wall – above a valley gutter with a fascia
+      R = {
+        kind: 'pult',
+        ax: 'x',
+        a0: -hw - og,
+        a1: hw + og,
+        b0: hd,
+        b1: -hd,
+        dir: -1,
+        zE,
+        neig: o.neig,
+        ov: o.ueb,
+        deck: o.deck,
+        fwd: an ? -o.ueb : 0,
+        wand: an && !kehle,
+      };
+    else
       R = {
         kind: 'pult',
         ax: 'x',
@@ -686,36 +726,23 @@ export const GBBAU = (() => {
             'x',
             m0,
             m0 + 0.008,
-            [
-              [-hd + T, zE],
-              [hd - T, zE],
-              [hd - T, zE + (o.d - T) * tan],
-            ],
+            [[-hd + T, zE], [hd - T, zE], rueck ? [-hd + T, zE + (o.d - T) * tan] : [hd - T, zE + (o.d - T) * tan]],
             { glass: true }
           );
         } else {
-          K.prism(
-            gableM,
-            'x',
-            a0,
-            a1,
-            [
-              [-hd, zE],
-              [hd, zE],
-              [hd, zE + rise],
-            ],
-            { g: o.wand === 'deckel' ? 'z' : 'h' }
-          );
+          K.prism(gableM, 'x', a0, a1, [[-hd, zE], [hd, zE], rueck ? [-hd, zE + rise] : [hd, zE + rise]], {
+            g: o.wand === 'deckel' ? 'z' : 'h',
+          });
           const b0 = s > 0 ? a0 - 0.004 : a1;
           K.prism('schal', 'x', b0, b0 + 0.004, [
             [-hd + CL, zE],
             [hd - CL, zE],
-            [hd - CL, zE + rise - 2 * CL * tan],
+            rueck ? [-hd + CL, zE + rise - 2 * CL * tan] : [hd - CL, zE + rise - 2 * CL * tan],
           ]);
         }
         if (!glasW && o.wand === 'deckel')
           for (let b = Math.ceil((-hd + 0.03) / 0.15) * 0.15; b < hd - 0.03; b += 0.15) {
-            const zt = zE + (b - 0.0225 + hd) * tan - 0.005;
+            const zt = zE + (rueck ? hd - b - 0.0225 : b - 0.0225 + hd) * tan - 0.005;
             if (zt - zE < 0.03) continue;
             const o0 = s > 0 ? t : t - 0.014;
             K.box(fass, o0, o0 + 0.014, b - 0.0225, b + 0.0225, zE, zt, 'z', { cast: false });
@@ -771,7 +798,86 @@ export const GBBAU = (() => {
       K.walk(door.a0 - 0.1, door.a1 + 0.1, hd, hd + 0.32, zf / 2 + 0.01);
       K.holz('Boden', 'Trittstufe', [30, 4], dW + 0.2, 1);
     }
-    return { zf, zE, door, doors, RF, WALLS, OPS, R, ver, hv };
+    if (!rueck) return { zf, zE, door, doors, RF, WALLS, OPS, R, ver, hv };
+    // ---- garten-anbau (V20y): the room at a house – how it meets the wall ----
+    if (an) {
+      // (small parts: no price of their own – gbau/gb_liste.js reckons them with the surcharge for small parts)
+      K.phase(3);
+      K.fl(
+        'Tragwerk',
+        'Schwerlastanker M10 (Rückwand an die Hauswand)',
+        Math.max(4, 2 * Math.ceil(o.w / 1.2)),
+        'Stück'
+      );
+      K.phase(6);
+      K.fl('Tragwerk', 'Fugendichtband und Deckleiste zur Hauswand', 2 * r2(hb), 'm');
+    }
+    if (kehle) {
+      // higher than the house's eaves: its overhang and gutter are cut back along the room, and a valley gutter of zinc lies on the
+      // house's roof along the wall, 30 cm up the roof and up the room's back wall: it leads the water past both ends. (At a gable
+      // the roof's edge runs along the wall: the roof's own flashing.)
+      K.phase(5);
+      K.prism('zink', 'x', -hw - 0.15, hw + 0.15, [
+        [-hd, zw + 0.012],
+        [-hd - 0.3, zw + 0.3 * sw + 0.012],
+        [-hd - 0.3, zw + 0.3 * sw + 0.02],
+        [-hd, zw + 0.02],
+      ]);
+      K.box('zink', -hw, hw, -hd - 0.006, -hd, zw + 0.012, Math.min(zf + hb, zw + 0.17), 'x', { cast: false });
+      K.fl('Dach', 'Kehlrinne auf dem Dach des Hauses (Zink)', o.w + 0.3, 'm');
+    }
+    return {
+      zf,
+      zE,
+      door,
+      doors,
+      RF,
+      WALLS,
+      OPS,
+      R,
+      ver,
+      hv,
+      first: RF.top(an ? -hd : -hd - o.ueb),
+      roofRect: [-hw - o.ueb - 0.03, hw + o.ueb + 0.03, an ? -hd : -hd - o.ueb - 0.03, hd + o.ueb + 0.03],
+      anbau: {
+        art: 'raum',
+        an: o.an || '',
+        wand: r2(RF.top(-hd)), // the roof's skin at the wall
+        auf: false,
+        ueber, // higher than the house's eaves: they are cut back along the room
+        kehle, // … with a valley gutter on the house's roof
+        licht: r2(o.h), // the room's height at the low side (the front wall)
+        neig: Math.round(o.neig * 10) / 10,
+        flacher: !!o.flacher,
+        tiefer: !!o.tiefer,
+      },
+    };
+  }
+  // garten-anbau (V20y): the height and pitch of a room built on to a house that fit at the wall it stands at. Under the eaves
+  // (o.traufe: how high a roof may reach there) the roof is laid flatter (5° at least), then the room built lower. Where that leaves
+  // less than 1.95 m at the low side, the room is built as wished and higher than the eaves instead (ueber): the house's overhang is
+  // cut back along it.
+  function raumFit(o) {
+    const zf = 0.247; // the floor above the ground (haus: zs + 0.1 + 0.027)
+    let h = o.h,
+      t = TAN(o.neig),
+      ueber = false;
+    if (o.an && o.traufe > 0) {
+      const lim = o.traufe - 0.17 - zf; // the rafters' underside at the wall, above the floor
+      let h1 = h,
+        t1 = t;
+      if (h1 + o.d * t1 > lim) {
+        t1 = Math.max(TAN(5), (lim - h1) / o.d);
+        if (h1 + o.d * t1 > lim) h1 = lim - o.d * t1;
+      }
+      if (h1 < 1.95 - 1e-9) ueber = true;
+      else {
+        h = h1;
+        t = t1;
+      }
+    }
+    const neig = (Math.atan(t) * 180) / Math.PI;
+    return { h, neig, ueber, flacher: neig < o.neig - 0.05, tiefer: h < o.h - 0.005 };
   }
   // ---------------------------------------------------------- open structures ----------------------------------------------------------
   function offen(K, T0, o) {
@@ -2662,17 +2768,20 @@ export const GBBAU = (() => {
   // ------------------------------------------------------------- the whole -------------------------------------------------------------
   function build(typ, opts) {
     const T0 = GBKAT.typ(typ),
-      o = GBKAT.opts(typ, opts);
-    if (!T0 || !o) return null;
+      o0 = GBKAT.opts(typ, opts);
+    if (!T0 || !o0) return null;
+    // garten-anbau (V20y): a room at a house is built as it fits at the wall (the options stay as they were wished)
+    const o = T0.anbau === 'raum' ? Object.assign({}, o0, raumFit(o0)) : o0;
     const K = ctx(),
       // garten-anbau (V20x): a lean-to against a wall
-      B = T0.anbau
-        ? anbau(K, T0, o)
-        : T0.kind === 'haus'
-          ? haus(K, T0, o)
-          : T0.kind === 'klein'
-            ? klein(K, T0, o)
-            : offen(K, T0, o);
+      B =
+        T0.anbau && T0.kind !== 'haus'
+          ? anbau(K, T0, o)
+          : T0.kind === 'haus'
+            ? haus(K, T0, o)
+            : T0.kind === 'klein'
+              ? klein(K, T0, o)
+              : offen(K, T0, o);
     let extra = null;
     K.phase(8); // garten-aufbau: furnishing
     // garten-innen: X – gbau/gb_innen.js furnishes this type: INNEN builds only what is built in, the loose things are a list (B.innen)
@@ -2727,7 +2836,7 @@ export const GBBAU = (() => {
     };
     return {
       typ,
-      o,
+      o: o0,
       parts: K.P,
       cols: K.C,
       walks: K.W,

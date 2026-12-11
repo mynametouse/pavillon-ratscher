@@ -1,7 +1,7 @@
 // ===================== garten-anbau (V20x): a lean-to in the workplace's properties (GGANBAU) =====================
 // A canopy or veranda of the catalogue (gbau/gb_katalog.js, `anbau`) chosen in the workplace says where it leans and how it was fitted:
 // the house, the roof's height at the wall, the headroom under the front plate, whether it sits under the eaves or on the roof
-// (gbau/gb_bau.js anbau, gbau/gb_anbau.js). The veranda's railings are switched here.
+// (gbau/gb_bau.js anbau, gbau/gb_anbau.js). The veranda's railings are switched here. V20y: the rooms built on to a house too.
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GPLAN } from '../gplan/gplan.js';
@@ -34,7 +34,14 @@ export const GGANBAU = (() => {
     const { ic } = GGr,
       name = wirt(a.an);
     let t;
-    if (!a.an)
+    // (V20y) a room built on to a house
+    if (a.art === 'raum')
+      t = !a.an
+        ? 'Steht frei. An eine Hauswand gezogen, stellt er sich mit der Rückwand an das Haus (Alt beim Ziehen: frei lassen).'
+        : a.ueber
+          ? `Steht ${name ? 'an ' + name : 'an der Wand'} und ist höher als ${a.kehle ? 'die Traufe' : 'der Dachrand'} dort: der Dachüberstand wird zurückgeschnitten${a.kehle ? ', eine Kehlrinne führt das Wasser zur Seite' : ''}. Wandhöhe vorn ${de(a.licht, 2)} m, Dach an der Wand ${de(a.wand, 2)} m, Neigung ${de(a.neig, 0)}°.`
+          : `Steht ${name ? 'an ' + name : 'an der Wand'}, das Dach endet unter der Traufe: an der Wand ${de(a.wand, 2)} m hoch, Wandhöhe vorn ${de(a.licht, 2)} m, Neigung ${de(a.neig, 0)}°.${a.flacher || a.tiefer ? ' An die Traufe angepasst.' : ''}`;
+    else if (!a.an)
       t =
         'Steht frei. An eine Hauswand gezogen, lehnt es sich an: ein Balken an der Wand trägt dann die hohe Seite (Alt beim Ziehen: frei lassen).';
     else if (a.auf)

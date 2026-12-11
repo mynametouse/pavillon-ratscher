@@ -391,8 +391,8 @@ export const GBREGELN = (() => {
             'Unter 1 m kommt man kaum noch an die Wände.'
           );
       }
-      // ---- the path ---- (garten-anbau, V20x: a canopy or veranda may stand over the path to the door)
-      for (const p of f.anbau ? [] : (site && site.paths) || []) {
+      // ---- the path ---- (garten-anbau, V20x: a canopy or veranda may stand over the path to the door; V20y: a room may not)
+      for (const p of f.anbau && f.anbau.art !== 'raum' ? [] : (site && site.paths) || []) {
         const pts = p.pts || p;
         if (!Array.isArray(pts) || pts.length < 2 || !Array.isArray(pts[0])) continue;
         let hit = false;
@@ -477,9 +477,23 @@ export const GBREGELN = (() => {
             'tipp',
             'anbau-frei',
             `${nm} steht frei – an eine Hauswand gezogen, lehnt es sich an.`,
-            'Am Haus trägt ein Balken an der Wand die hohe Seite, ein Blech schließt die Fuge; frei stehend braucht es eine zweite Pfostenreihe.'
+            f.anbau.art === 'raum'
+              ? 'Am Haus endet das Dach an der Wand, ein Blech schließt die Fuge, und die Rückwand wird an der Hauswand verankert; frei stehend ist es ein Gartenhaus mit Pultdach.'
+              : 'Am Haus trägt ein Balken an der Wand die hohe Seite, ein Blech schließt die Fuge; frei stehend braucht es eine zweite Pfostenreihe.'
           );
-        else if (f.anbau.licht < 1.95)
+        // garten-anbau (V20y): a room that does not fit under the eaves is built higher than them
+        else if (f.anbau.ueber)
+          add(
+            it.id,
+            'tipp',
+            'anbau-ueber',
+            `„${nm}“ ist höher als ${f.anbau.kehle ? 'die Traufe' : 'der Dachrand'} ${wirt.name ? 'von ' + wirt.name : 'des Hauses'}: ${f.anbau.kehle ? 'Dachüberstand und Rinne werden' : 'der Dachüberstand wird'} dort auf ${de(o.w)} m zurückgeschnitten.`,
+            (f.anbau.kehle
+              ? 'Das Wasser vom Dach des Hauses läuft sonst gegen die Rückwand des Anbaus: eine Kehlrinne aus Zink liegt auf dem Dach entlang der Wand und führt es zu beiden Seiten ab. Sie braucht Gefälle und wird jeden Herbst vom Laub befreit – ein Dachdecker baut sie dicht ein.'
+              : 'Am Giebel läuft der Dachrand an der Rückwand entlang: ein Anschlussblech schließt die Fuge.') +
+              ' Unter dem Dachrand hätte der Raum keine Stehhöhe. Im Modell bleibt der Überstand des Hauses sichtbar.'
+          );
+        else if (f.anbau.art !== 'raum' && f.anbau.licht < 1.95)
           add(
             it.id,
             'warn',
@@ -500,7 +514,7 @@ export const GBREGELN = (() => {
             it.id,
             'tipp',
             'anbau-passt',
-            `„${nm}“ ist an die Traufe ${wirt.name ? 'von ' + wirt.name + ' ' : ''}angepasst: ${de(f.anbau.neig, 0)}° Neigung, ${de(f.anbau.licht, 2)} m Durchgangshöhe.`,
+            `„${nm}“ ist an die Traufe ${wirt.name ? 'von ' + wirt.name + ' ' : ''}angepasst: ${de(f.anbau.neig, 0)}° Neigung, ${de(f.anbau.licht, 2)} m ${f.anbau.art === 'raum' ? 'Wandhöhe vorn' : 'Durchgangshöhe'}.`,
             'Das Dach eines Anbaus endet unter der Traufe des Hauses; dafür ist es flacher oder vorn niedriger gebaut als eingestellt.'
           );
       }

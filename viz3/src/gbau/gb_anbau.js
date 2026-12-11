@@ -92,7 +92,8 @@ export const GBANBAU = (() => {
       h = Math.max(0, ...((S && S.buildings) || []).filter(q => q.key === key).map(q => q.h || 0));
     return h > 2.2 ? r2(Math.min(h - 0.6, 3.2)) : 0;
   }
-  const istAnbau = it => !!(it && GBKAT.typ(it.typ) && GBKAT.typ(it.typ).anbau);
+  // a lean-to (anbau) or a terrace that lies against a wall (anWand, V20y)
+  const istAnbau = it => !!(it && GBKAT.typ(it.typ) && (GBKAT.typ(it.typ).anbau || GBKAT.typ(it.typ).anWand));
   function ort(it, x, y, items, built) {
     if (!istAnbau(it) || (it.o && it.o.frei)) return null;
     const o = GBKAT.opts(it.typ, it.o || {}),
@@ -108,6 +109,8 @@ export const GBANBAU = (() => {
       r.y = it.y;
       r.az = it.az;
     }
+    // (a terrace has no roof to fit)
+    if (!GBKAT.typ(it.typ).anbau) return r;
     const span = { x: r.x, y: r.y, w: GBKAT.opts(it.typ, it.o || {}).w, aufz: 0 };
     r.traufe = traufe(r.an, r.a, r.b, r.n, items, built, span);
     r.aufz = span.aufz;

@@ -477,6 +477,76 @@ export const GBKAT = (() => {
       lim: { w: [2, 8], d: [1.5, 4], h: [1.95, 2.8] },
       fest: ['dach', 'first', 'wand', 'tuer', 'tuerpos', 'fenster', 'veranda', 'innen', 'fund'],
     },
+    // garten-anbau (V20y): closed rooms built on to a house (gbau/gb_bau.js haus with the roof high at the back, raumFit): four walls of
+    // their own – the back one stands against the house's wall –, the door in the front
+    {
+      id: 'anbau-raum',
+      name: 'Raum am Haus',
+      gruppe: 'Anbauten',
+      kind: 'haus',
+      anbau: 'raum',
+      text: 'Geschlossener Anbau im Holzrahmen mit Pultdach, das vom Haus weg fällt: Abstellraum, Werkstatt oder Gästezimmer mit eigener Tür. Rastet an die nächste Wand; passt er nicht unter deren Traufe, wird er höher gebaut und der Dachüberstand dort zurückgeschnitten.',
+      def: H({
+        w: 3,
+        d: 2.4,
+        h: 2.1,
+        dach: 'pult',
+        neig: 8,
+        ueb: 0.2,
+        deck: 'blech',
+        wand: 'deckel',
+        farbe: 'natur',
+        tuer: 'einfach',
+        fenster: 'eins',
+        innen: 'leer',
+        an: '',
+        traufe: 0,
+        aufz: 0,
+        gelaender: false,
+        frei: false,
+      }),
+      gr: [
+        ['klein', 2.4, 1.8],
+        ['mittel', 3.0, 2.4],
+        ['groß', 4.2, 3.0],
+      ],
+      lim: { w: [1.8, 6], d: [1.5, 4], h: [1.95, 2.6] },
+      fest: ['dach', 'first', 'veranda', 'innen'],
+    },
+    {
+      id: 'anbau-wintergarten',
+      name: 'Wintergarten am Haus',
+      gruppe: 'Anbauten',
+      kind: 'haus',
+      anbau: 'raum',
+      text: 'Glasanbau im Holzrahmen mit Brüstung und Glasdach: heller Sitzplatz von März bis November, Winterquartier für Kübelpflanzen. Rastet an die nächste Wand. Glas braucht mindestens 15° Dachneigung.',
+      def: H({
+        w: 3.6,
+        d: 2.6,
+        h: 2.1,
+        dach: 'pult',
+        neig: 15,
+        ueb: 0.1,
+        deck: 'glas',
+        wand: 'glas',
+        farbe: 'weiss',
+        tuer: 'doppelglas',
+        fenster: 'keine',
+        innen: 'leer',
+        an: '',
+        traufe: 0,
+        aufz: 0,
+        gelaender: false,
+        frei: false,
+      }),
+      gr: [
+        ['klein', 2.8, 2.0],
+        ['mittel', 3.6, 2.6],
+        ['groß', 4.8, 3.2],
+      ],
+      lim: { w: [2.2, 6], d: [1.8, 4], h: [1.95, 2.6] },
+      fest: ['dach', 'first', 'veranda', 'innen', 'fenster', 'wand'],
+    },
     {
       id: 'holzlager',
       name: 'Holzlager',
@@ -635,8 +705,22 @@ export const GBKAT = (() => {
       name,
       gruppe: 'Garten und Ausstattung',
       kind: 'klein',
-      text,
-      def: H({ w, d, h, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: id, regen: false }),
+      // garten-anbau (V20y): a terrace at the house – within reach of a wall it lies flush against it (gbau/gb_anbau.js); built as before
+      anWand: true,
+      text: text + ' An eine Hauswand gezogen, legt sie sich bündig an.',
+      def: H({
+        w,
+        d,
+        h,
+        dach: 'pergola',
+        neig: 0,
+        ueb: 0,
+        farbe: 'natur',
+        innen: id,
+        regen: false,
+        an: '',
+        frei: false,
+      }),
       gr,
       lim,
       fest: KLEIN_FEST,
@@ -1033,6 +1117,11 @@ export const GBKAT = (() => {
     // garten-innen end
     // garten-anbau (V20x): the wall a lean-to leans on and the height its roof may reach there (gbau/gb_anbau.js sets both); the
     // veranda's railings
+    // (V20y) a terrace that lies against a wall: the wall, and frei
+    if (T.anWand) {
+      r.frei = o.frei === true;
+      r.an = !r.frei && typeof o.an === 'string' && /^[a-z0-9:_-]{1,24}$/i.test(o.an) ? o.an : '';
+    }
     if (T.anbau) {
       r.an = typeof o.an === 'string' && /^[a-z0-9:_-]{1,24}$/i.test(o.an) ? o.an : '';
       r.traufe =

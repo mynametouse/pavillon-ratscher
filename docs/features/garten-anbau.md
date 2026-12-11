@@ -1,9 +1,10 @@
-# Garten gestalten – Anbauten: Vordach und Veranda am Haus (V20x)
+# Garten gestalten – Anbauten: Vordach, Veranda, Terrasse, Raum und Wintergarten am Haus (V20x, V20y)
 
 Falko, 10.12.2026: „Gefehlt hat mir auch bestehende Gebäude verändern zu können, verschieben zu können und so weiter oder erweitern zu
 können, denn das passiert ja auch im echten Leben, dass man Bestehendes verändert, vielleicht Anbauten macht. Anbauten finde ich sogar
 wichtiger als verschieben, ehrlich gesagt.“ – angeklickt: **Raum anbauen; Vordach, Veranda, Terrasse; Umbauen**. Dies ist Schritt 3 der
-Reihenfolge im Projektdokument `claude/pavillon-gartenplaner.md`, erster Teil: was sich an eine Wand lehnt.
+Reihenfolge im Projektdokument `claude/pavillon-gartenplaner.md`: V20x – was sich an eine Wand lehnt; V20y – die Terrasse am Haus
+und geschlossene Räume am Haus.
 
 ## Was neu ist
 
@@ -33,6 +34,27 @@ Reihenfolge im Projektdokument `claude/pavillon-gartenplaner.md`, erster Teil: w
   wo der Anbau lehnt, wie hoch das Dach an der Wand ist und wie viel Durchgangshöhe bleibt; „Geländer“ schaltet sie ab.
 - Holzliste, Kosten, „Aufbau zeigen“, Stile und Alter kommen aus derselben Konstruktion wie bei allen Bauten.
 
+## Was mit V20y dazukommt
+
+- **Terrasse am Haus.** Die **Holzterrasse** (`holzdeck`) rastet wie die Anbauten an die nächste Hauswand: bündig, rechtwinklig,
+  innerhalb der Wand; Alt lässt sie frei liegen. Das Haus gilt dann nicht als Überschneidung. Gebaut ist sie wie bisher.
+- **Raum am Haus** (Gruppe „Anbauten“): geschlossener Anbau im Holzrahmen – Abstellraum, Werkstatt, Gästezimmer – mit Pultdach, das
+  **vom Haus weg fällt** (hoch an der Hauswand, die Tür in der niedrigen Vorderwand, Rinne und Regentonne vorn). Vier eigene Wände:
+  die Rückwand steht an der Hauswand (liegend verschalt und aufgerichtet, mit Schwerlastankern befestigt, Fugendichtband und
+  Deckleiste zur Hauswand); ohne Deckleisten und Eckbretter hinter der Wandlinie. Wand (Boden-Deckel, Stülp, Blockbohlen), Fenster,
+  Tür, Deckung, Farbe, Fundament wie bei den Häusern; ein Fensterband sitzt in der Seitenwand statt in der Rückwand.
+- **Wintergarten am Haus**: derselbe Anbau mit Glaswänden auf Brüstung und Glasdach (15°), Doppeltür mit Glas. An einer Hauswand
+  bleibt die Rückwand ohne Scheiben – der Rahmen steht an der Wand, die Hauswand ist die Rückseite.
+- **Unter der Traufe – oder höher als sie.** Passt der Raum unter die Traufe, endet sein Dach dort mit Wandanschlussblech; reicht die
+  Höhe nicht, wird es flacher (mindestens 5°), dann der Raum niedriger – bis 1,95 m Wandhöhe vorn. Darunter (Bungalow: Traufe
+  2,1 m) wird er **wie eingestellt und höher als die Traufe** gebaut: der Dachüberstand des Hauses wird dort zurückgeschnitten. An
+  der Traufseite (das Dach steigt hinter der Wand an) liegt eine **Kehlrinne aus Zink** auf dem Dach des Hauses entlang der Rückwand
+  und führt dessen Wasser zu beiden Seiten ab; am Giebel schließt das Anschlussblech des eigenen Dachs die Fuge.
+- **Der Berater**: das Haus ist kein Nachbar; `anbau-ueber` erklärt das Zurückschneiden und die Kehlrinne (mit dem Rat zum Dachdecker),
+  `anbau-passt` nennt Neigung und Wandhöhe vorn. Ein Raum darf – anders als Vordach und Veranda – nicht auf dem Weg stehen. Als
+  geschlossenes Gebäude zählt er bei Grenzabstand und Baugenehmigung mit.
+- Der Raum hat keinen Durchgang ins Haus: die Wand eines Gebäudes von heute lässt sich im Modell nicht öffnen. Er hat eine eigene Tür.
+
 ## Technik
 
 | Datei | Änderung |
@@ -48,26 +70,46 @@ Reihenfolge im Projektdokument `claude/pavillon-gartenplaner.md`, erster Teil: w
 | `gg/gg_bibliothek.js` | Gruppe „Anbauten“ im Regal „Bauten“ |
 | `extra/garten-bilder` | Bilder `bau-anbau-vordach.jpg`, `bau-anbau-veranda.jpg` (frei stehend gerechnet) |
 
+V20y:
+
+| Datei | Änderung |
+|---|---|
+| `gbau/gb_katalog.js` | `holzdeck` mit `anWand` (Optionen `an`, `frei`); Typen `anbau-raum`, `anbau-wintergarten` (`kind: 'haus'`, `anbau: 'raum'`) |
+| `gbau/gb_bau.js` | `haus()`: `rueck` – Pultdach hoch an der Rückwand (Wandhöhen, Keile der Seitenwände, Eckbretter, Dach mit `dir: -1`); an einer Wand nichts hinter der Wandlinie, Anker und Fugenband in der Liste, Glas-Rückwand ohne Scheiben; Kehlrinne; `raumFit(o)` – Höhe und Neigung, die an der Wand passen, sonst `ueber`; `build()` baut mit den angepassten Maßen, gibt die gewünschten Optionen zurück; `facts.anbau` mit `ueber`, `kehle` |
+| `gbau/gb_anbau.js` | `istAnbau` auch für `anWand`; für die Terrasse nur Lage und Drehung |
+| `gbau/gb_modus.js`, `gg/gg_griff.js` | Anlegen und Ziehen auch für `anWand` |
+| `gbau/gb_regeln.js` | `anbau-ueber`; Weg-Regel gilt für Räume; Texte für Räume |
+| `gg/gg_anbau.js` | Abschnitt „Anbau“ für Räume |
+| `gg/gg_dinge_daten.js` | Einrichtungsgruppen der beiden Räume |
+| `extra/garten-bilder` | Bilder `bau-anbau-raum.jpg`, `bau-anbau-wintergarten.jpg` |
+| `viz3/test/garten_rahmen.py` | zählt die Karten des Regals „Bauten“ am Katalog statt fest 13 (der Themenlauf von V20x fiel daran) |
+
 Ein Anbau ist ein geplantes Ding wie jedes andere (Lage, Drehung, Optionen); an welcher Wand er lehnt, wird bei jeder Änderung neu
 bestimmt. Rückt das Haus weg (ein geplantes Haus verschoben oder gelöscht, ein Gebäude von heute im Entwurf versetzt), bleibt der Anbau
 stehen und steht dann frei – er wandert nicht mit.
 
 ## Tests
 
-- `viz3/test/unit/garten_anbau.test.mjs` (8 Tests): Katalog und Optionen; an der Wand (Streichbalken, Sparren, nichts hinter der
+- `viz3/test/unit/garten_anbau.test.mjs` (14 Tests; die ersten 8 von V20x): Katalog und Optionen; an der Wand (Streichbalken, Sparren, nichts hinter der
   Wandlinie, Blech, Fakten); niedrige Traufe (erst flacher, dann tiefer, nie über der Grenze); frei stehend; Veranda (Deck, Geländer,
   Zugang); die Wandsuche (bündig, rechtwinklig, an der Ecke, breiter als die Wand, im Haus abgesetzt, gedrehtes Haus, kein Kriechen,
-  L-Form); der Berater; auf dem Dach (Pfette, Halter, Durchgangshöhe).
-- `viz3/test/garten_anbau.py` (13 Prüfungen, echte Maus): Regal und Bilder; im Plan am Atelier abgesetzt; Dach unter dem Dach des
+  L-Form); der Berater; auf dem Dach (Pfette, Halter, Durchgangshöhe). V20y: die Terrasse an der Wand; Katalog der Räume; frei
+  stehend (vier Wände, hoch hinten, Tür vorn); an der Wand (nichts hinter der Wandlinie, Blech, Anker, keine Scheibe zur Hauswand);
+  unter der Traufe oder höher (Kehlrinne nur an der Traufseite); der Berater.
+- `viz3/test/garten_anbau.py` (19 Prüfungen, echte Maus; 13 von V20x): Regal und Bilder; im Plan am Atelier abgesetzt; Dach unter dem Dach des
   Hauses; ins Freie gezogen, zurück, Rückgängig, mit Alt; Veranda am Bungalow auf dem Dach; Eigenschaften und Geländer; Deck; im
-  Vogelblick an der Wand entlang; an einem geplanten Haus; Haus gelöscht.
+  Vogelblick an der Wand entlang; an einem geplanten Haus; Haus gelöscht. V20y: Holzterrasse am Carport; Raum an der Traufseite
+  des Bungalows (höher als die Traufe, Kehlrinne, Tür vorn, Eigenschaften); schmaler Raum am Giebel (flacher, Blech); Wintergarten
+  am Atelier.
 - Themenliste `viz3/extra/garten-anbau/tests.txt`.
 
 ## Offen
 
-- **Raum anbauen** (geschlossener Anbau mit drei Wänden, Tür, Fenstern, Durchgang) und **Umbauen** (Fassade, Dach, Fenster und Türen
-  eines Gebäudes von heute) – die nächsten Versionen.
-- Eine **Terrasse am Haus**: Holzdeck und Plattenterrasse des Katalogs rasten noch nicht an die Wand.
+- **Umbauen** (Fassade, Dach, Fenster und Türen eines Gebäudes von heute) – die nächste Version.
+- Der Raum am Haus hat **keinen Durchgang** ins Haus, und der zurückgeschnittene Dachüberstand des Hauses bleibt im Modell sichtbar
+  (er ragt in den Raum): Gebäude von heute lassen sich noch nicht öffnen oder beschneiden.
+- Ein Giebelhaus **in seiner Form verlängern** (Satteldach weiterführen) gibt es noch nicht.
+- Die Plattenterrasse und andere Flächen rasten nicht an die Wand (nur die Holzterrasse).
 - Der Anbau wandert nicht mit, wenn sein Haus verschoben wird.
 - Am Pavillon und an Gebäuden, die in der gezeigten Bauphase nicht stehen, wird die Traufe nicht gemessen, sondern geschätzt.
 - Dachsparrenhalter sitzen im Modell im festen Raster, nicht auf den Sparren des Hauses.

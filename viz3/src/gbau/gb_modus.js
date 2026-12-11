@@ -302,7 +302,7 @@ export const GBAU = (() => {
   function anbauten() {
     for (const it of ST.items) {
       const T = GBKAT.typ(it.typ);
-      if (!T || !T.anbau) continue;
+      if (!T || !(T.anbau || T.anWand)) continue;
       const r = GBANBAU.anlegen(it, ST.items, built),
         o = Object.assign({}, it.o);
       if (r) {
@@ -668,7 +668,7 @@ export const GBAU = (() => {
         it.x = s ? s.x : x;
         it.y = s ? s.y : y;
         // garten-anbau (V20x): a lean-to takes hold of the wall it is dragged to (Alt: it stands free)
-        if (GBKAT.typ(it.typ).anbau) {
+        if (GBANBAU.istAnbau(it)) {
           if (e.altKey) it.o.frei = true;
           else delete it.o.frei;
           const an = GBANBAU.ort(it, x, y, ST.items, built);

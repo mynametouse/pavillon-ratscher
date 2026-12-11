@@ -1,4 +1,5 @@
-# feat/garten-anbau (V20x): lean-tos against a wall (canopy, veranda); the construction, the catalogue, the adviser and the mode touched
+# feat/garten-anbau (V20x, V20y): lean-tos against a wall (canopy, veranda), the terrace at a house, rooms built on to a house; the
+# construction of closed houses, the catalogue, the adviser and the mode touched
 garten_anbau
 garten_richtig
 garten_flott
