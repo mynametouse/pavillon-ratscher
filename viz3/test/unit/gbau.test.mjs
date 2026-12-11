@@ -190,7 +190,7 @@ test('areas and beds: lying on the ground, their list, the practice of gardening
     assert.ok(B.facts.flaeche && B.facts.klein && !B.walks.length && (B.facts.linie ? B.cols.length === (T.tor ? 2 : 1) : !B.cols.length && B.facts.first <= 1.4), T.id);
     assert.equal(B.foot.bare, !['rasen', 'wiese', ...ZAEUNE].includes(T.id), T.id + ' lawn below');
     if (T.id === 'teich') assert.ok(B.parts.filter(p => p.m === 'w_wasser').length === 3 && B.extra.teich > 2000, 'the pond: three discs of level water');
-    assert.ok(['rasen', 'wiese', 'teich', ...ZAEUNE].includes(T.id) || B.parts.some(p => p.t === 'plane' && p.cell <= 0.5), T.id + ' surface');
+    assert.ok(['rasen', 'wiese', ...ZAEUNE].includes(T.id) || GBKAT.wasser(T.id) || B.parts.some(p => p.t === 'plane' && p.cell <= 0.5), T.id + ' surface');
     assert.ok(GBLISTE.summe(B).alles > 0, T.id + ' cost');
   }
   // the same bed twice is the same bed (no random numbers), a larger one has more plants

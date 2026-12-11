@@ -282,15 +282,26 @@ export const GBAU = (() => {
     );
     // what only the terrain knows: water lies level
     for (const it of ST.items) {
-      const inf = it.typ === 'teich' ? GB3D.info(it.id) : null;
-      if (inf && inf.relief > 0.3)
+      // (garten-wasser V21f: every pond; a brook's pieces lie level too – it runs down in steps)
+      const art = GBKAT.wasser(it.typ),
+        inf = art ? GB3D.info(it.id) : null;
+      if (inf && art === 'teich' && inf.relief > 0.3)
         U.warns.push({
           id: it.id,
           lvl: 'hint',
           k: 'teich-hang',
-          text: `Gartenteich: das Gelände fällt hier um ${de(inf.relief)} m – ein Teich braucht einen ebenen Platz.`,
+          text: `${GBKAT.typ(it.typ).name}: das Gelände fällt hier um ${de(inf.relief)} m – ein Teich braucht einen ebenen Platz.`,
           grund:
             'Wasser steht waagerecht: am Hang müsste das untere Ufer als Damm aufgeschüttet und verdichtet werden. Oft liegt ein paar Meter weiter eine ebenere Stelle – den Teich im Plan verschieben und hier wieder nachsehen.',
+        });
+      else if (inf && art === 'lauf' && inf.relief > 0.25)
+        U.warns.push({
+          id: it.id,
+          lvl: 'hint',
+          k: 'bach-stufe',
+          text: `Bachlauf: auf diesem Stück fällt das Gelände um ${de(inf.relief)} m – in kürzeren Stücken abstecken.`,
+          grund:
+            'Ein Bachlauf wird als Treppe aus flachen Becken gebaut: jedes Stück liegt waagerecht und hält sein Wasser, wenn die Pumpe steht; von Becken zu Becken fällt es über einen Stein 5 bis 15 cm. Kürzere Stücke geben mehr, kleinere Stufen.',
         });
     }
   }
@@ -893,6 +904,11 @@ export const GBAU = (() => {
     platten: '#b4aea2',
     mulchweg: '#6b4a30',
     teich: '#3f7f8a',
+    // garten-wasser (V21f)
+    'teich-rund': '#3f7f8a',
+    'teich-lang': '#3f7f8a',
+    teichfrei: '#3f7f8a',
+    wasserlauf: '#4d8d96',
     hecke: '#3d6a32',
     wildhecke: '#4f8a3c',
     zaun: '#8a6a45',
@@ -923,6 +939,23 @@ export const GBAU = (() => {
         '<svg viewBox="0 0 64 44" aria-hidden="true">' +
         LI[T.id] +
         '<line x1="2" y1="39" x2="62" y2="39" stroke="#6f8f55" stroke-width="1.4"/></svg>'
+      );
+    // garten-wasser (V21f): the other waters
+    const WA = {
+      'teich-rund':
+        '<path d="M18,22 q0,-11 13,-11 q14,0 15,11 q1,12 -14,12 q-14,0 -14,-12 z" fill="#3f7f8a" stroke="#8a8377" stroke-width="1.6"/><circle cx="29" cy="20" r="2.4" fill="#3f7a3a"/><circle cx="37" cy="26" r="2" fill="#3f7a3a"/><circle cx="30" cy="19.5" r=".9" fill="#f4f2e6"/><path d="M23,13 v-5 M25.5,12.5 v-6" stroke="#a9b06a" stroke-width=".9"/>',
+      'teich-lang':
+        '<path d="M9,23 q2,-7 12,-5 q9,2 17,-1 q10,-3 17,3 q3,6 -7,8 q-9,2 -18,-1 q-9,-2 -15,2 q-7,1 -6,-6 z" fill="#3f7f8a" stroke="#8a8377" stroke-width="1.6"/><circle cx="24" cy="23" r="2" fill="#3f7a3a"/><circle cx="43" cy="22" r="2.2" fill="#3f7a3a"/><path d="M34,16 v-6 M36.5,15.5 v-7" stroke="#a9b06a" stroke-width=".9"/>',
+      teichfrei:
+        '<path d="M11,14 L30,20 L44,32" fill="none" stroke="#8a8377" stroke-width="12.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M11,14 L30,20 L44,32" fill="none" stroke="#3f7f8a" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="18" r="1.8" fill="#3f7a3a"/><circle cx="11" cy="14" r="1.7" fill="#e8843a"/><circle cx="30" cy="20" r="1.7" fill="#e8843a"/><circle cx="44" cy="32" r="1.7" fill="#e8843a"/>',
+      wasserlauf:
+        '<path d="M8,12 q12,-3 18,6 q5,8 14,6 q10,-2 16,8" fill="none" stroke="#b9b2a2" stroke-width="7.5" stroke-linecap="round"/><path d="M8,12 q12,-3 18,6 q5,8 14,6 q10,-2 16,8" fill="none" stroke="#4d8d96" stroke-width="4" stroke-linecap="round"/><circle cx="17" cy="9.5" r="1.9" fill="#8a8377"/><circle cx="24" cy="22" r="2.2" fill="#8a8377"/><circle cx="38" cy="20" r="1.8" fill="#8a8377"/><circle cx="50" cy="29" r="2" fill="#8a8377"/>',
+    };
+    if (WA[T.id])
+      return (
+        '<svg viewBox="0 0 64 44" aria-hidden="true"><rect x="5" y="7" width="54" height="30" rx="2" fill="#8fbf6a" stroke="#3a332c" stroke-width=".6"/>' +
+        WA[T.id] +
+        '</svg>'
       );
     if (T.id === 'teich')
       return '<svg viewBox="0 0 64 44" aria-hidden="true"><rect x="5" y="7" width="54" height="30" rx="2" fill="#8fbf6a" stroke="#3a332c" stroke-width=".6"/><path d="M14,22 q2,-11 16,-9 q8,-4 16,2 q9,6 0,13 q-9,6 -18,2 q-13,3 -14,-8 z" fill="#3f7f8a" stroke="#8a8377" stroke-width="1.6"/><circle cx="26" cy="22" r="2.4" fill="#3f7a3a"/><circle cx="38" cy="25" r="2" fill="#3f7a3a"/><circle cx="27" cy="21.5" r=".9" fill="#f4f2e6"/><path d="M22,14 v-6 M24.5,14.5 v-7 M27,14 v-5" stroke="#a9b06a" stroke-width=".9"/></svg>';

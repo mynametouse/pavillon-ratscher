@@ -252,7 +252,8 @@ export const GGGRIFF = (() => {
     const T = GBKAT.typ(a.id);
     if (!T) return null;
     if (T.tor) return null; // garten-zaeune (V21e): a gate is set at once
-    if (T.gruppe === 'Hecken und Zäune' || a.id === 'mulchweg') return 'linie';
+    // (T.pflock, garten-wasser V21f: a pond in any shape and a brook are staked out as lines too)
+    if (T.gruppe === 'Hecken und Zäune' || a.id === 'mulchweg' || T.pflock === 'linie') return 'linie';
     return T.fl ? 'flaeche' : null;
   }
   // from the start to p: { x, y, az, o: { w, d } the whole span, st: the pieces to set [{ x, y, az, w, d? }], mass: in words }

@@ -1907,6 +1907,118 @@ export const GBBAU = (() => {
       else K.box(m, ax - t / 2, ax + t / 2, ay, ay + dy, 0, h, 'y', { cast: false });
     }
   }
+  // ---------------- water of overlapping discs (garten-realismus V21b, garten-wasser V21f) ----------------
+  const WASSER_UFER = 0.2;
+  // discs in a row from x0 to x1: [[x, y, r] …] – a gentle bend (a: its swing, none at the ends), the width swelling and narrowing
+  // (mod), close enough to leave no waist (eng: closer still, for a pond)
+  function kette(x0, x1, r, { a = 0, mod = 0, k = 0, eng = false } = {}) {
+    const L = Math.max(0, x1 - x0),
+      n = Math.max(1, Math.ceil(L / (r * (eng ? 0.55 : 0.7)))),
+      D = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n,
+        e = Math.sin(Math.PI * t);
+      D.push([x0 + L * t, a * Math.sin(2 * Math.PI * t), r * (1 + mod * e * Math.sin(t * 9.4 + k))]);
+    }
+    return D;
+  }
+  // All of it lies level ('w_' materials – gb_3d sets it on the highest ground under it, a dam of earth below hides the step on
+  // falling ground): the water (flat discs at one height: where they overlap no rim of one shows in the other; its picture in
+  // metres), round it a hand lower a band of pebbles (the liner's edge under them), rounded field stones on the water line – every
+  // fifth place stays open, every fifth stone is a big one –, pebbles behind them, reeds and bulrushes in the shallows, water lilies.
+  // O: wasser (the water's material), ufer (the band's width, 20 cm), uvm, stein (the chance of a stone at a place), gross (every n-th is big), kiesel (per place),
+  // offen [x0, x1] (stones, pebbles and reeds only there – the open ends of a staked piece), schilf(x, y, sin, k) → reeds here?,
+  // rosen (lilies), rosenIn (in the first n discs), imWasser (stones in the water), gr (the stones' size, 1) → the number of field stones
+  function gewaesser(K, D, O = {}) {
+    const UFER = O.ufer ?? WASSER_UFER,
+      STEIN = ['w_stein1', 'w_stein2', 'w_stein3'],
+      mat = O.wasser || 'w_wasser',
+      pStein = O.stein ?? 0.8,
+      gr = O.gr || 1,
+      gross = O.gross || 5,
+      nKiesel = O.kiesel ?? 2,
+      offen = O.offen || [-1e9, 1e9],
+      seg = D.length > 6 ? 20 : 30;
+    const inside = (x, y, skip, m) => D.some((d, j) => j !== skip && Math.hypot(x - d[0], y - d[1]) < d[2] - m);
+    let ns = 0;
+    D.forEach((d, i) => {
+      K.pipe(mat, 'z', [d[0], d[1], 0.05], 0, d[2], { scheibe: true, seg, uvm: O.uvm || 1.2 });
+      K.pipe('w_ufer', 'z', [d[0], d[1], 0.03], 0, d[2] + UFER, { scheibe: true, seg, uvm: 1 });
+      K.pipe('w_damm', 'z', [d[0], d[1], -0.575], 1.2, d[2] + UFER - 0.012, { seg });
+      const n = Math.round((2 * Math.PI * d[2]) / 0.27);
+      for (let k = 0; k < n; k++) {
+        const q0 = k + i * 100,
+          a = ((k + (rnd(q0, 35) - 0.5) * 0.5) / n) * Math.PI * 2,
+          ca = Math.cos(a),
+          sa = Math.sin(a),
+          x = d[0] + ca * d[2],
+          y = d[1] + sa * d[2];
+        if (inside(x, y, i, 0.05) || x < offen[0] || x > offen[1]) continue;
+        if (rnd(q0, 36) < pStein) {
+          const r = ((k % gross === 0 ? 0.13 : 0.075) + rnd(q0, 31) * 0.06) * gr,
+            ro = d[2] + (rnd(q0, 37) - 0.35) * 0.09;
+          K.ball(
+            STEIN[Math.floor(rnd(q0, 38) * 3)],
+            [d[0] + ca * ro, d[1] + sa * ro, 0.045 + r * 0.22],
+            r,
+            0.5 + rnd(q0, 39) * 0.25,
+            1,
+            {
+              knorrig: q0,
+              s: [1 + rnd(q0, 44) * 0.5, 0.75 + rnd(q0, 45) * 0.35],
+              rot: rnd(q0, 46) * 6.283,
+            }
+          );
+          ns++;
+        }
+        // pebbles on the band behind the stones (fist-sized)
+        for (let b = 0; b < nKiesel; b++) {
+          const q = q0 * 5 + b,
+            ro = d[2] + 0.05 + rnd(q, 47) * (UFER - 0.07),
+            aa = a + (rnd(q, 48) - 0.5) * 0.28,
+            px = d[0] + Math.cos(aa) * ro,
+            py = d[1] + Math.sin(aa) * ro;
+          if (inside(px, py, i, -UFER)) continue;
+          K.ball(STEIN[(q0 + b) % 3], [px, py, 0.04], 0.03 + rnd(q, 49) * 0.03, 0.6, 0);
+        }
+        // reeds and bulrushes in the shallow water (of a pond: on the far side, local −y)
+        if (O.schilf && O.schilf(x, y, sa, k))
+          for (let b = 0; b < 5; b++) {
+            const q = k * 7 + b + i * 300,
+              hh = 0.8 + rnd(q, 32) * 0.6,
+              px = x - ca * 0.24 + (rnd(q, 33) - 0.5) * 0.25,
+              py = y - sa * 0.24 + (rnd(q, 34) - 0.5) * 0.2;
+            K.pipe('w_halm', 'z', [px, py, 0.05 + hh / 2], hh, 0.004, { r2: 0.012, seg: 3 });
+            if (b === 0) K.pipe('w_kolben', 'z', [px, py, 0.05 + hh + 0.02], 0.13, 0.018, { seg: 5, cap: true });
+          }
+      }
+    });
+    const nIn = Math.max(1, Math.min(D.length, O.rosenIn || D.length));
+    for (let k = 0; k < (O.rosen || 0); k++) {
+      const d = D[nIn <= 2 ? k % nIn : Math.floor(rnd(k, 40) * nIn)],
+        a = rnd(k, 41) * 6.283,
+        rr = rnd(k, 42) * d[2] * 0.6,
+        x = d[0] + Math.cos(a) * rr,
+        y = d[1] + Math.sin(a) * rr;
+      if (x < offen[0] || x > offen[1]) continue;
+      K.pipe('w_blatt', 'z', [x, y, 0.058], 0.004, 0.09 + rnd(k, 43) * 0.06, { cap: true, seg: 10 });
+      if (k % 3 === 0) K.ball(k % 2 ? 'w_rosa' : 'w_weiss', [x + 0.05, y + 0.03, 0.085], 0.05, 0.6, 0);
+    }
+    // stones lying in the water of a brook: flat, wet, the water runs round them
+    for (let k = 0; k < (O.imWasser || 0); k++) {
+      const d = D[Math.min(D.length - 1, 1 + Math.floor(rnd(k, 61) * Math.max(1, D.length - 2)))],
+        a = rnd(k, 62) * 6.283,
+        rr = rnd(k, 63) * d[2] * 0.55,
+        r = (0.07 + rnd(k, 64) * 0.07) * (gr < 1 ? 0.8 : 1);
+      K.ball(STEIN[(k + 1) % 3], [d[0] + Math.cos(a) * rr, d[1] + Math.sin(a) * rr, 0.04 + r * 0.15], r, 0.45, 1, {
+        knorrig: 900 + k,
+        s: [1 + rnd(k, 65) * 0.4, 0.8 + rnd(k, 66) * 0.3],
+        rot: rnd(k, 67) * 6.283,
+      });
+      ns++;
+    }
+    return ns;
+  }
   function flaeche(K, T0, o, B) {
     const hw = o.w / 2,
       hd = o.d / 2,
@@ -2021,95 +2133,101 @@ export const GBBAU = (() => {
       }
       K.fl('Garten', 'Natursteinplatten 3–4 cm (Sandstein, Muschelkalk)', A);
       K.fl('Garten', 'Splittbett 2/5, 5 cm, darunter Schotter', A);
-    } else if (id === 'teich') {
-      // three overlapping discs make a natural outline. All of the pond lies level ('w_' materials – gb_3d sets it on the highest
-      // ground under it, a dam of earth below hides the step on falling ground): the water, round it a hand lower a band of pebbles
-      // (the liner's edge under them), field stones on the water line, reeds in the shallows.
-      // garten-realismus (V21b): the water still and dark with the sky in it (gb_3d w_wasser, its picture in metres: uvm); the
-      // stones rounded field stones of many sizes (before: twenty-sided balls of one grey on a turquoise disc)
-      B.top = 1.4;
-      const D = [
-        [-hw * 0.28, -hd * 0.05, hd * 0.82],
-        [hw * 0.3, hd * 0.1, hd * 0.72],
-        [0, -hd * 0.1, hd * 0.6],
-      ];
-      const UFER = 0.2,
-        STEIN = ['w_stein1', 'w_stein2', 'w_stein3'];
-      const inside = (x, y, skip, m) => D.some((d, j) => j !== skip && Math.hypot(x - d[0], y - d[1]) < d[2] - m);
-      let ns = 0;
-      D.forEach((d, i) => {
-        // (flat discs at one height: where they overlap no rim of one shows in the other; the dam ends just inside the band's edge)
-        K.pipe('w_wasser', 'z', [d[0], d[1], 0.05], 0, d[2], { scheibe: true, seg: 30, uvm: 1.2 });
-        K.pipe('w_ufer', 'z', [d[0], d[1], 0.03], 0, d[2] + UFER, { scheibe: true, seg: 30, uvm: 1 });
-        K.pipe('w_damm', 'z', [d[0], d[1], -0.575], 1.2, d[2] + UFER - 0.012, { seg: 30 });
-        const n = Math.round((2 * Math.PI * d[2]) / 0.27);
-        for (let k = 0; k < n; k++) {
-          const q0 = k + i * 100,
-            a = ((k + (rnd(q0, 35) - 0.5) * 0.5) / n) * Math.PI * 2,
-            ca = Math.cos(a),
-            sa = Math.sin(a),
-            x = d[0] + ca * d[2],
-            y = d[1] + sa * d[2];
-          if (inside(x, y, i, 0.05)) continue;
-          // a field stone on the water line: every fifth place stays open (the pebbles run into the water there), every fifth
-          // stone is a big one; each a different, rounded shape, half sunk in the bank
-          if (rnd(q0, 36) > 0.2) {
-            const r = (k % 5 === 0 ? 0.13 : 0.075) + rnd(q0, 31) * 0.06,
-              ro = d[2] + (rnd(q0, 37) - 0.35) * 0.09;
-            K.ball(
-              STEIN[Math.floor(rnd(q0, 38) * 3)],
-              [d[0] + ca * ro, d[1] + sa * ro, 0.045 + r * 0.22],
-              r,
-              0.5 + rnd(q0, 39) * 0.25,
-              1,
-              {
-                knorrig: q0,
-                s: [1 + rnd(q0, 44) * 0.5, 0.75 + rnd(q0, 45) * 0.35],
-                rot: rnd(q0, 46) * 6.283,
-              }
-            );
-            ns++;
-          }
-          // pebbles on the band behind the stones (two per place, fist-sized)
-          for (let b = 0; b < 2; b++) {
-            const q = q0 * 5 + b,
-              ro = d[2] + 0.05 + rnd(q, 47) * (UFER - 0.07),
-              aa = a + (rnd(q, 48) - 0.5) * 0.28,
-              px = d[0] + Math.cos(aa) * ro,
-              py = d[1] + Math.sin(aa) * ro;
-            if (inside(px, py, i, -UFER)) continue;
-            K.ball(STEIN[(q0 + b) % 3], [px, py, 0.04], 0.03 + rnd(q, 49) * 0.03, 0.6, 0);
-          }
-          // reeds and bulrushes in the shallow water of the far side (local −y)
-          if (sa < -0.35 && k % 2 === 0)
-            for (let b = 0; b < 5; b++) {
-              const q = k * 7 + b + i * 300,
-                hh = 0.8 + rnd(q, 32) * 0.6,
-                px = x - ca * 0.24 + (rnd(q, 33) - 0.5) * 0.25,
-                py = y - sa * 0.24 + (rnd(q, 34) - 0.5) * 0.2;
-              K.pipe('w_halm', 'z', [px, py, 0.05 + hh / 2], hh, 0.004, { r2: 0.012, seg: 3 });
-              if (b === 0) K.pipe('w_kolben', 'z', [px, py, 0.05 + hh + 0.02], 0.13, 0.018, { seg: 5, cap: true });
-            }
-        }
-      });
-      for (let k = 0; k < Math.round(A * 0.9); k++) {
-        const d = D[k % 2],
-          a = rnd(k, 41) * 6.283,
-          rr = rnd(k, 42) * d[2] * 0.6,
-          x = d[0] + Math.cos(a) * rr,
-          y = d[1] + Math.sin(a) * rr;
-        K.pipe('w_blatt', 'z', [x, y, 0.058], 0.004, 0.09 + rnd(k, 43) * 0.06, { cap: true, seg: 10 });
-        if (k % 3 === 0) K.ball(k % 2 ? 'w_rosa' : 'w_weiss', [x + 0.05, y + 0.03, 0.085], 0.05, 0.6, 0);
+    } else if (GBKAT.wasser(id)) {
+      // garten-realismus (V21b), garten-wasser (V21f): water – overlapping discs make a natural outline (gewaesser below). The pond's
+      // three shapes stay inside their place; the staked pieces (a pond in any shape, a brook) run from end to end of theirs and
+      // half a disc beyond, so that each piece runs into the next at the corner (B.bareX: no lawn under that either)
+      const lauf = id === 'wasserlauf',
+        frei = id === 'teichfrei' || lauf,
+        UFER = lauf ? 0.12 : WASSER_UFER; // a brook's band of pebbles is narrower
+      B.top = lauf ? 0.4 : 1.4;
+      let D, ns, AW; // AW: the water's area, roughly
+      if (frei) {
+        // the widest place of the water, its bend and the band stay inside the piece's width (the lawn is cleared there)
+        const a = Math.min(lauf ? 0.06 : 0.12, o.w * 0.03),
+          mod = lauf ? 0.12 : 0.1,
+          r = (hd - UFER - a) / (1 + mod);
+        D = kette(-hw, hw, r, { a, mod, k: Math.round(o.w * 7) });
+        B.bareX = r + UFER;
+        AW = o.w * 2 * r;
+        ns = gewaesser(K, D, {
+          wasser: lauf ? 'w_bach' : 'w_wasser',
+          ufer: UFER,
+          uvm: lauf ? -1.2 : 1.2,
+          stein: lauf ? 0.42 : 0.8,
+          gr: lauf ? 0.62 : 1, // a brook's stones are smaller
+          gross: lauf ? 9 : 5,
+          kiesel: lauf ? 1 : 2,
+          // stones, pebbles and reeds keep half the water's half width away from the ends: at a corner the next piece's water
+          // lies there (clean up to a bend of 50° – one stakes water in gentle bends, the liner folds at sharp corners); the
+          // two ends of a pond are flat beaches of pebbles, a way out for hedgehogs
+          offen: [-hw + r * 0.5, hw - r * 0.5],
+          schilf: lauf ? null : (x, y, sa, k) => sa < -0.35 && Math.floor((x + hw) / 1.3) % 2 === 0 && k % 2 === 0,
+          rosen: lauf ? 0 : Math.round(A * 0.5),
+          // a brook: stones in the water too, where it runs over them
+          imWasser: lauf ? Math.max(1, Math.round(o.w * 0.6)) : 0,
+        });
+      } else {
+        const r0 = Math.min(hw, hd);
+        D =
+          id === 'teich-rund'
+            ? [
+                [-r0 * 0.05, r0 * 0.02, Math.max(0.5, r0 * 0.93 - UFER)],
+                [r0 * 0.36, r0 * 0.3, r0 * 0.44],
+                [-r0 * 0.34, -r0 * 0.36, r0 * 0.4],
+              ]
+            : id === 'teich-lang'
+              ? kette(-(hw - hd), hw - hd, (hd - UFER - Math.min(0.3, hd * 0.18)) / 1.16, {
+                  a: Math.min(0.3, hd * 0.18),
+                  mod: 0.16,
+                  k: Math.round(o.w * 5),
+                  eng: true,
+                })
+              : [
+                  [-hw * 0.28, -hd * 0.05, hd * 0.82],
+                  [hw * 0.3, hd * 0.1, hd * 0.72],
+                  [0, -hd * 0.1, hd * 0.6],
+                ];
+        ns = gewaesser(K, D, {
+          schilf: (x, y, sa, k) =>
+            sa < -0.35 && k % 2 === 0 && (id !== 'teich-lang' || Math.floor((x + hw) / 1.3) % 2 === 0),
+          rosen: Math.round(A * (id === 'teich-lang' ? 0.5 : 0.9)),
+          rosenIn: id === 'teich' ? 2 : D.length,
+        });
       }
-      K.fl('Garten', 'Teichfolie EPDM 1 mm mit Schutzvlies', (o.w + 2.4) * (o.d + 2.4));
+      if (!frei)
+        AW =
+          id === 'teich-lang'
+            ? 2 * (hw - hd) * 2 * D[0][2] * 1.05 + Math.PI * D[0][2] * D[0][2]
+            : D.reduce((s, d) => s + Math.PI * d[2] * d[2], 0) * 0.62; // (the discs overlap)
+      K.fl(
+        'Garten',
+        'Teichfolie EPDM 1 mm mit Schutzvlies',
+        frei ? (o.w + (lauf ? 0.6 : 1)) * (o.d + (lauf ? 1.2 : 1.8)) : (o.w + 2.4) * (o.d + 2.4)
+      );
       K.fl('Garten', 'Feldsteine für das Ufer', ns, 'Stück');
       K.fl(
         'Garten',
         'Kies 16/32 für den Uferstreifen (20 cm breit, 5 cm stark)',
-        Math.round(2 * Math.PI * Math.sqrt((hw * hw + hd * hd) / 2) * UFER * 10) / 10
+        frei
+          ? Math.round(2 * o.w * UFER * 10) / 10 + 0.1
+          : Math.round(2 * Math.PI * Math.sqrt((hw * hw + hd * hd) / 2) * UFER * 10) / 10
       );
-      K.fl('Garten', 'Wasserpflanzen (Seerose, Rohrkolben, Sumpfdotterblume, Tannenwedel)', 1, 'Satz');
-      B.info = { teich: Math.round((0.6 * A * 0.5 * 1000) / 100) * 100 };
+      if (!lauf)
+        K.fl(
+          'Garten',
+          'Wasserpflanzen (Seerose, Rohrkolben, Sumpfdotterblume, Tannenwedel)',
+          frei ? Math.max(1, Math.round(A / 10)) : 1,
+          'Satz'
+        );
+      B.info = lauf
+        ? { lauf: Math.round(o.w * 10) / 10, liter: Math.round((AW * 0.12 * 1000) / 10) * 10 }
+        : {
+            teich:
+              id === 'teich'
+                ? Math.round((0.6 * A * 0.5 * 1000) / 100) * 100
+                : Math.round((AW * 0.5 * 1000) / 100) * 100,
+          };
     } else if (id === 'hecke') {
       // garten-pflanzen (V20s): a cut hornbeam hedge – a core of deep leaves and a skin of leaf tufts on every face, in the colour of the
       // season (fresh in May, the dry brown leaves through the winter: hornbeam keeps them); the top and the flanks a little uneven,
@@ -3152,6 +3270,7 @@ export const GBBAU = (() => {
         roof: roofRect,
         door: B.door ? [B.door.a0, B.door.a1] : null,
         bare: B.bare !== undefined ? B.bare : T0.kind !== 'offen' || o.dach !== 'pergola',
+        bareX: B.bareX || 0, // garten-wasser (V21f): no lawn this far beyond both ends either (the staked water's half discs)
         drape: !!B.drape,
         klasse: B.klasse || 0, // garten-pflanzen: what grows there by the vegetation template (1 lawn, 4 hay meadow; 0: as the map says)
         straeucher: B.straeucher || null, // garten-pflanzen: shrubs drawn by the vegetation template [{ sp, x, y, h, w, rot }] (local)

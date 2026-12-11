@@ -95,6 +95,9 @@ export const GB3D = (() => {
     sand: () => korn('sand', 0xd9c79a),
     // a pond: what lies level with the water ('w_…', see drape)
     w_wasser: () => stillesWasser('teichwasser', 0x24332a, 0.14),
+    // garten-wasser (V21f): a brook's running water – the same program, livelier ripples that run along the piece (gb_bau: its
+    // picture turned so that they run from the first stake to the next), about 30 cm a second
+    w_bach: () => stillesWasser('bachwasser', 0x2b3a31, 0.34, 0.7),
     w_damm: () => P(0x5a4838, { roughness: 1, side: THREE.DoubleSide }),
     // garten-realismus (V21b): the band of pebbles round the water, field stones of three greys, reeds and bulrushes
     w_ufer: () => korn('kies', 0x847e70, 1.9),
@@ -341,7 +344,7 @@ export const GB3D = (() => {
   // pond's three discs overlap), the ripples faint and almost at rest – they drift a few centimetres a second while frames are
   // drawn anyway. Without the brook (no such material in the scene): plain dark water. Before: a turquoise disc.
   let BACH; // the brook's material (looked for once)
-  function stillesWasser(name, hex, skala) {
+  function stillesWasser(name, hex, skala, tempo = 0.04) {
     if (BACH === undefined) {
       BACH = null;
       scene.traverse(o => {
@@ -368,8 +371,9 @@ export const GB3D = (() => {
     m.opacity = 1;
     m.envMapIntensity = 0.9;
     m.normalScale.set(skala, skala);
+    m.userData.wasser = { tempo }; // for tests: how fast its ripples run
     m.onBeforeRender = () => {
-      U.value = ((performance.now() / 1000) * 0.04) % 600;
+      U.value = ((performance.now() / 1000) * tempo) % 600;
     };
     return m;
   }
@@ -391,6 +395,7 @@ export const GB3D = (() => {
     'stroh',
     'halm',
     'w_wasser',
+    'w_bach',
     'w_ufer',
     'w_blatt',
   ]);
@@ -645,7 +650,7 @@ export const GB3D = (() => {
   }
   // areas lie on the ground: every vertex takes the ground's height at its own place, its height above the ground stays. Their
   // geometry is their own (not shared between two lawns) and is laid anew wherever they are put.
-  function drape(L) {
+  function drape(L, eben) {
     const t0 = performance.now(),
       r = L.r;
     // water lies level: on the highest ground under it (the lower bank would be built up – a dam of earth below hides the step)
@@ -659,6 +664,11 @@ export const GB3D = (() => {
           lvl = Math.max(lvl, z);
           lo = Math.min(lo, z);
         }
+    // garten-wasser (V21f): the level of its own (lvl0) – a pond staked out in pieces lies at one level, the highest of them (eben,
+    // from teichEbene below)
+    L.lvl0 = lvl;
+    if (eben != null && lvl > -1e8) lvl = Math.max(lvl, eben);
+    L.lvl = lvl;
     L.relief = lvl > -1e8 ? lvl - lo : 0;
     for (const e of L.own) {
       const p = e.g.attributes.position,
@@ -675,6 +685,31 @@ export const GB3D = (() => {
       e.g.computeBoundingSphere();
     }
     S.drape = +(performance.now() - t0).toFixed(1);
+  }
+  // garten-wasser (V21f): a pond staked out in pieces is one water. Pieces whose ends meet (within 60 cm) lie at one level – the
+  // highest of theirs; a brook's pieces keep their own (it runs down in steps). Called after every change of the plan's things.
+  function teichEbene() {
+    const T = [];
+    for (const L of LIVE.values())
+      if (L.own && L.B.foot.bareX && L.lvl0 > -1e8 && GBKAT.wasser(L.it.typ) === 'teich') T.push(L);
+    if (!T.length) return false;
+    const E = T.map(L => [toSite(L.r, -L.B.foot.hx, 0), toSite(L.r, L.B.foot.hx, 0)]),
+      G = T.map((_, i) => i),
+      find = i => (G[i] === i ? i : (G[i] = find(G[i])));
+    for (let i = 0; i < T.length; i++)
+      for (let j = i + 1; j < T.length; j++)
+        if (E[i].some(a => E[j].some(b => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.6))) G[find(i)] = find(j);
+    const top = new Map();
+    T.forEach((L, i) => top.set(find(i), Math.max(top.get(find(i)) ?? -1e9, L.lvl0)));
+    let n = 0;
+    T.forEach((L, i) => {
+      const z = top.get(find(i));
+      if (Math.abs(z - L.lvl) > 1e-4) {
+        drape(L, z);
+        n++;
+      }
+    });
+    return n > 0;
   }
   function release(key) {
     const G = GEO.get(key);
@@ -739,7 +774,8 @@ export const GB3D = (() => {
     const f = L.B.foot;
     if (!on || !f.bare) return void G.bare('gbau:' + L.it.id, null);
     const c = toSite(rotOf(L.it), 0, f.ver / 2);
-    G.bare('gbau:' + L.it.id, { c, az: L.it.az, hx: f.hx + 0.05, hy: f.hy + f.ver / 2 + 0.05 });
+    // (bareX, garten-wasser V21f: staked water reaches half a disc beyond both ends)
+    G.bare('gbau:' + L.it.id, { c, az: L.it.az, hx: f.hx + 0.05 + (f.bareX || 0), hy: f.hy + f.ver / 2 + 0.05 });
   }
   // garten-pflanzen (V20s): a planned lawn or meadow tells the vegetation template what grows there – window.SITE_KLASSE, read by
   // bewuchs/bw_karte.js (marked hook) when it builds its site texture: [{ id, r: rect { c, az, hx, hy }, x0, x1, y0, y1, k: class }]
@@ -952,6 +988,7 @@ export const GB3D = (() => {
       }
     }
     if (changed) {
+      teichEbene(); // garten-wasser (V21f): the pieces of one pond at one level
       setCols();
       S.n = LIVE.size;
       S.tris = 0;

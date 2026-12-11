@@ -108,6 +108,14 @@ export const GBKAT = (() => {
     'fund',
     'innen',
   ];
+  // garten-wasser (V21f): which types are water – standing ('teich') or running ('lauf')
+  const WASSER = {
+    teich: 'teich',
+    'teich-rund': 'teich',
+    'teich-lang': 'teich',
+    teichfrei: 'teich',
+    wasserlauf: 'lauf',
+  };
   const TYPEN = [
     {
       id: 'laube',
@@ -939,6 +947,62 @@ export const GBKAT = (() => {
         ],
         { w: [2.5, 8], d: [1.8, 5.5] },
       ],
+      // garten-wasser (V21f – Falko, 10.12.2026: „Teiche und Gewässer anlegen“): two more shapes of the pond; a pond in any shape
+      // and a brook, staked out point by point (pflock: 'linie' – pieces in a row that run into each other)
+      [
+        'teich-rund',
+        'Runder Teich',
+        'Kleiner, fast runder Naturteich – der Tümpel für Molche und Libellen, auch in der Ecke eines Beets.',
+        3,
+        3,
+        [
+          ['Tümpel', 2, 2],
+          ['mittel', 3, 3],
+          ['groß', 4.5, 4.5],
+        ],
+        { w: [1.6, 6], d: [1.6, 6] },
+      ],
+      [
+        'teich-lang',
+        'Langer Teich',
+        'Schmaler, langer Naturteich mit geschwungenem Ufer – am Zaun entlang, vor einer Hecke, neben dem Weg.',
+        7,
+        2.2,
+        [
+          ['kurz', 5, 2],
+          ['mittel', 7, 2.2],
+          ['lang', 10, 2.6],
+        ],
+        { w: [4, 14], d: [1.6, 4] },
+      ],
+      [
+        'teichfrei',
+        'Teich in freier Form',
+        'Zum Abstecken: Punkt für Punkt entsteht ein Teich in jeder Form – jedes Stück läuft ins nächste, um Bäume und Beete herum.',
+        4,
+        3,
+        [
+          ['schmal', 4, 2.2],
+          ['mittel', 4, 3],
+          ['breit', 4, 4],
+        ],
+        { w: [1.5, 8], d: [1.6, 4.5] },
+      ],
+      [
+        'wasserlauf',
+        'Bachlauf',
+        'Zum Abstecken: ein Wasserlauf mit Kiesbett und Feldsteinen – von der Quelle zum Teich, mit einer Pumpe im Kreis geführt.',
+        4,
+        0.9,
+        [
+          ['Rinnsal', 4, 0.7],
+          ['Bach', 4, 0.9],
+          ['breiter Bach', 4, 1.3],
+        ],
+        // pieces of at most 4 m: each lies level, on a slope the brook runs down in steps (as it is built: basins that hold
+        // their water when the pump is off)
+        { w: [1.5, 4], d: [0.6, 1.5] },
+      ],
       [
         'mulchweg',
         'Rindenmulchweg',
@@ -963,6 +1027,9 @@ export const GBKAT = (() => {
       gr,
       lim: Object.assign({ h: [0.1, 0.1] }, lim),
       fest: KLEIN_FEST,
+      // garten-wasser (V21f): water – 'teich' standing, 'lauf' running; pflock: staked out as a line
+      wasser: WASSER[id] || null,
+      pflock: id === 'teichfrei' || id === 'wasserlauf' ? 'linie' : null,
     })),
     // ---- hedges and fences: lines on the ground that follow it and stop the walker ----
     ...[
@@ -1150,6 +1217,8 @@ export const GBKAT = (() => {
     })),
   ];
   const BY = new Map(TYPEN.map(t => [t.id, t]));
+  // garten-wasser (V21f): 'teich' | 'lauf' | null for a type's id
+  const wasser = id => (BY.get(id) || {}).wasser || null;
   const idsOf = L => new Set(L.map(e => e.id));
   const OK = {
     farbe: idsOf(FARBEN),
@@ -1340,5 +1409,20 @@ export const GBKAT = (() => {
     },
   ];
   const vorlage = id => VORLAGEN.find(v => v.id === id) || null;
-  return { TYPEN, VORLAGEN, FARBEN, DECKUNG, WAENDE, FUNDAMENTE, TUEREN, FENSTER, DACH, opts, typ, nameOf, vorlage };
+  return {
+    TYPEN,
+    VORLAGEN,
+    FARBEN,
+    DECKUNG,
+    WAENDE,
+    FUNDAMENTE,
+    TUEREN,
+    FENSTER,
+    DACH,
+    opts,
+    typ,
+    nameOf,
+    vorlage,
+    wasser,
+  };
 })();

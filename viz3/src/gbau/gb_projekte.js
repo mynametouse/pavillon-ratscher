@@ -56,6 +56,11 @@ export const GBPROJ = (() => {
     kies: 0.6,
     platten: 1.5,
     teich: 2.5,
+    // garten-wasser (V21f)
+    'teich-rund': 2.5,
+    'teich-lang': 2.5,
+    teichfrei: 2.5,
+    wasserlauf: 3,
     mulchweg: 0.3,
     // per metre
     hecke: 0.6,

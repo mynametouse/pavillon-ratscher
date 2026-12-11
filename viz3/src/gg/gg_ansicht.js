@@ -26,6 +26,7 @@ import { cv } from '../game/input.js';
 import { SITEPLAN } from '../world/siteplan.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
+import { GBKAT } from '../gbau/gb_katalog.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GGAR } from './gg_ansicht_rein.js';
@@ -249,7 +250,7 @@ export const GGANSICHT = (() => {
       if (!S.vor)
         for (const it of GBAU.state.items) {
           const B = GBAU.built(it);
-          if (B && (B.facts.geschlossen || it.typ === 'teich'))
+          if (B && (B.facts.geschlossen || GBKAT.wasser(it.typ) === 'teich'))
             L.haeuser.push(GBREGELN.corners(it, GBREGELN.wallRect(B)));
         }
     } catch (e) {}
@@ -767,7 +768,7 @@ export const GGANSICHT = (() => {
         if (!B) continue;
         L.dinge.push({
           poly: GBREGELN.corners(it, GBREGELN.wallRect(B)),
-          art: it.typ === 'teich' ? 'teich' : B.facts.linie ? 'linie' : B.facts.flaeche ? 'flaeche' : 'bau',
+          art: GBKAT.wasser(it.typ) ? 'teich' : B.facts.linie ? 'linie' : B.facts.flaeche ? 'flaeche' : 'bau',
           an: !!S.sel && S.sel.art === 'bau' && S.sel.id === it.id,
         });
       }

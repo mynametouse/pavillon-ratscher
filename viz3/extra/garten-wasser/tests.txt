@@ -1,0 +1,26 @@
+# feat/garten-wasser (V21f): a round pond, a long pond, a pond in any shape and a brook (the last two staked out as lines) in the
+# catalogue's group „Flächen und Beete“ (gbau/gb_katalog.js, gb_bau.js gewaesser/kette, gb_3d.js running water and the one level of a
+# pond in pieces, gb_regeln.js tips, gb_modus.js, gg/gg_griff.js staking, gg/gg_ansicht.js) – the garden mode's catalogue, staking
+# out, lists, pictures and the things that enumerate the areas
+garten_wasser
+garten_teich
+garten_korn
+gartenbau
+garten_griff
+garten_griff_gg
+garten_rahmen
+garten_bilder
+garten_listen
+garten_listen_jahr
+garten_masse
+garten_zonen
+garten_aufbau
+garten_ansicht
+garten_ansicht_gg
+garten_ideen
+garten_stile
+garten_flott
+garten_tempo
+garten_bestand
+garten_zaeune
+gartenplaner

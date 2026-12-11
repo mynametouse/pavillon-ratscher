@@ -52,7 +52,7 @@ Kollisionskörper (die Pfosten).
 - Ein Tor rastet nicht in eine Zaunlinie ein und unterbricht sie nicht – man setzt Zaun, Tor, Zaun.
 - Maschendraht und Stabmatte folgen dem Gelände stufenlos (echte Stabmatten werden abgetreppt).
 - Zäune von heute (`garden/fences.js`, in der alten Draufsicht gezogen) und die geplanten sind zwei Arten von Dingen.
-- Schritt 5 weiter: Teiche in freier Form, Wasserlauf.
+- Schritt 5 weiter: Teiche in freier Form, Bachlauf – V21f, `garten-wasser.md`.
 
 ## Tests
 

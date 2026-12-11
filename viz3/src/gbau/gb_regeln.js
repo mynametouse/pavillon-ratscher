@@ -266,13 +266,37 @@ export const GBREGELN = (() => {
             `Kiesfläche ${de(A)} m²: große Kiesflächen heizen sich auf und bieten Tieren nichts.`,
             'Als Weg, Sitzplatz oder Stellfläche ist Kies gut – der Regen versickert. Als Fläche lieber bepflanzen oder als Blumenwiese anlegen.'
           );
-        else if (ty === 'teich') {
+        else if (GBKAT.wasser(ty) === 'lauf') {
+          // garten-wasser (V21f): a brook of one's own – a liner, a pump, a basin at its end
+          add(
+            it.id,
+            'tipp',
+            'bachlauf',
+            `Bachlauf ${de(o.w)} m: Folie in einer Mulde, darauf Kies und Feldsteine; eine Pumpe im Teich oder in einem Becken am Ende hebt das Wasser zur Quelle.`,
+            'Als Treppe aus flachen Becken bauen, jedes waagerecht mit 5 bis 15 cm Fall zum nächsten – so bleibt Wasser stehen, wenn die Pumpe aus ist, und Vögel können trinken. Die Folie an den Rändern hochziehen (Kapillarsperre), sonst saugt der Rasen den Lauf leer. Pumpe: je 10 cm Bachbreite rund 1000 bis 1500 Liter in der Stunde; ein Solarmodul reicht für ein Rinnsal. Das Becken am Ende muss das Wasser des ganzen Laufs fassen. Die Pumpe und ihr Schlauch stehen nicht in der Materialliste – einmal je Lauf, 60 bis 150 €.'
+          );
+          if (db < 10)
+            add(
+              it.id,
+              'hint',
+              'bach-teich',
+              `Der Bachlauf liegt ${de(db)} m vom Bach – im Gewässerrandstreifen.`,
+              `Den Lauf nicht mit dem Bach verbinden und kein Bachwasser ableiten; im Randstreifen vorher die untere Wasserbehörde fragen (${QUELLE.bach}).`
+            );
+        } else if (GBKAT.wasser(ty) === 'teich') {
           add(
             it.id,
             'tipp',
             'teich',
-            `Gartenteich: rund ${B.extra && B.extra.teich} Liter Wasser, die tiefste Stelle mindestens 80 cm.`,
-            'Drei Zonen: Sumpfzone bis 20 cm, Flachwasser bis 50 cm, Tiefwasser ab 80 cm – dort friert er nicht durch. Ein flaches Ufer lässt Igel und Vögel wieder heraus. Mit Regenwasser füllen; ohne Fische kommen Molche, Frösche und Libellen. Für kleine Kinder den Teich einzäunen oder ein Gitter knapp unter die Wasseroberfläche legen. Im Außenbereich vor dem Ausheben beim Bauamt nachfragen.'
+            ty === 'teichfrei'
+              ? `Teich in freier Form: dieses Stück fasst rund ${B.extra && B.extra.teich} Liter, die tiefste Stelle des Teichs mindestens 80 cm.`
+              : ty === 'teich-rund' && o.w < 2.6
+                ? `Tümpel: rund ${B.extra && B.extra.teich} Liter Wasser – für Molche und Libellen genug; er darf im Sommer flach werden.`
+                : `${nm}: rund ${B.extra && B.extra.teich} Liter Wasser, die tiefste Stelle mindestens 80 cm.`,
+            (ty === 'teichfrei'
+              ? 'In sanften Bögen abstecken – an scharfen Ecken wirft die Folie Falten; die Enden bleiben flache Kiesufer. '
+              : '') +
+              'Drei Zonen: Sumpfzone bis 20 cm, Flachwasser bis 50 cm, Tiefwasser ab 80 cm – dort friert er nicht durch. Ein flaches Ufer lässt Igel und Vögel wieder heraus. Mit Regenwasser füllen; ohne Fische kommen Molche, Frösche und Libellen. Für kleine Kinder den Teich einzäunen oder ein Gitter knapp unter die Wasseroberfläche legen. Im Außenbereich vor dem Ausheben beim Bauamt nachfragen.'
           );
           if (shade.length)
             add(
