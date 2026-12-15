@@ -116,6 +116,10 @@ export const GBKAT = (() => {
     teichfrei: 'teich',
     wasserlauf: 'lauf',
   };
+  // garten-wasser2: what a brook and a pond still need – no water themselves, they belong to one: 'quelle' (a spring stone)
+  const AM_WASSER = {
+    quellstein: 'quelle',
+  };
   const TYPEN = [
     {
       id: 'laube',
@@ -1003,6 +1007,22 @@ export const GBKAT = (() => {
         // their water when the pump is off)
         { w: [1.5, 4], d: [0.6, 1.5] },
       ],
+      // garten-wasser2: a spring stone – the beginning of a brook, or alone. Its size is its class: the stone, the basin under the
+      // pebbles and the pump grow with the brook it feeds (gbau/gb_bau.js QUELLE)
+      [
+        'quellstein',
+        'Quellstein',
+        'Gebohrter Findling auf einem Becken unter Kies: das Wasser quillt oben heraus und läuft über den Stein – der Anfang eines Bachlaufs, oder für sich allein. Mit Pumpe, Schlauch und Becken.',
+        1.4,
+        1.4,
+        [
+          ['allein', 1, 1],
+          ['für ein Rinnsal', 1.2, 1.2],
+          ['für einen Bach', 1.4, 1.4],
+          ['für einen breiten Bach', 1.7, 1.7],
+        ],
+        { w: [1, 2], d: [1, 2] },
+      ],
       [
         'mulchweg',
         'Rindenmulchweg',
@@ -1030,6 +1050,7 @@ export const GBKAT = (() => {
       // garten-wasser (V21f): water – 'teich' standing, 'lauf' running; pflock: staked out as a line
       wasser: WASSER[id] || null,
       pflock: id === 'teichfrei' || id === 'wasserlauf' ? 'linie' : null,
+      amWasser: AM_WASSER[id] || null, // garten-wasser2
     })),
     // ---- hedges and fences: lines on the ground that follow it and stop the walker ----
     ...[
@@ -1219,6 +1240,8 @@ export const GBKAT = (() => {
   const BY = new Map(TYPEN.map(t => [t.id, t]));
   // garten-wasser (V21f): 'teich' | 'lauf' | null for a type's id
   const wasser = id => (BY.get(id) || {}).wasser || null;
+  // garten-wasser2: 'quelle' | null – what belongs to a water
+  const amWasser = id => (BY.get(id) || {}).amWasser || null;
   const idsOf = L => new Set(L.map(e => e.id));
   const OK = {
     farbe: idsOf(FARBEN),
@@ -1424,5 +1447,6 @@ export const GBKAT = (() => {
     nameOf,
     vorlage,
     wasser,
+    amWasser, // garten-wasser2
   };
 })();

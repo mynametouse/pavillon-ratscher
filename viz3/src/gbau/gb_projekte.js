@@ -61,6 +61,7 @@ export const GBPROJ = (() => {
     'teich-lang': 2.5,
     teichfrei: 2.5,
     wasserlauf: 3,
+    quellstein: 3.5, // garten-wasser2: dig in the basin, set the stone with two people, hose, pebbles
     mulchweg: 0.3,
     // per metre
     hecke: 0.6,

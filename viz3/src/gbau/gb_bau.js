@@ -2019,6 +2019,178 @@ export const GBBAU = (() => {
     }
     return ns;
   }
+  // ---------------- garten-wasser2: what a brook and a pond still need (to the end mark) ----------------
+  // A spring stone's classes by the size of its place (the smaller side): alone, for a trickle, a brook, a wide brook. stein: the
+  // boulder (m), becken: the basin under the pebbles [diameter m, litres], pumpe: [name, litres an hour, watts], schlauch: [inner
+  // diameter mm, metres in the list]. Rules of thumb: 1000–1500 l/h per 10 cm of the brook's width; a hose of 25 mm up to
+  // 4000 l/h, 32 mm up to 8000 l/h, 38 mm above
+  const QUELLE = [
+    { name: 'allein', stein: 0.4, becken: [0.7, 90], pumpe: ['Quellsteinpumpe', 600, 8], schlauch: [13, 1.5] },
+    { name: 'für ein Rinnsal', stein: 0.5, becken: [0.9, 150], pumpe: ['Bachlaufpumpe', 3500, 40], schlauch: [25, 10] },
+    { name: 'für einen Bach', stein: 0.6, becken: [1.1, 240], pumpe: ['Bachlaufpumpe', 6000, 65], schlauch: [32, 10] },
+    {
+      name: 'für einen breiten Bach',
+      stein: 0.7,
+      becken: [1.4, 400],
+      pumpe: ['Bachlaufpumpe', 10000, 110],
+      schlauch: [38, 10],
+    },
+  ];
+  const quellKlasse = o => {
+    const g = Math.min(o.w, o.d);
+    return g < 1.1 ? 0 : g < 1.3 ? 1 : g < 1.6 ? 2 : 3;
+  };
+  // The spring stone: a drilled boulder on a basin that lies under a grating covered with pebbles; the water wells on its crown,
+  // runs down it and seeps away between the pebbles. Round, the same from every side (a brook may start at any side). All of it
+  // lies level ('w_'): raised with its brook, it stands on a mound.
+  function quellstein(K, o, B) {
+    const kl = quellKlasse(o),
+      Q = QUELLE[kl],
+      Rb = Math.min(o.w, o.d) / 2 - 0.06,
+      rs = Q.stein / 2,
+      STEIN = ['w_stein1', 'w_stein2', 'w_stein3'],
+      seed = 41 + kl,
+      sz = 0.8,
+      zc = 0.03 + rs * sz * 0.6,
+      q = seed * 1.37,
+      // the boulder's crown as gb_3d.js shapes a field stone (knorrig): the ball's pole pushed in or out
+      top =
+        zc +
+        rs *
+          sz *
+          (1 + 0.15 * Math.sin(q) * Math.cos(1.9 + q * 1.7) + 0.1 * Math.sin(q * 0.6) + 0.05 * Math.sin(4.7 + q * 2.3));
+    K.pipe('w_ufer', 'z', [0, 0, 0.03], 0, Rb, { scheibe: true, seg: 30, uvm: 1 });
+    K.pipe('w_damm', 'z', [0, 0, -0.575], 1.2, Rb - 0.012, { seg: 30 });
+    // dark: it is wet. A lens of water on the crown, a rim of water round the foot
+    K.ball('w_nass', [0, 0, zc], rs, sz, 3, { knorrig: seed, s: [1.1, 0.94], rot: 0.6 });
+    K.ball('w_bach', [0, 0, top - rs * 0.045], rs * 0.36, 0.2, 2);
+    K.pipe('w_bach', 'z', [0, 0, 0.046], 0, rs * 1.22, { scheibe: true, seg: 24, uvm: 1.2 });
+    // field stones round the bed (they hide the basin's rim), loose pebbles on it
+    let ns = 0;
+    const n = Math.round((2 * Math.PI * Rb) / 0.2);
+    for (let k = 0; k < n; k++) {
+      if (rnd(k, 72) > 0.88) continue;
+      const a = ((k + (rnd(k, 71) - 0.5) * 0.5) / n) * 6.2832,
+        r = 0.055 + rnd(k, 73) * 0.05 + (k % 6 === 0 ? 0.04 : 0),
+        ro = Rb - 0.01 + (rnd(k, 74) - 0.5) * 0.06;
+      K.ball(
+        STEIN[Math.floor(rnd(k, 75) * 3)],
+        [Math.cos(a) * ro, Math.sin(a) * ro, 0.03 + r * 0.25],
+        r,
+        0.5 + rnd(k, 76) * 0.25,
+        1,
+        { knorrig: 500 + k, s: [1 + rnd(k, 77) * 0.5, 0.75 + rnd(k, 78) * 0.35], rot: rnd(k, 79) * 6.283 }
+      );
+      ns++;
+    }
+    const np = Math.round(Rb * Rb * 110);
+    for (let k = 0; k < np; k++) {
+      const a = rnd(k, 81) * 6.2832,
+        ro = rs * 0.95 + Math.sqrt(rnd(k, 82)) * (Rb - 0.1 - rs * 0.95);
+      K.ball(STEIN[k % 3], [Math.cos(a) * ro, Math.sin(a) * ro, 0.04], 0.028 + rnd(k, 83) * 0.03, 0.6, 0);
+    }
+    K.col(-rs * 0.75, rs * 0.75, -rs * 0.75, rs * 0.75, 0, top);
+    const kg = Math.round(((4 / 3) * Math.PI * rs * rs * rs * sz * 2700) / 10) * 10;
+    K.fl('Garten', `Quellstein ${Math.round(Q.stein * 100)} cm, gebohrt (Findling, etwa ${kg} kg)`, 1, 'Stück');
+    K.fl('Garten', `Wasserbecken ${Q.becken[1]} l mit Abdeckgitter, Ø ${Math.round(Q.becken[0] * 100)} cm`, 1, 'Stück');
+    K.fl('Garten', `${Q.pumpe[0]} ${Q.pumpe[1]} l/h (${Q.pumpe[2]} W)`, 1, 'Stück');
+    K.fl('Garten', `Spiralschlauch ${Q.schlauch[0]} mm`, Q.schlauch[1], 'm');
+    K.fl('Garten', 'Kies 16/32 zum Abdecken des Beckens, 5 cm', Math.round(Math.PI * Rb * Rb * 10) / 10);
+    K.fl('Garten', 'Feldsteine für den Rand', ns, 'Stück');
+    B.top = Math.round(top * 100) / 100;
+    B.info = {
+      quelle: { kl, lh: Q.pumpe[1], watt: Q.pumpe[2], becken: Q.becken[1], mm: Q.schlauch[0], schlauch: Q.schlauch[1] },
+    };
+  }
+  function amWasser(K, id, o, B) {
+    if (id === 'quellstein') quellstein(K, o, B);
+  }
+  // How the plan's waters hang together – pure. D: [{ id, typ, x, y, az, B }] (B: what build returned). A brook is a chain of
+  // pieces whose ends meet (within 60 cm, as a pond's pieces) or of which one ends in another's bed; its water runs from the first
+  // stake to the next (a piece's local +x). A spring stone belongs to the brook an end of which lies in or at its bed.
+  // → { lauf: Map piece id → index of its chain, ketten: [{ ids, laenge (m), breit (the widest water, m), flaeche (water, m²),
+  //     quellen: [ids of spring stones], unten: the spring stands where the water runs to }], quelle: Map spring id → index | -1 }
+  function wasserplan(D) {
+    const dreh = it => {
+        const a = (it.az * Math.PI) / 180;
+        return [Math.sin(a), Math.cos(a)];
+      },
+      ort = (it, lx, ly) => {
+        const [c, s] = dreh(it);
+        return [it.x + lx * c - ly * s, it.y + lx * s + ly * c];
+      },
+      lokal = (it, p) => {
+        const [c, s] = dreh(it),
+          dx = p[0] - it.x,
+          dy = p[1] - it.y;
+        return [dx * c + dy * s, -dx * s + dy * c];
+      },
+      ab = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    const L = D.filter(it => it.B && GBKAT.wasser(it.typ) === 'lauf').map(it => ({
+      it,
+      hx: it.B.foot.hx,
+      hy: it.B.foot.hy,
+      a: ort(it, -it.B.foot.hx, 0),
+      e: ort(it, it.B.foot.hx, 0),
+      zu: [], // the pieces its water runs into
+    }));
+    const G = L.map((_, i) => i),
+      find = i => (G[i] === i ? i : (G[i] = find(G[i])));
+    for (let i = 0; i < L.length; i++)
+      for (let j = 0; j < L.length; j++) {
+        if (i === j) continue;
+        const p = L[i],
+          q = L[j],
+          lp = lokal(q.it, p.e);
+        // i ends where j begins, or in j's bed
+        if (ab(p.e, q.a) < 0.6 || (Math.abs(lp[0]) < q.hx - 0.3 && Math.abs(lp[1]) < q.hy + 0.15)) p.zu.push(j);
+        if (p.zu.includes(j) || ab(p.a, q.a) < 0.6 || ab(p.e, q.e) < 0.6) G[find(i)] = find(j);
+      }
+    const ketten = [],
+      nr = new Map(),
+      lauf = new Map();
+    L.forEach((p, i) => {
+      const g = find(i);
+      if (!nr.has(g)) {
+        nr.set(g, ketten.length);
+        ketten.push({ ids: [], laenge: 0, breit: 0, flaeche: 0, quellen: [], unten: false });
+      }
+      const k = ketten[nr.get(g)],
+        b = (p.it.B.extra && p.it.B.extra.breit) || Math.max(0.2, 2 * p.hy - 0.4);
+      k.ids.push(p.it.id);
+      k.laenge += 2 * p.hx;
+      k.breit = Math.max(k.breit, b);
+      k.flaeche += 2 * p.hx * b;
+      lauf.set(p.it.id, nr.get(g));
+    });
+    // spring stones: the nearest end of a brook in or at the bed
+    const quelle = new Map();
+    for (const it of D) {
+      if (!it.B || GBKAT.amWasser(it.typ) !== 'quelle') continue;
+      const reach = Math.min(it.B.foot.hx, it.B.foot.hy) + 0.6;
+      let best = null;
+      L.forEach((p, i) => {
+        for (const [pt, art] of [
+          [p.a, 'a'],
+          [p.e, 'e'],
+        ]) {
+          const d = ab(pt, [it.x, it.y]);
+          if (d <= reach && (!best || d < best.d)) best = { d, i, art };
+        }
+      });
+      if (!best) {
+        quelle.set(it.id, -1);
+        continue;
+      }
+      const k = ketten[nr.get(find(best.i))];
+      quelle.set(it.id, nr.get(find(best.i)));
+      // at a piece's far end that runs into no other piece: the water runs towards this spring
+      if (!k.quellen.length) k.unten = best.art === 'e' && !L[best.i].zu.length;
+      k.quellen.push(it.id);
+    }
+    return { lauf, ketten, quelle };
+  }
+  // garten-wasser2 end
   function flaeche(K, T0, o, B) {
     const hw = o.w / 2,
       hd = o.d / 2,
@@ -2221,13 +2393,19 @@ export const GBBAU = (() => {
           'Satz'
         );
       B.info = lauf
-        ? { lauf: Math.round(o.w * 10) / 10, liter: Math.round((AW * 0.12 * 1000) / 10) * 10 }
+        ? {
+            lauf: Math.round(o.w * 10) / 10,
+            liter: Math.round((AW * 0.12 * 1000) / 10) * 10,
+            breit: Math.round((AW / o.w) * 100) / 100, // garten-wasser2: the water's width (m) – the pump is sized by it
+          }
         : {
             teich:
               id === 'teich'
                 ? Math.round((0.6 * A * 0.5 * 1000) / 100) * 100
                 : Math.round((AW * 0.5 * 1000) / 100) * 100,
           };
+    } else if (GBKAT.amWasser(id)) {
+      amWasser(K, id, o, B); // garten-wasser2: spring stone
     } else if (id === 'hecke') {
       // garten-pflanzen (V20s): a cut hornbeam hedge – a core of deep leaves and a skin of leaf tufts on every face, in the colour of the
       // season (fresh in May, the dry brown leaves through the winter: hornbeam keeps them); the top and the flanks a little uneven,
@@ -3287,5 +3465,7 @@ export const GBBAU = (() => {
     CL,
     T,
     EXT, // garten-innen: where gbau/gb_innen.js registers itself
+    wasserplan, // garten-wasser2: brooks as chains, their spring stones
+    QUELLE, // garten-wasser2: a spring stone's classes
   };
 })();
