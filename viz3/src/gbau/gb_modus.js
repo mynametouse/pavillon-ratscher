@@ -610,6 +610,9 @@ export const GBAU = (() => {
         ghosts = V
           ? vorItems(V, U.hover[0], U.hover[1], V.az)
           : [{ typ: U.arm, x: U.hover[0], y: U.hover[1], az: GBKAT.typ(U.arm).def.veranda > 0 ? 0 : 270, o: {} }];
+      // garten-griff3: a gate over a fence shows where it will stand in the line
+      const tg = !V && window.GGGRIFF && GGGRIFF.torOrt ? GGGRIFF.torOrt(ghosts[0], U.hover[0], U.hover[1]) : null;
+      if (tg && tg.zaun) Object.assign(ghosts[0], { x: tg.x, y: tg.y, az: tg.az });
       for (const g of ghosts) h += `<polygon class="gb-f ghost" points="${pts(C(g, ghostB(g.typ, g.o)))}"/>`;
     }
     return h;
@@ -660,7 +663,8 @@ export const GBAU = (() => {
       const it = hit(gp);
       if (!it) return false;
       if (U.sel !== it.id) select(it.id);
-      U.drag = { id: it.id, dx: it.x - gp[0], dy: it.y - gp[1], moved: false };
+      // (garten-griff3: von – where it stands when the drag begins: a gate leaving a fence line lets the fence close there)
+      U.drag = { id: it.id, dx: it.x - gp[0], dy: it.y - gp[1], moved: false, von: { x: it.x, y: it.y, az: it.az } };
       return 'take';
     },
     move(e, gp) {
@@ -698,6 +702,13 @@ export const GBAU = (() => {
             it.az = an.az;
           }
         }
+        // garten-griff3: a gate dragged onto a fence aligns with it (Alt: free) – let go there, it takes its place in the line (up)
+        g.tor = window.GGGRIFF && GGGRIFF.torOrt ? GGGRIFF.torOrt(it, x, y, g.von) : null;
+        if (g.tor && g.tor.zaun && !e.altKey) {
+          it.x = g.tor.x;
+          it.y = g.tor.y;
+          it.az = g.tor.az;
+        } else if (g.tor) g.tor = g.tor.luecke ? { luecke: g.tor.luecke } : null;
       }
       GB3D.move(it.id, it.x, it.y, it.az);
       renderSel(true);
@@ -708,6 +719,35 @@ export const GBAU = (() => {
       const g = U.drag,
         it = g && item(g.id);
       U.drag = null;
+      // garten-griff3: a gate let go – where it stood in a fence line the fence closes (luecke), on a fence it takes its place: the
+      // fence makes room (shortened, split in two, or gone when it is hardly longer than the gate) – fence, gate, fence run through,
+      // all in the same step of „Rückgängig“ as the drag
+      const tp = g && g.moved && it ? g.tor : null,
+        lk = tp && tp.luecke ? item(tp.luecke.id) : null;
+      if (lk) {
+        lk.x = tp.luecke.x;
+        lk.y = tp.luecke.y;
+        lk.o = Object.assign({}, lk.o, { w: tp.luecke.w });
+        const weg = tp.luecke.weg ? ST.items.findIndex(q => q.id === tp.luecke.weg) : -1;
+        if (weg >= 0) ST.items.splice(weg, 1);
+      }
+      const z = tp && tp.zaun ? item(tp.zaun) : null,
+        erst = z ? tp.links || tp.rechts : null;
+      if (z && !erst) ST.items.splice(ST.items.indexOf(z), 1);
+      else if (z) {
+        z.x = erst.x;
+        z.y = erst.y;
+        z.o = Object.assign({}, z.o, { w: erst.w });
+        if (tp.links && tp.rechts)
+          ST.items.push({
+            id: ST.nid++,
+            typ: z.typ,
+            x: tp.rechts.x,
+            y: tp.rechts.y,
+            az: z.az,
+            o: Object.assign({}, z.o, { w: tp.rechts.w }),
+          });
+      }
       if (g && g.moved) changed();
       if (g && g.moved && it) KERN.emit('gbau:zieht', { id: it.id, x: it.x, y: it.y, az: it.az, ende: true });
     },
@@ -726,7 +766,9 @@ export const GBAU = (() => {
             5200
           );
         } else {
-          add(typ, gp[0], gp[1]);
+          // garten-griff3: a gate set onto a fence takes its place in the line (Alt: it stands free)
+          if (!(window.GGGRIFF && GGGRIFF.torSetzen && GGGRIFF.torSetzen(typ, gp[0], gp[1], e.altKey)))
+            add(typ, gp[0], gp[1]);
           toast(GBKAT.typ(typ).name + ' gesetzt – ziehen verschiebt, der runde Griff dreht.', 3200);
         }
         return true;

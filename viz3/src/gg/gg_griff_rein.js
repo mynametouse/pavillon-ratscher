@@ -255,7 +255,8 @@ export const GGGRIFFREIN = (() => {
     for (const q of o.punkte || []) {
       const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
       if (d > (o.tolP ?? 0.3) || (von && Math.hypot(q[0] - von[0], q[1] - von[1]) < 0.3)) continue;
-      if (!best || d < best.d) best = { d, q };
+      // (points that lie on each other – the line's own start and the end of its first piece: the one named first)
+      if (!best || d < best.d - 0.01) best = { d, q };
     }
     if (best)
       return {
@@ -312,6 +313,87 @@ export const GGGRIFFREIN = (() => {
     const k = Math.round(norm(az) / 45) % 8,
       genau = Math.abs(dreh(k * 45, az)) < 0.5;
     return 'nach ' + HIMMEL[k] + (genau ? '' : ', ' + Math.round(norm(az)) + '°');
+  }
+  // ---------------- a gate takes its place in a fence line (garten-griff3) ----------------
+  // tor = { x, y, w, az? }: where the hand holds the gate (its middle) and how long it is; zaun = { x, y, az, w }: a fence piece; lim:
+  // [min, max] of the fence's length. The gate is on the piece when its middle lies beside the piece's axis within opt.quer metres
+  // (0.6) and between the piece's ends. → null, or { x, y, az: the gate in the line, d: how far the hand was from the axis, links,
+  // rechts: { x, y, w } | null – the fence before and after the gate }. The parts are steps of 10 cm and never shorter than the
+  // fence may be: near an end the gate goes to the end (no part there), or keeps the least length away from it. A piece hardly
+  // longer than the gate: the gate takes its place. A piece too short to leave a part of the least length: null.
+  function torInZaun(tor, zaun, lim, opt = {}) {
+    const r = rad(zaun.az),
+      ux = Math.sin(r),
+      uy = Math.cos(r),
+      W = zaun.w,
+      wT = tor.w,
+      sx = zaun.x - (ux * W) / 2,
+      sy = zaun.y - (uy * W) / 2,
+      t = (tor.x - sx) * ux + (tor.y - sy) * uy,
+      d = Math.abs((tor.x - sx) * uy - (tor.y - sy) * ux);
+    if (d > (opt.quer ?? 0.6) || t < -1e-6 || t > W + 1e-6) return null;
+    const rest = r1(W - wT),
+      min = lim[0];
+    let a;
+    if (rest <= 0.3) a = rest / 2;
+    else if (rest < min) return null;
+    else {
+      // the part before the gate: nothing, or between the least length and what leaves the least length (or nothing) after it
+      const wunsch = klemm(r1(t - wT / 2), 0, rest),
+        K = [0, rest];
+      if (rest >= 2 * min) K.push(klemm(wunsch, min, r1(rest - min)));
+      a = K.reduce((b, k) => (Math.abs(k - wunsch) < Math.abs(b - wunsch) ? k : b), K[0]);
+    }
+    const b = rest <= 0.3 ? 0 : r1(rest - a),
+      at = k => [sx + ux * k, sy + uy * k],
+      m = at(a + wT / 2),
+      // the gate keeps the side it looked to: the fence's direction or the opposite one, whichever is nearer to its own
+      az = Number.isFinite(tor.az) && Math.abs(dreh(zaun.az, tor.az)) > 90 ? norm(zaun.az + 180) : norm(zaun.az),
+      teil = (k0, w) => (w > 0.05 ? { x: at(k0 + w / 2)[0], y: at(k0 + w / 2)[1], w } : null);
+    return {
+      x: m[0],
+      y: m[1],
+      az,
+      d,
+      links: rest <= 0.3 ? null : teil(0, a),
+      rechts: rest <= 0.3 ? null : teil(a + wT, b),
+    };
+  }
+  // A gate leaves its place in a line: the fence closes behind it. tor = { x, y, az, w } where it stood; zaeune = [{ id, x, y, az, w,
+  // k, max }] the fence pieces (k: what makes two pieces one kind – type and options; max: the longest a piece may be). The pieces
+  // that end at the gate's two ends and run in its line: two of one kind become one piece from far end to far end ({ id: the one
+  // that stays, weg: the other's id, x, y, w }); only one – or two that cannot become one – : the one grows over the gate's place
+  // ({ id, weg: null, x, y, w }); none (the gate stood free), or the piece would become too long: null
+  function torLuecke(tor, zaeune) {
+    const [e0, e1] = enden(tor),
+      nah = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.02,
+      inLinie = z => {
+        const t = Math.abs(dreh(z.az, tor.az));
+        return t < 0.6 || t > 179.4;
+      };
+    let L = null,
+      R = null;
+    for (const z of zaeune) {
+      if (!inLinie(z)) continue;
+      const [a, b] = enden(z);
+      if (nah(a, e0)) L = { z, fern: b };
+      else if (nah(b, e0)) L = { z, fern: a };
+      else if (nah(a, e1)) R = { z, fern: b };
+      else if (nah(b, e1)) R = { z, fern: a };
+    }
+    if (!L && !R) return null;
+    const stueck = (z, von, bis, weg) => ({
+      id: z.id,
+      weg,
+      x: (von[0] + bis[0]) / 2,
+      y: (von[1] + bis[1]) / 2,
+      w: r1(Math.hypot(bis[0] - von[0], bis[1] - von[1])),
+    });
+    if (L && R && L.z.k === R.z.k && L.z.w + tor.w + R.z.w <= Math.min(L.z.max, R.z.max) + 1e-9)
+      return stueck(L.z, L.fern, R.fern, R.z.id);
+    const E = L || R;
+    if (E.z.w + tor.w > E.z.max + 1e-9) return null;
+    return stueck(E.z, E.fern, E === L ? e1 : e0, null);
   }
   // ---------------- picking ----------------
   // a ray (o, d) against a thing's box k = { x, y, az, r: [x0, x1, y0, y1] local, z0, z1 }: the distance along d (in units of |d|) or null
@@ -496,6 +578,8 @@ export const GGGRIFFREIN = (() => {
     pflockPunkt,
     enden,
     winkelText,
+    torInZaun,
+    torLuecke,
     strahlKasten,
     strahlKrone,
     kandidaten,

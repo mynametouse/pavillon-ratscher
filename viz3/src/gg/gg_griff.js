@@ -77,6 +77,8 @@ export const GGGRIFF = (() => {
     schritte: 0,
     // the thing set last while its type is still armed: it can be dragged at once ({ id })
     neu: null,
+    // the fence line a gate takes its place in at the place just asked for (ort) – or null
+    torIn: null,
     // the pointer's arrow as this module last set it
     zeiger: '',
     // counted for the tests: things set, clicks kept from the game
@@ -161,6 +163,15 @@ export const GGGRIFF = (() => {
   // frei: no snapping (Alt held while dragging in the Vogelblick; on foot Alt frees the mouse instead)
   function ort(a, x, y, az, id = 0, frei = false) {
     if (a.art !== 'bau') return [Math.round(x * 20) / 20, Math.round(y * 20) / 20];
+    // garten-griff3: a gate takes its place in the fence line it is held over – its place there and its turn (Alt: it stands free)
+    // (a gate that stands and is moved: the fence closes where it stood – also when Alt leaves it free)
+    const steht = id ? dingBau(id) : null,
+      tp = torOrt(a.id, a.o, x, y, az, id, steht);
+    S.torIn = tp && frei ? (tp.luecke ? { luecke: tp.luecke } : null) : tp;
+    if (S.torIn && S.torIn.zaun) {
+      rasteAus();
+      return [S.torIn.x, S.torIn.y, S.torIn.az];
+    }
     let rx = RN.r1(x),
       ry = RN.r1(y);
     const mz = window.GGMASSE;
@@ -186,10 +197,14 @@ export const GGGRIFF = (() => {
       S.ziel = { x: Math.round(x * 20) / 20, y: Math.round(y * 20) / 20, az: 0 };
       return true;
     }
-    const [rx, ry, azWand] = ort(a, x, y, az, a.hand || 0);
+    // (garten-griff3: Alt held in the Vogelblick and the plan leaves the preview free, as it leaves a dragged thing – on foot Alt
+    // frees the mouse)
+    const [rx, ry, azWand] = ort(a, x, y, az, a.hand || 0, S.maus.alt && !zuFuss());
     // garten-anbau (V20x): at a wall a lean-to stands square to it, whatever the wheel turned
     if (azWand != null) az = azWand;
-    S.ziel = { x: rx, y: ry, az };
+    // (tor: the fence line a gate takes its place in, the gap that closes where it stood – garten-griff3)
+    const tor = a.art === 'bau' ? S.torIn : null;
+    S.ziel = { x: rx, y: ry, az, tor };
     // (what is carried is left out of the adviser's look: it does not stand in its own way)
     const ok = GGGEIST.zeige(a.art, a.id, {
       x: rx,
@@ -198,6 +213,7 @@ export const GGGRIFF = (() => {
       o: a.o,
       schild: true,
       ohne: a.art === 'bau' ? a.hand || 0 : 0,
+      mass: tor && tor.zaun ? RN.de(tor.w) + ' m · reiht sich ein: ' + tor.name : undefined,
     });
     S.zeigt = S.zeigt || ok;
     // a plant's data come on demand (the planner fetches them when it opens)
@@ -228,6 +244,98 @@ export const GGGRIFF = (() => {
       try {
         mz.raste(null);
       } catch (e) {}
+  }
+  // ---------------- garten-griff3: a gate takes its place in a fence line ----------------
+  // (fences, not hedges: a hedge is not cut open for a gate by a click)
+  const istZaun = typ => {
+    const T = GBKAT.typ(typ);
+    return !!T && T.gruppe === 'Hecken und Zäune' && !T.tor && !/hecke/.test(typ);
+  };
+  // the fence pieces of the plan as gg_griff_rein.js wants them (ohne: not this thing)
+  function zaunStuecke(ohne = 0) {
+    const L = [];
+    for (const it of GBAU.state.items) {
+      if (it.id === ohne || !istZaun(it.typ)) continue;
+      const B = GBAU.built(it),
+        lim = GBKAT.typ(it.typ).lim.w;
+      if (B)
+        L.push({
+          id: it.id,
+          x: it.x,
+          y: it.y,
+          az: it.az,
+          w: B.o.w,
+          // (two pieces are of one kind when only their length differs)
+          k: it.typ + '|' + JSON.stringify(Object.assign({}, it.o, { w: 0 })),
+          min: lim[0],
+          max: lim[1],
+          name: B.facts.name,
+        });
+    }
+    return L;
+  }
+  // The fence piece a gate of this type, held at (x, y), takes its place in – the nearest within reach (14 pixels of the picture,
+  // half a metre to a metre): { x, y, az, w, zaun: the piece's id, name, links, rechts, luecke } (gg_griff_rein.js torInZaun), or null.
+  // von = { x, y, az }: where the gate stands now (a gate that is moved; ohne: its id) – the fence closes behind it first (luecke,
+  // gg_griff_rein.js torLuecke), so a gate pushed along its own fence finds one whole piece. Without a place in a line but with a
+  // gap to close: { luecke } alone.
+  function torOrt(typ, o, x, y, az, ohne = 0, von = null) {
+    const T = GBKAT.typ(typ);
+    if (!T || !T.tor) return null;
+    const w = GBKAT.opts(typ, o || {}).w,
+      quer = Math.min(1, Math.max(0.5, meterJePixel([x, y]) * 14));
+    let Z = zaunStuecke(ohne),
+      best = null;
+    const lk = von ? RN.torLuecke({ x: von.x, y: von.y, az: von.az, w }, Z) : null;
+    if (lk) Z = Z.filter(z => z.id !== lk.weg).map(z => (z.id === lk.id ? Object.assign({}, z, lk) : z));
+    for (const z of Z) {
+      const r = RN.torInZaun({ x, y, w, az }, z, [z.min, z.max], { quer });
+      if (r && (!best || r.d < best.d)) best = Object.assign(r, { w, zaun: z.id, name: z.name });
+    }
+    if (best) best.luecke = lk;
+    return best || (lk ? { luecke: lk } : null);
+  }
+  // the fence closes where a gate stood (lk), and makes room where it stands now (tp: shortened, split in two, or gone when it is
+  // hardly longer than the gate) – inside one step
+  function zaunTeile(tp) {
+    const lk = tp.luecke;
+    if (lk && dingBau(lk.id)) {
+      GBAU.setze(lk.id, { w: lk.w, x: lk.x, y: lk.y });
+      if (lk.weg && dingBau(lk.weg)) GBAU.remove(lk.weg);
+    }
+    const z = tp.zaun ? dingBau(tp.zaun) : null,
+      erst = tp.links || tp.rechts;
+    if (!z) return;
+    if (!erst) return void GBAU.remove(z.id);
+    GBAU.setze(z.id, { w: erst.w, x: erst.x, y: erst.y });
+    if (tp.links && tp.rechts)
+      GBAU.add(z.typ, tp.rechts.x, tp.rechts.y, {
+        az: z.az,
+        o: Object.assign({}, z.o, { w: tp.rechts.w }),
+        genau: true,
+      });
+  }
+  // a new gate set into the line: fence, gate, fence run through – one step of „Rückgängig“
+  function torSetze(a, tp) {
+    let id = 0;
+    einSchritt('Tor im Zaun', () => {
+      zaunTeile(tp);
+      id = GBAU.add(a.id, tp.x, tp.y, { az: tp.az, o: a.o || {}, genau: true });
+    });
+    return id;
+  }
+  // a gate that stands, moved (dragged, or set down from the hand): into a line (tp.zaun), or to a free place (x, y, az) while the
+  // fence closes where it stood (tp.luecke) – one step
+  function torZiehe(id, tp, x, y, az) {
+    let ok = false;
+    einSchritt('Tor versetzen', () => {
+      zaunTeile(tp);
+      ok = !!GBAU.setze(
+        id,
+        tp.zaun ? { x: tp.x, y: tp.y, az: tp.az } : { x: RN.r1(x), y: RN.r1(y), az: RN.norm(Math.round(az)) }
+      );
+    });
+    return ok;
   }
   // the measuring tape has the clicks and E while it measures; a camera flight has the wheel and the drags
   const misst = () => !!(window.GGMASSE && window.GGMASSE.misst);
@@ -536,7 +644,7 @@ export const GGGRIFF = (() => {
       if (id) S.letzte = 'bau';
     } else if (a.art === 'bau') {
       if (GBKAT.typ(a.id)) {
-        id = GBAU.add(a.id, z.x, z.y, { az: z.az, o: a.o || {} });
+        id = z.tor && z.tor.zaun ? torSetze(a, z.tor) : GBAU.add(a.id, z.x, z.y, { az: z.az, o: a.o || {} });
         // armed means placing: nothing stays chosen (R, Entf and the properties belong to the next one)
         if (id && GBAU.ui.sel) GBAU.select(0);
         // garten-griff3: … but what was just set can be taken at once (Vogelblick: a press on it drags it)
@@ -626,7 +734,7 @@ export const GGGRIFF = (() => {
     S.dreh = null;
     let ok = false;
     if (h.c.art === 'bau') {
-      ok = verschiebe(h.c.id, z.x, z.y, z.az);
+      ok = z.tor ? torZiehe(h.c.id, z.tor, z.x, z.y, z.az) : verschiebe(h.c.id, z.x, z.y, z.az);
       if (ok) verstecke(h.c.id, false);
       else stelleZurueck(h.c.id);
     } else ok = pflanzeNach(h.c.id, z.x, z.y);
@@ -1018,6 +1126,8 @@ export const GGGRIFF = (() => {
           g.ding.art === 'bau' ? g.ding.id : 0,
           !!e.altKey
         );
+      // (garten-griff3: the fence line a gate is held over – let go there, it takes its place in it)
+      g.tor = g.ding.art === 'bau' ? S.torIn : null;
       if (x === g.x && y === g.y && g.bewegt && (azWand == null || azWand === g.az)) return;
       g.x = x;
       g.y = y;
@@ -1055,7 +1165,7 @@ export const GGGRIFF = (() => {
     }
     let ok = false;
     if (!abbruch) {
-      if (bau) ok = verschiebe(g.ding.id, g.x, g.y, g.az);
+      if (bau) ok = g.tor ? torZiehe(g.ding.id, g.tor, g.x, g.y, g.az) : verschiebe(g.ding.id, g.x, g.y, g.az);
       else ok = pflanzeNach(g.ding.id, g.x, g.y);
       if (ok) S.letzte = bau ? 'bau' : 'pflanze';
     }
@@ -1309,8 +1419,16 @@ export const GGGRIFF = (() => {
       l = g && g.bewegt ? lage(g.ding) : null;
     if (l && l.B)
       S.zeigt =
-        GGGEIST.zeige('bau', l.typ, { x: g.x, y: g.y, az: g.az, o: l.o, ohne: g.ding.id, schild: true, rand: true }) ||
-        S.zeigt;
+        GGGEIST.zeige('bau', l.typ, {
+          x: g.x,
+          y: g.y,
+          az: g.az,
+          o: l.o,
+          ohne: g.ding.id,
+          schild: true,
+          rand: true,
+          mass: g.tor && g.tor.zaun ? RN.de(g.tor.w) + ' m · reiht sich ein: ' + g.tor.name : undefined,
+        }) || S.zeigt;
     else if (l) S.zeigt = GGGEIST.zeige('pflanze', l.pid, { x: g.x, y: g.y, schild: true }) || S.zeigt;
     else weg();
   }
@@ -1534,7 +1652,9 @@ export const GGGRIFF = (() => {
     else if (a && P.mode === 'orbit')
       h = S.neu
         ? `<b>Klick</b> setzt noch eins · das eben Gesetzte lässt sich gleich <b>ziehen</b> · ${K('R')} dreht · ${K('Esc')} legt weg`
-        : `<b>Klick</b> setzt · ${K('R')} dreht · <b>Mausrad</b> zoomt · ${K('Esc')} legt weg`;
+        : a.art === 'bau' && (GBKAT.typ(a.id) || {}).tor
+          ? `<b>Klick</b> setzt · auf einem Zaun reiht es sich ein (${K('Alt')} frei) · ${K('R')} dreht · ${K('Esc')} legt weg`
+          : `<b>Klick</b> setzt · ${K('R')} dreht · <b>Mausrad</b> zoomt · ${K('Esc')} legt weg`;
     else if (
       P.mode === 'orbit' &&
       gewaehlt() &&
@@ -1733,6 +1853,26 @@ export const GGGRIFF = (() => {
     // garten-griff3: for the plan (gbau/gb_modus.js): a tap while something is armed that is staked out; is this type staked out?
     planKlick,
     steckbar: typ => !!pflockArt({ art: 'bau', id: typ }),
+    // … a gate: where a thing of the plan (or one about to be set: { typ, o, az }) held at (x, y) takes its place in a fence line
+    // ({ x, y, az, zaun, links, rechts } or null), and a new gate set there in one step (its id; 0: it is not on a fence)
+    // von = { x, y, az }: where a gate that is dragged stood (the plan moves the thing itself while it drags) – the answer then also
+    // has luecke: { id, weg, x, y, w } – the fence piece that closes the gap there
+    // (places to a tenth of a millimetre, as the plan keeps them)
+    torOrt(it, x, y, von) {
+      const tp = S.an ? torOrt(it.typ, it.o, x, y, it.az, it.id || 0, von || null) : null,
+        r4 = q => {
+          if (q && Number.isFinite(q.x)) {
+            q.x = Math.round(q.x * 1e4) / 1e4;
+            q.y = Math.round(q.y * 1e4) / 1e4;
+          }
+        };
+      if (tp) [tp, tp.links, tp.rechts, tp.luecke].forEach(r4);
+      return tp;
+    },
+    torSetzen(typ, x, y, frei) {
+      const tp = S.an && !frei ? torOrt(typ, {}, x, y, 270, 0) : null;
+      return tp && tp.zaun ? torSetze({ art: 'bau', id: typ, o: {} }, tp) : 0;
+    },
     eckeZurueck,
     pflockFertig,
     get an() {

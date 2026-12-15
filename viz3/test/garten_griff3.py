@@ -5,6 +5,8 @@
 #          click and Eingabe end a line, Alt leaves the hand free, a line goes on exactly where another ends; a brook over three corners
 #   neu    the thing just set can be taken at once (a press on it drags it, a click on it chooses it), a small thing is taken a few pixels
 #          beside it, the arrow says grab / grabbing, snapping holds a thing for eight pixels – not for 30 cm however near the camera is
+#   tor    a gate set or dragged onto a fence takes its place in the line: the fence is shortened or split, one step of „Rückgängig“ –
+#          in the Vogelblick and in the plan; Alt leaves it free
 #   plan   the plan: what is staked out is staked there too (it was set as one piece of the usual length); the arrow over a thing
 #   fuss   on foot: Rücktaste takes a hedge's corner back
 # Pictures in out/garten_griff3/ (the canvas with what is drawn over it).
@@ -151,13 +153,22 @@ with lib.browser() as b:
         steps(3)
         raf()
 
+    def kamera(x=None, y=None, r=26):
+        # the Vogelblick as the checks expect it (it turns to what is chosen or changed – every click's pixel is worked out anew, but
+        # the points must stay on the free part of the picture)
+        x, y = (CX if x is None else x), (CY if y is None else y)
+        E(f"GAME.orbit(118, 42, {r}, [{x}, {y}, (KERN.ground({x}, {y}) || 0) + 1])")
+        steps(3)
+
+    kam = lambda: J("[GAME.P.az, GAME.P.el, GAME.P.r, GAME.P.tgt]")
+
     def ansicht(v, x, y, r=26):
         E(f"GG.ansicht('{v}', {{ x: {x}, y: {y} }})")
         steps(4)
         raf(3)
         landen()
         if v == 'vogel':
-            E(f"GAME.orbit(118, 42, {r}, [{x}, {y}, (KERN.ground({x}, {y}) || 0) + 1])")
+            kamera(x, y, r)
         elif v == 'plan':
             E(f"GAME.P.tx = {x}; GAME.P.ty = {y}; GAME.P.th = 30")
         steps(4)
@@ -188,10 +199,9 @@ with lib.browser() as b:
         time.sleep(0.5)
     E("TP.leer()")
     steps(4)
-    PL = J("TP.platz(13, 11, 0, -15)") or J("TP.platz(11, 9, 0, -15)") or {'x': -3, 'y': -14}
-    CX, CY = PL['x'], PL['y']
-    print('a free place:', PL, flush=True)
-    ck('the workplace runs with the handle; a free piece of lawn is found', E("!!(window.GG && GG.on && GGGRIFF.an)") and 'd' in PL, json.dumps(PL))
+    # the lawn between the wooden house and the garage: clear of buildings, trunks and beds, four metres inside the boundary
+    CX, CY = -3, -14
+    ck('the workplace runs with the handle', E("!!(window.GG && GG.on && GGGRIFF.an)"), '')
 
     # ------------------------------------------------------------------ a fence staked out in the Vogelblick
     def zaun():
@@ -273,14 +283,19 @@ with lib.browser() as b:
         ck('a click there closes the shape: four pieces, the last ends at the start (to the 10 cm a piece\'s length has), the line is done, the fence still armed',
            len(L) == 4 and dist(enden(L[3])[1], A) < 0.075 and max(luecken(L)) < 1.0 and s['pflock'] is None and s['arm'] == {'art': 'bau', 'id': 'zaun'}, json.dumps([L, luecken(L), s['pflock']]))
         bild('a4_zaun')
+        k0 = kam()
         pg.keyboard.press('Control+z')
         steps(3)
-        n1 = len(items('zaun'))
+        n1, k1 = len(items('zaun')), kam()
         pg.keyboard.press('Control+y')
         steps(3)
+        k2 = kam()
+        if k1 != k0 or k2 != k1:
+            print('note the camera moved with Strg+Z / Strg+Y', json.dumps([k0, k1, k2]), flush=True)
         ck('every corner is one step of „Rückgängig“', n1 == 3 and len(items('zaun')) == 4, str(n1))
+        kamera()
         # a double click ends a line, Eingabe too – no stub is left
-        Ep, F, G = (CX - 5, CY - 4.6), (CX - 1, CY - 4.6), (CX + 3.5, CY - 4.9)
+        Ep, F, G = (CX - 5, CY - 4.6), (CX - 1, CY - 4.6), (CX + 2.5, CY - 4.9)
         klick(*Ep)
         klick(*F)
         pG = zeig(*G)
@@ -290,6 +305,9 @@ with lib.browser() as b:
         ck('a double click sets the last corner and ends the line – nothing more (it set a stub of the least length before, or went on)',
            len(L) == 6 and s['pflock'] is None and s['arm'] == {'art': 'bau', 'id': 'zaun'}, json.dumps([len(L), s['pflock']]))
         H, I = (CX - 5, CY + 4.6), (CX - 1.5, CY + 4.6)
+        if kam() != k0:
+            print('note the camera moved while staking', json.dumps([k0, kam()]), flush=True)
+        kamera()
         klick(*H)
         klick(*I)
         zeig(CX + 1, CY + 4.2)
@@ -297,6 +315,7 @@ with lib.browser() as b:
         s = stand()
         ck('Eingabe ends the line where it stands', len(items('zaun')) == 7 and s['pflock'] is None and s['arm'] == {'art': 'bau', 'id': 'zaun'}, json.dumps([len(items('zaun')), s['pflock']]))
         # a line goes on exactly where another ends; Alt leaves the hand free
+        kamera()
         e6 = enden(items('zaun')[6])[1]
         p = px(*e6)
         pg.mouse.move(p[0] + 6, p[1] + 4)
@@ -323,6 +342,7 @@ with lib.browser() as b:
         # a brook over three corners: several pieces a leg, all meeting; every leg as long as the hand asked
         E("TP.leer()")
         steps(3)
+        kamera()
         arm('wasserlauf')
         P = [(CX - 5, CY - 2), (CX - 0.6, CY - 3.5), (CX + 2.2, CY + 1.4), (CX - 3.6, CY + 3.3)]
         for q in P:
@@ -397,6 +417,7 @@ with lib.browser() as b:
         ck('a click on the bench just set sets no second one onto it: it is chosen, the type let go',
            s['n'] == 1 and s['arm'] is None and s['sel'] == {'art': 'bau', 'id': bank['id']}, json.dumps([s['n'], s['arm'], s['sel']]))
         # the arrow without anything armed: grab over a thing and over the ring's knob, grabbing while it is dragged
+        kamera()
         zeig(b2['x'], b2['y'], 0.3)
         s = stand(0.12)
         kn = J("GGGRIFF.S.knopf")
@@ -450,6 +471,129 @@ with lib.browser() as b:
         ck('from near (the camera 14 m away) a snap holds the bench for a few pixels, not for 30 cm (26 pixels before): it never stands more than 20 pixels from where the hand wants it, and it still snaps',
            len(ab) >= 25 and mx <= 20 and any(q[1] for q in ab), 'max %d px ' % mx + json.dumps(ab))
         bild('b2_rasten')
+        E("TP.leer()")
+        steps(3)
+
+    # ------------------------------------------------------------------ a gate takes its place in a fence line
+    def kette(L, achse):
+        """line pieces along x (achse 0) or y (1): sorted, the largest gap between an end and the next start in mm, the first and the last end"""
+        E2 = sorted([sorted(enden(q), key=lambda e: e[achse]) for q in L], key=lambda e: e[0][achse])
+        gaps = [round(dist(E2[i - 1][1], E2[i][0]) * 1000, 2) for i in range(1, len(E2))]
+        return (max(gaps) if gaps else 0.0), E2[0][0], E2[-1][1]
+
+    def tor():
+        E("TP.leer()")
+        ansicht('vogel', CX, CY)
+        z1 = E(f"GBAU.add('zaun', {CX}, {CY - 2}, {{ az: 90, o: {{ w: 6 }} }})")
+        E("GG.waehle(null)")
+        steps(6)
+        arm('gartentor')
+        zeig(CX + 0.4, CY - 1.7)
+        s = stand()
+        g = s['geist'] or {}
+        ck('a gate held 30 cm beside a fence: its preview stands in the fence\'s line, turned along it; label and hint say so',
+           abs(g.get('y', 0) - (CY - 2)) < 1e-6 and g.get('az') in (90, 270) and 'reiht sich ein' in g.get('mass', '') and 'Staketenzaun' in g.get('mass', '') and 'Zaun' in s['hin'] and 'Alt' in s['hin'],
+           json.dumps([g, s['hin']], ensure_ascii=False))
+        bild('e1_tor_vorschau')
+        pg.keyboard.down('Alt')
+        sa = stand()
+        pg.keyboard.up('Alt')
+        steps(2)
+        ck('Alt held: the gate stands free where the hand is', sa['geist'] and abs(sa['geist']['y'] - (CY - 1.7)) < 0.06, json.dumps(sa['geist']))
+        klick(CX + 0.4, CY - 1.7)
+        s = stand()
+        Z, T = items('zaun'), items('gartentor')
+        k = kette(Z + T, 0) if Z and T else (99, [0, 0], [0, 0])
+        ck('a click sets it into the line: the fence is split – fence, gate, fence run through from the old start to the old end without a gap, no part shorter than a fence may be',
+           len(Z) == 2 and len(T) == 1 and T[0]['az'] in (90, 270) and abs(T[0]['y'] - (CY - 2)) < 1e-6 and k[0] < 1.0 and dist(k[1], [CX - 3, CY - 2]) < 1e-3 and dist(k[2], [CX + 3, CY - 2]) < 1e-3
+           and abs(Z[0]['w'] + Z[1]['w'] + T[0]['w'] - 6) < 1e-6 and min(Z[0]['w'], Z[1]['w']) >= 1.5 and abs(T[0]['x'] - (CX + 0.4)) < 0.36, json.dumps([Z, T, k]))
+        bild('e2_tor_im_zaun')
+        pg.keyboard.press('Escape')
+        steps(2)
+        pg.keyboard.press('Control+z')
+        steps(3)
+        Z1, T1 = items('zaun'), items('gartentor')
+        pg.keyboard.press('Control+y')
+        steps(3)
+        ck('one step of „Rückgängig“ takes the gate out and makes the fence whole again; „Wiederholen“ brings both back',
+           len(Z1) == 1 and Z1[0]['w'] == 6 and Z1[0]['x'] == CX and not T1 and len(items('zaun')) == 2 and len(items('gartentor')) == 1, json.dumps([Z1, T1]))
+        # the gate pushed along its own fence, then pulled out of it: the fence closes behind it
+        kamera()
+        E("GG.waehle(null)")
+        steps(3)
+        T = items('gartentor')[0]
+        zieh(px(T['x'], T['y'], 0.5), px(T['x'] - 1.6, T['y'] + 0.1, 0.5), 8)
+        Z, T2 = items('zaun'), items('gartentor')
+        k = kette(Z + T2, 0) if Z and T2 else (99, [0, 0], [0, 0])
+        ck('the gate pushed 1,6 m along its fence: the fence closes where it stood and opens where it stands now – still fence, gate, fence from the old start to the old end',
+           len(Z) == 2 and len(T2) == 1 and k[0] < 1.0 and dist(k[1], [CX - 3, CY - 2]) < 1e-3 and dist(k[2], [CX + 3, CY - 2]) < 1e-3 and abs(T2[0]['x'] - (T['x'] - 1.6)) < 0.45 and min(q['w'] for q in Z) >= 1.5,
+           json.dumps([T, Z, T2, k]))
+        kamera()
+        E("GG.waehle(null)")
+        steps(3)
+        T2 = T2[0] if T2 else T
+        zieh(px(T2['x'], T2['y'], 0.5), px(T2['x'] + 0.5, T2['y'] + 2.5, 0.5), 8)
+        Z, T3 = items('zaun'), items('gartentor')
+        ck('pulled out of the line onto the lawn: the fence is one piece of 6 m again, the gate stands free',
+           len(Z) == 1 and abs(Z[0]['w'] - 6) < 1e-6 and abs(Z[0]['x'] - CX) < 1e-3 and len(T3) == 1 and abs(T3[0]['y'] - (CY + 0.5)) < 0.45, json.dumps([Z, T3]))
+        pg.keyboard.press('Control+z')
+        steps(3)
+        ck('… one step of „Rückgängig“: the gate back in its line', len(items('zaun')) == 2 and abs(items('gartentor')[0]['y'] - (CY - 2)) < 1e-6, json.dumps(items()))
+        # a gate that stands, dragged onto another fence
+        E("TP.leer()")
+        z2 = E(f"GBAU.add('lattenzaun', {CX + 3}, {CY}, {{ az: 0, o: {{ w: 5 }} }})")
+        t2 = E(f"GBAU.add('gartentor', {CX - 3}, {CY + 1}, {{ az: 90 }})")
+        E("GG.waehle(null)")
+        steps(6)
+        kamera()
+        p0, p1 = px(CX - 3, CY + 1, 0.5), px(CX + 3.3, CY + 0.3, 0.5)
+        mitte = zieh(p0, p1, 8, messen=lambda k: J(f"[TP.live({t2}), GGGEIST.S.mass]") if k == 8 else None)
+        s = stand()
+        Z, T = items('lattenzaun'), items('gartentor')
+        k = kette(Z + T, 1) if Z and T else (99, [0, 0], [0, 0])
+        ck('a gate dragged onto a fence: while it is held there it stands in the line (the label says so); let go, the fence is split round it',
+           mitte[7] and abs(mitte[7][0][0] - (CX + 3)) < 1e-3 and 'reiht sich ein' in (mitte[7][1] or '') and len(Z) == 2 and len(T) == 1 and abs(T[0]['x'] - (CX + 3)) < 1e-6 and T[0]['az'] in (0, 180)
+           and k[0] < 1.0 and dist(k[1], [CX + 3, CY - 2.5]) < 1e-3 and dist(k[2], [CX + 3, CY + 2.5]) < 1e-3, json.dumps([mitte[7], Z, T, k], ensure_ascii=False))
+        pg.keyboard.press('Control+z')
+        steps(3)
+        Z1, T1 = items('lattenzaun'), items('gartentor')
+        ck('the drag with the split is one step: one „Rückgängig“ puts the gate back and makes the fence whole', len(Z1) == 1 and Z1[0]['w'] == 5 and len(T1) == 1 and abs(T1[0]['x'] - (CX - 3)) < 1e-6 and T1[0]['az'] == 90, json.dumps([Z1, T1]))
+        # the plan: a wide gate set onto a fence, a small gate dragged onto one
+        E("TP.leer()")
+        z3 = E(f"GBAU.add('zaun', {CX - 1}, {CY + 3}, {{ az: 90, o: {{ w: 8 }} }})")
+        z4 = E(f"GBAU.add('jaegerzaun', {CX - 1}, {CY - 3}, {{ az: 90, o: {{ w: 6 }} }})")
+        t4 = E(f"GBAU.add('gartentor', {CX + 4}, {CY}, {{ az: 0 }})")
+        E("GG.waehle(null)")
+        steps(4)
+        ansicht('plan', CX, CY)
+        arm('einfahrtstor')
+        klick(CX, CY + 3.2, 0)
+        s = stand()
+        Z, T = items('zaun'), items('einfahrtstor')
+        k = kette(Z + T, 0) if Z and T else (99, [0, 0], [0, 0])
+        ck('the plan: a wide gate set onto a fence takes its place in the line too (3,3 m of the 8 m; both parts at least 1,5 m); it is chosen, nothing stays armed',
+           len(Z) == 2 and len(T) == 1 and abs(T[0]['y'] - (CY + 3)) < 1e-6 and k[0] < 1.0 and dist(k[1], [CX - 5, CY + 3]) < 1e-3 and dist(k[2], [CX + 3, CY + 3]) < 1e-3 and min(q['w'] for q in Z) >= 1.5
+           and s['arm'] is None and s['sel'] == {'art': 'bau', 'id': T[0]['id']}, json.dumps([Z, T, k, s['arm'], s['sel']]))
+        u0 = E("GBAU.ui.undo.length")
+        p0, p1 = px(CX + 4, CY, 0), px(CX - 1.3, CY - 2.8, 0)
+        zieh(p0, p1, 8)
+        s = stand()
+        Z, T = items('jaegerzaun'), [q for q in items('gartentor') if q['id'] == t4]
+        k = kette(Z + T, 0) if Z and T else (99, [0, 0], [0, 0])
+        ck('the plan: a gate dragged onto a fence stands in its line and the fence is split – one step of „Rückgängig“',
+           len(Z) == 2 and len(T) == 1 and abs(T[0]['y'] - (CY - 3)) < 1e-6 and T[0]['az'] in (90, 270) and k[0] < 1.0 and dist(k[1], [CX - 4, CY - 3]) < 1e-3 and dist(k[2], [CX + 2, CY - 3]) < 1e-3
+           and E("GBAU.ui.undo.length") == u0 + 1, json.dumps([Z, T, k, u0, E("GBAU.ui.undo.length")]))
+        bild('e3_plan_tor')
+        if T:
+            zieh(px(T[0]['x'], T[0]['y'], 0), px(T[0]['x'] + 1.5, T[0]['y'] + 2.5, 0), 8)
+        Z = items('jaegerzaun')
+        ck('the plan: pulled out again, the fence closes behind the gate: one piece of 6 m', len(Z) == 1 and abs(Z[0]['w'] - 6) < 1e-6 and abs(Z[0]['x'] - (CX - 1)) < 1e-3, json.dumps(Z))
+        pg.keyboard.press('Control+z')
+        steps(3)
+        pg.keyboard.press('Control+z')
+        steps(3)
+        Z1 = items('jaegerzaun')
+        ck('… and back: the fence whole, the gate where it stood', len(Z1) == 1 and Z1[0]['w'] == 6 and J(f"TP.it({t4})")['x'] == CX + 4, json.dumps(Z1))
         E("TP.leer()")
         steps(3)
 
@@ -547,6 +691,7 @@ with lib.browser() as b:
 
     teil('zaun', zaun)
     teil('neu', neu)
+    teil('tor', tor)
     teil('plan', plan)
     teil('fuss', fuss)
     f = J("[GGGRIFF.S.fehler, GGGEIST.S.fehler]")
