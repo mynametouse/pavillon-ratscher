@@ -23,9 +23,11 @@ HELP = """window.RI = {
   baum(i) { const b = GBBEST.baum(i); return b ? { x: b.x, y: b.y, xs: b.xs, ys: b.ys, r: b.r, h: b.h, h0: b.h0, r0: b.r0, weg: b.weg, richtig: b.richtig, gross: b.gross, fehlt: b.fehlt, neu: b.neu, name: b.name,
       liste: SITE.trees[i].slice(0, 5) } : null; },
   // its instances: where they stand, how wide and high they are drawn (the first: the bark of a kit tree), whether nothing is drawn, and whether every mesh that draws them has the tree's foot and top inside its bounding sphere
-  inst(i) { const R = BAUMREG.get(i); if (!R) return null; const m = new THREE.Matrix4(), p = new THREE.Vector3(), b = GBBEST.baum(i); let drin = true; const L = R.inst.map(([im, j]) => { im.getMatrixAt(j, m); const e = m.elements;
-      for (const hh of [0, b ? b.h * 0.9 : 0]) { p.set(e[12], hh, e[14]); for (const q of im.parent.children) if (q.isInstancedMesh && q.instanceMatrix === im.instanceMatrix && q.boundingSphere && q.boundingSphere.distanceToPoint(p) > 0.05) drin = false; }
+  inst(i) { const R = BAUMREG.get(i); if (!R) return null; const m = new THREE.Matrix4(), p = new THREE.Vector3(), b = GBBEST.baum(i); let drin = true, oben = false; const L = R.inst.map(([im, j]) => { im.getMatrixAt(j, m); const e = m.elements;
+      for (const q of im.parent.children) { if (!q.isInstancedMesh || q.instanceMatrix !== im.instanceMatrix || !q.boundingSphere) continue;
+        if (q.boundingSphere.distanceToPoint(p.set(e[12], e[13], e[14])) > 0.05) drin = false; if (b && q.boundingSphere.distanceToPoint(p.set(e[12], b.h * 0.85, e[14])) <= 0.05) oben = true; }
       return [Math.round(e[12] * 100) / 100, Math.round(-e[14] * 100) / 100, Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6])]; });
+    drin = drin && oben;
     return { n: L.length, x: L.length ? L[0][0] : null, y: L.length ? L[0][1] : null, sx: L.length ? L[0][2] : null, sy: L.length ? L[0][3] : null, leer: L.every(q => q[2] === 0 && q[3] === 0), drin }; },
   col(i) { const R = BAUMREG.get(i), e = R && R.col != null ? GAME.COL[R.col] : null; return e ? { x: Math.round((e[0] + e[1]) * 50) / 100, y: Math.round((e[2] + e[3]) * 50) / 100, rad: Math.round((e[1] - e[0]) * 500) / 1000, aus: e[7] >= 1e8 } : null; },
   site(i) { const b = GBBEST.baum(i); const q = b && GPLAN.site().trees.find(q => Math.abs(q[0] - b.x) < 0.011 && Math.abs(q[1] - b.y) < 0.011); return q ? [q[2], q[3]] : null; },
@@ -50,6 +52,8 @@ HELP = """window.RI = {
   // what was put right without the buildings a published plan of the site has moved (the website's own plan may be there)
   kor() { return GGBEST.liste().filter(q => q.art !== 'bau' || q.fehlt); },
   prog() { GAME.shot(); return GAME.R.info.programs.length; },
+  // draw calls and triangles of a frame (the second of two: the first may carry a new shadow map)
+  kosten() { const R = GAME.R; GAME.shot(); R.info.autoReset = false; R.info.reset(); GAME.shot(); const o = { calls: R.info.render.calls, tris: R.info.render.triangles }; R.info.autoReset = true; return o; },
   eig() { const e = document.querySelector('#ggeig'); return { kopf: (e.querySelector('.gg-eh b') || {}).textContent || '', klein: (e.querySelector('.gg-eh small') || {}).textContent || '', h4: [...e.querySelectorAll('h4')].map(q => q.textContent),
       kn: [...e.querySelectorAll('[data-gbest]')].map(q => q.dataset.gbest + (q.disabled ? '!' : '')), wert: Object.fromEntries([...e.querySelectorAll('[data-gbest-wert]')].map(q => [q.dataset.gbestWert, q.textContent])), text: e.textContent }; },
   regal() { return [...document.querySelectorAll('#ggbib .gg-card')].map(c => [(c.querySelector('b') || {}).textContent, (c.querySelector('small') || {}).textContent, c.classList.contains('on')]); },
@@ -125,8 +129,9 @@ with lib.browser() as b:
         raf()
         N0 = E("GBBEST.N0")
         BLD0 = J("SITEPLAN.siteState().bld")
-        T = J("GGBEST.baeume().map(b => ({ idx: b.idx, h: b.h, r: b.r, x: b.x, y: b.y, name: b.name }))")
-        gross = sorted([q for q in T if q['h'] >= 6], key=lambda q: -q['h'])
+        T = J("GGBEST.baeume().map(b => ({ idx: b.idx, h: b.h, r: b.r, x: b.x, y: b.y, name: b.name, ph: SITE.trees[b.idx][5] == null ? null : SITE.trees[b.idx][5] }))")
+        # (not the trees that go with a construction phase: they are hidden in the finished garden)
+        gross = sorted([q for q in T if q['h'] >= 6 and q['ph'] is None], key=lambda q: -q['h'])
         t, u = gross[0], gross[1]
         i, k = t['idx'], u['idx']
         ck('the garden of today as the model has it: big trees, nothing put right, the site’s list as long as the site has trees',
@@ -143,7 +148,7 @@ with lib.browser() as b:
         e0 = J("RI.eig()")
         k0 = J(f"({{ i: RI.inst({k}), c: RI.col({k}), s: RI.site({k}), n: GPLAN.site().trees.length }})")
         ck('a tree of today chosen in the plan: its properties put it right – place („Verschieben“), height and crown (− / +), „Steht nicht (mehr)“ – and fell it in the draft',
-           J("GG.sel") == {'art': 'baum', 'id': k} and e0['h4'] == ['Richtigstellen', 'In diesem Entwurf'] and e0['klein'] == 'steht heute im Garten'
+           J("GG.sel") == {'art': 'baum', 'id': k} and e0['h4'] == ['Richtigstellen', 'In diesem Entwurf'] and e0['klein'] == 'steht heute im Garten' and k0['i']['drin']
            and all(q in e0['kn'] for q in ['zieh', 'h-', 'h+', 'r-', 'r+', 'fehlt']) and 'überall' in e0['text'] and not k0['i']['leer'] and not k0['c']['aus'] and k0['s'],
            json.dumps([e0, k0], ensure_ascii=False))
         lib.page_shot(pg, OUT, 'a_baum_eigenschaften')
@@ -188,6 +193,9 @@ with lib.browser() as b:
         steps(3)
         raf(2)
         d0 = J("RI.ding('tank')")
+        ed = J("RI.eig()")
+        ck('a small thing of today has two sections: „Im Entwurf verändern“ (the draft’s) and „Richtigstellen“ (today’s: „Steht nicht (mehr)“)',
+           ed['h4'] == ['Im Entwurf verändern', 'Richtigstellen'] and ed['kn'] == ['zieh', 'l', 'r', 'weg', 'fehlt'] and 'Gibt es das in echt gar nicht (mehr)?' in ed['text'], json.dumps(ed, ensure_ascii=False))
         druck('#ggeig [data-gbest="fehlt"]')
         d1 = J("({ d: RI.ding('tank'), sel: GG.sel, best: GBAU.state.best, lager: RI.lager(), e: RI.eig() })")
         E("GG.entwurf.zeige('B')")
@@ -276,8 +284,16 @@ with lib.browser() as b:
         steps(3)
         raf(2)
         s0 = J(f"({{ b: RI.baum({i}), i: RI.inst({i}), c: RI.col({i}), s: RI.site({i}), e: RI.eig() }})")
-        for _ in range(3):
-            druck('#ggeig [data-gbest="h+"]')
+
+        def schnell(sel, n):
+            # n clicks with the real mouse, one right after the other (no frames in between): they are one step of „Rückgängig“
+            r = J(f"(q => {{ const r = q.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }})(document.querySelector({json.dumps(sel)}))")
+            for _ in range(n):
+                pg.mouse.click(r[0], r[1])
+            steps(4)
+            raf(2)
+
+        schnell('#ggeig [data-gbest="h+"]', 3)
         s1 = J(f"({{ b: RI.baum({i}), i: RI.inst({i}), c: RI.col({i}), s: RI.site({i}), e: RI.eig(), lager: RI.lager(), best: GBAU.state.best }})")
         fh = s1['b']['h'] / s0['b']['h']
         kit = lambda h: round(min(0.28, 0.06 + h * 0.012), 3)
@@ -286,23 +302,30 @@ with lib.browser() as b:
            and s1['b']['liste'][3] == s1['b']['h'] and s1['s'] == [s1['b']['r'], s1['b']['h']] and s1['best'] == {}
            and s1['lager'].get('baum') == [[s1['b']['xs'], s1['b']['ys'], 0, 0, s1['b']['h'], s1['b']['r']]] and s1['e']['wert']['h'].startswith(str(int(s1['b']['h']))),
            json.dumps([s0['b'], s1['b'], s0['i'], s1['i'], s1['s'], s1['lager'], s1['e']['wert']]))
-        for _ in range(2):
-            druck('#ggeig [data-gbest="r+"]')
+        taste('Control+z')
+        s3 = J(f"({{ b: RI.baum({i}), i: RI.inst({i}), lager: RI.lager() }})")
+        ck('the three clicks that followed each other at once are one step: „Rückgängig“ gives the tree the size the site has – drawn as built',
+           not s3['b']['gross'] and s3['b']['h'] == s0['b']['h'] and s3['b']['r'] == s0['b']['r'] and nah(s3['i']['sy'], s0['i']['sy'], 1e-5) and nah(s3['i']['sx'], s0['i']['sx'], 1e-5) and not (s3['lager'] or {}).get('baum'),
+           json.dumps(s3))
+        taste('Control+y')
+        schnell('#ggeig [data-gbest="r+"]', 2)
         s2 = J(f"({{ b: RI.baum({i}), i: RI.inst({i}), s: RI.site({i}), e: RI.eig() }})")
-        ck('„Krone +“ twice: the crown is a metre wider (its radius half a metre) – drawn that much wider, as high as before',
-           nah(s2['b']['r'], s0['b']['r'] + 0.5, 1e-6) and nah(s2['i']['sx'] / s0['i']['sx'], s2['b']['r'] / s0['b']['r'], 1e-3) and nah(s2['i']['sy'], s1['i']['sy'], 1e-6) and s2['i']['drin'] and s2['s'] == [s2['b']['r'], s2['b']['h']],
+        import math
+        viertel = lambda r: math.floor((r + 0.25) * 4 + 0.5) / 4
+        ck('„Krone +“ twice: the crown is a metre wider (its radius two quarters of a metre, on the quarters) – drawn that much wider, as high as before',
+           nah(s2['b']['r'], viertel(viertel(s0['b']['r'])), 1e-6) and s2['b']['r'] > s0['b']['r'] + 0.3 and nah(s2['i']['sx'] / s0['i']['sx'], s2['b']['r'] / s0['b']['r'], 1e-3) and nah(s2['i']['sy'], s1['i']['sy'], 1e-6) and s2['i']['drin'] and s2['s'] == [s2['b']['r'], s2['b']['h']],
            json.dumps([s2['b'], s2['i'], s2['e']['wert']]))
         sicht('vogel')
         E(f"GAME.orbit(215, 24, 46, [{t['x']}, {t['y']}, 7])")
         steps(6)
         raf(2)
-        lib.page_shot(pg, OUT, 'c_baum_groesser')
-        taste('Control+z')
-        s3 = J(f"({{ b: RI.baum({i}), i: RI.inst({i}), lager: RI.lager() }})")
-        ck('the clicks that followed each other at once are one step: „Rückgängig“ gives the tree the size the site has – drawn as built',
-           not s3['b']['gross'] and s3['b']['h'] == s0['b']['h'] and s3['b']['r'] == s0['b']['r'] and nah(s3['i']['sy'], s0['i']['sy'], 1e-5) and nah(s3['i']['sx'], s0['i']['sx'], 1e-5) and not (s3['lager'] or {}).get('baum'),
-           json.dumps(s3))
-        taste('Control+y')
+        lib.shot(pg, OUT, 'c_baum_groesser')
+        lib.page_shot(pg, OUT, 'c_baum_groesser_seite')
+        E(f"GBBEST.grund([])")
+        steps(3)
+        lib.shot(pg, OUT, 'c_baum_wie_gebaut')
+        E(f"GBBEST.baumGroesse({i}, {s2['b']['h']}, {s2['b']['r']})")
+        steps(3)
         # the crown follows the height: as low as it goes, the crown stays in the tree's shape; the trunk of a kit tree gets thinner
         E(f"GBBEST.baumGroesse({i}, 6, null)")
         steps(3)
@@ -406,11 +429,13 @@ with lib.browser() as b:
            v1['b'] and v1['b']['name'] == 'Birke' and nah(v1['b']['x'], f2[0], 0.6) and nah(v1['b']['y'], f2[1], 0.6) and v1['m']['n'] == 6 and v1['m']['sichtbar'] == 2 and not v1['c']['aus']
            and v1['sel'] == {'art': 'baum', 'id': n2} and v1['arm'] is None and v1['n'] == N0 + 2 and v1['prog'] <= prog1 and len(v1['lager']['baum']) == 2,
            json.dumps(v1, ensure_ascii=False))
-        lib.page_shot(pg, OUT, 'e_birke_im_vogelblick')
+        lib.shot(pg, OUT, 'e_birke_im_vogelblick')
+        lib.page_shot(pg, OUT, 'e_birke_im_vogelblick_seite')
         E(f"GAME.orbit(200, 20, 30, [{a3['b']['x']}, {a3['b']['y']}, 6])")
         steps(6)
         raf(2)
-        lib.page_shot(pg, OUT, 'f_erle_von_nah')
+        lib.shot(pg, OUT, 'f_erle_von_nah')
+        lib.page_shot(pg, OUT, 'f_erle_von_nah_seite')
         # a click on the added tree in the Vogelblick chooses it (its meshes are known) – from steeply above, into its crown
         E("GG.waehle(null)")
         E(f"GAME.orbit(200, 62, 36, [{a3['b']['x']}, {a3['b']['y']}, 3])")
@@ -439,7 +464,22 @@ with lib.browser() as b:
         steps(3)
         n3 = N0 + 2
         l0 = J(f"({{ erle: RI.neu({n1}), birke: RI.neu({n2}), fichte: RI.neu({n3}), prog: RI.prog(), zeit: LAUBJAHR.jetzt().doy }})")
-        lib.page_shot(pg, OUT, 'g_fichte')
+        lib.shot(pg, OUT, 'g_fichte')
+        lib.page_shot(pg, OUT, 'g_fichte_seite')
+        # ---- what the three added trees cost in a frame of the Vogelblick (all three in view): with them, without them, with them again
+        mx, my = (f1[0] + f2[0] + f3[0]) / 3, (f1[1] + f2[1] + f3[1]) / 3
+        E(f"GAME.orbit(200, 42, 70, [{mx}, {my}, 3])")
+        steps(6)
+        c1 = J("RI.kosten()")
+        E("window.__L = GBBEST.grundState(); GBBEST.grund(window.__L.filter(e => e[0] !== 'neu'))")
+        steps(3)
+        c0 = J("RI.kosten()")
+        E("GBBEST.grund(window.__L)")
+        steps(3)
+        c2 = J(f"({{ k: RI.kosten(), m: RI.neu({n1}), n: SITE.trees.length }})")
+        print('cost of three added trees in a frame of the Vogelblick:', json.dumps({'with': c1, 'without': c0, 'again': c2['k']}), flush=True)
+        ck('three added trees cost a few draw calls and the triangles of three trees in a frame – no more; taken out and laid on again they are drawn as before',
+           0 < c1['calls'] - c0['calls'] <= 24 and 0 < c1['tris'] - c0['tris'] < 600000 and c2['k'] == c1 and c2['m']['n'] == 6 and c2['n'] == N0 + 3, json.dumps([c0, c1, c2]))
         E("GGSONNE.jahreszeit('winter')")
         steps(16)
         raf(2)
@@ -447,7 +487,8 @@ with lib.browser() as b:
         E(f"GAME.orbit(200, 30, 40, [{a3['b']['x']}, {a3['b']['y']}, 5])")
         steps(6)
         raf(2)
-        lib.page_shot(pg, OUT, 'h_winter')
+        lib.shot(pg, OUT, 'h_winter')
+        lib.page_shot(pg, OUT, 'h_winter_seite')
         E("GGSONNE.jahreszeit('sommer')")
         steps(16)
         raf(2)

@@ -741,7 +741,7 @@ export const GGBEST = (() => {
       }
     }
     if (c && (c.dx || c.dy || c.da)) h += kn('data-gbest="zur"', 'undo', 'Zurück', 'An seinen Platz von heute');
-    h += '</div>' + heuteHtml(k, c, weg);
+    h += '</div>';
     if (S.ersetzen === k && !weg) {
       const U = umriss(k);
       h += `<div class="gg-best-ers"><p class="gg-note"><span>Statt ${esc(GBBEST.name(k))} (${U ? de(U.w) + ' × ' + de(U.d) + ' m' : ''}) – in seiner Größe, so weit der Typ es zulässt:</span></p><div class="gg-best-liste">`;
@@ -755,23 +755,26 @@ export const GGBEST = (() => {
     }
     return h;
   }
-  // garten-richtig (V20w): under the buttons of a building or small thing – what the draft moved can be taken over as today; a
-  // small thing put right says so and can go back
-  function heuteHtml(k, c, weg) {
-    if (!GGr) return '';
+  // garten-richtig (V20w): what the draft moved of a building or small thing can be taken over as today; a small thing put right
+  // says so and can go back. garten-bestand2: a section of its own, „Richtigstellen“ (as a tree has it), under „Im Entwurf
+  // verändern“ – with „Steht nicht (mehr)“ for what does not exist in reality. Nothing of it while the draft has taken the thing away.
+  function heuteHtml(s) {
+    const k = keyVon(s);
+    if (!GGr || !k || !gibt(k) || GBBEST.fehlt(k) || GBBEST.weg(k)) return '';
     const { ic } = GGr,
+      c = GBBEST.aend(k),
       g = istDing(k) ? GBBEST.basis(k) : null,
       richtig = !!g && !!(g.dx || g.dy || g.da);
     let h = '';
-    if (!weg && !GBBEST.fest(k)) {
+    if (!GBBEST.fest(k)) {
       if (c && (c.dx || c.dy || c.da))
         h += `<p class="gg-fein">Steht ${istDing(k) ? 'es' : 'das Gebäude'} in echt schon so? <button type="button" class="gg-btn sm" data-gbest="heute" title="Gilt dann überall – in jedem Entwurf und im Spiel – und bleibt auf diesem Gerät gespeichert">${ic('check', 13)}Als Heute übernehmen</button></p>`;
       if (richtig)
         h += `<p class="gg-fein">Richtiggestellt: ${de(Math.hypot(g.dx, g.dy))} m${g.da ? ', ' + de(Math.abs(g.da), 0) + '° gedreht' : ''} gegenüber dem Grundstand. <button type="button" class="gg-btn sm" data-gbest="grund0" title="An den Platz, den das Modell von sich aus hat">Zurück zum Grundstand</button></p>`;
     }
-    // garten-bestand2: what does not exist in reality goes out of the garden of today – everywhere, not only in this draft
-    if (GBBEST.fehltOk(k)) h += fehltFrage(istDing(k) ? 'es' : 'das Gebäude');
-    return h;
+    // what does not exist in reality goes out of the garden of today – everywhere, not only in this draft
+    if (GBBEST.fehltOk(k)) h += fehltFrage(istDing(k) ? 'das' : 'das Gebäude');
+    return h ? '<h4>Richtigstellen</h4>' + h : '';
   }
   const fehltFrage = wort =>
     `<p class="gg-fein">Gibt es ${wort} in echt gar nicht (mehr)? <button type="button" class="gg-btn sm" data-gbest="fehlt" title="Nimmt es aus dem Garten von heute – in jedem Entwurf, bei „Vorher“ und im Spiel. Rückgängig holt es zurück">Steht nicht (mehr)</button></p>`;
@@ -879,7 +882,7 @@ export const GGBEST = (() => {
         'Krone breiter – so weit es zu dieser Höhe passt'
       );
     }
-    if (!b.neu && !b.weg) h += fehltFrage('ihn');
+    if (!b.neu && !b.weg) h += fehltFrage('den Baum');
     // what was put right is this device's until the plan is published
     if (stand() !== draussen)
       h += `<p class="gg-fein">Für andere Geräte: den Planstand veröffentlichen. <button type="button" class="gg-btn sm" data-gbest="teilen" title="Öffnet „Teilen“: Planstand für alle veröffentlichen">Teilen …</button></p>`;
@@ -963,7 +966,7 @@ export const GGBEST = (() => {
       h += kn('data-gbest="weg"', 'trash', 'Entfernen', 'In diesem Entwurf entfernen');
     }
     if (c && (c.dx || c.dy || c.da)) h += kn('data-gbest="zur"', 'undo', 'Zurück', 'An seinen Platz von heute');
-    return h + '</div>' + heuteHtml(k, c, d.weg);
+    return h + '</div>';
   }
   // Entf / Rücktaste on what stands today (gg/gg_rahmen.js): a building taken away, a small thing removed, a tree felled – as the buttons
   function entferne(art, id) {
@@ -985,6 +988,9 @@ export const GGBEST = (() => {
       const a = d.r.hx * d.r.hy;
       if (!best || a < best.a) best = { k: d.key.slice(2), a };
     }
+    // garten-bestand2: under a wide footprint (the fence along the field path is 25 m of it) a tap at a trunk means the tree –
+    // the trees at the fence could not be chosen in the plan
+    if (best && best.a > 6 && baumBei(x, y) != null) return null;
     return best ? best.k : null;
   }
   // ---------------- garten-bestand2: „Hier steht ein Baum“ – a kind armed in the shelf, set with a click in the plan or the Vogelblick ----------------
@@ -1139,6 +1145,14 @@ export const GGBEST = (() => {
       fuer: s => s.art === 'heute',
       html: dingHtml,
       klick: (t, s) => aktion(s && 'h:' + s.id, t),
+    });
+    // („Richtigstellen“ of a building or small thing: right under its „Im Entwurf verändern“, before „Umbauen“)
+    GG.eigenschaften.teil({
+      id: 'heute-richtig',
+      order: 11.2,
+      fuer: s => s.art === 'heute' || s.art === 'bestand',
+      html: heuteHtml,
+      klick: (t, s) => aktion(keyVon(s), t),
     });
     GG.eigenschaften.teil({ id: 'bestand-aendern', order: 11, fuer: s => s.art === 'bestand', html, klick });
     GG.eigenschaften.teil({

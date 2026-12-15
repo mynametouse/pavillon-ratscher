@@ -95,12 +95,50 @@ das halbsekündliche Nachsehen, das es für gefällte Bäume schon gab, dazu fü
 
 ## Noch offen
 
-- **Größe der alten Garage und der Hütte** – siehe Abschnitt unten („Was ich gefunden habe“).
+- **Größe der alten Garage und der Hütte** – untersucht, nicht gebaut; siehe nächster Abschnitt.
 - Was um den Stamm gemalt und gestreut ist (abgetretene Scheibe, Laub am Boden, Grasbüschel), bleibt bei einem Baum, der nicht steht,
-  liegen und fehlt bei einem ergänzten – auch nach dem Neuladen (`garden/heute_frueh.js` kennt nur Plätze; Diff unten, ungetestet).
+  liegen und fehlt bei einem ergänzten – auch nach dem Neuladen (`garden/heute_frueh.js` kennt nur Plätze; Diff 2 unten, ungetestet).
 - Ein ergänzter Baum lässt sich nicht in eine andere Art umwandeln (entfernen und neu setzen).
 - Im Regal „Bestand“ fehlt, was nicht steht (so gewollt); ein Hinweis dort auf „Richtigstellen“ wäre ein Satz im Kopf des Regals
-  (`gg/gg_bibliothek.js`, nicht meine Datei).
+  (`gg/gg_bibliothek.js`, nicht meine Datei – Vorschlag 4 unten).
+- Setzen eines Baums zu Fuß gibt es nicht (wer zu Fuß eine Art wählt, landet im Plan).
+- Die alte Draufsicht (außerhalb des Gartenmodus) zeigt für ein Gebäude, das nicht steht, keinen Umriss und lässt es nicht greifen;
+  ihre Meldung „n Bäume im Weg“ zählt Bäume, die nicht stehen, noch mit (Diff 3 unten).
+
+## Größe von Garage und Hütte – was ich gefunden habe
+
+Auftrag: prüfen, ob sich die Gruppe eines Gebäudes im Grundriss skalieren lässt (mit Türen, Kollision, Innenraum, Platte), ohne dass
+man es sieht; wenn nicht, nichts vortäuschen. **Ergebnis: nein – nicht ohne sichtbaren Schaden. Ich habe nichts gebaut.**
+
+1. **Die alte Blechgarage (laut Fotos etwa 2,5 × 2,8 m, im Modell 4 × 4 m)** ist kein Gebäude von heute im Sinn des Arbeitsplatzes:
+   `garden/garage.js` baut sie für Bauphase 0 als festen, beim Laden zusammengefassten Block direkt in Grundstückskoordinaten auf der
+   Platte (Zeilen 26–31: `OP` – Öffnung x 0,75…3,25 = 2,5 m, `LEAF` – zwei Schiebeflügel je 1,3 m, `RAIL` – Laufschiene −0,64…4,64;
+   danach rund 600 Zeilen mit festen Zahlen 0…4 für Wände, Regale, Werkbank, Mäher, Schubkarre). Sie hat keine Gruppe (`BUILD`-Eintrag
+   `garage` ist die Garage am Südende ab Phase 1), ist im fertigen Garten, in dem „Garten gestalten“ arbeitet, gar nicht zu sehen, und
+   ihr Spielteil (`garden/garage_play.js`: Türen, Mäher, Kanister, `GARAGE.home`) rechnet mit denselben festen Maßen. In 2,5 × 2,8 m
+   passt die 2,5 m breite Öffnung nicht mehr in die Wand, die Einrichtung nicht in den Raum – das ist ein Umbau des Modells (Maße als
+   Parameter, Öffnung und Einrichtung neu verteilt), keine Skalierung.
+   **Dazu eine Frage an Falko, die nur er beantworten kann:** der Pavillon steht „4 × 4 m auf der Garagenplatte“
+   (`pavilion/house_base.js`, Zeile 2). Ist die echte Platte 4 × 4 m und die Garage darauf kleiner – oder ist auch die Platte nur etwa
+   2,5 × 2,8 m? Im zweiten Fall betrifft das den Entwurf des Pavillons, nicht nur das Bild der Garage.
+2. **Die gelbe Hütte (`holzhaus`, laut Fotos etwa 2,8 × 2,3 m, im Modell 3,0 × 3,6 m)** ist ein Gebäude mit Gruppe. Im Grundriss
+   skaliert (× 0,93 und × 0,64) würde: das Fensterband West (3 m, drei Felder) auf 1,9 m gestaucht samt Rahmen und Sprossen, das
+   Schindeldach und die Bretter in einer Richtung zusammengedrückt, die Dachluke oval; die Möbel des Ateliers (eigene Modelle, nicht
+   in der Gruppe) blieben groß und stünden durch die Wand; Türflügel (eigene Gruppe, Scharnier und Breite getrennt gerechnet),
+   Kollisionskästen und Böden müssten einzeln nachgezogen werden. Das sieht man.
+   Der ehrliche Weg ist kurz, liegt aber nicht in meinen Dateien: die Hülle wird in `garden/holzhaus.js` schon aus `BLD.holzhaus.L`
+   und `.W` gebaut (Pfosten, Boden, Wände, Sparren, Dach folgen `hx`, `hy`). Fest sind: Fensterband West (y −1,5…1,5), Tür Nord
+   (x −1,3…−0,45), Fenster Süd, Dachluke – und die Einrichtung in `garden/atelier.js` („the shell keeps its size, the atelier inside
+   is laid out for it“, Kommentar in `holzhaus.js`). Nötig wäre:
+   - Maße im Grundstücksplan, z. B. `site.heute.ding['bau:holzhaus'] = { L: 2.8, W: 2.3 }` (der Behälter ist da; `GBBESTREIN.dingLies`
+     prüft und begrenzt sie),
+   - früh gelesen, bevor die Gartengebäude gebaut werden (wie `garden/heute_frueh.js` für die Bäume): `S0.bld.holzhaus.L/W` setzen,
+   - in `holzhaus.js` die Öffnungen als Anteil der Wand statt als feste Meter, in `atelier.js` eine Einrichtung für 6,4 m² (nicht
+     alles passt: Töpferscheibe, Staffelei, Schaukelstuhl, Klappsofa),
+   - gilt nach dem Neuladen (die Hülle ist beim Laden zusammengefasst) – die Eigenschaften müssten das sagen („gilt nach dem
+     Neuladen“, Knopf „Jetzt neu laden“), „Als Heute übernehmen“ passt dafür nicht.
+   Für Bungalow, Waschhaus, Gewächshaus und Carport gilt dasselbe Muster (`BLD.<key>.L/W` aus `site.json`), jeweils mit eigenen festen
+   Öffnungen.
 
 ## Tests
 
@@ -110,7 +148,74 @@ das halbsekündliche Nachsehen, das es für gefällte Bäume schon gab, dazu fü
 
 ## Für den Lead
 
-Nichts muss angewandt werden, damit es läuft. Wünschenswert (klein, getrennt):
+Nichts muss angewandt werden, damit es läuft. Der Reihe nach, klein und getrennt:
 
-1. `viz3/src/modules.txt`: die Zeile `gbau/gb_bestand_rein.js` steht direkt über `gbau/gb_bestand.js` (nicht in einem eigenen Block
-   dahinter), weil `gb_bestand.js` sie importiert.
+1. `viz3/src/modules.txt` (ist im Zweig): die Zeile `gbau/gb_bestand_rein.js` steht direkt über `gbau/gb_bestand.js` (nicht in einem
+   eigenen Block dahinter), weil `gb_bestand.js` sie importiert.
+
+2. **Scheibe und Laub am Boden nach dem Neuladen** (wünschenswert, **ungetestet**): die gemalte Scheibe und das Laub unter einem Baum,
+   der nicht steht, weglassen, unter einem ergänzten malen, die Größe mitnehmen. Die Grasbüschel (`garden/grass.js`) bleiben bei
+   `orte()` – dort zieht jeder Baum sechs Zahlen aus der gemeinsamen Zufallsfolge der Szene; eine andere Zahl von Bäumen würde alles
+   verschieben, was danach gebaut wird.
+   - `viz3/src/modules.txt`: die Zeile `gbau/gb_bestand_rein.js` über `garden/heute_frueh.js` schieben (das Modul importiert nichts).
+   - `viz3/src/garden/heute_frueh.js`:
+
+   ```diff
+    import { SAVE } from '../core/save.js';
+    import { STREAM } from './stream_geo.js';
+   +import { GBBESTREIN } from '../gbau/gb_bestand_rein.js';
+    …
+   -  const START = lese(st && st.v === 1 && st.heute && typeof st.heute === 'object' ? st.heute.baum : null);
+   +  const ROH = st && st.v === 1 && st.heute && typeof st.heute === 'object' ? st.heute.baum : null,
+   +    START = lese(ROH),
+   +    // garten-bestand2: sizes, trees that do not stand, trees added (gbau/gb_bestand_rein.js: the format)
+   +    Z = GBBESTREIN.baumLies(ROH, ORIG);
+    …
+   +  // garten-bestand2: what is painted under the trees (garden/env.js: the worn disc, the litter) – without the trees that do not
+   +  // stand, with those added, each as large as it was put right. The tufts (garden/grass.js) stay with orte(): every tree draws
+   +  // random numbers there, and another number of trees would move everything built after them.
+   +  const gemalt = () =>
+   +    orte()
+   +      .map((t, i) => {
+   +        const g = Z.G.get(i);
+   +        if (Z.F.has(i)) return null;
+   +        if (!g) return t;
+   +        const q = t.slice();
+   +        if (g[1]) q[2] = g[1];
+   +        if (g[0]) q[3] = g[0];
+   +        return q;
+   +      })
+   +      .filter(Boolean)
+   +      .concat([...Z.N.values()].map(t => [t.x, t.y, t.r, t.h, t.art]));
+   -  return { ORIG, START, lese, liste, orte };
+   +  return { ORIG, START, lese, liste, orte, gemalt };
+   ```
+
+   - `viz3/src/garden/env.js`, zweimal (die Scheibe bei „a tree put right has its worn disc“, das Laub bei „under a tree put right“):
+
+   ```diff
+   -  for (const q of HEUTEFIX.orte()) {
+   +  for (const q of HEUTEFIX.gemalt()) {
+   …
+   -  for (const t of HEUTEFIX.orte()) {
+   +  for (const t of HEUTEFIX.gemalt()) {
+   ```
+
+3. `viz3/src/world/siteplan.js` (alte Draufsicht, Meldung „n Bäume im Weg“): Bäume, die nicht stehen oder im Entwurf gefällt sind,
+   nicht mitzählen:
+
+   ```diff
+   -    const trees = S0.trees.filter(t => R.some(r => inRect(r, t[0], t[1], 0.3))).length;
+   +    // garten-bestand2: not the trees that do not stand (gbau/gb_bestand.js)
+   +    const trees = S0.trees.filter(
+   +      (t, i) => !(window.GBBEST && GBBEST.baumWeg(i)) && R.some(r => inRect(r, t[0], t[1], 0.3))
+   +    ).length;
+   ```
+
+4. `viz3/src/gg/gg_bibliothek.js`, Kopf des Regals „Bestand“ (Text, Vorschlag für `klar`): am Ende ergänzen
+   „Stimmt etwas nicht mit dem echten Garten – steht woanders, ist größer, gibt es nicht mehr, ein Baum fehlt? Regal
+   „Richtigstellen“.“
+
+5. `docs/CHANGELOG.md`, Zeile für die Version (Vorschlag): „Garten gestalten – Bestand richtigstellen, Teil 2: „Steht nicht (mehr)“
+   für Bäume, Kleines und Gebäude von heute; Höhe und Krone eines Baums; „Hier steht ein Baum“ (Regal „Richtigstellen“ mit sieben
+   Arten und der Liste aller Korrekturen); gilt überall, gespeichert im Grundstücksplan.“
