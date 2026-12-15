@@ -10,6 +10,8 @@ const LOOKS = ['oakA', 'ash', 'oakB', 'aspen'];
 test('the village has days for each of its four broadleaf looks – its own, not the garden’s', () => {
   assert.deepEqual(Object.keys(DORF).sort(), LOOKS.slice().sort());
   for (const k of LOOKS) assert.ok(Number.isFinite(DORF[k].aus) && Number.isFinite(DORF[k].herbst), k);
+  // every look is full by the end of May, also a tree six days behind: the first of June is summer as built
+  for (const k of LOOKS) assert.ok(LAUBREIN.TAGE.AUS1 + DORF[k].aus + 6 < D(6, 1), k);
   // the garden's kinds keep theirs (V21a)
   assert.deepEqual(ARTEN.oakA, { aus: 8, herbst: 8 });
 });
@@ -28,7 +30,10 @@ test('the four season buttons of the garden mode: each shows its season on the v
   // ash green to the end
   const H = Object.fromEntries(LOOKS.map(k => [k, zustand(D(10, 10), DORF[k])]));
   assert.ok(H.oakA.phase === 'herbst' && H.oakA.gelb > 0.6, 'lime and maple are gold');
-  assert.ok(H.aspen.phase === 'herbst' && H.aspen.gelb > 0.25 && H.aspen.gelb < H.oakA.gelb, 'birch and aspen have begun');
+  assert.ok(
+    H.aspen.phase === 'herbst' && H.aspen.gelb > 0.25 && H.aspen.gelb < H.oakA.gelb,
+    'birch and aspen have begun'
+  );
   assert.ok(H.oakB.gelb < 0.15, 'the oaks are still green');
   assert.ok(H.ash.gelb === 0 && H.ash.sichtbar, 'the ash stays green');
   for (const k of LOOKS) assert.ok(H[k].anteil > 0.9, k + ' still has its leaves');
@@ -95,14 +100,20 @@ test('the factor on a tree’s leaves: a green picture takes the season’s colo
   const N = zustand(D(11, 5), DORF.aspen),
     fn = faktor(N, komp);
   assert.ok(N.anteil < 0.6 && fn.f[1] < fh.f[1] && fn.f[2] < fh.f[2], JSON.stringify(fn));
-  // a green picture in October: gold
+  // a green picture in October: the lime's clear yellow – several times the red of the green leaf, red over green
   const O = faktor(zustand(D(10, 12), DORF.oakA), null).f;
-  assert.ok(O[0] > 1.5 && O[2] < 0.6);
+  assert.ok(O[0] > 3.5 && O[0] > 2.4 * O[1] && O[2] < 0.7, String(O));
+  // the garden's own oaks keep V21a's gold
+  assert.deepEqual(zustand(LAUBREIN.TAGE.FALL0 + ARTEN.oakA.herbst, ARTEN.oakA).farbe, [1.95, 1.2, 0.36]);
 });
 
 test('a bare crown from far: a thin veil of twigs, grey-brown whatever the leaf picture’s colour', () => {
   assert.ok(REISIG.anteil > 0.1 && REISIG.anteil < 0.5);
-  assert.ok(REISIG.farbe[0] > REISIG.farbe[1] && REISIG.farbe[1] > REISIG.farbe[2], 'brown: red over green over blue');
+  assert.ok(
+    REISIG.farbe[0] > REISIG.farbe[1] && REISIG.farbe[1] > REISIG.farbe[2],
+    'grey-brown: red over green over blue'
+  );
+  assert.ok(REISIG.farbe[0] - REISIG.farbe[2] < 0.4 * REISIG.farbe[0], 'more grey than brown');
   for (const mittel of [
     [0.08, 0.2, 0.03],
     [0.5, 0.35, 0.05],
@@ -113,4 +124,45 @@ test('a bare crown from far: a thin veil of twigs, grey-brown whatever the leaf 
   }
   // a picture with almost no blue: the factor is limited
   assert.ok(schleier([0.1, 0.1, 0.0001])[2] <= 4);
+});
+
+test('the ground under lawn and meadow: summer as it was, towards the blades’ olive-brown in winter, on the way in October and March', async () => {
+  const { BWPHAENO } = await import('../../src/bewuchs/bw_phaeno.js');
+  const { boden } = LAUBREIN;
+  // from late April to mid-September nothing changes (the first of June, the season button's 21 June, August)
+  for (const [m, d] of [
+    [4, 26],
+    [6, 1],
+    [6, 21],
+    [8, 15],
+    [9, 15],
+  ])
+    assert.equal(boden(D(m, d)).k, 0, m + '/' + d);
+  // December to early March: all the way (the season button's 15 January)
+  for (const [m, d] of [
+    [12, 5],
+    [1, 15],
+    [3, 5],
+  ])
+    assert.equal(boden(D(m, d)).k, 1, m + '/' + d);
+  // 10 October (the button „Herbst“): begun; 15 April („Frühling“): nearly green again
+  assert.ok(boden(D(10, 10)).k > 0.2 && boden(D(10, 10)).k < 0.4);
+  assert.ok(boden(D(4, 15)).k > 0.1 && boden(D(4, 15)).k < 0.35);
+  // no jumps from day to day through the year
+  let v = boden(366).k;
+  for (let d = 1; d <= 366; d++) {
+    const k = boden(d).k;
+    assert.ok(k >= 0 && k <= 1 && Math.abs(k - v) < 0.03, 'day ' + d);
+    v = k;
+  }
+  // the colour of winter grass at brightness 1, from the blades' own colours: olive (green hardly over red), a little paler
+  for (const id of [1, 4]) {
+    const K = BWPHAENO.K[id],
+      B = boden(15, BWPHAENO.colour(K, 15), BWPHAENO.colour(K, 185)),
+      hell = 0.3 * B.ton[0] + 0.59 * B.ton[1] + 0.11 * B.ton[2];
+    assert.ok(B.ton[1] / B.ton[0] < 1.25 && B.ton[2] < B.ton[0], 'olive ' + B.ton);
+    assert.ok(hell >= 1 && hell <= 1.2, 'a little paler ' + hell);
+  }
+  // without the blades' colours: a plain olive
+  assert.equal(boden(15).ton.length, 3);
 });

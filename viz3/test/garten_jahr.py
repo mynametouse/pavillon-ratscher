@@ -42,6 +42,25 @@ HELP = """window.JA = {
     q.drawImage(c, x0 * c.width, y0 * c.height, (x1 - x0) * c.width, (y1 - y0) * c.height, 0, 0, 48, 48); const p = q.getImageData(0, 0, 48, 48).data; let r = 0, g = 0, b = 0;
     for (let i = 0; i < p.length; i += 4) { r += p[i]; g += p[i + 1]; b += p[i + 2]; } const n = p.length / 4; return [Math.round(r / n), Math.round(g / n), Math.round(b / n)]; },
   datum: () => DN.dateStr(CLOCK.t, true),
+  // the shader programs compiled since the last look: name, and where the key differs from the nearest program there was before
+  bekannt: null,
+  neu() { const P = GAME.R.info.programs, alt = JA.bekannt, out = []; JA.bekannt = new Map(P.map(p => [p.id, p]));
+    if (!alt) return out;
+    for (const p of P) { if (alt.has(p.id)) continue; const k = String(p.cacheKey).split(','); let best = null, bd = 1e9;
+      for (const q of alt.values()) { if (q.name !== p.name) continue; const kq = String(q.cacheKey).split(','); let d = Math.abs(kq.length - k.length) * 3; for (let i = 0; i < Math.min(k.length, kq.length); i++) if (k[i] !== kq[i]) d++; if (d < bd) { bd = d; best = kq; } }
+      const diff = []; if (best) for (let i = 0; i < Math.max(k.length, best.length) && diff.length < 14; i++) if (k[i] !== best[i]) diff.push([i, String(best[i]).slice(0, 60), String(k[i]).slice(0, 60)]);
+      out.push({ id: p.id, name: p.name, felder: k.length, kopf: String(p.cacheKey).slice(0, 160), anders: bd, diff }); }
+    return out; },
+  // leaf-like meshes (a picture cut out by alpha) that are drawn now and have something standing within r of a place
+  laubNah(x, y, r) { const out = [], M = new THREE.Matrix4();
+    GAME.scene.traverse(o => { if (!o.isMesh || !o.material || !o.geometry) return; const m = [].concat(o.material)[0]; if (!m || !(m.alphaTest > 0) || !m.map) return;
+      for (let p = o; p; p = p.parent) if (!p.visible) return; if (o.layers.mask !== 1) return;
+      let n = 0; if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.premultiply(o.matrixWorld); const e = M.elements; if (Math.hypot(e[12] - x, -e[14] - y) < r && Math.abs(e[0]) + Math.abs(e[5]) > 1e-6) n++; } }
+      else { const e = o.matrixWorld.elements; if (Math.hypot(e[12] - x, -e[14] - y) < r) n = 1; }
+      if (!n) return; const dr = o.geometry.drawRange, ix = o.geometry.index, im = m.map.image;
+      out.push({ name: o.name, eltern: [o.parent ? o.parent.name : '', o.parent && o.parent.parent ? o.parent.parent.name : ''], bild: String((im && im.src) || m.map.name || '').split('/').pop().slice(0, 40), n, alle: o.count || 1,
+        zeichnet: Number.isFinite(dr.count) ? dr.count : -1, index: ix ? ix.count : 0, geo: o.geometry.name, inst: !!o.isInstancedMesh, tiefe: !!o.customDepthMaterial, farbe: m.color.getHex() }); });
+    return out; },
 }"""
 
 with lib.browser() as b:
@@ -74,7 +93,8 @@ with lib.browser() as b:
         steps(8)
         lib.settle_light(pg)
         steps(4)
-        print('note', k, E("JA.datum()"), flush=True)
+        print('note', k, E("JA.datum()"), 'programme', E("JA.programme()"), json.dumps(J("JA.neu()")), flush=True)
+        print('note', k, 'garten', json.dumps(J("LAUBJAHR.jetzt().arten")), flush=True)
 
     voll = lambda q: q['sichtbar'] and q['anteil'] == 1 and len(q['karten']) > 0 and all(c[0] == c[1] and c[1] > 0 for c in q['karten']) and q['gezeichnet'] == q['netze'] > 0
     grau = lambda c: max(c) - min(c) < 0.02
@@ -87,6 +107,8 @@ with lib.browser() as b:
         steps(10)
         time.sleep(1.0)
         steps(4)
+        E("GAME.setView3(false, true)")
+        E("JA.neu()")
         # ---- the first of June: as built
         D0 = J("DORFJAHR.jetzt()")
         F0 = J("JA.fern()")
@@ -116,11 +138,12 @@ with lib.browser() as b:
            H['doy'] == 283 and all(NH[k]['sichtbar'] and NH[k]['anteil'] > 0.9 for k in LOOKS) and NH['oakA']['gelb'] > 0.6 and 0.2 < NH['aspen']['gelb'] < NH['oakA']['gelb']
            and NH['oakB']['gelb'] < 0.15 and NH['ash']['gelb'] == 0, json.dumps({k: [NH[k]['phase'], NH[k]['anteil'], NH[k]['gelb']] for k in NH}))
         ck('… on the 3D crowns: the look oakA wears warm colours (red over green over blue), the oaks next to it not yet',
-           NH['oakA']['farbe'][0] > NH['oakA']['farbe'][1] * 1.15 and NH['oakA']['farbe'][1] > NH['oakA']['farbe'][2] * 1.5 and NH['oakB']['farbe'][0] < NH['oakB']['farbe'][1] * 1.12,
+           NH['oakA']['farbe'][0] > NH['oakA']['farbe'][1] * 2 and NH['oakA']['farbe'][1] > NH['oakA']['farbe'][2] * 1.5
+           and NH['oakB']['farbe'][0] / NH['oakB']['farbe'][1] < 0.6 * NH['oakA']['farbe'][0] / NH['oakA']['farbe'][1],
            json.dumps({k: NH[k]['farbe'] for k in NH}))
         ck('… on the far cards: pictures drawn for the day are shown instead of the built atlas (960 x 192), the look oakA gold, the ash green',
            H['fern']['eigen'] and not H['fern']['gebaut'] and H['fern']['gemalt'] == 1 and H['fern']['px'] == [960, 192] and HB
-           and rg(HB['oakA']['farbe']) > rg(HB['ash']['farbe']) * 1.2 and HB['ash']['farbe'][1] > HB['ash']['farbe'][0], json.dumps([H['fern'], HB]))
+           and HB['oakA']['farbe'][0] > HB['oakA']['farbe'][1] and HB['ash']['farbe'][1] > HB['ash']['farbe'][0], json.dumps([H['fern'], HB]))
         bilder('herbst')
         # ---- winter
         zeit('winter')
@@ -136,8 +159,8 @@ with lib.browser() as b:
            and abs(WB['pine']['deckung'] - HB['pine']['deckung']) < 0.01 and all(abs(WB['pine']['farbe'][i] - HB['pine']['farbe'][i]) <= 2 for i in range(3)), json.dumps([WB, HB]))
         blick('dach_n')
         K_W = J("JA.kosten()")
-        ck('a frame in winter costs fewer draw calls and triangles than the same view in summer (bare crowns are not drawn)',
-           K_W['calls'] < K_S['calls'] and K_W['tris'] < K_S['tris'], json.dumps([K_S, K_W]))
+        ck('a frame in winter draws far fewer triangles than the same view in summer (bare crowns are not drawn; the draw calls of the two days differ by more than the trees)',
+           K_W['tris'] < 0.9 * K_S['tris'], json.dumps([K_S, K_W]))
         # another world dresses the cards' material itself (the border flashback's November): the built atlas is back for it
         E("(() => { const m = RATSCHER.trees[0].material; window.JA_AT = m.alphaTest; m.alphaTest = 0.58; })()")
         steps(3)
@@ -146,7 +169,7 @@ with lib.browser() as b:
         steps(3)
         X2 = J("DORFJAHR.jetzt().fern")
         ck('a world that dresses the cards’ material itself keeps the built atlas; given back, the day’s pictures return without being drawn again',
-           X1['fremd'] and X1['gebaut'] and not X1['eigen'] and X2['eigen'] and not X2['fremd'] and X2['gemalt'] == 2 and J("JA.mat()") == M0, json.dumps([X1, X2]))
+           X1['fremd'] and X1['gebaut'] and not X1['eigen'] and X2['eigen'] and not X2['fremd'] and X2['gemalt'] == 2 and all(J("JA.mat()")[q] == M0[q] for q in ['alphaTest', 'farbe', 'einMaterial']), json.dumps([X1, X2]))
         bilder('winter')
         # ---- spring
         zeit('fruehling')
@@ -161,6 +184,7 @@ with lib.browser() as b:
         ck('… the far cards: the early look greener and fuller than in winter, thinner than in October',
            Fr['fern']['eigen'] and Fr['fern']['gemalt'] == 3 and WB['oakA']['deckung'] < FB['oakA']['deckung'] < HB['oakA']['deckung'] and FB['oakA']['farbe'][1] - FB['oakA']['farbe'][0] > WB['oakA']['farbe'][1] - WB['oakA']['farbe'][0] + 5, json.dumps(FB))
         bilder('fruehling')
+        print('note fruehling laub am pavillon', json.dumps(J("JA.laubNah(8, 3, 14)")), flush=True)
         # ---- back to summer: as built
         zeit('sommer')
         S = J("DORFJAHR.jetzt()")

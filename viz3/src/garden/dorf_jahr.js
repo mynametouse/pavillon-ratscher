@@ -16,7 +16,7 @@
 //       are drawn again for the day, as world/ratscher.js drew them at load (the kit's own trees, the same two materials in the
 //       same light: no new shader program), into an atlas of this module's own with the same columns: bark as it is, then the
 //       day's share of the leaves in the day's colour. A bare crown is bark and boughs under a thin grey-brown veil of twigs (a
-//       third of the leaf cards in the colour of twigs – what a bare crown is from 200 m). The cards' material shows this atlas
+//       fifth of the leaf cards in the colour of twigs – what a bare crown is from 200 m). The cards' material shows this atlas
 //       instead of its own while the village is not in summer; in summer the built atlas is back, untouched.
 //       The material is the village's, and others draw their far trees with it (Suhl, the border zone, the future world): they
 //       follow the same date. A world that dresses it itself (the border flashback's November: its colour and alpha test) keeps the

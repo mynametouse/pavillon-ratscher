@@ -26,6 +26,10 @@
 //   LAUBREIN.REISIG                a bare crown seen from far: { anteil: the share of the leaf cards drawn as a veil of twigs,
 //                                  farbe: [r, g, b] its grey-brown (linear) }
 //   LAUBREIN.schleier(mittel)      the factor that turns a leaf picture of mean colour `mittel` (linear) into that veil
+//   LAUBREIN.boden(doy, winter, sommer)  the ground under lawn and meadow (garden/boden_jahr.js) → { k: how far the ground has
+//                                  left its summer green on that day, 0 (late April to mid-September) … 1 (December to early
+//                                  March), ton: [r, g, b] the colour of winter grass at brightness 1 (linear) – from the blades'
+//                                  colours in winter and in summer (sRGB 0…1, bewuchs/bw_phaeno.js) }
 export const LAUBREIN = (() => {
   // days of the year: leaves appear, are full; colour begins, the fall begins, bare
   const AUS0 = 103,
@@ -45,13 +49,16 @@ export const LAUBREIN = (() => {
   };
   // garten-jahr: the village's looks – lime, maple and chestnut turn first and stand bare first; ash, alder and willow come late and
   // drop their leaves almost green; oak and beech are the last in both; birch, aspen and the fruit trees are the first green of April
+  // (every look is full by the end of May, also a tree a week behind – the first of June is summer as built.) gold, braun: a look's own
+  // autumn colours as factors on its green picture. A yellow leaf throws back several times the red of a green one: the lime's clear
+  // yellow needs far more than the garden's oaks get (GOLD above), the oak's and the beech's copper a little less
   const DORF = {
-    oakA: { aus: -3, herbst: -12 },
-    ash: { aus: 14, herbst: -8, gruen: true },
-    oakB: { aus: 10, herbst: 6 },
+    oakA: { aus: -3, herbst: -12, gold: [5.0, 1.75, 0.5], braun: [3.4, 1.05, 0.45] },
+    ash: { aus: 8, herbst: -8, gruen: true },
+    oakB: { aus: 8, herbst: 6, gold: [3.6, 1.3, 0.4], braun: [3.0, 1.0, 0.4] },
     aspen: { aus: -4, herbst: -4 },
   };
-  const REISIG = { anteil: 0.3, farbe: [0.105, 0.078, 0.06] };
+  const REISIG = { anteil: 0.2, farbe: [0.12, 0.108, 0.1] };
   const lerp = (a, b, t) => a + (b - a) * t,
     mix = (A, B, t) => [lerp(A[0], B[0], t), lerp(A[1], B[1], t), lerp(A[2], B[2], t)],
     clamp01 = v => Math.max(0, Math.min(1, v));
@@ -84,7 +91,9 @@ export const LAUBREIN = (() => {
       farbe = mix(VOLL, MATT, farb);
       gelb = 0;
     } else {
-      farbe = fall > 0 ? mix(GOLD, BRAUN, fall) : mix(VOLL, GOLD, farb);
+      // (garten-jahr: a kind may bring its own autumn colours – the village's looks)
+      const gold = A.gold || GOLD;
+      farbe = fall > 0 ? mix(gold, A.braun || BRAUN, fall) : mix(VOLL, gold, farb);
       gelb = farb;
     }
     // (the last tenth hangs on until the tree is bare)
@@ -120,6 +129,32 @@ export const LAUBREIN = (() => {
   }
   // the light that turns a leaf picture of this mean colour (linear) into the grey-brown veil of a bare crown's twigs
   const schleier = mittel => REISIG.farbe.map((v, i) => Math.max(0.05, Math.min(4, v / Math.max(0.004, mittel[i]))));
+  // garten-jahr: lawn and meadow. The blades (bewuchs) wear the season; the ground under and beyond them is an aerial photo and a
+  // painted map of summer. Where that ground is green it goes towards the blades' winter colour, at its own brightness: not at all
+  // from late April to mid-September (summer as it was), more and more through autumn, all the way from December to early March,
+  // and back through March and April (the ground shader lets it come and go in patches)
+  const BODEN = { herbst: 263, winter: 335, lenz: 69, gruen: 115 };
+  const linS = v => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)),
+    hell = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+  function boden(doy, winter, sommer) {
+    const d = ((Math.round(doy) - 1 + 366) % 366) + 1,
+      k =
+        d >= BODEN.winter || d <= BODEN.lenz
+          ? 1
+          : d < BODEN.gruen
+            ? 1 - (d - BODEN.lenz) / (BODEN.gruen - BODEN.lenz)
+            : d <= BODEN.herbst
+              ? 0
+              : (d - BODEN.herbst) / (BODEN.winter - BODEN.herbst);
+    if (!winter || !sommer) return { k, ton: [1.1, 1.1, 0.6] };
+    const a = winter.map(linS),
+      b = sommer.map(linS),
+      la = Math.max(1e-4, hell(a)),
+      lb = Math.max(1e-4, hell(b)),
+      // winter grass is paler than summer's, never by much
+      h = Math.max(0.85, Math.min(1.2, la / lb));
+    return { k, ton: a.map(v => (v / la) * h) };
+  }
   // a pixel of the yellow twig as a green one: the hue of a yellow or orange leaf (20°–75°) turned to leaf green, a little darker and
   // less saturated; brown bark (dark or dull) stays as it is
   function gruen(r, g, b) {
@@ -150,10 +185,12 @@ export const LAUBREIN = (() => {
     ARTEN,
     DORF,
     REISIG,
+    BODEN,
     zustand,
     eigen,
     faktor,
     schleier,
+    boden,
     gruen,
     doy,
     TAGE: { AUS0, AUS1, HERBST0, FALL0, KAHL },

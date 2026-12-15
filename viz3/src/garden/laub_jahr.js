@@ -8,7 +8,8 @@
 //   the colour       each tree's own colour (the instance colour: its brightness as built) times the season's factors
 //   how many leaves  the meshes get a twin of their leaf cards – the same vertices, an index of its own in a shuffled order – and
 //                    the first share of it is drawn: that thins every crown evenly (leafing out, the fall); bare: none is drawn, in
-//                    view and in the shadows
+//                    view and in the shadows (garten-jahr: the bare crowns' meshes move to the layer no camera draws – not even an
+//                    empty draw call is left of them)
 //   the yellow twig  the tree kit's aspen twig is a yellow autumn twig: in spring and summer the kinds that wear it (the aspen, one of
 //                    the two hedge bushes) are tinted to the green the same twig has in summer (LAUBREIN.gruen, measured once from
 //                    the picture); in October the tint fades and the picture is its own autumn
@@ -48,8 +49,9 @@ export const LAUBJAHR = (() => {
       [0, 1.3, 1],
       [2.4, 1.45, 0.92],
     ];
-  // kind → { art, K, farben: [{ attr, base }] the instance colours as built, geos: the twins of its leaf cards, komp: the yellow
-  //          twig's tint to green | null, mat: the model's own leaf material (the apple model), col, hell, f: the factor now }
+  // kind → { art, K, farben: [{ attr, base }] the instance colours as built, geos: the twins of its leaf cards, netze: its leaf
+  //          meshes, komp: the yellow twig's tint to green | null, mat: the model's own leaf material (the apple model), col, hell,
+  //          f: the factor now }
   const ART = new Map(),
     ZW = new Map(), // leaf cards → their twin
     FARB = new Set(); // instance colours taken (the levels of detail share one)
@@ -232,6 +234,7 @@ export const LAUBJAHR = (() => {
     if (t) {
       im.geometry = t;
       if (!A.geos.includes(t)) A.geos.push(t);
+      if (!A.netze.includes(im)) A.netze.push(im);
     }
     const c = im.instanceColor;
     if (c && !FARB.has(c)) {
@@ -251,6 +254,7 @@ export const LAUBJAHR = (() => {
           K,
           farben: [],
           geos: [],
+          netze: [],
           gelb: !!B,
           roh: B ? B.roh : null,
           komp: B ? B.roh.map((v, i) => THREE.MathUtils.clamp(B.gruen[i] / Math.max(0.004, v), 0.05, 2.6)) : null,
@@ -283,6 +287,7 @@ export const LAUBJAHR = (() => {
         K: null,
         farben: [],
         geos: [],
+        netze: [],
         gelb: false,
         roh: null,
         komp: null,
@@ -332,6 +337,13 @@ export const LAUBJAHR = (() => {
           schatten = true;
         }
       }
+      // garten-jahr: a bare crown's meshes are not drawn at all (the layer of core/assets.js CULL that no camera draws)
+      const lage = Z.sichtbar ? 1 : 1 << ((window.CULL && window.CULL.BIT) || 29);
+      for (const im of A.netze)
+        if (im.layers.mask !== lage) {
+          im.layers.mask = lage;
+          neu = true;
+        }
       // the apple model's own leaves
       if (A.mat) {
         const c = A.mat.color;
