@@ -93,15 +93,15 @@ with lib.browser() as b:
         lib.page_shot(pg, OUT, 'a_regal')
         pa = J("['quellstein', 'wasserlauf', 'teich-rund'].map(id => GGGRIFF.pflockArt({ art: 'bau', id }))")
         ck('the spring stone is staked out as an area (two corners: its size is its class), a brook as a line', pa == ['flaeche', 'linie', 'flaeche'], json.dumps(pa))
-        # ---- a brook of two lines on the lawn
-        P = [(-10, -7), (-6, -6), (-3.5, -3)]
+        # ---- a brook of two lines on the lawn (inside the plot: the adviser has nothing else to say there)
+        P = [(-8, -9), (-4.5, -8), (-2, -5.5)]
         pts = lambda Q: json.dumps([list(q) for q in Q])
-        blick(215, 34, 12, -6.5, -5)
+        blick(215, 34, 12, -5, -7.5)
         p0 = E("GAME.R.info.programs.length")
         lauf = J(f"W2.stecke('wasserlauf', {pts(P)}, {{}})")
         steps(6)
         E("GG.waehle(null)")
-        blick(215, 34, 12, -6.5, -5)
+        blick(215, 34, 12, -5, -7.5)
         k0 = J("W2.kosten()")
         tip = berater()
         fehlt = [w for w in tip if w[2] == 'bachlauf']
@@ -115,7 +115,7 @@ with lib.browser() as b:
         E("GG.waehle(null)")
         blick(235, 30, 5.2, P[0][0] + 0.6, P[0][1] + 0.1, 0.2)
         lib.page_shot(pg, OUT, 'b_quelle_am_bach')
-        blick(215, 34, 12, -6.5, -5)
+        blick(215, 34, 12, -5, -7.5)
         k1 = J("W2.kosten()")
         lib.page_shot(pg, OUT, 'c_bach_mit_quelle')
         D, L0 = J(f"W2.ding({q})"), J(f"W2.ding({lauf[0]})")
@@ -130,7 +130,7 @@ with lib.browser() as b:
            json.dumps([T.get('w_nass'), T.get('w_bach'), bp, D['first']]))
         p1 = E("GAME.R.info.programs.length")
         ck('no new shader program; every part is drawn', p1 == p0 and all(t['prog'] is not None for t in D['teile']), json.dumps([p0, p1, [[t['m'], t['prog']] for t in D['teile']]]))
-        ck('what it costs: five draw calls of its own, under 5000 triangles', D['meshes'] <= 5 and D['tris'] < 5000 and k1['calls'] - k0['calls'] <= 12,
+        ck('what it costs: seven draw calls of its own (one per material), under 5000 triangles', D['meshes'] <= 7 and D['tris'] < 5000 and k1['calls'] - k0['calls'] <= 16,
            json.dumps({'meshes': D['meshes'], 'tris': D['tris'], 'vorher': k0, 'nachher': k1}))
         tip = berater()
         lt = [w for w in tip if w[2] == 'bachlauf']
@@ -174,10 +174,10 @@ with lib.browser() as b:
         E("GAME.shot()")
         lib.page_shot(pg, OUT, 'e_zu_fuss')
         # ---- alone on the lawn, in its smallest size
-        allein = E("GBAU.add('quellstein', -14, 2, { o: { w: 1, d: 1 } })")
+        allein = E("GBAU.add('quellstein', -6, -12, { o: { w: 1, d: 1 } })")
         steps(6)
         E("GG.waehle(null)")
-        blick(240, 28, 4.2, -14, 2, 0.15)
+        blick(240, 28, 4.2, -6, -12, 0.15)
         lib.page_shot(pg, OUT, 'f_allein')
         A = J(f"W2.ding({allein})")
         at = [w for w in berater() if w[0] == allein]
