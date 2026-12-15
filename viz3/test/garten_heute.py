@@ -102,6 +102,12 @@ with lib.browser() as b:
         ck('the shelf „Bestand“ lists the small things of today in a group of their own',
            'Kleines von heute' in gr and 'Tisch mit Stühlen und Schirm' in karten and 'Weiße Bank' in karten and 'Plattenterrasse am Bach' in karten, json.dumps([gr, karten[:30]], ensure_ascii=False))
         i = karten.index('Tisch mit Stühlen und Schirm') if 'Tisch mit Stühlen und Schirm' in karten else 0
+        # garten-klar (16.12.2026): „Bestand“ is a long shelf – its groups after the buildings are one line each (the heading with the
+        # number of its cards) until the heading is clicked; a real click opens „Kleines von heute“
+        zu = E("(h => !!h && h.classList.contains('zu') && +h.dataset.n >= 3)(document.querySelector('#ggbib h5[data-gruppe=\"Kleines von heute\"]'))")
+        click('#ggbib h5[data-gruppe="Kleines von heute"]')
+        raf(2)
+        ck('garten-klar: the group „Kleines von heute“ is folded until its heading is clicked', zu and E("!document.querySelector('#ggbib h5[data-gruppe=\"Kleines von heute\"]').classList.contains('zu')"))
         click(f'#ggbib .gg-card >> nth={i}')
         steps(6)
         landen()

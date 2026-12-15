@@ -107,16 +107,19 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
       if (!I.fest)
         h += `<div class="gb-row"><label>Pflanzjahr</label><div class="gb-chips"><button type="button" data-pf="y-" aria-label="ein Jahr früher">−</button><span class="gb-az"><b>${it.jahr}</b></span><button type="button" data-pf="y+" aria-label="ein Jahr später">+</button></div></div>`;
       if (wo) h += `<p class="gb-pos">${esc(wo.charAt(0).toUpperCase() + wo.slice(1))}</p>`;
-      h += I.hinweise.length
-        ? '<ul class="gb-warns">' +
-          I.hinweise
-            .map(
-              w =>
-                `<li class="lv-${w.level === 'warn' ? 'warn' : 'hint'}"><details><summary><b>${w.level === 'warn' ? 'Warnung' : 'Hinweis'}</b>${esc(w.text)}</summary>${w.reason ? `<small>${esc(w.reason)}</small>` : ''}</details></li>`
-            )
-            .join('') +
-          '</ul>'
-        : `<p class="gg-note ok">${ic('check', 14)}<span>Der Berater hat an diesem Platz nichts einzuwenden.</span></p>`;
+      // garten-klar: warnings stand as they did; several hints (stake, vole basket, trunk guard …) are one line until it is clicked –
+      // they filled half the panel under every tree
+      const rat = w =>
+          `<li class="lv-${w.level === 'warn' ? 'warn' : 'hint'}"><details><summary><b>${w.level === 'warn' ? 'Warnung' : 'Hinweis'}</b>${esc(w.text)}</summary>${w.reason ? `<small>${esc(w.reason)}</small>` : ''}</details></li>`,
+        warn = I.hinweise.filter(w => w.level === 'warn'),
+        hint = I.hinweise.filter(w => w.level !== 'warn');
+      if (!I.hinweise.length)
+        h += `<p class="gg-note ok">${ic('check', 14)}<span>Der Berater hat an diesem Platz nichts einzuwenden.</span></p>`;
+      else if (hint.length < 2) h += '<ul class="gb-warns">' + I.hinweise.map(rat).join('') + '</ul>';
+      else
+        h +=
+          (warn.length ? '<ul class="gb-warns">' + warn.map(rat).join('') + '</ul>' : '') +
+          `<details class="gg-mehr gg-falt gg-rat" data-falt="eig:rat"${GG.falt.offen('eig:rat') ? ' open' : ''}><summary><span class="gg-falt-n">${hint.length} Hinweise zum Pflanzen</span></summary><ul class="gb-warns">${hint.map(rat).join('')}</ul></details>`;
       if (I.tipps && I.tipps.length)
         h += `<details class="gg-mehr gg-tipps gg-falt" data-falt="eig:tipps"${GG.falt.offen('eig:tipps') ? ' open' : ''}><summary><span class="gg-falt-n">Was diese Pflanze braucht</span></summary><ul>${I.tipps.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`;
       return h;
@@ -229,7 +232,7 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
         // garten-klar: a section that asks for it is one line until it is clicked (its content stays in the page)
         const f = t.falt ? faltKopf(t, s) : null;
         h += f
-          ? `<section class="gg-teil" data-teil="${esc(t.id)}"><details class="gg-falt" data-falt="eig:${esc(t.id)}"${f.fest ? ' data-fest open' : GG.falt.offen('eig:' + t.id, t.falt.offen) ? ' open' : ''}><summary><span class="gg-falt-n">${esc(f.name)}</span>${f.wert ? `<span class="gg-falt-w">${esc(f.wert)}</span>` : ''}</summary>${th}</details></section>`
+          ? `<section class="gg-teil" data-teil="${esc(t.id)}"><details class="gg-falt" data-falt="eig:${esc(t.id)}"${f.fest ? ' data-fest open' : GG.falt.offen('eig:' + t.id, t.falt.offen) ? ' open' : ''}><summary><span class="gg-falt-n">${esc(f.name)}</span>${f.wert ? ` <span class="gg-falt-w">${esc(f.wert)}</span>` : ''}</summary>${th}</details></section>`
           : `<section class="gg-teil" data-teil="${esc(t.id)}">${th}</section>`;
       }
     el.hidden = !GG.on || !h;
@@ -245,6 +248,12 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
         b = t.closest('button');
       if (b && b.dataset.eig === 'zu') return void GG.waehle(null);
       if (b && b.dataset.eigv) return void GG.ansicht(b.dataset.eigv);
+      // garten-klar: a click on a fold-out's line is remembered at once (the browser opens it after this handler and tells so in a
+      // `toggle` event a moment later – a panel drawn anew in between would lose the change)
+      const su = t.closest('summary'),
+        fd = su && su.parentElement;
+      if (fd && fd.dataset && fd.dataset.falt && !('fest' in fd.dataset) && !e.defaultPrevented)
+        return void GG.falt.setze(fd.dataset.falt, !fd.open);
       const T = teilOf(t);
       if (T) tu(T.klick, t, GG.sel, e);
     });

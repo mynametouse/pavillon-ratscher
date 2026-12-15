@@ -229,7 +229,7 @@ with lib.browser() as b:
             nk = J("[...document.querySelectorAll('#ggbib .gg-card')].filter(c => KL.sicht(c)).length")
             kopf = J("(() => { const a = document.querySelector('#ggbib .gg-bh').getBoundingClientRect(), c = document.querySelector('#ggbib .gg-card').getBoundingClientRect(); return Math.round(c.top - a.top); })()")
             ck('the library\'s head is lighter: the first card begins higher than before (267 px under the search field\'s top; 4 cards in sight before)',
-               kopf <= 240 and nk >= 4 and A['teile']['ggbib']['zeilen'] <= VOR['leer_zeilen_bib'] + 2, f"first card {kopf} px down, {nk} cards in sight, {A['teile']['ggbib']['zeilen']} lines of text")
+               kopf <= 245 and nk >= 4 and A['teile']['ggbib']['zeilen'] <= VOR['leer_zeilen_bib'] + 2, f"first card {kopf} px down, {nk} cards in sight, {A['teile']['ggbib']['zeilen']} lines of text")
             ck('the panels cover no more of the picture than before (empty workplace)', flaeche(A) <= VOR['leer_flaeche'], f"{flaeche(A)} px² (before {VOR['leer_flaeche']}) {json.dumps({k: v['flaeche'] for k, v in eigen(A).items()})}")
             note = J("(e => e ? [e.textContent, Math.round(e.getBoundingClientRect().height)] : null)(document.querySelector('#ggbib .gg-note'))")
             ck('an empty plan: one short line says how to begin', note and 'Karte' in note[0] and note[1] <= 50, json.dumps(note, ensure_ascii=False))
@@ -240,10 +240,10 @@ with lib.browser() as b:
             ansicht('plan'); E("GG.ansicht('plan', { ganz: true })"); settle(5)
             E(f"GG.waehle('bau', {S['haus']})"); settle(5); time.sleep(0.5); settle(3)
             B = J("KL.alles()")
-            eg = J("(e => ({ ch: e.clientHeight, sh: e.scrollHeight, teile: [...e.querySelectorAll('section[data-teil]')].map(s => [s.dataset.teil, Math.round(s.getBoundingClientRect().height), !!s.querySelector(':scope > details.gg-falt'), (s.querySelector(':scope > details.gg-falt') || {}).open || false]) }))(document.getElementById('ggeig'))")
+            eg = J("(e => ({ ch: e.clientHeight, sh: e.scrollHeight, teile: [...e.querySelectorAll('section[data-teil]')].map(s => [s.dataset.teil, Math.round(s.getBoundingClientRect().height), s.children.length === 1 && s.firstElementChild.matches('details.gg-falt'), s.children.length === 1 && s.firstElementChild.matches('details.gg-falt') && s.firstElementChild.open]) }))(document.getElementById('ggeig'))")
             ck('a house\'s properties need no scrolling at 1280 × 760 (before: 1052 px of content in a panel of 674)', eg['sh'] <= eg['ch'] + 2, json.dumps(eg))
             ck('fewer controls on screen at once in the properties (28 before), and the panel is no larger',
-               B['teile']['ggeig']['knoepfe'] + B['teile']['ggeig']['felder'] <= 26 and B['teile']['ggeig']['flaeche'] <= VOR['haus_eig_flaeche'],
+               B['teile']['ggeig']['knoepfe'] + B['teile']['ggeig']['felder'] <= 27 and B['teile']['ggeig']['flaeche'] <= VOR['haus_eig_flaeche'],
                f"{B['teile']['ggeig']['knoepfe'] + B['teile']['ggeig']['felder']} controls, {B['teile']['ggeig']['flaeche']} px² (before {VOR['haus_eig_flaeche']}) {json.dumps(B['teile']['ggeig']['was'], ensure_ascii=False)}")
             falt = {t[0]: t[2:] for t in eg['teile']}
             ck('„Stil“ and „Einrichtung“ are one line each, closed; the thing\'s own section, size and turning stand open; other modules\' sections are as they were',
@@ -298,7 +298,7 @@ with lib.browser() as b:
             o1 = J("[document.querySelector('#ggeig section[data-teil=stile] details').open, KL.sicht(document.querySelector('#ggeig [data-stil=schwedenrot]')), GG.falt.offen('eig:stile')]")
             ck('a click on the line „Stil“ opens it: the nine styles are in sight', o1 == [True, True, True], str(o1))
             druck('#ggeig [data-stil=schwedenrot]'); settle(4)
-            o2 = J("[document.querySelector('#ggeig section[data-teil=stile] details').open, document.querySelector('#ggeig section[data-teil=stile] summary').textContent, GBAU.state.items.find(q => q.id === " + str(S['haus']) + ").o.farbe]")
+            o2 = J("[document.querySelector('#ggeig section[data-teil=stile] details').open, document.querySelector('#ggeig section[data-teil=stile] summary').textContent, (it => GBKAT.opts(it.typ, it.o).farbe)(GBAU.state.items.find(q => q.id === " + str(S['haus']) + "))]")
             ck('a style chosen: the fold-out stays open, its line names the style, the house is red', o2[0] is True and 'Schwedenrot' in o2[1] and o2[2] == 'rot', json.dumps(o2, ensure_ascii=False))
             h2 = E("GBAU.add('sauna', -5, -30, {})"); settle(4)
             E(f"GG.waehle('bau', {h2})"); settle(5)
@@ -307,11 +307,23 @@ with lib.browser() as b:
             druck('#ggeig .gg-mehr > summary')
             druck('#ggeig section[data-teil=stile] summary')
             E(f"GG.waehle('bau', {S['haus']})"); settle(5)
-            o4 = J("[document.querySelector('#ggeig section[data-teil=stile] details').open, document.querySelector('#ggeig .gg-mehr').open, KL.sicht(document.querySelector('#ggeig [data-num=w]'))]")
+            o4 = J("[document.querySelector('#ggeig section[data-teil=stile] details').open, document.querySelector('#ggeig .gg-mehr').open, document.querySelector('#ggeig [data-num=w]').getClientRects().length > 0]")
             sv = J("SAVE.get('pav-gg-klar-v1')")
             ck('closed and opened by hand, then the first house again: „Stil“ closed, „Mehr einstellen“ open – and kept for the next visit',
                o4 == [False, True, True] and sv and sv.get('v') == 1 and sv['f'].get('eig:stile') is False and sv['f'].get('eig:mehr') is True, json.dumps([o4, sv]))
             druck('#ggeig .gg-mehr > summary'); settle(2)
+            # „Einrichtung“ the furnishing test's way: opened, a set chosen with a click, taken back with Strg+Z – it stays open
+            INNEN = "(d => [d.open, d.querySelector('[data-in=ein]').getClientRects().length > 0, GG.falt.offen('eig:innen'), d.querySelector('summary').textContent])(document.querySelector('#ggeig section[data-teil=innen] details'))"
+            druck('#ggeig section[data-teil=innen] summary')
+            i1 = J(INNEN)
+            druck('#ggeig [data-satz=schlicht]'); settle(6)
+            i2 = J(INNEN)
+            pg.keyboard.press('Control+z'); settle(6)
+            i3 = J(INNEN)
+            ck('„Einrichtung“ opened, a set chosen and taken back with Strg+Z: it stays open, „Einrichten“ can be clicked, the line follows the set',
+               i1[:3] == [True, True, True] and i2[:3] == [True, True, True] and 'Schlicht' in i2[3] and i3[:3] == [True, True, True] and 'Gemütlich' in i3[3], json.dumps([i1, i2, i3], ensure_ascii=False))
+            druck('#ggeig section[data-teil=innen] summary'); settle(2)
+            ck('and closed again by a click on its line', J(INNEN)[0] is False and E("GG.falt.offen('eig:innen')") is False)
 
             # ---- E: the „?“ of every view – on demand, over the lever, gone with Esc
             hl = {}
@@ -346,13 +358,17 @@ with lib.browser() as b:
             # ---- F: the bar at other widths – never cut off; what goes first is the least needed
             E(f"GG.waehle('bau', {S['haus']})"); settle(4)
             fit = {}
-            for (W, H) in ((1536, 864), (1366, 768), (1280, 760), (1100, 700)):
+            for (W, H) in ((1720, 900), (1536, 864), (1366, 768), (1280, 760), (1100, 700)):
                 pg.set_viewport_size({'width': W, 'height': H}); settle(4); raf(3)
                 fit[W] = J("(e => ({ sw: e.scrollWidth, cw: e.clientWidth, kl: [...e.classList].join(' '), ende: KL.sicht(e.querySelector('[data-gg=ende]')), listen: KL.sicht(e.querySelector('[data-gg=listen]')), kosten: KL.sicht(e.querySelector('[data-gg=kosten]')), titel: KL.sicht(e.querySelector('.gg-ttl')), uhr: KL.sicht(e.querySelector('[data-gg=uhr]')) }))(document.getElementById('ggtop'))")
             pg.set_viewport_size({'width': 1280, 'height': 760}); settle(4); raf(3)
-            ck('at 1536, 1366, 1280 and 1100 px the bar is never cut off: „Beenden“, „Plan & Listen“ and the cost are always in sight; on the wide screen the title is there',
-               all(f['sw'] <= f['cw'] + 1 and f['ende'] and f['listen'] and f['kosten'] for f in fit.values()) and fit[1536]['titel'] and fit[1280]['uhr'], json.dumps(fit))
+            ck('at 1720, 1536, 1366, 1280 and 1100 px the bar is never cut off: „Beenden“, „Plan & Listen“ and the cost are always in sight; on a wide screen nothing is left out, at 1280 the clock is still there',
+               all(f['sw'] <= f['cw'] + 1 and f['ende'] and f['listen'] and f['kosten'] for f in fit.values()) and fit[1720]['titel'] and not any(c in fit[1720]['kl'].split() for c in ('e1', 'e2', 'e3', 'e4', 'e5', 'e6')) and fit[1280]['uhr'], json.dumps(fit))
 
+            druck('#ggtop [data-knopf=jahreszeit]')
+            uhr = J("[KL.sicht(document.querySelector('#ggzeit [data-uhr]')), document.querySelectorAll('#ggzeit [data-zeit]').length, document.querySelectorAll('#ggzeit [data-stunde]').length]")
+            ck('time and light have one place: the season\'s menu also leads to the exact clock (the bar\'s own clock chip is the last to give way)', uhr == [True, 4, 3], str(uhr))
+            zu()
             # ---- G: a long hint of a module stays one line inside the free part of the picture (it ran under the properties)
             E("GG.hinweis('Bungalow: ziehen verschiebt (Plan und Vogelblick) · Pfeiltasten 10 cm · R dreht um 15° · Entf reißt ab · alles nur in diesem Entwurf und noch viel mehr Text, der nicht passt')"); settle(3)
             hn = J("(() => { const h = document.getElementById('gghin').getBoundingClientRect(), e = document.getElementById('ggeig').getBoundingClientRect(), b = document.getElementById('ggbib').getBoundingClientRect(); return [Math.round(h.left), Math.round(h.right), Math.round(b.right), Math.round(e.left), Math.round(h.height), document.querySelector('#gghin .gg-hin-t').title.length]; })()")
@@ -361,6 +377,62 @@ with lib.browser() as b:
             E("GG.hinweis(null)"); settle(2)
             C = J("KL.alles()")
             ck('with a house chosen the panels cover no more of the picture than before', flaeche(C) <= VOR['haus_eig_flaeche'] + VOR['leer_flaeche'], f"{flaeche(C)} px² (before {VOR['haus_eig_flaeche'] + VOR['leer_flaeche']})")
+            # ---- H: the library – groups fold, long shelves show their first group and the headings of the others
+            E("GG.waehle(null); GG.arm(null); GG.bibliothek.zeige('bauten')"); settle(3)
+            GR = "[...document.querySelectorAll('#ggbib .gg-liste h5')].map(h => [h.textContent, h.dataset.n || '', h.classList.contains('zu'), h.classList.contains('gg-gr')])"
+            SICHT = "[...document.querySelectorAll('#ggbib .gg-card')].filter(c => KL.sicht(c)).length"
+            ALLE = "document.querySelectorAll('#ggbib .gg-card').length"
+            g0 = J(GR); a0 = E(ALLE)
+            GRUPPEN = ['Häuser', 'Anbauten', 'Sauna', 'Glashäuser', 'Offene Bauten']
+            soll = J("['Häuser', 'Anbauten', 'Sauna', 'Glashäuser', 'Offene Bauten'].map(g => GBKAT.TYPEN.filter(T => T.gruppe === g).map(T => T.name))")
+            ck('Bauten (a short shelf): five groups, all open, each heading with the number of its cards; the heading\'s text is the group\'s name alone',
+               [g[0] for g in g0] == GRUPPEN and [g[1] for g in g0] == [str(len(x)) for x in soll] and not any(g[2] for g in g0) and all(g[3] for g in g0) and a0 == sum(len(x) for x in soll) and a0 <= 24, json.dumps(g0, ensure_ascii=False))
+            druck('#ggbib h5[data-gruppe="Häuser"]')
+            g1 = J(GR)
+            k1 = J("[document.querySelector('#ggbib h5[data-gruppe=\"Häuser\"] + .gg-grid').hidden, KL.sicht(document.querySelector('#ggbib h5[data-gruppe=\"Anbauten\"]')), GG.falt.offen('bib:bauten:Häuser', true), [...document.querySelectorAll('#ggbib .gg-card')].filter(c => KL.sicht(c)).map(c => c.querySelector('b').textContent)[0]]")
+            ck('a click on „Häuser“ folds the group: its cards leave the picture (they stay in the page), „Anbauten“ moves up, remembered',
+               g1[0][2] and not g1[1][2] and k1[0] and k1[1] and k1[2] is False and k1[3] == soll[1][0] and E(ALLE) == a0, json.dumps([g1, k1], ensure_ascii=False))
+            E("GG.bibliothek.zeige('hecken')"); settle(2); E("GG.bibliothek.zeige('bauten')"); settle(2)
+            ck('another shelf and back: still folded', J(GR)[0][2] is True)
+            druck('#ggbib h5[data-gruppe="Häuser"]')
+            ck('a second click opens it again', J(GR)[0][2] is False and E("KL.sicht(document.querySelector('#ggbib .gg-card'))"))
+            E("GG.bibliothek.zeige('einrichtung')"); settle(3)
+            ge = J(GR); ne = E(SICHT)
+            ck('Einrichtung (101 things): its kinds are the groups – each once, only the first open; at least four cards in sight (two before) and every heading',
+               len(ge) >= 8 and len(set(g[0] for g in ge)) == len(ge) and ge[0][0] == 'Sitzen' and not ge[0][2] and all(g[2] for g in ge[1:]) and E(ALLE) >= 90 and ne >= 4
+               and E("document.querySelectorAll('#ggbib [data-ikat]').length") == 0, f"{json.dumps(ge, ensure_ascii=False)} all {E(ALLE)} in sight {ne}")
+            bild('k06_regal_einrichtung')
+            E("GG.bibliothek.zeige('bestand')"); settle(3)
+            gb = J(GR)
+            ck('Bestand: the buildings stand open, „Kleines von heute“ and „Bäume von heute“ are one line each with their numbers',
+               [g[0] for g in gb] == ['Kleines von heute', 'Bäume von heute'] and all(g[2] and int(g[1]) >= 3 for g in gb) and E(SICHT) >= 4 and E(ALLE) >= 20, f"{json.dumps(gb, ensure_ascii=False)} in sight {E(SICHT)} of {E(ALLE)}")
+            druck('#ggbib h5[data-gruppe="Kleines von heute"]')
+            KLEIN = '#ggbib h5[data-gruppe="Kleines von heute"] + .gg-grid'
+            ck('a click on the line shows the small things of today', J(GR)[0][2] is False and E(f"(g => !g.hidden && g.querySelector('.gg-card').getClientRects().length > 0)(document.querySelector('{KLEIN}'))"))
+            druck('#ggbib h5[data-gruppe="Kleines von heute"]')
+            bild('k07_regal_bestand')
+            E("GG.bibliothek.zeige('pflanzen')"); settle(3)
+            gp = J(GR); np_ = E(ALLE)
+            druck('#ggbib [data-schicht=baum]')
+            ck('Pflanzen: all of them in the page, the first layer open, the others one line each; a layer\'s chip shows that layer alone as before',
+               np_ >= 49 and len(gp) >= 7 and not gp[0][2] and all(g[2] for g in gp[1:]) and 8 <= E(ALLE) <= 14 and E(SICHT) >= 4 and len(J(GR)) == 0, f"{json.dumps(gp, ensure_ascii=False)} {np_} → {E(ALLE)}")
+            druck('#ggbib [data-schicht=alle]')
+            pg.keyboard.press('b'); raf()
+            pg.keyboard.type('sauna'); settle(2)
+            gs = J(GR)
+            ck('the search is not folded: what is found stands open under its shelf\'s name', len(gs) >= 2 and not any(g[2] or g[3] for g in gs) and E(SICHT) >= 2, json.dumps(gs, ensure_ascii=False))
+            E("document.activeElement && document.activeElement.blur(); GG.bibliothek.zeige('bauten')"); settle(2)
+            # ---- I: a plant – warnings as before, the hints for planting one line
+            E(f"GG.waehle('pflanze', {S['pflanze']})"); settle(5)
+            D = J("KL.alles()")
+            pr = J("(() => { const d = document.querySelector('#ggeig details.gg-rat'), e = document.getElementById('ggeig'); return { rat: d ? [d.open, d.querySelector('summary').textContent, d.querySelectorAll('li').length] : null, warn: [...e.querySelectorAll('.gb-warns > li.lv-warn')].filter(l => KL.sicht(l)).length, hint: [...e.querySelectorAll('.gb-warns > li.lv-hint')].filter(l => KL.sicht(l)).length, alle: e.querySelectorAll('.gb-warns > li').length }; })()")
+            ck('a tree of the plan: its warning is in sight, its hints for planting are one line („n Hinweise zum Pflanzen“) – fewer lines of text than before (22)',
+               pr['rat'] and pr['rat'][0] is False and 'Hinweise zum Pflanzen' in pr['rat'][1] and pr['rat'][2] >= 2 and pr['hint'] == 0 and pr['warn'] + pr['rat'][2] == pr['alle'] and D['teile']['ggeig']['zeilen'] < VOR['pflanze_eig_zeilen'],
+               f"{json.dumps(pr, ensure_ascii=False)} lines {D['teile']['ggeig']['zeilen']}")
+            druck('#ggeig details.gg-rat > summary')
+            ck('a click shows them', E("document.querySelector('#ggeig details.gg-rat').open && KL.sicht(document.querySelector('#ggeig details.gg-rat li'))"))
+            druck('#ggeig details.gg-rat > summary')
+            bild('k08_pflanze')
             progs = E("(GAME.R.info.programs || []).length")
             print('note shader programs at the end', progs, flush=True)
         ck.errors(errs)

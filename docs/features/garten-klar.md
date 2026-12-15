@@ -6,8 +6,11 @@ sieht es an, zählt, und zeigt weniger auf einmal – **ohne eine Funktion zu en
 
 ## Stand
 
-- **Stufe 1** (16.12., 0:10): Leiste passt immer, das „?“ je Ansicht, „Stil“ und „Einrichtung“ als eine Zeile, Aufklappen wird gemerkt,
-  die Doppel der Ansichten sind aus den Eigenschaften, Hinweiszeile läuft nicht mehr unter die Eigenschaften.
+- **Stufe 1** (16.12., 0:07, Commit 0506e2b66): Leiste passt immer, das „?“ je Ansicht, „Stil“ und „Einrichtung“ als eine Zeile,
+  Aufklappen wird gemerkt, die Doppel der Ansichten sind aus den Eigenschaften, Hinweiszeile läuft nicht mehr unter die Eigenschaften.
+- **Stufe 2** (16.12., 0:40): Gruppen der Regale klappen (lange Regale zeigen die erste Gruppe und die Überschriften der anderen), die
+  Sorten der Einrichtung sind die Gruppen (ihre Knopfreihe ist weg), mehrere Pflanzhinweise sind eine Zeile, kleine Fenster liegen nicht
+  mehr über den Eigenschaften, die Uhr ist auch im Menü „Jahreszeit“.
 
 ## Bestandsaufnahme (vorher)
 
@@ -62,7 +65,19 @@ Was auffiel:
   nächsten Besuch – auch für „Mehr einstellen“ und „Was diese Pflanze braucht“. Eine Gartenlaube braucht bei 1280 × 760 kein Rollen
   mehr.
 - **Ein Ort je Sache:** „Ansehen“, „Hingehen“, „Im Plan“ stehen nicht mehr in den Eigenschaften – der Hebel tut es (das „?“ sagt es).
-- **Bibliothek:** die Regal-Knöpfe sind niedriger (drei Reihen statt vier), „So geht es“ ist eine kurze Zeile.
+- **Bibliothek:** die Regal-Knöpfe sind niedriger (drei Reihen statt vier), „So geht es“ ist eine kurze Zeile, der Text über dem
+  Regal „Bestand“ zwei Zeilen statt sechs. **Gruppen klappen:** ein Klick auf die Überschrift (mit Pfeil und Zahl der Karten) klappt
+  sie ein oder aus, gemerkt je Regal. In langen Regalen (mehr als 24 Karten: Einrichtung 101, Pflanzen 49, Bestand 43) steht nur die
+  erste Gruppe offen – die Überschriften der anderen sind das Inhaltsverzeichnis. Die Suche zeigt wie bisher alles offen.
+- **Einrichtung:** Sitzen, Tische, Schlafen, Licht … sind jetzt die Gruppen des Regals, jede einmal; die Knopfreihe darüber, die
+  dasselbe noch einmal sagte, ist weg (vorher zwei Karten im Bild, jetzt vier und alle Überschriften).
+- **Pflanze:** Warnungen stehen wie bisher; ab zwei Hinweisen (Pfahl, Wühlmauskorb, Stammschutz …) steht eine Zeile „n Hinweise zum
+  Pflanzen“, ein Klick zeigt sie (gemerkt).
+- **Kleine Fenster** („Plan & Listen“, Hinweise des Beraters, „Projekte“) stehen neben den Eigenschaften, wenn etwas gewählt ist –
+  vorher lagen sie darüber.
+- **Zeit und Licht an einem Ort:** das Menü „Jahreszeit“ führt mit „Uhr stellen …“ auch zur genauen Uhr; die Uhr in der Leiste bleibt,
+  solange Platz ist.
+- **Pavillon:** der Absatz, der die Kopfzeile wiederholte, ist weg.
 - **Hinweiszeile:** bleibt eine Zeile zwischen Bibliothek und Eigenschaften, Langes endet mit „…“ (der ganze Text beim Überfahren).
 
 ## Technik
@@ -85,6 +100,15 @@ Was auffiel:
   eingeklappt, bis man die Zeile anklickt. Alle übrigen Prüfungen unverändert.
 - `viz3/test/garten_innen_ein.py`: ebenso die Zeile „Einrichtung“ vor dem Klick auf einen Satz (neue Prüfung: zu, „Gemütlich“ und die
   Zahl der Dinge stehen in der Zeile, danach offen).
+- `viz3/test/garten_heute.py`: vor dem Klick auf die Karte „Tisch mit Stühlen und Schirm“ öffnet ein echter Klick die Gruppe „Kleines
+  von heute“ (neue Prüfung: zu mit Zahl, danach offen). Grund: Die Gruppe ist im langen Regal „Bestand“ eingeklappt, bis man ihre
+  Überschrift anklickt.
+
+**Für neue Tests der anderen Agenten** (heute Nacht gegen den alten Stand geschrieben): Wer mit echter Maus in „Stil“ oder
+„Einrichtung“ eines Baus klickt oder auf eine Karte in einer hinteren Gruppe von Einrichtung, Pflanzen oder Bestand, öffnet vorher die
+Zeile – `pg.click('#ggeig section[data-teil=stile] summary')` bzw. `pg.click('#ggbib h5[data-gruppe="Kleines von heute"]')` – oder
+setzt den Zustand: `E("GG.falt.setze('eig:stile', true); GG.falt.setze('eig:innen', true); GG.neu()")`. Lesen und Klicken per Skript
+geht unverändert (der Inhalt bleibt im Dokument). Abschnitte, die kein `falt` anmelden, bleiben offen wie bisher.
 
 ## Noch offen
 
