@@ -3,3 +3,8 @@
 # The topic's own test and the neighbours it could break: the garden's leaves (V21a, V21c), the season switch, the garden mode's
 # speed, the vegetation, the frame's cost.
 garten_jahr
+garten_laub
+garten_sonne
+garten_flott
+bewuchs
+leistung

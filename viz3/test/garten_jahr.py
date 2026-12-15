@@ -1,6 +1,12 @@
 # garten-jahr: the seasons beyond the garden's own trees – checks in the browser, pictures of the whole picture per season.
 # Falko, 15.12.2026: „Sieht nicht echt genug aus“. Since V21a the garden's trees follow the game's date; around them the picture
 # broke: the village's trees (world/ratscher.js) wore June all year, lawn and meadow stayed summer green in January.
+#   - the village's 3D crowns near the garden: all leaves in summer, colours in October (each tree at its own pace), bare in
+#     winter (not drawn at all), the first green on the early looks in April
+#   - its far cards: the built atlas in summer; in the other seasons pictures drawn for the day (gold, bare under a veil of twigs,
+#     thin fresh green), the pines as they are; a world that dresses the cards' material itself keeps the built atlas
+#   - what is shared (the kit's leaf materials and cards, the cards' material's colour and alpha test) stays as built
+#   - no new shader program through the year; fewer draw calls in winter than in summer
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9086 --serve garten_jahr
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -18,18 +24,23 @@ BLICKE = [
     ['dach_s', 2.6, 2.0, 7.65, 180, -4, 62],
     ['dach_w', 2.6, 2.0, 7.65, 270, -4, 62],
 ]
+LOOKS = ['oakA', 'ash', 'oakB', 'aspen']
 
 HELP = """window.JA = {
-  // what the village draws its trees with: 3D leaf meshes by kind and level, far cards by picture
-  dorf() { const R = RATSCHER, o = { nah: {}, netze: 0, fern: { netze: R.trees.length, karten: 0, art: {} }, mat: null };
-    const art = m => Object.keys(TREES).find(k => TREES[k] && TREES[k].leaf === m) || null;
-    for (const im of R.mid) { const k = art(im.material); if (!k) continue; const K = TREES[k], st = im.geometry === K.lgFar ? 1 : im.geometry === K.lgFar2 ? 2 : im.geometry === K.lg ? 0 : 9;
-      o.netze++; const q = o.nah[k] || (o.nah[k] = { netze: 0, baeume: 0, stufen: {} }); q.netze++; q.stufen[st] = (q.stufen[st] || 0) + 1; if (st === 1 || st === 9) q.baeume += im.count; }
-    for (const im of R.trees) { const a = im.geometry.attributes.aKind; if (!a) continue; o.fern.karten += a.count; for (let i = 0; i < a.count; i++) { const v = Math.round(a.getX(i)); o.fern.art[v] = (o.fern.art[v] || 0) + 1; } }
-    const m = R.trees[0] && R.trees[0].material; if (m) o.mat = { alphaTest: m.alphaTest, farbe: m.color.getHex(), bild: m.map && m.map.image ? [m.map.image.width, m.map.image.height] : null };
+  // the village's far cards by picture, and their material
+  fern() { const R = RATSCHER, o = { netze: R.trees.length, karten: 0, art: {} };
+    for (const im of R.trees) { const a = im.geometry.attributes.aKind; if (!a) continue; o.karten += a.count; for (let i = 0; i < a.count; i++) { const v = Math.round(a.getX(i)); o.art[v] = (o.art[v] || 0) + 1; } }
     return o; },
+  mat() { const m = RATSCHER.trees[0] && RATSCHER.trees[0].material; return m ? { alphaTest: m.alphaTest, farbe: m.color.getHex(), bild: m.map && m.map.image ? [m.map.image.width, m.map.image.height] : null, einMaterial: RATSCHER.trees.every(q => q.material === m) } : null; },
+  // what the kit shares: as LAUBJAHR reports it
+  geteilt: () => Object.fromEntries(['oakA', 'ash', 'oakB', 'aspen'].map(k => [k, (LAUBJAHR.blatt(k) || {}).geteilt || null])),
   programme: () => GAME.R.info.programs.length,
-  boden() { const o = { wx: window.WXBODEN ? { n: WXBODEN.count(), S: WXBODEN.S } : null, bw: null }; try { o.bw = BEWUCHS.state(); } catch (e) { o.bw = String(e); } return o; },
+  // draw calls and triangles of one frame from where the camera stands
+  kosten() { const I = GAME.R.info; GAME.shot(); I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true; return o; },
+  // the mean colour (sRGB 0…255) of a part of the picture: shares of its width and height
+  feld(x0, y0, x1, y1) { GAME.shot(); const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'); k.width = k.height = 48; const q = k.getContext('2d', { willReadFrequently: true });
+    q.drawImage(c, x0 * c.width, y0 * c.height, (x1 - x0) * c.width, (y1 - y0) * c.height, 0, 0, 48, 48); const p = q.getImageData(0, 0, 48, 48).data; let r = 0, g = 0, b = 0;
+    for (let i = 0; i < p.length; i += 4) { r += p[i]; g += p[i + 1]; b += p[i + 2]; } const n = p.length / 4; return [Math.round(r / n), Math.round(g / n), Math.round(b / n)]; },
   datum: () => DN.dateStr(CLOCK.t, true),
 }"""
 
@@ -44,14 +55,30 @@ with lib.browser() as b:
         for _ in range(n):
             E(f"GAME.step({dt})")
 
+    def blick(name):
+        _, x, y, z, yaw, pitch, fov = [q for q in BLICKE if q[0] == name][0]
+        E(f"GAME.view({x}, {y}, {z}, {yaw}, {pitch}, {fov})")
+        steps(3)
+
     def bilder(zeit):
-        for name, x, y, z, yaw, pitch, fov in BLICKE:
-            E(f"GAME.view({x}, {y}, {z}, {yaw}, {pitch}, {fov})")
-            steps(3)
-            lib.shot(pg, OUT, f'{zeit}_{name}')
+        for q in BLICKE:
+            blick(q[0])
+            lib.shot(pg, OUT, f'{zeit}_{q[0]}')
         E("GAME.orbit(215, 24, 85, [3, 4, 0])")
         steps(3)
         lib.shot(pg, OUT, f'{zeit}_vogel')
+
+    def zeit(k):
+        E(f"GGSONNE.jahreszeit('{k}')")
+        E("GGSONNE.tageszeit('mittag')")
+        steps(8)
+        lib.settle_light(pg)
+        steps(4)
+        print('note', k, E("JA.datum()"), flush=True)
+
+    voll = lambda q: q['sichtbar'] and q['anteil'] == 1 and len(q['karten']) > 0 and all(c[0] == c[1] and c[1] > 0 for c in q['karten']) and q['gezeichnet'] == q['netze'] > 0
+    grau = lambda c: max(c) - min(c) < 0.02
+    rg = lambda c: c[0] / max(1, c[1])
 
     try:
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-site')")
@@ -60,21 +87,91 @@ with lib.browser() as b:
         steps(10)
         time.sleep(1.0)
         steps(4)
-        D0 = J("JA.dorf()")
+        # ---- the first of June: as built
+        D0 = J("DORFJAHR.jetzt()")
+        F0 = J("JA.fern()")
+        M0 = J("JA.mat()")
+        G0 = J("JA.geteilt()")
         P0 = E("JA.programme()")
-        print('note dorf', json.dumps(D0), flush=True)
-        print('note boden', json.dumps(J("JA.boden()"))[:3000], flush=True)
-        ck('the village draws 3D trees near the garden and far cards beyond', D0['netze'] > 0 and D0['fern']['karten'] > 1000, json.dumps([D0['netze'], D0['fern']['karten']]))
-        for zeit in ['sommer', 'herbst', 'winter', 'fruehling']:
-            E(f"GGSONNE.jahreszeit('{zeit}')")
-            E("GGSONNE.tageszeit('mittag')")
-            steps(8)
-            lib.settle_light(pg)
-            steps(4)
-            print('note', zeit, E("JA.datum()"), json.dumps(J("LAUBJAHR.jetzt().arten"))[:1500], flush=True)
-            bilder(zeit)
+        print('note juni', json.dumps(D0), json.dumps(F0), json.dumps(M0), P0, flush=True)
+        N = D0['nah']
+        ck('the village draws 3D crowns of its four broadleaf looks near the garden and cards beyond – all with one material',
+           all(k in N and N[k]['baeume'] > 0 and N[k]['netze'] > 0 for k in LOOKS) and F0['karten'] > 1000 and M0 and M0['einMaterial'], json.dumps([{k: [N[k]['baeume'], N[k]['netze']] for k in N}, F0]))
+        ck('on the first of June every look is in summer: all its leaf cards drawn, every crown mesh in the picture',
+           D0['doy'] == 152 and all(N[k]['phase'] == 'sommer' and voll(N[k]) for k in LOOKS), json.dumps({k: [N[k]['phase'], N[k]['karten'], N[k]['gezeichnet'], N[k]['netze']] for k in N}))
+        ck('in summer the trees keep their colours as built (the aspens: tinted green, V21c); the far cards show the built atlas, nothing was drawn',
+           all(grau(N[k]['farbe']) and N[k]['faktor'] == [1, 1, 1] for k in LOOKS if k != 'aspen') and N['aspen']['farbe'][1] > N['aspen']['farbe'][0] * 3
+           and D0['fern']['gebaut'] and not D0['fern']['eigen'] and D0['fern']['gemalt'] == 0, json.dumps([{k: N[k]['farbe'] for k in N}, D0['fern']]))
+        zeit('sommer')
+        blick('dach_n')
+        K_S = J("JA.kosten()")
+        bilder('sommer')
+        # ---- autumn
+        zeit('herbst')
+        H = J("DORFJAHR.jetzt()")
+        HB = J("DORFJAHR.bild()")
+        print('note herbst', json.dumps(H), json.dumps(HB), flush=True)
+        NH = H['nah']
+        ck('„Herbst“ (10 October): the leaves are on; lime and maple (the look oakA) are gold, birch and aspen have begun, the oaks and the ash are still green',
+           H['doy'] == 283 and all(NH[k]['sichtbar'] and NH[k]['anteil'] > 0.9 for k in LOOKS) and NH['oakA']['gelb'] > 0.6 and 0.2 < NH['aspen']['gelb'] < NH['oakA']['gelb']
+           and NH['oakB']['gelb'] < 0.15 and NH['ash']['gelb'] == 0, json.dumps({k: [NH[k]['phase'], NH[k]['anteil'], NH[k]['gelb']] for k in NH}))
+        ck('… on the 3D crowns: the look oakA wears warm colours (red over green over blue), the oaks next to it not yet',
+           NH['oakA']['farbe'][0] > NH['oakA']['farbe'][1] * 1.15 and NH['oakA']['farbe'][1] > NH['oakA']['farbe'][2] * 1.5 and NH['oakB']['farbe'][0] < NH['oakB']['farbe'][1] * 1.12,
+           json.dumps({k: NH[k]['farbe'] for k in NH}))
+        ck('… on the far cards: pictures drawn for the day are shown instead of the built atlas (960 x 192), the look oakA gold, the ash green',
+           H['fern']['eigen'] and not H['fern']['gebaut'] and H['fern']['gemalt'] == 1 and H['fern']['px'] == [960, 192] and HB
+           and rg(HB['oakA']['farbe']) > rg(HB['ash']['farbe']) * 1.2 and HB['ash']['farbe'][1] > HB['ash']['farbe'][0], json.dumps([H['fern'], HB]))
+        bilder('herbst')
+        # ---- winter
+        zeit('winter')
+        W = J("DORFJAHR.jetzt()")
+        WB = J("DORFJAHR.bild()")
+        print('note winter', json.dumps(W), json.dumps(WB), flush=True)
+        NW = W['nah']
+        ck('„Winter“ (15 January): every broadleaf look is bare – none of its leaf cards is drawn and none of its crown meshes is in the picture',
+           W['doy'] == 15 and all(NW[k]['phase'] == 'kahl' and all(c[0] == 0 for c in NW[k]['karten']) and NW[k]['gezeichnet'] == 0 for k in LOOKS), json.dumps({k: [NW[k]['phase'], NW[k]['karten'], NW[k]['gezeichnet']] for k in NW}))
+        dunkel = lambda c: c[1] <= c[0] + 6 and c[2] <= c[1] + 6 and max(c) < 160 and (max(c) - min(c)) < 0.5 * max(c)
+        ck('… the far cards: bare pictures – far less of each broadleaf cell is covered than in October, what is left is the grey-brown of bark and twigs; the pine’s picture is as it was',
+           W['fern']['eigen'] and W['fern']['gemalt'] == 2 and all(WB[k]['deckung'] < 0.75 * HB[k]['deckung'] and dunkel(WB[k]['farbe']) for k in LOOKS)
+           and abs(WB['pine']['deckung'] - HB['pine']['deckung']) < 0.01 and all(abs(WB['pine']['farbe'][i] - HB['pine']['farbe'][i]) <= 2 for i in range(3)), json.dumps([WB, HB]))
+        blick('dach_n')
+        K_W = J("JA.kosten()")
+        ck('a frame in winter costs fewer draw calls and triangles than the same view in summer (bare crowns are not drawn)',
+           K_W['calls'] < K_S['calls'] and K_W['tris'] < K_S['tris'], json.dumps([K_S, K_W]))
+        # another world dresses the cards' material itself (the border flashback's November): the built atlas is back for it
+        E("(() => { const m = RATSCHER.trees[0].material; window.JA_AT = m.alphaTest; m.alphaTest = 0.58; })()")
+        steps(3)
+        X1 = J("DORFJAHR.jetzt().fern")
+        E("(() => { const m = RATSCHER.trees[0].material; m.alphaTest = window.JA_AT; })()")
+        steps(3)
+        X2 = J("DORFJAHR.jetzt().fern")
+        ck('a world that dresses the cards’ material itself keeps the built atlas; given back, the day’s pictures return without being drawn again',
+           X1['fremd'] and X1['gebaut'] and not X1['eigen'] and X2['eigen'] and not X2['fremd'] and X2['gemalt'] == 2 and J("JA.mat()") == M0, json.dumps([X1, X2]))
+        bilder('winter')
+        # ---- spring
+        zeit('fruehling')
+        Fr = J("DORFJAHR.jetzt()")
+        FB = J("DORFJAHR.bild()")
+        print('note fruehling', json.dumps(Fr), json.dumps(FB), flush=True)
+        NF = Fr['nah']
+        ck('„Frühling“ (15 April): birch, aspen, lime and maple leaf out – a share of their cards in a fresh green; the oaks and the ash are still bare',
+           Fr['doy'] == 105 and all(NF[k]['phase'] == 'austrieb' and 0.2 < NF[k]['anteil'] < 0.6 and all(0 < c[0] < c[1] for c in NF[k]['karten']) and NF[k]['gezeichnet'] == NF[k]['netze'] for k in ['oakA', 'aspen'])
+           and NF['oakA']['faktor'][1] > 1 and NF['oakA']['faktor'][2] < 0.9 and all(NF[k]['phase'] == 'kahl' and NF[k]['gezeichnet'] == 0 for k in ['ash', 'oakB']),
+           json.dumps({k: [NF[k]['phase'], NF[k]['anteil'], NF[k]['karten'], NF[k]['faktor']] for k in NF}))
+        ck('… the far cards: the early look greener and fuller than in winter, thinner than in October',
+           Fr['fern']['eigen'] and Fr['fern']['gemalt'] == 3 and WB['oakA']['deckung'] < FB['oakA']['deckung'] < HB['oakA']['deckung'] and FB['oakA']['farbe'][1] - FB['oakA']['farbe'][0] > WB['oakA']['farbe'][1] - WB['oakA']['farbe'][0] + 5, json.dumps(FB))
+        bilder('fruehling')
+        # ---- back to summer: as built
+        zeit('sommer')
+        S = J("DORFJAHR.jetzt()")
+        ck('„Sommer“ again: every look full and in its colours as on the first of June, the built atlas back on the cards',
+           all(S['nah'][k]['phase'] == 'sommer' and voll(S['nah'][k]) and S['nah'][k]['farbe'] == N[k]['farbe'] for k in LOOKS) and S['fern']['gebaut'] and not S['fern']['eigen'],
+           json.dumps([{k: S['nah'][k]['farbe'] for k in LOOKS}, S['fern']]))
+        ck('what is shared stays as built through the year: the kit’s leaf materials, pictures and cards, the cards’ material (colour, alpha test), the kinds of the far cards',
+           J("JA.geteilt()") == G0 and all(G0[k] and G0[k]['sichtbar'] and G0[k]['karten'] for k in LOOKS) and J("JA.mat()") == M0 and J("JA.fern()") == F0, json.dumps([G0, M0]))
         P1 = E("JA.programme()")
         ck('no new shader program through the year', P1 == P0, f'{P0} -> {P1}')
+        print('note kosten', json.dumps({'sommer': K_S, 'winter': K_W}), flush=True)
     except Exception as ex:
         ck('the test ran to its end', False, repr(ex)[:300])
     ck.errors(errs, ignore=('Texture marked for update', 'Failed to load resource'))

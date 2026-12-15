@@ -14,6 +14,18 @@
 //   LAUBREIN.ARTEN                 the kinds' own days { aus, herbst: days later (+) or earlier (−), gruen: drops its leaves green }
 //   LAUBREIN.gruen(r, g, b)        a yellow autumn leaf's colour as the same leaf in summer (0…255 each) – the aspen twig's summer tint
 //   LAUBREIN.doy(date)             the day of the year of a Date (UTC)
+// garten-jahr: the village's trees follow the year too (garden/dorf_jahr.js applies it to the village's own meshes):
+//   LAUBREIN.DORF                  the days of the village's four broadleaf looks (world/ratscher.js draws its measured crowns with the
+//                                  kit's oakA, ash, oakB and aspen – whatever grows there). Each look stands for a group of what
+//                                  grows in a Thuringian village and along its brook, so that the row of trees is never of one mind
+//   LAUBREIN.eigen(doy, art, tage) the colours of one tree that is `tage` days ahead (+) or behind (−) of its kind: a state as of
+//                                  zustand, within the kind's time in leaf (how many leaves it has stays the kind's)
+//   LAUBREIN.faktor(Z, komp)       → { f: [r, g, b] the factor on a tree's leaf colour in state Z, gruen: tinted green }; komp: the
+//                                  tint that turns the kit's yellow autumn twig green (null for a green picture) – in autumn the
+//                                  tint fades and the picture is its own autumn
+//   LAUBREIN.REISIG                a bare crown seen from far: { anteil: the share of the leaf cards drawn as a veil of twigs,
+//                                  farbe: [r, g, b] its grey-brown (linear) }
+//   LAUBREIN.schleier(mittel)      the factor that turns a leaf picture of mean colour `mittel` (linear) into that veil
 export const LAUBREIN = (() => {
   // days of the year: leaves appear, are full; colour begins, the fall begins, bare
   const AUS0 = 103,
@@ -31,6 +43,15 @@ export const LAUBREIN = (() => {
     bushA: { aus: -7, herbst: 0 },
     bushB: { aus: -3, herbst: -3 },
   };
+  // garten-jahr: the village's looks – lime, maple and chestnut turn first and stand bare first; ash, alder and willow come late and
+  // drop their leaves almost green; oak and beech are the last in both; birch, aspen and the fruit trees are the first green of April
+  const DORF = {
+    oakA: { aus: -3, herbst: -12 },
+    ash: { aus: 14, herbst: -8, gruen: true },
+    oakB: { aus: 10, herbst: 6 },
+    aspen: { aus: -4, herbst: -4 },
+  };
+  const REISIG = { anteil: 0.3, farbe: [0.105, 0.078, 0.06] };
   const lerp = (a, b, t) => a + (b - a) * t,
     mix = (A, B, t) => [lerp(A[0], B[0], t), lerp(A[1], B[1], t), lerp(A[2], B[2], t)],
     clamp01 = v => Math.max(0, Math.min(1, v));
@@ -69,6 +90,36 @@ export const LAUBREIN = (() => {
     // (the last tenth hangs on until the tree is bare)
     return { phase: 'herbst', f, sichtbar: true, anteil: 1 - 0.9 * fall, farbe, gelb };
   }
+  // garten-jahr: one tree of a kind, `tage` days ahead or behind – its colours on that day, kept within the kind's time in leaf
+  function eigen(doy, art, tage) {
+    const Z = zustand(doy, art);
+    if (!Z.sichtbar || !tage) return Z;
+    const A = (typeof art === 'string' ? ARTEN[art] : art) || {},
+      d = ((Math.round(doy) - 1 + 366) % 366) + 1,
+      a0 = AUS0 + (A.aus || 0),
+      k = KAHL + (A.herbst || 0);
+    return zustand(Math.max(a0, Math.min(k - 1, d + Math.round(tage))), art);
+  }
+  // the factor on a tree's leaf colour (garden/laub_jahr.js, garden/dorf_jahr.js). A green picture takes the season's colour as it
+  // is. The kit's yellow twig is its own autumn: its green tint fades as the colour turns, browner as the leaves fall
+  function faktor(Z, komp) {
+    if (!komp) return { f: Z.farbe.slice(), gruen: false };
+    if (Z.phase === 'herbst') {
+      const g = Z.gelb,
+        br = 1 - Z.anteil;
+      return {
+        f: [
+          (komp[0] + (1 - komp[0]) * g) * (1 - 0.18 * br),
+          (komp[1] + (1 - komp[1]) * g) * (1 - 0.36 * br),
+          (komp[2] + (1 - komp[2]) * g) * (1 - 0.4 * br),
+        ],
+        gruen: g < 0.5,
+      };
+    }
+    return { f: [komp[0] * Z.farbe[0], komp[1] * Z.farbe[1], komp[2] * Z.farbe[2]], gruen: true };
+  }
+  // the light that turns a leaf picture of this mean colour (linear) into the grey-brown veil of a bare crown's twigs
+  const schleier = mittel => REISIG.farbe.map((v, i) => Math.max(0.05, Math.min(4, v / Math.max(0.004, mittel[i]))));
   // a pixel of the yellow twig as a green one: the hue of a yellow or orange leaf (20°–75°) turned to leaf green, a little darker and
   // less saturated; brown bark (dark or dull) stays as it is
   function gruen(r, g, b) {
@@ -95,5 +146,16 @@ export const LAUBREIN = (() => {
     return [Math.round((q[0] + m) * 255), Math.round((q[1] + m) * 255), Math.round((q[2] + m) * 255)];
   }
   const doy = date => Math.floor((date.getTime() - Date.UTC(date.getUTCFullYear(), 0, 1)) / 864e5) + 1;
-  return { ARTEN, zustand, gruen, doy, TAGE: { AUS0, AUS1, HERBST0, FALL0, KAHL } };
+  return {
+    ARTEN,
+    DORF,
+    REISIG,
+    zustand,
+    eigen,
+    faktor,
+    schleier,
+    gruen,
+    doy,
+    TAGE: { AUS0, AUS1, HERBST0, FALL0, KAHL },
+  };
 })();
