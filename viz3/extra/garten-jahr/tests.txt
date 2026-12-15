@@ -1,0 +1,5 @@
+# feat/garten-jahr: the seasons beyond the garden's own trees – the village's trees (world/ratscher.js: 3D crowns near, cards far)
+# follow the game's date as the garden's do since V21a, lawn and meadow leave their summer green in winter (garden/*_jahr*.js).
+# The topic's own test and the neighbours it could break: the garden's leaves (V21a, V21c), the season switch, the garden mode's
+# speed, the vegetation, the frame's cost.
+garten_jahr
