@@ -6,6 +6,8 @@
 #     with the catalogue's own materials, the roofing's rows running across the slope (texture coordinates in metres)
 #   - areas, rough cost, the roofing's lowest pitch and its weight are said; the plan's total counts the material
 #   - it lives in the draft: „Rückgängig“, „Vorher“, another draft, saving; „Wie heute“ takes it back; nothing of the model is lost
+# garten-umbau2 (night of 15./16.12.2026), Falko on the bungalow's roof in the planned state: „Dach sieht aus wie die Holzhütte“.
+#   - the bungalow's roof wears the wooden hut's own roofing, its rows level – in no draft, at no cost (pictures: garten_umbau_dach)
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9075 --serve garten_umbau
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -33,6 +35,10 @@ HELP = """window.UM = {
         const P = [a, b, c].map((p, j) => ({ y: p.y, v: uv.getY(I[j]) })).sort((p, q) => p.y - q.y), dy = P[2].y - P[0].y; if (dy < 0.02) continue; n++;
         if (Math.abs((P[2].v - P[0].v) * h - dy) > 0.02) schlecht++; } });
     return { n, schlecht }; },
+  // garten-umbau2: the wooden hut's roofing (the material of its roof) – how many meshes of the hut and of the bungalow wear it, how
+  // its rows lie on the bungalow, and what the bungalow's roof wears by itself under a draft's change
+  huette() { let m = null; BUILD.holzhaus.root.traverse(o => { if (o.isMesh && !Array.isArray(o.material) && o.material.name === 'shingle') m = o.material; });
+    return m ? { hut: UM.mit('holzhaus', m), bungalow: UM.mit('bungalow', m), uv: UM.uv('bungalow', m), grund: GBUMBAU.fakten('bungalow').grund } : null; },
 }"""
 
 with lib.browser() as b:
@@ -88,6 +94,12 @@ with lib.browser() as b:
            json.dumps(F))
         ck('the bungalow’s boards lie level, the wooden house’s and the workshop’s stand upright', F['bungalow']['senk'] is False and F['holzhaus']['senk'] is True and F['werkstatt']['senk'] is True, json.dumps({k: v['senk'] for k, v in F.items()}))
         vor = J("UM.alle()")
+        # ---- garten-umbau2: the bungalow's roof looks like the wooden hut's (Falko, 15.12.2026)
+        hut = J("UM.huette()")
+        kost0 = J("(document.querySelector('#ggtop [data-gg=\"kosten\"]') || {}).textContent || ''")
+        ck('the bungalow’s roof wears the wooden hut’s own roofing – the very material of the hut’s roof, its rows level (across the slope, counted in metres); no draft holds it and it costs nothing',
+           bool(hut) and hut['hut'] >= 1 and hut['bungalow'] >= 1 and hut['uv']['n'] >= 8 and hut['uv']['schlecht'] == 0 and um() is None and 'noch nichts' in kost0,
+           json.dumps([hut, um(), kost0], ensure_ascii=False))
         # ---- the properties: „Umbauen“ with finishes and roofings
         waehle('bungalow')
         t0 = J("UM.text()")
@@ -140,10 +152,12 @@ with lib.browser() as b:
         E("GBBEST.vorher(true)")
         steps(3)
         v1 = J("UM.alle()")
+        hv = J("UM.huette()")
         E("GBBEST.vorher(false)")
         steps(3)
         v2 = J("UM.alle()")
-        ck('„Vorher“ shows the bungalow as it stands today, „Nachher“ the rebuilt one again', v1 == vor and v2 == mit, '')
+        ck('„Vorher“ shows the bungalow as it stands today – under the hut’s shingles –, „Nachher“ the rebuilt one again',
+           v1 == vor and v2 == mit and hv is not None and hv['bungalow'] >= 1, json.dumps(hv))
         # ---- the roofing must suit the roof: tiles on the wooden house's flat roof are warned of, standing seam is fine
         waehle('holzhaus')
         klick('dach', 'ziegel')
