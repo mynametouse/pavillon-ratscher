@@ -363,11 +363,13 @@ export const GBAU = (() => {
     const T = GBKAT.typ(typ);
     if (!T) return 0;
     snap();
+    // garten-griff3: o.genau – the place to a tenth of a millimetre (the pieces of a line staked out meet exactly; else 10 cm)
+    const r = o.genau ? v => Math.round(v * 1e4) / 1e4 : r1;
     const it = {
       id: ST.nid++,
       typ,
-      x: r1(x),
-      y: r1(y),
+      x: r(x),
+      y: r(y),
       az: Number.isFinite(o.az) ? o.az : T.def.veranda > 0 ? 0 : 270,
       o: Object.assign({}, o.o || {}),
     };
@@ -602,7 +604,8 @@ export const GBAU = (() => {
         h += `<circle class="gb-h" cx="${ph[0].toFixed(1)}" cy="${ph[1].toFixed(1)}" r="9"/><text class="gb-ht" x="${ph[0].toFixed(1)}" y="${(ph[1] + 4).toFixed(1)}">↻</text>`;
       }
     }
-    if (U.arm && U.hover) {
+    // (garten-griff3: what is staked out shows its own preview – gg/gg_griff.js)
+    if (U.arm && U.hover && !(window.GGGRIFF && GGGRIFF.steckbar && GGGRIFF.steckbar(U.arm))) {
       const V = vorOf(U.arm),
         ghosts = V
           ? vorItems(V, U.hover[0], U.hover[1], V.az)
@@ -711,6 +714,8 @@ export const GBAU = (() => {
     tap(e, gp) {
       if (!active()) return false;
       if (U.arm) {
+        // garten-griff3: what is staked out (hedges, fences, areas, water in any shape) is staked in the plan as in the other views
+        if (window.GGGRIFF && GGGRIFF.planKlick && GGGRIFF.planKlick(e)) return true;
         const typ = U.arm,
           V = vorOf(typ);
         arm(null);

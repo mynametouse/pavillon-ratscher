@@ -78,8 +78,18 @@ export const GGMASSE = (() => {
     A.stufe = GBMASSE.stufe(v, A);
     return A;
   }
-  // the reach of a snap: eight pixels in the plan, at most 30 cm; elsewhere 30 cm
-  const reichweite = () => (P.mode === 'top' ? Math.max(0.15, Math.min(0.3, wpp() * 8)) : 0.3);
+  // the reach of a snap: eight pixels in the plan, at most 30 cm; on foot 30 cm.
+  // garten-griff3: in the Vogelblick eight pixels too (the camera's distance to what it looks at gives the scale) – it was 30 cm
+  // however near the camera stood: 25 pixels and more that a dragged thing stuck to a line the hand had long left
+  const reichweite = () =>
+    P.mode === 'top'
+      ? Math.max(0.15, Math.min(0.3, wpp() * 8))
+      : P.mode === 'orbit'
+        ? Math.max(
+            0.1,
+            Math.min(0.3, ((2 * Math.tan((cam.fov * Math.PI) / 360) * P.r) / Math.max(1, stage.clientHeight)) * 8)
+          )
+        : 0.3;
   // where the thing would snap when it is moved to (x, y): { x, y, linien, art } – the guide lines are shown until the drag ends
   // (gbau:zieht with ende, a pointer let go) or raste(null) says so. opt: { tol, frei: true = no snapping (Alt held) }
   function raste(it, x, y, opt = {}) {
@@ -1054,13 +1064,31 @@ export const GGMASSE = (() => {
       }
       return;
     }
+    // garten-griff3: the plan's arrow says what a press would do – while the mode drags or turns a thing: grabbing
+    if (P.mode === 'top' && e.buttons && !S.zug && GBAU.ui.drag && GBAU.ui.drag.moved) {
+      if (stage.style.cursor !== 'grabbing') stage.style.cursor = 'grabbing';
+      return;
+    }
     // over a handle: it lights up, the arrow shows the way it moves
     if (P.mode !== 'top' || S.zug || e.buttons || !aufBild(e)) return;
     const it = GBAU.ui.arm ? null : gewaehlt(),
       h = it ? griffBei(it, e) : null;
+    // … over a planned thing or the round handle that turns the chosen one: grab (a press takes it)
+    let zeig = h ? pfeil(h) : '';
+    if (!h && !GBAU.ui.arm) {
+      const s = amSchirm(e),
+        gp = planPunkt(s[0], s[1]),
+        B = it ? GBAU.built(it) : null,
+        dreh = B && gp ? GB3D.toSite(GB3D.rotOf(it), 0, B.foot.hy + B.foot.ver + Math.max(1.2, wpp() * 34)) : null;
+      if (
+        gp &&
+        ((dreh && Math.hypot(gp[0] - dreh[0], gp[1] - dreh[1]) < Math.max(0.6, wpp() * 16)) || GBAU.treffer(gp))
+      )
+        zeig = 'grab';
+    }
+    if (stage.style.cursor !== zeig) stage.style.cursor = zeig;
     if (gleich(S.hover, h && h.g)) return;
     S.hover = h ? h.g : null;
-    stage.style.cursor = h ? pfeil(h) : '';
     SITEPLAN.drawOverlay();
   }
   // keys without the frame (with it the frame hands them over: GG.taste)
