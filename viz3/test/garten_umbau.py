@@ -14,6 +14,10 @@
 #   - the rebuild's material is in the timber and material list (paint by litres, the roofing with what it needs, the old covering
 #     as a note), in the Maßplan (outlined, a row), among the projects by year (two jobs with state and year, by real clicks), in
 #     the garden plan to print; the year slider shows a building rebuilt from the year of its job on
+#   - more buildings: the sheet-metal garage takes paint (its sheet keeps its ribs, the same shader program), the carport paint on
+#     its timber and a roofing (shingles need boards on its rafters first), the greenhouse says why it has nothing to rebuild
+#   - „Als Heute übernehmen“: the bungalow already looks like this – paint and covering become today's look in every draft, in
+#     „Vorher“ and after a reload outside the garden mode; one step of „Rückgängig“; „Zurück zum Grundstand“
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9075 --serve garten_umbau
 import sys, os, time, json, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -43,6 +47,10 @@ HELP = """window.UM = {
     return { n, schlecht }; },
   // garten-umbau2: the wooden hut's roofing (the material of its roof) – how many meshes of the hut and of the bungalow wear it, how
   // its rows lie on the bungalow, and what the bungalow's roof wears by itself under a draft's change
+  // garten-umbau2: how many meshes of a building wear a material of that name, or a plain colour (no picture) of that hex
+  mitName(key, name) { let n = 0; BUILD[key].root.traverse(o => { if (o.isMesh && !Array.isArray(o.material) && o.material.name === name) n++; }); return n; },
+  mitFarbe(key, hex) { let n = 0; BUILD[key].root.traverse(o => { if (o.isMesh && !Array.isArray(o.material) && !o.material.map && o.material.color && o.material.color.getHex() === hex) n++; }); return n; },
+  ort(key) { const p = new THREE.Vector3(); BUILD[key].root.getWorldPosition(p); return [p.x, -p.z]; },
   huette() { let m = null; BUILD.holzhaus.root.traverse(o => { if (o.isMesh && !Array.isArray(o.material) && o.material.name === 'shingle') m = o.material; });
     return m ? { hut: UM.mit('holzhaus', m), bungalow: UM.mit('bungalow', m), uv: UM.uv('bungalow', m), uvHut: UM.uv('holzhaus', m), grund: GBUMBAU.fakten('bungalow').grund } : null; },
 }"""
@@ -284,6 +292,113 @@ with lib.browser() as b:
         da = J("UM.text()")
         ck('torn down in the draft the bungalow has no „Umbauen“; standing again it has, and is still red under tiles', weg is None and bool(da) and um() == {'bungalow': {'farbe': 'rot', 'dach': 'ziegel'}} and J("UM.bild('bungalow')") == mit['bungalow'], json.dumps([weg, um()]))
         lib.page_shot(pg, OUT, 'c_eigenschaften')
+        # ---- garten-umbau2: more buildings – the garage (paint), the carport (its timber, its roof), the greenhouse (nothing, and why)
+        FG = J("GBUMBAU.fakten('garage')")
+        FC = J("GBUMBAU.fakten('carport')")
+        ck('the garage’s sheet walls are found (paint only: its flat roof stays), the carport’s white timber and its roof of sheet on rafters without boarding',
+           bool(FG) and FG['kannFarbe'] and not FG['kannDach'] and FG['haut'] == 'blech' and 20 <= FG['fassade'] <= 60
+           and bool(FC) and FC['kannFarbe'] and FC['kannDach'] and FC['haut'] == 'gebaelk' and 15 <= FC['fassade'] <= 55 and 24 <= FC['dachfl'] <= 33 and FC['ohneSchalung'] is True and 2 <= FC['neig'] <= 6,
+           json.dumps([FG, FC]))
+        E("GAME.shot()")
+        prog0 = J("GAME.R.info.programs.length")
+        waehle('garage')
+        tg0 = J("UM.text()") or ''
+        kg0 = J("UM.knoepfe()")
+        klick('farbe', 'gruen')
+        tg1 = J("UM.text()") or ''
+        n_blech = J("UM.mitName('garage', 'blech:gruen')")
+        ck('the garage’s properties have „Umbauen“ for its walls: seven paints (no wood glaze), no roofing; „Tannengrün“ paints the walls and both sliding leaves – the sheet keeps its ribs',
+           'Wände' in tg0 and 'Solarmodule' in tg0 and kg0 and kg0['farbe'] == 8 and kg0['dach'] == 0 and um().get('garage') == {'farbe': 'gruen'} and n_blech >= 3 and 'Wände in Tannengrün' in tg1 and 'Std.' in tg1,
+           json.dumps([kg0, n_blech, tg1[-260:]], ensure_ascii=False))
+        g_ = J("UM.ort('garage')")
+        E(f"GG.waehle(null); GAME.orbit(20, 22, 11, [{g_[0]}, {g_[1]}, 1.2])")
+        steps(6)
+        lib.shot(pg, OUT, 'd_garage_tannengruen')
+        waehle('carport')
+        tc0 = J("UM.text()") or ''
+        klick('farbe', 'schwarz')
+        klick('dach', 'schindel')
+        tc1 = J("UM.text()") or ''
+        n_schw = J("UM.mitFarbe('carport', 0x262321)")
+        n_sch = J("UM.mit('carport', GB3D.mat('dach_schindel', {}))")
+        ltc = E("GBAU.listText()")
+        ck('the carport: „Gebälk“ in black and its roof under shingles – the timber wears the paint, the roof the shingles; said: shingles need 15° (the roof has 4°); the list adds boards on the rafters, metal paint for the garage, and the old sheet goes to the scrap dealer',
+           'Gebälk' in tc0 and um().get('carport') == {'farbe': 'schwarz', 'dach': 'schindel'} and n_schw >= 1 and n_sch >= 1 and 'Achtung: Bitumenschindeln brauchen mindestens 15° – dieses Dach hat 4°' in tc1
+           and all(w in ltc for w in ('Carport – Umbau: Gebälk Schwarz, Dach Bitumenschindeln', 'Holzfarbe „Schwarz“', 'Dachschalung aus Rauspund 24 mm', 'Garage – Umbau: Wände Tannengrün', 'Metallschutzlack „Tannengrün“', 'Haftgrund für verzinktes Blech', 'Schrotthändler')),
+           json.dumps([um(), n_schw, n_sch, tc1[-300:]], ensure_ascii=False))
+        c_ = J("UM.ort('carport')")
+        E(f"GG.waehle(null); GAME.orbit(330, 20, 13, [{c_[0]}, {c_[1]}, 1.6])")
+        steps(6)
+        lib.shot(pg, OUT, 'e_carport_schwarz_schindeln')
+        E("GAME.shot()")
+        prog1 = J("GAME.R.info.programs.length")
+        ck('no new shader program for the painted sheet, the painted timber and the shingles', prog1 == prog0, f'{prog0} → {prog1}')
+        waehle('greenhouse')
+        tgh = J("UM.text()") or ''
+        ck('the greenhouse says why it has nothing to rebuild: glass in aluminium', 'Umbauen' in tgh and 'Glas' in tgh and 'nichts zu streichen' in tgh and J("UM.knoepfe()") == {'farbe': 0, 'dach': 0, 'an': []}, tgh)
+        E("GBAU.bestand('umbau', { bungalow: { farbe: 'rot', dach: 'ziegel' } })")
+        steps(4)
+        ck('taken back, garage and carport are as built again', J("UM.bild('garage')") == vor['garage'] and J("UM.bild('carport')") == vor['carport'] and um() == {'bungalow': {'farbe': 'rot', 'dach': 'ziegel'}}, json.dumps(um()))
+        waehle('bungalow')
+        # ---- garten-umbau2: „Als Heute übernehmen“ – the bungalow already looks like this
+        zieg = "UM.mit('bungalow', GB3D.mat('dach_ziegel', {}))"
+        rot = "UM.mit('bungalow', GB3D.mat('fassH', { farbe: 'rot' }))"
+        gs = lambda: J("GBUMBAU.grundState()")
+        knopf = J("!!document.querySelector('#ggeig section[data-teil=\"umbau\"] [data-umbau=\"heute\"]')")
+        druck('#ggeig section[data-teil="umbau"] [data-umbau="heute"]')
+        steps(4)
+        raf(3)
+        th_ = J("UM.text()") or ''
+        kost_h = J("(document.querySelector('#ggtop [data-gg=\"kosten\"]') || {}).textContent || ''")
+        sav_h = J("JSON.parse(SAVE.raw('pav-gbumbau-heute-v1') || 'null')")
+        ck('„Als Heute übernehmen“: the draft lets its change go, the bungalow stays red under tiles – as its look of today, at no cost, kept in this browser; the section says so',
+           knopf and um() is None and gs() == {'bungalow': {'farbe': 'rot', 'dach': 'ziegel'}} and J(zieg) >= 1 and J(rot) >= 1 and 'noch nichts' in kost_h
+           and sav_h == {'v': 1, 'um': {'bungalow': {'farbe': 'rot', 'dach': 'ziegel'}}} and 'Als Heute übernommen: Fassade Schwedenrot, Dach Dachziegel' in th_ and 'farbe:' in J("UM.knoepfe()")['an'] and 'dach:' in J("UM.knoepfe()")['an'],
+           json.dumps([um(), gs(), kost_h, th_[-160:]], ensure_ascii=False))
+        # ---- one step of „Rückgängig“ takes the take-over back – the draft has its change again; „Wiederholen“ takes over again
+        pg.keyboard.press('Control+z')
+        steps(4)
+        z1 = [um(), gs(), J(zieg)]
+        pg.keyboard.press('Control+y')
+        steps(4)
+        z2 = [um(), gs(), J(zieg)]
+        ck('one step of „Rückgängig“ takes it back – the draft has its change again, nothing is today’s; „Wiederholen“ takes it over again',
+           z1 == [{'bungalow': {'farbe': 'rot', 'dach': 'ziegel'}}, None, z1[2]] and z1[2] >= 1 and z2[0] is None and z2[1] == {'bungalow': {'farbe': 'rot', 'dach': 'ziegel'}} and z2[2] >= 1, json.dumps([z1, z2]))
+        E("GG.entwurf.zeige('B')")
+        steps(6)
+        hb = [um(), J(zieg), J(rot)]
+        E("GBBEST.vorher(true)")
+        steps(3)
+        hv2 = [J(zieg), J(rot)]
+        E("GBBEST.vorher(false)")
+        steps(3)
+        E("GG.entwurf.zeige('A')")
+        steps(6)
+        ck('it counts everywhere: draft B and „Vorher“ show the bungalow red under tiles too', hb[0] is None and hb[1] >= 1 and hb[2] >= 1 and hv2[0] >= 1 and hv2[1] >= 1, json.dumps([hb, hv2]))
+        # ---- a draft's change lies over the look taken over
+        waehle('bungalow')
+        klick('dach', 'schindel')
+        ck('a draft’s change lies over the look taken over: shingles in this draft, red stays, the tiles stay the look of today', um() == {'bungalow': {'dach': 'schindel'}} and J(zieg) == 0 and J(rot) >= 1 and gs() == {'bungalow': {'farbe': 'rot', 'dach': 'ziegel'}}, json.dumps([um(), gs()]))
+        pg.keyboard.press('Control+z')
+        steps(4)
+        raf(2)
+        # ---- „Zurück zum Grundstand“
+        druck('#ggeig section[data-teil="umbau"] [data-umbau="grund0"]')
+        steps(4)
+        raf(2)
+        ck('„Zurück zum Grundstand“: the bungalow is as it is built again – under the hut’s shingles –, nothing kept', gs() is None and um() is None and J("UM.bild('bungalow')") == vor['bungalow'] and J("JSON.parse(SAVE.raw('pav-gbumbau-heute-v1') || 'null')") is None, json.dumps([gs(), um()]))
+        pg.keyboard.press('Control+z')
+        steps(4)
+        ck('„Rückgängig“ brings the look taken over back', gs() == {'bungalow': {'farbe': 'rot', 'dach': 'ziegel'}} and J(zieg) >= 1 and J(rot) >= 1, json.dumps(gs()))
+        # ---- after a reload, outside the garden mode: the bungalow is red under tiles from the start
+        lib.boot(pg, port, '?gg')
+        E(HELP)
+        steps(4)
+        nach = [J("GBAU.on"), gs(), J(zieg), J(rot)]
+        ck('after a reload, before the garden mode starts: the look taken over is on the bungalow', nach[0] is False and nach[1] == {'bungalow': {'farbe': 'rot', 'dach': 'ziegel'}} and nach[2] >= 1 and nach[3] >= 1, json.dumps(nach))
+        E("GBUMBAU.grund(null)")
+        steps(2)
+        ck('taken back for good: nothing kept, the bungalow as built', gs() is None and J(zieg) == 0 and J(rot) == 0 and J("JSON.parse(SAVE.raw('pav-gbumbau-heute-v1') || 'null')") is None, json.dumps(gs()))
     except Exception as ex:
         ck('the test ran to its end', False, repr(ex)[:300])
         try:

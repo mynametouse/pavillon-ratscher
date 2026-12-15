@@ -69,9 +69,9 @@ with lib.browser() as b:
         # where the pictures look from: name, compass direction of the camera, height angle, distance, target
         SICHT = [
             ('a_bungalow_nordost', 40, 24, 13, bu + [1.5]),
-            ('b_bungalow_suedwest', 215, 28, 14, bu + [1.5]),
+            ('b_bungalow_nordwest', 320, 30, 13, bu + [1.5]),
             ('c_bungalow_oben', 300, 62, 15, bu + [2.0]),
-            ('d_beide', 95, 42, max(26, d * 1.6), mi + [1.5]),
+            ('d_beide', 350, 55, max(28, d * 1.8), mi + [1.5]),
             ('e_holzhaus', 200, 30, 10, hu + [1.5]),
         ]
 
