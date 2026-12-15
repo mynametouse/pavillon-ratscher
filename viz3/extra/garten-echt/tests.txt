@@ -1,0 +1,6 @@
+# feat/garten-echt: real looks of the garden mode on the laptop's graphics tiers (gbau/gb_echt.js; marked lines in gbau/gb_3d.js).
+# garten_echt_blick: the pictures of one furnished garden per tier (docs/features/garten-echt.md), each line a job of its own
+garten_echt_blick:mittel
+garten_echt_blick:schnell
+garten_echt_blick:hoch
+garten_echt_blick:mittel,wetter=bedeckt
