@@ -416,7 +416,8 @@ import { GBLISTE } from '../gbau/gb_liste.js';
       el.querySelector('.gg-liste'),
       'bib-l',
       (leer
-        ? '<p class="gg-note"><span><b>So geht es:</b> etwas wählen, in den Garten setzen, rechts anpassen. Unten wechselst du zwischen Plan, Vogelblick und zu Fuß.</span></p>'
+        ? // garten-klar: one short line while the plan is empty – the rest is the „?“ at the lever, on demand
+          '<p class="gg-note gg-start"><span><b>So geht es:</b> eine Karte anklicken, dann in den Garten setzen.</span></p>'
         : '') + body()
     );
   }

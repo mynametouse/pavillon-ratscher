@@ -63,7 +63,7 @@ HELP = r"""window.KL = {
 
 with lib.browser() as b:
     errs = []
-    pg = lib.page(b, 1280, 760, errs, tier='mittel')
+    pg = lib.page(b, 1280, 760, errs, tier='mittel' if MODE == 'bilder' else 'schnell')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
     miss = []
@@ -101,8 +101,20 @@ with lib.browser() as b:
             E(f"document.querySelector({json.dumps(sel)}).click()")
         settle(3)
 
+    def zu():
+        """close what a button of the survey opened (a window of a module, a tool's panel) – and the game's menu, should Esc have opened it"""
+        E("(() => { if (window.GGPROJEKTE && GGPROJEKTE.zu) try { GGPROJEKTE.zu(); } catch (e) {} if (window.GGSONNE && GGSONNE.zeitMenu) GGSONNE.zeitMenu(false); if (HUD.open) HUD.setMenu(false); })()")
+        settle(2)
+
     def ansicht(v):
         E(f"GG.ansicht('{v}')"); settle(6)
+        for _ in range(40):
+            if not E("!!(window.GGANSICHT && GGANSICHT.fliegt)"): break
+            settle(2)
+
+    def lande():
+        """the flight between the views ends (gg/gg_ansicht.js)"""
+        settle(6)
         for _ in range(40):
             if not E("!!(window.GGANSICHT && GGANSICHT.fliegt)"): break
             settle(2)
@@ -186,15 +198,171 @@ with lib.browser() as b:
                     druck(f'#ggtop [data-knopf={k}]')
                     bild(f'{g}_05_leiste_{k}')
                     druck(f'#ggtop [data-knopf={k}]')
-                    pg.keyboard.press('Escape'); settle(2)
+                    zu()
                 ansicht('plan')
                 for k in J("[...document.querySelectorAll('#ggwerk [data-w]')].map(b => b.dataset.w)"):
                     druck(f'#ggwerk [data-w={k}]')
                     bild(f'{g}_06_werkzeug_{k}')
                     druck(f'#ggwerk [data-w={k}]')
-                    pg.keyboard.press('Escape'); settle(2)
+                    zu()
             json.dump(ZAEHL, open(os.path.join(OUT, 'zaehlung.json'), 'w'), ensure_ascii=False, indent=1)
             ck('the survey ran through; pictures missed: ' + str(len(miss)), True, str(miss))
+        else:
+            # ================= the checks =================
+            # what was measured before this change (Actions run 49663543664, 1280 × 760, tier „mittel“): the frame's own panels
+            VOR = {'leer_flaeche': 60288 + 180000 + 7696 + 16848, 'leer_zeilen_bib': 13, 'haus_eig_flaeche': 210912, 'haus_eig_bedien': 28, 'haus_eig_hoehe': [674, 1052],
+                   'pflanze_eig_zeilen': 22}
+            EIGEN = ('ggtop', 'ggbib', 'ggeig', 'ggwerk', 'gghin', 'gghebel', 'ggpop')
+            eigen = lambda A: {k: v for k, v in A['teile'].items() if k in EIGEN}
+            flaeche = lambda A: sum(v['flaeche'] for v in eigen(A).values())
+            bedien = lambda A: sum(v['knoepfe'] + v['felder'] for v in eigen(A).values())
+
+            # ---- A: the empty workplace
+            A = J("KL.alles()")
+            top = J("(e => ({ sw: e.scrollWidth, cw: e.clientWidth, kl: e.className, ende: KL.sicht(e.querySelector('[data-gg=ende]')), was: [...e.querySelectorAll('button')].filter(b => KL.sicht(b)).map(b => b.dataset.gg || b.dataset.knopf || ('entw' + b.dataset.entw)) }))(document.getElementById('ggtop'))")
+            SOLL_TOP = ['menu', 'entwA', 'entwB', 'entwC', 'entwplus', 'undo', 'redo', 'jahreszeit', 'projekte', 'vorher', 'uhr', 'kosten', 'hinweise', 'listen', 'ende']
+            ck('the bar fits at 1280 px: nothing is cut off, „Beenden“ is in sight (it was out of the picture), every button of before is there',
+               top['sw'] <= top['cw'] + 1 and top['ende'] and all(k in top['was'] for k in SOLL_TOP), json.dumps(top))
+            n0 = bedien(A)
+            ck('at start no more than 42 controls in the frame\'s own panels (bar, library, tools, lever; 36 before, with „Beenden“ cut off and without the „?“)',
+               n0 <= 42, f"{n0} {json.dumps({k: v['knoepfe'] + v['felder'] for k, v in eigen(A).items()})}")
+            nk = J("[...document.querySelectorAll('#ggbib .gg-card')].filter(c => KL.sicht(c)).length")
+            kopf = J("(() => { const a = document.querySelector('#ggbib .gg-bh').getBoundingClientRect(), c = document.querySelector('#ggbib .gg-card').getBoundingClientRect(); return Math.round(c.top - a.top); })()")
+            ck('the library\'s head is lighter: the first card begins higher than before (267 px under the search field\'s top; 4 cards in sight before)',
+               kopf <= 240 and nk >= 4 and A['teile']['ggbib']['zeilen'] <= VOR['leer_zeilen_bib'] + 2, f"first card {kopf} px down, {nk} cards in sight, {A['teile']['ggbib']['zeilen']} lines of text")
+            ck('the panels cover no more of the picture than before (empty workplace)', flaeche(A) <= VOR['leer_flaeche'], f"{flaeche(A)} px² (before {VOR['leer_flaeche']}) {json.dumps({k: v['flaeche'] for k, v in eigen(A).items()})}")
+            note = J("(e => e ? [e.textContent, Math.round(e.getBoundingClientRect().height)] : null)(document.querySelector('#ggbib .gg-note'))")
+            ck('an empty plan: one short line says how to begin', note and 'Karte' in note[0] and note[1] <= 50, json.dumps(note, ensure_ascii=False))
+            bild('k01_leer')
+
+            # ---- B: a house chosen in the plan – the few things on top, the rest one line each, nothing to scroll
+            S = szenen('')
+            ansicht('plan'); E("GG.ansicht('plan', { ganz: true })"); settle(5)
+            E(f"GG.waehle('bau', {S['haus']})"); settle(5); time.sleep(0.5); settle(3)
+            B = J("KL.alles()")
+            eg = J("(e => ({ ch: e.clientHeight, sh: e.scrollHeight, teile: [...e.querySelectorAll('section[data-teil]')].map(s => [s.dataset.teil, Math.round(s.getBoundingClientRect().height), !!s.querySelector(':scope > details.gg-falt'), (s.querySelector(':scope > details.gg-falt') || {}).open || false]) }))(document.getElementById('ggeig'))")
+            ck('a house\'s properties need no scrolling at 1280 × 760 (before: 1052 px of content in a panel of 674)', eg['sh'] <= eg['ch'] + 2, json.dumps(eg))
+            ck('fewer controls on screen at once in the properties (28 before), and the panel is no larger',
+               B['teile']['ggeig']['knoepfe'] + B['teile']['ggeig']['felder'] <= 26 and B['teile']['ggeig']['flaeche'] <= VOR['haus_eig_flaeche'],
+               f"{B['teile']['ggeig']['knoepfe'] + B['teile']['ggeig']['felder']} controls, {B['teile']['ggeig']['flaeche']} px² (before {VOR['haus_eig_flaeche']}) {json.dumps(B['teile']['ggeig']['was'], ensure_ascii=False)}")
+            falt = {t[0]: t[2:] for t in eg['teile']}
+            ck('„Stil“ and „Einrichtung“ are one line each, closed; the thing\'s own section, size and turning stand open; other modules\' sections are as they were',
+               falt.get('stile') == [True, False] and falt.get('innen') == [True, False] and falt.get('bau') == [False, False] and falt.get('bau-rest') == [False, False] and falt.get('projekt') == [False, False], json.dumps(falt))
+            zeilen = J("[...document.querySelectorAll('#ggeig details.gg-falt > summary')].map(s => s.textContent.trim())")
+            ck('the lines say what is set: „Stil wie im Katalog“, „Einrichtung Gemütlich · n Dinge“, „Mehr einstellen“',
+               any(z.startswith('Stil') and 'wie im Katalog' in z for z in zeilen) and any(z.startswith('Einrichtung') and 'Dinge' in z for z in zeilen) and 'Mehr einstellen' in zeilen, json.dumps(zeilen, ensure_ascii=False))
+            bild('k02_haus')
+
+            # ---- C: every function of before is still there – in sight, or one click away behind its line
+            # how many closed fold-outs stand before a control (0: it is in the panel as it is; −1: not there at all; −3: there but not laid out)
+            REACH = """(sel => { const e = document.querySelector(sel); if (!e) return -1; let n = 0;
+              for (let d = e.closest('details'); d; d = d.parentElement ? d.parentElement.closest('details') : null) { if (e.tagName === 'SUMMARY' && e.parentElement === d) continue; if (!d.open) n++; }
+              return n === 0 && !e.getClientRects().length ? -3 : n; })"""
+            HAUS = {'[data-eig=zu]': 0, '[data-gb=dup]': 0, '[data-gb=del]': 0, '[data-gb=zoom]': 0, '[data-gr]': 0, '[data-rot]': 0, '[data-tog=regen]': 0, '[data-tog=innen]': 0, '.gb-cost': 0,
+                    '[data-stil]': 1, '[data-stil-var]': 1, '[data-alter]': 1, '[data-num=w]': 1, '[data-set=dach]': 1, '[data-set=wand]': 1, '[data-set=farbe]': 1, '[data-set=tuer]': 1,
+                    '[data-set=fenster]': 1, '[data-set=fund]': 1, '[data-satz]': 1, '[data-in=ein]': 1, '[data-proj="j+"]': 0, '[data-stand]': 0, '[data-aufbau=auf]': 0}
+            r = {q: E(REACH + f"({json.dumps('#ggeig ' + q)})") for q in HAUS}
+            ck('a house: every control of before is in the panel – in sight or behind one line (style, age, variants, sets and „Einrichten“: one click more; the numbers, roof, door, windows, foundation as before behind „Mehr einstellen“)',
+               all(0 <= r[q] <= HAUS[q] for q in HAUS), json.dumps(r))
+            rest = {'#ggtop [data-gg=menu]': 0, '#ggtop [data-gg=undo]': 0, '#ggtop [data-gg=redo]': 0, '#ggtop [data-gg=uhr]': 0, '#ggtop [data-gg=kosten]': 0, '#ggtop [data-gg=hinweise]': 0, '#ggtop [data-gg=listen]': 0,
+                    '#ggtop [data-gg=ende]': 0, '#ggtop [data-gg=entwplus]': 0, '#ggtop [data-entw=A]': 0, '#ggtop [data-knopf=jahreszeit]': 0, '#ggtop [data-knopf=projekte]': 0, '#ggtop [data-knopf=vorher]': 0,
+                    '#ggbib input': 0, '#ggbib [data-bib=zu]': 0, '#gghebel [data-v=plan]': 0, '#gghebel [data-v=vogel]': 0, '#gghebel [data-v=fuss]': 0, '#gghebel [data-hilfe]': 0,
+                    '#ggwerk [data-w=messen]': 0, '#ggwerk [data-w=sonne]': 0, '#ggwerk [data-w=zonen]': 0, '#ggwerk [data-w=jahr]': 0}
+            for rid in J("GG.regale.map(r => r.id)"):
+                rest[f'#ggbib .gg-regale [data-regal={rid}]'] = 0
+            r2 = {q: (0 if E(f"KL.sicht(document.querySelector({json.dumps(q)}))") else -1) for q in rest}
+            ck('bar, library, lever and tools: every button of before in sight, all shelves, and the „?“', all(v == 0 for v in r2.values()), json.dumps({k: v for k, v in r2.items() if v != 0}))
+            # looking at the chosen thing from another view is the lever's job (the buttons „Ansehen“, „Hingehen“, „Im Plan“ were its doubles)
+            druck('#gghebel [data-v=vogel]'); lande()
+            t = J("GAME.P.tgt")
+            ck('with the house chosen the lever\'s „Vogelblick“ looks at it (what „Ansehen“ did)', abs(t[0] - 1.4) < 0.8 and abs(t[1] + 15.6) < 0.8 and E("GG.ansichtNow()") == 'vogel', str(t))
+            druck('#gghebel [data-v=fuss]'); lande()
+            w = J("[GG.ansichtNow(), GAME.P.mode, Math.hypot(GAME.P.x - 1.4, GAME.P.y + 15.6)]")
+            ck('and „Zu Fuß“ stands before it (what „Hingehen“ did)', w[0] == 'fuss' and w[1] == 'walk' and 1.5 < w[2] < 10, str(w))
+            druck('#gghebel [data-v=plan]'); lande()
+            ck('no double of the lever in the properties any more', E("document.querySelectorAll('#ggeig [data-eigv]').length") == 0)
+            # the other kinds of things: their controls as before
+            E(f"GG.waehle('pflanze', {S['pflanze']})"); settle(5)
+            pf = {q: E(REACH + f"({json.dumps('#ggeig ' + q)})") for q in ('[data-pf=del]', '[data-pf="y+"]', '[data-pf="y-"]', '.gb-facts', '[data-eig=zu]')}
+            ck('a plant: delete, planting year, facts in sight', all(v == 0 for v in pf.values()), json.dumps(pf))
+            E("GG.waehle('bestand', 'bungalow')"); settle(5)
+            bs = {q: E(REACH + f"({json.dumps('#ggeig ' + q)})") for q in ('[data-best=stil]', '[data-gbest=zieh]', '[data-gbest=weg]', '[data-gbest=ers]', '[data-umbau=farbe]', '[data-umbau=dach]', '[data-eig=zu]')}
+            ck('a building of today: „Einrichten“, move, take down, replace, repaint, re-roof in sight', all(v == 0 for v in bs.values()), json.dumps(bs))
+            E("GG.waehle('pavillon', 'pavillon')"); settle(5)
+            pv = {q: E(REACH + f"({json.dumps('#ggeig ' + q)})") for q in ('[data-pav=ph]', '[data-pav=var]', '[data-pav=go]')}
+            ck('the pavilion: phases and variant as before', all(v == 0 for v in pv.values()), json.dumps(pv))
+
+            # ---- D: fold-outs remember – from thing to thing and for the next visit
+            E(f"GG.waehle('bau', {S['haus']})"); settle(5)
+            druck('#ggeig section[data-teil=stile] summary')
+            o1 = J("[document.querySelector('#ggeig section[data-teil=stile] details').open, KL.sicht(document.querySelector('#ggeig [data-stil=schwedenrot]')), GG.falt.offen('eig:stile')]")
+            ck('a click on the line „Stil“ opens it: the nine styles are in sight', o1 == [True, True, True], str(o1))
+            druck('#ggeig [data-stil=schwedenrot]'); settle(4)
+            o2 = J("[document.querySelector('#ggeig section[data-teil=stile] details').open, document.querySelector('#ggeig section[data-teil=stile] summary').textContent, GBAU.state.items.find(q => q.id === " + str(S['haus']) + ").o.farbe]")
+            ck('a style chosen: the fold-out stays open, its line names the style, the house is red', o2[0] is True and 'Schwedenrot' in o2[1] and o2[2] == 'rot', json.dumps(o2, ensure_ascii=False))
+            h2 = E("GBAU.add('sauna', -5, -30, {})"); settle(4)
+            E(f"GG.waehle('bau', {h2})"); settle(5)
+            o3 = J("[document.querySelector('#ggeig section[data-teil=stile] details').open, document.querySelector('#ggeig section[data-teil=innen] details').open, document.querySelector('#ggeig .gg-mehr').open]")
+            ck('another building chosen: „Stil“ is still open, „Einrichtung“ and „Mehr einstellen“ still closed', o3 == [True, False, False], str(o3))
+            druck('#ggeig .gg-mehr > summary')
+            druck('#ggeig section[data-teil=stile] summary')
+            E(f"GG.waehle('bau', {S['haus']})"); settle(5)
+            o4 = J("[document.querySelector('#ggeig section[data-teil=stile] details').open, document.querySelector('#ggeig .gg-mehr').open, KL.sicht(document.querySelector('#ggeig [data-num=w]'))]")
+            sv = J("SAVE.get('pav-gg-klar-v1')")
+            ck('closed and opened by hand, then the first house again: „Stil“ closed, „Mehr einstellen“ open – and kept for the next visit',
+               o4 == [False, True, True] and sv and sv.get('v') == 1 and sv['f'].get('eig:stile') is False and sv['f'].get('eig:mehr') is True, json.dumps([o4, sv]))
+            druck('#ggeig .gg-mehr > summary'); settle(2)
+
+            # ---- E: the „?“ of every view – on demand, over the lever, gone with Esc
+            hl = {}
+            for v in ('plan', 'vogel', 'fuss'):
+                E("GG.waehle(null); GG.arm(null)"); ansicht(v)
+                if v == 'fuss':
+                    E("document.exitPointerLock && document.exitPointerLock()"); settle(2)
+                druck('#gghebel [data-hilfe]')
+                hl[v] = J("""(() => { const p = document.getElementById('ggpop'), r = p.getBoundingClientRect(), b = document.getElementById('ggbib').getBoundingClientRect(), h = document.getElementById('gghebel').getBoundingClientRect();
+                  return { da: !p.hidden && p.dataset.k === 'hilfe', titel: (p.querySelector('h4') || {}).textContent || '', was: [...p.querySelectorAll('dt')].map(d => d.textContent), frei: r.left >= b.right - 1 && r.bottom <= h.top + 1 && r.top >= 60 && r.right <= innerWidth,
+                    rollt: p.scrollHeight > p.clientHeight + 2, an: document.querySelector('#gghebel [data-hilfe]').getAttribute('aria-pressed'), tasten: p.querySelectorAll('.gg-key').length }; })()""")
+                if v == 'plan': bild('k03_hilfe_plan')
+                if v == 'fuss': bild('k04_hilfe_fuss')
+                pg.keyboard.press('Escape'); settle(2)
+                hl[v]['zu'] = E("document.getElementById('ggpop').hidden && GG.on && !HUD.open")
+            name = {'plan': 'Plan', 'vogel': 'Vogelblick', 'fuss': 'Zu Fuß'}
+            ck('the „?“ at the lever opens a small window over it for the view shown: its name, how to set, move, undo, change the view, see the cost, save – nothing to scroll; Esc closes it',
+               all(h['da'] and name[v] in h['titel'] and all(k in h['was'] for k in ('Setzen', 'Verschieben', 'Rückgängig', 'Ansicht', 'Kosten, Listen', 'Speichern')) and h['frei'] and not h['rollt'] and h['an'] == 'true' and h['tasten'] >= 6 and h['zu'] and 6 <= len(h['was']) <= 12 for v, h in hl.items()),
+               json.dumps(hl, ensure_ascii=False))
+            ck('each view has its own lines: turning and the cut-out in the plan, the look in the Vogelblick, walking and staking on foot',
+               'Drehen' in hl['plan']['was'] and 'Ausschnitt' in hl['plan']['was'] and 'Blick' in hl['vogel']['was'] and 'Abstecken' in hl['vogel']['was'] and 'Gehen' in hl['fuss']['was'] and 'Drehen' not in hl['fuss']['was'] and 'Gehen' not in hl['plan']['was'],
+               json.dumps({v: h['was'] for v, h in hl.items()}, ensure_ascii=False))
+            ansicht('plan')
+            pg.keyboard.press('?'); settle(2)
+            k1 = E("!document.getElementById('ggpop').hidden && document.getElementById('ggpop').dataset.k === 'hilfe'")
+            E("GG.hilfe.zeile({ id: 'setzen', order: 10, ansicht: ['plan'], was: 'Setzen', wie: 'Probe: so setzt ein Modul seine eigene Zeile.' }); GG.hilfe.zeile({ id: 'probe', order: 12, ansicht: ['vogel'], was: 'Probe', wie: 'nur im Vogelblick' })"); settle(2)
+            k2 = J("[[...document.querySelectorAll('#ggpop dd')].map(d => d.textContent).filter(t => t.startsWith('Probe')).length, [...document.querySelectorAll('#ggpop dt')].filter(d => d.textContent === 'Setzen').length, [...document.querySelectorAll('#ggpop dt')].filter(d => d.textContent === 'Probe').length]")
+            pg.keyboard.press('?'); settle(2)
+            k3 = E("document.getElementById('ggpop').hidden")
+            ck('the key „?“ opens and closes it; a module gives its own line for a gesture it owns (same id: replaced; another view: not shown here)', k1 and k2 == [1, 1, 0] and k3, f'{k1} {k2} {k3}')
+
+            # ---- F: the bar at other widths – never cut off; what goes first is the least needed
+            E(f"GG.waehle('bau', {S['haus']})"); settle(4)
+            fit = {}
+            for (W, H) in ((1536, 864), (1366, 768), (1280, 760), (1100, 700)):
+                pg.set_viewport_size({'width': W, 'height': H}); settle(4); raf(3)
+                fit[W] = J("(e => ({ sw: e.scrollWidth, cw: e.clientWidth, kl: [...e.classList].join(' '), ende: KL.sicht(e.querySelector('[data-gg=ende]')), listen: KL.sicht(e.querySelector('[data-gg=listen]')), kosten: KL.sicht(e.querySelector('[data-gg=kosten]')), titel: KL.sicht(e.querySelector('.gg-ttl')), uhr: KL.sicht(e.querySelector('[data-gg=uhr]')) }))(document.getElementById('ggtop'))")
+            pg.set_viewport_size({'width': 1280, 'height': 760}); settle(4); raf(3)
+            ck('at 1536, 1366, 1280 and 1100 px the bar is never cut off: „Beenden“, „Plan & Listen“ and the cost are always in sight; on the wide screen the title is there',
+               all(f['sw'] <= f['cw'] + 1 and f['ende'] and f['listen'] and f['kosten'] for f in fit.values()) and fit[1536]['titel'] and fit[1280]['uhr'], json.dumps(fit))
+
+            # ---- G: a long hint of a module stays one line inside the free part of the picture (it ran under the properties)
+            E("GG.hinweis('Bungalow: ziehen verschiebt (Plan und Vogelblick) · Pfeiltasten 10 cm · R dreht um 15° · Entf reißt ab · alles nur in diesem Entwurf und noch viel mehr Text, der nicht passt')"); settle(3)
+            hn = J("(() => { const h = document.getElementById('gghin').getBoundingClientRect(), e = document.getElementById('ggeig').getBoundingClientRect(), b = document.getElementById('ggbib').getBoundingClientRect(); return [Math.round(h.left), Math.round(h.right), Math.round(b.right), Math.round(e.left), Math.round(h.height), document.querySelector('#gghin .gg-hin-t').title.length]; })()")
+            ck('a long hint is cut with „…“ between library and properties, one line high, the whole text on hover', hn[0] >= hn[2] and hn[1] <= hn[3] and hn[4] <= 34 and hn[5] > 100, str(hn))
+            bild('k05_hinweis_lang')
+            E("GG.hinweis(null)"); settle(2)
+            C = J("KL.alles()")
+            ck('with a house chosen the panels cover no more of the picture than before', flaeche(C) <= VOR['haus_eig_flaeche'] + VOR['leer_flaeche'], f"{flaeche(C)} px² (before {VOR['haus_eig_flaeche'] + VOR['leer_flaeche']})")
+            progs = E("(GAME.R.info.programs || []).length")
+            print('note shader programs at the end', progs, flush=True)
         ck.errors(errs)
     except Exception as e:
         ck('the test ran through', False, repr(e)[:400])

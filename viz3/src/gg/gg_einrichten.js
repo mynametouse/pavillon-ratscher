@@ -729,6 +729,23 @@ export const GGEINR = (() => {
       id: 'innen',
       order: 20,
       fuer: s => s.art === 'bau' && !!item(s.id) && !!GBINNEN.art(item(s.id).typ),
+      // garten-klar: one line – „Einrichtung“, the set and how many things – until it is clicked; while the building is being
+      // furnished the section stands open by itself („Fertig eingerichtet“ must be in sight)
+      falt: {
+        name: 'Einrichtung',
+        auf: s => ST.id === s.id,
+        wert(s) {
+          const it = item(s.id),
+            I = innen(s.id);
+          if (!it || !I) return '';
+          const q = GBINNEN.saetze(it.typ).find(e => e.id === I.satz),
+            n = GBINNEN.kosten(I.liste).n;
+          return (
+            (I.satz === 'eigen' ? 'Eigene' : q ? q.name : '') +
+            (n ? ` · ${n} ${n === 1 ? 'Ding' : 'Dinge'}` : ' · leer')
+          );
+        },
+      },
       html(s) {
         const it = item(s.id),
           I = innen(s.id);
