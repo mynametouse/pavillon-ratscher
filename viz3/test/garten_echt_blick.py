@@ -62,6 +62,7 @@ STAND = """JSON.stringify((() => { const R = GAME.R, c = R.domElement, sun = GAM
     smaa: !!RE.smaa, aniso: R.capabilities.getMaxAnisotropy(), lodK: window.VEG ? VEG.lodK : null, ferne: S ? { on: S.on, mode: S.mode, ok: S.ok } : null,
     gpu: window.GLINFO ? GLINFO.renderer.slice(0, 60) : '', soft: window.GLINFO ? GLINFO.soft : null, belichtung: +R.toneMappingExposure.toFixed(3),
     sonne: sun ? +sun.intensity.toFixed(2) : null, wetter: window.WETTER && WETTER.state ? (w => ({ src: w.src, preset: w.preset, decke: +w.cur.cover.toFixed(2), vorSonne: +(+w.sky.mask || 0).toFixed(2) }))(WETTER.state()) : null,
+    ziel: RE.composer ? [RE.composer.renderTarget1.width, RE.composer.renderTarget1.height, RE.composer._pixelRatio] : null,
     echt: window.GBECHT && GBECHT.S ? GBECHT.S : null }; })())"""
 
 # the furnished garden: what stands where (site coordinates, metres; x east, y north)

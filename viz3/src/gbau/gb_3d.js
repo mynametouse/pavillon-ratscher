@@ -892,6 +892,7 @@ export const GB3D = (() => {
       m.userData.gbau = it.id;
       group.add(m);
     }
+    if (window.GBECHT && window.GBECHT.sitz) window.GBECHT.sitz(group, B); // garten-echt: the thing's soft shade on the ground
     scene.add(group);
     const L = { it: Object.assign({}, it, { o: Object.assign({}, it.o) }), key, B, group, doors: [], tris: G.tris };
     if (own) L.own = G.list.map(e => ({ g: e.g, m: e.m, base: e.g.attributes.position.array.slice() }));
@@ -907,6 +908,7 @@ export const GB3D = (() => {
     dropDoors(L);
     bare(L, false);
     scene.remove(L.group);
+    if (window.GBECHT && window.GBECHT.weg) window.GBECHT.weg(L.group); // garten-echt: … and its geometry given back
     if (L.own) for (const e of L.own) e.g.dispose();
     else release(L.key);
     LIVE.delete(id);
