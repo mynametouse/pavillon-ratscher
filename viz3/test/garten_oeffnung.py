@@ -5,6 +5,8 @@
 #     width; 10 cm to the side; away again; each one step of „Rückgängig“
 #   - a door in the back wall and one in a side wall: closed they stop the walker, open one walks through (colliders, floor, step)
 #   - the old rows still work: another set of windows is a preset again
+#   - the passage: a room built on at a wall of the house, „Durchgang zum Haus“ in the room's properties – with a door (closed it
+#     stops the walker, open he walks from the room into the house), open, none; the room's back wall follows the house's wall
 #   - the list and the cost follow; no new shader program
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9084 --serve garten_oeffnung
 import sys, os, time, json
@@ -35,10 +37,15 @@ HELP = """window.OE = {
   blatt(id, key) { const L = GB3D.LIVE.get(id), D = DOORS['gbau:' + id + ':' + key]; if (!L || !D) return null; const r = L.r, lx = D.a[0] * r.c + D.a[1] * r.s, ly = -D.a[0] * r.s + D.a[1] * r.c, dx = D.hx - r.cx, dy = D.hy - r.cy;
     return { lx: +lx.toFixed(3), ly: +ly.toFixed(3), hx: +(dx * r.c + dy * r.s).toFixed(3), hy: +(-dx * r.s + dy * r.c).toFixed(3), t: D.t, rot: +(D.group.rotation.y - D.theta).toFixed(3), sichtbar: D.group.visible }; },
   // the walker set down at a point of the building's frame, looking along (ux, uy) of that frame; where it is afterwards, in that frame
-  stell(id, x, y, ux, uy) { const L = GB3D.LIVE.get(id), p = GB3D.toSite(L.r, x, y), q = GB3D.toSite(L.r, x + ux, y + uy), P = GAME.P; P.x = p[0]; P.y = p[1]; P.feet = KERN.ground(p[0], p[1]) || 0; P.vz = 0;
+  stell(id, x, y, ux, uy, hoch) { const L = GB3D.LIVE.get(id), p = GB3D.toSite(L.r, x, y), q = GB3D.toSite(L.r, x + ux, y + uy), P = GAME.P; P.x = p[0]; P.y = p[1]; P.feet = (KERN.ground(p[0], p[1]) || 0) + (hoch || 0); P.vz = 0;
     P.yaw = ((Math.atan2(q[0] - p[0], q[1] - p[1]) * 180 / Math.PI) % 360 + 360) % 360; P.body = P.yaw; P.pitch = -4; GAME.setView3 && GAME.setView3(false); },
   wo(id) { const L = GB3D.LIVE.get(id), r = L.r, dx = GAME.P.x - r.cx, dy = GAME.P.y - r.cy; return { x: +(dx * r.c + dy * r.s).toFixed(2), y: +(-dx * r.s + dy * r.c).toFixed(2), feet: +(GAME.P.feet - L.gz).toFixed(2), mode: GAME.P.mode }; },
   schritte: () => GBAU.ui.undo.length,
+  // a room built on and its house: where the room leans, its passage, the house's list and leaves
+  raum(rm, h) { const it = GBAU.state.items.find(q => q.id === rm), B = GBAU.built(it), H = GBAU.built(GBAU.state.items.find(q => q.id === h));
+    return { an: it.o.an || null, durch: it.o.durch || null, lage: GBOEFF.durchLage(rm), liste: GBOEFF.liste(h), raumTueren: B.doors.map(d => d.key), hausTueren: H.doors.map(d => d.key + (d.ay ? ':y' : '')),
+      futter: [B, H].map(X => X.list.filter(q => q.bez.startsWith('Futter')).length), zeilen: H.list.filter(q => q.kat === 'Türen und Fenster').map(q => q.bez), blaetter: Object.keys(DOORS).filter(k => k.startsWith('gbau:' + h + ':') || k.startsWith('gbau:' + rm + ':')).sort() }; },
+  knoepfe() { return [...document.querySelectorAll('#ggeig section[data-teil="anbau"] [data-anbau="durch"]')].map(b => b.dataset.v + ':' + b.getAttribute('aria-pressed')); },
 }"""
 
 with lib.browser() as b:
@@ -123,7 +130,7 @@ with lib.browser() as b:
         steps(6)
         sicht('vogel')
         E(f"GG.waehle('bau', {h})")
-        E(f"GAME.orbit(215, 22, 9.5, [-3, -24, 1.3])")
+        E(f"GAME.orbit(35, 22, 9.5, [-3, -24, 1.3])")
         steps(8)
         E("GAME.shot()")
         prog0 = E("GAME.R.info.programs.length")
@@ -259,11 +266,11 @@ with lib.browser() as b:
         # ---- away again with the mouse
         sicht('vogel')
         E(f"GG.waehle('bau', {h})")
-        E(f"GAME.orbit(215, 22, 9.5, [-3, -24, 1.3])")
+        E(f"GAME.orbit(35, 22, 9.5, [-3, -24, 1.3])")
         steps(8)
         E("GAME.shot()")
         lib.shot(pg, OUT, 'h_fenster_und_tueren')
-        E("GAME.orbit(125, 20, 9.5, [-3, -24, 1.3])")
+        E("GAME.orbit(290, 20, 9.5, [-3, -24, 1.3])")
         steps(6)
         lib.shot(pg, OUT, 'i_seitentuer')
         raf(2)
@@ -291,6 +298,90 @@ with lib.browser() as b:
         H13 = J(f"OE.haus({h})")
         ck('„Wieder wie vorgegeben“ drops the list: the house is the catalogue’s again, part for part', H13['oeff'] is None and H13['zeilen'] == H0['zeilen'] and H13['kosten'] == H0['kosten'] and H13['glas'] == H0['glas'], json.dumps(H13))
         print('cost', json.dumps({'ohne': H0['inf'], 'fenster': H2['inf'], 'tueren': H9['inf'], 'programme': [prog0, prog1, prog2]}), flush=True)
+        # ---- the passage: a room built on at the house's east wall (its left side wall, seen from above with the front at the bottom)
+        AN = '#ggeig section[data-teil="anbau"]'
+        rm = E("GBAU.add('anbau-raum', 0.3, -24, { o: { w: 2.4, d: 1.8, fenster: 'keine' } })")
+        steps(6)
+        E(f"GG.waehle('bau', {rm})")
+        steps(3)
+        raf(2)
+        R0 = J(f"OE.raum({rm}, {h})")
+        k0 = J("OE.knoepfe()")
+        ck('a room set at the house’s side wall leans on it; its properties offer „Durchgang“: keiner (pressed), offen, mit Tür',
+           R0['an'] == f'p:{h}' and R0['durch'] is None and R0['lage']['kann'] and R0['lage']['jetzt'] == '' and k0 == [':true', 'offen:false', 'tuer:false'], json.dumps([R0, k0]))
+        s1 = E("OE.schritte()")
+        druck(AN + ' [data-anbau="durch"][data-v="tuer"]')
+        R1 = J(f"OE.raum({rm}, {h})")
+        e1 = next((e for e in (R1['liste'] or []) if e['art'] == 'dtuer'), None)
+        i1 = (R1['liste'] or []).index(e1) if e1 else -1
+        dk = f"gbau:{h}:t{i1}a"
+        d1 = R1['durch'] or {}
+        ck('„mit Tür“: one step – the house’s wall gets a door into the room (its leaf hangs in the house’s wall, along it), the room’s back wall the same opening without a leaf',
+           e1 is not None and e1['w'] == 'l' and e1['b'] == 0.9 and R1['durch'] is not None and d1.get('b') == 0.9 and nah(d1.get('h', 0), 1.93) and abs(d1.get('a', 9)) <= 1.2 - 0.25 - 0.45 + 0.001
+           and f't{i1}a:y' in R1['hausTueren'] and R1['raumTueren'] == ['a'] and dk in R1['blaetter'] and R1['futter'] == [1, 0] and 'Tür 90 × 193 cm (zum Anbau)' in R1['zeilen']
+           and R1['lage']['jetzt'] == 'tuer' and E("OE.schritte()") == s1 + 1 and J("OE.knoepfe()") == [':false', 'offen:false', 'tuer:true'],
+           json.dumps([R1, s1]))
+        E("GAME.orbit(120, 24, 10, [-1.5, -24, 1.3])")
+        steps(8)
+        E("GAME.shot()")
+        lib.shot(pg, OUT, 'k_raum_am_haus')
+        lib.page_shot(pg, OUT, 'k_raum_am_haus_seite')
+        # on foot, in the room, looking at the house
+        sicht('fuss')
+        a_d = d1.get('a', 0)
+        E(f"GAME.setDoorNow('{dk}', false); OE.stell({rm}, {a_d}, 0.3, 0, -1, 0.25)")
+        steps(2)
+        lib.shot(pg, OUT, 'l_im_raum_tuer_zu')
+        E("GAME.step(1.0, 1)")
+        zu = J(f"[OE.wo({rm}), OE.wo({h})]")
+        E(f"GAME.setDoorNow('{dk}', true); OE.stell({rm}, {a_d}, 0.3, 0, -1, 0.25)")
+        steps(2)
+        lib.shot(pg, OUT, 'm_im_raum_tuer_offen')
+        E("GAME.step(1.0, 1)")
+        auf = J(f"[OE.wo({rm}), OE.wo({h})]")
+        lib.shot(pg, OUT, 'n_im_haus_angekommen')
+        ck('on foot: the closed door stops the walker in the room; opened, he walks through both walls onto the floor of the house',
+           zu[0]['y'] > -0.9 and zu[1]['x'] < -2 and auf[1]['x'] > -1.85 and auf[1]['x'] < 2 and abs(auf[1]['y'] - e1['a']) < 0.4 and nah(auf[1]['feet'], 0.247, 0.03) and nah(zu[0]['feet'], 0.247, 0.03),
+           json.dumps([zu, auf]))
+        # ---- open: no leaf, one walks through
+        sicht('vogel')
+        E(f"GG.waehle('bau', {rm})")
+        steps(3)
+        raf(2)
+        druck(AN + ' [data-anbau="durch"][data-v="offen"]')
+        R2 = J(f"OE.raum({rm}, {h})")
+        sicht('fuss')
+        E(f"OE.stell({rm}, {a_d}, 0.3, 0, -1, 0.25)")
+        steps(2)
+        lib.shot(pg, OUT, 'o_durchgang_offen')
+        E("GAME.step(1.0, 1)")
+        off = J(f"[OE.wo({rm}), OE.wo({h})]")
+        ck('„offen“: the leaf is gone, the lining stays in both walls – he walks through',
+           any(e['art'] == 'durch' and e['w'] == 'l' for e in R2['liste']) and dk not in R2['blaetter'] and R2['futter'] == [1, 1] and R2['durch'] is not None and R2['lage']['jetzt'] == 'offen' and off[1]['x'] > -1.85 and off[1]['x'] < 2,
+           json.dumps([R2, off]))
+        # ---- none: both walls closed again; „Rückgängig“ opens them
+        sicht('vogel')
+        E(f"GG.waehle('bau', {rm})")
+        steps(3)
+        raf(2)
+        druck(AN + ' [data-anbau="durch"][data-v=""]')
+        R3 = J(f"OE.raum({rm}, {h})")
+        sicht('fuss')
+        E(f"OE.stell({rm}, {a_d}, 0.3, 0, -1, 0.25)")
+        steps(2)
+        E("GAME.step(1.0, 1)")
+        gz = J(f"[OE.wo({rm}), OE.wo({h})]")
+        pg.keyboard.press('Control+z')
+        steps(4)
+        R4 = J(f"OE.raum({rm}, {h})")
+        ck('„keiner“: the house’s wall and the room’s back wall are whole again and stop him; Strg+Z opens both again',
+           not any(e['art'] in ('durch', 'dtuer') for e in R3['liste']) and R3['durch'] is None and R3['futter'] == [0, 0] and gz[0]['y'] > -0.9 and R4['durch'] == R2['durch'] and R4['liste'] == R2['liste'],
+           json.dumps([R3, gz, R4['durch']]))
+        # ---- the house moved away: the room stands free, its back wall closed (the house keeps its opening)
+        E(f"GBAU.setze({h}, {{ x: -9 }})")
+        steps(6)
+        R5 = J(f"OE.raum({rm}, {h})")
+        ck('the house moved away: the room stands free and its back wall is closed', R5['an'] is None and R5['durch'] is None and R5['futter'][0] == 0 and R5['lage']['grund'] == 'frei', json.dumps(R5))
     except Exception as ex:
         ck('the test ran to its end', False, repr(ex)[:300])
         try:

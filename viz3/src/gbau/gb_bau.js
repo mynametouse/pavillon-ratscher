@@ -403,8 +403,9 @@ export const GBBAU = (() => {
       }
     }
     // garten-oeffnung (to the end mark): TUEREN – every door of the house with its wall (wall, lw: a leaf's width, dbl; offen: a
-    // passage without a leaf; rein: its leaf swings into the room); the first is the house's door in the front wall. Openings set
-    // one by one (o.oeff – GBKAT.opts has checked them with gbau/gb_oeffnung_rein.js) take the place of the presets above.
+    // passage without a leaf; durch: it leads into a room built on – or from that room into its house); the first is the house's
+    // door in the front wall. Openings set one by one (o.oeff – GBKAT.opts has checked them with gbau/gb_oeffnung_rein.js) take the
+    // place of the presets above.
     Object.assign(door, { wall: 'v', dbl, lw: dbl ? dW / 2 : dW, nr: 0 });
     const TUEREN = [door];
     if (o.oeff) {
@@ -425,12 +426,14 @@ export const GBBAU = (() => {
           lw: q.dbl ? (q.a1 - q.a0) / 2 : q.a1 - q.a0,
           nr: i,
           offen: q.offen,
+          durch: q.anbau,
         });
         OPS[q.w].push(D);
         if (i) TUEREN.push(D);
       }
     }
-    // the passage of a room built on into its house (o.durch, set by gbau/gb_anbau.js): the same opening in the room's back wall
+    // the passage of a room built on into its house (o.durch, set by gbau/gb_anbau.js): the same opening in the room's back wall,
+    // without a leaf – a door there hangs in the house's wall
     if (an && o.durch) {
       const D = {
         a0: o.durch.a - o.durch.b / 2,
@@ -441,8 +444,7 @@ export const GBBAU = (() => {
         dbl: false,
         lw: o.durch.b,
         nr: 'd',
-        offen: !o.durch.t,
-        rein: true,
+        offen: true,
         durch: true,
       };
       OPS.h.push(D);
@@ -652,9 +654,9 @@ export const GBBAU = (() => {
         );
         continue;
       }
-      // the leaf hangs 3,5 cm inside the wall's outer face and swings out – into the room where the wall stands against a house
-      const t = Wl.t - Wl.out * (D.rein ? T - 0.035 : 0.035),
-        sg = (D.wall === 'v' || D.wall === 'l' ? 1 : -1) * (D.rein ? -1 : 1),
+      // the leaf hangs 3,5 cm inside the wall's outer face and swings out (into the room, where one is built on there)
+      const t = Wl.t - Wl.out * 0.035,
+        sg = D.wall === 'v' || D.wall === 'l' ? 1 : -1,
         leaf = (a, dir, key) =>
           Object.assign(
             {
@@ -667,7 +669,7 @@ export const GBBAU = (() => {
               z1: D.h,
               sign: sg * dir,
               glass: glassDoor,
-              out: !D.rein,
+              out: true,
             },
             // (a leaf along the building's y axis: gbau/gb_oeffnung.js turns it until gbau/gb_3d.js does)
             quer ? { ay: true } : null
@@ -681,7 +683,7 @@ export const GBBAU = (() => {
         D === door
           ? ''
           : D.durch
-            ? ' (zum Haus)'
+            ? ' (zum Anbau)'
             : ` (${TUEREN.filter(q => !q.offen && !q.durch).indexOf(D) + 1}. Tür)`;
       K.fl(
         'Türen und Fenster',

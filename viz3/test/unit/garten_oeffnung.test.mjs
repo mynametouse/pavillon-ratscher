@@ -227,3 +227,79 @@ test('further doors: in any wall, each with its leaf, its opening in the wall fo
   // glass in the option „Tür“ gives every door a glazed leaf
   assert.ok(bau('laube', Object.assign({}, o, { tuer: 'glas' }), L).doors.every(d => d.glass));
 });
+
+test('the passage of a room into its house: one opening through both walls at the same place, the door’s leaf in the house’s wall', () => {
+  // a garden house 4 × 3 m whose front looks south (az 270); behind it, at its north wall, a room 3 × 2,4 m, half a metre east of the
+  // house's middle – its front looks north (az 90), its back stands on the house's wall line
+  const rahmen = q => ({ x: q.x, y: q.y, c: Math.sin((q.az * Math.PI) / 180), s: Math.cos((q.az * Math.PI) / 180) }),
+    zuOrt = (F, lx, ly) => [F.x + lx * F.c - ly * F.s, F.y + lx * F.s + ly * F.c],
+    hO = { w: 4, d: 3, fenster: 'keine', innen: 'leer' },
+    T = GBKAT.typ('laube'),
+    oH = GBKAT.opts('laube', hO),
+    H = rahmen({ x: 10, y: 20, az: 270 }),
+    Rm = rahmen({ x: 10.5, y: 21.5 + 1.2, az: 90 }),
+    oR0 = GBKAT.opts('anbau-raum', { an: 'p:1', traufe: 2.28 });
+  // the wall the room stands at, and where along it
+  const W = R.wandBei(oH, H, ...zuOrt(Rm, 0, -1.2));
+  assert.deepEqual([W.w, W.a], ['h', -0.5]);
+  assert.ok(W.ab < 1e-9);
+  // the house gets a door into the room there; in the room's own frame it lies 10 cm beside its middle
+  const L = R.dazu(R.liste(oH, T), oH, T, 'dtuer', 'h', -0.6, 0.9),
+    sp = R.spiegel(L, oH, H, Rm, oR0, 'h');
+  assert.deepEqual(sp, { a: 0.1, b: 0.9, h: 1.93, i: 1, art: 'dtuer' });
+  // an open passage and a door that was set before the room came are passages too; a window is none
+  for (const art of ['durch', 'tuer']) assert.equal(R.spiegel(R.dazu(R.liste(oH, T), oH, T, art, 'h', -0.6, 0.9), oH, H, Rm, oR0, 'h').art, art);
+  assert.equal(R.spiegel(R.dazu(R.liste(oH, T), oH, T, 'fenster', 'h', -0.6, 0.9), oH, H, Rm, oR0, 'h'), null);
+  // none in another wall, none where the opening lies outside the room's back wall
+  assert.equal(R.spiegel(L, oH, H, Rm, oR0, 'l'), null);
+  assert.equal(R.spiegel(L, oH, H, rahmen({ x: 8, y: 22.7, az: 90 }), oR0, 'h'), null);
+  // ---- the house: its wall open there for the walker; the leaf hangs in it and swings out, into the room; no step before it
+  const A = bau('laube', hO),
+    B = bau('laube', hO, L),
+    Bo = bau('laube', hO, R.dazu(R.liste(oH, T), oH, T, 'durch', 'h', -0.6, 0.9)),
+    Bt = bau('laube', hO, R.dazu(R.liste(oH, T), oH, T, 'tuer', 'h', -0.6, 0.9)),
+    Tw = GBBAU.T,
+    zf = 0.247;
+  assert.deepEqual(B.doors.map(d => d.key), ['a', 't1a']);
+  assert.ok(near(B.doors[1].x, -1.05) && near(B.doors[1].y, -1.5 + 0.035) && B.doors[1].sign === -1 && B.doors[1].out);
+  const offen = (X, x, y) => !X.cols.some(c => x > c[0] - 0.2 && x < c[1] + 0.2 && y > c[2] - 0.2 && y < c[3] + 0.2 && c[4] < 1 && c[5] > 1);
+  for (const X of [B, Bo]) {
+    assert.ok(offen(X, -0.6, -1.5 + Tw / 2) && !offen(A, -0.6, -1.5 + Tw / 2) && !offen(X, 0.6, -1.5 + Tw / 2));
+    assert.ok(X.walks.some(w => -0.6 >= w[0] && -0.6 <= w[1] && w[2] <= -1.5 && w[3] >= -1.5 + Tw - 1e-9 && near(w[4], zf)));
+    // a header over it: a rail from stud to stud at the door's head
+    assert.ok(X.parts.some(p => p.t === 'box' && p.m === 'holz' && p.a[3] < -1.4 && near(p.a[0], -1.05 - GBBAU.F) && near(p.a[1], -0.15 + GBBAU.F) && near(p.a[4], zf + 1.93)));
+    // (a door that leads outside has a step before it – this one has none)
+    assert.equal(stueck(X, 'Trittstufe'), stueck(A, 'Trittstufe'));
+    assert.equal(stueck(Bt, 'Trittstufe'), stueck(A, 'Trittstufe') + 1);
+  }
+  assert.deepEqual(B.list.filter(q => q.kat === 'Türen und Fenster').map(q => q.bez), ['Tür 85 × 193 cm', 'Tür 90 × 193 cm (zum Anbau)']);
+  // an open passage: no leaf, the lining's boards in the list
+  assert.deepEqual(Bo.doors.map(d => d.key), ['a']);
+  assert.deepEqual(zeilen(Bo, 'Futter').map(q => q.bez), ['Futter und Bekleidung des Durchgangs 90 × 193 cm']);
+  assert.deepEqual(Bo.list.filter(q => q.kat === 'Türen und Fenster').map(q => q.bez), ['Tür 85 × 193 cm']);
+  // ---- the room: the same opening in its back wall, without a leaf (the house's wall holds it)
+  const rO = { an: 'p:1', traufe: 2.28, fenster: 'keine', durch: { a: sp.a, b: sp.b, h: sp.h } },
+    C = GBBAU.build('anbau-raum', rO),
+    C0 = GBBAU.build('anbau-raum', Object.assign({}, rO, { durch: undefined })),
+    hd = 1.2;
+  assert.deepEqual(C.o.durch, { a: 0.1, b: 0.9, h: 1.93 });
+  assert.deepEqual(C.doors.map(d => d.key), ['a']);
+  assert.ok(offen(C, 0.1, -hd + Tw / 2) && !offen(C0, 0.1, -hd + Tw / 2) && !offen(C, 1.0, -hd + Tw / 2));
+  assert.ok(C.walks.some(w => 0.1 >= w[0] && 0.1 <= w[1] && w[2] <= -hd && w[3] >= -hd + Tw - 1e-9 && near(w[4], zf)));
+  assert.deepEqual(zeilen(C, 'Futter').map(q => q.bez), ['Futter und Bekleidung des Durchgangs 90 × 193 cm']);
+  assert.ok(C.parts.some(p => p.t === 'box' && p.m === 'holz' && p.a[3] < -hd + 0.1 && near(p.a[0], -0.35 - GBBAU.F) && near(p.a[1], 0.55 + GBBAU.F) && near(p.a[4], zf + 1.93)));
+  // both openings are the same stretch of the same line in the garden
+  const hEnden = [-1.05, -0.15].map(a => zuOrt(H, a, -1.5)[0]).sort(),
+    rEnden = [-0.35, 0.55].map(a => zuOrt(Rm, a, -hd)[0]).sort();
+  assert.ok(near(hEnden[0], rEnden[0], 1e-6) && near(hEnden[1], rEnden[1], 1e-6) && near(zuOrt(H, 0, -1.5)[1], zuOrt(Rm, 0, -hd)[1], 1e-9));
+  // ---- the room's option is kept only where it can be: at a wall, inside the room's back wall, well formed
+  assert.equal(GBKAT.opts('anbau-raum', { durch: { a: 0.1, b: 0.9, h: 1.93 } }).durch, undefined);
+  assert.equal(GBKAT.opts('anbau-raum', { an: 'p:1', traufe: 2.28, durch: { a: 1.2, b: 0.9, h: 1.93 } }).durch, undefined);
+  for (const bad of [7, 'x', null, {}, { a: 'q', b: 0.9, h: 1.9 }, { a: 0, b: 9, h: 1.9 }, { a: 0, b: 0.9, h: 5 }])
+    assert.equal(GBKAT.opts('anbau-raum', { an: 'p:1', traufe: 2.28, durch: bad }).durch, undefined);
+  assert.equal(GBKAT.opts('laube', { durch: { a: 0, b: 0.9, h: 1.93 } }).durch, undefined);
+  // the passage in the house's list: it can be moved and widened, it stays a passage; the summary counts it
+  assert.equal(R.aendere(L, oH, T, 1, 'fenster', 0.9), null);
+  assert.equal(R.aendere(R.dazu(R.liste(oH, T), oH, T, 'durch', 'h', -0.6, 0.9), oH, T, 1, 'durch', 1.2)[1].b, 1.2);
+  assert.equal(R.text(L), '1 Tür · 1 Durchgang');
+});

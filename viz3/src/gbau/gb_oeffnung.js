@@ -7,12 +7,18 @@
 //   GBOEFF.dazu(id, art, w, a, b)     one more on wall w as near to a as it fits → its place in the list, −1 when it does not fit
 //   GBOEFF.schiebe(id, i, a)          along its wall · GBOEFF.aendere(id, i, art, b) another kind or width · GBOEFF.weg(id, i)
 //   GBOEFF.vorgabe(id)                the presets again
+//   GBOEFF.durchLage(id)              a room built on: what there is to say about its passage into its house –
+//                                     { kann, grund ('frei' | 'heute' | 'fest'), jetzt ('' | 'offen' | 'tuer'), haus: id }
+//   GBOEFF.durchgang(id, art)         … set ('offen' | 'tuer') or closed (null): one opening through both walls at the same place –
+//                                     the house has it in its list (a door's leaf hangs in the house's wall and swings into the
+//                                     room), the room's back wall follows (gbau/gb_anbau.js anlegen)
 // Doors in side walls: gbau/gb_3d.js hangs every leaf along the building's x axis; richte() turns those that run along y (see there).
 import { DOORS } from '../core/geo.js';
 import { markDirty } from '../core/assets.js';
 import { GBKAT } from './gb_katalog.js';
 import { GB3D } from './gb_3d.js';
 import { GBAU } from './gb_modus.js';
+import { GBANBAU } from './gb_anbau.js';
 import { GBOEFFREIN } from './gb_oeffnung_rein.js';
 export const GBOEFF = (() => {
   const R = GBOEFFREIN;
@@ -60,6 +66,82 @@ export const GBOEFF = (() => {
     const v = von(id);
     return !!v && !!v.it.o.oeff && GBAU.setze(id, { oeff: null, oeffv: null });
   };
+  // ---- the passage of a room built on into its house ----
+  function lage(id) {
+    const it = GBAU.state.items.find(q => q.id === id) || null,
+      T = it && GBKAT.typ(it.typ);
+    if (!T || T.anbau !== 'raum') return null;
+    const o = GBKAT.opts(it.typ, it.o);
+    // (it stands where anlegen put it: its own place is the wall's)
+    if (!o.an) return { it, grund: 'frei' };
+    if (!o.an.startsWith('p:')) return { it, grund: 'heute' };
+    const D = GBANBAU.durchLage(it, { x: it.x, y: it.y, az: it.az, an: o.an }, GBAU.state.items);
+    return D ? Object.assign(D, { it }) : { it, grund: 'fest' };
+  }
+  function durchLage(id) {
+    const D = lage(id);
+    if (!D) return null;
+    return D.grund
+      ? { kann: false, grund: D.grund, jetzt: '', haus: 0 }
+      : {
+          kann: true,
+          grund: '',
+          jetzt: D.sp ? (D.sp.art === 'durch' ? 'offen' : 'tuer') : '',
+          haus: D.haus.id,
+          haustuer: !!D.sp && D.sp.i === 0,
+        };
+  }
+  function durchgang(id, art) {
+    const D = lage(id),
+      v = D && D.haus ? von(D.haus.id) : null,
+      neu = art === 'tuer' ? 'dtuer' : art === 'offen' ? 'durch' : null;
+    if (!v) return false;
+    if (D.sp) {
+      const i = D.sp.i,
+        e = v.list[i];
+      // (the house's own door stays what it is: the room simply stands before it)
+      if (i === 0) return false;
+      if (!neu) return schreib(v, R.weg(v.list, i));
+      if (neu === 'durch')
+        return (
+          e.art !== 'durch' &&
+          schreib(
+            v,
+            v.list.map((q, j) => (j === i ? Object.assign({}, q, { art: 'durch' }) : q))
+          )
+        );
+      // a door into the room: an open passage gets a leaf (0,9 m at most), a door that led outside loses its step
+      if (e.art === 'dtuer') return false;
+      const b = e.art === 'doppel' ? e.b : Math.min(e.b, 0.9),
+        p = R.platz(
+          v.list.filter((q, j) => j !== i),
+          v.o,
+          e.w,
+          b,
+          e.a
+        );
+      return (
+        p !== null &&
+        schreib(
+          v,
+          v.list.map((q, j) => (j === i ? { art: e.art === 'doppel' ? 'doppel' : 'dtuer', w: q.w, a: p, b } : q))
+        )
+      );
+    }
+    if (!neu) return false;
+    // a new one: as near to the room's middle as the house's wall is free – and inside the room's back wall
+    const b = 0.9,
+      halb = D.oR.w / 2 - R.RAND - b / 2;
+    let best = null;
+    for (const [p0, p1] of R.frei(v.list, v.o, D.wand, b)) {
+      const lo = Math.max(p0, D.a - halb),
+        hi = Math.min(p1, D.a + halb);
+      if (lo > hi + 1e-9) continue;
+      const c = Math.max(lo, Math.min(hi, D.a));
+      if (best === null || Math.abs(c - D.a) < Math.abs(best - D.a)) best = c;
+    }
+    return best !== null && schreib(v, R.dazu(v.list, v.o, v.T, neu, D.wand, best, b));
+  }
   // ---- a door in a side wall: its leaf runs along the building's y axis ----
   // gbau/gb_3d.js makes every leaf along the building's x axis (makeDoors: a = [dir · c, dir · s]). Until it reads a door's `ay`
   // itself (it then says GB3D.tuerQuer – the two lines stand in docs/features/garten-oeffnung.md, „Für den Lead“), the leaves of
@@ -97,7 +179,7 @@ export const GBOEFF = (() => {
         return r;
       };
     }
-  return { von, liste, dazu, schiebe, aendere, weg, vorgabe, richte };
+  return { von, liste, dazu, schiebe, aendere, weg, vorgabe, richte, durchLage, durchgang };
 })();
 window.GBOEFF = GBOEFF;
 window.GBOEFFREIN = GBOEFFREIN;

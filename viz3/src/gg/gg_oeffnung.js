@@ -107,7 +107,7 @@ export const GGOEFF = (() => {
     });
     // the passage of a room into its house, as its house has it
     if (raum && o.durch)
-      h += `<g class="gg-oe-o fest">${zeichen(M, { art: o.durch.t ? 'dtuer' : 'durch', w: 'h', a: o.durch.a, b: o.durch.b }, -1, false).replace(/^<g[^>]*>|<\/g>$/g, '')}</g>`;
+      h += `<g class="gg-oe-o fest">${zeichen(M, { art: 'durch', w: 'h', a: o.durch.a, b: o.durch.b }, -1, false).replace(/^<g[^>]*>|<\/g>$/g, '')}</g>`;
     if (S.neu) {
       const p = wandPt(M, S.neu.w, S.neu.a);
       h += `<g class="gg-oe-neu"><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="8"/><path d="M${f1(p[0] - 4)},${f1(p[1])} h8 M${f1(p[0])},${f1(p[1] - 4)} v8"/></g>`;
@@ -293,10 +293,11 @@ export const GGOEFF = (() => {
   (window.GGQ = window.GGQ || []).push(GG => {
     GGr = GG;
     GG.eigenschaften.teil({ id: 'oeffnung', order: 13, fuer: s => s.art === 'bau' && !!GBOEFF.von(s.id), html, klick });
-    document.addEventListener('pointerdown', greif);
-    document.addEventListener('pointermove', zieh);
-    document.addEventListener('pointerup', los);
-    document.addEventListener('pointercancel', los);
+    // (in the capture phase: the frame keeps the pointer events of its panels to itself)
+    document.addEventListener('pointerdown', greif, true);
+    document.addEventListener('pointermove', zieh, true);
+    document.addEventListener('pointerup', los, true);
+    document.addEventListener('pointercancel', los, true);
     // the section stays open or closed from house to house
     document.addEventListener(
       'toggle',

@@ -3,8 +3,8 @@
 // (windows, doors). Until now a planned house had three switches – its door, where the door sits, a set of windows (gbau/gb_katalog.js
 // tuer, tuerpos, fenster). Here every opening is a thing of its own:
 //   { art, w, a, b }   art  'fenster' | 'tief' (floor-to-ceiling, fixed) | 'band' (a strip of panes under the plate) | 'tuer' |
-//                           'doppel' (double door) | 'durch' (an open passage into a room built on) | 'dtuer' (the same with a door,
-//                           whose leaf hangs in the room's wall)
+//                           'doppel' (double door) | 'durch' (an open passage into a room built on) | 'dtuer' (a door into such a
+//                           room: its leaf hangs in the house's wall and swings into the room, no step before it)
 //                      w    the wall as gbau/gb_bau.js names them: 'v' front, 'h' back, 'l' (−x), 'r' (+x)
 //                      a    its middle along the wall, in the building's own frame (x for v and h, y for l and r), metres
 //                      b    its clear width
@@ -27,7 +27,7 @@ export const GBOEFFREIN = (() => {
     tuer: { name: 'Tür', b: [0.9], tuer: true },
     doppel: { name: 'Doppeltür', b: [1.6], tuer: true },
     durch: { name: 'Durchgang', b: [0.9, 1.2], durch: true },
-    dtuer: { name: 'Durchgang mit Tür', b: [0.9], durch: true },
+    dtuer: { name: 'Tür zum Anbau', b: [0.9], durch: true },
   };
   // (the order the workplace shows the walls in: round the house)
   const WAENDE = ['v', 'r', 'h', 'l'];
@@ -159,7 +159,8 @@ export const GBOEFFREIN = (() => {
   // the list a house has now: its own, or the one its presets stand for (null: a type without)
   const liste = (o, T) => (kann(T) ? (Array.isArray(o.oeff) ? norm(o.oeff, o, T) : alt(o, T)) : null);
   // for the construction: every opening with its ends along the wall, sill and head above the floor
-  //   { art, w, a0, a1, s, h, tuer (a door or a passage: the wall is open to the floor), dbl, offen (no leaf here), x: { n, fix } }
+  //   { art, w, a0, a1, s, h, tuer (a door or a passage: the wall is open to the floor), dbl, offen (no leaf), anbau (it leads into a
+  //     room built on: no step before it, the lining flush with the wall's face), x: { n, fix } }
   function masse(list, o) {
     return list.map(e => {
       const H = hoehen(e.art, o, e.b),
@@ -175,7 +176,8 @@ export const GBOEFFREIN = (() => {
         h: H.h,
         tuer: istTuer(e.art) || istDurch(e.art),
         dbl: e.art === 'doppel',
-        offen: istDurch(e.art),
+        offen: e.art === 'durch',
+        anbau: istDurch(e.art),
         x,
       };
     });
@@ -236,24 +238,25 @@ export const GBOEFFREIN = (() => {
     return out.join(' · ');
   }
   // ---- the passage of a room built on into its house: one opening through both walls at the same place ----
-  // The house has it in its list ('durch' | 'dtuer' in the wall the room stands at); the room's back wall gets the same opening,
-  // told by its option `durch` { a, b, h, t }: the middle along the room's own back wall, the clear width, the head above the floor
-  // (the house's) and whether a leaf hangs there. durchNorm keeps it inside the room's back wall or drops it.
+  // The house has it in its list, in the wall the room stands at: an open passage ('durch'), a door into the room ('dtuer') – or any
+  // door of the house the room was set before. The room's back wall gets the same opening without a leaf (the house's wall holds
+  // it), told by the room's option `durch` { a, b, h }: the middle along the room's own back wall, the clear width, the head above
+  // the floor (the house's). durchNorm keeps it inside the room's back wall or drops it.
   function durchNorm(d, o) {
     if (!d || typeof d !== 'object' || !o.an) return null;
     if (![d.a, d.b, d.h].every(Number.isFinite) || d.b < 0.5 || d.b > 2 || d.h < 1.6 || d.h > 2.2) return null;
     if (Math.abs(d.a) + d.b / 2 > o.w / 2 - RAND + EPS) return null;
-    return { a: r4(d.a), b: r4(d.b), h: r4(d.h), t: d.t === true };
+    return { a: r4(d.a), b: r4(d.b), h: r4(d.h) };
   }
-  // where the passage of a house's wall lies in the room that stands there. P: the house's wall rectangle corners in site coordinates
-  // as GBREGELN.corners gives them for [−hx, hx, −hy, hy] is not needed – both frames are told by their axes:
+  // where the passage of a house's wall lies in the room that stands there. Both frames are told by their axes:
   //   haus: { x, y, c, s } the house's middle and the unit vector of its local x axis in the site; raum: the same for the room
   //   wand: the house's wall the room stands at; list: the house's openings
-  // → { a, b, h, t, i } (i: its place in the house's list) for the first passage of that wall that lies inside the room's back wall
+  // → { a, b, h, i, art } (i: its place in the house's list) for the first passage or door of that wall that lies inside the room's
+  // back wall
   function spiegel(list, oHaus, haus, raum, oRaum, wand) {
     const hDoor = Math.min(1.95, oHaus.h - 0.12);
     for (const [i, e] of list.entries()) {
-      if (!istDurch(e.art) || e.w !== wand) continue;
+      if (!(istDurch(e.art) || istTuer(e.art)) || e.w !== wand) continue;
       // the middle of the opening on the wall's line, in the site
       const side = wand === 'l' || wand === 'r',
         lx = side ? (wand === 'r' ? oHaus.w / 2 : -oHaus.w / 2) : e.a,
@@ -262,8 +265,8 @@ export const GBOEFFREIN = (() => {
         sy = haus.y + lx * haus.s + ly * haus.c,
         // … and along the room's x axis
         a = (sx - raum.x) * raum.c + (sy - raum.y) * raum.s,
-        d = durchNorm({ a, b: e.b, h: hDoor, t: e.art === 'dtuer' }, Object.assign({}, oRaum, { an: 'x' }));
-      if (d) return Object.assign(d, { i });
+        d = durchNorm({ a, b: e.b, h: hDoor }, Object.assign({}, oRaum, { an: 'x' }));
+      if (d) return Object.assign(d, { i, art: e.art });
     }
     return null;
   }
