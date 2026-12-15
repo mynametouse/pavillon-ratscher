@@ -691,8 +691,8 @@ export const GBBAU = (() => {
         1,
         'Stück'
       );
-      // a step before every further door that leads outside
-      if (D !== door && !D.durch) {
+      // a step before every further door that leads outside (not onto the porch: its deck lies at the floor's height)
+      if (D !== door && !D.durch && !(ver > 0 && D.wall === 'v')) {
         wb('boden', Wl, D.a0 - 0.1, D.a1 + 0.1, -0.32, 0, 0, zf / 2 + 0.01, Wl.run);
         K.walk(...wr(Wl, D.a0 - 0.1, D.a1 + 0.1, -0.32, 0), zf / 2 + 0.01);
         K.holz('Boden', 'Trittstufe', [30, 4], D.a1 - D.a0 + 0.2, 1);

@@ -41,6 +41,14 @@ HELP = """window.OE = {
     P.yaw = ((Math.atan2(q[0] - p[0], q[1] - p[1]) * 180 / Math.PI) % 360 + 360) % 360; P.body = P.yaw; P.pitch = -4; GAME.setView3 && GAME.setView3(false); },
   wo(id) { const L = GB3D.LIVE.get(id), r = L.r, dx = GAME.P.x - r.cx, dy = GAME.P.y - r.cy; return { x: +(dx * r.c + dy * r.s).toFixed(2), y: +(-dx * r.s + dy * r.c).toFixed(2), feet: +(GAME.P.feet - L.gz).toFixed(2), mode: GAME.P.mode }; },
   schritte: () => GBAU.ui.undo.length,
+  // the most open spot of the garden: far from trees, buildings, the boundary and the brook (the pictures want a clear view)
+  frei() { const S = GPLAN.site(), B = S.boundary, xs = B.map(p => p[0]), ys = B.map(p => p[1]), T = (S.trees || []).map(t => (Array.isArray(t) ? [t[0], t[1]] : [t.x, t.y])); let best = null;
+    const seg = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+    for (let x = Math.ceil(Math.min(...xs)); x <= Math.max(...xs); x++) for (let y = Math.ceil(Math.min(...ys)); y <= Math.max(...ys); y++) { const p = [x, y]; if (!GBREGELN.inP(p, B)) continue;
+      let d = S.brook(x, y) - 4; for (const t of T) d = Math.min(d, Math.hypot(t[0] - x, t[1] - y)); for (let i = 0; i < B.length; i++) d = Math.min(d, seg(p, B[i], B[(i + 1) % B.length]) + 1);
+      for (const b of S.buildings) for (let i = 0; i < b.foot.length; i++) d = Math.min(d, seg(p, b.foot[i], b.foot[(i + 1) % b.foot.length]) - 1);
+      if (!best || d > best.d) best = { x, y, d: +d.toFixed(1) }; }
+    return best; },
   // a room built on and its house: where the room leans, its passage, the house's list and leaves
   raum(rm, h) { const it = GBAU.state.items.find(q => q.id === rm), B = GBAU.built(it), H = GBAU.built(GBAU.state.items.find(q => q.id === h));
     return { an: it.o.an || null, durch: it.o.durch || null, lage: GBOEFF.durchLage(rm), liste: GBOEFF.liste(h), raumTueren: B.doors.map(d => d.key), hausTueren: H.doors.map(d => d.key + (d.ay ? ':y' : '')),
@@ -126,11 +134,14 @@ with lib.browser() as b:
         steps(4)
         raf()
         # ---- a house from the catalogue: its presets, no list
-        h = E("GBAU.add('laube', -3, -24, { az: 270, o: { w: 4, d: 3, fenster: 'eins', innen: 'leer' } })")
+        ort = J("OE.frei()")
+        X0, Y0 = ort['x'], ort['y']
+        print('spot', json.dumps(ort), flush=True)
+        h = E(f"GBAU.add('laube', {X0}, {Y0}, {{ az: 270, o: {{ w: 4, d: 3, fenster: 'eins', innen: 'leer' }} }})")
         steps(6)
         sicht('vogel')
         E(f"GG.waehle('bau', {h})")
-        E(f"GAME.orbit(35, 22, 9.5, [-3, -24, 1.3])")
+        E(f"GAME.orbit(25, 16, 8.5, [{X0}, {Y0}, 1.2])")
         steps(8)
         E("GAME.shot()")
         prog0 = E("GAME.R.info.programs.length")
@@ -265,14 +276,17 @@ with lib.browser() as b:
         lib.shot(pg, OUT, 'g_im_haus')
         # ---- away again with the mouse
         sicht('vogel')
-        E(f"GG.waehle('bau', {h})")
-        E(f"GAME.orbit(35, 22, 9.5, [-3, -24, 1.3])")
+        E(f"GAME.setDoorNow('{keyr}', false); GG.waehle(null)")
+        E(f"GAME.orbit(25, 16, 8.5, [{X0}, {Y0}, 1.2])")
         steps(8)
         E("GAME.shot()")
         lib.shot(pg, OUT, 'h_fenster_und_tueren')
-        E("GAME.orbit(290, 20, 9.5, [-3, -24, 1.3])")
+        E(f"GAME.orbit(295, 14, 8.5, [{X0}, {Y0}, 1.2])")
         steps(6)
         lib.shot(pg, OUT, 'i_seitentuer')
+        E(f"GG.waehle('bau', {h})")
+        E(f"GAME.orbit(25, 16, 8.5, [{X0}, {Y0}, 1.2])")
+        steps(6)
         raf(2)
         n9 = len(H9['oeff'])
         p = J(f"OE.wand({h}, 'h', {L5[2]['a']})")
@@ -300,7 +314,7 @@ with lib.browser() as b:
         print('cost', json.dumps({'ohne': H0['inf'], 'fenster': H2['inf'], 'tueren': H9['inf'], 'programme': [prog0, prog1, prog2]}), flush=True)
         # ---- the passage: a room built on at the house's east wall (its left side wall, seen from above with the front at the bottom)
         AN = '#ggeig section[data-teil="anbau"]'
-        rm = E("GBAU.add('anbau-raum', 0.3, -24, { o: { w: 2.4, d: 1.8, fenster: 'keine' } })")
+        rm = E(f"GBAU.add('anbau-raum', {X0 + 3.3}, {Y0}, {{ o: {{ w: 2.4, d: 1.8, fenster: 'keine' }} }})")
         steps(6)
         E(f"GG.waehle('bau', {rm})")
         steps(3)
@@ -321,11 +335,12 @@ with lib.browser() as b:
            and f't{i1}a:y' in R1['hausTueren'] and R1['raumTueren'] == ['a'] and dk in R1['blaetter'] and R1['futter'] == [1, 0] and 'Tür 90 × 193 cm (zum Anbau)' in R1['zeilen']
            and R1['lage']['jetzt'] == 'tuer' and E("OE.schritte()") == s1 + 1 and J("OE.knoepfe()") == [':false', 'offen:false', 'tuer:true'],
            json.dumps([R1, s1]))
-        E("GAME.orbit(120, 24, 10, [-1.5, -24, 1.3])")
+        lib.page_shot(pg, OUT, 'k_raum_am_haus_seite')
+        E("GG.waehle(null)")
+        E(f"GAME.orbit(140, 18, 10, [{X0 + 1.5}, {Y0}, 1.3])")
         steps(8)
         E("GAME.shot()")
         lib.shot(pg, OUT, 'k_raum_am_haus')
-        lib.page_shot(pg, OUT, 'k_raum_am_haus_seite')
         # on foot, in the room, looking at the house
         sicht('fuss')
         a_d = d1.get('a', 0)
@@ -378,7 +393,7 @@ with lib.browser() as b:
            not any(e['art'] in ('durch', 'dtuer') for e in R3['liste']) and R3['durch'] is None and R3['futter'] == [0, 0] and gz[0]['y'] > -0.9 and R4['durch'] == R2['durch'] and R4['liste'] == R2['liste'],
            json.dumps([R3, gz, R4['durch']]))
         # ---- the house moved away: the room stands free, its back wall closed (the house keeps its opening)
-        E(f"GBAU.setze({h}, {{ x: -9 }})")
+        E(f"GBAU.setze({h}, {{ x: {X0 - 6} }})")
         steps(6)
         R5 = J(f"OE.raum({rm}, {h})")
         ck('the house moved away: the room stands free and its back wall is closed', R5['an'] is None and R5['durch'] is None and R5['futter'][0] == 0 and R5['lage']['grund'] == 'frei', json.dumps(R5))

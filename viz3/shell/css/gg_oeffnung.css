@@ -9,7 +9,7 @@
 .gg-oe-boden{fill:var(--plate)}
 .gg-oe-wand{fill:none;stroke:var(--ink);stroke-linejoin:miter}
 .gg-oe-hit{fill:transparent;cursor:copy}
-.gg-oe-hit:hover{fill:#f4c542;fill-opacity:.28}
+.gg-oe-hit:hover{fill:var(--gg-sel,#f4c542);fill-opacity:.28}
 .gg-oe-luecke{fill:var(--paper)}
 .gg-oe-glas{fill:#8fc1e3;stroke:#2f6f9c;stroke-width:1}
 .gg-oe-glas.tief{fill:#b9dcf2}
@@ -18,10 +18,10 @@
 .gg-oe-bogen{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:2 2.5}
 .gg-oe-griff{fill:transparent;stroke:transparent;stroke-width:2;rx:4px;cursor:grab}
 .gg-oe-o:hover .gg-oe-griff{stroke:var(--muted)}
-.gg-oe-o.on .gg-oe-griff{stroke:#f4c542;fill:#f4c542;fill-opacity:.22}
-.gg-oe-o.zieht .gg-oe-griff{cursor:grabbing;stroke:#f4c542}
+.gg-oe-o.on .gg-oe-griff{stroke:var(--gg-sel,#f4c542);fill:var(--gg-sel,#f4c542);fill-opacity:.22}
+.gg-oe-o.zieht .gg-oe-griff{cursor:grabbing;stroke:var(--gg-sel,#f4c542)}
 .gg-oe-o.fest .gg-oe-griff{cursor:default;stroke:transparent}
-.gg-oe-neu circle{fill:#f4c542;stroke:var(--ink);stroke-width:1}
+.gg-oe-neu circle{fill:var(--gg-sel,#f4c542);stroke:var(--ink);stroke-width:1}
 .gg-oe-neu path{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round}
 .gg-oe-neu{pointer-events:none}
 .gg-oe-txt{font:500 9.5px/1 var(--f-mono);letter-spacing:.05em;fill:var(--muted);text-anchor:middle;pointer-events:none}
@@ -29,3 +29,4 @@
 #ggeig .gg-oe-hin{margin:6px 0 2px;font-size:12px;line-height:1.38;color:var(--muted)}
 #ggeig .gg-oe-link{padding:0;border:0;background:none;color:var(--ink);font:inherit;text-decoration:underline;cursor:pointer}
 #ggeig .gg-oe-box .gb-row>label{width:70px}
+#ggeig .gg-oe-hin.warn{padding:6px 9px;border-radius:9px;background:var(--gg-warnbg);color:var(--gg-warnfg)}

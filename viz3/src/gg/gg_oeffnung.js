@@ -4,6 +4,7 @@
 // wall offers what can be set there (sizes for one click), a tap on an opening chooses it – other width, 10 cm to either side, away –
 // and it is dragged along its wall with the pointer. Everything goes through gbau/gb_oeffnung.js: one step of „Rückgängig“ each, the
 // house built anew at once. Collapsed until asked for – the panel stays short.
+import { GBAU } from '../gbau/gb_modus.js';
 import { GBOEFFREIN } from '../gbau/gb_oeffnung_rein.js';
 import { GBOEFF } from '../gbau/gb_oeffnung.js';
 export const GGOEFF = (() => {
@@ -187,7 +188,7 @@ export const GGOEFF = (() => {
     if (!v) return '';
     if (S.id !== s.id) Object.assign(S, { id: s.id, i: -1, neu: null });
     if (S.i >= v.list.length) S.i = -1;
-    let h = `<details class="gg-oe-box"${S.offen ? ' open' : ''}><summary>Fenster und Türen<small>${esc(R.text(v.list))}</small></summary>`;
+    let h = `<details class="gg-oe-box"${S.offen ? ' open' : ''}><summary>Fenster und Türen<small>${esc(R.text(v.list) + (v.o.durch ? ' · Durchgang' : ''))}</small></summary>`;
     if (S.offen) {
       h += plan(v);
       h += S.neu
@@ -195,6 +196,12 @@ export const GGOEFF = (() => {
         : S.i >= 0
           ? reiheWahl(v)
           : '<p class="gg-oe-hin">Wand antippen: Fenster oder Tür einsetzen. Öffnung antippen: ändern – oder an der Wand entlang ziehen.</p>';
+      // a passage or a door into a room with no room standing there (the room was moved or taken away)
+      const nD = v.list.filter(e => R.istDurch(e.art)).length,
+        nR = GBAU.state.items.filter(q => q.o && q.o.an === 'p:' + s.id && q.o.durch).length;
+      if (nD > nR)
+        h +=
+          '<p class="gg-oe-hin warn">Ein Durchgang führt ins Freie: dort steht kein Raum. Einen Raum davorstellen – oder den Durchgang antippen und entfernen.</p>';
       if (v.it.o.oeff)
         h += `<p class="gg-oe-hin">Eigene Anordnung. <button type="button" class="gg-oe-link" data-oe-vor="1" title="Tür und Fenster wieder wie in den Reihen „Türlage“ und „Fenster“ unter „Mehr einstellen“">Wieder wie vorgegeben</button></p>`;
     }
