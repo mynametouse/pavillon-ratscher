@@ -5,6 +5,8 @@
 // the views rendered from the page (the Vogelblick over the whole garden, the chosen or the biggest things from their freest side –
 // GGANSICHT.richtung); the project list by year with cost (GBPROJ); the timber and material list (GBAU.listText); the plant and shopping
 // lists (GPLAN.listText); the adviser's warnings and hints with their reasons; the note on building law. No external libraries.
+// garten-umbau2 (night of 15./16.12.2026): a draft's rebuilding of buildings of today is in the plan too – the buildings outlined
+// in the drawing with a row in its table (GBAU.massplan), its jobs among the projects by year, its material in the list.
 // Pictures: the camera is set for one frame each (GAME.shot, then the canvas as JPEG) and put back as it was in the same task – one
 // picture per task, nothing else changes.
 import { KERN } from '../core/kern.js';
@@ -204,12 +206,14 @@ ul.gp-hin b{font:600 8pt/1 ui-monospace,monospace;letter-spacing:.05em;text-tran
       nW = H.filter(w => w.lv === 'warn').length,
       pfl = GPLAN.ready ? safe(() => GPLAN.listText('plan'), '') : '',
       kauf = GPLAN.ready ? safe(() => GPLAN.listText('shop'), '') : '',
-      holz = GBAU.state.items.length ? safe(() => GBAU.listText(), '') : '';
+      // garten-umbau2: the list also when the draft only rebuilds buildings of today
+      nU = G.umbauN || 0,
+      holz = GBAU.state.items.length || nU ? safe(() => GBAU.listText(), '') : '';
     let h = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Gartenplan – Entwurf ${esc(k)}${name ? ' ' + esc(name) : ''}</title><style>${CSS}\n${M.css}</style></head><body>`;
     h += '<button type="button" class="gp-druck">Drucken / als PDF sichern</button>';
     h += `<header class="gp-kopf"><div><h1>Gartenplan</h1><p>Garten bei Ratscher · Entwurf ${esc(k)}${name ? ' „' + esc(name) + '“' : ''}</p></div><div class="gp-mono">Stand ${esc(o.datum || heute())}<br>Planungsskizze, unverbindlich</div></header>`;
     h +=
-      `<div class="gp-zahlen"><div><b>${G.summe.n}</b><small>${G.summe.n === 1 ? 'Bau' : 'Bauten'}${G.ideen.n ? ', davon ' + G.ideen.n + (G.ideen.n === 1 ? ' Idee' : ' Ideen') : ''}</small></div>` +
+      `<div class="gp-zahlen"><div><b>${G.summe.n - nU}</b><small>${G.summe.n - nU === 1 ? 'Bau' : 'Bauten'}${nU ? ' · ' + nU + (nU === 1 ? ' Umbau' : ' Umbauten') + ' am Bestand' : ''}${G.ideen.n ? ', davon ' + G.ideen.n + (G.ideen.n === 1 ? ' Idee' : ' Ideen') : ''}</small></div>` +
       `<div><b>${G.pflanzN}</b><small>${G.pflanzN === 1 ? 'Pflanze' : 'Pflanzen'}</small></div>` +
       `<div><b>${eur(G.summe.alles + G.pflanzEur)}</b><small>alles gekauft · ${eur(G.summe.eigen + G.pflanzEur)} mit eigenem Holz</small></div>` +
       `<div><b>≈ ${Math.round(G.summe.std)} Std.</b><small>Arbeit, geschätzt · ${de(G.summe.m3, 1)} m³ Holz</small></div></div>`;

@@ -1,7 +1,8 @@
 # garten-umbau2 (night of 15./16.12.2026): the bungalow's roof in the planned state – pictures before | after on the laptop's graphics
 # tier „mittel“, at noon. Falko, 15.12.2026, asked how that roof shall look: „Dach sieht aus wie die Holzhütte“.
 #   - the bungalow's roof wears the wooden hut's own roofing (green scallop shingles), its rows level; before: a plain light slab
-#   - no new shader program, no draw call more
+#   - the rows of the hut's own roof lie level too (before: they ran up the slope)
+#   - no new shader program, no mesh more
 #   - pictures: the bungalow from two sides and from above, bungalow and hut together, the hut alone, from the ground – each before
 #     (out/garten_umbau_dach/*_vorher.jpg, the model as built) and after (*_nachher.jpg). Once the model itself is built with the
 #     shingles (garden/bungalow.js, the lead's part), before and after are the same picture and the test says so.
@@ -25,7 +26,16 @@ HELP = """window.UD = {
     const v = new THREE.Vector3(x, z, -y).project(GAME.cam), px = Math.round((v.x * 0.5 + 0.5) * c.width), py = Math.round((-v.y * 0.5 + 0.5) * c.height);
     const d = q.getImageData(px - r, py - r, 2 * r, 2 * r).data; let R = 0, G = 0, B = 0; for (let i = 0; i < d.length; i += 4) { R += d[i]; G += d[i + 1]; B += d[i + 2]; }
     const n = d.length / 4; return [Math.round(R / n), Math.round(G / n), Math.round(B / n), px, py]; },
-  kosten() { GAME.shot(); const i = GAME.R.info; return { programme: i.programs.length, aufrufe: i.render.calls, dreiecke: i.render.triangles }; },
+  // what it costs to draw: the shader programs, and the meshes of the two buildings that are shown (one draw call each)
+  kosten() { GAME.shot(); let n = 0; for (const k of ['bungalow', 'holzhaus']) BUILD[k].root.traverse(o => { if (o.isMesh && o.visible) n++; }); return { programme: GAME.R.info.programs.length, netze: n }; },
+  // the rows of a roofing on a building: on every face that slopes and looks up, v counts metres up the slope (n faces, schlecht: not so)
+  reihen(key, m) { let n = 0, schlecht = 0; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), nn = new THREE.Vector3();
+    BUILD[key].root.traverse(o => { if (!o.isMesh || o.material !== m) return; const g = o.geometry, pos = g.attributes.position, uv = g.attributes.uv, idx = g.index, cnt = idx ? idx.count : pos.count;
+      for (let i = 0; i + 2 < cnt; i += 3) { const I = [0, 1, 2].map(j => idx ? idx.getX(i + j) : i + j); a.fromBufferAttribute(pos, I[0]); b.fromBufferAttribute(pos, I[1]); c.fromBufferAttribute(pos, I[2]);
+        nn.crossVectors(b.clone().sub(a), c.clone().sub(a)); const ar = nn.length(); if (ar < 1e-6) continue; nn.divideScalar(ar); const h = Math.hypot(nn.x, nn.z); if (nn.y < 0.3 || h < 0.05) continue;
+        const P = [a, b, c].map((p, j) => [p.y, uv.getY(I[j])]); if (Math.max(P[0][0], P[1][0], P[2][0]) - Math.min(P[0][0], P[1][0], P[2][0]) < 0.1) continue; n++;
+        if ([[0, 1], [1, 2], [2, 0]].some(([i, j]) => Math.abs((P[i][1] - P[j][1]) * h - (P[i][0] - P[j][0])) > 0.03)) schlecht++; } });
+    return { n, schlecht }; },
 }"""
 
 with lib.browser() as b:
@@ -61,7 +71,7 @@ with lib.browser() as b:
             ('a_bungalow_nordost', 40, 24, 13, bu + [1.5]),
             ('b_bungalow_suedwest', 215, 28, 14, bu + [1.5]),
             ('c_bungalow_oben', 300, 62, 15, bu + [2.0]),
-            ('d_beide', 250, 38, max(24, d * 1.5), mi + [1.5]),
+            ('d_beide', 95, 42, max(26, d * 1.6), mi + [1.5]),
             ('e_holzhaus', 200, 30, 10, hu + [1.5]),
         ]
 
@@ -86,6 +96,7 @@ with lib.browser() as b:
         E("GBUMBAU.standard(false)")
         steps(4)
         vor_n = J("UD.mit('bungalow', UD.schindel())")
+        vor_hut = J("UD.reihen('holzhaus', UD.schindel())")
         bilder('_vorher')
         vor_farbe = oben()
         vor_k = J("UD.kosten()")
@@ -97,13 +108,18 @@ with lib.browser() as b:
         nach_farbe = oben()
         nach_k = J("UD.kosten()")
         hut_n = J("UD.mit('holzhaus', UD.schindel())")
+        nach_hut = J("UD.reihen('holzhaus', UD.schindel())")
+        nach_bu = J("UD.reihen('bungalow', UD.schindel())")
         print('note roof colour from above before', vor_farbe, 'after', nach_farbe, 'cost before', vor_k, 'after', nach_k, 'built with shingles', schon, flush=True)
-        gruen = lambda c: c[1] > c[0] + 3 and c[1] > c[2] + 3 and (c[0] + c[1] + c[2]) / 3 < 150
+        # under a blue sky the green shingles read dark blue-green: clearly more green than red, and dark
+        gruen = lambda c: c[1] > c[0] + 8 and (c[0] + c[1] + c[2]) / 3 < 130
         ck('on the graphics tier „mittel“', tier == 'mittel', str(tier))
         ck('after: the bungalow’s roof wears the wooden hut’s own roofing (the hut wears it too)', nach_n >= 1 and hut_n >= 1 and (schon or vor_n == 0), json.dumps([vor_n, nach_n, hut_n, schon]))
-        ck('from above at noon the roof is green and darker than the plain light slab it was (or the model is built with the shingles already)',
+        ck('from above at noon the roof is dark green – clearly darker than the plain light slab it was (or the model is built with the shingles already)',
            gruen(nach_farbe) and (schon or (sum(vor_farbe[:3]) - sum(nach_farbe[:3])) / 3 > 25), json.dumps([vor_farbe, nach_farbe, schon]))
-        ck('no new shader program and no draw call more', nach_k['programme'] == vor_k['programme'] and nach_k['aufrufe'] <= vor_k['aufrufe'], json.dumps([vor_k, nach_k]))
+        ck('the shingles’ rows lie level on the bungalow and on the hut (the hut’s ran up the slope before, unless it is built with level rows)',
+           nach_bu['n'] >= 8 and nach_bu['schlecht'] == 0 and nach_hut['n'] >= 2 and nach_hut['schlecht'] == 0, json.dumps([nach_bu, vor_hut, nach_hut]))
+        ck('no new shader program and no mesh more', nach_k['programme'] == vor_k['programme'] and nach_k['netze'] == vor_k['netze'], json.dumps([vor_k, nach_k]))
     except Exception as ex:
         ck('the test ran to its end', False, repr(ex)[:300])
     ck.errors(errs, ignore=('Texture marked for update', 'Failed to load resource'))
