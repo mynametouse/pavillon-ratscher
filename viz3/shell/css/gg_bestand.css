@@ -16,3 +16,8 @@ body[data-gg-best-zieht] #stage canvas{cursor:grabbing}
 /* garten-richtig (V20v): „Teilen“ opened from the garden mode lies over its panels */
 body[data-gg="1"] #sharebox{z-index:9;top:72px}
 #ggeig .gg-fein .gg-btn{margin-left:4px}
+/* garten-bestand2: a tree's height and crown as − value + ; what does not stand in reality and is chosen shows where the model had it */
+#ggeig .gg-best-gr .gb-chips{flex-wrap:nowrap}
+#ggeig .gg-best-gr .gb-chips button{width:30px;padding:4px 0;font-weight:600}
+#ggeig .gg-best-gr .gb-az{min-width:58px;margin:0;text-align:center}
+#topsvg .gg-best-weg.fehlt{fill:#f4c542;fill-opacity:.08;stroke:#f4c542;stroke-opacity:.95}
