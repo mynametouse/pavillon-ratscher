@@ -1,0 +1,31 @@
+/* garten-oeffnung: „Fenster und Türen“ in the properties – the small plan of a house's four walls, openings one by one (gg/gg_oeffnung.js) */
+#ggeig .gg-oe-box>summary{display:flex;align-items:baseline;gap:8px;padding:2px 0;font:500 12.5px/1.3 var(--f-body);cursor:pointer;list-style-position:outside}
+#ggeig .gg-oe-box>summary small{margin-left:auto;font:400 12px/1.3 var(--f-body);color:var(--muted)}
+#ggeig .gg-oe-box>summary::before{content:"";flex:none;width:6px;height:6px;margin-right:1px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-2px) rotate(-45deg);transition:transform .15s}
+#ggeig .gg-oe-box[open]>summary::before{transform:translateY(-3px) rotate(45deg)}
+#ggeig .gg-oe-box>summary::-webkit-details-marker{display:none}
+#ggeig .gg-oe-box>summary{list-style:none}
+.gg-oe-plan{display:block;width:100%;height:auto;margin:8px 0 2px;touch-action:none;-webkit-user-select:none;user-select:none}
+.gg-oe-boden{fill:var(--plate)}
+.gg-oe-wand{fill:none;stroke:var(--ink);stroke-linejoin:miter}
+.gg-oe-hit{fill:transparent;cursor:copy}
+.gg-oe-hit:hover{fill:#f4c542;fill-opacity:.28}
+.gg-oe-luecke{fill:var(--paper)}
+.gg-oe-glas{fill:#8fc1e3;stroke:#2f6f9c;stroke-width:1}
+.gg-oe-glas.tief{fill:#b9dcf2}
+.gg-oe-durch{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:3 2}
+.gg-oe-blatt{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round}
+.gg-oe-bogen{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:2 2.5}
+.gg-oe-griff{fill:transparent;stroke:transparent;stroke-width:2;rx:4px;cursor:grab}
+.gg-oe-o:hover .gg-oe-griff{stroke:var(--muted)}
+.gg-oe-o.on .gg-oe-griff{stroke:#f4c542;fill:#f4c542;fill-opacity:.22}
+.gg-oe-o.zieht .gg-oe-griff{cursor:grabbing;stroke:#f4c542}
+.gg-oe-o.fest .gg-oe-griff{cursor:default;stroke:transparent}
+.gg-oe-neu circle{fill:#f4c542;stroke:var(--ink);stroke-width:1}
+.gg-oe-neu path{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round}
+.gg-oe-neu{pointer-events:none}
+.gg-oe-txt{font:500 9.5px/1 var(--f-mono);letter-spacing:.05em;fill:var(--muted);text-anchor:middle;pointer-events:none}
+#ggeig .gg-oe-wo{margin:6px 0 2px;font-size:12.5px}
+#ggeig .gg-oe-hin{margin:6px 0 2px;font-size:12px;line-height:1.38;color:var(--muted)}
+#ggeig .gg-oe-link{padding:0;border:0;background:none;color:var(--ink);font:inherit;text-decoration:underline;cursor:pointer}
+#ggeig .gg-oe-box .gb-row>label{width:70px}
