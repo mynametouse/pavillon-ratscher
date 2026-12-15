@@ -10,6 +10,9 @@
 #   argument: <hoch|mittel|schnell>[,aus][,wetter=klar][,w=1280][,h=760][,dpr=1][,nur=vogel+fuss][,zeit=13+19.5][,name=…]
 #     wetter: a preset of wetter/wx_data.js – klar (the sun out: cast shadows), bedeckt (the light of a grey day: no cast shadows)
 #     aus: with ?noecht – the garden as it was before feat/garten-echt (the „before“ pictures of the same views)
+#     vorschlag: with the two changes proposed to the lead (docs/features/garten-echt.md „Für den Lead“), set by hand for each
+#       picture: the sun's shadow box as wide as the Vogelblick is far (game/game.js), and on „schnell“ the still picture shown
+#       at the size it is computed at (render/render.js) – what those diffs would look like
 # Pictures: out/garten_echt_blick/<name>/<view>_<hour>.jpg, numbers: <name>.json. As a test it checks only that every view was drawn
 # without page errors and that the tier is the one asked for.
 import sys, os, time, json, base64
@@ -23,8 +26,9 @@ opts = dict(a.split('=', 1) for a in toks if '=' in a)
 flags = [a for a in toks if '=' not in a]
 TIER = next((a for a in flags if a in ('hoch', 'mittel', 'schnell')), 'mittel')
 AUS = 'aus' in flags
+VOR = 'vorschlag' in flags
 WX = opts.get('wetter', 'klar')
-NAME = opts.get('name', TIER + ('' if WX == 'klar' else '-' + WX) + ('-aus' if AUS else ''))
+NAME = opts.get('name', TIER + ('' if WX == 'klar' else '-' + WX) + ('-aus' if AUS else '') + ('-vorschlag' if VOR else ''))
 W, H, DPR = int(opts.get('w', 1280)), int(opts.get('h', 760)), float(opts.get('dpr', 1))
 NUR = [s for s in opts.get('nur', '').split('+') if s]
 ZEIT = [float(s) for s in opts.get('zeit', '13+19.5').split('+') if s]
@@ -64,6 +68,17 @@ STAND = """JSON.stringify((() => { const R = GAME.R, c = R.domElement, sun = GAM
     sonne: sun ? +sun.intensity.toFixed(2) : null, wetter: window.WETTER && WETTER.state ? (w => ({ src: w.src, preset: w.preset, decke: +w.cur.cover.toFixed(2), vorSonne: +(+w.sky.mask || 0).toFixed(2) }))(WETTER.state()) : null,
     ziel: RE.composer ? [RE.composer.renderTarget1.width, RE.composer.renderTarget1.height, RE.composer._pixelRatio] : null,
     echt: window.GBECHT && GBECHT.S ? GBECHT.S : null }; })())"""
+
+# the lead's proposed changes, by hand (see „vorschlag“ above). BOX: the sun's shadow box round the Vogelblick's target, half as wide as
+# 0.7 × the camera's distance (16 … 64 m, in steps of 4 m as garden/env.js sunFollow) – set after the last step, for this one frame.
+# SCHARF: the canvas at the composer's own pixel ratio (the still picture is computed at that size on every tier)
+BOX = """(() => { const P = GAME.P, sun = GAME.scene.children.find(o => o.isDirectionalLight && o.castShadow); if (P.mode !== 'orbit' || !sun) return 0;
+  const half = Math.ceil(Math.min(64, Math.max(16, P.r * 0.7)) / 4) * 4, sc = sun.shadow.camera; if (half <= 16) return 16;
+  sc.left = sc.bottom = -half; sc.right = sc.top = half; sc.far = 140 + (half - 16) * 3.4; sc.updateProjectionMatrix(); sun.shadow.normalBias = 0.025 * half / 16;
+  const c = new THREE.Vector3(Math.round(P.tgt[0] * 2) / 2, 3, -Math.round(P.tgt[1] * 2) / 2), d = sun.position.clone().sub(sun.target.position).normalize();
+  sun.position.copy(c).addScaledVector(d, 70 + (half - 16) * 1.6); sun.target.position.copy(c); sun.target.updateMatrixWorld(); sun.updateMatrixWorld(); return half; })()"""
+SCHARF = """(() => { const R = GAME.R, C = GAME.RENDER.composer; if (!C || R.getPixelRatio() >= C._pixelRatio) return R.getPixelRatio();
+  R.setPixelRatio(C._pixelRatio); const st = document.getElementById('stage'); R.setSize(st.clientWidth, st.clientHeight, false); return R.getPixelRatio(); })()"""
 
 # the furnished garden: what stands where (site coordinates, metres; x east, y north)
 GARTEN = """(() => { const ids = {};
@@ -128,6 +143,7 @@ with lib.browser() as b:
         time.sleep(1.5)
         steps(6)
         st = J("JSON.parse(" + STAND + ")")
+        if VOR: print('vorschlag: canvas at pixel ratio', E(SCHARF), 'was', st['pr'], flush=True)
         res['stand'] = st
         print('stand', json.dumps(st), flush=True)
         ck(f'the tier is „{TIER}“, drawn as on a graphics card (its own shadow map, the soft filter)', st['tier'] == TIER and st['soft'] is False and st['filter'] == 'PCF weich'
@@ -161,7 +177,9 @@ with lib.browser() as b:
                 if kind == 'fuss': E(f"GAME.view({a[0]}, {a[1]}, KERN.ground({a[0]}, {a[1]}) + 1.65, {a[2]}, {a[3]}, {a[4]}); 0")
                 lib.settle_light(pg, 6)
                 if E("!!(window.SCHATTEN && SCHATTEN.settle)"): E("SCHATTEN.settle(); 0")
+                kasten = E(BOX) if VOR and kind == 'vogel' else None
                 r = json.loads(E(COUNT))
+                if kasten: r['m']['kasten'] = kasten
                 m = r['m']
                 key = f'{name}_{str(hour).replace(".0", "").replace(".", "")}'
                 open(os.path.join(OUT, key + '.jpg'), 'wb').write(base64.b64decode(r['img'].split(',')[1]))

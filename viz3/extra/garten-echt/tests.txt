@@ -7,6 +7,8 @@ garten_echt:schnell
 garten_echt_blick:mittel
 garten_echt_blick:schnell
 garten_echt_blick:mittel,wetter=bedeckt
+# what the two changes proposed to the lead would look like (the sun's shadow box in the Vogelblick, the still picture on „schnell“)
+garten_echt_blick:schnell,vorschlag
 # neighbours: what builds, counts, picks or hides a planned thing's meshes
 gartenbau
 garten_aufbau
