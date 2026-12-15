@@ -761,9 +761,10 @@ export const GGBEST = (() => {
   function heuteHtml(s) {
     const k = keyVon(s);
     if (!GGr || !k || !gibt(k) || GBBEST.fehlt(k) || GBBEST.weg(k)) return '';
+    // (a building too says when the plan of the site has it elsewhere than the model – moved in the Draufsicht or taken over)
     const { ic } = GGr,
       c = GBBEST.aend(k),
-      g = istDing(k) ? GBBEST.basis(k) : null,
+      g = GBBEST.basis(k),
       richtig = !!g && !!(g.dx || g.dy || g.da);
     let h = '';
     if (!GBBEST.fest(k)) {

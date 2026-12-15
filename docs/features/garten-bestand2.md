@@ -35,8 +35,13 @@ beschrieben; Punkt 4 (Größe von Gebäuden) ist untersucht, nicht gebaut – si
   nicht auf ein Gebäude.
 - **Die Liste** – dasselbe Regal zeigt unter „Richtiggestellt“ jede Korrektur als Karte: „Wassertank – steht nicht (mehr)“, „Erle –
   21 m hoch, Krone 13 m“, „Birke – ergänzt · 12 m hoch …“, „Weiße Bank – 1,6 m verschoben · 30° gedreht“. Ein Klick wählt, was die
-  Karte nennt; von dort geht es zurück („Steht doch“, „Zurück zum Grundstand“, „Wieder entfernen“). „Zurück zum Grundstand“ gibt es
-  jetzt auch für ein Gebäude, dessen Platz im Grundstücksplan verschoben wurde (`GGBEST.grundZurueck(key)`; noch ohne eigenen Knopf).
+  Karte nennt; von dort geht es zurück („Steht doch“, „Zurück zum Grundstand“, „Wieder entfernen“).
+- **Ein Abschnitt „Richtigstellen“** auch bei Gebäuden und Kleinem, direkt unter „Im Entwurf verändern“: dort stehen „Als Heute
+  übernehmen“ (V20w), „Richtiggestellt: … Zurück zum Grundstand“ (jetzt auch für ein Gebäude, dessen Platz der Grundstücksplan
+  verschoben hat) und „Steht nicht (mehr)“. So ist getrennt, was nur den Entwurf betrifft und was den Garten von heute. Solange der
+  Entwurf das Ding entfernt hat, zeigt der Abschnitt nichts.
+- **Behoben:** ein Baum, dessen Stamm unter dem 25 m langen Umriss des Zauns am Feldweg liegt, ließ sich im Plan nicht antippen (der
+  Tipp wählte den Zaun) – der Tipp am Stamm wählt jetzt den Baum.
 - **Gilt überall, bleibt gespeichert** – alles steht im Grundstücksplan (dieser Browser: `pav-site`, sofort; andere Geräte: „Teilen …“
   → „Für alle veröffentlichen“ bzw. der Plan-Code). Nach dem Neuladen ist es von Anfang an so, auch außerhalb des Gartenmodus.
 

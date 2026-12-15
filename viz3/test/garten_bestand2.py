@@ -29,6 +29,9 @@ HELP = """window.RI = {
       return [Math.round(e[12] * 100) / 100, Math.round(-e[14] * 100) / 100, Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6])]; });
     drin = drin && oben;
     return { n: L.length, x: L.length ? L[0][0] : null, y: L.length ? L[0][1] : null, sx: L.length ? L[0][2] : null, sy: L.length ? L[0][3] : null, leer: L.every(q => q[2] === 0 && q[3] === 0), drin }; },
+  // the box round everything that draws the tree (each instance's own geometry, where it is drawn): [x0, x1, y0 (up), y1, z0, z1] and how many instances
+  kasten(i) { const R = BAUMREG.get(i); if (!R) return null; const m = new THREE.Matrix4(), B = new THREE.Box3(), b = new THREE.Box3(); for (const [im, j] of R.inst) { if (!im.geometry.boundingBox) im.geometry.computeBoundingBox();
+      im.getMatrixAt(j, m); b.copy(im.geometry.boundingBox).applyMatrix4(m); B.union(b); } return { n: R.inst.length, k: [B.min.x, B.max.x, B.min.y, B.max.y, B.min.z, B.max.z].map(v => Math.round(v * 1000) / 1000) }; },
   col(i) { const R = BAUMREG.get(i), e = R && R.col != null ? GAME.COL[R.col] : null; return e ? { x: Math.round((e[0] + e[1]) * 50) / 100, y: Math.round((e[2] + e[3]) * 50) / 100, rad: Math.round((e[1] - e[0]) * 500) / 1000, aus: e[7] >= 1e8 } : null; },
   site(i) { const b = GBBEST.baum(i); const q = b && GPLAN.site().trees.find(q => Math.abs(q[0] - b.x) < 0.011 && Math.abs(q[1] - b.y) < 0.011); return q ? [q[2], q[3]] : null; },
   lager() { try { const st = JSON.parse(localStorage.getItem('pav-site') || 'null'); return st && st.heute ? st.heute : null; } catch (e) { return 'kaputt'; } },
@@ -346,6 +349,27 @@ with lib.browser() as b:
         ck('moved as well: „Zurück zum Grundstand“ gives it the place and the size the site has',
            'zur' in e5['kn'] and not s5['b']['gross'] and not s5['b']['richtig'] and nah(s5['i']['sy'], s0['i']['sy'], 1e-5) and nah(s5['i']['x'], s0['i']['x'], 0.011) and s5['c']['rad'] == s0['c']['rad'] and not (s5['lager'] or {}).get('baum'),
            json.dumps(s5))
+
+        # ---- an old apple tree: a model of several parts with a crown of leaf cards over it – all of it grows from the foot
+        ap = [q for q in T if q['name'] == 'Apfelbaum' and q['ph'] is None]
+        if ap:
+            ai = ap[0]['idx']
+            m0 = J(f"({{ k: RI.kasten({ai}), b: RI.baum({ai}), c: RI.col({ai}) }})")
+            E(f"GBBEST.baumGroesse({ai}, {m0['b']['h'] + 2}, {round(m0['b']['r'] * 1.2, 2)})")
+            steps(3)
+            m1 = J(f"({{ k: RI.kasten({ai}), b: RI.baum({ai}), c: RI.col({ai}) }})")
+            E(f"GBBEST.baumGroesse({ai}, null, null)")
+            steps(3)
+            m2 = J(f"RI.kasten({ai})")
+            fh, fw = m1['b']['h'] / m0['b']['h'], m1['b']['r'] / m0['b']['r']
+            k0, k1, fx, fz = m0['k']['k'], m1['k']['k'], m0['b']['x'], -m0['b']['y']
+            ck('an old apple tree (a model with a crown of leaves over its boughs) made 2 m higher and a fifth wider: every part grows from its foot – the box round all of them is that much higher and wider, the ground stays the ground; as the site has it again, it is drawn as built',
+               m0['k']['n'] >= 2 and m1['k']['n'] == m0['k']['n'] and nah(k1[3], k0[3] * fh, 0.02) and nah(k1[2], k0[2] * fh, 0.02)
+               and nah(k1[0] - fx, (k0[0] - fx) * fw, 0.02) and nah(k1[1] - fx, (k0[1] - fx) * fw, 0.02) and nah(k1[4] - fz, (k0[4] - fz) * fw, 0.02) and nah(k1[5] - fz, (k0[5] - fz) * fw, 0.02)
+               and m1['c']['rad'] == m0['c']['rad'] and m2['k'] == k0,
+               json.dumps([m0, m1, m2, fh, fw]))
+        else:
+            ck('an old apple tree of today is in the garden', False, json.dumps([q['name'] for q in T]))
 
         # ================= 3 „Hier steht ein Baum“ =================
         F = J("RI.frei()")
