@@ -1,0 +1,5 @@
+# Nacht 15./16.12.: K3 = K2 (44004b095) + Testkorrektur garten_umbau – nur die Tests, die die Korrektur berühren
+garten_umbau
+garten_umbau_dach
+garten_klar
+# round 02:06 on a3fcdccf4
