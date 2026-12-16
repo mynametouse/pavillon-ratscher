@@ -77,7 +77,12 @@ Auf „schnell“ (derselbe Lauf): Vogelblick 74 m 913 → 738 (Gewinn 173), Pla
   `g` (leuchtet). Zu Fuß entscheidet `CULL` wie bisher (FERN setzt `CULL.last` zurück, damit es sofort neu entscheidet).
 - Was auf der Ebene 29 liegt, fällt auch aus dem Schattenpass der Sonne (sein Schatten ist ebenso klein). Kommen Schattenwerfer
   zurück (näher heran, zu Fuß), fordert FERN eine neue Schattenkarte an (höchstens alle 0,7 s).
-- Bildgröße: Radius ÷ Abstand × (halbe Höhe des Zeichenpuffers ÷ tan(halber Blickwinkel)) – Vogelblick 45°, Plan 30°.
+- Bildgröße: Radius ÷ Abstand × (halbe Höhe des Zeichenpuffers ÷ tan(halber Blickwinkel)) – Vogelblick 45°, Plan 30°. Radius und
+  Mitte nimmt FERN bei jeder Entscheidung aus der Geometrie und Weltmatrix des Augenblicks (ein seit dem Scan skaliertes oder
+  getauschtes Netz zählt so groß, wie es jetzt ist).
+- Inneres (Regel 3): Grundrisse aus `GPLAN.site().buildings` (Schlüssel `bungalow`, `holzhaus`, `washhouse`, `garage`), je Eintrag
+  einmal geprüft, solange sich die Gebäude nicht bewegen; ohne `GPLAN` gilt die Regel nicht (nichts wird ausgelassen).
+- Zu Fuß ändert FERN nichts; zusammengefasst sind dort nur Türen und Säge (gemessen: alles andere gleich).
 
 ## Geänderte Tests
 
@@ -99,3 +104,8 @@ Auf „schnell“ (derselbe Lauf): Vogelblick 74 m 913 → 738 (Gewinn 173), Pla
 ## Für den Lead
 
 - `modules.txt`: drei Zeilen unter `# feat/garten-buendel-fern` direkt nach `render/zmerge.js` (im Zweig enthalten).
+- Neue `window`-Namen für `docs/ARCHITECTURE.md`: `FERN` (render/fern.js), `FERNBUENDEL` (render/fern_buendel.js).
+- `core/assets.js` (`CULL`, markiert `// garten-buendel-fern`): ein Kommentar über `CULL`, in `scan` das Feld `g` und der Radius nach
+  `userData.fernR`, in `update` die Weiche für Vogelblick/Plan (`FERN.update`) und `FERN.aus()`. `buendel-schatten` liest `CULL.list`:
+  Einträge haben jetzt zusätzlich `g`, `fx`, `top`, `heute`, `big`, `inS`, `inK` (von FERN gesetzt).
+- Notbremse `?nobuendelfern`: FERN aus und nichts zusammengefasst (Türen, Säge wie vorher).

@@ -190,8 +190,24 @@ export const FERN = (() => {
     for (const e of CULL.list) {
       let far = false;
       if (!e.fx && !e.big && !chosen(e, key)) {
-        const d = _v.copy(e.c).applyMatrix4(e.o.matrixWorld).distanceTo(p);
-        far = FERNREIN.klein(e.r, d, sk, e.g);
+        // the size as it is now (a mesh scaled or given another geometry since CULL's scan: its sphere and scale of this moment)
+        const g = e.o.geometry,
+          bs = g && (g.boundingSphere || (g.computeBoundingSphere(), g.boundingSphere)),
+          m = e.o.matrixWorld.elements,
+          sc = Math.sqrt(
+            Math.max(
+              m[0] * m[0] + m[1] * m[1] + m[2] * m[2],
+              m[4] * m[4] + m[5] * m[5] + m[6] * m[6],
+              m[8] * m[8] + m[9] * m[9] + m[10] * m[10]
+            )
+          ),
+          fr = e.o.userData.fernR,
+          r = bs && bs.radius > 0 ? (fr > 0 ? Math.min(bs.radius, fr) : bs.radius) * sc : e.r,
+          d = _v
+            .copy(bs ? bs.center : e.c)
+            .applyMatrix4(e.o.matrixWorld)
+            .distanceTo(p);
+        far = FERNREIN.klein(r, d, sk, e.g);
         if (!far && zu.size && e.top && e.top.userData.bldRoot && zu.has(innen(e, HS))) {
           far = true;
           nIn++;
