@@ -8,6 +8,8 @@
 // and carries userData.door (a click opens the door, game/input.js), ph/phEnd (phases, game/walkable.js applyVisibility) and var (variants).
 // Not merged: machines (DOORS kind 'machine'), what is marked noMerge, glb or item, skinned, instanced or morphing meshes, meshes with
 // children or attributes other than position/normal/uv, the saw's turning hubs (SAW.wheels), and every bucket of one mesh only.
+// userData.fernR: the radius of the merged mesh's largest piece – CULL (core/assets.js scan) and FERN take the merged mesh as small as
+// that, so a bucket of handles and hinges spread over a leaf is left out from as far as each of them was before.
 // ?nobuendelfern: nothing merged (as before).
 import * as THREE from 'three';
 import { WORKS } from '../garden/workshop.js';
@@ -80,6 +82,7 @@ export const FERNBUENDEL = (() => {
       const P = [],
         N = [],
         U = [];
+      let teilR = 0; // the largest piece's radius: render/fern.js and CULL see the merged mesh as small as its largest piece
       for (const { o, gr } of parts) {
         const g = geoOf(o),
           n = g.attributes.position.count,
@@ -88,6 +91,8 @@ export const FERNBUENDEL = (() => {
         P.push(g.attributes.position.array.subarray(s * 3, e * 3));
         N.push(g.attributes.normal.array.subarray(s * 3, e * 3));
         U.push(g.attributes.uv.array.subarray(s * 2, e * 2));
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        teilR = Math.max(teilR, g.boundingSphere ? g.boundingSphere.radius : Infinity);
       }
       const cat = (L, k) => {
         const out = new Float32Array(L.reduce((a, x) => a + x.length, 0));
@@ -113,6 +118,7 @@ export const FERNBUENDEL = (() => {
       me.matrixAutoUpdate = false;
       me.userData.merged = true;
       me.userData.fernBuendel = true;
+      if (Number.isFinite(teilR) && teilR > 0) me.userData.fernR = teilR;
       const u = o0.userData;
       if (u.door || door) me.userData.door = u.door || door;
       if (u.ph !== undefined) me.userData.ph = u.ph;

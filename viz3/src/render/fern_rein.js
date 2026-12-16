@@ -4,6 +4,8 @@
 // radius on screen = bounding radius / distance × the view's pixel scale (half the drawing buffer's height / tan(half the vertical field of
 // view) – the same for the orbit and the plan, both are perspective cameras). Under PX pixels it is not drawn; what can glow (a lamp, a lit
 // window) is seen down to a quarter of it. Of each thing of today the largest piece always stays (it stays visible and can be clicked).
+// innen: whether a mesh lies inside a building of today (its footprints, floor to furniture height) – from far outside one sees no
+// furniture through the roof.
 export const FERNREIN = (() => {
   const PX = 1.5;
   // pixels per metre at one metre's distance for a drawing buffer H pixels high and a vertical field of view of fov degrees
@@ -24,5 +26,29 @@ export const FERNREIN = (() => {
   }
   // the radius in metres a piece must have to be drawn at distance d (for the feature doc and the tests)
   const grenze = (d, sk, px = PX) => (px * d) / sk;
-  return { PX, skala, pixel, klein, groesste, grenze };
+  // point (x, y) inside a convex polygon P = [[x, y], …] (either turning sense; on the edge counts as inside)
+  function inPoly(x, y, P) {
+    let s = 0;
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i],
+        b = P[(i + 1) % P.length],
+        c = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+      if (Math.abs(c) < 1e-12) continue;
+      if (!s) s = Math.sign(c);
+      else if (Math.sign(c) !== s) return false;
+    }
+    return true;
+  }
+  // a box (site metres: x0, x1, y0, y1, z0, z1) inside a building: all four corners inside one of its footprints, between its floor
+  // (zf − 0.5) and the height furniture reaches (zf + 2.4) – the roof, the eaves, what stands outside never count
+  const innen = (b, rects, zf) =>
+    b[4] >= zf - 0.5 &&
+    b[5] <= zf + 2.4 &&
+    [
+      [b[0], b[2]],
+      [b[1], b[2]],
+      [b[0], b[3]],
+      [b[1], b[3]],
+    ].every(q => rects.some(P => inPoly(q[0], q[1], P)));
+  return { PX, skala, pixel, klein, groesste, grenze, inPoly, innen };
 })();

@@ -8,7 +8,9 @@
 // at once: CULL.last is reset). Never culled here: planned things (gbau, their doors), the planner's plants, the garden mode's helpers
 // (gg-*), shade meshes (userData.echt), the thing chosen in the garden mode (all of it); of each thing of today its largest piece stays,
 // so every thing of today stays visible and can be clicked from any distance (gg/gg_bestand.js picks with a ray that skips CULL's
-// layer). A mesh on CULL's layer drops out of the sun's shadow pass too (its shadow is as small); when shadow casters come back (zooming
+// layer). Besides, what lies inside a closed building of today (furniture, shelves, cupboards – ZU below) is left out while the eye is
+// outside and more than 40 m from it and none of its doors is open. A mesh on CULL's layer drops out of the sun's shadow pass too (its
+// shadow is as small, or inside a house); when shadow casters come back (zooming
 // in, back on foot) a new shadow map is asked for, at most every 0.7 s. ?nobuendelfern switches it off: these views draw everything, as
 // before; ?nocull switches CULL and FERN off.
 import * as THREE from 'three';
@@ -80,6 +82,78 @@ export const FERN = (() => {
       id = key.slice(i + 1);
     return (art === 'heute' && String(u.heute) === id) || (art === 'bestand' && String(u.bldRoot) === id);
   };
+  // ---- inside a closed building of today: from far outside (more than INNEN_D from its middle, no door of it open) one sees no
+  // furniture through the roof and hardly any through a window – the brief: „from 70 m above the roof you cannot“. ZU: buildings with
+  // walls all round (the workshop's lean-to and the carport are open, the greenhouse is glass). Footprints from the planner's site
+  // (gplan/gplan.js site(): where the buildings of today stand in this draft, moved or not).
+  const ZU = new Set(['bungalow', 'holzhaus', 'washhouse', 'garage']),
+    INNEN_D = 40;
+  let siteObj = null,
+    haeuser = null;
+  function haeuserJetzt() {
+    let s = null;
+    try {
+      s = window.GPLAN && GPLAN.site ? GPLAN.site() : null;
+    } catch (e) {
+      s = null;
+    }
+    if (!s || !s.buildings) return null;
+    if (s === siteObj) return haeuser;
+    siteObj = s;
+    const M = new Map();
+    for (const b of s.buildings) {
+      if (!ZU.has(b.key) || !b.foot || b.foot.length < 3) continue;
+      const h = M.get(b.key) || { k: b.key, rects: [], pts: [] };
+      h.rects.push(b.foot);
+      h.pts.push(...b.foot);
+      M.set(b.key, h);
+    }
+    for (const h of M.values()) {
+      h.c = [h.pts.reduce((a, q) => a + q[0], 0) / h.pts.length, h.pts.reduce((a, q) => a + q[1], 0) / h.pts.length];
+      h.rad = Math.max(...h.pts.map(q => Math.hypot(q[0] - h.c[0], q[1] - h.c[1])));
+      h.zf = window.KERN && KERN.ground ? KERN.ground(h.c[0], h.c[1]) || 0 : 0;
+    }
+    haeuser = M;
+    return M;
+  }
+  const _b = new THREE.Box3();
+  // the building of today whose inside a mesh is (cached until the buildings move), or null
+  function innen(e, H) {
+    if (e.inS === siteObj) return e.inK;
+    e.inS = siteObj;
+    e.inK = null;
+    const k = e.top && e.top.userData.bldRoot,
+      h = k && H.get(k),
+      g = e.o.geometry;
+    if (!h || !g) return null;
+    if (!g.boundingBox) g.computeBoundingBox();
+    _b.copy(g.boundingBox).applyMatrix4(e.o.matrixWorld);
+    // three.js: x = x, y = up, z = −y
+    if (FERNREIN.innen([_b.min.x, _b.max.x, -_b.max.z, -_b.min.z, _b.min.y, _b.max.y], h.rects, h.zf)) e.inK = k;
+    return e.inK;
+  }
+  // the closed buildings whose inside is not seen from p: the eye outside, far, none of their doors open
+  function zuVon(p, H) {
+    const out = new Set();
+    if (!H) return out;
+    const x = p.x,
+      y = -p.z;
+    for (const h of H.values()) {
+      if (h.rects.some(P => FERNREIN.inPoly(x, y, P)) || Math.hypot(x - h.c[0], y - h.c[1], p.y - h.zf) < INNEN_D)
+        continue;
+      let offen = false;
+      for (const d of Object.values(window.DOORS || {}))
+        if (
+          d &&
+          d.pos &&
+          (d.t > 0.02 || d.target > 0) &&
+          Math.hypot(d.pos[0] - h.c[0], d.pos[1] - h.c[1]) < h.rad + 0.8
+        )
+          offen = true;
+      if (!offen) out.add(h.k);
+    }
+    return out;
+  }
   function shadowSoon() {
     const now = performance.now();
     if (now - S.shT > 700) {
@@ -106,15 +180,22 @@ export const FERN = (() => {
     S.sk = sk;
     S.key = key;
     S.t = now;
-    const bit = 1 << CULL.BIT;
+    const bit = 1 << CULL.BIT,
+      HS = haeuserJetzt(),
+      zu = zuVon(p, HS);
     let n = 0,
       nSh = 0,
+      nIn = 0,
       back = false;
     for (const e of CULL.list) {
       let far = false;
       if (!e.fx && !e.big && !chosen(e, key)) {
         const d = _v.copy(e.c).applyMatrix4(e.o.matrixWorld).distanceTo(p);
         far = FERNREIN.klein(e.r, d, sk, e.g);
+        if (!far && zu.size && e.top && e.top.userData.bldRoot && zu.has(innen(e, HS))) {
+          far = true;
+          nIn++;
+        }
       }
       if (far !== e.far) {
         e.far = far;
@@ -130,6 +211,8 @@ export const FERN = (() => {
     CULL.last.set(1e9, 0, 0); // walking decides anew on its first frame
     S.n = n;
     S.nSh = nSh;
+    S.nIn = nIn;
+    S.zu = [...zu];
     if (back) shadowSoon();
     S.ms = performance.now() - t0;
   }
@@ -154,6 +237,8 @@ export const FERN = (() => {
       aktiv: S.aktiv,
       n: S.n,
       nSh: S.nSh,
+      nIn: S.nIn || 0,
+      zu: S.zu || [],
       list: CULL.list.length,
       big: CULL.list.filter(e => e.big).length,
       fx: CULL.list.filter(e => e.fx).length,

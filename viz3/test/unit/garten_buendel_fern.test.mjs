@@ -48,3 +48,27 @@ test('the largest piece of each thing stays (one per key; pieces without a key n
   assert.deepEqual([...F.groesste(L)].sort(), [1, 3]);
   assert.equal(F.groesste([]).size, 0);
 });
+
+test('inside a building: every corner of the box inside one footprint, between the floor and furniture height', () => {
+  const R = [
+    [0, 0],
+    [4, 0],
+    [4, 3],
+    [0, 3],
+  ];
+  assert.equal(F.inPoly(2, 1.5, R), true);
+  assert.equal(F.inPoly(4.1, 1.5, R), false);
+  assert.equal(F.inPoly(2, 1.5, [...R].reverse()), true); // either turning sense
+  assert.equal(F.innen([1, 2, 1, 2, 0, 0.9], [R], 0), true); // a table inside
+  assert.equal(F.innen([3.5, 4.5, 1, 2, 0, 0.9], [R], 0), false); // a bench half outside
+  assert.equal(F.innen([1, 2, 1, 2, 2.2, 3.1], [R], 0), false); // the roof
+  assert.equal(F.innen([1, 2, 1, 2, -1.2, 0.2], [R], 0), false); // below the floor
+  // a house of two footprints (an L): a box in the second one is inside
+  const R2 = [
+    [4, 0],
+    [6, 0],
+    [6, 1],
+    [4, 1],
+  ];
+  assert.equal(F.innen([4.5, 5.5, 0.2, 0.8, 0, 1], [R, R2], 0), true);
+});

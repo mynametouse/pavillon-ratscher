@@ -1287,7 +1287,9 @@ export const CULL = {
       const bs = g.boundingSphere;
       if (!bs || !(bs.radius > 0)) return;
       o.matrixWorld.decompose(_cv, _cq, s);
-      const r = bs.radius * Math.max(Math.abs(s.x), Math.abs(s.y), Math.abs(s.z));
+      let r = bs.radius * Math.max(Math.abs(s.x), Math.abs(s.y), Math.abs(s.z));
+      // garten-buendel-fern: a merged door or saw bucket (render/fern_buendel.js) counts as small as its largest piece
+      if (o.userData.fernR > 0) r = Math.min(r, (o.userData.fernR * r) / bs.radius);
       if (!(r < 2)) return;
       if (r < 0.08) o.castShadow = false;
       // what can glow (lamps, lit windows, unlit colours) is seen four times as far

@@ -24,7 +24,8 @@ HELP = r"""window.FBF = {
       if (u.door) return 'tuer'; if (u.gbau != null || nm.startsWith('gbau:')) return 'gbau'; if (u.heute != null) return 'heute';
       if (nm.startsWith('stil:') || nm.startsWith('kombi')) return 'stil'; if (nm === 'saw') return 'saege'; if (u.bldRoot) return 'bld'; if (u.mergeRoot) return 'merge'; }
     return o.isInstancedMesh ? 'inst' : 'sonst'; },
-  run() { const R = GAME.R, T = { M: [0, 0], S: [0, 0] }, by = { M: {}, S: {} }, rbd = R.renderBufferDirect;
+  run() { CULL.scanT = CULL.fullT = 0; GAME.shot(); // the list as after a few seconds in this view (CULL scans every 2–6 s)
+    const R = GAME.R, T = { M: [0, 0], S: [0, 0] }, by = { M: {}, S: {} }, rbd = R.renderBufferDirect;
     R.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
       const n = geometry.index ? geometry.index.count : geometry.attributes.position ? geometry.attributes.position.count : 0, k = scene ? 'M' : 'S';
       T[k][0]++; T[k][1] += Math.round((group ? group.count : n) / 3) * (object.isInstancedMesh ? object.count : 1);
@@ -88,11 +89,15 @@ def boot(b, errs, query):
     pg = lib.page(b, 1280, 760, errs, tier=TIER)
     lib.boot(pg, port, '?gg' + query)
     pg.evaluate(HELP)
+    # both boots at the same hour of the same day (the sun, the shadows and where people walk follow the game clock)
+    pg.evaluate("if (window.CLOCK) { if (window.DN && !DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; if (window.DN) DN.update(true); } 0")
+    lib.settle_light(pg)
     return pg
 
 
-def measure(pg, tag, imgs):
-    """the views and walking in one boot: counts per view, pictures saved as <view>_<tag>.jpg and kept in imgs"""
+def measure(pg, tag, imgs, off=False):
+    """the views and walking in one boot: counts per view, pictures saved as <view>_<tag>.jpg and kept in imgs; off: also the counts with
+    FERN switched off at run time (the same frame, the same people and cars – what FERN alone saves)"""
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -118,6 +123,19 @@ def measure(pg, tag, imgs):
         url = E(f"FBF.shot('{v}')")
         imgs[v] = url
         open(os.path.join(OUT, v + '_' + tag + '.jpg'), 'wb').write(base64.b64decode(url.split(',')[1]))
+        if off:
+            E("FBF.fern(false)")
+            r['off'] = J("FBF.run()")
+            u2 = E(f"FBF.shot('{v}_aus')")
+            open(os.path.join(OUT, v + '_fernaus.jpg'), 'wb').write(base64.b64decode(u2.split(',')[1]))
+            E("FBF.fern(true)")
+            J("FBF.run()")
+            # FERN alone, in the same frame (no one walked on): the difference
+            E(f"FBF.img['{v}_an'] = FBF.img['{v}']; 0")
+            dF = json.loads(E(f"FBF.diff('{v}_an', '{v}_aus').then(r => JSON.stringify(r))"))
+            open(os.path.join(OUT, v + '_diff_fern.jpg'), 'wb').write(base64.b64decode(dF.pop('url').split(',')[1]))
+            r['diffF'] = dF
+            E(f"delete FBF.img['{v}_an']; delete FBF.img['{v}_aus']; 0")
         res[v] = r
         print('VIEW', tag, v, json.dumps({'calls': r['M'][0], 'shCalls': r['S'][0], 'tris': r['M'][1], 'progs': r['progs'], 'geos': r['geos'], 'culled': r['culled'], 'by': r['by']['M'], 'fern': r['fern']}), flush=True)
     for v, js in WALK:
@@ -154,7 +172,7 @@ with lib.browser() as b:
         ck('FERN is on (render/fern.js), the doors and the saw merged at load (render/fern_buendel.js)', E("FERN.on && FERN.PX === 1.5") and FB['on'] and FB['tueren'] >= 8 and FB['saege'] >= 10
            and FB['nachher'] < FB['vorher'], json.dumps(FB))
         ck('merging at load is quick (under 150 ms here)', FB['ms'] < 150, json.dumps(FB['ms']))
-        B = measure(pg, 'fern', imgsB)
+        B = measure(pg, 'fern', imgsB, off=True)
         RES = {}
         for v, _, _ in VIEWS:
             if v == 'idee':
@@ -163,14 +181,18 @@ with lib.browser() as b:
             d = json.loads(E("FBF.diff('a', 'b').then(r => JSON.stringify(r))"))
             open(os.path.join(OUT, v + '_diff.jpg'), 'wb').write(base64.b64decode(d.pop('url').split(',')[1]))
             a, bb = A[v], B[v]
+            # what is saved, free of people and cars that move on between the two boots: FERN in the same frame (on/off), the merging by
+            # the doors and the saw (they stand still) – before (?nobuendelfern) and after with FERN off
+            ts = lambda x: x['by']['M'].get('tuer', 0) + x['by']['M'].get('saege', 0)
+            gm = ts(a) - ts(bb['off'])
+            gf = bb['off']['M'][0] - bb['M'][0]
             RES[v] = {'calls': [a['M'][0], bb['M'][0]], 'shCalls': [a['S'][0], bb['S'][0]], 'tris': [a['M'][1], bb['M'][1]], 'programs': [a['progs'], bb['progs']],
-                      'geos': [a['geos'], bb['geos']], 'diff': d, 'by': [a['by']['M'], bb['by']['M']]}
+                      'geos': [a['geos'], bb['geos']], 'diff': d, 'diffF': bb['diffF'], 'by': [a['by']['M'], bb['by']['M']], 'gain': [gm, gf, gm + gf],
+                      'shGain': (a['S'][0] - bb['off']['S'][0]) + (bb['off']['S'][0] - bb['S'][0])}
             print('VERGLEICH', v, json.dumps(RES[v]), flush=True)
         E("FBF.img = {}; 0")
-        # people and animals walk on between the two boots: their calls are left out of the gain (they are never culled or merged here)
-        fig = lambda v, i: v['by'][i].get('figur', 0)
-        g = {k: (v['calls'][0] - fig(v, 0)) - (v['calls'][1] - fig(v, 1)) for k, v in RES.items()}
-        print('GEWINN', json.dumps(g), flush=True)
+        g = {k: v['gain'][2] for k, v in RES.items()}
+        print('GEWINN (merging, FERN, both)', json.dumps({k: v['gain'] for k, v in RES.items()}), flush=True)
         ck('Vogelblick 74 m (the garden of today): at least 150 calls fewer', g['heute_vogel_74'] >= 150, json.dumps([RES['heute_vogel_74']['calls'], g['heute_vogel_74']]))
         ck('the plan 92 m with the idea: at least 150 calls fewer', g['idee_plan_92'] >= 150, json.dumps([RES['idee_plan_92']['calls'], g['idee_plan_92']]))
         ck('Vogelblick 74 m with the idea (32 planned things, never culled): at least 130 calls fewer', g['idee_vogel_74'] >= 130, json.dumps([RES['idee_vogel_74']['calls'], g['idee_vogel_74']]))
@@ -178,10 +200,12 @@ with lib.browser() as b:
         ck('the shadow pass: never more calls', all(v['shCalls'][1] <= v['shCalls'][0] for v in RES.values()), json.dumps({k: v['shCalls'] for k, v in RES.items()}))
         ck('the planned things draw exactly as before (gbau: never culled, never merged here)', all(v['by'][0].get('gbau', 0) == v['by'][1].get('gbau', 0) for v in RES.values()),
            json.dumps({k: [v['by'][0].get('gbau', 0), v['by'][1].get('gbau', 0)] for k, v in RES.items()}))
-        ck('the same picture: mean absolute difference of the JPGs under 0.6 in every view (where: the diff pictures)',
+        ck('the same picture before (?nobuendelfern) and after: mean absolute difference of the JPGs under 0.6 in every view (where: <view>_diff.jpg; people, animals and their tracks move on between the boots)',
            all(v['diff']['mean'] < 0.6 for v in RES.values()), json.dumps({k: [v['diff']['mean'], v['diff']['big'], v['diff']['cells'][:3]] for k, v in RES.items()}))
-        ck('no new shader program, no geometry kept twice (programs the same, geometries on the graphics chip never more)',
-           all(v['programs'][0] == v['programs'][1] and v['geos'][1] <= v['geos'][0] for v in RES.values()), json.dumps({k: [v['programs'], v['geos']] for k, v in RES.items()}))
+        ck('the same picture with FERN on and off in the same frame: mean absolute difference under 0.3 in every view (where: <view>_diff_fern.jpg)',
+           all(v['diffF']['mean'] < 0.3 for v in RES.values()), json.dumps({k: [v['diffF']['mean'], v['diffF']['big'], v['diffF']['cells'][:3]] for k, v in RES.items()}))
+        ck('no new shader program, no geometry kept twice (programs and geometries on the graphics chip never more than before)',
+           all(v['programs'][1] <= v['programs'][0] and v['geos'][1] <= v['geos'][0] for v in RES.values()), json.dumps({k: [v['programs'], v['geos']] for k, v in RES.items()}))
         # walking: the same calls except the merged doors and the saw; FERN not active on foot
         wk = {}
         for v, _ in WALK:
@@ -189,8 +213,9 @@ with lib.browser() as b:
             rest = {k: [a.get(k, 0), bb.get(k, 0)] for k in set(a) | set(bb) if k not in ('tuer', 'saege', 'figur')}
             wk[v] = {'calls': [A[v]['M'][0], B[v]['M'][0]], 'tuer': [a.get('tuer', 0), bb.get('tuer', 0)], 'saege': [a.get('saege', 0), bb.get('saege', 0)], 'rest': rest}
         print('WALKVERGLEICH', json.dumps(wk), flush=True)
-        ck('walking through the garden and in the workshop: everything but the merged doors and saw (and the people and animals, who walk on) draws exactly as before; doors and saw fewer or the same',
-           all(all(x[0] == x[1] for x in v['rest'].values()) and v['tuer'][1] <= v['tuer'][0] and v['saege'][1] <= v['saege'][0] for v in wk.values()), json.dumps(wk))
+        ck('walking through the garden and in the workshop: everything but the merged doors and saw draws as before (nameless and instanced meshes within 6 calls: people, animals and cars move on between the boots); doors and saw fewer',
+           all(all(x[0] == x[1] or (kk in ('sonst', 'inst') and abs(x[0] - x[1]) <= 6) for kk, x in v['rest'].items()) and v['tuer'][1] <= v['tuer'][0] and v['saege'][1] <= v['saege'][0]
+               for v in wk.values()), json.dumps(wk))
         on, off = [], []
         for v, js in WALK:
             E(js); steps(3)
@@ -272,7 +297,7 @@ with lib.browser() as b:
            and opened['auf'][0] == 1 and opened['auf'][1] > 0.9 and opened['zu'][0] == 0 and opened['zu'][1] < 0.1, json.dumps([opened, len(door), fern74]))
         ck('no new shader program over the whole test', E("GAME.R.info.programs.length") <= max(progs0, max(v['programs'][0] for v in RES.values())),
            json.dumps([progs0, E("GAME.R.info.programs.length")]))
-        print('AUFRUFE_FERN ' + json.dumps({'tier': TIER, 'views': {k: {kk: v[kk] for kk in ('calls', 'shCalls', 'tris', 'programs', 'geos')} for k, v in RES.items()}, 'walk': wk,
+        print('AUFRUFE_FERN ' + json.dumps({'tier': TIER, 'views': {k: {kk: v[kk] for kk in ('calls', 'shCalls', 'tris', 'programs', 'geos', 'gain', 'shGain')} for k, v in RES.items()}, 'walk': wk,
                                              'fernbuendel': FB}), flush=True)
     except Exception as ex:
         import traceback
