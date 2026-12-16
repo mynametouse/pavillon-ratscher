@@ -117,9 +117,13 @@ export const GBKAT = (() => {
     teichfrei: 'teich',
     wasserlauf: 'lauf',
   };
-  // garten-wasser2: what a brook and a pond still need – no water themselves, they belong to one: 'quelle' (a spring stone)
+  // garten-wasser2: what a brook and a pond still need – no water themselves, they belong to one: 'quelle' (a spring stone),
+  // 'stufe' (a weir step), 'steg' (a footbridge), 'tritt' (stepping stones); the last three are staked out as lines
   const AM_WASSER = {
     quellstein: 'quelle',
+    staustufe: 'stufe',
+    holzsteg: 'steg',
+    trittsteine: 'tritt',
   };
   const TYPEN = [
     {
@@ -1024,6 +1028,49 @@ export const GBKAT = (() => {
         ],
         { w: [1, 2], d: [1, 2] },
       ],
+      // garten-wasser2: a weir step, staked across the brook from bank to bank (w: its width across, d: the place it takes
+      // along the brook, h: its fall – 5, 10 or 15 cm)
+      [
+        'staustufe',
+        'Staustufe',
+        'Zum Abstecken quer über den Bachlauf, von Ufer zu Ufer: Feldsteine stauen das Wasser, es fällt eine Handbreit ins nächste Becken – oberhalb der Stufe steht es höher.',
+        0.9,
+        0.8,
+        [
+          ['für ein Rinnsal', 0.7, 0.6],
+          ['für einen Bach', 0.9, 0.8],
+          ['für einen breiten Bach', 1.3, 1.2],
+        ],
+        { w: [0.6, 2], d: [0.6, 1.4], h: [0.05, 0.15] },
+      ],
+      // garten-wasser2: a timber footbridge, staked from bank to bank (w: its span, d: its width, h: the handrail's height
+      // above the deck – below 0.5 m none) and stepping stones, staked as a line
+      [
+        'holzsteg',
+        'Holzsteg',
+        'Zum Abstecken von Ufer zu Ufer: zwei Tragbalken, quer darauf Bohlen aus Lärche – über den Bachlauf oder die schmale Stelle eines Teichs; auf Wunsch mit Handlauf.',
+        2,
+        0.8,
+        [
+          ['ohne Geländer', 2, 0.8, 0.1],
+          ['mit Handlauf', 2, 0.8, 0.9],
+          ['breit, mit Handlauf', 2.5, 1.1, 0.9],
+        ],
+        { w: [1.2, 4], d: [0.6, 1.4], h: [0.1, 1] },
+      ],
+      [
+        'trittsteine',
+        'Trittsteine',
+        'Zum Abstecken: flache Natursteinplatten im Schrittmaß – durch den Rasen, durch ein Beet oder durch flaches Wasser.',
+        3.1,
+        0.6,
+        [
+          ['drei Schritte', 1.9, 0.6],
+          ['fünf Schritte', 3.1, 0.6],
+          ['acht Schritte', 5, 0.6],
+        ],
+        { w: [1.2, 8], d: [0.6, 0.6] },
+      ],
       [
         'mulchweg',
         'Rindenmulchweg',
@@ -1050,7 +1097,8 @@ export const GBKAT = (() => {
       fest: KLEIN_FEST,
       // garten-wasser (V21f): water – 'teich' standing, 'lauf' running; pflock: staked out as a line
       wasser: WASSER[id] || null,
-      pflock: id === 'teichfrei' || id === 'wasserlauf' ? 'linie' : null,
+      // (garten-wasser2: weir step, footbridge and stepping stones too)
+      pflock: id === 'teichfrei' || id === 'wasserlauf' || (AM_WASSER[id] && id !== 'quellstein') ? 'linie' : null,
       amWasser: AM_WASSER[id] || null, // garten-wasser2
     })),
     // ---- hedges and fences: lines on the ground that follow it and stop the walker ----
@@ -1241,7 +1289,7 @@ export const GBKAT = (() => {
   const BY = new Map(TYPEN.map(t => [t.id, t]));
   // garten-wasser (V21f): 'teich' | 'lauf' | null for a type's id
   const wasser = id => (BY.get(id) || {}).wasser || null;
-  // garten-wasser2: 'quelle' | null – what belongs to a water
+  // garten-wasser2: 'quelle' | 'stufe' | 'steg' | 'tritt' | null – what belongs to a water
   const amWasser = id => (BY.get(id) || {}).amWasser || null;
   const idsOf = L => new Set(L.map(e => e.id));
   const OK = {

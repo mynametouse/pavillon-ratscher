@@ -109,8 +109,16 @@ export const GB3D = (() => {
     w_blatt: () => P(0x3f7a3a, { roughness: 0.7 }),
     w_weiss: () => P(0xf4f2e6, { roughness: 0.8 }),
     w_rosa: () => P(0xe58fb0, { roughness: 0.8 }),
-    // garten-wasser2: a spring stone's boulder – wet: dark and glossy, the sky on it (a plain material, no new program)
+    // garten-wasser2: a spring stone's boulder – wet: dark and glossy, the sky on it (a plain material, no new program); the
+    // stones of a weir step (a field stone's and the wet stone's materials under keys of their own: they stand, whatever the
+    // water does – stufen below), the foam at its foot; the timber of a footbridge that lies level with its water (the bench's larch, the
+    // frame's squared timber)
     w_nass: () => P(0x47463f, { roughness: 0.2 }),
+    w_wehr1: () => mat('w_stein2', {}),
+    w_wehr2: () => mat('w_nass', {}),
+    w_gischt: () => P(0xf3f6f4, { roughness: 0.55 }),
+    w_holz: () => MAT.larch,
+    w_balken: () => MAT.kvh,
     // garten-zaeune (V21e): wire fences (the garden's own chain-link material and program; a grid for rigid panels), their posts,
     // willow rods
     maschen: () => draht('maschen', 0x2e4a2b),
@@ -401,6 +409,7 @@ export const GB3D = (() => {
     'w_ufer',
     'w_blatt',
   ]);
+  FLAT.add('w_gischt'); // garten-wasser2: foam lies on the water
   function mat(key, o) {
     // garten-stile: an aged thing (o.alter 'grau' | 'moos'): the same material's tinted twin, made once (alt below)
     if (o && (o.alter === 'grau' || o.alter === 'moos'))
@@ -693,28 +702,140 @@ export const GB3D = (() => {
   }
   // garten-wasser (V21f): a pond staked out in pieces is one water. Pieces whose ends meet (within 60 cm) lie at one level – the
   // highest of theirs; a brook's pieces keep their own (it runs down in steps). Called after every change of the plan's things.
+  // garten-wasser2: the levels of every water and of what belongs to one come from GBBAU.wasserplan (pure, gb_bau.js) – a brook
+  // that ends in a pond lies at the pond's level or above, above a weir step the water stands higher by its fall, a spring stone
+  // stands at its brook's level, a footbridge is lifted with the water below it. What stands or carries (colliders, walk
+  // surfaces) follows its thing's level.
   function teichEbene() {
-    const T = [];
+    const D = [],
+      by = new Map();
     for (const L of LIVE.values())
-      if (L.own && L.B.foot.bareX && L.lvl0 > -1e8 && GBKAT.wasser(L.it.typ) === 'teich') T.push(L);
-    if (!T.length) return false;
-    const E = T.map(L => [toSite(L.r, -L.B.foot.hx, 0), toSite(L.r, L.B.foot.hx, 0)]),
-      G = T.map((_, i) => i),
-      find = i => (G[i] === i ? i : (G[i] = find(G[i])));
-    for (let i = 0; i < T.length; i++)
-      for (let j = i + 1; j < T.length; j++)
-        if (E[i].some(a => E[j].some(b => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.6))) G[find(i)] = find(j);
-    const top = new Map();
-    T.forEach((L, i) => top.set(find(i), Math.max(top.get(find(i)) ?? -1e9, L.lvl0)));
+      if (L.own && L.lvl0 > -1e8 && (GBKAT.wasser(L.it.typ) || GBKAT.amWasser(L.it.typ))) {
+        D.push({ id: L.it.id, typ: L.it.typ, x: L.it.x, y: L.it.y, az: L.it.az, B: L.B });
+        by.set(L.it.id, L);
+      }
+    if (!D.length) return false;
+    const W = GBBAU.wasserplan(D, it => by.get(it.id).lvl0);
+    // the discs of every water in site metres: [x, y, r] – another water's bank stones may lie in them (nachbarn)
+    const scheiben = new Map();
+    for (const L of by.values())
+      if (GBKAT.wasser(L.it.typ))
+        scheiben.set(
+          L.it.id,
+          L.B.parts
+            .filter(p => p.scheibe && (p.m === 'w_bach' || p.m === 'w_wasser'))
+            .map(p => [...toSite(L.r, p.c[0], p.c[1]), p.r])
+        );
     let n = 0;
-    T.forEach((L, i) => {
-      const z = top.get(find(i));
-      if (Math.abs(z - L.lvl) > 1e-4) {
+    for (const L of by.values()) {
+      const z = W.eben.get(L.it.id),
+        S = W.schnitt.get(L.it.id),
+        N = scheiben.has(L.it.id) ? nachbarn(L, scheiben) : null;
+      // (what is cut at a weir step or sunk at a bend is laid anew every time: pose flattens it)
+      if (z != null && (Math.abs(z - L.lvl) > 1e-4 || S || N || L.schnitt)) {
         drape(L, z);
+        // (a brook's piece: how far the ground falls under it – not how far it was lifted with a pond or a weir step; the
+        // adviser's note „in kürzeren Stücken abstecken“ reads it)
+        if (GBKAT.wasser(L.it.typ) === 'lauf') L.relief = Math.max(0, L.relief - (L.lvl - L.lvl0));
+        if (S) stufen(L, S);
+        if (N) versenke(L, N);
+        L.schnitt = !!(S || N);
         n++;
       }
-    });
+      traeger(L);
+    }
     return n > 0;
+  }
+  // garten-wasser2: at a bend the bank stones of one staked piece lie in the water of the next (V21f: clean only up to about
+  // 50°); where a brook runs into a pond, the pond's stones lie across its mouth. The discs of the other waters that reach into
+  // this one's place – or null
+  function nachbarn(L, scheiben) {
+    const f = L.B.foot,
+      out = [];
+    for (const [id, D] of scheiben) {
+      if (id === L.it.id) continue;
+      for (const d of D) {
+        const dx = d[0] - L.r.cx,
+          dy = d[1] - L.r.cy,
+          lx = dx * L.r.c + dy * L.r.s,
+          ly = -dx * L.r.s + dy * L.r.c;
+        if (Math.abs(lx) < f.hx + (f.bareX || 0) + d[2] && Math.abs(ly) < f.hy + d[2]) out.push(d);
+      }
+    }
+    return out.length ? out : null;
+  }
+  // … and what of this piece's stones and pebbles lies in a neighbour's water goes under: vertex by vertex – a stone on the
+  // water's edge stands half in it
+  function versenke(L, N) {
+    for (const e of L.own) {
+      if (!/^w_stein/.test(e.m)) continue;
+      const p = e.g.attributes.position,
+        b = e.base;
+      let k = 0;
+      for (let i = 0; i < p.count; i++) {
+        const q = toSite(L.r, b[i * 3], -b[i * 3 + 2]);
+        if (N.some(d => Math.hypot(q[0] - d[0], q[1] - d[1]) < d[2] - 0.03)) {
+          p.setY(i, p.getY(i) - 0.3);
+          k++;
+        }
+      }
+      if (k) {
+        p.needsUpdate = true;
+        e.g.computeBoundingSphere();
+      }
+    }
+  }
+  // garten-wasser2: at a weir step the water falls. S: the cuts of this thing (GBBAU.wasserplan: what lies beyond the line
+  // through c on n's side – within R of c when R is given – lies higher by d). A brook's piece: its water, its band of pebbles,
+  // its dam and its stones (vertex by vertex – a stone on the line stretches, it stands in the fall). The step itself: its stones
+  // stand ('w_wehr…'); its foam is drowned on the upper side; its sheet of water is drawn after the brook's and takes the
+  // picture of the piece it lies on (the ripples run on without a seam).
+  function stufen(L, S) {
+    const stufe = GBKAT.amWasser(L.it.typ) === 'stufe',
+      f = S[0].uv ? rotOf(S[0].uv) : null;
+    for (const e of L.own) {
+      if (!e.m.startsWith('w_') || e.m.startsWith('w_wehr')) continue;
+      const p = e.g.attributes.position,
+        b = e.base,
+        gischt = e.m === 'w_gischt',
+        uv = stufe && f && e.m === 'w_bach' ? e.g.attributes.uv : null;
+      for (let i = 0; i < p.count; i++) {
+        const q = toSite(L.r, b[i * 3], -b[i * 3 + 2]);
+        let d = 0;
+        for (const s of S) {
+          const dx = q[0] - s.c[0],
+            dy = q[1] - s.c[1];
+          if (s.R && Math.hypot(dx, dy) > s.R) continue;
+          if (dx * s.n[0] + dy * s.n[1] > 0) d += s.d;
+          else if (gischt) d -= 0.1;
+        }
+        if (d) p.setY(i, p.getY(i) + d);
+        if (uv) {
+          const dx = q[0] - f.cx,
+            dy = q[1] - f.cy;
+          uv.setXY(i, -(dx * f.c + dy * f.s) / 1.2, -(-dx * f.s + dy * f.c) / 1.2);
+        }
+      }
+      p.needsUpdate = true;
+      if (uv) {
+        uv.needsUpdate = true;
+        const me = L.group.children.find(m => m.geometry === e.g);
+        if (me) me.renderOrder = 1;
+      }
+      e.g.computeBoundingSphere();
+    }
+  }
+  // garten-wasser2: what stops or carries the walker (a spring stone's boulder, a footbridge's deck and handrails, stepping
+  // stones) at the level its thing lies at – setCols reads them right after
+  function traeger(L) {
+    if (!L.B.walks.length && !L.B.cols.length) return;
+    const d = L.lvl - L.gz;
+    if (!L.hub0) L.hub0 = { w: L.B.walks.map(w => w[4]), c: L.B.cols.map(c => [c[4], c[5]]) };
+    L.B.walks.forEach((w, i) => (w[4] = L.hub0.w[i] + d));
+    L.B.cols.forEach((c, i) => {
+      c[4] = L.hub0.c[i][0] + d;
+      c[5] = L.hub0.c[i][1] + d;
+    });
   }
   function release(key) {
     const G = GEO.get(key);

@@ -85,7 +85,9 @@ test('the line for a panel: metres with a comma, the right article, nothing abou
   assert.equal(M.text(M.abstaende(it(1, 'sauna', 4, 10.5), [], site)), '8,4 m zur Grenze · 2,8 m zum Bungalow');
   assert.equal(M.zu(M.kurz('Laube mit Veranda'), M.genus('laube-veranda', 'Laube mit Veranda')), 'zur Laube');
   assert.equal(M.zu(M.kurz('Offener Sitzpavillon'), M.genus('sitzpavillon', 'Offener Sitzpavillon')), 'zum Sitzpavillon');
-  for (const T of GBKAT.TYPEN) assert.match(M.genus(T.id, T.name), /^[fmn]$/, T.id);
+  // (garten-wasser2: p – a plural, the stepping stones: „zu den Trittsteinen“)
+  for (const T of GBKAT.TYPEN) assert.match(M.genus(T.id, T.name), /^[fmnp]$/, T.id);
+  assert.equal(M.zu(M.kurz('Trittsteine'), M.genus('trittsteine', 'Trittsteine')), 'zu den Trittsteinen');
   assert.equal(M.genus('neu', 'Fasssauna'), 'f');
   assert.equal(M.genus('neu', 'Anlehn-Gewächshaus'), 'n');
   assert.equal(M.genus('neu', 'Gartentor'), 'm');
