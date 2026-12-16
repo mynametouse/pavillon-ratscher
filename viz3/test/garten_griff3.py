@@ -197,6 +197,8 @@ with lib.browser() as b:
         if E("!!(window.GG && GG.on)"):
             break
         time.sleep(0.5)
+    # (agent klar folds long shelves and some sections of the properties: everything open, so that real clicks still hit)
+    E("(window.GG && GG.falt && GG.falt.alles && GG.falt.alles(true)), 0")
     E("TP.leer()")
     steps(4)
     # the lawn between the wooden house and the garage: clear of buildings, trunks and beds, four metres inside the boundary
@@ -221,6 +223,8 @@ with lib.browser() as b:
             steps(4)
             E("GAME.shot()")
         prog0 = E("GAME.R.info.programs.length")
+        # what the handle costs per frame while a line is staked out (KERN's own timing of every tick)
+        E("KERN.profile(true)")
         zeig(*A)
         s = stand()
         ck('a fence armed: the arrow is a crosshair, the hint says that a click sets the start and Esc lets go',
@@ -269,8 +273,16 @@ with lib.browser() as b:
         s4 = stand()
         ck('… down to the start, then the start itself; the fence stays armed', s3['n'] == 0 and s3['pflock'] and dist(s3['pflock']['a'], A) < 0.06 and s4['pflock'] is None and s4['arm'] == {'art': 'bau', 'id': 'zaun'},
            json.dumps([s3['n'], s3['pflock'], s4['pflock'], s4['arm']]))
-        # the whole shape, closed at its start
-        for q in (A, B, C, D):
+        # the whole shape, closed at its start – with a „Rückgängig“ in between: the line goes on from the corner before
+        for q in (A, B, C):
+            klick(*q)
+        e1 = enden(items('zaun')[0])[1]
+        pg.keyboard.press('Control+z')
+        s = stand()
+        ck('Strg+Z while staking takes the last corner back like Rücktaste: the line goes on from the corner before',
+           s['n'] == 1 and s['pflock'] and dist(s['pflock']['a'], e1) < 1e-3 and len(s['pflock']['teile']) == 1 and s['pflock']['vor'] == 90, json.dumps([s['n'], s['pflock']]))
+        kamera()
+        for q in (C, D):
             klick(*q)
         pa = px(*A)
         pg.mouse.move(pa[0] + 5, pa[1] - 4)
@@ -364,6 +376,9 @@ with lib.browser() as b:
         ck('every leg ends where the hand was: its pieces add up to the leg\'s length, to 5 cm (equal pieces rounded each by itself were up to 5 cm per piece off)',
            i == len(L) and all(abs(w - g) <= 0.07 for w, g in legs), json.dumps(legs))
         bild('a5_bach')
+        pr = J("(() => { const t = KERN.profile() || {}, o = {}; for (const k of ['gg/gg_griff', 'gg/gg_geist', 'gg/gg_masse']) if (t[k]) o[k] = [+(t[k].ms / Math.max(1, t[k].n)).toFixed(3), t[k].n]; KERN.profile(false); return o; })()")
+        ck('the handle\'s work per frame while staking stays small (ms per frame, frames): under 5 ms on this machine without a graphics card',
+           'gg/gg_griff' in pr and pr['gg/gg_griff'][0] < 5 and pr['gg/gg_griff'][1] > 50, json.dumps(pr))
         pg.keyboard.press('Escape')
         pg.keyboard.press('Escape')
         steps(3)
@@ -574,6 +589,8 @@ with lib.browser() as b:
         ck('the plan: a wide gate set onto a fence takes its place in the line too (3,3 m of the 8 m; both parts at least 1,5 m); it is chosen, nothing stays armed',
            len(Z) == 2 and len(T) == 1 and abs(T[0]['y'] - (CY + 3)) < 1e-6 and k[0] < 1.0 and dist(k[1], [CX - 5, CY + 3]) < 1e-3 and dist(k[2], [CX + 3, CY + 3]) < 1e-3 and min(q['w'] for q in Z) >= 1.5
            and s['arm'] is None and s['sel'] == {'art': 'bau', 'id': T[0]['id']}, json.dumps([Z, T, k, s['arm'], s['sel']]))
+        # (the mode's own pile of „Rückgängig“ keeps at most 40 steps: it starts empty for this count)
+        E("GBAU.ui.undo.length = 0")
         u0 = E("GBAU.ui.undo.length")
         p0, p1 = px(CX + 4, CY, 0), px(CX - 1.3, CY - 2.8, 0)
         zieh(p0, p1, 8)

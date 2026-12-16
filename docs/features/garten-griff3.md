@@ -6,7 +6,11 @@ Hilfs-Agent `griff3` des Straßen-Chats, Nacht 15./16.12.2026 (Auftrag `docs/pla
 
 ## Stand
 
-Stand 16.12.2026, 01:00 (wird am Ende der Nacht nachgetragen – siehe „Tests“).
+Stand 16.12.2026, 01:40 – Schluss der Nacht (Budget). Läufe auf Actions: Probe 49664302090 (grün, Stand V21f); Lieferung 1
+49668803926 (rot: nur die Erwartungen des eigenen Tests – fester Platz, Kamera nach Rückgängig; behoben); Lieferung 2 49672684013
+(`garten_griff3` 55/56: die Prüfung „Rückgängig-Stapel + 1“ stieß an seine Grenze von 40 – behoben; `garten_anbau` 18/19: liest den
+Berater 6 Spielschritte nach `GBAU.add` ohne die halbe Sekunde Wartezeit, `rat: []` – Zeitfrage des Läufers, in den Läufen davor grün;
+alle anderen Nachbarn grün). Letzter Lauf: siehe Bericht an den Lead.
 
 | Lieferung | Inhalt | Stand |
 |---|---|---|
@@ -50,10 +54,11 @@ nichts geändert), Protokoll `out/run/garten_griff3_probe.log` (jede Zeile `PROB
   (bis 3 m) deren Richtung. Eine dünne hellblaue Linie zeigt, dass es gefangen ist. Die gefangene Richtung gilt genau (auf ein
   hundertstel Grad), ohne Fang bleibt es bei ganzen Grad.
 - **Punkte fangen** (innerhalb von 10 Pixeln, höchstens 60 cm): die Enden stehender Linien (ein Zaun geht genau dort weiter, wo
-  der andere endet), die Ecken der Grenze – und der **eigene Anfang**, sobald zwei Stücke stehen: ein Klick dort **schließt die Form**
+  der andere endet), die Ecken der Grenze und der Gebäude von heute – und der **eigene Anfang**, sobald zwei Stücke stehen: ein Klick dort **schließt die Form**
   und beendet die Linie. Ein hellblauer Ring zeigt den gefangenen Punkt.
 - **Alt gehalten: frei** – nichts fängt (Plan und Vogelblick; zu Fuß gibt Alt die Maus frei).
-- **Rücktaste nimmt die letzte Ecke zurück** – Ecke um Ecke bis zum Anfang, dann den Anfang. **Eingabe oder Doppelklick beendet**
+- **Rücktaste nimmt die letzte Ecke zurück** – Ecke um Ecke bis zum Anfang, dann den Anfang. Strg+Z beim Abstecken ebenso (die
+  Linie geht von der Ecke davor weiter). **Eingabe oder Doppelklick beendet**
   die Linie (das Teil bleibt gewählt für die nächste). **Esc bricht ab**: das Stück in der Hand fällt weg, was gesetzt ist, bleibt;
   ein zweites Esc legt das Teil weg (zu Fuß: Q). Die Hinweiszeile sagt genau das.
 - **Die Stücke treffen sich genau**: jedes beginnt, wo das davor endet, auf ein Zehntel Millimeter (vorher bis 14 cm Lücke oder
@@ -144,7 +149,10 @@ Keiner der vorhandenen Tests wurde geändert. `garten_griff`, `garten_griff_gg`,
   das Teil gewählt *und* das eben Gesetzte ist anfassbar (wie jetzt im Vogelblick); im Plan wäre das eine Zeile in `HOOK.tap`
   (`arm(null)` weglassen) plus das Ziehen des eben Gesetzten dort. Nicht gemacht, weil es eine Gewohnheit bricht und mehrere Tests
   anderer Themen davon ausgehen.
-- **Größe ändern im Vogelblick** (Haken 14): die acht Griffe gibt es nur im Plan.
+- **Größe ändern im Vogelblick** (Haken 14): die acht Griffe gibt es nur im Plan. Ein Entwurf (Griffe in `gg/gg_masse.js` auch im
+  Vogelblick, `GGMASSE.nimmt(e)` vor dem Greifen in `gg_griff.js`) war geschrieben, aber ungetestet – nicht in diesem Zweig.
+- Die Abstände des Gewählten im Vogelblick zeigen beim Ziehen den alten Platz, bis man loslässt (`gg_masse.js` liest das Ding des
+  Plans, nicht das gezogene Modell).
 - **Eine abgesteckte Linie als Ganzes** (Haken 15): gemeinsam verschieben, löschen, umfärben.
 - **Tor herauslöschen** schließt den Zaun nicht (Absicht, siehe oben); „Zaun schließen“ als Knopf wäre denkbar.
 - **Tor im Plan unter dem Zeiger**: der Umriss zeigt den Platz in der Linie, das Schild („reiht sich ein“) gibt es dort nicht
@@ -176,6 +184,8 @@ Zeiger-Code des Plans), jede Stelle mit `garten-griff3` markiert, nur in `add`, 
 - **Kein neuer Speicher-Schlüssel, kein neuer `window`-Name.** Neu an `GGGRIFF`: `planKlick(e)`, `steckbar(typ)`, `torOrt(it, x, y, von)`,
   `torSetzen(typ, x, y, frei)`, `eckeZurueck()`, `pflockFertig()`; an `GGGRIFFREIN`: `richtung`, `dreh`, `pflockPunkt`, `enden`,
   `winkelText`, `torInZaun`, `torLuecke`. `GBAU.add(typ, x, y, { az, o, genau })`: `genau: true` hält den Platz auf 0,1 mm.
+- **Hilfe (`klar`):** drei Zeilen über `GG.hilfe.zeile` (geschützt): `griff3-abstecken` (Plan, Vogelblick), `griff3-abstecken-fuss`,
+  `griff3-tor`.
 - **Tasten über `GG.taste`** (nur während abgesteckt wird, `S.pflock`): `backspace`, `enter` – sie kommen vor dem Löschen der
   Auswahl durch den Rahmen. `r` dreht jetzt auch im Plan, solange eine Fläche abgesteckt wird.
 - **An `klar`** (Hinweiszeile des Rahmens): im Plan steht für Abzusteckendes jetzt die Zeile dieses Moduls („Klick setzt den Anfang,

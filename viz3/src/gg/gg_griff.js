@@ -373,20 +373,24 @@ export const GGGRIFF = (() => {
     const T = GBKAT.typ(typ);
     return !!T && (T.gruppe === 'Hecken und Zäune' || typ === 'mulchweg' || T.pflock === 'linie');
   };
-  // the garden's boundary, looked up once a second at most (the site is put together anew at every call)
-  let GRENZE = { t: -1e9, bd: null };
-  function grenze() {
+  // the garden's boundary and the corners of the buildings of today, looked up once a second at most (the site is put together anew
+  // at every call)
+  let GRENZE = { t: -1e9, bd: null, haus: [] };
+  function gelaende() {
     const now = performance.now();
     if (now - GRENZE.t > 1000) {
       let bd = null;
+      const haus = [];
       try {
         const s = GPLAN.site ? GPLAN.site() : null;
         bd = s && s.boundary && s.boundary.length > 2 ? s.boundary : null;
+        for (const b of (s && s.buildings) || []) for (const q of b.foot || []) haus.push([q[0], q[1], 'Hausecke']);
       } catch (e) {}
-      GRENZE = { t: now, bd };
+      GRENZE = { t: now, bd, haus };
     }
-    return GRENZE.bd;
+    return GRENZE;
   }
+  const grenze = () => gelaende().bd;
   // the direction of the boundary's side at p – within three metres of it (a fence runs along the boundary; farther inside the garden
   // the boundary's many short sides would only pull at the hand) –, or null
   function grenzRichtung(p) {
@@ -404,7 +408,8 @@ export const GGGRIFF = (() => {
     return best && best.d < 3 ? best.az : null;
   }
   // the points that catch a line's corner: the ends of the lines that stand (a fence goes on where another ends, a brook runs into the
-  // pond's piece), the line's own start once it has two pieces (the shape closes), the corners of the boundary
+  // pond's piece), the line's own start once it has two pieces (the shape closes), the corners of the boundary and of the buildings
+  // of today (a fence from the corner of the house to the boundary)
   function fangPunkte() {
     const L = [],
       pf = S.pflock;
@@ -416,6 +421,7 @@ export const GGGRIFF = (() => {
       for (const q of RN.enden({ x: it.x, y: it.y, az: it.az, w: B.o.w })) L.push([q[0], q[1], 'Ende']);
     }
     for (const q of grenze() || []) L.push([q[0], q[1], 'Grenzecke']);
+    for (const q of gelaende().haus) L.push(q);
     return L;
   }
   // the point the hand gets for p: a line's corners are caught by points and directions (frei: nothing catches – Alt held); everything
@@ -922,7 +928,8 @@ export const GGGRIFF = (() => {
       ex = exakt(st),
       cands = RN.kandidaten(D, ex && ex.t <= weit ? ex : null);
     // (Vogelblick: nothing that stands is met – what stands beside the pointer, nearer when the pointer is on an area)
-    if (weit > 100 && S.maus.je && !D.some(q => q.t != null && !q.liegt)) {
+    const exD = ex ? D.find(q => RN.gleich(q, ex)) : null;
+    if (weit > 100 && S.maus.je && !(exD && !exD.liegt) && !D.some(q => q.t != null && !q.liegt)) {
       const n = nahe(cands.length ? 6 : 12),
         pn = n ? RN.ebene(st.o, st.d, n.gz) : null;
       if (pn) {
@@ -1709,6 +1716,18 @@ export const GGGRIFF = (() => {
         S.pflock = S.fang = S.neu = null;
       }
       if (S.neu && !dingBau(S.neu.id)) S.neu = null;
+      // garten-griff3: „Rückgängig“ (Strg+Z) while a line is staked out took its last pieces: the line goes on from the corner before,
+      // as after Rücktaste
+      for (const pf = S.pflock; pf && pf.teile && pf.teile.length;) {
+        const t = pf.teile[pf.teile.length - 1];
+        if (t.ids.some(id => dingBau(id))) break;
+        pf.teile.pop();
+        pf.a = t.von;
+        pf.vor = t.vor;
+        pf.grenz = undefined;
+        pf.t = 0;
+        S.schritte = t.n0;
+      }
       if (S.alt && !walk) altAus();
       if (!walk && S.fass) S.fass = null;
       if (S.zug && mode !== 'orbit') zugEnde(null, true);
@@ -1834,6 +1853,30 @@ export const GGGRIFF = (() => {
       S.rahmen = true;
       // the frame's „hier setzen“ puts things a few steps ahead; here they are set where the preview stands (AKT)
       KERN.unact('gg:hier');
+      // garten-griff3: the help of each view (agent klar) says how staking and the gate go
+      if (GG.hilfe && GG.hilfe.zeile) {
+        GG.hilfe.zeile({
+          id: 'griff3-abstecken',
+          order: 20,
+          ansicht: ['plan', 'vogel'],
+          was: 'Zaun, Hecke, Weg, Bach abstecken',
+          wie: 'Klick: Anfang, jeder weitere eine Ecke · Doppelklick oder Eingabe: fertig · Rücktaste: Ecke zurück · Esc: abbrechen · Alt: nichts rastet ein',
+        });
+        GG.hilfe.zeile({
+          id: 'griff3-abstecken-fuss',
+          order: 20,
+          ansicht: ['fuss'],
+          was: 'Zaun, Hecke, Weg, Bach abstecken',
+          wie: 'Klick: Anfang, jeder weitere eine Ecke · Doppelklick oder Eingabe: fertig · Rücktaste: Ecke zurück · Q: Schluss',
+        });
+        GG.hilfe.zeile({
+          id: 'griff3-tor',
+          order: 21,
+          ansicht: ['plan', 'vogel', 'fuss'],
+          was: 'Tor in den Zaun',
+          wie: 'auf ein Zaunstück setzen oder ziehen: es reiht sich ein · Alt: frei',
+        });
+      }
     } catch (e) {}
   });
   return {

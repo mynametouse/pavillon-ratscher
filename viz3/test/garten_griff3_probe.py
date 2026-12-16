@@ -152,6 +152,7 @@ with lib.browser() as b:
         if E("!!(window.GG && GG.on)"):
             break
         time.sleep(0.5)
+    E("(window.GG && GG.falt && GG.falt.alles && GG.falt.alles(true)), 0")
     E("TP.leer()")
     steps(4)
     X0, Y0 = 2, -18
