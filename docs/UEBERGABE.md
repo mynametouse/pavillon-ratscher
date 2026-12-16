@@ -16,6 +16,7 @@ veröffentlicht.
 
 ## Stand
 
+- **16.12.2026, 02:51: V21g „Garten gestalten: klare Menüs, Fenster und Türen, Quellstein, Schatten am Boden, Umbauen in den Listen“ ist live** (`src`/`live` 6421fa9b1; Straßen-Chat). Nacht 15./16.12. mit acht Hilfs-Agenten; sie stoppten gegen 00:45 am Nutzungslimit, veröffentlicht ist, was grün war (`docs/CHANGELOG.md`, V21g). **Offen und gesichert, nichts verloren:** je Agent der Zweig `feat/garten-<thema>` und `wip/garten-<thema>` (dazu, was bei Stopp ungetestet im Arbeitsbaum lag); Aufträge `docs/plans/auftraege/garten-nacht.md` + `garten-<thema>.md`; Stand je Thema `docs/features/garten-<thema>.md` auf dem Zweig. Die Agenten lassen sich mit ihrem Verlauf fortsetzen. Weitere Stände dieser Nacht stehen darüber, sobald sie live sind.
 - **11.12.2026, 11:08: V21f „Garten gestalten: Wasser“ ist live – danach Pause auf Falkos Wunsch** (`src`/`live` 42d9d37e7; Straßen-Chat).
   Falko, 10:44: „die nächste Version live nehmen, die möglich ist, und dann erstmal stoppen und pausieren“. **V21f:** Runder Teich,
   Langer Teich, Teich in freier Form und Bachlauf (`gbau/gb_bau.js` `gewaesser`/`kette`; `gb_3d.js` `w_bach`, `teichEbene`;
