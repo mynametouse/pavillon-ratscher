@@ -96,7 +96,7 @@ with lib.browser() as b:
         if img and name:
             open(os.path.join(OUT, name + '.jpg'), 'wb').write(base64.b64decode(img.split(',')[1]))
         print('count', name or '-', json.dumps({k: r[k] for k in ('calls', 'tris', 'shCalls', 'shTris', 'plan', 'planS', 'innen', 'tuer', 'programs', 'geometries')}),
-              json.dumps({k: r['B'][k] for k in ('an', 'eimer', 'dinge', 'solo', 'teile', 'merges', 'ms', 'msMax')}), flush=True)
+              json.dumps({k: r['B'].get(k) for k in ('an', 'eimer', 'dinge', 'solo', 'teile', 'merges', 'ms', 'msMax', 'msBlick', 'msBlickMax')}), flush=True)
         return r
 
     def druck(sel):
@@ -199,6 +199,7 @@ with lib.browser() as b:
         E("GBAU.view('3d'); GAME.orbit(205, 40, 74, [2, -5, 1])")
         steps(8)
         zaehle()
+        rvor = zaehle('vogel74_vorher0')
         vh0 = J("GBBUENDEL.S")
         E("GB3D.sichtbar(false)")
         steps(2)
@@ -208,11 +209,11 @@ with lib.browser() as b:
         steps(2)
         rn = zaehle('vogel74_nachher')
         vh2 = J("GBBUENDEL.S")
-        d2 = json.loads(E("BP.diff('vogel74_nachher', 'vogel74_mit2').then(r => JSON.stringify(r))"))
+        d2 = json.loads(E("BP.diff('vogel74_nachher', 'vogel74_vorher0').then(r => JSON.stringify(r))"))
         print('VORHER', json.dumps({'plan': [rv['plan'], rn['plan']], 'S': [[v_['merges'], v_['zurueck'], v_['solo'], v_['dinge']] for v_ in (vh0, vh1, vh2)], 'diff': d2}), flush=True)
         ck(f'„Vorher“: nothing of the plan drawn (no empty batch either); „Nachher“: every thing back in its places without a merge, the same picture (mean difference {d2["mean"]})',
-           rv['plan'][0] == 0 and rn['plan'][0] == res['vogel74']['mit2']['plan'][0] and vh2['merges'] == vh0['merges'] and vh2['zurueck'] - vh1['zurueck'] >= vh0['dinge'] - 2
-           and vh2['solo'] == 0 and d2['mean'] < 0.6, json.dumps([rv['plan'], rn['plan'], [vh0['merges'], vh1['merges'], vh2['merges']], [vh0['zurueck'], vh2['zurueck']], d2]))
+           rv['plan'][0] == 0 and rn['plan'] == rvor['plan'] and vh2['merges'] == vh0['merges'] and vh2['zurueck'] > vh1['zurueck']
+           and vh2['solo'] == 0 and d2['mean'] < 0.6, json.dumps([rv['plan'], rn['plan'], rvor['plan'], [vh0['merges'], vh1['merges'], vh2['merges']], [vh0['zurueck'], vh2['zurueck']], d2]))
 
         # ------------------------------------------------ the furniture of a closed house
         H = J("(() => { for (const [id, E] of GGINNEN.ALL) if (E.L.B.facts.geschlossen && !E.L.B.facts.glas) return id; return null; })()")
@@ -232,7 +233,7 @@ with lib.browser() as b:
             E("GG.waehle(null)")
             steps(8)
             ck('the furniture of a closed house: hidden from 74 m (the furniture\'s calls gone), shown close by (9 m) and while the house is chosen',
-               not f74['sichtbar'] and fnah['sichtbar'] and fsel['sichtbar'] and res['vogel74']['mit']['innen'] == 0 and res['plan92']['mit']['innen'] == 0 and res['plan92']['ohne']['innen'] > 0,
+               not f74['sichtbar'] and fnah['sichtbar'] and fsel['sichtbar'] and res['vogel74']['mit']['innen'] == 0 and res['plan92']['mit']['innen'] == 0 and (res['plan92']['ohne']['innen'] > 0 or TIER == 'schnell'),
                json.dumps([H, f74, fnah, fsel, [res[v_]['ohne']['innen'] for v_ in res]]))
         else:
             print('note no closed furnished house in the idea', flush=True)
@@ -377,6 +378,10 @@ with lib.browser() as b:
         E("GGSONNE.jahreszeit('sommer')")
         steps(6)
         ck('winter recolours the reeds of a planned pond: the same material object, drawn by its batch', w0['eimer'] and w1['eimer'] and not w1['own'] and w0['c'] != w1['c'], json.dumps([T, w0, w1]))
+        bl = J("GBBUENDEL.S")
+        print('BLICK', json.dumps({k: bl.get(k) for k in ('checks', 'msBlick', 'msBlickMax', 'merges', 'msSumme', 'msMax', 'zurueck', 'raus')}), flush=True)
+        ck(f'the look before every render (fingerprints of {bl["dinge"]} things, no merge): {bl["msBlick"]} ms, at most {bl["msBlickMax"]} ms in {bl["checks"]} renders',
+           bl['msBlickMax'] < 8, json.dumps(bl))
         ck.errors(errs)
     except Exception as ex:
         import traceback

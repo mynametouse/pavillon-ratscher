@@ -11,6 +11,11 @@ Block 3b „Zeichenaufrufe bündeln“, 16.12.2026 morgens. Falko, 15.12. 23:10 
   Gelöschtem geht sofort) und dem eigenen Test (Prüfungen zu streng oder falsch gezielt: ein Rasen hat keine Netze).
 - 16.12. 07:50 – zweiter Stand (4dd0d4631): das abgesetzte Ding geht ohne Zusammenführen an seine alten Plätze zurück; Test geschärft.
   **Grün, Lauf 49738310502** (08:04): `garten_buendel_plan:mittel` 21/21 und alle elf Nachbarn. Zahlen unten (aus diesem Lauf).
+- 16.12. 08:11 – dritter Stand (29d44e075, Lauf 49741448565): Verstecktes („Vorher“, Jahresregler, Bauphase) behält seine Plätze
+  und kommt ohne Zusammenführen zurück; ein Bündel nur aus Löchern zeichnet nichts; die Einrichtung bleibt, solange eine Lampe brennt.
+  Eigener Test 21/22: die neue Prüfung „Nachher“ verglich mit einem älteren Bild, in dem die Glut der Sauna noch brannte (die geht mit
+  der Zeit aus – ein Netz weniger); seit 08:31 mit dem Bild unmittelbar vor „Vorher“. Dazu `:schnell` und die Kosten des Blicks vor
+  jedem Bild.
 
 ## Was neu ist
 
@@ -64,9 +69,10 @@ an der Sauna, deren Einrichtung im Plan fehlt. Bilder: `out/garten_buendel_plan/
 `out-garten_buendel_plan-mittel`). (¹) Geometrien: gezählt wird, was je hochgeladen wurde; im Plan war schon „ohne“ gezeichnet – die
 Zahl sagt dort nichts. Im Vogelblick zuerst „mit“: die eigenen Geometrien der Dinge erreichen die Grafik nie (1172 statt 1274).
 
-Zeit: das erste Zusammenführen der ganzen Idee (41 Bündel aus 144 Netzen) **145 ms** bei GitHub (einmal, wenn die Idee erscheint;
-lokal 96 ms für 25 Dinge); ein gezogenes Ding zurück an seine Plätze **4,5 ms** (kein Zusammenführen); das Hochbeet nach dem Griff
-**3,3 ms**. Während des Ziehens und des Griffs: kein Zusammenführen (gezählt, je Bild).
+Zeit: das erste Zusammenführen der ganzen Idee (41 Bündel aus 144 Netzen) **145 ms** bei GitHub – kalt, einmal je Sitzung, wenn
+das erste Geplante erscheint (lokal 96 ms für 25 Dinge); dieselbe Idee warm noch einmal ganz: **26 ms**. Ein gezogenes Ding zurück an
+seine Plätze **4,5 ms** (kein Zusammenführen); das Hochbeet nach dem Griff **3,3 ms**. Während des Ziehens und des Griffs: kein
+Zusammenführen (gezählt, je Bild). „Vorher“/„Nachher“: kein Zusammenführen, 30 Dinge zurück an ihre Plätze.
 
 ## Geänderte Tests
 

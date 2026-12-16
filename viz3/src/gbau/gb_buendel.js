@@ -10,11 +10,13 @@
 // way). Nothing else of a mesh is touched: visible, layers, material and castShadow are switches of other modules.
 // When: before every render (scene.onBeforeRender, chained), a fingerprint per thing (its meshes' world matrices, materials, flags,
 // geometry versions; cheap, no merge). A new thing goes into the batches at once (one merge before it is first drawn: its own
-// geometry never reaches the graphics chip). A thing that changed (dragged, resized, recoloured, hidden) is drawn on its own at once –
-// its share of the batches made degenerate (a small upload, no merge) – and goes back after RUHE ms without a change: one merge of
-// the batches it is in. A drag or a handle never merges per frame. ?nobuendelplan (or GBBUENDEL.schalte(false)): as before.
-// The furniture of a closed planned house (gg/gg_innen.js, marked line) is hidden while the camera is outside farther than NAH m and
-// the house is not chosen – one sees nothing of it through the roof; open, glass and chosen houses keep it.
+// geometry never reaches the graphics chip). A thing that changed has its share of the batches made degenerate (a small upload) and
+// is drawn on its own: rebuilt or recoloured, it is merged back at this render (at most every TAKT ms); moved (dragged, then put
+// down) or hidden and shown again, it goes back into its old places without a merge – only its vertices are written anew. While it
+// is dragged (GB3D.move) or a handle is (gg/gg_masse.js), it stays on its own: a drag or a handle never merges per frame. Holes of
+// things gone are closed once nothing has changed for STILL ms. ?nobuendelplan (or GBBUENDEL.schalte(false)): as before.
+// The furniture of a closed planned house (gg/gg_innen.js, marked line) is hidden while the camera is outside farther than NAH m, the
+// house is not chosen and no lamp burns in it – one sees nothing of it through the roof; open and glass houses keep it.
 import * as THREE from 'three';
 import { QS, scene } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
@@ -22,7 +24,7 @@ import { GB3D } from './gb_3d.js';
 export const GBBUENDEL = (() => {
   // an: batching at all; eimer: batches drawn; dinge: things in them; solo: things drawn on their own (changed lately); teile: meshes
   // in batches; tris; merges: how often batches were merged; ms: the last merge's time, msMax the longest, msSumme all; raus: how
-  // often a thing was taken out (degenerate ranges); innenAus: furnished houses whose furniture is hidden now
+  // often a thing was taken out (degenerate ranges)
   const S = {
     an: !QS.has('nobuendelplan'),
     eimer: 0,
@@ -36,11 +38,12 @@ export const GBBUENDEL = (() => {
     msMax: 0,
     msSumme: 0,
     raus: 0,
-    innenAus: 0,
     checks: 0,
     letzte: -1e9,
     aenderung: -1e9, // when a thing last changed (the holes are closed STILL ms later)
-    zurueck: 0, // things put back into their places without a merge (moved), and the time of the last
+    msBlick: 0, // the look before a render (fingerprints, no merge): the last, the longest after the first 20
+    msBlickMax: 0,
+    zurueck: 0, // things put back into their places without a merge (moved, shown again), and the time of the last
     msZurueck: 0,
   };
   const RUHE = 400; // ms after its last move a dragged thing goes back into the batches (a drag given up without a drop)
@@ -513,7 +516,15 @@ export const GBBUENDEL = (() => {
   scene.onBeforeRender = function (r, sc, cam, rt) {
     if (prev) prev.call(this, r, sc, cam, rt);
     try {
+      const t0 = performance.now(),
+        m0 = S.merges,
+        z0 = S.zurueck;
       pruefe();
+      // what the look before every render costs (frames without a merge or a return: those are counted in S.ms, S.msZurueck)
+      if (S.merges === m0 && S.zurueck === z0) {
+        S.msBlick = +(performance.now() - t0).toFixed(3);
+        if (S.checks > 20) S.msBlickMax = Math.max(S.msBlickMax, S.msBlick);
+      }
     } catch (e) {
       // never in the way of a picture: everything drawn on its own
       if (!S.err) console.warn('gbbuendel', e);
