@@ -400,7 +400,7 @@ export function physics(dt, f, turn, side, run) {
     if (P.mode === 'walk') {
       const a = (P.yaw * Math.PI) / 180;
       sunFollow(P.x + Math.sin(a) * 6, P.y + Math.cos(a) * 6, 16, P.x, P.y);
-    } else sunFollow(P.tgt[0], P.tgt[1]);
+    } else sunFollow(P.tgt[0], P.tgt[1], window.GBECHT ? window.GBECHT.kasten(P.r) : 16); // garten-echt: from far the box covers the Vogelblick
   }
   if (window.WORKS && WORKS.update && WORKS.update(dt)) markDirty();
   if (P.mode === 'walk') STREAM.listen(P.x, P.y);

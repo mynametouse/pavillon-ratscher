@@ -29,6 +29,7 @@ export const GBECHT = (() => {
     builds: 0,
     s: 0,
     heute: { tris: 0, bau: 0, baum: 0, laub: 1, builds: 0, ms: 0 },
+    pflanzen: 0, // triangles under the planner's plants
   };
   // a layer's darkest: under a grey sky (all light comes from the sky) and in full sun (a share of the light only)
   const TIEF = GBECHTREIN.TIEF,
@@ -54,6 +55,8 @@ export const GBECHT = (() => {
     MATERIAL.uniforms.s.value = S.s = (TIEF + (SONNE - TIEF) * w) / A0;
     // another day (the season's leaves): the garden of today's shade anew, after this frame
     if (HEUTE.mesh && tag() !== HEUTE.tag) setTimeout(heute, 0);
+    // the planner's plants hidden („Vorher“, the planner's switch): their shade with them
+    if (PFL.mesh) PFL.mesh.visible = !(GPLAN.state && GPLAN.state.show === false);
   }
   const NIE = () => {};
   function mesh(N, name) {
@@ -105,6 +108,12 @@ export const GBECHT = (() => {
         S.tris -= c.userData.echt;
       }
   }
+  // ---------------- the sun's shadow box in the Vogelblick (game/game.js, marked line) ----------------
+  // It covered ±16 m round the view's target only; the garden mode starts 68 m away over the whole garden – on „schnell“ (no far
+  // shadows) half the view stood without a shadow, on „mittel“ the coarse far tiles drew it. From far the box is half as wide as
+  // 0.7 × the distance, in steps of 8 m (each step one new shadow map – none while turning round the target), at most ±64 m.
+  // Switched off (?noecht, schalte(false)): 16 m as before. → the half width (m)
+  const kasten = r => (S.an && Number.isFinite(r) ? Math.min(64, Math.max(16, Math.ceil((r * 0.7) / 8) * 8)) : 16);
   // ---------------- the garden of today: its buildings and trees, while the garden mode is on ----------------
   const HEUTE = { mesh: null, site: null, tag: -1, laub: -1, on: false },
     ART = { carport: 'offen', greenhouse: 'glas' };
@@ -175,10 +184,57 @@ export const GBECHT = (() => {
       S.err = String((e && e.message) || e);
     }
   }
+  // ---------------- the planner's plants (trees and shrubs of the plan), while the garden mode is on ----------------
+  const PFL = { mesh: null, key: '' },
+    STRAUCH = new Set(['strauch']),
+    MIT = new Set(['baum', 'kleinbaum', 'strauch']);
+  function pflanzenWeg() {
+    if (!PFL.mesh) return;
+    scene.remove(PFL.mesh);
+    PFL.mesh.geometry.dispose();
+    PFL.mesh = null;
+    PFL.key = '';
+    S.pflanzen = 0;
+    markDirty();
+  }
+  function pflanzen() {
+    if (!HEUTE.on || !S.an || !GPLAN.state || !Array.isArray(GPLAN.state.items)) return pflanzenWeg();
+    try {
+      const L = [];
+      GPLAN.state.items.forEach((it, i) => {
+        const f = GPLAN.info ? GPLAN.info(i) : null;
+        if (!f || !f.p || !MIT.has(f.p.schicht) || f.alter === null || !f.jetzt) return;
+        L.push({ x: it.x, y: it.y, r: f.jetzt.w / 2, h: f.jetzt.h, strauch: STRAUCH.has(f.p.schicht) });
+      });
+      const key = JSON.stringify(L.map(q => [q.x, q.y, +q.r.toFixed(2), +q.h.toFixed(1), q.strauch ? 1 : 0]));
+      if (PFL.mesh && key === PFL.key) return;
+      pflanzenWeg();
+      PFL.key = key;
+      const boden = (x, y) => {
+          const z = KERN.ground ? KERN.ground(x, y) : 0;
+          return Number.isFinite(z) ? z : 0;
+        },
+        me = mesh(GBECHTREIN.pflanzen(L, boden), 'gbecht:pflanzen');
+      if (!me) return;
+      me.visible = !(GPLAN.state && GPLAN.state.show === false);
+      scene.add(me);
+      PFL.mesh = me;
+      S.pflanzen = me.userData.echt;
+      markDirty();
+    } catch (e) {
+      if (!S.err) console.warn('gbecht pflanzen', e);
+      S.err = String((e && e.message) || e);
+    }
+  }
   KERN.on('gbau:modus', d => {
     HEUTE.on = !!(d && d.on);
     heute();
+    pflanzen();
   });
+  for (const ev of ['gplan:geaendert', 'gplan:zeitraffer', 'gplan:daten'])
+    KERN.on(ev, () => {
+      if (HEUTE.on) pflanzen();
+    });
   for (const ev of ['gbau:geaendert', 'gbbest:geaendert', 'gbau:entwurf'])
     KERN.on(ev, () => {
       if (HEUTE.on) heute();
@@ -195,9 +251,10 @@ export const GBECHT = (() => {
       if (an) sitz(L.group, L.B);
     }
     heute();
+    pflanzen();
     markDirty();
     return S.n;
   }
-  return { S, sitz, weg, schalte, heute, material, TIEF, SONNE };
+  return { S, sitz, weg, schalte, heute, pflanzen, kasten, material, TIEF, SONNE };
 })();
 window.GBECHT = GBECHT;

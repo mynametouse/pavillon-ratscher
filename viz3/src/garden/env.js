@@ -9,6 +9,7 @@ import { DETAIL } from '../core/detail.js';
 import { KERN } from '../core/kern.js';
 import { STREAM } from './stream_geo.js';
 import { HEUTEFIX } from './heute_frueh.js';
+import { RASENECHT } from './rasen_echt.js'; // garten-echt
 export const S0 = window.SITE;
 // real surroundings (27_ratscher): with the geodata package the made-up far land, forest blobs, lake and village are only a fallback –
 // they are hidden as soon as the real terrain is built (FAKEENV); the made-up far trees are not planted at all
@@ -378,6 +379,42 @@ export const gpaint = mkCanvasG(GPX),
   });
   g.closePath();
   g.fill();
+  // garten-echt: the lawn seen from above is not one colour – drier and lusher places, darker under the crowns and along the brook,
+  // trodden from the gate past the pavilion to the workshop and in front of the doors (garden/rasen_echt.js); ?noecht: as before
+  if (!QS.has('noecht'))
+    RASENECHT.male(
+      g,
+      toPx,
+      p / GSZ,
+      RASENECHT.plan({
+        garten: S0.garden,
+        baeume: (S0.trees || []).filter(t => t[5] == null),
+        pfade: [
+          PATHS[0],
+          [
+            [2.0, -1.6],
+            [1.2, -8.0],
+            [0.2, -16.0],
+            [-1.3, -24.0],
+            [-3.4, -31.0],
+            [-4.3, -36.0],
+          ],
+        ],
+        tueren: [
+          [6.8, -5.0],
+          [8.84, -1.8],
+          [8.7, 4.55],
+          [9.5, 12.05],
+          [10.53, 3.88],
+          [7.9, 3.1],
+          [-4.3, -36.0],
+          [-0.88, 15.95],
+        ],
+        bach: true,
+      }),
+      S0.garden,
+      (a, b) => STREAM.band(g, toPx, a + Math.sign(a + b) * STREAM.WT, b + Math.sign(a + b) * STREAM.WT, 0.7)
+    );
   STREAM.paint(g, toPx);
   {
     const c = toPx(26.0, -1.1);

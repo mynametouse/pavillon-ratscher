@@ -8,6 +8,7 @@ Tage sind auf „hoch“ entstanden. Auftrag: `docs/plans/auftraege/garten-echt.
 
 - 16.12. 00:10 – Befund mit Bildern (unten), erste Verbesserung gepusht: Geplantes sitzt auf dem Boden (grün, Lauf 49673965827,
   vom Lead übernommen).
+- 16.12. 05:40 – Block 2: der Rasen von oben, der Schattenkasten im Vogelblick, die Pflanzen des Gartenplaners (unten, 4).
 - 16.12. 02:00 – zweite: der Garten von heute sitzt genauso (Gebäude und Bäume im Gartenmodus); runde Kiesbetten laufen flach aus;
   mit `kern/garten-b` zusammengeführt – grün, Lauf 49688818412 (02c69b090: garten_echt 21/21 auf „mittel“ und „schnell“, alle
   Nachbarn grün).
@@ -92,6 +93,40 @@ geplantes Haus mit Bodenschatten neben einem Bungalow ohne hätte sonst andershe
 
 Das Kiesbett der Feuerstelle hatte einen senkrechten, 4 cm hohen Rand, auf dem das Kiesbild zu Streifen verschmiert war. Es läuft
 jetzt in einer flachen Schulter (8 cm) aus – Kies, der am Rand liegt.
+
+### 4 Block 2 (16.12. früh): der Rasen von oben, der Schattenkasten im Vogelblick, die Pflanzen des Gartenplaners
+
+- **Der Rasen von oben ist nicht mehr eine Farbe** (`garden/rasen_echt.js`, rein; einmal beim Laden in das Übersichtsbild des
+  Bodens gemalt – `garden/env.js`, eine markierte Stelle nach der Füllung des Gartens): trockenere und sattere Stellen von 2–6 m
+  (etwa eine je 9 m²), dunkler und satter unter jeder bleibenden Krone und in einem Streifen am Bach, heller und gelber auf dem
+  Trampelpfad vom Tor am Pavillon vorbei zur Werkstatt (unterbrochen, mal deutlicher, mal kaum) und vor den Türen (Holzhaus,
+  Gewächshaus, Bungalow, Waschhaus, Pavillon, Werkstatt, Carport). Von oben (Plan, Vogelblick ab etwa 25 m) zeigt der Boden genau
+  dieses Bild; aus der Nähe ändert es die Helligkeit des Rasenfotos nur ein wenig (±5 %). Keine neue Textur, kein neues Programm,
+  nichts je Bild; eigene Zufallszahlen (die gemeinsame Folge der Seite verschiebt sich nicht). `?noecht`: wie vorher.
+- **Der Schattenkasten der Sonne im Vogelblick wächst mit der Entfernung** (`GBECHT.kasten(r)`, `game/game.js` eine markierte
+  Zeile): ±0,7 × Entfernung in Stufen von 8 m, 16–64 m. Über dem ganzen Garten (68 m, so beginnt der Modus) ±48 m statt ±16 m – auf
+  „schnell“ hat jetzt das ganze Bild Schatten. Nah (bis 23 m) wie bisher. Beim Drehen um den Blickpunkt bleibt der Kasten stehen
+  (keine neue Schattenkarte dafür), beim Zoomen von 68 auf 20 m springt er viermal. `?noecht`: 16 m wie vorher.
+- **Die Bäume und Sträucher des Gartenplaners** haben ihren Bodenschatten wie die Bäume von heute (Größe im gezeigten Jahr,
+  `GPLAN.info`), ein Netz für alle, verborgen mit ihnen („Vorher“, Schalter des Planers).
+
+Kosten Block 2 (Lauf 49718035411, im Testbrowser wie auf einer Grafikkarte):
+
+| | Bild | Schattenkarte, wenn sie neu gezeichnet wird | Programme, Texturen |
+|---|---|---|---|
+| Rasen von oben | gleich (dieselben Aufrufe und Dreiecke) | gleich | 0 neue; das Übersichtsbild war schon da (3072² auf dem Laptop) |
+| Kasten ±48 m statt ±16 m, „mittel“ | gleich (1 350 Aufrufe, 2,0 M Dreiecke) | 669 statt 399 Aufrufe, 0,94 statt 0,57 M Dreiecke (+68 %) | 0 |
+| dasselbe, „schnell“ | gleich (1 330, 1,93 M) | 663 statt 394, 0,92 statt 0,54 M (+69 %) | 0 |
+| Pflanzen des Gartenplaners (zwei Apfelbäume) | +1 Aufruf, +44 Dreiecke | 0 | 0 |
+
+Die Schattenkarte wird nicht in jedem Bild gezeichnet, sondern nur, wenn sich etwas ändert (die Sonne weiterwandert, etwas Neues
+steht, der Kasten springt). Ein solches Bild kostet im Vogelblick über dem ganzen Garten jetzt rund 15 % mehr Dreiecke (Bild und
+Karte zusammen: 2,9 statt 2,5 M); im Mittel über die Zeit weit unter einem Prozent. Nicht gemessen: die Zeit dafür auf dem Laptop und
+die Malzeit beim Laden (einige hundert weiche Flecken auf das Übersichtsbild, einmal).
+
+Bilder („mittel“, 1. Juni 13 Uhr, Sonne; vorher = `?noecht`), in `docs/features/garten-echt/`:
+`mittel_plan_ganz_vorher.jpg` / `_nachher.jpg`, `mittel_plan_nah_vorher.jpg` / `_nachher.jpg`,
+`mittel_vogel_ganz_vorher.jpg` / `_nachher.jpg`.
 
 ## Technik
 
@@ -185,7 +220,7 @@ Keine bestehende Prüfung geändert.
 
 ## Für den Lead
 
-1. **Schatten im Vogelblick: der Kasten der Sonne so weit, wie der Blick reicht** (`viz3/src/game/game.js`, in `physics()`,
+1. **(erledigt in Block 2, mit Erlaubnis des Leads)** **Schatten im Vogelblick: der Kasten der Sonne so weit, wie der Blick reicht** (`viz3/src/game/game.js`, in `physics()`,
    die Zeile für die Modellansicht). Heute deckt die Schattenkarte im Vogelblick immer ±16 m; der Modus beginnt aber 68 m entfernt
    über dem ganzen Garten (83 m lang). Auf „schnell“ (ferne Schatten aus) steht dann die halbe Ansicht ohne Schatten, auf „mittel“
    kommen dort die groben Kacheln (19 cm je Texel, kleine Dinge fehlen). Im Plan wächst der Kasten schon mit dem Ausschnitt.
@@ -223,7 +258,7 @@ Keine bestehende Prüfung geändert.
    `heute`, `material`). Kein Speicher-Schlüssel, kein CSS, keine neuen Dateien zum Laden. `gbau/gb_3d.js`: drei kleine markierte
    Stellen (`add`, `drop`, `geoOf` – Zylinder), nichts in `teichEbene` oder `drape`.
 
-4. **Der Rasen** (nicht in diesem Auftrag): von oben das halbe Bild und eine Farbe. Was aus dem Gartenmodus heraus ginge, ohne den
+4. **(erledigt in Block 2: `garden/rasen_echt.js`)** **Der Rasen**: von oben das halbe Bild und eine Farbe. Was aus dem Gartenmodus heraus ginge, ohne den
    Rasen anzufassen: nichts Gutes – es braucht Flecken im Boden selbst (`garden/env.js` Bodenbild oder `bewuchs/bw_karte.js`):
    große, weiche Helligkeitsflecken (2–6 m), dunkler und satter im Baumschatten und am Bach, heller und gelber auf dem
    Trampelpfad Tor → Pavillon → Werkstatt und vor Türen. Die Mähstreifen gibt es schon (`garden/grass.js` `TINT`), sie erscheinen

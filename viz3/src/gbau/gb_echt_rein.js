@@ -440,6 +440,21 @@ export const GBECHTREIN = (() => {
   // trees carry (0 … 1; bare branches shade a little), boden(x, y): the ground's height. Under and close to every building the shade
   // of a house (as above), under every crown a soft round patch – the larger and the lower the crown, the darker –, at every trunk's
   // foot a small dark one. All in site coordinates, as one mesh's triangles.
+  // The planner's plants (gplan/gplan.js): [{ x, y, r: crown radius, h: height, strauch: a shrub (its crown down to the ground) }] –
+  // a soft patch under every crown as under a tree of today, a shrub's foot darker. → one mesh's triangles or null
+  function pflanzen(L, boden = null) {
+    const out = [];
+    for (const q of L || []) {
+      const r = q.r > 0 ? q.r : 0;
+      if (r < 0.25) continue;
+      out.push(
+        fleck(q.x, q.y, r * 1.1, clamp(0.28 + 0.07 * r + (q.h < 5 ? 0.06 : 0), 0.28, 0.62), Z_WEIT + 0.012, 12, boden)
+      );
+      if (q.strauch || r < 1.2) out.push(fleck(q.x, q.y, Math.max(0.25, r * 0.6), 0.55, Z_NAH - 0.004, 10, boden));
+      else out.push(fleck(q.x, q.y, clamp(0.2 * r, 0.3, 0.7), 0.7, Z_NAH - 0.004, 10, boden));
+    }
+    return eins(out);
+  }
   function bestand(buildings, trees, laub = 1, boden = null) {
     const L = [],
       lf = 0.35 + 0.65 * clamp(laub, 0, 1);
@@ -476,6 +491,7 @@ export const GBECHTREIN = (() => {
     netz,
     bei,
     bestand,
+    pflanzen,
     fleck,
     eins,
     anteil,

@@ -182,3 +182,16 @@ test('the garden of today: under and round a building as under a planned house, 
   });
   assert.ok(R.bei(F, 0, 3) > 0.75 && R.bei(F, 2.6, 0.2) < 0.05);
 });
+
+test('the planner’s trees and shrubs: a soft patch under every crown, a darker foot; seedlings too small for a shade get none', () => {
+  const N = R.pflanzen([
+    { x: 0, y: 0, r: 3, h: 6 },
+    { x: 10, y: 0, r: 0.8, h: 1.2, strauch: true },
+    { x: 20, y: 0, r: 0.1, h: 0.4 },
+  ]);
+  assert.ok(N && N.n > 20 && N.n < 120, String(N && N.n));
+  let far = 0;
+  for (let i = 0; i < N.pos.length; i += 3) far = Math.max(far, N.pos[i]);
+  assert.ok(far < 11.2, 'nothing at the seedling ' + far);
+  assert.equal(R.pflanzen([]), null);
+});
