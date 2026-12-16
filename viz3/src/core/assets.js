@@ -1254,6 +1254,7 @@ window.SHADOWN = SHADOWN;
 // shows or hides things (phases, variants, interiors, doors) keeps working; walking only (plan and model views draw everything); the
 // smallest pieces (< 8 cm) cast no sun shadow. ?nocull switches it off. New meshes (zones built later) are found when the count of
 // geometries changes. ----------
+// garten-buendel-fern (16.12.2026): the plan and model views cull too, by the size on screen (render/fern.js FERN; ?nobuendelfern off).
 export const CULL = {
   on: !/[?&]nocull\b/.test(location.search),
   list: [],
@@ -1286,7 +1287,9 @@ export const CULL = {
       const bs = g.boundingSphere;
       if (!bs || !(bs.radius > 0)) return;
       o.matrixWorld.decompose(_cv, _cq, s);
-      const r = bs.radius * Math.max(Math.abs(s.x), Math.abs(s.y), Math.abs(s.z));
+      let r = bs.radius * Math.max(Math.abs(s.x), Math.abs(s.y), Math.abs(s.z));
+      // garten-buendel-fern: a merged door or saw bucket (render/fern_buendel.js) counts as small as its largest piece
+      if (o.userData.fernR > 0) r = Math.min(r, (o.userData.fernR * r) / bs.radius);
       if (!(r < 2)) return;
       if (r < 0.08) o.castShadow = false;
       // what can glow (lamps, lit windows, unlit colours) is seen four times as far
@@ -1296,7 +1299,7 @@ export const CULL = {
           (m.isMeshBasicMaterial ||
             !!m.emissiveMap ||
             (!!m.emissive && m.emissive.r + m.emissive.g + m.emissive.b > 0.01)),
-        e = { o, c: bs.center, r, d: Math.max(20, r * (COARSE ? 170 : 240)) * (glow ? 4 : 1), far: false };
+        e = { o, c: bs.center, r, d: Math.max(20, r * (COARSE ? 170 : 240)) * (glow ? 4 : 1), far: false, g: glow }; // garten-buendel-fern: g – render/fern.js sees what glows down to a quarter of its pixels
       CULLE.set(o, e); // not in userData: three copies userData through JSON (clone), and e points back at the mesh
       L.push(e);
     });
@@ -1306,8 +1309,15 @@ export const CULL = {
   },
   update(p) {
     const now = performance.now(),
-      walk = this.on && window.GAME && GAME.P && GAME.P.mode === 'walk';
-    if (!walk) {
+      walk = this.on && window.GAME && GAME.P && GAME.P.mode === 'walk',
+      // garten-buendel-fern: the orbit and plan views decide by the size on screen (render/fern.js; ?nobuendelfern: everything drawn)
+      fern =
+        !walk &&
+        this.on &&
+        !!(window.FERN && FERN.on) &&
+        !!(window.GAME && GAME.P && (GAME.P.mode === 'orbit' || GAME.P.mode === 'top'));
+    if (!walk && !fern) {
+      if (window.FERN && FERN.aus) FERN.aus(); // garten-buendel-fern
       if (this.n) this.all();
       return;
     }
@@ -1320,6 +1330,9 @@ export const CULL = {
         this.scan();
       }
     }
+    // garten-buendel-fern: one decision by the size on screen; back on foot FERN hands over (walking decides below on its first frame)
+    if (fern) return FERN.update(p, now);
+    if (window.FERN && FERN.aus) FERN.aus();
     const cam = window.GAME && GAME.cam,
       fov = (cam && cam.fov) || 62;
     if (p.distanceToSquared(this.last) < 2.25 && fov === this.fov && now - this.t < 400) return;
