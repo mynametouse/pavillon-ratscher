@@ -1,0 +1,5 @@
+# feat/garten-block3b (16.12.2026), dritter Lauf: garten_stile angepasst (Varianten mit GBBUENDEL aus gezählt); dazu Nachbarn – die übrigen 58 Tests waren auf f795d0de5 (gleiche App) grün, Lauf 49764772230
+garten_stile
+garten_buendel_plan:mittel
+gartenbau
+garten_flott
