@@ -54,12 +54,15 @@ Block 3b „Zeichenaufrufe bündeln“, 16.12.2026 morgens. Falko, 15.12. 23:10 
 | Ansicht | Geplantes im Bild: Aufrufe ohne → mit | Einrichtung | im Schattendurchgang | Programme | Geometrien | Bild: mittlere Abweichung |
 |---|---|---|---|---|---|---|
 | Vogelblick 74 m | 145 → **42** | 0 → 0 (noch nicht geladen) | 70 → **30** | 180 = 180 | 1274 → 1172 | 0,028 von 255 |
-| Plan 92 m | 145 → **42** | 14 → **0** | 70 → **30** | 182 = 182 | 1303 → 1330 | 0,045 von 255 |
+| Plan 92 m | 145 → **42** | 14 → **0** | 70 → **30** | 182 = 182 | – (¹) | 0,045 von 255 |
 
 „Geplantes“ zählt alles unter den Gruppen `gbau:*` (Dinge, ihre Bodenschatten, die Bündel), ohne Türflügel (8 Aufrufe, unverändert)
-und ohne die Einrichtung. Dreiecke der Dinge gleich (89 956 im Bild, 21 366 im Schattendurchgang). Deutlich abweichende Pixel: 0,001 %
-bzw. 0,003 % (Kanten, wo durchsichtige Flächen anders sortiert werden; im Plan die Einrichtung der Sauna, durch ein Fenster). Bilder:
-`out/garten_buendel_plan/mittel/{vogel74,plan92}_{mit,ohne,mit2}.jpg` (Artefakt `out-garten_buendel_plan-mittel`).
+und ohne die Einrichtung. Dreiecke der Dinge gleich (89 956 im Bild, 21 366 im Schattendurchgang). Deutlich abweichende Pixel (Summe
+der Farbabstände > 120): 9 im Vogelblick, 27 im Plan – angesehen (vergrößert): eine Figur, die über den Rasen geht, ein Tier und ein
+Punkt am Feldrand bewegen sich zwischen den beiden Bildern (die Welt läuft weiter); an den geplanten Dingen weicht nichts ab, auch nicht
+an der Sauna, deren Einrichtung im Plan fehlt. Bilder: `out/garten_buendel_plan/mittel/{vogel74,plan92}_{mit,ohne,mit2}.jpg` (Artefakt
+`out-garten_buendel_plan-mittel`). (¹) Geometrien: gezählt wird, was je hochgeladen wurde; im Plan war schon „ohne“ gezeichnet – die
+Zahl sagt dort nichts. Im Vogelblick zuerst „mit“: die eigenen Geometrien der Dinge erreichen die Grafik nie (1172 statt 1274).
 
 Zeit: das erste Zusammenführen der ganzen Idee (41 Bündel aus 144 Netzen) **145 ms** bei GitHub (einmal, wenn die Idee erscheint;
 lokal 96 ms für 25 Dinge); ein gezogenes Ding zurück an seine Plätze **4,5 ms** (kein Zusammenführen); das Hochbeet nach dem Griff

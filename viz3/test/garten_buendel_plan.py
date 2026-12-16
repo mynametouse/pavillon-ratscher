@@ -195,6 +195,25 @@ with lib.browser() as b:
         g = [res['vogel74']['mit']['geometries'], res['vogel74']['ohne']['geometries']]
         ck(f'geometries in memory: with the batches {g[0]}, without {g[1]} (a new thing is merged before its first picture: its own geometry is never uploaded)', g[0] <= g[1], json.dumps(g))
 
+        # ------------------------------------------------ „Vorher“: hidden things keep their places; shown again, back without a merge
+        E("GBAU.view('3d'); GAME.orbit(205, 40, 74, [2, -5, 1])")
+        steps(8)
+        zaehle()
+        vh0 = J("GBBUENDEL.S")
+        E("GB3D.sichtbar(false)")
+        steps(2)
+        rv = zaehle()
+        vh1 = J("GBBUENDEL.S")
+        E("GB3D.sichtbar(true)")
+        steps(2)
+        rn = zaehle('vogel74_nachher')
+        vh2 = J("GBBUENDEL.S")
+        d2 = json.loads(E("BP.diff('vogel74_nachher', 'vogel74_mit2').then(r => JSON.stringify(r))"))
+        print('VORHER', json.dumps({'plan': [rv['plan'], rn['plan']], 'S': [[v_['merges'], v_['zurueck'], v_['solo'], v_['dinge']] for v_ in (vh0, vh1, vh2)], 'diff': d2}), flush=True)
+        ck(f'„Vorher“: nothing of the plan drawn (no empty batch either); „Nachher“: every thing back in its places without a merge, the same picture (mean difference {d2["mean"]})',
+           rv['plan'][0] == 0 and rn['plan'][0] == res['vogel74']['mit2']['plan'][0] and vh2['merges'] == vh0['merges'] and vh2['zurueck'] - vh1['zurueck'] >= vh0['dinge'] - 2
+           and vh2['solo'] == 0 and d2['mean'] < 0.6, json.dumps([rv['plan'], rn['plan'], [vh0['merges'], vh1['merges'], vh2['merges']], [vh0['zurueck'], vh2['zurueck']], d2]))
+
         # ------------------------------------------------ the furniture of a closed house
         H = J("(() => { for (const [id, E] of GGINNEN.ALL) if (E.L.B.facts.geschlossen && !E.L.B.facts.glas) return id; return null; })()")
         if H is not None:
@@ -318,8 +337,10 @@ with lib.browser() as b:
         E(f"GBAU.remove({A})")
         steps(4)
         ruhig()
+        aus1 = J(f"GBBUENDEL.von({A})")
+        ruhig(1.8)   # (the holes close once nothing has changed for 1,5 s)
         v1 = E("BP.vert()")
-        weg = J(f"GBBUENDEL.von({A})")
+        weg = aus1
         E("GBAU.undo()")
         steps(4)
         ruhig()

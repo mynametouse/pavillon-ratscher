@@ -39,6 +39,7 @@ export const GBBUENDEL = (() => {
     innenAus: 0,
     checks: 0,
     letzte: -1e9,
+    aenderung: -1e9, // when a thing last changed (the holes are closed STILL ms later)
     zurueck: 0, // things put back into their places without a merge (moved), and the time of the last
     msZurueck: 0,
   };
@@ -239,6 +240,7 @@ export const GBBUENDEL = (() => {
     }
     B.members = list;
     B.loecher = 0;
+    B.mesh.visible = true;
     S.gebaut++;
     return B;
   }
@@ -251,7 +253,7 @@ export const GBBUENDEL = (() => {
   const BERUEHRT = new Set(); // batches that got holes at this render
   function raus(D) {
     if (!D.drin) return;
-    D.alt = D.teile; // its places in the batches: a thing that only moved goes back into them (zurueck)
+    if (D.teile.length) D.alt = D.teile; // its places in the batches: a thing that moved or was hidden goes back into them (zurueck)
     for (const x of D.teile) {
       const B = x.B;
       if (B && EIMER.get(B.key) === B) {
@@ -269,6 +271,7 @@ export const GBBUENDEL = (() => {
           p.needsUpdate = true;
         }
         B.loecher++;
+        if (B.loecher >= B.members.length) B.mesh.visible = false; // nothing left to draw in it: no call
       }
       if (x.me.boundingSphere === AUS) delete x.me.boundingSphere;
     }
@@ -386,6 +389,7 @@ export const GBBUENDEL = (() => {
       const bs = x.me.geometry.boundingSphere || (x.me.geometry.computeBoundingSphere(), x.me.geometry.boundingSphere);
       if (geo.boundingSphere) geo.boundingSphere.union(_sph.copy(bs).applyMatrix4(x.me.matrixWorld));
       x.B.loecher = Math.max(0, x.B.loecher - 1);
+      x.B.mesh.visible = true;
       x.me.boundingSphere = AUS;
     }
     for (const B of new Set(alt.map(x => x.B))) B.sig = B.members.map(x => x.me.id + ':' + x.D.fp).join(',');
@@ -402,6 +406,7 @@ export const GBBUENDEL = (() => {
   // GGGRIFF.S.zug – and RUHE ms after its last move, or till its drop: gb_3d.js pose) or while a handle is dragged (gg/gg_masse.js:
   // the thing is built anew every 120 ms): drawn on its own.
   const TAKT = 100;
+  const STILL = 1500; // ms without any change before the holes in the batches are closed (one merge)
   const ZIEHT = new Map(); // id → when it was last moved by hand
   let timer = 0;
   function haelt(id, D, now, griff, zug) {
@@ -428,11 +433,13 @@ export const GBBUENDEL = (() => {
         if (D) raus(D);
         D = { L, fp: fpOf(L), seit: now, drin: false, teile: [], neu: !D, halt: false };
         DING.set(id, D);
+        S.aenderung = now;
       } else {
         const fp = fpOf(L);
         if (fp !== D.fp) {
           D.fp = fp;
           D.seit = now;
+          S.aenderung = now;
           raus(D);
         }
       }
@@ -441,6 +448,7 @@ export const GBBUENDEL = (() => {
       if (!LIVE.has(id)) {
         raus(D); // (its ranges degenerate; they go when the batches are merged anew)
         DING.delete(id);
+        S.aenderung = now;
       }
     // a batch of nothing but things that went or were built anew goes at once (its geometry given back: no batch kept for nothing)
     for (const B of BERUEHRT) if (EIMER.get(B.key) === B && B.members.every(x => DING.get(x.id) !== x.D)) wegEimer(B);
@@ -456,11 +464,18 @@ export const GBBUENDEL = (() => {
         warten++;
         if (ZIEHT.has(id)) ziehen = true;
       } else if (D.alt && zurueck(D, id)) continue;
-      else if (D.neu || darf) brauche = true;
+      else if (!D.neu && !zeigt(D, id)) {
+        // hidden (the year slider, „Vorher“, a phase shown): nothing to draw – its places stay, empty, for when it shows again
+        D.drin = true;
+        D.teile = [];
+      } else if (D.neu || darf) brauche = true;
       else warten++;
     }
-    // the holes of things that went or changed: closed when nothing waits
-    if (!brauche && darf && !warten) for (const B of EIMER.values()) if (B.loecher) brauche = true;
+    // the holes of things that went or were built anew: closed once nothing has changed for STILL ms (a slider, a run of clicks:
+    // none); the places of hidden things stay for them (shown again: back without a merge)
+    let tote = false;
+    for (const B of EIMER.values()) if (B.loecher && B.members.some(x => DING.get(x.id) !== x.D)) tote = true;
+    if (!brauche && !warten && tote && now - S.aenderung >= STILL) brauche = true;
     if (brauche) neu(now, darf);
     let solo = 0,
       drin = 0;
@@ -470,15 +485,22 @@ export const GBBUENDEL = (() => {
     }
     S.solo = solo;
     S.dinge = drin;
-    // a frame when the waiting is over (the picture does not change; the calls go down)
-    if (solo && !timer)
+    // a frame when the waiting is over (the picture does not change; the calls go down, the holes close)
+    if ((solo || (tote && !brauche)) && !timer)
       timer = setTimeout(
         () => {
           timer = 0;
           markDirty();
         },
-        (ziehen ? RUHE : TAKT) + 10
+        (solo ? (ziehen ? RUHE : TAKT) : STILL) + 10
       );
+  }
+  // whether a thing draws anything now (its group shown and in the scene, a mesh of it visible)
+  function zeigt(D, id) {
+    const g = D.L.group;
+    if (!(g.visible && g.parent === scene)) return false;
+    for (const c of g.children) if (kandidat(c, id) && c.visible) return true;
+    return false;
   }
   // gb_3d.js (marked lines): a thing moved by hand (a drag: drawn on its own, no merge per frame) and put down (pose: back in)
   function zieht(id) {
@@ -518,8 +540,9 @@ export const GBBUENDEL = (() => {
   const GLASDACH = new WeakMap();
   const gewaehlt = id =>
     (window.GBAU && GBAU.ui && GBAU.ui.sel === id) || (window.GG && GG.sel && GG.sel.art === 'bau' && GG.sel.id === id);
-  // → false when the furniture of the house of L is better not drawn now: closed (walls, no glass walls or roof), not chosen, and the
-  // camera outside farther than NAH m from its walls (from there one sees nothing inside through the roof or a window)
+  // → false when the furniture of the house of L is better not drawn now: closed (walls, no glass walls or roof), not chosen, no lamp
+  // burning in it, and the camera outside farther than NAH m from its walls (from there one sees nothing inside through the roof or a
+  // window)
   function innen(L) {
     if (!S.an || !L || !L.B || !L.group) return true;
     const fa = L.B.facts || {};
@@ -530,6 +553,9 @@ export const GBBUENDEL = (() => {
         L.B.parts.some(p => p.m === 'dach_glas')
       );
     if (GLASDACH.get(L.B)) return true;
+    // a lamp burns in it (gg/gg_nutzen.js): its glow may show through a window at night – kept
+    const N = window.GGNUTZEN;
+    if (N && N.LAMPEN) for (const lp of N.LAMPEN.values()) if (lp.id === L.it.id && lp.an) return true;
     const cam = window.GAME && GAME.cam;
     if (!cam) return true;
     const p = cam.position,
