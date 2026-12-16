@@ -20,6 +20,7 @@ import { SAVE } from '../core/save.js';
 import { $, scene, stage, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
+import { warmUp } from '../render/render.js'; // garten-wasser2
 import { P } from '../game/walkable.js';
 import { applyCam } from '../game/camera.js';
 import { SITEPLAN } from '../world/siteplan.js';
@@ -326,16 +327,7 @@ export const GGZONEN = (() => {
       U.tex.minFilter = THREE.LinearMipmapLinearFilter;
       U.tex.magFilter = THREE.LinearFilter;
     }
-    if (!U.mat)
-      U.mat = new THREE.MeshBasicMaterial({
-        map: U.tex,
-        transparent: true,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -3,
-        polygonOffsetUnits: -6,
-        side: THREE.DoubleSide,
-      });
+    if (!U.mat) U.mat = feldMat(U.tex);
     else U.mat.map = U.tex;
     const m = new THREE.Mesh(g, U.mat);
     m.name = 'gg-zonen';
@@ -535,6 +527,43 @@ export const GGZONEN = (() => {
   }, 'gg/gg_zonen');
   KERN.on('gbau:geaendert', () => {
     U.ver++;
+  });
+  // garten-wasser2: the field's material (garten-zonen) – made once. It is drawn double-sided and transparent: three draws such a
+  // thing in two passes (back, then front), two programs. Before, they were compiled at the field's first showing – while the
+  // first thing was set, dragged or resized in the Vogelblick (garten_wasser2.py counted them: „basic … uv“, mesh gg-zonen). Now
+  // when the mode starts, with a stand-in picture (the field's own comes with its first showing: only the map changes)
+  function feldMat(tex) {
+    return new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -6,
+      side: THREE.DoubleSide,
+    });
+  }
+  KERN.on('gbau:modus', d => {
+    if (!d || !d.on || U.mat) return;
+    try {
+      const c = document.createElement('canvas');
+      c.width = c.height = 4;
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      U.mat = feldMat(t);
+      const g = new THREE.PlaneGeometry(0.01, 0.01),
+        m = new THREE.Mesh(g, U.mat);
+      m.position.set(0, -50, 0);
+      scene.add(m);
+      try {
+        warmUp(m);
+      } finally {
+        scene.remove(m);
+        g.dispose();
+      }
+    } catch (e) {
+      console.warn('gg/gg_zonen: vorbereiten', e);
+    }
   });
   // the mode's events (since V20k): a thing dragged – also where GBAU.ui.drag is not set
   KERN.on('gbau:zieht', d => {

@@ -1,11 +1,11 @@
 # feat/garten-wasser2: what a brook and a pond still need – spring stone (pump, hose and basin in its list), weir step, a brook
-# that meets a pond, footbridge, stepping stones (gbau/gb_katalog.js, gb_bau.js, gb_regeln.js, gb_liste.js, gb_3d.js teichEbene).
-# Its own test and the neighbours it could break: the waters of V21f and V21b, the grain of the pebbles, the mode, the library's
-# pictures, the frame
+# that meets a pond, footbridge, stepping stones (gbau/gb_katalog.js, gb_bau.js, gb_regeln.js, gb_liste.js, gb_3d.js teichEbene);
+# the place finder's field material compiled when the mode starts (gg/gg_zonen.js). Its own test and the neighbours (lead, 16.12.
+# 06:00: the joint candidate's griff3, umbau2, bestand2), the place finder's own test
 garten_wasser2
 garten_wasser
-garten_teich
-garten_korn
+garten_griff3
+garten_umbau
+garten_bestand2
 gartenbau
-garten_bilder
-garten_rahmen
+garten_zonen
