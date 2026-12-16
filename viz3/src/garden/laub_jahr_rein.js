@@ -29,6 +29,8 @@
 //   LAUBREIN.boden(doy)            the ground under lawn and meadow (garden/boden_jahr.js) → { k: how far the ground has left its
 //                                  summer green on that day, 0 (late April to mid-September) … 1 (December to early March),
 //                                  ton: [r, g, b] the dull olive-brown of winter grass at brightness 1 (linear) }
+//   LAUBREIN.schilf(doy)           reeds and bulrushes (garden/dinge_jahr.js): 0 green … 1 pale straw
+//   LAUBREIN.kuebel(doy)           tender plants in pots stand outside (true) – from the Ice Saints to the first frosts
 export const LAUBREIN = (() => {
   // days of the year: leaves appear, are full; colour begins, the fall begins, bare
   const AUS0 = 103,
@@ -37,12 +39,14 @@ export const LAUBREIN = (() => {
     FALL0 = 300,
     KAHL = 322;
   const ARTEN = {
-    oakA: { aus: 8, herbst: 8 },
-    oakB: { aus: 10, herbst: 10 },
+    // (garten-jahr: the oaks' own copper – on their green picture the common gold turned only olive; DORF below)
+    oakA: { aus: 8, herbst: 8, gold: [3.6, 1.3, 0.4], braun: [3.0, 1.0, 0.4] },
+    oakB: { aus: 10, herbst: 10, gold: [3.6, 1.3, 0.4], braun: [3.0, 1.0, 0.4] },
     ash: { aus: 14, herbst: -8, gruen: true },
     aspen: { aus: 3, herbst: 0 },
     apple: { aus: 0, herbst: 2 },
-    alder: { aus: -5, herbst: 12, gruen: true },
+    // (garten-jahr: the alder's catkins are early, its leaves not – and its crown is dense: a tenth of its cards on the first day)
+    alder: { aus: -2, herbst: 12, gruen: true, start: 0.1 },
     bushA: { aus: -7, herbst: 0 },
     bushB: { aus: -3, herbst: -3 },
   };
@@ -77,8 +81,16 @@ export const LAUBREIN = (() => {
     if (d < a0 || d >= k) return { phase: 'kahl', f: 0, sichtbar: false, anteil: 0, farbe: VOLL.slice(), gelb: 0 };
     if (d < a1) {
       const f = (d - a0) / (a1 - a0);
-      // a fifth of the leaves on the first day, all of them when the leafing out is done
-      return { phase: 'austrieb', f, sichtbar: true, anteil: 0.2 + 0.8 * f, farbe: mix(FRISCH, VOLL, f * f), gelb: 0 };
+      // a fifth of the leaves on the first day (a kind's own start: garten-jahr), all of them when the leafing out is done
+      const st = Number.isFinite(A.start) ? A.start : 0.2;
+      return {
+        phase: 'austrieb',
+        f,
+        sichtbar: true,
+        anteil: st + (1 - st) * f,
+        farbe: mix(FRISCH, VOLL, f * f),
+        gelb: 0,
+      };
     }
     if (d < h0)
       return { phase: 'sommer', f: (d - a1) / (h0 - a1), sichtbar: true, anteil: 1, farbe: VOLL.slice(), gelb: 0 };
@@ -147,6 +159,23 @@ export const LAUBREIN = (() => {
               : (d - BODEN.herbst) / (BODEN.winter - BODEN.herbst);
     return { k, ton: BODEN.ton.slice() };
   }
+  // garten-jahr: reeds and bulrushes – green from late May to mid-September, straw by the end of October, standing pale through the
+  // winter, the new shoots greening through May. Tender plants in pots: outside from the Ice Saints (15 May) until the first frosts
+  // (early October in Ratscher's frost hollow), inside the rest of the year
+  const SCHILF = { gelb: 258, stroh: 300, neu: 115, gruen: 150 },
+    KUEBEL = { raus: 135, rein: 274 };
+  const tagOf = doy => ((Math.round(doy) - 1 + 366) % 366) + 1;
+  function schilf(doy) {
+    const d = tagOf(doy);
+    if (d >= SCHILF.stroh || d < SCHILF.neu) return 1;
+    if (d < SCHILF.gruen) return 1 - (d - SCHILF.neu) / (SCHILF.gruen - SCHILF.neu);
+    if (d <= SCHILF.gelb) return 0;
+    return (d - SCHILF.gelb) / (SCHILF.stroh - SCHILF.gelb);
+  }
+  const kuebel = doy => {
+    const d = tagOf(doy);
+    return d >= KUEBEL.raus && d < KUEBEL.rein;
+  };
   // a pixel of the yellow twig as a green one: the hue of a yellow or orange leaf (20°–75°) turned to leaf green, a little darker and
   // less saturated; brown bark (dark or dull) stays as it is
   function gruen(r, g, b) {
@@ -183,6 +212,10 @@ export const LAUBREIN = (() => {
     faktor,
     schleier,
     boden,
+    schilf,
+    kuebel,
+    SCHILF,
+    KUEBEL,
     gruen,
     doy,
     TAGE: { AUS0, AUS1, HERBST0, FALL0, KAHL },

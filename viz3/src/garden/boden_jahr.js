@@ -3,8 +3,8 @@
 // lying down in winter) – but they stand only around the camera, short and thin in winter. The ground under and beyond them is the
 // aerial photo of the land (world/roads.js landDetail) and the garden's own painted ground (garden/env.js): both a summer green all
 // year. On foot, from the pavilion's roof and in the Vogelblick a January garden lay on a June lawn.
-// The ground's shaders belong to others. They take the season from one uniform, ROADS.U.uJahr (a few marked lines in world/roads.js
-// and garden/env.js – docs/features/garten-jahr.md „Für den Lead“, docs/features/garten-jahr/boden.diff): rgb the dull olive-brown
+// The ground's shaders take the season from one uniform, ROADS.U.uJahr (lines marked garten-jahr in world/roads.js – jahrGras at the
+// end of landDetail – and garden/env.js – the garden's lawn –, applied with the lead's leave on 16.12.2026): rgb the dull olive-brown
 // of winter grass at brightness 1 (linear), a how far the ground has left its summer green (0 from late April to mid-September –
 // summer exactly as it was – … 1 from December to early March; in between the shader lets it come and go in patches). Where the
 // ground is green it goes towards that colour at its own brightness; paths, soil, roofs and the dark of the conifers stay.

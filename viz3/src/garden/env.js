@@ -534,7 +534,7 @@ export function mkGroundMat(cut) {
     Object.assign(sh.uniforms, U);
     const RD = window.ROADS
       ? LATE.ROADS.shader(sh)
-      : 'float gRdCov = 0.0, gRdPud = 0.0; vec3 roadShade( vec2 p, vec3 c, float d ) { return c; } vec3 landDetail( vec2 p, vec3 c, float d ) { return c; } vec3 landHi( vec3 c ) { return c; }'; // V16b roads (world/roads.js)
+      : 'float gRdCov = 0.0, gRdPud = 0.0; vec3 roadShade( vec2 p, vec3 c, float d ) { return c; } vec3 landDetail( vec2 p, vec3 c, float d ) { return c; } vec3 landHi( vec3 c ) { return c; } vec3 jahrGras( vec2 p, vec3 c ) { return c; }'; // V16b roads (world/roads.js); garten-jahr: jahrGras
     sh.uniforms.tDet = { value: DETAIL.tex };
     const decl = /sampler2DArray\s+tDet\b/.test(RD) ? '' : 'uniform highp sampler2DArray tDet;\n'; // shared with the road shader's declaration
     sh.fragmentShader =
@@ -563,6 +563,7 @@ export function mkGroundMat(cut) {
           gCol = mix( gPaint.rgb, nearC * mix( gTint, vec3( 1.0 ), gMsk.r ), gMsk.g * ( 1.0 - gFade * 0.9 ) ); }
         #endif
         gCol *= mix( vec3( 1.0 ), gTint, ( 1.0 - gMsk.g ) * 0.7 );
+        gCol = jahrGras( gW, gCol );   // garten-jahr: the lawn in its season (world/roads.js, garden/boden_jahr.js)
         if ( uGeoOn > 0.5 ) {   // the real land (orthophoto) outside the modelled site
           float gdz = max( max( uGeoZone.x - gW.x, gW.x - uGeoZone.y ), max( uGeoZone.z - gW.y, gW.y - uGeoZone.w ) );
           float go = dot( gW - uGeoPath.xy, uGeoPath.zw ), gAlong = dot( gW - uGeoPath.xy, vec2( -uGeoPath.w, uGeoPath.z ) );
