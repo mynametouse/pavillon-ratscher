@@ -113,7 +113,10 @@ export const GBMASSE = (() => {
       : /(e|ung|wand|bank|sauna|pergola)$/i.test(kurz(name))
         ? 'f'
         : 'm');
-  const zu = (name, g) => (g === 'f' ? 'zur ' : g === 'm' || g === 'n' ? 'zum ' : 'bis ') + name;
+  const zu = (name, g) =>
+    g === 'p'
+      ? 'zu den ' + name + 'n' // garten-wasser2: a plural – „zu den Trittsteinen“
+      : (g === 'f' ? 'zur ' : g === 'm' || g === 'n' ? 'zum ' : 'bis ') + name;
   // metres for a label: one decimal; two where one would round a distance up to a whole or half metre – the adviser's limits (3 m to
   // the boundary, 1 m between things, the hedges' 0.5 m, 1 m, 2 m) are never said where they are not kept: 2.96 is „2,96“, 0.98 „0,98“
   const meter = d => {
