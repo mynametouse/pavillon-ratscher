@@ -26,6 +26,16 @@ Stufe „mittel“ oder „schnell“): **„Greifen und Abstecken hakt“**, **
   Hüllkugel) ist nie Teil eines Bündels. **Nur gezeichnete Teile** (`o.layers.test(cam.layers)`: `render/fern.js` von `buendel-fern`
   legt kleine Netze auch im Vogelblick auf Ebene 29; wechselt eines, verfällt das Bündel). „klein“ lässt geplante Dinge und die
   Netze von `GBBUENDEL` drin. `feat/garten-buendel-plan` (a0209f7bc) ist in diesen Zweig zusammengeführt und mit getestet.
+  Ein ausgelassener Aufruf geht nur noch dort ohne Zeichnen an three, wo three das Programm neu wählen würde (die Bedingungen von
+  `WebGLRenderer.setProgram` nachgebildet; vorher an jedem Wechsel der Art, ~46 je Durchgang). Gepusht e5b224d92 (09:16), lokal
+  39/39 auf „mittel“ (mit `GBBUENDEL`); Lauf 49751521939 auf Actions stand beim Bericht noch aus. **Lauf 49747323417 (Stufe 4,
+  13b5d35be): alle 15 Jobs grün, auch `garten_buendel_schatten:schnell`.** Lokal auch „schnell“ 39/39 (e5b224d92).
+- **Offen und wichtig:** beim Ziehen der Bank war die eine Schattenkarte mit `GBBUENDEL` und mit dieser Änderung in allen drei
+  Läufen im Testbrowser *langsamer* gemessen (6,5 → 27, 17 → 32, 9 → 24 ms), obwohl sie halb so viele Aufrufe hat; ohne
+  `GBBUENDEL` war sie schneller (10,2 → 5,0). Ungeklärt (Verdacht: Bündel, die nach den Änderungen von `GBBUENDEL` neu gebaut
+  werden, laden ihre Ecken im nächsten Durchgang hoch; oder eine ferne Kachel im selben Bild). Vor dem Live-Stellen auf dem Laptop
+  messen; im Zweifel die Bündel als Vorgabe aus (`B.an: false` in `render/schatten_wahl.js`, oder `SCHATTENWAHL.set({ buendel:
+  false })`) – „leer“ und „klein“ bleiben.
 
 ## Was neu ist
 
@@ -83,6 +93,22 @@ mit dem eigenen Durchgang von three und wählen selbst. `?nobuendelschatten`: al
 
 (Stufe 2, grün auf Actions: 74 m 471 → 202, Plan 547 → 236, beim Ziehen 373 → 186 je Karte.)
 
+**Mit `buendel-plan` zusammen** (Stufe 5, `GBBUENDEL` an; „ohne“ = nur diese Änderung aus, `GBBUENDEL` bleibt an; lokal 39/39):
+
+| Ansicht | ohne (mit GBBUENDEL) | mit | Bündel: Netze / Teile | leer | klein |
+|---|---|---|---|---|---|
+| heute, Vogelblick 74 m, 13 Uhr | 471 | **186** | 56 / 300 | 41 | 0 |
+| Idee, Vogelblick 74 m · 30 m · Plan 92 m · zu Fuß, 13 Uhr | 509 · 312 · 508 · 196 | **224 · 167 · 217 · 155** | 56 / 300 · 36 / 140 · 57 / 304 · – | 41 | 0–3 |
+| dieselben um 17:30 | 469 · 293 · 469 · 183 | 215 · 152 · 211 · 142 | 48 / 261 · 32 / 132 · 48 / 261 · – | 41 | 0–4 |
+| Tür auf / zu · Phase 30 · Winter · Sommer (74 m) | 470 · 470 · 575 · 545 · 575 | 216 · 216 · 283 · 253 · 283 | | 41 | 0 |
+| Bank gezogen (40 m), je Karte | 445 | **218** | | | |
+
+Die Karte jedes Mal Texel für Texel gleich (0 Texel, im Plan 1), kein Programm mehr oder weniger.
+
+Bilder („mittel“, Idee „wellness“, ohne/mit), angesehen, in `docs/features/garten-buendel-schatten/`:
+`mittel_vogel30_1730_ohne.jpg` / `_mit.jpg` (lange Schatten der Bäume, Hecken, Häuser – gleich), `mittel_plan92_1730_ohne.jpg` /
+`_mit.jpg`, `mittel_vogel74_13_ohne.jpg` / `_mit.jpg` (13 Uhr: eine Wolke halb vor der Sonne, die Schatten blass).
+
 - **Die Karte selbst ist dieselbe:** ohne und mit ausgelesen und Texel für Texel verglichen – 0 Texel anders (Vogelblick, zu Fuß,
   Tür, Phase, Jahreszeit), 1 Texel im Plan (9 cm: ein kleines Ding unter zwei Texeln); ohne zweimal gezeichnet: 0. Die Bilder: mittlere Abweichung 0,001–0,009 von 255, so viel wie zwei Bilder
   ohne Änderung voneinander abweichen; kein sichtbar anderer Bildpunkt.
@@ -93,7 +119,10 @@ mit dem eigenen Durchgang von three und wählen selbst. `?nobuendelschatten`: al
 - Das Prüfen der Bündel vor jedem Durchgang: 0,2–0,5 ms im Testbrowser (nach einer Phase, die zehn Bündel verwirft, 1,2 ms).
 - Bauen: im Mittel unter 1 ms je Bündel, das größte 8–12 ms (verteilt auf Schritte von höchstens 4 ms, außer `fertig()` im Test).
 - Millisekunden im Testbrowser: ohne Grafikkarte (SwiftShader) rechnet der Prozessor auch die Dreiecke, und einzelne Messungen
-  schwanken stark (eine Karte 2–15 ms); beim Ziehen 10,2 → 5,0 ms je Karte, in den Ansichten meist halb so viel, nicht immer. Auf
+  schwanken stark (eine Karte 2–32 ms); beim Ziehen je eine Karte: 10,2 → 5,0 ms (Stufe 3), mit `GBBUENDEL` aber 6,5 → 27 und
+  17 → 32 ms – ungeklärt (je eine Messung; die fernen Kacheln von `foto/schatten.js` können im selben Bild fällig gewesen sein, der
+  Test misst den ganzen Durchgang). In den Ansichten meist weniger, nicht immer. **Ob es auf dem Laptop schneller ist, ist nicht
+  gemessen** – der Gewinn an Aufrufen ist sicher, der an Millisekunden nicht belegt. Auf
   dem Laptop kostet der Aufruf selbst (Programm, Zustand, Puffer) den Prozessor – das ist, was hier wegfällt. Nicht gemessen: die
   Zeit auf dem Laptop.
 - Die Zahlen des Auftrags (287 / 323 / 659) stammen aus `viz3/test/aufrufe.py` ohne Grafikkarten-Namen und ohne gestarteten
@@ -161,10 +190,11 @@ Keine.
 
 ## Tests
 
-- `viz3/test/garten_buendel_schatten.py` (`mittel`, wie auf der Grafikkarte): Vogelblick 74 m und 30 m, Plan 92 m, zu Fuß; je
-  drei Bilder (ohne, ohne noch einmal, mit) um 13 und 19:30 Uhr; Aufrufe, Dreiecke, Millisekunden; mittlere Pixelabweichung; die
-  Karte ausgelesen und verglichen; eine Tür auf und zu, Phase 30, Winter und Sommer – die Karte mit Bündeln gleich der ohne; eine
-  geplante Bank mit der Maus gezogen; Programme; `?nobuendelschatten`.
+- `viz3/test/garten_buendel_schatten.py` (`mittel` und `schnell`, wie auf der Grafikkarte): Vogelblick 74 m und 30 m, Plan 92 m, zu
+  Fuß; je drei Bilder (ohne, ohne noch einmal, mit) um 13 und 17:30 Uhr; Aufrufe, Dreiecke, Millisekunden; mittlere
+  Pixelabweichung; die Karte ausgelesen und Texel für Texel verglichen; eine Tür auf und zu, Phase 30, Winter und Sommer – die Karte
+  mit Bündeln gleich der ohne; eine geplante Bank mit der Maus gezogen; die Programme, die jedes Bild übersetzt (keins aus der
+  Tiefe im Bild mit der Änderung); `?nobuendelschatten`. 39 Prüfungen.
 - `viz3/test/unit/garten_buendel_schatten.test.mjs`: das Zusammenlegen (Lage, Indizes, gespiegelte Teile, 32-Bit-Indizes).
 - Nachbarn in `viz3/extra/garten-buendel-schatten/tests.txt`.
 
