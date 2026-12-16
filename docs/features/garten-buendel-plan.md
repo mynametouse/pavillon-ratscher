@@ -9,7 +9,8 @@ Block 3b „Zeichenaufrufe bündeln“, 16.12.2026 morgens. Falko, 15.12. 23:10 
 - 16.12. 07:28 – erster Stand gepusht (Lauf 49735110472): gebündelt, Bild gleich, alle Nachbarn grün außer `garten_echt` (eine
   Speicherprüfung: ein gelöschtes Ding ließ sein leeres Bündel bis zum nächsten Zusammenführen stehen – behoben: ein Bündel nur aus
   Gelöschtem geht sofort) und dem eigenen Test (Prüfungen zu streng oder falsch gezielt: ein Rasen hat keine Netze).
-- 16.12. 07:50 – zweiter Stand: das abgesetzte Ding geht ohne Zusammenführen an seine alten Plätze zurück; Test geschärft.
+- 16.12. 07:50 – zweiter Stand (4dd0d4631): das abgesetzte Ding geht ohne Zusammenführen an seine alten Plätze zurück; Test geschärft.
+  **Grün, Lauf 49738310502** (08:04): `garten_buendel_plan:mittel` 21/21 und alle elf Nachbarn. Zahlen unten (aus diesem Lauf).
 
 ## Was neu ist
 
@@ -19,7 +20,7 @@ Block 3b „Zeichenaufrufe bündeln“, 16.12.2026 morgens. Falko, 15.12. 23:10 
   Material und Zeichenzustand (Schatten an/aus, Reihenfolge, der Licht-Haken der Bodenschatten), die Punkte in Lagekoordinaten.
 - Die Einrichtung eines geschlossenen geplanten Hauses (Wände, kein Glas) wird nicht gezeichnet, solange die Kamera draußen und mehr
   als 20 m von seinen Wänden entfernt ist und das Haus nicht gewählt ist (durchs Dach sieht man nichts davon). Offene Lauben,
-  Glashäuser und das gewählte Haus behalten sie immer.
+  Glashäuser, das gewählte Haus und eines, in dem eine Lampe brennt (ihr Schein durchs Fenster bei Nacht), behalten sie immer.
 - Am Bild ändert sich nichts (gemessen, unten). `?nobuendelplan` schaltet alles ab (Notbremse), ebenso `GBBUENDEL.schalte(false)`.
 
 ## Technik
@@ -37,24 +38,32 @@ Block 3b „Zeichenaufrufe bündeln“, 16.12.2026 morgens. Falko, 15.12. 23:10 
   verwaltet (dessen Zwischenspeicher würde die Ausdehnung der ersten Geometrie behalten).
 - **Wann gebündelt wird:** vor jedem Bild (`scene.onBeforeRender`, verkettet) ein Fingerabdruck je Ding (Weltmatrizen, Materialien,
   Schalter, Geometrie-Versionen der Netze; kein Zusammenführen). Ein neues Ding kommt sofort hinein – noch vor seinem ersten Bild, seine
-  eigene Geometrie erreicht die Grafik nie. Ein geändertes Ding (anders gebaut, umgefärbt, versteckt) kommt beim nächsten Bild wieder
-  hinein, höchstens alle 100 ms zusammengeführt. **Beim Ziehen** (`GB3D.move`, markierte Zeile) und **solange ein Griff gezogen wird**
-  (`GGMASSE.zieht`, das Ding wird alle 120 ms neu gebaut) wird es für sich gezeichnet: sein Anteil im Bündel wird entartet (ein kleiner
-  Teil-Upload, kein Zusammenführen); nach dem Absetzen (`pose`, markierte Zeile) oder 0,4 s nach der letzten Bewegung einmal
-  zusammengeführt. Löcher (gelöschte, gezogene Dinge) werden geschlossen, sobald nichts mehr wartet.
+  eigene Geometrie erreicht die Grafik nie. Ein geändertes Ding (anders gebaut, umgefärbt) kommt beim nächsten Bild wieder hinein,
+  höchstens alle 100 ms zusammengeführt. **Beim Ziehen** (`GB3D.move`, markierte Zeile; solange `GBAU.ui.drag`/`GGGRIFF.S.zug` läuft)
+  und **solange ein Griff gezogen wird** (`GGMASSE.zieht`, das Ding wird alle 120 ms neu gebaut) wird es für sich gezeichnet: sein
+  Anteil im Bündel wird entartet (ein kleiner Teil-Upload, kein Zusammenführen). **Abgesetzt** (`pose`, markierte Zeile) geht es ohne
+  Zusammenführen an seine alten Plätze zurück: nur seine Punkte werden mit der neuen Lage neu geschrieben (dieselben Netze, Geometrien,
+  Bündel – sonst einmal zusammengeführt). **Versteckt** (Jahresregler, „Vorher“, eine Bauphase) behält es seine Plätze leer und kommt
+  beim Zeigen ebenso ohne Zusammenführen zurück. Löcher (Gelöschtes, Verstecktes) schließt ein Zusammenführen erst, wenn sich 1,5 s
+  nichts geändert hat; ein Bündel nur aus Löchern zeichnet nichts (kein Aufruf), eines nur aus Gelöschtem geht sofort.
 - **Geteilte Dateien (markiert `// garten-buendel-plan`):** `gbau/gb_3d.js` `move` (gezogen) und `pose` (abgesetzt), je eine Zeile;
   `gg/gg_innen.js` `takt`, eine Zeile (Einrichtung aus der Ferne aus). Neue Datei `gbau/gb_buendel.js`, eine Zeile in `modules.txt`.
 
-## Gemessen (GitHub Actions, Stufe „mittel“, Idee „wellness“ wie `viz3/test/aufrufe.py`, Lauf 49735110472)
+## Gemessen (GitHub Actions, Stufe „mittel“, Idee „wellness“ wie `viz3/test/aufrufe.py`: 32 Dinge, Lauf 49738310502)
 
 | Ansicht | Geplantes im Bild: Aufrufe ohne → mit | Einrichtung | im Schattendurchgang | Programme | Geometrien | Bild: mittlere Abweichung |
 |---|---|---|---|---|---|---|
-| Vogelblick 74 m | 145 → **42** | 0 → 0 (noch nicht geladen) | 70 → **30** | 180 = 180 | 1288 → 1186 | 0,03 von 255 |
-| Plan 92 m | 145 → **42** | 14 → **0** | 70 → **30** | 182 = 182 | | 0,05 von 255 |
+| Vogelblick 74 m | 145 → **42** | 0 → 0 (noch nicht geladen) | 70 → **30** | 180 = 180 | 1274 → 1172 | 0,028 von 255 |
+| Plan 92 m | 145 → **42** | 14 → **0** | 70 → **30** | 182 = 182 | 1303 → 1330 | 0,045 von 255 |
 
 „Geplantes“ zählt alles unter den Gruppen `gbau:*` (Dinge, ihre Bodenschatten, die Bündel), ohne Türflügel (8 Aufrufe, unverändert)
-und ohne die Einrichtung. Dreiecke der Dinge gleich (89 956), im Schattendurchgang gleich (21 366). Zusammenführen nach dem Absetzen
-eines gezogenen Dings im ersten Stand: 15 ms (CI), lokal 38 ms – seit dem zweiten Stand ohne Zusammenführen (nur seine Bereiche).
+und ohne die Einrichtung. Dreiecke der Dinge gleich (89 956 im Bild, 21 366 im Schattendurchgang). Deutlich abweichende Pixel: 0,001 %
+bzw. 0,003 % (Kanten, wo durchsichtige Flächen anders sortiert werden; im Plan die Einrichtung der Sauna, durch ein Fenster). Bilder:
+`out/garten_buendel_plan/mittel/{vogel74,plan92}_{mit,ohne,mit2}.jpg` (Artefakt `out-garten_buendel_plan-mittel`).
+
+Zeit: das erste Zusammenführen der ganzen Idee (41 Bündel aus 144 Netzen) **145 ms** bei GitHub (einmal, wenn die Idee erscheint;
+lokal 96 ms für 25 Dinge); ein gezogenes Ding zurück an seine Plätze **4,5 ms** (kein Zusammenführen); das Hochbeet nach dem Griff
+**3,3 ms**. Während des Ziehens und des Griffs: kein Zusammenführen (gezählt, je Bild).
 
 ## Geänderte Tests
 
@@ -62,12 +71,32 @@ eines gezogenen Dings im ersten Stand: 15 ms (CI), lokal 38 ms – seit dem zwei
 
 ## Noch offen
 
-- (wird gefüllt)
+- Die Türflügel geplanter Häuser (8 Aufrufe in „wellness“) bleiben einzeln: sie drehen sich. Geschlossene Flügel könnten ins Bündel.
+- Die Einrichtung wird aus der Ferne nur versteckt, nicht gebündelt: nah (unter 20 m) und am gewählten Haus kostet sie wie bisher
+  (14 Aufrufe für die Sauna). Bündeln ginge auch (sie steht still), braucht aber die Modelle der Bibliothek (`GGDINGE`) im Bündel.
+- Keine Unit-Tests: die reine Rechnung (Punkte und Normalen in Lagekoordinaten) ist klein; geprüft wird im Browser (Bild gleich).
+- Nicht gemessen: Falkos Laptop selbst (nur die Testbrowser ohne Grafikkarte, lokal und bei GitHub); „schnell“ und „hoch“ nur über
+  die Nachbartests.
 
 ## Tests
 
-- `viz3/test/garten_buendel_plan.py` (`viz3/extra/garten-buendel-plan/tests.txt` mit den Nachbarn).
+- `viz3/test/garten_buendel_plan.py` (Stufe „mittel“): die Idee „wellness“ wie `aufrufe.py`, Vogelblick 74 m und Plan 92 m je mit,
+  ohne (`GBBUENDEL.schalte(false)` – derselbe Weg wie `?nobuendelplan`) und wieder mit: Aufrufe und Dreiecke des Geplanten im Bild und
+  im Schattendurchgang, Programme, Geometrien, Bildvergleich (mittlere Abweichung, Anteil deutlich abweichender Pixel, wo);
+  Einrichtung aus 74 m weg, nah und gewählt da; ein Ding der Idee: Strahl trifft seine Netze, nie ein Bündel; mit der echten Maus
+  gewählt, gezogen (kein Zusammenführen während des Ziehens, danach zurück an seine Plätze), ein Hochbeet am Griff breiter gezogen
+  (kein Zusammenführen dabei, eins danach), umgefärbt (das Bündel des neuen Materials zeichnet es), gelöscht (sein Anteil weg) und mit
+  „Rückgängig“ zurück; die Tür eines geplanten Schuppens geht auf; Winter färbt das Schilf eines geplanten Teichs (dasselbe Material im
+  Bündel).
+- Nachbarn in `viz3/extra/garten-buendel-plan/tests.txt`: `gartenbau`, `garten_flott`, `garten_tempo`, `garten_echt:mittel`,
+  `garten_griff3`, `garten_griff`, `garten_umbau`, `garten_oeffnung`, `garten_wasser2`, `garten_innen_ein`, `garten_ideen_regal`.
 
 ## Für den Lead
 
-- (wird gefüllt)
+- Zusammenführen: neue Datei `gbau/gb_buendel.js`, eine Zeile in `modules.txt` (Block `# feat/garten-buendel-plan` nach dem Block von
+  `gbau/gb_3d.js`, vor `# feat/garten-echt`), drei markierte Zeilen (`gb_3d.js` `pose` und `move`, `gg_innen.js` `takt`).
+- Zu den beiden anderen Agenten: `buendel-fern` sollte die Gruppen `gbau:*` (Geplantes, auch `gbau:buendel`) nicht selbst bündeln
+  oder ausblenden; die Bündel liegen auf Ebene 0 + 30, `CULL` lässt sie wegen der zweiten Ebene in Ruhe. `buendel-schatten`: schaltet
+  es `castShadow` an Netzen geplanter Dinge um, baut dieses Modul die betroffenen Bündel neu (der Schalter ist Teil ihres Schlüssels) –
+  besser die geplanten Dinge auslassen, ihr Schatten ist schon gebündelt (70 → 30 Aufrufe).
+- Notbremse: `?nobuendelplan` (alles wie vorher), zur Laufzeit `GBBUENDEL.schalte(false)`.
