@@ -14,6 +14,8 @@ import { GBLISTE } from '../gbau/gb_liste.js';
 (() => {
   const { esc, eur, de, ic } = GG;
   const B = { regal: 'bauten', q: '', schicht: 'alle', zu: false, shown: [], el: null };
+  // garten-klar: a shelf with more cards than this shows its first group and the headings of the others
+  const LANG = 24;
   const bild = (art, id) => {
     try {
       return (window.GBBILD && window.GBBILD.url && window.GBBILD.url(art, id)) || '';
@@ -230,7 +232,8 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     name: 'Bestand',
     order: 90,
     kopf: () =>
-      '<p class="gg-leise">Was heute im Garten steht, ist die Ausgangslage jedes Entwurfs: die Gebäude, das Kleine (Tisch, Bänke, Terrasse, junge Bäume …) und die Bäume. Gewählt lässt es sich im Entwurf verschieben, drehen, abreißen oder durch Neues ersetzen, ein Baum fällen – der Garten von heute bleibt. Der Pavillon in der Mitte wächst von „Heute“ bis „Fertig“.</p>',
+      // garten-klar: two lines instead of six (what each thing can do stands in its properties)
+      '<p class="gg-leise">Was heute im Garten steht. Gewählt lässt es sich im Entwurf verschieben, abreißen oder ersetzen – der Garten von heute bleibt.</p>',
     eintraege: () => {
       const S = GPLAN.site ? GPLAN.site() : null,
         seen = new Set(),
@@ -348,17 +351,30 @@ import { GBLISTE } from '../gbau/gb_liste.js';
       words = q ? q.split(/\s+/) : [];
     B.shown = [];
     let h = '';
-    const grid = (L, kopf) => {
+    // garten-klar: a group of a shelf folds at a click on its heading (remembered: GG.falt 'bib:<shelf>:<group>'). In a long shelf
+    // (more than LANG cards: the furniture, the plants, what stands today) only the first group is open until another is asked
+    // for – the headings with their numbers are the shelf's table of contents. Cards of a folded group stay in the page.
+    const grid = (L, kopf, R) => {
       let g = null,
-        open = false;
+        open = false,
+        nr = 0;
+      const lang = !!R && L.length > LANG,
+        zahl = new Map();
+      for (const e of L) zahl.set(e.gruppe || '', (zahl.get(e.gruppe || '') || 0) + 1);
       for (const e of L) {
         if (e.gruppe !== g || !open) {
           if (open) h += '</div>';
           g = e.gruppe;
-          if (g || kopf) h += `<h5 class="gg-mono">${esc(g || kopf)}</h5>`;
+          const falt = !!R && !!g,
+            auf = !falt || GG.falt.offen('bib:' + R.id + ':' + g, !lang || nr === 0);
+          if (g || kopf)
+            h += falt
+              ? `<h5 class="gg-mono gg-gr${auf ? '' : ' zu'}" data-gruppe="${esc(g)}" data-n="${zahl.get(g)}" role="button" tabindex="0" aria-expanded="${auf}" title="${auf ? 'Einklappen' : 'Aufklappen'}">${esc(g)}</h5>`
+              : `<h5 class="gg-mono">${esc(g || kopf)}</h5>`;
           kopf = '';
-          h += '<div class="gg-grid">';
+          h += `<div class="gg-grid"${auf ? '' : ' hidden'}>`;
           open = true;
+          nr++;
         }
         h += karte(e, B.shown.length);
         B.shown.push(e);
@@ -377,7 +393,8 @@ import { GBLISTE } from '../gbau/gb_liste.js';
         // found things under their shelf's name (the groups inside a shelf are too fine here)
         grid(
           L.map(e => Object.assign(e, { gruppe: R.name })),
-          ''
+          '',
+          null
         );
       }
       if (!n) h = `<p class="gg-leise">Nichts gefunden für „${esc(B.q.trim())}“.</p>`;
@@ -394,7 +411,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     }
     const L = entries(R);
     if (!L.length && !R.kopf) h += '<p class="gg-leise">Hier ist noch nichts.</p>';
-    grid(L, '');
+    grid(L, '', R);
     return h;
   }
   function render(el, fill) {
@@ -416,12 +433,21 @@ import { GBLISTE } from '../gbau/gb_liste.js';
       el.querySelector('.gg-liste'),
       'bib-l',
       (leer
-        ? '<p class="gg-note"><span><b>So geht es:</b> etwas wählen, in den Garten setzen, rechts anpassen. Unten wechselst du zwischen Plan, Vogelblick und zu Fuß.</span></p>'
+        ? // garten-klar: one short line while the plan is empty – the rest is the „?“ at the lever, on demand
+          '<p class="gg-note gg-start"><span><b>So geht es:</b> eine Karte anklicken, dann in den Garten setzen.</span></p>'
         : '') + body()
     );
   }
+  const cur = () => (GG.regale.find(r => r.id === B.regal) || GG.regale[0] || {}).id;
   function bind(el) {
     B.el = el;
+    el.addEventListener('keydown', e => {
+      const gr = (e.key === 'Enter' || e.key === ' ') && e.target.closest ? e.target.closest('h5[data-gruppe]') : null;
+      if (!gr) return;
+      e.preventDefault();
+      e.stopPropagation();
+      gr.click();
+    });
     el.innerHTML =
       `<header class="gg-bh"><label class="gg-such">${ic('search')}<input type="search" placeholder="Suchen: Laube, Apfel, Hecke …" aria-label="Bibliothek durchsuchen" autocomplete="off" spellcheck="false"><span class="gg-key" title="B springt in die Suche">B</span></label>` +
       `<button type="button" class="gg-sq sm" data-bib="zu" title="Bibliothek einklappen" aria-label="Bibliothek einklappen">${ic('left', 13)}</button></header>` +
@@ -461,6 +487,12 @@ import { GBLISTE } from '../gbau/gb_liste.js';
       }
       const c = t.closest('[data-e]');
       if (c) return pick(B.shown[+c.dataset.e]);
+      // garten-klar: a group's heading folds and unfolds it
+      const gr = t.closest('h5[data-gruppe]');
+      if (gr) {
+        GG.falt.setze('bib:' + cur() + ':' + gr.dataset.gruppe, gr.classList.contains('zu'));
+        return GG.neu();
+      }
       const k = t.closest('.gg-kopf');
       if (k) {
         const R = GG.regale.find(r => r.id === k.dataset.regal);

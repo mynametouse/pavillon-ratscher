@@ -1,0 +1,9 @@
+# feat/garten-umbau2 (night of 15./16.12.2026): rebuilding completed – the bungalow's roof like the wooden hut's, the rebuild's material
+# in the lists, the project list and the printed garden plan, „Als Heute übernehmen“; its own tests and the neighbours it could break
+garten_umbau
+garten_umbau_dach
+garten_listen
+garten_listen_plan
+garten_listen_jahr
+garten_bestand
+garten_richtig

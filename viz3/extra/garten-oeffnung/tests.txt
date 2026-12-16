@@ -1,0 +1,8 @@
+# feat/garten-oeffnung: windows and doors of planned houses one by one, the passage of a room into its house; the construction of
+# closed houses and the catalogue's options touched – the neighbours that build, furnish and restyle houses
+garten_oeffnung
+gartenbau
+garten_anbau
+garten_aufbau
+garten_stile
+garten_innen_ein

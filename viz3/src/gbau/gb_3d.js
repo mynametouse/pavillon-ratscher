@@ -109,6 +109,8 @@ export const GB3D = (() => {
     w_blatt: () => P(0x3f7a3a, { roughness: 0.7 }),
     w_weiss: () => P(0xf4f2e6, { roughness: 0.8 }),
     w_rosa: () => P(0xe58fb0, { roughness: 0.8 }),
+    // garten-wasser2: a spring stone's boulder – wet: dark and glossy, the sky on it (a plain material, no new program)
+    w_nass: () => P(0x47463f, { roughness: 0.2 }),
     // garten-zaeune (V21e): wire fences (the garden's own chain-link material and program; a grid for rigid panels), their posts,
     // willow rods
     maschen: () => draht('maschen', 0x2e4a2b),

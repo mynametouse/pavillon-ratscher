@@ -32,6 +32,11 @@ body[data-gbmodus="1"] #gggriff:not(.gg-griff-rahmen){--gg-griff-b:70px}
 #gggriff .gg-griff-s{stroke:#f4c542;stroke-width:2.5;fill:rgba(244,197,66,.08)}
 #gggriff .gg-griff-r{stroke:#f4c542;stroke-width:2;fill:none}
 #gggriff .gg-griff-k{fill:#fff;stroke:#f4c542;stroke-width:3;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+/* garten-griff3: staking – the corners set so far (yellow dots), the direction that has caught the hand (a thin dashed line), the point that has caught it (a ring) */
+#gggriff .gg-griff-ov path.gg-griff-eu{stroke:rgba(0,0,0,.5);stroke-width:5;fill:rgba(0,0,0,.5)}
+#gggriff .gg-griff-ov path.gg-griff-ecken{stroke:#fff;stroke-width:1.8;fill:#f4c542}
+#gggriff .gg-griff-ov path.gg-griff-fuehr{stroke:#8fdcff;stroke-width:1.8;stroke-dasharray:7 5;filter:drop-shadow(0 0 2px rgba(0,0,0,.75))}
+#gggriff .gg-griff-ov path.gg-griff-fang{stroke:#8fdcff;stroke-width:2.5;fill:rgba(143,220,255,.2);filter:drop-shadow(0 0 2px rgba(0,0,0,.75))}
 /* the quick bar (gg/gg_schnell.js): eight places at the bottom, above the bar of the mode or the lever of the views */
 #gggriff .gg-griff-schnell{position:absolute;left:50%;bottom:calc(var(--gg-griff-b) + 6px);transform:translateX(-50%);display:flex;gap:6px;padding:6px;border-radius:14px;background:rgba(24,24,22,.78);box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:auto}
 #gggriff.gg-griff-rahmen{--gg-griff-b:66px}

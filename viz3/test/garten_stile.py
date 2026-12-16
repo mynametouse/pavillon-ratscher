@@ -88,6 +88,12 @@ with lib.browser() as b:
         look(a)
         lib.shot(pg, OUT, 'a0_katalog')
 
+        # garten-klar (15.12.2026): „Stil“ is a fold-out of the properties now – one line with the style that is set until it is
+        # clicked; a real click on that line opens it, and it stays open from then on (for every thing chosen later)
+        zu = J(f"""(() => {{ const d = document.querySelector('{SEC} details.gg-falt'); return d ? {{ open: d.open, zeile: d.querySelector('summary').textContent }} : null; }})()""")
+        click(f'{SEC} summary')
+        ck('garten-klar: the styles are one line („Stil“, „wie im Katalog“) until it is clicked, then they are open',
+           zu and not zu['open'] and 'Stil' in zu['zeile'] and 'wie im Katalog' in zu['zeile'] and E(f"document.querySelector('{SEC} details.gg-falt').open"), json.dumps(zu, ensure_ascii=False))
         # ---- a style with one click: one step, the chip on, the name shown
         n0 = E("__st")
         click(f'{SEC} [data-stil=schwedenrot]')

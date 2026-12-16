@@ -11,6 +11,10 @@
 // leave the 3D garden and the walker's way (GB3D.jahrSicht, nothing built anew; in the plan they stay, veiled, with their year), the
 // plants stand at their age in that year (the planner's preview age, as its „Kronen in 5/10/20 Jahren“), wood older than three years
 // greys (copies of the wood materials with the same shader program, only the colour differs). „Heute“ ends it: everything as before.
+// garten-umbau2 (night of 15./16.12.2026): the jobs of the draft's rebuilding of buildings of today – „Bungalow neu streichen“,
+// „Bungalow neu decken“ – stand in the list with state chip, year − / + and cost like the planned things (their year and state live
+// beside the change in the draft: GBAU.bestand('umbau', …), one step of „Rückgängig“). The year slider shows a building rebuilt
+// from the year of its job on; an idea not at all.
 import { $, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
@@ -23,6 +27,8 @@ import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBPROJ } from '../gbau/gb_projekte.js';
+import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
+import { GBUMBAU } from '../gbau/gb_umbau.js';
 export const GGPROJEKTE = (() => {
   const U = { auf: false, el: null, html: '', n: 0 };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -66,8 +72,25 @@ export const GGPROJEKTE = (() => {
             });
         })
       );
-    return GBPROJ.jahre(items, plants, { heute: heute() });
+    // garten-umbau2: the jobs of the draft's rebuilding (paint, roofing) with their measured cost
+    const umbau = safe(() => GBUMBAU.jobs(umbauNun(), heute()), []);
+    return GBPROJ.jahre(items, plants, { heute: heute(), umbau });
   }
+  const umbauNun = () => (GBAU.state.best || {}).umbau || null;
+  // garten-umbau2: year or state of one job of the rebuilding (was: 'farbe' | 'dach') – one step of „Rückgängig“ through GBAU
+  function umbauSetze(key, was, w = {}) {
+    const job = GBUMBAUREIN.jobs(umbauNun(), null, { heute: heute() }).find(j => j.key === key && j.was === was);
+    if (!job) return false;
+    const neuW = {};
+    if (w.jahr !== undefined) neuW.jahr = Math.max(VON, Math.min(BIS, Math.round(w.jahr)));
+    if (w.stand !== undefined && STAND.includes(w.stand)) neuW.stand = w.stand;
+    const U = GBUMBAUREIN.mitJob(umbauNun(), key, was, neuW),
+      ok = GBAU.bestand('umbau', Object.keys(U).length ? U : null);
+    neu();
+    return ok;
+  }
+  const umbauJob = (key, was) =>
+    GBUMBAUREIN.jobs(umbauNun(), null, { heute: heute() }).find(j => j.key === key && j.was === was) || null;
   // ---------------- changes ----------------
   // a planned thing: its year (VON … BIS) and its state, each one step of „Rückgängig“ through GBAU
   function setze(id, w = {}) {
@@ -108,6 +131,14 @@ export const GGPROJEKTE = (() => {
       ? `<span class="gg-projekte-j"><button type="button" data-proj="${k}-" aria-label="ein Jahr früher" title="ein Jahr früher"${j <= VON ? ' disabled' : ''}>−</button><b>${j}</b><button type="button" data-proj="${k}+" aria-label="ein Jahr später" title="ein Jahr später"${j >= BIS ? ' disabled' : ''}>+</button></span>`
       : `<span class="gg-projekte-j"><b>${j}</b></span>`;
   function zeile(r, R, frisch) {
+    // garten-umbau2: a job of the rebuilding – the building is shown by a click on its name
+    if (r.art === 'umbau')
+      return (
+        `<li class="gg-projekte-z um st-${r.stand}" data-um="${esc(r.key)}:${esc(r.was)}"><button type="button" class="gg-projekte-n" data-zeig="bestand:${esc(r.key)}" title="Zeigen">${esc(r.name)}${frisch && r.jahr < R.heute ? `<small>seit ${r.jahr}</small>` : ''}</button>` +
+        chip(r.stand) +
+        jahrKnoepfe(r.jahr, 'j') +
+        `<span class="gg-projekte-k" title="Material gekauft · etwa ${r.std} Stunden Arbeit">${eur(r.alles)}</span></li>`
+      );
     if (r.art === 'bau')
       return (
         `<li class="gg-projekte-z st-${r.stand}" data-id="${r.id}"><button type="button" class="gg-projekte-n" data-zeig="bau:${r.id}" title="Zeigen">${esc(r.name)}${frisch && r.jahr < R.heute ? `<small>seit ${r.jahr}</small>` : ''}</button>` +
@@ -130,15 +161,17 @@ export const GGPROJEKTE = (() => {
   function html() {
     const R = daten(),
       G = R.gesamt,
-      nB = G.summe.n,
+      // garten-umbau2: the rebuild's jobs are counted apart from the planned things
+      nU = G.umbauN || 0,
+      nB = G.summe.n - nU,
       nP = G.pflanzN;
     let h = `<h4>${IC}Projekte nach Jahren</h4>`;
-    if (!nB && !nP)
+    if (!nB && !nP && !nU)
       return (
         h +
         '<p class="gg-leise">Noch nichts geplant. Was aus der Bibliothek gesetzt wird, steht hier mit Jahr und Stand – zuerst im laufenden Jahr.</p>'
       );
-    h += `<p class="gg-leise">${nB ? nB + (nB === 1 ? ' Bau' : ' Bauten') : ''}${nB && nP ? ' · ' : ''}${nP ? nP + (nP === 1 ? ' Pflanze' : ' Pflanzen') : ''} · ${eur(G.summe.alles + G.pflanzEur)} gekauft · ${eur(G.summe.eigen + G.pflanzEur)} mit eigenem Holz</p>`;
+    h += `<p class="gg-leise">${[nB ? nB + (nB === 1 ? ' Bau' : ' Bauten') : '', nU ? nU + (nU === 1 ? ' Umbau' : ' Umbauten') : '', nP ? nP + (nP === 1 ? ' Pflanze' : ' Pflanzen') : ''].filter(Boolean).join(' · ')} · ${eur(G.summe.alles + G.pflanzEur)} gekauft · ${eur(G.summe.eigen + G.pflanzEur)} mit eigenem Holz</p>`;
     // what this year asks for (and what is left over from earlier years)
     h += `<section class="gg-projekte-jetzt"><h5>Steht ${R.heute} an</h5>`;
     h += R.ansteht.length
@@ -237,6 +270,14 @@ export const GGPROJEKTE = (() => {
     if (z) {
       const [art, id] = z.dataset.zeig.split(':'),
         G = window.GG;
+      // garten-umbau2: a building of today (its key is a word) – chosen, and looked at in the Vogelblick
+      if (art === 'bestand') {
+        if (G && G.on && G.waehle) {
+          G.waehle('bestand', id);
+          if (G.ansicht && P.mode === 'orbit') G.ansicht('vogel');
+        }
+        return;
+      }
       if (G && G.on && G.zeig) G.zeig(art, +id);
       else if (art === 'bau') GBAU.select(+id);
       else if (GPLAN.select) GPLAN.select(+id);
@@ -248,6 +289,18 @@ export const GGPROJEKTE = (() => {
       li = b.closest('li'),
       id = li && li.dataset.id ? +li.dataset.id : 0,
       i = li && li.dataset.i !== undefined ? +li.dataset.i : -1;
+    // garten-umbau2: a job of the rebuilding – its state chip, its year
+    if (li && li.dataset.um && (k === 'stand' || k === 'j-' || k === 'j+')) {
+      const [key, was] = li.dataset.um.split(':'),
+        job = umbauJob(key, was);
+      if (job)
+        umbauSetze(
+          key,
+          was,
+          k === 'stand' ? { stand: GBPROJ.weiter(job.stand) } : { jahr: job.jahr + (k === 'j+' ? 1 : -1) }
+        );
+      return;
+    }
     if (k === 'zu') zu();
     else if (k === 'text') textFenster();
     else if (k === 'plan') {
@@ -286,7 +339,31 @@ export const GGPROJEKTE = (() => {
     return true;
   }
   // ---------------- the year slider: the garden of a year ----------------
-  const J = { on: false, jahr: 0, age0: 0, el: null, weg: new Set(), aus: [], pfl: false, grau: new Map(), n: 0 };
+  const J = {
+    on: false,
+    jahr: 0,
+    age0: 0,
+    el: null,
+    weg: new Set(),
+    aus: [],
+    pfl: false,
+    grau: new Map(),
+    n: 0,
+    umWeg: 0,
+    umAn: false,
+  };
+  // garten-umbau2: the draft's rebuilding as it stands in the year y – jobs of later years and ideas left out
+  function umbauImJahr(y) {
+    const U = GBUMBAUREIN.norm(umbauNun());
+    if (!U) return { u: null, weg: 0 };
+    let weg = 0;
+    for (const j of GBUMBAUREIN.jobs(U, null, { heute: heute() })) {
+      if (j.stand !== 'idee' && j.jahr <= y) continue;
+      delete U[j.key][j.was];
+      weg++;
+    }
+    return { u: GBUMBAUREIN.norm(U), weg };
+  }
   const jMin = () => Math.min(BIS, Math.max(VON, heute()));
   // wood that weathers: the façade's boards (not the dimmed inner lining), the frame's timber, decks and furniture
   const holzig = m =>
@@ -351,6 +428,15 @@ export const GGPROJEKTE = (() => {
       GPLAN.state.age = Math.max(0, y - safe(() => GPLAN.year(), H));
       safe(() => GPLAN.view3d());
     }
+    // garten-umbau2: the buildings of today wear their new paint and roofing from the year of the job on
+    // (not while the frame's „Vorher“ shows the garden of today: gbau/gb_bestand.js has taken the rebuilding off)
+    safe(() => {
+      const q = umbauImJahr(y);
+      J.umWeg = q.weg;
+      if (document.body.dataset.ggVorher) return;
+      if (q.weg || J.umAn) GBUMBAU.setze(q.u);
+      J.umAn = q.weg > 0;
+    });
     J.n++;
     redraw();
   }
@@ -384,10 +470,15 @@ export const GGPROJEKTE = (() => {
     const y = J.jahr,
       H = heute(),
       nB = GBAU.state.items.length - J.weg.size,
-      later = [...J.weg].filter(id => {
-        const it = item(id);
-        return it && GBPROJ.standOf(it) !== 'idee';
-      }).length,
+      later =
+        [...J.weg].filter(id => {
+          const it = item(id);
+          return it && GBPROJ.standOf(it) !== 'idee';
+        }).length +
+        safe(
+          () => GBUMBAUREIN.jobs(umbauNun(), null, { heute: H }).filter(j => j.stand !== 'idee' && j.jahr > y).length,
+          0
+        ),
       nP =
         GPLAN.state && GPLAN.state.items
           ? GPLAN.state.items.filter(q => GBPROJ.okJahr(q.jahr) && q.jahr <= y).length
@@ -499,6 +590,10 @@ export const GGPROJEKTE = (() => {
     for (const f of J.aus.splice(0)) safe(f);
     if (GB3D.jahrSicht) safe(() => GB3D.jahrSicht(null));
     safe(grauWeg);
+    // garten-umbau2: the whole rebuilding of the draft again („Vorher“ of the frame keeps showing the garden of today)
+    if (J.umAn) safe(() => GBUMBAU.setze(document.body.dataset.ggVorher ? null : umbauNun()));
+    J.umAn = false;
+    J.umWeg = 0;
     J.weg = new Set();
     if (GPLAN.state) {
       GPLAN.state.age = J.age0;
