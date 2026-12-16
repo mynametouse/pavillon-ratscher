@@ -3,6 +3,8 @@
 // finish, the roof under a new covering – in this draft (GBAU.bestand('umbau', …): one step of „Rückgängig“; gbau/gb_umbau.js shows it
 // on the model). Below the chips: the areas measured on the model, what the material costs roughly, and whether the roofing suits the
 // roof's pitch and weight (gbau/gb_umbau_rein.js).
+// garten-umbau2 (night of 15./16.12.2026): what the paint and the roofing take in short (litres, m²), the hours, and where the rest
+// stands – the material list in „Plan & Listen“, year and state of the two jobs in „Projekte“.
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
@@ -52,19 +54,29 @@ export const GGUMBAU = (() => {
     }
     if (c.dach) {
       const d = GBKAT.DECKUNG.find(e => e.id === c.dach),
-        R = GBUMBAUREIN.dachRat(c.dach, F.neig);
+        // garten-umbau2: every face of the roof must suit the roofing (the bungalow's annex roofs are nearly flat)
+        R = GBUMBAUREIN.dachRat(c.dach, F.neig, F.flaechen),
+        acht = GBUMBAUREIN.achtung(c.dach, F);
       Z.push(`Dach mit ${d ? d.name : c.dach}: etwa ${euro(K.dach)} Material.`);
-      if (R && !R.ok)
-        Z.push(
-          F.neig < R.min
-            ? `Achtung: ${d.name} ${d.id === 'schindel' || d.id === 'ziegel' ? 'brauchen' : 'braucht'} mindestens ${R.min}° – dieses Dach hat im Mittel ${de(F.neig)}°.`
-            : `Achtung: ${d.name} hält nur bis ${R.max}° – dieses Dach hat im Mittel ${de(F.neig)}°.`
-        );
+      if (acht) Z.push(acht);
       if (R && R.schwer)
         Z.push(`${d.name}: ${R.kg} kg je m² – vorher die Sparren von einem Zimmermann ansehen lassen.`);
     }
-    if (Z.length)
-      h += `<p class="gg-fein">${esc(Z.join(' '))}${c.farbe && c.dach ? ` Zusammen etwa ${euro(K.summe)}.` : ''}</p><div class="gg-akt"><button type="button" class="gg-btn sm" data-umbau="alt" title="Fassade und Dach wie heute">${ic('undo', 14)}Wie heute</button></div>`;
+    if (Z.length) {
+      // garten-umbau2: the main quantities and the hours; the whole list is in „Plan & Listen“, year and state in „Projekte“
+      const farbe = GBUMBAUREIN.material(F, c, k).zeilen.find(z => z.teil === 'Fassade'),
+        deck = c.dach ? GBKAT.DECKUNG.find(e => e.id === c.dach) : null,
+        A = GBUMBAUREIN.arbeit(F, c),
+        haupt = [
+          farbe ? `${GBUMBAUREIN.menge(farbe)} Farbe für zwei Anstriche` : '',
+          deck ? `${deck.name} für ${de(F.dachfl)} m² Dach` : '',
+        ]
+          .filter(Boolean)
+          .join(' · ');
+      h += `<p class="gg-fein">${esc(Z.join(' '))}${c.farbe && c.dach ? ` Zusammen etwa ${euro(K.summe)}.` : ''}</p>`;
+      h += `<p class="gg-fein" data-umbau-mat>${esc(`Dafür etwa ${haupt}; Arbeit etwa ${A.farbe + A.dach} Std. Alles Material steht in „Plan & Listen“, Jahr und Stand in „Projekte“.`)}</p>`;
+      h += `<div class="gg-akt"><button type="button" class="gg-btn sm" data-umbau="alt" title="Fassade und Dach wie heute">${ic('undo', 14)}Wie heute</button>${window.GGPROJEKTE ? `<button type="button" class="gg-btn sm" data-umbau="proj" title="Streichen und Decken mit Jahr und Stand – im Fenster „Projekte“">Projekte</button>` : ''}</div>`;
+    }
     return h;
   }
   function klick(t, s) {
@@ -75,6 +87,8 @@ export const GGUMBAU = (() => {
       c = jetzt(k),
       a = b.dataset.umbau,
       v = b.dataset.v || '';
+    // garten-umbau2: the window „Projekte“ (gg/gg_projekte.js loads later: through window)
+    if (a === 'proj') return void (window.GGPROJEKTE && window.GGPROJEKTE.oeffne && window.GGPROJEKTE.oeffne());
     if (a === 'alt') delete U[k];
     else if (a === 'farbe' || a === 'dach') {
       if (v) c[a] = v;
