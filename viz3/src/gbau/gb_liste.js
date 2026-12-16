@@ -163,6 +163,23 @@ export const GBLISTE = (() => {
         ['Weidenruten', 14, false],
         ['Haselpfähle', 1.8, true],
         ['Torbeschlag', 48, false],
+        // garten-wasser2: the spring stone with what belongs to it, by its class (gb_bau.js QUELLE)
+        ['Quellstein 40', 95, false],
+        ['Quellstein 50', 150, false],
+        ['Quellstein 60', 220, false],
+        ['Quellstein 70', 320, false],
+        ['Wasserbecken 90', 70, false],
+        ['Wasserbecken 150', 110, false],
+        ['Wasserbecken 240', 160, false],
+        ['Wasserbecken 400', 250, false],
+        ['Quellsteinpumpe', 35, false],
+        ['Bachlaufpumpe 3500', 80, false],
+        ['Bachlaufpumpe 6000', 120, false],
+        ['Bachlaufpumpe 10000', 190, false],
+        ['Spiralschlauch 13', 1.5, false],
+        ['Spiralschlauch 25', 3, false],
+        ['Spiralschlauch 32', 4, false],
+        ['Spiralschlauch 38', 5.5, false],
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }

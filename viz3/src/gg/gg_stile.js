@@ -346,6 +346,9 @@ export const GGSTILE = (() => {
       id: 'stile',
       order: 12,
       fuer: s => !!s && s.art === 'bau' && stile(item(s.id)).length > 0,
+      // garten-klar: one line – „Stil“ and the style that is set – until it is clicked (the nine houses, the age and the variants
+      // took a third of the panel at the top of every building)
+      falt: { name: 'Stil', wert: s => (item(s.id) ? stand(item(s.id)).name : '') },
       html: s => html(s.id),
       klick(t, s) {
         if (!s || !t || !t.closest) return;

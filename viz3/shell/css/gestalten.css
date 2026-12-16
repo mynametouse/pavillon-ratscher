@@ -59,8 +59,14 @@ body[data-gg="1"][data-gbarm="1"][data-ggv="plan"] #stage,body[data-gg="1"][data
 #ggtop .gg-sep{flex:none;width:1px;height:24px;background:var(--line)}
 #ggtop .gg-entw{display:flex;gap:4px;align-items:center;min-width:0}
 #ggtop .gg-en{max-width:150px;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:1280px){#ggtop .gg-nh{display:none}}
-@media (max-width:1080px){#ggtop .gg-ttl,#ggtop [data-gg="uhr"]{display:none}}
+/* garten-klar: the bar never cuts off its right end – gg_rahmen.js (engen) measures it and lets the least needed go first */
+#ggtop.e1 .gg-key{display:none}
+#ggtop.e2 .gg-nh2{display:none}
+#ggtop.e3 .gg-ttl{display:none}
+#ggtop.e4 .gg-nh{display:none}
+#ggtop.e5 [data-knopf]:has(svg)>span{display:none}
+#ggtop.e5 [data-knopf]:not(:has(svg)){display:inline-block;max-width:72px;overflow:hidden;text-overflow:ellipsis;line-height:28px}
+#ggtop.e6 [data-gg="uhr"]{display:none}
 
 /* ---- the library ---- */
 #ggbib{position:absolute;z-index:6;top:72px;left:12px;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 74px);width:300px;display:flex;flex-direction:column;gap:9px;padding:12px;overflow:hidden}
@@ -69,10 +75,20 @@ body[data-gg="1"][data-gbarm="1"][data-ggv="plan"] #stage,body[data-gg="1"][data
 #ggbib .gg-such:focus-within{border-color:var(--larch)}
 #ggbib .gg-such input{flex:1;min-width:0;border:0;background:none;outline:0;font:400 13px/1 var(--f-body);color:var(--ink)}
 #ggbib .gg-such input::-webkit-search-cancel-button{cursor:pointer}
-#ggbib .gg-regale{display:flex;flex-wrap:wrap;gap:5px}
+#ggbib .gg-regale{display:flex;flex-wrap:wrap;gap:4px}
+#ggbib .gg-regale .gg-chip{height:24px;padding:0 6px;font-size:11.5px}
 #ggbib .gg-liste{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;margin-right:-6px;padding-right:6px;scrollbar-width:thin}
 #ggbib .gg-liste h5{margin:6px 0 -2px}
 #ggbib .gg-liste h5:first-child{margin-top:0}
+/* garten-klar: a group's heading folds it – an arrow before, the number of its cards behind (not part of the heading's text) */
+#ggbib .gg-liste h5.gg-gr{display:flex;align-items:center;gap:6px;padding:3px 0;border-radius:5px;cursor:pointer;user-select:none}
+#ggbib .gg-liste h5.gg-gr::before{content:"";flex:none;width:5px;height:5px;margin:0 2px 2px 1px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg)}
+#ggbib .gg-liste h5.gg-gr.zu::before{transform:rotate(-45deg);margin:0 3px 0 0}
+#ggbib .gg-liste h5.gg-gr::after{content:attr(data-n);margin-left:auto;font-weight:400}
+#ggbib .gg-liste h5.gg-gr:hover{color:var(--ink)}
+#ggbib .gg-liste h5.gg-gr:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
+#ggbib .gg-liste h5.gg-gr.zu{margin-bottom:0}
+#ggbib .gg-grid[hidden]{display:none}
 #ggbib .gg-liste p{margin:0}
 #ggbib .gg-sch{gap:4px}
 #ggbib .gg-auf{display:none}
@@ -97,7 +113,7 @@ body[data-gg="1"][data-gbarm="1"][data-ggv="plan"] #stage,body[data-gg="1"][data
 #ggeig .gg-zustand{font-size:12.5px}
 #ggeig .gg-zustand.fest{color:var(--gg-ok)}
 #ggeig .gb-row{display:flex;align-items:center;gap:8px;margin:7px 0}
-#ggeig .gb-row>label{flex:none;width:64px;font:500 10.5px/1.2 var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+#ggeig .gb-row>label{flex:none;min-width:64px;font:500 10.5px/1.2 var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 #ggeig .gb-chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0}
 #ggeig .gb-chips button{min-height:26px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font:400 12px/1.1 var(--f-body);cursor:pointer}
 #ggeig .gb-chips button:hover{border-color:var(--muted)}
@@ -110,8 +126,23 @@ body[data-gg="1"][data-gbarm="1"][data-ggv="plan"] #stage,body[data-gg="1"][data
 #ggeig .gb-num input[type=number]{width:58px;border:1px solid var(--line);border-radius:7px;padding:5px 6px;font:500 13px/1 var(--f-body);background:var(--paper);color:var(--ink)}
 #ggeig .gb-num input[type=range]{width:150px;vertical-align:middle;accent-color:var(--larch)}
 #ggeig .gg-mehr{margin:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-#ggeig .gg-mehr>summary{padding:8px 0;font:500 12.5px/1 var(--f-body);cursor:pointer}
+#ggeig .gg-mehr>summary{padding:8px 0}
 #ggeig .gg-mehr[open]>summary{margin-bottom:2px}
+/* garten-klar: a fold-out is one line – its name, what is set, an arrow – and looks the same everywhere */
+#ggeig .gg-falt>summary{display:flex;align-items:center;gap:8px;min-height:20px;font:500 12.5px/1.25 var(--f-body);cursor:pointer;list-style:none;border-radius:6px}
+#ggeig .gg-falt>summary::-webkit-details-marker{display:none}
+#ggeig .gg-falt>summary::after{content:"";flex:none;margin:0 4px 0 auto;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg)}
+#ggeig .gg-falt[open]>summary::after{transform:rotate(45deg);margin-top:-3px}
+#ggeig .gg-falt>summary:hover .gg-falt-n{text-decoration:underline;text-underline-offset:2px}
+#ggeig .gg-falt>summary:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+#ggeig .gg-falt-n{flex:none}
+#ggeig .gg-falt-w{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400;color:var(--muted)}
+#ggeig .gg-teil>.gg-falt[open]>summary{margin-bottom:8px}
+/* (what a folded section said in its own head line stands in the fold-out's line now) */
+#ggeig .gg-teil>.gg-falt .gg-stile-kopf>.gg-mono,#ggeig .gg-teil>.gg-falt .gg-stile-kopf>.gg-stile-was{display:none}
+#ggeig .gg-teil>.gg-falt .gg-stile-kopf{justify-content:flex-end}
+#ggeig .gg-teil[data-teil="innen"]>.gg-falt>h5{display:none}
+#ggeig .gg-rat+.gg-tipps{margin-top:-9px;border-top:0}
 #ggeig .gg-tipps ul{margin:0 0 8px;padding-left:16px;list-style:disc;font-size:12px;line-height:1.4;color:var(--muted)}
 #ggeig .gg-tipps li+li{margin-top:3px}
 #ggeig .gb-warns li,#ggpop .gg-hl li{margin:4px 0;padding:6px 9px;border-radius:9px;background:var(--gg-warnbg);color:var(--gg-warnfg);font-size:12.5px;line-height:1.38}
@@ -127,6 +158,8 @@ body[data-gg="1"][data-gbarm="1"][data-ggv="plan"] #stage,body[data-gg="1"][data
 #ggeig .gb-ph button{width:34px;height:30px;padding:0;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);cursor:pointer}
 #ggeig .gb-ph button:disabled{opacity:.35;cursor:default}
 #ggeig .gb-sec{margin:6px 0 4px}
+/* garten-klar: the pavilion's head line says what it is – the paragraph that said it again is left out here */
+#ggeig .gg-pav>.gb-hint:first-child{display:none}
 
 /* ---- bottom middle: tools, hint, the lever of the views (centred in the free part of the picture) ---- */
 #gghebel,#ggwerk,#gghin{position:absolute;z-index:6;left:324px;right:12px;margin-inline:auto;width:max-content;max-width:calc(100% - 348px)}
@@ -137,11 +170,14 @@ body[data-gg="1"]:not([data-ggsel=""]) #gghebel,body[data-gg="1"]:not([data-ggse
 #gghebel .gg-seg:hover{background:var(--plate)}
 #gghebel .gg-seg.on{background:var(--ink);color:var(--paper)}
 #gghebel .gg-key{margin:0 7px 0 5px;color:var(--muted)}
+#gghebel .gg-frage{margin:0 3px 0 5px;border-radius:50%;font:600 13px/1 var(--f-body);color:var(--muted)}
+#gghebel .gg-frage.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 #ggwerk{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 56px);display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
 #ggwerk .gg-chip{box-shadow:0 4px 14px rgba(0,0,0,.28)}
 #gghin{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 58px);display:flex;align-items:center;gap:9px;padding:6px 7px 6px 14px;border-radius:999px;background:rgba(24,24,22,.86);color:#f1f2ec;font:400 13px/1.2 var(--f-body);box-shadow:0 6px 18px rgba(0,0,0,.35);white-space:nowrap}
 #ggwerk:not([hidden])~#gghin{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 92px)}
 #gghin b{font-weight:600}
+#gghin .gg-hin-t{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #gghin .gg-sq{background:rgba(255,255,255,.12);border-color:transparent;color:inherit;border-radius:50%}
 #gghin .gg-btn{height:28px}
 #gghin .gg-key{opacity:.85;margin:0 2px}
@@ -149,6 +185,21 @@ body[data-gg="1"]:not([data-ggsel=""]) #gghebel,body[data-gg="1"]:not([data-ggse
 /* ---- the small window under the bar ---- */
 #ggpop{position:absolute;z-index:8;top:68px;right:12px;width:min(440px,calc(100% - 24px));max-height:calc(100% - 150px);overflow-y:auto;overscroll-behavior:contain;padding:14px}
 #ggpop[data-k="entwplus"]{right:auto;left:150px;width:min(400px,calc(100% - 24px))}
+/* garten-klar: a small window never lies over the properties – with something chosen it stands beside them (the window „Projekte“
+   of gg/gg_projekte.js likewise: it has the same place; this line belongs into gg_projekte.css – see docs/features/garten-klar.md) */
+@media (min-width:1160px){
+body[data-gg="1"]:not([data-ggsel=""]) #ggpop:not([data-k="entwplus"]):not([data-k="hilfe"]),body[data-gg="1"]:not([data-ggsel=""]) #ggproj{right:336px}
+}
+/* garten-klar: the „?“ – over the lever, in the free part of the picture */
+#ggpop[data-k="hilfe"]{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 58px);left:324px;right:12px;margin-inline:auto;width:min(440px,calc(100% - 348px));max-height:calc(100% - 150px)}
+body[data-gg="1"]:not([data-ggsel=""]) #ggpop[data-k="hilfe"]{right:336px;width:min(440px,calc(100% - 672px))}
+#ggbib.zu~#ggpop[data-k="hilfe"]{left:12px}
+#ggpop[data-k="hilfe"]{background:var(--paper)}
+#ggpop[data-k="hilfe"] h4{margin-bottom:10px}
+#ggpop .gg-hilfe{display:grid;grid-template-columns:max-content 1fr;gap:7px 14px;margin:0;font-size:12.5px;line-height:1.4}
+#ggpop .gg-hilfe dt{font-weight:600}
+#ggpop .gg-hilfe dd{margin:0;color:var(--muted)}
+#ggpop .gg-hilfe .gg-key{min-width:18px;height:18px;padding:0 4px;color:var(--ink);vertical-align:1px}
 #ggpop h4{margin:14px 0 6px;font:700 14px/1.2 var(--f-display)}
 #ggpop h4:first-of-type{margin-top:0;padding-right:30px}
 #ggpop p{margin:4px 0}

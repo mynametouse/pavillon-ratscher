@@ -1,0 +1,93 @@
+diff --git a/viz3/src/garden/bungalow.js b/viz3/src/garden/bungalow.js
+index ce6dad206..a841a910e 100644
+--- a/viz3/src/garden/bungalow.js
++++ b/viz3/src/garden/bungalow.js
+@@ -6,7 +6,6 @@ import { beam, bldBegin, bldEnd, boardLeaf, cyl, PH, PH_END, phase, tagPh } from
+ import { placeGLB } from '../pavilion/interior.js';
+ import {
+   planned,
+-  todayLook,
+   BLD,
+   faceOf,
+   FOOT,
+@@ -131,7 +130,19 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
+     AN: [{ a0: -3.5, a1: -2.95, s: 1.15, h: 1.7 }],
+   };
+   const wm = MATS.greenBoards;
+-  const ROOF = todayLook(plain({ color: 0xd4d3cd, roughness: 0.95 }), 0x4e6a4a, 0xd4d3cd); // today: green bitumen shingles (photos 26.10.2026)
++  // garten-umbau2 (Falko, 15.12.2026, on the roof in the planned state: „Dach sieht aus wie die Holzhütte“): the roof wears the wooden
++  // hut's green bitumen scallop shingles – today (photos 26.10.2026) and planned. Their rows lie level: on every slab u runs along the
++  // eaves and v up the slope, in metres, counted from the slab's upper edge (so the rows of slabs side by side meet)
++  const ROOF = MATS.shingle;
++  const roofSlab = (...a) => {
++    const me = slopeSlab(...a),
++      p = me.geometry.attributes.position,
++      uv = me.geometry.attributes.uv,
++      len = Math.hypot(a[5], a[7]),
++      up = a[7] >= 0 ? -1 : 1;
++    for (let i = 0; i < p.count; i++) uv.setXY(i, a[1] + p.getX(i), up * p.getZ(i) + p.getY(i) - len / 2);
++    return me;
++  };
+   // west wall (full length)
+   lw(g, 'x', -hx, hx, hy - T + L, hy, z0, zw, OPS.W, wm, { grain: 'x' });
+   lw(g, 'x', -hx + T, hx - T, hy - T, hy - T + L, zf, zw, OPS.W, KM.wall, { cast: false });
+@@ -236,9 +247,12 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
+     const geo = new THREE.ExtrudeGeometry(sh, { depth: b.L, bevelEnabled: false });
+     geo.translate(0, 0, -b.L / 2);
+     {
++      // (garten-umbau2: the sloping sides lie under the shingle slabs – v in metres up the slope like theirs; the gables as before)
+       const uv = geo.attributes.uv,
+-        p = geo.attributes.position;
+-      for (let i = 0; i < p.count; i++) uv.setXY(i, p.getZ(i), p.getY(i));
++        p = geo.attributes.position,
++        seite = geo.groups[1].start,
++        jeHoehe = Math.hypot(hy, zr - zw) / (zr - zw);
++      for (let i = 0; i < p.count; i++) uv.setXY(i, p.getZ(i), p.getY(i) * (i >= seite ? jeHoehe : 1));
+     }
+     const me = new THREE.Mesh(geo, [MATS.greenBoards, ROOF]);
+     me.rotation.y = Math.PI / 2;
+@@ -254,7 +268,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
+     xCut = AX1 + 0.2; // the east eave keeps its overhang only north of the annex
+   const ze = zw - ovy * pitch;
+   // west slope
+-  slopeSlab(
++  roofSlab(
+     g,
+     (OVF - ovx) / 2,
+     (hy + ovy) / 2,
+@@ -273,7 +287,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
+   {
+     const x0 = xCut,
+       x1 = hx + OVF;
+-    slopeSlab(
++    roofSlab(
+       g,
+       (x0 + x1) / 2,
+       -(hy + ovy) / 2,
+@@ -288,7 +302,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
+     gB(g, x0 - 0.015, x0 + 0.015, -hy - ovy, -hy, ze - 0.19, zw, MATS.white, { cast: false });
+     const y0 = -hy,
+       xs = -hx - ovx;
+-    slopeSlab(g, (xs + x0) / 2, y0 / 2, zw + (hy * pitch) / 2 + 0.035, x0 - xs, hy, 0.06, hy * pitch, ROOF);
++    roofSlab(g, (xs + x0) / 2, y0 / 2, zw + (hy * pitch) / 2 + 0.035, x0 - xs, hy, 0.06, hy * pitch, ROOF);
+   }
+   for (const sy of [-1, 1])
+     for (const sx of [-1, 1]) {
+@@ -313,7 +327,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
+   {
+     const yo = LT.y0 - LT.w,
+       post = MAT.kvh;
+-    slopeSlab(
++    roofSlab(
+       g,
+       (LT.x0 + LT.x1) / 2,
+       (LT.y0 + yo) / 2 - 0.05,
+@@ -368,7 +382,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
+       xe = AX1 + 0.12,
+       zt0 = 2.17,
+       zt1 = 2.1;
+-    slopeSlab(g, (xs + xe) / 2, (ys + ye) / 2, (zt0 + zt1) / 2 - 0.04, xe - xs, ys - ye, 0.08, zt0 - zt1, ROOF); // the main roof's shingles go on over it (7224)
++    roofSlab(g, (xs + xe) / 2, (ys + ye) / 2, (zt0 + zt1) / 2 - 0.04, xe - xs, ys - ye, 0.08, zt0 - zt1, ROOF); // the main roof's shingles go on over it (7224)
+     gB(g, xs - 0.02, xe + 0.02, ye - 0.025, ye, zt1 - 0.15, zt1 + 0.01, MATS.white, { grain: 'x', cast: false });
+     for (const x of [xs, xe]) gB(g, x - 0.012, x + 0.012, ye, ys, zt1 - 0.15, zt0 + 0.01, MATS.white, { cast: false });
+     gB(g, xs, xe, ys - 0.03, ys + 0.03, zt0 - 0.005, zt0 + 0.03, MAT.zinc, { cast: false }); // flashing under the main eave

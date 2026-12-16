@@ -6,8 +6,16 @@
 #     with the catalogue's own materials, the roofing's rows running across the slope (texture coordinates in metres)
 #   - areas, rough cost, the roofing's lowest pitch and its weight are said; the plan's total counts the material
 #   - it lives in the draft: „Rückgängig“, „Vorher“, another draft, saving; „Wie heute“ takes it back; nothing of the model is lost
+# garten-umbau2 (night of 15./16.12.2026), Falko on the bungalow's roof in the planned state: „Dach sieht aus wie die Holzhütte“.
+#   - the bungalow's roof wears the wooden hut's own roofing, its rows level – in no draft, at no cost (pictures: garten_umbau_dach);
+#     the rows of the hut's own roof lie level too
+#   - a roof is measured as the rain meets it (the bungalow: 54 m², not 82 with the gable prism under its slabs), with ridge, eaves
+#     and verges; a roofing must suit every face of it (tiles on the bungalow: its annex roofs are too flat)
+#   - the rebuild's material is in the timber and material list (paint by litres, the roofing with what it needs, the old covering
+#     as a note), in the Maßplan (outlined, a row), among the projects by year (two jobs with state and year, by real clicks), in
+#     the garden plan to print; the year slider shows a building rebuilt from the year of its job on
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9075 --serve garten_umbau
-import sys, os, time, json
+import sys, os, time, json, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
@@ -33,6 +41,10 @@ HELP = """window.UM = {
         const P = [a, b, c].map((p, j) => ({ y: p.y, v: uv.getY(I[j]) })).sort((p, q) => p.y - q.y), dy = P[2].y - P[0].y; if (dy < 0.02) continue; n++;
         if (Math.abs((P[2].v - P[0].v) * h - dy) > 0.02) schlecht++; } });
     return { n, schlecht }; },
+  // garten-umbau2: the wooden hut's roofing (the material of its roof) – how many meshes of the hut and of the bungalow wear it, how
+  // its rows lie on the bungalow, and what the bungalow's roof wears by itself under a draft's change
+  huette() { let m = null; BUILD.holzhaus.root.traverse(o => { if (o.isMesh && !Array.isArray(o.material) && o.material.name === 'shingle') m = o.material; });
+    return m ? { hut: UM.mit('holzhaus', m), bungalow: UM.mit('bungalow', m), uv: UM.uv('bungalow', m), uvHut: UM.uv('holzhaus', m), grund: GBUMBAU.fakten('bungalow').grund } : null; },
 }"""
 
 with lib.browser() as b:
@@ -82,12 +94,27 @@ with lib.browser() as b:
         raf()
         # ---- what is found on the models
         F = J("Object.fromEntries(GBUMBAU.KEYS.map(k => [k, GBUMBAU.fakten(k)]))")
-        soll = {'bungalow': ((35, 56), (55, 100), (15, 30)), 'holzhaus': ((18, 36), (11, 21), (2, 14)), 'washhouse': ((11, 23), (4.5, 10), (2, 14)), 'werkstatt': ((16, 38), (42, 72), (15, 35))}
+        # (garten-umbau2: the bungalow's roof is 54 m² – slabs of 21.6 + 6.6 + 12.7 m², the lean-to 6 m², the annex roof 7 m²; before, the
+        # gable prism under the slabs counted too: 82 m²)
+        soll = {'bungalow': ((35, 56), (48, 60), (15, 30)), 'holzhaus': ((18, 36), (11, 21), (2, 14)), 'washhouse': ((11, 23), (4.5, 10), (2, 14)), 'werkstatt': ((16, 38), (42, 72), (15, 35))}
         ck('the façade and the roof covering of the four buildings are found on their models: areas and pitch as they are built',
            all(F[k] and F[k]['kannFarbe'] and F[k]['kannDach'] and s[0][0] <= F[k]['fassade'] <= s[0][1] and s[1][0] <= F[k]['dachfl'] <= s[1][1] and s[2][0] <= F[k]['neig'] <= s[2][1] for k, s in soll.items()),
            json.dumps(F))
         ck('the bungalow’s boards lie level, the wooden house’s and the workshop’s stand upright', F['bungalow']['senk'] is False and F['holzhaus']['senk'] is True and F['werkstatt']['senk'] is True, json.dumps({k: v['senk'] for k, v in F.items()}))
+        # ---- garten-umbau2: ridge, eaves, verges; the faces of a roof with their own pitch
+        B_, H_, W_ = F['bungalow'], F['holzhaus'], F['werkstatt']
+        ck('the roofs’ edges are measured: the bungalow’s ridge is as long as its main roof (6.75 m), its four faces have eaves and verges; the wooden house’s single slope has no ridge but an upper edge; the workshop’s gable roof has a ridge',
+           6.3 <= B_['first'] <= 7.2 and B_['traufe'] > 15 and B_['ortgang'] > 12 and len(B_['flaechen']) == 4 and max(f['neig'] for f in B_['flaechen']) in (22, 23) and min(f['neig'] for f in B_['flaechen']) <= 4
+           and H_['first'] == 0 and 3.5 <= H_['pult'] <= 4.3 and len(H_['flaechen']) == 1 and W_['first'] > 5 and W_['pult'] == 0,
+           json.dumps({k: {q: v[q] for q in ('first', 'traufe', 'ortgang', 'pult', 'rand', 'flaechen')} for k, v in F.items()}))
         vor = J("UM.alle()")
+        # ---- garten-umbau2: the bungalow's roof looks like the wooden hut's (Falko, 15.12.2026)
+        hut = J("UM.huette()")
+        kost0 = J("(document.querySelector('#ggtop [data-gg=\"kosten\"]') || {}).textContent || ''")
+        ck('the bungalow’s roof wears the wooden hut’s own roofing – the very material of the hut’s roof, its rows level (across the slope, counted in metres); no draft holds it and it costs nothing',
+           bool(hut) and hut['hut'] >= 1 and hut['bungalow'] >= 1 and hut['uv']['n'] >= 8 and hut['uv']['schlecht'] == 0 and um() is None and 'noch nichts' in kost0,
+           json.dumps([hut, um(), kost0], ensure_ascii=False))
+        ck('the rows of the hut’s own shingles lie level too (as built they ran up the slope)', bool(hut) and hut['uvHut']['n'] >= 2 and hut['uvHut']['schlecht'] == 0, json.dumps(hut and hut['uvHut']))
         # ---- the properties: „Umbauen“ with finishes and roofings
         waehle('bungalow')
         t0 = J("UM.text()")
@@ -109,10 +136,76 @@ with lib.browser() as b:
         ck('„Dachziegel“ covers its roof with the catalogue’s tiles: on every sloping face the rows run across the slope, the texture counted in metres up the slope',
            um() == {'bungalow': {'farbe': 'rot', 'dach': 'ziegel'}} and n_z >= 1 and uvz['n'] >= 8 and uvz['schlecht'] == 0 and J("UM.mit('bungalow', GB3D.mat('fassH', { farbe: 'rot' }))") == n_rot,
            json.dumps([um(), n_z, uvz]))
-        ck('below the rows: what the paint and the tiles cost roughly, and that tiles are heavy – the rafters want a look',
-           bool(t1) and 'Schwedenrot' in t1 and 'Dachziegel' in t1 and '€' in t1 and 'Sparren' in t1 and 'Zusammen' in t1 and 'Achtung' not in t1, json.dumps(t1, ensure_ascii=False))
+        # (garten-umbau2: every face of the roof must suit the roofing – the main roof has 23°, the annex and lean-to roofs are nearly
+        # flat. Before, the mean pitch of 22° decided and there was no warning)
+        ck('below the rows: what the paint and the tiles cost roughly, that tiles are heavy – the rafters want a look –, and that part of this roof is too flat for tiles',
+           bool(t1) and 'Schwedenrot' in t1 and 'Dachziegel' in t1 and '€' in t1 and 'Sparren' in t1 and 'Zusammen' in t1
+           and 'Achtung: Dachziegel brauchen mindestens 22°' in t1 and bool(re.search(r'1[0-6] m² dieses Dachs sind flacher', t1)), json.dumps(t1, ensure_ascii=False))
+        ck('and what it takes in short: litres of paint for two coats, the tiles for the roof’s area, hours of work; „Projekte“ opens the list by year',
+           bool(re.search(r'Dafür etwa \d+(,5)? l Farbe für zwei Anstriche · Dachziegel für 5\d(,\d)? m² Dach; Arbeit etwa \d+ Std\.', t1)) and J("!!document.querySelector('#ggeig section[data-teil=\"umbau\"] [data-umbau=\"proj\"]')"), json.dumps(t1, ensure_ascii=False))
         kost = J("(document.querySelector('#ggtop [data-gg=\"kosten\"]') || {}).textContent || ''")
         ck('the plan’s total counts the material of the rebuilding', '€' in kost and 'noch nichts' not in kost, kost)
+        # ---- garten-umbau2: the rebuild's material in „Plan & Listen“
+        m_ = re.search(r'([\d.]+)\s*€', kost)
+        plan_eur = m_.group(1).replace('.', '') if m_ else '?'
+        lt = E("GBAU.listText()")
+        ck('the timber and material list has the rebuild: paint by litres for two coats, the tiles with underlay, battens, ridge and verge tiles, the old shingles as a note – before the closing note on prices; its cost is the plan’s total',
+           'Umbau am Bestand' in lt and 'Bungalow – Umbau: Fassade Schwedenrot, Dach Dachziegel' in lt and bool(re.search(r'Farbe oder Lasur „Schwedenrot“, zwei Anstriche – \d+(,5)? l', lt))
+           and all(w in lt for w in ('Grundierung', 'Dachziegel (etwa 10 je m²', 'Unterspannbahn', 'Konterlatten 30/50', 'Dachlatten 30/50', 'Firstziegel', 'Ortgangziegel', 'alte Deckung (Bitumenschindeln', 'Achtung: Dachziegel', 'Sparren'))
+           and lt.index('Umbau am Bestand') < lt.index('Preise:') and ('etwa ' + plan_eur + ' € Material') in lt, lt[lt.find('Umbau am Bestand'):][:1500])
+        mp = E("GBAU.massplan()")
+        ck('the Maßplan outlines the rebuilt bungalow and has a row for it: what changes, its areas, the cost',
+           'class="alt um"' in mp and mp.count('class="alt um"') >= 1 and '<tr class="um">' in mp and 'Bungalow – Umbau: Fassade Schwedenrot, Dach Dachziegel' in mp and 'Umbau am Bestand (Zeile U)' in mp and (plan_eur + ' € / ' + plan_eur + ' €') in mp,
+           mp[mp.find('<tr class="um">'):][:400])
+        ds = J("GBAU.draftSum('A')")
+        ck('the comparison of the drafts counts it too', str(ds['alles']) == plan_eur and ds['n'] == 1, json.dumps(ds))
+        # ---- the two jobs among the projects by year: state and year by real clicks
+        heute = J("GGPROJEKTE.heute()")
+        PD = J("GGPROJEKTE.daten()")
+        jobs = [r for Fj in PD['jahre'] for r in Fj['dinge'] if r['art'] == 'umbau']
+        ck('the project list has two jobs in this year – „Bungalow neu streichen (Schwedenrot)“ and „Bungalow neu decken (Dachziegel)“, planned, with cost and hours; the list’s sum is the plan’s total',
+           sorted(r['name'] for r in jobs) == ['Bungalow neu decken (Dachziegel)', 'Bungalow neu streichen (Schwedenrot)'] and all(r['jahr'] == heute and r['stand'] == 'geplant' and r['alles'] > 0 and r['std'] > 0 for r in jobs)
+           and str(PD['gesamt']['summe']['alles']) == plan_eur and PD['gesamt']['umbauN'] == 2 and len([r for r in PD['ansteht'] if r['art'] == 'umbau']) == 2,
+           json.dumps([jobs, PD['gesamt']['summe']], ensure_ascii=False))
+        E("GGPROJEKTE.oeffne()")
+        raf(3)
+        zeile = '#ggproj li[data-um="bungalow:dach"]'
+        ptxt = J("(document.querySelector('#ggproj') || {}).textContent || ''")
+        ck('the window „Projekte“ lists both jobs and counts them apart from the planned things („2 Umbauten“)', J(f"document.querySelectorAll('#ggproj li[data-um]').length") >= 2 and '2 Umbauten' in ptxt and 'Bungalow neu decken (Dachziegel)' in ptxt, ptxt[:300])
+        druck(zeile + ' [data-proj="stand"]')
+        steps(3)
+        raf(3)
+        u_st = um()
+        druck(zeile + ' [data-proj="j+"]')
+        steps(3)
+        raf(3)
+        u_j = um()
+        ck('a click on the roof job’s state chip: gebaut; on its „+“: next year – both kept in the draft beside the change',
+           u_st == {'bungalow': {'farbe': 'rot', 'dach': 'ziegel', 'ds': 'gebaut'}} and u_j == {'bungalow': {'farbe': 'rot', 'dach': 'ziegel', 'dj': heute + 1, 'ds': 'gebaut'}}, json.dumps([u_st, u_j]))
+        # ---- the year slider: the roof is covered in the year of its job
+        zieg = "UM.mit('bungalow', GB3D.mat('dach_ziegel', {}))"
+        rot = "UM.mit('bungalow', GB3D.mat('fassH', { farbe: 'rot' }))"
+        E(f"GGPROJEKTE.jahr({heute})")
+        steps(4)
+        j0 = [J(zieg), J(rot), J("UM.huette().bungalow")]
+        E(f"GGPROJEKTE.jahr({heute + 1})")
+        steps(4)
+        j1 = [J(zieg), J(rot)]
+        E("GGPROJEKTE.jahr(null)")
+        steps(4)
+        j2 = [J(zieg), J(rot)]
+        ck('the year slider: this year the bungalow is red under its shingles of today, next year under tiles; „Heute“ shows the whole draft again',
+           j0[0] == 0 and j0[1] >= 1 and j0[2] >= 1 and j1[0] >= 1 and j1[1] >= 1 and j2[0] >= 1 and j2[1] >= 1 and um() == u_j, json.dumps([j0, j1, j2]))
+        gp = E("GGGARTENPLAN.html({})")
+        ck('the garden plan to print has it: the outline and the row in the plan, the jobs among the projects, the material in the list, „2 Umbauten am Bestand“',
+           'class="alt um"' in gp and '<tr class="um">' in gp and 'Bungalow neu decken (Dachziegel)' in gp and 'Bungalow neu streichen (Schwedenrot)' in gp and 'Umbau am Bestand' in gp and '2 Umbauten am Bestand' in gp and 'Unterspannbahn' in gp, str(len(gp)))
+        pg.keyboard.press('Control+z')
+        steps(3)
+        pg.keyboard.press('Control+z')
+        steps(3)
+        E("GGPROJEKTE.zu()")
+        raf(2)
+        ck('„Rückgängig“ twice takes year and state back – the jobs are planned for this year again', um() == {'bungalow': {'farbe': 'rot', 'dach': 'ziegel'}}, json.dumps(um()))
         E("GG.waehle(null)")
         E("GAME.orbit(40, 24, 13, [GPLAN.site().buildings.find(b => b.key === 'bungalow').foot[0][0], GPLAN.site().buildings.find(b => b.key === 'bungalow').foot[0][1], 1.5])")
         steps(8)
@@ -140,10 +233,12 @@ with lib.browser() as b:
         E("GBBEST.vorher(true)")
         steps(3)
         v1 = J("UM.alle()")
+        hv = J("UM.huette()")
         E("GBBEST.vorher(false)")
         steps(3)
         v2 = J("UM.alle()")
-        ck('„Vorher“ shows the bungalow as it stands today, „Nachher“ the rebuilt one again', v1 == vor and v2 == mit, '')
+        ck('„Vorher“ shows the bungalow as it stands today – under the hut’s shingles –, „Nachher“ the rebuilt one again',
+           v1 == vor and v2 == mit and hv is not None and hv['bungalow'] >= 1, json.dumps(hv))
         # ---- the roofing must suit the roof: tiles on the wooden house's flat roof are warned of, standing seam is fine
         waehle('holzhaus')
         klick('dach', 'ziegel')
