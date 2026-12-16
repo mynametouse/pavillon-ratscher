@@ -1,0 +1,4 @@
+# K1b = d9aa4f95b (alle Tests grün außer garten_umbau, Lauf 49685212982) + Testkorrektur garten_umbau: nur die geänderten Tests
+garten_umbau
+garten_umbau_dach
+# round 02:35 on 6421fa9b1
