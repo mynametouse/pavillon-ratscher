@@ -7,7 +7,10 @@ eines Baums, ein Baum, der im Modell fehlt, und die Größe der alten Garage und
 
 ## Stand
 
-16.12.2026, 02:20: gebaut und auf Actions geprüft (zwei Runden, die zweite 36/38): „Steht nicht (mehr)“, Höhe und Krone, das Ergänzen
+**Grün:** `eefd6cd81` (Actions 49693236616, 02:45: garten_bestand2, garten_richtig, garten_bestand, garten_heute, garten_laub,
+smoke, savefuzz). Danach zweites Inkrement „Baum ergänzen …“ in den Eigenschaften eines Baums (eigene Runde).
+
+16.12.2026, 02:20:
 eines Baums (Technik und Setzen im Plan und im Vogelblick). Nach dem Zusammenführen mit `kern/garten-b` (garten-klar) hat
 „Richtigstellen“ **kein eigenes Regal** mehr: die Reihe der Regal-Knöpfe ist voll – ein elfter Knopf bräche eine vierte Reihe um und
 schöbe die erste Karte unter klars Grenze (218 + 28 > 245 px). Die Arten zum Setzen und die Liste sind zwei Gruppen für das Regal
