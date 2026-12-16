@@ -264,6 +264,17 @@ export const GBAU = (() => {
       }
       L.push({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, B });
     }
+    // garten-umbau2: the material of the draft's rebuilding of buildings of today counts – bought; each building one part
+    try {
+      const um = (k === ST.entw.cur ? ST.best : (ST.entw.rest[k] || {}).best || {}).umbau;
+      for (const e of window.GBUMBAU && window.GBUMBAU.liste ? window.GBUMBAU.liste(um) : []) {
+        const eur = GBUMBAUREIN.kosten(e.M, e.c).summe;
+        if (!eur) continue;
+        R.alles += eur;
+        R.eigen += eur;
+        R.n++;
+      }
+    } catch (e) {} // garten-umbau2
     try {
       for (const w of GBREGELN.check(L, GPLAN.site ? GPLAN.site() : null, { plants: plantsNow() })) {
         if (w.lvl === 'warn') R.warn++;
@@ -363,11 +374,13 @@ export const GBAU = (() => {
     const T = GBKAT.typ(typ);
     if (!T) return 0;
     snap();
+    // garten-griff3: o.genau – the place to a tenth of a millimetre (the pieces of a line staked out meet exactly; else 10 cm)
+    const r = o.genau ? v => Math.round(v * 1e4) / 1e4 : r1;
     const it = {
       id: ST.nid++,
       typ,
-      x: r1(x),
-      y: r1(y),
+      x: r(x),
+      y: r(y),
       az: Number.isFinite(o.az) ? o.az : T.def.veranda > 0 ? 0 : 270,
       o: Object.assign({}, o.o || {}),
     };
@@ -602,11 +615,15 @@ export const GBAU = (() => {
         h += `<circle class="gb-h" cx="${ph[0].toFixed(1)}" cy="${ph[1].toFixed(1)}" r="9"/><text class="gb-ht" x="${ph[0].toFixed(1)}" y="${(ph[1] + 4).toFixed(1)}">↻</text>`;
       }
     }
-    if (U.arm && U.hover) {
+    // (garten-griff3: what is staked out shows its own preview – gg/gg_griff.js)
+    if (U.arm && U.hover && !(window.GGGRIFF && GGGRIFF.steckbar && GGGRIFF.steckbar(U.arm))) {
       const V = vorOf(U.arm),
         ghosts = V
           ? vorItems(V, U.hover[0], U.hover[1], V.az)
           : [{ typ: U.arm, x: U.hover[0], y: U.hover[1], az: GBKAT.typ(U.arm).def.veranda > 0 ? 0 : 270, o: {} }];
+      // garten-griff3: a gate over a fence shows where it will stand in the line
+      const tg = !V && window.GGGRIFF && GGGRIFF.torOrt ? GGGRIFF.torOrt(ghosts[0], U.hover[0], U.hover[1]) : null;
+      if (tg && tg.zaun) Object.assign(ghosts[0], { x: tg.x, y: tg.y, az: tg.az });
       for (const g of ghosts) h += `<polygon class="gb-f ghost" points="${pts(C(g, ghostB(g.typ, g.o)))}"/>`;
     }
     return h;
@@ -657,7 +674,8 @@ export const GBAU = (() => {
       const it = hit(gp);
       if (!it) return false;
       if (U.sel !== it.id) select(it.id);
-      U.drag = { id: it.id, dx: it.x - gp[0], dy: it.y - gp[1], moved: false };
+      // (garten-griff3: von – where it stands when the drag begins: a gate leaving a fence line lets the fence close there)
+      U.drag = { id: it.id, dx: it.x - gp[0], dy: it.y - gp[1], moved: false, von: { x: it.x, y: it.y, az: it.az } };
       return 'take';
     },
     move(e, gp) {
@@ -695,6 +713,13 @@ export const GBAU = (() => {
             it.az = an.az;
           }
         }
+        // garten-griff3: a gate dragged onto a fence aligns with it (Alt: free) – let go there, it takes its place in the line (up)
+        g.tor = window.GGGRIFF && GGGRIFF.torOrt ? GGGRIFF.torOrt(it, x, y, g.von) : null;
+        if (g.tor && g.tor.zaun && !e.altKey) {
+          it.x = g.tor.x;
+          it.y = g.tor.y;
+          it.az = g.tor.az;
+        } else if (g.tor) g.tor = g.tor.luecke ? { luecke: g.tor.luecke } : null;
       }
       GB3D.move(it.id, it.x, it.y, it.az);
       renderSel(true);
@@ -705,12 +730,43 @@ export const GBAU = (() => {
       const g = U.drag,
         it = g && item(g.id);
       U.drag = null;
+      // garten-griff3: a gate let go – where it stood in a fence line the fence closes (luecke), on a fence it takes its place: the
+      // fence makes room (shortened, split in two, or gone when it is hardly longer than the gate) – fence, gate, fence run through,
+      // all in the same step of „Rückgängig“ as the drag
+      const tp = g && g.moved && it ? g.tor : null,
+        lk = tp && tp.luecke ? item(tp.luecke.id) : null;
+      if (lk) {
+        lk.x = tp.luecke.x;
+        lk.y = tp.luecke.y;
+        lk.o = Object.assign({}, lk.o, { w: tp.luecke.w });
+        const weg = tp.luecke.weg ? ST.items.findIndex(q => q.id === tp.luecke.weg) : -1;
+        if (weg >= 0) ST.items.splice(weg, 1);
+      }
+      const z = tp && tp.zaun ? item(tp.zaun) : null,
+        erst = z ? tp.links || tp.rechts : null;
+      if (z && !erst) ST.items.splice(ST.items.indexOf(z), 1);
+      else if (z) {
+        z.x = erst.x;
+        z.y = erst.y;
+        z.o = Object.assign({}, z.o, { w: erst.w });
+        if (tp.links && tp.rechts)
+          ST.items.push({
+            id: ST.nid++,
+            typ: z.typ,
+            x: tp.rechts.x,
+            y: tp.rechts.y,
+            az: z.az,
+            o: Object.assign({}, z.o, { w: tp.rechts.w }),
+          });
+      }
       if (g && g.moved) changed();
       if (g && g.moved && it) KERN.emit('gbau:zieht', { id: it.id, x: it.x, y: it.y, az: it.az, ende: true });
     },
     tap(e, gp) {
       if (!active()) return false;
       if (U.arm) {
+        // garten-griff3: what is staked out (hedges, fences, areas, water in any shape) is staked in the plan as in the other views
+        if (window.GGGRIFF && GGGRIFF.planKlick && GGGRIFF.planKlick(e)) return true;
         const typ = U.arm,
           V = vorOf(typ);
         arm(null);
@@ -721,7 +777,9 @@ export const GBAU = (() => {
             5200
           );
         } else {
-          add(typ, gp[0], gp[1]);
+          // garten-griff3: a gate set onto a fence takes its place in the line (Alt: it stands free)
+          if (!(window.GGGRIFF && GGGRIFF.torSetzen && GGGRIFF.torSetzen(typ, gp[0], gp[1], e.altKey)))
+            add(typ, gp[0], gp[1]);
           toast(GBKAT.typ(typ).name + ' gesetzt – ziehen verschiebt, der runde Griff dreht.', 3200);
         }
         return true;
@@ -909,6 +967,7 @@ export const GBAU = (() => {
     'teich-lang': '#3f7f8a',
     teichfrei: '#3f7f8a',
     wasserlauf: '#4d8d96',
+    quellstein: '#a8a294', // garten-wasser2
     hecke: '#3d6a32',
     wildhecke: '#4f8a3c',
     zaun: '#8a6a45',
@@ -951,6 +1010,9 @@ export const GBAU = (() => {
       wasserlauf:
         '<path d="M8,12 q12,-3 18,6 q5,8 14,6 q10,-2 16,8" fill="none" stroke="#b9b2a2" stroke-width="7.5" stroke-linecap="round"/><path d="M8,12 q12,-3 18,6 q5,8 14,6 q10,-2 16,8" fill="none" stroke="#4d8d96" stroke-width="4" stroke-linecap="round"/><circle cx="17" cy="9.5" r="1.9" fill="#8a8377"/><circle cx="24" cy="22" r="2.2" fill="#8a8377"/><circle cx="38" cy="20" r="1.8" fill="#8a8377"/><circle cx="50" cy="29" r="2" fill="#8a8377"/>',
     };
+    // garten-wasser2: the spring stone
+    WA.quellstein =
+      '<circle cx="32" cy="22" r="13" fill="#b9b2a2" stroke="#8a8377" stroke-width="1.6" stroke-dasharray="3.2 1.4"/><circle cx="32" cy="22" r="8.6" fill="#4d8d96"/><circle cx="32" cy="22" r="7.2" fill="#67645c"/><circle cx="32" cy="22" r="2.6" fill="#4d8d96"/><circle cx="23" cy="15.5" r="1.3" fill="#8a8377"/><circle cx="41.5" cy="27.5" r="1.5" fill="#8a8377"/><circle cx="25" cy="29.5" r="1.1" fill="#f1efe8"/>';
     if (WA[T.id])
       return (
         '<svg viewBox="0 0 64 44" aria-hidden="true"><rect x="5" y="7" width="54" height="30" rx="2" fill="#8fbf6a" stroke="#3a332c" stroke-width=".6"/>' +
@@ -1486,10 +1548,21 @@ export const GBAU = (() => {
       big = new Map();
     for (const b of site.buildings || [])
       if (!big.has(b.name) || area(b.foot) > area(big.get(b.name).foot)) big.set(b.name, b);
+    // garten-umbau2: the buildings of today rebuilt in this draft – outlined, with „Umbau“ under their name
+    const umL = (() => {
+      try {
+        return window.GBUMBAU && window.GBUMBAU.liste ? window.GBUMBAU.liste(ST.best.umbau) : [];
+      } catch (e) {
+        return [];
+      }
+    })(); // garten-umbau2
+    const umK = new Set(umL.map(e => e.key)); // garten-umbau2
     for (const b of site.buildings || [])
       g +=
-        `<polygon class="alt" points="${pts(b.foot)}"/>` +
-        (big.get(b.name) === b ? T(mid(b.foot), b.name, 'altt', 4) : '');
+        `<polygon class="alt${umK.has(b.key) ? ' um' : ''}" points="${pts(b.foot)}"/>` + // garten-umbau2: class um
+        (big.get(b.name) === b
+          ? T(mid(b.foot), b.name, 'altt', 4) + (umK.has(b.key) ? T(mid(b.foot), 'Umbau', 'umt', 15) : '') // garten-umbau2
+          : '');
     try {
       if (GPLAN.ready)
         for (const e of GPLAN.entries()) {
@@ -1540,6 +1613,15 @@ export const GBAU = (() => {
         `<tr><td>${n}</td><td>${esc(B.facts.name)}</td><td>${de(B.o.w)} × ${de(B.o.d)}${f.ver ? ' + ' + de(f.ver) + ' Veranda' : ''} m</td><td>${de(B.facts.grund)} m²</td><td>${B.facts.flaeche ? '–' : de(B.facts.first, 2) + ' m'}</td><td>${best ? de(best.d) + ' m' : '–'}</td><td>${B.facts.klein ? '–' : (B.facts.geschlossen ? 'Tür' : 'Front') + ' nach ' + GBREGELN.dirName(GBREGELN.frontDeg(it))}</td><td>${S.m3 >= 0.005 ? de(S.m3, 2) + ' m³' : '–'}</td><td>${S.alles} € / ${S.eigen} €</td></tr>`
       );
     }
+    // garten-umbau2: a row for every building of today that is rebuilt – what changes, its measured areas, the material's cost
+    for (const e of umL) {
+      const K = GBUMBAUREIN.kosten(e.M, e.c),
+        fa = e.c.farbe ? GBKAT.FARBEN.find(q => q.id === e.c.farbe) : null,
+        da = e.c.dach ? GBKAT.DECKUNG.find(q => q.id === e.c.dach) : null;
+      rows.push(
+        `<tr class="um"><td>U</td><td>${esc(GBUMBAUREIN.NAME[e.key] || e.key)} – Umbau: ${esc([fa ? 'Fassade ' + fa.name : '', da ? 'Dach ' + da.name : ''].filter(Boolean).join(', '))}</td><td>${[fa ? 'Fassade ' + de(e.M.fassade, 0) + ' m²' : '', da ? 'Dach ' + de(e.M.dachfl, 0) + ' m², ' + de(e.M.neig, 0) + '°' : ''].filter(Boolean).join(' · ')}</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>${K.summe} € / ${K.summe} €</td></tr>`
+      );
+    } // garten-umbau2
     // scale bar of 5 m and north
     const sb = [x0 + 1.5, y0 + 1.5];
     g +=
@@ -1550,23 +1632,38 @@ export const GBAU = (() => {
     return `<!doctype html><html lang="de"><meta charset="utf-8"><title>Maßplan – Garten &amp; Bau</title><style>
 body{font:13px/1.45 system-ui,sans-serif;color:#222;margin:18px}h1{font-size:19px;margin:0 0 2px}p{margin:2px 0 10px;color:#555}
 svg{max-width:100%;height:auto;border:1px solid #bbb;background:#fbfaf6}.bd{fill:#eef3e6;stroke:#222;stroke-width:2}.alt{fill:#d9d6cf;stroke:#777;stroke-width:1}
-.altt{font-size:10px;fill:#555;text-anchor:middle}.neu{fill:#f4d9a0;stroke:#222;stroke-width:1.8}.neu.kl{fill:#e3d3b0;stroke-width:1}.neu.fl{fill:#dfe9c8;stroke:#6f8f55;stroke-width:1;stroke-dasharray:4 2}.rf{fill:none;stroke:#666;stroke-width:.8;stroke-dasharray:4 3}
+.altt{font-size:10px;fill:#555;text-anchor:middle}.alt.um{fill:#ead9bd;stroke:#a8591b;stroke-width:1.6}.umt{font-size:9.5px;font-weight:700;fill:#a8591b;text-anchor:middle}.neu{fill:#f4d9a0;stroke:#222;stroke-width:1.8}.neu.kl{fill:#e3d3b0;stroke-width:1}.neu.fl{fill:#dfe9c8;stroke:#6f8f55;stroke-width:1;stroke-dasharray:4 2}.rf{fill:none;stroke:#666;stroke-width:.8;stroke-dasharray:4 3}
 .tuer{stroke:#fff;stroke-width:3.4}.mass{stroke:#b3261e;stroke-width:.9;stroke-dasharray:2 2}.masst{font-size:10.5px;fill:#b3261e;text-anchor:middle}
 .nr{font-size:13px;font-weight:700;text-anchor:middle}.kr{fill:#9cc48a;fill-opacity:.25;stroke:#5a8f47;stroke-width:.8;stroke-dasharray:3 2}.st{fill:#3f7a2f}.sb{stroke:#222;stroke-width:3}
 table{border-collapse:collapse;margin-top:12px;width:100%}td,th{border:1px solid #bbb;padding:4px 7px;text-align:left;font-size:12px}th{background:#eee}
 button{font:600 13px system-ui;padding:8px 14px;margin:0 0 12px}@media print{button{display:none}body{margin:8mm}}
 </style><button onclick="print()">Drucken / als PDF sichern</button>
-<h1>Maßplan – Garten &amp; Bau, Entwurf ${ST.entw.cur}</h1><p>Garten bei Ratscher · ${today()} · Norden oben · rot gestrichelt: kleinster Abstand zur Grundstücksgrenze · grün: geplante Bäume, ausgewachsen</p>
+<h1>Maßplan – Garten &amp; Bau, Entwurf ${ST.entw.cur}</h1><p>Garten bei Ratscher · ${today()} · Norden oben · rot gestrichelt: kleinster Abstand zur Grundstücksgrenze · grün: geplante Bäume, ausgewachsen${umL.length ? ' · braun umrandet: Umbau am Bestand (Zeile U)' : ''}</p>
 <svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" width="${W.toFixed(0)}">${g}</svg>
 <table><tr><th>Nr.</th><th>Bau</th><th>Maße</th><th>Grundfläche</th><th>Höhe (First)</th><th>zur Grenze</th><th>Front</th><th>Holz</th><th>Kosten grob (gekauft / eigenes Holz)</th></tr>${rows.join('')}</table>
 ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen des Beraters:</b> ' + warn.map(w => esc(w.text)).join(' · ') + '</p>' : ''}
 <p style="margin-top:10px">Planungsskizze aus dem Modell, kein Lageplan eines Vermessers. Hinweise zum Baurecht unverbindlich – verbindlich antwortet das Bauamt des Landkreises Hildburghausen.</p></html>`;
   }
-  const listText = () =>
-    GBLISTE.text(
+  const listText = () => {
+    const t = GBLISTE.text(
       ST.items.map(it => ({ B: built(it) })),
       { datum: today() }
     );
+    // garten-umbau2: the material of the buildings of today rebuilt in this draft (gbau/gb_umbau.js: paint by litres, the roofing
+    // with what it needs, the old covering as a note) – before the list's closing note on prices
+    let u = '';
+    try {
+      const L = window.GBUMBAU && window.GBUMBAU.liste ? window.GBUMBAU.liste(ST.best.umbau) : [];
+      u = L.length ? GBUMBAUREIN.text(L) : '';
+      if (u && ST.items.length) {
+        const bau = ST.items.reduce((n, it) => n + GBLISTE.summe(built(it)).alles, 0),
+          um = L.reduce((n, e) => n + GBUMBAUREIN.kosten(e.M, e.c).summe, 0);
+        u += `Geplantes und Umbau zusammen: etwa ${bau + um} € gekauft.\n`;
+      }
+    } catch (e) {} // garten-umbau2
+    const i = t.lastIndexOf('\nPreise:');
+    return !u ? t : i < 0 ? t + '\n\n' + u : t.slice(0, i + 1) + u + '\n' + t.slice(i + 1); // garten-umbau2
+  };
   function msg(t) {
     const m = q$('.gb-msg');
     if (!m) return;

@@ -1,0 +1,21 @@
+# feat/garten-klar: clear, light menus of the garden workplace – what is visible at start, every function still reachable, fold-outs
+# remember, the „?“ of every view, the panels' area (viz3/test/garten_klar.py); the survey with pictures on tier „mittel“ at two sizes
+garten_klar
+garten_klar:bilder
+# the neighbours that read the workplace's bar, library and properties
+garten_rahmen
+gartenbau
+garten_griff_gg
+garten_stile
+garten_aufbau
+garten_umbau
+garten_anbau
+garten_bestand
+garten_richtig
+garten_heute
+garten_innen_ein
+garten_listen
+garten_sonne
+garten_ideen_regal
+garten_zaeune
+garten_wasser

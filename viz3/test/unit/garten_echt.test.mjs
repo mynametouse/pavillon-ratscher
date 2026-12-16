@@ -1,0 +1,157 @@
+// garten-echt: the shade under and round a planned thing on the ground (gbau/gb_echt_rein.js) – pure, no browser
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { GBKAT } from '../../src/gbau/gb_katalog.js';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBECHTREIN as R } from '../../src/gbau/gb_echt_rein.js';
+
+const feld = (typ, o = {}) => {
+  const B = GBBAU.build(typ, o);
+  return { B, D: R.decke(B), F: R.feld(R.decke(B)) };
+};
+
+test('the blob’s fall-off and its inverse: 1 in the middle, nothing at the rim, monotone; rVon gives the share asked for', () => {
+  assert.equal(R.fall(0), 1);
+  assert.equal(R.fall(1), 0);
+  assert.equal(R.fall(1.4), 0);
+  let last = 1;
+  for (let r = 0.05; r <= 1; r += 0.05) {
+    assert.ok(R.fall(r) < last, 'falls at ' + r);
+    last = R.fall(r);
+  }
+  for (const k of [0, 0.02, 0.1, 0.33, 0.5, 0.8, 0.97, 1])
+    assert.ok(Math.abs(R.fall(R.rVon(k)) - k) < 0.012, 'share ' + k);
+});
+
+test('a garden house: darkest under it, about two thirds of that at the wall’s line, running out within two metres', () => {
+  const { B, F } = feld('laube');
+  const hx = B.foot.hx,
+    hy = B.foot.hy;
+  assert.ok(R.bei(F, 0, 0) > 0.9, 'under the house ' + R.bei(F, 0, 0));
+  for (const [x, y] of [
+    [hx, 0],
+    [-hx, 0],
+    [0, -hy],
+  ]) {
+    const k = R.bei(F, x, y);
+    assert.ok(k > 0.45 && k < 0.8, 'at the wall ' + k);
+  }
+  assert.ok(R.bei(F, -hx - 0.35, 0) > 0.2 && R.bei(F, -hx - 0.35, 0) < R.bei(F, -hx, 0), 'a step away, lighter');
+  assert.ok(R.bei(F, -hx - 2.2, 0) < 0.02, 'gone 2.2 m away ' + R.bei(F, -hx - 2.2, 0));
+  // monotone away from the wall on the side without a step or a barrel
+  let last = 2;
+  for (let d = 0; d <= 2.2; d += 0.2) {
+    const k = R.bei(F, 0, -hy - d);
+    assert.ok(k <= last + 0.02, 'no ring at ' + d);
+    last = k;
+  }
+});
+
+test('areas are the ground: lawn, meadow, beds, gravel, paving, ponds and the mulch path get no shade', () => {
+  for (const typ of ['rasen', 'wiese', 'gemuese', 'stauden', 'kies', 'platten', 'teich', 'teich-rund', 'mulchweg'])
+    assert.equal(R.decke(GBBAU.build(typ, {})), null, typ);
+});
+
+test('what stands gets its own shade: a raised bed and a tub dark, a roof on posts lighter, an open pergola faint', () => {
+  const max = typ => {
+    const N = R.netz(GBBAU.build(typ, {}));
+    return N ? N.max : 0;
+  };
+  assert.ok(max('badezuber') > 0.8);
+  assert.ok(max('hochbeet') > 0.4);
+  assert.ok(max('hecke') > 0.5);
+  assert.ok(max('sitzpavillon') > 0.3 && max('sitzpavillon') < 0.7);
+  assert.ok(max('pergola') < 0.35, 'pergola ' + max('pergola'));
+  assert.ok(max('holzdeck') > 0.4, 'a deck hides the ground close under it');
+  // a bench: a faint shade under its seat, none a step away
+  const { B, F } = feld('gartenbank');
+  assert.ok(R.bei(F, 0, 0) > 0.12 && R.bei(F, 0, 0) < 0.5, 'bench ' + R.bei(F, 0, 0));
+  assert.ok(R.bei(F, B.foot.hx + 0.5, 0) < 0.02);
+});
+
+test('a fire place: its gravel bed lies flat (no shade), the stones of the ring and the stumps stand on it', () => {
+  const { D, F } = feld('feuerstelle');
+  assert.ok(
+    D.nah.every(q => q[0] !== 1 || q[3] < 0.5),
+    'no disc as large as the bed'
+  );
+  // beside the ring, on the open gravel: nothing
+  assert.ok(R.bei(F, 1.45, 1.45) < 0.05, 'gravel ' + R.bei(F, 1.45, 1.45));
+  assert.ok(R.netz(GBBAU.build('feuerstelle', {})).max > 0.4);
+});
+
+test('every type of the catalogue: a shade or none, never a broken one – within 2 400 triangles, two flat layers, points inside the thing’s reach', () => {
+  let n = 0,
+    tris = 0;
+  for (const T of GBKAT.TYPEN) {
+    const B = GBBAU.build(T.id, {}),
+      N = R.netz(B);
+    if (!N) continue;
+    n++;
+    tris += N.n;
+    assert.ok(N.n > 0 && N.n <= 2400, T.id + ' ' + N.n);
+    assert.equal(N.idx.length, N.n * 3);
+    assert.equal(N.pos.length / 3, N.uv.length / 2);
+    assert.ok(N.max >= R.KAUM && N.max <= 1);
+    const r = Math.max(B.foot.hx, B.foot.hy + (B.foot.ver || 0)) + 3.5;
+    for (let i = 0; i < N.pos.length; i += 3) {
+      assert.ok(Math.abs(N.pos[i]) < r && Math.abs(N.pos[i + 2]) < r, T.id + ' a point far out');
+      assert.ok(Math.abs(N.pos[i + 1] - R.Z_NAH) < 1e-6 || Math.abs(N.pos[i + 1] - R.Z_WEIT) < 1e-6, 'on the ground or a hand above it');
+    }
+    for (let i = 0; i < N.uv.length; i += 2) assert.ok(N.uv[i] >= 0.5 && N.uv[i] <= 1 && N.uv[i + 1] === 0.5);
+    for (const k of N.idx) assert.ok(k < N.pos.length / 3);
+  }
+  assert.ok(n >= 30, n + ' types with a shade');
+  assert.ok(tris / n < 1700, 'mean ' + tris / n);
+});
+
+test('sizes: a large house keeps its triangle count (the grid grows coarser), a long hedge too', () => {
+  const a = R.netz(GBBAU.build('laube', { w: 6, d: 5 })),
+    b = R.netz(GBBAU.build('hecke', { w: 20 }));
+  assert.ok(a.n <= 2600, 'house ' + a.n);
+  assert.ok(b.n <= 2600, 'hedge ' + b.n);
+});
+
+test('the garden of today: under and round a building as under a planned house, a soft patch under every crown', () => {
+  const N = R.bestand(
+    [
+      {
+        foot: [
+          [0, 0],
+          [4, 0],
+          [4, 3],
+          [0, 3],
+        ],
+        h: 2.8,
+      },
+    ],
+    [
+      [10, 10, 3, 8],
+      [20, 5, 1.5, 4],
+    ]
+  );
+  assert.ok(N && N.n > 100 && N.n < 3500, 'triangles ' + (N && N.n));
+  assert.equal(N.idx.length, N.n * 3);
+  let far = 0;
+  for (let i = 0; i < N.pos.length; i += 3) far = Math.max(far, Math.abs(N.pos[i]), Math.abs(N.pos[i + 2]));
+  assert.ok(far < 24 && far > 20);
+  assert.equal(R.bestand([], []), null);
+  // a turned outline is covered as it stands
+  const F = R.feld({
+    nah: [
+      [
+        2,
+        [
+          [0, 0],
+          [3, 3],
+          [0, 6],
+          [-3, 3],
+        ],
+        1,
+      ],
+    ],
+    dach: [],
+    weit: 0.4,
+  });
+  assert.ok(R.bei(F, 0, 3) > 0.75 && R.bei(F, 2.6, 0.2) < 0.05);
+});

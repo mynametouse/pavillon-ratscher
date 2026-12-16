@@ -729,6 +729,23 @@ export const GGEINR = (() => {
       id: 'innen',
       order: 20,
       fuer: s => s.art === 'bau' && !!item(s.id) && !!GBINNEN.art(item(s.id).typ),
+      // garten-klar: one line – „Einrichtung“, the set and how many things – until it is clicked; while the building is being
+      // furnished the section stands open by itself („Fertig eingerichtet“ must be in sight)
+      falt: {
+        name: 'Einrichtung',
+        auf: s => ST.id === s.id,
+        wert(s) {
+          const it = item(s.id),
+            I = innen(s.id);
+          if (!it || !I) return '';
+          const q = GBINNEN.saetze(it.typ).find(e => e.id === I.satz),
+            n = GBINNEN.kosten(I.liste).n;
+          return (
+            (I.satz === 'eigen' ? 'Eigene' : q ? q.name : '') +
+            (n ? ` · ${n} ${n === 1 ? 'Ding' : 'Dinge'}` : ' · leer')
+          );
+        },
+      },
       html(s) {
         const it = item(s.id),
           I = innen(s.id);
@@ -827,19 +844,12 @@ export const GGEINR = (() => {
       kopf() {
         const id = bauJetzt(),
           it = id && item(id),
-          T = it && GBKAT.typ(it.typ),
-          kats = GGDINGE.kat.filter(([k]) => GBINNEN.passend(it ? it.typ : null, k).length);
-        return (
-          (T
-            ? `<p class="gg-leise"><b>${ST.id === id ? 'Einrichten' : 'Passt in'}:</b> ${esc(T.name)}</p>`
-            : '<p class="gg-leise">Einen Bau wählen (Laube, Sauna …) und „Einrichten“ – dann zeigt dieses Regal, was hineinpasst.</p>') +
-          `<div class="gg-row" role="group" aria-label="Art">${[['', 'Alle'], ...kats]
-            .map(
-              ([k, n]) =>
-                `<button type="button" class="gg-chip sm${ST.kat === k ? ' on' : ''}" data-ikat="${k}" aria-pressed="${ST.kat === k}">${esc(n)}</button>`
-            )
-            .join('')}</div>`
-        );
+          T = it && GBKAT.typ(it.typ);
+        // garten-klar: the kinds (Sitzen, Tische, Licht …) are the shelf's groups, which fold – the row of chips above the cards said
+        // the same a second time and left room for two cards
+        return T
+          ? `<p class="gg-leise"><b>${ST.id === id ? 'Einrichten' : 'Passt in'}:</b> ${esc(T.name)}</p>`
+          : '<p class="gg-leise">Einen Bau wählen und „Einrichten“ – dann zeigt dieses Regal, was hineinpasst.</p>';
       },
       klick(t) {
         const b = t.closest('[data-ikat]');
@@ -850,16 +860,22 @@ export const GGEINR = (() => {
         const id = bauJetzt(),
           it = id && item(id),
           name = Object.fromEntries(GGDINGE.kat);
-        return GBINNEN.passend(it ? it.typ : null, ST.kat || null).map(d => ({
-          id: d.id,
-          art: 'moebel',
-          name: d.name,
-          bild: bild(d),
-          zeile: GGDINGE.zeile(d),
-          text: d.text,
-          gruppe: ST.kat ? '' : name[d.kat] || '',
-          such: (name[d.kat] || '') + ' Möbel Einrichtung',
-        }));
+        // (kind by kind, in the order of the kinds: a group stands in one piece)
+        const reihe = new Map(GGDINGE.kat.map(([k], i) => [k, i])),
+          pos = d => (reihe.has(d.kat) ? reihe.get(d.kat) : 99);
+        return GBINNEN.passend(it ? it.typ : null, ST.kat || null)
+          .map((d, i) => [d, i])
+          .sort((a, b) => pos(a[0]) - pos(b[0]) || a[1] - b[1])
+          .map(([d]) => ({
+            id: d.id,
+            art: 'moebel',
+            name: d.name,
+            bild: bild(d),
+            zeile: GGDINGE.zeile(d),
+            text: d.text,
+            gruppe: ST.kat ? '' : name[d.kat] || '',
+            such: (name[d.kat] || '') + ' Möbel Einrichtung',
+          }));
       },
     });
     // ---- keys while a thing is chosen ----
