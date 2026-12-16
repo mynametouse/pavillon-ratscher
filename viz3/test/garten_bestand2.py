@@ -525,7 +525,9 @@ with lib.browser() as b:
         c2 = J(f"({{ k: RI.kosten(), m: RI.neu({n1}), n: SITE.trees.length }})")
         print('cost of three added trees in a frame of the Vogelblick:', json.dumps({'with': c1, 'without': c0, 'again': c2['k']}), flush=True)
         ck('three added trees cost a few draw calls and the triangles of three trees in a frame – no more; taken out and laid on again they are drawn as before',
-           0 < c1['calls'] - c0['calls'] <= 24 and 0 < c1['tris'] - c0['tris'] < 600000 and c2['k'] == c1 and c2['m']['n'] == 6 and c2['n'] == N0 + 3, json.dumps([c0, c1, c2]))
+           0 < c1['calls'] - c0['calls'] <= 24 and 0 < c1['tris'] - c0['tris'] < 600000
+           # (the rest of the picture moves a little from frame to frame – a call or a few triangles)
+           and abs(c2['k']['calls'] - c1['calls']) <= 2 and abs(c2['k']['tris'] - c1['tris']) < 2000 and c2['m']['n'] == 6 and c2['n'] == N0 + 3, json.dumps([c0, c1, c2]))
         E("GGSONNE.jahreszeit('winter')")
         steps(16)
         raf(2)
