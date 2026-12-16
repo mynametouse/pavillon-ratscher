@@ -528,9 +528,12 @@ export const GB3D = (() => {
         g = new THREE.CircleGeometry(p.r, seg);
         g.rotateX(-Math.PI / 2);
       } else {
+        // garten-echt: a flat round bed with its picture in metres (the fire place's gravel) runs out in a shallow shoulder – its
+        // upright rim showed the picture smeared into stripes
+        const schulter = p.uvm && p.ax === 'z' && p.len <= 0.08 && p.r2 == null ? 2 * p.len : 0;
         g = new THREE.CylinderGeometry(
           p.r,
-          p.r2 ?? p.r,
+          p.r2 ?? p.r + schulter,
           p.len,
           seg,
           1,

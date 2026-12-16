@@ -36,8 +36,9 @@ Testbilder von „hoch“ und „mittel“ dasselbe wie „schnell“.
 
 ## Befund: was zuerst „Modell“ sagt (nach Wirkung, Stufen „mittel“ und „schnell“)
 
-1. **Nichts sitzt auf dem Boden, sobald die Sonne nicht scheint.** Steht eine Wolke vor der Sonne oder ist der Himmel grau (im
-   Dezember meist; das Wetter kommt „live“), wirft nichts einen Schatten, und der Rasen läuft gleich hell bis an jede Wand: Häuser,
+1. **Nichts sitzt auf dem Boden, sobald die Sonne nicht scheint.** Steht eine Wolke vor der Sonne oder ist der Himmel grau (das
+   Wetter kommt aus echten Daten – schon bei „heiter“ steht oft eine Wolke davor: dann fällt das direkte Licht auf 7 %), wirft
+   nichts einen Schatten, und der Rasen läuft gleich hell bis an jede Wand: Häuser,
    Hochbeete, Bänke, Hecken, Bäume stehen wie aufgeklebt. Auf „mittel“ zeichnet die Umgebungsverdeckung nur eine feine Linie, auf
    „schnell“ gar nichts. In der Wirklichkeit ist der Boden unter und dicht an allem dunkler – er sieht weniger Himmel.
    Bilder: `out/garten_echt_blick/mittel-bedeckt/vogel_teich_13.jpg`, `fuss_haus_13.jpg`, `vogel_ganz_13.jpg`.
@@ -69,3 +70,136 @@ Unter und um jedes geplante Ding, das steht, liegt ein **weicher Schatten auf de
 
 Er bewegt sich mit dem Ding (Ziehen, Drehen), verschwindet mit ihm („Vorher | Nachher“, Jahresregler, „Aufbau zeigen“) und wird nie
 gegriffen: ein Klick auf den Rasen neben dem Haus bleibt ein Klick auf den Rasen.
+
+### 2 Der Garten von heute sitzt genauso (`gbau/gb_echt.js` `heute`)
+
+Solange „Garten gestalten“ läuft, haben auch die **Gebäude von heute** (Bungalow, Holzhaus, Garage, Werkstatt, Waschhaus; Carport als
+Dach auf Pfosten, Gewächshaus als Glashaus) und die **Bäume** ihren Schatten am Boden: um jedes Gebäude wie um ein geplantes Haus,
+unter jeder Krone ein weicher runder Fleck (je größer und niedriger die Krone, desto dunkler), am Stammfuß ein kleiner dunkler. Ein
+geplantes Haus mit Bodenschatten neben einem Bungalow ohne hätte sonst andersherum falsch ausgesehen.
+
+- Er folgt dem Entwurf: ein versetztes Gebäude nimmt ihn mit, ein weggenommenes oder ein gefällter Baum hat keinen mehr, ein
+  richtiggestellter Baum hat ihn am richtigen Platz (die Liste ist `GPLAN.site()`).
+- Er folgt der **Jahreszeit**: unter kahlen Kronen (Winter) nur noch ein Drittel.
+- Nicht am Pavillon – sein Boden trägt gebackenes Himmelslicht. Nicht außerhalb des Gartens (Nachbarhäuser, Dorf).
+- Mit „Beenden“ ist er weg; vor dem Modus läuft nichts.
+
+### 3 Runde Kiesbetten laufen flach aus (`gbau/gb_3d.js`, markiert)
+
+Das Kiesbett der Feuerstelle hatte einen senkrechten, 4 cm hohen Rand, auf dem das Kiesbild zu Streifen verschmiert war. Es läuft
+jetzt in einer flachen Schulter (8 cm) aus – Kies, der am Rand liegt.
+
+## Technik
+
+| Datei | Inhalt |
+|---|---|
+| `gbau/gb_echt_rein.js` (neu, rein) | `GBECHTREIN`: `decke(B)` – aus den Teilen eines gebauten Dings (`GBBAU.build`), was den Boden deckt: Rechtecke und Scheiben mit Gewicht, *nah* (steht auf dem Boden oder hängt bis 70 cm darüber) und *weit* (Haus: Dachumriss; Dach auf Pfosten; hohe Dinge); `feld()` – beides auf ein Raster gemalt (8–40 cm, etwa 600 Zellen je Ding) und zweimal gemittelt; `netzVon()` – zwei Lagen Dreiecke: die enge auf dem Boden (4,5 cm), die weite eine Handbreit darüber (14 cm); `bestand()` – dasselbe für Umrisse und Bäume von heute |
+| `gbau/gb_echt.js` (neu) | `GBECHT`: `sitz(group, B)` hängt das Netz als Kind in die Gruppe des Dings, `weg(group)` gibt die Geometrie zurück; `heute()` baut das eine Netz für den Garten von heute; `schalte(an)` zum Vergleichen; `S` (Zahlen); `?noecht` |
+| `gbau/gb_3d.js` (drei markierte Stellen `// garten-echt`) | in `add()` nach den Netzen des Dings: `window.GBECHT.sitz(group, B)`; in `drop()`: `window.GBECHT.weg(L.group)`; in `geoOf()`: die Schulter flacher runder Betten |
+
+- **Kein neues Shader-Programm.** Das Material ist eine Kopie des weichen Bodenschattens der Figuren (`npc/npc.js` `BLOBM`: derselbe
+  Shader-Text, also dasselbe Programm; im Test gezählt: 180 → 180 auf „mittel“, 172 → 172 auf „schnell“). Der Shader kennt nur „dunkel
+  in der Mitte, zum Rand aus“ – die Texturkoordinate jedes Rasterpunkts sagt, wie weit „draußen“ er liegt; so zeichnet ein Programm
+  für runde Flecken jede Form. Ohne Figuren in der Szene gibt es keinen Schatten (nie ein neues Programm).
+- **Kein Takt.** Gebaut wird, wenn ein Ding gebaut wird (0,2–0,6 ms je Ding; ein Haus beim ersten Mal bis 10 ms) bzw. wenn der Modus
+  beginnt und sich der Bestand ändert. Wie dunkel, folgt dem Sonnenlicht in dem Augenblick, in dem ohnehin ein Bild gezeichnet wird
+  (`onBeforeRender` des ersten Netzes im Bild: eine Division).
+- **Warum zwei Lagen:** ein flaches Bild am Boden ließ die Halme des Rasens hell – zu Fuß sah man an der Wand nichts. Die weite Lage
+  liegt 14 cm über dem Boden: was darunter steht (Halme, Sockel, Fundamentsteine), liegt von oben und aus Augenhöhe gesehen im Schatten.
+- **Warum Kind der Gruppe:** so stimmen Bewegung und Sichtbarkeit von selbst. Wer die Kinder einer Gruppe durchgeht
+  (`gg_aufbau`, `gg_einrichten`, `gg_projekte`, `gg_griff`), trifft auf ein Netz mehr: es hat kein Holz-Material (wird nicht
+  vergraut), `raycast` ist leer (wird nicht gegriffen), und es wird mit den anderen Kindern verborgen und gezeigt.
+- Der Schatten ist nicht aus Licht gerechnet, sondern aus Deckung – eine Näherung der Himmelsverdeckung (an einer Wand sieht der
+  Boden den halben Himmel; in der Entfernung der Wandhöhe noch ein Siebtel weniger).
+
+## Kosten (Stufe „mittel“, 1280 × 760; Software-Grafik – deshalb Zeichenaufrufe und Dreiecke, keine Zeiten)
+
+KOSTEN_TABELLE
+
+- Speicher: je Ding zwei kleine Puffer (Orte, Texturkoordinaten) und ein Index – zusammen unter 40 kB; keine Textur.
+- Auf dem Laptop nicht gemessen (hier gibt es nur Software-Grafik). Zu erwarten: nichts Spürbares – flache, ungefüllte Dreiecke ohne
+  Textur, ein Programm ohne Licht; durchsichtig gezeichnet wird nur, was man vom Boden sieht.
+
+## Bilder (vorher / nachher, dieselben Ansichten)
+
+BILDER_LISTE
+
+## Geänderte Tests
+
+Keine bestehende Prüfung geändert.
+
+## Noch offen
+
+- **Schatten im Vogelblick und die Schärfe auf „schnell“** brauchen je eine Zeile in Dateien des Leads – siehe „Für den Lead“ 1 und 2.
+  Was sie bringen, zeigen die Bilder `out/garten_echt_blick/schnell-vorschlag/` (von Hand gesetzt).
+- **Der Rasen** (Befund 4) ist das Nächste, was „Modell“ sagt: von oben eine Fläche ohne Flecken. Vorschläge unten („Für den Lead“ 4).
+- Geplante Pflanzen des Gartenplaners (`gplan/gplan_3d.js`) und die Sträucher des Bewuchses haben keinen Bodenschatten; eine
+  Wildobst-Hecke hat ihn (aus der Liste ihrer Sträucher).
+- Der Bodenschatten liegt waagerecht auf Höhe des Dings (der Garten ist im Modell eben); am Bachgraben schwebt er über der Böschung.
+- Geplantes auf einem Holzdeck: der Schatten liegt unter den Dielen (unsichtbar).
+- Weiße Leisten und Fensterrahmen bleiben glatte Farbflächen (Befund 5) – ein Brettbild darauf brächte Fugen an falsche Stellen.
+- Nicht auf dem echten Laptop gesehen: alle Bilder stammen aus dem Testbrowser (Software-Grafik mit den Einstellungen der Stufe).
+
+## Tests
+
+- `node --test viz3/test/unit/garten_echt.test.mjs` (8, in `tools/check.sh`): Abklingen und Umkehrung; Haus (dunkel darunter, zwei
+  Drittel an der Wand, aus nach zwei Metern, kein Ring); Flächen ohne Schatten; Zuber, Hochbeet, Hecke, Pavillon, Pergola, Deck, Bank;
+  Feuerstelle; jeder Typ des Katalogs (höchstens 2 400 Dreiecke, zwei flache Lagen, nichts weit draußen); große Häuser und lange
+  Hecken; der Garten von heute (gedrehte Umrisse, kahle Bäume, Hang, Dach auf Pfosten).
+- `viz3/test/garten_echt.py` (Argument `mittel` | `schnell`, im Browser wie auf einer Grafikkarte): Stufe und Schattenkarte; aus = kein
+  Schatten; ein Netz je stehendem Ding, keins für Flächen; kein neues Programm; wirft keinen Schatten, schreibt keine Tiefe; Dreiecke;
+  Kosten in vier Ansichten; der Rasen einen halben Meter vor der Wand dunkler, drei Meter davor unverändert; nie gegriffen; zieht mit;
+  „Vorher | Nachher“; setzen und wegnehmen hinterlässt nichts; neu gebaut = wieder einer; grau tiefer als sonnig; der Garten von heute
+  (ein Netz, einmal gebaut, Winter heller, mit „Beenden“ weg); 16 Texturen.
+- `viz3/test/garten_echt_blick.py` – die Bilder je Stufe und Wetter (kein Urteil, nur: jede Ansicht gezeichnet, Stufe wie verlangt).
+- Themenliste `viz3/extra/garten-echt/tests.txt`: dazu die Nachbarn `gartenbau`, `garten_aufbau`, `garten_stile`, `garten_teich`,
+  `garten_korn`, `garten_flott`, `garten_tempo`, `garten_bilder`, `garten_innen_ein`, `garten_listen_jahr`, `garten_griff`.
+
+## Für den Lead
+
+1. **Schatten im Vogelblick: der Kasten der Sonne so weit, wie der Blick reicht** (`viz3/src/game/game.js`, in `physics()`,
+   die Zeile für die Modellansicht). Heute deckt die Schattenkarte im Vogelblick immer ±16 m; der Modus beginnt aber 68 m entfernt
+   über dem ganzen Garten (83 m lang). Auf „schnell“ (ferne Schatten aus) steht dann die halbe Ansicht ohne Schatten, auf „mittel“
+   kommen dort die groben Kacheln (19 cm je Texel, kleine Dinge fehlen). Im Plan wächst der Kasten schon mit dem Ausschnitt.
+
+   ```diff
+   -    } else sunFollow(P.tgt[0], P.tgt[1]);
+   +    } else sunFollow(P.tgt[0], P.tgt[1], THREE.MathUtils.clamp(P.r * 0.7, 16, 64)); // garten-echt: from far the sun's shadow box covers what the Vogelblick shows
+   ```
+
+   Bis 23 m Entfernung bleibt alles wie bisher (±16 m). Bei 68 m: ±48 m – auf „schnell“ 9 cm je Texel, auf „mittel“ 5 cm; ein
+   Bildpunkt deckt dort 10 cm, die Schatten sind also nirgends gröber als das Bild. `sunFollow` rundet auf 4 m und zeichnet die Karte
+   nur neu, wenn sich die Stufe ändert (wie beim Zoomen im Plan). Vorsichtiger: nur im Gartenmodus
+   (`window.GBAU && GBAU.on ? … : 16`). Bild dazu: `out/garten_echt_blick/schnell-vorschlag/vogel_ganz_13.jpg` neben
+   `schnell/vogel_ganz_13.jpg` (im Skript von Hand gesetzt, nicht mit dieser Zeile gebaut – `SCHATTEN` liest den Kasten aus der
+   Schattenkamera, das sollte passen, ist aber so nicht getestet).
+
+2. **„schnell“: das stehende Bild in der Größe zeigen, in der es gerechnet wird** (`viz3/src/render/render.js`, `applyTier`).
+   Der Composer des stehenden Bilds bekommt seine Größe einmal beim Start (Pixelverhältnis 1) und folgt der Stufe nie
+   (`RENDER.composer.setPixelRatio` ruft niemand; im Test auf „schnell“: Ziel 1280 × 703, Leinwand 1024 × 562). Auf „schnell“ wird
+   also in voller Größe gerechnet und das Ergebnis auf 80 % verkleinert und vom Browser wieder gestreckt – unscharf ohne Ersparnis.
+
+   ```diff
+   -  R.setPixelRatio(OFFLINE ? 1 : T.pr);
+   +  // garten-echt: the still picture is computed at the composer's own pixel ratio on every tier – a smaller canvas only blurred it
+   +  R.setPixelRatio(OFFLINE ? 1 : Math.max(T.pr, RENDER.composer ? RENDER.composer._pixelRatio : T.pr));
+   ```
+
+   Bewegte Bilder behalten ihre kleinere Auflösung (`sizeMotion` rechnet weiter mit `T.pr`); nur der letzte Durchgang schreibt auf
+   eine größere Leinwand. `viz3/test/softgl.py` liest `pr` – dort prüfen, ob 0,8 erwartet wird. Dasselbe andersherum auf „hoch“ mit
+   dichtem Bildschirm: die Leinwand ist 1,5-fach, gerechnet wird 1-fach – „hoch“ ist dort nicht schärfer als „mittel“, nur der
+   Composer müsste folgen (`RENDER.composer.setPixelRatio(T.pr)`; das kostet aber das 2,25-Fache je Bild und gehört gemessen).
+
+3. **Zeilen und Namen:** `viz3/src/modules.txt` – Block `# feat/garten-echt` nach `gbau/gb_modus.js` (zwei Module; `gb_echt.js`
+   importiert `npc/npc.js`, `gplan/gplan.js`, `garden/env.js`). Neuer `window`-Name: `GBECHT` (`S`, `sitz`, `weg`, `schalte`,
+   `heute`, `material`). Kein Speicher-Schlüssel, kein CSS, keine neuen Dateien zum Laden. `gbau/gb_3d.js`: drei kleine markierte
+   Stellen (`add`, `drop`, `geoOf` – Zylinder), nichts in `teichEbene` oder `drape`.
+
+4. **Der Rasen** (nicht in diesem Auftrag): von oben das halbe Bild und eine Farbe. Was aus dem Gartenmodus heraus ginge, ohne den
+   Rasen anzufassen: nichts Gutes – es braucht Flecken im Boden selbst (`garden/env.js` Bodenbild oder `bewuchs/bw_karte.js`):
+   große, weiche Helligkeitsflecken (2–6 m), dunkler und satter im Baumschatten und am Bach, heller und gelber auf dem
+   Trampelpfad Tor → Pavillon → Werkstatt und vor Türen. Die Mähstreifen gibt es schon (`garden/grass.js` `TINT`), sie erscheinen
+   aber nur nach dem Mähen im Spiel.
+
+5. **Bilder des Regals** (`tools/garten/bilder.py`): die Bilder der Bauten sind ohne Bodenschatten gerechnet. Neu rechnen ist nicht
+   nötig (die Prüfung vergleicht keine Pixel); bei der nächsten Gelegenheit `--art bau,vorlage --neu`.
