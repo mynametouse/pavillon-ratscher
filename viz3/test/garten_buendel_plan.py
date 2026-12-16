@@ -136,6 +136,9 @@ with lib.browser() as b:
         E("(window.GG && GG.falt && GG.falt.alles && GG.falt.alles(true)), 0")
         st = J("({ an: GBBUENDEL.S.an, hook: typeof GAME.scene.onBeforeRender === 'function', tier: GAME.RENDER.tier })")
         ck('the batches are on (no ?nobuendelplan), hooked before every render', st['an'] and st['hook'] and st['tier'] == TIER, json.dumps(st))
+        # Block 3b together (lead, 16.12.2026): while GBBUENDEL is off, render/schatten_wahl.js (buendel-schatten) draws the planned things'
+        # parts in the sun's shadow pass as its own nets, which the count below does not see – this test measures the batches alone
+        E("if (window.SCHATTENWAHL) SCHATTENWAHL.schalte(false); 0")
 
         # ------------------------------------------------ the idea „wellness“ (as viz3/test/aufrufe.py makes it)
         E("GAME.setPhase(0); GBAU.view('3d'); GAME.orbit(205, 40, 74, [2, -5, 1])")
