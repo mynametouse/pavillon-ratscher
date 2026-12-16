@@ -119,6 +119,7 @@ garden/laub_jahr_rein.js    # garten-realismus the leaves of the garden's trees 
 garden/laub_jahr.js         # garten-realismus … applied to the garden's own leaf meshes (garden/trees.js) after the game's date; crowns for the apple trees (LAUBJAHR)
 # feat/garten-jahr: the seasons beyond the garden's own trees (after the leaf module whose day they follow)
 garden/dorf_jahr.js         # feat/garten-jahr the village's trees (world/ratscher.js) wear the season: its 3D crowns' colours and leaves, the far cards' pictures drawn again for the day (DORFJAHR)
+garden/boden_jahr.js        # feat/garten-jahr lawn and meadow leave their summer green: the season of the ground for its shaders, set once a game day (BODENJAHR)
 garden/workshop_lamp.js     # workshop LED lights with motion sensor (WLAMP)
 npc/hours.js                # neighbours at home at night
 # feat/nachbarn: neighbour routines below this line
@@ -327,8 +328,6 @@ bewuchs/bw_blume.js         # feat/bewuchs stage 2: wildflowers on the blades' t
 bewuchs/bw_ferne.js         # feat/bewuchs stage 2b: flowering meadows far away – coloured speckles in the ground (BWFERNE)
 bewuchs/bw_strauch.js       # feat/bewuchs stage 3: shrubs with flowers and berries from the species table (BWSTRAUCH)
 bewuchs/bewuchs.js          # feat/bewuchs the template: tiers, the day, the garden's mowing, each frame (BEWUCHS)
-# feat/garten-jahr: the ground's season (after the vegetation's year, whose blade colours it takes)
-garden/boden_jahr.js        # feat/garten-jahr lawn and meadow leave their summer green: the season of the ground for its shaders, set once a game day (BODENJAHR)
 # feat/strassen: the furniture of the roads below this line (after the parked things, the traffic and the weather; before the frame loop)
 strassen/strassen_modelle.js # feat/strassen delineators, guard rails, traffic signs, street lamps, power poles and towers as geometry – pure (STRMOD)
 strassen/strassen.js        # feat/strassen the furniture built per cell near the observer, lamps at night, wet roads (STRASSEN)
