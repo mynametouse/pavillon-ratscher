@@ -36,6 +36,16 @@ with lib.browser() as b:
         steps(n)
         raf()
 
+    def ruhig_mem():
+        """Block 3b (lead, 16.12.2026): the geometries counted once the garden has settled – GBBUENDEL (gbau/gb_buendel.js) closes the
+        holes of changed things STILL (1.5 s) after the last change with a new merge, SCHATTENWAHL (render/schatten_wahl.js) builds its
+        nets a while after things stand still; both swap geometries, so a count taken in between is a moment, not a leak"""
+        time.sleep(1.8)
+        settle(3)
+        E("if (window.SCHATTENWAHL && SCHATTENWAHL.fertig) SCHATTENWAHL.fertig(); GAME.R.shadowMap.needsUpdate = true; 0")
+        settle(2)
+        return json.loads(E(MEM))
+
     def page_shot(name):
         """a picture of the page for the eye – never a condition of a check"""
         settle(2)
@@ -219,13 +229,13 @@ with lib.browser() as b:
         ck('the six pictures of the new state come; no new shader program after the first set', m2['p'] == m1['p'], f'{m0} {m1} {m2}')
         click(f'{SEC} [data-stil-var]')
         settle(1)
-        mA = json.loads(E(MEM))
+        mA = ruhig_mem()
         ck('„Varianten“ again closes them: pictures gone, the targets freed', J(UI) and not E("!!document.querySelector('.gg-stile-var')") and not E("GGSTILE.rig") and E("GGSTILE.offen") == 0, f'{mA}')
         click(f'{SEC} [data-stil-var]')
         pg.wait_for_function("GGSTILE.fertig", timeout=300000, polling=500)
         click(f'{SEC} [data-stil-var]')
         settle(1)
-        mB = json.loads(E(MEM))
+        mB = ruhig_mem()
         ck('open and closed once more: no geometry, texture or program left behind', mB == mA, f'{mA} → {mB}')
         pg.keyboard.press('Control+z')
         settle(2)

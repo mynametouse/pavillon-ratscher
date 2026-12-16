@@ -126,6 +126,10 @@ def measure(pg, tag, imgs, off=False, idee_a=None):
             time.sleep(0.3); E("GAME.P.th = 92; GAME.P.tx = 2; GAME.P.ty = -3"); steps(6)
         else:
             steps(4)
+        # Block 3b together (lead, 16.12.2026): FERN switches small pieces between layers as the view changes; render/schatten_wahl.js
+        # (buendel-schatten) drops a shadow bundle whose parts switched and builds it anew once the thing has stood still 1.5 s – the
+        # shadow pass is counted as the view is seen while it stands (FERN decides, then the bundles of then)
+        E("CULL.scanT = CULL.fullT = 0; GAME.shot(); if (window.SCHATTENWAHL && SCHATTENWAHL.fertig) SCHATTENWAHL.fertig(); 0")
         r = J("FBF.run()")
         url = E(f"FBF.shot('{v}')")
         imgs[v] = url
