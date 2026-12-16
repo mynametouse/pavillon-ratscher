@@ -13,6 +13,10 @@ Rechenzeit, bevor der Grafikchip etwas tut.
   49740935670** (acc2713ae, 08:26) – `garten_buendel_fern` 21/21 auf „mittel“ und „schnell“, alle Nachbarn grün (smoke, gartenbau,
   garten_flott, garten_tempo, garten_echt:mittel, garten_bestand, garten_bestand2, garten_heute, werkstatt_heute, leistung, fotoref,
   garten_innen_ein, garten_stile). Vogelblick 74 m: 927 → 747 Aufrufe (Gewinn 175), Plan 92 m: 1169 → 921 (Gewinn 244).
+- 16.12. 09:10 – Lauf 49747188174 (6713bc054: FERN nimmt Radius und Mitte des Augenblicks) rot nur an zwei Programm-Prüfungen des
+  eigenen Tests: die Zahl der Programme hängt davon ab, was eine Seite bis dahin geladen hat (Leute, Tiere, Wetter) – vorher 176,
+  nachher 187 in diesem Lauf, in Lauf 49740935670 mit demselben FERN 176 = 176. Alle anderen Prüfungen (Gewinn 175/244, gleiches Bild,
+  Klick, Tür, Säge, zu Fuß) und alle Nachbarn grün. Der Test vergleicht Programme jetzt im selben Start (FERN an, aus, wieder an).
 - 16.12. 08:35 – Test robuster: beide Starts zeigen dieselbe Idee (der Ideengeber legt beim Laden manchmal anders); vorher/nachher über
   zwei Starts nur noch für den Garten von heute geprüft – in den Ansichten der Idee wachsen die Pflanzen des Planers je Start anders
   (Zufallsform), dort zählt FERN an/aus im selben Bild.
@@ -109,3 +113,9 @@ Auf „schnell“ (derselbe Lauf): Vogelblick 74 m 913 → 738 (Gewinn 173), Pla
   `userData.fernR`, in `update` die Weiche für Vogelblick/Plan (`FERN.update`) und `FERN.aus()`. `buendel-schatten` liest `CULL.list`:
   Einträge haben jetzt zusätzlich `g`, `fx`, `top`, `heute`, `big`, `inS`, `inK` (von FERN gesetzt).
 - Notbremse `?nobuendelfern`: FERN aus und nichts zusammengefasst (Türen, Säge wie vorher).
+- Mit `buendel-plan` verträglich (Hinweis des Leads 08:50): FERN handelt nur an Einträgen von `CULL.list` (Ebenenmaske genau 1) – die
+  Bündel der geplanten Dinge (GBBUENDEL, Ebenen 0+30) kommen dort nie hinein; Gruppen `gbau:*`, `userData.gbau` und Türen `gbau:…`
+  sind zudem ausdrücklich ausgenommen; FERNBUENDEL fasst nur Türen von heute und die Säge zusammen. Die Regel „Inneres aus der Ferne“
+  gilt nur für Gebäude von heute (`bldRoot` bungalow, holzhaus, washhouse, garage). Nicht geändert: `gg/gg_innen.js`,
+  `gbau/gb_innen.js`, `gbau/gb_3d.js`, `garden/heute_reg.js`, `render/zmerge.js`, `garden/workshop.js` (die Türen und die Säge werden in
+  `render/fern_buendel.js` direkt nach `zmerge` zusammengefasst – keine Hunks in diesen gemeinsamen Dateien).
