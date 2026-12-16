@@ -8,10 +8,11 @@ eines Baums, ein Baum, der im Modell fehlt, und die Größe der alten Garage und
 ## Stand
 
 **Grün:** `eefd6cd81` (Actions 49693236616, 02:45: garten_bestand2, garten_richtig, garten_bestand, garten_heute, garten_laub,
-smoke, savefuzz). Danach zweites Inkrement „Baum ergänzen …“ in den Eigenschaften eines Baums (eigene Runde).
+smoke, savefuzz). **Zweites Inkrement grün:** `f94d4ed15` (Actions 49695987121, 03:05) – „Baum ergänzen …“ in den Eigenschaften
+eines Baums von heute. Fertig für die Nacht.
 
-16.12.2026, 02:20:
-eines Baums (Technik und Setzen im Plan und im Vogelblick). Nach dem Zusammenführen mit `kern/garten-b` (garten-klar) hat
+Gebaut: „Steht nicht (mehr)“, Höhe und Krone eines Baums, das Ergänzen eines Baums (Technik und Setzen im Plan und im
+Vogelblick). Nach dem Zusammenführen mit `kern/garten-b` (garten-klar) hat
 „Richtigstellen“ **kein eigenes Regal** mehr: die Reihe der Regal-Knöpfe ist voll – ein elfter Knopf bräche eine vierte Reihe um und
 schöbe die erste Karte unter klars Grenze (218 + 28 > 245 px). Die Arten zum Setzen und die Liste sind zwei Gruppen für das Regal
 „Bestand“ (`GGBEST.regal()`), eingehängt vom Lead (Diff 1 unten). Gesetzt wird ein fehlender Baum außerdem aus den Eigenschaften
@@ -98,9 +99,10 @@ kaputte Zahlen, Plätze weit draußen, eine Nummer doppelt, die Werkstatt – al
 - Die Nummer eines wieder entfernten Baums wird nicht neu vergeben (`['nr', n]`), damit ein Entwurf, der ihn gefällt hatte, nicht den
   nächsten fällt; in `SITE.trees` steht an seiner Stelle ein Platzhalter weit draußen (die Liste hat keine Lücken).
 
-**Kosten** (gemessen im Test, Stufe „mittel“): je ergänztem Baum 2 Zeichenaufrufe im Bild (eine Stufe Rinde, eine Stufe Laub) und 2
-im Schatten, kein neues Programm; Dreiecke wie ein Baum derselben Art im Garten. Richtigstellen selbst kostet nichts pro Bild (nur
-das halbsekündliche Nachsehen, das es für gefällte Bäume schon gab, dazu für ergänzte Bäume der Vergleich des Tages).
+**Kosten** (gemessen im Test auf Actions, Stufe „mittel“, ein Bild des Vogelblicks mit allen drei ergänzten Bäumen, Run 49689364677):
+mit den drei Bäumen 1114 Zeichenaufrufe und 1 667 467 Dreiecke, ohne sie 1108 und 1 646 911 – je Baum 2 Aufrufe (eine Stufe Rinde,
+eine Stufe Laub) und rund 6 900 Dreiecke; kein neues Shader-Programm (vorher und nachher gezählt). Richtigstellen selbst kostet nichts
+pro Bild (nur das halbsekündliche Nachsehen, das es für gefällte Bäume schon gab, dazu für ergänzte Bäume der Vergleich des Tages).
 
 ## Geänderte Tests
 
