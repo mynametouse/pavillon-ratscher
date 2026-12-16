@@ -1,0 +1,2 @@
+# Nachtrag zur Prüfrunde garten-block12 auf bb27f36f1: garten_zonen (gg/gg_zonen.js von wasser2 geändert)
+garten_zonen
