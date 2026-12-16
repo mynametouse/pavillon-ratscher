@@ -94,7 +94,10 @@ export const GBMASSE = (() => {
     n: 'pulthaus blockhaus sauna gewaechshaus holzlager hochbeet fruehbeet insektenhotel gemuese stauden gartentor einfahrtstor',
     m: 'kubus schuppen sitzpavillon kompost badezuber sitzplatz wassertank sandkasten rosenbogen grill teich teich-rund teich-lang teichfrei wasserlauf mulchweg zaun maschendraht jaegerzaun lattenzaun koppelzaun weidenzaun',
   };
-  GENUS.m += ' quellstein'; // garten-wasser2
+  // garten-wasser2 (p: a plural – „bis Trittsteine“)
+  GENUS.m += ' quellstein holzsteg';
+  GENUS.f += ' staustufe';
+  GENUS.p = 'trittsteine';
   const GEN = new Map();
   for (const g of Object.keys(GENUS)) for (const t of GENUS[g].split(' ')) GEN.set(t, g);
   // „Laube mit Veranda“ → „Laube“, „Offener Sitzpavillon“ → „Sitzpavillon“

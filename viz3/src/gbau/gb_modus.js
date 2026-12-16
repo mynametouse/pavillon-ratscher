@@ -909,7 +909,11 @@ export const GBAU = (() => {
     'teich-lang': '#3f7f8a',
     teichfrei: '#3f7f8a',
     wasserlauf: '#4d8d96',
-    quellstein: '#a8a294', // garten-wasser2
+    // garten-wasser2
+    quellstein: '#a8a294',
+    staustufe: '#8a8377',
+    holzsteg: '#b98f5e',
+    trittsteine: '#9a958a',
     hecke: '#3d6a32',
     wildhecke: '#4f8a3c',
     zaun: '#8a6a45',
@@ -952,7 +956,13 @@ export const GBAU = (() => {
       wasserlauf:
         '<path d="M8,12 q12,-3 18,6 q5,8 14,6 q10,-2 16,8" fill="none" stroke="#b9b2a2" stroke-width="7.5" stroke-linecap="round"/><path d="M8,12 q12,-3 18,6 q5,8 14,6 q10,-2 16,8" fill="none" stroke="#4d8d96" stroke-width="4" stroke-linecap="round"/><circle cx="17" cy="9.5" r="1.9" fill="#8a8377"/><circle cx="24" cy="22" r="2.2" fill="#8a8377"/><circle cx="38" cy="20" r="1.8" fill="#8a8377"/><circle cx="50" cy="29" r="2" fill="#8a8377"/>',
     };
-    // garten-wasser2: the spring stone
+    // garten-wasser2: weir step, footbridge, stepping stones, the spring stone
+    WA.staustufe =
+      '<path d="M32,8 V36" fill="none" stroke="#b9b2a2" stroke-width="19"/><path d="M32,8 V21" fill="none" stroke="#4d8d96" stroke-width="13"/><path d="M32,23 V36" fill="none" stroke="#3f7f8a" stroke-width="13"/><rect x="24" y="19.6" width="16" height="4.4" rx="2" fill="#6d6a62"/><circle cx="22.5" cy="21.8" r="3.6" fill="#8a8377"/><circle cx="41.5" cy="21.8" r="3.6" fill="#8a8377"/><path d="M27,25.4 h3 M32.5,26 h4" stroke="#f4f6f4" stroke-width="1.4" stroke-linecap="round"/>';
+    WA.holzsteg =
+      '<path d="M32,8 V36" fill="none" stroke="#b9b2a2" stroke-width="15"/><path d="M32,8 V36" fill="none" stroke="#4d8d96" stroke-width="10"/><rect x="14" y="16" width="36" height="12" fill="#b98f5e" stroke="#3a332c" stroke-width=".6"/><path d="M18,16 v12 M22,16 v12 M26,16 v12 M30,16 v12 M34,16 v12 M38,16 v12 M42,16 v12 M46,16 v12" stroke="#8a6a45" stroke-width=".7"/>';
+    WA.trittsteine =
+      '<ellipse cx="13" cy="24" rx="4.6" ry="3.8" fill="#9a958a" stroke="#6d6a62" stroke-width=".7"/><ellipse cx="25.5" cy="20.5" rx="4.4" ry="3.9" fill="#8a8377" stroke="#6d6a62" stroke-width=".7"/><ellipse cx="38" cy="23.5" rx="4.7" ry="3.7" fill="#a8a294" stroke="#6d6a62" stroke-width=".7"/><ellipse cx="50.5" cy="20" rx="4.4" ry="3.8" fill="#9a958a" stroke="#6d6a62" stroke-width=".7"/>';
     WA.quellstein =
       '<circle cx="32" cy="22" r="13" fill="#b9b2a2" stroke="#8a8377" stroke-width="1.6" stroke-dasharray="3.2 1.4"/><circle cx="32" cy="22" r="8.6" fill="#4d8d96"/><circle cx="32" cy="22" r="7.2" fill="#67645c"/><circle cx="32" cy="22" r="2.6" fill="#4d8d96"/><circle cx="23" cy="15.5" r="1.3" fill="#8a8377"/><circle cx="41.5" cy="27.5" r="1.5" fill="#8a8377"/><circle cx="25" cy="29.5" r="1.1" fill="#f1efe8"/>';
     if (WA[T.id])

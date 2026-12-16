@@ -156,7 +156,7 @@ export const GBREGELN = (() => {
         : gross
           ? `${wo}: die Pumpe in der Liste (${q.lh} Liter in der Stunde) ist größer als nötig – ${n0} bis ${n1} genügen, Größe „${pass.name}“.`
           : `${wo}: die Pumpe in der Liste passt – ${q.lh} Liter in der Stunde, nötig sind ${n0} bis ${n1}.`,
-      `Faustwert: je 10 cm Bachbreite 1000 bis 1500 Liter in der Stunde. Die Pumpe steht im Becken am unteren Ende des Laufs (unter einem Gitter mit Kies) oder im Teich, in den er mündet; bei 1 m Förderhöhe bringt sie noch zwei Drittel bis drei Viertel ihrer Nennleistung. Schlauch: ${q.mm} mm innen (bis 4000 Liter in der Stunde 25 mm, bis 8000 32 mm, darüber 38 mm – ein zu dünner Schlauch bremst mehr als die Höhe), neben dem Lauf eingegraben, so lang wie der Lauf plus 2 m: hier rund ${hl} m${hl > q.schlauch ? ' – in der Liste stehen ' + q.schlauch + ' m' : ''}. Steht die Pumpe, läuft nach, was unterwegs ist: rund ${V} Liter (3 cm auf ${de(k.flaeche)} m² Wasser); das Becken fasst ${q.becken} Liter${V > q.becken * 0.7 ? ' – zu knapp: den Lauf in einen Teich münden lassen oder den Quellstein größer wählen' : ''}. Strom: ${q.watt} W, bei zwölf Stunden am Tag von April bis Oktober rund ${Math.round((q.watt * 12 * 200) / 1000)} kWh. Vor dem Frost die Pumpe herausnehmen.`
+      `Faustwert: je 10 cm Bachbreite 1000 bis 1500 Liter in der Stunde. Die Pumpe steht im Becken am unteren Ende des Laufs (unter einem Gitter mit Kies) oder im Teich, in den er mündet; bei 1 m Förderhöhe bringt sie noch zwei Drittel bis drei Viertel ihrer Nennleistung. Schlauch: ${q.mm} mm innen (bis 4000 Liter in der Stunde 25 mm, bis 8000 32 mm, darüber 38 mm – ein zu dünner Schlauch bremst mehr als die Höhe), neben dem Lauf eingegraben, so lang wie der Lauf plus 2 m: hier rund ${hl} m${hl > q.schlauch ? ' – in der Liste stehen ' + q.schlauch + ' m' : ''}. Steht die Pumpe, läuft nach, was unterwegs ist: rund ${V} Liter (3 cm auf ${de(k.flaeche)} m² Wasser); ${k.teich != null ? 'der Teich, in den der Lauf mündet, nimmt das auf – dort steht auch die Pumpe, das Becken unter dem Quellstein ist dann nur sein Fuß' : 'das Becken fasst ' + q.becken + ' Liter' + (V > q.becken * 0.7 ? ' – zu knapp: den Lauf in einen Teich münden lassen oder den Quellstein größer wählen' : '')}.${k.fall > 0 ? ' Förderhöhe: die ' + (k.stufen > 1 ? k.stufen + ' Staustufen des Laufs heben' : 'Staustufe des Laufs hebt') + ' die Quelle um ' + Math.round(k.fall * 100) + ' cm.' : ''} Strom: ${q.watt} W, bei zwölf Stunden am Tag von April bis Oktober rund ${Math.round((q.watt * 12 * 200) / 1000)} kWh. Vor dem Frost die Pumpe herausnehmen.`
     );
     if (k.unten)
       add(
@@ -166,6 +166,83 @@ export const GBREGELN = (() => {
         'Das Wasser dieses Bachlaufs läuft auf den Quellstein zu – er ist von der anderen Seite her abgesteckt.',
         'Das Wasser läuft vom ersten Pflock zum nächsten. Den Quellstein an das andere Ende setzen – oder den Lauf vom Quellstein aus neu abstecken.'
       );
+  }
+  // garten-wasser2: weir step, footbridge, stepping stones – one tip each, and what the plan's waters say about its place
+  function amWasserTipp(add, it, B, WP, items) {
+    const art = GBKAT.amWasser(it.typ || B.typ),
+      o = B.o,
+      x = B.extra || {};
+    if (art === 'quelle') return quellTipp(add, it, B, WP);
+    if (art === 'stufe') {
+      const pid = WP.stufe.get(it.id),
+        k = pid != null ? WP.ketten[WP.lauf.get(pid)] : null,
+        st = items.find(q => q.id === pid),
+        cm = Math.round(((x.stufe && x.stufe.fall) || 0.1) * 100);
+      if (!k)
+        return add(
+          it.id,
+          'hint',
+          'staustufe',
+          'Die Staustufe liegt auf keinem Bachlauf – quer über einen Bachlauf abstecken, von Ufer zu Ufer.',
+          'Sie staut das Wasser des Stücks, auf dem sie liegt: oberhalb steht es um ihren Fall höher.'
+        );
+      add(
+        it.id,
+        'tipp',
+        'staustufe',
+        `Staustufe: ${cm} cm Fall – oberhalb steht das Wasser um so viel höher, auch wenn die Pumpe aus ist.${k.stufen > 1 ? ` Der Lauf hat ${k.stufen} Stufen mit zusammen ${Math.round(k.fall * 100)} cm Fall.` : ''}`,
+        'Die Steine hochkant in Mörtel oder Lehm auf die Folie setzen und an beiden Ufern in die Böschung einbinden – sonst läuft das Wasser um die Stufe herum. Die Überlaufkante waagerecht und 2 bis 3 cm tiefer als die Flügel: dort läuft das Wasser als breiter Film, je 10 cm Kante 1000 bis 1500 Liter in der Stunde. 5 bis 15 cm Fall plätschern, ohne zu spritzen; unter der Stufe ein tieferes Becken mit groben Kieseln, sonst spült es den Kies aus. Jede Stufe kostet Förderhöhe: die Pumpe hebt den ganzen Fall des Laufs wieder hinauf.'
+      );
+      // across the brook? (its local x against the piece's)
+      if (st && Math.abs(Math.cos(((it.az - st.az) * Math.PI) / 180)) > 0.7)
+        add(
+          it.id,
+          'hint',
+          'stufe-laengs',
+          'Die Staustufe liegt längs im Bachlauf – quer abstecken, von Ufer zu Ufer.',
+          'Ihre Steine stehen quer zum Wasser; das Wasser fällt dort, wo ihre Mitte liegt.'
+        );
+      return;
+    }
+    const u = WP.ueber.get(it.id) || { wasser: false, enden: [false, false] };
+    if (art === 'steg') {
+      const s = x.steg || { q: [8, 14], hl: 0, deck: 0.25 };
+      add(
+        it.id,
+        'tipp',
+        'holzsteg',
+        `Holzsteg ${de(o.w)} m: Tragbalken ${s.q[0]}/${s.q[1]} cm, quer darauf Bohlen mit Fuge${s.hl ? `, Handlauf in ${Math.round(s.hl * 100)} cm Höhe` : ` – ohne Geländer, das Deck liegt ${Math.round(s.deck * 100)} cm über dem Ufer`}.`,
+        'Spannweiten für 500 kg je m²: Tragbalken 8/14 bis 2,5 m, 8/18 bis 3,2 m, 10/20 bis 4 m. Die Balken liegen an jedem Ufer 30 cm auf Gehwegplatten im Kiesbett – nie auf der Erde und nie auf der Teichfolie. Lärche, Douglasie oder Eiche halten ohne Anstrich 15 bis 25 Jahre; die Bohlen sägerau oder geriffelt mit 8 mm Fuge – glattes Holz wird nass rutschig. Ein Geländer braucht ein Steg erst ab 1 m Fallhöhe; für Kinder und am Teich ist ein Handlauf in 90 cm Höhe trotzdem gut.'
+      );
+      if (!u.wasser)
+        add(
+          it.id,
+          'hint',
+          'steg-trocken',
+          'Unter dem Holzsteg liegt kein Wasser – von Ufer zu Ufer über einen Bachlauf oder die schmale Stelle eines Teichs abstecken.',
+          'Er hebt sich mit dem Wasser, über dem er liegt: so bleibt er auch über einem gestauten Bachlauf trocken.'
+        );
+      else if (u.enden[0] || u.enden[1])
+        add(
+          it.id,
+          'hint',
+          'steg-kurz',
+          'Ein Ende des Holzstegs liegt im Wasser – länger abstecken: beide Auflager gehören aufs Ufer.',
+          'Die Balken brauchen an jedem Ufer 30 cm Auflager auf festem Grund neben der Folie.'
+        );
+      return;
+    }
+    const t = x.tritt || { n: 0, schritt: 0 };
+    add(
+      it.id,
+      'tipp',
+      'trittsteine',
+      `Trittsteine ${de(o.w)} m: ${t.n} Platten, ${t.schritt} cm von Mitte zu Mitte${u.wasser ? ' – sie führen durchs Wasser' : ''}.`,
+      'Schrittmaß 60 bis 65 cm von Mitte zu Mitte, die Platten mindestens 40 cm groß und rau. Im Rasen bündig mit der Grasnarbe in ein Splittbett legen – dann fährt der Mäher darüber. ' +
+        (u.wasser
+          ? 'Im Wasser: nur im Flachwasser bis 30 cm Tiefe, jede Platte auf einen Sockel aus Betonsteinen (auf Vlies, damit die Folie heil bleibt), die Trittfläche 3 bis 5 cm über dem Wasser. Nasse Steine sind glatt – für kleine Kinder kein Weg.'
+          : 'Durch flaches Wasser gelegt, stehen sie auf Sockeln und ragen 3 bis 5 cm heraus.')
+    );
   }
   const SUN = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'];
   // compass direction the front (local +y) faces
@@ -348,6 +425,15 @@ export const GBREGELN = (() => {
                 ? 'Pumpe, Schlauch und Becken stehen beim Quellstein dieses Laufs in der Materialliste – einmal je Lauf.'
                 : 'Pumpe, Schlauch und Becken kommen mit einem Quellstein in die Materialliste (Regal „Flächen & Wege“): ihn an den Anfang des Laufs setzen – einmal je Lauf.')
           );
+          // garten-wasser2: this piece ends in a pond
+          if (wplan().muendet.has(it.id))
+            add(
+              it.id,
+              'gut',
+              'bach-muendung',
+              'Der Bachlauf mündet hier in den Teich: sein Wasser liegt auf der Höhe des Teichs.',
+              'Ein Bachlauf endet auf der Höhe des Teichs oder darüber, nie darunter – sonst liefe der Teich in den Bach aus. Die Pumpe steht im Teich (in einem Korb, 20 cm über dem Grund) und hebt das Wasser zur Quelle; steht sie, nimmt der Teich auf, was nachläuft – er steigt dabei nur um Millimeter.'
+            );
           if (db < 10)
             add(
               it.id,
@@ -395,7 +481,7 @@ export const GBREGELN = (() => {
             'Platten im Splittbett mit offenen Fugen verlegen, 2 % Gefälle vom Haus weg.',
             'So läuft Regen ab und versickert in den Fugen; unter dem Splitt 15 bis 20 cm Schotter als Frostschutz. Ohne Beton bleibt die Terrasse rückbaubar.'
           );
-        if (GBKAT.amWasser(ty) === 'quelle') quellTipp(add, it, B, wplan()); // garten-wasser2
+        if (GBKAT.amWasser(ty)) amWasserTipp(add, it, B, wplan(), items); // garten-wasser2
         if (ty === 'hecke' || ty === 'wildhecke') {
           // the neighbour law measures from the middle of the plants (§ 47); the distance grows with the height (§ 45)
           const need =
