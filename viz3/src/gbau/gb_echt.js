@@ -105,6 +105,12 @@ export const GBECHT = (() => {
         S.tris -= c.userData.echt;
       }
   }
+  // ---------------- the sun's shadow box in the Vogelblick (game/game.js, marked line) ----------------
+  // It covered ±16 m round the view's target only; the garden mode starts 68 m away over the whole garden – on „schnell“ (no far
+  // shadows) half the view stood without a shadow, on „mittel“ the coarse far tiles drew it. From far the box is half as wide as
+  // 0.7 × the distance, in steps of 8 m (each step one new shadow map – none while turning round the target), at most ±64 m.
+  // Switched off (?noecht, schalte(false)): 16 m as before. → the half width (m)
+  const kasten = r => (S.an && Number.isFinite(r) ? Math.min(64, Math.max(16, Math.ceil((r * 0.7) / 8) * 8)) : 16);
   // ---------------- the garden of today: its buildings and trees, while the garden mode is on ----------------
   const HEUTE = { mesh: null, site: null, tag: -1, laub: -1, on: false },
     ART = { carport: 'offen', greenhouse: 'glas' };
@@ -198,6 +204,6 @@ export const GBECHT = (() => {
     markDirty();
     return S.n;
   }
-  return { S, sitz, weg, schalte, heute, material, TIEF, SONNE };
+  return { S, sitz, weg, schalte, heute, kasten, material, TIEF, SONNE };
 })();
 window.GBECHT = GBECHT;

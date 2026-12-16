@@ -8,6 +8,10 @@
 #   - it moves, hides (Vorher | Nachher) and goes with its thing; nothing is left behind
 #   - the garden of today has the same while the mode is on: one mesh for its buildings (not the pavilion) and trees, built once,
 #     lighter under bare crowns, gone with „Beenden“
+#   - the lawn seen from above is not one colour (garden/rasen_echt.js painted into the ground's overview): patches over open lawn,
+#     darker under the crowns, lighter and yellower on the track to the workshop and in front of its door
+#   - the Vogelblick's shadow box grows with the distance (GBECHT.kasten, game/game.js): its cost counted, no new shadow map while
+#     turning round the target, a few while zooming
 # The page is drawn as on a graphics card (the test browser has none – see garten_echt_blick.py): the tier's own shadow map.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9088 --serve garten_echt:mittel      (or :schnell)
 import sys, os, time, json, base64
@@ -248,6 +252,54 @@ with lib.browser() as b:
             E("GBECHT.schalte(true)")
             bild('b_' + v + '_sonne_mit')
         print('note sun', E("GAME.scene.children.find(o => o.isDirectionalLight && o.castShadow).intensity"), E("GBECHT.S.s"), flush=True)
+        # ---- the lawn seen from above: the ground's overview (240 × 240 m) read where it is painted ----
+        RASEN = r"""(() => { let m = null; GAME.scene.traverse(o => { if (!m && o.isMesh && o.geometry && o.geometry.parameters && o.geometry.parameters.width === 240 && o.material && o.material.map && o.material.map.image && o.material.map.image.getContext) m = o; });
+          if (!m) return null; const c = m.material.map.image, W = c.width, q = c.getContext('2d'), px = (x, y) => [Math.round((x + 120) / 240 * W), Math.round((120 - y) / 240 * W)];
+          const mit = (x, y, r) => { const [cx, cy] = px(x, y), n = Math.max(1, Math.round(r / 240 * W)), d = q.getImageData(cx - n, cy - n, 2 * n + 1, 2 * n + 1).data; let R = 0, G = 0, B = 0, k = 0; for (let i = 0; i < d.length; i += 4) { R += d[i]; G += d[i + 1]; B += d[i + 2]; k++; } return [R / k, G / k, B / k]; };
+          const L = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], Y = c => (c[0] + c[1]) / 2 - c[2], S = c => Math.max(...c) - Math.min(...c);
+          // open lawn east of the track (7 × 12 one-metre cells): its mean and the spread of its brightness
+          const zellen = []; for (let i = 0; i < 7; i++) for (let j = 0; j < 12; j++) zellen.push(mit(5 + i, -26 + j, 0.4));
+          const ref = [0, 1, 2].map(k => zellen.reduce((s, c) => s + c[k], 0) / zellen.length), lz = zellen.map(L), lm = lz.reduce((s, v) => s + v, 0) / lz.length;
+          const streu = Math.sqrt(lz.reduce((s, v) => s + (v - lm) * (v - lm), 0) / lz.length);
+          const inP = (x, y, P) => { let a = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const u = P[i], v = P[j]; if (u[1] > y !== v[1] > y && x < ((v[0] - u[0]) * (y - u[1])) / (v[1] - u[1]) + u[0]) a = !a; } return a; };
+          const G = (window.SITE && SITE.garden) || [], T = ((window.SITE && SITE.trees) || []).filter(t => t[5] == null && t[2] >= 2.5 && inP(t[0], t[1], G));
+          const baum = T.map(t => L(mit(t[0], t[1], 0.8)) - L(ref)), baumS = T.map(t => S(mit(t[0], t[1], 0.8)) - S(ref));
+          const pfad = []; for (let y = -15; y <= -9; y += 1) pfad.push(mit(1.2 - (y + 8) * (1.0 / 8), y, 0.3));
+          const pm = [0, 1, 2].map(k => pfad.reduce((s, c) => s + c[k], 0) / pfad.length), tuer = mit(-4.3, -36.0, 0.5);
+          return { W, ref: ref.map(v => +v.toFixed(1)), streu: +streu.toFixed(2), baeume: T.length, baum: baum.map(v => +v.toFixed(1)), baumS: baumS.map(v => +v.toFixed(1)),
+            pfad: [+(L(pm) - L(ref)).toFixed(1), +(Y(pm) - Y(ref)).toFixed(1)], tuer: [+(L(tuer) - L(ref)).toFixed(1), +(Y(tuer) - Y(ref)).toFixed(1)] }; })()"""
+        ra = J(RASEN)
+        print('RASEN', json.dumps(ra), flush=True)
+        ck('the lawn seen from above: patches over open lawn (it was one fill), darker and a fuller green under the crowns',
+           ra and ra['streu'] > 3 and ra['baeume'] >= 3 and sum(ra['baum']) / len(ra['baum']) < -10 and max(ra['baum']) < -4 and sum(ra['baumS']) / len(ra['baumS']) > -4, json.dumps(ra))
+        ck('… lighter and yellower on the track from the pavilion to the workshop and in front of the workshop’s door',
+           ra and ra['pfad'][0] > 5 and ra['pfad'][1] > 3 and ra['tuer'][0] > 8 and ra['tuer'][1] > 5, json.dumps(ra and [ra['pfad'], ra['tuer']]))
+
+        # ---- the Vogelblick's shadow box: as wide as the view, its cost; none anew while turning, a few while zooming ----
+        SH = "GAME.scene.children.find(o => o.isDirectionalLight && o.castShadow)"
+        E("GGANSICHT.geh('vogel', { sofort: true, ganz: true })")
+        steps(6)
+        kb = J(f"(() => {{ const s = {SH}; return [s.shadow.camera.right, GAME.P.r, GBECHT.kasten(GAME.P.r), GBECHT.kasten(9)]; }})()")
+        mit = J("EK.zaehle(false)")
+        # the same picture with the box of before (±16 m round the target), set by hand for one frame and put back
+        alt = J(f"""(() => {{ const s = {SH}, c = s.shadow.camera, k = [c.left, c.right, c.top, c.bottom, c.far, s.shadow.normalBias, s.position.clone()], d = s.position.clone().sub(s.target.position).normalize();
+          c.left = c.bottom = -16; c.right = c.top = 16; c.far = 140; c.updateProjectionMatrix(); s.shadow.normalBias = 0.025; s.position.copy(s.target.position).addScaledVector(d, 70); s.updateMatrixWorld();
+          const r = EK.zaehle(false); [c.left, c.right, c.top, c.bottom, c.far, s.shadow.normalBias] = k.slice(0, 6); s.position.copy(k[6]); c.updateProjectionMatrix(); s.updateMatrixWorld(); return r; }})()""")
+        print('KASTEN', TIER, json.dumps({'kasten': kb, 'mit': [mit['shCalls'], mit['shTris'], mit['calls'], mit['tris']], 'vorher': [alt['shCalls'], alt['shTris'], alt['calls'], alt['tris']]}), flush=True)
+        ck('Vogelblick over the whole garden (68 m): the sun’s shadow box ±48 m (close by ±16 m as before)', kb[0] == 48 and kb[2] == 48 and kb[3] == 16, json.dumps(kb))
+        ck('… its shadow map costs at most 2,5 times the triangles of the old box, the picture itself the same',
+           mit['shTris'] <= 2.5 * max(1, alt['shTris']) and abs(mit['calls'] - alt['calls']) <= 2, json.dumps([mit['shCalls'], mit['shTris'], alt['shCalls'], alt['shTris']]))
+        E("""window.__shN = 0; if (!GAME.R.shadowMap.__echt) { const sm = GAME.R.shadowMap, f = sm.render; sm.__echt = 1; sm.render = function (...a) { if (sm.enabled && (sm.autoUpdate || sm.needsUpdate)) window.__shN++; return f.apply(this, a); }; } 0""")
+        for i in range(12):
+            E(f"GAME.P.az += 30; GAME.step(0.05); GAME.shot()")
+        n_dreh = E("window.__shN")
+        E("window.__shN = 0")
+        for i in range(24):
+            E(f"GAME.P.r = {68 - 2 * (i + 1)}; GAME.step(0.05); GAME.shot()")
+        n_zoom = E("window.__shN")
+        print('KASTEN neu', TIER, json.dumps({'drehen': n_dreh, 'zoomen': n_zoom}), flush=True)
+        ck('turning round the target draws no new shadow map; zooming from 68 to 20 m at most five', n_dreh == 0 and n_zoom <= 5, json.dumps([n_dreh, n_zoom]))
+
         ok, gl = lib.check_gl(pg)
         ck('at most 16 textures per shader program, none broken', ok, f"{gl['programs']} programs, max {gl['maxFrag']} fragment / {gl['maxVert']} vertex samplers")
         # ---- „Beenden“: nothing of the garden of today's shade is left ----

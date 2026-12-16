@@ -1,23 +1,17 @@
-# feat/garten-echt: real looks of the garden mode on the laptop's graphics tiers (gbau/gb_echt.js, gb_echt_rein.js; two marked
-# lines in gbau/gb_3d.js: a planned thing's soft shade on the ground joins its group).
-# garten_echt: the checks, on „mittel“ and on „schnell“; garten_echt_blick: the pictures of one furnished garden per tier and
-# weather (docs/features/garten-echt.md) – each line a job of its own
+# feat/garten-echt: real looks of the garden mode on the laptop's graphics tiers. Block 2 (16.12.): the lawn seen from above
+# (garden/rasen_echt.js, painted into garden/env.js's overview), the Vogelblick's shadow box (gbau/gb_echt.js kasten, game/game.js);
+# before: the ground shade of planned things and of the garden of today (gbau/gb_echt.js, gb_echt_rein.js, marked lines in gb_3d.js)
 garten_echt:mittel
 garten_echt:schnell
 garten_echt_blick:mittel
-garten_echt_blick:schnell
-garten_echt_blick:mittel,wetter=bedeckt
-# what the two changes proposed to the lead would look like (the sun's shadow box in the Vogelblick, the still picture on „schnell“)
-garten_echt_blick:schnell,vorschlag
-# neighbours: what builds, counts, picks or hides a planned thing's meshes
+# the same views before garten-echt (?noecht): flat lawn, no ground shade, the old shadow box
+garten_echt_blick:mittel,aus,nur=plan+vogel_ganz+vogel_feier,zeit=13
+# neighbours: the ground, the lawn, the shadows, the garden mode's speed
 gartenbau
-garten_aufbau
-garten_stile
-garten_teich
 garten_korn
 garten_flott
 garten_tempo
-garten_bilder
-garten_innen_ein
-garten_listen_jahr
-garten_griff
+garten_jahr_boden
+bewuchs
+leistung
+fotorealismus
