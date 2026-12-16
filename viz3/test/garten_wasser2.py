@@ -134,6 +134,7 @@ with lib.browser() as b:
         pts = lambda Q: json.dumps([list(q) for q in Q])
         blick(215, 34, 12, -5, -7.5)
         p0 = E("GAME.R.info.programs.length")
+        ids0 = J("GAME.R.info.programs.map(p => p.id)")
         lauf = J(f"W2.stecke('wasserlauf', {pts(P)}, {{}})")
         steps(6)
         E("GG.waehle(null)")
@@ -358,7 +359,10 @@ with lib.browser() as b:
         V = [J(f"W2.imWasserVon({eck[0]}, {eck[1]})"), J(f"W2.imWasserVon({eck[1]}, {eck[0]})"), J(f"W2.imWasserVon({lauf3[0]}, {teich})"), J(f"W2.imWasserVon({teich}, {lauf3[0]})")]
         ck('a bend of 90°: the bank stones of each piece that lie in the other’s water are under it (none stands out) – and at the brook’s mouth the pond’s stones do not lie across it',
            len(eck) == 2 and V[0]['drin'] + V[1]['drin'] > 60 and V[2]['drin'] + V[3]['drin'] > 60 and all(v['ueber'] == 0 for v in V), json.dumps(V))
+        p2 = E("GAME.R.info.programs.length")
+        ck('still no new shader program after all of them', p2 == p0, json.dumps([p0, p2]))
         # ---- never below the pond: a brook staked from the bottom of the garden's ditch up to a pond on the lawn
+        # (the picture there shows parts of the world not drawn before – their programs are new; ours must not be)
         G = J("W2.graben()")
         if ck('a line up falling ground is found: along the bottom of the ditch and up to the lawn', bool(G), json.dumps(G)):
             ax = [G['b'][0] + (G['a'][0] - G['b'][0]) * 0.86, G['b'][1] + (G['a'][1] - G['b'][1]) * 0.86]
@@ -372,8 +376,11 @@ with lib.browser() as b:
             tl = J(f"GB3D.LIVE.get({tue}).lvl")
             ck('a brook staked from the ditch up to a pond on the lawn: no piece lies below the pond – the pieces in the ditch (their own ground a metre lower) are lifted to it',
                len(auf) >= 2 and all(z >= tl - 1e-6 for z in LL[1]) and min(LL[0]) < tl - 0.5 and abs(tl) < 0.1, json.dumps([LL, tl]))
-        p2 = E("GAME.R.info.programs.length")
-        ck('still no new shader program', p2 == p0, json.dumps([p0, p2]))
+        fremd = J(f"""(() => {{ const alt = new Set({json.dumps(ids0)}), out = [];
+          for (const L of GB3D.LIVE.values()) L.group.traverse(x => {{ if (!x.isMesh) return; const P = GAME.R.properties.get(x.material), id = P && P.currentProgram ? P.currentProgram.id : null;
+            if (id != null && !alt.has(id)) out.push([L.it.typ, x.material.name, id]); }});
+          return out; }})()""")
+        ck('every one of our things draws with a program that was there before anything was set', not fremd, json.dumps(fremd)[:300])
     except Exception as ex:
         ck('the test ran to its end', False, repr(ex)[:300])
         try:

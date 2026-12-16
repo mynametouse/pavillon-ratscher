@@ -9,7 +9,7 @@ es gibt keine Quelle, keine Stufe, keinen Steg.
 | Zeit | Was | Geprüft |
 |---|---|---|
 | 16.12., 0:30 | **Quellstein** mit Pumpe, Schlauch und Becken in der Liste; der Tipp des Bachlaufs sagt, wenn einer fehlt | Actions-Lauf 49671099968: `garten_wasser2` 17/17, `smoke`, `gartenbau`, `garten_rahmen`, `garten_bilder` grün |
-| 16.12., nachts | **Staustufe**, **Mündung in den Teich**, **Holzsteg**, **Trittsteine**, Höhen aller Gewässer aus einer Rechnung | siehe „Tests“ |
+| 16.12., 4:52 | **Staustufe**, **Mündung in den Teich**, **Holzsteg**, **Trittsteine**, Höhen aller Gewässer aus einer Rechnung; mit `src` (V21g–V21j: garten-klar, garten-griff3 …) zusammengeführt | hier im Browser (Stufe „mittel“) 34/35 – die letzte Zählung der Programme fiel, weil das Bild am Graben Teile der Welt zeigt, die vorher nicht gezeichnet waren (keins unserer Dinge); geprüft wird jetzt vor dem Bild am Graben und am Ende je Ding. Actions-Lauf 49713660703 (04d1c1433) |
 
 ## Was neu ist
 
@@ -106,7 +106,7 @@ Rasen (der Mäher fährt darüber), im Wasser nur im Flachwasser auf Sockeln, ra
 | `gbau/gb_regeln.js` | `quellTipp`, `amWasserTipp`; der Tipp `bachlauf` fragt die Kette nach ihrem Quellstein; neu `bach-muendung`; Import von `GBBAU` (in `modules.txt` steht `gb_bau.js` davor) |
 | `gbau/gb_liste.js` | 20 Preise (Stein, Becken, Pumpe, Schlauch je Klasse; Mörtel, Gehwegplatten, Schrauben, Trittplatten) |
 | `gbau/gb_modus.js` | vier Farben in `FLC`, vier Zeichnungen in `picFl` |
-| `gbau/gb_projekte.js`, `gb_masse.js` | Arbeitsstunden je m² Platz, Geschlecht |
+| `gbau/gb_projekte.js`, `gb_masse.js` | Arbeitsstunden je m² Platz, Geschlecht; in `gb_masse.js` `zu` mit dem Geschlecht `p` (Plural: „zu den Trittsteinen“) |
 | `extra/garten-bilder` | vier Bilder `bau-….jpg` |
 
 **Wie die Höhen entstehen** (`wasserplan`, ohne Browser getestet): Teichstücke, deren Enden sich treffen, liegen auf der höchsten
@@ -121,6 +121,8 @@ Wasser 6 cm höher. Ohne Staustufe, Teich oder Zubehör ändert sich an V21f nic
   Wasser nicht – (1) „nichts steht im Weg“: der Findling des Quellsteins hält die Figur auf; (2) „jede Fläche hat eine fein geteilte
   Ebene“ nahm die Gewässer aus, jetzt auch das Zubehör (`T.amWasser`) – es liegt waagerecht wie sie. Für alle anderen Flächen
   gelten beide unverändert.
+- `viz3/test/unit/garten_masse.test.mjs`, Test „the line for a panel“: verlangte für jeden Typ das Geschlecht f, m oder n. Die
+  Trittsteine sind ein Plural („1,2 m zu den Trittsteinen“) – erlaubt ist jetzt auch `p`, eine Zeile prüft den Text dazu.
 
 ## Entscheidungen
 
@@ -191,7 +193,22 @@ Stufe „mittel“), das Zusammenspiel mit den Zweigen der anderen sieben Agente
     Zeile `FLAT.add`. `drape`, `MATS`/`mat` sonst unberührt.
   - `gb_katalog.js`: vier Einträge nach `wasserlauf`, `AM_WASSER`, zwei Zeilen in der Abbildung der Flächen, `amWasser`.
   - `gb_regeln.js`: Importzeile, `quellTipp`, `amWasserTipp`, der Tipp `bachlauf` (geändert), `bach-muendung`, eine Aufrufzeile.
-  - `gb_modus.js`: nur `FLC` und `picFl`. `gb_liste.js`, `gb_projekte.js`, `gb_masse.js`: je ein Stück.
+  - `gb_modus.js`: nur `FLC` und `picFl`. `gb_liste.js`, `gb_projekte.js`: je ein Stück; `gb_masse.js`: die Geschlechter und
+    die Funktion `zu` (Plural).
+- **Regal „Flächen & Wege“** hat jetzt 16 Karten ohne Gruppen (unter der Grenze von garten-klar, 24). Vorschlag für
+  `gg/gg_bibliothek.js` (nicht gemacht, fremde Datei), damit es übersichtlich bleibt – zwei Gruppen, das Wasser zusammen:
+
+  ```js
+  eintraege: () => {
+    // garten-wasser2: two groups – areas and paths, then the water with what belongs to it
+    const L = typen(['Flächen und Beete']),
+      nass = e => !!(GBKAT.wasser(e.id) || GBKAT.amWasser(e.id));
+    return [
+      ...L.filter(e => !nass(e)).map(e => Object.assign(e, { gruppe: 'Flächen und Wege' })),
+      ...L.filter(nass).map(e => Object.assign(e, { gruppe: 'Teich und Bach' })),
+    ];
+  },
+  ```
 - **Neue Namen:** `GBKAT.amWasser(id)`, Typ-Feld `amWasser`; `GBBAU.wasserplan(D, hoehe)`, `GBBAU.QUELLE`. Kein neuer
   `window`-Name, kein Speicher-Schlüssel, keine Quellenzeile.
 - **Für CHANGELOG / Falko in einem Satz:** Quellstein (mit Pumpe, Schlauch und Becken in der Liste), Staustufe (das Wasser steht
