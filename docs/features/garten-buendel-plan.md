@@ -6,8 +6,10 @@ Block 3b „Zeichenaufrufe bündeln“, 16.12.2026 morgens. Falko, 15.12. 23:10 
 
 ## Stand
 
-- 16.12. 07:25 – erster Stand gepusht (CI läuft): `gbau/gb_buendel.js` zeichnet die geplanten Dinge gebündelt, ein Netz je Material;
-  die Einrichtung geschlossener Häuser bleibt aus der Ferne weg. Zahlen und Bilder folgen unten.
+- 16.12. 07:28 – erster Stand gepusht (Lauf 49735110472): gebündelt, Bild gleich, alle Nachbarn grün außer `garten_echt` (eine
+  Speicherprüfung: ein gelöschtes Ding ließ sein leeres Bündel bis zum nächsten Zusammenführen stehen – behoben: ein Bündel nur aus
+  Gelöschtem geht sofort) und dem eigenen Test (Prüfungen zu streng oder falsch gezielt: ein Rasen hat keine Netze).
+- 16.12. 07:50 – zweiter Stand: das abgesetzte Ding geht ohne Zusammenführen an seine alten Plätze zurück; Test geschärft.
 
 ## Was neu ist
 
@@ -42,6 +44,17 @@ Block 3b „Zeichenaufrufe bündeln“, 16.12.2026 morgens. Falko, 15.12. 23:10 
   zusammengeführt. Löcher (gelöschte, gezogene Dinge) werden geschlossen, sobald nichts mehr wartet.
 - **Geteilte Dateien (markiert `// garten-buendel-plan`):** `gbau/gb_3d.js` `move` (gezogen) und `pose` (abgesetzt), je eine Zeile;
   `gg/gg_innen.js` `takt`, eine Zeile (Einrichtung aus der Ferne aus). Neue Datei `gbau/gb_buendel.js`, eine Zeile in `modules.txt`.
+
+## Gemessen (GitHub Actions, Stufe „mittel“, Idee „wellness“ wie `viz3/test/aufrufe.py`, Lauf 49735110472)
+
+| Ansicht | Geplantes im Bild: Aufrufe ohne → mit | Einrichtung | im Schattendurchgang | Programme | Geometrien | Bild: mittlere Abweichung |
+|---|---|---|---|---|---|---|
+| Vogelblick 74 m | 145 → **42** | 0 → 0 (noch nicht geladen) | 70 → **30** | 180 = 180 | 1288 → 1186 | 0,03 von 255 |
+| Plan 92 m | 145 → **42** | 14 → **0** | 70 → **30** | 182 = 182 | | 0,05 von 255 |
+
+„Geplantes“ zählt alles unter den Gruppen `gbau:*` (Dinge, ihre Bodenschatten, die Bündel), ohne Türflügel (8 Aufrufe, unverändert)
+und ohne die Einrichtung. Dreiecke der Dinge gleich (89 956), im Schattendurchgang gleich (21 366). Zusammenführen nach dem Absetzen
+eines gezogenen Dings im ersten Stand: 15 ms (CI), lokal 38 ms – seit dem zweiten Stand ohne Zusammenführen (nur seine Bereiche).
 
 ## Geänderte Tests
 

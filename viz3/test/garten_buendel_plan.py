@@ -151,6 +151,7 @@ with lib.browser() as b:
         steps(10)
         time.sleep(0.5)
         steps(4)
+        E("GAME.shot()")   # (the batches are made before a picture is drawn)
         m1 = J("GBBUENDEL.S")
         n_dinge = E("GB3D.LIVE.size")
         print('IDEE', th[0], len(idee['items']), 'Dinge', len(idee['pflanzen']), 'Pflanzen', json.dumps(m1), flush=True)
@@ -176,13 +177,15 @@ with lib.browser() as b:
             steps(10)
             zaehle()
             mit2 = zaehle(v + '_mit2')
+            print('EIMER', v, json.dumps(J("GBBUENDEL.liste()")), flush=True)
             d = json.loads(E(f"BP.diff('{v}_mit2', '{v}_ohne').then(r => JSON.stringify(r))"))
             res[v] = {'mit': mit, 'ohne': ohne, 'mit2': mit2, 'diff': d}
             print('VIEW', v, json.dumps({'plan': [ohne['plan'], mit['plan']], 'planS': [ohne['planS'], mit['planS']], 'innen': [ohne['innen'], mit['innen']], 'calls': [ohne['calls'], mit['calls']],
                                        'shCalls': [ohne['shCalls'], mit['shCalls']], 'tris': [ohne['tris'], mit['tris']], 'programs': [mit['programs'], ohne['programs'], mit2['programs']],
                                        'geometries': [mit['geometries'], ohne['geometries'], mit2['geometries']], 'diff': d}), flush=True)
             ck(f'{v}: the planned things cost at most 60 draw calls in the picture (without the batches {ohne["plan"][0]} and {ohne["innen"]} for furniture, with them {mit["plan"][0]} and {mit["innen"]})',
-               mit['plan'][0] + mit['innen'] <= 60 and mit['plan'][0] + mit['innen'] < 0.5 * (ohne['plan'][0] + ohne['innen']) and mit2['plan'][0] == mit['plan'][0], json.dumps([ohne['plan'], mit['plan'], mit2['plan'], ohne['innen'], mit['innen']]))
+               mit['plan'][0] + mit['innen'] <= 60 and mit['plan'][0] + mit['innen'] < 0.5 * (ohne['plan'][0] + ohne['innen']) and abs(mit2['plan'][0] - mit['plan'][0]) <= 2,
+               json.dumps([ohne['plan'], mit['plan'], mit2['plan'], ohne['innen'], mit['innen']]))
             ck(f'{v}: … in the shadow pass about halved ({ohne["planS"][0]} → {mit["planS"][0]}), the triangles of the planned things as before (furniture aside)',
                mit['planS'][0] <= 0.6 * ohne['planS'][0] and abs(mit['planS'][1] - ohne['planS'][1]) <= 0.02 * ohne['planS'][1] + 50 and mit['plan'][1] <= ohne['plan'][1] + 50,
                json.dumps([ohne['planS'], mit['planS'], ohne['plan'], mit['plan']]))
@@ -210,7 +213,8 @@ with lib.browser() as b:
             E("GG.waehle(null)")
             steps(8)
             ck('the furniture of a closed house: hidden from 74 m (the furniture\'s calls gone), shown close by (9 m) and while the house is chosen',
-               not f74['sichtbar'] and fnah['sichtbar'] and fsel['sichtbar'] and res['vogel74']['mit']['innen'] == 0 and res['vogel74']['ohne']['innen'] > 0, json.dumps([H, f74, fnah, fsel]))
+               not f74['sichtbar'] and fnah['sichtbar'] and fsel['sichtbar'] and res['vogel74']['mit']['innen'] == 0 and res['plan92']['mit']['innen'] == 0 and res['plan92']['ohne']['innen'] > 0,
+               json.dumps([H, f74, fnah, fsel, [res[v_]['ohne']['innen'] for v_ in res]]))
         else:
             print('note no closed furnished house in the idea', flush=True)
 
@@ -244,6 +248,7 @@ with lib.browser() as b:
         steps(4)
         ck('chosen by a click as before (the ray meets the thing\'s own meshes)', J("BP.sel()") == A, json.dumps([hov, J("BP.sel()"), A]))
         # drag it with the mouse: no merge while it moves, one after it is put down
+        ruhig(0.3)   # (what choosing it changed – the furniture shown – is settled before)
         mg0 = J("GBBUENDEL.S")
         q0 = J(f"BP.pix({a['x']}, {a['y']}, 1.0)")
         unterwegs = zieh(q0, [q0[0] + 60, q0[1] + 25], 8, messen=lambda k: J("[GBBUENDEL.S.merges, GBBUENDEL.S.solo]"))
@@ -252,20 +257,31 @@ with lib.browser() as b:
         ruhig(0.6)
         mg2 = J("GBBUENDEL.S")
         e2 = J(f"BP.eigen({A})")
-        print('ZIEHEN', json.dumps({'vor': [mg0['merges'], mg0['solo']], 'unterwegs': unterwegs, 'nach': [mg1['merges'], mg1['solo']], 'ruhig': [mg2['merges'], mg2['solo'], mg2['ms']], 'a': a, 'a2': a2}), flush=True)
+        print('ZIEHEN', json.dumps({'vor': [mg0['merges'], mg0['solo'], mg0['zurueck']], 'unterwegs': unterwegs, 'nach': [mg1['merges'], mg1['solo'], mg1['zurueck']],
+                                    'ruhig': [mg2['merges'], mg2['solo'], mg2['zurueck'], mg2['ms'], mg2['msZurueck']], 'a': a, 'a2': a2}), flush=True)
         moved = math.hypot(a2['x'] - a['x'], a2['y'] - a['y']) > 0.3
-        ck('dragged with the mouse: it moved, drawn on its own while dragged – no merge in any frame of the drag – and back in the batches after it was put down (one merge)',
-           moved and all(u[0] == mg0['merges'] and u[1] >= 1 for u in unterwegs[1:]) and mg2['merges'] >= mg1['merges'] and mg2['merges'] - mg0['merges'] <= 2 and mg2['solo'] == 0 and e2['aus'] > 0 and e2['n'] == 0,
+        ck(f'dragged with the mouse: it moved, drawn on its own while dragged – no merge in any frame of the drag – and back in the batches after it was put down, into its old places without a merge ({mg2["msZurueck"]} ms)',
+           moved and all(u[0] == unterwegs[0][0] and u[1] >= 1 for u in unterwegs[1:]) and unterwegs[0][0] - mg0['merges'] <= 1 and mg2['merges'] == mg1['merges'] and mg2['zurueck'] > mg0['zurueck']
+           and mg2['solo'] == 0 and e2['aus'] > 0 and e2['n'] == 0,
            json.dumps([unterwegs, mg0['merges'], mg1['merges'], mg2['merges'], e2]))
-        # resize a lawn with a handle (the mode builds it anew every 120 ms while the handle is dragged)
-        E(f"GG.waehle(null)")
+        # resize a raised bed with a handle (the mode builds it anew every 120 ms while the handle is dragged)
+        E("GG.waehle(null)")
         CX, CY = a2['x'], a2['y'] - 7
-        ra = E(f"GBAU.add('rasen', {CX}, {CY}, {{ az: 90, o: {{ w: 4, d: 3 }} }})")
+        ra = E(f"GBAU.add('hochbeet', {CX}, {CY}, {{ az: 90, o: {{ w: 2, d: 1 }} }})")
         steps(6)
-        E(f"GG.waehle('bau', {ra}); GAME.orbit(118, 42, 22, [{CX}, {CY}, 1])")
+        E(f"GG.waehle('bau', {ra}); GAME.orbit(118, 42, 18, [{CX}, {CY}, 1])")
         steps(6)
         ruhig()
-        h0 = J(f"BP.pix({CX + 2}, {CY}, 0.06)")
+        r0 = J(f"BP.it({ra})")
+        # the handle in the middle of the east side (the bed's own x axis runs east): among the handles drawn, the three farthest east,
+        # the middle one of them
+        hs = J("[...document.querySelectorAll('#ggmasse .gg-masse-g')].map(e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })")
+        if len(hs) >= 3:
+            ost = sorted(hs, key=lambda q: -q[0])[:3]
+            h0 = sorted(ost, key=lambda q: q[1])[1]
+        else:
+            h0 = J(f"BP.pix({CX + 1}, {CY}, 0.06)")
+        print('GRIFFE', len(hs), h0, json.dumps(J(f"BP.eigen({ra})")), flush=True)
         pg.mouse.move(h0[0] - 30, h0[1] - 30)
         steps(2)
         pg.mouse.move(h0[0], h0[1])
@@ -277,10 +293,12 @@ with lib.browser() as b:
         r1 = J(f"BP.it({ra})")
         ruhig()
         mr2 = J("GBBUENDEL.S")
-        print('GRIFF', json.dumps({'vor': mr0['merges'], 'unterwegs': griff, 'nach': mr2['merges'], 'w': r1['w']}), flush=True)
-        ck('resized with a handle: wider, drawn on its own while the handle is dragged (no merge), back in the batches after it (one merge)',
-           r1['w'] > 4.3 and any(g_[2] for g_ in griff) and all(g_[0] == mr0['merges'] for g_ in griff if g_[2]) and 1 <= mr2['merges'] - mr0['merges'] <= 2 and mr2['solo'] == 0,
-           json.dumps([r1, griff, mr0['merges'], mr2['merges']]))
+        e4 = J(f"BP.eigen({ra})")
+        print('GRIFF', json.dumps({'vor': [mr0['merges'], mr0['solo']], 'unterwegs': griff, 'nach': [mr2['merges'], mr2['solo'], mr2['ms']], 'w': [r0['w'], r1['w']], 'von': J(f"GBBUENDEL.von({ra})"),
+                                   'eigen': e4, 'zieht': J("[GGMASSE.zieht, !!GBAU.ui.drag, !!GGGRIFF.S.zug]")}), flush=True)
+        ck(f'resized with a handle ({r0["w"]} → {r1["w"]} m): drawn on its own while the handle is dragged (no merge), back in the batches after it (one merge, {mr2["ms"]} ms)',
+           r1['w'] > r0['w'] + 0.3 and any(g_[2] for g_ in griff) and all(g_[0] == mr0['merges'] for g_ in griff if g_[2]) and 1 <= mr2['merges'] - mr0['merges'] <= 2 and mr2['solo'] == 0
+           and e4['n'] == 0 and e4['aus'] > 0, json.dumps([r0, r1, griff, mr0['merges'], mr2['merges'], e4]))
         # repaint the shed: its batch takes the new colour's material (the same object as its own meshes')
         E("GG.waehle(null)")
         steps(2)

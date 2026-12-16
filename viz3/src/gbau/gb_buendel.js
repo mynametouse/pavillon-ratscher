@@ -39,6 +39,8 @@ export const GBBUENDEL = (() => {
     innenAus: 0,
     checks: 0,
     letzte: -1e9,
+    zurueck: 0, // things put back into their places without a merge (moved), and the time of the last
+    msZurueck: 0,
   };
   const RUHE = 400; // ms after its last move a dragged thing goes back into the batches (a drag given up without a drop)
   const NAH = 20; // m: the furniture of a closed house is drawn while the camera is this near (from its walls)
@@ -50,7 +52,7 @@ export const GBBUENDEL = (() => {
   const NIE = () => {};
   // per thing id: { L, fp, seit (when it last changed), drin (its meshes are in the batches), teile: [members] }
   const DING = new Map();
-  // batches by key: { key, mesh, sig, dirty (holds degenerate ranges), members: [{ me, D, v0, nv, i0, ni }] }
+  // batches by key: { key, mesh, sig, loecher (degenerate ranges in it), members: [{ me, D, geo, v0, nv, i0, ni }] }
   const EIMER = new Map();
   const OBR = new Map(); // a mesh's onBeforeRender → a small number for the batch key (the shade's light hook)
   const ATTR = new WeakMap(); // geometry → its attribute signature (or null: not batchable)
@@ -131,6 +133,52 @@ export const GBBUENDEL = (() => {
   }
   // ---------------- a batch: the members' vertices in site space ----------------
   const _n3 = new THREE.Matrix3();
+  // one member's vertices (and indices) into the batch's arrays at its range: positions and normals by its world matrix
+  function schreib(x, out, idx) {
+    const g = x.me.geometry,
+      e = x.me.matrixWorld.elements,
+      n = x.nv,
+      v = x.v0;
+    for (const k of Object.keys(out)) {
+      const src = g.attributes[k].array,
+        dst = out[k],
+        s = g.attributes[k].itemSize;
+      if (k === 'position') {
+        for (let j = 0, o = v * 3; j < n * 3; j += 3, o += 3) {
+          const px = src[j],
+            py = src[j + 1],
+            pz = src[j + 2];
+          dst[o] = e[0] * px + e[4] * py + e[8] * pz + e[12];
+          dst[o + 1] = e[1] * px + e[5] * py + e[9] * pz + e[13];
+          dst[o + 2] = e[2] * px + e[6] * py + e[10] * pz + e[14];
+        }
+      } else if (k === 'normal') {
+        const m = _n3.getNormalMatrix(x.me.matrixWorld).elements,
+          unit = Math.abs(x.me.matrixWorld.determinant() - 1) < 1e-5;
+        for (let j = 0, o = v * 3; j < n * 3; j += 3, o += 3) {
+          const nx = src[j],
+            ny = src[j + 1],
+            nz = src[j + 2];
+          let X = m[0] * nx + m[3] * ny + m[6] * nz,
+            Y = m[1] * nx + m[4] * ny + m[7] * nz,
+            Z = m[2] * nx + m[5] * ny + m[8] * nz;
+          if (!unit) {
+            const l = Math.hypot(X, Y, Z) || 1;
+            X /= l;
+            Y /= l;
+            Z /= l;
+          }
+          dst[o] = X;
+          dst[o + 1] = Y;
+          dst[o + 2] = Z;
+        }
+      } else dst.set(src.length === n * s ? src : src.subarray(0, n * s), v * s);
+    }
+    if (idx) {
+      const src = g.index.array;
+      for (let j = 0; j < x.ni; j++) idx[x.i0 + j] = src[j] + v;
+    }
+  }
   function merge(list) {
     const a0 = list[0].me.geometry,
       names = Object.keys(a0.attributes),
@@ -147,55 +195,15 @@ export const GBBUENDEL = (() => {
     let v = 0,
       i = 0;
     for (const x of list) {
-      const g = x.me.geometry,
-        e = x.me.matrixWorld.elements,
-        n = g.attributes.position.count;
+      const g = x.me.geometry;
+      x.geo = g;
       x.v0 = v;
-      x.nv = n;
-      for (const k of names) {
-        const src = g.attributes[k].array,
-          dst = out[k],
-          s = g.attributes[k].itemSize;
-        if (k === 'position') {
-          for (let j = 0, o = v * 3; j < n * 3; j += 3, o += 3) {
-            const px = src[j],
-              py = src[j + 1],
-              pz = src[j + 2];
-            dst[o] = e[0] * px + e[4] * py + e[8] * pz + e[12];
-            dst[o + 1] = e[1] * px + e[5] * py + e[9] * pz + e[13];
-            dst[o + 2] = e[2] * px + e[6] * py + e[10] * pz + e[14];
-          }
-        } else if (k === 'normal') {
-          const m = _n3.getNormalMatrix(x.me.matrixWorld).elements,
-            unit = Math.abs(x.me.matrixWorld.determinant() - 1) < 1e-5;
-          for (let j = 0, o = v * 3; j < n * 3; j += 3, o += 3) {
-            const nx = src[j],
-              ny = src[j + 1],
-              nz = src[j + 2];
-            let X = m[0] * nx + m[3] * ny + m[6] * nz,
-              Y = m[1] * nx + m[4] * ny + m[7] * nz,
-              Z = m[2] * nx + m[5] * ny + m[8] * nz;
-            if (!unit) {
-              const l = Math.hypot(X, Y, Z) || 1;
-              X /= l;
-              Y /= l;
-              Z /= l;
-            }
-            dst[o] = X;
-            dst[o + 1] = Y;
-            dst[o + 2] = Z;
-          }
-        } else dst.set(src.length === n * s ? src : src.subarray(0, n * s), v * s);
-      }
-      if (indexed) {
-        const src = g.index.array,
-          c = g.index.count;
-        x.i0 = i;
-        x.ni = c;
-        for (let j = 0; j < c; j++) idx[i + j] = src[j] + v;
-        i += c;
-      }
-      v += n;
+      x.nv = g.attributes.position.count;
+      x.i0 = i;
+      x.ni = indexed ? g.index.count : 0;
+      schreib(x, out, idx);
+      v += x.nv;
+      i += x.ni;
     }
     const geo = new THREE.BufferGeometry();
     for (const k of names) geo.setAttribute(k, new THREE.BufferAttribute(out[k], a0.attributes[k].itemSize));
@@ -230,7 +238,7 @@ export const GBBUENDEL = (() => {
       // (the material object of a key is fixed; a mesh's material swapped by another module is another key)
     }
     B.members = list;
-    B.dirty = false;
+    B.loecher = 0;
     S.gebaut++;
     return B;
   }
@@ -240,11 +248,14 @@ export const GBBUENDEL = (() => {
     EIMER.delete(B.key);
   }
   // ---------------- a thing out of the batches: drawn on its own, its ranges degenerate (no merge) ----------------
+  const BERUEHRT = new Set(); // batches that got holes at this render
   function raus(D) {
     if (!D.drin) return;
+    D.alt = D.teile; // its places in the batches: a thing that only moved goes back into them (zurueck)
     for (const x of D.teile) {
       const B = x.B;
       if (B && EIMER.get(B.key) === B) {
+        BERUEHRT.add(B);
         const geo = B.mesh.geometry;
         if (geo.index) {
           const ix = geo.index;
@@ -257,7 +268,7 @@ export const GBBUENDEL = (() => {
           p.addUpdateRange(x.v0 * 3, x.nv * 3);
           p.needsUpdate = true;
         }
-        B.dirty = true;
+        B.loecher++;
       }
       if (x.me.boundingSphere === AUS) delete x.me.boundingSphere;
     }
@@ -284,7 +295,7 @@ export const GBBUENDEL = (() => {
         }
         const k = keyOf(c, sig);
         if (!by.has(k)) by.set(k, []);
-        by.get(k).push({ me: c, D });
+        by.get(k).push({ me: c, D, id });
         n++;
       }
     }
@@ -292,11 +303,11 @@ export const GBBUENDEL = (() => {
     for (const [k, list] of by) {
       const sig = list.map(x => x.me.id + ':' + x.D.fp).join(',');
       const B = EIMER.get(k);
-      if (B && B.sig === sig && !B.dirty) {
+      if (B && B.sig === sig && !B.loecher) {
         // the same members: the ranges stay, the members are this round's objects
         for (let j = 0; j < list.length; j++) {
           const o = B.members[j];
-          Object.assign(list[j], { v0: o.v0, nv: o.nv, i0: o.i0, ni: o.ni });
+          Object.assign(list[j], { geo: o.geo, v0: o.v0, nv: o.nv, i0: o.i0, ni: o.ni });
         }
         B.members = list;
         continue;
@@ -312,6 +323,7 @@ export const GBBUENDEL = (() => {
       D.neu = false;
       D.drin = true;
       D.teile = [];
+      D.alt = null;
     }
     let tris = 0;
     for (const B of EIMER.values()) {
@@ -334,17 +346,68 @@ export const GBBUENDEL = (() => {
       S.msSumme = +(S.msSumme + S.ms).toFixed(1);
     }
   }
+  // ---------------- a thing back into its old places (moved, turned, laid anew): no merge ----------------
+  // Only when it draws exactly the meshes it had there – the same geometries, vertex counts and batches (material, shadow, order) – and
+  // those batches were not merged since. Its vertices are written anew with its world matrices: a part upload of its ranges.
+  const _sph = new THREE.Sphere();
+  function zurueck(D, id) {
+    const alt = D.alt,
+      g = D.L.group;
+    if (!alt || !alt.length || !(g.visible && g.parent === scene)) return false;
+    let n = 0;
+    for (const c of g.children) {
+      if (!kandidat(c, id) || !c.visible) continue;
+      const sig = attrSig(c.geometry);
+      if (!sig || !c.geometry.attributes.position.count) continue;
+      const x = alt.find(q => q.me === c);
+      if (!x || x.geo !== c.geometry || c.geometry.attributes.position.count !== x.nv) return false;
+      if ((c.geometry.index ? c.geometry.index.count : 0) !== x.ni) return false;
+      const B = EIMER.get(keyOf(c, sig));
+      if (!B || B !== x.B || !B.members.includes(x)) return false;
+      n++;
+    }
+    if (n !== alt.length) return false;
+    const t0 = performance.now();
+    for (const x of alt) {
+      const geo = x.B.mesh.geometry,
+        out = {};
+      for (const k of Object.keys(geo.attributes)) out[k] = geo.attributes[k].array;
+      schreib(x, out, geo.index ? geo.index.array : null);
+      for (const k of Object.keys(geo.attributes)) {
+        const a = geo.attributes[k];
+        a.addUpdateRange(x.v0 * a.itemSize, x.nv * a.itemSize);
+        a.needsUpdate = true;
+      }
+      if (geo.index) {
+        geo.index.addUpdateRange(x.i0, x.ni);
+        geo.index.needsUpdate = true;
+      }
+      // the batch's sphere takes the thing's new place in
+      const bs = x.me.geometry.boundingSphere || (x.me.geometry.computeBoundingSphere(), x.me.geometry.boundingSphere);
+      if (geo.boundingSphere) geo.boundingSphere.union(_sph.copy(bs).applyMatrix4(x.me.matrixWorld));
+      x.B.loecher = Math.max(0, x.B.loecher - 1);
+      x.me.boundingSphere = AUS;
+    }
+    for (const B of new Set(alt.map(x => x.B))) B.sig = B.members.map(x => x.me.id + ':' + x.D.fp).join(',');
+    D.teile = alt;
+    D.alt = null;
+    D.drin = true;
+    S.zurueck++;
+    S.msZurueck = +(performance.now() - t0).toFixed(2);
+    return true;
+  }
   // ---------------- before every render: what changed ----------------
   // A thing that changed goes back into the batches at this render – merged at most every TAKT ms (a run of changes, the year
-  // slider: drawn on its own in between). Not while it is dragged (GB3D.move, marked line: until RUHE ms after its last move or its
-  // drop – gb_3d.js pose) or while a handle is dragged (gg/gg_masse.js: the thing is built anew every 120 ms): drawn on its own.
+  // slider: drawn on its own in between). Not while it is dragged (GB3D.move, marked line: while the drag is on – GBAU.ui.drag,
+  // GGGRIFF.S.zug – and RUHE ms after its last move, or till its drop: gb_3d.js pose) or while a handle is dragged (gg/gg_masse.js:
+  // the thing is built anew every 120 ms): drawn on its own.
   const TAKT = 100;
   const ZIEHT = new Map(); // id → when it was last moved by hand
   let timer = 0;
-  function haelt(id, D, now, griff) {
+  function haelt(id, D, now, griff, zug) {
     const t = ZIEHT.get(id);
     if (t != null) {
-      if (now - t < RUHE) return true;
+      if (zug || now - t < RUHE) return true;
       ZIEHT.delete(id);
     }
     return griff && !D.neu;
@@ -355,7 +418,9 @@ export const GBBUENDEL = (() => {
     if (!ROOT.parent) scene.add(ROOT);
     const now = performance.now(),
       LIVE = GB3D.LIVE,
-      griff = !!(window.GGMASSE && window.GGMASSE.zieht);
+      griff = !!(window.GGMASSE && window.GGMASSE.zieht),
+      // a drag of the Vogelblick's hand or of the plan is still on (the pointer held still a while: no merge either)
+      zug = !!((window.GBAU && GBAU.ui && GBAU.ui.drag) || (window.GGGRIFF && GGGRIFF.S && GGGRIFF.S.zug));
     for (const [id, L] of LIVE) {
       let D = DING.get(id);
       if (!D || D.L !== L) {
@@ -377,21 +442,25 @@ export const GBBUENDEL = (() => {
         raus(D); // (its ranges degenerate; they go when the batches are merged anew)
         DING.delete(id);
       }
+    // a batch of nothing but things that went or were built anew goes at once (its geometry given back: no batch kept for nothing)
+    for (const B of BERUEHRT) if (EIMER.get(B.key) === B && B.members.every(x => DING.get(x.id) !== x.D)) wegEimer(B);
+    BERUEHRT.clear();
     const darf = !(now - S.letzte < TAKT);
     let brauche = false,
       warten = 0,
       ziehen = false;
     for (const [id, D] of DING) {
       if (D.drin) continue;
-      D.halt = haelt(id, D, now, griff);
+      D.halt = haelt(id, D, now, griff, zug);
       if (D.halt) {
         warten++;
         if (ZIEHT.has(id)) ziehen = true;
-      } else if (D.neu || darf) brauche = true;
+      } else if (D.alt && zurueck(D, id)) continue;
+      else if (D.neu || darf) brauche = true;
       else warten++;
     }
     // the holes of things that went or changed: closed when nothing waits
-    if (!brauche && darf && !warten) for (const B of EIMER.values()) if (B.dirty) brauche = true;
+    if (!brauche && darf && !warten) for (const B of EIMER.values()) if (B.loecher) brauche = true;
     if (brauche) neu(now, darf);
     let solo = 0,
       drin = 0;
