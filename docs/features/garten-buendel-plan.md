@@ -16,6 +16,8 @@ Block 3b „Zeichenaufrufe bündeln“, 16.12.2026 morgens. Falko, 15.12. 23:10 
   Eigener Test 21/22: die neue Prüfung „Nachher“ verglich mit einem älteren Bild, in dem die Glut der Sauna noch brannte (die geht mit
   der Zeit aus – ein Netz weniger); seit 08:31 mit dem Bild unmittelbar vor „Vorher“. Dazu `:schnell` und die Kosten des Blicks vor
   jedem Bild.
+- 16.12. 08:31 – vierter Stand (a63c7e22b), **grün, Lauf 49744517208** (08:49): `garten_buendel_plan:mittel` 23/23,
+  `garten_buendel_plan:schnell` 23/23 und alle elf Nachbarn. Das ist der Stand zum Zusammenführen; danach nur noch dieses Dokument.
 
 ## Was neu ist
 
@@ -54,29 +56,37 @@ Block 3b „Zeichenaufrufe bündeln“, 16.12.2026 morgens. Falko, 15.12. 23:10 
 - **Geteilte Dateien (markiert `// garten-buendel-plan`):** `gbau/gb_3d.js` `move` (gezogen) und `pose` (abgesetzt), je eine Zeile;
   `gg/gg_innen.js` `takt`, eine Zeile (Einrichtung aus der Ferne aus). Neue Datei `gbau/gb_buendel.js`, eine Zeile in `modules.txt`.
 
-## Gemessen (GitHub Actions, Stufe „mittel“, Idee „wellness“ wie `viz3/test/aufrufe.py`: 32 Dinge, Lauf 49738310502)
+## Gemessen (GitHub Actions, Idee „wellness“ wie `viz3/test/aufrufe.py`: 32 Dinge, Lauf 49744517208)
 
-| Ansicht | Geplantes im Bild: Aufrufe ohne → mit | Einrichtung | im Schattendurchgang | Programme | Geometrien | Bild: mittlere Abweichung |
+| Ansicht, Stufe | Geplantes im Bild: Aufrufe ohne → mit | Einrichtung | im Schattendurchgang | Programme | Geometrien | Bild: mittlere Abweichung |
 |---|---|---|---|---|---|---|
-| Vogelblick 74 m | 145 → **42** | 0 → 0 (noch nicht geladen) | 70 → **30** | 180 = 180 | 1274 → 1172 | 0,028 von 255 |
-| Plan 92 m | 145 → **42** | 14 → **0** | 70 → **30** | 182 = 182 | – (¹) | 0,045 von 255 |
+| Vogelblick 74 m, „mittel“ | 145 → **42** | 0 → 0 (noch nicht geladen) | 70 → **30** | 180 = 180 | 1287 → 1185 | 0,030 von 255 |
+| Plan 92 m, „mittel“ | 145 → **42** | 14 → **0** | 70 → **30** | 182 = 182 | – (¹) | 0,053 von 255 |
+| Vogelblick 74 m, „schnell“ | 145 → **42** | 0 → 0 | 70 → **30** | 173 = 173 | 1287 → 1185 | 0,025 von 255 |
+| Plan 92 m, „schnell“ | 145 → **42** | 6 → **0** | 70 → **30** | 175 = 175 | – (¹) | 0,045 von 255 |
 
 „Geplantes“ zählt alles unter den Gruppen `gbau:*` (Dinge, ihre Bodenschatten, die Bündel), ohne Türflügel (8 Aufrufe, unverändert)
 und ohne die Einrichtung. Dreiecke der Dinge gleich (89 956 im Bild, 21 366 im Schattendurchgang). Deutlich abweichende Pixel (Summe
-der Farbabstände > 120): 9 im Vogelblick, 27 im Plan – angesehen (vergrößert): eine Figur, die über den Rasen geht, ein Tier und ein
-Punkt am Feldrand bewegen sich zwischen den beiden Bildern (die Welt läuft weiter); an den geplanten Dingen weicht nichts ab, auch nicht
-an der Sauna, deren Einrichtung im Plan fehlt. Bilder: `out/garten_buendel_plan/mittel/{vogel74,plan92}_{mit,ohne,mit2}.jpg` (Artefakt
-`out-garten_buendel_plan-mittel`). (¹) Geometrien: gezählt wird, was je hochgeladen wurde; im Plan war schon „ohne“ gezeichnet – die
-Zahl sagt dort nichts. Im Vogelblick zuerst „mit“: die eigenen Geometrien der Dinge erreichen die Grafik nie (1172 statt 1274).
+der Farbabstände > 120): eine Handvoll bis ein paar Dutzend je Bild – angesehen (vergrößert, Lauf 49738310502): eine Figur, die über
+den Rasen geht, ein Tier und ein Punkt am Feldrand bewegen sich zwischen den beiden Bildern (die Welt läuft weiter); an den geplanten
+Dingen weicht nichts ab, auch nicht an der Sauna, deren Einrichtung im Plan fehlt. Bilder:
+`out/garten_buendel_plan/<stufe>/{vogel74,plan92}_{mit,ohne,mit2}.jpg`, `vogel74_{vorher0,nachher}.jpg` (Artefakte
+`out-garten_buendel_plan-mittel`, `…-schnell`). (¹) Geometrien: gezählt wird, was je hochgeladen wurde; im Plan war vorher schon
+„ohne“ gezeichnet – die Zahl sagt dort nichts. Im Vogelblick zuerst „mit“: die eigenen Geometrien der Dinge erreichen die Grafik nie.
 
-Zeit: das erste Zusammenführen der ganzen Idee (41 Bündel aus 144 Netzen) **145 ms** bei GitHub – kalt, einmal je Sitzung, wenn
-das erste Geplante erscheint (lokal 96 ms für 25 Dinge); dieselbe Idee warm noch einmal ganz: **26 ms**. Ein gezogenes Ding zurück an
-seine Plätze **4,5 ms** (kein Zusammenführen); das Hochbeet nach dem Griff **3,3 ms**. Während des Ziehens und des Griffs: kein
-Zusammenführen (gezählt, je Bild). „Vorher“/„Nachher“: kein Zusammenführen, 30 Dinge zurück an ihre Plätze.
+Zeit (GitHub, Browser ohne Grafikkarte):
+- das erste Zusammenführen der ganzen Idee (41 Bündel aus 144 Netzen): **54–145 ms** je nach Lauf (kalt, einmal je Sitzung, wenn das
+  erste Geplante erscheint; lokal 96 ms für 25 Dinge); dieselbe Idee warm noch einmal ganz: **26 ms**;
+- ein gezogenes Ding nach dem Absetzen zurück an seine Plätze: **6–7 ms**, kein Zusammenführen; während des Ziehens: kein
+  Zusammenführen (gezählt, in jedem der acht Schritte);
+- das Hochbeet nach dem Griff: einmal zusammengeführt, **6–10 ms**; während der Griff gezogen wird (es wird alle 120 ms neu gebaut):
+  keins;
+- „Vorher“/„Nachher“: kein Zusammenführen, 30 Dinge zurück an ihre Plätze, dasselbe Bild (0,024);
+- der Blick vor jedem Bild (Fingerabdrücke der 32 Dinge, ohne Zusammenführen): **0,2–0,3 ms**, höchstens 3,4 ms in 64 Bildern.
 
 ## Geänderte Tests
 
-- keine (Stand 07:25).
+- keine.
 
 ## Noch offen
 
