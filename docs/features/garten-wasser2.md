@@ -10,6 +10,7 @@ es gibt keine Quelle, keine Stufe, keinen Steg.
 |---|---|---|
 | 16.12., 0:30 | **Quellstein** mit Pumpe, Schlauch und Becken in der Liste; der Tipp des Bachlaufs sagt, wenn einer fehlt | Actions-Lauf 49671099968: `garten_wasser2` 17/17, `smoke`, `gartenbau`, `garten_rahmen`, `garten_bilder` grün |
 | 16.12., 4:52 | **Staustufe**, **Mündung in den Teich**, **Holzsteg**, **Trittsteine**, Höhen aller Gewässer aus einer Rechnung; mit `src` (V21g–V21j: garten-klar, garten-griff3 …) zusammengeführt | hier im Browser (Stufe „mittel“) 34/35 – die letzte Zählung der Programme fiel, weil das Bild am Graben Teile der Welt zeigt, die vorher nicht gezeichnet waren (keins unserer Dinge); geprüft wird jetzt vor dem Bild am Graben und am Ende je Ding. Actions-Lauf 49713660703 (04d1c1433) |
+| 16.12., 5:27 | dieselben, Browser-Test mit der Zählung der Programme vor dem Bild am Graben | **Actions-Lauf 49716636325 (14073ba91) grün:** `garten_wasser2` 36/36, `smoke`, `garten_wasser`, `garten_teich`, `garten_korn`, `gartenbau`, `garten_bilder`, `garten_rahmen` |
 
 ## Was neu ist
 
