@@ -71,6 +71,14 @@ HELP = """window.W2 = {
     const ux = (c[0] - b[0]) / 4, uy = (c[1] - b[1]) / 4;
     const a = [[b[0] - uy * 5, b[1] + ux * 5], [b[0] + uy * 5, b[1] - ux * 5]].find(p => Math.abs(KERN.ground(p[0], p[1])) < 0.02);
     return a ? { a: a.map(v => +v.toFixed(2)), b: [+b[0].toFixed(2), +b[1].toFixed(2)], c: [+c[0].toFixed(2), +c[1].toFixed(2)], zb: +b[2].toFixed(2) } : null; },
+  // for the log: every program first used from now on – its material, drawn for a shadow (no scene) or not, for one of our things or not
+  wache() { if (window.W2W) return 0; const R = GAME.R, o = R.renderBufferDirect, W = (window.W2W = { known: new Set(R.info.programs.map(p => p.id)), neu: [] });
+    R.renderBufferDirect = function (c, sc, g, m, obj) { const r = o.apply(this, arguments);
+      try { const P = R.properties.get(m), id = P && P.currentProgram ? P.currentProgram.id : null;
+        if (id != null && !W.known.has(id)) { W.known.add(id); let q = obj, unser = false; const ch = []; while (q) { if (q.userData && q.userData.gbau != null) unser = true; if (ch.length < 5) ch.push(q.name || q.type); q = q.parent; }
+          W.neu.push({ id, mat: m.type, schatten: !sc, unser, at: m.alphaTest || 0, inst: !!(obj && obj.isInstancedMesh), wo: ch.join(' < ') }); } } catch (e) {}
+      return r; };
+    return 0; },
   steh(x, y, yaw, pitch) { const P = GAME.P; if (P.mode !== 'walk') GBAU.view('walk'); P.x = x; P.y = y; P.feet = KERN.ground(x, y) || 0; P.yaw = yaw; P.body = yaw; P.pitch = pitch; P.vz = 0; GAME.setView3 && GAME.setView3(false); },
 }"""
 
@@ -135,6 +143,7 @@ with lib.browser() as b:
         blick(215, 34, 12, -5, -7.5)
         p0 = E("GAME.R.info.programs.length")
         ids0 = J("GAME.R.info.programs.map(p => p.id)")
+        E("W2.wache()")
         lauf = J(f"W2.stecke('wasserlauf', {pts(P)}, {{}})")
         steps(6)
         E("GG.waehle(null)")
@@ -360,7 +369,7 @@ with lib.browser() as b:
         ck('a bend of 90°: the bank stones of each piece that lie in the other’s water are under it (none stands out) – and at the brook’s mouth the pond’s stones do not lie across it',
            len(eck) == 2 and V[0]['drin'] + V[1]['drin'] > 60 and V[2]['drin'] + V[3]['drin'] > 60 and all(v['ueber'] == 0 for v in V), json.dumps(V))
         p2 = E("GAME.R.info.programs.length")
-        ck('still no new shader program after all of them', p2 == p0, json.dumps([p0, p2]))
+        ck('still no new shader program after all of them', p2 == p0, json.dumps([p0, p2, J("window.W2W ? W2W.neu : []")]))
         # ---- never below the pond: a brook staked from the bottom of the garden's ditch up to a pond on the lawn
         # (the picture there shows parts of the world not drawn before – their programs are new; ours must not be)
         G = J("W2.graben()")
