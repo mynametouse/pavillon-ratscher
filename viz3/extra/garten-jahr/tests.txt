@@ -2,11 +2,17 @@
 # follow the game's date as the garden's do since V21a, lawn and meadow leave their summer green in winter (garden/*_jahr*.js).
 # The topic's own test and the neighbours it could break: the garden's leaves (V21a, V21c), the season switch, the garden mode's
 # speed, the vegetation, the frame's cost.
+# the ground by season (world/roads.js, garden/env.js: jahrGras; garden/boden_jahr.js) and what a shared ground shader can break
 garten_jahr
-# the ground by season: the lines proposed to the lead (docs/features/garten-jahr/boden.diff), tried in the test page
 garten_jahr_boden
 garten_laub
 garten_sonne
 garten_flott
+garten_tempo
+gartenbau
 bewuchs
 leistung
+softgl
+memphone
+fotorealismus
+fotoref

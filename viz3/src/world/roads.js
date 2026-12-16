@@ -36,6 +36,7 @@ export const ROADS = (() => {
     tRoad: { value: null },
     bRoad: { value: new THREE.Vector4(0, 0, 1, 1) },
     uRoad: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uJahr: { value: new THREE.Vector4(1, 1, 1, 0) }, // garten-jahr: the season of lawn and meadow (garden/boden_jahr.js sets it once a game day)
   }; // uRoad: x road map present, y wetness (0 dry – 1 soaked), z the distance where the roads end (0: fading 600–1400 m)
   // the same for the tiles of the wider world (welt/welt.js): a map of a window around the vehicle (strassen/strassen_karte.js)
   const W1 = new THREE.DataTexture(new Uint8Array(4), 1, 1);
@@ -60,7 +61,7 @@ export const ROADS = (() => {
   S.U = U;
   const { EMIN, ERNG, LRNG } = STRSTIL; // encoding: edge distance −4 … +8 m, lateral offset ±8 m (strassen/strassen_stil.js)
   // ---- the ground shader part: roadShade( p (site metres), ground colour, distance from the camera ) → colour ----
-  S.GLSL = `uniform sampler2D tRoad; uniform highp sampler2DArray tDet; uniform vec4 bRoad, uRoad, uDTile;
+  S.GLSL = `uniform sampler2D tRoad; uniform highp sampler2DArray tDet; uniform vec4 bRoad, uRoad, uDTile, uJahr;
     float gRdGloss = 0.0, gRdPud = 0.0, gRdCov = 0.0;   // set by roadShade: the pixel is wet hard road / standing water / a road or its edge
     float gRdE = -99.0, gRdFoot = 0.0;   // feat/suhl (W8): the edge distance here (−99: no road within 4 m) and where the road's own surface ends
     float rdH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
@@ -94,6 +95,12 @@ export const ROADS = (() => {
     // bare fields, stubble and gravel come out of the photos too bright and cold (like frost): brightness above 0.22 compressed, warmed
     vec3 landHi( vec3 c ) { float l = dot( c, vec3( 0.3, 0.59, 0.11 ) ), hi = smoothstep( 0.18, 0.42, l );
       return c * ( l > 0.22 ? ( 0.22 + ( l - 0.22 ) * 0.45 ) / l : 1.0 ) * mix( vec3( 1.0 ), vec3( 1.08, 1.0, 0.82 ), hi ); }
+    // garten-jahr: the season of lawn and meadow. uJahr.rgb the colour of winter grass at brightness 1, uJahr.a how far the ground has left
+    // its summer green (0: nothing changes … 1: winter; in between it comes and goes in patches). Only where the ground is green – grey
+    // paths, brown soil and the dark of the conifers stay –, at the ground's own brightness.
+    vec3 jahrGras( vec2 p, vec3 c ) { if ( uJahr.a < 0.003 ) return c;
+      float g = clamp( ( c.g - max( c.r, c.b ) ) * 14.0, 0.0, 1.0 ), w = uJahr.a > 0.99 ? 1.0 : smoothstep( 0.0, 0.5, uJahr.a * 1.5 - rdN( p * 0.21 ) );
+      return mix( c, dot( c, vec3( 0.3, 0.59, 0.11 ) ) * uJahr.rgb, 0.8 * w * g ); }
     vec3 bwFar( vec2 p, vec3 c, float dist );   // feat/bewuchs: flowering meadows far away (bewuchs/bw_ferne.js; S.shader appends it)
     vec3 landDetail( vec2 p, vec3 c, float dist ) { vec2 dx = dFdx( p ), dy = dFdy( p );
       // the aerial photos are cool and hazy (April, from the plane): the blue veil lifted from the darker ground, a little more colour
@@ -106,7 +113,7 @@ export const ROADS = (() => {
       float n = ( rdN( p * 0.85 ) - 0.5 ) * 0.18 * ( 1.0 - smoothstep( 300.0, 700.0, dist ) );
       if ( k > 0.0 ) { vec3 d = gr < 0.02 ? rdTex( ${LY('forestfloor')}, p, uDTile.y, dx, dy ) : gr > 0.98 ? rdTex( ${LY('lawn')}, p, uDTile.x, dx, dy ) : mix( rdTex( ${LY('forestfloor')}, p, uDTile.y, dx, dy ), rdTex( ${LY('lawn')}, p, uDTile.x, dx, dy ), gr );
         c *= mix( vec3( 1.0 ), clamp( d, 0.2, 2.5 ), 0.8 * k ); }
-      return bwFar( p, c * ( 1.0 + n ), dist ); }   // feat/bewuchs
+      return bwFar( p, jahrGras( p, c * ( 1.0 + n ) ), dist ); }   // feat/bewuchs; garten-jahr: the grass in its season
     // dark joints of a pattern of cells (q in cells, jw the joint's half width in cells, fw the pixel's footprint in cells)
     float rdJoint( vec2 q, float jw, float fw ) { vec2 f = fract( q ); float d = min( min( f.x, 1.0 - f.x ), min( f.y, 1.0 - f.y ) );
       return ( 1.0 - smoothstep( jw, jw + max( fw, 0.02 ), d ) ) * ( 1.0 - smoothstep( 0.25, 0.7, fw ) ); }
@@ -215,7 +222,7 @@ export const ROADS = (() => {
     vec3 roadShade( vec2 p, vec3 c, float dist ) { return roadShade( p, c, dist, 0.0 ); }`;
   // without textures (GPU below what the shader needs, core/detail.js GLCHECK.lite): the same functions, plain
   S.STUB =
-    'float gRdGloss = 0.0, gRdPud = 0.0, gRdCov = 0.0, gRdE = -99.0, gRdFoot = 0.0; float rdH( vec2 p ) { return 0.5; } float rdN( vec2 p ) { return 0.5; } vec3 roadShade( vec2 p, vec3 c, float d ) { return c; } vec3 roadShade( vec2 p, vec3 c, float d, float m ) { return c; } vec3 landDetail( vec2 p, vec3 c, float d ) { return c; } vec3 landHi( vec3 c ) { return c; }';
+    'float gRdGloss = 0.0, gRdPud = 0.0, gRdCov = 0.0, gRdE = -99.0, gRdFoot = 0.0; float rdH( vec2 p ) { return 0.5; } float rdN( vec2 p ) { return 0.5; } vec3 roadShade( vec2 p, vec3 c, float d ) { return c; } vec3 roadShade( vec2 p, vec3 c, float d, float m ) { return c; } vec3 landDetail( vec2 p, vec3 c, float d ) { return c; } vec3 landHi( vec3 c ) { return c; } vec3 jahrGras( vec2 p, vec3 c ) { return c; }'; // garten-jahr: jahrGras
   S.shader = sh => {
     if (window.GLCHECK && GLCHECK.lite) return S.STUB;
     Object.assign(sh.uniforms, U);
