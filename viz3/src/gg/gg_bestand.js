@@ -66,6 +66,7 @@ export const GGBEST = (() => {
     aus: false,
     zieht: null,
     ersetzen: null,
+    arten: false, // garten-bestand2: „Baum ergänzen …“ open in a tree's properties – the kinds to set
     n: 0,
     get an() {
       return this.aus ? null : wahlKey();
@@ -888,6 +889,16 @@ export const GGBEST = (() => {
       h += kn('data-gbest="zur"', 'undo', 'Zurück zum Grundstand', 'Platz und Größe wie im Luftbild');
     h += '</div>';
     if (!b.neu && !b.weg) h += fehltFrage('den Baum');
+    // garten-bestand2: a tree the model lacks – set from here (one button; the kinds behind it), in the plan or the Vogelblick
+    const a = GGr.armiert && GGr.armiert.art === 'heutebaum' ? GGr.armiert.id : null;
+    h += `<p class="gg-fein">Fehlt im Modell ein Baum? <button type="button" class="gg-btn sm${S.arten ? ' on' : ''}" data-gbest="arten" aria-pressed="${S.arten ? 'true' : 'false'}" title="Art wählen, dann im Plan oder im Vogelblick dorthin klicken, wo er in echt steht">Baum ergänzen …</button></p>`;
+    if (S.arten)
+      h += `<div class="gb-chips gg-best-arten">${Object.entries(GBBESTREIN.ARTEN)
+        .map(
+          ([id, A]) =>
+            `<button type="button" data-gbest-art="${id}" aria-pressed="${a === id ? 'true' : 'false'}" title="${esc(A.name)} – etwa ${de(A.h, 0)} m hoch">${esc(A.name)}</button>`
+        )
+        .join('')}</div>`;
     // what was put right is this device's until the plan is published
     if (stand() !== draussen)
       h += `<p class="gg-fein">Für andere Geräte: den Planstand veröffentlichen. <button type="button" class="gg-btn sm" data-gbest="teilen" title="Öffnet „Teilen“: Planstand für alle veröffentlichen">Teilen …</button></p>`;
@@ -918,6 +929,20 @@ export const GGBEST = (() => {
   }
   function baumKlick(t, s) {
     if (!s) return;
+    // garten-bestand2: the kinds of a tree to add – armed, the next click in the plan or the Vogelblick sets it
+    const art = t.closest('[data-gbest-art]');
+    if (art && GGr) {
+      const id = art.dataset.gbestArt,
+        an = GGr.armiert && GGr.armiert.art === 'heutebaum' && GGr.armiert.id === id;
+      GGr.arm(an ? null : 'heutebaum', an ? undefined : id);
+      return void GGr.neu();
+    }
+    const tb = t.closest('[data-gbest="arten"]');
+    if (tb && GGr) {
+      S.arten = !S.arten;
+      if (!S.arten && GGr.armiert && GGr.armiert.art === 'heutebaum') GGr.arm(null);
+      return void GGr.neu();
+    }
     if (t.closest('[data-gbest]')) return void aktion('b:' + s.id, t);
     const b = t.closest('[data-gbaum]');
     if (!b) return;
@@ -1025,6 +1050,7 @@ export const GGBEST = (() => {
     }
     const idx = ergaenze(art, x, y);
     if (idx < 0) return false;
+    S.arten = false;
     GGr.arm(null);
     toast(
       GBBESTREIN.ARTEN[art].name +

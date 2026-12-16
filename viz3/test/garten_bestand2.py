@@ -387,10 +387,14 @@ with lib.browser() as b:
            and ['Wassertank', 'steht nicht (mehr)', 'Richtiggestellt', 'richtig'] in r0[7:] and len(F) >= 3,
            json.dumps([r0, len(F), f1, f2, f3], ensure_ascii=False))
         planAuf(f1[0], f1[1])
-        E("GG.arm('heutebaum', 'alder')")
-        steps(2)
+        # a tree of today chosen: „Fehlt im Modell ein Baum? Baum ergänzen …“ shows the kinds; „Erle“ is armed
+        E(f"GG.waehle('baum', {i})")
+        steps(3)
         raf(2)
-        a0 = J("({ arm: GG.armiert, hin: document.querySelector('#gghin').textContent, an: [GG.armiert && GG.armiert.id === 'alder' ? 'Erle' : ''], n: SITE.trees.length })")
+        druck('#ggeig [data-gbest="arten"]')
+        arten = J("[...document.querySelectorAll('#ggeig [data-gbest-art]')].map(b => b.textContent)")
+        druck('#ggeig [data-gbest-art="alder"]')
+        a0 = J("({ arm: GG.armiert, hin: document.querySelector('#gghin').textContent, an: [...document.querySelectorAll('#ggeig [data-gbest-art][aria-pressed=true]')].map(b => b.textContent), n: SITE.trees.length, arten: " + json.dumps(arten) + " })")
         lib.page_shot(pg, OUT, 'd_baum_setzen')
         prog0 = E("RI.prog()")
         q1 = J(f"RI.scr({f1[0]}, {f1[1]}, 0)")
@@ -399,8 +403,9 @@ with lib.browser() as b:
         raf(2)
         n1 = N0
         a1 = J(f"({{ b: RI.baum({n1}), i: RI.inst({n1}), c: RI.col({n1}), s: RI.site({n1}), m: RI.neu({n1}), sel: GG.sel, arm: GG.armiert, n: SITE.trees.length, best: GBAU.state.best, lager: RI.lager(), garten: GGBEST.baeume().some(q => q.idx === {n1}), e: RI.eig(), prog: RI.prog() }})")
-        ck('„Erle“ chosen in the shelf is armed, the line under the bar says where to click',
-           a0['arm'] == {'art': 'heutebaum', 'id': 'alder'} and 'wo der Baum in echt steht' in a0['hin'] and a0['an'] == ['Erle'], json.dumps(a0, ensure_ascii=False))
+        ck('„Baum ergänzen …“ in a tree’s properties shows the seven kinds; „Erle“ clicked is armed, the line under the bar says where to click',
+           a0['arten'] == ['Apfelbaum', 'Kirschbaum', 'Erle', 'Weide', 'Birke', 'Fichte', 'Laubbaum'] and a0['arm'] == {'art': 'heutebaum', 'id': 'alder'} and 'wo der Baum in echt steht' in a0['hin'] and a0['an'] == ['Erle'],
+           json.dumps(a0, ensure_ascii=False))
         ck('a click in the plan sets the alder: the site’s next tree, where the pointer was, as large as an alder is – drawn by meshes of the garden’s tree group that cast shadows (three levels of bark and crown, one of each showing), with a trunk that stops the walker, in the advisers’ site, a tree of the garden; kept in the plan of the site, the draft untouched; nothing is armed any more and the new tree is chosen',
            a1['b'] and a1['b']['neu'] and a1['b']['name'] == 'Erle' and nah(a1['b']['x'], f1[0], 0.35) and nah(a1['b']['y'], f1[1], 0.35) and a1['b']['h'] == 14 and a1['n'] == a0['n'] + 1 == N0 + 1
            and a1['i']['n'] == 1 and nah(a1['i']['x'], a1['b']['x'], 0.011) and a1['i']['drin'] and a1['m']['n'] == 6 and a1['m']['inGruppe'] and a1['m']['sichtbar'] == 2 and a1['m']['schatten'] and a1['m']['laub'] == 3 and a1['m']['zwilling']

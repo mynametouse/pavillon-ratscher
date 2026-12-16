@@ -11,7 +11,8 @@ eines Baums, ein Baum, der im Modell fehlt, und die Größe der alten Garage und
 eines Baums (Technik und Setzen im Plan und im Vogelblick). Nach dem Zusammenführen mit `kern/garten-b` (garten-klar) hat
 „Richtigstellen“ **kein eigenes Regal** mehr: die Reihe der Regal-Knöpfe ist voll – ein elfter Knopf bräche eine vierte Reihe um und
 schöbe die erste Karte unter klars Grenze (218 + 28 > 245 px). Die Arten zum Setzen und die Liste sind zwei Gruppen für das Regal
-„Bestand“ (`GGBEST.regal()`), eingehängt vom Lead (Diff 1 unten). Bis dahin setzt man einen Baum nur über `GG.arm('heutebaum', art)`.
+„Bestand“ (`GGBEST.regal()`), eingehängt vom Lead (Diff 1 unten). Gesetzt wird ein fehlender Baum außerdem aus den Eigenschaften
+jedes Baums von heute („Baum ergänzen …“, zweites Inkrement).
 Punkt 4 (Größe von Gebäuden) ist untersucht, nicht gebaut.
 
 ## Was neu ist
@@ -31,9 +32,10 @@ Punkt 4 (Größe von Gebäuden) ist untersucht, nicht gebaut.
   Gestalt des Baums: zwischen drei Vierteln und einem Drittel mehr, als zu seiner Höhe gehört – dort halten − und + an (ein
   gestauchter oder breitgezogener Baum sähe nicht mehr wie ein Baum aus). Klicks kurz hintereinander sind ein Schritt von
   „Rückgängig“. **Zurück zum Grundstand** stellt Platz und Größe wie im Luftbild.
-- **„Hier steht ein Baum“** – im Regal „Bestand“ (sobald der Lead Diff 1 eingehängt hat) die Gruppe **Hier steht ein Baum**:
-  Apfelbaum, Kirschbaum, Erle, Weide, Birke, Fichte, Laubbaum. Art wählen, dann im Plan oder im Vogelblick dorthin klicken, wo der
-  Baum in echt steht (die Zeile unter der Leiste sagt es; Esc bricht ab). Der Baum ist Bestand wie die anderen: er wirft Schatten, zählt für Berater, Sonnenkarte
+- **„Hier steht ein Baum“** – in den Eigenschaften jedes Baums von heute: „Fehlt im Modell ein Baum? **Baum ergänzen …**“ zeigt die
+  Arten Apfelbaum, Kirschbaum, Erle, Weide, Birke, Fichte, Laubbaum; Art anklicken, dann im Plan oder im Vogelblick dorthin klicken,
+  wo der Baum in echt steht (die Zeile unter der Leiste sagt es; Esc bricht ab). Dieselben Arten als Gruppe **Hier steht ein Baum**
+  im Regal „Bestand“, sobald der Lead Diff 1 eingehängt hat. Der Baum ist Bestand wie die anderen: er wirft Schatten, zählt für Berater, Sonnenkarte
   und Ideen, hält den Spaziergänger auf, trägt das Laub der Jahreszeit, lässt sich ziehen, mit den Pfeiltasten schieben, in Höhe und
   Krone einstellen und im Entwurf fällen. **Wieder entfernen** nimmt ihn heraus. Gesetzt wird im Garten und bis an seine Grenze,
   nicht auf ein Gebäude.
