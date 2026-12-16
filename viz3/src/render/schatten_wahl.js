@@ -11,7 +11,9 @@
 //           plan (±92 m); on „schnell“ (1024²) twice that. The rule is evaluated per pass against the box of then: closer, the box
 //           shrinks and the shadow is back;
 //   buendel draws the parts of one thing that keeps its shape – a door, a planned thing, a building or a small thing of today, any
-//           group under the scene – as one net (positions only, render/schatten_wahl_netz.js) instead of a call per part. Not while
+//           group under the scene; meshes right under the scene (under 16 m) by cells of 20 m – as one net (positions only,
+//           render/schatten_wahl_netz.js) instead of a call per part. Only parts of three's plain depth (no alpha test, no own depth
+//           material, not instanced, skinned or morphed, not the trees' levels of VEG). Not while
 //           walking (CULL moves the small parts in and out there). A bundle is checked in every pass before it stands in for its parts:
 //           the thing still in the scene and shown, each part as it was built (shown, casting, the same material and geometry, the same
 //           place within the thing). A thing that moves as a whole (dragged) keeps its bundle; one whose parts move, show or hide (a
@@ -23,7 +25,8 @@
 // three's own). The far tiles of foto/schatten.js draw with three's own pass and choose their casters themselves.
 // ?nobuendelschatten: all of it off (the lead's emergency brake).
 //   SCHATTENWAHL.state()      { an, n, buendel: { … }, letzt: { calls, tris, leer, klein, kleinTris, buendel, teile, ms, texel, half } }
-//   SCHATTENWAHL.schalte(an)  on/off for comparisons (a new map is asked for); .set({ buendel: false }) the bundles alone
+//   SCHATTENWAHL.schalte(an)  on/off for comparisons (a new map is asked for); .set({ buendel: false }) the bundles alone;
+//   SCHATTENWAHL.fertig()     the bundles that are due built at once (tests)
 import * as THREE from 'three';
 import { QS, R, scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -61,6 +64,7 @@ export const SCHATTENWAHL = (() => {
     part: new WeakMap(), // a mesh → the bundle that stands in for it
     ruhe: new WeakMap(), // a thing → { t: when it last changed, k: how often } (no new bundle while it keeps changing)
     gross: new WeakSet(), // things with too many corners for a bundle
+    zellen: new Map(), // the same two for the cells of loose meshes (keys are strings): 'r' + key → rest, 'g' + key → too large
     sig: '', // what the scene looked like at the last walk through it (geometries, children of the scene, bundles)
     due: 0, // a walk is due from then (a bundle lost: when its thing may have come to rest)
     C: new THREE.Group(), // the nets, in the scene only during the sun's pass
@@ -117,9 +121,9 @@ export const SCHATTENWAHL = (() => {
     }
     return !!m && m.visible && plainMat(m);
   }
+  // (any alpha test, even before its picture has arrived: with the picture three draws the depth with holes – a leaf card)
   function plainMat(m) {
-    if (m.wireframe) return false;
-    if (m.alphaTest > 0 && (m.map || m.alphaMap)) return false;
+    if (m.wireframe || m.alphaTest > 0 || m.alphaMap || m.alphaHash) return false;
     if (m.displacementMap && m.displacementScale !== 0) return false;
     if (m.clipShadows && m.clippingPlanes && m.clippingPlanes.length) return false;
     return true;
@@ -140,7 +144,10 @@ export const SCHATTENWAHL = (() => {
     return g.attributes.position.count > 65535 ? new Uint32Array(out) : new Uint16Array(out);
   }
   // what a part looked like when it was bundled: its materials (and whether each is shown)
-  const matSig = o => (Array.isArray(o.material) ? o.material.map(x => x.uuid + (x.visible ? '' : '-')).join(',') : '');
+  // … and what of a material decides how its depth is drawn – checked in every pass (a material changed in place, not swapped)
+  const sigOf = x => (x.visible ? 1 : 0) + (plainMat(x) ? 2 : 0) + 4 * sideOf(x);
+  const matSig = o =>
+    Array.isArray(o.material) ? o.material.map(x => x.uuid + sigOf(x)).join(',') : sigOf(o.material);
   // the thing a mesh belongs to: the nearest group that is one (a door, a planned thing, a building or a small thing of today), else
   // the group right under the scene; none for a mesh right under the scene
   function rootOf(o) {
@@ -170,6 +177,10 @@ export const SCHATTENWAHL = (() => {
     for (let i = 0; i < 16; i++) if (Math.abs(a[i] - b[i]) > eps) return false;
     return true;
   };
+  // a bundle's key: its thing, or for meshes right under the scene the cell of 20 m they stand in (their root is the scene)
+  const ruheOf = key => (typeof key === 'string' ? B.zellen.get('r' + key) : B.ruhe.get(key));
+  const ruheSet = (key, r) => (typeof key === 'string' ? B.zellen.set('r' + key, r) : B.ruhe.set(key, r));
+  const zuGross = key => (typeof key === 'string' ? B.zellen.has('g' + key) : B.gross.has(key));
   function drop(b, why) {
     for (const p of b.parts) if (B.part.get(p.o) === b) B.part.delete(p.o);
     for (const n of b.nets) {
@@ -177,21 +188,21 @@ export const SCHATTENWAHL = (() => {
       n.geometry.dispose();
     }
     b.nets.length = 0;
-    B.byRoot.delete(b.root);
+    B.byRoot.delete(b.key);
     const i = B.list.indexOf(b);
     if (i >= 0) B.list.splice(i, 1);
     B.st.ecken -= b.ecken;
     if (why) {
       B.st.verworfen++;
-      const r = B.ruhe.get(b.root) || { t: 0, k: 0 };
+      const r = ruheOf(b.key) || { t: 0, k: 0 };
       r.t = performance.now();
       r.k++;
-      B.ruhe.set(b.root, r);
+      ruheSet(b.key, r);
       B.due = Math.min(B.due > performance.now() ? B.due : Infinity, r.t + STILL * Math.min(20, r.k) + 50);
     }
   }
   // a bundle built from the parts as they are now
-  function build(root, meshes) {
+  function build(key, root, meshes) {
     const t0 = performance.now();
     // (the frames as the last picture left them – nothing is updated here: a thing that sets its own may not be touched)
     _inv.copy(root.matrixWorld).invert();
@@ -201,7 +212,8 @@ export const SCHATTENWAHL = (() => {
     let alle = 0;
     for (const o of meshes) alle += o.geometry.attributes.position.count;
     if (alle > MAXV) {
-      B.gross.add(root);
+      if (typeof key === 'string') B.zellen.set('g' + key, 1);
+      else B.gross.add(key);
       return null;
     }
     for (const o of meshes) {
@@ -235,7 +247,16 @@ export const SCHATTENWAHL = (() => {
       ecken += v;
     }
     if (parts.length < 2) return null;
-    const b = { root, parts, nets: [], ecken, rw: root.matrixWorld.elements.slice(), stamp: -1, t: performance.now() };
+    const b = {
+      key,
+      root,
+      parts,
+      nets: [],
+      ecken,
+      rw: root.matrixWorld.elements.slice(),
+      stamp: -1,
+      t: performance.now(),
+    };
     for (const [ds, list] of bySide) {
       const r = SCHATTENNETZ.merge(list),
         geo = new THREE.BufferGeometry();
@@ -255,7 +276,7 @@ export const SCHATTENWAHL = (() => {
     }
     for (const p of parts) B.part.set(p.o, b);
     B.list.push(b);
-    B.byRoot.set(root, b);
+    B.byRoot.set(key, b);
     B.st.ecken += ecken;
     B.st.gebaut++;
     const ms = performance.now() - t0;
@@ -273,7 +294,7 @@ export const SCHATTENWAHL = (() => {
     for (const p of b.parts) {
       const o = p.o;
       if (!o.castShadow || o.material !== p.mat || o.geometry !== p.g || o.layers.mask !== p.l) return false;
-      if (Array.isArray(p.mat) ? matSig(o) !== p.ms : !p.mat.visible) return false;
+      if (Array.isArray(p.mat) ? matSig(o) !== p.ms : sigOf(p.mat) !== p.ms) return false;
       if (p.g.attributes.position.version !== p.v || (p.g.index ? p.g.index.version : -1) !== p.iv) return false;
       if (!shown(o, root)) return false;
       if (!moved) {
@@ -293,23 +314,33 @@ export const SCHATTENWAHL = (() => {
     const by = new Map();
     scene.traverse(o => {
       if (o === B.C || !o.isMesh || vf.has(o) || !plain(o)) return;
-      const root = rootOf(o);
+      let root = rootOf(o),
+        key = root;
+      if (!root && o.parent === scene && o.visible) {
+        // a mesh right under the scene: with the others of its cell of 20 m, if it is small (the world's tiles are not)
+        const g = o.geometry;
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        const c = _c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
+        if (!(g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 16)) return;
+        root = scene;
+        key = 'zelle ' + Math.floor(c.x / 20) + ' ' + Math.floor(c.z / 20);
+      }
       if (!root || !shown(o, root)) return;
-      let a = by.get(root);
-      if (!a) by.set(root, (a = []));
-      a.push(o);
+      let a = by.get(key);
+      if (!a) by.set(key, (a = { root, meshes: [] }));
+      a.meshes.push(o);
     });
     const now = performance.now(),
       q = [];
-    for (const [root, meshes] of by) {
-      if (meshes.length < 2 || !inScene(root) || B.gross.has(root)) continue;
-      const have = B.byRoot.get(root);
+    for (const [key, { root, meshes }] of by) {
+      if (meshes.length < 2 || !inScene(root) || zuGross(key)) continue;
+      const have = B.byRoot.get(key);
       if (have) {
         // the same parts? (one new or gone: built anew)
         if (have.parts.length === meshes.length && meshes.every(o => B.part.get(o) === have)) continue;
         drop(have, true);
       }
-      const r = B.ruhe.get(root);
+      const r = ruheOf(key);
       if (r && !force && now - r.t < STILL * Math.min(20, r.k)) {
         B.due = Math.min(B.due > now ? B.due : Infinity, r.t + STILL * Math.min(20, r.k) + 50);
         continue;
@@ -322,26 +353,29 @@ export const SCHATTENWAHL = (() => {
       }
       box.getBoundingSphere(sph);
       if (!(sph.radius < MAXR)) continue;
-      q.push([root, meshes]);
+      q.push([key, root, meshes]);
     }
     // gone from the scene: their bundles too
-    for (const b of B.list.slice()) if (!inScene(b.root) && !b.root.parent) drop(b, false);
+    for (const b of B.list.slice()) if (b.root !== scene && !inScene(b.root) && !b.root.parent) drop(b, false);
     B.queue = q;
   }
-  const _box = new THREE.Box3();
+  const _box = new THREE.Box3(),
+    _c = new THREE.Vector3();
   // building, a few milliseconds at a time
   function work(budget) {
     const t0 = performance.now();
     while (B.queue.length && performance.now() - t0 < budget) {
-      const [root, meshes] = B.queue.shift();
-      if (B.byRoot.has(root) || !inScene(root)) continue;
+      const [key, root, meshes] = B.queue.shift();
+      if (B.byRoot.has(key) || !inScene(root)) continue;
       if (B.st.ecken > ALLV) {
         B.queue.length = 0;
         break;
       }
       // the parts still there and still plain?
-      const ok = meshes.filter(o => plain(o) && shown(o, root) && rootOf(o) === root);
-      if (ok.length >= 2) build(root, ok);
+      const ok = meshes.filter(
+        o => plain(o) && shown(o, root) && (root === scene ? o.parent === scene : rootOf(o) === root)
+      );
+      if (ok.length >= 2) build(key, root, ok);
     }
   }
   const walking = () => !!(window.GAME && GAME.P && GAME.P.mode === 'walk');

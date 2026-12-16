@@ -7,9 +7,12 @@ Stufe „mittel“ oder „schnell“): **„Greifen und Abstecken hakt“**, **
 ## Stand
 
 - 16.12. 07:33 – erste Stufe gepusht (067ad903a): leere Instanz-Netze und Schatten unter zwei Texeln fallen aus dem Durchgang der
-  Sonne. Lokal 24/25 (der eine Fehler war der Test selbst: er zählte die Programme der Idee mit – korrigiert).
-- 16.12. 07:50 – zweite Stufe: **Bündel** – die Teile eines Dings, das seine Form behält, als ein Netz im Durchgang der Sonne.
-  Lokal: Plan 547 → 260 Aufrufe, Vogelblick 74 m 471 → 226, die Karte Texel für Texel gleich.
+  Sonne. Lauf 49735869795: alle Jobs grün (auch `garten_buendel_schatten`), nur `garten_echt:schnell` vom nächsten Push abgebrochen.
+- 16.12. 07:53 – zweite Stufe (77876dc58): **Bündel** – die Teile eines Dings, das seine Form behält, als ein Netz im Durchgang der
+  Sonne. **Grün auf Actions: Lauf 49738858991** (08:18; `garten_buendel_schatten` 39/39 und alle elf Nachbarn, smoke).
+- 16.12. 08:20 – dritte Stufe: lose Netze direkt unter der Szene in Zellen von 20 m gebündelt, auch Netze mit mehreren
+  Materialien; jedes Material mit Alpha-Test bleibt draußen, das Material wird je Durchgang mitgeprüft. Lokal 39/39:
+  **Vogelblick 74 m 471 → 176 Aufrufe, Plan 92 m 547 → 210**, die Karte Texel für Texel gleich.
 
 ## Was neu ist
 
@@ -18,7 +21,8 @@ und beim Ziehen eines Dings. Jedes Teil im Kasten war darin ein eigener Zeichena
 Brett eines geplanten Hauses. Jetzt, im Durchgang der Sonne (nur in ihm):
 
 1. **Bündel.** Die Teile eines Dings, das seine Form behält – eine Tür, ein geplantes Ding, ein Gebäude oder ein kleines Ding von
-   heute, jede Gruppe unter der Szene –, zeichnen als **ein** Netz (nur die Lage der Ecken, im eigenen Rahmen des Dings). Die
+   heute, jede Gruppe unter der Szene; Netze direkt unter der Szene (unter 16 m Radius) mit den anderen ihrer Zelle von 20 m –,
+   zeichnen als **ein** Netz (nur die Lage der Ecken, im eigenen Rahmen des Dings). Die
    Tiefen-Karte braucht von einem Teil nichts als seine Dreiecke; es sind genau dieselben Dreiecke. Vor jedem Durchgang wird jedes
    Bündel geprüft: das Ding noch in der Szene und gezeigt, jedes Teil wie beim Bauen (gezeigt, wirft Schatten, dasselbe Material,
    dieselbe Geometrie, dieselbe Lage im Ding). Bewegt sich das Ding als Ganzes (gezogen, eine Tür schwenkt), folgt das Netz.
@@ -53,24 +57,31 @@ mit dem eigenen Durchgang von three und wählen selbst. `?nobuendelschatten`: al
 
 | Ansicht (13 Uhr) | ohne | mit | Bündel: Netze / Teile | leer | klein |
 |---|---|---|---|---|---|
-| heute, Vogelblick 74 m (±56 m) | 471 Aufrufe / 0,31 M Dreiecke | **226** / 0,31 M | 39 / 243 | 41 | 0 |
-| Idee „wellness“ (32 Dinge, 4 Pflanzen), Vogelblick 74 m | 549 / 0,37 M | **263** / 0,37 M | 49 / 294 | 41 | 0 |
-| dieselbe Idee, Vogelblick 30 m (±24 m) | 351 / 0,28 M | **194** / 0,29 M | 30 / 146 | 41 | 0 |
-| dieselbe Idee im Plan 92 m (±92 m) | 547 / 0,37 M | **260** / 0,37 M | 49 / 292 | 41 | 3 |
-| dieselbe Idee zu Fuß (±16 m) | 222 / 0,20 M | **181** / 0,20 M | – | 41 | 0 |
-| 19:30 Uhr: Vogelblick 74 · 30 m · Plan · zu Fuß | 507 · 346 · 507 · 215 | 257 · 181 · 253 · 174 | 40 / 249 | 41 | 0–4 |
-| eine geplante Bank mit der Maus gezogen (Vogelblick 40 m, ±32 m), je Schattenkarte | 373 | **186** | | | |
+| heute, Vogelblick 74 m (±56 m) | 471 Aufrufe / 0,31 M Dreiecke | **176** / 0,31 M | 46 / 300 | 41 | 0 |
+| Idee „wellness“ (32 Dinge, 4 Pflanzen), Vogelblick 74 m | 549 / 0,37 M | **216** / 0,37 M | 55 / 347 | 41 | 0 |
+| dieselbe Idee, Vogelblick 30 m (±24 m) | 351 / 0,28 M | **164** / 0,29 M | 39 / 185 | 41 | 0 |
+| dieselbe Idee im Plan 92 m (±92 m) | 547 / 0,37 M | **210** / 0,37 M | 56 / 349 | 41 | 3 |
+| dieselbe Idee zu Fuß (±16 m) | 222 / 0,20 M | **181** / 0,20 M | – (zu Fuß keine Bündel) | 41 | 0 |
+| 19:30 Uhr: Vogelblick 74 · 30 m · Plan · zu Fuß | 507 · 346 · 508 · 215 | 207 · 159 · 204 · 174 | 47 / 306 | 41 | 0–4 |
+| Tür auf / zu (Holzhaus, Wohnwagen), Vogelblick 74 m | 508 / 508 | 208 / 208 | 47 / 306 | 41 | 0 |
+| Phase 30 (Pavillon fertig) · Winter · Sommer | 613 · 584 · 613 | 275 · 246 · 275 | 57 / 354 | 41 | 0 |
+| eine geplante Bank mit der Maus gezogen (Vogelblick 40 m, ±32 m), je Schattenkarte | 475 Aufrufe, 10,2 ms | **211**, 5,0 ms | | | |
 
-- **Die Karte selbst ist dieselbe:** ohne und mit ausgelesen und Texel für Texel verglichen – 0 Texel anders (Vogelblick, zu Fuß),
-  1 Texel im Plan (9 cm); ohne zweimal gezeichnet: 0. Die Bilder: mittlere Abweichung 0,001–0,009 von 255, so viel wie zwei Bilder
+(Stufe 2, grün auf Actions: 74 m 471 → 202, Plan 547 → 236, beim Ziehen 373 → 186 je Karte.)
+
+- **Die Karte selbst ist dieselbe:** ohne und mit ausgelesen und Texel für Texel verglichen – 0 Texel anders (Vogelblick, zu Fuß,
+  Tür, Phase, Jahreszeit), 1 Texel im Plan (9 cm: ein kleines Ding unter zwei Texeln); ohne zweimal gezeichnet: 0. Die Bilder: mittlere Abweichung 0,001–0,009 von 255, so viel wie zwei Bilder
   ohne Änderung voneinander abweichen; kein sichtbar anderer Bildpunkt.
 - Dreiecke: gleich; im Vogelblick 30 m 2 % mehr (ein Bündel zeichnet ganz, sobald ein Teil im Kasten liegt).
-- Programme: gleich (kein neues). Geometrien: +10 bis +15 (ein Netz je Bündel und Seite, hochgeladen, wenn es zum ersten Mal
-  zeichnet).
-- Was das Prüfen der Bündel je Durchgang kostet: siehe `letzt.vorMs` im Test (Stufe 2).
-- Millisekunden im Testbrowser: ohne Grafikkarte (SwiftShader) rechnet der Prozessor auch die Dreiecke – dort sind 186 statt 373
-  Aufrufe kaum schneller (7,6 / 7,5 ms je Karte beim Ziehen). Auf dem Laptop kostet der Aufruf selbst (Programm, Zustand, Puffer)
-  den Prozessor – das ist, was hier wegfällt. Nicht gemessen: die Zeit auf dem Laptop.
+- Programme: gleich (kein neues). Geometrien: bis +18 (ein Netz je Bündel und Seite, hochgeladen, wenn es zum ersten Mal
+  zeichnet); in allen Bündeln zusammen rund 140 000–190 000 Ecken (nur die Lage: gut 2 MB, dazu die Indizes) – die Netze der Szene
+  bleiben, wie sie sind (das Bild braucht sie).
+- Das Prüfen der Bündel vor jedem Durchgang: 0,2–0,5 ms im Testbrowser (nach einer Phase, die zehn Bündel verwirft, 1,2 ms).
+- Bauen: im Mittel unter 1 ms je Bündel, das größte 8–12 ms (verteilt auf Schritte von höchstens 4 ms, außer `fertig()` im Test).
+- Millisekunden im Testbrowser: ohne Grafikkarte (SwiftShader) rechnet der Prozessor auch die Dreiecke, und einzelne Messungen
+  schwanken stark (eine Karte 2–15 ms); beim Ziehen 10,2 → 5,0 ms je Karte, in den Ansichten meist halb so viel, nicht immer. Auf
+  dem Laptop kostet der Aufruf selbst (Programm, Zustand, Puffer) den Prozessor – das ist, was hier wegfällt. Nicht gemessen: die
+  Zeit auf dem Laptop.
 - Die Zahlen des Auftrags (287 / 323 / 659) stammen aus `viz3/test/aufrufe.py` ohne Grafikkarten-Namen und ohne gestarteten
   Gartenmodus: dort bleibt der Kasten im Vogelblick bei ±16 m (`GBECHT.kasten` wächst nur im laufenden Modus), und Aufrufe der fernen
   Kacheln zählen mit. Hier nur die Sonne, im laufenden Modus (Kasten ±56 m).
@@ -84,8 +95,9 @@ mit dem eigenen Durchgang von three und wählen selbst. `?nobuendelschatten`: al
 | `modules.txt` | zwei Zeilen nach `garden/env.js` (Block `# feat/garten-buendel-schatten`) |
 
 - Ein Bündel nimmt nur Netze, die mit dem schlichten Tiefen-Material von three zeichnen: kein Instanz-, Skelett- oder
-  Morph-Netz, kein eigenes Tiefen-Material, kein Alpha-Test mit Bild (Blätter), kein Verschieben im Shader, kein Zuschnitt,
-  `frustumCulled` an, ein Material, ganze Geometrie. Nicht die Stufen der Bäume (`VEG.lod`, `VEG.far` – sie schalten im Durchgang
+  Morph-Netz, kein eigenes Tiefen-Material, kein Alpha-Test (auch keiner, dessen Bild erst noch kommt – Blätter), kein
+  Verschieben im Shader, kein Zuschnitt, `frustumCulled` an, ganze Geometrie; mehrere Materialien nur, wenn alle so sind und dieselbe
+  Seite haben (die Dreiecke versteckter Materialien bleiben draußen). Was davon am Material hängt, wird in jedem Durchgang mitgeprüft. Nicht die Stufen der Bäume (`VEG.lod`, `VEG.far` – sie schalten im Durchgang
   selbst um). Ein Ding über 40 m Radius oder mit mehr als 60 000 Ecken ist kein Bündel; alle zusammen höchstens 600 000 Ecken.
 - Je Seite des Tiefen-Materials (vorn, hinten, beide) ein Netz; sein Material trägt nur diese Seite.
 - Eine Ausnahme beim Prüfen oder Bauen schaltet die Bündel aus (`state().buendel.fehler`); die Karte zeichnet dann wie vorher.
@@ -94,9 +106,31 @@ mit dem eigenen Durchgang von three und wählen selbst. `?nobuendelschatten`: al
 
 Keine.
 
+## Abgewogen (Auftrag, „Ideen“)
+
+- **Werfer nach Größe gegen den Texel** – gemacht („klein“), je Durchgang statt beim Umspringen des Kastens: der Vergleich kostet
+  nichts, und nichts muss zurückgestellt werden. Trifft seit den Bündeln kaum noch etwas.
+- **Leere Instanz-Netze** – gemacht („leer“), als Filter im Durchgang, nicht in den Modulen des Bewuchses.
+- **Was die fernen Schatten schon decken** – nichts zu holen: auf „mittel“ liest der Shader innerhalb des Kastens nur die Karte der
+  Sonne, außerhalb nur die fernen Kacheln (±96–288 m, Texel 19–56 cm). Doppelt gezeichnet wird ein großes Ding nur in der fernen
+  Kachel, und die zeichnet selten (1° Sonne, nach Änderungen 10 s Ruhe) und nur Dinge ab 1 m. Großes aus der Karte der Sonne zu
+  nehmen, hieße nahe Schatten in grobe 19–56 cm-Texel zu tauschen.
+- **Beim Ziehen weniger Karten** – nicht gemacht: eine geplante Bank zeichnet die Karte beim Ziehen ohnehin nur ein-, zweimal (beim
+  Loslassen), Dinge von heute ein paar Mal in der Sekunde (`gg/gg_bestand.js`, nicht meine Datei). Seltener hieße: der Schatten hängt
+  hinterher, und Falko sieht beim Loslassen nicht, wo er fällt. Stattdessen kostet jede Karte die Hälfte (Bündel).
+
 ## Noch offen
 
-- (wird ergänzt)
+- **Nur den Teil der Karte neu zeichnen, den das gezogene Ding verlässt und betritt** (Schere auf das Rechteck in der Karte, nur die
+  Werfer darin): beim Ziehen wären es Dutzende statt Hunderte Aufrufe. Geht mit three (die fernen Kacheln werden schon so in den
+  Atlas kopiert), braucht aber die Lage des Dings vor und nach dem Schritt – nicht mehr in diesem Block.
+- Zu Fuß keine Bündel (siehe oben); dort nur „leer“ (−41 Aufrufe).
+- Die Zeit auf dem Laptop ist nicht gemessen (nur im Testbrowser ohne Grafikkarte, wo der Prozessor auch die Dreiecke rechnet).
+- Ein Ding, das sich ständig bewegt (Wäsche im Wind, ein Auto mit drehenden Rädern), verliert sein Bündel bei jeder Prüfung und
+  bekommt erst nach immer längerer Ruhe ein neues (1,5 s × Anzahl, höchstens 30 s) – richtig, aber ohne Gewinn für dieses Ding.
+- Nicht eigens geprüft: Innenräume umschalten, Farbe/Dach eines Umbaus (`gb_umbau.js`), Hover und Griffe (die Netze sind außerhalb
+  des Durchgangs nicht in der Szene; ein getauschtes Material macht ein Bündel ungültig – beides folgt aus der Prüfung, getestet sind
+  Tür, Phase, Jahreszeit).
 
 ## Tests
 
@@ -109,4 +143,12 @@ Keine.
 
 ## Für den Lead
 
-- `modules.txt`: die Zeilen stehen schon im Zweig (nach `garden/env.js`, Block `# feat/garten-buendel-schatten`).
+- `modules.txt`: die Zeilen stehen schon im Zweig (nach `garden/env.js`, Block `# feat/garten-buendel-schatten`). Keine geteilte
+  Datei angefasst (`garden/env.js` und `core/assets.js` brauchten nichts: der Hüller sitzt in meinem Modul).
+- Nach dem Zusammenführen mit `buendel-plan` und `buendel-fern` neu messen: deren zusammengelegte Netze machen die Bündel kleiner
+  (gut), aber ein Modul, das im Vogelblick Sichtbarkeit oder Ebenen einzelner Teile mit der Kamera umschaltet, lässt die betroffenen
+  Bündel immer wieder verfallen (dann zeichnen die Teile einzeln – richtig, nur ohne Gewinn). `SCHATTENWAHL.state().buendel.verworfen`
+  zählt das.
+- Hinweis zum Werkzeug: das Notizverzeichnis (scratchpad) teilen sich die Hilfs-Agenten – `buendel-plan` und ich hatten beide eine
+  Datei `mess.py` dort; eine Zeile von mir (Gartenmodus-Szenario, `KASTEN`) war kurz in deren Datei (07:01, gleich zurückgenommen).
+  Eigene Unterordner je Agent wären sicherer.
