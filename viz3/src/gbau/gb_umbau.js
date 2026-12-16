@@ -11,19 +11,37 @@
 // anew in metres – u along the eaves, v up the slope –, as the catalogue's roofs have them. Nothing is thrown away: taken back, mesh
 // by mesh the material and the geometry as built return.
 //   GBUMBAU.setze(u)        apply a draft's { [key]: { farbe?, dach? } } (idempotent; gbau/gb_bestand.js with every change) → changed
-//   GBUMBAU.fakten(key)     { fassade, dachfl: m², neig: the roof's mean pitch (°), kannFarbe, kannDach, farbe, dach: applied now } | null
+//   GBUMBAU.fakten(key)     { fassade, dachfl: m², neig: the roof's mean pitch (°), kannFarbe, kannDach, farbe, dach: applied now,
+//                             grund: { farbe, dach } the look under the draft's change } | null
 //   GBUMBAU.aend(key)       { farbe?, dach? } applied now, or null
+// garten-umbau2 (night of 15./16.12.2026): under a draft's change lies the building's base look – what it wears by itself in every
+// draft and in „Vorher“. Built in (STD): the bungalow's roof wears the wooden hut's green scallop shingles – Falko, 15.12.2026, asked
+// how the bungalow's roof shall look in the planned state: „Dach sieht aus wie die Holzhütte“. garden/bungalow.js builds that roof as a
+// plain light slab; here it gets the hut's own roofing (garden/site_base.js MATS.shingle, what garden/holzhaus.js lays on its roof:
+// the same material, the same program) with its rows laid level. Laid on when the garden mode first starts (nothing before), and not
+// at all once the model itself is built with those shingles in level rows. The hut's own roof gets its rows laid level the same
+// way: as built they run up the slope (garden/site_base.js slopeSlabX lays the picture for boards).
+//   GBUMBAU.standard(on?)   the built-in base look on or off (tests and pictures: before | after) → on
+//   GBUMBAU.liste(u)        a draft's rebuilding with each building's measures [{ key, c, M }]; listeText(u): its part of the
+//                           timber and material list; jobs(u, heute): its jobs for the project list (gbau/gb_umbau_rein.js)
 import * as THREE from 'three';
 import { BUILD } from '../core/geo.js';
+import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
+import { MATS } from '../garden/site_base.js';
 import { GB3D } from './gb_3d.js';
 import { GBUMBAUREIN } from './gb_umbau_rein.js';
 export const GBUMBAU = (() => {
   const { KEYS, norm } = GBUMBAUREIN;
+  // garten-umbau2: the look a building has by itself, under every draft. huette: the covering is the wooden hut's own roofing
+  // (bitumen shingles – 'schindel' for the texts)
+  const STD = { bungalow: { dach: 'schindel', huette: true }, holzhaus: { dach: 'schindel', huette: true } };
   const TEILE = new Map(), // key → what was found { ph, fass: [mesh …], dach: [mesh …], senk, fassade, dachfl, neig }
-    AKT = {}, // key → { farbe?, dach? } applied now
+    AKT = {}, // key → { farbe?, dach? } applied now: the base look and the draft's change together
     ALT = new Map(), // mesh → { m, g }: its material and geometry as built
     DGEO = new WeakMap(); // geometry as built → its copy with the covering's texture coordinates
+  let WUNSCH = {}, // what the draft asks for, as last given to setze
+    STDAN = false; // garten-umbau2: the built-in base look is laid on (from the first start of the garden mode)
   const r1 = v => Math.round(v * 10) / 10;
   const A = new THREE.Vector3(),
     B2 = new THREE.Vector3(),
@@ -60,6 +78,49 @@ export const GBUMBAU = (() => {
       s.cosAuf = cs / s.auf;
     }
     return s;
+  }
+  // garten-umbau2: do a roof mesh's texture coordinates lay a covering in level rows – on every face that slopes and looks up, v
+  // counting metres up the slope? (a mesh without such faces: yes)
+  function reihenWaagerecht(o) {
+    const g = (ALT.get(o) || { g: o.geometry }).g,
+      pos = g.attributes.position,
+      uv = g.attributes.uv,
+      idx = g.index,
+      n = idx ? idx.count : pos.count;
+    if (!uv) return false;
+    for (let i = 0; i + 2 < n; i += 3) {
+      const I = [0, 1, 2].map(j => (idx ? idx.getX(i + j) : i + j));
+      A.fromBufferAttribute(pos, I[0]);
+      B2.fromBufferAttribute(pos, I[1]);
+      C.fromBufferAttribute(pos, I[2]);
+      N.crossVectors(B2.clone().sub(A), C.clone().sub(A));
+      const ar = N.length();
+      if (ar < 1e-4) continue;
+      N.divideScalar(ar);
+      const h = Math.hypot(N.x, N.z);
+      if (N.y < 0.3 || h < 0.05) continue;
+      const P = [A, B2, C].map((p, j) => [p.y, uv.getY(I[j])]);
+      if (Math.max(P[0][0], P[1][0], P[2][0]) - Math.min(P[0][0], P[1][0], P[2][0]) < 0.1) continue;
+      for (const [a, b] of [
+        [0, 1],
+        [1, 2],
+        [2, 0],
+      ])
+        if (Math.abs((P[a][1] - P[b][1]) * h - (P[a][0] - P[b][0])) > 0.03) return false;
+    }
+    return true;
+  }
+  // garten-umbau2: a mesh's triangles in the garden's frame (metres, y up from the building's foot) – for dachMasse
+  function dreiecke(o, y0, L) {
+    const pos = o.geometry.attributes.position,
+      idx = o.geometry.index,
+      n = idx ? idx.count : pos.count;
+    for (let i = 0; i + 2 < n; i += 3) {
+      A.fromBufferAttribute(pos, idx ? idx.getX(i) : i).applyMatrix4(o.matrixWorld);
+      B2.fromBufferAttribute(pos, idx ? idx.getX(i + 1) : i + 1).applyMatrix4(o.matrixWorld);
+      C.fromBufferAttribute(pos, idx ? idx.getX(i + 2) : i + 2).applyMatrix4(o.matrixWorld);
+      L.push([A.x, A.y - y0, A.z, B2.x, B2.y - y0, B2.z, C.x, C.y - y0, C.z]);
+    }
   }
   const zurueckMesh = o => {
     const a = ALT.get(o);
@@ -105,6 +166,13 @@ export const GBUMBAU = (() => {
     const auf = dach.reduce((n, s) => n + s.auf, 0),
       cos = auf ? dach.reduce((n, s) => n + s.cosAuf * s.auf, 0) / auf : 1,
       hm = haupt ? haupt.o.material : null;
+    // garten-umbau2: the roof measured as the rain meets it (gbau/gb_umbau_rein.js dachMasse) – before, every face looking up
+    // counted, also the bungalow's gable prism under its slabs (82 m² for a roof of 54 m²); with it the metres of eaves, ridge,
+    // verges and upper edges for the material list
+    const tris = [];
+    for (const s of dach) dreiecke(s.o, y0, tris);
+    const DM = GBUMBAUREIN.dachMasse(tris),
+      gemessen = DM.flaeche > 0;
     T = {
       ph,
       fass: fass.map(s => s.o),
@@ -113,12 +181,57 @@ export const GBUMBAU = (() => {
       senk: !(hm && hm.map && Math.abs(hm.map.rotation) > 0.7),
       // the walls are boxes: outer and inner face – the façade is half of it
       fassade: r1(fass.reduce((n, s) => n + s.wand, 0) / 2),
-      dachfl: r1(auf),
-      neig: Math.round((Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI),
+      dachfl: r1(gemessen ? DM.flaeche : auf),
+      neig: Math.round(gemessen ? DM.neig : (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI),
+      traufe: r1(DM.traufe),
+      first: r1(DM.first),
+      ortgang: r1(DM.ortgang),
+      pult: r1(DM.pult),
+      rand: r1(DM.rand),
+      // its faces with their own pitch: a roofing must suit every one of them
+      flaechen: DM.flaechen.map(f => ({ a: r1(f.a), neig: Math.round(f.neig) })),
+      // garten-umbau2: what the roof wears as built (the mesh may wear a covering laid on before this reading), and whether a
+      // covering's rows lie level on it as built
+      dachMat: top ? (ALT.get(top.o) || { m: top.o.material }).m : null,
+      reihen: dach.length > 0 && dach.every(s => reihenWaagerecht(s.o)),
     };
     TEILE.set(k, T);
+    // garten-umbau2: read anew for another phase, the meshes shown now wear at once what was laid on (before: only with the next
+    // change of the draft – asking for the facts in between left the building as built)
+    if (AKT[k]) anlegen(k, AKT[k]);
     return T;
   }
+  // garten-umbau2: the base look of a building – null when it has none, or when the model is built that way already
+  function grundVon(k) {
+    const s = STDAN ? STD[k] : null;
+    if (!s) return null;
+    const T = teile(k);
+    if (!T) return null;
+    const g = {};
+    // (built with that covering in level rows already: nothing to lay on)
+    if (
+      s.dach &&
+      T.dach.length &&
+      !(T.reihen && T.dachMat === (s.huette ? MATS.shingle : GB3D.mat('dach_' + s.dach, {})))
+    ) {
+      g.dach = s.dach;
+      if (s.huette) g.huette = true;
+    }
+    if (s.farbe && T.fass.length) g.farbe = s.farbe;
+    return g.dach || g.farbe ? g : null;
+  }
+  // the look to apply: the draft's change over the base
+  function ziel(k) {
+    const g = grundVon(k) || {},
+      w = WUNSCH[k] || {},
+      c = {};
+    if (w.farbe || g.farbe) c.farbe = w.farbe || g.farbe;
+    if (w.dach || g.dach) c.dach = w.dach || g.dach;
+    if (!w.dach && g.dach && g.huette) c.huette = true;
+    return c.farbe || c.dach ? c : null;
+  }
+  const gleich = (a, b) =>
+    (!a && !b) || (!!a && !!b && a.farbe === b.farbe && a.dach === b.dach && !!a.huette === !!b.huette);
   // the geometry of a roof mesh with texture coordinates for a covering: in metres, u level along the eaves, v up the slope. The
   // meshes are merged boxes and prisms, every face with corners of its own, so a corner's normal is its face's.
   function dachGeo(g0) {
@@ -162,7 +275,7 @@ export const GBUMBAU = (() => {
       const a = ALT.get(o);
       if (c && c.dach) {
         o.geometry = dachGeo(a.g);
-        o.material = GB3D.mat('dach_' + c.dach, {});
+        o.material = c.huette ? MATS.shingle : GB3D.mat('dach_' + c.dach, {});
       } else {
         o.geometry = a.g;
         o.material = a.m;
@@ -170,16 +283,22 @@ export const GBUMBAU = (() => {
     }
   }
   function setze(u) {
-    const want = norm(u) || {},
-      ph = window.PHASE | 0;
+    WUNSCH = norm(u) || {};
+    return lege();
+  }
+  // garten-umbau2: every building wears its look – the draft's change over its base (idempotent)
+  function lege() {
+    const ph = window.PHASE | 0;
     let n = 0;
     for (const k of KEYS) {
       if (!BUILD[k]) continue;
-      const c = want[k] || null,
+      // (asked before the look is worked out: reading the model anew for another phase takes back what was laid on)
+      const T0 = TEILE.get(k),
+        andere = !!T0 && T0.ph !== ph,
+        c = ziel(k),
         had = AKT[k] || null,
-        T = TEILE.get(k),
-        neuPh = !!T && T.ph !== ph && !!(c || had);
-      if (!neuPh && ((!c && !had) || (!!c && !!had && c.farbe === had.farbe && c.dach === had.dach))) continue;
+        neuPh = andere && !!(c || had);
+      if (!neuPh && gleich(c, had)) continue;
       anlegen(k, c);
       if (c) AKT[k] = c;
       else delete AKT[k];
@@ -188,10 +307,27 @@ export const GBUMBAU = (() => {
     if (n) markDirty(false);
     return n > 0;
   }
+  // garten-umbau2: the built-in base look, laid on when the garden mode first starts; it stays, like a draft's changes
+  function standard(on) {
+    if (on !== undefined && !!on !== STDAN) {
+      STDAN = !!on;
+      lege();
+    }
+    return STDAN;
+  }
+  KERN.on('gbau:modus', d => {
+    if (!d || !d.on || STDAN) return;
+    try {
+      standard(true);
+    } catch (e) {
+      console.warn('gb_umbau', e);
+    }
+  });
   function fakten(k) {
     const T = teile(k);
     if (!T) return null;
-    const a = AKT[k] || {};
+    const a = AKT[k] || {},
+      g = grundVon(k) || {};
     return {
       fassade: T.fassade,
       dachfl: T.dachfl,
@@ -201,9 +337,27 @@ export const GBUMBAU = (() => {
       senk: T.senk,
       farbe: a.farbe || '',
       dach: a.dach || '',
+      grund: { farbe: g.farbe || '', dach: g.dach || '' },
+      // garten-umbau2: metres of eaves, ridge, verges, upper edges of single slopes and edges of flat faces
+      traufe: T.traufe,
+      first: T.first,
+      ortgang: T.ortgang,
+      pult: T.pult,
+      rand: T.rand,
+      flaechen: T.flaechen,
     };
   }
+  // garten-umbau2: a draft's rebuilding with the measures of each building [{ key, c, M }] – for the lists (gbau/gb_umbau_rein.js
+  // material, text), the rebuild's part of the timber and material list as text, and its jobs for the project list by year
+  function liste(u) {
+    const U = norm(u) || {};
+    return KEYS.filter(k => U[k] && BUILD[k])
+      .map(k => ({ key: k, c: U[k], M: fakten(k) }))
+      .filter(e => e.M);
+  }
+  const listeText = u => GBUMBAUREIN.text(liste(u));
+  const jobs = (u, heute) => GBUMBAUREIN.jobs(u, k => (BUILD[k] ? fakten(k) : null), { heute });
   const aend = k => (AKT[k] ? Object.assign({}, AKT[k]) : null);
-  return { KEYS, setze, fakten, aend };
+  return { KEYS, setze, fakten, aend, standard, liste, listeText, jobs };
 })();
 window.GBUMBAU = GBUMBAU;

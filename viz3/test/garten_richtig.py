@@ -105,7 +105,7 @@ with lib.browser() as b:
           h4: [...document.querySelectorAll('#ggeig section[data-teil="baum-heute"] h4')].map(q => q.textContent) })""")
         ck('a tap at the trunk in the plan chooses the tree: „Verschieben“ is on, the line under the bar says that a drag puts it right – everywhere –, a ring shows where to take it',
            st['sel'] == {'art': 'baum', 'id': i} and st['an'] == f'b:{i}' and st['knopf'] == 'true' and st['hin'] and st['ring'] and st['kopf'] == 'steht heute im Garten'
-           and st['h4'] == ['Standort richtigstellen', 'In diesem Entwurf'],
+           and st['h4'] == ['Richtigstellen', 'In diesem Entwurf'],
            json.dumps(st, ensure_ascii=False))
         p1 = J(f"RI.scr({t['x'] + 3}, {t['y'] + 1.5}, 0)")
         drag(p0, p1, 6)

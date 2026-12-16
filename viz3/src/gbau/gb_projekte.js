@@ -10,6 +10,8 @@
 //   GBPROJ.pflanzEur(p)                                     rough price of one plant with its protection – an estimate, PFLANZE below
 //   GBPROJ.jahre(items, plants, { heute, von, bis })        the project list by year with sums (shape at the function)
 //   GBPROJ.text(L, o)                                       the project list as text (copy, print)
+// garten-umbau2 (night of 15./16.12.2026): the jobs of a draft's rebuilding of buildings of today – „Bungalow neu decken“ – stand in
+// the list like the planned things, with year, state, cost and hours (o.umbau of jahre: gbau/gb_umbau_rein.js jobs).
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
 export const GBPROJ = (() => {
@@ -118,7 +120,10 @@ export const GBPROJ = (() => {
     S.std += d.std;
   };
   // items: [{ id, typ, o, B? }] (B: the construction – built here when missing); plants: [{ i, jahr, fest, p, name? }] (fest: in the
-  // ground or being planted; p: the plant's record with schicht, schutz). o: { heute (the current year), von, bis (the years listed) }.
+  // ground or being planted; p: the plant's record with schicht, schutz). o: { heute (the current year), von, bis (the years listed),
+  // umbau (garten-umbau2: the jobs of the draft's rebuilding [{ key, was, name, zusatz, jahr, stand, eur, std }]) }.
+  //   row of a job: { art: 'umbau', key, was, name, jahr, stand, alles, eigen (= alles: bought), holzEur: 0, m3: 0, std } – among the
+  //   things of its year and in their sums; umbauN counts them (per year and in gesamt)
   // → { heute, von, bis,
   //     jahre: [{ jahr, dinge: [row], pflanzen: [plant row], summe, offen, ideen, gebaut, pflanzEur, pflanzN }] for every year von … bis,
   //     frueher, spaeter: the same for things before von and after bis (null when there are none),
@@ -142,6 +147,7 @@ export const GBPROJ = (() => {
       gebaut: leer(),
       pflanzEur: 0,
       pflanzN: 0,
+      umbauN: 0,
     });
     const J = [];
     for (let y = von; y <= bis; y++) J.push(neu(y));
@@ -180,6 +186,35 @@ export const GBPROJ = (() => {
       }
       if (stand === 'geplant' && jahr <= heute) R.ansteht.push(row);
     }
+    // garten-umbau2: the jobs of the draft's rebuilding
+    for (const j of o.umbau || []) {
+      if (!j || !j.key) continue;
+      const jahr = okJahr(j.jahr) ? j.jahr : heute,
+        stand = STAND.includes(j.stand) ? j.stand : 'geplant',
+        eu = Number.isFinite(j.eur) ? j.eur : 0,
+        row = {
+          art: 'umbau',
+          key: j.key,
+          was: j.was,
+          name: j.name + (j.zusatz ? ' (' + j.zusatz + ')' : ''),
+          jahr,
+          stand,
+          alles: eu,
+          eigen: eu,
+          holzEur: 0,
+          m3: 0,
+          std: Number.isFinite(j.std) ? j.std : 0,
+        },
+        F = fach(jahr),
+        teil = stand === 'idee' ? 'ideen' : stand === 'gebaut' ? 'gebaut' : 'offen';
+      F.dinge.push(row);
+      for (const T of [F, R.gesamt]) {
+        plus(T.summe, row);
+        plus(T[teil], row);
+        T.umbauN++;
+      }
+      if (stand === 'geplant' && jahr <= heute) R.ansteht.push(row);
+    }
     for (const q of plants || []) {
       if (!q || !q.p) continue;
       const jahr = okJahr(q.jahr) ? q.jahr : heute,
@@ -203,10 +238,12 @@ export const GBPROJ = (() => {
     const ord = { idee: 2, geplant: 0, gebaut: 1 };
     for (const F of [...J, R.frueher, R.spaeter])
       if (F) {
-        F.dinge.sort((a, b) => ord[a.stand] - ord[b.stand] || b.alles - a.alles || a.id - b.id);
+        F.dinge.sort((a, b) => ord[a.stand] - ord[b.stand] || b.alles - a.alles || (a.id || 0) - (b.id || 0));
         F.pflanzen.sort((a, b) => a.name.localeCompare(b.name, 'de') || a.i - b.i);
       }
-    R.ansteht.sort((a, b) => a.jahr - b.jahr || (a.art === b.art ? 0 : a.art === 'bau' ? -1 : 1));
+    // (things first, then the rebuild's jobs, then the plants)
+    const rang = { bau: 0, umbau: 1, pflanze: 2 };
+    R.ansteht.sort((a, b) => a.jahr - b.jahr || rang[a.art] - rang[b.art]);
     return R;
   }
   // the years that have something (with the current one always), in order – what a list shows
@@ -237,7 +274,11 @@ export const GBPROJ = (() => {
         L.push(`  ${(r.fest ? 'gepflanzt' : 'pflanzen').padEnd(8)} ${r.name} – etwa ${eur(r.eur)}`);
       if (!F.dinge.length && !F.pflanzen.length) L.push('  nichts geplant');
       if (F.summe.n)
-        L.push('  Bauten: ' + summeText(F.summe) + (F.ideen.n ? ` (davon Ideen ${eur(F.ideen.alles)})` : ''));
+        L.push(
+          (F.umbauN ? (F.umbauN < F.summe.n ? '  Bauten und Umbau: ' : '  Umbau: ') : '  Bauten: ') +
+            summeText(F.summe) +
+            (F.ideen.n ? ` (davon Ideen ${eur(F.ideen.alles)})` : '')
+        );
       if (F.pflanzN) L.push(`  Pflanzen: ${F.pflanzN}, etwa ${eur(F.pflanzEur)}`);
       L.push('');
     }

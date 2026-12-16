@@ -187,22 +187,32 @@ export const GGGRIFFREIN = (() => {
   }
 
   // ---------------- staking out: a line between two points, an area between two opposite corners ----------------
-  // the pieces of a line (hedge, fence, path) from a towards b: [{ x, y, az, w }] – one piece, or several equal ones when the span is
-  // longer than one piece may be (lim = [min, max] of the type's length); shorter than the least length: one piece of the least length
-  // from a; az in whole degrees
-  function linie(a, b, lim) {
+  // the pieces of a line (hedge, fence, path) from a towards b: [{ x, y, az, w }] – one piece, or several when the span is longer than
+  // one piece may be (lim = [min, max] of the type's length); shorter than the least length: one piece of the least length from a.
+  // The pieces' lengths are steps of 10 cm (the catalogue keeps sizes so) and add up to the span's length rounded to 10 cm – the
+  // line ends where the pointer is, however many pieces it takes (garten-griff3: equal pieces each rounded by themselves ended up to
+  // 5 cm per piece away from it). az in whole degrees; opt.az: the direction to take instead (a caught one, to a hundredth)
+  function linie(a, b, lim, opt = {}) {
     const dx = b[0] - a[0],
       dy = b[1] - a[1],
       L = Math.hypot(dx, dy);
     if (!(L > 0.05)) return [];
     // whole degrees (as the plan keeps a thing's direction): the pieces run along that direction from a
-    const az = norm(Math.round((Math.atan2(dx, dy) * 180) / Math.PI)),
+    const az = Number.isFinite(opt.az)
+        ? Math.round(norm(opt.az) * 100) / 100
+        : norm(Math.round((Math.atan2(dx, dy) * 180) / Math.PI)),
       ux = Math.sin(rad(az)),
       uy = Math.cos(rad(az)),
       n = Math.max(1, Math.ceil(L / lim[1] - 1e-9)),
-      w = klemm(r1(L / n), lim[0], lim[1]),
+      Lr = klemm(r1(L), lim[0] * n, lim[1] * n),
       out = [];
-    for (let i = 0; i < n; i++) out.push({ x: a[0] + ux * w * (i + 0.5), y: a[1] + uy * w * (i + 0.5), az, w });
+    let von = 0;
+    for (let i = 0; i < n; i++) {
+      const bis = i === n - 1 ? Lr : r1((Lr * (i + 1)) / n),
+        w = r1(bis - von);
+      out.push({ x: a[0] + ux * (von + w / 2), y: a[1] + uy * (von + w / 2), az, w });
+      von = bis;
+    }
     return out;
   }
   // where a line's pieces end – the next piece starts there (a corner at every click)
@@ -228,6 +238,163 @@ export const GGGRIFFREIN = (() => {
     return { x: a[0] + mx * c - my * s, y: a[1] + mx * s + my * c, az: norm(az), w, d };
   }
 
+  // ---------------- staking out: what catches the hand (garten-griff3) ----------------
+  // the compass direction from a to b in degrees (0 north, 90 east)
+  const richtung = (a, b) => norm((Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI);
+  // the turn from the direction a to the direction b: −180 … 180 (positive: to the right)
+  const dreh = (a, b) => ((((b - a) % 360) + 540) % 360) - 180;
+  // The point a line's next corner gets when the hand asks for p. von: the corner before (null: the first point); o = { punkte: [[x, y,
+  // name]] that catch within tolP metres (ends of other lines, the line's own start, corners of the boundary), vor: the direction
+  // of the piece before (null: none), richtungen: [{ az, was }] more directions that catch within tolW degrees – each also the other
+  // way and square to it, frei: nothing catches (Alt) }. → { p, art: '' | 'punkt' | 'winkel', az: the exact direction from von (null:
+  // free), was: what caught ('gerade' straight on, 'recht' square to the piece before, 'nord' along the compass, a point's name …) }
+  function pflockPunkt(p, von, o = {}) {
+    const frei = { p: [p[0], p[1]], art: '', az: null, was: '' };
+    if (o.frei) return frei;
+    let best = null;
+    for (const q of o.punkte || []) {
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (d > (o.tolP ?? 0.3) || (von && Math.hypot(q[0] - von[0], q[1] - von[1]) < 0.3)) continue;
+      // (points that lie on each other – the line's own start and the end of its first piece: the one named first)
+      if (!best || d < best.d - 0.01) best = { d, q };
+    }
+    if (best)
+      return {
+        p: [best.q[0], best.q[1]],
+        art: 'punkt',
+        az: von ? Math.round(richtung(von, best.q) * 100) / 100 : null,
+        was: best.q[2] || 'Ecke',
+      };
+    if (!von) return frei;
+    const L = Math.hypot(p[0] - von[0], p[1] - von[1]);
+    if (L < 0.5) return frei;
+    const az = richtung(von, p),
+      tol = o.tolW ?? 4,
+      K = [];
+    if (Number.isFinite(o.vor)) K.push([o.vor, 'gerade'], [o.vor + 90, 'recht'], [o.vor - 90, 'recht']);
+    for (const r of o.richtungen || []) for (const k of [0, 90, 180, 270]) K.push([r.az + k, r.was]);
+    for (const k of [0, 90, 180, 270]) K.push([k, 'nord']);
+    let w = null;
+    // (the first that is nearest: what the piece before asks for comes before the boundary, the compass last)
+    for (const [k, was] of K) {
+      const ab = Math.abs(dreh(az, k));
+      if (ab <= tol && (!w || ab < w.ab - 0.01)) w = { ab, az: norm(k), was };
+    }
+    if (!w) return frei;
+    const r = rad(w.az),
+      t = (p[0] - von[0]) * Math.sin(r) + (p[1] - von[1]) * Math.cos(r);
+    return {
+      p: [von[0] + Math.sin(r) * t, von[1] + Math.cos(r) * t],
+      art: 'winkel',
+      az: Math.round(w.az * 100) / 100,
+      was: w.was,
+    };
+  }
+  // a line piece's two ends ({ x, y, az, w } – its local x axis runs along az): [start, end]
+  function enden(q) {
+    const r = rad(q.az),
+      ux = (Math.sin(r) * q.w) / 2,
+      uy = (Math.cos(r) * q.w) / 2;
+    return [
+      [q.x - ux, q.y - uy],
+      [q.x + ux, q.y + uy],
+    ];
+  }
+  const HIMMEL = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'];
+  // the direction of the piece in hand, in words: against the piece before the corner's angle („rechter Winkel“, „geradeaus“,
+  // „Ecke 135°“ – the angle one would measure between the two), for the first piece the compass („nach Osten“, „nach Osten, 78°“)
+  function winkelText(az, vor) {
+    if (Number.isFinite(vor)) {
+      const t = Math.abs(dreh(vor, az));
+      if (t < 0.5) return 'geradeaus';
+      if (Math.abs(t - 90) < 0.5) return 'rechter Winkel';
+      return 'Ecke ' + Math.round(180 - t) + '°';
+    }
+    const k = Math.round(norm(az) / 45) % 8,
+      genau = Math.abs(dreh(k * 45, az)) < 0.5;
+    return 'nach ' + HIMMEL[k] + (genau ? '' : ', ' + Math.round(norm(az)) + '°');
+  }
+  // ---------------- a gate takes its place in a fence line (garten-griff3) ----------------
+  // tor = { x, y, w, az? }: where the hand holds the gate (its middle) and how long it is; zaun = { x, y, az, w }: a fence piece; lim:
+  // [min, max] of the fence's length. The gate is on the piece when its middle lies beside the piece's axis within opt.quer metres
+  // (0.6) and between the piece's ends. → null, or { x, y, az: the gate in the line, d: how far the hand was from the axis, links,
+  // rechts: { x, y, w } | null – the fence before and after the gate }. The parts are steps of 10 cm and never shorter than the
+  // fence may be: near an end the gate goes to the end (no part there), or keeps the least length away from it. A piece hardly
+  // longer than the gate: the gate takes its place. A piece too short to leave a part of the least length: null.
+  function torInZaun(tor, zaun, lim, opt = {}) {
+    const r = rad(zaun.az),
+      ux = Math.sin(r),
+      uy = Math.cos(r),
+      W = zaun.w,
+      wT = tor.w,
+      sx = zaun.x - (ux * W) / 2,
+      sy = zaun.y - (uy * W) / 2,
+      t = (tor.x - sx) * ux + (tor.y - sy) * uy,
+      d = Math.abs((tor.x - sx) * uy - (tor.y - sy) * ux);
+    if (d > (opt.quer ?? 0.6) || t < -1e-6 || t > W + 1e-6) return null;
+    const rest = r1(W - wT),
+      min = lim[0];
+    let a;
+    if (rest <= 0.3) a = rest / 2;
+    else if (rest < min) return null;
+    else {
+      // the part before the gate: nothing, or between the least length and what leaves the least length (or nothing) after it
+      const wunsch = klemm(r1(t - wT / 2), 0, rest),
+        K = [0, rest];
+      if (rest >= 2 * min) K.push(klemm(wunsch, min, r1(rest - min)));
+      a = K.reduce((b, k) => (Math.abs(k - wunsch) < Math.abs(b - wunsch) ? k : b), K[0]);
+    }
+    const b = rest <= 0.3 ? 0 : r1(rest - a),
+      at = k => [sx + ux * k, sy + uy * k],
+      m = at(a + wT / 2),
+      // the gate keeps the side it looked to: the fence's direction or the opposite one, whichever is nearer to its own
+      az = Number.isFinite(tor.az) && Math.abs(dreh(zaun.az, tor.az)) > 90 ? norm(zaun.az + 180) : norm(zaun.az),
+      teil = (k0, w) => (w > 0.05 ? { x: at(k0 + w / 2)[0], y: at(k0 + w / 2)[1], w } : null);
+    return {
+      x: m[0],
+      y: m[1],
+      az,
+      d,
+      links: rest <= 0.3 ? null : teil(0, a),
+      rechts: rest <= 0.3 ? null : teil(a + wT, b),
+    };
+  }
+  // A gate leaves its place in a line: the fence closes behind it. tor = { x, y, az, w } where it stood; zaeune = [{ id, x, y, az, w,
+  // k, max }] the fence pieces (k: what makes two pieces one kind – type and options; max: the longest a piece may be). The pieces
+  // that end at the gate's two ends and run in its line: two of one kind become one piece from far end to far end ({ id: the one
+  // that stays, weg: the other's id, x, y, w }); only one – or two that cannot become one – : the one grows over the gate's place
+  // ({ id, weg: null, x, y, w }); none (the gate stood free), or the piece would become too long: null
+  function torLuecke(tor, zaeune) {
+    const [e0, e1] = enden(tor),
+      nah = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.02,
+      inLinie = z => {
+        const t = Math.abs(dreh(z.az, tor.az));
+        return t < 0.6 || t > 179.4;
+      };
+    let L = null,
+      R = null;
+    for (const z of zaeune) {
+      if (!inLinie(z)) continue;
+      const [a, b] = enden(z);
+      if (nah(a, e0)) L = { z, fern: b };
+      else if (nah(b, e0)) L = { z, fern: a };
+      else if (nah(a, e1)) R = { z, fern: b };
+      else if (nah(b, e1)) R = { z, fern: a };
+    }
+    if (!L && !R) return null;
+    const stueck = (z, von, bis, weg) => ({
+      id: z.id,
+      weg,
+      x: (von[0] + bis[0]) / 2,
+      y: (von[1] + bis[1]) / 2,
+      w: r1(Math.hypot(bis[0] - von[0], bis[1] - von[1])),
+    });
+    if (L && R && L.z.k === R.z.k && L.z.w + tor.w + R.z.w <= Math.min(L.z.max, R.z.max) + 1e-9)
+      return stueck(L.z, L.fern, R.fern, R.z.id);
+    const E = L || R;
+    if (E.z.w + tor.w > E.z.max + 1e-9) return null;
+    return stueck(E.z, E.fern, E === L ? e1 : e0, null);
+  }
   // ---------------- picking ----------------
   // a ray (o, d) against a thing's box k = { x, y, az, r: [x0, x1, y0, y1] local, z0, z1 }: the distance along d (in units of |d|) or null
   function strahlKasten(o, d, k) {
@@ -406,6 +573,13 @@ export const GGGRIFFREIN = (() => {
     linie,
     linienEnde,
     flaeche,
+    richtung,
+    dreh,
+    pflockPunkt,
+    enden,
+    winkelText,
+    torInZaun,
+    torLuecke,
     strahlKasten,
     strahlKrone,
     kandidaten,
