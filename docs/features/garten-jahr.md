@@ -13,7 +13,9 @@ vor einer grünen Baumreihe, im Oktober färbte sich nichts –, und **Rasen und
 - **Teil 2 – Rasen und Wiese:** das Modul `BODENJAHR` ist da und setzt den Wert des Tages; die Boden-Shader gehören dem Lead –
   **fünf kleine Stellen als fertiger Diff** unten („Für den Lead“). Ohne den Diff tut `BODENJAHR` nichts (der Boden bleibt, wie er
   ist). Der Test `garten_jahr_boden` setzt die Zeilen in der laufenden Testseite ein: übersetzen sie, bleibt der Sommer, wie er
-  ist, verlässt der Rasen im Winter sein Grün?
+  ist, verlässt der Rasen im Winter sein Grün? Grün in Lauf 49692175126 (`7599c9e89`, 8/8); Bilder vorher/nachher in
+  `out/garten_jahr_boden/` (`b_winter_vorher_vogel`, `d_winter_nachher_vogel`). Danach den Winterton etwas olivgrüner gestellt
+  (1,25 / 0,98 / 0,5 las sich aus dem Vogelblick wie Stroh oder Sand; jetzt 1,15 / 1,03 / 0,55).
 
 ## Was neu ist
 

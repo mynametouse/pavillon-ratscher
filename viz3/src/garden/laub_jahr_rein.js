@@ -133,8 +133,8 @@ export const LAUBREIN = (() => {
   // blades), at its own brightness: not at all from late April to mid-September (summer as it was), more and more through autumn,
   // all the way from December to early March, and back through March and April (the ground shader lets it come and go in patches).
   // (The blades' own winter colour is hardly different from the ground's summer green – measured, 16.12.2026 – so the colour is set
-  // here: red a little over green, half the blue.)
-  const BODEN = { herbst: 263, winter: 335, lenz: 69, gruen: 115, ton: [1.25, 0.98, 0.5] };
+  // here: red a little over green, half the blue – tried at 1.25 / 0.98 / 0.5 first: from the Vogelblick that read as straw or sand.)
+  const BODEN = { herbst: 263, winter: 335, lenz: 69, gruen: 115, ton: [1.15, 1.03, 0.55] };
   function boden(doy) {
     const d = ((Math.round(doy) - 1 + 366) % 366) + 1,
       k =
