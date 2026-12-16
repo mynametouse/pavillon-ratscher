@@ -252,26 +252,46 @@ with lib.browser() as b:
             E("GBECHT.schalte(true)")
             bild('b_' + v + '_sonne_mit')
         print('note sun', E("GAME.scene.children.find(o => o.isDirectionalLight && o.castShadow).intensity"), E("GBECHT.S.s"), flush=True)
+        # ---- the planner's trees and shrubs: a shade under their crowns, hidden with them ----
+        PF = "(() => { let m = null; GAME.scene.traverse(o => { if (o.name === 'gbecht:pflanzen') m = o; }); return m ? { tris: m.geometry.index.count / 3, sichtbar: m.visible } : null; })()"
+        pg.wait_for_function("window.GPLAN && GPLAN.ready", timeout=90000)
+        ap = J("GPLAN.data.db.list.map(p => p.id).filter(i => i.startsWith('apfel') || i === 'hasel')")
+        for k, pid in enumerate(ap[:2]):
+            E(f"GPLAN.add('{pid}', {-9.0 + 3 * k}, -11.0)")
+        steps(4)
+        E("GAME.shot()")
+        p1 = J(PF)
+        E("GPLAN.setShow(false)")
+        steps(2)
+        E("GAME.shot(); GAME.shot()")
+        p2 = J(PF)
+        E("GPLAN.setShow(true)")
+        steps(2)
+        E("GAME.shot(); GAME.shot()")
+        p3 = J(PF)
+        ck('the planner’s trees and shrubs have a shade on the ground (one mesh); hidden with the plants, back with them',
+           len(ap) >= 1 and p1 and p1['tris'] > 10 and p1['sichtbar'] and p2 and not p2['sichtbar'] and p3 and p3['sichtbar'] and E("GBECHT.S.pflanzen") == p1['tris'], json.dumps([ap[:2], p1, p2, p3]))
+
         # ---- the lawn seen from above: the ground's overview (240 × 240 m) read where it is painted ----
         RASEN = r"""(() => { let m = null; GAME.scene.traverse(o => { if (!m && o.isMesh && o.geometry && o.geometry.parameters && o.geometry.parameters.width === 240 && o.material && o.material.map && o.material.map.image && o.material.map.image.getContext) m = o; });
           if (!m) return null; const c = m.material.map.image, W = c.width, q = c.getContext('2d'), px = (x, y) => [Math.round((x + 120) / 240 * W), Math.round((120 - y) / 240 * W)];
           const mit = (x, y, r) => { const [cx, cy] = px(x, y), n = Math.max(1, Math.round(r / 240 * W)), d = q.getImageData(cx - n, cy - n, 2 * n + 1, 2 * n + 1).data; let R = 0, G = 0, B = 0, k = 0; for (let i = 0; i < d.length; i += 4) { R += d[i]; G += d[i + 1]; B += d[i + 2]; k++; } return [R / k, G / k, B / k]; };
-          const L = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], Y = c => (c[0] + c[1]) / 2 - c[2], S = c => Math.max(...c) - Math.min(...c);
+          const L = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], Y = c => (c[0] + c[1]) / 2 - c[2], S = c => (Math.max(...c) - Math.min(...c)) / Math.max(1, ...c);
           // open lawn east of the track (7 × 12 one-metre cells): its mean and the spread of its brightness
           const zellen = []; for (let i = 0; i < 7; i++) for (let j = 0; j < 12; j++) zellen.push(mit(5 + i, -26 + j, 0.4));
           const ref = [0, 1, 2].map(k => zellen.reduce((s, c) => s + c[k], 0) / zellen.length), lz = zellen.map(L), lm = lz.reduce((s, v) => s + v, 0) / lz.length;
           const streu = Math.sqrt(lz.reduce((s, v) => s + (v - lm) * (v - lm), 0) / lz.length);
           const inP = (x, y, P) => { let a = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const u = P[i], v = P[j]; if (u[1] > y !== v[1] > y && x < ((v[0] - u[0]) * (y - u[1])) / (v[1] - u[1]) + u[0]) a = !a; } return a; };
           const G = (window.SITE && SITE.garden) || [], T = ((window.SITE && SITE.trees) || []).filter(t => t[5] == null && t[2] >= 2.5 && inP(t[0], t[1], G));
-          const baum = T.map(t => L(mit(t[0], t[1], 0.8)) - L(ref)), baumS = T.map(t => S(mit(t[0], t[1], 0.8)) - S(ref));
-          const pfad = []; for (let y = -15; y <= -9; y += 1) pfad.push(mit(1.2 - (y + 8) * (1.0 / 8), y, 0.3));
+          const baum = T.map(t => L(mit(t[0], t[1], 0.8)) - L(ref)), baumS = T.map(t => +(S(mit(t[0], t[1], 0.8)) - S(ref)).toFixed(3));
+          const pfad = []; for (let y = -15; y <= -9; y += 1) pfad.push(mit(1.2 + (y + 8) / 8, y, 0.3));
           const pm = [0, 1, 2].map(k => pfad.reduce((s, c) => s + c[k], 0) / pfad.length), tuer = mit(-4.3, -36.0, 0.5);
-          return { W, ref: ref.map(v => +v.toFixed(1)), streu: +streu.toFixed(2), baeume: T.length, baum: baum.map(v => +v.toFixed(1)), baumS: baumS.map(v => +v.toFixed(1)),
+          return { W, ref: ref.map(v => +v.toFixed(1)), streu: +streu.toFixed(2), baeume: T.length, baum: baum.map(v => +v.toFixed(1)), baumS,
             pfad: [+(L(pm) - L(ref)).toFixed(1), +(Y(pm) - Y(ref)).toFixed(1)], tuer: [+(L(tuer) - L(ref)).toFixed(1), +(Y(tuer) - Y(ref)).toFixed(1)] }; })()"""
         ra = J(RASEN)
         print('RASEN', json.dumps(ra), flush=True)
         ck('the lawn seen from above: patches over open lawn (it was one fill), darker and a fuller green under the crowns',
-           ra and ra['streu'] > 3 and ra['baeume'] >= 3 and sum(ra['baum']) / len(ra['baum']) < -10 and max(ra['baum']) < -4 and sum(ra['baumS']) / len(ra['baumS']) > -4, json.dumps(ra))
+           ra and ra['streu'] > 3 and ra['baeume'] >= 3 and sum(ra['baum']) / len(ra['baum']) < -10 and max(ra['baum']) < -4 and sum(ra['baumS']) / len(ra['baumS']) > 0.02, json.dumps(ra))
         ck('… lighter and yellower on the track from the pavilion to the workshop and in front of the workshop’s door',
            ra and ra['pfad'][0] > 5 and ra['pfad'][1] > 3 and ra['tuer'][0] > 8 and ra['tuer'][1] > 5, json.dumps(ra and [ra['pfad'], ra['tuer']]))
 
@@ -289,16 +309,19 @@ with lib.browser() as b:
         ck('Vogelblick over the whole garden (68 m): the sun’s shadow box ±48 m (close by ±16 m as before)', kb[0] == 48 and kb[2] == 48 and kb[3] == 16, json.dumps(kb))
         ck('… its shadow map costs at most 2,5 times the triangles of the old box, the picture itself the same',
            mit['shTris'] <= 2.5 * max(1, alt['shTris']) and abs(mit['calls'] - alt['calls']) <= 2, json.dumps([mit['shCalls'], mit['shTris'], alt['shCalls'], alt['shTris']]))
-        E("""window.__shN = 0; if (!GAME.R.shadowMap.__echt) { const sm = GAME.R.shadowMap, f = sm.render; sm.__echt = 1; sm.render = function (...a) { if (sm.enabled && (sm.autoUpdate || sm.needsUpdate)) window.__shN++; return f.apply(this, a); }; } 0""")
-        for i in range(12):
-            E(f"GAME.P.az += 30; GAME.step(0.05); GAME.shot()")
-        n_dreh = E("window.__shN")
-        E("window.__shN = 0")
-        for i in range(24):
-            E(f"GAME.P.r = {68 - 2 * (i + 1)}; GAME.step(0.05); GAME.shot()")
-        n_zoom = E("window.__shN")
+        BOXK = f"(() => {{ const s = {SH}; return [s.shadow.camera.right, +s.position.x.toFixed(3), +s.position.z.toFixed(3)].join(','); }})()"
+        def wechsel(cmds):
+            n, last = 0, E(BOXK)
+            for c in cmds:
+                E(c + "; GAME.step(0.05); 0")
+                k = E(BOXK)
+                if k != last: n += 1
+                last = k
+            return n
+        n_dreh = wechsel(["GAME.P.az += 30"] * 12)
+        n_zoom = wechsel([f"GAME.P.r = {68 - 2 * (i + 1)}" for i in range(24)])
         print('KASTEN neu', TIER, json.dumps({'drehen': n_dreh, 'zoomen': n_zoom}), flush=True)
-        ck('turning round the target draws no new shadow map; zooming from 68 to 20 m at most five', n_dreh == 0 and n_zoom <= 5, json.dumps([n_dreh, n_zoom]))
+        ck('turning round the target leaves the box where it is (no new shadow map for it); zooming from 68 to 20 m moves it at most five times', n_dreh == 0 and 1 <= n_zoom <= 5, json.dumps([n_dreh, n_zoom]))
 
         ok, gl = lib.check_gl(pg)
         ck('at most 16 textures per shader program, none broken', ok, f"{gl['programs']} programs, max {gl['maxFrag']} fragment / {gl['maxVert']} vertex samplers")
