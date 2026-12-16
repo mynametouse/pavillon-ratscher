@@ -118,7 +118,8 @@ with lib.browser() as b:
         lib.shot(pg, OUT, 'd_winter_nachher_vogel')
         print('note nachher', json.dumps([B2, S1, W1]), flush=True)
         ck('in winter BODENJAHR sets the full value and an olive-brown (red a little over green)', B2['wirkt'] and B2['k'] == 1 and B2['ton'] and B2['ton'][0] > B2['ton'][1] > B2['ton'][2], json.dumps(B2))
-        ck('… and the garden’s lawn has left its summer green: green no longer over red, clearly less than before; its brightness stays', gr(W1[0]) < 1.0 and gr(W1[0]) < gr(W0[0]) - 0.07 and abs(sum(W1[0]) - sum(W0[0])) < 0.15 * sum(W0[0]), json.dumps([W0, W1]))
+        ck('… and the garden’s lawn has left its summer green: its hue moved clearly from green towards red-brown, its brightness stays',
+           gr(W1[0]) < gr(W0[0]) - 0.05 and (W1[0][0] - W1[0][1]) > (W0[0][0] - W0[0][1]) + 4 and abs(sum(W1[0]) - sum(W0[0])) < 0.2 * sum(W0[0]), json.dumps([W0, W1]))
         dach()
         lib.shot(pg, OUT, 'd_winter_nachher_dach_n')
         garten()

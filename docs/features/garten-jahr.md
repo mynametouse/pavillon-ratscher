@@ -7,12 +7,13 @@ vor einer grünen Baumreihe, im Oktober färbte sich nichts –, und **Rasen und
 
 ## Stand
 
-- 16.12. 00:45: **Teil 1 – die Bäume des Dorfs** (3D-Kronen nah, Karten fern) folgen dem Datum des Spiels: fertig, auf Actions
-  geprüft (Lauf 49672239565: `garten_jahr` 15 von 16 – die eine offene Prüfung zählte ein fremdes Programm mit, siehe „Tests“;
-  `garten_laub`, `garten_sonne`, `garten_flott`, `bewuchs`, `leistung`, `smoke` grün).
+- 16.12. 02:19: **Teil 1 – die Bäume des Dorfs** (3D-Kronen nah, Karten fern) folgen dem Datum des Spiels: fertig und grün
+  (Commit `bffd82f8d`, mit `origin/kern/garten-b` zusammengeführt; Lauf 49688928220: `garten_jahr` 16/16, `garten_laub`,
+  `garten_sonne`, `garten_flott`, `bewuchs`, `leistung`, `smoke` grün).
 - **Teil 2 – Rasen und Wiese:** das Modul `BODENJAHR` ist da und setzt den Wert des Tages; die Boden-Shader gehören dem Lead –
-  **fünf kleine Stellen als fertiger Diff** unten („Für den Lead“). In der Testseite ausprobiert (`garten_jahr_boden`): die Zeilen
-  übersetzen, der Sommer bleibt, wie er ist.
+  **fünf kleine Stellen als fertiger Diff** unten („Für den Lead“). Ohne den Diff tut `BODENJAHR` nichts (der Boden bleibt, wie er
+  ist). Der Test `garten_jahr_boden` setzt die Zeilen in der laufenden Testseite ein: übersetzen sie, bleibt der Sommer, wie er
+  ist, verlässt der Rasen im Winter sein Grün?
 
 ## Was neu ist
 
