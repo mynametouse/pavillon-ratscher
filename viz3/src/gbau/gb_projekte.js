@@ -62,6 +62,10 @@ export const GBPROJ = (() => {
     teichfrei: 2.5,
     wasserlauf: 3,
     quellstein: 3.5, // garten-wasser2: dig in the basin, set the stone with two people, hose, pebbles
+    // garten-wasser2, per m² of their place: a weir step about 3 h, a footbridge of 2 m about 10 h, a stepping stone half an hour
+    staustufe: 4,
+    holzsteg: 6,
+    trittsteine: 1.4,
     mulchweg: 0.3,
     // per metre
     hecke: 0.6,

@@ -180,6 +180,11 @@ export const GBLISTE = (() => {
         ['Spiralschlauch 25', 3, false],
         ['Spiralschlauch 32', 4, false],
         ['Spiralschlauch 38', 5.5, false],
+        // garten-wasser2: weir step, footbridge, stepping stones
+        ['Trasszementmörtel', 12, false],
+        ['Gehwegplatten', 6, false],
+        ['Terrassenschrauben', 0.12, false],
+        ['Trittplatten', 14, false],
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }

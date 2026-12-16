@@ -1944,7 +1944,12 @@ export const GBBAU = (() => {
     D.forEach((d, i) => {
       K.pipe(mat, 'z', [d[0], d[1], 0.05], 0, d[2], { scheibe: true, seg, uvm: O.uvm || 1.2 });
       K.pipe('w_ufer', 'z', [d[0], d[1], 0.03], 0, d[2] + UFER, { scheibe: true, seg, uvm: 1 });
-      K.pipe('w_damm', 'z', [d[0], d[1], -0.575], 1.2, d[2] + UFER - 0.012, { seg });
+      // (garten-wasser2: O.boeschung – the dam widens downwards by so much, a bank instead of a wall: a brook lifted by a weir
+      // step lies on a low mound)
+      K.pipe('w_damm', 'z', [d[0], d[1], -0.575], 1.2, d[2] + UFER - 0.012, {
+        seg,
+        r2: d[2] + UFER - 0.012 + (O.boeschung || 0),
+      });
       const n = Math.round((2 * Math.PI * d[2]) / 0.27);
       for (let k = 0; k < n; k++) {
         const q0 = k + i * 100,
@@ -2042,7 +2047,7 @@ export const GBBAU = (() => {
   };
   // The spring stone: a drilled boulder on a basin that lies under a grating covered with pebbles; the water wells on its crown,
   // runs down it and seeps away between the pebbles. Round, the same from every side (a brook may start at any side). All of it
-  // lies level ('w_'): raised with its brook, it stands on a mound.
+  // lies level ('w_'): raised with its brook, it stands on a mound (the dam below it slopes 1 : 1).
   function quellstein(K, o, B) {
     const kl = quellKlasse(o),
       Q = QUELLE[kl],
@@ -2060,7 +2065,7 @@ export const GBBAU = (() => {
           sz *
           (1 + 0.15 * Math.sin(q) * Math.cos(1.9 + q * 1.7) + 0.1 * Math.sin(q * 0.6) + 0.05 * Math.sin(4.7 + q * 2.3));
     K.pipe('w_ufer', 'z', [0, 0, 0.03], 0, Rb, { scheibe: true, seg: 30, uvm: 1 });
-    K.pipe('w_damm', 'z', [0, 0, -0.575], 1.2, Rb - 0.012, { seg: 30 });
+    K.pipe('w_damm', 'z', [0, 0, -0.575], 1.2, Rb - 0.012, { seg: 30, r2: Rb + 1.188 });
     // dark: it is wet. A lens of water on the crown, a rim of water round the foot
     K.ball('w_nass', [0, 0, zc], rs, sz, 3, { knorrig: seed, s: [1.1, 0.94], rot: 0.6 });
     K.ball('w_bach', [0, 0, top - rs * 0.045], rs * 0.36, 0.2, 2);
@@ -2102,15 +2107,191 @@ export const GBBAU = (() => {
       quelle: { kl, lh: Q.pumpe[1], watt: Q.pumpe[2], becken: Q.becken[1], mm: Q.schlauch[0], schlauch: Q.schlauch[1] },
     };
   }
+  // A weir step across a brook, staked from bank to bank: local x runs across the brook, the water along local y – which way,
+  // the brook under it says (wasserplan below; gb_3d.js lowers what lies downstream of the step's line by the fall). So it is
+  // built the same on both sides of its line: field stones set on edge from wing to wing ('w_wehr…': they stand, whatever the
+  // water does – reaching from under the lower water to the upper), before and behind them a sheet of the brook's water with a
+  // narrow strip between (the strip becomes the fall), foam ('w_gischt', drowned on the upper side) and a few stones.
+  function staustufe(K, o, B) {
+    const f = Math.max(0.05, Math.min(0.15, o.h)),
+      // the step's own water between the wings: narrower than the brook's (its staked width reaches from bank to bank, over
+      // the wings) – beside it the brook's own water runs down more gently
+      wb = Math.max(0.2, o.w - 0.56),
+      ry = Math.min(o.d / 2 - 0.03, 0.2 + o.w * 0.2),
+      STEIN = ['w_stein1', 'w_stein2', 'w_stein3'],
+      zw = 0.051;
+    K.plane('w_bach', -wb / 2, wb / 2, -ry, -0.012, zw);
+    K.plane('w_bach', -wb / 2, wb / 2, -0.012, 0.012, zw);
+    K.plane('w_bach', -wb / 2, wb / 2, 0.012, ry, zw);
+    let ns = 0;
+    const n = Math.max(2, Math.round(wb / 0.21));
+    for (let k = 0; k < n; k++) {
+      const r = 0.1 + rnd(k, 92) * 0.025,
+        // every third a finger under the upper water: there it runs over
+        top = 0.05 + (k % 3 === 1 ? -0.012 : 0.012 + rnd(k, 93) * 0.02),
+        sz = (f + 0.12) / (2 * r * 0.92);
+      K.ball(
+        k % 2 ? 'w_wehr1' : 'w_wehr2',
+        [-wb / 2 + ((k + 0.5) * wb) / n + (rnd(k, 91) - 0.5) * 0.03, (rnd(k, 94) - 0.5) * 0.03, top - r * sz * 0.92],
+        r,
+        sz,
+        1,
+        { knorrig: 700 + k, s: [1.15 + rnd(k, 95) * 0.2, 0.62 + rnd(k, 96) * 0.15], rot: (rnd(k, 97) - 0.5) * 0.5 }
+      );
+      ns++;
+    }
+    // the wings: a big stone on each bank – the water must not run round the step
+    for (const sg of [-1, 1]) {
+      const r = 0.15 + rnd(sg + 3, 98) * 0.02,
+        sz = Math.max(0.75, (f + 0.2) / (2 * r * 0.92));
+      K.ball('w_wehr1', [sg * (wb / 2 + 0.1), 0, 0.15 - r * sz * 0.92], r, sz, 2, {
+        knorrig: 720 + sg,
+        s: [1, 1.25],
+        rot: 0.4 * sg,
+      });
+      ns++;
+    }
+    for (let k = 0; k < Math.max(3, Math.round(wb / 0.12)); k++) {
+      const x = -wb / 2 + 0.05 + rnd(k, 101) * (wb - 0.1),
+        y = 0.075 + rnd(k, 102) * 0.09,
+        r = 0.02 + rnd(k, 103) * 0.03;
+      for (const sg of [-1, 1])
+        K.pipe('w_gischt', 'z', [x + sg * 0.02, sg * y, 0.058], 0, r, { scheibe: true, seg: 8 });
+    }
+    for (let k = 0; k < 3; k++) {
+      const x = (rnd(k, 104) - 0.5) * (wb - 0.2),
+        y = 0.19 + rnd(k, 105) * Math.max(0.02, ry - 0.26),
+        r = 0.045 + rnd(k, 106) * 0.03;
+      for (const sg of [-1, 1])
+        K.ball(STEIN[k % 3], [x * sg, sg * y, 0.04 + r * 0.2], r, 0.5, 1, {
+          knorrig: 740 + k,
+          s: [1.2, 0.9],
+          rot: rnd(k, 107) * 6,
+        });
+    }
+    K.fl('Garten', 'Feldsteine für die Staustufe, flach, 20 bis 30 cm', ns, 'Stück');
+    K.fl('Garten', 'Trasszementmörtel zum Abdichten der Stufe (Sack 25 kg)', 1, 'Stück');
+    B.top = 0.2;
+    B.info = { stufe: { fall: Math.round(f * 100) / 100, breit: Math.round(wb * 100) / 100 } };
+  }
+  // A timber footbridge, staked from bank to bank (local x along it): two beams (three when it is wide) on paving slabs in a
+  // bed of gravel at each bank, planks across with a finger's gap, a handrail on both sides when o.h says so. The beams by the
+  // span, for 500 kg per m²: 8/14 up to 2.5 m, 8/18 up to 3.2 m, 10/20 up to 4 m. Level ('w_'): gb_3d.js lifts it with the water
+  // below; walkable, the handrails stop the walker.
+  function holzsteg(K, o, B) {
+    const L = o.w,
+      hb = o.d / 2,
+      hl = o.h >= 0.5 ? o.h : 0,
+      q = L <= 2.5 ? [8, 14] : L <= 3.2 ? [8, 18] : [10, 20],
+      bb = q[0] / 100,
+      z0 = 0.07,
+      zd = z0 + q[1] / 100,
+      zt = zd + 0.04,
+      nb = o.d > 1.1 ? 3 : 2,
+      yb = hb - 0.12;
+    for (const sg of [-1, 1]) {
+      const x0 = sg > 0 ? L / 2 - 0.5 : -L / 2,
+        xm = sg * (L / 2 - 0.2);
+      K.plane('w_ufer', x0, x0 + 0.5, -hb, hb, 0.02);
+      K.box('w_stein3', xm - 0.2, xm + 0.2, -hb + 0.02, hb - 0.02, 0.02, z0, 'y');
+      // earth below the bearing and below the step before it: lifted with a dammed brook, the bridge's ends stand on mounds
+      K.pipe('w_damm', 'z', [sg * (L / 2 - 0.25), 0, -0.585], 1.2, hb + 0.06, { seg: 14, r2: hb + 1.26 });
+      K.pipe('w_damm', 'z', [sg * (L / 2 + 0.22), 0, -0.645], 1.2, hb + 0.02, { seg: 14, r2: hb + 1.22 });
+    }
+    for (let k = 0; k < nb; k++) {
+      const y = nb === 2 ? (k ? yb : -yb) : (k - 1) * yb;
+      K.box('w_balken', -L / 2, L / 2, y - bb / 2, y + bb / 2, z0, zd, 'x');
+    }
+    const np = Math.max(1, Math.floor((L + 0.008) / 0.148)),
+      st = L / np;
+    for (let k = 0; k < np; k++)
+      K.box('w_holz', -L / 2 + k * st + 0.004, -L / 2 + (k + 1) * st - 0.004, -hb, hb, zd, zt, 'y');
+    K.walk(-L / 2, L / 2, -hb, hb, zt);
+    // a stone step before each end, half the deck's height: the way up – also when the bridge is lifted with a dammed brook
+    for (const sg of [-1, 1]) {
+      const x0 = sg > 0 ? L / 2 + 0.02 : -L / 2 - 0.42;
+      K.box('w_stein1', x0, x0 + 0.4, -hb + 0.08, hb - 0.08, -0.04, zt / 2, 'y');
+      K.walk(x0, x0 + 0.4, -hb + 0.08, hb - 0.08, zt / 2);
+    }
+    const xs = spread(-L / 2 + 0.06, L / 2 - 0.06, 1.3);
+    if (hl)
+      for (const sg of [-1, 1]) {
+        const ys = sg * (hb - 0.035);
+        for (const x of xs) K.box('w_balken', x - 0.035, x + 0.035, ys - 0.035, ys + 0.035, z0, zt + hl - 0.045, 'z');
+        K.box('w_holz', -L / 2, L / 2, ys - 0.045, ys + 0.045, zt + hl - 0.045, zt + hl, 'x');
+        K.box('w_holz', -L / 2 + 0.06, L / 2 - 0.06, ys - 0.015, ys + 0.015, zt + hl * 0.5, zt + hl * 0.5 + 0.07, 'x', {
+          cast: false,
+        });
+        K.col(-L / 2, L / 2, ys - 0.05, ys + 0.05, 0, zt + hl);
+      }
+    K.holz('Garten', 'Steg: Tragbalken', q, L, nb);
+    K.holz('Garten', 'Steg: Bohlen, sägerau', [14, 4], o.d, np);
+    if (hl) {
+      K.holz('Garten', 'Steg: Geländerpfosten', [7, 7], zt + hl - z0, 2 * xs.length);
+      K.holz('Garten', 'Steg: Handlauf', [9, 4.5], L, 2);
+      K.holz('Garten', 'Steg: Knieleiste', [7, 3], L, 2);
+      K.fl('Garten', 'Tellerkopfschrauben 8 × 160', 4 * xs.length, 'Stück');
+    }
+    K.fl('Garten', 'Gehwegplatten 40 × 40 als Auflager', 2 * nb, 'Stück');
+    K.fl('Garten', 'Trittplatten aus Naturstein als Antritt, 40 cm tief', 2, 'Stück');
+    K.fl('Garten', 'Kies 16/32 unter den Auflagern, 10 cm', Math.round(o.d * 10) / 10);
+    K.fl('Garten', 'Terrassenschrauben 5 × 80, Edelstahl', np * 2 * nb, 'Stück');
+    B.top = Math.round((zt + hl) * 100) / 100;
+    B.info = { steg: { spann: L, q, hl, deck: Math.round(zt * 100) / 100 } };
+  }
+  // Stepping stones, staked as a line: slabs of natural stone a pace apart (60–65 cm from middle to middle), each a hand's
+  // width above the lawn; in water gb_3d.js lifts them over it. Each carries the walker.
+  function trittsteine(K, o, B) {
+    const L = o.w,
+      n = Math.max(2, Math.round(L / 0.63)),
+      st = L / n,
+      STEIN = ['w_stein3', 'w_stein1', 'w_stein2'],
+      top = 0.045;
+    for (let k = 0; k < n; k++) {
+      const x = -L / 2 + (k + 0.5) * st,
+        y = (rnd(k, 111) - 0.5) * 0.08,
+        r = 0.2 + rnd(k, 112) * 0.035;
+      // the slab, and the plinth it stands on (in water one sees it; in the lawn it is the bed below the sod)
+      K.pipe(STEIN[k % 3], 'z', [x, y, top - 0.03], 0.06, r, {
+        r2: r * 1.04,
+        seg: 6 + (k % 3),
+        cap: true,
+        rot: rnd(k, 113) * 6.283,
+      });
+      K.pipe('w_stein2', 'z', [x, y, top - 0.18], 0.24, r * 0.72, { seg: 8 });
+      K.walk(x - r * 0.7, x + r * 0.7, y - r * 0.7, y + r * 0.7, top);
+    }
+    K.fl('Garten', 'Trittplatten aus Naturstein, 40 bis 50 cm, 6 cm stark', n, 'Stück');
+    K.fl('Garten', 'Splittbett 2/5 unter den Platten, 5 cm', Math.round(n * 2.5) / 10);
+    B.top = 0.1;
+    B.info = { tritt: { n, schritt: Math.round(st * 100) } };
+  }
   function amWasser(K, id, o, B) {
     if (id === 'quellstein') quellstein(K, o, B);
+    else if (id === 'staustufe') staustufe(K, o, B);
+    else if (id === 'holzsteg') holzsteg(K, o, B);
+    else trittsteine(K, o, B);
   }
-  // How the plan's waters hang together – pure. D: [{ id, typ, x, y, az, B }] (B: what build returned). A brook is a chain of
-  // pieces whose ends meet (within 60 cm, as a pond's pieces) or of which one ends in another's bed; its water runs from the first
-  // stake to the next (a piece's local +x). A spring stone belongs to the brook an end of which lies in or at its bed.
-  // → { lauf: Map piece id → index of its chain, ketten: [{ ids, laenge (m), breit (the widest water, m), flaeche (water, m²),
-  //     quellen: [ids of spring stones], unten: the spring stands where the water runs to }], quelle: Map spring id → index | -1 }
-  function wasserplan(D) {
+  // How the plan's waters hang together, and at which level each lies – pure. D: [{ id, typ, x, y, az, B }] (B: what build
+  // returned); hoehe(it): the level of its own, the highest ground under it (gb_3d.js; without it everything lies at 0).
+  //  · A brook is a chain of pieces whose ends meet (within 60 cm, as a pond's pieces) or of which one ends in another's bed;
+  //    its water runs from the first stake to the next (a piece's local +x). No piece lies lower than the one it runs into.
+  //  · A brook that ends in a pond lies at the pond's level or above it, never below.
+  //  · A weir step lies on the piece whose bed holds its middle: the water above it stands higher by its fall – the upper part
+  //    of that piece and every piece that runs into it. (On no brook it shows its fall towards its front.)
+  //  · A spring stone belongs to the brook an end of which lies in or at its bed, and stands at that end's level.
+  //  · A footbridge is lifted with the water below it; stepping stones in water stand 6 cm higher than on the lawn.
+  // → { lauf: Map piece id → index of its chain,
+  //     ketten: [{ ids, laenge (m), breit (the widest water, m), flaeche (water, m²), quellen: [ids of spring stones], unten:
+  //       the first spring stands where the water runs to, stufen (their number), fall (all their falls, m), teich: id of the
+  //       pond it ends in | null }],
+  //     quelle: Map spring id → index | -1, stufe: Map step id → id of its piece | null, ueber: Map bridge or stones id →
+  //       { wasser: something of it lies over water, enden: [its first end in water, its last] }, muendet: Map piece id → id
+  //       of the pond it ends in,
+  //     eben: Map id → level, schnitt: Map id → [{ c: [x, y], n: [nx, ny], d, R, uv }] – what lies beyond the line through c
+  //       (on n's side; within R of c when R is given) lies higher by d (uv: the frame { x, y, az } its water's picture follows),
+  //     hoeheBei(p) → the water's level at a place | null }
+  function wasserplan(D, hoehe) {
     const dreh = it => {
         const a = (it.az * Math.PI) / 180;
         return [Math.sin(a), Math.cos(a)];
@@ -2125,14 +2306,60 @@ export const GBBAU = (() => {
           dy = p[1] - it.y;
         return [dx * c + dy * s, -dx * s + dy * c];
       },
-      ab = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+      ab = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]),
+      h0 = it => {
+        const z = hoehe ? hoehe(it) : 0;
+        return Number.isFinite(z) ? z : 0;
+      },
+      eben = new Map(),
+      schnitt = new Map(),
+      schneide = (id, s) => {
+        if (!schnitt.has(id)) schnitt.set(id, []);
+        schnitt.get(id).push(s);
+      };
+    // ---- ponds: staked pieces whose ends meet are one water, at the highest level of theirs (V21f)
+    const T = D.filter(it => it.B && GBKAT.wasser(it.typ) === 'teich').map(it => ({
+      it,
+      hx: it.B.foot.hx,
+      hy: it.B.foot.hy,
+      bx: it.B.foot.bareX || 0,
+      lvl: h0(it),
+    }));
+    {
+      const g = T.map((_, i) => i),
+        f = i => (g[i] === i ? i : (g[i] = f(g[i]))),
+        E = T.map(q => (q.bx ? [ort(q.it, -q.hx, 0), ort(q.it, q.hx, 0)] : null)),
+        top = new Map();
+      for (let i = 0; i < T.length; i++)
+        for (let j = i + 1; j < T.length; j++)
+          if (E[i] && E[j] && E[i].some(a => E[j].some(b => ab(a, b) < 0.6))) g[f(i)] = f(j);
+      T.forEach((q, i) => top.set(f(i), Math.max(top.get(f(i)) ?? -1e9, q.lvl)));
+      T.forEach((q, i) => {
+        q.lvl = top.get(f(i));
+        eben.set(q.it.id, q.lvl);
+      });
+    }
+    // the pond a place lies in (rand: so far outside its bank still counts)
+    const imTeich = (p, rand = 0) =>
+      T.find(q => {
+        const l = lokal(q.it, p);
+        return q.bx
+          ? Math.abs(l[0]) <= q.hx + q.bx && Math.abs(l[1]) <= q.hy + rand
+          : (l[0] / (q.hx + rand)) ** 2 + (l[1] / (q.hy + rand)) ** 2 <= 1;
+      }) || null;
+    // ---- brooks
     const L = D.filter(it => it.B && GBKAT.wasser(it.typ) === 'lauf').map(it => ({
       it,
       hx: it.B.foot.hx,
       hy: it.B.foot.hy,
+      bx: it.B.foot.bareX || 0,
+      n: dreh(it),
       a: ort(it, -it.B.foot.hx, 0),
       e: ort(it, it.B.foot.hx, 0),
       zu: [], // the pieces its water runs into
+      stufen: [], // the weir steps on it: { id, t (where along it), fall, c }
+      lvl: h0(it),
+      teich: null,
     }));
     const G = L.map((_, i) => i),
       find = i => (G[i] === i ? i : (G[i] = find(G[i])));
@@ -2146,6 +2373,77 @@ export const GBBAU = (() => {
         if (ab(p.e, q.a) < 0.6 || (Math.abs(lp[0]) < q.hx - 0.3 && Math.abs(lp[1]) < q.hy + 0.15)) p.zu.push(j);
         if (p.zu.includes(j) || ab(p.a, q.a) < 0.6 || ab(p.e, q.e) < 0.6) G[find(i)] = find(j);
       }
+    for (const p of L) p.teich = imTeich(p.e, 0.25);
+    // ---- weir steps: each on the piece whose bed holds its middle (at a joint: the piece it lies on, not the one it lies before)
+    const stufe = new Map();
+    for (const it of D) {
+      if (!it.B || GBKAT.amWasser(it.typ) !== 'stufe') continue;
+      const c = [it.x, it.y];
+      let best = null;
+      L.forEach((p, i) => {
+        const l = lokal(p.it, c),
+          aus = Math.max(0, Math.abs(l[0]) - p.hx);
+        if (aus > 0.3 || Math.abs(l[1]) > p.hy + 0.3) return;
+        const w = aus * 10 + Math.abs(l[1]);
+        if (!best || w < best.w) best = { w, i, t: l[0] };
+      });
+      stufe.set(it.id, best ? L[best.i].it.id : null);
+      if (!best) {
+        // on no brook: it shows its fall all the same, towards its front (local +y) – a hand above the ground behind its line
+        const [c0, s0] = dreh(it),
+          fall = (it.B.extra && it.B.extra.stufe && it.B.extra.stufe.fall) || 0.1;
+        eben.set(it.id, h0(it) + fall);
+        schneide(it.id, { c, n: [-s0, c0], d: -fall });
+      }
+      if (best)
+        L[best.i].stufen.push({
+          id: it.id,
+          t: best.t,
+          fall: (it.B.extra && it.B.extra.stufe && it.B.extra.stufe.fall) || 0.1,
+          c,
+        });
+    }
+    const F = p => p.stufen.reduce((s, q) => s + q.fall, 0);
+    // ---- levels: a piece lies at least as high as the upper end of every piece it runs into, and as the pond it ends in
+    for (let k = 0, neu = true; neu && k < L.length + 2; k++) {
+      neu = false;
+      for (const p of L) {
+        let z = p.lvl;
+        for (const j of p.zu) z = Math.max(z, L[j].lvl + F(L[j]));
+        if (p.teich) z = Math.max(z, p.teich.lvl);
+        if (z > p.lvl + 1e-9) {
+          p.lvl = z;
+          neu = true;
+        }
+      }
+    }
+    L.forEach((p, i) => {
+      eben.set(p.it.id, p.lvl);
+      const R = p.hy + p.bx + 0.4;
+      for (const s of p.stufen) {
+        // the step itself lies at the upper level; its own water beyond its line falls
+        eben.set(s.id, p.lvl + p.stufen.reduce((q, r) => q + (r.t >= s.t ? r.fall : 0), 0));
+        schneide(s.id, { c: s.c, n: p.n, d: -s.fall, uv: { x: p.it.x, y: p.it.y, az: p.it.az } });
+        // its piece: what lies above the line stands higher
+        schneide(p.it.id, { c: s.c, n: [-p.n[0], -p.n[1]], d: s.fall });
+        // near a joint: the neighbours' half discs reach across the line
+        if (s.t < -p.hx + R)
+          L.forEach((q, j) => {
+            if (j !== i && q.zu.includes(i)) schneide(q.it.id, { c: s.c, n: p.n, d: -s.fall, R });
+          });
+        if (s.t > p.hx - R) for (const j of p.zu) schneide(L[j].it.id, { c: s.c, n: [-p.n[0], -p.n[1]], d: s.fall, R });
+      }
+    });
+    const hoeheBei = pt => {
+      for (const p of L) {
+        const l = lokal(p.it, pt);
+        if (Math.abs(l[0]) <= p.hx + p.bx && Math.abs(l[1]) <= p.hy)
+          return p.lvl + p.stufen.reduce((q, r) => q + (r.t > l[0] ? r.fall : 0), 0);
+      }
+      const q = imTeich(pt);
+      return q ? q.lvl : null;
+    };
+    // ---- the chains
     const ketten = [],
       nr = new Map(),
       lauf = new Map();
@@ -2153,7 +2451,17 @@ export const GBBAU = (() => {
       const g = find(i);
       if (!nr.has(g)) {
         nr.set(g, ketten.length);
-        ketten.push({ ids: [], laenge: 0, breit: 0, flaeche: 0, quellen: [], unten: false });
+        ketten.push({
+          ids: [],
+          laenge: 0,
+          breit: 0,
+          flaeche: 0,
+          quellen: [],
+          unten: false,
+          stufen: 0,
+          fall: 0,
+          teich: null,
+        });
       }
       const k = ketten[nr.get(g)],
         b = (p.it.B.extra && p.it.B.extra.breit) || Math.max(0.2, 2 * p.hy - 0.4);
@@ -2161,9 +2469,12 @@ export const GBBAU = (() => {
       k.laenge += 2 * p.hx;
       k.breit = Math.max(k.breit, b);
       k.flaeche += 2 * p.hx * b;
+      k.stufen += p.stufen.length;
+      k.fall = Math.round((k.fall + F(p)) * 100) / 100;
+      if (p.teich && !k.teich) k.teich = p.teich.it.id;
       lauf.set(p.it.id, nr.get(g));
     });
-    // spring stones: the nearest end of a brook in or at the bed
+    // ---- spring stones: the nearest end of a brook in or at the bed
     const quelle = new Map();
     for (const it of D) {
       if (!it.B || GBKAT.amWasser(it.typ) !== 'quelle') continue;
@@ -2178,6 +2489,7 @@ export const GBBAU = (() => {
           if (d <= reach && (!best || d < best.d)) best = { d, i, art };
         }
       });
+      eben.set(it.id, best ? Math.max(h0(it), L[best.i].lvl + (best.art === 'a' ? F(L[best.i]) : 0)) : h0(it));
       if (!best) {
         quelle.set(it.id, -1);
         continue;
@@ -2188,7 +2500,19 @@ export const GBBAU = (() => {
       if (!k.quellen.length) k.unten = best.art === 'e' && !L[best.i].zu.length;
       k.quellen.push(it.id);
     }
-    return { lauf, ketten, quelle };
+    // ---- footbridges and stepping stones: over which water?
+    const ueber = new Map();
+    for (const it of D) {
+      const art = it.B && GBKAT.amWasser(it.typ);
+      if (art !== 'steg' && art !== 'tritt') continue;
+      const hx = it.B.foot.hx,
+        W = [-1, -0.5, 0, 0.5, 1].map(f => hoeheBei(ort(it, f * hx, 0))),
+        nass = W.filter(z => z != null);
+      ueber.set(it.id, { wasser: nass.length > 0, enden: [W[0] != null, W[4] != null] });
+      eben.set(it.id, nass.length ? Math.max(h0(it), Math.max(...nass) + (art === 'tritt' ? 0.06 : 0)) : h0(it));
+    }
+    const muendet = new Map(L.filter(p => p.teich).map(p => [p.it.id, p.teich.it.id]));
+    return { lauf, ketten, quelle, stufe, ueber, muendet, eben, schnitt, hoeheBei };
   }
   // garten-wasser2 end
   function flaeche(K, T0, o, B) {
@@ -2338,6 +2662,7 @@ export const GBBAU = (() => {
           rosen: lauf ? 0 : Math.round(A * 0.5),
           // a brook: stones in the water too, where it runs over them
           imWasser: lauf ? Math.max(1, Math.round(o.w * 0.6)) : 0,
+          boeschung: lauf ? 1.2 : 0, // garten-wasser2: a brook's dam slopes 1 : 1
         });
       } else {
         const r0 = Math.min(hw, hd);
@@ -2405,7 +2730,7 @@ export const GBBAU = (() => {
                 : Math.round((AW * 0.5 * 1000) / 100) * 100,
           };
     } else if (GBKAT.amWasser(id)) {
-      amWasser(K, id, o, B); // garten-wasser2: spring stone
+      amWasser(K, id, o, B); // garten-wasser2: spring stone, weir step, footbridge, stepping stones
     } else if (id === 'hecke') {
       // garten-pflanzen (V20s): a cut hornbeam hedge – a core of deep leaves and a skin of leaf tufts on every face, in the colour of the
       // season (fresh in May, the dry brown leaves through the winter: hornbeam keeps them); the top and the flanks a little uneven,
@@ -3465,7 +3790,7 @@ export const GBBAU = (() => {
     CL,
     T,
     EXT, // garten-innen: where gbau/gb_innen.js registers itself
-    wasserplan, // garten-wasser2: brooks as chains, their spring stones
+    wasserplan, // garten-wasser2: brooks as chains, their spring stones and weir steps, the level of every water
     QUELLE, // garten-wasser2: a spring stone's classes
   };
 })();
