@@ -1,0 +1,15 @@
+# feat/garten-buendel-schatten (Block 3b „Zeichenaufrufe bündeln“, 16.12.2026): a cheaper sun shadow map in the garden mode
+# (render/schatten_wahl.js, SCHATTENWAHL). Its test, then the neighbours the brief names (garten-buendel-schatten.md).
+garten_buendel_schatten
+garten_buendel_schatten:schnell
+gartenbau
+garten_flott
+garten_tempo
+garten_echt:mittel
+garten_echt:schnell
+garten_echt_blick:mittel
+garten_sonne
+leistung
+fotoref
+fotorealismus
+bewuchs

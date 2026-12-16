@@ -28,6 +28,9 @@ gbau/gb_bestand_rein.js     # feat/garten-bestand2 the garden of today put right
 garden/heute_frueh.js       # garten-richtig the trees of today put right, read from this browser's plan before the ground is painted (HEUTEFIX)
 garden/rasen_echt.js        # garten-echt the lawn seen from above: drier and lusher places, shade under crowns and by the brook, trodden tracks – painted once (RASENECHT)
 garden/env.js               # sky dome, sun light + shadow box, ground, far terrain, neighbour sheds
+# feat/garten-buendel-schatten
+render/schatten_wahl_netz.js # garten-buendel-schatten the parts of one thing as one net for the sun's shadow: positions in the thing's frame, mirrored parts turned – pure (SCHATTENNETZ)
+render/schatten_wahl.js     # garten-buendel-schatten the sun's shadow pass leaves out calls that put nothing into the map one could see: empty instanced meshes, shadows under two texels (SCHATTENWAHL)
 garden/site_base.js         # existing garden buildings: helpers and materials
 garden/garten_kit.js        # feat/garten: furnishing kit for the garden buildings (small things, canvas textures, lamp/seat registries)
 garden/carport.js           # 
