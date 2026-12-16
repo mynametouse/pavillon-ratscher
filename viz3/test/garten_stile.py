@@ -188,6 +188,13 @@ with lib.browser() as b:
         page_shot('03_waldhuette')
 
         # ---- „Varianten“: six pictures rendered in the page, one by one; a click applies one; no new program after the first set; freed
+        # Block 3b (lead, 16.12.2026): this section runs with the batches of GBBUENDEL off, as before Block 3b. With them on, the planned
+        # things' own geometries reach the graphics chip only while a thing is on its own (the rig hides and shows the log hut for every
+        # picture, a variant rebuilds it) and the batches swap theirs – three counts what it has uploaded, so on Actions the count after
+        # the second open and close was 3 lower (1136 → 1133, runs 49758170086 and 49764772230); switched off only before closing, the
+        # rig's cameras uploaded what they saw first (+16). The leftovers of the rig itself are what this section counts.
+        E("if (window.GBBUENDEL) GBBUENDEL.schalte(false); 0")
+        settle(3)
         MEM = "JSON.stringify({ p: (GAME.R.info.programs || []).length, g: GAME.R.info.memory.geometries, t: GAME.R.info.memory.textures })"
         m0 = json.loads(E(MEM))
         vl = J(f"GGSTILE.varianten({a})")
@@ -237,6 +244,7 @@ with lib.browser() as b:
         settle(1)
         mB = ruhig_mem()
         ck('open and closed once more: no geometry, texture or program left behind', mB == mA, f'{mA} → {mB}')
+        E("if (window.GBBUENDEL) GBBUENDEL.schalte(true); 0")
         pg.keyboard.press('Control+z')
         settle(2)
         ck('Strg+Z takes the variant back', E(f"GGSTILE.erkenne({a})") == 'waldhuette', str(E(f"GGSTILE.erkenne({a})")))
