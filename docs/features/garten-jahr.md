@@ -7,16 +7,11 @@ vor einer grünen Baumreihe, im Oktober färbte sich nichts –, und **Rasen und
 
 ## Stand
 
-- 16.12. 02:19: **Teil 1 – die Bäume des Dorfs** (3D-Kronen nah, Karten fern) folgen dem Datum des Spiels: fertig und grün
-  (Commit `bffd82f8d`, mit `origin/kern/garten-b` zusammengeführt; Lauf 49688928220: `garten_jahr` 16/16, `garten_laub`,
-  `garten_sonne`, `garten_flott`, `bewuchs`, `leistung`, `smoke` grün).
-- **Teil 2 – Rasen und Wiese:** das Modul `BODENJAHR` ist da und setzt den Wert des Tages; die Boden-Shader gehören dem Lead –
-  **fünf kleine Stellen als fertiger Diff** unten („Für den Lead“). Ohne den Diff tut `BODENJAHR` nichts (der Boden bleibt, wie er
-  ist). Der Test `garten_jahr_boden` setzt die Zeilen in der laufenden Testseite ein: übersetzen sie, bleibt der Sommer, wie er
-  ist, verlässt der Rasen im Winter sein Grün? Grün in Lauf 49692175126 (`7599c9e89`, 8/8); Bilder vorher/nachher in
-  `out/garten_jahr_boden/` (`b_winter_vorher_vogel`, `d_winter_nachher_vogel`). Danach den Winterton etwas olivgrüner gestellt
-  (1,25 / 0,98 / 0,5 las sich aus dem Vogelblick wie Stroh oder Sand; jetzt 1,15 / 1,03 / 0,55) – grün in Lauf 49695239779
-  (`3e3c2adf4`, alle neun Aufgaben).
+- V21h (live): **die Bäume des Dorfs** folgen dem Datum des Spiels (`721f9954d`).
+- 16.12., Block 2 („echter aussehen“): **Rasen und Wiese nach Jahreszeit** – die Zeilen von `boden.diff` mit Erlaubnis des Lead in
+  `world/roads.js` und `garden/env.js` (markiert `garten-jahr`): grün in Lauf 49717269788 (`cd26ebb9d`) mit allen Nachbarn
+  (`bewuchs`, `leistung`, `garten_flott`, `garten_tempo`, `gartenbau`, `softgl`, `memphone`, `fotorealismus`, `fotoref`, …).
+- Danach: **Schilf und Kübelpflanzen** (`DINGEJAHR`), die Eichen des Gartens kupfern, die Erle im April dünner.
 
 ## Was neu ist
 
@@ -28,10 +23,15 @@ vor einer grünen Baumreihe, im Oktober färbte sich nichts –, und **Rasen und
     aus Reisig, durch den man Wiese und Hang sieht. Die Kiefern bleiben.
   - **Frühling (15. April):** das erste lichte Grün an Birke, Espe, Linde und Ahorn; Eiche und Esche noch kahl.
   - **Sommer:** wie gebaut.
-- **Rasen und Wiese verlassen im Winter ihr Sommergrün** (sobald die Zeilen des Diffs in den Boden-Shadern sind): wo der Boden
-  grün ist, geht er zum matten Oliv-Braun von Wintergras – von Dezember bis Anfang März ganz, im Herbst und im März/April in
-  Flecken kommend und gehend; von Ende April bis Mitte September genau wie bisher. Wege, Erde, Dächer und das Dunkel der
-  Nadelwälder bleiben.
+- **Rasen und Wiese verlassen im Winter ihr Sommergrün:** wo der Boden grün ist (Luftbild des Landes, gemalter Rasen des Gartens),
+  geht er zum matten Oliv von Wintergras – von Dezember bis Anfang März ganz, im Herbst und im März/April in Flecken kommend und
+  gehend; von Ende April bis Mitte September genau wie bisher. Wege, Erde, Dächer und das Dunkel der Nadelwälder bleiben.
+- **Schilf und Rohrkolben** an geplanten Teichen und Bachläufen: grün von Ende Mai bis Mitte September, im Oktober gelb, im Winter
+  und am 15. April blasses Stroh (die alten Halme stehen), die Kolben etwas heller.
+- **Die Kübelpflanzen auf der Dachterrasse** sind empfindlich: draußen von den Eisheiligen bis zum ersten Frost (Anfang Oktober in
+  der Spätfrostlage), sonst drinnen – ihre Blätter verschwinden von der Terrasse, die Tontöpfe bleiben. Drinnen bleiben sie grün.
+- **Die Eichen des Gartens** färben sich kupfern (vorher wurde das grüne Eichenbild nur oliv), **die Erle** trägt am 15. April erst
+  ein Fünftel ihrer Blätter (vorher sah sie fast voll aus).
 - **Kahle Kronen werden gar nicht mehr gezeichnet** (auch die des Gartens, V21a): im Winter weniger Zeichenaufrufe und ein Fünftel
   weniger Dreiecke als im Sommer.
 
@@ -71,7 +71,9 @@ vor einer grünen Baumreihe, im Oktober färbte sich nichts –, und **Rasen und
 | `garden/laub_jahr.js` | `LAUBJAHR.folge(fn)`: wer dem Tag folgt; `zwillingNeu(geo)`, `bildMittel`, `gelbesBild` nach außen; kahle Kronen auf die Ebene, die keine Kamera zeichnet; der Teil „Espen des Dorfs“ (V21c) ist nach `dorf_jahr.js` gezogen, `LAUBJAHR.dorf()` reicht durch |
 | `garden/dorf_jahr.js` (neu) | `DORFJAHR`: die 3D-Kronen (`RATSCHER.mid`) – Instanzfarben mal Faktor je Baum, Zwilling der Blattkarten mit Anteil, kahl: nicht gezeichnet; die fernen Karten (`RATSCHER.trees`) – eigener Atlas, für den Tag gezeichnet; V21c (Espen) |
 | `garden/boden_jahr.js` (neu) | `BODENJAHR`: setzt `ROADS.U.uJahr` für den Tag, wenn es das gibt (sonst nichts) |
-| `modules.txt` | beide nach `garden/laub_jahr.js` |
+| `garden/dinge_jahr.js` (neu) | `DINGEJAHR`: Farbe der Materialien `w_halm`, `w_kolben` des Gartenmodus (`GB3D.mat`, nur von ihm benutzt) nach `LAUBREIN.schilf`; die Blätter der Kübelpflanzen über 5 m (Dachterrasse) sichtbar nach `LAUBREIN.kuebel` |
+| `world/roads.js`, `garden/env.js` | die fünf Stellen aus `boden.diff` (markiert `garten-jahr`): Uniform `uJahr`, `jahrGras` am Ende von `landDetail` und nach dem Rasen des Gartens, leere `jahrGras` in den Ersatztexten |
+| `modules.txt` | drei Zeilen nach `garden/laub_jahr.js` |
 
 **Nichts Geteiltes wird verändert:** Blattmaterial, Bilder und Blattkarten des Bausatzes bleiben, wie sie sind (im Test geprüft);
 `world/ratscher.js` ist nicht verändert. Gesetzt werden nur die eigenen Netze des Dorfs: Instanzfarben, die Geometrie der Laub-Netze
@@ -85,25 +87,19 @@ Shader-Programm. `?nolaubjahr` schaltet alles ab, `?nodorfjahr` lässt nur V21c 
 
 ## Geänderte Tests
 
-Keine bestehenden. (`garten_laub` – V21a, V21c – läuft unverändert grün; seine Prüfung der Dorf-Espen liest jetzt über
-`LAUBJAHR.dorf()` aus `DORFJAHR`.)
+Keine bestehenden. In meinem eigenen Unit-Test (`garten_jahr.test.mjs`) erwarten zwei Zeilen jetzt das Kupfer der Garten-Eichen statt
+des alten Golds (meine Änderung). `garten_laub` (V21a, V21c) läuft unverändert grün.
 
 ## Noch offen
 
-- **Rasen und Wiese: der Diff unten muss in die Dateien des Lead.** Bis dahin bleibt der Boden sommergrün.
-- Was im Januar sonst noch „Juni“ sagt (aus den Bildern, nicht meine Dateien):
-  - Blumenkästen am Bungalow mit roten Blüten, die Kübelpflanzen auf der Dachterrasse (`potted_plant_02`) – im Winter gehören sie
-    ins Haus oder sind leer;
-  - die aufgemalten Schattenkreise unter den Kronen im Rasen (Bodenbild des Gartens) bleiben, auch wenn der Baum kahl ist;
-  - Farne und Löwenzahn von `garden/grass.js` (`buildDetailPlants`);
-  - Schilf und Rohrkolben am Teich (`gb_3d.js` `w_halm`, `w_kolben`: grün – im Winter strohgelb);
-  - die Dorflinde am Anger (`world/village_props.js`, eigenes Blattmaterial): das ganze Jahr grün – nur die Rückblende 1989 macht
-    sie kahl;
-  - die Bäume von Suhl und der Zukunftswelt in der Nähe (eigene Netze): ihre fernen Karten folgen jetzt dem Datum, die nahen nicht.
-- Die Erle des Gartens (V21a) sieht am 15. April fast voll aus: 37 % ihrer 5364 Blattkarten decken die Krone schon. Ein steilerer
-  Anfang des Austriebs (weniger Karten in den ersten Tagen) läse sich mehr wie Austrieb – nicht geändert (V21a, geprüft).
-- Die Herbstfarbe der Gartenbäume (V21a) ist auf dem grünen Eichenbild oliv statt golden; die kräftigeren Faktoren des Dorfs
-  (`LAUBREIN.DORF.*.gold`) wären auch dort richtig – nicht geändert.
+- **Geranien in den Blumenkästen** des Bungalows (geplant, ab Bauphase 1): sie sind mit den anderen Dingen gleichen Materials des
+  Bungalows zusammengelegt (`render/zmerge.js`, `KM.red`/`KM.herb` geteilt) – von außen nicht einzeln zu fassen. Braucht eigene
+  Materialien oder `noMerge` in `garden/bungalow.js` (dann wie die Kübel: drinnen von Oktober bis Mitte Mai).
+- Die Scheiben unter den Obstbäumen sind **Laubstreu** (`garden/env.js` `litTex`), kein Schatten: im Winter werden sie mit dem Rasen
+  oliv-braun – passt zu liegendem Laub; nicht geändert.
+- Farne und Löwenzahn am Pavillon (`garden/grass.js` `buildDetailPlants`), die Dorflinde am Anger (`world/village_props.js`), die
+  nahen Bäume von Suhl und der Zukunftswelt: weiter grün. Die Halme von `bewuchs` um die Kamera haben ihre eigene Winterfarbe
+  (etwas grüner als der Boden).
 - Jeder Baum der fernen Karten ist so weit wie sein Bild (drei Bilder: drei Zustände); nah hat jeder Baum seine eigenen Tage.
 
 ## Tests
@@ -114,41 +110,18 @@ Keine bestehenden. (`garten_laub` – V21a, V21c – läuft unverändert grün; 
   Frühling; 1. Juni wie gebaut; Herbst, Winter, Frühling, Sommer – 3D-Kronen (Phase, Anteil, Farben, gezeichnete Netze) und ferne
   Karten (welcher Atlas, wie oft gezeichnet, Farbe und Deckung je Bild); eine andere Welt kleidet das Material ein; Geteiltes wie
   gebaut; Dreiecke Sommer/Winter. Bilder je Jahreszeit in `out/garten_jahr/` (`<zeit>_garten`, `_dach_n/o/s/w`, `_vogel`).
-- `viz3/test/garten_jahr_boden.py` (im Browser): die Zeilen des Diffs in der laufenden Testseite – übersetzen innerhalb von
-  16 Texturen, Sommer unverändert, Winter: der Rasen verlässt sein Grün. Bilder vorher/nachher in `out/garten_jahr_boden/`.
+- `viz3/test/garten_jahr_boden.py` (im Browser): der Boden der Jahreszeit – Wert und Farbe je Knopf, der Rasen im Winter aus dem
+  Vogelblick gemessen (Farbton gegen denselben Blick im Juni), kein neues Programm beim Wechsel, alle Programme in 16 Texturen; Bilder
+  je Jahreszeit (`<zeit>_vogel`, `_dach_n`, `_garten`) in `out/garten_jahr_boden/`. `garten_jahr` prüft dazu Schilf und Kübel je
+  Jahreszeit.
 - Themenliste `viz3/extra/garten-jahr/tests.txt`: `garten_jahr`, `garten_jahr_boden`, `garten_laub`, `garten_sonne`, `garten_flott`,
-  `bewuchs`, `leistung`.
+  `garten_tempo`, `gartenbau`, `bewuchs`, `leistung`, `softgl`, `memphone`, `fotorealismus`, `fotoref`.
 
 Zur Programm-Zählung: über das ganze Jahr im Test kommt ein Programm dazu, das nicht von hier ist – ein Tiefen-Programm für eine
 Figur mit Knochen (Schatten einer Figur, erstmals im Herbst des Tests). Gezählt wird deshalb genau um das Anwenden eines Tages.
 
 ## Für den Lead
 
-**1. Rasen und Wiese nach Jahreszeit – fünf Stellen in `world/roads.js` und `garden/env.js`** (fertig als
-`docs/features/garten-jahr/boden.diff`, `git apply --check` gegen `0dc153af3` läuft durch):
-
-```
-git apply docs/features/garten-jahr/boden.diff
-```
-
-- `world/roads.js`: ein Uniform `uJahr` in `U` (Zeile 38), in der Deklaration von `S.GLSL` (Zeile 63), die Funktion `jahrGras`
-  vor `bwFar` (Zeile 97), ihr Aufruf am Ende von `landDetail` (Zeile 109: `return bwFar( p, jahrGras( p, c * ( 1.0 + n ) ), dist );`),
-  ein leeres `jahrGras` in `S.STUB` (Zeile 218).
-- `garden/env.js`: ein leeres `jahrGras` im Ersatztext ohne `ROADS` (Zeile 535) und eine Zeile nach `gCol *= mix( … gTint … )`
-  (Zeile 563): `gCol = jahrGras( gW, gCol );`.
-
-```glsl
-vec3 jahrGras( vec2 p, vec3 c ) { if ( uJahr.a < 0.003 ) return c;
-  float g = clamp( ( c.g - max( c.r, c.b ) ) * 14.0, 0.0, 1.0 ), w = uJahr.a > 0.99 ? 1.0 : smoothstep( 0.0, 0.5, uJahr.a * 1.5 - rdN( p * 0.21 ) );
-  return mix( c, dot( c, vec3( 0.3, 0.59, 0.11 ) ) * uJahr.rgb, 0.8 * w * g ); }
-```
-
-Mit `uJahr = (1, 1, 1, 0)` (Vorgabe, und von Ende April bis Mitte September) ändert sich nichts. Die Kacheln der Welt
-(`welt/welt.js`) und das Gelände (`world/ratscher.js`) bekommen das Uniform über `ROADS.shader(sh)` von selbst. Keine neue Textur,
-kein neues Programm (dieselben Programme mit ein paar Zeilen mehr). `garden/boden_jahr.js` ist schon da und setzt den Wert, sobald
-`ROADS.U.uJahr` existiert. Stärke (0,8) und Farbe (`LAUBREIN.BODEN.ton`) sind erste Werte – nach dem Zusammenführen an den Bildern
-von `garten_jahr_boden` ansehen.
-
-**2. Neue `window`-Namen:** `DORFJAHR`, `BODENJAHR`. Keine Speicher-Schlüssel, keine Quellen.
-
-**3. `modules.txt`:** zwei Zeilen nach `garden/laub_jahr.js` (Block `# feat/garten-jahr`).
+- `boden.diff` ist angewandt (mit Erlaubnis, 16.12.); nichts mehr offen in fremden Dateien.
+- Neue `window`-Namen: `DORFJAHR`, `BODENJAHR`, `DINGEJAHR`. Keine Speicher-Schlüssel, keine Quellen.
+- `modules.txt`: drei Zeilen nach `garden/laub_jahr.js` (Block `# feat/garten-jahr`).
