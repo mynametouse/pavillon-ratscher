@@ -1,8 +1,6 @@
-# feat/garten-bestand2: the garden of today put right, part 2 – what does not stand, a tree's size, a tree the model lacks (gbau/gb_bestand.js, gg/gg_bestand.js); the shelf „Bestand“, the plan view and the ground it touches; the neighbours it could break
+# feat/garten-bestand2 (Block 1 fix): every card of the shelf „Bestand“ has its picture; the neighbours
+garten_bilder
 garten_bestand2
+garten_klar
 garten_richtig
 garten_bestand
-garten_heute
-garten_laub
-garten_klar
-savefuzz

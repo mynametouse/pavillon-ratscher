@@ -389,10 +389,11 @@ with lib.browser() as b:
         f1 = F[0]
         f2 = next((p for p in F if weit(p, [f1])), F[len(F) // 2])
         f3 = next((p for p in F if weit(p, [f1, f2])), F[-1])
-        r0 = J("GGBEST.regal().map(e => [e.name, e.zeile, e.gruppe, e.art || ''])")
-        ck('the entries for the shelf „Bestand“ (GGBEST.regal): seven kinds of tree to set, and what was put right (the water tank that does not stand)',
-           [q[0] for q in r0[:7]] == ['Apfelbaum', 'Kirschbaum', 'Erle', 'Weide', 'Birke', 'Fichte', 'Laubbaum'] and all(q[2] == 'Hier steht ein Baum' and q[3] == 'heutebaum' for q in r0[:7])
-           and ['Wassertank', 'steht nicht (mehr)', 'Richtiggestellt', 'richtig'] in r0[7:] and len(F) >= 3,
+        pg.wait_for_function('window.GBBILD && GBBILD.bereit', timeout=30000)
+        r0 = J("GGBEST.regal().map(e => [e.name, e.zeile, e.gruppe, e.art || '', /gbau\\/bilder\\/[a-z]+-[a-z0-9-]+\\.jpg$/.test(e.bild || '')])")
+        ck('the entries for the shelf „Bestand“ (GGBEST.regal): the kinds of tree that have a picture, each with the planner’s picture of such a tree, and what was put right (the water tank that does not stand, with its own picture)',
+           [q[0] for q in r0[:5]] == ['Apfelbaum', 'Kirschbaum', 'Erle', 'Weide', 'Laubbaum'] and all(q[2] == 'Hier steht ein Baum' and q[3] == 'heutebaum' and q[4] for q in r0[:5])
+           and ['Wassertank', 'steht nicht (mehr)', 'Richtiggestellt', 'richtig', True] in r0[5:] and len(F) >= 3,
            json.dumps([r0, len(F), f1, f2, f3], ensure_ascii=False))
         planAuf(f1[0], f1[1])
         # a tree of today chosen: „Fehlt im Modell ein Baum? Baum ergänzen …“ shows the kinds; „Erle“ is armed
@@ -460,11 +461,17 @@ with lib.browser() as b:
         raf(2)
         prog1 = E("RI.prog()")
         gruppeAuf('Hier steht ein Baum')
-        bk = J("[...document.querySelectorAll('#ggbib h5[data-gruppe=\"Hier steht ein Baum\"] + .gg-grid .gg-card b')].map(b => b.textContent)")
-        druck('#ggbib .gg-card[title^="Birke – ein Baum"]')
+        bk = J("[...document.querySelectorAll('#ggbib h5[data-gruppe=\"Hier steht ein Baum\"] + .gg-grid .gg-card')].map(c => [c.querySelector('b').textContent, !!c.querySelector('img[src*=\"gbau/bilder/pflanze-\"]')])")
+        druck('#ggbib .gg-card[title^="Laubbaum – ein Baum"]')
         bArm = J("GG.armiert")
-        ck('the shelf „Bestand“ has the group „Hier steht ein Baum“ with the seven kinds; a click on „Birke“ arms it',
-           bk == ['Apfelbaum', 'Kirschbaum', 'Erle', 'Weide', 'Birke', 'Fichte', 'Laubbaum'] and bArm == {'art': 'heutebaum', 'id': 'birch'}, json.dumps([bk, bArm], ensure_ascii=False))
+        E("GG.arm(null)")
+        ck('the shelf „Bestand“ has the group „Hier steht ein Baum“: five kinds, each with its picture; a click on „Laubbaum“ arms it',
+           bk == [['Apfelbaum', True], ['Kirschbaum', True], ['Erle', True], ['Weide', True], ['Laubbaum', True]] and bArm == {'art': 'heutebaum', 'id': 'tree'}, json.dumps([bk, bArm], ensure_ascii=False))
+        E(f"GG.waehle('baum', {n1})")
+        steps(3)
+        raf(2)
+        druck('#ggeig [data-gbest="arten"]')
+        druck('#ggeig [data-gbest-art="birch"]')
         v0 = J(f"RI.scr({f2[0]}, {f2[1]}, 0)")
         pg.mouse.click(v0[0], v0[1])
         steps(4)

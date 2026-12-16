@@ -32,7 +32,10 @@ live (V21h): `efa6b54e6`.
 - **„Hier steht ein Baum“** – in den Eigenschaften jedes Baums von heute: „Fehlt im Modell ein Baum? **Baum ergänzen …**“ zeigt die
   Arten Apfelbaum, Kirschbaum, Erle, Weide, Birke, Fichte, Laubbaum; Art anklicken, dann im Plan oder im Vogelblick dorthin klicken,
   wo der Baum in echt steht (die Zeile unter der Leiste sagt es; Esc bricht ab). Dieselben Arten als Gruppe **Hier steht ein Baum**
-  im Regal „Bestand“ (eingeklappt wie die anderen Gruppen des langen Regals; ein Klick auf die Überschrift öffnet sie). Der Baum ist Bestand wie die anderen: er wirft Schatten, zählt für Berater, Sonnenkarte
+  im Regal „Bestand“ (eingeklappt wie die anderen Gruppen des langen Regals; ein Klick auf die Überschrift öffnet sie) – dort nur die
+  Arten mit einem Bild der Bibliothek (das Bild des Gartenplaners von einem solchen Baum: Apfel, Süßkirsche, Schwarzerle, Hasel für die
+  Weide – so zeichnet das Modell sie –, Walnuss für „Laubbaum“). Birke und Fichte haben noch keins (keine Birke, kein Nadelbaum unter
+  den Pflanzen des Planers): sie gibt es nur unter „Baum ergänzen …“. Die Karten von „Richtiggestellt“ tragen das Bild ihres Dings. Der Baum ist Bestand wie die anderen: er wirft Schatten, zählt für Berater, Sonnenkarte
   und Ideen, hält den Spaziergänger auf, trägt das Laub der Jahreszeit, lässt sich ziehen, mit den Pfeiltasten schieben, in Höhe und
   Krone einstellen und im Entwurf fällen. **Wieder entfernen** nimmt ihn heraus. Gesetzt wird im Garten und bis an seine Grenze,
   nicht auf ein Gebäude.
