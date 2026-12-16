@@ -6,7 +6,7 @@ Auftrag: `docs/plans/auftraege/garten-umbau2.md`. Baut auf V20z auf (`docs/featu
 
 | Schritt | Inhalt | Stand |
 |---|---|---|
-| 1 | Das Dach des Bungalows sieht aus wie das der Holzhütte | gebaut – im Gartenmodus aus den eigenen Dateien, überall mit dem Diff unten; Tests `garten_umbau`, `garten_umbau_dach` (Bilder vorher \| nachher) |
+| 1 | Das Dach des Bungalows sieht aus wie das der Holzhütte | live (V21g im Gartenmodus, V21i überall: der Diff ist in `garden/bungalow.js` – `GBUMBAU` erkennt das Dach jetzt am Material und lässt es in Ruhe); Tests `garten_umbau`, `garten_umbau_dach` |
 | 2 | Material des Umbaus in „Plan & Listen“: Materialliste, Maßplan, Projektliste, Gartenplan zum Drucken | gebaut, Tests `garten_umbau`, `unit/garten_umbau2` |
 | 3 | „Als Heute übernehmen“ für einen Umbau | gebaut (in diesem Browser; für andere Geräte mit dem Diff für `world/siteplan.js`) |
 | 4 | Garage und Carport umbauen, das Gewächshaus sagt, warum nicht | gebaut |
@@ -125,6 +125,9 @@ ein Aussehen als Heute übernommen ist (dann wird beim Laden dieses eine Gebäud
 
 ## Geänderte Tests
 
+- Nach dem Zusammenführen mit `src` (V21g–V21j): „noch nichts geplant“ heißt seit `klar` „0 €“ – die Prüfungen der Kosten-Leiste
+  nehmen beides (`leer()`); nach dem Start des Szenarios öffnet der Test die Klapp-Abschnitte von `klar` (`GG.falt.setze`, geschützt).
+
 - `viz3/test/garten_umbau.py`
   - **Erwartung angepasst – Dachfläche des Bungalows:** 48–60 m² statt 55–100 m². Grund: die neue Messung zählt das Giebelprisma
     unter den Dachplatten nicht mehr (53,9 statt 81,8 m²).
@@ -163,10 +166,9 @@ ein Aussehen als Heute übernommen ist (dann wird beim Laden dieses eine Gebäud
 
 ## Für den Lead
 
-### 1. `viz3/src/garden/bungalow.js` – das Dach des Bungalows wie die Holzhütte (überall, auch im Spiel)
+### 1. `viz3/src/garden/bungalow.js` – das Dach des Bungalows wie die Holzhütte – **erledigt (V21i)**
 
-Fertiger Diff: **`docs/features/garten-umbau2-bungalow.diff`** (`git apply docs/features/garten-umbau2-bungalow.diff`; besteht Lint
-und Format; hier im Browser geprüft: `garten_umbau` grün, Bilder angesehen). Inhalt:
+Der Diff ist angewandt (Datei `garten-umbau2-bungalow.diff` deshalb entfernt). Zur Erinnerung, was er tat:
 
 - `ROOF = MATS.shingle` statt der glatten Platte mit `todayLook` (Import `todayLook` entfällt): das Material der Holzhütte, heute
   und geplant; kein neues Programm, dieselbe Zahl Netze (die Dachflächen bleiben ein Netz je Gebäude).

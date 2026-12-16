@@ -91,6 +91,11 @@ with lib.browser() as b:
         raf(2)
 
     um = lambda: J("(GBAU.state.best || {}).umbau || null")
+    # the plan's cost chip says that nothing costs anything: „0 €“ (since garten-klar; before „noch nichts geplant“)
+    leer = lambda k: 'noch nichts' in k or k.replace('\u00a0', ' ').strip() == '0 €'
+    # garten-klar folds some sections of the properties and groups of long shelves: open them all before real clicks (guarded:
+    # does nothing where there is no GG.falt; „Umbauen“ itself does not fold)
+    FALT = "window.GG && GG.falt && GG.falt.setze && (['eig:stile', 'eig:innen', 'eig:umbau', 'eig:bestand'].forEach(k => GG.falt.setze(k, true)), GG.neu && GG.neu()); 0"
 
     try:
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-site')")
@@ -99,6 +104,7 @@ with lib.browser() as b:
         steps(10)
         time.sleep(1.0)
         steps(4)
+        E(FALT)
         raf()
         # ---- what is found on the models
         F = J("Object.fromEntries(GBUMBAU.KEYS.map(k => [k, GBUMBAU.fakten(k)]))")
@@ -120,7 +126,7 @@ with lib.browser() as b:
         hut = J("UM.huette()")
         kost0 = J("(document.querySelector('#ggtop [data-gg=\"kosten\"]') || {}).textContent || ''")
         ck('the bungalow’s roof wears the wooden hut’s own roofing – the very material of the hut’s roof, its rows level (across the slope, counted in metres); no draft holds it and it costs nothing',
-           bool(hut) and hut['hut'] >= 1 and hut['bungalow'] >= 1 and hut['uv']['n'] >= 8 and hut['uv']['schlecht'] == 0 and um() is None and ('noch nichts' in kost0 or kost0.replace('\u00a0', ' ').strip() == '0 €'),
+           bool(hut) and hut['hut'] >= 1 and hut['bungalow'] >= 1 and hut['uv']['n'] >= 8 and hut['uv']['schlecht'] == 0 and um() is None and leer(kost0),
            json.dumps([hut, um(), kost0], ensure_ascii=False))
         ck('the rows of the hut’s own shingles lie level too (as built they ran up the slope)', bool(hut) and hut['uvHut']['n'] >= 2 and hut['uvHut']['schlecht'] == 0, json.dumps(hut and hut['uvHut']))
         # ---- the properties: „Umbauen“ with finishes and roofings
@@ -152,7 +158,7 @@ with lib.browser() as b:
         ck('and what it takes in short: litres of paint for two coats, the tiles for the roof’s area, hours of work; „Projekte“ opens the list by year',
            bool(re.search(r'Dafür etwa \d+(,5)? l Farbe für zwei Anstriche · Dachziegel für 5\d(,\d)? m² Dach; Arbeit etwa \d+ Std\.', t1)) and J("!!document.querySelector('#ggeig section[data-teil=\"umbau\"] [data-umbau=\"proj\"]')"), json.dumps(t1, ensure_ascii=False))
         kost = J("(document.querySelector('#ggtop [data-gg=\"kosten\"]') || {}).textContent || ''")
-        ck('the plan’s total counts the material of the rebuilding', '€' in kost and 'noch nichts' not in kost, kost)
+        ck('the plan’s total counts the material of the rebuilding', '€' in kost and not leer(kost), kost)
         # ---- garten-umbau2: the rebuild's material in „Plan & Listen“
         m_ = re.search(r'([\d.]+)\s*€', kost)
         plan_eur = m_.group(1).replace('.', '') if m_ else '?'
@@ -386,7 +392,7 @@ with lib.browser() as b:
         kost_h = J("(document.querySelector('#ggtop [data-gg=\"kosten\"]') || {}).textContent || ''")
         sav_h = J("JSON.parse(SAVE.raw('pav-gbumbau-heute-v1') || 'null')")
         ck('„Als Heute übernehmen“: the draft lets its change go, the bungalow stays red under tiles – as its look of today, at no cost, kept in this browser; the section says so',
-           knopf and um() is None and gs() == {'bungalow': {'farbe': 'rot', 'dach': 'ziegel'}} and J(zieg) >= 1 and J(rot) >= 1 and 'noch nichts' in kost_h
+           knopf and um() is None and gs() == {'bungalow': {'farbe': 'rot', 'dach': 'ziegel'}} and J(zieg) >= 1 and J(rot) >= 1 and leer(kost_h)
            and sav_h == {'v': 1, 'um': {'bungalow': {'farbe': 'rot', 'dach': 'ziegel'}}} and 'Als Heute übernommen: Fassade Schwedenrot, Dach Dachziegel' in th_ and 'farbe:' in J("UM.knoepfe()")['an'] and 'dach:' in J("UM.knoepfe()")['an'],
            json.dumps([um(), gs(), kost_h, th_[-160:]], ensure_ascii=False))
         # ---- one step of „Rückgängig“ takes the take-over back – the draft has its change again; „Wiederholen“ takes over again

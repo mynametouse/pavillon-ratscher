@@ -22,7 +22,12 @@ export const GGUMBAU = (() => {
   let GGr = null;
   // (garten-umbau2: the garage and the carport too; the greenhouse has the section to say why there is nothing to rebuild)
   const fuer = s =>
-    !!s && s.art === 'bestand' && (GBUMBAUREIN.KEYS.includes(s.id) || !!GBUMBAUREIN.OHNE[s.id]) && !GBBEST.weg(s.id);
+    !!s &&
+    s.art === 'bestand' &&
+    (GBUMBAUREIN.KEYS.includes(s.id) || !!GBUMBAUREIN.OHNE[s.id]) &&
+    !GBBEST.weg(s.id) &&
+    // (garten-bestand2: a building that does not stand in reality has nothing to rebuild)
+    !(GBBEST.fehlt && GBBEST.fehlt(s.id));
   const jetzt = k => Object.assign({}, ((GBAU.state.best || {}).umbau || {})[k] || {});
   const DACH = () => GBUMBAUREIN.DACH.map(id => GBKAT.DECKUNG.find(e => e.id === id)).filter(Boolean);
   function html(s) {
