@@ -8,8 +8,12 @@ Auftrag: `docs/plans/auftraege/garten-umbau2.md`. Baut auf V20z auf (`docs/featu
 |---|---|---|
 | 1 | Das Dach des Bungalows sieht aus wie das der Holzhütte | live (V21g im Gartenmodus, V21i überall: der Diff ist in `garden/bungalow.js` – `GBUMBAU` erkennt das Dach jetzt am Material und lässt es in Ruhe); Tests `garten_umbau`, `garten_umbau_dach` |
 | 2 | Material des Umbaus in „Plan & Listen“: Materialliste, Maßplan, Projektliste, Gartenplan zum Drucken | gebaut, Tests `garten_umbau`, `unit/garten_umbau2` |
-| 3 | „Als Heute übernehmen“ für einen Umbau | gebaut (in diesem Browser; für andere Geräte mit dem Diff für `world/siteplan.js`) |
-| 4 | Garage und Carport umbauen, das Gewächshaus sagt, warum nicht | gebaut |
+| 3 | „Als Heute übernehmen“ für einen Umbau | gebaut, grün (in diesem Browser; für andere Geräte mit dem Diff für `world/siteplan.js` – `GBBEST` von `bestand2` trägt in `site.heute.ding['bau:…']` nur „steht nicht“, kein Aussehen: das passt nicht ohne Änderung an dessen Dateien) |
+| 4 | Garage und Carport umbauen, das Gewächshaus sagt, warum nicht | gebaut, grün |
+
+Runde 16.12. ab 04:45: mit `src` (V21g–V21j) zusammengeführt; der rote Lauf auf 54c1aaa55 war nur die Programmzählung
+(179 → 180: der Carport wurde erst nach dem Zählen zum ersten Mal gezeichnet) – jetzt werden beide Ansichten vor dem Zählen
+gezeigt (180 → 180). Hier im Browser `garten_umbau` 44/44 auf e23fe5b51; Actions-Lauf 49712992091.
 | 5 | Fenster und Türen | nicht hier – Agent `oeffnung` (Platz im Abschnitt: Reihenfolge 11,5 bleibt, seine Teile hängen sich davor oder dahinter) |
 
 ## Was neu ist
@@ -145,7 +149,7 @@ ein Aussehen als Heute übernommen ist (dann wird beim Laden dieses eine Gebäud
 - `viz3/test/unit/garten_umbau2.test.mjs` (neu, 8 Tests): Dach aus Dreiecken (Satteldach mit Körper darunter, Pultdach, zwei
   Platten in einer Ebene, Flachdach, Firstkappe); Jahr und Stand; Deckung je Dachfläche; Material je Deckung und Farbe; Projekte;
   Text der Liste; Garage, Carport, Gewächshaus.
-- `viz3/test/garten_umbau.py` (echte Maus): zu den 16 der V20z – Dach wie die Hütte, Reihen der Hütte, Dachkanten, Material kurz,
+- `viz3/test/garten_umbau.py` (44 Prüfungen, echte Maus): zu den 16 der V20z – Dach wie die Hütte, Reihen der Hütte, Dachkanten, Material kurz,
   Liste, Maßplan, Entwurfsvergleich, Projekte (Daten, Fenster, Stand- und Jahr-Klick), Jahres-Regler, Gartenplan, Rückgängig;
   Garage, Carport, Gewächshaus, Programme; „Als Heute übernehmen“ (Klick, Rückgängig/Wiederholen, Entwurf B und „Vorher“,
   Entwurf darüber, „Zurück zum Grundstand“, Neuladen außerhalb des Modus).
