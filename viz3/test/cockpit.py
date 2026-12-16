@@ -24,6 +24,14 @@ QUERY = '?nogeo=1'
 with lib.browser() as b:
     pg = lib.page(b, 1100, 680, errs=errs)
     E = pg.evaluate
+
+    def bild(path):
+        """a picture for the eye, optional (lead, 17.12.2026): on Actions a page screenshot is sometimes held back beyond any time-out –
+        also on src without any change (run 49928615696, modus and cockpit) – so a miss is a note, not a failure (as lib.page_shot)"""
+        try:
+            pg.screenshot(path=path, timeout=20000)
+        except Exception as e:
+            print('note no picture', os.path.basename(path), repr(e)[:120], flush=True)
     lib.boot(pg, port, QUERY)
     pg.set_default_timeout(120000)
     info = lambda: json.loads(E("JSON.stringify(COCKPIT.set.info())"))
@@ -52,7 +60,7 @@ with lib.browser() as b:
         p1 = progs()
         ck('switching the stages compiles no shader program', p1 == p0, f'{p0} → {p1}')
         pg.click('#fpsbtn'); time.sleep(0.2)
-        pg.screenshot(path=os.path.join(OUT, 'grafik_menu.png'))
+        bild(os.path.join(OUT, 'grafik_menu.png'))
         pg.click('#menu .mhead [data-mclose]'); time.sleep(0.3)
         # frames over a second and a half (the loop is frozen in tests: each shot is one frame), the counter read right after
         for k in range(6):
@@ -60,7 +68,7 @@ with lib.browser() as b:
         fb = info()['box']
         ck('frame-rate counter shows frames per second and the level', bool(fb) and fb['shown'] and 'Bilder/s' in fb['text'] and 'Bewegen: 50 %' in fb['text'],
            json.dumps(fb))
-        pg.screenshot(path=os.path.join(OUT, 'grafik_fps.png'))
+        bild(os.path.join(OUT, 'grafik_fps.png'))
         saved = E("JSON.stringify(SAVE.get('pav-cockpit-v1'))")
         ck('saved per browser', json.loads(saved).get('mot') == 'stark' and json.loads(saved).get('fps') is True, saved)
         # a reload keeps both
@@ -76,7 +84,7 @@ with lib.browser() as b:
         r = json.loads(E("""JSON.stringify((() => { const s = document.getElementById('motseg').getBoundingClientRect(),
             m = document.querySelector('#menu .msheet').getBoundingClientRect(); return { l: s.left, r: s.right, ml: m.left, mr: m.right, w: innerWidth }; })())"""))
         ck('phone width: the five stages fit the menu', r['l'] >= r['ml'] - 0.5 and r['r'] <= r['mr'] + 0.5 and r['r'] <= r['w'], json.dumps(r))
-        pg.screenshot(path=os.path.join(OUT, 'grafik_phone.png'))
+        bild(os.path.join(OUT, 'grafik_phone.png'))
         # back to the default for the other sections
         pg.click('#motseg [data-mot="auto"]'); pg.click('#fpsbtn'); time.sleep(0.1)
         pg.click('#menu .mhead [data-mclose]'); pg.set_viewport_size({'width': 1100, 'height': 680}); time.sleep(0.3)

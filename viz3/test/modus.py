@@ -16,6 +16,14 @@ with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='mittel')
     E = pg.evaluate
+
+    def bild(path):
+        """a picture for the eye, optional (lead, 17.12.2026): on Actions a page screenshot is sometimes held back beyond any time-out –
+        also on src without any change (run 49928615696, modus and cockpit) – so a miss is a note, not a failure (as lib.page_shot)"""
+        try:
+            pg.screenshot(path=path, timeout=20000)
+        except Exception as e:
+            print('note no picture', os.path.basename(path), repr(e)[:120], flush=True)
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
     def steps(n=6, dt=0.05):
@@ -25,7 +33,7 @@ with lib.browser() as b:
     def page_shot(name):
         steps(3)
         E("GAME.shot()")
-        pg.screenshot(path=os.path.join(OUT, name + '.png'))
+        bild(os.path.join(OUT, name + '.png'))
         print('shot', name, flush=True)
 
     def choose(m, how=None, wait=1.2):
@@ -49,7 +57,7 @@ with lib.browser() as b:
         time.sleep(1.0)
         st = J("""({ open: !document.getElementById('modus').hidden, tiles: document.querySelectorAll('#modus .md-tile').length, big: document.querySelectorAll('#modus .md-tile.big').length,
           cont: !!document.querySelector('#modus .md-cont'), load: !document.querySelector('#modus .md-load').hidden, loaded: !!window.PAV_LOADED })""")
-        pg.screenshot(path=os.path.join(OUT, 'a_laden.png'))
+        bild(os.path.join(OUT, 'a_laden.png'))
         ck('at the start, while the model loads: the screen of seven tiles (three large), no „Weiter“ on a first visit, the loading under them',
            st['open'] and st['tiles'] == 7 and st['big'] == 3 and not st['cont'] and (st['load'] or st['loaded']), json.dumps(st))
         early = not st['loaded']
@@ -170,7 +178,7 @@ with lib.browser() as b:
         lib.boot(pg, port, '?modus=wahl')
         steps(4)
         st = J("({ open: !document.getElementById('modus').hidden, cont: (document.querySelector('#modus .md-cont b') || {}).textContent, small: (document.querySelector('#modus .md-cont small') || {}).textContent, n: MODUS.state.n })")
-        pg.screenshot(path=os.path.join(OUT, 'e_weiter.png'))
+        bild(os.path.join(OUT, 'e_weiter.png'))
         pg.click('#modus .md-cont', no_wait_after=True)
         time.sleep(1.0)
         steps(8)
