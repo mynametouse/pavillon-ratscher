@@ -126,8 +126,7 @@ test('a bare crown from far: a thin veil of twigs, grey-brown whatever the leaf 
   assert.ok(schleier([0.1, 0.1, 0.0001])[2] <= 4);
 });
 
-test('the ground under lawn and meadow: summer as it was, towards the blades’ olive-brown in winter, on the way in October and March', async () => {
-  const { BWPHAENO } = await import('../../src/bewuchs/bw_phaeno.js');
+test('the ground under lawn and meadow: summer as it was, towards a dull olive-brown in winter, on the way in October and March', () => {
   const { boden } = LAUBREIN;
   // from late April to mid-September nothing changes (the first of June, the season button's 21 June, August)
   for (const [m, d] of [
@@ -155,14 +154,9 @@ test('the ground under lawn and meadow: summer as it was, towards the blades’ 
     assert.ok(k >= 0 && k <= 1 && Math.abs(k - v) < 0.03, 'day ' + d);
     v = k;
   }
-  // the colour of winter grass at brightness 1, from the blades' own colours: olive (green hardly over red), a little paler
-  for (const id of [1, 4]) {
-    const K = BWPHAENO.K[id],
-      B = boden(15, BWPHAENO.colour(K, 15), BWPHAENO.colour(K, 185)),
-      hell = 0.3 * B.ton[0] + 0.59 * B.ton[1] + 0.11 * B.ton[2];
-    assert.ok(B.ton[1] / B.ton[0] < 1.25 && B.ton[2] < B.ton[0], 'olive ' + B.ton);
-    assert.ok(hell >= 1 && hell <= 1.2, 'a little paler ' + hell);
-  }
-  // without the blades' colours: a plain olive
-  assert.equal(boden(15).ton.length, 3);
+  // the colour of winter grass at brightness 1: olive-brown – red a little over green, far less blue; about as bright as the ground was
+  const t = boden(15).ton,
+    hell = 0.3 * t[0] + 0.59 * t[1] + 0.11 * t[2];
+  assert.ok(t[0] > t[1] && t[0] < 1.5 * t[1] && t[2] < 0.6 * t[1], String(t));
+  assert.ok(hell > 0.9 && hell < 1.15, String(hell));
 });

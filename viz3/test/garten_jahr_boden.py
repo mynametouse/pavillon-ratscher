@@ -84,6 +84,7 @@ with lib.browser() as b:
         steps(10)
         time.sleep(1.0)
         steps(4)
+        E("window.GG && GG.falt && GG.falt.alles && GG.falt.alles(true)")
         E("GAME.setView3(false, true)")
         zeit('sommer')
         B0 = J("BODENJAHR.jetzt()")
@@ -96,7 +97,7 @@ with lib.browser() as b:
         W0 = [J("JB.feld(%s, %s, %s, %s)" % RASEN), J("JB.feld(%s, %s, %s, %s)" % WIESE)]
         lib.shot(pg, OUT, 'b_winter_vorher_vogel')
         print('note vorher', json.dumps([S0, W0, J("BODENJAHR.jetzt()")]), flush=True)
-        ck('today: in winter the garden’s lawn is as green as in summer (green well over red)', gr(W0[0]) > 1.15 and gr(S0[0]) > 1.15, json.dumps([S0, W0]))
+        ck('today: in winter the garden’s lawn has the hue of summer (green over red as much as in June)', abs(gr(W0[0]) - gr(S0[0])) < 0.06 and gr(W0[0]) > 1.0, json.dumps([S0, W0]))
         # ---- the proposed lines, in the running page
         P = J("JB.probe()")
         steps(2)
@@ -116,8 +117,8 @@ with lib.browser() as b:
         W1 = [J("JB.feld(%s, %s, %s, %s)" % RASEN), J("JB.feld(%s, %s, %s, %s)" % WIESE)]
         lib.shot(pg, OUT, 'd_winter_nachher_vogel')
         print('note nachher', json.dumps([B2, S1, W1]), flush=True)
-        ck('in winter BODENJAHR sets the full value and the blades’ olive', B2['wirkt'] and B2['k'] == 1 and B2['ton'] and B2['ton'][1] / B2['ton'][0] < 1.25, json.dumps(B2))
-        ck('… and the garden’s lawn has left its summer green: green no longer well over red, clearly less than before', gr(W1[0]) < 1.12 and gr(W1[0]) < gr(W0[0]) - 0.1, json.dumps([W0, W1]))
+        ck('in winter BODENJAHR sets the full value and an olive-brown (red a little over green)', B2['wirkt'] and B2['k'] == 1 and B2['ton'] and B2['ton'][0] > B2['ton'][1] > B2['ton'][2], json.dumps(B2))
+        ck('… and the garden’s lawn has left its summer green: green no longer over red, clearly less than before; its brightness stays', gr(W1[0]) < 1.0 and gr(W1[0]) < gr(W0[0]) - 0.07 and abs(sum(W1[0]) - sum(W0[0])) < 0.15 * sum(W0[0]), json.dumps([W0, W1]))
         dach()
         lib.shot(pg, OUT, 'd_winter_nachher_dach_n')
         garten()
