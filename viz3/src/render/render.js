@@ -205,7 +205,11 @@ export function applyTier(name, save) {
     if (aoOn) RENDER.ao.setQualityMode(T.ao);
   }
   if (RENDER.rp) RENDER.rp.enabled = !aoOn;
-  R.setPixelRatio(OFFLINE ? 1 : T.pr);
+  // garten-echt (16.12.2026): the still picture is computed at the composer's own pixel ratio (set once at the start) – on „schnell“ a
+  // smaller canvas (0.8) only blurred it without saving work; moving pictures keep the tier's smaller size (sizeMotion)
+  R.setPixelRatio(
+    OFFLINE ? 1 : Math.max(T.pr, RENDER.composer && RENDER.composer._pixelRatio ? RENDER.composer._pixelRatio : T.pr)
+  );
   if (save) {
     TIER_USER = name;
     try {
