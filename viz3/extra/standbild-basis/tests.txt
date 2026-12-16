@@ -1,0 +1,3 @@
+# Gegenprobe (17.12.2026): modus und cockpit auf src ohne standbild – fallen ihre Bildschirmfotos auf Actions auch ohne die Änderung aus?
+modus
+cockpit
