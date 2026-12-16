@@ -50,6 +50,7 @@ Brett eines geplanten Hauses. Jetzt, im Durchgang der Sonne (nur in ihm):
 | Vogelblick 74 m (über dem ganzen Garten) | ±56 m | 5,5 cm | 11 cm |
 | Plan 92 m | ±92 m | 9,0 cm | 18 cm |
 
+   Nicht für die Teile geplanter Dinge (Gruppen `gbau:*`, Wunsch des Leads 08:50 wegen `gbau/gb_buendel.js` von `buendel-plan`).
    Auf „schnell“ (1024²) doppelt so viel, auf „hoch“ (4096²) die Hälfte. Kommt man näher, wird der Kasten kleiner – und der
    Schatten ist wieder da (die Regel gilt je Durchgang, gegen den Kasten von dann). Seit es Bündel gibt, trifft sie kaum noch etwas
    (die kleinen Teile stecken in Bündeln): im Plan 3–4 Netze.
@@ -158,6 +159,13 @@ Keine.
 - Nachbarn in `viz3/extra/garten-buendel-schatten/tests.txt`.
 
 ## Für den Lead
+
+- **`castShadow` wird nirgends umgeschaltet** (Frage von `buendel-plan`, 08:50): weder „klein“ noch die Bündel ändern ein Netz der
+  Szene – „klein“ und die Teile eines Bündels werden nur im Durchgang der Sonne beim Zeichnen übersprungen, die Netze der Bündel sind
+  eigene Netze (`schattenwahl`), nur während des Durchgangs in der Szene, nie Kinder einer `gbau:*`-Gruppe. Ein Fingerabdruck von
+  `GBBUENDEL` sieht also nichts. Trotzdem nimmt „klein“ jetzt die Teile geplanter Dinge aus (`inGbau`). Die Bündel nehmen auch die
+  Netze von `GBBUENDEL` auf, sobald beide Zweige zusammen sind – ändert `GBBUENDEL` seine Netze, verfällt das Bündel hier und wird
+  neu gebaut, wenn das Ding ruhig ist.
 
 - `modules.txt`: die Zeilen stehen schon im Zweig (nach `garden/env.js`, Block `# feat/garten-buendel-schatten`). Keine geteilte
   Datei angefasst (`garden/env.js` und `core/assets.js` brauchten nichts: der Hüller sitzt in meinem Modul).

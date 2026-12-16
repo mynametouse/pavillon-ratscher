@@ -9,11 +9,12 @@
 //           diameter (the most its shadow can be across) under two texels. A texel is the box's width over the map's size: on
 //           „mittel“ (2048²) 1.6 cm on foot (±16 m), 2.3 cm in the Vogelblick at 30 m (±24 m), 5.5 cm at 74 m (±56 m), 9 cm in the
 //           plan (±92 m); on „schnell“ (1024²) twice that. The rule is evaluated per pass against the box of then: closer, the box
-//           shrinks and the shadow is back;
+//           shrinks and the shadow is back. Not for the parts of planned things (gbau groups: they keep every part);
 //   buendel draws the parts of one thing that keeps its shape – a door, a planned thing, a building or a small thing of today, any
 //           group under the scene; meshes right under the scene (under 16 m) by cells of 20 m – as one net (positions only,
 //           render/schatten_wahl_netz.js) instead of a call per part. Only parts of three's plain depth (no alpha test, no own depth
-//           material, not instanced, skinned or morphed, not the trees' levels of VEG). Not while
+//           material, not instanced, skinned or morphed, not the trees' levels of VEG; only what the camera draws now – CULL and
+//           render/fern.js move small far things to layer 29, and a bundle is lost when they move one of its parts). Not while
 //           walking (CULL moves the small parts in and out there). A bundle is checked in every pass before it stands in for its parts:
 //           the thing still in the scene and shown, each part as it was built (shown, casting, the same material and geometry, the same
 //           place within the thing). A thing that moves as a whole (dragged) keeps its bundle; one whose parts move, show or hide (a
@@ -28,7 +29,7 @@
 //   SCHATTENWAHL.schalte(an)  on/off for comparisons (a new map is asked for); .set({ buendel: false }) the bundles alone;
 //   SCHATTENWAHL.fertig()     the bundles that are due built at once (tests)
 import * as THREE from 'three';
-import { QS, R, scene } from '../core/head.js';
+import { cam, QS, R, scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, VEG } from '../core/assets.js';
 import { sun } from '../garden/env.js';
@@ -101,6 +102,8 @@ export const SCHATTENWAHL = (() => {
     )
       return false;
     if (o.customDepthMaterial || o.onBeforeShadow !== NOOP || o.userData.schattenNetz) return false;
+    // parked by its owner: its own bounding sphere empty, no frustum takes it – three never draws it (gbau/gb_buendel.js)
+    if (o.boundingSphere && !(o.boundingSphere.radius >= 0)) return false;
     const m = o.material,
       g = o.geometry;
     if (!g || !g.attributes.position || (g.morphAttributes && g.morphAttributes.position)) return false;
@@ -295,7 +298,7 @@ export const SCHATTENWAHL = (() => {
       if (!o.castShadow || o.material !== p.mat || o.geometry !== p.g || o.layers.mask !== p.l) return false;
       if (Array.isArray(p.mat) ? matSig(o) !== p.ms : sigOf(p.mat) !== p.ms) return false;
       if (p.g.attributes.position.version !== p.v || (p.g.index ? p.g.index.version : -1) !== p.iv) return false;
-      if (!shown(o, root)) return false;
+      if (!shown(o, root) || (o.boundingSphere && !(o.boundingSphere.radius >= 0))) return false;
       if (!moved) {
         if (!same(o.matrixWorld.elements, p.w, 1e-7)) return false;
       } else if (!same(_m.multiplyMatrices(_inv, o.matrixWorld).elements, p.rel, 1e-5)) return false;
@@ -310,9 +313,10 @@ export const SCHATTENWAHL = (() => {
   function scan(force) {
     const vf = new Set(VEG.far);
     for (const L of VEG.lod) for (const m of L.ms || [L.hi, L.lo]) if (m) vf.add(m);
-    const by = new Map();
+    const by = new Map(),
+      gb = gbAn();
     scene.traverse(o => {
-      if (o === B.C || !o.isMesh || vf.has(o) || !plain(o)) return;
+      if (o === B.C || !o.isMesh || vf.has(o) || !plain(o) || (gb && gbTeil(o)) || !o.layers.test(cam.layers)) return;
       let root = rootOf(o),
         key = root;
       if (!root && o.parent === scene && o.visible) {
@@ -371,9 +375,15 @@ export const SCHATTENWAHL = (() => {
         break;
       }
       // the parts still there and still plain?
-      const ok = meshes.filter(
-        o => plain(o) && shown(o, root) && (root === scene ? o.parent === scene : rootOf(o) === root)
-      );
+      const gb = gbAn(),
+        ok = meshes.filter(
+          o =>
+            plain(o) &&
+            !(gb && gbTeil(o)) &&
+            o.layers.test(cam.layers) &&
+            shown(o, root) &&
+            (root === scene ? o.parent === scene : rootOf(o) === root)
+        );
       if (ok.length >= 2) build(key, root, ok);
     }
   }
@@ -406,7 +416,23 @@ export const SCHATTENWAHL = (() => {
   // program for the new kind is chosen with – and keyed by – the mesh that comes first. A call left out right there is still handed
   // to three with nothing to draw (its program chosen as before, the draw skipped before any buffer is bound), so leaving calls out
   // does not make three choose – and compile – another depth program than it would have.
+  // a planned thing keeps every part in the map, however small (the lead, 16.12. 08:50: gbau/gb_buendel.js builds its own bundles
+  // from them – nothing here touches castShadow anyway, but its parts are left alone altogether; its bundle here stays)
+  const inGbau = o => {
+    for (let a = o.parent; a && a !== scene; a = a.parent) if (a.userData && a.userData.gbau) return true;
+    return false;
+  };
   const NIX = { start: 0, count: -1 };
+  // GBBUENDEL (gbau/gb_buendel.js, buendel-plan) draws all planned things as one net per material under GBBUENDEL.ROOT and parks
+  // the things' own meshes; it rewrites its nets' corners in place. While it is on, nothing of a planned thing (a gbau group, any
+  // depth below it) and nothing under its ROOT is bundled here – the lead, 16.12. 08:55. (leer and klein stay.)
+  const gbAn = () => !!(window.GBBUENDEL && window.GBBUENDEL.S && window.GBBUENDEL.S.an);
+  function gbTeil(o) {
+    const G = window.GBBUENDEL;
+    for (let a = o; a && a !== scene; a = a.parent)
+      if ((a.userData && a.userData.gbau) || (G && a === G.ROOT)) return true;
+    return false;
+  }
   let lastInst = null,
     lastAT = null;
   function skip(camera, scn, geometry, material, object) {
@@ -439,7 +465,7 @@ export const SCHATTENWAHL = (() => {
         // (frustumCulled: a mesh drawn whatever the box is may fill its geometry later – its sphere is not to be trusted)
         if (object.frustumCulled !== false && !object.isSkinnedMesh && !object.userData.schattenNetz) {
           const bs = geometry.boundingSphere;
-          if (bs && bs.radius * object.matrixWorld.getMaxScaleOnAxis() < lim) {
+          if (bs && bs.radius * object.matrixWorld.getMaxScaleOnAxis() < lim && !inGbau(object)) {
             P.klein++;
             P.kleinTris += trisOf(geometry, object, group);
             skip(camera, scn, geometry, material, object);
@@ -461,10 +487,11 @@ export const SCHATTENWAHL = (() => {
   function vor() {
     let n = 0;
     if (!B.an || walking() || !B.list.length) return 0;
+    const gb = gbAn();
     for (const b of B.list.slice()) {
       let ok = false;
       try {
-        ok = valid(b);
+        ok = valid(b) && !(gb && b.root !== scene && gbTeil(b.root));
       } catch (e) {
         ok = false;
       }
