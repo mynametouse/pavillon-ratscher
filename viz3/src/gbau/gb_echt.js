@@ -6,15 +6,30 @@
 // program – no new one; without figures in the scene there is no shade). Nothing is loaded, nothing runs before a thing is planned,
 // no tick: how dark the shade is follows the sun when a frame is drawn anyway (deep under a grey sky, lighter in sunshine, where
 // the cast shadows do the work). ?noecht leaves it out; GBECHT.schalte(false) takes it away and brings it back (tests, pictures).
+// The garden of today gets the same while the garden mode is on (a planned house with a shade beside a bungalow without one would
+// look wrong the other way round): one mesh for the buildings (not the pavilion: its ground has baked sky light) and the trees as
+// GPLAN.site() lists them – where they stand in the draft, without what was taken away or felled, the crowns lighter while bare.
+// Built when the mode starts, anew when the site or the day changes, gone with „Beenden“.
 import * as THREE from 'three';
-import { QS } from '../core/head.js';
+import { QS, scene } from '../core/head.js';
+import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { sun } from '../garden/env.js';
 import { BLOBS } from '../npc/npc.js';
+import { GPLAN } from '../gplan/gplan.js';
 import { GBECHTREIN } from './gb_echt_rein.js';
 export const GBECHT = (() => {
   // S: an – drawn at all; n, tris – meshes and triangles standing; ms – the last one's arithmetic; builds; s – the strength now
-  const S = { an: !QS.has('noecht'), n: 0, tris: 0, ms: 0, builds: 0, s: 0, prog: true };
+  // heute: the garden of today's mesh – its triangles (0: none), buildings and trees in it, how often built
+  const S = {
+    an: !QS.has('noecht'),
+    n: 0,
+    tris: 0,
+    ms: 0,
+    builds: 0,
+    s: 0,
+    heute: { tris: 0, bau: 0, baum: 0, laub: 1, builds: 0, ms: 0 },
+  };
   // a layer's darkest: under a grey sky (all light comes from the sky) and in full sun (a share of the light only)
   const TIEF = GBECHTREIN.TIEF,
     SONNE = 0.46,
@@ -37,6 +52,8 @@ export const GBECHT = (() => {
     bild = f;
     const w = Math.min(1, Math.max(0, sun.intensity / 2.6));
     MATERIAL.uniforms.s.value = S.s = (TIEF + (SONNE - TIEF) * w) / A0;
+    // another day (the season's leaves): the garden of today's shade anew, after this frame
+    if (HEUTE.mesh && tag() !== HEUTE.tag) setTimeout(heute, 0);
   }
   const NIE = () => {};
   function mesh(N, name) {
@@ -88,7 +105,86 @@ export const GBECHT = (() => {
         S.tris -= c.userData.echt;
       }
   }
-  // all planned things with (true) or without (false) their shade – for comparing; → the number of meshes standing
+  // ---------------- the garden of today: its buildings and trees, while the garden mode is on ----------------
+  const HEUTE = { mesh: null, site: null, tag: -1, laub: -1, on: false },
+    ART = { carport: 'offen', greenhouse: 'glas' };
+  // the game's day as garden/laub_jahr.js counts it: the clock's day and the date's offset („Jahreszeit“ sets the date by DN.e0)
+  const tag = () =>
+    (window.DN ? Number(window.DN.e0) || 0 : 0) +
+    (window.CLOCK && Number.isFinite(window.CLOCK.t) ? Math.floor(window.CLOCK.t / 1440) : 0);
+  // how much of their leaves the garden's trees carry today (garden/laub_jahr.js; without it: all)
+  function laub() {
+    try {
+      const J = window.LAUBJAHR && window.LAUBJAHR.jetzt ? window.LAUBJAHR.jetzt() : null,
+        A = J && J.arten ? Object.values(J.arten) : [];
+      if (!A.length) return 1;
+      return (
+        A.reduce((s, a) => s + (a.sichtbar === false ? 0 : Number.isFinite(a.anteil) ? a.anteil : 1), 0) / A.length
+      );
+    } catch (e) {
+      return 1;
+    }
+  }
+  function heuteWeg() {
+    if (!HEUTE.mesh) return;
+    scene.remove(HEUTE.mesh);
+    HEUTE.mesh.geometry.dispose();
+    HEUTE.mesh = null;
+    HEUTE.site = null;
+    S.heute.tris = S.heute.bau = S.heute.baum = 0;
+    markDirty();
+  }
+  // built anew when the site (a building moved or taken away, a tree felled or put right), the day or the leaves changed
+  function heute() {
+    if (!HEUTE.on || !S.an) return heuteWeg();
+    try {
+      const site = GPLAN.site(),
+        t = tag();
+      if (HEUTE.mesh && site === HEUTE.site && t === HEUTE.tag) return;
+      const lb = Math.round(laub() * 20) / 20;
+      if (HEUTE.mesh && site === HEUTE.site && lb === HEUTE.laub) {
+        HEUTE.tag = t;
+        return;
+      }
+      const t0 = performance.now(),
+        bau = site.buildings
+          .filter(b => b.key !== 'pavillon')
+          .map(b => ({ foot: b.foot, h: b.h, art: ART[b.key] || 'zu' })),
+        baum = site.trees,
+        boden = (x, y) => {
+          const z = KERN.ground ? KERN.ground(x, y) : 0;
+          return Number.isFinite(z) ? z : 0;
+        },
+        me = mesh(GBECHTREIN.bestand(bau, baum, lb, boden), 'gbecht:heute');
+      heuteWeg();
+      HEUTE.site = site;
+      HEUTE.tag = t;
+      HEUTE.laub = lb;
+      if (!me) return;
+      scene.add(me);
+      HEUTE.mesh = me;
+      S.heute.tris = me.userData.echt;
+      S.heute.bau = bau.length;
+      S.heute.baum = baum.length;
+      S.heute.laub = lb;
+      S.heute.builds++;
+      S.heute.ms = +(performance.now() - t0).toFixed(1);
+      markDirty();
+    } catch (e) {
+      if (!S.err) console.warn('gbecht heute', e);
+      S.err = String((e && e.message) || e);
+    }
+  }
+  KERN.on('gbau:modus', d => {
+    HEUTE.on = !!(d && d.on);
+    heute();
+  });
+  for (const ev of ['gbau:geaendert', 'gbbest:geaendert', 'gbau:entwurf'])
+    KERN.on(ev, () => {
+      if (HEUTE.on) heute();
+    });
+  // all planned things and the garden of today with (true) or without (false) their shade – for comparing; → the number of
+  // meshes at planned things
   function schalte(an) {
     an = !!an;
     const G = window.GB3D;
@@ -98,9 +194,10 @@ export const GBECHT = (() => {
       weg(L.group);
       if (an) sitz(L.group, L.B);
     }
+    heute();
     markDirty();
     return S.n;
   }
-  return { S, sitz, weg, schalte, material, TIEF, SONNE };
+  return { S, sitz, weg, schalte, heute, material, TIEF, SONNE };
 })();
 window.GBECHT = GBECHT;

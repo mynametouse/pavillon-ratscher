@@ -96,7 +96,10 @@ test('every type of the catalogue: a shade or none, never a broken one – withi
     const r = Math.max(B.foot.hx, B.foot.hy + (B.foot.ver || 0)) + 3.5;
     for (let i = 0; i < N.pos.length; i += 3) {
       assert.ok(Math.abs(N.pos[i]) < r && Math.abs(N.pos[i + 2]) < r, T.id + ' a point far out');
-      assert.ok(Math.abs(N.pos[i + 1] - R.Z_NAH) < 1e-6 || Math.abs(N.pos[i + 1] - R.Z_WEIT) < 1e-6, 'on the ground or a hand above it');
+      assert.ok(
+        Math.abs(N.pos[i + 1] - R.Z_NAH) < 1e-6 || Math.abs(N.pos[i + 1] - R.Z_WEIT) < 1e-6,
+        'on the ground or a hand above it'
+      );
     }
     for (let i = 0; i < N.uv.length; i += 2) assert.ok(N.uv[i] >= 0.5 && N.uv[i] <= 1 && N.uv[i + 1] === 0.5);
     for (const k of N.idx) assert.ok(k < N.pos.length / 3);
@@ -136,6 +139,30 @@ test('the garden of today: under and round a building as under a planned house, 
   for (let i = 0; i < N.pos.length; i += 3) far = Math.max(far, Math.abs(N.pos[i]), Math.abs(N.pos[i + 2]));
   assert.ok(far < 24 && far > 20);
   assert.equal(R.bestand([], []), null);
+  // bare trees: the patch under the crown is lighter (its middle farther out on the blob's fall-off), the trunk's foot stays
+  const voll = R.bestand([], [[0, 0, 3, 8]], 1),
+    kahl = R.bestand([], [[0, 0, 3, 8]], 0);
+  assert.equal(voll.n, kahl.n);
+  assert.ok(R.fall((kahl.uv[0] - 0.5) * 2) < 0.5 * R.fall((voll.uv[0] - 0.5) * 2), 'lighter when bare');
+  // on a slope the shade follows the ground
+  const hang = R.bestand([], [[0, 0, 3, 8]], 1, (x, y) => 0.1 * x);
+  let lo = 1e9,
+    hi = -1e9;
+  for (let i = 1; i < hang.pos.length; i += 3) {
+    lo = Math.min(lo, hang.pos[i]);
+    hi = Math.max(hi, hang.pos[i]);
+  }
+  assert.ok(hi - lo > 0.5 && hi - lo < 0.8, 'follows the ground ' + (hi - lo));
+  // a roof on posts (a carport): lighter than a closed building, no tight contact layer
+  const fuss = [
+      [0, 0],
+      [4, 0],
+      [4, 3],
+      [0, 3],
+    ],
+    zu = R.bestand([{ foot: fuss, h: 2.8 }], []),
+    offen = R.bestand([{ foot: fuss, h: 2.8, art: 'offen' }], []);
+  assert.ok(offen.max < zu.max && offen.max > 0.3 && offen.n < zu.n, [zu.max, offen.max].join(' '));
   // a turned outline is covered as it stands
   const F = R.feld({
     nah: [

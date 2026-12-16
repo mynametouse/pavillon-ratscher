@@ -313,7 +313,8 @@ export const GBECHTREIN = (() => {
   // → { pos: x, up, −y per point (three's frame of a thing's group), uv: (0.5 + r / 2, 0.5) – the blob's own fall-off does the rest,
   //     idx, n: triangles, max: the darkest share } or null
   // unter: cells where this other layer is at its darkest are left out (under a house the layer on the ground hides the ground already)
-  function lage(G, K, z, unter) {
+  // boden: the ground's height at a point of the grid (the garden of today, in site coordinates; a planned thing's own ground is level)
+  function lage(G, K, z, unter, boden) {
     if (!G || !K) return null;
     const W = G.nx + 1,
       at = new Int32Array(K.length).fill(-1),
@@ -325,7 +326,9 @@ export const GBECHTREIN = (() => {
       if (at[k] >= 0) return at[k];
       const i = k % W,
         j = (k - i) / W;
-      pos.push(G.x0 + i * G.c, z, -(G.y0 + j * G.c));
+      const x = G.x0 + i * G.c,
+        y = G.y0 + j * G.c;
+      pos.push(x, z + (boden ? boden(x, y) : 0), -y);
       uv.push(0.5 + rVon(K[k]) / 2, 0.5);
       if (K[k] > max) max = K[k];
       return (at[k] = pos.length / 3 - 1);
@@ -355,12 +358,12 @@ export const GBECHTREIN = (() => {
     };
   }
   // both layers of a field as one mesh's triangles (max: the darkness of both together at the darkest spot), or null
-  function netzVon(Fd, dz = 0) {
+  function netzVon(Fd, dz = 0, boden = null) {
     if (!Fd) return null;
     let max = 0;
     for (let i = 0; i < Fd.K.length; i++) if (Fd.K[i] > max) max = Fd.K[i];
     if (max < KAUM) return null;
-    const N = eins([lage(Fd.G, Fd.N, Z_NAH + dz), lage(Fd.G, Fd.W, Z_WEIT + dz, Fd.N)]);
+    const N = eins([lage(Fd.G, Fd.N, Z_NAH + dz, null, boden), lage(Fd.G, Fd.W, Z_WEIT + dz, Fd.N, boden)]);
     if (N) N.max = max;
     return N;
   }
@@ -400,36 +403,66 @@ export const GBECHTREIN = (() => {
     }
     return { pos, uv, idx, n: ni / 3, max };
   }
-  // a round patch: darkest (the share k) in the middle, running out to its rim – the blob's own fall-off from there
-  function fleck(cx, cy, R, k, z, seg = 14) {
-    const pos = [cx, z, -cy],
-      uv = [0.5 + rVon(k) / 2, 0.5],
+  // a round patch: darkest (the share k) in the middle, running out to its rim – the blob's own fall-off from there. A large one
+  // has a ring of points half way out, so that it follows the ground (boden) more closely
+  function fleck(cx, cy, R, k, z, seg = 14, boden = null) {
+    const h = (x, y) => z + (boden ? boden(x, y) : 0),
+      r0 = rVon(k),
+      ringe = R >= 3 ? 2 : 1,
+      pos = [cx, h(cx, cy), -cy],
+      uv = [0.5 + r0 / 2, 0.5],
       idx = [];
-    for (let i = 0; i < seg; i++) {
-      const a = (i / seg) * Math.PI * 2;
-      pos.push(cx + Math.cos(a) * R, z, -(cy + Math.sin(a) * R));
-      uv.push(1, 0.5);
-      idx.push(0, 1 + i, 1 + ((i + 1) % seg));
+    for (let q = 1; q <= ringe; q++) {
+      const f = q / ringe,
+        rr = r0 + (1 - r0) * f;
+      for (let i = 0; i < seg; i++) {
+        const a = (i / seg) * Math.PI * 2,
+          x = cx + Math.cos(a) * R * f,
+          y = cy + Math.sin(a) * R * f;
+        pos.push(x, h(x, y), -y);
+        uv.push(0.5 + rr / 2, 0.5);
+        const i0 = 1 + (q - 1) * seg + i,
+          i1 = 1 + (q - 1) * seg + ((i + 1) % seg);
+        if (q === 1) idx.push(0, i0, i1);
+        else idx.push(i0 - seg, i0, i1, i0 - seg, i1, i1 - seg);
+      }
     }
-    return { pos: new Float32Array(pos), uv: new Float32Array(uv), idx: new Uint16Array(idx), n: seg, max: k };
+    return {
+      pos: new Float32Array(pos),
+      uv: new Float32Array(uv),
+      idx: new Uint16Array(idx),
+      n: idx.length / 3,
+      max: k,
+    };
   }
-  // buildings: [{ foot: [[x, y] …] (an outline in site coordinates, turned as it stands), h }], trees: [[x, y, crown radius, height]].
-  // Under and close to every building the shade of a house (as above), under every crown a soft round patch – the larger and the
-  // lower the crown, the darker –, at every trunk's foot a small dark one. All in site coordinates, as one mesh's triangles.
-  function bestand(buildings, trees) {
-    const L = [];
+  // The garden of today. buildings: [{ foot: [[x, y] …] (an outline in site coordinates, turned as it stands), h, art: 'zu' (closed,
+  // the default) | 'offen' (a roof on posts) | 'glas' }], trees: [[x, y, crown radius, height]], laub: how much of their leaves the
+  // trees carry (0 … 1; bare branches shade a little), boden(x, y): the ground's height. Under and close to every building the shade
+  // of a house (as above), under every crown a soft round patch – the larger and the lower the crown, the darker –, at every trunk's
+  // foot a small dark one. All in site coordinates, as one mesh's triangles.
+  function bestand(buildings, trees, laub = 1, boden = null) {
+    const L = [],
+      lf = 0.35 + 0.65 * clamp(laub, 0, 1);
     for (const b of buildings || []) {
       const f = b.foot;
       if (!f || f.length < 3) continue;
-      const h = Number.isFinite(b.h) && b.h > 0 ? b.h : 2.6;
-      L.push(netzVon(feld({ nah: [[2, f, 1]], dach: [[2, f, 0.8]], weit: clamp(0.3 * h, 0.5, 0.9) }, 420), -0.005));
+      const h = Number.isFinite(b.h) && b.h > 0 ? b.h : 2.6,
+        weit = clamp(0.3 * h, 0.5, 0.9),
+        D =
+          b.art === 'offen'
+            ? { nah: [], dach: [[2, f, 0.55]], weit }
+            : b.art === 'glas'
+              ? { nah: [[2, f, 0.6]], dach: [[2, f, 0.4]], weit }
+              : { nah: [[2, f, 1]], dach: [[2, f, 0.8]], weit };
+      L.push(netzVon(feld(D, 420), -0.005, boden));
     }
     for (const t of trees || []) {
       const r = t[2] > 0 ? t[2] : 2,
         h = t[3] > 0 ? t[3] : 6;
-      // the crown: the larger and the lower, the darker under it; the trunk's foot
-      L.push(fleck(t[0], t[1], r * 1.1, clamp(0.3 + 0.07 * r + (h < 5 ? 0.06 : 0), 0.3, 0.65), Z_WEIT + 0.01));
-      L.push(fleck(t[0], t[1], clamp(0.2 * r, 0.35, 0.9), 0.75, Z_NAH - 0.005, 10));
+      L.push(
+        fleck(t[0], t[1], r * 1.1, clamp(0.3 + 0.07 * r + (h < 5 ? 0.06 : 0), 0.3, 0.65) * lf, Z_WEIT + 0.01, 14, boden)
+      );
+      L.push(fleck(t[0], t[1], clamp(0.2 * r, 0.35, 0.9), 0.75, Z_NAH - 0.005, 10, boden));
     }
     return eins(L);
   }
