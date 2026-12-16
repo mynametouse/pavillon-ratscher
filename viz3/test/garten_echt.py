@@ -6,6 +6,8 @@
 #   - it darkens the lawn at the wall and leaves it alone three metres away; deeper under a grey sky than in sunshine
 #   - no new shader program (the program of the figures' soft shadows), one draw call per thing, a few hundred triangles; never picked
 #   - it moves, hides (Vorher | Nachher) and goes with its thing; nothing is left behind
+#   - the garden of today has the same while the mode is on: one mesh for its buildings (not the pavilion) and trees, built once,
+#     lighter under bare crowns, gone with „Beenden“
 # The page is drawn as on a graphics card (the test browser has none – see garten_echt_blick.py): the tier's own shadow map.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9088 --serve garten_echt:mittel      (or :schnell)
 import sys, os, time, json, base64
@@ -74,6 +76,7 @@ with lib.browser() as b:
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-site')")
         E(HELP)
         E("KERN.scenario('gartenbau').run()")
+        E("window.GG && GG.falt && GG.falt.alles && GG.falt.alles(true)")   # (agent klar: every fold-out open)
         steps(10)
         time.sleep(1.0)
         E("GAME.setView3 && GAME.setView3(false)")
@@ -112,7 +115,10 @@ with lib.browser() as b:
             E("GAME.shot()")
         p0 = J("EK.progs()")
         no = {k: J(f"EK.schatten({v})") for k, v in ids.items()}
-        ck('switched off, no planned thing has a shade', all(s and s['n'] == 0 for s in no.values()) and E("GBECHT.S.n") == 0, json.dumps({k: s and s['n'] for k, s in no.items()}))
+        HEUTE = "(() => { let n = 0, tris = 0; GAME.scene.traverse(o => { if (o.name === 'gbecht:heute') { n++; tris += o.geometry.index.count / 3; } }); return Object.assign({ n, netz: tris }, GBECHT.S.heute); })()"
+        hh0 = J(HEUTE)
+        ck('switched off, no planned thing has a shade and the garden of today has none', all(s and s['n'] == 0 for s in no.values()) and E("GBECHT.S.n") == 0 and hh0['n'] == 0 and hh0['tris'] == 0,
+           json.dumps([{k: s and s['n'] for k, s in no.items()}, hh0]))
         # brightness of the lawn a step from the house's side wall and three metres from it (Vogelblick, grey sky)
         it = J(f"(() => {{ const it = GBAU.state.items.find(q => q.id === {H}); return [it.x, it.y, it.az]; }})()")
         nah = J(f"GB3D.toSite(GB3D.rotOf({{ x: {it[0]}, y: {it[1]}, az: {it[2]} }}), -1.5 - 0.5, -0.2)")
@@ -132,7 +138,10 @@ with lib.browser() as b:
         p1 = J("EK.progs()")
         sh = {k: J(f"EK.schatten({v})") for k, v in ids.items()}
         S = J("GBECHT.S")
-        print('SHADE', json.dumps(sh), json.dumps(S), flush=True)
+        hh = J(HEUTE)
+        print('SHADE', json.dumps(sh), json.dumps(S), json.dumps(hh), flush=True)
+        ck('the garden of today: one mesh for its buildings (without the pavilion) and trees, built once, at most 16 000 triangles',
+           hh['n'] == 1 and hh['netz'] == hh['tris'] and 500 < hh['tris'] <= 16000 and hh['bau'] >= 5 and hh['baum'] >= 10 and hh['laub'] > 0.9, json.dumps(hh))
         ck('a house, a raised bed, a bench, a hedge and a pergola have a shade on the ground – one mesh each; a gravel area and a pond (the ground itself) none',
            all(sh[k]['n'] == 1 for k in ('laube', 'hochbeet', 'gartenbank', 'hecke', 'pergola')) and sh['kies']['n'] == 0 and sh['teich']['n'] == 0 and S['n'] == 5, json.dumps({k: s['n'] for k, s in sh.items()}))
         neu = [p for p in p1 if p not in p0]
@@ -143,8 +152,8 @@ with lib.browser() as b:
         # cost in the three views: the picture's draw calls and triangles with and without
         kost = {v: [mit[v]['calls'] - ohne[v]['calls'], mit[v]['tris'] - ohne[v]['tris']] for v in mit}
         print('COST', TIER, json.dumps({v: {'ohne': [ohne[v]['calls'], ohne[v]['tris']], 'mit': [mit[v]['calls'], mit[v]['tris']], 'schatten': [ohne[v]['shCalls'], mit[v]['shCalls']]} for v in mit}), flush=True)
-        ck('cost: at most one draw call and its triangles per thing more in the picture (a shade is never in the shadow map: it casts none)',
-           all(0 <= k[0] <= S['n'] and 0 <= k[1] <= S['tris'] for k in kost.values()), json.dumps(kost))
+        ck('cost: at most one draw call and its triangles per thing and one for the garden of today more in the picture (a shade is never in the shadow map: it casts none)',
+           all(0 <= k[0] <= S['n'] + 1 and 0 <= k[1] <= S['tris'] + hh['tris'] for k in kost.values()), json.dumps(kost))
         r_nah, r_fern = h1[0]['l'] / max(1, h0[0]['l']), h1[1]['l'] / max(1, h0[1]['l'])
         ck('under a grey sky the lawn half a metre from the wall is clearly darker with the shade, three metres away it is as it was',
            h0[0]['drin'] and h0[1]['drin'] and r_nah < 0.9 and 0.97 < r_fern < 1.03, json.dumps([h0, h1, round(r_nah, 3), round(r_fern, 3)]))
@@ -189,6 +198,42 @@ with lib.browser() as b:
         o1 = J(f"EK.schatten({H})")
         ck('a house built anew (another colour) has one shade again', o1['n'] == 1 and E("GBECHT.S.n") == n0, json.dumps([o1['n'], E("GBECHT.S.n")]))
 
+        # ---- the garden of today follows the season and goes with the mode ----
+        b0 = E("GBECHT.S.heute.builds")
+        E("GBAU.add('insektenhotel', -9.5, -14.0, {})")
+        steps(3)
+        E("GAME.shot()")
+        b1 = E("GBECHT.S.heute.builds")
+        ck('a planned thing set: the garden of today’s shade is not built anew (the site is the same)', b1 == b0, json.dumps([b0, b1]))
+        # a building of today taken away in the draft: its shade goes with it, and comes back with „Rückgängig“
+        E("GBAU.bestand('holzhaus', { weg: true })")
+        steps(4)
+        E("GAME.shot()")
+        w1 = J(HEUTE)
+        E("GBAU.undo()")
+        steps(4)
+        E("GAME.shot()")
+        w2 = J(HEUTE)
+        ck('a building of today taken away in the draft loses its shade, „Rückgängig“ brings both back',
+           w1['n'] == 1 and w1['bau'] == hh['bau'] - 1 and w1['tris'] < hh['tris'] and w2['bau'] == hh['bau'] and w2['tris'] == hh['tris'], json.dumps([hh['bau'], hh['tris'], w1, w2]))
+        if E("!!(window.GGSONNE && GGSONNE.jahreszeit)"):
+            E("GGSONNE.jahreszeit('winter')")
+            steps(6)
+            lib.settle_light(pg, 8)
+            E("GAME.shot()")
+            time.sleep(0.3)
+            steps(2)
+            E("GAME.shot()")
+            wi = J(HEUTE)
+            E("GGSONNE.jahreszeit('sommer')")
+            steps(6)
+            lib.settle_light(pg, 8)
+            E("GAME.shot()")
+            time.sleep(0.3)
+            steps(2)
+            E("GAME.shot()")
+            so = J(HEUTE)
+            ck('winter: the trees are bare – the shade under their crowns is built anew, lighter; summer brings it back', wi['laub'] < 0.3 and wi['builds'] > b1 and wi['n'] == 1 and so['laub'] > 0.9 and so['builds'] > wi['builds'], json.dumps([wi, so]))
         # ---- sunshine: lighter (the cast shadows do the work) – the sun's strength set by hand, a frame drawn, the shade's strength read ----
         st2 = J("""(() => { const sun = GAME.scene.children.find(o => o.isDirectionalLight && o.castShadow), i0 = sun.intensity, r = [];
           for (const i of [0.2, 3.4]) { sun.intensity = i; GAME.shot(); r.push(GBECHT.S.s); } sun.intensity = i0; GAME.shot(); return r; })()""")
@@ -205,6 +250,11 @@ with lib.browser() as b:
         print('note sun', E("GAME.scene.children.find(o => o.isDirectionalLight && o.castShadow).intensity"), E("GBECHT.S.s"), flush=True)
         ok, gl = lib.check_gl(pg)
         ck('at most 16 textures per shader program, none broken', ok, f"{gl['programs']} programs, max {gl['maxFrag']} fragment / {gl['maxVert']} vertex samplers")
+        # ---- „Beenden“: nothing of the garden of today's shade is left ----
+        E("GBAU.exit()")
+        steps(4)
+        aus = J(HEUTE)
+        ck('„Beenden“: the garden of today’s shade is gone', aus['n'] == 0 and aus['tris'] == 0, json.dumps(aus))
     except Exception as ex:
         ck('the test ran to its end', False, repr(ex)[:300])
     ck.errors(errs, ignore=('Texture marked for update', 'Failed to load resource'))
