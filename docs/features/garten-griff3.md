@@ -184,8 +184,8 @@ Zeiger-Code des Plans), jede Stelle mit `garten-griff3` markiert, nur in `add`, 
 - **Kein neuer Speicher-Schlüssel, kein neuer `window`-Name.** Neu an `GGGRIFF`: `planKlick(e)`, `steckbar(typ)`, `torOrt(it, x, y, von)`,
   `torSetzen(typ, x, y, frei)`, `eckeZurueck()`, `pflockFertig()`; an `GGGRIFFREIN`: `richtung`, `dreh`, `pflockPunkt`, `enden`,
   `winkelText`, `torInZaun`, `torLuecke`. `GBAU.add(typ, x, y, { az, o, genau })`: `genau: true` hält den Platz auf 0,1 mm.
-- **Hilfe (`klar`):** drei Zeilen über `GG.hilfe.zeile` (geschützt): `griff3-abstecken` (Plan, Vogelblick), `griff3-abstecken-fuss`,
-  `griff3-tor`.
+- **Hilfe (`klar`):** zwei Zeilen über `GG.hilfe.zeile` (geschützt), mit den Ids des Rahmens: `abstecken` (Plan, Vogelblick; ersetzt
+  die Zeile des Rahmens) und `abstecken-fuss` (Zu Fuß) – keine eigene Zeile für das Tor (höchstens elf Zeilen je Ansicht).
 - **Tasten über `GG.taste`** (nur während abgesteckt wird, `S.pflock`): `backspace`, `enter` – sie kommen vor dem Löschen der
   Auswahl durch den Rahmen. `r` dreht jetzt auch im Plan, solange eine Fläche abgesteckt wird.
 - **An `klar`** (Hinweiszeile des Rahmens): im Plan steht für Abzusteckendes jetzt die Zeile dieses Moduls („Klick setzt den Anfang,

@@ -1853,28 +1853,22 @@ export const GGGRIFF = (() => {
       S.rahmen = true;
       // the frame's „hier setzen“ puts things a few steps ahead; here they are set where the preview stands (AKT)
       KERN.unact('gg:hier');
-      // garten-griff3: the help of each view (agent klar) says how staking and the gate go
+      // garten-griff3: the help of each view (agent klar) says how staking goes – this module owns the gesture, so its lines take the
+      // frame's own ids ('abstecken'); the gate needs no line of its own (it takes its place in a fence by itself)
       if (GG.hilfe && GG.hilfe.zeile) {
         GG.hilfe.zeile({
-          id: 'griff3-abstecken',
-          order: 20,
+          id: 'abstecken',
+          order: 15,
           ansicht: ['plan', 'vogel'],
-          was: 'Zaun, Hecke, Weg, Bach abstecken',
-          wie: 'Klick: Anfang, jeder weitere eine Ecke · Doppelklick oder Eingabe: fertig · Rücktaste: Ecke zurück · Esc: abbrechen · Alt: nichts rastet ein',
+          was: 'Abstecken',
+          wie: 'Klick je Ecke · Doppelklick: fertig · Rücktaste: Ecke zurück · Tor reiht sich ein',
         });
         GG.hilfe.zeile({
-          id: 'griff3-abstecken-fuss',
-          order: 20,
+          id: 'abstecken-fuss',
+          order: 15,
           ansicht: ['fuss'],
-          was: 'Zaun, Hecke, Weg, Bach abstecken',
-          wie: 'Klick: Anfang, jeder weitere eine Ecke · Doppelklick oder Eingabe: fertig · Rücktaste: Ecke zurück · Q: Schluss',
-        });
-        GG.hilfe.zeile({
-          id: 'griff3-tor',
-          order: 21,
-          ansicht: ['plan', 'vogel', 'fuss'],
-          was: 'Tor in den Zaun',
-          wie: 'auf ein Zaunstück setzen oder ziehen: es reiht sich ein · Alt: frei',
+          was: 'Abstecken',
+          wie: 'Klick je Ecke · Doppelklick: fertig · Rücktaste: Ecke zurück · Q: Schluss',
         });
       }
     } catch (e) {}
