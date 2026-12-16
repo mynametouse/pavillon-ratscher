@@ -920,6 +920,7 @@ export const GBAU = (() => {
     'teich-lang': '#3f7f8a',
     teichfrei: '#3f7f8a',
     wasserlauf: '#4d8d96',
+    quellstein: '#a8a294', // garten-wasser2
     hecke: '#3d6a32',
     wildhecke: '#4f8a3c',
     zaun: '#8a6a45',
@@ -962,6 +963,9 @@ export const GBAU = (() => {
       wasserlauf:
         '<path d="M8,12 q12,-3 18,6 q5,8 14,6 q10,-2 16,8" fill="none" stroke="#b9b2a2" stroke-width="7.5" stroke-linecap="round"/><path d="M8,12 q12,-3 18,6 q5,8 14,6 q10,-2 16,8" fill="none" stroke="#4d8d96" stroke-width="4" stroke-linecap="round"/><circle cx="17" cy="9.5" r="1.9" fill="#8a8377"/><circle cx="24" cy="22" r="2.2" fill="#8a8377"/><circle cx="38" cy="20" r="1.8" fill="#8a8377"/><circle cx="50" cy="29" r="2" fill="#8a8377"/>',
     };
+    // garten-wasser2: the spring stone
+    WA.quellstein =
+      '<circle cx="32" cy="22" r="13" fill="#b9b2a2" stroke="#8a8377" stroke-width="1.6" stroke-dasharray="3.2 1.4"/><circle cx="32" cy="22" r="8.6" fill="#4d8d96"/><circle cx="32" cy="22" r="7.2" fill="#67645c"/><circle cx="32" cy="22" r="2.6" fill="#4d8d96"/><circle cx="23" cy="15.5" r="1.3" fill="#8a8377"/><circle cx="41.5" cy="27.5" r="1.5" fill="#8a8377"/><circle cx="25" cy="29.5" r="1.1" fill="#f1efe8"/>';
     if (WA[T.id])
       return (
         '<svg viewBox="0 0 64 44" aria-hidden="true"><rect x="5" y="7" width="54" height="30" rx="2" fill="#8fbf6a" stroke="#3a332c" stroke-width=".6"/>' +

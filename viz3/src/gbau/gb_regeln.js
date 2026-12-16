@@ -11,6 +11,7 @@
 // check(items, site, x) → [{ id, lvl: 'warn' | 'hint' | 'gut', k, text, grund }] – id: the building (or null for the whole plan).
 //   items: [{ id, typ, x, y, az, B }] with B = GBBAU.build(...); site: GPLAN.site(); x: { inPoly, edgeDist, plants: [{ x, y, r, tree, name }] }
 import { GBKAT } from './gb_katalog.js';
+import { GBBAU } from './gb_bau.js'; // garten-wasser2: wasserplan – brooks as chains, their spring stones
 export const GBREGELN = (() => {
   // garten-zaeune (V21e): [the tip, why and how] for the fences and gates of the catalogue's group „Hecken und Zäune“
   const ZAUN_TIPP = {
@@ -103,6 +104,69 @@ export const GBREGELN = (() => {
         if (segX(A[i], A[(i + 1) % A.length], Bp[j], Bp[(j + 1) % Bp.length])) return true;
     return false;
   }
+  // garten-wasser2: the spring stone – its list carries pump, hose and basin; here: whether they suit the brook it feeds
+  // (k: its chain from GBBAU.wasserplan or undefined). Rules of thumb: 1000–1500 l/h per 10 cm of the brook's width; what is on
+  // its way runs on when the pump stops (3 cm deep over the brook's water) – the basin must hold that
+  function quellTipp(add, it, B, WP) {
+    const q = (B.extra && B.extra.quelle) || { kl: 0, lh: 0, watt: 0, becken: 0, mm: 0, schlauch: 0 },
+      k = WP.ketten[WP.quelle.get(it.id)] || null,
+      Q = GBBAU.QUELLE;
+    if (!k) {
+      add(
+        it.id,
+        q.kl ? 'hint' : 'tipp',
+        'quellstein',
+        q.kl
+          ? `Quellstein ohne Bachlauf: Pumpe und Becken in der Liste sind für einen Bachlauf bemessen (${q.lh} Liter in der Stunde) – für sich allein reicht die Größe „${Q[0].name}“.`
+          : `Quellstein: das Wasser läuft im Kreis – die Pumpe (${q.lh} Liter in der Stunde, ${q.watt} W) steht im Becken unter dem Kies.`,
+        `Das Wasser steigt durch die Bohrung (25 bis 30 mm), läuft über den Stein und versickert zwischen den Kieseln im Becken: kein offenes Wasser – sicher für kleine Kinder, und Vögel trinken daran. Für ruhiges Quellen reichen 300 bis 800 Liter in der Stunde. Das Becken fasst ${q.becken} Liter; im Sommer verdunsten einige Liter am Tag – alle ein bis zwei Wochen nachfüllen. Ohne Stromanschluss: eine Solarpumpe mit Akku (Modul 10 bis 20 W). Vor dem Frost die Pumpe herausnehmen und in einem Eimer Wasser frostfrei lagern. Beginnt hier ein Bachlauf, die Größe nach der Bachbreite wählen.`
+      );
+      return;
+    }
+    if (k.quellen[0] !== it.id) {
+      add(
+        it.id,
+        'hint',
+        'quelle-doppelt',
+        'An diesem Bachlauf liegt schon ein Quellstein – eine Pumpe je Lauf genügt.',
+        'Jeder Quellstein bringt Pumpe, Schlauch und Becken in die Liste. Zwei Quellen an einem Lauf speist eine Pumpe über ein T-Stück mit zwei Hähnen.'
+      );
+      return;
+    }
+    const n0 = Math.round(k.breit * 100) * 100,
+      n1 = Math.round(k.breit * 150) * 100,
+      pass =
+        Q[
+          Math.max(
+            1,
+            Q.findIndex((e, i) => i > 0 && e.pumpe[1] >= n0)
+          )
+        ] || Q[Q.length - 1],
+      klein = q.lh < n0 * 0.9,
+      gross = q.lh > n1 * 1.7,
+      hl = Math.ceil(k.laenge + 2),
+      V = Math.round(k.flaeche * 3) * 10,
+      wo = `Quellstein am Bachlauf (${de(k.laenge)} m lang, Wasser rund ${de(k.breit)} m breit)`;
+    add(
+      it.id,
+      klein ? 'hint' : gross ? 'tipp' : 'gut',
+      'quellstein',
+      klein
+        ? `${wo}: der Lauf braucht ${n0} bis ${n1} Liter in der Stunde – die Pumpe in der Liste schafft ${q.lh}. Größe „${pass.name}“ wählen.`
+        : gross
+          ? `${wo}: die Pumpe in der Liste (${q.lh} Liter in der Stunde) ist größer als nötig – ${n0} bis ${n1} genügen, Größe „${pass.name}“.`
+          : `${wo}: die Pumpe in der Liste passt – ${q.lh} Liter in der Stunde, nötig sind ${n0} bis ${n1}.`,
+      `Faustwert: je 10 cm Bachbreite 1000 bis 1500 Liter in der Stunde. Die Pumpe steht im Becken am unteren Ende des Laufs (unter einem Gitter mit Kies) oder im Teich, in den er mündet; bei 1 m Förderhöhe bringt sie noch zwei Drittel bis drei Viertel ihrer Nennleistung. Schlauch: ${q.mm} mm innen (bis 4000 Liter in der Stunde 25 mm, bis 8000 32 mm, darüber 38 mm – ein zu dünner Schlauch bremst mehr als die Höhe), neben dem Lauf eingegraben, so lang wie der Lauf plus 2 m: hier rund ${hl} m${hl > q.schlauch ? ' – in der Liste stehen ' + q.schlauch + ' m' : ''}. Steht die Pumpe, läuft nach, was unterwegs ist: rund ${V} Liter (3 cm auf ${de(k.flaeche)} m² Wasser); das Becken fasst ${q.becken} Liter${V > q.becken * 0.7 ? ' – zu knapp: den Lauf in einen Teich münden lassen oder den Quellstein größer wählen' : ''}. Strom: ${q.watt} W, bei zwölf Stunden am Tag von April bis Oktober rund ${Math.round((q.watt * 12 * 200) / 1000)} kWh. Vor dem Frost die Pumpe herausnehmen.`
+    );
+    if (k.unten)
+      add(
+        it.id,
+        'hint',
+        'quelle-unten',
+        'Das Wasser dieses Bachlaufs läuft auf den Quellstein zu – er ist von der anderen Seite her abgesteckt.',
+        'Das Wasser läuft vom ersten Pflock zum nächsten. Den Quellstein an das andere Ende setzen – oder den Lauf vom Quellstein aus neu abstecken.'
+      );
+  }
   const SUN = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'];
   // compass direction the front (local +y) faces
   const frontDeg = it => (((it.az - 90) % 360) + 360) % 360;
@@ -113,6 +177,9 @@ export const GBREGELN = (() => {
       add = (id, lvl, k, text, grund) => out.push({ id, lvl, k, text, grund: grund || '' });
     const closed = items.filter(it => it.B.facts.geschlossen);
     let atBoundary = 0;
+    // garten-wasser2: brooks as chains with their spring stones – worked out once per check, when a water asks
+    let WP = null;
+    const wplan = () => WP || (WP = GBBAU.wasserplan(items));
     for (const it of items) {
       const B = it.B,
         f = B.facts,
@@ -268,12 +335,18 @@ export const GBREGELN = (() => {
           );
         else if (GBKAT.wasser(ty) === 'lauf') {
           // garten-wasser (V21f): a brook of one's own – a liner, a pump, a basin at its end
+          // garten-wasser2: pump, hose and basin stand in the list of the brook's spring stone – or the tip says that one is missing
+          const kq = wplan().ketten[wplan().lauf.get(it.id)],
+            hatQ = !!(kq && kq.quellen.length);
           add(
             it.id,
             'tipp',
             'bachlauf',
-            `Bachlauf ${de(o.w)} m: Folie in einer Mulde, darauf Kies und Feldsteine; eine Pumpe im Teich oder in einem Becken am Ende hebt das Wasser zur Quelle.`,
-            'Als Treppe aus flachen Becken bauen, jedes waagerecht mit 5 bis 15 cm Fall zum nächsten – so bleibt Wasser stehen, wenn die Pumpe aus ist, und Vögel können trinken. Die Folie an den Rändern hochziehen (Kapillarsperre), sonst saugt der Rasen den Lauf leer. Pumpe: je 10 cm Bachbreite rund 1000 bis 1500 Liter in der Stunde; ein Solarmodul reicht für ein Rinnsal. Das Becken am Ende muss das Wasser des ganzen Laufs fassen. Die Pumpe und ihr Schlauch stehen nicht in der Materialliste – einmal je Lauf, 60 bis 150 €.'
+            `Bachlauf ${de(o.w)} m: Folie in einer Mulde, darauf Kies und Feldsteine; eine Pumpe im Teich oder in einem Becken am Ende hebt das Wasser zur Quelle${hatQ ? '' : ' – ein Quellstein fehlt noch'}.`,
+            'Als Treppe aus flachen Becken bauen, jedes waagerecht mit 5 bis 15 cm Fall zum nächsten – so bleibt Wasser stehen, wenn die Pumpe aus ist, und Vögel können trinken. Die Folie an den Rändern hochziehen (Kapillarsperre), sonst saugt der Rasen den Lauf leer. Pumpe: je 10 cm Bachbreite rund 1000 bis 1500 Liter in der Stunde; ein Solarmodul reicht für ein Rinnsal. Das Becken am Ende muss das Wasser fassen, das im Lauf unterwegs ist. ' +
+              (hatQ
+                ? 'Pumpe, Schlauch und Becken stehen beim Quellstein dieses Laufs in der Materialliste – einmal je Lauf.'
+                : 'Pumpe, Schlauch und Becken kommen mit einem Quellstein in die Materialliste (Regal „Flächen & Wege“): ihn an den Anfang des Laufs setzen – einmal je Lauf.')
           );
           if (db < 10)
             add(
@@ -322,6 +395,7 @@ export const GBREGELN = (() => {
             'Platten im Splittbett mit offenen Fugen verlegen, 2 % Gefälle vom Haus weg.',
             'So läuft Regen ab und versickert in den Fugen; unter dem Splitt 15 bis 20 cm Schotter als Frostschutz. Ohne Beton bleibt die Terrasse rückbaubar.'
           );
+        if (GBKAT.amWasser(ty) === 'quelle') quellTipp(add, it, B, wplan()); // garten-wasser2
         if (ty === 'hecke' || ty === 'wildhecke') {
           // the neighbour law measures from the middle of the plants (§ 47); the distance grows with the height (§ 45)
           const need =
