@@ -1119,18 +1119,39 @@ export const GGBEST = (() => {
     `<svg viewBox="0 0 64 44" aria-hidden="true"${fehlt ? ' opacity=".4"' : ''}>${(UMRISS[art] || UMRISS.tree)(GRUEN[art] || GRUEN.tree)}<line x1="2" y1="39.6" x2="62" y2="39.6" stroke="#6f8f55" stroke-width="1.2"/></svg>`;
   const strichBild = (art, fehlt) =>
     `<svg viewBox="0 0 64 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7"${fehlt ? ' stroke-dasharray="3 3"' : ''}>${STRICH[art] || STRICH.ding}<line x1="6" y1="39.6" x2="58" y2="39.6" stroke-width="1.2"/></svg>`;
+  // the pictures of the library (gbau/gb_bilder.js): a kind of tree shows the planner's picture of a tree like it – the young tree as
+  // it is planted (the willow: the hazel bush, the shape the model draws it with; any broadleaf tree: the walnut). Birch and spruce
+  // have none yet (no birch, no conifer among the planner's plants): they are offered under „Baum ergänzen …“ only, not on the shelf.
+  const BAUM_BILD = {
+      apple: 'apfel-rebella',
+      cherry: 'suesskirsche-regina',
+      alder: 'schwarzerle',
+      willow: 'hasel',
+      tree: 'walnuss-nr26',
+    },
+    bildUrl = (art, id) => {
+      try {
+        return (window.GBBILD && window.GBBILD.url && window.GBBILD.url(art, id)) || '';
+      } catch (e) {
+        return '';
+      }
+    },
+    // (a tree of the site without a kind is a broadleaf tree of the measured crowns; an added birch or spruce keeps the drawn sign)
+    baumUrl = kind => (BAUM_BILD[kind] || !kind ? bildUrl('pflanze', BAUM_BILD[kind] || BAUM_BILD.tree) : '');
   function regal() {
-    const out = Object.entries(GBBESTREIN.ARTEN).map(([art, A]) => ({
-      id: art,
-      art: 'heutebaum',
-      name: A.name,
-      bild: baumBild(art),
-      zeile: 'etwa ' + de(A.h, 0) + ' m hoch',
-      text:
-        A.name +
-        ' – ein Baum, der heute im Garten steht und im Modell fehlt: wählen, dann im Plan oder im Vogelblick an seinen Platz klicken.',
-      gruppe: 'Hier steht ein Baum',
-    }));
+    const out = Object.entries(GBBESTREIN.ARTEN)
+      .filter(([art]) => BAUM_BILD[art])
+      .map(([art, A]) => ({
+        id: art,
+        art: 'heutebaum',
+        name: A.name,
+        bild: baumUrl(art) || baumBild(art),
+        zeile: 'etwa ' + de(A.h, 0) + ' m hoch',
+        text:
+          A.name +
+          ' – ein Baum, der heute im Garten steht und im Modell fehlt: wählen, dann im Plan oder im Vogelblick an seinen Platz klicken.',
+        gruppe: 'Hier steht ein Baum',
+      }));
     for (const q of liste()) {
       const idx = q.art === 'baum' ? +q.key.slice(2) : null,
         t = idx != null && window.SITE && window.SITE.trees ? window.SITE.trees[idx] : null;
@@ -1138,7 +1159,11 @@ export const GGBEST = (() => {
         id: 'r:' + q.key,
         art: 'richtig',
         name: q.name,
-        bild: q.art === 'baum' ? baumBild(t ? t[4] : 'tree', q.fehlt) : strichBild(q.art, q.fehlt),
+        bild:
+          q.art === 'baum'
+            ? baumUrl(t && t[4]) || baumBild(t ? t[4] : 'tree', q.fehlt)
+            : bildUrl(q.art === 'ding' ? 'heute' : 'bestand', q.art === 'ding' ? q.key.slice(2) : q.key) ||
+              strichBild(q.art, q.fehlt),
         zeile: q.was,
         text: q.name + ' – ' + q.was + '. Gewählt lässt es sich zurückstellen.',
         gruppe: 'Richtiggestellt',
