@@ -113,7 +113,9 @@ export const GBECHT = (() => {
   // shadows) half the view stood without a shadow, on „mittel“ the coarse far tiles drew it. From far the box is half as wide as
   // 0.7 × the distance, in steps of 8 m (each step one new shadow map – none while turning round the target), at most ±64 m.
   // Switched off (?noecht, schalte(false)): 16 m as before. → the half width (m)
-  const kasten = r => (S.an && Number.isFinite(r) ? Math.min(64, Math.max(16, Math.ceil((r * 0.7) / 8) * 8)) : 16);
+  // Lead (16.12.2026): only while the garden mode is on (HEUTE.on) – the orbit view elsewhere keeps its ±16 m, its cost is unmeasured
+  const kasten = r =>
+    S.an && HEUTE.on && Number.isFinite(r) ? Math.min(64, Math.max(16, Math.ceil((r * 0.7) / 8) * 8)) : 16;
   // ---------------- the garden of today: its buildings and trees, while the garden mode is on ----------------
   const HEUTE = { mesh: null, site: null, tag: -1, laub: -1, on: false },
     ART = { carport: 'offen', greenhouse: 'glas' };
