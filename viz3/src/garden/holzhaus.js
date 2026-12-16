@@ -117,7 +117,14 @@ bldBegin('holzhaus', 'Holzhaus', BLD.holzhaus.c, { short: 'Holzhaus', pad: 0.25 
   const rw = b.L + 2 * ov,
     dz = zTop(hx + ov) - zTop(-hx - ov);
   slopeSlabX(g, 0, 0, (zH + zL) / 2 + 0.13, rw, b.W + 0.3, 0.022, dz, MAT.osb);
-  slopeSlabX(g, 0, 0, (zH + zL) / 2 + 0.155, rw + 0.04, b.W + 0.34, 0.02, dz, MATS.shingle);
+  {
+    // garten-umbau2: the shingles' rows lie level – u along the eaves, v up the slope (towards +x), in metres (slopeSlabX lays the
+    // picture for boards: its rows ran up the slope)
+    const me = slopeSlabX(g, 0, 0, (zH + zL) / 2 + 0.155, rw + 0.04, b.W + 0.34, 0.02, dz, MATS.shingle),
+      p = me.geometry.attributes.position,
+      uv = me.geometry.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getZ(i), p.getX(i) + p.getY(i));
+  }
   {
     const hx0 = 0.3,
       hy0 = 0.35,

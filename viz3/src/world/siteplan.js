@@ -115,11 +115,14 @@ export const SITEPLAN = (() => {
         baum = h && Array.isArray(h.baum) ? h.baum : null;
         ding = h && h.ding && typeof h.ding === 'object' && !Array.isArray(h.ding) ? h.ding : null;
       } catch (e) {}
-    const hat = (baum && baum.length) || (ding && Object.keys(ding).length);
+    // garten-umbau2: the look of a building taken over as today – paint, roof covering (gbau/gb_umbau.js keeps and applies it)
+    const umbau = window.GBUMBAU && GBUMBAU.grundState ? GBUMBAU.grundState() : null;
+    const hat = (baum && baum.length) || (ding && Object.keys(ding).length) || umbau;
     if (hat) {
       st.heute = {};
       if (baum && baum.length) st.heute.baum = baum;
       if (ding && Object.keys(ding).length) st.heute.ding = ding;
+      if (umbau) st.heute.umbau = umbau;
     }
     return st;
   }
@@ -168,6 +171,8 @@ export const SITEPLAN = (() => {
       const h = st.heute && typeof st.heute === 'object' && !Array.isArray(st.heute) ? st.heute : {};
       GBBEST.grund(h.baum);
       if (GBBEST.grundDing) GBBEST.grundDing(h.ding);
+      // garten-umbau2: only a plan that has such looks lays them on (one without says nothing about them – they stay)
+      if (h.umbau && window.GBUMBAU && GBUMBAU.grund) GBUMBAU.grund(h.umbau);
     }
     after(save);
   }
