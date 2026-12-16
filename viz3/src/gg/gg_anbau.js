@@ -55,7 +55,8 @@ export const GGANBAU = (() => {
     // cannot be opened in the model)
     const O = window.GBOEFF,
       D = a.art === 'raum' && a.an && O && O.durchLage ? O.durchLage(it.id) : null;
-    if (D && D.kann)
+    if (D && D.kann && D.haustuer) h += '<p class="gb-hint">Der Raum steht vor der Haustür: sie ist der Durchgang.</p>';
+    else if (D && D.kann)
       h += `<div class="gb-row"><label>Durchgang</label><div class="gb-chips">${[
         ['', 'keiner', 'Die Wand zwischen Raum und Haus bleibt geschlossen'],
         ['offen', 'offen', 'Eine Öffnung durch beide Wände, mit Futter und Sturz'],

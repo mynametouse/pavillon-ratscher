@@ -303,3 +303,47 @@ test('the passage of a room into its house: one opening through both walls at th
   assert.equal(R.aendere(R.dazu(R.liste(oH, T), oH, T, 'durch', 'h', -0.6, 0.9), oH, T, 1, 'durch', 1.2)[1].b, 1.2);
   assert.equal(R.text(L), '1 Tür · 1 Durchgang');
 });
+
+test('lists by chance: whatever stands in a list, the house is built – every opening inside its wall, apart from its neighbours, nothing thrown', () => {
+  // (a fixed sequence: the same lists every run)
+  let z = 20261216;
+  const rnd = () => ((z = (z * 1103515245 + 12345) & 0x7fffffff), z / 0x7fffffff),
+    ARTEN = Object.keys(R.ARTEN).concat(['unsinn']),
+    W = ['v', 'h', 'l', 'r', 'x'];
+  let n = 0;
+  for (const T of HAEUSER.filter(q => R.kann(q)))
+    for (let k = 0; k < 40; k++) {
+      const o = { w: 1.8 + Math.round(rnd() * 42) / 10, d: 1.5 + Math.round(rnd() * 30) / 10, h: 1.9 + Math.round(rnd() * 12) / 20, dach: ['sattel', 'pult', 'flach'][k % 3], tuer: ['einfach', 'glas', 'doppel', 'doppelglas'][k % 4], an: T.anbau ? 'p:1' : undefined, traufe: T.anbau ? 2.3 : undefined },
+        list = Array.from({ length: 1 + Math.floor(rnd() * 12) }, () => ({ art: ARTEN[Math.floor(rnd() * ARTEN.length)], w: W[Math.floor(rnd() * W.length)], a: (rnd() - 0.5) * 8, b: rnd() < 0.1 ? NaN : 0.3 + rnd() * 2.2 })),
+        full = GBKAT.opts(T.id, mit(T.id, o, list)),
+        L = full.oeff;
+      assert.ok(Array.isArray(L) && L.length >= 1 && R.istTuer(L[0].art) && L[0].w === 'v', `${T.id} ${JSON.stringify(list)}`);
+      assert.equal(L[0].art === 'doppel', full.tuer === 'doppel' || full.tuer === 'doppelglas');
+      for (const [i, e] of L.entries()) {
+        assert.ok(Math.abs(e.a) + e.b / 2 <= R.lang(full, e.w) / 2 - R.RAND + 1e-6, `${T.id} ${JSON.stringify(e)} ${full.w} × ${full.d}`);
+        for (const q of L.slice(i + 1)) if (q.w === e.w) assert.ok(Math.abs(e.a - q.a) >= (e.b + q.b) / 2 + R.ABST - 1e-6, JSON.stringify([e, q]));
+        if (full.wand === 'glas' && i) assert.ok(R.istTuer(e.art) || R.istDurch(e.art));
+        if (T.anbau === 'raum') assert.notEqual(i && e.w, 'h');
+      }
+      assert.deepEqual(GBKAT.opts(T.id, Object.assign({}, o, { oeff: L, oeffv: full.oeffv })).oeff, L);
+      const B = GBBAU.build(T.id, Object.assign({}, o, { oeff: L, oeffv: full.oeffv }));
+      for (const p of B.parts) if (p.t === 'box') assert.ok(p.a.every(Number.isFinite) && p.a[1] > p.a[0] && p.a[3] > p.a[2] && p.a[5] > p.a[4], `${T.id} ${JSON.stringify(p)}`);
+      // as many leaves as doors ask for, every list row with a number; the cost is a number
+      assert.equal(B.doors.length, L.filter(e => R.istTuer(e.art) || e.art === 'dtuer').reduce((s, e) => s + (e.art === 'doppel' ? 2 : 1), 0));
+      assert.ok(B.list.every(q => (q.q ? q.len > 0 && q.n > 0 : q.m2 > 0)) && Number.isFinite(GBLISTE.summe(B).alles));
+      n++;
+    }
+  assert.ok(n >= 300, String(n));
+});
+
+test('a conservatory at a house: the passage in its bare back frame', () => {
+  const o = { an: 'p:1', traufe: 2.6, durch: { a: -0.4, b: 0.9, h: 1.93 } },
+    B = GBBAU.build('anbau-wintergarten', o),
+    A = GBBAU.build('anbau-wintergarten', { an: 'p:1', traufe: 2.6 }),
+    hd = B.o.d / 2,
+    offen = (X, x, y) => !X.cols.some(c => x > c[0] - 0.2 && x < c[1] + 0.2 && y > c[2] - 0.2 && y < c[3] + 0.2 && c[4] < 1 && c[5] > 1);
+  assert.deepEqual(B.o.durch, { a: -0.4, b: 0.9, h: 1.93 });
+  assert.ok(offen(B, -0.4, -hd + 0.045) && !offen(A, -0.4, -hd + 0.045));
+  assert.equal(B.doors.length, A.doors.length);
+  assert.equal(zeilen(B, 'Futter').length, 1);
+});

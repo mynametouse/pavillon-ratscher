@@ -180,7 +180,10 @@ export const GGOEFF = (() => {
     if (S.i > 0)
       h += `<button type="button" class="gg-btn sm" data-oe-weg="1" title="Diese Öffnung schließen – die Wand wird dort wieder verschalt">${GGr ? GGr.ic('trash', 14) : ''}Entfernen</button>`;
     h += '</div>';
-    if (S.i === 0) h += '<p class="gg-oe-hin">Die Haustür bleibt in der Vorderwand – das Haus lässt sich drehen.</p>';
+    h +=
+      S.i === 0
+        ? '<p class="gg-oe-hin">Die Haustür bleibt in der Vorderwand – das Haus lässt sich drehen. Pfeiltasten schieben sie.</p>'
+        : '<p class="gg-oe-hin">Pfeiltasten schieben, Entf entfernt, Esc lässt los.</p>';
     return h;
   }
   function html(s) {
@@ -305,6 +308,47 @@ export const GGOEFF = (() => {
     document.addEventListener('pointermove', zieh, true);
     document.addEventListener('pointerup', los, true);
     document.addEventListener('pointercancel', los, true);
+    // keys while an opening is chosen in the open section: Entf takes it out (not the house), the arrows push it along its wall as
+    // the small plan shows it (10 cm, with Shift 50 cm), Esc lets go of it first
+    const aktiv = () =>
+        S.offen &&
+        !!GG.sel &&
+        GG.sel.art === 'bau' &&
+        GG.sel.id === S.id &&
+        GG.ansichtNow() !== 'fuss' &&
+        !!GBOEFF.von(S.id),
+      gewaehlt = () => aktiv() && S.i >= 0,
+      weg = () => {
+        if (S.i > 0) {
+          if (GBOEFF.weg(S.id, S.i)) S.i = -1;
+        } else if (GG.hinweis)
+          GG.hinweis('Die Haustür bleibt in der Vorderwand – sie lässt sich verschieben, nicht entfernen.');
+        GG.neu();
+        return true;
+      },
+      schub = (ev, taste) => {
+        const v = GBOEFF.von(S.id),
+          e = v && v.list[S.i];
+        if (!e) return true;
+        const quer = e.w === 'l' || e.w === 'r',
+          d = { arrowleft: quer ? 0 : 1, arrowright: quer ? 0 : -1, arrowup: quer ? -1 : 0, arrowdown: quer ? 1 : 0 }[
+            taste
+          ];
+        if (d) GBOEFF.schiebe(S.id, S.i, e.a + d * (ev.shiftKey ? 0.5 : 0.1));
+        return true;
+      };
+    for (const k of ['delete', 'backspace']) GG.taste(k, weg, { wenn: gewaehlt });
+    for (const k of ['arrowleft', 'arrowright', 'arrowup', 'arrowdown'])
+      GG.taste(k, ev => schub(ev, k), { wenn: gewaehlt });
+    GG.taste(
+      'escape',
+      () => {
+        Object.assign(S, { i: -1, neu: null });
+        GG.neu();
+        return true;
+      },
+      { wenn: () => aktiv() && (S.i >= 0 || !!S.neu) }
+    );
     // the section stays open or closed from house to house
     document.addEventListener(
       'toggle',
