@@ -1,0 +1,11 @@
+# K6 = V21i + Pixelverhältnis auf „schnell“ – ohne texhalf (bricht im Feature-Lauf 49711104872 nach 0 s vor der ersten Prüfung ab, wie walk, realviews, perfbase)
+softgl
+memphone
+leistung
+garten_echt:schnell
+garten_echt:mittel
+garten_flott
+garten_tempo
+gartenbau
+garten_rahmen
+# round 04:47 on 2d85791cd
