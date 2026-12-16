@@ -1,0 +1,16 @@
+# feat/garten-buendel-plan (Block 3b „Zeichenaufrufe bündeln“, 16.12.2026): the planned things drawn together, one mesh per material
+# (gbau/gb_buendel.js; marked lines in gbau/gb_3d.js move/pose and gg/gg_innen.js), the furniture of closed houses hidden from far
+garten_buendel_plan:mittel
+garten_buendel_plan:schnell
+# neighbours: what draws, picks, drags, resizes, repaints, opens, recolours or furnishes planned things
+gartenbau
+garten_flott
+garten_tempo
+garten_echt:mittel
+garten_griff3
+garten_griff
+garten_umbau
+garten_oeffnung
+garten_wasser2
+garten_innen_ein
+garten_ideen_regal

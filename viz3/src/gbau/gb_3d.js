@@ -956,6 +956,7 @@ export const GB3D = (() => {
     L.group.rotation.y = (-(it.az - 90) * Math.PI) / 180;
     L.group.updateMatrixWorld(true);
     if (L.own && !quick) drape(L);
+    if (!quick && window.GBBUENDEL) window.GBBUENDEL.steht(it.id); // garten-buendel-plan: put down – back into the batches
   }
   function dropDoors(L) {
     for (const k of L.doors) {
@@ -1133,6 +1134,7 @@ export const GB3D = (() => {
     L.it = Object.assign({}, keep, { x, y, az });
     pose(L, true); // areas are laid on the ground anew when the drag ends
     L.it = keep;
+    if (window.GBBUENDEL) window.GBBUENDEL.zieht(id); // garten-buendel-plan: drawn on its own while dragged (no merge per frame)
     for (const k of L.doors) if (DOORS[k]) DOORS[k].group.visible = false;
     markDirty();
   }

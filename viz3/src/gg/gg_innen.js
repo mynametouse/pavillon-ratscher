@@ -181,6 +181,7 @@ export const GGINNEN = (() => {
           ph = P[A.n - 1];
         vis = !ph || ph.ph >= 8;
       }
+      if (vis && window.GBBUENDEL && !window.GBBUENDEL.innen(E.L)) vis = false; // garten-buendel-plan: a closed house seen from far
       if (E.group.visible !== vis) {
         E.group.visible = vis;
         markDirty(true);
