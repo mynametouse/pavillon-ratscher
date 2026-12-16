@@ -38,7 +38,7 @@ export const SCHATTENWAHL = (() => {
     an: !QS.has('nobuendelschatten'),
     n: 0,
     letzt: null,
-    summe: { calls: 0, tris: 0, leer: 0, klein: 0, kleinTris: 0, buendel: 0, teile: 0, ms: 0, vorMs: 0 },
+    summe: { calls: 0, tris: 0, leer: 0, klein: 0, kleinTris: 0, buendel: 0, teile: 0, ms: 0, vorMs: 0, sync: 0 },
     K: 1, // the bounding sphere's radius under K texels: the shadow (at most its diameter) under 2 K texels
   };
   const sm = R.shadowMap,
@@ -75,12 +75,10 @@ export const SCHATTENWAHL = (() => {
   B.C.name = 'schattenwahl';
   B.C.matrixAutoUpdate = false;
   B.C.matrixWorldAutoUpdate = false;
-  // the nets' materials: only their side counts (three's depth material takes it); never drawn themselves
-  const MATS = [0, 1, 2].map(s => {
-    const m = new THREE.MeshBasicMaterial({ side: THREE.FrontSide });
-    m.shadowSide = s;
-    return m;
-  });
+  // A net's material is the material of one of its parts: three's depth material takes from it what makes its program (the side, a
+  // picture – sampled, but with no alpha test it cuts nothing), so a net draws with a depth program its parts use anyway – never a new
+  // one (one without a picture where all of that side have one would be). The net itself is never drawn in a picture.
+  const artOf = m => sideOf(m) + '|' + (m.map ? 'm' + m.map.channel + (m.map.isVideoTexture ? 'v' : '') : 'x');
   const SIDE = {
     [THREE.FrontSide]: THREE.BackSide,
     [THREE.BackSide]: THREE.FrontSide,
@@ -230,9 +228,10 @@ export const SCHATTENWAHL = (() => {
         }
       } else if (pos.length !== v * 3) pos = pos.subarray(0, v * 3);
       const rel = _m.multiplyMatrices(_inv, o.matrixWorld).elements.slice(),
-        ds = sideOf(Array.isArray(o.material) ? o.material[0] : o.material);
-      if (!bySide.has(ds)) bySide.set(ds, []);
-      bySide.get(ds).push({ pos, idx: triOf(o), m: rel });
+        mm = Array.isArray(o.material) ? o.material[0] : o.material,
+        art = artOf(mm);
+      if (!bySide.has(art)) bySide.set(art, { mat: mm, list: [] });
+      bySide.get(art).list.push({ pos, idx: triOf(o), m: rel });
       parts.push({
         o,
         g,
@@ -257,13 +256,13 @@ export const SCHATTENWAHL = (() => {
       stamp: -1,
       t: performance.now(),
     };
-    for (const [ds, list] of bySide) {
+    for (const { mat, list } of bySide.values()) {
       const r = SCHATTENNETZ.merge(list),
         geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(r.pos, 3));
       geo.setIndex(new THREE.BufferAttribute(r.idx, 1));
       geo.computeBoundingSphere();
-      const n = new THREE.Mesh(geo, MATS[ds] || MATS[2]);
+      const n = new THREE.Mesh(geo, mat);
       n.castShadow = true;
       n.receiveShadow = false;
       n.matrixAutoUpdate = false;
@@ -403,6 +402,23 @@ export const SCHATTENWAHL = (() => {
     }
   }, 'render/schatten_wahl');
   // ---------------- three's draw of one object (one group of it) in the pass ----------------
+  // three keeps the shared depth material's program until the kind of mesh changes (instanced or not, an alpha test or not): the
+  // program for the new kind is chosen with – and keyed by – the mesh that comes first. A call left out right there is still handed
+  // to three with nothing to draw (its program chosen as before, the draw skipped before any buffer is bound), so leaving calls out
+  // does not make three choose – and compile – another depth program than it would have.
+  const NIX = { start: 0, count: -1 };
+  let lastInst = null,
+    lastAT = null;
+  function skip(camera, scn, geometry, material, object) {
+    const inst = !!object.isInstancedMesh,
+      at = material.alphaTest > 0;
+    if (inst !== lastInst || at !== lastAT) {
+      lastInst = inst;
+      lastAT = at;
+      P.sync++;
+      next.call(R, camera, scn, geometry, material, object, NIX);
+    }
+  }
   function draw(camera, scn, geometry, material, object, group) {
     if (P && object.castShadow) {
       if (camera !== SC) {
@@ -410,12 +426,14 @@ export const SCHATTENWAHL = (() => {
       } else if (object.isInstancedMesh) {
         if (object.count === 0) {
           P.leer++;
+          skip(camera, scn, geometry, material, object);
           return;
         }
       } else {
         const b = B.part.get(object);
         if (b && b.stamp === pass) {
           P.teile++;
+          skip(camera, scn, geometry, material, object);
           return;
         }
         // (frustumCulled: a mesh drawn whatever the box is may fill its geometry later – its sphere is not to be trusted)
@@ -424,6 +442,7 @@ export const SCHATTENWAHL = (() => {
           if (bs && bs.radius * object.matrixWorld.getMaxScaleOnAxis() < lim) {
             P.klein++;
             P.kleinTris += trisOf(geometry, object, group);
+            skip(camera, scn, geometry, material, object);
             return;
           }
         }
@@ -432,6 +451,8 @@ export const SCHATTENWAHL = (() => {
       if (camera === SC) {
         P.calls++;
         P.tris += trisOf(geometry, object, group);
+        lastInst = !!object.isInstancedMesh;
+        lastAT = material.alphaTest > 0;
       }
     }
     return next.call(this, camera, scn, geometry, material, object, group);
@@ -482,10 +503,12 @@ export const SCHATTENWAHL = (() => {
       teile: 0,
       ms: 0,
       vorMs: 0,
+      sync: 0,
       texel: +texel.toFixed(4),
       half: SC.right,
     };
     lim = texel * S.K;
+    lastInst = lastAT = null;
     let nb = 0;
     const tv = performance.now();
     try {

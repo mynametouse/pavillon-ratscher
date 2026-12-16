@@ -12,7 +12,14 @@ Stufe „mittel“ oder „schnell“): **„Greifen und Abstecken hakt“**, **
   Sonne. **Grün auf Actions: Lauf 49738858991** (08:18; `garten_buendel_schatten` 39/39 und alle elf Nachbarn, smoke).
 - 16.12. 08:20 – dritte Stufe: lose Netze direkt unter der Szene in Zellen von 20 m gebündelt, auch Netze mit mehreren
   Materialien; jedes Material mit Alpha-Test bleibt draußen, das Material wird je Durchgang mitgeprüft. Lokal 39/39:
-  **Vogelblick 74 m 471 → 176 Aufrufe, Plan 92 m 547 → 210**, die Karte Texel für Texel gleich.
+  **Vogelblick 74 m 471 → 176 Aufrufe, Plan 92 m 547 → 210**, die Karte Texel für Texel gleich. **Grün auf Actions: Lauf
+  49742761429** (0733a602f, alle Jobs).
+- 16.12. 08:50 – vierte Stufe: auf „schnell“ zeigte der Test (jetzt mit den Programmen jedes Bildes) im ersten Bild mit Bündeln ein
+  Tiefen-Programm mehr. Ursache: three wählt das Programm des gemeinsamen Tiefen-Materials nur, wenn die Art des Netzes wechselt
+  (Instanzen ja/nein, Alpha-Test ja/nein), und zwar mit dem Netz, das dann als erstes kommt – fällt genau dieses aus, wählt das nächste
+  ein anderes. Jetzt geht ein ausgelassener Aufruf an so einer Stelle ohne Zeichnen an three (Programm wie vorher, kein Puffer, kein
+  Zeichnen); die Netze der Bündel nehmen das Material eines ihrer Teile. Danach auf „schnell“ kein neues Programm. Test auch auf
+  „schnell“ (`tests.txt`), Abend jetzt 17:30 (um 19:30 lag kaum noch direkte Sonne auf dem Garten).
 
 ## Was neu ist
 
@@ -99,8 +106,17 @@ mit dem eigenen Durchgang von three und wählen selbst. `?nobuendelschatten`: al
   Verschieben im Shader, kein Zuschnitt, `frustumCulled` an, ganze Geometrie; mehrere Materialien nur, wenn alle so sind und dieselbe
   Seite haben (die Dreiecke versteckter Materialien bleiben draußen). Was davon am Material hängt, wird in jedem Durchgang mitgeprüft. Nicht die Stufen der Bäume (`VEG.lod`, `VEG.far` – sie schalten im Durchgang
   selbst um). Ein Ding über 40 m Radius oder mit mehr als 60 000 Ecken ist kein Bündel; alle zusammen höchstens 600 000 Ecken.
-- Je Seite des Tiefen-Materials (vorn, hinten, beide) ein Netz; sein Material trägt nur diese Seite.
+- Je Seite des Tiefen-Materials (vorn, hinten, beide) und je Art des Bildes (keins, Kanal) ein Netz; sein Material ist das eines
+  seiner Teile. Daraus nimmt three, was das Tiefen-Programm ausmacht – so zeichnet das Netz mit einem Programm, das seine Teile
+  ohnehin haben. (Mit einem eigenen Material ohne Bild entstand auf „schnell“ ein neues Tiefen-Programm: alle Teile dieser Seite
+  hatten ein Bild. Gefunden mit dem Test, der jetzt die Programme jedes Bildes aufzählt.) Das Bild wird im Tiefen-Durchgang ohne
+  Alpha-Test nur gelesen, es schneidet nichts aus.
 - Eine Ausnahme beim Prüfen oder Bauen schaltet die Bündel aus (`state().buendel.fehler`); die Karte zeichnet dann wie vorher.
+- **Programme:** three wählt das Programm seines gemeinsamen Tiefen-Materials nur beim Wechsel der Art (Instanzen, Alpha-Test) und
+  verschlüsselt es mit den Eigenschaften des Netzes, das gerade kommt (Seite, Bild). Ein ausgelassener Aufruf an so einer Stelle wird
+  deshalb ohne Zeichnen weitergereicht (`group.count = -1`: three wählt das Programm und kehrt vor dem Binden der Puffer zurück;
+  `letzt.sync` zählt sie, ein paar je Durchgang). Ein Zähler, der `R.renderBufferDirect` hüllt (wie `viz3/test/aufrufe.py`), sieht
+  diese paar Aufrufe mit – sie zeichnen nichts; `R.info.render.calls` zählt sie nicht.
 
 ## Geänderte Tests
 

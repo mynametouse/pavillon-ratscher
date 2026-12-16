@@ -4,7 +4,8 @@
 #   - the sun's shadow pass with the change and without (SCHATTENWAHL.schalte, the same as ?nobuendelschatten) in the Vogelblick over
 #     the whole garden (74 m) and close (30 m), in the plan (92 m) and on foot in the garden – calls and triangles, fewer with it
 #   - the same picture: three shots per view (without, without again – the noise of the frame itself –, with); the mean absolute
-#     difference of the pixels, where it differs (a box), at 13:00 and at 19:30 (long shadows)
+#     difference of the pixels, where it differs (a box), at 13:00 and at 17:30 (long shadows; at 19:30 the test pictures showed
+#     hardly any direct sun on the garden) – and the map itself, read back and compared texel for texel
 #   - a planned bench dragged with the mouse in the Vogelblick: how many shadow maps were drawn, their calls and milliseconds, with and
 #     without; the bench went along
 #   - no new shader program; ?nobuendelschatten switches the whole change off
@@ -28,7 +29,7 @@ HELP = r"""window.BS = {
   // the draws of the sun's own shadow pass, counted (render/schatten_wahl.js hands on what it does not leave out); the passes timed
   hook() { if (BS.hooked) return; BS.hooked = true; const R = GAME.R, rbd = R.renderBufferDirect, SC = BS.sun().shadow.camera;
     R.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
-      if (camera === SC && !scene) { const n = geometry.index ? geometry.index.count : geometry.attributes.position ? geometry.attributes.position.count : 0;
+      if (camera === SC && !scene && !(group && group.count < 0)) { const n = geometry.index ? geometry.index.count : geometry.attributes.position ? geometry.attributes.position.count : 0;
         BS.c.calls++; BS.c.tris += Math.round((group ? group.count : n) / 3) * (object.isInstancedMesh ? object.count : 1); }
       return rbd.call(this, camera, scene, geometry, material, object, group); };
     const sm = R.shadowMap, r0 = sm.render;
@@ -36,11 +37,15 @@ HELP = r"""window.BS = {
       try { return r0.call(sm, lights, scn, camera); } finally { if (due) { BS.sm.n++; BS.sm.ms += performance.now() - t0; } } }; },
   // one picture with a new shadow map (with or without the change): its calls, and the pixels kept for the comparison
   pass(an, key) { BS.hook(); SCHATTENWAHL.schalte(an); if (an && SCHATTENWAHL.fertig) SCHATTENWAHL.fertig(); if (window.SCHATTEN && SCHATTEN.settle) SCHATTEN.settle();
+    const ids = new Set(GAME.R.info.programs.map(p => p.id));
     BS.c.calls = BS.c.tris = 0; BS.sm.n = 0; BS.sm.ms = 0; GAME.R.shadowMap.needsUpdate = true; GAME.shot(); const ms = BS.sm.n ? +(BS.sm.ms / BS.sm.n).toFixed(2) : null;
+    // programs this very frame compiled (name and the start of three's key: which material, which variant)
+    // (three's key starts with the shader's id: 'depth' for the depth material of a shadow map, 'basic' for a MeshBasicMaterial)
+    const neu = GAME.R.info.programs.filter(p => !ids.has(p.id)).map(p => String(p.cacheKey || '').split(',')[0] + ' ' + (p.name || '') + ' ' + String(p.cacheKey || '').slice(0, 400));
     const cv = document.querySelector('#stage canvas'), c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height;
     const g = c2.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0); BS.img[key] = g.getImageData(0, 0, c2.width, c2.height);
     const L = BS.sun().shadow, N = L.mapSize.x; if (L.map) { const buf = new Uint8Array(N * N * 4); GAME.R.readRenderTargetPixels(L.map, 0, 0, N, N, buf); BS.map[key] = buf; }
-    return { calls: BS.c.calls, tris: BS.c.tris, ms, programs: GAME.R.info.programs.length, geos: GAME.R.info.memory.geometries, half: L.camera.right,
+    return { calls: BS.c.calls, tris: BS.c.tris, ms, neu, programs: GAME.R.info.programs.length, geos: GAME.R.info.memory.geometries, half: L.camera.right,
       map: L.mapSize.x, W: SCHATTENWAHL.state().letzt, jpg: c2.toDataURL('image/jpeg', 0.9) }; },
   // the mean absolute difference of two pictures (0–255 over r, g, b), the share of pixels that differ visibly (> 24) and where they lie
   diff(a, b) { const A = BS.img[a].data, B = BS.img[b].data, w = BS.img[a].width, h = BS.img[a].height; let s = 0, n = 0, x0 = w, y0 = h, x1 = -1, y1 = -1;
@@ -89,7 +94,8 @@ with lib.browser() as b:
         kd0 = J("BS.mapdiff('a', 'a2')")
         E("BS.map = {}; BS.img = {}; 0")
         v = {'ohne': {k: a[k] for k in ('calls', 'tris', 'ms', 'programs', 'geos', 'half', 'map')}, 'mit': {k: m[k] for k in ('calls', 'tris', 'ms', 'programs', 'geos')},
-             'weg': m['W'], 'diff': d, 'rauschen': d0, 'karte': kd, 'karte0': kd0}
+             'weg': m['W'], 'diff': d, 'rauschen': d0, 'karte': kd, 'karte0': kd0, 'programme': [a['programs'], a2['programs'], m['programs']],
+             'neu': {'ohne': a['neu'], 'ohne2': a2['neu'], 'mit': m['neu']}}
         res['views'][key] = v
         print('view', key, json.dumps(v), flush=True)
         return v
@@ -103,9 +109,9 @@ with lib.browser() as b:
         time.sleep(1.0)
         st = J("({ tier: GAME.RENDER ? GAME.RENDER.tier : null, soft: !!(window.GLINFO && GLINFO.soft), map: BS.sun().shadow.mapSize.x, an: SCHATTENWAHL.state().an, kasten: [GBECHT.kasten(74), GBECHT.kasten(30)], schatten: window.SCHATTEN ? SCHATTEN.state().on : null })")
         print('stand', json.dumps(st), flush=True)
-        ck(f'the tier „{TIER}“ drawn as on a graphics card (its own shadow map, the far tiles); the change is on',
+        ck(f'the tier „{TIER}“ drawn as on a graphics card (its own shadow map; the far tiles where the tier has them); the change is on',
            st['soft'] is False and st['map'] == {'hoch': 4096, 'mittel': 2048, 'schnell': 1024}[TIER] and st['an'] is True, json.dumps(st))
-        hours = (13, 19.5)
+        hours = (13, 17.5)
         th = J("GBIDEEN.THEMEN.filter(t => t.stuecke.every(e => typeof GBIDEEN.STUECK[e[0]] === 'function')).map(t => t.id)")
         for hour in hours:
             E(f"if (window.DN && !DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + {hour * 60}; DN.update(true)")
@@ -154,8 +160,9 @@ with lib.browser() as b:
             fewer = m['calls'] < o['calls'] if ('vogel74' in key or 'plan92' in key) else m['calls'] <= o['calls']
             # (the bundles' nets are geometries of their own: one per bundle and side – a few dozen, never the scene's count again)
             nets = (v['weg'] or {}).get('buendel', 0)
-            ck(f'{key}: the sun\'s shadow pass draws fewer calls with the change ({o["calls"]} → {m["calls"]}, box ±{o["half"]} m), the same programs, geometries +{m["geos"] - o["geos"]}',
-               fewer and m['programs'] == o['programs'] and m['geos'] <= o['geos'] + max(20, 2 * nets), json.dumps([o, m, v['weg']]))
+            ck(f'{key}: the sun\'s shadow pass draws fewer calls with the change ({o["calls"]} → {m["calls"]}, box ±{o["half"]} m), no depth program compiled in its frame (the change draws only depth), geometries +{m["geos"] - o["geos"]}',
+               fewer and not [n for n in v['neu']['mit'] if n.split(' ')[0] in ('depth', 'basic')]
+               and m['geos'] <= o['geos'] + max(20, 2 * nets), json.dumps([o, m, v['weg'], v['programme'], v['neu']]))
             # the same picture: what differs is a few tiny shadows – far below the frame's own noise plus a little
             ck(f'{key}: the same picture (mean difference {d["mean"]} of 255, the frame itself {d0["mean"]}; visibly different pixels {d["share"]} %)',
                d['mean'] <= d0['mean'] + 0.35 and d['share'] <= d0['share'] + 0.25, json.dumps([d, d0]))
