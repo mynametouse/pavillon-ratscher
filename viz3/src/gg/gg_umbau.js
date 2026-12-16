@@ -37,8 +37,10 @@ export const GGUMBAU = (() => {
       FARBEN = GBUMBAUREIN.farben(k);
     const { ic } = GGr,
       c = jetzt(k),
-      chip = (was, id, name, an, hex) =>
-        `<button type="button" data-umbau="${was}" data-v="${esc(id)}" aria-pressed="${an ? 'true' : 'false'}"${hex != null ? ` class="sw" style="--c:#${hex.toString(16).padStart(6, '0')}"` : ''} title="${esc(name)}">${hex != null ? '' : esc(name)}</button>`;
+      chip = (was, id, name, an, hex, titel) =>
+        `<button type="button" data-umbau="${was}" data-v="${esc(id)}" aria-pressed="${an ? 'true' : 'false'}"${hex != null ? ` class="sw" style="--c:#${hex.toString(16).padStart(6, '0')}"` : ''} title="${esc(titel || name)}">${hex != null ? '' : esc(name)}</button>`,
+      // garten-umbau2: what the roof wears today, for the tip of „wie heute“
+      alt = GBKAT.DECKUNG.find(e => e.id === F.altDach);
     const flaechen = [
       F.kannFarbe ? `${HT.name} ${de(F.fassade)} m²` : '',
       F.kannDach ? `Dach ${de(F.dachfl)} m², im Mittel ${de(F.neig)}°` : '',
@@ -53,7 +55,7 @@ export const GGUMBAU = (() => {
         '</div></div>';
     if (F.kannDach)
       h +=
-        `<div class="gb-row"><label>Dach</label><div class="gb-chips">${chip('dach', '', 'wie heute', !c.dach)}` +
+        `<div class="gb-row"><label>Dach</label><div class="gb-chips">${chip('dach', '', 'wie heute', !c.dach, null, alt ? 'wie heute: ' + alt.name : '')}` +
         DACH()
           .map(e => chip('dach', e.id, e.name, c.dach === e.id))
           .join('') +
@@ -89,7 +91,7 @@ export const GGUMBAU = (() => {
           .filter(Boolean)
           .join(' · ');
       h += `<p class="gg-fein">${esc(Z.join(' '))}${c.farbe && c.dach ? ` Zusammen etwa ${euro(K.summe)}.` : ''}</p>`;
-      h += `<p class="gg-fein" data-umbau-mat>${esc(`Dafür etwa ${haupt}; Arbeit etwa ${A.farbe + A.dach} Std. Alles Material steht in „Plan & Listen“, Jahr und Stand in „Projekte“.`)}</p>`;
+      h += `<p class="gg-fein" data-umbau-mat>${esc(`Dafür etwa ${haupt}; Arbeit etwa ${A.farbe + A.dach} Std. Die ganze Liste steht in „Plan & Listen“.`)}</p>`;
       h += `<div class="gg-akt"><button type="button" class="gg-btn sm" data-umbau="alt" title="Fassade und Dach wie heute">${ic('undo', 14)}Wie heute</button>${window.GGPROJEKTE ? `<button type="button" class="gg-btn sm" data-umbau="proj" title="Streichen und Decken mit Jahr und Stand – im Fenster „Projekte“">Projekte</button>` : ''}</div>`;
       // garten-umbau2: what the draft rebuilt can be taken over as today
       h += `<p class="gg-fein">Sieht das Gebäude in echt schon so aus? <button type="button" class="gg-btn sm" data-umbau="heute" title="Gilt dann überall – in jedem Entwurf und im Spiel – und bleibt auf diesem Gerät gespeichert">${ic('check', 13)}Als Heute übernehmen</button></p>`;

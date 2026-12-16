@@ -204,9 +204,30 @@ with lib.browser() as b:
         j2 = [J(zieg), J(rot)]
         ck('the year slider: this year the bungalow is red under its shingles of today, next year under tiles; „Heute“ shows the whole draft again',
            j0[0] == 0 and j0[1] >= 1 and j0[2] >= 1 and j1[0] >= 1 and j1[1] >= 1 and j2[0] >= 1 and j2[1] >= 1 and um() == u_j, json.dumps([j0, j1, j2]))
+        # (pictures of the Maßplan and of the garden plan's pages – plain pages without the 3D picture, in a page of their own)
+        try:
+            for name, html_ in (('f_massplan_umbau', mp), ('g_gartenplan_umbau', E("GGGARTENPLAN.html({})"))):
+                open(os.path.join(OUT, name + '.html'), 'w', encoding='utf-8').write(html_)
+                p2 = b.new_page()
+                p2.set_viewport_size({'width': 1000, 'height': 1300})
+                p2.set_content(html_, wait_until='domcontentloaded', timeout=20000)
+                p2.screenshot(path=os.path.join(OUT, name + '.png'), full_page=True, timeout=30000)
+                p2.close()
+                print('shot', name, flush=True)
+        except Exception as e:
+            print('note no picture of the plans', repr(e)[:160], flush=True)
         gp = E("GGGARTENPLAN.html({})")
         ck('the garden plan to print has it: the outline and the row in the plan, the jobs among the projects, the material in the list, „2 Umbauten am Bestand“',
            'class="alt um"' in gp and '<tr class="um">' in gp and 'Bungalow neu decken (Dachziegel)' in gp and 'Bungalow neu streichen (Schwedenrot)' in gp and 'Umbau am Bestand' in gp and '2 Umbauten am Bestand' in gp and 'Unterspannbahn' in gp, str(len(gp)))
+        # the plan's pictures of the views: the rebuilt bungalow, seen from the garden
+        try:
+            import base64
+            BL = pg.evaluate("GGGARTENPLAN.bilder(2).then(L => L.map(b => [b.titel, b.url]))")
+            for i_, (titel_, url_) in enumerate(BL):
+                open(os.path.join(OUT, f'h_gartenplan_bild_{i_}.jpg'), 'wb').write(base64.b64decode(url_.split(',')[1]))
+            ck('among the garden plan’s pictures: the bungalow – rebuilt, with what changes', len(BL) == 2 and BL[1][0] == 'Bungalow – umgebaut: Fassade Schwedenrot, Dach Dachziegel', json.dumps([b_[0] for b_ in BL], ensure_ascii=False))
+        except Exception as e:
+            ck('among the garden plan’s pictures: the bungalow – rebuilt, with what changes', False, repr(e)[:200])
         pg.keyboard.press('Control+z')
         steps(3)
         pg.keyboard.press('Control+z')
@@ -299,7 +320,19 @@ with lib.browser() as b:
            bool(FG) and FG['kannFarbe'] and not FG['kannDach'] and FG['haut'] == 'blech' and 20 <= FG['fassade'] <= 60
            and bool(FC) and FC['kannFarbe'] and FC['kannDach'] and FC['haut'] == 'gebaelk' and 15 <= FC['fassade'] <= 55 and 24 <= FC['dachfl'] <= 33 and FC['ohneSchalung'] is True and 2 <= FC['neig'] <= 6,
            json.dumps([FG, FC]))
-        E("GAME.shot()")
+        # (both buildings looked at once before anything is painted: what is first drawn then has its programs, so the count after
+        # painting compares like with like)
+        g_ = J("UM.ort('garage')")
+        c_ = J("UM.ort('carport')")
+        # (each from its freest side, as the workplace looks at a building of today)
+        wg = J("GGANSICHT.richtung({ art: 'bestand', id: 'garage' }, 12)") or {'az': 20, 'el': 22}
+        wc = J("GGANSICHT.richtung({ art: 'bestand', id: 'carport' }, 15)") or {'az': 330, 'el': 20}
+        SICHT_G = f"GAME.orbit({wg['az']}, {max(20, wg['el'])}, 12, [{g_[0]}, {g_[1]}, 1.2])"
+        SICHT_C = f"GAME.orbit({wc['az']}, {max(18, wc['el'])}, 15, [{c_[0]}, {c_[1]}, 1.6])"
+        for sicht in (SICHT_G, SICHT_C):
+            E("GG.waehle(null); " + sicht)
+            steps(6)
+            E("GAME.shot()")
         prog0 = J("GAME.R.info.programs.length")
         waehle('garage')
         tg0 = J("UM.text()") or ''
@@ -310,8 +343,7 @@ with lib.browser() as b:
         ck('the garage’s properties have „Umbauen“ for its walls: seven paints (no wood glaze), no roofing; „Tannengrün“ paints the walls and both sliding leaves – the sheet keeps its ribs',
            'Wände' in tg0 and 'Solarmodule' in tg0 and kg0 and kg0['farbe'] == 8 and kg0['dach'] == 0 and um().get('garage') == {'farbe': 'gruen'} and n_blech >= 3 and 'Wände in Tannengrün' in tg1 and 'Std.' in tg1,
            json.dumps([kg0, n_blech, tg1[-260:]], ensure_ascii=False))
-        g_ = J("UM.ort('garage')")
-        E(f"GG.waehle(null); GAME.orbit(20, 22, 11, [{g_[0]}, {g_[1]}, 1.2])")
+        E("GG.waehle(null); " + SICHT_G)
         steps(6)
         lib.shot(pg, OUT, 'd_garage_tannengruen')
         waehle('carport')
@@ -326,10 +358,11 @@ with lib.browser() as b:
            'Gebälk' in tc0 and um().get('carport') == {'farbe': 'schwarz', 'dach': 'schindel'} and n_schw >= 1 and n_sch >= 1 and 'Achtung: Bitumenschindeln brauchen mindestens 15° – dieses Dach hat 4°' in tc1
            and all(w in ltc for w in ('Carport – Umbau: Gebälk Schwarz, Dach Bitumenschindeln', 'Holzfarbe „Schwarz“', 'Dachschalung aus Rauspund 24 mm', 'Garage – Umbau: Wände Tannengrün', 'Metallschutzlack „Tannengrün“', 'Haftgrund für verzinktes Blech', 'Schrotthändler')),
            json.dumps([um(), n_schw, n_sch, tc1[-300:]], ensure_ascii=False))
-        c_ = J("UM.ort('carport')")
-        E(f"GG.waehle(null); GAME.orbit(330, 20, 13, [{c_[0]}, {c_[1]}, 1.6])")
+        E("GG.waehle(null); " + SICHT_C)
         steps(6)
         lib.shot(pg, OUT, 'e_carport_schwarz_schindeln')
+        E(SICHT_G)
+        steps(6)
         E("GAME.shot()")
         prog1 = J("GAME.R.info.programs.length")
         ck('no new shader program for the painted sheet, the painted timber and the shingles', prog1 == prog0, f'{prog0} → {prog1}')
@@ -338,6 +371,7 @@ with lib.browser() as b:
         ck('the greenhouse says why it has nothing to rebuild: glass in aluminium', 'Umbauen' in tgh and 'Glas' in tgh and 'nichts zu streichen' in tgh and J("UM.knoepfe()") == {'farbe': 0, 'dach': 0, 'an': []}, tgh)
         E("GBAU.bestand('umbau', { bungalow: { farbe: 'rot', dach: 'ziegel' } })")
         steps(4)
+        print('note models read', J("GBUMBAU.S"), flush=True)
         ck('taken back, garage and carport are as built again', J("UM.bild('garage')") == vor['garage'] and J("UM.bild('carport')") == vor['carport'] and um() == {'bungalow': {'farbe': 'rot', 'dach': 'ziegel'}}, json.dumps(um()))
         waehle('bungalow')
         # ---- garten-umbau2: „Als Heute übernehmen“ – the bungalow already looks like this
