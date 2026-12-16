@@ -130,6 +130,7 @@ with lib.browser() as b:
         lib.boot(pg, port, f'?gg&wetter={WX}' + ('&noecht' if AUS else ''))
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-site')")
         E("KERN.scenario('gartenbau').run()")
+        E("window.GG && GG.falt && GG.falt.alles && GG.falt.alles(true)")   # (agent klar: every fold-out open)
         steps(10)
         time.sleep(1.0)
         E("GAME.setView3 && GAME.setView3(false)")
