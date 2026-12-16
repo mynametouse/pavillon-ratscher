@@ -1616,10 +1616,9 @@ export const GBAU = (() => {
     // garten-umbau2: a row for every building of today that is rebuilt – what changes, its measured areas, the material's cost
     for (const e of umL) {
       const K = GBUMBAUREIN.kosten(e.M, e.c),
-        fa = e.c.farbe ? GBKAT.FARBEN.find(q => q.id === e.c.farbe) : null,
-        da = e.c.dach ? GBKAT.DECKUNG.find(q => q.id === e.c.dach) : null;
+        haut = (GBUMBAUREIN.HAUT[e.M.haut] || GBUMBAUREIN.HAUT.bretter).name;
       rows.push(
-        `<tr class="um"><td>U</td><td>${esc(GBUMBAUREIN.NAME[e.key] || e.key)} – Umbau: ${esc([fa ? 'Fassade ' + fa.name : '', da ? 'Dach ' + da.name : ''].filter(Boolean).join(', '))}</td><td>${[fa ? 'Fassade ' + de(e.M.fassade, 0) + ' m²' : '', da ? 'Dach ' + de(e.M.dachfl, 0) + ' m², ' + de(e.M.neig, 0) + '°' : ''].filter(Boolean).join(' · ')}</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>${K.summe} € / ${K.summe} €</td></tr>`
+        `<tr class="um"><td>U</td><td>${esc(GBUMBAUREIN.NAME[e.key] || e.key)} – Umbau: ${esc(GBUMBAUREIN.was(e.key, e.c))}</td><td>${[e.c.farbe ? haut + ' ' + de(e.M.fassade, 0) + ' m²' : '', e.c.dach ? 'Dach ' + de(e.M.dachfl, 0) + ' m², ' + de(e.M.neig, 0) + '°' : ''].filter(Boolean).join(' · ')}</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>${K.summe} € / ${K.summe} €</td></tr>`
       );
     } // garten-umbau2
     // scale bar of 5 m and north

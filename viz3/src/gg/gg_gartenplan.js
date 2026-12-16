@@ -18,6 +18,7 @@ import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBPROJ } from '../gbau/gb_projekte.js';
 import { GGPROJEKTE } from './gg_projekte.js';
+import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 export const GGGARTENPLAN = (() => {
   const S = { n: 0, fertig: 0, ms: 0, bilder: 0 };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -93,7 +94,35 @@ export const GGGARTENPLAN = (() => {
           el: 36,
         },
       ];
-    for (const { it, B } of dinge(max - 1)) {
+    // garten-umbau2: a building of today rebuilt in this draft – from its freest side (one picture beside planned things, up to
+    // three when the draft only rebuilds)
+    const um = safe(() => Object.keys(GBUMBAUREIN.norm((GBAU.state.best || {}).umbau) || {}), []),
+      nUm = Math.min(um.length, GBAU.state.items.length ? 1 : max - 1);
+    for (const key of um.slice(0, nUm)) {
+      const b = safe(
+        () =>
+          GPLAN.site()
+            .buildings.filter(q => q.key === key)
+            .sort((p, q) => q.foot.length - p.foot.length)[0],
+        null
+      );
+      if (!b || !b.foot || !b.foot.length) continue;
+      const x = b.foot.reduce((n, p) => n + p[0], 0) / b.foot.length,
+        y = b.foot.reduce((n, p) => n + p[1], 0) / b.foot.length,
+        // from its freest side (gg/gg_ansicht.js), else from the north-east
+        w = safe(
+          () => (window.GGANSICHT && GGANSICHT.richtung ? GGANSICHT.richtung({ art: 'bestand', id: key }, 16) : null),
+          null
+        );
+      L.push({
+        titel: `${GBUMBAUREIN.NAME[key] || key} – umgebaut: ${GBUMBAUREIN.was(key, (GBAU.state.best.umbau || {})[key])}`,
+        tgt: [x, y, boden(x, y) + 1.4],
+        r: 16,
+        az: w && Number.isFinite(w.az) ? w.az : 40,
+        el: w && Number.isFinite(w.el) ? w.el : 24,
+      });
+    }
+    for (const { it, B } of dinge(max - 1 - (L.length - 1))) {
       const gr = Math.max(B.o.w, B.o.d + B.foot.ver),
         h = B.facts.first || 1,
         r = clamp(gr * 2.6, B.facts.klein ? 5.5 : 8, 30),

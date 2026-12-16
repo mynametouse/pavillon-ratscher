@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBUMBAUREIN } from '../../src/gbau/gb_umbau_rein.js';
 
-const { norm, kosten, dachMasse, dachRat, achtung, material, arbeit, jobs, mitJob, text, DACH, HEUTE_DACH, NAME } = GBUMBAUREIN;
+const { norm, kosten, dachMasse, dachRat, achtung, material, arbeit, jobs, mitJob, text, art, farben, was, OHNE, KEYS, DACH, HEUTE_DACH, NAME } =
+  GBUMBAUREIN;
 const nah = (a, b, tol) => assert.ok(Math.abs(a - b) <= tol, `${a} is not within ${tol} of ${b}`);
 
 // a box w (x) × t (y) × len (z) turned about the x axis by a (radians: positive lifts its −z end) and set with its middle at
@@ -184,6 +185,8 @@ test('the paint by litres for two coats, every roofing with what it needs – an
   assert.ok(!p.zeilen.some(q => /First/.test(q.bez)));
   assert.ok(p.zeilen.every(q => q.teil === 'Dach'));
   assert.ok(p.hinweise.some(h => /Wellblech.*Schrotthändler/.test(h)));
+  // a covering taken over as today is what comes off next time (48 kg per m² of tiles)
+  assert.ok(material(Object.assign({}, M, { altDach: 'ziegel' }), { dach: 'blech' }, 'bungalow').hinweise.some(h => /alte Deckung \(Dachziegel, etwa 54 m², rund 2590 kg\)/.test(h)));
   // nothing to do: nothing
   assert.deepEqual(material(M, {}, 'bungalow'), { zeilen: [], hinweise: [] });
   assert.deepEqual(material(null, { dach: 'ziegel' }, 'bungalow'), { zeilen: [], hinweise: [] });
@@ -228,4 +231,58 @@ test('the rebuild’s part of the material list as text', () => {
   assert.match(zwei, /Umbau zusammen: etwa \d+ € Material\./);
   assert.equal(text([]), '');
   assert.equal(text([{ key: 'bungalow', c: {}, M }]), '');
+});
+
+test('garage, carport, greenhouse: what is honest for each – paint for the sheet, paint and a roofing for the carport, nothing for glass', () => {
+  assert.deepEqual([art('bungalow'), art('garage'), art('carport')], [
+    { fass: 'bretter', dach: true, schalung: true },
+    { fass: 'blech', dach: false, schalung: true },
+    { fass: 'gebaelk', dach: true, schalung: false },
+  ]);
+  assert.ok(!KEYS.includes('greenhouse') && /Glas/.test(OHNE.greenhouse) && !OHNE.garage);
+  // the wood tones only on boards; black is plain black on sheet and timber
+  assert.equal(farben('bungalow').length, GBKAT.FARBEN.length);
+  assert.deepEqual(farben('garage').map(f => f.id), ['grau', 'schwarz', 'rot', 'ocker', 'gruen', 'blau', 'weiss']);
+  assert.equal(farben('carport').find(f => f.id === 'schwarz').name, 'Schwarz');
+  assert.equal(farben('holzhaus').find(f => f.id === 'schwarz').name, 'Schwarz geflämmt');
+  // the garage: paint yes, a wood glaze or a roofing no
+  assert.deepEqual(norm({ garage: { farbe: 'gruen', dach: 'pappe' }, carport: { farbe: 'honig', dach: 'well' } }), {
+    garage: { farbe: 'gruen' },
+    carport: { dach: 'well' },
+  });
+  assert.equal(norm({ garage: { farbe: 'natur' } }), null);
+  assert.equal(was('garage', { farbe: 'gruen' }), 'Wände Tannengrün');
+  assert.equal(was('carport', { farbe: 'schwarz', dach: 'schindel' }), 'Gebälk Schwarz, Dach Bitumenschindeln');
+  assert.equal(was('bungalow', { farbe: 'rot', dach: 'ziegel' }), 'Fassade Schwedenrot, Dach Dachziegel');
+  // sheet: metal paint, a fifth more for the ribs, ten m² a litre
+  const g = material({ fassade: 30, art: 'blech' }, { farbe: 'gruen' }, 'garage');
+  assert.deepEqual(
+    g.zeilen.map(z => [z.teil, z.bez.split(',')[0], z.menge, z.einheit]),
+    [
+      ['Wände', 'Metallschutzlack „Tannengrün“', 7.5, 'l'],
+      ['Wände', 'Haftgrund für verzinktes Blech', 4, 'l'],
+      ['Wände', 'Pinsel', 1, 'Satz'],
+    ]
+  );
+  assert.ok(g.hinweise.some(h => /Rost abbürsten/.test(h)));
+  // the carport: its timber, and a roofing – shingles need boards on the rafters first, corrugated sheet does not; the old sheet
+  // goes to the scrap dealer
+  const C = { fassade: 22, dachfl: 28.4, neig: 4, traufe: 6.3, first: 0, ortgang: 9, pult: 6.3, rand: 0, ohneSchalung: true, flaechen: [{ a: 28.4, neig: 4 }] },
+    cs = material(C, { farbe: 'weiss', dach: 'schindel' }, 'carport'),
+    cw = material(C, { dach: 'well' }, 'carport');
+  assert.equal(cs.zeilen[0].teil, 'Gebälk');
+  assert.match(cs.zeilen[0].bez, /^Holzfarbe „Weiß“, zwei Anstriche$/);
+  assert.deepEqual([cs.zeilen[3].bez, cs.zeilen[3].menge, cs.zeilen[3].einheit], ['Dachschalung aus Rauspund 24 mm auf die Sparren', 30, 'm²']);
+  assert.ok(cs.hinweise.some(h => /ohne Schalung auf den Sparren – diese Deckung braucht eine/.test(h)));
+  assert.ok(cs.hinweise.some(h => /Achtung: Bitumenschindeln brauchen mindestens 15° – dieses Dach hat 4°/.test(h)));
+  assert.ok(cs.hinweise.some(h => /alte Deckung \(Wellblech, etwa 28 m², rund 170 kg\).*Schrotthändler/.test(h)));
+  assert.ok(!cw.zeilen.some(z => /Dachschalung/.test(z.bez)));
+  // the boards cost: shingles on the carport more than on a boarded roof of the same size
+  assert.ok(kosten(C, { dach: 'schindel' }).dach > kosten(Object.assign({}, C, { ohneSchalung: false }), { dach: 'schindel' }).dach + 400);
+  assert.equal(kosten(C, { dach: 'well' }).dach, kosten(Object.assign({}, C, { ohneSchalung: false }), { dach: 'well' }).dach);
+  // their jobs
+  assert.deepEqual(
+    jobs({ garage: { farbe: 'gruen' }, carport: { farbe: 'weiss', dach: 'well' } }, () => C, { heute: 2026 }).map(j => j.name + ' (' + j.zusatz + ')'),
+    ['Garage neu streichen (Tannengrün)', 'Carport neu streichen (Weiß)', 'Carport neu decken (Wellblech)']
+  );
 });

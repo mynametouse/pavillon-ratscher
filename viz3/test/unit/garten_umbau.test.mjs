@@ -8,7 +8,8 @@ import { GBUMBAUREIN } from '../../src/gbau/gb_umbau_rein.js';
 const { KEYS, DACH, norm, dachRat, kosten } = GBUMBAUREIN;
 
 test('the buildings that can be rebuilt, the roofings offered: all of the catalogue but glass', () => {
-  assert.deepEqual(KEYS, ['bungalow', 'holzhaus', 'washhouse', 'werkstatt']);
+  // (garten-umbau2: the sheet-metal garage – paint – and the carport – its timber, its roof – too)
+  assert.deepEqual(KEYS, ['bungalow', 'holzhaus', 'washhouse', 'werkstatt', 'garage', 'carport']);
   assert.deepEqual([...DACH].sort(), GBKAT.DECKUNG.map(e => e.id).filter(id => id !== 'glas').sort());
 });
 
@@ -18,7 +19,8 @@ test('norm keeps known buildings with a known finish or roofing – nothing else
   assert.equal(norm({}), null);
   assert.equal(norm({ bungalow: {} }), null);
   assert.equal(norm({ bungalow: { farbe: 'pink', dach: 'glas' } }), null);
-  assert.equal(norm({ garage: { farbe: 'rot' }, 'h:tisch': { farbe: 'rot' } }), null);
+  // (garten-umbau2: the garage can be painted now; the greenhouse – glass – has nothing to rebuild)
+  assert.equal(norm({ greenhouse: { farbe: 'rot', dach: 'blech' }, 'h:tisch': { farbe: 'rot' } }), null);
   assert.deepEqual(norm({ bungalow: { farbe: 'rot', dach: 'ziegel', dx: 3, weg: true }, holzhaus: { dach: 'blech', farbe: 7 }, washhouse: 'blau' }), {
     bungalow: { farbe: 'rot', dach: 'ziegel' },
     holzhaus: { dach: 'blech' },

@@ -22,12 +22,23 @@
 // at all once the model itself is built with those shingles in level rows. The hut's own roof gets its rows laid level the same
 // way: as built they run up the slope (garden/site_base.js slopeSlabX lays the picture for boards).
 //   GBUMBAU.standard(on?)   the built-in base look on or off (tests and pictures: before | after) → on
+// More buildings (gbau/gb_umbau_rein.js art): the sheet-metal garage takes paint – its corrugated walls and the sheets of its two
+// sliding leaves wear a twin of their own sheet material in the paint's colour (the same program, only the colour differs); the
+// carport's timber frame takes paint (a plain colour) and its roof a covering like the others. The greenhouse has nothing to rebuild.
+// „Als Heute übernehmen“: a building that looks like the draft's rebuilding in reality takes that look as its base – paint and
+// covering are then today's, in every draft, in „Vorher“ and in the game (HEUTE; laid on at load when there is one). Kept in this
+// browser (pav-gbumbau-heute-v1); the plan of the site can carry it to other devices (world/siteplan.js: a diff for the lead).
+//   GBUMBAU.grund(u)        the looks taken over as today, all of them { [key]: { farbe?, dach? } } → changed
+//   GBUMBAU.grundState()    … to store, or null for none
 //   GBUMBAU.liste(u)        a draft's rebuilding with each building's measures [{ key, c, M }]; listeText(u): its part of the
 //                           timber and material list; jobs(u, heute): its jobs for the project list (gbau/gb_umbau_rein.js)
 import * as THREE from 'three';
 import { BUILD } from '../core/geo.js';
 import { KERN } from '../core/kern.js';
-import { markDirty } from '../core/assets.js';
+import { markDirty, plain, whenLoaded } from '../core/assets.js';
+import { MAT } from '../core/mats.js';
+import { SAVE } from '../core/save.js';
+import { GBKAT } from './gb_katalog.js';
 import { MATS } from '../garden/site_base.js';
 import { GB3D } from './gb_3d.js';
 import { GBUMBAUREIN } from './gb_umbau_rein.js';
@@ -40,8 +51,17 @@ export const GBUMBAU = (() => {
     AKT = {}, // key → { farbe?, dach? } applied now: the base look and the draft's change together
     ALT = new Map(), // mesh → { m, g }: its material and geometry as built
     DGEO = new WeakMap(); // geometry as built → its copy with the covering's texture coordinates
+  const S = { n: 0, ms: 0 }; // garten-umbau2: models read (teile), and the time that took
   let WUNSCH = {}, // what the draft asks for, as last given to setze
+    HEUTE = {}, // garten-umbau2: key → { farbe?, dach? } taken over as today
     STDAN = false; // garten-umbau2: the built-in base look is laid on (from the first start of the garden mode)
+  // garten-umbau2: the looks taken over as today, kept in this browser
+  const KS = SAVE.key('pav-gbumbau-heute-v1', {
+    owner: 'Garten gestalten: Umbau als Heute übernommen',
+    kind: 'json',
+    def: null,
+    check: v => v === null || (!!v && typeof v === 'object' && !Array.isArray(v)),
+  });
   const r1 = v => Math.round(v * 10) / 10;
   const A = new THREE.Vector3(),
     B2 = new THREE.Vector3(),
@@ -134,6 +154,7 @@ export const GBUMBAU = (() => {
     const ph = window.PHASE | 0;
     let T = TEILE.get(k);
     if (T && T.ph === ph) return T;
+    const t0 = performance.now();
     // another building phase shows other meshes: what was changed returns to how it was built, then the model is read anew
     if (T) for (const o of [...T.fass, ...T.dach]) zurueckMesh(o);
     B.root.updateMatrixWorld(true);
@@ -148,20 +169,30 @@ export const GBUMBAU = (() => {
     });
     const ges = s => s.wand + s.auf + s.ab,
       holz = s => s.o.material.name === 'boards' || s.o.material.name === 'larch';
+    // garten-umbau2: what kind of skin the building has – boards (as before), corrugated sheet (the garage: the walls and the
+    // sheets of the sliding leaves, every mesh of the sheet material that is mostly upright), a painted timber frame (the carport:
+    // every mesh of the white the frame is painted with)
+    const ar = GBUMBAUREIN.art(k),
+      mat0 = s => (ALT.get(s.o) || { m: s.o.material }).m;
     const W = L.filter(s => holz(s) && s.wand >= 4 && s.wand >= 0.6 * ges(s)).sort((a, b) => b.wand - a.wand),
-      haupt = W[0] || null,
-      fass = haupt
-        ? W.filter(
-            s =>
-              s === haupt ||
-              s.o.material === haupt.o.material ||
-              (s.o.material.name === haupt.o.material.name && s.o.material.color.equals(haupt.o.material.color))
-          )
-        : [];
+      haupt = ar.fass === 'bretter' ? W[0] || null : null,
+      fass =
+        ar.fass === 'blech'
+          ? L.filter(s => mat0(s) === MAT.metal && s.wand >= 0.6 * ges(s))
+          : ar.fass === 'gebaelk'
+            ? L.filter(s => mat0(s) === MATS.white)
+            : haupt
+              ? W.filter(
+                  s =>
+                    s === haupt ||
+                    s.o.material === haupt.o.material ||
+                    (s.o.material.name === haupt.o.material.name && s.o.material.color.equals(haupt.o.material.color))
+                )
+              : [];
     const D = L.filter(s => s.auf >= 5 && s.auf + s.ab >= 0.8 * ges(s) && s.zmin >= 1.5).sort(
         (a, b) => b.zAuf - a.zAuf
       ),
-      top = D[0] || null,
+      top = ar.dach ? D[0] || null : null,
       dach = top ? D.filter(s => s === top || s.o.material === top.o.material) : [];
     const auf = dach.reduce((n, s) => n + s.auf, 0),
       cos = auf ? dach.reduce((n, s) => n + s.cosAuf * s.auf, 0) / auf : 1,
@@ -179,8 +210,16 @@ export const GBUMBAU = (() => {
       dach: dach.map(s => s.o),
       // the boards' direction: upright unless the material's picture is turned (garden/site_base.js boardMat)
       senk: !(hm && hm.map && Math.abs(hm.map.rotation) > 0.7),
-      // the walls are boxes: outer and inner face – the façade is half of it
-      fassade: r1(fass.reduce((n, s) => n + s.wand, 0) / 2),
+      // the walls are boxes: outer and inner face – the façade is half of it (garten-umbau2: the garage's sheet has its outer
+      // face only – the inner one is another material; of the carport's timber every face is painted)
+      fassade: r1(
+        ar.fass === 'blech'
+          ? fass.reduce((n, s) => n + s.wand, 0)
+          : ar.fass === 'gebaelk'
+            ? fass.reduce((n, s) => n + ges(s), 0)
+            : fass.reduce((n, s) => n + s.wand, 0) / 2
+      ),
+      art: ar,
       dachfl: r1(gemessen ? DM.flaeche : auf),
       neig: Math.round(gemessen ? DM.neig : (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI),
       traufe: r1(DM.traufe),
@@ -196,20 +235,26 @@ export const GBUMBAU = (() => {
       reihen: dach.length > 0 && dach.every(s => reihenWaagerecht(s.o)),
     };
     TEILE.set(k, T);
+    S.n++;
+    S.ms += performance.now() - t0;
     // garten-umbau2: read anew for another phase, the meshes shown now wear at once what was laid on (before: only with the next
     // change of the draft – asking for the facts in between left the building as built)
     if (AKT[k]) anlegen(k, AKT[k]);
     return T;
   }
   // garten-umbau2: the base look of a building – null when it has none, or when the model is built that way already
+  // (what was taken over as today lies over the built-in look)
   function grundVon(k) {
-    const s = STDAN ? STD[k] : null;
-    if (!s) return null;
+    const s = STDAN ? STD[k] : null,
+      h = HEUTE[k] || null;
+    if (!s && !h) return null;
     const T = teile(k);
     if (!T) return null;
     const g = {};
+    if (h && h.dach && T.dach.length) g.dach = h.dach;
     // (built with that covering in level rows already: nothing to lay on)
-    if (
+    else if (
+      s &&
       s.dach &&
       T.dach.length &&
       !(T.reihen && T.dachMat === (s.huette ? MATS.shingle : GB3D.mat('dach_' + s.dach, {})))
@@ -217,7 +262,8 @@ export const GBUMBAU = (() => {
       g.dach = s.dach;
       if (s.huette) g.huette = true;
     }
-    if (s.farbe && T.fass.length) g.farbe = s.farbe;
+    if (h && h.farbe && T.fass.length) g.farbe = h.farbe;
+    else if (s && s.farbe && T.fass.length) g.farbe = s.farbe;
     return g.dach || g.farbe ? g : null;
   }
   // the look to apply: the draft's change over the base
@@ -263,12 +309,38 @@ export const GBUMBAU = (() => {
     DGEO.set(g0, g);
     return g;
   }
+  // garten-umbau2: paint on sheet and on timber. Sheet: a twin of the sheet material – the same program (its patch and cache key go
+  // along, as the year slider's grey twins do: gg/gg_projekte.js), the colour multiplies the sheet's picture (about a third
+  // bright; garden/garage.js paints today's garage the same way), painted sheet shines less. Timber: a plain colour. One of each
+  // per finish.
+  const LACK = {};
+  function lack(haut, id) {
+    const key = haut + ':' + id;
+    if (LACK[key]) return LACK[key];
+    const f = GBKAT.FARBEN.find(e => e.id === id) || GBKAT.FARBEN[0];
+    let m;
+    if (haut === 'blech') {
+      const c = new THREE.Color(f.hex);
+      m = MAT.metal.clone();
+      m.onBeforeCompile = MAT.metal.onBeforeCompile;
+      m.customProgramCacheKey = MAT.metal.customProgramCacheKey;
+      m.userData = MAT.metal.userData;
+      m.color.setRGB(c.r / 0.34, c.g / 0.34, c.b / 0.34);
+      m.metalness = 0.15;
+      m.name = 'blech:' + id;
+    } else m = plain({ color: f.hex, roughness: 0.75 });
+    return (LACK[key] = m);
+  }
   function anlegen(k, c) {
     const T = teile(k);
     if (!T) return;
     for (const o of T.fass) {
       if (!ALT.has(o)) ALT.set(o, { m: o.material, g: o.geometry });
-      o.material = c && c.farbe ? GB3D.mat(T.senk ? 'fassV' : 'fassH', { farbe: c.farbe }) : ALT.get(o).m;
+      o.material = !(c && c.farbe)
+        ? ALT.get(o).m
+        : T.art.fass === 'bretter'
+          ? GB3D.mat(T.senk ? 'fassV' : 'fassH', { farbe: c.farbe })
+          : lack(T.art.fass, c.farbe);
     }
     for (const o of T.dach) {
       if (!ALT.has(o)) ALT.set(o, { m: o.material, g: o.geometry });
@@ -315,6 +387,40 @@ export const GBUMBAU = (() => {
     }
     return STDAN;
   }
+  // garten-umbau2: the looks taken over as today – only paint and covering count (no year, no state)
+  function grundNorm(u) {
+    const n = norm(u) || {},
+      out = {};
+    for (const k of Object.keys(n)) {
+      out[k] = {};
+      if (n[k].farbe) out[k].farbe = n[k].farbe;
+      if (n[k].dach) out[k].dach = n[k].dach;
+    }
+    return out;
+  }
+  function grund(u) {
+    const neu = grundNorm(u);
+    if (JSON.stringify(neu) === JSON.stringify(HEUTE)) return false;
+    HEUTE = neu;
+    SAVE.set(KS, Object.keys(neu).length ? { v: 1, um: neu } : null);
+    lege();
+    markDirty(false);
+    KERN.emit('gbbest:geaendert', { keys: ['umbau'] });
+    return true;
+  }
+  const grundState = () => (Object.keys(HEUTE).length ? JSON.parse(JSON.stringify(HEUTE)) : null);
+  // what this browser took over, from the start (a broken value: none)
+  whenLoaded(() => {
+    try {
+      const v = SAVE.get(KS),
+        neu = v && v.v === 1 ? grundNorm(v.um) : {};
+      if (!Object.keys(neu).length || Object.keys(HEUTE).length) return;
+      HEUTE = neu;
+      lege();
+    } catch (e) {
+      console.warn('gb_umbau', e);
+    }
+  });
   KERN.on('gbau:modus', d => {
     if (!d || !d.on || STDAN) return;
     try {
@@ -334,10 +440,17 @@ export const GBUMBAU = (() => {
       neig: T.neig,
       kannFarbe: T.fass.length > 0,
       kannDach: T.dach.length > 0,
+      // garten-umbau2: the kind of skin ('bretter' | 'blech' | 'gebaelk'); a roof whose covering lies on the rafters without boarding
+      haut: T.art.fass,
+      ohneSchalung: !T.art.schalung,
       senk: T.senk,
       farbe: a.farbe || '',
       dach: a.dach || '',
       grund: { farbe: g.farbe || '', dach: g.dach || '' },
+      // … and what of it was taken over as today
+      heute: { farbe: (HEUTE[k] || {}).farbe || '', dach: (HEUTE[k] || {}).dach || '' },
+      // what comes off before a new covering goes on: the covering taken over as today, else what the photos show
+      altDach: (HEUTE[k] || {}).dach || GBUMBAUREIN.HEUTE_DACH[k] || '',
       // garten-umbau2: metres of eaves, ridge, verges, upper edges of single slopes and edges of flat faces
       traufe: T.traufe,
       first: T.first,
@@ -358,6 +471,6 @@ export const GBUMBAU = (() => {
   const listeText = u => GBUMBAUREIN.text(liste(u));
   const jobs = (u, heute) => GBUMBAUREIN.jobs(u, k => (BUILD[k] ? fakten(k) : null), { heute });
   const aend = k => (AKT[k] ? Object.assign({}, AKT[k]) : null);
-  return { KEYS, setze, fakten, aend, standard, liste, listeText, jobs };
+  return { KEYS, S, setze, fakten, aend, standard, liste, listeText, jobs, grund, grundState };
 })();
 window.GBUMBAU = GBUMBAU;

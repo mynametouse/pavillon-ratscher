@@ -22,10 +22,41 @@
 //   GBUMBAUREIN.arbeit(M, c)         { farbe, dach } hours of work – rules of thumb
 //   GBUMBAUREIN.jobs(u, masse, o)    the jobs of a draft's rebuilding [{ key, was, name, zusatz, jahr, stand, eur, std }]
 //   GBUMBAUREIN.text(L)              the rebuild's part of the timber and material list, as text
+//   GBUMBAUREIN.art(key)             what there is to rebuild on a building { fass, dach, schalung }; farben(key): its finishes;
+//                                    OHNE[key]: why a building has nothing to rebuild; was(key, c): a rebuilding in words
 import { GBKAT } from './gb_katalog.js';
 export const GBUMBAUREIN = (() => {
-  const KEYS = ['bungalow', 'holzhaus', 'washhouse', 'werkstatt'];
+  const KEYS = ['bungalow', 'holzhaus', 'washhouse', 'werkstatt', 'garage', 'carport'];
   const DACH = ['schindel', 'pappe', 'blech', 'well', 'ziegel', 'gruen'];
+  // garten-umbau2: what there is to rebuild on a building – its skin and whether its roof takes a covering of the catalogue.
+  //   fass  'bretter' painted boards (the four buildings of V20z)
+  //         'blech'   corrugated sheet: the garage – paint only (its flat roof of sheet carries the solar modules)
+  //         'gebaelk' the carport's white timber frame; its roof of sheet lies on the rafters without boarding (schalung false)
+  // The greenhouse – glass in aluminium – has nothing to paint and nothing to cover (OHNE: said in its properties).
+  const ART = { garage: { fass: 'blech', dach: false }, carport: { fass: 'gebaelk', schalung: false } };
+  const art = k => Object.assign({ fass: 'bretter', dach: true, schalung: true }, ART[k]);
+  const OHNE = {
+    greenhouse:
+      'Das Gewächshaus ist aus Glas in einem Rahmen aus Aluminium: da gibt es nichts zu streichen und nichts neu zu decken. Verschieben, Abreißen und Ersetzen stehen oben.',
+  };
+  // the finishes of a building: the wood tones (bare larch, honey glaze) only on boards; on sheet and timber „Schwarz geflämmt“ is
+  // plain black
+  const farben = k =>
+    GBKAT.FARBEN.filter(f => art(k).fass === 'bretter' || (f.id !== 'natur' && f.id !== 'honig')).map(f =>
+      art(k).fass !== 'bretter' && f.id === 'schwarz' ? Object.assign({}, f, { name: 'Schwarz' }) : f
+    );
+  // what the skin is called, and the paint for it: a litre covers about … m² in one coat; sheet has a fifth more surface (its ribs)
+  const HAUT = {
+    bretter: { name: 'Fassade', farbe: 'Farbe oder Lasur', m2l: 8, mehr: 1, zeug: 'Pinsel, Abdeckband, Schleifpapier' },
+    blech: {
+      name: 'Wände',
+      farbe: 'Metallschutzlack',
+      m2l: 10,
+      mehr: 1.2,
+      zeug: 'Pinsel, Rolle, Drahtbürste, Abdeckband',
+    },
+    gebaelk: { name: 'Gebälk', farbe: 'Holzfarbe', m2l: 8, mehr: 1, zeug: 'Pinsel, Abdeckband, Schleifpapier' },
+  };
   const NAME = {
     bungalow: 'Bungalow',
     holzhaus: 'Holzhaus',
@@ -49,8 +80,8 @@ export const GBUMBAUREIN = (() => {
   // a covering heavier than this asks for a look at the rafters (kg per m²)
   const SCHWER = 20;
   const STAND = ['idee', 'geplant', 'gebaut'];
-  const okFarbe = id => typeof id === 'string' && GBKAT.FARBEN.some(f => f.id === id);
-  const okDach = id => typeof id === 'string' && DACH.includes(id);
+  const okFarbe = (id, k) => typeof id === 'string' && farben(k).some(f => f.id === id);
+  const okDach = (id, k) => typeof id === 'string' && DACH.includes(id) && art(k).dach;
   const okJahr = v => Number.isInteger(v) && v >= 2000 && v <= 2100;
   function norm(u) {
     if (!u || typeof u !== 'object' || Array.isArray(u)) return null;
@@ -59,8 +90,8 @@ export const GBUMBAUREIN = (() => {
       const c = u[k];
       if (!c || typeof c !== 'object') continue;
       const o = {};
-      if (okFarbe(c.farbe)) o.farbe = c.farbe;
-      if (okDach(c.dach)) o.dach = c.dach;
+      if (okFarbe(c.farbe, k)) o.farbe = c.farbe;
+      if (okDach(c.dach, k)) o.dach = c.dach;
       // garten-umbau2: year and state of the two jobs, only beside their change and only when they say something
       if (o.farbe && okJahr(c.fj)) o.fj = c.fj;
       if (o.farbe && STAND.includes(c.fs) && c.fs !== 'geplant') o.fs = c.fs;
@@ -111,11 +142,17 @@ export const GBUMBAUREIN = (() => {
       : `Achtung: ${d.name} hält nur bis ${d.max}° – dieses Dach hat ${mittel}${grad(M.neig)}°.`;
   }
   const eur = v => Math.round(v / 10) * 10;
+  // (garten-umbau2: a roof without boarding – fl.ohneSchalung, the carport – needs boards under shingles, felt, standing seam and a
+  // green roof: rough boards at 15 € per m² with 5 % offcuts)
+  const BRAUCHT_SCHALUNG = ['schindel', 'pappe', 'blech', 'gruen'],
+    SCHALUNG_EUR = 15;
   function kosten(fl, c) {
     const d = c && c.dach ? GBKAT.DECKUNG.find(e => e.id === c.dach) : null,
       farbe = c && c.farbe && fl ? eur((fl.fassade || 0) * FARBE_EUR) : 0,
+      schal =
+        d && fl && fl.ohneSchalung && BRAUCHT_SCHALUNG.includes(d.id) ? (fl.dachfl || 0) * SCHALUNG_EUR * 1.05 : 0,
       // 8 % for laps and offcuts
-      dach = d && fl ? eur((fl.dachfl || 0) * d.eur * 1.08) : 0;
+      dach = d && fl ? eur((fl.dachfl || 0) * d.eur * 1.08 + schal) : 0;
     return { farbe, dach, summe: farbe + dach };
   }
   // ---------------- garten-umbau2: a roof measured from its triangles ----------------
@@ -265,9 +302,8 @@ export const GBUMBAUREIN = (() => {
   // ---------------- garten-umbau2: what the paint and the roofing take ----------------
   const de = (v, n = 1) => (+v).toFixed(n).replace('.', ',');
   const auf = (v, schritt) => Math.ceil(v / schritt - 1e-9) * schritt;
-  // paint: a litre covers about 8 m² of planed or painted boards in one coat (the makers' range is 6–10), the primer 10 m²
-  const FARBE_M2_L = 8,
-    GRUND_M2_L = 10;
+  // paint: a litre covers about 8 m² of planed or painted boards in one coat (the makers' range is 6–10; HAUT above), the primer 10 m²
+  const GRUND_M2_L = 10;
   // per covering: [what, per which measure, how much of it per unit of that measure, unit, rounded up to]
   //   A roof area (m²) · T eaves · F ridge · O verges · P upper edges of single slopes · R edges of flat faces (m)
   const DECK_TEILE = {
@@ -342,27 +378,47 @@ export const GBUMBAUREIN = (() => {
     const Z = [],
       H = [];
     if (!M || !c) return { zeilen: Z, hinweise: H };
+    const haut = art(key).fass,
+      HT = HAUT[haut];
     if (c.farbe && M.fassade > 0) {
-      const f = GBKAT.FARBEN.find(e => e.id === c.farbe);
+      const f = farben(key).find(e => e.id === c.farbe) || GBKAT.FARBEN.find(e => e.id === c.farbe),
+        fl = M.fassade * HT.mehr,
+        teil = HT.name;
       Z.push({
-        teil: 'Fassade',
-        bez: `Farbe oder Lasur „${f ? f.name : c.farbe}“, zwei Anstriche`,
-        menge: auf((M.fassade * 2) / FARBE_M2_L, 0.5),
+        teil,
+        art: 'farbe',
+        bez: `${HT.farbe} „${f ? f.name : c.farbe}“, zwei Anstriche`,
+        menge: auf((fl * 2) / HT.m2l, 0.5),
         einheit: 'l',
       });
       Z.push({
-        teil: 'Fassade',
-        bez: 'Grundierung, ein Anstrich',
-        menge: auf(M.fassade / GRUND_M2_L, 0.5),
+        teil,
+        art: 'farbe',
+        bez: haut === 'blech' ? 'Haftgrund für verzinktes Blech, ein Anstrich' : 'Grundierung, ein Anstrich',
+        menge: auf(fl / GRUND_M2_L, 0.5),
         einheit: 'l',
       });
-      Z.push({ teil: 'Fassade', bez: 'Pinsel, Abdeckband, Schleifpapier', menge: 1, einheit: 'Satz' });
+      Z.push({ teil, art: 'farbe', bez: HT.zeug, menge: 1, einheit: 'Satz' });
       H.push(
-        `Fassade: ${de(M.fassade)} m² Bretter ohne Fenster und Türen; ein Liter reicht für etwa ${FARBE_M2_L} m² je Anstrich. Vorher abbürsten, lose Farbe abschleifen.`
+        haut === 'blech'
+          ? `Wände: ${de(M.fassade)} m² Blech außen, mit den Rippen etwa ein Fünftel mehr; ein Liter reicht für etwa ${HT.m2l} m² je Anstrich. Vorher Rost abbürsten und entfetten.`
+          : haut === 'gebaelk'
+            ? `Gebälk: ${de(M.fassade)} m² Oberfläche von Pfosten, Pfetten, Sparren und Kopfbändern; ein Liter reicht für etwa ${HT.m2l} m² je Anstrich. Vorher abbürsten, lose Farbe abschleifen.`
+            : `Fassade: ${de(M.fassade)} m² Bretter ohne Fenster und Türen; ein Liter reicht für etwa ${HT.m2l} m² je Anstrich. Vorher abbürsten, lose Farbe abschleifen.`
       );
     }
     const d = c.dach ? GBKAT.DECKUNG.find(e => e.id === c.dach) : null;
     if (d && M.dachfl > 0 && DECK_TEILE[d.id]) {
+      // a roof without boarding gets it first, where the covering needs one
+      const schal = !!M.ohneSchalung && BRAUCHT_SCHALUNG.includes(d.id);
+      if (schal)
+        Z.push({
+          teil: 'Dach',
+          art: 'dach',
+          bez: 'Dachschalung aus Rauspund 24 mm auf die Sparren',
+          menge: auf(M.dachfl * 1.05, 1),
+          einheit: 'm²',
+        });
       const L = {
         A: M.dachfl,
         T: M.traufe || 0,
@@ -374,17 +430,17 @@ export const GBUMBAUREIN = (() => {
       for (const [bez, mass, je, einheit, schritt] of DECK_TEILE[d.id]) {
         const basis = mass.split('').reduce((n, q) => n + L[q], 0),
           menge = auf(basis * je, schritt);
-        if (menge > 0) Z.push({ teil: 'Dach', bez, menge, einheit });
+        if (menge > 0) Z.push({ teil: 'Dach', art: 'dach', bez, menge, einheit });
       }
       const R = dachRat(d.id, M.neig, M.flaechen),
         acht = achtung(d.id, M);
       H.push(
-        `Dach: ${de(M.dachfl)} m² auf der Schräge gemessen, im Mittel ${de(M.neig, 0)}°${L.T ? `, Traufe ${de(L.T)} m` : ''}${L.F ? `, First ${de(L.F)} m` : ''}${L.O ? `, Ortgang ${de(L.O)} m` : ''}. Die Schalung bleibt; morsche Bretter beim Abdecken ersetzen.`
+        `Dach: ${de(M.dachfl)} m² auf der Schräge gemessen, im Mittel ${de(M.neig, 0)}°${L.T ? `, Traufe ${de(L.T)} m` : ''}${L.F ? `, First ${de(L.F)} m` : ''}${L.O ? `, Ortgang ${de(L.O)} m` : ''}. ${M.ohneSchalung ? (schal ? 'Das Blech liegt heute ohne Schalung auf den Sparren – diese Deckung braucht eine.' : 'Das Blech liegt heute ohne Schalung auf den Sparren.') : 'Die Schalung bleibt; morsche Bretter beim Abdecken ersetzen.'}`
       );
       if (acht) H.push(acht);
       if (R && R.schwer)
         H.push(`${d.name}: ${R.kg} kg je m² – vorher die Sparren von einem Zimmermann ansehen lassen.`);
-      H.push(entsorgen(HEUTE_DACH[key], M));
+      H.push(entsorgen(M.altDach || HEUTE_DACH[key], M));
     }
     return { zeilen: Z, hinweise: H };
   }
@@ -411,7 +467,7 @@ export const GBUMBAUREIN = (() => {
         A = arbeit(M, c),
         n = NAME[key] || key;
       if (c.farbe) {
-        const f = GBKAT.FARBEN.find(e => e.id === c.farbe);
+        const f = farben(key).find(e => e.id === c.farbe);
         L.push({
           key,
           was: 'farbe',
@@ -451,6 +507,16 @@ export const GBUMBAUREIN = (() => {
     U[key] = c;
     return norm(U) || {};
   }
+  // a rebuilding in words: „Fassade Schwedenrot, Dach Dachziegel“ (the garage: „Wände …“, the carport: „Gebälk …“)
+  const was = (key, c) =>
+    [
+      c && c.farbe
+        ? HAUT[art(key).fass].name + ' ' + ((farben(key).find(q => q.id === c.farbe) || {}).name || c.farbe)
+        : '',
+      c && c.dach ? 'Dach ' + ((GBKAT.DECKUNG.find(q => q.id === c.dach) || {}).name || c.dach) : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
   const menge = z =>
     (z.einheit === 'Stück' || z.einheit === 'Satz' ? String(Math.round(z.menge)) : de(z.menge, z.menge % 1 ? 1 : 0)) +
     ' ' +
@@ -462,13 +528,9 @@ export const GBUMBAUREIN = (() => {
     for (const e of L || []) {
       const { zeilen, hinweise } = material(e.M, e.c, e.key),
         K = kosten(e.M, e.c),
-        A = arbeit(e.M, e.c),
-        f = e.c.farbe ? GBKAT.FARBEN.find(q => q.id === e.c.farbe) : null,
-        d = e.c.dach ? GBKAT.DECKUNG.find(q => q.id === e.c.dach) : null;
+        A = arbeit(e.M, e.c);
       if (!zeilen.length) continue;
-      T.push(
-        `${NAME[e.key] || e.key} – Umbau: ${[f ? 'Fassade ' + f.name : '', d ? 'Dach ' + d.name : ''].filter(Boolean).join(', ')}`
-      );
+      T.push(`${NAME[e.key] || e.key} – Umbau: ${was(e.key, e.c)}`);
       let teil = '';
       for (const z of zeilen) {
         if (z.teil !== teil) T.push('  ' + (teil = z.teil));
@@ -492,6 +554,11 @@ export const GBUMBAUREIN = (() => {
   return {
     KEYS,
     DACH,
+    art,
+    OHNE,
+    farben,
+    HAUT,
+    was,
     NAME,
     HEUTE_DACH,
     FARBE_EUR,
