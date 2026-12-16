@@ -79,6 +79,8 @@ export const GGGRIFF = (() => {
     neu: null,
     // the fence line a gate takes its place in at the place just asked for (ort) – or null
     torIn: null,
+    // the whole line of the chosen piece taken („Ganze Linie“ in the properties): { ids } or null
+    linie: null,
     // the pointer's arrow as this module last set it
     zeiger: '',
     // counted for the tests: things set, clicks kept from the game
@@ -251,6 +253,79 @@ export const GGGRIFF = (() => {
     const T = GBKAT.typ(typ);
     return !!T && T.gruppe === 'Hecken und Zäune' && !T.tor && !/hecke/.test(typ);
   };
+  // ---------------- garten-griff3: a staked line as a whole ----------------
+  const istTor = typ => !!(GBKAT.typ(typ) || {}).tor;
+  // the pieces that hang together with the piece id: line pieces of its type whose ends meet (to 2 mm) – and in a fence line the
+  // gates between its pieces; [ids] with id first, [] when it is no line piece
+  function linieVon(id) {
+    const it0 = dingBau(id);
+    if (!it0 || !(istLinie(it0.typ) || istTor(it0.typ))) return [];
+    const zaun = istZaun(it0.typ) || istTor(it0.typ),
+      passt = it => it.typ === it0.typ || (zaun && (istZaun(it.typ) || istTor(it.typ))),
+      E = new Map();
+    for (const it of GBAU.state.items) {
+      if (!passt(it)) continue;
+      const B = GBAU.built(it);
+      if (B) E.set(it.id, { typ: it.typ, e: RN.enden({ x: it.x, y: it.y, az: it.az, w: B.o.w }) });
+    }
+    const out = [id],
+      offen = [id],
+      nah = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.002;
+    while (offen.length) {
+      const q = E.get(offen.pop());
+      if (!q) continue;
+      for (const [k, v] of E) {
+        // (a fence line: fences of one type, and the gates in it – two fences of different types meeting are two lines)
+        if (out.includes(k) || (!istTor(q.typ) && !istTor(v.typ) && v.typ !== q.typ)) continue;
+        if (q.e.some(a => v.e.some(b => nah(a, b)))) {
+          out.push(k);
+          offen.push(k);
+        }
+      }
+    }
+    return out;
+  }
+  // the whole line taken (the properties' „Ganze Linie“): its ids while one of them is chosen, else null
+  function linieAn() {
+    const L = S.linie,
+      c = L ? gewaehlt() : null;
+    return c && c.art === 'bau' && L.ids.includes(c.id) ? L.ids : null;
+  }
+  function linieSchalte(id, an) {
+    const L = an ? linieVon(id) : [];
+    S.linie = L.length > 1 ? { ids: L } : null;
+    markDirty();
+    return !!S.linie;
+  }
+  // the others of the whole line with where they stand (for a drag that moves them along): [{ id, x, y, az }] or null
+  function linieMit(id) {
+    const L = linieAn();
+    if (!L || !L.includes(id)) return null;
+    return L.filter(i => i !== id)
+      .map(dingBau)
+      .filter(Boolean)
+      .map(q => ({ id: q.id, x: q.x, y: q.y, az: q.az }));
+  }
+  // the whole line moved by (dx, dy), or removed – one step of „Rückgängig“
+  function linieSetze(g) {
+    let ok = false;
+    einSchritt('Linie verschieben', () => {
+      ok = !!GBAU.setze(g.ding.id, { x: g.x, y: g.y });
+      for (const q of g.mit) if (dingBau(q.id)) GBAU.setze(q.id, { x: q.x + g.mx, y: q.y + g.my });
+    });
+    return ok;
+  }
+  function linieWeg() {
+    const L = linieAn();
+    if (!L) return false;
+    einSchritt('Linie löschen', () => {
+      for (const id of L) if (dingBau(id)) GBAU.remove(id);
+    });
+    S.linie = null;
+    S.letzte = 'bau';
+    markDirty(true);
+    return true;
+  }
   // the fence pieces of the plan as gg_griff_rein.js wants them (ohne: not this thing)
   function zaunStuecke(ohne = 0) {
     const L = [];
@@ -1093,6 +1168,12 @@ export const GGGRIFF = (() => {
       fest: !!l.fest,
       bewegt: false,
       arm: !!nur,
+      // garten-griff3: the whole line – the others go along by what this one moves (mx, my)
+      mit: c.art === 'bau' && !nur ? linieMit(c.id) : null,
+      x0: l.x,
+      y0: l.y,
+      mx: 0,
+      my: 0,
     };
     if (!nur && !RN.gleich(c, sel)) waehle(c);
     return true;
@@ -1124,6 +1205,23 @@ export const GGGRIFF = (() => {
       }
       const p = RN.ebene(st.o, st.d, g.z);
       if (!p) return;
+      // garten-griff3: the whole line moves in steps of 10 cm (Alt: 1 cm) – no snapping of one piece pulls the others
+      if (g.mit) {
+        const k = e.altKey ? 100 : 10,
+          mx = Math.round((p[0] + g.dx - g.x0) * k) / k,
+          my = Math.round((p[1] + g.dy - g.y0) * k) / k;
+        if (mx === g.mx && my === g.my && g.bewegt) return;
+        g.mx = mx;
+        g.my = my;
+        g.x = g.x0 + mx;
+        g.y = g.y0 + my;
+        g.bewegt = true;
+        for (const q of g.mit) GB3D.move(q.id, q.x + mx, q.y + my, q.az);
+        GB3D.move(g.ding.id, g.x, g.y, g.az);
+        GBAU.ui.drag = { id: g.ding.id, moved: true, griff: true };
+        KERN.emit('gbau:zieht', { id: g.ding.id, x: g.x, y: g.y, az: g.az, ende: false });
+        return void markDirty();
+      }
       const l = lage(g.ding),
         [x, y, azWand] = ort(
           g.ding.art === 'bau' ? { art: 'bau', id: l.typ, o: l.o } : { art: 'pflanze' },
@@ -1172,12 +1270,14 @@ export const GGGRIFF = (() => {
     }
     let ok = false;
     if (!abbruch) {
-      if (bau) ok = g.tor ? torZiehe(g.ding.id, g.tor, g.x, g.y, g.az) : verschiebe(g.ding.id, g.x, g.y, g.az);
+      if (bau && g.mit) ok = linieSetze(g);
+      else if (bau) ok = g.tor ? torZiehe(g.ding.id, g.tor, g.x, g.y, g.az) : verschiebe(g.ding.id, g.x, g.y, g.az);
       else ok = pflanzeNach(g.ding.id, g.x, g.y);
       if (ok) S.letzte = bau ? 'bau' : 'pflanze';
     }
     if (bau) {
       if (!ok) stelleZurueck(g.ding.id);
+      if (!ok && g.mit) for (const q of g.mit) stelleZurueck(q.id);
       KERN.emit('gbau:zieht', { id: g.ding.id, x: g.x, y: g.y, az: g.az, ende: true });
     }
     markDirty(true);
@@ -1252,7 +1352,19 @@ export const GGGRIFF = (() => {
       if (l && g && g.bewegt) l = Object.assign({}, l, { x: g.x, y: g.y, az: g.az });
       if (S.hover && !g && !RN.gleich(S.hover, sel)) hv = umriss(lage(S.hover), Bd);
       su = umriss(l, Bd);
-      if (l && l.B && !neu && !(g && g.arm)) {
+      // garten-griff3: the whole line – every piece's outline (where it is being dragged to), no ring (it is not turned as a whole)
+      const ganz = !neu && sel && sel.art === 'bau' ? linieAn() : null;
+      if (ganz && l)
+        su = ganz
+          .map(id => {
+            const q = lage({ art: 'bau', id }),
+              m = g && g.mit && g.bewegt && id !== g.ding.id;
+            return id === sel.id
+              ? umriss(l, Bd)
+              : umriss(m && q ? Object.assign({}, q, { x: q.x + g.mx, y: q.y + g.my }) : q, Bd);
+          })
+          .join('');
+      if (l && l.B && !neu && !ganz && !(g && g.arm)) {
         // the ring that turns it and its knob before the front
         const R = RN.ring(l, l.B.foot),
           zz = l.B.facts.flaeche ? null : boden(l.x, l.y);
@@ -1341,6 +1453,8 @@ export const GGGRIFF = (() => {
     if (P.mode === 'top') return '';
     if (a) return zuFuss() ? '' : S.maus.ueberNeu ? 'grab' : 'crosshair';
     if (P.mode !== 'orbit') return '';
+    // (over a handle of the chosen thing the measures show their own arrow – on the stage, below the picture's own)
+    if (window.GGMASSE && window.GGMASSE.amGriff) return '';
     if (S.maus.amKnopf) return 'grab';
     if (!S.hover) return '';
     const l = lage(S.hover);
@@ -1452,6 +1566,8 @@ export const GGGRIFF = (() => {
       S.maus.y = e.clientY;
       S.maus.auf = S.maus.je = true;
       applyCam();
+      // garten-griff3: a handle of the chosen thing under the pointer is the measures' (gg/gg_masse.js: its size, not its place)
+      if (window.GGMASSE && window.GGMASSE.nimmt && window.GGMASSE.nimmt(e)) return;
       if (zugAb(e)) {
         e.stopPropagation();
         e.preventDefault();
@@ -1672,6 +1788,8 @@ export const GGGRIFF = (() => {
         window.GGBEST && window.GGBEST.S.an
           ? ''
           : `<b>Verschieben</b> in den Eigenschaften lässt es ziehen · Klick daneben hebt die Auswahl auf`;
+    else if (P.mode === 'orbit' && linieAn())
+      h = `<b>Ganze Linie</b> (${linieAn().length} Stücke) · <b>Ziehen</b> verschiebt alle · ${K('Entf')} löscht alle · Klick daneben hebt die Auswahl auf`;
     else if (P.mode === 'orbit' && gewaehlt())
       h = `<b>Ziehen</b> verschiebt · der <b>Ring</b> dreht · ${K('Entf')} löscht · Klick daneben hebt die Auswahl auf`;
     // the line names what is in hand first (as the frame's own line does)
@@ -1716,6 +1834,8 @@ export const GGGRIFF = (() => {
         S.pflock = S.fang = S.neu = null;
       }
       if (S.neu && !dingBau(S.neu.id)) S.neu = null;
+      // (the whole line goes when something else is chosen or a piece is gone)
+      if (S.linie && (!linieAn() || S.linie.ids.some(id => !dingBau(id)))) S.linie = null;
       // garten-griff3: „Rückgängig“ (Strg+Z) while a line is staked out took its last pieces: the line goes on from the corner before,
       // as after Rücktaste
       for (const pf = S.pflock; pf && pf.teile && pf.teile.length;) {
@@ -1815,7 +1935,20 @@ export const GGGRIFF = (() => {
     altAus();
     if (S.zug) zugEnde(null, true);
     if (S.hand) zurueck();
-    S.eigen = S.ziel = S.ab = S.dreh = S.hin = S.hover = S.knopf = S.fass = S.pflock = S.punkt = S.fang = S.neu = null;
+    S.eigen =
+      S.ziel =
+      S.ab =
+      S.dreh =
+      S.hin =
+      S.hover =
+      S.knopf =
+      S.fass =
+      S.pflock =
+      S.punkt =
+      S.fang =
+      S.neu =
+      S.linie =
+        null;
     S.aKey = '';
     S.zeigt = false;
     S.zeiger = '';
@@ -1846,6 +1979,30 @@ export const GGGRIFF = (() => {
       GG.taste('escape', () => (S.zug ? (zugEnde(null, true), true) : ende()), {
         wenn: () => S.an && !!(S.zug || S.hand || S.pflock),
       });
+      // garten-griff3: a piece of a staked line – „Ganze Linie“ takes all its pieces (drag moves them, Entf removes them)
+      if (GG.eigenschaften && GG.eigenschaften.teil)
+        GG.eigenschaften.teil({
+          id: 'griff3-linie',
+          order: 12,
+          fuer: sel => !!(S.an && sel && sel.art === 'bau' && linieVon(sel.id).length > 1),
+          html(sel) {
+            const L = linieVon(sel.id),
+              m = L.reduce((sum, id) => {
+                const it = dingBau(id),
+                  B = it && GBAU.built(it);
+                return sum + (B ? B.o.w : 0);
+              }, 0),
+              an = !!(S.linie && S.linie.ids.includes(sel.id));
+            return `<div class="gg-row"><button type="button" class="gg-chip${an ? ' on' : ''}" data-griff3-linie aria-pressed="${an}">Ganze Linie</button><span class="gg-leise">${L.length} Stücke · ${RN.de(m)} m${an ? ' · ziehen verschiebt alle' : ''}</span></div>`;
+          },
+          klick(t, sel) {
+            if (!t.closest('[data-griff3-linie]')) return;
+            linieSchalte(sel.id, !(S.linie && S.linie.ids.includes(sel.id)));
+            if (GG.neu) GG.neu();
+          },
+        });
+      GG.taste('delete', () => linieWeg(), { wenn: () => S.an && !!linieAn() });
+      GG.taste('backspace', () => linieWeg(), { wenn: () => S.an && !S.pflock && !!linieAn() });
       // garten-griff3: staking – Rücktaste takes back the last corner (before the frame's own Rücktaste removes what is chosen),
       // Eingabe ends the line
       GG.taste('backspace', () => eckeZurueck(), { wenn: () => S.an && !!S.pflock });
@@ -1912,6 +2069,11 @@ export const GGGRIFF = (() => {
     },
     eckeZurueck,
     pflockFertig,
+    // … the whole line: its pieces, on or off, the others with where they stand (the plan's drag), is a piece part of it
+    linieVon,
+    linie: (id, an) => linieSchalte(id, an !== false),
+    linieMit,
+    inLinie: id => !!(linieAn() || []).includes(id),
     get an() {
       return S.an;
     },

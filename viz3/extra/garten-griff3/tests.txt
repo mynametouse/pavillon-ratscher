@@ -9,3 +9,6 @@ garten_zaeune
 garten_wasser
 garten_rahmen
 garten_oeffnung
+garten_masse:masse+griffe+rasten
+garten_masse:messen+kosten+ende
+garten_masse:gg

@@ -16,7 +16,8 @@ alle anderen Nachbarn grün). Letzter Lauf: siehe Bericht an den Lead.
 |---|---|---|
 | 0 | Blick mit der echten Maus (Probe, `viz3/test/garten_griff3_probe.py`), Liste der Haken | fertig – Lauf 49664302090 |
 | 1 | Abstecken: fangen, genau treffen, Rücktaste / Eingabe / Doppelklick / Esc, auch im Plan; eben Gesetztes ziehen; kleine Dinge treffen; Einrasten nach Bildmaßstab; Mauszeiger | fertig |
-| 2 | Ein Tor reiht sich in die Zaunlinie ein (setzen, ziehen, im Zaun verschieben, herausziehen) – Vogelblick, zu Fuß, Plan | fertig |
+| 2 | Ein Tor reiht sich in die Zaunlinie ein (setzen, ziehen, im Zaun verschieben, herausziehen) – Vogelblick, zu Fuß, Plan | fertig, live mit V21h |
+| Block 1 (16.12. früh) | Größe ändern im Vogelblick mit den Griffen; eine abgesteckte Linie als Ganzes verschieben und löschen | fertig – `f58137bee`, Lauf 49713358855 grün (`garten_griff3` 68/68 und alle Nachbarn) |
 
 ## Die Liste der Haken (mit der echten Maus gefunden, nach Häufigkeit × Ärger)
 
@@ -38,8 +39,8 @@ nichts geändert), Protokoll `out/run/garten_griff3_probe.log` (jede Zeile `PROB
 | 11 | **Lange Linien enden nicht am Zeiger**: gleich lange Stücke, jedes für sich auf 10 cm gerundet (9,5 m Bach → 3 × 3,2 m = 9,6 m). | aus dem Code (`RN.linie`) | **behoben** |
 | 12 | **Alt lässt nur beim Ziehen frei**, nicht die Vorschau des Armierten (im Vogelblick). | aus dem Code (`zeige` → `ort` ohne `frei`) | **behoben** |
 | 13 | Plan und Vogelblick halten es verschieden: im Plan ist nach dem Setzen nichts mehr armiert (das Teil ist gewählt), im Vogelblick und zu Fuß bleibt es armiert (nichts gewählt). | `plan: a second click beside it` → nichts gesetzt | **offen** – siehe „Entscheidungen“ |
-| 14 | Größe ändern (Griffe) gibt es nur im Plan; im Vogelblick nur den Drehring. | – | offen |
-| 15 | Eine abgesteckte Linie ist danach lauter einzelne Stücke: verschieben, löschen, Farbe – Stück für Stück. | – | offen |
+| 14 | Größe ändern (Griffe) gibt es nur im Plan; im Vogelblick nur den Drehring. | – | **behoben** (Block 1) |
+| 15 | Eine abgesteckte Linie ist danach lauter einzelne Stücke: verschieben, löschen, Farbe – Stück für Stück. | – | **behoben** für Verschieben und Löschen (Block 1); Farbe offen |
 | 16 | Dinge von heute lassen sich erst ziehen, wenn „Verschieben“ für sie an ist. | – | bei `bestand2` |
 
 ## Was neu ist
@@ -96,6 +97,21 @@ nichts geändert), Protokoll `out/run/garten_griff3_probe.log` (jede Zeile `PROB
 - Gilt im Vogelblick, zu Fuß und im Plan (dort: Karte + Klick auf den Zaun; Ziehen auf den Zaun; der Umriss unter dem Zeiger zeigt
   den Platz in der Linie).
 
+## Block 1 (16.12.2026, ab 04:45)
+
+- **Größe ändern im Vogelblick:** das Gewählte hat seine acht Griffe wie im Plan (weiße Quadrate auf dem Umriss; über einem leuchtet
+  es auf, der Zeiger zeigt die Richtung). Ziehen ändert Breite bzw. Tiefe in 10-cm-Schritten nach dem Punkt am Boden unter dem
+  Zeiger, die Gegenseite bleibt; der neue Umriss steht sofort da, das Ding folgt; ein Schritt „Rückgängig“. Ein Druck ins Ding
+  abseits der Griffe verschiebt es wie bisher. Beim Ziehen eines Dings zeigen die Abstandsmaße jetzt, wo es gehalten wird (vorher
+  den alten Platz).
+- **Eine abgesteckte Linie als Ganzes:** ein Stück wählen, in den Eigenschaften **„Ganze Linie“** (mit Stückzahl und Länge) – dann
+  sind alle Stücke gelb umrandet, **Ziehen verschiebt alle** (Vogelblick und Plan, in 10-cm-Schritten, ein Schritt „Rückgängig“),
+  **Entf löscht alle** (ein Schritt). Zur Linie gehört, was dieselbe Art hat und sich an den Enden trifft (auf 2 mm), in einem Zaun
+  auch die Tore darin. Ein anderes Ding wählen beendet es. Gedreht wird eine ganze Linie nicht (kein Ring).
+- **Nicht gemacht: im Plan nach dem Setzen gewählt bleiben** (Punkt 4 des Leads): `garten_rahmen` („a click in the plan sets it,
+  it is chosen, nothing armed“) und `gartenbau` prüfen das heutige Verhalten – das zu ändern hieße, deren Erwartung umzuschreiben;
+  in der Zeit bis 06:30 nicht sauber. Vorschlag wie in „Noch offen“.
+
 ## Entscheidungen (ohne Rückfrage)
 
 - **Esc bricht das Stück in der Hand ab, nicht die ganze Linie.** Was gesetzt ist, bleibt (jede Ecke war ein Klick); zum Zurücknehmen
@@ -149,11 +165,7 @@ Keiner der vorhandenen Tests wurde geändert. `garten_griff`, `garten_griff_gg`,
   das Teil gewählt *und* das eben Gesetzte ist anfassbar (wie jetzt im Vogelblick); im Plan wäre das eine Zeile in `HOOK.tap`
   (`arm(null)` weglassen) plus das Ziehen des eben Gesetzten dort. Nicht gemacht, weil es eine Gewohnheit bricht und mehrere Tests
   anderer Themen davon ausgehen.
-- **Größe ändern im Vogelblick** (Haken 14): die acht Griffe gibt es nur im Plan. Ein Entwurf (Griffe in `gg/gg_masse.js` auch im
-  Vogelblick, `GGMASSE.nimmt(e)` vor dem Greifen in `gg_griff.js`) war geschrieben, aber ungetestet – nicht in diesem Zweig.
-- Die Abstände des Gewählten im Vogelblick zeigen beim Ziehen den alten Platz, bis man loslässt (`gg_masse.js` liest das Ding des
-  Plans, nicht das gezogene Modell).
-- **Eine abgesteckte Linie als Ganzes** (Haken 15): gemeinsam verschieben, löschen, umfärben.
+- **Eine ganze Linie umfärben** oder drehen (Haken 15, Rest).
 - **Tor herauslöschen** schließt den Zaun nicht (Absicht, siehe oben); „Zaun schließen“ als Knopf wäre denkbar.
 - **Tor im Plan unter dem Zeiger**: der Umriss zeigt den Platz in der Linie, das Schild („reiht sich ein“) gibt es dort nicht
   (der Plan zeichnet seine Umrisse selbst).
@@ -181,6 +193,9 @@ Zeiger-Code des Plans), jede Stelle mit `garten-griff3` markiert, nur in `add`, 
 `HOOK.move`, `HOOK.up`, `HOOK.tap`. Der vollständige Diff: `git diff origin/src...origin/feat/garten-griff3 -- viz3/src/gbau/gb_modus.js`.
 
 - **Keine neue Zeile in `modules.txt` / `parts.txt`** (keine neuen Module, keine neue CSS-Datei).
+- **Block 1 in `gb_modus.js`** (markiert `garten-griff3`): `draw` zeichnet die anderen Stücke einer ganzen Linie als gewählt;
+  `HOOK.down` nimmt `U.drag.mit = GGGRIFF.linieMit(id)`; `HOOK.move` schiebt sie um denselben Weg mit (ohne Einrasten, kein Tor-Platz).
+  Neu an `GGGRIFF`: `linieVon(id)`, `linie(id, an)`, `linieMit(id)`, `inLinie(id)`; an `GGMASSE`: `nimmt(e)`, `amGriff`.
 - **Kein neuer Speicher-Schlüssel, kein neuer `window`-Name.** Neu an `GGGRIFF`: `planKlick(e)`, `steckbar(typ)`, `torOrt(it, x, y, von)`,
   `torSetzen(typ, x, y, frei)`, `eckeZurueck()`, `pflockFertig()`; an `GGGRIFFREIN`: `richtung`, `dreh`, `pflockPunkt`, `enden`,
   `winkelText`, `torInZaun`, `torLuecke`. `GBAU.add(typ, x, y, { az, o, genau })`: `genau: true` hält den Platz auf 0,1 mm.

@@ -37,6 +37,8 @@ export const GGMASSE = (() => {
     rast: null,
     zug: null,
     hover: null,
+    // garten-griff3: where a thing dragged in the Vogelblick is held just now ({ id, x, y, az })
+    live: null,
     mess: null,
     lage: null,
     neu: false,
@@ -437,17 +439,19 @@ export const GGMASSE = (() => {
       at = (lx, ly) => p([it.x + lx * u[0] + ly * v[0], it.y + lx * u[1] + ly * v[1]]),
       c0 = at(-f.hx, -f.hy),
       cx = at(f.hx, -f.hy),
-      cy = at(-f.hx, f.hy + f.ver),
-      sx = Math.hypot(cx[0] - c0[0], cx[1] - c0[1]),
+      cy = at(-f.hx, f.hy + f.ver);
+    // (garten-griff3: the handles in the Vogelblick too – a corner behind the eye: none)
+    if (!c0 || !cx || !cy) return [];
+    const sx = Math.hypot(cx[0] - c0[0], cx[1] - c0[1]),
       sy = Math.hypot(cy[0] - c0[0], cy[1] - c0[1]),
       H = GBMASSE.griffe(it, T.lim, B),
       eck = H.some(h => h.g[0] && h.g[1]) && sx >= 18 && sy >= 18,
       w = (Math.atan2(cx[1] - c0[1], cx[0] - c0[0]) * 180) / Math.PI,
       mitte = at(0, f.ver / 2);
     // corners need both spans; a side's middle needs room between its corners – tiny on the screen: no handles, the thing is taken whole
-    return H.filter(h =>
-      h.g[0] && h.g[1] ? eck : h.g[0] ? (eck ? sy >= 36 : sx >= 18) : eck ? sx >= 36 : sy >= 18
-    ).map(h => Object.assign(h, { s: p(h.p), w, mitte }));
+    return H.filter(h => (h.g[0] && h.g[1] ? eck : h.g[0] ? (eck ? sy >= 36 : sx >= 18) : eck ? sx >= 36 : sy >= 18))
+      .map(h => Object.assign(h, { s: p(h.p), w, mitte }))
+      .filter(h => h.s && h.mitte);
   }
   // the handle under the pointer – never more than half the way to the next one, so the thing itself can still be taken
   function griffBei(it, e) {
@@ -519,7 +523,8 @@ export const GGMASSE = (() => {
   }
   // the handles: white squares on the outline, turned with it; the one under the pointer or held is marked
   function griffeSvg(it, PR) {
-    if (S.mess || GBAU.ui.arm) return '';
+    // (no handles while the thing itself is dragged)
+    if (S.mess || GBAU.ui.arm || (GBAU.ui.drag && !S.zug)) return '';
     const z = S.zug && S.zug.id === it.id ? S.zug : null,
       vor = wird(it);
     let h = '';
@@ -543,9 +548,12 @@ export const GGMASSE = (() => {
       B = { foot: { hx: vor.o.w / 2, hy: vor.o.d / 2, ver: S.zug.start.ver } },
       { u } = GBMASSE.achsen(vor.az),
       a = p([vor.x, vor.y]),
-      b = p([vor.x + u[0], vor.y + u[1]]),
-      w = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
-    return GBMASSE.griffe(vor, T.lim, B).map(h => Object.assign(h, { s: p(h.p), w }));
+      b = p([vor.x + u[0], vor.y + u[1]]);
+    if (!a || !b) return [];
+    const w = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
+    return GBMASSE.griffe(vor, T.lim, B)
+      .map(h => Object.assign(h, { s: p(h.p), w }))
+      .filter(h => h.s);
   }
   // While a handle is dragged the thing itself follows at most every 120 ms: its size and place are written into the plan's item and
   // the 3D garden is built anew – nothing is recorded, saved or announced yet (as when the mode itself drags a thing).
@@ -930,8 +938,13 @@ export const GGMASSE = (() => {
       PR = kameraPR(W, H, P.mode === 'orbit' ? deckel(it) : []),
       belegt = [...tafeln(), ...(it ? schonDa(it, PR) : [])];
     let h = '';
-    if (it) h += masse(it, PR, belegt, W, H);
+    // garten-griff3: in the Vogelblick the chosen thing has its handles too (they were the plan's alone) – while one is dragged: the
+    // outline the thing will have, and the distances of that outline
+    const vogel = it && P.mode === 'orbit';
+    if (vogel) h += zugSvg(it, PR, belegt, W, H);
+    if (it) h += masse((vogel && wird(it)) || it, PR, belegt, W, H);
     if (S.rast) h += linien(S.rast.linien, PR, belegt, W, H);
+    if (vogel) h += griffeSvg(it, PR);
     h += messSvg(PR, belegt, W, H);
     return h;
   }
@@ -974,7 +987,10 @@ export const GGMASSE = (() => {
         return;
       }
       const M = S.mess,
-        it = P.mode === 'orbit' ? gewaehlt() : null;
+        it0 = P.mode === 'orbit' ? gewaehlt() : null,
+        // garten-griff3: while the chosen thing is dragged in the Vogelblick (gg/gg_griff.js moves its model, the plan's item
+        // follows when it is let go) its distances are measured from where it is held – they stood at the old place
+        it = it0 && S.live && S.live.id === it0.id ? Object.assign({}, it0, S.live) : it0;
       if (!M && !S.rast && !it) {
         if (S.lage && S.lage.firstChild) lage('');
         S.neu = false;
@@ -1037,6 +1053,17 @@ export const GGMASSE = (() => {
   }
   // a click (not a drag) in the bird's view, or on foot with a free mouse: a point of the tape there
   function zeigerOben(e) {
+    // garten-griff3: a handle dragged in the Vogelblick is let go – its size goes into the plan as one change
+    if (S.zug && S.zug.vogel) {
+      const z = S.zug;
+      S.zug = null;
+      const da = fertig(z);
+      stage.style.cursor = '';
+      neu();
+      if (da) KERN.emit('ggmasse:groesse', { id: z.id, w: z.neu.w, d: z.neu.d });
+      e.stopPropagation();
+      return;
+    }
     raste(null);
     const u = unten;
     unten = null;
@@ -1048,6 +1075,31 @@ export const GGMASSE = (() => {
   }
   function zeigerZieht(e) {
     if (!S.on) return;
+    // garten-griff3: a handle dragged in the Vogelblick – the size follows the pointer's point on the ground
+    if (S.zug && S.zug.vogel) {
+      const z = S.zug,
+        s = amSchirm(e),
+        gp = blick(s[0], s[1]);
+      if (gp) {
+        z.neu = GBMASSE.groesse(z.start, z.g, [gp[0] + z.off[0], gp[1] + z.off[1]], z.lim);
+        bald();
+        S.neu = true;
+      }
+      e.stopPropagation();
+      return;
+    }
+    // … and the handle under the pointer there: it lights up, the arrow shows the way it moves
+    if (P.mode === 'orbit' && !S.mess && !e.buttons) {
+      const it = aufBild(e) && !GBAU.ui.arm ? gewaehlt() : null,
+        h = it ? griffBei(it, e) : null;
+      if (!gleich(S.hover, h && h.g)) {
+        S.hover = h ? h.g : null;
+        S.neu = true;
+      }
+      const zeig = h ? pfeil(h) : '';
+      if (stage.style.cursor !== zeig) stage.style.cursor = zeig;
+      return;
+    }
     if (S.mess) {
       if (!aufBild(e) || e.buttons) return;
       const s = amSchirm(e),
@@ -1090,6 +1142,39 @@ export const GGMASSE = (() => {
     if (gleich(S.hover, h && h.g)) return;
     S.hover = h ? h.g : null;
     SITEPLAN.drawOverlay();
+  }
+  // garten-griff3: the Vogelblick – a press on a handle of the chosen thing takes the handle (gg/gg_griff.js asks before it takes the
+  // thing itself or leaves the press to the camera); the size follows the pointer over the ground as in the plan
+  function nimmt(e) {
+    if (!S.on || P.mode !== 'orbit' || S.mess || S.zug || e.button !== 0 || !aufBild(e)) return false;
+    const it = GBAU.ui.arm ? null : gewaehlt();
+    if (!it) return false;
+    const s = amSchirm(e),
+      gp = blick(s[0], s[1]),
+      h = gp ? griffBei(it, e) : null;
+    if (!h) return false;
+    const B = GBAU.built(it);
+    S.zug = {
+      id: it.id,
+      g: h.g,
+      start: { x: it.x, y: it.y, az: it.az, w: B.o.w, d: B.o.d, ver: B.foot.ver, o: Object.assign({}, it.o) },
+      lim: GBKAT.typ(it.typ).lim,
+      off: [h.p[0] - gp[0], h.p[1] - gp[1]],
+      neu: null,
+      last: { w: B.o.w, d: B.o.d },
+      t: 0,
+      timer: 0,
+      n: 0,
+      vogel: true,
+    };
+    S.hover = h.g;
+    e.stopPropagation();
+    e.preventDefault();
+    try {
+      e.target.setPointerCapture(e.pointerId);
+    } catch (er) {}
+    neu();
+    return true;
   }
   // keys without the frame (with it the frame hands them over: GG.taste)
   function taste(e) {
@@ -1145,6 +1230,10 @@ export const GGMASSE = (() => {
       KERN.tick(takt, 'gg/gg_masse'),
       KERN.on('gbau:zieht', e => {
         if (e && e.ende) raste(null);
+        // (garten-griff3: where a dragged thing is held – for the distances in the Vogelblick)
+        S.live =
+          e && !e.ende && Number.isFinite(e.x) && Number.isFinite(e.y) ? { id: e.id, x: e.x, y: e.y, az: e.az } : null;
+        if (P.mode === 'orbit') S.neu = true;
       }),
       KERN.on('gbau:auswahl', () => raste(null))
     );
@@ -1155,7 +1244,7 @@ export const GGMASSE = (() => {
     zugWeg();
     messen(false);
     S.on = false;
-    S.rast = S.zug = S.hover = null;
+    S.rast = S.zug = S.hover = S.live = null;
     for (const f of AB.splice(0))
       try {
         f();
@@ -1184,6 +1273,11 @@ export const GGMASSE = (() => {
     },
     get zieht() {
       return !!S.zug;
+    },
+    // garten-griff3: the Vogelblick's handles – a press on one takes it (true); the pointer is over one or drags one
+    nimmt,
+    get amGriff() {
+      return !!S.zug || (P.mode === 'orbit' && !!S.hover);
     },
     get linien() {
       return S.rast ? S.rast.linien : [];

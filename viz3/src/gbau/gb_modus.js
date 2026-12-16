@@ -564,6 +564,8 @@ export const GBAU = (() => {
       const B = built(it);
       if (!B) continue;
       const on = it.id === U.sel,
+        // garten-griff3: the other pieces of a line taken as a whole are drawn as chosen
+        ganz = !on && !!(window.GGGRIFF && GGGRIFF.inLinie && GGGRIFF.inLinie(it.id)),
         r = GB3D.rotOf(it),
         f = B.foot,
         cls =
@@ -571,7 +573,7 @@ export const GBAU = (() => {
           (B.facts.geschlossen ? '' : ' open') +
           (B.facts.klein ? ' klein' : '') +
           (B.facts.flaeche ? ' fl' : '') +
-          (on ? ' on' : '') +
+          (on || ganz ? ' on' : '') +
           (flag.get(it.id) ? ' lv-' + flag.get(it.id) : '');
       if (!B.facts.klein)
         h += `<polygon class="gb-roof${on ? ' on' : ''}" points="${pts(GBREGELN.corners(it, f.roof))}"/>`;
@@ -676,6 +678,8 @@ export const GBAU = (() => {
       if (U.sel !== it.id) select(it.id);
       // (garten-griff3: von – where it stands when the drag begins: a gate leaving a fence line lets the fence close there)
       U.drag = { id: it.id, dx: it.x - gp[0], dy: it.y - gp[1], moved: false, von: { x: it.x, y: it.y, az: it.az } };
+      // garten-griff3: a piece of a staked line taken as a whole („Ganze Linie“): the others go along
+      U.drag.mit = window.GGGRIFF && GGGRIFF.linieMit ? GGGRIFF.linieMit(it.id) : null;
       return 'take';
     },
     move(e, gp) {
@@ -699,7 +703,8 @@ export const GBAU = (() => {
         // garten-masse: the 3-m line, in line with what stands, a round distance to a neighbour (Alt: free)
         const x = r1(gp[0] + g.dx),
           y = r1(gp[1] + g.dy),
-          s = window.GGMASSE && GGMASSE.raste ? GGMASSE.raste(it, x, y, { frei: e.altKey }) : null;
+          // (garten-griff3: a whole line moves in steps of 10 cm – one piece snapping would pull the others along)
+          s = window.GGMASSE && GGMASSE.raste ? GGMASSE.raste(it, x, y, { frei: e.altKey || !!g.mit }) : null;
         it.x = s ? s.x : x;
         it.y = s ? s.y : y;
         // garten-anbau (V20x): a lean-to takes hold of the wall it is dragged to (Alt: it stands free)
@@ -714,13 +719,22 @@ export const GBAU = (() => {
           }
         }
         // garten-griff3: a gate dragged onto a fence aligns with it (Alt: free) – let go there, it takes its place in the line (up)
-        g.tor = window.GGGRIFF && GGGRIFF.torOrt ? GGGRIFF.torOrt(it, x, y, g.von) : null;
+        g.tor = !g.mit && window.GGGRIFF && GGGRIFF.torOrt ? GGGRIFF.torOrt(it, x, y, g.von) : null;
         if (g.tor && g.tor.zaun && !e.altKey) {
           it.x = g.tor.x;
           it.y = g.tor.y;
           it.az = g.tor.az;
         } else if (g.tor) g.tor = g.tor.luecke ? { luecke: g.tor.luecke } : null;
       }
+      // garten-griff3: the whole line – the others by what this piece moved (to a tenth of a millimetre)
+      if (g.mit && !g.rot)
+        for (const q of g.mit) {
+          const o = item(q.id);
+          if (!o) continue;
+          o.x = Math.round((q.x + it.x - g.von.x) * 1e4) / 1e4;
+          o.y = Math.round((q.y + it.y - g.von.y) * 1e4) / 1e4;
+          GB3D.move(o.id, o.x, o.y, o.az);
+        }
       GB3D.move(it.id, it.x, it.y, it.az);
       renderSel(true);
       redraw();
