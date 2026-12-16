@@ -1,0 +1,20 @@
+# K5 = V21h + Dach des Bungalows: die Tests, die den Bungalow ansehen oder nennen – ohne menu, walk, realviews, perfbase
+# (Lauf 49704578675: walk, realviews, perfbase brechen nach 0–1 s vor der ersten Prüfung ab, menu zählt die Knöpfe der Startseite –
+# alle vier unabhängig vom Dach, gemeldet in docs/PARALLEL.md)
+garten
+garten_anbau
+garten_ansicht
+garten_bestand2
+garten_klar
+garten_rahmen
+garten_umbau
+garten_umbau_dach
+garten_heute
+gartenbau
+einrichtung
+garage
+v16d
+strategie
+v12a
+grenzland_welt
+# round 04:04 on f8ed3d450
