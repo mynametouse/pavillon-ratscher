@@ -192,6 +192,8 @@ gbau/gb_umbau_rein.js       # garten-umbau a building of today rebuilt in a draf
 gbau/gb_umbau.js            # garten-umbau … applied to its model: façade and roof covering found on the meshes, new paint, new roofing (GBUMBAU)
 gbau/gb_bestand.js          # garten-bestand the buildings of today changed in a draft: moved, turned, taken away – applied to the world (GBBEST)
 gbau/gb_modus.js            # feat/gartenbau the mode: bar, catalogue, properties, plan view hooks, the saved plan pav-gbau-v1 (GBAU)
+# feat/garten-buendel-plan: the planned things in few draw calls (after the 3D garden whose meshes it draws together)
+gbau/gb_buendel.js          # garten-buendel-plan the planned things' meshes merged per material in site space and drawn in their stead; far furniture of closed houses hidden (GBBUENDEL)
 # feat/garten-echt: real looks on the laptop's graphics tiers (after the mode; called by gbau/gb_3d.js through window.GBECHT)
 gbau/gb_echt_rein.js        # garten-echt the shade under and round a thing on the ground: cover on a grid, softened, as triangles – pure (GBECHTREIN)
 gbau/gb_echt.js             # garten-echt … drawn: one small mesh per planned thing with the program of the figures' soft shadows (GBECHT)
