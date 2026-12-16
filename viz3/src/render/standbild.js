@@ -31,6 +31,8 @@ const S = {
   warten: 300, // ms after the still frame before the first extra sample (a pause between two drags draws nothing more)
   amin: 1 / 8, // the least weight of a new sample in the running average (model and plan views, while something animates)
   ms: 0, // one sample's time (running mean)
+  limit: 200, // ms: a card that needs longer for one still frame gets no further samples (the frame loop would stand for seconds –
+  // software graphics behind a test's renderer name, a weak device)
   proben: 0, // samples drawn since loading
   ansichten: 0, // still views that reached their count
   fehler: '',
@@ -141,7 +143,8 @@ function probe(a) {
 // how many samples this still view gets: the tier's count, at most about 1.2 s of the card's work for one still frame
 function anzahl() {
   const max = MAXN[RENDER.tier] || 8,
-    one = Math.max(MOTION.stillMs || 30, S.ms || 0, 20);
+    one = Math.max(S.ms || MOTION.stillMs || 30, 20);
+  if (one > S.limit) return 1;
   return Math.max(4, Math.min(max, Math.round(1200 / one)));
 }
 
@@ -156,8 +159,8 @@ export const STANDBILD = {
       if (!nurAnim || mode() === 'walk' || S.k === 0) {
         S.k = 0;
         S.t0 = now;
-        S.n = anzahl();
         probe(1);
+        S.n = anzahl(); // after sample 0: its time decides how many follow
       } else probe(Math.max(1 / (S.k + 1), S.amin)); // a new sample counts at least amin: the ripples are a short exposure
       return true;
     } catch (e) {
@@ -171,6 +174,10 @@ export const STANDBILD = {
   weiter(now) {
     if (S.k === 0 || S.k >= S.n || !bereit()) return false;
     if (now - S.t0 < S.warten) return false;
+    if (S.ms > S.limit) {
+      S.n = S.k; // too slow for more (measured on the samples of this view)
+      return false;
+    }
     try {
       probe(1 / (S.k + 1));
       if (S.k >= S.n) S.ansichten++;
