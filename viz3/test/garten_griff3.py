@@ -7,6 +7,9 @@
 #          beside it, the arrow says grab / grabbing, snapping holds a thing for eight pixels – not for 30 cm however near the camera is
 #   tor    a gate set or dragged onto a fence takes its place in the line: the fence is shortened or split, one step of „Rückgängig“ –
 #          in the Vogelblick and in the plan; Alt leaves it free
+#   griffe the Vogelblick has the handles that change a thing's size (they were the plan's alone)
+#   linie  a staked line moved as a whole: „Ganze Linie“ in the properties, then a drag moves all pieces, Entf removes all – one step each;
+#          in the Vogelblick and in the plan
 #   plan   the plan: what is staked out is staked there too (it was set as one piece of the usual length); the arrow over a thing
 #   fuss   on foot: Rücktaste takes a hedge's corner back
 # Pictures in out/garten_griff3/ (the canvas with what is drawn over it).
@@ -137,6 +140,16 @@ with lib.browser() as b:
         pg.mouse.up()
         steps(3)
         return out
+
+    def druck(sel):
+        # a real click on a button; where a runner without a graphics card holds the compositor back, through the DOM (garten_umbau)
+        try:
+            pg.click(sel, timeout=20000)
+        except Exception as ex:
+            print('note pressed through the DOM', sel, repr(ex)[:90], flush=True)
+            E(f"document.querySelector({json.dumps(sel)}).click()")
+        steps(3)
+        raf()
 
     def teil(name, fn):
         if only and name not in only:
@@ -614,6 +627,127 @@ with lib.browser() as b:
         E("TP.leer()")
         steps(3)
 
+    # ------------------------------------------------------------------ the handles in the Vogelblick
+    def griffe():
+        E("TP.leer()")
+        ansicht('vogel', CX, CY)
+        ra = E(f"GBAU.add('rasen', {CX}, {CY}, {{ az: 90, o: {{ w: 4, d: 3 }} }})")
+        steps(6)
+        E(f"GG.waehle('bau', {ra})")
+        steps(4)
+        raf()
+        kamera()
+        # the handle in the middle of the east side (the lawn's own x axis runs east)
+        h0 = px(CX + 2, CY, 0.06)
+        pg.mouse.move(h0[0] - 30, h0[1] - 30)
+        steps(2)
+        pg.mouse.move(h0[0], h0[1])
+        stand(0.12)
+        c = J("[document.getElementById('stage').style.cursor, document.querySelector('#stage canvas').style.cursor, GGMASSE.amGriff, document.querySelectorAll('#ggmasse .gg-masse-g').length, document.querySelectorAll('#ggmasse .gg-masse-an').length]")
+        ck('Vogelblick: the chosen lawn has its handles (they were the plan\'s alone); over one it lights up and the arrow shows the way it moves',
+           c[0].endswith('-resize') and c[1] == '' and c[2] and c[3] >= 4 and c[4] == 1, json.dumps(c))
+        bild('f1_griffe')
+        g0, g1 = J(f"TP.boden({h0[0]}, {h0[1]}, 0)"), J(f"TP.boden({h0[0] + 70}, {h0[1] + 25}, 0)")
+        E("GBAU.ui.undo.length = 0")
+        cam0, u0 = kam(), E("GBAU.ui.undo.length")
+        mitte = zieh(h0, [h0[0] + 70, h0[1] + 25], 8, messen=lambda k: J("[GGMASSE.zieht, !!document.querySelector('#ggmasse .gg-masse-n'), !!GGGRIFF.S.zug]") if k == 6 else None)
+        r = J(f"TP.it({ra})")
+        soll = 4 + (g1[0] - g0[0])
+        ck('dragging it changes the width by what the pointer moved eastwards over the ground; the west side and the depth stay, the camera does not turn, the thing itself is not dragged; one step',
+           abs(r['w'] - soll) < 0.16 and r['w'] > 5 and abs((r['x'] - r['w'] / 2) - (CX - 2)) < 1e-3 and r['d'] == 3 and r['y'] == CY and kam() == cam0 and mitte[5] == [True, True, False]
+           and E("GBAU.ui.undo.length") == u0 + 1, json.dumps([r, soll, mitte[5], u0, E("GBAU.ui.undo.length")]))
+        bild('f2_groesser')
+        pg.keyboard.press('Control+z')
+        steps(3)
+        r2 = J(f"TP.it({ra})")
+        ck('„Rückgängig“ brings the old size back', r2['w'] == 4 and r2['x'] == CX, json.dumps(r2))
+        # the lawn itself is still dragged by a press inside it, away from the handles
+        kamera()
+        E(f"GG.waehle('bau', {ra})")
+        steps(3)
+        p0 = px(CX - 0.5, CY + 0.4, 0.06)
+        zieh(p0, [p0[0] - 50, p0[1] + 20], 6)
+        r3 = J(f"TP.it({ra})")
+        ck('a press inside it, away from the handles, still moves the whole lawn (its size stays)', r3['w'] == 4 and r3['d'] == 3 and dist([r3['x'], r3['y']], [CX, CY]) > 0.5, json.dumps(r3))
+        E("TP.leer()")
+        steps(3)
+
+    # ------------------------------------------------------------------ a staked line moved as a whole
+    def linie():
+        E("TP.leer()")
+        ansicht('vogel', CX, CY)
+        E("""window.TP.stecke = (typ, pts) => { const T = GBKAT.typ(typ), ids = []; let a = pts[0];
+          for (let i = 1; i < pts.length; i++) { const st = GGGRIFFREIN.linie(a, pts[i], T.lim.w);
+            for (const q of st) ids.push(GBAU.add(typ, q.x, q.y, { az: q.az, o: { w: q.w }, genau: true })); a = GGGRIFFREIN.linienEnde(a, st); }
+          return ids; }; 0""")
+        ids = J(f"TP.stecke('zaun', [[{CX - 4}, {CY - 3}], [{CX + 1}, {CY - 3}], [{CX + 1}, {CY + 1}], [{CX - 2}, {CY + 1}]])")
+        einzeln = E(f"GBAU.add('zaun', {CX - 5}, {CY + 4}, {{ az: 90, o: {{ w: 3 }} }})")
+        E("GG.waehle(null)")
+        steps(6)
+        kamera()
+        vor = {i: J(f"TP.it({i})") for i in ids}
+        m = vor[ids[1]]
+        klick(m['x'], m['y'], 0.5)
+        s = stand()
+        sec = J("(() => { const e = document.querySelector('#ggeig section[data-teil=\"griff3-linie\"]'); return e ? e.textContent : null; })()")
+        ck('a piece of a staked fence chosen: its properties offer „Ganze Linie“ with the line\'s pieces and length (the fence standing apart is not counted)',
+           s['sel'] == {'art': 'bau', 'id': ids[1]} and sec and 'Ganze Linie' in sec and '3 Stücke' in sec and '12,0 m' in sec, json.dumps([s['sel'], sec], ensure_ascii=False))
+        druck('#ggeig [data-griff3-linie]')
+        s = stand()
+        ck('„Ganze Linie“: the chip is on, all three pieces are outlined, the hint says that dragging moves all and Entf removes all',
+           J("GGGRIFF.linieVon(%d).length" % ids[1]) == 3 and E("GGGRIFF.inLinie(%d) && GGGRIFF.inLinie(%d) && !GGGRIFF.inLinie(%d)" % (ids[0], ids[2], einzeln))
+           and E("!!document.querySelector('#ggeig [data-griff3-linie][aria-pressed=\"true\"]')") and 'Ganze Linie' in s['hin'] and 'alle' in s['hin'] and s['marken']['umriss'] > 150,
+           json.dumps([s['hin'], s['marken']], ensure_ascii=False))
+        bild('g1_ganze_linie')
+        # drag the middle piece: all three go along, by the same way, in steps of 10 cm
+        kamera()
+        p0 = px(m['x'], m['y'], 0.5)
+        zieh(p0, [p0[0] + 90, p0[1] + 40], 8)
+        nach = {i: J(f"TP.it({i})") for i in ids}
+        d = [[round(nach[i]['x'] - vor[i]['x'], 4), round(nach[i]['y'] - vor[i]['y'], 4)] for i in ids]
+        L = [nach[i] for i in ids]
+        ck('dragging one piece moves the whole line: every piece by the same way (steps of 10 cm, more than a metre), the corners still meet, the fence standing apart stays',
+           all(q == d[0] for q in d) and math.hypot(*d[0]) > 1 and all(abs(v * 10 - round(v * 10)) < 1e-6 for v in d[0]) and max(luecken(L)) < 1.0
+           and J(f"TP.it({einzeln})")['x'] == CX - 5, json.dumps([d, luecken(L)]))
+        bild('g2_linie_gezogen')
+        pg.keyboard.press('Control+z')
+        steps(3)
+        zur = {i: J(f"TP.it({i})") for i in ids}
+        ck('one „Rückgängig“ puts the whole line back (the move was one step)', all(zur[i]['x'] == vor[i]['x'] and zur[i]['y'] == vor[i]['y'] for i in ids), json.dumps(zur))
+        # Entf removes the whole line in one step
+        E(f"GG.waehle('bau', {ids[1]})")
+        steps(3)
+        raf()
+        if not E("GGGRIFF.inLinie(%d)" % ids[0]):
+            druck('#ggeig [data-griff3-linie]')
+        pg.keyboard.press('Delete')
+        steps(3)
+        n1 = len(items('zaun'))
+        pg.keyboard.press('Control+z')
+        steps(3)
+        ck('Entf with the whole line taken removes all its pieces (the fence apart stays); one „Rückgängig“ brings them back', n1 == 1 and len(items('zaun')) == 4, json.dumps([n1, len(items('zaun'))]))
+        # the plan: the same
+        ansicht('plan', CX, CY)
+        klick(m['x'], m['y'], 0)
+        steps(2)
+        raf()
+        if not E("GGGRIFF.inLinie(%d)" % ids[0]):
+            druck('#ggeig [data-griff3-linie]')
+        E("GBAU.ui.undo.length = 0")
+        u0 = E("GBAU.ui.undo.length")
+        p0 = px(m['x'], m['y'], 0)
+        zieh(p0, [p0[0] + 60, p0[1] - 30], 8)
+        nach = {i: J(f"TP.it({i})") for i in ids}
+        d = [[round(nach[i]['x'] - vor[i]['x'], 4), round(nach[i]['y'] - vor[i]['y'], 4)] for i in ids]
+        ck('the plan: with „Ganze Linie“ dragging one piece moves all by the same way; the corners still meet; one step',
+           E("GGGRIFF.inLinie(%d)" % ids[2]) and all(q == d[0] for q in d) and math.hypot(*d[0]) > 1 and max(luecken([nach[i] for i in ids])) < 1.0 and E("GBAU.ui.undo.length") == u0 + 1,
+           json.dumps([d, u0, E("GBAU.ui.undo.length")]))
+        bild('g3_plan_linie')
+        pg.keyboard.press('Control+z')
+        steps(3)
+        E("TP.leer()")
+        steps(3)
+
     # ------------------------------------------------------------------ the plan
     def plan():
         E("TP.leer()")
@@ -709,6 +843,8 @@ with lib.browser() as b:
     teil('zaun', zaun)
     teil('neu', neu)
     teil('tor', tor)
+    teil('griffe', griffe)
+    teil('linie', linie)
     teil('plan', plan)
     teil('fuss', fuss)
     f = J("[GGGRIFF.S.fehler, GGGEIST.S.fehler]")
