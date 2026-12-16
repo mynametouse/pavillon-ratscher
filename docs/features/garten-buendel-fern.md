@@ -9,8 +9,13 @@ Rechenzeit, bevor der Grafikchip etwas tut.
 - 16.12. 07:32 – erster Stand gepusht (Lauf 49735726373): Kleines nach Bildgröße, Türen und Säge zusammengefasst. Bei GitHub (mit den
   echten Modellen und Texturen der Vorschau) brachte das im Vogelblick 74 m nur rund 105 Aufrufe – lokal fehlten Bäume und Modelle, die
   kleinen Ersatzteile hatten den Gewinn aufgebläht. Seitdem lokal mit den Dateien der Vorschau gemessen (wie bei GitHub).
-- 16.12. 08:10 – zweiter Stand: dazu das Innere geschlossener Häuser von heute aus der Ferne (unten 3); im Vogelblick 74 m 173 Aufrufe
-  weniger, im Plan 244.
+- 16.12. 08:10 – zweiter Stand: dazu das Innere geschlossener Häuser von heute aus der Ferne (unten 3). **Grün bei GitHub: Lauf
+  49740935670** (acc2713ae, 08:26) – `garten_buendel_fern` 21/21 auf „mittel“ und „schnell“, alle Nachbarn grün (smoke, gartenbau,
+  garten_flott, garten_tempo, garten_echt:mittel, garten_bestand, garten_bestand2, garten_heute, werkstatt_heute, leistung, fotoref,
+  garten_innen_ein, garten_stile). Vogelblick 74 m: 927 → 747 Aufrufe (Gewinn 175), Plan 92 m: 1169 → 921 (Gewinn 244).
+- 16.12. 08:35 – Test robuster: beide Starts zeigen dieselbe Idee (der Ideengeber legt beim Laden manchmal anders); vorher/nachher über
+  zwei Starts nur noch für den Garten von heute geprüft – in den Ansichten der Idee wachsen die Pflanzen des Planers je Start anders
+  (Zufallsform), dort zählt FERN an/aus im selben Bild.
 
 ## Was neu ist
 
@@ -35,7 +40,7 @@ Rechenzeit, bevor der Grafikchip etwas tut.
    40 m statt der 20 m des Auftrags: im Vogelblick aus 30 m sieht man durch Fenster und Tür noch hinein.
 4. Schalter `?nobuendelfern` schaltet alles ab (Notbremse, Vergleich); `?nocull` schaltet wie bisher `CULL` und damit auch FERN ab.
 
-## Gemessen (lokal mit den Dateien der Vorschau, Stufe „mittel“, 1280 × 760, Testbrowser ohne Grafikkarte)
+## Gemessen (bei GitHub, Lauf 49740935670, Stufe „mittel“, 1280 × 760, Testbrowser ohne Grafikkarte)
 
 `viz3/test/garten_buendel_fern.py`: zwei Starts – `?nobuendelfern` (vorher) und ohne (nachher), Ansichten wie `viz3/test/aufrufe.py`,
 beide um 13 Uhr Spielzeit. „Gewinn“ ohne die Leute, Tiere und Autos, die zwischen den beiden Starts weitergehen: FERN an/aus im selben
@@ -43,13 +48,15 @@ Bild + die Türen und die Säge vorher/nachher.
 
 | Ansicht | Aufrufe Bild vorher → nachher | Gewinn (zusammengefasst + FERN) | Schattenpass | Programme | Geometrien |
 |---|---|---|---|---|---|
-| Garten von heute, Vogelblick 74 m | 921 → 754 | **173** (68 + 105) | 258 → 224 | 177 = 177 | 1063 → 974 |
-| Garten von heute, Vogelblick 30 m | 771 → 672 | 106 (49 + 57) | 258 → 232 | 177 = 177 | 1064 → 992 |
-| Idee (32 Dinge, 4 Pflanzen), Vogelblick 74 m | 1095 → 927 | **173** | 301 → 267 | 179 = 179 | 1234 → 1162 |
-| Idee, Vogelblick 30 m | 936 → 838 | 106 | 301 → 275 | 179 = 179 | 1234 → 1163 |
-| Idee im Plan (92 m) | 1166 → 925 | **244** (70 + 174) | 658 → 534 | 181 = 181 | 1307 → 1190 |
-| zu Fuß im Garten | 851 → 811 (Türen 83 → 36) | | | | |
-| zu Fuß an der Werkstatt | 401 → 393 (Säge 38 → 22) | | | | |
+| Garten von heute, Vogelblick 74 m | 927 → 747 | **175** (68 + 107) | 260 → 222 | 176 = 176 | 1061 → 968 |
+| Garten von heute, Vogelblick 30 m | 778 → 666 | 106 (49 + 57) | 260 → 230 | 176 = 176 | 1064 → 987 |
+| Idee (32 Dinge, 4 Pflanzen), Vogelblick 74 m | 1102 → 912 | **175** | 303 → 265 | 178 = 178 | 1234 → 1157 |
+| Idee, Vogelblick 30 m | 944 → 833 | 106 | 303 → 273 | 178 = 178 | 1235 → 1159 |
+| Idee im Plan (92 m) | 1169 → 921 | **244** (70 + 174) | 659 → 532 | 180 = 180 | 1308 → 1186 |
+| zu Fuß im Garten | 857 → 805 (Türen 83 → 36, sonst gleich) | | | | |
+| zu Fuß an der Werkstatt | 408 → 387 (Säge 38 → 22, sonst gleich) | | | | |
+
+Auf „schnell“ (derselbe Lauf): Vogelblick 74 m 913 → 738 (Gewinn 173), Plan 92 m 1155 → 911 (244), zu Fuß im Garten 820 → 775.
 
 - Zusammengefasst beim Laden: 116 Netze → 31 (19 Türen, Säge −12), 7–13 ms im Testbrowser. Ein Ziehen fasst nichts neu zusammen
   (nur beim Laden); FERN entscheidet beim Ziehen höchstens alle 0,4 s neu (die Kamera steht).
@@ -57,9 +64,11 @@ Bild + die Türen und die Säge vorher/nachher.
   hat, die Auswahl wechselt oder alle 0,4 s.
 - Im Vogelblick 74 m liegen rund 500 Einträge auf der Ebene von `CULL` (viele davon sind ohnehin unsichtbar: andere Bauphasen,
   Innenräume), 63 davon wegen Regel 3.
-- Gleiches Bild: mittlere Abweichung der JPGs vorher/nachher 0,07–0,17 (von 255). Wo sie sich unterscheiden: Leute und Ziegen auf
-  Ronalds Weide und am Hof, die Spuren der Tiere auf dem Rasen (je Start anders verstreut), leicht bewegte Schatten der Baumkronen;
-  sonst einzelne Pixel an Zaunpfosten und kleinen Teilen (Bilder `*_diff.jpg`; FERN allein im selben Bild: `*_diff_fern.jpg`).
+- Gleiches Bild: mittlere Abweichung der JPGs vorher/nachher (zwei Starts) 0,08–0,14 (von 255). Wo sie sich unterscheiden: Leute und
+  Ziegen auf Ronalds Weide und am Hof, die Spuren der Tiere auf dem Rasen (je Start anders verstreut), leicht bewegte Schatten der
+  Baumkronen. FERN allein (an/aus im selben Bild): 0,007–0,045, höchstens 8 Pixel mit mehr als 40 Stufen Abweichung – einzelne Pixel am
+  Feldzaun an der Straße und an kleinen Teilen beim Bungalow (`*_diff_fern.jpg`; angesehen: `heute_vogel_74_*`, `heute_vogel_30_*`,
+  `idee_plan_92_*`, Ausschnitt Feldzaun/Bungalow 3-fach vergrößert).
 
 ## Technik
 

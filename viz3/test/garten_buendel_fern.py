@@ -95,7 +95,7 @@ def boot(b, errs, query):
     return pg
 
 
-def measure(pg, tag, imgs, off=False):
+def measure(pg, tag, imgs, off=False, idee_a=None):
     """the views and walking in one boot: counts per view, pictures saved as <view>_<tag>.jpg and kept in imgs; off: also the counts with
     FERN switched off at run time (the same frame, the same people and cars – what FERN alone saves)"""
     E = pg.evaluate
@@ -109,10 +109,17 @@ def measure(pg, tag, imgs, off=False):
     steps(8)
     for v, js, n in VIEWS:
         if v == 'idee':
-            th = J("GBIDEEN.THEMEN.filter(t => t.stuecke.every(e => typeof GBIDEEN.STUECK[e[0]] === 'function')).map(t => t.id)")
-            idee = json.loads(E(f"GGIDEEN.neu({{ thema: '{th[0]}', seed: 11, dichte: 0.6 }}).then(i => JSON.stringify(i))"))
-            J("GGIDEEN.zeige(GGIDEEN.idee)"); steps(12); time.sleep(0.8); steps(6)
-            res['idee'] = [th[0], len(idee['items']), len(idee['pflanzen'])]
+            if idee_a is None:
+                th = J("GBIDEEN.THEMEN.filter(t => t.stuecke.every(e => typeof GBIDEEN.STUECK[e[0]] === 'function')).map(t => t.id)")
+                idee = json.loads(E(f"GGIDEEN.neu({{ thema: '{th[0]}', seed: 11, dichte: 0.6 }}).then(i => JSON.stringify(i))"))
+                J("GGIDEEN.zeige(GGIDEEN.idee)")
+            else:
+                # the same idea as in the first boot (the generator may place differently while data still loads)
+                idee = idee_a
+                J(f"GGIDEEN.zeige({json.dumps(idee_a)})")
+            steps(12); time.sleep(0.8); steps(6)
+            res['idee'] = idee
+            print('IDEE', tag, len(idee['items']), 'Dinge', len(idee['pflanzen']), 'Pflanzen', J("GBAU.state.items.length"), flush=True)
             continue
         E(js); steps(n); time.sleep(0.3)
         if v == 'idee_plan_92':
@@ -172,7 +179,7 @@ with lib.browser() as b:
         ck('FERN is on (render/fern.js), the doors and the saw merged at load (render/fern_buendel.js)', E("FERN.on && FERN.PX === 1.5") and FB['on'] and FB['tueren'] >= 8 and FB['saege'] >= 10
            and FB['nachher'] < FB['vorher'], json.dumps(FB))
         ck('merging at load is quick (under 150 ms here)', FB['ms'] < 150, json.dumps(FB['ms']))
-        B = measure(pg, 'fern', imgsB, off=True)
+        B = measure(pg, 'fern', imgsB, off=True, idee_a=A['idee'])
         RES = {}
         for v, _, _ in VIEWS:
             if v == 'idee':
@@ -198,10 +205,13 @@ with lib.browser() as b:
         ck('Vogelblick 74 m with the idea (32 planned things, never culled): at least 130 calls fewer', g['idee_vogel_74'] >= 130, json.dumps([RES['idee_vogel_74']['calls'], g['idee_vogel_74']]))
         ck('Vogelblick 30 m: fewer calls', all(g[k] > 0 for k in ('heute_vogel_30', 'idee_vogel_30')), json.dumps([RES['heute_vogel_30']['calls'], RES['idee_vogel_30']['calls']]))
         ck('the shadow pass: never more calls', all(v['shCalls'][1] <= v['shCalls'][0] for v in RES.values()), json.dumps({k: v['shCalls'] for k, v in RES.items()}))
-        ck('the planned things draw exactly as before (gbau: never culled, never merged here)', all(v['by'][0].get('gbau', 0) == v['by'][1].get('gbau', 0) for v in RES.values()),
-           json.dumps({k: [v['by'][0].get('gbau', 0), v['by'][1].get('gbau', 0)] for k, v in RES.items()}))
-        ck('the same picture before (?nobuendelfern) and after: mean absolute difference of the JPGs under 0.6 in every view (where: <view>_diff.jpg; people, animals and their tracks move on between the boots)',
-           all(v['diff']['mean'] < 0.6 for v in RES.values()), json.dumps({k: [v['diff']['mean'], v['diff']['big'], v['diff']['cells'][:3]] for k, v in RES.items()}))
+        gb = {k: [B[k]['off']['by']['M'].get('gbau', 0), B[k]['by']['M'].get('gbau', 0), A[k]['by']['M'].get('gbau', 0)] for k in RES}
+        ck('the planned things draw exactly as before (gbau: never culled – the same calls with FERN off and on in the same frame – and never merged here)',
+           all(x[0] == x[1] for x in gb.values()), json.dumps(gb))
+        # before/after across the two boots: the garden of today (doors, saw and the culling together); in the idea's views the
+        # planner's plants grow another random shape in each boot – there only FERN in the same frame below counts
+        ck('the same picture before (?nobuendelfern) and after, the garden of today: mean absolute difference of the JPGs under 0.6 (where: <view>_diff.jpg; people, animals and their tracks move on between the boots)',
+           all(RES[k]['diff']['mean'] < 0.6 for k in ('heute_vogel_74', 'heute_vogel_30')), json.dumps({k: [v['diff']['mean'], v['diff']['big'], v['diff']['cells'][:3]] for k, v in RES.items()}))
         ck('the same picture with FERN on and off in the same frame: mean absolute difference under 0.3 in every view (where: <view>_diff_fern.jpg)',
            all(v['diffF']['mean'] < 0.3 for v in RES.values()), json.dumps({k: [v['diffF']['mean'], v['diffF']['big'], v['diffF']['cells'][:3]] for k, v in RES.items()}))
         ck('no new shader program, no geometry kept twice (programs and geometries on the graphics chip never more than before)',
