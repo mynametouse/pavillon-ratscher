@@ -812,7 +812,6 @@ export const GGBEST = (() => {
         )
       );
     if (a === 'doch') return void stehtNicht(k, false);
-    if (a === 'liste') return void (GGr && GGr.bibliothek.zeige && GGr.bibliothek.zeige('richtig'));
     if (istBaum(k) && /^[hr][+-]$/.test(a)) return void groesse(+k.slice(2), a[0], a[1] === '+' ? 1 : -1);
     if (istBaum(k) && a === 'entf') return void entferneBaum(+k.slice(2));
     if (istBaum(k) && a === 'zur') return void grundZurueck(k);
@@ -849,9 +848,26 @@ export const GGBEST = (() => {
       zeile = (name, was, wert, lo, hi, tief, hoch) =>
         `<div class="gb-row gg-best-gr"><label>${name}</label><div class="gb-chips"><button type="button" data-gbest="${was}-" title="${esc(tief)}" aria-label="${esc(tief)}"${lo ? ' disabled' : ''}>−</button><span class="gb-az"><b data-gbest-wert="${was}">${wert}</b></span><button type="button" data-gbest="${was}+" title="${esc(hoch)}" aria-label="${esc(hoch)}"${hi ? ' disabled' : ''}>+</button></div></div>`,
       anders = b.gross ? ` Im Luftbild: ${de(b.h0, 0)} m hoch, Krone ${de(b.r0 * 2, 0)} m.` : '';
+    const groesseHtml = () => {
+      if (!B || b.weg) return '';
+      let q = '';
+      q += zeile('Höhe', 'h', de(b.h, b.h % 1 ? 1 : 0) + ' m', b.h <= B.h[0], b.h >= B.h[1], 'Niedriger', 'Höher');
+      q += zeile(
+        'Krone',
+        'r',
+        de(b.r * 2, 1).replace(/,0$/, '') + ' m',
+        b.r <= B.r[0] + 0.005,
+        b.r >= B.r[1] - 0.005,
+        'Krone schmaler – so weit es zu dieser Höhe passt',
+        'Krone breiter – so weit es zu dieser Höhe passt'
+      );
+      return q;
+    };
     let h =
       `<header class="gg-eh"><div><b>${esc(b.name)}</b><small>${b.weg ? 'im Entwurf gefällt' : b.neu ? 'von dir ergänzt' : 'steht heute im Garten'}</small></div><button type="button" class="gg-sq sm" data-eig="zu" title="Auswahl aufheben (Esc)" aria-label="Auswahl aufheben">${ic('x', 13)}</button></header>` +
-      `<h4>Richtigstellen</h4><p class="gg-note">${ic('baum', 14)}<span>${
+      `<h4>Richtigstellen</h4>` +
+      groesseHtml() +
+      `<p class="gg-note">${ic('baum', 14)}<span>${
         b.neu
           ? 'Diesen Baum hast du ergänzt. Ziehen oder die Pfeiltasten verschieben ihn.'
           : b.richtig
@@ -871,18 +887,6 @@ export const GGBEST = (() => {
     else if (b.richtig || b.gross)
       h += kn('data-gbest="zur"', 'undo', 'Zurück zum Grundstand', 'Platz und Größe wie im Luftbild');
     h += '</div>';
-    if (B && !b.weg) {
-      h += zeile('Höhe', 'h', de(b.h, b.h % 1 ? 1 : 0) + ' m', b.h <= B.h[0], b.h >= B.h[1], 'Niedriger', 'Höher');
-      h += zeile(
-        'Krone',
-        'r',
-        de(b.r * 2, 1).replace(/,0$/, '') + ' m',
-        b.r <= B.r[0] + 0.005,
-        b.r >= B.r[1] - 0.005,
-        'Krone schmaler – so weit es zu dieser Höhe passt',
-        'Krone breiter – so weit es zu dieser Höhe passt'
-      );
-    }
     if (!b.neu && !b.weg) h += fehltFrage('den Baum');
     // what was put right is this device's until the plan is published
     if (stand() !== draussen)
@@ -1132,14 +1136,9 @@ export const GGBEST = (() => {
       html: fehltHtml,
       klick: (t, s) => aktion(s && s.id, t),
     });
-    GG.bibliothek.regal({
-      id: 'richtig',
-      name: 'Richtigstellen',
-      order: 91,
-      kopf: () =>
-        '<p class="gg-leise">Stimmt das Modell nicht mit dem echten Garten? Was heute steht, wählst du im Bild oder im Regal „Bestand“ und stellst es rechts richtig: den Platz, bei einem Baum Höhe und Krone – oder „Steht nicht (mehr)“. Fehlt ein Baum, setzt du ihn von hier. Das gilt überall: in jedem Entwurf, bei „Vorher“ und im Spiel.</p>',
-      eintraege: regal,
-    });
+    // (the kinds of tree to set and the list of what was put right have no shelf of their own – the row of shelf buttons is full
+    // (gg/gg_bibliothek.js, garten-klar). They are two groups of the shelf „Bestand“ once its entries ask GGBEST.regal() – a hook
+    // for the lead, docs/features/garten-bestand2.md. Until then a kind is armed through GG.arm('heutebaum', art).)
     GG.eigenschaften.teil({
       id: 'heute',
       order: 10,
@@ -1147,10 +1146,11 @@ export const GGBEST = (() => {
       html: dingHtml,
       klick: (t, s) => aktion(s && 'h:' + s.id, t),
     });
-    // („Richtigstellen“ of a building or small thing: right under its „Im Entwurf verändern“, before „Umbauen“)
+    // („Richtigstellen“ of a building or small thing: the last section – under „Im Entwurf verändern“ and „Umbauen“, which keep
+    // their place in the panel)
     GG.eigenschaften.teil({
       id: 'heute-richtig',
-      order: 11.2,
+      order: 13,
       fuer: s => s.art === 'heute' || s.art === 'bestand',
       html: heuteHtml,
       klick: (t, s) => aktion(keyVon(s), t),
@@ -1261,6 +1261,7 @@ export const GGBEST = (() => {
     liste,
     zeige,
     setzeBaum,
+    regal, // the entries for the shelf „Bestand“: the groups „Hier steht ein Baum“ and „Richtiggestellt“
   };
 })();
 window.GGBEST = GGBEST;

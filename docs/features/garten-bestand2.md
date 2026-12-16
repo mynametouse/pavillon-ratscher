@@ -7,8 +7,12 @@ eines Baums, ein Baum, der im Modell fehlt, und die Größe der alten Garage und
 
 ## Stand
 
-Nacht 15./16.12.2026, Zweig `feat/garten-bestand2`. Erster Teil (Punkte 1–3 des Auftrags) ist gebaut und geprüft wie unter „Tests“
-beschrieben; Punkt 4 (Größe von Gebäuden) ist untersucht, nicht gebaut – siehe „Noch offen“.
+16.12.2026, 02:20: gebaut und auf Actions geprüft (zwei Runden, die zweite 36/38): „Steht nicht (mehr)“, Höhe und Krone, das Ergänzen
+eines Baums (Technik und Setzen im Plan und im Vogelblick). Nach dem Zusammenführen mit `kern/garten-b` (garten-klar) hat
+„Richtigstellen“ **kein eigenes Regal** mehr: die Reihe der Regal-Knöpfe ist voll – ein elfter Knopf bräche eine vierte Reihe um und
+schöbe die erste Karte unter klars Grenze (218 + 28 > 245 px). Die Arten zum Setzen und die Liste sind zwei Gruppen für das Regal
+„Bestand“ (`GGBEST.regal()`), eingehängt vom Lead (Diff 1 unten). Bis dahin setzt man einen Baum nur über `GG.arm('heutebaum', art)`.
+Punkt 4 (Größe von Gebäuden) ist untersucht, nicht gebaut.
 
 ## Was neu ist
 
@@ -21,22 +25,23 @@ beschrieben; Punkt 4 (Größe von Gebäuden) ist untersucht, nicht gebaut – si
   zeigt ein gelber gestrichelter Umriss, wo das Modell es hatte – nur solange es gewählt ist. **Rückgängig** (Strg+Z) nimmt jeden
   Schritt zurück. Die Werkstatt lässt sich nicht herausnehmen (ihre Maschinen gehören zum Spiel), ergänzte Bäume haben stattdessen
   „Wieder entfernen“.
-- **Höhe und Krone eines Baums von heute** – in seinen Eigenschaften zwei Zeilen **Höhe − 19 m +** und **Krone − 13 m +** (unter 6 m
+- **Höhe und Krone eines Baums von heute** – in seinen Eigenschaften gleich unter der Überschrift zwei Zeilen **Höhe − 19 m +** und **Krone − 13 m +** (unter 6 m
   in halben Metern, darüber in ganzen; die Krone in halben Metern Breite). Der Baum wird von seinem Fuß aus höher, niedriger, breiter
   oder schmaler gezeichnet, sein Schatten und was Berater, Sonnenkarte und Ideen von ihm wissen, gehen mit. Die Krone bleibt in der
   Gestalt des Baums: zwischen drei Vierteln und einem Drittel mehr, als zu seiner Höhe gehört – dort halten − und + an (ein
   gestauchter oder breitgezogener Baum sähe nicht mehr wie ein Baum aus). Klicks kurz hintereinander sind ein Schritt von
   „Rückgängig“. **Zurück zum Grundstand** stellt Platz und Größe wie im Luftbild.
-- **„Hier steht ein Baum“** – neues Regal **Richtigstellen** in der Bibliothek (rechts neben „Bestand“): Apfelbaum, Kirschbaum, Erle,
-  Weide, Birke, Fichte, Laubbaum. Art wählen, dann im Plan oder im Vogelblick dorthin klicken, wo der Baum in echt steht (die Zeile
-  unter der Leiste sagt es; Esc bricht ab). Der Baum ist Bestand wie die anderen: er wirft Schatten, zählt für Berater, Sonnenkarte
+- **„Hier steht ein Baum“** – im Regal „Bestand“ (sobald der Lead Diff 1 eingehängt hat) die Gruppe **Hier steht ein Baum**:
+  Apfelbaum, Kirschbaum, Erle, Weide, Birke, Fichte, Laubbaum. Art wählen, dann im Plan oder im Vogelblick dorthin klicken, wo der
+  Baum in echt steht (die Zeile unter der Leiste sagt es; Esc bricht ab). Der Baum ist Bestand wie die anderen: er wirft Schatten, zählt für Berater, Sonnenkarte
   und Ideen, hält den Spaziergänger auf, trägt das Laub der Jahreszeit, lässt sich ziehen, mit den Pfeiltasten schieben, in Höhe und
   Krone einstellen und im Entwurf fällen. **Wieder entfernen** nimmt ihn heraus. Gesetzt wird im Garten und bis an seine Grenze,
   nicht auf ein Gebäude.
-- **Die Liste** – dasselbe Regal zeigt unter „Richtiggestellt“ jede Korrektur als Karte: „Wassertank – steht nicht (mehr)“, „Erle –
+- **Die Liste** – dasselbe Regal zeigt in der Gruppe „Richtiggestellt“ jede Korrektur als Karte: „Wassertank – steht nicht (mehr)“, „Erle –
   21 m hoch, Krone 13 m“, „Birke – ergänzt · 12 m hoch …“, „Weiße Bank – 1,6 m verschoben · 30° gedreht“. Ein Klick wählt, was die
   Karte nennt; von dort geht es zurück („Steht doch“, „Zurück zum Grundstand“, „Wieder entfernen“).
-- **Ein Abschnitt „Richtigstellen“** auch bei Gebäuden und Kleinem, direkt unter „Im Entwurf verändern“: dort stehen „Als Heute
+- **Ein Abschnitt „Richtigstellen“** auch bei Gebäuden und Kleinem, als letzter Abschnitt (unter „Im Entwurf verändern“ und
+  „Umbauen“, die ihren Platz behalten): dort stehen „Als Heute
   übernehmen“ (V20w), „Richtiggestellt: … Zurück zum Grundstand“ (jetzt auch für ein Gebäude, dessen Platz der Grundstücksplan
   verschoben hat) und „Steht nicht (mehr)“. So ist getrennt, was nur den Entwurf betrifft und was den Garten von heute. Solange der
   Entwurf das Ding entfernt hat, zeigt der Abschnitt nichts.
@@ -104,8 +109,7 @@ das halbsekündliche Nachsehen, das es für gefällte Bäume schon gab, dazu fü
 - Was um den Stamm gemalt und gestreut ist (abgetretene Scheibe, Laub am Boden, Grasbüschel), bleibt bei einem Baum, der nicht steht,
   liegen und fehlt bei einem ergänzten – auch nach dem Neuladen (`garden/heute_frueh.js` kennt nur Plätze; Diff 2 unten, ungetestet).
 - Ein ergänzter Baum lässt sich nicht in eine andere Art umwandeln (entfernen und neu setzen).
-- Im Regal „Bestand“ fehlt, was nicht steht (so gewollt); ein Hinweis dort auf „Richtigstellen“ wäre ein Satz im Kopf des Regals
-  (`gg/gg_bibliothek.js`, nicht meine Datei – Vorschlag 4 unten).
+- Im Regal „Bestand“ fehlt, was nicht steht (so gewollt); man findet es in der Gruppe „Richtiggestellt“ (Diff 1).
 - Setzen eines Baums zu Fuß gibt es nicht (wer zu Fuß eine Art wählt, landet im Plan).
 - Die alte Draufsicht (außerhalb des Gartenmodus) zeigt für ein Gebäude, das nicht steht, keinen Umriss und lässt es nicht greifen;
   ihre Meldung „n Bäume im Weg“ zählt Bäume, die nicht stehen, noch mit (Diff 3 unten).
@@ -149,14 +153,32 @@ man es sieht; wenn nicht, nichts vortäuschen. **Ergebnis: nein – nicht ohne s
 
 - `viz3/test/unit/garten_bestand2.test.mjs` (8 Tests): das Format hin und zurück, alte Pläne, kaputte Werte, Nummern, Höhen, Kronen.
 - `viz3/test/garten_bestand2.py` (echte Maus und Tasten, Stufe „mittel“): siehe Kopf der Datei.
-- Themenliste `viz3/extra/garten-bestand2/tests.txt`: `garten_bestand2 garten_richtig garten_bestand garten_heute garten_laub savefuzz`.
+- Themenliste `viz3/extra/garten-bestand2/tests.txt`: `garten_bestand2 garten_richtig garten_bestand garten_heute garten_laub garten_klar
+  savefuzz`.
 
 ## Für den Lead
 
-Nichts muss angewandt werden, damit es läuft. Der Reihe nach, klein und getrennt:
+1. **„Hier steht ein Baum“ und die Liste ins Regal „Bestand“** (ohne das gibt es für das Setzen eines Baums keinen Knopf):
+   - `viz3/src/gg/gg_bibliothek.js`, Regal `bestand`, `eintraege`, vor `return out;`:
 
-1. `viz3/src/modules.txt` (ist im Zweig): die Zeile `gbau/gb_bestand_rein.js` steht direkt über `gbau/gb_bestand.js` (nicht in einem
-   eigenen Block dahinter), weil `gb_bestand.js` sie importiert.
+   ```diff
+          klick: () => GG.waehle('baum', b.idx),
+        });
+   +      // garten-bestand2: „Hier steht ein Baum“ (the kinds to set) and what was put right (gg/gg_bestand.js)
+   +      if (window.GGBEST && GGBEST.regal) out.push(...GGBEST.regal());
+        return out;
+   ```
+
+   - `viz3/test/garten_klar.py` (Prüfung „Bestand: the buildings stand open …“): die Gruppen sind dann
+     `['Kleines von heute', 'Bäume von heute', 'Hier steht ein Baum']` (und `'Richtiggestellt'`, sobald etwas richtiggestellt ist):
+
+   ```diff
+   -               [g[0] for g in gb] == ['Kleines von heute', 'Bäume von heute'] and all(g[2] and int(g[1]) >= 3 for g in gb)
+   +               [g[0] for g in gb][:2] == ['Kleines von heute', 'Bäume von heute'] and all(g[2] and int(g[1]) >= 3 for g in gb)
+   ```
+
+   - der Satz im Kopf des Regals „Bestand“ (klar hat ihn auf zwei Zeilen gekürzt) kann bleiben; die Gruppe hat ihre Überschrift.
+   - die Zeile `gbau/gb_bestand_rein.js` in `modules.txt` steht direkt über `gbau/gb_bestand.js` (ist im Zweig).
 
 2. **Scheibe und Laub am Boden nach dem Neuladen** (wünschenswert, **ungetestet**): die gemalte Scheibe und das Laub unter einem Baum,
    der nicht steht, weglassen, unter einem ergänzten malen, die Größe mitnehmen. Die Grasbüschel (`garden/grass.js`) bleiben bei
@@ -217,10 +239,7 @@ Nichts muss angewandt werden, damit es läuft. Der Reihe nach, klein und getrenn
    +    ).length;
    ```
 
-4. `viz3/src/gg/gg_bibliothek.js`, Kopf des Regals „Bestand“ (Text, Vorschlag für `klar`): am Ende ergänzen
-   „Stimmt etwas nicht mit dem echten Garten – steht woanders, ist größer, gibt es nicht mehr, ein Baum fehlt? Regal
-   „Richtigstellen“.“
 
-5. `docs/CHANGELOG.md`, Zeile für die Version (Vorschlag): „Garten gestalten – Bestand richtigstellen, Teil 2: „Steht nicht (mehr)“
-   für Bäume, Kleines und Gebäude von heute; Höhe und Krone eines Baums; „Hier steht ein Baum“ (Regal „Richtigstellen“ mit sieben
-   Arten und der Liste aller Korrekturen); gilt überall, gespeichert im Grundstücksplan.“
+4. `docs/CHANGELOG.md`, Zeile für die Version (Vorschlag): „Garten gestalten – Bestand richtigstellen, Teil 2: „Steht nicht (mehr)“
+   für Bäume, Kleines und Gebäude von heute; Höhe und Krone eines Baums; „Hier steht ein Baum“ (im Regal „Bestand“, mit der Liste
+   aller Korrekturen); gilt überall, gespeichert im Grundstücksplan.“

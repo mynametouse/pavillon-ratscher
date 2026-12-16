@@ -59,7 +59,6 @@ HELP = """window.RI = {
   kosten() { const R = GAME.R; GAME.shot(); R.info.autoReset = false; R.info.reset(); GAME.shot(); const o = { calls: R.info.render.calls, tris: R.info.render.triangles }; R.info.autoReset = true; return o; },
   eig() { const e = document.querySelector('#ggeig'); return { kopf: (e.querySelector('.gg-eh b') || {}).textContent || '', klein: (e.querySelector('.gg-eh small') || {}).textContent || '', h4: [...e.querySelectorAll('h4')].map(q => q.textContent),
       kn: [...e.querySelectorAll('[data-gbest]')].map(q => q.dataset.gbest + (q.disabled ? '!' : '')), wert: Object.fromEntries([...e.querySelectorAll('[data-gbest-wert]')].map(q => [q.dataset.gbestWert, q.textContent])), text: e.textContent }; },
-  regal() { return [...document.querySelectorAll('#ggbib .gg-card')].map(c => [(c.querySelector('b') || {}).textContent, (c.querySelector('small') || {}).textContent, c.classList.contains('on')]); },
 }"""
 
 with lib.browser() as b:
@@ -126,6 +125,7 @@ with lib.browser() as b:
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-site')")
         E(HELP)
         E("KERN.scenario('gartenbau').run()")
+        E("window.GG && GG.falt && GG.falt.alles && GG.falt.alles(true)")
         steps(10)
         time.sleep(1.0)
         steps(4)
@@ -167,6 +167,14 @@ with lib.browser() as b:
            and E("!!document.querySelector('#topsvg .gg-best-weg.fehlt')") and E("document.querySelector('#topsvg').textContent.includes('steht nicht (mehr)')"),
            json.dumps(e1, ensure_ascii=False))
         lib.page_shot(pg, OUT, 'b_baum_steht_nicht')
+        taste('Control+z')
+        k2 = J(f"({{ b: RI.baum({k}), i: RI.inst({k}), c: RI.col({k}), s: RI.site({k}), sel: GG.sel, lager: RI.lager() }})")
+        taste('Control+y')
+        k3 = J(f"({{ b: RI.baum({k}), i: RI.inst({k}), sel: GG.sel }})")
+        ck('„Rückgängig“ brings the tree back – drawn as before, its trunk, the site, nothing kept – and it is chosen as a tree again; „Wiederholen“ takes it out again',
+           not k2['b']['fehlt'] and not k2['i']['leer'] and nah(k2['i']['sy'], k0['i']['sy'], 1e-4) and not k2['c']['aus'] and k2['s'] and k2['sel'] == {'art': 'baum', 'id': k} and k2['lager'] is None
+           and k3['b']['fehlt'] and k3['i']['leer'] and k3['sel'] == {'art': 'fehlt', 'id': f'b:{k}'},
+           json.dumps([k2, k3]))
         # everywhere: another draft, „Vorher“
         E("GG.entwurf.zeige('B')")
         steps(6)
@@ -179,14 +187,10 @@ with lib.browser() as b:
         E("GG.entwurf.zeige('A')")
         steps(6)
         ck('it holds everywhere: draft B and „Vorher“ show the garden without that tree', kB['i']['leer'] and kB['c']['aus'] and kV['i']['leer'] and kV['c']['aus'], json.dumps([kB, kV]))
-        taste('Control+z')
-        k2 = J(f"({{ b: RI.baum({k}), i: RI.inst({k}), c: RI.col({k}), s: RI.site({k}), sel: GG.sel, lager: RI.lager() }})")
-        taste('Control+y')
-        k3 = J(f"({{ b: RI.baum({k}), i: RI.inst({k}), sel: GG.sel }})")
-        ck('„Rückgängig“ brings the tree back – drawn as before, its trunk, the site, nothing kept – and it is chosen as a tree again; „Wiederholen“ takes it out again',
-           not k2['b']['fehlt'] and not k2['i']['leer'] and nah(k2['i']['sy'], k0['i']['sy'], 1e-4) and not k2['c']['aus'] and k2['s'] and k2['sel'] == {'art': 'baum', 'id': k} and k2['lager'] is None
-           and k3['b']['fehlt'] and k3['i']['leer'] and k3['sel'] == {'art': 'fehlt', 'id': f'b:{k}'},
-           json.dumps([k2, k3]))
+        # chosen again from the list of what was put right (what a card of it does), then „Steht doch“ with the mouse
+        E(f"GGBEST.zeige('b:{k}')")
+        steps(3)
+        raf(2)
         druck('#ggeig [data-gbest="doch"]')
         k4 = J(f"({{ b: RI.baum({k}), i: RI.inst({k}), c: RI.col({k}), sel: GG.sel, lager: RI.lager() }})")
         ck('„Steht doch“ brings it back for good', not k4['b']['fehlt'] and not k4['i']['leer'] and not k4['c']['aus'] and k4['sel'] == {'art': 'baum', 'id': k} and k4['lager'] is None, json.dumps(k4))
@@ -377,14 +381,16 @@ with lib.browser() as b:
         f1 = F[0]
         f2 = next((p for p in F if weit(p, [f1])), F[len(F) // 2])
         f3 = next((p for p in F if weit(p, [f1, f2])), F[-1])
-        druck('#ggbib .gg-regale [data-regal="richtig"]')
-        r0 = J("RI.regal()")
-        ck('the shelf „Richtigstellen“ of the library: seven kinds of tree to set, and what was put right (the water tank that does not stand)',
-           [q[0] for q in r0[:7]] == ['Apfelbaum', 'Kirschbaum', 'Erle', 'Weide', 'Birke', 'Fichte', 'Laubbaum'] and ['Wassertank', 'steht nicht (mehr)', False] in [q for q in r0[7:]] and len(F) >= 3,
+        r0 = J("GGBEST.regal().map(e => [e.name, e.zeile, e.gruppe, e.art || ''])")
+        ck('the entries for the shelf „Bestand“ (GGBEST.regal): seven kinds of tree to set, and what was put right (the water tank that does not stand)',
+           [q[0] for q in r0[:7]] == ['Apfelbaum', 'Kirschbaum', 'Erle', 'Weide', 'Birke', 'Fichte', 'Laubbaum'] and all(q[2] == 'Hier steht ein Baum' and q[3] == 'heutebaum' for q in r0[:7])
+           and ['Wassertank', 'steht nicht (mehr)', 'Richtiggestellt', 'richtig'] in r0[7:] and len(F) >= 3,
            json.dumps([r0, len(F), f1, f2, f3], ensure_ascii=False))
         planAuf(f1[0], f1[1])
-        druck('#ggbib .gg-card[title^="Erle – ein Baum"]')
-        a0 = J("({ arm: GG.armiert, hin: document.querySelector('#gghin').textContent, an: RI.regal().filter(q => q[2]).map(q => q[0]), n: SITE.trees.length })")
+        E("GG.arm('heutebaum', 'alder')")
+        steps(2)
+        raf(2)
+        a0 = J("({ arm: GG.armiert, hin: document.querySelector('#gghin').textContent, an: [GG.armiert && GG.armiert.id === 'alder' ? 'Erle' : ''], n: SITE.trees.length })")
         lib.page_shot(pg, OUT, 'd_baum_setzen')
         prog0 = E("RI.prog()")
         q1 = J(f"RI.scr({f1[0]}, {f1[1]}, 0)")
@@ -548,22 +554,21 @@ with lib.browser() as b:
         E(f"GBBEST.baumGroesse({i}, {s0['b']['h'] + 2}, null)")
         E("SITEPLAN.sichere()")
         steps(3)
-        E("GG.bibliothek.zeige('richtig')")
-        raf(2)
         L = J("RI.kor().map(q => [q.key, q.name, q.was])")
-        rg = J("RI.regal()")
+        rg = J("GGBEST.regal().filter(e => e.gruppe === 'Richtiggestellt').length")
         nL = E("GGBEST.liste().length")
-        ck('the list of what was put right: the water tank and the tree that do not stand, the tree made higher, the three trees added – in the shelf as cards',
+        ck('the list of what was put right: the water tank and the tree that do not stand, the tree made higher, the three trees added – each an entry for the shelf',
            ['h:tank', 'Wassertank', 'steht nicht (mehr)'] in L and [f'b:{k}', u['name'], 'steht nicht (mehr)'] in L and any(q[0] == f'b:{i}' and 'm hoch' in q[2] for q in L)
-           and [q[0] for q in L if q[2].startswith('ergänzt')] == [f'b:{n1}', f'b:{n2}', f'b:{n3}'] and len(L) == 6 and len(rg) == 7 + nL,
+           and [q[0] for q in L if q[2].startswith('ergänzt')] == [f'b:{n1}', f'b:{n2}', f'b:{n3}'] and len(L) == 6 and rg == nL,
            json.dumps([L, rg], ensure_ascii=False))
-        lib.page_shot(pg, OUT, 'i_regal_richtigstellen')
-        # a card of the list chooses what it names
-        druck('#ggbib .gg-card[title^="Wassertank – steht nicht"]')
+        # an entry of the list chooses what it names (its card's klick)
+        E("GGBEST.regal().find(e => e.name === 'Wassertank' && e.gruppe === 'Richtiggestellt').klick()")
+        steps(2)
         c1 = J("GG.sel")
-        druck(f'#ggbib .gg-card[title^="Erle – ergänzt"]')
+        E(f"GGBEST.regal().find(e => e.id === 'r:b:{n1}').klick()")
+        steps(2)
         c2 = J("GG.sel")
-        ck('a card of the list chooses what it names: the tank as what does not stand, the alder as a tree', c1 == {'art': 'fehlt', 'id': 'h:tank'} and c2 == {'art': 'baum', 'id': n1}, json.dumps([c1, c2]))
+        ck('an entry of the list chooses what it names: the tank as what does not stand, the alder as a tree', c1 == {'art': 'fehlt', 'id': 'h:tank'} and c2 == {'art': 'baum', 'id': n1}, json.dumps([c1, c2]))
         # the plan to publish carries it all; a plan without any puts everything back, the published one brings it again; one from before leaves it
         pl = J("SITEPLAN.fullState()")
         soll = J(f"({{ k: RI.baum({k}), i: RI.baum({i}), a: RI.baum({n1}), v: RI.baum({n2}), f: RI.baum({n3}), tank: RI.ding('tank').fehlt, liste: GBBEST.grundState(), ding: GBBEST.grundDingState(), n: SITE.trees.length }})")
@@ -596,6 +601,7 @@ with lib.browser() as b:
         steps(4)
         # ---- loaded anew, outside the garden mode: everything stands as it was put right, and the added trees wear the season
         lib.boot(pg, port, '')
+        E("window.GG && GG.falt && GG.falt.alles && GG.falt.alles(true)")
         E(HELP)
         steps(8)
         n = J(f"""({{ modus: !!(window.GG && GG.on), k: RI.baum({k}), ki: RI.inst({k}), kc: RI.col({k}), i: RI.baum({i}), ii: RI.inst({i}), a: RI.baum({n1}), am: RI.neu({n1}), ac: RI.col({n1}), as: RI.site({n1}), v: RI.baum({n2}), f: RI.baum({n3}),

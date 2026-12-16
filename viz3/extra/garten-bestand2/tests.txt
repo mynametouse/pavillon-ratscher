@@ -4,4 +4,5 @@ garten_richtig
 garten_bestand
 garten_heute
 garten_laub
+garten_klar
 savefuzz
