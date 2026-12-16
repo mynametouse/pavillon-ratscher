@@ -119,3 +119,9 @@ Zeit (GitHub, Browser ohne Grafikkarte):
   es `castShadow` an Netzen geplanter Dinge um, baut dieses Modul die betroffenen Bündel neu (der Schalter ist Teil ihres Schlüssels) –
   besser die geplanten Dinge auslassen, ihr Schatten ist schon gebündelt (70 → 30 Aufrufe).
 - Notbremse: `?nobuendelplan` (alles wie vorher), zur Laufzeit `GBBUENDEL.schalte(false)`.
+- Neuer `window`-Name `GBBUENDEL` (für `docs/ARCHITECTURE.md`); kein neuer Speicher-Schlüssel.
+- Grün getestet ist a63c7e22b (Lauf 49744517208); die Commits danach ändern nur dieses Dokument.
+- Nicht im Browser getestet: der Abfrageschalter `?nobuendelplan` selbst (derselbe Weg wie `GBBUENDEL.schalte(false)`, der geprüft
+  ist), der Jahresregler (derselbe Weg wie „Vorher“), Bauphasen, Schnitt, Feuer und Frühbeet-Deckel (über den Fingerabdruck: ein
+  verstecktes Netz baut die Bündel neu – im Test geschah das einmal von selbst, als die Glut der Sauna ausging), der Wechsel der
+  Woche bei den Pflanzenbildern, das Gehen in Augenhöhe mit `CULL`, ein Verlust des WebGL-Kontexts, Falkos Laptop selbst.
