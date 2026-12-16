@@ -10,6 +10,7 @@
 //   { t: 'ball',  m, c: [x, y, z], r, sz }                      foliage, stones, fruit (sz: flattening in z)
 // m is a material key (gb_3d.js MATS). build(typ, o) → { o, parts, cols, walks, doors, foot, facts, list }.
 import { GBKAT } from './gb_katalog.js';
+import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 export const GBBAU = (() => {
   const TAN = d => Math.tan((d * Math.PI) / 180),
     COS = d => Math.cos((d * Math.PI) / 180);
@@ -401,6 +402,55 @@ export const GBBAU = (() => {
         win(door.a0 + door.a1 > 0 ? 'r' : 'l', -0.25, 0.25, 1.1, 1.6, { fix: true });
       }
     }
+    // garten-oeffnung (to the end mark): TUEREN – every door of the house with its wall (wall, lw: a leaf's width, dbl; offen: a
+    // passage without a leaf; durch: it leads into a room built on – or from that room into its house); the first is the house's
+    // door in the front wall. Openings set one by one (o.oeff – GBKAT.opts has checked them with gbau/gb_oeffnung_rein.js) take the
+    // place of the presets above.
+    Object.assign(door, { wall: 'v', dbl, lw: dbl ? dW / 2 : dW, nr: 0 });
+    const TUEREN = [door];
+    if (o.oeff) {
+      for (const k of ['v', 'h', 'l', 'r']) OPS[k].length = 0;
+      WIN.length = 0;
+      for (const [i, q] of GBOEFFREIN.masse(o.oeff, o).entries()) {
+        if (!q.tuer) {
+          win(q.w, q.a0, q.a1, q.s, q.h, q.x);
+          continue;
+        }
+        const D = Object.assign(i ? {} : door, {
+          a0: q.a0,
+          a1: q.a1,
+          s: zf,
+          h: zf + q.h,
+          wall: q.w,
+          dbl: q.dbl,
+          lw: q.dbl ? (q.a1 - q.a0) / 2 : q.a1 - q.a0,
+          nr: i,
+          offen: q.offen,
+          durch: q.anbau,
+        });
+        OPS[q.w].push(D);
+        if (i) TUEREN.push(D);
+      }
+    }
+    // the passage of a room built on into its house (o.durch, set by gbau/gb_anbau.js): the same opening in the room's back wall,
+    // without a leaf – a door there hangs in the house's wall
+    if (an && o.durch) {
+      const D = {
+        a0: o.durch.a - o.durch.b / 2,
+        a1: o.durch.a + o.durch.b / 2,
+        s: zf,
+        h: zf + Math.min(o.durch.h, hb - 0.12),
+        wall: 'h',
+        dbl: false,
+        lw: o.durch.b,
+        nr: 'd',
+        offen: true,
+        durch: true,
+      };
+      OPS.h.push(D);
+      TUEREN.push(D);
+    }
+    // garten-oeffnung end
     // ---- walls: frame, cladding, colliders ----
     const WALLS = {
       v: { run: 'x', a0: -hw, a1: hw, out: 1, t: hd, top: hv },
@@ -430,16 +480,13 @@ export const GBBAU = (() => {
         bloss = an && glasW && k === 'h',
         // the frame of the side walls runs between the front and back walls' frames
         i0 = Wl.run === 'x' ? Wl.a0 + CL : Wl.a0 + T,
-        i1 = Wl.run === 'x' ? Wl.a1 - CL : Wl.a1 - T;
+        i1 = Wl.run === 'x' ? Wl.a1 - CL : Wl.a1 - T,
+        // garten-oeffnung: the doors of this wall – sill plate, floor strip and collider stop at each
+        tk = TUEREN.filter(d => d.wall === k);
       // plates
-      for (const [p, q] of gaps(
-        i0,
-        i1,
-        [door].filter(() => k === 'v')
-      ))
-        wb('holz', Wl, p, q, CL, T, zf, zf + F, Wl.run);
+      for (const [p, q] of gaps(i0, i1, tk)) wb('holz', Wl, p, q, CL, T, zf, zf + F, Wl.run);
       // garten-aufbau: the floor runs on under the sills – they used to float 27 mm above the joists
-      for (const [p, q] of gaps(i0, i1, k === 'v' ? [door] : [])) {
+      for (const [p, q] of gaps(i0, i1, tk)) {
         wb(stone ? 'platte' : 'boden', Wl, p, q, CL, T, zs + 0.1, zf, Wl.run, { cast: false });
         K.fl('Boden', stone ? 'Bodenplatten (Naturstein)' : 'Dielen 27 mm', (q - p) * F);
       }
@@ -495,7 +542,7 @@ export const GBBAU = (() => {
       const cz1 = glasW ? zf + bh + F : zt;
       for (const [p, q, z0, z1] of bloss
         ? []
-        : cut(Wl.a0, Wl.a1, zs + 0.02, cz1, glasW ? ops.filter(op => op === door) : ops)) {
+        : cut(Wl.a0, Wl.a1, zs + 0.02, cz1, glasW ? ops.filter(op => tk.includes(op)) : ops)) {
         wb(glasW ? 'fassH' : fass, Wl, p, q, 0, CL, z0, z1, o.wand === 'deckel' && !glasW ? 'z' : Wl.run);
         // seen from inside the boards are bare wood (paint is outside only)
         wb('schal', Wl, p, q, CL, CL + 0.004, Math.max(z0, zf), z1, 'z', { cast: false });
@@ -506,7 +553,7 @@ export const GBBAU = (() => {
             wb(fass, Wl, a - 0.0225, a + 0.0225, -0.014, 0, z0, z1, 'z', { cast: false });
       }
       // colliders: the wall, open at the door
-      for (const [p, q] of gaps(Wl.a0, Wl.a1, k === 'v' ? [door] : [])) {
+      for (const [p, q] of gaps(Wl.a0, Wl.a1, tk)) {
         if (Wl.run === 'x') K.col(p, q, Math.min(Wl.t, Wl.t - Wl.out * T), Math.max(Wl.t, Wl.t - Wl.out * T), 0, zt);
         else K.col(Math.min(Wl.t, Wl.t - Wl.out * T), Math.max(Wl.t, Wl.t - Wl.out * T), p, q, 0, zt);
       }
@@ -572,38 +619,86 @@ export const GBBAU = (() => {
         'Stück'
       );
     }
-    // ---- the door: casing, threshold, leaves ----
-    {
-      const Wl = WALLS.v;
-      for (const [a0, a1, z0, z1] of [
-        [door.a0 - 0.07, door.a0, zf, door.h + 0.07],
-        [door.a1, door.a1 + 0.07, zf, door.h + 0.07],
-        [door.a0, door.a1, door.h, door.h + 0.07],
-      ])
-        wb('trim', Wl, a0, a1, -0.016, T + 0.004, z0, z1, null, { cast: false });
-      wb('boden', Wl, door.a0, door.a1, 0, T, zs + 0.1, zf, 'x', { cast: false });
-    }
+    // ---- the doors: casing, threshold, leaves (garten-oeffnung: every door of TUEREN in its wall, to the end mark) ----
     const glassDoor = o.tuer === 'glas' || o.tuer === 'doppelglas' || glasW,
-      lw = dbl ? dW / 2 : dW,
-      leaf = (a, dir, key) => ({
-        key,
-        x: a,
-        y: hd - 0.035,
-        dir,
-        w: lw,
-        z0: zf,
-        z1: zf + dH,
-        sign: dir,
-        glass: glassDoor,
-        out: true,
-      });
-    const doors = dbl ? [leaf(door.a0, 1, 'a'), leaf(door.a1, -1, 'b')] : [leaf(door.a0, 1, 'a')];
-    K.fl(
-      'Türen und Fenster',
-      `${dbl ? 'Doppeltür' : 'Tür'}${glassDoor ? ' mit Glas' : ''} ${Math.round(dW * 100)} × ${Math.round(dH * 100)} cm`,
-      1,
-      'Stück'
-    );
+      doors = [],
+      // a rectangle of a wall for the walker: along the run a0..a1, across the wall from depth p to q
+      wr = (Wl, a0, a1, p, q) => {
+        const t0 = Wl.t - Wl.out * q,
+          t1 = Wl.t - Wl.out * p,
+          lo = Math.min(t0, t1),
+          hi = Math.max(t0, t1);
+        return Wl.run === 'x' ? [a0, a1, lo, hi] : [lo, hi, a0, a1];
+      };
+    for (const D of TUEREN) {
+      const Wl = WALLS[D.wall],
+        quer = Wl.run === 'y',
+        bW = Math.round((D.a1 - D.a0) * 100),
+        bH = Math.round((D.h - zf) * 100);
+      for (const [a0, a1, z0, z1] of [
+        [D.a0 - 0.07, D.a0, zf, D.h + 0.07],
+        [D.a1, D.a1 + 0.07, zf, D.h + 0.07],
+        [D.a0, D.a1, D.h, D.h + 0.07],
+      ])
+        // (a passage: the lining ends flush with the wall that stands against it)
+        wb('trim', Wl, a0, a1, D.offen || D.durch ? 0 : -0.016, T + 0.004, z0, z1, null, { cast: false });
+      wb('boden', Wl, D.a0, D.a1, 0, T, zs + 0.1, zf, Wl.run, { cast: false });
+      // the walker's floor runs through the wall under every door but the house's (the room's floor reaches under that one)
+      if (D !== door) K.walk(...wr(Wl, D.a0, D.a1, -0.02, T), zf);
+      if (D.offen) {
+        // a passage without a leaf: the lining's boards only
+        K.fl(
+          'Wände',
+          `Futter und Bekleidung des Durchgangs ${bW} × ${bH} cm`,
+          r2((2 * (D.h - zf) + D.a1 - D.a0) * (T + 0.14))
+        );
+        continue;
+      }
+      // the leaf hangs 3,5 cm inside the wall's outer face and swings out (into the room, where one is built on there)
+      const t = Wl.t - Wl.out * 0.035,
+        sg = D.wall === 'v' || D.wall === 'l' ? 1 : -1,
+        leaf = (a, dir, key) =>
+          Object.assign(
+            {
+              key,
+              x: quer ? t : a,
+              y: quer ? a : t,
+              dir,
+              w: D.lw,
+              z0: zf,
+              z1: D.h,
+              sign: sg * dir,
+              glass: glassDoor,
+              out: true,
+            },
+            // (a leaf along the building's y axis: gbau/gb_oeffnung.js turns it until gbau/gb_3d.js does)
+            quer ? { ay: true } : null
+          ),
+        kA = D === door ? 'a' : 't' + D.nr + 'a',
+        kB = D === door ? 'b' : 't' + D.nr + 'b';
+      if (D.dbl) doors.push(leaf(D.a0, 1, kA), leaf(D.a1, -1, kB));
+      else doors.push(leaf(D.a0, 1, kA));
+      // (every further door has a row of its own: gbau/gb_liste.js prices a row of doors as one door)
+      const wo =
+        D === door
+          ? ''
+          : D.durch
+            ? ' (zum Anbau)'
+            : ` (${TUEREN.filter(q => !q.offen && !q.durch).indexOf(D) + 1}. Tür)`;
+      K.fl(
+        'Türen und Fenster',
+        `${D.dbl ? 'Doppeltür' : 'Tür'}${glassDoor ? ' mit Glas' : ''} ${bW} × ${bH} cm${wo}`,
+        1,
+        'Stück'
+      );
+      // a step before every further door that leads outside (not onto the porch: its deck lies at the floor's height)
+      if (D !== door && !D.durch && !(ver > 0 && D.wall === 'v')) {
+        wb('boden', Wl, D.a0 - 0.1, D.a1 + 0.1, -0.32, 0, 0, zf / 2 + 0.01, Wl.run);
+        K.walk(...wr(Wl, D.a0 - 0.1, D.a1 + 0.1, -0.32, 0), zf / 2 + 0.01);
+        K.holz('Boden', 'Trittstufe', [30, 4], D.a1 - D.a0 + 0.2, 1);
+      }
+    }
+    // garten-oeffnung end
     // ---- roof ----
     const og = Math.min(o.ueb, 0.35);
     let R;
@@ -798,7 +893,7 @@ export const GBBAU = (() => {
     } else {
       K.box('boden', door.a0 - 0.1, door.a1 + 0.1, hd, hd + 0.32, 0, zf / 2 + 0.01, 'x');
       K.walk(door.a0 - 0.1, door.a1 + 0.1, hd, hd + 0.32, zf / 2 + 0.01);
-      K.holz('Boden', 'Trittstufe', [30, 4], dW + 0.2, 1);
+      K.holz('Boden', 'Trittstufe', [30, 4], (o.oeff ? r2(door.a1 - door.a0) : dW) + 0.2, 1); // garten-oeffnung: a door set by hand has its own width
     }
     if (!rueck) return { zf, zE, door, doors, RF, WALLS, OPS, R, ver, hv };
     // ---- garten-anbau (V20y): the room at a house – how it meets the wall ----

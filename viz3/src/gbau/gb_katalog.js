@@ -12,6 +12,7 @@
 //   tuerpos   'links' | 'mitte' | 'rechts'                           fenster  'keine' | 'eins' | 'zwei' | 'band' | 'tief'
 //   veranda   depth of a roofed porch in front (0 = none)            fund     foundation (FUNDAMENTE)
 //   regen     gutter with a rain barrel                              innen    furnishing (the type's own, or 'leer')
+import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 export const GBKAT = (() => {
   const FARBEN = [
     { id: 'natur', name: 'Lärche natur', hex: 0xc89e6b, trim: 0xa67c4e },
@@ -1322,6 +1323,19 @@ export const GBKAT = (() => {
     if (r.deck === 'glas' && r.wand !== 'glas') r.deck = D.deck === 'glas' ? 'schindel' : D.deck;
     if ((r.tuer === 'doppel' || r.tuer === 'doppelglas') && r.w < 2.2)
       r.tuer = r.tuer === 'doppel' ? 'einfach' : 'glas';
+    // garten-oeffnung: the windows and doors of a house set one by one (oeff: [{ art, w, a, b }] – gbau/gb_oeffnung_rein.js keeps each
+    // inside its wall); without the list the presets tuer, tuerpos and fenster rule as before – and again as soon as another set of
+    // windows or place of the door is chosen (oeffv: the presets the list was made under). durch: the passage of a room built on
+    // into its house (gbau/gb_anbau.js reads it from the house's wall)
+    if (T.kind === 'haus') {
+      const oe = o.oeffv === GBOEFFREIN.stand(r) ? GBOEFFREIN.norm(o.oeff, r, T) : null,
+        du = T.anbau === 'raum' ? GBOEFFREIN.durchNorm(o.durch, r) : null;
+      if (oe) {
+        r.oeff = oe;
+        r.oeffv = o.oeffv;
+      }
+      if (du) r.durch = du;
+    }
     return r;
   }
   const typ = id => BY.get(id) || null;
