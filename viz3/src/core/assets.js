@@ -1154,11 +1154,14 @@ export function loadModel(id, cb, matFix) {
   );
 }
 // render requests: a new frame (frame) and a new shadow map (shadow) are due – set through markDirty, cleared by the render loops
-export const DIRTY = { frame: true, shadow: true };
+// echt (render/standbild.js, 16.12.2026): something changed since the last frame – not only an animation that asked with
+// markDirty(false, true) (the water's ripples): a still picture's average starts anew then, otherwise it takes the frame as one more sample
+export const DIRTY = { frame: true, shadow: true, echt: true };
 window.DIRTY = DIRTY; // tests: who asks for a new frame or a new shadow map (scratch probes, viz3/test/leistung.py)
-export function markDirty(shadow) {
+export function markDirty(shadow, anim) {
   DIRTY.frame = true;
   if (shadow) DIRTY.shadow = true;
+  if (!anim) DIRTY.echt = true; // standbild: anim – only something animated asks (the picture is the same otherwise)
 }
 // ---------- vegetation: one InstancedMesh per spatial cell, so frustum culling works; small detail additionally fades out of the draw list beyond maxD ----------
 // Inside the house (walls all round) the far rule is halved; near tree cells switch between full and thinned leaf cards (lod pairs).

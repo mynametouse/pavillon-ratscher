@@ -572,7 +572,7 @@ export const WASSER = (() => {
       if (now - S.req < 66) return;
       S.req = now;
       S.live = false;
-      markDirty();
+      markDirty(false, true); // standbild (render/standbild.js): only the ripples move – a still picture keeps averaging
     }, 'wasser');
   }
   return { state, set, step, bank, outline, field, U, S, LAY };

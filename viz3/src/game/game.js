@@ -116,6 +116,7 @@ function frame0(now) {
     R.shadowMap.needsUpdate = true;
     DIRTY.shadow = false;
     DIRTY.frame = true;
+    DIRTY.echt = true; // standbild: a new shadow map is a change
   }
   // moving view → cheap frame every time; standing still → one full-quality frame (other changes while still, e.g. walking figures, at most every few frames)
   if (DIRTY.frame) {
@@ -129,7 +130,8 @@ function frame0(now) {
       }
       if (window.VEG) VEG.update(cam.position);
       renderFrame('motion');
-      DIRTY.frame = false;
+      if (window.STANDBILD) STANDBILD.halt(); // standbild (render/standbild.js): the view moves – the average starts anew
+      DIRTY.frame = DIRTY.echt = false;
       MOTION.stillDue = true;
       PERF.js += performance.now() - t0;
       PERF.n++;
@@ -137,18 +139,20 @@ function frame0(now) {
       // V17g: figures walking while the view stands still – as often as this graphics card manages moving frames (it was 11 a second at
       // most on every card: Hubert walked in jerks)
       if (window.VEG) VEG.update(cam.position);
-      renderFrame('still');
-      DIRTY.frame = false;
+      // standbild (render/standbild.js): drawn as a sample of the still picture – one more for the average when only something animated
+      // asked (the water's ripples), anew after a change
+      if (!(window.STANDBILD && STANDBILD.still(now, !MOTION.stillDue && !DIRTY.echt))) renderFrame('still');
+      DIRTY.frame = DIRTY.echt = false;
       MOTION.stillDue = false;
       MOTION.lastStill = now;
     }
   } else if (MOTION.stillDue && now - MOTION.lastMove >= 160) {
     const t0 = performance.now();
-    renderFrame('still');
+    if (!(window.STANDBILD && STANDBILD.still(now, false))) renderFrame('still'); // standbild: sample 0 of the still picture
     MOTION.stillDue = false;
     MOTION.lastStill = now;
     MOTION.stillMs = MOTION.stillMs * 0.7 + (performance.now() - t0) * 0.3;
-  }
+  } else if (window.STANDBILD) STANDBILD.weiter(now); // standbild: nothing asked for a frame – one more sample while the view stands
   requestAnimationFrame(frame);
 }
 // safety net: if continuous motion stays far below 20 fps during the first minute, step down one tier once and say so (no silent resolution changes)

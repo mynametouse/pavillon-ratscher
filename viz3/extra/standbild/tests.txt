@@ -1,0 +1,14 @@
+# feat/standbild (16.12.2026): the still picture as an average of frames shifted by a fraction of a pixel (render/standbild.js); the
+# frame loop (game/game.js), markDirty's „only an animation“ (core/assets.js) and the water's ripples (foto/wasser.js) – and the neighbours
+standbild
+leistung
+fotorealismus
+fotoref:only=r1_+r4+r5+r11+r12+r13
+garten_wasser
+garten_wasser2
+garten_tempo
+garten_flott
+gartenbau
+softgl
+cockpit
+modus
