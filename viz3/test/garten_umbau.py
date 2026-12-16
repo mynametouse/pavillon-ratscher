@@ -120,7 +120,7 @@ with lib.browser() as b:
         hut = J("UM.huette()")
         kost0 = J("(document.querySelector('#ggtop [data-gg=\"kosten\"]') || {}).textContent || ''")
         ck('the bungalow’s roof wears the wooden hut’s own roofing – the very material of the hut’s roof, its rows level (across the slope, counted in metres); no draft holds it and it costs nothing',
-           bool(hut) and hut['hut'] >= 1 and hut['bungalow'] >= 1 and hut['uv']['n'] >= 8 and hut['uv']['schlecht'] == 0 and um() is None and 'noch nichts' in kost0,
+           bool(hut) and hut['hut'] >= 1 and hut['bungalow'] >= 1 and hut['uv']['n'] >= 8 and hut['uv']['schlecht'] == 0 and um() is None and ('noch nichts' in kost0 or kost0.replace('\u00a0', ' ').strip() == '0 €'),
            json.dumps([hut, um(), kost0], ensure_ascii=False))
         ck('the rows of the hut’s own shingles lie level too (as built they ran up the slope)', bool(hut) and hut['uvHut']['n'] >= 2 and hut['uvHut']['schlecht'] == 0, json.dumps(hut and hut['uvHut']))
         # ---- the properties: „Umbauen“ with finishes and roofings

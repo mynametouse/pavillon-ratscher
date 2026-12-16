@@ -12,6 +12,7 @@
 //   tuerpos   'links' | 'mitte' | 'rechts'                           fenster  'keine' | 'eins' | 'zwei' | 'band' | 'tief'
 //   veranda   depth of a roofed porch in front (0 = none)            fund     foundation (FUNDAMENTE)
 //   regen     gutter with a rain barrel                              innen    furnishing (the type's own, or 'leer')
+import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 export const GBKAT = (() => {
   const FARBEN = [
     { id: 'natur', name: 'Lärche natur', hex: 0xc89e6b, trim: 0xa67c4e },
@@ -115,6 +116,10 @@ export const GBKAT = (() => {
     'teich-lang': 'teich',
     teichfrei: 'teich',
     wasserlauf: 'lauf',
+  };
+  // garten-wasser2: what a brook and a pond still need – no water themselves, they belong to one: 'quelle' (a spring stone)
+  const AM_WASSER = {
+    quellstein: 'quelle',
   };
   const TYPEN = [
     {
@@ -1003,6 +1008,22 @@ export const GBKAT = (() => {
         // their water when the pump is off)
         { w: [1.5, 4], d: [0.6, 1.5] },
       ],
+      // garten-wasser2: a spring stone – the beginning of a brook, or alone. Its size is its class: the stone, the basin under the
+      // pebbles and the pump grow with the brook it feeds (gbau/gb_bau.js QUELLE)
+      [
+        'quellstein',
+        'Quellstein',
+        'Gebohrter Findling auf einem Becken unter Kies: das Wasser quillt oben heraus und läuft über den Stein – der Anfang eines Bachlaufs, oder für sich allein. Mit Pumpe, Schlauch und Becken.',
+        1.4,
+        1.4,
+        [
+          ['allein', 1, 1],
+          ['für ein Rinnsal', 1.2, 1.2],
+          ['für einen Bach', 1.4, 1.4],
+          ['für einen breiten Bach', 1.7, 1.7],
+        ],
+        { w: [1, 2], d: [1, 2] },
+      ],
       [
         'mulchweg',
         'Rindenmulchweg',
@@ -1030,6 +1051,7 @@ export const GBKAT = (() => {
       // garten-wasser (V21f): water – 'teich' standing, 'lauf' running; pflock: staked out as a line
       wasser: WASSER[id] || null,
       pflock: id === 'teichfrei' || id === 'wasserlauf' ? 'linie' : null,
+      amWasser: AM_WASSER[id] || null, // garten-wasser2
     })),
     // ---- hedges and fences: lines on the ground that follow it and stop the walker ----
     ...[
@@ -1219,6 +1241,8 @@ export const GBKAT = (() => {
   const BY = new Map(TYPEN.map(t => [t.id, t]));
   // garten-wasser (V21f): 'teich' | 'lauf' | null for a type's id
   const wasser = id => (BY.get(id) || {}).wasser || null;
+  // garten-wasser2: 'quelle' | null – what belongs to a water
+  const amWasser = id => (BY.get(id) || {}).amWasser || null;
   const idsOf = L => new Set(L.map(e => e.id));
   const OK = {
     farbe: idsOf(FARBEN),
@@ -1322,6 +1346,19 @@ export const GBKAT = (() => {
     if (r.deck === 'glas' && r.wand !== 'glas') r.deck = D.deck === 'glas' ? 'schindel' : D.deck;
     if ((r.tuer === 'doppel' || r.tuer === 'doppelglas') && r.w < 2.2)
       r.tuer = r.tuer === 'doppel' ? 'einfach' : 'glas';
+    // garten-oeffnung: the windows and doors of a house set one by one (oeff: [{ art, w, a, b }] – gbau/gb_oeffnung_rein.js keeps each
+    // inside its wall); without the list the presets tuer, tuerpos and fenster rule as before – and again as soon as another set of
+    // windows or place of the door is chosen (oeffv: the presets the list was made under). durch: the passage of a room built on
+    // into its house (gbau/gb_anbau.js reads it from the house's wall)
+    if (T.kind === 'haus') {
+      const oe = o.oeffv === GBOEFFREIN.stand(r) ? GBOEFFREIN.norm(o.oeff, r, T) : null,
+        du = T.anbau === 'raum' ? GBOEFFREIN.durchNorm(o.durch, r) : null;
+      if (oe) {
+        r.oeff = oe;
+        r.oeffv = o.oeffv;
+      }
+      if (du) r.durch = du;
+    }
     return r;
   }
   const typ = id => BY.get(id) || null;
@@ -1424,5 +1461,6 @@ export const GBKAT = (() => {
     nameOf,
     vorlage,
     wasser,
+    amWasser, // garten-wasser2
   };
 })();

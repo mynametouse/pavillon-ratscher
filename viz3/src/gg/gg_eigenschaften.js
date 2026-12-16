@@ -4,6 +4,10 @@
 // adviser's notes), the pavilion (phases, variant, façade, furnishing – gbau/gb_pavillon.js) or a building of today. The pieces of a
 // planned thing come from GBAU.selParts, its clicks and inputs go back to GBAU – one source for the old window and this one.
 // Other modules add sections through GG.eigenschaften.teil (construction phases, distances, furnishing).
+// garten-klar (15.12.2026, Falko: „übersichtlich … ohne überladen zu wirken“): the panel shows the few things one changes most. A
+// section registered with `falt: { name, wert: sel => text, offen: false }` is one line – its name and what is set – until it is
+// clicked; open or closed is remembered for every thing and every visit (GG.falt). What a section holds is unchanged and stays in
+// the page while it is folded. Looking at the chosen thing from another view is the lever's job alone (it stood here a second time).
 import { $ } from '../core/head.js';
 import { GG } from './gg_rahmen.js';
 import { GPLAN } from '../gplan/gplan.js';
@@ -12,20 +16,11 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
 
 (() => {
   const { esc, de, ic } = GG;
-  const E = { mehr: false, zieht: false, el: null };
+  const E = { zieht: false, el: null };
   const kopf = (name, sub, extra) =>
     `<header class="gg-eh">${extra || ''}<div><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div><button type="button" class="gg-sq sm" data-eig="zu" title="Auswahl aufheben (Esc)" aria-label="Auswahl aufheben">${ic('x', 13)}</button></header>`;
   const knopf = (attr, icon, text, title) =>
     `<button type="button" class="gg-btn sm" ${attr}${title ? ` title="${esc(title)}"` : ''}>${icon ? ic(icon, 14) : ''}${esc(text)}</button>`;
-  // the views a chosen thing can be looked at from (not the one that is shown)
-  const blicke = () => {
-    const v = GG.ansichtNow();
-    return (
-      (v !== 'vogel' ? knopf('data-eigv="vogel"', 'eye', 'Ansehen', 'Von schräg oben ansehen') : '') +
-      (v !== 'fuss' ? knopf('data-eigv="fuss"', 'door', 'Hingehen', 'Davor stehen und hineingehen') : '') +
-      (v !== 'plan' ? knopf('data-eigv="plan"', 'plan', 'Im Plan', 'Im Plan zeigen: verschieben, drehen') : '')
-    );
-  };
   // ---------------- a planned thing ----------------
   function bauKlick(t, s, e) {
     const b = t.closest('button');
@@ -58,7 +53,7 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
       return (
         kopf(R.B.facts.name, R.T.gruppe) +
         row('fakten') +
-        `<div class="gg-akt">${knopf('data-gb="dup"', 'copy', 'Kopie', 'Noch einmal daneben setzen (Strg+D)')}${knopf('data-gb="del"', 'trash', 'Löschen', 'Entfernen (Entf)')}${blicke()}${GG.ansichtNow() === 'plan' ? knopf('data-gb="zoom"', 'zoom', 'Heranholen', 'Den Plan nah an dieses Teil holen') : ''}</div>`
+        `<div class="gg-akt">${knopf('data-gb="dup"', 'copy', 'Kopie', 'Noch einmal daneben setzen (Strg+D)')}${knopf('data-gb="del"', 'trash', 'Löschen', 'Entfernen (Entf)')}${GG.ansichtNow() === 'plan' ? knopf('data-gb="zoom"', 'zoom', 'Heranholen', 'Den Plan nah an dieses Teil holen') : ''}</div>`
       );
     },
     klick: bauKlick,
@@ -81,7 +76,7 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
       return (
         oben.map(row).join('') +
         (mehr
-          ? `<details class="gg-mehr"${E.mehr ? ' open' : ''}><summary>Mehr einstellen</summary>${mehr}</details>`
+          ? `<details class="gg-mehr gg-falt" data-falt="eig:mehr"${GG.falt.offen('eig:mehr') ? ' open' : ''}><summary><span class="gg-falt-n">Mehr einstellen</span></summary>${mehr}</details>`
           : '') +
         row('kosten') +
         row('warn')
@@ -108,22 +103,25 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
         kopf(I.name, I.schicht, `<i class="gg-punkt" style="background:${esc(I.farbe || '#5f9a45')}"></i>`) +
         `<p class="gb-facts">${esc(gross)} · ausgewachsen ${de(I.gross.h)} × ${de(I.gross.w)} m</p>` +
         `<p class="gg-zustand${I.fest ? ' fest' : ''}">${esc(I.zustand)}</p>` +
-        `<div class="gg-akt">${knopf('data-pf="del"', 'trash', I.fest ? 'Roden' : 'Löschen', 'Entfernen (Entf) – Strg+Z holt sie zurück')}${blicke()}</div>`;
+        `<div class="gg-akt">${knopf('data-pf="del"', 'trash', I.fest ? 'Roden' : 'Löschen', 'Entfernen (Entf) – Strg+Z holt sie zurück')}</div>`;
       if (!I.fest)
         h += `<div class="gb-row"><label>Pflanzjahr</label><div class="gb-chips"><button type="button" data-pf="y-" aria-label="ein Jahr früher">−</button><span class="gb-az"><b>${it.jahr}</b></span><button type="button" data-pf="y+" aria-label="ein Jahr später">+</button></div></div>`;
       if (wo) h += `<p class="gb-pos">${esc(wo.charAt(0).toUpperCase() + wo.slice(1))}</p>`;
-      h += I.hinweise.length
-        ? '<ul class="gb-warns">' +
-          I.hinweise
-            .map(
-              w =>
-                `<li class="lv-${w.level === 'warn' ? 'warn' : 'hint'}"><details><summary><b>${w.level === 'warn' ? 'Warnung' : 'Hinweis'}</b>${esc(w.text)}</summary>${w.reason ? `<small>${esc(w.reason)}</small>` : ''}</details></li>`
-            )
-            .join('') +
-          '</ul>'
-        : `<p class="gg-note ok">${ic('check', 14)}<span>Der Berater hat an diesem Platz nichts einzuwenden.</span></p>`;
+      // garten-klar: warnings stand as they did; several hints (stake, vole basket, trunk guard …) are one line until it is clicked –
+      // they filled half the panel under every tree
+      const rat = w =>
+          `<li class="lv-${w.level === 'warn' ? 'warn' : 'hint'}"><details><summary><b>${w.level === 'warn' ? 'Warnung' : 'Hinweis'}</b>${esc(w.text)}</summary>${w.reason ? `<small>${esc(w.reason)}</small>` : ''}</details></li>`,
+        warn = I.hinweise.filter(w => w.level === 'warn'),
+        hint = I.hinweise.filter(w => w.level !== 'warn');
+      if (!I.hinweise.length)
+        h += `<p class="gg-note ok">${ic('check', 14)}<span>Der Berater hat an diesem Platz nichts einzuwenden.</span></p>`;
+      else if (hint.length < 2) h += '<ul class="gb-warns">' + I.hinweise.map(rat).join('') + '</ul>';
+      else
+        h +=
+          (warn.length ? '<ul class="gb-warns">' + warn.map(rat).join('') + '</ul>' : '') +
+          `<details class="gg-mehr gg-falt gg-rat" data-falt="eig:rat"${GG.falt.offen('eig:rat') ? ' open' : ''}><summary><span class="gg-falt-n">${hint.length} Hinweise zum Pflanzen</span></summary><ul class="gb-warns">${hint.map(rat).join('')}</ul></details>`;
       if (I.tipps && I.tipps.length)
-        h += `<details class="gg-mehr gg-tipps"${E.tipps ? ' open' : ''}><summary>Was diese Pflanze braucht</summary><ul>${I.tipps.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`;
+        h += `<details class="gg-mehr gg-tipps gg-falt" data-falt="eig:tipps"${GG.falt.offen('eig:tipps') ? ' open' : ''}><summary><span class="gg-falt-n">Was diese Pflanze braucht</span></summary><ul>${I.tipps.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`;
       return h;
     },
     klick(t, s) {
@@ -169,11 +167,14 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
     html(s) {
       const b = GG.bestand(s.id);
       if (!b) return '';
-      const v = GG.ansichtNow();
+      const ein =
+        EINRICHTEN[s.id] && $('stilmenubtn')
+          ? knopf('data-best="stil"', 'stil', 'Einrichten', 'Stil, Farben und Möbel der Gartengebäude')
+          : '';
       return (
         // garten-bestand: what changes in the draft is the section below (gg/gg_bestand.js)
         kopf(b.name, b.weg ? 'im Entwurf abgerissen' : 'steht heute im Garten') +
-        `<div class="gg-akt">${v !== 'vogel' ? knopf('data-eigv="vogel"', 'eye', 'Ansehen', 'Von schräg oben ansehen') : ''}${v !== 'plan' ? knopf('data-eigv="plan"', 'plan', 'Im Plan', 'Im Plan zeigen') : ''}${EINRICHTEN[s.id] && $('stilmenubtn') ? knopf('data-best="stil"', 'stil', 'Einrichten', 'Stil, Farben und Möbel der Gartengebäude') : ''}</div>`
+        (ein ? `<div class="gg-akt">${ein}</div>` : '')
       );
     },
     klick(t) {
@@ -196,6 +197,23 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
       console.error('GG.eigenschaften', er);
     }
   };
+  // the line of a folded section: its name and, when the section says so, what is set
+  function faltKopf(t, s) {
+    const txt = v => {
+      try {
+        return String((typeof v === 'function' ? v(s) : v) || '');
+      } catch (er) {
+        return '';
+      }
+    };
+    const name = txt(t.falt.name);
+    let fest = false;
+    try {
+      // (open by the section's own wish, e.g. while its building is being furnished: shown open, not remembered)
+      fest = !!(t.falt.auf && t.falt.auf(s));
+    } catch (er) {}
+    return name ? { name, wert: txt(t.falt.wert), fest } : null;
+  }
   function render(el, fill) {
     if (!E.el) return;
     const s = GG.sel;
@@ -210,7 +228,12 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
         } catch (er) {
           console.error('GG.eigenschaften', t.id, er);
         }
-        if (th) h += `<section class="gg-teil" data-teil="${esc(t.id)}">${th}</section>`;
+        if (!th) continue;
+        // garten-klar: a section that asks for it is one line until it is clicked (its content stays in the page)
+        const f = t.falt ? faltKopf(t, s) : null;
+        h += f
+          ? `<section class="gg-teil" data-teil="${esc(t.id)}"><details class="gg-falt" data-falt="eig:${esc(t.id)}"${f.fest ? ' data-fest open' : GG.falt.offen('eig:' + t.id, t.falt.offen) ? ' open' : ''}><summary><span class="gg-falt-n">${esc(f.name)}</span>${f.wert ? ` <span class="gg-falt-w">${esc(f.wert)}</span>` : ''}</summary>${th}</details></section>`
+          : `<section class="gg-teil" data-teil="${esc(t.id)}">${th}</section>`;
       }
     el.hidden = !GG.on || !h;
     // a slider being dragged keeps its element
@@ -225,6 +248,12 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
         b = t.closest('button');
       if (b && b.dataset.eig === 'zu') return void GG.waehle(null);
       if (b && b.dataset.eigv) return void GG.ansicht(b.dataset.eigv);
+      // garten-klar: a click on a fold-out's line is remembered at once (the browser opens it after this handler and tells so in a
+      // `toggle` event a moment later – a panel drawn anew in between would lose the change)
+      const su = t.closest('summary'),
+        fd = su && su.parentElement;
+      if (fd && fd.dataset && fd.dataset.falt && !('fest' in fd.dataset) && !e.defaultPrevented)
+        return void GG.falt.setze(fd.dataset.falt, !fd.open);
       const T = teilOf(t);
       if (T) tu(T.klick, t, GG.sel, e);
     });
@@ -252,14 +281,13 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
         },
         true
       );
-    // „Mehr einstellen“ stays open or closed from thing to thing
+    // a fold-out stays open or closed from thing to thing and from visit to visit (garten-klar: GG.falt; until then only
+    // „Mehr einstellen“, and only until the page was left)
     el.addEventListener(
       'toggle',
       e => {
         const d = e.target;
-        if (!d.classList || !d.classList.contains('gg-mehr')) return;
-        if (d.classList.contains('gg-tipps')) E.tipps = d.open;
-        else E.mehr = d.open;
+        if (d && d.dataset && d.dataset.falt && !('fest' in d.dataset)) GG.falt.setze(d.dataset.falt, d.open);
       },
       true
     );

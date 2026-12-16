@@ -109,6 +109,8 @@ export const GB3D = (() => {
     w_blatt: () => P(0x3f7a3a, { roughness: 0.7 }),
     w_weiss: () => P(0xf4f2e6, { roughness: 0.8 }),
     w_rosa: () => P(0xe58fb0, { roughness: 0.8 }),
+    // garten-wasser2: a spring stone's boulder – wet: dark and glossy, the sky on it (a plain material, no new program)
+    w_nass: () => P(0x47463f, { roughness: 0.2 }),
     // garten-zaeune (V21e): wire fences (the garden's own chain-link material and program; a grid for rigid panels), their posts,
     // willow rods
     maschen: () => draht('maschen', 0x2e4a2b),
@@ -528,9 +530,12 @@ export const GB3D = (() => {
         g = new THREE.CircleGeometry(p.r, seg);
         g.rotateX(-Math.PI / 2);
       } else {
+        // garten-echt: a flat round bed with its picture in metres (the fire place's gravel) runs out in a shallow shoulder – its
+        // upright rim showed the picture smeared into stripes
+        const schulter = p.uvm && p.ax === 'z' && p.len <= 0.08 && p.r2 == null ? 2 * p.len : 0;
         g = new THREE.CylinderGeometry(
           p.r,
-          p.r2 ?? p.r,
+          p.r2 ?? p.r + schulter,
           p.len,
           seg,
           1,
@@ -892,6 +897,7 @@ export const GB3D = (() => {
       m.userData.gbau = it.id;
       group.add(m);
     }
+    if (window.GBECHT && window.GBECHT.sitz) window.GBECHT.sitz(group, B); // garten-echt: the thing's soft shade on the ground
     scene.add(group);
     const L = { it: Object.assign({}, it, { o: Object.assign({}, it.o) }), key, B, group, doors: [], tris: G.tris };
     if (own) L.own = G.list.map(e => ({ g: e.g, m: e.m, base: e.g.attributes.position.array.slice() }));
@@ -907,6 +913,7 @@ export const GB3D = (() => {
     dropDoors(L);
     bare(L, false);
     scene.remove(L.group);
+    if (window.GBECHT && window.GBECHT.weg) window.GBECHT.weg(L.group); // garten-echt: … and its geometry given back
     if (L.own) for (const e of L.own) e.g.dispose();
     else release(L.key);
     LIVE.delete(id);

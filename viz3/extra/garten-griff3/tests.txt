@@ -1,0 +1,11 @@
+# feat/garten-griff3 (night of 15./16.12.): grabbing, moving, turning, resizing and staking in „Garten gestalten“ without friction
+# (gg/gg_griff.js, gg_griff_rein.js, gg_geist.js, gg_masse.js, the plan's pointer code in gbau/gb_modus.js) – its own test with the
+# real mouse and the neighbours whose handling it touches
+garten_griff3
+garten_griff
+garten_griff_gg
+garten_klar
+garten_zaeune
+garten_wasser
+garten_rahmen
+garten_oeffnung
