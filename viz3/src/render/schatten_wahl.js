@@ -412,17 +412,44 @@ export const SCHATTENWAHL = (() => {
     }
   }, 'render/schatten_wahl');
   // ---------------- three's draw of one object (one group of it) in the pass ----------------
-  // three keeps the shared depth material's program until the kind of mesh changes (instanced or not, an alpha test or not): the
-  // program for the new kind is chosen with – and keyed by – the mesh that comes first. A call left out right there is still handed
-  // to three with nothing to draw (its program chosen as before, the draw skipped before any buffer is bound), so leaving calls out
-  // does not make three choose – and compile – another depth program than it would have.
+  // three keeps a depth material's program until the kind of mesh changes (WebGLRenderer.setProgram: instanced or not, skinned,
+  // morphed, the material's version – an alpha test switched on or off), and then chooses – and keys – the new one with the mesh that
+  // comes first. A call left out right where three would choose is still handed to three with nothing to draw (its program chosen as
+  // before, the draw skipped before any buffer is bound), so leaving calls out never makes three compile a depth program it would not
+  // have compiled. Where three would keep its program, the call is simply left out.
+  const NIX = { start: 0, count: -1 };
+  function waehlt(geometry, material, object) {
+    const mp = R.properties && R.properties.get(material);
+    if (!mp || !mp.currentProgram || mp.__version !== material.version) return true;
+    if (R.localClippingEnabled || (R.clippingPlanes && R.clippingPlanes.length)) return true;
+    const inst = object.isInstancedMesh === true,
+      ma = geometry.morphAttributes,
+      mt = ma.position || ma.normal || ma.color;
+    return (
+      (mp.instancing === true) !== inst ||
+      (inst && (mp.instancingColor === true) !== (object.instanceColor !== null)) ||
+      (inst && (mp.instancingMorph === true) !== (object.morphTexture !== null)) ||
+      (mp.skinning === true) !== (object.isSkinnedMesh === true) ||
+      (mp.batching === true) !== (object.isBatchedMesh === true) ||
+      (mp.morphTargets === true) !== (ma.position !== undefined) ||
+      (mp.morphNormals === true) !== (ma.normal !== undefined) ||
+      (mp.morphColors === true) !== (ma.color !== undefined) ||
+      (mp.morphTargetsCount || 0) !== (mt ? mt.length : 0)
+    );
+  }
+  function skip(camera, scn, geometry, material, object) {
+    if (!waehlt(geometry, material, object)) return;
+    P.sync++;
+    next.call(R, camera, scn, geometry, material, object, NIX);
+  }
   // a planned thing keeps every part in the map, however small (the lead, 16.12. 08:50: gbau/gb_buendel.js builds its own bundles
-  // from them – nothing here touches castShadow anyway, but its parts are left alone altogether; its bundle here stays)
+  // from them – nothing here touches castShadow anyway, but its parts are left alone altogether)
   const inGbau = o => {
-    for (let a = o.parent; a && a !== scene; a = a.parent) if (a.userData && a.userData.gbau) return true;
+    const G = window.GBBUENDEL;
+    for (let a = o.parent; a && a !== scene; a = a.parent)
+      if ((a.userData && a.userData.gbau) || (G && a === G.ROOT)) return true;
     return false;
   };
-  const NIX = { start: 0, count: -1 };
   // GBBUENDEL (gbau/gb_buendel.js, buendel-plan) draws all planned things as one net per material under GBBUENDEL.ROOT and parks
   // the things' own meshes; it rewrites its nets' corners in place. While it is on, nothing of a planned thing (a gbau group, any
   // depth below it) and nothing under its ROOT is bundled here – the lead, 16.12. 08:55. (leer and klein stay.)
@@ -432,18 +459,6 @@ export const SCHATTENWAHL = (() => {
     for (let a = o; a && a !== scene; a = a.parent)
       if ((a.userData && a.userData.gbau) || (G && a === G.ROOT)) return true;
     return false;
-  }
-  let lastInst = null,
-    lastAT = null;
-  function skip(camera, scn, geometry, material, object) {
-    const inst = !!object.isInstancedMesh,
-      at = material.alphaTest > 0;
-    if (inst !== lastInst || at !== lastAT) {
-      lastInst = inst;
-      lastAT = at;
-      P.sync++;
-      next.call(R, camera, scn, geometry, material, object, NIX);
-    }
   }
   function draw(camera, scn, geometry, material, object, group) {
     if (P && object.castShadow) {
@@ -477,8 +492,6 @@ export const SCHATTENWAHL = (() => {
       if (camera === SC) {
         P.calls++;
         P.tris += trisOf(geometry, object, group);
-        lastInst = !!object.isInstancedMesh;
-        lastAT = material.alphaTest > 0;
       }
     }
     return next.call(this, camera, scn, geometry, material, object, group);
@@ -535,7 +548,6 @@ export const SCHATTENWAHL = (() => {
       half: SC.right,
     };
     lim = texel * S.K;
-    lastInst = lastAT = null;
     let nb = 0;
     const tv = performance.now();
     try {

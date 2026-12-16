@@ -20,6 +20,12 @@ Stufe „mittel“ oder „schnell“): **„Greifen und Abstecken hakt“**, **
   ein anderes. Jetzt geht ein ausgelassener Aufruf an so einer Stelle ohne Zeichnen an three (Programm wie vorher, kein Puffer, kein
   Zeichnen); die Netze der Bündel nehmen das Material eines ihrer Teile. Danach auf „schnell“ kein neues Programm. Test auch auf
   „schnell“ (`tests.txt`), Abend jetzt 17:30 (um 19:30 lag kaum noch direkte Sonne auf dem Garten).
+- 16.12. 08:55 – fünfte Stufe, Wunsch des Leads: **nichts von `GBBUENDEL` bündeln** (`gbau/gb_buendel.js` von `buendel-plan` zeichnet
+  alle geplanten Dinge als ein Netz je Material unter `GBBUENDEL.ROOT`, parkt die Netze der Dinge und schreibt seine Ecken an Ort und
+  Stelle neu): solange es an ist, kein Bündel unter einer `gbau`-Gruppe oder unter `ROOT`; ein geparktes Netz (leere eigene
+  Hüllkugel) ist nie Teil eines Bündels. **Nur gezeichnete Teile** (`o.layers.test(cam.layers)`: `render/fern.js` von `buendel-fern`
+  legt kleine Netze auch im Vogelblick auf Ebene 29; wechselt eines, verfällt das Bündel). „klein“ lässt geplante Dinge und die
+  Netze von `GBBUENDEL` drin. `feat/garten-buendel-plan` (a0209f7bc) ist in diesen Zweig zusammengeführt und mit getestet.
 
 ## Was neu ist
 
@@ -142,6 +148,10 @@ Keine.
   Werfer darin): beim Ziehen wären es Dutzende statt Hunderte Aufrufe. Geht mit three (die fernen Kacheln werden schon so in den
   Atlas kopiert), braucht aber die Lage des Dings vor und nach dem Schritt – nicht mehr in diesem Block.
 - Zu Fuß keine Bündel (siehe oben); dort nur „leer“ (−41 Aufrufe).
+- **Mit `buendel-fern` nicht zusammen getestet:** schaltet `render/fern.js` beim Drehen und Zoomen im Vogelblick kleine Netze zwischen
+  den Ebenen um, verfallen die Bündel, die solche Teile haben (richtig – die Teile zeichnen dann einzeln –, aber ohne Gewinn, bis das
+  Ding wieder ruhig ist). Nach dem Zusammenführen: `SCHATTENWAHL.state().buendel.verworfen` beim Drehen ansehen; wenn es ständig
+  steigt, `SCHATTENWAHL.set({ buendel: false })` als Vorgabe (leer und klein bleiben).
 - Die Zeit auf dem Laptop ist nicht gemessen (nur im Testbrowser ohne Grafikkarte, wo der Prozessor auch die Dreiecke rechnet).
 - Ein Ding, das sich ständig bewegt (Wäsche im Wind, ein Auto mit drehenden Rädern), verliert sein Bündel bei jeder Prüfung und
   bekommt erst nach immer längerer Ruhe ein neues (1,5 s × Anzahl, höchstens 30 s) – richtig, aber ohne Gewinn für dieses Ding.
