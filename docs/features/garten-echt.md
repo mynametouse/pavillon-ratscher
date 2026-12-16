@@ -6,7 +6,11 @@ Tage sind auf „hoch“ entstanden. Auftrag: `docs/plans/auftraege/garten-echt.
 
 ## Stand
 
-- 16.12. 00:10 – Befund mit Bildern (unten), erste Verbesserung gepusht: Geplantes sitzt auf dem Boden.
+- 16.12. 00:10 – Befund mit Bildern (unten), erste Verbesserung gepusht: Geplantes sitzt auf dem Boden (grün, Lauf 49673965827,
+  vom Lead übernommen).
+- 16.12. 02:00 – zweite: der Garten von heute sitzt genauso (Gebäude und Bäume im Gartenmodus); runde Kiesbetten laufen flach aus;
+  mit `kern/garten-b` zusammengeführt – grün, Lauf 49688818412 (02c69b090: garten_echt 21/21 auf „mittel“ und „schnell“, alle
+  Nachbarn grün).
 
 ## Wie hingeschaut wurde
 
@@ -114,7 +118,19 @@ jetzt in einer flachen Schulter (8 cm) aus – Kies, der am Rand liegt.
 
 ## Kosten (Stufe „mittel“, 1280 × 760; Software-Grafik – deshalb Zeichenaufrufe und Dreiecke, keine Zeiten)
 
-KOSTEN_TABELLE
+Gemessen in `viz3/test/garten_echt.py` (Lauf 49688818412, je Ansicht dasselbe Bild ohne und mit; fünf geplante Dinge –
+Gartenlaube, Hochbeet, Bank, Hecke, Pergola – und der Garten von heute mit 11 Gebäuden und 26 Bäumen):
+
+| | Zeichenaufrufe | Dreiecke im Bild | Schattenkarte | Shader-Programme |
+|---|---|---|---|---|
+| je geplantes Ding | +1 | +800 … +1 700 (Laube 1 630, Hochbeet 1 322, Bank 822, Hecke 1 704, Pergola 1 342) | 0 | 0 |
+| der Garten von heute | +1 | +14 936 | 0 | 0 |
+| zusammen, „schnell“ (Plan · zu Fuß · Vogelblick · steil) | 414→420 · 566→572 · 557→563 · 255→261 | 0,94→0,97 M · 1,42→1,44 M · 1,25→1,27 M · 1,00→1,03 M | 630 · 291 · 301 · 301 (gleich) | 172 → 172 |
+| zusammen, „mittel“ (Plan · zu Fuß · Vogelblick · steil) | 423→429 · 605→611 · 571→577 · 268→274 | 1,04→1,06 M · 1,66→1,69 M · 1,46→1,48 M · 1,08→1,10 M | keine Aufrufe der Schatten (die Unterschiede dort sind fällige ferne Kacheln) | 190 → 190 |
+
+Im eingerichteten Garten (`garten_echt_blick`, 14 geplante Dinge): 10 Schatten mit 13 246 Dreiecken plus 14 936 für den Garten von
+heute – unter 2 % der Dreiecke eines Bilds (1,5–1,9 M) und 11 von 600–1 400 Zeichenaufrufen. Bauen: 0,2–0,6 ms je Ding, der Garten
+von heute 5–15 ms (Software-Grafik im Testrechner; beim Start des Modus, beim Wechsel des Tags und wenn sich der Bestand ändert).
 
 - Speicher: je Ding zwei kleine Puffer (Orte, Texturkoordinaten) und ein Index – zusammen unter 40 kB; keine Textur.
 - Auf dem Laptop nicht gemessen (hier gibt es nur Software-Grafik). Zu erwarten: nichts Spürbares – flache, ungefüllte Dreiecke ohne
@@ -122,7 +138,19 @@ KOSTEN_TABELLE
 
 ## Bilder (vorher / nachher, dieselben Ansichten)
 
-BILDER_LISTE
+Für Falko (Stufe „schnell“, grauer Himmel, 1. Juni 13 Uhr – je dasselbe Bild ohne und mit; `docs/features/garten-echt/`):
+
+| Ansicht | vorher | nachher |
+|---|---|---|
+| Vogelblick auf Gartenlaube, Pergola, Bank, Hochbeet | `schnell_grau_vogel_ohne.jpg` | `schnell_grau_vogel_mit.jpg` |
+| zu Fuß vor der Laube | `schnell_grau_fuss_ohne.jpg` | `schnell_grau_fuss_mit.jpg` |
+| steil von oben (Laube, Bank, Hochbeet, Bäume) | `schnell_grau_steil_ohne.jpg` | `schnell_grau_steil_mit.jpg` |
+
+Weitere Bilder (Artefakte der Läufe, nicht eingecheckt): `out/garten_echt/<stufe>/a_*_ohne|mit.jpg` (dazu `b_*_sonne_*` bei Sonne),
+der ganze eingerichtete Garten je Stufe und Wetter `out/garten_echt_blick/{hoch,mittel,schnell,mittel-bedeckt}/*.jpg`, die beiden
+Vorschläge an den Lead `out/garten_echt_blick/schnell-vorschlag/*.jpg` (Lauf 49688818412: das Bild in 1280 statt 1024 Pixeln
+Breite ist deutlich schärfer; den weiteren Schattenkasten zeigt das Mittagsbild nicht deutlich – die Sonne steht hoch, eine Wolke
+halb davor; im Lauf zeichnete die Schattenkarte 769 statt 398 Aufrufe).
 
 ## Geänderte Tests
 
