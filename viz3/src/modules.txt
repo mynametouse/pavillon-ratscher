@@ -67,7 +67,11 @@ pavilion/phaseui.js         #
 npc/npc.js                  # Hubert, Ronald, goats, tractor: walkers, dialogue UI
 npc/npc_real.js             # rigged glTF figures for the neighbours, figure shadows
 render/zmerge.js            # merges the static meshes created so far (later modules are not merged)
-pavilion/plan.js            # planning mode: furniture items
+# feat/garten-buendel-fern
+render/fern_buendel.js      # garten-buendel-fern the parts of each door (leaf, frame of a pane …) and of the band saw's head merged per material inside their moving group, once at load (FERNBUENDEL, ?nobuendelfern)
+render/fern_rein.js        # garten-buendel-fern how big a small thing is on screen; the largest piece of each thing of today – pure, imports nothing (FERNREIN)
+render/fern.js              # garten-buendel-fern small things far away cost no draw call in the orbit and plan views: CULL by the size on screen (FERN, ?nobuendelfern)
+pavilion/plan.js           # planning mode: furniture items
 pavilion/facade.js          # 
 pavilion/style.js           # 
 pavilion/variant.js         # 

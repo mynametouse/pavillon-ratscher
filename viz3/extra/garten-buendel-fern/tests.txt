@@ -1,0 +1,16 @@
+# feat/garten-buendel-fern (Block 3b, 16.12.2026): small things far away cost no draw call in the orbit and plan views
+# (render/fern.js, render/fern_rein.js; CULL in core/assets.js). Own test on both laptop tiers, then the neighbours named in the brief.
+garten_buendel_fern:mittel
+garten_buendel_fern:schnell
+gartenbau
+garten_flott
+garten_tempo
+garten_echt:mittel
+garten_bestand
+garten_bestand2
+garten_heute
+werkstatt_heute
+leistung
+fotoref
+garten_innen_ein
+garten_stile
