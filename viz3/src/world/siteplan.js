@@ -368,7 +368,10 @@ export const SITEPLAN = (() => {
       out.push('steht im Bachgraben');
       warn = true;
     }
-    const trees = S0.trees.filter(t => R.some(r => inRect(r, t[0], t[1], 0.3))).length;
+    // garten-bestand2: not the trees that do not stand in reality or are felled in the draft (gbau/gb_bestand.js)
+    const trees = S0.trees.filter(
+      (t, i) => !(window.GBBEST && GBBEST.baumWeg(i)) && R.some(r => inRect(r, t[0], t[1], 0.3))
+    ).length;
     if (trees) {
       out.push(trees === 1 ? '1 Baum im Weg' : trees + ' Bäume im Weg');
       warn = true;

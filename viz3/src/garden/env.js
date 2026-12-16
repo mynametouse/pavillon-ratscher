@@ -402,7 +402,8 @@ export const gpaint = mkCanvasG(GPX),
     }
   }
   // garten-richtig (V20v): a tree put right has its worn disc where it stands (garden/heute_frueh.js)
-  for (const q of HEUTEFIX.orte()) {
+  // garten-bestand2: none under a tree that does not stand, one under a tree added, as wide as its crown was put right
+  for (const q of HEUTEFIX.gemalt()) {
     g.fillStyle = 'rgba(52,60,30,0.28)';
     const c = toPx(q[0], q[1]);
     g.beginPath();
@@ -480,7 +481,8 @@ const litTex = (() => {
   q.fillStyle = '#000';
   q.fillRect(0, 0, n, n);
   // garten-richtig (V20v): under a tree put right (garden/heute_frueh.js)
-  for (const t of HEUTEFIX.orte()) {
+  // garten-bestand2: likewise without the trees that do not stand, with those added
+  for (const t of HEUTEFIX.gemalt()) {
     const p = toPx(t[0], t[1]),
       r = (((t[2] || 2.5) * 1.05) / GSZ) * n;
     const gr = q.createRadialGradient(p[0], p[1], 0, p[0], p[1], r);

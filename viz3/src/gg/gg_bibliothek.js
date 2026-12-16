@@ -319,6 +319,8 @@ import { GBLISTE } from '../gbau/gb_liste.js';
           gruppe: 'Bäume von heute',
           klick: () => GG.waehle('baum', b.idx),
         });
+      // garten-bestand2: „Hier steht ein Baum“ (the kinds of a tree the model lacks, to set) and what was put right (gg/gg_bestand.js)
+      if (window.GGBEST && GGBEST.regal) out.push(...GGBEST.regal());
       return out;
     },
   });

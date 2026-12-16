@@ -12,8 +12,13 @@
 //   HEUTEFIX.liste(M)      the list to store for such a map
 //   HEUTEFIX.START         the map this browser had at the start
 //   HEUTEFIX.orte()        the site's trees as at the start, each where it was put right ([x, y, crown radius, height, kind …])
+//   HEUTEFIX.gemalt()      garten-bestand2: the trees the ground is painted under (garden/env.js: the worn disc, the litter) – without
+//                          those that do not stand in reality, with those added, each as large as it was put right (the format:
+//                          gbau/gb_bestand_rein.js). The tufts (garden/grass.js) stay with orte(): every tree draws random numbers
+//                          there, and another number of trees would move everything built after them.
 import { SAVE } from '../core/save.js';
 import { STREAM } from './stream_geo.js';
+import { GBBESTREIN } from '../gbau/gb_bestand_rein.js';
 export const HEUTEFIX = (() => {
   const S = window.SITE,
     r2 = v => Math.round(v * 100) / 100,
@@ -49,9 +54,16 @@ export const HEUTEFIX = (() => {
   try {
     st = JSON.parse(SAVE.raw('pav-site') || 'null');
   } catch (e) {}
-  const START = lese(st && st.v === 1 && st.heute && typeof st.heute === 'object' ? st.heute.baum : null);
+  const ROH = st && st.v === 1 && st.heute && typeof st.heute === 'object' ? st.heute.baum : null,
+    START = lese(ROH);
+  // garten-bestand2: sizes, trees that do not stand, trees added
+  let Z = null;
+  try {
+    Z = GBBESTREIN.baumLies(ROH, ORIG);
+  } catch (e) {}
+  // (garten-bestand2: the site's own trees only – gbau/gb_bestand.js appends the trees added to the list later)
   const orte = () =>
-    S.trees.map((t, i) => {
+    S.trees.slice(0, ORIG.length).map((t, i) => {
       const d = START.get(i);
       if (!d) return t;
       const q = t.slice();
@@ -59,6 +71,22 @@ export const HEUTEFIX = (() => {
       q[1] = r2(ORIG[i][1] + d[1]);
       return q;
     });
-  return { ORIG, START, lese, liste, orte };
+  // garten-bestand2
+  const gemalt = () =>
+    !Z
+      ? orte()
+      : orte()
+          .map((t, i) => {
+            if (Z.F.has(i)) return null;
+            const g = Z.G.get(i);
+            if (!g) return t;
+            const q = t.slice();
+            if (g[1]) q[2] = g[1];
+            if (g[0]) q[3] = g[0];
+            return q;
+          })
+          .filter(Boolean)
+          .concat([...Z.N.values()].map(t => [t.x, t.y, t.r, t.h, t.art]));
+  return { ORIG, START, lese, liste, orte, gemalt };
 })();
 window.HEUTEFIX = HEUTEFIX;

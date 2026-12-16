@@ -24,6 +24,7 @@ pavilion/house_ladder.js    # variant B: ladder stairs, trapdoor, roof hatch
 pavilion/interior.js        # furniture, lamps (LIGHTS) – shared and variant A
 pavilion/interior_ladder.js # variant B furnishing
 garden/stream_geo.js        # the stream: shared geometry (STREAM)
+gbau/gb_bestand_rein.js     # feat/garten-bestand2 the garden of today put right: the format in the plan of the site (trees, small things, buildings), sizes – pure (GBBESTREIN)
 garden/heute_frueh.js       # garten-richtig the trees of today put right, read from this browser's plan before the ground is painted (HEUTEFIX)
 garden/env.js               # sky dome, sun light + shadow box, ground, far terrain, neighbour sheds
 garden/site_base.js         # existing garden buildings: helpers and materials
@@ -184,7 +185,6 @@ gbau/gb_anbau_rein.js       # garten-anbau the wall a lean-to leans on: the geom
 gbau/gb_anbau.js            # garten-anbau the wall a lean-to leans on: found among the buildings that stand, the height under their eaves (GBANBAU)
 gbau/gb_umbau_rein.js       # garten-umbau a building of today rebuilt in a draft: the format, which roofing suits, rough cost – pure (GBUMBAUREIN)
 gbau/gb_umbau.js            # garten-umbau … applied to its model: façade and roof covering found on the meshes, new paint, new roofing (GBUMBAU)
-gbau/gb_bestand_rein.js     # feat/garten-bestand2 the garden of today put right: the format in the plan of the site (trees, small things, buildings), sizes – pure (GBBESTREIN)
 gbau/gb_bestand.js          # garten-bestand the buildings of today changed in a draft: moved, turned, taken away – applied to the world (GBBEST)
 gbau/gb_modus.js            # feat/gartenbau the mode: bar, catalogue, properties, plan view hooks, the saved plan pav-gbau-v1 (GBAU)
 # feat/garten-echt: real looks on the laptop's graphics tiers (after the mode; called by gbau/gb_3d.js through window.GBECHT)

@@ -405,7 +405,9 @@ with lib.browser() as b:
             E("GG.bibliothek.zeige('bestand')"); settle(3)
             gb = J(GR)
             ck('Bestand: the buildings stand open, „Kleines von heute“ and „Bäume von heute“ are one line each with their numbers',
-               [g[0] for g in gb] == ['Kleines von heute', 'Bäume von heute'] and all(g[2] and int(g[1]) >= 3 for g in gb) and E(SICHT) >= 4 and E(ALLE) >= 20, f"{json.dumps(gb, ensure_ascii=False)} in sight {E(SICHT)} of {E(ALLE)}")
+               # garten-bestand2: then „Hier steht ein Baum“ (the kinds to set) and, once something was put right, „Richtiggestellt“ – folded too
+               [g[0] for g in gb][:2] == ['Kleines von heute', 'Bäume von heute'] and all(g[0] in ('Hier steht ein Baum', 'Richtiggestellt') for g in gb[2:])
+               and all(g[2] for g in gb) and all(int(g[1]) >= 3 for g in gb[:2]) and E(SICHT) >= 4 and E(ALLE) >= 20, f"{json.dumps(gb, ensure_ascii=False)} in sight {E(SICHT)} of {E(ALLE)}")
             druck('#ggbib h5[data-gruppe="Kleines von heute"]')
             KLEIN = '#ggbib h5[data-gruppe="Kleines von heute"] + .gg-grid'
             ck('a click on the line shows the small things of today', J(GR)[0][2] is False and E(f"(g => !g.hidden && g.querySelector('.gg-card').getClientRects().length > 0)(document.querySelector('{KLEIN}'))"))

@@ -114,6 +114,14 @@ with lib.browser() as b:
         steps(4)
         raf(2)
 
+    def gruppeAuf(g):
+        E("GG.bibliothek.zeige('bestand')")
+        steps(2)
+        raf(2)
+        sel = f'#ggbib h5[data-gruppe="{g}"]'
+        if E(f"(h => !!h && h.classList.contains('zu'))(document.querySelector({json.dumps(sel)}))"):
+            druck(sel)
+
     def taste(k):
         pg.keyboard.press(k)
         steps(4)
@@ -451,9 +459,12 @@ with lib.browser() as b:
         steps(6)
         raf(2)
         prog1 = E("RI.prog()")
-        E("GG.arm('heutebaum', 'birch')")
-        steps(2)
-        raf(2)
+        gruppeAuf('Hier steht ein Baum')
+        bk = J("[...document.querySelectorAll('#ggbib h5[data-gruppe=\"Hier steht ein Baum\"] + .gg-grid .gg-card b')].map(b => b.textContent)")
+        druck('#ggbib .gg-card[title^="Birke – ein Baum"]')
+        bArm = J("GG.armiert")
+        ck('the shelf „Bestand“ has the group „Hier steht ein Baum“ with the seven kinds; a click on „Birke“ arms it',
+           bk == ['Apfelbaum', 'Kirschbaum', 'Erle', 'Weide', 'Birke', 'Fichte', 'Laubbaum'] and bArm == {'art': 'heutebaum', 'id': 'birch'}, json.dumps([bk, bArm], ensure_ascii=False))
         v0 = J(f"RI.scr({f2[0]}, {f2[1]}, 0)")
         pg.mouse.click(v0[0], v0[1])
         steps(4)
@@ -514,7 +525,9 @@ with lib.browser() as b:
         c2 = J(f"({{ k: RI.kosten(), m: RI.neu({n1}), n: SITE.trees.length }})")
         print('cost of three added trees in a frame of the Vogelblick:', json.dumps({'with': c1, 'without': c0, 'again': c2['k']}), flush=True)
         ck('three added trees cost a few draw calls and the triangles of three trees in a frame – no more; taken out and laid on again they are drawn as before',
-           0 < c1['calls'] - c0['calls'] <= 24 and 0 < c1['tris'] - c0['tris'] < 600000 and c2['k'] == c1 and c2['m']['n'] == 6 and c2['n'] == N0 + 3, json.dumps([c0, c1, c2]))
+           0 < c1['calls'] - c0['calls'] <= 24 and 0 < c1['tris'] - c0['tris'] < 600000
+           # (the rest of the picture moves a little from frame to frame – a call or a few triangles)
+           and abs(c2['k']['calls'] - c1['calls']) <= 2 and abs(c2['k']['tris'] - c1['tris']) < 2000 and c2['m']['n'] == 6 and c2['n'] == N0 + 3, json.dumps([c0, c1, c2]))
         E("GGSONNE.jahreszeit('winter')")
         steps(16)
         raf(2)
@@ -566,14 +579,16 @@ with lib.browser() as b:
            ['h:tank', 'Wassertank', 'steht nicht (mehr)'] in L and [f'b:{k}', u['name'], 'steht nicht (mehr)'] in L and any(q[0] == f'b:{i}' and 'm hoch' in q[2] for q in L)
            and [q[0] for q in L if q[2].startswith('ergänzt')] == [f'b:{n1}', f'b:{n2}', f'b:{n3}'] and len(L) == 6 and rg == nL,
            json.dumps([L, rg], ensure_ascii=False))
-        # an entry of the list chooses what it names (its card's klick)
-        E("GGBEST.regal().find(e => e.name === 'Wassertank' && e.gruppe === 'Richtiggestellt').klick()")
-        steps(2)
+        # the group „Richtiggestellt“ of the shelf „Bestand“: a card chooses what it names
+        gruppeAuf('Richtiggestellt')
+        rk = J("[...document.querySelectorAll('#ggbib h5[data-gruppe=\"Richtiggestellt\"] + .gg-grid .gg-card')].length")
+        lib.page_shot(pg, OUT, 'i_regal_bestand_richtiggestellt')
+        druck('#ggbib .gg-card[title^="Wassertank – steht nicht"]')
         c1 = J("GG.sel")
-        E(f"GGBEST.regal().find(e => e.id === 'r:b:{n1}').klick()")
-        steps(2)
+        druck('#ggbib .gg-card[title^="Erle – ergänzt"]')
         c2 = J("GG.sel")
-        ck('an entry of the list chooses what it names: the tank as what does not stand, the alder as a tree', c1 == {'art': 'fehlt', 'id': 'h:tank'} and c2 == {'art': 'baum', 'id': n1}, json.dumps([c1, c2]))
+        ck('the shelf „Bestand“ lists what was put right as cards of the group „Richtiggestellt“; a card chooses what it names: the tank as what does not stand, the alder as a tree',
+           rk == nL and c1 == {'art': 'fehlt', 'id': 'h:tank'} and c2 == {'art': 'baum', 'id': n1}, json.dumps([rk, nL, c1, c2]))
         # the plan to publish carries it all; a plan without any puts everything back, the published one brings it again; one from before leaves it
         pl = J("SITEPLAN.fullState()")
         soll = J(f"({{ k: RI.baum({k}), i: RI.baum({i}), a: RI.baum({n1}), v: RI.baum({n2}), f: RI.baum({n3}), tank: RI.ding('tank').fehlt, liste: GBBEST.grundState(), ding: GBBEST.grundDingState(), n: SITE.trees.length }})")
@@ -610,7 +625,14 @@ with lib.browser() as b:
         E(HELP)
         steps(8)
         n = J(f"""({{ modus: !!(window.GG && GG.on), k: RI.baum({k}), ki: RI.inst({k}), kc: RI.col({k}), i: RI.baum({i}), ii: RI.inst({i}), a: RI.baum({n1}), am: RI.neu({n1}), ac: RI.col({n1}), as: RI.site({n1}), v: RI.baum({n2}), f: RI.baum({n3}),
-          tank: RI.ding('tank'), liste: GBBEST.grundState(), ding: GBBEST.grundDingState(), n: SITE.trees.length, kor: GBBEST.korrekturen().filter(q => q.art !== 'bau').length }})""")
+          tank: RI.ding('tank'), liste: GBBEST.grundState(), ding: GBBEST.grundDingState(), n: SITE.trees.length, kor: GBBEST.korrekturen().filter(q => q.art !== 'bau').length,
+          boden: HEUTEFIX.gemalt().map(t => [t[0], t[1], t[2], t[3]]), orte: HEUTEFIX.orte().length }})""")
+        bo = n['boden']
+        hat = lambda b: any(abs(q[0] - b['x']) < 0.011 and abs(q[1] - b['y']) < 0.011 for q in bo)
+        ck('… and the ground was painted under the trees as they stand: nothing under the tree that does not stand, a disc under each tree added, the one made higher as wide as its crown; the tufts keep their count (every tree draws random numbers there)',
+           not hat(n['k']) and hat(n['a']) and hat(n['v']) and hat(n['f']) and len(bo) == n['orte'] - 1 + 3
+           and any(abs(q[0] - n['i']['x']) < 0.011 and q[2] == n['i']['r'] and q[3] == n['i']['h'] for q in bo) and n['orte'] == N0,
+           json.dumps([bo, n['orte']]))
         ck('the page loaded anew, outside the garden mode: the tree that does not stand is not drawn and has no trunk, the other is as high as it was put right, the three added trees stand – meshes, trunk, the site’s list, the advisers’ site –, the water tank is gone',
            not n['modus'] and n['k']['fehlt'] and n['ki']['leer'] and n['kc']['aus'] and n['i']['h'] == soll['i']['h'] and nah(n['ii']['sy'] / s0['i']['sy'], soll['i']['h'] / s0['b']['h'], 1e-3)
            and n['a'] == soll['a'] and n['v'] == soll['v'] and n['f'] == soll['f'] and n['am']['n'] == 6 and n['am']['inGruppe'] and not n['ac']['aus'] and n['as'] == [soll['a']['r'], soll['a']['h']]

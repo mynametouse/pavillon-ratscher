@@ -7,17 +7,10 @@ eines Baums, ein Baum, der im Modell fehlt, und die Größe der alten Garage und
 
 ## Stand
 
-**Grün:** `eefd6cd81` (Actions 49693236616, 02:45: garten_bestand2, garten_richtig, garten_bestand, garten_heute, garten_laub,
-smoke, savefuzz). **Zweites Inkrement grün:** `f94d4ed15` (Actions 49695987121, 03:05) – „Baum ergänzen …“ in den Eigenschaften
-eines Baums von heute. Fertig für die Nacht.
-
-Gebaut: „Steht nicht (mehr)“, Höhe und Krone eines Baums, das Ergänzen eines Baums (Technik und Setzen im Plan und im
-Vogelblick). Nach dem Zusammenführen mit `kern/garten-b` (garten-klar) hat
-„Richtigstellen“ **kein eigenes Regal** mehr: die Reihe der Regal-Knöpfe ist voll – ein elfter Knopf bräche eine vierte Reihe um und
-schöbe die erste Karte unter klars Grenze (218 + 28 > 245 px). Die Arten zum Setzen und die Liste sind zwei Gruppen für das Regal
-„Bestand“ (`GGBEST.regal()`), eingehängt vom Lead (Diff 1 unten). Gesetzt wird ein fehlender Baum außerdem aus den Eigenschaften
-jedes Baums von heute („Baum ergänzen …“, zweites Inkrement).
-Punkt 4 (Größe von Gebäuden) ist untersucht, nicht gebaut.
+Block 1 (16.12., ab 04:45, mit Erlaubnis des Leads für die genannten Stellen): die Gruppen „Hier steht ein Baum“ und „Richtiggestellt“
+im Regal „Bestand“ (`gg/gg_bibliothek.js`, `garten_klar.py`), „Bäume im Weg“ der alten Draufsicht ohne Bäume, die nicht stehen
+(`world/siteplan.js`), der Boden unter fehlenden und ergänzten Bäumen (`garden/heute_frueh.js`, `garden/env.js`). Vorher grün und
+live (V21h): `efa6b54e6`.
 
 ## Was neu ist
 
@@ -39,7 +32,7 @@ Punkt 4 (Größe von Gebäuden) ist untersucht, nicht gebaut.
 - **„Hier steht ein Baum“** – in den Eigenschaften jedes Baums von heute: „Fehlt im Modell ein Baum? **Baum ergänzen …**“ zeigt die
   Arten Apfelbaum, Kirschbaum, Erle, Weide, Birke, Fichte, Laubbaum; Art anklicken, dann im Plan oder im Vogelblick dorthin klicken,
   wo der Baum in echt steht (die Zeile unter der Leiste sagt es; Esc bricht ab). Dieselben Arten als Gruppe **Hier steht ein Baum**
-  im Regal „Bestand“, sobald der Lead Diff 1 eingehängt hat. Der Baum ist Bestand wie die anderen: er wirft Schatten, zählt für Berater, Sonnenkarte
+  im Regal „Bestand“ (eingeklappt wie die anderen Gruppen des langen Regals; ein Klick auf die Überschrift öffnet sie). Der Baum ist Bestand wie die anderen: er wirft Schatten, zählt für Berater, Sonnenkarte
   und Ideen, hält den Spaziergänger auf, trägt das Laub der Jahreszeit, lässt sich ziehen, mit den Pfeiltasten schieben, in Höhe und
   Krone einstellen und im Entwurf fällen. **Wieder entfernen** nimmt ihn heraus. Gesetzt wird im Garten und bis an seine Grenze,
   nicht auf ein Gebäude.
@@ -113,13 +106,13 @@ pro Bild (nur das halbsekündliche Nachsehen, das es für gefällte Bäume schon
 ## Noch offen
 
 - **Größe der alten Garage und der Hütte** – untersucht, nicht gebaut; siehe nächster Abschnitt.
-- Was um den Stamm gemalt und gestreut ist (abgetretene Scheibe, Laub am Boden, Grasbüschel), bleibt bei einem Baum, der nicht steht,
-  liegen und fehlt bei einem ergänzten – auch nach dem Neuladen (`garden/heute_frueh.js` kennt nur Plätze; Diff 2 unten, ungetestet).
+- Der Boden unter den Bäumen (abgetretene Scheibe, Laub) wird beim Laden gemalt: nach „Steht nicht (mehr)“, einer neuen Größe oder
+  einem ergänzten Baum stimmt er erst nach dem Neuladen (`HEUTEFIX.gemalt()`). Die Grasbüschel am Stamm bleiben bei den Bäumen des
+  Grundstücks (dort zieht jeder Baum Zufallszahlen – eine andere Zahl von Bäumen verschöbe alles, was danach gebaut wird).
 - Ein ergänzter Baum lässt sich nicht in eine andere Art umwandeln (entfernen und neu setzen).
 - Im Regal „Bestand“ fehlt, was nicht steht (so gewollt); man findet es in der Gruppe „Richtiggestellt“ (Diff 1).
 - Setzen eines Baums zu Fuß gibt es nicht (wer zu Fuß eine Art wählt, landet im Plan).
-- Die alte Draufsicht (außerhalb des Gartenmodus) zeigt für ein Gebäude, das nicht steht, keinen Umriss und lässt es nicht greifen;
-  ihre Meldung „n Bäume im Weg“ zählt Bäume, die nicht stehen, noch mit (Diff 3 unten).
+- Die alte Draufsicht (außerhalb des Gartenmodus) zeigt für ein Gebäude, das nicht steht, keinen Umriss und lässt es nicht greifen.
 
 ## Größe von Garage und Hütte – was ich gefunden habe
 
@@ -165,88 +158,10 @@ man es sieht; wenn nicht, nichts vortäuschen. **Ergebnis: nein – nicht ohne s
 
 ## Für den Lead
 
-1. **„Hier steht ein Baum“ und die Liste ins Regal „Bestand“** (ohne das gibt es für das Setzen eines Baums keinen Knopf):
-   - `viz3/src/gg/gg_bibliothek.js`, Regal `bestand`, `eintraege`, vor `return out;`:
+Seit Block 1 im Zweig (markiert `// garten-bestand2`): `gg/gg_bibliothek.js` (zwei Zeilen am Ende des Regals „Bestand“),
+`viz3/test/garten_klar.py` (die Gruppen von „Bestand“: die ersten beiden wie bisher, dahinter meine), `world/siteplan.js` („Bäume im
+Weg“), `garden/heute_frueh.js` (`gemalt()`; `orte()` nur noch die Bäume des Grundstücks), `garden/env.js` (Scheibe und Laub aus
+`gemalt()`), `modules.txt` (die Zeile `gbau/gb_bestand_rein.js` jetzt über `garden/heute_frueh.js`, das sie importiert).
 
-   ```diff
-          klick: () => GG.waehle('baum', b.idx),
-        });
-   +      // garten-bestand2: „Hier steht ein Baum“ (the kinds to set) and what was put right (gg/gg_bestand.js)
-   +      if (window.GGBEST && GGBEST.regal) out.push(...GGBEST.regal());
-        return out;
-   ```
-
-   - `viz3/test/garten_klar.py` (Prüfung „Bestand: the buildings stand open …“): die Gruppen sind dann
-     `['Kleines von heute', 'Bäume von heute', 'Hier steht ein Baum']` (und `'Richtiggestellt'`, sobald etwas richtiggestellt ist):
-
-   ```diff
-   -               [g[0] for g in gb] == ['Kleines von heute', 'Bäume von heute'] and all(g[2] and int(g[1]) >= 3 for g in gb)
-   +               [g[0] for g in gb][:2] == ['Kleines von heute', 'Bäume von heute'] and all(g[2] and int(g[1]) >= 3 for g in gb)
-   ```
-
-   - der Satz im Kopf des Regals „Bestand“ (klar hat ihn auf zwei Zeilen gekürzt) kann bleiben; die Gruppe hat ihre Überschrift.
-   - die Zeile `gbau/gb_bestand_rein.js` in `modules.txt` steht direkt über `gbau/gb_bestand.js` (ist im Zweig).
-
-2. **Scheibe und Laub am Boden nach dem Neuladen** (wünschenswert, **ungetestet**): die gemalte Scheibe und das Laub unter einem Baum,
-   der nicht steht, weglassen, unter einem ergänzten malen, die Größe mitnehmen. Die Grasbüschel (`garden/grass.js`) bleiben bei
-   `orte()` – dort zieht jeder Baum sechs Zahlen aus der gemeinsamen Zufallsfolge der Szene; eine andere Zahl von Bäumen würde alles
-   verschieben, was danach gebaut wird.
-   - `viz3/src/modules.txt`: die Zeile `gbau/gb_bestand_rein.js` über `garden/heute_frueh.js` schieben (das Modul importiert nichts).
-   - `viz3/src/garden/heute_frueh.js`:
-
-   ```diff
-    import { SAVE } from '../core/save.js';
-    import { STREAM } from './stream_geo.js';
-   +import { GBBESTREIN } from '../gbau/gb_bestand_rein.js';
-    …
-   -  const START = lese(st && st.v === 1 && st.heute && typeof st.heute === 'object' ? st.heute.baum : null);
-   +  const ROH = st && st.v === 1 && st.heute && typeof st.heute === 'object' ? st.heute.baum : null,
-   +    START = lese(ROH),
-   +    // garten-bestand2: sizes, trees that do not stand, trees added (gbau/gb_bestand_rein.js: the format)
-   +    Z = GBBESTREIN.baumLies(ROH, ORIG);
-    …
-   +  // garten-bestand2: what is painted under the trees (garden/env.js: the worn disc, the litter) – without the trees that do not
-   +  // stand, with those added, each as large as it was put right. The tufts (garden/grass.js) stay with orte(): every tree draws
-   +  // random numbers there, and another number of trees would move everything built after them.
-   +  const gemalt = () =>
-   +    orte()
-   +      .map((t, i) => {
-   +        const g = Z.G.get(i);
-   +        if (Z.F.has(i)) return null;
-   +        if (!g) return t;
-   +        const q = t.slice();
-   +        if (g[1]) q[2] = g[1];
-   +        if (g[0]) q[3] = g[0];
-   +        return q;
-   +      })
-   +      .filter(Boolean)
-   +      .concat([...Z.N.values()].map(t => [t.x, t.y, t.r, t.h, t.art]));
-   -  return { ORIG, START, lese, liste, orte };
-   +  return { ORIG, START, lese, liste, orte, gemalt };
-   ```
-
-   - `viz3/src/garden/env.js`, zweimal (die Scheibe bei „a tree put right has its worn disc“, das Laub bei „under a tree put right“):
-
-   ```diff
-   -  for (const q of HEUTEFIX.orte()) {
-   +  for (const q of HEUTEFIX.gemalt()) {
-   …
-   -  for (const t of HEUTEFIX.orte()) {
-   +  for (const t of HEUTEFIX.gemalt()) {
-   ```
-
-3. `viz3/src/world/siteplan.js` (alte Draufsicht, Meldung „n Bäume im Weg“): Bäume, die nicht stehen oder im Entwurf gefällt sind,
-   nicht mitzählen:
-
-   ```diff
-   -    const trees = S0.trees.filter(t => R.some(r => inRect(r, t[0], t[1], 0.3))).length;
-   +    // garten-bestand2: not the trees that do not stand (gbau/gb_bestand.js)
-   +    const trees = S0.trees.filter(
-   +      (t, i) => !(window.GBBEST && GBBEST.baumWeg(i)) && R.some(r => inRect(r, t[0], t[1], 0.3))
-   +    ).length;
-   ```
-
-
-4. `docs/CHANGELOG.md`, Zeile für die Version (Vorschlag): „Garten gestalten – Bestand richtigstellen, Teil 2: „Steht nicht (mehr)“
-   für Bäume, Kleines und Gebäude von heute; Höhe und Krone eines Baums; „Hier steht ein Baum“ (im Regal „Bestand“, mit der Liste
-   aller Korrekturen); gilt überall, gespeichert im Grundstücksplan.“
+- `docs/CHANGELOG.md`, Vorschlag: „Garten gestalten – Bestand richtigstellen: im Regal „Bestand“ die Gruppen „Hier steht ein Baum“
+  und „Richtiggestellt“; der Boden unter Bäumen, die nicht stehen oder ergänzt sind, stimmt nach dem Neuladen.“
