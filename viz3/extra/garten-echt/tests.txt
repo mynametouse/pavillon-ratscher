@@ -3,15 +3,6 @@
 # before: the ground shade of planned things and of the garden of today (gbau/gb_echt.js, gb_echt_rein.js, marked lines in gb_3d.js)
 garten_echt:mittel
 garten_echt:schnell
-garten_echt_blick:mittel
-# the same views before garten-echt (?noecht): flat lawn, no ground shade, the old shadow box
-garten_echt_blick:mittel,aus,nur=plan+vogel_ganz+vogel_feier,zeit=13
-# neighbours: the ground, the lawn, the shadows, the garden mode's speed
-gartenbau
-garten_korn
-garten_flott
-garten_tempo
-garten_jahr_boden
-bewuchs
-leistung
-fotorealismus
+# (16.12. 06:15: the box test read the sun's position, which moves on with the clock – now its middle. The pictures and the
+# neighbours ran green on the same code in run 49720308699: garten_echt_blick:mittel, …:mittel,aus,…, gartenbau, garten_korn,
+# garten_flott, garten_tempo, garten_jahr_boden, bewuchs, leistung, fotorealismus)

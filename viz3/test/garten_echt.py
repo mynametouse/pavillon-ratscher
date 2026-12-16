@@ -309,7 +309,7 @@ with lib.browser() as b:
         ck('Vogelblick over the whole garden (68 m): the sun’s shadow box ±48 m (close by ±16 m as before)', kb[0] == 48 and kb[2] == 48 and kb[3] == 16, json.dumps(kb))
         ck('… its shadow map costs at most 2,5 times the triangles of the old box, the picture itself the same',
            mit['shTris'] <= 2.5 * max(1, alt['shTris']) and abs(mit['calls'] - alt['calls']) <= 2, json.dumps([mit['shCalls'], mit['shTris'], alt['shCalls'], alt['shTris']]))
-        BOXK = f"(() => {{ const s = {SH}; return [s.shadow.camera.right, +s.position.x.toFixed(3), +s.position.z.toFixed(3)].join(','); }})()"
+        BOXK = f"(() => {{ const s = {SH}; return [s.shadow.camera.right, +s.target.position.x.toFixed(3), +s.target.position.z.toFixed(3)].join(','); }})()"   # (the box: its size and its middle – the sun itself moves on with the clock)
         def wechsel(cmds):
             n, last = 0, E(BOXK)
             for c in cmds:
