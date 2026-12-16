@@ -673,7 +673,13 @@ export const GGSONNE = (() => {
         if (b.dataset.zeit) jahreszeit(b.dataset.zeit);
         else if (b.dataset.stunde) tageszeit(b.dataset.stunde);
         else if ('heute' in b.dataset) heute();
-        else if ('zu' in b.dataset) zeitMenu(false);
+        else if ('uhr' in b.dataset) {
+          // garten-klar: day and time to the minute – the game's clock, one place for time and light (the bar's own clock chip
+          // gives way first when the bar is narrow)
+          zeitMenu(false);
+          const cb = $('clockbtn');
+          if (cb) cb.click();
+        } else if ('zu' in b.dataset) zeitMenu(false);
         if (e.detail > 0 && document.activeElement === b) b.blur();
       });
       for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
@@ -688,6 +694,7 @@ export const GGSONNE = (() => {
     h += '</div><div class="gg-sonne-reihe" role="group" aria-label="Tageszeit">';
     for (const [k, S] of Object.entries(STUNDEN))
       h += chip('stunde', k, Z.stunde === k, S.name, GPSONNE.hm(S.h) + ' Uhr');
+    if ($('clockbtn')) h += chip('uhr', '1', false, 'Uhr stellen …', 'Tag und Uhrzeit genau einstellen');
     h += '</div>';
     if (Z.notiz) h += `<p class="gg-sonne-notiz">${esc(Z.notiz)}</p>`;
     h += `<div class="gg-sonne-reihe gg-sonne-fuss"><button type="button" class="gg-btn sm" data-heute${Z.heute ? '' : ' disabled'}>Zurück zu heute</button><button type="button" class="gg-btn sm" data-zu>Fertig</button></div>`;

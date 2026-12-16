@@ -89,6 +89,12 @@ with lib.browser() as b:
         ck('the arbour\'s section „Einrichtung“: the three sets (Gemütlich chosen), things and cost beside the building\'s, all fits, „Einrichten“',
            sec and sec['chips'] == ['Schlicht', 'Gemütlich*', 'Leer'] and 'Dinge' in sec['kosten'] and '€' in sec['kosten'] and sec['ein'] and sec['ok'], json.dumps(sec, ensure_ascii=False))
         n0 = len(J(f"GI.liste({a})"))
+        # garten-klar (15.12.2026): „Einrichtung“ is a fold-out of the properties now – one line with the set and the number of things
+        # until it is clicked; a real click on that line opens it, and it stays open from then on
+        zu = J("""(() => { const d = document.querySelector('#ggeig [data-teil="innen"] details.gg-falt'); return d ? { open: d.open, zeile: d.querySelector('summary').textContent } : null; })()""")
+        click('#ggeig [data-teil="innen"] summary')
+        ck('garten-klar: the section is one line („Einrichtung“, the set, the things) until it is clicked, then it is open',
+           zu and not zu['open'] and 'Einrichtung' in zu['zeile'] and 'Gemütlich' in zu['zeile'] and 'Dinge' in zu['zeile'] and E("""document.querySelector('#ggeig [data-teil="innen"] details.gg-falt').open"""), json.dumps(zu, ensure_ascii=False))
         click('#ggeig [data-satz="schlicht"]')
         steps(8)
         s1 = J(f"{{ satz: GI.L({a}).B.innen.satz, n: GI.liste({a}).length, einr: GI.it({a}).o.einr }}")
