@@ -44,6 +44,11 @@ HELP = """window.JA = {
     q.drawImage(c, x0 * c.width, y0 * c.height, (x1 - x0) * c.width, (y1 - y0) * c.height, 0, 0, 48, 48); const p = q.getImageData(0, 0, 48, 48).data; let r = 0, g = 0, b = 0;
     for (let i = 0; i < p.length; i += 4) { r += p[i]; g += p[i + 1]; b += p[i + 2]; } const n = p.length / 4; return [Math.round(r / n), Math.round(g / n), Math.round(b / n)]; },
   datum: () => DN.dateStr(CLOCK.t, true),
+  // the garden's things (garden/dinge_jahr.js): the reeds' state and colour, the potted plants' leaves on the roof terrace that are drawn
+  dinge() { const D = DINGEJAHR.jetzt(); let auf = 0, alle = 0; const B = new THREE.Box3();
+    GAME.scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return; const m = [].concat(o.material)[0], nm = [o.name, m && m.name, m && m.map && m.map.name].join(' ');
+      if (!/potted_plant/i.test(nm) || !/lea(f|ves)/i.test(nm)) return; B.setFromObject(o); if (B.min.y <= 5) return; alle++; let v = true; for (let p = o; p; p = p.parent) if (!p.visible) v = false; if (o.visible) auf++; });
+    return { schilf: D.schilf, halm: GB3D.mat('w_halm', {}).color.getHexString(), kolben: GB3D.mat('w_kolben', {}).color.getHexString(), kuebel: D.kuebel, terrasse: [auf, alle] }; },
   // the shader programs compiled since the last look: name, and where the key differs from the nearest program there was before
   bekannt: null,
   neu() { const P = GAME.R.info.programs, alt = JA.bekannt, out = []; JA.bekannt = new Map(P.map(p => [p.id, p]));
@@ -123,6 +128,7 @@ with lib.browser() as b:
            all(v == 0 for v in PT.values()) and GM['fern']['gemalt'] == 4 and GM['fern']['gebaut'] and GM['doy'] == 152, json.dumps([PT, GM['fern']]))
         GM = GM['fern']['gemalt']
         # ---- the first of June: as built
+        DJ = {'juni': J("JA.dinge()")}
         D0 = J("DORFJAHR.jetzt()")
         F0 = J("JA.fern()")
         M0 = J("JA.mat()")
@@ -143,6 +149,7 @@ with lib.browser() as b:
         bilder('sommer')
         # ---- autumn
         zeit('herbst')
+        DJ['herbst'] = J("JA.dinge()")
         H = J("DORFJAHR.jetzt()")
         HB = J("DORFJAHR.bild()")
         print('note herbst', json.dumps(H), json.dumps(HB), flush=True)
@@ -160,6 +167,7 @@ with lib.browser() as b:
         bilder('herbst')
         # ---- winter
         zeit('winter')
+        DJ['winter'] = J("JA.dinge()")
         W = J("DORFJAHR.jetzt()")
         WB = J("DORFJAHR.bild()")
         print('note winter', json.dumps(W), json.dumps(WB), flush=True)
@@ -186,6 +194,7 @@ with lib.browser() as b:
         bilder('winter')
         # ---- spring
         zeit('fruehling')
+        DJ['fruehling'] = J("JA.dinge()")
         Fr = J("DORFJAHR.jetzt()")
         FB = J("DORFJAHR.bild()")
         print('note fruehling', json.dumps(Fr), json.dumps(FB), flush=True)
@@ -200,12 +209,21 @@ with lib.browser() as b:
         print('note fruehling laub am pavillon', json.dumps(J("JA.laubNah(8, 3, 14)")), flush=True)
         # ---- back to summer: as built
         zeit('sommer')
+        DJ['sommer'] = J("JA.dinge()")
         S = J("DORFJAHR.jetzt()")
         ck('„Sommer“ again: every look full and in its colours as on the first of June, the built atlas back on the cards',
            all(S['nah'][k]['phase'] == 'sommer' and voll(S['nah'][k]) and S['nah'][k]['farbe'] == N[k]['farbe'] for k in LOOKS) and S['fern']['gebaut'] and not S['fern']['eigen'],
            json.dumps([{k: S['nah'][k]['farbe'] for k in LOOKS}, S['fern']]))
         ck('what is shared stays as built through the year: the kit’s leaf materials, pictures and cards, the cards’ material (colour, alpha test), the kinds of the far cards',
            J("JA.geteilt()") == G0 and all(G0[k] and G0[k]['sichtbar'] and G0[k]['karten'] for k in LOOKS) and J("JA.mat()") == M0 and J("JA.fern()") == F0, json.dumps([G0, M0]))
+        print('note dinge', json.dumps(DJ), flush=True)
+        dj = DJ
+        ck('the ponds’ reeds: green as built in June and on 21 June, turning on 10 October, pale straw on 15 January and on 15 April; the bulrushes’ heads paler in winter',
+           dj['juni']['schilf'] == 0 and dj['juni']['halm'] == '93a35c' and dj['sommer']['halm'] == '93a35c' and dj['sommer']['kolben'] == '4a3324' and 0.4 < dj['herbst']['schilf'] < 0.7
+           and dj['winter']['schilf'] == 1 and dj['winter']['halm'] == 'b3a283' and dj['fruehling']['halm'] == 'b3a283' and dj['winter']['kolben'] != '4a3324', json.dumps(dj))
+        ck('the potted plants on the roof terrace: outside in June, inside on 10 October, 15 January and 15 April (their leaves not drawn), out again on 21 June',
+           dj['juni']['terrasse'][1] >= 2 and dj['juni']['terrasse'][0] == dj['juni']['terrasse'][1] and dj['sommer']['terrasse'][0] == dj['sommer']['terrasse'][1]
+           and all(dj[k]['terrasse'][0] == 0 and dj[k]['kuebel']['draussen'] is False for k in ['herbst', 'winter', 'fruehling']), json.dumps({k: [dj[k]['terrasse'], dj[k]['kuebel']] for k in dj}))
         # (other things of the world compile programs of their own as the days go – a figure's shadow, for one: listed above per season)
         print('note programme', P0, '->', E("JA.programme()"), flush=True)
         print('note kosten', json.dumps({'sommer': K_S, 'winter': K_W}), flush=True)

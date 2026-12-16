@@ -13,7 +13,7 @@ test('the village has days for each of its four broadleaf looks – its own, not
   // every look is full by the end of May, also a tree six days behind: the first of June is summer as built
   for (const k of LOOKS) assert.ok(LAUBREIN.TAGE.AUS1 + DORF[k].aus + 6 < D(6, 1), k);
   // the garden's kinds keep theirs (V21a)
-  assert.deepEqual(ARTEN.oakA, { aus: 8, herbst: 8 });
+  assert.ok(ARTEN.oakA.aus === 8 && ARTEN.oakA.herbst === 8);
 });
 
 test('the four season buttons of the garden mode: each shows its season on the village’s trees', () => {
@@ -103,8 +103,9 @@ test('the factor on a tree’s leaves: a green picture takes the season’s colo
   // a green picture in October: the lime's clear yellow – several times the red of the green leaf, red over green
   const O = faktor(zustand(D(10, 12), DORF.oakA), null).f;
   assert.ok(O[0] > 3.5 && O[0] > 2.4 * O[1] && O[2] < 0.7, String(O));
-  // the garden's own oaks keep V21a's gold
-  assert.deepEqual(zustand(LAUBREIN.TAGE.FALL0 + ARTEN.oakA.herbst, ARTEN.oakA).farbe, [1.95, 1.2, 0.36]);
+  // the garden's own oaks: copper too since garten-jahr (V21a's common gold turned the green oak picture olive); the other kinds keep it
+  assert.deepEqual(zustand(LAUBREIN.TAGE.FALL0 + ARTEN.oakA.herbst, ARTEN.oakA).farbe, [3.6, 1.3, 0.4]);
+  assert.deepEqual(zustand(LAUBREIN.TAGE.FALL0 + ARTEN.bushA.herbst, ARTEN.bushA).farbe, [1.95, 1.2, 0.36]);
 });
 
 test('a bare crown from far: a thin veil of twigs, grey-brown whatever the leaf picture’s colour', () => {
@@ -159,4 +160,42 @@ test('the ground under lawn and meadow: summer as it was, towards a dull olive-b
     hell = 0.3 * t[0] + 0.59 * t[1] + 0.11 * t[2];
   assert.ok(t[0] > t[1] && t[0] < 1.5 * t[1] && t[2] < 0.6 * t[1], String(t));
   assert.ok(hell > 0.9 && hell < 1.15, String(hell));
+});
+
+test('the garden’s alder: on the garden mode’s 15 April only its first leaves – a fifth of its cards, no more', () => {
+  const Z = zustand(D(4, 15), ARTEN.alder);
+  assert.ok(Z.phase === 'austrieb' && Z.sichtbar && Z.anteil > 0.1 && Z.anteil < 0.25, JSON.stringify(Z));
+  assert.equal(zustand(D(5, 31), ARTEN.alder).anteil, 1);
+});
+
+test('reeds and bulrushes: green in summer, straw in winter and on 15 April, turning in October; plants in pots out from mid-May to October', () => {
+  const { schilf, kuebel } = LAUBREIN;
+  for (const [m, d] of [
+    [6, 1],
+    [6, 21],
+    [8, 15],
+  ])
+    assert.equal(schilf(D(m, d)), 0, m + '/' + d);
+  for (const [m, d] of [
+    [1, 15],
+    [4, 15],
+    [11, 15],
+  ])
+    assert.equal(schilf(D(m, d)), 1, m + '/' + d);
+  assert.ok(schilf(D(10, 10)) > 0.4 && schilf(D(10, 10)) < 0.7);
+  let v = schilf(366);
+  for (let d = 1; d <= 366; d++) {
+    assert.ok(Math.abs(schilf(d) - v) < 0.05, 'day ' + d);
+    v = schilf(d);
+  }
+  // the garden mode's buttons: Sommer outside; Herbst (10 October), Winter, Frühling (15 April) inside
+  assert.equal(kuebel(D(6, 21)), true);
+  assert.equal(kuebel(D(6, 1)), true);
+  for (const [m, d] of [
+    [10, 10],
+    [1, 15],
+    [4, 15],
+    [5, 10],
+  ])
+    assert.equal(kuebel(D(m, d)), false, m + '/' + d);
 });
