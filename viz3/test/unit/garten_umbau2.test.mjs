@@ -185,6 +185,8 @@ test('the paint by litres for two coats, every roofing with what it needs – an
   assert.ok(!p.zeilen.some(q => /First/.test(q.bez)));
   assert.ok(p.zeilen.every(q => q.teil === 'Dach'));
   assert.ok(p.hinweise.some(h => /Wellblech.*Schrotthändler/.test(h)));
+  // a covering taken over as today is what comes off next time (48 kg per m² of tiles)
+  assert.ok(material(Object.assign({}, M, { altDach: 'ziegel' }), { dach: 'blech' }, 'bungalow').hinweise.some(h => /alte Deckung \(Dachziegel, etwa 54 m², rund 2590 kg\)/.test(h)));
   // nothing to do: nothing
   assert.deepEqual(material(M, {}, 'bungalow'), { zeilen: [], hinweise: [] });
   assert.deepEqual(material(null, { dach: 'ziegel' }, 'bungalow'), { zeilen: [], hinweise: [] });

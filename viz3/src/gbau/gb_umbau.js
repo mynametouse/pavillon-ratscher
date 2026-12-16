@@ -51,6 +51,7 @@ export const GBUMBAU = (() => {
     AKT = {}, // key → { farbe?, dach? } applied now: the base look and the draft's change together
     ALT = new Map(), // mesh → { m, g }: its material and geometry as built
     DGEO = new WeakMap(); // geometry as built → its copy with the covering's texture coordinates
+  const S = { n: 0, ms: 0 }; // garten-umbau2: models read (teile), and the time that took
   let WUNSCH = {}, // what the draft asks for, as last given to setze
     HEUTE = {}, // garten-umbau2: key → { farbe?, dach? } taken over as today
     STDAN = false; // garten-umbau2: the built-in base look is laid on (from the first start of the garden mode)
@@ -153,6 +154,7 @@ export const GBUMBAU = (() => {
     const ph = window.PHASE | 0;
     let T = TEILE.get(k);
     if (T && T.ph === ph) return T;
+    const t0 = performance.now();
     // another building phase shows other meshes: what was changed returns to how it was built, then the model is read anew
     if (T) for (const o of [...T.fass, ...T.dach]) zurueckMesh(o);
     B.root.updateMatrixWorld(true);
@@ -233,6 +235,8 @@ export const GBUMBAU = (() => {
       reihen: dach.length > 0 && dach.every(s => reihenWaagerecht(s.o)),
     };
     TEILE.set(k, T);
+    S.n++;
+    S.ms += performance.now() - t0;
     // garten-umbau2: read anew for another phase, the meshes shown now wear at once what was laid on (before: only with the next
     // change of the draft – asking for the facts in between left the building as built)
     if (AKT[k]) anlegen(k, AKT[k]);
@@ -445,6 +449,8 @@ export const GBUMBAU = (() => {
       grund: { farbe: g.farbe || '', dach: g.dach || '' },
       // … and what of it was taken over as today
       heute: { farbe: (HEUTE[k] || {}).farbe || '', dach: (HEUTE[k] || {}).dach || '' },
+      // what comes off before a new covering goes on: the covering taken over as today, else what the photos show
+      altDach: (HEUTE[k] || {}).dach || GBUMBAUREIN.HEUTE_DACH[k] || '',
       // garten-umbau2: metres of eaves, ridge, verges, upper edges of single slopes and edges of flat faces
       traufe: T.traufe,
       first: T.first,
@@ -465,6 +471,6 @@ export const GBUMBAU = (() => {
   const listeText = u => GBUMBAUREIN.text(liste(u));
   const jobs = (u, heute) => GBUMBAUREIN.jobs(u, k => (BUILD[k] ? fakten(k) : null), { heute });
   const aend = k => (AKT[k] ? Object.assign({}, AKT[k]) : null);
-  return { KEYS, setze, fakten, aend, standard, liste, listeText, jobs, grund, grundState };
+  return { KEYS, S, setze, fakten, aend, standard, liste, listeText, jobs, grund, grundState };
 })();
 window.GBUMBAU = GBUMBAU;

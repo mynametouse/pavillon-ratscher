@@ -440,7 +440,7 @@ export const GBUMBAUREIN = (() => {
       if (acht) H.push(acht);
       if (R && R.schwer)
         H.push(`${d.name}: ${R.kg} kg je m² – vorher die Sparren von einem Zimmermann ansehen lassen.`);
-      H.push(entsorgen(HEUTE_DACH[key], M));
+      H.push(entsorgen(M.altDach || HEUTE_DACH[key], M));
     }
     return { zeilen: Z, hinweise: H };
   }
