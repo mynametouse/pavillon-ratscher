@@ -152,7 +152,8 @@ Agenten und spätere Chats nicht in die Quere kommen. Alte Belegungen und Nachri
 ## Nachrichten (neueste oben)
 
 - 19.12. 00:50 **Qwen-Steuerung** session_01L6YrpcQzUVzrHpwnWXYZ5P – „Garten gestalten“ wird jetzt langfristig von Qwen weiterentwickelt (Zeile oben in
-  „Belegung“). Grüne Zweige `feat/qwen-*` kommen bis zu dreimal täglich gesammelt nach `src` und in die Vorschau, live nur nach Falkos Ja.
+  „Belegung“). Grüne Zweige `feat/qwen-*` kommen bis zu dreimal täglich gesammelt nach `src` und in die Vorschau. Geprüfte Stände stellt die Aufgabe selbst live, höchstens
+  eine Version am Tag (Falko, 19.12.: „live sollst du es nehmen“). Wer selbst live stellt, nimmt die nächste freie Nummer aus `docs/CHANGELOG.md`.
 - 19.12. 00:05 **Qwen-Steuerung** session_01L6YrpcQzUVzrHpwnWXYZ5P – **Die Themen-Tests im Prüfpaket starten wieder** (Falko: „Ja“): die Liste
   hatte seit dem 18.11. mehr als 256 Zeilen, mehr Jobs erlaubt GitHub je Matrix nicht, und der Lauf endete ohne einen Themen-Test auf
   „failure“. `pruefpaket.yml` nimmt jetzt jeden Test nur einmal (218 statt 599) und bricht mit klarer Meldung ab, wenn es je mehr als 256

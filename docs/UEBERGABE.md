@@ -17,7 +17,7 @@ veröffentlicht.
 ## Stand
 
 - **19.12.2026: „Garten gestalten“ wird langfristig weiterentwickelt** (Falko: „lass langfristig das gartenprojekt weiterentwickeln“). Qwen baut nach
-  einem Fahrplan in fünf Etappen, die geplante Claude-Aufgabe „Qwen-Steuerung Pavillon“ prüft und führt zusammen (Projekt-Dokument
+  einem Fahrplan in fünf Etappen, die geplante Claude-Aufgabe „Qwen-Steuerung Pavillon“ prüft, führt zusammen und stellt geprüfte Stände live (Versionsplan und Fahrplan: Projekt-Dokument
   `claude/pavillon-fahrplan.md`, Belegung in `docs/PARALLEL.md`). Was in den Einträgen darunter für den Gartenmodus „offen“ heißt, gehört damit
   dorthin. Außerdem laufen die 218 Themen-Tests des Prüfpakets wieder (`src` ba204d93b, seit dem 18.11. waren sie nicht gestartet).
 - **18.12.2026: V21n – Gartenplaner mit 109 Pflanzen ist live** (`live` 3bea4abf0; Qwen-Steuerung): 65 neue Arten mit Bildern, Gemüse und Kräuter als Beet-Zeichnungen, Bildbudget 16 MB (`docs/features/pflanzen.md`, „Zweite Runde“). Offen daraus: eigene Zeichnungen für Grünkohl, Mangold und Liebstöckel; `docs/plans/realismus_kandidaten.md` wartet auf eine Auswahl.
