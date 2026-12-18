@@ -1,5 +1,5 @@
 // Unit tests of the plant database of the garden planner (viz3/extra/pflanzen/dist/gartenplaner/*.json) without a browser: the three
-// files pass the contract (gplan/gplan_schema.js) without drafts, the database covers every layer with 30–50 plants, every source is
+// files pass the contract (gplan/gplan_schema.js) without drafts, the database covers every layer with 30–300 plants, every source is
 // used, the neighbour-law categories, pollinators and guild plants exist. Run: node --test "viz3/test/unit/*.test.mjs" (tools/check.sh)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,8 +25,8 @@ test('the three files pass the contract: no errors, no warnings, no drafts', () 
   for (const f of [P, R, G]) assert.equal(f.version, 1);
 });
 
-test('30–50 plants covering every layer, each with at least one source', () => {
-  assert.ok(P.arten.length >= 30 && P.arten.length <= 50, 'plants ' + P.arten.length);
+test('30–300 plants covering every layer, each with at least one source', () => {
+  assert.ok(P.arten.length >= 30 && P.arten.length <= 300, 'plants ' + P.arten.length);
   for (const layer of S.ENUM.SCHICHT)
     assert.ok(
       P.arten.some(p => p.schicht === layer),

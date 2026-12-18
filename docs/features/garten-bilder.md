@@ -157,7 +157,8 @@ shot/step/P/cam/R/scene/setView3`, `window.FOVX`, `KERN.ground`, `CLOCK.t`, `DN.
 - **Der Unit-Test ist streng** (wie im Auftrag): ein neuer Katalog-Eintrag ohne Bild lässt `tools/check.sh` scheitern, mit dem Befehl in
   der Meldung.
 - Keine Versionsnummern an den Adressen: GitHub Pages lässt Bilder nach zehn Minuten neu prüfen.
-- **Budget aller Bilder 5 MB** statt 3 MB: der Auftrag nannte 3 MB für die 95 Einträge von Katalog und Planer; die 8 Gebäude von heute
+- **Budget aller Bilder 16 MB** (Falko, 18.12.2026: „auf 8 mb oder Zukunftfähiger anheben“; `MAX_ALLE` in `bilder.py` und der Unit-Test). Platz für rund 600 Bilder,
+  am 18.12. sind es 305 mit 7,5 MB. Die Summe ist keine Ladezeit: die Bibliothek lädt nur die Bilder der sichtbaren Karten. Davor 5, dann 6 MB statt 3 MB: der Auftrag nannte 3 MB für die 95 Einträge von Katalog und Planer; die 8 Gebäude von heute
   und die 100 Möbel kamen auf Wunsch des Leads dazu. Jedes Bild bleibt unter 30 kB, die Bibliothek lädt nur die Bilder der sichtbaren
   Karten.
 - **Möbel auf Dielen, nicht auf der Wiese** (Lead, 9.12.): Boden 1 m über dem Gelände statt eines eigenen Studio-Bildes – derselbe
@@ -174,7 +175,7 @@ Die 103 Bilder von Katalog, Planer und Bestand zusammen 2,37 MB; mit den Möbeln
 ## Testen
 
 - `node --test viz3/test/unit/garten_bilder.test.mjs` (in `tools/check.sh`): jeder Eintrag aus `gb_katalog.js`, `pflanzen.json`,
-  `gilden.json`, jedes Gebäude von heute und jedes Ding aus `gg_dinge_daten.js` hat ein Bild, 400 × 300, 3–30 kB, zusammen unter 5 MB; kein Bild ohne Eintrag; `index.json` = die Dateien; `GBBILD` mit
+  `gilden.json`, jedes Gebäude von heute und jedes Ding aus `gg_dinge_daten.js` hat ein Bild, 400 × 300, 3–30 kB, zusammen unter 16 MB; kein Bild ohne Eintrag; `index.json` = die Dateien; `GBBILD` mit
   nachgestelltem `fetch` (nichts beim Laden, Index einmal, Adressen, `fehlt`, kaputter Index, offline).
 - `bash tools/browser_lock.sh python3 viz3/test/run.py --port 9071 --serve garten_bilder` (CI: `viz3/extra/garten-bilder/tests.txt`).
 
@@ -185,10 +186,11 @@ Die 103 Bilder von Katalog, Planer und Bestand zusammen 2,37 MB; mit den Möbeln
 | 1 Werkzeug, 13 Bauten, 6 Vorlagen | fertig | Lauf 47126647655 (Actions, `garten_bilder_rechnen:--art+bau`, `--art+vorlage,gilde`): 40/40 und 11/11 ok, nichts verdeckt (Kasten überall zu 100 % frei); Kontaktbögen angesehen |
 | 2 alles andere des Katalogs (27 kleine Dinge, Flächen, Hecken, Zäune) | fertig, im selben Lauf | dto. – die Blumenwiese erst um 24° gedreht (die Blumen sind von vorn kaum zu sehen) |
 | 3 Pflanzen (44) und Gilden (5) | fertig (in V20m) | Lauf 47132018914: 44/44 und 5/5, Kasten überall frei. Pflanzen jetzt nach dem Gezeichneten gerahmt (Weißklee, Kräuter füllen das Bild), alle 44 aus diesem Lauf; Gilden mit 10 Jahren, das Gras ringsum weggenommen. Die Blumenwiese neu von 24° (die Blumen lesbar statt Punkte). |
+| Pflanzen, zweite Runde (65 neue Arten, 18.12.2026) | fertig | Im Chat gerechnet: 65/65 ok, Kontaktbogen angesehen. Gemüse und Kräuter kommen aus dem Beet-Atlas (`KARTE` in `gplan_3d.js`); was im Juni nicht typisch aussieht, wird in seinem Monat gerechnet (`MONAT` im Werkzeug, z. B. Kürbis im September) – damit stimmt auch die Narzisse wieder. |
 | Bestand (8 Gebäude von heute, Absprache mit dem Lead) | fertig | Lauf 47126647655: 8/8, dort fotografiert, wo sie stehen, in der Bauphase, mit der der Gartenmodus beginnt (30 von 30, „fertig“): die Karte Pavillon zeigt den fertigen Pavillon, die Garage steht als Blechschuppen am Südende des Gartens (so, wie `GPLAN.site()` sie ab Phase 1 führt; in Phase 0 stünde sie auf der Platte, wo der Pavillon hinkommt). Freieste Richtung von der Sonnenseite her, Kasten zu 84–100 % frei |
 | Möbel (`moebel`, die 100 Dinge von `GGDINGE`, Auftrag des Leads 3.12./9.12.) | fertig (9.12.) | Lauf 48202582302 (Actions, vier Läufe nach Art): 99/100 ok, Kasten frei; der Klimamesser (2 cm tief, an der Wand) fiel nur durch die Prüfung – ihr Kasten war mindestens 30 cm tief und reichte in die Wand; sein Bild ist das geprüfte 800 × 600-Bild desselben Laufs, mit Pillow auf 400 × 300 gebracht (das Werkzeug ist berichtigt: Kasten mit eigener Tiefe). Erster Lauf 48200499292 verworfen (Boden lag am Ursprung) |
 
-Je Bild 7–30 kB, alle 203 Bilder zusammen 4,7 MB (Grenze 5 MB – für weitere Dinge wird es eng: dann die Möbelbilder mit 24 kB statt 30 kB rechnen). Rechenzeit auf Actions: 3,5–5,5 s je Bild (Vorlagen und Gilden 8–10 s).
+Je Bild 7–30 kB, alle 203 Bilder zusammen 4,7 MB (Stand 9.12., Grenze damals 5 MB). Rechenzeit auf Actions: 3,5–5,5 s je Bild (Vorlagen und Gilden 8–10 s).
 
 **Möbel gesehen (9.12., Kontaktbögen):** jedes Ding auf Dielen, vorn rechts, Kleines nah und lesbar (Becher, Teller, Kerze mit Flamme);
 Wandsachen vor der hellen Wand, Werkzeug lehnt an ihr, Bild, Handtuch, Sanduhr, Thermometer und Saunalampe hängen in ihrer Höhe;

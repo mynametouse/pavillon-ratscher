@@ -29,7 +29,7 @@ ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand', 'moebel', 'heute']
 KEY_RE = re.compile(r'^(bau|vorlage|pflanze|gilde|bestand|moebel|heute)-[a-z0-9]+(-[a-z0-9]+)*$')
 BREIT, HOCH = 400, 300          # the picture saved
 MAX_BYTES = 30000               # each
-MAX_ALLE = 6 * 1024 * 1024      # all together (3 MB in the brief for 95 entries; with the buildings of today and the furniture 5 MB; with the small things of today 6 MB)
+MAX_ALLE = 16 * 1024 * 1024     # all together – about 600 pictures (3 MB in the brief for 95 entries, then 5 and 6 MB; Falko 18.12.: 8 MB or more, for the future)
 # ---- one place, one light, one direction for all (found 3.12.2026, see the feature doc) ----
 PLATZ = (30.0, -19.0)           # site metres: the meadow east of the garden, between its fence, the brook and the paddock
 BLICK = 50.0                    # compass direction the camera looks to: meadow, the brook's bank, the track, the field – no tree, no building
@@ -49,6 +49,10 @@ BESTAND_RUND = [0, -30, 30, -60, 60, -90, 90, -120, 120, -150, 150, 180]
 BESTAND_FREI = 0.8              # at least this share of the box must be free (eaves and porches stand before it: never all of it)
 HEUTE_FREI = 0.55               # garten-bestand (V20t): a small thing of today stands in the grass and among other things
 BESTAND_BLICK = {}
+# plants of the bed atlas (gplan/gplan_3d.js KARTE) that are not themselves in June: the month their picture is drawn in (18.12.2026)
+MONAT = {'narzisse': 4, 'pfluecksalat': 5, 'erbse': 7, 'lavendel': 7, 'tomate': 8, 'zucchini': 8, 'sonnenblume': 8, 'phlox': 8,
+         'sonnenhut': 8, 'kuerbis': 9, 'gruenkohl': 9}
+ENG = {'zucchini': 0.6, 'kuerbis': 0.5}      # set closer in the picture: they are drawn narrower than the room they take in the bed
 
 
 def rezept(e):
@@ -73,7 +77,7 @@ def rezept(e):
             return dict(dreh=0, el=20, fov=30)
         if e['schicht'] in ('strauch', 'kletter'):
             return dict(dreh=0, el=18, fov=30)
-        return dict(dreh=0, el=30, fov=30, gruppe=5, frei=True)
+        return dict(dreh=0, el=30, fov=30, gruppe=5, frei=True, monat=MONAT.get(e['id'], 0), eng=ENG.get(e['id'], 1))
     if e['gruppe'] == 'Hecken und Zäune':
         return dict(dreh=60, el=18, fov=30)       # along their length, at an angle
     if e['id'] == 'wiese':
@@ -271,10 +275,11 @@ window.BT = (() => {
         const p = db.byId.get(e.id);
         if (!p) throw new Error('keine Pflanze ' + e.id);
         // a group: as close as the clumps are drawn (a herb's clump is about as wide as it is high, not as its crown in the data)
-        const z = M().sizeAt(p, rz.alter || 10), n = rz.gruppe || 1, s = Math.max(0.16, Math.min(z.w, z.h * 2) * 1.1);
+        const z = M().sizeAt(p, rz.alter || 10), n = rz.gruppe || 1, s = Math.max(0.16, Math.min(z.w, z.h * 2) * 1.1) * (rz.eng || 1);
         const Q = [[0, 0], [-0.9, 0.5], [0.8, 0.65], [-0.55, -0.75], [0.75, -0.55]].slice(0, n);
         for (const [u, w] of Q) GPLAN.add(e.id, x + (r[0] * u + f[0] * w) * s, y + (r[1] * u + f[1] * w) * s, { quiet: true });
         GPLAN.changed({ now: true });
+        if (rz.monat && GPLAN.G3) GPLAN.G3.sync(GPLAN.entries(), { month: rz.monat });
       }
       // what is drawn: the bounds of every instance of the planner's meshes (bark, leaves, blossom), as a rounded body (the middles
       // of the faces and the corners drawn in) – the crown in the data is wider than a clump of herbs is drawn

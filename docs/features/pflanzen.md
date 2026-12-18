@@ -8,7 +8,7 @@ Bach (~375 m), Auenlehm (pH geschätzt ~6), Spätfrostlage, Wühlmäuse, Ziegen 
 
 | Datei (`viz3/extra/pflanzen/dist/gartenplaner/`) | Inhalt |
 |---|---|
-| `pflanzen.json` | 44 Arten und Sorten in allen Schichten: Baum 12, Kleinbaum 5, Strauch 13, Kraut 4, Boden 5, Wurzel 2, Kletter 3 – mit Größe, Wuchs, Licht, Boden, Frosthärte, Blüte und Spätfrostrisiko, Funktionen, Befruchtern, Nachbarn, Ernte, Pflege, Schutz beim Pflanzen, Grenzabstand-Kategorie, Bezug Kammbach, Farben für die Zeichnung und 1–4 Quellen je Pflanze (74 Quellen; in allen drei Dateien zusammen 87) |
+| `pflanzen.json` | 109 Arten und Sorten in allen Schichten: Baum 29, Kleinbaum 13, Strauch 26, Kraut 26, Boden 6, Wurzel 5, Kletter 4 – mit Größe, Wuchs, Licht, Boden, Frosthärte, Blüte und Spätfrostrisiko, Funktionen, Befruchtern, Nachbarn, Ernte, Pflege, Schutz beim Pflanzen, Grenzabstand-Kategorie, Bezug Kammbach, Farben für die Zeichnung und 1–4 Quellen je Pflanze (135 Quellen) |
 | `regeln.json` | 19 Grenzabstand-Kategorien nach dem Thüringer Nachbarrechtsgesetz (§ 44 Nr. 1–7, § 45 Abs. 1 Nr. 1–4, § 50; Kräuter und Stauden ohne Abstand), Messregel (§ 47) und 30 Fakten mit Beleg: Ausnahmen und Fristen (§§ 46, 48, 49, 51–53 ThürNRG, § 39 BNatSchG, § 910 BGB) sowie Ratschläge zu Klima, Spätfrost, Staunässe, Wühlmäusen, Juglon, Befruchtung, Unterlagen, Ziegen, Bodenprobe und Waldgarten-Abständen |
 | `gilden.json` | 5 Gilden: Apfel (Rebella), Zwetsche, Wildobst-Hecke an der Ostgrenze, nasse Stelle am Bach (Schwarzerle), warme Südwand am Pavillon (Quitte, Wein, Kiwibeere) |
 
@@ -59,7 +59,21 @@ Alle Texte sind in eigenen Worten geschrieben; übernommen sind nur Fakten. Abru
   wie stark wachsend (2 m). Grenzt der Nachbar landwirtschaftlich an (Ziegenweide?), verdoppeln sich die Abstände (§ 46 Abs. 1). Keine
   Rechtsberatung.
 - **Narzissen gegen Wühlmäuse**: kein Beleg; ähnliche Abwehrpflanzen wirkten in Versuchen nicht. Verlass ist nur auf den Drahtkorb.
-- **Jostabeere** fehlt bewusst: die LWG nennt sie im Anbau problematisch und empfiehlt großfrüchtige schwarze Johannisbeeren (z. B. ‘Big Ben’).
+- **Jostabeere**: die LWG nennt sie im Anbau problematisch und empfiehlt großfrüchtige schwarze Johannisbeeren (z. B. ‘Big Ben’); seit 18.12.2026 ist sie mit diesem Hinweis dabei.
+
+## Zweite Runde, 18.12.2026 (65 Arten)
+
+20 Obst- und Beerenarten, 25 Gemüse, Kräuter und Stauden, 20 heimische Bäume, Sträucher und Heckenpflanzen. Gesammelt von Qwen auf dem KI-Rechner
+(Aufträge A-2026-12-18-003, -004, -006 im Steuer-Repo), danach Eintrag für Eintrag durchgesehen: Texte und Pflege neu geschrieben, Fehler
+berichtigt (u. a. Quitte als Unterlage für Pflaumen, Brombeere mit 1 m statt 0,5 m Grenzabstand, Birnen als selbstfruchtbar, Winterlinde als „Sommerlinde“).
+
+- **Quellen**: LWG und Bundessortenamt bei den Obstsorten, PFAF bei Gemüse und Kräutern, Wikipedia bei Gehölzen und den übrigen Beeren (Abruf 18.12.2026).
+- **Gartenpraxis ohne eigene Quelle** (allgemeines Gartenwissen): Saat- und Pflanztermine, Blüh- und Erntemonate beim Gemüse, Pflegehinweise,
+  Frosthärte vieler Arten, Größen, Lebensdauer. Vor einem größeren Kauf nachschlagen.
+- **Giftig, besonders für die Ziegen nebenan**: Eibe (tödlich), Liguster, Pfaffenhütchen. Steht im Text der Pflanze; der Planer prüft es nicht.
+- **Im Kübel statt im Auenlehm**: Rosmarin, Kulturheidelbeere; Thymian und Lavendel nur auf abgemagertem Boden.
+- **Darstellung**: Gemüse, Kräuter und Stauden als Zeichnungen aus dem Beet-Atlas (`KARTE` in `gplan/gplan_3d.js`), teils mit der ähnlichsten vorhandenen
+  Zeichnung (Mangold wie Rhabarber, Minze und Salbei wie Katzenminze). Schwach: Liebstöckel ist zu klein, Grünkohl sieht wie ein Kohlkopf aus.
 
 ## Was Falko prüfen sollte
 
@@ -74,6 +88,6 @@ Alle Texte sind in eigenen Worten geschrieben; übernommen sind nur Fakten. Abru
 ## Prüfung
 
 `viz3/test/unit/pflanzen.test.mjs` (läuft in `bash tools/check.sh`): die drei Dateien bestehen den Vertrag ohne Fehler, Warnungen und
-Entwürfe; 30–50 Pflanzen in allen Schichten; jede Quelle wird benutzt; jede Grenzabstand-Kategorie existiert; jeder Apfel, der einen
+Entwürfe; 30–300 Pflanzen in allen Schichten; jede Quelle wird benutzt; jede Grenzabstand-Kategorie existiert; jeder Apfel, der einen
 Befruchter braucht, hat einen unter den Äpfeln der Datenbank; Befruchter-Ids existieren; die Walnuss hält Abstand (Juglon); Gilden nutzen
 nur bekannte Pflanzen. Kein Browsertest (`viz3/extra/pflanzen/tests.txt`).

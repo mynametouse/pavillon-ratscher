@@ -101,8 +101,9 @@ test('every entry of the catalogue and of the plant database has a picture', () 
 });
 
 // all together: 3 MB in the brief for the 95 entries of the catalogue and the planner; with the buildings of today and the 100 things of the
-// furnishing (added by the lead, 3.12. and 9.12.) the budget is 5 MB – the library loads only the pictures of the cards in view
-test('every picture is a JPEG of 400 × 300 below 30 kB, all together below 5 MB, none of a thing that is gone', () => {
+// furnishing (added by the lead, 3.12. and 9.12.) the budget was 5 MB, with the small things of today 6 MB; since 18.12. 16 MB (Falko: 8 MB or
+// more, for the future) – room for about 600 pictures. The library loads only the pictures of the cards in view, so the sum is no loading time
+test('every picture is a JPEG of 400 × 300 below 30 kB, all together below 16 MB, none of a thing that is gone', () => {
   let total = 0;
   for (const f of FILES) {
     const d = fs.readFileSync(path.join(DIR, f));
@@ -112,8 +113,7 @@ test('every picture is a JPEG of 400 × 300 below 30 kB, all together below 5 MB
     assert.ok(d.length > 3000, f + ' is almost empty (' + d.length + ' bytes)');
     assert.ok(KNOWN.has(f.slice(0, -4)), f + ': no such entry any more – delete the picture, then python3 tools/garten/bilder.py --index');
   }
-  // (5 MB with the buildings of today and the furniture; 6 MB with the small things of today – garten-bestand V20t)
-  assert.ok(total <= 6 * 1024 * 1024, 'all pictures: ' + total + ' bytes');
+  assert.ok(total <= 16 * 1024 * 1024, 'all pictures: ' + total + ' bytes');
 });
 
 test('index.json lists exactly the pictures that are there', () => {
