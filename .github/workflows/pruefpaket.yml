@@ -130,7 +130,7 @@ jobs:
           if-no-files-found: ignore
 
   themen-liste:
-    # the browser tests of the night's topics (garden, figures, neighbours, village, winch, trees …): one job per line of
+    # the browser tests of the night's topics (garden, figures, neighbours, village, winch, trees …): one job per different line of
     # viz3/extra/*/tests.txt ('name[:sections]' as for viz3/test/run.py) – so a merge on src also checks every topic against all the others
     name: Themen-Tests finden
     needs: [browser, strassen]
@@ -147,12 +147,17 @@ jobs:
       - id: l
         run: |
           python3 - >> "$GITHUB_OUTPUT" <<'EOF'
-          import glob, json, re
-          inc = []
+          import glob, json, re, sys
+          # every test once: many topics name the same tests, and GitHub starts no job at all beyond 256 per matrix
+          # (the list passed 256 lines on 18.11.2026; a month later 599 lines for 218 different tests)
+          inc, seen = [], set()
           for f in sorted(glob.glob('viz3/extra/*/tests.txt')):
               for ln in open(f):
                   ln = ln.split('#', 1)[0].strip()
-                  if ln: inc.append({'key': re.sub(r'[^A-Za-z0-9_-]+', '-', ln).strip('-')[:40], 'test': ln})
+                  if not ln or ln in seen: continue
+                  seen.add(ln)
+                  inc.append({'key': re.sub(r'[^A-Za-z0-9_-]+', '-', ln).strip('-')[:40], 'test': ln})
+          if len(inc) > 256: sys.exit('%d different topic tests, but GitHub allows 256 jobs per matrix: put some together' % len(inc))
           print('m=' + json.dumps({'include': inc}))
           print('n=%d' % len(inc))
           EOF
