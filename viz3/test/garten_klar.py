@@ -417,7 +417,7 @@ with lib.browser() as b:
             gp = J(GR); np_ = E(ALLE)
             druck('#ggbib [data-schicht=baum]')
             ck('Pflanzen: all of them in the page, the first layer open, the others one line each; a layer\'s chip shows that layer alone as before',
-               np_ >= 49 and len(gp) >= 7 and not gp[0][2] and all(g[2] for g in gp[1:]) and 8 <= E(ALLE) <= 14 and E(SICHT) >= 4 and len(J(GR)) == 0, f"{json.dumps(gp, ensure_ascii=False)} {np_} → {E(ALLE)}")
+               np_ >= 49 and len(gp) >= 7 and not gp[0][2] and all(g[2] for g in gp[1:]) and E(ALLE) == E("GPLAN.data.db.list.filter(p => p.schicht === 'baum').length") and E(SICHT) >= 4 and len(J(GR)) == 0, f"{json.dumps(gp, ensure_ascii=False)} {np_} → {E(ALLE)}")
             druck('#ggbib [data-schicht=alle]')
             pg.keyboard.press('b'); raf()
             pg.keyboard.type('sauna'); settle(2)
