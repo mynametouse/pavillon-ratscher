@@ -78,7 +78,7 @@ Kriterien: passt in ein thüringisches Garten-/Dorfbild (keine tropischen Bäume
 | Moss 01 | 246.170 | 899.5 | beides über | garten | Moos |
 | Fern 02 | 6.232 | 1119.5 | KB über | garten | Farn; ACHTUNG: prozedurale Farne existieren (grass.js) |
 | Nettle Plant | 46.195 | 2419.5 | beides über | garten | Brennnessel |
-| Periwinkle Plant | 67.388 | 2856.4 | beides über | garten | Mehlprimel (kleine rosa Blüten, Bodendecker) |
+| Periwinkle Plant | 67.388 | 2856.4 | beides über | garten | Immergrün (Bodendecker, kleine Blüten) |
 
 ### 2.4 Bäume & Stümpfe
 
@@ -108,11 +108,11 @@ Kriterien: passt in ein thüringisches Garten-/Dorfbild (keine tropischen Bäume
 | Garden Hose Wall Mounted 01 | 11.684 | 2524.4 | beides über | schuppen, garten | Gartenschlauch (gewickelt, an Wandhalterung); ACHTUNG: MODELMAN-Slot 'hose_reel' existiert |
 | Garden Sprinkler 01 | 8.192 | 2848.7 | beides über | garten | Garten-Sprengkopf (2 Düsen, mit Rädern) |
 | Rusted Spade 01 | 11.436 | 2366.4 | beides über | schuppen, garten | Spaten (verwittert, Vintage); ACHTUNG: MODELMAN-Slot 'spade' existiert |
-| Trowel 01 | 5.242 | 1927.1 | KB über | schuppen, garten | Pflanzschieber (rostige Klinge) |
+| Trowel 01 | 5.242 | 1927.1 | KB über | schuppen, garten | Pflanzkelle (rostige Klinge) |
 | Picke Dirty 01 | 6.196 | 2183.8 | KB über | schuppen, garten | Spitzhacke (verwittert) |
 | Wooden Axe | 3.348 | 1982.7 | KB über | schuppen, garten | Axt; ACHTUNG: MODELMAN-Slot 'axe' existiert |
 | Wooden Axe 03 | 3.886 | 2214.6 | KB über | schuppen, garten | Axt; ACHTUNG: MODELMAN-Slot 'axe' existiert |
-| Hatchet | 5.250 | 1921.9 | KB über | schuppen, garten | Hackbeil; ACHTUNG: MODELMAN-Slot 'axe' existiert |
+| Hatchet | 5.250 | 1921.9 | KB über | schuppen, garten | Beil; ACHTUNG: MODELMAN-Slot 'axe' existiert |
 | Compost Bag 02 | 12.096 | 2298.6 | beides über | schuppen, garten | Kompostbeutel (Dünger/Erde); ACHTUNG: MODELMAN-Slot 'compost' existiert |
 | Hand Truck | 13.220 | 3104.8 | beides über | schuppen | Handwagen (Dolly) |
 
@@ -141,6 +141,8 @@ Kriterien: passt in ein thüringisches Garten-/Dorfbild (keine tropischen Bäume
 
 ## 3. Texturen (56: 40 Poly Haven, 16 ambientCG — alle CC0)
 
+**Vor dem Einbau ansehen:** die Liste stammt aus Metadaten (Qwen, ohne Bilder gesehen zu haben). Werte wie „290x290 (API-Angabe)“ sind vermutlich die abgebildete Fläche, keine Pixel.
+
 Poly Haven liefert 1k–8k; ambientCG-Materialien wurden am 18.12.2026 per API (ambientcg.com/api/v2) nachgeprüft (Maps + Auflösungen, soweit angegeben).
 
 ### 3.1 Poly Haven (40)
@@ -153,7 +155,7 @@ Poly Haven liefert 1k–8k; ambientCG-Materialien wurden am 18.12.2026 per API (
 
 **Holz (Fachwerk):** Rough Wood — Fachwerk (raues Holz), Dark Wood — Fachwerk (dunkles Holz), Wood Planks — Fachwerk (Bohlen, verwittert), Weathered Peeling Timber — Fachwerk (schälende Leisten)
 
-**Bretterschalung:** Weathered Plank Siding — Fassade (Bretterschalung, witternd), Raw Plank Wall — Fassade (Rohholz-Bretter), Dark Planks — Schuppen/Fassade (dunkle Bretter), Black Painted Planks — Fassade (schwarz gestrichene Bretter)
+**Bretterschalung:** Weathered Plank Siding — Fassade (Bretterschalung, verwittert), Raw Plank Wall — Fassade (Rohholz-Bretter), Dark Planks — Schuppen/Fassade (dunkle Bretter), Black Painted Planks — Fassade (schwarz gestrichene Bretter)
 
 **Ziegel:** Red Brick — Fassade (rote Ziegel), Brick Wall 001 — Fassade (rote Ziegel, roh), Church Bricks 02 — Fassade (alte rote Ziegel, Kirche), White Bricks — Fassade (weiß gestrichene Ziegel)
 
@@ -193,4 +195,3 @@ Poly Haven liefert 1k–8k; ambientCG-Materialien wurden am 18.12.2026 per API (
 - Regionaler Kontext: `docs/plans/daten_gebaeudetypen.md` (Thüringer Schiefer, Biberschwanz/Krempziegel, Fachwerk, Kalkputz, Ratscher/Kloster Veßra).
 - Bestandslisten: `viz3/extra/garten-modelle/modelle.json` (43 Modelle) und `viz3/manifests.json` (MODELMAN-Slots) — Kandidaten mit ACHTUNG-Hinweis dort prüfen, bevor eingebaut wird.
 - Keine Modelle/Bilder im Repo — nur diese zwei Dokumentationsdateien.
-
