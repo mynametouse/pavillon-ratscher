@@ -397,6 +397,9 @@ export const GGIDEEN = (() => {
     karten: [],
     kur: null,
     kurLaeuft: false,
+    // feat/garten-gestalt: the eight design styles, one whole garden each (drawn when the shelf is first opened)
+    stile: null,
+    stileLaeuft: false,
     gezeigt: null,
     letzte: null,
     platz: null,
@@ -485,8 +488,44 @@ export const GGIDEEN = (() => {
     R.spaeter = false;
     GG.neu();
   };
+  // feat/garten-gestalt: a style's garden is shown grown (the planner's age switch: plants at ten years; „heute“ turns it back)
+  const gewachsen = () => {
+    try {
+      if (GPLAN.setAge) GPLAN.setAge(10);
+    } catch (e) {}
+  };
+  // feat/garten-gestalt: the next garden in the style of the last one
+  async function stilNoch() {
+    const G = D.GESTALT.find(g => g.id === R.letzte.gestalt),
+      nm = G ? G.name : 'Stil';
+    R.status = `Ich zeichne den nächsten Vorschlag im Stil „${nm}“ …`;
+    R.zeichnet = true;
+    neuZeichnen();
+    try {
+      const idee = await neu({ gestalt: R.letzte.gestalt, seed: R.letzte.seed + 1, bestand: R.bestand });
+      if (!idee) {
+        R.status = 'Es ist gerade schon eine Idee in Arbeit.';
+        return;
+      }
+      R.letzte = { gestalt: R.letzte.gestalt, seed: idee.seed };
+      R.karten = [{ idee, svg: GBIDEEN.skizze(idee, idee.site0 || null, { b: 300, quer: true }) }, ...R.karten].slice(
+        0,
+        6
+      );
+      R.status = `${nm}: „${idee.name}“ (Pflanzen nach 10 Jahren) – „Noch eine“ zeichnet den nächsten Vorschlag in diesem Stil.`;
+      zeigeImRahmen(idee);
+      gewachsen();
+    } catch (e) {
+      console.error('GGIDEEN', e);
+      R.status = 'Der Vorschlag ist nicht gelungen – noch einmal versuchen.';
+    } finally {
+      R.zeichnet = false;
+      neuZeichnen();
+    }
+  }
   async function start(noch) {
     if (U.laeuft || R.zeichnet) return;
+    if (noch && R.letzte && R.letzte.gestalt) return stilNoch();
     const inp = document.querySelector('.gg-ideen-wunsch'),
       rng = document.querySelector('.gg-ideen-dichte input');
     if (inp) R.wunsch = inp.value.trim().slice(0, 300);
@@ -551,6 +590,44 @@ export const GGIDEEN = (() => {
       neuZeichnen();
     }
   }
+  // feat/garten-gestalt: one garden per style, drawn one after the other when the shelf is first opened (before the curated ones)
+  async function stileZeichnen() {
+    if (R.stile || R.stileLaeuft) return;
+    R.stileLaeuft = true;
+    try {
+      try {
+        await GPLAN.loadData();
+      } catch (e) {}
+      const L = [];
+      for (const G of D.GESTALT || []) {
+        const idee = await GBIDEEN.erzeugeLangsam({ gestalt: G.id, seed: 1 }, pause);
+        if (idee) L.push({ G, idee, svg: GBIDEEN.skizze(idee, null, { b: 300, quer: true }) });
+        R.stile = L.slice();
+        neuZeichnen();
+      }
+      R.stile = L;
+    } finally {
+      R.stileLaeuft = false;
+      neuZeichnen();
+    }
+  }
+  const stilKarte = (c, i) => ({
+    id: 'stil' + i + '-' + c.G.id,
+    name: c.G.name,
+    bild: c.svg,
+    zeile: zeile(c.idee),
+    text: `${c.G.kurz}. ${c.idee.name}: ${c.G.text}`,
+    gruppe: 'Stile – der ganze Garten neu gestaltet (die Gebäude von heute bleiben)',
+    such: 'stil gestaltung ganzer garten vorschlag ' + c.G.name + ' ' + c.G.kurz,
+    an: () => R.gezeigt === c.idee,
+    klick: () => {
+      zeigeImRahmen(c.idee);
+      gewachsen();
+      R.letzte = { gestalt: c.G.id, seed: c.idee.seed };
+      R.status = `${c.G.name}: „${c.idee.name}“ (Pflanzen nach 10 Jahren) – „Noch eine“ zeichnet den nächsten Vorschlag in diesem Stil.`;
+      neuZeichnen();
+    },
+  });
   const zeile = i =>
     `${eur(i.kosten.alles)} · ${i.items.length} Teile${i.pflanzen.length ? ' · ' + i.pflanzen.length + ' Pflanzen' : ''}`;
   const karte = (c, gruppe, n) => ({
@@ -613,8 +690,10 @@ export const GGIDEEN = (() => {
     else if (t.closest('.gg-ideen-noch')) start(true);
   }
   function eintraege() {
-    if (!R.kur && !R.kurLaeuft) kuratiere();
-    const out = R.karten.map((c, i) => karte(c, 'Deine Ideen', i));
+    if (!R.stile && !R.stileLaeuft) stileZeichnen();
+    else if (R.stile && !R.stileLaeuft && !R.kur && !R.kurLaeuft) kuratiere();
+    const out = (R.stile || []).map((c, i) => stilKarte(c, i));
+    out.push(...R.karten.map((c, i) => karte(c, 'Deine Ideen', i)));
     for (const [i, c] of (R.kur || []).entries())
       out.push(karte(c, 'Ausgesucht – ganze Gärten, angesehen und für gut befunden', i));
     return out;
@@ -649,6 +728,12 @@ export const GGIDEEN = (() => {
     // the shelf: the wish understood (tests), a new idea as the button makes it, its state
     verstehe,
     start,
+    // feat/garten-gestalt: a style's card as a click on it does (tests), → was there one
+    stilKarte: i => {
+      const c = R.stile && R.stile[i];
+      if (c) stilKarte(c, i).klick();
+      return !!c;
+    },
     get regal() {
       return {
         wunsch: R.wunsch,
@@ -657,6 +742,8 @@ export const GGIDEEN = (() => {
         status: R.status,
         karten: R.karten.length,
         kur: R.kur ? R.kur.length : 0,
+        stile: R.stile ? R.stile.length : 0,
+        letzte: R.letzte ? { gestalt: R.letzte.gestalt || null, seed: R.letzte.seed } : null,
         gezeigt: R.gezeigt ? R.gezeigt.name : null,
         platz: R.platz,
       };

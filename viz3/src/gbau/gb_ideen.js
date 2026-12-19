@@ -1038,7 +1038,9 @@ export const GBIDEEN = (() => {
           0.07 * Math.min(6, feld(W, 'krD', x, y))
         );
       },
-      arten = W.R.misch(['pergola', 'sitzplatz', 'deck']).filter(a => !W.ohne.has(a === 'deck' ? 'holzdeck' : a));
+      arten = (W.pal && W.pal.sitz ? W.pal.sitz.slice() : W.R.misch(['pergola', 'sitzplatz', 'deck'])).filter(
+        a => !W.ohne.has(a === 'deck' ? 'holzdeck' : a)
+      );
     if (W.muss.has('pergola')) arten.unshift('pergola');
     if (W.muss.has('holzdeck')) arten.unshift('deck');
     for (const art of arten) {
@@ -1054,7 +1056,11 @@ export const GBIDEEN = (() => {
           { az: [0, 90], wert, dazu: c => passtFl(W, 'platten', pl, c.x, c.y, c.az, { rand: 1.5 }) },
           'sitzplatz'
         );
-        if (e) leg(W, 'platten', pl, e.it.x, e.it.y, e.it.az, 'sitzplatz');
+        if (e) {
+          leg(W, 'platten', pl, e.it.x, e.it.y, e.it.az, 'sitzplatz');
+          // feat/garten-gestalt: vines at the pergola (wine, kiwi)
+          if (W.pal && W.pal.kletter) kletterAn(W, e, pl);
+        }
       } else if (art === 'sitzplatz')
         e = setz(W, 'sitzplatz', W.dichte > 0.6 ? { w: 3.6, d: 3 } : {}, { az: [0, 90], wert }, 'sitzplatz');
       else {
@@ -1488,7 +1494,8 @@ export const GBIDEEN = (() => {
   STUECK.obstwiese = W => {
     if (!W.db) return false;
     const L = W.L,
-      sets = [D.OBST[0], ...W.R.misch(D.OBST.slice(1))].filter(s => s.ids.every(id => W.db.byId.has(id))),
+      OB = (W.pal && W.pal.obst) || D.OBST,
+      sets = [OB[0], ...W.R.misch(OB.slice(1))].filter(s => s.ids.every(id => W.db.byId.has(id))),
       n = clamp(Math.round(2 + W.dichte * 4), 2, 6),
       gesetzt = [],
       // the room the orchard would like: the first tree looks there, the others follow it
@@ -1581,7 +1588,9 @@ export const GBIDEEN = (() => {
         W.plaetze.spielrasen ||
         W.plaetze.sitzplatz ||
         (L.haus ? { x: L.haus.ax, y: L.haus.ay } : { x: 0, y: 0 }),
-      ids = D.BEEREN.filter(id => W.db.byId.has(id)).slice(0, clamp(Math.round(3 + W.dichte * 3), 3, 6)),
+      ids = ((W.pal && W.pal.beeren) || D.BEEREN)
+        .filter(id => W.db.byId.has(id))
+        .slice(0, clamp(Math.round(3 + W.dichte * 3), 3, 6)),
       // maibeere needs a second one
       liste = ids.filter(id => id !== 'maibeere' || ids.filter(q => q === 'maibeere').length > 1),
       len = liste.length * 1.6,
@@ -1621,6 +1630,538 @@ export const GBIDEEN = (() => {
     W.stuecke.push('beeren');
     satz(W, 3, `${n} Beerensträucher stehen in einer Reihe von Nord nach Süd – beide Seiten bekommen Sonne.`);
     return true;
+  };
+  // ------------------------------------------------------------- feat/garten-gestalt: the pieces of the design styles -------------------------------------------------------------
+  // an area over a world rectangle [x0, x1] × [y0, y1] (az 0: its width runs north–south, as the paths' runs)
+  const flRechteck = (typ, x0, x1, y0, y1, o = {}) => {
+    const ww = x1 - x0,
+      hh = y1 - y0,
+      x = (x0 + x1) / 2,
+      y = (y0 + y1) / 2;
+    return hh >= ww
+      ? { typ, x, y, az: 0, o: Object.assign({ w: hh, d: ww }, o) }
+      : { typ, x, y, az: 90, o: Object.assign({ w: ww, d: hh }, o) };
+  };
+  // all parts of a figure may lie (they touch each other, they never overlap: the figure is built so)
+  const teilePassen = (W, T, q = {}) => T.every(t => passtFl(W, t.typ, t.o, t.x, t.y, t.az, q));
+  const legeTeile = (W, T, st, extra) => T.map(t => leg(W, t.typ, t.o, t.x, t.y, t.az, st, extra || {}));
+  // plants of a list round a figure: n of them at about `abst` metres from its edge, apart from each other
+  function rundum(W, ids, n, polys, abst, st, q = {}) {
+    if (!W.db || !ids || !ids.length) return [];
+    const L = W.L,
+      xs = polys.flat().map(p => p[0]),
+      ys = polys.flat().map(p => p[1]),
+      box = [
+        Math.min(...xs) - abst - 4,
+        Math.max(...xs) + abst + 4,
+        Math.min(...ys) - abst - 4,
+        Math.max(...ys) + abst + 4,
+      ],
+      out = [];
+    for (let i = 0; i < ids.length * 3 && out.length < n; i++) {
+      const id = ids[i % ids.length];
+      if (!W.db.byId.has(id)) continue;
+      const p = W.db.byId.get(id),
+        holz = GPMODEL.isTree(p) || p.schicht === 'strauch',
+        luft = holz ? 2.4 : 1;
+      const c = suchePfl(W, id, {
+        box,
+        schritt: 0.5,
+        max: q.max || 500,
+        wert: (x, y) => {
+          let d = 99;
+          for (const P of polys) d = Math.min(d, inP([x, y], P) ? -1 : edgeDist(x, y, P));
+          if (d < 0) return -Infinity;
+          let w = -Math.abs(d - abst) + 0.05 * feld(W, 's6', x, y);
+          for (const t of out) if (Math.hypot(t.x - x, t.y - y) < luft + (holz ? t.r : 0)) w -= 4;
+          return w;
+        },
+      });
+      if (c) out.push(pflanz(W, id, c.x, c.y, st));
+    }
+    void L;
+    return out;
+  }
+  // vines at a pergola: beside its slabs, at a post
+  function kletterAn(W, e, pl) {
+    const ids = (W.pal.kletter || []).filter(id => W.db && W.db.byId.has(id));
+    if (!ids.length) return [];
+    const T = eckenVon(e.it, [-pl.w / 2, pl.w / 2, -pl.d / 2, pl.d / 2]);
+    return rundum(W, ids, Math.min(2, ids.length + 1), [T], 0.5, 'sitzplatz', { max: 300 });
+  }
+  // ---- the cross of a farmer's garden: four beds (two of vegetables, two of flowers) between two paths, a low hedge round them open
+  // where the paths go out, herbs and flowers outside the hedge ----
+  STUECK.wegekreuz = W => {
+    const L = W.L,
+      mat = W.wegArt || 'mulchweg',
+      // the cross with beds of b × b metres; hecke: with the low hedge round it
+      figur = (cx, cy, b, hecke) => {
+        const H = b + 0.5,
+          E = H + 0.45,
+          T = [
+            flRechteck(mat, cx - 0.5, cx + 0.5, cy - H, cy + H),
+            flRechteck(mat, cx - H, cx - 0.5, cy - 0.5, cy + 0.5),
+            flRechteck(mat, cx + 0.5, cx + H, cy - 0.5, cy + 0.5),
+          ];
+        for (const [typ, sx, sy] of [
+          ['gemuese', -1, -1],
+          ['stauden', 1, -1],
+          ['stauden', -1, 1],
+          ['gemuese', 1, 1],
+        ])
+          T.push(
+            flRechteck(
+              typ,
+              sx < 0 ? cx - H : cx + 0.5,
+              sx < 0 ? cx - 0.5 : cx + H,
+              sy < 0 ? cy - H : cy + 0.5,
+              sy < 0 ? cy - 0.5 : cy + H
+            )
+          );
+        if (hecke)
+          for (const s of [-1, 1]) {
+            const h = { h: 0.6 };
+            T.push(flRechteck('hecke', cx - E, cx - 0.5, cy + s * E - 0.25, cy + s * E + 0.25, h));
+            T.push(flRechteck('hecke', cx + 0.5, cx + E, cy + s * E - 0.25, cy + s * E + 0.25, h));
+            T.push(flRechteck('hecke', cx + s * E - 0.25, cx + s * E + 0.25, cy - E + 0.25, cy - 0.5, h));
+            T.push(flRechteck('hecke', cx + s * E - 0.25, cx + s * E + 0.25, cy + 0.5, cy + E - 0.25, h));
+          }
+        return T;
+      };
+    const groessen = (W.dichte > 0.6 ? [4.5, 4, 3.5, 3] : [4, 3.5, 3])
+      .map(b => [b, true])
+      .concat([
+        [3.5, false],
+        [3, false],
+      ]);
+    for (const [b, hecke] of groessen)
+      for (const r of raumFuer(W, 'wegekreuz', { sonne: 2, haus: 0.6, platz: (2 * b + 2) ** 2 * 0.8 })) {
+        const E = b + 0.95,
+          p = suche(
+            W,
+            'rasen',
+            { w: 2 * E + 0.5, d: 2 * E + 0.5 },
+            {
+              flaeche: true,
+              raum: r.i,
+              az: [0],
+              schritt: 0.5,
+              nimm: 2,
+              max: 400,
+              rand: 0.3,
+              wert: (x, y) =>
+                0.3 * feld(W, 's6', x, y) +
+                0.08 * Math.min(6, feld(W, 'krD', x, y)) -
+                (L.haus ? 0.04 * weit([x, y], [L.haus.ax, L.haus.ay]) : 0),
+              dazu: c => teilePassen(W, figur(c.x, c.y, b, hecke)),
+            }
+          );
+        if (!p) continue;
+        const E3 = legeTeile(W, figur(p.x, p.y, b, hecke), 'wegekreuz');
+        // the paths of the cross: the net ends at them
+        for (const e of E3.slice(0, 3)) e.hof = true;
+        r.last += 4 * E * E;
+        platz(W, 'wegekreuz', E3[0], r);
+        // the way in from the side of the house
+        const ein = [
+          [p.x, p.y - E - 0.8],
+          [p.x, p.y + E + 0.8],
+          [p.x - E - 0.8, p.y],
+          [p.x + E + 0.8, p.y],
+        ].sort((a, c) => (L.haus ? weit(a, [L.haus.ax, L.haus.ay]) - weit(c, [L.haus.ax, L.haus.ay]) : a[1] - c[1]));
+        ziel(W, ein[0], 2, 1.2);
+        const umriss = eckenVon({ x: p.x, y: p.y, az: 0 }, [-E - 0.3, E + 0.3, -E - 0.3, E + 0.3]),
+          kr = rundum(W, W.pal && W.pal.kraeuter, Math.round(5 + W.dichte * 5), [umriss], 0.9, 'wegekreuz');
+        satz(
+          W,
+          9,
+          `Das Wegekreuz liegt ${r.name} in der Sonne (${de(L.at(L.s6, p.x, p.y), 0)} Stunden im Juni): vier Beete von ${de(b)} × ${de(b)} m für Gemüse und Blumen` +
+            (hecke ? ', eingefasst von einer niedrigen Hecke' : '') +
+            (kr.length ? `, ringsum ${[...new Set(kr.map(t => t.p.name))].slice(0, 4).join(', ')}.` : '.')
+        );
+        return true;
+      }
+    return false;
+  };
+  // ---- gravel garden: two or three patches of gravel (each under 20 m² – larger gravel heats up, the adviser says), stepping stones beside
+  // them, the style's plants at their edges; in a Japanese garden by the pond, with a spring stone ----
+  STUECK.kiesgarten = W => {
+    const L = W.L,
+      teich = W.flaechen.find(a => a.st === 'teichplatz' && a.it.typ === 'teich'),
+      ref = teich
+        ? { x: teich.cx, y: teich.cy }
+        : W.plaetze.sitzplatz || (L.haus ? { x: L.haus.ax, y: L.haus.ay } : null),
+      groessen =
+        W.dichte > 0.55
+          ? [
+              [5, 3.8],
+              [4.5, 3.5],
+              [4, 3],
+            ]
+          : [
+              [4.5, 3.6],
+              [4, 3],
+            ],
+      fl = [];
+    for (const [w, d] of groessen) {
+      const nah = fl[0] || null,
+        e = setz(
+          W,
+          'kies',
+          { w, d },
+          {
+            flaeche: true,
+            az: [0, 90],
+            schritt: 0.5,
+            nimm: 3,
+            luft: 0.6,
+            max: 900,
+            box: nah
+              ? [nah.cx - 12, nah.cx + 12, nah.cy - 12, nah.cy + 12]
+              : ref
+                ? [ref.x - 18, ref.x + 18, ref.y - 18, ref.y + 18]
+                : undefined,
+            wert: (x, y) =>
+              0.12 * feld(W, 's6', x, y) +
+              (nah
+                ? -0.5 * Math.abs(weit([x, y], [nah.cx, nah.cy]) - (w + nah.B.o.w) / 2 - 1.5)
+                : ref
+                  ? -0.15 * Math.abs(weit([x, y], [ref.x, ref.y]) - (teich ? 5.5 : 7))
+                  : 0),
+          },
+          'kiesgarten',
+          { hof: true }
+        );
+      if (e) fl.push(e);
+      else if (!fl.length) return false;
+    }
+    // stepping stones along a patch
+    let tritt = 0;
+    for (const e of fl) {
+      for (const s of [1, -1]) {
+        const q = ort(e.it, 0, s * (e.B.o.d / 2 + 0.7)),
+          o = { w: Math.min(5, Math.floor(e.B.o.w)), d: 0.6 };
+        if (passtFl(W, 'trittsteine', o, r1(q[0]), r1(q[1]), e.it.az)) {
+          leg(W, 'trittsteine', o, r1(q[0]), r1(q[1]), e.it.az, 'kiesgarten');
+          tritt++;
+          break;
+        }
+      }
+    }
+    const quelle = false;
+    const pfl = rundum(
+      W,
+      W.pal && W.pal.kies,
+      W.gestalt === 'japanisch' ? 3 : Math.round(5 + W.dichte * 5),
+      fl.map(e => e.poly),
+      W.gestalt === 'japanisch' ? 2 : 0.6,
+      'kiesgarten'
+    );
+    const k = L.idx(fl[0].cx, fl[0].cy),
+      r = W.RM.R[W.RM.raum[k]] || null;
+    if (r) r.last += 40 * fl.length;
+    platz(W, 'kiesgarten', fl[0], r);
+    ziel(W, [fl[0].cx, fl[0].cy], 2, 2.5);
+    const m2 = fl.reduce((q, e) => q + e.B.o.w * e.B.o.d, 0);
+    satz(
+      W,
+      8,
+      `${fl.length === 1 ? 'Eine Kiesfläche' : fl.length + ' Kiesflächen'} (zusammen ${de(m2, 0)} m²)${teich ? ' liegen am Teich' : ''}${tritt ? ', Trittsteine daneben' : ''}${quelle ? ', ein Quellstein am Wasser' : ''}` +
+        (pfl.length ? `; am Rand ${[...new Set(pfl.map(t => t.p.name))].join(', ')}.` : '.')
+    );
+    return true;
+  };
+  // ---- what is still free after all pieces: the style's ground (lawn or meadow) in every piece of at least 3 × 2.5 m ----
+  function restFuellen(W) {
+    const L = W.L,
+      typ = W.fuell || 'wiese',
+      ok = k =>
+        !!L.inn[k] &&
+        !W.bel[k] &&
+        !(L.blk[k] & (FREI0 | WEG)) &&
+        L.dB[k] >= (typ === 'rasen' ? 10.3 : 0) &&
+        L.dG[k] >= 1;
+    let n = 0,
+      m2 = 0;
+    for (let i = 0; i < 10; i++) {
+      const e = fuelle(W, typ, ok, 14, 9, 90, 'rest', { minW: 3, minD: 2.5 });
+      if (!e) break;
+      n++;
+      m2 += e.B.o.w * e.B.o.d;
+    }
+    if (n) W.rest = { n, m2 };
+    return n;
+  }
+  // ---- the style's trees and shrubs: a frame along the edges, apart from each other ----
+  STUECK.gehoelz = W => {
+    if (!W.db || !W.pal || !W.pal.gehoelz) return false;
+    const ids = W.pal.gehoelz.filter(id => W.db.byId.has(id)),
+      n = clamp(Math.round(3 + W.dichte * 5), 3, 8),
+      out = [];
+    for (let i = 0; i < ids.length * 2 && out.length < n; i++) {
+      const id = ids[i % ids.length],
+        p = W.db.byId.get(id),
+        R0 = GPMODEL.finalSize(p).w / 2,
+        c = suchePfl(W, id, {
+          max: 900,
+          wert: (x, y) => {
+            let w = 0.08 * feld(W, 's6', x, y) - 0.25 * Math.abs(feld(W, 'dG', x, y) - (R0 + 2.5));
+            for (const t of out) if (Math.hypot(t.x - x, t.y - y) < R0 + t.r + 2.5) w -= 3;
+            return w;
+          },
+        });
+      if (c) out.push(pflanz(W, id, c.x, c.y, 'gehoelz'));
+    }
+    if (!out.length) return false;
+    W.stuecke.push('gehoelz');
+    satz(W, 4, `Gehölze geben dem Garten seinen Rahmen: ${[...new Set(out.map(t => t.p.name))].join(', ')}.`);
+    return true;
+  };
+  // ---- a modern axis from the house: terrace, lawn between cut hedges, a long basin, a single tree at the end ----
+  STUECK.achse = W => {
+    const L = W.L,
+      h = L.haus,
+      ref = h ? [h.ax, h.ay] : [(L.box[0] + L.box[1]) / 2, (L.box[2] + L.box[3]) / 2];
+    // dir 0 north, 1 east, 2 south, 3 west; (x, y) the middle of the terrace; a: along the axis, q: across
+    const figur = (x, y, dir, lang, becken, hecken, breit = 6) => {
+      const T = [],
+        box = (typ, a0, a1, q0, q1, o) => {
+          const R4 =
+            dir === 0
+              ? [x + q0, x + q1, y + a0, y + a1]
+              : dir === 2
+                ? [x - q1, x - q0, y - a1, y - a0]
+                : dir === 1
+                  ? [x + a0, x + a1, y - q1, y - q0]
+                  : [x - a1, x - a0, y + q0, y + q1];
+          T.push(flRechteck(typ, R4[0], R4[1], R4[2], R4[3], o));
+        };
+      box('platten', -2, 2, -2.5, 2.5);
+      box('rasen', 2, 2 + lang, -breit / 2, breit / 2);
+      if (hecken) {
+        box('hecke', 2.5, 1.5 + lang, -breit / 2 - 1.1, -breit / 2 - 0.5, { h: 1.2 });
+        box('hecke', 2.5, 1.5 + lang, breit / 2 + 0.5, breit / 2 + 1.1, { h: 1.2 });
+      }
+      if (becken) box('teich-lang', 3 + lang, 9 + lang, -0.8, 0.8);
+      return T;
+    };
+    const kand = [];
+    for (let y = Math.round(L.box[2]); y <= L.box[3]; y += 1)
+      for (let x = Math.round(L.box[0]); x <= L.box[1]; x += 1) {
+        const k = L.idx(x, y);
+        if (k < 0 || !L.inn[k]) continue;
+        const d = weit([x, y], ref);
+        if (d < 3.5) continue;
+        for (let dir = 0; dir < 4; dir++)
+          kand.push({ x, y, dir, w: -0.08 * Math.abs(d - 7) + 0.08 * feld(W, 's6', x, y) + 0.4 * W.R() });
+      }
+    kand.sort((a, c) => c.w - a.w);
+    const varianten = [
+      [W.dichte > 0.6 ? 12 : 10, true, true, 6],
+      [8, true, true, 6],
+      [9, false, true, 6],
+      [7, true, false, 6],
+      [7, false, true, 5],
+      [6, false, false, 5],
+    ];
+    for (const [lang, becken, hecken, breit] of varianten)
+      for (const c of kand.slice(0, 900)) {
+        const T = figur(c.x, c.y, c.dir, lang, becken, hecken, breit);
+        if (!teilePassen(W, T)) continue;
+        const E5 = legeTeile(W, T, 'achse');
+        E5[0].hof = true;
+        const k = L.idx(c.x, c.y),
+          r = W.RM.R[W.RM.raum[k]] || null;
+        if (r) r.last += 6 * (lang + 6);
+        platz(W, 'achse', E5[0], r);
+        ziel(W, [E5[0].cx, E5[0].cy], 2, 2.5);
+        // the single tree beyond the end of the axis
+        const u = [
+            [0, 1],
+            [1, 0],
+            [0, -1],
+            [-1, 0],
+          ][c.dir],
+          a = becken ? lang + 11 : lang + 4,
+          end = [c.x + u[0] * a, c.y + u[1] * a],
+          sol = ((W.pal && W.pal.gehoelz) || []).find(id => W.db && W.db.byId.has(id));
+        let baum = null;
+        if (sol) {
+          const q = suchePfl(W, sol, {
+            box: [end[0] - 3, end[0] + 3, end[1] - 3, end[1] + 3],
+            schritt: 0.5,
+            wert: (x2, y2) => -Math.hypot(x2 - end[0], y2 - end[1]),
+          });
+          if (q) baum = pflanz(W, sol, q.x, q.y, 'achse');
+        }
+        satz(
+          W,
+          9,
+          `Eine klare Achse nach ${himmel(c.dir * 90)}: eine Terrasse (5 × 4 m), ein Rasen (${breit} × ${lang} m)${hecken ? ' zwischen geschnittenen Hecken' : ''}` +
+            (becken ? ', dahinter ein langes Wasserbecken' : '') +
+            (baum ? `, am Ende eine ${baum.p.name}.` : '.')
+        );
+        return true;
+      }
+    return false;
+  };
+  // ---- an English lawn: a large lawn in the sun with a border of perennials on both long sides, a bench at its end ----
+  STUECK.rabatten = W => {
+    const L = W.L,
+      hw = W.dichte > 0.6 ? 13 : 11,
+      hd = 7,
+      beete = c =>
+        [1, -1]
+          .map(s => {
+            const q = ort(c, 0, s * (hd / 2 + 0.95));
+            return { x: r1(q[0]), y: r1(q[1]), az: c.az, o: { w: hw - 1, d: 1.8 } };
+          })
+          .filter(b => passtFl(W, 'stauden', b.o, b.x, b.y, b.az, { rand: 1 }));
+    for (const r of raumFuer(W, 'rabatten', { sonne: 1.5, haus: 0.8, platz: hw * (hd + 4) })) {
+      const p = suche(
+        W,
+        'rasen',
+        { w: hw, d: hd },
+        {
+          flaeche: true,
+          raum: r.i,
+          az: [0, 90],
+          schritt: 0.5,
+          nimm: 3,
+          max: 600,
+          wert: (x, y) =>
+            0.2 * feld(W, 's6', x, y) +
+            0.05 * Math.min(8, feld(W, 'krD', x, y)) -
+            (L.haus ? 0.05 * Math.abs(weit([x, y], [L.haus.ax, L.haus.ay]) - 12) : 0),
+          dazu: c => beete(c).length > 0,
+        }
+      );
+      if (!p) continue;
+      const B2 = beete(p),
+        rasen = leg(W, 'rasen', { w: hw, d: hd }, p.x, p.y, p.az, 'rabatten');
+      for (const b of B2) leg(W, 'stauden', b.o, b.x, b.y, b.az, 'rabatten');
+      // a bench at one end of the lawn, looking along it
+      let bank = null;
+      for (const s of [1, -1]) {
+        const q = ort(p, s * (hw / 2 + 1.1), 0);
+        bank = setz(
+          W,
+          'gartenbank',
+          {},
+          {
+            box: [q[0] - 1.2, q[0] + 1.2, q[1] - 1.2, q[1] + 1.2],
+            schritt: 0.5,
+            az: [n360(p.az + (s > 0 ? 270 : 90)), n360(p.az + (s > 0 ? 90 : 270))],
+            nimm: 1,
+            wert: (x, y) => -Math.hypot(x - q[0], y - q[1]),
+          },
+          'rabatten'
+        );
+        if (bank) break;
+      }
+      r.last += hw * (hd + 4);
+      platz(W, 'rabatten', rasen, r);
+      ziel(W, ort(p, hw / 2 + 0.6, 0), 2, 2);
+      satz(
+        W,
+        9,
+        `Ein großer Rasen (${hw} × ${hd} m) liegt ${r.name} in der Sonne, ${B2.length === 2 ? 'zu beiden Seiten' : 'an einer Seite'} ein Staudenbeet (${hw - 1} m lang)` +
+          (bank ? ', am Ende eine Bank mit Blick über den Rasen.' : '.')
+      );
+      return true;
+    }
+    return false;
+  };
+  // ---- a clearing in the wood: a meadow in a quiet place, the style's trees round it, the forest floor under them, a deck at its edge ----
+  STUECK.lichtung = W => {
+    if (!W.db) return false;
+    const L = W.L,
+      pal = W.pal || {},
+      cw = W.dichte > 0.6 ? 10 : 8,
+      cd = 7;
+    for (const r of raumFuer(W, 'lichtung', { sonne: 0.8, ruhe: 1.2, platz: cw * cd * 1.8 })) {
+      const lw = setz(
+        W,
+        'wiese',
+        { w: cw, d: cd },
+        {
+          flaeche: true,
+          raum: r.i,
+          az: [0, 90],
+          schritt: 0.5,
+          nimm: 3,
+          max: 600,
+          wert: (x, y) =>
+            0.6 * feld(W, 'ruhe', x, y) + 0.05 * feld(W, 's6', x, y) + 0.1 * Math.min(6, feld(W, 'dBau', x, y)),
+        },
+        'lichtung'
+      );
+      if (!lw) continue;
+      const ids = (pal.gehoelz || []).filter(id => W.db.byId.has(id)),
+        n = clamp(Math.round(3 + W.dichte * 4), 3, 7),
+        baeume = [];
+      for (let i = 0; i < ids.length * 2 && baeume.length < n; i++) {
+        const id = ids[i % ids.length],
+          p = W.db.byId.get(id),
+          R0 = GPMODEL.finalSize(p).w / 2,
+          c = suchePfl(W, id, {
+            box: [lw.cx - 18, lw.cx + 18, lw.cy - 18, lw.cy + 18],
+            max: 900,
+            wert: (x, y) => {
+              if (inP([x, y], lw.poly)) return -Infinity;
+              let w = -Math.abs(edgeDist(x, y, lw.poly) - (0.6 * R0 + 1));
+              for (const t of baeume) if (Math.hypot(t.x - x, t.y - y) < R0 + t.r + 1) w -= 3;
+              return w;
+            },
+          });
+        if (c) baeume.push(pflanz(W, id, c.x, c.y, 'lichtung'));
+      }
+      const unter = (pal.unter || []).filter(id => W.db.byId.has(id)),
+        ug = [];
+      for (let i = 0; baeume.length && i < unter.length * 2 && ug.length < 4 + Math.round(W.dichte * 4); i++) {
+        const id = unter[i % unter.length],
+          t = baeume[i % baeume.length],
+          c = suchePfl(W, id, {
+            box: [t.x - 6, t.x + 6, t.y - 6, t.y + 6],
+            schritt: 0.5,
+            max: 300,
+            wert: (x, y) => {
+              let w = -Math.abs(Math.hypot(x - t.x, y - t.y) - t.r * 0.7);
+              for (const u of ug) if (Math.hypot(u.x - x, u.y - y) < 1.2) w -= 3;
+              return w;
+            },
+          });
+        if (c) ug.push(pflanz(W, id, c.x, c.y, 'lichtung'));
+      }
+      const deck = setz(
+        W,
+        'holzdeck',
+        {},
+        {
+          box: [lw.cx - 11, lw.cx + 11, lw.cy - 11, lw.cy + 11],
+          az: [0, 90, 180, 270],
+          schritt: 0.5,
+          nimm: 2,
+          wert: (x, y) =>
+            inP([x, y], lw.poly) ? -Infinity : -Math.abs(edgeDist(x, y, lw.poly) - 2) + 0.2 * feld(W, 'ab', x, y),
+        },
+        'lichtung'
+      );
+      r.last += cw * cd * 1.8;
+      platz(W, 'lichtung', lw, r);
+      ziel(W, [lw.cx, lw.cy], 2, 3);
+      if (deck) ziel(W, [deck.cx, deck.cy], 1);
+      satz(
+        W,
+        9,
+        `Eine Lichtung (${cw} × ${cd} m) liegt ruhig ${r.name}` +
+          (baeume.length ? `, ringsum ${[...new Set(baeume.map(t => t.p.name))].join(', ')}` : '') +
+          (ug.length ? `, darunter ${[...new Set(ug.map(t => t.p.name))].slice(0, 3).join(', ')}` : '') +
+          (deck ? '; ein Holzdeck am Rand schaut über die Wiese.' : '.')
+      );
+      return true;
+    }
+    return false;
   };
   // ------------------------------------------------------------- the pieces of the other themes -------------------------------------------------------------
   // the seat a piece refers to: the terrace, the seat, else the house's door to the garden
@@ -1699,8 +2240,11 @@ export const GBIDEEN = (() => {
   }
   // the first of the types a wish asks for, else the given order
   const zuerst = (W, typen) => {
-    const L2 = typen.filter(t => !W.ohne.has(t)),
-      m = L2.filter(t => W.muss.has(t));
+    let L2 = typen.filter(t => !W.ohne.has(t));
+    // feat/garten-gestalt: the house types of the style first
+    if (W.pal && W.pal.haus)
+      L2 = [...L2.filter(t => W.pal.haus.includes(t)), ...L2.filter(t => !W.pal.haus.includes(t))];
+    const m = L2.filter(t => W.muss.has(t));
     return [...m, ...L2.filter(t => !m.includes(t))];
   };
   // ---- the forest garden: a fruit tree with its guild (gartenplaner/gilden.json) – herbs at the trunk, comfrey at the crown's edge
@@ -2930,9 +3474,19 @@ export const GBIDEEN = (() => {
       ok = k => !!L.inn[k] && !W.bel[k] && !(L.blk[k] & (FREI0 | WEG)) && L.dB[k] >= 10 && L.dG[k] >= 1.2;
     let n = 0;
     const max = W.dichte > 0.6 ? 4 : 3;
-    for (let i = 0; i < max; i++) if (fuelle(W, 'wiese', ok, 13, 8, 90, 'wiesen', { minW: 5, minD: 3.5 })) n++;
+    // feat/garten-gestalt: a style may fill with lawn instead of meadow
+    const typ = W.fuell || 'wiese';
+    for (let i = 0; i < max; i++) if (fuelle(W, typ, ok, 13, 8, 90, 'wiesen', { minW: 5, minD: 3.5 })) n++;
     if (!n) return false;
     W.stuecke.push('wiesen');
+    if (typ === 'rasen') {
+      satz(
+        W,
+        4,
+        `${n === 1 ? 'Eine Rasenfläche ruht' : n + ' Rasenflächen ruhen'} zwischen den Plätzen – kurz gehalten, ein ruhiger Grund für den Stil.`
+      );
+      return true;
+    }
     satz(
       W,
       4,
@@ -3041,7 +3595,7 @@ export const GBIDEEN = (() => {
       RM = W.RM,
       N = W.netz,
       max = W.dichte > 0.75 ? 3 : W.dichte > 0.45 ? 2 : 1,
-      art = W.R.chance(0.5) ? 'hecke' : 'stauden',
+      art = W.pal && W.pal.teiler ? W.pal.teiler : W.R.chance(0.5) ? 'hecke' : 'stauden',
       o = art === 'hecke' ? { h: 1.2, d: 0.6 } : { d: 1.2 };
     if (!N) return false;
     let n = 0,
@@ -3230,6 +3784,10 @@ export const GBIDEEN = (() => {
   // ------------------------------------------------------------- the whole garden -------------------------------------------------------------
   // the order of placing: what needs the most room and has the strictest rules first; after the paths what fills the rest
   const VORHER = [
+    'wegekreuz',
+    'achse',
+    'rabatten',
+    'lichtung',
     'werkhof',
     'trockenplatz',
     'kuechengarten',
@@ -3241,6 +3799,7 @@ export const GBIDEEN = (() => {
     'sitzplatz',
     'spielrasen',
     'teichplatz',
+    'kiesgarten',
     'pausenplatz',
     'feuerplatz',
     'spielplatz',
@@ -3251,11 +3810,38 @@ export const GBIDEEN = (() => {
     'obstwiese',
     'waldgarten',
     'beeren',
+    'gehoelz',
   ];
   const NACHHER = ['raumteiler', 'sichthecke', 'wildhecke', 'bachwiese', 'wiesen', 'bienen'];
   // pieces that take their place before the spine (a theme's first): what has the strictest rules (a stove, glass) or what the spine
   // ends at (the yard), or the pond of a nature garden. A lawn or a terrace come after it and lie beside the path.
-  const HAUPT = ['saunaplatz', 'kuechengarten', 'werkhof', 'teichplatz'];
+  const HAUPT = [
+    'saunaplatz',
+    'kuechengarten',
+    'werkhof',
+    'teichplatz',
+    'wegekreuz',
+    'achse',
+    'rabatten',
+    'lichtung',
+    'kiesgarten',
+  ];
+  // feat/garten-gestalt: the pieces of a design style, by its density (as the main theme of a mixture)
+  function stueckListeG(G, dichte, muss, ohne, R, extra = []) {
+    const set = new Set();
+    for (const [id, gew, ab] of G.stuecke) {
+      if (ab > dichte + 1e-9) continue;
+      if (gew < 1 && ab > 0 && !R.chance(Math.min(1, gew + 0.25))) continue;
+      set.add(id);
+    }
+    for (const typ of muss) if (D.TYP_STUECK[typ]) set.add(D.TYP_STUECK[typ]);
+    for (const id of extra) if (STUECK[id]) set.add(id);
+    for (const id of [...set]) {
+      const typen = D.STUECKE[id] ? D.STUECKE[id].typen : [];
+      if (typen.length && typen.every(t => ohne.has(t))) set.delete(id);
+    }
+    return { vor: VORHER.filter(id => set.has(id)), nach: NACHHER.filter(id => set.has(id)) };
+  }
   // which pieces a garden gets: the main theme's by density, the core of the other themes of a mixture, what a wish asks for
   function stueckListe(themen, dichte, muss, ohne, R, extra = []) {
     const T = D.THEMEN.filter(t => (themen[t.id] || 0) > 0.05).sort((a, b) => themen[b.id] - themen[a.id]),
@@ -3280,7 +3866,9 @@ export const GBIDEEN = (() => {
   }
   function nameVon(W, thema) {
     const L = (D.NAMEN[thema] || []).filter(([, braucht]) => braucht.every(s => W.stuecke.includes(s)));
-    if (!L.length) return (D.THEMEN.find(t => t.id === thema) || { name: 'Garten' }).name;
+    if (!L.length)
+      return (D.THEMEN.find(t => t.id === thema) || (D.GESTALT || []).find(g => g.id === thema) || { name: 'Garten' })
+        .name;
     return W.R.pick(L)[0].replace(/\{wo:(\w+)\}/g, (_, s) => (W.plaetze[s] && W.plaetze[s].name) || 'im Garten');
   }
   const WEGNAME = { mulchweg: 'Ein Mulchweg mit Trittplatten', kies: 'Ein Kiesweg', platten: 'Ein Plattenweg' };
@@ -3295,17 +3883,27 @@ export const GBIDEEN = (() => {
       t0 = uhr(),
       zeit = opt.zeit ?? 1200,
       knappZeit = () => uhr() - t0 > zeit,
-      themen = opt.themen && Object.keys(opt.themen).length ? opt.themen : { [opt.thema || 'wellness']: 1 },
-      thema = Object.keys(themen).sort((a, b) => themen[b] - themen[a])[0],
-      T = D.THEMEN.find(t => t.id === thema) || D.THEMEN[0],
-      dichte = clamp(opt.dichte ?? 0.5, 0, 1),
+      // feat/garten-gestalt: a design style (D.GESTALT) is the garden's only theme
+      G = opt.gestalt ? (D.GESTALT || []).find(g => g.id === opt.gestalt) || null : null,
+      themen = G
+        ? { [G.id]: 1 }
+        : opt.themen && Object.keys(opt.themen).length
+          ? opt.themen
+          : { [opt.thema || 'wellness']: 1 },
+      thema = G ? G.id : Object.keys(themen).sort((a, b) => themen[b] - themen[a])[0],
+      T = G || D.THEMEN.find(t => t.id === thema) || D.THEMEN[0],
+      dichte = clamp(opt.dichte ?? (G ? G.dichte : 0.5), 0, 1),
       seed = opt.seed ?? 1,
-      R = zufall('idee|' + seed + '|' + Object.keys(themen).sort().join('+') + '|' + dichte.toFixed(2)),
+      R = zufall(
+        'idee|' + seed + '|' + (G ? 'gestalt:' + G.id : Object.keys(themen).sort().join('+')) + '|' + dichte.toFixed(2)
+      ),
       L = lies(site);
     yield 'gelesen';
     const k = clamp(2 + Math.floor(dichte * 2.2 + R() * 1.5), 2, 5),
       RM = raeume(L, k),
-      stil = D.STILE.find(s => s.id === opt.stil) || R.pick(D.STILE),
+      stil = G
+        ? [...D.STILE, ...(D.STILE_MEHR || [])].find(s => s.id === (opt.stil || G.stil)) || D.STILE[0]
+        : D.STILE.find(s => s.id === opt.stil) || R.pick(D.STILE),
       W = welt(L, RM, R, opt);
     Object.assign(W, {
       db,
@@ -3315,8 +3913,13 @@ export const GBIDEEN = (() => {
       ohne: new Set(opt.ohne || []),
       wegArt: T.weg,
       thema,
+      pal: G ? G.pal || {} : null,
+      fuell: G ? G.fuell || 'wiese' : null,
+      gestalt: G ? G.id : null,
     });
-    const liste = stueckListe(themen, dichte, W.muss, W.ohne, R, opt.stuecke || []);
+    const liste = G
+      ? stueckListeG(G, dichte, W.muss, W.ohne, R, opt.stuecke || [])
+      : stueckListe(themen, dichte, W.muss, W.ohne, R, opt.stuecke || []);
     let knapp = false;
     // a recipe may stop once its main thing stands (function*): the way to it is laid before the rest of the piece is set
     const beginne = id => {
@@ -3381,6 +3984,8 @@ export const GBIDEEN = (() => {
       W.jetzt = id;
       if (STUECK[id]) STUECK[id](W);
     }
+    // feat/garten-gestalt: a style designs the whole garden – the free ground that is left gets the style's lawn or meadow
+    if (G) restFuellen(W);
     yield 'gefüllt';
     raus += bereinige(W, null);
     // what the advisers still say (notes that belong to the things), the cost, name and text
@@ -3408,8 +4013,9 @@ export const GBIDEEN = (() => {
     return {
       v: 1,
       name: nameVon(W, thema),
-      text: saetze.join(' '),
+      text: (G ? G.text + ' ' : '') + saetze.join(' '),
       thema,
+      gestalt: G ? G.id : undefined,
       themen,
       seed,
       dichte,
