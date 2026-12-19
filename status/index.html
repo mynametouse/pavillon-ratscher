@@ -236,7 +236,7 @@ const blickText = () => { const nb = naechsterBlick(); return (tagk(nb) === tagk
 
 // ---------- GitHub ----------
 async function gh(path, opt = {}) {
-  const r = await fetch(path.startsWith('http') ? path : API + path, { cache: 'no-store', ...opt, headers: { Authorization: 'Bearer ' + TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opt.headers || {}) } });
+  const r = await fetch(path.startsWith('http') ? path : API + path, { cache: 'no-store', ...opt, headers: { Authorization: 'Bearer ' + TOKEN, Accept: 'application/vnd.github+json', ...(opt.headers || {}) } });
   if (r.status === 401) throw Object.assign(new Error('Schlüssel abgelehnt (401)'), { auth: true });
   if (!r.ok) { let m = ''; try { m = (await r.json()).message || ''; } catch (e) {} throw Object.assign(new Error(`${r.status} ${m || path}`), { status: r.status }); }
   return r;
