@@ -2,6 +2,9 @@
 // care, harvest, frost protection. Test data: hand-made plants (not real values). Run: node --test (tools/check.sh does it)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { GPKALENDER as K } from '../../src/gplan/gp_kalender.js';
 
 const apfel = {
@@ -97,4 +100,21 @@ test('guards: out-of-range months and empty input give empty lists', () => {
 test('the same variety is counted', () => {
   const ein = [{ p: apfel, planted: true, age: 99 }, { p: { ...apfel }, planted: true, age: 99 }, { p: rosmarin, planted: true, age: 99 }];
   assert.deepEqual(K.monat(ein, 2).pflegen, [{ name: 'Apfel ‚Topaz‘', n: 2, text: 'Im Winter auslichten; von Mehltau weiße Triebspitzen gleich abschneiden.' }]);
+});
+
+// Gegenprüfung A-2026-12-12-008: the docs claim a number of plants with a time-named care sentence;
+// that number must match what the final rule really yields on the real plant database (months, seasons,
+// "nach der Blüte/Ernte" – the month after that time).
+test('docs: the claimed number of plants with a time-named care sentence matches the real data', () => {
+  const HERE = path.dirname(fileURLToPath(import.meta.url));
+  const pflanzen = JSON.parse(fs.readFileSync(path.join(HERE, '../../extra/pflanzen/dist/gartenplaner/pflanzen.json'), 'utf8'));
+  const mitZeit = new Set();
+  for (const a of pflanzen.arten) {
+    const ein = [{ p: a, planted: false, age: null }];
+    for (let m = 1; m <= 12; m++) if (K.pflegen(ein, m).length) { mitZeit.add(a.id); break; }
+  }
+  const docs = fs.readFileSync(path.join(HERE, '../../../docs/features/garten-kalender.md'), 'utf8');
+  const mm = docs.match(/davon (\d+) mit Pflege-Sätzen/);
+  assert.ok(mm, 'docs: "davon N mit Pflege-Sätzen" not found');
+  assert.equal(parseInt(mm[1], 10), mitZeit.size, 'docs claim ' + mm[1] + ', real ' + mitZeit.size);
 });

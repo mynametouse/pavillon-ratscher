@@ -27,5 +27,5 @@ Monat sagt „In diesem Monat ist nichts zu tun.“. Drucken kommt in einem eige
   Erntealter, Frostschutz, Guards) und `bash tools/check.sh`.
 - Mit Browser: `bash tools/browser_lock.sh python3 viz3/test/run.py --port 8951 --serve garten_kalender` (drei Pflanzen – Apfel,
   Tomate, Hainbuche –, Mai und Oktober anklicken, Texte prüfen, Juli leer; Bilder `out/garten_kalender/`).
-- Daten: 109 Pflanzen, davon 57 mit Pflege-Sätzen, die eine Zeit nennen (einfache Substring-Zählung: 55 – „Maibeere“ zählt zu Unrecht,
+- Daten: 109 Pflanzen, davon 60 mit Pflege-Sätzen, die eine Zeit nennen (einfache Substring-Zählung: 55 – „Maibeere“ zählt zu Unrecht,
   satzanfängliches „Nach der Blüte“ zu Unrecht nicht).
