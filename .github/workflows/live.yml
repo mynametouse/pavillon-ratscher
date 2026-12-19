@@ -52,6 +52,8 @@ jobs:
       - name: Website schreiben und hochladen
         run: |
           python viz3/deploy_site.py dist_pub "$RUNNER_TEMP/site"
+          # the page „Werkstatt live“ (Falko, 19.12.2026; tools/status/index.html): who works on what, with controls – not part of the app
+          if [ -d tools/status ]; then rm -rf "$RUNNER_TEMP/site/status" && cp -r tools/status "$RUNNER_TEMP/site/status"; fi
           cd "$RUNNER_TEMP/site"
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
