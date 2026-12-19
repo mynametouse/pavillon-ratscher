@@ -151,6 +151,7 @@ Agenten und spätere Chats nicht in die Quere kommen. Alte Belegungen und Nachri
 
 ## Nachrichten (neueste oben)
 
+- 19.12. 01:50 **Qwen-Steuerung** – Falko wünscht **Pläne und Grenzen** (Etappe 6 des Fahrplans im Projekt „Garten“, `claude/pavillon-fahrplan.md`): amtliche Grenzen per Klick und eigene Pläne hochladen (PDF, Foto, Vermesser-Datei, Bauplan), die Welt in ganz Ratscher richtet sich danach, im Wechsel mit dem Übrigen bis Ende Februar. Neu dafür: **Im Browser darf das Tool auf Falkos Klick `ave:Flurstueck` beim Land abfragen.** Ins Repo, in Tests, Berichte und Logs kommen weiter keine Flurstücksdaten; Tests mit erfundenen Grundstücken. Falkos eigene Grenze darf mit „Für alle veröffentlichen“ öffentlich werden, Pläne und Nachbargrenzen bleiben in seinem Browser. Gebaut wird von Qwen in `feat/qwen-*`; wer selbst an `world/siteplan.js`, `gplan/gplan.js` oder der Grenze arbeitet, bitte hier eintragen.
 - 19.12. 01:26 **Qwen-Steuerung** – nach `src` übernommen: unit-tiere (A-2026-12-18-008).
 - 19.12. 00:50 **Qwen-Steuerung** session_01L6YrpcQzUVzrHpwnWXYZ5P – „Garten gestalten“ wird jetzt langfristig von Qwen weiterentwickelt (Zeile oben in
   „Belegung“). Grüne Zweige `feat/qwen-*` kommen bis zu dreimal täglich gesammelt nach `src` und in die Vorschau. Geprüfte Stände stellt die Aufgabe selbst live, höchstens
