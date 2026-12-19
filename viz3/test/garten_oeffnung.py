@@ -397,6 +397,31 @@ with lib.browser() as b:
         steps(6)
         R5 = J(f"OE.raum({rm}, {h})")
         ck('the house moved away: the room stands free and its back wall is closed', R5['an'] is None and R5['durch'] is None and R5['futter'][0] == 0 and R5['lage']['grund'] == 'frei', json.dumps(R5))
+        # ---- the plan and the measure plan: every opening of the list, on its wall
+        # a house with its own list (a door, a second door, two windows) and one set with its presets
+        listA = [{"art": "tuer", "w": "v", "a": 0, "b": 0.9}, {"art": "tuer", "w": "l", "a": 0, "b": 0.9}, {"art": "fenster", "w": "r", "a": 0, "b": 0.9}, {"art": "fenster", "w": "h", "a": 0, "b": 0.9}]
+        hA = E(f"GBAU.add('laube', {X0 + 9}, {Y0}, {{ az: 270, o: {{ w: 4, d: 3, fenster: 'keine', tuerpos: 'mitte', oeff: {json.dumps(listA)} }} }})")
+        hB = E(f"GBAU.add('laube', {X0 - 9}, {Y0}, {{ az: 270, o: {{ w: 4, d: 3, fenster: 'zwei', tuerpos: 'mitte' }} }})")
+        steps(6)
+        sicht('plan')
+        nA = J(f"(GBOEFFREIN.liste(GBAU.state.items.find(q => q.id == {hA}).o, GBKAT.typ('laube')) || []).length")
+        nB = J(f"(GBOEFFREIN.liste(GBAU.state.items.find(q => q.id == {hB}).o, GBKAT.typ('laube')) || []).length")
+        planA = J(f"document.querySelectorAll('#topsvg [data-gboff=\"{hA}\"]').length")
+        planB = J(f"document.querySelectorAll('#topsvg [data-gboff=\"{hB}\"]').length")
+        ck('the plan draws every opening of the list – the house with its own list (a door, a second door, two windows) and the one with its presets',
+           nA == 4 and nB >= 2 and planA == nA and planB == nB,
+           json.dumps([hA, nA, planA, hB, nB, planB]))
+        mp = J("GBAU.massplan()") or ""
+        mpA = mp.count('data-gboff="%s"' % hA)
+        mpB = mp.count('data-gboff="%s"' % hB)
+        ck('the measure plan draws every opening of the list – doors a thick line, windows a thin dashed one',
+           mpA == nA and mpB == nB and '.fenster{stroke:#fff' in mp,
+           json.dumps([mpA, nA, mpB, nB]))
+        def aufWand(hid):
+            return J(f"(() => {{ const it = GBAU.state.items.find(q => q.id == {hid}), o = GBAU.built(it).o, T = GBKAT.typ('laube'), S = GBOEFFREIN.striche(o, T), hw = o.w / 2, hd = o.d / 2; if (!S) return false; return S.every(e => (e.n[0] !== 0 ? Math.abs(Math.abs(e.p[0]) - hw) : Math.abs(Math.abs(e.p[1]) - hd)) < 1e-9 && e.n[0] * e.p[0] + e.n[1] * e.p[1] > 0); }})()")
+        wA, wB = aufWand(hA), aufWand(hB)
+        ck('every opening lies on the outer wall: both ends on the wall, the normal pointing out', wA is True and wB is True, json.dumps([wA, wB]))
+        lib.page_shot(pg, OUT, 'plan_oeffnungen')
     except Exception as ex:
         ck('the test ran to its end', False, repr(ex)[:300])
         try:

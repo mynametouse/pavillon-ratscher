@@ -20,6 +20,7 @@ import { GPMODEL } from '../gplan/gplan_model.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBPAV } from './gb_pavillon.js';
 import { GBBAU } from './gb_bau.js';
+import { GBOEFFREIN } from './gb_oeffnung_rein.js';
 import { GB3D } from './gb_3d.js';
 import { GBREGELN } from './gb_regeln.js';
 import { GBLISTE } from './gb_liste.js';
@@ -86,6 +87,7 @@ export const GBAU = (() => {
     view: 'plan',
     tgt0: null,
     built: new Map(),
+    oeff: new Map(),
   };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const de = (v, n = 1) => (+v).toFixed(n).replace('.', ',');
@@ -129,6 +131,7 @@ export const GBAU = (() => {
     U.undo = [];
     U.redo = [];
     U.built.clear();
+    U.oeff.clear();
     if (n.pfl && GPLAN.plannedSet) GPLAN.plannedSet(n.pfl);
     changed();
     KERN.emit('gbau:entwurf', { k });
@@ -199,6 +202,13 @@ export const GBAU = (() => {
     let e = U.built.get(it.id);
     if (!e || e.k !== k) U.built.set(it.id, (e = { k, B: GBBAU.build(it.typ, it.o) }));
     return e.B;
+  }
+  // the openings as lines on the outer wall (GBOEFFREIN.striche), cached while built(it) stands - the same key as built's
+  function oeff(it) {
+    const k = it.typ + '|' + JSON.stringify(it.o);
+    let e = U.oeff.get(it.id);
+    if (!e || e.k !== k) U.oeff.set(it.id, (e = { k, S: GBOEFFREIN.striche(it.o, GBKAT.typ(it.typ)) }));
+    return e.S;
   }
   // ---------------- changes ----------------
   const schnapp = () => JSON.stringify({ items: ST.items, nid: ST.nid, best: ST.best });
@@ -350,6 +360,7 @@ export const GBAU = (() => {
   }
   function changed(o = {}) {
     for (const id of [...U.built.keys()]) if (!item(id)) U.built.delete(id);
+    for (const id of [...U.oeff.keys()]) if (!item(id)) U.oeff.delete(id);
     GBBEST.setze(ST.best);
     anbauten();
     GB3D.sync(ST.items);
@@ -590,8 +601,28 @@ export const GBAU = (() => {
           pb = pr(b[0], b[1], 0.06),
           po = pr(o[0], o[1], 0.06),
           R = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]) * Math.min(1, 0.9 / w);
-        h += `<path class="gb-door" d="M${pa[0].toFixed(1)},${pa[1].toFixed(1)} L${po[0].toFixed(1)},${po[1].toFixed(1)} A${R.toFixed(1)},${R.toFixed(1)} 0 0 1 ${pb[0].toFixed(1)},${pb[1].toFixed(1)}"/>`;
+        h += `<path class="gb-door" data-gboff="${it.id}" d="M${pa[0].toFixed(1)},${pa[1].toFixed(1)} L${po[0].toFixed(1)},${po[1].toFixed(1)} A${R.toFixed(1)},${R.toFixed(1)} 0 0 1 ${pb[0].toFixed(1)},${pb[1].toFixed(1)}"/>`;
       }
+      // the other openings: windows a light stroke in the wall, further doors as the house's door (leaf and swing), a passage a gap
+      const OE = oeff(it);
+      if (OE)
+        for (const e of OE.slice(1)) {
+          const A = GB3D.toSite(r, e.p[0], e.p[1]),
+            B = GB3D.toSite(r, e.q[0], e.q[1]),
+            pa2 = pr(A[0], A[1], 0.06),
+            pb2 = pr(B[0], B[1], 0.06),
+            w2 = Math.hypot(pb2[0] - pa2[0], pb2[1] - pa2[1]);
+          if (w2 < 5) continue; // an opening that would be under 5 pixels is not drawn
+          if (GBOEFFREIN.ARTEN[e.art].tuer || e.art === 'dtuer') {
+            const sw = Math.hypot(e.q[0] - e.p[0], e.q[1] - e.p[1]),
+              op = GB3D.toSite(r, e.p[0] + e.n[0] * Math.min(sw, 0.9), e.p[1] + e.n[1] * Math.min(sw, 0.9)),
+              po2 = pr(op[0], op[1], 0.06),
+              R2 = w2 * Math.min(1, 0.9 / sw);
+            h += `<path class="gb-oeff" data-gboff="${it.id}" d="M${pa2[0].toFixed(1)},${pa2[1].toFixed(1)} L${po2[0].toFixed(1)},${po2[1].toFixed(1)} A${R2.toFixed(1)},${R2.toFixed(1)} 0 0 1 ${pb2[0].toFixed(1)},${pb2[1].toFixed(1)}"/>`;
+          } else {
+            h += `<line class="gb-oeff gb-oeff-fen" data-gboff="${it.id}" x1="${pa2[0].toFixed(1)}" y1="${pa2[1].toFixed(1)}" x2="${pb2[0].toFixed(1)}" y2="${pb2[1].toFixed(1)}"/>`;
+          }
+        }
       const c = pr(it.x, it.y, 0.06);
       // a small thing: its name only where it fits (zoomed in); chosen, its name stands in the panel
       const fp = C(it, B).map(q => pr(q[0], q[1], 0.06)),
@@ -1607,8 +1638,16 @@ export const GBAU = (() => {
       if (f.door) {
         const a = GB3D.toSite(r, f.door[0], f.hy + 0.02),
           b = GB3D.toSite(r, f.door[1], f.hy + 0.02);
-        g += `<line class="tuer" x1="${X(a)[0].toFixed(1)}" y1="${X(a)[1].toFixed(1)}" x2="${X(b)[0].toFixed(1)}" y2="${X(b)[1].toFixed(1)}"/>`;
+        g += `<line class="tuer" data-gboff="${it.id}" x1="${X(a)[0].toFixed(1)}" y1="${X(a)[1].toFixed(1)}" x2="${X(b)[0].toFixed(1)}" y2="${X(b)[1].toFixed(1)}"/>`;
       }
+      // the other openings: doors a thick line, windows a thin dashed one - black and white apart
+      const OES = oeff(it);
+      if (OES)
+        for (const e of OES.slice(1)) {
+          const P = X(GB3D.toSite(r, e.p[0], e.p[1])),
+            Q = X(GB3D.toSite(r, e.q[0], e.q[1]));
+          g += `<line class="${GBOEFFREIN.ARTEN[e.art].tuer || e.art === 'dtuer' ? 'tuer' : 'fenster'}" data-gboff="${it.id}" x1="${P[0].toFixed(1)}" y1="${P[1].toFixed(1)}" x2="${Q[0].toFixed(1)}" y2="${Q[1].toFixed(1)}"/>`;
+        }
       // the nearest point of the boundary: a dimension line from the footprint
       let best = null;
       for (const p of foot)
@@ -1656,7 +1695,7 @@ export const GBAU = (() => {
 body{font:13px/1.45 system-ui,sans-serif;color:#222;margin:18px}h1{font-size:19px;margin:0 0 2px}p{margin:2px 0 10px;color:#555}
 svg{max-width:100%;height:auto;border:1px solid #bbb;background:#fbfaf6}.bd{fill:#eef3e6;stroke:#222;stroke-width:2}.alt{fill:#d9d6cf;stroke:#777;stroke-width:1}
 .altt{font-size:10px;fill:#555;text-anchor:middle}.alt.um{fill:#ead9bd;stroke:#a8591b;stroke-width:1.6}.umt{font-size:9.5px;font-weight:700;fill:#a8591b;text-anchor:middle}.neu{fill:#f4d9a0;stroke:#222;stroke-width:1.8}.neu.kl{fill:#e3d3b0;stroke-width:1}.neu.fl{fill:#dfe9c8;stroke:#6f8f55;stroke-width:1;stroke-dasharray:4 2}.rf{fill:none;stroke:#666;stroke-width:.8;stroke-dasharray:4 3}
-.tuer{stroke:#fff;stroke-width:3.4}.mass{stroke:#b3261e;stroke-width:.9;stroke-dasharray:2 2}.masst{font-size:10.5px;fill:#b3261e;text-anchor:middle}
+.tuer{stroke:#fff;stroke-width:3.4}.fenster{stroke:#fff;stroke-width:1.8;stroke-dasharray:5 2.5}.mass{stroke:#b3261e;stroke-width:.9;stroke-dasharray:2 2}.masst{font-size:10.5px;fill:#b3261e;text-anchor:middle}
 .nr{font-size:13px;font-weight:700;text-anchor:middle}.kr{fill:#9cc48a;fill-opacity:.25;stroke:#5a8f47;stroke-width:.8;stroke-dasharray:3 2}.st{fill:#3f7a2f}.sb{stroke:#222;stroke-width:3}
 table{border-collapse:collapse;margin-top:12px;width:100%}td,th{border:1px solid #bbb;padding:4px 7px;text-align:left;font-size:12px}th{background:#eee}
 button{font:600 13px system-ui;padding:8px 14px;margin:0 0 12px}@media print{button{display:none}body{margin:8mm}}

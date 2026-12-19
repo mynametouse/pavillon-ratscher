@@ -303,3 +303,49 @@ test('the passage of a room into its house: one opening through both walls at th
   assert.equal(R.aendere(R.dazu(R.liste(oH, T), oH, T, 'durch', 'h', -0.6, 0.9), oH, T, 1, 'durch', 1.2)[1].b, 1.2);
   assert.equal(R.text(L), '1 Tür · 1 Durchgang');
 });
+
+test('the openings as lines on the outer wall: striche puts every end on the outer wall, the normal pointing out', () => {
+  const T = GBKAT.typ('laube'),
+    o = GBKAT.opts('laube', { w: 4, d: 3, fenster: 'keine', tuerpos: 'mitte' }),
+    hw = o.w / 2, hd = o.d / 2;
+  // one opening on each wall, in the middle
+  const list = [
+    { art: 'tuer', w: 'v', a: 0, b: 0.9 },
+    { art: 'tuer', w: 'l', a: 0, b: 0.9 },
+    { art: 'fenster', w: 'r', a: 0, b: 0.9 },
+    { art: 'fenster', w: 'h', a: 0, b: 0.9 },
+  ],
+    S = R.striche(Object.assign({}, o, { oeff: list }), T);
+  assert.ok(Array.isArray(S) && S.length === 4, JSON.stringify(S));
+  // the house's door first, as in the list
+  assert.deepEqual(S.map(e => e.art), ['tuer', 'tuer', 'fenster', 'fenster']);
+  // the exact ends on the outer wall and the outward normal
+  const exp = [
+    [[-0.45, hd], [0.45, hd], [0, 1]],
+    [[-hw, -0.45], [-hw, 0.45], [-1, 0]],
+    [[hw, -0.45], [hw, 0.45], [1, 0]],
+    [[-0.45, -hd], [0.45, -hd], [0, -1]],
+  ];
+  for (let i = 0; i < 4; i++)
+    for (const [got, want] of [[S[i].p, exp[i][0]], [S[i].q, exp[i][1]], [S[i].n, exp[i][2]]]) {
+      assert.equal(got.length, 2, JSON.stringify(got));
+      assert.ok(near(got[0], want[0]) && near(got[1], want[1]), JSON.stringify([got, want]));
+    }
+  // every end on the outer wall, the normal pointing out (away from the house's middle)
+  for (const e of S) {
+    const auf = pt => (e.n[0] !== 0 ? Math.abs(Math.abs(pt[0]) - hw) < 1e-9 : Math.abs(Math.abs(pt[1]) - hd) < 1e-9);
+    assert.ok(auf(e.p) && auf(e.q), JSON.stringify(e));
+    assert.ok(e.n[0] * e.p[0] + e.n[1] * e.p[1] > 0, JSON.stringify(e));
+  }
+  // a type without openings (a sauna) keeps its house's door: striche is null
+  const sauna = HAEUSER.find(T2 => T2.def.innen === 'sauna');
+  if (sauna) assert.equal(R.striche(GBKAT.opts(sauna.id, { w: 4, d: 3, fenster: 'keine' }), sauna), null);
+  // a house without its own list uses its presets' openings, on the wall too
+  const o2 = GBKAT.opts('laube', { w: 4, d: 3, fenster: 'zwei', tuerpos: 'mitte' }),
+    S2 = R.striche(o2, T);
+  assert.ok(S2 && S2.length === R.liste(o2, T).length, JSON.stringify(S2));
+  for (const e of S2) {
+    const auf = pt => (e.n[0] !== 0 ? Math.abs(Math.abs(pt[0]) - hw) < 1e-9 : Math.abs(Math.abs(pt[1]) - hd) < 1e-9);
+    assert.ok(auf(e.p) && auf(e.q) && e.n[0] * e.p[0] + e.n[1] * e.p[1] > 0, JSON.stringify(e));
+  }
+});
