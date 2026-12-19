@@ -1,0 +1,5 @@
+# CI of the branch feat/qwen-berater-kleines (order A-2026-12-11-003): quick checks, smoke and these; removed again when it is merged
+garten_bestand
+gartenbau
+garten_rahmen
+garten_zonen
