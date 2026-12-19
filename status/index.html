@@ -304,7 +304,7 @@ function parsePlan(mdt) {
   const strip = s => String(s || '').replace(/\*\*/g, '').replace(/`/g, '');
   for (const l of mdt.split('\n')) {
     if (/^\| V\d+[a-z]* \|/.test(l)) { const c = cells(l); out.versions.push({ v: c[0], frueh: strip(c[1]), geplant: strip(c[2]), live: c[3] === '–' || c[3] === '-' ? '' : strip(c[3]), was: c[4] || '', stand: strip(c[5]) }); continue; }
-    if (/^\| (Anfang|Mitte|Ende|zweite|erste|dritte|letzte)/i.test(l)) { const c = cells(l); out.later.push({ z: strip(c[0]), was: strip(c[1]), s: strip(c[2]) }); continue; }
+    if (/^\| (Anfang|Mitte|Ende|zweite|erste|dritte|letzte|später|danach)/i.test(l)) { const c = cells(l); out.later.push({ z: strip(c[0]), was: strip(c[1]), s: strip(c[2]) }); continue; }
     let m = l.match(/^## (Etappe \d+) – (.+)$/);
     if (m) { const t = m[2].match(/^(.*?)\s*(\((.*)\))?$/); et = { n: m[1], titel: t[1], wann: t[3] || '', steps: [] }; out.etappen.push(et); continue; }
     if (/^## /.test(l)) { et = null; continue; }
