@@ -55,6 +55,9 @@ test('what stays without a hint: a terrace under the table, a fence or hedge gra
   // a fence crossing the table (30 cm overlap): a hint
   W = GBREGELN.check([it(1, 'zaun', 9.3, 3.7, { w: 12 })], site, { dinge: DINGE });
   assert.ok(ks(W).includes('heute-klein'), ks(W).join());
+  // a fence overlapping the table's edge by 15 cm (more than grazing): a hint
+  W = GBREGELN.check([it(1, 'zaun', 9.3, 2.9, { w: 12 })], site, { dinge: DINGE });
+  assert.ok(ks(W).includes('heute-klein'), ks(W).join());
   // a fence grazing it: 5 cm overlap – no matter
   W = GBREGELN.check([it(1, 'zaun', 9.3, 2.8, { w: 12 })], site, { dinge: DINGE });
   assert.ok(!ks(W).includes('heute-klein'), ks(W).join());

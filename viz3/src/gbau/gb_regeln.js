@@ -121,7 +121,10 @@ export const GBREGELN = (() => {
           dq = cr(a, b, q);
         if (inn(dq)) {
           if (inn(dp)) out.push(q);
-          else X(p, q, dp, dq);
+          else {
+            X(p, q, dp, dq);
+            out.push(q); // (V21p) the edge enters the clip: the vertex stays
+          }
         } else if (inn(dp)) X(p, q, dp, dq);
       }
       return out;
