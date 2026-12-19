@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Werkstatt live – Pavillon Ratscher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Werkstatt live (Falko, 19.12.2026): who works on what in the Pavillon project – Qwen, the Claude chats, the tests on GitHub, the plan –
+   plus controls (wish, order priority, pause Qwen, go live). Static page: everything is read and written live in the owner's browser with
+   his own key (localStorage 'pav-status-token'); the key is only ever sent to api.github.com. Source: tools/status/index.html on src,
+   shipped to /status/ by viz3/deploy_site.py. The control rules mirror setup/scripts/{auftrag_pruefen.sh,lauf.py} in pavillon-steuer. */
+:root {
+  --bg: #f3f0e6; --panel: #fffdf6; --ink: #22261e; --mute: #6b6e61; --line: #dcd6c4; --soft: #ebe6d6; --hi: #f8f4e7;
+  --moss: #4c7a37; --moss-2: #86ad5b; --sun: #c98c1f; --rust: #b14d2c; --sky: #3a789f; --wait: #a59f89;
+  --shadow: 0 1px 0 rgba(40, 36, 20, .04), 0 10px 26px -18px rgba(40, 36, 20, .35);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141712; --panel: #1c2019; --ink: #e8e6da; --mute: #9da08e; --line: #30362a; --soft: #252a21; --hi: #22271e;
+    --moss: #8ec166; --moss-2: #5d8c43; --sun: #e5ae4a; --rust: #e17859; --sky: #78b2d6; --wait: #7c7a6b;
+    --shadow: 0 1px 0 rgba(0, 0, 0, .3), 0 12px 30px -20px rgba(0, 0, 0, .85); color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; overflow-x: hidden; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(60px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+a { color: inherit; }
+header.top { position: relative; display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-end; justify-content: space-between; padding: 10px 0 18px; margin-bottom: 6px; isolation: isolate; }
+header.top::before { content: ''; position: absolute; inset: -18px 0 0 0; z-index: -1; opacity: .6; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='140' viewBox='0 0 420 140'%3E%3Cg fill='none' stroke='%2386ad5b' stroke-opacity='.3' stroke-width='1'%3E%3Cpath d='M-10 112 C60 92 110 126 180 104 S300 70 430 92'/%3E%3Cpath d='M-10 92 C70 70 120 104 190 82 S310 50 430 70'/%3E%3Cpath d='M-10 72 C80 50 130 82 200 60 S320 30 430 48'/%3E%3Cpath d='M-10 52 C90 30 140 60 210 38 S330 10 430 26'/%3E%3Cpath d='M-10 32 C100 10 150 38 220 16 S340 -10 430 4'/%3E%3C/g%3E%3C/svg%3E") repeat-x 0 100% / 420px 140px; }
+h1 { font: 650 32px/1.05 Fraunces, Georgia, serif; margin: 0; letter-spacing: -.012em; text-wrap: balance; }
+h1 small { display: block; font: 500 13px 'IBM Plex Sans', sans-serif; color: var(--mute); letter-spacing: .02em; margin-top: 7px; }
+h2 { font: 600 12px 'IBM Plex Sans', sans-serif; text-transform: uppercase; letter-spacing: .1em; color: var(--mute); margin: 32px 0 11px; display: flex; align-items: center; gap: 10px; }
+h2::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); font-size: 12.5px; white-space: nowrap; text-decoration: none; color: var(--ink); }
+a.pill:hover, button.pill:hover { border-color: var(--moss-2); }
+.pill b { font-weight: 600; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--wait); flex: none; display: inline-block; }
+.dot.ok { background: var(--moss); box-shadow: 0 0 0 3px color-mix(in srgb, var(--moss) 22%, transparent); }
+.dot.warn { background: var(--sun); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sun) 22%, transparent); }
+.dot.bad { background: var(--rust); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rust) 22%, transparent); }
+.dot.run { background: var(--sky); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sky) 22%, transparent); animation: blink 1.4s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.grid { display: grid; gap: 14px; }
+.g3 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+@media (max-width: 520px) { .g2, .g3 { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 16px 14px; box-shadow: var(--shadow); min-width: 0; }
+.card h3 { margin: 0 0 10px; font: 600 15px 'IBM Plex Sans', sans-serif; display: flex; align-items: center; gap: 8px; }
+.card h3 .tag { margin-left: auto; }
+.tag { font: 500 11px 'IBM Plex Mono', monospace; padding: 2px 7px; border-radius: 6px; background: var(--soft); color: var(--mute); white-space: nowrap; }
+.tag.ok { background: color-mix(in srgb, var(--moss) 18%, var(--panel)); color: var(--moss); }
+.tag.bad { background: color-mix(in srgb, var(--rust) 16%, var(--panel)); color: var(--rust); }
+.tag.run { background: color-mix(in srgb, var(--sky) 16%, var(--panel)); color: var(--sky); }
+.tag.warn { background: color-mix(in srgb, var(--sun) 20%, var(--panel)); color: color-mix(in srgb, var(--sun) 72%, var(--ink)); }
+.mono { font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+.mute { color: var(--mute); }
+.big { font: 600 21px/1.2 Fraunces, Georgia, serif; margin: 2px 0 6px; overflow-wrap: anywhere; }
+.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.auf .clamp, .clamp.auf { -webkit-line-clamp: unset; display: block; }
+.bar { height: 8px; border-radius: 6px; background: var(--soft); overflow: hidden; position: relative; margin: 10px 0 4px; }
+.bar > i { position: absolute; inset: 0 auto 0 0; background: var(--moss); border-radius: 6px; transition: width .6s; }
+.bar > i.run { background: repeating-linear-gradient(135deg, var(--sky) 0 8px, color-mix(in srgb, var(--sky) 70%, var(--panel)) 8px 16px); background-size: 200% 100%; animation: lauf 1.6s linear infinite; }
+.bar > i.over { background: var(--sun); } .bar > i.bad { background: var(--rust); }
+@keyframes lauf { to { background-position: -45px 0; } }
+@media (prefers-reduced-motion: reduce) { .dot.run, .bar > i.run, .skel { animation: none; } }
+.row { display: flex; justify-content: space-between; gap: 4px 10px; font-size: 12.5px; color: var(--mute); flex-wrap: wrap; }
+ol.tl { list-style: none; margin: 12px 0 0; padding: 0 0 0 14px; border-left: 2px solid var(--soft); }
+ol.tl li { position: relative; padding: 0 0 8px 4px; font-size: 12.8px; }
+ol.tl li::before { content: ''; position: absolute; left: -20px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--panel); border: 2px solid var(--moss-2); }
+ol.tl li:first-child::before { background: var(--moss); border-color: var(--moss); }
+ol.tl time { font: 500 11.5px 'IBM Plex Mono', monospace; color: var(--mute); margin-right: 6px; }
+.runs { display: grid; gap: 9px; }
+.lauf { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: var(--hi); }
+.lauf .t { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.lauf .t b { font-weight: 600; }
+.msgs { display: grid; gap: 10px; }
+.msg { font-size: 12.8px; border-left: 3px solid var(--line); padding: 2px 0 2px 10px; }
+.msg .who { font-weight: 600; }
+.msg.qwen { border-color: var(--moss-2); } .msg.strasse { border-color: var(--sky); } .msg.kern { border-color: var(--sun); }
+.msg p { margin: 2px 0 0; cursor: pointer; }
+/* overview tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.tile { display: flex; gap: 14px; align-items: center; }
+.tile .n { font: 650 26px/1 Fraunces, Georgia, serif; }
+.tile .n small { font-size: 16px; color: var(--mute); font-weight: 500; }
+.tile .l { font-size: 12.5px; color: var(--mute); margin-top: 5px; }
+.ring { flex: none; }
+.ring circle { fill: none; stroke-width: 7; }
+.ring .bg { stroke: var(--soft); } .ring .fg { stroke: var(--moss); stroke-linecap: round; } .ring .wip { stroke: var(--sun); stroke-linecap: round; }
+.ring text { font: 650 15px Fraunces, Georgia, serif; fill: var(--ink); }
+.vbadge { flex: none; width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--sky) 14%, var(--panel)); font: 650 17px Fraunces, Georgia, serif; color: var(--sky); border: 2px dashed color-mix(in srgb, var(--sky) 45%, transparent); }
+.sq { display: grid; grid-template-columns: repeat(5, 12px); gap: 3px; flex: none; }
+.sq i { width: 12px; height: 12px; border-radius: 3px; background: var(--wait); }
+.sq i.ok { background: var(--moss); } .sq i.bad { background: var(--rust); } .sq i.run { background: var(--sky); animation: blink 1.4s ease-in-out infinite; }
+/* controls */
+.pult > .card { display: flex; flex-direction: column; }
+label.f { display: block; font-size: 12px; color: var(--mute); margin: 8px 0 4px; }
+input[type=text], input[type=password], textarea { width: 100%; font: 13.5px/1.4 'IBM Plex Sans', sans-serif; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink); }
+textarea { min-height: 86px; resize: vertical; }
+input:focus, textarea:focus, button:focus-visible, .chip:focus-visible { outline: 2px solid color-mix(in srgb, var(--moss) 55%, transparent); outline-offset: 1px; }
+button { font: 500 12.5px 'IBM Plex Sans', sans-serif; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--moss-2); }
+button:disabled { opacity: .5; cursor: default; }
+button.prim { background: var(--moss); color: #fff; border-color: var(--moss); font-weight: 600; padding: 8px 14px; }
+button.prim:hover:not(:disabled) { filter: brightness(1.08); }
+button.warnb { background: var(--rust); color: #fff; border-color: var(--rust); }
+button.mini { padding: 3px 7px; font-size: 11.5px; border-radius: 7px; }
+.acts { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.switch { display: flex; align-items: center; gap: 14px; margin: 8px 0 12px; }
+.switch button { position: relative; width: 64px; height: 34px; border-radius: 99px; padding: 0; border: 0; background: var(--moss); flex: none; }
+.switch button::after { content: ''; position: absolute; top: 4px; left: 34px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .25s; }
+.switch button.aus { background: var(--wait); } .switch button.aus::after { left: 4px; }
+.switch .st { font: 600 18px Fraunces, Georgia, serif; }
+.checks { list-style: none; padding: 0; margin: 8px 0 12px; display: grid; gap: 5px; font-size: 12.8px; }
+.checks li { display: flex; gap: 8px; align-items: baseline; }
+.checks li::before { content: '○'; color: var(--wait); font-weight: 700; width: 14px; flex: none; text-align: center; }
+.checks li.ok::before { content: '✓'; color: var(--moss); } .checks li.bad::before { content: '✕'; color: var(--rust); } .checks li.warn::before { content: '!'; color: var(--sun); } .checks li.run::before { content: '…'; color: var(--sky); }
+.confirm { border: 1px dashed var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 10px; background: var(--hi); font-size: 12.8px; }
+.confirm ul { margin: 6px 0 8px; padding-left: 18px; max-height: 160px; overflow: auto; }
+.spacer { flex: 1; }
+.wl { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 12.5px; }
+.wl li { padding-left: 12px; position: relative; } .wl li::before { content: '–'; position: absolute; left: 0; color: var(--mute); }
+.wl li.f { font-weight: 500; }
+/* versions */
+.vers { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(235px, 1fr); gap: 12px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; }
+.ver { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; position: relative; box-shadow: var(--shadow); scroll-snap-align: start; cursor: pointer; }
+.ver::before { content: ''; position: absolute; top: 0; left: 14px; right: 14px; height: 3px; border-radius: 0 0 3px 3px; background: var(--wait); }
+.ver.live::before { background: var(--moss); } .ver.next::before { background: var(--sky); }
+.ver .v { font: 650 22px Fraunces, Georgia, serif; }
+.ver .when { font: 500 11.5px 'IBM Plex Mono', monospace; color: var(--mute); margin-top: 2px; }
+.ver .what { margin: 8px 0; font-size: 13px; }
+.ver .stand { font-size: 12px; color: var(--mute); border-top: 1px dashed var(--line); padding-top: 8px; }
+.later { display: grid; grid-template-columns: max-content 1fr max-content; gap: 5px 14px; font-size: 12.8px; }
+.later .z { color: var(--mute); white-space: nowrap; } .later .s { font: 500 11px 'IBM Plex Mono', monospace; color: var(--mute); white-space: nowrap; }
+@media (max-width: 560px) { .later { grid-template-columns: 1fr; } .later .s { display: none; } .later .z { margin-top: 6px; } }
+/* stages */
+.etappe { display: grid; grid-template-columns: minmax(170px, 270px) 1fr; gap: 8px 16px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line); }
+.etappe:first-child { border-top: 0; padding-top: 2px; }
+@media (max-width: 640px) { .etappe { grid-template-columns: 1fr; } }
+.etappe .n { font: 600 14px 'IBM Plex Sans', sans-serif; }
+.etappe .n small { display: block; color: var(--mute); font-weight: 400; font-size: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 500 11.5px 'IBM Plex Mono', monospace; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); max-width: 100%; text-align: left; }
+.chip.x { background: color-mix(in srgb, var(--moss) 20%, var(--panel)); border-color: color-mix(in srgb, var(--moss) 45%, var(--line)); }
+.chip.w { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--sun) 22%, var(--panel)) 0 5px, var(--panel) 5px 10px); border-color: color-mix(in srgb, var(--sun) 55%, var(--line)); }
+.chip.sel { outline: 2px solid var(--sky); outline-offset: 1px; }
+.chip span { font-family: 'IBM Plex Sans', sans-serif; color: var(--mute); margin-left: 4px; }
+.detail { grid-column: 1 / -1; font-size: 13px; background: var(--hi); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+/* orders */
+.stack { display: flex; height: 26px; border-radius: 8px; overflow: hidden; margin: 2px 0 10px; background: var(--soft); }
+.stack i { display: grid; place-items: center; font: 600 11.5px 'IBM Plex Mono', monospace; color: #fff; min-width: 0; overflow: hidden; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--mute); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 12.6px; }
+th { text-align: left; font: 600 11px 'IBM Plex Sans', sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); padding: 4px 8px 6px 0; border-bottom: 1px solid var(--line); }
+td { padding: 7px 8px 7px 0; border-bottom: 1px solid var(--soft); vertical-align: top; }
+tr.z { cursor: pointer; } tr.z:hover td { background: var(--hi); }
+tr.vor td:first-child { box-shadow: inset 3px 0 0 var(--sky); padding-left: 6px; }
+td.thema { overflow-wrap: anywhere; }
+tr.mehr td { background: var(--hi); font-size: 12.6px; padding: 8px 10px; }
+tr.mehr ul { margin: 4px 0; padding-left: 18px; }
+.scroll { overflow-x: auto; }
+@media (max-width: 560px) { .hs { display: none; } }
+/* pictures */
+.pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.pic { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--soft); cursor: zoom-in; padding: 0; text-align: left; }
+.pic img { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; }
+.pic div { font: 500 11px 'IBM Plex Mono', monospace; padding: 5px 7px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.arts button.da { border-color: var(--moss-2); }
+#lb { position: fixed; inset: 0; background: rgba(10, 12, 8, .9); display: grid; place-items: center; z-index: 9; padding: max(20px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
+#lb img { max-width: 100%; max-height: 82vh; border-radius: 8px; display: block; margin: 0 auto; }
+#lb .cap { color: #ddd; font: 12px 'IBM Plex Mono', monospace; margin-top: 10px; text-align: center; display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; }
+#lb button { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.25); }
+/* toast */
+#toast { position: fixed; left: 50%; bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + 10px)); transform: translateX(-50%); z-index: 10; display: grid; gap: 8px; width: min(560px, calc(100% - 32px)); pointer-events: none; }
+#toast div { background: var(--ink); color: var(--bg); border-radius: 10px; padding: 10px 14px; font-size: 13px; box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); pointer-events: auto; }
+#toast div.bad { background: var(--rust); color: #fff; }
+/* setup */
+.setup { max-width: 660px; }
+.setup ol { padding-left: 20px; } .setup li { margin-bottom: 6px; }
+.err { color: var(--rust); font-size: 12.5px; }
+.foot { margin-top: 34px; font-size: 12px; color: var(--mute); display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.leer { color: var(--mute); font-size: 12.8px; padding: 6px 0; }
+.skel { height: 100px; border-radius: 14px; background: linear-gradient(90deg, var(--soft), var(--hi), var(--soft)); background-size: 200% 100%; animation: lauf 1.4s linear infinite; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Werkstatt live<small>Pavillon Ratscher · wer gerade woran arbeitet – und was als Nächstes kommt</small></h1>
+    <div class="pills" id="pills"></div>
+  </header>
+  <main id="main"></main>
+  <div class="foot" id="foot"></div>
+</div>
+<div id="toast" aria-live="polite"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+'use strict';
+const OWNER = 'mynametouse', PUB = 'pavillon-ratscher', PRIV = 'pavillon-steuer', KEY = 'pav-status-token', API = 'https://api.github.com';
+const PFLICHT = ['smoke', 'gpu', 'softgl', 'loadlog', 'memphone', 'savefuzz', 'Straßen glatt'];   // as lauf.py in pavillon-steuer
+const STEUER_UHR = [8, 14, 21];   // the scheduled task „Qwen-Steuerung Pavillon“
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const md = s => esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<span class="mono">$1</span>');
+const kurz = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + ' …' : s; };
+const store = { get() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }, set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} } };
+let TOKEN = store.get();
+const S = { orders: [], runs: [], jobs: {}, backlog: [] };   // what the page shows
+const D = { t: {}, berichte: {}, bilder: {}, art: {}, auf: new Set(), busy: new Set(), confirm: {}, cmp: {} };   // caches and UI state
+
+// ---------- time ----------
+const now = () => Date.now();
+function ago(t) {
+  if (!t) return '–';
+  const s = Math.max(0, (now() - t) / 1000);
+  if (s < 60) return 'gerade eben';
+  if (s < 3600) return `vor ${Math.round(s / 60)} min`;
+  if (s < 86400) return `vor ${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`;
+  return `vor ${Math.round(s / 86400)} Tagen`;
+}
+const hhmm = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const tagk = t => new Date(t).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
+const dur = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+const heute = () => new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+function naechsterBlick() { const d = new Date(); for (const h of [...STEUER_UHR, STEUER_UHR[0] + 24]) { const x = new Date(d); x.setHours(h % 24, 0, 0, 0); if (h >= 24) x.setDate(x.getDate() + 1); if (x > d) return x; } return d; }
+const blickText = () => { const nb = naechsterBlick(); return (tagk(nb) === tagk(now()) ? '' : 'morgen ') + hhmm(nb); };
+
+// ---------- GitHub ----------
+async function gh(path, opt = {}) {
+  const r = await fetch(path.startsWith('http') ? path : API + path, { cache: 'no-store', ...opt, headers: { Authorization: 'Bearer ' + TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opt.headers || {}) } });
+  if (r.status === 401) throw Object.assign(new Error('Schlüssel abgelehnt (401)'), { auth: true });
+  if (!r.ok) { let m = ''; try { m = (await r.json()).message || ''; } catch (e) {} throw Object.assign(new Error(`${r.status} ${m || path}`), { status: r.status }); }
+  return r;
+}
+const ghj = async (p, o) => (await gh(p, o)).json();
+const BLOB = new Map();   // file text by blob sha: a file is only read again when it changed
+async function blobText(repo, sha) {
+  if (BLOB.has(sha)) return BLOB.get(sha);
+  const t = await (await gh(`/repos/${OWNER}/${repo}/git/blobs/${sha}`, { headers: { Accept: 'application/vnd.github.raw' } })).text();
+  BLOB.set(sha, t);
+  return t;
+}
+const raw = async (repo, path, ref) => (await gh(`/repos/${OWNER}/${repo}/contents/${encodeURI(path)}${ref ? '?ref=' + ref : ''}`, { headers: { Accept: 'application/vnd.github.raw' } })).text();
+async function pool(items, n, fn) { const q = items.slice(); await Promise.all(Array.from({ length: n }, async () => { while (q.length) await fn(q.shift()); })); }
+async function jobsOf(id, all) {
+  let out = [], page = 1, tot = 0;
+  do {
+    const j = await ghj(`/repos/${OWNER}/${PUB}/actions/runs/${id}/jobs?per_page=100&page=${page}${all ? '&filter=all' : ''}`);
+    tot = j.total_count || 0; out = out.concat(j.jobs || []); page++;
+  } while (out.length < tot && page <= 8);
+  if (!all) return out;
+  const N = {};   // of a job that ran twice the later attempt counts (as lauf.py)
+  for (const j of out) if (!N[j.name] || (j.run_attempt || 1) >= (N[j.name].run_attempt || 1)) N[j.name] = j;
+  return Object.values(N);
+}
+async function compare(a, b) {
+  const k = a + '...' + b;
+  if (!D.cmp[k]) D.cmp[k] = await ghj(`/repos/${OWNER}/${PUB}/compare/${a}...${b}?per_page=100`);
+  return D.cmp[k];
+}
+const isApp = f => f.startsWith('viz3/') && !f.startsWith('viz3/test/') && !/^viz3\/extra\/.*\/tests\.txt$/.test(f);   // APP in lauf.py
+const appGeaendert = c => c.status !== 'identical' && ((c.files || []).length >= 300 || (c.files || []).some(f => isApp(f.filename) || (f.previous_filename && isApp(f.previous_filename))));
+
+// writing: the whole file through the contents API, read again and retried when someone else wrote in between
+const b64e = s => { const b = new TextEncoder().encode(s); let x = ''; for (let i = 0; i < b.length; i += 0x8000) x += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(x); };
+const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/\s/g, '')), c => c.charCodeAt(0)));
+async function editFile(repo, path, fn, message, branch) {
+  for (let versuch = 0; versuch < 3; versuch++) {
+    let alt = null;
+    try { const j = await ghj(`/repos/${OWNER}/${repo}/contents/${encodeURI(path)}?ref=${branch}`); alt = { sha: j.sha, text: b64d(j.content || '') }; }
+    catch (e) { if (e.status !== 404) throw e; }
+    const neu = fn(alt ? alt.text : null);
+    if (neu == null || (alt && neu === alt.text)) return false;
+    const body = { message: message + '\n\nÜber die Seite „Werkstatt live“.', content: b64e(neu), branch };
+    if (alt) body.sha = alt.sha;
+    try { await gh(`/repos/${OWNER}/${repo}/contents/${encodeURI(path)}`, { method: 'PUT', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }); return true; }
+    catch (e) {
+      if (e.status === 409 || (e.status === 422 && /sha/i.test(e.message))) { await new Promise(r => setTimeout(r, 700)); continue; }
+      if (e.status === 403 || e.status === 404) throw new Error('Der Schlüssel darf hier nicht schreiben. Auf GitHub beim Schlüssel „Contents“ auf „Read and write“ stellen (für beide Repos).');
+      throw e;
+    }
+  }
+  throw new Error('Gerade hat jemand anderes dieselbe Datei geändert – bitte noch einmal.');
+}
+
+// ---------- parsing ----------
+const J = t => { try { return JSON.parse(t); } catch (e) { return null; } };
+function parsePlan(mdt) {
+  const out = { versions: [], later: [], etappen: [] };
+  if (!mdt) return out;
+  let et = null;
+  const cells = l => l.split('|').slice(1, -1).map(s => s.trim());
+  const strip = s => String(s || '').replace(/\*\*/g, '').replace(/`/g, '');
+  for (const l of mdt.split('\n')) {
+    if (/^\| V\d+[a-z]* \|/.test(l)) { const c = cells(l); out.versions.push({ v: c[0], frueh: strip(c[1]), geplant: strip(c[2]), live: c[3] === '–' || c[3] === '-' ? '' : strip(c[3]), was: c[4] || '', stand: strip(c[5]) }); continue; }
+    if (/^\| (Anfang|Mitte|Ende|zweite|erste|dritte|letzte)/i.test(l)) { const c = cells(l); out.later.push({ z: strip(c[0]), was: strip(c[1]), s: strip(c[2]) }); continue; }
+    let m = l.match(/^## (Etappe \d+) – (.+)$/);
+    if (m) { const t = m[2].match(/^(.*?)\s*(\((.*)\))?$/); et = { n: m[1], titel: t[1], wann: t[3] || '', steps: [] }; out.etappen.push(et); continue; }
+    if (/^## /.test(l)) { et = null; continue; }
+    m = l.match(/^- \[( |x|~)\] \*\*(E[\d.]+) ([^*]+?)\.?\*\*\s*(.*)$/);
+    if (m && et) et.steps.push({ s: m[1], id: m[2], titel: m[3], text: m[4] });
+  }
+  return out;
+}
+function parseOrders(files) {
+  const out = [];
+  for (const f of files) {
+    let y = null;
+    try { y = jsyaml.load(f.text); } catch (e) { y = null; }
+    if (!y || typeof y !== 'object') continue;
+    const id = String(y.id || f.name.replace(/\.ya?ml$/, ''));
+    out.push({ id, file: f.path, status: String(y.status || 'offen'), art: y.art || 'umsetzen', von: String(y.von || ''), thema: String(y.thema || ''), ziel: String(y.ziel || '').trim(),
+      akzeptanz: [].concat(y.akzeptanz || []).map(a => typeof a === 'string' ? a : JSON.stringify(a)), schritt: y.schritt || '', bezug: y.bezug || '',
+      erwartet: +y.erwartet_min || 30, limit: +y.zeitlimit_min || 90, vorrang: String(y.vorrang || '') === 'ja' || y.vorrang === true });
+  }
+  return out.sort((a, b) => (a.id < b.id ? -1 : 1));
+}
+// Qwen's real order (auftrag_pruefen.sh): only von: claude-kern, „vorrang: ja“ first, then by id
+const schlange = O => O.filter(o => o.status === 'offen' && o.von === 'claude-kern').sort((a, b) => (b.vorrang - a.vorrang) || (a.id < b.id ? -1 : 1));
+function parseParallel(mdt) {
+  const res = { msgs: [], belegung: [] };
+  if (!mdt) return res;
+  const a = mdt.indexOf('## Nachrichten (neueste oben)');
+  if (a >= 0) {
+    let cur = null;
+    for (const l of mdt.slice(a).split('\n').slice(1)) {
+      if (/^## /.test(l)) break;
+      const m = l.match(/^- (\d{1,2}\.\d{1,2}\.)\s+(\d{1,2}:\d{2})?\s*\*\*([^*]+)\*\*\s*(.*)$/);
+      if (m) { if (res.msgs.length >= 8) break; cur = { tag: m[1], zeit: m[2] || '', wer: m[3].trim(), text: m[4] }; res.msgs.push(cur); }
+      else if (cur && /^\s{2,}\S/.test(l)) cur.text += ' ' + l.trim();
+    }
+  }
+  const b = mdt.indexOf('## Belegung');
+  if (b >= 0) {
+    for (const l of mdt.slice(b).split('\n').slice(1)) {
+      if (/^## /.test(l)) break;
+      if (!/^\| \*\*/.test(l)) continue;
+      const c = l.split('|').slice(1, -1).map(s => s.trim());
+      res.belegung.push({ thema: c[0] || '', wer: c[1] || '', branch: c[2] || '', stand: c[3] || '' });
+      if (res.belegung.length >= 3) break;
+    }
+  }
+  return res;
+}
+function parseLog(mdt) {
+  if (!mdt) return [];
+  return mdt.split('\n').filter(l => /^- \d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(l)).slice(-6).reverse().map(l => {
+    const m = l.match(/^- (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})\s*·?\s*(.*)$/);
+    return { t: new Date(`${m[1]}T${m[2]}:00`).getTime(), text: m[3] };
+  });
+}
+function parseBacklog(mdt) {
+  const a = (mdt || '').indexOf('\n## Offen');
+  if (a < 0) return [];
+  const out = [];
+  for (const l of mdt.slice(a + 9).split('\n')) {
+    if (/^## /.test(l)) break;
+    const m = l.match(/^- \*\*(.+?):?\*\*/);
+    if (m) out.push({ titel: m[1].replace(/:$/, ''), falko: /\(Falko\b/.test(m[1]) });
+  }
+  return out;
+}
+function wunschEinfuegen(text, titel, inhalt) {
+  if (text == null) throw new Error('backlog.md fehlt im Steuer-Repo.');
+  const a = text.indexOf('\n## Offen');
+  if (a < 0) throw new Error('Abschnitt „Offen“ in backlog.md nicht gefunden.');
+  const zeile = `- **${titel.replace(/[*`]/g, '').trim()} (Falko, ${heute()}, Werkstatt live):** ${inhalt.replace(/\s*\n\s*/g, ' ').trim()}\n`;
+  const ende = text.indexOf('\n## ', a + 9);
+  const li = text.slice(a, ende < 0 ? text.length : ende).search(/\n- /);
+  if (li >= 0) { const pos = a + li + 1; return text.slice(0, pos) + zeile + text.slice(pos); }   // on top of the list: the newest wish first
+  const pos = ende < 0 ? text.length : ende + 1;
+  return text.slice(0, pos).replace(/\n*$/, '\n\n') + zeile + '\n' + text.slice(pos);
+}
+function setzeStatus(text, von, nach) {
+  const re = /^status:[ \t]*([a-z_]+)[ \t]*(#.*)?$/m;
+  const m = text && text.match(re);
+  if (!m) throw new Error('Auftrag nicht lesbar.');
+  if (!von.includes(m[1])) throw new Error(m[1] === 'in_arbeit' ? 'Qwen hat ihn gerade angefangen – laufende Aufträge bleiben.' : `Der Auftrag ist schon „${m[1]}“.`);
+  return text.replace(re, 'status: ' + nach);
+}
+function setzeVorrang(text, an) {
+  const st = text && text.match(/^status:[ \t]*([a-z_]+)/m);
+  if (!st || st[1] !== 'offen') throw new Error(st && st[1] === 'in_arbeit' ? 'Qwen arbeitet schon daran.' : 'Nur offene Aufträge lassen sich vorziehen.');
+  const ohne = text.replace(/^vorrang:.*\n?/m, '');
+  return an ? ohne.replace(/^(status:.*)$/m, '$1\nvorrang: ja') : ohne;
+}
+
+// ---------- reading everything ----------
+async function refresh() {
+  if (D.laedt) return;
+  D.laedt = true;
+  try {
+    if (!D.branch) D.branch = (await ghj(`/repos/${OWNER}/${PRIV}`)).default_branch || 'main';
+    const tree = (await ghj(`/repos/${OWNER}/${PRIV}/git/trees/${D.branch}?recursive=1`)).tree || [];
+    const by = p => tree.find(e => e.path === p);
+    const txt = async p => { const e = by(p); return e ? blobText(PRIV, e.sha) : ''; };
+    const auf = tree.filter(e => e.type === 'blob' && /^auftraege\/A-.*\.ya?ml$/.test(e.path));
+    const ber = tree.filter(e => e.type === 'blob' && /^berichte\/A-.*\.json$/.test(e.path)).slice(-50);
+    await pool([...auf, ...ber].filter(e => !BLOB.has(e.sha)), 6, e => blobText(PRIV, e.sha));
+    S.orders = parseOrders(auf.map(e => ({ name: e.path.split('/').pop(), path: e.path, text: BLOB.get(e.sha) })));
+    for (const e of ber) { const j = J(BLOB.get(e.sha)); if (j) D.berichte[e.path.split('/').pop().replace('.json', '')] = j; }
+    S.hb = J(await txt('status/heartbeat.json'));
+    S.fs = J(await txt('status/fortschritt.json'));
+    S.pause = J(await txt('status/pause.json')) || { pause: false };
+    S.rotBasis = J(await txt('status/themen-rot.json'));
+    S.log = parseLog(await txt('status/claude-log.md'));
+    S.plan = parsePlan(await txt('fahrplan.md'));
+    S.backlog = parseBacklog(await txt('backlog.md'));
+    // public repo
+    const ref = async n => { try { return (await ghj(`/repos/${OWNER}/${PUB}/git/ref/heads/${n}`)).object.sha; } catch (e) { return ''; } };
+    const [srcSha, liveSha] = await Promise.all([ref('src'), ref('live')]);
+    if (srcSha && srcSha !== S.srcSha) { const c = await ghj(`/repos/${OWNER}/${PUB}/commits/${srcSha}`); D.srcDate = c.commit && c.commit.committer.date; }
+    S.srcSha = srcSha; S.liveSha = liveSha;
+    if (!D.t.par || now() - D.t.par > 180000) { D.t.par = now(); S.par = parseParallel(await raw(PUB, 'docs/PARALLEL.md', 'src')); }
+    const rr = await ghj(`/repos/${OWNER}/${PUB}/actions/runs?per_page=30`);
+    S.runs = (rr.workflow_runs || []).filter(r => !/pages build/i.test(r.name));
+    for (const r of S.runs.filter(r => r.status !== 'completed').slice(0, 4)) S.jobs[r.id] = await jobsOf(r.id);
+    for (const r of S.runs.slice(0, 4)) if (r.status === 'completed' && !(S.jobs[r.id] && S.jobs[r.id].fertig)) { S.jobs[r.id] = await jobsOf(r.id); S.jobs[r.id].fertig = true; }
+    try { const c = S.liveSha && S.srcSha && S.liveSha !== S.srcSha ? await compare(S.liveSha, S.srcSha) : null; S.srcNeu = c ? (c.commits || []).map(x => ({ m: x.commit.message.split('\n')[0], t: Date.parse(x.commit.committer.date) })).filter(x => !/^Merge /.test(x.m)).reverse() : []; } catch (e) { S.srcNeu = []; }
+    try { S.live = await liveStand(); } catch (e) { console.warn(e); S.live = { st: 'nichts', text: 'Prüfstand gerade nicht lesbar: ' + (e.message || e), checks: [] }; }
+    if (!D.t.cl || now() - D.t.cl > 600000) {
+      D.t.cl = now();
+      try { const m = (await raw(PUB, 'docs/CHANGELOG.md', 'live')).match(/^\| (V\d+[a-z]*) \|/m); S.versionLive = m ? m[1] : ''; } catch (e) {}
+    }
+    if (!D.t.arts || now() - D.t.arts > 300000) {
+      D.t.arts = now();
+      try {
+        for (const r of S.runs.filter(r => r.status === 'completed' && /Prüfpaket|Feature/i.test(r.name)).slice(0, 5)) {
+          const a = await ghj(`/repos/${OWNER}/${PUB}/actions/runs/${r.id}/artifacts?per_page=100`);
+          const list = (a.artifacts || []).filter(x => !x.expired && /^(thema|out)-/.test(x.name) && x.size_in_bytes > 20000 && x.size_in_bytes < 25e6);
+          if (list.length) { S.arts = list.sort((x, y) => x.size_in_bytes - y.size_in_bytes).slice(0, 16); S.artsRun = r; break; }
+        }
+        (S.arts || []).filter(a => a.size_in_bytes < 3e6).slice(0, 2).forEach(a => loadArt(a));
+      } catch (e) { console.warn(e); }
+    }
+    S.err = '';
+  } catch (e) {
+    console.warn(e);
+    S.err = e.message || String(e);
+    if (e.auth) { TOKEN = ''; store.set(''); }
+  }
+  D.laedt = false;
+  S.last = now();
+  draw();
+}
+
+// may the tested stand go live? the same rules as live_stand() in lauf.py
+async function liveStand() {
+  const L = (await ghj(`/repos/${OWNER}/${PUB}/actions/workflows/pruefpaket.yml/runs?branch=src&per_page=5`)).workflow_runs || [];
+  if (!L.length) return { st: 'nichts', text: 'Noch kein Prüfpaket auf src.', checks: [] };
+  const r = L[0], key = [r.id, r.status, r.run_attempt, S.srcSha, S.liveSha, r.updated_at].join(':');
+  if (D.liveKey === key && D.live) return D.live;
+  const fertig = r.status === 'completed';
+  if (fertig || !D.liveJobs || D.liveJobs.id !== r.id || D.liveJobs.at < now() - 180000) D.liveJobs = { id: r.id, at: now(), jobs: await jobsOf(r.id, true) };
+  const J2 = D.liveJobs.jobs, th = J2.filter(j => j.name.startsWith('Thema '));
+  const P = r.head_sha, ch = [];
+  const neu = S.liveSha ? await compare(S.liveSha, P) : null;
+  const commits = neu ? neu.commits || [] : [];
+  const fin = (st, text) => { const o = { st, text, checks: ch, P, run: r, commits }; if (fertig || st !== 'warten') { D.liveKey = key; D.live = o; } return o; };
+  const neuApp = neu ? appGeaendert(neu) : true;
+  ch.push({ s: neuApp ? 'ok' : '', t: neuApp ? `Neues gegenüber live: ${neu ? neu.ahead_by : '?'} Commits` : 'Nichts Sichtbares neu gegenüber live' });
+  if (!neuApp) return fin('nichts', 'Was live ist, ist schon der geprüfte Stand.');
+  if (neu && neu.behind_by > 0) { ch.push({ s: 'bad', t: 'live hat Stände, die src nicht hat' }); return fin('rot', 'live und src sind auseinandergelaufen – das klärt die Qwen-Steuerung.'); }
+  if (S.srcSha && S.srcSha !== P) {
+    const weiter = appGeaendert(await compare(P, S.srcSha));
+    ch.push({ s: weiter ? 'run' : 'ok', t: weiter ? 'src ist weiter als das letzte Prüfpaket – das nächste läuft' : 'Prüfpaket auf dem Stand von src (danach nur Doku)' });
+    if (weiter) return fin('warten', 'Das Prüfpaket für den neuesten Stand läuft noch.');
+  } else ch.push({ s: 'ok', t: 'Prüfpaket auf dem neuesten Stand von src' });
+  const pf = {}; for (const j of J2) if (PFLICHT.includes(j.name)) pf[j.name] = j.conclusion || j.status;
+  const schlecht = Object.keys(pf).filter(k => !['success', 'queued', 'in_progress', 'waiting', 'pending'].includes(pf[k]));
+  const fehlt = PFLICHT.filter(k => !(k in pf)), gruen = Object.values(pf).filter(v => v === 'success').length;
+  ch.push({ s: schlecht.length ? 'bad' : gruen < PFLICHT.length ? 'run' : 'ok', t: schlecht.length ? 'Pflicht-Tests rot: ' + schlecht.join(', ') : `Pflicht-Tests ${gruen} von ${PFLICHT.length} grün` });
+  if (schlecht.length) return fin('rot', 'Ein Pflicht-Test ist rot – dieser Stand geht nicht live.');
+  const offen = th.filter(j => j.status !== 'completed').length, rot = th.filter(j => j.conclusion === 'failure').map(j => j.name.slice(6));
+  ch.push({ s: !fertig || offen ? 'run' : 'ok', t: !fertig || offen ? `Themen-Tests laufen (${th.length - offen} von ${th.length} durch)` : `Alle ${th.length} Themen-Tests durch` });
+  if (!fertig || offen) return fin('warten', `Das Prüfpaket läuft noch – ${offen} Themen offen.`);
+  if (fehlt.length) return fin('rot', 'Pflicht-Jobs fehlen: ' + fehlt.join(', '));
+  const basis = (S.rotBasis && S.rotBasis.rot) || null;
+  if (!basis) { ch.push({ s: 'run', t: 'Noch keine Liste der Tests, die auf live schon rot sind' }); return fin('warten', 'Die Qwen-Steuerung legt die Vergleichsliste noch an.'); }
+  const neuRot = rot.filter(x => !basis.includes(x));
+  ch.push({ s: neuRot.length ? 'bad' : 'ok', t: neuRot.length ? 'Neu rot: ' + neuRot.join(', ') : `Kein Test neu rot (${rot.length} sind es auf live schon)` });
+  if (neuRot.length) return fin('rot', 'Ein Test ist neu rot – die Qwen-Steuerung lässt die Ursache suchen.');
+  return fin('bereit', 'Geprüft und bereit.');
+}
+
+// ---------- pictures from the CI artefacts ----------
+async function loadArt(a) {
+  if (D.art[a.id]) return;
+  D.art[a.id] = 'lädt'; drawTests();
+  try {
+    const r = await gh(`/repos/${OWNER}/${PUB}/actions/artifacts/${a.id}/zip`);
+    const zip = await JSZip.loadAsync(await r.blob());
+    const files = Object.values(zip.files).filter(f => !f.dir && /\.(jpe?g|png|webp)$/i.test(f.name)).slice(0, 16);
+    for (const f of files) {
+      const k = a.id + '/' + f.name;
+      if (!D.bilder[k]) D.bilder[k] = { url: URL.createObjectURL(await f.async('blob')), name: f.name.split('/').pop(), test: a.name.replace(/^(thema|out)-/, ''), t: Date.parse(a.created_at) };
+    }
+    D.art[a.id] = files.length ? 'da' : 'leer';
+    if (!files.length) toast(`Im Paket „${a.name}“ sind keine Bilder.`);
+  } catch (e) { D.art[a.id] = ''; console.warn('Bilder', e); toast('Bilder ließen sich nicht laden: ' + (e.message || e), 'bad'); }
+  drawTests();
+}
+
+// ---------- drawing ----------
+function pills() {
+  const hb = S.hb, t = hb && Date.parse(hb.zeit), age = t ? (now() - t) / 60000 : 1e9;
+  const pc = age < 45 ? 'ok' : age < 120 ? 'warn' : 'bad';
+  $('#pills').innerHTML = [
+    `<span class="pill" title="Lebenszeichen des KI-Rechners, etwa alle 30 Minuten"><span class="dot ${pc}"></span>KI-Rechner <b>${t ? ago(t) : 'still'}</b></span>`,
+    S.liveSha ? `<a class="pill" href="../" target="_blank" rel="noopener" title="Das Modell, wie es gerade live ist"><span class="dot ok"></span>Live <b>${esc(S.versionLive || '')}</b> <span class="mono mute">${esc(S.liveSha.slice(0, 7))}</span></a>` : '',
+    S.srcSha && S.liveSha && S.srcSha !== S.liveSha ? `<span class="pill" title="Neueste Arbeit, noch nicht live"><span class="dot run"></span>src weiter · <b>${ago(Date.parse(D.srcDate))}</b></span>` : '',
+    `<a class="pill" href="../vorschau/" target="_blank" rel="noopener" title="Der zuletzt geprüfte Stand zum Ausprobieren">Vorschau ↗</a>`,
+    `<button class="pill" data-act="neu" title="Jetzt neu laden">↻ ${D.laedt ? 'lädt …' : S.last ? hhmm(S.last) : '–'}</button>`,
+  ].join('');
+}
+function ring(pct, wip, label) {
+  const r = 26, u = 2 * Math.PI * r, a = Math.max(0, Math.min(1, pct)) * u, w = Math.max(0, Math.min(1, wip)) * u;
+  return `<svg class="ring" width="68" height="68" viewBox="0 0 68 68" role="img" aria-label="${esc(label)}"><circle class="bg" cx="34" cy="34" r="${r}"/>
+    ${w > 0 ? `<circle class="wip" cx="34" cy="34" r="${r}" stroke-dasharray="${(a + w).toFixed(1)} ${u.toFixed(1)}" transform="rotate(-90 34 34)"/>` : ''}
+    ${a > 0 ? `<circle class="fg" cx="34" cy="34" r="${r}" stroke-dasharray="${a.toFixed(1)} ${u.toFixed(1)}" transform="rotate(-90 34 34)"/>` : ''}
+    <text x="34" y="39" text-anchor="middle">${Math.round(pct * 100)}%</text></svg>`;
+}
+function drawUeberblick() {
+  const P = S.plan || { etappen: [], versions: [] };
+  let n = 0, x = 0, w = 0; for (const e of P.etappen) for (const s of e.steps) { n++; if (s.s === 'x') x++; if (s.s === '~') w++; }
+  const O = S.orders.filter(o => o.status !== 'gestrichen'), f = O.filter(o => o.status === 'fertig').length, q = schlange(O), vorrat = q.reduce((s, o) => s + o.erwartet, 0);
+  const next = P.versions.find(v => !v.live);
+  let bis = '';
+  if (next) {
+    const m = next.geplant.match(/(\d{1,2})\.(\d{1,2})\./);
+    if (m) {
+      const d = new Date(), heute0 = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      let t = new Date(d.getFullYear(), +m[2] - 1, +m[1]); if (t - heute0 < -864e5 * 60) t = new Date(d.getFullYear() + 1, +m[2] - 1, +m[1]);
+      const days = Math.round((t - heute0) / 864e5); bis = days < 0 ? 'überfällig' : days === 0 ? 'heute' : days === 1 ? 'morgen' : `in ${days} Tagen`;
+    }
+  }
+  const runs = S.runs.slice(0, 15), done = runs.filter(r => r.status === 'completed'), gr = done.filter(r => r.conclusion === 'success').length;
+  const sq = runs.slice().reverse().map(r => { const [st] = runLabel(r, S.jobs[r.id]); return `<i class="${st}" title="${esc(r.name + ' · ' + r.head_branch + ' · ' + (r.conclusion || r.status))}"></i>`; }).join('');
+  $('#ueberblick').innerHTML = `
+    <div class="card tile">${ring(n ? x / n : 0, n ? w / n : 0, 'Fahrplan')}<div><div class="n">${x} <small>von ${n}</small></div><div class="l">Schritte im Fahrplan fertig, ${w} in Arbeit</div></div></div>
+    <div class="card tile">${ring(O.length ? f / O.length : 0, O.length ? O.filter(o => o.status === 'in_arbeit').length / O.length : 0, 'Aufträge')}<div><div class="n">${f} <small>von ${O.length}</small></div><div class="l">Aufträge an Qwen erledigt · Vorrat ${dur(vorrat * 60000)}</div></div></div>
+    <div class="card tile"><div class="vbadge">${esc(next ? next.v : '–')}</div><div><div class="n">${esc(bis || '–')}</div><div class="l">${next ? 'nächste Version · geplant ' + esc(next.geplant) : 'keine Version geplant'}</div></div></div>
+    <div class="card tile"><div class="sq">${sq}</div><div><div class="n">${gr} <small>von ${done.length}</small></div><div class="l">letzte Testläufe grün${runs.length - done.length ? ` · ${runs.length - done.length} laufen` : ''}</div></div></div>`;
+}
+function cardQwen() {
+  const O = S.orders, run = O.find(o => o.status === 'in_arbeit'), fs = S.fs, hb = S.hb || {}, q = schlange(O);
+  const pause = S.pause && S.pause.pause;
+  let h = '';
+  if (run) {
+    const ein = fs && fs.id === run.id ? fs.eintraege || [] : [];
+    const t0 = ein.length ? Date.parse(ein[0].zeit) : 0, el = t0 ? now() - t0 : 0;
+    const pct = Math.min(100, (el / 60000 / run.erwartet) * 100), over = el / 60000 > run.erwartet, drueber = el / 60000 > run.limit;
+    const tl = ein.length ? Date.parse(ein[ein.length - 1].zeit) : 0, still = tl && now() - tl > 3600000;
+    h += `<div class="mono mute">${esc(run.id)} · ${esc(run.art)}${run.schritt ? ' · ' + esc(run.schritt) : ''}</div>
+      <div class="big">${esc(run.thema || run.id)}</div><div class="clamp" data-act="klapp" title="Klicken für den ganzen Text" style="cursor:pointer">${esc(run.ziel)}</div>
+      <div class="bar"><i class="${over ? 'over' : 'run'}" style="width:${t0 ? Math.max(4, pct).toFixed(0) : 4}%"></i></div>
+      <div class="row"><span>${t0 ? 'läuft seit ' + dur(el) : 'gerade angenommen'}</span><span>erwartet ${run.erwartet} min · Grenze ${run.limit} min</span></div>
+      ${drueber || still ? `<div class="acts" style="margin-top:6px">${drueber ? '<span class="tag bad">über der Zeitgrenze</span>' : ''}${still ? `<span class="tag warn">letzte Meldung ${ago(tl)}</span>` : ''}</div>` : ''}`;
+    if (ein.length) h += `<ol class="tl">${ein.slice(-8).reverse().map(e => `<li><time>${hhmm(Date.parse(e.zeit))}</time>${esc(kurz(e.text, 220))}</li>`).join('')}</ol>`;
+  } else {
+    const fertig = O.filter(o => /fertig|fehlgeschlagen|blockiert/.test(o.status)).reverse()[0], b = fertig && D.berichte[fertig.id];
+    h += `<div class="big">${pause ? 'angehalten' : q.length ? 'gleich geht’s weiter' : 'nichts zu tun'}</div>
+      <div class="mute">${pause ? 'Qwen nimmt keinen neuen Auftrag, bis du ihn im Steuerpult wieder laufen lässt.' : q.length ? 'Als Nächstes: <b>' + esc(q[0].thema || q[0].id) + '</b> – Qwen schaut alle 10 Minuten nach.' : 'Die Warteschlange ist leer; die Qwen-Steuerung füllt sie beim nächsten Blick.'}</div>
+      ${fertig ? `<div class="lauf" style="margin-top:12px"><div class="row"><span>Zuletzt fertig</span><span class="tag ${fertig.status === 'fertig' ? 'ok' : 'bad'}">${esc(fertig.status)}</span></div><div style="font-weight:600;margin-top:3px">${esc(fertig.thema)}</div><div class="mute clamp" style="font-size:12.5px">${esc((b && b.notiz) || fertig.ziel)}</div></div>` : ''}`;
+  }
+  h += `<div class="spacer"></div><div class="row" style="margin-top:12px"><span>Warteschlange ${q.length} · Vorrat ${dur(q.reduce((s, o) => s + o.erwartet, 0) * 60000)}</span><span>LM Studio ${esc(hb.lm_studio || '–')}</span></div>`;
+  const st = run ? ['run', 'arbeitet'] : pause ? ['warn', 'angehalten'] : ['ok', 'frei'];
+  return `<div class="card" style="display:flex;flex-direction:column"><h3><span class="dot ${st[0]}"></span>Qwen auf dem KI-Rechner<span class="tag ${st[0]}">${st[1]}</span></h3>${h}</div>`;
+}
+function runLabel(r, jobs) {
+  const lauf = jobs ? jobs.filter(j => j.status === 'in_progress').length : 0;
+  if (r.status !== 'completed') return lauf || r.status === 'in_progress' ? ['run', 'läuft'] : ['', 'wartet'];
+  return r.conclusion === 'success' ? ['ok', 'grün'] : r.conclusion === 'cancelled' || r.conclusion === 'skipped' ? ['', 'abgebrochen'] : ['bad', 'rot'];
+}
+function cardRuns() {
+  const act = S.runs.filter(r => r.status !== 'completed'), show = act.length ? act.slice(0, 4) : S.runs.slice(0, 3);
+  const items = show.map(r => {
+    const jobs = S.jobs[r.id], tot = jobs ? jobs.length : 0, done = jobs ? jobs.filter(j => j.status === 'completed').length : 0;
+    const bad = jobs ? jobs.filter(j => j.conclusion === 'failure').length : 0, lauf = jobs ? jobs.filter(j => j.status === 'in_progress').length : 0, wart = tot - done - lauf;
+    const [st, lab] = runLabel(r, jobs), pct = tot ? (done / tot) * 100 : r.status === 'completed' ? 100 : 4;
+    return `<div class="lauf"><div class="t"><b>${esc(r.name)}</b><span class="mono mute">${esc(r.head_branch)}</span><span class="tag ${st}" style="margin-left:auto">${lab}</span></div>
+      <div class="mute clamp" style="font-size:12px;margin-top:2px">${esc(kurz(r.display_title || '', 110))}</div>
+      <div class="bar"><i class="${r.status !== 'completed' ? 'run' : st === 'bad' ? 'bad' : ''}" style="width:${Math.max(4, pct).toFixed(0)}%"></i></div>
+      <div class="row"><span>${tot ? `${done} von ${tot} Jobs fertig${lauf ? ` · ${lauf} laufen` : ''}${wart > 0 && r.status !== 'completed' ? ` · ${wart} warten` : ''}${bad ? ` · <b style="color:var(--rust)">${bad} rot</b>` : ''}` : ''}</span><span>${r.status !== 'completed' ? 'seit ' + dur(now() - Date.parse(r.run_started_at || r.created_at)) : ago(Date.parse(r.updated_at))} · <a href="${esc(r.html_url)}" target="_blank" rel="noopener">ansehen ↗</a></span></div></div>`;
+  }).join('');
+  return `<div class="card"><h3><span class="dot ${act.length ? 'run' : 'ok'}"></span>Tests auf GitHub<span class="tag ${act.length ? 'run' : ''}">${act.length ? act.length + ' laufen' : 'ruhig'}</span></h3><div class="runs">${items || '<div class="leer">Keine Läufe.</div>'}</div></div>`;
+}
+const whoClass = w => /qwen/i.test(w) ? 'qwen' : /straßen/i.test(w) ? 'strasse' : /kern/i.test(w) ? 'kern' : '';
+function cardChats() {
+  const p = S.par || { msgs: [] }, steuer = (S.log || [])[0];
+  return `<div class="card"><h3><span class="dot ok"></span>Claude-Chats und Steuerung</h3>
+    <div class="row" style="margin-bottom:10px"><span>Qwen-Steuerung zuletzt <b>${steuer ? hhmm(steuer.t) : '–'}</b> ${steuer ? '(' + ago(steuer.t) + ')' : ''}</span><span>nächster Blick ${blickText()}</span></div>
+    <div class="msgs">${p.msgs.slice(0, 5).map((m, i) => `<div class="msg ${whoClass(m.wer)}"><span class="mono mute">${esc(m.tag)} ${esc(m.zeit)}</span> <span class="who">${esc(m.wer)}</span><p class="clamp ${D.auf.has('m' + i) ? 'auf' : ''}" data-act="auf" data-k="m${i}" title="Klicken für den ganzen Text">${md(m.text.replace(/^[–-]\s*/, ''))}</p></div>`).join('') || '<div class="leer">Keine Nachrichten.</div>'}</div></div>`;
+}
+function drawJetzt() { $('#jetzt').innerHTML = cardQwen() + cardRuns() + cardChats(); }
+
+function drawPult() {
+  const bl = S.backlog || [];
+  $('#wunsch-liste').innerHTML = bl.length ? `<div class="mute" style="font-size:12px;margin-top:14px">Offen im Backlog (oben zuerst):</div><ul class="wl">${bl.slice(0, 5).map(b => `<li class="${b.falko ? 'f' : ''}">${esc(kurz(b.titel, 90))}</li>`).join('')}</ul>` : '';
+  const pz = S.pause || {}, an = !pz.pause, b = D.busy.has('pause');
+  $('#pause').innerHTML = `<h3><span class="dot ${an ? 'ok' : 'warn'}"></span>Qwen anhalten</h3>
+    <div class="switch"><button class="${an ? '' : 'aus'}" data-act="${an ? 'pause' : 'weiter'}" ${b ? 'disabled' : ''} role="switch" aria-checked="${an}" aria-label="Qwen arbeitet"></button>
+    <div><div class="st">${b ? 'speichere …' : an ? 'Qwen arbeitet' : 'Qwen ist angehalten'}</div><div class="mute" style="font-size:12.5px">${an ? 'nimmt alle 10 Minuten den nächsten Auftrag' : 'seit ' + (pz.zeit ? tagk(Date.parse(pz.zeit)) + ' ' + hhmm(Date.parse(pz.zeit)) : '–')}</div></div></div>
+    <div class="mute" style="font-size:12.5px">${an ? 'Ein Klick hält ihn an: Der laufende Auftrag wird noch fertig, danach beginnt Qwen nichts Neues. Die Tests auf GitHub laufen weiter.' : 'Ein Klick lässt ihn weiterarbeiten – er beginnt in spätestens 10 Minuten.'}</div>`;
+  const L = S.live || { st: 'nichts', checks: [] }, v = (S.plan && S.plan.versions.find(x => !x.live)) || null, vn = v ? v.v : 'Neuen Stand';
+  const lb = D.busy.has('live'), conf = D.confirm.live && L.st === 'bereit';
+  const col = { bereit: 'ok', warten: 'run', rot: 'bad', nichts: '' }[L.st] || '';
+  const commits = (L.commits || []).map(c => c.commit.message.split('\n')[0]).filter(m => !/^Merge /.test(m)).reverse();
+  $('#live').innerHTML = `<h3><span class="dot ${col}"></span>Neuen Stand live nehmen<span class="tag ${col}">${{ bereit: 'bereit', warten: 'wird geprüft', rot: 'gesperrt', nichts: 'nichts Neues' }[L.st] || ''}</span></h3>
+    <div style="font-size:13px">${esc(L.text || '')}</div>
+    <ul class="checks">${(L.checks || []).map(c => `<li class="${c.s}">${esc(c.t)}</li>`).join('')}</ul>
+    ${(S.srcNeu || []).length ? `<div class="mute" style="font-size:12px">Auf src, noch nicht live (${S.srcNeu.length}):</div><ul class="wl">${S.srcNeu.slice(0, 5).map(x => `<li>${esc(kurz(x.m, 90))} <span class="mute mono" style="font-size:11px">${tagk(x.t)} ${hhmm(x.t)}</span></li>`).join('')}</ul>` : `<div class="mute" style="font-size:12px">Live ist ${esc(S.versionLive || '')} – src hat nichts darüber hinaus.</div>`}
+    <div class="spacer"></div>
+    ${conf ? `<div class="confirm"><b>${esc(vn)}</b> geht live – ${commits.length} Änderungen seit dem, was jetzt live ist:<ul>${commits.slice(0, 30).map(m => `<li>${esc(kurz(m, 110))}</li>`).join('')}</ul>
+      <div class="acts"><button class="prim" data-act="live-ja" ${lb ? 'disabled' : ''}>${lb ? 'stelle live …' : 'Ja, jetzt live nehmen'}</button><button data-act="live-nein">Abbrechen</button></div>
+      <div class="mute" style="font-size:12px;margin-top:6px">Die Website ist danach in etwa 3 Minuten neu. CHANGELOG und Nachricht holt die Qwen-Steuerung beim nächsten Blick nach.</div></div>`
+    : `<div class="acts"><button class="prim" data-act="live" ${L.st === 'bereit' && !lb ? '' : 'disabled'}>${esc(vn)} live nehmen</button>${L.run ? `<a class="mono mute" href="${esc(L.run.html_url)}" target="_blank" rel="noopener">Prüfpaket ↗</a>` : ''}</div>
+      <div class="mute" style="font-size:12px;margin-top:8px">Sonst stellt die Qwen-Steuerung einen geprüften Stand beim nächsten Blick (${blickText()}) selbst live.</div>`}`;
+}
+
+function drawVersionen() {
+  const P = S.plan; if (!P || !P.versions.length) { $('#versionen').innerHTML = ''; return; }
+  let nextSet = false;
+  const cards = P.versions.map(v => {
+    const live = !!v.live; let cls = live ? 'live' : '';
+    if (!live && !nextSet) { cls = 'next'; nextSet = true; }
+    const titel = (v.was.match(/^\*\*([^*]+?):?\*\*/) || [])[1] || '', rest = v.was.replace(/^\*\*[^*]+\*\*\s*/, ''), k = 'v' + v.v;
+    return `<div class="ver ${cls} ${D.auf.has(k) ? 'auf' : ''}" data-act="auf" data-k="${esc(k)}" title="Klicken für den ganzen Text"><div class="row" style="align-items:center"><span class="v" style="color:var(--ink)">${esc(v.v)}</span><span class="tag ${live ? 'ok' : cls === 'next' ? 'run' : ''}">${live ? 'live ' + esc(v.live) : cls === 'next' ? 'als Nächstes' : 'geplant'}</span></div>
+      <div class="when">${live ? '' : 'geplant ' + esc(v.geplant) + ' · frühestens ' + esc(v.frueh)}</div>
+      <div class="what clamp"><b>${esc(titel.replace(/:$/, ''))}</b> ${md(rest)}</div><div class="stand clamp">${md(v.stand)}</div></div>`;
+  }).join('');
+  const later = P.later.map(l => `<span class="z">${esc(l.z)}</span><span>${md(l.was)}</span><span class="s">${esc(l.s)}</span>`).join('');
+  $('#versionen').innerHTML = `<h2>Versionen</h2><div class="vers">${cards}</div>${later ? `<div class="card" style="margin-top:12px"><h3>Danach – Schätzung</h3><div class="later">${later}</div></div>` : ''}`;
+}
+function drawEtappen() {
+  const P = S.plan; if (!P || !P.etappen.length) { $('#etappen').innerHTML = ''; return; }
+  const rows = P.etappen.map(e => {
+    const n = e.steps.length || 1, x = e.steps.filter(s => s.s === 'x').length, w = e.steps.filter(s => s.s === '~').length;
+    const sel = e.steps.find(s => s.id === D.chip);
+    return `<div class="etappe"><div class="n">${esc(e.n)} · ${esc(e.titel)}<small>${esc(e.wann)}</small>
+      <div class="bar"><i style="width:${((x / n) * 100).toFixed(0)}%"></i></div><small>${x} fertig · ${w} in Arbeit · ${n - x - w} offen</small></div>
+      <div class="chips">${e.steps.map(s => `<button class="chip ${s.s === 'x' ? 'x' : s.s === '~' ? 'w' : ''} ${s.id === D.chip ? 'sel' : ''}" data-act="chip" data-id="${esc(s.id)}" title="${esc(s.titel)}">${esc(s.id)}<span>${esc(kurz(s.titel, 40))}</span></button>`).join('')}</div>
+      ${sel ? `<div class="detail"><b>${esc(sel.id)} ${esc(sel.titel)}</b> · <span class="mute">${sel.s === 'x' ? 'fertig' : sel.s === '~' ? 'in Arbeit' : 'offen'}</span><div style="margin-top:4px">${md(sel.text)}</div></div>` : ''}</div>`;
+  }).join('');
+  $('#etappen').innerHTML = `<h2>Fahrplan „Garten gestalten“</h2><div class="card"><div class="mute" style="font-size:12.5px;margin-bottom:10px">Ein Klick auf einen Schritt zeigt, was dazugehört.</div>${rows}</div>`;
+}
+function drawAuftraege() {
+  const O = S.orders; if (!O.length) { $('#auftraege').innerHTML = ''; return; }
+  const cnt = k => O.filter(o => o.status === k).length, tot = O.filter(o => o.status !== 'gestrichen').length || 1;
+  const parts = [['fertig', 'var(--moss)'], ['in_arbeit', 'var(--sky)'], ['offen', 'var(--wait)'], ['zurueckgestellt', 'color-mix(in srgb, var(--sun) 55%, var(--wait))'], ['fehlgeschlagen', 'var(--rust)'], ['blockiert', 'var(--sun)']];
+  const name = k => ({ in_arbeit: 'in Arbeit', zurueckgestellt: 'zurückgestellt' })[k] || k;
+  const stack = parts.map(([k, c]) => { const n = cnt(k); return n ? `<i style="width:${(n / tot) * 100}%;background:${c}" title="${name(k)}: ${n}">${n}</i>` : ''; }).join('');
+  const legend = parts.filter(([k]) => cnt(k)).map(([k, c]) => `<span><i class="dot" style="background:${c}"></i>${name(k)} ${cnt(k)}</span>`).join('') + (cnt('gestrichen') ? `<span>gestrichen ${cnt('gestrichen')}</span>` : '');
+  const q = schlange(O), laeuft = O.some(o => o.status === 'in_arbeit'), pause = S.pause && S.pause.pause;
+  const dran = !laeuft && !pause && q[0] ? q[0].id : '';   // Qwen may be claiming it this very minute: leave it alone
+  const B = D.berichte, kz = id => id.replace(/^A-\d{4}-/, '');
+  const sicher = id => D.confirm['x' + id] && now() - D.confirm['x' + id] < 6000;
+  const btn = (act, o, txt, title, cls = '') => `<button class="mini ${cls}" data-act="${act}" data-id="${esc(o.id)}" title="${esc(title)}">${txt}</button>`;
+  const xbtn = o => btn('streichen', o, sicher(o.id) ? 'wirklich streichen?' : '✕', 'Streichen', sicher(o.id) ? 'warnb' : '');
+  const mehrO = o => `<tr class="mehr"><td colspan="6"><div>${esc(o.ziel)}</div>${o.akzeptanz.length ? `<div class="mute" style="margin-top:6px">Abnahme:</div><ul>${o.akzeptanz.map(a => `<li class="mono">${esc(a)}</li>`).join('')}</ul>` : ''}<div class="mute">${esc(o.id)}${o.bezug ? ' · zu ' + esc(o.bezug) : ''} · Grenze ${o.limit} min</div></td></tr>`;
+  const rowQ = (o, i) => {
+    const acts = D.busy.has(o.id) ? '<span class="tag run">speichere …</span>'
+      : o.id === dran ? '<span class="tag run" title="Qwen nimmt ihn gerade als Nächstes. Ändern geht, sobald er läuft – oder halte Qwen kurz an.">ist dran</span>'
+      : (o.vorrang ? btn('vorweg', o, '↓ normal', 'Vorrang wieder aufheben') : btn('vor', o, '↑ vor', 'Als Nächstes erledigen')) + btn('zurueck', o, 'später', 'Zurückstellen: ruht, bis du ihn wieder aufnimmst') + xbtn(o);
+    return `<tr class="z ${o.vorrang ? 'vor' : ''}" data-act="auf" data-k="o${esc(o.id)}"><td class="mono">${i + 1}</td><td class="thema"><span style="font-weight:500">${esc(o.thema)}</span>${o.vorrang ? ' <span class="tag run">vorgezogen</span>' : ''}<div class="mute mono hs" style="font-size:11px">${esc(kz(o.id))}</div></td><td class="hs">${esc(o.art)}</td><td class="mono hs">${esc(o.schritt || '')}</td><td class="mono">${o.erwartet} min</td><td><div class="acts">${acts}</div></td></tr>${D.auf.has('o' + o.id) ? mehrO(o) : ''}`;
+  };
+  const doneAll = O.filter(o => /fertig|fehlgeschlagen|blockiert/.test(o.status)).reverse(), done = doneAll.slice(0, D.auf.has('alleD') ? 40 : 8);
+  const rowD = o => {
+    const b = B[o.id] || {}, pr = b.pruefungen && typeof b.pruefungen === 'object' ? Object.entries(b.pruefungen) : [], gr = pr.filter(([, v]) => v === 'gruen').length;
+    const st = o.status === 'fertig' ? (pr.length && gr < pr.length ? 'warn' : 'ok') : 'bad';
+    const fr = [].concat(b.offene_fragen || []);
+    const mehr = D.auf.has('d' + o.id) ? `<tr class="mehr"><td colspan="5">${b.notiz ? `<div>${esc(b.notiz)}</div>` : `<div>${esc(o.ziel)}</div>`}${pr.length ? `<ul>${pr.map(([k, v]) => `<li><span class="tag ${v === 'gruen' ? 'ok' : 'bad'}">${esc(v)}</span> <span class="mono">${esc(k)}</span></li>`).join('')}</ul>` : ''}${fr.length ? `<div class="mute">Offene Fragen:</div><ul>${fr.map(f => `<li>${esc(typeof f === 'string' ? f : JSON.stringify(f))}</li>`).join('')}</ul>` : ''}<div class="mute mono">${esc(o.id)}${b.zeilen ? ' · ' + esc(b.zeilen) : ''}${b.versuche ? ' · ' + esc(b.versuche) + ' Versuche' : ''}</div></td></tr>` : '';
+    return `<tr class="z" data-act="auf" data-k="d${esc(o.id)}"><td class="mono">${esc(kz(o.id))}</td><td class="thema">${esc(o.thema)}<div class="mute clamp hs" style="font-size:12px">${esc(kurz(b.notiz || o.ziel, 140))}</div></td><td><span class="tag ${st}">${esc(o.status)}</span></td><td class="mono">${pr.length ? gr + '/' + pr.length : '–'}</td><td class="mono hs">${b.dauer_min != null ? esc(b.dauer_min) + ' min' : '–'}</td></tr>${mehr}`;
+  };
+  const ruht = O.filter(o => o.status === 'zurueckgestellt');
+  $('#auftraege').innerHTML = `<h2>Aufträge an Qwen</h2><div class="card"><div class="stack">${stack}</div><div class="legend">${legend}</div></div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card"><h3>Warteschlange<span class="tag">in Qwens Reihenfolge</span></h3><div class="scroll"><table><tr><th>#</th><th>Thema</th><th class="hs">Art</th><th class="hs">Schritt</th><th>erwartet</th><th></th></tr>${q.slice(0, D.auf.has('alleQ') ? 999 : 8).map(rowQ).join('') || '<tr><td colspan=6 class="mute">leer</td></tr>'}</table></div>
+        ${q.length > 8 ? `<button class="mini" style="margin-top:8px" data-act="auf" data-k="alleQ">${D.auf.has('alleQ') ? 'weniger zeigen' : `alle ${q.length} zeigen`}</button>` : ''}
+        ${ruht.length ? `<div class="mute" style="font-size:12px;margin:14px 0 4px">Zurückgestellt</div><div class="scroll"><table>${ruht.map(o => `<tr><td class="thema">${esc(o.thema)} <span class="mono mute">${esc(kz(o.id))}</span></td><td style="text-align:right"><div class="acts" style="justify-content:flex-end">${D.busy.has(o.id) ? '<span class="tag run">speichere …</span>' : btn('wieder', o, '▶ wieder aufnehmen', 'Zurück in die Warteschlange') + xbtn(o)}</div></td></tr>`).join('')}</table></div>` : ''}
+        <div class="mute" style="font-size:12px;margin-top:10px">↑ vor: Qwen nimmt ihn als Nächstes · später: ruht, bis du ihn wieder aufnimmst · ✕ streichen. Ein Klick auf die Zeile zeigt Ziel und Abnahme.</div></div>
+      <div class="card"><h3>Zuletzt erledigt</h3><div class="scroll"><table><tr><th>Auftrag</th><th>Thema</th><th>Stand</th><th>Prüf.</th><th class="hs">Dauer</th></tr>${done.map(rowD).join('')}</table></div>${doneAll.length > 8 ? `<button class="mini" style="margin-top:8px" data-act="auf" data-k="alleD">${D.auf.has('alleD') ? 'weniger zeigen' : 'mehr zeigen'}</button>` : ''}<div class="mute" style="font-size:12px;margin-top:10px">Ein Klick auf die Zeile zeigt Qwens Bericht.</div></div>
+    </div>`;
+}
+function drawTests() {
+  const el = $('#tests'); if (!el) return;
+  const runs = S.runs.filter(r => r.status === 'completed').slice(0, 10);
+  const tr = runs.map(r => { const [st, lab] = runLabel(r); return `<tr><td>${esc(r.name)}</td><td class="mono">${esc(r.head_branch)}</td><td><span class="tag ${st}">${lab}</span></td><td class="mono hs">${dur(Date.parse(r.updated_at) - Date.parse(r.run_started_at || r.created_at))}</td><td class="mute"><a href="${esc(r.html_url)}" target="_blank" rel="noopener" style="text-decoration:none">${tagk(Date.parse(r.updated_at))} ${hhmm(Date.parse(r.updated_at))}</a></td></tr>`; }).join('');
+  const arts = S.arts || [];
+  const btns = arts.map(a => `<button class="${D.art[a.id] === 'da' ? 'da' : ''}" data-act="art" data-id="${a.id}" title="${(a.size_in_bytes / 1e6).toFixed(1)} MB">${D.art[a.id] === 'lädt' ? '⏳ ' : D.art[a.id] === 'da' ? '✓ ' : ''}${esc(a.name.replace(/^(thema|out)-/, ''))}</button>`).join('');
+  D.pics = Object.values(D.bilder).sort((a, b) => b.t - a.t || (a.test < b.test ? -1 : 1)).slice(0, 48);
+  const pics = D.pics.map((p, i) => `<button class="pic" data-act="bild" data-i="${i}"><img src="${p.url}" alt="${esc(p.test + ' – ' + p.name)}"><div>${esc(p.test)} · ${esc(p.name)}</div></button>`).join('');
+  el.innerHTML = `<h2>Tests und Testbilder</h2><div class="grid g2"><div class="card"><h3>Letzte Läufe</h3><div class="scroll"><table><tr><th>Lauf</th><th>Zweig</th><th>Ergebnis</th><th class="hs">Dauer</th><th>Ende</th></tr>${tr}</table></div></div>
+    <div class="card"><h3>Testbilder<span class="tag">${S.artsRun ? esc(S.artsRun.name + ' · ' + S.artsRun.head_branch) : 'aus den Läufen'}</span></h3><div class="mute" style="font-size:12.5px;margin-bottom:8px">So sahen die Tests das Modell. Ein Klick auf einen Test lädt seine Bilder, ein Klick aufs Bild vergrößert (Pfeiltasten blättern).</div><div class="arts">${btns || '<span class="leer">keine Pakete mit Bildern</span>'}</div><div class="pics">${pics}</div></div></div>`;
+}
+function drawBelegung() {
+  const p = S.par; if (!p || !p.belegung.length) { $('#belegung').innerHTML = ''; return; }
+  $('#belegung').innerHTML = `<h2>Wer an was arbeitet</h2><div class="grid g3">${p.belegung.map((b, i) => `<div class="card ${D.auf.has('b' + i) ? 'auf' : ''}" data-act="auf" data-k="b${i}" style="cursor:pointer" title="Klicken für den ganzen Text"><h3>${md(kurz(b.thema.replace(/\*\*/g, ''), 100))}</h3><div class="mute clamp" style="font-size:12.5px">${md(b.wer)}</div><div class="mono mute clamp" style="margin:6px 0">${md(b.branch)}</div><div class="clamp" style="font-size:12.8px">${md(b.stand)}</div></div>`).join('')}</div>`;
+}
+function skeleton() {
+  $('#main').innerHTML = `<div id="fehler"></div>
+    <section class="tiles" id="ueberblick"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></section>
+    <h2>Gerade jetzt</h2><div class="grid g3" id="jetzt"><div class="skel" style="height:260px"></div><div class="skel" style="height:260px"></div><div class="skel" style="height:260px"></div></div>
+    <h2>Steuerpult</h2><div class="grid g3 pult">
+      <form class="card" id="wunsch" autocomplete="off"><h3><span class="dot ok"></span>Wunsch abgeben</h3>
+        <div class="mute" style="font-size:12.5px">Landet oben unter „Offen“ in <span class="mono">backlog.md</span>. Die Qwen-Steuerung macht beim nächsten Blick Aufträge daraus.</div>
+        <label class="f" for="w-titel">Worum geht es? (kurz)</label><input id="w-titel" type="text" maxlength="90" placeholder="z. B. Hecke am Weg dichter">
+        <label class="f" for="w-text">Was genau soll anders werden?</label><textarea id="w-text" maxlength="2000" placeholder="Was du siehst, was du dir wünschst, woran man merkt, dass es fertig ist."></textarea>
+        <div class="acts" style="margin-top:10px"><button class="prim" type="submit" id="w-ok">Wunsch abgeben</button><span class="mute" id="w-msg" style="font-size:12px"></span></div>
+        <div id="wunsch-liste"></div></form>
+      <div class="card" id="pause"><div class="skel"></div></div>
+      <div class="card" id="live"><div class="skel"></div></div>
+    </div>
+    <div id="versionen"></div><div id="etappen"></div><div id="auftraege"></div><div id="tests"></div><div id="belegung"></div>`;
+  $('#wunsch').addEventListener('submit', wunschAbgeben);
+}
+function draw() {
+  if (!TOKEN) return setup();
+  if (!$('#ueberblick')) skeleton();
+  pills();
+  $('#fehler').innerHTML = S.err ? `<div class="card err" style="margin-bottom:14px">Fehler beim Lesen: ${esc(S.err)} – nächster Versuch in einer Minute.</div>` : '';
+  if (!S.plan) return;
+  drawUeberblick(); drawJetzt(); drawPult(); drawVersionen(); drawEtappen(); drawAuftraege(); drawTests(); drawBelegung();
+  $('#foot').innerHTML = `<span>Liest und schreibt live in <a href="https://github.com/${OWNER}/${PUB}" target="_blank" rel="noopener">${PUB}</a> und ${PRIV} (privat), mit deinem Schlüssel aus diesem Browser.</span><span><a href="#" data-act="raus">Schlüssel entfernen</a></span><span><a href="../">zum Modell</a></span>`;
+}
+
+// ---------- actions ----------
+function toast(text, kind) {
+  const d = document.createElement('div'); d.className = kind || ''; d.textContent = text;
+  $('#toast').appendChild(d); setTimeout(() => d.remove(), kind === 'bad' ? 9000 : 5000);
+}
+async function tu(key, fn, ok) {
+  if (D.busy.has(key)) return;
+  D.busy.add(key); draw();
+  try { await fn(); if (ok) toast(ok); setTimeout(refresh, 1500); }
+  catch (e) { console.warn(e); toast(e.message || String(e), 'bad'); }
+  finally { D.busy.delete(key); draw(); }
+}
+const orderFile = id => (S.orders.find(o => o.id === id) || {}).file || `auftraege/${id}.yaml`;
+const lokal = (id, f) => { const o = S.orders.find(x => x.id === id); if (o) f(o); };
+const auftragAendern = (id, fn, msg, nach, ok) => tu(id, async () => { await editFile(PRIV, orderFile(id), fn, `werkstatt: ${id} ${msg} (Falko)`, D.branch); lokal(id, nach); }, ok);
+async function wunschAbgeben(ev) {
+  ev.preventDefault();
+  const t = $('#w-titel').value.trim(), x = $('#w-text').value.trim();
+  if (t.length < 3) { $('#w-msg').textContent = 'Bitte kurz sagen, worum es geht.'; $('#w-titel').focus(); return; }
+  $('#w-ok').disabled = true; $('#w-msg').textContent = 'speichere …';
+  try {
+    await editFile(PRIV, 'backlog.md', alt => wunschEinfuegen(alt, t, x || t), `backlog: Wunsch von Falko – ${kurz(t, 60)}`, D.branch);
+    $('#w-titel').value = ''; $('#w-text').value = '';
+    $('#w-msg').textContent = `Steht im Backlog. Nächster Blick der Steuerung: ${blickText()} Uhr.`;
+    S.backlog.unshift({ titel: `${t} (Falko, ${heute()}, Werkstatt live)`, falko: true }); drawPult();
+    setTimeout(refresh, 1500);
+  } catch (e) { $('#w-msg').textContent = ''; toast(e.message || String(e), 'bad'); }
+  finally { $('#w-ok').disabled = false; }
+}
+const AKT = {
+  neu: () => refresh(),
+  raus: () => { store.set(''); TOKEN = ''; setup(); },
+  auf: el => { const k = el.dataset.k; D.auf.has(k) ? D.auf.delete(k) : D.auf.add(k); draw(); },
+  klapp: el => el.classList.toggle('auf'),
+  chip: el => { D.chip = D.chip === el.dataset.id ? '' : el.dataset.id; drawEtappen(); },
+  art: el => { const a = (S.arts || []).find(x => String(x.id) === el.dataset.id); if (a) loadArt(a); },
+  bild: el => lightbox(+el.dataset.i),
+  vor: el => auftragAendern(el.dataset.id, t => setzeVorrang(t, true), 'vorziehen', o => (o.vorrang = true), 'Vorgezogen – Qwen nimmt ihn als Nächstes.'),
+  vorweg: el => auftragAendern(el.dataset.id, t => setzeVorrang(t, false), 'normal einreihen', o => (o.vorrang = false), 'Wieder normal eingereiht.'),
+  zurueck: el => auftragAendern(el.dataset.id, t => setzeStatus(t, ['offen'], 'zurueckgestellt'), 'zurückstellen', o => (o.status = 'zurueckgestellt'), 'Zurückgestellt – er ruht, bis du ihn wieder aufnimmst.'),
+  wieder: el => auftragAendern(el.dataset.id, t => setzeStatus(t, ['zurueckgestellt'], 'offen'), 'wieder aufnehmen', o => (o.status = 'offen'), 'Wieder in der Warteschlange.'),
+  streichen: el => {
+    const id = el.dataset.id, k = 'x' + id;
+    if (!(D.confirm[k] && now() - D.confirm[k] < 6000)) { D.confirm[k] = now(); drawAuftraege(); setTimeout(drawAuftraege, 6100); return; }
+    delete D.confirm[k];
+    auftragAendern(id, t => setzeStatus(t, ['offen', 'zurueckgestellt'], 'gestrichen'), 'streichen', o => (o.status = 'gestrichen'), 'Gestrichen.');
+  },
+  pause: () => tu('pause', async () => { const z = new Date().toISOString(); await editFile(PRIV, 'status/pause.json', () => JSON.stringify({ pause: true, zeit: z, von: 'Falko (Werkstatt live)' }) + '\n', 'werkstatt: Qwen anhalten (Falko)', D.branch); S.pause = { pause: true, zeit: z }; }, 'Qwen ist angehalten – der laufende Auftrag wird noch fertig.'),
+  weiter: () => tu('pause', async () => { await editFile(PRIV, 'status/pause.json', () => JSON.stringify({ pause: false, zeit: new Date().toISOString(), von: 'Falko (Werkstatt live)' }) + '\n', 'werkstatt: Qwen weiter (Falko)', D.branch); S.pause = { pause: false }; }, 'Qwen arbeitet weiter.'),
+  live: () => { D.confirm.live = true; drawPult(); },
+  'live-nein': () => { D.confirm.live = false; drawPult(); },
+  'live-ja': () => tu('live', async () => {
+    D.liveKey = ''; const L = await liveStand();   // check again right before
+    if (L.st !== 'bereit') { S.live = L; D.confirm.live = false; throw new Error('Nicht mehr bereit: ' + L.text); }
+    const v = (S.plan.versions.find(x => !x.live) || {}).v || '';
+    await editFile(PRIV, 'status/live-falko.json', () => JSON.stringify({ sha: L.P, zeit: new Date().toISOString(), lauf: L.run.id, version: v, von: 'Falko (Werkstatt live)' }, null, 1) + '\n', `werkstatt: ${v} live (Falko)`, D.branch);
+    try { await gh(`/repos/${OWNER}/${PUB}/git/refs/heads/live`, { method: 'PATCH', body: JSON.stringify({ sha: L.P, force: false }), headers: { 'Content-Type': 'application/json' } }); }
+    catch (e) { throw new Error(e.status === 403 || e.status === 404 ? 'Der Schlüssel darf im Repo pavillon-ratscher nicht schreiben („Contents: Read and write“).' : e.status === 422 ? 'live ließ sich nicht vorspulen – die Qwen-Steuerung klärt das.' : e.message); }
+    D.confirm.live = false; D.liveKey = '';
+  }, 'Live gestellt – die Website ist in etwa 3 Minuten neu. Den Lauf „Live stellen“ siehst du oben bei den Tests.'),
+};
+document.addEventListener('click', ev => {
+  const a = ev.target.closest('a'); if (a && !a.dataset.act) return;   // ordinary links
+  const el = ev.target.closest('[data-act]');
+  if (!el || el.disabled || el.closest('#lb')) return;
+  ev.preventDefault();
+  const f = AKT[el.dataset.act]; if (f) f(el);
+});
+function lightbox(i) {
+  const P = D.pics || []; if (!P[i]) return;
+  let lb = $('#lb'); if (!lb) { lb = document.createElement('div'); lb.id = 'lb'; document.body.appendChild(lb); }
+  const x = P[i];
+  lb.innerHTML = `<div><img src="${x.url}" alt="${esc(x.test + ' – ' + x.name)}"><div class="cap"><button data-lb="${i - 1}" ${i ? '' : 'disabled'}>←</button><span>${esc(x.test)} · ${esc(x.name)} · ${i + 1}/${P.length}</span><button data-lb="${i + 1}" ${i < P.length - 1 ? '' : 'disabled'}>→</button><button data-lb="zu">schließen</button></div></div>`;
+  lb.onclick = e => { const b = e.target.closest('[data-lb]'); if (b) { e.stopPropagation(); b.dataset.lb === 'zu' ? lb.remove() : lightbox(+b.dataset.lb); } else if (e.target === lb) lb.remove(); };
+  D.lbi = i;
+}
+document.addEventListener('keydown', e => {
+  const lb = $('#lb'); if (!lb) return;
+  if (e.key === 'Escape') lb.remove(); else if (e.key === 'ArrowRight') lightbox(Math.min((D.pics || []).length - 1, D.lbi + 1)); else if (e.key === 'ArrowLeft') lightbox(Math.max(0, D.lbi - 1));
+});
+function setup() {
+  $('#pills').innerHTML = ''; $('#foot').innerHTML = '';
+  $('#main').innerHTML = `<div class="card setup"><h3>Einmal einrichten: dein Schlüssel</h3>
+    <p>Die Seite liest und steuert live über GitHub – im öffentlichen Repo und im privaten <span class="mono">${PRIV}</span>. Dafür braucht sie einen eigenen Schlüssel. Er bleibt nur in diesem Browser und geht nur an GitHub.</p>
+    <ol><li>Auf GitHub: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings → Developer settings → Fine-grained tokens → Generate new token</a>.</li>
+    <li>Name „Werkstatt live“, Ablauf nach Wunsch (z. B. 1 Jahr).</li>
+    <li><b>Repository access:</b> „Only select repositories“ → <span class="mono">${PUB}</span> und <span class="mono">${PRIV}</span>.</li>
+    <li><b>Permissions → Repository:</b> <b>Contents: Read and write</b> und <b>Actions: Read-only</b> (Metadata stellt GitHub selbst auf Read-only). Nur zum Zusehen reicht Contents: Read-only.</li>
+    <li>„Generate token“, kopieren und hier einfügen:</li></ol>
+    <input id="tok" type="password" placeholder="github_pat_…" autocomplete="off"><div class="row" style="margin-top:8px"><span id="tmsg" class="err"></span><button class="prim" id="ok">Speichern und laden</button></div></div>`;
+  const go = async () => {
+    const v = $('#tok').value.trim(); if (!v) return;
+    TOKEN = v; $('#tmsg').textContent = 'prüfe …';
+    try { await gh(`/repos/${OWNER}/${PRIV}`); await gh(`/repos/${OWNER}/${PUB}/actions/runs?per_page=1`); store.set(v); $('#tmsg').textContent = ''; skeleton(); refresh(); }
+    catch (e) { TOKEN = ''; $('#tmsg').textContent = 'Der Schlüssel geht nicht: ' + (e.message || e) + ' – sind beide Repos und „Actions: Read-only“ ausgewählt?'; }
+  };
+  $('#ok').onclick = go; $('#tok').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+if (TOKEN) { skeleton(); refresh(); } else setup();
+setInterval(() => { if (TOKEN && !document.hidden && !D.busy.size) refresh(); }, 60000);
+setInterval(() => { if (TOKEN && S.last) pills(); }, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && TOKEN && now() - (S.last || 0) > 30000) refresh(); });
+</script>
+</body>
+</html>
