@@ -1,0 +1,6 @@
+# qwen/gartenkalender: the garden calendar in the "Plan & Listen" window (GG) – months as chips, what to plant, care, harvest, protect
+garten_kalender
+# the frame's own test with the module in the bundle, plus the windows it sits in
+garten_rahmen
+garten_listen
+gartenplaner

@@ -178,6 +178,7 @@ gplan/gplan_schema.js       # the plant data contract: fields, enums, checks of 
 gplan/gplan_model.js        # feat/gartenplaner growth, seasons, the saved plan, guilds, plant and shopping lists – pure (GPMODEL)
 gplan/gplan_sun.js          # feat/gartenplaner the sun over the garden, shadows of crowns and buildings, shade over a day – pure (GPSUN)
 gplan/gplan_rules.js        # feat/gartenplaner the adviser: warnings with reasons (boundary, buildings, brook, frost, pollinator …), tips – pure (GPRULES)
+gplan/gp_kalender.js       # qwen/gartenkalender the garden calendar: per month what to plant, care for, harvest, protect from frost – pure (GPKALENDER)
 gplan/gplan_3d.js           # feat/gartenplaner the planned plants in the 3D garden: ez-tree kinds (garden trees, fruit tree, bushes, clumps), instanced, made on first use (GP3D)
 gplan/gplan.js              # feat/gartenplaner the planner: data on demand, panel, plan view hooks, on site, the saved plan pav-gplan-v1 (GPLAN)
 gplan/gplan_game.js         # feat/gartenplaner planting step by step, watering, pruning, harvest in the game – KERN.act, events gplan:* (GPGAME)

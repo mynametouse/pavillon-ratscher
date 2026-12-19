@@ -18,6 +18,7 @@ import { HUD } from '../game/hud.js';
 import { toast } from '../audio/audio.js';
 import { SITEPLAN } from '../world/siteplan.js';
 import { GPLAN } from '../gplan/gplan.js';
+import { GPKALENDER } from '../gplan/gp_kalender.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
@@ -787,6 +788,46 @@ export const GG = (() => {
     G.pop = G.pop === k ? null : k;
     render();
   }
+  // qwen/gartenkalender: the garden calendar in the "Plan & Listen" window: month buttons plus what the
+  // plant data of the plan says for the month (plant, care, harvest, frost protection) – GPKALENDER, no new window
+  const KALMON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+  function kalender() {
+    const K = GPKALENDER;
+    if (!K) return '';
+    if (!G.kalM) G.kalM = safe(() => GPLAN.seasonMonth()) || new Date().getMonth() + 1;
+    const m = Math.round(G.kalM),
+      R = safe(() => K.monat(GPLAN.entries ? GPLAN.entries() : [], m), null);
+    if (!R) return '';
+    let h = '<div class="gg-kal"><h4>Gartenkalender – ' + esc(KALMON[m - 1] + '.') + '</h4>';
+    h +=
+      '<div class="gg-kalmon" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">' +
+      KALMON.map(
+        (k, i) =>
+          `<button type="button" class="gg-chip sm${i + 1 === m ? ' on' : ''}" aria-pressed="${i + 1 === m}" data-kalmon="${i + 1}">${k}</button>`
+      ).join('') +
+      '</div>';
+    const GRUPPEN = [
+      ['Pflanzen', R.pflanzen],
+      ['Pflegen', R.pflegen],
+      ['Ernten', R.ernten],
+      ['Frostschutz', R.schuetzen],
+    ];
+    let any = false;
+    for (const [name, list] of GRUPPEN) {
+      if (!list.length) continue;
+      any = true;
+      h +=
+        '<h5>' +
+        name +
+        '</h5><ul>' +
+        list
+          .map(z => `<li><b>${esc(z.name)}</b>${z.n > 1 ? ' ×' + z.n : ''}${z.text ? ': ' + esc(z.text) : ''}</li>`)
+          .join('') +
+        '</ul>';
+    }
+    if (!any) h += '<p class="gg-leise">In diesem Monat ist nichts zu tun.</p>';
+    return h + '</div>';
+  }
   function renderPop() {
     const el = G.el.pop;
     el.hidden = !G.pop || !G.on;
@@ -812,6 +853,8 @@ export const GG = (() => {
       h = `<h4>Plan &amp; Listen</h4><p class="gg-leise">${S.n ? S.n + (S.n === 1 ? ' geplantes Teil' : ' geplante Teile') + ' · ' + eur(S.alles) + ' gekauft, ' + eur(S.eigen) + ' mit eigenem Holz · ' + de(S.m3) + ' m³ Schnittholz' : 'Noch keine Bauten geplant'}${np ? ' · ' + np + (np === 1 ? ' Pflanze' : ' Pflanzen') : ''}</p>`;
       // garten-listen: the whole garden plan to print (gg/gg_gartenplan.js) first
       h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan"${S.n ? '' : ' disabled'} title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np ? '' : ' disabled'}>Einkaufsliste Baumschule</button></div>`;
+      // qwen/gartenkalender: what to do in the chosen month – computed from the plant data of the plan
+      if (np) h += kalender();
       if (its.length) {
         h += '<h4>Im Plan</h4><ul class="gg-imp">';
         for (const it of its) {
@@ -911,6 +954,16 @@ export const GG = (() => {
     }
   }
   function onPop(e) {
+    // qwen/gartenkalender: pick the month of the garden calendar
+    const km = e.target.closest('[data-kalmon]');
+    if (km && G.pop === 'listen') {
+      const m = +km.dataset.kalmon;
+      if (m >= 1 && m <= 12) {
+        G.kalM = m;
+        neu();
+      }
+      return;
+    }
     const z = e.target.closest('[data-zeig]');
     if (z) {
       const [art, id] = z.dataset.zeig.split(':');
