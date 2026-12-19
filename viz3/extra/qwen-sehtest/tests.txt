@@ -1,0 +1,1 @@
+# CI of the branch feat/qwen-sehtest (order A-2026-12-12-002): quick checks, smoke and these; removed again when it is merged
