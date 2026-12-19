@@ -211,6 +211,32 @@ with lib.browser() as b:
         ck('one undo takes both back: no log house, the wooden house stands', J("({ n: GBAU.state.items.length, weg: !!BUILD.holzhaus.weg })") == {'n': n0, 'weg': False})
         E("GG.verlauf.vor()")
         steps(6)
+        # ---- the small things of today are known to the adviser (V21o): a laube on the table, the table away, undo
+        n0 = E("GBAU.state.items.length")
+        tisch = J("(() => { const d = GBBEST.dinge().find(q => q.key === 'h:tisch'); return d ? { name: d.name, x: d.r.c[0], y: d.r.c[1] } : null; })()")
+        ck("the small things of today exist (for the adviser)", tisch is not None, json.dumps(tisch, ensure_ascii=False))
+        lid = E("GBAU.add('laube', %s, %s)" % (tisch['x'], tisch['y']))
+        time.sleep(0.25)  # the recheck waits 120 ms
+        nm = tisch['name']
+        w0 = J("GBAU.warnings.filter(w => w.k === 'heute-klein' && w.id === %d).map(w => ({ lvl: w.lvl, text: w.text, grund: w.grund }))" % lid)
+        lib.shot(pg, OUT, 'e_laube_auf_tisch')
+        ck("a laube on today's table: the adviser names the table and says what to do",
+           len(w0) == 1 and w0[0]['lvl'] == 'hint' and nm in w0[0]['text']
+           and w0[0]['grund'] == 'Im Entwurf anklicken und verschieben oder entfernen. In echt vorher umräumen.',
+           json.dumps(w0, ensure_ascii=False))
+        E("GBAU.bestand('h:tisch', { weg: true })")
+        time.sleep(0.25)
+        w1 = J("GBAU.warnings.filter(w => w.k === 'heute-klein').length")
+        ck("the table removed in the draft: the hint is gone", w1 == 0, str(w1))
+        E("GBAU.undo()")
+        time.sleep(0.25)
+        w2 = J("GBAU.warnings.filter(w => w.k === 'heute-klein' && w.id === %d).length" % lid)
+        ck("one undo: the table stands again, the hint is back", w2 == 1, str(w2))
+        E("GBAU.remove(%d)" % lid)
+        time.sleep(0.25)
+        e0 = J("({ n: GBAU.state.items.length, k: GBAU.warnings.filter(w => w.k === 'heute-klein').length })")
+        ck("the laube removed again: no hint, the draft unchanged", e0 == {'n': n0, 'k': 0}, json.dumps(e0))
+
         # ---- a tree of today felled, one undo, felled again
         T = J("GGBEST.baeume().map(b => ({ idx: b.idx, h: b.h, r: b.r, x: b.x, y: b.y }))")
         t = sorted(T, key=lambda q: -q['h'])[0]

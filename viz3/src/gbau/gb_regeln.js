@@ -104,6 +104,70 @@ export const GBREGELN = (() => {
         if (segX(A[i], A[(i + 1) % A.length], Bp[j], Bp[(j + 1) % Bp.length])) return true;
     return false;
   }
+  // (garten-berater-kleines, V21o) the intersection of two convex polygons (Sutherland–Hodgman): how much the overlap covers
+  function polyX(A, Bp) {
+    const cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    const half = (P, a, b) => {
+      const out = [],
+        inn = v => v >= -1e-9,
+        X = (p, q, dp, dq) => {
+          const t = dp / (dp - dq);
+          out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
+        };
+      for (let i = 0; i < P.length; i++) {
+        const p = P[i],
+          q = P[(i + 1) % P.length],
+          dp = cr(a, b, p),
+          dq = cr(a, b, q);
+        if (inn(dq)) {
+          if (inn(dp)) out.push(q);
+          else X(p, q, dp, dq);
+        } else if (inn(dp)) X(p, q, dp, dq);
+      }
+      return out;
+    };
+    let out = A.slice();
+    for (let i = 0; i < Bp.length && out.length >= 3; i++) out = half(out, Bp[i], Bp[(i + 1) % Bp.length]);
+    return out.length >= 3 ? out : [];
+  }
+  // (garten-berater-kleines, V21o) the small things of today (x.dinge: { name, weg, fehlt, P }) under the polygon foot; for a line
+  // (hedge, fence) an overlap of less than 10 cm is only grazing and counts not
+  function dingeTreffer(foot, D, streift) {
+    const tre = [];
+    for (const d of D) {
+      if (!d || d.weg || d.fehlt || !d.P || !d.P.length) continue;
+      if (!overlap(foot, d.P)) continue;
+      if (streift) {
+        const I = polyX(foot, d.P);
+        if (!I.length) continue;
+        let x0 = 1e9,
+          y0 = 1e9,
+          x1 = -1e9,
+          y1 = -1e9;
+        for (const p of I) {
+          if (p[0] < x0) x0 = p[0];
+          if (p[1] < y0) y0 = p[1];
+          if (p[0] > x1) x1 = p[0];
+          if (p[1] > y1) y1 = p[1];
+        }
+        if (Math.min(x1 - x0, y1 - y0) < 0.1) continue;
+      }
+      tre.push(d.name);
+    }
+    return tre;
+  }
+  const HANG = new Set(['lichterkette', 'sonnensegel']); // (V21o) things that hang over the small things of today
+  const GRUND_KLEIN = 'Im Entwurf anklicken und verschieben oder entfernen. In echt vorher umräumen.';
+  // (garten-berater-kleines, V21o) one hint per planned thing, naming all the small things of today it stands on, and what to do
+  function heuteKlein(add, it, foot, D, streift) {
+    const tre = dingeTreffer(foot, D, streift);
+    if (!tre.length) return;
+    const text =
+      tre.length === 1
+        ? `Hier steht heute ${tre[0]}.`
+        : `Hier stehen heute ${tre.slice(0, -1).join(', ')} und ${tre[tre.length - 1]}.`;
+    add(it.id, 'hint', 'heute-klein', text, GRUND_KLEIN);
+  }
   // garten-wasser2: the spring stone – its list carries pump, hose and basin; here: whether they suit the brook it feeds
   // (k: its chain from GBBAU.wasserplan or undefined). Rules of thumb: 1000–1500 l/h per 10 cm of the brook's width; what is on
   // its way runs on when the pump stops (3 cm deep over the brook's water) – the basin must hold that
@@ -345,6 +409,9 @@ export const GBREGELN = (() => {
             `Der Randstreifen ist im Außenbereich 10 m breit (im Ort 5 m): dort nichts lagern, was Hochwasser fortträgt, kein Dünger, keine Pflanzenschutzmittel; Bauten am Gewässer können eine wasserrechtliche Genehmigung brauchen – untere Wasserbehörde fragen (${QUELLE.bach}).${db < (site.wet || 6) ? ' Dazu ist der Boden so nah am Bach feucht: Pfostenfüße und Schwellen leiden.' : ''}`
           );
       }
+      // ---- (garten-berater-kleines, V21o) a planned thing stands on the small things of today: the adviser knows them ----
+      // a surface under them is right (a terrace under the table); a line grazing them by less than 10 cm and a hanging thing never
+      if (x.dinge && x.dinge.length && !f.flaeche && !HANG.has(typeOf(it))) heuteKlein(add, it, foot, x.dinge, false);
       // ---- areas and beds: nothing of building law, the practice of gardening ----
       if (f.flaeche) {
         const A = o.w * o.d,
@@ -560,6 +627,8 @@ export const GBREGELN = (() => {
             'Die Blumenwiese am Bach passt in den Gewässerrandstreifen.',
             'Ungedüngt und selten gemäht schützt sie das Wasser und ist Lebensraum für Insekten.'
           );
+        // (garten-berater-kleines, V21o) a hedge or fence may cross the small things of today; grazing them by less than 10 cm it does not
+        if (f.linie && x.dinge && x.dinge.length) heuteKlein(add, it, foot, x.dinge, true);
         continue;
       }
       // ---- other buildings ----

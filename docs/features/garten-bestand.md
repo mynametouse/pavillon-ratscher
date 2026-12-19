@@ -36,6 +36,10 @@ aussehen können. Wenn man neue Gartenideen generiert. Also alles soll grundsät
   Was dazugehört, geht mit: die Kollision (als gedrehte Kästen wie die der Gebäude), der Sitzplatz der weißen Bank und der Bank am Bach;
   entfernt ist nichts mehr da (kein Kasten, kein Hinsetzen), im Plan steht der Platz gestrichelt mit „… – entfernt“. Die verlegte
   Terrasse hält das Gras unter sich fern, an ihrem alten Platz wächst es wieder.
+- **Der Berater kennt das Kleine von heute (V21o):** plant man ein Ding darauf – die Laube auf den Tisch mit Stühlen und Schirm –,
+  sagt er es an: ein Hinweis je geplantem Ding, der alles benennt, was daruntersteht („Hier stehen heute Gartentisch und Bank.“), und
+  was man tun kann (im Entwurf verschieben oder entfernen, in echt vorher umräumen). Ohne Hinweis bleiben: die Fläche darunter (eine
+  Terrasse unter dem Tisch ist richtig), der Zaun und die Hecke, die es nur um unter 10 cm berühren, und das, was darüber hängt.
 - **Gilt nur für diesen Entwurf:** ein anderer Entwurf zeigt den Garten von heute; „Vorher“ (V) zeigt den Bestand wie heute, „Nachher“
   den Entwurf. Die Änderungen werden mit dem Plan gespeichert und stehen nach dem Neuladen wieder da – auch außerhalb des Modus, wie die
   geplanten Dinge. Der Plan des Grundstücks (alte Draufsicht, `pav-site`, veröffentlicht als `plan.json`) übernimmt sie nie.
@@ -51,8 +55,9 @@ aussehen können. Wenn man neue Gartenideen generiert. Also alles soll grundsät
 | Datei | Inhalt |
 |---|---|
 | `viz3/src/gbau/gb_bestand.js` | `GBBEST`: die Änderungen eines Entwurfs auf die Welt legen – `setze(best, { leicht })`, `aend`, `weg`, `inWeg`, `basis`, `rechtecke`, `norm`, `zurueck`, `vorher`; Ereignis `gbbest:geaendert` |
+| `viz3/src/gbau/gb_regeln.js` (V21o) | `GBREGELN.check(items, site, { plants, dinge })`: `x.dinge` = die Kleinen von heute als Polygonen `{ name, weg, fehlt, P }` – steht ein geplantes Ding darauf, genau ein Hinweis `hint` `heute-klein` je Ding; Fläche darunter, Streifen unter 10 cm (Zaun, Hecke) und Hängendes zählt nicht; ohne `x.dinge` exakt wie vorher |
 | `viz3/src/gg/gg_bestand.js` | `GGBEST`: der Abschnitt „Im Entwurf verändern“, Ziehen im Plan (Haken der Draufsicht, zuerst) und im Vogelblick (eigene Zeiger vor `gg/gg_griff.js`), R und Esc, „Ersetzen …“, Klick im Vogelblick wählt ein Gebäude von heute |
-| `viz3/src/gbau/gb_modus.js` | `GBAU.state.best` je Entwurf, in Rückgängig, Entwürfen, Kopie, `draftNew(name, { best })`, Speichern (`pav-gbau-v1` `best`); `GBAU.bestand(key, c)` (ein Schritt) |
+| `viz3/src/gbau/gb_modus.js` | `GBAU.state.best` je Entwurf, in Rückgängig, Entwürfen, Kopie, `draftNew(name, { best })`, Speichern (`pav-gbau-v1` `best`); `GBAU.bestand(key, c)` (ein Schritt); (V21o) `dingeNow()` = die Kleinen von heute in der Entwurfsstellung als Polygonen (`weg`/`fehlt` aus), `recheck()` übergibt sie an `GBREGELN.check` |
 | `viz3/shell/css/gg_bestand.css` | Liste „Ersetzen“, gestrichelter Platz im Plan |
 | `viz3/src/garden/heute_reg.js` (V20t) | `HEUTE`: die kleinen Dinge von heute als eigene Dinge – `heuteAn(key, name, o)` vor und `heuteAus()` nach einem Block von `garden/garten_heute.js` sammeln, was er gebaut hat: seine Meshes in eine eigene Gruppe (`mergeRoot`: `render/zmerge.js` fasst je Ding zusammen), seine Kollisionskästen, Böden und Sitzplätze; Umriss entlang `o.az` |
 
@@ -94,11 +99,15 @@ aussehen können. Wenn man neue Gartenideen generiert. Also alles soll grundsät
   verlegte Terrasse und das Gras, Vorher, eine Idee räumt weg, Speichern und Neuladen, kein neuer Shader.
 - `viz3/test/garten_bestand.py` (echte Maus und Tasten): Abreißen (alles aus, nichts im Grundstück, keine Aktion darin), Rückgängig
   genau wie vorher, Ziehen im Plan und im Vogelblick, R, Esc, Ersetzen (Mitte, Richtung, Größe; ein Schritt), Entwürfe, Vorher, Speichern
-  (nie im Grundstücksplan), Neuladen, Ideen mit „Bestand darf weichen“, einen Baum fällen und zurück.
+  (nie im Grundstücksplan), Neuladen, Ideen mit „Bestand darf weichen“, einen Baum fällen und zurück, die Laube auf den Tisch (ein
+  Hinweis mit Namen und Grund; Tisch entfernt – weg; Rückgängig – zurück).
+- `viz3/test/unit/garten_berater_kleines.test.mjs` (V21o): Laube auf den Tisch – genau ein Hinweis mit Namen und Grund; Pergola über
+  Bank, Tank, Bretterstapel – alle drei im einen; zwei geplante – je einer, nur das eigene; fern – keiner; ohne `dinge` – wie vorher;
+  Terrasse darunter, Zaun und Hecke unter 10 cm – kein Hinweis; entfernt oder fehlend – zählt nicht.
 
 ## Offen
 
 - Die Ideen fällen keine Bäume (sie planen um sie herum); die Sträucher und Säume der Vegetationsvorlage im Garten lassen sich nicht
   einzeln entfernen (sie wachsen nach der Karte, nicht als Dinge von heute). Die Stämme auf der Feldseite des Wegs gehören nicht zum Garten.
-- Kleines von heute ist für den Berater kein Hindernis (eine Laube darf auf den Tisch geplant werden; die Ideen räumen ihn dann weg).
+- Der Berater kennt das Kleine von heute (V21o) und nennt, was daraufgeplant ist; die Ideen räumen es weiterhin weg (sie planen auf dem freien Boden).
 - Schiebetüren und Luken: `bldSet` verschiebt nur ihren Aktionspunkt, nicht ihren Kasten (wie in der alten Draufsicht).
