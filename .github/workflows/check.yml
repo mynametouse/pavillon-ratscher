@@ -8,7 +8,7 @@ name: Prüfen
 on:
   push:
     branches: [src, 'kern/**', 'fix/**', 'perf/**', 'welt/**']
-    paths-ignore: ['docs/**', '**.md']
+    paths-ignore: ['docs/**', '**.md', 'tools/status/**']   # tools/status: the page „Werkstatt live“, not part of the app
   pull_request:
     branches: [src]
   workflow_dispatch:

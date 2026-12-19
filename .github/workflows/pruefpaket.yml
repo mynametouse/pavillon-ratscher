@@ -13,7 +13,7 @@ name: Prüfpaket
 on:
   push:
     branches: [src, 'kern/**']
-    paths-ignore: ['docs/**', '**.md']
+    paths-ignore: ['docs/**', '**.md', 'tools/status/**']   # tools/status: the page „Werkstatt live“, not part of the app
   workflow_dispatch:
 
 concurrency:
