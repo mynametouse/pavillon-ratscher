@@ -242,7 +242,9 @@ async function gh(path, opt = {}) {
   return r;
 }
 const ghj = async (p, o) => (await gh(p, o)).json();
-const BLOB = new Map();   // file text by blob sha: a file is only read again when it changed
+const BLOB = new Map();   // file text by blob sha: a file is only read again when it changed; kept in this browser between visits
+try { for (const [k, v] of JSON.parse(localStorage.getItem('pav-status-blobs') || '[]')) BLOB.set(k, v); } catch (e) {}
+function blobsMerken(shas) { try { const a = [...shas].filter(k => BLOB.has(k)).map(k => [k, BLOB.get(k)]), t = JSON.stringify(a); if (t.length < 2e6) localStorage.setItem('pav-status-blobs', t); } catch (e) {} }
 async function blobText(repo, sha) {
   if (BLOB.has(sha)) return BLOB.get(sha);
   const t = await (await gh(`/repos/${OWNER}/${repo}/git/blobs/${sha}`, { headers: { Accept: 'application/vnd.github.raw' } })).text();
@@ -404,8 +406,10 @@ async function refresh() {
     const by = p => tree.find(e => e.path === p);
     const txt = async p => { const e = by(p); return e ? blobText(PRIV, e.sha) : ''; };
     const auf = tree.filter(e => e.type === 'blob' && /^auftraege\/A-.*\.ya?ml$/.test(e.path));
-    const ber = tree.filter(e => e.type === 'blob' && /^berichte\/A-.*\.json$/.test(e.path)).slice(-50);
-    await pool([...auf, ...ber].filter(e => !BLOB.has(e.sha)), 6, e => blobText(PRIV, e.sha));
+    const ber = tree.filter(e => e.type === 'blob' && /^berichte\/A-.*\.json$/.test(e.path)).slice(-16);
+    const fehlen = [...auf, ...ber].filter(e => !BLOB.has(e.sha));
+    if (!S.last && fehlen.length) { D.stand = `lese ${fehlen.length} Aufträge und Berichte …`; pills(); }
+    let n = 0; await pool(fehlen, 10, async e => { await blobText(PRIV, e.sha); if (!S.last && ++n % 10 === 0) { D.stand = `lese Aufträge und Berichte · ${n} von ${fehlen.length}`; pills(); } });
     S.orders = parseOrders(auf.map(e => ({ name: e.path.split('/').pop(), path: e.path, text: BLOB.get(e.sha) })));
     for (const e of ber) { const j = J(BLOB.get(e.sha)); if (j) D.berichte[e.path.split('/').pop().replace('.json', '')] = j; }
     S.hb = J(await txt('status/heartbeat.json'));
@@ -415,6 +419,8 @@ async function refresh() {
     S.log = parseLog(await txt('status/claude-log.md'));
     S.plan = parsePlan(await txt('fahrplan.md'));
     S.backlog = parseBacklog(await txt('backlog.md'));
+    blobsMerken(tree.filter(e => e.type === 'blob' && /^(auftraege|berichte|status)\/|^(fahrplan|backlog)\.md$/.test(e.path)).map(e => e.sha));
+    if (!S.last) { D.stand = 'lese die Tests auf GitHub …'; draw(); }
     // public repo
     const ref = async n => { try { return (await ghj(`/repos/${OWNER}/${PUB}/git/ref/heads/${n}`)).object.sha; } catch (e) { return ''; } };
     const [srcSha, liveSha] = await Promise.all([ref('src'), ref('live')]);
@@ -423,8 +429,9 @@ async function refresh() {
     if (!D.t.par || now() - D.t.par > 180000) { D.t.par = now(); S.par = parseParallel(await raw(PUB, 'docs/PARALLEL.md', 'src')); }
     const rr = await ghj(`/repos/${OWNER}/${PUB}/actions/runs?per_page=30`);
     S.runs = (rr.workflow_runs || []).filter(r => !/pages build/i.test(r.name));
-    for (const r of S.runs.filter(r => r.status !== 'completed').slice(0, 4)) S.jobs[r.id] = await jobsOf(r.id);
-    for (const r of S.runs.slice(0, 4)) if (r.status === 'completed' && !(S.jobs[r.id] && S.jobs[r.id].fertig)) { S.jobs[r.id] = await jobsOf(r.id); S.jobs[r.id].fertig = true; }
+    await Promise.all(S.runs.filter(r => r.status !== 'completed').slice(0, 4).map(async r => { S.jobs[r.id] = await jobsOf(r.id); }));
+    if (!S.last) { D.stand = 'prüfe, ob ein neuer Stand live gehen kann …'; draw(); }
+    await Promise.all(S.runs.slice(0, 4).filter(r => r.status === 'completed' && !(S.jobs[r.id] && S.jobs[r.id].fertig)).map(async r => { S.jobs[r.id] = await jobsOf(r.id); S.jobs[r.id].fertig = true; }));
     try { const c = S.liveSha && S.srcSha && S.liveSha !== S.srcSha ? await compare(S.liveSha, S.srcSha) : null; S.srcNeu = c ? (c.commits || []).map(x => ({ m: x.commit.message.split('\n')[0], t: Date.parse(x.commit.committer.date) })).filter(x => !/^Merge /.test(x.m)).reverse() : []; } catch (e) { S.srcNeu = []; }
     try { S.live = await liveStand(); } catch (e) { console.warn(e); S.live = { st: 'nichts', text: 'Prüfstand gerade nicht lesbar: ' + (e.message || e), checks: [] }; }
     if (!D.t.cl || now() - D.t.cl > 600000) {
@@ -448,7 +455,7 @@ async function refresh() {
     S.err = e.message || String(e);
     if (e.auth) { TOKEN = ''; store.set(''); }
   }
-  D.laedt = false;
+  D.laedt = false; D.stand = '';
   S.last = now();
   draw();
 }
@@ -519,7 +526,7 @@ function pills() {
     S.liveSha ? `<a class="pill" href="../" target="_blank" rel="noopener" title="Das Modell, wie es gerade live ist"><span class="dot ok"></span>Live <b>${esc(S.versionLive || '')}</b> <span class="mono mute">${esc(S.liveSha.slice(0, 7))}</span></a>` : '',
     S.srcSha && S.liveSha && S.srcSha !== S.liveSha ? `<span class="pill" title="Neueste Arbeit, noch nicht live"><span class="dot run"></span>src weiter · <b>${ago(Date.parse(D.srcDate))}</b></span>` : '',
     `<a class="pill" href="../vorschau/" target="_blank" rel="noopener" title="Der zuletzt geprüfte Stand zum Ausprobieren">Vorschau ↗</a>`,
-    `<button class="pill" data-act="neu" title="Jetzt neu laden">↻ ${D.laedt ? 'lädt …' : S.last ? hhmm(S.last) : '–'}</button>`,
+    D.stand ? `<span class="pill"><span class="dot run"></span>${esc(D.stand)}</span>` : `<button class="pill" data-act="neu" title="Jetzt neu laden">↻ ${D.laedt ? 'lädt …' : S.last ? hhmm(S.last) : '–'}</button>`,
   ].join('');
 }
 function ring(pct, wip, label) {
@@ -592,6 +599,7 @@ function cardRuns() {
       <div class="bar"><i class="${r.status !== 'completed' ? 'run' : st === 'bad' ? 'bad' : ''}" style="width:${Math.max(4, pct).toFixed(0)}%"></i></div>
       <div class="row"><span>${tot ? `${done} von ${tot} Jobs fertig${lauf ? ` · ${lauf} laufen` : ''}${wart > 0 && r.status !== 'completed' ? ` · ${wart} warten` : ''}${bad ? ` · <b style="color:var(--rust)">${bad} rot</b>` : ''}` : ''}</span><span>${r.status !== 'completed' ? 'seit ' + dur(now() - Date.parse(r.run_started_at || r.created_at)) : ago(Date.parse(r.updated_at))} · <a href="${esc(r.html_url)}" target="_blank" rel="noopener">ansehen ↗</a></span></div></div>`;
   }).join('');
+  if (!S.last && !S.runs.length) return `<div class="card"><h3><span class="dot run"></span>Tests auf GitHub</h3><div class="skel" style="height:120px"></div></div>`;
   return `<div class="card"><h3><span class="dot ${act.length ? 'run' : 'ok'}"></span>Tests auf GitHub<span class="tag ${act.length ? 'run' : ''}">${act.length ? act.length + ' laufen' : 'ruhig'}</span></h3><div class="runs">${items || '<div class="leer">Keine Läufe.</div>'}</div></div>`;
 }
 const whoClass = w => /qwen/i.test(w) ? 'qwen' : /straßen/i.test(w) ? 'strasse' : /kern/i.test(w) ? 'kern' : '';
@@ -611,7 +619,7 @@ function drawPult() {
     <div class="switch"><button class="${an ? '' : 'aus'}" data-act="${an ? 'pause' : 'weiter'}" ${b ? 'disabled' : ''} role="switch" aria-checked="${an}" aria-label="Qwen arbeitet"></button>
     <div><div class="st">${b ? 'speichere …' : an ? 'Qwen arbeitet' : 'Qwen ist angehalten'}</div><div class="mute" style="font-size:12.5px">${an ? 'nimmt alle 10 Minuten den nächsten Auftrag' : 'seit ' + (pz.zeit ? tagk(Date.parse(pz.zeit)) + ' ' + hhmm(Date.parse(pz.zeit)) : '–')}</div></div></div>
     <div class="mute" style="font-size:12.5px">${an ? 'Ein Klick hält ihn an: Der laufende Auftrag wird noch fertig, danach beginnt Qwen nichts Neues. Die Tests auf GitHub laufen weiter.' : 'Ein Klick lässt ihn weiterarbeiten – er beginnt in spätestens 10 Minuten.'}</div>`;
-  const L = S.live || { st: 'nichts', checks: [] }, v = (S.plan && S.plan.versions.find(x => !x.live)) || null, vn = v ? v.v : 'Neuen Stand';
+  const L = S.live || { st: S.last ? 'nichts' : 'laedt', text: S.last ? '' : 'Prüfe den Stand …', checks: [] }, v = (S.plan && S.plan.versions.find(x => !x.live)) || null, vn = v ? v.v : 'Neuen Stand';
   const lb = D.busy.has('live'), conf = D.confirm.live && L.st === 'bereit';
   const col = { bereit: 'ok', warten: 'run', rot: 'bad', nichts: '' }[L.st] || '';
   const commits = (L.commits || []).map(c => c.commit.message.split('\n')[0]).filter(m => !/^Merge /.test(m)).reverse();
