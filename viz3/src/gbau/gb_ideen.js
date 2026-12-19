@@ -1651,7 +1651,12 @@ export const GBIDEEN = (() => {
     const L = W.L,
       xs = polys.flat().map(p => p[0]),
       ys = polys.flat().map(p => p[1]),
-      box = [Math.min(...xs) - abst - 4, Math.max(...xs) + abst + 4, Math.min(...ys) - abst - 4, Math.max(...ys) + abst + 4],
+      box = [
+        Math.min(...xs) - abst - 4,
+        Math.max(...xs) + abst + 4,
+        Math.min(...ys) - abst - 4,
+        Math.max(...ys) + abst + 4,
+      ],
       out = [];
     for (let i = 0; i < ids.length * 3 && out.length < n; i++) {
       const id = ids[i % ids.length];
@@ -1723,7 +1728,12 @@ export const GBIDEEN = (() => {
           }
         return T;
       };
-    const groessen = (W.dichte > 0.6 ? [4.5, 4, 3.5, 3] : [4, 3.5, 3]).map(b => [b, true]).concat([[3.5, false], [3, false]]);
+    const groessen = (W.dichte > 0.6 ? [4.5, 4, 3.5, 3] : [4, 3.5, 3])
+      .map(b => [b, true])
+      .concat([
+        [3.5, false],
+        [3, false],
+      ]);
     for (const [b, hecke] of groessen)
       for (const r of raumFuer(W, 'wegekreuz', { sonne: 2, haus: 0.6, platz: (2 * b + 2) ** 2 * 0.8 })) {
         const E = b + 0.95,
@@ -1781,7 +1791,17 @@ export const GBIDEEN = (() => {
       ref = teich
         ? { x: teich.cx, y: teich.cy }
         : W.plaetze.sitzplatz || (L.haus ? { x: L.haus.ax, y: L.haus.ay } : null),
-      groessen = W.dichte > 0.55 ? [[5, 3.8], [4.5, 3.5], [4, 3]] : [[4.5, 3.6], [4, 3]],
+      groessen =
+        W.dichte > 0.55
+          ? [
+              [5, 3.8],
+              [4.5, 3.5],
+              [4, 3],
+            ]
+          : [
+              [4.5, 3.6],
+              [4, 3],
+            ],
       fl = [];
     for (const [w, d] of groessen) {
       const nah = fl[0] || null,
@@ -1856,7 +1876,11 @@ export const GBIDEEN = (() => {
     const L = W.L,
       typ = W.fuell || 'wiese',
       ok = k =>
-        !!L.inn[k] && !W.bel[k] && !(L.blk[k] & (FREI0 | WEG)) && L.dB[k] >= (typ === 'rasen' ? 10.3 : 0) && L.dG[k] >= 1;
+        !!L.inn[k] &&
+        !W.bel[k] &&
+        !(L.blk[k] & (FREI0 | WEG)) &&
+        L.dB[k] >= (typ === 'rasen' ? 10.3 : 0) &&
+        L.dG[k] >= 1;
     let n = 0,
       m2 = 0;
     for (let i = 0; i < 10; i++) {
@@ -2118,7 +2142,8 @@ export const GBIDEEN = (() => {
           az: [0, 90, 180, 270],
           schritt: 0.5,
           nimm: 2,
-          wert: (x, y) => (inP([x, y], lw.poly) ? -Infinity : -Math.abs(edgeDist(x, y, lw.poly) - 2) + 0.2 * feld(W, 'ab', x, y)),
+          wert: (x, y) =>
+            inP([x, y], lw.poly) ? -Infinity : -Math.abs(edgeDist(x, y, lw.poly) - 2) + 0.2 * feld(W, 'ab', x, y),
         },
         'lichtung'
       );
@@ -2217,9 +2242,9 @@ export const GBIDEEN = (() => {
   const zuerst = (W, typen) => {
     let L2 = typen.filter(t => !W.ohne.has(t));
     // feat/garten-gestalt: the house types of the style first
-    if (W.pal && W.pal.haus) L2 = [...L2.filter(t => W.pal.haus.includes(t)), ...L2.filter(t => !W.pal.haus.includes(t))];
-    const
-      m = L2.filter(t => W.muss.has(t));
+    if (W.pal && W.pal.haus)
+      L2 = [...L2.filter(t => W.pal.haus.includes(t)), ...L2.filter(t => !W.pal.haus.includes(t))];
+    const m = L2.filter(t => W.muss.has(t));
     return [...m, ...L2.filter(t => !m.includes(t))];
   };
   // ---- the forest garden: a fruit tree with its guild (gartenplaner/gilden.json) – herbs at the trunk, comfrey at the crown's edge
@@ -3455,7 +3480,11 @@ export const GBIDEEN = (() => {
     if (!n) return false;
     W.stuecke.push('wiesen');
     if (typ === 'rasen') {
-      satz(W, 4, `${n === 1 ? 'Eine Rasenfläche ruht' : n + ' Rasenflächen ruhen'} zwischen den Plätzen – kurz gehalten, ein ruhiger Grund für den Stil.`);
+      satz(
+        W,
+        4,
+        `${n === 1 ? 'Eine Rasenfläche ruht' : n + ' Rasenflächen ruhen'} zwischen den Plätzen – kurz gehalten, ein ruhiger Grund für den Stil.`
+      );
       return true;
     }
     satz(
@@ -3786,7 +3815,17 @@ export const GBIDEEN = (() => {
   const NACHHER = ['raumteiler', 'sichthecke', 'wildhecke', 'bachwiese', 'wiesen', 'bienen'];
   // pieces that take their place before the spine (a theme's first): what has the strictest rules (a stove, glass) or what the spine
   // ends at (the yard), or the pond of a nature garden. A lawn or a terrace come after it and lie beside the path.
-  const HAUPT = ['saunaplatz', 'kuechengarten', 'werkhof', 'teichplatz', 'wegekreuz', 'achse', 'rabatten', 'lichtung', 'kiesgarten'];
+  const HAUPT = [
+    'saunaplatz',
+    'kuechengarten',
+    'werkhof',
+    'teichplatz',
+    'wegekreuz',
+    'achse',
+    'rabatten',
+    'lichtung',
+    'kiesgarten',
+  ];
   // feat/garten-gestalt: the pieces of a design style, by its density (as the main theme of a mixture)
   function stueckListeG(G, dichte, muss, ohne, R, extra = []) {
     const set = new Set();
@@ -3828,7 +3867,8 @@ export const GBIDEEN = (() => {
   function nameVon(W, thema) {
     const L = (D.NAMEN[thema] || []).filter(([, braucht]) => braucht.every(s => W.stuecke.includes(s)));
     if (!L.length)
-      return (D.THEMEN.find(t => t.id === thema) || (D.GESTALT || []).find(g => g.id === thema) || { name: 'Garten' }).name;
+      return (D.THEMEN.find(t => t.id === thema) || (D.GESTALT || []).find(g => g.id === thema) || { name: 'Garten' })
+        .name;
     return W.R.pick(L)[0].replace(/\{wo:(\w+)\}/g, (_, s) => (W.plaetze[s] && W.plaetze[s].name) || 'im Garten');
   }
   const WEGNAME = { mulchweg: 'Ein Mulchweg mit Trittplatten', kies: 'Ein Kiesweg', platten: 'Ein Plattenweg' };

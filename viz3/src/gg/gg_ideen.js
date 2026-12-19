@@ -488,6 +488,12 @@ export const GGIDEEN = (() => {
     R.spaeter = false;
     GG.neu();
   };
+  // feat/garten-gestalt: a style's garden is shown grown (the planner's age switch: plants at ten years; „heute“ turns it back)
+  const gewachsen = () => {
+    try {
+      if (GPLAN.setAge) GPLAN.setAge(10);
+    } catch (e) {}
+  };
   // feat/garten-gestalt: the next garden in the style of the last one
   async function stilNoch() {
     const G = D.GESTALT.find(g => g.id === R.letzte.gestalt),
@@ -502,9 +508,13 @@ export const GGIDEEN = (() => {
         return;
       }
       R.letzte = { gestalt: R.letzte.gestalt, seed: idee.seed };
-      R.karten = [{ idee, svg: GBIDEEN.skizze(idee, idee.site0 || null, { b: 300, quer: true }) }, ...R.karten].slice(0, 6);
-      R.status = `${nm}: „${idee.name}“ – „Noch eine“ zeichnet den nächsten Vorschlag in diesem Stil.`;
+      R.karten = [{ idee, svg: GBIDEEN.skizze(idee, idee.site0 || null, { b: 300, quer: true }) }, ...R.karten].slice(
+        0,
+        6
+      );
+      R.status = `${nm}: „${idee.name}“ (Pflanzen nach 10 Jahren) – „Noch eine“ zeichnet den nächsten Vorschlag in diesem Stil.`;
       zeigeImRahmen(idee);
+      gewachsen();
     } catch (e) {
       console.error('GGIDEEN', e);
       R.status = 'Der Vorschlag ist nicht gelungen – noch einmal versuchen.';
@@ -612,8 +622,9 @@ export const GGIDEEN = (() => {
     an: () => R.gezeigt === c.idee,
     klick: () => {
       zeigeImRahmen(c.idee);
+      gewachsen();
       R.letzte = { gestalt: c.G.id, seed: c.idee.seed };
-      R.status = `${c.G.name}: „${c.idee.name}“ – „Noch eine“ zeichnet den nächsten Vorschlag in diesem Stil.`;
+      R.status = `${c.G.name}: „${c.idee.name}“ (Pflanzen nach 10 Jahren) – „Noch eine“ zeichnet den nächsten Vorschlag in diesem Stil.`;
       neuZeichnen();
     },
   });
