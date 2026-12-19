@@ -151,6 +151,7 @@ Agenten und spätere Chats nicht in die Quere kommen. Alte Belegungen und Nachri
 
 ## Nachrichten (neueste oben)
 
+- 19.12. 01:26 **Qwen-Steuerung** – nach `src` übernommen: unit-tiere (A-2026-12-18-008).
 - 19.12. 00:50 **Qwen-Steuerung** session_01L6YrpcQzUVzrHpwnWXYZ5P – „Garten gestalten“ wird jetzt langfristig von Qwen weiterentwickelt (Zeile oben in
   „Belegung“). Grüne Zweige `feat/qwen-*` kommen bis zu dreimal täglich gesammelt nach `src` und in die Vorschau. Geprüfte Stände stellt die Aufgabe selbst live, höchstens
   eine Version am Tag (Falko, 19.12.: „live sollst du es nehmen“). Wer selbst live stellt, nimmt die nächste freie Nummer aus `docs/CHANGELOG.md`.
