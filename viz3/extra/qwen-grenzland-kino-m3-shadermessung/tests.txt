@@ -1,0 +1,2 @@
+# CI of the branch feat/qwen-grenzland-kino-m3-shadermessung (order A-2026-12-20-012): quick checks, smoke and these; removed again when it is merged
+grenzland_kino:m3
