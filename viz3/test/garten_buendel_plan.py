@@ -337,6 +337,7 @@ with lib.browser() as b:
         ck(f'repainted ({alt} → {neu}): new materials ({len(neue)}), every material of it drawn by a batch, nothing of it on its own',
            rp['farbe'] == neu and len(neue) > 0 and rp['imEimer'] == len(mats1) and rp['eigen']['n'] == 0, json.dumps([rp, len(mats0), len(mats1), len(neue)]))
         # delete it: its share of the batches gone; „Rückgängig“ brings it back
+        ruhig(1.8)   # (garten-gestalt3: counted once the batches rest – a late part of the repaint was counted after „Rückgängig“ only)
         v0, anteil = E("BP.vert()"), E(f"BP.anteil({A})")
         E(f"GBAU.remove({A})")
         steps(4)
@@ -347,7 +348,7 @@ with lib.browser() as b:
         weg = aus1
         E("GBAU.undo()")
         steps(4)
-        ruhig()
+        ruhig(1.8)
         v2 = E("BP.vert()")
         e3 = J(f"BP.eigen({A})")
         ck(f'deleted: its {anteil} vertices left the batches ({v0} → {v1}); „Rückgängig“: back in them ({v2}), drawn by the batches',

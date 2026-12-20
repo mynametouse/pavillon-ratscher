@@ -461,6 +461,7 @@ export const GBIDAT = (() => {
   const GESTALT = [
     {
       id: 'bauerngarten',
+      beste: [2, 10, 8], // (garten-gestalt3, 20.12.) the curated gardens of this style: the best of seeds 1–12, shown first
       name: 'Bauerngarten',
       kurz: 'Wegekreuz, Kräuter, Blumen, Obst',
       text: 'Ein Bauerngarten: ein Wegekreuz mit vier Beeten für Gemüse und Blumen, eingefasst von niedrigen Hecken, Kräuter und Blumen ringsum, Obstbäume und Beeren.',
@@ -506,6 +507,7 @@ export const GBIDAT = (() => {
     },
     {
       id: 'naturgarten',
+      beste: [9, 7, 11], // (garten-gestalt3, 20.12.) the curated gardens of this style: the best of seeds 1–12, shown first
       name: 'Naturgarten',
       kurz: 'Teich, Wiese, Wildhecke',
       text: 'Ein Naturgarten: Blumenwiesen statt Rasen, ein Teich, heimische Bäume und Sträucher, eine Wildobst-Hecke und ein Platz für Insekten – wenig Arbeit, viel Leben.',
@@ -543,6 +545,7 @@ export const GBIDAT = (() => {
     },
     {
       id: 'japanisch',
+      beste: [3, 7, 12], // (garten-gestalt3, 20.12.) the curated gardens of this style: the best of seeds 1–12, shown first
       name: 'Japanisch inspiriert',
       kurz: 'Kies, Wasser, Kiefern',
       text: 'Nach japanischem Vorbild mit Pflanzen, die hier wachsen: Kiesflächen mit Trittsteinen am Teich, Kiefer, Eibe und Kirschblüte, ein Holzdeck zum Schauen, dunkles Holz, viel Ruhe.',
@@ -570,6 +573,7 @@ export const GBIDAT = (() => {
     },
     {
       id: 'modern',
+      beste: [5, 8, 3], // (garten-gestalt3, 20.12.) the curated gardens of this style: the best of seeds 1–12, shown first
       name: 'Modern und klar',
       kurz: 'Achse, Rasen, Wasserbecken',
       text: 'Modern und klar: eine Achse aus Terrasse, Rasen und langem Wasserbecken zwischen geschnittenen Hecken, ein Holzdeck, wenige ausgesuchte Gehölze, graue Bauten.',
@@ -594,6 +598,7 @@ export const GBIDAT = (() => {
     },
     {
       id: 'landhaus',
+      beste: [6, 9, 1], // (garten-gestalt3, 20.12.) the curated gardens of this style: the best of seeds 1–12, shown first
       name: 'Englischer Landhausgarten',
       kurz: 'Rasen, Staudenbeete, Rosenbögen',
       text: 'Ein englischer Landhausgarten: ein großer Rasen mit Staudenbeeten zu beiden Seiten, Rosenbögen zwischen den Gartenräumen, Hecken, eine weiße Laube und eine Pergola mit Wein.',
@@ -626,6 +631,7 @@ export const GBIDAT = (() => {
     },
     {
       id: 'selbstversorger',
+      beste: [10, 1, 9], // (garten-gestalt3, 20.12.) the curated gardens of this style: the best of seeds 1–12, shown first
       name: 'Selbstversorger',
       kurz: 'Gemüse, Obst, Vorrat',
       text: 'Ein Garten zum Ernten: Gewächshaus und Hochbeete in der Sonne, Gemüsebeete, Obstbäume mit ihren Befruchtern, Beeren, Kompost und Regenwasser.',
@@ -650,6 +656,7 @@ export const GBIDAT = (() => {
     },
     {
       id: 'mediterran',
+      beste: [6, 2, 9], // (garten-gestalt3, 20.12.) the curated gardens of this style: the best of seeds 1–12, shown first
       name: 'Mediterran, winterhart',
       kurz: 'Kies, Lavendel, Pergola mit Wein',
       text: 'Mediterran mit winterharten Pflanzen: Kiesflächen mit Lavendel, Thymian und Salbei, eine Pergola mit Wein über dem Sitzplatz, Quitte und Mispel, warme Ockertöne.',
@@ -681,6 +688,7 @@ export const GBIDAT = (() => {
     },
     {
       id: 'wald',
+      beste: [8, 12, 1], // (garten-gestalt3, 20.12.) the curated gardens of this style: the best of seeds 1–12, shown first
       name: 'Skandinavisch, Wald',
       kurz: 'Lichtung, Holzdeck, Sauna',
       text: 'Skandinavisch: eine Lichtung zwischen Kiefern, Lärchen und Ebereschen, Walderdbeeren und Bärlauch im Schatten, ein Holzdeck am Rand, Feuerstelle und Sauna in Schwedenrot.',
@@ -732,6 +740,9 @@ export const GBIDAT = (() => {
       ['Englischer Landhausgarten', ['rabatten']],
       ['Rasen und Rabatten', ['rabatten']],
       ['Rosenbogen und Staudenbeet', ['rabatten', 'raumteiler']],
+      ['Cottage-Garten mit Laube', ['rabatten', 'laube']],
+      ['Staudenbeete am Teich', ['rabatten', 'teichplatz']],
+      ['Rasen, Rosen und Obst', ['rabatten', 'obstwiese']],
     ],
     mediterran: [
       ['Lavendel, Kies und Pergola', ['kiesgarten', 'sitzplatz']],
@@ -742,6 +753,9 @@ export const GBIDAT = (() => {
       ['Lichtung im Wald', ['lichtung']],
       ['Schwedenrot am Waldrand', ['lichtung']],
       ['Feuer, Deck und Kiefern', ['lichtung', 'feuerplatz']],
+      ['Gästehaus am Waldrand', ['lichtung', 'gaestehaus']],
+      ['Waldgarten mit Lichtung', ['lichtung', 'gehoelz']],
+      ['Stiller Platz unter Bäumen', ['lichtung']],
     ],
   });
   return {

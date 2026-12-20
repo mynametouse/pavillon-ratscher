@@ -76,7 +76,7 @@ with lib.browser() as b:
         steps(6)
         raf(2)
         nach = J("GGIDEEN.regal.letzte")
-        ck('„Noch eine“ draws the next garden in the same style', dt is not None and nach and nach['gestalt'] == vorher['gestalt'] and nach['seed'] == vorher['seed'] + 1,
+        ck('„Noch eine“ draws the next garden in the same style (the curated ones first)', dt is not None and nach and nach['gestalt'] == vorher['gestalt'] and nach['seed'] != vorher['seed'],
            json.dumps({'vorher': vorher, 'nach': nach}))
         lib.shot(pg, OUT, '9_noch_eine', 0.9)
     except Exception as e:

@@ -222,9 +222,11 @@ export const GGIDEEN = (() => {
   // ---------------- garten-bestand (V20s): ideas that may take buildings of today away ----------------
   // Falko, 9.12.2026: „… wenn wirklich komplett anders aussehen können. Wenn man neue Gartenideen generiert.“ With the switch „Bestand
   // darf weichen“ an idea starts from the garden of today without one or two of its smaller buildings (seeded – the same seed, the same
-  // ones): the carport with the caravan, the wash house, the greenhouse, the wooden house. The generator plans on the free ground; the
-  // draft the idea goes into has them taken away (GBAU.state.best), so the idea looks as it was drawn.
-  const WEICHT = ['carport', 'washhouse', 'greenhouse', 'holzhaus'];
+  // ones). The generator plans on the free ground; the draft the idea goes into has them taken away (GBAU.state.best), so the idea looks
+  // as it was drawn. Falko, 20.12.2026: „das Holzhaus nicht, die Garage schon grundsätzlich, das Betonfundament der Garage aber nicht,
+  // der Bungalow nicht und auch nicht der Wohnwagen bzw. Carport.“ – so: the tin garage (its slab stays, pavilion/house_common.js, and is
+  // kept free as the pavilion's place), the wash house, the greenhouse; never the wooden house, the bungalow, the carport with the caravan.
+  const WEICHT = ['garage', 'washhouse', 'greenhouse'];
   function wasWeicht(seed, s) {
     let a = (Math.imul(seed | 0, 2654435761) ^ 0x9e3779b9) >>> 0;
     const R = () => (a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -505,6 +507,16 @@ export const GGIDEEN = (() => {
     } catch (e) {}
   };
   // feat/garten-gestalt: the next garden in the style of the last one
+  // (garten-gestalt3) „Noch eine“ in a style: its curated gardens first (D.GESTALT[].beste, the best of the first twelve seeds, in order),
+  // then the other seeds from 1 upwards
+  function naechsterSeed(G, s) {
+    const B = (G && G.beste) || [],
+      i = B.indexOf(s);
+    if (i >= 0 && i + 1 < B.length) return B[i + 1];
+    let n = i >= 0 ? 1 : s + 1;
+    while (B.includes(n)) n++;
+    return n;
+  }
   async function stilNoch() {
     const G = D.GESTALT.find(g => g.id === R.letzte.gestalt),
       nm = G ? G.name : 'Stil';
@@ -512,7 +524,7 @@ export const GGIDEEN = (() => {
     R.zeichnet = true;
     neuZeichnen();
     try {
-      const idee = await neu({ gestalt: R.letzte.gestalt, seed: R.letzte.seed + 1, bestand: R.bestand });
+      const idee = await neu({ gestalt: R.letzte.gestalt, seed: naechsterSeed(G, R.letzte.seed), bestand: R.bestand });
       if (!idee) {
         R.status = 'Es ist gerade schon eine Idee in Arbeit.';
         return;
@@ -610,7 +622,8 @@ export const GGIDEEN = (() => {
       } catch (e) {}
       const L = [];
       for (const G of D.GESTALT || []) {
-        const idee = await GBIDEEN.erzeugeLangsam({ gestalt: G.id, seed: 1 }, pause);
+        // (garten-gestalt3) the style's best garden first – its curated seeds (D.GESTALT[].beste)
+        const idee = await GBIDEEN.erzeugeLangsam({ gestalt: G.id, seed: (G.beste && G.beste[0]) || 1 }, pause);
         if (idee) L.push({ G, idee, svg: GBIDEEN.skizze(idee, null, { b: 300, quer: true }) });
         R.stile = L.slice();
         neuZeichnen();
@@ -667,7 +680,7 @@ export const GGIDEEN = (() => {
       `<p class="gg-fein gg-ideen-privat">${ki ? 'Mit deinem KI-Schlüssel – nur der Wunsch und die Namen aus dem Katalog verlassen den Browser.' : 'Stichwörter genügen (Sauna, Gemüse, Kinder, wenig Arbeit …) – mit KI-Schlüssel gehen nur der Wunsch und die Namen aus dem Katalog hinaus.'}</p>` +
       `<div class="gg-row gg-ideen-themen" role="group" aria-label="Themen">${D.THEMEN.map(t => `<button type="button" class="gg-chip sm${R.themen.has(t.id) ? ' on' : ''}" data-thema="${t.id}" aria-pressed="${R.themen.has(t.id)}" title="${esc(t.kurz)}">${esc(t.name)}</button>`).join('')}</div>` +
       `<label class="gg-ideen-dichte"><span>wenig</span><input type="range" min="0" max="100" step="5" value="${R.dichte}" aria-label="Wie viel in den Garten kommt"><span>viel</span></label>` +
-      `<div class="gg-row gg-ideen-bestand" role="group" aria-label="Bestand"><button type="button" class="gg-chip sm${R.bestand ? '' : ' on'}" data-ideen-bestand="0" aria-pressed="${!R.bestand}" title="Alles von heute bleibt, wo es ist">Bestand bleibt</button><button type="button" class="gg-chip sm${R.bestand ? ' on' : ''}" data-ideen-bestand="1" aria-pressed="${R.bestand}" title="Carport, Waschhaus, Gewächshaus oder Holzhaus dürfen für die Idee weichen, Tisch, Bänke, Tank und junge Bäume werden weggeräumt, wo Neues hinkommt – nur im Entwurf der Idee">Bestand darf weichen</button></div>` +
+      `<div class="gg-row gg-ideen-bestand" role="group" aria-label="Bestand"><button type="button" class="gg-chip sm${R.bestand ? '' : ' on'}" data-ideen-bestand="0" aria-pressed="${!R.bestand}" title="Alles von heute bleibt, wo es ist">Bestand bleibt</button><button type="button" class="gg-chip sm${R.bestand ? ' on' : ''}" data-ideen-bestand="1" aria-pressed="${R.bestand}" title="Garage (ihr Fundament bleibt), Waschhaus oder Gewächshaus dürfen für die Idee weichen – Holzhaus, Bungalow und Carport bleiben; Tisch, Bänke, Tank und junge Bäume werden weggeräumt, wo Neues hinkommt – nur im Entwurf der Idee">Bestand darf weichen</button></div>` +
       `<div class="gg-row gg-ideen-knoepfe"><button type="button" class="gg-btn pri gg-ideen-neu"${lauf ? ' disabled' : ''}>Neue Idee</button>` +
       (R.letzte
         ? `<button type="button" class="gg-btn sm gg-ideen-noch"${lauf ? ' disabled' : ''}>Noch eine</button>`
