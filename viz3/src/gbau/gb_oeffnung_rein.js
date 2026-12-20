@@ -182,6 +182,47 @@ export const GBOEFFREIN = (() => {
       };
     });
   }
+  // the openings as lines on the outer wall, for the plan and the measure plan (Hauskoordinaten: x right, y front, the middle 0)
+  //   { art, p: [x, y], q: [x, y], n: [nx, ny] } - p and q on the outer wall, n pointing out. The house's door first, as in the list.
+  //   null: the type keeps its house's door as it always did (kann(T) is false, e.g. a sauna)
+  function striche(o, T) {
+    const L = liste(o, T);
+    if (!L) return null;
+    const hw = o.w / 2,
+      hd = o.d / 2,
+      out = [];
+    for (const e of L) {
+      let p, q, n;
+      if (e.w === 'v')
+        [p, q, n] = [
+          [e.a - e.b / 2, hd],
+          [e.a + e.b / 2, hd],
+          [0, 1],
+        ];
+      else if (e.w === 'h')
+        [p, q, n] = [
+          [e.a - e.b / 2, -hd],
+          [e.a + e.b / 2, -hd],
+          [0, -1],
+        ];
+      else if (e.w === 'r')
+        [p, q, n] = [
+          [hw, e.a - e.b / 2],
+          [hw, e.a + e.b / 2],
+          [1, 0],
+        ];
+      else
+        [p, q, n] = [
+          [-hw, e.a - e.b / 2],
+          [-hw, e.a + e.b / 2],
+          [-1, 0],
+        ];
+      out.push({ art: e.art, p, q, n });
+    }
+    return out;
+  }
+  // the swing of a further door bows out of the house: which sweep flag (0 or 1) puts the arc's centre on its hinge (p)
+  const bogen = e => (e.n[0] * (e.q[1] - e.p[1]) - e.n[1] * (e.q[0] - e.p[0]) < 0 ? 1 : 0);
   // ---- changes, each a new list or null when it cannot be (i counts in the list as liste() gives it; 0 is the house's door) ----
   // one more opening on wall w, as near to a as it fits
   function dazu(list, o, T, art, w, a, b) {
@@ -301,6 +342,8 @@ export const GBOEFFREIN = (() => {
     norm,
     liste,
     masse,
+    striche,
+    bogen,
     dazu,
     schiebe,
     aendere,
