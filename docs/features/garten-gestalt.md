@@ -36,6 +36,7 @@ nichts, wovor die Berater warnen; Wege als Netz vom Tor; derselbe Seed derselbe 
 ## Testen
 
 - (20.12., garten-gestalt2: Qwens Sehtest A-2026-12-20-001 – mediterran und modern am schwächsten) Mediterran füllt den freien Boden mit Kies in Stücken unter 20 m² und Kräutern dazwischen; Modern ohne Feuer und Gästehaus, mit Gehölzen; Wald mit mehr Bäumen; die Alte Feuerstelle bleibt frei (Berater „heute-klein“); der Vogelblick geht für einen Stil-Garten näher heran (46 m, Mitte des Gelegten).
+- (20.12., garten-gestalt3, Falko: „wirklich tolle Beispiele … vorgefertigte Gartenideen“; Holzhaus, Bungalow und Carport bleiben, die Garage darf weg, ihr Fundament bleibt) Jeder Stil hat drei ausgesuchte Gärten (`beste` in `D.GESTALT`, die besten der Seeds 1–12, angesehen): die Karte zeigt den ersten, „Noch eine“ erst die anderen beiden, dann die übrigen. „Bestand darf weichen“ nimmt nur noch Garage, Waschhaus oder Gewächshaus weg.
 - `node --test viz3/test/unit/garten_gestalt.test.mjs` (in `tools/check.sh`): acht Stile × 4 Seeds – das Hauptstück steht (3 von 4),
   keine Warnung der Berater, Bauten in den Farben des Stils; gleicher Seed gleicher Garten. `GESTALT_ZEIG=1` druckt je Garten eine Zeile.
 - `garten_gestalt` (Browser, `?modus=garten&gg=1`): acht Karten, jeder Klick ein ganzer Garten im Entwurf, Vogelblick, Berater ruhig,

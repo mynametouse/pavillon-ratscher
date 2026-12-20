@@ -27,7 +27,17 @@ const HAUPT = {
   mediterran: 'kiesgarten',
   wald: 'lichtung',
 };
-const HAEUSER = new Set(['laube', 'laube-veranda', 'pulthaus', 'kubus', 'blockhaus', 'schuppen', 'sauna', 'sauna-veranda', 'pergola']);
+const HAEUSER = new Set([
+  'laube',
+  'laube-veranda',
+  'pulthaus',
+  'kubus',
+  'blockhaus',
+  'schuppen',
+  'sauna',
+  'sauna-veranda',
+  'pergola',
+]);
 
 test('eight design styles, each a whole garden in its own look', () => {
   assert.equal(G.D.GESTALT.length, 8);
@@ -46,7 +56,8 @@ test('eight design styles, each a whole garden in its own look', () => {
       const warn = reste.filter(m => m.lvl === 'warn');
       assert.equal(warn.length, 0, `${S.id}/${seed}: ${warn.map(m => m.k + ' ' + m.text).join(' | ')}`);
       for (const it of g.items)
-        if (HAEUSER.has(it.typ) && it.o && it.o.farbe) assert.ok([farbe, 'natur', 'weiss', S.stil].includes(it.o.farbe), `${S.id}: ${it.typ} ${it.o.farbe}`);
+        if (HAEUSER.has(it.typ) && it.o && it.o.farbe)
+          assert.ok([farbe, 'natur', 'weiss', S.stil].includes(it.o.farbe), `${S.id}: ${it.typ} ${it.o.farbe}`);
       namen.add(g.name);
       if (ZEIG)
         console.log(
@@ -63,4 +74,21 @@ test('a style: same seed same garden, another seed another one', () => {
     c = G.erzeuge({ site: SITE, db: DB, gestalt: 'bauerngarten', seed: 4, zeit: 20000 });
   assert.deepEqual(a.items, b.items);
   assert.notDeepEqual(a.items, c.items);
+});
+
+// garten-gestalt3 (Falko, 20.12.2026: „Achte darauf, dass es wirklich tolle Beispiele sind, also vorgefertigte Gartenideen“): every style
+// names its curated gardens (D.GESTALT[].beste) – each with the piece that carries the style, clean, each with its own name
+test('the curated gardens of every style: the piece of the style, clean, each its own name', () => {
+  for (const S of G.D.GESTALT) {
+    assert.ok(Array.isArray(S.beste) && S.beste.length >= 2, S.id + ' names its curated gardens');
+    const namen = new Set();
+    for (const seed of S.beste) {
+      const g = G.erzeuge({ site: SITE, db: DB, gestalt: S.id, seed, zeit: 20000 });
+      assert.ok(g.stuecke.includes(HAUPT[S.id]), `${S.id}/${seed}: ${HAUPT[S.id]} in ${g.stuecke.join(' ')}`);
+      const warn = G.pruefe({ items: g.items, pflanzen: g.pflanzen }, SITE, DB, {}).filter(m => m.lvl === 'warn');
+      assert.deepEqual(warn, [], `${S.id}/${seed}`);
+      namen.add(g.name);
+    }
+    assert.equal(namen.size, S.beste.length, S.id + ': ' + [...namen].join(', '));
+  }
 });

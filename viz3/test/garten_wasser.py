@@ -88,7 +88,8 @@ with lib.browser() as b:
         time.sleep(1.0)
         E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; DN.update(true)")
         # ---- the shelf
-        pg.click('#ggbib [data-regal=flaechen]')
+        E("0")   # (garten-gestalt3) the page answers again first: on a slow runner the start held it past the click's 30 s twice
+        pg.click('#ggbib [data-regal=flaechen]', timeout=120000)
         raf()
         time.sleep(1.5)
         cards = J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, !!c.querySelector('.gg-bild img'), (c.querySelector('.gg-bild img') || {}).naturalWidth || 0])")
