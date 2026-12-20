@@ -618,7 +618,7 @@ export const GBAU = (() => {
               op = GB3D.toSite(r, e.p[0] + e.n[0] * Math.min(sw, 0.9), e.p[1] + e.n[1] * Math.min(sw, 0.9)),
               po2 = pr(op[0], op[1], 0.06),
               R2 = w2 * Math.min(1, 0.9 / sw);
-            h += `<path class="gb-oeff" data-gboff="${it.id}" d="M${pa2[0].toFixed(1)},${pa2[1].toFixed(1)} L${po2[0].toFixed(1)},${po2[1].toFixed(1)} A${R2.toFixed(1)},${R2.toFixed(1)} 0 0 1 ${pb2[0].toFixed(1)},${pb2[1].toFixed(1)}"/>`;
+            h += `<path class="gb-oeff" data-gboff="${it.id}" d="M${pa2[0].toFixed(1)},${pa2[1].toFixed(1)} L${po2[0].toFixed(1)},${po2[1].toFixed(1)} A${R2.toFixed(1)},${R2.toFixed(1)} 0 0 ${GBOEFFREIN.bogen(e)} ${pb2[0].toFixed(1)},${pb2[1].toFixed(1)}"/>`;
           } else {
             h += `<line class="gb-oeff gb-oeff-fen" data-gboff="${it.id}" x1="${pa2[0].toFixed(1)}" y1="${pa2[1].toFixed(1)}" x2="${pb2[0].toFixed(1)}" y2="${pb2[1].toFixed(1)}"/>`;
           }

@@ -221,6 +221,8 @@ export const GBOEFFREIN = (() => {
     }
     return out;
   }
+  // the swing of a further door bows out of the house: which sweep flag (0 or 1) puts the arc's centre on its hinge (p)
+  const bogen = e => (e.n[0] * (e.q[1] - e.p[1]) - e.n[1] * (e.q[0] - e.p[0]) < 0 ? 1 : 0);
   // ---- changes, each a new list or null when it cannot be (i counts in the list as liste() gives it; 0 is the house's door) ----
   // one more opening on wall w, as near to a as it fits
   function dazu(list, o, T, art, w, a, b) {
@@ -341,6 +343,7 @@ export const GBOEFFREIN = (() => {
     liste,
     masse,
     striche,
+    bogen,
     dazu,
     schiebe,
     aendere,

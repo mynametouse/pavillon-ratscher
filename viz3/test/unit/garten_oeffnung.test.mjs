@@ -349,3 +349,34 @@ test('the openings as lines on the outer wall: striche puts every end on the out
     assert.ok(auf(e.p) && auf(e.q) && e.n[0] * e.p[0] + e.n[1] * e.p[1] > 0, JSON.stringify(e));
   }
 });
+
+test('the swing of a further door bows out of the house, on every wall', () => {
+  // a further door's leaf is hinged at one end (p) and swings out of the house; the arc joining the open end and the
+  // closed end (q) is centred on the hinge. Which sweep flag (0 or 1) that is depends on the wall – the plan's picture
+  // flips the house, so a door on the back wall sweeps the other way round than one on the front wall.
+  const o = GBKAT.opts('laube', { w: 4, d: 3, fenster: 'keine' }),
+    hw = o.w / 2,
+    hd = o.d / 2,
+    h2 = 0.9 / 2;
+  const tuer = w =>
+    w === 'v'
+      ? { p: [-h2, hd], q: [h2, hd], n: [0, 1] }
+      : w === 'h'
+        ? { p: [-h2, -hd], q: [h2, -hd], n: [0, -1] }
+        : w === 'r'
+          ? { p: [hw, -h2], q: [hw, h2], n: [1, 0] }
+          : { p: [-hw, -h2], q: [-hw, h2], n: [-1, 0] };
+  // the plan's picture (the house's front up): its x runs left–right, its y front–back; on the page the front is up
+  const pic = (lx, ly) => [-lx, ly];
+  const ang = (C, P) => Math.atan2(P[1] - C[1], P[0] - C[0]);
+  for (const w of ['v', 'h', 'r', 'l']) {
+    const e = tuer(w),
+      sw = Math.hypot(e.q[0] - e.p[0], e.q[1] - e.p[1]),
+      s = Math.min(sw, 0.9),
+      C = pic(e.p[0], e.p[1]),
+      A = pic(e.p[0] + e.n[0] * s, e.p[1] + e.n[1] * s),
+      B = pic(e.q[0], e.q[1]),
+      d = (ang(C, B) - ang(C, A) + 2 * Math.PI) % (2 * Math.PI);
+    assert.equal(R.bogen(e), d < Math.PI ? 1 : 0, `wall ${w}: the swing bows out of the house, not in`);
+  }
+});
