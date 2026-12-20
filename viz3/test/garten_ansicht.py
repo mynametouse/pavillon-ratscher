@@ -138,7 +138,10 @@ with lib.browser() as b:
         steps(3)
         c_plan = J("TA.now()")
         P0 = J("TA.P()")
-        ck('the plan shows the whole garden (north at the top, straight down)', P0['mode'] == 'top' and P0['th'] > 85 and abs(c_plan['p'][0] - P0['tx']) < 1e-6 and c_plan['p'][2] > 150, json.dumps(P0))
+        ck('the plan shows the whole garden (straight down, long axis sideways)', P0['mode'] == 'top' and P0['th'] > 85 and abs(c_plan['p'][0] - P0['tx']) < 1e-6 and c_plan['p'][2] > 150, json.dumps(P0))
+        # the long garden (north-south) lies wide on the landscape screen, not tall
+        bw = J("(() => { const xs = window.SITE.garden.map(p => p[0]), ys = window.SITE.garden.map(p => p[1]); const a = TA.scr(Math.min(...xs), Math.min(...ys)), b = TA.scr(Math.max(...xs), Math.max(...ys)); return [Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])]; })()")
+        ck('the plan shows the long garden sideways (wide, not tall)', bw[0] > 1.5 * bw[1], json.dumps(bw))
         page_shot('a_plan')
         # the direct jump to the Vogelblick as the reference
         E("GGANSICHT.geh('vogel', { sofort: true, ganz: true })")
