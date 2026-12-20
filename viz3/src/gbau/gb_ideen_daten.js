@@ -446,7 +446,7 @@ export const GBIDAT = (() => {
     { thema: 'werkhof', seed: 1, dichte: 0.5 },
     { thema: 'feste', seed: 4, dichte: 0.5 },
     { thema: 'familie', seed: 9, dichte: 0.85 },
-    { themen: { wellness: 0.6, natur: 0.4 }, seed: 2, dichte: 0.6 },
+    { themen: { wellness: 0.6, natur: 0.4 }, seed: 4, dichte: 0.6 },
   ];
   // ---- feat/garten-gestalt (Falko, 19.12.2026, 23:35): „komplette Gestaltungsvorschläge … für den gesamten Garten … aus verschiedenen
   // Stilen“, „basierend auf bestehenden Gebäuden“ (the garage on its place, no pavilion). A design style is a theme of its own – stuecke as in
@@ -581,9 +581,7 @@ export const GBIDAT = (() => {
         ['achse', 1, 0],
         ['sitzplatz', 1, 0],
         ['sichthecke', 1, 0],
-        ['gehoelz', 0.8, 0.2],
-        ['gaestehaus', 0.6, 0.4],
-        ['feuerplatz', 0.6, 0.35],
+        ['gehoelz', 1, 0],
         ['bachwiese', 1, 0],
         ['wiesen', 0.9, 0.1],
       ],
@@ -657,7 +655,7 @@ export const GBIDAT = (() => {
       text: 'Mediterran mit winterharten Pflanzen: Kiesflächen mit Lavendel, Thymian und Salbei, eine Pergola mit Wein über dem Sitzplatz, Quitte und Mispel, warme Ockertöne.',
       stil: 'ocker',
       weg: 'kies',
-      fuell: 'wiese',
+      fuell: 'kies',
       dichte: 0.7,
       stuecke: [
         ['kiesgarten', 1, 0],
@@ -692,6 +690,7 @@ export const GBIDAT = (() => {
       dichte: 0.75,
       stuecke: [
         ['lichtung', 1, 0],
+        ['gehoelz', 1, 0],
         ['saunaplatz', 0.9, 0.1],
         ['feuerplatz', 0.9, 0.1],
         ['gaestehaus', 0.5, 0.5],

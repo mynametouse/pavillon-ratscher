@@ -489,9 +489,19 @@ export const GGIDEEN = (() => {
     GG.neu();
   };
   // feat/garten-gestalt: a style's garden is shown grown (the planner's age switch: plants at ten years; „heute“ turns it back)
-  const gewachsen = () => {
+  const gewachsen = idee => {
     try {
       if (GPLAN.setAge) GPLAN.setAge(10);
+    } catch (e) {}
+    // (garten-gestalt2) nearer than the whole garden: the middle of what the style laid, 46 m away
+    try {
+      const its = (idee && idee.items) || [];
+      if (its.length && GG && GG.ansicht) {
+        const xs = its.map(i => i.x).sort((a, b) => a - b),
+          ys = its.map(i => i.y).sort((a, b) => a - b),
+          m = v => v[Math.floor(v.length / 2)];
+        requestAnimationFrame(() => GG.ansicht('vogel', { x: m(xs), y: m(ys), r: 46 }));
+      }
     } catch (e) {}
   };
   // feat/garten-gestalt: the next garden in the style of the last one
@@ -514,7 +524,7 @@ export const GGIDEEN = (() => {
       );
       R.status = `${nm}: „${idee.name}“ (Pflanzen nach 10 Jahren) – „Noch eine“ zeichnet den nächsten Vorschlag in diesem Stil.`;
       zeigeImRahmen(idee);
-      gewachsen();
+      gewachsen(idee);
     } catch (e) {
       console.error('GGIDEEN', e);
       R.status = 'Der Vorschlag ist nicht gelungen – noch einmal versuchen.';
@@ -622,7 +632,7 @@ export const GGIDEEN = (() => {
     an: () => R.gezeigt === c.idee,
     klick: () => {
       zeigeImRahmen(c.idee);
-      gewachsen();
+      gewachsen(c.idee);
       R.letzte = { gestalt: c.G.id, seed: c.idee.seed };
       R.status = `${c.G.name}: „${c.idee.name}“ (Pflanzen nach 10 Jahren) – „Noch eine“ zeichnet den nächsten Vorschlag in diesem Stil.`;
       neuZeichnen();
