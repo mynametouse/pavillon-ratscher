@@ -5,9 +5,11 @@ Nutzung:
   python3 tools/sehen.py --selbsttest        # three self-drawn pictures, verdict ja/nein
 Standard library only; Pillow (optional) resizes to <=1024 px on the longest edge. Only the
 loaded model is asked - never load, unload or download a model, never change settings.
-Exit 0 once the server answered (also for "nein"); 2 if unreachable."""
+Exit 0 once the server answered (also for "nein"); 1 for an empty answer; 2 if unreachable."""
 import base64, io, json, os, re, struct, sys, tempfile, urllib.request, zlib
-PORT, FRIST, MAX_KANTE, MAX_TOKENS = 1234, 180, 1024, 400
+PORT, FRIST, MAX_KANTE = 1234, 180, 1024
+# response limit in tokens; SEHEN_MAX_TOKENS overrides the default (thinking models spend the budget on reasoning)
+MAX_TOKENS=int(os.environ.get('SEHEN_MAX_TOKENS', 2000) or 2000)
 def _gateway():
     try:
         for line in open('/proc/net/route').read().splitlines()[1:]:
@@ -160,7 +162,10 @@ def main(argv):
         modell, _ = waehle(base)
         if not modell:
             print('Fehler: kein Modell geladen', file=sys.stderr); return 2
-        print(frage(base, modell, argv[1], b64_url(argv[0]))); return 0
+        antw = frage(base, modell, argv[1], b64_url(argv[0]))
+        if not antw or not antw.strip():
+            print('Fehler: leere Antwort, SEHEN_MAX_TOKENS erhöhen', file=sys.stderr); return 1
+        print(antw); return 0
     print('Nutzung: python3 tools/sehen.py <bild> "<Frage>"   oder   python3 tools/sehen.py --selbsttest'); return 2
 if __name__ == '__main__':
     sys.exit(main(sys.argv[1:]))
