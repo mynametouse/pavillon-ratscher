@@ -23,7 +23,7 @@ test('every species: a name, a Latin name, a model, its hours and a profile', ()
   }
 });
 
-test('every species has a size description', { todo: 'ziege has no size field – data gap, source not changed' }, () => {
+test('every species has a size description', () => {
   for (const [id, a] of Object.entries(T.A)) assert.ok(isText(a.size), id + ': size');
 });
 
