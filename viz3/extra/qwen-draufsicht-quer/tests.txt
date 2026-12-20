@@ -1,0 +1,2 @@
+# CI of the branch feat/qwen-draufsicht-quer (order A-2026-12-12-017): quick checks, smoke and these; removed again when it is merged
+garten_ansicht
