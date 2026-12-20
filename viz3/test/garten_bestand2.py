@@ -437,6 +437,31 @@ with lib.browser() as b:
            and nah(a3['b']['x'] - a2['b']['x'], 0.1, 0.011) and a3['b']['h'] == 15 and nah(a3['i']['sy'] / a2['i']['sy'], 15 / 14, 1e-3) and a3['s'] == [a3['b']['r'], 15]
            and a3['lager']['baum'] == [['neu', 0, a3['b']['x'], a3['b']['y'], 'alder', 15, a3['b']['r']]],
            json.dumps([a2, a3]))
+        # ---- the kind is changed: the properties offer the other kinds, one click changes the kind
+        aw = J("[...document.querySelectorAll('#ggeig [data-gbest-artw]')].map(b => b.textContent)")
+        ck('the properties of the added tree offer its other kinds: the six kinds, not the alder itself',
+           aw == ['Apfelbaum', 'Kirschbaum', 'Weide', 'Birke', 'Fichte', 'Laubbaum'], json.dumps(aw, ensure_ascii=False))
+        ar = J(f"RI.baum({n1})")
+        prog3 = E("RI.prog()")
+        E(f"GGBEST.artWandeln({n1}, 'spruce')")
+        steps(3)
+        t0 = J(f"({{ b: RI.baum({n1}), m: RI.neu({n1}), c: RI.col({n1}), s: RI.site({n1}), band: GBBEST.baumBand({n1}), lager: RI.lager().baum, site: SITE.trees[{n1}], prog: RI.prog() }})")
+        ck('an added tree changes its kind: the spruce stands where the alder stood, as high as before, its crown in the band of the spruce at that height, its meshes rebuilt, its trunk, its entry in the plan of the site – no new shader program',
+           t0['b'] and t0['b']['name'] == 'Fichte' and t0['b']['h'] == ar['h'] == 15
+           and t0['band']['r'][0] - 1e-6 <= t0['b']['r'] <= t0['band']['r'][1] + 1e-6
+           and t0['m']['n'] == 6 and t0['m']['inGruppe'] and t0['s'] == [t0['b']['r'], 15] and not t0['c']['aus'] and t0['site'][4] == 'spruce'
+           and t0['lager'][0] == ['neu', 0, t0['b']['x'], t0['b']['y'], 'spruce', 15, t0['b']['r']] and t0['prog'] <= prog3,
+           json.dumps([ar, t0, prog3], ensure_ascii=False))
+        taste('Control+z')
+        t1 = J(f"({{ b: RI.baum({n1}), lager: RI.lager().baum }})")
+        taste('Control+y')
+        taste('Control+z')
+        t3 = J(f"({{ b: RI.baum({n1}), lager: RI.lager().baum }})")
+        ck('„Rückgängig“ takes the kind back (the alder, as high and as wide as before, in the same place), and after „Wiederholen“ it is taken back for the rest of the test',
+           t1['b'] and t1['b']['name'] == 'Erle' and t1['b']['h'] == ar['h'] and t1['b']['r'] == ar['r']
+           and t1['lager'][0] == ['neu', 0, ar['x'], ar['y'], 'alder', ar['h'], ar['r']]
+           and t3['b']['name'] == 'Erle' and t3['b']['h'] == ar['h'] and t3['b']['r'] == ar['r'] and t3['lager'][0] == t1['lager'][0],
+           json.dumps([t1, t3], ensure_ascii=False))
         # ---- felled in the draft: only there
         druck('#ggeig [data-gbaum="weg"]')
         w1 = J(f"({{ i: RI.inst({n1}), c: RI.col({n1}), best: GBAU.state.best, s: RI.site({n1}) }})")
