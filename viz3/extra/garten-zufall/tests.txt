@@ -1,0 +1,2 @@
+# Zufallstest Gartenmodus (E1.2): bedient „Garten gestalten" wie ein ungeduldiger Mensch — gewichtete Zufallsschritte, reproduzierbar per Startzahl (viz3/test/garten_zufall.py)
+garten_zufall:seed=2,min=2
