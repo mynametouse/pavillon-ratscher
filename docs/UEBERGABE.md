@@ -16,6 +16,7 @@ veröffentlicht.
 
 ## Stand
 
+- **20.12.2026: V21o, V21p und V21q sind live** (`live` 35f250d5f; Falko stellte den Stand selbst live, Qwen-Steuerung): V21o „Gestaltungsvorschläge in acht Stilen“: Im Regal „Ideen“ zeichnet ein Klick den ganzen Garten neu – Bauerngarten, Naturgarten, japanisch, modern, Landhaus, Selbstversorger, mediterran oder skandinavisch, um die Gebäude von heute herum, Pflanzen nach 10 Jahren. V21p „Genauer planen am Haus“: Im Plan und auf dem gedruckten Maßplan sind alle Türen und Fenster eingezeichnet, nicht nur die Haustür. Der Berater warnt, wenn etwas auf Tisch, Bank oder Tank von heute geplant ist. V21q „Gartenkalender“: In „Plan & Listen“ steht für jeden Monat, was zu pflanzen, zu pflegen, zu ernten und vor Frost zu schützen ist.
 - **19.12.2026: „Garten gestalten“ wird langfristig weiterentwickelt** (Falko: „lass langfristig das gartenprojekt weiterentwickeln“). Qwen baut nach
   einem Fahrplan in fünf Etappen, die geplante Claude-Aufgabe „Qwen-Steuerung Pavillon“ prüft, führt zusammen und stellt geprüfte Stände live (Versionsplan und Fahrplan: Projekt-Dokument
   `claude/pavillon-fahrplan.md`, Belegung in `docs/PARALLEL.md`). Was in den Einträgen darunter für den Gartenmodus „offen“ heißt, gehört damit

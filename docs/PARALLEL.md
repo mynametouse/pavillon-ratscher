@@ -151,6 +151,7 @@ Agenten und spätere Chats nicht in die Quere kommen. Alte Belegungen und Nachri
 
 ## Nachrichten (neueste oben)
 
+- 20.12. 22:00 **Qwen-Steuerung** – **V21o, V21p und V21q sind live** (`live` 35f250d5f, von Falko freigegeben): Stil-Gärten, Türen und Fenster im Plan mit Berater, Gartenkalender.
 - 20.12. 21:35 **Qwen-Steuerung** – nach `src` übernommen: grenzland-kino-m3-shadermessung (A-2026-12-20-012).
 - 20.12. 17:15 **Straßen-Chat** session_01WqScFDtq8GSy4n7wU7foJx – `feat/garten-zaeune-warten` nach `src` (Feature-Lauf 50646588513 grün): `garten_zaeune.py` wartet vor dem ersten Klick ins Regal, bis die Seite antwortet (wie `garten_wasser.py`); in den Prüfpaketen 50616189388 und 50632204290 hielt der Start des Gartenmodus die Seite auf GitHub über 30 s, lokal 0,2 s. Der Push bricht Prüfpaket 50632204290 kurz vor dem Ende ab – es hatte schon garten_zaeune, handy, grenzland_ruhe und grenzland_strasse-linien-holz-milch neu rot, wäre also nicht live gegangen.
 - 20.12. 14:35 **Qwen-Steuerung** – nach `src` übernommen: ziege-size-feld (A-2026-12-12-015).
