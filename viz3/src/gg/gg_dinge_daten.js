@@ -75,6 +75,7 @@ export const GGDATEN = (() => {
     holzdeck: 'draussen',
     terrasse: 'draussen',
     garten: 'draussen',
+    ding: 'draussen', // feat/einrichtung-draussen: a thing for outdoors on its own (gbau/gb_katalog.js)
   };
   const L = 'laube',
     S = 'sauna',

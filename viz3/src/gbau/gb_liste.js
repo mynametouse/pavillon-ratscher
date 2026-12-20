@@ -218,15 +218,17 @@ export const GBLISTE = (() => {
                   : 0.02);
       } else restEur += e;
     }
-    const klein = (holzEur + restEur) * PREIS.kleinteile;
+    const klein = (holzEur + restEur) * PREIS.kleinteile,
+      // feat/einrichtung-draussen: a thing on its own in the garden (gbau/gb_katalog.js 'ding') is bought as it is
+      ding = (B.innen && B.innen.preis) || 0;
     return {
       m3: m3 + bretter,
       kant: m3,
       bretter,
       // round timber for it from one's own wood: about 55 % of a log becomes sawn timber on a band saw mill (rule of thumb)
       rund: (m3 + bretter) / 0.55,
-      alles: eur(holzEur + restEur + klein),
-      eigen: eur(restEur + klein),
+      alles: eur(holzEur + restEur + klein + ding),
+      eigen: eur(restEur + klein + ding),
       holzEur: eur(holzEur),
     };
   }

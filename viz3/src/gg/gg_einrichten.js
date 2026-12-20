@@ -15,7 +15,7 @@
 // listeners act only while the mode is on.
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { cam, stage } from '../core/head.js';
+import { cam, stage, scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain } from '../core/assets.js';
 import { P } from '../game/walkable.js';
@@ -27,6 +27,7 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GBINNEN } from '../gbau/gb_innen.js';
 import { GGDINGE } from './gg_dinge.js';
 import { GGINNEN } from './gg_innen.js';
+import { GGAR } from './gg_ansicht_rein.js';
 export const GGEINR = (() => {
   const S = { schnitt: 0, ms: 0, gesetzt: 0, gewaehlt: 0, gezogen: 0 };
   const ST = { id: 0, kat: '', cut: null, down: null, drag: null, geist: null, gaz: null, hin: false };
@@ -39,6 +40,52 @@ export const GGEINR = (() => {
   const eur = v => Math.round(v).toLocaleString('de-DE') + ' €';
   const item = id => GBAU.state.items.find(q => q.id === id) || null;
   const LIVE = id => GB3D.LIVE.get(id) || null;
+  // feat/einrichtung-draussen (Falko, 20.12.2026: „Obwohl es hier die Kategorie ‚draußen‘ gibt, können diese Objekte (wie z. B.
+  // Hängematten) nur innen platziert werden“): a thing for outdoors that stands on the floor may also stand on free ground – as a thing
+  // of its own in the garden (gbau/gb_katalog.js 'ding': no shell, the thing is its furnishing). Such things are chosen, moved, turned and
+  // removed like any planned thing (gg/gg_griff.js by their outline); the furnishing leaves them alone.
+  const frei = id => {
+    const it = item(id);
+    return !!it && it.typ === 'ding';
+  };
+  const draussen = d => {
+    const t = GBINNEN.ding(d);
+    return !!t && Array.isArray(t.passt) && t.passt.includes('draussen') && !t.wand && !t.decke && !t.klein;
+  };
+  // where a ray meets the ground: [x, y, z] in the plan's frame, or null
+  const bodenHoehe = (x, y) => {
+    const z = KERN.ground ? KERN.ground(x, y) : 0;
+    return Number.isFinite(z) ? z : 0;
+  };
+  const bodenPunkt = rc =>
+    rc
+      ? GGAR.strahlBoden(
+          [rc.ray.origin.x, -rc.ray.origin.z, rc.ray.origin.y],
+          [rc.ray.direction.x, -rc.ray.direction.z, rc.ray.direction.y],
+          bodenHoehe,
+          600
+        )
+      : null;
+  // its front towards a point (the walker, the camera): compass-like as the planned things turn (90 = front to the north)
+  const zuMir = (g, px, py) => ((((Math.atan2(px - g[0], py - g[1]) * 180) / Math.PI + 90) % 360) + 360) % 360;
+  function setzeFrei(d, x, y, az) {
+    const t = GBINNEN.ding(d);
+    if (!t) return 0;
+    const m = t.mass || [0.8, 0.8, 0.8],
+      r1 = v => Math.round(v * 10) / 10,
+      o = {
+        w: r1(Math.max(0.3, m[0] + 0.2)),
+        d: r1(Math.max(0.3, m[2] + 0.2)),
+        h: r1(Math.max(0.2, m[1])),
+        moebel: [{ d, x: 0, y: 0, az: 90 }],
+      };
+    const id = GBAU.add('ding', r1(x), r1(y), { az: Math.round(az) % 360, o });
+    if (id) {
+      S.gesetzt++;
+      KERN.emit('gginnen:gesetzt', { id, d, i: 0, frei: true });
+    }
+    return id;
+  }
   const innen = id => {
     const L = LIVE(id);
     if (L && L.B.innen) return L.B.innen;
@@ -302,7 +349,7 @@ export const GGEINR = (() => {
     const ids = nur ? [nur] : [...GB3D.LIVE.keys()];
     for (const id of ids) {
       const L = LIVE(id);
-      if (!L || L.own || !L.B.innen) continue;
+      if (!L || L.own || !L.B.innen || frei(id)) continue;
       const h = trifft(L, rc, ding ? GBINNEN.ding(ding) : null, false);
       if (h && (!best || h.t < best.d)) best = { id, L, lx: h.lx, ly: h.ly, d: h.t };
     }
@@ -326,7 +373,7 @@ export const GGEINR = (() => {
     while (o && !(o.userData && o.userData.innen)) o = o.parent;
     let grp = o;
     while (grp && !(grp.name && grp.name.startsWith('gginnen:'))) grp = grp.parent;
-    if (!o || !grp) return null;
+    if (!o || !grp || frei(+grp.name.split(':')[1])) return null;
     return { id: +grp.name.split(':')[1], i: o.userData.innen.i, g: o, p: h.point };
   }
   // ---------------- setting ----------------
@@ -434,7 +481,7 @@ export const GGEINR = (() => {
     ST.geist = null;
     markDirty();
   }
-  function geist(d, Z) {
+  function geistLaden(d) {
     if (!ST.geist || ST.geist.d !== d) {
       geistWeg();
       ST.geist = { d, g: null, wait: true, p: null };
@@ -461,7 +508,25 @@ export const GGEINR = (() => {
         fertig(g);
       } else GGDINGE.bau(d, fertig, { schatten: false });
     }
-    const G0 = ST.geist;
+    return ST.geist;
+  }
+  // feat/einrichtung-draussen: the preview on free ground at g ([x, y, z]), or away (null)
+  function geistFrei(d, g, az) {
+    const G0 = geistLaden(d);
+    if (!g) {
+      if (G0.g && G0.g.parent) G0.g.parent.remove(G0.g);
+      G0.p = null;
+      return;
+    }
+    G0.p = { frei: true, x: +g[0].toFixed(2), y: +g[1].toFixed(2), az: Math.round(az) };
+    if (!G0.g) return;
+    if (G0.g.parent !== scene) scene.add(G0.g);
+    G0.g.position.set(g[0], g[2], -g[1]);
+    G0.g.rotation.set(0, (-(az - 90) * Math.PI) / 180, 0);
+    markDirty();
+  }
+  function geist(d, Z) {
+    const G0 = geistLaden(d);
     if (!Z) {
       if (G0.g && G0.g.parent) G0.g.parent.remove(G0.g);
       G0.p = null;
@@ -479,6 +544,14 @@ export const GGEINR = (() => {
   }
   // ---------------- pointer and wheel (capture: before the camera and the game) ----------------
   const canvasOf = e => e.target && e.target.tagName === 'CANVAS' && stage.contains(e.target);
+  // feat/einrichtung-draussen: where the pointer is over the picture (the preview on free ground follows it in the Vogelblick)
+  window.addEventListener(
+    'pointermove',
+    e => {
+      ST.maus = an() && canvasOf(e) ? { clientX: e.clientX, clientY: e.clientY } : null;
+    },
+    { capture: true, passive: true }
+  );
   window.addEventListener(
     'pointerdown',
     e => {
@@ -499,7 +572,8 @@ export const GGEINR = (() => {
         // with a thing armed: a click sets the preview
         if (!ST.geist || !ST.geist.p) return;
         const q = ST.geist.p;
-        setze(q.id, d, q.x, q.y, ST.gaz);
+        if (q.frei) setzeFrei(d, q.x, q.y, q.az);
+        else setze(q.id, d, q.x, q.y, ST.gaz);
         e.preventDefault();
         e.stopImmediatePropagation();
         return;
@@ -573,7 +647,15 @@ export const GGEINR = (() => {
         d = armM();
       if (d) {
         const B = boden(rc, ST.id && LIVE(ST.id) ? ST.id : 0, d) || boden(rc, 0, d);
-        if (!B) return;
+        if (!B) {
+          // feat/einrichtung-draussen: a thing for outdoors on free ground stands there on its own
+          const g = draussen(d) ? bodenPunkt(rc) : null;
+          if (!g) return;
+          const cp = cam.position;
+          setzeFrei(d, g[0], g[1], ST.geist && ST.geist.p && ST.geist.p.frei ? ST.geist.p.az : zuMir(g, cp.x, -cp.z));
+          e.stopImmediatePropagation();
+          return;
+        }
         setze(B.id, d, B.lx, B.ly);
         e.stopImmediatePropagation();
         return;
@@ -623,16 +705,33 @@ export const GGEINR = (() => {
     // on foot with a thing armed: the preview at the crosshair, in the room one stands in
     const d = armM();
     if (d && sicht() === 'fuss' && P.mode === 'walk') {
-      let Z = null;
+      let Z = null,
+        drin = false;
       for (const [id, L] of GB3D.LIVE)
-        if (L.B.innen) {
+        if (L.B.innen && !frei(id)) {
           const [lx, ly] = zuLokal(L, P.x, P.y);
           if (imBau(L.B.innen.raum, lx, ly, 0.1)) {
+            drin = true;
             Z = zielZuFuss(id, d);
             break;
           }
         }
-      geist(d, Z);
+      // feat/einrichtung-draussen: outside every room a thing for outdoors stands where the crosshair meets the ground (within 8 m),
+      // its front to the walker; the wheel turns it
+      if (!drin && draussen(d)) {
+        const g = bodenPunkt(strahl(null));
+        geistFrei(
+          d,
+          g && Math.hypot(g[0] - P.x, g[1] - P.y) < 8 ? g : null,
+          ST.gaz != null ? ST.gaz : g ? zuMir(g, P.x, P.y) : 90
+        );
+      } else geist(d, Z);
+    } else if (d && sicht() === 'vogel' && P.mode === 'orbit' && draussen(d) && ST.maus) {
+      // in the Vogelblick it follows the pointer over free ground (on a furnished floor a click sets it into that room, as before)
+      const rc = strahl(ST.maus),
+        g = boden(rc, 0, d) ? null : bodenPunkt(rc),
+        cp = cam.position;
+      geistFrei(d, g, g ? zuMir(g, cp.x, -cp.z) : 90);
     } else if (ST.geist) {
       geistWeg();
       ST.gaz = null;
@@ -728,7 +827,7 @@ export const GGEINR = (() => {
     G.eigenschaften.teil({
       id: 'innen',
       order: 20,
-      fuer: s => s.art === 'bau' && !!item(s.id) && !!GBINNEN.art(item(s.id).typ),
+      fuer: s => s.art === 'bau' && !!item(s.id) && !frei(s.id) && !!GBINNEN.art(item(s.id).typ),
       // garten-klar: one line – „Einrichtung“, the set and how many things – until it is clicked; while the building is being
       // furnished the section stands open by itself („Fertig eingerichtet“ must be in sight)
       falt: {

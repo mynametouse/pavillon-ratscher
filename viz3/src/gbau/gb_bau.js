@@ -3207,6 +3207,7 @@ export const GBBAU = (() => {
       h = o.h,
       B = { zf: 0, zE: h, doors: [], RF: null, R: null, ver: 0 };
     if (T0.fl) return flaeche(K, T0, o, B);
+    if (T0.id === 'ding') return B; // feat/einrichtung-draussen: a thing on its own – nothing built, the thing is its furnishing (B.innen)
     if (T0.id === 'wassertank') {
       // a caged tank on a stand of squared timbers, high enough for a watering can under the tap (local +y)
       const tw = o.w - 0.2,
@@ -3833,7 +3834,7 @@ export const GBBAU = (() => {
           ? [-hw - ov, hw + ov, -hd - ov, hd + ov + (B.ver || 0)]
           : [-hw - ov, hw + ov, -hd - ov, hd + ov];
     const facts = {
-      name: T0.name,
+      name: (T0.id === 'ding' && innen && innen.name) || T0.name, // feat/einrichtung-draussen: the thing's own name
       kind: T0.kind,
       grund: r2(o.w * (o.d + (B.ver || 0))),
       innen: T0.kind === 'haus' ? r2((o.w - 2 * T) * (o.d - 2 * T)) : 0,

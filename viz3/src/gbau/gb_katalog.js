@@ -1286,7 +1286,23 @@ export const GBKAT = (() => {
       fest: KLEIN_FEST,
     })),
   ];
-  const BY = new Map(TYPEN.map(t => [t.id, t]));
+  // feat/einrichtung-draussen (Falko, 20.12.2026: „Obwohl es hier die Kategorie ‚draußen‘ gibt, können diese Objekte (wie z. B.
+  // Hängematten) nur innen platziert werden“): a thing of the shelf „Einrichtung“ standing on its own in the garden. No shell of its own –
+  // the thing is its furnishing (o.moebel, one entry: gbau/gb_innen.js checks it, gg/gg_innen.js shows it). On no shelf:
+  // gg/gg_einrichten.js sets it when a thing for outdoors is set on free ground.
+  // (not in TYPEN: on no shelf, in no list of all types – only GBKAT.typ('ding') knows it)
+  const DING = {
+    id: 'ding',
+    name: 'Ding im Garten',
+    gruppe: 'Dinge im Garten',
+    kind: 'klein',
+    text: 'Ein Ding aus der Einrichtung, frei im Garten aufgestellt.',
+    def: H({ w: 1, d: 1, h: 1, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', regen: false }),
+    gr: [['passend', 1, 1]],
+    lim: { w: [0.3, 8], d: [0.3, 8], h: [0.1, 5] },
+    fest: KLEIN_FEST,
+  };
+  const BY = new Map([...TYPEN, DING].map(t => [t.id, t]));
   // garten-wasser (V21f): 'teich' | 'lauf' | null for a type's id
   const wasser = id => (BY.get(id) || {}).wasser || null;
   // garten-wasser2: 'quelle' | 'stufe' | 'steg' | 'tritt' | null – what belongs to a water

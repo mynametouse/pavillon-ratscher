@@ -84,6 +84,7 @@ export const GBINNEN = (() => {
       'feuerstelle',
       'badezuber',
       'schaukel',
+      'ding', // feat/einrichtung-draussen: a thing for outdoors standing on its own (gbau/gb_katalog.js)
       'dusche',
       'hochbeet',
       'fruehbeet',
@@ -826,7 +827,11 @@ export const GBINNEN = (() => {
         h = d && huelle(e, R);
       if (h && amBoden(d, h) && flaecheSchn(h, [-R.hw, R.hw, -R.hd, R.hd])) belegt += (h[1] - h[0]) * (h[3] - h[2]);
     });
-    if (belegt > fl * 0.55 || ((R.kind === 'laube' || R.kind === 'orangerie') && W.drinnen && W.anteil() < 0.25))
+    // (feat/einrichtung-draussen: a thing on its own fills its own small place – no note)
+    if (
+      R.typ !== 'ding' &&
+      (belegt > fl * 0.55 || ((R.kind === 'laube' || R.kind === 'orangerie') && W.drinnen && W.anteil() < 0.25))
+    )
       out.push({
         lvl: 'hint',
         k: 'voll',
@@ -1078,7 +1083,15 @@ export const GBINNEN = (() => {
           h = huelle(e, R);
         if (h && amBoden(d, h) && h[5] - h[4] > 0.12) K.col(h[0], h[1], h[2], h[3], B.zf + h[4], B.zf + h[5]);
       }
-      return { raum: R, liste, eigen, satz: eigen ? 'eigen' : o.innen === 'leer' || !R.kind ? 'leer' : satz };
+      return {
+        raum: R,
+        liste,
+        eigen,
+        satz: eigen ? 'eigen' : o.innen === 'leer' || !R.kind ? 'leer' : satz,
+        // feat/einrichtung-draussen: a thing on its own is called by its name
+        name: T0.id === 'ding' && liste[0] && ding(liste[0].d) ? ding(liste[0].d).name : undefined,
+        preis: T0.id === 'ding' && liste[0] && ding(liste[0].d) ? ding(liste[0].d).preis || 0 : undefined, // … and costs what it costs
+      };
     },
   };
   if (GBBAU.EXT) GBBAU.EXT.innen = HOOK;
