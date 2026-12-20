@@ -37,6 +37,18 @@ with lib.browser() as b:
         return n
     progs = lambda: E("GAME.R.info.programs.length")
     pnames = lambda: J("GAME.R.info.programs.map(p => p.name + '#' + p.id)")
+    def ruhig(maxs=300):
+        """The count only rises as SwiftShader finishes compiling: step until it reads the same twice in a row
+        (a fixed point means the queue is empty); the cap turns a real leak red instead of hanging."""
+        a, n = progs(), maxs
+        while n:
+            n -= 1
+            steps(0.2)
+            time.sleep(0.05)
+            b = progs()
+            if b == a: return b, True
+            a = b
+        return a, False
     def frei():
         """free play without the opening in town (the common part's recipe): the mission stopped, the garden, Friday evening"""
         for _ in range(6):
@@ -87,7 +99,8 @@ with lib.browser() as b:
         talk()
         ok = until("GLMISSION.debug.info().step === 'fremder'", 10)
         steps(1.0)
-        p0, n0 = progs(), pnames()
+        p0, r0 = ruhig()
+        n0 = pnames()
         ok2 = until("GLMISSION.redet() && GLMISSION.St.talk.key === 'fremder'", 90, 0.3, 0.2)
         res = []
         for i in range(4):
@@ -124,8 +137,8 @@ with lib.browser() as b:
         ck('after the talk the bars go and the camera blends back behind the player', ok and not st0['on'] and not st0['bars'] and not h['on'] and not h['blend']
            and 1.0 < h['d'] < 7 and h['dot'] > 0.6, str(st0) + str(h))
         pic('15_danach')
-        p1 = progs()
-        ck('no new shader programs over a cutscene (± 1)', abs(p1 - p0) <= 1, f'{p0} → {p1}: ' + str([n for n in pnames() if n not in n0])[:300])
+        p1, r1 = ruhig()
+        ck('no new shader programs over a cutscene (± 1)', r0 and r1 and abs(p1 - p0) <= 1, f'{p0} → {p1}: ' + str([n for n in pnames() if n not in n0])[:300])
       except Exception as e:
         ck('m1 ran through without an error of the test', False, str(e)[:300])
 
@@ -137,7 +150,22 @@ with lib.browser() as b:
         B = J("GLKAP1.bank()")
         ok = until("!!GLMISSION.F('gerhard')", 120, 0.3, 0.5)
         steps(0.5)
-        p0 = progs()
+        # The talk's close-ups and the view shot lazily compile their shader programs (SwiftShader:
+        # f0xx_opacity, …) – run the talk once to warm them up, settle the counter, then jump back to the
+        # start: the window below then measures a calm scene (the green/red shader-count race, 20.12.2026).
+        if ok:
+            dxw, dyw = (B['vor'][0] - B['p'][0]) * 0.9, (B['vor'][1] - B['p'][1]) * 0.9
+            pxw, pyw = B['p'][0] + dxw, B['p'][1] + dyw
+            E(f"GAME.view({pxw}, {pyw}, KERN.ground({pxw}, {pyw}) + 1.62, 0, -6)"); steps(0.3)
+            E("GAME.shot()")
+            if until("GLMISSION.redet() && GLMISSION.St.talk.key === 'gerhard1'", 30, 0.3, 0.2):
+                for i in range(7):
+                    until(f"GLMISSION.redet() && GLMISSION.St.talk.key === 'gerhard1' && GLMISSION.St.talk.i >= {i}", 20, 0.1, 0.02)
+                    steps(0.3)
+                E("GAME.shot()")
+            ruhig()
+            E("GLMISSION.debug.go('gerhard')"); steps(0.5)
+        p0, r0 = ruhig()
         dx, dy = (B['vor'][0] - B['p'][0]) * 0.9, (B['vor'][1] - B['p'][1]) * 0.9
         E(f"GAME.view({B['p'][0] + dx}, {B['p'][1] + dy}, KERN.ground({B['p'][0] + dx}, {B['p'][1] + dy}) + 1.62, {(B['hd'] * 180 / math.pi + 180) % 360}, -6)"); steps(0.3)
         pic('30_vorher')
@@ -157,8 +185,8 @@ with lib.browser() as b:
         steps(0.8)
         st = J("({ on: GLKAMERA.on(), blend: GLKAMERA.info().blend })")
         ck('after the talk the cutscene is over (the memory begins)', ok and not st['on'], str(st))
-        p1 = progs()
-        ck('no new shader programs (± 1)', abs(p1 - p0) <= 1, f'{p0} → {p1}')
+        p1, r1 = ruhig()
+        ck('no new shader programs (± 1)', r0 and r1 and abs(p1 - p0) <= 1, f'{p0} → {p1}')
       except Exception as e:
         ck('m3 ran through without an error of the test', False, str(e)[:300])
 
