@@ -1,0 +1,3 @@
+# CI of the branch feat/qwen-garten-zufallstest (order A-2026-12-20-006): quick checks, smoke and these; removed again when it is merged
+garten_zufall
+garten_zufall:seed=2,min=10
