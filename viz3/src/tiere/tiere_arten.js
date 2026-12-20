@@ -409,6 +409,7 @@ export const TARTEN = (() => {
       latin: 'Capra hircus',
       group: 'nutz',
       model: null,
+      size: 'Schulterhöhe 60–90 cm, 20–80 kg (Schätzung)',
       when: 'tags auf der Weide, nachts im Stall',
       profile: {
         wo: 'Ronalds Ziegen Lotte, Frieda und Bock Egon auf der Weide östlich des Gartens.',
