@@ -262,7 +262,8 @@ export const GBIDEEN = (() => {
         for (const q of dinge) if (x > q[0] - 0.4 && x < q[1] + 0.4 && y > q[2] - 0.4 && y < q[3] + 0.4) b |= DING;
         if (L.dB[k] < S.ditch + 0.6) b |= BACH;
         if (S.bridge && (inP([x, y], S.bridge) || edgeDist(x, y, S.bridge) < 0.6)) b |= BACH;
-        for (const o of orte) if (o.k !== 'feuer' && Math.hypot(x - o.x, y - o.y) < o.r + 0.5) b |= ORT;
+        // (garten-gestalt2, 20.12.2026) the old fire pit too: the adviser names what stands on a small thing of today („heute-klein“, V21o)
+        for (const o of orte) if (Math.hypot(x - o.x, y - o.y) < o.r + 0.5) b |= ORT;
         L.blk[k] = b;
         // quiet: away from the lane, away from the neighbours' yards
         let dl = lane.length > 1 ? lineDist(x, y, lane) : 60,
@@ -1883,11 +1884,18 @@ export const GBIDEEN = (() => {
         L.dG[k] >= 1;
     let n = 0,
       m2 = 0;
-    for (let i = 0; i < 10; i++) {
-      const e = fuelle(W, typ, ok, 14, 9, 90, 'rest', { minW: 3, minD: 2.5 });
+    const kies = typ === 'kies',
+      pfl = [];
+    for (let i = 0; i < (kies ? 14 : 10); i++) {
+      const e = kies
+        ? fuelle(W, typ, ok, 4.2, 4.2, 90, 'rest', { minW: 2.5, minD: 2.5 })
+        : fuelle(W, typ, ok, 14, 9, 90, 'rest', { minW: 3, minD: 2.5 });
       if (!e) break;
       n++;
       m2 += e.B.o.w * e.B.o.d;
+      // a gravel garden: two of the style's plants beside every patch
+      if (kies && W.pal && W.pal.kies && pfl.length < 20)
+        pfl.push(...rundum(W, W.pal.kies, 2, [e.poly], 0.5, 'rest', { max: 250 }));
     }
     if (n) W.rest = { n, m2 };
     return n;
@@ -2098,7 +2106,7 @@ export const GBIDEEN = (() => {
       );
       if (!lw) continue;
       const ids = (pal.gehoelz || []).filter(id => W.db.byId.has(id)),
-        n = clamp(Math.round(3 + W.dichte * 4), 3, 7),
+        n = clamp(Math.round(4 + W.dichte * 6), 4, 9),
         baeume = [];
       for (let i = 0; i < ids.length * 2 && baeume.length < n; i++) {
         const id = ids[i % ids.length],
@@ -3476,6 +3484,8 @@ export const GBIDEEN = (() => {
     const max = W.dichte > 0.6 ? 4 : 3;
     // feat/garten-gestalt: a style may fill with lawn instead of meadow
     const typ = W.fuell || 'wiese';
+    // a gravel garden gets its gravel in small patches at the end (restFuellen), never as large meadows
+    if (typ === 'kies') return false;
     for (let i = 0; i < max; i++) if (fuelle(W, typ, ok, 13, 8, 90, 'wiesen', { minW: 5, minD: 3.5 })) n++;
     if (!n) return false;
     W.stuecke.push('wiesen');
