@@ -169,7 +169,8 @@ export const GGINNEN = (() => {
       }
       if (!I.liste.length && !(I.raum.eingebaut || []).length) continue;
       const nah = o && Math.hypot(o[0] - L.it.x, o[1] - L.it.y) < NAH;
-      if (nah || gewaehlt(id)) lade(L);
+      // feat/einrichtung-draussen: a thing on its own in the garden (gbau/gb_katalog.js 'ding') is all there is of it – seen from afar too
+      if (nah || gewaehlt(id) || L.it.typ === 'ding') lade(L);
     }
     for (const id of [...ALL.keys()]) if (!GB3D.LIVE.has(id)) raeume(id);
     // „Aufbau zeigen“ (gg/gg_aufbau.js) hides the building's own children while it shows a phase: the things belong to the last one
