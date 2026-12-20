@@ -54,7 +54,8 @@ with lib.browser() as b:
         time.sleep(1.0)
         E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; DN.update(true)")
         # ---- the shelf
-        pg.click('#ggbib [data-regal=hecken]')
+        E("0")   # (wie garten_wasser) erst antwortet die Seite wieder: auf GitHub hielt der Start des Gartenmodus sie zweimal über die 30 s des Klicks
+        pg.click('#ggbib [data-regal=hecken]', timeout=120000)
         raf()
         time.sleep(1.5)
         cards = J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, c.querySelector('small').textContent, !!c.querySelector('.gg-bild img'), (c.querySelector('.gg-bild img') || {}).naturalWidth || 0])")
