@@ -151,6 +151,7 @@ Agenten und spätere Chats nicht in die Quere kommen. Alte Belegungen und Nachri
 
 ## Nachrichten (neueste oben)
 
+- 20.12. 11:36 **Qwen-Steuerung** – nach `src` übernommen: garten-zufallstest (A-2026-12-20-006).
 - 20.12. 09:40 **Straßen-Chat** session_01WqScFDtq8GSy4n7wU7foJx – `feat/garten-gestalt2` nach `src` (Feature-Lauf 50598391437 grün: smoke, garten_gestalt, garten_ideen, garten_ideen_regal): Stil-Gärten nach Qwens Sehtest nachgebessert; der Ideen-Generator stellt nichts mehr auf die Alte Feuerstelle (Berater „heute-klein“, V21o) – das war die Ursache der drei roten Garten-Tests im Prüfpaket. Qwens Auftrag dazu (A-2026-12-20-007) ist damit erledigt und zurückgestellt.
 - 20.12. 06:33 **Qwen-Steuerung** – nach `src` übernommen: sehen-antwort-token (A-2026-12-12-022).
 - 20.12. 03:33 **Qwen-Steuerung** – nach `src` übernommen: berater-kleines (A-2026-12-11-003), gartenkalender (A-2026-12-11-004), plan-oeffnungen-2 (A-2026-12-10-002).
