@@ -32,7 +32,8 @@ Ansicht, Kameraflug, Platz-Finder, Maße, Ideen, Modelle, Aufbau …) haben eige
   Vogelblick sie, „Zu Fuß“ stellt dich davor.
 - **Im Plan** ist der Bestand anklickbar, aber nicht mehr versehentlich verschiebbar (Ziehen bewegt den Plan).
 - **Der Plan liegt quer:** der lange Garten (Nord–Süd) läuft links–rechts, Norden rechts – damit das breite Gelände auf dem
-  Quer-Bildschirm steht; Ziehen, Zoomen und Klicks rechnen wie vorher, nur gedreht.
+  Quer-Bildschirm steht; Ziehen, Zoomen und Klicks rechnen wie vorher, nur gedreht; der Pfeil im
+  Maßstab zeigt nach rechts („N →“), nach dem Verlassen wieder nach oben.
 - **Tasten:** Tab Ansicht · B Suche · Esc (kleines Fenster zu → Gewähltes loslassen → Auswahl aufheben → Menü) · Entf löscht ·
   R / Umschalt+R dreht · Strg+Z / Strg+Y · Strg+D Kopie. Zu Fuß gehen WASD, Leertaste, C/X/Z, E und Q wie im Spiel; die übrigen
   Spieltasten (Tagebuch, Inventar, Karte …) tun im Modus nichts. Zu Fuß gibt **Esc die Maus frei** (für Bibliothek und

@@ -688,7 +688,11 @@ export const SITEPLAN = (() => {
     document.body.dataset.top = on ? '1' : '';
     $('sitebar').hidden = !on;
     svg.toggleAttribute('hidden', !on);
-    if (sc) sc.hidden = !on;
+    if (sc) {
+      sc.hidden = !on;
+      // the rotated plan puts north on the right: the arrow of the scale bar follows
+      sc.querySelector('b').textContent = on ? 'N →' : 'N ↑';
+    }
     {
       const M = MODES[MODE];
       setSunDir(on ? dirFromAz(205, 52) : dirFromAz(M.az, M.el));
