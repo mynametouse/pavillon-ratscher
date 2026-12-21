@@ -1,0 +1,1 @@
+# CI of the branch feat/qwen-handy-grundlinie (order A-2026-12-21-020): quick checks, smoke and these; removed again when it is merged
