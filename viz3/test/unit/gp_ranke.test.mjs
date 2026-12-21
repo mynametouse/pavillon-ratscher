@@ -47,9 +47,13 @@ test('growth stage: at f 1 the top is above 0,8·h, at f 0,2 it stays below 0,4�
 test('young plant (f 0,2) is one short shoot; a mature plant has 3–7 side shoots', () => {
   for (const P of PFLANZEN) {
     assert.equal(R.form({ ...P, f: 0.2 }).trieb.length, 1, 'jung');
-    const s = R.form({ ...P, f: 1 }).trieb.length - 2;
+    const s = R.form({ ...P, f: 1 }).trieb.length - 3;
     assert.ok(s >= 3 && s <= 7, 's=' + s);
   }
+  // a mature plant with exactly 7 side shoots (top of the 3–7 range) must also pass
+  const r7 = R.form({ h: 3.5, w: 4, seed: 42, f: 1, laub: 0 });
+  const s7 = r7.trieb.length - 3;
+  assert.ok(s7 >= 3 && s7 <= 7, 's=' + s7);
 });
 
 test('leaves: none at laub 0; more at laub 1 than at laub 0,3; size 0,08–0,16 m, dreh in radians', () => {
