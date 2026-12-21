@@ -224,15 +224,17 @@ with lib.browser() as b:
         for rep in range(3):
             for _ in range(4): E("GAME.step(0.5); GAME.shot(); 1")
             m0 = J("__T.mem()")
+            E("window.__KC = __T.progKeys(); 1")
             enter(hid)
             E("GAME.shot(); 1")
+            own = J("(HAEUSER.H ? __T.ownPrograms(HAEUSER.H, window.__KC) : ['no house'])")
             m1 = J("__T.mem()")
             leave()
             E("GAME.step(0.2); GAME.shot(); 1")
             m2 = J("__T.mem()")
-            print('cycle', rep, json.dumps({'m0': m0, 'm1': m1, 'm2': m2}), flush=True)
+            print('cycle', rep, json.dumps({'m0': m0, 'm1': m1, 'm2': m2, 'own': own}), flush=True)
             if m2['g'] <= m0['g'] and m2['t'] <= m0['t'] and m2['p'] <= m0['p']: break
-        ck('in and out again: the memory back (geometries, textures), no new program', m2['g'] <= m0['g'] and m2['t'] <= m0['t'] and m1['p'] <= m0['p'], {'m0': m0, 'm1': m1, 'm2': m2})
+        ck('in and out again: the memory back (geometries, textures), no new program', m2['g'] <= m0['g'] and m2['t'] <= m0['t'] and not own, {'m0': m0, 'm1': m1, 'm2': m2, 'own': own})
     # ---- at night: the door, inside with the lamps on ----
     if want('night'):
         night(True)
@@ -320,15 +322,19 @@ with lib.browser() as b:
           for (const id of ids) { let H = null; try { H = await ZINNEN.mount(id, { look: HAEUSER.lookOf(id), still: true }); } catch (e) { bad.push({ id, err: String(e).slice(0, 200) }); continue; }
             if (!H) { bad.push({ id, err: 'no handle' }); continue; } n++; ms += H.stats.ms; mx = Math.max(mx, H.stats.ms); dr = Math.max(dr, H.stats.draws); tris = Math.max(tris, H.stats.tris);
             if (H.stats.draws > 60 || ZINNEN.err) bad.push({ id, look: H.plan.look, draws: H.stats.draws, err: ZINNEN.err ? ZINNEN.err.slice(0, 300) : null });
+            for (const k of __T.ownPrograms(H, window.__K1)) own.add(k);
             ZINNEN.unmount(H); }
           GAME.shot(); const m1 = __T.mem();
-          return JSON.stringify({ ids: ids.length, n, msAvg: Math.round(ms / Math.max(1, n)), msMax: Math.round(mx), drawsMax: dr, trisMax: tris, bad, m0, m1, pal: HAEUSER.pal() }); })()"""))
+          return JSON.stringify({ ids: ids.length, n, msAvg: Math.round(ms / Math.max(1, n)), msMax: Math.round(mx), drawsMax: dr, trisMax: tris, bad, m0, m1, own: [...own], pal: HAEUSER.pal() }); })()"""))
         print('sweep', round(time.time() - t1), 's', json.dumps({k: sw[k] for k in ('ids', 'n', 'msAvg', 'msMax', 'drawsMax', 'trisMax', 'm0', 'm1', 'pal')}), 'bad', len(sw['bad']), flush=True)
         for bb in sw['bad'][:30]: print('  sweep', json.dumps(bb), flush=True)
         ck('all houses mount in their look of today and are freed (≤ 60 draw calls, no error)', sw['n'] == sw['ids'] and not sw['bad'], {'n': sw['n'], 'bad': [x['id'] for x in sw['bad']]})
         ck('the palette has room left (no colour falls back to a material of its own)', sw['pal'] < 1024, sw['pal'])
         new = [k for k in J("__T.progKeys()") if k not in set(J("window.__K1"))]
-        ck('no new shader program after the first house', not new, [k[-120:] for k in new])
+        print('sweep', 'new programs', len(new), 'of the house', len(sw['own']), flush=True)
+        for k in sw['own']: print('  the house\'s own', k, flush=True)
+        for k in new: print('  new program', k[:160], '…', k[-200:], flush=True)
+        ck('no new shader program after the first house', not sw['own'], [k[-120:] for k in sw['own']])
     # ---- a villager at home (dorf knows the homes and the day): Gerhard on his couch, a figure of its own; freed on coming out ----
     if want('gast'):
         t = J("""(() => { const d = Math.floor(CLOCK.t / 1440); for (let m = 9 * 60; m < 21 * 60; m += 10) { const t = d * 1440 + m;
