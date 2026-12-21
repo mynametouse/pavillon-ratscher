@@ -551,6 +551,7 @@ test('bed plants: groups, heights, colours, frames in the second atlas, the year
     for (const [fr, b] of Object.entries(f.bilder)) {
       assert.ok(BEET_FRAMES.includes(fr), at + '.bilder.' + fr);
       num(b.hoehe, 0.2, 1, at + '.bilder.' + fr + '.hoehe');
+      if (b.code) continue; // own code drawing (gbau/gb_karten.js) – no atlas cell
       const c = CELL2.get(String(b.zelle));
       assert.ok(c, at + '.bilder.' + fr + ': Zelle ' + b.zelle + ' fehlt in beete.json');
       assert.ok(c.arten.includes(id), at + ': Zelle ' + c.id + ' nennt die Art nicht');

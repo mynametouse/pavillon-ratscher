@@ -18,7 +18,7 @@ import { buildTreeKind, thinCards, TREES } from '../garden/trees.js';
 import { rebuildGrids } from '../game/walkable.js';
 import { GPMODEL as M } from './gplan_model.js';
 export const GP3D = (() => {
-  const S = { built: false, G: null, kinds: {}, meshes: {}, ncol: 0, stats: {}, karten: null };
+  const S = { built: false, G: null, kinds: {}, meshes: {}, ncol: 0, stats: {}, karten: null, kartenCode: null };
   // garten-pflanzen (V20s): the perennials, bulbs and ground covers of the plan drawn like the beds of Ratscher – the bed atlas's picture
   // of the day on crossed cards (gbau/gb_karten.js, window.GBKARTEN: it loads later) – instead of a small bush with dots. The atlas has
   // no drawing of every species: the nearest in look stands in (comfrey – catmint's purple spikes, chives – the onion's tubes, wild garlic
@@ -35,9 +35,9 @@ export const GP3D = (() => {
     weissklee: 'immergruen',
     waldmeister: 'immergruen',
     knoblauch: 'lauch',
-    // the kitchen garden and the herbs (18.12.2026): most have their own drawing; the stand-ins: bush bean – the potato's leafy clump, pea –
-    // the pole bean, chard – rhubarb's coloured stems, parsley, dill and lovage – the carrot's feathery leaves, thyme, sage and mint –
-    // catmint (the same family), rosemary – lavender, marigold – tagetes, phlox – the dahlia, columbine – catmint's blue
+    // the kitchen garden and the herbs (18.12.2026): most have their own drawing (V21o: chard, kale and lovage have their own too); the
+    // stand-ins: bush bean – the potato's leafy clump, pea – the pole bean, parsley and dill – the carrot's feathery leaves, thyme,
+    // sage and mint – catmint (the same family), rosemary – lavender, marigold – tagetes, phlox – the dahlia, columbine – catmint's blue
     gartenerdbeere: 'erdbeere',
     tomate: 'tomate',
     buschbohne: 'kartoffel',
@@ -48,8 +48,8 @@ export const GP3D = (() => {
     moehre: 'moehre',
     zwiebel: 'zwiebel',
     pfluecksalat: 'salat',
-    mangold: 'rhabarber',
-    gruenkohl: 'kohl',
+    mangold: 'mangold',
+    gruenkohl: 'gruenkohl',
     lauch: 'lauch',
     petersilie: 'moehre',
     dill: 'moehre',
@@ -57,7 +57,7 @@ export const GP3D = (() => {
     salbei: 'katzenminze',
     rosmarin: 'lavendel',
     minze: 'katzenminze',
-    liebstoeckel: 'moehre',
+    liebstoeckel: 'liebstoeckel',
     lavendel: 'lavendel',
     ringelblume: 'tagetes',
     sonnenblume: 'sonnenblume',
@@ -401,40 +401,51 @@ export const GP3D = (() => {
   }
   // the perennials as pictures: one mesh in the shared material of the beds' pictures; a ground cover is several plants over its width
   function drawKarten(L, month) {
-    if (S.karten) {
-      S.G.remove(S.karten);
-      S.karten.geometry.dispose();
-      S.karten = null;
+    for (const key of ['karten', 'kartenCode']) {
+      if (S[key]) {
+        S.G.remove(S[key]);
+        S[key].geometry.dispose();
+        S[key] = null;
+      }
     }
     const GK = window.GBKARTEN;
     if (!L.length || !GK || !GK.bereit) return 0;
     const doy = Math.round((month - 1) * 30.44 + 15),
-      G = [];
+      code = [],
+      atlas = [];
     for (const { e, s, z0, art } of L) {
       const h0 = GK.hoehe(art) || 0.5,
         h = THREE.MathUtils.clamp(s.h / h0, 0.45, 2.2),
         boden = e.p.schicht === 'boden',
         n = boden ? THREE.MathUtils.clamp(Math.round(s.w * s.w * 7), 1, 9) : 1,
-        k0 = Math.floor(M.hash01(e.seed + 'k') * 1e6);
+        k0 = Math.floor(M.hash01(e.seed + 'k') * 1e6),
+        out = GK.istCode(art) ? code : atlas;
       for (let j = 0; j < n; j++) {
         const a = M.hash01(e.seed + 'a' + j) * 6.2832,
           r = n > 1 ? Math.sqrt(M.hash01(e.seed + 'r' + j)) * s.w * 0.42 : 0,
           g = GK.karte({ art, c: [e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, z0], h, k: k0 + j }, doy);
-        if (g) G.push(g);
+        if (g) out.push(g);
       }
     }
-    if (!G.length) return 0;
-    const geo = BufferGeometryUtils.mergeGeometries(G);
-    G.forEach(g => g.dispose());
-    if (!geo) return 0;
-    const m = new THREE.Mesh(geo, GK.material());
-    m.name = 'gplan-karten';
-    m.castShadow = false;
-    m.receiveShadow = true;
-    m.userData.noMerge = true;
-    S.G.add(m);
-    S.karten = m;
-    return G.length;
+    let nk = 0;
+    for (const [key, geos, mat] of [
+      ['karten', atlas, GK.material()],
+      ['kartenCode', code, GK.materialCode()],
+    ]) {
+      if (!geos.length) continue;
+      const geo = BufferGeometryUtils.mergeGeometries(geos);
+      geos.forEach(g => g.dispose());
+      if (!geo) continue;
+      const m = new THREE.Mesh(geo, mat);
+      m.name = 'gplan-karten';
+      m.castShadow = false;
+      m.receiveShadow = true;
+      m.userData.noMerge = true;
+      S.G.add(m);
+      S[key] = m;
+      nk += geos.length;
+    }
+    return nk;
   }
   // set by the planner (gplan/gplan.js): draws the plan again once the bed pictures have come
   let view3dNeu = null;
