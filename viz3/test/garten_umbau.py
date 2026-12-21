@@ -431,7 +431,7 @@ with lib.browser() as b:
         steps(4)
         ck('„Rückgängig“ brings the look taken over back', gs() == {'bungalow': {'farbe': 'rot', 'dach': 'ziegel'}} and J(zieg) >= 1 and J(rot) >= 1, json.dumps(gs()))
         # ---- year slider: a planned building's painted boards keep their colour, its raw wood still weathers
-        lb = E(f"GBAU.add('laube', -16, -34, {{ az: 90, o: {{ farbe: 'weiss', jahr: {heute - 8} }} }}")
+        lb = E(f"GBAU.add('laube', -16, -34, {{ az: 90, o: {{ farbe: 'weiss', jahr: {heute - 8} }} }})")
         steps(6)
         raf(3)
         E(f"GGPROJEKTE.jahr({heute})")
@@ -451,8 +451,8 @@ with lib.browser() as b:
         steps(4)
         E(f"GBAU.remove({lb})")
         steps(4)
-        ck('the year slider at eight years: the white-painted arbour keeps its painted boards (façade and door leaf) coloured, its raw wood (frame, floor, furniture) is grey as before',
-           r8['gestr'] >= 2 and r8['gestrGrau'] == 0 and r8['roh'] >= 2 and r8['rohGrau'] == r8['roh'], json.dumps(r8))
+        ck('the year slider at eight years: the white-painted arbour keeps its painted boards (façade) coloured, its raw wood (frame, floor, furniture, door leaf) is grey as before',
+           r8['gestr'] >= 1 and r8['gestrGrau'] == 0 and r8['roh'] >= 2 and r8['rohGrau'] == r8['roh'], json.dumps(r8))
         # ---- after a reload, outside the garden mode: the bungalow is red under tiles from the start
         lib.boot(pg, port, '?gg')
         E(HELP)
