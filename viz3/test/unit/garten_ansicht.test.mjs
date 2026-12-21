@@ -214,44 +214,6 @@ test('the plan: over the walker, round what the Vogelblick looked at, the whole 
   assert.equal(G.zielPlan({ ...c0, von: 'top', P, ort: { x: 3, y: 4 }, planAlt: { tx: 0, ty: 0, th: 25 } }).th, 25);
 });
 
-test('the turned plan (siteplan.js quer()): right = north, down = east – the long side runs across the free width, the garden in the middle of the free part', () => {
-  // the turned view: screen x grows with north (world y), screen y grows with east (world x) – quer() sets cam.up to (−1, 0, 0),
-  // and the north arrow reads "N →" while the view is turned
-  const W = 1280,
-    H = 760,
-    rand = { l: 0, r: 400, t: 60, b: 70 },
-    freiB = W - rand.l - rand.r,
-    freiH = H - rand.t - rand.b,
-    g = G.planGanz(GARTEN, W, H, rand, true),
-    mpp = g.th / H,
-    xOf = wy => W / 2 + (wy - g.ty) / mpp, // world y (north) → screen x
-    yOf = wx => H / 2 + (wx - g.tx) / mpp; // world x (east) → screen y
-  // all four corners of the garden inside the free part, beside the panels
-  for (const [wx, wy] of [
-    [GARTEN.x0, GARTEN.y0],
-    [GARTEN.x1, GARTEN.y0],
-    [GARTEN.x0, GARTEN.y1],
-    [GARTEN.x1, GARTEN.y1],
-  ])
-    assert.ok(
-      xOf(wy) >= rand.l && xOf(wy) <= W - rand.r && yOf(wx) >= rand.t && yOf(wx) <= H - rand.b,
-      `corner ${wx},${wy} at ${xOf(wy).toFixed(0)},${yOf(wx).toFixed(0)} px`
-    );
-  // the garden's middle sits in the middle of the free part
-  assert.ok(
-    near(xOf(GARTEN.cy), W / 2 + (rand.l - rand.r) / 2, 1e-9) && near(yOf(GARTEN.cx), H / 2 + (rand.t - rand.b) / 2, 1e-9),
-    'garden centred in the free part'
-  );
-  // the long side (GARTEN.h, north–south) runs along screen x and the width is what binds: with the 4 % reserve the frame
-  // (garden + 2 m a side) fills at least 95 % of the free width – the unturned formula divides it by the free height and leaves 66 %
-  assert.ok(
-    near(mpp, ((GARTEN.h + 4) / freiB) * 1.04, 1e-9) && (GARTEN.h + 4) / mpp >= 0.95 * freiB && GARTEN.h / mpp >= 0.9 * freiB,
-    'long side across the free width: ' + (GARTEN.h / mpp).toFixed(0) + ' px of ' + freiB
-  );
-  // the cap stays: the picture never taller than 168 m
-  assert.equal(G.planGanz(GARTEN, 200, 500, {}, true).th, 168);
-});
-
 test('the Vogelblick: the whole garden at first, round the plan\'s centre, over the walker, a chosen thing from the chosen side', () => {
   const c0 = { garten: GARTEN, W: 1280, H: 760, rand: {}, orbmax: 420, topmax: 9000, boden: () => 0.5 };
   const P = { x: 6, y: 12, feet: 0.2, yaw: 140, pitch: -3, tx: 4, ty: -20, th: 30, tgt: [2, -3, 1], r: 30, az: 100, el: 20 };

@@ -24,7 +24,6 @@ import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBUMBAU } from '../gbau/gb_umbau.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
-import { GGAR } from './gg_ansicht_rein.js';
 
 export const GG = (() => {
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -354,26 +353,6 @@ export const GG = (() => {
   // the whole garden in the free part of the plan (between library and properties, under the bar, over the lever)
   function planRahmen() {
     if (P.mode !== 'top') return;
-    if (SITEPLAN.S.on) {
-      // the plan is turned (siteplan.js quer(): right = north, down = east), so the long side runs across the free width:
-      // planGanz with the frame's garden (x −14 … 18, y −46 … 40) and quer = true, the same panels as below
-      const W = stage.clientWidth,
-        H = Math.max(1, stage.clientHeight),
-        wOf = el => (el && !el.hidden && el.offsetWidth ? el.offsetWidth + 24 : 0),
-        g = GGAR.planGanz(
-          { cx: 2, cy: -3, w: 32, h: 86 },
-          W,
-          H,
-          { l: wOf(G.el.bib), r: wOf(G.el.eig), t: 72, b: 78 },
-          true
-        );
-      P.tx = g.tx;
-      P.ty = g.ty;
-      P.th = g.th;
-      markDirty(true);
-      SITEPLAN.drawOverlay();
-      return;
-    }
     const W = stage.clientWidth,
       H = Math.max(1, stage.clientHeight),
       wOf = el => (el && !el.hidden && el.offsetWidth ? el.offsetWidth + 24 : 0),

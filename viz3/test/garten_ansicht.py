@@ -138,21 +138,13 @@ with lib.browser() as b:
         steps(3)
         c_plan = J("TA.now()")
         P0 = J("TA.P()")
-        ck('the plan shows the whole garden (straight down, long axis sideways)', P0['mode'] == 'top' and P0['th'] > 85 and abs(c_plan['p'][0] - P0['tx']) < 1e-6 and c_plan['p'][2] > 150, json.dumps(P0))
-        # the long garden (north-south) lies wide on the landscape screen, not tall
-        bw = J("(() => { const xs = window.SITE.garden.map(p => p[0]), ys = window.SITE.garden.map(p => p[1]); const a = TA.scr(Math.min(...xs), Math.min(...ys)), b = TA.scr(Math.max(...xs), Math.max(...ys)); return [Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])]; })()")
-        ck('the plan shows the long garden sideways (wide, not tall)', bw[0] > 1.5 * bw[1], json.dumps(bw))
-        # the rotated plan puts north on the right: the arrow of the scale bar says so
-        nt = J("document.querySelector('#topscale b').textContent")
-        ck('the north hint of the scale says „N →“ (north lies right in the rotated plan)', nt == 'N →', nt)
+        ck('the plan shows the whole garden (north at the top, straight down)', P0['mode'] == 'top' and P0['th'] > 85 and abs(c_plan['p'][0] - P0['tx']) < 1e-6 and c_plan['p'][2] > 150, json.dumps(P0))
         page_shot('a_plan')
         # the direct jump to the Vogelblick as the reference
         E("GGANSICHT.geh('vogel', { sofort: true, ganz: true })")
         steps(3)
         ref = J("({ cam: TA.now(), P: TA.P(), fl: GGANSICHT.fliegt })")
         ck('a cut on request: the Vogelblick at once, the whole garden', not ref['fl'] and ref['P']['mode'] == 'orbit' and ref['P']['r'] >= 60, json.dumps(ref['P']))
-        nt2 = J("document.querySelector('#topscale b').textContent")
-        ck('after leaving the plan the north hint is back to „N ↑“', nt2 == 'N ↑', nt2)
         E("GGANSICHT.geh('plan', { sofort: true, ganz: true })")
         steps(3)
         back = J("TA.now()")
