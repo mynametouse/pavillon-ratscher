@@ -34,6 +34,15 @@ with lib.browser() as b:
             if E(cond): return True
             if real: time.sleep(real)
         return False
+    def ruhige_programme():
+        # lazy content may still create programs; the count is calm when three reads in a row give the same number
+        z, gleiche, n = None, 0, 0
+        while True:
+            w = E("(GAME.R.info.programs || []).length")
+            gleiche = gleiche + 1 if w == z else 1
+            z, n = w, n + 1
+            if gleiche >= 3 or n >= 25: return w, n, gleiche >= 3
+            steps(0.3); time.sleep(1.0)
     H = lambda: J("({ open: HANDY.S.open, app: HANDY.S.app, view: HANDY.view(), sperre: HANDY.S.sperre, sucher: HANDY.S.sucher, anruf: HANDY.S.anruf ? HANDY.S.anruf.st : null, k: HANDY.S.k })")
     # free play (the common brief's recipe)
     for _ in range(6):
@@ -41,7 +50,7 @@ with lib.browser() as b:
     E("(() => { GLMISSION.stop(); const d = GLMISSION.debug; if (d && d.info) for (const id of Object.keys(d.info().st || {})) GLSTATE.m[id] = { st: 'erledigt', i: 0, n: 0 }; GLSTATE.cur = ''; GLSTATE.kap1 = true; GLHUD.fade(false); if (window.GLRADIO && GLRADIO.off) GLRADIO.off(); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 17 * 60 + 20; GAME.go('garten'); GLSTATE.save(true); })()")
     steps(1)
     E("GLHANDY.close(); GLFAHNDUNG.clear && GLFAHNDUNG.clear(); 0")
-    prog0 = E("(GAME.R.info.programs || []).length")
+    prog0, n0, ruhig0 = ruhige_programme()
     # ---------------- taking it out ----------------
     for i in range(14): E(f"GLHANDY.chat('Dorfbewohner {i % 4}', 'Zeile {i} im Dorf-Chat: wer hat den Schlüssel vom Gemeindehaus? Schon wieder.')")
     E("for (const q of GLSTATE.sms) q.neu = false; GLHANDY.sms('Gerhard', 'Bring mir morgen die Leiter zurück. Gerhard.'); 0")
@@ -259,8 +268,8 @@ with lib.browser() as b:
         ck('a message while it is away: a banner at the corner of the screen', pk['on'] and 'Worcester' in pk['t'], str(pk))
         pic('17_peek')
         steps(5)
-        progs = E("(GAME.R.info.programs || []).length")
-        ck('no new shader programs for the phone in the hand (at most one)', progs - prog0 <= 1, f'{prog0} → {progs}')
+        progs, n, ruhig = ruhige_programme()
+        ck('no new shader programs for the phone in the hand (at most one)', progs - prog0 <= 1, f'{prog0} → {progs}, {n0}/{n} ablesungen, ruhig {ruhig0}/{ruhig}')
     if 'halten' in SECT:
         try: sect_halten()
         except Exception as e:
