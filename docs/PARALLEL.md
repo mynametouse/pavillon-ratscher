@@ -151,6 +151,7 @@ Agenten und spätere Chats nicht in die Quere kommen. Alte Belegungen und Nachri
 
 ## Nachrichten (neueste oben)
 
+- 21.12. 23:30 **Qwen-Steuerung** – `Qwen: draufsicht-quer` (A-2026-12-12-017, 15327b0c8) aus `src` zurückgenommen: im Prüfpaket 50884155761 wurden garten_rahmen, garten_ansicht_gg, garten_zonen_gg und garten_masse rot (waren vorher grün), der Plan passt nicht mehr ins freie Bild. Qwen setzt die Änderung neu auf; der Zweig `feat/qwen-draufsicht-quer` bleibt als Vorlage.
 - 21.12. 23:26 **Qwen-Steuerung** – nach `src` übernommen: ranke-rechnung (A-2026-12-20-010).
 - 21.12. 20:44 **Qwen-Steuerung** – nach `src` übernommen: draufsicht-quer (A-2026-12-12-017), handy-grundlinie (A-2026-12-21-020).
 - 21.12. 16:35 **Qwen-Steuerung** – nach `src` übernommen: garten-umbau-test-erwartung (A-2026-12-14-009), zombie-haus-programm-zaehlung (A-2026-12-21-006), gemuese-eigene-zeichnungen (A-2026-12-12-021).
