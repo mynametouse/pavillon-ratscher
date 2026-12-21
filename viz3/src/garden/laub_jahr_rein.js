@@ -31,6 +31,10 @@
 //                                  ton: [r, g, b] the dull olive-brown of winter grass at brightness 1 (linear) }
 //   LAUBREIN.schilf(doy)           reeds and bulrushes (garden/dinge_jahr.js): 0 green … 1 pale straw
 //   LAUBREIN.kuebel(doy)           tender plants in pots stand outside (true) – from the Ice Saints to the first frosts
+//   LAUBREIN.loewenzahn(doy)       the dandelion by the pavilion blooms (true) – from 1 April to 31 October; the rest of
+//                                  the year only its flat leaves
+//   LAUBREIN.farn(doy)             the ferns by the pavilion (garden/grass.js): { braun: 0 green … 1 brown, hoehe: 1 full
+//                                  … 0.35 laid down } – brown and low over the winter, green and full again through spring
 export const LAUBREIN = (() => {
   // days of the year: leaves appear, are full; colour begins, the fall begins, bare
   const AUS0 = 103,
@@ -163,7 +167,12 @@ export const LAUBREIN = (() => {
   // winter, the new shoots greening through May. Tender plants in pots: outside from the Ice Saints (15 May) until the first frosts
   // (early October in Ratscher's frost hollow), inside the rest of the year
   const SCHILF = { gelb: 258, stroh: 300, neu: 115, gruen: 150 },
-    KUEBEL = { raus: 135, rein: 274 };
+    KUEBEL = { raus: 135, rein: 274 },
+    // winter everywhere (E4.1): the dandelion by the pavilion blooms 1 April to 31 October (LOEWENZAHN.auf to LOEWENZAHN.zu);
+    // the ferns brown from early October to mid-November (welk0..welk1) and are green again from early April – the colour
+    // back by 30 April (treib0..treib1), the plant standing at full height by 20 May (hoehe1)
+    LOEWENZAHN = { auf: 91, zu: 305 },
+    FARN = { welk0: 274, welk1: 319, treib0: 100, treib1: 120, hoehe1: 140 };
   const tagOf = doy => ((Math.round(doy) - 1 + 366) % 366) + 1;
   function schilf(doy) {
     const d = tagOf(doy);
@@ -176,6 +185,28 @@ export const LAUBREIN = (() => {
     const d = tagOf(doy);
     return d >= KUEBEL.raus && d < KUEBEL.rein;
   };
+  // the dandelion by the pavilion: blooming (true) from 1 April to 31 October, the rest of the year only its flat leaves
+  const loewenzahn = doy => {
+    const d = tagOf(doy);
+    return d >= LOEWENZAHN.auf && d < LOEWENZAHN.zu;
+  };
+  // the ferns by the pavilion: brown over the winter and laid down (0.35 of the summer height); in spring the colour comes
+  // back first (the new fronds come out green by 30 April) while the plant stands up again (full height by 20 May)
+  function farn(doy) {
+    const d = tagOf(doy),
+      n = 0.35; // laid down in winter: 0.35 of the summer height
+    let braun;
+    if (d >= FARN.welk0 && d <= FARN.welk1) braun = (d - FARN.welk0) / (FARN.welk1 - FARN.welk0);
+    else if (d > FARN.welk1 || d < FARN.treib0) braun = 1;
+    else if (d <= FARN.treib1) braun = 1 - (d - FARN.treib0) / (FARN.treib1 - FARN.treib0);
+    else braun = 0;
+    let hoehe;
+    if (d >= FARN.welk0 && d <= FARN.welk1) hoehe = 1 - ((1 - n) * (d - FARN.welk0)) / (FARN.welk1 - FARN.welk0);
+    else if (d > FARN.welk1 || d < FARN.treib0) hoehe = n;
+    else if (d <= FARN.hoehe1) hoehe = n + ((1 - n) * (d - FARN.treib0)) / (FARN.hoehe1 - FARN.treib0);
+    else hoehe = 1;
+    return { braun, hoehe };
+  }
   // a pixel of the yellow twig as a green one: the hue of a yellow or orange leaf (20°–75°) turned to leaf green, a little darker and
   // less saturated; brown bark (dark or dull) stays as it is
   function gruen(r, g, b) {
@@ -214,8 +245,12 @@ export const LAUBREIN = (() => {
     boden,
     schilf,
     kuebel,
+    loewenzahn,
+    farn,
     SCHILF,
     KUEBEL,
+    LOEWENZAHN,
+    FARN,
     gruen,
     doy,
     TAGE: { AUS0, AUS1, HERBST0, FALL0, KAHL },
