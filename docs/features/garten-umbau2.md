@@ -161,12 +161,11 @@ ein Aussehen als Heute übernommen ist (dann wird beim Laden dieses eine Gebäud
 
 - **Fenster, Türen, Wände öffnen**: Agent `oeffnung`.
 - Der übernommene Stand kommt erst mit dem Diff für `world/siteplan.js` auf andere Geräte; ohne ihn bleibt er in diesem Browser.
-- Türblätter, weiße Leisten und Ecken behalten ihre Farbe (wie in V20z); die Unterseite einer Deckung zeigt dieselbe Textur.
+- Die Unterseite einer Deckung zeigt dieselbe Textur.
 - Die Garage von heute (Bauphase 0, im Spiel vor Phase 1) ist ein eigenes Modell ohne „Umbauen“; im Gartenmodus steht die
   Garage am Südende.
 - Latten für Ziegel und Wellblech könnten aus eigenem Holz sein – die Summe „mit eigenem Holz“ rechnet sie als gekauft.
 - Die Traufe mehrteiliger Dächer wird etwas zu lang geschätzt (siehe Entscheidungen).
-- Im Jahres-Regler vergraut gestrichenes Holz der Gebäude von heute nicht (nur geplante Bauten tun das).
 
 ## Für den Lead
 

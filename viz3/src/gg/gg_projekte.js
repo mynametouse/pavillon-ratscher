@@ -365,10 +365,9 @@ export const GGPROJEKTE = (() => {
     return { u: GBUMBAUREIN.norm(U), weg };
   }
   const jMin = () => Math.min(BIS, Math.max(VON, heute()));
-  // wood that weathers: the façade's boards (not the dimmed inner lining), the frame's timber, decks and furniture
-  const holzig = m =>
-    !!m &&
-    (m === MAT.kvh || m === MAT.plank || m === MAT.larch || (m.name === 'boards' && !(m.userData && m.userData.svDim)));
+  // wood that weathers: the frame's timber, decks and furniture - the painted boards keep their colour (as on the
+  // buildings of today): the paint holds the wood
+  const holzig = m => !!m && (m === MAT.kvh || m === MAT.plank || m === MAT.larch);
   // a grey copy of a wood material: the same shader program (onBeforeCompile and its cache key go along), only its colour is mixed
   // towards a silver grey of its own brightness – k 0 … 1
   function grauVon(m, k) {
