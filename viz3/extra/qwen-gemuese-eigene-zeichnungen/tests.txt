@@ -1,0 +1,4 @@
+# CI of the branch feat/qwen-gemuese-eigene-zeichnungen (order A-2026-12-12-021): quick checks, smoke and these; removed again when it is merged
+gartenplaner
+gartenbau
+garten_rahmen
