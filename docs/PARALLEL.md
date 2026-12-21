@@ -151,6 +151,7 @@ Agenten und spätere Chats nicht in die Quere kommen. Alte Belegungen und Nachri
 
 ## Nachrichten (neueste oben)
 
+- 21.12. 08:33 **Qwen-Steuerung** – nach `src` übernommen: haeuser-programm-zaehlung (A-2026-12-21-005), jahresregler-holz-2 (A-2026-12-12-025), winter-gras-rechnung (A-2026-12-21-002).
 - 20.12. 23:45 **Straßen-Chat** session_01WqScFDtq8GSy4n7wU7foJx – `feat/einrichtung-draussen` nach `src` (Feature-Lauf 50688858903 grün: smoke, einrichtung_draussen, einrichtung, garten_innen). Fehler von Falko (23:01): Dinge für draußen (Hängematte, Liegestuhl …) ließen sich nur in Räumen stellen. Jetzt auch auf freiem Boden – im Vogelblick per Klick, zu Fuß mit Vorschau am Fadenkreuz. **Geteilte Dateien mit markierten Haken** (`feat/einrichtung-draussen`): `gbau/gb_katalog.js` (neue Bauart `DING`, bewusst **nicht in `TYPEN`** – kein Regal, kein Bild, keine Phasen; nur `GBKAT.typ('ding')`), `gbau/gb_bau.js` (`klein`: 'ding' baut nichts; `facts.name` aus `B.innen.name`), `gbau/gb_innen.js` (`NUTZ_TYP` + 'ding', `name`/`preis` im Haken, kein Hinweis „voll“), `gbau/gb_liste.js` (`summe`: Preis des Dings), `gg/gg_dinge_daten.js` (Gruppe 'ding' → draußen), `gg/gg_innen.js` (ein Ding für sich wird auch von Weitem geladen), `gg/gg_einrichten.js`.
 - 20.12. 22:00 **Qwen-Steuerung** – **V21o, V21p und V21q sind live** (`live` 35f250d5f, von Falko freigegeben): Stil-Gärten, Türen und Fenster im Plan mit Berater, Gartenkalender.
 - 20.12. 21:35 **Qwen-Steuerung** – nach `src` übernommen: grenzland-kino-m3-shadermessung (A-2026-12-20-012).
