@@ -3098,6 +3098,162 @@ export const GBIDEEN = (() => {
   }
   // ---- the spine: gate → the door in the middle → (a point the seed chooses) → the workshop. The ground under it is kept free
   // (W.gang), so the pieces line up along it instead of blocking the way. ----
+  // ===================== garten-umbau (V21u, Falko 20.12.2026: „Ich will einstellen können, was bleibt oder vielleicht angebaut und
+  // verändert werden kann“): a building of today moved to a better place =====================
+  // opt.versetzen: [{ key, name, rects: [its foot polygons as it stands today], tuer: [x, y] | null (its door, for the path to it),
+  // nah: metres it may move at most (the workshop: a little) | null, sonne: it is of glass }]. The site comes without them
+  // (gg/gg_ideen.js). Before the pieces each finds its place: on the plot, half a metre inside the boundary, a metre from every building
+  // and every planned thing, glass out of the crowns, near the boundary (tidy), the garage near the gate, not far without need. There it
+  // stands like a planned building (W.stand: nothing on it, the paths go round, one to its door) but is no planned thing.
+  // idee.versetzt: [{ key, cx, cy, da, dx, dy }] – turned by da degrees (counter-clockwise) round its old centre (cx, cy), then shifted.
+  function polyZellen(L, P, pad, fn) {
+    const xs = P.map(p => p[0]),
+      ys = P.map(p => p[1]),
+      i0 = Math.floor((Math.min(...xs) - pad - L.x0) / ST),
+      i1 = Math.floor((Math.max(...xs) + pad - L.x0) / ST),
+      j0 = Math.floor((Math.min(...ys) - pad - L.y0) / ST),
+      j1 = Math.floor((Math.max(...ys) + pad - L.y0) / ST);
+    if (i0 < 0 || j0 < 0 || i1 >= L.nx || j1 >= L.ny) return false;
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const q = [L.x0 + (i + 0.5) * ST, L.y0 + (j + 0.5) * ST];
+        if (!inP(q, P) && (pad <= 0 || edgeDist(q[0], q[1], P) > pad)) continue;
+        if (fn(j * L.nx + i) === false) return false;
+      }
+    return true;
+  }
+  function versetze(W, V) {
+    const L = W.L,
+      bd = L.site.boundary,
+      pts = V.rects.flat(),
+      c = [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length],
+      e0 = [V.rects[0][1][0] - V.rects[0][0][0], V.rects[0][1][1] - V.rects[0][0][1]],
+      az0 = (Math.atan2(e0[1], e0[0]) * 180) / Math.PI,
+      norm = a => Math.round((((a % 360) + 360) % 360) * 10) / 10,
+      // the turns to try: as it stands and by quarters (only shifted where it may move a little), and square to each edge of the plot
+      kanten = bd
+        .map((p, i) => {
+          const q = bd[(i + 1) % bd.length];
+          return [Math.hypot(q[0] - p[0], q[1] - p[1]), (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI];
+        })
+        .sort((a, b) => b[0] - a[0])
+        .slice(0, 3)
+        .map(e => e[1]),
+      turns =
+        V.nah != null
+          ? [0]
+          : [
+              ...new Set(
+                [0, 90, 180, 270, ...kanten.flatMap(a => [a - az0, a - az0 + 90, a - az0 + 180, a - az0 + 270])].map(
+                  a => (Math.round(norm(a) / 5) * 5) % 360
+                )
+              ),
+            ],
+      tr = (p, th, d) => {
+        const cs = Math.cos(th),
+          sn = Math.sin(th),
+          x = p[0] - c[0],
+          y = p[1] - c[1];
+        return [c[0] + x * cs - y * sn + d[0], c[1] + x * sn + y * cs + d[1]];
+      },
+      schritt = V.nah != null ? 0.5 : 1,
+      [bx0, bx1, by0, by1] = L.box,
+      cand = [];
+    for (const da of turns) {
+      const th = (da * Math.PI) / 180;
+      for (let cx = bx0; cx <= bx1; cx += schritt)
+        for (let cy = by0; cy <= by1; cy += schritt) {
+          const d = [cx - c[0], cy - c[1]],
+            weitWeg = Math.hypot(d[0], d[1]);
+          if (V.nah != null && weitWeg > V.nah) continue;
+          if (weitWeg < 0.4 && da === 0) continue; // it is moved: somewhere else
+          const polys = V.rects.map(P => P.map(p => tr(p, th, d)));
+          // on the plot, half a metre inside
+          if (polys.some(P => P.some(p => !inP(p, bd) || edgeDist(p[0], p[1], bd) < 0.5))) continue;
+          // the ground free: no building of today within a metre, no tree, no water, no reserved place …; glass out of the crowns
+          let rand = Infinity;
+          const ok = polys.every(P =>
+            polyZellen(L, P, 0, k => {
+              if (!L.inn[k] || L.blk[k] & ALLES || L.dBau[k] < 1 || (V.sonne && L.krD[k] < 2.5)) return false;
+              rand = Math.min(rand, L.dG[k]);
+            })
+          );
+          if (!ok) continue;
+          // and nothing planned on it (the pieces come after; what stands already is the way in)
+          if (polys.some(P => W.stand.some(s => overlap(P, s.poly) || polyDist(P, s.poly) < 1))) continue;
+          const cn = [c[0] + d[0], c[1] + d[1]],
+            wert =
+              -Math.min(rand, 8) * 0.8 - // near the boundary: tidy
+              weitWeg / 8 - // not far without need
+              (V.key === 'garage' ? weit(cn, L.tor) / 3 : 0) + // the garage near the gate
+              (L.haus ? Math.min(weit(cn, [L.haus.x, L.haus.y]), 14) / 4 : 0) + // the house's garden stays the house's
+              (V.sonne ? -cn[1] * 0.02 : 0);
+          cand.push({ da, d, polys, cn, wert, weitWeg });
+        }
+    }
+    if (!cand.length) return null;
+    cand.sort((a, b) => b.wert - a.wert);
+    const best = cand[0],
+      nimm = cand.filter(k => k.wert >= best.wert - 1.2).slice(0, 4),
+      k = nimm[Math.floor(W.R() * nimm.length)] || best,
+      th = (k.da * Math.PI) / 180,
+      tuer = V.tuer ? tr(V.tuer, th, k.d) : null;
+    k.polys.forEach((P, i) => {
+      const xs = P.map(p => p[0]),
+        ys = P.map(p => p[1]),
+        cx = (Math.min(...xs) + Math.max(...xs)) / 2,
+        cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      W.stand.push({
+        bestand: V.key,
+        // as a planned building looks to the pieces (no fire, no sparks, closed), but no planned thing
+        typ: 'bestand',
+        it: { typ: 'bestand', x: cx, y: cy, az: 0, o: {} },
+        B: { facts: { klein: false, geschlossen: true }, foot: {}, o: { w: 0, d: 0 } },
+        poly: P,
+        cx,
+        cy,
+        rad: Math.max(...P.map(p => Math.hypot(p[0] - cx, p[1] - cy))),
+        klein: false,
+        // the door: a path leads there, the metre before it stays free
+        tuer: i === 0 && tuer ? tuer : null,
+        vor:
+          i === 0 && tuer
+            ? [
+                [tuer[0] - 0.8, tuer[1] - 0.8],
+                [tuer[0] + 0.8, tuer[1] - 0.8],
+                [tuer[0] + 0.8, tuer[1] + 0.8],
+                [tuer[0] - 0.8, tuer[1] + 0.8],
+              ]
+            : null,
+      });
+    });
+    const v = {
+      key: V.key,
+      name: V.name || V.key,
+      cx: r1(c[0]),
+      cy: r1(c[1]),
+      da: k.da,
+      dx: r1(k.d[0]),
+      dy: r1(k.d[1]),
+      weit: k.weitWeg,
+    };
+    W.versetzt.push(v);
+    return v;
+  }
+  // garten-umbau (V21u): how much garden an idea makes – to weigh its variants (all stays, one building goes, one moves): the planned
+  // area that is no path, the plants, the pieces, the style's own piece. A variant that changes a building must make clearly more of it.
+  function wert(idee) {
+    if (!idee || !idee.items) return -Infinity;
+    const WEG = new Set(['kies', 'mulchweg', 'platten']);
+    let fl = 0;
+    for (const it of idee.items)
+      if (it.o && it.o.w && it.o.d && !(WEG.has(it.typ) && Math.min(it.o.w, it.o.d) <= 1.01)) fl += it.o.w * it.o.d;
+    const G = idee.gestalt ? D.GESTALT.find(g => g.id === idee.gestalt) : null,
+      haupt = G ? (G.stuecke.find(e => e[1] >= 1) || [])[0] : null;
+    return Math.round(
+      fl + 3 * idee.pflanzen.length + 8 * idee.stuecke.length + (haupt && idee.stuecke.includes(haupt) ? 80 : 0)
+    );
+  }
   function rueckgrat(W) {
     const L = W.L,
       G = (W.G = wegGitter(W)),
@@ -3276,7 +3432,9 @@ export const GBIDEEN = (() => {
   function belegung(W) {
     const L = W.L,
       bel = new Uint8Array(L.n);
-    for (const s of W.stand) zellen(L, s.it.x, s.it.y, s.it.az, wallRect(s.B), 0.8, k => void (bel[k] = 1));
+    for (const s of W.stand)
+      if (s.bestand) polyZellen(L, s.poly, 0.8, k => void (bel[k] = 1));
+      else zellen(L, s.it.x, s.it.y, s.it.az, wallRect(s.B), 0.8, k => void (bel[k] = 1));
     for (const a of W.flaechen)
       zellen(L, a.it.x, a.it.y, a.it.az, wallRect(a.B), a.weg ? 0.35 : 0.6, k => void (bel[k] = 1));
     // herbs and shrubs keep their ground (a meadow under a fruit tree is fine)
@@ -3926,7 +4084,11 @@ export const GBIDEEN = (() => {
       pal: G ? G.pal || {} : null,
       fuell: G ? G.fuell || 'wiese' : null,
       gestalt: G ? G.id : null,
+      versetzt: [],
     });
+    // garten-umbau (V21u): the buildings of today the idea moves find their places first
+    // (the card says what was moved: gg/gg_ideen.js)
+    for (const V of opt.versetzen || []) versetze(W, V);
     const liste = G
       ? stueckListeG(G, dichte, W.muss, W.ohne, R, opt.stuecke || [])
       : stueckListe(themen, dichte, W.muss, W.ohne, R, opt.stuecke || []);
@@ -4036,6 +4198,7 @@ export const GBIDEEN = (() => {
       kosten: { alles: Math.round(alles / 10) * 10, eigen: Math.round(eigen / 10) * 10 },
       hinweise,
       stuecke: W.stuecke.slice(),
+      versetzt: W.versetzt.map(v => ({ key: v.key, cx: v.cx, cy: v.cy, da: v.da, dx: v.dx, dy: v.dy })),
       plaetze: Object.fromEntries(Object.entries(W.plaetze).map(([s, p]) => [s, p.r])),
       raeume: RM.k,
       weg: W.wegLang || 0,
@@ -4329,6 +4492,7 @@ export const GBIDEEN = (() => {
     erzeuge,
     erzeugeLangsam,
     pruefe,
+    wert, // garten-umbau (V21u): how much garden an idea makes (weighing its variants)
     skizze,
     bau,
     zufall,

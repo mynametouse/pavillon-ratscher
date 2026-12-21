@@ -15,6 +15,7 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
+import { SAVE } from '../core/save.js';
 import { inRect, rectCorners } from '../core/geo.js';
 export const GGIDEEN = (() => {
   const r2 = v => Math.round(v * 100) / 100;
@@ -230,7 +231,11 @@ export const GGIDEEN = (() => {
   function wasWeicht(seed, s) {
     let a = (Math.imul(seed | 0, 2654435761) ^ 0x9e3779b9) >>> 0;
     const R = () => (a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296;
-    const L = WEICHT.filter(k => GBBEST.wegOk(k) && s.buildings.some(b => b.key === k));
+    // (garten-umbau V21u: only what may be pulled down by the settings „Was darf sich ändern?“)
+    const U0 = R.umbau || (R.umbau = umbauLies()),
+      L = WEICHT.filter(
+        k => GBBEST.wegOk(k) && s.buildings.some(b => b.key === k) && (!U0[k] || U0[k].has('abreissen'))
+      );
     for (let i = L.length - 1; i > 0; i--) {
       const j = Math.floor(R() * (i + 1)),
         t = L[i];
@@ -238,6 +243,179 @@ export const GGIDEEN = (() => {
       L[j] = t;
     }
     return L.slice(0, R() < 0.45 ? 2 : 1);
+  }
+  // ---------------- garten-umbau (V21u): what the ideas may do with each building of today ----------------
+  // Falko, 20.12.2026: „Ich will einstellen können, was bleibt oder vielleicht angebaut und verändert werden kann“ – and at 11:18: „das
+  // Holzhaus nicht, die Garage schon grundsätzlich, das Betonfundament der Garage aber nicht, der Bungalow nicht und auch nicht der
+  // Wohnwagen bzw. Carport. Die Werkstatt könnte theoretisch noch etwas versetzt werden.“ With „Bestand darf sich ändern“ a row per
+  // building says what a style garden may do with it (saved in this browser); the style gardens weigh it: as it stands, pulled down,
+  // moved – the variant that makes clearly more garden (GBIDEEN.wert, less a little for every change) is the one shown, and its card
+  // says what changed. (Add-ons, colour and roof colour follow in V21u's next steps.)
+  const UMBAU_ART = {
+    versetzen: 'versetzen',
+    abreissen: 'abreißen',
+    anbau: 'Terrasse, Vordach, Pergola',
+    schuppen: 'Schuppen, Lager',
+    farbe: 'Farbe, Fassade',
+    dach: 'Dachfarbe',
+  };
+  const UMBAU_DARF = {
+    garage: ['versetzen', 'abreissen', 'anbau', 'schuppen', 'farbe', 'dach'],
+    werkstatt: ['versetzen', 'anbau', 'schuppen', 'farbe', 'dach'],
+    holzhaus: ['anbau', 'schuppen', 'farbe', 'dach'],
+    bungalow: ['anbau', 'schuppen', 'farbe', 'dach'],
+    carport: ['anbau', 'farbe', 'dach'],
+    greenhouse: ['versetzen', 'abreissen'],
+    washhouse: ['versetzen', 'abreissen', 'farbe', 'dach'],
+  };
+  const UMBAU_VOR = {
+    garage: ['versetzen', 'abreissen'],
+    werkstatt: ['versetzen'],
+    holzhaus: ['anbau', 'farbe'],
+    bungalow: ['anbau', 'farbe'],
+    carport: ['anbau', 'farbe'],
+    greenhouse: ['versetzen', 'abreissen'],
+    washhouse: ['versetzen', 'abreissen'],
+  };
+  const UMBAU_KEY = 'pav-ideen-umbau',
+    umbauOk = v =>
+      v === null ||
+      (!!v &&
+        typeof v === 'object' &&
+        !Array.isArray(v) &&
+        Object.entries(v).every(
+          ([k, L]) => UMBAU_DARF[k] && Array.isArray(L) && L.every(a => UMBAU_DARF[k].includes(a))
+        ));
+  if (!SAVE.keys().some(k => k.key === UMBAU_KEY))
+    SAVE.key(UMBAU_KEY, {
+      owner: 'Garten gestalten: Ideen – was die Gebäude von heute dürfen',
+      kind: 'json',
+      def: null,
+      check: umbauOk,
+    });
+  function umbauLies() {
+    let v = null;
+    try {
+      v = SAVE.get(UMBAU_KEY);
+    } catch (e) {}
+    return Object.fromEntries(
+      Object.keys(UMBAU_DARF).map(k => [k, new Set(v && Array.isArray(v[k]) ? v[k] : UMBAU_VOR[k])])
+    );
+  }
+  function umbauSpeichern() {
+    try {
+      SAVE.set(UMBAU_KEY, Object.fromEntries(Object.entries(R.umbau).map(([k, S]) => [k, [...S]])));
+    } catch (e) {}
+  }
+  // the rows under the switch: a building, the changes that can be set for it (on: a style garden may do it)
+  function umbauZeilen() {
+    const U0 = R.umbau || (R.umbau = umbauLies());
+    return (
+      '<div class="gg-ideen-umbau" role="group" aria-label="Was darf sich ändern?"><p class="gg-fein">Was darf sich ändern? Die Stil-Gärten wägen ab und ändern nur, was den Garten deutlich besser macht.</p>' +
+      Object.keys(UMBAU_DARF)
+        .map(
+          k =>
+            `<div class="gg-row gg-ideen-umbau-zeile"><span class="gg-fein gg-ideen-umbau-name">${esc(GBBEST.name(k))}</span>` +
+            UMBAU_DARF[k]
+              .map(a => {
+                const on = U0[k].has(a),
+                  nm = k === 'werkstatt' && a === 'versetzen' ? 'ein Stück versetzen' : UMBAU_ART[a];
+                return `<button type="button" class="gg-chip sm${on ? ' on' : ''}" data-umbau="${k}:${a}" aria-pressed="${on}">${esc(nm)}</button>`;
+              })
+              .join('') +
+            '</div>'
+        )
+        .join('') +
+      '</div>'
+    );
+  }
+  // the variants of a style garden: as it stands, and up to three changes the settings allow (which ones: by the seed – so the next garden
+  // tries others), one building at a time
+  const UMBAU_STRAF = { weg: 10, versetzen: 15 };
+  function versatz(k, s0) {
+    const tuer = (s0.doors || []).find(d => d.key === k || d.key.startsWith(k));
+    return {
+      key: k,
+      name: GBBEST.name(k),
+      rects: s0.buildings.filter(b => b.key === k).map(b => b.foot),
+      tuer: tuer ? [tuer.x, tuer.y] : null,
+      nah: k === 'werkstatt' ? 2 : null,
+      sonne: k === 'greenhouse',
+    };
+  }
+  function umbauVarianten(s0, seed) {
+    const U0 = R.umbau || (R.umbau = umbauLies()),
+      C = [];
+    for (const k of ['garage', 'greenhouse', 'washhouse', 'werkstatt']) {
+      const S = U0[k];
+      if (!S || !s0.buildings.some(b => b.key === k)) continue;
+      if (S.has('abreissen') && GBBEST.wegOk(k)) C.push({ weg: [k], versetzen: [], straf: UMBAU_STRAF.weg });
+      if (S.has('versetzen')) C.push({ weg: [], versetzen: [versatz(k, s0)], straf: UMBAU_STRAF.versetzen });
+    }
+    let a = (Math.imul((seed | 0) + 7, 2246822519) ^ 0x85ebca6b) >>> 0;
+    const Z = () => (a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296;
+    for (let i = C.length - 1; i > 0; i--) {
+      const j = Math.floor(Z() * (i + 1)),
+        t = C[i];
+      C[i] = C[j];
+      C[j] = t;
+    }
+    return [{ weg: [], versetzen: [], straf: 0 }, ...C.slice(0, 3)];
+  }
+  // a move of the generator (turned by da round the old centre, then shifted) as a draft's change of the building (gbau/gb_bestand.js:
+  // turned round its own pivot, shifted on top of where the plan of the site puts it)
+  function aendVon(v) {
+    const R1 = GBBEST.rechtecke(v.key, { dx: 0, dy: 0, da: v.da });
+    if (!R1.length) return null;
+    const cx = R1.reduce((a, r) => a + r.c[0], 0) / R1.length,
+      cy = R1.reduce((a, r) => a + r.c[1], 0) / R1.length;
+    return { dx: Math.round((v.cx + v.dx - cx) * 100) / 100, dy: Math.round((v.cy + v.dy - cy) * 100) / 100, da: v.da };
+  }
+  // a style garden with the changes weighed → the idea (best, site0, text say what changed) or null
+  async function mitUmbau(o, seed) {
+    const s0 = site0(),
+      dinge = weichtDinge();
+    let best = null;
+    for (const va of umbauVarianten(s0, seed)) {
+      const raus = [...va.weg, ...va.versetzen.map(v => v.key)],
+        site = raus.length || dinge.length ? ohneBestand(s0, raus, dinge) : null,
+        idee = await GBIDEEN.erzeugeLangsam(
+          Object.assign({}, o, site ? { site } : {}, { seed, versetzen: va.versetzen }),
+          pause
+        );
+      if (!idee) continue;
+      // a move without a place is no variant
+      if (va.versetzen.length && !(idee.versetzt || []).length) continue;
+      const w = GBIDEEN.wert(idee) - va.straf;
+      if (!best || w > best.w) best = { w, idee, va, site };
+    }
+    if (!best) return null;
+    const { idee, va, site } = best;
+    if (site) {
+      const fort = imWeg(idee, dinge),
+        zug = [];
+      for (const v of idee.versetzt || []) {
+        const c = aendVon(v);
+        if (c) zug.push([v.key, c]);
+      }
+      idee.best = Object.fromEntries(
+        va.weg
+          .map(k => [k, { weg: true }])
+          .concat(zug)
+          .concat(fort.map(d => [d.key, { weg: true }]))
+      );
+      idee.site0 = site;
+      const wo = v => Math.round(Math.hypot(v.dx, v.dy));
+      idee.umbau = [
+        ...va.weg.map(k => `${GBBEST.name(k)} abgerissen`),
+        ...(idee.versetzt || []).map(v => `${GBBEST.name(v.key)} versetzt (${wo(v)} m${v.da ? ', gedreht' : ''})`),
+      ];
+      idee.text =
+        (idee.umbau.length ? undListe(idee.umbau) + '. ' : '') +
+        (fort.length ? 'Weggeräumt: ' + undListe(fort.map(d => d.name)) + '. ' : '') +
+        (idee.text || '');
+    }
+    return idee;
   }
   // the site of today without these buildings: their place, doors and what stood at them are free
   // garten-bestand (V20t): and the small things of today that may give way (the table, the benches, the tank, the young trees …): their
@@ -288,8 +466,22 @@ export const GGIDEEN = (() => {
       try {
         await GPLAN.loadData();
       } catch (e) {}
-      const seed = Number.isFinite(o.seed) ? o.seed : (U.seed = (U.seed || Math.floor(Date.now() % 100000)) + 1),
-        // garten-bestand: o.bestand – one or two smaller buildings of today give way (o.weg: these)
+      const seed = Number.isFinite(o.seed) ? o.seed : (U.seed = (U.seed || Math.floor(Date.now() % 100000)) + 1);
+      // garten-umbau (V21u): a style garden whose buildings may change – the changes weighed
+      if (o.gestalt && o.bestand && !Array.isArray(o.weg)) {
+        const idee = await mitUmbau(
+          Object.assign({}, o, {
+            vermeide: U.zuletzt.flatMap(i => Object.entries(i.plaetze || {}).map(([s, r]) => s + '@' + r)),
+          }),
+          seed
+        );
+        if (idee) {
+          U.idee = idee;
+          U.zuletzt = [idee, ...U.zuletzt].slice(0, 3);
+        }
+        return idee;
+      }
+      const // garten-bestand: o.bestand – one or two smaller buildings of today give way (o.weg: these)
         s0 = o.bestand || Array.isArray(o.weg) ? site0() : null,
         weg = s0 ? (Array.isArray(o.weg) ? o.weg.filter(k => GBBEST.wegOk(k)) : wasWeicht(seed, s0)) : [],
         dinge = s0 ? weichtDinge() : [],
@@ -470,10 +662,13 @@ export const GGIDEEN = (() => {
     } catch (e) {}
     // (garten-bestand V20t: the buildings by name, the small things cleared away counted)
     const K = idee.best ? Object.keys(idee.best) : [],
-      ohne = K.filter(k => !k.startsWith('h:')).map(k => GBBEST.name(k)),
+      // (garten-umbau V21u: a building moved is named so, not as gone)
+      ohne = K.filter(k => !k.startsWith('h:')).map(k =>
+        idee.best[k] && !idee.best[k].weg ? GBBEST.name(k) + ' versetzt' : GBBEST.name(k)
+      ),
       klein = K.filter(k => k.startsWith('h:')).length;
     toast(
-      `Idee „${idee.name}“ in Entwurf ${r.entwurf} – auf dem Garten von heute${ohne.length ? ', ohne ' + undListe(ohne) : ''}${klein ? (ohne.length ? ' und ' : ', ') + (klein === 1 ? 'ein kleines Ding weggeräumt' : klein + ' kleine Dinge weggeräumt') : ''} (Bauphase 0: die alte Garage steht auf der Platte).`,
+      `Idee „${idee.name}“ in Entwurf ${r.entwurf} – auf dem Garten von heute${ohne.length ? ', ' + undListe(ohne.map(t => (/ versetzt$/.test(t) ? t : 'ohne ' + t))) : ''}${klein ? (ohne.length ? ' und ' : ', ') + (klein === 1 ? 'ein kleines Ding weggeräumt' : klein + ' kleine Dinge weggeräumt') : ''} (Bauphase 0: die alte Garage steht auf der Platte).`,
       5200
     );
     return r;
@@ -616,31 +811,49 @@ export const GGIDEEN = (() => {
   async function stileZeichnen() {
     if (R.stile || R.stileLaeuft) return;
     R.stileLaeuft = true;
+    const gen = R.stileGen || 0;
     try {
       try {
         await GPLAN.loadData();
       } catch (e) {}
-      const L = [];
+      const L = [],
+        umbau = R.bestand;
       for (const G of D.GESTALT || []) {
         // (garten-gestalt3) the style's best garden first – its curated seeds (D.GESTALT[].beste)
-        const idee = await GBIDEEN.erzeugeLangsam({ gestalt: G.id, seed: (G.beste && G.beste[0]) || 1 }, pause);
-        if (idee) L.push({ G, idee, svg: GBIDEEN.skizze(idee, null, { b: 300, quer: true }) });
+        const seed = (G.beste && G.beste[0]) || 1,
+          // garten-umbau (V21u): with „Bestand darf sich ändern“ the changes the settings allow are weighed
+          idee = umbau
+            ? await mitUmbau({ gestalt: G.id }, seed)
+            : await GBIDEEN.erzeugeLangsam({ gestalt: G.id, seed }, pause);
+        if ((R.stileGen || 0) !== gen) return; // the settings changed meanwhile: a new drawing follows
+        if (idee) L.push({ G, idee, svg: GBIDEEN.skizze(idee, idee.site0 || null, { b: 300, quer: true }) });
         R.stile = L.slice();
         neuZeichnen();
       }
       R.stile = L;
     } finally {
-      R.stileLaeuft = false;
-      neuZeichnen();
+      // (a drawing out of date leaves the flag to the one after it)
+      if ((R.stileGen || 0) === gen) {
+        R.stileLaeuft = false;
+        neuZeichnen();
+      }
     }
+  }
+  // garten-umbau (V21u): draw the style cards again (the switch or a setting changed)
+  function stileNeu() {
+    R.stileGen = (R.stileGen || 0) + 1;
+    R.stile = null;
+    R.stileLaeuft = false;
   }
   const stilKarte = (c, i) => ({
     id: 'stil' + i + '-' + c.G.id,
     name: c.G.name,
     bild: c.svg,
     zeile: zeile(c.idee),
-    text: `${c.G.kurz}. ${c.idee.name}: ${c.G.text}`,
-    gruppe: 'Stile – der ganze Garten neu gestaltet (die Gebäude von heute bleiben)',
+    text: `${c.G.kurz}. ${c.idee.name}: ${(c.idee.umbau || []).length ? undListe(c.idee.umbau) + '. ' : ''}${c.G.text}`,
+    gruppe: R.bestand
+      ? 'Stile – der ganze Garten neu gestaltet (mit Umbau nach deinen Einstellungen)'
+      : 'Stile – der ganze Garten neu gestaltet (die Gebäude von heute bleiben)',
     such: 'stil gestaltung ganzer garten vorschlag ' + c.G.name + ' ' + c.G.kurz,
     an: () => R.gezeigt === c.idee,
     klick: () => {
@@ -680,7 +893,8 @@ export const GGIDEEN = (() => {
       `<p class="gg-fein gg-ideen-privat">${ki ? 'Mit deinem KI-Schlüssel – nur der Wunsch und die Namen aus dem Katalog verlassen den Browser.' : 'Stichwörter genügen (Sauna, Gemüse, Kinder, wenig Arbeit …) – mit KI-Schlüssel gehen nur der Wunsch und die Namen aus dem Katalog hinaus.'}</p>` +
       `<div class="gg-row gg-ideen-themen" role="group" aria-label="Themen">${D.THEMEN.map(t => `<button type="button" class="gg-chip sm${R.themen.has(t.id) ? ' on' : ''}" data-thema="${t.id}" aria-pressed="${R.themen.has(t.id)}" title="${esc(t.kurz)}">${esc(t.name)}</button>`).join('')}</div>` +
       `<label class="gg-ideen-dichte"><span>wenig</span><input type="range" min="0" max="100" step="5" value="${R.dichte}" aria-label="Wie viel in den Garten kommt"><span>viel</span></label>` +
-      `<div class="gg-row gg-ideen-bestand" role="group" aria-label="Bestand"><button type="button" class="gg-chip sm${R.bestand ? '' : ' on'}" data-ideen-bestand="0" aria-pressed="${!R.bestand}" title="Alles von heute bleibt, wo es ist">Bestand bleibt</button><button type="button" class="gg-chip sm${R.bestand ? ' on' : ''}" data-ideen-bestand="1" aria-pressed="${R.bestand}" title="Garage (ihr Fundament bleibt), Waschhaus oder Gewächshaus dürfen für die Idee weichen – Holzhaus, Bungalow und Carport bleiben; Tisch, Bänke, Tank und junge Bäume werden weggeräumt, wo Neues hinkommt – nur im Entwurf der Idee">Bestand darf weichen</button></div>` +
+      `<div class="gg-row gg-ideen-bestand" role="group" aria-label="Bestand"><button type="button" class="gg-chip sm${R.bestand ? '' : ' on'}" data-ideen-bestand="0" aria-pressed="${!R.bestand}" title="Alles von heute bleibt, wo es ist">Bestand bleibt</button><button type="button" class="gg-chip sm${R.bestand ? ' on' : ''}" data-ideen-bestand="1" aria-pressed="${R.bestand}" title="Garage (ihr Fundament bleibt), Waschhaus oder Gewächshaus dürfen für die Idee weichen – Holzhaus, Bungalow und Carport bleiben; Tisch, Bänke, Tank und junge Bäume werden weggeräumt, wo Neues hinkommt – nur im Entwurf der Idee; was je Gebäude geht, stellst du darunter ein">Bestand darf sich ändern</button></div>` +
+      (R.bestand ? umbauZeilen() : '') +
       `<div class="gg-row gg-ideen-knoepfe"><button type="button" class="gg-btn pri gg-ideen-neu"${lauf ? ' disabled' : ''}>Neue Idee</button>` +
       (R.letzte
         ? `<button type="button" class="gg-btn sm gg-ideen-noch"${lauf ? ' disabled' : ''}>Noch eine</button>`
@@ -705,7 +919,23 @@ export const GGIDEEN = (() => {
     }
     const bs = t.closest('[data-ideen-bestand]');
     if (bs) {
+      const vorher = R.bestand;
       R.bestand = bs.dataset.ideenBestand === '1';
+      // garten-umbau (V21u): the style cards are drawn again with the changes (or without)
+      if (vorher !== R.bestand) stileNeu();
+      neuZeichnen();
+      return;
+    }
+    const ub = t.closest('[data-umbau]');
+    if (ub) {
+      const [k, a] = ub.dataset.umbau.split(':'),
+        U0 = R.umbau || (R.umbau = umbauLies());
+      if (U0[k] && UMBAU_DARF[k].includes(a)) {
+        if (U0[k].has(a)) U0[k].delete(a);
+        else U0[k].add(a);
+        umbauSpeichern();
+        stileNeu();
+      }
       neuZeichnen();
       return;
     }
@@ -766,6 +996,11 @@ export const GGIDEEN = (() => {
         karten: R.karten.length,
         kur: R.kur ? R.kur.length : 0,
         stile: R.stile ? R.stile.length : 0,
+        // garten-umbau (V21u): the drawing of the style cards is done; what each card's garden changes; the settings
+        stileFertig: !!R.stile && !R.stileLaeuft,
+        stilUmbau: (R.stile || []).map(c => c.idee.umbau || []),
+        bestand: R.bestand,
+        umbau: R.umbau ? Object.fromEntries(Object.entries(R.umbau).map(([k, S]) => [k, [...S]])) : null,
         letzte: R.letzte ? { gestalt: R.letzte.gestalt || null, seed: R.letzte.seed } : null,
         gezeigt: R.gezeigt ? R.gezeigt.name : null,
         platz: R.platz,
