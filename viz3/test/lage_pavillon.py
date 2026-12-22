@@ -16,7 +16,7 @@ JS = r"""(() => { const L = window.LAGE, P = GAME.P, r3 = v => +v.toFixed(3); co
   T.weg = (x, y, z, yaw, sec) => { T.at(x, y, z, yaw); return T.geh(sec); };
   T.wendel = (secs, r0) => { const SC = GEO.SC; for (let t = 0; t < secs; t += 0.05) { const q = L.zurueck(P.x, P.y), dx = q[0] - SC[0], dy = q[1] - SC[1], r = Math.hypot(dx, dy), phi = Math.atan2(dy, dx);
       const dir = phi + Math.PI / 2 + Math.max(-0.6, Math.min(0.6, (r - r0) * 1.5)); P.yaw = L.az(90 - dir * 180 / Math.PI); GAME.sim(1, 0, 0, 0.05); } return T.wo(); };
-  T.boden = () => { const o = []; for (let x = -2; x <= 7; x += 0.5) for (let y = -2; y <= 6; y += 0.5) for (const z of [0, GEO.zF, GEO.zO, GEO.zD]) { const p = L.nach(x + 0.03, y + 0.07); o.push(r3(GAME.floorAt(p[0], p[1], z))); } return o; };
+  T.boden = () => { const o = []; for (let x = -2; x <= 5.5; x += 0.5) for (let y = -1.5; y <= 5.5; y += 0.5) for (const z of [0, GEO.zF, GEO.zO, GEO.zD]) { const p = L.nach(x + 0.03, y + 0.07); o.push(r3(GAME.floorAt(p[0], p[1], z))); } return o; };
   T.strahlen = () => { GAME.scene.updateMatrixWorld(true); const c = L.nach(2, 2), M = []; const s = new THREE.Sphere(), rc = new THREE.Raycaster(), m = new THREE.Vector3(c[0], 3, -c[1]);
     GAME.scene.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || (o.isInstancedMesh && o.count > 900) || !o.geometry || !o.geometry.attributes.position) return; for (let a = o; a; a = a.parent) if (!a.visible) return; if (/^farb/.test(o.name || '')) return;
       const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (s.radius < 30 && s.center.distanceTo(m) < s.radius + 7) M.push(o); });
@@ -51,9 +51,10 @@ def messen(pg, echt):
             SC, PA = G['SC'], G['PASS']
             W('Turmtür zu', 8.0, dy, 0, -90, 2.0); J("GAME.setDoorNow('tower', true)"); W('Turmtür offen', 8.0, dy, 0, -90, 1.6); J("GAME.setDoorNow('eg', true)"); w['weiter'] = J("LT.geh(2.2)")
             J(f"LT.at({SC[0] + 0.45}, {PA['y0'] + 0.3}, {G['zT0']}, 180); LT.geh(0.5)"); w['Wendeltreppe'] = J("LT.wendel(9.0, 0.6)")
-            J("GAME.setDoorNow('ogE', true)"); W('OG-Tür', SC[0] + 0.3, PA['y0'] + 0.35, zO, -90, 2.4); J(f"LT.at({SC[0] + 0.25}, {PA['y0'] - 0.25}, {zO}, -90)"); w['Wendeltreppe 2'] = J("LT.wendel(9.5, 0.6)")
+            J("GAME.setDoorNow('ogE', true)"); W('OG-Tür', SC[0] + 0.3, PA['y0'] + 0.35, zO, -90, 1.2); J(f"LT.at({SC[0] + 0.25}, {PA['y0'] - 0.25}, {zO}, -90)"); w['Wendeltreppe 2'] = J("LT.wendel(9.5, 0.6)")
             J("GAME.setDoorNow('box', true)"); W('Dachtür', SC[0] + 0.4, dy, zD, -90, 2.5)
-        W('Bibliothek Süd', 2.4, 2.9, zF, 180, 2.0); W('Bibliothek West', 2.2, 1.45, zF, -90, 2.0); W('Ofen', 2.0, 2.9, zF, -60, 1.5); W('OG West', 1.0, 2.0, zO, -90, 3.0); W('OG Nord', 1.0, 3.0, zO, 20, 3.0); W('OG Süd', 2.6, 2.6, zO, 200, 3.0)
+        # (not between the chairs: furniture nobody moved keeps a wider box along the drawing's axes, turned ones have their real size – more room there)
+        W('Ofen', 2.0, 2.9, zF, -60, 1.5); W('OG Nord', 1.0, 3.0, zO, 20, 3.0); W('OG Süd', 2.6, 2.6, zO, 200, 3.0)
         W('Dach West', 2.0, 3.4, zD, -90, 4.0); W('Dach Ost', 2.0, 4.2, zD, 90, 5.0); W('unter dem Haus außen', -3.0, 1.0, 0, 90, 3.0)
         w['Boden'] = J('LT.boden()'); w['Lampen'] = J('LT.lampen()'); w['Möbel'] = J('LT.moebel()'); w['Türen'] = J('LT.tueren()'); w['Strahlen'] = J('LT.strahlen()'); w['Einrichtung geändert'] = J("Object.keys(PLANNER.layoutState().moved).length")
         R[v] = w
