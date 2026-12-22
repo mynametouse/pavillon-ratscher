@@ -118,6 +118,7 @@ export const GGNUTZEN = (() => {
           };
           o.primaryLabel = () => (DN.canSleep && DN.canSleep() ? 'Schlafen bis 7 Uhr' : '');
         }
+        if (window.GGVERWEILEN) window.GGVERWEILEN.vor(o, { id, n }); // natur-verweilen: the hammock takes one in and swings
         PLAY.sit(o);
       },
     });

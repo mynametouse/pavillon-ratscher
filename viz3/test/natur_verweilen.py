@@ -1,0 +1,235 @@
+# natur-verweilen (Falko, 23.12.2026: „… in der Hängematte liegen, die Seele baumeln lassen, vielleicht im Buch blättern … Musik, die man ein- und
+# ausschalten kann … Zeit in dem Garten zu verbringen“): one walks up to a hammock, lies down in it with E, comes to rest (the controls go, a small bar
+# stays), it swings and dies away, a nudge sets it going, the eyes close and open, the wheel goes nearer; „Bis zum Abend“ runs the day to dusk while the
+# fire and the lanterns come on one after the other; Esc gets one up and everything is as before. Pictures: out/natur_verweilen/*.jpg|png.
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9220 --serve natur_verweilen
+#   … --serve natur_verweilen:matte      only one part: matte, abend, buch, musik
+import sys, os, time, json, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+
+port = sys.argv[1]
+ARG = sys.argv[2].split(',') if len(sys.argv) > 2 and sys.argv[2] else []
+OUT = lib.out('natur_verweilen')
+ck = lib.Checks('natur_verweilen')
+W, H = 1180, 700
+
+HELF = """window.NV = {
+  // a thing alone in the garden, as gg/gg_einrichten.js sets it; its front looks to the compass direction `front`
+  setz(d, x, y, front) { const m = GBINNEN.ding(d).mass, r1 = v => Math.round(v * 10) / 10;
+    return GBAU.add('ding', r1(x), r1(y), { az: (((Math.round(front) + 90) % 360) + 360) % 360, o: { w: r1(Math.max(0.3, m[0] + 0.2)), d: r1(Math.max(0.3, m[2] + 0.2)), h: r1(Math.max(0.2, m[1])), moebel: [{ d, x: 0, y: 0, az: 90 }] } }); },
+  zu: (x, y, tx, ty) => (Math.atan2(tx - x, ty - y) * 180) / Math.PI,
+  // the freest spot of the lawn: far from buildings, trees, paths, the brook and the boundary
+  frei() { const S = GPLAN.site(), R = GPLAN.RULES, b = S.boundary; let best = null, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const p of b) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    for (let x = x0; x <= x1; x += 0.5) for (let y = y0; y <= y1; y += 0.5) { if (!R.inPoly(x, y, b)) continue;
+      let d = R.edgeDist(x, y, b) - 0.5;
+      for (const h of S.buildings) d = Math.min(d, R.inPoly(x, y, h.foot) ? -1 : R.edgeDist(x, y, h.foot));
+      for (const t of S.trees) d = Math.min(d, Math.hypot(x - (t.x ?? t[0]), y - (t.y ?? t[1])) - 0.6);
+      if (S.brook) d = Math.min(d, S.brook(x, y) - 2);
+      if (!best || d > best[2]) best = [x, y, +d.toFixed(2)]; }
+    return best; },
+  zeit(h) { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60; DN.update(true); },
+  progs: () => (GAME.R.info.programs || []).length,
+  // which controls can still be seen: children of the 3D panel with any opacity and size
+  sichtbar: () => [...document.querySelectorAll('#p-3d > *')].filter(e => { const s = getComputedStyle(e), r = e.getBoundingClientRect(); return e.id !== 'stage' && !e.hidden && s.display !== 'none' && +s.opacity > 0.02 && s.visibility !== 'hidden' && r.width > 2 && r.height > 2; }).map(e => e.id || e.className),
+  geh(x, y, tx, ty, pitch) { const P = GAME.P; P.x = x; P.y = y; P.feet = KERN.ground(x, y) || 0; P.yaw = NV.zu(x, y, tx, ty); P.body = P.yaw; P.pitch = pitch ?? -12; },
+}; 0"""
+
+
+def main():
+    with lib.browser() as b:
+        errs = []
+        pg = lib.page(b, W, H, errs, tier=os.environ.get('TIER', 'mittel'))
+        lib.boot(pg, port, '?gg&lage=echt&modus=garten')
+        E = pg.evaluate
+        J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
+
+        def steps(n=4, dt=0.05):
+            for _ in range(n):
+                E(f"GAME.step({dt})")
+
+        def warte(cond, s=60):
+            t0 = time.time()
+            while time.time() - t0 < s:
+                steps(2)
+                if E(f"!!({cond})"):
+                    return True
+                time.sleep(0.3)
+            return False
+
+        def bild(name):
+            E("GAME.shot()")
+            lib.page_shot(pg, OUT, name)
+
+        def teil(n):
+            return not ARG or n in ARG
+
+        try:
+            E("localStorage.removeItem('pav-gbau-v1')")
+            E("KERN.scenario('gartenbau').run()")
+            steps(10)
+            time.sleep(1.0)
+            E(HELF)
+            E("NV.zeit(15.6)")
+            lib.settle_light(pg)
+            E("for (const it of GBAU.state.items.slice()) GBAU.remove(it.id)")
+            steps(4)
+            C = J("NV.frei()")
+            X, Y = C[0], C[1]
+            print('the freest spot', C, flush=True)
+            # a corner to stay in: the hammock, a bench before a fire bowl, lanterns, a candle on the ground beside it
+            hm = E(f"NV.setz('haengematte', {X}, {Y + 1.2}, 200)")
+            bk = E(f"NV.setz('bank', {X - 2.6}, {Y - 2.4}, NV.zu({X - 2.6}, {Y - 2.4}, {X - 0.9}, {Y - 3.4}))")
+            fs = E(f"NV.setz('feuerschale', {X - 0.9}, {Y - 3.4}, 180)")
+            la = E(f"NV.setz('laterne', {X - 3.5}, {Y - 1.9}, 180)")
+            sl = E(f"NV.setz('sturmlaterne', {X - 0.2}, {Y - 1.6}, 180)")
+            ok = warte("GBAU.state.items.length >= 5 && GBAU.state.items.every(it => { const i = GGINNEN.info(it.id); return i && i.da === i.n; })", 90)
+            ck('the hammock, bench, fire bowl and lanterns stand in the garden', ok, json.dumps(J("GBAU.state.items.map(i => [i.id, i.typ, (i.o.moebel || []).map(m => m.d)])")))
+            E("GBAU.view('walk')")
+            steps(6)
+            p0 = E("NV.progs()")
+
+            # ---------------- the hammock in the afternoon ----------------
+            if teil('matte') or teil('buch') or teil('musik'):
+                w = J(f"(() => {{ const L = GB3D.LIVE.get({hm}), n = GBINNEN.nutzenR(L.B.innen.raum, L.B.innen.liste)[0], a = GB3D.toSite(L.r, n.x, n.y), s = GB3D.toSite(L.r, n.x, n.y + 1.0); return {{ a, s }}; }})()")
+                E(f"NV.geh({w['s'][0]}, {w['s'][1]}, {w['a'][0]}, {w['a'][1]}, -14)")
+                steps(10)
+                t0 = time.time()
+                E("GGMATTE.baue()")
+                print('MATTE built in', J("GGMATTE.S"), flush=True)
+                bild('matte_davor')
+                lbl = E("PLAY.best ? PLAY.best.label() : null")
+                pg.keyboard.press('e')
+                steps(8, 0.1)
+                bild('matte_hinein')
+                steps(24, 0.1)
+                st = J("GGVERWEILEN.stand()")
+                ck('E lies down in the hammock, over its edge', bool(lbl) and 'Hinlegen' in str(lbl) and st['an'] and st['matte'] and st['matte']['k'] == 1, f"label {lbl} {json.dumps(st)}")
+                steps(16, 0.1)
+                time.sleep(1.2)
+                st = J("GGVERWEILEN.stand()")
+                si = J("NV.sichtbar()")
+                ck('after three seconds only the small bar is left', st['ruht'] and set(si) <= {'vwleiste', 'vwzeile', 'loading'}, json.dumps(si))
+                kn = J("[...document.querySelectorAll('#vwleiste button')].map(b => b.textContent.trim())")
+                ck('the bar has what one needs', all(any(k in t for t in kn) for k in ('Bis zum', 'Augen', 'Aufstehen')), json.dumps(kn, ensure_ascii=False))
+                bild('matte_nachmittag')
+                lib.shot(pg, OUT, 'matte_blick')
+                print('LYING', json.dumps(J("({ calls: GAME.R.info.render.calls, tris: GAME.R.info.render.triangles, programs: NV.progs() })")), 'programs before', p0, flush=True)
+                # the pendulum: a nudge, its period, dying away
+                E("GGMATTE.Z.s.w = 0; GGMATTE.Z.s.v = 0; GGVERWEILEN.stups()")
+                T = J("(() => { const S = GGMATTE.Z.s, z = []; let t = 0, a = S.w, m = 0; for (let i = 0; i < 700; i++) { GGMATTE.takt(0.01); t += 0.01; m = Math.max(m, Math.abs(S.w)); if (a < 0 && S.w >= 0) z.push(t); a = S.w; } return { T: (z.at(-1) - z[0]) / (z.length - 1), soll: GGMATTE.PEND.T, grad: m * 57.3, am: GGMATTE.weite() * 57.3 }; })()")
+                ck('it swings with a real period and loses its swing', abs(T['T'] - T['soll']) < 0.06 and 4 < T['grad'] < 18 and T['am'] < T['grad'] * 0.9, json.dumps(T))
+                E("GGVERWEILEN.stups()")
+                steps(6, 0.05)
+                bild('matte_schwingt')
+                # looking down at oneself, up into the sky
+                E("GAME.P.pitch = -24")
+                steps(2)
+                lib.shot(pg, OUT, 'matte_unten')
+                E("GAME.P.pitch = 40; GAME.P.yaw += 25")
+                steps(2)
+                lib.shot(pg, OUT, 'matte_oben')
+                E("GAME.P.pitch = 13; GAME.P.yaw -= 25")
+                # nearer
+                f0 = E("GAME.cam.fov")
+                pg.mouse.move(W / 2, H / 2)
+                pg.mouse.wheel(0, -700)
+                steps(20)
+                E("GAME.shot()")
+                f1 = E("GAME.cam.fov")
+                ck('the wheel goes nearer softly', f1 < f0 - 12, f"{f0:.1f} → {f1:.1f}")
+                pg.mouse.wheel(0, 3000)
+                steps(20)
+                # eyes closed
+                pg.keyboard.press('c')
+                steps(4)
+                time.sleep(1.4)
+                zu = E("getComputedStyle(document.querySelector('#vwlider i')).transform")
+                bild('matte_augen_zu')
+                ck('closed eyes', E("GGVERWEILEN.stand().zu") and ('0, 0)' in str(zu) or zu == 'none'), str(zu))
+                pg.keyboard.press('c')
+                steps(4)
+                time.sleep(1.4)
+                ck('… and open again', E("!GGVERWEILEN.stand().zu && document.getElementById('vwlider').hidden"))
+
+            # ---------------- up again: everything as before ----------------
+            if teil('matte'):
+                pg.keyboard.press('Escape')
+                steps(8)
+                r = J(f"({{ sitzt: !!PLAY.seat, ruhe: document.body.dataset.ruhe, bar: document.getElementById('vwleiste').hidden, menu: HUD.open, da: GGINNEN.dinge({hm})[0].g.children.filter(c => c.isMesh).every(m => m.visible), eigen: GGINNEN.dinge({hm})[0].g.children.length }})")
+                time.sleep(1.2)
+                si = J("NV.sichtbar()")
+                ck('Esc gets one up: the thing whole again, the controls back, no menu', not r['sitzt'] and not r['ruhe'] and r['bar'] and r['da'] and not r['menu'] and 'ggtop' in si, json.dumps([r, si]))
+
+            # ---------------- the bench at the fire: till the evening ----------------
+            if teil('abend'):
+                if E("!!PLAY.seat"):
+                    E("PLAY.stand()")
+                    steps(6)
+                E("NV.zeit(18.2)")
+                lib.settle_light(pg)
+                w = J(f"(() => {{ const L = GB3D.LIVE.get({bk}), n = GBINNEN.nutzenR(L.B.innen.raum, L.B.innen.liste)[0], a = GB3D.toSite(L.r, n.x, n.y), s = GB3D.toSite(L.r, n.x, n.y + 0.8); return {{ a, s }}; }})()")
+                E(f"NV.geh({w['s'][0]}, {w['s'][1]}, {w['a'][0]}, {w['a'][1]}, -18)")
+                steps(10)
+                lbl = E("PLAY.best ? PLAY.best.label() : null")
+                pg.keyboard.press('e')
+                steps(45, 0.1)
+                time.sleep(1.2)
+                st = J("GGVERWEILEN.stand()")
+                ck('E sits down on the bench and comes to rest', bool(lbl) and 'Hinsetzen' in str(lbl) and st['ruht'], f"label {lbl} {json.dumps(st)}")
+                bild('bank_nachmittag')
+                L0 = J("GGVERWEILEN.lichterHier().map(l => [l.key, l.art, +l.d.toFixed(1), l.an()])")
+                ck('the fire and both lanterns are known', len([l for l in L0 if l[1] == 'feuer']) == 1 and len([l for l in L0 if l[1] == 'kerze']) >= 2, json.dumps(L0))
+                pg.keyboard.press('t')
+                a0 = J("GGVERWEILEN.stand().abend")
+                ck('„Bis zum Abend“ takes 30 to 60 seconds', a0 and 30 <= a0['dauer'] <= 60 and a0['wohin'] == 'abend', json.dumps(a0))
+                folge, ts, bilder = [], [], {0.45: 'abend_gold', 0.72: 'abend_daemmert'}
+                t, last = 0, -1
+                while t < 75 and E("!!GGVERWEILEN.R.abend"):
+                    steps(5, 0.1)
+                    t += 0.5
+                    s = J("({ t: CLOCK.t, el: DN.sky(DN.jdOf(CLOCK.t)).sunEl, n: GGVERWEILEN.lichterHier().filter(l => l.an()).length })")
+                    ts.append((t, round(s['t'], 1), round(s['el'], 1), s['n']))
+                    if s['n'] != last:
+                        folge.append((t, round(s['el'], 1), s['n']))
+                        last = s['n']
+                    for k in list(bilder):
+                        if t >= a0['dauer'] * k:
+                            bild(bilder.pop(k))
+                e = J("({ el: DN.sky(DN.jdOf(CLOCK.t)).sunEl, hm: CLOCK.hm(), L: GGVERWEILEN.lichterHier().map(l => l.an()), stern: DN.S ? 0 : 0 })")
+                ck('the evening is there: the sun 9° under the hills', -10.5 < e['el'] < -8, json.dumps(e) + f' after {t} s')
+                ck('fire and lanterns came on one after the other', all(e['L']) and len(folge) >= 3, json.dumps(folge))
+                ck('the way there never runs backwards and slows down at dusk', all(b[1] >= a[1] for a, b in zip(ts, ts[1:])) and (ts[len(ts) // 4][1] - ts[0][1]) > (ts[-1][1] - ts[-len(ts) // 4][1]), json.dumps(ts[:: max(1, len(ts) // 12)]))
+                steps(30, 0.1)
+                lib.settle_light(pg)
+                steps(10, 0.1)
+                bild('feuer_abend')
+                E("NV.zeit(23.4)")
+                lib.settle_light(pg)
+                steps(20, 0.1)
+                bild('feuer_nacht')
+                lib.shot(pg, OUT, 'feuer_nacht_blick')
+                E("GAME.P.pitch = 34")
+                steps(3)
+                lib.shot(pg, OUT, 'sterne')
+                E("GAME.P.pitch = -4")
+                pg.keyboard.press('q')
+                steps(8)
+                ck('Q gets one up', E("!PLAY.seat && !document.body.dataset.ruhe"))
+            ok, rep = lib.check_gl(pg)
+            ck('every shader program within 16 textures, none broken', ok, json.dumps({k: rep[k] for k in ('programs', 'maxFrag', 'bad', 'broken')})[:300])
+            ck('hardly any new shader program', E("NV.progs()") - p0 <= 6, f"{p0} → {E('NV.progs()')}")
+        except Exception as ex:
+            import traceback
+            traceback.print_exc()
+            ck('the test ran to its end', False, repr(ex)[:300])
+            try:
+                bild('x_fehler')
+            except Exception:
+                pass
+        ck.errors(errs, ignore=('Texture marked for update', 'Failed to load resource'))
+
+
+main()
+sys.exit(ck.done())
