@@ -1179,7 +1179,7 @@ export const GBGEL = (() => {
           K.box('gel_fuge', x0 + 0.29, x1 - 0.29, y + 0.02, yh + 0.01, Math.max(z0, 0), z1 - 0.01, 'x')
         );
       }
-      K.walk(x0, x1, yv - a, yv, z1);
+      K.walk(x0, x1, j === m ? y - 0.16 : yv - a, yv, z1); // (a leaning wall's top stands back: no gap before the terrace's floor)
     }
   }
   // a hewn block: seen from above (its tread), with broken edges
@@ -1307,7 +1307,8 @@ export const GBGEL = (() => {
         if (j === 0 && i > 0 && !(aus && aus(i))) continue;
         const x = ax + ((bx - ax) * j) / m,
           y = ay + ((by - ay) * j) / m;
-        K.box('holz', x - 0.035, x + 0.035, y - 0.035, y + 0.035, z, z + 0.86, 'z');
+        // (its shoe is let into the coping stone a little: no gap over the uneven stone)
+        K.box('holz', x - 0.035, x + 0.035, y - 0.035, y + 0.035, z - 0.012, z + 0.86, 'z');
         nP++;
       }
       const x0 = Math.min(ax, bx),

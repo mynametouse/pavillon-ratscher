@@ -1,4 +1,5 @@
 // The building parts of gbau/gb_bau.js as geometries and plain materials for the workbench (in the app: gbau/gb_3d.js geoOf and mat).
+import { GBGEL } from '../../viz3/src/gbau/gb_gelaende.js';
 import * as THREE from 'three';
 const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(77);
 function tex(n, f) {
@@ -74,6 +75,23 @@ const M = {
   hauswand: std(0x8f6a44, { map: holzT }),
   kiste: std(0x5b4a35, { map: holzT }),
 };
+Object.assign(M, {
+  gel_stein1: std(0xb7a689),
+  gel_stein2: std(0xa08f78),
+  gel_stein3: std(0x948a7c),
+  gel_fuge: std(0x5b5348),
+  gel_erde: std(0x5a4030),
+  gel_mutter: std(0x3f2d21),
+  gel_draen: std(0x9b968c),
+  gel_kies: std(0xa9a192),
+  gel_rasen: std(0x6d8a45),
+  gel_vlies: std(0xdad9d2),
+  gel_folie: std(0x24272a),
+  w_ufer: std(0x8d877a),
+  w_damm: std(0x5a4838),
+  w_wasser: std(0x1d3a36),
+  w_bach: std(0x2c5450),
+});
 export const mat = k => M[k] || (M[k] = std(/^bl_|tomate/.test(k) ? 0xc9543f : /blatt|halm|hecke/.test(k) ? 0x5b8f3d : /wasser/.test(k) ? 0x31555c : 0xb08a5e));
 export function geoOf(p) {
   let g;
@@ -129,6 +147,13 @@ export function geoOf(p) {
       se = new THREE.Vector3().crossVectors(d, up).normalize(),
       ho = new THREE.Vector3().crossVectors(se, d);
     g = new THREE.BoxGeometry(l, p.q[1], p.q[0]).applyMatrix4(new THREE.Matrix4().makeBasis(d, ho, se).setPosition(a.add(b).multiplyScalar(0.5)));
+  } else if (p.t === 'stein') {
+    // echt-bauen gelaende: stones, mounds, boulders
+    const N = GBGEL.netz(p);
+    g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(N.pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(N.nor, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(N.uv, 2));
   } else if (p.t === 'plane') {
     const [a, b, c, d] = p.a;
     g = new THREE.PlaneGeometry(b - a, d - c).rotateX(-Math.PI / 2);

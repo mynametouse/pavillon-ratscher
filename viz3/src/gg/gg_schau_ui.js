@@ -6,15 +6,18 @@
 import { GGSCHREIN as R } from './gg_schau_rein.js';
 import { GGSCHBUCH as Q } from './gg_schau_buch.js';
 export const GGSCHUI = (() => {
-  const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const esc = t =>
+    String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const IC = {
     zurueck: '<path d="M11 3 5.5 8 11 13M4 3v10"/>',
     vor: '<path d="M5 3l5.5 5L5 13M12 3v10"/>',
     spiel: '<path d="M4.5 2.8v10.4L13 8z" fill="currentColor" stroke="none"/>',
     pause: '<path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor" stroke="none"/>',
-    leute: '<circle cx="6" cy="5" r="2.2"/><path d="M2 13c0-2.6 1.7-4.2 4-4.2S10 10.4 10 13"/><path d="M10.2 3.1a2.1 2.1 0 0 1 0 3.9M11.5 9.1c1.6.5 2.5 1.9 2.5 3.9"/>',
+    leute:
+      '<circle cx="6" cy="5" r="2.2"/><path d="M2 13c0-2.6 1.7-4.2 4-4.2S10 10.4 10 13"/><path d="M10.2 3.1a2.1 2.1 0 0 1 0 3.9M11.5 9.1c1.6.5 2.5 1.9 2.5 3.9"/>',
     uhr: '<circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/>',
-    warten: '<path d="M4.5 2.5h7M4.5 13.5h7M5.5 2.5c0 3 5 3.5 5 5.5s-5 2.5-5 5.5M10.5 2.5c0 3-5 3.5-5 5.5s5 2.5 5 5.5"/>',
+    warten:
+      '<path d="M4.5 2.5h7M4.5 13.5h7M5.5 2.5c0 3 5 3.5 5 5.5s-5 2.5-5 5.5M10.5 2.5c0 3-5 3.5-5 5.5s5 2.5 5 5.5"/>',
     ok: '<path d="M3 8.5 6.5 12 13 4.5"/>',
     fehler: '<path d="M4 4l8 8M12 4l-8 8"/>',
     schutz: '<path d="M8 2l5 2v4c0 3.2-2.1 5.3-5 6-2.9-.7-5-2.8-5-6V4z"/>',
@@ -26,7 +29,8 @@ export const GGSCHUI = (() => {
   };
   const ic = (n, s = 15) =>
     `<svg class="gg-ic" width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;
-  const dauer = m => (m >= 90 ? 'etwa ' + String(Math.round(m / 30) / 2).replace('.', ',') + ' Std.' : 'etwa ' + m + ' Min.');
+  const dauer = m =>
+    m >= 90 ? 'etwa ' + String(Math.round(m / 30) / 2).replace('.', ',') + ' Std.' : 'etwa ' + m + ' Min.';
   const warten = h => (h >= 48 ? Math.round(h / 24) + ' Tage' : h >= 24 ? 'einen Tag' : h + ' Stunden') + ' warten';
   // the phases of a plan: [{ name, a, b }] steps a … b − 1
   function phasen(W) {
@@ -40,11 +44,14 @@ export const GGSCHUI = (() => {
   }
   function karteHtml(s, i, n) {
     const F = [
-        s.leute ? `<span>${ic('leute', 14)}${s.leute === 1 ? 'allein' : 'zu ' + ['', '', 'zweit', 'dritt', 'viert'][Math.min(4, s.leute)]}</span>` : '',
+        s.leute
+          ? `<span>${ic('leute', 14)}${s.leute === 1 ? 'allein' : 'zu ' + ['', '', 'zweit', 'dritt', 'viert'][Math.min(4, s.leute)]}</span>`
+          : '',
         s.minuten ? `<span title="angenommen">${ic('uhr', 14)}${dauer(s.minuten)}</span>` : '',
         s.warten ? `<span>${ic('warten', 14)}dann ${warten(s.warten)}</span>` : '',
       ].join(''),
-      note = (art, icon, kopf, text) => (text ? `<div class="gg-schau-note ${art}">${ic(icon, 15)}<div><b>${kopf}</b>${esc(text)}</div></div>` : ''),
+      note = (art, icon, kopf, text) =>
+        text ? `<div class="gg-schau-note ${art}">${ic(icon, 15)}<div><b>${kopf}</b>${esc(text)}</div></div>` : '',
       liste = (kopf, L) => (L && L.length ? `<dt>${kopf}</dt><dd>${L.map(esc).join('<i> · </i>')}</dd>` : '');
     return (
       `<p class="gg-schau-was">${esc(s.was)}</p>` +
@@ -52,7 +59,9 @@ export const GGSCHUI = (() => {
       note('ok', 'ok', 'Stimmt, wenn', s.achten) +
       note('fehler', 'fehler', 'Häufiger Fehler', s.fehler) +
       note('schutz', 'schutz', 'Sicherheit', s.sicher) +
-      ((s.werkzeug && s.werkzeug.length) || (s.material && s.material.length) ? `<dl class="gg-schau-listen">${liste('Werkzeug', s.werkzeug)}${liste('Material', s.material)}</dl>` : '')
+      ((s.werkzeug && s.werkzeug.length) || (s.material && s.material.length)
+        ? `<dl class="gg-schau-listen">${liste('Werkzeug', s.werkzeug)}${liste('Material', s.material)}</dl>`
+        : '')
     );
   }
   function schlussHtml(W) {
@@ -87,7 +96,9 @@ export const GGSCHUI = (() => {
       `<span class="gg-schau-tempo" role="group" aria-label="Tempo">${[1, 2, 4].map(k => `<button type="button" data-t="${k}" aria-pressed="${k === 1}">${k}×</button>`).join('')}</span>` +
       '<span class="gg-schau-luecke"></span>' +
       `<button type="button" class="gg-chip" data-s="kamera" aria-pressed="true" title="Die Kamera geht mit. Ziehen oder das Mausrad gibt dir den Blick, ein Klick hier gibt ihn zurück.">${ic('kamera', 14)}<span>Kamera folgt</span></button>` +
-      (o.selbst ? '<button type="button" class="gg-btn acc" data-s="selbst" title="Zu Fuß selbst mitbauen, ab diesem Schritt">Selbst bauen</button>' : '') +
+      (o.selbst
+        ? '<button type="button" class="gg-btn acc" data-s="selbst" title="Zu Fuß selbst mitbauen, ab diesem Schritt">Selbst bauen</button>'
+        : '') +
       '<button type="button" class="gg-btn" data-s="ende" title="Zurück zum Plan (Esc)">Beenden</button></div></nav>';
     host.appendChild(el);
     const q = s => el.querySelector(s),
@@ -136,7 +147,8 @@ export const GGSCHUI = (() => {
       spielK.innerHTML = ic(B.laeuft ? 'pause' : 'spiel', 17);
       spielK.setAttribute('aria-label', B.laeuft ? 'Pause' : 'Abspielen');
       kamK.setAttribute('aria-pressed', B.folgt ? 'true' : 'false');
-      for (const b of el.querySelectorAll('[data-t]')) b.setAttribute('aria-pressed', +b.dataset.t === B.tempoK ? 'true' : 'false');
+      for (const b of el.querySelectorAll('[data-t]'))
+        b.setAttribute('aria-pressed', +b.dataset.t === B.tempoK ? 'true' : 'false');
     }
     let balkenAlt = '';
     function balken() {
@@ -145,7 +157,9 @@ export const GGSCHUI = (() => {
         t = k + ':' + v.toFixed(1);
       if (t === balkenAlt) return;
       balkenAlt = t;
-      ph.forEach((e, j) => (e.querySelector('b').style.width = (k < 0 || j < k ? 100 : j === k ? v : 0).toFixed(1) + '%'));
+      ph.forEach(
+        (e, j) => (e.querySelector('b').style.width = (k < 0 || j < k ? 100 : j === k ? v : 0).toFixed(1) + '%')
+      );
     }
     let zAlt = null,
       zRaff = -1;
@@ -157,7 +171,10 @@ export const GGSCHUI = (() => {
       zAlt = x;
       zRaff = k;
       zeile.hidden = !x;
-      if (x) zeile.innerHTML = (k ? `<em title="Zeitraffer">${ic('raffer', 13)}${k}×</em>` : '') + `<span>${esc(x.t)}</span>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}`;
+      if (x)
+        zeile.innerHTML =
+          (k ? `<em title="Zeitraffer">${ic('raffer', 13)}${k}×</em>` : '') +
+          `<span>${esc(x.t)}</span>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}`;
     }
     // the names over the heads, quiet: only while there is something to see of the people
     const _k = [0, 0, 0],
@@ -168,7 +185,14 @@ export const GGSCHUI = (() => {
         h = host.clientHeight;
       NAMEN.forEach((n, i) => {
         o.punkt(B.kopf(i, _k), _p);
-        const da = _p[2] > 0 && _p[2] < 26 && _p[0] > 10 && _p[0] < w - 10 && _p[1] > 10 && _p[1] < h - 90 && B.LEUTE[i].sichtbar,
+        const da =
+            _p[2] > 0 &&
+            _p[2] < 26 &&
+            _p[0] > 10 &&
+            _p[0] < w - 10 &&
+            _p[1] > 10 &&
+            _p[1] < h - 90 &&
+            B.LEUTE[i].sichtbar,
           x = Math.round(_p[0]),
           y = Math.round(_p[1]),
           s = da ? (_p[2] > 18 ? 0.55 : 0.9) : 0;
@@ -205,7 +229,8 @@ export const GGSCHUI = (() => {
     });
     // what happens here does not turn or zoom the picture behind
     for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
-      for (const t of [karte, q('.gg-schau-leiste')]) t.addEventListener(k, e => e.stopPropagation(), { passive: true });
+      for (const t of [karte, q('.gg-schau-leiste')])
+        t.addEventListener(k, e => e.stopPropagation(), { passive: true });
     B.bei(was => {
       if (was === 'schritt') schritt();
       knoepfe();

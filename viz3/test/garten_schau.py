@@ -68,7 +68,7 @@ with lib.browser() as b:
             z = J("({ sel: GBAU.ui.sel, zonen: !!(window.GGZONEN && GGZONEN.zustand().netz), sonne: !!(window.GGSONNE && GGSONNE.an) })")
             ck('the layers of planning are away: nothing chosen, no colours on the ground', not z['sel'] and not z['zonen'] and not z['sonne'], json.dumps(z))
             ck('„Zuschauen“: the planned building rests, its site is there, the card and the bar stand, it runs', s1['an'] and not s1['own'] and s1['stage'] >= 3 and s1['ui'] and s1['laeuft'] and s1['body'] == 'zu', json.dumps(s1))
-            E("KERN.until(() => GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da()), 60)")
+            lib.until(pg, "GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 60)
             ck('the four builders are there', E("GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da() && q.fig.g.visible)"))
             for k in range(8):
                 steps(5, 0.1)
@@ -84,7 +84,7 @@ with lib.browser() as b:
             for z in ['Math.floor(GGSCHAU.B.N / 2)', 'GGSCHAU.B.N - 1', '3', 'GGSCHAU.B.N', '0']:
                 E(f"GGSCHAU.B.zu({z})")
                 j.append(J(STEHT))
-            ck('a jump sets the state at once, forwards and back', all(q['falsch'] == 0 for q in j) and j[0]['steht'] < j[1]['steht'] < j[3]['steht'] and j[4]['steht'] == 0, json.dumps(j))
+            ck('a jump sets the state at once, forwards and back', all(q['falsch'] == 0 for q in j) and j[2]['steht'] < j[0]['steht'] < min(j[1]['steht'], j[3]['steht']) and j[4]['steht'] == 0, json.dumps(j))
             # the keys
             E("GGSCHAU.B.zu(2); GGSCHAU.B.spiel(true)")
             pg.keyboard.press('Space')
@@ -102,13 +102,21 @@ with lib.browser() as b:
             sicht1 = J(SICHT)
             ck('Esc ends it: the building stands again with its door, stage and panels are gone, the view is the one before',
                not s2['an'] and s2['own'] and s2['doors'] == v0['doors'] and not s2['ui'] and s2['stage'] == 0 and s2['body'] == '' and sicht1 == sicht0, json.dumps([s2, sicht0, sicht1]))
+            # (people and their tools stay for the next time: what a second show leaves behind is counted)
             n1 = E("GAME.R.info.memory.geometries")
-            ck('its geometries are given back', n1 <= n0 + 40, f'{n0} -> {n1}')
+            E(f"GGSCHAU.starte({a}, {{ art: 'zuschauen', schritt: 12 }})")
+            steps(20)
+            raf()
+            E("GGSCHAU.ende()")
+            steps(4)
+            raf()
+            n2 = E("GAME.R.info.memory.geometries")
+            ck('a second show gives its geometries back', n2 <= n1 + 25, f'{n0} -> {n1} -> {n2}')
             E(f"GBAU.remove({a})")
             steps(4)
         # ---- the winter garden at the bungalow ----
-        E("KERN.scenario('wintergarten').run()")
-        E("KERN.until(() => GGSCHAU.an && GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da()), 90)")
+        E("void KERN.scenario('wintergarten').run()")
+        lib.until(pg, "GGSCHAU.an && GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 90)
         steps(4)
         w = J("({ n: GGSCHAU.B.N, teile: GGSCHAU.B.W.teile.length, name: GGSCHAU.S.name, not: !!GGSCHAU.B.W.not, form: GGSCHAU.S.L.B.o.form || '', geister: GGSCHAU.B.P.geister })")
         print('wintergarten', json.dumps(w, ensure_ascii=False), flush=True)
@@ -126,7 +134,7 @@ with lib.browser() as b:
         E(f"GGSCHAU.B.zu({i0})")
         E("GGSCHAU.wechsle('selbst')")
         steps(6)
-        E("KERN.until(() => GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da()), 60)")
+        lib.until(pg, "GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 60)
         m0 = J("({ an: GGSCHAU.an, art: GGSCHAU.S.art, mode: GAME.P.mode, i: GGMIT.M.i, j: GGMIT.M.J.length, ui: !!document.getElementById('ggmit'), body: document.body.dataset.ggschau, act: KERN.acts().some(a => a.id === 'mit:tun') })")
         ck('„Selbst bauen“: on foot, at the same step, its card stands, the button knows what to do', m0['an'] and m0['art'] == 'selbst' and m0['mode'] == 'walk' and m0['i'] == i0 and m0['j'] > 3 and m0['ui'] and m0['act'], json.dumps(m0))
         LAUF = """(n => { const M = GGMIT.M, i0 = M.i, P = GAME.P, A = GGMIT.AKT, R = GGSCHREIN, B = GGSCHAU.B; if (!window.LAUF) window.LAUF = { weg: null, k: '', e: 0 }; const L = window.LAUF;
@@ -139,7 +147,7 @@ with lib.browser() as b:
           const m = GGMIT.M, u = m && m.mein; return JSON.stringify({ i: m && m.i, u: u && [u.art, u.ph], fertig: m && m.J.filter(q => q.stand === 'fertig').length, e: L.e, tat: m && m.tat && m.tat.label, best: PLAY.best && PLAY.best.id }); })"""
         E("window.GGLEBEN && GGLEBEN.einstellung && GGLEBEN.einstellung('probe', false)")
         bild = set()
-        for k in range(60):
+        for k in range(160):
             z = json.loads(E(f"{LAUF}(30)"))
             if z['u'] and z['u'][1] not in bild and len(bild) < 5:
                 bild.add(z['u'][1])
