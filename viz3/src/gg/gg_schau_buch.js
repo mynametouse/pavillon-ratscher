@@ -2218,6 +2218,43 @@ export const GGSCHBUCH = (() => {
         s += ((p[k] - (c[2 * k] + c[2 * k + 1]) / 2) / ((c[2 * k + 1] - c[2 * k]) / 2 + rand)) ** 2;
       return s < 1;
     });
+  // Where somebody who builds along begins: on free ground, near what is to be done first (bei), looking at the building – and with room for the
+  // camera behind his back: hinten metres behind him at the height hoch nothing stands, the building is to be seen past him → { x, y, az }
+  function startplatz(P, F, hind, bei, o = {}) {
+    const hinten = o.hinten || 3.7,
+      hoch = o.hoch || 2.05,
+      B = P.bau,
+      m = [(B[0] + B[1]) / 2, (B[2] + B[3]) / 2],
+      ziel = [m[0], m[1], Math.min(1.3, P.hoch * 0.6)],
+      ecke = Math.hypot(B[1] - B[0], B[3] - B[2]) / 2;
+    let best = null;
+    for (let r = ecke + 0.9; r < ecke + 6.5; r += 0.45)
+      for (let w = 0; w < 360; w += 10) {
+        const s = Math.sin(w * RAD),
+          c = Math.cos(w * RAD),
+          x = m[0] + s * r,
+          y = m[1] + c * r;
+        if (
+          !freiBei(F, x, y) ||
+          [0, 90, 180, 270].some(v => !freiBei(F, x + Math.sin(v * RAD) * 0.4, y + Math.cos(v * RAD) * 0.4))
+        )
+          continue;
+        const kopf = [x, y, 1.6];
+        // the camera behind him, and half way to it
+        let n = 0;
+        for (const k of [1, 0.6]) {
+          const K = [x + s * hinten * k, y + c * hinten * k, 1.6 + (hoch - 1.6) * k];
+          if (steckt(K, hind, 0.45) || !freieSicht(K, kopf, hind)) n += 3;
+          else if (!freieSicht(K, ziel, hind)) n += 1.5;
+        }
+        if (!freieSicht(kopf, ziel, hind)) n += 2;
+        // from in front or aslant, not far from the building nor from the first thing to do
+        const v =
+          n * 10 + Math.hypot(x - bei[0], y - bei[1]) * 0.22 + (r - ecke) * 0.12 + (c < 0.2 ? 1.1 : c < 0.6 ? 0.25 : 0);
+        if (!best || v < best.v - 1e-9) best = { v, x, y, az: azVon(m[0] - x, m[1] - y), frei: n === 0 };
+      }
+    return best || { x: P.heim[0].x, y: P.heim[0].y, az: P.heim[0].az, frei: false };
+  }
   // The side one watches a step from: where the work of this step is seen best. o: { az: where the camera is now (compass from what it
   // looks at), fov: the narrower opening angle of the free picture (degrees), hind: boxes of the world around } → { az, el }
   function blick(P, D, o = {}) {
@@ -2530,6 +2567,7 @@ export const GGSCHBUCH = (() => {
     namen,
     freieSicht,
     steckt,
+    startplatz,
     blick,
     rahmen,
     notplan,
