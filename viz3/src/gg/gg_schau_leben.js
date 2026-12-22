@@ -273,7 +273,7 @@ export const GGLEBEN = (() => {
     return q;
   }
   // not into somebody's words: when the bubble that stands now is gone
-  const danach = s => Math.max(s, ...BL.map(b => (b && b.an ? b.bis - S.t + 0.5 : 0)));
+  const danach = s => BL.reduce((m, b) => (b && b.an ? Math.max(m, b.bis - S.t + 0.5) : m), s);
   const teilVon = id => {
     const T = S.plan && S.plan.teile;
     return (id && T && T.find(t => t.id === id)) || null;
