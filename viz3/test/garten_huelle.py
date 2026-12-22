@@ -261,7 +261,7 @@ with lib.browser() as b:
             nach = J(f"HU.form('{k}')")
             n0 = E("GAME.R.info.memory.geometries")
             druck('#ggeig [data-hu-schau]')
-            z = J("({ an: GGSCHAU.an, N: GGSCHAU.B && GGSCHAU.B.N, name: GGSCHAU.name })")
+            z = J("({ an: GGSCHAU.an, N: GGSCHAU.B ? GGSCHAU.B.N : 0, name: GGSCHAU.S.name || "" })")
             ck('„Zuschauen“: the opening’s building plan runs at the bungalow', z['an'] and z['N'] == 14 and 'Fenster' in z['name'], json.dumps(z, ensure_ascii=False))
             lib.until(pg, "GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 90)
 
