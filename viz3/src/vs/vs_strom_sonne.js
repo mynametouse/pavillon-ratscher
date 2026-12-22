@@ -200,6 +200,7 @@ export const VSSONNE = (() => {
       let best = null;
       // (first without shade: a face that can never win is not worth the looking)
       for (const lage of legen(F, mass, zahl, F.rand)) {
+        if (o.lage && (lage.quer !== o.lage.quer || lage.re !== o.lage.re)) continue;
         const rand = F.rand === undefined ? 0.2 : F.rand,
           frS = F.b - 2 * rand - lage.b,
           frT = F.h - 2 * rand - lage.h,
@@ -221,6 +222,199 @@ export const VSSONNE = (() => {
       if (best) out.push(best);
     }
     return out.sort((a, b) => b.wert - a.wert);
+  }
+  // ---------------------------------------------------------------- roofs, read from a model ----------------------------------------------------------------
+  // T: triangles of a building [x, y, z, x, y, z, x, y, z, …] in the world (gbau/gb_passung.js dreiecke, moved to where it stands) → the faces of its
+  // roof modules can lie on: seen from above cell by cell (12 cm), the highest triangle with its slope; neighbours in one plane make a face; in it
+  // the largest rectangle along eaves and slope. Chimneys, hatches and gutters fall out by themselves: they lie in another plane.
+  const ZL = 0.12;
+  function dachflaechen(T, name, o = {}) {
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity;
+    for (let i = 0; i < T.length; i += 3) {
+      if (T[i] < x0) x0 = T[i];
+      if (T[i] > x1) x1 = T[i];
+      if (T[i + 1] < y0) y0 = T[i + 1];
+      if (T[i + 1] > y1) y1 = T[i + 1];
+    }
+    const nx = Math.ceil((x1 - x0) / ZL),
+      ny = Math.ceil((y1 - y0) / ZL);
+    if (!(nx > 3 && ny > 3) || nx * ny > 4e5) return [];
+    const Z = new Float32Array(nx * ny).fill(-9),
+      A = new Float32Array(nx * ny),
+      B = new Float32Array(nx * ny);
+    for (let i = 0; i + 8 < T.length; i += 9) {
+      const ax = T[i],
+        ay = T[i + 1],
+        az = T[i + 2],
+        ux = T[i + 3] - ax,
+        uy = T[i + 4] - ay,
+        uz = T[i + 5] - az,
+        vx = T[i + 6] - ax,
+        vy = T[i + 7] - ay,
+        vz = T[i + 8] - az,
+        det = ux * vy - uy * vx;
+      if (Math.abs(det) < 1e-5) continue; // (upright)
+      // z = az + a (x − ax) + b (y − ay)
+      const a = (uz * vy - uy * vz) / det,
+        b = (ux * vz - uz * vx) / det;
+      const i0 = max(0, Math.floor((min(ax, ax + ux, ax + vx) - x0) / ZL)),
+        i1 = min(nx - 1, Math.floor((max(ax, ax + ux, ax + vx) - x0) / ZL)),
+        j0 = max(0, Math.floor((min(ay, ay + uy, ay + vy) - y0) / ZL)),
+        j1 = min(ny - 1, Math.floor((max(ay, ay + uy, ay + vy) - y0) / ZL));
+      for (let j = j0; j <= j1; j++)
+        for (let k = i0; k <= i1; k++) {
+          const px = x0 + (k + 0.5) * ZL - ax,
+            py = y0 + (j + 0.5) * ZL - ay,
+            s = (px * vy - py * vx) / det,
+            t = (ux * py - uy * px) / det;
+          if (s < -1e-3 || t < -1e-3 || s + t > 1.001) continue;
+          const z = az + a * px + b * py,
+            c = j * nx + k;
+          if (z > Z[c]) {
+            Z[c] = z;
+            A[c] = a;
+            B[c] = b;
+          }
+        }
+    }
+    // faces: grow from the cell that is not taken yet; the plane is that of the first cells, 5 cm of play (sheet metal has waves)
+    const F = new Int32Array(nx * ny),
+      out = [];
+    let nr = 0;
+    for (let c0 = 0; c0 < F.length; c0++) {
+      if (F[c0] || Z[c0] < (o.min || 1.7) || Math.hypot(A[c0], B[c0]) > 1.75) continue;
+      nr++;
+      const S = [c0],
+        L = [];
+      let a = A[c0],
+        b = B[c0],
+        z0 = Z[c0] - a * (c0 % nx) * ZL - b * Math.floor(c0 / nx) * ZL;
+      F[c0] = nr;
+      while (S.length) {
+        const c = S.pop();
+        L.push(c);
+        const k = c % nx,
+          j = (c - k) / nx;
+        for (const [dk, dj] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          const u = k + dk,
+            v = j + dj,
+            q = v * nx + u;
+          if (u < 0 || v < 0 || u >= nx || v >= ny || F[q] || Z[q] < 0) continue;
+          if (Math.abs(Z[q] - (z0 + a * u * ZL + b * v * ZL)) > 0.05) continue;
+          F[q] = nr;
+          S.push(q);
+        }
+      }
+      if (L.length * ZL * ZL < (o.flaeche || 1.6)) continue;
+      // the plane by least squares over all its cells
+      let sx = 0,
+        sy = 0,
+        sz = 0,
+        xx = 0,
+        yy = 0,
+        xy = 0,
+        xz = 0,
+        yz = 0;
+      const n = L.length;
+      for (const c of L) {
+        const x = (c % nx) * ZL,
+          y = Math.floor(c / nx) * ZL;
+        sx += x;
+        sy += y;
+        sz += Z[c];
+        xx += x * x;
+        yy += y * y;
+        xy += x * y;
+        xz += x * Z[c];
+        yz += y * Z[c];
+      }
+      xx -= (sx * sx) / n;
+      yy -= (sy * sy) / n;
+      xy -= (sx * sy) / n;
+      xz -= (sx * sz) / n;
+      yz -= (sy * sz) / n;
+      const d = xx * yy - xy * xy || 1e-9;
+      a = (xz * yy - yz * xy) / d;
+      b = (yz * xx - xz * xy) / d;
+      z0 = (sz - a * sx - b * sy) / n;
+      const neig = Math.atan(Math.hypot(a, b)) / D2R;
+      if (neig > 62) continue;
+      // it looks down its slope; a (nearly) level one along that edge of the house that is nearest to the south
+      let az = (Math.atan2(-a, -b) / D2R + 360) % 360;
+      if (neig < 1.5) az = o.kante === undefined ? 180 : o.kante;
+      const w = az * D2R,
+        dn = [sin(w), cos(w)], // down the slope on the ground
+        uu = [-dn[1], dn[0]], // along the eaves, to the right seen from below
+        c = cos(neig * D2R);
+      const P = L.map(q => {
+        const x = x0 + ((q % nx) + 0.5) * ZL,
+          y = y0 + (Math.floor(q / nx) + 0.5) * ZL;
+        return [x * uu[0] + y * uu[1], -(x * dn[0] + y * dn[1]) / c];
+      });
+      let s0 = Infinity,
+        t0 = Infinity,
+        s1 = -Infinity,
+        t1 = -Infinity;
+      for (const [s, t] of P) {
+        s0 = min(s0, s);
+        s1 = max(s1, s);
+        t0 = min(t0, t);
+        t1 = max(t1, t);
+      }
+      const RL = 0.2,
+        ns = Math.ceil((s1 - s0) / RL) + 1,
+        nt = Math.ceil((t1 - t0) / RL) + 1,
+        N = new Uint8Array(ns * nt);
+      for (const [s, t] of P) N[Math.floor((t - t0) / RL) * ns + Math.floor((s - s0) / RL)]++;
+      const R = groesstes(N, ns, nt);
+      if (!R) continue;
+      const bb = (R[1] - R[0] + 1) * RL,
+        hh = (R[3] - R[2] + 1) * RL;
+      if (bb < 1 || hh < 1 || bb * hh < 1.6) continue;
+      const s = s0 + R[0] * RL,
+        t = -(t0 + R[2] * RL) * c, // metres down the slope on the ground
+        x = s * uu[0] + t * dn[0],
+        y = s * uu[1] + t * dn[1];
+      out.push({
+        art: 'dach',
+        name,
+        o: [x, y, z0 + a * (x - x0 - ZL / 2) + b * (y - y0 - ZL / 2)],
+        az,
+        neig: Math.round(neig * 10) / 10,
+        b: bb,
+        h: hh,
+        ohne: [name],
+      });
+    }
+    return out.sort((p, q) => q.b * q.h - p.b * p.h);
+  }
+  // the largest rectangle of filled cells: [s0, s1, t0, t1] or null
+  function groesstes(N, ns, nt) {
+    const H = new Int32Array(ns);
+    let best = null,
+      bA = 0;
+    for (let t = 0; t < nt; t++) {
+      for (let s = 0; s < ns; s++) H[s] = N[t * ns + s] ? H[s] + 1 : 0;
+      for (let s = 0; s < ns; s++) {
+        let h = H[s];
+        for (let e = s; e < ns && h; e++) {
+          h = min(h, H[e]);
+          if (h * (e - s + 1) > bA) {
+            bA = h * (e - s + 1);
+            best = [s, e, t - h + 1, t];
+          }
+        }
+      }
+    }
+    return best;
   }
   // the best tilt and heading at a clear place: for the year and for the winter
   function besteNeigung(az, L, p, nach = 'winter') {
@@ -248,6 +442,7 @@ export const VSSONNE = (() => {
     plaetze,
     winterWert,
     besteNeigung,
+    dachflaechen,
     richtung,
   };
 })();

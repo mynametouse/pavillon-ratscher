@@ -188,7 +188,7 @@ export const GB3D = (() => {
     c.width = 512;
     c.height = 320;
     const q = c.getContext('2d');
-    q.fillStyle = '#0d1016';
+    q.fillStyle = '#07090c';
     q.fillRect(0, 0, 512, 320);
     const cw = 27,
       ch = 50.5;
@@ -199,9 +199,9 @@ export const GB3D = (() => {
         const x = 9 + i * cw + (i > 8 ? 8 : 0),
           y = 8.5 + j * ch,
           a = z() * 7;
-        q.fillStyle = `rgb(${16 + a * 0.5},${21 + a * 0.8},${36 + a * 1.7})`;
+        q.fillStyle = `rgb(${17 + a * 0.5},${20 + a * 0.7},${29 + a * 1.4})`;
         q.fillRect(x + 0.8, y + 0.8, cw - 1.6, ch - 1.6);
-        q.fillStyle = 'rgba(150,165,190,0.20)';
+        q.fillStyle = 'rgba(175,182,194,0.30)';
         for (let k = 0; k < 10; k++) q.fillRect(x, y + 3 + k * 4.9, cw, 0.7);
         // (cut corners on the outer side of the half cell)
         q.fillStyle = '#0d1016';

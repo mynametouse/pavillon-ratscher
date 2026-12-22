@@ -396,6 +396,7 @@ export const GBAU = (() => {
     for (const id of [...U.oeff.keys()]) if (!item(id)) U.oeff.delete(id);
     GBBEST.setze(ST.best);
     anbauten();
+    if (window.VSORTE) VSORTE.anlegen(ST.items); // natur-strom: modules drawn over a roof lie down on it, at a wall they hang on it
     // natur-versorgung: cables and pipes follow their devices, those without an end go
     if (ST.items.some(it => it.typ === 'leitung')) {
       const w = VSKERN.folge(ST.items, GPLAN.site ? GPLAN.site() : null).weg;
@@ -520,6 +521,17 @@ export const GBAU = (() => {
       it.o = {};
       for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
     }
+    changed();
+    return true;
+  }
+  // natur-strom: to another place with another turn and options, in one step
+  function versetze(id, p) {
+    const it = item(id);
+    if (!it) return false;
+    snap();
+    [it.x, it.y] = [p.x, p.y];
+    if (Number.isFinite(p.az)) it.az = p.az;
+    if (p.o) it.o = Object.assign({}, it.o, p.o);
     changed();
     return true;
   }
@@ -1408,7 +1420,8 @@ export const GBAU = (() => {
     h += `<p class="gb-pos">${pos(it, dB)}</p>`;
     cut('lage');
     // echt-bauen baukasten: a free building has the size of its parts
-    if (T.id !== 'frei')
+    if (T.id !== 'frei' && T.gr.length)
+      // (natur-strom: a device is as large as it is sold)
       h += `<div class="gb-row"><label>Größe</label><div class="gb-chips">${T.gr.map(([n, w, d, hh]) => `<button type="button" data-gr="${w},${d}${hh ? ',' + hh : ''}" aria-pressed="${o.w === w && o.d === d && (!hh || o.h === hh)}">${esc(n)}</button>`).join('')}</div></div>`;
     cut('gr');
     // echt-bauen gelaende: the choices a type brings along (T.wahl: a wall's kind, a terrace's walls, covering, steps …)
@@ -2055,6 +2068,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     remove,
     clear,
     setOpt,
+    versetze, // natur-strom
     setze,
     select,
     duplicate,
