@@ -1235,12 +1235,12 @@ export const GGGRIFFE = (() => {
       ],
       bewege(K, t, H) {
         const p = t % 5,
-          l = lauf(this.zug, p) * K.sk * (K.u < 0.35 ? 0.78 : 1),
+          l = lauf(this.zug, p) * K.sk * misch(0.7, 1, clamp((K.u - 0.1) / 0.6, 0, 1)),
           W = K.W,
           A = K.A;
         haltung(K, H, 0.1);
         const h = clamp(0.39 - l, 0, 0.27) * 0.9, // before it is drawn out both hands are at the left end
-          eng = K.sk * (K.u < 0.35 ? 0.78 : 1); // low down the arms do not spread as far
+          eng = K.sk * misch(0.7, 1, clamp((K.u - 0.1) / 0.6, 0, 1)); // low down the arms do not spread as far
         H.ty = 0.12 * (h / 0.24) - 0.05 * glatt((l - 0.4) / 0.4);
         H.tp += 0.05 * glatt((p - 1.6) / 0.6) * (1 - glatt((p - 3.6) / 0.6));
         if (!W) return;
