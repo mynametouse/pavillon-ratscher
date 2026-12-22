@@ -181,6 +181,15 @@ test('the way of building: what works at a wall comes first, what does not says 
     von2 = anlegen('anbau-raum', ...vor(W, 0.5, 1.3), {}, [haus('holzhaus')]),
     geht = anlegen('anbau-wintergarten', ...vor(W, 0.5, 1.3), { formw: 'giebel' }, [haus('holzhaus')]);
   assert.ok(frei.q.F.form === 'frei' && von2.q.F.form === 'pult' && geht.q.F.form === 'pult');
+  // back from „frei davor“ to the wall: the joint may be wider than the reach of a drag
+  const S = haus('bungalow'),
+    T = GBKAT.typ('anbau-veranda'),
+    o0 = GBKAT.opts('anbau-veranda', { d: 3 }),
+    weg = PR.ort(T, Object.assign({}, o0, { formw: 'frei' }), ...vor(S.W[0], 0.6, 1.6), [S], []),
+    war = { d: 3, an: 'bungalow', az: weg.az, fuge: weg.F.fuge };
+  assert.ok(weg.F.form === 'frei' && weg.F.fuge >= 1);
+  assert.equal(PR.ort(T, o0, weg.x, weg.y, [S], []), null, 'let go there by hand it would stand free');
+  assert.equal(PR.ort(T, o0, weg.x, weg.y, [S], [], war).F.form, 'giebel');
   // the options pass the catalogue, and nothing else does
   const o = GBKAT.opts('anbau-raum', frei.o);
   assert.ok(o.form === 'frei' && o.formw === 'frei' && nah(o.fuge, frei.q.F.fuge) && o.wirt.uk.length > 20);

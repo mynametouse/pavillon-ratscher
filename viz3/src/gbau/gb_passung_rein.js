@@ -561,8 +561,8 @@ export const GBPASSREIN = (() => {
   // H: [{ key, name, W: [wall …] }]; a wall: { a, b, n, art, oeff, R (its grid, read when asked) } in the site's frame, a to b along +x
   // of what is built on. tabu: everything else that stands [{ key, name, trifft(P) → whether the outline P meets it, box?: kasten(its
   // outline) }]
-  // war: a thing that stands already – { d: how deep it is now (its back is what is near the wall), an, az: the wall it is at: it keeps it
-  // while another is no better by half a metre }
+  // war: a thing that stands already – { d: how deep it is now (its back is what is near the wall), an, az, fuge: the wall it is at: it keeps
+  // it while another is no better by half a metre }
   function ort(T, o, x, y, H, tabu = [], war = null) {
     const ist = war && war.d ? war.d : o.d;
     let best = null;
@@ -635,13 +635,14 @@ export const GBPASSREIN = (() => {
         )
           suche(Object.assign({}, o, { d }), platzD(d));
         if (!F) continue;
-        const ab = t - ist / 2 - F.fuge;
-        // (a thing let go nearer to the wall than its joint goes back to it; from further than the reach it stands free)
-        if (ab > REICH) continue;
+        const ab = t - ist / 2 - F.fuge,
+          az = norm((Math.atan2(W.n[1], -W.n[0]) * 180) / Math.PI),
+          bleibt = war && war.an === h.key && Math.abs(((az - war.az + 540) % 360) - 180) < 1;
+        // (a thing let go nearer to the wall than its joint goes back to it; from further than the reach it stands free – unless it stood
+        // before this very wall with a joint and goes back to it)
+        if (ab > REICH && !(bleibt && ab <= (war.fuge || 0) + 0.1)) continue;
         // the wall its back was let go at – or where it stands with its joint; of two the nearer one
-        const az = norm((Math.atan2(W.n[1], -W.n[0]) * 180) / Math.PI),
-          bleibt = war && war.an === h.key && Math.abs(((az - war.az + 540) % 360) - 180) < 1,
-          cost =
+        const cost =
             Math.min(Math.abs(ab), Math.abs(ab + F.fuge)) +
             Math.abs(F.s - Math.max(0, Math.min(L, s))) * 0.5 +
             Math.abs(t) * 0.15 -

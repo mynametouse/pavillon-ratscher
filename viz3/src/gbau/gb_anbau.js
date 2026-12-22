@@ -40,7 +40,7 @@ export const GBANBAU = (() => {
     if (it.typ === 'anbau-wintergarten' && !it.id && !(it.o && Number.isFinite(it.o.w))) o.wa = true;
     if (o.wa) {
       o.w = D.w;
-      if (o.dg || o.d === D.d) {
+      if (o.dg || (!o.wg && o.d === D.d)) {
         o.d = D.d;
         o.da = true;
       }
@@ -49,7 +49,7 @@ export const GBANBAU = (() => {
   };
   function suche(it, x, y, items, built) {
     const o = wunsch(it),
-      war = { d: GBKAT.opts(it.typ, it.o || {}).d, an: it.o && it.o.an, az: it.az },
+      war = { d: GBKAT.opts(it.typ, it.o || {}).d, an: it.o && it.o.an, az: it.az, fuge: it.o && it.o.fuge },
       q = GBPASSREIN.ort(GBKAT.typ(it.typ), o, x, y, hosts(items, it.id, built), GBPASSUNG.tabu(items, it, built), war);
     return q && { q, o };
   }

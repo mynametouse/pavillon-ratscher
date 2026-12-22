@@ -33,7 +33,7 @@ HELP = """window.AN = {
       .map(w => ({ w, t: (it.x - w.a[0]) * w.n[0] + (it.y - w.a[1]) * w.n[1] - B.o.d / 2 })).filter(q => q.t > -0.05).sort((p, q) => p.t - q.t)[0]; if (!W) return null;
     const w = W.w, R = w.R, L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), e = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], out = { n: 0, tief: 0, m: {} };
     for (const p of B.parts) { if (p.t === 'ball' || p.t === 'pflanze' || (B.facts.anbau.auf && p.m === 'zink' && p.t === 'box')) continue; const T = GBPASSREIN.dreiecke([p]);
-      for (let i = 0; i < T.length; i += 9) for (let j = 0; j <= 8; j++) for (let k = 0; k <= 8 - j; k++) { const c = [j / 8, k / 8, 1 - (j + k) / 8], q = [0, 1, 2].map(n => T[i + n] * c[0] + T[i + 3 + n] * c[1] + T[i + 6 + n] * c[2]);
+      for (let i = 0; i < T.length; i += 9) for (let j = 0; j <= 5; j++) for (let k = 0; k <= 5 - j; k++) { const c = [j / 5, k / 5, 1 - (j + k) / 5], q = [0, 1, 2].map(n => T[i + n] * c[0] + T[i + 3 + n] * c[1] + T[i + 6 + n] * c[2]);
         const x = it.x + u[0] * q[0] + v[0] * q[1] - w.a[0], y = it.y + u[1] * q[0] + v[1] * q[1] - w.a[1], s = x * e[0] + y * e[1], t = x * w.n[0] + y * w.n[1]; if (t < 0.12) continue;
         const uk = GBPASSREIN.unten(R, s, s + 1e-3, t, t + 1e-3), ok = GBPASSREIN.oben(R, s, s + 1e-3, t, t + 1e-3); if (uk < 9 && q[2] > uk + 0.02 && q[2] < ok - 0.02) { out.n++; out.tief = Math.max(out.tief, Math.min(q[2] - uk, ok - q[2])); out.m[p.m] = (out.m[p.m] || 0) + 1; } } }
     return out; },
