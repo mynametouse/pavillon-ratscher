@@ -89,7 +89,7 @@ export const GGSCHAU = (() => {
   function umgebung() {
     if (bereit) return;
     bereit = true;
-    GGHAND.umgebung({ scene, cam, lade, boden, dirty: () => markDirty(), mat: o => plain(o), schatten: false });
+    GGHAND.umgebung({ scene, cam, lade, boden, dirty: sh => markDirty(sh), mat: o => plain(o), schatten: false }); // echt-bauen hand: dirty(sh)
   }
   const boden = (x, y) => {
     const z = KERN.ground ? KERN.ground(x, y) : 0;
