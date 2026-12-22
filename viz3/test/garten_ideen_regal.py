@@ -67,6 +67,9 @@ with lib.browser() as b:
 
         # ---- the wish, typed: Enter makes the idea, it lies in a new draft on the garden of today ----
         cur0 = E("GBAU.state.entw.cur")
+        # (V21u: an idea of one's own is folded away below the switch – the finished gardens stand at the top)
+        pg.click('#ggbib [data-falt="ideen:eigen"]>summary')
+        raf(2)
         pg.click('#ggbib .gg-ideen-wunsch')
         pg.keyboard.type(WUNSCH, delay=20)
         fokus = E("document.activeElement && document.activeElement.classList.contains('gg-ideen-wunsch') && document.activeElement.value")

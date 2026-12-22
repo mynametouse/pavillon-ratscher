@@ -12,3 +12,17 @@
 .gg-ideen-knoepfe .gg-btn[disabled]{opacity:.55;cursor:progress}
 .gg-ideen-status{margin:0}
 .gg-card .gg-bild svg.gg-ideen-skizze{object-fit:contain;background:var(--gg-feld)}
+.gg-ideen-kopf .gg-falt{margin:0;padding:6px 9px;border:1px solid var(--line);border-radius:9px}
+.gg-ideen-kopf .gg-falt>summary{display:flex;align-items:center;gap:8px;min-height:20px;font:500 12.5px/1.25 var(--f-body);cursor:pointer;list-style:none;border-radius:6px}
+.gg-ideen-kopf .gg-falt>summary::-webkit-details-marker{display:none}
+.gg-ideen-kopf .gg-falt>summary::after{content:"";flex:none;margin:0 4px 0 auto;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg)}
+.gg-ideen-kopf .gg-falt[open]>summary::after{transform:rotate(45deg);margin-top:-3px}
+.gg-ideen-kopf .gg-falt>summary:hover .gg-falt-n{text-decoration:underline;text-underline-offset:2px}
+.gg-ideen-kopf .gg-falt>summary:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+.gg-ideen-kopf .gg-falt-n{flex:none}
+.gg-ideen-kopf .gg-falt-w{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400;color:var(--muted)}
+.gg-ideen-falt{display:flex;flex-direction:column;gap:8px;padding:8px 0 3px}
+.gg-ideen-umbau{display:flex;flex-direction:column;gap:7px}
+.gg-ideen-umbau>p{margin:0}
+.gg-ideen-umbau-zeile{flex-wrap:wrap;align-items:center;gap:4px}
+.gg-ideen-umbau-name{flex:0 0 100%;font-weight:500;color:var(--ink)}

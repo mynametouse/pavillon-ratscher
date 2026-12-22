@@ -2,7 +2,7 @@
 # „Bestand darf sich ändern“ shows a row per building of today; the style cards are drawn again and weigh what may change – a card whose
 # garden moves or pulls down a building says so, and its draft has the building moved or taken away (GBAU.state.best).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 8951 --serve stil_umbau
-import sys, os, time, json
+import sys, os, re, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
@@ -43,7 +43,7 @@ with lib.browser() as b:
         steps(4)
         z = J("[...document.querySelectorAll('.gg-ideen-umbau-zeile')].map(e => e.querySelector('.gg-ideen-umbau-name').textContent + ':' + [...e.querySelectorAll('.gg-chip.on')].map(c => c.textContent).join('+'))")
         ck('„Bestand darf sich ändern“: a row per building of today, set as Falko said (Holzhaus, Bungalow, Carport stay)',
-           len(z) == 7 and any(x.startswith('Garage:versetzen+abreißen') for x in z) and not any(('Holzhaus' in x or 'Bungalow' in x or 'Carport' in x) and ('versetzen' in x or 'abreißen' in x) for x in z), json.dumps(z, ensure_ascii=False))
+           len(z) == 7 and any(x == 'Garage:versetzen+abreißen+streichen' for x in z) and not any(('Holzhaus' in x or 'Bungalow' in x or 'Carport' in x) and ('versetzen' in x or 'abreißen' in x) for x in z), json.dumps(z, ensure_ascii=False))
         ok = warte("GGIDEEN.regal.stile >= 8 && GGIDEEN.regal.stileFertig", 600)
         U = J("GGIDEEN.regal.stilUmbau")
         mit = [i for i, u in enumerate(U) if u]
@@ -59,12 +59,14 @@ with lib.browser() as b:
             steps(10)
             best = J("GBAU.state.best")
             u = U[i]
-            ok2 = bool(best) and all((('abgerissen' in x and any(v.get('weg') for v in best.values())) or ('versetzt' in x and any(('dx' in v or 'da' in v) and not v.get('weg') for v in best.values()))) for x in u)
+            # (the paint – „alle Gebäude in …“ – is checked below)
+            ok2 = bool(best) and all((('abgerissen' in x and any(v.get('weg') for v in best.values())) or ('versetzt' in x and any(('dx' in v or 'da' in v) and not v.get('weg') for v in best.values()))) for x in u if 'versetzt' in x or 'abgerissen' in x)
             ck('its draft has the building moved or taken away', ok2, json.dumps([u, best], ensure_ascii=False))
             lib.page_shot(pg, OUT, 'b_entwurf')
         # (V21u, Teil 2) an add-on at a building of today: a card that has one, its draft has the lean-to at that building – fitted by
         # the planner (under the eaves, on the roof or free before it), without a warning
         an = [i for i, u in enumerate(U) if any(' mit ' in x for x in u)]
+        # Teil 3: the style's paint – every card says it, its draft has it, the house wears it
         ck('some style gardens build on to a building of today and say so', len(an) >= 1, json.dumps(U, ensure_ascii=False))
         if an:
             E(f"GGIDEEN.stilKarte({an[0]})")
@@ -77,13 +79,54 @@ with lib.browser() as b:
             ck('its draft has the lean-to standing at the building, fitted, no warning about it',
                bool(A) and all(a['an'] and not a['an'].startswith('p:') for a in A) and not any(w[0] in ids for w in W), json.dumps([U[an[0]], A, W], ensure_ascii=False))
             lib.page_shot(pg, OUT, 'c_anbau')
+        # Teil 3: the style's paint: every card says so, its draft has it, the model wears it – the old garage on the slab too
+        far = [i for i, u in enumerate(U) if any(re.search(r' in (Tannengrün|Silbergrau|Schwarz|Weiß|Taubenblau|Ocker|Schwedenrot)$', x) for x in u)]
+        ck('every style garden paints the buildings in its colour and says so', len(far) == 8, json.dumps(U, ensure_ascii=False))
+        w = next((i for i, u in enumerate(U) if any('Schwedenrot' in x for x in u)), None)
+        if w is not None:
+            p0 = J("GARAGE.GAR.alt.leaves[0].g.children.map(m => m.material.color.getHexString())")
+            E(f"GGIDEEN.stilKarte({w})")
+            steps(20)
+            time.sleep(1.0)
+            steps(10)
+            f = J("({ um: GBAU.state.best.umbau, an: Object.fromEntries(GBUMBAU.KEYS.map(k => [k, (GBUMBAU.fakten(k) || {}).farbe])), stand: GARAGE.stand })")
+            p1 = J("GARAGE.GAR.alt.leaves[0].g.children.map(m => m.material.color.getHexString())")
+            ck('its draft has the buildings painted, the models wear the colour (the old garage on the slab too)',
+               bool(f['um']) and len(f['um']) >= 5 and all(v.get('farbe') == 'rot' and 'dach' not in v for v in f['um'].values()) and all(f['an'][k] == 'rot' for k in f['um']) and (f['stand'] == 'weg' or p0 != p1), json.dumps([f, p0, p1], ensure_ascii=False))
+            lib.page_shot(pg, OUT, 'f_farbe')
+        # the head of the shelf is short: the settings and an idea of one's own are folded away, a card with a finished garden is in sight
+        E("document.querySelector('#ggbib .gg-bb') && (document.querySelector('#ggbib .gg-bb').scrollTop = 0); 0")
+        k = J("(() => { const p = document.querySelector('#ggbib').getBoundingClientRect(), c = document.querySelector('#ggbib .gg-card').getBoundingClientRect(), f = [...document.querySelectorAll('#ggbib .gg-ideen-kopf details')].map(d => [d.dataset.falt, d.open]); return { karte: Math.round(c.top), bild: Math.round(Math.min(p.bottom, innerHeight) - c.top), f }; })()")
+        ck('the finished gardens are in sight below a short head (settings and own idea folded)', k['bild'] >= 90 and k['f'] == [['ideen:umbau', False], ['ideen:eigen', False]], json.dumps(k))
+        pg.click('#ggbib [data-falt="ideen:umbau"]>summary', timeout=60000)
+        steps(3)
+        ck('the settings unfold and stay open', E("document.querySelector('#ggbib [data-falt=\"ideen:umbau\"]').open"))
         # a setting off: never again in a card
         pg.click('[data-umbau="garage:versetzen"]', timeout=60000)
         pg.click('[data-umbau="garage:abreissen"]', timeout=60000)
         ok = warte("GGIDEEN.regal.stile >= 8 && GGIDEEN.regal.stileFertig", 600)
         U2 = J("GGIDEEN.regal.stilUmbau")
         ck('what is switched off for a building is never done to it (the garage stays), and the setting is kept',
-           ok and not any('Garage' in x for u in U2 for x in u) and J("JSON.parse(localStorage.getItem('pav-ideen-umbau') || 'null')")['garage'] == [], json.dumps(U2, ensure_ascii=False))
+           ok and not any(re.search(r'^Garage (versetzt|abgerissen)', x) for u in U2 for x in u) and J("JSON.parse(localStorage.getItem('pav-ideen-umbau') || 'null')")['garage'] == ['farbe'], json.dumps(U2, ensure_ascii=False))
+        # the garage moved by the generator: it plans with the garage's real footprint (longer than the slab) – where it draws it, there
+        # it stands, and the adviser finds nothing in its way
+        for st, sd in (('modern', 5), ('landhaus', 6), ('bauerngarten', 2)):
+            E(f"window.__p = null; GGIDEEN.probe({{ gestalt: '{st}' }}, {sd}, {{ versetzen: ['garage'] }}).then(i => (window.__p = i || 0)); 0")
+            warte("window.__p !== null", 120)
+            v = J("window.__p && window.__p.versetzt[0]")
+            if not v:
+                print('no place for the garage', st, sd, flush=True)
+                continue
+            E("for (const k of ['A', 'B', 'C']) { GBAU.draft(k); GBAU.clear && GBAU.clear(); } GBAU.draft('A'); 0")
+            E("GGIDEEN.zeige(window.__p, { still: true, bleib: true }); 0")
+            steps(10)
+            q = J("({ foot: GPLAN.site().buildings.filter(b => b.key === 'garage').map(b => b.foot)[0], warn: GBAU.warnings.filter(w => w.lvl === 'warn').map(w => [w.k, w.text]), stand: GARAGE.stand })")
+            mitte = lambda P: [sum(p[i] for p in P) / len(P) for i in (0, 1)]
+            naechst = max(min(abs(a[0] - b[0]) + abs(a[1] - b[1]) for b in v['foot'][0]) for a in q['foot']) if q['foot'] else 99
+            ck(f'the garage moved by a style garden ({st}): it stands where the plan has it, nothing in its way',
+               q['stand'] == 'neu' and naechst < 0.35 and not q['warn'], json.dumps([naechst, v, q], ensure_ascii=False)[:900])
+            if st == 'landhaus':
+                lib.page_shot(pg, OUT, 'g_garage_idee')
         # the old garage on the slab (construction phase 0 – the garden the ideas start from): a draft that takes the garage down or moves
         # it takes that one off the slab; a moved garage stands at its new place in phase 0 too, the adviser's site knows it, the mower
         # goes along; undone, everything is as before (garden/garage.js GARAGE.entwurf)

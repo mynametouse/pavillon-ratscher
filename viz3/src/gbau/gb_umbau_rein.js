@@ -10,6 +10,7 @@
 //   GBUMBAUREIN.dachRat(id, neig)    { ok, min, kg, schwer } – does that roofing suit a roof of that pitch, and what it weighs
 //                                    (garten-umbau2: with the roof's faces as third argument every face must suit; achtung(id, M):
 //                                    the sentence that says so)
+//   GBUMBAUREIN.stil(haus, darf, M)  (V21u) what a style garden paints and covers anew: { umbau, worte, eur }
 //   GBUMBAUREIN.kosten(fl, c)        { farbe, dach, summe } – rough cost of material in euro for the areas fl { fassade, dachfl } (m²)
 // garten-umbau2 (night of 15./16.12.2026): the rebuild's material for the lists, and its jobs for the project list by year.
 //   a change may carry year and state of its two jobs: fj, fs (the paint), dj, ds (the roof) – as o.jahr and o.stand of a planned
@@ -75,6 +76,8 @@ export const GBUMBAUREIN = (() => {
     garage: 'well',
     carport: 'well',
   };
+  // garten-umbau (V21u): the colours of today that a finish of the catalogue already matches (no change to paint it so)
+  const HEUTE_FARBE = { carport: 'weiss' };
   // two coats of glaze or paint with primer, brushes and masking: euro per m² of wall
   const FARBE_EUR = 6;
   // a covering heavier than this asks for a look at the rafters (kg per m²)
@@ -140,6 +143,58 @@ export const GBUMBAUREIN = (() => {
     return teil
       ? `Achtung: ${d.name} hält nur bis ${d.max}° – ${grad(R.zuSteil)} m² dieses Dachs sind steiler.`
       : `Achtung: ${d.name} hält nur bis ${d.max}° – dieses Dach hat ${mittel}${grad(M.neig)}°.`;
+  }
+  // garten-umbau (V21u, Teil 3): the coat and the roofing a style garden gives the buildings of today – haus { farbe, dach: [id …] } of
+  // the style (gb_ideen_daten.js GESTALT), darf(k, 'farbe' | 'dach') what the settings allow, M(k) the building's measures (gb_umbau.js
+  // fakten) or null when it does not stand. The colour it wears today is no change; a roofing only when every face of the roof takes it
+  // and it is another than today's. → { umbau: { [key]: { farbe?, dach? } } | null, worte: [text], eur }
+  function stil(haus, darf, M) {
+    const umbau = {},
+      kann = [],
+      neu = [],
+      dach = {};
+    let summe = 0;
+    for (const k of haus ? KEYS : []) {
+      const m = M(k);
+      if (!m) continue;
+      const c = {},
+        h = m.heute || {};
+      if (m.kannFarbe) {
+        // (one that wears the colour already is one of „alle Gebäude“, but no change)
+        const schon = haus.farbe === (h.farbe || HEUTE_FARBE[k]);
+        if (!schon) kann.push(k);
+        if (!schon && darf(k, 'farbe') && okFarbe(haus.farbe, k)) {
+          c.farbe = haus.farbe;
+          neu.push(k);
+        }
+      }
+      if (m.kannDach && art(k).dach && darf(k, 'dach')) {
+        const d = (haus.dach || []).find(id => id !== m.altDach && dachRat(id, m.neig, m.flaechen).ok);
+        if (d) {
+          c.dach = d;
+          (dach[d] = dach[d] || []).push(k);
+        }
+      }
+      if (!c.farbe && !c.dach) continue;
+      umbau[k] = c;
+      summe += kosten(m, c).summe;
+    }
+    const liste = L => {
+        const N = L.map(k => NAME[k]);
+        return N.length < 2 ? N.join('') : N.slice(0, -1).join(', ') + ' und ' + N[N.length - 1];
+      },
+      worte = [];
+    if (neu.length) {
+      const f = GBKAT.FARBEN.find(e => e.id === haus.farbe),
+        ton = haus.farbe === 'schwarz' ? 'Schwarz' : f.name;
+      worte.push(`${neu.length === kann.length && neu.length > 3 ? 'alle Gebäude' : liste(neu)} in ${ton}`);
+    }
+    for (const [id, L] of Object.entries(dach))
+      worte.push(
+        `${id === 'gruen' ? 'Gründach' : GBKAT.DECKUNG.find(e => e.id === id).name} auf ${liste(L)}` +
+          (dachRat(id, 10).schwer ? ' (vorher die Sparren prüfen)' : '')
+      );
+    return { umbau: Object.keys(umbau).length ? umbau : null, worte, eur: summe };
   }
   const eur = v => Math.round(v / 10) * 10;
   // (garten-umbau2: a roof without boarding – fl.ohneSchalung, the carport – needs boards under shingles, felt, standing seam and a
@@ -561,6 +616,8 @@ export const GBUMBAUREIN = (() => {
     was,
     NAME,
     HEUTE_DACH,
+    HEUTE_FARBE,
+    stil,
     FARBE_EUR,
     STAND,
     STD,

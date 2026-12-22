@@ -7,6 +7,8 @@ import fs from 'node:fs';
 import { GBIDEEN as G } from '../../src/gbau/gb_ideen.js';
 import { GPMODEL } from '../../src/gplan/gplan_model.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
+import { GBUMBAUREIN as U } from '../../src/gbau/gb_umbau_rein.js';
+import { GBIDAT } from '../../src/gbau/gb_ideen_daten.js';
 
 const S0 = JSON.parse(fs.readFileSync(new URL('./fixtures/garten_site0.json', import.meta.url), 'utf8'));
 const PF = new URL('../../extra/pflanzen/dist/gartenplaner/', import.meta.url);
@@ -141,4 +143,116 @@ test('an add-on at a building of today: at the wall, named for the building, cle
       );
     }
   assert.ok(n >= 6, 'add-ons found a wall in most gardens: ' + n);
+});
+
+// Teil 3: paint and roofing. The buildings of today as the app measures them (gbau/gb_umbau.js fakten, 22.12.2026)
+const M = {
+  bungalow: {
+    fassade: 44.2,
+    dachfl: 53.9,
+    neig: 20,
+    flaechen: [
+      { a: 21.6, neig: 23 },
+      { a: 19.3, neig: 23 },
+      { a: 6, neig: 10 },
+      { a: 7.1, neig: 2 },
+    ],
+    kannFarbe: true,
+    kannDach: true,
+    altDach: 'schindel',
+  },
+  holzhaus: {
+    fassade: 26.4,
+    dachfl: 15.4,
+    neig: 6,
+    flaechen: [{ a: 15.4, neig: 6 }],
+    kannFarbe: true,
+    kannDach: true,
+    altDach: 'schindel',
+  },
+  washhouse: {
+    fassade: 16.5,
+    dachfl: 6.6,
+    neig: 6,
+    flaechen: [{ a: 6.6, neig: 6 }],
+    kannFarbe: true,
+    kannDach: true,
+    altDach: 'pappe',
+  },
+  werkstatt: {
+    fassade: 8.7,
+    dachfl: 21.1,
+    neig: 7,
+    flaechen: [{ a: 21.1, neig: 7 }],
+    kannFarbe: true,
+    kannDach: true,
+    altDach: 'schindel',
+  },
+  garage: { fassade: 46.6, dachfl: 0, neig: 0, flaechen: [], kannFarbe: true, kannDach: false, altDach: 'well' },
+  carport: {
+    fassade: 37.9,
+    dachfl: 28.4,
+    neig: 4,
+    flaechen: [{ a: 28.4, neig: 4 }],
+    kannFarbe: true,
+    kannDach: true,
+    altDach: 'well',
+    ohneSchalung: true,
+  },
+};
+const alles = () => true,
+  farbe = (k, a) => a === 'farbe';
+
+test('paint and roofing: every style has an opaque colour, the roofings suit the pitch', () => {
+  for (const G of GBIDAT.GESTALT) {
+    assert.ok(G.haus && !['natur', 'honig'].includes(G.haus.farbe), G.id + ': painted houses take an opaque paint');
+    const r = U.stil(G.haus, alles, k => M[k]);
+    assert.deepEqual(U.norm(r.umbau), r.umbau, G.id + ': known finishes and roofings');
+    for (const [k, c] of Object.entries(r.umbau)) {
+      if (c.dach) {
+        assert.ok(U.dachRat(c.dach, M[k].neig, M[k].flaechen).ok, `${G.id}: ${c.dach} on ${k}`);
+        assert.notEqual(c.dach, M[k].altDach);
+      }
+    }
+    // the bungalow's lean-to is nearly flat: nothing in the styles suits it – its roof stays
+    assert.ok(!(r.umbau.bungalow || {}).dach, G.id);
+    assert.ok(r.worte.length >= 1 && r.eur > 0, G.id);
+  }
+});
+
+test('paint: what the settings do not allow stays, what is gone or wears the colour already is left out', () => {
+  const G = id => GBIDAT.GESTALT.find(g => g.id === id).haus;
+  const a = U.stil(G('landhaus'), farbe, k => M[k]);
+  assert.ok(!a.umbau.carport, 'the carport is white today');
+  assert.ok(Object.values(a.umbau).every(c => c.farbe === 'weiss' && !c.dach));
+  assert.equal(a.worte[0], 'alle Gebäude in Weiß');
+  assert.equal(U.stil(G('wald'), farbe, k => M[k]).worte[0], 'alle Gebäude in Schwedenrot');
+  const b = U.stil(
+    G('wald'),
+    (k, w) => k === 'holzhaus' && w === 'farbe',
+    k => M[k]
+  );
+  assert.deepEqual(b.umbau, { holzhaus: { farbe: 'rot' } });
+  assert.deepEqual(b.worte, ['Holzhaus in Schwedenrot']);
+  assert.ok(
+    !U.stil(G('wald'), alles, k => (k === 'garage' ? null : M[k])).umbau.garage,
+    'a garage pulled down gets no paint'
+  );
+  assert.deepEqual(
+    U.stil(
+      G('wald'),
+      () => false,
+      k => M[k]
+    ),
+    { umbau: null, worte: [], eur: 0 }
+  );
+  const c = U.stil(G('wald'), alles, k => Object.assign({}, M[k], { heute: { farbe: 'rot' } }));
+  assert.ok(
+    Object.values(c.umbau).every(x => !x.farbe),
+    'taken over as today: no change'
+  );
+  assert.ok(
+    c.worte.some(w => /^Gründach auf .*Sparren prüfen/.test(w)),
+    c.worte.join(' | ')
+  );
 });

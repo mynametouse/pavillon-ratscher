@@ -458,6 +458,9 @@ export const GBIDAT = (() => {
     { id: 'weiss', name: 'Weiß', haus: 'weiss', neben: 'weiss', glas: 'weiss' },
     { id: 'ocker', name: 'Ocker', haus: 'ocker', neben: 'natur', glas: 'weiss' },
   ];
+  // haus (garten-umbau V21u, Teil 3): what a style gives the buildings of today that the settings allow it to change (gg/gg_ideen.js,
+  // gbau/gb_umbau_rein.js stil): farbe – an opaque paint, they are painted today (no bare larch, no honey glaze); dach – the roofings in
+  // order: the first that every face of the roof takes (tiles need 22°, a sedum roof at most 15°)
   const GESTALT = [
     {
       id: 'bauerngarten',
@@ -466,6 +469,7 @@ export const GBIDAT = (() => {
       kurz: 'Wegekreuz, Kräuter, Blumen, Obst',
       text: 'Ein Bauerngarten: ein Wegekreuz mit vier Beeten für Gemüse und Blumen, eingefasst von niedrigen Hecken, Kräuter und Blumen ringsum, Obstbäume und Beeren.',
       stil: 'gruen',
+      haus: { farbe: 'gruen', dach: ['ziegel', 'blech'] },
       weg: 'mulchweg',
       fuell: 'wiese',
       dichte: 0.8,
@@ -512,6 +516,7 @@ export const GBIDAT = (() => {
       kurz: 'Teich, Wiese, Wildhecke',
       text: 'Ein Naturgarten: Blumenwiesen statt Rasen, ein Teich, heimische Bäume und Sträucher, eine Wildobst-Hecke und ein Platz für Insekten – wenig Arbeit, viel Leben.',
       stil: 'laerche',
+      haus: { farbe: 'grau', dach: ['gruen'] },
       weg: 'mulchweg',
       fuell: 'wiese',
       dichte: 0.85,
@@ -550,6 +555,7 @@ export const GBIDAT = (() => {
       kurz: 'Kies, Wasser, Kiefern',
       text: 'Nach japanischem Vorbild mit Pflanzen, die hier wachsen: Kiesflächen mit Trittsteinen am Teich, Kiefer, Eibe und Kirschblüte, ein Holzdeck zum Schauen, dunkles Holz, viel Ruhe.',
       stil: 'schwarz',
+      haus: { farbe: 'schwarz', dach: ['blech'] },
       weg: 'kies',
       fuell: 'rasen',
       dichte: 0.6,
@@ -578,6 +584,7 @@ export const GBIDAT = (() => {
       kurz: 'Achse, Rasen, Wasserbecken',
       text: 'Modern und klar: eine Achse aus Terrasse, Rasen und langem Wasserbecken zwischen geschnittenen Hecken, ein Holzdeck, wenige ausgesuchte Gehölze, graue Bauten.',
       stil: 'grau',
+      haus: { farbe: 'grau', dach: ['blech'] },
       weg: 'platten',
       fuell: 'rasen',
       dichte: 0.6,
@@ -603,6 +610,7 @@ export const GBIDAT = (() => {
       kurz: 'Rasen, Staudenbeete, Rosenbögen',
       text: 'Ein englischer Landhausgarten: ein großer Rasen mit Staudenbeeten zu beiden Seiten, Rosenbögen zwischen den Gartenräumen, Hecken, eine weiße Laube und eine Pergola mit Wein.',
       stil: 'weiss',
+      haus: { farbe: 'weiss', dach: ['ziegel', 'blech'] },
       weg: 'kies',
       fuell: 'rasen',
       dichte: 0.8,
@@ -636,6 +644,7 @@ export const GBIDAT = (() => {
       kurz: 'Gemüse, Obst, Vorrat',
       text: 'Ein Garten zum Ernten: Gewächshaus und Hochbeete in der Sonne, Gemüsebeete, Obstbäume mit ihren Befruchtern, Beeren, Kompost und Regenwasser.',
       stil: 'laerche',
+      haus: { farbe: 'blau', dach: ['blech'] },
       weg: 'mulchweg',
       fuell: 'wiese',
       dichte: 0.85,
@@ -661,6 +670,7 @@ export const GBIDAT = (() => {
       kurz: 'Kies, Lavendel, Pergola mit Wein',
       text: 'Mediterran mit winterharten Pflanzen: Kiesflächen mit Lavendel, Thymian und Salbei, eine Pergola mit Wein über dem Sitzplatz, Quitte und Mispel, warme Ockertöne.',
       stil: 'ocker',
+      haus: { farbe: 'ocker', dach: ['ziegel', 'blech'] },
       weg: 'kies',
       fuell: 'kies',
       dichte: 0.7,
@@ -693,6 +703,7 @@ export const GBIDAT = (() => {
       kurz: 'Lichtung, Holzdeck, Sauna',
       text: 'Skandinavisch: eine Lichtung zwischen Kiefern, Lärchen und Ebereschen, Walderdbeeren und Bärlauch im Schatten, ein Holzdeck am Rand, Feuerstelle und Sauna in Schwedenrot.',
       stil: 'rot',
+      haus: { farbe: 'rot', dach: ['gruen'] },
       weg: 'mulchweg',
       fuell: 'wiese',
       dichte: 0.75,

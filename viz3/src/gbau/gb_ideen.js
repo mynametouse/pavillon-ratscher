@@ -3106,7 +3106,7 @@ export const GBIDEEN = (() => {
   // (gg/gg_ideen.js). Before the pieces each finds its place: on the plot, half a metre inside the boundary, a metre from every building
   // and every planned thing, glass out of the crowns, near the boundary (tidy), the garage near the gate, not far without need. There it
   // stands like a planned building (W.stand: nothing on it, the paths go round, one to its door) but is no planned thing.
-  // idee.versetzt: [{ key, cx, cy, da, dx, dy }] – turned by da degrees (counter-clockwise) round its old centre (cx, cy), then shifted.
+  // idee.versetzt: [{ key, cx, cy, da, dx, dy, foot: [polygons there] }] – turned by da degrees (counter-clockwise) round its old centre (cx, cy), then shifted.
   function polyZellen(L, P, pad, fn) {
     const xs = P.map(p => p[0]),
       ys = P.map(p => p[1]),
@@ -3230,6 +3230,7 @@ export const GBIDEEN = (() => {
     });
     const v = {
       key: V.key,
+      foot: k.polys.map(P => P.map(p => [r1(p[0]), r1(p[1])])),
       name: V.name || V.key,
       cx: r1(c[0]),
       cy: r1(c[1]),
@@ -4274,7 +4275,7 @@ export const GBIDEEN = (() => {
       kosten: { alles: Math.round(alles / 10) * 10, eigen: Math.round(eigen / 10) * 10 },
       hinweise,
       stuecke: W.stuecke.slice(),
-      versetzt: W.versetzt.map(v => ({ key: v.key, cx: v.cx, cy: v.cy, da: v.da, dx: v.dx, dy: v.dy })),
+      versetzt: W.versetzt.map(v => ({ key: v.key, cx: v.cx, cy: v.cy, da: v.da, dx: v.dx, dy: v.dy, foot: v.foot })),
       // (what the advisers left of them)
       anbauten: W.items.filter(it => it.st === 'anbau' && it.o && it.o.an).map(it => ({ key: it.o.an, typ: it.typ })),
       plaetze: Object.fromEntries(Object.entries(W.plaetze).map(([s, p]) => [s, p.r])),
@@ -4520,8 +4521,17 @@ export const GBIDEEN = (() => {
     });
     for (const q of site.reserve || [])
       s += `<polygon points="${pts(q.foot)}" fill="none" stroke="#9b9b9b" stroke-width="0.18" stroke-dasharray="0.6 0.5"/>`;
+    // (garten-umbau V21u: a painted one in its colour, a moved one – the site comes without it – at its new place, outlined)
+    const um = (idee && idee.best && idee.best.umbau) || {},
+      ton = k => {
+        const f = um[k] && um[k].farbe ? GBKAT.FARBEN.find(c => c.id === um[k].farbe) : null;
+        return f ? hex(f.hex) : '#a3a3a0';
+      };
     for (const q of site.buildings || [])
-      s += `<polygon points="${pts(q.foot)}" fill="#a3a3a0" stroke="#77777a" stroke-width="0.15"/>`;
+      s += `<polygon points="${pts(q.foot)}" fill="${ton(q.key)}" stroke="#77777a" stroke-width="0.15"/>`;
+    for (const v of (idee && idee.versetzt) || [])
+      for (const P of v.foot || [])
+        s += `<polygon points="${pts(P)}" fill="${ton(v.key)}" stroke="#d9822b" stroke-width="0.35"/>`;
     items.forEach((it, i) => {
       if (B[i] && !B[i].facts.flaeche) s += draw(it, B[i]);
     });

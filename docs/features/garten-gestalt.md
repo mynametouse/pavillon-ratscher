@@ -33,12 +33,12 @@ Zum Schluss füllt `restFuellen` den freien Boden mit dem Boden des Stils (Stüc
 nichts, wovor die Berater warnen; Wege als Netz vom Tor; derselbe Seed derselbe Garten. Ohne `gestalt` ändert sich an den Ideen nichts
 (gleiche Zufallsfolge, die ausgesuchten Gärten bleiben).
 
-## Mit Umbau (V21u, Teil 1 und 2; Falko, 20.12.2026: „Ich will einstellen können, was bleibt oder vielleicht angebaut und verändert werden kann“)
+## Mit Umbau (V21u und V22b; Falko, 20.12.2026: „Ich will einstellen können, was bleibt oder vielleicht angebaut und verändert werden kann“)
 
 Im Regal „Ideen“ steht über den Karten **Bestand bleibt / Bestand darf sich ändern**. Mit dem zweiten kommt je Gebäude von heute eine Zeile
 mit dem, was ein Stil-Garten dort tun darf (`UMBAU_DARF`, voreingestellt nach Falkos Worten `UMBAU_VOR` in `gg/gg_ideen.js`; gespeichert im
 Browser unter `pav-ideen-umbau`): Garage, Gewächshaus und Waschhaus versetzen oder abreißen, die Werkstatt ein Stück versetzen, an Holzhaus,
-Bungalow und Carport anbauen. Holzhaus, Bungalow und Carport werden nie versetzt oder abgerissen.
+Bungalow und Carport anbauen, die Häuser streichen und neu decken. Holzhaus, Bungalow und Carport werden nie versetzt oder abgerissen.
 
 - **Abwägen:** `umbauVarianten` zeichnet den Garten, wie er steht, und bis zu drei Änderungen, eine je Garten (nach dem Seed); `GBIDEEN.wert`
   bewertet sie, jede Änderung kostet etwas (`UMBAU_STRAF`). Gezeigt wird die beste, der Kartentext nennt den Eingriff.
@@ -49,12 +49,22 @@ Bungalow und Carport anbauen. Holzhaus, Bungalow und Carport werden nie versetzt
   der Gebäude in `BUILD` (dort steht die Garage der späteren Phasen). `GARAGE.entwurf(stand)` in `garden/garage.js` nimmt sie mit: `'weg'`
   – die Platte ist leer, Rasenmäher und Kanister stehen darauf; `'neu'` – die versetzte Garage steht auch in Phase 0 an ihrem neuen Platz,
   Tore, Mäher und Berater wissen es. `gbau/gb_bestand.js` ruft es nach jeder Änderung auf.
-- **Offen:** Farbe der Fassade und des Dachs (Teil 3); in Phase 0 von Hand an der Garage auf der Platte ziehen (bisher über das Regal „Bestand“).
+- **Farbe und Dach (Teil 3, V22b):** Jeder Stil hat eine Farbe für die Häuser von heute und Dachdeckungen in Reihenfolge (`GESTALT[].haus` in
+  `gb_ideen_daten.js`; nur deckende Farben, die Häuser sind heute gestrichen). `GBUMBAUREIN.stil` entscheidet je Gebäude: gestrichen wird, was
+  die Einstellung erlaubt und die Farbe nicht schon trägt; gedeckt nur, was zu **jeder** Dachfläche passt (Ziegel ab 22°, Gründach bis 15° –
+  der fast flache Anbau des Bungalows lässt nichts davon zu, sein Dach bleibt). „Dach neu decken“ ist anfangs aus, „streichen“ an. Es landet
+  in `best.umbau` wie ein Umbau von Hand, also auch in Liste und Kosten. Die alte Garage auf der Platte trägt die Farbe mit
+  (`GARAGE.anstrich`). Die Werkstatt hat kein „Dach“: eine spätere Bauphase baut es ohnehin neu.
+- **Die versetzte Garage** ist die der späteren Phasen und länger als die Platte: der Zeichner plant mit ihrem echten Grundriss (`versatz`).
+- **Karte:** gestrichene Gebäude in ihrer Farbe, versetzte an ihrem neuen Platz mit orangem Rand.
+- **Regal:** Schalter, dann „Was darf sich ändern?“ und „Eigene Idee zeichnen“ zum Aufklappen (`GG.falt`), dann gleich die Karten – vorher
+  lagen die fertigen Gärten unter dem Bildrand (Falko, 20.12.: „Wo finde ich im Menü die vorgefertigten Gärten?“).
+- **Offen:** in Phase 0 von Hand an der Garage auf der Platte ziehen (bisher über das Regal „Bestand“).
 
 ## Testen
 
-- `stil_umbau` (Browser): der Schalter, die Zeilen, die Karten mit Eingriff und ihr Entwurf; die Garage auf der Platte abgerissen, versetzt,
-  zurückgenommen. `node --test viz3/test/unit/stil_umbau.test.mjs`: versetzen, anbauen, bewerten.
+- `stil_umbau` (Browser): der Schalter, die Zeilen, die Karten mit Eingriff und ihr Entwurf; Farbe auf allen Häusern; die Garage auf der Platte
+  abgerissen, versetzt, zurückgenommen. `node --test viz3/test/unit/stil_umbau.test.mjs`: versetzen, anbauen, bewerten, streichen und decken.
 
 - (20.12., garten-gestalt2: Qwens Sehtest A-2026-12-20-001 – mediterran und modern am schwächsten) Mediterran füllt den freien Boden mit Kies in Stücken unter 20 m² und Kräutern dazwischen; Modern ohne Feuer und Gästehaus, mit Gehölzen; Wald mit mehr Bäumen; die Alte Feuerstelle bleibt frei (Berater „heute-klein“); der Vogelblick geht für einen Stil-Garten näher heran (46 m, Mitte des Gelegten).
 - (20.12., garten-gestalt3, Falko: „wirklich tolle Beispiele … vorgefertigte Gartenideen“; Holzhaus, Bungalow und Carport bleiben, die Garage darf weg, ihr Fundament bleibt) Jeder Stil hat drei ausgesuchte Gärten (`beste` in `D.GESTALT`, die besten der Seeds 1–12, angesehen): die Karte zeigt den ersten, „Noch eine“ erst die anderen beiden, dann die übrigen. „Bestand darf weichen“ nimmt nur noch Garage, Waschhaus oder Gewächshaus weg.

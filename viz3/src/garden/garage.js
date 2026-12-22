@@ -76,7 +76,8 @@ const PAINT = (() => {
     m.metalness = 0.35;
     return patchSV(m);
   })(),
-  TRIM = plain({ color: 0xeceae3, roughness: 0.5 });
+  TRIM = plain({ color: 0xeceae3, roughness: 0.5 }),
+  PAINT0 = PAINT.color.clone(); // garten-umbau (V21u): as today – a draft may paint it (GARAGE.anstrich)
 // pegboard over the bench: hardboard with holes in a 25 mm grid and the outlines where the tools hang
 const PEG = (() => {
   const c = document.createElement('canvas');
@@ -1042,6 +1043,14 @@ export const GARAGE = {
       for (const e of WALK) if (e && e[9] && B.rotSet.has(e[9]) && e[6] === von) e[6] = auf;
     }
     return true;
+  },
+  // a coat of paint in a draft (gbau/gb_umbau.js, the same sum as its paint on sheet): the old garage's walls and leaves; null: as today
+  anstrich(hex) {
+    if (hex == null) PAINT.color.copy(PAINT0);
+    else {
+      const c = new THREE.Color(hex);
+      PAINT.color.setRGB(c.r / 0.34, c.g / 0.34, c.b / 0.34);
+    }
   },
   // the phase that counts for the garage: one that a draft moved is the garage of the later phases
   ph: ph => (GARAGE.stand === 'neu' ? Math.max(ph, PHN.garage) : ph),

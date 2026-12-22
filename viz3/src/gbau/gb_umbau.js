@@ -33,13 +33,14 @@
 //   GBUMBAU.liste(u)        a draft's rebuilding with each building's measures [{ key, c, M }]; listeText(u): its part of the
 //                           timber and material list; jobs(u, heute): its jobs for the project list (gbau/gb_umbau_rein.js)
 import * as THREE from 'three';
-import { BUILD } from '../core/geo.js';
+import { BUILD, PHN } from '../core/geo.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain, whenLoaded } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { SAVE } from '../core/save.js';
 import { GBKAT } from './gb_katalog.js';
 import { MATS } from '../garden/site_base.js';
+import { GARAGE } from '../garden/garage.js'; // garten-umbau (V21u)
 import { GB3D } from './gb_3d.js';
 import { GBUMBAUREIN } from './gb_umbau_rein.js';
 export const GBUMBAU = (() => {
@@ -160,11 +161,13 @@ export const GBUMBAU = (() => {
     B.root.updateMatrixWorld(true);
     const y0 = B.root.getWorldPosition(new THREE.Vector3()).y,
       L = [];
+    // (garten-umbau V21u: in phase 0 the garage of the later phases is not shown yet – its parts are the measure for the old one too)
+    const spaeter = k === 'garage' && ph < PHN.garage && GARAGE.stand !== 'neu';
     B.root.traverse(o => {
       if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.castShadow) return;
       if (!o.material || !o.geometry || !o.geometry.attributes.position) return;
       // (the building itself may be taken away in this draft – its parts are read all the same)
-      for (let p = o; p && p !== B.root; p = p.parent) if (!p.visible) return;
+      if (!spaeter) for (let p = o; p && p !== B.root; p = p.parent) if (!p.visible) return;
       L.push(messen(o, y0));
     });
     const ges = s => s.wand + s.auf + s.ab,
@@ -338,6 +341,11 @@ export const GBUMBAU = (() => {
   function anlegen(k, c) {
     const T = teile(k);
     if (!T) return;
+    // garten-umbau (V21u): the old garage on the slab (phase 0, garden/garage.js) wears the garage's coat too
+    if (k === 'garage') {
+      const f = c && c.farbe ? GBKAT.FARBEN.find(e => e.id === c.farbe) : null;
+      GARAGE.anstrich(f ? f.hex : null);
+    }
     for (const o of T.fass) {
       if (!ALT.has(o)) ALT.set(o, { m: o.material, g: o.geometry });
       o.material = !(c && c.farbe)
