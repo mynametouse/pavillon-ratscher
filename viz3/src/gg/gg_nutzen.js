@@ -21,6 +21,7 @@ import { GBINNEN } from '../gbau/gb_innen.js';
 import { GGDINGE } from './gg_dinge.js';
 import { GGINNEN } from './gg_innen.js';
 import { GGFEUER } from './gg_feuer.js';
+import { GGABEND } from './gg_dinge_abend.js'; // natur-aussen
 export const GGNUTZEN = (() => {
   const S = { acts: 0, lampen: 0, sitzt: 0, licht: 0 };
   // per building: { sig, acts: [ids], lamps: [lamp] }
@@ -441,7 +442,8 @@ export const GGNUTZEN = (() => {
       hand: null,
       verandaLampe: R.veranda && n.y > R.hd,
     };
-    GLAMPS.push(rec);
+    // natur-aussen: what stands outside or under an open roof lights up what is near it by itself (gg_dinge_abend.js) – the shared lamp is for rooms
+    if (innen(id)) GLAMPS.push(rec);
     LAMPEN.set(key, lp);
     const aid = 'gginnen:' + id + ':' + k;
     KERN.act({
@@ -468,12 +470,17 @@ export const GGNUTZEN = (() => {
     });
     return aid;
   }
+  // natur-aussen: stands it in a closed house ('innen') or in the open ('')
+  const innen = id => {
+    const l = lebt(id);
+    return l && l.it.typ !== 'ding' && l.B.innen.raum.tuer ? 'innen' : '';
+  };
   function setze(lp, an) {
     if (lp.an === an) return;
     lp.an = an;
     safe(() => GARTEN.set(lp.key, an, true));
     const t = GGINNEN.dinge(lp.id).find(q => q.i === lp.i);
-    if (t && t.g) GGDINGE.licht(t.g, an);
+    if (t && t.g) GGDINGE.licht(t.g, an, innen(lp.id)); // natur-aussen: innen
     S.licht += an ? 1 : 0;
     KERN.emit('gginnen:licht', { id: lp.id, i: lp.i, an });
     markDirty(true);
@@ -583,11 +590,12 @@ export const GGNUTZEN = (() => {
       lp.rec.z = L.gz + L.B.innen.raum.zf + lp.n.z;
       if (lp.hand && lp.hand.nacht !== nt) lp.hand = null;
       const nah = !!o && Math.hypot(o[0] - L.it.x, o[1] - L.it.y) < 40,
-        want = lp.hand ? lp.hand.an : lp.elektrisch && nt && nah;
+        // natur-aussen: in the evening the lights of the garden burn, candles, lanterns and torches too (GGABEND.alle: the switch in the menu)
+        want = lp.hand ? lp.hand.an : innen(lp.id) ? lp.elektrisch && nt && nah : GGABEND.an;
       setze(lp, want);
       // a lamp whose thing has just loaded shows its glow
       const t = GGINNEN.dinge(lp.id).find(q => q.i === lp.i);
-      if (t && t.g && !!t.g.userData.an !== lp.an) GGDINGE.licht(t.g, lp.an);
+      if (t && t.g && !!t.g.userData.an !== lp.an) GGDINGE.licht(t.g, lp.an, innen(lp.id)); // natur-aussen: innen
     }
   }, 'gg/gg_nutzen');
   return {

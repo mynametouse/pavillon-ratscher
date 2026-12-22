@@ -15,7 +15,10 @@ export const GGBILDER = (() => {
       p = o.p ?? 0.72,
       e = o.e ?? 0.9,
       kr = (o.krumm ?? 0) * l,
-      W = t => (b / 2) * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(t, p))), e) * (o.kerbe ? 1 - o.kerbe * (0.5 + 0.5 * Math.cos(t * TAU * (o.lappen ?? 3))) : 1),
+      W = t =>
+        (b / 2) *
+        Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(t, p))), e) *
+        (o.kerbe ? 1 - o.kerbe * (0.5 + 0.5 * Math.cos(t * TAU * (o.lappen ?? 3))) : 1),
       M = t => kr * Math.sin(t * Math.PI * 0.5) * t;
     q.save();
     q.translate(x, y);
@@ -74,8 +77,18 @@ export const GGBILDER = (() => {
         l = l0 + (l1 - l0) * rnd(),
         r = Math.max(0, (o.r ?? 58) - l) * (1 - t * 0.92),
         L = F[2] * (0.62 + 0.62 * t + 0.14 * (rnd() - 0.5));
-      if (o.stiel) strich(q, 64, 66, 64 + Math.sin(a) * r, 66 - Math.cos(a) * r, 1.3, hsl(F[0] - 6, F[1] * 0.8, F[2] * 0.8));
-      blatt(q, 64 + Math.sin(a) * r, 64 - Math.cos(a) * r, l, a + (rnd() - 0.5) * 0.9, l * b * (0.85 + rnd() * 0.3), [F[0] + (rnd() - 0.5) * 14, F[1] * (0.85 + rnd() * 0.3), L], Object.assign({ krumm: (rnd() - 0.5) * 0.3 }, o));
+      if (o.stiel)
+        strich(q, 64, 66, 64 + Math.sin(a) * r, 66 - Math.cos(a) * r, 1.3, hsl(F[0] - 6, F[1] * 0.8, F[2] * 0.8));
+      blatt(
+        q,
+        64 + Math.sin(a) * r,
+        64 - Math.cos(a) * r,
+        l,
+        a + (rnd() - 0.5) * 0.9,
+        l * b * (0.85 + rnd() * 0.3),
+        [F[0] + (rnd() - 0.5) * 14, F[1] * (0.85 + rnd() * 0.3), L],
+        Object.assign({ krumm: (rnd() - 0.5) * 0.3 }, o)
+      );
     }
   }
   // a shoot from (x0, y0) along a bending line, leaves left and right, smaller towards its tip
@@ -117,7 +130,16 @@ export const GGBILDER = (() => {
       for (let i = 0; i < 46; i++) {
         const a = (R() - 0.5) * 2.5,
           l = 52 + R() * 56 * Math.cos(a * 0.55);
-        blatt(q, 64 + (R() - 0.5) * 22, 124 - R() * 10, l, a * 0.75, 6.5 + R() * 3, [92 + R() * 26, 13 + R() * 9, 38 + i * 0.5 + R() * 9], { rippen: 0, p: 0.85, krumm: a * 0.22 });
+        blatt(
+          q,
+          64 + (R() - 0.5) * 22,
+          124 - R() * 10,
+          l,
+          a * 0.75,
+          6.5 + R() * 3,
+          [92 + R() * 26, 13 + R() * 9, 38 + i * 0.5 + R() * 9],
+          { rippen: 0, p: 0.85, krumm: a * 0.22 }
+        );
       }
     },
     ranke: (q, R) => {
@@ -135,14 +157,31 @@ export const GGBILDER = (() => {
     },
     tomate: (q, R) => {
       strich(q, 64, 126, 66, 24, 2.4, hsl(86, 30, 36), -5);
-      for (const [y, l, w] of [[104, 38, 1.25], [80, 46, 1.12], [56, 40, 0.98], [36, 28, 0.8]])
-        for (const s of [-1, 1]) blatt(q, 64, y + R() * 5, l, s * (w + R() * 0.12), l * 0.56, [104 + R() * 8, 36, 27 + R() * 8], { zahn: 5, kerbe: 0.3, lappen: 2.6, rippen: 4 });
+      for (const [y, l, w] of [
+        [104, 38, 1.25],
+        [80, 46, 1.12],
+        [56, 40, 0.98],
+        [36, 28, 0.8],
+      ])
+        for (const s of [-1, 1])
+          blatt(q, 64, y + R() * 5, l, s * (w + R() * 0.12), l * 0.56, [104 + R() * 8, 36, 27 + R() * 8], {
+            zahn: 5,
+            kerbe: 0.3,
+            lappen: 2.6,
+            rippen: 4,
+          });
       blatt(q, 66, 34, 34, 0.08, 23, [100, 38, 36], { zahn: 6, rippen: 4 });
-      for (let i = 0; i < 6; i++) blatt(q, 65, 94 - i * 11, 11, (i % 2 ? 1 : -1) * 1.3, 7, [100, 36, 38], { rippen: 0 });
+      for (let i = 0; i < 6; i++)
+        blatt(q, 65, 94 - i * 11, 11, (i % 2 ? 1 : -1) * 1.3, 7, [100, 36, 38], { rippen: 0 });
     },
     erdbeere: (q, R) => {
       strich(q, 64, 126, 64, 72, 2.2, hsl(80, 34, 42), -2);
-      for (const [a, l] of [[-1.2, 54], [1.2, 54], [0, 60]]) blatt(q, 64, 74, l, a, l * 0.84, [104 + R() * 4, 42, a ? 28 : 34], { zahn: 9, p: 0.92, e: 0.62, rippen: 6 });
+      for (const [a, l] of [
+        [-1.2, 54],
+        [1.2, 54],
+        [0, 60],
+      ])
+        blatt(q, 64, 74, l, a, l * 0.84, [104 + R() * 4, 42, a ? 28 : 34], { zahn: 9, p: 0.92, e: 0.62, rippen: 6 });
     },
     halme: (q, R) => {
       for (let i = 0; i < 58; i++) {
@@ -159,10 +198,22 @@ export const GGBILDER = (() => {
       }
     },
     rosmarin: (q, R) => {
-      for (const [x, y, b] of [[64, 6, 4], [40, 26, -8], [90, 22, 9], [54, 40, -4], [77, 44, 6]]) {
+      for (const [x, y, b] of [
+        [64, 6, 4],
+        [40, 26, -8],
+        [90, 22, 9],
+        [54, 40, -4],
+        [77, 44, 6],
+      ]) {
         q.strokeStyle = 'hsl(30,24%,34%)';
         const N = 30;
-        trieb(q, R, 64 + (x - 64) * 0.18, 126, x, y, b, N, 14, 0.17, [112, 17, 34], { w: 0.75, rippen: 0, klein: 0.25, dick: 2, holz: 'hsl(32,22%,36%)' });
+        trieb(q, R, 64 + (x - 64) * 0.18, 126, x, y, b, N, 14, 0.17, [112, 17, 34], {
+          w: 0.75,
+          rippen: 0,
+          klein: 0.25,
+          dick: 2,
+          holz: 'hsl(32,22%,36%)',
+        });
       }
     },
     petersilie: (q, R) => {
@@ -172,7 +223,17 @@ export const GGBILDER = (() => {
           x = 64 + Math.sin(a) * l,
           y = 122 - Math.cos(a) * l;
         strich(q, 64 + (i - 4) * 1.4, 126, x, y, 1.7, hsl(92, 38, 38), a * 6);
-        for (let k = 0; k < 15; k++) blatt(q, x + (R() - 0.5) * 17, y + (R() - 0.5) * 17, 13 + R() * 6, R() * TAU, 11, [100 + R() * 10, 46, 21 + k * 1.25 + R() * 6], { zahn: 4, kerbe: 0.4, lappen: 2, rippen: 0 });
+        for (let k = 0; k < 15; k++)
+          blatt(
+            q,
+            x + (R() - 0.5) * 17,
+            y + (R() - 0.5) * 17,
+            13 + R() * 6,
+            R() * TAU,
+            11,
+            [100 + R() * 10, 46, 21 + k * 1.25 + R() * 6],
+            { zahn: 4, kerbe: 0.4, lappen: 2, rippen: 0 }
+          );
       }
     },
     basilikum: (q, R) => buschel(q, R, 21, 27, 37, 0.7, [94, 50, 36], { p: 0.66, rippen: 4, krumm: 0.05, r: 60 }),
@@ -182,7 +243,11 @@ export const GGBILDER = (() => {
         const t = i / 12,
           a = (i % 2 ? 1 : -1) * (1.65 - t * 1.5) + (R() - 0.5) * 0.3,
           y = 100 - t * 38;
-        blatt(q, 63, y, 45 + R() * 14, a, 27 + R() * 6, [99 + R() * 9, 42, 21 + t * 14 + R() * 5], { zahn: 10, rippen: 5, p: 0.72 });
+        blatt(q, 63, y, 45 + R() * 14, a, 27 + R() * 6, [99 + R() * 9, 42, 21 + t * 14 + R() * 5], {
+          zahn: 10,
+          rippen: 5,
+          p: 0.72,
+        });
       }
     },
     efeu: (q, R) => {
@@ -197,11 +262,20 @@ export const GGBILDER = (() => {
           s = i % 2 ? 1 : -1,
           l = 36 - i * 1.3,
           F = [108 + R() * 8, 34, 24 + R() * 9];
-        for (const [d, k] of [[-0.85, 0.7], [0.85, 0.7], [0, 1]]) blatt(q, x + s * 5, y, l * k, s * 1.1 + d, l * 0.56 * k, F, { p: 0.6, rippen: 2 });
+        for (const [d, k] of [
+          [-0.85, 0.7],
+          [0.85, 0.7],
+          [0, 1],
+        ])
+          blatt(q, x + s * 5, y, l * k, s * 1.1 + d, l * 0.56 * k, F, { p: 0.6, rippen: 2 });
       }
     },
     farn: (q, R) => {
-      for (const [x1, y1, b] of [[64, 6, 7], [22, 36, -9], [108, 32, 10]]) {
+      for (const [x1, y1, b] of [
+        [64, 6, 7],
+        [22, 36, -9],
+        [108, 32, 10],
+      ]) {
         const N = 23,
           P = t => [64 + (x1 - 64) * t + b * Math.sin(t * 3.14), 126 + (y1 - 126) * t],
           a0 = Math.atan2(x1 - 64, 126 - y1);
@@ -209,13 +283,33 @@ export const GGBILDER = (() => {
         for (let i = 0; i < N; i++) {
           const t = 0.1 + (0.9 * i) / N,
             l = 24 * Math.sin(Math.PI * Math.pow(t, 0.62)) + 3;
-          for (const s of [-1, 1]) blatt(q, ...P(t), l, a0 + s * 1.12, l * 0.27, [96 + R() * 8, 44, 27 + R() * 9], { rippen: 0, kerbe: 0.35, lappen: 4 });
+          for (const s of [-1, 1])
+            blatt(q, ...P(t), l, a0 + s * 1.12, l * 0.27, [96 + R() * 8, 44, 27 + R() * 9], {
+              rippen: 0,
+              kerbe: 0.35,
+              lappen: 4,
+            });
         }
       }
     },
     salat: (q, R) => {
-      for (const [n, l, w, L] of [[9, 57, 1, 30], [8, 46, 0.95, 38], [6, 33, 0.9, 47], [4, 20, 0.9, 56]])
-        for (let i = 0; i < n; i++) blatt(q, 64, 64, l * (0.92 + R() * 0.1), (i / n) * TAU + l + R() * 0.3, l * w, [82 + R() * 6, 48, L + R() * 4], { p: 1.35, e: 0.6, zahn: 12, rippen: 5 });
+      for (const [n, l, w, L] of [
+        [9, 57, 1, 30],
+        [8, 46, 0.95, 38],
+        [6, 33, 0.9, 47],
+        [4, 20, 0.9, 56],
+      ])
+        for (let i = 0; i < n; i++)
+          blatt(
+            q,
+            64,
+            64,
+            l * (0.92 + R() * 0.1),
+            (i / n) * TAU + l + R() * 0.3,
+            l * w,
+            [82 + R() * 6, 48, L + R() * 4],
+            { p: 1.35, e: 0.6, zahn: 12, rippen: 5 }
+          );
     },
   };
   // ---- blossoms ----
@@ -277,10 +371,36 @@ export const GGBILDER = (() => {
     q.fill();
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * TAU;
-      if (stern) strich(q, 64 + Math.sin(a) * 10, 64 - Math.cos(a) * 10, 64 + Math.sin(a) * 50, 64 - Math.cos(a) * 50, 9, hsl(F[0], 20, 95, 0.75));
-      for (const d of [-0.34, -0.17, 0, 0.17, 0.34]) strich(q, 64 + Math.sin(a) * 9, 64 - Math.cos(a) * 9, 64 + Math.sin(a + d) * 51, 64 - Math.cos(a + d) * 51, 0.9, hsl(F[0] + 5, F[1], F[2] * 0.6, 0.5));
+      if (stern)
+        strich(
+          q,
+          64 + Math.sin(a) * 10,
+          64 - Math.cos(a) * 10,
+          64 + Math.sin(a) * 50,
+          64 - Math.cos(a) * 50,
+          9,
+          hsl(F[0], 20, 95, 0.75)
+        );
+      for (const d of [-0.34, -0.17, 0, 0.17, 0.34])
+        strich(
+          q,
+          64 + Math.sin(a) * 9,
+          64 - Math.cos(a) * 9,
+          64 + Math.sin(a + d) * 51,
+          64 - Math.cos(a + d) * 51,
+          0.9,
+          hsl(F[0] + 5, F[1], F[2] * 0.6, 0.5)
+        );
       // the fold between two lobes
-      strich(q, 64 + Math.sin(a + TAU / 10) * 14, 64 - Math.cos(a + TAU / 10) * 14, 64 + Math.sin(a + TAU / 10) * 46, 64 - Math.cos(a + TAU / 10) * 46, 2.6, hsl(F[0] + 4, F[1], F[2] * 0.66, 0.38));
+      strich(
+        q,
+        64 + Math.sin(a + TAU / 10) * 14,
+        64 - Math.cos(a + TAU / 10) * 14,
+        64 + Math.sin(a + TAU / 10) * 46,
+        64 - Math.cos(a + TAU / 10) * 46,
+        2.6,
+        hsl(F[0] + 4, F[1], F[2] * 0.66, 0.38)
+      );
     }
     punkte(q, R, 64, 64, 5, 9, [66, 45, 62], 2);
   }
@@ -292,7 +412,18 @@ export const GGBILDER = (() => {
         k = (r - g) * Math.sqrt(1 - t * 0.98),
         h = F[0] + (R() - 0.5) * streu,
         L = F[2] * (0.68 + 0.42 * t + (R() - 0.5) * 0.12) * (1 - 0.13 * Math.sin(a));
-      kranz(q, R, 64 + Math.cos(a) * k, 64 + Math.sin(a) * k, n, g, g * 0.86, [h, F[1], Math.min(92, L)], [h + 8, F[1] * 0.8, Math.min(90, L * 0.8)], { ver: R(), wild: 0.2, ton: 3, ader: 0.8 });
+      kranz(
+        q,
+        R,
+        64 + Math.cos(a) * k,
+        64 + Math.sin(a) * k,
+        n,
+        g,
+        g * 0.86,
+        [h, F[1], Math.min(92, L)],
+        [h + 8, F[1] * 0.8, Math.min(90, L * 0.8)],
+        { ver: R(), wild: 0.2, ton: 3, ader: 0.8 }
+      );
       q.fillStyle = mitte;
       q.beginPath();
       q.arc(64 + Math.cos(a) * k, 64 + Math.sin(a) * k, g * 0.13, 0, TAU);
@@ -309,10 +440,25 @@ export const GGBILDER = (() => {
       punkte(q, R, 64, 64, 16, 90, [44, 86, 50], 1.9);
     },
     studentenblume: (q, R) => {
-      for (const [n, r, b, L, v] of [[12, 57, 27, 40, 0], [11, 47, 25, 45, 0.4], [9, 36, 21, 50, 0.1], [7, 25, 16, 54, 0.6], [5, 14, 11, 58, 0.3]]) kranz(q, R, 64, 64, n, r, b, [29, 90, L], [20, 88, L * 0.62], { ver: v, wild: 0.3, kerbe: 0.12, rand: 1.18 });
+      for (const [n, r, b, L, v] of [
+        [12, 57, 27, 40, 0],
+        [11, 47, 25, 45, 0.4],
+        [9, 36, 21, 50, 0.1],
+        [7, 25, 16, 54, 0.6],
+        [5, 14, 11, 58, 0.3],
+      ])
+        kranz(q, R, 64, 64, n, r, b, [29, 90, L], [20, 88, L * 0.62], { ver: v, wild: 0.3, kerbe: 0.12, rand: 1.18 });
     },
     lobelie: (q, R) => {
-      for (const [x, y, g] of [[30, 34, 25], [88, 26, 24], [62, 62, 27], [28, 92, 24], [98, 82, 26], [66, 104, 21], [104, 52, 18]]) {
+      for (const [x, y, g] of [
+        [30, 34, 25],
+        [88, 26, 24],
+        [62, 62, 27],
+        [28, 92, 24],
+        [98, 82, 26],
+        [66, 104, 21],
+        [104, 52, 18],
+      ]) {
         kranz(q, R, x, y, 3, g, g * 0.82, [232, 62, 50], [225, 60, 78], { ver: 1, wild: 0.16 });
         kranz(q, R, x, y, 2, g * 0.72, g * 0.42, [234, 60, 42], [228, 60, 60], { ver: 0.25, wild: 0.3 });
         q.fillStyle = 'hsl(220,40%,94%)';
@@ -324,12 +470,27 @@ export const GGBILDER = (() => {
     hortensie: (q, R) => dolde(q, R, 74, 62, 4, 15.5, [221, 46, 66], 26, 'hsl(214,42%,46%)'),
     hortensierosa: (q, R) => dolde(q, R, 74, 62, 4, 15.5, [298, 34, 70], 34, 'hsl(292,30%,48%)'),
     lavendel: (q, R) => {
-      for (const [x0, x1, y1] of [[60, 34, 16], [64, 66, 4], [68, 98, 20], [62, 50, 34]]) {
+      for (const [x0, x1, y1] of [
+        [60, 34, 16],
+        [64, 66, 4],
+        [68, 98, 20],
+        [62, 50, 34],
+      ]) {
         strich(q, x0, 127, x1, y1 + 30, 1.6, 'hsl(92,20%,44%)', (x1 - 64) * 0.25);
         for (let i = 0; i < 9; i++) {
           const y = y1 + 44 - i * 5 + (i < 2 ? -i * 1.5 + 5 : 0),
             g = i < 2 ? 5.5 : 7.5 - i * 0.35;
-          for (const s of [-1, 1, 0]) blatt(q, x1 + s * 1.5 + (x0 - x1) * 0.012 * (y - y1), y, g * 1.5, s * 0.8 + (x1 - x0) * 0.006, g, [262 + R() * 14, 34 + R() * 12, 46 + R() * 16 + (s ? 0 : 6)], { rippen: 0 });
+          for (const s of [-1, 1, 0])
+            blatt(
+              q,
+              x1 + s * 1.5 + (x0 - x1) * 0.012 * (y - y1),
+              y,
+              g * 1.5,
+              s * 0.8 + (x1 - x0) * 0.006,
+              g,
+              [262 + R() * 14, 34 + R() * 12, 46 + R() * 16 + (s ? 0 : 6)],
+              { rippen: 0 }
+            );
         }
       }
     },
@@ -346,7 +507,16 @@ export const GGBILDER = (() => {
         const t = i / 70,
           a = i * 2.39996,
           k = 34 * Math.sqrt(1 - t);
-        blatt(q, 64 + Math.cos(a) * k * 0.6, 62 + Math.sin(a) * k * 0.6, 31 - t * 9, a + Math.PI / 2, 9, [292 + R() * 16, 34, 44 + t * 26 + R() * 8], { rippen: 0, p: 0.9 });
+        blatt(
+          q,
+          64 + Math.cos(a) * k * 0.6,
+          62 + Math.sin(a) * k * 0.6,
+          31 - t * 9,
+          a + Math.PI / 2,
+          9,
+          [292 + R() * 16, 34, 44 + t * 26 + R() * 8],
+          { rippen: 0, p: 0.9 }
+        );
       }
     },
     hornveilchen: (q, R) => {
@@ -363,8 +533,12 @@ export const GGBILDER = (() => {
         q.save();
         q.translate(64, 66);
         q.rotate(a);
-        kranz(q, R, 0, 0, 1, a === Math.PI ? 50 : 47, a === Math.PI ? 56 : 44, [48, 88, 58], [44, 92, 50], { wild: 0, ton: 0 });
-        for (const d of [-0.26, 0, 0.26]) strich(q, 0, -7, Math.sin(d) * 26, -Math.cos(d) * 26, 1.8, 'hsl(270,60%,16%)');
+        kranz(q, R, 0, 0, 1, a === Math.PI ? 50 : 47, a === Math.PI ? 56 : 44, [48, 88, 58], [44, 92, 50], {
+          wild: 0,
+          ton: 0,
+        });
+        for (const d of [-0.26, 0, 0.26])
+          strich(q, 0, -7, Math.sin(d) * 26, -Math.cos(d) * 26, 1.8, 'hsl(270,60%,16%)');
         q.restore();
       }
       q.restore();
@@ -381,7 +555,13 @@ export const GGBILDER = (() => {
       }
     },
     seerose: (q, R) => {
-      for (const [n, r, b, L, v] of [[10, 60, 23, 76, 0], [9, 50, 21, 83, 0.5], [8, 38, 17, 89, 0.2], [6, 26, 12, 93, 0.6]]) kranz(q, R, 64, 64, n, r, b, [338, 58, L], [334, 60, L * 0.78], { ver: v, ader: 0.88, rand: 1.03 });
+      for (const [n, r, b, L, v] of [
+        [10, 60, 23, 76, 0],
+        [9, 50, 21, 83, 0.5],
+        [8, 38, 17, 89, 0.2],
+        [6, 26, 12, 93, 0.6],
+      ])
+        kranz(q, R, 64, 64, n, r, b, [338, 58, L], [334, 60, L * 0.78], { ver: v, ader: 0.88, rand: 1.03 });
       punkte(q, R, 64, 64, 11, 34, [47, 92, 56], 2.1);
     },
     kosmee: (q, R) => {
