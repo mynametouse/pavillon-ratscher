@@ -8,7 +8,7 @@ session_01L6Yrpdv3z6vdQt8B5XJNP3.
 
 ## Stufe 1 – „Zu zweit im Garten“ (in der freien Simulation)
 
-- **Raum:** Menü → „Zusammen spielen“ → „Raum erstellen“ gibt einen Code (sechs Zeichen) und den Link `…/?zusammen=CODE` (kopieren, am
+- **Raum:** Menü → Erleben → „Zusammen spielen“ → „Raum erstellen“ gibt einen Code (sechs Zeichen) und den Link `…/?zusammen=CODE` (kopieren, am
   Handy „Teilen“); die anderen öffnen den Link oder tippen den Code bei „Beitreten“. Die Browser verbinden sich direkt (Trystero über
   öffentliche Nostr-Relais, `lazy/raum.js` wie die Zombie-Nacht, eigene App-Kennung `pavillon-ratscher-netz-1`) – kein eigener Server,
   kein Konto. Bis etwa vier Spieler (jeder schickt an jeden). In der Leiste oben rechts „Zusammen“ mit der Zahl der Spieler.

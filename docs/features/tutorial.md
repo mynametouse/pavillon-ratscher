@@ -24,9 +24,9 @@ fand weder „Losgehen“ noch Hubert noch die Aufgaben. Eine Einführung gab es
 
 | Seite | Inhalt |
 |---|---|
-| **Start** | Weiter · Neu hier? (bis die Einführung fertig oder geschlossen ist) · Aufgaben · Inventar · die fünf Bereiche |
+| **Start** | Weiter · Neu hier? (bis die Einführung fertig oder geschlossen ist) · Aufgaben · Inventar · Entdeckerbuch · die fünf Bereiche |
 | **Hingehen** | Von außen (Modell, Draufsicht) · Pavillon · Garten · Nachbarn (Hubert, Ronald und die Ziegen, Werkstatt) · Weiter weg (Dorf, Schleusingen, Kloster Veßra) · Fahrzeuge |
-| **Erleben** | Szenen (Skatabend, Feuer, Wahlkampf …) · Tageszeit und Licht |
+| **Erleben** | Zusammen spielen · Szenen (Skatabend, Feuer, Wahlkampf …) · Tageszeit und Licht |
 | **Gestalten** | Möbel planen, Garten planen, Fassade, Einrichtung, Gartengebäude, Teilen · Bauphase · Variante |
 | **Einstellungen** | Ton und Lautstärke · Spielfigur, Spielzeit, Ansicht, Maus · KI-Gespräche, Grafik, Kollision, Vollbild |
 | **Hilfe** | Einführung · Steuerung · Wenn etwas klemmt (Fahrzeuge zurückstellen, Bäume aufstellen, Leistungstest, Fehlerbericht) |
