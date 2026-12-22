@@ -1116,6 +1116,8 @@ export const GBREGELN = (() => {
               : 'Die offene Seite nach Südost bis Süd drehen; im Schatten und bei Wetterseite bleibt es leer.'
           );
       }
+      // natur-haeuser: what a building of a file of its own has to say (B.rat: [[lvl, k, text, grund] …])
+      if (B.rat) for (const [lvl, k, text, grund] of B.rat(it)) add(it.id, lvl, k, text, grund);
       // ---- the tub: water, heating, emptying ----
       if (B.extra && B.extra.liter)
         add(

@@ -18,6 +18,7 @@ import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBKARTEN } from './gb_karten.js';
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
+import { HSTOFF } from './gb_haus_stoff.js'; // natur-haeuser
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 export const GB3D = (() => {
@@ -483,6 +484,9 @@ export const GB3D = (() => {
     if (o && (o.alter === 'grau' || o.alter === 'moos'))
       return alt(key, mat(key, Object.assign({}, o, { alter: 'neu' })), o);
     const F = GBKAT.FARBEN.find(f => f.id === o.farbe) || GBKAT.FARBEN[0];
+    // natur-haeuser: shutters, wheels, cloth … – the garden's own materials in other tints (gbau/gb_haus_stoff.js)
+    const hs = HSTOFF.von(key, F);
+    if (hs) return MC[hs.k] || (MC[hs.k] = hs.mach({ MAT, SM, P, boardMat, pbrMat, korn, dimIndoor, onGround }));
     const k = key === 'fassV' || key === 'fassH' || key === 'trim' ? key + ':' + F.id : key;
     if (MC[k]) return MC[k];
     let m;
@@ -670,7 +674,7 @@ export const GB3D = (() => {
       for (let i = 0; i < q.count; i++) uv.setXY(i, q.getX(i), -q.getZ(i));
     } else if (p.t === 'stein') {
       // echt-bauen gelaende: a stone of a wall, a step, a slab – its triangles come from gb_gelaende.js
-      const n = GBGEL.netz(p);
+      const n = p.netz || GBGEL.netz(p); // natur-haeuser: a shape that brings its triangles along (gbau/gb_haus_kit.js)
       g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(n.pos, 3));
       g.setAttribute('normal', new THREE.BufferAttribute(n.nor, 3));
@@ -1084,6 +1088,25 @@ export const GB3D = (() => {
     }
     L.doors = [];
   }
+  // natur-haeuser: a leaf from parts (d.teile, in the leaf's own frame: x from the hinge, y across, z up) – a wagon's door, a round one
+  function ausTeilen(teile, o) {
+    const by = new Map(),
+      G = new THREE.Group();
+    for (const p of teile) {
+      if (!by.has(p.m)) by.set(p.m, []);
+      by.get(p.m).push(geoOf(p));
+    }
+    for (const [m, L] of by) {
+      const g = L.length > 1 ? BufferGeometryUtils.mergeGeometries(L, false) : L[0];
+      if (L.length > 1) for (const q of L) q.dispose();
+      const me = new THREE.Mesh(g, mat(m, o));
+      me.castShadow = me.receiveShadow = m !== 'glas';
+      if (m === 'glas') me.renderOrder = 2;
+      G.add(me);
+    }
+    return G;
+  }
+  // natur-haeuser end
   function makeDoors(L) {
     dropDoors(L);
     const o = L.B.o,
@@ -1091,7 +1114,9 @@ export const GB3D = (() => {
     for (const d of L.B.doors) {
       const key = 'gbau:' + L.it.id + ':' + d.key,
         h = d.z1 - d.z0,
-        leaf = d.tor
+        leaf = d.teile // natur-haeuser
+          ? ausTeilen(d.teile, o)
+          : d.tor
           ? torLeaf(d.w, h, o, d.dir) // garten-zaeune (V21e): a gate's leaf of pales
           : d.glass
             ? glassLeaf(d.w, h)
