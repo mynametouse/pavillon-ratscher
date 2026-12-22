@@ -134,13 +134,13 @@ export const GGTON = (() => {
       lp: Math.max(1100, 14500 - d * 170),
     };
   }
-  function knoten(r, b, w, laut, nach, dumpf) {
+  function knoten(r, b, w, laut, nach, dumpf, rate) {
     const c = r.ctx,
       s = c.createBufferSource(),
       f = c.createBiquadFilter(),
       g = c.createGain();
     s.buffer = b;
-    s.playbackRate.value = zuf(0.97, 1.03);
+    s.playbackRate.value = zuf(0.97, 1.03) * (rate || 1);
     f.type = 'lowpass';
     f.frequency.value = Math.min(w.lp, dumpf || 20000);
     f.Q.value = 0.5;
@@ -211,7 +211,7 @@ export const GGTON = (() => {
     }
     const b = puffer(art, q);
     if (!b) return null;
-    const k = knoten(r, b, w, laut * zuf(0.86, 1), o.nach || 0);
+    const k = knoten(r, b, w, laut * zuf(0.86, 1), o.nach || 0, 0, o.rate);
     if (HALL[art] && tempo <= 2 && w.d < 45)
       knoten(r, b, { ...w, pan: -w.pan * 0.6 }, laut * 0.065, (o.nach || 0) + zuf(0.19, 0.25), 1500);
     return k;
@@ -250,68 +250,120 @@ export const GGTON = (() => {
           .toLowerCase()
       : '';
   const istKies = () => /schotter|kies|splitt|sand\b/.test(text()),
-    istBeton = () => /beton|mörtel|estrich/.test(text());
-  const nagelt = () => /nagel|nägel|drahtstift/.test(text());
+    istBeton = () => /beton|mörtel|estrich/.test(text()),
+    nagelt = () => /nagel|nägel|drahtstift/.test(text());
   // what is poured: concrete, crushed stone, soil – or water
   function giesst(L) {
-    const n = ((plan && L.teil && plan.get(L.teil)) || {}).name || '',
-      t = (n + ' ' + text()).toLowerCase();
-    if (/angieß|gießkanne|wasser(?! ?waage)/.test(n.toLowerCase())) return 'wasser';
-    if (/fundament|beton|mörtel/.test(n.toLowerCase() || t)) return 'beton';
-    if (/schotter|kies|splitt|\bsand\b/.test(n.toLowerCase() || t)) return 'kies';
-    if (/boden|erde|aushub|loch/.test(n.toLowerCase())) return 'erdwurf';
+    const n = (((plan && L.teil && plan.get(L.teil)) || {}).name || '').toLowerCase(),
+      t = n || text();
+    if (/angieß|gießkanne|wasser(?!waage)/.test(n)) return 'wasser';
+    if (/fundament|beton|mörtel/.test(t)) return 'beton';
+    if (/schotter|kies|splitt|\bsand\b/.test(t)) return 'kies';
+    if (/boden|erde|aushub|loch/.test(n)) return 'erdwurf';
     return L.lager === 'schuett' ? 'kies' : istBeton() ? 'beton' : 'wasser';
   }
-  // art → { alle: seconds (of the film) between two sounds | 0 only once, an: at the start, aus: at the end }
-  const WERK = {
-    schrauben: { alle: 2.3, an: (L, o) => spiele('schrauber', L.an, { p: o.p, laut: 0.8 }) },
-    bohren: { alle: 2.9, an: L => spiele('bohrer', L.an, { p: 0.5, laut: 0.8 }) },
-    saegen: {
-      alle: 0.5,
-      an: L => spiele('saege', L.an, { zug: L.n % 2 === 1, laut: 0.9 }),
-      aus: L => spiele('abschnitt', L.an, { laut: 0.7, nach: 0.12 }),
-    },
-    messen: { alle: 0, an: L => spiele('massband', L.an), aus: L => spiele('massbandzu', L.an) },
-    wasserwaage: { alle: 2.6, an: L => spiele('waage', L.an, { laut: L.n ? 0.55 : 1 }) },
-    giessen: { alle: 1.9, an: L => spiele(giesst(L), L.an, { kg: 20 }) },
-    mischen: { alle: 1.45, an: L => spiele('mischen', L.an) },
-    streichen: { alle: 0.95, an: L => spiele('pinsel', L.an) },
-    abziehen: { alle: 1.8, an: L => spiele('abziehen', L.an) },
-    schneiden: { alle: 1.5, an: L => spiele('messer', L.an) },
-    holen: { alle: 0, an: L => L.lager === 'klein' && spiele('schrauben', L.an, { laut: 0.8 }) },
+  // The figures' movements go round and round (gg/gg_hand_griffe.js): how long one round takes and when in it something is heard – in
+  // seconds of work, as there. The stage tells the blows as they fall; without that the same table keeps the beat.
+  // HIEB: what hits. nr: which blow of the round – the hammer taps a nail twice, then drives it with three; the spade cuts, then tips
+  const HIEB = {
+    haemmern: { takt: 5.2, bei: [0.75, 1.35, 2.35, 3.15, 3.95] },
+    klopfen: { takt: 2.4, bei: [0.45, 1.05, 1.65] },
+    stampfen: { takt: 1.25, bei: [0.72] },
+    graben: { takt: 5.4, bei: [1.15, 4] },
+    schaufeln: { takt: 3.6, bei: [0.7, 2.35] },
   };
-  // the ones that hit: seconds between two strikes if nobody tells them, and the least time between two on the screen – in the time lapse
-  // the arm is quicker than any arm; the ear gets the blows it can believe
-  const SCHLAG = { haemmern: 0.62, klopfen: 0.75, stampfen: 1.05, graben: 1.9, schaufeln: 1.7 },
-    ENG = { haemmern: 0.24, klopfen: 0.3, stampfen: 0.42, graben: 0.75, schaufeln: 0.7, saegen: 0.34 };
-  function schlag(art, an, L) {
+  // in the time lapse the arm is quicker than any arm; the ear gets the blows it can believe (least time between two on the screen)
+  const ENG = { haemmern: 0.24, klopfen: 0.3, stampfen: 0.42, graben: 0.4, schaufeln: 0.4 };
+  function hieb(art, an, nr, allein) {
     const j = jetzt();
     if (j - (zuletzt[art] || -9) < ENG[art]) return null;
     zuletzt[art] = j;
-    const n = L ? L.n++ : 0;
+    const n = nr % HIEB[art].bei.length;
     if (art === 'haemmern') {
-      if (!nagelt()) return spiele('schlag', an);
-      // four blows a nail: it rings higher and higher, then the head sits
-      const k = n % 4;
-      return spiele('nagel', an, { p: k === 3 ? 1 : k / 3, laut: k === 3 ? 1 : 0.9 });
+      const laut = [0.45, 0.55, 0.9, 1, 1][n];
+      return nagelt() || allein
+        ? spiele('nagel', an, { p: [0, 0.1, 0.4, 0.75, 1][n], laut })
+        : spiele('schlag', an, { laut });
     }
     if (art === 'klopfen') {
       if (/stein|platte|pflaster|mauer/.test(text())) spiele('stein', an, { kg: 20, laut: 0.16 });
-      return spiele('gummi', an);
+      return spiele('gummi', an, { laut: [0.8, 0.9, 1][n] });
     }
     if (art === 'stampfen') return spiele('stampfer', an);
-    if (art === 'graben') {
-      spiele('erdwurf', an, { nach: 0.8 / Math.max(1, tempo), laut: 0.8 });
-      return spiele('spaten', an);
+    const kies = art === 'schaufeln' && istKies();
+    if (n === 0) {
+      if (allein) spiele('erdwurf', an, { nach: 0.7, laut: 0.8 });
+      return kies ? spiele('schaufel', an) : spiele('spaten', an, { laut: art === 'graben' ? 1 : 0.8 });
     }
-    if (art === 'schaufeln') {
-      const k = istKies();
-      spiele(k ? 'kies' : 'erdwurf', an, { nach: 0.72 / Math.max(1, tempo), kg: 3, laut: 0.75 });
-      return spiele(k ? 'schaufel' : 'spaten', an, { laut: k ? 1 : 0.8 });
-    }
-    if (art === 'saegen') return spiele('saege', an, { zug: n % 2 === 1, laut: 0.9 });
-    return null;
+    return spiele(kies ? 'kies' : 'erdwurf', an, { kg: 3, laut: 0.8 });
   }
+  // FAHRT: what runs. toene: [when, how it sounds]; treffer: the moments the stage tells – they set this clock right
+  const FAHRT = {
+    // the clutch lets go at 2.3 s; the machine starts so that it does (quicker film: a shorter screw)
+    schrauben: {
+      takt: 3.6,
+      treffer: [2.3],
+      toene: [
+        [
+          () => Math.max(0.05, 2.3 - (0.8 + 0.75 * laenge()) * tempo),
+          L => spiele('schrauber', L.an, { p: laenge(), laut: 0.8 }),
+        ],
+      ],
+    },
+    bohren: {
+      takt: 3.2,
+      treffer: [1.95],
+      toene: [[0.42, L => spiele('bohrer', L.an, { p: tempo > 1.3 ? 0 : 0.5, laut: 0.8 })]],
+    },
+    saegen: {
+      takt: 1.3,
+      treffer: [0.42],
+      toene: [
+        [0.05, L => spiele('saege', L.an, { laut: 0.9, rate: zug() })],
+        [0.7, L => spiele('saege', L.an, { zug: true, laut: 0.9, rate: zug() })],
+      ],
+      aus: L => L.t > 3 && spiele('abschnitt', L.an, { laut: 0.7, nach: 0.1 }),
+    },
+    messen: {
+      takt: 5,
+      toene: [
+        [0.4, L => spiele('massband', L.an)],
+        [3.75, L => spiele('massbandzu', L.an)],
+      ],
+    },
+    wasserwaage: { takt: 5, treffer: [0.75], toene: [[0.72, L => spiele('waage', L.an)]] },
+    giessen: {
+      takt: 6,
+      toene: [
+        [0.9, L => spiele(giesst(L), L.an, { kg: 20 })],
+        [2.6, L => spiele(giesst(L), L.an, { kg: 20, laut: 0.9 })],
+      ],
+    },
+    mischen: {
+      takt: 3,
+      treffer: [0.6, 2.1],
+      toene: [
+        [0.5, L => spiele('mischen', L.an)],
+        [2, L => spiele('mischen', L.an, { laut: 0.9 })],
+      ],
+    },
+    streichen: {
+      takt: 4.4,
+      toene: [0.05, 0.8, 1.55, 2.3].map(t => [t, L => spiele('pinsel', L.an)]),
+    },
+    abziehen: {
+      takt: 4.6,
+      toene: [
+        [0.5, L => spiele('abziehen', L.an)],
+        [1.85, L => spiele('abziehen', L.an, { laut: 0.9 })],
+      ],
+    },
+    schneiden: { takt: 3.2, toene: [[0.6, L => spiele('messer', L.an)]] },
+    holen: { takt: 99, toene: [[0.5, L => L.lager === 'klein' && spiele('schrauben', L.an, { laut: 0.8 })]] },
+  };
+  // how long a screw the film's speed leaves time for (0 … 1), how much quicker the saw goes
+  const laenge = () => [0, 0.5, 1].reduce((b, q) => (0.8 + 0.75 * q <= 1.7 / tempo ? q : b), 0),
+    zug = () => Math.max(1, Math.min(1.3, (0.45 * tempo) / 0.56));
   // a part that comes to rest: by where it lies in the store, else by its name
   function stoff(t) {
     const l = t.lager,
@@ -343,15 +395,15 @@ export const GGTON = (() => {
     if (d.dauer > 0) return d.dauer * tempo;
     const g =
       schritt && (schritt.griffe || []).find(q => q.art === d.art && q.wer === d.wer && (!d.teil || q.teil === d.teil));
-    return g && g.dauer ? Math.max(1.4, Math.min(8, g.dauer)) : 4;
+    return g && g.dauer ? Math.max(1.4, Math.min(8, g.dauer)) : 4.2;
   }
   function beende(wer, ruhig) {
     const L = LAUF.get(wer);
     if (!L) return;
     LAUF.delete(wer);
     stumm(L.klang, 0.1);
-    const W = WERK[L.art];
-    if (!ruhig && W && W.aus && L.t > 0.6 && S.probe !== L.art) W.aus(L);
+    const W = FAHRT[L.art];
+    if (!ruhig && W && W.aus && S.probe !== L.art) W.aus(L);
   }
   function griff(d) {
     if (!d || !d.art) return;
@@ -365,9 +417,9 @@ export const GGTON = (() => {
       an: d.an || null,
       wer,
       t: 0,
-      n: 0,
+      n: 0, // blows so far
+      nr: -1, // the last moment of the rounds that sounded
       naechst: 0,
-      frei: 0,
       dauer: dauerVon(d),
       hoert: false,
       klang: null,
@@ -375,37 +427,48 @@ export const GGTON = (() => {
       lager: t && t.lager,
     };
     LAUF.set(wer, L);
-    laute(L, 0);
   }
-  // one movement a little further on (dt in seconds of the film)
+  // one movement a little further on (dt in seconds of work): whatever is due between then and now
   function laute(L, dt) {
-    L.t += dt;
+    const a = L.t,
+      b = (L.t += dt);
     if (S.probe === L.art) return;
-    const W = WERK[L.art],
-      B = SCHLAG[L.art];
-    if (B) {
-      if (L.hoert || L.t < 1.6 + L.n * B) return;
-      schlag(L.art, L.an, L);
+    const H = HIEB[L.art];
+    if (H) {
+      // told by the stage – else its first round is waited for and then the beat kept here
+      if (L.hoert || b < H.bei[0] + 0.5) return;
+      faellig(L, H.takt, H.bei, a < H.bei[0] + 0.5 ? 0 : a, b, (i, r) => hieb(L.art, L.an, r * H.bei.length + i));
       return;
     }
-    if (L.art === 'tragen' || (L.art === 'holen' && L.t > 0.4)) {
-      if (U.schritt && L.t >= L.naechst) {
-        const p = (U.wo && U.wo(L.wer)) || L.an;
-        if (p) U.schritt(p[0], p[1], 0.22);
-        L.naechst = L.t + 0.52;
-      }
-      if (L.art === 'tragen') return;
+    if ((L.art === 'tragen' || L.art === 'holen') && U.schritt && b >= L.naechst) {
+      const p = (U.wo && U.wo(L.wer)) || L.an;
+      if (p) U.schritt(p[0], p[1], 0.22);
+      L.naechst = b + 0.52;
     }
-    if (!W || L.t < L.naechst) return;
-    if (L.n && !W.alle) return;
-    // (at twice or four times the speed the sounds do not pile up: the next one waits for the last)
-    const j = jetzt();
-    if (j < L.frei) return;
-    const k = W.an(L, { p: tempo > 1 ? 0 : [0.5, 1, 0][L.n % 3] });
-    L.klang = k || null;
-    L.n++;
-    L.naechst = L.t + W.alle * zuf(0.94, 1.1);
-    if (k && k.s && k.s.buffer && L.art !== 'saegen') L.frei = j + k.s.buffer.duration * 0.92;
+    const W = FAHRT[L.art];
+    if (!W) return;
+    faellig(
+      L,
+      W.takt,
+      W.toene.map(q => (typeof q[0] === 'function' ? q[0]() : q[0])),
+      a,
+      b,
+      i => {
+        const k = W.toene[i][1](L);
+        if (k && k.g) L.klang = k;
+      }
+    );
+  }
+  // each moment of the round once, in order
+  function faellig(L, T, bei, a, b, fn) {
+    for (let i = 0; i < bei.length; i++) {
+      const r = Math.floor((b - bei[i]) / T + 1e-9);
+      if (r < 0 || r * T + bei[i] <= a - 1e-9) continue;
+      const nr = r * bei.length + i;
+      if (nr <= L.nr) continue;
+      L.nr = nr;
+      fn(i, r);
+    }
   }
   function takt(dt) {
     if (pause) return;
@@ -479,6 +542,7 @@ export const GGTON = (() => {
     wasserwaage: 'waage',
   };
   function neuerSchritt(d) {
+    for (const w of [...LAUF.keys()]) beende(w, true);
     schritt = (d && d.schritt) || null;
     takten();
     if (!S.an || !U.raw()) return;
@@ -498,6 +562,8 @@ export const GGTON = (() => {
     for (const w of [...LAUF.keys()]) beende(w, true);
     schritt = null;
   }
+  const nah = (p, q) => (p && q ? Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) : 9);
+  const los = {}; // blows of a movement that was never announced
   let ab = [];
   function verbinde(kern) {
     for (const f of ab) f();
@@ -509,9 +575,20 @@ export const GGTON = (() => {
       kern.on('schau:schlag', d => {
         if (!d || !d.art || S.probe === d.art) return;
         let L = null;
-        for (const q of LAUF.values()) if (q.art === d.art) L = q;
-        if (L) L.hoert = true;
-        schlag(d.art, d.an || (L && L.an), L);
+        for (const q of LAUF.values()) if (q.art === d.art && (!L || nah(q.an, d.an) < nah(L.an, d.an))) L = q;
+        if (HIEB[d.art]) {
+          if (L) L.hoert = true;
+          return hieb(d.art, d.an || (L && L.an), L ? L.n++ : (los[d.art] = (los[d.art] || 0) + 1));
+        }
+        // a moment of a running movement: its clock is set right
+        const W = FAHRT[d.art];
+        if (!L || !W || !W.treffer) return;
+        let best = 0.9;
+        for (const q of W.treffer) {
+          const t = Math.max(0, Math.round((L.t - q) / W.takt)) * W.takt + q;
+          if (Math.abs(t - L.t) < Math.abs(best)) best = t - L.t;
+        }
+        if (best < 0.9) L.t += best;
       }),
       kern.on('schau:teil', d => d && teil(d)),
       kern.on('schau:pause', d => {
@@ -529,7 +606,17 @@ export const GGTON = (() => {
     spiele,
     stumm,
     dauer,
-    schlagen: (art, an, n) => schlag(art, an, { n: n || 0 }),
+    schlagen: (art, an, n) => {
+      zuletzt[art] = -9;
+      if (HIEB[art])
+        return hieb(
+          art,
+          an,
+          art === 'haemmern' ? Math.min(4, (n || 0) + 1) : art === 'graben' || art === 'schaufeln' ? 0 : n || 0,
+          true
+        );
+      return art === 'saegen' ? spiele('saege', an, { zug: (n || 0) % 2 === 1 }) : null;
+    },
     probe: art => (S.probe = art || null),
     still,
     bereite,
@@ -538,6 +625,8 @@ export const GGTON = (() => {
     an: v => (v === undefined ? S.an : ((S.an = !!v), S.an || still(), S.an)),
     tempo: v => (v ? (tempo = v) : tempo),
     laeuft: () => [...LAUF.values()].map(L => ({ wer: L.wer, art: L.art, t: +L.t.toFixed(2), n: L.n })),
+    HIEB,
+    FAHRT,
   };
 })();
 if (typeof window !== 'undefined') window.GGTON = GGTON;

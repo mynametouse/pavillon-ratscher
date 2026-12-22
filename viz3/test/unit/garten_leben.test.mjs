@@ -382,7 +382,7 @@ test('a stage that tells no blows: the beat is kept all the same; a pause is sil
   ];
   const L = laufe({ E, nach: 1 }),
     n = L.ton.filter(x => x.art === 'nagel').map(x => x.t);
-  assert.ok(n.length >= 8, n.length + ' blows');
+  assert.ok(n.length >= 6, n.length + ' blows');
   assert.ok(!n.some(t => t > 4.25 && t < 7.15), 'none during the pause');
   assert.ok(n.every(t => t < 12), 'none after the movement');
 });
