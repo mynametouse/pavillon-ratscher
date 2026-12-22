@@ -437,7 +437,10 @@ function bankBushes() {
     for (const side of [-1, 1]) {
       if (rnd() < 0.3) continue;
       if (side > 0 && Math.abs(t - T.t) < T.ht + 1.6) continue; // the slab terrace, its bench and the steps (garden/garten_heute.js)
-      const [x, y] = STREAM.wpt(t + rr(-0.5, 0.5), STREAM.cOff(t) + side * (STREAM.WT + rr(0.35, 1.0)));
+      const dt = rr(-0.5, 0.5);
+      let a = STREAM.WT + rr(0.35, 1.0);
+      if (LAGE.an && side < 0) a = Math.min(a, STREAM.cOff(t) - STREAM.pathOff(t) - 2.45); // lage: not on the track's gravel
+      const [x, y] = STREAM.wpt(t + dt, STREAM.cOff(t) + side * a);
       const r = rr(0.8, 1.3);
       if (nearPath(x, y, 1.2) || inBuilding(x, y, r)) continue;
       addTreeInst(rnd() < 0.5 ? 'bushA' : 'bushB', x, y, rr(1.4, 2.3), r);
