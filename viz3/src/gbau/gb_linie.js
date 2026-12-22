@@ -11,6 +11,7 @@
 // materials of gb_linie_bild.js. Deterministic: the same line always looks the same.
 import { GBFORM } from './gb_form.js';
 import { GBWEG } from './gb_weg.js';
+import { LINIENZAEUNE } from './gb_linie_zaeune.js';
 export const GBLINIE = (() => {
   const TAU = Math.PI * 2,
     rnd = GBFORM.rnd,
@@ -200,7 +201,7 @@ export const GBLINIE = (() => {
         w = eins(minus(M[Math.min(m - 1, i + 1)], M[Math.max(0, i - 1)])),
         s = v[0] * w[0] + v[1] * w[1] + v[2] * w[2] > 0 === !!e ? 1 : -1,
         f = mal(v, s),
-        u0 = o.uv(i, 0),
+        u0 = o.uv(i, 0, 0),
         c = o.stirn || o.farbe(i, 0),
         tt = p => [u0[0] + (p[0] - q[0][0]) * 0.7 + (p[1] - q[0][1]) * 0.7, u0[1] + (p[2] - q[0][2])];
       for (let j = 1; j < n - 1; j++) {
@@ -297,7 +298,13 @@ export const GBLINIE = (() => {
   };
   // a split or sawn piece standing on (x, y): Q its section [[along, across] …] counter-clockwise, H its height; it leans, bends and twists a
   // little (o.schief, o.krumm, o.dreh), its head: kopf(a, b) → how much lower the head is at that corner of the section
-  function scheit(N, q, Q, H, k, o) {
+  // (a section given the other way round is turned)
+  const linksrum = Q =>
+    Q.reduce((s, a, i) => s + a[0] * Q[(i + 1) % Q.length][1] - Q[(i + 1) % Q.length][0] * a[1], 0) < 0
+      ? Q.slice().reverse()
+      : Q;
+  function scheit(N, q, Q0, H, k, o) {
+    const Q = linksrum(Q0);
     const zf = o.z0 ?? -0.03,
       h = H - zf,
       St = o.stufen || [0, 0.45, 1],
@@ -382,16 +389,18 @@ export const GBLINIE = (() => {
     const d = minus(B, A),
       l = Math.hypot(...d),
       e = mal(d, 1 / l),
-      quer = eins(kreuz([0, 0, 1], e)),
+      quer = eins(kreuz(Math.abs(e[2]) > 0.97 ? [0, 1, 0] : [0, 0, 1], e)),
       hoch = kreuz(e, quer),
       b = o.b / 2,
       h = o.h / 2,
-      Q = o.Q || [
-        [-b, -h],
-        [b, -h],
-        [b, h],
-        [-b, h],
-      ],
+      Q = linksrum(
+        o.Q || [
+          [-b, -h],
+          [b, -h],
+          [b, h],
+          [-b, h],
+        ]
+      ),
       St = o.stufen || [0, 1],
       br = BRETT[Math.floor(rnd(k, 16) * 9)],
       v0 = rnd(k, 17),
@@ -539,6 +548,7 @@ export const GBLINIE = (() => {
   const ZAEUNE = {
     kastanie: {
       name: 'Kastanienstaketen',
+      hm: [0.6, 1, 1.4], // how high: least, usual, greatest
       std: 0.5, // hours a metre
       text: 'Gespaltene Kastanie an Draht gerollt: folgt jeder Biegung und jeder Mulde.',
       feld: 2.1,
@@ -615,12 +625,13 @@ export const GBLINIE = (() => {
         K.phase(2);
         K.fl('Garten', 'Spanndraht mit Spannern', m1(X.lang * Z.length), 'm');
         K.phase(3);
-        K.fl('Garten', `Staketenzaun Kastanie ${Math.round(h * 100)} cm am Draht (Rolle)`, m1(X.lang), 'm');
+        K.fl('Garten', `Kastanienzaun ${Math.round(h * 100)} cm am Draht (Rolle)`, m1(X.lang), 'm');
         return { latten: n };
       },
     },
     lattenzaun: {
       name: 'Lattenzaun',
+      hm: [0.7, 1.1, 1.8],
       std: 1.6,
       text: 'Senkrechte Latten an zwei Riegeln, oben rund gesägt, jede von Hand gesetzt.',
       feld: 2,
@@ -712,6 +723,7 @@ export const GBLINIE = (() => {
     },
     weidenzaun: {
       name: 'Flechtzaun aus Weide',
+      hm: [0.25, 1, 1.8],
       std: 2.6,
       text: 'Ruten um Haselpfähle geflochten – biegt sich wirklich mit der Linie.',
       feld: 0.42,
@@ -737,7 +749,7 @@ export const GBLINIE = (() => {
         );
         // rows of rods as long as they grow, thick at the butt, thin at the tip, turn and turn about; a long high fence of thicker rods
         const dick = clamp(Math.sqrt((lang * h) / 6), 1, 1.75),
-          eck = lang * h > 9 ? 3 : 4, // … and of simpler ones
+          eck = lang * h > 5 ? 3 : 4, // … and of simpler ones
           RT = [
             [1.35, 1.12, 0.72],
             [1.7, 1.42, 0.85],
@@ -750,7 +762,7 @@ export const GBLINIE = (() => {
           stk = 0;
         const Tp = X.tor;
         while (z < h - 0.01) {
-          const ra = 0.0088 * dick * (0.85 + 0.3 * rnd(rr, 71)),
+          const ra = 0.0104 * dick * (0.85 + 0.3 * rnd(rr, 71)),
             hoch = z / h;
           // the pieces of the row: between the ends and the gate
           const Zuege = Tp
@@ -820,6 +832,7 @@ export const GBLINIE = (() => {
     },
     spaltzaun: {
       name: 'Alter Spaltzaun',
+      hm: [0.6, 1.1, 1.4],
       std: 0.7,
       text: 'Gespaltene Eichenriegel, mit ihren Enden durch die Pfosten gesteckt – ohne einen Nagel.',
       feld: 2.7,
@@ -900,6 +913,124 @@ export const GBLINIE = (() => {
       },
     },
   };
+  {
+    // six more of them (gb_linie_zaeune.js); the order of the cards: what grows out of the wood first, the bought ones last
+    const Z2 = LINIENZAEUNE({
+        rohr,
+        scheit,
+        rundpfosten,
+        riegel,
+        ton,
+        welle,
+        reihe,
+        rnd,
+        pm,
+        mix,
+        mix3,
+        mal,
+        clamp,
+        m1,
+        ecke,
+        nagel,
+        FUSS,
+        BRETT,
+        TAU,
+      }),
+      alle = Object.assign({}, ZAEUNE, Z2);
+    for (const id of Object.keys(ZAEUNE)) delete ZAEUNE[id];
+    for (const id of [
+      'kastanie',
+      'zaun',
+      'weidenzaun',
+      'spaltzaun',
+      'astzaun',
+      'lattenzaun',
+      'koppelzaun',
+      'jaegerzaun',
+      'sichtschutz',
+      'maschendraht',
+    ])
+      ZAEUNE[id] = alle[id];
+  }
+  // how it is built, in two or three steps (gb_aufbau.js „Aufbau zeigen“): phase → [id, name, short, text]
+  const PHASEN = {
+    zaun(id, Z, P, X, x) {
+      const n = P.length,
+        tor = x.licht ? ' Beim Tor zwei starke Pfosten 80 cm tief – sie tragen den Flügel.' : '',
+        T = {
+          kastanie: [
+            `Die Linie mit einer Schnur oder dem Gartenschlauch auslegen, bis der Bogen gefällt. ${n} Pfähle angespitzt 60 cm tief rammen, auf der Geraden alle zwei Meter, in der Kurve enger.${tor}`,
+            'Die Drähte des Zauns von Pfahl zu Pfahl führen und mit Krampen anheften, nicht ganz einschlagen: so lässt er sich nachspannen. Er folgt der Kurve ohne einen Schnitt.',
+            'Die Rolle stehend abrollen und an jedem Pfahl anheften. Einzelne Staketen dürfen höher oder schiefer stehen – das gehört dazu. Unten eine Handbreit Luft für Igel lassen.',
+          ],
+          weidenzaun: [
+            `${n} Haselpfähle anspitzen und alle 40 cm rund 30 cm tief in die Linie schlagen – Eisenstange vorbohren hilft in steinigem Boden.${tor}`,
+            '',
+            'Ruten abwechselnd vor und hinter den Pfählen durchflechten, jede Reihe gegen die vorige. Dicke und dünne Enden wechseln, alle paar Reihen mit dem Hammer nach unten klopfen. Zum Schluss die Pfähle schräg abschneiden.',
+          ],
+          spaltzaun: [
+            `Den ersten der ${n} geschlitzten Pfosten 60 cm tief setzen und stampfen, die anderen erst nach und nach: jeder Pfosten nimmt die Enden der Riegel auf.${tor}`,
+            'Riegel in den stehenden Pfosten stecken, den nächsten Pfosten darüberschieben, einstampfen – Feld für Feld. Die Enden liegen im Schlitz nebeneinander, das gibt in der Kurve das nötige Spiel.',
+            '',
+          ],
+        }[id] || [
+          `Die Linie mit Schnur oder Gartenschlauch auslegen und ${n} Pfosten setzen: höchstens alle ${String(Z.feld).replace('.', ',')} m, in der Kurve enger, damit jedes Feld gerade bleibt und der Zaun trotzdem schwingt.${tor}`,
+          id === 'maschendraht'
+            ? 'Drei Spanndrähte von Pfosten zu Pfosten ziehen und an Enden, Ecken und starken Knicken eine Strebe setzen: in der Kurve zieht der Draht nach innen.'
+            : id === 'astzaun'
+              ? 'Zwei krumme, aber zähe Stangen in Knie- und Brusthöhe an die Pfosten binden, dreimal umschlungen mit Kokosstrick. An den Pfosten dürfen sie sich überlappen.'
+              : 'Die Riegel Feld für Feld von Pfosten zu Pfosten schrauben, jeder Stoß liegt auf einem Pfosten. In der Kurve die Enden leicht schräg schneiden, dann schließen sie dicht.',
+          id === 'maschendraht'
+            ? 'Das Geflecht an den Drähten einhängen, straff ziehen und alle 30 cm mit Bindedraht fassen. Unten eine Handbreit Luft lassen, damit Igel durchkommen.'
+            : id === 'astzaun'
+              ? 'Die Äste einen nach dem anderen anlegen, dick neben dünn, hell neben dunkel, und festbinden. Nicht in die Erde stellen: 2 cm Luft, dann faulen die Enden nicht.'
+              : 'Die Latten von einem Pfosten zum nächsten anschrauben oder nageln, mit einem Klötzchen als Abstand. Oben nicht nach der Schnur, sondern nach Auge: ein, zwei Zentimeter auf und ab sehen lebendig aus.',
+        ],
+        N = {
+          1: [
+            'pfosten',
+            id === 'kastanie' || id === 'weidenzaun' ? 'Pfähle' : 'Pfosten',
+            id === 'kastanie' || id === 'weidenzaun' ? 'Pfähle rammen' : 'Pfosten setzen',
+          ],
+          2: [
+            'riegel',
+            id === 'kastanie' || id === 'maschendraht' ? 'Draht' : id === 'astzaun' ? 'Stangen' : 'Riegel',
+            id === 'kastanie' || id === 'maschendraht' ? 'Draht spannen' : 'Riegel anbringen',
+          ],
+          3: [
+            'latten',
+            id === 'weidenzaun' || id === 'maschendraht'
+              ? 'Geflecht'
+              : id === 'astzaun'
+                ? 'Äste'
+                : id === 'kastanie' || id === 'zaun'
+                  ? 'Staketen'
+                  : 'Latten',
+            id === 'weidenzaun' ? 'Ruten flechten' : 'Feld für Feld füllen',
+          ],
+        };
+      // (without rails or pales of its own the gate comes with the last step)
+      if (id === 'spaltzaun' && x.licht)
+        T[2] =
+          'Den Torflügel zusammenschrauben: zwei Riegel, die Strebe vom unteren Band hinauf zur Riegelseite. Einhängen, dann erst den Anschlag am zweiten Pfosten setzen.';
+      if (id === 'spaltzaun') N[3] = ['tor', 'Tor', 'Tor einhängen'];
+      return Object.fromEntries([1, 2, 3].filter(i => T[i - 1]).map(i => [i, [...N[i], T[i - 1]]]));
+    },
+    hecke: (H, X) => ({
+      1: [
+        'graben',
+        'Pflanzgraben',
+        'Graben ausheben',
+        `Den Bogen mit einem Gartenschlauch auslegen, dann einen Graben von ${H.klein ? '25' : '40'} cm Breite und Tiefe ausheben, den Grund lockern und den Aushub mit Kompost mischen. Beste Zeit: Oktober bis März, wenn die Pflanzen ruhen.`,
+      ],
+      2: [
+        'pflanzen',
+        'Pflanzen und mulchen',
+        'Pflanzen setzen',
+        `Die Pflanzen eine Stunde ins Wasser stellen, in den Graben setzen, antreten und kräftig angießen. ${H.klein ? 'Gleich nach dem Setzen um ein Drittel einkürzen' : 'Beim Setzen um ein Drittel zurückschneiden, dann wird sie von unten dicht'}, zuletzt eine Handbreit Mulch darauf. So, wie sie hier steht, sieht sie nach einigen Jahren aus.`,
+      ],
+    }),
+  };
   // the whole fence: the way, its posts and fields, the nets into the list of parts, what stops the walker, the gate
   function zaun(K, T0, o, B) {
     const Z = ZAEUNE[o.zaun] || ZAEUNE.kastanie,
@@ -971,7 +1102,7 @@ export const GBLINIE = (() => {
           ln: { zaun: o.zaun, alter: X.alter },
         },
       ];
-      K.phase(4);
+      K.phase(3);
       K.holz('Garten', 'Torrahmen (Riegel und Strebe)', [7, 3.5], w * 1.5, 2);
       K.fl('Garten', 'Torbeschlag: zwei Ladenbänder mit Kloben, Riegel', 1, 'Satz');
       x.licht = r2(w);
@@ -992,6 +1123,8 @@ export const GBLINIE = (() => {
     B.top = o.h;
     B.bare = false;
     B.drape = true;
+    B.name = Z.name;
+    B.phasen = PHASEN.zaun(o.zaun, Z, P, X, x);
     B.info = Object.assign(
       { lang: r2(W.G), pfosten: P.length, felder: X.FE.length, std: r1(X.lang * (Z.std || 1) + (x.licht ? 6 : 0)) },
       x
@@ -1164,8 +1297,8 @@ export const GBLINIE = (() => {
   // the leaves of a hedge in the picture 'hecke': [column, row] of its four cells (gb_linie_bild.js ZELLEN)
   const zelle = (c, r, n = 2) => [(c + 0.012) / n, 1 - (r + 0.988) / n, (c + 0.988) / n, 1 - (r + 0.012) / n];
   const LAUB = {
-    hainbuche: { bild: 'hecke', dicht: zelle(0, 0), trieb: zelle(1, 0), mass: 0.3, ton: [1.02, 1, 0.95], art: 'hb' },
-    buchs: { bild: 'hecke', dicht: zelle(0, 1), trieb: zelle(1, 1), mass: 0.2, ton: [0.95, 1, 0.9], art: 'ig' },
+    hainbuche: { bild: 'hecke', dicht: zelle(0, 0), trieb: zelle(1, 0), mass: 0.3, ton: [1.45, 1.22, 1.5], art: 'hb' },
+    buchs: { bild: 'hecke', dicht: zelle(0, 1), trieb: zelle(1, 1), mass: 0.2, ton: [1.45, 1.45, 1.5], art: 'ig' },
   };
   // a leaf card round c: its axes a (across) and b (up) with half their sizes, the normal its light uses, a cell of the picture, the colours below
   // and above; beide: seen from behind too
@@ -1242,11 +1375,13 @@ export const GBLINIE = (() => {
   }
   function belaubt(X, G, L, o) {
     const kern = X.N('ln_kern:' + L.art, 2),
-      laub = X.N('ln_laub:' + L.art, 3),
+      laub = X.N('ln_laub:' + L.art, 2),
       nn = G.length,
       hoch = Math.max(...G.map(r => Math.max(...r.map(g => g.h)))) || 1,
       // light: dark at the foot and in the creases
-      hell = g => (0.5 + 0.5 * Math.pow(clamp(g.h / (hoch * 0.62), 0, 1), 0.7)) * (1 - 0.45 * g.d),
+      hell = g =>
+        (0.5 + 0.5 * Math.pow(clamp(g.h / (hoch * 0.62), 0, 1), 0.7)) * (1 - 0.45 * Math.min(1, g.d * (o.falten || 1))),
+      flach = o.flach ?? 1,
       D = L.dicht,
       mu = (D[0] + D[2]) / 2,
       mv = (D[1] + D[3]) / 2,
@@ -1265,7 +1400,7 @@ export const GBLINIE = (() => {
             [(i + 1) & 1, (j + 1) & 1],
             [i & 1, (j + 1) & 1],
           ].map(q => [mu + (q[0] * 2 - 1) * hu, mv + (q[1] * 2 - 1) * hu]),
-          E = [a, b, c, d].map((g, q) => [innen(g), g.n, t[q], mal(o.ton || L.ton, 0.5 * hell(g))]),
+          E = [a, b, c, d].map((g, q) => [innen(g), g.n, t[q], mal(o.ton || L.ton, 0.72 * hell(g))]),
           v = kreuz(minus(E[1][0], E[0][0]), minus(E[2][0], E[0][0])),
           vor = v[0] * a.n[0] + v[1] * a.n[1] + v[2] * a.n[2] >= 0;
         for (const q of vor ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) ecke(kern, ...E[q]);
@@ -1297,7 +1432,7 @@ export const GBLINIE = (() => {
             q = f => E.reduce((s, e, z) => s + f(e) * w[z], 0),
             n = eins([0, 1, 2].map(x => q(e => e.n[x]))),
             tief = rnd(k, 3), // some deeper, some standing out
-            p0 = [0, 1, 2].map(x => q(e => e.p[x]) + n[x] * (tief * 0.075 - 0.05)),
+            p0 = [0, 1, 2].map(x => q(e => e.p[x]) + n[x] * (tief * 0.075 - 0.05) * flach),
             gr = (o.mass || L.mass) * (0.78 + 0.5 * rnd(k, 4)) * 0.5,
             // in the skin: up along it, turned by chance; tipped out of it
             hochw = eins(minus([0, 0, 1], mal(n, n[2] * 0.98))),
@@ -1305,8 +1440,8 @@ export const GBLINIE = (() => {
             wi = pm(k, 5) * (n[2] > 0.75 ? 3.1 : 1.1),
             e1 = eins([0, 1, 2].map(x => quer[x] * Math.cos(wi) + hochw[x] * Math.sin(wi))),
             e2 = eins(kreuz(n, e1)),
-            ki = pm(k, 6) * 0.62,
-            kq = pm(k, 7) * 0.5,
+            ki = pm(k, 6) * 0.62 * flach,
+            kq = pm(k, 7) * 0.5 * flach,
             b2 = eins([0, 1, 2].map(x => e2[x] * Math.cos(ki) + n[x] * Math.sin(ki))),
             a2 = eins([0, 1, 2].map(x => e1[x] * Math.cos(kq) + n[x] * Math.sin(kq))),
             licht = eins([n[0] * 0.8 + b2[0] * 0.12, n[1] * 0.8 + b2[1] * 0.12, n[2] * 0.8 + 0.32]),
@@ -1354,6 +1489,8 @@ export const GBLINIE = (() => {
   const HECKEN = {
     schnitt: {
       name: 'Schnitthecke',
+      h: [0.6, 1.5, 3.5],
+      b: [0.4, 0.7, 1.4],
       text: 'Hainbuche, geschnitten: unten etwas breiter als oben, mit weichen Schultern.',
       bau(K, X, a, e, k) {
         const { W, o, b, h } = X,
@@ -1383,7 +1520,7 @@ export const GBLINIE = (() => {
                 (Math.sin(w) > 0.5 ? 0.022 * GBFORM.welle(s * 0.8, k + 4) : 0);
             return roh(w) * mix(0.35, 1, ende) * (ende < 1 ? mix(0.75, 1, ende) : 1) * sch;
           });
-        return belaubt(X, G, LAUB.hainbuche, { k: k * 1000, dichte: 62, triebe: 7, trieb: 0.17 });
+        return belaubt(X, G, LAUB.hainbuche, { k: k * 1000, dichte: 72, triebe: 7, trieb: 0.17 });
       },
       liste(K, X) {
         K.fl('Garten', 'Heckenpflanzen Hainbuche 80–100 cm (3 bis 4 je Meter)', Math.round(X.lang * 3.5), 'Stück');
@@ -1391,60 +1528,73 @@ export const GBLINIE = (() => {
     },
     wolke: {
       name: 'Wolkenhecke',
+      h: [0.6, 1.3, 2.6],
+      b: [0.6, 1, 1.8],
       text: 'In runden Kissen geschnitten, jedes anders hoch und breit – wie eine Wolkenbank.',
+      std: 1.1,
       bau(K, X, a, e, k) {
         const { W, b, h } = X,
           KI = [];
-        // big cushions one after the other, smaller ones on their shoulders and at their feet
-        for (let s = a + b * 0.3, i = 0; s < e - b * 0.25; i++) {
+        // big cushions one after the other, no two alike; on their shoulders, between them and at their feet smaller ones
+        for (let s = a + b * 0.42, i = 0; s < e - b * 0.3; i++) {
           const kk = k * 50 + i,
-            hh = h * (0.68 + 0.36 * rnd(kk, 1)),
-            r = Math.max(0.3, b * (0.62 + 0.35 * rnd(kk, 2)));
+            hh = h * (0.6 + 0.45 * rnd(kk, 1)),
+            r = Math.max(0.28, b * (0.5 + 0.34 * rnd(kk, 2))),
+            x = pm(kk, 3) * b * 0.13;
           KI.push({
             s,
-            r: r * 1.08,
-            x: pm(kk, 3) * b * 0.1,
-            z: hh * 0.44,
-            a: b * (0.42 + 0.12 * rnd(kk, 4)),
-            b: hh * 0.56,
+            r,
+            x,
+            z: hh - Math.min(hh * 0.52, r * 0.95),
+            a: b * (0.4 + 0.12 * rnd(kk, 4)),
+            b: Math.min(hh * 0.52, r * 0.95),
           });
-          for (let q = 0; q < 2; q++) {
-            const sd = q ? 1 : -1,
-              hq = hh * (0.35 + 0.5 * rnd(kk + q * 7, 5)),
-              rq = r * (0.45 + 0.25 * rnd(kk + q * 7, 6));
+          // its body down to the ground
+          KI.push({ s, r: r * 1.02, x: x * 0.5, z: hh * 0.3, a: b * 0.43, b: hh * 0.42 });
+          for (let q = 0; q < 3; q++) {
+            const sd = q === 1 ? 1 : q ? pm(kk, 11) : -1,
+              rq = r * (0.42 + 0.26 * rnd(kk + q * 7, 6)),
+              hq = hh * (0.3 + 0.52 * rnd(kk + q * 7, 5));
             KI.push({
-              s: s + pm(kk + q * 7, 7) * r * 0.7,
-              r: rq * 1.1,
-              x: sd * b * (0.2 + 0.12 * rnd(kk + q, 8)),
-              z: hq * 0.72,
-              a: rq * 0.8,
-              b: Math.max(0.12, hq * 0.42),
+              s: s + pm(kk + q * 7, 7) * r * 0.85,
+              r: rq,
+              x: sd * b * (0.24 + 0.14 * rnd(kk + q, 8)),
+              z: Math.max(rq * 0.55, hq),
+              a: rq * 0.86,
+              b: rq * 0.82,
             });
           }
-          s += r * (0.95 + 0.4 * rnd(kk, 9));
+          s += r * (1.28 + 0.4 * rnd(kk, 9));
         }
         const G = koerper(
           W,
           a,
           e,
-          Math.min(0.13, b * 0.16),
+          Math.min(0.1, b * 0.12),
           () => h * 0.3,
           (s, w, i, j) => {
             const cw = Math.cos(w),
               sw = Math.sin(w);
-            let r = 0.06;
+            let r = 0.05;
             for (const q of KI) {
               const t = (s - q.s) / q.r;
               if (t * t >= 1) continue;
               const f = Math.sqrt(1 - t * t),
                 d = strahlEllipse(cw, sw, q.x, q.z - h * 0.3, q.a * f, q.b * f);
-              // cushions grow into each other
-              r = Math.max(r, d) + 0.02 * Math.exp(-Math.abs(r - d) / 0.03);
+              r = Math.max(r, d);
             }
-            return r * (1 + 0.012 * pm(i * 2.9 + j, k + 5));
+            return r * (1 + 0.01 * pm(i * 2.9 + j, k + 5));
           }
         );
-        return belaubt(X, G, LAUB.buchs, { k: k * 1000, dichte: 105, triebe: 3, trieb: 0.07, mass: 0.21 });
+        return belaubt(X, G, LAUB.buchs, {
+          k: k * 1000,
+          dichte: 120,
+          triebe: 2,
+          trieb: 0.06,
+          mass: 0.16,
+          flach: 0.55,
+          falten: 1.7,
+        });
       },
       liste(K, X) {
         K.fl('Garten', 'Heckenpflanzen Buchs oder Eibe 40–60 cm (4 bis 5 je Meter)', Math.round(X.lang * 4.5), 'Stück');
@@ -1452,6 +1602,8 @@ export const GBLINIE = (() => {
     },
     buchs: {
       name: 'Buchs-Einfassung',
+      h: [0.2, 0.35, 0.6],
+      b: [0.22, 0.32, 0.5],
       text: 'Niedrig und rund, rahmt Beete und Wege – der alte Bauerngarten.',
       klein: true,
       bau(K, X, a, e, k) {
@@ -1475,7 +1627,14 @@ export const GBLINIE = (() => {
               );
             }
           );
-        return belaubt(X, G, LAUB.buchs, { k: k * 1000, dichte: 170, triebe: 9, trieb: 0.06, mass: 0.14 });
+        return belaubt(X, G, LAUB.buchs, {
+          k: k * 1000,
+          dichte: 125,
+          triebe: 8,
+          trieb: 0.055,
+          mass: 0.135,
+          flach: 0.6,
+        });
       },
       liste(K, X) {
         K.fl('Garten', 'Heckenpflanzen Buchs 15–20 cm (7 bis 8 je Meter)', Math.round(X.lang * 7.5), 'Stück');
@@ -1525,8 +1684,12 @@ export const GBLINIE = (() => {
       L.push([W.at(e).x, W.at(e).y]);
       const P = GBFORM.band(L, o.f.b + 0.12, { natur: 1, k: 31 + i, kappe: 0.8 }).P;
       B.bareForm.push(P);
+      const n0 = K.P.length;
       GBWEG.belag(K, P, 'mulch', { rand: 'weich', k: 7 + i, lose: 0.6, gras: 0.8, hoch: 0.02 });
+      for (let j = n0; j < K.P.length; j++) Object.assign(K.P[j], { ph: 1, bt: 'Pflanzstreifen' });
     });
+    K.phase(1);
+    K.fl('Garten', 'Kompost für den Pflanzgraben', X.lang * 0.06, 'm³');
     // its soft shade on the ground
     const S = [];
     for (const [a, e] of ST)
@@ -1535,10 +1698,13 @@ export const GBLINIE = (() => {
         S.push([q.x, q.y, o.f.b * 0.5, 0.95]);
       }
     if (K.P.length) Object.assign(K.P[0], { boden: S, hoch: o.h });
-    K.phase(1);
+    K.phase(2);
     if (H.liste) H.liste(K, X);
+    K.fl('Garten', 'Rindenmulch oder Häcksel, 5 cm', X.lang * (o.f.b + 0.12));
+    B.phasen = PHASEN.hecke(H, X);
     B.top = o.h;
     B.drape = true;
+    B.name = H.name;
     B.info = { lang: r2(W.G), haut: r1(A), std: r1(X.lang * (H.std || 0.6)) };
     return B;
   }
@@ -1561,6 +1727,30 @@ export const GBLINIE = (() => {
     weidenzaun: [
       'Flechtzaun: Pfähle alle 40 cm, Ruten im Winter schneiden und frisch verflechten.',
       'Er biegt sich mit der Linie. Dicke und dünne Enden abwechseln, jede Reihe gegen die vorige. Frisch gesteckte Weidenpfähle treiben aus – wer das nicht will, nimmt Hasel. Hält acht bis zwölf Jahre.',
+    ],
+    zaun: [
+      'Staketenzaun: Pfosten höchstens alle 1,90 m, in Kurven enger; unten eine Handbreit Luft für Igel.',
+      'Kastanie und Lärche halten ohne Anstrich 15 bis 20 Jahre. Die Pfosten in Einschlaghülsen oder angespitzt gerammt statt in Beton – so bleiben sie trocken und der Zaun rückbaubar.',
+    ],
+    koppelzaun: [
+      'Koppelzaun: Ziegen hält er nur mit Knotengitter oder Litze dahinter – sie steigen zwischen den Stangen durch.',
+      'Die Pfosten angespitzt 70 cm tief rammen, die Stangen auf die Seite der Tiere, damit sie sie nicht abdrücken. Robinie und Eiche halten am längsten.',
+    ],
+    astzaun: [
+      'Astzaun: Holz vom eigenen Schnitt, Eiche, Robinie und Hasel halten am längsten.',
+      'Die Pfosten 60 cm tief; Äste dicht an dicht mit Kokosstrick oder Draht an zwei Stangen binden, Enden nicht in die Erde stellen – so faulen sie nicht. Einzelne Äste lassen sich jederzeit tauschen.',
+    ],
+    jaegerzaun: [
+      'Jägerzaun in der Kurve: kurze Felder, das Gitter läuft über die Pfosten durch.',
+      'Als Rolle gekauft und zwischen den Pfosten auseinandergezogen, an zwei Riegel genagelt. Unten 5 cm Luft, damit die Spitzen nicht faulen.',
+    ],
+    sichtschutz: [
+      'Sichtschutz in der Kurve: Felder von höchstens 1,50 m, zwischen den Leisten eine Fuge für den Wind.',
+      'Ab 1,80 m Höhe die Pfosten 80 cm tief setzen oder abstreben – der Wind drückt stark. Näher als 3 m an der Grenze vorher mit dem Nachbarn sprechen.',
+    ],
+    maschendraht: [
+      'Maschendraht in der Kurve: an jedem Knick zieht der Draht nach innen – dort eine Strebe setzen.',
+      'Pfosten alle 2,40 m in Punktfundamenten; das Geflecht erst spannen, wenn der Beton nach einer Woche fest ist. Unten eine Handbreit Luft für Igel. Mit Waldrebe, Geißblatt oder einer Hecke davor verschwindet er.',
     ],
     spaltzaun: [
       'Spaltzaun: die Riegel stecken lose in den Pfosten – zuerst Pfosten und Riegel im Wechsel, dann den nächsten Pfosten.',
@@ -1660,7 +1850,15 @@ export const GBLINIE = (() => {
   };
   const tw = { k: 'torw', def: 1 };
   // gate and gap: o.tor metres along the line (none without it), o.torw its clear width, o.torart 'tor' | 'luecke'
-  function eigen(o, r, T) {
+  // (a kind keeps to its own sizes: an edging does not become as high as a man when a tall hedge is changed into one)
+  function eigen(o, r) {
+    const Z = r.hecke ? HECKEN[r.hecke] : ZAEUNE[r.zaun],
+      hm = Z && (Z.hm || Z.h);
+    if (hm) r.h = Math.round((Number.isFinite(o.h) ? clamp(o.h, hm[0], hm[2]) : hm[1]) * 20) / 20;
+    if (Z && Z.b && r.f) {
+      r.f = Object.assign({}, r.f, { b: o.f && Number.isFinite(o.f.b) ? clamp(r.f.b, Z.b[0], Z.b[2]) : Z.b[1] });
+      Object.assign(r, GBFORM.mass(r.f));
+    }
     if (Number.isFinite(o.tor) && o.tor >= 0 && o.tor < 200) r.tor = r2(o.tor);
     else delete r.tor;
     r.torw = Number.isFinite(o.torw) ? r2(clamp(o.torw, 0.8, 1.6)) : tw.def;
@@ -1688,6 +1886,14 @@ export const GBLINIE = (() => {
         wahl,
         form: r => ({ p: schwung(r.w), b: m.b }),
         rein: eigen,
+        // one card of the library a kind (gb_mehr_formen.js)
+        karten: Object.entries(wahl[0].k === 'hecke' ? HECKEN : ZAEUNE).map(([k, z]) => ({
+          id: k,
+          name: z.name,
+          text: z.text,
+          o: { [wahl[0].k]: k, h: (z.hm || z.h)[1] },
+          f: { p: schwung(8), b: z.b ? z.b[1] : m.b },
+        })),
       });
       const TOR = {
         k: 'torart',

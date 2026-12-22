@@ -214,7 +214,10 @@ export const GBLISTE = (() => {
         ['Haselpfähle', 1.8, true],
         // natur-linien: what a fence along a curve is made of
         ['Kastanienpfähle', 6.5, false],
-        ['Staketenzaun Kastanie', 17, false],
+        ['Pfosten aus Astholz', 4, true],
+        ['Äste und Treibholz', 0.6, true],
+        ['Kokosstrick', 0.4, false],
+        ['Kastanienzaun', 17, false],
         ['Spaltpfosten Eiche', 24, true],
         ['Spaltriegel Eiche', 13, true],
         ['Torbeschlag', 48, false],
