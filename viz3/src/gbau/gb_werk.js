@@ -469,6 +469,7 @@ export const GBWERK = (() => {
     });
     const namen = new Map(GBAUFBAU.phasenVon(B).map(p => [p.ph, p.name]));
     namen.set(0, 'Vorbereiten').set(9, 'Fertigstellen');
+    if (!namen.has(8)) namen.set(8, 'Einrichtung'); // only loose furniture in it
     const W = {
       B,
       o: B.o,
@@ -1914,8 +1915,13 @@ export const GBWERK = (() => {
           return W.teil(
             'hilfsstuetze-' + (i + 1),
             'Hilfsstütze ' + (i + 1),
-            [box('holz', c[0] - 0.035, c[0] + 0.035, c[1] - 0.035, c[1] + 0.035, x.boden || 0, zo, 'z')],
-            { hilf: 'first' }
+            [
+              box('holz', c[0] - 0.035, c[0] + 0.035, c[1] - 0.035, c[1] + 0.035, x.boden || 0, zo, 'z'),
+              // two sloping feet, so that it stands alone
+              stab([c[0] + 0.62, c[1], (x.boden || 0) + 0.04], [c[0] + 0.045, c[1], (x.boden || 0) + 1.05]),
+              stab([c[0], c[1] + 0.62, (x.boden || 0) + 0.04], [c[0], c[1] + 0.045, (x.boden || 0) + 1.05]),
+            ],
+            { hilf: 'first', lager: 'holz' }
           );
         });
       }
@@ -1924,7 +1930,7 @@ export const GBWERK = (() => {
         const c = halt(t)[0],
           n = [d0.l[0] * (i ? -1 : 1), d0.l[1] * (i ? -1 : 1)];
         if (i === 0) bringen(X, t, T, n);
-        else X.mal(griff(T[0], 'setzen', c, n, { teil: t.id }));
+        else X.mal(griff(T[0], 'setzen', c, n, { teil: t.id, mit: schwer(t) ? T[1] : null, n2: [-n[0], -n[1]] }));
         X.mal(griff(T[0], 'schrauben', [c[0], c[1], huelle(t.p[0])[4] + 0.05], n), griff(T[1], 'wasserwaage', c, d0.n));
       });
       if (!glas) {
@@ -4275,7 +4281,7 @@ export const GBWERK = (() => {
       );
       W.schritt('streichbalken', 3, TX.streichbalken({ l: laengstes(Sb).l, kg: t.kg, n: An.length, h: h[5] }), {
         setzt: [...st, t, ...(a ? [a] : [])],
-        nimmt: W.weg('balkenstuetze'),
+        danach: W.weg('balkenstuetze'),
         film: X,
         minuten: 60 + An.length * 10,
       });
@@ -4361,6 +4367,7 @@ export const GBWERK = (() => {
           l: h[1] - h[0],
           balken: J.length,
           m2: (h[1] - h[0]) * (h[3] - h[2]),
+          dick: h[5] - h[4],
           frei: !x.an,
         }),
         { setzt: L, film: X, minuten: 30 + L.length * 12 }
@@ -4377,11 +4384,16 @@ export const GBWERK = (() => {
         },
         L = Bl.map((p, i) => W.teil('blende-' + (i + 1), 'Blende ' + (i + 1), [p]));
       serie(X, L, T, { art: 'setzen', n: nn, n2: nn });
-      W.schritt('blenden', ph[1], TX.blenden({ n: Bl.length, lfm: Bl.reduce((s, p) => s + enden(p).l, 0) }), {
-        setzt: L,
-        film: X,
-        minuten: 20 + Bl.length * 15,
-      });
+      W.schritt(
+        'blenden',
+        ph[1],
+        TX.blenden({ n: Bl.length, lfm: Bl.reduce((s, p) => s + enden(p).l, 0), luft: huelleVon(Bl)[4] }),
+        {
+          setzt: L,
+          film: X,
+          minuten: 20 + Bl.length * 15,
+        }
+      );
     }
     if (St.length) {
       const X = film(),
