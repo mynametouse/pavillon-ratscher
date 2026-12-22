@@ -452,7 +452,14 @@ export const HUELLE = (() => {
       G.name = 'huelle:' + key;
       h.g.add(G);
       h.neu = G;
-      if (ue) h.dach.fn(G, Object.assign({}, h.dach.u, ue));
+      if (ue) {
+        // (the roof in meshes of its own: offen() leaves it out as a whole)
+        const D = new THREE.Group();
+        h.dach.fn(D, Object.assign({}, h.dach.u, ue));
+        paletteize(D, []);
+        for (const me of mergeGroup(D)) me.userData.hueNeu = me.userData.hueDach = true;
+        h.neuDach = D;
+      }
       for (const [id, ops] of Z.wand) {
         const W = h.waende.find(q => q.id === id);
         for (const S of W.schichten) schicht(G, W, S, ops);
@@ -467,12 +474,16 @@ export const HUELLE = (() => {
       }
       paletteize(G, []);
       for (const me of mergeGroup(G)) me.userData.hueNeu = true;
+      if (h.neuDach) G.add(h.neuDach);
+      h.neuDach = null;
     }
     kollision(h, Z);
     return true;
   }
   // ---------------- open at the top ----------------
-  // every mesh of the building without its triangles that reach over z (metres over its ground): an index over the same vertices again
+  // every mesh of the building without its triangles that reach over z (metres over its ground): an index over the same vertices again.
+  // The roof goes as a whole (its edge hangs lower than the walls end), a ceiling right under z too; the walls keep their tops
+  const DECKE = 0.45; // a ceiling, a lower roof beside: what lies wholly in this zone under the cut
   function offen(key, z) {
     const h = H.get(key),
       B = BUILD[key];
@@ -495,15 +506,21 @@ export const HUELLE = (() => {
       const w = o.matrixWorld.elements,
         y = i => w[1] * p.getX(i) + w[5] * p.getY(i) + w[9] * p.getZ(i) + w[13];
       if (!g.boundingBox) g.computeBoundingBox();
-      if (o.isInstancedMesh || Array.isArray(o.material)) {
+      box.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
+      const dach = o.userData.hueDach || o.userData.hue === 'r:';
+      if (dach || o.isInstancedMesh || Array.isArray(o.material)) {
         // (several materials or many copies: as a whole, or not at all)
-        if (!o.isInstancedMesh && box.copy(g.boundingBox).applyMatrix4(o.matrixWorld).min.y > M - 0.3) {
+        if (dach || (!o.isInstancedMesh && box.min.y > M - 0.3)) {
           h.schnitt.push({ o, mask: o.layers.mask });
           o.layers.mask = 0;
         }
         return;
       }
-      if (box.copy(g.boundingBox).applyMatrix4(o.matrixWorld).max.y <= M) return;
+      const T = o.userData.hueT || [],
+        R0 = T.filter(([t]) => t === 'r:'),
+        R1 = T.filter(([t]) => t.startsWith('w:')),
+        in1 = (L, i) => L.some(([, s, c]) => i >= s && i < s + c);
+      if (box.max.y <= M - DECKE && !R0.length) return;
       const ix = g.index,
         n = ix ? ix.count : p.count,
         bleibt = [];
@@ -511,7 +528,9 @@ export const HUELLE = (() => {
         const a = ix ? ix.getX(i) : i,
           b = ix ? ix.getX(i + 1) : i + 1,
           c = ix ? ix.getX(i + 2) : i + 2;
-        if (y(a) <= M && y(b) <= M && y(c) <= M) bleibt.push(a, b, c);
+        if (y(a) > M || y(b) > M || y(c) > M || (R0.length && in1(R0, a))) continue;
+        if (!o.userData.hueNeu && Math.min(y(a), y(b), y(c)) > M - DECKE && !in1(R1, a)) continue;
+        bleibt.push(a, b, c);
       }
       if (bleibt.length === n) return;
       const q = new THREE.BufferGeometry();

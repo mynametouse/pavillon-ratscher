@@ -1498,17 +1498,20 @@ export const GGMIT = (() => {
       };
     });
     M.ui = o.ui || oberflaeche(o.host, o.punkt);
-    // on foot to the edge of the site, looking at it
-    const h = B.P.heim[ich],
-      p = B.zuOrt(h.x, h.y),
-      yaw = azVon(B.ort.x - p[0], B.ort.y - p[1]);
-    if (window.GGANSICHT) window.GGANSICHT.geh('fuss', { x: p[0], y: p[1], yaw, fokus: null, sofort: true });
     if (!CAM3.want) setView3(true, true);
+    schritt(clamp(o.schritt | 0, 0, B.N - 1), false);
+    // on foot to a place near the first thing to do, the building before one's eyes, room behind for the camera
+    const u = M.mein,
+      z = u && u.Z && (u.Z[0].von || u.Z[0]),
+      h = Q.startplatz(B.P, M.F, B.hind, z ? [z.x, z.y] : [B.P.heim[ich].x, B.P.heim[ich].y]),
+      p = B.zuOrt(h.x, h.y);
+    Object.assign(M.A[ich], { x: h.x, y: h.y, az: h.az });
+    if (window.GGANSICHT)
+      window.GGANSICHT.geh('fuss', { x: p[0], y: p[1], yaw: B.azOrt(h.az), fokus: null, sofort: true });
     ICH.pitch = -6;
     KERN.act(AKT);
     for (const [k, f] of HOERT) window.addEventListener(k, f, true);
     M.bereit = true;
-    schritt(clamp(o.schritt | 0, 0, B.N - 1), false);
     return true;
   }
   function ende() {

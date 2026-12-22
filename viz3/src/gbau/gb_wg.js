@@ -755,6 +755,7 @@ export const GBWG = (() => {
     const dk = dach === 'dicht' ? 0.026 : dach === 'steg' ? 0.016 : 0.01,
       md = dach === 'steg' ? 'wgsteg' : 'glas',
       platteName = dach === 'steg' ? 'Stegplatte' : 'VSG-Scheibe',
+      steg98 = dach === 'steg',
       haut = (x0, x1, z0, h) => [
         [x0, ob(x0) + z0],
         [x1, ob(x1) + z0],
@@ -868,8 +869,10 @@ export const GBWG = (() => {
     ]) {
       const wo = k === 'l' ? 'links' : 'rechts';
       for (let i = 0; i <= n && dach !== 'dicht'; i++) {
-        const s0 = i === 0 ? 0.03 : sP[i] + 0.006,
-          s1 = i < n ? sP[i + 1] - 0.006 : D + VORN;
+        // (98 cm wide, the joint on the rafter's middle; at the house one reaches to the wall: cut from a panel of 1.20 m)
+        const f = steg98 ? Math.max(0.012, a - 0.98) / 2 : 0.006,
+          s0 = i === 0 ? 0.03 : sP[i] + f,
+          s1 = i < n ? sP[i + 1] - f : D + VORN;
         st(
           `platte-${k}${i}`,
           i < n ? `${platteName} ${wo} ${i + 1}` : `Randstreifen ${wo}`,
@@ -987,8 +990,8 @@ export const GBWG = (() => {
         );
       // boards outside: over the posts' faces, 14 cm wide with 4 mm between them, from below the sill to the rail
       const reihe = (k, name, ax, fest, aus, p, q) => {
-        const nB = Math.max(1, Math.round((q - p) / 0.144)),
-          b = (q - p) / nB;
+        const nB = Math.max(1, Math.ceil((q - p) / 0.144 - 0.02)),
+          b = (q - p) / nB; // (the last one is sawn narrower in earnest; here they share it)
         for (let i = 0; i < nB; i++)
           st(
             `brett-${k}${i}`,
@@ -1009,7 +1012,7 @@ export const GBWG = (() => {
               ),
             ],
             {
-              mass: [Math.round(b * 1000) / 10, 2, Math.round((zB1 - 0.01 - zS0 + 0.03) * 100)],
+              mass: [Math.round((b - 0.004) * 1000) / 10, 2, Math.round((zB1 - 0.01 - zS0 + 0.03) * 100)],
             }
           );
         return (q - p) * (zB1 - zS0 + 0.02);

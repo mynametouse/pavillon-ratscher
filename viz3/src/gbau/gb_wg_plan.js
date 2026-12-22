@@ -449,6 +449,7 @@ export const GBWGPLAN = (() => {
       nP = 2 * (n + 1),
       lfm = S.filter(e => e.mass && e.lager === 'holz').reduce((v, e) => v + e.mass[2] / 100, 0),
       steg = dach === 'steg',
+      breit1 = sP[1] - Math.max(0.012, a - 0.98) / 2 - 0.03, // the panel at the house, from the wall to the first joint (gb_wg.js)
       RAUM = bruest === 'zu', // a closed room (gb_wg.js) instead of a winter garden
       OFFEN = bruest === 'offen', // … a porch on posts
       VER = OFFEN && boden === 'dielen', // … with a deck
@@ -1143,7 +1144,7 @@ export const GBWGPLAN = (() => {
         steg ? 'Die erste Stegplatte' : 'Die erste Dachscheibe',
         {
           was: steg
-            ? 'Die Kammern unten mit gelochtem Band schließen, oben mit dichtem. Die Platte mit der UV-Seite nach oben auf die Gummiauflagen der Sparren legen; die Kammern laufen mit dem Gefälle. Am First 1 cm Luft lassen, denn Kunststoff dehnt sich in der Sonne.'
+            ? `Die Platte am Haus reicht bis an die Wand, sie wird aus einer 1,20 m breiten auf ${cm(breit1)} geschnitten. Die Kammern unten mit gelochtem Band schließen, oben mit dichtem. Mit der UV-Seite nach oben auf die Gummiauflagen der Sparren legen; die Kammern laufen mit dem Gefälle. Am First 1 cm Luft lassen, denn Kunststoff dehnt sich in der Sonne.`
             : 'Über Kopf ist nur Verbundsicherheitsglas erlaubt: Bricht eine Scheibe, hält die Folie die Stücke fest. Zu zweit mit Saughebern auf die Gummiauflagen legen, links und rechts mindestens 1 cm Auflage, unten gegen Abrutschen sichern.',
           achten: steg
             ? 'Die Platte liegt überall auf und lässt sich noch einen Fingerbreit schieben.'
@@ -1156,7 +1157,7 @@ export const GBWGPLAN = (() => {
             ? ['Akku-Kreissäge mit feinem Blatt', 'Leiter', 'Tuch']
             : ['zwei Saugheber', 'Leiter', 'Handschuhe'],
           material: [
-            steg ? 'Stegplatte 16 mm, 98 cm breit' : 'VSG-Scheibe nach Maß',
+            steg ? `Stegplatte 16 mm, 1,20 m breit, auf ${cm(breit1)} geschnitten` : 'VSG-Scheibe nach Maß',
             'Gummiauflage',
             steg ? 'Kammerbänder' : 'Glasstopper',
           ],
@@ -1179,7 +1180,13 @@ export const GBWGPLAN = (() => {
           fehler: 'Die Schutzfolie wochenlang daran lassen. Die Sonne brennt sie fest.',
           sicher: 'Bei Wind aufhören: Eine Platte ist ein Segel.',
           werkzeug: ['Leiter', 'Schnur'],
-          material: [`${2 * n - 1} ${steg ? 'Platten' : 'Scheiben'} und 2 Randstreifen`],
+          material: steg
+            ? [
+                `1 Stegplatte wie die erste, ${cm(breit1)}`,
+                `${2 * (n - 1)} Stegplatten 98 cm breit`,
+                '2 Randstreifen aus dem Verschnitt',
+              ]
+            : [`${2 * n - 1} Scheiben und 2 Randstreifen`],
           leute: 3,
           minuten: 120,
           setzt: [...ids(/^platte-[lr]\d$/).filter(id => id !== 'platte-l0')].sort(

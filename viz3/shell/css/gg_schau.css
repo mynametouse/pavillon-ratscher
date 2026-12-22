@@ -140,6 +140,8 @@ body[data-ggschau="mit"] #moves [data-mv="crouch"],body[data-ggschau="mit"] #mov
 .gg-mit-auf{padding:8px 15px;font-size:14px}
 }
 @media (max-width:700px){
+/* (the phone still plans in the older window: the workplace's legend and quick bar would lie across it) */
+body:not([data-gg]) #ggzonen,body:not([data-gg]) .gg-griff-schnell{display:none!important}
 .gg-schau-karte,.gg-mit-karte,.gg-mit-karte.zu,#ggschau.schmal .gg-schau-karte{top:max(10px,env(safe-area-inset-top,0px));left:10px;right:10px;width:auto;max-width:none;max-height:50%}
 .gg-schau-leiste,#ggschau.schmal .gg-schau-leiste{left:10px;right:10px;padding:9px 10px 10px}
 .gg-schau-tasten{flex-wrap:wrap;justify-content:space-between;gap:8px 6px}

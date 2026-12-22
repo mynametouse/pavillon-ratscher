@@ -380,7 +380,8 @@ export const GGASSI = (() => {
     if (!B) return;
     U.blick = B;
     GGANSICHT.S.eigen = { az: B.az, el: B.el };
-    G.ansicht('vogel', { x: B.x, y: B.y, r: B.r });
+    // (fokus null: else the view would go to what is chosen, seen its own way)
+    G.ansicht('vogel', { x: B.x, y: B.y, r: B.r, fokus: null });
   }
   function blickWand(w) {
     if (w)
