@@ -63,6 +63,7 @@ export const BWKARTE = (() => {
   // the strips themselves: 0 on the track and in the channel, the verge, the top of the bank; −1 beside them
   function streifen(t, o, q) {
     if (Math.abs(q) < 1.8) return 0;
+    if (q > 0 && STREAM.quer(t, 0.5) && o < STREAM.cOff(t) + STREAM.WT + 1.2) return 0; // a drive over the brook
     if (Math.abs(q) < 2.6) return 3 | (4 << 5);
     if (q > 0 && t <= STREAM.TE) {
       const a = Math.abs(o - STREAM.cOff(t));
