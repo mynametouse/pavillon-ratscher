@@ -107,12 +107,17 @@ function footHideOne(e, R) {
 // look onto the lawn (a faint tint over the ground, lighter or darker by shade ±1 – the stripes a mower leaves); both grow back over
 // MOW.grow minutes (GRASS.grow(t) applies it – the caller calls it now and then). The grid of the tint (MOW.c m cells) is what is saved:
 // GRASS.cutSave(t) / cutLoad(s, t); cutArea(t) the area that is short now (m²). cut() returns the newly mown area (m², not cut for 12 h).
+// (?lage=echt: the box round the garden's real border, whole metres; a lawn saved in the other box is not loaded, cutLoad)
+const MOWBOX = () => {
+  const xs = STREAM.GARTEN.map(q => q[0]),
+    ys = STREAM.GARTEN.map(q => q[1]),
+    x0 = Math.floor(Math.min(...xs)) - 1,
+    y0 = Math.floor(Math.min(...ys)) - 1;
+  return { x0, y0, nx: (Math.ceil(Math.max(...xs)) + 1 - x0) * 4, ny: (Math.ceil(Math.max(...ys)) + 1 - y0) * 4 };
+};
 const MOW = {
   c: 0.25,
-  x0: -14,
-  y0: -47,
-  nx: 128,
-  ny: 352,
+  ...(LAGE.an ? MOWBOX() : { x0: -14, y0: -47, nx: 128, ny: 352 }),
   grow: 5 * 1440,
   keep: { lawn: 0.3, flower: 0.12, plant: 0.3 },
 };

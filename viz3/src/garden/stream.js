@@ -4,6 +4,7 @@ import { rnd, scene, V } from '../core/head.js';
 import { ANISO, pbrMat, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { B, beam, COL, cyl, PH, PH_END, phase, tagPh, WALK } from '../core/geo.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from './stream_geo.js';
 import { GSZ, mkGroundMat } from './env.js';
 {
@@ -19,11 +20,17 @@ import { GSZ, mkGroundMat } from './env.js';
     return { g, rot: rotOf(p[0], p[1]) };
   };
   // --- ditch surface: same colour map, lawn and gravel detail as the flat ground (which is cut away above the ditch) ---
-  const A = [
-    -2.95, -2.6, -2.25, -2.05, -1.85, -1.65, -1.45, -1.25, -1.05, -0.85, -0.7, -0.55, -0.47, -0.4, -0.2, 0, 0.2, 0.4,
-    0.47, 0.55, 0.7, 0.85, 1.05, 1.18, 1.31, 1.44, 1.57, 1.7, 1.83, 1.96, 2.09, 2.22, 2.25, 2.35, 2.48, 2.61, 2.66,
-    2.95,
-  ];
+  const A = LAGE.an
+    ? [
+        // the real, flatter channel (5.2 m wide, 0.8 m deep); on the garden side finer where the steps are cut in
+        -3.1, -2.6, -2.35, -2.1, -1.85, -1.6, -1.35, -1.1, -0.85, -0.65, -0.5, -0.38, -0.28, -0.14, 0, 0.14, 0.28, 0.38,
+        0.5, 0.65, 0.85, 1.05, 1.19, 1.33, 1.47, 1.61, 1.75, 1.89, 2.03, 2.17, 2.31, 2.36, 2.48, 2.6, 3.1,
+      ]
+    : [
+        -2.95, -2.6, -2.25, -2.05, -1.85, -1.65, -1.45, -1.25, -1.05, -0.85, -0.7, -0.55, -0.47, -0.4, -0.2, 0, 0.2,
+        0.4, 0.47, 0.55, 0.7, 0.85, 1.05, 1.18, 1.31, 1.44, 1.57, 1.7, 1.83, 1.96, 2.09, 2.22, 2.25, 2.35, 2.48, 2.61,
+        2.66, 2.95,
+      ];
   const ts = [];
   for (let t = ST.tLim[0]; t < ST.tLim[1];) {
     ts.push(t);
@@ -246,8 +253,8 @@ import { GSZ, mkGroundMat } from './env.js';
         pipeIn = plain({ color: 0x1d1f1a, roughness: 1, side: THREE.DoubleSide }),
         zt = -0.24,
         aMax = ST.WB + (ST.WT - ST.WB) * (1 - Math.sqrt(-zt / ST.D)), // where the bank meets the slab's underside
-        pr = 0.42,
-        pz = -ST.D + 0.08 + pr; // the pipe: Ø 84 cm, its invert just above the bed
+        pr = LAGE.an ? 0.25 : 0.42,
+        pz = -ST.D + (LAGE.an ? 0.03 : 0.08) + pr; // the pipe: Ø 84 cm (really 50 cm under the slab), its invert just above the bed
       B(-w + 0.02, w - 0.02, -l, l, 0.025, 0.06, moss, { parent: g, col: false, grain: 'y' }); // the old slab's top, moss in the joints
       // headwalls: the ditch's cross-section from the bed up to the slab, with the pipe's mouth
       const sh = new THREE.Shape();
@@ -282,7 +289,7 @@ import { GSZ, mkGroundMat } from './env.js';
     }
     phase(PH0, PE0);
     for (const sy of [-1, 1])
-      B(-w - 0.05, w + 0.05, sy > 0 ? 1.1 : -1.45, sy > 0 ? 1.45 : -1.1, -1.0, -0.24, MAT.conc, {
+      B(-w - 0.05, w + 0.05, sy > 0 ? 1.1 : -1.45, sy > 0 ? 1.45 : -1.1, LAGE.an ? -0.75 : -1.0, -0.24, MAT.conc, {
         parent: g,
         col: false,
       }); // abutment walls holding the banks under the slab
