@@ -2257,18 +2257,20 @@ export const GGSCHBUCH = (() => {
       b = kasten(L),
       c = [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, clamp((b[4] + b[5]) / 2, 0.5, 6)],
       tief = b[5] < 0.75,
-      az0 = o.az ?? 28;
+      az0 = o.az ?? 28,
+      weit = o.weit || 1;
     let best = null;
     for (const el of tief ? [27, 34, 20, 13] : b[4] > 1.7 ? [22, 30, 15, 38, 9] : [17, 24, 31, 10])
       for (let da = 0; da < 360; da += 15) {
         const az = az0 + (da > 180 ? da - 360 : da),
           e = el * RAD;
         // from far away if that is free, else from nearer: in front of the crown, not in it and not behind it
-        for (const [r, max, ab] of [
+        for (const [r1, max, ab] of [
           [10.5, 13, 0],
           [8, 8.5, 0.05],
           [6, 6.5, 0.13],
         ]) {
+          const r = r1 * weit;
           const K = [
               c[0] + Math.sin(az * RAD) * Math.cos(e) * r,
               c[1] + Math.cos(az * RAD) * Math.cos(e) * r,
@@ -2293,11 +2295,11 @@ export const GGSCHBUCH = (() => {
           if (f > 0.97 && !drin) break;
         }
       }
-    return { az: best.az, el: best.el, frei: best.frei, max: best.max, c };
+    return { az: best.az, el: best.el, frei: best.frei, max: best.max * weit, c };
   }
   // what the camera looks at in this moment, into o: [x, y, z, distance] – it goes along with those who carry and work and keeps the place they
   // work at in the picture. sin: the sine of half the free picture's opening angle
-  function rahmen(P, D, S, sin, c, o) {
+  function rahmen(P, D, S, sin, c, o, weit = 1) {
     const wer = S.text && S.text.leute;
     let n = 0.9,
       x = c[0] * n,
@@ -2328,7 +2330,9 @@ export const GGSCHBUCH = (() => {
     let ro = Math.hypot(c[0] - o[0], c[1] - o[1]) * 0.8 + 0.8;
     for (const q of L) if (q._w > 0.5) ro = Math.max(ro, Math.hypot(q.x - o[0], q.y - o[1]) + 0.75);
     if (D.s === SCHLUSS) ro = Math.max(ro, Math.hypot(P.bau[1] - P.bau[0], P.bau[3] - P.bau[2]) * 0.62);
-    o[3] = clamp((ro / sin) * 1.02 + 0.6, 6, 13);
+    // (a tall narrow picture: the whole building across it, from farther away)
+    if (weit > 1.15) ro = Math.max(ro, Math.hypot(P.bau[1] - P.bau[0], P.bau[3] - P.bau[2]) * 0.5);
+    o[3] = clamp((ro / sin) * 1.02 + 0.6, 6, 13 * weit);
     return o;
   }
   // ---------------------------------------------------------------- the same step for somebody who builds along ----------------------------------------------------------------
