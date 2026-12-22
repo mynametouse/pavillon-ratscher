@@ -114,8 +114,11 @@ export const GGASSIMASS = (() => {
   // ---------------- the panel's part ----------------
   const titel = () => 'Stimmen diese Maße?';
   const esc = t => G.esc(t);
+  // (what is assumed is shown in whole centimetres: more would only look exact)
+  const rund = f => String(Math.round(f.modell * (f.je || 1) * 100)),
+    wert = f => (f.wert === null || Math.abs(f.wert - f.modell) < 1e-4 ? rund(f) : M.zeig(f.wert, f));
   function anzeige(q) {
-    const T = q.felder.map(v => M.zeig(v.wert === null ? v.modell : v.wert, v));
+    const T = q.felder.map(wert);
     return T.join(' · ') + (T.length > 1 ? '' : ' cm');
   }
   function eintrag(q) {
@@ -127,12 +130,12 @@ export const GGASSIMASS = (() => {
       h +=
         `<div class="gg-assi-md">${M.skizze(
           q.id,
-          q.felder.length > 1 ? [] : q.felder.map(f => (f.wert === null ? '' : M.zeig(f.wert, f)))
+          q.felder.length > 1 ? [] : q.felder.map(f => (f.wert === null ? '' : wert(f)))
         )}<p>${esc(q.wie)}</p><div class="gg-assi-mf">` +
         q.felder
           .map(
             f =>
-              `<label>${esc(f.name)}<span><input type="text" inputmode="decimal" autocomplete="off" data-feld="${f.k}" value="${esc(f.wert === null ? '' : M.zeig(f.wert, f))}" placeholder="${esc(f.modell ? M.zeig(f.modell, f) : '')}"><u>${esc(f.einheit)}</u></span></label>`
+              `<label>${esc(f.name)}<span><input type="text" inputmode="decimal" autocomplete="off" data-feld="${f.k}" value="${f.wert === null ? '' : esc(wert(f))}" placeholder="${f.modell ? rund(f) : ''}"><u>${esc(f.einheit)}</u></span></label>`
           )
           .join('') +
         `</div><div class="gg-assi-mb"><button type="button" class="gg-btn sm" data-am="stimmt" title="Nachgemessen, das Maß im Plan ist richtig">Stimmt so</button><button type="button" class="gg-btn sm" data-am="offen">${q.fertig ? 'Maß wieder löschen' : 'Weiß ich noch nicht'}</button></div></div>`;
@@ -150,7 +153,6 @@ export const GGASSIMASS = (() => {
       teil = (T, name) =>
         T.length ? `<h5 class="gg-mono">${name}</h5><ul class="gg-assi-ml">${T.map(eintrag).join('')}</ul>` : '';
     return (
-      (U.satz ? `<p class="gg-note ${U.ton}"><span>${esc(U.satz)}</span></p>` : '') +
       `<p>${n === L.length ? 'Alles nachgemessen. So kann es losgehen.' : 'Der Plan rechnet mit Maßen aus Karte und Modell. Miss am Haus nach und trag sie hier ein, der Bau passt sich an.'}</p>` +
       teil(
         L.filter(q => q.wichtig),
@@ -165,6 +167,8 @@ export const GGASSIMASS = (() => {
         : '')
     );
   }
+  // what the last measure changed
+  const satz = () => (U.satz ? `<p class="gg-note ${U.ton}" role="status"><span>${esc(U.satz)}</span></p>` : '');
   // the next open one, so that one can go on
   function weiter(id, nach) {
     const L = liste(id),
@@ -218,7 +222,7 @@ export const GGASSIMASS = (() => {
     const q = liste(id).find(e => e.id === U.auf),
       f = q && q.felder.find(e => e.k === inp.dataset.feld);
     if (!f) return false;
-    const alt = f.wert === null ? '' : M.zeig(f.wert, f);
+    const alt = f.wert === null ? '' : wert(f);
     if (inp.value.trim() === alt) return false;
     if (!inp.value.trim()) {
       U.satz = setze(id, q.id, { [f.k]: null });
@@ -289,6 +293,6 @@ export const GGASSIMASS = (() => {
       },
     });
   });
-  return { liste, setze, html, klick, eingabe, titel, offene, zettel, vergiss, wandVon, U };
+  return { liste, setze, html, satz, klick, eingabe, titel, offene, zettel, vergiss, wandVon, U };
 })();
 window.GGASSIMASS = GGASSIMASS;
