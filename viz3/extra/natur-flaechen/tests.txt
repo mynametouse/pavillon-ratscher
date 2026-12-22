@@ -1,0 +1,4 @@
+# natur-flaechen: beds, meadows, places, ponds, mounds in free forms (:karten – the pictures of the library, one job of its own)
+natur_flaechen
+natur_flaechen:karten
+natur_flaechen:jahr
