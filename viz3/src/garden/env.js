@@ -400,6 +400,7 @@ export const gpaint = mkCanvasG(GPX),
     if (Math.hypot(cx, cy) < 75) continue;
     const w = rr(25, 60),
       h = rr(20, 50);
+    if (LAGE.an && cx < 62 && cx + w > -70 && cy > -72 && cy - h < 68) continue; // none with its edge in the ground that shows round the gardens
     const q = toPx(cx, cy);
     g.fillStyle = ['#a99a68', '#7b8f4e', '#8c7f57', '#6f8448', '#b8a674'][k % 5];
     g.globalAlpha = 0.55;
@@ -650,6 +651,10 @@ export function mkGroundMat(cut) {
   const BIEGUNG = LAGE.an
     ? `{ float gb = max( -30.0 - gAlong, 0.0 ); go -= gb * ( 0.1 + 0.0023 * gb ); }   // past Hubert's yard track and brook bend away from the axis (STREAM.cOff)`
     : `go -= 0.38 * max( gAlong - 30.0, 0.0 );   // east of the gate the corridor turns with the real track and brook (STREAM.pathOff, Karten-Chat 19.11.2026)`;
+  // where the painted ground takes over the photo's colours: away from the garden (lage: also the whole field beyond the track)
+  const TON = LAGE.an
+    ? 'max( 1.0 - smoothstep( 0.0, 0.4, gMsk.g ), 1.0 - smoothstep( -4.0, -2.6, go ) )'
+    : '1.0 - smoothstep( 0.0, 0.4, gMsk.g )';
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     const RD = window.ROADS
@@ -694,7 +699,7 @@ export function mkGroundMat(cut) {
           else { vec3 oLow = geoAlbN( textureLod( uGeoTex, gou, 6.0 ).rgb, uGeoGain ), pLow = textureLod( map, vMapUv, 7.0 ).rgb;   // the modelled plots take over the real colours (20 m scale, mostly brightness)
             float lr = dot( oLow, vec3( 0.3, 0.59, 0.11 ) ) / max( dot( pLow, vec3( 0.3, 0.59, 0.11 ) ), 0.012 );
             vec3 tr = clamp( mix( vec3( lr ), oLow / max( pLow, vec3( 0.012 ) ), 0.75 ), 0.5, 1.8 );
-            gCol = mix( gCol, gCol * tr, ( 1.0 - smoothstep( 0.0, 0.4, gMsk.g ) ) * 0.85 ); gCol = mix( gCol, landHi( gCol ), 1.0 - smoothstep( 0.0, 0.4, gMsk.g ) ); }   // V16b: the fields' bright photo colour toned like the land around
+            gCol = mix( gCol, gCol * tr, ( ${TON} ) * 0.85 ); gCol = mix( gCol, landHi( gCol ), ${TON} ); }   // V16b: the fields' bright photo colour toned like the land around
           vec3 gO = geoAlbN( texture2D( uGeoTex, gou ).rgb, uGeoGain ); if ( uGeoFlat < 0.5 && uGeoMap < 0.5 ) gO = landDetail( gW, gO, length( vViewPosition ) ); gGeoEm = gO * ( 1.0 - gKeep ) * uGeoFlat * uGeoFlatK;   // plan view: the photo / map shows its own colours (unlit)
           gCol = mix( gO * ( 1.0 - uGeoFlat ), gCol, gKeep );
           if ( uGeoMap < 0.5 && uGeoFlat < 0.5 ) gCol = roadShade( gW, gCol, length( vViewPosition ) ); }   // V16b: roads and paths, also the modelled field path and its connector

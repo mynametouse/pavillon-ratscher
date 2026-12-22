@@ -723,7 +723,7 @@ function buildDetailPlants() {
       const t = ST.TB + rr(-38, 38),
         side = rnd() < 0.5 ? -1 : 1,
         a = side * rr(0.5, ST.WT + 0.25);
-      if (Math.abs(t - ST.TB) < ST.BR.w + 0.45) continue;
+      if (Math.abs(t - ST.TB) < ST.BR.w + 0.45 || ST.quer(t, 0.4)) continue;
       if (side > 0 && ST.STAIRS.some(q => Math.abs(t - q.t) < ST.SW + 0.4)) continue;
       const [x, y] = ST.wpt(t, ST.cOff(t) + a),
         z = ST.zAt(x, y);

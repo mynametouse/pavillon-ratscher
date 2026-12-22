@@ -140,6 +140,15 @@ export const STREAM = (() => {
     return u <= -6 ? 0 : u >= 6 ? PS * u : (PS * (u + 6) * (u + 6)) / 24;
   };
   const pathPt = t => wpt(t, pathOff(t));
+  // where a yard crosses the brook, piped (?lage=echt; measured, [from t, to t]): Hubert's drive, the garden's gate, the second one east of it
+  const QUER = ECHT
+    ? [
+        [-0.2, 7.6],
+        [TB - 1.25, TB + 1.25],
+        [45.0, 49.4],
+      ]
+    : [];
+  const quer = (t, pad = 0) => QUER.some(q => t > q[0] - pad && t < q[1] + pad);
   // west of the gate the brook keeps 1.5 m further from the path (Falko's photos of 26.10.2026: the board stack stands between the path and
   // the water (7186, 7187, 7207; on the old aerial photo too), the slab terrace with its steps lies on the garden side (7204–7207)); it
   // bends back over the last metres before the bridge, where the gate and the culvert stay
@@ -329,6 +338,8 @@ export const STREAM = (() => {
     TE,
     pathOff,
     pathPt,
+    QUER,
+    quer,
     kD,
     band,
     paint,
