@@ -63,6 +63,7 @@ export const GGRIG = (() => {
     spitz: [[34, 22, 18], [44, 40, 18], [50, 46, 20], [40, 40, 22], [36, 36, 20]], // thumb and first fingers hold something small
     flach: [[4, 2, 0], [4, 5, 3], [3, 5, 3], [4, 6, 3], [6, 8, 4]],
     haken: [[14, 10, 6], [30, 62, 34], [32, 64, 36], [34, 64, 36], [36, 62, 34]], // the fingers under an edge
+    kante: [[16, 10, 6], [30, 14, 8], [31, 15, 8], [32, 16, 8], [34, 17, 8]], // the edge of a plate between thumb and fingers
     locker: [[10, 8, 6], [14, 20, 12], [17, 23, 13], [20, 25, 14], [23, 27, 14]],
     abzug: [[30, 20, 20], [18, 28, 16], [46, 52, 30], [50, 54, 31], [54, 56, 30]], // the index finger at the trigger
   };
@@ -354,7 +355,23 @@ export const GGRIG = (() => {
         hand[sd].haltung.greif = F.map(x => (C.tr[x.j.i] ? new QT().fromArray(C.tr[x.j.i], bi * 4) : x.j.ruhe.clone()));
         break;
       }
-    for (const sd of ['L', 'R']) if (!hand[sd].haltung.greif) hand[sd].haltung.greif = hand[sd].haltung.rund;
+    // the thumb of the captured hand for the other poses too (it lies across the palm there); a thicker handle: the same hand, more open
+    for (const sd of ['L', 'R']) {
+      const h = hand[sd].haltung,
+        F = hand[sd].fing;
+      if (!h.greif) h.greif = h.rund;
+      else
+        F.forEach((x, i) => {
+          h.rund[i].copy(x.j.ruhe).slerp(h.greif[i], x.fi ? 0.8 : 0.7);
+          if (x.fi) return;
+          h.abzug[i].copy(h.greif[i]);
+          h.faust[i].copy(h.greif[i]);
+          h.haken[i].copy(x.j.ruhe).slerp(h.greif[i], 0.35);
+          h.kante[i].copy(x.j.ruhe).slerp(h.greif[i], 0.55);
+          h.spitz[i].copy(x.j.ruhe).slerp(h.greif[i], 0.8);
+        });
+      if (h.greif !== h.rund) F.forEach((x, i) => x.fi > 1 && h.abzug[i].copy(h.greif[i]));
+    }
     // the fingers: pose a, or on the way from a to b
     function finger(sd, a, b, w) {
       const F = hand[sd].fing,
@@ -373,10 +390,171 @@ export const GGRIG = (() => {
       out.applyQuaternion(_q4).negate().add(P);
       return _q4;
     }
+    // ---- the shoulder girdle goes with the arm: up when the hand is high, forward when it reaches far (P: where the hand goes) ----
+    const brust = { hoch: new V3(), vor: new V3(), links: new V3() },
+      brustR = n.Spine2.wq.clone().invert();
+    function brustkorb() {
+      _q.multiplyQuaternions(n.Spine2.wq, brustR);
+      brust.links.set(1, 0, 0).applyQuaternion(_q);
+      brust.hoch.set(0, 1, 0).applyQuaternion(_q);
+      brust.vor.set(0, 0, 1).applyQuaternion(_q);
+    }
+    const SCH = { L: n.LeftShoulder, R: n.RightShoulder };
+    function schulter(sd, P) {
+      const S = SCH[sd],
+        A = arm[sd],
+        k = sd === 'L' ? 1 : -1;
+      fkJ(S);
+      fkJ(A.A);
+      if (!P) return;
+      _a.subVectors(P, A.A.wp);
+      const d = _a.length() / A.L;
+      _a.multiplyScalar(1 / Math.max(0.05, _a.length()));
+      const hoch = clamp(_a.dot(brust.hoch) + 0.2, 0, 1.2) * 0.36 * glatt((d - 0.4) / 0.5),
+        vor = (clamp(_a.dot(brust.vor), -0.4, 1) * 0.3 + clamp(-_a.dot(brust.links) * k, 0, 1) * 0.16) * glatt((d - 0.45) / 0.55);
+      dreh(S, brust.vor.x, brust.vor.y, brust.vor.z, hoch * k);
+      dreh(S, brust.hoch.x, brust.hoch.y, brust.hoch.z, -vor * k);
+      fkJ(A.A);
+    }
+    // ---- an arm so that its hand holds: Z = { P the handle's middle, t its way towards the index finger, f the fingers' way or null (free to turn
+    // round the handle), r its radius, flach: the palm lies on something at P (fl: the way it presses) }. The elbow finds the swivel where
+    // the wrist stays straight; the forearm takes half of the hand's twist. Afterwards: mess[sd] = { d: hand–handle, w: wrist angle, tw: twist } ----
+    const mess = { L: { d: 0, w: 0, tw: 0 }, R: { d: 0, w: 0, tw: 0 } };
+    const _P = new V3(),
+      _W = new V3(),
+      _pole = new V3(),
+      _p1 = new V3(),
+      _side = new V3(),
+      _el = new V3(),
+      _fa = new V3(),
+      _tt = new V3(),
+      _ff = new V3(),
+      _best = new V3(),
+      _qH = new QT(),
+      _qB = new QT(),
+      _qD = new QT();
+    const TILT0 = -0.16,
+      TILT1 = 0.5; // how far a handle may lie aslant in the palm (rad)
+    const tilt = g0 => clamp(g0 * 0.85, TILT0, TILT1);
+    const kost = new Float32Array(16);
+    function schwenk(sd, G, W, frei) {
+      // the elbow on its circle: samples from a little inside to well outside, the cheapest one refined
+      const k = sd === 'L' ? 1 : -1;
+      _u.subVectors(W, G.A.wp);
+      let d = clamp(_u.length(), Math.abs(G.L1 - G.L2) + 0.02, G.L * 0.9985);
+      _u.normalize();
+      const x = (G.L1 * G.L1 - G.L2 * G.L2 + d * d) / (2 * d),
+        h = Math.sqrt(Math.max(0, G.L1 * G.L1 - x * x));
+      _pole
+        .copy(brust.hoch)
+        .multiplyScalar(-0.86)
+        .addScaledVector(brust.links, 0.42 * k)
+        .addScaledVector(brust.vor, -0.32);
+      _p1.copy(_pole).addScaledVector(_u, -_pole.dot(_u));
+      if (_p1.lengthSq() < 1e-6) _p1.copy(brust.vor).multiplyScalar(-1).addScaledVector(_u, _u.dot(brust.vor));
+      _p1.normalize();
+      _side.crossVectors(_u, _p1); // the second axis of the circle; its sign: outward for this arm
+      const aus = Math.sign(_side.dot(brust.links) * k) || 1;
+      const N = 12,
+        a0 = -0.6,
+        da = 0.22;
+      let bi = 0;
+      for (let i = 0; i < N; i++) {
+        const a = a0 + i * da,
+          c = Math.cos(a) * h,
+          s = Math.sin(a) * h * aus;
+        _el.copy(G.A.wp).addScaledVector(_u, x).addScaledVector(_p1, c).addScaledVector(_side, s);
+        _fa.copy(G.A.wp).addScaledVector(_u, d).sub(_el).normalize();
+        let w;
+        if (frei) {
+          const ga = Math.asin(clamp(_fa.dot(_tt), -1, 1));
+          w = (ga - tilt(ga)) / 0.42;
+        } else w = Math.acos(clamp(_fa.dot(_ff), -1, 1)) / 0.55;
+        const nat = a / 0.95,
+          innen = Math.max(0, -_el.sub(G.A.wp).dot(brust.links) * k - 0.04) / 0.1;
+        kost[i] = w * w + nat * nat + innen * innen;
+        if (kost[i] < kost[bi]) bi = i;
+      }
+      let a = a0 + bi * da;
+      if (bi > 0 && bi < N - 1) {
+        const y0 = kost[bi - 1],
+          y1 = kost[bi],
+          y2 = kost[bi + 1],
+          q = y0 - 2 * y1 + y2;
+        if (q > 1e-6) a += (da * 0.5 * (y0 - y2)) / q;
+      }
+      _best.copy(_p1).multiplyScalar(Math.cos(a)).addScaledVector(_side, Math.sin(a) * aus);
+      _el.copy(G.A.wp).addScaledVector(_u, x).addScaledVector(_best, h);
+      _fa.copy(G.A.wp).addScaledVector(_u, d).sub(_el).normalize(); // the forearm's way
+      return _best;
+    }
+    function greife(sd, Z) {
+      const G = arm[sd];
+      schulter(sd, Z.P);
+      _P.copy(Z.P);
+      const frei = !Z.f && !Z.fl;
+      if (Z.fl) {
+        // a flat hand: the palm presses along fl, the fingers along f
+        _ff.copy(Z.f).addScaledVector(Z.fl, -Z.f.dot(Z.fl)).normalize();
+        if (sd === 'R') _tt.crossVectors(_ff, Z.fl);
+        else _tt.crossVectors(Z.fl, _ff);
+      } else {
+        _tt.copy(Z.t);
+        if (Z.f) _ff.copy(Z.f);
+        else {
+          _ff.subVectors(_P, G.A.wp);
+          _ff.addScaledVector(_tt, -_ff.dot(_tt));
+          if (_ff.lengthSq() < 1e-6) _ff.copy(brust.vor).addScaledVector(_tt, -_tt.dot(brust.vor));
+          _ff.normalize();
+        }
+      }
+      basis(_ff, _tt, _qH);
+      let pole = null;
+      for (let it = 0; it < (frei ? 4 : 1); it++) {
+        gelenk(sd, _P, _qH, Z.r || 0, _W);
+        pole = schwenk(sd, G, _W, frei);
+        if (frei) {
+          const ga = Math.asin(clamp(_fa.dot(_tt), -1, 1)),
+            de = tilt(ga);
+          _bv.copy(_fa).addScaledVector(_tt, -_fa.dot(_tt));
+          if (_bv.lengthSq() > 1e-6) {
+            _bv.normalize();
+            _ff.copy(_bv).multiplyScalar(Math.cos(de)).addScaledVector(_tt, Math.sin(de));
+            _bv2.copy(_tt).multiplyScalar(Math.cos(de)).addScaledVector(_bv, -Math.sin(de));
+            basis(_ff, _bv2, _qH);
+          }
+        }
+      }
+      _qB.copy(gelenk(sd, _P, _qH, Z.r || 0, _W));
+      if (!frei) pole = schwenk(sd, G, _W, false);
+      _pole.copy(pole);
+      knick(G, _W, _pole);
+      strecke(G);
+      // half of the hand's twist into the forearm
+      _qD.copy(G.M.wq).invert().multiply(_qB).multiply(_q.copy(G.eR).invert());
+      let tw = 2 * Math.atan2(_qD.x * G.ax.x + _qD.y * G.ax.y + _qD.z * G.ax.z, _qD.w);
+      if (tw > Math.PI) tw -= 2 * Math.PI;
+      if (tw < -Math.PI) tw += 2 * Math.PI;
+      G.M.q.multiply(_q.setFromAxisAngle(G.ax, clamp(tw, -1.9, 1.9) * 0.55));
+      G.M.wq.multiplyQuaternions(G.M.p.wq, G.M.q);
+      setzeW(G.E, _qB);
+      const q = mess[sd];
+      q.d = G.E.wp.distanceTo(_W); // how far the wrist is from where the handle wants it
+      _bv.set(1, 0, 0).applyQuaternion(_qH);
+      q.w = Math.acos(clamp(_bv.dot(_fa), -1, 1)) / D2R;
+      q.tw = tw / D2R;
+    }
+    const _bv = new V3(),
+      _bv2 = new V3();
+    // where the handle's middle is in a hand that has been worked out (the tests, a thing that hangs in the hand)
+    function faust(sd, r, out) {
+      const h = hand[sd];
+      return out.copy(h.f).multiplyScalar(h.L * 0.78).addScaledVector(h.innen, 0.012 + r).applyQuaternion(h.H.wq).add(h.H.wp);
+    }
     const R = {
       g, inner, model, list, n, NB, KERN, K0, s: o.s, y0: o.y0,
       clip, pose, probe, mische, setze, lies, schreibe, fk, fkJ, dreh, setzeW, ruhe,
-      arm, bein, hand, knick, strecke, setzeBein, finger, gelenk,
+      arm, bein, hand, knick, strecke, setzeBein, finger, gelenk, brust, brustkorb, schulter, greife, faust, mess,
       ellbogen: _e, ende: _w, scharnier: _n,
     };
     // the sole under the ankle, the foot's turn when it stands flat and looks ahead
