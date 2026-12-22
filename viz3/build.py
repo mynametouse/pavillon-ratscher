@@ -91,7 +91,34 @@ def module_files():
     return out
 main = ''.join("import './%s';\n" % os.path.relpath(f, os.path.join(H, 'src')).replace(os.sep, '/') for f in module_files())
 open(os.path.join(H, 'src', '_main.js'), 'w').write(main)
+# ---- three.js with one small correction (docs/features/shader.md) ----
+# The number of lights in the scene is part of the key by which three finds a shader program again – also for materials that use no light at all. The shadow
+# pass runs before the lights of a frame are set up, so with every fresh render state (the first frame, a mirror inside a frame, another scene) each depth
+# program was compiled a second time, some of them while one was playing: a hitch each. Here a material without lights gets the same key everywhere.
+def three_ohne_doppelte():
+    src = open(os.path.join(H, 'node_modules', 'three', 'build', 'three.module.js'), encoding='utf8').read()
+    a = 'function getParameters( material, lights, shadows, scene, object ) {\n'
+    b = 'function WebGLPrograms( renderer, cubemaps, cubeuvmaps, extensions, capabilities, bindingStates, clipping ) {\n'
+    for t in (a, b, 'numDirLights: lights.directional.length', 'numSpotLightShadowsWithMaps: lights.numSpotLightShadowsWithMaps', 'numLightProbes: lights.numLightProbes'):
+        if src.count(t) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + t.strip())
+    src = src.replace(b, """const PAV_OHNE_LICHT = { directional: [], point: [], spot: [], spotLightMap: [], rectArea: [], hemi: [], directionalShadowMap: [], pointShadowMap: [], spotShadowMap: [], numSpotLightShadowsWithMaps: 0, numLightProbes: 0 },
+	PAV_OHNE_SCHATTEN = [],
+	pavMitLicht = m => m.isMeshLambertMaterial || m.isMeshToonMaterial || m.isMeshPhongMaterial || m.isMeshStandardMaterial || m.isShadowMaterial || ( m.isShaderMaterial && m.lights === true ); // (materialNeedsLights of WebGLRenderer)
+""" + b).replace(a, a + """
+		if ( ! pavMitLicht( material ) ) { // pavillon: viz3/build.py three_ohne_doppelte
+
+			lights = PAV_OHNE_LICHT;
+			shadows = PAV_OHNE_SCHATTEN;
+
+		}
+""")
+    ziel = os.path.join(H, 'node_modules', '.pav'); os.makedirs(ziel, exist_ok=True); f = os.path.join(ziel, 'three.module.js')
+    if not os.path.exists(f) or open(f, encoding='utf8').read() != src:
+        open(f + '.%d' % os.getpid(), 'w', encoding='utf8').write(src); os.replace(f + '.%d' % os.getpid(), f)
+    n = os.path.join(H, 'node_modules', 'three', 'examples')
+    return ['--alias:three=' + f, '--alias:three/examples=' + n, '--alias:three/addons=' + os.path.join(n, 'jsm')]
 cmd = ['npx', '--yes', 'esbuild@0.24.0', os.path.join(H, 'src', '_main.js'), '--bundle', '--format=esm', '--target=es2020', '--outfile=' + os.path.join(D, 'app.js'), '--log-level=warning']
+cmd += three_ohne_doppelte()
 if minify: cmd.append('--minify')
 r = subprocess.run(cmd, cwd=H, capture_output=True, text=True)
 if r.returncode: print(r.stdout, r.stderr); sys.exit(1)

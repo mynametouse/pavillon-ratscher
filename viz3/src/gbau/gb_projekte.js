@@ -109,6 +109,8 @@ export const GBPROJ = (() => {
     } else if (f.geschlossen)
       h = f.grund * (f.feuer ? STD.sauna : f.glas ? STD.glas : STD.haus) + (f.feuer ? 10 : 0) + (o.veranda > 0 ? 6 : 0);
     else if (f.kind === 'offen') h = Math.max(12, f.grund * STD.offen);
+    else if (B.extra && B.extra.std)
+      h = B.extra.std; // natur-linien: a hedge, a fence, a wall along a curve says it itself
     else if (f.linie) h = o.w * (STD[typ] || 1);
     else if (f.flaeche || typ === 'holzdeck')
       h = (B.foot.form ? f.grund : o.w * o.d) * (STD[typ] || 0.3); // natur-flaechen: a free form's area
