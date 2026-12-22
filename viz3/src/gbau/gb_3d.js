@@ -584,7 +584,6 @@ export const GB3D = (() => {
     if (p.t === 'gruen') return GBGRUEN3D.geo(p); // natur-flaechen: indexed, with colours and the wind's hold
     if (p.t === 'haut') return GBHUEGEL3D.haut(p); // natur-flaechen
     let g;
-    if (p.t === 'linie') return GBLINBILD.geo(p); // natur-linien: a net with a colour at every corner
     if (p.t === 'box') {
       const [x0, x1, y0, y1, z0, z1] = p.a,
         w = x1 - x0,
