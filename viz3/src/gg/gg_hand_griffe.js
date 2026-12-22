@@ -436,7 +436,7 @@ export const GGGRIFFE = (() => {
       folgt: true,
       abstand: 0.5,
       stand(K) {
-        K.ab = 0.52;
+        K.ab = 0.45;
         K.kniet = K.u < 0.5;
       },
       bewege(K, t, H) {
@@ -726,7 +726,7 @@ export const GGGRIFFE = (() => {
         schlag(K, H, W, K.A, k, 0.85);
         K.spitze = null;
         for (const b of this.bei) if (Math.abs(p - b) < 0.012) K.spitze = K.A;
-        if (K.seite === 'oben') flach(H.L, _p.set(K.A.x + 0.27, K.A.y, K.A.z - 0.02), _f.set(-0.3, 0, 1), _d.set(0, -1, 0));
+        if (K.seite === 'oben') flach(H.L, _p.set(K.A.x + 0.2, K.A.y, K.A.z - 0.1), _f.set(-0.25, 0, 1), _d.set(0, -1, 0));
         else flach(H.L, _p.set(K.A.x + 0.24, K.A.y - 0.05, K.A.z), _f.set(-0.25, 1, 0), _d.set(0, 0, 1));
       },
       tiefe: p => clamp(p / 1.65, 0, 1),

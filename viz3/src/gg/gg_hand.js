@@ -237,7 +237,7 @@ export const GGHAND = (() => {
       const r2 = _a.y * _a.y + _a.z * _a.z;
       let th = (cz * _a.y - cy * _a.z) / r2;
       th = clamp(th, -0.4, 0.4);
-      const max = 1.35 - H.tp - H.pp;
+      const max = 1.5 - H.tp - H.pp;
       th = Math.min(th, max);
       H.tp += th * 0.55;
       H.pp += th * 0.45;
@@ -1067,6 +1067,9 @@ export const GGHAND = (() => {
           UE.w = 1;
           UE.neu = true;
           Kkey = '';
+          K = null;
+          for (const k in wz) wz[k].g.visible = false;
+          if (schr) schr.visible = false;
           if (BK.g) BK.g.visible = BK.an = false;
           return;
         }
