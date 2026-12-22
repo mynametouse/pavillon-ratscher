@@ -133,6 +133,42 @@ const HAND = {
     WB.tafel(z, 4);
     return m;
   },
+  // all tools in their own frames, z (the way they work) to the lower right; the handles as balls: red right, blue left
+  async werkzeug(namen) {
+    const { GGWERKZEUG } = await import('../../viz3/src/gg/gg_werkzeug.js');
+    FIG.forEach(f => (f.g.visible = false));
+    for (const m of stuetzen.splice(0)) WB.scene.remove(m);
+    const T = WB.THREE,
+      z = [],
+      L = (namen || GGWERKZEUG.namen()).map(n => [n, GGWERKZEUG.hol(n)]);
+    await ruhig(1500);
+    L.forEach(([n, W], i) => {
+      WB.scene.add(W.g);
+      stuetzen.push(W.g);
+      if (W.erde) W.erde.visible = true;
+      if (W.zug) W.zug(0.4);
+      const x = (i % 6) * 5 - 12,
+        y = Math.floor(i / 6) * 6;
+      W.g.position.copy(WB.V(x, y, 1.2));
+      for (const [s, c] of [['R', 0xff2020], ['L', 0x2040ff]])
+        if (W[s]) {
+          const b = new T.Mesh(new T.SphereGeometry(Math.max(0.012, W[s].r * 1.25), 10, 8), WB.mat({ color: c }));
+          b.position.copy(W[s].p);
+          W.g.add(b);
+          const e = new T.Mesh(new T.CylinderGeometry(0.004, 0.004, 0.12), WB.mat({ color: c }));
+          e.position.copy(W[s].p).addScaledVector(W[s].t, 0.06);
+          e.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), W[s].t);
+          W.g.add(e);
+        }
+      W.g.updateMatrixWorld(true);
+      const b = new T.Box3().setFromObject(W.g),
+        c = b.getCenter(new T.Vector3()),
+        r = b.getSize(new T.Vector3()).length();
+      z.push({ von: [c.x + r * 0.95, -c.z - r * 0.75, c.y + r * 0.45], nach: [c.x, -c.z, c.y], fov: 40, text: n });
+    });
+    WB.tafel(z, 6);
+    return L.length;
+  },
   // one grip as a sheet: the phases (seconds) in columns, seen from the right front and from the left; o: { h: height of the place, wer, seite, … }
   async griff(art, o = {}) {
     const f = FIG[o.wer || 0],
@@ -153,8 +189,9 @@ const HAND = {
     setz(0.1);
     await ruhig(700); // the tool's model
     const m = [],
-      ab = o.nah || 2.5,
-      mz = o.mz ?? Math.max(0.55, Math.min(1.2, (h + 1.5) / 2 - 0.25)),
+      steht = h < 0.35 && /graben|schaufeln|stampfen|mischen|giessen|holen|setzen/.test(art),
+      ab = o.nah || (steht ? 3.4 : h > 1.6 ? 3 : 2.5),
+      mz = o.mz ?? (steht ? 0.82 : Math.max(0.55, Math.min(h > 1.6 ? 1.45 : 1.2, (h + 1.5) / 2 - 0.25))),
       z = [];
     for (const [ax, ay] of o.von || [
       [0.8, 0.42],
