@@ -300,7 +300,8 @@ export const GGSCHREIN = (() => {
   // a part in the way (zu), low enough to step over (nied), or a floor to stand on (hoch)
   function trageEin(F, T, m) {
     const G = F.G,
-      weich = T.hilf || m.lager === 'klein' || m.lager === 'schuett' || T.p.some(p => p.t === 'pflanze' || p.t === 'huelle'),
+      weich =
+        T.hilf || m.lager === 'klein' || m.lager === 'schuett' || T.p.some(p => p.t === 'pflanze' || p.t === 'huelle'),
       sperre = k => {
         if (F.zu[k] !== 1) F.zu[k] = weich ? 2 : 1;
       };
@@ -328,7 +329,8 @@ export const GGSCHREIN = (() => {
         for (let i = 0; i <= n; i++) {
           const q = [0, 1, 2].map(k => p.von[k] + ((p.bis[k] - p.von[k]) * i) / n);
           // (a batten that braces for a while: one ducks under it, it costs time)
-          if (q[2] < 1.85 && q[2] > 0.4) fuer(G, q[0], q[0], q[1], q[1], KOERPER * 0.8, k => (T.hilf ? (F.nied[k] = 1) : sperre(k)));
+          if (q[2] < 1.85 && q[2] > 0.4)
+            fuer(G, q[0], q[0], q[1], q[1], KOERPER * 0.8, k => (T.hilf ? (F.nied[k] = 1) : sperre(k)));
         }
         continue;
       }
@@ -552,7 +554,8 @@ export const GGSCHREIN = (() => {
           y = j + v;
         if (x < 0 || y < 0 || x >= G.nx || y >= G.ny) continue;
         const q = y * G.nx + x;
-        if (durch[q] || (F.zu[q] && !(not && F.zu[q] === 2)) || (u && v && (F.zu[k + u] || F.zu[k + v * G.nx]))) continue;
+        if (durch[q] || (F.zu[q] && !(not && F.zu[q] === 2)) || (u && v && (F.zu[k + u] || F.zu[k + v * G.nx])))
+          continue;
         const c = g[k] + w * (1 + kosten[q] + (F.zu[q] ? 7 : 0));
         if (c < g[q] - 1e-6) {
           g[q] = c;
