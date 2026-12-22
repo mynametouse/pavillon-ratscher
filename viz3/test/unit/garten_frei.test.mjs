@@ -435,6 +435,14 @@ test('the examples hold, are walkable from the ground up, and their plans keep t
   }
 });
 
+test("the plans keep the laws all plans share (gb_werk.js): every piece through somebody's hands, two for what is heavy, no words twice", async () => {
+  const { GBWERK } = await import('../../src/gbau/gb_werk.js');
+  for (const b of E.BEISPIELE) {
+    const B = GBBAU.build('frei', { teile: E.baue(b.id), name: b.name });
+    assert.deepEqual(GBWERK.pruefe(B, GBWERK.planVon(B)), [], b.id);
+  }
+});
+
 test('the order of the work: what carries stands first', () => {
   const PL = GBBAU.build('frei', { teile: E.baue('podest') }).werk(),
     nr = re => PL.schritte.find(s => re.test(s.titel)).nr;

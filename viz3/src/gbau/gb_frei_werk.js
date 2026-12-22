@@ -272,6 +272,108 @@ export const GBFREIWERK = (() => {
     }
     return out;
   }
+  // how long a drawn piece is
+  const laenge = p =>
+    p.t === 'box'
+      ? Math.max(p.a[1] - p.a[0], p.a[3] - p.a[2], p.a[5] - p.a[4])
+      : p.t === 'stab'
+        ? Math.hypot(...p.von.map((e, i) => e - p.bis[i]))
+        : p.t === 'pipe'
+          ? p.len
+          : p.t === 'prism'
+            ? Math.max(p.a1 - p.a0, ...p.poly.flatMap(a => p.poly.map(b => Math.hypot(a[0] - b[0], a[1] - b[1]))))
+            : p.t === 'ball'
+              ? 2 * p.r
+              : 0;
+  // what else there is to look for, when a kind of step comes a second and a third time
+  const NOCH = {
+    balken: {
+      achten: [
+        'Leicht krumme Balken kommen mit dem Bauch nach oben: Unter Last werden sie gerade.',
+        'Beide Diagonalen sind gleich lang: Dann steht alles im rechten Winkel.',
+        'An jedem Auflager liegt das Holz satt auf, kein Papier passt dazwischen.',
+        'Die Wasserwaage liegt in der Mitte und an beiden Enden gleich.',
+        'Alle Köpfe der Schrauben sitzen bündig, keiner steht vor.',
+      ],
+      fehler: [
+        'Zu wenig Auflage geben. Unter jedem Ende liegen mindestens 5 cm Holz auf.',
+        'Die Schrauben zu nah ans Ende setzen. Unter 8 cm Abstand reißt das Holz auf.',
+        'Den Balken allein heben. Zu zweit liegt er ruhig, und niemand klemmt sich die Finger.',
+        'Weiches Holz unterlegen, das sich zusammendrückt. Zum Ausgleichen taugt nur Hartholz oder Stahl.',
+        'Alles lose auflegen und später schrauben. Jeder Balken wird fest, bevor der nächste kommt.',
+      ],
+    },
+    streben: {
+      achten: [
+        'Beide Schnitte liegen voll an, man sieht kein Licht dazwischen.',
+        'Das Lot am Pfosten stimmt noch, nachdem die Schrauben fest sind.',
+        'Die Strebe klingt beim Klopfen satt: Dann sitzt sie fest.',
+        'Gegenüberliegende Streben sind gleich lang und gleich steil.',
+      ],
+      fehler: [
+        'Zu kurz schneiden und die Lücke füllen. Eine Strebe trägt nur, wenn Holz auf Holz sitzt.',
+        'Nur eine Schraube je Ende nehmen. Dann dreht sich die Strebe, statt zu halten.',
+        'Die Strebe festschrauben und danach den Pfosten ausrichten. Umgekehrt ist es richtig.',
+        'Die Hilfslatten schon vorher wegnehmen. Sie bleiben, bis die letzte Schraube fest ist.',
+      ],
+    },
+    stein: {
+      achten: [
+        'Jeder Stein liegt auf zweien und deckt die Fuge darunter.',
+        'Die Schnur zeigt an, dass die Lage waagerecht liegt.',
+        'Kein Stein wackelt, wenn man auf ihn drückt.',
+      ],
+      fehler: [
+        'Fuge auf Fuge setzen. Dann trennt sich die Mauer an dieser Stelle.',
+        'Kleine Steine nach oben sparen. Die schwersten gehören nach unten, die breiten an den Rand.',
+        'Hohlräume lassen. Splitt dazwischen hält die Lage ruhig.',
+      ],
+    },
+    belag: {
+      achten: [
+        'Die Fugen laufen über die ganze Länge gleich breit.',
+        'Die Enden bilden eine gerade Linie, eine Schnur zeigt es.',
+      ],
+      fehler: [
+        'Ohne Vorbohren am Ende schrauben. Dort reißt das Brett zuerst.',
+        'Den letzten Streifen zu schmal werden lassen. Lieber die Fugen etwas weiter machen.',
+      ],
+    },
+    gelaenderpfosten: {
+      achten: [
+        'Eine Schnur vom ersten zum letzten Pfosten berührt alle.',
+        'Am Pfosten rütteln: Nur er bewegt sich, nicht das Brett darunter.',
+      ],
+      fehler: [
+        'Nur in die Dielen schrauben. Der Pfosten gehört an den Balken darunter.',
+        'Den Eckpfosten sparen. Gerade dort lehnt man sich an.',
+      ],
+    },
+    gelaender: {
+      achten: [
+        'Ein Ball von 11 cm passt nirgends hindurch.',
+        'Der Handlauf ist überall glatt, kein Splitter steht vor.',
+      ],
+      fehler: [
+        'Die Stäbe waagerecht setzen. Kinder steigen daran hoch wie auf einer Leiter.',
+        'Schrauben von innen vorstehen lassen. Daran reißt man sich die Jacke auf.',
+      ],
+    },
+    leiter: {
+      achten: ['Oben stehen die Holme einen Meter über: Daran hält man sich beim Umsteigen fest.'],
+      fehler: ['Die Leiter nur anlehnen. Oben gehört sie angeschraubt, unten darf sie nicht rutschen.'],
+    },
+    alle: {
+      achten: [
+        'Das Maß stimmt mit dem Plan überein, noch einmal nachgemessen.',
+        'Von der anderen Seite gesehen sieht es genauso aus.',
+      ],
+      fehler: [
+        'Zu schnell werden, weil es schon einmal geklappt hat. Jede Stelle wird neu gemessen.',
+        'Den Abfall liegen lassen. Über Reste stolpert man mit vollen Händen.',
+      ],
+    },
+  };
   // ---------------------------------------------------------------- the plan ----------------------------------------------------------------
   function plan(B) {
     const L = B.frei.teile,
@@ -321,9 +423,10 @@ export const GBFREIWERK = (() => {
       const k = kiste(TB.get(id).p);
       return [0, 1, 2].map(i => r3((k[2 * i] + k[2 * i + 1]) / 2));
     };
+    // (as the laws of all plans count it, gbau/gb_werk.js: heavier than 25 kg or longer than 3 m – two carry it)
     const schwer = id => {
       const t = TB.get(id);
-      return t.lager !== 'schuett' && (t.kg > 25 || (t.mass && t.mass[2] > 300));
+      return t.kg > 25 || t.p.some(p => laenge(p) > 2.99);
     };
     // one brings a piece (heavy or long: two) and sets it; the first of a row in full, the following quickly
     const bring = (id, wer, kurz) => {
@@ -335,11 +438,91 @@ export const GBFREIWERK = (() => {
         g(wer, 'tragen', an, Object.assign({ dauer: 4 }, x));
         dann();
       }
-      g(wer, 'setzen', an, Object.assign({ dauer: kurz ? 2 : 3 }, x));
+      g(wer, 'setzen', an, Object.assign({ dauer: kurz ? 2 : 3 }, kurz ? { schnell: true } : {}, x));
       dann();
     };
     const reihe = (ids, wer = 0, voll = 1) => ids.forEach((id, i) => bring(id, wer + (i % 2) * 2, i >= voll));
     const S = [];
+    // ---- every piece a step sets goes through somebody's hands: what its own grips leave out follows quickly, as many at once as there
+    // are hands, heavy and long pieces by two ----
+    const griffFuer = (id, t) =>
+      /^loch/.test(id)
+        ? ['graben', 5]
+        : /^haufen/.test(id)
+          ? ['schaufeln', 5]
+          : /^pflock/.test(id)
+            ? ['haemmern', 3]
+            : /^schnur/.test(id)
+              ? ['legen', 3]
+              : t.lager === 'schuett'
+                ? [t.m === 'erde' ? 'schaufeln' : 'giessen', 5]
+                : t.lager === 'bretter'
+                  ? ['legen', 2]
+                  : ['setzen', 3];
+    function handAnlegen(s) {
+      const da = new Set(s.griffe.filter(e => e.teil).map(e => e.teil)),
+        rest = s.setzt.filter(id => !da.has(id));
+      if (!rest.length) return;
+      const n = Math.min(4, Math.max(rest.length > 10 ? 4 : 2, s.leute)),
+        z0 = Math.max(-1, ...s.griffe.filter(e => e.teil).map(e => e.zeit)) + 1,
+        neu = [];
+      let z = z0,
+        frei = [0, 1, 2, 3].slice(0, n);
+      for (const id of rest) {
+        const [art, dauer] = griffFuer(id, TB.get(id)),
+          zwei = (art === 'setzen' || art === 'legen') && schwer(id);
+        if (frei.length < (zwei ? 2 : 1)) {
+          z++;
+          frei = [0, 1, 2, 3].slice(0, n);
+        }
+        const an = mitte(id);
+        neu.push({
+          wer: frei.shift(),
+          art,
+          an,
+          n: nn(an),
+          teil: id,
+          mit: zwei ? frei.shift() : null,
+          dauer,
+          zeit: z,
+          schnell: true,
+        });
+      }
+      // (what the step does with everything in place comes after it)
+      for (const e of s.griffe) if (e.zeit >= z0) e.zeit += z - z0 + 1;
+      s.griffe.push(...neu);
+      s.griffe.sort((a, b) => a.zeit - b.zeit);
+      s.leute = Math.max(s.leute, n);
+    }
+    // ---- a step that comes again says where it is this time, and what else to look for ----
+    const gesagt = new Set();
+    function eigeneWorte(s) {
+      const art = s.id.replace(/-\d+$/, ''),
+        P = [...new Set(s.setzt.map(id => TB.get(id).von))].map(i => by.get(i)).filter(Boolean),
+        p = P[0],
+        u = p ? F.rahmen(p).u : null,
+        z = p ? Math.min(...P.map(q => F.aabb(F.kaesten(q)[0])[4])) : 0,
+        weg =
+          !p || F.steht(p) ? '' : Math.abs(u[0]) > Math.abs(u[1]) ? 'von links nach rechts' : 'von hinten nach vorn',
+        wo = z > 0.3 ? `in ${m(Math.round(z * 10) / 10)} Höhe` : '',
+        neu = (k, W) => W.find(t => t && !gesagt.has(k + '|' + t));
+      const orte = [
+        weg,
+        wo,
+        weg && wo ? `${weg}, ${wo}` : '',
+        'zweiter Teil',
+        'dritter Teil',
+        'vierter Teil',
+        'fünfter Teil',
+      ].filter(Boolean);
+      s.titel = neu('titel', [s.titel, ...orte.map(o => `${s.titel}, ${o}`)]) || `${s.titel}, Schritt ${s.nr}`;
+      s.was =
+        neu('was', [s.was, ...orte.map(o => `${o[0].toUpperCase() + o.slice(1)}: ${s.was}`)]) ||
+        `${s.was} (Schritt ${s.nr})`;
+      for (const k of ['achten', 'fehler'])
+        s[k] = neu(k, [s[k], ...((NOCH[art] && NOCH[art][k]) || []), ...NOCH.alle[k]]) || `${s[k]} (Schritt ${s.nr})`;
+      for (const k of ['titel', 'was', 'achten', 'fehler']) gesagt.add(k + '|' + s[k]);
+    }
     const schritt = (id, phase, titel, x, fn) => {
       G = [];
       zeit = 0;
@@ -365,6 +548,8 @@ export const GBFREIWERK = (() => {
         x,
         { griffe: G }
       );
+      handAnlegen(s);
+      eigeneWorte(s);
       S.push(s);
       return s;
     };
@@ -935,10 +1120,7 @@ export const GBFREIWERK = (() => {
             g(0, 'schrauben', F.v.add(stelle(0), F.v.mul(u, 0.35)), { teil: ids[0], dauer: 4 });
             g(1, 'messen', stelle(0), { dauer: 4 });
             dann();
-            ids.slice(1, 9).forEach((id, i) => {
-              g(i % 2, 'legen', mitte(id), { teil: id, dauer: 2 });
-              if (i % 2) dann();
-            });
+            // (the other boards follow one after the other: handAnlegen)
             dann();
             g(1, 'schrauben', stelle(ids.length - 1), { dauer: 4 });
           }
@@ -1301,7 +1483,7 @@ export const GBFREIWERK = (() => {
           nimmt: weg(nr),
         }),
         () => {
-          reihe(ids.slice(0, 8));
+          if (p.k !== 'erde' && p.k !== 'wasser') reihe(ids.slice(0, 8));
           const c = F.kaesten(p)[0].c;
           g(1, art, art === 'schrauben' ? c0 : [c[0], c[1], F.aabb(F.kaesten(p)[0])[5]], { teil: ids[0], dauer: 5 });
         }
