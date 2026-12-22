@@ -64,8 +64,14 @@ export const GGMIT = (() => {
   };
   // ---------------------------------------------------------------- how far one got, per building ----------------------------------------------------------------
   const KEY = 'pav-mitbau-v1';
-  const ok = v => !!v && v.v === 1 && !!v.b && typeof v.b === 'object' && Object.values(v.b).every(i => Number.isInteger(i) && i >= 0 && i < 1000);
-  if (!SAVE.keys().some(k => k.key === KEY)) SAVE.key(KEY, { owner: 'Echt bauen: selbst bauen, bis wohin', kind: 'json', def: { v: 1, b: {} }, check: ok });
+  const ok = v =>
+    !!v &&
+    v.v === 1 &&
+    !!v.b &&
+    typeof v.b === 'object' &&
+    Object.values(v.b).every(i => Number.isInteger(i) && i >= 0 && i < 1000);
+  if (!SAVE.keys().some(k => k.key === KEY))
+    SAVE.key(KEY, { owner: 'Echt bauen: selbst bauen, bis wohin', kind: 'json', def: { v: 1, b: {} }, check: ok });
   const name = it => `${it.typ || it.t}@${it.x.toFixed(1)},${it.y.toFixed(1)}`;
   const stand = it => (it ? SAVE.get(KEY).b[name(it)] | 0 : 0);
   function merke(it, i) {
@@ -87,7 +93,25 @@ export const GGMIT = (() => {
       v = null;
     const neu = (q, mit) => {
       if (!mit) gr++;
-      J.push(Object.assign({ gr, nr: J.length, stand: 'offen', ph: 'hin', t: 0, k: 0, ids: [], trupp: [], zwei: false, Z: null, X: null, g: null }, q));
+      J.push(
+        Object.assign(
+          {
+            gr,
+            nr: J.length,
+            stand: 'offen',
+            ph: 'hin',
+            t: 0,
+            k: 0,
+            ids: [],
+            trupp: [],
+            zwei: false,
+            Z: null,
+            X: null,
+            g: null,
+          },
+          q
+        )
+      );
     };
     for (const o of A.O) {
       const gleich = !!v && v.art === o.art && !!o.ids && Q.gleichartig(P, v.ids[0], o.ids[0]) && !!v.zwei === !!o.zwei;
@@ -180,7 +204,8 @@ export const GGMIT = (() => {
     a.x = _p[0];
     a.y = _p[1];
     R.aufWeg(a.weg, Math.min(a.weg.L, a.s + 0.3), _p);
-    if (Math.hypot(_p[0] - a.x, _p[1] - a.y) > 0.04) a.az += dreh(a.az, azVon(_p[0] - a.x, _p[1] - a.y)) * Math.min(1, dt * 8);
+    if (Math.hypot(_p[0] - a.x, _p[1] - a.y) > 0.04)
+      a.az += dreh(a.az, azVon(_p[0] - a.x, _p[1] - a.y)) * Math.min(1, dt * 8);
     a.geht = true;
     return false;
   }
@@ -270,7 +295,21 @@ export const GGMIT = (() => {
   function last(u) {
     const Z = u.Zs || (u.Zs = setzPlatz(u)),
       f = u.zwei ? norm2(Z[0].x - Z[1].x, Z[0].y - Z[1].y) : [Math.sin(Z[0].az * RAD), Math.cos(Z[0].az * RAD)];
-    u.X = Q.buendel(u.ids.map(id => ({ id, m: M.P.M.get(id), leute: u.trupp, art: Q.tragart(M.P.M.get(id), u.zwei), seite: u.seite, i: null, n: 1, sp: 0, zl: 0, q0: EINS, vz: null })));
+    u.X = Q.buendel(
+      u.ids.map(id => ({
+        id,
+        m: M.P.M.get(id),
+        leute: u.trupp,
+        art: Q.tragart(M.P.M.get(id), u.zwei),
+        seite: u.seite,
+        i: null,
+        n: 1,
+        sp: 0,
+        zl: 0,
+        q0: EINS,
+        vz: null,
+      }))
+    );
     for (const X of u.X) Q.vorzeichen(X, f);
   }
   // the parts still in the hands where they are carried
@@ -325,13 +364,24 @@ export const GGMIT = (() => {
     M.B.griffTakt(u.G, 0, 1e-3, 1);
   }
   // does c carry b (boxes): right under it, with a common footprint
-  const traegt = (c, b) => Math.abs(c[5] - b[4]) < 0.035 && Math.min(b[1], c[1]) - Math.max(b[0], c[0]) > 0.012 && Math.min(b[3], c[3]) - Math.max(b[2], c[2]) > 0.012;
+  const traegt = (c, b) =>
+    Math.abs(c[5] - b[4]) < 0.035 &&
+    Math.min(b[1], c[1]) - Math.max(b[0], c[0]) > 0.012 &&
+    Math.min(b[3], c[3]) - Math.max(b[2], c[2]) > 0.012;
   // how many parts that are still on their way must stand before the part id of the unit u
   function fehltNoch(u, id, nurDran) {
     const b = M.P.M.get(id).box;
     let n = 0;
     for (const v of M.J) {
-      if (v === u || v.gr !== u.gr || v.nr >= u.nr || v.stand === 'fertig' || v.art !== 'teil' || (nurDran && v.stand !== 'dran')) continue;
+      if (
+        v === u ||
+        v.gr !== u.gr ||
+        v.nr >= u.nr ||
+        v.stand === 'fertig' ||
+        v.art !== 'teil' ||
+        (nurDran && v.stand !== 'dran')
+      )
+        continue;
       for (let j = v.k; j < v.ids.length; j++) if (traegt(M.P.M.get(v.ids[j]).box, b)) n++;
     }
     return n;
@@ -440,7 +490,9 @@ export const GGMIT = (() => {
           const o = ortVon(u);
           u.Z = o.Z;
           u.an = o.an || u.g.an;
-          u.dauer = clamp((u.g && u.g.dauer ? u.g.dauer : Q.DAUER[artVon(u)] || 2.5) * 0.85, 1.6, 4.6) * (u.art === 'nimm' ? 0.5 : 1);
+          u.dauer =
+            clamp((u.g && u.g.dauer ? u.g.dauer : Q.DAUER[artVon(u)] || 2.5) * 0.85, 1.6, 4.6) *
+            (u.art === 'nimm' ? 0.5 : 1);
         }
         phase(u, 'hin');
       },
@@ -470,12 +522,28 @@ export const GGMIT = (() => {
       // (one fetches while the other sets; a third would only stand and wait)
       if (u.art === 'teil' && fehltNoch(u, u.ids[0], true) > 6) break;
       const a = naechste(L, u);
-      nimm(u, u.zwei ? [a, naechste(L.filter(q => q !== a), u)] : [a]);
+      nimm(
+        u,
+        u.zwei
+          ? [
+              a,
+              naechste(
+                L.filter(q => q !== a),
+                u
+              ),
+            ]
+          : [a]
+      );
     }
     M.verteilt = false;
     M.ui.auf();
   }
-  const artVon = u => (u.art === 'nimm' ? 'holen' : u.art === 'guss' ? (M.B.D.orte.get('guss:' + u.ids[0]) || {}).art || u.g.art || 'schaufeln' : u.g.art);
+  const artVon = u =>
+    u.art === 'nimm'
+      ? 'holen'
+      : u.art === 'guss'
+        ? (M.B.D.orte.get('guss:' + u.ids[0]) || {}).art || u.g.art || 'schaufeln'
+        : u.g.art;
   // the work itself at the share k of its time
   function arbeite(u, k) {
     if (u.art === 'guss') {
@@ -582,7 +650,8 @@ export const GGMIT = (() => {
     fertig(u);
   }
   // beside the first one: for who lends a hand
-  const neben = (u, z) => u.z2 || (u.z2 = { x: z.x + Math.cos(z.az * RAD) * 0.7, y: z.y - Math.sin(z.az * RAD) * 0.7, az: z.az });
+  const neben = (u, z) =>
+    u.z2 || (u.z2 = { x: z.x + Math.cos(z.az * RAD) * 0.7, y: z.y - Math.sin(z.az * RAD) * 0.7, az: z.az });
   // ---------------------------------------------------------------- steps ----------------------------------------------------------------
   function schritt(i, weiter) {
     const B = M.B;
@@ -675,7 +744,13 @@ export const GGMIT = (() => {
     if (u.ph === 'trage') {
       const m = M.P.M.get(u.ids[u.k]),
         d = darf(u);
-      return { label: d ? `${M.P.T.get(u.ids[u.k]).name} setzen` : 'Gleich: erst muss das Teil darunter sitzen', geht: d, orte: [...u.Zs, { x: m.c[0], y: m.c[1] }], r: 1.5, tu: () => phase(u, 'setze') };
+      return {
+        label: d ? `${M.P.T.get(u.ids[u.k]).name} setzen` : 'Gleich: erst muss das Teil darunter sitzen',
+        geht: d,
+        orte: [...u.Zs, { x: m.c[0], y: m.c[1] }],
+        r: 1.5,
+        tu: () => phase(u, 'setze'),
+      };
     }
     return null;
   }
@@ -837,7 +912,8 @@ export const GGMIT = (() => {
       const m = M.P.M.get(T.id);
       if (T.tuer || m.lager === 'klein' || /^loch/.test(T.id)) continue; // doors stand open
       for (const p of T.p) {
-        if (p.t === 'stab' && Math.abs(p.bis[2] - p.von[2]) < Math.hypot(p.bis[0] - p.von[0], p.bis[1] - p.von[1]) * 3) continue; // slanting: one ducks
+        if (p.t === 'stab' && Math.abs(p.bis[2] - p.von[2]) < Math.hypot(p.bis[0] - p.von[0], p.bis[1] - p.von[1]) * 3)
+          continue; // slanting: one ducks
         const b = R.kasten(R.ecken(p)),
           w = b[1] - b[0],
           d = b[3] - b[2];
@@ -845,7 +921,10 @@ export const GGMIT = (() => {
         else if (b[5] > 0.5 && b[4] < 1.85 && !(p.t === 'prism' && Math.min(w, d) > 0.4)) wand(b);
       }
     }
-    if (!B.fertig) for (const q of M.P.stapel) if (q.R && (q.h > 0.3 || q.tisch || q.saege)) wand([q.R[0], q.R[1], q.R[2], q.R[3], 0, Math.max(0.5, Math.min(1.2, q.h || 0.75))]);
+    if (!B.fertig)
+      for (const q of M.P.stapel)
+        if (q.R && (q.h > 0.3 || q.tisch || q.saege))
+          wand([q.R[0], q.R[1], q.R[2], q.R[3], 0, Math.max(0.5, Math.min(1.2, q.h || 0.75))]);
     fuelle(C, COL, KC, () => [0, 0, 0, 0, 0, -1, 'gbau', null, null, null], leerC);
     fuelle(W, WALK, KW, () => [0, 0, 0, 0, -50, 'wood', null, null, undefined, null], leerW);
     rebuildGrids();
@@ -866,14 +945,27 @@ export const GGMIT = (() => {
       G.id = null;
       return;
     }
-    if (!GMAT) GMAT = plain({ color: 0xffcf5a, roughness: 0.6, transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    if (!GMAT)
+      GMAT = plain({
+        color: 0xffcf5a,
+        roughness: 0.6,
+        transparent: true,
+        opacity: 0.4,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
     if (G.id !== id) {
       if (G.mesh) {
         M.B.G.remove(G.mesh);
         G.mesh.geometry.dispose();
       }
-      const L = M.P.T.get(id).p.map(p => GB3D.geoOf(p)).filter(g => g && g.attributes.position.count);
-      for (const g of L) for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+      const L = M.P.T.get(id)
+        .p.map(p => GB3D.geoOf(p))
+        .filter(g => g && g.attributes.position.count);
+      for (const g of L)
+        for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
       const g = L.length > 1 ? BufferGeometryUtils.mergeGeometries(L, false) || L[0] : L[0];
       if (!g) return;
       const c = M.P.M.get(id).c;
@@ -960,7 +1052,9 @@ export const GGMIT = (() => {
     const groesse = id => {
       const T = M.P.T.get(id),
         m = M.P.M.get(id);
-      return [Q.mass(T, m), m.kg >= 1 && m.lager !== 'schuett' ? Math.round(m.kg) + ' kg' : ''].filter(Boolean).join(', ');
+      return [Q.mass(T, m), m.kg >= 1 && m.lager !== 'schuett' ? Math.round(m.kg) + ' kg' : '']
+        .filter(Boolean)
+        .join(', ');
     };
     el.addEventListener('click', e => {
       const b = e.target.closest('[data-m],[data-s]');
@@ -974,7 +1068,8 @@ export const GGMIT = (() => {
       else if (k === 'zu') window.GGSCHAU.wechsle('zuschauen');
       else if (k === 'ende') window.GGSCHAU.ende();
     });
-    for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart']) karte.addEventListener(k, e => e.stopPropagation(), { passive: true });
+    for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
+      karte.addEventListener(k, e => e.stopPropagation(), { passive: true });
     return {
       el,
       klapp,
@@ -996,7 +1091,13 @@ export const GGMIT = (() => {
       geschafft() {
         karte.classList.add('gut');
         const s = M.W.schritte[M.i];
-        schreib('Geschafft', s.titel, s.warten ? `In echt jetzt ${s.warten >= 48 ? Math.round(s.warten / 24) + ' Tage' : s.warten >= 24 ? 'einen Tag' : s.warten + ' Stunden'} warten` : '');
+        schreib(
+          'Geschafft',
+          s.titel,
+          s.warten
+            ? `In echt jetzt ${s.warten >= 48 ? Math.round(s.warten / 24) + ' Tage' : s.warten >= 24 ? 'einen Tag' : s.warten + ' Stunden'} warten`
+            : ''
+        );
       },
       // what is to do now
       auf() {
@@ -1009,14 +1110,28 @@ export const GGMIT = (() => {
         const u = M.mein;
         if (!u) {
           const L = M.A.filter(a => !a.ich && a.u).map(a => a.w);
-          return schreib('Kurz warten', L.length ? `${Q.namen(L)} ${L.length > 1 ? 'sind' : 'ist'} gleich so weit` : 'Gleich geht es weiter', '');
+          return schreib(
+            'Kurz warten',
+            L.length ? `${Q.namen(L)} ${L.length > 1 ? 'sind' : 'ist'} gleich so weit` : 'Gleich geht es weiter',
+            ''
+          );
         }
         const mit = u.trupp.length > 1 ? `${LEUTE[u.trupp[1]].name} fasst mit an` : '';
-        if (u.art === 'teil' && (u.ph === 'hin' || u.ph === 'heben')) schreib('Holen', teilName(u), [groesse(u.ids[0]), mit].filter(Boolean).join(' · '));
-        else if (u.art === 'teil') schreib('Setzen', M.P.T.get(u.ids[Math.min(u.k, u.ids.length - 1)]).name, u.ids.length - u.k > 1 ? `noch ${u.ids.length - u.k} in der Hand` : 'dort, wo es gelb durchscheint');
+        if (u.art === 'teil' && (u.ph === 'hin' || u.ph === 'heben'))
+          schreib('Holen', teilName(u), [groesse(u.ids[0]), mit].filter(Boolean).join(' · '));
+        else if (u.art === 'teil')
+          schreib(
+            'Setzen',
+            M.P.T.get(u.ids[Math.min(u.k, u.ids.length - 1)]).name,
+            u.ids.length - u.k > 1 ? `noch ${u.ids.length - u.k} in der Hand` : 'dort, wo es gelb durchscheint'
+          );
         else {
           const T = M.P.T.get(u.teil || u.ids[0]);
-          schreib(u.art === 'nimm' ? 'Wegnehmen' : TUN[artVon(u)] || 'Arbeiten', T ? T.name : '', u.g && u.g.text ? u.g.text : mit);
+          schreib(
+            u.art === 'nimm' ? 'Wegnehmen' : TUN[artVon(u)] || 'Arbeiten',
+            T ? T.name : '',
+            u.g && u.g.text ? u.g.text : mit
+          );
         }
       },
       // the marker over the place, at the picture's edge when it is out of sight
@@ -1126,7 +1241,10 @@ export const GGMIT = (() => {
     } else if (u && u.ph === 'tun') {
       o.tut = 'griff';
       o.t = u.t;
-      o.g = r > 0 ? griff(u, a.w, 'halten', [u.an[0], u.an[1], u.an[2]], u.teil, u.dauer) : griff(u, a.w, artVon(u), u.an, u.teil || u.ids[0], u.dauer);
+      o.g =
+        r > 0
+          ? griff(u, a.w, 'halten', [u.an[0], u.an[1], u.an[2]], u.teil, u.dauer)
+          : griff(u, a.w, artVon(u), u.an, u.teil || u.ids[0], u.dauer);
     } else if (!a.ich && !a.geht) {
       // who has nothing to do looks at the work
       const b = M.A[M.ich];
@@ -1276,7 +1394,22 @@ export const GGMIT = (() => {
     const leer = Q.neuerStand();
     M.A = LEUTE.map((l, w) => {
       const h = B.P.heim[w];
-      return { w, ich: w === ich, x: h.x, y: h.y, z: 0, az: h.az, v: 0, s: 0, weg: null, ziel: null, geht: false, u: null, frei: 5, o: leer.leute[w] };
+      return {
+        w,
+        ich: w === ich,
+        x: h.x,
+        y: h.y,
+        z: 0,
+        az: h.az,
+        v: 0,
+        s: 0,
+        weg: null,
+        ziel: null,
+        geht: false,
+        u: null,
+        frei: 5,
+        o: leer.leute[w],
+      };
     });
     M.ui = o.ui || oberflaeche(o.host, o.punkt);
     // on foot to the edge of the site, looking at it

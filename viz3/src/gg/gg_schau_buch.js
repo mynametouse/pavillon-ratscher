@@ -98,7 +98,8 @@ export const GGSCHBUCH = (() => {
     }
     // a bundle: pieces side by side and on top of each other
     if (T.i != null && T.art !== 'karre') {
-      if (T.art === 'platte' || T.art === 'platte2') quer += (T.i - (T.n - 1) / 2) * (c + 0.01) * (T.art === 'platte2' ? 1 : 0);
+      if (T.art === 'platte' || T.art === 'platte2')
+        quer += (T.i - (T.n - 1) / 2) * (c + 0.01) * (T.art === 'platte2' ? 1 : 0);
       else {
         quer += T.sp * (b + 0.004) * (T.art === 'arm' ? 0 : 1);
         vor += T.sp * (b + 0.004) * (T.art === 'arm' ? 1 : 0);
@@ -114,7 +115,10 @@ export const GGSCHBUCH = (() => {
   function buendel(L) {
     if (L.length < 2) return L;
     const X0 = L[0],
-      sp = X0.art === 'platte' || X0.art === 'platte2' ? 1 : clamp(Math.floor(0.4 / Math.max(0.03, X0.m.l[1])), 1, L.length > 6 ? 3 : 2);
+      sp =
+        X0.art === 'platte' || X0.art === 'platte2'
+          ? 1
+          : clamp(Math.floor(0.4 / Math.max(0.03, X0.m.l[1])), 1, L.length > 6 ? 3 : 2);
     L.forEach((X, j) => {
       X.i = j;
       X.n = L.length;
@@ -227,7 +231,19 @@ export const GGSCHBUCH = (() => {
     fahren: ['holt mit der Schubkarre', 'holen mit der Schubkarre'],
   };
   // how far from the spot one stands for it
-  const ABSTAND = { graben: 0.62, schaufeln: 0.75, stampfen: 0.5, giessen: 0.7, saegen: 0.55, mischen: 0.7, halten: 0.5, messen: 0.5, schauen: 0.9, abziehen: 0.6, streichen: 0.62 };
+  const ABSTAND = {
+    graben: 0.62,
+    schaufeln: 0.75,
+    stampfen: 0.5,
+    giessen: 0.7,
+    saegen: 0.55,
+    mischen: 0.7,
+    halten: 0.5,
+    messen: 0.5,
+    schauen: 0.9,
+    abziehen: 0.6,
+    streichen: 0.62,
+  };
   const namen = L => {
     const N = L.map(w => LEUTE[w].name);
     return N.length < 2 ? N.join('') : N.slice(0, -1).join(', ') + ' und ' + N[N.length - 1];
@@ -276,11 +292,14 @@ export const GGSCHBUCH = (() => {
       E = [],
       zeige = [],
       tilge = [],
-      G = griffeVon(s).map((g, i) => ({ g, z: g.zeit ?? i, i })).sort((a, b) => a.z - b.z || a.i - b.i),
+      G = griffeVon(s)
+        .map((g, i) => ({ g, z: g.zeit ?? i, i }))
+        .sort((a, b) => a.z - b.z || a.i - b.i),
       getragen = new Set(G.filter(q => q.g.teil && TRANSPORT.has(q.g.art)).map(q => q.g.teil)),
       gesetzt = new Map(),
       amGriff = new Set(); // strips and screws that come with a handle
-    for (const { g, z } of G) if (g.teil && (g.art === 'setzen' || g.art === 'legen') && !gesetzt.has(g.teil)) gesetzt.set(g.teil, z);
+    for (const { g, z } of G)
+      if (g.teil && (g.art === 'setzen' || g.art === 'legen') && !gesetzt.has(g.teil)) gesetzt.set(g.teil, z);
     const unit = (id, z, i) => {
       let u = U.get(id);
       if (!u) {
@@ -309,7 +328,13 @@ export const GGSCHBUCH = (() => {
             }
           }
         } else if (P.ohne.has(id) && P.M.get(id).lager !== 'schuett') {
-          E.push({ art: 'griff', g: TRANSPORT.has(g.art) ? { ...g, art: 'legen' } : g, zeit: z, i, zeigt: amGriff.has(id) ? null : id });
+          E.push({
+            art: 'griff',
+            g: TRANSPORT.has(g.art) ? { ...g, art: 'legen' } : g,
+            zeit: z,
+            i,
+            zeigt: amGriff.has(id) ? null : id,
+          });
           amGriff.add(id);
         } else if (gesetzt.has(id) && z < gesetzt.get(id)) E.push({ art: 'griff', g, zeit: z, i, vor: id });
         else {
@@ -334,9 +359,21 @@ export const GGSCHBUCH = (() => {
       if (U.has(id) || amGriff.has(id)) return;
       const m = P.M.get(id);
       let v = null;
-      for (const u of U.values()) if (u.art === 'teil' && !u.vorlage && gleichartig(P, u.id, id)) v = v && Math.abs(setzt.indexOf(v.id) - k) < Math.abs(setzt.indexOf(u.id) - k) ? v : u;
+      for (const u of U.values())
+        if (u.art === 'teil' && !u.vorlage && gleichartig(P, u.id, id))
+          v = v && Math.abs(setzt.indexOf(v.id) - k) < Math.abs(setzt.indexOf(u.id) - k) ? v : u;
       if (m.lager === 'schuett') {
-        if (v && v.guss) E.push({ art: 'teil', id, zeit: v.zeit, i: v.i + 0.001 * (k + 1), hol: null, setz: null, vorlage: v, guss: null });
+        if (v && v.guss)
+          E.push({
+            art: 'teil',
+            id,
+            zeit: v.zeit,
+            i: v.i + 0.001 * (k + 1),
+            hol: null,
+            setz: null,
+            vorlage: v,
+            guss: null,
+          });
         else zeige.push(id);
         return;
       }
@@ -346,7 +383,15 @@ export const GGSCHBUCH = (() => {
       let vor = null;
       for (let j = k - 1; j >= 0 && !vor; j--) vor = E.find(e => e.art === 'teil' && e.id === setzt[j]) || null;
       const nah = v || vor;
-      const u = { art: 'teil', id, zeit: nah ? nah.zeit : -1, i: nah ? (vor && vor.zeit === nah.zeit ? Math.max(vor.i, nah.i) : nah.i) + 0.001 * (k + 1) : k * 0.001 - 1, hol: null, setz: null, vorlage: v || { ohne: true } };
+      const u = {
+        art: 'teil',
+        id,
+        zeit: nah ? nah.zeit : -1,
+        i: nah ? (vor && vor.zeit === nah.zeit ? Math.max(vor.i, nah.i) : nah.i) + 0.001 * (k + 1) : k * 0.001 - 1,
+        hol: null,
+        setz: null,
+        vorlage: v || { ohne: true },
+      };
       E.push(u);
     });
     for (const [k, id] of nimmt.entries()) {
@@ -365,7 +410,26 @@ export const GGSCHBUCH = (() => {
       heim = s === SCHLUSS ? feierabend(P) : P.heim,
       F = feld(P, i),
       N = LEUTE.length,
-      D = { i, s, F, leute: [], teile: new Map(), griffe: [], texte: [], fokus: [], karren: [], setzt: [], T: 0, film: null, marken: [], warten: null, geister: 0, orte: new Map(), ruhig: [], hoch: null };
+      D = {
+        i,
+        s,
+        F,
+        leute: [],
+        teile: new Map(),
+        griffe: [],
+        texte: [],
+        fokus: [],
+        karren: [],
+        setzt: [],
+        T: 0,
+        film: null,
+        marken: [],
+        warten: null,
+        geister: 0,
+        orte: new Map(),
+        ruhig: [],
+        hoch: null,
+      };
     const cur = [];
     for (let w = 0; w < N; w++) {
       const h = (start && start.leute[w]) || heim[w];
@@ -415,8 +479,17 @@ export const GGSCHBUCH = (() => {
             if (!freiBei(F, x, y)) continue;
             if (KAR.some(q => o.karre !== q.k && naheKarre(q, x, y, 0.42))) continue;
             // somebody with a barrow needs the room before him too
-            if (o.karre != null && [0.75, 1.3].some(v => !freiBei(F, x - Math.sin(a) * v, y - Math.cos(a) * v) || cur.some((c, z) => z !== w && Math.hypot(c.x - x + Math.sin(a) * v, c.y - y + Math.cos(a) * v) < 0.55))) continue;
-            if (eng && cur.some((c, v) => v !== w && !(o.ohne || []).includes(v) && Math.hypot(c.x - x, c.y - y) < eng)) continue;
+            if (
+              o.karre != null &&
+              [0.75, 1.3].some(
+                v =>
+                  !freiBei(F, x - Math.sin(a) * v, y - Math.cos(a) * v) ||
+                  cur.some((c, z) => z !== w && Math.hypot(c.x - x + Math.sin(a) * v, c.y - y + Math.cos(a) * v) < 0.55)
+              )
+            )
+              continue;
+            if (eng && cur.some((c, v) => v !== w && !(o.ohne || []).includes(v) && Math.hypot(c.x - x, c.y - y) < eng))
+              continue;
             return { x, y, az: azVon(an[0] - x, an[1] - y) };
           }
       const k = freieZelle(F, x0 + nn[0] * d, y0 + nn[1] * d, 20),
@@ -440,8 +513,16 @@ export const GGSCHBUCH = (() => {
       return { x: q[0], y: q[1], az: azVon(an[0] - q[0], an[1] - q[1]) };
     }
     // is p on or over a roof that is covered already?
-    const DECKUNG = P.W.teile.filter(T => stehtVor(P, T.id, i) && !T.hilf && M(T.id).box[4] > 1.4 && Math.abs(M(T.id).a[2][2]) > 0.55 && M(T.id).l[1] > 0.45 && M(T.id).l[2] < 0.16);
-    const aufDach = p => p[2] > 1.7 && DECKUNG.some(T => ((z => z > 1.5 && p[2] > z - 0.1))(obenBei(T, p[0], p[1])));
+    const DECKUNG = P.W.teile.filter(
+      T =>
+        stehtVor(P, T.id, i) &&
+        !T.hilf &&
+        M(T.id).box[4] > 1.4 &&
+        Math.abs(M(T.id).a[2][2]) > 0.55 &&
+        M(T.id).l[1] > 0.45 &&
+        M(T.id).l[2] < 0.16
+    );
+    const aufDach = p => p[2] > 1.7 && DECKUNG.some(T => (z => z > 1.5 && p[2] > z - 0.1)(obenBei(T, p[0], p[1])));
     const nachAussen = (an, n) => {
       const W = P.wand;
       return n && (an[0] - (W[0] + W[1]) / 2) * n[0] + (an[1] - (W[2] + W[3]) / 2) * n[1] > 0.1;
@@ -468,34 +549,78 @@ export const GGSCHBUCH = (() => {
       cur[w] = { x: q.x1, y: q.y1, az: q.az1, t: q.b };
       return q;
     };
-    const andere = L => [...cur.filter((c, v) => !L.includes(v)), ...KAR.flatMap(q => [0.7, 1.05, 1.45].map(v => ({ x: q.x + Math.sin(q.az * RAD) * v, y: q.y + Math.cos(q.az * RAD) * v })))];
+    const andere = L => [
+      ...cur.filter((c, v) => !L.includes(v)),
+      ...KAR.flatMap(q =>
+        [0.7, 1.05, 1.45].map(v => ({ x: q.x + Math.sin(q.az * RAD) * v, y: q.y + Math.cos(q.az * RAD) * v }))
+      ),
+    ];
     // w walks to the place q (from ab on), → when it is there
     function geh(w, q, ab = 0, v = GEH, trag = null, x = null) {
       const c = cur[w],
         d = Math.hypot(q.x - c.x, q.y - c.y),
         a = Math.max(c.t, ab);
       if (d < 0.12) {
-        if (Math.abs(dreh(c.az, q.az)) > 8) seg(w, Object.assign({ art: 'steh', a, b: a + 0.3, x: c.x, y: c.y, x1: c.x, y1: c.y, az: c.az, az1: q.az, trag }, x));
+        if (Math.abs(dreh(c.az, q.az)) > 8)
+          seg(
+            w,
+            Object.assign(
+              { art: 'steh', a, b: a + 0.3, x: c.x, y: c.y, x1: c.x, y1: c.y, az: c.az, az1: q.az, trag },
+              x
+            )
+          );
         return cur[w].t;
       }
       const p = pfad(F, [c.x, c.y], [q.x, q.y], andere([w]));
       if (p.geist) D.geister++;
       const W = wegAus(p.p),
         T = Math.max(0.5, W.L / v + 0.4);
-      seg(w, Object.assign({ art: 'geh', a, b: a + T, w: W, s0: 0, s1: W.L, x1: q.x, y1: q.y, az: c.az, az1: q.az, trag }, x));
+      seg(
+        w,
+        Object.assign({ art: 'geh', a, b: a + T, w: W, s0: 0, s1: W.L, x1: q.x, y1: q.y, az: c.az, az1: q.az, trag }, x)
+      );
       return a + T;
     }
     const warte = (w, bis, x) => {
       const c = cur[w];
-      if (bis - c.t > 1e-3) seg(w, Object.assign({ art: 'steh', a: c.t, b: bis, x: c.x, y: c.y, x1: c.x, y1: c.y, az: c.az, az1: c.az }, x));
+      if (bis - c.t > 1e-3)
+        seg(
+          w,
+          Object.assign({ art: 'steh', a: c.t, b: bis, x: c.x, y: c.y, x1: c.x, y1: c.y, az: c.az, az1: c.az }, x)
+        );
     };
     function tu(w, g, a, d, x = null) {
       const c = cur[w],
         an = g.an || [c.x + Math.sin(c.az * RAD) * 0.6, c.y + Math.cos(c.az * RAD) * 0.6, 0.9],
-        G = { art: g.art, an, n: g.n ? norm2(g.n[0], g.n[1]) : norm2(c.x - an[0], c.y - an[1]), teil: g.teil || null, a, b: a + d, wer: w },
+        G = {
+          art: g.art,
+          an,
+          n: g.n ? norm2(g.n[0], g.n[1]) : norm2(c.x - an[0], c.y - an[1]),
+          teil: g.teil || null,
+          a,
+          b: a + d,
+          wer: w,
+        },
         zu = Math.hypot(an[0] - c.x, an[1] - c.y) > 0.15 ? azVon(an[0] - c.x, an[1] - c.y) : c.az;
       warte(w, a, x);
-      seg(w, Object.assign({ art: 'griff', a, b: a + d, x: c.x, y: c.y, x1: c.x, y1: c.y, az: cur[w].az, az1: g.gerade ? c.az : zu, g: G }, x));
+      seg(
+        w,
+        Object.assign(
+          {
+            art: 'griff',
+            a,
+            b: a + d,
+            x: c.x,
+            y: c.y,
+            x1: c.x,
+            y1: c.y,
+            az: cur[w].az,
+            az1: g.gerade ? c.az : zu,
+            g: G,
+          },
+          x
+        )
+      );
       D.griffe.push(G);
       D.fokus.push({ a, b: a + d, p: an });
       return a + d;
@@ -507,7 +632,8 @@ export const GGSCHBUCH = (() => {
       L.push(q);
     };
     const text = (a, b, t, sub, leute) => D.texte.push({ a, b, t, sub: sub || '', leute: leute || null });
-    const wieSchwer = (T, m) => [mass(T, m), m.kg >= 1 && m.lager !== 'schuett' ? Math.round(m.kg) + ' kg' : ''].filter(Boolean).join(' · ');
+    const wieSchwer = (T, m) =>
+      [mass(T, m), m.kg >= 1 && m.lager !== 'schuett' ? Math.round(m.kg) + ' kg' : ''].filter(Boolean).join(' · ');
     const dauer = g => clamp((g.dauer || DAUER[g.art] || 2.5) * 0.7, 1.4, 4);
     // ---- what must be over first: everything of the plan with a smaller number ----
     // (the same part again and again does not wait for its like: two crews lay stones side by side – only what carries it stands first)
@@ -544,13 +670,19 @@ export const GGSCHBUCH = (() => {
     function mannschaft(u) {
       const m = M(u.id),
         g = u.setz || u.hol || (u.vorlage && !u.vorlage.ohne ? u.vorlage.setz || u.vorlage.hol : null),
-        plan = g ? [wer(g.wer), g.mit != null ? wer(g.mit) : u.hol && u.hol.mit != null ? wer(u.hol.mit) : null].filter(w => w != null) : [],
+        plan = g
+          ? [wer(g.wer), g.mit != null ? wer(g.mit) : u.hol && u.hol.mit != null ? wer(u.hol.mit) : null].filter(
+              w => w != null
+            )
+          : [],
         karre = m.lager === 'stein' && KAR.length > 0,
         n = plan.length > 1 || (brauchtZwei(m) && !karre) ? 2 : 1,
         bald = new Map(), // handles of the plan soon asked of somebody
         z = u.zeit;
-      for (const e of E) if (e.art === 'griff' && !e.fertig && e.zeit >= z - 1 && e.zeit <= z + 1.5) bald.set(wer(e.g.wer), 1);
-      const wert = w => (haelt(w) ? 1e4 : 0) + cur[w].t + (plan.includes(w) ? 0 : 1.2) + (bald.has(w) && !plan.includes(w) ? 4 : 0),
+      for (const e of E)
+        if (e.art === 'griff' && !e.fertig && e.zeit >= z - 1 && e.zeit <= z + 1.5) bald.set(wer(e.g.wer), 1);
+      const wert = w =>
+          (haelt(w) ? 1e4 : 0) + cur[w].t + (plan.includes(w) ? 0 : 1.2) + (bald.has(w) && !plan.includes(w) ? 4 : 0),
         L = [0, 1, 2, 3].sort((a, b) => wert(a) - wert(b));
       return L.slice(0, n);
     }
@@ -569,7 +701,20 @@ export const GGSCHBUCH = (() => {
     // ---------------- carrying ----------------
     const last = (u, leute) => {
       const m = M(u.id);
-      return { id: u.id, m, z: Mz(u.id), leute, art: tragart(m, leute.length > 1), seite: 1, i: null, n: 1, sp: 0, zl: 0, q0: EINS, u };
+      return {
+        id: u.id,
+        m,
+        z: Mz(u.id),
+        leute,
+        art: tragart(m, leute.length > 1),
+        seite: 1,
+        i: null,
+        n: 1,
+        sp: 0,
+        zl: 0,
+        q0: EINS,
+        u,
+      };
     };
     // the bundle one goes for: this part and those that come next, as far as one can carry them
     function ladung(u, crew) {
@@ -581,7 +726,10 @@ export const GGSCHBUCH = (() => {
       // the first of many alone: it is shown as it is
       if (u.nr === 0 && u.reihe.length >= 4 && !karre) return L;
       const offen = u.reihe.filter(q => !q.geholt).length,
-        mal = Math.max(1, offen / (karre ? 40 : { arm: 30, schulter: 20, zwei: 16, platte: 12, platte2: 8, kurz2: 8 }[a])),
+        mal = Math.max(
+          1,
+          offen / (karre ? 40 : { arm: 30, schulter: 20, zwei: 16, platte: 12, platte2: 8, kurz2: 8 }[a])
+        ),
         kgMax = (karre ? 105 : paar ? 56 : 27) * mal,
         nMax = Math.round((karre ? 8 : { arm: 8, schulter: 6, zwei: 5, platte: 3, platte2: 2, kurz2: 2 }[a]) * mal);
       let kg = m.kg;
@@ -590,7 +738,14 @@ export const GGSCHBUCH = (() => {
         if (f.art === 'teil') {
           if (f.geholt) continue;
           const q = M(f.id);
-          if (q.lager !== m.lager || tragart(q, paar) !== a || (!paar && brauchtZwei(q)) || Math.abs(q.l[0] - m.l[0]) > Math.max(0.35, m.l[0] * 0.3) || kg + q.kg > kgMax) break;
+          if (
+            q.lager !== m.lager ||
+            tragart(q, paar) !== a ||
+            (!paar && brauchtZwei(q)) ||
+            Math.abs(q.l[0] - m.l[0]) > Math.max(0.35, m.l[0] * 0.3) ||
+            kg + q.kg > kgMax
+          )
+            break;
           kg += q.kg;
           L.push(f);
         } else if (f.g && !f.fertig && [f.g.wer, f.g.mit].some(w => w != null && crew.includes(wer(w)))) break;
@@ -612,12 +767,20 @@ export const GGSCHBUCH = (() => {
     function amZiel(X) {
       const u = X.u,
         m = X.z,
-        g = u.setz || u.hol || (u.guss ? u.guss : null) || (E.find(e => e.art === 'griff' && e.nach === u.id) || {}).g || null,
+        g =
+          u.setz ||
+          u.hol ||
+          (u.guss ? u.guss : null) ||
+          (E.find(e => e.art === 'griff' && e.nach === u.id) || {}).g ||
+          null,
         c = m.c,
         w0 = X.leute[0],
         ohne = { ohne: X.leute };
       // the plan says where to stand
-      if (g && g.stand) return X.leute.map((w, k) => platzBei(k ? g.stand2 || [2 * c[0] - g.stand[0], 2 * c[1] - g.stand[1]] : g.stand, (k ? g.an2 : g.an) || c));
+      if (g && g.stand)
+        return X.leute.map((w, k) =>
+          platzBei(k ? g.stand2 || [2 * c[0] - g.stand[0], 2 * c[1] - g.stand[1]] : g.stand, (k ? g.an2 : g.an) || c)
+        );
       let n = g && g.n ? norm2(g.n[0], g.n[1]) : null;
       if (!n && u.vorlage && !u.vorlage.ohne) {
         // like the part it goes with, but on its own side of the building
@@ -652,13 +815,19 @@ export const GGSCHBUCH = (() => {
       if (e && !dach && m.lager === 'holz') {
         // a rafter: one at its foot outside, one at its head
         const h = (m.l[0] * lh) / 2;
-        return [platz([c[0] + n[0] * h * 0.75, c[1] + n[1] * h * 0.75, c[2]], n, 0.45, w0, ohne), platz([c[0] - n[0] * h * 0.6, c[1] - n[1] * h * 0.6, c[2]], [-n[0], -n[1]], 0.2, X.leute[1], ohne)];
+        return [
+          platz([c[0] + n[0] * h * 0.75, c[1] + n[1] * h * 0.75, c[2]], n, 0.45, w0, ohne),
+          platz([c[0] - n[0] * h * 0.6, c[1] - n[1] * h * 0.6, c[2]], [-n[0], -n[1]], 0.2, X.leute[1], ohne),
+        ];
       }
       // side by side on the side n
       const t = [n[1], -n[0]],
         h = clamp(m.l[1] / 2 - 0.1, 0.4, 0.62),
         d = dach ? 0.45 : 0.5;
-      return [platz([c[0] + t[0] * h, c[1] + t[1] * h, c[2]], n, d, w0, ohne), platz([c[0] - t[0] * h, c[1] - t[1] * h, c[2]], n, d, X.leute[1], ohne)];
+      return [
+        platz([c[0] + t[0] * h, c[1] + t[1] * h, c[2]], n, d, w0, ohne),
+        platz([c[0] - t[0] * h, c[1] - t[1] * h, c[2]], n, d, X.leute[1], ohne),
+      ];
     }
     // from which side it comes to its place: where nothing is in the way
     function anflug(X, von) {
@@ -743,7 +912,8 @@ export const GGSCHBUCH = (() => {
           ta = geh(a, A[0], ab),
           tb = geh(b, A[1], ab);
         t0 = Math.max(ta, tb);
-        for (const [k, w] of Lt.entries()) tu(w, { art: 'holen', an, teil: T.id, gerade: true }, t0, auf, { trag: L, rolle: k });
+        for (const [k, w] of Lt.entries())
+          tu(w, { art: 'holen', an, teil: T.id, gerade: true }, t0, auf, { trag: L, rolle: k });
         t1 = gemeinsam(Lt, L, Z, v, f);
       }
       seite(L, Z);
@@ -779,7 +949,22 @@ export const GGSCHBUCH = (() => {
         dt = Math.max(0.5, Math.max(W[0].L, W[1].L) / v + 0.4);
       Lt.forEach((w, k) => {
         warte(w, a, { trag: L, rolle: k });
-        seg(w, { art: 'geh', a, b: a + dt, w: W[k], s0: 0, s1: W[k].L, x1: Z[k].x, y1: Z[k].y, az: cur[w].az, az1: Z[k].az, trag: L, rolle: k, paar: Lt[1 - k], vorn: k === f });
+        seg(w, {
+          art: 'geh',
+          a,
+          b: a + dt,
+          w: W[k],
+          s0: 0,
+          s1: W[k].L,
+          x1: Z[k].x,
+          y1: Z[k].y,
+          az: cur[w].az,
+          az1: Z[k].az,
+          trag: L,
+          rolle: k,
+          paar: Lt[1 - k],
+          vorn: k === f,
+        });
       });
       return a + dt;
     }
@@ -803,7 +988,9 @@ export const GGSCHBUCH = (() => {
       let t = geh(w, zuK(K), ab);
       // to the stack, the tray before it
       const s = q.stell0(clamp(P.pose.get(L[0].id).u, -q.w / 2, q.w / 2), 1.6),
-        A = platz([s[0], s[1], 0], [Math.sin((q.az + 180) * RAD), Math.cos((q.az + 180) * RAD)], 0.05, w, { karre: K.k });
+        A = platz([s[0], s[1], 0], [Math.sin((q.az + 180) * RAD), Math.cos((q.az + 180) * RAD)], 0.05, w, {
+          karre: K.k,
+        });
       A.az = azVon(q.stell0(0, 0)[0] - A.x, q.stell0(0, 0)[1] - A.y);
       if (Math.hypot(A.x - K.x, A.y - K.y) > 1.2) t = schiebe(w, K, A, null, GEH);
       // … who loads steps beside the tray, close to the stack
@@ -827,7 +1014,13 @@ export const GGSCHBUCH = (() => {
         g = L[0].u.setz || L[0].u.hol,
         Zp = platz([mx, my, 0], g && g.n ? g.n : null, 2.1, w, { karre: K.k });
       t = schiebe(w, K, Zp, L, TRAG);
-      text(t0, tl, satz(P, [w], 'fahren', L[0].id), L.length > 1 ? L.length + ' Stück' : wieSchwer(P.T.get(L[0].id), m), [w]);
+      text(
+        t0,
+        tl,
+        satz(P, [w], 'fahren', L[0].id),
+        L.length > 1 ? L.length + ' Stück' : wieSchwer(P.T.get(L[0].id), m),
+        [w]
+      );
       haende.set(L[0].leute.join(), { crew: L[0].leute, L, Z: L.map(amZiel), k: 0, t, karre: kk });
     }
     function schiebe(w, K, z, L, v) {
@@ -855,7 +1048,8 @@ export const GGSCHBUCH = (() => {
       if (H.karre != null) t = geh(u.crew[0], Z[0], 0, GEH);
       else if (k) {
         // a step on to the next place, what is left still in the hands
-        if (paar && u.crew.some((w, r) => Math.hypot(cur[w].x - Z[r].x, cur[w].y - Z[r].y) > 0.12)) t = gemeinsam(u.crew, rest, Z, TRAG, 0);
+        if (paar && u.crew.some((w, r) => Math.hypot(cur[w].x - Z[r].x, cur[w].y - Z[r].y) > 0.12))
+          t = gemeinsam(u.crew, rest, Z, TRAG, 0);
         else if (!paar) t = geh(u.crew[0], Z[0], 0, TRAG, rest);
       }
       D.orte.set('setz:' + X.id, { Z, X });
@@ -865,11 +1059,29 @@ export const GGSCHBUCH = (() => {
       const g = u.setz,
         an0 = g && g.an && Math.hypot(g.an[0] - X.z.c[0], g.an[1] - X.z.c[1]) < X.m.l[0] / 2 + 0.3 ? g.an : X.z.c;
       u.crew.forEach((w, r) => {
-        tu(w, { art: g && g.art === 'legen' ? 'legen' : 'setzen', an: erreichbar(an0, cur[w]), n: null, teil: X.id }, a, d, { trag: H.karre != null ? [X] : rest, rolle: r, setzt: X });
+        tu(
+          w,
+          { art: g && g.art === 'legen' ? 'legen' : 'setzen', an: erreichbar(an0, cur[w]), n: null, teil: X.id },
+          a,
+          d,
+          { trag: H.karre != null ? [X] : rest, rolle: r, setzt: X }
+        );
       });
-      X.vor = anflug(X, paar ? { x: (cur[u.crew[0]].x + cur[u.crew[1]].x) / 2, y: (cur[u.crew[0]].y + cur[u.crew[1]].y) / 2 } : cur[u.crew[0]]);
+      X.vor = anflug(
+        X,
+        paar
+          ? { x: (cur[u.crew[0]].x + cur[u.crew[1]].x) / 2, y: (cur[u.crew[0]].y + cur[u.crew[1]].y) / 2 }
+          : cur[u.crew[0]]
+      );
       teilSeg(X.id, { art: 'setzen', a, b: a + d * 0.92, X });
-      if (viele < 10 || u.nr % 5 === 0) text(a, a + d, satz(P, u.crew, g && g.art === 'legen' ? 'legen' : 'setzen', X.id), wieSchwer(P.T.get(X.id), X.m), u.crew);
+      if (viele < 10 || u.nr % 5 === 0)
+        text(
+          a,
+          a + d,
+          satz(P, u.crew, g && g.art === 'legen' ? 'legen' : 'setzen', X.id),
+          wieSchwer(P.T.get(X.id), X.m),
+          u.crew
+        );
       sitztJetzt(u.id, a + d * 0.92);
       if (u.nr > 0) D.marken.push({ a: Math.max(0, a - (k ? 0.8 : 0)), b: a + d, k: viele > 14 ? 3 : 2 });
       merke(u.zeit, a + d, u.reihe);
@@ -892,20 +1104,35 @@ export const GGSCHBUCH = (() => {
       for (const [q, v] of sitzt) {
         if (rang.get(q) >= k || v <= t) continue;
         const c = Mz(q).box;
-        if (b[0] < c[1] + 0.03 && b[1] > c[0] - 0.03 && b[2] < c[3] + 0.03 && b[3] > c[2] - 0.03 && b[4] < c[5] + 0.03 && b[5] > c[4] - 0.03) t = v;
+        if (
+          b[0] < c[1] + 0.03 &&
+          b[1] > c[0] - 0.03 &&
+          b[2] < c[3] + 0.03 &&
+          b[3] > c[2] - 0.03 &&
+          b[4] < c[5] + 0.03 &&
+          b[5] > c[4] - 0.03
+        )
+          t = v;
       }
       return t;
     }
     // who digs or pours next: of those the plan names for it the one who is free first
     function giesser(u) {
-      const L = [...new Set([...E.filter(e => e.guss).map(e => wer(e.guss.wer)), ...E.filter(e => e.art === 'griff' && GUSS.has(e.g.art)).map(e => wer(e.g.wer))])].filter(w => !haelt(w));
+      const L = [
+        ...new Set([
+          ...E.filter(e => e.guss).map(e => wer(e.guss.wer)),
+          ...E.filter(e => e.art === 'griff' && GUSS.has(e.g.art)).map(e => wer(e.g.wer)),
+        ]),
+      ].filter(w => !haelt(w));
       return L.length ? L.reduce((a, b) => (cur[b].t < cur[a].t - 0.01 ? b : a)) : helfer();
     }
     // ---- poured, filled, dug: it grows under the shovel ----
     function giesse(u) {
       const m = M(u.id),
         v = u.guss || (u.vorlage && u.vorlage.guss),
-        g = u.guss ? { ...u.guss } : { ...v, an: v && v.an ? v.an.map((e, k) => e + m.c[k] - M(u.vorlage.id).c[k]) : null, n: ausRichtung(m.c) },
+        g = u.guss
+          ? { ...u.guss }
+          : { ...v, an: v && v.an ? v.an.map((e, k) => e + m.c[k] - M(u.vorlage.id).c[k]) : null, n: ausRichtung(m.c) },
         w = u.guss && !haelt(wer(g.wer)) ? wer(g.wer) : giesser(u),
         an = g.an || [m.c[0], m.c[1], m.box[5]],
         kurz = u.nr > 0,
@@ -931,7 +1158,9 @@ export const GGSCHBUCH = (() => {
         t0 = cur[w].t;
       geh(w, { x: K.x, y: K.y, az: K.az });
       const s = q.stell0(0, 1.5),
-        A = platz([s[0], s[1], 0], [Math.sin((q.az + 180) * RAD), Math.cos((q.az + 180) * RAD)], 0.05, w, { karre: K.k });
+        A = platz([s[0], s[1], 0], [Math.sin((q.az + 180) * RAD), Math.cos((q.az + 180) * RAD)], 0.05, w, {
+          karre: K.k,
+        });
       A.az = azVon(q.stell0(0, -0.4)[0] - A.x, q.stell0(0, -0.4)[1] - A.y);
       if (Math.hypot(A.x - K.x, A.y - K.y) > 1.2) schiebe(w, K, A, null, GEH);
       const h = q.stell0(0, -0.2),
@@ -963,7 +1192,8 @@ export const GGSCHBUCH = (() => {
       const crew = [w];
       if (g.mit != null && wer(g.mit) !== w && !voll.includes(wer(g.mit))) crew.push(wer(g.mit));
       const S = P.saege,
-        amBock = S && (e.vor || !an) && ['saegen', 'schneiden', 'messen', 'bohren', 'streichen', 'schauen'].includes(g.art);
+        amBock =
+          S && (e.vor || !an) && ['saegen', 'schneiden', 'messen', 'bohren', 'streichen', 'schauen'].includes(g.art);
       if (amBock) an = [...S.stell0(0, -S.d / 2).slice(0, 2), 0.78];
       const Z = crew.map((q, k) => {
         if (amBock) {
@@ -987,7 +1217,16 @@ export const GGSCHBUCH = (() => {
       const d = dauer(g) * (e.nach && P.T.get(e.nach) && (TEILE.find(u => u.id === e.nach) || {}).nr > 0 ? 0.55 : 1);
       crew.forEach((q, k) => {
         const z = an ? erreichbar((k && g.an2) || an, cur[q]) : null;
-        tu(q, { art: k ? (g.art === 'messen' ? 'messen' : 'halten') : g.art, an: k && z && !g.an2 ? [cur[q].x + (z[0] - cur[w].x), cur[q].y + (z[1] - cur[w].y), z[2]] : z, teil: g.teil }, t, d);
+        tu(
+          q,
+          {
+            art: k ? (g.art === 'messen' ? 'messen' : 'halten') : g.art,
+            an: k && z && !g.an2 ? [cur[q].x + (z[0] - cur[w].x), cur[q].y + (z[1] - cur[w].y), z[2]] : z,
+            teil: g.teil,
+          },
+          t,
+          d
+        );
       });
       if (e.zeigt) {
         teilSeg(e.zeigt, { art: 'ein', a: t + d * 0.15, b: t + d * 0.15 + 0.5 });
@@ -998,7 +1237,11 @@ export const GGSCHBUCH = (() => {
     }
     // the place nearest to p with room of the radius r round it
     function freierKreis(p, r) {
-      const gut = (x, y) => freiBei(F, x, y) && [0, 45, 90, 135, 180, 225, 270, 315].every(v => freiBei(F, x + Math.sin(v * RAD) * r, y + Math.cos(v * RAD) * r));
+      const gut = (x, y) =>
+        freiBei(F, x, y) &&
+        [0, 45, 90, 135, 180, 225, 270, 315].every(v =>
+          freiBei(F, x + Math.sin(v * RAD) * r, y + Math.cos(v * RAD) * r)
+        );
       for (let d = 0; d <= 2.6; d += 0.3)
         for (let v = 0; v < 360; v += d ? 30 : 360) {
           const x = p[0] + Math.sin(v * RAD) * d,
@@ -1026,7 +1269,14 @@ export const GGSCHBUCH = (() => {
           d = k < leute.length ? 1.3 : 0.6;
         tu(w, { art: 'holen', an, teil: e.id }, t, d);
         D.orte.set('nimm:' + e.id, { Z: [zp], an });
-        if (!k) text(t, t + 2.4, satz(P, leute.slice(0, n), 'nehmen', e.id), T.length > 1 ? T.length + ' Teile' : '', leute.slice(0, n));
+        if (!k)
+          text(
+            t,
+            t + 2.4,
+            satz(P, leute.slice(0, n), 'nehmen', e.id),
+            T.length > 1 ? T.length + ' Teile' : '',
+            leute.slice(0, n)
+          );
         teilSeg(e.id, { art: 'fort', a: t + d * 0.35, b: t + d, w });
         fertig.delete(e.id);
         ende = Math.max(ende, t + d);
@@ -1047,8 +1297,16 @@ export const GGSCHBUCH = (() => {
     function richte(L) {
       const R = rahmenVon(P, L),
         g0 = griffeVon(s).filter(g => g.art === 'halten' && g.an && g.zeit === (griffeVon(s)[0] || {}).zeit),
-        leute = [...new Set(g0.flatMap(g => [g.wer, g.mit]).filter(w => w != null).map(wer))];
-      for (let w = 0; leute.length < Math.min(4, Math.max(2, s.leute || 4)) && w < N; w++) if (!leute.includes(w)) leute.push(w);
+        leute = [
+          ...new Set(
+            g0
+              .flatMap(g => [g.wer, g.mit])
+              .filter(w => w != null)
+              .map(wer)
+          ),
+        ];
+      for (let w = 0; leute.length < Math.min(4, Math.max(2, s.leute || 4)) && w < N; w++)
+        if (!leute.includes(w)) leute.push(w);
       // side by side along the edge, in the order in which they will hold it afterwards
       const ort = w => {
           const g = g0.find(q => wer(q.wer) === w || (q.mit != null && wer(q.mit) === w)),
@@ -1067,7 +1325,21 @@ export const GGSCHBUCH = (() => {
       const id = L.teile.find(q => /^r(ä|ae)hm/.test(q)) || L.teile[0];
       for (const q of Z) tu(q.w, { art: 'holen', an: q.von.an, teil: null, gerade: true }, a, 0.9);
       const b = a + 0.9 + HOCH;
-      for (const q of Z) seg(q.w, { art: 'richten', a: a + 0.9, b, x: q.von.x, y: q.von.y, x1: q.bis.x, y1: q.bis.y, az: q.von.az, az1: q.bis.az, R, t: q.t, teil: id });
+      for (const q of Z)
+        seg(q.w, {
+          art: 'richten',
+          a: a + 0.9,
+          b,
+          x: q.von.x,
+          y: q.von.y,
+          x1: q.bis.x,
+          y1: q.bis.y,
+          az: q.von.az,
+          az1: q.bis.az,
+          R,
+          t: q.t,
+          teil: id,
+        });
       for (const q of L.teile) if (P.M.has(q)) teilSeg(q, { art: 'richten', a: a + 0.9, b });
       text(Math.max(0, a - 1.5), b, namen(leute) + ' drücken den Rahmen hoch', '', leute);
       D.ruhig.push({ a: a + 0.3, b });
@@ -1135,7 +1407,12 @@ export const GGSCHBUCH = (() => {
     });
     // concrete hardens, paint dries: a quiet moment
     if (s.warten > 0) {
-      const tage = s.warten >= 48 ? Math.round(s.warten / 24) + ' Tage warten' : s.warten >= 24 ? 'Einen Tag warten' : s.warten + ' Stunden warten';
+      const tage =
+        s.warten >= 48
+          ? Math.round(s.warten / 24) + ' Tage warten'
+          : s.warten >= 24
+            ? 'Einen Tag warten'
+            : s.warten + ' Stunden warten';
       text(T, T + 2.6, tage, 'danach geht es weiter');
       D.warten = { a: T, b: T + 2.6 };
       T += 2.6;
@@ -1152,7 +1429,11 @@ export const GGSCHBUCH = (() => {
           best = f;
         }
       }
-      return best ? best.p : D.fokus.length ? D.fokus[D.fokus.length - 1].p : [(P.bau[0] + P.bau[1]) / 2, (P.bau[2] + P.bau[3]) / 2, 1];
+      return best
+        ? best.p
+        : D.fokus.length
+          ? D.fokus[D.fokus.length - 1].p
+          : [(P.bau[0] + P.bau[1]) / 2, (P.bau[2] + P.bau[3]) / 2, 1];
     };
     for (let w = 0; w < N; w++) {
       const L = D.leute[w],
@@ -1210,7 +1491,19 @@ export const GGSCHBUCH = (() => {
     // how long this step may take in the film: by what there is to see
     const arten = art.size,
       gruppen = new Set(E.filter(e => e.art === 'griff').map(e => e.zeit)).size;
-    D.ziel = clamp(2.2 + Math.min(arten, 1) * 4.6 + Math.max(0, arten - 1) * 2.5 + clamp((TEILE.length - arten) * 0.42, 0, 5.5) + Math.min(6.5, gruppen * 2.1) + (zuerst.length || zuletzt.length ? 2 : 0), 6, 24) + (D.warten ? 2 : 0) + (D.hoch ? 5 : 0);
+    D.ziel =
+      clamp(
+        2.2 +
+          Math.min(arten, 1) * 4.6 +
+          Math.max(0, arten - 1) * 2.5 +
+          clamp((TEILE.length - arten) * 0.42, 0, 5.5) +
+          Math.min(6.5, gruppen * 2.1) +
+          (zuerst.length || zuletzt.length ? 2 : 0),
+        6,
+        24
+      ) +
+      (D.warten ? 2 : 0) +
+      (D.hoch ? 5 : 0);
     D.film = filmzeit(D);
     D.dauer = D.film.t[D.film.t.length - 1];
     P.geister += D.geister;
@@ -1229,7 +1522,8 @@ export const GGSCHBUCH = (() => {
         for (let i = 0; i < p.poly.length; i++) {
           const u = p.poly[i],
             v = p.poly[(i + 1) % p.poly.length];
-          if ((u[0] - b) * (v[0] - b) <= 0 && Math.abs(v[0] - u[0]) > 1e-9) z = Math.max(z, u[1] + ((v[1] - u[1]) * (b - u[0])) / (v[0] - u[0]));
+          if ((u[0] - b) * (v[0] - b) <= 0 && Math.abs(v[0] - u[0]) > 1e-9)
+            z = Math.max(z, u[1] + ((v[1] - u[1]) * (b - u[0])) / (v[0] - u[0]));
         }
       }
     }
@@ -1421,9 +1715,28 @@ export const GGSCHBUCH = (() => {
   }
   function neuerStand() {
     const S = { leute: [], teile: new Map(), karren: [], fokus: [0, 0, 0], griffe: [], text: null };
-    for (let k = 0; k < 2; k++) S.karren.push({ x: 0, y: 0, z: 0, az: 0, f: [0, 1], h: 1.8, faehrt: false, voll: null, da: false });
+    for (let k = 0; k < 2; k++)
+      S.karren.push({ x: 0, y: 0, z: 0, az: 0, f: [0, 1], h: 1.8, faehrt: false, voll: null, da: false });
     for (let w = 0; w < LEUTE.length; w++)
-      S.leute.push({ x: 0, y: 0, z: 0, az: 0, tut: 'steh', weg: 0, v: 0, g: null, t: 0, trag: null, l: [0, 0, 0], r: [0, 0, 0], einhand: false, blick: null, h: LEUTE[w].h, _i: 0, _d: null });
+      S.leute.push({
+        x: 0,
+        y: 0,
+        z: 0,
+        az: 0,
+        tut: 'steh',
+        weg: 0,
+        v: 0,
+        g: null,
+        t: 0,
+        trag: null,
+        l: [0, 0, 0],
+        r: [0, 0, 0],
+        einhand: false,
+        blick: null,
+        h: LEUTE[w].h,
+        _i: 0,
+        _d: null,
+      });
     return S;
   }
   const _p = [0, 0],
@@ -1677,7 +1990,8 @@ export const GGSCHBUCH = (() => {
     ]) {
       const e = G[k],
         vz = X.vz || [1, 1, 1];
-      for (let i = 0; i < 3; i++) _w3[i] = X.m.a[0][i] * e[0] * vz[0] + X.m.a[1][i] * e[1] * vz[1] + X.m.a[2][i] * e[2] * vz[2];
+      for (let i = 0; i < 3; i++)
+        _w3[i] = X.m.a[0][i] * e[0] * vz[0] + X.m.a[1][i] * e[1] * vz[1] + X.m.a[2][i] * e[2] * vz[2];
       dreheQ(p.q, _w3, _v3);
       z[0] = p.m[0] + _v3[0];
       z[1] = p.m[1] + _v3[1];
@@ -1831,7 +2145,8 @@ export const GGSCHBUCH = (() => {
       Q.push(m.c);
     }
     if (Q.length < 2) {
-      for (const x of [P.bau[0], P.bau[1]]) for (const y of [P.bau[2], P.bau[3]]) for (const z of [0.1, P.hoch]) Q.push([x, y, z]);
+      for (const x of [P.bau[0], P.bau[1]])
+        for (const y of [P.bau[2], P.bau[3]]) for (const z of [0.1, P.hoch]) Q.push([x, y, z]);
       for (const q of D.ende.leute) Q.push([q.x, q.y, 1.7]);
     }
     // many like ones: every third is enough
@@ -1846,14 +2161,20 @@ export const GGSCHBUCH = (() => {
       for (let da = 0; da < 360; da += 15) {
         const az = az0 + (da > 180 ? da - 360 : da),
           e = el * RAD,
-          K = [c[0] + Math.sin(az * RAD) * Math.cos(e) * r, c[1] + Math.cos(az * RAD) * Math.cos(e) * r, c[2] + Math.sin(e) * r];
+          K = [
+            c[0] + Math.sin(az * RAD) * Math.cos(e) * r,
+            c[1] + Math.cos(az * RAD) * Math.cos(e) * r,
+            c[2] + Math.sin(e) * r,
+          ];
         let f = 0;
         for (const q of L) {
           const vor = [q[0] + (K[0] - q[0]) * 0.05, q[1] + (K[1] - q[1]) * 0.05, q[2] + (K[2] - q[2]) * 0.05];
           if (freieSicht(K, vor, hind) && freieSicht(K, vor, steht)) f++;
         }
         // not from inside a house or a crown
-        const drin = hind.some(q => K[0] > q[0] && K[0] < q[1] && K[1] > q[2] && K[1] < q[3] && K[2] > q[4] && K[2] < q[5]),
+        const drin = hind.some(
+            q => K[0] > q[0] && K[0] < q[1] && K[1] > q[2] && K[1] < q[3] && K[2] > q[4] && K[2] < q[5]
+          ),
           w = f / L.length - Math.abs(dreh(az0, az)) * 0.0013 - (el > 32 ? 0.08 : 0) - (drin ? 2 : 0);
         if (!best || w > best.w + 1e-9) best = { w, az, el, frei: f / L.length };
       }
@@ -1869,7 +2190,16 @@ export const GGSCHBUCH = (() => {
       z = Math.min(c[2], 2) * n;
     const L = S.leute;
     for (const q of L) {
-      let w = q.tut === 'steh' ? (q.trag && q.trag.length ? 0.8 : 0) : q.tut === 'griff' ? 1.2 : q.trag && q.trag.length ? 1 : 0.25;
+      let w =
+        q.tut === 'steh'
+          ? q.trag && q.trag.length
+            ? 0.8
+            : 0
+          : q.tut === 'griff'
+            ? 1.2
+            : q.trag && q.trag.length
+              ? 1
+              : 0.25;
       if (wer && wer.includes(L.indexOf(q))) w = Math.max(w, 1);
       q._w = w;
       n += w;
@@ -1910,11 +2240,34 @@ export const GGSCHBUCH = (() => {
           zwei = brauchtZwei(m) && !(m.lager === 'stein' && P.karren.length),
           kg = v && v.art === 'teil' ? v.ids.reduce((q, id) => q + M(id).kg, 0) + m.kg : 0;
         // the first of its kind alone, then as many as one can carry
-        if (a && v.viele && gleichartig(P, v.ids[0], e.id) && v.zwei === zwei && v.ids.length < 6 && kg < (zwei ? 60 : 30)) v.ids.push(e.id);
-        else O.push({ art: 'teil', ids: [e.id], zwei, viele: O.some(q => q.art === 'teil' && gleichartig(P, q.ids[0], e.id)) });
+        if (
+          a &&
+          v.viele &&
+          gleichartig(P, v.ids[0], e.id) &&
+          v.zwei === zwei &&
+          v.ids.length < 6 &&
+          kg < (zwei ? 60 : 30)
+        )
+          v.ids.push(e.id);
+        else
+          O.push({
+            art: 'teil',
+            ids: [e.id],
+            zwei,
+            viele: O.some(q => q.art === 'teil' && gleichartig(P, q.ids[0], e.id)),
+          });
       } else if (e.art === 'griff') {
         if (v && v.art === 'griff' && v.zeit === e.zeit) v.mit.push(e);
-        else O.push({ art: 'griff', g: e.g, zeit: e.zeit, teil: e.nach || null, zeigt: e.zeigt || null, bock: !!e.vor, mit: [] });
+        else
+          O.push({
+            art: 'griff',
+            g: e.g,
+            zeit: e.zeit,
+            teil: e.nach || null,
+            zeigt: e.zeigt || null,
+            bock: !!e.vor,
+            mit: [],
+          });
       } else if (e.art === 'nimm') {
         if (v && v.art === 'nimm') v.ids.push(e.id);
         else O.push({ art: 'nimm', ids: [e.id], g: e.g });
@@ -1952,7 +2305,11 @@ export const GGSCHBUCH = (() => {
         if ((p.ph || 1) !== ph) continue;
         const T = { id: 't' + ++n, name: '', p: [p], m: p.m },
           m = masse(T),
-          k = [p.m, ...m.l.map((v, i) => Math.round(v * (i ? 25 : 5))), m.a[0].map(v => Math.round(Math.abs(v))).join('')].join('|');
+          k = [
+            p.m,
+            ...m.l.map((v, i) => Math.round(v * (i ? 25 : 5))),
+            m.a[0].map(v => Math.round(Math.abs(v))).join(''),
+          ].join('|');
         T.masse = m;
         if (!G.has(k)) G.set(k, []);
         G.get(k).push(T);
@@ -1961,7 +2318,8 @@ export const GGSCHBUCH = (() => {
       for (const { v } of L)
         for (let i = 0; i < v.length; i += 24) {
           const T = v.slice(i, i + 24).sort((a, b) => a.masse.c[0] - b.masse.c[0] || a.masse.c[1] - b.masse.c[1]),
-            D = DING[T[0].m] || DING[T[0].m.replace(/^dach_.*/, 'schal')] || ['Teil', 'setzen', 'schauen', 'Es steht fest.'],
+            D = DING[T[0].m] ||
+              DING[T[0].m.replace(/^dach_.*/, 'schal')] || ['Teil', 'setzen', 'schauen', 'Es steht fest.'],
             m = T[0].masse,
             aussen = norm2(m.c[0] - cx || 0.01, m.c[1] || 0.01),
             zwei = brauchtZwei(m);
@@ -1977,7 +2335,10 @@ export const GGSCHBUCH = (() => {
             nr: schritte.length + 1,
             phase: PHASEN[ph] || 'Bau',
             titel: D[0] + (T.length > 1 ? ' (' + T.length + ' Stück) ' : ' ') + (D[1] === 'legen' ? 'legen' : 'setzen'),
-            was: T.length > 1 ? 'Eines nach dem anderen an seinen Platz bringen und festmachen.' : 'An seinen Platz bringen und festmachen.',
+            was:
+              T.length > 1
+                ? 'Eines nach dem anderen an seinen Platz bringen und festmachen.'
+                : 'An seinen Platz bringen und festmachen.',
             achten: D[3],
             fehler: '',
             sicher: '',
@@ -1990,12 +2351,29 @@ export const GGSCHBUCH = (() => {
             nimmt: [],
             griffe: [
               { wer: 1, art: D[1], an: m.c, n: aussen, teil: T[0].id, mit: zwei ? 3 : null, dauer: 3, zeit: 0 },
-              { wer: 0, art: D[2], an: [m.c[0] + (m.a[0][0] * m.l[0]) / 3, m.c[1] + (m.a[0][1] * m.l[0]) / 3, m.box[5]], n: aussen, teil: T[0].id, mit: null, dauer: 3, zeit: 1 },
+              {
+                wer: 0,
+                art: D[2],
+                an: [m.c[0] + (m.a[0][0] * m.l[0]) / 3, m.c[1] + (m.a[0][1] * m.l[0]) / 3, m.box[5]],
+                n: aussen,
+                teil: T[0].id,
+                mit: null,
+                dauer: 3,
+                zeit: 1,
+              },
             ],
           });
         }
     }
-    return { v: 1, typ: (B.facts && B.facts.kind) || '', name: (B.facts && B.facts.name) || 'Bau', annahmen: [], teile, schritte, not: true };
+    return {
+      v: 1,
+      typ: (B.facts && B.facts.kind) || '',
+      name: (B.facts && B.facts.name) || 'Bau',
+      annahmen: [],
+      teile,
+      schritte,
+      not: true,
+    };
   }
   return {
     GUSS,

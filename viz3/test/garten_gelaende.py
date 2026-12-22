@@ -100,7 +100,7 @@ with lib.browser() as b:
                 E(f"GBAU.select({i}); GG.ansicht('vogel')")
                 steps(10)
                 ok = E(f"GGSCHAU.starte({i}, {{ art: 'zuschauen' }}) !== false && GGSCHAU.an")
-                E("KERN.until(() => GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da()), 60)")
+                lib.until(pg, "GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 60)
                 n = E("GGSCHAU.B.N")
                 ck(f'{t}: its building site runs with its own plan', ok and n >= 8 and not E("!!GGSCHAU.B.W.not"), str(n))
                 for s in [q for q in S if q < n]:

@@ -138,15 +138,16 @@ export const GGSCHREIN = (() => {
     const quader = (x0, x1, y0, y1, z0, z1) => {
       for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [z0, z1]) E.push([x, y, z]);
     };
-    if (p.t === 'prism') for (const [b, z] of p.poly) for (const a of [p.a0, p.a1]) E.push(p.ax === 'x' ? [a, b, z] : [b, a, z]);
+    if (p.t === 'prism')
+      for (const [b, z] of p.poly) for (const a of [p.a0, p.a1]) E.push(p.ax === 'x' ? [a, b, z] : [b, a, z]);
     else if (p.t === 'stab') {
       const A = stabAchsen(p),
         l = Math.hypot(p.bis[0] - p.von[0], p.bis[1] - p.von[1], p.bis[2] - p.von[2]);
       for (const u of [0, l])
         for (const v of [-p.q[0] / 2, p.q[0] / 2])
-          for (const w of [-p.q[1] / 2, p.q[1] / 2]) E.push([0, 1, 2].map(k => p.von[k] + A[0][k] * u + A[1][k] * v + A[2][k] * w));
-    }
-    else if (p.t === 'pipe') {
+          for (const w of [-p.q[1] / 2, p.q[1] / 2])
+            E.push([0, 1, 2].map(k => p.von[k] + A[0][k] * u + A[1][k] * v + A[2][k] * w));
+    } else if (p.t === 'pipe') {
       const r = Math.max(p.r, p.r2 || 0),
         h = p.len / 2,
         [x, y, z] = p.c;
@@ -156,9 +157,17 @@ export const GGSCHREIN = (() => {
     } else if (p.t === 'ball') {
       const s = p.s || [1, 1],
         v = p.sz || 1;
-      quader(p.c[0] - p.r * s[0], p.c[0] + p.r * s[0], p.c[1] - p.r * s[1], p.c[1] + p.r * s[1], p.c[2] - p.r * v, p.c[2] + p.r * v);
+      quader(
+        p.c[0] - p.r * s[0],
+        p.c[0] + p.r * s[0],
+        p.c[1] - p.r * s[1],
+        p.c[1] + p.r * s[1],
+        p.c[2] - p.r * v,
+        p.c[2] + p.r * v
+      );
     } else if (p.t === 'plane') quader(p.a[0], p.a[1], p.a[2], p.a[3], p.z, p.z + 0.004);
-    else if (p.t === 'pflanze') quader(p.c[0] - 0.15, p.c[0] + 0.15, p.c[1] - 0.15, p.c[1] + 0.15, p.c[2], p.c[2] + 0.35 * (p.h || 1));
+    else if (p.t === 'pflanze')
+      quader(p.c[0] - 0.15, p.c[0] + 0.15, p.c[1] - 0.15, p.c[1] + 0.15, p.c[2], p.c[2] + 0.35 * (p.h || 1));
     else if (p.a) quader(p.a[0], p.a[1], p.a[2], p.a[3], p.a[4], p.a[5]);
     return E;
   }
@@ -174,7 +183,8 @@ export const GGSCHREIN = (() => {
   const inhalt = p => {
     if (p.t === 'box') return (p.a[1] - p.a[0]) * (p.a[3] - p.a[2]) * (p.a[5] - p.a[4]);
     if (p.t === 'pipe') return Math.PI * p.r * (p.r2 || p.r) * p.len * (p.cap ? 1 : 0.12);
-    if (p.t === 'stab') return Math.hypot(p.bis[0] - p.von[0], p.bis[1] - p.von[1], p.bis[2] - p.von[2]) * p.q[0] * p.q[1];
+    if (p.t === 'stab')
+      return Math.hypot(p.bis[0] - p.von[0], p.bis[1] - p.von[1], p.bis[2] - p.von[2]) * p.q[0] * p.q[1];
     if (p.t === 'ball') return 4.2 * p.r * p.r * p.r * (p.sz || 1);
     if (p.t !== 'prism') return 0.0005;
     let f = 0;
@@ -184,7 +194,16 @@ export const GGSCHREIN = (() => {
     });
     return Math.abs(f / 2) * (p.a1 - p.a0);
   };
-  const DICHTE = { holz: 480, bretter: 480, platten: 1200, glas: 2500, stein: 2300, schuett: 1700, blech: 7000, klein: 500 };
+  const DICHTE = {
+    holz: 480,
+    bretter: 480,
+    platten: 1200,
+    glas: 2500,
+    stein: 2300,
+    schuett: 1700,
+    blech: 7000,
+    klein: 500,
+  };
   const HOLZ = /^(holz|kvh|moebel|stamm|boden|fassV|fassH|schal|trim|liner)/;
   function lagerVon(T) {
     if (T.lager) return T.lager;
@@ -467,11 +486,18 @@ export const GGSCHREIN = (() => {
           if (F.nied[k]) c[k] += 1.2;
           if (i && j && i < G.nx - 1 && j < G.ny - 1 && !F.zu[k]) {
             if (F.zu[k - 1] || F.zu[k + 1] || F.zu[k - G.nx] || F.zu[k + G.nx]) c[k] += 0.7;
-            if (Math.abs(F.hoch[k] - F.hoch[k - 1]) > 0.05 || Math.abs(F.hoch[k] - F.hoch[k - G.nx]) > 0.05) c[k] += 0.3;
+            if (Math.abs(F.hoch[k] - F.hoch[k - 1]) > 0.05 || Math.abs(F.hoch[k] - F.hoch[k - G.nx]) > 0.05)
+              c[k] += 0.3;
           }
         }
     }
-    if (!G.tmp) G.tmp = { kosten: new Float32Array(n), g: new Float64Array(n), von: new Int32Array(n), fertig: new Uint8Array(n) };
+    if (!G.tmp)
+      G.tmp = {
+        kosten: new Float32Array(n),
+        g: new Float64Array(n),
+        von: new Int32Array(n),
+        fertig: new Uint8Array(n),
+      };
     const kosten = G.tmp.kosten;
     kosten.set(F.kosten);
     for (const m of meide || [])
@@ -544,7 +570,7 @@ export const GGSCHREIN = (() => {
     L.reverse();
     // pulled straight …
     const Z = [L[0]];
-    for (let i = 0; i < L.length - 1; ) {
+    for (let i = 0; i < L.length - 1;) {
       let j = Math.min(L.length - 1, i + 60);
       while (j > i + 1 && !sicht(F, L[i], L[j], kosten)) j--;
       Z.push(L[j]);
@@ -674,7 +700,11 @@ export const GGSCHREIN = (() => {
         lmax = Math.max(lm, l[0]),
         spalten = Math.max(1, Math.floor((lang || (lmax < 0.75 ? 1.7 : 0)) / (lmax + 0.05)));
       const naechste = Math.ceil((reihe.length + 1) / spalten) * (l[1] + 0.006);
-      if (reihe.length && (Math.max(v, naechste) > maxD || (art !== 'stein' && Math.abs(l[2] - M.get(reihe[0]).l[2]) > 0.03 && v > maxD * 0.55))) {
+      if (
+        reihe.length &&
+        (Math.max(v, naechste) > maxD ||
+          (art !== 'stein' && Math.abs(l[2] - M.get(reihe[0]).l[2]) > 0.03 && v > maxD * 0.55))
+      ) {
         zu();
         v = 0;
         lm = l[0];
@@ -778,7 +808,10 @@ export const GGSCHREIN = (() => {
   }
   // parts nobody fetches: they appear where they belong while the step is worked on (strings, holes, heaps of soil, strips, screws)
   const verstreut = (T, m) => T.p.length > 2 && m.l[0] > 1.5 && m.hohl && m.lager === 'klein' && m.kg < 5; // little pieces all over the building
-  const ohneLager = (T, m) => verstreut(T, m) || (m.lager === 'schuett' && (T.hilf || /^(erde|sack|fl_)/.test(T.p[0].m))) || (m.lager === 'klein' && m.kg < 4 && (m.l[1] < 0.03 || (T.p.length > 2 && m.l[0] > 1.2)));
+  const ohneLager = (T, m) =>
+    verstreut(T, m) ||
+    (m.lager === 'schuett' && (T.hilf || /^(erde|sack|fl_)/.test(T.p[0].m))) ||
+    (m.lager === 'klein' && m.kg < 4 && (m.l[1] < 0.03 || (T.p.length > 2 && m.l[0] > 1.2)));
   function lagere(P) {
     const M = P.M,
       nach = new Map();
@@ -791,7 +824,8 @@ export const GGSCHREIN = (() => {
         continue;
       }
       let k = a;
-      if (m.hohl && m.l[2] > 0.12 && (a === 'holz' || a === 'bretter' || a === 'klein')) k = m.l[0] < 0.6 ? 'stein:rahmen' : 'klein';
+      if (m.hohl && m.l[2] > 0.12 && (a === 'holz' || a === 'bretter' || a === 'klein'))
+        k = m.l[0] < 0.6 ? 'stein:rahmen' : 'klein';
       else if (a === 'holz' || a === 'bretter') k = m.l[0] < 1 ? 'bretter:kurz' : a;
       else if (a === 'klein' && m.l[0] > 1 && m.l[1] < 0.16) k = 'blech';
       else if (a === 'schuett') k = 'schuett:kies';
@@ -808,7 +842,8 @@ export const GGSCHREIN = (() => {
     }
     if (!S.some(s => s.tisch)) S.push({ art: 'tisch', ids: [], w: 1.5, d: 0.7, h: 0.78, lage: [], tisch: true });
     // the trestles where one saws and marks out (a plan may bring its own)
-    if (![...P.T.values()].some(T => /\bB(o|ö)ck/.test(T.name))) S.push({ art: 'bock', ids: [], w: 1.7, d: 0.7, h: 0.72, lage: [], saege: true });
+    if (![...P.T.values()].some(T => /\bB(o|ö)ck/.test(T.name)))
+      S.push({ art: 'bock', ids: [], w: 1.7, d: 0.7, h: 0.72, lage: [], saege: true });
     // ---- a place for each: alongside the building with a passage between, on free ground, the big ones first ----
     const B = P.bauH,
       GASSE = 1.75,
@@ -842,7 +877,8 @@ export const GGSCHREIN = (() => {
     // helping parts beyond the building (trestles, heaps of soil, corner boards) keep their place
     for (const [id, m] of M) {
       const b = m.box;
-      if (P.gesetzt.has(id) && b[5] > 0.05 && (b[0] < B[0] || b[1] > B[1] || b[2] < B[2] || b[3] > B[3])) belegt.push([b[0] - 0.75, b[1] + 0.75, b[2] - 0.75, b[3] + 0.75]);
+      if (P.gesetzt.has(id) && b[5] > 0.05 && (b[0] < B[0] || b[1] > B[1] || b[2] < B[2] || b[3] > B[3]))
+        belegt.push([b[0] - 0.75, b[1] + 0.75, b[2] - 0.75, b[3] + 0.75]);
     }
     const FEST = { bock: 0.8, tisch: 0.5 };
     const nachGroesse = S.slice().sort((a, b) => b.w * b.d - a.w * a.d);
@@ -866,8 +902,18 @@ export const GGSCHREIN = (() => {
       // the free strip people stand and pass in lies in front of it (towards the building) and beside it
       belegt.push(
         s.t[0]
-          ? [best.R[0] - 0.45, best.R[1] + 0.45, best.R[2] - (s.n[1] > 0 ? 1.05 : 0.5), best.R[3] + (s.n[1] > 0 ? 0.5 : 1.05)]
-          : [best.R[0] - (s.n[0] > 0 ? 1.05 : 0.5), best.R[1] + (s.n[0] > 0 ? 0.5 : 1.05), best.R[2] - 0.45, best.R[3] + 0.45]
+          ? [
+              best.R[0] - 0.45,
+              best.R[1] + 0.45,
+              best.R[2] - (s.n[1] > 0 ? 1.05 : 0.5),
+              best.R[3] + (s.n[1] > 0 ? 0.5 : 1.05),
+            ]
+          : [
+              best.R[0] - (s.n[0] > 0 ? 1.05 : 0.5),
+              best.R[1] + (s.n[0] > 0 ? 0.5 : 1.05),
+              best.R[2] - 0.45,
+              best.R[3] + 0.45,
+            ]
       );
       // the frame of the stack on the site: u → t (turned so that u, v, z stay right-handed), v → −n (towards the building)
       const vx = [-s.n[0], -s.n[1], 0],
@@ -889,7 +935,8 @@ export const GGSCHREIN = (() => {
         }
         P.pose.set(l.id, { m: zuB(l.u, l.v, l.z), q: rot, stapel: q, u: l.u, verdeckt: !!l.verdeckt });
       }
-      for (const id of q.ids) if (!P.pose.has(id)) P.pose.set(id, { m: zuB(0, q.d / 2, 0.2), q: EINS, stapel: q, u: 0, verdeckt: true });
+      for (const id of q.ids)
+        if (!P.pose.has(id)) P.pose.set(id, { m: zuB(0, q.d / 2, 0.2), q: EINS, stapel: q, u: 0, verdeckt: true });
       fuer(P.G, q.R[0], q.R[1], q.R[2], q.R[3], KOERPER, k => (P.G.lager[k] = 1));
     }
     return S;
@@ -917,7 +964,16 @@ export const GGSCHREIN = (() => {
       if (!s.liegt || !s.liegt.teile) return;
       const L = s.liegt,
         r = P.W.schritte.findIndex((q, j) => j > i && q.richtet && q.richtet.teile.some(id => L.teile.includes(id)));
-      for (const id of L.teile) if (P.M.has(id)) P.lieg.set(id, { um: L.um, achse: achseVon(L.achse), w: L.grad * RAD, ab: i, bis: r < 0 ? i + 1 : r, m: null });
+      for (const id of L.teile)
+        if (P.M.has(id))
+          P.lieg.set(id, {
+            um: L.um,
+            achse: achseVon(L.achse),
+            w: L.grad * RAD,
+            ab: i,
+            bis: r < 0 ? i + 1 : r,
+            m: null,
+          });
     });
   }
   // where a part of such a frame is in step i, k of the way up in the step that raises it → { m, q } or null (it is where it will stay)
@@ -971,8 +1027,16 @@ export const GGSCHREIN = (() => {
       for (const id of s.nimmt || []) if (P.T.has(id)) P.genommen.set(id, i);
     });
     // what the plan never has carried and nobody would carry
-    const geholt = new Set(W.schritte.flatMap(s => (s.griffe || []).filter(g => g.teil && /^(holen|tragen|setzen|legen)$/.test(g.art)).map(g => g.teil)));
-    P.ohne = new Set([...P.M].filter(([id, m]) => (!geholt.has(id) || verstreut(P.T.get(id), m)) && ohneLager(P.T.get(id), m)).map(([id]) => id));
+    const geholt = new Set(
+      W.schritte.flatMap(s =>
+        (s.griffe || []).filter(g => g.teil && /^(holen|tragen|setzen|legen)$/.test(g.art)).map(g => g.teil)
+      )
+    );
+    P.ohne = new Set(
+      [...P.M]
+        .filter(([id, m]) => (!geholt.has(id) || verstreut(P.T.get(id), m)) && ohneLager(P.T.get(id), m))
+        .map(([id]) => id)
+    );
     const um = [1e9, -1e9, 1e9, -1e9],
       alle = [1e9, -1e9, 1e9, -1e9];
     for (const [id, m] of P.M) {
@@ -996,7 +1060,10 @@ export const GGSCHREIN = (() => {
         }
     P.wand = W0[0] < W0[1] ? W0 : um;
     P.bauH = alle.map((v, k) => (k % 2 ? Math.min(v, um[k] + 1.3) : Math.max(v, um[k] - 1.3)));
-    P.hoch = Math.max(0.3, ...[...P.M].filter(([id]) => P.gesetzt.has(id) && !P.T.get(id).hilf).map(([, m]) => m.box[5]));
+    P.hoch = Math.max(
+      0.3,
+      ...[...P.M].filter(([id]) => P.gesetzt.has(id) && !P.T.get(id).hilf).map(([, m]) => m.box[5])
+    );
     const r = [P.bauH[0] - 9.5, P.bauH[1] + 9.5, P.bauH[2] - 9.5, P.bauH[3] + 9.5];
     P.G = gitter(r, o.frei || (() => true));
     P.stapel = lagere(P);
@@ -1005,7 +1072,12 @@ export const GGSCHREIN = (() => {
     P.heim = heimat(P);
     // two wheelbarrows wait beside what is heavy or loose
     P.karren = [];
-    if ([...P.M].some(([id, m]) => P.gesetzt.has(id) && !P.T.get(id).hilf && ((m.lager === 'stein' && m.kg > 7) || m.lager === 'schuett'))) {
+    if (
+      [...P.M].some(
+        ([id, m]) =>
+          P.gesetzt.has(id) && !P.T.get(id).hilf && ((m.lager === 'stein' && m.kg > 7) || m.lager === 'schuett')
+      )
+    ) {
       const F = { G: P.G, zu: P.G.welt.map((v, k) => v | P.G.lager[k]) },
         q = P.stapel.find(e => e.haufen) || P.stapel.find(e => e.art === 'stein') || P.tisch;
       for (const u of [q.w / 2 + 0.75, -q.w / 2 - 0.75, q.w / 2 + 1.6, 0])
@@ -1014,7 +1086,8 @@ export const GGSCHREIN = (() => {
             z = freieZelle(F, s[0], s[1], 8);
           if (z < 0) continue;
           const c = mitteVon(P.G, z);
-          if (P.karren.every(e => Math.hypot(e.x - c[0], e.y - c[1]) > 0.8)) P.karren.push({ x: c[0], y: c[1], az: q.az });
+          if (P.karren.every(e => Math.hypot(e.x - c[0], e.y - c[1]) > 0.8))
+            P.karren.push({ x: c[0], y: c[1], az: q.az });
         }
     }
     return P;

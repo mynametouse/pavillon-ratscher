@@ -84,7 +84,18 @@ export const GGSCHKERN = (() => {
       const E = TE.get(id);
       if (!E) return false;
       const z = E.z;
-      if (z[0] === m[0] && z[1] === m[1] && z[2] === m[2] && z[3] === q[0] && z[4] === q[1] && z[5] === q[2] && z[6] === q[3] && z[7] === s && z[8] === (da ? 1 : 0)) return false;
+      if (
+        z[0] === m[0] &&
+        z[1] === m[1] &&
+        z[2] === m[2] &&
+        z[3] === q[0] &&
+        z[4] === q[1] &&
+        z[5] === q[2] &&
+        z[6] === q[3] &&
+        z[7] === s &&
+        z[8] === (da ? 1 : 0)
+      )
+        return false;
       z[0] = m[0];
       z[1] = m[1];
       z[2] = m[2];
@@ -174,7 +185,11 @@ export const GGSCHKERN = (() => {
     const box = (q, u0, u1, v0, v1, z0, z1, m = 'holz') => {
       const a = [q.o[0] + q.ux[0] * u0 + q.vx[0] * v0, q.o[1] + q.ux[1] * u0 + q.vx[1] * v0],
         b = [q.o[0] + q.ux[0] * u1 + q.vx[0] * v1, q.o[1] + q.ux[1] * u1 + q.vx[1] * v1];
-      L.push({ t: 'box', m, a: [Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1]), z0, z1] });
+      L.push({
+        t: 'box',
+        m,
+        a: [Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1]), z0, z1],
+      });
     };
     // a leg from (u0, v, 0) to (u1, v, z): a slanting stick in the plane of u
     const bein = (q, u0, u1, v, z, d = 0.03) => {
@@ -192,8 +207,18 @@ export const GGSCHKERN = (() => {
         a0: a[1 - k] - d,
         a1: a[1 - k] + d,
         poly: (s > 0
-          ? [[a[k] - w, 0], [a[k] + w, 0], [b[k] + w, z], [b[k] - w, z]]
-          : [[b[k] - w, z], [a[k] - w, 0], [a[k] + w, 0], [b[k] + w, z]]
+          ? [
+              [a[k] - w, 0],
+              [a[k] + w, 0],
+              [b[k] + w, z],
+              [b[k] - w, z],
+            ]
+          : [
+              [b[k] - w, z],
+              [a[k] - w, 0],
+              [a[k] + w, 0],
+              [b[k] + w, z],
+            ]
         ).map(e => e.slice()),
       });
     };
@@ -201,7 +226,8 @@ export const GGSCHKERN = (() => {
       if (q.tisch) {
         const w = q.w / 2;
         box(q, -w, w, 0, q.d, 0.74, 0.78, 'boden');
-        for (const u of [-w + 0.06, w - 0.06]) for (const v of [0.06, q.d - 0.06]) box(q, u - 0.03, u + 0.03, v - 0.03, v + 0.03, 0, 0.74);
+        for (const u of [-w + 0.06, w - 0.06])
+          for (const v of [0.06, q.d - 0.06]) box(q, u - 0.03, u + 0.03, v - 0.03, v + 0.03, 0, 0.74);
         box(q, -w + 0.06, w - 0.06, 0.04, 0.08, 0.3, 0.38);
         // the box with the tools under it, a crate of screws beside
         box(q, -0.32, 0.22, 0.16, 0.44, 0.0, 0.24, 'ofen');
@@ -229,7 +255,8 @@ export const GGSCHKERN = (() => {
             box(q, u - 0.03, u + 0.03, -0.05, 0.01, 0.079, Math.min(1.5, q.h * 0.85));
           }
         }
-        if (q.bock) box(q, -q.w * 0.36, q.w * 0.36, -0.05, 0.0, Math.min(1.42, q.h * 0.8) - 0.07, Math.min(1.42, q.h * 0.8));
+        if (q.bock)
+          box(q, -q.w * 0.36, q.w * 0.36, -0.05, 0.0, Math.min(1.42, q.h * 0.8) - 0.07, Math.min(1.42, q.h * 0.8));
       }
     }
     for (const p of L) {
@@ -258,11 +285,40 @@ export const GGSCHKERN = (() => {
         { t: 'pipe', m: 'reifen', ax: 'x', c: [0, 1.5, 0.19], len: 0.085, r: 0.19, cap: true },
         { t: 'pipe', m: 'zink', ax: 'x', c: [0, 1.5, 0.19], len: 0.2, r: 0.045, cap: true },
         { t: 'box', m: 'zink', a: [-0.24, 0.24, 0.72, 1.3, 0.4, 0.415] },
-        { t: 'prism', m: 'zink', ax: 'x', a0: -0.31, a1: 0.31, poly: [[1.28, 0.4], [1.29, 0.4], [1.5, 0.68], [1.485, 0.68]] },
-        { t: 'prism', m: 'zink', ax: 'x', a0: -0.31, a1: 0.31, poly: [[0.72, 0.4], [0.735, 0.4], [0.675, 0.62], [0.66, 0.62]] },
+        {
+          t: 'prism',
+          m: 'zink',
+          ax: 'x',
+          a0: -0.31,
+          a1: 0.31,
+          poly: [
+            [1.28, 0.4],
+            [1.29, 0.4],
+            [1.5, 0.68],
+            [1.485, 0.68],
+          ],
+        },
+        {
+          t: 'prism',
+          m: 'zink',
+          ax: 'x',
+          a0: -0.31,
+          a1: 0.31,
+          poly: [
+            [0.72, 0.4],
+            [0.735, 0.4],
+            [0.675, 0.62],
+            [0.66, 0.62],
+          ],
+        },
       ];
     for (const s of [-1, 1]) {
-      const w = [[0.23, 0.4], [0.245, 0.4], [0.345, 0.65], [0.33, 0.65]].map(([b, z]) => [b * s, z]);
+      const w = [
+        [0.23, 0.4],
+        [0.245, 0.4],
+        [0.345, 0.65],
+        [0.33, 0.65],
+      ].map(([b, z]) => [b * s, z]);
       L.push({ t: 'prism', m: 'zink', ax: 'y', a0: 0.68, a1: 1.45, poly: s > 0 ? w : w.reverse() });
       L.push({ t: 'stab', m: 'holz', von: [0.27 * s, 0.2, 0.66], bis: [0.075 * s, 1.52, 0.2], q: [0.036, 0.05] });
       L.push({ t: 'stab', m: 'stahl', von: [0.2 * s, 0.76, 0.5], bis: [0.24 * s, 0.68, 0.01], q: [0.03, 0.03] });
@@ -279,7 +335,10 @@ export const GGSCHKERN = (() => {
       me.userData.noMerge = true;
       G.add(me);
     }
-    const V = new THREE.Mesh(U.geoOf({ t: 'ball', m: 'kies', c: [0, 1.04, 0.47], r: 0.27, sz: 0.62, det: 2, knorrig: 4 }), U.mat('kies'));
+    const V = new THREE.Mesh(
+      U.geoOf({ t: 'ball', m: 'kies', c: [0, 1.04, 0.47], r: 0.27, sz: 0.62, det: 2, knorrig: 4 }),
+      U.mat('kies')
+    );
     V.castShadow = true;
     V.userData.noMerge = true;
     G.add(V);
@@ -354,7 +413,9 @@ export const GGSCHKERN = (() => {
         g.rotation.y = -S.az * RAD;
         g.updateMatrixWorld(true);
         const s = Math.sin(S.weg * 4.2) * 0.26;
-        beine.forEach((e, i) => zwischen(e, a.set(i ? 0.09 : -0.09, h * 0.5, 0), b.set(i ? 0.09 : -0.09, 0.03, (i ? s : -s) * 1)));
+        beine.forEach((e, i) =>
+          zwischen(e, a.set(i ? 0.09 : -0.09, h * 0.5, 0), b.set(i ? 0.09 : -0.09, 0.03, (i ? s : -s) * 1))
+        );
         arme.forEach((e, i) => {
           const z = i ? S.hr : S.hl;
           a.set(i ? 0.2 : -0.2, h * 0.8, 0);
@@ -401,7 +462,18 @@ export const GGSCHKERN = (() => {
         if (/^loch/.test(T.id)) {
           const b = P.M.get(T.id).box,
             f = T.id.replace(/^loch/, 'fund');
-          LOCH.M.set(T.id, { x0: b[0], x1: b[1], y0: b[2], y1: b[3], z: b[5], tief: 0, voll: 0, stoff: null, ganz: T.tief || (/^loch-h/.test(T.id) ? 0.95 : 0.9), fund: P.T.has(f) ? f : null });
+          LOCH.M.set(T.id, {
+            x0: b[0],
+            x1: b[1],
+            y0: b[2],
+            y1: b[3],
+            z: b[5],
+            tief: 0,
+            voll: 0,
+            stoff: null,
+            ganz: T.tief || (/^loch-h/.test(T.id) ? 0.95 : 0.9),
+            fund: P.T.has(f) ? f : null,
+          });
         }
     const N = W.schritte.length,
       Z = puffer(U, LOCH ? { teile: W.teile.filter(T => !LOCH.M.has(T.id)) } : W, P.folge),
@@ -529,7 +601,10 @@ export const GGSCHKERN = (() => {
         _gr.dauer = g.b - g.a;
         _gr.boden = z;
         // where the middle of a part being set will be: how near and how high its people stand
-        _gr.ziel = (g.art === 'setzen' || g.art === 'legen') && g.teil && P.M.has(g.teil) ? zuWelt(R.masseJetzt(P, g.teil, B.i).c, _zi) : null;
+        _gr.ziel =
+          (g.art === 'setzen' || g.art === 'legen') && g.teil && P.M.has(g.teil)
+            ? zuWelt(R.masseJetzt(P, g.teil, B.i).c, _zi)
+            : null;
         f.griff(g.art, _gr, o.t);
       } else if (o.tut !== 'geh') {
         const hoch = U.blick && U.blick(); // echt-bauen spiel: at the topping-out who has nothing to do looks up to the wreath
@@ -549,7 +624,8 @@ export const GGSCHKERN = (() => {
         const L = st === 'steht' ? R.lage(P, T.id, i) : null;
         if (L) Z.setze(T.id, L.m, L.q, 1, true);
         else if (st === 'steht') Z.setze(T.id, m.c, NULLQ, 1, true);
-        else if (st === 'nie' || !p || (st === 'zurueck' && (m.lager === 'klein' || B.fertig)) || m.lager === 'schuett') Z.setze(T.id, m.c, NULLQ, 1, false);
+        else if (st === 'nie' || !p || (st === 'zurueck' && (m.lager === 'klein' || B.fertig)) || m.lager === 'schuett')
+          Z.setze(T.id, m.c, NULLQ, 1, false);
         else Z.setze(T.id, p.m, p.q, 1, !p.verdeckt);
       }
     }
@@ -639,7 +715,15 @@ export const GGSCHKERN = (() => {
     }
     // the grip g (from g.a to g.b) between the moments a and b: its beginning, its blows
     function griffTakt(g, a, b, takt = 1) {
-      if (g.a >= a && g.a < b) melde('schau:griff', { wer: g.wer, art: g.art, an: zuWelt(g.an, [0, 0, 0]), teil: g.teil, takt, dauer: g.b - g.a }); // echt-bauen spiel: dauer
+      if (g.a >= a && g.a < b)
+        melde('schau:griff', {
+          wer: g.wer,
+          art: g.art,
+          an: zuWelt(g.an, [0, 0, 0]),
+          teil: g.teil,
+          takt,
+          dauer: g.b - g.a,
+        }); // echt-bauen spiel: dauer
       if (g.b <= a || g.a >= b) return;
       const q = U.schlaege && U.schlaege(g.art, g.b - g.a);
       if (!q || !(q.takt > 0)) return;
@@ -831,7 +915,8 @@ export const GGSCHKERN = (() => {
         return o;
       },
       // film seconds before each step and of all – lengths of steps not played yet are guessed from the number of their parts
-      dauerVon: i => (i < N ? clamp(6 + ((W.schritte[i].setzt || []).length + (W.schritte[i].griffe || []).length) * 1.1, 6, 15) : 0),
+      dauerVon: i =>
+        i < N ? clamp(6 + ((W.schritte[i].setzt || []).length + (W.schritte[i].griffe || []).length) * 1.1, 6, 15) : 0,
     });
   }
   return { buehne, puppe };
