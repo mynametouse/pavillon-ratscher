@@ -104,7 +104,7 @@ export const GBSTAMM = (() => {
     } else {
       const T = Z.id === 'kloetze' ? 5 : t;
       P.stuecke = durch(R, T);
-      const m2 = P.stuecke.reduce((s, q) => s + ((q.schmal + q.breit) / 200) * l, 0);
+      const m2 = P.stuecke.reduce((s, q) => s + ((q.schmal * 0.97) / 100) * l, 0);
       P.gut = r3((m2 * T) / 100);
       P.staub = r3(((P.stuecke.length + 1) * FUGE * d * 0.8 * l) / 1e4);
       P.m2 = r2(m2);

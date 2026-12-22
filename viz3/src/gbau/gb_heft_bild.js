@@ -268,6 +268,28 @@ export const GBHEFTBILD = (() => {
     for (const e of K.E) e[4] = 0;
     return K;
   }
+  // natur-hirnholz: a piece of a trunk (gb_bau.js K.netz) – its triangles, corners at the same place joined
+  function netz(p) {
+    const V = [],
+      M = new Map(),
+      I = [];
+    for (let i = 0; i < p.pos.length; i += 3) {
+      const q = [p.pos[i], p.pos[i + 1], p.pos[i + 2]],
+        k = q.map(v => Math.round(v * 2000)).join();
+      if (!M.has(k)) {
+        M.set(k, V.length);
+        V.push(q);
+      }
+      I.push(M.get(k));
+    }
+    const F = [];
+    for (let i = 0; i < p.tri.length; i += 3) {
+      const v = [I[p.tri[i]], I[p.tri[i + 1]], I[p.tri[i + 2]]];
+      if (v[0] === v[1] || v[1] === v[2] || v[2] === v[0]) continue;
+      F.push({ v, n: norm(kreuz(sub(V[v[1]], V[v[0]]), sub(V[v[2]], V[v[0]]))) });
+    }
+    return F.length ? fertig(V, F) : null;
+  }
   function koerper(p) {
     let K = KOERPER.get(p);
     if (K !== undefined) return K;
@@ -305,6 +327,8 @@ export const GBHEFTBILD = (() => {
         K = fertig(V, [{ v: V.map((_, i) => i), n: [0, 0, 1] }], { blatt: true });
       } else K = rohr(p);
     } else if (p.t === 'ball') K = kugel(p);
+    else if (p.t === 'netz')
+      K = netz(p); // natur-hirnholz
     else if (p.t === 'pflanze')
       // a plant of a bed is a picture in the app: here a slender bush of its height
       K = kugel({
@@ -458,6 +482,7 @@ export const GBHEFTBILD = (() => {
     if (art === 'haus') return HAUS;
     if (art === 'boden') return GRUND;
     if (DURCH[m]) return GLASFARBE[m];
+    if (m && m.startsWith('hirn_')) m = m.startsWith('hirn_rinde') ? 'stamm' : 'moebel'; // natur-hirnholz
     return (
       (art === 'kraft' && KRAFT[m]) || HELL[m] || (m && m.startsWith('w_stein') ? [205, 203, 196] : [228, 224, 214])
     );

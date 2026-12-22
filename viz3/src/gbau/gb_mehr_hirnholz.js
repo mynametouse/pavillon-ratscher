@@ -149,7 +149,7 @@ export const HIRNHOLZ = (() => {
     ],
     stammlampe: [
       [
-        'Fuß',
+        'Fuß stellen',
         'Den Fuß auf eine Platte stellen, das Kabel von unten durch die Bohrung ziehen und die Gewindestange einsetzen.',
       ],
       [
@@ -304,7 +304,7 @@ export const HIRNHOLZ = (() => {
         rand: rd,
       }),
       A2 = C.G * C.b;
-    B.name = o.muster === 'pflaster' ? 'Weg aus Holzpflaster' : 'Weg aus Baumscheiben';
+    B.name = GBWEG.NAME.hirnholz;
     if (kante) {
       const E = GBFORM.band(C.L, C.b + (rd === 'robinie' ? 0.1 : 0.05), {
         natur: C.b / (C.b + 0.1),
@@ -847,6 +847,13 @@ export const HIRNHOLZ = (() => {
         ],
         k: 130 + i,
       });
+      if (i > 1) {
+        // (on a slope that is the ground itself)
+        H.fertig();
+        K.phase(1);
+        K.teil('Unterbau', i);
+        K.box('gel_kies', -hw + 0.06, hw - 0.06, y1 - b - 0.01, y1 - 0.01, 0, z1 - 2 * st, 'x', { cast: false });
+      }
       if (i) {
         // (a second one under it carries it: every step rests on wood, not on fill)
         H.teil('Schwelle', 'u' + i, 1);

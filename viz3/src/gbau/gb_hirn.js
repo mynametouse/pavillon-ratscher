@@ -526,8 +526,8 @@ export const GBHIRN = (() => {
       [0.2, 0.15, 2.2],
       [0.155, 0.105, 7],
       [0.11, 0.068, 26],
-      [0.07, 0.042, 90],
-      [0.045, 0.025, 190],
+      [0.07, 0.044, 90],
+      [0.046, 0.031, 150],
     ]) {
       const N = Math.min(26000, Math.round(A * n * 3));
       for (let i = 0; i < N && out.length < max; i++) {
@@ -666,7 +666,7 @@ export const GBHIRN = (() => {
       for (const q of ringe) {
         const gross = q.r > 0.09,
           kl = q.r < 0.05,
-          sn = gross ? 16 : kl ? 8 : 12,
+          sn = gross ? 12 : kl ? 6 : 8,
           c = sec.rund(q.r, q.k + k, sn, 'r', 0.75),
           top = hoch + (gross ? 0.018 : 0.012) + 0.009 * (h2(q.k, k + 6) - 0.5),
           // laid by hand: none quite level
