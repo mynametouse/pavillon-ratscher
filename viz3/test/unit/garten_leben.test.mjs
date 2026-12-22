@@ -74,7 +74,7 @@ test('texts: many, all different, short, right words for movements and condition
   assert.ok(T.length >= 160, T.length + ' sayings');
   assert.equal(new Set(T.map(z => z[3])).size, T.length, 'no text twice');
   const BED = new Set(
-    'zu start phase teil pause lob hund richtfest scherben wasser! stein! ende vorbereiten fundament boden waende dachstuhl dach fenster ausbau gelaende wasser pflanzen regen schnee kalt warm wind sonne nebel morgen mittag abend nacht schwer leicht mit anfang halb fast selbst zuschauen beton glas steg stein holz fluegel wintergarten'.split(' ')
+    'zu start phase teil pause lob hund richtfest scherben wasser! stein! ende vorbereiten fundament boden waende dachstuhl dach fenster ausbau gelaende wasser pflanzen regen schnee kalt warm wind sonne nebel morgen mittag abend nacht schwer leicht mit anfang halb fast selbst zuschauen beton glas steg stein holz fluegel nagel mauer wintergarten'.split(' ')
   );
   for (const [w, a, k, t] of T) {
     assert.ok(w >= 0 && w <= 3, t);

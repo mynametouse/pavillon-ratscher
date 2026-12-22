@@ -11,7 +11,7 @@
 //     phase: `vorbereiten` `fundament` `boden` `waende` `dachstuhl` `dach` `fenster` `ausbau` `gelaende` `wasser` `pflanzen`
 //     weather: `regen` `schnee` `kalt` `warm` `wind` `sonne` `nebel` · day: `morgen` `mittag` `abend` `nacht`
 //     part: `schwer` `leicht` `mit` (carried by two) · way: `anfang` `halb` `fast` · how: `selbst` `zuschauen`
-//     material: `beton` `glas` `steg` `stein` `holz` `fluegel` · thing: `wintergarten`
+//     material: `beton` `glas` `steg` `stein` `holz` `fluegel` `nagel` · thing: `wintergarten` `mauer`
 //   {wer} the one at work, {teil} the part, {hund} the dog, {n} {N} the step
 export const GGTEXTE = (() => {
   const LEUTE = [
@@ -28,12 +28,14 @@ export const GGTEXTE = (() => {
   const SPRUECHE = [
     // ---- hammer and mallet ----
     [F, 'haemmern', '', 'Erst antippen, dann treffen. In der Reihenfolge.'],
-    [F, 'haemmern', '', 'Der Klang wird heller, dann sitzt der Kopf.'],
+    [F, 'haemmern', 'nagel', 'Der Klang wird heller, dann sitzt der Kopf.'],
     [C, 'haemmern', '', 'Am Stielende fassen, der Hammer macht den Rest.'],
-    [C, 'haemmern', '', 'Versetzt nageln, sonst spaltet das Brett.'],
-    [S, 'haemmern', '', 'Klingt sauber. Der Nagel hat verstanden.'],
-    [R, 'haemmern', '', 'Vier Schläge reichen. Mehr wird nur laut.'],
-    [C, 'haemmern', 'zu', '{wer}, auf den Nagel schauen, nicht auf den Daumen.'],
+    [C, 'haemmern', 'nagel', 'Versetzt nageln, sonst spaltet das Brett.'],
+    [S, 'haemmern', '', 'Klingt nach Fortschritt.'],
+    [S, 'haemmern', 'nagel', 'Klingt sauber. Der Nagel hat verstanden.'],
+    [R, 'haemmern', '', 'Mit Gefühl. Holz hört ganz gut.'],
+    [R, 'haemmern', 'nagel', 'Vier Schläge reichen. Mehr wird nur laut.'],
+    [C, 'haemmern', 'zu nagel', '{wer}, auf den Nagel schauen, nicht auf den Daumen.'],
     [S, 'haemmern', 'zu', 'Guter Takt, {wer}. Da wippt man mit.'],
     [R, 'haemmern', 'zu', 'Die Ziegen zählen mit. Stimmt bisher.'],
     [F, 'klopfen', '', 'Gummihammer: leise, aber er hat recht.'],
@@ -91,6 +93,7 @@ export const GGTEXTE = (() => {
     [C, 'bohren', 'zu', 'Klebeband am Bohrer, dann stimmt die Tiefe.'],
     [F, 'schrauben', '', 'Dieses kurze Rattern am Ende. Herrlich.'],
     [F, 'schrauben', '', 'Edelstahl. Der Regen darf ruhig kommen.'],
+    [F, 'schrauben', '', 'Schrauben sind wie Socken: Eine fehlt immer.'],
     [C, 'schrauben', '', 'Am Rand vorbohren, dann reißt das Holz nicht.'],
     [C, 'schrauben', '', 'Bündig, nicht tiefer. Sonst steht Wasser drin.'],
     [S, 'schrauben', '', 'Ich zähle die Schrauben mit. Das beruhigt.'],
@@ -118,7 +121,6 @@ export const GGTEXTE = (() => {
     [R, 'schauen', '', 'Ich guck nur. Das hilft auch.'],
     // ---- fetching, carrying, setting ----
     [F, 'holen', '', 'Ich hol das Nächste. Liegt schon bereit.'],
-    [F, 'holen', '', 'Schrauben sind wie Socken: Eine fehlt immer.'],
     [C, 'holen', '', 'Immer von oben nehmen, dann bleibt der Stapel brav.'],
     [S, 'holen', '', 'Steht auf der Liste, liegt im Stapel. Wunderbar.'],
     [R, 'holen', '', 'Nimm du das gerade. Das krumme nehm ich.'],
@@ -151,10 +153,11 @@ export const GGTEXTE = (() => {
     [C, 'legen', 'holz', 'Abstandhalter dazwischen. Nasses Holz wird breiter.'],
     [S, 'legen', 'holz', 'Die schönste Maserung kommt dahin, wo man sitzt.'],
     [R, 'legen', '', 'Eins nach dem andern. So wird das was.'],
-    [C, 'legen', 'stein', 'Stein auf Fuge, nie Fuge auf Fuge.'],
+    [C, 'legen', 'stein mauer', 'Stein auf Fuge, nie Fuge auf Fuge.'],
+    [C, 'legen', 'stein', 'Auf den fertigen Platten knien, nie im Splitt.'],
     [S, 'legen', 'stein', 'Jeder Stein hat eine schöne Seite. Suchen wir sie.'],
     [F, 'legen', 'stein', 'Wie ein Puzzle. Nur ohne Bild auf der Schachtel.'],
-    [R, 'legen', 'stein', 'Den großen nach unten. Der hat die Ruhe weg.'],
+    [R, 'legen', 'stein mauer', 'Den großen nach unten. Der hat die Ruhe weg.'],
     // ---- paint and knife ----
     [F, 'streichen', '', 'Einmal dünn, trocknen lassen, einmal dünn.'],
     [C, 'streichen', '', 'Hirnholz zuerst. Da trinkt das Holz am meisten.'],

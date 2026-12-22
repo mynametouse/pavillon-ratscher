@@ -268,8 +268,11 @@ export const GGLEBEN = (() => {
     const q = GGLREIN.waehle(lage(extra));
     if (!q) return null;
     S.gesagt.add(q.i);
-    if (o.nach) spaeter(o.nach, () => sage(q.w, q.text, o));
-    else sage(q.w, q.text, o);
+    if (o.nach) {
+      // the next moment is taken: nobody else plans to speak into it
+      S.frei = Math.max(S.frei, S.t + o.nach + 2.5);
+      spaeter(o.nach, () => sage(q.w, q.text, o));
+    } else sage(q.w, q.text, o);
     return q;
   }
   // not into somebody's words: when the bubble that stands now is gone

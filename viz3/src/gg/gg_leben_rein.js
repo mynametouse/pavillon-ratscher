@@ -77,6 +77,8 @@ export const GGLREIN = (() => {
       nur = ((l.teil && l.teil.name) || '').toLowerCase(),
       lag = l.teil && l.teil.lager;
     if (/beton|estrich/.test(t)) W.add('beton');
+    if (/nagel|nägel|drahtstift/.test(t)) W.add('nagel');
+    if (/mauer/.test(t + ' ' + String(l.typ || '').toLowerCase())) W.add('mauer');
     if (/stegplatte|doppelsteg|hohlkammer/.test(t)) W.add('steg');
     if (/flügel|sprossenfenster/.test(nur || t)) W.add('fluegel');
     if (lag ? lag === 'glas' : /glasscheibe|verglas|scheibe|\bglas\b|vsg/.test(nur || t))

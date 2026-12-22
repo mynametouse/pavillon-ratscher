@@ -193,7 +193,17 @@ export const GGTON = (() => {
       : '';
   const istKies = () => /schotter|kies|splitt|sand\b/.test(text()),
     istBeton = () => /beton|mörtel|estrich/.test(text());
-  const nagelt = () => /nagel|nägel|stift/.test(text()) || !/fäustel|klotz|eintreib|zusammentreib|keil/.test(text());
+  const nagelt = () => /nagel|nägel|drahtstift/.test(text());
+  // what is poured: concrete, crushed stone, soil – or water
+  function giesst(L) {
+    const n = ((plan && L.teil && plan.get(L.teil)) || {}).name || '',
+      t = (n + ' ' + text()).toLowerCase();
+    if (/angieß|gießkanne|wasser(?! ?waage)/.test(n.toLowerCase())) return 'wasser';
+    if (/fundament|beton|mörtel/.test(n.toLowerCase() || t)) return 'beton';
+    if (/schotter|kies|splitt|\bsand\b/.test(n.toLowerCase() || t)) return 'kies';
+    if (/boden|erde|aushub|loch/.test(n.toLowerCase())) return 'erdwurf';
+    return L.lager === 'schuett' ? 'kies' : istBeton() ? 'beton' : 'wasser';
+  }
   // art → { alle: seconds (of the film) between two sounds | 0 only once, an: at the start, aus: at the end }
   const WERK = {
     schrauben: { alle: 2.3, an: (L, o) => spiele('schrauber', L.an, { p: o.p, laut: 0.8 }) },
@@ -205,7 +215,7 @@ export const GGTON = (() => {
     },
     messen: { alle: 0, an: L => spiele('massband', L.an), aus: L => spiele('massbandzu', L.an) },
     wasserwaage: { alle: 2.6, an: L => spiele('waage', L.an, { laut: L.n ? 0.55 : 1 }) },
-    giessen: { alle: 1.9, an: L => spiele(istBeton() ? 'beton' : 'wasser', L.an) },
+    giessen: { alle: 1.9, an: L => spiele(giesst(L), L.an, { kg: 20 }) },
     mischen: { alle: 1.45, an: L => spiele('mischen', L.an) },
     streichen: { alle: 0.95, an: L => spiele('pinsel', L.an) },
     abziehen: { alle: 1.8, an: L => spiele('abziehen', L.an) },
@@ -302,6 +312,7 @@ export const GGTON = (() => {
       dauer: dauerVon(d),
       hoert: false,
       klang: null,
+      teil: d.teil || null,
       lager: t && t.lager,
     };
     LAUF.set(wer, L);
