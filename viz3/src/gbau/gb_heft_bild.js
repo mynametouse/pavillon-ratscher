@@ -486,7 +486,18 @@ export const GBHEFTBILD = (() => {
     return r[0] > r[1] ? null : r;
   }
   // ---------------------------------------------------------------- drawing ----------------------------------------------------------------
-  // S: [{ p: [parts], art, id, geist }]; o: { w, h, K: kamera, mitte: [x, y] (metres on the picture plane), mass: pixels per metre, linien }
+  // the big buffers once, used again by every picture that says `fest` (one is finished before the next begins): on a phone 15 MB of
+  // arrays for each of 40 pictures would pile up faster than they are given back
+  const LAGER = new Map();
+  function puffer(name, Art, n, fest, wert = 0) {
+    if (!fest) return wert ? new Art(n).fill(wert) : new Art(n);
+    let a = LAGER.get(name);
+    if (!a || a.length < n) LAGER.set(name, (a = new Art(n)));
+    return a.subarray(0, n).fill(wert);
+  }
+  // … and given back when the booklet is done
+  const leeren = () => LAGER.clear();
+  // S: [{ p: [parts], art, id, geist }]; o: { w, h, K: kamera, mitte: [x, y] (metres on the picture plane), mass: pixels per metre, linien, fest }
   function zeichne(S, o) {
     const W = Math.round(o.w),
       H = Math.round(o.h),
@@ -495,11 +506,11 @@ export const GBHEFTBILD = (() => {
       ox = W / 2 - o.mitte[0] * m,
       oy = H / 2 + o.mitte[1] * m,
       N = W * H,
-      Z = new Float32Array(N).fill(1e9),
-      ID = new Uint16Array(N),
-      FA = new Uint32Array(N).fill(0xffffffff),
-      GZ = new Float32Array(N).fill(1e9),
-      GID = new Uint16Array(N),
+      Z = puffer('z', Float32Array, N, o.fest, 1e9),
+      ID = puffer('id', Uint16Array, N, o.fest),
+      FA = puffer('fa', Uint32Array, N, o.fest, 0xffffffff),
+      GZ = puffer('gz', Float32Array, N, o.fest, 1e9),
+      GID = puffer('gid', Uint16Array, N, o.fest),
       // light from the upper left of the picture, over the viewer's shoulder
       L = norm([0, 1, 2].map(i => 0.92 * (i === 2 ? 1 : 0) + 0.42 * K.zu[i] - 0.36 * K.rechts[i]));
     const D = [],
@@ -810,8 +821,8 @@ export const GBHEFTBILD = (() => {
       rolle = new Uint8Array(S.length + 1); // 0 ground, 1 stands, 2 new
     S.forEach((e, i) => (rolle[i + 1] = e.art === 'neu' || e.art === 'hilfneu' ? 2 : e.art === 'boden' ? 0 : 1));
     // sums over rectangles: how much of a bubble would cover what; on the way the box and the count of every new thing's pixels
-    const alt = new Uint32Array(W1 * (H + 1)),
-      neu = new Uint32Array(W1 * (H + 1)),
+    const alt = puffer('alt', Uint32Array, W1 * (H + 1), true),
+      neu = puffer('neu', Uint32Array, W1 * (H + 1), true),
       boxen = new Map(),
       dazu = (id, x, y) => {
         const b = boxen.get(id);
@@ -1019,6 +1030,6 @@ export const GBHEFTBILD = (() => {
   }
   // a point of the frame on the picture
   const punkt = (B, v) => [B.ox + dot(v, B.K.rechts) * B.mass, B.oy - dot(v, B.K.hoch) * B.mass];
-  return { PXMM, koerper, kamera, rahmen, zeichne, blick, marken, svg, blase, punkt, ART, HELL, NEU, DURCH };
+  return { PXMM, leeren, koerper, kamera, rahmen, zeichne, blick, marken, svg, blase, punkt, ART, HELL, NEU, DURCH };
 })();
 if (typeof window !== 'undefined') window.GBHEFTBILD = GBHEFTBILD;

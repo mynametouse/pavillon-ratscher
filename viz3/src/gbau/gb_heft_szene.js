@@ -226,7 +226,7 @@ export const GBHEFTSZENE = (() => {
           ),
         ].map(e => (e.art === 'haus' && v.geist.has(e.gruppe) ? Object.assign({}, e, { geist: true }) : e)),
         R = rahmen(nr, K),
-        Bi = BI.zeichne(S, Object.assign(passe(R.r, w, h, 66, 54), { K })),
+        Bi = BI.zeichne(S, Object.assign(passe(R.r, w, h, 66, 54), { K, fest: true })),
         sperr = [];
       // gone near: the whole building small in the emptiest corner
       let klein = '';
@@ -281,7 +281,7 @@ export const GBHEFTSZENE = (() => {
           FERTIG.flatMap(e => e.p),
           K
         ),
-        Bi = BI.zeichne(S, Object.assign(passe(r, w, h, 50, 40), { K }));
+        Bi = BI.zeichne(S, Object.assign(passe(r, w, h, 50, 40), { K, fest: true }));
       return BI.svg(Bi, { png, titel: 'Der fertige Bau: ' + W.name });
     }
     // the example picture of „So liest du dieses Heft“

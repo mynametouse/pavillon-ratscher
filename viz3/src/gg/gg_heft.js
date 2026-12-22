@@ -15,9 +15,10 @@ import { KERN } from '../core/kern.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GBHEFTBILD } from '../gbau/gb_heft_bild.js';
 import { GBHEFTSEITEN } from '../gbau/gb_heft_seiten.js';
 export const GGHEFT = (() => {
-  const S = { n: 0, fertig: 0, weg: 0, seiten: 0, bilder: 0, ms: 0, msBild: 0 }; // what the last booklet cost (tests read it)
+  const S = { n: 0, fertig: 0, weg: 0, seiten: 0, bilder: 0, fotos: 0, ms: 0, msBild: 0, klein: false }; // what the last booklet cost (tests read it)
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const safe = (f, d) => {
     try {
@@ -41,13 +42,30 @@ export const GGHEFT = (() => {
     return L ? planVon(L.B) : null;
   };
   // ---------------- pictures ----------------
-  let C = null;
+  // a phone has little memory beside the garden: the flat fills at half the size (the lines are vectors and stay sharp), no photographs
+  const klein = () =>
+    /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+    (navigator.deviceMemory && navigator.deviceMemory <= 4);
+  let C = null,
+    C2 = null;
   function png(w, h, rgba) {
     if (!C) C = document.createElement('canvas');
     C.width = w;
     C.height = h;
     C.getContext('2d').putImageData(new ImageData(rgba, w, h), 0, 0);
-    return C.toDataURL('image/png');
+    if (!S.klein) return C.toDataURL('image/png');
+    if (!C2) C2 = document.createElement('canvas');
+    C2.width = Math.ceil(w / 2);
+    C2.height = Math.ceil(h / 2);
+    C2.getContext('2d').drawImage(C, 0, 0, C2.width, C2.height);
+    return C2.toDataURL('image/png');
+  }
+  // everything borrowed for the drawing goes back: canvases (Safari counts their memory until they are emptied), the big arrays
+  function aufraeumen() {
+    for (const c of [C, C2]) if (c) c.width = c.height = 0;
+    C = C2 = null;
+    GBHEFTBILD.leeren();
   }
   // the building in its place, as the garden shows it: the orbit camera set for one frame and put back in the same task (as
   // gg/gg_gartenplan.js does) – for the page one takes to the building office
@@ -111,14 +129,24 @@ export const GGHEFT = (() => {
       } catch (e) {}
       setTimeout(f, w ? 1200 : 0);
     });
-  async function machen(id, o = {}) {
+  // one booklet at a time: they share canvas and arrays
+  let laeuft = null;
+  function machen(id, o = {}) {
+    const vor = laeuft || Promise.resolve(),
+      jetzt = vor.catch(() => null).then(() => zeichne(id, o).finally(aufraeumen));
+    laeuft = jetzt;
+    return jetzt;
+  }
+  async function zeichne(id, o) {
+    S.klein = o.klein != null ? !!o.klein : klein();
     const L = GB3D.LIVE.get(id),
       W = L && planVon(L.B);
     if (!W) return null;
     const t0 = performance.now(),
       w = o.fenster || null,
       k = GBAU.state.entw.cur,
-      FT = o.fotos === false ? [] : safe(() => fotos(id, L), []),
+      // (while the garden shows the building site the building itself is not there)
+      FT = o.fotos === false || S.klein || (window.GGSCHAU && window.GGSCHAU.an) ? [] : safe(() => fotos(id, L), []),
       bilder = new Map(),
       F = [];
     let t = performance.now(),
@@ -153,6 +181,7 @@ export const GGHEFT = (() => {
     S.ms = Math.round(performance.now() - t0);
     S.msBild = Math.round(max);
     S.bilder = bilder.size;
+    S.fotos = F.length;
     S.seiten = H.seiten.length;
     return { H, bilder, html: GBHEFTSEITEN.html(H, bilder) };
   }
