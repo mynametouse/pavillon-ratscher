@@ -81,6 +81,8 @@ const ECHT = {
   garten: { pos: [0.9, 17.4], yaw: dirYaw(0.9, 17.4, 2.2, 2.0) },
   // in front of the hut's door, clear of the pole of the washing line and the deck chair (it stands 2.7 m from the slab there)
   holzhaus: { pos: [4.21, -4.78], yaw: 123.7 },
+  // the porch really stands 8.5 m from the crossing: straight in front of it the camera is in the bushes of the bank – from the gate's side
+  bungalow: { pos: [6.28, 14.03], yaw: dirYaw(6.28, 14.03, 9.37, 10.89) },
 };
 function ort(k, v) {
   if (!LAGE.an || WELT.includes(k)) return v;

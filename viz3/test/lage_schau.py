@@ -2,7 +2,7 @@
 # stands at the start (not the pavilion), and pictures of the same views in both states for the eye – from above, the Vogelblick, along the
 # brook, from the gate, in front of the houses, the garden planner's plan. Numbers: the angle between the house walls and the brook, the
 # distance from the houses to the bank, nothing of today standing in the brook, the walker standing on the ground everywhere.
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9082 --serve lage_schau
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9082 --serve lage_schau[:beide]     (beide: the same views without the flag too)
 # Pictures in out/lage_schau/: <view>_heute.jpg, <view>_echt.jpg
 import sys, os, json, time, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -21,7 +21,7 @@ VIEWS = {
 FUSS = ['garten', 'eingang', 'wohnwagen', 'holzhaus', 'bungalow', 'werkstatt', 'ziegen', 'hubert', 'carport']
 with lib.browser() as b:
     errs = []
-    for art, q in (('echt', '?lage=echt&bauphase=0'), ('heute', '?bauphase=0')):
+    for art, q in (('echt', '?lage=echt&bauphase=0'), ('heute', '?bauphase=0'))[: 2 if 'beide' in sys.argv[2:] else 1]:
         pg = lib.page(b, 1280, 760, errs, tier='schnell'); lib.boot(pg, port, q); E = pg.evaluate
         def steps(n=5):
             for _ in range(n): E('GAME.step(0.05)')
