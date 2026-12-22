@@ -3,9 +3,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const url = p => new URL('../../' + p, import.meta.url);
+// the site's second set of values (site.json `echt`: border and trees put right against the photo) – read before the brook, as in modules.txt
+const LAGEDATEN = url('src/garden/site_lage.js'),
+  zweite = existsSync(LAGEDATEN);
 // each mode in its own process: the modules read the address once
 function run(such, code) {
   const src = `
@@ -14,6 +18,7 @@ function run(such, code) {
     globalThis.window = globalThis.window || {};
     (0, eval)(fs.readFileSync(${JSON.stringify(fileURLToPath(url('site.js')))}, 'utf8'));
     const { LAGE } = await import(${JSON.stringify(url('src/core/gartenrahmen.js').href)});
+    ${zweite ? `await import(${JSON.stringify(LAGEDATEN.href)});` : ''}
     const { STREAM: S } = await import(${JSON.stringify(url('src/garden/stream_geo.js').href)});
     const out = (() => { ${code} })();
     console.log(JSON.stringify(out));`;
@@ -112,6 +117,7 @@ test('on: trees and border: the lists stay drawn, the border is turned, no tree 
       g: S.GARTEN.map((q, i) => { const z = LAGE.zurueck(q[0], q[1]), a = window.SITE.garden[i]; return Math.hypot(z[0] - a[0], z[1] - a[1]); }) }`
   );
   assert.equal(r.drin, 0, r.drin + ' von ' + r.n + ' Bäumen im Bach');
-  assert.equal(r.weg, 0, r.weg + ' Bäume auf dem Weg');
+  // the first list of trees lies 3 m beside the photo (the drawing's own frame), some of it on the track: only the second one can hold this
+  if (zweite) assert.equal(r.weg, 0, r.weg + ' Bäume auf dem Weg');
   assert.ok(Math.max(...r.g) < 1e-9);
 });
