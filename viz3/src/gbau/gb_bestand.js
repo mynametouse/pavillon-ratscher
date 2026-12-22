@@ -723,7 +723,8 @@ export const GBBEST = (() => {
   // the same order). A tree put right in the other list is named by its place there – it gets the name it has here and stays where it was put.
   function namen(L) {
     const S = window.SITE || {},
-      A = LAGE.an ? window.SITELAGE && window.SITELAGE.alt && window.SITELAGE.alt.trees : S.echt && S.echt.trees;
+      W = window.SITELAGE || {},
+      A = LAGE.an ? W.namen || (W.alt && W.alt.trees) : S.echt && S.echt.trees;
     if (!Array.isArray(L) || !Array.isArray(A)) return L;
     const nah = (p, q) => !!p && !!q && Math.hypot(p[0] - q[0], p[1] - q[1]) <= 0.3,
       alt = GBLAGE.poly(A.map(t => [t[0], t[1]]));
@@ -731,8 +732,9 @@ export const GBBEST = (() => {
       if (!Array.isArray(e) || e.length < 4 || !e.slice(0, 4).every(Number.isFinite)) return e;
       if (BAUM0.some(b => nah(b, e))) return e;
       const i = alt.findIndex(p => nah(p, e)),
-        b = i >= 0 ? BAUM0[i] : null;
-      return b ? [b[0], b[1], r2(e[0] + e[2] - b[0]), r2(e[1] + e[3] - b[1]), ...e.slice(4)] : e;
+        b = i >= 0 ? BAUM0[i] : null,
+        weg = r2(e[2]) || r2(e[3]); // (one that only got another size or does not stand was not moved)
+      return b ? [b[0], b[1], weg ? r2(e[0] + e[2] - b[0]) : 0, weg ? r2(e[1] + e[3] - b[1]) : 0, ...e.slice(4)] : e;
     });
   }
   function grund(L, o = {}) {

@@ -17,8 +17,8 @@
 //   GBRAHMEN.plan(v, L)          pav-gbau-v1 (things, changes to today's garden, all drafts with their plants)
 //   GBRAHMEN.pflanzen(v, L)      pav-gplan-v1 (plants, pots standing on the ground)
 //   GBRAHMEN.lageplan(v, L)      pav-site (buildings moved, fences, what was put right of today)
-//   GBRAHMEN.moebel(v, L, rechts)  pav-layout (furniture set by hand); ganz(v, L, rechts): a whole plan state (plan code, plan.json) – its
-//                                plan of the site and its furniture
+//   GBRAHMEN.ganz(v, L)          a whole plan state (plan code, plan.json): its plan of the site – the furniture in it (layout) always keeps
+//                                the drawing's coordinates (pavilion/plan.js) and stays as it is
 //   GBRAHMEN.datei(v, L)         a file of drafts (gg/gg_datei.js)
 // Each hands back a new object with the mark of the frame it is now in, or the very same object when there is nothing to do. Never throws on
 // a broken plan: what is no number stays as it is (the reader's own checks leave it out).
@@ -183,41 +183,22 @@ export const GBRAHMEN = (() => {
     }
     return mitMarke(v, L, neu);
   }
-  // the furniture set by hand (pav-layout: { moved: { key: { x, y, z, rot } }, removed, added: [{ type, x, y, z, rot }] }); a rot of the
-  // models counts counter-clockwise, that of the things built by the program clockwise (core/geo.js itemTheta) – rechts(typ) says which
-  function moebel(v, L, rechts = () => false) {
-    const W = obj(v) ? wandler(v, L) : null;
-    if (!W) return v;
-    const eins = (e, k) => {
-      if (!obj(e) || !zahl(e.x) || !zahl(e.y) || !W.nah(e.x, e.y)) return e;
-      const [x, y] = W.punkt(e.x, e.y),
-        o = Object.assign({}, e, { x, y });
-      if (zahl(e.rot)) o.rot = rechts(k) ? W.az(e.rot) : rund(4)(n360(-W.az(-e.rot)));
-      return o;
-    };
-    const neu = {};
-    if (obj(v.moved)) neu.moved = Object.fromEntries(Object.entries(v.moved).map(([k, e]) => [k, eins(e, k)]));
-    if (Array.isArray(v.added)) neu.added = v.added.map(e => eins(e, e && e.type));
-    return mitMarke(v, L, neu);
-  }
-  // a whole plan state: the plan of the site and the furniture carry their own marks once they were saved with one – else the state's holds
-  function ganz(v, L, rechts) {
+  // a whole plan state: the plan of the site carries its own mark once it was saved with one – else the state's holds
+  function ganz(v, L) {
     if (!obj(v)) return v;
-    const art = { rahmen: v.rahmen, lage: v.lage },
-      teil = t => (obj(t) && !t.rahmen && v.rahmen ? Object.assign({}, t, art) : t),
-      site = lageplan(teil(v.site), L),
-      layout = moebel(teil(v.layout), L, rechts);
-    if (!wandler(v, L) && site === v.site && layout === v.layout) return v;
-    const neu = {};
-    if (obj(v.site)) neu.site = site;
-    if (obj(v.layout)) neu.layout = layout;
-    return mitMarke(v, L, neu);
+    const t = v.site,
+      site = lageplan(
+        obj(t) && !t.rahmen && v.rahmen ? Object.assign({}, t, { rahmen: v.rahmen, lage: v.lage }) : t,
+        L
+      );
+    if (!wandler(v, L) && site === t) return v;
+    return mitMarke(v, L, obj(t) ? { site } : {});
   }
   function datei(v, L) {
     const W = obj(v) ? wandler(v, L) : null;
     if (!W || !Array.isArray(v.entwuerfe)) return v;
     return mitMarke(v, L, { entwuerfe: v.entwuerfe.map(e => entwurf(W, e)) });
   }
-  return { ECHT, WEIT, marke, turnVon, wandler, zwischen, plan, pflanzen, lageplan, moebel, ganz, datei };
+  return { ECHT, WEIT, marke, turnVon, wandler, zwischen, plan, pflanzen, lageplan, ganz, datei };
 })();
 if (typeof window !== 'undefined') window.GBRAHMEN = GBRAHMEN;

@@ -14,7 +14,7 @@
 //   GBLAGE.inZeichnung(f)      f computes in the drawing's coordinates (the ideas): the sun and the words for directions follow
 //   GBLAGE.bei(f)              f(true | false) is called when that begins and ends – and once now
 //   GBLAGE.aus(key, v, conv)   a stored plan in the frame of now (gbau/gb_rahmen.js); the text as it was saved is kept beside it
-//   GBLAGE.moebel(L)           furniture set by hand (pav-layout) in the frame of now    GBLAGE.ganz(pl)  a whole plan state (plan code, plan.json)
+//   GBLAGE.ganz(pl)            a whole plan state (plan code, plan.json) in the frame of now
 //   GBLAGE.site()              this browser's plan of the site in the frame of now       GBLAGE.marke()  the mark for what is saved now
 import { SAVE } from '../core/save.js';
 import { LAGE } from '../core/gartenrahmen.js';
@@ -108,15 +108,6 @@ export const GBLAGE = (() => {
     } catch (e) {}
     return aus('pav-site', st, GBRAHMEN.lageplan);
   }
-  // what the program built turns clockwise, a model the other way (core/geo.js itemTheta)
-  function uhr() {
-    const s = new Set(),
-      L = (window.GLB_PLACED || []).concat((window.PLANNER && window.PLANNER.ITEMS) || []);
-    for (const i of L) if (i && i.kind && i.kind !== 'glb') s.add(i.key).add(i.type);
-    return k => s.has(k);
-  }
-  const moebel = L => GBRAHMEN.moebel(L, LAGE, uhr());
-  const ganz = pl => GBRAHMEN.ganz(pl, LAGE, uhr());
   return {
     an,
     achse,
@@ -143,8 +134,7 @@ export const GBLAGE = (() => {
     },
     aus,
     site,
-    moebel,
-    ganz,
+    ganz: pl => GBRAHMEN.ganz(pl, LAGE),
     marke: () => GBRAHMEN.marke(LAGE),
   };
 })();
