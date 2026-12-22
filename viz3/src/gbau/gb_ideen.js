@@ -1015,6 +1015,18 @@ export const GBIDEEN = (() => {
         if (passtFl(W, 'stauden', so, halb(p[0]), halb(p[1]), t.it.az, { rand: 1 }))
           leg(W, 'stauden', so, halb(p[0]), halb(p[1]), t.it.az, 'teichplatz');
       }
+      // garten-wasser2: a spring stone (class "allein") on the side of the pond; it draws no random numbers, so the pond, the
+      // bench and the stauden stay where they are – one side, then the other; if neither fits, nothing is set
+      if (W.dichte > 0.35 && !W.ohne.has('quellstein')) {
+        const so = { w: 1, d: 1 },
+          a = t.B.foot.hx + 1.4,
+          p1 = ort(t.it, a, 0),
+          p2 = ort(t.it, -a, 0);
+        if (passtFl(W, 'quellstein', so, halb(p1[0]), halb(p1[1]), t.it.az, { rand: 1 }))
+          leg(W, 'quellstein', so, halb(p1[0]), halb(p1[1]), t.it.az, 'teichplatz');
+        else if (passtFl(W, 'quellstein', so, halb(p2[0]), halb(p2[1]), t.it.az, { rand: 1 }))
+          leg(W, 'quellstein', so, halb(p2[0]), halb(p2[1]), t.it.az, 'teichplatz');
+      }
       satz(
         W,
         7,
