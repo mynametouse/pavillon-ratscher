@@ -70,15 +70,18 @@ export const ORT = (() => {
   };
   // what is kept in the browser about places in and around the garden is kept in the drawing's coordinates, turned or not (like the mower,
   // garden/garage_play.js): merke(x, y) → [x, y, turn] to keep, lies(x, y) → [x, y, turn] where it is now (turn: degrees counter-clockwise to
-  // add to its heading). What lies in or at a building of today, or in the workshop's yard (with its log yard), goes with that; anything else
-  // within R of the garden's middle with the garden; what lies further off (the village, the Klinge) stays as it is.
-  const R = 48,
-    HOF = [-11.2, 8, -45.5, -21]; // the workshop's yard in the drawing: x0, x1, y0, y1
-  const bei = (key, x, y) => {
-    if (key === 'werkstatt') return x > HOF[0] && x < HOF[1] && y > HOF[2] && y < HOF[3];
+  // add to its heading). What lies in or at a building of today goes with it, the south of the garden with the workshop; anything else within R
+  // of the garden's middle with the garden; what lies further off (the village, the Klinge) stays as it is.
+  const R = 48;
+  const box = key => {
     const q = ALT[key],
       b = desc(key);
-    return !!b && inRect({ c: q, az: q[2], hx: b.L / 2, hy: b.W / 2 }, x, y, 0.6);
+    return b && { c: q, az: q[2], hx: b.L / 2 + 0.6, hy: b.W / 2 + 0.6 };
+  };
+  const bei = (key, x, y) => {
+    if (key === 'werkstatt') return y < -21 && y > -54 && Math.abs(x - 2) < 20;
+    const r = box(key);
+    return !!r && inRect(r, x, y);
   };
   const KEYS = ['werkstatt', ...Object.keys(ALT)].filter(k => BUILD[k]);
   // the inverse of haus(): a place of the world as the drawing had it beside that building
@@ -89,13 +92,30 @@ export const ORT = (() => {
       dy = y - oy;
     return [dx * Math.cos(w) + dy * Math.sin(w), -dx * Math.sin(w) + dy * Math.cos(w)];
   };
+  // a place where the drawing had a building that really stands elsewhere: kept beside it (it would go into the building else)
+  const neben = (key, x, y) => {
+    const r = box(key),
+      a = (r.az * Math.PI) / 180,
+      u = [Math.sin(a), Math.cos(a)],
+      v = [-Math.cos(a), Math.sin(a)],
+      dx = x - r.c[0],
+      dy = y - r.c[1];
+    let l = dx * u[0] + dy * u[1],
+      q = dx * v[0] + dy * v[1];
+    if (r.hx - Math.abs(l) < r.hy - Math.abs(q)) l = (l < 0 ? -1 : 1) * (r.hx + 0.02);
+    else q = (q < 0 ? -1 : 1) * (r.hy + 0.02);
+    return [r.c[0] + u[0] * l + v[0] * q, r.c[1] + u[1] * l + v[1] * q];
+  };
   const merke = (x, y) => {
     if (!LAGE.an) return [x, y, 0];
     for (const k of KEYS) {
       const q = zuHaus(k, x, y);
       if (bei(k, q[0], q[1])) return [...q, -dreh(k)];
     }
-    return Math.hypot(x - LAGE.C[0], y - LAGE.C[1]) < R ? [...LAGE.zurueck(x, y), -LAGE.PHI] : [x, y, 0];
+    if (Math.hypot(x - LAGE.C[0], y - LAGE.C[1]) >= R) return [x, y, 0];
+    let q = LAGE.zurueck(x, y);
+    for (const k of KEYS) if (k !== 'werkstatt' && bei(k, q[0], q[1])) q = neben(k, q[0], q[1]);
+    return [...q, -LAGE.PHI];
   };
   const lies = (x, y) => {
     if (!LAGE.an) return [x, y, 0];
@@ -103,10 +123,23 @@ export const ORT = (() => {
     if (k) return [...haus(k, x, y), dreh(k)];
     return Math.hypot(x - LAGE.D[0], y - LAGE.D[1]) < R ? [...LAGE.nach(x, y), LAGE.PHI] : [x, y, 0];
   };
-  // … for a list [x, y, z, heading in radians, counter-clockwise …]
+  // … for a list [x, y, z, heading in radians, counter-clockwise …], and for the two ends of a log (both with the turn of its middle)
   const um = f => a => {
     const [x, y, w] = f(a[0], a[1]);
     return w ? [x, y, ...a.slice(2, 3), ...a.slice(3).map((v, i) => (i ? v : v + (w * Math.PI) / 180))] : a;
+  };
+  const paar = f => (a, b) => {
+    if (!LAGE.an || !a || !b) return [a, b];
+    const mx = (a[0] + b[0]) / 2,
+      my = (a[1] + b[1]) / 2,
+      [x, y, w] = f(mx, my),
+      c = Math.cos((w * Math.PI) / 180),
+      s = Math.sin((w * Math.PI) / 180);
+    return [a, b].map(p => {
+      const dx = p[0] - mx,
+        dy = p[1] - my;
+      return [x + dx * c - dy * s, y + dx * s + dy * c, ...p.slice(2)];
+    });
   };
   return {
     pav: (x = P.x, y = P.y) => LAGE.zurueck(x, y),
@@ -117,6 +150,8 @@ export const ORT = (() => {
     lies,
     merkeL: um(merke),
     liesL: um(lies),
+    merkeP: paar(merke),
+    liesP: paar(lies),
   };
 })();
 window.ORT = ORT;
