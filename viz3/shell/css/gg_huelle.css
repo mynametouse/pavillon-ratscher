@@ -1,0 +1,15 @@
+/* echt-bauen umbau: „Fenster und Türen“ of a building of today – the small plan of its walls (gg/gg_huelle.js); the rest from gg_oeffnung.css */
+.gg-hu-wand{stroke:var(--ink);stroke-width:6;stroke-linecap:square}
+.gg-hu-hit{stroke:transparent;stroke-width:24;cursor:copy;pointer-events:stroke}
+.gg-hu-w:hover .gg-hu-hit{stroke:var(--gg-sel,#f4c542);stroke-opacity:.28}
+.gg-hu-luecke{stroke:var(--paper);stroke-width:8}
+.gg-hu-glas{stroke:#5a9fcb;stroke-width:4}
+.gg-hu-durch{stroke:var(--muted);stroke-width:2;stroke-dasharray:3 2}
+.gg-hu-zu{stroke:var(--paper);stroke-width:2.5;stroke-dasharray:4 3}
+.gg-hu-steht{stroke:var(--muted);stroke-width:4;stroke-opacity:.35}
+.gg-hu-griff{stroke:transparent;stroke-width:22;stroke-linecap:round;cursor:grab;pointer-events:stroke}
+.gg-hu-o:hover .gg-hu-griff{stroke:var(--muted);stroke-opacity:.22}
+.gg-hu-o.on .gg-hu-griff{stroke:var(--gg-sel,#f4c542);stroke-opacity:.38}
+.gg-hu-o.zieht .gg-hu-griff{cursor:grabbing}
+.gg-hu-o.alt .gg-hu-griff{cursor:pointer}
+#ggeig section[data-teil="huelle"] .gb-row>label{width:70px}

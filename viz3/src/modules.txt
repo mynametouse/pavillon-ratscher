@@ -33,6 +33,7 @@ render/schatten_wahl_netz.js # garten-buendel-schatten the parts of one thing as
 render/schatten_wahl.js     # garten-buendel-schatten the sun's shadow pass leaves out calls that put nothing into the map one could see: empty instanced meshes, shadows under two texels (SCHATTENWAHL)
 garden/site_base.js         # existing garden buildings: helpers and materials
 garden/garten_kit.js        # feat/garten: furnishing kit for the garden buildings (small things, canvas textures, lamp/seat registries)
+garden/huelle.js            # echt-bauen umbau: the hulls of the buildings of today as a function of their openings – walls as data, built anew when a draft opens or closes something (HUELLE)
 garden/carport.js           # 
 garden/holzhaus.js          # 
 garden/greenhouse.js        # 
@@ -198,6 +199,9 @@ gbau/gb_anbau_rein.js       # garten-anbau the wall a lean-to leans on: the geom
 gbau/gb_anbau.js            # garten-anbau the wall a lean-to leans on: found among the buildings that stand, the height under their eaves (GBANBAU)
 gbau/gb_umbau_rein.js       # garten-umbau a building of today rebuilt in a draft: the format, which roofing suits, rough cost – pure (GBUMBAUREIN)
 gbau/gb_umbau.js            # garten-umbau … applied to its model: façade and roof covering found on the meshes, new paint, new roofing (GBUMBAU)
+gbau/gb_huelle_rein.js      # echt-bauen umbau openings in the walls of a building of today: the rules of the frame, the draft's format, the header – pure (GBHREIN)
+gbau/gb_huelle_werk.js      # echt-bauen umbau what an opening in an existing wall takes and how it is made – pure (GBHWERK)
+gbau/gb_huelle.js           # echt-bauen umbau … applied to its model: windows, doors and passages of a draft in its walls (GBHUELLE)
 gbau/gb_bestand.js          # garten-bestand the buildings of today changed in a draft: moved, turned, taken away – applied to the world (GBBEST)
 gbau/gb_modus.js            # feat/gartenbau the mode: bar, catalogue, properties, plan view hooks, the saved plan pav-gbau-v1 (GBAU)
 # feat/garten-buendel-plan: the planned things in few draw calls (after the 3D garden whose meshes it draws together)
@@ -245,6 +249,7 @@ gg/gg_bestand.js            # garten-bestand the buildings of today changed in t
 gg/gg_datei.js              # garten-richtig drafts as files: one or all saved as a download, loaded into free drafts (GGDATEI)
 gg/gg_anbau.js              # garten-anbau a lean-to in the properties: where it leans, how it was fitted; the veranda's railings (GGANBAU)
 gg/gg_umbau.js              # garten-umbau a building of today in the properties: paint the façade, cover the roof anew, what it takes (GGUMBAU)
+gg/gg_huelle.js             # echt-bauen umbau „Fenster und Türen“ of a building of today in the properties: a small plan of its walls, tap, drag, close (GGHUELLE)
 # feat/garten-oeffnung: windows, doors and the passage (after the mode whose plan they change; the pure part stands above the catalogue)
 gbau/gb_oeffnung.js         # garten-oeffnung a house's openings read from and written to the plan; the leaves of doors in side walls (GBOEFF)
 gg/gg_oeffnung.js           # garten-oeffnung „Fenster und Türen“ in the properties: the small plan of the four walls, tap, drag (GGOEFF)

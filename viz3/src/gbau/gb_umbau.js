@@ -174,7 +174,10 @@ export const GBUMBAU = (() => {
     // every mesh of the white the frame is painted with)
     const ar = GBUMBAUREIN.art(k),
       mat0 = s => (ALT.get(s.o) || { m: s.o.material }).m;
-    const W = L.filter(s => holz(s) && s.wand >= 4 && s.wand >= 0.6 * ges(s)).sort((a, b) => b.wand - a.wand),
+    // (echt-bauen umbau: hueNeu – boards of a wall built anew with other openings, however small)
+    const W = L.filter(
+        s => holz(s) && (s.wand >= 4 || (s.o.userData.hueNeu && s.wand > 0.2)) && s.wand >= 0.6 * ges(s)
+      ).sort((a, b) => b.wand - a.wand),
       haupt = ar.fass === 'bretter' ? W[0] || null : null,
       fass =
         ar.fass === 'blech'
@@ -471,6 +474,16 @@ export const GBUMBAU = (() => {
   const listeText = u => GBUMBAUREIN.text(liste(u));
   const jobs = (u, heute) => GBUMBAUREIN.jobs(u, k => (BUILD[k] ? fakten(k) : null), { heute });
   const aend = k => (AKT[k] ? Object.assign({}, AKT[k]) : null);
-  return { KEYS, S, setze, fakten, aend, standard, liste, listeText, jobs, grund, grundState };
+  // echt-bauen umbau: the building's hull is built anew (gbau/gb_huelle.js) – fn works on the model as built: what was laid on comes off
+  // first, then the model is read again and wears it again (the new boards too)
+  function huelle(k, fn) {
+    const T = TEILE.get(k);
+    if (T) for (const o of [...T.fass, ...T.dach]) zurueckMesh(o);
+    TEILE.delete(k);
+    if (BUILD[k]) BUILD[k].root.traverse(o => ALT.delete(o));
+    fn();
+    if (AKT[k]) teile(k);
+  }
+  return { KEYS, S, huelle, setze, fakten, aend, standard, liste, listeText, jobs, grund, grundState };
 })();
 window.GBUMBAU = GBUMBAU;

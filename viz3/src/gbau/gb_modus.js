@@ -27,6 +27,7 @@ import { GBLISTE } from './gb_liste.js';
 import { GBBEST } from './gb_bestand.js';
 import { GBANBAU } from './gb_anbau.js';
 import { GBUMBAUREIN } from './gb_umbau_rein.js';
+import { GBHUELLE } from './gb_huelle.js'; // echt-bauen umbau
 export const GBAU = (() => {
   const okItem = it =>
     !!it &&
@@ -66,6 +67,9 @@ export const GBAU = (() => {
       // garten-umbau (V20z): buildings of today with a new coat of paint or roof covering ({ [key]: { farbe?, dach? } })
       const um = GBUMBAUREIN.norm(b.umbau);
       if (um) out.umbau = um;
+      // echt-bauen umbau: openings of buildings of today closed, new ones set ({ [key]: { zu, neu } })
+      const oe = GBHUELLE.norm(b.oeff);
+      if (oe) out.oeff = oe;
     }
     return out;
   }
@@ -282,6 +286,12 @@ export const GBAU = (() => {
         if (!eur) continue;
         R.alles += eur;
         R.eigen += eur;
+        R.n++;
+      }
+      // echt-bauen umbau: openings in the walls of buildings of today
+      for (const e of GBHUELLE.liste((k === ST.entw.cur ? ST.best : (ST.entw.rest[k] || {}).best || {}).oeff)) {
+        R.alles += e.eur;
+        R.eigen += e.eur;
         R.n++;
       }
     } catch (e) {} // garten-umbau2
@@ -512,7 +522,8 @@ export const GBAU = (() => {
       neu = Object.assign({}, ST.best);
     for (const [k, v] of Object.entries(L)) {
       // (garten-umbau, V20z: 'umbau' – the buildings' new look, all of them at once)
-      if (k === 'baeume' || k === 'umbau') {
+      // (echt-bauen umbau: 'oeff' – the openings in their walls)
+      if (k === 'baeume' || k === 'umbau' || k === 'oeff') {
         if (v == null) delete neu[k];
         else neu[k] = v;
         continue;
@@ -1738,6 +1749,9 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
           um = L.reduce((n, e) => n + GBUMBAUREIN.kosten(e.M, e.c).summe, 0);
         u += `Geplantes und Umbau zusammen: etwa ${bau + um} € gekauft.\n`;
       }
+      // echt-bauen umbau
+      const oe = GBHUELLE.listeText(ST.best.oeff);
+      if (oe) u += (u ? '\n' : '') + oe + '\n';
     } catch (e) {} // garten-umbau2
     const i = t.lastIndexOf('\nPreise:');
     return !u ? t : i < 0 ? t + '\n\n' + u : t.slice(0, i + 1) + u + '\n' + t.slice(i + 1); // garten-umbau2
