@@ -3713,21 +3713,34 @@ export const GBBAU = (() => {
       K.fl('Garten', 'Insektenhotel: Bretter, Hartholzklötze mit Bohrlöchern 2–9 mm, Schilfhalme, Lehm', 1, 'Satz');
     } else if (T0.id === 'holzdeck') {
       // joists 6/12 on point foundations, larch boards 28 mm across them, fascia boards around; level also on a slope
+      // echt-bauen werkplan: bearers on the rows of footings carry the joists; under a low deck every joist has its own footings
       const nj = Math.max(2, Math.ceil(o.w / 0.5) + 1),
-        fx = spread(-hw + 0.15, hw - 0.15, 1.4),
+        zj = Math.max(0.02, h - 0.148),
+        zug = zj >= 0.1,
+        fx = zug
+          ? spread(-hw + 0.15, hw - 0.15, 1.4)
+          : Array.from({ length: nj }, (_, i) =>
+              Math.min(hw - 0.12, Math.max(-hw + 0.12, -hw + 0.05 + (i * (o.w - 0.1)) / (nj - 1)))
+            ),
         fy = spread(-hd + 0.15, hd - 0.15, 1.4);
       K.phase(2, { beton: 1, boden: 3 }); // garten-aufbau: the joists; their footings before, the boards after
       K.teil('Deckbalken');
       for (let i = 0; i < nj; i++) {
         const x = -hw + 0.05 + (i * (o.w - 0.1)) / (nj - 1);
-        K.box('holz', x - 0.03, x + 0.03, -hd + 0.025, hd - 0.025, Math.max(0.01, h - 0.148), h - 0.028, 'y', {
+        K.box('holz', x - 0.03, x + 0.03, -hd + 0.025, hd - 0.025, zj, h - 0.028, 'y', {
           cast: false,
         });
       }
+      // echt-bauen werkplan
+      if (zug)
+        for (const y of fy) {
+          K.teil('Unterzug', fy.indexOf(y));
+          K.box('holz', -hw + 0.03, hw - 0.03, y - 0.04, y + 0.04, zj - 0.08, zj, 'x', { cast: false });
+        }
       K.teil('Fundament');
       for (const x of fx)
         for (const y of fy)
-          K.box('beton', x - 0.12, x + 0.12, y - 0.12, y + 0.12, -0.05, Math.max(0.02, h - 0.148), 'z', {
+          K.box('beton', x - 0.12, x + 0.12, y - 0.12, y + 0.12, -0.05, zug ? zj - 0.08 : zj, 'z', {
             cast: false,
           });
       K.teil('Terrassendiele');
@@ -3764,6 +3777,7 @@ export const GBBAU = (() => {
         K.walk(-0.5, 0.5, hd, hd + 0.3, h / 2);
       }
       K.holz('Garten', 'Unterkonstruktion', [6, 12], o.d, nj);
+      if (zug) K.holz('Garten', 'Unterzug', [8, 8], o.w - 0.06, fy.length); // echt-bauen werkplan
       K.phase(3); // garten-aufbau
       K.fl('Garten', 'Dielen Lärche 28 mm', o.w * o.d);
       K.phase(1); // garten-aufbau

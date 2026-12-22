@@ -1062,10 +1062,10 @@ export const GBWTEXT = (() => {
       [AS, 'Handsäge', BAND, WW],
       [`4 Holme 4 × 7, ${m(c.l)}`, `${c.staebe} Stäbe`]
     );
-  // c: { b, h }
+  // c: { b, h, wo }
   T.verandaStufe = c =>
     S(
-      'Stufe vor die Veranda',
+      `Stufe vor die ${c.wo || 'Veranda'}`,
       `Mittig davor eine Stufe, ${m(c.b)} breit und ${cm(c.h)} hoch, auf Gehwegplatten in Splitt. So sind es zwei gleiche Schritte hinauf.`,
       'Beide Schritte sind auf 5 mm gleich hoch. Über ungleiche Stufen stolpert jeder.',
       'Das Holz in den Rasen legen. Nach einem Winter ist es faul und schief.',
@@ -1482,6 +1482,17 @@ export const GBWTEXT = (() => {
       ['Spaten', 'Handstampfer', 'Gummihammer', WW],
       [`${c.n} Betonsteine`, 'Schotter und Splitt']
     );
+  // c: { n, l, ab }
+  T.unterzuege = c =>
+    S(
+      'Unterzüge auf die Fundamente',
+      `Auf jede Reihe Fundamente ein Kantholz 8 × 8 cm, ${m(c.l)} lang${c.n > 1 ? `, die Reihen liegen ${m(c.ab)} auseinander` : ''}. Darunter je ein Stück Dachpappe, dann zieht das Holz kein Wasser aus dem Beton. Mit einem Winkel und einem Dübel an jedem Fundament festmachen. Auf diesen Hölzern liegen gleich alle Balken.`,
+      `${c.n > 1 ? 'Eine lange Latte quer über alle liegt überall auf' : 'Die Wasserwaage steht auf ganzer Länge in der Mitte'}. Kleine Lücken mit Plättchen aus hartem Kunststoff unterlegen.`,
+      'Mit Holzkeilen unterlegen. Sie werden weich und rutschen heraus, dann federt das Deck.',
+      '',
+      [WW, 'Latte 2 m', 'Schlagbohrer', AS],
+      [`${c.n > 1 ? c.n + ' Kanthölzer' : '1 Kantholz'} 8 × 8, ${m(c.l)}`, 'Dachpappe', 'Winkel und Dübel']
+    );
   // c: { n, l, ab, wo }
   T.deckbalken = c =>
     S(
@@ -1525,7 +1536,6 @@ export const GBWTEXT = (() => {
       [AS, SAEGE, BAND, WW],
       [`${c.felder} Handläufe und Untergurte`, `${c.staebe} Stäbe 2,8 × 2,8`, `${c.staebe * 2} Schrauben`]
     );
-  //@@OFFEN@@
   return { T, S, de, m, cm, grad, zahl, Zahl, stk, kg, m3, und, auf };
 })();
 if (typeof window !== 'undefined') window.GBWTEXT = GBWTEXT;

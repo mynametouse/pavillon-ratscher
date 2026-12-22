@@ -520,6 +520,7 @@ export const GBWERK = (() => {
         W.hilf.set(k, x.hilf);
       }
       if (x.tuer) t.tuer = x.tuer;
+      if (x.tief) t.tief = x.tief;
       W.teile.push(t);
       W.by.set(k, t);
       return t;
@@ -542,8 +543,26 @@ export const GBWERK = (() => {
         L = [0, ...H].slice(0, n);
       return n > 1 && k % 3 === 2 ? [L[1], L[0], ...L.slice(2)] : L;
     };
-    // x: { setzt: [components], nimmt: [ids], film, minuten, warten, liegt, richtet, dinge }
+    // x: { setzt: [components], nimmt: [ids], danach: [ids] that go with the next step, film, minuten, warten, dinge, richtet,
+    //      liegt: the frame's turn while it lies, hin: [x, y] the side one works from }
+    let spaeter = [];
     W.schritt = (id, ph, text, x) => {
+      // A frame put together on the ground: the grips are given where the parts will stand in the end (as in every other step) and, in
+      // `liegend`, where they are while it lies
+      if (x.liegt) {
+        const zurueck = Object.assign({}, x.liegt, { grad: -x.liegt.grad });
+        for (const g of x.film.g) {
+          if (g.ort) continue;
+          g.liegend = { an: g.an, n: g.n };
+          g.an = dreh(g.an, zurueck).map(r3);
+          g.n = ein(x.hin);
+          if (g.an2) {
+            Object.assign(g.liegend, { an2: g.an2, n2: g.n2 });
+            g.an2 = dreh(g.an2, zurueck).map(r3);
+            g.n2 = g.n;
+          }
+        }
+      }
       const team = new Set();
       for (const g of x.film.g) {
         team.add(g.wer);
@@ -565,9 +584,10 @@ export const GBWERK = (() => {
         minuten: Math.max(5, Math.round(x.minuten / 5) * 5),
         warten: x.warten || 0,
         setzt: (x.setzt || []).map(t => t.id || t),
-        nimmt: x.nimmt || [],
+        nimmt: [...spaeter, ...(x.nimmt || [])],
         griffe: x.film.g,
       };
+      spaeter = x.danach || [];
       for (const k of ['liegt', 'richtet', 'dinge']) if (x[k]) s[k] = x[k];
       W.schritte.push(s);
       return s;
@@ -906,6 +926,15 @@ export const GBWERK = (() => {
     for (let i = 0; i < C.length; i += k) out.push(C.slice(i, i + k));
     return out;
   };
+  // a hole: a dark plate on the ground – the show draws it with its depth (gg/gg_loch.js: ids „loch-…“, `tief`; a footing „fund-…“ of the
+  // same number fills it)
+  const loch = (W, i, c, k, tief, name = 'Loch ' + (i + 1)) =>
+    W.teil(
+      'loch-' + (i + 1),
+      name,
+      [box('sack', c[0] - k / 2, c[0] + k / 2, c[1] - k / 2, c[1] + k / 2, 0.004, 0.012, 'x')],
+      { hilf: 'grube', kg: 0.2, mass: [k * 100, k * 100, tief * 100].map(Math.round), lager: 'schuett', tief }
+    );
   // square holes of side k and depth t at the points C, the soil on a heap
   function graben(W, C, k, tief, an, ph) {
     const X = film(),
@@ -913,26 +942,18 @@ export const GBWERK = (() => {
       S = W.platz.aushub,
       v = C.length * k * k * tief,
       H = haufen(W, S, v),
-      G = buendel(C),
-      L = G.map((Q, i) =>
-        W.teil(
-          'loch-' + (i + 1),
-          Q.length > 1 ? 'Löcher ' + (i + 1) : 'Loch ' + (i + 1),
-          Q.map(q => box('sack', q.c[0] - k / 2, q.c[0] + k / 2, q.c[1] - k / 2, q.c[1] + k / 2, 0.004, 0.012, 'x')),
-          { hilf: 'grube', kg: 0.2, mass: [k * 100, k * 100, tief * 100].map(Math.round), lager: 'schuett' }
-        )
-      ),
+      L = C.map((q, i) => loch(W, i, q.c, k, tief)),
       rand = [S[0] + H.p[0].r * 0.8, S[1], 0.15],
-      am = i => [G[i][0].c[0], G[i][0].c[1], 0];
+      am = i => [C[i].c[0], C[i].c[1], 0];
     X.mal(
       griff(T[0], 'graben', am(0), [0, 1], { teil: L[0].id, dauer: 7 }),
       griff(T[2], 'schaufeln', rand, [1, 0], { teil: H.id, dauer: 7 })
     );
     X.mal(griff(T[1], 'messen', am(0), [1, 0.4]));
-    for (let i = 1; i < G.length; i += 2)
+    for (let i = 1; i < C.length; i += 2)
       X.mal(
         griff(T[0], 'graben', am(i), [0, 1], { teil: L[i].id, dauer: 4, schnell: true }),
-        G[i + 1] && griff(T[1], 'graben', am(i + 1), [0, 1], { teil: L[i + 1].id, dauer: 4, schnell: true }),
+        C[i + 1] && griff(T[1], 'graben', am(i + 1), [0, 1], { teil: L[i + 1].id, dauer: 4, schnell: true }),
         griff(T[2], 'schaufeln', rand, [1, 0], { dauer: 4, schnell: true })
       );
     W.schritt('graben', ph, TX.graben({ n: C.length, kante: k, tief, m3: v, karren: karren(v), an }), {
@@ -1083,23 +1104,31 @@ export const GBWERK = (() => {
       T = W.leute(3),
       S = W.platz.aushub,
       H = haufen(W, S, n * 0.09),
+      Lo = K.map((q, i) => loch(W, i, q.c, 0.6, 0.3, 'Mulde ' + (i + 1))),
       Kt = K.map((q, i) =>
         W.teil('kiesbett-' + (i + 1), 'Kiesbett ' + (i + 1), [q.p], { kg: 0.36 * 0.29 * 1700, mass: [29, 60, 60] })
       ),
       kb = i => [K[i].c[0], K[i].c[1], 0.07];
     X.mal(
-      griff(T[0], 'graben', [K[0].c[0], K[0].c[1], 0], [0, 1], { dauer: 7 }),
+      griff(T[0], 'graben', [K[0].c[0], K[0].c[1], 0], [0, 1], { teil: Lo[0].id, dauer: 7 }),
       griff(T[2], 'schaufeln', [S[0] + 0.5, S[1], 0.1], [1, 0], { teil: H.id, dauer: 7 })
     );
+    // one digs ahead, the next fills, the third stamps behind them
     Kt.forEach((t, i) =>
       X.mal(
-        griff(T[i % 2], 'schaufeln', kb(i), [0, 1], { teil: t.id, dauer: i ? 3 : 6, schnell: i > 0 }),
+        K[i + 1] &&
+          griff(T[0], 'graben', [K[i + 1].c[0], K[i + 1].c[1], 0], [0, 1], {
+            teil: Lo[i + 1].id,
+            dauer: i ? 3 : 6,
+            schnell: i > 0,
+          }),
+        griff(T[1], 'schaufeln', kb(i), [0, 1], { teil: t.id, dauer: i ? 3 : 6, schnell: i > 0 }),
         i > 0 && griff(T[2], 'stampfen', kb(i - 1), [1, 0.3], { dauer: 2, schnell: true })
       )
     );
     X.mal(griff(T[2], 'stampfen', kb(n - 1), [1, 0.3]), griff(T[0], 'abziehen', kb(0), [0, 1]));
     W.schritt('kiesbetten', 1, TX.plattenBett({ n, ueber: 0.07 }), {
-      setzt: [H, ...Kt],
+      setzt: [H, ...Lo.flatMap((t, i) => [t, Kt[i]])],
       film: X,
       minuten: 20 + n * 25,
     });
@@ -1141,10 +1170,10 @@ export const GBWERK = (() => {
     let X = film(),
       T = W.leute(3);
     const G = W.teil(
-        'baugrube',
+        'loch-platte',
         'Baugrube',
-        [box('erde', a[0] - 0.1, a[1] + 0.1, a[2] - hi, a[3] + 0.1, 0.002, 0.008, 'x')],
-        { hilf: 'grube', kg: 0.2, mass: null, lager: 'schuett' }
+        [box('sack', a[0] - 0.1, a[1] + 0.1, a[2] - hi, a[3] + 0.1, 0.002, 0.008, 'x')],
+        { hilf: 'grube', kg: 0.2, mass: null, lager: 'schuett', tief: 0.3 }
       ),
       H = haufen(W, S, w * d * 0.2),
       K = W.teil(
@@ -1260,7 +1289,6 @@ export const GBWERK = (() => {
     );
     W.schritt('betonieren', 1, TX.plattenGiessen({ m3: w * d * 0.15 }), {
       setzt: B,
-      nimmt: [...W.weg('matte'), ...W.weg('grube')],
       film: X,
       minuten: 60 + w * d * 15,
       warten: 48,
@@ -1276,7 +1304,12 @@ export const GBWERK = (() => {
       griff(T[0], 'schaufeln', [a[0] - 0.05, cy, 0], [-1, 0]),
       griff(T[1], 'schaufeln', [a[1] + 0.05, cy, 0], [1, 0])
     );
-    W.schritt('ausschalen', 1, TX.ausschalen(), { nimmt: W.weg('schalung'), film: X, minuten: 60, warten: 120 });
+    W.schritt('ausschalen', 1, TX.ausschalen(), {
+      nimmt: [...W.weg('schalung'), ...W.weg('matte'), ...W.weg('grube')],
+      film: X,
+      minuten: 60,
+      warten: 120,
+    });
     W.annahme(
       'Unter den Rand der Platte gehört eine Frostschürze bis in 80 cm Tiefe. Sie ist nicht gezeichnet, vor dem Betonieren klären.'
     );
@@ -1539,6 +1572,7 @@ export const GBWERK = (() => {
         setzt: [...alle, ...Bv.t],
         film: X,
         liegt: L,
+        hin: innen ? [-n[0], -n[1]] : n,
         minuten: 45 + alle.length * 7 + Bv.t.length * 3,
       });
       // ---- up with it: everyone lifts, then props, level, screws
@@ -3926,29 +3960,22 @@ export const GBWERK = (() => {
       S = W.platz.aushub,
       G = buendel(C),
       m3 = n * k * k * 0.75,
-      am = (i, z) => [G[i][0].c[0], G[i][0].c[1], z],
+      am = (i, z) => [C[i].c[0], C[i].c[1], z],
       zo = Math.max(...P.map(p => huelle(p)[5]));
     let X = film(),
       T = W.leute(3);
     const H = haufen(W, S, n * k * k * 0.8),
-      Lo = G.map((Q, i) =>
-        W.teil(
-          'loch-' + (i + 1),
-          Q.length > 1 ? 'Löcher ' + (i + 1) : 'Loch ' + (i + 1),
-          Q.map(q => box('sack', q.c[0] - k / 2, q.c[0] + k / 2, q.c[1] - k / 2, q.c[1] + k / 2, 0.004, 0.012, 'x')),
-          { hilf: 'grube', kg: 0.2, mass: [k * 100, k * 100, 80].map(Math.round), lager: 'schuett' }
-        )
-      ),
+      Lo = C.map((q, i) => loch(W, i, q.c, k, 0.8)),
       rand = [S[0] + H.p[0].r * 0.8, S[1], 0.12];
     X.mal(
       griff(T[0], 'graben', am(0, 0), [0, 1], { teil: Lo[0].id, dauer: 7 }),
       griff(T[2], 'schaufeln', rand, [1, 0], { teil: H.id, dauer: 7 })
     );
     X.mal(griff(T[1], 'messen', am(0, 0), [1, 0.4]));
-    for (let i = 1; i < G.length; i += 2)
+    for (let i = 1; i < n; i += 2)
       X.mal(
         griff(T[0], 'graben', am(i, 0), [0, 1], { teil: Lo[i].id, dauer: 4, schnell: true }),
-        G[i + 1] && griff(T[1], 'graben', am(i + 1, 0), [0, 1], { teil: Lo[i + 1].id, dauer: 4, schnell: true }),
+        i + 1 < n && griff(T[1], 'graben', am(i + 1, 0), [0, 1], { teil: Lo[i + 1].id, dauer: 4, schnell: true }),
         griff(T[2], 'stampfen', am(i - 1, 0), [1, 0.3], { dauer: 4, schnell: true })
       );
     W.schritt('graben', 1, TX.betonLoecher({ n, an, k }), { setzt: [H, ...Lo], film: X, minuten: 20 + n * 45 });
@@ -3998,17 +4025,12 @@ export const GBWERK = (() => {
         ],
         { hilf: 'misch', kg: 6, mass: null, lager: 'klein' }
       ),
-      Fu = G.map((Q, i) =>
-        W.teil(
-          'fundament-' + (i + 1),
-          Q.length > 1 ? 'Fundamente ' + (i + 1) : 'Fundament ' + (i + 1),
-          Q.map(q => q.p),
-          {
-            kg: Q.length * k * k * 0.75 * 2300,
-            mass: [k * 100, k * 100, 80].map(Math.round),
-            lager: 'schuett',
-          }
-        )
+      Fu = C.map((q, i) =>
+        W.teil('fund-' + (i + 1), 'Fundament ' + (i + 1), [q.p], {
+          kg: k * k * 0.75 * 2300,
+          mass: [k * 100, k * 100, 80].map(Math.round),
+          lager: 'schuett',
+        })
       ),
       mi = [Mi[0], Mi[1], 0.22];
     X.mal(griff(T[3], 'setzen', mi, [1, 0], { teil: Ku.id }));
@@ -4016,19 +4038,23 @@ export const GBWERK = (() => {
       griff(T[3], 'mischen', mi, [1, 0], { ort: 'misch', dauer: 8 }),
       griff(T[2], 'schaufeln', mi, [0, 1], { ort: 'misch', dauer: 8 })
     );
-    Fu.forEach((t, i) =>
-      X.mal(
-        griff(T[0], 'giessen', am(i, zo), [0, 1], { teil: t.id, dauer: i ? 4 : 6, schnell: i > 0 }),
-        i > 0
-          ? griff(T[1], 'abziehen', am(i - 1, zo), [1, 0.4], { dauer: 4, schnell: true })
-          : griff(T[1], 'stampfen', am(0, 0.02), [1, 0.4], { dauer: 6 }),
-        griff(T[3], 'mischen', mi, [1, 0], { ort: 'misch', dauer: i ? 4 : 6, schnell: i > 0 })
-      )
+    // the first slowly, then two at a time: one pours, the other as well, the third draws the one before level
+    X.mal(
+      griff(T[0], 'giessen', am(0, zo), [0, 1], { teil: Fu[0].id }),
+      griff(T[1], 'stampfen', am(0, 0.02), [1, 0.4]),
+      griff(T[3], 'mischen', mi, [1, 0], { ort: 'misch', dauer: 6 })
     );
-    X.mal(griff(T[1], 'abziehen', am(G.length - 1, zo), [1, 0.4]), griff(T[0], 'wasserwaage', am(0, zo), [0, 1]));
+    for (let i = 1; i < n; i += 2)
+      X.mal(
+        griff(T[0], 'giessen', am(i, zo), [0, 1], { teil: Fu[i].id, dauer: 4, schnell: true }),
+        i + 1 < n && griff(T[2], 'giessen', am(i + 1, zo), [0, 1], { teil: Fu[i + 1].id, dauer: 4, schnell: true }),
+        griff(T[1], 'abziehen', am(i - 1, zo), [1, 0.4], { dauer: 4, schnell: true }),
+        griff(T[3], 'mischen', mi, [1, 0], { ort: 'misch', dauer: 4, schnell: true })
+      );
+    X.mal(griff(T[1], 'abziehen', am(n - 1, zo), [1, 0.4]), griff(T[0], 'wasserwaage', am(0, zo), [0, 1]));
     W.schritt('beton', 1, TX.betonGiessen({ n, m3, schuh: x.schuh !== false }), {
       setzt: [Ku, ...Fu],
-      nimmt: W.weg('misch'),
+      danach: W.weg('misch'),
       film: X,
       minuten: 60 + n * 25,
       warten: 48,
@@ -4284,6 +4310,24 @@ export const GBWERK = (() => {
     const J = W.nimm('Deckbalken').sort((a, b) => a.a[0] - b.a[0]),
       D = W.nimm('Terrassendiele'),
       Bl = W.nimm('Blende');
+    const Uz = W.nimm('Unterzug').sort((a, b) => b.a[2] - a.a[2]);
+    if (Uz.length) {
+      const X = film(),
+        T = W.leute(3),
+        L = Uz.map((p, i) => W.teil('unterzug-' + (i + 1), 'Unterzug ' + (i + 1), [p]));
+      serie(X, L, T, { pruef: 'wasserwaage', n: [-1, 0], n2: [1, 0], an: stoss });
+      W.schritt(
+        'unterzuege',
+        ph[0],
+        TX.unterzuege({ n: Uz.length, l: laengstes(Uz).l, ab: Uz.length > 1 ? Uz[0].a[2] - Uz[1].a[2] : 0 }),
+        {
+          setzt: L,
+          nimmt: [...W.weg('schalung'), ...W.weg('grube'), ...W.weg('schnur')],
+          film: X,
+          minuten: 30 + L.length * 20,
+        }
+      );
+    }
     if (J.length) {
       const X = film(),
         T = W.leute(3),
@@ -4345,7 +4389,7 @@ export const GBWERK = (() => {
         t = W.teil('trittstufe', 'Trittstufe', St, { kg: 14 }),
         h = huelleVon(St);
       serie(X, [t], T, { art: 'setzen', fest: 'klopfen', pruef: 'wasserwaage', n: [0, 1] });
-      W.schritt('trittstufe', ph[1], TX.verandaStufe({ b: h[1] - h[0], h: h[5] }), {
+      W.schritt('trittstufe', ph[1], TX.verandaStufe({ b: h[1] - h[0], h: h[5], wo: x.an ? 'Veranda' : 'Terrasse' }), {
         setzt: [t],
         film: X,
         minuten: 40,
@@ -4654,8 +4698,7 @@ export const GBWERK = (() => {
       for (const id of s.nimmt || []) {
         const t = T.get(id);
         if (!t || !t.hilf) sag(`${wo}: nimmt ${id}, das kein Hilfsteil ist`);
-        // (taken away when the step is done: what was only needed within it counts too)
-        else if (!da.has(id) && !(s.setzt || []).includes(id)) sag(`${wo}: nimmt ${id}, das nicht steht`);
+        else if (!da.has(id)) sag(`${wo}: nimmt ${id}, das nicht steht`);
       }
       // set one after the other: each touches the ground or what already stands
       const neu = [];
@@ -4781,7 +4824,7 @@ export const GBWERK = (() => {
         schritte: W.schritte,
         platz: W.platz,
       };
-      if (W.teile.length <= MAX) break;
+      if (W.teile.filter(t => t.tief == null).length <= MAX) break;
     }
     return P;
   }

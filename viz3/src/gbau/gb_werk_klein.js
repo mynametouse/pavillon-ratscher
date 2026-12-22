@@ -1399,7 +1399,7 @@ export const GBWKLEIN = (() => {
           );
           return B0;
         },
-        { minuten: 60, liegt: alle }
+        { minuten: 60, liegt: alle, hin: [sx(k), 0] }
       );
       schritt(
         W,
