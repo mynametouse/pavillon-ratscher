@@ -677,7 +677,7 @@ if (LAGE.an) for (const e of ALTC) e[9] = LAGE9;
 // the mower's and the cans' places by the door. A movable building ('garage' – plan view). Local frame (garden/site_base.js): x across
 // (≈ east), y along it (≈ north: the door), z up.
 const SB = (() => {
-  const r = S0.garage,
+  const r = S0.garage.map(p => LAGE.nach(p[0], p[1])), // lage: the store turns with the garden
     c = [(r[0][0] + r[2][0]) / 2, (r[0][1] + r[2][1]) / 2],
     hy = Math.hypot(r[3][0] - r[0][0], r[3][1] - r[0][1]) / 2,
     hx = Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]) / 2,

@@ -54,7 +54,7 @@ export const GGIDEEN = (() => {
     [-5.0, -10.5, 0.45],
   ];
   //   the burnt-out fire place south-east of the caravan (garden/garten_heute.js)
-  const FEUER = [-1.25, 10.0];
+  const FEUER = LAGE.an ? [-4.1, 10.4] : [-1.25, 10.0]; // lage: (in the drawing's coordinates) beside the real caravan
   //   today's workshop is an open lean-to (garden/workshop.js WORKS.T0): one steps in from the garden side
   const WERK_TUER = { x: -4.3, y: -37.9, ax: -4.3, ay: -36.2 };
   const TUER_NAME = {

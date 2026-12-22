@@ -171,7 +171,7 @@ const LAYOUT_ALT = {
 // garden ideas' shadows (gbau/gb_ideen.js) come from where the buildings stand
 const NH = LAGE.an ? NACHBARN.HUBERT : null;
 export const LAYOUT = NH
-  ? Object.assign({}, NH, { lowHuts: LAYOUT_ALT.lowHuts.map(([x, y, az]) => [...LAGE.nach(x, y), LAGE.az(az)]) })
+  ? Object.assign({}, NH, { lowHuts: LAYOUT_ALT.lowHuts.map(([x, y, az]) => [...LAGE.nach(x - 2.8, y), LAGE.az(az)]) })
   : LAYOUT_ALT;
 if (NH)
   S0.neigh = [...NH.sheds, ...NH.long.map(q => q.p), NACHBARN.RONALD.barn.p].concat(
