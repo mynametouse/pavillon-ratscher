@@ -14,6 +14,7 @@
 //   regen     gutter with a rain barrel                              innen    furnishing (the type's own, or 'leer')
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 import { GBFREI } from './gb_frei.js'; // echt-bauen baukasten
+import { GBFREIBSP } from './gb_frei_beispiele.js'; // echt-bauen baukasten
 export const GBKAT = (() => {
   const FARBEN = [
     { id: 'natur', name: 'Lärche natur', hex: 0xc89e6b, trim: 0xa67c4e },
@@ -1590,7 +1591,22 @@ export const GBKAT = (() => {
       ],
     },
   ];
-  const vorlage = id => VORLAGEN.find(v => v.id === id) || null;
+  // echt-bauen baukasten: the kit's examples are groups of one thing ('frei-podest', …) – set, previewed and measured like the others
+  const FREIVOR = new Map(
+    GBFREIBSP.BEISPIELE.map(e => [
+      'frei-' + e.id,
+      { id: 'frei-' + e.id, name: e.name, text: e.text, az: 270, e, items: null },
+    ])
+  );
+  const freiVor = id => {
+    const V = FREIVOR.get(id) || null;
+    if (V && !V.items)
+      V.items = [
+        ['frei', 0, 0, 0, { teile: GBFREIBSP.baue(V.e.id), name: V.e.id === 'leer' ? 'Eigener Bau' : V.name }],
+      ];
+    return V;
+  };
+  const vorlage = id => VORLAGEN.find(v => v.id === id) || freiVor(id);
   return {
     TYPEN,
     VORLAGEN,

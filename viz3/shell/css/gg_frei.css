@@ -1,0 +1,49 @@
+/* echt-bauen baukasten (gg/gg_frei.js): the kit's bar over the lever of the views – does it hold, what is in the hand, the parts – and the
+   label at the pointer. Both exist only once a building was opened in the kit. */
+#ggfrei{position:absolute;z-index:6;left:324px;right:12px;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 54px);margin-inline:auto;width:max-content;max-width:min(calc(100% - 348px),760px);display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:14px;border:1px solid rgba(0,0,0,.10);background:var(--paper);background:color-mix(in srgb,var(--paper) 96%,transparent);color:var(--ink);box-shadow:var(--gg-schatten,0 6px 18px rgba(0,0,0,.35));font:400 13px/1.35 var(--f-body)}
+#ggfrei[hidden],#ggfrei-schild[hidden]{display:none}
+body[data-gg="1"]:not([data-ggsel=""]) #ggfrei{right:336px;max-width:min(calc(100% - 672px),760px)}
+#ggbib.zu~#ggfrei{left:12px;max-width:min(calc(100% - 24px),760px)}
+body[data-gg="1"]:not([data-ggsel=""]) #ggbib.zu~#ggfrei{max-width:min(calc(100% - 360px),760px)}
+#ggfrei .gf-stand{display:flex;align-items:center;gap:7px}
+#ggfrei .gf-satz{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:28px;padding:3px 10px;border-radius:9px;background:var(--gg-okbg);color:var(--gg-okfg)}
+#ggfrei .gf-satz i{flex:none;font:700 13px/1 var(--f-body);font-style:normal}
+#ggfrei .gf-satz i::before{content:"✓"}
+#ggfrei .gf-satz.lvx{background:var(--plate);color:var(--muted)}
+#ggfrei .gf-satz.lvx i::before{content:"…"}
+#ggfrei .gf-satz.lv1{background:var(--gg-warnbg);color:var(--gg-warnfg)}
+#ggfrei .gf-satz.lv1 i::before{content:"!"}
+#ggfrei .gf-satz.lv2{background:#b3261e;color:#fff}
+#ggfrei .gf-satz.lv2 i::before{content:"✕"}
+#ggfrei .gf-satz button{min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#ggfrei .gf-satz button:hover{text-decoration:underline}
+#ggfrei .gf-satz em{font-style:normal;font-weight:600;opacity:.8}
+#ggfrei .gf-wahl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:28px}
+#ggfrei .gf-wahl>b{font:700 14px/1.2 var(--f-display);margin-right:2px}
+#ggfrei .gf-st{display:inline-flex;align-items:center;gap:5px}
+#ggfrei .gf-st>span{min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
+#ggfrei .gf-teile{display:flex;flex-wrap:wrap;gap:4px}
+#ggfrei .gf-t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:76px;height:46px;padding:2px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font:400 10.5px/1.1 var(--f-body);cursor:pointer}
+#ggfrei .gf-t span{max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ggfrei .gf-t:hover{border-color:var(--muted)}
+#ggfrei .gf-t.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#ggfrei button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+#ggfrei-schild{position:absolute;left:0;top:0;z-index:7;max-width:310px;padding:6px 11px;border-radius:10px;background:color-mix(in srgb,var(--paper) 97%,transparent);color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.35);font:400 12.5px/1.35 var(--f-body);pointer-events:none;will-change:transform}
+#ggfrei-schild b{font:700 13px/1.2 var(--f-display)}
+#ggfrei-schild i{display:block;font-style:normal;color:var(--muted)}
+#ggfrei-schild.matt{background:rgba(24,24,22,.82);color:#f1f2ec}
+#ggfrei-schild.matt i{color:#cfd0c8}
+/* how much of what it can bear a part bears */
+.gf-last{position:relative;height:20px;margin:2px 0 6px;border-radius:7px;background:var(--plate);overflow:hidden}
+.gf-last i{position:absolute;inset:0 auto 0 0;background:#58a869}
+.gf-last.lv1 i{background:#e59a3c}
+.gf-last.lv2 i{background:#c9372c}
+.gf-last b{position:relative;padding-left:8px;font:600 11.5px/20px var(--f-body)}
+/* while a building is open the quick bar, the frame's hint and the ring of what is chosen rest */
+body[data-ggfrei="1"] #gggriff .gg-griff-schnell,body[data-ggfrei="1"] #gghin,body[data-ggfrei="1"] #ggwerk{display:none!important}
+body[data-ggfrei="1"] #actrow{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 262px)!important}
+@media (max-width:820px){
+#ggfrei,body[data-gg="1"]:not([data-ggsel=""]) #ggfrei,#ggbib.zu~#ggfrei{left:8px;right:8px;max-width:calc(100% - 16px)}
+#ggfrei .gf-teile{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#ggfrei .gf-t{flex:none;width:66px}
+}

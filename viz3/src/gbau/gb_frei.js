@@ -1518,7 +1518,7 @@ export const GBFREI = (() => {
     };
     // the calculation when someone asks for it (once per building), the plan for the crew
     let P = null;
-    B.pruefung = () => P || (P = EXT.pruefe ? EXT.pruefe(L, {}) : null);
+    B.pruefung = () => P || (P = EXT.pruefe ? EXT.pruefe(L, { nutz: o.nutz }) : null);
     if (EXT.werk) B.werk = () => EXT.werk(B);
     return B;
   }

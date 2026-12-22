@@ -1361,9 +1361,12 @@ export const GBAU = (() => {
     cut('fakten');
     h += `<p class="gb-pos">${pos(it, dB)}</p>`;
     cut('lage');
-    h += `<div class="gb-row"><label>Größe</label><div class="gb-chips">${T.gr.map(([n, w, d, hh]) => `<button type="button" data-gr="${w},${d}${hh ? ',' + hh : ''}" aria-pressed="${o.w === w && o.d === d && (!hh || o.h === hh)}">${esc(n)}</button>`).join('')}</div></div>`;
+    // echt-bauen baukasten: a free building has the size of its parts
+    if (T.id !== 'frei')
+      h += `<div class="gb-row"><label>Größe</label><div class="gb-chips">${T.gr.map(([n, w, d, hh]) => `<button type="button" data-gr="${w},${d}${hh ? ',' + hh : ''}" aria-pressed="${o.w === w && o.d === d && (!hh || o.h === hh)}">${esc(n)}</button>`).join('')}</div></div>`;
     cut('gr');
-    h += `<div class="gb-row gb-num"><label>Maße</label><span><input type="number" data-num="w" min="${T.lim.w[0]}" max="${T.lim.w[1]}" step="0.1" value="${o.w}" aria-label="Breite in Metern"> × <input type="number" data-num="d" min="${T.lim.d[0]}" max="${T.lim.d[1]}" step="0.1" value="${o.d}" aria-label="Tiefe in Metern"> m${T.lim.h[0] === T.lim.h[1] ? '' : `, ${f.klein ? 'Höhe' : 'Wand'} <input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="${f.klein ? 'Höhe' : 'Wandhöhe'} in Metern"> m`}</span></div>`;
+    if (T.id !== 'frei')
+      h += `<div class="gb-row gb-num"><label>Maße</label><span><input type="number" data-num="w" min="${T.lim.w[0]}" max="${T.lim.w[1]}" step="0.1" value="${o.w}" aria-label="Breite in Metern"> × <input type="number" data-num="d" min="${T.lim.d[0]}" max="${T.lim.d[1]}" step="0.1" value="${o.d}" aria-label="Tiefe in Metern"> m${T.lim.h[0] === T.lim.h[1] ? '' : `, ${f.klein ? 'Höhe' : 'Wand'} <input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="${f.klein ? 'Höhe' : 'Wandhöhe'} in Metern"> m`}</span></div>`;
     cut('masse');
     h += `<div class="gb-row"><label>Drehen</label><div class="gb-chips"><button type="button" data-rot="-15" title="15° nach links">↺</button><button type="button" data-rot="15" title="15° nach rechts (R)">↻</button><button type="button" data-rot="90">90°</button><span class="gb-az">${f.flaeche ? '' : (T.kind === 'haus' ? 'Tür' : 'Front') + ' nach ' + GBREGELN.dirName(GBREGELN.frontDeg(it))}</span></div></div>`;
     cut('drehen');
