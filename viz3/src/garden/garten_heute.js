@@ -131,7 +131,7 @@ function colAlong(s0, s1, o, half, z1, tag) {
 heuteAn('bretter', 'Bretterstapel unter Plane', { art: 'holz', az: (Math.atan2(U[0], U[1]) * 180) / Math.PI }); // garten-bestand (V20t)
 {
   const s = 17.0 + T0V,
-    o = -3.0,
+    o = LAGE.an ? -2.85 : -3.0, // (lage: the real verge is narrower, two trees stand behind the stack)
     L = 3.6,
     w = 1.25,
     h = 1.1;
@@ -595,7 +595,7 @@ heuteAn('liegestuhl', 'Liegestuhl', {
   art: 'moebel',
   az: 290,
   c: [8.35, -5.65],
-  ort: bei([8.35, -5.65], [6.2, -2.5]),
+  ort: bei([8.35, -5.65], [5.95, -2.5]),
 }); // garten-bestand (V20t)
 {
   const b = { c: [8.35, -5.65], az: 290 },

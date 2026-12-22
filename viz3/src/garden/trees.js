@@ -437,6 +437,7 @@ function bankBushes() {
     for (const side of [-1, 1]) {
       if (rnd() < 0.3) continue;
       if (side > 0 && Math.abs(t - T.t) < T.ht + 1.6) continue; // the slab terrace, its bench and the steps (garden/garten_heute.js)
+      if (LAGE.an && side < 0 && Math.abs(t - STREAM.TB + 9.1) < 2.6) continue; // lage: the board stack stands there
       const dt = rr(-0.5, 0.5);
       let a = STREAM.WT + rr(0.35, 1.0);
       if (LAGE.an && side < 0) a = Math.min(a, STREAM.cOff(t) - STREAM.pathOff(t) - 2.45); // lage: not on the track's gravel
