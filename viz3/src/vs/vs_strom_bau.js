@@ -461,7 +461,18 @@ export const VSSBAU = (() => {
   // ---------------------------------------------------------------- the „Stromzentrale“ ----------------------------------------------------------------
   // everything on one board, in the order the current takes: modules → switch → charge controller → fuse → battery → fuse → inverter → board with
   // residual-current device and breakers → sockets. One sees the way.
-  function zentrale(K, o, w) {
+  // (thought from left to right as one reads it: who stands before it has +x on the left – so it is built through a mirror)
+  const spiegel = K => ({
+    phase: K.phase,
+    teil: K.teil,
+    box: (m, x0, x1, ...r) => K.box(m, -x1, -x0, ...r),
+    prism: (m, ax, a0, a1, P, x) => K.prism(m, ax, -a1, -a0, P, x),
+    pipe: (m, ax, c, l, r, x) => K.pipe(m, ax, [-c[0], c[1], c[2]], l, r, x),
+    stab: (m, a, b, q, x) => K.stab(m, [-a[0], a[1], a[2]], [-b[0], b[1], b[2]], q, x),
+    col: (x0, x1, ...r) => K.col(-x1, -x0, ...r),
+  });
+  function zentrale(K0, o) {
+    const K = spiegel(K0);
     const gross = o.sys !== '12',
       B = 1.3,
       y0 = -0.11, // the board's face
@@ -611,7 +622,8 @@ export const VSSBAU = (() => {
     K.phase(3);
     K.teil('Kabel');
     const y = f + 0.012,
-      dick = gross ? 0.0065 : 0.0055;
+      dick = gross ? 0.0065 : 0.0055,
+      zP = 0.1 + (nA - 1) * 0.185 + 0.05; // the poles of the upper block
     for (const [mm, dx] of [
       ['tomate', -0.012],
       ['sack', 0.012],
@@ -669,8 +681,14 @@ export const VSSBAU = (() => {
         [-0.17, y, 1.23],
         [-0.33, y, 1.23],
         [-0.33, y, 0.62],
-        [gross ? 0.1 : -0.12, f + 0.36, gross ? 0.42 : 0.4],
-        gross ? [0.1, f + 0.37, 0.1 + (nA - 1) * 0.185 + 0.05] : [-0.12, f + 0.146, 0.322],
+        ...(gross
+          ? [
+              [-0.27, f + 0.03, 0.5],
+              [-0.27, f + 0.06, zP + 0.05],
+              [-0.262, f + 0.39, zP - 0.012],
+              [0.1, f + 0.385, zP],
+            ]
+          : [[-0.12, f + 0.146, 0.322]]),
       ],
       'tomate'
     );
@@ -678,8 +696,14 @@ export const VSSBAU = (() => {
       [
         [0.03, y, 0.81],
         [0.03, y, 0.6],
-        [gross ? 0.16 : 0.14, f + 0.37, 0.44],
-        gross ? [0.14, f + 0.37, 0.1 + (nA - 1) * 0.185 + 0.05] : [0.12, f + 0.146, 0.322],
+        ...(gross
+          ? [
+              [0.27, f + 0.03, 0.5],
+              [0.27, f + 0.06, zP + 0.05],
+              [0.262, f + 0.39, zP - 0.012],
+              [0.14, f + 0.385, zP],
+            ]
+          : [[0.12, f + 0.146, 0.322]]),
       ],
       'sack'
     );
@@ -839,10 +863,10 @@ export const VSSBAU = (() => {
     K.prism('anthrazit', 'x', -0.052, 0.052, [
       [-0.052, hoch - 0.008],
       [0.052, hoch - 0.008],
-      [0, hoch + 0.012],
+      [0, hoch + 0.03],
     ]);
     K.col(-0.05, 0.05, -0.05, 0.05, 0, hoch);
-    return { top: hoch + 0.01, b: 0.2, t: 0.2 };
+    return { top: hoch + 0.03, b: 0.2, t: 0.2 };
   }
   // ---------------------------------------------------------------- wind ----------------------------------------------------------------
   // a small wheel on a guyed mast of steel tube; three carved blades, a tail that turns it into the wind
@@ -857,7 +881,7 @@ export const VSSBAU = (() => {
     const G = [90, 210, 330].map(a => [cos(a * R) * H * 0.42, sin(a * R) * H * 0.42]);
     G.forEach((g, i) => {
       K.teil('Anker', String(i + 1));
-      K.box('beton', g[0] - 0.18, g[0] + 0.18, g[1] - 0.18, g[1] + 0.18, -0.05, 0.03, 'x');
+      K.stab('beton', [g[0], g[1], -0.05], [g[0], g[1], 0.03], [0.36, 0.36]);
       K.pipe('stahl', 'z', [g[0], g[1], 0.06], 0.1, 0.01);
     });
     K.phase(2);
@@ -1053,7 +1077,7 @@ export const VSSBAU = (() => {
     }
     K.pipe('reifen', 'x', [0, 0.24, 0.045], 0.03, 0.04, { cap: true, seg: 14 });
     K.col(-0.25, 0.25, -0.38, 0.34, 0, 0.28);
-    return { top: 0.28, b: 0.6, t: 0.8 };
+    return { top: 0.31, b: 0.6, t: 0.8 };
   }
   return {
     SPALT,

@@ -68,3 +68,38 @@ test('Legen: Module bleiben auf der Fläche, der beste Platz weicht dem Schatten
   const N = Object.assign({}, F, { id: 'n', az: 0, o: [8, 6, 2.5] });
   assert.equal(S.plaetze([N, F], M, 2, null)[0].F.id, 'd');
 });
+
+test('Dachflächen aus dem Modell: Satteldach mit Schornstein, gedreht – zwei Flächen, richtige Neigung, der Schornstein bleibt frei', () => {
+  // Haus 6 × 4 m, First längs x auf 4 m, Traufe 2,6 m, um 20° gedreht
+  const T = [],
+    a = (20 * Math.PI) / 180,
+    q = p => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a), p[2]],
+    vier = (...P) => {
+      const [p, r, s, t] = P.map(q);
+      T.push(...p, ...r, ...s, ...p, ...s, ...t);
+    };
+  vier([-3, -2, 2.6], [3, -2, 2.6], [3, 0, 4], [-3, 0, 4]);
+  vier([-3, 2, 2.6], [3, 2, 2.6], [3, 0, 4], [-3, 0, 4]);
+  vier([-1.2, -1.2, 4.6], [-0.8, -1.2, 4.6], [-0.8, -0.8, 4.6], [-1.2, -0.8, 4.6]);
+  const L = S.dachflaechen(T, 'Haus');
+  assert.equal(L.length, 2);
+  const [n, s] = [L.find(f => f.b > 5.3), L.find(f => f.b < 5.3)];
+  assert.ok(n && s, JSON.stringify(L.map(f => [f.b, f.h, f.az])));
+  near(n.neig, 35, 0.6, 'Neigung');
+  near(s.az, 160, 1.5, 'schaut nach Südsüdost');
+  near(n.az, 340, 1.5, 'schaut nach Nordnordwest');
+  // the lower left corner lies on the roof's plane, the whole field over the roof
+  for (const f of L)
+    for (const [u, v] of [
+      [0, 0],
+      [f.b, 0],
+      [f.b, f.h],
+      [0, f.h],
+    ]) {
+      const p = S.punkt(f, u, v),
+        x = p[0] * Math.cos(a) + p[1] * Math.sin(a),
+        y = -p[0] * Math.sin(a) + p[1] * Math.cos(a);
+      assert.ok(Math.abs(x) < 3.25 && Math.abs(y) < 2.25, 'über dem Dach: ' + x + ' ' + y);
+      near(p[2], 4 - Math.abs(y) * 0.7, 0.08, 'in der Dachebene');
+    }
+});

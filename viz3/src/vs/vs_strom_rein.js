@@ -204,7 +204,7 @@ export const VSELEK = (() => {
       );
     if (w > WRq.spitze)
       return s(
-        g.motor === 'induktion' ? 2 : 1,
+        g.motor === 'induktion' && w > WRq.spitze * 1.6 ? 2 : 1,
         `${g.name}: läuft mit ${de(g.w)} W, zieht beim Anlaufen rund ${de(w)} W – es gibt ${de(WRq.spitze)} W.`,
         'Motoren brauchen beim Start für einen Augenblick ein Vielfaches. Ein Sanftanlauf davor (rund 40 €) hilft, oder ein größerer Wechselrichter.'
       );

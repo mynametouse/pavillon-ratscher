@@ -225,13 +225,13 @@ export const VSTROM = (() => {
               {
                 id: 'pv',
                 netz: 'pv',
-                p: [-0.42, -0.1, 1.98],
+                p: [0.42, -0.1, 1.98],
                 ein: true,
                 max: REGLER[SYS[o.sys].regler].p[SYS[o.sys].u],
               },
-              { id: 'wind', netz: SYS[o.sys].u === 12 ? 'dc12' : 'dc48', p: [-0.6, -0.1, 0.9], ein: true, max: 400 },
-              { id: 'ac', netz: 'ac230', p: [0.55, -0.09, 0.09], ein: false, max: WR[SYS[o.sys].wr].ac },
-              { id: 'dc', netz: SYS[o.sys].u === 12 ? 'dc12' : 'dc48', p: [0.1, -0.1, 0.83], ein: false, max: 600 },
+              { id: 'wind', netz: SYS[o.sys].u === 12 ? 'dc12' : 'dc48', p: [0.6, -0.1, 0.9], ein: true, max: 400 },
+              { id: 'ac', netz: 'ac230', p: [-0.55, -0.09, 0.09], ein: false, max: WR[SYS[o.sys].wr].ac },
+              { id: 'dc', netz: SYS[o.sys].u === 12 ? 'dc12' : 'dc48', p: [-0.1, -0.1, 0.83], ein: false, max: 600 },
             ],
             w: o => {
               const s = SYS[o.sys],

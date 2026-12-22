@@ -82,7 +82,7 @@ test('ein zu dünnes Kabel wird heiß, bevor die Sicherung kommt – sicherung()
 test('Tischkreissäge: Dauerleistung reicht überall, der Anlauf nur bei der großen', () => {
   const G = { name: 'Tischkreissäge', w: 2000, motor: 'induktion' };
   assert.equal(E.anlauf(G, s1).lv, 2);
-  assert.equal(E.anlauf(G, s2).lv, 2);
+  assert.equal(E.anlauf(G, s2).lv, 1); // mit Sanftanlauf
   assert.equal(E.anlauf(G, s3).lv, 0);
   assert.equal(E.anlauf({ name: 'Handkreissäge', w: 1200, motor: 'sanft' }, s1).lv, 0);
 });
