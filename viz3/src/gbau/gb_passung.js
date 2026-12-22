@@ -117,7 +117,7 @@ export const GBPASSUNG = (() => {
     ruhe: {},
   };
   function waendePavillon() {
-    const A = mitTurm(),
+    const A = window.VARIANT === 'A',
       k = A ? 'A' : 'B',
       T = () => PAV['T' + k] || (PAV['T' + k] = PR.dreiecke(A ? PAV.parts.concat(PAV.turm) : PAV.parts));
     return PAV.W.map((w, i) => {
@@ -150,13 +150,6 @@ export const GBPASSUNG = (() => {
     }
     return L;
   }
-  const ecken = (x0, x1, y0, y1) => [
-      [x0, y0],
-      [x1, y0],
-      [x1, y1],
-      [x0, y1],
-    ],
-    mitTurm = () => document.body.dataset.variant === 'A';
   // an outline of four corners made wider by g on every side
   const weiter = (P, g) => {
     const u = [P[1][0] - P[0][0], P[1][1] - P[0][1]],
@@ -175,16 +168,8 @@ export const GBPASSUNG = (() => {
     const L = [],
       site = GPLAN.site ? GPLAN.site() : null;
     for (const b of (site && site.buildings) || []) {
-      // (the pavilion: its cantilevered floor, the tower only in the variant that has one)
-      const Q =
-        b.key !== 'pavillon'
-          ? [b.foot]
-          : [ecken(-0.92, 4.92, -0.92, 4.92)].concat(mitTurm() ? [ecken(4, 6.6, 0.15, 3.85)] : []);
-      L.push({
-        key: b.key,
-        name: b.name,
-        trifft: (P, weg) => Q.some(q => PR.trifft(P, weg ? q : weiter(q, 0.2))),
-      });
+      const P0 = weiter(b.foot, 0.2);
+      L.push({ key: b.key, name: b.name, trifft: (P, weg) => PR.trifft(P, weg ? b.foot : P0) });
     }
     for (const q of items || []) {
       if (!it || q.id === it.id || (it.id && q.id > it.id)) continue;

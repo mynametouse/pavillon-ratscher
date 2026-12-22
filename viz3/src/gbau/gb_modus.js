@@ -361,9 +361,11 @@ export const GBAU = (() => {
       // (the size it was wished with, before it was taken back to fit)
       const q = GBKAT.opts(it.typ, it.o);
       if (q.wa) delete o.w;
+      if (q.wa && q.dg) delete o.d;
       if (q.wn) o.w = q.wn;
       if (q.dn) o.d = q.dn;
-      for (const k of ['an', 'traufe', 'aufz', 'form', 'fuge', 'wirt', 'wn', 'wg', 'dn', 'dg']) delete o[k];
+      for (const k of ['an', 'traufe', 'aufz', 'form', 'fuge', 'warum', 'giebel', 'wirt', 'wn', 'wg', 'dn', 'dg'])
+        delete o[k];
       if (r) {
         it.x = r.x;
         it.y = r.y;
