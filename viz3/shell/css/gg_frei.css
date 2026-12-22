@@ -22,9 +22,9 @@ body[data-gg="1"]:not([data-ggsel=""]) #ggbib.zu~#ggfrei{max-width:min(calc(100%
 #ggfrei .gf-wahl>b{font:700 14px/1.2 var(--f-display);margin-right:2px}
 #ggfrei .gf-st{display:inline-flex;align-items:center;gap:5px}
 #ggfrei .gf-st>span{min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
-#ggfrei .gf-teile{display:flex;flex-wrap:wrap;gap:4px}
-#ggfrei .gf-t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:76px;height:46px;padding:2px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font:400 10.5px/1.1 var(--f-body);cursor:pointer}
-#ggfrei .gf-t span{max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ggfrei .gf-teile{display:flex;flex-wrap:wrap;gap:4px;max-width:646px}
+#ggfrei .gf-t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:68px;height:44px;padding:2px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font:400 10.5px/1.1 var(--f-body);cursor:pointer}
+#ggfrei .gf-t span{max-width:65px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ggfrei .gf-t:hover{border-color:var(--muted)}
 #ggfrei .gf-t.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 #ggfrei button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}

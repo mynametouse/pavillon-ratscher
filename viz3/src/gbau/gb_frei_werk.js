@@ -76,6 +76,7 @@ export const GBFREIWERK = (() => {
     beton: 'schuett',
     kies: 'schuett',
     erde: 'schuett',
+    wasser: 'schuett',
     platte: 'stein',
     stahl: 'klein',
     stab: 'klein',
@@ -191,19 +192,30 @@ export const GBFREIWERK = (() => {
       out = [],
       offen = new Set(L.map(p => p.i));
     // what a part waits for: what lies under it (a brace, a rope: whatever holds its ends)
-    const traeger = p => {
-      const A = ARTEN[p.k];
-      return K.an
-        .get(p.i)
-        .filter(e => {
-          const n = F.weg(e, p.i),
-            q = by.get(F.andere(e, p.i));
-          if (p.k === 'strebe' || A.form === 'seil') return q.k !== p.k || q.i < p.i;
-          if (q.k === 'strebe' || ARTEN[q.k].form === 'seil') return false;
-          return n[2] < -0.5;
-        })
-        .map(e => F.andere(e, p.i));
-    };
+    const haengt = new Set(
+        L.filter(p => {
+          const Q = K.an.get(p.i).map(e => by.get(F.andere(e, p.i)));
+          return (
+            ARTEN[p.k].form !== 'seil' && !K.boden.has(p.i) && Q.length && Q.every(q => ARTEN[q.k].form === 'seil')
+          );
+        }).map(p => p.i)
+      ),
+      traeger = p => {
+        const A = ARTEN[p.k];
+        return K.an
+          .get(p.i)
+          .filter(e => {
+            const n = F.weg(e, p.i),
+              q = by.get(F.andere(e, p.i));
+            if (haengt.has(p.i)) return true;
+            // (a brace waits for the timbers it joins, not for a railing it happens to touch)
+            if (p.k === 'strebe') return RANG.indexOf(q.k) < RANG.indexOf('strebe') || (q.k === 'strebe' && q.i < p.i);
+            if (A.form === 'seil') return (q.k !== p.k || q.i < p.i) && !haengt.has(q.i);
+            if (q.k === 'strebe' || ARTEN[q.k].form === 'seil') return false;
+            return n[2] < -0.5;
+          })
+          .map(e => F.andere(e, p.i));
+      };
     const T = new Map(L.map(p => [p.i, [...new Set(traeger(p))]]));
     // hung at the side of posts, with nothing below: it waits for what it is screwed to
     for (const p of L)
@@ -215,7 +227,11 @@ export const GBFREIWERK = (() => {
             .map(e => F.andere(e, p.i))
             .filter(j => {
               const q = by.get(j);
-              return RANG.indexOf(q.k) < RANG.indexOf(p.k) || (F.istStab(q) && F.steht(q) && !F.steht(p));
+              return (
+                RANG.indexOf(q.k) < RANG.indexOf(p.k) ||
+                // (posts, and legs that lean: the tie between them waits for both)
+                (F.istStab(q) && q.k !== 'strebe' && !F.liegt(q) && !F.steht(p) && (F.steht(q) || F.liegt(p)))
+              );
             })
         );
     const zug = p => {
@@ -224,6 +240,12 @@ export const GBFREIWERK = (() => {
         r = Math.round((((Math.atan2(u[1], u[0]) * 180) / Math.PI + 360) % 180) / 15) % 12;
       return p.k + '|' + (F.steht(p) ? 's' : Math.round(c[2] * 20) + '|' + r);
     };
+    // storey by storey: the lower deck is laid (and railed) before the timbers above it, one stands on it to set them
+    const D = L.filter(p => F.istFlaeche(p) && ARTEN[p.k].geh && F.liegt(p) && p.q[0] > 50).map(p => p.b[2]),
+      stock = p => {
+        const z = p.k === 'leiter' || p.k === 'treppe' ? p.b[2] : Math.min(p.a[2], p.b[2]);
+        return new Set(D.filter(d => d < z - 0.08).map(d => Math.round(d * 5))).size;
+      };
     while (offen.size) {
       let bereit = [...offen].filter(i => T.get(i).every(j => steht.has(j)));
       let gestuetzt = false;
@@ -238,10 +260,10 @@ export const GBFREIWERK = (() => {
       }
       const P = bereit.map(i => by.get(i)),
         // kind by kind, from below up; things to walk on and hold on to only when all beams and braces are in
-        wert = p => RANG.indexOf(p.k) * 100 + F.kaesten(p)[0].c[2];
+        wert = p => stock(p) * 1e4 + RANG.indexOf(p.k) * 100 + F.kaesten(p)[0].c[2];
       P.sort((a, b) => wert(a) - wert(b));
       const z = zug(P[0]),
-        G = P.filter(p => (['stab'].includes(ARTEN[p.k].form) ? zug(p) === z : p.k === P[0].k));
+        G = P.filter(p => stock(p) === stock(P[0]) && (ARTEN[p.k].form === 'stab' ? zug(p) === z : p.k === P[0].k));
       for (const p of G) {
         steht.add(p.i);
         offen.delete(p.i);
@@ -764,11 +786,13 @@ export const GBFREIWERK = (() => {
         const unter = K.an
             .get(p.i)
             .filter(e => F.weg(e, p.i)[2] < -0.5)
-            .map(e => by.get(F.andere(e, p.i))),
+            .map(e => by.get(F.andere(e, p.i)))
+            .filter(q => q.k !== 'strebe'),
           aufF = unter.some(q => q.k === 'fundament' || q.k === 'stein'),
-          aufP = unter.some(q => F.istStab(q) && F.steht(q)),
+          aufP = unter.some(q => F.istStab(q) && !F.liegt(q)),
           seite = !unter.length,
           schraeg = !F.liegt(p),
+          neig = Math.round((Math.asin(Math.min(1, Math.abs(F.rahmen(p).u[2]))) * 180) / Math.PI),
           wo = seite
             ? 'seitlich an die Pfosten'
             : aufP
@@ -787,16 +811,20 @@ export const GBFREIWERK = (() => {
           sid('balken'),
           'Tragwerk',
           schraeg
-            ? `${n > 1 ? n + ' schräge ' + A.viele : 'Schräges ' + A.name} einsetzen`
+            ? `${n > 1 ? n + ' ' + A.viele : A.name} schräg aufstellen`
             : `${n > 1 ? n + ' ' + A.viele : A.name} ${wo} ${seite ? 'schrauben' : 'legen'}`,
           {
-            was: `${zaehle(P).join('; ')}: hochkant ${wo} ${seite ? 'halten, ausrichten und mit je zwei Schlossschrauben durchbolzen' : 'legen, ausrichten und an jeder Auflage festschrauben'}.${abst ? ` Von Mitte zu Mitte höchstens ${cm(abst)}.` : ''}`,
-            achten:
-              n > 1
+            was: schraeg
+              ? `${zaehle(P).join('; ')}: unten ${aufF ? 'in den Stützenfuß' : 'auf ihr Auflager'} stellen, mit ${neig}° anlehnen und mit Latten festhalten, bis das Gegenstück steht. Dann verschrauben.`
+              : `${zaehle(P).join('; ')}: hochkant ${wo} ${seite ? 'halten, ausrichten und mit je zwei Schlossschrauben durchbolzen' : 'legen, ausrichten und an jeder Auflage festschrauben'}.${abst ? ` Von Mitte zu Mitte höchstens ${cm(abst)}.` : ''}`,
+            achten: schraeg
+              ? 'Von der Seite gesehen stehen alle gleich schräg.'
+              : n > 1
                 ? 'Eine gerade Latte quer darüber berührt alle: Dann wird der Belag eben.'
                 : 'Die Wasserwaage liegt in der Mitte und an beiden Enden gleich.',
-            fehler:
-              p.q[1] > p.q[0] * 1.3
+            fehler: schraeg
+              ? 'Loslassen, bevor etwas sie hält. Ein schräges Holz fällt sofort um.'
+              : p.q[1] > p.q[0] * 1.3
                 ? `Flach legen. Hochkant trägt dasselbe Holz ${de(p.q[1] / p.q[0], 1)}-mal so viel.`
                 : 'Zu wenig Auflage geben. Unter jedem Ende liegen mindestens 5 cm Holz auf.',
             sicher: hoehe,
@@ -859,6 +887,7 @@ export const GBFREIWERK = (() => {
       if (p.k === 'dielen' || (p.k === 'brett' && F.liegt(p)) || (p.k === 'platte' && F.liegt(p))) {
         const flaeche = P.reduce((s, q) => s + (q.q[0] / 100) * F.v.len(F.v.sub(q.b, q.a)), 0),
           platte = p.k === 'platte',
+          haengend = K.an.get(p.i).every(e => ARTEN[by.get(F.andere(e, p.i)).k].form === 'seil'),
           u = F.rahmen(p).u,
           stelle = i => mitte(ids[Math.min(i, ids.length - 1)]);
         schritt(
@@ -866,17 +895,27 @@ export const GBFREIWERK = (() => {
           'Belag',
           platte
             ? `${n > 1 ? n + ' Platten' : 'Die Platte'} auflegen`
-            : `${ids.length} ${p.k === 'dielen' ? 'Dielen' : 'Bretter'} verlegen`,
+            : ids.length > 1
+              ? `${ids.length} ${p.k === 'dielen' ? 'Dielen' : 'Bretter'} verlegen`
+              : haengend
+                ? 'Das Brett einhängen'
+                : 'Das Brett auflegen',
           {
-            was: platte
-              ? `${de(flaeche, 1)} m² Platten bündig auf die Balken legen, alle 15 cm schrauben.`
-              : `${de(flaeche, 1)} m² Belag, ${de(p.q[1], 1)} cm stark: Brett für Brett quer zu den Balken, dazwischen 6 mm Fuge. Ein Nagel als Abstandhalter macht alle Fugen gleich. Zwei Schrauben je Balken, vorgebohrt.`,
-            achten: platte
-              ? 'An den Stößen liegen beide Platten auf Holz.'
-              : 'Nach fünf Brettern die Flucht prüfen und kleine Fehler auf die nächsten Fugen verteilen.',
-            fehler: platte
-              ? 'Die Kanten roh lassen. Dort zieht das Wasser zuerst ein.'
-              : 'Ohne Fuge verlegen. Bei Regen quillt das Holz und drückt die Bretter hoch.',
+            was: haengend
+              ? `Das Brett ${F.quer(p)} an beiden Enden durchbohren, die Taue durchfädeln und darunter mit einem Achtknoten sichern.`
+              : platte
+                ? `${de(flaeche, 1)} m² Platten bündig auf die Balken legen, alle 15 cm schrauben.`
+                : `${de(flaeche, 1)} m² Belag, ${de(p.q[1], 1)} cm stark: Brett für Brett quer zu den Balken, dazwischen 6 mm Fuge. Ein Nagel als Abstandhalter macht alle Fugen gleich. Zwei Schrauben je Balken, vorgebohrt.`,
+            achten: haengend
+              ? 'Es hängt waagerecht, beide Seile ziehen gleich.'
+              : platte
+                ? 'An den Stößen liegen beide Platten auf Holz.'
+                : 'Nach fünf Brettern die Flucht prüfen und kleine Fehler auf die nächsten Fugen verteilen.',
+            fehler: haengend
+              ? 'Einen einfachen Knoten machen. Er rutscht durch, wenn es ruckt.'
+              : platte
+                ? 'Die Kanten roh lassen. Dort zieht das Wasser zuerst ein.'
+                : 'Ohne Fuge verlegen. Bei Regen quillt das Holz und drückt die Bretter hoch.',
             sicher:
               z > 1
                 ? 'Erst eine Reihe von der Leiter aus legen, dann darauf knien. Am Rand noch nicht aufstehen: Es fehlt das Geländer.'
@@ -1257,7 +1296,7 @@ export const GBFREIWERK = (() => {
         phase,
         titel,
         Object.assign(Y, {
-          leute: Math.max(leute, p.k === 'glas' || p.k === 'platte' ? 2 : 1),
+          leute: Math.max(leute, ['glas', 'platte', 'erde'].includes(p.k) ? 2 : 1),
           setzt: ids,
           nimmt: weg(nr),
         }),

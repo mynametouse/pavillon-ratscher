@@ -572,11 +572,114 @@ export const GBFREIHILF = (() => {
     for (const e of P.teile.values()) A.push(...e.L);
     return A.filter(m => RANG.includes(m.k)).sort((a, b) => b.stufe - a.stufe || RANG.indexOf(a.k) - RANG.indexOf(b.k));
   }
+  const TWIN = ['fundament', 'pfosten', 'rund', 'balken', 'seil', 'strebe', 'dielen', 'brett', 'platte'];
+  // what is plainly missing, before anything is made thicker: a post on an empty footing under a timber, a footing under a post that ends
+  // in the air, and – most things built are the same on both sides – the part that stands opposite and has no fellow here
+  function fehlende(L, P, o) {
+    const out = [],
+      v = F.v,
+      gibt = (k, N, text, preis) => out.push({ L: dazu(L, [N]), text, art: k, preis }),
+      auf = i => (P.kontakte.an.get(i) || []).some(e => F.weg(e, i)[2] > 0.5),
+      unter = i => (P.kontakte.an.get(i) || []).some(e => F.weg(e, i)[2] < -0.5);
+    for (const f of L) {
+      if (f.k !== 'fundament' || auf(f.i)) continue;
+      const [x, y, z] = f.b;
+      let zo = null;
+      for (const b of L) {
+        if (!F.istStab(b) || !F.liegt(b) || b.k === 'strebe') continue;
+        const r = F.rahmen(b),
+          d = v.sub([x, y, r.a[2]], r.a),
+          t = v.dot(d, r.u);
+        if (t < -0.02 || t > r.L + 0.02 || Math.abs(v.dot(d, r.v)) > b.q[0] / 200 + 0.03) continue;
+        const u = r.a[2] + r.u[2] * t - (b.q[1] / 200) * Math.abs(r.w[2]);
+        if (u > z + 0.2 && u < z + 6 && (zo == null || u < zo)) zo = u;
+      }
+      const n = L.find(p => p.k === 'pfosten') || { q: [10, 10] };
+      if (zo != null)
+        gibt(
+          'pfosten',
+          { k: 'pfosten', a: [x, y, z], b: [x, y, zo], q: n.q.slice() },
+          'Auf das leere Fundament wieder einen Pfosten stellen.',
+          1
+        );
+    }
+    for (const p of L) {
+      if (!(p.k === 'pfosten' || p.k === 'rund') || F.liegt(p) || P.kontakte.boden.has(p.i) || unter(p.i)) continue;
+      const u = p.a[2] < p.b[2] ? p.a : p.b,
+        g = o.boden ? o.boden(u[0], u[1]) : 0,
+        n = L.find(q => q.k === 'fundament');
+      if (u[2] > g + 0.02 && u[2] < g + 0.45)
+        gibt(
+          'fundament',
+          {
+            k: 'fundament',
+            a: [u[0], u[1], Math.max(g - 0.8, u[2] - 1.2)],
+            b: u.slice(),
+            q: n ? n.q.slice() : [40, 40],
+          },
+          `Unter ${{ der: 'den', das: 'das' }[ARTEN[p.k].der]} ${ARTEN[p.k].name}, der in der Luft endet, ein Fundament setzen.`.replace(
+            'das Rundholz, der',
+            'das Rundholz, das'
+          ),
+          1
+        );
+    }
+    // (the middle: of the footings, else of what stands)
+    const S0 = L.filter(p => p.k === 'fundament'),
+      St = S0.length > 1 ? S0 : L.filter(p => F.istStab(p) && F.steht(p));
+    if (St.length > 1) {
+      const m = [0, 1].map(ax => Math.min(...St.map(p => p.a[ax])) + Math.max(...St.map(p => p.a[ax]))),
+        nah = (a, b) => v.len(v.sub(a, b)) < 0.06,
+        bild = (p, sx, sy) => {
+          const sp = q => [sx ? v.mm(m[0] - q[0]) : q[0], sy ? v.mm(m[1] - q[1]) : q[1], q[2]];
+          return Object.assign({}, p, { a: sp(p.a), b: sp(p.b), r: p.r ? (sx !== sy ? -p.r : p.r) : 0 });
+        },
+        gleich = (p, q) => p.k === q.k && ((nah(p.a, q.a) && nah(p.b, q.b)) || (nah(p.a, q.b) && nah(p.b, q.a))),
+        // (one end the same: this very part, only longer or shorter)
+        dort = (p, q) => p.k === q.k && [p.a, p.b].some(a => nah(a, q.a) || nah(a, q.b)),
+        T = [];
+      for (const p of L) {
+        if (!TWIN.includes(p.k)) continue;
+        for (const [sx, sy] of [
+          [1, 0],
+          [0, 1],
+        ]) {
+          const t = bild(p, sx, sy);
+          if (L.some(q => dort(q, t)) || T.some(e => gleich(e.t, t))) continue;
+          // how many of its other mirror images are there (or are the part itself): three – it is plainly the one that is missing
+          const n = [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+          ].filter(([x, y]) => {
+            const u = bild(t, x, y);
+            return gleich(u, t) || L.some(q => gleich(q, u));
+          }).length;
+          if (n > 1) T.push({ t, w: (3 - n) * 1e6 + TWIN.indexOf(p.k) * 1e4 - p.q[0] * p.q[1] });
+        }
+      }
+      // (then what carries first, thicker timbers before thinner ones)
+      T.sort((a, b) => a.w - b.w);
+      for (const { t } of T.slice(0, 6)) gibt(t.k, t, `${Gross(zahl(1, t.k))} wie gegenüber einsetzen.`, 1.5);
+    }
+    return out;
+  }
   function vorschlag(L, o = {}, P0) {
     const P = P0 || S.pruefe(L, o),
       s0 = schaden(P),
       min = o.min || 1;
     let n = 0;
+    if (P.stufe > 1) {
+      let best = null;
+      for (const k of fehlende(L, P, o).slice(0, 8)) {
+        const Q = S.pruefe(k.L, o),
+          s = schaden(Q) + k.preis * 0.1;
+        if (s < s0 - 0.25 && (!best || s < best.s))
+          best = Object.assign(k, { P: Q, s, weg: false, i: 0, fuer: null, wert: s0 - s });
+        if (best && best.P.stufe === 0) break;
+      }
+      if (best) return best;
+    }
     for (const m of befunde(P)) {
       if (m.stufe < min || n > (o.versuche || 26)) break;
       const K = kandidaten(L, P, m, o)

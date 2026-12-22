@@ -280,15 +280,18 @@ function neuBau(id, x = 0, y = 0, az = 270) {
 }
 const ruhig = () => assert.equal(S.fehler, '');
 
-test('the shelf has four beginnings with a drawing of their own parts', () => {
+test('the shelf: eight beginnings in groups, each with a picture made of its own parts', async () => {
   const E = REGALE.selbst.eintraege();
-  assert.equal(E.length, 4);
+  assert.equal(E.length, 8);
+  assert.ok(new Set(E.map(e => e.gruppe)).size >= 4);
+  const { GBFREIBILD } = await import('../../src/gbau/gb_frei_bild.js');
   for (const e of E) {
-    const svg = decodeURIComponent(e.bild.replace(/^data:image\/svg\+xml;charset=utf-8,/, ''));
-    assert.match(svg, /^<svg/);
-    assert.ok(svg.split('<polygon').length > 8, e.id);
-    assert.doesNotMatch(svg, /NaN|undefined/);
-    assert.ok(GBKAT.vorlage(e.id.slice(2)), e.id);
+    const V = GBKAT.vorlage(e.id.slice(2));
+    assert.ok(V && V.items[0][4].teile.length >= 4, e.id);
+    const D = GBFREIBILD.male(GBBAU.build('frei', V.items[0][4]).parts, 100, 60),
+      farben = new Set();
+    for (let i = 0; i < D.length; i += 4) farben.add((D[i] >> 4) * 256 + (D[i + 1] >> 4) * 16 + (D[i + 2] >> 4));
+    assert.ok(farben.size > 12, e.id + ' is drawn: ' + farben.size);
   }
 });
 

@@ -25,7 +25,8 @@ function tisch(o = {}) {
   for (const x of js) L.push(ba([x, -1.05, 2.42], [x, 1.05, 2.42], [6, 12]));
   L.push({ k: 'dielen', a: [-1.6, 0, 2.494], b: [1.6, 0, 2.494], q: [210, 2.8] });
   if (o.streben) {
-    for (const y of [-1, 1]) for (const s of [-1, 1]) L.push({ k: 'strebe', a: [s * 1.45, y, 1.6], b: [s * 0.85, y, 2.2] });
+    for (const y of [-1, 1])
+      for (const s of [-1, 1]) L.push({ k: 'strebe', a: [s * 1.45, y, 1.6], b: [s * 0.85, y, 2.2] });
     for (const x of [-1.5, 1.5])
       for (const s of [-1, 1]) L.push({ k: 'strebe', a: [x, s * 0.95, 1.6], b: [x, s * 0.19, 2.36] });
   }
@@ -72,7 +73,11 @@ test('touching: a beam lies on a post with the patch both share, screwed at a si
   assert.equal(seite.length, 1);
   assert.ok(Math.abs(Math.abs(seite[0].n[1]) - 1) < 1e-9);
   // a brace whose ends lie on the post's side and the beam's underside touches both; it is cut to them
-  const T = F.norm([po(0, 0, 2.2), ba([-0.5, 0, 2.28], [2, 0, 2.28]), { k: 'strebe', a: [0.05, 0, 1.6], b: [0.65, 0, 2.2] }]),
+  const T = F.norm([
+      po(0, 0, 2.2),
+      ba([-0.5, 0, 2.28], [2, 0, 2.28]),
+      { k: 'strebe', a: [0.05, 0, 1.6], b: [0.65, 0, 2.2] },
+    ]),
     KT = F.kontakte(T);
   assert.equal(KT.an.get(3).length, 2);
   const kit = GBBAU.build('frei', { teile: T }).parts.find(p => p.f === 3);
@@ -241,8 +246,23 @@ test('what does not hold is found and said with what helps', () => {
     luft: [ba([0, 0, 1.5], [2, 0, 1.5])],
     erdreich: [po(0, 0, 1.5)].map(p => Object.assign(p, { a: [0, 0, 0] })),
     dreht: [fu(0, 0), po(0, 0, 1, [12, 12]), ba([-0.05, 0, 1.12], [3.5, 0, 1.12], [12, 24])],
-    biegung: [fu(-2, 0), fu(2, 0), po(-2, 0, 1), po(2, 0, 1), ba([-2.05, 0, 1.06], [2.05, 0, 1.06], [6, 12]), { k: 'dielen', a: [0, -0.4, 1.134], b: [0, 0.4, 1.134], q: [400, 2.8] }],
-    kopf: [fu(-0.5, 0), fu(0.5, 0), po(-0.5, 0), po(0.5, 0), ba([-0.5, -0.6, 2.28], [-0.5, 0.6, 2.28]), ba([0.5, -0.6, 2.28], [0.5, 0.6, 2.28]), { k: 'glas', a: [-0.52, 0, 2.364], b: [0.52, 0, 2.364], v: 'float' }],
+    biegung: [
+      fu(-2, 0),
+      fu(2, 0),
+      po(-2, 0, 1),
+      po(2, 0, 1),
+      ba([-2.05, 0, 1.06], [2.05, 0, 1.06], [6, 12]),
+      { k: 'dielen', a: [0, -0.4, 1.134], b: [0, 0.4, 1.134], q: [400, 2.8] },
+    ],
+    kopf: [
+      fu(-0.5, 0),
+      fu(0.5, 0),
+      po(-0.5, 0),
+      po(0.5, 0),
+      ba([-0.5, -0.6, 2.28], [-0.5, 0.6, 2.28]),
+      ba([0.5, -0.6, 2.28], [0.5, 0.6, 2.28]),
+      { k: 'glas', a: [-0.52, 0, 2.364], b: [0.52, 0, 2.364], v: 'float' },
+    ],
     laeuft: [{ k: 'wasser', a: [0, 0, 0], b: [0, 0, 0.3] }],
     steinkippt: [
       { k: 'stein', a: [0, 0, 0], b: [0, 0, 0.2] },
@@ -260,7 +280,15 @@ test('what does not hold is found and said with what helps', () => {
       assert.ok(m.text.length > 12 && m.hilft.length > 8 && Array.isArray(m.rechnung), JSON.stringify(m));
   }
   // a stone on a stone in the middle is fine, so is a post on a footing with a beam and its braces
-  assert.equal(S.pruefe(F.norm([{ k: 'stein', a: [0, 0, 0], b: [0, 0, 0.2] }, { k: 'stein', a: [0.05, 0, 0.2], b: [0.05, 0, 0.4] }])).stufe, 0);
+  assert.equal(
+    S.pruefe(
+      F.norm([
+        { k: 'stein', a: [0, 0, 0], b: [0, 0, 0.2] },
+        { k: 'stein', a: [0.05, 0, 0.2], b: [0.05, 0, 0.4] },
+      ])
+    ).stufe,
+    0
+  );
   // an empty list and single parts do not break anything
   assert.equal(S.pruefe([]).stufe, 0);
   for (const k of F.KINDS) S.pruefe(F.norm([F.neu(k, [0, 0, 0.5], [0.9, 0.3, 0.9])]));
@@ -271,12 +299,21 @@ test('a footing pulled up by the storm needs weight: a light roof on small slabs
     const L = [];
     for (const x of [-1.4, 1.4])
       for (const y of [-1.4, 1.4]) {
-        L.push(q === 'platte' ? { k: 'fundament', a: [x, y, -0.04], b: [x, y, 0.06], q: [30, 30], v: 'platte' } : fu(x, y));
+        L.push(
+          q === 'platte' ? { k: 'fundament', a: [x, y, -0.04], b: [x, y, 0.06], q: [30, 30], v: 'platte' } : fu(x, y)
+        );
         L.push(po(x, y, x < 0 ? 2.2 : 2.7));
       }
-    for (const x of [-1.4, 1.4]) L.push(ba([x, -1.6, (x < 0 ? 2.2 : 2.7) + 0.08], [x, 1.6, (x < 0 ? 2.2 : 2.7) + 0.08]));
+    for (const x of [-1.4, 1.4])
+      L.push(ba([x, -1.6, (x < 0 ? 2.2 : 2.7) + 0.08], [x, 1.6, (x < 0 ? 2.2 : 2.7) + 0.08]));
     const u = Math.atan2(0.5, 2.8);
-    L.push({ k: 'dach', a: [-1.8, 0, 2.36 + 0.06 / Math.cos(u) - 0.4 * Math.tan(u)], b: [1.8, 0, 2.86 + 0.06 / Math.cos(u) + 0.4 * Math.tan(u)], q: [320, 12], v: 'steg' });
+    L.push({
+      k: 'dach',
+      a: [-1.8, 0, 2.36 + 0.06 / Math.cos(u) - 0.4 * Math.tan(u)],
+      b: [1.8, 0, 2.86 + 0.06 / Math.cos(u) + 0.4 * Math.tan(u)],
+      q: [320, 12],
+      v: 'steg',
+    });
     return S.pruefe(F.norm(L));
   };
   assert.ok(arten(dach('platte')).has('hebt'));
@@ -287,7 +324,10 @@ test('„Reparieren“ takes the smallest change that helps, step by step, and i
   const A = H.repariere(tisch());
   assert.equal(A.vorher, 2);
   assert.ok(![...arten(A.P)].some(k => k === 'wackelt'), A.schritte.join(' | '));
-  assert.ok(A.schritte.every(t => /Strebe/.test(t)), 'braces, not thicker timber: ' + A.schritte.join(' | '));
+  assert.ok(
+    A.schritte.every(t => /Strebe/.test(t)),
+    'braces, not thicker timber: ' + A.schritte.join(' | ')
+  );
   // a deck of thin boards on two joists three metres apart: joists between, the rest follows
   const B = H.repariere(tisch({ lager: [-1.5, 1.5], streben: true }));
   assert.equal(B.vorher, 2);
@@ -295,7 +335,10 @@ test('„Reparieren“ takes the smallest change that helps, step by step, and i
   assert.ok(B.schritte.some(t => /dazwischen/.test(t)));
   // a beam in the air gets posts and footings; a post in the soil a footing
   const C = H.repariere(F.norm([ba([-1.5, 0, 1.5], [1.5, 0, 1.5])]));
-  assert.ok(C.P.stufe < 2 && C.L.some(p => p.k === 'fundament') && C.L.some(p => p.k === 'pfosten'), C.schritte.join(' | '));
+  assert.ok(
+    C.P.stufe < 2 && C.L.some(p => p.k === 'fundament') && C.L.some(p => p.k === 'pfosten'),
+    C.schritte.join(' | ')
+  );
   const D = H.repariere(F.norm([{ k: 'pfosten', a: [0, 0, 0], b: [0, 0, 1] }]));
   assert.ok(D.L.some(p => p.k === 'fundament') && !arten(D.P).has('erdreich'), D.schritte.join(' | '));
   // what holds needs nothing
@@ -329,11 +372,14 @@ test('the examples hold, are walkable from the ground up, and their plans keep t
     assert.ok(P.fakten.unbekannte < 2500, tag + 'quick to work out');
     // floors: from the ground every one can be reached in steps of 42 cm
     if (b.id !== 'leer') {
-      const Z = B.walks.map(w => ({ w, da: w[4] <= 0.42 }));
+      // (a roof and the beams right under it are no floors; what is narrower than half a metre is a step on the way, not a floor)
+      const dach = Math.min(99, ...L.filter(p => p.k === 'dach').map(p => Math.min(p.a[2], p.b[2]) - 0.3)),
+        Z = B.walks.filter(w => w[4] < dach).map(w => ({ w, da: w[4] <= 0.42 }));
       for (let k = 0; k < Z.length; k++)
         for (const x of Z)
           if (!x.da && Z.some(y => y.da && Math.abs(y.w[4] - x.w[4]) <= 0.42 && beruehrt(y.w, x.w))) x.da = true;
-      assert.ok(Z.every(z => z.da), tag + 'every floor can be reached: ' + Z.filter(z => !z.da).map(z => z.w[4].toFixed(2)));
+      const boeden = Z.filter(z => Math.min(z.w[1] - z.w[0], z.w[3] - z.w[2]) > 0.5 && !z.da);
+      assert.ok(!boeden.length, tag + 'every floor can be reached: ' + boeden.map(z => z.w[4].toFixed(2)));
     }
     // the plan
     const PL = B.werk(),
@@ -344,7 +390,8 @@ test('the examples hold, are walkable from the ground up, and their plans keep t
     assert.equal(new Set(PL.schritte.map(s => s.id)).size, PL.schritte.length);
     PL.schritte.forEach((s, i) => {
       assert.equal(s.nr, i + 1);
-      for (const k of ['titel', 'was', 'achten', 'fehler']) assert.ok(s[k] && s[k].length > 3, `${tag}${s.id} says ${k}`);
+      for (const k of ['titel', 'was', 'achten', 'fehler'])
+        assert.ok(s[k] && s[k].length > 3, `${tag}${s.id} says ${k}`);
       assert.ok(!/undefined|NaN/.test(JSON.stringify(s)), tag + s.id + ' ' + s.was);
       assert.ok(s.werkzeug.length && s.griffe.length && s.minuten > 0 && s.leute >= 1 && s.leute <= 4, tag + s.id);
       for (const id of s.nimmt) assert.ok(da.delete(id), `${tag}${s.id} takes ${id} away`);
@@ -364,7 +411,10 @@ test('the examples hold, are walkable from the ground up, and their plans keep t
       }
       for (const t of neu) da.set(t.id, t);
       for (const g of s.griffe) {
-        assert.ok(g.wer >= 0 && g.wer <= 3 && g.an.length === 3 && g.an.every(Number.isFinite) && g.dauer > 0, tag + s.id);
+        assert.ok(
+          g.wer >= 0 && g.wer <= 3 && g.an.length === 3 && g.an.every(Number.isFinite) && g.dauer > 0,
+          tag + s.id
+        );
         nah(Math.hypot(...g.n), 1, 0.01, tag + 'n');
         assert.ok(!g.teil || T.has(g.teil), `${tag}${s.id} handles the unknown ${g.teil}`);
       }
@@ -373,7 +423,11 @@ test('the examples hold, are walkable from the ground up, and their plans keep t
       assert.equal(oft.get(t.id), 1, `${tag}${t.id} is set once`);
       assert.equal(da.has(t.id), !t.hilf, `${tag}${t.id} stays or goes`);
     }
-    assert.equal(PL.teile.filter(t => !t.hilf).reduce((n, t) => n + t.p.length, 0), B.parts.length, tag + 'the sum is the building');
+    assert.equal(
+      PL.teile.filter(t => !t.hilf).reduce((n, t) => n + t.p.length, 0),
+      B.parts.length,
+      tag + 'the sum is the building'
+    );
   }
   function beruehrt(a, b) {
     // two floors side by side (level rectangles, none of the examples stands askew)
@@ -384,7 +438,18 @@ test('the examples hold, are walkable from the ground up, and their plans keep t
 test('the order of the work: what carries stands first', () => {
   const PL = GBBAU.build('frei', { teile: E.baue('podest') }).werk(),
     nr = re => PL.schritte.find(s => re.test(s.titel)).nr;
-  const R = [/Fundamente abstecken/, /graben/, /Beton/, /Pfosten aufstellen/, /auf die Pfosten legen/, /quer auf die Balken/, /Streben/, /Dielen/, /Geländerpfosten/, /freigeben/].map(nr);
+  const R = [
+    /Fundamente abstecken/,
+    /graben/,
+    /Beton/,
+    /Pfosten aufstellen/,
+    /auf die Pfosten legen/,
+    /quer auf die Balken/,
+    /Streben/,
+    /Dielen/,
+    /Geländerpfosten/,
+    /freigeben/,
+  ].map(nr);
   for (let i = 1; i < R.length; i++) assert.ok(R[i] > R[i - 1], R.join(' '));
   // the props stand until the braces hold
   const weg = PL.schritte.find(s => s.nimmt.some(i => /stuetze/.test(i)));
@@ -408,9 +473,16 @@ test('the catalogue: a free building is one thing with its parts, its size follo
   assert.ok(R.holz.some(r => r.bez === 'Balken' && r.n === 2) && R.fl.some(r => /Beton/.test(r.bez)));
   assert.ok(GBLISTE.text([{ B }]).includes('Steg am Bach'));
   const PH = GBAUFBAU.phasenVon(B);
-  assert.ok(PH.length >= 3 && PH.every(p => p.name && !/^Schritt/.test(p.name) && p.text), PH.map(p => p.name).join(', '));
+  assert.ok(
+    PH.length >= 3 && PH.every(p => p.name && !/^Schritt/.test(p.name) && p.text),
+    PH.map(p => p.name).join(', ')
+  );
   // every part of the model belongs to a part of the list
-  for (const p of B.parts) assert.ok(L.some(e => e.i === p.f), JSON.stringify(p).slice(0, 80));
+  for (const p of B.parts)
+    assert.ok(
+      L.some(e => e.i === p.f),
+      JSON.stringify(p).slice(0, 80)
+    );
 });
 
 test('turned parts: a building turned as a whole is worked out the same, and its floors are turned with it', () => {
@@ -418,7 +490,15 @@ test('turned parts: a building turned as a whole is worked out the same, and its
     c = Math.cos(0.6),
     s = Math.sin(0.6),
     dr = q => [q[0] * c - q[1] * s, q[0] * s + q[1] * c, q[2]],
-    M = F.norm(L.map(p => Object.assign({}, p, { a: dr(p.a), b: dr(p.b), r: F.steht(p) || p.k === 'fundament' ? (0.6 * 180) / Math.PI : undefined })));
+    M = F.norm(
+      L.map(p =>
+        Object.assign({}, p, {
+          a: dr(p.a),
+          b: dr(p.b),
+          r: F.steht(p) || p.k === 'fundament' ? (0.6 * 180) / Math.PI : undefined,
+        })
+      )
+    );
   const A = S.pruefe(L),
     B = S.pruefe(M);
   for (const p of L) {
@@ -428,5 +508,5 @@ test('turned parts: a building turned as a whole is worked out the same, and its
     assert.ok(Math.abs(a - b) < (F.steht(p) ? 0.3 : 0.12) * Math.max(0.5, a), `${p.k} ${p.i}: ${a} / ${b}`);
   }
   const w = GBBAU.build('frei', { teile: M }).walks.find(e => e[4] > 2.4);
-  assert.ok(w[5] && Math.abs(((w[5].w % 180) + 180) % 180 - (0.6 * 180) / Math.PI) < 0.1, JSON.stringify(w));
+  assert.ok(w[5] && Math.abs((((w[5].w % 180) + 180) % 180) - (0.6 * 180) / Math.PI) < 0.1, JSON.stringify(w));
 });

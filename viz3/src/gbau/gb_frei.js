@@ -900,7 +900,17 @@ export const GBFREI = (() => {
     if (p.k === 'erde') return erde(K, p, R, hb, hh, x);
     if (p.k === 'wasser') {
       const z = p.b[2];
-      return holz(K, 'wasser', { a: [p.b[0], p.b[1], z - 0.02], b: p.b, r: p.r }, rahmen(p), hb, hh, null, null, x);
+      return holz(
+        K,
+        'wasser',
+        { a: [p.b[0], p.b[1], z - 0.02], b: p.b, r: p.r },
+        Object.assign(rahmen(p), { L: 0.02 }),
+        hb,
+        hh,
+        null,
+        null,
+        x
+      );
     }
     if (p.k === 'dielen') {
       const n = dielenZahl(p),
@@ -936,8 +946,10 @@ export const GBFREI = (() => {
       holzAuf = oben.find(o => weg(o.e, p.i)[2] > 0.7 && ARTEN[o.q.k].form === 'stab');
     // the shoe: the post stands 3 cm above the concrete, out of the wet
     const fuss = holzAuf ? 0.03 : 0;
-    const Q = (a, b, z0, zt, m, g) =>
-      holz(K, m, { a: [c[0], c[1], z0], b: [c[0], c[1], zt], r: p.r }, R, a, b, null, null, Object.assign({}, x, g));
+    const Q = (a, b, z0, zt, m, g) => {
+      const q = { a: [c[0], c[1], z0], b: [c[0], c[1], zt], r: p.r };
+      holz(K, m, q, Object.assign({}, R, { L: zt - z0 }), a, b, null, null, Object.assign({}, x, g));
+    };
     if (p.v === 'platte') {
       Q(hb + 0.06, hh + 0.06, z1 - 0.08 - fuss, z1 - 0.045 - fuss, 'kies');
       Q(hb, hh, z1 - 0.045 - fuss, z1 - fuss, 'platte');

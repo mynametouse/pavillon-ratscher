@@ -31,6 +31,7 @@ import { GBFREISTATIK } from '../gbau/gb_frei_statik.js';
 import { GBFREIHILF } from '../gbau/gb_frei_hilf.js';
 import { GBFREIBSP } from '../gbau/gb_frei_beispiele.js';
 import { GBFREIRAST as RA } from '../gbau/gb_frei_rast.js';
+import { GBFREIBILD } from '../gbau/gb_frei_bild.js';
 import { GGAR } from './gg_ansicht_rein.js';
 export const GGFREI = (() => {
   const { ARTEN } = F,
@@ -285,8 +286,22 @@ export const GGFREI = (() => {
     const out = [];
     for (const g of E.gesamt) out.push(Object.assign({ i: 0 }, g));
     for (const [i, t] of E.teile) for (const m of t.L) out.push(Object.assign({}, m, { i }));
-    const rang = { luft: 0, steht: 1, unten: 1, oben: 1, ende: 1, wackelt: 2, kippt: 2 };
-    return out.sort((a, b) => b.stufe - a.stufe || (rang[a.k] ?? 5) - (rang[b.k] ?? 5));
+    // what gives way comes before what bends, and first the part that has the hardest time of it
+    const rang = {
+        luft: 0,
+        steht: 1,
+        unten: 1,
+        oben: 1,
+        ende: 1,
+        biegung: 2,
+        knickt: 2,
+        brettbruch: 2,
+        wackelt: 3,
+        kippt: 3,
+        hebt: 3,
+      },
+      last = b => (b.i && E.teile.get(b.i) && E.teile.get(b.i).last) || 0;
+    return out.sort((a, b) => b.stufe - a.stufe || (rang[a.k] ?? 5) - (rang[b.k] ?? 5) || last(b) - last(a));
   }
   // ---------------- what is chosen ----------------
   const sel = () => {
@@ -305,8 +320,8 @@ export const GGFREI = (() => {
   function waehle(ids) {
     const L = [...ids];
     if (!gg() || !S.id) return;
-    if (L.length) GG.waehle('freiteil', S.id + ':' + L.join(','));
-    else GG.waehle('bau', S.id);
+    // (with nothing chosen too the kit keeps the selection: the marks of a chosen building – ring, distances, place finder – rest)
+    GG.waehle('freiteil', S.id + ':' + L.join(','));
     zeigeWahl();
     male();
   }
@@ -450,7 +465,7 @@ export const GGFREI = (() => {
     S.hand = null;
     S.dreh = 0;
     geistWeg();
-    if (S.k && sel().size) GG.waehle('bau', S.id);
+    if (S.k && sel().size) waehle([]);
     zeigeWahl();
     male();
     markDirty();
@@ -733,7 +748,7 @@ export const GGFREI = (() => {
     S.gutBis = performance.now() + 2600;
     klang('balken');
     const T = r.schritte.map(s => (typeof s === 'string' ? s : s.text));
-    melde('Repariert: ' + T.slice(0, 3).join(' · ') + (T.length > 3 ? ` · und ${T.length - 3} weitere` : ''), 9000);
+    melde('Repariert: ' + T.slice(0, 2).join(' ') + (T.length > 2 ? ` Dazu ${T.length - 2} weitere.` : ''), 9000);
     KERN.emit('gbfrei:repariert', { id: S.id, n: T.length });
     return r;
   }
@@ -764,18 +779,19 @@ export const GGFREI = (() => {
       if (!o.bleib) schau();
     }
     if (GG.armiert) GG.arm(null);
-    GG.waehle('bau', id);
+    waehle([]);
     if (!S.L.length || o.k) nimm(o.k || 'pfosten');
     male();
     KERN.emit('gbfrei:offen', { id, an: true });
     return true;
   }
+  // the building in the free part of the picture: over the bar, between library and properties
   function schau() {
     const it = item(S.id),
       L = LIVE(S.id),
       o = L.B.o,
-      r = Math.max(o.w, o.d, o.h * 1.2) * 1.35 + 4.2;
-    GG.schau(it.x, it.y, L.gz + Math.min(o.h, 4) * 0.45, r, 24, it.az - 90 + 32);
+      r = Math.max(o.w, o.d, o.h * 1.5) * 1.45 + 4.2;
+    GG.schau(it.x, it.y, L.gz + o.h * 0.5 - r * 0.13, r, 24, it.az - 90 + 32);
   }
   function schliesse(still) {
     if (!S.id) return;
@@ -969,6 +985,7 @@ export const GGFREI = (() => {
     else if (a === 'weg') loesche();
     else if (a === 'rep') repariere();
     else if (a === 'fertig') schliesse();
+    else if (a === 'schau') !zuFuss() && schau();
     else if (a === 'zeig') {
       if (+w) {
         leg();
@@ -1297,6 +1314,7 @@ export const GGFREI = (() => {
       if ((s && s.art !== 'freiteil' && !(s.art === 'bau' && s.id === S.id)) || (GG.armiert && !S.k))
         return schliesse(true);
       if (GG.armiert) GG.arm(null);
+      if (!s || s.art === 'bau') waehle([]);
       if (L.B !== S.B) {
         lies();
         if (s && s.art === 'freiteil' && !sel().size) waehle([]);
@@ -1367,6 +1385,35 @@ export const GGFREI = (() => {
   const hinw = m =>
     `<li class="lv-${m.stufe > 1 ? 'warn' : 'hint'}"><details><summary><b>${m.stufe > 1 ? 'Hält nicht' : m.recht ? 'Vorschrift' : 'Knapp'}</b>${esc(m.text)}</summary><small>${m.hilft ? 'Was hilft: ' + esc(m.hilft) + '<br>' : ''}${esc(m.rechnung || '')}</small></details></li>`;
   const EHRLICH = 'Überschlägig gerechnet, ersetzt keinen Statiker.';
+  // „Hält es?“ – the same words in a building's properties and in the open kit
+  function haltHtml(E) {
+    const B = befunde(E),
+      f = E && E.fakten;
+    return (
+      '<h5 class="gg-mono">Hält es?</h5>' +
+      (!E
+        ? '<p class="gg-note"><span>wird gerechnet …</span></p>'
+        : E.stufe < 2 && !B.some(b => !b.recht)
+          ? `<p class="gg-note ok">${ic('check', 14)}<span>Hält: jedes Teil liegt auf, nichts biegt, knickt oder kippt zu weit.</span></p>`
+          : '') +
+      (B.length
+        ? `<ul class="gb-warns">${B.slice(0, 6).map(hinw).join('')}</ul>${B.length > 6 ? `<p class="gb-hint">und ${B.length - 6} weitere</p>` : ''}`
+        : '') +
+      (f
+        ? `<p class="gb-facts">${f.teile} Teile · ${f.kg > 999 ? de(f.kg / 1000, 1) + ' t' : Math.round(f.kg) + ' kg'} · gerechnet mit ${de(f.nutz, 0)} kN/m² Menschen, dazu Schnee und Wind</p>`
+        : '') +
+      `<p class="gb-hint">${EHRLICH}</p>`
+    );
+  }
+  // the open kit with nothing chosen
+  const ganz = () => {
+    const it = item(S.id);
+    return (
+      `<header class="gg-eh"><div><b>${esc((it && it.o.name) || 'Eigener Bau')}</b><small>Baukasten</small></div><button type="button" class="gg-sq sm" data-gf="fertig" title="Baukasten schließen (Esc)" aria-label="Baukasten schließen">${ic('x', 13)}</button></header>` +
+      haltHtml(S.P) +
+      `<div class="gg-akt">${S.P && S.P.stufe > 1 ? kn('rep', '', 'Reparieren', { c: 'gg-btn sm acc' }) : ''}${kn('schau', '', 'Herholen', { c: 'gg-btn sm', t: 'Den ganzen Bau zeigen' })}${kn('fertig', '', 'Fertig', { c: 'gg-btn sm' })}</div>`
+    );
+  };
   // the building's result, also while it is not open: worked out once per building
   const GEM = new WeakMap();
   function ergebnis(id) {
@@ -1393,25 +1440,10 @@ export const GGFREI = (() => {
       order: 11,
       fuer: s => s.art === 'bau' && !!item(s.id) && item(s.id).typ === 'frei',
       html(s) {
-        const E = ergebnis(s.id),
-          B = befunde(E),
-          offen = S.id === s.id,
-          f = E && E.fakten;
+        const E = ergebnis(s.id);
         return (
-          `<h5 class="gg-mono">Hält es?</h5>` +
-          (!E
-            ? '<p class="gg-note"><span>wird gerechnet …</span></p>'
-            : E.stufe < 2 && !B.filter(b => !b.recht).length
-              ? `<p class="gg-note ok">${ic('check', 14)}<span>Hält: jedes Teil liegt auf, nichts biegt, knickt oder kippt zu weit.</span></p>`
-              : '') +
-          (B.length
-            ? `<ul class="gb-warns">${B.slice(0, 6).map(hinw).join('')}</ul>${B.length > 6 ? `<p class="gb-hint">und ${B.length - 6} weitere</p>` : ''}`
-            : '') +
-          (f
-            ? `<p class="gb-facts">${f.teile} Teile · ${f.kg > 999 ? de(f.kg / 1000, 1) + ' t' : Math.round(f.kg) + ' kg'} · gerechnet mit ${de(f.nutz, 0)} kN/m² Menschen und Schnee und Wind</p>`
-            : '') +
-          `<div class="gg-akt">${offen ? kn('fertig', '', 'Fertig', { c: 'gg-btn sm' }) : kn('auf', s.id, 'Weiterbauen', { c: 'gg-btn sm pri' })}${E && E.stufe > 1 ? kn('rep', s.id, 'Reparieren', { c: 'gg-btn sm acc' }) : ''}</div>` +
-          `<p class="gb-hint">${EHRLICH}</p>`
+          haltHtml(E) +
+          `<div class="gg-akt">${kn('auf', s.id, 'Weiterbauen', { c: 'gg-btn sm pri' })}${E && E.stufe > 1 ? kn('rep', s.id, 'Reparieren', { c: 'gg-btn sm acc' }) : ''}</div>`
         );
       },
       klick(t, s) {
@@ -1432,7 +1464,7 @@ export const GGFREI = (() => {
         const ids = sel(),
           ps = S.L.filter(p => ids.has(p.i)),
           p = ps[0];
-        if (!p) return '';
+        if (!p) return ganz();
         const A = ARTEN[p.k],
           t = S.P && S.P.teile.get(p.i),
           viele = ps.length > 1;
@@ -1484,6 +1516,7 @@ export const GGFREI = (() => {
           name: e.name,
           zeile: zeile(e.id),
           text: e.text,
+          gruppe: e.gruppe,
           bild: skizze(e.id),
           such: 'Baukasten frei Teile Baumhaus Podest Brücke Seil Holz verrückt',
         })),
@@ -1557,148 +1590,37 @@ export const GGFREI = (() => {
       wie: 'Regal „Selbst bauen“: Teile unten wählen, klicken setzt sie dorthin, wo sie passen. Rot hält nicht – „Reparieren“ hilft.',
     });
   });
-  // ---------------- the cards: a drawing of the example from the parts it is built of (parallel lines, seen from the front right) ----------------
+  // ---------------- the cards: a picture of each example from its own parts (gbau/gb_frei_bild.js), one after the other ----------------
   const SK = new Map();
-  const TON = {
-    holz: '#c08d55',
-    moebel: '#dcb886',
-    schal: '#c9a06a',
-    fassH: '#cfa56b',
-    scheit: '#b58857',
-    beton: '#bdb9af',
-    platte: '#a9a59b',
-    stahl: '#5f6367',
-    glas: '#cfe6ee',
-    erde: '#8d6b4a',
-    wasser: '#7fb4c9',
-    dach_pappe: '#5d5a56',
-  };
-  // the faces of a drawn part one can see from there: { pts, n }
-  function seiten(p) {
-    const K = [],
-      v = F.v,
-      quader = (c, E) =>
-        E.forEach(([n, h], j) => {
-          const [a, ha] = E[(j + 1) % 3],
-            [b, hb] = E[(j + 2) % 3];
-          for (const s of [1, -1]) {
-            const m = v.add(c, v.mul(n, s * h));
-            K.push({
-              n: v.mul(n, s),
-              pts: [
-                [-1, -1],
-                [1, -1],
-                [1, 1],
-                [-1, 1],
-              ].map(([x, y]) => v.add(v.add(m, v.mul(a, x * ha)), v.mul(b, y * hb))),
-            });
-          }
-        });
-    if (p.t === 'box') {
-      const [x0, x1, y0, y1] = p.a,
-        z0 = Math.max(0, p.a[4]),
-        z1 = p.a[5];
-      if (z1 <= 0.01) return K;
-      quader(
-        [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2],
-        [
-          [[1, 0, 0], (x1 - x0) / 2],
-          [[0, 1, 0], (y1 - y0) / 2],
-          [[0, 0, 1], (z1 - z0) / 2],
-        ]
-      );
-    } else if (p.t === 'pipe' && p.len > 0.05 && p.c[2] > 0) {
-      const l = i => (p.ax === 'xyz'[i] ? p.len / 2 : p.r);
-      quader(p.c, [
-        [[1, 0, 0], l(0)],
-        [[0, 1, 0], l(1)],
-        [[0, 0, 1], l(2)],
-      ]);
-    } else if (p.t === 'stab') {
-      const r = F.rahmen({ a: p.von, b: p.bis });
-      let [w, h] = [r.v, r.w];
-      if (p.n) {
-        // (its height lies along n, as gbau/gb_3d.js draws it)
-        h = v.eins(v.sub(p.n, v.mul(r.u, v.dot(p.n, r.u))));
-        w = v.cross(h, r.u);
-      }
-      quader(v.mitte(p.von, p.bis), [
-        [r.u, r.L / 2],
-        [w, p.q[0] / 2],
-        [h, p.q[1] / 2],
-      ]);
-    } else if (p.t === 'prism') {
-      const q = (a, [s, z]) => (p.ax === 'x' ? [a, s, z] : [s, a, z]),
-        N = p.poly.length,
-        flaeche = p.poly.reduce((m, e, i) => m + e[0] * p.poly[(i + 1) % N][1] - p.poly[(i + 1) % N][0] * e[1], 0),
-        s = Math.sign(flaeche) || 1;
-      K.push(
-        { n: q(1, [0, 0]), pts: p.poly.map(e => q(p.a1, e)) },
-        { n: q(-1, [0, 0]), pts: p.poly.map(e => q(p.a0, e)) }
-      );
-      p.poly.forEach((e, i) => {
-        const f = p.poly[(i + 1) % N],
-          n = v.eins(q(0, [(f[1] - e[1]) * s, -(f[0] - e[0]) * s]));
-        K.push({ n, pts: [q(p.a0, e), q(p.a1, e), q(p.a1, f), q(p.a0, f)] });
-      });
-    }
-    return K;
-  }
+  let malt = false;
   function skizze(id) {
-    if (SK.has(id)) return SK.get(id);
-    const ca = Math.cos(0.6),
-      sa = Math.sin(0.6),
-      ce = Math.cos(0.42),
-      se = Math.sin(0.42),
-      pr = q => [q[0] * ca + q[1] * sa, q[2] * ce + (-q[0] * sa + q[1] * ca) * se],
-      tief = q => (-q[0] * sa + q[1] * ca) * ce - q[2] * se,
-      V = [];
-    for (const p of GBBAU.build('frei', { teile: GBFREIBSP.baue(id) || [] }).parts) {
-      if (p.t === 'ball' && p.r > 0.08) V.push({ ball: p, t: tief(p.c), f: TON[p.m] || '#a9a59b' });
-      for (const s of seiten(p)) {
-        if (tief(s.n) >= -1e-6) continue;
-        const m = s.pts.reduce((a, q) => F.v.add(a, F.v.mul(q, 1 / s.pts.length)), [0, 0, 0]);
-        V.push({
-          pts: s.pts.map(pr),
-          t: tief(m),
-          f: TON[p.m] || '#c08d55',
-          h: 0.8 + 0.22 * Math.max(0, s.n[2]) + 0.09 * s.n[0],
-          glas: p.m === 'glas',
-        });
-      }
+    if (!SK.has(id) && !malt) {
+      malt = true;
+      setTimeout(() => {
+        malt = false;
+        let s = '';
+        try {
+          const w = 300,
+            h = 180,
+            c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const g = c.getContext('2d'),
+            D = g.createImageData(w, h);
+          D.data.set(GBFREIBILD.male(GBBAU.build('frei', { teile: GBFREIBSP.baue(id) }).parts, w, h));
+          g.putImageData(D, 0, 0);
+          s = c.toDataURL('image/png');
+        } catch (e) {
+          merk(e);
+        }
+        SK.set(id, s);
+        neu();
+      }, 30);
     }
-    V.sort((a, b) => b.t - a.t);
-    const H = F.huelle(GBFREIBSP.baue(id) || []),
-      Q = V.flatMap(e => e.pts || []),
-      xs = Q.map(q => q[0]),
-      ys = Q.map(q => q[1]).concat(0),
-      x0 = Math.min(...xs),
-      x1 = Math.max(...xs),
-      y0 = Math.min(...ys),
-      y1 = Math.max(...ys),
-      k = Math.min(262 / (x1 - x0), 140 / Math.max(0.8, y1 - y0)),
-      ox = 150 - ((x0 + x1) / 2) * k,
-      oy = 90 + ((y0 + y1) / 2) * k,
-      px = q => (ox + q[0] * k).toFixed(1) + ',' + (oy - q[1] * k).toFixed(1),
-      ton = (c, h) => {
-        const n = parseInt(c.slice(1), 16);
-        return `rgb(${[16, 8, 0].map(s => Math.min(255, Math.round(((n >> s) & 255) * h))).join(',')})`;
-      },
-      // the lawn round its foot, a bit larger than its outline
-      rx = (H[1] - H[0]) / 2 + 0.7,
-      ry = (H[3] - H[2]) / 2 + 0.7,
-      rasen = Array.from({ length: 28 }, (_, i) =>
-        px(pr([rx * 1.15 * Math.cos(i * 0.2244), ry * 1.15 * Math.sin(i * 0.2244), 0]))
-      ).join(' ');
-    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180"><rect width="300" height="180" fill="#e4ead9"/><polygon points="${rasen}" fill="#bccb9c"/>`;
-    for (const e of V)
-      s += e.ball
-        ? `<circle cx="${px(pr(e.ball.c)).split(',')[0]}" cy="${px(pr(e.ball.c)).split(',')[1]}" r="${(e.ball.r * k).toFixed(1)}" fill="${e.f}" stroke="#4a3b2a" stroke-width=".4"/>`
-        : `<polygon points="${e.pts.map(px).join(' ')}" fill="${ton(e.f, e.h)}"${e.glas ? ' fill-opacity=".5"' : ''} stroke="#4a3b2a" stroke-width=".35" stroke-linejoin="round"/>`;
-    // (as an address: the page gets one picture, not a thousand little shapes)
-    s = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s + '</svg>');
-    SK.set(id, s);
-    return s;
+    return (
+      SK.get(id) ||
+      '<svg viewBox="0 0 300 180" aria-hidden="true"><rect width="300" height="180" fill="#cdd8b4"/></svg>'
+    );
   }
   const ZE = new Map();
   function zeile(id) {
