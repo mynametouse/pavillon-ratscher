@@ -1081,7 +1081,7 @@ export const GBBAU = (() => {
     const U = an && o.traufe > 0 ? GBPASSREIN.unterDach(T0, o, o.traufe) : { h: o.h - 0.14, tan: TAN(o.neig) };
     let F = { tan: U.tan, zE: U.h + 0.14 + zB },
       auf = 0; // how far behind the wall's line the plate stands on the roof
-    if (an && o.aufz > 0 && (o.form ? o.form === 'auf' : U.h < 2)) {
+    if (an && o.aufz > 0 && (o.form ? o.form === 'auf' : U.h < Math.min(2, o.h - 0.14) - 0.04)) {
       const G = GBPASSREIN.aufDach(T0, o, o.aufz);
       if (G) {
         F = G;
