@@ -19,7 +19,7 @@ import { cam, stage, scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain } from '../core/assets.js';
 import { P } from '../game/walkable.js';
-import { applyCam } from '../game/camera.js';
+import { applyCam, topAz } from '../game/camera.js';
 import { PLAY } from '../game/play.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GB3D } from '../gbau/gb_3d.js';
@@ -991,7 +991,7 @@ export const GGEINR = (() => {
       const m = selM(),
         L = m && LIVE(m.id);
       if (!m || !L || sicht() === 'fuss') return false;
-      const a = (P.mode === 'top' ? 0 : (P.az + 180) * Math.PI) / 180,
+      const a = ((P.mode === 'top' ? topAz() : P.az + 180) * Math.PI) / 180, // (lage: topAz – what is up in the plan)
         // the screen's right and up on the ground (site), then in the building's frame
         rx = Math.cos(a),
         ry = -Math.sin(a),

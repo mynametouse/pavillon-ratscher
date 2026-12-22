@@ -23,7 +23,7 @@ export const GBLAGE = (() => {
   const an = LAGE.an,
     achse = an ? LAGE.az(0) : 0,
     // the model's north lies 2.99° west of the true one (docs/features/lage.md): a true azimuth + NORD is the model's
-    NORD = an ? (Number.isFinite(LAGE.NORD) ? LAGE.NORD : 2.99) : 0;
+    NORD = an ? (LAGE.nord ?? 2.99) : 0; // (as time/daynight.js)
   const n360 = a => ((a % 360) + 360) % 360;
   const r6 = v => Math.round(v * 1e6) / 1e6 || 0;
   function rund(x, y, f) {

@@ -24,6 +24,8 @@ import { CAM3 } from '../game/player.js';
 import { toast } from '../audio/audio.js';
 import { CLOCK } from '../time/clock.js';
 import { S0 } from '../garden/env.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { STREAM } from '../garden/stream_geo.js';
 import { VEH } from '../vehicles/vehicle.js';
 import { TRAILER } from '../vehicles/trailer.js';
 import { VESSRA } from '../welt/vessra.js';
@@ -126,9 +128,11 @@ export const GPSHOP = (() => {
   // in the garden, clear of the brook's ditch and of the trees' trunks
   let torW = null;
   function torPos(j) {
-    const E = S0.entrance || [-8.86, 39.08],
-      dx = 2.95 - E[0],
-      dy = 2 - E[1],
+    // (lage: at the real gate, the garden's end of the bridge)
+    const E = LAGE.an ? STREAM.bridgeGardenEnd : S0.entrance || [-8.86, 39.08],
+      M0 = LAGE.nach(2.95, 2),
+      dx = M0[0] - E[0],
+      dy = M0[1] - E[1],
       L = Math.hypot(dx, dy) || 1,
       f = [dx / L, dy / L],
       r = [f[1], -f[0]],
