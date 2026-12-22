@@ -616,6 +616,7 @@ function weideEcht() {
   PAD.via = PAD.vias[0];
   PAD.round = (p, q) => PAD.vias.find(v => PAD.free(p, v) && PAD.free(v, q)) || PAD.via;
   PAD.dir = { ea, eb, az };
+  PAD.mend = W(F.a0, RONALD.AB(...G.c)[1] + 3.6); // the rotten piece of fence north of the gate (amt/amt_world.js)
 }
 // ---- Hubert's side: tractor parked by the northern shed, a woodpile, a bench ----
 const HE = LAGE.an ? NACHBARN.HUBERT : null; // lage: his yard at its real place

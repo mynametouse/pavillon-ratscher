@@ -112,17 +112,17 @@ function build() {
       for (const k of [-0.5, 0, 0.5])
         lbox(g, 0.06, 0.05, 0.66, MAT.kvh, s * (X + 0.01), y + k, 1.75, { grain: 'z', cast: false });
     };
-    door(1, -8.6, 2.8, 2.45);
-    door(1, 0.8, 3.2, 2.55);
-    door(1, 9.6, 2.4, 2.35);
+    door(1, -8.6, 2.8, 2.25);
+    door(1, 0.8, 3.2, 2.3);
+    door(1, 9.6, 2.4, 2.2);
     for (const y of [-12.2, -4.9, 4.9, 12.4]) window_(1, y);
-    door(-1, -6.5, 2.8, 2.45);
-    door(-1, 7.5, 2.8, 2.45);
+    door(-1, -6.5, 2.8, 2.25);
+    door(-1, 7.5, 2.8, 2.25);
     for (const y of [-11.6, 0.5, 12.2]) window_(-1, y);
     // the gate in the north gable, to the track
-    lbox(g, 3.0, 0.06, 2.6, MAT.barnDoor, 0, -L / 2 - 0.07, 1.34, { grain: 'z' });
-    for (const s of [-1, 1]) lbox(g, 0.12, 0.08, 2.75, MAT.kvh, s * 1.56, -L / 2 - 0.07, 1.4, { grain: 'z' });
-    lbox(g, 3.3, 0.08, 0.14, MAT.kvh, 0, -L / 2 - 0.07, 2.74, { grain: 'x' });
+    lbox(g, 3.0, 0.06, 2.45, MAT.barnDoor, 0, -L / 2 - 0.07, 1.265, { grain: 'z' });
+    for (const s of [-1, 1]) lbox(g, 0.12, 0.08, 2.6, MAT.kvh, s * 1.56, -L / 2 - 0.07, 1.32, { grain: 'z' });
+    lbox(g, 3.3, 0.08, 0.14, MAT.kvh, 0, -L / 2 - 0.07, 2.59, { grain: 'x' });
     // split wood under the west eaves
     const sw = lbox(g, 0.4, 3.0, 1.3, MAT.logs, w / 2 + 0.28, 5.0 + 1.9, 0.65);
     sw.material = [LOGEND, LOGEND, MAT.logs, MAT.logs, MAT.logs, MAT.logs];
@@ -416,6 +416,15 @@ function build() {
     K2: { t: K.t, o: [o0, o1], c: PF.xy((t0 + t1) / 2, (o0 + o1) / 2) },
     inK2,
     posts, // of the yellow roof (a, b)
+    // in one of the neighbours' buildings (Hubert's too): nothing of the surroundings grows there (world/ratscher.js)
+    inHouse: (x, y) =>
+      window.SITE.neigh.some(P => {
+        let c = false;
+        for (let i = 0, j = P.length - 1; i < P.length; j = i++)
+          if (P[i][1] > y !== P[j][1] > y && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0])
+            c = !c;
+        return c;
+      }),
     // inside the fence (m: that far inside it), and not in the closed sheds
     inFence: (x, y, m = 0) => inBox(D.fence, ...D.AB(x, y), -m),
     inSheds: (x, y, m = 0) => {
