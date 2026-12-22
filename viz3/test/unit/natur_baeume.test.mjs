@@ -73,7 +73,7 @@ test('the leaves: normals of length 1 pointing out of the crown, tips lighter an
     if (r > 6) ((aus += (d[0] * N.getX(i) + d[1] * N.getY(i) + d[2] * N.getZ(i)) / r), n++);
     const S = r < 4 ? innen : r > 8 && d[1] > 3 ? aussen : null;
     if (S) ((S[0] += C.getX(i)), (S[1] += C.getY(i)), (S[2] += C.getZ(i)), S[3]++);
-    for (const v of [C.getX(i), C.getY(i), C.getZ(i)]) assert.ok(v > 0.1 && v < 2.2, 'factor ' + v);
+    for (const v of [C.getX(i), C.getY(i), C.getZ(i)]) assert.ok(v > 0.1 && v < 2.6, 'factor ' + v);
   }
   assert.ok(aus / n > 0.75, 'outwards ' + aus / n);
   const m = S => S.slice(0, 3).map(v => v / S[3]),

@@ -3,8 +3,9 @@
 # real place (?gg&lage=echt, the garden of today), drawn as on his laptop (the renderer's name replaced: tier „mittel“ with its own shadow map
 # and soft filter, as viz3/test/garten_echt_blick.py). With every picture its cost (draw calls and triangles of the picture and the shadow map).
 #   bash tools/browser_lock.sh python3 viz3/test/natur_baeume_blick.py 9207 name=vorher
-#   arguments: [name=<folder>] [nur=<view>+<view>] [bild=<day>-<hour>+…] [tier=mittel] [w=1280] [h=760] [frage=<more of the address>]
+#   arguments: [name=<folder>] [nur=<view>+<view>] [bild=<day>-<hour>+…] [tier=mittel] [w=1280] [h=760] [frage=<more of the address>] [seite=live]
 #     day: juni mai oktober herbst winter april (or a number: the day of the year); hour: 13, 19.5 …
+#     seite=live: the published page instead of this build – the garden before, counted with the same village, forest and light around it
 # Pictures: out/natur_baeume_blick/<name>/<view>_<day>_<hour>.jpg, the numbers in kosten.json there.
 import sys, os, time, json, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -22,21 +23,32 @@ GPU = """(() => { const pat = P => { if (!P) return; const g = P.prototype.getPa
   return p === 37446 ? 'ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)' : g.call(this, p); }; };
   pat(window.WebGL2RenderingContext); pat(window.WebGLRenderingContext); })()"""
 COUNT = r"""(() => {
-  const R = GAME.R, I = { M: [0, 0], S: [0, 0], B: [0, 0] }, rbd = R.renderBufferDirect, laub = new Set(), T = window.TREES_TEST || null;
+  const R = GAME.R, I = { M: [0, 0], S: [0, 0], B: [0, 0], G: [0, 0] }, rbd = R.renderBufferDirect, laub = new Set(), T = window.TREES_TEST || null;
   R.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
     const dr = geometry.drawRange, n0 = geometry.index ? geometry.index.count : geometry.attributes.position ? geometry.attributes.position.count : 0,
       n = Math.max(0, Math.min(n0, dr.count) - dr.start), r = I[scene ? 'M' : 'S'], tr = Math.round((group ? group.count : n) / 3) * (object.isInstancedMesh ? object.count : 1);
     r[0]++; r[1] += tr;
     let p = object, baum = false; while (p) { if (p === window.TREEG) { baum = true; break; } p = p.parent; }
     if (scene && (baum || (window.RATSCHER && RATSCHER.mid && RATSCHER.mid.includes(object)))) { I.B[0]++; I.B[1] += tr; }
+    if (scene && baum) { I.G[0]++; I.G[1] += tr; }
     return rbd.call(this, camera, scene, geometry, material, object, group);
   };
   const t0 = performance.now();
   try { R.shadowMap.needsUpdate = true; GAME.shot(); } finally { R.renderBufferDirect = rbd; }
   const img = document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.92);
-  return JSON.stringify({ img, m: { calls: I.M[0], tris: I.M[1], baumCalls: I.B[0], baumTris: I.B[1], shCalls: I.S[0], shTris: I.S[1], ms: Math.round(performance.now() - t0),
+  return JSON.stringify({ img, m: { calls: I.M[0], tris: I.M[1], baumCalls: I.B[0], baumTris: I.B[1], gartenCalls: I.G[0], gartenTris: I.G[1], shCalls: I.S[0], shTris: I.S[1], ms: Math.round(performance.now() - t0),
     programs: R.info.programs.length, textures: R.info.memory.textures, geometries: R.info.memory.geometries } });
 })()"""
+# the kinds in a row on the open field north of the garden, drawn with the page's own light and shadows: each as high as it grows
+REIHE = r"""(([X, Y, ab, stufe]) => {
+  const T = LAUBJAHR.kit(), sc = TREEG.parent, L = Object.keys(T).filter(k => T[k] && T[k].lg), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), out = [];
+  (window.NBR || []).forEach(o => { sc.remove(o); o.dispose(); }); window.NBR = [];
+  const H = { oakA: 10, oakB: 10, ash: 12, aspen: 12, apple: 5.5, alder: 15, bushA: 3.4, bushB: 3.4, pine: 12 };
+  L.forEach((k, i) => { const K = T[k], h = K.hoch || H[k] || 8, x = X + (i - (L.length - 1) / 2) * ab, f = h / K.H;
+    M.compose(new THREE.Vector3(x, KERN.ground(x, Y) - 0.03, -Y), Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.7), new THREE.Vector3(f, f, f));
+    for (const [g, m] of [[[K.bg, K.bgMid, K.bgFar][stufe], K.bark], [[K.lg, K.lgFar || K.lg, K.lgFar2 || K.lg][stufe], K.leaf]]) { const im = new THREE.InstancedMesh(g, m, 1); im.setMatrixAt(0, M); im.setColorAt(0, new THREE.Color(1, 1, 1)); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; if (m === K.leaf) im.customDepthMaterial = K.depth; sc.add(im); window.NBR.push(im); }
+    out.push([k, Math.round(x), h]); });
+  GAME.R.shadowMap.needsUpdate = true; return JSON.stringify(out); })"""
 # the views: fuss (x, y, yaw, pitch, fov, eye) in the world's metres (x east, y north), vogel (az, el, r, target)
 VIEWS = {
     'norden': ('fuss', (-3.0, 3.0, 28, 9, 62, 1.65)),  # the trees by the brook from the lawn
@@ -49,6 +61,8 @@ VIEWS = {
     'bach': ('fuss', (4.5, 12.5, 18, 9, 62, 1.65)),  # the trees over the brook, near
     'gegen': ('fuss', (3.0, -14.0, 300, 8, 62, 1.65)),  # against the evening sun
     'krone': ('fuss', (8.0, 17.0, 60, 38, 62, 1.65)),  # up into a crown
+    'reihe': ('fuss', (0.0, 48.0, 0, 10, 78, 1.65), (0, 68, 7.5, 0)),  # every kind of the kit beside the next, 20 m away
+    'reihe_fern': ('fuss', (0.0, 8.0, 0, 5, 40, 1.65), (0, 68, 7.5, 1)),  # … 60 m, the middle level
     'vogel': ('vogel', (250, 38, 68, [0, -6, 1])),
     'vogel_tief': ('vogel', (205, 20, 58, [-4, -8, 3])),
     'vogel_nord': ('vogel', (20, 24, 52, [2, 4, 3])),
@@ -67,7 +81,14 @@ with lib.browser() as b:
             E(f"GAME.step({dt})")
 
     try:
-        lib.boot(pg, port, '?gg&lage=echt&bauphase=0&wetter=klar' + ('&' + opts['frage'] if opts.get('frage') else ''))
+        FRAGE = '?gg&lage=echt&bauphase=0&wetter=klar' + ('&' + opts['frage'] if opts.get('frage') else '')
+        if opts.get('seite') == 'live':
+            pg.goto('https://mynametouse.github.io/pavillon-ratscher/index.html' + FRAGE, timeout=300000, wait_until='domcontentloaded')
+            pg.wait_for_function("window.GAME && GAME.loaded && GAME.loaded()", timeout=1500000, polling=2000)
+            time.sleep(3)
+            E("window.FREEZE = true")
+        else:
+            lib.boot(pg, port, FRAGE)
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-site')")
         E("KERN.scenario('gartenbau').run()")
         steps(10)
@@ -84,7 +105,9 @@ with lib.browser() as b:
             steps(4)
             print('tag', tag, E("LAUBJAHR.tag()"), h, flush=True)
             for name in nur:
-                kind, a = VIEWS[name]
+                kind, a, *mehr = VIEWS[name]
+                if mehr or E("!!(window.NBR && NBR.length)"):
+                    print('reihe', E(f"({REIHE})({json.dumps(mehr[0])})") if mehr else E("(NBR.forEach(o => { TREEG.parent.remove(o); o.dispose(); }), NBR = [], 'weg')"), flush=True)
                 if kind == 'vogel':
                     E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0")
                     steps(3)

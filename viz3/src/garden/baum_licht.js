@@ -1,31 +1,59 @@
 // ===================== natur-baeume (22.12.2026): how leaves take the light (BAUMLICHT) =====================
 // The leaf material of the tree kit (garden/trees.js buildTreeKind), a few lines in its fragment shader before anything else patches it. It
 // takes the place of the material as it was – the same number of shader programs, no texture, no uniform more:
+//   the picture   the leaf pictures come premultiplied (eztree/textures.js): divided by how much leaf there is in a texel they keep their colour
+//                 from afar – before, the small mip levels mixed the clear ground in as black and a crown 50 m away was half as bright as near by
+//   the grain     a card is a spray of some hundred leaves. At 20 m it is two dozen pixels large and a leaf less than one: the mip levels average
+//                 it to a smooth patch, the alpha test cuts a hard edge round it – a crown of cabbages. Where the leaves get too small to be seen
+//                 a grain about a pixel and a half large takes their place: here a leaf, there a gap, one in the light, one not. It is fixed to
+//                 the card (it moves with the twig, it does not flicker) and changes its size with the distance by blending two octaves
+//   edge-on       a card seen from its edge is a bright streak: it dissolves before it gets there (its twin of the cross stands broadside)
 //   the normal    a card is seen from both sides, but the normal of a leaf is the crown's there (garden/baum_krone.js): three turned it round on
 //                 every card seen from behind – half of the leaves on the sunny side were dark, half of those in the shade bright, and the
 //                 crown was a flat grey
 //   through       leaves let light through: looking towards the sun the crown's edge glows yellow-green, and the side away from the sun is not
 //                 dead (the sun's shadow map still counts: only leaves the sun reaches)
-//   afar          the picture's colour is taken out of the premultiplied texel (see BILD)
 //   sheen         the sky's reflection on thousands of small leaves is a grey veil: a third of it is left, and what comes from around is a
 //                 little greener (light that has been in other leaves before)
-// The numbers were set by eye against photos of trees in June, in the shade, against the evening sun (docs/features/natur-baeume.md).
-//   BAUMLICHT.blatt(mat)   patches a MeshStandardMaterial with vertexColors, returns it
+// The numbers were set by eye on pictures of the same trees from near and far, with and against the sun (docs/features/natur-baeume.md).
+//   BAUMLICHT.blatt(mat)   patches a MeshStandardMaterial with map, alphaTest and vertexColors, returns it
 export const BAUMLICHT = (() => {
+  const HASH = `float lbHash( vec2 p ) { p = p * vec2( 0.731, 0.917 ) + vec2( 3.1, 0.0 ); return fract( 1.0e4 * sin( 17.0 * p.x + 0.1 * p.y ) * ( 0.1 + abs( sin( 13.0 * p.y + p.x ) ) ) ); }
+`;
+  // lbL: how many texels of a 512 px picture one pixel covers (log2) – the size of the leaves on the screen, whatever the picture's own size
+  const BILD = `float lbG = 0.0, lbT = 0.5, lbE = 1.0;
+#ifdef USE_MAP
+  vec4 sampledDiffuseColor = texture2D( map, vMapUv, - 0.6 );
+  diffuseColor *= sampledDiffuseColor;
+  diffuseColor.rgb /= max( diffuseColor.a, 0.12 );
+  {
+    vec2 lbX = dFdx( vMapUv ), lbY = dFdy( vMapUv );
+    float lbL = 0.5 * log2( 262144.0 * max( dot( lbX, lbX ), dot( lbY, lbY ) ) + 1e-6 );
+    lbG = smoothstep( 2.2, 4.0, lbL );
+    float lbK = max( lbL, 0.0 ) + 0.585, lbF = fract( lbK );
+    vec2 lbS = vMapUv * 512.0 * exp2( - floor( lbK ) ), lbA = floor( lbS ), lbB = floor( lbS * 0.5 );
+    lbT = clamp( ( mix( lbHash( lbA ), lbHash( lbB ), lbF ) - 0.5 ) / sqrt( 1.0 - 2.0 * lbF + 2.0 * lbF * lbF ) + 0.5, 0.0, 1.0 );
+    float lbH = mix( lbHash( lbA + 71.0 ), lbHash( lbB + 71.0 ), lbF );
+    diffuseColor.rgb *= 1.0 + 0.7 * lbG * ( lbH - 0.5 );
+    vec3 lbN = cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ), lbV = isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vViewPosition );
+    lbE = smoothstep( 0.06, 0.34, abs( dot( lbN, lbV ) ) / max( length( lbN ), 1e-12 ) );
+  }
+#endif`;
+  const TEST = `#ifdef USE_ALPHATEST
+  if ( diffuseColor.a * lbE < mix( alphaTest, 0.16 + 0.66 * lbT, lbG ) ) discard;
+#endif`;
   const NORMAL = `#include <normal_fragment_begin>
 #ifndef FLAT_SHADED
   normal = normalize( vNormal );
   nonPerturbedNormal = normal;
 #endif`;
-  // the leaf pictures come premultiplied (eztree/textures.js): divided by how much leaf there is in a texel they keep their colour from afar too –
-  // before, the small mip levels mixed the clear ground in as black and a crown 50 m away was half as bright as near by
-  const BILD = `#include <map_fragment>
-  diffuseColor.rgb /= max( diffuseColor.a, 0.12 );`;
   const DURCH = `#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
   { // the sun is the last light three goes through: directLight holds its direction and what the shadows leave of it
     float nbV = saturate( - dot( geometryViewDir, directLight.direction ) ), nbN = saturate( 0.35 - dot( normal, directLight.direction ) );
-    reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3( 1.3, 1.16, 0.34 ) * ( 0.62 * nbV * nbV * nbV + 0.3 * nbN ) * RECIPROCAL_PI;
+    // (towards the sun one looks at the leaves' unlit side: less thrown back, more come through)
+    reflectedLight.directDiffuse *= 1.0 - 0.55 * nbV;
+    reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3( 1.22, 1.16, 0.22 ) * ( 0.4 * nbV * nbV * nbV + 0.22 * nbN ) * RECIPROCAL_PI;
   }
 #endif
   reflectedLight.indirectDiffuse *= vec3( 1.08, 1.14, 0.92 );
@@ -37,12 +65,14 @@ export const BAUMLICHT = (() => {
     m.onBeforeCompile = (sh, r) => {
       if (prev) prev.call(m, sh, r);
       sh.fragmentShader = sh.fragmentShader
+        .replace('void main() {', HASH + 'void main() {')
         .replace('#include <map_fragment>', BILD)
+        .replace('#include <alphatest_fragment>', TEST)
         .replace('#include <normal_fragment_begin>', NORMAL)
         .replace('#include <lights_fragment_end>', DURCH);
     };
     m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|laub';
     return m;
   }
-  return { blatt, BILD, NORMAL, DURCH };
+  return { blatt, HASH, BILD, TEST, NORMAL, DURCH };
 })();

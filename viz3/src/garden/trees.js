@@ -21,6 +21,7 @@ import { STREAM } from './stream_geo.js';
 import { GEO_REAL, inLake, PATHS, S0 } from './env.js';
 import { inLocal } from './site_base.js';
 import { LAGE } from '../core/gartenrahmen.js';
+import { BAUMARTEN } from './baum_arten.js'; // natur-baeume
 import { BAUMKRONE } from './baum_krone.js'; // natur-baeume
 import { BAUMLICHT } from './baum_licht.js'; // natur-baeume
 // lage: the site's border, its trees and the store at the south end are kept as drawn (SITE.garden, .trees, .garage); here they are where
@@ -30,53 +31,9 @@ const echt = L => (LAGE.an && L ? L.map(p => LAGE.nach(p[0], p[1])) : L),
   STORE = echt(S0.garage);
 globalThis.EZ_TREE_BASE = BASE + 'tree/';
 globalThis.EZ_TREE_MANAGER = LM;
-// natur-baeume (22.12.2026, Falko: „Jetzt sehen alle etwas trist und langweilig aus“): the crowns are fewer and larger cards with a picture of a
-// whole spray of leaves each ('laub_…', tools/garten/baum_blatt.mjs) – leaves as large as they are in reality, a fuller crown and about half
-// the triangles; how a crown takes the light: garden/baum_krone.js (look: a kind's own way) and garden/baum_licht.js
-const KARTEN = (o, art, n, gr, streu = 0.5) => {
-  o.leaves.type = art;
-  o.leaves.count = n;
-  o.leaves.size = gr;
-  o.leaves.sizeVariance = streu;
-};
-const TREE_KINDS = [
-  { key: 'oakA', preset: 'Oak Medium', seed: 1201, tint: 0xe6efc4, mod: o => KARTEN(o, 'laub_eiche', 6, 4.6) },
-  { key: 'oakB', preset: 'Oak Medium', seed: 77, tint: 0xd4e4c0, mod: o => KARTEN(o, 'laub_eiche', 6, 4.6) },
-  { key: 'ash', preset: 'Ash Medium', seed: 4242, tint: 0xeaf2c6, mod: o => KARTEN(o, 'laub_esche', 6, 5.2) },
-  // (the yellow spray: garden/laub_jahr.js and the village tint it through the year)
-  { key: 'aspen', preset: 'Aspen Medium', seed: 911, tint: 0xf0f2d8, mod: o => KARTEN(o, 'laub_aspen_color', 7, 4.4) },
-  {
-    key: 'apple',
-    preset: 'Oak Small',
-    seed: 3131,
-    tint: 0xe8f0d0,
-    mod: o => {
-      o.branch.angle['1'] = 62;
-      KARTEN(o, 'laub_rund', 8, 3.6, 0.6);
-      o.bark.type = 'willow';
-    },
-  },
-  { key: 'pine', preset: 'Pine Medium', seed: 555, tint: 0xffffff },
-  // the one tall, wide alder behind the washhouse (photos 7210, 7224, 7236 of 26.10.2026): a dense oval crown on a straight stem – built
-  // like the Dorflinde (world/village_props.js) from the large oak, more upright
-  {
-    key: 'alder',
-    preset: 'Oak Large',
-    seed: 2026,
-    tint: 0xc4d8a8,
-    mod: o => {
-      Object.assign(o.branch.angle, { 1: 50, 2: 40, 3: 32 });
-      Object.assign(o.branch.children, { 0: 12, 1: 6, 2: 4 });
-      o.branch.start['1'] = 0.24;
-      o.branch.gnarliness['1'] = 0.05;
-      KARTEN(o, 'laub_rund', 8, 6.4, 0.45);
-      o.leaves.start = 0.0;
-    },
-  },
-  // the hedge belts round the garden (photos 26.10.2026): hazel, field maple, elder – two bush shapes
-  { key: 'bushA', preset: 'Bush 1', seed: 501, tint: 0xe6efc4, mod: o => KARTEN(o, 'laub_esche', 5, 4.6, 0.6) },
-  { key: 'bushB', preset: 'Bush 2', seed: 77, tint: 0xf0f2d8, mod: o => KARTEN(o, 'laub_aspen_color', 7, 4.4, 0.6) },
-];
+// natur-baeume (22.12.2026, Falko: „Jetzt sehen alle etwas trist und langweilig aus“): the kinds (garden/baum_arten.js), how a crown takes the light
+// (garden/baum_krone.js, once at the build) and how its leaves do (garden/baum_licht.js, in their material)
+const TREE_KINDS = BAUMARTEN.LISTE;
 const leafDepthMats = {};
 // feat/wetter: each leaf material built here is handed to TREEHOOK.leaf right after it is made, before anything draws it (the weather's
 // sway and snow – wetter/wx_wind.js; the garden planner's own kinds then share the garden's programs)
@@ -187,10 +144,10 @@ export function barkLOD(bg, meta, maxLevel, kSec, kSeg) {
   g.computeBoundingSphere();
   return g;
 }
-// the leaf cards' levels: all near, a third (enlarged) from 30 m, a sixth (more enlarged) from 110 m – the same cards, a subset each
+// the leaf cards' levels: all near, not half of them (enlarged) from 30 m, a fifth (more enlarged) from 110 m – the same cards, a subset each
 export function treeLeafLevels(K) {
-  if (!K.lgFar) K.lgFar = thinCards(K.lg, 0.35, 1.55);
-  if (!K.lgFar2) K.lgFar2 = thinCards(K.lg, 0.17, 2.1);
+  if (!K.lgFar) K.lgFar = thinCards(K.lg, 0.45, 1.4);
+  if (!K.lgFar2) K.lgFar2 = thinCards(K.lg, 0.22, 1.9);
   return [K.lg, K.lgFar, K.lgFar2];
 }
 export const TREES = {};

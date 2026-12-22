@@ -19,7 +19,7 @@ import * as THREE from 'three';
 export const BAUMKRONE = (() => {
   const STANDARD = {
     dicht: 1.5, // how strongly the leaves hold back the light
-    dunkel: 0.46, // the colour's factor in the deepest hollow …
+    dunkel: 0.5, // the colour's factor in the deepest hollow …
     hell: 1.16, // … and at the tips
     innen: [0.86, 0.97, 1.1], // the green inside (factors on the leaf picture × the kind's tint)
     aussen: [1.17, 1.05, 0.66], // the green of the sunlit tips
@@ -276,7 +276,7 @@ export const BAUMKRONE = (() => {
           a = klemm((off[i] - lo) / (hi - lo), 0, 1),
           spitze = UV.getY(i),
           sonne = a * weich(-0.35, 0.75, nor[i * 3 + 1]),
-          L = (E.dunkel + (E.hell - E.dunkel) * Math.pow(a, 0.85)) * v * (0.9 + 0.16 * spitze);
+          L = (E.dunkel + (E.hell - E.dunkel) * Math.pow(a, 0.85)) * v * (0.8 + 0.32 * spitze);
         for (let j = 0; j < 3; j++) {
           let w = E.innen[j] + (E.aussen[j] - E.innen[j]) * sonne;
           w *= 1 + gr * (j === 0 ? 1 : j === 1 ? 0.35 : -1.1);

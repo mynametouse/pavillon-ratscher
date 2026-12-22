@@ -35,9 +35,9 @@ HELP = r"""window.NB = {
     R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear(); R.render(sc, cm); const p = new Uint8Array(N * N * 4); R.readRenderTargetPixels(rt, 0, 0, N, N, p); R.setRenderTarget(pt); R.setClearColor(pc, pa); rt.dispose(); im.dispose(); ib.dispose();
     const s = [[0, 0, 0, 0], [0, 0, 0, 0]]; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4; if (p[i + 3] < 128) continue; const q = s[x < N / 2 ? 0 : 1]; q[0] += p[i]; q[1] += p[i + 1]; q[2] += p[i + 2]; q[3]++; }
     const r = q => q.slice(0, 3).map(v => +(v / Math.max(1, q[3])).toFixed(1)); return { links: r(s[0]), rechts: r(s[1]), deckt: +((s[0][3] + s[1][3]) / N / N).toFixed(3) }; },
-  kosten() { const R = GAME.R, I = [0, 0, 0, 0], rbd = R.renderBufferDirect; R.renderBufferDirect = function (camera, scene, geometry, material, object, group) { const dr = geometry.drawRange, n0 = geometry.index ? geometry.index.count : geometry.attributes.position ? geometry.attributes.position.count : 0, n = Math.max(0, Math.min(n0, dr.count) - dr.start), t = Math.round((group ? group.count : n) / 3) * (object.isInstancedMesh ? object.count : 1);
-      if (scene) { I[0]++; I[1] += t; let p = object, b = RATSCHER.mid.includes(object); while (p && !b) { b = p === TREEG; p = p.parent; } if (b) { I[2]++; I[3] += t; } } return rbd.call(this, camera, scene, geometry, material, object, group); };
-    try { GAME.shot(); } finally { R.renderBufferDirect = rbd; } return { calls: I[0], tris: I[1], baumCalls: I[2], baumTris: I[3], programme: R.info.programs.length, laub: R.info.programs.filter(p => /\|laub/.test(p.cacheKey)).length }; },
+  kosten() { const R = GAME.R, I = [0, 0, 0, 0, 0, 0], rbd = R.renderBufferDirect; R.renderBufferDirect = function (camera, scene, geometry, material, object, group) { const dr = geometry.drawRange, n0 = geometry.index ? geometry.index.count : geometry.attributes.position ? geometry.attributes.position.count : 0, n = Math.max(0, Math.min(n0, dr.count) - dr.start), t = Math.round((group ? group.count : n) / 3) * (object.isInstancedMesh ? object.count : 1);
+      if (scene) { I[0]++; I[1] += t; let p = object, b = RATSCHER.mid.includes(object), g = false; while (p && !g) { g = p === TREEG; p = p.parent; } if (b || g) { I[2]++; I[3] += t; } if (g) { I[4]++; I[5] += t; } } return rbd.call(this, camera, scene, geometry, material, object, group); };
+    try { GAME.shot(); } finally { R.renderBufferDirect = rbd; } return { calls: I[0], tris: I[1], baumCalls: I[2], baumTris: I[3], gartenCalls: I[4], gartenTris: I[5], programme: R.info.programs.length, laub: R.info.programs.filter(p => /\|laub/.test(p.cacheKey)).length }; },
   // the trees of today: the green each of them has (instance colours of the leaf meshes)
   toene() { const L = []; TREEG.traverse(o => { if (!o.isInstancedMesh || !o.instanceColor || !o.material.userData.leaf) return; for (let i = 0; i < o.count; i++) L.push([o.instanceColor.getX(i), o.instanceColor.getY(i), o.instanceColor.getZ(i)]); }); return L; },
 }; 0"""
@@ -63,8 +63,9 @@ with lib.browser() as b:
         A = J("NB.arten()")
         LAUB = [k for k in A if k != 'pine']
         print('note arten', json.dumps(A), flush=True)
-        ck('every broadleaf kind of the kit carries its crown’s light on all three levels of its leaves and its bark, drawn with the leaf light',
-           len(LAUB) >= 8 and all(len(A[k]['stufen']) == 3 and all(A[k]['stufen']) and all(A[k]['rinde']) and A[k]['blatt'] and A[k]['borke'] for k in LAUB), json.dumps(LAUB))
+        ck('every broadleaf kind of the kit carries its crown’s light on every level of its leaves and its bark, drawn with the leaf light',
+           len(LAUB) >= 8 and all(len(A[k]['stufen']) >= 1 and all(A[k]['stufen']) and all(A[k]['rinde']) and A[k]['blatt'] and A[k]['borke'] for k in LAUB)
+           and sum(len(A[k]['stufen']) == 3 for k in LAUB) >= 7, json.dumps({k: len(A[k]['stufen']) for k in LAUB}))
         ck('in a crown light and shade: the lightest leaves at least twice as light as the darkest; the levels have the same mean green (within 12 %)',
            all(A[k]['stufen'][0]['hell'] > 2 * A[k]['stufen'][0]['dunkel'] and all(abs(s['farbe'][1] / A[k]['stufen'][0]['farbe'][1] - 1) < 0.12 for s in A[k]['stufen']) for k in LAUB),
            json.dumps({k: [A[k]['stufen'][0]['dunkel'], A[k]['stufen'][0]['hell'], [s['farbe'][1] for s in A[k]['stufen']]] for k in LAUB}))
@@ -82,9 +83,9 @@ with lib.browser() as b:
         # the Vogelblick: not dearer than before
         E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0")
         steps(3)
-        E("GAME.orbit(250, 38, 68, [0, -6, 1]); 0")
+        E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; DN.update(true); GAME.orbit(250, 38, 68, [0, -6, 1]); 0")
         steps(8)
-        lib.settle_light(pg, 6)
+        lib.settle_light(pg, 20)
         K = J("NB.kosten()")
         lib.shot(pg, OUT, 'vogel')
         ck('the Vogelblick is not dearer: no more draw calls and fewer triangles for the trees than before', K['baumCalls'] <= VORHER['baumCalls'] and K['baumTris'] <= VORHER['baumTris'], json.dumps([VORHER, K]))

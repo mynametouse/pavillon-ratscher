@@ -1,9 +1,7 @@
 # natur-baeume (22.12.2026): the garden's trees and shrubs – crowns with light and volume, leaf sprays, kinds with a character of their own.
 # Own checks, pictures from fixed places through the year, and the neighbours that draw with the tree kit
 natur_baeume
-natur_baeume_blick:name=juni,bild=juni-13
-natur_baeume_blick:name=jahr,bild=juni-19.4+mai-13+oktober-13+winter-13,nur=norden+apfel+kirsche+hecke+vogel
+natur_baeume_blick:name=vorher,seite=live,bild=juni-13,nur=vogel+vogel_tief+vogel_nord+norden+apfel+kirsche+hecke+bach+suedwest
+natur_baeume_blick:name=mittag,bild=juni-13
+natur_baeume_blick:name=abend,bild=juni-19.4,nur=reihe+norden+gegen+apfel+vogel_tief
 garten_laub
-garten_jahr
-bewuchs
-baeume

@@ -3,24 +3,122 @@
 // drawn as large as a crown needs its cards, an alder's leaves were as big as a hand's span and the crown was a few dark rags with sky between.
 // Here such a twig becomes a spray: a dozen and a half small copies of it along a stem, those behind darker, each throwing a little shade on
 // what lies under it. Some four hundred leaves a card, each as large as it is in reality; fewer cards make a fuller crown.
-// Painted once at the load from the pictures that are loaded anyway (no file more), 512 px, plain pixel arithmetic (the unit test and the
-// sketches run it without a page); eztree/textures.js hands the picture to the kinds that ask for one (options.leaves.type).
+// Painted by tools/garten/baum_bilder.py into viz3/extra/natur-baeume/dist/tree/laub_<name>.webp (512 px), plain pixel arithmetic (the unit test
+// runs it without a page); eztree/textures.js hands a picture to the kinds that ask for one (options.leaves.type 'laub_…').
 //   BAUMBLATT.ARTEN            name → { von: the twig's picture, … } the recipes
 //   BAUMBLATT.male(name, Q)    Q: { w, h, d: RGBA } the twig → { w, h, d } the spray (RGBA, not premultiplied)
+//   BAUMBLATT.HECKE            the hedge's pictures: name → its four sprays;  viertel([S, S, S, S]) → one picture of them
 //   BAUMBLATT.gruen(r, g, b)   the aspen's yellow leaf as a green one (the kit's aspen twig is an autumn twig)
 export const BAUMBLATT = (() => {
   const PX = 512;
   const ARTEN = {
     // oak: lobed leaves, tufts at the ends of short twigs
-    eiche: { von: 'oak', n: 13, s: 0.56, oeffnen: 64, bend: 0.05, farbe: [1.0, 1.0, 0.92] },
+    eiche: {
+      von: "oak",
+      n: 9,
+      s: 0.46,
+      oeffnen: 78,
+      bend: 0.05,
+      ein: 0.12,
+      farbe: [1.0, 1.0, 0.92],
+    },
     // ash (and elder): feathered leaves, airy
-    esche: { von: 'ash', n: 18, s: 0.58, oeffnen: 60, bend: 0.04, farbe: [1.08, 1.04, 0.9] },
+    esche: {
+      von: "ash",
+      n: 9,
+      s: 0.52,
+      oeffnen: 72,
+      bend: 0.05,
+      ein: 0.24,
+      farbe: [1.08, 1.04, 0.9],
+    },
     // round and oval leaves: apple, cherry, hazel, alder, birch – the aspen's twig turned green
-    rund: { von: 'aspen', gruen: true, n: 24, s: 0.47, oeffnen: 68, bend: 0.04, farbe: [1, 1, 1] },
+    rund: {
+      von: "aspen",
+      gruen: true,
+      n: 11,
+      s: 0.5,
+      oeffnen: 76,
+      bend: 0.05,
+      ein: 0.16,
+      farbe: [1, 1, 1],
+    },
     // the aspen in its yellow (garden/laub_jahr.js and the village tint it through the year)
-    espe: { von: 'aspen', n: 21, s: 0.48, oeffnen: 64, bend: 0.04, farbe: [1, 1, 1] },
+    espe: {
+      von: "aspen",
+      n: 11,
+      s: 0.5,
+      oeffnen: 76,
+      bend: 0.05,
+      ein: 0.16,
+      farbe: [1, 1, 1],
+    },
+    // fruit trees through the year: blossom (few leaves yet), apples, cherries
+    bluete: {
+      von: "aspen",
+      gruen: true,
+      n: 12,
+      s: 0.36,
+      oeffnen: 70,
+      bend: 0.05,
+      ein: 0.16,
+      farbe: [1.12, 1.08, 0.9],
+      deko: "bluete",
+    },
+    apfel: { wie: "rund", deko: "apfel" },
+    kirsche: { wie: "rund", deko: "kirsche" },
+    // the hedge's shrubs: hazel, elder, dog rose, hawthorn – four to a picture (HECKE), as in summer, in bloom, with berries
+    h_hasel: {
+      von: "aspen",
+      gruen: true,
+      n: 8,
+      s: 0.66,
+      oeffnen: 70,
+      bend: 0.05,
+      ein: 0.16,
+      farbe: [1.02, 1.0, 0.95],
+    },
+    h_holunder: {
+      von: "ash",
+      n: 7,
+      s: 0.72,
+      oeffnen: 66,
+      bend: 0.05,
+      ein: 0.24,
+      farbe: [0.98, 1.0, 0.86],
+    },
+    h_rose: {
+      von: "ash",
+      n: 12,
+      s: 0.42,
+      oeffnen: 78,
+      bend: 0.1,
+      ein: 0.24,
+      farbe: [1.12, 1.06, 0.95],
+    },
+    h_weissdorn: {
+      von: "oak",
+      n: 13,
+      s: 0.34,
+      oeffnen: 80,
+      bend: 0.08,
+      ein: 0.12,
+      farbe: [0.95, 0.98, 0.9],
+    },
+    h_holunder_b: { wie: "h_holunder", deko: "dolden" },
+    h_rose_b: { wie: "h_rose", deko: "rosen" },
+    h_weissdorn_b: { wie: "h_weissdorn", deko: "schnee" },
+    h_holunder_f: { wie: "h_holunder", deko: "beeren" },
+    h_rose_f: { wie: "h_rose", deko: "hagebutten" },
+    h_weissdorn_f: { wie: "h_weissdorn", deko: "mehlbeeren" },
     // willow: long narrow leaves on a hanging rod (drawn, there is no such picture)
-    weide: { rute: true, von: 'ash', farbe: [1, 1, 1] },
+    weide: { rute: true, von: "ash", farbe: [1, 1, 1] },
+  };
+  // the hedge's pictures: four quarters each
+  const HECKE = {
+    hecke: ["h_hasel", "h_holunder", "h_rose", "h_weissdorn"],
+    hecke_bluete: ["h_hasel", "h_holunder_b", "h_rose_b", "h_weissdorn_b"],
+    hecke_beeren: ["h_hasel", "h_holunder_f", "h_rose_f", "h_weissdorn_f"],
   };
   const klemm = (v, a, b) => (v < a ? a : v > b ? b : v);
   function zufall(s) {
@@ -86,7 +184,7 @@ export const BAUMBLATT = (() => {
           if (al < 20) continue;
           const o = (py * PX + px) * 4;
           if (!gang) {
-            const t = 1 - (0.42 * al) / 255;
+            const t = 1 - (0.3 * al) / 255;
             D[o] *= t;
             D[o + 1] *= t;
             D[o + 2] *= t;
@@ -112,7 +210,14 @@ export const BAUMBLATT = (() => {
         r = (b + (b2 - b) * t) / 2;
       for (let py = Math.floor(cy - r); py <= cy + r; py++)
         for (let px = Math.floor(cx - r); px <= cx + r; px++) {
-          if (px < 0 || py < 0 || px >= PX || py >= PX || Math.hypot(px + 0.5 - cx, py + 0.5 - cy) > r) continue;
+          if (
+            px < 0 ||
+            py < 0 ||
+            px >= PX ||
+            py >= PX ||
+            Math.hypot(px + 0.5 - cx, py + 0.5 - cy) > r
+          )
+            continue;
           const o = (py * PX + px) * 4,
             h = 0.75 + (0.5 * (px + 0.5 - cx + r)) / (2 * r + 0.01);
           D[o] = 88 * f[0] * h;
@@ -127,8 +232,16 @@ export const BAUMBLATT = (() => {
     const c = Math.cos(a),
       s = Math.sin(a),
       R = l * 1.05;
-    for (let py = Math.max(0, Math.floor(y - R)); py <= Math.min(PX - 1, y + R); py++)
-      for (let px = Math.max(0, Math.floor(x - R)); px <= Math.min(PX - 1, x + R); px++) {
+    for (
+      let py = Math.max(0, Math.floor(y - R));
+      py <= Math.min(PX - 1, y + R);
+      py++
+    )
+      for (
+        let px = Math.max(0, Math.floor(x - R));
+        px <= Math.min(PX - 1, x + R);
+        px++
+      ) {
         const dx = px + 0.5 - x,
           dy = y - py - 0.5,
           v = (dx * s + dy * c) / l;
@@ -145,7 +258,209 @@ export const BAUMBLATT = (() => {
         D[o + 3] = 1;
       }
   }
-  const fertig = D => {
+  // ---- what sits on the leaves: blossoms, umbels, fruit – painted over the finished spray, where there are leaves
+  const punkt = (D, x, y, f) => {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x < 0 || y < 0 || x >= PX || y >= PX) return;
+    const o = (y * PX + x) * 4;
+    D[o] = f[0];
+    D[o + 1] = f[1];
+    D[o + 2] = f[2];
+    D[o + 3] = 1;
+  };
+  // a round thing lit from the upper left; f: its colour in the light, g: in its shade
+  function kugel(D, x, y, r, f, g, ry = r) {
+    for (let py = Math.floor(y - ry); py <= y + ry; py++)
+      for (let px = Math.floor(x - r); px <= x + r; px++) {
+        const u = (px - x) / r,
+          v = (py - y) / ry,
+          q = u * u + v * v;
+        if (q > 1) continue;
+        const l = klemm(0.62 - 0.45 * u - 0.55 * v - 0.25 * q, 0, 1),
+          gl = q < 0.9 && Math.hypot(u + 0.35, v + 0.42) < 0.2 ? 38 : 0;
+        punkt(
+          D,
+          px,
+          py,
+          [0, 1, 2].map((i) => g[i] + (f[i] - g[i]) * l + gl),
+        );
+      }
+  }
+  // a blossom of five petals, r pixels large, seen a little from the side (k: how round), its heart yellow
+  function blume(D, x, y, r, a, k, f, herz) {
+    for (let py = Math.floor(y - r); py <= y + r; py++)
+      for (let px = Math.floor(x - r); px <= x + r; px++) {
+        const u = px - x,
+          v = (py - y) / k,
+          q = Math.hypot(u, v) / r;
+        if (q > 1) continue;
+        const w = Math.atan2(v, u) + a,
+          rand = 0.66 + 0.34 * Math.abs(Math.cos(2.5 * w));
+        if (q > rand) continue;
+        const rinne = 0.82 + 0.18 * Math.abs(Math.cos(2.5 * w)),
+          t = q / rand;
+        punkt(
+          D,
+          px,
+          py,
+          q < 0.2
+            ? herz
+            : f.map((c, i) => c * rinne * (i === 0 ? 1 : 1 - f.zart * t)),
+        );
+      }
+  }
+  // places on the leaves: n of them, no two nearer than ab, between the heights v0 and v1 of the card (0 foot, 1 tip)
+  function orte(D, z, n, ab, v0 = 0.2, v1 = 0.97) {
+    const L = [];
+    for (let t = 0; t < 4000 && L.length < n; t++) {
+      const x = 14 + z() * (PX - 28),
+        y = PX * (1 - v0 - (v1 - v0) * z());
+      if (D[(Math.round(y) * PX + Math.round(x)) * 4 + 3] < 0.9) continue;
+      if (L.some((q) => Math.hypot(q[0] - x, q[1] - y) < ab)) continue;
+      L.push([x, y]);
+    }
+    return L;
+  }
+  const DEKO = {
+    bluete(D, z) {
+      const weiss = Object.assign([252, 243, 243], { zart: 0.1 }),
+        rosa = Object.assign([250, 226, 232], { zart: 0.16 });
+      for (const [x, y] of orte(D, z, 46, 34, 0.12, 0.99))
+        for (let i = 0; i < 5; i++)
+          blume(
+            D,
+            x + (z() - 0.5) * 34,
+            y + (z() - 0.5) * 30,
+            10 + 4 * z(),
+            z() * 6,
+            0.7 + 0.3 * z(),
+            z() < 0.4 ? rosa : weiss,
+            [214, 190, 92],
+          );
+    },
+    apfel(D, z) {
+      for (const [x, y] of orte(D, z, 2, 150, 0.25, 0.7)) {
+        holz(D, x, y - 30, x + 2, y - 16, 2.4, 2, [0.9, 0.9, 0.7]);
+        const rot = z();
+        kugel(
+          D,
+          x,
+          y,
+          21,
+          [226, 176 - 90 * rot, 84 - 26 * rot],
+          [118, 40, 30],
+          19.5,
+        );
+      }
+    },
+    kirsche(D, z) {
+      for (const [x, y] of orte(D, z, 13, 58, 0.15, 0.85))
+        for (const s of [-1, 1]) {
+          holz(D, x, y - 26, x + s * 7, y - 4, 1.8, 1.6, [1.1, 1.3, 0.7]);
+          kugel(D, x + s * 7, y + s * 2, 7.5, [214, 34, 38], [92, 8, 16]);
+        }
+    },
+    // elder: flat cream umbels, broader than high
+    dolden(D, z) {
+      for (const [x, y] of orte(D, z, 7, 92, 0.32, 0.93)) {
+        const R = 38 + 16 * z();
+        for (let i = 0; i < 190; i++) {
+          const a = z() * 6.283,
+            q = Math.sqrt(z()),
+            h = 0.86 + 0.14 * z() - 0.12 * Math.max(0, Math.sin(a) * q);
+          kugel(
+            D,
+            x + Math.cos(a) * q * R,
+            y + Math.sin(a) * q * R * 0.5,
+            2.3 + z(),
+            [252 * h, 248 * h, 226 * h],
+            [206 * h, 206 * h, 168 * h],
+          );
+        }
+      }
+    },
+    // the dog rose: single pink blossoms
+    rosen(D, z) {
+      const f = [
+        Object.assign([250, 196, 210], { zart: -0.1 }),
+        Object.assign([246, 172, 194], { zart: -0.14 }),
+        Object.assign([252, 224, 228], { zart: 0.02 }),
+      ];
+      for (const [x, y] of orte(D, z, 17, 56, 0.12, 0.98))
+        blume(
+          D,
+          x,
+          y,
+          17 + 5 * z(),
+          z() * 6,
+          0.72 + 0.28 * z(),
+          f[Math.floor(z() * 3)],
+          [232, 196, 74],
+        );
+    },
+    // hawthorn: bunches of small white blossoms along the twigs
+    schnee(D, z) {
+      const w = Object.assign([252, 250, 242], { zart: 0.03 });
+      for (const [x, y] of orte(D, z, 36, 40, 0.1, 0.98))
+        for (let i = 0; i < 9; i++)
+          blume(
+            D,
+            x + (z() - 0.5) * 34,
+            y + (z() - 0.5) * 22,
+            5.5 + 2 * z(),
+            z() * 6,
+            0.9,
+            w,
+            [214, 176, 150],
+          );
+    },
+    beeren(D, z) {
+      for (const [x, y] of orte(D, z, 7, 90, 0.25, 0.85)) {
+        const R = 30 + 12 * z();
+        for (let i = 0; i < 9; i++)
+          holz(
+            D,
+            x,
+            y - 20,
+            x + (z() - 0.5) * 2 * R,
+            y + (z() - 0.4) * R,
+            1.6,
+            1.2,
+            [1.7, 0.6, 0.8],
+          );
+        for (let i = 0; i < 95; i++) {
+          const a = z() * 6.283,
+            q = Math.sqrt(z());
+          kugel(
+            D,
+            x + Math.cos(a) * q * R,
+            y + Math.sin(a) * q * R * 0.55,
+            3.1,
+            [70, 58, 88],
+            [18, 12, 26],
+          );
+        }
+      }
+    },
+    hagebutten(D, z) {
+      for (const [x, y] of orte(D, z, 24, 42, 0.12, 0.95))
+        kugel(D, x, y, 5, [236, 84, 34], [140, 24, 14], 8);
+    },
+    mehlbeeren(D, z) {
+      for (const [x, y] of orte(D, z, 24, 44, 0.12, 0.95))
+        for (let i = 0; i < 5; i++)
+          kugel(
+            D,
+            x + (z() - 0.5) * 26,
+            y + (z() - 0.5) * 18,
+            4.2,
+            [206, 44, 34],
+            [112, 14, 16],
+          );
+    },
+  };
+  const fertig = (D) => {
     const d = new Uint8ClampedArray(PX * PX * 4);
     for (let i = 0; i < D.length; i += 4) {
       const a = D[i + 3];
@@ -159,9 +474,12 @@ export const BAUMBLATT = (() => {
     return { w: PX, h: PX, d };
   };
   function male(name, Q0) {
-    const A = ARTEN[name];
-    if (!A) return null;
-    const z = zufall(name.length * 7 + name.charCodeAt(0)),
+    const A0 = ARTEN[name];
+    if (!A0) return null;
+    // (the same spray with something on it: the seasons' pictures of one kind lie leaf on leaf)
+    const A = A0.wie ? Object.assign({}, ARTEN[A0.wie], { deko: A0.deko }) : A0,
+      saat = A0.wie || name,
+      z = zufall(saat.length * 7 + saat.charCodeAt(0)),
       D = new Float32Array(PX * PX * 4);
     if (A.rute) {
       // hanging rods: three beside each other, leaves alternating along each, tips down the rod
@@ -174,12 +492,21 @@ export const BAUMBLATT = (() => {
         const lag = Math.min(2, r >> 1),
           x0 = PX * (0.5 + (z() - 0.5) * 0.1),
           x1 = PX * (0.18 + 0.16 * r + (z() - 0.5) * 0.06),
-          at = t => [x0 + (x1 - x0) * Math.pow(t, 0.7), PX * (1 - 0.975 * t)],
+          at = (t) => [x0 + (x1 - x0) * Math.pow(t, 0.7), PX * (1 - 0.975 * t)],
           n = 24;
         for (let i = 0; i < n; i++) {
           const [a, b] = at(i / n),
             [c, d] = at((i + 1) / n);
-          holz(D, a, b, c, d, 3.4 - (2.2 * i) / n, 3.4 - (2.2 * (i + 1)) / n, [1.15, 1.2, 0.8]);
+          holz(
+            D,
+            a,
+            b,
+            c,
+            d,
+            3.4 - (2.2 * i) / n,
+            3.4 - (2.2 * (i + 1)) / n,
+            [1.15, 1.2, 0.8],
+          );
         }
         for (let i = 1; i < 34; i++) {
           const t = i / 34,
@@ -187,11 +514,15 @@ export const BAUMBLATT = (() => {
             s = i % 2 ? 1 : -1,
             f = F[Math.min(2, lag + (z() < 0.3 ? 1 : 0))],
             v = 0.88 + 0.24 * z();
-          blatt(D, a, b, s * (0.42 + 0.3 * z()), PX * (0.115 + 0.035 * z()), PX * 0.017, [
-            f[0] * v,
-            f[1] * v,
-            f[2] * v,
-          ]);
+          blatt(
+            D,
+            a,
+            b,
+            s * (0.42 + 0.3 * z()),
+            PX * (0.115 + 0.035 * z()),
+            PX * 0.017,
+            [f[0] * v, f[1] * v, f[2] * v],
+          );
         }
       }
       return fertig(D);
@@ -200,7 +531,9 @@ export const BAUMBLATT = (() => {
     if (A.gruen) {
       const d = new Uint8ClampedArray(Q0.d.length);
       for (let i = 0; i < d.length; i += 4) {
-        const g = Q0.d[i + 3] ? gruen(Q0.d[i], Q0.d[i + 1], Q0.d[i + 2]) : [0, 0, 0];
+        const g = Q0.d[i + 3]
+          ? gruen(Q0.d[i], Q0.d[i + 1], Q0.d[i + 2])
+          : [0, 0, 0];
         d[i] = g[0];
         d[i + 1] = g[1];
         d[i + 2] = g[2];
@@ -208,42 +541,89 @@ export const BAUMBLATT = (() => {
       }
       Q = { w: Q0.w, h: Q0.h, d };
     }
-    // the stem: from the middle of the card's foot upwards, bent a little
-    const stiel = t => [PX * (0.5 + A.bend * Math.sin(t * 5.2)), PX * (1 - 0.92 * t)];
-    for (let i = 0; i < 20; i++) {
-      const [a, b] = stiel(i / 26),
-        [c, d] = stiel((i + 1) / 26);
-      holz(D, a, b, c, d, 7 - 0.24 * i, 6.8 - 0.24 * i, [1, 1, 1]);
+    // the stem: from the middle of the card's foot upwards, bent a little; at its sides twigs, each standing free of the next – so the spray
+    // stays feathered when it is only two dozen pixels large (a full mass of leaves became a cabbage at 20 m)
+    const stiel = (t) => [
+        PX * (0.5 + A.bend * Math.sin(t * 4.4 + 0.4) - A.bend * 0.39),
+        PX * (1 - 0.9 * t),
+      ],
+      n = A.n,
+      L = [];
+    for (let i = 0; i < 24; i++) {
+      const [a, b] = stiel((i / 24) * 0.86),
+        [c, d] = stiel(((i + 1) / 24) * 0.86);
+      holz(D, a, b, c, d, 6.4 - 0.2 * i, 6.2 - 0.2 * i, [1, 1, 1]);
     }
-    const lagen = [0.6, 0.8, 1.0],
-      je = Math.ceil(A.n / 3);
-    let s = 1;
-    lagen.forEach((hell, l) => {
-      for (let i = 0; i < je; i++) {
-        const t = klemm(0.02 + (0.72 * (i + 0.2 + 0.6 * z())) / je, 0, 0.74),
-          [x, y] = stiel(t),
-          k = PX * A.s * (1.06 - 0.42 * t) * (0.86 + 0.28 * z());
-        s = -s;
-        const a = ((s * (A.oeffnen * (1 - 0.62 * t) + 16 * (z() - 0.5)) + (l === 2 ? s * -14 : 0)) * Math.PI) / 180,
-          v = hell * (0.93 + 0.14 * z()),
-          g = (z() - 0.5) * 0.14; // a little yellower or bluer
-        lege(D, Q, x, y, a, k, [v * A.farbe[0] * (1 + g), v * A.farbe[1], v * A.farbe[2] * (1 - g)], z() < 0.5, l > 0);
-      }
-      // the end of the stem
-      const [x, y] = stiel(0.6 + 0.04 * l);
+    let s = z() < 0.5 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      // from the foot to the tip: longer below, shorter above; the angle closes towards the tip
+      const t = 0.06 + (0.76 * (i + 0.35 * (z() - 0.5))) / (n - 1);
+      s = -s;
+      L.push({
+        t,
+        a: (s * (A.oeffnen * (1 - 0.5 * t) + 20 * (z() - 0.5)) * Math.PI) / 180,
+        k: A.s * (1.16 - 0.5 * t) * (0.72 + 0.5 * z()),
+        hell: 0.7 + 0.38 * z(),
+      });
+    }
+    L.push({ t: 0.8, a: (z() - 0.5) * 0.3, k: A.s * 0.66, hell: 1.04 });
+    // those behind first and darker
+    L.sort((p, q) => p.hell - q.hell);
+    L.forEach((q, i) => {
+      const [x, y] = stiel(q.t),
+        k = PX * q.k,
+        v = q.hell,
+        g = (z() - 0.5) * 0.16; // a little yellower or bluer
+      // (the twig's own stalk is bare for a while: it starts inside the stem's leaves)
       lege(
         D,
         Q,
-        x,
-        y,
-        ((l - 1) * 17 * Math.PI) / 180,
-        PX * A.s * 0.74,
-        [hell * 1.04 * A.farbe[0], hell * 1.03 * A.farbe[1], hell * A.farbe[2]],
-        l === 1,
-        l > 0
+        x - Math.sin(q.a) * k * A.ein,
+        y + Math.cos(q.a) * k * A.ein,
+        q.a,
+        k,
+        [v * A.farbe[0] * (1 + g), v * A.farbe[1], v * A.farbe[2] * (1 - g)],
+        z() < 0.5,
+        i > 0,
       );
     });
+    if (A.deko)
+      DEKO[A.deko](
+        D,
+        zufall(name.length * 31 + name.charCodeAt(name.length - 1)),
+      );
     return fertig(D);
   }
-  return { PX, ARTEN, male, gruen };
+  // four sprays in one picture (each half as large): column and row of quarter i: i % 2, i >> 1 (from the top)
+  function viertel(L) {
+    const d = new Uint8ClampedArray(PX * PX * 4),
+      h = PX / 2;
+    L.forEach((S, i) => {
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < h; x++) {
+          let r = 0,
+            g = 0,
+            b = 0,
+            a = 0;
+          for (let e = 0; e < 4; e++) {
+            const o = ((y * 2 + (e >> 1)) * PX + x * 2 + (e & 1)) * 4,
+              al = S.d[o + 3];
+            r += S.d[o] * al;
+            g += S.d[o + 1] * al;
+            b += S.d[o + 2] * al;
+            a += al;
+          }
+          // (an empty rim of two pixels between the quarters)
+          if (!a || x < 2 || y < 2 || x > h - 3 || (i < 2 && y > h - 1))
+            continue;
+          const o = ((y + (i >> 1) * h) * PX + x + (i & 1) * h) * 4;
+          d[o] = r / a;
+          d[o + 1] = g / a;
+          d[o + 2] = b / a;
+          d[o + 3] = a / 4;
+        }
+    });
+    return { w: PX, h: PX, d };
+  }
+  return { PX, ARTEN, HECKE, male, viertel, gruen };
 })();
