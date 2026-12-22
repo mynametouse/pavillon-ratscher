@@ -65,6 +65,7 @@ passiert nichts (`window.GBGRUEN3D`, Materialnamen).
 
 - Rechenzeit je Schritt des ganzen Spiels beim Abspielen: Mittel 11 ms, 95 % unter 22 ms (sieben Dinge, sechs Pflanzen); mit freiem Beet und freier
   Wiese 10 ms, 95 % unter 30 ms, höchstens 59 ms. Der erste Klick auf „Jahre“ kostet einmalig 40 ms, mit freien Formen etwa 350 ms.
+- Ideengarten „Erntegarten“ (74 Dinge, 12 Pflanzen): Mittel 9 ms, meist unter 30 ms, einmal 100 ms.
 - Zeichenaufrufe im selben Blick (mit Schatten): vorher 560, fünftes Jahr 384, zehntes mit wenig Pflege 525. Die Zahl schwankt mit dem, was gerade
   geladen ist; dazu kommen höchstens zwei neue Netze (Wiese, Wildwuchs) und die Beete und Hecken einzeln statt gebündelt.
 - Kein neues Shader-Programm. Ein neues Bild (640 × 512, im Browser aus der Vegetationsvorlage zusammengesetzt, Brombeere selbst gezeichnet).

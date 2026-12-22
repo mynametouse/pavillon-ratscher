@@ -1233,7 +1233,7 @@ export const GGJAHRE = (() => {
       .filter(q => q.h >= 0.05)
       .map(
         q =>
-          `<tr><td>${esc(q.name)}</td><td>${q.h < 1 ? Math.max(5, Math.round((q.h * 60) / 5) * 5) + ' min' : q.h.toFixed(q.h < 10 ? 1 : 0).replace('.', ',') + ' h'}</td></tr>`
+          `<tr><td>${esc(q.name)}</td><td>${q.h < 0.95 ? Math.max(5, Math.round((q.h * 60) / 5) * 5) + ' min' : q.h.toFixed(q.h < 10 ? 1 : 0).replace('.', ',') + ' h'}</td></tr>`
       )
       .join('')}</table>`;
     if (U.stufe === 'wenig')
