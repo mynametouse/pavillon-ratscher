@@ -68,6 +68,9 @@ export const GGANBAU = (() => {
         .join(
           ''
         )}</div></div>${S.voll === it.id ? '<p class="gb-hint">An dieser Wand ist für einen Durchgang kein Platz mehr.</p>' : ''}`;
+    // echt-bauen umbau: a building of today whose walls are data (gg/gg_huelle.js)
+    else if (D && D.grund === 'heute' && window.GGHUELLE && window.GGHUELLE.durchHtml(it.id))
+      h += window.GGHUELLE.durchHtml(it.id);
     else if (D && D.grund === 'heute')
       h += `<p class="gb-hint">Kein Durchgang ins Haus: die Wand ${name ? 'von ' + esc(name) : 'eines Gebäudes von heute'} lässt sich im Modell noch nicht öffnen. Der Raum hat seine eigene Tür.</p>`;
     else if (D && D.grund === 'fest')
@@ -80,7 +83,9 @@ export const GGANBAU = (() => {
     const b = t.closest('[data-anbau]'),
       it = ding(s);
     if (!b || !it) return;
-    if (b.dataset.anbau === 'gelaender') GBAU.setze(it.id, { gelaender: !GBAU.built(it).o.gelaender });
+    if (b.dataset.anbau.startsWith('haus'))
+      window.GGHUELLE.durchKlick(it.id, b.dataset); // echt-bauen umbau
+    else if (b.dataset.anbau === 'gelaender') GBAU.setze(it.id, { gelaender: !GBAU.built(it).o.gelaender });
     // garten-oeffnung
     else if (b.dataset.anbau === 'durch' && window.GBOEFF) {
       const war = window.GBOEFF.durchLage(it.id),

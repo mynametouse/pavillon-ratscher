@@ -10,16 +10,18 @@
 //     ops   the openings of today [{ id, art: 'fenster' | 'tuer', a0, a1, s, h, tuer? }] – s, h: sill and head over the ground
 //     innen, aussen  what stands before it [{ a0, a1, z0, z1, name, wer? }]: „der Kleiderschrank“ …
 // A draft's change of one building (GBAU.state.best.oeff[key]):
-//   { zu: [id …], neu: [{ id, w, art, a, b, s, h, von? }], dach?: … }
+//   { zu: [id …], neu: [{ id, w, art, a, b, s, h, von?, band? }], dach?: { wall: metres } }
 //     zu    openings of today that are closed; neu: new ones – w the wall, a the middle along it, b the clear width; von: the opening of
 //           today that was taken out for it (moved, made wider): its window or door is used again; band 1: hinged at the far end
 //     art   'fenster' | 'tuer' (a leaf, opens outwards, a step before it) | 'dtuer' (a door into a room built on) | 'durch' (open)
+//     dach  the roof's overhang over a wall cut back to so many metres (never longer than today: waende.dach has today's)
 // Rules, as a carpenter opens a wall: a stud on each side (no opening nearer than RAND to a corner – the corner post stands there – and
 // ABST between two openings), the plate stays whole (KOPF under the wall's top), nothing fixed stands before it.
 export const GBHREIN = (() => {
   const RAND = 0.25,
     ABST = 0.15,
     KOPF = 0.12,
+    UEBER = 0.05, // what stays of an overhang cut back: the fascia board and the drip edge
     EPS = 1e-6,
     MAX = 12;
   const ARTEN = {
@@ -193,10 +195,32 @@ export const GBHREIN = (() => {
       neu.push(n);
     }
     zu.sort();
-    return zu.length || neu.length ? { zu, neu } : null;
+    const D = waende.dach || {},
+      dach = {};
+    for (const k of Object.keys(D)) {
+      const v = c.dach && typeof c.dach === 'object' ? c.dach[k] : null;
+      if (!Number.isFinite(v)) continue;
+      const m = r2(Math.max(UEBER, Math.min(D[k], v)));
+      if (m < D[k] - 0.005) dach[k] = m;
+    }
+    const out = { zu, neu };
+    if (Object.keys(dach).length) out.dach = dach;
+    return zu.length || neu.length || out.dach ? out : null;
   }
   const naechste = c => Math.max(0, ...((c && c.neu) || []).map(e => e.id)) + 1;
-  const kopie = c => ({ zu: [...((c && c.zu) || [])], neu: ((c && c.neu) || []).map(e => Object.assign({}, e)) });
+  const kopie = c => ({
+    zu: [...((c && c.zu) || [])],
+    neu: ((c && c.neu) || []).map(e => Object.assign({}, e)),
+    dach: Object.assign({}, c && c.dach),
+  });
+  // the overhang over a wall cut back to m metres (null: as today)
+  function ueberstand(c, waende, w, m) {
+    if (!waende.dach || !(w in waende.dach)) return null;
+    const n = kopie(c);
+    if (m == null) delete n.dach[w];
+    else n.dach[w] = m;
+    return { c: norm(n, waende) };
+  }
   // ---- changes, each a new change (cleaned) or null when it cannot be ----
   // one more opening on wall w as near to a as it fits: { c, id }
   function dazu(c, waende, w, art, a, b, s, h) {
@@ -324,6 +348,7 @@ export const GBHREIN = (() => {
     aendere,
     schliesse,
     wieder,
+    ueberstand,
     sturz,
     name,
     text,

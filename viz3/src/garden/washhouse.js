@@ -236,33 +236,19 @@ function muralPlane(parent, mat, u0, u1, w, z0, z1, pos, rotY, v0 = 0, v1 = 1) {
   H.kleid('W0', () => ljamb(g, 'y', dA, dB, -hx - 0.005, -hx + T, z0, z0 + 1.92, MAT.frame, 0.04));
   H.tuer('W0', 'washhouse');
   gB(g, -hx + T, hx - T, -hy + T, hy - T, z0, z0 + 0.01, MAT.slate, { cast: false });
-  const ov = 0.25;
-  for (let i = 0; i < 5; i++) {
-    const x = -hx + 0.05 + (i * (b.L - 0.1)) / 4;
-    beam([x, -hy - ov, zTop(-hy - ov) + 0.05], [x, hy + ov, zTop(hy + ov) + 0.05], 0.05, 0.1, MAT.kvh, { parent: g });
-  }
-  slopeSlab(
-    g,
-    0,
-    0,
-    (zh + zl) / 2 + 0.12,
-    b.L + 0.2,
-    b.W + 2 * ov,
-    0.024,
-    -(zTop(-hy - ov) - zTop(hy + ov)),
-    MAT.plank
-  );
-  slopeSlab(
-    g,
-    0,
-    0,
-    (zh + zl) / 2 + 0.145,
-    b.L + 0.24,
-    b.W + 2 * ov + 0.04,
-    0.012,
-    -(zTop(-hy - ov) - zTop(hy + ov)),
-    MATS.felt
-  );
+  // echt-bauen umbau: the roof from its overhangs south and north – as built, and again where a draft cuts one back
+  H.dach({ S: 0.25, N: 0.25 }, (G, u) => {
+    const ya = -hy - u.S,
+      ye = hy + u.N,
+      ym = (u.N - u.S) / 2,
+      zm = (zh + zl) / 2 + ((zl - zh) * ym) / (2 * hy);
+    for (let i = 0; i < 5; i++) {
+      const x = -hx + 0.05 + (i * (b.L - 0.1)) / 4;
+      beam([x, ya, zTop(ya) + 0.05], [x, ye, zTop(ye) + 0.05], 0.05, 0.1, MAT.kvh, { parent: G });
+    }
+    slopeSlab(G, 0, ym, zm + 0.12, b.L + 0.2, b.W + (u.S + u.N), 0.024, -(zTop(ya) - zTop(ye)), MAT.plank);
+    slopeSlab(G, 0, ym, zm + 0.145, b.L + 0.24, b.W + (u.S + u.N) + 0.04, 0.012, -(zTop(ya) - zTop(ye)), MATS.felt);
+  });
   cyl(hx - 0.35, 0.2, zl + 0.1, zh + 0.75, 0.04, MAT.steel, 12, undefined, { parent: g });
   cyl(0.55, -hy - 0.42, 0, 0.95, 0.3, MAT.black, 20, undefined, { parent: g });
   gB(g, 0.22, 0.88, -hy - 0.75, -hy - 0.72, 0.9, 0.97, MAT.black, { cast: false });

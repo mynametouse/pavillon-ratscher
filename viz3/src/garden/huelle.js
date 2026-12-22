@@ -16,6 +16,7 @@
 //   H.anhang(id, f)    f(da) – something of its own that goes with it (curtains)      H.boden(id, fn)   floors fn lays (its step)
 //   H.haengt(W, R, fn, id?)   what hangs on the wall over the rectangles R [[a0, a1, z0, z1] …] (a picture, shutters): it goes when a new
 //                             opening needs the place, or with its own window (id)
+//   H.dach(u, fn)      the roof from its overhangs u { wall: metres }: fn(group, u) – built again where a draft cuts one back
 //   HUELLE.waende(key) the walls as data, with their place in the garden now       HUELLE.baue(key, stand)   the hull with these openings
 import * as THREE from 'three';
 import { V } from '../core/head.js';
@@ -71,6 +72,7 @@ export const HUELLE = (() => {
       kl: new Map(), // an opening of today → { tuer: its door's key, f: [what goes with it], boden: [its floors] }
       kol: [], // the walls' colliders { ids, a0, a1, t0, t1, z0, z1, tag, i0, i1 }
       deko: [], // what hangs on the walls { tag, w, R, id }
+      dach: null, // { u: the overhangs of today, fn }
       netze: null, // the merged meshes that hold parts of the hull, with their ranges (found at the first change)
       einzeln: [], // … and parts that stayed meshes of their own
       neu: null, // the group of what is built anew
@@ -109,6 +111,10 @@ export const HUELLE = (() => {
         h.kol.push({ ids: L.map(q => q.id), a0, a1, t0, t1, z0, z1, tag, i0, i1: COL.length });
       },
       kleid: (id, fn) => marke(g, 'o:' + id, fn),
+      dach(u, fn) {
+        h.dach = { u, fn };
+        marke(g, 'r:', () => fn(g, u));
+      },
       haengt(W, R, fn, id = null) {
         const tag = 'd:' + h.deko.length;
         h.deko.push({ tag, w: W.id, R, id });
@@ -370,8 +376,8 @@ export const HUELLE = (() => {
   }
   // ---------------- the hull with other openings ----------------
   // stand: the openings as the draft has them [{ id, w, art, a, b, s, h, neu, sturz?, band? }] (gbau/gb_huelle_rein.js stand) – null: as
-  // built. → true when something changed
-  function baue(key, stand) {
+  // built; dach: overhangs cut back { side: metres }. → true when something changed
+  function baue(key, stand, dach) {
     const h = H.get(key),
       B = BUILD[key];
     if (!h || !B) return false;
@@ -379,11 +385,13 @@ export const HUELLE = (() => {
       da = new Set(stand ? stand.filter(e => !e.neu).map(e => e.id) : alle),
       neu = (stand || []).filter(e => e.neu),
       zuIds = alle.filter(id => !da.has(id)),
-      k = JSON.stringify([zuIds, neu]);
-    if ((h.stand || '[[],[]]') === k) return false;
+      ue = h.dach && dach && Object.keys(dach).some(q => q in h.dach.u) ? dach : null,
+      k = JSON.stringify([zuIds, neu, ue]);
+    if ((h.stand || '[[],[],null]') === k) return false;
     h.stand = k;
     const Z = { wand: new Map(), boden: [] },
       weg = new Set(zuIds.map(id => 'o:' + id));
+    if (ue) weg.add('r:');
     for (const W of h.waende) {
       const n = neu.filter(e => e.w === W.id);
       if (!n.length && !W.ops.some(o => !da.has(o.id))) continue;
@@ -431,11 +439,12 @@ export const HUELLE = (() => {
       for (const f of q.f) f(!q.zu);
       for (const [e, z] of q.boden) e[4] = q.zu ? TIEF : z;
     }
-    if (Z.wand.size) {
+    if (Z.wand.size || ue) {
       const G = new THREE.Group();
       G.name = 'huelle:' + key;
       h.g.add(G);
       h.neu = G;
+      if (ue) h.dach.fn(G, Object.assign({}, h.dach.u, ue));
       for (const [id, ops] of Z.wand) {
         const W = h.waende.find(q => q.id === id);
         for (const S of W.schichten) schicht(G, W, S, ops);
@@ -456,10 +465,11 @@ export const HUELLE = (() => {
   }
   // ---------------- the walls as data ----------------
   // where they stand now: a, b their outer corners in the garden, n the way out; the rest in the building's own frame
+  // (the array carries the roof's overhangs of today: .dach { wall: metres })
   function waende(key) {
     const h = H.get(key);
     if (!h) return null;
-    return h.waende.map(W => {
+    const L = h.waende.map(W => {
       const at = a => (W.run === 'x' ? worldOf(h.b, a, W.aus) : worldOf(h.b, W.aus, a)),
         o = worldOf(h.b, 0, 0),
         n = W.run === 'x' ? worldOf(h.b, 0, W.k) : worldOf(h.b, W.k, 0);
@@ -487,6 +497,8 @@ export const HUELLE = (() => {
         n: [n[0] - o[0], n[1] - o[1]],
       };
     });
+    L.dach = h.dach ? h.dach.u : null;
+    return L;
   }
   // a building that was away and stands again shows its door leaves: those of closed openings stay out of sight
   function festige(key) {

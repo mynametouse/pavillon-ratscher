@@ -195,6 +195,11 @@ export const GBPASSUNG = (() => {
     }
     return L;
   }
-  return { haeuser, tabu, dreiecke, S: PR.S };
+  // echt-bauen umbau: a building's roof was changed in the draft (gbau/gb_huelle.js) – its walls are measured anew when next asked for
+  function neu(key) {
+    TRI.delete(key);
+    for (const w of HAUSWAENDE[key] || []) delete w.gitter;
+  }
+  return { haeuser, tabu, dreiecke, neu, S: PR.S };
 })();
 window.GBPASSUNG = GBPASSUNG;

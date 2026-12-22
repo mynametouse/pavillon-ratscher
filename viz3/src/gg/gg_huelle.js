@@ -6,6 +6,9 @@
 // step of „Rückgängig“ in this draft (GBAU.bestand('oeff', …)); gbau/gb_huelle.js builds the walls anew at once, inside and out.
 //   GGHUELLE.setze(key, c)     a building's change as a whole (null: as today)      GGHUELLE.c(key)  the draft's change
 //   GGHUELLE.dazu(key, w, art, a, b, s?, h?) → id    aendere(key, id, vals)    schliesse(key, id)    wieder(key, id)
+//   GGHUELLE.durch(id)  a room built on to a building of today: its passage into it, and durchgang(id, 'offen' | 'tuer' | null) sets it –
+//                       the opening belongs to the house's wall; the room's back wall follows (gbau/gb_anbau.js)
+// The roof's overhang over a wall can be cut back here too – where something is built on (gbau/gb_passung.js then fits it to that wall).
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBHUELLE } from '../gbau/gb_huelle.js';
@@ -45,6 +48,108 @@ export const GGHUELLE = (() => {
     const r = R.wieder(c(k), GBHUELLE.waende(k), id);
     return !!r && setze(k, r.c);
   };
+  function ueberstand(k, w, m) {
+    const r = R.ueberstand(c(k), GBHUELLE.waende(k), w, m);
+    return !!r && setze(k, r.c);
+  }
+  // ---------------- the passage of a room built on into a building of today ----------------
+  function durch(id) {
+    const it = GBAU.state.items.find(q => q.id === id),
+      B = it && GBAU.built(it),
+      f = B && B.facts.anbau,
+      k = it && it.o.an;
+    if (!f || f.art !== 'raum' || !k || !GBHUELLE.kann(k)) return null;
+    // the middle of the room's back wall, and the wall of the house it stands at
+    const az = (it.az * Math.PI) / 180,
+      hd = B.o.d / 2,
+      p = GBHUELLE.wandBei(k, it.x + hd * Math.cos(az), it.y - hd * Math.sin(az));
+    if (!p) return null;
+    const W = GBHUELLE.waende(k).find(q => q.id === p.w),
+      st = R.stand(c(k), GBHUELLE.waende(k)),
+      halb = B.o.w / 2 - R.RAND,
+      e = st.find(q => q.w === p.w && R.istTuer(q.art) && Math.abs(q.a - p.a) + q.b / 2 <= halb + 0.02) || null,
+      ue = (GBHUELLE.waende(k).dach || {})[p.w];
+    return {
+      k,
+      W,
+      st,
+      a: p.a,
+      halb,
+      e,
+      // (a joint before the house's overhang: the two walls do not touch)
+      frei: p.ab > 0.12,
+      ueber: ue,
+      kurz: ((c(k) || {}).dach || {})[p.w],
+      jetzt: e ? (e.art === 'durch' ? 'offen' : 'tuer') : '',
+    };
+  }
+  // the place for a passage: as near to the room's middle as the house's wall is free, inside the room's back wall
+  function durchOrt(D, art, b) {
+    const H = R.hoehen(D.W, art);
+    if (H.h - D.W.zf < R.TUERH) return null;
+    let best = null;
+    for (const [p0, p1] of R.frei(D.W, R.belegt(D.st, D.W.id), b, D.W.zf, H.h, true)) {
+      const lo = Math.max(p0, D.a - D.halb + b / 2),
+        hi = Math.min(p1, D.a + D.halb - b / 2);
+      if (lo > hi + 1e-9) continue;
+      const q = Math.max(lo, Math.min(hi, D.a));
+      if (best === null || Math.abs(q - D.a) < Math.abs(best - D.a)) best = q;
+    }
+    return best;
+  }
+  function durchgang(id, was) {
+    const D = durch(id);
+    if (!D || D.frei) return false;
+    const art = was === 'offen' ? 'durch' : was === 'tuer' ? 'dtuer' : null;
+    if (D.e) {
+      if (!art) return schliesse(D.k, D.e.id);
+      if (D.jetzt === was) return false;
+      return aendere(D.k, D.e.id, { art }) !== null;
+    }
+    if (!art) return false;
+    for (const b of [0.9, 0.8]) {
+      const a = durchOrt(D, art, b);
+      if (a !== null) return dazu(D.k, D.W.id, art, a, b) !== null;
+    }
+    return false;
+  }
+  function durchHtml(id) {
+    const D = durch(id);
+    if (!D) return '';
+    const n = GBBEST.name(D.k);
+    if (D.frei)
+      return D.ueber && (D.kurz || D.ueber) > 0.1
+        ? `<p class="gb-hint">Kein Durchgang: der Raum steht mit einer Fuge vor dem Dachüberstand. Wird der Überstand hier gekürzt, rückt der Raum ans Haus.</p><div class="gg-akt"><button type="button" class="gg-btn sm" data-anbau="haus-kurz" title="Den Dachüberstand vom ${esc(n)} über dieser Wand auf 5 cm zurückschneiden">Dachüberstand kürzen</button></div>`
+        : '<p class="gb-hint">Kein Durchgang: der Raum steht mit einer Fuge vor dem Haus.</p>';
+    const platzDa = D.e || [0.9, 0.8].some(b => durchOrt(D, 'dtuer', b) !== null),
+      heute = D.e && !D.e.neu;
+    let h = `<div class="gb-row"><label>Durchgang</label><div class="gb-chips">${[
+      ['', heute ? 'schließen' : 'keiner', 'Die Wand zwischen Raum und Haus ist geschlossen'],
+      ['offen', 'offen', 'Eine Öffnung durch beide Wände, mit Futter und Sturz'],
+      ['tuer', 'mit Tür', 'Eine Tür in der Hauswand, die in den Raum aufgeht'],
+    ]
+      .map(
+        ([v, name, ti]) =>
+          `<button type="button" data-anbau="haus" data-v="${v}" aria-pressed="${D.jetzt === v ? 'true' : 'false'}"${v && !platzDa ? ' disabled' : ''} title="${esc(ti)}">${name}</button>`
+      )
+      .join('')}</div></div>`;
+    if (heute) h += `<p class="gb-hint">Durch die Tür von heute geht es vom ${esc(n)} in den Raum.</p>`;
+    else if (!platzDa) {
+      const H = R.hoehen(D.W, 'dtuer');
+      h += `<p class="gb-hint">Für einen Durchgang ist hier kein Platz. ${esc(R.grund(D.W, R.belegt(D.st, D.W.id), 'dtuer', 0.8, D.W.zf, H.h, D.a))}</p>`;
+    } else if (D.e)
+      h += GBHWERK.rat(D.W, D.e, Infinity)
+        .map(z => `<p class="gb-hint">${esc(z.text)}</p>`)
+        .join('');
+    return h;
+  }
+  function durchKlick(id, d) {
+    if (d.anbau === 'haus-kurz') {
+      const D = durch(id);
+      if (D) ueberstand(D.k, D.W.id, 0.05);
+    } else durchgang(id, d.v || null);
+    if (GGr) GGr.neu();
+  }
   // ---------------- the small plan ----------------
   const RICHT = ['Nord', 'Nordost', 'Ost', 'Südost', 'Süd', 'Südwest', 'West', 'Nordwest'],
     KURZ = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
@@ -231,6 +336,31 @@ export const GGHUELLE = (() => {
       h += `<button type="button" class="gg-btn sm" data-hu-heim="1" title="Wieder an seinen Platz von heute">${GGr.ic('undo', 14)}Wie heute</button>`;
     return h + '</div>' + rat(W, e);
   }
+  // the roof's overhang, wall by wall: as today, half, cut back to the wall
+  function reiheDach(L, ch) {
+    const D = L.dach,
+      jetzt = (ch && ch.dach) || {};
+    if (!D) return '';
+    let h = `<details class="gg-mehr gg-falt" data-falt="eig:huelle-dach"${GGr.falt.offen('eig:huelle-dach') ? ' open' : ''}><summary><span class="gg-falt-n">Dachüberstand kürzen</span>${Object.keys(jetzt).length ? ` <span class="gg-falt-w">${Object.keys(jetzt).length === 1 ? 'eine Seite' : Object.keys(jetzt).length + ' Seiten'}</span>` : ''}</summary>`;
+    for (const w of Object.keys(D)) {
+      const W = L.find(q => q.id === w),
+        wahl = [null, ...[0.25, 0.05].filter(v => v < D[w] - 0.05)];
+      if (!W || wahl.length < 2) continue;
+      h += `<div class="gb-row"><label>${blick(W)}</label><div class="gb-chips">${wahl
+        .map(v =>
+          chip(
+            `data-hu-ue="${w}" data-v="${v == null ? '' : v}"`,
+            v == null ? `heute ${de(D[w] * 100, 0)} cm` : de(v * 100, 0) + ' cm',
+            v == null ? !(w in jetzt) : Math.abs((jetzt[w] || 0) - v) < 0.005
+          )
+        )
+        .join('')}</div></div>`;
+    }
+    return (
+      h +
+      '<p class="gg-oe-hin">Der Überstand hält Regen von der Wand. Nur dort kürzen, wo ein Anbau anschließt – und vorher nachsehen, ob die Sparren das zulassen.</p></details>'
+    );
+  }
   // what a carpenter would say about it, in one or two sentences
   const rat = (W, e) =>
     GBHWERK.rat(W, e, grenze(W))
@@ -260,7 +390,9 @@ export const GGHUELLE = (() => {
     if (!fuer(s)) return '';
     const st = R.stand(c(s.id), GBHUELLE.waende(s.id)),
       ch = c(s.id),
-      n = ch ? ch.neu.length + ch.zu.filter(id => !ch.neu.some(e => e.von === id)).length : 0;
+      n = ch
+        ? ch.neu.length + ch.zu.filter(id => !ch.neu.some(e => e.von === id)).length + Object.keys(ch.dach || {}).length
+        : 0;
     return R.text(st) + (n ? ` · ${n} geändert` : '');
   }
   function html(s) {
@@ -277,6 +409,7 @@ export const GGHUELLE = (() => {
       : S.id !== null
         ? reiheWahl(k, L, st)
         : '<p class="gg-oe-hin">Wand antippen: Fenster oder Tür einsetzen. Öffnung antippen: ändern oder schließen – oder an der Wand entlang ziehen.</p>';
+    h += reiheDach(L, ch);
     if (ch) {
       const Z = GBHUELLE.liste({ [k]: ch })[0];
       h += `<p class="gg-fein" data-hu-bedarf>${esc(`Material etwa ${Z.eur} €, Arbeit etwa ${Z.std} Stunden (angenommen). Die Liste steht in „Plan & Listen“.`)}</p>`;
@@ -308,6 +441,7 @@ export const GGHUELLE = (() => {
         e = R.stand(c(k), L).find(q => q.id === S.id);
       let id;
       if (d.huBr) S.br = +d.huBr;
+      else if (d.huUe) ueberstand(k, d.huUe, d.v ? +d.v : null);
       else if (d.huNeu && S.neu) {
         const W = L.find(q => q.id === S.neu.w),
           H = R.hoehen(W, d.huNeu, S.br);
@@ -409,6 +543,11 @@ export const GGHUELLE = (() => {
     aendere,
     schliesse,
     wieder,
+    ueberstand,
+    durch,
+    durchgang,
+    durchHtml,
+    durchKlick,
     grenze,
     get zustand() {
       return { key: S.key, id: S.id, neu: S.neu, br: S.br };

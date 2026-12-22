@@ -445,65 +445,85 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     g.add(me);
     tagPh(me);
   }
-  const ovx = 0.5,
-    ovy = 0.45,
-    OVF = 1.25, // the front (north) gable's roof runs on as a porch over the door (photos 7210, 7222, 7223)
-    xCut = AX1 + 0.2; // the east eave keeps its overhang only north of the annex
-  const ze = zw - ovy * pitch;
-  // west slope
-  roofSlab(
-    g,
-    (OVF - ovx) / 2,
-    (hy + ovy) / 2,
-    ze + ((hy + ovy) * pitch) / 2 + 0.035,
-    b.L + ovx + OVF,
-    hy + ovy,
-    0.06,
-    -(hy + ovy) * pitch,
-    ROOF
-  );
-  gB(g, -hx - ovx, hx + OVF, hy + ovy - 0.015, hy + ovy + 0.015, ze - 0.19, ze + 0.02, MATS.white, {
-    grain: 'x',
-    cast: false,
-  });
-  // east slope: north of the annex with overhang, over the annex down to the wall
-  {
-    const x0 = xCut,
-      x1 = hx + OVF;
+  const xCut = AX1 + 0.2; // the east eave keeps its overhang only north of the annex
+  // echt-bauen umbau: the slabs with their white boards from the overhangs u – as built, and again where a draft cuts one back. The
+  // front (north) gable's roof runs on as a porch over the door (photos 7210, 7222, 7223)
+  const ovo = 0.45; // … of the short east eave
+  H.dach({ W: 0.45, S: 0.5, N: 1.25 }, (G, u) => {
+    const ovx = u.S,
+      OVF = u.N,
+      ze = zw - u.W * pitch,
+      zo = zw - ovo * pitch;
+    // west slope
     roofSlab(
-      g,
-      (x0 + x1) / 2,
-      -(hy + ovy) / 2,
-      ze + ((hy + ovy) * pitch) / 2 + 0.035,
-      x1 - x0,
-      hy + ovy,
+      G,
+      (OVF - ovx) / 2,
+      (hy + u.W) / 2,
+      ze + ((hy + u.W) * pitch) / 2 + 0.035,
+      b.L + ovx + OVF,
+      hy + u.W,
       0.06,
-      (hy + ovy) * pitch,
+      -(hy + u.W) * pitch,
       ROOF
     );
-    gB(g, x0, x1, -hy - ovy - 0.015, -hy - ovy + 0.015, ze - 0.19, ze + 0.02, MATS.white, { grain: 'x', cast: false });
-    gB(g, x0 - 0.015, x0 + 0.015, -hy - ovy, -hy, ze - 0.19, zw, MATS.white, { cast: false });
-    const y0 = -hy,
-      xs = -hx - ovx;
-    roofSlab(g, (xs + x0) / 2, y0 / 2, zw + (hy * pitch) / 2 + 0.035, x0 - xs, hy, 0.06, hy * pitch, ROOF);
-  }
-  for (const sy of [-1, 1])
-    for (const sx of [-1, 1]) {
-      const yo = hy + ovy,
-        bx = sx > 0 ? hx + OVF : -hx - ovx;
-      beam(
-        [bx, sy * yo, zw - (yo - hy) * pitch - 0.09],
-        [bx, 0, ze + (hy + ovy) * pitch - 0.09],
-        0.03,
-        0.2,
-        MATS.white,
-        { parent: g }
+    gB(G, -hx - ovx, hx + OVF, hy + u.W - 0.015, hy + u.W + 0.015, ze - 0.19, ze + 0.02, MATS.white, {
+      grain: 'x',
+      cast: false,
+    });
+    // east slope: north of the annex with overhang, over the annex down to the wall
+    {
+      const x0 = xCut,
+        x1 = hx + OVF;
+      roofSlab(
+        G,
+        (x0 + x1) / 2,
+        -(hy + ovo) / 2,
+        zo + ((hy + ovo) * pitch) / 2 + 0.035,
+        x1 - x0,
+        hy + ovo,
+        0.06,
+        (hy + ovo) * pitch,
+        ROOF
       );
+      gB(G, x0, x1, -hy - ovo - 0.015, -hy - ovo + 0.015, zo - 0.19, zo + 0.02, MATS.white, {
+        grain: 'x',
+        cast: false,
+      });
+      gB(G, x0 - 0.015, x0 + 0.015, -hy - ovo, -hy, zo - 0.19, zw, MATS.white, { cast: false });
+      const y0 = -hy,
+        xs = -hx - ovx;
+      roofSlab(G, (xs + x0) / 2, y0 / 2, zw + (hy * pitch) / 2 + 0.035, x0 - xs, hy, 0.06, hy * pitch, ROOF);
     }
-  // the porch: a white tie beam across the front under the roof's end, and the plate on each side
-  gB(g, hx + OVF - 0.14, hx + OVF - 0.04, -hy - ovy + 0.12, hy + ovy - 0.12, ze - 0.24, ze - 0.08, MATS.white, {
-    grain: 'y',
-    cast: false,
+    for (const sy of [-1, 1])
+      for (const sx of [-1, 1]) {
+        const ov = sy > 0 ? u.W : ovo,
+          yo = hy + ov,
+          bx = sx > 0 ? hx + OVF : -hx - ovx;
+        beam(
+          [bx, sy * yo, zw - (yo - hy) * pitch - 0.09],
+          [bx, 0, zw - ov * pitch + (hy + ov) * pitch - 0.09],
+          0.03,
+          0.2,
+          MATS.white,
+          { parent: G }
+        );
+      }
+    // the porch: a white tie beam across the front under the roof's end, and the plate on each side
+    if (OVF > 0.6)
+      gB(
+        G,
+        hx + OVF - 0.14,
+        hx + OVF - 0.04,
+        -hy - ovo + 0.12,
+        hy + u.W - 0.12,
+        Math.min(ze, zo) - 0.24,
+        Math.min(ze, zo) - 0.08,
+        MATS.white,
+        {
+          grain: 'y',
+          cast: false,
+        }
+      );
   });
   // the open lean-to beyond the annex (east): the shingle roof on three posts, falling away from the annex; under it what is kept dry – old
   // window sashes leaning against the annex, boards, a blue tarpaulin bundle (photos 7222, 7223)

@@ -13,7 +13,9 @@
 //   GBHUELLE.liste(u)           what the changes take; kosten(u): euro; listeText(u): their part of the material list
 import { BUILD } from '../core/geo.js';
 import { markDirty } from '../core/assets.js';
+import { HAUSWAENDE, worldOf } from '../garden/site_base.js';
 import { HUELLE } from '../garden/huelle.js';
+import { GBPASSUNG } from './gb_passung.js';
 import { GBHREIN } from './gb_huelle_rein.js';
 import { GBHWERK } from './gb_huelle_werk.js';
 import { GBUMBAU } from './gb_umbau.js';
@@ -60,10 +62,12 @@ export const GBHUELLE = (() => {
       const c = weg && weg(k) ? null : n[k] || null,
         j = JSON.stringify(c);
       if (((AKT[k] || {}).j || 'null') !== j) {
+        const dach = JSON.stringify([((AKT[k] || {}).c || {}).dach, (c || {}).dach]) !== '[null,null]';
         // (what a draft painted or covered comes off first and goes on again: the model is read anew)
-        GBUMBAU.huelle(k, () => HUELLE.baue(k, c ? stand(k, c) : null));
+        GBUMBAU.huelle(k, () => HUELLE.baue(k, c ? stand(k, c) : null, c ? c.dach : null));
         if (c) AKT[k] = { j, c };
         else delete AKT[k];
+        fuerAnbauten(k, dach);
         an++;
       }
       if (AKT[k]) HUELLE.festige(k);
@@ -75,6 +79,37 @@ export const GBHUELLE = (() => {
       markDirty(true);
     }
     return an > 0;
+  }
+  // what is built on leans on these walls (gbau/gb_passung.js): their openings as they are now – a room before a door opens its back wall
+  // there – and, with another roof, their shape measured anew
+  function fuerAnbauten(k, dach) {
+    const d0 = BUILD[k].descs[0],
+      b0 = { c: d0.c0, az: d0.az0 },
+      L = waende(k),
+      st = AKT[k] ? stand(k) : null;
+    for (const e of HAUSWAENDE[k] || []) {
+      if (!e.oeff0) e.oeff0 = e.oeff;
+      if (!st) {
+        e.oeff = e.oeff0;
+        continue;
+      }
+      const le = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]) || 1,
+        d = [(e.b[0] - e.a[0]) / le, (e.b[1] - e.a[1]) / le],
+        r4 = v => Math.round(v * 1e4) / 1e4;
+      e.oeff = st
+        .flatMap(o => {
+          const W = L.find(q => q.id === o.w),
+            ort = a => (W.run === 'x' ? worldOf(b0, a, W.aus) : worldOf(b0, W.aus, a)),
+            P = [ort(o.a - o.b / 2), ort(o.a + o.b / 2)].map(p => [p[0] - e.a[0], p[1] - e.a[1]]),
+            t = P.map(p => p[0] * d[0] + p[1] * d[1]).sort((x, y) => x - y);
+          // (in this wall's line, not only parallel to it)
+          if (P.some(p => Math.abs(p[0] * e.n[0] + p[1] * e.n[1]) > 0.02) || t[0] < -0.01 || t[1] > le + 0.01)
+            return [];
+          return [{ a: r4(t[0]), b: r4(t[1]), s: o.s, h: o.h, tuer: R.istTuer(o.art) }];
+        })
+        .sort((p, q) => p.a - q.a);
+    }
+    if (dach) GBPASSUNG.neu(k);
   }
   // no grass through the step before a new door
   function kahl(k) {

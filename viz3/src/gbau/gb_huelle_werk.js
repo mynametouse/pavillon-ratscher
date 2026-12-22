@@ -105,6 +105,15 @@ export const GBHWERK = (() => {
       dazu('Dichtung', 'Windpapier und Dämmung für das Feld', m2, 'm²', 12 * m2);
       std += o.art === 'tuer' ? 6 : 4;
     }
+    // an overhang cut back: a new fascia board and drip edge along the new line
+    for (const [k, v] of Object.entries((c && c.dach) || {})) {
+      const W = L.find(q => q.id === k),
+        l = W ? R.laenge(W) + 0.8 : 0;
+      if (!l || !(v >= 0)) continue;
+      dazu('Bretter', 'Traufbrett, gestrichen', l, 'm', 7 * l);
+      dazu('Dichtung', 'Traufblech und Kaltkleber', l, 'm', 9 * l);
+      std += Math.round(2 + 1.5 * l);
+    }
     const eur = Z.reduce((s, z) => s + z.eur, 0);
     return { zeilen: Z, eur: Math.round(eur / 5) * 5, std };
   }
@@ -125,6 +134,8 @@ export const GBHWERK = (() => {
       const W = L.find(q => q.ops.some(o => o.id === id));
       out.push(`${W.ops.find(o => o.id === id).art === 'tuer' ? 'Tür' : 'Fenster'} im ${seite(W)}en geschlossen`);
     }
+    for (const [k, v] of Object.entries((c && c.dach) || {}))
+      if (w(k)) out.push(`Dachüberstand im ${seite(w(k))}en auf ${de(v * 100, 0)} cm gekürzt`);
     return out.join(', ');
   }
   return { rat, bedarf, was, seite };

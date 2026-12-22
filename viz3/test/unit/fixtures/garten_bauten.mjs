@@ -24,15 +24,22 @@ export const QS = new URLSearchParams('');
 export const cam = new THREE.PerspectiveCamera(60, 1.6, 0.1, 100);
 `;
 const ENV = `export const S0 = window.SITE; export const sky = null; export const sun = { shadow: { camera: {} } };`;
+// the planner of plants and the village stay out: what the garden's buildings ask of them is not asked here
+const GPLAN = `export const GPLAN = { site: null, ready: false };`;
 const HAKEN = `
-const HEAD = ${JSON.stringify(HEAD)}, ENV = ${JSON.stringify(ENV)};
+const HEAD = ${JSON.stringify(HEAD)}, ENV = ${JSON.stringify(ENV)}, GPLAN = ${JSON.stringify(GPLAN)};
 export async function resolve(s, c, n) {
-  const r = await n(s, c);
-  return r;
+  try {
+    return await n(s, c);
+  } catch (e) {
+    if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return n(s + '.js', c); // (esbuild finds a module without its ending)
+    throw e;
+  }
 }
 export async function load(u, c, n) {
   if (u.endsWith('/src/core/head.js')) return { format: 'module', source: HEAD, shortCircuit: true };
   if (u.endsWith('/src/garden/env.js')) return { format: 'module', source: ENV, shortCircuit: true };
+  if (u.endsWith('/src/gplan/gplan.js')) return { format: 'module', source: GPLAN, shortCircuit: true };
   if (u.includes('/viz3/src/') && u.endsWith('.js')) { const r = await n(u, { ...c, format: 'module' }); return r; }
   return n(u, c);
 }`;
