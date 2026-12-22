@@ -6,20 +6,19 @@ import {
   BLD,
   FOOT,
   gB,
+  hauswaende, // echt-bauen passung
   INSIDE,
   lcol,
   ldoor,
   ljamb,
-  ltrap,
-  lw,
   lwalk,
-  lwc,
   lwin,
   MATS,
   rotDesc,
   siteGroup,
   slopeSlab,
 } from './site_base.js';
+import { HUELLE } from './huelle.js';
 bldBegin('washhouse', 'Waschhaus', BLD.washhouse.c, { short: 'Waschhaus', pad: 0.15 });
 // ===== Waschhaus (2,0 × 2,4 m) nördlich vom Gewächshaus vor der großen Erle: Holz, Pultdach mit Dachpappe, Tür zur Gartenseite (West), Toilette, Waschbecken, Regentonne =====
 // The front towards the garden is painted (photos 26.10.2026, Falko 30.10.): three boards side by side – sage green with a blue coral shape and
@@ -112,11 +111,15 @@ function muralTexture() {
   m.userData.own = true; // its own picture: not baked into the colour palette (garden/garten_kit.js)
   return m;
 }
-// a painted board as a plane: u0..u1 of the mural, w wide, from z0 to z1; faces -z of its parent (the outside)
-function muralPlane(parent, mat, u0, u1, w, z0, z1, pos, rotY) {
+// a painted board as a plane: u0..u1 of the mural, w wide, from z0 to z1; faces -z of its parent (the outside); v0..v1: the part of the
+// mural's height it shows (a piece beside a new opening – echt-bauen umbau)
+function muralPlane(parent, mat, u0, u1, w, z0, z1, pos, rotY, v0 = 0, v1 = 1) {
   const geo = new THREE.PlaneGeometry(w, z1 - z0),
     uv = geo.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setX(i, u0 + uv.getX(i) * (u1 - u0));
+  for (let i = 0; i < uv.count; i++) {
+    uv.setX(i, u0 + uv.getX(i) * (u1 - u0));
+    if (v0 || v1 !== 1) uv.setY(i, v0 + uv.getY(i) * (v1 - v0));
+  }
   const me = new THREE.Mesh(geo, mat);
   me.position.copy(pos);
   me.rotation.y = rotY;
@@ -138,50 +141,118 @@ function muralPlane(parent, mat, u0, u1, w, z0, z1, pos, rotY) {
   const r = rotDesc(b);
   const zTop = y => zh + ((zl - zh) * (y + hy)) / (2 * hy);
   gB(g, -hx, hx, -hy, hy, 0, z0, MAT.conc, { cast: false });
-  const wm = MAT.larch,
-    DW = { a0: dA, a1: dB, s: z0, h: z0 + 1.92 };
-  lw(g, 'x', -hx, hx, -hy, -hy + T, z0, zh, [], wm, { grain: 'z' });
-  lw(g, 'x', -hx, hx, hy - T, hy, z0, zl, [{ a0: -0.25, a1: 0.25, s: z0 + 1.4, h: z0 + 1.78 }], wm, { grain: 'z' });
-  for (const sx of [-1, 1]) {
-    const t0 = sx > 0 ? hx - T : -hx,
-      t1 = sx > 0 ? hx : -hx + T;
-    lw(g, 'y', -hy + T, hy - T, t0, t1, z0, zl, sx < 0 ? [DW] : [], wm, { grain: 'z' });
-    ltrap(g, 'y', -hy + T, hy - T, t0, t1, zl, zTop(-hy + T), zl, wm);
+  const wm = MAT.larch;
+  // echt-bauen umbau: the four walls as data (garden/huelle.js) – built as before, and again with other openings when a draft has them.
+  // The rafters run from south to north: these two walls carry the roof; west and east only brace. Inside one sees the boards.
+  const H = HUELLE.haus('washhouse', { b, g, r, stil: { fw: 0.04, wechsel: true } }),
+    wand = d => H.wand(Object.assign({ zb: z0, zf: z0 + 0.01, zs: z0 + 1.78 }, d)),
+    WS = wand({
+      id: 'S',
+      name: 'Südwand',
+      run: 'x',
+      k: -1,
+      a0: -hx,
+      a1: hx,
+      aus: -hy,
+      inn: -hy + T,
+      zw: [
+        [-hx, zh],
+        [hx, zh],
+      ],
+      traegt: 'sparren',
+      last: hy + 0.25,
+      innen: [{ a0: -0.47, a1: 0.12, z0: z0, z1: z0 + 1.6, name: 'das Waschbecken mit dem Spiegel' }],
+      aussen: [{ a0: 0.22, a1: 0.88, z0: 0, z1: 0.97, name: 'die Regentonne' }],
+    }),
+    WN = wand({
+      id: 'N',
+      name: 'Nordwand',
+      run: 'x',
+      k: 1,
+      a0: -hx,
+      a1: hx,
+      aus: hy,
+      inn: hy - T,
+      zw: [
+        [-hx, zl],
+        [hx, zl],
+      ],
+      traegt: 'sparren',
+      last: hy + 0.25,
+      ops: [{ id: 'N0', art: 'fenster', a0: -0.25, a1: 0.25, s: z0 + 1.4, h: z0 + 1.78 }],
+      innen: [{ a0: -0.1, a1: 0.8, z0: z0 + 1.25, z1: z0 + 1.28, name: 'das Wandbrett' }],
+    }),
+    seite = d =>
+      wand(
+        Object.assign(
+          {
+            run: 'y',
+            a0: -hy,
+            a1: hy,
+            zw: [
+              [-hy, zh],
+              [hy, zl],
+            ],
+          },
+          d
+        )
+      ),
+    WW = seite({
+      id: 'W',
+      name: 'Westwand',
+      k: -1,
+      aus: -hx,
+      inn: -hx + T,
+      ops: [{ id: 'W0', art: 'tuer', a0: dA, a1: dB, s: z0, h: z0 + 1.92 }],
+    }),
+    WO = seite({
+      id: 'O',
+      name: 'Ostwand',
+      k: 1,
+      aus: hx,
+      inn: hx - T,
+      innen: [
+        { a0: -0.25, a1: 0.25, z0: z0, z1: z0 + 0.85, name: 'das WC' },
+        { a0: 0.35, a1: 0.72, z0: z0, z1: z0 + 0.4, name: 'der Wasserkanister' },
+      ],
+    });
+  // echt-bauen passung: the walls for what is built on
+  hauswaende(
+    'washhouse',
+    b,
+    [WS, WN, WW, WO].map(W => [W.run, W.aus, W.a0, W.a1, W.k, 'wand', W.ops])
+  );
+  H.lw(WS, -hx, hx, -hy, -hy + T, z0, zh, wm, { grain: 'z' });
+  H.lw(WN, -hx, hx, hy - T, hy, z0, zl, wm, { grain: 'z' });
+  for (const W of [WW, WO]) {
+    const t0 = W === WO ? hx - T : -hx,
+      t1 = W === WO ? hx : -hx + T;
+    H.lw(W, -hy + T, hy - T, t0, t1, z0, zl, wm, { grain: 'z' });
+    H.trap(W, -hy + T, hy - T, t0, t1, zl, zTop(-hy + T), zl, wm);
   }
-  lwin(g, 'x', -0.25, 0.25, hy - T / 2, z0 + 1.4, z0 + 1.78, { frame: MATS.white, fw: 0.04, depth: T + 0.02 });
-  ljamb(g, 'y', dA, dB, -hx - 0.005, -hx + T, z0, z0 + 1.92, MAT.frame, 0.04);
+  H.kleid('N0', () =>
+    lwin(g, 'x', -0.25, 0.25, hy - T / 2, z0 + 1.4, z0 + 1.78, { frame: MATS.white, fw: 0.04, depth: T + 0.02 })
+  );
+  H.kleid('W0', () => ljamb(g, 'y', dA, dB, -hx - 0.005, -hx + T, z0, z0 + 1.92, MAT.frame, 0.04));
+  H.tuer('W0', 'washhouse');
   gB(g, -hx + T, hx - T, -hy + T, hy - T, z0, z0 + 0.01, MAT.slate, { cast: false });
-  const ov = 0.25;
-  for (let i = 0; i < 5; i++) {
-    const x = -hx + 0.05 + (i * (b.L - 0.1)) / 4;
-    beam([x, -hy - ov, zTop(-hy - ov) + 0.05], [x, hy + ov, zTop(hy + ov) + 0.05], 0.05, 0.1, MAT.kvh, { parent: g });
-  }
-  slopeSlab(
-    g,
-    0,
-    0,
-    (zh + zl) / 2 + 0.12,
-    b.L + 0.2,
-    b.W + 2 * ov,
-    0.024,
-    -(zTop(-hy - ov) - zTop(hy + ov)),
-    MAT.plank
-  );
-  slopeSlab(
-    g,
-    0,
-    0,
-    (zh + zl) / 2 + 0.145,
-    b.L + 0.24,
-    b.W + 2 * ov + 0.04,
-    0.012,
-    -(zTop(-hy - ov) - zTop(hy + ov)),
-    MATS.felt
-  );
+  // echt-bauen umbau: the roof from its overhangs south and north – as built, and again where a draft cuts one back
+  H.dach({ S: 0.25, N: 0.25 }, (G, u) => {
+    const ya = -hy - u.S,
+      ye = hy + u.N,
+      ym = (u.N - u.S) / 2,
+      zm = (zh + zl) / 2 + ((zl - zh) * ym) / (2 * hy);
+    for (let i = 0; i < 5; i++) {
+      const x = -hx + 0.05 + (i * (b.L - 0.1)) / 4;
+      beam([x, ya, zTop(ya) + 0.05], [x, ye, zTop(ye) + 0.05], 0.05, 0.1, MAT.kvh, { parent: G });
+    }
+    slopeSlab(G, 0, ym, zm + 0.12, b.L + 0.2, b.W + (u.S + u.N), 0.024, -(zTop(ya) - zTop(ye)), MAT.plank);
+    slopeSlab(G, 0, ym, zm + 0.145, b.L + 0.24, b.W + (u.S + u.N) + 0.04, 0.012, -(zTop(ya) - zTop(ye)), MATS.felt);
+  });
   cyl(hx - 0.35, 0.2, zl + 0.1, zh + 0.75, 0.04, MAT.steel, 12, undefined, { parent: g });
   cyl(0.55, -hy - 0.42, 0, 0.95, 0.3, MAT.black, 20, undefined, { parent: g });
   gB(g, 0.22, 0.88, -hy - 0.75, -hy - 0.72, 0.9, 0.97, MAT.black, { cast: false });
-  gB(g, -hx - 0.7, -hx, -0.5, 0.5, 0, 0.08, MAT.conc, { cast: false });
+  H.kleid('W0', () => gB(g, -hx - 0.7, -hx, -0.5, 0.5, 0, 0.08, MAT.conc, { cast: false })); // the step goes with its door
   // interior: WC at the east wall facing the door, washbasin with tap and mirror on the south wall, shelf on the north wall, water canister
   gB(g, 0.5, 0.92, -0.23, 0.23, z0, z0 + 0.42, MATS.white, { bevel: 0.02 });
   gB(g, 0.48, 0.94, -0.25, 0.25, z0 + 0.42, z0 + 0.46, MATS.white, { cast: false });
@@ -194,11 +265,11 @@ function muralPlane(parent, mat, u0, u1, w, z0, z1, pos, rotY) {
   gB(g, -0.1, 0.8, hy - T - 0.25, hy - T, z0 + 1.25, z0 + 1.28, MAT.oak, { cast: false });
   gB(g, 0.55, 0.9, 0.35, 0.72, z0, z0 + 0.4, MATS.blue, { cast: false });
   lwalk(r, -hx, hx, -hy, hy, z0 + 0.01, 'stone');
-  lwalk(r, -hx - 0.7, -hx, -0.5, 0.5, 0.08, 'stone');
-  lcol(r, -hx, hx, -hy - 0.02, -hy + T, 0, zh);
-  lcol(r, -hx, hx, hy - T, hy + 0.02, 0, zl);
-  lwc(r, 'y', -hy, hy, -hx - 0.02, -hx + T, 0, zl, [{ a0: dA, a1: dB, s: -0.1, h: z0 + 1.92 }]);
-  lcol(r, hx - T, hx + 0.02, -hy, hy, 0, zh);
+  H.boden('W0', () => lwalk(r, -hx - 0.7, -hx, -0.5, 0.5, 0.08, 'stone'));
+  H.lwc(WS, -hx, hx, -hy - 0.02, -hy + T, 0, zh);
+  H.lwc(WN, -hx, hx, hy - T, hy + 0.02, 0, zl);
+  H.lwc(WW, -hy, hy, -hx - 0.02, -hx + T, 0, zl, [{ a0: dA, a1: dB, s: -0.1, h: z0 + 1.92 }]);
+  H.lwc(WO, -hy, hy, hx - T, hx + 0.02, 0, zh);
   lcol(r, 0.48, 0.94, -0.25, 0.25, z0, z0 + 0.85, 'wc');
   lcol(r, -0.47, 0.12, -hy + T, -hy + T + 0.42, z0, z0 + 0.95, 'sink');
   lcol(r, 0.55, 0.9, 0.35, 0.74, z0, z0 + 0.4, 'canister');
@@ -210,20 +281,24 @@ function muralPlane(parent, mat, u0, u1, w, z0, z1, pos, rotY) {
     PZ1 = 1.7,
     uA = (hy - dB) / b.W,
     uB = (hy - dA) / b.W;
-  for (const [ya, yb, u0, u1] of [
-    [dB, hy, 0, uA],
-    [-hy, dA, uB, 1],
+  for (const [ya, yb] of [
+    [dB, hy],
+    [-hy, dA],
   ])
-    muralPlane(
-      g,
-      MURAL,
-      u0,
-      u1,
-      yb - ya,
-      PZ0,
-      PZ1,
-      new THREE.Vector3(-hx - 0.004, (PZ0 + PZ1) / 2, -(ya + yb) / 2),
-      -Math.PI / 2
+    H.flaeche(WW, ya, yb, PZ0, PZ1, (G, p0, p1, q0, q1) =>
+      muralPlane(
+        G,
+        MURAL,
+        (hy - p1) / b.W,
+        (hy - p0) / b.W,
+        p1 - p0,
+        q0,
+        q1,
+        new THREE.Vector3(-hx - 0.004, (q0 + q1) / 2, -(p0 + p1) / 2),
+        -Math.PI / 2,
+        (q0 - PZ0) / (PZ1 - PZ0),
+        (q1 - PZ0) / (PZ1 - PZ0)
+      )
     );
   const leaf = boardLeaf(0.73, 1.9, { mat: MAT.larchIn, boards: false });
   muralPlane(

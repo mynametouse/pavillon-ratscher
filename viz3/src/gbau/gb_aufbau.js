@@ -283,11 +283,15 @@ export const GBAUFBAU = (() => {
       [
         'Fundament',
         (o, B, P) =>
-          `${stueck(P, 'Garten')} Punktfundamente setzen und auf eine Höhe bringen – am Hang gleichen sie das Gefälle aus. ${DIAG}`,
+          // echt-bauen gelaende: a low deck lies on slabs, a higher one on foundations and bearers
+          (o.h || 0.3) >= 0.28
+            ? `${stueck(P, 'Garten')} Punktfundamente setzen und auf eine Höhe bringen – am Hang gleichen sie das Gefälle aus. ${DIAG}`
+            : `12 cm Schotter verdichten und ${stueck(P, 'Garten')} Betonplatten auf eine Höhe legen, unter jeden Balken alle 1,40 m eine. ${DIAG}`,
       ],
       [
         'Unterkonstruktion',
-        'Die Balken hochkant auf die Fundamente legen (höchstens 50 cm Abstand) und waagerecht ausrichten; ein Streifen Sperrbahn unter jedem Auflager hält das Holz trocken.',
+        o =>
+          `${(o.h || 0.3) >= 0.28 ? 'Tragbalken hochkant auf die Fundamentreihen legen, darauf quer die Balken' : 'Die Balken hochkant auf die Platten legen'} (höchstens 50 cm Abstand) und waagerecht ausrichten; ein Streifen Sperrbahn unter jedem Auflager hält das Holz trocken.`,
       ],
       [
         'Dielen',
@@ -434,7 +438,9 @@ export const GBAUFBAU = (() => {
       P.zeilen = [...P.liste.holz, ...P.liste.fl].map(zeile);
       P.kurzzeilen = kurzliste(P.liste);
       const fn = v => (typeof v === 'function' ? v(B.o, B, P) : v);
-      if (DEF && DEF[ph]) [P.id, P.name, P.kurz, P.text] = DEF[ph](B.o, P);
+      // echt-bauen: a building may bring the names and texts of its phases along (gbau/gb_wg.js)
+      if (B.phasen && B.phasen[ph]) [P.id, P.name, P.kurz, P.text] = B.phasen[ph];
+      else if (DEF && DEF[ph]) [P.id, P.name, P.kurz, P.text] = DEF[ph](B.o, P);
       else if (!DEF && KLEIN[B.typ] && KLEIN[B.typ][ph - 1]) {
         P.name = KLEIN[B.typ][ph - 1][0];
         P.text = fn(KLEIN[B.typ][ph - 1][1]);
@@ -519,7 +525,7 @@ export const GBAUFBAU = (() => {
               : b.startsWith('Dielen')
                 ? 0.027
                 : 0
-            : r.kat === 'Veranda' || (r.kat === 'Boden' && b.startsWith('Dielen'))
+            : r.kat === 'Veranda' || (r.kat === 'Boden' && /^(Terrassend|D)ielen/.test(b))
               ? 0.027
               : r.kat === 'Wände' || (r.kat === 'Dach' && b.startsWith('Dachschalung'))
                 ? 0.02

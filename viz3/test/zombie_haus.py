@@ -35,6 +35,7 @@ with lib.browser() as b:
     ck('at the door the button says „Ins Haus …“', bool(lab) and lab.startswith('Ins Haus'), str(lab))
     pic('01_tuer')
     m0 = mem()
+    E("window.__ZK = (GAME.R.info.programs || []).map(p => p.cacheKey); 1")  # program keys before entering; the terrain cut-out / environment programs are not the house's
     # in
     E(f"(async () => {{ await ZHAUS.enter(ZHAUS.doors().find(h => h.id === {hid})); }})()")
     for i in range(60):
@@ -45,7 +46,12 @@ with lib.browser() as b:
     ck('in the house (interior mounted, the player inside)', st['H'] and st['inside'] and st['rooms'] >= 3, str(st))
     pic('02_drinnen')
     mi = mem()
-    ck('no new shader programs from the house (mounted, drawn)', mi['p'] <= m0['p'], f"{m0} -> {mi}")
+    own = J("""(() => { const H = ZHAUS.H; if (!H) return ['no house'];
+      const R = GAME.R, keys = new Set(window.__ZK || []), bad = new Set();
+      const groups = [H.group].concat((H.lamps || []).map(l => l.g), (H.doorKeys || []).map(k => DOORS[k].group)).filter(Boolean);
+      for (const g of groups) g.traverse(o => { if (!o.isMesh) return; const pr = R.properties.get(o.material); const p = pr && pr.currentProgram; if (p && !keys.has(p.cacheKey)) bad.add((o.material.name || o.material.type) + ' ' + String(p.cacheKey).slice(-80)); });
+      return [...bad]; })()""")
+    ck('no new shader programs from the house (mounted, drawn)', not own, f"{m0} -> {mi}, own={own}")
     # search a container
     sr = J("""(() => { const H = ZHAUS.H, c = H.containers[0]; if (!c) return null; const before = JSON.stringify(ZSTATE.sup); const r1 = ZHAUS.search(c), r2 = ZHAUS.search(c);
       return { kind: c.kind, t1: r1.text, t2: r2.text, before, after: JSON.stringify(ZSTATE.sup), looted: ZSTATE.house(ZHAUS.bid).looted.length }; })()""")

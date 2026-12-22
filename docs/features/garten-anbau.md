@@ -6,11 +6,52 @@ wichtiger als verschieben, ehrlich gesagt.“ – angeklickt: **Raum anbauen; Vo
 Reihenfolge im Projektdokument `claude/pavillon-gartenplaner.md`: V20x – was sich an eine Wand lehnt; V20y – die Terrasse am Haus
 und geschlossene Räume am Haus.
 
-## Was neu ist
+## Passung: jeder Anbau passt ans echte Haus (echt-bauen, 22.12.2026)
+
+Falko, 22.12.2026: „… erkennt, wie Objekte realistisch passen, und sie ggf. anpasst … ein Wintergarten darf nicht durchs Dach ragen,
+sondern muss so angebaut werden, dass er auch real gebaut werden könnte.“ Seitdem reicht nie mehr ein Anbau in ein Haus. Der Abschnitt gilt
+vor allem Älteren weiter unten (dort stand: „höher als die Traufe, Kehlrinne, Dachüberstand zurückgeschnitten“ – das gibt es nicht mehr).
+
+- **Gemessen wird am Modell.** Die Wände sind die echten Wände der Gebäude (die Garten-Module geben sie mit ihren Fenstern und Türen heraus:
+  `hauswaende()` in `garden/site_base.js`, auch als `BUILD[key].oeff`); der Umriss im Plan ist bis zu 30 cm größer. Vor jeder Wand liegt ein
+  Raster von 5 cm: überall die tiefste Unterkante und die höchste Oberkante von allem, was höher als 1,5 m ist (Dachüberstand, Traufbrett,
+  Rinne, Vordach, Schuppendach, Ofenrohr). Gemessen wird einmal je Wand, wenn zum ersten Mal etwas in ihre Nähe kommt (10 bis 30 ms).
+- **Vier Bauweisen** (`o.form`), die beste, die geht, nimmt das Programm von selbst:
+  - `giebel` „Unter dem First“: Satteldach in der Neigung des Hausdachs, First unter First, 8 cm unter dem Dachüberstand (`gbau/gb_wg.js`,
+    alle vier Anbauten). Rastet auf den First, solange er höchstens 1,3 m daneben losgelassen wird.
+  - `pult` „Unter der Traufe / dem Dachrand“: Pultdach an der Wand, unter allem, was auskragt; erst flacher (bis 5°), dann niedriger (Stehhöhe
+    1,95 m bleibt), dann schmaler (bis zwei Drittel).
+  - `auf` „Auf dem Dach“ (Vordach und Veranda an der Traufseite): Dachsparrenhalter über der Außenwand, die die Last trägt.
+  - `frei` „Frei davor“: eigene Wände oder zweite Pfostenreihe vor dem Überstand; Abstand = Überstand + 10 cm + eigener Dachüberstand, vor einer
+    Haustür mindestens 1 m, damit sie aufgeht. Nichts berührt das Haus.
+- **Angepasst wird auch die Größe:** nie breiter als die Wand (Blockhaus: zwischen den Eckhölzern), nicht in den Nachbarn (heutige Gebäude, früher
+  Geplantes), eine Seitenwand endet nicht vor einer Haustür. Der Wunsch bleibt gemerkt (`wn`, `dn`) und gilt wieder, wo er passt.
+- **Der Wintergarten aus der Bibliothek** wählt am Giebel selbst: so breit wie Höhe und 1,2 m Weg zu den Nachbarn es zulassen, 3,1 m tief (drei
+  Stegplatten). Am Südgiebel des Bungalows: 3,6 × 3,1 m (mit Treppenturm am Pavillon 2,6 m).
+- **Umstellen:** In den Eigenschaften steht ein Satz, was angepasst wurde und warum; „Bauweise“ schaltet um, was nicht geht, ist grau mit Grund. Am
+  Giebel hat der Wintergarten Dach, Wände, Brüstung und Boden zur Wahl (`GBKAT.WG`). Die Vorschau zeigt schon die passende Form und Größe.
+- **Der Berater:** `anbau-giebel`, `anbau-passt`, `anbau-auf`, `anbau-davor` (mit dem Grund), `anbau-niedrig`, dazu `anbau-tuer` (Seite endet vor einer
+  Tür), `anbau-durchgang` (die Haustür führt hinein), `anbau-fenster` (Fenster verdeckt). Ein Weg, der nur zur Hauswand führt, ist kein Hindernis.
+- **Beweis:** `test/unit/garten_passung.test.mjs` setzt jede Art in mehreren Größen an jede Wand der sieben Gebäude von heute und an alle geplanten
+  Haustypen und zählt, was sich durchdringt (trennende Achsen, 2 cm Toleranz): 0. `GB_VOLL=1` rechnet alle Kataloggrößen und mehr Stellen.
+  Die Hüllen dafür (`test/unit/daten/haeuser_heute.json`, 24 KB) sind aus dem Modell gelesen; `test/garten_anbau.py` prüft, dass sie noch stimmen,
+  und misst die Durchdringung am Modell selbst.
+
+| Datei | Aufgabe |
+|---|---|
+| `gbau/gb_passung_rein.js` (GBPASSREIN, rein) | `raster`, `first`, `wirt`, `formen`, `ort`, `optionen`, `geplant` (Wände geplanter Häuser), `unterDach`, `aufDach` |
+| `gbau/gb_passung.js` (GBPASSUNG) | liest Wände und Dreiecke der Gebäude von heute (fertiger Garten, einmal), Pavillon mit Auskragung; `haeuser`, `tabu` |
+| `gbau/gb_anbau.js` | `ort`, `anlegen`, `formen` damit; Durchgang auch an Türen heutiger Häuser |
+| `gbau/gb_katalog.js` | Optionen `form`, `formw` (von Hand gewählt), `fuge`, `warum`, `giebel`, `wirt`, `wn`/`wg`, `dn`/`dg`, `wa` |
+
+Offen: Der Pavillon steht als feste Hülle aus Maßen in `gb_passung.js` (seine Teile liegen über die ganze Szene verschmolzen). Bewegliche Dinge (Bank, Tonne,
+Blumenkästen) zählen nicht als Haus – dafür gibt es „Umräumen“. Ein Anbau wandert nicht mit, wenn sein Haus verschoben wird.
+
+## Was neu ist (V20x)
 
 - **Zwei Anbauten im Regal „Bauten“** (Gruppe „Anbauten“, gleich nach den Häusern): **Vordach am Haus** (Pultdach auf Pfosten) und
   **Veranda am Haus** (dasselbe mit Holzdeck und Geländer). Größe, Dachdeckung, Farbe, Neigung und Alter wie bei den anderen Bauten.
-- **Sie lehnen sich an.** In Reichweite einer Hauswand abgesetzt oder hingezogen (bis 90 cm davor, oder quer über die Wand), nimmt der
+- **Sie lehnen sich an.** In Reichweite einer Hauswand abgesetzt oder hingezogen (bis 1,15 m davor, oder quer über die Wand), nimmt der
   Anbau die Wand: Rückseite bündig auf der Wandlinie, rechtwinklig dazu, entlang der Wand so geschoben, dass er innerhalb der Wand
   bleibt (breiter als die Wand: mittig). Das gilt im Plan (beim Setzen und beim Ziehen), im Vogelblick und zu Fuß (die Vorschau steht
   schon an der Wand). Wände sind die Gebäude von heute (Bungalow, Atelier, Waschhaus, Carport, Garage, Werkstatt, der Pavillon) und

@@ -651,7 +651,7 @@ export const GGANSICHT = (() => {
     return 0;
   }
   function doppel(e) {
-    if (!imBild(e) || S.fl || e.button > 0 || armiert() || P.mode === 'walk') return;
+    if (!imBild(e) || S.fl || e.button > 0 || armiert() || P.mode === 'walk' || document.body.dataset.ggschau) return; // echt-bauen schau
     merkeAuswahl();
     if (P.mode === 'top') {
       if (SITEPLAN.S.draw || !SITEPLAN.ground) return;
@@ -996,6 +996,8 @@ export const GGANSICHT = (() => {
       return GGAR.freierPlatz(x, y, (a, b) => GGAR.stehFrei(a, b, L));
     },
     gruppen,
+    hindernisse, // echt-bauen assistent: what may stand between the camera and a place
+    boden,
     get an() {
       return S.on;
     },

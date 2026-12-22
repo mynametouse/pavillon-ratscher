@@ -108,6 +108,115 @@ export const GBKARTEN = (() => {
     if (!TEX) lade();
     return MAT;
   }
+  // ---------------- Gemuese mit eigener Zeichnung (E4.3: Gruenkohl, Mangold, Liebstoeckel) ----------------
+  // The beete atlas is full (64 of 64 cells), so these three are drawn in code on a 3-cell strip (own texture, same alpha test) – no borrowed picture, no new program.
+  const CODE = { gruenkohl: 0, mangold: 1, liebstoeckel: 2 };
+  let CMAT = null,
+    CTX = null;
+  // whether a species is drawn in code (its pictures carry code, not an atlas cell)
+  const istCode = art => art in CODE;
+  function steck(c, x0, y0, x1, y1, w, col) {
+    c.strokeStyle = col;
+    c.lineWidth = w;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(x0, y0);
+    c.lineTo(x1, y1);
+    c.stroke();
+  }
+  // one leaf from (x, y): length l (px), angle a, colour; rund = round (kale), else a pointed blade (chard, lovage)
+  function blattCode(c, x, y, l, a, col, rund) {
+    const w = l * (rund ? 0.6 : 0.34);
+    c.save();
+    c.translate(x, y);
+    c.rotate(a);
+    c.fillStyle = col;
+    c.beginPath();
+    if (rund) c.ellipse(l * 0.5, 0, l * 0.5, w * 0.5, 0, 0, 6.2832);
+    else {
+      c.moveTo(0, 0);
+      c.bezierCurveTo(l * 0.3, -w * 0.5, l * 0.7, -w * 0.5, l, 0);
+      c.bezierCurveTo(l * 0.7, w * 0.5, l * 0.3, w * 0.5, 0, 0);
+    }
+    c.fill();
+    c.restore();
+  }
+  function gruenkohl(c, ox, n) {
+    const cx = ox + n / 2,
+      base = n - 10;
+    steck(c, cx, base, cx, 20, 5, '#3c682e'); // the upright stem
+    const cols = ['#4a7a38', '#417032', '#558a42'];
+    for (let i = 0; i < 9; i++) {
+      const y = base - 10 - i * 9.5,
+        side = i % 2 ? 1 : -1,
+        l = 44 - i * 2.2;
+      blattCode(c, cx, y, l, side * (0.38 + i * 0.05), cols[i % 3], true); // round, curled
+      blattCode(c, cx, y + 2, l * 0.7, side * (0.9 - i * 0.04), cols[(i + 1) % 3], true); // a smaller one above
+    }
+  }
+  function mangold(c, ox, n) {
+    const cx = ox + n / 2,
+      base = n - 8;
+    // the coloured stems (white and pink) fan out, a large blade at the tip
+    const S = [
+      [-0.55, '#e8a050'],
+      [-0.28, '#f0ead8'],
+      [0, '#e8a0b0'],
+      [0.28, '#f0ead8'],
+      [0.55, '#e8a050'],
+    ];
+    for (const [dx, col] of S) {
+      const tx = cx + dx * n * 0.46,
+        ty = 16 + Math.abs(dx) * n * 0.16;
+      steck(c, cx, base, tx, ty, 5, col);
+      blattCode(c, tx, ty, 40, Math.PI / 2 + dx * 0.5, '#5a9a4a', false);
+      blattCode(c, tx, ty, 30, Math.PI / 2 + dx * 0.9, '#69a85a', false);
+    }
+  }
+  function liebstoeckel(c, ox, n) {
+    const cx = ox + n / 2,
+      base = n - 8;
+    for (let s = -1; s <= 1; s++) {
+      const sx = cx + s * n * 0.16;
+      steck(c, sx, base, sx + s * 5, 14, 3, '#5a8a4a');
+      for (let i = 0; i < 7; i++) {
+        const y = 26 + i * 10,
+          side = i % 2 ? 1 : -1,
+          l = 30 - i * 1.6;
+        blattCode(c, sx + s * 3, y, l * 0.55, side * (0.95 + i * 0.04), '#6aaa5a', false);
+        blattCode(c, sx + s * 3, y, l * 0.55, side * (0.55 + i * 0.04), '#78b468', false);
+      }
+    }
+  }
+  function codeTexture() {
+    if (CTX) return CTX;
+    const n = 128,
+      cv = document.createElement('canvas');
+    cv.width = n * 3;
+    cv.height = n;
+    const c = cv.getContext('2d');
+    gruenkohl(c, 0, n);
+    mangold(c, n, n);
+    liebstoeckel(c, 2 * n, n);
+    CTX = new THREE.CanvasTexture(cv);
+    CTX.colorSpace = THREE.SRGBColorSpace;
+    CTX.anisotropy = 4;
+    return CTX;
+  }
+  function materialCode() {
+    if (CMAT) return CMAT;
+    CMAT = patchSV(
+      new THREE.MeshStandardMaterial({
+        map: codeTexture(),
+        alphaTest: 0.45,
+        roughness: 0.82,
+        metalness: 0,
+        envMapIntensity: 0.6,
+      })
+    );
+    CMAT.name = 'pflanzen-karten-code';
+    return CMAT;
+  }
   // the picture of a plant on day d: its stage from the species' year, a few days earlier or later by its seed; null when the species
   // has nothing in the bed then, or this plant is not among the share of that stage
   function bild(art, d, k = 0) {
@@ -120,7 +229,9 @@ export const GBKARTEN = (() => {
       if (t < von || t > bis) continue;
       if (Number.isFinite(anteil) && h01(k, 2) > anteil) return null;
       const b = P.bilder[stufe];
-      if (!b || !Array.isArray(b.zelle)) return null;
+      if (!b) return null;
+      if (b.code) return { stufe, code: true, hoehe: b.hoehe || 1 };
+      if (!Array.isArray(b.zelle)) return null;
       return { stufe, zelle: b.zelle, hoehe: b.hoehe || 1 };
     }
     return null;
@@ -139,16 +250,27 @@ export const GBKARTEN = (() => {
     const P = BWARTEN.beet && BWARTEN.beet[p.art],
       b = P && bild(p.art, d, p.k);
     if (!b) return null;
-    const [col, row] = b.zelle,
-      [oben, breite] = ZELLE.get(col + ',' + row) || [0.97, 1],
-      hm = P.hoehe_m || [0.3, 0.5],
+    let oben, breite, u0, u1, v0, v1;
+    if (b.code) {
+      oben = 1;
+      breite = 1;
+      const i = CODE[p.art] !== undefined ? CODE[p.art] : 0;
+      u0 = i / 3;
+      u1 = (i + 1) / 3;
+      v0 = 0;
+      v1 = 1;
+    } else {
+      const [col, row] = b.zelle;
+      [oben, breite] = ZELLE.get(col + ',' + row) || [0.97, 1];
+      u0 = (col + 0.5 - breite / 2) / 8;
+      u1 = (col + 0.5 + breite / 2) / 8;
+      v1 = 1 - row / 8;
+      v0 = 1 - (row + 1) / 8;
+    }
+    const hm = P.hoehe_m || [0.3, 0.5],
       hp = (hm[0] + (hm[1] - hm[0]) * h01(p.k, 3)) * b.hoehe * (p.h || 1),
       H = hp / oben,
       W = H * breite,
-      u0 = (col + 0.5 - breite / 2) / 8,
-      u1 = (col + 0.5 + breite / 2) / 8,
-      v1 = 1 - row / 8,
-      v0 = 1 - (row + 1) / 8,
       c = p.c,
       auf = norm(p.auf || [0, 0, 1]),
       a0 = h01(p.k, 4) * Math.PI;
@@ -460,6 +582,8 @@ export const GBKARTEN = (() => {
     lade,
     hoehe,
     material,
+    materialCode,
+    istCode,
     laubMaterial,
     kernMaterial,
     jahreszeit,

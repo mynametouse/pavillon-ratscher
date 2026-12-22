@@ -40,6 +40,8 @@ export const GBLISTE = (() => {
     'Sauna',
     'Garten',
     'Ausstattung',
+    'Wintergarten',
+    'Material', // echt-bauen baukasten
   ];
   // the list of one building: timber rows summed by (kat, bez, q, len), area rows by (kat, bez)
   function rows(B) {
@@ -73,6 +75,8 @@ export const GBLISTE = (() => {
     const b = r.bez;
     if (r.kat === 'Fundament') {
       const f = GBKAT.FUNDAMENTE.find(e => b.startsWith(e.name.split(' (')[0]));
+      // (echt-bauen assistent: the small slabs under a veranda's joists are pieces, not a poured slab by the square metre)
+      if (b.startsWith('Betonplatten 30')) return [r.m2 * 3.5, false];
       if (b.startsWith('Betonplatte')) return [r.m2 * 95, false];
       return [r.m2 * (f ? f.eur : 12), false];
     }
@@ -84,7 +88,7 @@ export const GBLISTE = (() => {
     }
     if (r.kat === 'Wände') return [r.m2 * (o.wand === 'block' ? PREIS.block_m2 : PREIS.fassade_m2), true];
     if (r.kat === 'Boden')
-      return b.startsWith('Dielen')
+      return /^(Terrassend|D)ielen/.test(b) // (echt-bauen assistent: a veranda's deck is timber too)
         ? [r.m2 * PREIS.dielen_m2, true]
         : b.startsWith('Kies')
           ? [r.m2 * PREIS.kies_m2, false]
@@ -108,6 +112,52 @@ export const GBLISTE = (() => {
           : b.startsWith('Hitzeschutz')
             ? [160, false]
             : [r.m2 * PREIS.sauna_m2, false];
+    // echt-bauen baukasten: what a free building is made of beside its timber (gbau/gb_frei.js) – rough prices of 2026, assumed
+    if (r.kat === 'Material') {
+      const P = [
+        ['Beton', 190, false],
+        ['Stützenfüße', 15, false],
+        ['Gehwegplatten', 14, false],
+        ['Natursteine', 28, false],
+        ['Erde', 38, false],
+        ['Dielen', 34, true],
+        ['Terrassenschrauben', 0.12, false],
+        ['Holzbauschrauben', 0.45, false],
+        ['Holzplatte', 24, false],
+        ['Stegplatten', 32, false],
+        ['VSG-Scheibe', 95, false],
+        ['Glasscheibe', 0, false],
+        ['Stahlseil', 5.5, false],
+        ['Tau', 3.5, false],
+        ['Seilbeschläge', 9, false],
+        ['Leitersprossen', 3, false],
+        ['Teichfolie', 11, false],
+      ].find(e => b.startsWith(e[0]));
+      return P ? [r.m2 * P[1], P[2]] : [0, false];
+    }
+    // echt-bauen: what a winter garden is made of beside its timber (gbau/gb_wg.js) – rough prices of 2026, assumed
+    if (r.kat === 'Wintergarten') {
+      const P = [
+        ['Stegplatten', 32, false],
+        ['Überkopfglas', 115, false],
+        ['Deckprofile', 14, false],
+        ['Firsthaube', 19, false],
+        ['Dreischichtplatten', 34, false],
+        ['Stahlband', 28, false],
+        ['Fensterflügel gebraucht', 0, false],
+        ['Isolierglas', 95, false],
+        ['Scheiben der Giebel', 60, false],
+        ['Fugendichtband', 6, false],
+        ['Schlüsselschrauben', 2.5, false],
+        ['Windrispenband', 2, false],
+        ['Randsteine', 5, false],
+        ['Trittplatten', 14, false],
+        ['Winkelverbinder', 160, false],
+        ['Gehwegplatten', 14, false],
+        ['Splitt und Schotter', 12, false],
+      ].find(e => b.startsWith(e[0]));
+      return P ? [r.m2 * P[1], P[2]] : [0, false];
+    }
     if (r.kat === 'Garten') {
       // small things of the garden: [price per unit, is it wood one can saw oneself]
       const P = [
@@ -185,6 +235,23 @@ export const GBLISTE = (() => {
         ['Gehwegplatten', 6, false],
         ['Terrassenschrauben', 0.12, false],
         ['Trittplatten', 14, false],
+        // echt-bauen gelaende: walls, terraces, steps (natural stone from the quarry, by the tonne)
+        ['Mauersteine Naturstein', 165, false],
+        ['Hintermauerung', 45, false],
+        ['Decksteine Naturstein', 48, false],
+        ['Schotter 0/32', 52, false],
+        ['Dränagekies', 58, false],
+        ['Filtervlies', 2, false],
+        ['Dränrohr', 4, false],
+        ['Füllboden', 0, false],
+        ['Noppenbahn', 6, false],
+        ['Gabionenkörbe', 58, false],
+        ['Gabionensteine', 62, false],
+        ['Blockstufen Naturstein', 48, false],
+        ['Pfostenträger', 9, false],
+        ['Findlinge', 85, false],
+        ['Mutterboden', 0, false],
+        ['Betonplatten als Auflager', 3.5, false],
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }
@@ -213,7 +280,7 @@ export const GBLISTE = (() => {
               ? 0.04
               : r.bez.startsWith('Rindenmulch')
                 ? 0
-                : r.bez.startsWith('Dielen') || r.kat === 'Veranda'
+                : /^(Terrassend|D)ielen/.test(r.bez) || r.kat === 'Veranda'
                   ? 0.027
                   : 0.02);
       } else restEur += e;
@@ -289,5 +356,5 @@ export const GBLISTE = (() => {
     );
     return L.join('\n');
   }
-  return { rows, summe, text, PREIS, de };
+  return { rows, summe, text, PREIS, de, preis }; // echt-bauen heft: preis – the booklet's shopping list names the price of every row
 })();
