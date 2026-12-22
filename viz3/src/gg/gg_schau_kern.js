@@ -499,6 +499,12 @@ export const GGSCHKERN = (() => {
         ].map(q => vonOrt(q[0], q[1])),
         x = E.map(q => q[0]),
         y = E.map(q => q[1]);
+      // (a crown is round: its box stays as wide as it is, however the building is turned)
+      if (b[6]) {
+        const m = vonOrt((b[0] + b[1]) / 2, (b[2] + b[3]) / 2),
+          r = (b[1] - b[0]) / 2;
+        return [m[0] - r, m[0] + r, m[1] - r, m[1] + r, b[4] - gz, b[5] - gz, 1];
+      }
       return [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y), b[4] - gz, b[5] - gz];
     });
     const B = {
@@ -686,7 +692,7 @@ export const GGSCHKERN = (() => {
       if (vor && neu && vor.phase !== neu.phase && weiter) melde('schau:phase', { von: vor.phase, zu: neu.phase });
       if (B.fertig) {
         if (weiter && vor) melde('schau:phase', { von: vor.phase, zu: '' });
-      } else melde('schau:schritt', { nr: i + 1, n: N, schritt: neu });
+      } else melde('schau:schritt', { nr: i + 1, n: N, schritt: neu, sprung: !weiter });
       sag('schritt');
       if (B.hand) {
         loecher();
@@ -810,7 +816,9 @@ export const GGSCHKERN = (() => {
       // where they will be in a moment: the camera is there when they are
       const S1 = B.laeuft ? Q.vorschau(B.D, Q.natur(B.D, Math.min(B.D.dauer, B.tf + 1.1 * B.tempoK)), VOR) : S,
         q = Q.rahmen(P, B.D, S1, Math.sin((V.eng / 2) * RAD), B.kam.c, _ra);
+      q[3] = Math.min(q[3], B.kam.max || 13);
       if (B.laeuft) K.t += dt;
+      naeher(q, B.kam.az, B.kam.el);
       // a slow drift keeps the depth of the scene alive
       const az = B.kam.az + (B.laeuft ? Math.sin(K.t * 0.16) * 5 : 0),
         a = azOrt(az) * RAD,
@@ -839,6 +847,26 @@ export const GGSCHKERN = (() => {
       if (still && !B.laeuft) return;
       U.kamera.setze({ tgt: [ist[0], ist[1], ist[2]], r: ist[3], az: ist[4], el: ist[5] });
       U.dirty();
+    }
+    // the camera would stand in a crown or behind something: nearer, and more towards the middle of the work
+    const _k = [0, 0, 0];
+    function naeher(q, az, el) {
+      if (!HIND.length) return 0;
+      const r0 = q[3],
+        e = el * RAD,
+        ux = Math.sin(az * RAD) * Math.cos(e),
+        uy = Math.cos(az * RAD) * Math.cos(e),
+        uz = Math.sin(e);
+      for (let n = 0; n < 5; n++) {
+        const r = Math.max(4.6, r0 * (1 - n * 0.14));
+        _k[0] = q[0] + ux * r;
+        _k[1] = q[1] + uy * r;
+        _k[2] = q[2] + uz * r;
+        q[3] = r;
+        if (!Q.steckt(_k, HIND, 0.7) && Q.freieSicht(_k, q, HIND)) return n;
+        if (n > 1) for (let i = 0; i < 2; i++) q[i] += (B.kam.c[i] - q[i]) * 0.3;
+      }
+      return 5;
     }
     // the camera at its place at once (tests, pictures, after a jump far away)
     function springe() {
