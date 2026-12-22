@@ -337,6 +337,7 @@ export const GBREGELN = (() => {
   const dirName = deg => SUN[Math.round(GPSUN.wahr(deg) / 45) % 8];
   const typeOf = it => it.typ || (it.B && it.B.typ);
   function check(items, site, x = {}) {
+    items = items.filter(it => it.typ !== 'leitung'); // natur-versorgung: a cable in the ground – vs/vs_kern.js checks it
     const out = [],
       add = (id, lvl, k, text, grund) => out.push({ id, lvl, k, text, grund: grund || '' });
     const closed = items.filter(it => it.B.facts.geschlossen);
