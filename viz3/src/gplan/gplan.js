@@ -139,7 +139,10 @@ export const GPLAN = (() => {
     return D.p;
   }
   // ---------------- the site for the adviser: boundary, buildings (where they stand now), paths, bridge, brook, standing trees ----------------
-  const PAV = { c: [2.95, 2], az: 90, hx: 3.95, hy: 3.05 }; // the pavilion with its cantilevers (as world/siteplan.js)
+  // the pavilion with its cantilevers (as world/siteplan.js), as the design shows it: A with the stair tower in the east, B without
+  // (echt-bauen: the tower's place counted as built in B too – an annex to the bungalow was told to stand on the pavilion)
+  const PAV = { A: { c: [2.95, 2], az: 90, hx: 3.95, hy: 3.05 }, B: { c: [2, 2], az: 90, hx: 3, hy: 3.05 } },
+    pavNow = () => PAV[window.VARIANT === 'A' ? 'A' : 'B'];
   // name, gender (for the adviser's sentences), height (m, for its shadow), genitive (plant list: „3 m nördlich des Bungalows“)
   const BLD = {
     garage: ['Garage', 'f', 2.4, 'der Garage'],
@@ -160,6 +163,7 @@ export const GPLAN = (() => {
     const ph = window.PHASE | 0,
       k =
         ph +
+        (window.VARIANT === 'A' ? 'A' : 'B') +
         ':' +
         Object.keys(BLD)
           .map(b => (BUILD[b] ? BUILD[b].dx + ',' + BUILD[b].dy + ',' + BUILD[b].da + (BUILD[b].weg ? 'w' : '') : ''))
@@ -168,7 +172,7 @@ export const GPLAN = (() => {
     if (siteC && k === siteK) return siteC;
     siteK = k;
     const buildings = [
-      { key: 'pavillon', name: 'Pavillon', g: 'm', h: 7.2, gen: 'des Pavillons', foot: rectCorners(PAV) },
+      { key: 'pavillon', name: 'Pavillon', g: 'm', h: 7.2, gen: 'des Pavillons', foot: rectCorners(pavNow()) },
     ];
     for (const [k, [name, g, h, gen]] of Object.entries(BLD))
       // garten-bestand: one taken away in the draft (gbau/gb_bestand.js) is not there
