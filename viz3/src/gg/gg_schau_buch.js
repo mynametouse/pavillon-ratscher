@@ -573,6 +573,7 @@ export const GGSCHBUCH = (() => {
       }
       const p = pfad(F, [c.x, c.y], [q.x, q.y], andere([w]));
       if (p.geist) D.geister++;
+      if (p.nah) q = bisDahin(p, q);
       const W = wegAus(p.p),
         T = Math.max(0.5, W.L / v + 0.4);
       seg(
@@ -581,6 +582,11 @@ export const GGSCHBUCH = (() => {
       );
       return a + T;
     }
+    // no way in: he stops where he gets nearest to it and hands things over from there
+    const bisDahin = (p, q) => {
+      const e = p.p[p.p.length - 1];
+      return { x: e[0], y: e[1], az: azVon(q.x - e[0], q.y - e[1]) };
+    };
     const warte = (w, bis, x) => {
       const c = cur[w];
       if (bis - c.t > 1e-3)
@@ -943,6 +949,7 @@ export const GGSCHBUCH = (() => {
       const W = Lt.map((w, k) => {
           const p = pfad(F, [cur[w].x, cur[w].y], [Z[k].x, Z[k].y], andere(Lt));
           if (p.geist) D.geister++;
+          if (p.nah) Z[k] = bisDahin(p, Z[k]);
           return wegAus(p.p);
         }),
         a = Math.max(cur[Lt[0]].t, cur[Lt[1]].t),
@@ -1286,7 +1293,7 @@ export const GGSCHBUCH = (() => {
         const p = T[k] && P.pose.get(T[k].id),
           m = T[k] && M(T[k].id);
         if (p && m.lager !== 'klein') {
-          const x = p.stapel.stell0(0, 0.45);
+          const x = p.stapel.stell0(leute.length > 1 ? (k - 0.5) * 0.9 : 0, 0.45);
           geh(w, { x: x[0], y: x[1], az: p.stapel.az }, 0, TRAG);
         }
       }
@@ -1713,6 +1720,7 @@ export const GGSCHBUCH = (() => {
     X.vz = [0, 1, 2].map(k => (dot(dreheQ(q, X.m.a[k], [0, 0, 0]), Te[k]) >= 0 ? 1 : -1));
     return X;
   }
+  const neuerPerson = () => ({ x: 0, y: 0, z: 0, az: 0, _i: 0, _d: null });
   function neuerStand() {
     const S = { leute: [], teile: new Map(), karren: [], fokus: [0, 0, 0], griffe: [], text: null };
     for (let k = 0; k < 2; k++)
@@ -2019,27 +2027,72 @@ export const GGSCHBUCH = (() => {
     o.q[2] = q[2];
     o.q[3] = q[3];
   }
+  // on which side the person a passes the person b on this way: decided once for the whole way, where the two are nearest to each other
+  const _va = neuerPerson(),
+    _vb = neuerPerson();
+  function vorbei(D, a, q, b) {
+    const L = q.seite || (q.seite = []);
+    if (L[b]) return L[b];
+    _va._d = _vb._d = null;
+    let bd = 1e9,
+      s = 1;
+    for (let t = q.a; t <= q.b; t += 0.15) {
+      person(D, a, t, _va);
+      person(D, b, t, _vb);
+      const dx = _vb.x - _va.x,
+        dy = _vb.y - _va.y,
+        d = dx * dx + dy * dy;
+      if (d >= bd) continue;
+      bd = d;
+      // he is to the right of the way: on by the left; both on the same way: one left, one right of it
+      const quer = dx * Math.cos(_va.az * RAD) - dy * Math.sin(_va.az * RAD);
+      s = Math.abs(quer) < 0.12 && _vb.tut === 'geh' && Math.cos((_va.az - _vb.az) * RAD) > 0.3 ? (a < b ? 1 : -1) : quer > 0.02 ? -1 : 1;
+    }
+    return (L[b] = s);
+  }
   function stand(P, D, t, S) {
     for (let w = 0; w < S.leute.length; w++) person(D, w, t, S.leute[w]);
-    // nobody stands inside somebody else: two who come too close give way
-    for (let a = 0; a < S.leute.length; a++)
-      for (let b = a + 1; b < S.leute.length; b++) {
-        const A = S.leute[a],
-          B = S.leute[b];
-        if (A.trag && B.trag && A.trag[0] === B.trag[0]) continue;
+    // nobody walks through somebody else: who walks passes on the free side, softly, and is back on his way at its ends
+    for (let a = 0; a < S.leute.length; a++) {
+      const A = S.leute[a];
+      A._x = A._y = 0;
+      if (A.tut === 'steh') {
+        // who waits where somebody else is at work stands a step aside, and is back when it is his turn
+        for (let r = 0; r < 3; r++)
+          for (let b = 0; b < S.leute.length; b++) {
+            const B = S.leute[b];
+            if (a === b || B.tut === 'geh' || (B.tut === 'steh' && b > a) || (A.trag && B.trag && A.trag[0] === B.trag[0])) continue;
+            const dx = A.x + A._x - B.x - (b < a ? B._x : 0),
+              dy = A.y + A._y - B.y - (b < a ? B._y : 0),
+              d = Math.hypot(dx, dy);
+            if (d >= 0.6) continue;
+            const k = (0.6 - d) * glatt(Math.min(t - A.seg.a, A.seg.b - t, t - B.seg.a, B.seg.b - t) / 0.6),
+              w = d > 0.05 ? Math.atan2(dx, dy) : (A.az + 90) * RAD;
+            A._x += Math.sin(w) * k;
+            A._y += Math.cos(w) * k;
+          }
+        continue;
+      }
+      if (A.tut !== 'geh') continue;
+      const rx = Math.cos(A.az * RAD),
+        ry = -Math.sin(A.az * RAD),
+        e = glatt(Math.min(t - A.seg.a, A.seg.b - t) / 0.55);
+      for (let b = 0; b < S.leute.length; b++) {
+        const B = S.leute[b];
+        if (a === b || (A.trag && B.trag && A.trag[0] === B.trag[0])) continue;
         const dx = B.x - A.x,
           dy = B.y - A.y,
           d = Math.hypot(dx, dy);
-        if (d >= 0.55 || (A.tut === 'griff' && B.tut === 'griff')) continue;
-        const nx = d > 1e-3 ? dx / d : Math.cos(A.az * RAD),
-          ny = d > 1e-3 ? dy / d : -Math.sin(A.az * RAD),
-          k = 0.55 - d,
-          ka = A.tut === 'griff' ? 0 : B.tut === 'griff' ? 1 : 0.5;
-        A.x -= nx * k * ka;
-        A.y -= ny * k * ka;
-        B.x += nx * k * (1 - ka);
-        B.y += ny * k * (1 - ka);
+        if (d >= 0.8) continue;
+        const k = glatt((0.8 - d) / 0.45) * e * 0.4 * vorbei(D, a, A.seg, b);
+        A._x += rx * k;
+        A._y += ry * k;
       }
+    }
+    for (const A of S.leute) {
+      A.x += A._x;
+      A.y += A._y;
+    }
     for (let k = 0; k < S.karren.length; k++) karreJetzt(D, S, k, t);
     for (const [id, L] of D.teile) {
       let o = S.teile.get(id);
