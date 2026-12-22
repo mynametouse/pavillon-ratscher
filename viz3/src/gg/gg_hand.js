@@ -12,8 +12,9 @@
 //   F.geh([x, y, z, az?], dt) the place on its way now: steps from the way covered, looks where it goes; a jump over 1 m is like stelle
 //   F.traegt(obj, { l, r, lokal? } | null)   the hands on a part that the caller moves; l, r: [x, y, z] in site coordinates (lokal: true → in the
 //                             part's own frame, then once is enough); without points it takes hold at the edge by itself
-//   F.griff(art, { an, n, teil, seite, dauer, boden }, t)   works at an = [x, y, z], n = [nx, ny] from there to the person; t: seconds since it began
+//   F.griff(art, { an, n, teil, seite, dauer, boden, ziel }, t)   works at an = [x, y, z], n = [nx, ny] from there to the person; t: seconds since it began
 //       seite: 'oben' | 'vorn' | 'unten' – from where the tool works (else: from above below chest height, from the front above it)
+//       ziel (setzen, legen; may be left out): [x, y, z] where the middle of the part ends – the figure steps up to it, a platform gets its height
 //       → { treffer: how many blows so far, tief: 0…1 how far the tool is in, rel: [dx, dy, dz] a part being set is still away from its place }
 //   F.ruhe([x, y, z]?)        stands and looks there
 //   F.takt(dt)                works out the picture
@@ -413,35 +414,39 @@ export const GGHAND = (() => {
       }
       q.da = true;
     }
-    // the hands on their way along the part; along a bar no further than the arm reaches from about where the shoulder is
+    // the hands on their way along the part; along a bar or an edge no further than the arm reaches from about where the shoulder is
     function teilNach() {
       const b = T.box,
         w = glatt(T.ug),
-        lang = b.h[1] * 2 <= PLATTE,
         sk = P.h / 1.8;
-      if (lang) _ax[0].copy(b.a[0]).transformDirection(TM);
-      _mi.copy(b.c).applyMatrix4(TM);
       for (const sd of ['L', 'R']) {
         const q = TG[sd];
         if (!q.da) continue;
         for (let i = 0; i < 3; i++) q.u[i] = q.u0[i] + (q.z[i] - q.u0[i]) * w;
-        if (!lang) continue;
-        // the shoulder over the bar's height there (it comes down with the knees)
+        if (q.flach) continue;
         const k = sd === 'L' ? 1 : -1,
-          y = _mi.y + _ax[0].y * q.u[0],
-          sy = clamp(y + 0.55 * sk, 0.78 * sk, R.mass.schulter);
-        _d.set(0.19 * sk * k, sy, 0.1).sub(_mi);
-        const s0 = _d.dot(_ax[0]), // the nearest place on the bar
+          h = b.h[q.ax];
+        q.a.copy(b.a[q.ax]).transformDirection(TM);
+        teilOrt(sd, _mi);
+        const y = _mi.y;
+        _mi.addScaledVector(q.a, -q.u[q.ax]); // the middle of that edge
+        // the shoulder over the height of the hand there (it comes down with the knees)
+        _d.set(0.19 * sk * k, clamp(y + 0.55 * sk, 0.78 * sk, R.mass.schulter), 0.1).sub(_mi);
+        const s0 = _d.dot(q.a), // the nearest place on it
           quer2 = _d.lengthSq() - s0 * s0,
           r = Math.sqrt(Math.max(0.02, (0.63 * sk) ** 2 - quer2));
-        q.u[0] = clamp(clamp(q.u[0], s0 - r, s0 + r), -b.h[0] + 0.03, b.h[0] - 0.03);
+        q.u[q.ax] = clamp(clamp(q.u[q.ax], s0 - r, s0 + r), -h + 0.03, h - 0.03);
       }
-      if (lang && TG.L.da && TG.R.da && Math.abs(TG.L.u[0] - TG.R.u[0]) < 0.16) {
+      const L = TG.L,
+        Re = TG.R;
+      if (L.da && Re.da && !L.flach && !Re.flach && L.ax === Re.ax && L.rand === Re.rand && Math.abs(L.u[L.ax] - Re.u[L.ax]) < 0.16) {
         // not one hand on the other
-        const m = (TG.L.u[0] + TG.R.u[0]) / 2,
-          s = Math.sign(TG.L.z[0] - TG.R.z[0]) || 1;
-        TG.L.u[0] = clamp(m + 0.08 * s, -b.h[0] + 0.03, b.h[0] - 0.03);
-        TG.R.u[0] = clamp(m - 0.08 * s, -b.h[0] + 0.03, b.h[0] - 0.03);
+        const i = L.ax,
+          h = b.h[i],
+          m = (L.u[i] + Re.u[i]) / 2,
+          s = Math.sign(L.z[i] - Re.z[i]) || 1;
+        L.u[i] = clamp(m + 0.08 * s, -h + 0.03, h - 0.03);
+        Re.u[i] = clamp(m - 0.08 * s, -h + 0.03, h - 0.03);
       }
     }
     // where one takes hold of it: by the caller's two points, or by itself – a bar across in front at both sides of the middle, a bar along the
@@ -486,6 +491,14 @@ export const GGHAND = (() => {
             const e0 = h[0] - Math.abs(u[0]),
               e1 = h[1] - Math.abs(u[1]);
             wo = Math.min(e0, e1) > 0.09 ? 'innen' : e0 < e1 ? 'ende' : 'kante';
+            if (wo === 'innen' && Math.abs(_ax[2].y) > 0.6) {
+              // it lies flat: under the edge that is nearest to the body, not on top of it
+              const a0 = Math.abs(_ax[0].z),
+                a1 = Math.abs(_ax[1].z),
+                i = a1 >= a0 ? 1 : 0;
+              wo = i ? 'kante' : 'ende';
+              u[i] = -(Math.sign(_ax[i].z) || 1) * h[i];
+            }
           }
           setzPunkt(sd, u[0], u[1], wo);
         }
@@ -574,6 +587,8 @@ export const GGHAND = (() => {
       for (let i = 0; i < 3; i++) out.addScaledVector(b.a[i], q.u[i]);
       return out.applyMatrix4(TM);
     }
+    const WAHL2 = [1, -1],
+      WAHL4 = [1, -1, 2, -2];
     function teilZiel(sd, z) {
       const q = TG[sd],
         b = T.box,
@@ -592,7 +607,9 @@ export const GGHAND = (() => {
         return;
       }
       q.a.copy(b.a[q.ax]).transformDirection(TM);
-      const probe = sig => {
+      const probe = art => {
+        const sig = Math.sign(art),
+          lose = Math.abs(art) > 1.5; // the hand turns round the edge as the forearm wants it
         z.f = z.fl = null;
         z.t.copy(q.a).multiplyScalar(sig);
         if (q.rand) {
@@ -606,7 +623,7 @@ export const GGHAND = (() => {
           _c.crossVectors(_f0, _ff);
           const w = Math.atan2(_c.dot(z.t), _f0.dot(_ff)),
             k = clamp(w, -0.6, 0.6);
-          if (k !== w) {
+          if (k !== w && !lose) {
             z._f.copy(_f0).applyAxisAngle(z.t, k);
             z.f = z._f;
             R.greife(sd, z);
@@ -629,14 +646,23 @@ export const GGHAND = (() => {
         // a load lies on the palm or hangs in the fingers, it does not hang under a hand that comes from above
         _c.copy(hd.innen).applyQuaternion(hd.H.wq);
         const last = z.P.y < R.mass.schulter + 0.1 ? Math.max(0, -_c.y - 0.15) * 2.2 : 0;
-        return (M.w / 32) ** 2 + (M.tw / 75) ** 2 + (M.d / 0.03) ** 2 + last * last;
+        return (M.w / 32) ** 2 + (M.tw / 75) ** 2 + (M.d / 0.03) ** 2 + last * last + (lose ? 1.2 : 0);
       };
-      if (!q.sig) {
-        const p = probe(1),
-          m = probe(-1);
-        q.sig = p <= m ? 1 : -1;
+      // which way round is chosen once, and again only when it has become a strain
+      const jetzt = q.sig ? probe(q.sig) : 1e9;
+      if (jetzt > 9) {
+        let best = jetzt - 2,
+          wahl = q.sig;
+        for (const a of q.rand ? WAHL4 : WAHL2) {
+          const c = probe(a);
+          if (c < best || !wahl) {
+            best = c;
+            wahl = a;
+          }
+        }
+        q.sig = wahl;
+        probe(wahl);
       }
-      probe(q.sig);
       R.finger(sd, q.rand ? 'kante' : z.r < 0.024 ? 'greif' : z.r < 0.042 ? 'rund' : 'haken');
     }
     // the trunk turns and leans towards a part at the side that the arms alone do not reach (over the clip of walking)
@@ -861,15 +887,25 @@ export const GGHAND = (() => {
     }
 
     // ---- the grip ----
+    // how high the hands will work: at the place, or where a part that is set can be held – an upright one (a post, a door) lower down
+    function hoeheZu(D, o) {
+      let z = o.an[2];
+      if (!D.teil || !T || !T.box) return z;
+      if (o.ziel) z = o.ziel[2];
+      const b = T.box;
+      let hz = 0;
+      for (let i = 0; i < 3; i++) hz += Math.abs(b.a[i].y) * b.h[i];
+      return z - Math.max(0, hz - 0.12);
+    }
     function griffStart(art, o) {
       const D = ART[art] || ART.halten;
       const b = o.boden != null ? o.boden : S.z,
         sk = P.h / 1.8,
-        hAn = o.an[2] - b,
+        hAn = hoeheZu(D, o) - b,
         // higher than the arms work well: up on a platform, so that the place is at the height of the chest
-        hoch = hAn > 2.05 ? clamp(Math.ceil((hAn - (D.hoehe || 1.38) * sk) * 10 - 1e-6) / 10, 0.3, 1.7) : 0;
+        hoch = hAn > 1.86 * sk ? clamp(Math.ceil((hAn - (D.hoehe || 1.38) * sk) * 10 - 1e-6) / 10, 0.3, 1.7) : 0;
       const k = (K = {
-        art, D, o, H, R, F, erg, sk, boden: b, hoch, h: P.h, u: hAn - hoch, ab: 0.55, quer: 0, kniet: false, seite: null,
+        art, D, o, H, R, F, erg, sk, boden: b, hoch, h: P.h, u: o.an[2] - b - hoch, ab: 0.55, quer: 0, kniet: false, seite: null,
         werk: null, zweit: null, W: null, W2: null, A: new V3(), S: new V3(), spitze: null, dH: null, fr: null, greifen, zeigSchraube,
       });
       D.stand(k, GGGRIFFE);
@@ -888,7 +924,13 @@ export const GGHAND = (() => {
         x = S.x + (dx / l) * 0.36;
         y = S.y + (dy / l) * 0.36;
       }
-      k.fr = { x, y, z: b + hoch, az };
+      // with a part in the hands the caller's place counts: two people stand at its two ends; only a small step to or from it
+      if (D.teil && D.folgt) {
+        const f = S.az * D2R,
+          A = o.ziel || o.an,
+          v = clamp((A[0] - S.x) * Math.sin(f) + (A[1] - S.y) * Math.cos(f) - k.ab, -0.2, o.ziel ? 0.5 : 0.2);
+        k.fr = { x: S.x + Math.sin(f) * v, y: S.y + Math.cos(f) * v, z: b + hoch, az: S.az };
+      } else k.fr = { x, y, z: b + hoch, az };
       const nimm = w => {
         if (!w) return null;
         if (!wz[w]) {
@@ -999,10 +1041,27 @@ export const GGHAND = (() => {
       if (T && K.D.teil)
         for (const sd of ['L', 'R'])
           if (TG[sd].da) {
-            const z = H[sd];
-            z.teil = T.obj;
+            const z = H[sd],
+              k = sd === 'L' ? 1 : -1;
             z.w = 1;
             teilOrt(sd, z.P);
+            // from about where the shoulder will be
+            _d.set(0.2 * K.sk * k, clamp(z.P.y + 0.45 * K.sk, 0.7 * K.sk, R.mass.schulter), 0.12);
+            _c.subVectors(z.P, _d);
+            const l = _c.length(),
+              zuWeit = l > 0.98 * K.sk;
+            z.teil = zuWeit ? null : T.obj;
+            if (zuWeit) {
+              z.P.copy(_d).addScaledVector(_c, (0.66 * K.sk) / l);
+              z._f.copy(_c).multiplyScalar(1 / l);
+              z.t.set(0, 1, 0).addScaledVector(z._f, -z._f.y);
+              if (z.t.lengthSq() < 0.05) z.t.set(-k, 0, 0);
+              z.t.normalize();
+              z.f = z._f;
+              z.fl = null;
+              z.r = 0;
+              z.h = 'locker';
+            }
           }
       koerper();
       mess.spitze = 0;
