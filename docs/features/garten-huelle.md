@@ -28,5 +28,6 @@ gezeichnet. `plan.feld` nennt das Stück Wand, das die Teile des Plans füllen, 
 - **OFFEN:** Ganz neue Türen finden heute an keinem der beiden Häuser Platz, weil Möbel davorstehen oder die Wand zu niedrig ist (nur versetzen und ändern geht). Abhilfe: Möbel im Modell versetzbar machen.
 - **OFFEN:** Holzhaus und Werkstatt sind noch feste Hüllen.
 - **OFFEN:** Dachüberstand kürzen hat noch keinen eigenen Werkplan, nur Menge und Preis.
+- **OFFEN:** Beim Zuschauen bleiben die Möbel stehen: Am Westfenster des Bungalows steht eine Stütze im Sofa, und am Sturz arbeiten die Leute von außen, weil innen kein Platz ist. Der Text sagt „Zuerst das Sofa wegräumen“.
 - **OFFEN:** Beim Zuschauen fehlen Gardinen, Läden und Blumenkästen des alten Fensters von Anfang an; neue Fenster bekommen keine Gardinen.
 - **OFFEN:** „Selbst bauen“ und „Bauheft“ für einen Umbau (`GGHUSCHAU.L(id)` liefert ihnen, was sie brauchen).
