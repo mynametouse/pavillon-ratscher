@@ -132,6 +132,7 @@ function build() {
     box(w / 2 + 0.05, w / 2 + 0.5, 5.4, 8.4, 0, 1.3, 'wood');
   }
   // ================= the roofs on the meadow: the frame a, b =================
+  const posts = [];
   const { O, W } = D,
     e = [W(1, 0)[0] - O[0], W(1, 0)[1] - O[1]],
     G = frame(O[0], O[1], e[0], e[1]),
@@ -145,9 +146,10 @@ function build() {
       hE = C.h - C.rise * 0.5,
       hAt = a => hE + ((C.a1 - a) / da) * (hw - hE);
     for (const a of [C.a0 + 0.1, 0, C.a1 - 0.1])
-      for (const b of a === 0 ? [C.b0 + 0.1, C.b1 - 0.1] : [C.b0 + 0.1, 0, C.b1 - 0.1]) {
+      for (const b of a === 0 ? [C.b0 + 0.1, C.b1 - 0.1] : [C.b0 + 0.1, a < 0 ? D.post : 0, C.b1 - 0.1]) {
         lbox(G, 0.16, 0.16, hAt(a) - 0.1, MAT.kvh, a, b, (hAt(a) - 0.1) / 2, { grain: 'z' });
         abox(a - 0.1, a + 0.1, b - 0.1, b + 0.1, 0, hAt(a), 'post');
+        posts.push([a, b]);
       }
     for (const a of [C.a0 + 0.1, 0, C.a1 - 0.1])
       lbox(G, 0.14, db + 0.3, 0.2, MAT.kvh, a, 0, hAt(a) - 0.16, { grain: 'y' });
@@ -199,7 +201,7 @@ function build() {
       ring = [];
     for (let i = 0; i < 48; i++) {
       const a = (i / 48) * Math.PI * 2,
-        k = 0.93 + 0.05 * Math.sin(i * 0.8 + 1) + 0.04 * Math.sin(i * 1.9) + 0.02 * Math.sin(i * 3.3);
+        k = 0.94 + 0.045 * Math.sin(3 * a + 1) + 0.03 * Math.sin(5 * a + 2.2) + 0.015 * Math.sin(9 * a);
       ring.push(W(S.a + Math.cos(a) * S.ra * k, Math.min(C.b1 + 0.1, S.b + Math.sin(a) * S.rb * k)));
     }
     decal(ring, SAND, 0.35);
@@ -297,7 +299,7 @@ function build() {
         const o = o0 + 0.3 + ((o1 - o0 - 0.6) * k) / 12,
           depth = -STREAM.zAt(...PF.xy(t + s * 0.4, o)),
           h = 0.3 + ((k * 7) % 5) * 0.03;
-        for (let z = -0.18; z > -depth - 0.05; z -= 0.3) {
+        for (let z = -0.23; z > -depth - 0.05; z -= 0.3) {
           if (Math.abs(o - oc) < 0.42 && z < pz + 0.42) continue;
           lbox(g, 0.34, (o1 - o0) / 12.4, h, MAT.stone, lu + s * 0.02, oy(o) + ((k * 5) % 3) * 0.02, z, {
             rz: ((k % 3) - 1) * 0.05,
@@ -400,9 +402,20 @@ function build() {
   }
   // where on Ronald's land a point is (npc/life.js names the places)
   const inBox = (b, a, c, m = 0) => a > b.a0 - m && a < b.a1 + m && c > b.b0 - m && c < b.b1 + m;
+  const [q0, q1, , q3] = D.barn.p,
+    bw = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]),
+    bl = Math.hypot(q3[0] - q0[0], q3[1] - q0[1]);
+  const atBarn = (x, y) => {
+    const dx = x - q0[0],
+      dy = y - q0[1],
+      u = (dx * (q1[0] - q0[0]) + dy * (q1[1] - q0[1])) / bw,
+      v = (dx * (q3[0] - q0[0]) + dy * (q3[1] - q0[1])) / bl;
+    return u > -2.5 && u < bw + 2.5 && v > -2.5 && v < bl + 2.5;
+  };
   return Object.assign({}, D, {
     K2: { t: K.t, o: [o0, o1], c: PF.xy((t0 + t1) / 2, (o0 + o1) / 2) },
     inK2,
+    posts, // of the yellow roof (a, b)
     // inside the fence (m: that far inside it), and not in the closed sheds
     inFence: (x, y, m = 0) => inBox(D.fence, ...D.AB(x, y), -m),
     inSheds: (x, y, m = 0) => {
@@ -415,6 +428,7 @@ function build() {
       if (inBox(D.canopy, a, b)) return 'Ziegenstall';
       if (inBox(D.grey, a, b) || inBox(D.white, a, b)) return 'Ronalds Schuppen';
       if (inBox(D.fence, a, b)) return 'Ziegenweide';
+      if (atBarn(x, y)) return 'Ronalds Scheune';
       return a > D.fence.a0 - 8 && a < 16 && b > D.fence.b1 && b < 40 && STREAM.across(x, y) > STREAM.WT
         ? 'Ronalds Wiese'
         : null;

@@ -589,7 +589,14 @@ function weideEcht() {
       const x = p[0] + ((q[0] - p[0]) * k) / n,
         y = p[1] + ((q[1] - p[1]) * k) / n,
         [a, b] = RONALD.AB(x, y);
-      if (RONALD.inSheds(x, y, 0.45) || (Math.abs(a - C.a1) < 0.4 && b > C.b0 - 0.3 && b < C.b1 + 0.4)) return false;
+      if (
+        RONALD.inSheds(x, y, 0.45) ||
+        (Math.abs(a - C.a1) < 0.4 && b > C.b0 - 0.3 && b < C.b1 + 0.4) ||
+        (Math.abs(x - tx) < 0.85 && Math.abs(y - ty) < 0.65) ||
+        (Math.abs(a - RONALD.rack[0]) < 1.0 && Math.abs(b - RONALD.rack[1]) < 0.6) ||
+        RONALD.posts.some(q => Math.hypot(a - q[0], b - q[1]) < 0.35)
+      )
+        return false;
     }
     return true;
   };
@@ -604,7 +611,10 @@ function weideEcht() {
     }
     return W(-6, -6);
   };
-  PAD.via = W(-0.5, C.b0 - 1.6); // round the roof's walls: by its open south side
+  // where one goes round something: by the roof's open south side, or over the open grass
+  PAD.vias = [W(-0.5, C.b0 - 1.6), W(-5.2, 0.6), W(-6, -6.5), W(-10, -9), W(-9, 2.5), W(5.5, -6)];
+  PAD.via = PAD.vias[0];
+  PAD.round = (p, q) => PAD.vias.find(v => PAD.free(p, v) && PAD.free(v, q)) || PAD.via;
   PAD.dir = { ea, eb, az };
 }
 // ---- Hubert's side: tractor parked by the northern shed, a woodpile, a bench ----
@@ -901,7 +911,7 @@ for (const [name, m, big, x, y] of [
       const a = Math.random() * Math.PI * 2,
         r = Math.random() * L.r;
       this.target = [L.x + Math.cos(a) * r, L.y + Math.sin(a) * r * 0.7];
-      if (PAD.free && !PAD.free([this.x, this.y], this.target)) this.target = PAD.via; // (lage) round the roof's walls first
+      if (PAD.free && !PAD.free([this.x, this.y], this.target)) this.target = PAD.round([this.x, this.y], this.target); // (lage) round what stands there first
       return;
     }
     if (PAD.free) {

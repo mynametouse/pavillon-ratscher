@@ -322,11 +322,43 @@ export const LIFE = (() => {
     const p = [s.bench[0] + s.u[0] * 0.78, s.bench[1] + s.u[1] * 0.78];
     return { p, az: Math.atan2(s.bench[0] - p[0], s.bench[1] - p[1]) };
   };
+  // lage: where he walks at the real place, so that he does not go through the table, the car or a post: out of the two bays of his workshop
+  // straight between their posts, round the car's bonnet, round the table between the work yard and the wood yard (off: straight, as ever)
+  const inBay = (w, k) => {
+    const S = SHEDS[k],
+      dx = w[0] - S.c[0],
+      dy = w[1] - S.c[1];
+    return Math.abs(dx * S.u[0] + dy * S.u[1]) < S.D / 2 + 0.3 && Math.abs(dx * S.v[0] + dy * S.v[1]) < S.L / 2;
+  };
+  const bayOut = k => SHEDS[k].at(SHEDS[k].D / 2 + 0.9, SHEDS[k].benchV);
+  const near2 = (p, q, d) => Math.hypot(p[0] - q[0], p[1] - q[1]) < d;
+  function* hGo(w, path, sp) {
+    if (HE) {
+      const a = [w.x, w.y],
+        b = path[0],
+        via = [];
+      for (const k of [2, 3])
+        if (inBay(a, k) && !inBay(b, k)) {
+          via.push(bayOut(k));
+          if (k === 3 && !inBay(b, 2)) via.push(...HE.carWay);
+        }
+      if (near2(a, HOFCAR.side, 1)) via.push(...HE.carWay);
+      if (a[1] > 13 && b[1] < 9) via.push(...HOF.toHuts, [HOF.heap[0] + 1.0, HOF.heap[1] - 0.9]);
+      if ((a[1] > 2 && b[1] < -4.5) || (a[1] < -4.5 && b[1] > 2)) via.push(HE.yardWay);
+      for (const k of [2, 3])
+        if (inBay(b, k) && !inBay(a, k)) {
+          if (k === 3 && !inBay(a, 2)) via.push(...HE.carWay);
+          via.push(bayOut(k));
+        }
+      yield* go(w, via, sp);
+    }
+    yield* go(w, path, sp);
+  }
   function* hChop(w) {
     const [bx, by] = HOF.block,
       spot = [bx - 0.62, by - 0.42],
       az = Math.atan2(bx - spot[0], by - spot[1]);
-    yield* go(w, [spot]);
+    yield* hGo(w, [spot]);
     yield* turn(w, az);
     arrived(w);
     try {
@@ -385,7 +417,7 @@ export const LIFE = (() => {
   function* hSaw(w) {
     const [hx, hy] = HOF.horse,
       spot = [hx + 0.45, hy - 0.72];
-    yield* go(w, [spot]);
+    yield* hGo(w, [spot]);
     yield* turn(w, 0);
     arrived(w);
     try {
@@ -412,7 +444,7 @@ export const LIFE = (() => {
         const hut = HUT(),
           front = hut.front || [hut.x + 0.92, hut.y],
           way = HOF.toHuts || [];
-        yield* go(w, way.slice().reverse().concat([heap]));
+        yield* hGo(w, way.slice().reverse().concat([heap]));
         yield* turn(w, Math.atan2(HOF.heap[0] - heap[0], HOF.heap[1] - heap[1]));
         if (!w.since || w.since < t0) arrived(w);
         yield* hold(w, 1.5, 'pick');
@@ -441,11 +473,9 @@ export const LIFE = (() => {
     HOFCAR.bonnet(1);
     try {
       for (;;) {
-        // (lage: the small workshop is the bay beside the car, he goes in front of its bonnet)
-        if (HE) {
-          if (Math.hypot(w.x - SHEDS[3].bench[0], w.y - SHEDS[3].bench[1]) < 2.5) yield* go(w, HE.carWay);
-        } else if (w.y < HOF.car.y - 1) yield* go(w, carEast().reverse());
-        yield* go(w, [HOFCAR.front]);
+        // (lage: the small workshop is the bay beside the car, hGo knows the way)
+        if (!HE && w.y < HOF.car.y - 1) yield* go(w, carEast().reverse());
+        yield* hGo(w, [HOFCAR.front]);
         yield* turn(w, Math.PI + HOF.car.az * D2R);
         if (!w.since || w.since < t0) arrived(w);
         hand(w, WRENCH);
@@ -454,7 +484,7 @@ export const LIFE = (() => {
         if (Math.random() < 0.5 && SHEDS[3]) {
           // fetches something from the bench in the workshop
           const b = benchFront(SHEDS[3]);
-          yield* go(w, (HE ? HE.carWay : carEast()).concat([b.p]));
+          yield* hGo(w, HE ? [b.p] : carEast().concat([b.p]));
           yield* turn(w, b.az);
           yield* hold(w, 4, 'bench');
         } else {
@@ -470,7 +500,7 @@ export const LIFE = (() => {
   }
   function* hPutter(w) {
     const b = benchFront(SHEDS[2] || SHEDS[0]);
-    yield* go(w, [b.p]);
+    yield* hGo(w, [b.p]);
     yield* turn(w, b.az);
     arrived(w);
     try {
@@ -481,6 +511,7 @@ export const LIFE = (() => {
   }
   function* sitFor(w, c) {
     try {
+      if (HE && w === H) yield* hGo(w, [[c.x + Math.cos(c.az * D2R) * 0.7, c.y - Math.sin(c.az * D2R) * 0.7]]);
       yield* sit(w, c);
       for (;;) {
         stand(w);
@@ -677,7 +708,7 @@ export const LIFE = (() => {
     if (inPad(x, y)) return ['weide', [RW.gate]];
     const [a, b] = RONALD.AB(x, y),
       F = RONALD.fence;
-    if (a < -30) return ['hubert', [RW.hubert, RW.hubert + 1]];
+    if (a < -30) return ['hubert', [y > -13 ? RW.hubert + 1 : RW.hubert]];
     if (b > F.b1 - 0.5 && a > F.a0 - 1) return ['nord', a > 4 ? [0, 1] : a > -3 ? [1] : [1, 2]];
     if (a > F.a1) return ['nord', [0]];
     return ['west', [2, 3, 4]];
@@ -685,7 +716,7 @@ export const LIFE = (() => {
   function* rGoEcht(w, tx, ty, sp) {
     if (inPad(w.x, w.y)) {
       if (inPad(tx, ty)) {
-        if (!PAD.free([w.x, w.y], [tx, ty])) yield* go(w, [PAD.via], sp);
+        if (!PAD.free([w.x, w.y], [tx, ty])) yield* go(w, [PAD.round([w.x, w.y], [tx, ty])], sp);
         yield* go(w, [[tx, ty]], sp);
         return;
       }
@@ -760,7 +791,7 @@ export const LIFE = (() => {
   }
   function* rFeed(w) {
     const hay = RONALD ? RONALD.W(RONALD.hay.a0 + 0.3, RONALD.hay.b0 - 0.5) : [PAD.hay[0] - 1.25, PAD.hay[1] - 0.45],
-      at = RONALD ? RONALD.W(RONALD.rack[0], RONALD.rack[1] - 0.95) : [PAD.rack[0], PAD.rack[1] - 0.85],
+      at = RONALD ? RONALD.W(RONALD.rack[0], RONALD.rack[1] + 0.95) : [PAD.rack[0], PAD.rack[1] - 0.85], // (lage: from the hay's side)
       eat = RONALD ? RONALD.W(RONALD.rack[0] - 1.2, RONALD.rack[1] + 0.1) : [PAD.rack[0] - 0.95, PAD.rack[1] + 0.1];
     try {
       for (let n = 0; n < 2; n++) {
@@ -771,7 +802,7 @@ export const LIFE = (() => {
         hand(w, HAY);
         pose(w, 'carry');
         yield* go(w, [at], 0.8);
-        yield* turn(w, PAZ);
+        yield* turn(w, RONALD ? PAZ + Math.PI : 0);
         yield* hold(w, 1.3, 'place');
         hand(w, null);
         fillRack(rackHay + 0.55);

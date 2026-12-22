@@ -190,7 +190,7 @@ export const NACHBARN = (() => {
       [-28.0, 40.4],
       [-23.4, 37.0],
       [-19.6, 42.6],
-      [-15.9, 46.9],
+      [-17.4, 45.4],
       ['cul', -0.2],
       ['to', -0.2, 4.4],
     ],
@@ -252,6 +252,7 @@ export const NACHBARN = (() => {
     table: [-23.4, -3.2],
     car: { x: -26.53, y: -9.73, az: 25.3 }, // g: before the south bay, seen from the garden
     carWay: [[-27.4, -6.1]], // between the car's bonnet and the bay
+    yardWay: [-20.6, -5.6], // between the wood yard and the work yard: round the table's east side
     block: [-17.3, 10.3],
     tractor: { x: -12.7, y: 30.6, az: 20 }, // in the lane behind the gate
     // his round: the same twelve points as npc/npc.js DRIVE_ROUTE ([t] = on the track)
@@ -320,6 +321,7 @@ export const NACHBARN = (() => {
     sand: { a: 1.2, b: -1.4, ra: 6.0, rb: 6.6 }, // the trodden ring round the yellow roof (a)
     hay: { a0: -0.6, a1: 2.9, b0: 2.75, b1: 3.45 },
     rack: [-1.7, -2.5], // a, b
+    post: -1.3, // the middle post of the roof's west side (off the way from the gate to the hay)
     mower: { ab: [-8.3, 10.2], pre: [-8.3, 13.6], az: AZ + 180 }, // his tractor on the meadow beside the white roof
     // mowing: lanes along b between the roofs and the brook; bN(a): where a lane ends, about 4 m before the bank
     lanes: { a0: -14, n: 9, step: 2, b0: 15, bN: a => 27.9 - 0.451 * a },
@@ -333,10 +335,10 @@ export const NACHBARN = (() => {
         [5.9, -36.8], // before the pasture's gate
         [1.6, -45.6],
         [-6.2, -50.4],
-        [-30.6, -36.4],
-        [-29.6, -28.2],
-        [-24.6, -17.4],
-        [-21.4, -9.6], // Hubert's work yard
+        [-31.9, -36.2],
+        [-31.6, -28.0],
+        [-25.7, -17.8],
+        [-22.4, -9.8], // Hubert's work yard
       ],
       gate: 3,
       n: 3, // the points on Ronald's side north of the gate
