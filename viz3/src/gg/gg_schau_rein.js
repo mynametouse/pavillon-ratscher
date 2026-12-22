@@ -300,7 +300,8 @@ export const GGSCHREIN = (() => {
   // a part in the way (zu), low enough to step over (nied), or a floor to stand on (hoch)
   function trageEin(F, T, m) {
     const G = F.G,
-      weich = T.hilf || m.lager === 'klein' || m.lager === 'schuett' || T.p.some(p => p.t === 'pflanze' || p.t === 'huelle'),
+      weich =
+        T.hilf || m.lager === 'klein' || m.lager === 'schuett' || T.p.some(p => p.t === 'pflanze' || p.t === 'huelle'),
       sperre = k => {
         if (F.zu[k] !== 1) F.zu[k] = weich ? 2 : 1;
       };
@@ -328,7 +329,8 @@ export const GGSCHREIN = (() => {
         for (let i = 0; i <= n; i++) {
           const q = [0, 1, 2].map(k => p.von[k] + ((p.bis[k] - p.von[k]) * i) / n);
           // (a batten that braces for a while: one ducks under it, it costs time)
-          if (q[2] < 1.85 && q[2] > 0.4) fuer(G, q[0], q[0], q[1], q[1], KOERPER * 0.8, k => (T.hilf ? (F.nied[k] = 1) : sperre(k)));
+          if (q[2] < 1.85 && q[2] > 0.4)
+            fuer(G, q[0], q[0], q[1], q[1], KOERPER * 0.8, k => (T.hilf ? (F.nied[k] = 1) : sperre(k)));
         }
         continue;
       }
@@ -552,7 +554,8 @@ export const GGSCHREIN = (() => {
           y = j + v;
         if (x < 0 || y < 0 || x >= G.nx || y >= G.ny) continue;
         const q = y * G.nx + x;
-        if (durch[q] || (F.zu[q] && !(not && F.zu[q] === 2)) || (u && v && (F.zu[k + u] || F.zu[k + v * G.nx]))) continue;
+        if (durch[q] || (F.zu[q] && !(not && F.zu[q] === 2)) || (u && v && (F.zu[k + u] || F.zu[k + v * G.nx])))
+          continue;
         const c = g[k] + w * (1 + kosten[q] + (F.zu[q] ? 7 : 0));
         if (c < g[q] - 1e-6) {
           g[q] = c;
@@ -1065,6 +1068,100 @@ export const GGSCHREIN = (() => {
         .map(v => dreheQ(L.q, [v[0] - m.c[0], v[1] - m.c[1], v[2] - m.c[2]], [0, 0, 0]).map((x, j) => x + L.m[j]));
     return (e.m = { ...m, c: L.m, a: m.a.map(v => dreheQ(L.q, v, [0, 0, 0])), box: kasten(E), q: L.q });
   }
+  // ---------------------------------------------------------------- what the plan puts beside the building ----------------------------------------------------------------
+  // The plan does not know what stands round the building: its trestles, the heap, the tub, the turf go to the nearest free spot when something
+  // is in their place (a garden table, a tree). frei(x, y) in the building's frame → the same plan, or one with these things moved
+  const BEWEGLICH = [
+    /^(bock-|boecke|werkholz|musterholz|streichholz)/,
+    /^aushub$/,
+    /^aushub2/,
+    /^soden/,
+    /^mischkuebel/,
+    /^haufen/,
+  ];
+  function schiebe(p, dx, dy) {
+    const q = { ...p };
+    if (p.a && p.a.length >= 4) q.a = p.a.map((v, k) => v + (k < 2 ? dx : k < 4 ? dy : 0));
+    if (p.c) q.c = [p.c[0] + dx, p.c[1] + dy, ...p.c.slice(2)];
+    for (const k of ['von', 'bis']) if (p[k]) q[k] = [p[k][0] + dx, p[k][1] + dy, p[k][2]];
+    if (p.poly && p.ax) {
+      const l = p.ax === 'x' ? dx : dy,
+        b = p.ax === 'x' ? dy : dx;
+      if (p.ax === 'z') q.poly = p.poly.map(e => [e[0] + dx, e[1] + dy]);
+      else {
+        q.a0 = p.a0 + l;
+        q.a1 = p.a1 + l;
+        q.poly = p.poly.map(e => [e[0] + b, e[1]]);
+      }
+    }
+    return q;
+  }
+  function stelleUm(W, frei) {
+    if (!frei || !W.teile) return W;
+    const bau = [1e9, -1e9, 1e9, -1e9],
+      weite = L => kasten(L.flatMap(T => T.p.flatMap(ecken)));
+    for (const T of W.teile) {
+      if (T.hilf || !T.p || !T.p.length) continue;
+      const b = kasten(T.p.flatMap(ecken));
+      for (let k = 0; k < 4; k++) bau[k] = k % 2 ? Math.max(bau[k], b[k]) : Math.min(bau[k], b[k]);
+    }
+    const belegt = [],
+      um = new Map();
+    for (const re of BEWEGLICH) {
+      const L = W.teile.filter(T => T.hilf && T.p && T.p.length && re.test(T.id));
+      if (!L.length) continue;
+      const b = weite(L),
+        gut = (dx, dy) => {
+          const q = [b[0] + dx - 0.35, b[1] + dx + 0.35, b[2] + dy - 0.35, b[3] + dy + 0.35];
+          if (dx || dy)
+            for (const e of [bau, ...belegt])
+              if (q[0] < e[1] + 0.25 && q[1] > e[0] - 0.25 && q[2] < e[3] + 0.25 && q[3] > e[2] - 0.25) return false;
+          for (let x = q[0]; x <= q[1] + 1e-6; x += (q[1] - q[0]) / Math.ceil((q[1] - q[0]) / 0.25))
+            for (let y = q[2]; y <= q[3] + 1e-6; y += (q[3] - q[2]) / Math.ceil((q[3] - q[2]) / 0.25))
+              if (!frei(x, y)) return false;
+          return true;
+        };
+      let d = [0, 0];
+      if (!gut(0, 0))
+        suche: for (let r = 0.4; r < 7; r += 0.4)
+          for (let w = 0; w < 24; w++) {
+            const e = [Math.sin((w * Math.PI) / 12) * r, Math.cos((w * Math.PI) / 12) * r];
+            if (gut(e[0], e[1])) {
+              d = e;
+              break suche;
+            }
+          }
+      belegt.push([b[0] + d[0], b[1] + d[0], b[2] + d[1], b[3] + d[1]]);
+      if (d[0] || d[1]) um.set(re, { d, b, ids: new Set(L.map(T => T.id)) });
+    }
+    if (!um.size) return W;
+    const von = id => [...um.values()].find(e => e.ids.has(id)),
+      bei = p =>
+        p &&
+        [...um.values()].find(
+          e => p[0] > e.b[0] - 0.7 && p[0] < e.b[1] + 0.7 && p[1] > e.b[2] - 0.7 && p[1] < e.b[3] + 0.7
+        );
+    return {
+      ...W,
+      teile: W.teile.map(T => {
+        const e = von(T.id);
+        return e ? { ...T, p: T.p.map(p => schiebe(p, e.d[0], e.d[1])) } : T;
+      }),
+      schritte: W.schritte.map(s => {
+        let neu = false;
+        const griffe = (s.griffe || []).map(g => {
+          const e = (g.teil && von(g.teil)) || (!g.teil && !g.liegend && bei(g.an));
+          if (!e) return g;
+          neu = true;
+          const h = { ...g };
+          for (const k of ['an', 'an2', 'stand', 'stand2'])
+            if (g[k]) h[k] = [g[k][0] + e.d[0], g[k][1] + e.d[1], ...g[k].slice(2)];
+          return h;
+        });
+        return neu ? { ...s, griffe } : s;
+      }),
+    };
+  }
   function plane(W, o = {}) {
     const P = {
       W,
@@ -1091,6 +1188,12 @@ export const GGSCHREIN = (() => {
         }
       for (const id of s.nimmt || []) if (P.T.has(id)) P.genommen.set(id, i);
     });
+    // echt-bauen umbau: what stands already (da) is there before the first step; what of it goes finds a place on the stacks
+    for (const T of W.teile)
+      if (T.da && !P.gesetzt.has(T.id)) {
+        P.gesetzt.set(T.id, -1);
+        if (P.genommen.has(T.id)) P.folge.push(T.id);
+      }
     // what the plan never has carried and nobody would carry
     const geholt = new Set(
       W.schritte.flatMap(s =>
@@ -1227,6 +1330,7 @@ export const GGSCHREIN = (() => {
     aufWeg,
     gang,
     plane,
+    stelleUm,
     achseVon,
     lage,
     masseJetzt,

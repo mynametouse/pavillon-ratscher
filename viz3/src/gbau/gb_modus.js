@@ -27,6 +27,7 @@ import { GBLISTE } from './gb_liste.js';
 import { GBBEST } from './gb_bestand.js';
 import { GBANBAU } from './gb_anbau.js';
 import { GBUMBAUREIN } from './gb_umbau_rein.js';
+import { GBHUELLE } from './gb_huelle.js'; // echt-bauen umbau
 export const GBAU = (() => {
   const okItem = it =>
     !!it &&
@@ -66,6 +67,9 @@ export const GBAU = (() => {
       // garten-umbau (V20z): buildings of today with a new coat of paint or roof covering ({ [key]: { farbe?, dach? } })
       const um = GBUMBAUREIN.norm(b.umbau);
       if (um) out.umbau = um;
+      // echt-bauen umbau: openings of buildings of today closed, new ones set ({ [key]: { zu, neu } })
+      const oe = GBHUELLE.norm(b.oeff);
+      if (oe) out.oeff = oe;
     }
     return out;
   }
@@ -282,6 +286,12 @@ export const GBAU = (() => {
         if (!eur) continue;
         R.alles += eur;
         R.eigen += eur;
+        R.n++;
+      }
+      // echt-bauen umbau: openings in the walls of buildings of today
+      for (const e of GBHUELLE.liste((k === ST.entw.cur ? ST.best : (ST.entw.rest[k] || {}).best || {}).oeff)) {
+        R.alles += e.eur;
+        R.eigen += e.eur;
         R.n++;
       }
     } catch (e) {} // garten-umbau2
@@ -508,7 +518,8 @@ export const GBAU = (() => {
       neu = Object.assign({}, ST.best);
     for (const [k, v] of Object.entries(L)) {
       // (garten-umbau, V20z: 'umbau' – the buildings' new look, all of them at once)
-      if (k === 'baeume' || k === 'umbau') {
+      // (echt-bauen umbau: 'oeff' – the openings in their walls)
+      if (k === 'baeume' || k === 'umbau' || k === 'oeff') {
         if (v == null) delete neu[k];
         else neu[k] = v;
         continue;
@@ -1335,7 +1346,8 @@ export const GBAU = (() => {
       if (p) p.textContent = pos(it, dB);
       return;
     }
-    box.innerHTML = selParts(it).h;
+    // (echt-bauen: on the phone this window is the only one – watching, building along and the booklet start here too)
+    box.innerHTML = ((window.GGSCHAU && window.GGSCHAU.html(it.id)) || '') + selParts(it).h;
   }
   // the properties of a thing in named pieces: the old window shows them one after another, the workplace (gg/gg_eigenschaften.js)
   // arranges them – a few on top, the rest under „Mehr einstellen“
@@ -1364,12 +1376,16 @@ export const GBAU = (() => {
     cut('fakten');
     h += `<p class="gb-pos">${pos(it, dB)}</p>`;
     cut('lage');
-    h += `<div class="gb-row"><label>Größe</label><div class="gb-chips">${T.gr.map(([n, w, d, hh]) => `<button type="button" data-gr="${w},${d}${hh ? ',' + hh : ''}" aria-pressed="${o.w === w && o.d === d && (!hh || o.h === hh)}">${esc(n)}</button>`).join('')}</div></div>`;
+    // echt-bauen baukasten: a free building has the size of its parts
+    if (T.id !== 'frei')
+      h += `<div class="gb-row"><label>Größe</label><div class="gb-chips">${T.gr.map(([n, w, d, hh]) => `<button type="button" data-gr="${w},${d}${hh ? ',' + hh : ''}" aria-pressed="${o.w === w && o.d === d && (!hh || o.h === hh)}">${esc(n)}</button>`).join('')}</div></div>`;
     cut('gr');
     // echt-bauen gelaende: the choices a type brings along (T.wahl: a wall's kind, a terrace's walls, covering, steps …)
     for (const e of T.wahl || []) h += chips(e.k, e.opt, o[e.k], { label: e.name });
     cut('wahl');
-    h += `<div class="gb-row gb-num"><label>Maße</label><span><input type="number" data-num="w" min="${T.lim.w[0]}" max="${T.lim.w[1]}" step="0.1" value="${o.w}" aria-label="Breite in Metern"> × <input type="number" data-num="d" min="${T.lim.d[0]}" max="${T.lim.d[1]}" step="0.1" value="${o.d}" aria-label="Tiefe in Metern"> m${T.lim.h[0] === T.lim.h[1] ? '' : `, ${f.klein ? 'Höhe' : 'Wand'} <input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="${f.klein ? 'Höhe' : 'Wandhöhe'} in Metern"> m`}</span></div>`;
+    // echt-bauen baukasten: a free building has the size of its parts
+    if (T.id !== 'frei')
+      h += `<div class="gb-row gb-num"><label>Maße</label><span><input type="number" data-num="w" min="${T.lim.w[0]}" max="${T.lim.w[1]}" step="0.1" value="${o.w}" aria-label="Breite in Metern"> × <input type="number" data-num="d" min="${T.lim.d[0]}" max="${T.lim.d[1]}" step="0.1" value="${o.d}" aria-label="Tiefe in Metern"> m${T.lim.h[0] === T.lim.h[1] ? '' : `, ${f.klein ? 'Höhe' : 'Wand'} <input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="${f.klein ? 'Höhe' : 'Wandhöhe'} in Metern"> m`}</span></div>`;
     cut('masse');
     h += `<div class="gb-row"><label>Drehen</label><div class="gb-chips"><button type="button" data-rot="-15" title="15° nach links">↺</button><button type="button" data-rot="15" title="15° nach rechts (R)">↻</button><button type="button" data-rot="90">90°</button><span class="gb-az">${f.flaeche ? '' : (T.kind === 'haus' ? 'Tür' : 'Front') + ' nach ' + GBREGELN.dirName(GBREGELN.frontDeg(it))}</span></div></div>`;
     cut('drehen');
@@ -1744,6 +1760,9 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
           um = L.reduce((n, e) => n + GBUMBAUREIN.kosten(e.M, e.c).summe, 0);
         u += `Geplantes und Umbau zusammen: etwa ${bau + um} € gekauft.\n`;
       }
+      // echt-bauen umbau
+      const oe = GBHUELLE.listeText(ST.best.oeff);
+      if (oe) u += (u ? '\n' : '') + oe + '\n';
     } catch (e) {} // garten-umbau2
     const i = t.lastIndexOf('\nPreise:');
     return !u ? t : i < 0 ? t + '\n\n' + u : t.slice(0, i + 1) + u + '\n' + t.slice(i + 1); // garten-umbau2
@@ -1764,7 +1783,9 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     }
     const it = sel(),
       d = t.dataset;
-    if (d.tab) {
+    if (d.schau) {
+      if (it) window.GGSCHAU.klick(d.schau, it.id);
+    } else if (d.tab) {
       U.tab = d.tab;
       render();
     } else if (d.entw) {

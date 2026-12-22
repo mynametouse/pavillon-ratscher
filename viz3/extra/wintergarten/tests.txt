@@ -9,3 +9,12 @@ garten_anbau
 garten_aufbau
 gartenbau
 garten_rahmen
+garten_echt_handy
+garten_heft
+garten_huelle
+garten_huelle:bung
+garten_huelle:schau
+garten_umbau
+garten_bestand
+garten_frei
+garten_griff_gg

@@ -2,6 +2,7 @@
    the time line by phases at the bottom, the line that says who does what, names over the heads. While it runs, the workplace of the garden mode
    and the game's corner are away. Pieces (.gg-btn, .gg-chip, .gg-sq, .gg-mono) come from gestalten.css. */
 body[data-ggschau] #ggtop,body[data-ggschau] #ggbib,body[data-ggschau] #ggeig,body[data-ggschau] #gghebel,body[data-ggschau] #ggwerk,body[data-ggschau] #gghin,body[data-ggschau] #ggpop,body[data-ggschau] #ggproj,body[data-ggschau] #gg-ansicht-mini,body[data-ggschau] #hudtr,body[data-ggschau] .hint,body[data-ggschau] #geoattr,body[data-ggschau] #topscale{display:none!important}
+body[data-ggschau] #gbbar,body[data-ggschau] #gbau{display:none!important}
 body[data-ggschau="zu"] #actrow,body[data-ggschau] #hotbar,body[data-ggschau] .gg-griff-schnell,body[data-ggschau] #qtrack{display:none!important}
 body[data-ggschau="mit"] #actrow{left:12px!important;right:12px!important;margin-inline:auto;transform:none;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 62px)!important}
 #ggschau{position:absolute;inset:0;z-index:7;pointer-events:none;color:var(--ink);font:400 13px/1.45 var(--f-body)}
@@ -121,4 +122,40 @@ body[data-ggschau="mit"] #actrow{left:12px!important;right:12px!important;margin
 .gg-schau-karte{width:min(290px,calc(100% - 24px));max-height:46%}
 .gg-schau-leiste,.gg-schau-zeile{right:12px}
 .gg-schau-phasen span{display:none}
+}
+
+/* ---- phones: the card folded across the top, the bar in two rows, the picture free between them ---- */
+@media (max-width:700px),(max-height:500px){
+body[data-ggschau="mit"] #moves [data-mv="crouch"],body[data-ggschau="mit"] #moves [data-mv="crawl"],body[data-ggschau="mit"] #moves [data-mv="prone"]{display:none!important}
+.gg-schau-karte header .gg-sq,.gg-mit-karte header .gg-sq,.gg-mit-karte header button{width:36px;height:36px;flex:none}
+.gg-schau-karte header,.gg-mit-karte header,#ggschau.schmal .gg-schau-karte header{padding:8px 8px 8px 14px;align-items:center;cursor:pointer}
+.gg-schau-karte h3,.gg-mit-karte h3,.gg-mit-karte.zu h3,#ggschau.schmal .gg-schau-karte h3{margin:1px 0 0;font-size:16px}
+.gg-schau-nr{margin:0 2px;font-size:13px}
+.gg-schau-nr i{display:none}
+.gg-schau-phasen{margin:-9px 0 -2px}
+.gg-schau-phasen button{padding:12px 0}
+.gg-schau-namen span{padding:1px 6px;font-size:11px}
+.gg-mit-balken{padding:0 14px}
+.gg-mit-karte footer{padding:9px 12px 11px}
+.gg-mit-auf{padding:8px 15px;font-size:14px}
+}
+@media (max-width:700px){
+.gg-schau-karte,.gg-mit-karte,.gg-mit-karte.zu,#ggschau.schmal .gg-schau-karte{top:max(10px,env(safe-area-inset-top,0px));left:10px;right:10px;width:auto;max-width:none;max-height:50%}
+.gg-schau-leiste,#ggschau.schmal .gg-schau-leiste{left:10px;right:10px;padding:9px 10px 10px}
+.gg-schau-tasten{flex-wrap:wrap;justify-content:space-between;gap:8px 6px}
+.gg-schau-tasten .gg-sq{width:40px;height:36px}
+.gg-schau-tasten .gg-sq.gross{width:54px}
+.gg-schau-tempo button{height:34px;padding:0 9px}
+.gg-schau-luecke{flex:1 0 100%;height:0}
+.gg-schau-tasten .gg-chip{height:38px}
+.gg-schau-tasten .gg-btn{flex:1 1 0;height:38px}
+.gg-schau-zeile,#ggschau.schmal .gg-schau-zeile{left:10px;right:10px;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 140px);max-width:calc(100% - 20px);padding:6px 13px;font-size:13px}
+.gg-mit-auf{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 170px)}
+body[data-ggschau="mit"] #actrow{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 218px)!important}
+}
+@media (max-height:500px){
+.gg-schau-karte,.gg-mit-karte{width:290px;max-height:calc(100% - 118px)}
+.gg-mit-karte.zu [data-m="zu"],.gg-mit-karte.zu [data-m="ende"]{display:none}
+.gg-schau-leiste{padding:8px 12px 9px}
+.gg-schau-zeile,#ggschau.schmal .gg-schau-zeile{bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 84px)}
 }

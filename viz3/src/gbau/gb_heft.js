@@ -109,7 +109,11 @@ export const GBHEFT = (() => {
       const s = stab(p),
         passt = s && M && Math.abs(s.l / 10 - M[2]) <= 1.05;
       if (s && (t.hilf || !M || passt)) {
-        const q = passt && !t.hilf && Math.abs(Math.max(M[0], M[1]) - s.q[1]) > 1.05 ? [M[0], M[1]] : s.q;
+        // the plan's cross-section, where the drawn one agrees to 2.5 mm (a slope's millimetres are rounded: 12.1 is a timber of 12);
+        // a board's drawn width counts, the plan's includes the joint; far apart: the plan
+        const MQ = passt && !t.hilf ? [M[0], M[1]].sort((a, b) => a - b) : null,
+          ab = MQ ? Math.max(...MQ.map((v, k) => Math.abs(v - s.q[k]))) : 0,
+          q = MQ && (ab <= 0.25 || ab > 1.05) ? MQ : s.q;
         return {
           art: 'stab',
           q: q.map(rund1).sort((a, b) => a - b),

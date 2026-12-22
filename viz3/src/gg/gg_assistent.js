@@ -53,6 +53,7 @@ export const GGASSI = (() => {
     html2: '',
     fehler: '',
     ms: { waende: 0, suche: 0 },
+    auf: '', // the measure whose sketch is open
     blick: null, // where the camera was last sent to (tests)
   };
   let G = null,
@@ -314,6 +315,10 @@ export const GGASSI = (() => {
       schild: false,
     });
     if (!ok) console.warn('GGASSI: keine Vorschau', p.id);
+    blickAuf(p);
+    zeichne();
+  }
+  function blickAuf(p, fest) {
     const a = (p.az * Math.PI) / 180;
     blick(
       {
@@ -324,9 +329,9 @@ export const GGASSI = (() => {
         d: p.B.o.d,
         h: Math.max(1, p.B.facts.first || 1),
       },
-      p.form === 'garten' ? '' : p.wand.replace(/:\d+$/, '')
+      p.form === 'garten' ? '' : p.wand.replace(/:\d+$/, ''),
+      fest
     );
-    zeichne();
   }
   function geistWeg() {
     if (U.wahl >= 0) GGGEIST.weg();
@@ -346,12 +351,14 @@ export const GGASSI = (() => {
     toast(`„${p.name}“ steht im Entwurf. Strg+Z nimmt es wieder weg.`, 3600);
     zeichne();
     oben();
+    // (its properties stand on the right now: seen from the same side, into the free part between the two panels)
+    setTimeout(() => U.an && U.steht === id && blickAuf(p, U.blick), 80);
     return id;
   }
   // ---------------- the camera ----------------
   // looks at a thing (or a wall) from where its front looks to, near, with nothing standing before it, in the free part of the picture
   // beside the panel (GBASSIBILD.sicht chooses the side)
-  function blick(D, haus) {
+  function blick(D, haus, fest) {
     const W = stage.clientWidth || 1,
       H = stage.clientHeight || 1,
       l = U.el ? U.el.offsetWidth + 24 : 0,
@@ -367,6 +374,7 @@ export const GGASSI = (() => {
         breit: Math.max(0.35, (W - l - r) / H),
         seit: (l - r) / 2 / H,
         boden: GGANSICHT.boden,
+        fest,
         zu: (a, b) => hind.koerper.some(k => R.durchKoerper(a, b, k)) || hind.kronen.some(k => R.durchKrone(a, b, k)),
       });
     if (!B) return;
@@ -537,9 +545,16 @@ export const GGASSI = (() => {
     );
   }
   function htmlSteht() {
+    const M = window.GGASSIMASS,
+      l = M ? M.html(U.steht) : '';
     return (
-      `<p class="gg-note ok">${ic('check', 14)}<span>„${esc(U.name || '')}“ steht im Entwurf. Rechts lässt sich alles verändern.</span></p>` +
-      (window.GGASSIMASS ? window.GGASSIMASS.html(U.steht) : '')
+      `<h3>${M ? esc(M.titel()) : 'Es steht!'}</h3>` +
+      // (what a measure changed stays in sight while the list below it is moved)
+      ((M && M.satz()) ||
+        (M && M.U.auf
+          ? ''
+          : `<p class="gg-note ok">${ic('check', 14)}<span>„${esc(U.name || '')}“ steht im Entwurf. Rechts lässt sich alles verändern.</span></p>`)) +
+      `<div class="gg-assi-l">${l}</div>`
     );
   }
   // the answers given so far: a tap takes one back
@@ -573,7 +588,7 @@ export const GGASSI = (() => {
         .join('');
     return h ? `<div class="gg-row gg-assi-ant">${h}</div>` : '';
   }
-  function zeichne() {
+  function zeichne(jetzt) {
     if (!U.an || !U.el) return;
     const F = GBASSI.fragen(U.A),
       f = F.find(q => q.id === U.schritt),
@@ -609,18 +624,24 @@ export const GGASSI = (() => {
         ? `<button type="button" class="gg-btn acc" data-as="hin">Hinstellen</button><button type="button" class="gg-btn" data-as="andere">Drei andere</button>`
         : `<button type="button" class="gg-btn" data-as="neu">Von vorn</button>`;
     } else if (U.schritt === 'steht') {
-      h += `<h3>${window.GGASSIMASS && window.GGASSIMASS.titel ? esc(window.GGASSIMASS.titel(U.steht)) : 'Es steht!'}</h3><div class="gg-assi-l">${htmlSteht()}</div>`;
+      h += htmlSteht();
       fuss = `<button type="button" class="gg-btn pri" data-as="zu">Fertig</button><button type="button" class="gg-btn" data-as="neu">Noch etwas bauen</button>`;
     }
-    const inp = U.el.querySelector('.gg-assi-wunsch input'),
-      tippt = inp && document.activeElement === inp;
+    // (while somebody types nothing is drawn anew under the fingers)
+    const inp = document.activeElement,
+      tippt = !!inp && inp.tagName === 'INPUT' && U.el.contains(inp) && !(jetzt && inp.closest('.gg-assi-m'));
     if (h !== U.html && !tippt) {
       const l = U.el.querySelector('.gg-assi-l'),
         top = l ? l.scrollTop : 0;
       U.html = h;
       U.el.querySelector('.gg-assi-b').innerHTML = h;
-      const l2 = U.el.querySelector('.gg-assi-l');
+      const l2 = U.el.querySelector('.gg-assi-l'),
+        auf = l2 && l2.querySelector('.gg-assi-m.auf');
       if (l2) l2.scrollTop = top;
+      // the measure one is at stands at the top of the list
+      if (auf && U.auf !== auf.firstChild.dataset.mass)
+        l2.scrollTop += auf.getBoundingClientRect().top - l2.getBoundingClientRect().top - 2;
+      U.auf = auf ? auf.firstChild.dataset.mass : '';
     }
     if (fuss !== U.html2) {
       U.html2 = fuss;
@@ -654,7 +675,7 @@ export const GGASSI = (() => {
     if (w) return antworte('wo', w.dataset.wand);
     if (z) return zurueck(z.dataset.zurueck);
     if (v) return zeige(+v.dataset.vorschlag);
-    if (window.GGASSIMASS && window.GGASSIMASS.klick(t, U.steht)) return zeichne();
+    if (window.GGASSIMASS && window.GGASSIMASS.klick(t, U.steht)) return zeichne(true);
     if (!b) return;
     const k = b.dataset.as;
     if (k === 'zu') ende();
@@ -712,7 +733,7 @@ export const GGASSI = (() => {
         if (druck)
           setTimeout(() => {
             druck = false;
-            if (spaet) zeichne();
+            if (spaet) zeichne(true);
             spaet = false;
           }, 30);
       },
@@ -722,7 +743,7 @@ export const GGASSI = (() => {
       if (!e.target.matches('.gg-assi-m input') || !window.GGASSIMASS) return;
       if (!window.GGASSIMASS.eingabe(e.target, U.steht)) return;
       if (druck) spaet = true;
-      else zeichne();
+      else zeichne(true);
     });
     // a button clicked with the mouse does not keep the keys (as in the frame)
     el.addEventListener('click', e => {

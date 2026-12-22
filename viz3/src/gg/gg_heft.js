@@ -58,7 +58,10 @@ export const GGHEFT = (() => {
     if (!C2) C2 = document.createElement('canvas');
     C2.width = Math.ceil(w / 2);
     C2.height = Math.ceil(h / 2);
-    C2.getContext('2d').drawImage(C, 0, 0, C2.width, C2.height);
+    const q = C2.getContext('2d');
+    // flat colours stay flat: no blurred edges (the lines cover them), a third of the bytes
+    q.imageSmoothingEnabled = false;
+    q.drawImage(C, 0, 0, C2.width, C2.height);
     return C2.toDataURL('image/png');
   }
   // everything borrowed for the drawing goes back: canvases (Safari counts their memory until they are emptied), the big arrays
