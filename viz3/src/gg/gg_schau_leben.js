@@ -115,6 +115,18 @@ export const GGLEBEN = (() => {
   let S = neuS();
   const spaeter = (s, fn) => S.spaet.push({ t: S.t + s, fn });
   const emit = (n, d) => KERN && KERN.emit(n, d);
+  // ---------------- hand signs: a small drawing in the bubble (the figures belong to the stage) ----------------
+  const ZEI = {
+    winken:
+      'M7 13V7.2a1.3 1.3 0 0 1 2.6 0V12M9.6 11V5.4a1.3 1.3 0 0 1 2.6 0V11M12.2 11V6.4a1.3 1.3 0 0 1 2.6 0V12M14.8 9a1.3 1.3 0 0 1 2.6 0v5.5c0 3.2-2 5.5-5 5.5-2.6 0-3.8-1.2-5-3.4L5 12.6c-.5-1 .9-2 1.8-1l1.4 1.6M19.5 4.5c1 .8 1.6 1.9 1.7 3.2M4.6 4.4C3.6 5.2 3 6.3 2.9 7.6',
+    daumen:
+      'M7.5 11v8.5M4 11h3.5v8.5H4zM7.5 11.6 11.4 4c1.8 0 2.6 1.3 2.2 3l-.8 3h5.3c1.3 0 2.1 1.1 1.8 2.3l-1.4 5.4c-.3 1.1-1.1 1.8-2.3 1.8H7.5',
+    prost:
+      'M6 8h9.5v8.6a2.4 2.4 0 0 1-2.4 2.4H8.4A2.4 2.4 0 0 1 6 16.6zM15.5 10h1.7a2.3 2.3 0 0 1 0 4.8h-1.7M8.3 4.2v1.6M10.8 3.4v2.4M13.3 4.2v1.6',
+    pfote:
+      'M8.2 13.2c1.2-1.5 5.4-1.5 6.6 0 1 1.3 2.4 2 2.2 3.7-.2 1.8-2.200 2-3.500 1.600-1.300-.4-2.700-.4-4 0-1.300.4-3.300.2-3.500-1.600-.2-1.700 1.200-2.400 2.200-3.700zM5.200 10.500a1.300 1.800 0 1 0 .1 0M9.300 7a1.300 1.900 0 1 0 .1 0M14 7a1.300 1.900 0 1 0 .1 0M18.200 10.500a1.300 1.800 0 1 0 .1 0',
+  };
+  const zeichen = n => (ZEI[n] ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ZEI[n]}"/></svg>` : '');
   // ---------------- the speech bubbles ----------------
   const BL = []; // one per person
   const P3 = new THREE.Vector3();
@@ -133,10 +145,22 @@ export const GGLEBEN = (() => {
     const el = document.createElement('div');
     el.className = 'gle-blase gle-p' + w;
     el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = `<b>${NAMEN[w]}</b><span></span>`;
+    el.innerHTML = `<b>${NAMEN[w]}</b><i></i><span></span>`;
     el.hidden = true;
     box().appendChild(el);
-    return (BL[w] = { w, el, txt: el.lastChild, bis: 0, an: false, x: 0, y: 0, b: 0, h: 0, neu: true });
+    return (BL[w] = {
+      w,
+      el,
+      txt: el.lastChild,
+      zei: el.querySelector('i'),
+      bis: 0,
+      an: false,
+      x: 0,
+      y: 0,
+      b: 0,
+      h: 0,
+      neu: true,
+    });
   }
   const lesezeit = t => Math.max(2.6, Math.min(5.6, 1.5 + t.length * 0.062));
   function sage(w, text, o = {}) {
@@ -145,6 +169,8 @@ export const GGLEBEN = (() => {
       d = o.dauer || lesezeit(text);
     if (!o.chor) for (const q of BL) if (q && q !== b && q.an) zu(q);
     b.txt.textContent = text;
+    b.zei.innerHTML = zeichen(o.zeichen);
+    b.el.classList.toggle('mit', !!ZEI[o.zeichen]);
     b.el.hidden = false;
     b.el.classList.remove('weg');
     b.an = true;
@@ -429,12 +455,22 @@ export const GGLEBEN = (() => {
     if (SP) SP.remove();
     SP = null;
   };
-  // which speech fits: a winter garden, a house with walls, a roof on posts
-  function spruchArt() {
-    const t = (S.typ + ' ' + S.name).toLowerCase();
-    if (/wintergarten|gewächshaus|glashaus/.test(t)) return 'wintergarten';
-    if (/pergola|carport|überdach|vordach|veranda|laube|pavillon|unterstand|dach\b/.test(t)) return 'dach';
-    return 'haus';
+  // which speech fits: glass, a sauna, a roof on posts, a house – and a short one for what stands within an afternoon
+  function spruchVon() {
+    const y = S.typ.toLowerCase(),
+      t = (S.typ + ' ' + S.name).toLowerCase(),
+      V =
+        GGTEXTE.RICHTSPRUCH[
+          /wintergarten|gew(ä|ae)chshaus|glashaus|orangerie/.test(t)
+            ? 'wintergarten'
+            : /sauna/.test(t)
+              ? 'sauna'
+              : /^(pergola|sitzpavillon|anbau-vordach|anbau-veranda|holzlager|carport)/.test(y) ||
+                  /unterstand|überdachung|carport/.test(t)
+                ? 'dach'
+                : 'haus'
+        ];
+    return S.n && S.n < 14 ? [V[0], V[V.length - 1]] : V;
   }
   function richtfest(ort) {
     if (S.gerichtet) return false;
@@ -442,7 +478,7 @@ export const GGLEBEN = (() => {
     const p = ort || S.first || (S.hoch && [S.hoch[0], S.hoch[1], S.hoch[2] + 0.12]);
     if (!p) return false;
     for (const b of BL) zu(b);
-    const V = GGTEXTE.RICHTSPRUCH[spruchArt()];
+    const V = spruchVon();
     S.feier = { t: 0, i: -2, t0: 0, V, p };
     const dauer = 8 + V.length * 4.7 + 8;
     emit('leben:richtfest', { an: p.slice(), dauer });
@@ -479,7 +515,8 @@ export const GGLEBEN = (() => {
         if (w === 1) return;
         S.spaet.push({
           t: S.t + 0.5 + w * 0.22,
-          fn: () => sage(w, GGTEXTE.ZUM_WOHL[w % GGTEXTE.ZUM_WOHL.length], { dauer: 2.4, chor: true }),
+          fn: () =>
+            sage(w, GGTEXTE.ZUM_WOHL[w % GGTEXTE.ZUM_WOHL.length], { dauer: 2.4, chor: true, zeichen: 'prost' }),
         });
         S.spaet.push({ t: S.t + 0.7 + w * 0.2, fn: () => GGTON.spiele('becher', f.p, { laut: 1.1 }) });
         emit('leben:zeichen', { wer: w, art: 'prost' });
@@ -493,7 +530,7 @@ export const GGLEBEN = (() => {
   }
   // ---------------- a break, the dog, badges ----------------
   function pause(d) {
-    const q = spruch({ moment: 'pause' }, { nach: danach(0.1) });
+    const q = spruch({ moment: 'pause' }, { nach: danach(0.1), zeichen: 'prost' });
     GGTON.spiele('einschenken', S.mitte, { nach: 0.9, laut: 1.4 });
     GGTON.spiele('becher', S.mitte, { nach: 3.1, laut: 1 });
     emit('leben:pause', { dauer: d || 4 });
@@ -771,7 +808,7 @@ export const GGLEBEN = (() => {
       }
       GGTON.spiele('stab', an, { f: e.perfekt ? [392, 523.25, 659.25] : e.sitzt ? [392, 523.25] : [392], laut: 1.2 });
       if (e.sitzt && S.t >= S.frei - 3 && Math.random() < (e.perfekt ? 0.5 : 0.25))
-        spruch({ moment: 'lob' }, { nach: 0.9 });
+        spruch({ moment: 'lob' }, { nach: 0.9, zeichen: 'daumen' });
       if (e.perfekt) emit('leben:zeichen', { wer: 1, art: 'daumen' });
     });
     const P = {
@@ -834,7 +871,7 @@ export const GGLEBEN = (() => {
     ticke();
     S.frei = 6;
     spaeter(0.9, () => {
-      const q = spruch({ moment: 'start' }, { kurz: true });
+      const q = spruch({ moment: 'start' }, { kurz: true, zeichen: 'winken' });
       if (q) emit('leben:zeichen', { wer: q.w, art: 'winken' });
     });
   }
@@ -981,7 +1018,7 @@ export const GGLEBEN = (() => {
         Math.random() < 0.4
       ) {
         S.hund++;
-        spruch({ moment: 'hund' });
+        spruch({ moment: 'hund' }, { zeichen: 'pfote' });
       }
     }
     // the day is over: the wreath and the last words go, then nothing runs any more

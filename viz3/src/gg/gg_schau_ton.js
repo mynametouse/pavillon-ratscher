@@ -24,6 +24,7 @@ export const GGTON = (() => {
     WARTE = [], // what is computed in idle moments: [art, options]
     LAUF = new Map(); // person → the movement that is going on
   let schritt = null,
+    folge = null, // the steps of the plan
     plan = null, // Map: part id → { lager, name, kg }
     tempo = 1, // seconds of work in one second of film
     pause = false,
@@ -65,15 +66,31 @@ export const GGTON = (() => {
     return b;
   }
   // computed ahead, one per idle moment, so that no picture waits for a sound
-  function bereite(art, o) {
-    const n = (GGKLANG.ARTEN[art] || { n: 0 }).n;
-    for (let nr = 0; nr < n; nr++) {
-      const q = optionen(art, { ...o, nr });
-      if (BUF.has(name(art, q)) || WARTE.some(w => w[0] === art && name(art, w[1]) === name(art, q))) continue;
-      WARTE.push([art, q]);
-    }
+  function vormerken(art, q, vorn) {
+    const k = name(art, q);
+    if (BUF.has(k)) return;
+    const i = WARTE.findIndex(w => name(w[0], w[1]) === k);
+    if (i >= 0) {
+      if (vorn) WARTE.unshift(WARTE.splice(i, 1)[0]);
+    } else WARTE[vorn ? 'unshift' : 'push']([art, q]);
     weiter();
   }
+  function bereite(art, o) {
+    const n = (GGKLANG.ARTEN[art] || { n: 0 }).n;
+    for (let nr = 0; nr < n; nr++) vormerken(art, optionen(art, { ...o, nr }));
+  }
+  // the long ones are never computed while a picture waits: not ready yet – then this once without a sound
+  const LANG = {
+    schrauber: 1,
+    bohrer: 1,
+    wasser: 1,
+    beton: 1,
+    einschenken: 1,
+    ukulele: 1,
+    kies: 1,
+    mischen: 1,
+    abziehen: 1,
+  };
   function weiter() {
     if (geplant || !WARTE.length) return;
     const ruf =
@@ -185,7 +202,14 @@ export const GGTON = (() => {
     if (S.gespielt.length > 60) S.gespielt.shift();
     const r = U.raw();
     if (!r || laut < 0.012 || S.stimmen > 14) return null;
-    const b = puffer(art, optionen(art, { ...o, nr: variante(art) }));
+    const q = optionen(art, { ...o, nr: variante(art) });
+    if (LANG[art] && !BUF.has(name(art, q))) {
+      vormerken(art, q, true);
+      // another variant of it that is ready will do
+      for (let nr = 0; nr < GGKLANG.ARTEN[art].n; nr++) if (BUF.has(name(art, { ...q, nr }))) q.nr = nr;
+      if (!BUF.has(name(art, q))) return null;
+    }
+    const b = puffer(art, q);
     if (!b) return null;
     const k = knoten(r, b, w, laut * zuf(0.86, 1), o.nach || 0);
     if (HALL[art] && tempo <= 2 && w.d < 45)
@@ -293,14 +317,15 @@ export const GGTON = (() => {
     const l = t.lager,
       n = (t.name || '').toLowerCase(),
       kg = t.kg || 0;
-    if (/schnur|markier|folie|vlies|dichtband|pappe|rispenband|trennstreifen|^loch\b|aushub|abgetragen/.test(n))
-      return null;
+    if (/schnur|markier|dichtband|rispenband|trennstreifen|^loch\b|aushub|abgetragen/.test(n)) return null;
+    if (/folie|vlies|pappe|dämmung/.test(n)) return 'bahn';
     if (l === 'glas') return 'glas';
     if (l === 'schuett') return /fundament|beton/.test(n) ? 'beton' : 'kies';
     if (l === 'stein' || l === 'holz' || l === 'blech') return l;
     if (l === 'platten' || l === 'bretter') return 'platte';
-    if (/baum|strauch|pflanze|topf|kübel/.test(n)) return 'topf';
-    if (/tonne|fass/.test(n)) return 'platte';
+    if (/baum|strauch|pflanze|t[oö]pf|kübel|tomate|erdbeere|salat|rose\b|kräuter|füllung/.test(n)) return 'topf';
+    if (/tonne|fass|tank|wassersack/.test(n)) return 'platte';
+    if (/ofen|rohr|gitter|haube|grill|rost\b/.test(n)) return 'blech';
     if (/tisch|bank|stuhl|bock|kiste/.test(n)) return 'holz';
     if (l === 'klein') return kg <= 3 ? 'schrauben' : 'holz';
     if (/glas|scheibe|fenster(?!bank)/.test(n)) return 'glas';
@@ -411,6 +436,11 @@ export const GGTON = (() => {
     const t = Object.assign({}, plan && plan.get(d.id), d),
       a = stoff(t);
     if (!a) return;
+    // felt, fleece, foil: unrolled with a swish
+    if (a === 'bahn') {
+      spiele('pinsel', d.an || ort(), { laut: 2 });
+      return;
+    }
     if (a === 'topf') {
       spiele('stein', d.an || ort(), { kg: 30, laut: 0.4 });
       spiele('erdwurf', d.an || ort(), { laut: 0.5, nach: 0.05 });
@@ -428,32 +458,41 @@ export const GGTON = (() => {
     takte = [];
     const W = (d && d.plan) || (U.bau && (U.bau(d && d.id) || {}).plan),
       T = W && W.teile;
+    folge = (W && W.schritte) || null;
     if (Array.isArray(T)) plan = new Map(T.map(t => [t.id, t]));
     // what every site needs, then what the first step needs
-    for (const a of ['holz', 'spaten', 'stab']) bereite(a);
+    for (const a of ['holz', 'spaten', 'stab', 'einschenken']) bereite(a);
   }
+  const FUER = {
+    haemmern: 'nagel',
+    klopfen: 'gummi',
+    stampfen: 'stampfer',
+    graben: 'spaten',
+    schaufeln: 'schaufel',
+    schrauben: 'schrauber',
+    bohren: 'bohrer',
+    saegen: 'saege',
+    mischen: 'mischen',
+    abziehen: 'abziehen',
+    streichen: 'pinsel',
+    messen: 'massband',
+    wasserwaage: 'waage',
+  };
   function neuerSchritt(d) {
     schritt = (d && d.schritt) || null;
     takten();
-    for (const g of (schritt && schritt.griffe) || []) {
-      const a = {
-        haemmern: 'nagel',
-        klopfen: 'gummi',
-        stampfen: 'stampfer',
-        graben: 'spaten',
-        schaufeln: 'schaufel',
-        schrauben: 'schrauber',
-        bohren: 'bohrer',
-        saegen: 'saege',
-        giessen: istBeton() ? 'beton' : 'wasser',
-        mischen: 'mischen',
-        abziehen: 'abziehen',
-        streichen: 'pinsel',
-        messen: 'massband',
-        wasserwaage: 'waage',
-      }[g.art];
-      if (a && S.an && U.raw()) bereite(a);
+    if (!S.an || !U.raw()) return;
+    // this step's sounds and the next one's; the tunes and the shards in good time
+    for (const s of [schritt, folge && folge[(d && d.nr) || 0]]) {
+      for (const g of (s && s.griffe) || []) {
+        if (FUER[g.art]) bereite(FUER[g.art], g.art === 'schrauben' ? { p: 0 } : undefined);
+        if (g.art === 'giessen') bereite(istBeton() ? 'beton' : 'kies', { kg: 20 });
+        if (g.art === 'schaufeln') bereite('kies', { kg: 3 });
+      }
+      if (s && /dachstuhl|sparren/i.test(s.phase + s.titel))
+        for (const a of ['ukulele', 'scherben', 'becher']) bereite(a, { lied: 'richtfest' });
     }
+    if (d && d.n && d.nr >= d.n - 2) for (const a of ['ukulele', 'werkzeugkiste']) bereite(a, { lied: 'feierabend' });
   }
   function still() {
     for (const w of [...LAUF.keys()]) beende(w, true);

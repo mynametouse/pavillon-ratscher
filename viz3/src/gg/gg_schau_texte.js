@@ -275,6 +275,12 @@ export const GGTEXTE = (() => {
     [C, '', 'start selbst', 'Du baust, ich sag, woran man es erkennt.'],
     [S, '', 'start selbst', 'Wir packen mit an, wenn es schwer wird.'],
     [R, '', 'start selbst', 'Kein Stress. Der Garten rennt nicht weg.'],
+    [C, '', 'selbst schwer', 'Warte, ich fass mit an.'],
+    [R, '', 'selbst schwer', 'Vorn du, hinten ich. Und los.'],
+    [S, '', 'selbst', 'Sag, was du brauchst. Ich reiche an.'],
+    [C, '', 'selbst', 'Genau ist schneller als zweimal.'],
+    [R, '', 'selbst', 'Lass dir Zeit. Das Haus wartet gern.'],
+    [S, '', 'selbst', 'Steht dir gut, der Zimmermannsstift.'],
     // ---- a part sits ----
     [F, '', 'teil', 'Sitzt.'],
     [C, '', 'teil', 'Passt. Nichts zu meckern.'],
@@ -347,6 +353,12 @@ export const GGTEXTE = (() => {
       ...ANFANG,
       ['Bald kommt noch die Deckung, die Fenster, die Tür,', 'dann wohnen hier drinnen wohl Werkzeug und wir.'],
       ['Und wenn einst der Sturm um die Ecken hier geht,', 'dann schauen wir raus, und wir wissen: Es steht.'],
+      ...SCHLUSS,
+    ],
+    sauna: [
+      ...ANFANG,
+      ['Bald kommt noch der Ofen, die Bank und die Tür,', 'dann schwitzen wir drinnen und freun uns dafür.'],
+      ['Und liegt vor der Tür dann der Schnee wie ein Tuch,', 'dann reicht uns ein Sprung, und dann ist es genug.'],
       ...SCHLUSS,
     ],
     dach: [

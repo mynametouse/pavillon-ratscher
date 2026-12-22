@@ -15,15 +15,19 @@ export const GGLREIN = (() => {
     ['fundament', /fundament|grund(platte|ung)|beton|aushub|punktfund|streifenfund/],
     ['vorbereiten', /vorbereit|einmess|abstecken|einricht\w* der baustelle|schnurgerüst|baustelle/],
     ['wasser', /teich|wasser|bach|folie|brunnen/],
+    ['pflanzen', /pflanz|beete?\b|saat|begrün|rasen|gestalten|rosen/],
     [
       'gelaende',
-      /mauer|gelände|erde|erdarbeit|hügel|wall|treppe|stufe|stein|findling|terrasse|unterbau|schotter|gabion|palisade/,
+      /mauer|gelände|erde|erdarbeit|hügel|wall|treppe|stufe|stein|findling|terrasse|unterbau|schotter|gabion|palisade|\bsand\b|hinterfüll|kiesbett|feuerkreis/,
     ],
-    ['boden', /boden|diele|lagerh|rahmen unten|schwelle|belag|deck\b/],
+    ['ausbau', /tisch|bänke|sitz|brennholz|befüll|fass|sichtschutz|brause|hahn|feuerwanne/],
+    ['boden', /boden|diele|lagerh|auflageh|rahmen unten|schwelle|belag|podest|unterkonstruktion|deck\b/],
     ['fenster', /fenster|tür|tor\b|glas|verglas|öffnung/],
-    ['waende', /wand|wände|ständer|pfosten|rähm|gerüst|fassade|verschalung|schale/],
+    [
+      'waende',
+      /wand|wände|ständer|pfosten|rähm|gerüst|gestell|bogen|tragwerk|kasten|seitenteil|latten|fassade|verschalung|schale/,
+    ],
     ['dach', /dach|deckung|schalung|schindel|rinne|ziegel|stegplatt|gründach/],
-    ['pflanzen', /pflanz|beet|saat|begrün|rasen/],
     ['ausbau', /ausbau|einricht|innen|abschluss|fertig|schluss|feinschliff|aufräum/],
   ];
   function phaseVon(name, titel) {
@@ -88,7 +92,8 @@ export const GGLREIN = (() => {
       lag ? lag === 'holz' || lag === 'bretter' : /holz|diele|brett|balken|bohle|sparren|pfosten|latte/.test(nur || t)
     )
       W.add('holz');
-    if (/wintergarten|gewächshaus|glashaus/.test(String(l.typ || '').toLowerCase())) W.add('wintergarten');
+    if (/wintergarten|gew(ä|ae)chshaus|glashaus|orangerie/.test(String(l.typ || '').toLowerCase()))
+      W.add('wintergarten');
     return W;
   }
   const MOMENTE = new Set([
