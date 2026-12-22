@@ -8,13 +8,19 @@
 // All in the building's own frame (x along the front, y towards the front, z up, metres); the screenplay: gg/gg_schau_buch.js, the
 // stage that shows it: gg/gg_schau_kern.js.
 export const GGSCHREIN = (() => {
-  // the four of the building team (GRIFF.wer): height for shoulders and hands
+  // the building team (GRIFF.wer: the four a plan names; natur-trupp: and two helpers): height for shoulders and hands. Who is there: P.da
   const LEUTE = [
     { id: 'falko', name: 'Falko', h: 1.8 },
     { id: 'christoph', name: 'Christoph', h: 1.79 },
     { id: 'sarah', name: 'Sarah', h: 1.68 },
     { id: 'ronald', name: 'Ronald', h: 1.76 },
+    { id: 'helfer', name: 'Helfer', wer: 'der Helfer', mit: 'dem Helfer', h: 1.8 },
+    { id: 'helferin', name: 'Helferin', wer: 'die Helferin', mit: 'der Helferin', h: 1.67 },
   ];
+  // natur-trupp: who is on the site (1 … 6): with n people, the one one plays oneself first; [] is never returned
+  const trupp = (n, ich = 0) =>
+    [ich, ...LEUTE.map((l, w) => w).filter(w => w !== ich)].slice(0, clamp(Math.round(n) || 4, 1, LEUTE.length));
+  const FORT = 4000; // where those are who are not there (metres): in nobody's way
   const RAD = Math.PI / 180,
     ZELL = 0.2, // the grid of the ways
     KOERPER = 0.24; // half a person's width
@@ -1172,6 +1178,7 @@ export const GGSCHREIN = (() => {
       folge: [],
       pose: new Map(),
       geister: 0, // ways that found no way (tests)
+      da: (o.da && o.da.length ? o.da : trupp(o.leute || 4)).slice(), // natur-trupp: who is there
     };
     for (const T of W.teile) {
       if (!T.p || !T.p.length) continue;
@@ -1260,7 +1267,13 @@ export const GGSCHREIN = (() => {
     }
     return P;
   }
-  // four spots where somebody without work stands and watches: round the building, apart from each other, out of the ways to the stacks
+  // natur-trupp: other people on the same site: their places are found anew, the stacks stay
+  function besetze(P, da) {
+    P.da = da.slice();
+    P.heim = heimat(P);
+    return P;
+  }
+  // a spot for everybody without work to stand and watch: round the building, apart from each other, out of the ways to the stacks
   function heimat(P) {
     const F = { G: P.G, zu: P.G.welt.map((v, k) => v | P.G.lager[k]) },
       B = P.bauH,
@@ -1283,19 +1296,27 @@ export const GGSCHREIN = (() => {
       }
     }
     K.sort((a, b) => a.w - b.w);
-    const O = [];
+    const O = [],
+      N = Math.max(4, P.da.length); // (four places at least: the first four stand where they always stood)
     for (const weit of [1.6, 1.0, 0.6]) {
       for (const k of K) {
-        if (O.length >= 4) break;
+        if (O.length >= N) break;
         if (O.every(q => Math.hypot(q.x - k.x, q.y - k.y) > weit)) O.push(k);
       }
-      if (O.length >= 4) break;
+      if (O.length >= N) break;
     }
-    while (O.length < 4) O.push({ x: cx + O.length * 0.8 - 1.2, y: B[3] + 1.4 });
-    return O.map(q => ({ x: q.x, y: q.y, az: azVon(cx - q.x, cy - q.y) }));
+    while (O.length < N) O.push({ x: cx + O.length * 0.8 - 1.2, y: B[3] + 1.4 });
+    // natur-trupp: by person – who is not there is far away
+    return LEUTE.map((l, w) => {
+      const q = O[P.da.indexOf(w)];
+      return q ? { x: q.x, y: q.y, az: azVon(cx - q.x, cy - q.y) } : { x: FORT + w * 9, y: FORT, az: 0 };
+    });
   }
   return {
     LEUTE,
+    trupp,
+    besetze,
+    FORT,
     ZELL,
     RAD,
     KOERPER,

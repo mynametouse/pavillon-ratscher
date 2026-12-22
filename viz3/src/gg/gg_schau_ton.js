@@ -161,7 +161,7 @@ export const GGTON = (() => {
   // In the time lapse forty boards sit down in ten seconds: the same sound again only after a moment, and never more than eight in a
   // second – what falls out was not to be told apart anyway. Two of the eight are kept for the work itself: saw, drill, hammer, spade
   const ENGER = {
-    beton: 0.9,
+    beton: 0.5, // (natur-trupp: two who pour side by side)
     wasser: 1.4,
     kies: 0.4,
     erdwurf: 0.34,
@@ -280,10 +280,12 @@ export const GGTON = (() => {
   };
   // in the time lapse the arm is quicker than any arm; the ear gets the blows it can believe (least time between two on the screen)
   const ENG = { haemmern: 0.24, klopfen: 0.3, stampfen: 0.42, graben: 0.4, schaufeln: 0.4 };
-  function hieb(art, an, nr, allein) {
-    const j = jetzt();
-    if (j - (zuletzt[art] || -9) < ENG[art]) return null;
-    zuletzt[art] = j;
+  // (natur-trupp: … of one arm. Two who dig side by side are heard both, only never in the same moment)
+  function hieb(art, an, nr, allein, wer = 0) {
+    const j = jetzt(),
+      k = art + wer;
+    if (j - (zuletzt[k] || -9) < ENG[art] || j - (zuletzt[art] || -9) < 0.12) return null;
+    zuletzt[art] = zuletzt[k] = j;
     const n = nr % HIEB[art].bei.length;
     if (art === 'haemmern') {
       const laut = [0.45, 0.55, 0.9, 1, 1][n];
@@ -432,6 +434,7 @@ export const GGTON = (() => {
       klang: null,
       teil: d.teil || null,
       lager: t && t.lager,
+      neben: !!d.neben, // natur-trupp: somebody sawing beside the work of the step
     };
     // the figure fits its rounds into that time (gg_hand_griffe.js zeit): it begins at a and goes f times as fast
     const D = GGGRIFFE.ART && GGGRIFFE.ART[d.art];
@@ -449,11 +452,17 @@ export const GGTON = (() => {
       a = erst ? -1 : L.a + L.f * L.t,
       b = L.a + L.f * (L.t += dt);
     if (S.probe === L.art) return;
+    // natur-trupp: beside it one hears only where there is room between the sounds of the work itself
+    if (
+      L.neben &&
+      (jetzt() - (takte[takte.length - 2] ?? -9) < 1 || [...LAUF.values()].some(q => !q.neben && FAHRT[q.art]))
+    )
+      return;
     const H = HIEB[L.art];
     if (H) {
       // told by the stage – else its first round is waited for and then the beat kept here
       if (L.hoert || L.t < H.bei[0] + 0.5) return;
-      faellig(L, H.takt, H.bei, L.nr < 0 ? -1 : a, b, (i, r) => hieb(L.art, L.an, r * H.bei.length + i));
+      faellig(L, H.takt, H.bei, L.nr < 0 ? -1 : a, b, (i, r) => hieb(L.art, L.an, r * H.bei.length + i, false, L.wer));
       return;
     }
     if ((L.art === 'tragen' || L.art === 'holen') && U.schritt && !S.selbst && L.t >= L.naechst) {
@@ -617,13 +626,20 @@ export const GGTON = (() => {
       kern.on('schau:start', start),
       kern.on('schau:schritt', neuerSchritt),
       kern.on('schau:griff', griff),
+      kern.on('schau:neben', d => d && !LAUF.has(d.wer) && griff({ ...d, neben: true })), // natur-trupp
       kern.on('schau:schlag', d => {
         if (!d || !d.art || S.probe === d.art) return;
         let L = null;
         for (const q of LAUF.values()) if (q.art === d.art && (!L || nah(q.an, d.an) < nah(L.an, d.an))) L = q;
         if (HIEB[d.art]) {
           if (L) L.hoert = true;
-          return hieb(d.art, d.an || (L && L.an), L ? L.n++ : (los[d.art] = (los[d.art] || 0) + 1));
+          return hieb(
+            d.art,
+            d.an || (L && L.an),
+            L ? L.n++ : (los[d.art] = (los[d.art] || 0) + 1),
+            false,
+            L ? L.wer : 0
+          );
         }
         // a moment of a running movement: its clock is set right
         const W = FAHRT[d.art];
@@ -654,7 +670,7 @@ export const GGTON = (() => {
     stumm,
     dauer,
     schlagen: (art, an, n) => {
-      zuletzt[art] = -9;
+      zuletzt[art] = zuletzt[art + 0] = -9;
       if (HIEB[art])
         return hieb(
           art,

@@ -1,0 +1,4 @@
+# feat/natur-trupp: how many build along (gbau/gb_trupp.js, gg/gg_schau_trupp.js), and the neighbours on the same stage
+natur_trupp
+garten_schau
+garten_leben

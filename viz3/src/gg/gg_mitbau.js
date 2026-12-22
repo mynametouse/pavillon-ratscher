@@ -130,7 +130,7 @@ export const GGMIT = (() => {
   // a part as it lies or stands in this step: its measure, its turn
   const jetztM = id => R.masseJetzt(M.P, id, M.i);
   // ---------------------------------------------------------------- places ----------------------------------------------------------------
-  const ohneMich = w => M.A.filter(a => a.w !== w);
+  const ohneMich = w => M.DA.filter(a => a.w !== w);
   // before the stack, at the part's place; two at its two ends; not where somebody else is at it
   function stapelPlatz(u) {
     const X = u.X[0],
@@ -491,7 +491,7 @@ export const GGMIT = (() => {
         const L = M.J.filter(u => u.gr === M.gr && u.stand === 'offen');
         return L.find(u => u.art !== 'teil' || !fehltNoch(u, u.ids[0])) || L[0];
       },
-      frei = () => M.A.filter(a => !a.ich && !a.u),
+      frei = () => M.DA.filter(a => !a.ich && !a.u),
       nimm = (u, L) => {
         u.stand = 'dran';
         u.trupp = L.map(a => a.w);
@@ -503,7 +503,8 @@ export const GGMIT = (() => {
           last(u);
           u.Z = stapelPlatz(u);
         } else if (u.art === 'richten') {
-          u.dauer = Q.HOCH;
+          u.halt = M.DA.length < 3; // natur-trupp: in two goes, a trestle between
+          u.dauer = Q.HOCH * (u.halt ? 1.75 : 1);
           u.an = u.Z[0].von.an;
         } else {
           const o = ortVon(u);
@@ -529,7 +530,7 @@ export const GGMIT = (() => {
           Z = o.Z.slice().sort(
             (p, q) => Math.hypot(p.von.x - a.x, p.von.y - a.y) - Math.hypot(q.von.x - a.x, q.von.y - a.y)
           );
-        if (frei().length === M.A.length - 1) {
+        if (frei().length === M.DA.length - 1) {
           u.R = o.R;
           u.Z = Z;
           M.mein = u;
@@ -604,8 +605,11 @@ export const GGMIT = (() => {
       });
       return;
     }
-    const k = glatt(clamp(u.t / u.dauer, 0, 1));
+    const kt = clamp(u.t / u.dauer, 0, 1),
+      k = Q.hub(kt, u.halt),
+      D = M.B.D;
     hochDamit(u, Math.min(k, 0.999));
+    if (D.hoch) M.B.hilfen(D.hoch.a + (D.hoch.b - D.hoch.a) * kt);
     u.trupp.forEach((w, j) => rueck(M.A[w], Q.schiebt(u.R, u.Z[j].t, k, _s), dt));
     // (one is carried along by the work: the place where one began goes with it)
     const h = window.PLAY && window.PLAY.hold;
@@ -730,6 +734,74 @@ export const GGMIT = (() => {
     M.ui.schritt();
     verteile();
   }
+  // natur-trupp: others come or go while one builds: what of the step is done stays done, what somebody had in his hands lies on the stack again
+  function leute(da) {
+    if (!M || !M.bereit) return false;
+    if (!da.includes(M.ich)) da = [M.ich, ...da].slice(0, Math.max(1, da.length));
+    spielAus();
+    const B = M.B,
+      G = new Set(M.J.filter(u => u.stand === 'fertig' && u.g && u.art === 'griff').map(u => u.g)),
+      auf = M.J.some(u => u.art === 'richten' && u.stand === 'fertig'),
+      I = new Set(M.gesetzt),
+      W = new Set(M.weg),
+      war = M.DA.map(a => a.w);
+    if (!B.besetze(da)) return false;
+    M.DA = B.P.da.map(w => M.A[w]);
+    for (const a of M.A) {
+      a.u = a.ziel = null;
+      if (a.ich || (war.includes(a.w) && da.includes(a.w))) continue;
+      // who comes, comes from where one waits
+      const h = B.P.heim[a.w];
+      Object.assign(a, { x: h.x, y: h.y, az: h.az, geht: false, v: 0, frei: 0 });
+    }
+    if (M.i >= B.N) {
+      B.zu(B.N, { weiter: false });
+      return true;
+    }
+    M.mein = null;
+    M.wachs.length = 0;
+    B.zu(M.i);
+    M.F = R.feld(M.P, M.i);
+    M.still = einheiten(M.P, M.i);
+    M.J = M.still.J;
+    M.gr = 0;
+    M.gesetzt.clear();
+    M.weg.clear();
+    const da2 = id => {
+      const m = jetztM(id);
+      setzeTeil(id, m.c, m.q || EINS);
+      M.gesetzt.add(id);
+      R.dazu(M.P, M.F, id, M.i);
+    };
+    for (const id of I) da2(id);
+    for (const id of W) {
+      M.weg.add(id);
+      setzeTeil(id, M.P.M.get(id).c, EINS, 1, false);
+    }
+    for (const u of M.J) {
+      if (u.art === 'richten') {
+        if (auf) {
+          hochDamit(u, 1);
+          u.stand = 'fertig';
+        }
+      } else if (u.art === 'griff') {
+        if (G.has(u.g)) u.stand = 'fertig';
+      } else {
+        u.ids = u.ids.filter(id => !I.has(id) && !W.has(id));
+        if (!u.ids.length) u.stand = 'fertig';
+      }
+    }
+    const n = M.J.length;
+    M.still.gezeigt = Math.floor(
+      (n ? M.J.filter(q => q.stand === 'fertig').length / n : 1) * (M.still.zeige.length + M.still.tilge.length) + 1e-6
+    );
+    M.wand = true;
+    M.auf = auf;
+    M.ui.schritt();
+    verteile();
+    M.ui.auf();
+    return true;
+  }
   function schrittFertig() {
     schreite(1);
     M.pause = 1.5;
@@ -769,11 +841,15 @@ export const GGMIT = (() => {
         hold: u.dauer,
         art: 'halten',
       };
-    const mit = u.trupp.length > 1 ? LEUTE[u.trupp[1]].name : '';
+    const zw = u.trupp.length > 1 ? LEUTE[u.trupp[1]] : null,
+      mit = zw ? zw.mit || zw.name : '';
     if (u.ph === 'hin' && u.art === 'teil') {
       const p = M.P.pose.get(u.ids[0]);
       return {
-        label: u.bereit || !u.zwei ? `${teilName(u)} nehmen${mit ? ` (mit ${mit})` : ''}` : `${mit} kommt gleich …`,
+        label:
+          u.bereit || !u.zwei
+            ? `${teilName(u)} nehmen${mit ? ` (mit ${mit})` : ''}`
+            : `${Q.namen([u.trupp[1]])} kommt gleich …`,
         geht: u.bereit || !u.zwei,
         orte: [u.Z[0], u.Z[1] || u.Z[0], { x: p.m[0], y: p.m[1] }],
         r: 1.7,
@@ -1079,7 +1155,7 @@ export const GGMIT = (() => {
   }
   const welt = p => M.B.zuWelt(p, [0, 0, 0]);
   // ---------------------------------------------------------------- what one reads ----------------------------------------------------------------
-  function oberflaeche(host, punkt) {
+  function oberflaeche(host, punkt, TR) {
     const el = document.createElement('div'),
       ic = UI.ic,
       N = M.B.N;
@@ -1089,7 +1165,7 @@ export const GGMIT = (() => {
       '<div class="gg-mit-auf" role="status"><b></b><span></span><small></small></div>' +
       '<section class="gg-mit-karte" aria-label="Der Schritt"><header><div><span class="gg-mono"></span><h3></h3></div>' +
       `<button type="button" class="gg-sq sm" data-m="karte" title="Erklärung zeigen (I)" aria-label="Erklärung zeigen">${ic('auf', 13)}</button></header>` +
-      '<div class="gg-mit-balken"><i><b></b></i><span></span></div><div class="gg-schau-inhalt"></div>' +
+      '<div class="gg-mit-balken"><i><b></b></i><span></span></div><div class="gg-schau-trupp"></div><div class="gg-schau-inhalt"></div>' +
       '<footer><button type="button" class="gg-btn" data-m="lass" title="Die anderen übernehmen, was gerade dran ist (N)">Überspringen</button>' +
       '<button type="button" class="gg-btn" data-m="schritt" title="Der Trupp macht den ganzen Schritt fertig">Schritt fertig</button>' +
       '<button type="button" class="gg-btn" data-m="zu" title="Ab hier zuschauen">Zuschauen</button>' +
@@ -1130,6 +1206,7 @@ export const GGMIT = (() => {
         .join(', ');
     };
     el.addEventListener('click', e => {
+      if (M && TR && TR.klick(e.target)) return void (document.activeElement && document.activeElement.blur());
       const b = e.target.closest('[data-m],[data-s]');
       if (!b || !M) return;
       const k = b.dataset.m || b.dataset.s;
@@ -1156,11 +1233,16 @@ export const GGMIT = (() => {
         q('h3').textContent = s ? s.titel : 'Fertig';
         const inh = q('.gg-schau-inhalt');
         inh.innerHTML = s
-          ? UI.karteHtml(s, M.i, N)
-          : UI.schlussHtml(M.W).replace(/<button[^>]*data-s="selbst"[^>]*>[^<]*<\/button>/, '');
+          ? UI.karteHtml(s, M.i, N, TR && TR.schritt(M.i))
+          : UI.schlussHtml(M.W, TR && TR.plan().satz).replace(/<button[^>]*data-s="selbst"[^>]*>[^<]*<\/button>/, '');
         inh.scrollTop = 0;
         q('footer').hidden = !s;
         q('.gg-mit-balken').hidden = !s;
+        q('.gg-schau-trupp').innerHTML = TR ? TR.zeile() : '';
+        q('[data-m="lass"]').title =
+          M.DA.length > 1 ? 'Die anderen übernehmen, was gerade dran ist (N)' : 'Dieser Handgriff ist gemacht (N)';
+        q('[data-m="schritt"]').title =
+          M.DA.length > 1 ? 'Der Trupp macht den ganzen Schritt fertig' : 'Den ganzen Schritt als gemacht nehmen';
         karte.classList.remove('gut');
         klapp(!KLEIN || (s ? offen : true));
         this.auf();
@@ -1186,7 +1268,7 @@ export const GGMIT = (() => {
         if (M.pause > 0) return;
         const u = M.mein;
         if (!u) {
-          const L = M.A.filter(a => !a.ich && a.u).map(a => a.w);
+          const L = M.DA.filter(a => !a.ich && a.u).map(a => a.w);
           return schreib(
             'Kurz warten',
             L.length ? `${Q.namen(L)} ${L.length > 1 ? 'sind' : 'ist'} gleich so weit` : 'Gleich geht es weiter',
@@ -1195,7 +1277,7 @@ export const GGMIT = (() => {
         }
         if (u.art === 'richten')
           return schreib('Aufrichten', 'der liegende Rahmen', 'alle an die Oberkante, dann hoch damit');
-        const mit = u.trupp.length > 1 ? `${LEUTE[u.trupp[1]].name} fasst mit an` : '';
+        const mit = u.trupp.length > 1 ? `${Q.namen([u.trupp[1]])} fasst mit an` : '';
         if (u.art === 'teil' && (u.ph === 'hin' || u.ph === 'heben'))
           schreib('Holen', teilName(u), [groesse(u.ids[0]), mit].filter(Boolean).join(' · '));
         else if (u.art === 'teil')
@@ -1306,7 +1388,7 @@ export const GGMIT = (() => {
     o.blick = null;
     o.tut = a.geht ? 'geh' : 'steh';
     if (u && u.art === 'richten' && u.ph === 'tun') {
-      Q.schieben(o, u.R, u.Z[r].t, glatt(clamp(u.t / u.dauer, 0, 1)), u.L.teile[0]);
+      Q.schieben(o, u.R, u.Z[r].t, Q.hub(clamp(u.t / u.dauer, 0, 1), u.halt), u.L.teile[0]);
     } else if (u && u.X && ['heben', 'trage', 'setze'].includes(u.ph)) {
       const X = u.X[Math.min(u.k, u.X.length - 1)],
         p = M.B.S.teile.get(X.id);
@@ -1376,10 +1458,10 @@ export const GGMIT = (() => {
     M.eile = M.mein && !(M.tat && M.tat.nah && !M.tat.geht) ? 1 : 1.7;
     for (const u of M.J) if (u.stand === 'dran') takteEinheit(u, dt);
     if (!M) return;
-    for (const a of M.A) if (!a.ich && !a.u) muessig(a, dt);
+    for (const a of M.DA) if (!a.ich && !a.u) muessig(a, dt);
     // two at the same spot give way
-    for (const a of M.A)
-      for (const b of M.A) {
+    for (const a of M.DA)
+      for (const b of M.DA) {
         if (b.w <= a.w || (a.u && a.u === b.u)) continue;
         const dx = b.x - a.x,
           dy = b.y - a.y,
@@ -1412,7 +1494,7 @@ export const GGMIT = (() => {
     if (u) u.da += dt;
     if (M.tat && u.da > 14) M.tat.r += Math.min(2, (u.da - 14) * 0.25);
     wechselFigur(!!u && (u.ph !== 'hin' || !!M.probe));
-    for (const a of M.A) person(a, dt);
+    for (const a of M.DA) person(a, dt);
     const z = zeichen();
     if (GMAT) GMAT.opacity = 0.36 + 0.13 * Math.sin(M.n0 * 3.2);
     M.ui.ziel(z);
@@ -1454,6 +1536,7 @@ export const GGMIT = (() => {
       gr: 0,
       mein: null,
       A: [],
+      DA: [],
       F: null,
       gesetzt: new Set(),
       weg: new Set(),
@@ -1497,7 +1580,8 @@ export const GGMIT = (() => {
         o: leer.leute[w],
       };
     });
-    M.ui = o.ui || oberflaeche(o.host, o.punkt);
+    M.DA = B.P.da.map(w => M.A[w]); // natur-trupp: who is there
+    M.ui = o.ui || oberflaeche(o.host, o.punkt, o.trupp);
     if (!CAM3.want) setView3(true, true);
     schritt(clamp(o.schritt | 0, 0, B.N - 1), false);
     // on foot to a place near the first thing to do, the building before one's eyes, room behind for the camera
@@ -1538,6 +1622,7 @@ export const GGMIT = (() => {
     ende,
     lass,
     lassSchritt,
+    leute,
     stand,
     einheiten,
     klapp: () => M && M.ui.klapp(),

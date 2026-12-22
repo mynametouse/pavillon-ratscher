@@ -4,6 +4,7 @@ import { WB } from './buehne.js';
 import { geoOf, mat } from './bau.js';
 import { GGHAND } from '../../viz3/src/gg/gg_hand.js';
 import { GGSCHBUCH } from '../../viz3/src/gg/gg_schau_buch.js';
+import { GGSCHREIN } from '../../viz3/src/gg/gg_schau_rein.js';
 import { GGSCHKERN } from '../../viz3/src/gg/gg_schau_kern.js';
 import { GGSCHUI } from '../../viz3/src/gg/gg_schau_ui.js';
 import { GGLOCH } from '../../viz3/src/gg/gg_loch.js';
@@ -39,6 +40,7 @@ const U = {
   scene: WB.scene,
   geoOf,
   mat,
+  leute: [0, 1, 2, 3], // natur-trupp: who is there – SCHAU.leute(n) before SCHAU.lade
   figur: w => (SCHAU.puppen ? null : GGHAND.figur(w)),
   schlaege: (a, d) => (GGHAND.schlaege ? GGHAND.schlaege(a, d) : null),
   loch: () => GGLOCH.feld(new WB.THREE.MeshStandardMaterial(GGLOCH.MAT)),
@@ -58,7 +60,7 @@ function kamera() {
 }
 const warte = async () => {
   for (let i = 0; i < 400; i++) {
-    const L = [0, 1, 2, 3].map(w => GGHAND.figur(w));
+    const L = [0, 1, 2, 3, 4, 5].map(w => GGHAND.figur(w));
     if (L.every(f => f.da() || f.fehler)) return true;
     await new Promise(r => setTimeout(r, 50));
   }
@@ -75,6 +77,12 @@ function plan(typ, o) {
 }
 const SCHAU = {
   puppen: false,
+  // natur-trupp: as many people from now on; a building that is shown gets them at once
+  leute(n) {
+    U.leute = GGSCHREIN.trupp(n);
+    if (B) B.besetze(U.leute);
+    return U.leute;
+  },
   U,
   KAM,
   EREIGNIS,
@@ -188,6 +196,7 @@ const SCHAU = {
 };
 window.SCHAU = SCHAU;
 warte().then(ok => {
+  for (const w of [4, 5]) GGHAND.figur(w).g.visible = false; // (in the app they load when they are asked for)
   SCHAU.lade('wg', {});
   SCHAU.bei(0, 1);
   window.FERTIG = true;
