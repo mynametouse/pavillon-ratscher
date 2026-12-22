@@ -7,6 +7,7 @@ import { geoOf as geo0, mat } from './bau.js';
 import { KERN } from '../../viz3/src/core/kern.js';
 import { GGHAND } from '../../viz3/src/gg/gg_hand.js';
 import { GGSCHKERN } from '../../viz3/src/gg/gg_schau_kern.js';
+import { GGSCHUI } from '../../viz3/src/gg/gg_schau_ui.js';
 import { GGTON } from '../../viz3/src/gg/gg_schau_ton.js';
 import { GGLEBEN } from '../../viz3/src/gg/gg_schau_leben.js';
 import { GBBAU } from '../../viz3/src/gbau/gb_bau.js';
@@ -38,7 +39,8 @@ const RAD = Math.PI / 180,
 GGHAND.umgebung({ scene: WB.scene, lade: WB.lade, boden: WB.boden, dirty: WB.dirty, mat: WB.mat, cam: null, schatten: true });
 // (pictures show the end of every movement of the page)
 document.head.appendChild(document.createElement('style')).textContent = '#ggleben *{animation:none!important;transition:none!important}';
-for (const f of ['css/layout.css', 'css/gg_leben.css']) {
+document.body.style.cssText += ';position:relative;height:100vh';
+for (const f of ['css/layout.css', 'css/gestalten.css', 'css/gg_schau.css', 'css/gg_leben.css']) {
   const l = document.createElement('link');
   l.rel = 'stylesheet';
   l.href = f;
@@ -58,17 +60,13 @@ const first = P => {
   for (const p of P) if (p.t === 'box' && /holz/.test(p.m) && (!b || p.a[5] > b[5]) && p.a[3] - p.a[2] > 1.2) b = p.a;
   return b ? welt((b[0] + b[1]) / 2, b[3] - 0.12, b[5]) : null;
 };
-const kopf = w => {
-  const F = GGHAND.figur(w);
-  return F && F.g && F.g.visible ? [F.g.position.x, -F.g.position.z, F.g.position.y + 1.84] : null;
-};
 const m2 = new Map();
 GGLEBEN.umgebung({
   stage: document.body,
   cam: WB.cam,
   scene: WB.scene,
   mat: o => m2.get(JSON.stringify(o)) || (m2.set(JSON.stringify(o), WB.mat(o)), WB.mat(o)),
-  kopf,
+  kopf: w => (GGHAND.figur(w).g.visible ? B.kopf(w, [0, 0, 0]) : null),
   bau: () => ({ plan: W, typ: W.typ, name: W.name, first: first(Bau.parts), mitte: welt(0, 0, 0) }),
   wetter: () => ({ regen: 0, schnee: 0, temp: 15, wind: 3, wolken: 0.2, sicht: 30000 }),
   stunde: () => 15,
@@ -94,12 +92,33 @@ const B = GGSCHKERN.buehne(
   ORT
 );
 WB.sonne(0, 0, 9);
+// the stage's own panels, as in the app: the card of the step, the bar, names over the heads
+const _v = new THREE.Vector3();
+let UI = null;
+function tafel() {
+  UI =
+    UI ||
+    GGSCHUI.baue(document.body, B, {
+      name: W.name,
+      ende() {},
+      selbst() {},
+      punkt(p, o) {
+        _v.set(p[0], p[2], -p[1]).project(WB.cam);
+        o[0] = ((_v.x + 1) / 2) * innerWidth;
+        o[1] = ((1 - _v.y) / 2) * innerHeight;
+        o[2] = Math.hypot(WB.cam.position.x - p[0], WB.cam.position.y - p[2], WB.cam.position.z + p[1]);
+        return o;
+      },
+    });
+  document.body.dataset.ggschau = 'zu';
+}
 function bild() {
   const a = KAM.az * RAD,
     e = KAM.el * RAD,
     t = KAM.tgt;
   WB.blick([t[0] + Math.sin(a) * Math.cos(e) * KAM.r, t[1] + Math.cos(a) * Math.cos(e) * KAM.r, t[2] + Math.sin(e) * KAM.r], t, 40);
   KERN.update(0.001);
+  if (UI) UI.takt(1);
   WB.bild();
 }
 // the film and the life go on together for s seconds
@@ -127,6 +146,18 @@ window.LEBEN = {
   GGLEBEN,
   GGTON,
   EREIGNIS,
+  tafel,
+  // the end of the film: the last step, then what comes after it (s seconds)
+  ende(s, art) {
+    start(art);
+    B.zu(B.N - 1);
+    B.spiel(true);
+    B.vor();
+    B.springe();
+    lauf(s);
+    bild();
+    return ruht(GGLEBEN.stand());
+  },
   film(i, s, art) {
     start(art);
     B.zu(i);
