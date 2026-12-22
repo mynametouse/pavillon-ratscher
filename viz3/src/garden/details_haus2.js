@@ -410,11 +410,28 @@ export function garageDinge({ Z0, HW, WB, col }) {
     K.stab([x, 0.106, zb + 0.86], [x, 0.106, zb + 0.97], 0.02, 0.008, 0x6d7276, { k: 'b' });
     K.stab([x, 0.11, zb + 0.87], [x, 0.255, zb + 0.968], 0.018, 0.006, 0x6d7276, { k: 'b' });
   }
-  for (let i = 0; i < 9; i++) if (i !== 1 && i !== 7) K.an({ x: WB.x0 + 0.2 + i * 0.162, y: 0.2 + (i % 2) * 0.012, z: zb + 0.97 }, () => D.glas(K, i, { haengt: 1 }));
+  for (let i = 0; i < 9; i++)
+    if (i !== 1 && i !== 7)
+      K.an({ x: WB.x0 + 0.2 + i * 0.162, y: 0.2 + (i % 2) * 0.012, z: zb + 0.97 }, () => D.glas(K, i, { haengt: 1 }));
   K.an({ x: WB.x0 + 0.42, y: 0.185, z: zb + 0.99, dreh: 6 }, () => D.radio(K, 0.75));
   K.an({ x: WB.x0 + 0.86, y: 0.17, z: zb + 0.99 }, () => D.glas(K, 4));
   K.an({ x: WB.x0 + 0.95, y: 0.19, z: zb + 0.99 }, () => D.glas(K, 2));
-  for (let i = 0; i < 3; i++) K.an({ x: WB.x0 + 1.24, y: 0.185, z: zb + 0.99 + i * 0.022 }, () => K.drehe([[0.045, 0], [0.056, 0.075], [0.061, 0.075], [0.061, 0.09], [0.053, 0.09], [0.047, 0.01], [0, 0.01]], 0xb06038, { seg: 14 }));
+  for (let i = 0; i < 3; i++)
+    K.an({ x: WB.x0 + 1.24, y: 0.185, z: zb + 0.99 + i * 0.022 }, () =>
+      K.drehe(
+        [
+          [0.045, 0],
+          [0.056, 0.075],
+          [0.061, 0.075],
+          [0.061, 0.09],
+          [0.053, 0.09],
+          [0.047, 0.01],
+          [0, 0.01],
+        ],
+        0xb06038,
+        { seg: 14 }
+      )
+    );
   GACTS.push({
     key: 'radio',
     b,
@@ -452,9 +469,30 @@ export function garageDinge({ Z0, HW, WB, col }) {
   G.an({ x: 3.72, y: 4.102, z: Z0, dreh: 4 }, () => D.ziegel(G));
   K.an({ x: 4.32, y: 0.55, dreh: 20 }, () => D.eimer(K, 0.14, 0.25));
   // ---- the strip round the slab no mower reaches ----
-  D.saum(K, [[-0.17, 3.7], [-0.17, -0.2]], { dicht: 9, tief: 0.3, hoch: 0.6, seed: 12, nessel: 0.6 });
-  D.saum(K, [[-0.2, -0.17], [4.2, -0.17]], { dicht: 8, tief: 0.26, hoch: 0.42, seed: 17, nessel: 0.35 });
-  D.saum(K, [[4.17, -0.2], [4.17, 3.8]], { dicht: 9, tief: 0.32, hoch: 0.66, seed: 23, nessel: 0.7, frei: (x, y) => y > 0.3 && y < 0.8 });
+  D.saum(
+    K,
+    [
+      [-0.17, 3.7],
+      [-0.17, -0.2],
+    ],
+    { dicht: 9, tief: 0.3, hoch: 0.6, seed: 12, nessel: 0.6 }
+  );
+  D.saum(
+    K,
+    [
+      [-0.2, -0.17],
+      [4.2, -0.17],
+    ],
+    { dicht: 8, tief: 0.26, hoch: 0.42, seed: 17, nessel: 0.35 }
+  );
+  D.saum(
+    K,
+    [
+      [4.17, -0.2],
+      [4.17, 3.8],
+    ],
+    { dicht: 9, tief: 0.32, hoch: 0.66, seed: 23, nessel: 0.7, frei: (x, y) => y > 0.3 && y < 0.8 }
+  );
   // ---- traces outside: rust creeps up from the lower edge and runs from the screws, green at the foot of the shaded sides, run-off from the eaves ----
   const lang = (s, c, a0, a1, rost, gruen) => {
     const n = 4,
@@ -462,7 +500,8 @@ export function garageDinge({ Z0, HW, WB, col }) {
     for (let i = 0; i < n; i++) {
       const a = a0 + (i + 0.5) * w;
       if (rost) wand(F, 'rostkante', s, a, c, Z0, w * 1.02, 0.3 + 0.14 * ((i * 7) % 3), { spiegel: i % 2 });
-      if (gruen) wand(F, 'algen', s, a, c, Z0, w * 1.04, 0.62 + 0.2 * ((i * 5) % 3), { spiegel: (i + 1) % 2, ab: 0.003 });
+      if (gruen)
+        wand(F, 'algen', s, a, c, Z0, w * 1.04, 0.62 + 0.2 * ((i * 5) % 3), { spiegel: (i + 1) % 2, ab: 0.003 });
       wand(F, 'grau', s, a, c, HW - 0.95, w * 1.04, 0.95, { spiegel: i % 2, ab: 0.004 });
       wand(F, 'rostnase', s, a - w * 0.3, c, HW - 0.42 - 0.02 * i, 0.09, 0.3 + 0.07 * (i % 3), { ab: 0.005 });
       if (i % 2) wand(F, 'rostnase', s, a + w * 0.28, c, HW - 1.22, 0.08, 0.26, { ab: 0.005 });
@@ -480,17 +519,34 @@ export function garageDinge({ Z0, HW, WB, col }) {
   // ---- traces inside: oil where the mower stands and under the bench's machine, tracks from the door, leaves the wind brought, webs in the corners ----
   boden(F, 'oel', 2.08, 2.62, Z0 + 0.003, 0.34, 0.3, 20);
   boden(F, 'oel', 1.35, 3.05, Z0 + 0.003, 0.17, 0.15, 200);
-  for (const x of [1.72, 2.28]) for (let i = 0; i < 3; i++) boden(F, 'reifen', x + 0.02 * i, 4.0 - i * 0.62, Z0 + 0.0025, 0.03, 0.31, 1 + i);
+  for (const x of [1.72, 2.28])
+    for (let i = 0; i < 3; i++) boden(F, 'reifen', x + 0.02 * i, 4.0 - i * 0.62, Z0 + 0.0025, 0.03, 0.31, 1 + i);
   boden(F, 'laub', 3.35, 3.6, Z0 + 0.003, 0.3, 0.24, 30);
   boden(F, 'laub', 0.62, 3.72, Z0 + 0.003, 0.32, 0.17, 170);
   boden(F, 'erde', 2.0, 3.95, Z0 + 0.002, 1.0, 0.34, 0);
   boden(F, 'saegemehl', 2.62, 0.95, Z0 + 0.003, 0.3, 0.22, 10);
   for (const y of [1.0, 2.95]) wand(F, 'grau', '+x', y, 0.103, HW - 0.9, 1.9, 0.9);
   for (const [p, a, c] of [
-    [[0.12, 0.12, HW + 0.05], [0.42, 0.02, 0.05], [0.02, 0.05, -0.42]],
-    [[3.88, 0.12, HW + 0.05], [-0.4, 0.02, 0.05], [-0.02, 0.05, -0.36]],
-    [[2.0, 2.0, HW + 0.34], [-0.3, 0, -0.04], [0, 0, -0.29]],
-    [[0.12, 3.86, HW + 0.04], [0.34, -0.02, 0.04], [0.02, -0.03, -0.34]],
+    [
+      [0.12, 0.12, HW + 0.05],
+      [0.42, 0.02, 0.05],
+      [0.02, 0.05, -0.42],
+    ],
+    [
+      [3.88, 0.12, HW + 0.05],
+      [-0.4, 0.02, 0.05],
+      [-0.02, 0.05, -0.36],
+    ],
+    [
+      [2.0, 2.0, HW + 0.34],
+      [-0.3, 0, -0.04],
+      [0, 0, -0.29],
+    ],
+    [
+      [0.12, 3.86, HW + 0.04],
+      [0.34, -0.02, 0.04],
+      [0.02, -0.03, -0.34],
+    ],
   ])
     netz(F, p, a, c);
   fertig(g, G, { name: 'garage:gross', fern: 0.35 });
@@ -520,7 +576,25 @@ export function werkstattDinge({ LX0, LX1, EX1, LYB, LYF }) {
   K.an({ x: -0.33, y: -40.36, z: za }, () => D.stiftdose(K));
   for (let i = 0; i < 4; i++) K.an({ x: -0.72 + i * 0.082, y: -40.42, z: za }, () => D.glas(K, i + 1));
   wand(F, 'kalender', '+y', 0.36, LYB + 0.008, 1.14, 0.23, 0.31);
-  K.an({ x: -3.52, y: LYB + 0.02, z: 1.63 }, () => D.gehoerschutz(K));
+  // the gear on its board: ear defenders, glasses, masks, gloves, each on its own hook (documented: docs/features/werkstatt.md)
+  K.an({ x: -3.52, y: LYB + 0.02, z: 1.64 }, () => D.gehoerschutz(K));
+  K.an({ x: -3.29, y: LYB + 0.02, z: 1.63 }, () => D.schutzbrille(K));
+  K.an({ x: -3.53, y: LYB + 0.02, z: 1.39 }, () => D.masken(K));
+  K.an({ x: -3.28, y: LYB + 0.02, z: 1.38 }, () => D.handschuhe(K));
+  // used sanding discs on their nails over the annex' bench, by grit
+  [
+    [-0.63, 1.44, 0x8a4a3a],
+    [-0.45, 1.46, 0x3f7a5a],
+    [-0.27, 1.43, 0x3b5f86],
+    [-0.54, 1.25, 0x3f7a5a],
+    [-0.36, 1.27, 0x8a4a3a],
+  ].forEach(([x, z, f], i) => K.an({ x, y: LYB + 0.001, z }, () => D.schleifscheiben(K, f, 2 + (i % 3))));
+  // the clock's face: grey-green, 10:24
+  K.kasten(0.0, 0.2, LYB + 0.04, LYB + 0.0415, 1.562, 1.638, 0x9fae97, { k: 'g', j: 0 });
+  K.an({ x: 0.1, y: LYB + 0.0416, z: 1.6 }, () => D.ziffern(K, '10:24', 0.044));
+  // supper from the last evening's work on the annex' bench; finished boards at the end of the shelf over the white bench
+  K.an({ x: -1.77, y: LYB + 0.16, z: 1.53, dreh: 4 }, () => D.stirnholz(K, 0.34, 0.24, 0.036, 'schach'));
+  K.an({ x: -1.75, y: LYB + 0.155, z: 1.566, dreh: -3 }, () => D.stirnholz(K, 0.3, 0.22, 0.034, 'ziegel'));
   K.an({ x: -2.64, y: LYB + 0.1, z: za, dreh: 50 }, () => D.stiftdose(K));
   // ---- on the floor: shavings under the benches, a heap swept together and the broom that did it, the box of offcuts ----
   K.an({ x: -2.35, y: -39.72, z: bo }, () => D.hobelspaene(K, 46, 0.62));
@@ -529,7 +603,9 @@ export function werkstattDinge({ LX0, LX1, EX1, LYB, LYF }) {
   K.an({ x: 0.04, y: -38.2, z: bo }, () => D.haufen(K, 0.22, 0.1));
   K.an({ x: -0.262, y: LYF, z: bo, dreh: -90 }, () => D.besen(K, 13.8));
   G.an({ x: -3.38, y: LYB + 0.21, z: bo, dreh: 2 }, () => D.restekiste(G));
-  K.an({ x: (LX0 + LX1) / 2 + 0.05, y: LYF, z: 1.74, dreh: -90 }, () => D.wickel(K, 0.13, 0.0075, 0xc8601f, { stecker: 1 }));
+  K.an({ x: (LX0 + LX1) / 2 + 0.05, y: LYF, z: 1.74, dreh: -90 }, () =>
+    D.wickel(K, 0.13, 0.0075, 0xc8601f, { stecker: 1 })
+  );
   GACTS.push({
     key: 'nistkasten',
     b: { c: [0, 0], az: 90, tf: 1 },
@@ -550,6 +626,7 @@ export function werkstattDinge({ LX0, LX1, EX1, LYB, LYF }) {
   // ---- the yard: the barrow with leaves, the offcuts on a pallet under their sagging sheet ----
   G.an({ x: -7.25, y: -36.95, dreh: 6 }, () => D.schubkarre(G, { voll: 'laub' }));
   G.an({ x: -9.4, y: -40.2 }, () => D.palette(G, 1.4, 1.3));
+  G.an({ x: -9.3, y: -40.1, z: 0.122 }, () => D.reststapel(G, 1.2, 1.1, 5));
   D.sonnensegel(G, [
     [-9.5, -40.35, 0.76],
     [-7.9, -40.35, 1.06],
@@ -557,21 +634,46 @@ export function werkstattDinge({ LX0, LX1, EX1, LYB, LYF }) {
     [-9.5, -38.75, 0.76],
   ]);
   // ---- where no mower gets: nettles as high as the bench behind the back wall towards Ronald, round the pallet, the sacks ----
-  D.saum(K, [[LX0 - 0.2, LYB - 0.09], [EX1 + 0.1, LYB - 0.09]], { dicht: 13, tief: 0.55, hoch: 0.85, seed: 31, nessel: 0.85 });
-  D.saum(K, [[-9.62, -38.7], [-9.62, -40.4]], { dicht: 9, tief: 0.3, hoch: 0.5, seed: 37 });
-  D.saum(K, [[EX1 + 0.12, LYB + 0.1], [EX1 + 0.12, -39.2]], { dicht: 8, tief: 0.2, hoch: 0.5, seed: 41 });
+  D.saum(
+    K,
+    [
+      [LX0 - 0.2, LYB - 0.09],
+      [EX1 + 0.1, LYB - 0.09],
+    ],
+    { dicht: 13, tief: 0.55, hoch: 0.85, seed: 31, nessel: 0.85 }
+  );
+  D.saum(
+    K,
+    [
+      [-9.62, -38.7],
+      [-9.62, -40.4],
+    ],
+    { dicht: 9, tief: 0.3, hoch: 0.5, seed: 37 }
+  );
+  D.saum(
+    K,
+    [
+      [EX1 + 0.12, LYB + 0.1],
+      [EX1 + 0.12, -39.2],
+    ],
+    { dicht: 8, tief: 0.2, hoch: 0.5, seed: 41 }
+  );
   // ---- traces: splashes and green on the plywood, water stains from the eaves, sawdust on everything, leaves in the corners, webs ----
   for (let i = 0; i < 7; i++) {
     const a = LX0 + 0.5 + i * 1.0;
     wand(F, 'spritz', '-y', a, LYB - 0.032, 0.05, 1.05, 0.34 + 0.12 * (i % 2), { spiegel: i % 2 });
-    wand(F, 'algen', '-y', a, LYB - 0.0325, 0.05, 1.05, 0.6 + 0.22 * ((i * 3) % 4) * 0.5, { spiegel: (i + 1) % 2, ab: 0.003 });
+    wand(F, 'algen', '-y', a, LYB - 0.0325, 0.05, 1.05, 0.6 + 0.22 * ((i * 3) % 4) * 0.5, {
+      spiegel: (i + 1) % 2,
+      ab: 0.003,
+    });
     if (i % 2 === 0) wand(F, 'grau', '-y', a, LYB - 0.0325, 0.95, 1.05, 0.9, { ab: 0.004 });
   }
   for (const y of [-40.0, -39.2]) {
     wand(F, 'algen', '-x', y, LX0 - 0.032, 0.05, 0.9, 0.7, { spiegel: y < -39.5 });
     wand(F, 'grau', '-x', y, LX0 - 0.032, 0.9, 0.9, 0.95, { ab: 0.004 });
   }
-  for (const x of [LX0 + 0.06, (LX0 + LX1) / 2, LX1 - 0.06, EX1 - 0.05]) wand(F, 'spritz', '+y', x, LYF + 0.0515, 0.02, 0.1, 0.34);
+  for (const x of [LX0 + 0.06, (LX0 + LX1) / 2, LX1 - 0.06, EX1 - 0.05])
+    wand(F, 'spritz', '+y', x, LYF + 0.0515, 0.02, 0.1, 0.34);
   boden(F, 'saegemehl', -4.1, -39.3, bo + 0.001, 0.62, 0.42, 10);
   boden(F, 'saegemehl', 0.05, -38.25, bo + 0.001, 0.42, 0.34, 80);
   boden(F, 'saegemehl', -4.95, -39.1, bo + 0.0012, 0.34, 0.5, 200);
@@ -582,10 +684,26 @@ export function werkstattDinge({ LX0, LX1, EX1, LYB, LYF }) {
   boden(F, 'oel', -3.25, -38.5, bo + 0.001, 0.2, 0.18, 40);
   boden(F, 'erde', (LX0 + EX1) / 2, LYF + 0.35, 0.004, 3.6, 0.5, 0);
   for (const [p, a, c] of [
-    [[LX0 + 0.12, LYB + 0.06, 1.86], [0.4, 0, 0], [0, 0.02, -0.38]],
-    [[-3.04, LYB + 0.06, 1.86], [0.3, 0, 0], [0, 0.02, -0.3]],
-    [[LX1 - 0.12, LYF - 0.02, 2.2], [-0.34, 0, 0], [0, 0, -0.32]],
-    [[EX1 - 0.1, LYB + 0.06, 1.72], [-0.3, 0, 0], [0, 0.02, -0.28]],
+    [
+      [LX0 + 0.12, LYB + 0.06, 1.86],
+      [0.4, 0, 0],
+      [0, 0.02, -0.38],
+    ],
+    [
+      [-3.04, LYB + 0.06, 1.86],
+      [0.3, 0, 0],
+      [0, 0.02, -0.3],
+    ],
+    [
+      [LX1 - 0.12, LYF - 0.02, 2.2],
+      [-0.34, 0, 0],
+      [0, 0, -0.32],
+    ],
+    [
+      [EX1 - 0.1, LYB + 0.06, 1.72],
+      [-0.3, 0, 0],
+      [0, 0.02, -0.28],
+    ],
   ])
     netz(F, p, a, c);
   fertig(g, G, { name: 'werkstatt:gross', fern: 0.42 });

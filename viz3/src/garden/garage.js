@@ -238,9 +238,12 @@ phase(PHN.bestand, PHN.garage);
   // truss of angle steel (before: eight of them lay flat at the walls' height like a ceiling, up to 38 cm under the sheet they were to hold)
   {
     const zu = x => HW + 0.08 + (0.4 * ((x < 2 ? x : 4 - x) + 0.12)) / 2.12 - 0.016; // the sheet's underside
-    for (const x of [0.55, 1.05, 1.55, 1.95, 2.05, 2.45, 2.95, 3.45]) box(x - 0.02, x + 0.02, 0.045, 3.955, zu(x) - 0.052, zu(x) - 0.004, MAT.galv, { grain: 'y' });
+    for (const x of [0.55, 1.05, 1.55, 1.95, 2.05, 2.45, 2.95, 3.45])
+      box(x - 0.02, x + 0.02, 0.045, 3.955, zu(x) - 0.052, zu(x) - 0.004, MAT.galv, { grain: 'y' });
     // over the side walls the sheet rests on short brackets: between them one sees the light under the eaves
-    for (const x of [0.075, 3.925]) for (const y of [0.1, 1.05, 2.0, 2.95, 3.9]) box(x - 0.02, x + 0.02, y - 0.03, y + 0.03, HW - 0.02, zu(x), MAT.galv);
+    for (const x of [0.075, 3.925])
+      for (const y of [0.1, 1.05, 2.0, 2.95, 3.9])
+        box(x - 0.02, x + 0.02, y - 0.03, y + 0.03, HW - 0.02, zu(x), MAT.galv);
     for (const s of [-1, 1]) {
       const xa = 2 + s * 1.9,
         L = [
@@ -297,7 +300,8 @@ phase(PHN.bestand, PHN.garage);
       beam([x, 3.97, RAIL.z0 + 0.02], [x < 0 ? 0.03 : 3.97, 3.97, RAIL.z0 - 0.46], 0.02, 0.035, MAT.galv);
     }
   }
-  for (const x of [-0.6, 4.6]) box(x - 0.022, x + 0.022, RAIL.y0 - 0.004, RAIL.y1 + 0.004, RAIL.z0 - 0.06, RAIL.z1 + 0.004, MAT.blacksteel); // end stops
+  for (const x of [-0.6, 4.6])
+    box(x - 0.022, x + 0.022, RAIL.y0 - 0.004, RAIL.y1 + 0.004, RAIL.z0 - 0.06, RAIL.z1 + 0.004, MAT.blacksteel); // end stops
   // floor guides at the foot of the leaves
   for (const x of [OP.x0 - 0.2, OP.x1 + 0.2]) box(x - 0.04, x + 0.04, 4.05, 4.12, Z0, Z0 + 0.06, MAT.blacksteel);
   // a fluorescent tube under the roof (it glows when switched on: garden/garage_play.js lends it a light) and its switch by the door

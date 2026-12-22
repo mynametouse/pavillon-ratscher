@@ -640,9 +640,13 @@ const C0 = COL.length,
     B(x + 0.12, x + 0.3, y - 0.16, y + 0.16, 0.08, 0.32, M.machineL, PG());
     B(x - 0.25, x + 0.2, y - 0.18, y + 0.18, 0.4, 0.52, M.black, PG());
     // natur-haus2: the engine is bolted to two cross bars of the frame, the tank sits on two straps (both hung in the frame on nothing)
-    for (const dx of [-0.16, 0.05, 0.24]) B(x + dx - 0.02, x + dx + 0.02, y - 0.22, y + 0.22, 0.02, 0.085, M.dark, PG());
-    for (const dx of [-0.2, 0.15]) B(x + dx - 0.015, x + dx + 0.015, y - 0.215, y + 0.215, 0.385, 0.402, M.orange, PG());
-    for (const dx of [-0.2, 0.15]) for (const dy of [-0.21, 0.21]) B(x + dx - 0.012, x + dx + 0.012, y + dy - 0.012, y + dy + 0.012, 0.39, 0.5, M.orange, PG());
+    for (const dx of [-0.16, 0.05, 0.24])
+      B(x + dx - 0.02, x + dx + 0.02, y - 0.22, y + 0.22, 0.02, 0.085, M.dark, PG());
+    for (const dx of [-0.2, 0.15])
+      B(x + dx - 0.015, x + dx + 0.015, y - 0.215, y + 0.215, 0.385, 0.402, M.orange, PG());
+    for (const dx of [-0.2, 0.15])
+      for (const dy of [-0.21, 0.21])
+        B(x + dx - 0.012, x + dx + 0.012, y + dy - 0.012, y + dy + 0.012, 0.39, 0.5, M.orange, PG());
     B(x - 0.15, x - 0.05, y - 0.05, y + 0.05, 0.355, 0.4, M.dark, PG());
     GEN.cols.push(COL.push([x - 0.34, x + 0.34, y - 0.24, y + 0.24, 0, 0.55, 'gen', null, null]) - 1);
     phase(SAW_PH); // the cable to the hall's machines
@@ -1182,7 +1186,9 @@ const C0 = COL.length,
       B(x - 0.05, x + 0.05, LYB - 0.05, LYB + 0.05, 0.05, ZB, MAT.kvh, { grain: 'z' });
       beam([x, LYF + 0.35, ZF + 0.02], [x, LYB - 0.3, ZB - 0.02], 0.06, 0.12, MAT.kvh);
       for (const y of [LYF, LYB])
-        FUSS.an({ x, y, dreh: FUSS.z(-6, 6) }, () => FUSS.kasten(-0.11, 0.11, -0.11, 0.11, -0.01, 0.052, 0x8f8b80, { w: 0.007 }));
+        FUSS.an({ x, y, dreh: FUSS.z(-6, 6) }, () =>
+          FUSS.kasten(-0.11, 0.11, -0.11, 0.11, -0.01, 0.052, 0x8f8b80, { w: 0.007 })
+        );
     }
     B(LX0, LX1, LYF - 0.06, LYF + 0.06, ZF - 0.14, ZF, MAT.kvh, { grain: 'x', col: false });
     B(LX0, LX1, LYB - 0.06, LYB + 0.06, ZB - 0.12, ZB, MAT.kvh, { grain: 'x', col: false });
@@ -1216,12 +1222,16 @@ const C0 = COL.length,
       [LX1 + 0.62, ZB2 - 0.1],
     ]) {
       B(x - 0.03, x + 0.03, LYB - 0.045, LYB - 0.03, 0.05, z1, MAT.kvh, { grain: 'z', col: false });
-      for (let z = 0.2; z < z1; z += 0.38) for (const d of [-0.012, 0.012]) FUSS.rund([x + d, LYB - 0.045, z], [x + d, LYB - 0.0485, z], 0.005, 0.0045, 0x6a5a4c, { k: 'b', seg: 6 });
+      for (let z = 0.2; z < z1; z += 0.38)
+        for (const d of [-0.012, 0.012])
+          FUSS.rund([x + d, LYB - 0.045, z], [x + d, LYB - 0.0485, z], 0.005, 0.0045, 0x6a5a4c, { k: 'b', seg: 6 });
     }
     // --- the annex to the east: lower, under translucent corrugated sheets ---
     for (const y of [LYF, LYB]) {
       B(EX1 - 0.1, EX1, y - 0.05, y + 0.05, 0.05, y === LYF ? ZF2 : ZB2 - 0.04, MAT.kvh, { grain: 'z' });
-      FUSS.an({ x: EX1 - 0.05, y, dreh: FUSS.z(-6, 6) }, () => FUSS.kasten(-0.11, 0.11, -0.11, 0.11, -0.01, 0.052, 0x8f8b80, { w: 0.007 }));
+      FUSS.an({ x: EX1 - 0.05, y, dreh: FUSS.z(-6, 6) }, () =>
+        FUSS.kasten(-0.11, 0.11, -0.11, 0.11, -0.01, 0.052, 0x8f8b80, { w: 0.007 })
+      );
     }
     fertig(scene, FUSS, { name: 'werkstatt:bau', fern: 0.15 });
     B(LX1, EX1, LYB - 0.03, LYB + 0.05, ZB2 - 0.14, ZB2 - 0.05, MAT.kvh, { grain: 'x', col: false }); // natur-haus2: a plate at the back too: the rafters lie on it
@@ -1401,7 +1411,9 @@ const C0 = COL.length,
         B(x0 + 0.12, x1 - 0.12, ya, yb, z - 0.05, z + 0.05, M.red, { col: false });
       B(x0 + 0.18, x1 - 0.18, y1 + 0.015, y1 + 0.05, z + 0.14, z + 0.3, M.dark, { col: false });
       cyl(x1 - 0.18, (y0 + y1) / 2, z + 0.42, z + 0.485, 0.012, M.steel, 8, undefined, { col: false });
-      B(x1 - 0.275, x1 - 0.085, (y0 + y1) / 2 - 0.007, (y0 + y1) / 2 + 0.007, z + 0.466, z + 0.474, M.steel, { col: false });
+      B(x1 - 0.275, x1 - 0.085, (y0 + y1) / 2 - 0.007, (y0 + y1) / 2 + 0.007, z + 0.466, z + 0.474, M.steel, {
+        col: false,
+      });
       hcyl(x0 + 0.1, x1 - 0.1, y1 + 0.12, z + 0.22, 0.09, M.red, 14); // the motor on the north side
       cyl((x0 + x1) / 2, y0 + 0.15, z + 0.42, z + 0.58, 0.05, M.black, 12, undefined, { col: false }); // dust port
       {
