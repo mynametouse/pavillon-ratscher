@@ -747,10 +747,9 @@ export const GBHIRN = (() => {
         );
       H.strang({
         F: F0,
-        sec: sec.keil(R, n + k, Math.PI / 2 - w / 2, Math.PI / 2 + w / 2, r0, 's', 3),
+        sec: sec.keil(R, n + k, Math.PI / 2 - w / 2, Math.PI / 2 + w / 2, r0, 's', 2),
         st: [
           [0, 1],
-          [h + 0.046, 1],
           [h + 0.05, 0.985, 0, 0.001],
         ],
         ende: [false, true],

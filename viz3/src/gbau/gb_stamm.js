@@ -138,7 +138,7 @@ export const GBSTAMM = (() => {
   // ---------------- the drawing: the end of the log with its cuts, beside it the log from the side ----------------
   function svg(P, bild = '') {
     const W = 300,
-      H = 132,
+      H = 146,
       cx = 66,
       cy = 66,
       R = 56,
@@ -148,7 +148,7 @@ export const GBSTAMM = (() => {
     out.push(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Schnittplan" class="gg-stamm-svg">`);
     if (bild)
       out.push(
-        `<image href="${bild}" x="${cx - R * 1.075}" y="${cy - R * 1.075}" width="${R * 2.15}" height="${R * 2.15}"/>`
+        `<clipPath id="ggstammrund"><circle cx="${cx}" cy="${cy}" r="${R * 1.07}"/></clipPath><image href="${bild}" x="${cx - R * 1.075}" y="${cy - R * 1.075}" width="${R * 2.15}" height="${R * 2.15}" clip-path="url(#ggstammrund)"/>`
       );
     else out.push(`<circle cx="${cx}" cy="${cy}" r="${R}" fill="#c79a63" stroke="#5f4a38" stroke-width="4"/>`);
     const li = (x0, y0, x1, y1, c = '') =>
@@ -189,7 +189,7 @@ export const GBSTAMM = (() => {
     } else for (const q of P.stuecke) out.push(li(L0, 62 - (q.z0 / (P.d / 2)) * hh, L1, 62 - (q.z0 / (P.d / 2)) * hh));
     out.push('</g>');
     out.push(
-      `<text x="${cx}" y="131" text-anchor="middle">${de(P.d)} cm</text><text x="${(L0 + L1) / 2}" y="${Math.min(131, y1 + 16)}" text-anchor="middle">${de(P.l)} m</text></svg>`
+      `<text x="${cx}" y="143" text-anchor="middle">${de(P.d)} cm</text><text x="${(L0 + L1) / 2}" y="${Math.min(131, y1 + 16)}" text-anchor="middle">${de(P.l)} m</text></svg>`
     );
     return out.join('');
   }

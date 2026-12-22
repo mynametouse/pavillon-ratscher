@@ -26,6 +26,7 @@ css/gartenbau.css
 css/gg_stile.css
 css/gg_griff.css
 css/gg_zeichnen.css
+css/gg_hirnholz.css
 css/gg_aufbau.css
 css/gg_masse.css
 css/gg_ansicht.css

@@ -72,6 +72,8 @@ export const GBHIRN3D = (() => {
     const [, blick, art, zu] = key.split('_');
     let m;
     if (blick === 'wort') m = worte();
+    else if (blick === 'licht')
+      m = plain({ color: 0xffe2a8, emissive: 0xffa850, emissiveIntensity: 0.35, roughness: 0.6 });
     else if (blick === 'rinde') {
       const c = GBHIRNBILD.ARTEN[art] ? GBHIRNBILD.ARTEN[art].rinde : [90, 80, 70],
         // the photo is of a middle brown: the kind's tone over it
@@ -97,6 +99,14 @@ export const GBHIRN3D = (() => {
     m.name = key;
     MAT.set(key, m);
     return m;
+  }
+  // the light between the slices of the lamp: faint by day, warm when it gets dark (gg/gg_hirnholz.js) → did it change
+  function nacht(an) {
+    const m = MAT.get('hirn_licht_x_x'),
+      v = an ? 2.6 : 0.35;
+    if (!m || m.emissiveIntensity === v) return false;
+    m.emissiveIntensity = v;
+    return true;
   }
   // words burnt into a board: dark brown, scorched at their edges, nothing round them
   function worte() {
@@ -131,6 +141,7 @@ export const GBHIRN3D = (() => {
     S,
     mat,
     bild,
+    nacht,
     get bereit() {
       return kette;
     },

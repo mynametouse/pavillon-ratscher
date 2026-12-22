@@ -1,0 +1,16 @@
+/* natur-hirnholz (gg/gg_hirnholz.js): „Was wird aus diesem Stamm?“ over the shelf „Stamm“, and what a thing takes in its properties */
+.gg-stamm>summary{padding:7px 0;font-weight:600}
+.gg-stamm>.gg-row{gap:5px;margin:6px 0}
+.gg-stamm-m{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0}
+.gg-stamm-st{display:flex;align-items:center;gap:5px;font:400 12.5px/1 var(--f-body)}
+.gg-stamm-st b{min-width:40px;text-align:center;font-weight:600}
+.gg-stamm-svg{display:block;width:100%;height:auto;margin:8px 0 4px}
+.gg-stamm-svg .cut{stroke:#fff;stroke-width:1.6;fill:none;filter:drop-shadow(0 0 1px rgba(40,20,5,.95))}
+.gg-stamm-svg .stamm{fill:#8a6a4c;stroke:#5a4431;stroke-width:1.2}
+.gg-stamm-svg .ende{fill:#d2a873;stroke:#5a4431;stroke-width:1.2}
+.gg-stamm-svg text{font:500 11px/1 var(--f-body);fill:currentColor}
+.gg-stamm-e{margin:4px 0 6px;padding-left:18px;font-size:13px;line-height:1.4}
+.gg-stamm-e li{margin:2px 0}
+.gg-stamm-f{margin:4px 0;font-size:12.5px;line-height:1.4}
+.gg-stamm-r{margin-top:8px}
+.gg-stamm-r>span{font-size:12.5px}

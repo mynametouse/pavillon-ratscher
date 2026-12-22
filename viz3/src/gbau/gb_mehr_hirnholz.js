@@ -1230,7 +1230,7 @@ export const HIRNHOLZ = (() => {
       H.fertig();
       K.phase(2);
       K.teil('Licht', i);
-      K.pipe('lampe', 'z', [0, 0, z0 + i * dz - fu / 2], fu + 0.004, R * 0.72, { seg: 20 });
+      K.pipe('hirn_licht_x_x', 'z', [0, 0, z0 + i * dz - fu / 2], fu + 0.004, R * 0.72, { seg: 20 });
       H.teil('Scheibe', i, 2);
       H.strang({
         F,
