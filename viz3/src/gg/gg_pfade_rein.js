@@ -417,8 +417,9 @@ export const GGPFREIN = (() => {
         nimm(L);
         // the middle of its strip, calmed
         const Q = glaette(P, 10),
-          ws = L.map(z => W[z]),
-          w = ws.reduce((a, b) => a + b, 0) / ws.length;
+          // how often: what the better half of its length has seen (ends fray out)
+          ws = L.map(z => G.w[z]).sort((a, b) => a - b),
+          w = ws[Math.floor(ws.length * 0.7)];
         // how wide the strip is where it was trodden half as much as in its middle
         let br = 0;
         for (let i = 3; i + 3 < Q.length; i += 3) {
@@ -449,7 +450,7 @@ export const GGPFREIN = (() => {
   }
 
   // ---------------- the ways one would take ----------------
-  // S: { grenze: [[x, y] …], fest: [outline …] (one cannot go through), beete: [outline …] (one does not like to), baeume: [[x, y, crown radius, height] …],
+  // S: { grenze: [[x, y] …], fest: [outline …] (one cannot go through), klein: [outline …] (a bench, a tank: one squeezes past), beete: [outline …] (one does not like to), baeume: [[x, y, crown radius, height] …],
   //      nass(x, y) → 0 … 1, hang(x, y) → rise per metre, bach(x, y) → true in its ditch, wege: [[[x, y] …] …] ways that are there,
   //      ziele: [{ id, name, art, x, y }] }        art: 'tor' | 'haus' | 'platz' | 'beet' | 'bach' | 'holz' | 'werk' | 'tier'
   // how often a week one goes from the one to the other
@@ -494,7 +495,7 @@ export const GGPFREIN = (() => {
   function laeufe(S, o = {}) {
     const Z = (S.ziele || []).filter(z => Number.isFinite(z.x) && Number.isFinite(z.y));
     if (!S.grenze || S.grenze.length < 3 || Z.length < 2) return [];
-    const c = o.c || 0.5,
+    const c = o.c || 0.4,
       B = GBFORM.kasten(S.grenze),
       x0 = B[0],
       y0 = B[2],
@@ -504,6 +505,7 @@ export const GGPFREIN = (() => {
       KB = L => (L || []).map(P => ({ P, k: GBFORM.kasten(P) })),
       nah = (q, x, y, m) => x > q.k[0] - m && x < q.k[1] + m && y > q.k[2] - m && y < q.k[3] + m,
       fest = KB(S.fest),
+      klein = KB(S.klein),
       beete = KB(S.beete),
       wege = KB(S.wege);
     for (let j = 0; j < ny; j++)
@@ -517,9 +519,11 @@ export const GGPFREIN = (() => {
         for (const q of fest)
           if (nah(q, x, y, 0.9)) {
             const d = inPoly(q.P, x, y) ? 0 : abst(q.P, x, y);
-            if (d < 0.32) k = Infinity;
+            if (d < 0.27) k = Infinity;
             else if (d < 0.9) k += 1.1 * (0.9 - d);
           }
+        for (const q of klein)
+          if (nah(q, x, y, 0.3)) k = inPoly(q.P, x, y) ? Infinity : k + 0.8 * (abst(q.P, x, y) < 0.3);
         for (const q of beete)
           if (nah(q, x, y, 0.3)) {
             if (inPoly(q.P, x, y)) k += 14;
@@ -533,7 +537,7 @@ export const GGPFREIN = (() => {
         if (S.bach && S.bach(x, y)) k += 25;
         if (S.nass) k += 1.4 * clamp(S.nass(x, y) || 0, 0, 1);
         if (S.hang) k += 5 * Math.min(1, Math.abs(S.hang(x, y) || 0));
-        for (const q of wege) if (nah(q, x, y, 0.5) && abst(q.P, x, y, false) < 0.5) k *= 0.72;
+        for (const q of wege) if (nah(q, x, y, 0.5) && abst(q.P, x, y, false) < 0.5) k *= 0.62;
         K[j * nx + i] = k;
       }
     // each aim onto the next cell one can stand on
@@ -648,7 +652,7 @@ export const GGPFREIN = (() => {
     for (const r of L) {
       const P = GBFORM.kurve(r.P, false, 0.3);
       for (let i = 1; i < P.length; i++)
-        tritt(G, P[i - 1][0], P[i - 1][1], P[i][0], P[i][1], { n: r.mal * wochen, s: 0.2, biegt: 0 });
+        tritt(G, P[i - 1][0], P[i - 1][1], P[i][0], P[i][1], { n: r.mal * wochen, s: 0.18, biegt: 0 });
     }
     return G;
   }

@@ -282,8 +282,7 @@ export const GGPFADE = (() => {
     U.uBwTb.value.set(-SI * hi, CO * hi, (b0 - G.y0) * hi, T.tau);
   }
   // which cells lie under something (only asked for cells that were trodden)
-  let zu = new Uint8Array(n), // 0 not asked, 1 open, 2 covered
-    unter = false;
+  let zu = new Uint8Array(n); // 0 not asked, 1 open, 2 covered
   const offenBei = z => {
     if (!zu[z]) {
       const i = z % G.nx,
@@ -292,6 +291,8 @@ export const GGPFADE = (() => {
     }
     return zu[z] === 1;
   };
+  const zelle = (u, v) =>
+    clamp(Math.floor((v - G.y0) / G.c), 0, G.ny - 1) * G.nx + clamp(Math.floor((u - G.x0) / G.c), 0, G.nx - 1);
   function male() {
     const w = feld().w;
     let da = false;
@@ -367,6 +368,7 @@ export const GGPFADE = (() => {
         if (t < 0.24) continue;
         const u = u0 + i * SCH,
           v = v0 + j * SCH;
+        if (!offenBei(zelle(u, v))) continue; // something lies here now
         // the edge frays: tufts hold out in it, bare spots run ahead of it
         const r = 0.5 * rausch(u * 1.9 + 5.1, v * 1.9 - 8.4) + 0.5 * rausch(u * 6.7 - 2.2, v * 6.7 + 3.3) - 0.5;
         A[j * (m + 1) + i] = glatt(
@@ -387,11 +389,7 @@ export const GGPFADE = (() => {
         nx = CO * nu - SI * nv,
         ny = SI * nu + CO * nv,
         l = Math.hypot(nx, ny, 1),
-        a = offenBei(
-          clamp(Math.floor((v - G.y0) / G.c), 0, G.ny - 1) * G.nx + clamp(Math.floor((u - G.x0) / G.c), 0, G.nx - 1)
-        )
-          ? A[z]
-          : 0,
+        a = A[z],
         t = tr(i, j),
         // walked firm and pale in the middle, dark and crumbly at the edge; broad patches of its own
         f =
@@ -434,8 +432,8 @@ export const GGPFADE = (() => {
   }
   // a stone sunk in to its shoulders, its top rubbed smooth
   function kiesel(s, x, y, z, r, w, k) {
-    const c = 0.3 + 0.24 * h2(k, 3.1),
-      warm = 0.02 + 0.05 * h2(k, 8.7),
+    const c = 0.1 + 0.15 * h2(k, 3.1) ** 1.5,
+      warm = 0.012 + 0.03 * h2(k, 8.7),
       q = 0.62 + 0.36 * h2(k, 1.9),
       n0 = s.pos.length / 3,
       E = 7;
@@ -457,7 +455,7 @@ export const GGPFADE = (() => {
         s.pos.push(x + px, z + h * r, -(y + py));
         s.nor.push((px / l) * e, ny, (-py / l) * e);
         s.uv.push(px, py);
-        s.col.push(c + warm, c + warm * 0.5, c);
+        s.col.push(c * 1.06 + warm, c + warm * 0.6, c * 0.86);
       }
     s.pos.push(x, z + r * 0.38, -y);
     s.nor.push(0, 1, 0);
@@ -620,7 +618,6 @@ export const GGPFADE = (() => {
     SP.alt = true;
   }
   function spuren() {
-    const art = artJetzt();
     if (SP.L.length && ((SP.art === 'schnee' && T.schnee < 0.15) || (SP.art === 'matsch' && T.nass < 0.12))) {
       SP.L.length = 0;
       SP.alt = true;
@@ -664,7 +661,6 @@ export const GGPFADE = (() => {
     O.sohle.visible = SP.L.length > 0;
     S.spuren = SP.L.length;
     markDirty();
-    void art;
   }
 
   // ---------------- wet, dry, snow on the earth ----------------
@@ -803,9 +799,7 @@ export const GGPFADE = (() => {
   function deckNeu() {
     deck = GRASS.footRects ? GRASS.footRects() : [];
     zu = new Uint8Array(n);
-    unter = false;
     alles();
-    void unter;
   }
   if (S.an) {
     KERN.tick(dt => {
@@ -822,7 +816,10 @@ export const GGPFADE = (() => {
   }
   // ---------------- for others ----------------
   const zurWelt = L => L.map(l => Object.assign({}, l, { P: l.P.map(q => LAGE.nach(q[0], q[1])) }));
-  const linien = o => zurWelt(RN.linien(G, o)).filter(l => l.P.some(q => aufGras(q[0], q[1])));
+  const linien = o => {
+    deck = GRASS.footRects ? GRASS.footRects() : []; // (asked right after a step back: what lay on it is gone)
+    return zurWelt(RN.linien(G, o)).filter(l => l.P.some(q => aufGras(q[0], q[1])));
+  };
   let alt = null;
   function neu() {
     alt = G.w.slice();

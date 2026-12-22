@@ -1,0 +1,64 @@
+# Pfade entstehen beim Gehen (`natur-pfade`)
+
+Straßen-Chat, Extra-Chat `pfade`, 23.12.2026, Branch `feat/natur-pfade`. Falko, 22.12.2026: „Pfade entstehen beim Gehen – wo du oft läufst, wird das Gras dünner.
+Der Planer schlägt genau dort einen Weg vor.“
+
+## Was neu ist
+
+- **Die Wiese merkt sich, wo gegangen wird.** Gezählt werden deine Figur, Hubert und Ronald und die Ziegen, solange sie im Garten auf Gras gehen – nicht der Mäher,
+  nicht Fahrzeuge, nicht Fliegen, nicht Sprünge der Ansicht. Nasser Boden leidet mehr, Schnee schützt.
+- **Man sieht es:** Das Gras liegt hinter dir um und steht nach etwa einer Minute wieder. Nach rund 5 Gängen ist die Spur zu ahnen, nach 20 eine blasse, dünnere Linie, nach 60
+  schaut die Erde durch, nach 150 ist es ein Pfad aus getretener Erde mit kleinen Steinen. Der Rand franst aus, die Ecken runden sich. Nach Regen ist er dunkel und glänzt,
+  im trockenen Sommer hell. Fußabdrücke bleiben im Schnee und in nasser Erde; früh am Morgen (April bis Oktober) bleibt eine dunkle Spur im Tau.
+- **Es wächst zu:** Wer drei Wochen nicht geht, findet halb so viel; im Mai geht es doppelt so schnell, im Winter fast gar nicht. Nackte Erde braucht doppelt so lange.
+- **Der Planer hört zu:** Liegt irgendwo ein deutlicher Pfad, steht im Plan ein kleines Zeichen „Hier läufst du oft: Weg anlegen?“. Ein Klick öffnet „Laufwege“
+  (auch als Schalter unten neben der Sonnenkarte): Belag wählen, „Weg anlegen“ – der Weg liegt genau auf der Spur. „Lieber woanders“ setzt einen Apfelbeerstrauch und
+  Lavendel mitten hinein; man geht dann außen herum.
+- **„So würde man laufen“** zeigt die bequemsten Wege zwischen Tor, Türen, Plätzen, Beeten, Bach und Holz für den Entwurf, wie er gerade ist – auch bevor etwas gebaut ist.
+  „Einen Sommer laufen“ zeigt im Garten, wie die Wiese danach aussähe.
+- „Wiese neu beginnen“ lässt alles zuwachsen, „Pfade zurückholen“ nimmt das zurück.
+
+## Technik
+
+| Datei | Inhalt |
+|---|---|
+| `gg/gg_pfade_rein.js` (`GGPFREIN`, rein) | Raster 0,2 m über dem Garten in der Zeichnung (gilt für beide Lagen), Tritt, Vergessen, Sichern, Linien im Getretenen, Wege |
+| `gg/gg_pfade.js` (`GGPFADE`) | wer geht, Textur für Halme, Tönung, Erde, Steine, Spuren, Wetter, Tau, Speicher |
+| `gg/gg_pfade_plan.js` (`GGPFADEPLAN`) | Zeichen im Plan, Werkzeug „Laufwege“, `GGPFADE.wege` |
+| `shell/css/gg_pfade.css` | Aussehen |
+
+- Ein Gang zählt in der Mitte der Spur 1, unabhängig von der Bildrate. Wie zertreten: `1 − e^(−Gänge/38)`.
+- Haken in `bewuchs/bw_halm.js` (`bwTritt`, Textur `tBwT`) und eine Zeile in `bw_blume.js`: kleiner, blasser, dünner, umgelegt, Tau. Ohne Pfade liest der Shader nichts.
+- Die Erde nimmt Material und Programm der gezeichneten Wege (`GBWEG3D`, `weg_erde`): der Rand löst sich Korn für Korn auf. Unter Bauten, Wegen und Beeten wird nichts gezählt
+  und nichts gezeigt (`GRASS.footRects`).
+- Linien: teuerster Weg läuft im Dünnen, billigster auf dem Kamm der Spur; der längste ist die Hauptlinie, der Rest Äste.
+- Wege: Dijkstra auf 0,4 m, drei Runden – wo schon viele gehen, geht es sich leichter; so laufen Wege zusammen, statt nebeneinander.
+- `GGPFADE.wege(site?, items?)` → `[{ von, nach, P, mal, lang, umweg, komfort }]` (für Stilgärten: `site.ziele` mitgeben). `GGPFADE.tritt(x0, y0, x1, y1)` für Helfer, Gäste, Tiere.
+
+## Kosten
+
+Höchstens einmal je Sekunde, nur wenn jemand gegangen ist: 3–7 ms auf dem Testrechner ohne Grafikkarte; ein neues Grafikprogramm im Test. Bis zu vier Zeichenaufrufe; ein Pfad von
+20 m etwa 5 000 Dreiecke, der ganze Garten „einen Sommer lang“ etwa 40 000. Die Wege des Entwurfs: 0,3–0,45 s einmal je Änderung, nur bei offenem Werkzeug. Speicher im Browser: rund 1 KB
+je Pfad, nie über 40 KB.
+
+## Entscheidungen
+
+- 60 Gänge bis zur Erde (in Wirklichkeit eher 100–200), damit man es im Spiel erlebt.
+- „Lieber woanders“ setzt Pflanzen statt Steine: Im Katalog gibt es keinen einzelnen Findling.
+- Das alte Gras (`?nobewuchs`) wird nicht dünner; Tönung und Erde gelten auch dort.
+
+## Noch offen
+
+- Die Bauhelfer (`GGHAND`) und Gäste rufen `GGPFADE.tritt` noch nicht auf.
+- Die einzelnen hohen Stauden der Wiese aus `garden/grass.js` (Löwenzahn, Farn) bleiben am Pfad stehen.
+
+## Tests
+
+`viz3/test/natur_pfade.py` (Gehen, Sehen, Merken, Plan, Wege; Bilder in `out/natur_pfade`), `viz3/test/unit/natur_pfade.test.mjs` (10 Fälle).
+
+## Für den Lead
+
+- Enthält `feat/natur-wege` bis 6827ece (Wege, Flächen, Linien, Ideen) – zuerst jene Zweige, dann diesen.
+- Schlüssel `pav-pfade-v1` meldet das Modul selbst an; Zeile für `core/save.js`, wenn gewünscht:
+  `K('pav-pfade-v1', 'Pfade im Garten: wo oft gegangen wird', 'json', null, v => v === null || (obj(v) && v.v === 1 && typeof v.d === 'string'));`
+- Neue Namen: `GGPFREIN`, `GGPFADE`, `GGPFADEPLAN`. Aus: `?nopfade`.

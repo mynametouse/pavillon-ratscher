@@ -1,0 +1,5 @@
+# natur-pfade: the grid of the feet, what one sees of it, the tool „Laufwege“ – and the neighbours that could break
+natur_pfade
+natur_wege
+bewuchs
+garten_rahmen

@@ -13,7 +13,7 @@ import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { BUILD } from '../core/geo.js';
-import { PATHS } from '../garden/env.js';
+import { NOPATH, PATHS } from '../garden/env.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { P } from '../game/walkable.js';
 import { applyCam } from '../game/camera.js';
@@ -75,6 +75,7 @@ export const GGPFADEPLAN = (() => {
         B: safe(() => q.B || GBAU.built(q), null),
       })),
       fest = [],
+      klein = [],
       beete = [],
       wege = [],
       baeume = (S.trees || []).map(t => t.slice(0, 4)),
@@ -82,6 +83,7 @@ export const GGPFADEPLAN = (() => {
       hinzu = (id, name, art, x, y, g) => ziele.push({ id, name, art, x, y, g });
     for (const b of S.buildings || []) fest.push(b.foot);
     if (!site) {
+      if (!NOPATH.value) wege.push(...PATHS); // (the gravel ways of the finished garden; today there are none)
       const [tx, ty] = PATHS[0][0];
       hinzu('tor', 'Tor', 'tor', tx, ty);
       for (const [k, i] of Object.entries(TUER)) {
@@ -120,7 +122,7 @@ export const GGPFADEPLAN = (() => {
         const F = GBREGELN.corners({ x: d.r.c[0], y: d.r.c[1], az: d.r.az }, [-d.r.hx, d.r.hx, -d.r.hy, d.r.hy]);
         if (d.art === 'platz') hinzu(d.key, d.name, 'platz', d.r.c[0], d.r.c[1], 0.7);
         else if (d.art === 'weg') wege.push([mitte([F[0], F[3]]), mitte([F[1], F[2]])]);
-        else if (d.art !== 'zaun') fest.push(F);
+        else if (d.art !== 'zaun') (d.art === 'holz' ? fest : klein).push(F);
         if (d.key === 'h:tisch') hinzu(d.key, 'Tisch', 'platz', d.r.c[0], d.r.c[1]);
       }
     } else for (const z of S.ziele || []) ziele.push(z);
@@ -166,6 +168,7 @@ export const GGPFADEPLAN = (() => {
     return {
       grenze: S.boundary,
       fest,
+      klein,
       beete,
       wege,
       baeume,
@@ -226,17 +229,17 @@ export const GGPFADEPLAN = (() => {
     return n > L.length * 0.6;
   };
   function benenne(l, ziele) {
-    const nah = p => {
+    const nah = (p, r) => {
       let b = null,
-        bd = 3.2;
+        bd = r;
       for (const z of ziele) {
         const d = Math.hypot(z.x - p[0], z.y - p[1]);
         if (d < bd) ((bd = d), (b = z.name));
       }
       return b;
     };
-    const a = nah(l.P[0]),
-      b = nah(l.P[l.P.length - 1]);
+    const a = nah(l.P[0], 3) || nah(l.P[0], 7),
+      b = nah(l.P[l.P.length - 1], 3) || nah(l.P[l.P.length - 1], 7);
     return a && b && a !== b ? a + ' – ' + b : a || b ? 'bei: ' + (a || b) : 'quer durch den Garten';
   }
   function linienJetzt() {
@@ -255,7 +258,7 @@ export const GGPFADEPLAN = (() => {
         box
       ).map(l => Object.assign(l, { P: l.P.map(q => LAGE.nach(q[0], q[1])), mal: l.w / 4 }));
     } else L = GGPFADE.linien({ ab: 14, lang: 2.5 });
-    L = L.filter(l => !wegDa(l.P)).slice(0, 7);
+    L = L.filter(l => !wegDa(l.P) && l.lang > 3).slice(0, 5);
     for (const l of L) l.name = benenne(l, ziele());
     return L;
   }
@@ -531,7 +534,7 @@ export const GGPFADEPLAN = (() => {
       RN.einlaufen(
         S,
         rechneWege().map(r => ({ P: r.P.map(q => LAGE.zurueck(q[0], q[1])), mal: r.mal })),
-        6
+        5
       );
       GGPFADE.schau(S);
     }
@@ -583,7 +586,7 @@ export const GGPFADEPLAN = (() => {
   }, 'gg/gg_pfade_plan');
   const bald = () => {
     if (!modusAn()) return;
-    if (U.an) U.neu = performance.now() + 350;
+    if (U.an) U.neu = performance.now() + 700;
     else if (U.oft) U.oftT = performance.now() + 500;
   };
   for (const e of ['gbau:geaendert', 'gplan:geaendert', 'phase']) KERN.on(e, bald);
