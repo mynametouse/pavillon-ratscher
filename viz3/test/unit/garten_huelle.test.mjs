@@ -38,6 +38,12 @@ const stand = k => {
 };
 const kurz = s => Object.fromEntries(Object.entries(s).map(([k, L]) => [k, L.length + ' ' + kurzL(L)]));
 const alle = Object.fromEntries(Object.keys(SOLL).map(k => [k, stand(k)]));
+// what stands now, in short – colliders and floors kept in reserve lie far under the ground and do not count
+const jetztKurz = k => {
+  const s = stand(k);
+  for (const f of ['col', 'walk']) s[f] = s[f].filter(e => !e.includes('-99'));
+  return kurz(s);
+};
 // … and now merged by material, as the page has it (render/zmerge.js; the workshop first: it is part of the list)
 await lade('garden/workshop.js', 'render/zmerge.js');
 const W = k => HUELLE.waende(k);
@@ -55,7 +61,8 @@ const offen = (k, w, z) => {
     m = (wand.aus + wand.inn) / 2,
     L = eigen(k)
       .col.filter(e => (wand.run === 'x' ? e[2] <= m && e[3] >= m : e[0] <= m && e[1] >= m) && e[4] <= z && e[5] >= z && e[6] === 'wall')
-      .map(e => (wand.run === 'x' ? [e[0], e[1]] : [e[2], e[3]]))
+      // (two walls in one line share their colliders: this wall's stretch only)
+      .map(e => (wand.run === 'x' ? [e[0], e[1]] : [e[2], e[3]]).map(v => Math.max(wand.a0, Math.min(wand.a1, v))))
       .sort((a, b) => a[0] - b[0]),
     out = [];
   let a = wand.a0;
@@ -77,25 +84,27 @@ test('without a change every building is what it was: every mesh, collider, floo
 });
 
 test('a window in and out again: the hull has its new opening, and taken back it is the old one to the last vertex', () => {
-  for (const [k, w, a] of [['washhouse', 'S', 0.5]]) {
-    const c = R.dazu(null, W(k), w, 'fenster', a, 0.6),
-      vor = stand(k),
+  for (const [k, w, a, s] of [
+    ['washhouse', 'S', 0.5],
+    ['bungalow', 'W', -1.95],
+    ['bungalow', 'AS', -3.2, 1.25], // over the bed's head
+  ]) {
+    const c = R.dazu(null, W(k), w, 'fenster', a, 0.6, s),
+      vor = jetztKurz(k),
       d0 = drei(k);
-    assert.ok(vor.netze.length < 40, 'merged: ' + vor.netze.length);
+    assert.ok(parseInt(vor.netze, 10) < 80, 'merged: ' + vor.netze); // (43 and 1255 before)
     assert.ok(c && c.id === 1, k);
     setze(k, c.c);
     const S = HUELLE.stand(k);
     // the old wall is gone from the merged mesh (a box: 12 triangles a layer), the new pieces and the window are there
-    assert.ok(drei(k) - S.tris < d0 && drei(k) - S.tris >= d0 - 60, k + ' ' + d0 + ' ' + drei(k) + ' ' + S.tris);
+    // (the bungalow's wall has a lining and two windows: more boxes, and the shutters beside the new window)
+    assert.ok(drei(k) - S.tris < d0 && drei(k) - S.tris >= d0 - 1200, k + ' ' + d0 + ' ' + drei(k) + ' ' + S.tris);
     assert.ok(S.netze >= 3 && S.netze <= 9, k + ' ' + S.netze);
     // the walker still meets the wall under the window
     assert.deepEqual(offen(k, w, 0.6), []);
+    assert.deepEqual(eigen(k).col.filter(e => e[4] > -50 && e[6] !== 'wall').map(eintrag), eigen(k).col.filter(e => e[6] !== 'wall').map(eintrag));
     setze(k, null);
-    const nach = stand(k);
-    assert.deepEqual(nach.netze, vor.netze);
-    assert.deepEqual(nach.tueren, vor.tueren);
-    // (own colliders out of use lie far under the ground)
-    assert.deepEqual(nach.col.filter(e => !e.includes('-99')), vor.col);
+    assert.deepEqual(jetztKurz(k), vor);
     assert.equal(HUELLE.stand(k).netze, 0);
   }
 });
@@ -117,6 +126,96 @@ test('the wash house’s door moved: the wall is open where it hangs now and clo
   assert.equal(DOORS.washhouse.can, undefined);
   assert.equal(DOORS.washhouse.group.visible, true);
   assert.deepEqual(offen(k, 'W', 1), [[-0.38, 0.37]]);
+});
+
+test('the bungalow: a window closed takes its curtains and shutters along, a new one the picture and the shutters in its way', () => {
+  const k = 'bungalow',
+    tags = () => {
+      // the parts of the hull that are drawn, by name
+      const da = new Set();
+      BUILD[k].root.traverse(o => {
+        if (!o.userData.hueT) return;
+        const ix = o.geometry.index ? new Set(o.geometry.index.array) : null;
+        for (const [t, s] of o.userData.hueT) if (!ix || ix.has(s)) da.add(t);
+      });
+      return da;
+    },
+    vor = tags();
+  assert.ok(['w:W', 'o:W0', 'o:S1', 'o:N0'].every(t => vor.has(t)), [...vor].join(' '));
+  setze(k, { zu: ['S1'], neu: [] });
+  let jetzt = tags();
+  assert.ok(!jetzt.has('o:S1') && !jetzt.has('w:S') && jetzt.has('o:W0') && jetzt.has('w:W'));
+  assert.equal(jetzt.size, vor.size - 3, 'the wall, the window, its shutters'); // w:S, o:S1, one d:
+  assert.deepEqual(offen(k, 'S', 1), [[-0.4, 0.4]], 'the back door stays');
+  setze(k, { zu: [], neu: [{ id: 1, w: 'W', art: 'fenster', a: -1.95, b: 0.6, s: 1.05, h: 1.8 }] });
+  jetzt = tags();
+  assert.ok(jetzt.has('o:W0') && jetzt.has('o:W1') && !jetzt.has('w:W'));
+  assert.equal(jetzt.size, vor.size - 3, 'the wall, the picture over the sofa, the shutters of the window beside it');
+  // the back door closed: the wall is shut from corner to corner
+  setze(k, { zu: ['S0'], neu: [] });
+  assert.deepEqual(offen(k, 'S', 1), []);
+  assert.equal(DOORS.bungalowS.can(), false);
+  setze(k, null);
+  assert.deepEqual([...tags()].sort(), [...vor].sort());
+  assert.deepEqual(offen(k, 'S', 1), [[-0.4, 0.4]]);
+});
+
+test('a few hundred changes at random: every opening obeys the frame, the walker passes only at doors, and taken back all is as it was', () => {
+  let z = 20261222;
+  const zufall = n => ((z = (z * 16807) % 2147483647) / 2147483647) * n,
+    wahl = L => L[Math.floor(zufall(L.length))];
+  const je = { fenster: 0, tuer: 0, durch: 0, dtuer: 0 };
+  let gesetzt = 0,
+    tueren = 0;
+  for (const k of HUELLE.keys()) {
+    const L = W(k),
+      vor = jetztKurz(k);
+    for (let i = 0; i < 300; i++) {
+      let c = null;
+      for (let j = 0; j < 1 + Math.floor(zufall(4)); j++) {
+        const Wd = wahl(L),
+          art = wahl(['fenster', 'tuer', 'durch', 'dtuer']),
+          H = R.hoehen(Wd, art, wahl([0.12, 0.5, 0.95, 1.2, 1.4])),
+          st = R.stand(c, L),
+          r =
+            !st.length || zufall(1) < 0.6
+              ? R.dazu(c, L, Wd.id, art, Wd.a0 + zufall(Wd.a1 - Wd.a0), wahl([0.5, 0.6, 0.8, 0.9, 1.2, 1.6]), H.s, H.h)
+              : zufall(1) < 0.5
+                ? R.schliesse(c, L, wahl(st).id)
+                : R.aendere(c, L, wahl(st).id, { a: Wd.a0 + zufall(Wd.a1 - Wd.a0) });
+        if (r) c = r.c;
+      }
+      const n = R.norm(c, L);
+      assert.deepEqual(R.norm(n, L), n, 'a cleaned change stays what it is');
+      setze(k, n);
+      for (const Wd of L) {
+        const E = R.stand(n, L)
+          .filter(e => e.w === Wd.id)
+          .sort((a, b) => a.a - b.a);
+        E.forEach((e, j) => {
+          if (!e.neu) return;
+          gesetzt++;
+          je[e.art]++;
+          assert.ok(e.a - e.b / 2 >= Wd.a0 + R.RAND - 1e-3 && e.a + e.b / 2 <= Wd.a1 - R.RAND + 1e-3, 'corner ' + JSON.stringify(e));
+          assert.ok(R.oben(Wd, e.a - e.b / 2, e.a + e.b / 2) - e.h >= 0.05 - 1e-3, 'plate ' + JSON.stringify(e));
+          const q = E[j + 1];
+          if (q) assert.ok(q.a - q.b / 2 - (e.a + e.b / 2) >= R.ABST - 1e-3, 'between ' + JSON.stringify([e, q]));
+          for (const s of Wd.innen.concat(Wd.aussen))
+            assert.ok(
+              e.a + e.b / 2 <= s.a0 + 0.021 || e.a - e.b / 2 >= s.a1 - 0.021 || s.z0 >= e.h - 0.021 || s.z1 <= (R.istTuer(e.art) ? 0 : e.s) + 0.021,
+              'stands before it: ' + s.name + ' ' + JSON.stringify(e)
+            );
+        });
+        const D = E.filter(e => R.istTuer(e.art)).map(e => [e.a - e.b / 2, e.a + e.b / 2].map(v => +v.toFixed(3)));
+        tueren += D.length;
+        assert.deepEqual(offen(k, Wd.id, 1).filter(([p, q]) => q - p > 0.25), D, k + ' ' + Wd.id + ' ' + JSON.stringify(n));
+      }
+    }
+    setze(k, null);
+    assert.deepEqual(jetztKurz(k), vor, k);
+  }
+  // (new doors and passages find few places: furniture stands along most of the bungalow's walls)
+  assert.ok(gesetzt > 200 && tueren > 200 && Object.values(je).every(n => n > 0), gesetzt + ' ' + tueren + ' ' + JSON.stringify(je));
 });
 
 test('the rules: clear of the corners and of each other, nothing before a door, the plate stays whole', () => {
