@@ -257,6 +257,15 @@ export const GBLISTE = (() => {
         ['Findlinge', 85, false],
         ['Mutterboden', 0, false],
         ['Betonplatten als Auflager', 3.5, false],
+        // natur-wege: ways along a hand-drawn line – gravel and chippings by the cubic metre, delivered; edgings by the metre
+        ['Wegekies', 62, false],
+        ['Wegesplitt', 52, false],
+        ['Mulch oder Häcksel', 45, true],
+        ['Wegevlies', 1.6, false],
+        ['Randband aus Stahl', 14, false],
+        ['Randholz Robinie', 9, true],
+        ['Pflöcke Robinie', 1.6, true],
+        ['Mähen', 0, false],
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }
@@ -315,7 +324,7 @@ export const GBLISTE = (() => {
         f = B.facts;
       L.push(
         f.linie
-          ? `${f.name}: ${de(B.o.w)} m lang, ${de(B.o.h, 2)} m hoch`
+          ? `${f.name}: ${de(f.lang || B.o.w)} m lang, ${de(B.o.h, 2)} m hoch` // natur-linien: f.lang – the way along a curve
           : f.flaeche
             ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, ${de(B.o.w * B.o.d)} m²`
             : f.klein

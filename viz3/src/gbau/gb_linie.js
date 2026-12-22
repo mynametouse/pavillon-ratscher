@@ -10,6 +10,7 @@
 // every corner (each pale, each rod, each tuft of leaves its own), merged by material: a fence is one to three draw calls. ln_… are the
 // materials of gb_linie_bild.js. Deterministic: the same line always looks the same.
 import { GBFORM } from './gb_form.js';
+import { GBWEG } from './gb_weg.js';
 export const GBLINIE = (() => {
   const TAU = Math.PI * 2,
     rnd = GBFORM.rnd,
@@ -538,6 +539,7 @@ export const GBLINIE = (() => {
   const ZAEUNE = {
     kastanie: {
       name: 'Kastanienstaketen',
+      std: 0.5, // hours a metre
       text: 'Gespaltene Kastanie an Draht gerollt: folgt jeder Biegung und jeder Mulde.',
       feld: 2.1,
       winkel: 0.42,
@@ -619,6 +621,7 @@ export const GBLINIE = (() => {
     },
     lattenzaun: {
       name: 'Lattenzaun',
+      std: 1.6,
       text: 'Senkrechte Latten an zwei Riegeln, oben rund gesägt, jede von Hand gesetzt.',
       feld: 2,
       winkel: 0.3,
@@ -709,6 +712,7 @@ export const GBLINIE = (() => {
     },
     weidenzaun: {
       name: 'Flechtzaun aus Weide',
+      std: 2.6,
       text: 'Ruten um Haselpfähle geflochten – biegt sich wirklich mit der Linie.',
       feld: 0.42,
       winkel: 0.5,
@@ -816,6 +820,7 @@ export const GBLINIE = (() => {
     },
     spaltzaun: {
       name: 'Alter Spaltzaun',
+      std: 0.7,
       text: 'Gespaltene Eichenriegel, mit ihren Enden durch die Pfosten gesteckt – ohne einen Nagel.',
       feld: 2.7,
       winkel: 0.36,
@@ -987,7 +992,10 @@ export const GBLINIE = (() => {
     B.top = o.h;
     B.bare = false;
     B.drape = true;
-    B.info = Object.assign({ lang: r2(W.G), pfosten: P.length, felder: X.FE.length }, x);
+    B.info = Object.assign(
+      { lang: r2(W.G), pfosten: P.length, felder: X.FE.length, std: r1(X.lang * (Z.std || 1) + (x.licht ? 6 : 0)) },
+      x
+    );
     return B;
   }
   // the leaf of a gate w × h in the make of its fence: nets by material, x from the hinge along the leaf, z up from its lower edge; the fair side is +y
@@ -1507,13 +1515,18 @@ export const GBLINIE = (() => {
       const [m, ph] = k.split('|');
       teil(K, m, N, { ph: +ph, bt: 'Hecke' });
     }
-    // what stops the walker; where the lawn goes
-    B.bareL = [];
-    for (const [a, e] of ST)
-      for (const q of stuecke(W, a, e, 1.1)) {
+    // what stops the walker; the strip of bark it stands in, where the lawn goes
+    B.bareForm = [];
+    ST.forEach(([a, e], i) => {
+      for (const q of stuecke(W, a, e, 1.1))
         K.C.push([-q.L / 2, q.L / 2, -o.f.b * 0.45, o.f.b * 0.45, 0, o.h, { x: q.x, y: q.y, w: q.w }]);
-        B.bareL.push([-q.L / 2 - 0.05, q.L / 2 + 0.05, -o.f.b / 2, o.f.b / 2, { x: q.x, y: q.y, w: q.w }]);
-      }
+      const L = [];
+      for (let s = a; s < e; s += 0.2) L.push([W.at(s).x, W.at(s).y]);
+      L.push([W.at(e).x, W.at(e).y]);
+      const P = GBFORM.band(L, o.f.b + 0.12, { natur: 1, k: 31 + i, kappe: 0.8 }).P;
+      B.bareForm.push(P);
+      GBWEG.belag(K, P, 'mulch', { rand: 'weich', k: 7 + i, lose: 0.6, gras: 0.8, hoch: 0.02 });
+    });
     // its soft shade on the ground
     const S = [];
     for (const [a, e] of ST)
@@ -1526,7 +1539,7 @@ export const GBLINIE = (() => {
     if (H.liste) H.liste(K, X);
     B.top = o.h;
     B.drape = true;
-    B.info = { lang: r2(W.G), haut: r1(A) };
+    B.info = { lang: r2(W.G), haut: r1(A), std: r1(X.lang * (H.std || 0.6)) };
     return B;
   }
 
