@@ -14,11 +14,16 @@
 //   wirt(R, W, s, w, d) the house's shape in the frame of what is built on (docs/plans/auftraege/echt-bauen.md „wirt“)
 //   formen(T, o, W, s, x) every way of building at this wall: [{ form, geht, grund, s, w, fuge, traufe, aufz, licht, hin … }], the best one
 //                      first; T a type of the catalogue (GBKAT.typ), o its complete options, W the wall with its grid (W.R) and its art,
-//                      s where along the wall the middle is wished, x: { platz(s, w, form, fuge) → '' or what stands in the way, giebel: false
-//                      when nothing builds that form }
+//                      s where along the wall the middle is wished, x: { platz(s, w, form, fuge, weg) → '' or what stands in the way (weg: with
+//                      a path so wide left around it) }. o.wa: a winter garden takes the width that fits best at a gable by itself
 //   ort(T, o, x, y, H, x) the place among the walls H within reach: { x, y, az, W, F } | null
-//   dreiecke(parts)    the triangles of a construction of gbau/gb_bau.js (boxes, prisms, pipes, balls) – planned houses, tests
+//   mitGitter(W, ruhe, tri)  the wall W with its grid R, measured on tri() when first asked for and kept with ruhe (the same wall where its
+//                      house stood when it was measured)
+//   geplant(it, B)     the four walls of a planned closed house (its place it, its construction B) as ort() takes them
+//   dreiecke(parts)    the triangles of a construction of gbau/gb_bau.js (boxes, prisms, pipes, bars, balls) – planned houses, tests
 //   trifft(P, Q)       whether two convex outlines overlap by more than 2 cm
+import { GBKAT } from './gb_katalog.js';
+import { GBOEFFREIN } from './gb_oeffnung_rein.js';
 import { GBWG } from './gb_wg.js';
 export const GBPASSREIN = (() => {
   const Z = 0.05, // the grid's cell
@@ -36,7 +41,8 @@ export const GBPASSREIN = (() => {
     REICH = 0.9, // how far from its place a thing may be let go to take hold of a wall
     RUTSCH = 1.0, // how far it moves along the wall to where it fits
     FIRST = 1.3, // … to the ridge of a gable (a winter garden)
-    WEIT = 2.2, // a joint wider than this is none: the thing does not belong to that wall
+    WEIT = 3.6, // a joint wider than this is none: the thing does not belong to that wall (a porch of 3 m may lie between)
+    WEG = 1.2, // the path left to the neighbours by a winter garden that chooses its own width
     TUERE = 1.0; // before a door of the house so much stays free that its leaf opens and one can walk past
   const STEH = 1.95, // headroom under a canopy's front plate, a room's height at its low side – at least
     ZF = 0.247; // a room's floor over the ground (gbau/gb_bau.js haus)
@@ -289,6 +295,14 @@ export const GBPASSREIN = (() => {
         for (const v of [m - k, m + k]) if (v >= w / 2 - 1e-6 && v <= L - w / 2 + 1e-6) out.push(v);
     return out;
   }
+  // … before the house with a joint it may reach past the wall's ends: half of it (or of the wall) stays before the wall
+  function stellenFrei(L, w, s, weit) {
+    const m = w <= L ? Math.max(w / 2, Math.min(L - w / 2, s)) : L / 2,
+      vor = v => Math.min(v + w / 2, L) - Math.max(v - w / 2, 0) >= Math.min(w, L) / 2 - 1e-6,
+      out = [m];
+    for (let k = 0.05; k <= weit + 1e-6; k += 0.05) for (const v of [m - k, m + k]) if (vor(v)) out.push(v);
+    return out;
+  }
   // a side wall (or a veranda's railing) that would end in front of a door of the house
   const vorTuer = (W, m, w) =>
     (W.oeff || []).find(
@@ -303,7 +317,7 @@ export const GBPASSREIN = (() => {
       platz = x.platz || (() => ''),
       sz = seit(T, o),
       tief = o.d + vorn(o),
-      wMin = Math.max(T.lim.w[0], Math.round(o.w * 6.5) / 10),
+      wMin = Math.max(T.lim.w[0], Math.ceil(o.w * 6.5 - 1e-6) / 10),
       art = artOf(R, s, o.w),
       rand = art === 'giebel' ? 'Ortgang' : art === 'traufe' ? 'Traufe' : 'Dachrand',
       unter = (rand === 'Traufe' ? 'unter der ' : 'unter dem ') + rand,
@@ -338,6 +352,8 @@ export const GBPASSREIN = (() => {
           }
       const h = Math.max(0, unterDach(T, o, hoch).h);
       if (!P.geht)
+        P.weg = !!weg;
+      if (!P.geht)
         P.grund = weg
           ? `davor steht ${weg}`
           : breit < wMin - 1e-6
@@ -352,17 +368,23 @@ export const GBPASSREIN = (() => {
       const f = first(R);
       if (!f) G.grund = 'nur an einer Giebelseite';
       else if (W.art !== 'wand') G.grund = 'hier ist keine Wand, an der er lehnen kann';
-      else if (x.giebel === false) G.grund = 'dafür fehlt hier noch die Bauweise';
       else if (Math.abs(f.s - s) > FIRST + 1e-6) G.grund = 'zu weit vom First – näher zur Mitte des Giebels ziehen';
       else {
-        const w = dn2(Math.min(o.w, 2 * Math.min(f.s, R.L - f.s)) * 10) / 10,
-          q = GBWG.passt(wirt(R, W, f.s, o.w, o.d), w, o.d);
-        if (!q) G.grund = 'unter dem Ortgang ist keine Stehhöhe';
-        else {
-          const p = platz(f.s, q.w, 'giebel', 0);
-          if (p) G.grund = `davor steht ${p}`;
-          else Object.assign(G, { geht: true, s: f.s, w: q.w, fuge: 0, traufe: dn2(q.z), licht: q.mitte, seite: q.seite });
-        }
+        // as wide as wished – or, left to itself, as the gable and a path to the neighbours allow
+        const wM = dn2(Math.min(o.wa ? T.lim.w[1] : o.w, 2 * Math.min(f.s, R.L - f.s)) * 10) / 10,
+          wi = wirt(R, W, f.s, wM, o.d);
+        let da = '';
+        for (const weg of o.wa ? [WEG, 0] : [0])
+          for (let w = wM; w > 2.3 && !G.geht; ) {
+            const q = GBWG.passt(wi, w);
+            if (!q) break;
+            const p = platz(f.s, q.w, 'giebel', 0, weg);
+            if (!p) Object.assign(G, { geht: true, s: f.s, w: q.w, fuge: 0, traufe: dn2(q.z), licht: q.mitte, seite: q.seite });
+            else da = p;
+            w = Math.round(q.w * 10 - 1) / 10;
+          }
+        G.weg = !G.geht && !!da;
+        if (!G.geht) G.grund = da ? `davor steht ${da}` : 'unter dem Ortgang ist keine Stehhöhe';
       }
     }
     // on the house's roof: the plate on brackets over the wall, the new roof runs out over the eaves
@@ -387,7 +409,11 @@ export const GBPASSREIN = (() => {
               h = oben(R, s0, s1, t, t + Z);
             if (h > 0 && h + 0.03 > z && !(t > vor + 0.05 && unten(R, s0, s1, t, t + Z) > z + 0.4)) frei = false;
           }
-          if (!frei || unten(R, s0, s1, o.d - 0.3, tief) < LEER) continue;
+          // (a veranda's railings run to the wall at both ends: no downpipe there)
+          const fallrohr =
+            T.anbau === 'veranda' &&
+            [m - w / 2, m + w / 2].some(k => unten(R, k - 0.1, k + 0.1, NAH, o.d) < ZMIN + 0.06);
+          if (!frei || fallrohr || unten(R, s0, s1, o.d - 0.3, tief) < LEER) continue;
           const p = platz(m, w, 'auf', 0);
           if (p) {
             weg = weg || p;
@@ -405,6 +431,7 @@ export const GBPASSREIN = (() => {
           });
           break;
         }
+        A.weg = !A.geht && !!weg;
         if (!A.geht) A.grund = weg ? `davor steht ${weg}` : 'auf dem Dach steht etwas im Weg';
       }
     }
@@ -415,7 +442,7 @@ export const GBPASSREIN = (() => {
         ? ZF + o.h + (o.d + o.ueb) * Math.tan((o.neig * Math.PI) / 180) + dick(o.deck, 0.3)
         : o.h + 0.16 + (o.d + o.ueb) * Math.tan((o.neig * Math.PI) / 180) + dick(o.deck, 0.3);
       let weg = '';
-      for (const m of stellen(R.L, o.w, s, RUTSCH)) {
+      for (const m of stellenFrei(R.L, o.w, s, 2 * RUTSCH)) {
         const t = strip(R, m - o.w / 2 - sz, m + o.w / 2 + sz, tief + o.ueb + 0.03, zO);
         if (t == null) continue;
         // (a door of the house behind it still opens)
@@ -430,6 +457,7 @@ export const GBPASSREIN = (() => {
         Object.assign(F, { geht: true, s: m, w: o.w, fuge, tuer, traufe: 0, licht: raum ? o.h : o.h - 0.14 });
         break;
       }
+      F.weg = !F.geht && !!weg;
       if (!F.geht) F.grund = weg ? `davor steht ${weg}` : 'davor ist kein Platz';
     }
     // the best first: at the house as wide as wished – a winter garden under the ridge –, on its roof, at the house but narrower, before it
@@ -464,7 +492,7 @@ export const GBPASSREIN = (() => {
   const norm = a => ((a % 360) + 360) % 360;
   // H: [{ key, name, W: [wall …] }]; a wall: { a, b, n, art, oeff, R (its grid, read when asked) } in the site's frame, a to b along +x
   // of what is built on. tabu: everything else that stands [{ key, name, trifft(P) → whether the outline P meets it }]
-  function ort(T, o, x, y, H, tabu = [], opt = {}) {
+  function ort(T, o, x, y, H, tabu = []) {
     let best = null;
     for (const h of H || [])
       for (const W of h.W) {
@@ -482,29 +510,45 @@ export const GBPASSREIN = (() => {
           W.a[0] + e[0] * m + W.n[0] * (fuge + o.d / 2),
           W.a[1] + e[1] * m + W.n[1] * (fuge + o.d / 2),
         ];
-        // what stands in the way of the outline with its roof's edges
-        const platz = (m, w, form, fuge) => {
-          const c = lage(m, fuge),
+        // what stands in the way of the outline with its roof's edges – or of a path (weg) around its walls; d: its depth
+        const platzD = d => (m, w, form, fuge, weg = 0) => {
+          const c = lage(m, fuge + (d - o.d) / 2),
+            Q = (u0, u1, v0, v1) =>
+              [
+                [u0, v0],
+                [u1, v0],
+                [u1, v1],
+                [u0, v1],
+              ].map(([u, v]) => [c[0] + e[0] * u + W.n[0] * v, c[1] + e[1] * u + W.n[1] * v]),
             hw = w / 2 + seit(T, o),
-            v0 = -o.d / 2 + (form === 'frei' ? -o.ueb : 0.02),
-            v1 = o.d / 2 + o.ueb,
-            P = [
-              [-hw, v0],
-              [hw, v0],
-              [hw, v1],
-              [-hw, v1],
-            ].map(([u, v]) => [c[0] + e[0] * u + W.n[0] * v, c[1] + e[1] * u + W.n[1] * v]),
-            q = tabu.find(q => q.key !== h.key && q.trifft(P));
+            P = Q(-hw, hw, -d / 2 + (form === 'frei' ? -o.ueb : 0.02), d / 2 + vorn(o)),
+            // (the rain barrel at the corner of the front)
+            Pt = o.regen ? Q(-hw - 0.2, -hw + 0.45, d / 2, d / 2 + o.ueb + 0.55) : null,
+            N = weg ? Q(-w / 2 - weg, w / 2 + weg, -d / 2 + 0.02, d / 2 + weg) : null,
+            q = tabu.find(
+              q => q.key !== h.key && (q.trifft(P) || (Pt && q.trifft(Pt, true)) || (N && q.trifft(N, true)))
+            );
           return q ? q.name : '';
         };
         // (from where it slides to it is looked at once more: a second look later finds the same place – no creeping along the wall)
         let L0 = null,
           F = null;
-        for (let i = 0, m = s; i < 5; i++, m = F.s) {
-          L0 = formen(T, o, W, m, { platz, giebel: opt.giebel });
-          F = wahl(L0, o.formw);
-          if (!F || Math.abs(F.s - m) < 1e-6) break;
-        }
+        const suche = (q, platz) => {
+          for (let i = 0, m = s; i < 5; i++, m = F.s) {
+            L0 = formen(T, q, W, m, { platz });
+            F = wahl(L0, o.formw);
+            if (!F || Math.abs(F.s - m) < 1e-6) break;
+          }
+          if (F) F.d = q.d;
+        };
+        suche(o, platzD(o.d));
+        // (something stands before it: less deep, down to two thirds)
+        for (
+          let d = Math.round(o.d * 10 - 1) / 10;
+          !F && L0 && L0.some(q => q.weg) && d >= Math.max(T.lim.d[0], o.d * 0.65) - 1e-6;
+          d = Math.round(d * 10 - 1) / 10
+        )
+          suche(Object.assign({}, o, { d }), platzD(d));
         if (!F) continue;
         const ab = t - o.d / 2 - F.fuge;
         // (a thing let go nearer to the wall than its joint goes back to it; from further than the reach it stands free)
@@ -512,11 +556,80 @@ export const GBPASSREIN = (() => {
         // (of two walls that give the same place the nearer one)
         const cost = Math.abs(ab) + Math.abs(F.s - Math.max(0, Math.min(L, s))) * 0.5 + F.fuge * 0.02;
         if (!best || cost < best.cost - 1e-6) {
-          const c = lage(F.s, F.fuge);
+          const c = lage(F.s, F.fuge + (F.d - o.d) / 2);
           best = { cost, x: c[0], y: c[1], az: norm((Math.atan2(W.n[1], -W.n[0]) * 180) / Math.PI), H: h, W, F, L: L0 };
         }
       }
     return best;
+  }
+  // ---------------------------------------------------------------- the walls ----------------------------------------------------------------
+  const S = { ms: 0, n: 0 }; // the time measuring took so far, the walls measured
+  function mitGitter(W, ruhe, tri) {
+    Object.defineProperty(W, 'R', {
+      get() {
+        if (ruhe.gitter) return ruhe.gitter;
+        const t0 = performance.now(),
+          T = tri();
+        if (!T || !T.length) return null;
+        ruhe.gitter = raster(ruhe, T);
+        S.n++;
+        S.ms = Math.round((S.ms + performance.now() - t0) * 10) / 10;
+        return ruhe.gitter;
+      },
+    });
+    return W;
+  }
+  // a planned house: its walls in its own frame (gbau/gb_bau.js haus: v front, h back, l and r), kept with its construction
+  const PLAN = new WeakMap();
+  function geplant(it, B) {
+    let P = PLAN.get(B);
+    if (!P) {
+      const { hx, hy } = B.foot,
+        li = GBOEFFREIN.liste(B.o, GBKAT.typ(it.typ)),
+        // (a type without a list, a sauna: its door in the front wall)
+        L = li
+          ? GBOEFFREIN.masse(li, B.o)
+          : B.foot.door
+            ? [{ w: 'v', a0: B.foot.door[0], a1: B.foot.door[1], s: 0, h: 1.95, tuer: true }]
+            : [],
+        ops = (w, spiegel, h) =>
+          L.filter(q => q.w === w)
+            .map(q => ({
+              a: spiegel ? h - q.a1 : h + q.a0,
+              b: spiegel ? h - q.a0 : h + q.a1,
+              s: q.tuer ? ZF : ZF + q.s,
+              h: ZF + q.h,
+              tuer: !!q.tuer,
+            }))
+            .sort((p, q) => p.a - q.a);
+      P = {
+        T: null,
+        W: [
+          { a: [-hx, hy], b: [hx, hy], n: [0, 1], oeff: ops('v', false, hx) },
+          { a: [hx, -hy], b: [-hx, -hy], n: [0, -1], oeff: ops('h', true, hx) },
+          { a: [-hx, -hy], b: [-hx, hy], n: [-1, 0], oeff: ops('l', false, hy) },
+          { a: [hx, hy], b: [hx, -hy], n: [1, 0], oeff: ops('r', true, hy) },
+        ],
+      };
+      PLAN.set(B, P);
+    }
+    const a = (it.az * Math.PI) / 180,
+      c = Math.sin(a),
+      s = Math.cos(a),
+      G = ([x, y]) => [it.x + x * c - y * s, it.y + x * s + y * c],
+      art = B.o.wand === 'glas' ? 'glas' : 'wand';
+    return P.W.map(w =>
+      mitGitter(
+        { a: G(w.a), b: G(w.b), n: [w.n[0] * c - w.n[1] * s, w.n[0] * s + w.n[1] * c], art, oeff: w.oeff },
+        w,
+        // (its rain barrel counts as if it were as high as a wall: nothing is set into it)
+        () =>
+          P.T ||
+          (P.T = dreiecke(
+            B.parts.map(p => (p.m === 'tonne' ? Object.assign({}, p, { c: [p.c[0], p.c[1], 0.85], len: 1.7 }) : p))
+          ))
+      )
+    );
   }
   // two convex outlines overlap by more than 2 cm (separating axes)
   function trifft(P, Q) {
@@ -585,6 +698,30 @@ export const GBPASSREIN = (() => {
           p.c[2] - q[2],
           p.half && p.ax !== 'z' ? p.c[2] : p.c[2] + q[2]
         );
+      } else if (p.t === 'stab') {
+        // a slanted bar: its axis, across it level (or in the plane of its normal n), and square to both
+        const d = p.bis.map((v, i) => v - p.von[i]),
+          kr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+          ei = a => a.map(v => v / (Math.hypot(...a) || 1)),
+          x = ei(d),
+          q = ei(kr(x, p.n || (Math.abs(x[2]) > 0.98 ? [1, 0, 0] : [0, 0, 1]))),
+          h = kr(q, x),
+          E = [p.von, p.bis].flatMap(c =>
+            [
+              [-1, -1],
+              [1, -1],
+              [1, 1],
+              [-1, 1],
+            ].map(([a, b]) => c.map((v, i) => v + (q[i] * a * p.q[0]) / 2 + (h[i] * b * p.q[1]) / 2))
+          );
+        eck(E, [
+          [0, 1, 2, 3],
+          [4, 5, 6, 7],
+          [0, 1, 5, 4],
+          [1, 2, 6, 5],
+          [2, 3, 7, 6],
+          [3, 0, 4, 7],
+        ]);
       } else if (p.t === 'ball')
         quader(p.c[0] - p.r, p.c[0] + p.r, p.c[1] - p.r, p.c[1] + p.r, p.c[2] - p.r * p.sz, p.c[2] + p.r * p.sz);
     }
@@ -605,6 +742,9 @@ export const GBPASSREIN = (() => {
     aufDach,
     dreiecke,
     trifft,
+    mitGitter,
+    geplant,
+    S,
     dick,
     MASS: { Z, ZMIN, NAH, LUFT, AUF, RINNE, REICH, RUTSCH, FIRST, STEH, ZF, LEER, TUERE },
   };

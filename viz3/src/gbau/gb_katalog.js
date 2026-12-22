@@ -1459,9 +1459,18 @@ export const GBKAT = (() => {
       const wi = r.an ? wirtOk(o.wirt) : null;
       if (wi) r.wirt = wi;
       // (passung: taken back to a width that fits – wn: the wished one, wg: the one given for it; another width set by hand is a new wish)
-      if (r.an && Number.isFinite(o.wn) && Number.isFinite(o.wg) && Math.abs(o.wg - r.w) < 0.01 && o.wn > r.w + 0.05) {
-        r.wn = r1(clamp(o.wn, ...T.lim.w));
-        r.wg = r.w;
+      for (const [k, n, g] of [
+        ['w', 'wn', 'wg'],
+        ['d', 'dn', 'dg'],
+      ])
+        if (r.an && Number.isFinite(o[n]) && Math.abs(o[g] - r[k]) < 0.01 && o[n] > r[k] + 0.05) {
+          r[n] = r1(clamp(o[n], ...T.lim[k]));
+          r[g] = r[k];
+        }
+      // wa: a winter garden whose width was never set by hand: as wide as the gable and a path to the neighbours allow
+      if (T.id === 'anbau-wintergarten' && o.wa === true && (!Number.isFinite(o.wg) || Math.abs(o.wg - r.w) < 0.01)) {
+        r.wa = true;
+        if (Number.isFinite(o.wg)) r.wg = r.w;
       }
       if (T.id === 'anbau-wintergarten')
         for (const [k, L] of Object.entries(WG)) if (L.some(e => e.id === o[k])) r[k] = o[k];

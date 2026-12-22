@@ -358,9 +358,12 @@ export const GBAU = (() => {
       // (echt-bauen passung: anlegen first – it writes a room's passage into its options; how it is built there comes with the place)
       const r = GBANBAU.anlegen(it, ST.items, built),
         o = Object.assign({}, it.o);
-      const wn = GBKAT.opts(it.typ, it.o).wn;
-      if (wn) o.w = wn; // the width it was wished with, before it was taken back to fit
-      for (const k of ['an', 'traufe', 'aufz', 'form', 'fuge', 'wirt', 'wn', 'wg']) delete o[k];
+      // (the size it was wished with, before it was taken back to fit)
+      const q = GBKAT.opts(it.typ, it.o);
+      if (q.wa) delete o.w;
+      if (q.wn) o.w = q.wn;
+      if (q.dn) o.d = q.dn;
+      for (const k of ['an', 'traufe', 'aufz', 'form', 'fuge', 'wirt', 'wn', 'wg', 'dn', 'dg']) delete o[k];
       if (r) {
         it.x = r.x;
         it.y = r.y;
@@ -409,6 +412,8 @@ export const GBAU = (() => {
       az: Number.isFinite(o.az) ? o.az : T.def.veranda > 0 ? 0 : 270,
       o: Object.assign({}, o.o || {}),
     };
+    // echt-bauen passung: set down without a width it chooses the one that fits best at a gable
+    if (typ === 'anbau-wintergarten' && !Number.isFinite(it.o.w)) it.o.wa = true;
     ST.items.push(it);
     U.sel = it.id;
     U.tab = 'bau';

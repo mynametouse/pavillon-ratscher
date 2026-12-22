@@ -19,7 +19,6 @@
 // open at the same place – and takes it out again when the house, its wall or the room's place no longer give one. (passung: a door a
 // building of today has there leads into the room the same way.)
 import { GBKAT } from './gb_katalog.js';
-import { GBBAU } from './gb_bau.js';
 import { GBPASSREIN } from './gb_passung_rein.js';
 import { GBPASSUNG } from './gb_passung.js';
 import { GBANBAUREIN } from './gb_anbau_rein.js';
@@ -31,16 +30,15 @@ export const GBANBAU = (() => {
   // a lean-to (anbau) or a terrace that lies against a wall (anWand, V20y)
   const istAnbau = it => !!(it && GBKAT.typ(it.typ) && (GBKAT.typ(it.typ).anbau || GBKAT.typ(it.typ).anWand));
   // the options it was wished with: a width taken back to fit (wn: the wished one, wg: the one given for it) counts as wished
+  // too, and so does a depth (dn, dg). wa: a winter garden set down without a width of its own chooses the best one at a gable
   const wunsch = it => {
     const o = GBKAT.opts(it.typ, it.o || {});
     if (o.wn) o.w = o.wn;
+    if (o.dn) o.d = o.dn;
+    if (it.typ === 'anbau-wintergarten' && !it.id && !(it.o && Number.isFinite(it.o.w))) o.wa = true;
+    if (o.wa) o.w = GBKAT.typ(it.typ).def.w;
     return o;
   };
-  // whether gbau/gb_wg.js builds the winter garden at a gable (its options as the place gives them)
-  function giebelGeht(it, o) {
-    const B = GBBAU.build(it.typ, Object.assign({}, it.o || {}, o));
-    return !!(B && B.facts.anbau && B.facts.anbau.form === 'giebel');
-  }
   // the options that go with a place: how it is built there, what was measured
   function passend(it, o, q) {
     const { W, F, H } = q,
@@ -50,21 +48,18 @@ export const GBANBAU = (() => {
         fuge: F.fuge,
         traufe: F.traufe || 0,
         aufz: F.aufz || 0,
-        wirt: GBPASSREIN.wirt(W.R, W, F.s, F.w, o.d),
+        wirt: GBPASSREIN.wirt(W.R, W, F.s, F.w, F.d),
         w: F.w,
+        d: F.d,
       };
-    if (F.w < o.w - 0.05) Object.assign(r, { wn: o.w, wg: F.w });
+    if (o.wa) Object.assign(r, { wa: true, wg: F.w });
+    else if (F.w < o.w - 0.05) Object.assign(r, { wn: o.w, wg: F.w });
+    if (F.d < o.d - 0.05) Object.assign(r, { dn: o.d, dg: F.d });
     return r;
   }
-  function suche(it, x, y, items, built, opt) {
-    const T = GBKAT.typ(it.typ),
-      o = wunsch(it),
-      H = hosts(items, it.id, built),
-      tabu = GBPASSUNG.tabu(items, it, built);
-    let q = GBPASSREIN.ort(T, o, x, y, H, tabu, opt);
-    // (without its module the winter garden is built like a room: as if there were no gable form)
-    if (q && q.F.form === 'giebel' && !giebelGeht(it, passend(it, o, q)))
-      q = GBPASSREIN.ort(T, o, x, y, H, tabu, Object.assign({}, opt, { giebel: false }));
+  function suche(it, x, y, items, built) {
+    const o = wunsch(it),
+      q = GBPASSREIN.ort(GBKAT.typ(it.typ), o, x, y, hosts(items, it.id, built), GBPASSUNG.tabu(items, it, built));
     return q && { q, o };
   }
   function ort(it, x, y, items, built) {

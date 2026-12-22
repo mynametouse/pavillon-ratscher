@@ -6,21 +6,17 @@
 // when something first comes near that wall, and kept: a building moved or shown in another phase needs no second look.
 //   GBPASSUNG.haeuser(items, ohne, built)  the houses something may be built on to: [{ key, name, P: outline, W: [wall …] }] – a wall:
 //                                { a, b, n, art, oeff, R: its grid (measured when asked) } in the site's frame
-//   GBPASSUNG.tabu(items, it, built)       what stands in the way: [{ key, name, trifft(P) }]
+//   GBPASSUNG.tabu(items, it, built)       what stands in the way: [{ key, name, trifft(P, weg?) }] – weg: P is a path around it, not its roof
 //   GBPASSUNG.S                            { ms, n }: the time the measuring took so far, the walls measured (tests)
 import * as THREE from 'three';
 import { BUILD, PHN } from '../core/geo.js';
 import { HAUSWAENDE } from '../garden/site_base.js';
 import { GPLAN } from '../gplan/gplan.js';
-import { GBKAT } from './gb_katalog.js';
-import { GBOEFFREIN } from './gb_oeffnung_rein.js';
 import { GBPASSREIN as PR } from './gb_passung_rein.js';
 import { GBREGELN } from './gb_regeln.js';
 export const GBPASSUNG = (() => {
-  const S = { ms: 0, n: 0 },
-    PH = Math.max(...Object.values(PHN)), // the finished garden: what is planned leans on the houses as they will be
-    TRI = new Map(), // key → the triangles of a building higher than 1.5 m, in the site's frame where it first stands
-    PLAN = new WeakMap(); // a construction → its triangles, its walls' grids
+  const PH = Math.max(...Object.values(PHN)), // the finished garden: what is planned leans on the houses as they will be
+    TRI = new Map(); // key → the triangles of a building higher than 1.5 m, in the site's frame where it first stands
   for (const [k, L] of Object.entries(HAUSWAENDE)) if (BUILD[k]) BUILD[k].oeff = L;
   // ---------------- the buildings of today ----------------
   const steht = (o, root) => {
@@ -71,22 +67,6 @@ export const GBPASSUNG = (() => {
     if (T.length) TRI.set(key, T);
     return T;
   }
-  // a wall with its grid, measured when first asked for; ruhe: the wall where the building first stands (what is kept is measured there)
-  function mitGitter(W, ruhe, tri) {
-    Object.defineProperty(W, 'R', {
-      get() {
-        if (ruhe.gitter) return ruhe.gitter;
-        const t0 = performance.now(),
-          T = tri();
-        if (!T || !T.length) return null;
-        ruhe.gitter = PR.raster(ruhe, T);
-        S.n++;
-        S.ms = Math.round((S.ms + performance.now() - t0) * 10) / 10;
-        return ruhe.gitter;
-      },
-    });
-    return W;
-  }
   function waendeHeute(key) {
     const B = BUILD[key],
       L = HAUSWAENDE[key];
@@ -95,7 +75,7 @@ export const GBPASSUNG = (() => {
       const a = B.tf(w.a[0], w.a[1]),
         b = B.tf(w.b[0], w.b[1]),
         c = B.tf(w.a[0] + w.n[0], w.a[1] + w.n[1]);
-      return mitGitter({ a, b, n: [c[0] - a[0], c[1] - a[1]], art: w.art, oeff: w.oeff }, w, () => dreiecke(key));
+      return PR.mitGitter({ a, b, n: [c[0] - a[0], c[1] - a[1]], art: w.art, oeff: w.oeff }, w, () => dreiecke(key));
     });
   }
   // ---------------- the pavilion: the ground floor's walls under the cantilever, its struts, the roof's edge (pavilion/house_base.js) ----------------
@@ -137,60 +117,13 @@ export const GBPASSUNG = (() => {
     ruhe: {},
   };
   function waendePavillon() {
-    const A = document.body.dataset.variant === 'A',
+    const A = mitTurm(),
       k = A ? 'A' : 'B',
       T = () => PAV['T' + k] || (PAV['T' + k] = PR.dreiecke(A ? PAV.parts.concat(PAV.turm) : PAV.parts));
     return PAV.W.map((w, i) => {
       const r = (PAV.ruhe[k + i] = PAV.ruhe[k + i] || Object.assign({}, w));
-      return mitGitter({ a: w.a, b: w.b, n: w.n, art: 'wand', oeff: [] }, r, T);
+      return PR.mitGitter({ a: w.a, b: w.b, n: w.n, art: 'wand', oeff: [] }, r, T);
     });
-  }
-  // ---------------- planned houses ----------------
-  // its four walls in its own frame (gbau/gb_bau.js haus: v front, h back, l and r), a to b along +x of what is built on
-  function waendeGeplant(it, B) {
-    let P = PLAN.get(B);
-    if (!P) {
-      const { hx, hy } = B.foot,
-        li = GBOEFFREIN.liste(B.o, GBKAT.typ(it.typ)),
-        // (a type without a list, a sauna: its door in the front wall)
-        L = li
-          ? GBOEFFREIN.masse(li, B.o)
-          : B.foot.door
-            ? [{ w: 'v', a0: B.foot.door[0], a1: B.foot.door[1], s: 0, h: 1.95, tuer: true }]
-            : [],
-        ops = (w, spiegel, h) =>
-          L.filter(q => q.w === w)
-            .map(q => ({
-              a: spiegel ? h - q.a1 : h + q.a0,
-              b: spiegel ? h - q.a0 : h + q.a1,
-              s: q.tuer ? 0.25 : 0.25 + q.s,
-              h: 0.25 + q.h,
-              tuer: !!q.tuer,
-            }))
-            .sort((p, q) => p.a - q.a);
-      P = {
-        T: null,
-        W: [
-          { a: [-hx, hy], b: [hx, hy], n: [0, 1], oeff: ops('v', false, hx) },
-          { a: [hx, -hy], b: [-hx, -hy], n: [0, -1], oeff: ops('h', true, hx) },
-          { a: [-hx, -hy], b: [-hx, hy], n: [-1, 0], oeff: ops('l', false, hy) },
-          { a: [hx, hy], b: [hx, -hy], n: [1, 0], oeff: ops('r', true, hy) },
-        ],
-      };
-      PLAN.set(B, P);
-    }
-    const a = (it.az * Math.PI) / 180,
-      c = Math.sin(a),
-      s = Math.cos(a),
-      G = ([x, y]) => [it.x + x * c - y * s, it.y + x * s + y * c],
-      art = B.o.wand === 'glas' ? 'glas' : 'wand';
-    return P.W.map(w =>
-      mitGitter(
-        { a: G(w.a), b: G(w.b), n: [w.n[0] * c - w.n[1] * s, w.n[0] * s + w.n[1] * c], art, oeff: w.oeff },
-        w,
-        () => P.T || (P.T = PR.dreiecke(B.parts))
-      )
-    );
   }
   // ---------------- all of them ----------------
   function haeuser(items, ohne, built) {
@@ -212,11 +145,18 @@ export const GBPASSUNG = (() => {
           key: 'p:' + it.id,
           name: B.facts.name,
           P: GBREGELN.corners(it, GBREGELN.wallRect(B)),
-          W: waendeGeplant(it, B),
+          W: PR.geplant(it, B),
         });
     }
     return L;
   }
+  const ecken = (x0, x1, y0, y1) => [
+      [x0, y0],
+      [x1, y0],
+      [x1, y1],
+      [x0, y1],
+    ],
+    mitTurm = () => document.body.dataset.variant === 'A';
   // an outline of four corners made wider by g on every side
   const weiter = (P, g) => {
     const u = [P[1][0] - P[0][0], P[1][1] - P[0][1]],
@@ -234,8 +174,18 @@ export const GBPASSUNG = (() => {
   function tabu(items, it, built) {
     const L = [],
       site = GPLAN.site ? GPLAN.site() : null;
-    for (const b of (site && site.buildings) || [])
-      L.push({ key: b.key, name: b.name, trifft: P => PR.trifft(P, weiter(b.foot, 0.2)) });
+    for (const b of (site && site.buildings) || []) {
+      // (the pavilion: its cantilevered floor, the tower only in the variant that has one)
+      const Q =
+        b.key !== 'pavillon'
+          ? [b.foot]
+          : [ecken(-0.92, 4.92, -0.92, 4.92)].concat(mitTurm() ? [ecken(4, 6.6, 0.15, 3.85)] : []);
+      L.push({
+        key: b.key,
+        name: b.name,
+        trifft: (P, weg) => Q.some(q => PR.trifft(P, weg ? q : weiter(q, 0.2))),
+      });
+    }
     for (const q of items || []) {
       if (!it || q.id === it.id || (it.id && q.id > it.id)) continue;
       const B = built(q);
@@ -245,6 +195,6 @@ export const GBPASSUNG = (() => {
     }
     return L;
   }
-  return { haeuser, tabu, dreiecke, S };
+  return { haeuser, tabu, dreiecke, S: PR.S };
 })();
 window.GBPASSUNG = GBPASSUNG;
