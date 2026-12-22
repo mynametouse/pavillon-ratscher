@@ -486,7 +486,7 @@ export const GB3D = (() => {
     const F = GBKAT.FARBEN.find(f => f.id === o.farbe) || GBKAT.FARBEN[0];
     // natur-haeuser: shutters, wheels, cloth … – the garden's own materials in other tints (gbau/gb_haus_stoff.js)
     const hs = HSTOFF.von(key, F);
-    if (hs) return MC[hs.k] || (MC[hs.k] = hs.mach({ MAT, SM, P, boardMat, pbrMat, korn, dimIndoor, onGround }));
+    if (hs) return MC[hs.k] || (MC[hs.k] = hs.mach({ THREE, MAT, SM, P, boardMat, pbrMat, korn, dimIndoor, onGround }));
     const k = key === 'fassV' || key === 'fassH' || key === 'trim' ? key + ':' + F.id : key;
     if (MC[k]) return MC[k];
     let m;
@@ -1158,6 +1158,7 @@ export const GB3D = (() => {
       group.add(m);
     }
     if (window.GBECHT && window.GBECHT.sitz) window.GBECHT.sitz(group, B); // garten-echt: the thing's soft shade on the ground
+    if (B.licht && window.HSCHEIN) window.HSCHEIN.an(group, B, it.id, G.list); // natur-haeuser: its lamps light its rooms in the evening
     scene.add(group);
     const L = { it: Object.assign({}, it, { o: Object.assign({}, it.o) }), key, B, group, doors: [], tris: G.tris };
     if (own) L.own = G.list.map(e => ({ g: e.g, m: e.m, base: e.g.attributes.position.array.slice() }));
@@ -1174,6 +1175,7 @@ export const GB3D = (() => {
     bare(L, false);
     scene.remove(L.group);
     if (window.GBECHT && window.GBECHT.weg) window.GBECHT.weg(L.group); // garten-echt: … and its geometry given back
+    if (window.HSCHEIN) window.HSCHEIN.weg(L.group); // natur-haeuser
     if (L.own) for (const e of L.own) e.g.dispose();
     else release(L.key);
     LIVE.delete(id);

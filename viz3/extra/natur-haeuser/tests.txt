@@ -1,0 +1,5 @@
+# natur-haeuser: the buildings with a file of their own (gbau/gb_haus_*.js), each looked at from far, near, inside, by day and in the evening;
+# natur_haeuser_bilder renders the library's pictures (artifact out/natur_haeuser_bilder) – it goes when all are there
+natur_haeuser:schaeferwagen
+natur_haeuser:jurte
+natur_haeuser_bilder:bau-schaeferwagen+bau-jurte

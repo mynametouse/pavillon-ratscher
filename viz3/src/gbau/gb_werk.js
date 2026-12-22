@@ -17,6 +17,7 @@ import { GBLISTE } from './gb_liste.js';
 import { GBAUFBAU } from './gb_aufbau.js';
 import { GBWTEXT } from './gb_werk_texte.js';
 import { GBWKLEIN } from './gb_werk_klein.js';
+import { GBWHAUS } from './gb_haus_werk.js'; // natur-haeuser
 import { GGDATEN } from '../gg/gg_dinge_daten.js';
 export const GBWERK = (() => {
   const TX = GBWTEXT.T,
@@ -845,7 +846,7 @@ export const GBWERK = (() => {
     W.schritt(
       'platz',
       0,
-      TX.vorbereiten({ das: DAS[W.B.typ] || W.B.facts.name, w: R[1] - R[0], d: R[3] - R[2], lfm: H.lfm, liste: H.L }),
+      TX.vorbereiten({ das: DAS[W.B.typ] || (W.B.bau && W.B.bau.das) || W.B.facts.name, w: R[1] - R[0], d: R[3] - R[2], lfm: H.lfm, liste: H.L }),
       {
         setzt: [b],
         film: X,
@@ -4625,10 +4626,13 @@ export const GBWERK = (() => {
     schluss,
     kiesflaeche,
     tischUndBaenke,
+    abstand, // natur-haeuser
+    fern, // natur-haeuser
   };
   function bauplan(W) {
     W.rest = ph => rest(W, ph);
     const T = W.T0;
+    if (W.B.bau) return void GBWHAUS.plan(W, WERKZEUG); // natur-haeuser: a house of a file of its own names its steps
     if (T.kind === 'haus') return haus(W);
     if (T.kind === 'offen') return offen(W);
     if (GBWKLEIN.plan(W, WERKZEUG)) {

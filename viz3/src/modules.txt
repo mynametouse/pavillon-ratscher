@@ -204,6 +204,12 @@ gbau/gb_gelaende.js         # echt-bauen gelaende walls, terraces, steps, a sunk
 gbau/gb_gelaende_werk.js    # echt-bauen gelaende how they and the ponds, beds and terraces are built: digging, ballast, liner, course by course – pure (GBGELWERK)
 gbau/gb_form.js            # natur free forms: smooth lines and outlines, triangles, strokes by hand, drifts – pure (GBFORM)
 gbau/gb_mehr_formen.js     # natur paths, beds, meadows, places, mounds, hedges, fences, walls in free forms – pure
+gbau/gb_haus_kit.js        # natur-haeuser shapes that are not boxes: bent, turned, round, cloth – pure (HKIT)
+gbau/gb_haus_bunt.js       # natur-haeuser the one picture everything small in a house wears: colours, quilts, rugs, books (HBUNT)
+gbau/gb_haus_stoff.js      # natur-haeuser materials of the new houses, recipes for gb_3d.js – pure (HSTOFF)
+gbau/gb_haus_deko.js       # natur-haeuser cups, books, herbs, candles, cushions: the small things of a home – pure (HDEKO)
+gbau/gb_haus_schaefer.js   # natur-haeuser the shepherd's wagon – pure (HSCHAEFER)
+gbau/gb_haus_jurte.js      # natur-haeuser the yurt – pure (HJURTE)
 gbau/gb_mehr_haeuser.js    # natur more buildings for the library – pure
 gbau/gb_mehr_aussen.js     # natur more things for outside – pure
 gbau/gb_mehr_bach.js       # natur what makes the banks of the brook beautiful – pure
@@ -237,6 +243,7 @@ gbau/gb_modus.js            # feat/gartenbau the mode: bar, catalogue, propertie
 gbau/gb_platz.js            # echt-bauen clears the small things of today out of a planned building's place, one undo step (GBPLATZ)
 # feat/garten-buendel-plan: the planned things in few draw calls (after the 3D garden whose meshes it draws together)
 gbau/gb_buendel.js          # garten-buendel-plan the planned things' meshes merged per material in site space and drawn in their stead; far furniture of closed houses hidden (GBBUENDEL)
+gbau/gb_haus_schein.js      # natur-haeuser the light of a house's own lamps on its rooms in the evening, without a light (HSCHEIN)
 render/farb_buendel.js       # farb-buendel many small meshes of one kind drawn as one net, their colour and roughness in the vertices (FARBBUENDEL; ?nofarbbuendel)
 render/werte.js              # farb-buendel values all materials share (lamps, sky light, shadows, haze) handed to a shader once per picture; empty instanced meshes skipped (WERTE; ?nowerte)
 # feat/garten-echt: real looks on the laptop's graphics tiers (after the mode; called by gbau/gb_3d.js through window.GBECHT)
@@ -305,6 +312,7 @@ gg/gg_einrichten.js         # feat/garten-innen furnishing in the mode: properti
 # echt-bauen werkplan: how every planned building is really built, part by part and hand by hand (after the furnishing whose things it places)
 gbau/gb_werk_texte.js       # echt-bauen werkplan what is said at every step: what, how one sees it is right, the usual mistake, tools, material – pure (GBWTEXT)
 gbau/gb_werk_klein.js       # echt-bauen werkplan the small things' plans (raised bed, swing, grill …), called by gb_werk.js – pure (GBWKLEIN)
+gbau/gb_haus_werk.js        # natur-haeuser how the houses with a file of their own are built, step by step – pure (GBWHAUS)
 gbau/gb_werk.js             # echt-bauen werkplan the plan of a building: components, helper pieces, steps, grips, and the laws that check any plan – pure (GBWERK)
 # feat/garten-listen: the project list with year and state, the year slider, the garden plan to print (after the frame whose queue it uses)
 gbau/gb_projekte.js         # feat/garten-listen year and state of every planned thing, the project list by year with cost, wood and work – pure (GBPROJ)

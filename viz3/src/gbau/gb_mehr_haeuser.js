@@ -31,7 +31,9 @@ const PREISE = [
   ['Geländer', 42, true],
   ['Kleiner Holzofen', 780, false],
   ['Koje mit Matratze', 420, false],
+  ['Textilien, Geschirr', 690, false],
   // yurt
+  ['Wandbank mit Polster', 760, true],
   ['Blendbretter, gebogen', 9, true],
   ['Scherengitter', 1.6, true],
   ['Gewebte Spannbänder', 3.5, false],

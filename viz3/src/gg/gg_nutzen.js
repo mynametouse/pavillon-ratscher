@@ -405,7 +405,7 @@ export const GGNUTZEN = (() => {
   function lampe(id, L, n, k) {
     const d = GBINNEN.ding(n.d),
       key = 'gginnen:' + id + ':' + n.i + ':' + n.k,
-      elektrisch = !!(d && (d.decke || (d.wand && d.hoch))),
+      elektrisch = !!(d && (d.decke || (d.wand && d.hoch))) || !!n.selbst, // natur-haeuser: a lamp built in (n.selbst) comes on at dusk too
       R = L.B.innen.raum,
       // where the light comes from: just under a ceiling lamp's shade, in the glass of a lantern
       rec = {

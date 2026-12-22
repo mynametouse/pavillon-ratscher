@@ -268,10 +268,36 @@ export const GBHEFTBILD = (() => {
     for (const e of K.E) e[4] = 0;
     return K;
   }
+  // natur-haeuser: a shape that brings its triangles along (gbau/gb_haus_kit.js) – its corners welded, its edges found as of any other body
+  function ausNetz(p) {
+    const { pos, n } = p.netz,
+      M = new Map(),
+      V = [],
+      F = [],
+      ecke = i => {
+        const q = [pos[i], -pos[i + 2], pos[i + 1]],
+          k = q.map(v => Math.round(v * 2000)).join();
+        if (!M.has(k)) {
+          M.set(k, V.length);
+          V.push(q);
+        }
+        return M.get(k);
+      };
+    for (let t = 0; t < n; t++) {
+      const v = [0, 3, 6].map(j => ecke(t * 9 + j));
+      if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2]) continue;
+      F.push({ v, n: norm(kreuz(sub(V[v[1]], V[v[0]]), sub(V[v[2]], V[v[0]]))) });
+    }
+    return F.length ? fertig(V, F, { blatt: !!p.duenn }) : null;
+  }
   function koerper(p) {
     let K = KOERPER.get(p);
     if (K !== undefined) return K;
     K = null;
+    if (p.netz) {
+      KOERPER.set(p, (K = ausNetz(p)));
+      return K;
+    }
     if (p.t === 'box') {
       const a = p.a;
       if (a[1] > a[0] && a[3] > a[2] && a[5] > a[4])

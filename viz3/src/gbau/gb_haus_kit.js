@@ -183,7 +183,15 @@ export const HKIT = (() => {
           const [a, b, c, d] = [A, B, C, D],
             u = [a, b, c, d].map(q => UV(q[0], q[1])),
             p = [a, b, c, d].map(q => n(q[0], q[1]));
-          if (s > 0) S.eck4(p[0][0], p[1][0], p[2][0], p[3][0], p.map(q => q[1]), ...u);
+          if (s > 0)
+            S.eck4(
+              p[0][0],
+              p[1][0],
+              p[2][0],
+              p[3][0],
+              p.map(q => q[1]),
+              ...u
+            );
           else S.eck4(p[3][0], p[2][0], p[1][0], p[0][0], [p[3][1], p[2][1], p[1][1], p[0][1]], u[3], u[2], u[1], u[0]);
         },
         aus = (i, j) => [G[i][j], N[i][j]],
@@ -225,12 +233,12 @@ export const HKIT = (() => {
             if (!hier(i, j + 1)) rand([i, j + 1], [i + 1, j + 1], ein(sub(G[i][j + 1], G[i][j])));
           }
       }
-      return o.S ? S : koerper(mat, S, o.x);
+      return o.S ? S : koerper(mat, S, Object.assign(d ? {} : { duenn: true }, o.x));
     }
     // turned round an upright axis through c: the profile [[radius, z] …] from the bottom up (outside is away from the axis);
     // glatt: rounded, else every stretch of the profile flat; a0, a1: only a piece of the round (degrees from +x, counter-clockwise)
     function dreh(mat, c, profil, o = {}) {
-      const S = sammler(),
+      const S = o.S || sammler(),
         seg = o.seg || 24,
         voll = o.a0 == null,
         A0 = voll ? 0 : o.a0 * RAD,
@@ -286,11 +294,11 @@ export const HKIT = (() => {
           );
         }
       }
-      return koerper(mat, S, o.x);
+      return o.S ? S : koerper(mat, S, o.x);
     }
     // a flat disc looking up (or down), its picture in metres
     function scheibe(mat, c, r, o = {}) {
-      const S = sammler(),
+      const S = o.S || sammler(),
         seg = o.seg || 28,
         s = o.unten ? -1 : 1;
       for (let k = 0; k < seg; k++) {
@@ -304,7 +312,7 @@ export const HKIT = (() => {
         if (s > 0) S.tri(C, A, B, n, n, n, u(C), u(A), u(B));
         else S.tri(C, B, A, n, n, n, u(C), u(B), u(A));
       }
-      return koerper(mat, S, o.x);
+      return o.S ? S : koerper(mat, S, o.x);
     }
     // a bar of rectangular cross-section along a curve: Q its points, q: [width, height], hoch: where its height points – a vector or
     // f(i) → vector; zu: a closed ring. Bent rafters, arched boards, hoops, wheel rims, hand rails
@@ -323,7 +331,13 @@ export const HKIT = (() => {
           b = (o.breit ? o.breit(i / Math.max(1, n - 1)) : 1) * q[0],
           c = at(i);
         if (i) l += len(sub(at(i), at(i - 1)));
-        R.push({ t, s, h, l, e: [-1, 1].flatMap(a => [-1, 1].map(d => add(c, add(mal(s, (a * b) / 2), mal(h, (d * q[1]) / 2))))) });
+        R.push({
+          t,
+          s,
+          h,
+          l,
+          e: [-1, 1].flatMap(a => [-1, 1].map(d => add(c, add(mal(s, (a * b) / 2), mal(h, (d * q[1]) / 2))))),
+        });
       }
       // corners e: 0 (−s −h), 1 (−s +h), 2 (+s −h), 3 (+s +h)
       for (let i = 0; i + 1 < R.length; i++) {
@@ -496,12 +510,37 @@ export const HKIT = (() => {
         };
       K.teil('Ofenplatte');
       const vor = 0.42;
-      if (quer) K.box('platte', x - hx - 0.12 - (s < 0 ? vor : 0), x + hx + 0.12 + (s > 0 ? vor : 0), y - hy - 0.2, y + hy + 0.2, z, zo, 'x', { cast: false });
-      else K.box('platte', x - hx - 0.2, x + hx + 0.2, y - hy - 0.12 - (s < 0 ? vor : 0), y + hy + 0.12 + (s > 0 ? vor : 0), z, zo, 'x', { cast: false });
+      if (quer)
+        K.box(
+          'platte',
+          x - hx - 0.12 - (s < 0 ? vor : 0),
+          x + hx + 0.12 + (s > 0 ? vor : 0),
+          y - hy - 0.2,
+          y + hy + 0.2,
+          z,
+          zo,
+          'x',
+          { cast: false }
+        );
+      else
+        K.box(
+          'platte',
+          x - hx - 0.2,
+          x + hx + 0.2,
+          y - hy - 0.12 - (s < 0 ? vor : 0),
+          y + hy + 0.12 + (s > 0 ? vor : 0),
+          z,
+          zo,
+          'x',
+          { cast: false }
+        );
       K.teil('Ofen');
       for (const i of [-1, 1])
         for (const j of [-1, 1])
-          K.pipe('ofen', 'z', [x + i * (hx - 0.05), y + j * (hy - 0.05), zo + 0.07], 0.14, 0.014, { r2: 0.022, seg: 6 });
+          K.pipe('ofen', 'z', [x + i * (hx - 0.05), y + j * (hy - 0.05), zo + 0.07], 0.14, 0.014, {
+            r2: 0.022,
+            seg: 6,
+          });
       K.box('ofen', x - hx, x + hx, y - hy, y + hy, zo + 0.14, zo + h, 'z');
       K.box('ofen', x - hx - 0.025, x + hx + 0.025, y - hy - 0.025, y + hy + 0.025, zo + h, zo + h + 0.03, 'x');
       K.box('ofen', x - hx - 0.015, x + hx + 0.015, y - hy - 0.015, y + hy + 0.015, zo + 0.12, zo + 0.145, 'x');
@@ -518,19 +557,64 @@ export const HKIT = (() => {
         r = o.r || 0.06;
       const rohrX = quer ? x - s * (hx - 0.1) : rx;
       K.pipe('ofen', 'z', [rohrX, ry, (zo + h + 0.03 + zm) / 2], zm - zo - h - 0.03, r, { seg: 14 });
-      for (const zz of [zo + h + 0.06, zo + h + 0.66]) K.pipe('ofen', 'z', [rohrX, ry, zz], 0.035, r + 0.008, { seg: 14, cap: true });
+      for (const zz of [zo + h + 0.06, zo + h + 0.66])
+        K.pipe('ofen', 'z', [rohrX, ry, zz], 0.035, r + 0.008, { seg: 14, cap: true });
       // the collar at the ceiling, the flashing on the roof, the hood against rain on three straps
-      if (o.rosette !== false) K.pipe('stahl', 'z', [rohrX, ry, o.zi || zd - 0.16], 0.012, r + 0.07, { seg: 18, cap: true });
-      dreh('zink', [rohrX, ry, zd - 0.05], [[r + 0.13, 0], [r + 0.035, 0.09], [r + 0.012, 0.17]], { seg: 18, glatt: true });
+      if (o.rosette !== false)
+        K.pipe('stahl', 'z', [rohrX, ry, o.zi || zd - 0.16], 0.012, r + 0.07, { seg: 18, cap: true });
+      dreh(
+        'zink',
+        [rohrX, ry, zd - 0.05],
+        [
+          [r + 0.13, 0],
+          [r + 0.035, 0.09],
+          [r + 0.012, 0.17],
+        ],
+        { seg: 18, glatt: true }
+      );
       for (let k = 0; k < 3; k++) {
         const a = (TAU * k) / 3 + 0.4;
-        K.box('stahl', rohrX + Math.cos(a) * r - 0.006, rohrX + Math.cos(a) * r + 0.006, ry + Math.sin(a) * r - 0.006, ry + Math.sin(a) * r + 0.006, zm - 0.03, zm + 0.09, 'z', { cast: false });
+        stab(
+          'stahl',
+          [rohrX + Math.cos(a) * r, ry + Math.sin(a) * r, zm - 0.03],
+          [rohrX + Math.cos(a) * r, ry + Math.sin(a) * r, zm + 0.09],
+          [0.012, 0.004],
+          { n: [Math.cos(a), Math.sin(a), 0] }
+        );
       }
-      dreh('ofen', [rohrX, ry, zm + 0.07], [[0.0, 0], [r + 0.075, 0], [r + 0.07, 0.012], [0.012, 0.075], [0.001, 0.08]], { seg: 16 });
+      dreh(
+        'ofen',
+        [rohrX, ry, zm + 0.07],
+        [
+          [0.0, 0],
+          [r + 0.075, 0],
+          [r + 0.07, 0.012],
+          [0.012, 0.075],
+          [0.001, 0.08],
+        ],
+        { seg: 16 }
+      );
       K.col(x - hx, x + hx, y - hy, y + hy, z, z + 1.9);
       return { flue: [rohrX, ry, zm + 0.04], r: [x - hx, x + hx, y - hy, y + hy], x, y, auf };
     }
-    return { K, marke, koerper, flaeche, dreh, scheibe, leiste, schlauch, tafel, stab, stange, ring, schraeg, rundboden, ofen, sammler };
+    return {
+      K,
+      marke,
+      koerper,
+      flaeche,
+      dreh,
+      scheibe,
+      leiste,
+      schlauch,
+      tafel,
+      stab,
+      stange,
+      ring,
+      schraeg,
+      rundboden,
+      ofen,
+      sammler,
+    };
   }
   // a smooth curve through points (Catmull–Rom), about q between its points
   function kurve(P, q = 0.12, zu = false) {
@@ -544,7 +628,16 @@ export const HKIT = (() => {
         const t = j / m,
           t2 = t * t,
           t3 = t2 * t;
-        out.push(b.map((v, k) => 0.5 * (2 * v + (c[k] - a[k]) * t + (2 * a[k] - 5 * v + 4 * c[k] - d[k]) * t2 + (3 * v - a[k] - 3 * c[k] + d[k]) * t3)));
+        out.push(
+          b.map(
+            (v, k) =>
+              0.5 *
+              (2 * v +
+                (c[k] - a[k]) * t +
+                (2 * a[k] - 5 * v + 4 * c[k] - d[k]) * t2 +
+                (3 * v - a[k] - 3 * c[k] + d[k]) * t3)
+          )
+        );
       }
     }
     if (!zu) out.push(P[n - 1].slice());
@@ -553,7 +646,26 @@ export const HKIT = (() => {
   // the room for the loose furniture (gb_innen.js reads it): the inner rectangle hw × hd, the floor zf, the height zh above it …
   const raum = (T0, o, x) =>
     Object.assign(
-      { kind: null, typ: T0.id, w: o.w, d: o.d, hw: o.w / 2, hd: o.d / 2, zf: 0, zh: 2, dach: null, tuer: null, fenster: [], ver: 0, veranda: null, ofen: null, baenke: null, regal: [], fest: [], eingebaut: [] },
+      {
+        kind: null,
+        typ: T0.id,
+        w: o.w,
+        d: o.d,
+        hw: o.w / 2,
+        hd: o.d / 2,
+        zf: 0,
+        zh: 2,
+        dach: null,
+        tuer: null,
+        fenster: [],
+        ver: 0,
+        veranda: null,
+        ofen: null,
+        baenke: null,
+        regal: [],
+        fest: [],
+        eingebaut: [],
+      },
       x
     );
   // what the loose furniture blocks for the walker, and what GBBAU.build hands back as `innen`: liste – the set of the type at this size, or
@@ -573,5 +685,29 @@ export const HKIT = (() => {
     }
     return { raum: R, liste, eigen, satz: eigen ? 'eigen' : o.innen === 'leer' ? 'leer' : 'eigen' };
   }
-  return { TAU, RAD, rnd, zit, add, sub, mal, pkt, kreuz, len, ein, lerp, klemm, r2, r3, bretter, frei, stellen, sammler, kurve, von, raum, einrichten };
+  return {
+    TAU,
+    RAD,
+    rnd,
+    zit,
+    add,
+    sub,
+    mal,
+    pkt,
+    kreuz,
+    len,
+    ein,
+    lerp,
+    klemm,
+    r2,
+    r3,
+    bretter,
+    frei,
+    stellen,
+    sammler,
+    kurve,
+    von,
+    raum,
+    einrichten,
+  };
 })();

@@ -759,7 +759,10 @@ export const GBINNEN = (() => {
     if (R.ofen && !aufVer) {
       const o = R.ofen.r,
         a = rectDist(h, o),
-        vorn = [o[0] - 0.3, o[1] + 0.3, o[2] - OFEN_VORN, o[2]];
+        A = R.ofen.auf || [0, -1], // natur-haeuser: the way its door looks (a sauna's to the back)
+        vorn = A[0]
+          ? [A[0] > 0 ? o[1] : o[0] - OFEN_VORN, A[0] > 0 ? o[1] + OFEN_VORN : o[0], o[2] - 0.3, o[3] + 0.3]
+          : [o[0] - 0.3, o[1] + 0.3, A[1] > 0 ? o[3] : o[2] - OFEN_VORN, A[1] > 0 ? o[3] + OFEN_VORN : o[2]];
       if (a < OFEN_ABSTAND - 0.005)
         add(
           'warn',
