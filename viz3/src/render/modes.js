@@ -1,5 +1,6 @@
 // ---------------- light modes ----------------
 import { LATE } from '../core/late.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { QS, R, scene } from '../core/head.js';
 import { markDirty, SV } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
@@ -82,8 +83,9 @@ MODES.day.fogD = 2.4e-5;
 MODES.gold.fogD = 3.4e-5;
 MODES.dusk.fogD = 5.2e-5; // haze over the real land (exponential, see 27_ratscher)
 const ADAPT = { k: 1 };
-export function houseAt(x, y, feet) {
-  const g = window.GEO;
+export function houseAt(x0, y0, feet) {
+  const g = window.GEO,
+    [x, y] = LAGE.zurueck(x0, y0); // lage: the pavilion's own coordinates
   if (!g || !g.OG || SV.on.value < 0.5) return false;
   return (
     feet < g.zC &&

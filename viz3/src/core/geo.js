@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { LATE } from './late.js';
+import { LAGE } from './gartenrahmen.js';
 import { scene, V } from './head.js';
 import { markDirty, MODELS } from './assets.js';
 import { MAT } from './mats.js';
@@ -366,6 +367,8 @@ export function glassLeaf(w, h) {
 // ---------------- movable buildings (plan view): everything a block builds between bldBegin and bldEnd becomes one group ----------------
 // Meshes are re-parented into a root group at the pivot; axis-aligned colliders and floors get a rotation descriptor relative to the pivot,
 // existing descriptors are remembered with their original values; hinged doors, machines and placed models are moved by recomputing them.
+// lage (22.12.2026): opt.still – a block that only turns as a whole with the garden (bldLage below: the pavilion): it is none of the plan view's
+// buildings (not listed in BUILD, only found by its key; its group says mergeRoot, not bldRoot), and its hatches move with it too.
 export const BUILD = {};
 window.BUILD = BUILD;
 let BCUR = null;
@@ -390,9 +393,9 @@ export function bldEnd(desc) {
   if (!B) {
     const r = new THREE.Group();
     r.position.copy(V(C.c[0], C.c[1], 0));
-    r.userData.bldRoot = C.key;
+    r.userData[C.opt.still ? 'mergeRoot' : 'bldRoot'] = C.key;
     scene.add(r);
-    B = BUILD[C.key] = {
+    B = {
       key: C.key,
       label: C.label,
       short: C.opt.short || C.label,
@@ -409,11 +412,14 @@ export function bldEnd(desc) {
       rects: [],
       tf: (x, y) => [x, y],
     };
+    Object.defineProperty(BUILD, C.key, { value: B, enumerable: !C.opt.still, configurable: true, writable: true });
   }
   const R = B.root;
   scene.updateMatrixWorld(true);
+  // (built-in furniture – pavilion/interior.js grpItem – stands for itself like the placed models: the planner puts it where it is in the world)
+  const eigen = new Set((window.GLB_PLACED || []).slice(C.i0).map(it => (it.kind === 'grp' ? it.root : null)));
   for (const o of scene.children.slice(C.n0))
-    if (o !== R && !(o.userData && (o.userData.door || o.userData.bldRoot)) && !o.isLight) R.attach(o);
+    if (o !== R && !(o.userData && (o.userData.door || o.userData.bldRoot)) && !o.isLight && !eigen.has(o)) R.attach(o);
   const P0 = { cx: C.c[0], cy: C.c[1], c: 1, s: 0 };
   const reg = r => {
     if (B.rotSet.has(r)) return;
@@ -438,6 +444,15 @@ export function bldEnd(desc) {
     if (!C.d0.has(k)) {
       const d = DOORS[k];
       B.doors.push({ key: k, hx0: d.hx, hy0: d.hy, theta0: d.theta, pos0: d.pos ? d.pos.slice() : null });
+      // lage: a hatch lid turns about an axis of the house: it stands in the block's group; the lid standing open is a box in its frame
+      if (C.opt.still && d.kind === 'flap') {
+        R.attach(d.group);
+        const b = d.openBox;
+        if (b) {
+          d.openBox = [b[0] - C.c[0], b[1] - C.c[0], b[2] - C.c[1], b[3] - C.c[1], b[4], b[5], 'door', null, null, P0];
+          reg(P0);
+        }
+      }
     }
   for (const it of (window.GLB_PLACED || []).slice(C.i0)) {
     it.bld = C.key;
@@ -520,7 +535,8 @@ export function bldSet(key, dx, dy, da) {
       D.a = [Math.cos(D.theta), Math.sin(D.theta)];
       D.pos = [D.hx + (D.a[0] * D.w) / 2, D.hy + (D.a[1] * D.w) / 2];
       D.group.position.copy(V(D.hx, D.hy, D.z));
-      LATE.poseDoor(D);
+      if (LATE.poseDoor) LATE.poseDoor(D);
+      else D.group.rotation.y = D.theta; // (while the page loads: all doors shut, game/walkable.js comes later)
     } else if (q.pos0) D.pos = X.f(q.pos0[0], q.pos0[1]);
   }
   for (const q of B.descs) {
@@ -538,7 +554,7 @@ export function bldSet(key, dx, dy, da) {
       cr = pd && pd.rot != null ? pd.rot : it.rot || 0;
     const o = old.inv(cx, cy),
       [x, y] = X.f(o[0], o[1]),
-      rot = (((cr + (it.kind === 'proc' ? -dRot : dRot)) % 360) + 360) % 360;
+      rot = (((cr + (it.kind === 'glb' ? dRot : -dRot)) % 360) + 360) % 360; // built pieces count clockwise (itemTheta)
     if (it.registered && it.root) {
       it.x = x;
       it.y = y;
@@ -547,6 +563,53 @@ export function bldSet(key, dx, dy, da) {
     } else it.pending = Object.assign(it.pending || {}, { x, y, rot });
   }
   markDirty(true);
+}
+// lage (22.12.2026, core/gartenrahmen.js): a block built in the drawing's coordinates goes to its real place – about its own pivot, so every block of
+// the garden lands where the whole garden turns to. Without ?lage=echt nothing happens.
+export function bldLage(key) {
+  const B = BUILD[key];
+  if (!LAGE.an || !B) return;
+  const [x, y] = LAGE.nach(B.pivot[0], B.pivot[1]);
+  bldSet(key, x - B.pivot[0], y - B.pivot[1], LAGE.PHI);
+}
+// the turn as a descriptor of colliders and floors (index 9): a box in the drawing's coordinates with it stands at its real place
+export const LAGE9 = LAGE.an
+  ? {
+      cx: LAGE.nach(0, 0)[0],
+      cy: LAGE.nach(0, 0)[1],
+      c: Math.cos((LAGE.PHI * Math.PI) / 180),
+      s: Math.sin((LAGE.PHI * Math.PI) / 180),
+    }
+  : undefined;
+function lage9(e) {
+  const r = e[9];
+  if (!LAGE.an) return;
+  if (!r) e[9] = LAGE9;
+  else if (r !== LAGE9 && !r.lage) {
+    const [x, y] = LAGE.nach(r.cx, r.cy),
+      a = Math.atan2(r.s, r.c) + (LAGE.PHI * Math.PI) / 180;
+    e[9] = { cx: x, cy: y, c: Math.cos(a), s: Math.sin(a), lage: true };
+  }
+}
+// … for what is built outside a block, or comes into a turned block later (a model that did not load and its stand-in): fn builds in the
+// drawing's coordinates, what it put right under the scene and its colliders and floors go to their real place (into the block's group, if given)
+export function lageBau(fn, key = null) {
+  if (!LAGE.an) return fn();
+  const n0 = scene.children.length,
+    c0 = COL.length,
+    w0 = WALK.length,
+    r = fn(),
+    R = key && BUILD[key] ? BUILD[key].root : null;
+  for (const o of scene.children.slice(n0)) {
+    if (o.isLight) o.position.applyMatrix4(LAGE.M);
+    else {
+      LAGE.stelle(o);
+      if (R) R.attach(o);
+    }
+  }
+  for (let i = c0; i < COL.length; i++) lage9(COL[i]);
+  for (let i = w0; i < WALK.length; i++) lage9(WALK[i]);
+  return r;
 }
 // ---------- collision and walk entries of a planner item (built-in furniture registers them while its module loads, the planner
 // (pavilion/plan.js) when items move): footprint of the rotated box, COL entry (rotated box for angled items), WALK entry for walkable tops ----------
