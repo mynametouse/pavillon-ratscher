@@ -283,11 +283,15 @@ export const GBAUFBAU = (() => {
       [
         'Fundament',
         (o, B, P) =>
-          `${stueck(P, 'Garten')} Punktfundamente setzen und auf eine Höhe bringen – am Hang gleichen sie das Gefälle aus. ${DIAG}`,
+          // echt-bauen gelaende: a low deck lies on slabs, a higher one on foundations and bearers
+          (o.h || 0.3) >= 0.28
+            ? `${stueck(P, 'Garten')} Punktfundamente setzen und auf eine Höhe bringen – am Hang gleichen sie das Gefälle aus. ${DIAG}`
+            : `12 cm Schotter verdichten und ${stueck(P, 'Garten')} Betonplatten auf eine Höhe legen, unter jeden Balken alle 1,40 m eine. ${DIAG}`,
       ],
       [
         'Unterkonstruktion',
-        'Die Balken hochkant auf die Fundamente legen (höchstens 50 cm Abstand) und waagerecht ausrichten; ein Streifen Sperrbahn unter jedem Auflager hält das Holz trocken.',
+        o =>
+          `${(o.h || 0.3) >= 0.28 ? 'Tragbalken hochkant auf die Fundamentreihen legen, darauf quer die Balken' : 'Die Balken hochkant auf die Platten legen'} (höchstens 50 cm Abstand) und waagerecht ausrichten; ein Streifen Sperrbahn unter jedem Auflager hält das Holz trocken.`,
       ],
       [
         'Dielen',

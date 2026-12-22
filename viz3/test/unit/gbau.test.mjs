@@ -8,7 +8,7 @@ import { GBLISTE } from '../../src/gbau/gb_liste.js';
 
 // garten-pflanzen (V20s): a plant of a bed (a picture of the bed atlas: middle, height factor, seed) and a hedge's skin of leaf tufts
 const nums = p =>
-  p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : p.t === 'pflanze' ? [...p.c, p.h, p.k] : p.t === 'huelle' ? [...p.a, p.dichte ?? 64, p.k ?? 0] : [...p.c, p.r, p.len ?? 1];
+  p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : p.t === 'pflanze' ? [...p.c, p.h, p.k] : p.t === 'huelle' ? [...p.a, p.dichte ?? 64, p.k ?? 0] : p.t === 'stein' ? [...p.P.flat(), p.a0, p.a1, ...p.a] : [...p.c, p.r, p.len ?? 1]; // (echt-bauen gelaende: 'stein')
 // lawn and meadow are the vegetation template's (the class under them, gbau/gb_3d.js) – no parts of their own
 const VORLAGE = ['rasen', 'wiese'];
 
@@ -116,6 +116,23 @@ test('the adviser: boundary, brook, overlap, roof pitch, fire, building law', ()
   assert.ok(ks(W).includes('grenze-3m') && ks(W).includes('ofen') && /Feuerstätte/.test(W.find(w => w.k === 'grenze-3m').grund));
   W = GBREGELN.check([it(1, 'laube', 0, -20.5)], site, {});
   assert.ok(ks(W).includes('grenze-aussen'));
+  // echt-bauen: a plot with a corner pointing inwards – all four corners of the hut are inside, its long side runs over the foreign ground
+  const L = Object.assign({}, site, {
+    buildings: [],
+    boundary: [
+      [-20, -20],
+      [20, -20],
+      [20, 0],
+      [0.5, 0],
+      [0, -3],
+      [-0.5, 0],
+      [-20, 0],
+    ],
+  });
+  W = GBREGELN.check([it(1, 'laube', 0, -1.95)], L, {});
+  const eck = GBREGELN.corners({ x: 0, y: -1.95, az: 270 }, GBREGELN.wallRect(GBBAU.build('laube', {})));
+  assert.ok(eck.every(p => GBREGELN.inP(p, L.boundary)) && !GBREGELN.ganzIn(eck, L.boundary), 'the corners alone do not show it ' + JSON.stringify(eck));
+  assert.ok(ks(W).includes('grenze-aussen'), ks(W).join());
   // at the brook, on another building, two on each other
   W = GBREGELN.check([it(1, 'laube', 0, 17)], site, {});
   assert.ok(ks(W).includes('bach'), ks(W).join());
