@@ -455,7 +455,7 @@ Object.assign(GRASS, {
   bw: BW,
   garageDa,
   platz,
-  kahl: () => [...BARE.values()],
+  kahl: () => [...BARE].map(([id, r]) => ({ ...r, id })),
 }); // feat/bewuchs: footRects, bw; natur-boden: garageDa …
 window.GRASS = GRASS;
 export function footHideApply() {

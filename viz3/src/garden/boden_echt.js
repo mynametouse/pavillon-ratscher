@@ -62,7 +62,12 @@ export const BODENECHT = (() => {
     H.push({ ...P, key: 'platte' });
     const Q = ph ? LAGE.nach(7.45, 3.1) : LAGE.nach(2.0, 4.75);
     T.push([Q, 'platte']);
-    for (const q of GRASS.kahl()) if (q.hx * q.hy > 0.2) H.push({ ...q, blank: true });
+    // worn patches their owners keep (before the garage); what the planner has put there: tufts at its edge, and one walks round it unless
+    // it is as narrow as a path
+    for (const q of GRASS.kahl()) {
+      const geplant = /^gbau:/.test(q.id);
+      if (q.hx * q.hy > 0.2) H.push({ ...q, blank: !geplant, schmal: geplant && Math.min(q.hx, q.hy) < 0.8 });
+    }
     return { H, T };
   }
   // the ways: from the gate to every door, from the slab over the meadow to the workshop, between the houses
@@ -76,7 +81,7 @@ export const BODENECHT = (() => {
           : HEUTEFIX.gemalt().map(t => [...LAGE.nach(t[0], t[1]), t[2], t[3]]),
       xs = G.map(q => q[0]),
       ys = G.map(q => q[1]),
-      fest = H.filter(r => !r.blank && !r.offen);
+      fest = H.filter(r => !r.blank && !r.offen && !r.schmal);
     const frei = (x, y) => {
       if (!inPoly(x, y, G) && Math.hypot(x - tor[0], y - tor[1]) > 2.5) return -1; // nobody walks through the fence
       if (STREAM.inDitch(x, y, 0.3)) return STREAM.onBridge(x, y) ? 1 : -1;
