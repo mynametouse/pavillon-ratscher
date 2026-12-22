@@ -282,11 +282,13 @@ export const STWELT = (() => {
       y0 = Math.min(y0, p[1]);
       y1 = Math.max(y1, p[1]);
     }
-    // the mowing grid of garden/grass.js ends here: x −14 … 18, y −47 … 41
-    x0 = Math.max(x0, -13.8);
-    x1 = Math.min(x1, 17.8);
-    y0 = Math.max(y0, -46.8);
-    y1 = Math.min(y1, 40.8);
+    // the mowing grid of garden/grass.js ends here: x −14 … 18, y −47 … 41 (lage: it holds the whole garden then)
+    if (!LAGE.an) {
+      x0 = Math.max(x0, -13.8);
+      x1 = Math.min(x1, 17.8);
+      y0 = Math.max(y0, -46.8);
+      y1 = Math.min(y1, 40.8);
+    }
     const home = LAGE.zurueck(...(W.placePos('garage') || [2, 2]));
     const stripes = [];
     const dx = 0.46;
