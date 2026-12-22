@@ -10,8 +10,8 @@
 //   HEUTEFIX.ORIG          [[x, y] …] where the site has each tree (by its index, after garden/stream_geo.js arranged the list)
 //   HEUTEFIX.lese(L)       a stored list cleaned up and matched to the trees → Map(index → [dx, dy])
 //   HEUTEFIX.liste(M)      the list to store for such a map
-//   HEUTEFIX.um(L)         lage: a stored list from before the garden lay at its real place, in the names and measures of the list the site
-//                          has now (?lage=echt; else the list itself) – a tree put right by hand keeps the very place it was given
+//   HEUTEFIX.um(L, st)     lage: a stored list (st: the plan it is from) in the names and measures of the list the site has now – saved in the
+//                          garden's other place, a tree put right by hand keeps the very place it was given
 //   HEUTEFIX.START         the map this browser had at the start
 //   HEUTEFIX.orte()        the site's trees as at the start, each where it was put right ([x, y, crown radius, height, kind …])
 //   HEUTEFIX.gemalt()      garten-bestand2: the trees the ground is painted under (garden/env.js: the worn disc, the litter) – without
@@ -28,20 +28,40 @@ export const HEUTEFIX = (() => {
     r2 = v => Math.round(v * 100) / 100,
     // (after the stream arranged the list: it moves trees out of its ditch and leaves out those where the hall stands)
     ORIG = STREAM && S.trees.map(t => [t[0], t[1]]);
-  // lage: with ?lage=echt the site's list is another one (garden/site_lage.js). An entry that names none of its trees but one of the first
-  // list (site.json `echt.namen`: where the old brook had arranged them) means that tree; where it was put stays where it was put. All in the
-  // coordinates of the garden's drawing.
-  const NAMEN = (LAGE.an && SITELAGE.namen) || [],
+  // lage: with ?lage=echt the site's list is another one (garden/site_lage.js), and a plan saved then counts in the world's coordinates, not
+  // in those of the drawing as here (gbau/gb_rahmen.js: rahmen 2 and the turn it was saved with). So a stored list first goes back into the
+  // drawing; then an entry that names none of the site's trees but one of the other list (site.json `echt.namen`: where the old brook had
+  // arranged them; `echt.trees`) means that tree – and where it was put stays where it was put
+  const zahlen = L => Array.isArray(L) && L.every(Number.isFinite),
     nah = (O, x, y) => O.findIndex(o => Math.hypot(o[0] - x, o[1] - y) <= 0.3);
-  function um(L) {
-    if (!NAMEN.length || !Array.isArray(L)) return L;
+  function gezeichnet(L, t) {
+    if (!t || !zahlen([t.phi]) || !zahlen(t.c) || !zahlen(t.d)) return L;
+    const w = (-t.phi * Math.PI) / 180,
+      c = Math.cos(w),
+      s = Math.sin(w),
+      weg = (x, y) => [x * c - y * s, x * s + y * c],
+      ort = (x, y) => {
+        const q = weg(x - t.c[0], y - t.c[1]);
+        return [t.d[0] + q[0], t.d[1] + q[1]];
+      };
     return L.map(e => {
-      if (!Array.isArray(e) || e.length < 4 || !e.slice(0, 4).every(Number.isFinite) || nah(ORIG, e[0], e[1]) >= 0)
-        return e;
+      if (!Array.isArray(e)) return e;
+      if (e[0] === 'neu' && zahlen(e.slice(2, 4))) return ['neu', e[1], ...ort(e[2], e[3]), ...e.slice(4)];
+      return e.length >= 4 && zahlen(e.slice(0, 4)) ? [...ort(e[0], e[1]), ...weg(e[2], e[3]), ...e.slice(4)] : e;
+    });
+  }
+  function um(L, st) {
+    if (!Array.isArray(L)) return L;
+    const echt = !!st && st.rahmen === 2,
+      Z = echt ? gezeichnet(L, st.lage) : L,
+      NAMEN = (LAGE.an ? SITELAGE.namen : echt && S.echt && S.echt.trees) || [];
+    if (!NAMEN.length) return Z;
+    return Z.map(e => {
+      if (!Array.isArray(e) || e.length < 4 || !zahlen(e.slice(0, 4)) || nah(ORIG, e[0], e[1]) >= 0) return e;
       const i = nah(NAMEN, e[0], e[1]),
         o = ORIG[i];
       if (!o) return e;
-      const bewegt = e[2] || e[3];
+      const bewegt = r2(e[2]) || r2(e[3]);
       return [o[0], o[1], bewegt ? r2(e[0] + e[2] - o[0]) : 0, bewegt ? r2(e[1] + e[3] - o[1]) : 0, ...e.slice(4)];
     });
   }
@@ -75,7 +95,7 @@ export const HEUTEFIX = (() => {
   try {
     st = JSON.parse(SAVE.raw('pav-site') || 'null');
   } catch (e) {}
-  const ROH = um(st && st.v === 1 && st.heute && typeof st.heute === 'object' ? st.heute.baum : null),
+  const ROH = um(st && st.v === 1 && st.heute && typeof st.heute === 'object' ? st.heute.baum : null, st),
     START = lese(ROH);
   // garten-bestand2: sizes, trees that do not stand, trees added
   let Z = null;
