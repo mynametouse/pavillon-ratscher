@@ -83,6 +83,7 @@ import { BUILD, bldRects, bldSet, COL, DOORS, inRect, WALK } from '../core/geo.j
 import { rebuildGrids } from '../game/walkable.js';
 import { TREEG, TREES, treeLeafLevels } from '../garden/trees.js';
 import { GBUMBAU } from './gb_umbau.js';
+import { GBHUELLE } from './gb_huelle.js'; // echt-bauen umbau
 import { GBBESTREIN } from './gb_bestand_rein.js';
 export const GBBEST = (() => {
   const NAMEN = {
@@ -973,6 +974,8 @@ export const GBBEST = (() => {
     for (const idx of soll) if (!FELL.has(idx)) bm = baumSetzen(idx, true) || bm;
     if (bm) keys.push('baeume');
     kugeln();
+    // echt-bauen umbau: other openings in a building's walls (want.oeff, gbau/gb_huelle.js) – not in one that is away
+    if (GBHUELLE.setze(want.oeff, k => !!(EFFB[k] && EFFB[k].weg))) keys.push('oeff');
     // garten-umbau (V20z): a building's new coat of paint and new roof covering (want.umbau, gbau/gb_umbau.js)
     const um = GBUMBAU.setze(want.umbau);
     if (o.leicht) {

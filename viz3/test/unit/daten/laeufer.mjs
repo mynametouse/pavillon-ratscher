@@ -61,7 +61,8 @@ export function laeufer(GGMIT, B, E, R, o = {}) {
     }
     const d = Math.hypot(p[0] - P.x, p[1] - P.y),
       label = A.label();
-    if (d < A.r() * 0.6) {
+    // near enough – or as near as the way goes
+    if (d < A.r() * 0.55 || (L.weg && L.weg.s > L.weg.w.L && d < A.r())) {
       if (!label || !M.tat.geht) {
         if ((L.wartet += dt) > 60) L.fehler = `waits for a minute in step ${M.i + 1}: ${M.tat.label}`;
         return true;

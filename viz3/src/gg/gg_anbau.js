@@ -131,6 +131,9 @@ export const GGANBAU = (() => {
         .join(
           ''
         )}</div></div>${S.voll === it.id ? '<p class="gb-hint">An dieser Wand ist für einen Durchgang kein Platz mehr.</p>' : ''}`;
+    // echt-bauen umbau: a building of today whose walls are data (gg/gg_huelle.js)
+    else if (D && D.grund === 'heute' && a.form !== 'frei' && window.GGHUELLE && window.GGHUELLE.durchHtml(it.id))
+      h += window.GGHUELLE.durchHtml(it.id);
     // (passung: a door the building of today has there leads into the room)
     else if (D && D.grund === 'heute' && (B.o.durch || a.form === 'giebel'))
       h += `<p class="gb-hint">Die Tür ${esc((haus(a.an) || { gen: 'des Hauses' }).gen)} führt direkt hinein.</p>`;
@@ -146,8 +149,10 @@ export const GGANBAU = (() => {
     const b = t.closest('[data-anbau]'),
       it = ding(s);
     if (!b || !it) return;
+    if (b.dataset.anbau.startsWith('haus'))
+      window.GGHUELLE.durchKlick(it.id, b.dataset); // echt-bauen umbau
     // echt-bauen passung: another way of building (the best one again: chosen by itself, as before)
-    if (b.dataset.anbau === 'form') {
+    else if (b.dataset.anbau === 'form') {
       const L = GBANBAU.formen(it, GBAU.state.items, GBAU.built) || [],
         best = L.find(q => q.geht);
       GBAU.setze(it.id, { formw: best && best.form === b.dataset.v ? null : b.dataset.v });

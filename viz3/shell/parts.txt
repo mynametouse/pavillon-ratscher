@@ -32,10 +32,12 @@ css/gestalten.css
 css/gg_bestand.css
 css/gg_schau.css
 css/gg_oeffnung.css
+css/gg_huelle.css
 css/gg_projekte.css
 css/gg_sonne.css
 css/gg_zonen.css
 css/gg_ideen.css
+css/gg_frei.css
 css/gg_assistent.css
 css/gg_leben.css
 css/modus.css

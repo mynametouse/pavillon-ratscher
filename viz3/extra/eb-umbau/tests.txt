@@ -1,0 +1,6 @@
+# feat/eb-umbau: windows, doors, passages and roof edges of the buildings of today (one test name per line, as for viz3/test/run.py)
+garten_huelle
+garten_huelle:bung
+garten_huelle:schau
+garten_umbau
+garten_bestand
