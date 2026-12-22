@@ -27,6 +27,7 @@ import { GBLAGE } from './gb_lage.js';
 import { GBRAHMEN } from './gb_rahmen.js';
 import { GBREGELN } from './gb_regeln.js';
 import { VSKERN } from '../vs/vs_kern.js'; // natur-versorgung
+import { VSWORT } from '../vs/vs_waerme_ort.js'; // natur-waerme
 import { GBLISTE } from './gb_liste.js';
 import { GBBEST } from './gb_bestand.js';
 import { GBANBAU } from './gb_anbau.js';
@@ -396,6 +397,7 @@ export const GBAU = (() => {
     for (const id of [...U.oeff.keys()]) if (!item(id)) U.oeff.delete(id);
     GBBEST.setze(ST.best);
     anbauten();
+    VSWORT.passe(ST.items, GPLAN.site ? GPLAN.site() : null); // natur-waerme: a stove takes floor, roof and chimney from its building
     // natur-versorgung: cables and pipes follow their devices, those without an end go
     if (ST.items.some(it => it.typ === 'leitung')) {
       const w = VSKERN.folge(ST.items, GPLAN.site ? GPLAN.site() : null).weg;

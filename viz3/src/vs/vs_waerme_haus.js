@@ -16,10 +16,42 @@ export const VSWHAUS = (() => {
     clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // ---- insulation: λ as one calculates with it (Bemessungswert), rho kg/m³, c J/(kg·K), mu (vapour), eur per m² and cm (12/2026, see vs_produkte_waerme.js) ----
   const STOFF = {
-    keine: { name: 'keine', l: 0, rho: 0, c: 0, mu: 1, eur: 0, text: 'Bretterwand auf Ständern, wie Gartenhäuser meist gebaut sind.' },
-    holzfaser: { name: 'Holzfaser', l: 0.038, rho: 50, c: 2100, mu: 2, eur: 1.35, text: 'Klemmt von selbst zwischen den Ständern, hält auch Sommerhitze ab, lässt sich mit dem Brotmesser schneiden.' },
-    hanf: { name: 'Hanf', l: 0.043, rho: 38, c: 1700, mu: 2, eur: 1.6, text: 'Zäh und schimmelfest, juckt nicht. Schneidet sich schwerer als Holzfaser.' },
-    zellulose: { name: 'Zellulose', l: 0.04, rho: 50, c: 2100, mu: 2, eur: 1.1, text: 'Altpapierflocken, füllen jede Ritze – einblasen lassen oder in offene Fächer schütten.' },
+    keine: {
+      name: 'keine',
+      l: 0,
+      rho: 0,
+      c: 0,
+      mu: 1,
+      eur: 0,
+      text: 'Bretterwand auf Ständern, wie Gartenhäuser meist gebaut sind.',
+    },
+    holzfaser: {
+      name: 'Holzfaser',
+      l: 0.038,
+      rho: 50,
+      c: 2100,
+      mu: 2,
+      eur: 1.35,
+      text: 'Klemmt von selbst zwischen den Ständern, hält auch Sommerhitze ab, lässt sich mit dem Brotmesser schneiden.',
+    },
+    hanf: {
+      name: 'Hanf',
+      l: 0.043,
+      rho: 38,
+      c: 1700,
+      mu: 2,
+      eur: 1.6,
+      text: 'Zäh und schimmelfest, juckt nicht. Schneidet sich schwerer als Holzfaser.',
+    },
+    zellulose: {
+      name: 'Zellulose',
+      l: 0.04,
+      rho: 50,
+      c: 2100,
+      mu: 2,
+      eur: 1.1,
+      text: 'Altpapierflocken, füllen jede Ritze – einblasen lassen oder in offene Fächer schütten.',
+    },
   };
   const DICK = [6, 10, 16, 20];
   const GLAS = {
@@ -30,7 +62,11 @@ export const VSWHAUS = (() => {
   // the choice of a building, cleaned: { stoff, cm, glas }
   const warmOk = w => {
     const s = w && STOFF[w.stoff] ? w.stoff : 'keine';
-    return { stoff: s, cm: s === 'keine' ? 0 : DICK.includes(+w.cm) ? +w.cm : 10, glas: w && GLAS[w.glas] ? w.glas : 'einfach' };
+    return {
+      stoff: s,
+      cm: s === 'keine' ? 0 : DICK.includes(+w.cm) ? +w.cm : 10,
+      glas: w && GLAS[w.glas] ? w.glas : 'einfach',
+    };
   };
   // ---- layers: [name, thickness m, λ, µ] from inside to outside; timber share of the frame hf ----
   const uVon = (L, rse = RSE) => 1 / (L.reduce((s, e) => s + (e.r != null ? e.r : e[1] / e[2]), RSI) + rse);
@@ -43,7 +79,9 @@ export const VSWHAUS = (() => {
     // insulated: battens and the ventilated cladding outside do not count, inside 15 mm boards, 22 mm soft board outside as wind stop
     const R0 = RSI + 0.015 / 0.13 + 0.022 / 0.048 + RSI;
     if (d > 0) return (1 - HF) / (R0 + d / S.l) + HF / (R0 + d / HOLZL);
-    return uVon([['b', innen, HOLZL], ...(innen ? [{ r: 0.16 }] : []), ['a', aussen, HOLZL]].filter(e => e.r != null || e[1] > 0));
+    return uVon(
+      [['b', innen, HOLZL], ...(innen ? [{ r: 0.16 }] : []), ['a', aussen, HOLZL]].filter(e => e.r != null || e[1] > 0)
+    );
   }
   const dach0 = { schindel: 3.4, pappe: 3.4, blech: 3.6, well: 6, ziegel: 3.6, gruen: 1.9, glas: 5.8 };
   // ---------------- a planned building ----------------
@@ -64,7 +102,10 @@ export const VSWHAUS = (() => {
       fenster = kabine ? 0.2 : fl(false) * 0.8, // panes without their frames
       tuer = fl(true),
       umfang = 2 * (bi + ti),
-      giebel = o.dach === 'sattel' ? ((o.first === 'giebel' ? bi * bi : ti * ti) / 2) * tan : bi * 0 + ti * ti * tan + bi * ti * tan,
+      giebel =
+        o.dach === 'sattel'
+          ? ((o.first === 'giebel' ? bi * bi : ti * ti) / 2) * tan
+          : bi * 0 + ti * ti * tan + bi * ti * tan,
       brutto = umfang * o.h + giebel,
       dachA = grund / Math.cos((o.neig * Math.PI) / 180),
       G = GLAS[w.glas],
@@ -77,11 +118,22 @@ export const VSWHAUS = (() => {
         name: 'Wände',
         A: Math.max(0, brutto - fa - tuer),
         // a sauna has 5 cm of insulation behind its lining from the start
-        U: kabine && !gedaemmt ? 0.62 : o.wand === 'block' && !gedaemmt ? uVon([['w', 0.045, HOLZL]]) : uGefach(w, 0.02, 0),
+        U:
+          kabine && !gedaemmt
+            ? 0.62
+            : o.wand === 'block' && !gedaemmt
+              ? uVon([['w', 0.045, HOLZL]])
+              : uGefach(w, 0.02, 0),
         f: 1,
       });
     teile.push({ k: 'glas', name: glasw ? 'Glaswände' : 'Fenster', A: fa, U: G.u, f: 1 });
-    teile.push({ k: 'tuer', name: 'Tür', A: tuer, U: /glas/.test(o.tuer) ? Math.min(G.u, 4.5) : gedaemmt ? 1.6 : 3.2, f: 1 });
+    teile.push({
+      k: 'tuer',
+      name: 'Tür',
+      A: tuer,
+      U: /glas/.test(o.tuer) ? Math.min(G.u, 4.5) : gedaemmt ? 1.6 : 3.2,
+      f: 1,
+    });
     const dglas = o.deck === 'glas';
     teile.push({
       k: 'dach',
@@ -95,7 +147,11 @@ export const VSWHAUS = (() => {
       k: 'boden',
       name: 'Boden',
       A: grund,
-      U: gedaemmt ? uGefach(Object.assign({}, w, { cm: Math.min(w.cm, 16) }), 0, 0) : platte ? 2.6 : uVon([['d', 0.027, HOLZL]], RSI),
+      U: gedaemmt
+        ? uGefach(Object.assign({}, w, { cm: Math.min(w.cm, 16) }), 0, 0)
+        : platte
+          ? 2.6
+          : uVon([['d', 0.027, HOLZL]], RSI),
       f: platte ? 0.45 : 0.8, // the ground, or the still air under the joists
     });
     return {
@@ -133,7 +189,11 @@ export const VSWHAUS = (() => {
       g: 0.85,
       holz: 110,
       cwirk: 15 * 68 + 25 * 28.6,
-      annahme: ['Wand: Ständer mit Brettern außen und innen, dazwischen nur Luft', 'Dach innen verschalt, ohne Dämmung', 'Luftwechsel 1,2 je Stunde'],
+      annahme: [
+        'Wand: Ständer mit Brettern außen und innen, dazwischen nur Luft',
+        'Dach innen verschalt, ohne Dämmung',
+        'Luftwechsel 1,2 je Stunde',
+      ],
       ofen: 'kanone', // the little cast-iron stove between sofa and kitchen
     }),
     holzhaus: () => ({
@@ -152,7 +212,11 @@ export const VSWHAUS = (() => {
       g: 0.85,
       holz: 48,
       cwirk: 15 * 23,
-      annahme: ['Wand: Bretter außen und innen auf 8 cm, ohne Dämmung', 'Boden frei über dem Gelände', 'Luftwechsel 1,2 je Stunde'],
+      annahme: [
+        'Wand: Bretter außen und innen auf 8 cm, ohne Dämmung',
+        'Boden frei über dem Gelände',
+        'Luftwechsel 1,2 je Stunde',
+      ],
     }),
     washhouse: () => ({
       name: 'Waschhaus',
@@ -192,7 +256,8 @@ export const VSWHAUS = (() => {
         const q = Object.assign({}, t);
         if (t.k === 'glas') q.U = w.glas === 'einfach' ? t.U : G.u;
         else if (an && (t.k === 'wand' || (t.k === 'dach' && t.U < 5))) q.U = Math.min(t.U, uGefach(w, 0, 0));
-        else if (an && t.k === 'boden') q.U = Math.min(t.U, uGefach(Object.assign({}, w, { cm: Math.min(16, w.cm) }), 0, 0));
+        else if (an && t.k === 'boden')
+          q.U = Math.min(t.U, uGefach(Object.assign({}, w, { cm: Math.min(16, w.cm) }), 0, 0));
         else if (an && t.k === 'tuer') q.U = Math.min(t.U, 1.6);
         return q;
       }),
@@ -268,7 +333,8 @@ export const VSWHAUS = (() => {
     return ta + (ti - ta) * Math.exp((-verlust(S).h * stunden) / Math.max(1, S.cwirk));
   }
   // ---------------- dew point: where the room's moisture would condense inside the wall (Glaser, steady state) ----------------
-  const psat = t => (t >= 0 ? 610.5 * Math.exp((17.269 * t) / (237.3 + t)) : 610.5 * Math.exp((21.875 * t) / (265.5 + t))); // Pa, DIN EN ISO 13788
+  const psat = t =>
+    t >= 0 ? 610.5 * Math.exp((17.269 * t) / (237.3 + t)) : 610.5 * Math.exp((21.875 * t) / (265.5 + t)); // Pa, DIN EN ISO 13788
   const tauVon = p => {
     const l = Math.log(p / 610.5);
     return p >= 610.5 ? (237.3 * l) / (17.269 - l) : (265.5 * l) / (21.875 - l);

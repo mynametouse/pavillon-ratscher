@@ -336,6 +336,7 @@ export const GBREGELN = (() => {
   const frontDeg = it => (((it.az - 90) % 360) + 360) % 360;
   const dirName = deg => SUN[Math.round(GPSUN.wahr(deg) / 45) % 8];
   const typeOf = it => it.typ || (it.B && it.B.typ);
+  const geraet = it => !!(GBKAT.typ(typeOf(it)) || {}).vs; // natur-waerme: what belongs to the supply (stove, tank, battery)
   function check(items, site, x = {}) {
     items = items.filter(it => it.typ !== 'leitung'); // natur-versorgung: a cable in the ground – vs/vs_kern.js checks it
     const out = [],
@@ -661,6 +662,7 @@ export const GBREGELN = (() => {
       }
       // ---- other buildings ----
       for (const b of (site && site.buildings) || []) {
+        if (geraet(it)) break; // natur-waerme: a device stands in a building on purpose
         // garten-anbau (V20x): a lean-to stands at its house on purpose
         if (o.an && o.an === b.key) continue;
         if (overlap(foot, b.foot))
@@ -693,6 +695,7 @@ export const GBREGELN = (() => {
       }
       for (const other of items) {
         if (other === it || other.id < it.id || other.B.facts.flaeche) continue;
+        if ((geraet(it) && !other.B.facts.klein) || (geraet(other) && !f.klein)) continue; // natur-waerme
         const of = corners(other, wallRect(other.B));
         // garten-anbau (V20x): a lean-to and the planned house it leans on
         if (o.an === 'p:' + other.id || other.B.o.an === 'p:' + it.id) continue;

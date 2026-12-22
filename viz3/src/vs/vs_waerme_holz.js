@@ -11,11 +11,51 @@
 export const VSWHOLZ = (() => {
   const FM_RM = 0.7;
   const ART = {
-    fichte: { name: 'Fichte', tm: 379, nadel: true, srm: 0.45, u0: 1.2, k: 1.15, text: 'Brennt schnell und heiß an, gut zum Anheizen. Harz knistert.' },
-    kiefer: { name: 'Kiefer', tm: 431, nadel: true, srm: 0.45, u0: 1.1, k: 1.1, text: 'Wie Fichte, etwas schwerer und harzreicher.' },
-    laerche: { name: 'Lärche', tm: 487, nadel: true, srm: 0.45, u0: 0.8, k: 1, text: 'Das schwerste Nadelholz: brennt länger als Fichte, spritzt aber – nur hinter der Ofentür.' },
-    buche: { name: 'Buche', tm: 558, nadel: false, srm: 0.5, u0: 0.8, k: 1, text: 'Hält die Glut lange, spritzt nicht.' },
-    eiche: { name: 'Eiche', tm: 571, nadel: false, srm: 0.5, u0: 0.8, k: 0.62, text: 'Braucht zwei Jahre im Stapel, dann lange Glut.' },
+    fichte: {
+      name: 'Fichte',
+      tm: 379,
+      nadel: true,
+      srm: 0.45,
+      u0: 1.2,
+      k: 1.15,
+      text: 'Brennt schnell und heiß an, gut zum Anheizen. Harz knistert.',
+    },
+    kiefer: {
+      name: 'Kiefer',
+      tm: 431,
+      nadel: true,
+      srm: 0.45,
+      u0: 1.1,
+      k: 1.1,
+      text: 'Wie Fichte, etwas schwerer und harzreicher.',
+    },
+    laerche: {
+      name: 'Lärche',
+      tm: 487,
+      nadel: true,
+      srm: 0.45,
+      u0: 0.8,
+      k: 1,
+      text: 'Das schwerste Nadelholz: brennt länger als Fichte, spritzt aber – nur hinter der Ofentür.',
+    },
+    buche: {
+      name: 'Buche',
+      tm: 558,
+      nadel: false,
+      srm: 0.5,
+      u0: 0.8,
+      k: 1,
+      text: 'Hält die Glut lange, spritzt nicht.',
+    },
+    eiche: {
+      name: 'Eiche',
+      tm: 571,
+      nadel: false,
+      srm: 0.5,
+      u0: 0.8,
+      k: 0.62,
+      text: 'Braucht zwei Jahre im Stapel, dann lange Glut.',
+    },
   };
   const artOk = a => ART[a] || ART.fichte;
   // net heating value (kWh/kg) at water content w; 18.8 MJ/kg dry conifer, 18.0 broadleaf; 2.443 MJ for each kg of water that must boil off

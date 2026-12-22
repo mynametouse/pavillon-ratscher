@@ -11,6 +11,14 @@ export const VSWBAU = (() => {
       return s - Math.floor(s);
     };
   const N = { cast: false };
+  // what comes as one piece from the shop keeps one name for the building plan (gbau/gb_werk.js), whatever it is made of
+  function ganz(K, name, f) {
+    const teil = K.teil;
+    teil(name);
+    K.teil = () => {};
+    f();
+    K.teil = teil;
+  }
   // ---------------- small helpers ----------------
   // a turned body: [[r, z] …] from below, as a stack of cones
   function dreh(K, m, x, y, prof, x1 = {}) {
@@ -18,7 +26,14 @@ export const VSWBAU = (() => {
       const [r0, z0] = prof[i],
         [r1, z1] = prof[i + 1];
       if (z1 - z0 < 1e-4) continue;
-      K.pipe(m, 'z', [x, y, (z0 + z1) / 2], z1 - z0, Math.max(1e-3, r1), Object.assign({ r2: Math.max(1e-3, r0), cap: true, seg: 24 }, x1));
+      K.pipe(
+        m,
+        'z',
+        [x, y, (z0 + z1) / 2],
+        z1 - z0,
+        Math.max(1e-3, r1),
+        Object.assign({ r2: Math.max(1e-3, r0), cap: true, seg: 24 }, x1)
+      );
     }
   }
   // a box with a niche in its front face (+y): n [x0, x1, z0, z1, depth]
@@ -63,11 +78,20 @@ export const VSWBAU = (() => {
     ]);
   }
   // a crate of slats full of logs, its middle (x, y) on the floor z
-  function kiste(K, x, y, z, w, d, h, k = 1) {
-    K.teil('Holzkiste');
+  const kiste = (K, ...a) => ganz(K, 'Holzkiste', () => kiste_(K, ...a));
+  function kiste_(K, x, y, z, w, d, h, k = 1) {
     for (const sx of [-1, 1])
       for (const sy of [-1, 1])
-        K.box('kiste', x + sx * (w / 2 - 0.02) - 0.018, x + sx * (w / 2 - 0.02) + 0.018, y + sy * (d / 2 - 0.02) - 0.018, y + sy * (d / 2 - 0.02) + 0.018, z, z + h, 'z');
+        K.box(
+          'kiste',
+          x + sx * (w / 2 - 0.02) - 0.018,
+          x + sx * (w / 2 - 0.02) + 0.018,
+          y + sy * (d / 2 - 0.02) - 0.018,
+          y + sy * (d / 2 - 0.02) + 0.018,
+          z,
+          z + h,
+          'z'
+        );
     for (let i = 0; i < 3; i++) {
       const a = z + 0.03 + (i * (h - 0.05)) / 3,
         b = a + h / 3 - 0.045;
@@ -80,13 +104,31 @@ export const VSWBAU = (() => {
     K.teil('Scheite');
     for (let r = 0; r < 4; r++)
       for (let i = 0; i < 4; i++)
-        scheit(K, [x, y - d / 2 + 0.06 + (i + (r % 2) * 0.35) * ((d - 0.1) / 4), z + 0.08 + r * ((h - 0.02) / 3.6)], 'x', w - 0.07, 0.042, k * 31 + r * 7 + i);
+        scheit(
+          K,
+          [x, y - d / 2 + 0.06 + (i + (r % 2) * 0.35) * ((d - 0.1) / 4), z + 0.08 + r * ((h - 0.02) / 3.6)],
+          'x',
+          w - 0.07,
+          0.042,
+          k * 31 + r * 7 + i
+        );
     K.col(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
   }
   // shovel and poker hanging on a stand
-  function besteck(K, x, y, z) {
-    K.teil('Kaminbesteck');
-    dreh(K, 'ofen', x, y, [[0.09, z], [0.09, z + 0.012], [0.02, z + 0.03]], { seg: 16 });
+  const besteck = (K, ...a) => ganz(K, 'Kaminbesteck', () => besteck_(K, ...a));
+  function besteck_(K, x, y, z) {
+    dreh(
+      K,
+      'ofen',
+      x,
+      y,
+      [
+        [0.09, z],
+        [0.09, z + 0.012],
+        [0.02, z + 0.03],
+      ],
+      { seg: 16 }
+    );
     K.pipe('ofen', 'z', [x, y, z + 0.32], 0.6, 0.007, { cap: true });
     K.pipe('ofen', 'x', [x, y, z + 0.58], 0.16, 0.005, { cap: true });
     for (const [dx, b] of [
@@ -98,10 +140,23 @@ export const VSWBAU = (() => {
       K.pipe('stiel', 'z', [x + dx, y + 0.012, z + 0.52], 0.09, 0.011, { cap: true });
     }
   }
-  function kessel(K, x, y, z, m = 'vsw_email') {
-    // a whistling kettle
-    K.teil('Wasserkessel');
-    dreh(K, m, x, y, [[0.085, z], [0.1, z + 0.03], [0.1, z + 0.07], [0.06, z + 0.125], [0.045, z + 0.13], [0.03, z + 0.14]], { seg: 20 });
+  const kessel = (K, ...a) => ganz(K, 'Teekessel', () => kessel_(K, ...a)); // a whistling kettle
+  function kessel_(K, x, y, z, m = 'vsw_email') {
+    dreh(
+      K,
+      m,
+      x,
+      y,
+      [
+        [0.085, z],
+        [0.1, z + 0.03],
+        [0.1, z + 0.07],
+        [0.06, z + 0.125],
+        [0.045, z + 0.13],
+        [0.03, z + 0.14],
+      ],
+      { seg: 20 }
+    );
     K.ball('sack', [x, y, z + 0.15], 0.012);
     K.stab(m, [x + 0.085, y, z + 0.06], [x + 0.16, y, z + 0.13], [0.022, 0.022], { rund: 8 });
     const B = [];
@@ -126,7 +181,8 @@ export const VSWBAU = (() => {
     K.box('ofen', -b, b, y, y + 0.003, zb + 0.05, zb + h, 'z');
     for (const s of [-1, 1]) {
       K.box('ofen', s * (b - 0.05) - 0.015, s * (b - 0.05) + 0.015, y - 0.03, y, zb, zb + h - 0.05, 'z', N);
-      for (const z of [0.2, h - 0.15]) K.pipe('stahl', 'y', [s * (b - 0.05), y + 0.005, zb + z], 0.006, 0.008, { cap: true });
+      for (const z of [0.2, h - 0.15])
+        K.pipe('stahl', 'y', [s * (b - 0.05), y + 0.005, zb + z], 0.006, 0.008, { cap: true });
     }
   }
   // the flue: black pipe from the stove, then the insulated steel chimney through the roof, its mouth 40 cm over the ridge (o.zk)
@@ -142,7 +198,18 @@ export const VSWBAU = (() => {
     K.phase(2);
     K.teil('Rauchrohr');
     K.pipe('ofen', 'z', [x, y, (z0 + zi) / 2], zi - z0, r, { seg: 20 });
-    dreh(K, 'ofen', x, y, [[r + 0.012, z0], [r + 0.012, z0 + 0.03], [r, z0 + 0.034]], { seg: 20 });
+    dreh(
+      K,
+      'ofen',
+      x,
+      y,
+      [
+        [r + 0.012, z0],
+        [r + 0.012, z0 + 0.03],
+        [r, z0 + 0.034],
+      ],
+      { seg: 20 }
+    );
     if (zi - z0 > 0.5) {
       const zm = z0 + 0.3;
       K.pipe('ofen', 'z', [x, y, zm + 0.3 < zi ? zm + 0.3 : zi - 0.05], 0.02, r + 0.004, { seg: 20 }); // a seam
@@ -156,18 +223,52 @@ export const VSWBAU = (() => {
     if (!frei) {
       K.teil('Schornstein');
       K.pipe('stahl', 'z', [x, y, (zi + zk) / 2], zk - zi, R, { seg: 24 });
-      dreh(K, 'stahl', x, y, [[r, zi - 0.03], [R, zi]], { seg: 24 });
+      dreh(
+        K,
+        'stahl',
+        x,
+        y,
+        [
+          [r, zi - 0.03],
+          [R, zi],
+        ],
+        { seg: 24 }
+      );
       for (let z = zi + 0.5; z < zk - 0.12; z += 0.5) K.pipe('stahl', 'z', [x, y, z], 0.045, R + 0.006, { seg: 24 });
       // the ring that keeps the timber of the ceiling away, the flashing on the roof, the storm collar
       K.teil('Deckenblende');
       K.box('stahl', x - R - 0.09, x + R + 0.09, y - R - 0.09, y + R + 0.09, decke - 0.012, decke - 0.004, 'x', N);
       K.teil('Dachdurchführung');
       const zd = o.zd ?? zk - 0.8;
-      dreh(K, 'zink', x, y, [[R + 0.13, zd - 0.06], [R + 0.05, zd + 0.1], [R + 0.012, zd + 0.16]], { seg: 20 });
-      dreh(K, 'zink', x, y, [[R + 0.05, zd + 0.17], [R + 0.004, zd + 0.215]], { seg: 20 });
+      dreh(
+        K,
+        'zink',
+        x,
+        y,
+        [
+          [R + 0.13, zd - 0.06],
+          [R + 0.05, zd + 0.1],
+          [R + 0.012, zd + 0.16],
+        ],
+        { seg: 20 }
+      );
+      dreh(
+        K,
+        'zink',
+        x,
+        y,
+        [
+          [R + 0.05, zd + 0.17],
+          [R + 0.004, zd + 0.215],
+        ],
+        { seg: 20 }
+      );
       if (zk - zd > 1.5) {
         // more than 1.5 m over the roof: two struts hold it against the wind
-        for (const s of [-1, 1]) K.stab('stahl', [x, y, zd + (zk - zd) * 0.66], [x + s * 0.7, y - 0.35, zd - 0.05], [0.016, 0.016], { rund: 6 });
+        for (const s of [-1, 1])
+          K.stab('stahl', [x, y, zd + (zk - zd) * 0.66], [x + s * 0.7, y - 0.35, zd - 0.05], [0.016, 0.016], {
+            rund: 6,
+          });
       }
     } else {
       K.teil('Schornstein');
@@ -178,14 +279,40 @@ export const VSWBAU = (() => {
     const Rk = frei ? r : R;
     for (let i = 0; i < 3; i++) {
       const w = i * 2.094 + 0.4;
-      K.box(frei ? 'ofen' : 'stahl', x + Math.cos(w) * Rk * 0.93 - 0.007, x + Math.cos(w) * Rk * 0.93 + 0.007, y + Math.sin(w) * Rk * 0.93 - 0.007, y + Math.sin(w) * Rk * 0.93 + 0.007, zk, zk + 0.1, 'z');
+      K.box(
+        frei ? 'ofen' : 'stahl',
+        x + Math.cos(w) * Rk * 0.93 - 0.007,
+        x + Math.cos(w) * Rk * 0.93 + 0.007,
+        y + Math.sin(w) * Rk * 0.93 - 0.007,
+        y + Math.sin(w) * Rk * 0.93 + 0.007,
+        zk,
+        zk + 0.1,
+        'z'
+      );
     }
-    dreh(K, frei ? 'ofen' : 'stahl', x, y, [[Rk + 0.07, zk + 0.09], [Rk + 0.07, zk + 0.095], [0.02, zk + 0.17]], { seg: 24 });
+    dreh(
+      K,
+      frei ? 'ofen' : 'stahl',
+      x,
+      y,
+      [
+        [Rk + 0.07, zk + 0.09],
+        [Rk + 0.07, zk + 0.095],
+        [0.02, zk + 0.17],
+      ],
+      { seg: 24 }
+    );
     if (liste) {
-      K.fl('Versorgung', `Rauchrohr Stahl schwarz DN ${Math.round(dn * 1000)}`, Math.max(0.5, Math.round((zi - z0) * 10) / 10), 'm');
+      K.fl(
+        'Versorgung',
+        `Rauchrohr Stahl schwarz DN ${Math.round(dn * 1000)}`,
+        Math.max(0.5, Math.round((zi - z0) * 10) / 10),
+        'm'
+      );
       if (!frei) {
         K.fl('Versorgung', 'Schornstein doppelwandig, Grundpaket 3 m mit Dachdurchführung', 1, 'Satz');
-        if (zk - zi > 3) K.fl('Versorgung', 'Schornstein doppelwandig, Verlängerung', Math.ceil((zk - zi - 3) * 2) / 2, 'm');
+        if (zk - zi > 3)
+          K.fl('Versorgung', 'Schornstein doppelwandig, Verlängerung', Math.ceil((zk - zi - 3) * 2) / 2, 'm');
       }
     }
     return zk + 0.05;
@@ -204,9 +331,21 @@ export const VSWBAU = (() => {
     for (let i = 0; i < 6; i++) {
       const x = x0 + b * (0.22 + (0.56 * i) / 5),
         h = (z1 - z0) * (0.38 + 0.4 * rnd(k + i));
-      K.pipe('glut', 'z', [x, yc + (rnd(k + i + 2) - 0.5) * 0.05, z0 + 0.05 + h / 2], h, 0.003, { r2: 0.022 + 0.01 * rnd(k + i + 5), seg: 7, cast: false });
+      K.pipe('glut', 'z', [x, yc + (rnd(k + i + 2) - 0.5) * 0.05, z0 + 0.05 + h / 2], h, 0.003, {
+        r2: 0.022 + 0.01 * rnd(k + i + 5),
+        seg: 7,
+        cast: false,
+      });
     }
-    for (let i = 0; i < 2; i++) scheit(K, [(x0 + x1) / 2 + (i - 0.5) * 0.02, yc + (i - 0.5) * 0.05, z0 + 0.075 + i * 0.03], 'x', b * 0.66, 0.03, k + i * 3);
+    for (let i = 0; i < 2; i++)
+      scheit(
+        K,
+        [(x0 + x1) / 2 + (i - 0.5) * 0.02, yc + (i - 0.5) * 0.05, z0 + 0.075 + i * 0.03],
+        'x',
+        b * 0.66,
+        0.03,
+        k + i * 3
+      );
   }
   // a door of steel round the glass, hinge left, handle right
   function tuer(K, x0, x1, y, z0, z1, x = {}) {
@@ -236,7 +375,7 @@ export const VSWBAU = (() => {
     K.phase(1);
     K.fl('Versorgung', 'Funkenschutzplatte 100 × 100 cm', 1, 'Stück');
     if (o.zk != null) {
-      K.phase(4);
+      K.phase(3);
       K.fl('Versorgung', 'Hitzeschutzblech mit Luftspalt', 1, 'Stück');
       K.fl('Versorgung', 'Zuluftrohr DN 100 mit Klappe', 1, 'Satz');
       K.fl('Versorgung', 'Kohlenmonoxid-Melder nach DIN EN 50291', 1, 'Stück');
@@ -266,6 +405,7 @@ export const VSWBAU = (() => {
       let z = z0 + 0.1;
       const L = [0.2, 0.52, 0.22, 0.22, 0.22, 0.2];
       L.forEach((h, i) => {
+        K.teil('Speicherstein', i);
         const a = [-hw, hw, -hd, hd, z + 0.002, z + h - 0.002];
         if (i === 1) korpus(K, 'vsw_stein', a, [F[0] - 0.05, F[1] + 0.05, F[2] - 0.05, F[3] + 0.05, 0.24]);
         else K.box('vsw_stein', ...a, 'z');
@@ -290,34 +430,79 @@ export const VSWBAU = (() => {
         zk1 = z0 + 0.8,
         F = [-0.13, 0.13, zk0 + 0.1, zk1 - 0.09];
       K.phase(2);
-      K.teil('Fuß');
-      for (const sx of [-1, 1])
-        for (const sy of [-1, 1]) {
-          const x = sx * (hw - 0.03),
-            y = sy * (hd - 0.035);
-          K.stab('ofen', [x, y, zk0], [x + sx * 0.022, y + sy * 0.012, z0 + 0.16], [0.03, 0.03], { rund: 8 });
-          K.stab('ofen', [x + sx * 0.022, y + sy * 0.012, z0 + 0.17], [x + sx * 0.008, y + sy * 0.004, z0 + 0.012], [0.024, 0.024], { rund: 8 });
-          dreh(K, 'ofen', x + sx * 0.008, y + sy * 0.004, [[0.024, z0], [0.02, z0 + 0.014], [0.012, z0 + 0.02]], { seg: 12 });
+      ganz(K, 'Ofen', () => {
+        K.teil('Fuß');
+        for (const sx of [-1, 1])
+          for (const sy of [-1, 1]) {
+            const x = sx * (hw - 0.03),
+              y = sy * (hd - 0.035);
+            K.stab('ofen', [x, y, zk0], [x + sx * 0.022, y + sy * 0.012, z0 + 0.16], [0.03, 0.03], { rund: 8 });
+            K.stab(
+              'ofen',
+              [x + sx * 0.022, y + sy * 0.012, z0 + 0.17],
+              [x + sx * 0.008, y + sy * 0.004, z0 + 0.012],
+              [0.024, 0.024],
+              { rund: 8 }
+            );
+            dreh(
+              K,
+              'ofen',
+              x + sx * 0.008,
+              y + sy * 0.004,
+              [
+                [0.024, z0],
+                [0.02, z0 + 0.014],
+                [0.012, z0 + 0.02],
+              ],
+              { seg: 12 }
+            );
+          }
+        K.teil('Holzfach');
+        K.box('ofen', -hw + 0.02, hw - 0.02, -hd + 0.03, hd - 0.03, z0 + 0.1, z0 + 0.108, 'x');
+        for (let i = 0; i < 4; i++) scheit(K, [0, -0.1 + i * 0.066, z0 + 0.148], 'x', 0.33, 0.035, 41 + i);
+        for (let i = 0; i < 3; i++) scheit(K, [0.01, -0.07 + i * 0.066, z0 + 0.208], 'x', 0.32, 0.035, 47 + i);
+        K.teil('Ofenkörper');
+        K.box('ofen', -hw - 0.012, hw + 0.012, -hd - 0.012, hd + 0.012, zk0 - 0.02, zk0 + 0.012, 'x');
+        korpus(
+          K,
+          'ofen',
+          [-hw, hw, -hd, hd, zk0 + 0.012, zk1],
+          [F[0] - 0.03, F[1] + 0.03, F[2] - 0.03, F[3] + 0.03, 0.26]
+        );
+        for (const s of [-1, 1]) {
+          K.box(
+            'ofen',
+            s > 0 ? hw : -hw - 0.007,
+            s > 0 ? hw + 0.007 : -hw,
+            -hd + 0.035,
+            hd - 0.035,
+            zk0 + 0.06,
+            zk1 - 0.05,
+            'z'
+          );
+          for (let y = -hd + 0.07; y < hd - 0.06; y += 0.036)
+            K.pipe('ofen', 'z', [s * (hw + 0.007), y, (zk0 + zk1) / 2], zk1 - zk0 - 0.16, 0.007, { seg: 8 });
         }
-      K.teil('Holzfach');
-      K.box('ofen', -hw + 0.02, hw - 0.02, -hd + 0.03, hd - 0.03, z0 + 0.1, z0 + 0.108, 'x');
-      for (let i = 0; i < 4; i++) scheit(K, [0, -0.1 + i * 0.066, z0 + 0.148], 'x', 0.33, 0.035, 41 + i);
-      for (let i = 0; i < 3; i++) scheit(K, [0.01, -0.07 + i * 0.066, z0 + 0.208], 'x', 0.32, 0.035, 47 + i);
-      K.teil('Ofenkörper');
-      K.box('ofen', -hw - 0.012, hw + 0.012, -hd - 0.012, hd + 0.012, zk0 - 0.02, zk0 + 0.012, 'x');
-      korpus(K, 'ofen', [-hw, hw, -hd, hd, zk0 + 0.012, zk1], [F[0] - 0.03, F[1] + 0.03, F[2] - 0.03, F[3] + 0.03, 0.26]);
-      for (const s of [-1, 1]) {
-        K.box('ofen', s > 0 ? hw : -hw - 0.007, s > 0 ? hw + 0.007 : -hw, -hd + 0.035, hd - 0.035, zk0 + 0.06, zk1 - 0.05, 'z');
-        for (let y = -hd + 0.07; y < hd - 0.06; y += 0.036) K.pipe('ofen', 'z', [s * (hw + 0.007), y, (zk0 + zk1) / 2], zk1 - zk0 - 0.16, 0.007, { seg: 8 });
-      }
-      K.teil('Deckplatte');
-      K.box('ofen', -hw - 0.02, hw + 0.02, -hd - 0.02, hd + 0.025, zk1, zk1 + 0.014, 'x');
-      K.box('ofen', -hw - 0.008, hw + 0.008, -hd - 0.008, hd + 0.012, zk1 + 0.014, zk1 + 0.03, 'x');
-      dreh(K, 'ofen', 0.09, 0.06, [[0.075, zk1 + 0.03], [0.07, zk1 + 0.036], [0.066, zk1 + 0.038]], { seg: 22 });
+        K.teil('Deckplatte');
+        K.box('ofen', -hw - 0.02, hw + 0.02, -hd - 0.02, hd + 0.025, zk1, zk1 + 0.014, 'x');
+        K.box('ofen', -hw - 0.008, hw + 0.008, -hd - 0.008, hd + 0.012, zk1 + 0.014, zk1 + 0.03, 'x');
+        dreh(
+          K,
+          'ofen',
+          0.09,
+          0.06,
+          [
+            [0.075, zk1 + 0.03],
+            [0.07, zk1 + 0.036],
+            [0.066, zk1 + 0.038],
+          ],
+          { seg: 22 }
+        );
+        feuer(K, F[0], F[1], hd - 0.24, hd - 0.02, F[2], F[3], 7);
+        tuer(K, F[0], F[1], hd - 0.002, F[2], F[3], { r: 0.034 });
+        luft(K, 0, hd + 0.014, zk0 + 0.035);
+      });
       top = zk1 + 0.03 - zb;
-      feuer(K, F[0], F[1], hd - 0.24, hd - 0.02, F[2], F[3], 7);
-      tuer(K, F[0], F[1], hd - 0.002, F[2], F[3], { r: 0.034 });
-      luft(K, 0, hd + 0.014, zk0 + 0.035);
       kessel(K, -0.12, 0.05, zk1 + 0.03);
       fz = F[2] + 0.1;
     } else {
@@ -332,35 +517,59 @@ export const VSWBAU = (() => {
         zo = z0 + (kl ? 0.72 : 0.85),
         F = kl ? [-0.13, 0.13, z0 + 0.33, z0 + 0.6] : [-0.17, 0.17, z0 + 0.44, z0 + 0.74];
       K.phase(2);
-      K.teil('Fuß');
-      if (kl)
-        for (const sx of [-1, 1])
-          for (const sy of [-1, 1]) K.stab('ofen', [sx * (hw - 0.03), sy * (hd - 0.03), zu + 0.01], [sx * hw, sy * hd, z0], [0.02, 0.02], { rund: 8 });
-      else K.box('ofen', -hw + 0.03, hw - 0.03, -hd + 0.03, hd - 0.03, z0, zu, 'x');
-      K.teil('Ofenkörper');
-      if (kl) korpus(K, 'ofen', [-hw, hw, -hd, hd, zu, zo], [F[0], F[1], F[2], F[3], 0.24]);
-      else {
-        korpus(K, 'ofen', [-hw, hw, -hd, hd, zu + 0.32, zo], [F[0], F[1], F[2], F[3], 0.26]);
-        korpus(K, 'ofen', [-hw, hw, -hd, hd, zu, zu + 0.32], [-hw + 0.02, hw - 0.02, zu + 0.02, zu + 0.3, 0.33]);
-        K.teil('Holzfach');
-        for (let r = 0; r < 3; r++)
-          for (let i = 0; i < 5 - (r === 2 ? 1 : 0); i++) scheit(K, [-0.18 + i * 0.09 + (r % 2) * 0.03, 0.02, zu + 0.06 + r * 0.075], 'y', 0.29, 0.04, 61 + r * 9 + i);
-      }
-      K.teil('Deckplatte');
-      K.box('ofen', -hw - 0.008, hw + 0.008, -hd - 0.008, hd + 0.02, zo, zo + 0.012, 'x');
-      top = zo + 0.012 - zb;
-      feuer(K, F[0], F[1], hd - 0.22, hd - 0.02, F[2], F[3], 9);
-      tuer(K, F[0], F[1], hd - 0.002, F[2], F[3], { r: kl ? 0.03 : 0.04 });
-      luft(K, 0, hd, F[2] - 0.075);
+      ganz(K, 'Ofen', () => {
+        K.teil('Fuß');
+        if (kl)
+          for (const sx of [-1, 1])
+            for (const sy of [-1, 1])
+              K.stab('ofen', [sx * (hw - 0.03), sy * (hd - 0.03), zu + 0.01], [sx * hw, sy * hd, z0], [0.02, 0.02], {
+                rund: 8,
+              });
+        else K.box('ofen', -hw + 0.03, hw - 0.03, -hd + 0.03, hd - 0.03, z0, zu, 'x');
+        K.teil('Ofenkörper');
+        if (kl) korpus(K, 'ofen', [-hw, hw, -hd, hd, zu, zo], [F[0], F[1], F[2], F[3], 0.24]);
+        else {
+          korpus(K, 'ofen', [-hw, hw, -hd, hd, zu + 0.32, zo], [F[0], F[1], F[2], F[3], 0.26]);
+          korpus(K, 'ofen', [-hw, hw, -hd, hd, zu, zu + 0.32], [-hw + 0.02, hw - 0.02, zu + 0.02, zu + 0.3, 0.33]);
+          K.teil('Holzfach');
+          for (let r = 0; r < 3; r++)
+            for (let i = 0; i < 5 - (r === 2 ? 1 : 0); i++)
+              scheit(
+                K,
+                [-0.18 + i * 0.09 + (r % 2) * 0.03, 0.02, zu + 0.06 + r * 0.075],
+                'y',
+                0.29,
+                0.04,
+                61 + r * 9 + i
+              );
+        }
+        K.teil('Deckplatte');
+        K.box('ofen', -hw - 0.008, hw + 0.008, -hd - 0.008, hd + 0.02, zo, zo + 0.012, 'x');
+        top = zo + 0.012 - zb;
+        feuer(K, F[0], F[1], hd - 0.22, hd - 0.02, F[2], F[3], 9);
+        tuer(K, F[0], F[1], hd - 0.002, F[2], F[3], { r: kl ? 0.03 : 0.04 });
+        luft(K, 0, hd, F[2] - 0.075);
+      });
       if (kl) {
-        dreh(K, 'ofen', 0.05, 0.05, [[0.08, zb + top], [0.076, zb + top + 0.006], [0.07, zb + top + 0.008]], { seg: 22 });
+        dreh(
+          K,
+          'ofen',
+          0.05,
+          0.05,
+          [
+            [0.08, zb + top],
+            [0.076, zb + top + 0.006],
+            [0.07, zb + top + 0.008],
+          ],
+          { seg: 22 }
+        );
         kessel(K, 0.05, 0.05, zb + top + 0.008);
       }
       fz = F[2] + 0.1;
     }
     if (innen && o.produkt !== 'ofen-speicher') schild(K, hw, hd, zb, Math.min(1.25, top + 0.25));
     const z1 = rohr(K, o, 0, yr, zb + top, dn);
-    K.phase(4);
+    K.phase(3);
     if (innen) {
       kiste(K, hw + 0.46, -0.05, zb, 0.4, 0.34, 0.34, 2);
       besteck(K, -hw - 0.36, 0, zb);
@@ -383,57 +592,101 @@ export const VSWBAU = (() => {
     K.phase(1);
     platte(K, hw, hd, zb, 'vsw_schiefer');
     K.phase(2);
-    K.teil('Sockel');
-    K.box('ofen', -hw + 0.03, hw - 0.03, -hd + 0.03, hd - 0.05, z0, z0 + 0.09, 'x');
-    K.teil('Herdkörper');
     const F = [-0.29, -0.09, z0 + 0.5, z0 + 0.68],
       O = [-0.02, 0.3, z0 + 0.36, z0 + 0.68];
-    korpus(K, m, [-hw, -0.055, -hd, hd, z0 + 0.09, z0 + 0.8], [F[0], F[1], F[2], F[3], 0.24]);
-    K.box(m, -0.055, hw, -hd, hd, z0 + 0.09, z0 + 0.8, 'z');
-    K.teil('Herdplatte');
-    K.box('ofen', -hw - 0.012, hw + 0.012, -hd - 0.012, hd + 0.022, z0 + 0.8, z0 + 0.822, 'x');
-    for (const [x, r] of [
-      [-0.17, 0.115],
-      [0.14, 0.09],
-    ])
-      for (const f of [1, 0.66, 0.34]) dreh(K, 'ofen', x, 0.02, [[r * f, z0 + 0.822 + (1 - f) * 0.003], [r * f - 0.004, z0 + 0.826 + (1 - f) * 0.003]], { seg: 28 });
-    feuer(K, F[0], F[1], hd - 0.2, hd - 0.02, F[2], F[3], 13);
-    tuer(K, F[0], F[1], hd - 0.002, F[2], F[3], { r: 0.022 });
-    K.teil('Backofentür');
-    K.box(m, O[0], O[1], hd, hd + 0.022, O[2], O[3], 'x');
-    K.box('glas', O[0] + 0.05, O[1] - 0.05, hd + 0.022, hd + 0.025, O[2] + 0.05, O[3] - 0.09, 'x', { cast: false, glass: true });
-    K.box('sack', O[0] + 0.055, O[1] - 0.055, hd + 0.0215, hd + 0.0225, O[2] + 0.055, O[3] - 0.095, 'x', N);
-    K.pipe('stahl', 'x', [(O[0] + O[1]) / 2, hd + 0.05, O[3] - 0.035], 0.24, 0.008, { cap: true });
-    for (const x of [O[0] + 0.05, O[1] - 0.05]) K.pipe('stahl', 'y', [x, hd + 0.035, O[3] - 0.035], 0.03, 0.006, { cap: true });
-    // thermometer
-    K.pipe('tasse', 'y', [(O[0] + O[1]) / 2, hd + 0.026, O[3] - 0.065], 0.008, 0.022, { cap: true, seg: 16 });
-    K.teil('Aschekasten');
-    K.box(m, F[0] - 0.02, F[1] + 0.02, hd, hd + 0.018, z0 + 0.3, z0 + 0.44, 'x');
-    K.ball('stahl', [(F[0] + F[1]) / 2, hd + 0.032, z0 + 0.37], 0.014);
-    K.teil('Holzwagen');
-    K.box(m, -hw + 0.04, hw - 0.04, hd, hd + 0.018, z0 + 0.11, z0 + 0.27, 'x');
-    K.pipe('stahl', 'x', [0, hd + 0.04, z0 + 0.22], 0.3, 0.007, { cap: true });
-    // the rail round the plate and a towel on it
-    K.teil('Reling');
-    const zr = z0 + 0.79,
-      yr = hd + 0.075;
-    K.pipe('stahl', 'x', [0, yr, zr], 2 * hw + 0.06, 0.008, { cap: true });
-    for (const s of [-1, 1]) K.pipe('stahl', 'y', [s * (hw + 0.02), (yr + hd) / 2, zr], yr - hd, 0.008, { cap: true });
-    K.teil('Geschirrtuch');
-    K.box('stoff', 0.1, 0.26, yr + 0.008, yr + 0.014, zr - 0.3, zr + 0.01, 'x');
-    K.box('stoff', 0.1, 0.26, yr - 0.014, yr - 0.008, zr - 0.2, zr + 0.01, 'x');
-    K.box('stoff', 0.1, 0.26, yr - 0.012, yr + 0.012, zr + 0.008, zr + 0.013, 'x');
+    ganz(K, 'Herd', () => {
+      K.teil('Sockel');
+      K.box('ofen', -hw + 0.03, hw - 0.03, -hd + 0.03, hd - 0.05, z0, z0 + 0.09, 'x');
+      K.teil('Herdkörper');
+      korpus(K, m, [-hw, -0.055, -hd, hd, z0 + 0.09, z0 + 0.8], [F[0], F[1], F[2], F[3], 0.24]);
+      K.box(m, -0.055, hw, -hd, hd, z0 + 0.09, z0 + 0.8, 'z');
+      K.teil('Herdplatte');
+      K.box('ofen', -hw - 0.012, hw + 0.012, -hd - 0.012, hd + 0.022, z0 + 0.8, z0 + 0.822, 'x');
+      for (const [x, r] of [
+        [-0.17, 0.115],
+        [0.14, 0.09],
+      ])
+        for (const f of [1, 0.66, 0.34])
+          dreh(
+            K,
+            'ofen',
+            x,
+            0.02,
+            [
+              [r * f, z0 + 0.822 + (1 - f) * 0.003],
+              [r * f - 0.004, z0 + 0.826 + (1 - f) * 0.003],
+            ],
+            { seg: 28 }
+          );
+      feuer(K, F[0], F[1], hd - 0.2, hd - 0.02, F[2], F[3], 13);
+      tuer(K, F[0], F[1], hd - 0.002, F[2], F[3], { r: 0.022 });
+      K.teil('Backofentür');
+      K.box(m, O[0], O[1], hd, hd + 0.022, O[2], O[3], 'x');
+      K.box('glas', O[0] + 0.05, O[1] - 0.05, hd + 0.022, hd + 0.025, O[2] + 0.05, O[3] - 0.09, 'x', {
+        cast: false,
+        glass: true,
+      });
+      K.box('sack', O[0] + 0.055, O[1] - 0.055, hd + 0.0215, hd + 0.0225, O[2] + 0.055, O[3] - 0.095, 'x', N);
+      K.pipe('stahl', 'x', [(O[0] + O[1]) / 2, hd + 0.05, O[3] - 0.035], 0.24, 0.008, { cap: true });
+      for (const x of [O[0] + 0.05, O[1] - 0.05])
+        K.pipe('stahl', 'y', [x, hd + 0.035, O[3] - 0.035], 0.03, 0.006, { cap: true });
+      // thermometer
+      K.pipe('tasse', 'y', [(O[0] + O[1]) / 2, hd + 0.026, O[3] - 0.065], 0.008, 0.022, { cap: true, seg: 16 });
+      K.teil('Aschekasten');
+      K.box(m, F[0] - 0.02, F[1] + 0.02, hd, hd + 0.018, z0 + 0.3, z0 + 0.44, 'x');
+      K.ball('stahl', [(F[0] + F[1]) / 2, hd + 0.032, z0 + 0.37], 0.014);
+      K.teil('Holzwagen');
+      K.box(m, -hw + 0.04, hw - 0.04, hd, hd + 0.018, z0 + 0.11, z0 + 0.27, 'x');
+      K.pipe('stahl', 'x', [0, hd + 0.04, z0 + 0.22], 0.3, 0.007, { cap: true });
+      // the rail round the plate and a towel on it
+      K.teil('Reling');
+      const zr = z0 + 0.79,
+        yr = hd + 0.075;
+      K.pipe('stahl', 'x', [0, yr, zr], 2 * hw + 0.06, 0.008, { cap: true });
+      for (const s of [-1, 1])
+        K.pipe('stahl', 'y', [s * (hw + 0.02), (yr + hd) / 2, zr], yr - hd, 0.008, { cap: true });
+      K.teil('Geschirrtuch');
+      K.box('stoff', 0.1, 0.26, yr + 0.008, yr + 0.014, zr - 0.3, zr + 0.01, 'x');
+      K.box('stoff', 0.1, 0.26, yr - 0.014, yr - 0.008, zr - 0.2, zr + 0.01, 'x');
+      K.box('stoff', 0.1, 0.26, yr - 0.012, yr + 0.012, zr + 0.008, zr + 0.013, 'x');
+    });
+    K.phase(3);
     // a pot simmers, the kettle beside it
-    K.teil('Kochtopf');
     const zp = z0 + 0.83;
-    dreh(K, 'ofen', -0.17, 0.02, [[0.1, zp], [0.115, zp + 0.02], [0.118, zp + 0.13], [0.124, zp + 0.135]], { seg: 24 });
-    dreh(K, 'ofen', -0.17, 0.02, [[0.122, zp + 0.135], [0.1, zp + 0.15], [0.02, zp + 0.162]], { seg: 24 });
-    K.ball('stahl', [-0.17, 0.02, zp + 0.176], 0.015);
-    for (const s of [-1, 1]) K.box('ofen', -0.17 + s * 0.13 - 0.018, -0.17 + s * 0.13 + 0.018, 0, 0.04, zp + 0.1, zp + 0.112, 'x');
+    ganz(K, 'Kochtopf', () => {
+      dreh(
+        K,
+        'ofen',
+        -0.17,
+        0.02,
+        [
+          [0.1, zp],
+          [0.115, zp + 0.02],
+          [0.118, zp + 0.13],
+          [0.124, zp + 0.135],
+        ],
+        { seg: 24 }
+      );
+      dreh(
+        K,
+        'ofen',
+        -0.17,
+        0.02,
+        [
+          [0.122, zp + 0.135],
+          [0.1, zp + 0.15],
+          [0.02, zp + 0.162],
+        ],
+        { seg: 24 }
+      );
+      K.ball('stahl', [-0.17, 0.02, zp + 0.176], 0.015);
+      for (const s of [-1, 1])
+        K.box('ofen', -0.17 + s * 0.13 - 0.018, -0.17 + s * 0.13 + 0.018, 0, 0.04, zp + 0.1, zp + 0.112, 'x');
+    });
     kessel(K, 0.14, 0.02, zp);
     if (o.zk != null) schild(K, hw, hd, zb, 1.3);
     const z1 = rohr(K, o, 0.22, -0.2, zp - 0.006, (p.w.rohr || 120) / 1000);
-    K.phase(4);
+    K.phase(3);
     if (o.zk != null) kiste(K, hw + 0.42, 0, zb, 0.36, 0.4, 0.38, 5);
     K.phase(2);
     K.fl('Versorgung', p.name, 1, 'Stück');
@@ -452,42 +705,87 @@ export const VSWBAU = (() => {
     K.phase(1);
     platte(K, r, r, zb, 'vsw_schiefer');
     K.phase(2);
-    K.teil('Feuerung');
-    dreh(K, 'ofen', 0, 0, [[0.17, z0 + 0.06], [0.185, z0 + 0.08], [0.185, z0 + 0.46], [0.175, z0 + 0.48]]);
-    for (const a of [0.8, 2.35, 3.95, 5.5]) K.pipe('ofen', 'z', [Math.cos(a) * 0.14, Math.sin(a) * 0.14, z0 + 0.035], 0.07, 0.016, { cap: true });
-    K.teil('Ofentür');
-    K.box('ofen', -0.1, 0.1, 0.14, 0.192, z0 + 0.24, z0 + 0.42, 'x');
-    K.box('ofen', -0.085, 0.085, 0.192, 0.202, z0 + 0.255, z0 + 0.405, 'x');
-    K.box('glut', -0.03, 0.03, 0.202, 0.204, z0 + 0.3, z0 + 0.31, 'x', N);
-    K.pipe('stahl', 'z', [0.065, 0.215, z0 + 0.33], 0.08, 0.007, { cap: true });
-    K.box('ofen', -0.1, 0.1, 0.14, 0.192, z0 + 0.1, z0 + 0.2, 'x');
-    K.pipe('stahl', 'y', [0, 0.2, z0 + 0.15], 0.02, 0.016, { cap: true });
-    K.teil('Wasserkessel');
-    dreh(K, m, 0, 0, [[r - 0.012, z0 + 0.48], [r, z0 + 0.5], [r, z0 + 1.47], [r - 0.03, z0 + 1.51], [0.09, z0 + 1.53]], { seg: 32 });
-    for (const z of [0.52, 1.45]) K.pipe('stahl', 'z', [0, 0, z0 + z], 0.018, r + 0.004, { seg: 32 });
-    K.pipe('stahl', 'y', [0, r + 0.004, z0 + 1.25], 0.014, 0.036, { cap: true, seg: 20 });
-    K.pipe('tasse', 'y', [0, r + 0.012, z0 + 1.25], 0.004, 0.031, { cap: true, seg: 20 });
-    K.box('tomate', -0.002, 0.002, r + 0.014, r + 0.016, z0 + 1.248, z0 + 1.274, 'z', N);
-    K.teil('Mischbatterie');
+    ganz(K, 'Feuerung', () => {
+      dreh(K, 'ofen', 0, 0, [
+        [0.17, z0 + 0.06],
+        [0.185, z0 + 0.08],
+        [0.185, z0 + 0.46],
+        [0.175, z0 + 0.48],
+      ]);
+      for (const a of [0.8, 2.35, 3.95, 5.5])
+        K.pipe('ofen', 'z', [Math.cos(a) * 0.14, Math.sin(a) * 0.14, z0 + 0.035], 0.07, 0.016, { cap: true });
+      K.teil('Ofentür');
+      K.box('ofen', -0.1, 0.1, 0.14, 0.192, z0 + 0.24, z0 + 0.42, 'x');
+      K.box('ofen', -0.085, 0.085, 0.192, 0.202, z0 + 0.255, z0 + 0.405, 'x');
+      K.box('glut', -0.03, 0.03, 0.202, 0.204, z0 + 0.3, z0 + 0.31, 'x', N);
+      K.pipe('stahl', 'z', [0.065, 0.215, z0 + 0.33], 0.08, 0.007, { cap: true });
+      K.box('ofen', -0.1, 0.1, 0.14, 0.192, z0 + 0.1, z0 + 0.2, 'x');
+      K.pipe('stahl', 'y', [0, 0.2, z0 + 0.15], 0.02, 0.016, { cap: true });
+    });
+    ganz(K, 'Kessel', () => {
+      dreh(
+        K,
+        m,
+        0,
+        0,
+        [
+          [r - 0.012, z0 + 0.48],
+          [r, z0 + 0.5],
+          [r, z0 + 1.47],
+          [r - 0.03, z0 + 1.51],
+          [0.09, z0 + 1.53],
+        ],
+        { seg: 32 }
+      );
+      for (const z of [0.52, 1.45]) K.pipe('stahl', 'z', [0, 0, z0 + z], 0.018, r + 0.004, { seg: 32 });
+      K.pipe('stahl', 'y', [0, r + 0.004, z0 + 1.25], 0.014, 0.036, { cap: true, seg: 20 });
+      K.pipe('tasse', 'y', [0, r + 0.012, z0 + 1.25], 0.004, 0.031, { cap: true, seg: 20 });
+      K.box('tomate', -0.002, 0.002, r + 0.014, r + 0.016, z0 + 1.248, z0 + 1.274, 'z', N);
+    });
     const zt = z0 + 0.72;
-    K.pipe('stahl', 'x', [0, r + 0.05, zt], 0.2, 0.014, { cap: true });
-    for (const s of [-1, 1]) {
-      K.pipe('stahl', 'y', [s * 0.06, r + 0.022, zt], 0.05, 0.012, { cap: true });
-      dreh(K, 'stahl', s * 0.115, r + 0.05, [[0.02, zt - 0.018], [0.024, zt], [0.02, zt + 0.018]], { seg: 10 });
-    }
-    K.stab('stahl', [0, r + 0.05, zt], [0, r + 0.2, zt - 0.02], [0.02, 0.02], { rund: 8 });
-    K.pipe('stahl', 'z', [0, r + 0.2, zt - 0.035], 0.04, 0.011, { cap: true });
-    // the hose hangs in a bow to the hand shower on its hook
-    K.teil('Brauseschlauch');
-    const S = [];
-    for (let i = 0; i <= 14; i++) {
-      const t = i / 14;
-      S.push([0.02 + 0.2 * t, r + 0.06 - 0.03 * t, zt - 0.02 - Math.sin(t * Math.PI) * 0.34 + t * 0.62]);
-    }
-    for (let i = 0; i < 14; i++) K.stab('stahl', S[i], S[i + 1], [0.012, 0.012], { rund: 6 });
-    K.stab('stahl', S[14], [0.2, r + 0.09, zt + 0.72], [0.02, 0.02], { rund: 8 });
-    dreh(K, 'stahl', 0.2, r + 0.11, [[0.036, zt + 0.69], [0.03, zt + 0.715], [0.012, zt + 0.73]], { seg: 14 });
+    ganz(K, 'Mischbatterie', () => {
+      K.pipe('stahl', 'x', [0, r + 0.05, zt], 0.2, 0.014, { cap: true });
+      for (const s of [-1, 1]) {
+        K.pipe('stahl', 'y', [s * 0.06, r + 0.022, zt], 0.05, 0.012, { cap: true });
+        dreh(
+          K,
+          'stahl',
+          s * 0.115,
+          r + 0.05,
+          [
+            [0.02, zt - 0.018],
+            [0.024, zt],
+            [0.02, zt + 0.018],
+          ],
+          { seg: 10 }
+        );
+      }
+      K.stab('stahl', [0, r + 0.05, zt], [0, r + 0.2, zt - 0.02], [0.02, 0.02], { rund: 8 });
+      K.pipe('stahl', 'z', [0, r + 0.2, zt - 0.035], 0.04, 0.011, { cap: true });
+      // the hose hangs in a bow to the hand shower on its hook
+      K.teil('Brauseschlauch');
+      const S = [];
+      for (let i = 0; i <= 14; i++) {
+        const t = i / 14;
+        S.push([0.02 + 0.2 * t, r + 0.06 - 0.03 * t, zt - 0.02 - Math.sin(t * Math.PI) * 0.34 + t * 0.62]);
+      }
+      for (let i = 0; i < 14; i++) K.stab('stahl', S[i], S[i + 1], [0.012, 0.012], { rund: 6 });
+      K.stab('stahl', S[14], [0.2, r + 0.09, zt + 0.72], [0.02, 0.02], { rund: 8 });
+      dreh(
+        K,
+        'stahl',
+        0.2,
+        r + 0.11,
+        [
+          [0.036, zt + 0.69],
+          [0.03, zt + 0.715],
+          [0.012, zt + 0.73],
+        ],
+        { seg: 14 }
+      );
+    });
     // cold water comes up, warm goes out
+    K.phase(3);
     K.teil('Anschlussrohr');
     for (const [x, zt1] of [
       [-0.1, 0.6],
@@ -525,19 +823,31 @@ export const VSWBAU = (() => {
     K.phase(1);
     platte(K, hw, hd, zb, 'vsw_schiefer');
     K.phase(2);
-    K.teil('Sockel');
-    K.box('ofen', -hw + 0.03, hw - 0.03, -hd + 0.03, hd - 0.04, z0, z0 + 0.05, 'x');
-    K.teil('Ofenkörper');
-    korpus(K, 'ofen', [-hw, hw, -hd, hd, z0 + 0.05, z0 + 1.08], [F[0], F[1], F[2], F[3], 0.28]);
-    for (const s of [-1, 1]) K.box('vsw_stein', s > 0 ? hw : -hw - 0.03, s > 0 ? hw + 0.03 : -hw, -hd + 0.01, hd - 0.02, z0 + 0.06, z0 + 1.07, 'z');
-    K.teil('Deckplatte');
-    K.box('vsw_stein', -hw - 0.035, hw + 0.035, -hd - 0.005, hd + 0.015, z0 + 1.08, z0 + 1.11, 'x');
-    feuer(K, F[0], F[1], hd - 0.24, hd - 0.02, F[2], F[3], 15);
-    tuer(K, F[0], F[1], hd - 0.002, F[2], F[3], { r: 0.05 });
-    luft(K, 0, hd, z0 + 0.38);
-    K.teil('Klappe');
-    K.box('ofen', -hw + 0.02, hw - 0.02, hd, hd + 0.012, z0 + 0.08, z0 + 0.33, 'x');
-    K.ball('stahl', [0, hd + 0.026, z0 + 0.28], 0.014);
+    ganz(K, 'Ofen', () => {
+      K.teil('Sockel');
+      K.box('ofen', -hw + 0.03, hw - 0.03, -hd + 0.03, hd - 0.04, z0, z0 + 0.05, 'x');
+      K.teil('Ofenkörper');
+      korpus(K, 'ofen', [-hw, hw, -hd, hd, z0 + 0.05, z0 + 1.08], [F[0], F[1], F[2], F[3], 0.28]);
+      for (const s of [-1, 1])
+        K.box(
+          'vsw_stein',
+          s > 0 ? hw : -hw - 0.03,
+          s > 0 ? hw + 0.03 : -hw,
+          -hd + 0.01,
+          hd - 0.02,
+          z0 + 0.06,
+          z0 + 1.07,
+          'z'
+        );
+      K.teil('Deckplatte');
+      K.box('vsw_stein', -hw - 0.035, hw + 0.035, -hd - 0.005, hd + 0.015, z0 + 1.08, z0 + 1.11, 'x');
+      feuer(K, F[0], F[1], hd - 0.24, hd - 0.02, F[2], F[3], 15);
+      tuer(K, F[0], F[1], hd - 0.002, F[2], F[3], { r: 0.05 });
+      luft(K, 0, hd, z0 + 0.38);
+      K.teil('Klappe');
+      K.box('ofen', -hw + 0.02, hw - 0.02, hd, hd + 0.012, z0 + 0.08, z0 + 0.33, 'x');
+      K.ball('stahl', [0, hd + 0.026, z0 + 0.28], 0.014);
+    });
     K.phase(3);
     wasserrohre(K, [-0.18, 0.18], -hd - 0.1, zb, [0.95, 0.25]);
     K.teil('Manometer');
@@ -574,9 +884,11 @@ export const VSWBAU = (() => {
     // a stepped top, a niche for the kettle
     K.box('vsw_putz', x0 + 0.05, xo - 0.05, -hd, hd - 0.06, z0 + 1.5, z0 + 1.62, 'x');
     K.box('vsw_putz', x0 + 0.1, xo - 0.1, -hd, hd - 0.13, z0 + 1.62, z0 + 1.72, 'x');
-    feuer(K, F[0], F[1], hd - 0.24, hd - 0.02, F[2], F[3], 17);
-    tuer(K, F[0], F[1], hd - 0.002, F[2], F[3]);
-    luft(K, cx, hd, z0 + 0.3);
+    ganz(K, 'Ofentür', () => {
+      feuer(K, F[0], F[1], hd - 0.24, hd - 0.02, F[2], F[3], 17);
+      tuer(K, F[0], F[1], hd - 0.002, F[2], F[3]);
+      luft(K, cx, hd, z0 + 0.3);
+    });
     K.phase(3);
     K.teil('Ofenbank');
     K.box('vsw_putz', xo, xe, -hd, hd - 0.04, z0, z0 + 0.38, 'x');
@@ -590,7 +902,16 @@ export const VSWBAU = (() => {
         const d = (2 * hd - 0.02) / 3,
           y = -hd + j * d,
           h = 0.022 + rnd(i * 5 + j) * 0.003;
-        K.box((i * 7 + j * 3) % 5 === 0 ? 'vsw_kachel2' : 'vsw_kachel', xo + i * tw + 0.003, xo + (i + 1) * tw - 0.003, y + 0.003, y + d - 0.003, z0 + 0.38, z0 + 0.38 + h, 'x');
+        K.box(
+          (i * 7 + j * 3) % 5 === 0 ? 'vsw_kachel2' : 'vsw_kachel',
+          xo + i * tw + 0.003,
+          xo + (i + 1) * tw - 0.003,
+          y + 0.003,
+          y + d - 0.003,
+          z0 + 0.38,
+          z0 + 0.38 + h,
+          'x'
+        );
       }
     // the backrest, a cushion and a folded blanket
     K.teil('Lehne');
@@ -625,30 +946,45 @@ export const VSWBAU = (() => {
     K.teil('Sockel');
     K.box('beton', -hw - 0.06, hw + 0.06, -hd - 0.06, hd + 0.06, zb, z0, 'x');
     K.phase(2);
-    K.teil('Kesselkörper');
-    K.box('vsw_blech', -hw, hw, -hd, hd - 0.02, z0 + 0.03, z0 + 1.12, 'z');
-    K.box('ofen', -hw + 0.02, hw - 0.02, -hd + 0.02, hd - 0.04, z0, z0 + 0.03, 'x');
-    for (const [a, b] of [
-      [0.62, 0.98],
-      [0.16, 0.54],
-    ]) {
-      K.teil('Kesseltür');
-      K.box('ofen', -0.2, 0.2, hd - 0.02, hd + 0.03, z0 + a, z0 + b, 'x');
-      for (const z of [a + 0.06, b - 0.06]) K.pipe('ofen', 'z', [-0.215, hd + 0.01, z0 + z], 0.07, 0.012, { cap: true });
-      K.stab('stahl', [0.13, hd + 0.05, z0 + (a + b) / 2], [0.24, hd + 0.05, z0 + (a + b) / 2 - 0.03], [0.02, 0.02], { rund: 8 });
-      K.pipe('stahl', 'y', [0.13, hd + 0.04, z0 + (a + b) / 2], 0.03, 0.016, { cap: true });
-    }
-    K.pipe('glut', 'y', [0, hd + 0.031, z0 + 0.35], 0.003, 0.02, { cap: true, seg: 14, cast: false });
-    K.teil('Regelung');
-    K.box('sack', -hw + 0.02, hw - 0.02, hd - 0.1, hd - 0.01, z0 + 1.02, z0 + 1.12, 'x');
-    K.box('tasse', -0.2, -0.08, hd - 0.01, hd - 0.006, z0 + 1.05, z0 + 1.1, 'x', N);
-    for (const x of [0.02, 0.1, 0.18]) K.pipe('stahl', 'y', [x, hd - 0.002, z0 + 1.07], 0.014, 0.013, { cap: true });
-    K.teil('Gebläse');
-    K.pipe('ofen', 'y', [0, -hd - 0.06, z0 + 0.86], 0.12, 0.08, { cap: true, seg: 18 });
+    ganz(K, 'Kessel', () => {
+      K.teil('Kesselkörper');
+      K.box('vsw_blech', -hw, hw, -hd, hd - 0.02, z0 + 0.03, z0 + 1.12, 'z');
+      K.box('ofen', -hw + 0.02, hw - 0.02, -hd + 0.02, hd - 0.04, z0, z0 + 0.03, 'x');
+      for (const [a, b] of [
+        [0.62, 0.98],
+        [0.16, 0.54],
+      ]) {
+        K.teil('Kesseltür');
+        K.box('ofen', -0.2, 0.2, hd - 0.02, hd + 0.03, z0 + a, z0 + b, 'x');
+        for (const z of [a + 0.06, b - 0.06])
+          K.pipe('ofen', 'z', [-0.215, hd + 0.01, z0 + z], 0.07, 0.012, { cap: true });
+        K.stab('stahl', [0.13, hd + 0.05, z0 + (a + b) / 2], [0.24, hd + 0.05, z0 + (a + b) / 2 - 0.03], [0.02, 0.02], {
+          rund: 8,
+        });
+        K.pipe('stahl', 'y', [0.13, hd + 0.04, z0 + (a + b) / 2], 0.03, 0.016, { cap: true });
+      }
+      K.pipe('glut', 'y', [0, hd + 0.031, z0 + 0.35], 0.003, 0.02, { cap: true, seg: 14, cast: false });
+      K.teil('Regelung');
+      K.box('sack', -hw + 0.02, hw - 0.02, hd - 0.1, hd - 0.01, z0 + 1.02, z0 + 1.12, 'x');
+      K.box('tasse', -0.2, -0.08, hd - 0.01, hd - 0.006, z0 + 1.05, z0 + 1.1, 'x', N);
+      for (const x of [0.02, 0.1, 0.18]) K.pipe('stahl', 'y', [x, hd - 0.002, z0 + 1.07], 0.014, 0.013, { cap: true });
+      K.teil('Gebläse');
+      K.pipe('ofen', 'y', [0, -hd - 0.06, z0 + 0.86], 0.12, 0.08, { cap: true, seg: 18 });
+    });
     K.phase(3);
     wasserrohre(K, [-0.2, 0.2], -hd - 0.1, zb, [1.05, 0.22]);
     K.pipe('ofen', 'y', [0, -hd - 0.1, z0 + 1.0], 0.2, 0.075, { seg: 18 });
-    dreh(K, 'ofen', 0, -hd - 0.2, [[0.085, z0 + 0.9], [0.085, z0 + 1.08]], { seg: 20 });
+    dreh(
+      K,
+      'ofen',
+      0,
+      -hd - 0.2,
+      [
+        [0.085, z0 + 0.9],
+        [0.085, z0 + 1.08],
+      ],
+      { seg: 20 }
+    );
     const z1 = rohr(K, o, 0, -hd - 0.2, z0 + 1.08, 0.15);
     K.phase(2);
     K.fl('Versorgung', p.name, 1, 'Stück');
@@ -666,19 +1002,43 @@ export const VSWBAU = (() => {
       h = p.w.mass[2];
     K.phase(1);
     K.teil('Fuß');
-    dreh(K, 'ofen', 0, 0, [[r - 0.12, zb], [r - 0.12, zb + 0.08]]);
+    dreh(K, 'ofen', 0, 0, [
+      [r - 0.12, zb],
+      [r - 0.12, zb + 0.08],
+    ]);
     K.phase(2);
-    K.teil('Speicher');
-    dreh(K, 'vsw_mantel', 0, 0, [[r - 0.03, zb + 0.08], [r, zb + 0.12], [r, zb + h - 0.12], [r - 0.05, zb + h - 0.03], [r - 0.16, zb + h]], { seg: 40 });
-    K.box('sack', -0.012, 0.012, -r - 0.004, -r + 0.01, zb + 0.14, zb + h - 0.14, 'z', N);
+    ganz(K, 'Speicher', () => {
+      dreh(
+        K,
+        'vsw_mantel',
+        0,
+        0,
+        [
+          [r - 0.03, zb + 0.08],
+          [r, zb + 0.12],
+          [r, zb + h - 0.12],
+          [r - 0.05, zb + h - 0.03],
+          [r - 0.16, zb + h],
+        ],
+        { seg: 40 }
+      );
+      K.box('sack', -0.012, 0.012, -r - 0.004, -r + 0.01, zb + 0.14, zb + h - 0.14, 'z', N);
+    });
     K.phase(3);
-    K.teil('Thermometer');
-    for (const z of [0.4, 0.8, 1.2, 1.5]) {
-      K.pipe('stahl', 'y', [0, r + 0.006, zb + z], 0.02, 0.034, { cap: true, seg: 18 });
-      K.pipe('tasse', 'y', [0, r + 0.017, zb + z], 0.003, 0.029, { cap: true, seg: 18 });
-      const w = 2.4 - z * 1.7;
-      K.stab('tomate', [0, r + 0.02, zb + z], [Math.sin(w) * -0.022, r + 0.02, zb + z + Math.cos(w) * 0.022], [0.003, 0.002], N);
-    }
+    ganz(K, 'Thermometer', () => {
+      for (const z of [0.4, 0.8, 1.2, 1.5]) {
+        K.pipe('stahl', 'y', [0, r + 0.006, zb + z], 0.02, 0.034, { cap: true, seg: 18 });
+        K.pipe('tasse', 'y', [0, r + 0.017, zb + z], 0.003, 0.029, { cap: true, seg: 18 });
+        const w = 2.4 - z * 1.7;
+        K.stab(
+          'tomate',
+          [0, r + 0.02, zb + z],
+          [Math.sin(w) * -0.022, r + 0.02, zb + z + Math.cos(w) * 0.022],
+          [0.003, 0.002],
+          N
+        );
+      }
+    });
     K.teil('Heizrohr');
     for (const [s, z] of [
       [-1, 0.25],
@@ -688,7 +1048,17 @@ export const VSWBAU = (() => {
     ]) {
       K.pipe('vsw_kupfer', 'x', [s * (r + 0.07), 0, zb + z], 0.16, 0.014, { cap: true });
       K.pipe('stahl', 'x', [s * (r + 0.02), 0, zb + z], 0.03, 0.026, { cap: true, seg: 6 });
-      K.box('tomate', s * (r + 0.09) - 0.035, s * (r + 0.09) + 0.035, 0.02, 0.028, zb + z + 0.012, zb + z + 0.022, 'x', N);
+      K.box(
+        'tomate',
+        s * (r + 0.09) - 0.035,
+        s * (r + 0.09) + 0.035,
+        0.02,
+        0.028,
+        zb + z + 0.012,
+        zb + z + 0.022,
+        'x',
+        N
+      );
       K.pipe('vsw_kupfer', 'z', [s * (r + 0.15), 0, zb + z / 2], z, 0.014, { cap: true });
     }
     K.phase(2);
@@ -702,32 +1072,87 @@ export const VSWBAU = (() => {
       zs = 0.42; // it stands on a round of a trunk: cooking at a sensible height
     K.phase(1);
     K.teil('Hackklotz');
-    dreh(K, 'stamm', 0, 0, [[0.25, 0], [0.225, 0.1], [0.22, zs]], { cap: false, seg: 22 });
+    dreh(
+      K,
+      'stamm',
+      0,
+      0,
+      [
+        [0.25, 0],
+        [0.225, 0.1],
+        [0.22, zs],
+      ],
+      { cap: false, seg: 22 }
+    );
     K.pipe('scheitend', 'z', [0, 0, zs - 0.002], 0.006, 0.221, { cap: true, seg: 22 });
     K.phase(2);
-    K.teil('Raketenofen');
-    dreh(K, 'ofen', 0, 0, [[0.115, zs + 0.002], [0.115, zs + 0.02], [0.1, zs + 0.03], [0.1, zs + 0.3], [0.115, zs + 0.31], [0.115, zs + 0.325]], { seg: 24 });
-    K.pipe('stahl', 'z', [0, 0, zs + 0.315], 0.026, 0.07, { seg: 20 });
-    K.box('ofen', -0.055, 0.055, 0.08, 0.16, zs + 0.05, zs + 0.16, 'x');
-    K.box('glut', -0.043, 0.043, 0.16, 0.163, zs + 0.09, zs + 0.15, 'x', N);
-    K.box('ofen', -0.06, 0.06, 0.155, 0.34, zs + 0.045, zs + 0.053, 'y');
-    for (let i = 0; i < 5; i++) K.stab('scheit', [-0.035 + i * 0.017, 0.16, zs + 0.075], [-0.05 + i * 0.026 + rnd(i) * 0.01, 0.46 + rnd(i + 3) * 0.06, zs + 0.085 + rnd(i + 7) * 0.02], [0.017, 0.017], { rund: 7 });
-    for (const s of [-1, 1]) {
-      K.stab('stahl', [s * 0.108, 0, zs + 0.17], [s * 0.14, 0, zs + 0.17], [0.01, 0.01], { rund: 6 });
-      K.pipe('stiel', 'z', [s * 0.145, 0, zs + 0.17], 0.12, 0.012, { cap: true });
-    }
-    K.teil('Topfauflage');
-    for (let i = 0; i < 3; i++) {
-      const w = i * 2.094 + 0.5;
-      K.stab('ofen', [Math.cos(w) * 0.05, Math.sin(w) * 0.05, zs + 0.34], [Math.cos(w) * 0.112, Math.sin(w) * 0.112, zs + 0.34], [0.01, 0.03]);
-    }
+    ganz(K, 'Raketenofen', () => {
+      dreh(
+        K,
+        'ofen',
+        0,
+        0,
+        [
+          [0.115, zs + 0.002],
+          [0.115, zs + 0.02],
+          [0.1, zs + 0.03],
+          [0.1, zs + 0.3],
+          [0.115, zs + 0.31],
+          [0.115, zs + 0.325],
+        ],
+        { seg: 24 }
+      );
+      K.pipe('stahl', 'z', [0, 0, zs + 0.315], 0.026, 0.07, { seg: 20 });
+      K.box('ofen', -0.055, 0.055, 0.08, 0.16, zs + 0.05, zs + 0.16, 'x');
+      K.box('glut', -0.043, 0.043, 0.16, 0.163, zs + 0.09, zs + 0.15, 'x', N);
+      K.box('ofen', -0.06, 0.06, 0.155, 0.34, zs + 0.045, zs + 0.053, 'y');
+      for (let i = 0; i < 5; i++)
+        K.stab(
+          'scheit',
+          [-0.035 + i * 0.017, 0.16, zs + 0.075],
+          [-0.05 + i * 0.026 + rnd(i) * 0.01, 0.46 + rnd(i + 3) * 0.06, zs + 0.085 + rnd(i + 7) * 0.02],
+          [0.017, 0.017],
+          { rund: 7 }
+        );
+      for (const s of [-1, 1]) {
+        K.stab('stahl', [s * 0.108, 0, zs + 0.17], [s * 0.14, 0, zs + 0.17], [0.01, 0.01], { rund: 6 });
+        K.pipe('stiel', 'z', [s * 0.145, 0, zs + 0.17], 0.12, 0.012, { cap: true });
+      }
+      K.teil('Topfauflage');
+      for (let i = 0; i < 3; i++) {
+        const w = i * 2.094 + 0.5;
+        K.stab(
+          'ofen',
+          [Math.cos(w) * 0.05, Math.sin(w) * 0.05, zs + 0.34],
+          [Math.cos(w) * 0.112, Math.sin(w) * 0.112, zs + 0.34],
+          [0.01, 0.03]
+        );
+      }
+    });
     K.teil('Pfanne');
     const zp = zs + 0.356;
-    dreh(K, 'ofen', 0, 0, [[0.125, zp], [0.15, zp + 0.045], [0.156, zp + 0.048]], { seg: 28, cap: false });
+    dreh(
+      K,
+      'ofen',
+      0,
+      0,
+      [
+        [0.125, zp],
+        [0.15, zp + 0.045],
+        [0.156, zp + 0.048],
+      ],
+      { seg: 28, cap: false }
+    );
     K.pipe('ofen', 'z', [0, 0, zp + 0.004], 0.006, 0.128, { cap: true, seg: 28 });
     K.stab('ofen', [-0.15, 0, zp + 0.035], [-0.36, 0.02, zp + 0.075], [0.03, 0.012]);
     // potatoes and onions in it
-    for (let i = 0; i < 9; i++) K.ball(i % 3 ? 'zitrone' : 'orange', [(rnd(i + 20) - 0.5) * 0.17, (rnd(i + 40) - 0.5) * 0.17, zp + 0.016], 0.017, 0.7);
+    for (let i = 0; i < 9; i++)
+      K.ball(
+        i % 3 ? 'zitrone' : 'orange',
+        [(rnd(i + 20) - 0.5) * 0.17, (rnd(i + 40) - 0.5) * 0.17, zp + 0.016],
+        0.017,
+        0.7
+      );
     // a bundle of dry twigs beside the block
     K.phase(3);
     K.teil('Reisig');
@@ -735,7 +1160,13 @@ export const VSWBAU = (() => {
       const y = -0.05 + rnd(i) * 0.13,
         z = 0.03 + rnd(i + 5) * 0.1,
         x = 0.36 + rnd(i + 9) * 0.05;
-      K.stab('scheit', [x, y - 0.22, z], [x + 0.03 * (rnd(i + 2) - 0.5), y + 0.2, z + 0.02 * rnd(i + 3)], [0.014 + 0.01 * rnd(i + 1), 0.014 + 0.01 * rnd(i + 1)], { rund: 6 });
+      K.stab(
+        'scheit',
+        [x, y - 0.22, z],
+        [x + 0.03 * (rnd(i + 2) - 0.5), y + 0.2, z + 0.02 * rnd(i + 3)],
+        [0.014 + 0.01 * rnd(i + 1), 0.014 + 0.01 * rnd(i + 1)],
+        { rund: 6 }
+      );
     }
     K.phase(2);
     K.fl('Versorgung', p.name, 1, 'Stück');
@@ -779,7 +1210,14 @@ export const VSWBAU = (() => {
           a = Rk + (rnd(s + 0.4) - 0.5) * 0.05,
           q = 0.088 + rnd(s + 0.7) * 0.045,
           hh = 0.082 + rnd(s + 0.2) * 0.04;
-        holzstueck(K, [c * a, si * a, z - 0.012 + (rnd(s + 0.6) - 0.5) * 0.02], [c * (a - lang), si * (a - lang), z + 0.012], q, hh, s);
+        holzstueck(
+          K,
+          [c * a, si * a, z - 0.012 + (rnd(s + 0.6) - 0.5) * 0.02],
+          [c * (a - lang), si * (a - lang), z + 0.012],
+          q,
+          hh,
+          s
+        );
       }
     }
     K.phase(3);
@@ -815,7 +1253,13 @@ export const VSWBAU = (() => {
       // bark up: a half log
       K.stab('scheitend', a, b, [w * 0.94, h * 0.55]);
       const u = [0, 0, h * 0.42];
-      K.stab('scheit', a.map((v, i) => v + u[i]), b.map((v, i) => v + u[i]), [w, h * 0.5], { rund: dach ? 0 : 0 });
+      K.stab(
+        'scheit',
+        a.map((v, i) => v + u[i]),
+        b.map((v, i) => v + u[i]),
+        [w, h * 0.5],
+        { rund: dach ? 0 : 0 }
+      );
     } else if (rot > 0.4) K.stab(rot > 0.56 ? 'scheitend' : 'vsw_scheit2', a, b, [w * 0.9, h]);
     else {
       // a round one, or turned on its edge
@@ -836,7 +1280,8 @@ export const VSWBAU = (() => {
     const y0 = -d / 2; // outside at −y, the room at +y
     K.phase(1);
     K.teil('Fuß');
-    for (const s of [-1, 1]) K.box('holz', s * (W / 2 - 0.09) - 0.04, s * (W / 2 - 0.09) + 0.04, -0.27, 0.27, zb, z0, 'y');
+    for (const s of [-1, 1])
+      K.box('holz', s * (W / 2 - 0.09) - 0.04, s * (W / 2 - 0.09) + 0.04, -0.27, 0.27, zb, z0, 'y');
     K.teil('Ständer');
     K.box('holz', x0, x0 + W, y0, y0 + d, z0, z0 + 0.06, 'x');
     for (const x of [x0, x0 + 0.62, x0 + W - st]) K.box('holz', x, x + st, y0, y0 + d, z0 + 0.06, z0 + H, 'z');
@@ -856,16 +1301,28 @@ export const VSWBAU = (() => {
     K.teil('Holzfaserplatte');
     K.box('vsw_weich', x0, x0 + W * 0.86, y0 - 0.022, y0, z0, z0 + H + 0.06, 'x');
     K.teil('Lattung');
-    for (const z of [0.08, 0.6, 1.12]) K.box('holz', x0, x0 + W * 0.7, y0 - 0.052, y0 - 0.022, z0 + z, z0 + z + 0.05, 'x');
+    for (const z of [0.08, 0.6, 1.12])
+      K.box('holz', x0, x0 + W * 0.7, y0 - 0.052, y0 - 0.022, z0 + z, z0 + z + 0.05, 'x');
     K.teil('Außenschalung');
-    for (let i = 0; i < 4; i++) K.box('moebel', x0 + i * 0.137, x0 + i * 0.137 + 0.132, y0 - 0.074, y0 - 0.052, z0 - 0.02, z0 + H + 0.08, 'z');
+    for (let i = 0; i < 4; i++)
+      K.box('moebel', x0 + i * 0.137, x0 + i * 0.137 + 0.132, y0 - 0.074, y0 - 0.052, z0 - 0.02, z0 + H + 0.08, 'z');
     // inside: the vapour brake with its taped joint, the lining
-    K.phase(4);
+    K.phase(3);
     K.teil('Dampfbremse');
     K.box('vsw_bahn', x0, x0 + W * 0.62, y0 + d + 0.005, y0 + d + 0.007, z0, z0 + H + 0.06, 'x');
     K.box('vsw_band', x0, x0 + W * 0.62, y0 + d + 0.007, y0 + d + 0.008, z0 + 0.62, z0 + 0.68, 'x', N);
     K.teil('Innenschalung');
-    for (let i = 0; i < 9; i++) K.box('boden', x0, x0 + W * (i < 5 ? 0.42 : 0.3), y0 + d + 0.008, y0 + d + 0.023, z0 + i * 0.146 + 0.001, z0 + i * 0.146 + 0.143, 'x');
+    for (let i = 0; i < 9; i++)
+      K.box(
+        'boden',
+        x0,
+        x0 + W * (i < 5 ? 0.42 : 0.3),
+        y0 + d + 0.008,
+        y0 + d + 0.023,
+        z0 + i * 0.146 + 0.001,
+        z0 + i * 0.146 + 0.143,
+        'x'
+      );
     // the bread knife that cuts the mats, a piece left over
     K.phase(2);
     K.teil('Zuschnitt');
@@ -874,18 +1331,23 @@ export const VSWBAU = (() => {
     K.box('stiel', W / 2 + 0.42, W / 2 + 0.53, 0.018, 0.05, zb + d, zb + d + 0.018, 'x');
     K.col(-W / 2, W / 2, -d / 2 - 0.07, d / 2 + 0.03, zb, z0 + H);
     // the list: what the whole building needs (o.aw, o.ad, o.ab, o.ag: its walls, roof, floor, panes in m² – vs_waerme_ort.js)
-    const A = (o.aw || 0) + (o.ad || 0) + (o.ab || 0),
-      name = { holzfaser: 'Holzfaser zwischen die Ständer', hanf: 'Hanf zwischen die Ständer', zellulose: 'Zellulose in die Fächer' }[w.stoff];
+    const A = (o.aw || 0) + (o.ad || 0) + (o.ab || 0) || 1.1, // (on its own: just the piece)
+      name = {
+        holzfaser: 'Holzfaser zwischen die Ständer',
+        hanf: 'Hanf zwischen die Ständer',
+        zellulose: 'Zellulose in die Fächer',
+      }[w.stoff];
     if (A > 0 && name) {
       K.phase(2);
       K.fl('Versorgung', `${name}, ${w.cm} cm`, Math.round(A * 0.9 * 10) / 10);
       K.phase(3);
       K.fl('Versorgung', 'Holzfaserplatte 22 mm als Windschutz', Math.round((o.aw || 0) * 10) / 10);
-      K.phase(4);
+      K.phase(3);
       K.fl('Versorgung', 'Dampfbremse feuchtevariabel mit Klebeband', Math.round(A * 1.1 * 10) / 10);
       K.fl('Versorgung', 'Innenschalung Fichte 15 mm', Math.round(((o.aw || 0) + (o.ad || 0)) * 10) / 10);
     }
-    if (o.ag > 0 && w.glas !== 'einfach') K.fl('Versorgung', w.glas === 'zwei' ? 'Zweifachglas' : 'Dreifachglas', Math.round(o.ag * 10) / 10);
+    if (o.ag > 0 && w.glas !== 'einfach')
+      K.fl('Versorgung', w.glas === 'zwei' ? 'Zweifachglas' : 'Dreifachglas', Math.round(o.ag * 10) / 10);
     B.top = z0 + H + 0.1;
   }
   return {

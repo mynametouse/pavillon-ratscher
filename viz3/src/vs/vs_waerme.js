@@ -1,7 +1,7 @@
 // ===================== natur versorgung: heat (VSWAERME, pure) – stoves, wood, insulation, warm water from the fire (chat `waerme`) =====================
 // What the core (vs/vs_kern.js) calls: typen / klein (the devices), start(N, nutz) → Z, rechne(Z, W, x) → the hour, pruefe(N).
 // The physics lives in vs_waerme_haus.js (loss, warming up, dew point) and vs_waerme_holz.js (wood), the looks in vs_waerme_bau.js;
-// vs_waerme_ort.js fits a device to the building it stands in.
+// vs_waerme_werk.js has the steps of putting it up, vs_waerme_ort.js fits a device to the building it stands in.
 //   VSWAERME.hausjahr(S, Q, nutz)   one building with its sources over the year: { monat: [{ kwh, gedeckt, rm, tmin }], kwh, rm, deckung, tmin }
 //   VSWAERME.quellen(N, id)         the sources that warm a building: [{ kw, eta, art, kg, … }]        VSWAERME.haus(N, id) → S with its insulation
 import { GBFORM } from '../gbau/gb_form.js';
@@ -11,6 +11,7 @@ import { VSWHAUS } from './vs_waerme_haus.js';
 import { VSWHOLZ } from './vs_waerme_holz.js';
 import { VSPROD_WAERME } from './vs_produkte_waerme.js';
 import { VSWBAU } from './vs_waerme_bau.js';
+import { VSWWERK } from './vs_waerme_werk.js';
 export const VSWAERME = (() => {
   const P = VSPROD_WAERME.produkte,
     de = (v, n = 0) => v.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n }),
@@ -37,7 +38,7 @@ export const VSWAERME = (() => {
           gr: x.gr || [[x.wort || 'Größe', w, d]],
           lim: x.lim || { w: [w, w], d: [d, d], h: [h, h] },
           fest: FEST,
-          vs: Object.assign({ gewerk: 'waerme' }, vs),
+          vs: Object.assign({ gewerk: 'waerme', phasen: VSWWERK.PHASEN[id], schritte: VSWWERK.SCHRITTE[id] }, vs),
         },
         x.wahl ? { wahl: x.wahl } : {}
       );
@@ -125,7 +126,16 @@ export const VSWAERME = (() => {
             { id: 'warm', netz: 'warm', p: [0.1, -0.24, (o.zb || 0) + 0.1], ein: false, max: 10 },
             rauch([0, 0, (o.zb || 0) + 1.55]),
           ],
-          w: o => ({ lTag: 200, l: 100, kwW: P[o.produkt].w.kw, warmwasser: 200, eta: P[o.produkt].w.eta, rohr: 102, kg: P[o.produkt].w.kg, holz: true }),
+          w: o => ({
+            lTag: 200,
+            l: 100,
+            kwW: P[o.produkt].w.kw,
+            warmwasser: 200,
+            eta: P[o.produkt].w.eta,
+            rohr: 102,
+            kg: P[o.produkt].w.kg,
+            holz: true,
+          }),
           produkte: ['badeofen', 'badeofen-einfach'],
           zahl: ORT,
         },
@@ -247,10 +257,19 @@ export const VSWAERME = (() => {
               k: 'stoff',
               name: 'Dämmstoff',
               def: 'holzfaser',
-              opt: ['holzfaser', 'hanf', 'zellulose'].map(id => ({ id, name: VSWHAUS.STOFF[id].name, text: VSWHAUS.STOFF[id].text })),
+              opt: ['holzfaser', 'hanf', 'zellulose'].map(id => ({
+                id,
+                name: VSWHAUS.STOFF[id].name,
+                text: VSWHAUS.STOFF[id].text,
+              })),
             },
             { k: 'cm', name: 'Dicke', def: '10', opt: VSWHAUS.DICK.map(c => ({ id: String(c), name: c + ' cm' })) },
-            { k: 'glas', name: 'Fenster', def: 'zwei', opt: Object.entries(VSWHAUS.GLAS).map(([id, g]) => ({ id, name: g.name })) },
+            {
+              k: 'glas',
+              name: 'Fenster',
+              def: 'zwei',
+              opt: Object.entries(VSWHAUS.GLAS).map(([id, g]) => ({ id, name: g.name })),
+            },
           ],
         }
       ),
@@ -298,12 +317,25 @@ export const VSWAERME = (() => {
     const L = im(N, id, q => q.w && q.w.kw).map(q => Object.assign({ id: q.id, name: q.name }, q.w));
     // a sauna house has its stove built in
     const k = N.knoten.get(id);
-    if (k && k.T && k.o && k.o.innen === 'sauna') L.push({ name: 'Saunaofen', kw: 13, eta: 0.65, art: 'dauer', kg: 80, sauna: true });
+    if (k && k.T && k.o && k.o.innen === 'sauna')
+      L.push({ name: 'Saunaofen', kw: 13, eta: 0.65, art: 'dauer', kg: 80, sauna: true });
     if (N.kanten.some(e => e.netz === 'heiz')) {
-      const I = N.inseln(['heiz'], { haus: false }).find(i => i.knoten.some(q => q.id === id || (q.im === id && q.art === 'speicher')));
+      const I = N.inseln(['heiz'], { haus: false }).find(i =>
+        i.knoten.some(q => q.id === id || (q.im === id && q.art === 'speicher'))
+      );
       if (I) {
         const W = I.knoten.filter(q => q.w && (q.w.kwW || q.w.wasser) && q.art !== 'boiler' && q.im !== id);
-        for (const q of W) L.push({ id: q.id, name: q.name, kw: q.w.kwW || q.w.wasser, eta: q.w.eta, art: 'wasser', kg: 0, W: q.w.W || 0, kwh: I.knoten.reduce((s, e) => s + ((e.w && e.w.kwhW) || 0), 0) });
+        for (const q of W)
+          L.push({
+            id: q.id,
+            name: q.name,
+            kw: q.w.kwW || q.w.wasser,
+            eta: q.w.eta,
+            art: 'wasser',
+            kg: 0,
+            W: q.w.W || 0,
+            kwh: I.knoten.reduce((s, e) => s + ((e.w && e.w.kwhW) || 0), 0),
+          });
       }
     }
     return L;
@@ -315,7 +347,16 @@ export const VSWAERME = (() => {
     const S = z.S,
       C = S.cwirk, // Wh/K
       // sun through the panes (the mean of the four sides), people, lamps
-      licht = z.glas ? (z.glas * S.g * 0.65 * (VSWETTER.flaeche(W, 90, 135) + VSWETTER.flaeche(W, 90, 225) + VSWETTER.flaeche(W, 90, 315) + VSWETTER.flaeche(W, 90, 45))) / 4 : 0,
+      licht = z.glas
+        ? (z.glas *
+            S.g *
+            0.65 *
+            (VSWETTER.flaeche(W, 90, 135) +
+              VSWETTER.flaeche(W, 90, 225) +
+              VSWETTER.flaeche(W, 90, 315) +
+              VSWETTER.flaeche(W, 90, 45))) /
+          4
+        : 0,
       frei = licht + da * 80,
       a = Math.exp(-z.G / C),
       ruhe = W.T + frei / z.G; // where the building drifts to by itself
@@ -456,12 +497,19 @@ export const VSWAERME = (() => {
     }
     const sum = k => M.reduce((s, e) => s + e[k], 0),
       kwh = sum('kwh');
-    return { monat: M, kwh, rm: sum('rm'), deckung: kwh > 1 ? sum('gedeckt') / kwh : 1, tmin: Math.min(...M.map(e => e.tmin)) };
+    return {
+      monat: M,
+      kwh,
+      rm: sum('rm'),
+      deckung: kwh > 1 ? sum('gedeckt') / kwh : 1,
+      tmin: Math.min(...M.map(e => e.tmin)),
+    };
   }
 
   // ---------------- the check ----------------
   const GROB = {
-    schornstein: 'Vor dem Kauf den Schornsteinfeger fragen: Er sagt, wo der Schornstein hindarf, und nimmt den Ofen vor dem ersten Feuer ab.',
+    schornstein:
+      'Vor dem Kauf den Schornsteinfeger fragen: Er sagt, wo der Schornstein hindarf, und nimmt den Ofen vor dem ersten Feuer ab.',
   };
   function pruefe(N) {
     const L = [],
@@ -472,7 +520,13 @@ export const VSWAERME = (() => {
       const h = k.im && N.knoten.get(k.im),
         brennt = k.w && (k.w.kw || k.w.kwW);
       if (k.art === 'daemmung') {
-        if (!h) add(1, k.id, 'Die Dämmung gehört zu keinem Gebäude.', 'Stell das Wandstück in das Gebäude, das gedämmt werden soll.');
+        if (!h)
+          add(
+            1,
+            k.id,
+            'Die Dämmung gehört zu keinem Gebäude.',
+            'Stell das Wandstück in das Gebäude, das gedämmt werden soll.'
+          );
         else {
           const t = VSWHAUS.taupunkt(k.w.warm);
           add(
@@ -502,7 +556,12 @@ export const VSWAERME = (() => {
       if (!brennt) continue;
       feuer++;
       if (!h) {
-        add(1, k.id, `${k.name} steht im Freien.`, 'Stell ihn in ein Gebäude. Dann bekommt er Bodenplatte und Schornstein passend zum Dach.');
+        add(
+          1,
+          k.id,
+          `${k.name} steht im Freien.`,
+          'Stell ihn in ein Gebäude. Dann bekommt er Bodenplatte und Schornstein passend zum Dach.'
+        );
         continue;
       }
       // the distance from the stove's side to the wall
@@ -554,11 +613,26 @@ export const VSWAERME = (() => {
           );
       }
       if (k.w.kg > 350)
-        add(1, k.id, `${k.name} wiegt ${de(k.w.kg)} kg.`, 'Ein Dielenboden trägt das nicht von selbst: zwei Betonsteine unter die Lagerhölzer setzen, genau unter dem Ofen.');
+        add(
+          1,
+          k.id,
+          `${k.name} wiegt ${de(k.w.kg)} kg.`,
+          'Ein Dielenboden trägt das nicht von selbst: zwei Betonsteine unter die Lagerhölzer setzen, genau unter dem Ofen.'
+        );
     }
     if (feuer) {
-      add(1, null, 'Schornstein und Ofen: der Schornsteinfeger nimmt sie ab.', `${GROB.schornstein} Die Mündung liegt nahe am First und 40 cm darüber; bei flachen Dächern zählt ein gedachter First mit 20 Grad (1. BImSchV § 19, gilt für neue Öfen seit 2022).`);
-      add(1, null, 'Ein Kohlenmonoxid-Melder gehört in jeden Raum mit Feuer.', 'Das Gas ist unsichtbar und riecht nicht. Der Melder kostet um 40 € und hält zehn Jahre. Glut nie mit geschlossener Luftklappe zurücklassen.');
+      add(
+        1,
+        null,
+        'Schornstein und Ofen: der Schornsteinfeger nimmt sie ab.',
+        `${GROB.schornstein} Die Mündung liegt nahe am First und 40 cm darüber; bei flachen Dächern zählt ein gedachter First mit 20 Grad (1. BImSchV § 19, gilt für neue Öfen seit 2022).`
+      );
+      add(
+        1,
+        null,
+        'Ein Kohlenmonoxid-Melder gehört in jeden Raum mit Feuer.',
+        'Das Gas ist unsichtbar und riecht nicht. Der Melder kostet um 40 € und hält zehn Jahre. Glut nie mit geschlossener Luftklappe zurücklassen.'
+      );
     }
     return L;
   }
