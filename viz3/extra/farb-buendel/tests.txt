@@ -1,10 +1,2 @@
 farb_buendel
-leistung
-werkstatt_heute
-garten_buendel_plan
 garten_buendel_fern
-garten_buendel_schatten
-garten_flott
-garage
-gebaeude
-garten_klar

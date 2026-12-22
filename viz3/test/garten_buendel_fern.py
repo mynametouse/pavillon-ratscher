@@ -6,6 +6,8 @@
 # they differ); walking through the garden and into the workshop: the same calls except the merged doors and saw; a thing of today chosen
 # by a real click in the Vogelblick at 74 m (the one whose largest piece is smallest on screen); a door opened and closed by a click on
 # foot after the Vogelblick; the saw's head runs along the track and its unit goes down with its merged parts; the cost of a decision.
+# (since 22.12.2026 both boots with ?nofarbbuendel: render/farb_buendel.js draws most of the small meshes together, near and far – here only
+# what FERN itself saves is looked at.)
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9082 --serve garten_buendel_fern[:mittel|:schnell]
 # Pictures in out/garten_buendel_fern[_<tier>]/: <view>_ohne.jpg (?nobuendelfern), <view>_fern.jpg, <view>_diff.jpg (difference × 4).
 import sys, os, time, json, base64
@@ -87,7 +89,7 @@ WALK = (('fuss_garten', "GAME.view(2, -14, 1.62, 0, -4)"),
 
 def boot(b, errs, query):
     pg = lib.page(b, 1280, 760, errs, tier=TIER)
-    lib.boot(pg, port, '?gg' + query)
+    lib.boot(pg, port, '?gg&nofarbbuendel' + query)
     pg.evaluate(HELP)
     # both boots at the same hour of the same day (the sun, the shadows and where people walk follow the game clock)
     pg.evaluate("if (window.CLOCK) { if (window.DN && !DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; if (window.DN) DN.update(true); } 0")
