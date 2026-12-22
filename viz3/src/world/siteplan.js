@@ -688,7 +688,11 @@ export const SITEPLAN = (() => {
     document.body.dataset.top = on ? '1' : '';
     $('sitebar').hidden = !on;
     svg.toggleAttribute('hidden', !on);
-    if (sc) sc.hidden = !on;
+    if (sc) {
+      sc.hidden = !on;
+      // the rotated plan puts north on the right: the arrow of the scale bar follows
+      sc.querySelector('b').textContent = on ? 'N →' : 'N ↑';
+    }
     {
       const M = MODES[MODE];
       setSunDir(on ? dirFromAz(205, 52) : dirFromAz(M.az, M.el));
@@ -723,7 +727,16 @@ export const SITEPLAN = (() => {
     drawOverlay();
     markDirty(true);
   }
+  // garten-gestalten G-058 (V21r): der lange Garten läuft Nord–Süd – auf dem Quer-Bildschirm soll er breit stehen, nicht hoch.
+  // Die Draufsicht wird deshalb 90° um ihre Blickachse gedreht (Norden nach rechts). Reine Darstellungssache: die Welt bleibt,
+  // und jede Screen↔Welt-Rechnung (Raycast, Beschriftung, Maßstab) liest die gedrehte Kamera und läuft mit. Ziehen und Zoomen
+  // rechnen Screen-Deltas auf dieselbe Weise weiter (rechts = Norden, unten = Osten).
+  function quer() {
+    cam.up.set(-1, 0, 0);
+    cam.lookAt(V(P.tx, P.ty, cam.position.y - 1));
+  }
   function onCam() {
+    if (S.on) quer();
     if (!S.on || (fragt && camKey() === camK)) return;
     drawOverlay();
   }
@@ -806,8 +819,8 @@ export const SITEPLAN = (() => {
           m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
         P.th = THREE.MathUtils.clamp((S.pinch.th * S.pinch.d) / Math.max(20, d), 14, TOPMAX());
         const k = wpp();
-        P.tx -= (m[0] - S.pinch.m[0]) * k;
-        P.ty += (m[1] - S.pinch.m[1]) * k;
+        P.tx -= (m[1] - S.pinch.m[1]) * k;
+        P.ty -= (m[0] - S.pinch.m[0]) * k;
         S.pinch.m = m;
         markDirty();
         return;
@@ -842,8 +855,8 @@ export const SITEPLAN = (() => {
       }
       if (D.moved) {
         const k = wpp();
-        P.tx -= (e.clientX - D.last[0]) * k;
-        P.ty += (e.clientY - D.last[1]) * k;
+        P.tx -= (e.clientY - D.last[1]) * k;
+        P.ty -= (e.clientX - D.last[0]) * k;
         D.last = [e.clientX, e.clientY];
         markDirty();
       }
@@ -933,12 +946,12 @@ export const SITEPLAN = (() => {
         px = e.clientX - r.left - r.width / 2,
         py = e.clientY - r.top - r.height / 2,
         k0 = wpp();
-      const gx = P.tx + px * k0,
-        gy = P.ty - py * k0;
+      const gx = P.tx + py * k0,
+        gy = P.ty + px * k0;
       P.th = THREE.MathUtils.clamp(P.th * Math.exp(e.deltaY * 0.0012), 14, TOPMAX());
       const k1 = wpp();
-      P.tx = gx - px * k1;
-      P.ty = gy + py * k1;
+      P.tx = gx - py * k1;
+      P.ty = gy - px * k1;
       markDirty();
     },
     { passive: false, capture: true }
@@ -1255,6 +1268,7 @@ export const SITEPLAN = (() => {
     hooks: HOOKS,
     ground, // feat/gartenbau: the ground point under a pointer event (the ghost of a building being placed)
     wpp, // garten-tempo (V20u): metres per pixel of the plan, from the kept size of the stage (no question to the layout)
+    istQuer: () => S.on && cam.up.x < -0.5, // die Draufsicht ist wirklich gedreht (quer() hat schon gelaufen); Rahmung und Griffe gelten nur dann.
   };
 })();
 LATE.SITEPLAN = SITEPLAN;
