@@ -133,6 +133,124 @@ const HAND = {
     WB.tafel(z, 4);
     return m;
   },
+  // all tools in their own frames, z (the way they work) to the lower right; the handles as balls: red right, blue left
+  async werkzeug(namen) {
+    const { GGWERKZEUG } = await import('../../viz3/src/gg/gg_werkzeug.js');
+    FIG.forEach(f => (f.g.visible = false));
+    for (const m of stuetzen.splice(0)) WB.scene.remove(m);
+    const T = WB.THREE,
+      z = [],
+      L = (namen || GGWERKZEUG.namen()).map(n => [n, GGWERKZEUG.hol(n)]);
+    await ruhig(1500);
+    L.forEach(([n, W], i) => {
+      WB.scene.add(W.g);
+      stuetzen.push(W.g);
+      if (W.erde) W.erde.visible = true;
+      if (W.zug) W.zug(0.4);
+      const x = (i % 6) * 5 - 12,
+        y = Math.floor(i / 6) * 6;
+      W.g.position.copy(WB.V(x, y, 1.2));
+      for (const [s, c] of [['R', 0xff2020], ['L', 0x2040ff]])
+        if (W[s]) {
+          const b = new T.Mesh(new T.SphereGeometry(Math.max(0.012, W[s].r * 1.25), 10, 8), WB.mat({ color: c }));
+          b.position.copy(W[s].p);
+          W.g.add(b);
+          const e = new T.Mesh(new T.CylinderGeometry(0.004, 0.004, 0.12), WB.mat({ color: c }));
+          e.position.copy(W[s].p).addScaledVector(W[s].t, 0.06);
+          e.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), W[s].t);
+          W.g.add(e);
+        }
+      W.g.updateMatrixWorld(true);
+      const b = new T.Box3().setFromObject(W.g),
+        c = b.getCenter(new T.Vector3()),
+        r = b.getSize(new T.Vector3()).length();
+      z.push({ von: [c.x + r * 0.95, -c.z - r * 0.75, c.y + r * 0.45], nach: [c.x, -c.z, c.y], fov: 40, text: n });
+    });
+    WB.tafel(z, 6);
+    return L.length;
+  },
+  // taking up, setting or laying a part as the stage moves it (gg/gg_schau_rein.js teilPose): l = its size along x (across), y (ahead), z (up);
+  // o: { h: height of its middle when it lies, trag: the middle while carried, dauer, ph }
+  bewege(art, l, o = {}) {
+    const f = FIG[o.wer || 0],
+      T = WB.THREE,
+      h = o.h ?? l[2] / 2,
+      trag = o.trag || [0, 0.42, 1.0],
+      ziel = [o.x || 0, o.vorn ?? 0.55, h],
+      dauer = o.dauer || 3,
+      ph = o.ph || [0.1, 0.38, 0.62, 0.95],
+      me = new T.Mesh(new T.BoxGeometry(l[0], l[2], l[1]), WB.mat(o.glas ? { color: 0xbfd6da, transparent: true, opacity: 0.5 } : { color: 0xc9a46c })),
+      ob = new T.Object3D(),
+      gl = s => (s <= 0 ? 0 : s >= 1 ? 1 : s * s * (3 - 2 * s)),
+      m = [];
+    nurEine(f);
+    for (const x of stuetzen.splice(0)) WB.scene.remove(x);
+    me.castShadow = true;
+    WB.scene.add(me);
+    stuetzen.push(me);
+    if (o.unter) stuetzen.push(WB.kasten(o.unter, { color: 0x9a7d52 }));
+    ob.userData.kasten = { a: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], l };
+    const lauf = (t, dt) => {
+      const k = t / dauer;
+      let p = trag,
+        q = ziel,
+        w = 1,
+        hat = true;
+      if (art === 'holen') {
+        [p, q] = [ziel, trag];
+        hat = k >= 0.3;
+        w = gl((k - 0.3) / 0.7);
+      } else w = gl(k / 0.66);
+      const c = [0, 1, 2].map(i => p[i] + (q[i] - p[i]) * w);
+      if (art === 'holen') c[2] += Math.sin(Math.PI * w) * 0.12;
+      else if (k < 0.66) c[2] += 0.06 * w;
+      else c[2] = ziel[2] + 0.06 * (1 - gl((k - 0.66) / 0.34));
+      me.position.copy(WB.V(...c));
+      ob.position.copy(me.position);
+      ob.updateMatrixWorld(true);
+      f.stelle(0, 0, 0, 0);
+      f.traegt(hat ? ob : null);
+      f.griff(art, { an: ziel, n: [0, -1], dauer, boden: 0 }, t);
+      f.takt(dt);
+    };
+    // before it: standing with it in the hands, or empty
+    const start = () => {
+      f.g.visible = false;
+      f.takt(0);
+      f.g.visible = true;
+      for (let i = 0; i < 12; i++) {
+        f.geh([0, -0.35 + i * 0.03, 0, 0], 1 / 24);
+        me.position.copy(WB.V(...(art === 'holen' ? ziel : [trag[0], trag[1] - 0.35 + i * 0.03, trag[2]])));
+        ob.position.copy(me.position);
+        ob.updateMatrixWorld(true);
+        f.traegt(art === 'holen' ? null : ob);
+        f.takt(1 / 24);
+      }
+    };
+    const z = [];
+    for (const [ax, ay] of [
+      [0.85, 0.45],
+      [-0.9, 0.35],
+    ])
+      ph.forEach((k, i) =>
+        z.push({
+          vor: () => {
+            if (!i) {
+              start();
+              this._t = 0;
+            }
+            while (this._t < k * dauer - 1e-6) lauf((this._t += 1 / 24), 1 / 24);
+            m.push([k, +(f.mess.hand * 1000).toFixed(0), +f.mess.gelenk.toFixed(0), +f.mess.dreh.toFixed(0)]);
+          },
+          von: [ax * (o.nah || 3.4), 0.3 + ay * (o.nah || 3.4), (o.mz || 0.85) + 0.5],
+          nach: [0, 0.3, o.mz || 0.85],
+          fov: 34,
+          text: art + ' ' + l.join('×') + ' ' + (k * 100).toFixed(0) + ' %',
+        })
+      );
+    WB.tafel(z, ph.length);
+    return m.slice(0, ph.length);
+  },
   // one grip as a sheet: the phases (seconds) in columns, seen from the right front and from the left; o: { h: height of the place, wer, seite, … }
   async griff(art, o = {}) {
     const f = FIG[o.wer || 0],
@@ -153,8 +271,9 @@ const HAND = {
     setz(0.1);
     await ruhig(700); // the tool's model
     const m = [],
-      ab = o.nah || 2.5,
-      mz = o.mz ?? Math.max(0.55, Math.min(1.2, (h + 1.5) / 2 - 0.25)),
+      steht = h < 0.35 && /graben|schaufeln|stampfen|mischen|giessen|holen|setzen/.test(art),
+      ab = o.nah || (steht ? 3.4 : h > 1.6 ? 3 : 2.5),
+      mz = o.mz ?? (steht ? 0.82 : Math.max(0.55, Math.min(h > 1.6 ? 1.45 : 1.2, (h + 1.5) / 2 - 0.25))),
       z = [];
     for (const [ax, ay] of o.von || [
       [0.8, 0.42],
