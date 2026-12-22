@@ -13,6 +13,7 @@
 import { GBKAT } from './gb_katalog.js';
 import { GPSUN } from '../gplan/gplan_sun.js';
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what a wall, a terrace, a mound needs
+import { GBSPASS } from './gb_spass.js'; // natur-spass: what a zip line, a trebuchet … asks for
 import { GBBAU } from './gb_bau.js'; // garten-wasser2: wasserplan – brooks as chains, their spring stones
 export const GBREGELN = (() => {
   // garten-zaeune (V21e): [the tip, why and how] for the fences and gates of the catalogue's group „Hecken und Zäune“
@@ -1055,6 +1056,10 @@ export const GBREGELN = (() => {
           items,
           site && site.boundary ? polyDist(foot, site.boundary) : null
         ))
+          add(it.id, lvl, k, text, grund);
+      // ---- natur-spass: free ways, flight paths ----
+      if (f.spass)
+        for (const [lvl, k, text, grund] of GBSPASS.rat(it, site, x, dirName(frontDeg(it))))
           add(it.id, lvl, k, text, grund);
       // ---- more small things: the practice ----
       if (B.extra && B.extra.tank)

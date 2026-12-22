@@ -18,6 +18,7 @@ import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBKARTEN } from './gb_karten.js';
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
+import { GBSPASS } from './gb_spass.js'; // natur-spass: shapes of its own (a pumpkin, a sail)
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 export const GB3D = (() => {
@@ -479,6 +480,7 @@ export const GB3D = (() => {
   FLAT.add('w_gischt'); // garten-wasser2: foam lies on the water
   FLAT.add('gel_tief'); // echt-bauen gelaende: the dark earth of an open pit
   function mat(key, o) {
+    if (key.startsWith('sp:')) return mat(key.slice(key.lastIndexOf(':') + 1), o); // natur-spass: a part that moves – a mesh of its own, no material of its own
     // garten-stile: an aged thing (o.alter 'grau' | 'moos'): the same material's tinted twin, made once (alt below)
     if (o && (o.alter === 'grau' || o.alter === 'moos'))
       return alt(key, mat(key, Object.assign({}, o, { alter: 'neu' })), o);
@@ -671,6 +673,13 @@ export const GB3D = (() => {
     } else if (p.t === 'stein') {
       // echt-bauen gelaende: a stone of a wall, a step, a slab – its triangles come from gb_gelaende.js
       const n = GBGEL.netz(p);
+      g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(n.pos, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(n.nor, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(n.uv, 2));
+    } else if (p.t === 'form') {
+      // natur-spass: a shape of its own – its triangles come from gb_spass.js
+      const n = GBSPASS.netz(p);
       g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(n.pos, 3));
       g.setAttribute('normal', new THREE.BufferAttribute(n.nor, 3));
@@ -1130,6 +1139,7 @@ export const GB3D = (() => {
       if (glass) m.renderOrder = 2;
       else if (wire) m.renderOrder = 1;
       m.userData.gbau = it.id;
+      if (e.m.startsWith('sp:')) m.userData.sp = e.m; // natur-spass: gg/gg_spass.js finds what moves
       group.add(m);
     }
     if (window.GBECHT && window.GBECHT.sitz) window.GBECHT.sitz(group, B); // garten-echt: the thing's soft shade on the ground

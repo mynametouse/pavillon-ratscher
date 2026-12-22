@@ -91,8 +91,8 @@ export const GBPROJ = (() => {
       o = B.o,
       typ = B.typ;
     let h;
-    // echt-bauen gelaende: the hours of its own work plan (kept: the plan is not worked out twice for the same thing)
-    if (f.gel && B.werk) {
+    // echt-bauen gelaende: the hours of its own work plan (kept: the plan is not worked out twice for the same thing) – natur-spass: too
+    if ((f.gel || f.spass) && B.werk) {
       const k = typ + JSON.stringify(o);
       if (!PLANSTD.has(k)) {
         if (PLANSTD.size > 60) PLANSTD.clear();

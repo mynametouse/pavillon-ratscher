@@ -1,0 +1,215 @@
+// natur-spass: funny things one can really build and use (gbau/gb_spass_rein.js the physics, gbau/gb_spass.js the constructions) – the rope under a
+// rider, the ride, the trebuchet, flight and swing against numbers worked out by hand; every thing holds with somebody in it, its plan keeps the
+// laws of all plans, its lists have a price. Pure, no browser.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { GBKAT } from '../../src/gbau/gb_katalog.js';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBLISTE } from '../../src/gbau/gb_liste.js';
+import { GBAUFBAU } from '../../src/gbau/gb_aufbau.js';
+import '../../src/gbau/gb_frei_statik.js';
+import '../../src/gbau/gb_frei_werk.js';
+import { GBWERK } from '../../src/gbau/gb_werk.js';
+import { GBSPASS } from '../../src/gbau/gb_spass.js';
+import { GBSPREIN as R } from '../../src/gbau/gb_spass_rein.js';
+
+const nah = (a, b, tol, m = '') => assert.ok(Math.abs(a - b) <= tol * Math.max(1e-9, Math.abs(b)), `${m} ${a} ≠ ${b}`);
+const TYPEN = GBKAT.TYPEN.filter(T => T.spass),
+  formen = T => [
+    ...T.gr.map(([, w, d, h]) => ({ w, d, h })),
+    { w: T.lim.w[0], d: T.lim.d[0], h: T.lim.h[0] },
+    { w: T.lim.w[1], d: T.lim.d[1], h: T.lim.h[1] },
+  ];
+
+test('the rope: laid out for its rider it hangs as deep as wished, pulls P / (4 f), and its two halves keep its length everywhere', () => {
+  const S = R.seil({ l: 20, za: 4, zb: 4, d: 12, m: 85, f: 0.05 });
+  // level ends, the load in the middle: 1 m deep; the pull along each half P / (2 sin α), tan α = 1 / 10
+  nah(4 - S.z(10), 1, 0.01, 'depth');
+  nah(S.zug(10), (85 * 9.81) / (2 * Math.sin(Math.atan(0.1))), 0.01, 'pull');
+  // an ellipse round the two ends: both halves together as long as the rope is under its pull there
+  for (const x of [1, 3, 7, 12, 18]) {
+    const z = S.z(x),
+      L = Math.hypot(x, 4 - z) + Math.hypot(20 - x, 4 - z),
+      EA = 0.4 * 144 * 100e3;
+    nah(L, S.lang * (1 + S.zug(x) / EA), 1e-4, 'length at ' + x);
+    assert.ok(z > S.z(10) - 1e-6, 'nowhere deeper than in the middle');
+  }
+  // empty it hangs in its own curve: the slack left without the stretch, 2 √(10² + 1²) − 20 − T l / EA, as a parabola f = √(3/8 l · slack)
+  const schlupf = 2 * Math.sqrt(101) - 20 - (S.zug(10) * 20) / (0.4 * 144 * 100e3);
+  nah(S.f0, Math.sqrt(0.375 * 20 * schlupf), 0.01, 'empty');
+  assert.ok(S.f0 > 0.75 && S.f0 < 0.87);
+  // a heavier rider: deeper, more pull
+  assert.ok(S.lage(10, 120 * 9.81).z < S.z(10) && S.lage(10, 120 * 9.81).T > S.zug(10) * 1.3);
+  // a tighter rope pulls harder – why nobody stretches it flat
+  const straff = R.seil({ l: 20, za: 4, zb: 4, d: 12, m: 85, f: 0.025 });
+  assert.ok(straff.zugMax > S.zugMax * 1.9 && straff.zugMax < S.zugMax * 2.1);
+});
+
+test('the ride: energy, speed, the brake, the seat – and it comes to rest where the way is lowest', () => {
+  for (const w of [13, 20, 28, 34]) {
+    const M = GBSPASS.seilMass({ w, h: 1.3 }),
+      F = R.fahrt(M.S);
+    let t = 0,
+      phi = 0,
+      seil = 0;
+    while (t < 90 && !(F.ruhe > 1.1 && t > 4)) {
+      R.fahre(F, 0.02, t < 0.7 ? 1.9 : 0);
+      t += 0.02;
+      phi = Math.max(phi, Math.abs(F.phi));
+      seil = Math.max(seil, F.x);
+      assert.ok(F.x > 0 && F.x < M.l, 'on the rope');
+    }
+    const tag = `${w} m: `;
+    // no faster than the drop allows (with what the push gave)
+    const drop = M.S.z(F.e.von) - M.S.tief.z;
+    assert.ok(F.vmax < Math.sqrt(2 * 9.81 * drop + 2.2) + 0.05, tag + F.vmax);
+    assert.ok(F.vmax > 2.2 && F.vmax < 7.5, tag + 'a ride for grown-ups and children: ' + F.vmax);
+    assert.ok(t < 60, tag + 'over after ' + t);
+    // the coil holds it off the mast, the feet too (the seat swings up to there)
+    assert.ok(seil < M.l - 1, tag + 'braked at ' + seil + ' of ' + M.l);
+    // (stopped from 3 to 4 m/s it swings up 40 to 55°: v = √(2 g l (1 − cos φ)))
+    assert.ok(phi < 0.98, tag + 'the seat swings ' + phi);
+    // the feet clear of the grass
+    assert.ok(M.S.tief.z - GBSPASS.SB.haengt >= GBSPASS.SB.frei - 0.01, tag + 'clear of the ground');
+    assert.ok(M.za > M.zb && M.h >= 1 && M.h < 2.6, tag + JSON.stringify([M.h, M.za, M.zb]));
+  }
+});
+
+test('flying: without air the parabola of the textbook, with air a little shorter; a step does not matter', () => {
+  const v = 20 / Math.SQRT2,
+    A = R.flug({ p: [0, 0], v: [v, v], r: 0, luft: false });
+  nah(A.weit, (20 * 20) / 9.81, 1e-3, 'v² / g');
+  nah(A.hoch, (v * v) / (2 * 9.81), 1e-3, 'v² / 2 g');
+  nah(A.t, (2 * v) / 9.81, 1e-3);
+  nah(A.v, 20, 1e-3, 'as fast as it started');
+  const B = R.flug({ p: [0, 0], v: [v, v], m: 1.6, r: 0.085 });
+  assert.ok(B.weit < A.weit * 0.96 && B.weit > A.weit * 0.75, 'drag: ' + B.weit);
+  nah(R.flug({ p: [0, 2], v: [15, 9], m: 2, h: 0.001 }).weit, R.flug({ p: [0, 2], v: [15, 9], m: 2 }).weit, 1e-3);
+});
+
+test('the trebuchet: it throws forward, farther with more stones, never more than the crate falls; then the arm comes to rest upright', () => {
+  for (const d of [2.6, 3.1, 3.7]) {
+    let vor = 0;
+    for (const n of [1, 2, 3, 4]) {
+      const W = GBSPASS.katapultWeit({ d }, n),
+        S = R.schuss(Object.assign({}, W.M, { los: W.los })),
+        tag = `${d} m, filling ${n}: `;
+      assert.ok(W.weit > vor + 3, tag + W.weit);
+      vor = W.weit;
+      assert.ok(S.energie > 0.1 && S.energie < 0.75, tag + 'the share of the energy that flies away ' + S.energie);
+      assert.ok(S.los.winkel > 0.4 && S.los.winkel < 0.95, tag + 'let go at ' + S.los.winkel);
+      assert.ok(S.los.p[1] > W.M.achse + W.M.lang, tag + 'high over the axle');
+      const E = S.bilder[S.bilder.length - 1];
+      nah(E[1], Math.PI / 2, 0.12, tag + 'the arm at rest');
+      nah(E[3], -Math.PI / 2, 0.12, tag + 'the crate hangs');
+      // the reach is that of the flight of what was let go
+      nah(R.flug({ p: S.los.p, v: S.los.v, m: W.M.mk, r: W.M.rk }).weit, W.weit, 1e-6);
+      // no jumps between two pictures
+      for (let i = 1; i < S.bilder.length; i++) assert.ok(Math.abs(S.bilder[i][1] - S.bilder[i - 1][1]) < 0.2, tag + 'picture ' + i);
+    }
+    assert.ok(vor < 70, 'the garden is not that large: ' + vor);
+  }
+  // energy is kept while the ball is in the sling (no friction): fall of the crate and the arm = what moves and what was lifted
+  const o = Object.assign({}, R.BLIDE, { reib: 0, los: 0.2 }),
+    g = 9.81;
+  let q = R.ruhe(o),
+    auf = true;
+  const E = p => {
+      const [a, b, c, da, db, dc] = p,
+        K = R.kugel(o, p),
+        vk = [-o.lang * Math.sin(a) * da - o.schlinge * Math.sin(b) * db, o.lang * Math.cos(a) * da + o.schlinge * Math.cos(b) * db],
+        vg = [o.kurz * Math.sin(a) * da - o.haengt * Math.sin(c) * dc, -o.kurz * Math.cos(a) * da + o.haengt * Math.cos(c) * dc],
+        zg = o.achse - o.kurz * Math.sin(a) + o.haengt * Math.sin(c),
+        Ia = o.ma * (o.am * o.am + (o.lang + o.kurz) ** 2 / 12) + 0.02 * o.mg;
+      return (
+        0.5 * o.mk * (vk[0] ** 2 + vk[1] ** 2) + 0.005 * db * db + 0.5 * o.mg * (vg[0] ** 2 + vg[1] ** 2) + 0.01 * o.mg * dc * dc + 0.5 * Ia * da * da +
+        o.mk * g * K[1] + o.mg * g * zg + o.ma * g * (o.achse + o.am * Math.sin(a))
+      );
+    },
+    E0 = E(q);
+  let arbeit = 0;
+  for (let i = 0; i < 700; i++) {
+    const s = R.schritt(o, q, 0.001, o.mk, auf);
+    if (auf && s.N <= 0) {
+      auf = false;
+      continue;
+    }
+    // (the bolt of the crate gives a little friction in the model)
+    arbeit += 0.5 * q[5] * q[5] * 0.001;
+    q = s.q;
+  }
+  nah(E(q) + arbeit, E0, 0.02, 'energy');
+});
+
+test('the swing: the period of the pendulum, slower when it goes high; rhythm lifts it, the wrong rhythm brakes, left alone it dies down', () => {
+  const l = 3;
+  nah(R.periode(l), 2 * Math.PI * Math.sqrt(l / 9.81), 1e-9);
+  nah(R.periode(l, Math.PI / 3), 1.0732 * R.periode(l), 1e-3, 'at 60° 7,3 % slower');
+  // measured from the simulation without friction
+  const S = R.schaukel({ l, phi: 0.6, luft: 0, seil: 0 });
+  let t0 = null,
+    T = 0;
+  for (let i = 0; i < 4000 && !T; i++) {
+    const p = S.phi;
+    R.schwinge(S, 0.005);
+    if (p < 0 && S.phi >= 0) {
+      if (t0 === null) t0 = S.t;
+      else T = S.t - t0;
+    }
+  }
+  nah(T, R.periode(l, 0.6), 0.01, 'period');
+  nah(S.hoch, 0.6, 0.01, 'as high as before');
+  const lauf = (druck, s = 30, phi = 0.5) => {
+    const X = R.schaukel({ l, phi });
+    for (let t = 0; t < s; t += 0.02) R.schwinge(X, 0.02, druck(X));
+    return X.hoch;
+  };
+  const allein = lauf(() => 0),
+    mit = lauf(X => Math.sign(X.w)),
+    gegen = lauf(X => -Math.sign(X.w), 8);
+  assert.ok(allein < 0.42 && allein > 0.15, 'alone ' + allein);
+  assert.ok(mit > 0.85 && mit < 1.25, 'with rhythm ' + mit);
+  assert.ok(gegen < 0.12, 'against it ' + gegen);
+  // from a standstill a push is enough to begin
+  assert.ok(lauf(X => (X.w >= 0 ? 1 : -1), 40, 0) > 0.8);
+});
+
+test('every thing: on its own shelf, it holds with somebody in it, one reaches every floor, the numbers fit its size', () => {
+  assert.ok(TYPEN.length >= 2);
+  for (const T of TYPEN) {
+    assert.ok(T.gruppe === 'Spaß und Spiel' && T.kind === 'klein' && T.text.length > 60, T.id);
+    for (const o of formen(T)) {
+      const B = GBBAU.build(T.id, o),
+        P = B.pruefung(),
+        tag = `${T.id} ${o.w} × ${o.d}: `;
+      assert.equal(P.stufe, 0, tag + JSON.stringify([...P.gesamt.map(g => g.text), ...[...P.teile.values()].flatMap(e => (e.stufe ? e.L.map(m => m.text) : []))]).slice(0, 400));
+      assert.equal(B.spass.art, T.id);
+      assert.ok(B.parts.every(p => p.ph >= 1 && p.ph <= 3) && B.list.every(e => e.ph >= 1), tag + 'phases');
+      assert.ok(B.facts.klein && !B.facts.geschlossen && B.facts.first > 0.5 && B.facts.first < 6.5, tag + B.facts.first);
+      // nothing sticks out of the place it says it takes by more than a hand
+      for (const p of B.parts)
+        if (p.t === 'box') assert.ok(p.a[0] > -o.w / 2 - 0.35 && p.a[1] < o.w / 2 + 0.35 && p.a[2] > -B.foot.hy - 1.6 && p.a[3] < B.foot.hy + 1.6, tag + p.m + ' ' + p.a);
+      const S = GBLISTE.summe(B);
+      assert.ok(S.alles > 40 && S.alles < 4000 && S.eigen <= S.alles, tag + JSON.stringify(S));
+      assert.ok(!/undefined|NaN/.test(GBLISTE.text([{ B }], { datum: 'x' })), tag);
+      for (const e of B.list) if (e.kat === 'Spiel') assert.ok(GBSPASS.PREISE.some(q => e.bez.startsWith(q[0])), tag + 'a price for ' + e.bez);
+    }
+  }
+});
+
+test('every thing has a plan of its own that keeps the laws of all plans (gb_werk.js), its phases have names and texts', () => {
+  for (const T of TYPEN)
+    for (const o of formen(T)) {
+      const B = GBBAU.build(T.id, o),
+        W = GBWERK.planVon(B),
+        tag = `${T.id} ${o.w} × ${o.d}: `;
+      assert.deepEqual(GBWERK.pruefe(B, W), [], tag);
+      assert.equal(W.teile.filter(t => !t.hilf).reduce((n, t) => n + t.p.length, 0), B.parts.length, tag + 'the sum is the thing');
+      const N = new Set(['Vorbereiten', 'Fertigstellen', ...GBAUFBAU.phasenVon(B).map(p => p.name)]);
+      for (const s of W.schritte) assert.ok(N.has(s.phase), `${tag}${s.id} belongs to the phase ${s.phase}`);
+      for (const s of W.schritte) for (const k of ['was', 'achten', 'fehler', 'sicher']) assert.ok(!s[k] || (/[.!?]$/.test(s[k]) && !/\b(du|dir|dich|dein\w*)\b/i.test(s[k]) && s[k].length <= 520), `${tag}${s.id} ${k}: ${s[k]}`);
+      const PH = GBAUFBAU.phasenVon(B);
+      assert.ok(PH.length >= 2 && PH.length <= 3, tag + PH.length + ' phases');
+      for (const p of PH) assert.ok(p.name.length <= 26 && p.kurz.length <= 24 && p.text.length >= 60 && p.text.length <= 430 && /[.!]$/.test(p.text), `${tag}${p.name}: ${p.text.length} ${p.text}`);
+    }
+});
