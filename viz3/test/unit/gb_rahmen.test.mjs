@@ -136,11 +136,13 @@ test('a pot at the nursery stays at the nursery, one in the garden goes with it'
 });
 
 test('the plan code and the published plan: the site’s own mark counts, else the state’s', () => {
-  const alt = { v: 1, ts: 5, variant: 'B', site: kopie(SITE), layout: { v: 1 } },
+  const alt = { v: 1, ts: 5, variant: 'B', site: kopie(SITE), layout: { v: 1, moved: { stuhl: { x: 1, y: 2, z: 0, rot: 90 } } } },
     n = R.ganz(alt, AN);
   assert.equal(n.rahmen, 2);
   assert.equal(n.site.rahmen, 2);
   assert.deepEqual(R.lageplan(SITE, AN), n.site);
+  // the furniture keeps the drawing's coordinates whatever way the garden lies (pavilion/plan.js)
+  assert.deepEqual(n.layout, alt.layout);
   assert.deepEqual(R.ganz(n, AUS), alt);
   assert.equal(R.ganz(n, AN), n);
   assert.equal(R.ganz(alt, AUS), alt);
@@ -154,16 +156,6 @@ test('a file of drafts', () => {
   assert.deepEqual(R.datei(kopie(n), AUS), f);
 });
 
-test('furniture set by hand: a model’s turn counts the other way round', () => {
-  const f = { v: 1, moved: { stuhl: { x: 1, y: 2, z: 0, rot: 90 } }, removed: ['tisch'], added: [{ type: 'bank', x: 8, y: -3, z: 0, rot: 350 }] },
-    n = R.moebel(f, AN);
-  near(n.moved.stuhl.rot, 90 + AN.PHI, 1e-3);
-  near(R.moebel(f, AN, () => true).moved.stuhl.rot, AN.az(90), 1e-3);
-  near(n.added[0].x, AN.nach(8, -3)[0]);
-  assert.deepEqual(n.removed, ['tisch']);
-  assert.deepEqual(R.moebel(n, AUS), f);
-});
-
 test('measured anew: a plan saved with another turn comes to the new place', () => {
   const alt = { an: true, PHI: -20, D: [2, 2], C: [1, 1] },
     x = R.plan(PLAN, alt),
@@ -175,7 +167,7 @@ test('measured anew: a plan saved with another turn comes to the new place', () 
 
 test('broken plans are handed on, not thrown at', () => {
   for (const v of [null, 3, 'x', [], {}, { items: 3 }, { items: [null, { x: 'a' }], best: 5, entw: { rest: null } }, { fences: [3, { pts: [1, null] }], heute: { baum: [3, [1]], ding: 4 } }])
-    for (const f of [R.plan, R.pflanzen, R.lageplan, R.ganz, R.datei, R.moebel]) f(v, AN);
+    for (const f of [R.plan, R.pflanzen, R.lageplan, R.ganz, R.datei]) f(v, AN);
   // a mark without its numbers: where the turn is off nobody knows it – left alone, not guessed
   const m = { rahmen: 2, items: [{ x: 1, y: 2, az: 0 }] };
   assert.equal(R.plan(m, AUS), m);
