@@ -23,6 +23,7 @@ import { SAVE } from '../core/save.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { BWARTEN } from '../bewuchs/bw_arten.js';
+import { P } from '../game/walkable.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GPMODEL as M } from '../gplan/gplan_model.js';
 import { GP3D } from '../gplan/gplan_3d.js';
@@ -485,7 +486,7 @@ export const GGJAHRE = (() => {
     if (w.monat >= 4 && w.monat <= 10)
       for (const Q of GB3D.LIVE.values()) {
         const f = art3(Q);
-        if (!f || f.art !== 'wiese') continue;
+        if (!f || f.art !== 'wiese' || (DING.get(Q.it.id) || {}).gruen) continue;
         const a = J.alter(f, U.t);
         if (a === null) continue;
         const mix = J.wiese(a, U.stufe),
@@ -525,10 +526,23 @@ export const GGJAHRE = (() => {
       LM = GBKARTEN.laubMaterial(),
       KM = GBKARTEN.kernMaterial();
     for (const L of GB3D.LIVE.values()) {
-      const D = { L, pfl: null, laub: null, kern: null, bilder: new Map(), was: '' };
+      const D = {
+        L,
+        pfl: null,
+        laub: null,
+        kern: null,
+        gruen: null,
+        linie: [],
+        bilder: new Map(),
+        was: '',
+        gbilder: new Map(),
+        gwas: '',
+      };
       for (const c of L.group.children) {
         if (!c.isMesh) continue;
         if (c.material === PM) D.pfl = c;
+        else if (c.material.name === 'gruen') D.gruen = c;
+        else if (/^linie:(laub|kern)/.test(c.material.name)) D.linie.push({ m: c, geo0: c.geometry, z: null });
         else if (c.material === LM) D.laub = c;
         else if (c.material === KM) D.kern = c;
       }
@@ -544,7 +558,13 @@ export const GGJAHRE = (() => {
         L.group.add(D.pfl);
         D.pfl.updateMatrixWorld(true);
       }
-      if (!D.pfl && !(D.laub && f)) continue;
+      D.gteile = D.gruen ? L.B.parts.filter(p => p.t === 'gruen') : [];
+      if (!D.pfl && !D.gruen && !((D.laub || D.linie.length) && f)) continue;
+      D.ggeo0 = D.gruen && D.gruen.geometry;
+      for (const q of D.linie) {
+        q.z = bodenVon(L, q.m);
+        q.m.geometry = q.geo0.clone();
+      }
       D.geo0 = D.pfl && D.pfl.geometry;
       if (D.laub) {
         D.lgeo0 = D.laub.geometry;
@@ -574,8 +594,19 @@ export const GGJAHRE = (() => {
       if (D.eigen) {
         D.L.group.remove(D.pfl);
         D.geo0.dispose();
-      } else if (D.pfl) D.pfl.geometry = D.geo0;
-      for (const g of D.bilder.values()) g.dispose();
+      } else if (D.pfl) {
+        D.pfl.geometry = D.geo0;
+        D.pfl.visible = true;
+      }
+      if (D.gruen) {
+        D.gruen.geometry = D.ggeo0;
+        D.gruen.visible = true;
+      }
+      for (const g of [...D.bilder.values(), ...D.gbilder.values()]) g.dispose();
+      for (const q of D.linie) {
+        q.m.geometry.dispose();
+        q.m.geometry = q.geo0;
+      }
       if (D.laub) {
         D.laub.geometry.dispose();
         D.laub.geometry = D.lgeo0;
@@ -615,6 +646,93 @@ export const GGJAHRE = (() => {
     if (g.boundingSphere) out.boundingSphere = g.boundingSphere.clone();
     return out;
   }
+  // free beds and meadows (gbau/gb_gruen_3d.js builds every plant from triangles): the same list at the size of the year. While the years run every
+  // second month and half as fine; at most a dozen pictures of a bed are kept
+  const WNAME = {
+    klatschmohn: 'w_mohn',
+    kornblume: 'w_kornblume',
+    margerite: 'w_margerite',
+    hahnenfuss: 'w_hahnenfuss',
+    rotklee: 'w_rotklee',
+    glockenblume: 'w_glockenblume',
+    schafgarbe: 'w_schafgarbe',
+    wilde_moehre: 'w_moehre',
+  };
+  function gruenBild(D, w) {
+    const f = D.f,
+      art = f ? f.art : 'stauden',
+      a = f ? J.alter(f, U.t) : U.t;
+    if (a === null) return null;
+    const Z = J.zustand(U.stufe, a, art),
+      s = Math.round(J.wuchs(art, a, 1).h * 8) / 8,
+      weg = Math.round(Z.gras * 6) / 6,
+      m = U.spiel ? Math.min(11, w.monat | 1) : w.monat,
+      jahre = art === 'wiese' ? Math.min(5, Math.round(a)) : 0,
+      key = [m, s, weg, jahre, U.spiel ? 'f' : ''].join(':');
+    if (D.gwas === key) return undefined;
+    D.gwas = key;
+    const alt = D.gbilder.get(key);
+    if (alt) {
+      D.gbilder.delete(key);
+      D.gbilder.set(key, alt);
+      return alt;
+    }
+    let mix = null;
+    if (art === 'wiese') {
+      mix = J.wiese(jahre, U.stufe).filter(q => WNAME[q.art]);
+      mix.sum = mix.reduce((v, q) => v + q.k, 0);
+    }
+    const p = D.gteile[0],
+      G3 = window.GBGRUEN3D;
+    if (!p || !G3) return undefined;
+    const liste = [];
+    D.gteile.forEach(q =>
+      q.liste.forEach((e, i) => {
+        const blume = mix && WERTE.has(e.art);
+        if (!blume && art !== 'wiese' && weg && h01(e.k || i, 41) < weg * 0.75) return;
+        let id = e.art;
+        if (blume) {
+          // the flowers of the year in the places of the list; what the grasses take stays empty
+          let z = h01(e.k || i, 43) * Math.max(11, mix.sum);
+          id = null;
+          for (const b of mix)
+            if ((z -= b.k) <= 0) {
+              id = WNAME[b.art];
+              break;
+            }
+          if (!id) return;
+        }
+        liste.push(Object.assign({}, e, { art: id, h: (e.h || 1) * s }));
+      })
+    );
+    const g = G3.geo(Object.assign({}, p, { liste, tag: m * 30.4 - 15, fein: (p.fein || 1) * (U.spiel ? 0.5 : 1) }));
+    if (D.L.own)
+      legeAuf(
+        D.L,
+        g,
+        G3.boden((x, y) => KERN.ground(x, y))
+      );
+    g.computeBoundingSphere();
+    D.gbilder.set(key, g);
+    U.stat.bilder++;
+    if (D.gbilder.size > 12) {
+      const [k0, g0] = D.gbilder.entries().next().value;
+      D.gbilder.delete(k0);
+      if (D.gruen.geometry !== g0) g0.dispose();
+    }
+    return g;
+  }
+  const WERTE = new Set(Object.values(WNAME));
+  // what is built flat laid on the ground of its thing
+  function legeAuf(L, g, boden) {
+    const p = g.attributes.position,
+      r = L.r;
+    for (let i = 0; i < p.count; i++) {
+      const lx = p.getX(i),
+        ly = -p.getZ(i);
+      p.setY(i, p.getY(i) + boden(r.cx + lx * r.c - ly * r.s, r.cy + lx * r.s + ly * r.c) - L.gz);
+    }
+  }
   function beetBild(D, w) {
     const f = D.f,
       art = f ? f.art : 'stauden',
@@ -640,18 +758,16 @@ export const GGJAHRE = (() => {
         doy
       );
       if (q) L.push(q);
-    }
-    g = zusammen(L);
-    // a free bed lies on uneven ground
-    if (D.L.own) {
-      const p = g.attributes.position,
-        r = D.L.r;
-      for (let i = 0; i < p.count; i++) {
-        const lx = p.getX(i),
-          ly = -p.getZ(i);
-        p.setY(i, p.getY(i) + KERN.ground(r.cx + lx * r.c - ly * r.s, r.cy + lx * r.s + ly * r.c) - D.L.gz);
+      // grown together: from the third summer on every perennial has spread, a second tuft beside it closes the gap
+      if (art === 'stauden' && wu.dicht > 0.8 && !weg) {
+        const w0 = h01(p.k, 44) * 6.283,
+          c = [p.c[0] * 0.97 + Math.cos(w0) * 0.2, p.c[1] * 0.9 + Math.sin(w0) * 0.17, p.c[2]],
+          q2 = GBKARTEN.karte(Object.assign({}, p, { c, k: p.k + 7, h: (p.h || 1) * s * 0.86 }), doy);
+        if (q2) L.push(q2);
       }
     }
+    g = zusammen(L);
+    if (D.L.own) legeAuf(D.L, g, (x, y) => KERN.ground(x, y)); // a free bed lies on uneven ground
     g.computeBoundingSphere();
     D.bilder.set(key, g);
     U.stat.bilder++;
@@ -677,18 +793,40 @@ export const GGJAHRE = (() => {
     return g;
   }
   function beete(w) {
-    for (const D of DING.values())
+    for (const D of DING.values()) {
+      if (D.gruen) {
+        const g = gruenBild(D, w);
+        if (g !== undefined) {
+          D.gruen.visible = !!g && g.attributes.position.count > 0;
+          if (D.gruen.visible) D.gruen.geometry = g;
+        }
+      }
       if (D.pfl) {
         const g = beetBild(D, w);
         if (g === undefined) continue;
         D.pfl.visible = !!g && g.attributes.position.count > 0;
         if (D.pfl.visible) D.pfl.geometry = g;
       }
+    }
+  }
+  // a hedge along a curve (gbau/gb_linie.js): its nets grow in height, vertex by vertex
+  function linien(D) {
+    const a = J.alter(D.f, U.t),
+      h = J.wuchs('hecke', a, Math.max(0.4, D.f.hoch)).h * (1 + 0.3 * J.zustand(U.stufe, a, 'hecke').wild),
+      q = Math.round(Math.max(0.12, h) * 24);
+    if (q === D.hq) return;
+    D.hq = q;
+    for (const e of D.linie) {
+      const p = e.m.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setY(i, e.z.b[i] + (e.z.p[i * 3 + 1] - e.z.b[i]) * (q / 24));
+      p.needsUpdate = true;
+    }
   }
   // a hedge of an age: young it is a row of single plants, low, each with its few twigs; they grow into one another and up to the height it is cut at.
   // The vertices are written anew only when it has grown a step (about 7 cm), not every frame
   function hecken() {
     for (const D of DING.values()) {
+      if (D.f && D.linie.length) linien(D);
       if (!D.laub || !D.f) continue;
       const a = J.alter(D.f, U.t),
         W = J.wuchs('hecke', a, D.f.hoch),
@@ -884,6 +1022,7 @@ export const GGJAHRE = (() => {
     if (v && !U.an && !zeigeAn(true)) return false;
     if (v && U.t >= J.JAHRE - 0.01) U.t = 0;
     U.spiel = v;
+    U.dreh = v && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     render();
     if (!v) {
       zeige3d();
@@ -915,9 +1054,13 @@ export const GGJAHRE = (() => {
     if (!U.an || !U.spiel) return;
     U.t = Math.min(J.JAHRE, U.t + (Math.min(dt, 0.12) * J.JAHRE) / DAUER);
     if (U.el) U.el.querySelector('input').value = U.t;
+    // from above the view walks slowly round the garden, until somebody takes hold of it
+    if (U.dreh && P.mode === 'orbit') P.az += Math.min(dt, 0.12) * 1.3;
     zeige3d();
     if (U.t >= J.JAHRE) spiele(false);
   }, 'gg/gg_jahre');
+  for (const k of ['pointerdown', 'wheel'])
+    stage.addEventListener(k, () => (U.dreh = false), { passive: true, capture: true });
   // a change of the plan while the years are shown
   const bald = () => {
     if (!U.an) return;
