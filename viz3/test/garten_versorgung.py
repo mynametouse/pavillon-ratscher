@@ -36,7 +36,7 @@ with lib.browser() as b:
         ck('nothing before it is asked for', J("[!document.getElementById('ggvs'), !document.getElementById('ggvs-ov'), !GGVS.stand.N]") == [True, True, True])
         # (the plan's own programs are there before the count)
         E("GG.ansicht('plan')"); steps(20); E("GG.ansicht('vogel')"); steps(30)
-        p0 = E("GAME.R.info.programs.length")
+        E("window.K0 = new Set(GAME.R.info.programs.map(p => p.id))")
         pg.click('#ggtop [data-knopf="versorgung"]', timeout=20000)
         rest()
         st = J("({ gew: [...document.querySelectorAll('#ggvs .gg-vs-l b')].map(e => e.textContent), m: document.querySelectorAll('#ggvs .gg-vs-m').length, st: document.querySelectorAll('#ggvs .gg-vs-st li').length, bib: getComputedStyle(document.getElementById('ggbib')).display, ms: GGVS.stand.ms })")
@@ -105,8 +105,10 @@ with lib.browser() as b:
         steps(3)
         ck('Esc closes it, the library is back', J("[GGVS.an, document.getElementById('ggvs').hidden, getComputedStyle(document.getElementById('ggbib')).display !== 'none']") == [False, True, True])
         ck('watching: a device brings its steps along', E("(() => { const i = GBAU.state.items.find(q => /speicher|station/.test(q.typ)); return !!i && GGSCHAU.plan(GBAU.built(i)).schritte.length >= 4; })()"))
-        p1 = E("GAME.R.info.programs.length")
-        ck('no new shader program', p1 - p0 <= 0, json.dumps([p0, p1]))
+        # (a flight may bring a far thing with a program of its own into the picture: only the devices' own materials count)
+        pr = J("""(() => { const out = []; for (const L of GB3D.LIVE.values()) if (GBKAT.typ(L.it.typ).vs || L.it.typ === 'leitung') L.group.traverse(o => { if (!o.isMesh) return;
+          const p = GAME.R.properties.get(o.material).currentProgram; if (p && !K0.has(p.id)) out.push(L.it.typ); }); return out; })()""")
+        ck('the devices bring no new shader program', pr == [], json.dumps(pr))
     except Exception as ex:
         import traceback
         traceback.print_exc()
