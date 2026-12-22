@@ -5,7 +5,7 @@
 # shader program; the speech goes on by a tap; at the end one card in the stage's own; a game of skill by the keys; closed: nothing runs, the
 # wreath is gone, badges and switches are kept (pav-leben-v1). Pictures in out/garten_leben/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9166 --serve garten_leben
-import sys, os, json
+import sys, os, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
@@ -25,6 +25,17 @@ with lib.browser() as b:
         E(f"(() => {{ for (let k = 0; k < {int(sek / dt)}; k++) KERN.update({dt}); }})()")
         E("GAME.step(0.02)")
 
+    def warte(js, sek=300):
+        """until js holds – the frame loop stands still in tests (lib.boot: FREEZE), so KERN.until would never be asked again and never run out:
+        the world is driven from here, by the clock on the wall at most 5 minutes; then the test fails instead of hanging"""
+        t0 = time.time()
+        while time.time() - t0 < min(sek, 300):
+            E("(() => { for (let k = 0; k < 3; k++) KERN.update(0.05); })()")
+            if E(f"!!({js})"):
+                return True
+            time.sleep(0.25)
+        raise TimeoutError(f'nach {min(sek, 300)} s nicht: {js}')
+
     def page_shot(name):
         E("new Promise(r => requestAnimationFrame(() => r()))")
         lib.page_shot(pg, OUT, name)
@@ -36,8 +47,9 @@ with lib.browser() as b:
         E("if (!DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 15 * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true)")
         lib.settle_light(pg)
         ck('nothing at the start: no box in the page, nothing runs', E(f"!document.getElementById('ggleben') && {TAKTE} === 0"))
-        E("KERN.scenario('wintergarten').run()")
-        E("KERN.until(() => GGSCHAU.an && GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da()), 90)")
+        E("void KERN.scenario('wintergarten').run()")
+        warte("GGSCHAU.an")
+        warte("GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())")
         E("GAME.step(0.05)")
         q = J("(b => b && { typ: b.typ, name: b.name, n: b.plan ? b.plan.schritte.length : 0, first: b.first, mitte: b.mitte })(GGSPIEL.bau())")
         ck('the building shown is known: plan, name, middle, the end of its ridge above it',
@@ -62,7 +74,7 @@ with lib.browser() as b:
         lauf(1.0)
         E("GAME.step(0.05)")
         p0 = E("GAME.R.info.programs.length")
-        E(f"KERN.until(() => GGSCHAU.B.i >= {i}, 0.2).catch(() => 0); (() => {{ for (let k = 0; k < 900 && GGSCHAU.B.i < {i}; k++) KERN.update(0.05); }})()")
+        E(f"(() => {{ for (let k = 0; k < 900 && GGSCHAU.B.i < {i}; k++) KERN.update(0.05); }})()")
         lauf(4.4)
         r = J(f"({{ s: {ST}, k: !!GAME.scene.getObjectByName('gg-richtkranz'), first: GGSPIEL.bau().first }})")
         ck('when the roof’s frame stands: the topping-out, the wreath at the ridge', i > 0 and r['k'] and r['s']['feier'] and abs(r['s']['kranz'][1] - r['first'][2]) < 0.2, json.dumps(r))

@@ -20,6 +20,95 @@ export const GBGELWERK = (() => {
     lose = V => Math.max(1, Math.ceil(V / MASS.KARRE)); // of bulk goods that come loose
   // soil by the cubic metre as one digs it: „0,9 m³, das sind etwa 15 Schubkarren“
   const erd = V => `${de(V, V < 1 ? 2 : 1)} m³ Boden, das sind etwa ${karren(V)} Schubkarren`;
+  // What to check and what goes wrong where the same work comes several times (course after course, layer after layer): the first time
+  // the sentence of the step, then one after the other from here – nobody reads the same advice five times. [beginning, others …]
+  const REIHUM = [
+    [
+      'Mit der flachen Hand drücken',
+      'Von der Seite an der Mauer entlangschauen: Die Fläche folgt der Schnur, kein Stein steht vor.',
+      'Den Zollstock an die Fugen halten: Bis zur nächsten Fuge darunter sind es überall mindestens 10 cm.',
+      'Kräftig an einem Stein ziehen: Er sitzt fest, auch ohne seinen Nachbarn.',
+      'Die Latte an die Fläche legen: Sie berührt jeden Stein dieser Lage.',
+      'Die Lage liegt in der Waage. Kleine Unterschiede gleicht die nächste Lage aus.',
+      'Eine Kelle Wasser auf die Lage gießen: Es läuft nach innen ab, nicht über die Vorderkante.',
+    ],
+    [
+      'Mit dem Keil von vorn',
+      'Zwei kleine Steine nehmen, wo ein großer hinpasst. Jede Fuge ist eine schwache Stelle.',
+      'Einen Stein hochkant stellen, damit er höher reicht. Er liegt auf der breiten Seite, sonst dreht er sich heraus.',
+      'Alle guten Steine unten verbauen. Für die oberen Lagen ein paar schöne, flache zurücklegen.',
+      'Unsortiert vom Haufen nehmen. Nach Größe ausgebreitet findet man den passenden Stein viel schneller.',
+    ],
+    [
+      'Einen kippelnden Stein von vorn',
+      'Zwei kleine Steine nehmen, wo ein großer hinpasst. Jede Fuge ist eine schwache Stelle.',
+      'Nur auf die Vorderseite achten. Gehalten wird der Stein hinten, dort muss er satt aufliegen.',
+      'Einen Stein hochkant stellen, damit er höher reicht. Er liegt auf der breiten Seite, sonst dreht er sich heraus.',
+      'Unsortiert vom Haufen nehmen. Nach Größe ausgebreitet findet man den passenden Stein viel schneller.',
+    ],
+    [
+      'Beim Drüberlaufen gibt',
+      'Den Spaten ansetzen: Er geht nur mit dem Fuß hinein, nicht von allein.',
+      'Das Vlies liegt glatt zwischen Kies und Erde und ist nirgends eingerissen.',
+      'Die Schicht fällt leicht zur Mauer hin ab, in der Mitte bleibt kein Wasser stehen.',
+      'Die Mauer steht noch genau an der Latte, sie hat sich beim Stampfen nicht bewegt.',
+    ],
+    [
+      'Zu nah an der Mauer stampfen',
+      'Nassen, klebrigen Boden einbauen. Er lässt sich nicht verdichten, ein paar Tage abtrocknen lassen.',
+      'Wurzeln, Soden oder Bauschutt mit einfüllen. Sie verrotten oder lassen Hohlräume, und die Fläche sackt.',
+      'Zwei Schichten auf einmal schütten, um Zeit zu sparen. Unten bleibt der Boden locker.',
+      'Den Kies hinter der Mauer vergessen, wenn es schnell gehen soll. Genau dort drückt später das Wasser.',
+    ],
+    [
+      'Jede Stufe hat 1 bis 2 %',
+      'Mit beiden Füßen auf die Vorderkante treten: Nichts gibt nach, nichts kippelt.',
+      'Den Zollstock anhalten: Die Stufe ist auf den halben Zentimeter so hoch wie die darunter.',
+      'Hinauf- und hinuntergehen, ohne hinzusehen: Der Fuß findet jede Stufe von allein.',
+      'Die Wasserwaage quer auf der Stufe zeigt genau waagerecht.',
+      'Der Block greift 5 cm unter die nächste Stufe, dahinter ist alles satt mit Kies gefüllt.',
+    ],
+    [
+      'Verschieden hohe Stufen',
+      'Die Fuge über die Fuge der unteren Stufe legen. Versetzt halten sich die Blöcke gegenseitig.',
+      'Den Block auf lose Erde setzen. Darunter gehört gestampfter Schotter, sonst sinkt er im Winter ab.',
+      'Den Auftritt zu knapp machen. Unter 30 cm geht man auf Zehenspitzen.',
+      'Die Seiten offen lassen. Ohne Wangensteine rieselt die Füllung heraus.',
+      'Die Vorderkante scharf lassen. Einmal mit dem Hammer brechen, dann splittert sie nicht.',
+    ],
+    [
+      'Wasserwaage an jedes fünfte Holz',
+      'Kräftig an einem Kopf rütteln: Das Holz bewegt sich nicht, die Reihe bleibt gerade.',
+      'Zwischen zwei Hölzern passt höchstens ein kleiner Finger hindurch.',
+      'Die Schnur an den Köpfen entlang berührt jedes Holz.',
+    ],
+    [
+      'Zu flach einbinden',
+      'Die Hirnseite nach unten unbehandelt lassen. Dort zieht das Holz Wasser und fault zuerst.',
+      'Mit dem Hammer direkt auf den Kopf schlagen. Ein Brett dazwischenlegen, sonst reißt das Holz auf.',
+      'Erde statt Schotter in den Graben füllen. Sie hält das Holz nass und gibt nach.',
+    ],
+    [
+      'Die Oberkanten laufen',
+      'Auch die zweite Reihe steht genau über der ersten, vorn ohne Absatz.',
+      'Eine Latte über alle Körbe liegt überall auf.',
+    ],
+    [
+      'Kein Stein passt durch',
+      'Auf den Korb klopfen: Nichts klappert, die Steine sitzen verkeilt.',
+      'Der Deckel lässt sich ohne Gewalt schließen, die Steine stehen nicht über.',
+    ],
+    [
+      'Die Körbe einzeln füllen',
+      'Die oberen Körbe nicht mit den unteren verbinden. Erst alle Spiralen machen daraus eine Mauer.',
+      'Schief anfangen. Ein Zentimeter unten sind oben zwei.',
+    ],
+    [
+      'Die Distanzhalter vergessen',
+      'Die Steine nur hineinschütten. Vorn von Hand setzen, dann sieht der Korb aus wie eine Mauer.',
+      'Zu kleine Steine kaufen. Sie rieseln mit der Zeit durch das Gitter.',
+    ],
+  ];
   // ---------------------------------------------------------------- a plan in the making ----------------------------------------------------------------
   function werk(B) {
     const T = [],
@@ -91,6 +180,16 @@ export const GBGELWERK = (() => {
         return q;
       },
       plan(name, annahmen = []) {
+        for (const k of ['achten', 'fehler']) {
+          const da = new Set();
+          for (const s of S) {
+            if (da.has(s[k])) {
+              const R = REIHUM.find(L => s[k].startsWith(L[0]));
+              s[k] = (R && R.slice(1).find(t => !da.has(t))) || s[k];
+            }
+            da.add(s[k]);
+          }
+        }
         S.forEach((s, i) => {
           s.nr = i + 1;
           s.id = 's' + (i + 1);

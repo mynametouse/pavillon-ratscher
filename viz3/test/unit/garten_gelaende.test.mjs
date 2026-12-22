@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBGEL } from '../../src/gbau/gb_gelaende.js';
+import { GBWERK } from '../../src/gbau/gb_werk.js';
 import { GBGELWERK } from '../../src/gbau/gb_gelaende_werk.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
@@ -228,6 +229,8 @@ test('work plans: the laws of the contract for every type and choice; the texts 
         tag = id + ' ' + JSON.stringify(o) + ': ';
       assert.ok(W && W.v === 1 && W.typ === id && W.schritte.length >= 3 && W.annahmen.length >= 2, tag + 'a plan');
       assert.deepEqual(GBGELWERK.pruefe(W, B), [], tag);
+      // … and the laws all plans share (gbau/gb_werk.js; areas have no phases there: their parts are counted above)
+      assert.deepEqual(GBWERK.pruefe(B, W, { streng: false }).filter(t => !(T.fl && /Teile gesetzt/.test(t))), [], tag);
       for (const s of W.schritte) {
         for (const k of ['was', 'achten', 'fehler'])
           assert.ok(

@@ -68,7 +68,7 @@ with lib.browser() as b:
             z = J("({ sel: GBAU.ui.sel, zonen: !!(window.GGZONEN && GGZONEN.zustand().netz), sonne: !!(window.GGSONNE && GGSONNE.an) })")
             ck('the layers of planning are away: nothing chosen, no colours on the ground', not z['sel'] and not z['zonen'] and not z['sonne'], json.dumps(z))
             ck('„Zuschauen“: the planned building rests, its site is there, the card and the bar stand, it runs', s1['an'] and not s1['own'] and s1['stage'] >= 3 and s1['ui'] and s1['laeuft'] and s1['body'] == 'zu', json.dumps(s1))
-            E("KERN.until(() => GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da()), 60)")
+            lib.until(pg, "GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 60)
             ck('the four builders are there', E("GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da() && q.fig.g.visible)"))
             for k in range(8):
                 steps(5, 0.1)
@@ -107,8 +107,8 @@ with lib.browser() as b:
             E(f"GBAU.remove({a})")
             steps(4)
         # ---- the winter garden at the bungalow ----
-        E("KERN.scenario('wintergarten').run()")
-        E("KERN.until(() => GGSCHAU.an && GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da()), 90)")
+        E("void KERN.scenario('wintergarten').run()")
+        lib.until(pg, "GGSCHAU.an && GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 90)
         steps(4)
         w = J("({ n: GGSCHAU.B.N, teile: GGSCHAU.B.W.teile.length, name: GGSCHAU.S.name, not: !!GGSCHAU.B.W.not, form: GGSCHAU.S.L.B.o.form || '', geister: GGSCHAU.B.P.geister })")
         print('wintergarten', json.dumps(w, ensure_ascii=False), flush=True)
@@ -126,7 +126,7 @@ with lib.browser() as b:
         E(f"GGSCHAU.B.zu({i0})")
         E("GGSCHAU.wechsle('selbst')")
         steps(6)
-        E("KERN.until(() => GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da()), 60)")
+        lib.until(pg, "GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 60)
         m0 = J("({ an: GGSCHAU.an, art: GGSCHAU.S.art, mode: GAME.P.mode, i: GGMIT.M.i, j: GGMIT.M.J.length, ui: !!document.getElementById('ggmit'), body: document.body.dataset.ggschau, act: KERN.acts().some(a => a.id === 'mit:tun') })")
         ck('„Selbst bauen“: on foot, at the same step, its card stands, the button knows what to do', m0['an'] and m0['art'] == 'selbst' and m0['mode'] == 'walk' and m0['i'] == i0 and m0['j'] > 3 and m0['ui'] and m0['act'], json.dumps(m0))
         LAUF = """(n => { const M = GGMIT.M, i0 = M.i, P = GAME.P, A = GGMIT.AKT, R = GGSCHREIN, B = GGSCHAU.B; if (!window.LAUF) window.LAUF = { weg: null, k: '', e: 0 }; const L = window.LAUF;
