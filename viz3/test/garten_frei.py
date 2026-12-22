@@ -120,6 +120,11 @@ with lib.browser() as b:
     CX, CY = -3, -14
     ck('the workplace runs and the kit waits', E("!!(window.GG && GG.on && window.GGFREI && !GGFREI.id)"), '')
 
+    # (a real click waits until the library holds still: how long two pictures take, and whether its content changes by itself)
+    print('note library and frames in 3 s', E('''() => new Promise(r => { const n = { bib: 0, bilder: 0 }, t0 = performance.now(), M = new MutationObserver(L => { n.bib += L.length; });
+        M.observe(document.getElementById('ggbib'), { childList: true, subtree: true, attributes: true }); let an = true; const f = () => { n.bilder++; if (an) requestAnimationFrame(f); }; requestAnimationFrame(f);
+        setTimeout(() => { an = false; M.disconnect(); n.ms = Math.round(performance.now() - t0); r(n); }, 3000); })'''), flush=True)
+
     # ------------------------------------------------------------------ the shelf
     def karten():
         E(f"GG.ansicht('vogel', {{ x: {CX}, y: {CY} }})")
@@ -288,6 +293,7 @@ with lib.browser() as b:
             i = setz(id, CX, CY, 175)
             s = stand()
             ck(id + ' holds as it comes', s['stufe'] == 0, s['text'] or s['leiste'])
+            ck(id + ' stands on the level lawn as it was drawn', 'Ans Gelände' not in s['leiste'], s['leiste'])
             E("GGFREI.schliesse()")
             E("GG.waehle(null)")
             L = J(f"(() => {{ const L = GB3D.LIVE.get({i}); return [L.it.x, L.it.y, L.gz]; }})()")

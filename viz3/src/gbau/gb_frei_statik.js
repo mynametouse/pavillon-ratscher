@@ -1871,6 +1871,8 @@ export const GBFREISTATIK = (() => {
         q = by.get(o.q);
       if (p.k !== 'stein' && q.k !== 'stein') continue;
       if (Math.abs(o.e.n[2]) < 0.7) continue;
+      const oben = o.e.n[2] > 0 ? q : p;
+      if (K.boden.has(oben.i)) continue; // (let into the ground it cannot tip)
       let schl = null;
       for (const k of GEBR) {
         const { P, M } = kraftAuf({ f: o.f, s: 1 }, k.v),
@@ -1883,7 +1885,6 @@ export const GBFREISTATIK = (() => {
             : Math.max(Math.abs(dot(M, o.e.e1)) / o.c.b, Math.abs(dot(M, o.e.e2)) / o.c.a) / N / 0.5;
         if (!schl || u > schl.u) schl = { u, N };
       }
-      const oben = o.e.n[2] > 0 ? q : p;
       if (schl && schl.u > 1)
         melde(
           oben.i,

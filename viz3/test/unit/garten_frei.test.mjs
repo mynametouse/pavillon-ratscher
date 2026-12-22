@@ -443,6 +443,24 @@ test("the plans keep the laws all plans share (gb_werk.js): every piece through 
   }
 });
 
+test('fitted to the ground: on level ground nothing moves, on a slope the footings go to it and it still holds', async () => {
+  const { GBFREIRAST: RA } = await import('../../src/gbau/gb_frei_rast.js');
+  for (const b of E.BEISPIELE) {
+    const L = E.baue(b.id),
+      eben = RA.gelaende(L, () => 0);
+    assert.equal(eben.n, 0, b.id + ' on level ground: ' + JSON.stringify(eben.L.filter((p, i) => p !== L[i])));
+    // 8 % to the side, 4 % to the front
+    const boden = (x, y) => Math.round((0.08 * x + 0.04 * y) * 1000) / 1000,
+      hang = RA.gelaende(L, boden);
+    assert.ok(hang.n > 0, b.id);
+    assert.ok(S.pruefe(F.norm(hang.L), { boden }).stufe < 2, b.id + ' on a slope');
+    assert.equal(RA.gelaende(hang.L, boden).n, 0, b.id + ' twice');
+    // what stands on a deck stays on it
+    for (const p of L.filter(q => q.k === 'leiter' && q.a[2] > 0.5))
+      assert.equal(hang.L.find(q => q.i === p.i).a[2], p.a[2], b.id + ': the upper ladder');
+  }
+});
+
 test('the order of the work: what carries stands first', () => {
   const PL = GBBAU.build('frei', { teile: E.baue('podest') }).werk(),
     nr = re => PL.schritte.find(s => re.test(s.titel)).nr;

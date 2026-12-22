@@ -1168,29 +1168,45 @@ export const GBFREIRAST = (() => {
         const d = boden(p.b[0], p.b[1]) + 0.06 - p.b[2];
         if (heb == null || d > heb) heb = d;
       }
-    if (heb == null || Math.abs(heb) < 0.004) heb = 0;
+    // (a hand's breadth higher than it need be is meant so)
+    if (heb == null || (heb < 0.004 && heb > -0.15)) heb = 0;
     for (const p of L) {
-      const g = boden(p.b[0], p.b[1]);
-      if (p.k === 'fundament') {
-        const t = traeger(p) ? heb : g + 0.06 - p.b[2],
-          tief = p.v === 'platte' ? 0.04 : 0.8;
-        dz.set(p.i, [Math.max(g - tief, p.b[2] + t - 1.2) - p.a[2], t]);
-      } else if ((p.k === 'stein' || p.k === 'erde') && !unter(p.i).length)
-        dz.set(p.i, [g - p.a[2], traeger(p) ? heb : g - p.a[2]]);
-      else if (p.k === 'wasser' && !unter(p.i).length) dz.set(p.i, [g + 0.01 - p.b[2], g + 0.01 - p.b[2]]);
+      if (p.k !== 'fundament') continue;
+      const g = boden(p.b[0], p.b[1]),
+        t = traeger(p) ? heb : g + 0.06 - p.b[2],
+        tief = p.v === 'platte' ? 0.04 : 0.8;
+      dz.set(p.i, [Math.max(g - tief, p.b[2] + t - 1.2) - p.a[2], t]);
     }
-    // (stones and water on stones go with the lowest one)
-    for (let r = 0; r < 12; r++) {
-      let n = 0;
-      for (const p of L) {
-        if (!F.istBlock(p) || dz.has(p.i)) continue;
-        const u = unter(p.i).find(q => dz.has(q.i) && F.istBlock(q));
-        if (u) {
-          dz.set(p.i, [dz.get(u.i)[1], dz.get(u.i)[1]]);
-          n++;
+    // stones, earth and water that touch are one thing and stay level: its lowest course is dug in to where the ground is lowest
+    const lose = p => p.k === 'stein' || p.k === 'erde' || p.k === 'wasser',
+      war = new Set();
+    for (const p0 of L) {
+      if (!lose(p0) || war.has(p0.i)) continue;
+      const Gr = [p0];
+      war.add(p0.i);
+      for (let k = 0; k < Gr.length; k++)
+        for (const e of K.an.get(Gr[k].i) || []) {
+          const q = by.get(F.andere(e, Gr[k].i));
+          if (lose(q) && !war.has(q.i)) {
+            war.add(q.i);
+            Gr.push(q);
+          }
         }
-      }
-      if (!n) break;
+      let unten = Gr.filter(p => !unter(p.i).length);
+      if (!unten.length) continue; // (on a deck: it goes with that)
+      // (water between stones follows them)
+      if (unten.some(p => p.k !== 'wasser')) unten = unten.filter(p => p.k !== 'wasser');
+      let d = Math.min(
+        ...unten.map(p => {
+          const g = boden(p.b[0], p.b[1]),
+            t = g - p.a[2],
+            o = g + 0.01 - p.b[2];
+          // (a pond is level with the lawn, a basin stands on it: whichever it is nearer to)
+          return p.k === 'wasser' && Math.abs(o) < Math.abs(t) ? o : t;
+        })
+      );
+      if (d > 0 && d < 0.08) d = 0; // let into the lawn a little: so it is meant
+      for (const p of Gr) dz.set(p.i, [d, traeger(p) ? heb : d]);
     }
     let n = 0,
       max = 0;
@@ -1207,7 +1223,16 @@ export const GBFREIRAST = (() => {
       if (p.k === 'treppe' || p.k === 'leiter') {
         const d = sub(p.a, p.b),
           u = eins([d[0], d[1], 0]),
-          b = hoch(p.b, heb);
+          b = hoch(p.b, heb),
+          // (one that starts on a deck stays there)
+          auf = (K.an.get(p.i) || []).some(
+            e =>
+              F.weg(e, p.i)[2] < -0.5 &&
+              Math.abs(e.c[2] - p.a[2]) < 0.1 &&
+              Math.hypot(e.c[0] - p.a[0], e.c[1] - p.a[1]) < 0.5 &&
+              !F.istBlock(by.get(F.andere(e, p.i)))
+          );
+        if (auf) return heb ? set(hoch(p.a, heb), b) : p;
         let a = p.a;
         for (let r = 0; r < 4; r++) {
           const H = b[2] - boden(a[0], a[1]);

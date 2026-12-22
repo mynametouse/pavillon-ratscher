@@ -894,7 +894,8 @@ export const GBFREI = (() => {
           rot: ((p.r || 0) * Math.PI) / 180,
           ...x,
         });
-      else holz(K, A.m, p, R, hb, hh, null, null, x);
+      // (laid dry: a joint of a finger's breadth round every stone)
+      else holz(K, A.m, p, Object.assign({}, R, { L: R.L - 0.008 }), hb - 0.006, hh - 0.006, null, null, x);
       return;
     }
     if (p.k === 'erde') return erde(K, p, R, hb, hh, x);
