@@ -405,7 +405,7 @@ export const GGNUTZEN = (() => {
   function lampe(id, L, n, k) {
     const d = GBINNEN.ding(n.d),
       key = 'gginnen:' + id + ':' + n.i + ':' + n.k,
-      elektrisch = !!(d && (d.decke || (d.wand && d.hoch))),
+      elektrisch = !!(d && (d.decke || (d.wand && d.hoch) || d.daemmer)), // natur-aussen: daemmer – solar, comes on at dusk
       R = L.B.innen.raum,
       // where the light comes from: just under a ceiling lamp's shade, in the glass of a lantern
       rec = {
@@ -423,6 +423,8 @@ export const GGNUTZEN = (() => {
         label: d ? d.name : 'Lampe',
         room: (x, y, z) => {
           const l = lebt(id);
+          // natur-aussen: a lamp outside lights whoever is near it, not only who stands in it
+          if (l && l.it.typ === 'ding') return Math.hypot(x - l.it.x, y - l.it.y) < (n.weite || 4) * 1.3;
           return !!l && drin(l, x, y, z);
         },
         r: 1.3,
@@ -452,7 +454,7 @@ export const GGNUTZEN = (() => {
         const l = lebt(id);
         if (!l || PLAY.seat || !seite(id, n.schalter ? { x: n.schalter[0], y: n.schalter[1] } : n)) return null;
         if (elektrisch) return lp.an ? 'Licht aus' : 'Licht an';
-        const nm = d && d.id === 'laterne' ? 'Laterne' : 'Lampe';
+        const nm = (d && d.zuend) || (d && d.id === 'laterne' ? 'Laterne' : 'Lampe'); // natur-aussen: zuend – what one lights
         return lp.an ? nm + ' löschen' : nm + ' anzünden';
       },
       pos: () => {

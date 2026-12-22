@@ -70,6 +70,7 @@ export const GGFEUER = (() => {
         room: (x, y) => {
           const ll = L(q.id);
           if (!ll) return false;
+          if (ll.it.typ === 'ding') return Math.hypot(x - ll.it.x, y - ll.it.y) < 8; // natur-aussen: all who sit round it
           const r = ll.r,
             dx = x - r.cx,
             dy = y - r.cy,
@@ -445,6 +446,15 @@ export const GGFEUER = (() => {
         if (d < 9) klang('knistern', w);
         if (q.flue && Math.random() < 0.6) puff(q.id, q.flue[0], q.flue[1], q.flue[2] + 0.05, false);
         else if (q.art === 'feuer' && !q.flue && q.i < 0 && Math.random() < 0.5) puff(q.id, q.x, q.y, q.z + 0.7, false);
+        else if (
+          q.art === 'feuer' &&
+          !q.flue &&
+          q.i >= 0 &&
+          L(q.id) &&
+          L(q.id).it.typ === 'ding' &&
+          Math.random() < 0.3
+        )
+          puff(q.id, q.x, q.y, q.z + 0.6, false); // natur-aussen
         glut(q);
       }
     }

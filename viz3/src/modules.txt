@@ -258,6 +258,13 @@ gg/gg_geist.js              # feat/garten-griff the translucent preview of a cat
 gg/gg_griff.js              # feat/garten-griff on foot: the preview at the crosshair, wheel, click, Q, Alt, E takes up; Vogelblick: setting, choosing, dragging, the ring; staking out (GGGRIFF)
 gg/gg_schnell.js            # feat/garten-griff the quick bar: eight things at hand on foot and in the Vogelblick, keys 1–8, kept through SAVE (GGSCHNELL)
 # feat/garten-modelle: the things of the garden mode's library – furniture and small things, free models (CC0) and built ones
+# natur-aussen: the things for outside of 22.12.2026, each kind in a file of its own (pure; gathered by gg/gg_dinge_daten.js)
+gg/gg_dinge_hilf.js         # natur-aussen what they are made with: grown posts, split logs, broken stones, cushions, thrown cloths – pure (GGHILF)
+gg/gg_dinge_licht.js        # natur-aussen light for the evening: strings of bulbs, lanterns, torches, jars, lamps along the way – pure
+gg/gg_dinge_feuer.js        # natur-aussen fire: burning log, basket, kettle, stone barbecue, clay oven – pure
+gg/gg_dinge_sitz.js         # natur-aussen places to sit and lie: armchair, lounger, bench round a tree, stone, logs, egg chair, straw – pure
+gg/gg_dinge_bilder.js       # natur-aussen the pictures they wear, drawn when first used: end grain, straw, wicker, fleece (GGBILDER)
+gg/gg_dinge_schein.js       # natur-aussen flames that move, halos and pools of light, only while something burns (GGSCHEIN)
 gg/gg_dinge_daten.js        # feat/garten-modelle the things: kind, size, where they belong, what one does with them – pure (GGDATEN)
 gg/gg_dinge.js              # feat/garten-modelle a thing as a group in metres, loaded or built when first used; lamps, seats' places (GGDINGE)
 # feat/garten-aufbau: „Aufbau zeigen“ – a planned building phase by phase, with a cutting list (after the gbau/ modules it reads)

@@ -1,0 +1,5 @@
+# natur-aussen: the things for outside (gg/gg_dinge_*.js) on the lawn, by day and in the evening, used with E; the neighbours that place and use things
+natur_aussen
+einrichtung_draussen
+garten_innen_nutzen
+garten_bilder_rechnen:--nur+moebel-lichterkette-pfosten,moebel-laterne-haken,moebel-laternen-gruppe,moebel-fackeln,moebel-glaeser-licht,moebel-wegleuchten,moebel-leuchtkugeln,moebel-schwedenfeuer,moebel-feuerkorb,moebel-kesselfeuer,moebel-steingrill,moebel-pizzaofen,moebel-lehnsessel,moebel-sonnenliege,moebel-baumbank,moebel-steinbank,moebel-stammbank,moebel-sitzkloetze,moebel-haengesessel,moebel-strohsofa
