@@ -209,7 +209,8 @@ export const GGLEBEN = (() => {
         fern = hinten || P3.x < -1 || P3.x > 1 || P3.y < -1 || P3.y > 1;
       }
       x = Math.max(b.b / 2 + 14, Math.min(W - b.b / 2 - 14, x));
-      y = Math.max(b.h + 78, Math.min(H - 170, y));
+      // (below a badge that is being shown)
+      y = Math.max(b.h + (AB ? 156 : 78), Math.min(H - 170, y));
       // smooth: the figure bobs while it works, the bubble does not
       if (b.neu) {
         b.x = x;

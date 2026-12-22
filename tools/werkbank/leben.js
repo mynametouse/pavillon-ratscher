@@ -112,7 +112,13 @@ function start(art = 'zuschauen') {
   KERN.emit('schau:start', { id: 1, name: W.name, art, plan: W });
   an = true;
 }
+// what slides or fades in has arrived in the picture
+const ruht = async v => {
+  await new Promise(r => setTimeout(r, 650));
+  return v;
+};
 window.LEBEN = {
+  ruht,
   B,
   W,
   KAM,
@@ -140,13 +146,13 @@ window.LEBEN = {
     bild();
     lauf(0.5, false);
     bild();
-    return GGLEBEN.stand().sagt;
+    return ruht(GGLEBEN.stand().sagt);
   },
   richtfest(s) {
     GGLEBEN.richtfest();
     lauf(s, false);
     bild();
-    return GGLEBEN.stand();
+    return ruht(GGLEBEN.stand());
   },
   blick(o) {
     Object.assign(KAM, o);
@@ -163,13 +169,13 @@ window.LEBEN = {
       KERN.update(1 / 60);
     }
     bild();
-    return { stand: p.stand(), e };
+    return ruht({ stand: p.stand(), e });
   },
   karte(art = 'selbst') {
     KERN.emit('schau:ende', { fertig: true, art, minuten: 18 });
     lauf(3.4, false);
     bild();
-    return GGLEBEN.stand();
+    return ruht(GGLEBEN.stand());
   },
   bild,
 };
