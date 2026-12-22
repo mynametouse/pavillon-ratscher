@@ -106,8 +106,7 @@ export const ORT = (() => {
     else q = (q < 0 ? -1 : 1) * (r.hy + 0.02);
     return [r.c[0] + u[0] * l + v[0] * q, r.c[1] + u[1] * l + v[1] * q];
   };
-  const merke = (x, y) => {
-    if (!LAGE.an) return [x, y, 0];
+  const merke0 = (x, y) => {
     for (const k of KEYS) {
       const q = zuHaus(k, x, y);
       if (bei(k, q[0], q[1])) return [...q, -dreh(k)];
@@ -122,6 +121,31 @@ export const ORT = (() => {
     const k = KEYS.find(q => bei(q, x, y));
     if (k) return [...haus(k, x, y), dreh(k)];
     return Math.hypot(x - LAGE.D[0], y - LAGE.D[1]) < R ? [...LAGE.nach(x, y), LAGE.PHI] : [x, y, 0];
+  };
+  // some places have no number of their own: what lies just outside R (or south of the workshop) and is kept as it is would be read as a place in
+  // the garden and come back 20 m away. Such a place is kept as the nearest one that is read as itself, 2 m beside it at most in the strip at R
+  const merke = (x, y) => {
+    if (!LAGE.an) return [x, y, 0];
+    // (the modules round what they keep to 1 or 2 decimals: everything 6 cm around it has to be read the same way)
+    const fehl = (q, a, b) => {
+        let m = 0;
+        for (const u of [0, -0.06, 0.06])
+          for (const v of [0, -0.06, 0.06]) {
+            const p = lies(q[0] + u, q[1] + v);
+            m = Math.max(m, Math.hypot(p[0] - a, p[1] - b));
+          }
+        return m;
+      },
+      q = merke0(x, y);
+    if (fehl(q, x, y) < 5.3) return q; // (beside a building of the drawing it may be some metres, neben)
+    for (let r = 0.25; r < 16; r += 0.25)
+      for (let i = 0; i < 24; i++) {
+        const a = x + r * Math.cos((i * Math.PI) / 12),
+          b = y + r * Math.sin((i * Math.PI) / 12),
+          k = merke0(a, b);
+        if (fehl(k, a, b) < 0.2) return k;
+      }
+    return q;
   };
   // … for a list [x, y, z, heading in radians, counter-clockwise …], and for the two ends of a log (both with the turn of its middle)
   const um = f => a => {

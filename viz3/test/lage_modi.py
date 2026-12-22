@@ -50,6 +50,8 @@ window.__M = (() => {
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1200, 720, errs, tier='schnell')
+    # a visitor who drove before 22.12.2026: his browser holds the car at its home of then
+    pg.add_init_script("try { if (!localStorage.getItem('pav-veh-v1')) localStorage.setItem('pav-veh-v1', JSON.stringify({ lights: 'auto', car: [8.6, 33.4, 2.04] })); } catch (e) {}")
     lib.boot(pg, port, '?gg&bauphase=0' + ('' if ALT else '&lage=echt'))
     E = pg.evaluate
     J = lambda s: json.loads(E('JSON.stringify(' + s + ')') or 'null')
@@ -71,6 +73,10 @@ with lib.browser() as b:
         neu = [e for e in errs[n0:] if '404' not in e and 'marked for update' not in e]
         ck(f'{name}: no page error, no NaN', not nan and not [e for e in neu if e.startswith('PAGEERR') or 'NaN' in e], json.dumps([nan, [e[:260] for e in neu[:4]]]))
         print(f'    {name}: {time.time() - t:.0f} s (at {time.time() - T0:.0f} s)', flush=True)
+
+    c = J("(() => { const s = VEH.by.car.st, t = STREAM.loc(s.x, s.y); return { p: [s.x, s.y, s.psi].map(__M.R), t: __M.R(t[0] - STREAM.TB), o: __M.R(t[1]), schief: __M.R(((s.psi - Math.atan2(STREAM.U[0], STREAM.U[1])) * 180) / Math.PI) }; })()")
+    ck('the car left at its old home stands ' + ('where it was left' if ALT else 'by the gate at the edge of the field, along the track, not across it'),
+       c['p'] == [8.6, 33.4, 2.04] if ALT else c['o'] < -1.9 and abs(c['t']) < 6 and abs(c['schief']) < 6, json.dumps(c))
 
     def orte():
         zeit(13 * 60)
