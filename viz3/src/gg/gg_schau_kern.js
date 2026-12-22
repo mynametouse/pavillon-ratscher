@@ -449,12 +449,13 @@ export const GGSCHKERN = (() => {
         return [dx * c + dy * s, -dx * s + dy * c];
       },
       azOrt = az => az + ort.az - 90;
-    const P = R.plane(W, {
-      frei: (x, y) => {
-        const q = zuOrt(x, y);
-        return U.frei ? U.frei(q[0], q[1]) : true;
-      },
-    });
+    const frei = (x, y) => {
+      const q = zuOrt(x, y);
+      return U.frei ? U.frei(q[0], q[1]) : true;
+    };
+    // the trestles, the heap, the tub of the plan: not where something stands
+    if (U.frei) W = R.stelleUm(W, frei);
+    const P = R.plane(W, { frei });
     // holes with depth (gg/gg_loch.js) instead of the plan's dark plates; the footing with the same name fills its hole
     const LOCH = U.loch && W.teile.some(T => /^loch/.test(T.id)) ? { F: U.loch(), M: new Map() } : null;
     if (LOCH)
