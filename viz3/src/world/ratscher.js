@@ -686,6 +686,7 @@ export const RATSCHER = (() => {
         r = t[i * 5 + 3] / 100,
         con = t[i * 5 + 4] > 0;
       if (STREAM.inDitch(x, y, 0.8)) continue;
+      if (window.RONALD && window.RONALD.inHouse(x, y)) continue; // lage: the "tree" the data hold on the barn's ridge
       if (window.FOREST && LATE.FOREST.owns(x, y)) {
         S.forestCHM.push([x, y, h, r, con]);
         continue;

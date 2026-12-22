@@ -468,7 +468,7 @@ export const AMTWORLD = (() => {
   // Ronald's pasture: the rotten piece of fence on the west side, north of the gate
   function fenceSpot() {
     if (!PAD) return null;
-    return [PAD.x0, PAD.gy1 + 2.4];
+    return PAD.mend || [PAD.x0, PAD.gy1 + 2.4];
   }
   function fence(broken) {
     const [x, y] = fenceSpot() || [];
@@ -503,6 +503,13 @@ export const AMTWORLD = (() => {
       w.rotation.y = Math.PI / 2;
       w.userData.noMerge = true;
       S.fence.add(w);
+    }
+    if (PAD.mend) {
+      // lage: the piece turns with the pasture's fence, about its own foot
+      const th = -PAD.dir.az,
+        q = new THREE.Vector3(x, 0, -y);
+      S.fence.rotation.y = th;
+      S.fence.position.copy(q).sub(q.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), th));
     }
     scene.add(S.fence);
     S.fenceBroken = !!broken;

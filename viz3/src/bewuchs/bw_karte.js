@@ -22,6 +22,7 @@ import { LAGE } from '../core/gartenrahmen.js';
 import { NOPATH } from '../garden/env.js';
 import { gravelMask, GRASS, inPoly } from '../garden/grass.js';
 import { STREAM } from '../garden/stream_geo.js';
+import { HOF } from '../garden/hof_hubert.js';
 import { inLocal } from '../garden/site_base.js';
 export const BWKARTE = (() => {
   const S = {
@@ -84,6 +85,7 @@ export const BWKARTE = (() => {
   const westfeld = (x, y) => x < -35 + (y - 41) * 0.36; // beyond the west edge of Hubert's yard, drawn on to the brook
   function echtCode(x, y, c) {
     if (Math.abs(x) > 119 || Math.abs(y) > 119) return c;
+    if (HOF.kahl(x, y)) return 0; // the neighbours' yard, his entrance and the second crossing: gravel and concrete
     const [t, o] = STREAM.loc(x, y),
       q = o - STREAM.pathOff(t), // from the track's middle towards the gardens
       alt = (x - Q1[0]) * QN[0] + (y - Q1[1]) * QN[1];
