@@ -83,7 +83,7 @@ export const GGHAND = (() => {
     Z = new V3(0, 0, 1);
   // a goal of a hand: see GGRIG greife; w: how much of it (0: the arm hangs)
   const zielNeu = () => ({
-    w: 0, P: new V3(), t: new V3(1, 0, 0), f: null, fl: null, r: 0.015, h: 'greif', h2: null, hw: 0, teil: null, kneif: false,
+    w: 0, P: new V3(), t: new V3(1, 0, 0), f: null, fl: null, r: 0.015, h: 'greif', h2: null, hw: 0, teil: null, kneif: false, qw: null,
     _f: new V3(0, 0, 1), _fl: new V3(),
   });
   const fussNeu = x => ({ x, z: 0, y: 0, yaw: 0, ferse: 0, knie: false, kx: x, kz: 0 });
@@ -109,7 +109,7 @@ export const GGHAND = (() => {
     }
     for (const h of [H.L, H.R]) {
       h.w = h.hw = 0;
-      h.f = h.fl = h.h2 = h.teil = null;
+      h.f = h.fl = h.h2 = h.teil = h.qw = null;
       h.kneif = false;
       h.r = 0.015;
       h.h = 'greif';
@@ -237,16 +237,18 @@ export const GGHAND = (() => {
       const n = R.n;
       _a.addVectors(n.LeftArm.wp, n.RightArm.wp).multiplyScalar(0.5).sub(n.Root.wp);
       const r2 = _a.y * _a.y + _a.z * _a.z;
-      let th = (cz * _a.y - cy * _a.z) / r2;
-      th = clamp(th, -0.4, 0.4);
-      const max = 1.5 - H.tp - H.pp;
-      th = Math.min(th, max);
-      H.tp += th * 0.55;
-      H.pp += th * 0.45;
+      let th = clamp((cz * _a.y - cy * _a.z) / r2, -0.4, 0.4);
+      // first the back and the hips share it, a deep bend comes from the hips
+      const kp = H.pp + H.tp < 0.7 ? 0.45 : 0.75,
+        p0 = H.pp,
+        t0 = H.tp;
+      H.pp = clamp(H.pp + th * kp, -0.3, Math.max(p0, 1.3));
+      H.tp = clamp(H.tp + th * (1 - kp), -0.3, Math.max(t0, 0.85));
+      th = H.pp - p0 + (H.tp - t0) * 0.7;
       const ry = cy + _a.z * th,
         rz = cz - _a.y * th;
       // (on the knees the hips stay over them: sitting back on the heels would take the shoulders away from the work)
-      if (H.fL.knie || H.fR.knie) H.hy = clamp(H.hy + (ry * 0.25) / R.mass.wurzel, 0.45, 0.54);
+      if (H.fL.knie || H.fR.knie) H.hy = clamp(H.hy + (ry * 0.25) / R.mass.wurzel, R.mass.knie * 0.93, R.mass.knie);
       else {
         H.hy = clamp(H.hy + (ry * 0.9) / R.mass.wurzel, 0.45, 1);
         H.hz = clamp(H.hz + rz * 0.7, -0.35, 0.22);
@@ -375,11 +377,13 @@ export const GGHAND = (() => {
     // (z: the place chosen, u: where the hand is now – it slides there and never further along a bar than the arm reaches)
     const teilNeu = () => ({ u: [0, 0, 0], u0: [0, 0, 0], z: [0, 0, 0], ax: 0, rand: 0, flach: 0, sig: 0, da: false, a: new V3() });
     const TG = { L: teilNeu(), R: teilNeu() };
-    const TM = new THREE.Matrix4(); // the part's frame against the figure's
+    const TM = new THREE.Matrix4(), // the part's frame against the figure's
+      TQ = new QT();
     function teilRahmen() {
       _qy.setFromAxisAngle(Y, Math.PI - FR.az * D2R);
       _m.compose(_a.set(FR.x, FR.z, -FR.y), _qy, _b.set(1, 1, 1)).invert();
       TM.multiplyMatrices(_m, T.obj.matrixWorld);
+      TM.decompose(_a, TQ, _s);
       if (T.box && (TG.L.da || TG.R.da)) teilNach();
     }
     const PLATTE = 0.24; // wider than a hand can go round
@@ -595,6 +599,7 @@ export const GGHAND = (() => {
         M = R.mess[sd],
         hd = R.hand[sd];
       teilOrt(sd, z.P);
+      z.qw = TQ;
       if (q.flach) {
         // the palm flat on the face, the fingers up and ahead
         z._fl.copy(b.a[2]).transformDirection(TM).multiplyScalar(-q.flach);
@@ -739,7 +744,20 @@ export const GGHAND = (() => {
       R.fkJ(n.Head);
       drehe(n.Head, 1);
     }
+    const BL = new V3(); // where the eyes were in the picture before (three's world)
+    let blDa = false;
+    // the eyes go over to something new, they do not jump
+    function augen() {
+      if (!H.blickW) {
+        blDa = false;
+        return;
+      }
+      if (blDa && R.dt > 0) H.blick.lerp(weltZu(_a.copy(BL)), Math.exp(-R.dt * 7));
+      zuWelt(BL.copy(H.blick));
+      blDa = true;
+    }
     function koerper() {
+      augen();
       R.setze(BAS);
       for (let i = 0; i < 5; i++) {
         aufKnien();
@@ -1090,6 +1108,7 @@ export const GGHAND = (() => {
         R.setze(R.ruhe);
         R.fk();
         R.wurzelQ = R.n.Root.wq.clone();
+        R.mass.knie = (R.bein.R.L1 * 0.995 + KNIE()) / R.mass.wurzel; // upright on the knees, as a part of the standing height
         R.nase = new V3(0, 0, 1).applyQuaternion(R.n.Head.wq.clone().invert());
         R.lies(BAS);
         model.traverse(x => {
@@ -1165,6 +1184,7 @@ export const GGHAND = (() => {
       takt(dt) {
         if (!R) return;
         S.t += Math.max(0, dt);
+        R.dt = dt > 0 && dt < 0.4 && !UE.neu ? dt : 0;
         const rief = S.rief;
         S.rief = 0;
         const laeuft = rief & 1 && !(rief & 2) && S.v > 0.04;
@@ -1232,6 +1252,7 @@ export const GGHAND = (() => {
         if (T && UE.w >= 1) T.fest = true;
         if (BK.g && !BK.an && UE.w >= 1) BK.g.visible = false;
         UE.neu = false;
+        R.bildEnde();
         g.position.set(FR.x, FR.z, -FR.y);
         g.rotation.y = -FR.az * D2R;
         R.schreibe();

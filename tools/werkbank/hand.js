@@ -251,6 +251,83 @@ const HAND = {
     WB.tafel(z, ph.length);
     return m.slice(0, ph.length);
   },
+  // all grips in numbers, without a picture: every figure, art and height over the whole round → the worst of each: hand off the handle (mm), tool off
+  // the place at a blow (mm), wrist and twist (degrees), standing feet that moved (mm)
+  pruefe(arten = GGHAND.ARTEN, hoehen = [0.05, 0.3, 0.85, 1.2, 1.75, 2.5], wer = [0, 1, 2, 3]) {
+    const o = [];
+    for (const art of arten) {
+      const r = { art, hand: 0, spitze: 0, wL: 0, wR: 0, twL: 0, twR: 0, fuss: 0, wo: {} };
+      const max = (k, v, w) => {
+        if (v > r[k]) {
+          r[k] = v;
+          r.wo[k] = w;
+        }
+      };
+      const H = /graben|schaufeln|stampfen|mischen|giessen|abziehen/.test(art) ? [0.03] : /saegen|schneiden/.test(art) ? [0.75, 0.88] : hoehen;
+      for (const w of wer)
+        for (const h of H) {
+          const f = FIG[w],
+            T = GGHAND.schlaege(art).takt || 3;
+          f.g.visible = false;
+          f.takt(0);
+          f.g.visible = true;
+          let F0 = null;
+          for (let i = 0; i < 40; i++) {
+            const t = (T * i) / 40;
+            f.stelle(0, 0, 0, 0);
+            f.griff(art, { an: [0, 0.62, h], n: [0, -1], boden: 0 }, t);
+            f.takt(0);
+            const m = f.mess,
+              M = f.rig.mess,
+              wo = f.name + ' h' + h + ' t' + t.toFixed(2);
+            max('hand', m.hand * 1000, wo);
+            max('spitze', m.spitze * 1000, wo);
+            max('wL', M.L.w, wo);
+            max('wR', M.R.w, wo);
+            max('twL', Math.abs(M.L.tw), wo);
+            max('twR', Math.abs(M.R.tw), wo);
+            const P = ['LeftFoot', 'RightFoot'].map(k => f.rig.n[k].wp.clone());
+            if (!F0) F0 = P;
+            else P.forEach((p, j) => !(j && art === 'graben') && max('fuss', p.distanceTo(F0[j]) * 1000, wo));
+          }
+        }
+      for (const k of ['hand', 'spitze', 'wL', 'wR', 'twL', 'twR', 'fuss']) r[k] = Math.round(r[k]);
+      o.push(r);
+    }
+    return o;
+  },
+  // does it flow? The largest turn of a joint from one picture to the next (60 a second, degrees), per art, height and figure
+  ruckt(arten = GGHAND.ARTEN, hoehen = [0.05, 0.3, 0.85, 1.2, 1.75, 2.5], wer = [0, 1, 2, 3], grenze = 14) {
+    const o = [];
+    for (const art of arten) {
+      const H = /graben|schaufeln|stampfen|mischen|giessen|abziehen/.test(art) ? [0.03] : /saegen|schneiden/.test(art) ? [0.75, 0.88] : hoehen;
+      const L = [];
+      for (const w of wer)
+        for (const h of H) {
+          const f = FIG[w],
+            T = GGHAND.schlaege(art).takt || 3,
+            R = f.rig;
+          f.g.visible = false;
+          f.takt(0);
+          f.g.visible = true;
+          let V = null;
+          for (let i = 0; i < T * 60; i++) {
+            f.stelle(0, 0, 0, 0);
+            f.griff(art, { an: [0, 0.62, h], n: [0, -1], boden: 0 }, i / 60);
+            f.takt(i ? 1 / 60 : 0);
+            const q = R.list.map(j => j.q.clone());
+            if (V) q.forEach((x, j) => {
+              const a = (2 * Math.acos(Math.min(1, Math.abs(x.dot(V[j])))) * 180) / Math.PI;
+              if (a > grenze) L.push([Math.round(a), R.list[j].name, f.name, 'h' + h, 't' + (i / 60).toFixed(2)]);
+            });
+            V = q;
+          }
+        }
+      L.sort((a, b) => b[0] - a[0]);
+      o.push(art + ' ' + L.length + ': ' + L.slice(0, 5).map(x => x.join(' ')).join(' | '));
+    }
+    return o;
+  },
   // one grip as a sheet: the phases (seconds) in columns, seen from the right front and from the left; o: { h: height of the place, wer, seite, … }
   async griff(art, o = {}) {
     const f = FIG[o.wer || 0],

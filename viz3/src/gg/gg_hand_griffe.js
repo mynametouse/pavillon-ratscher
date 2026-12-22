@@ -69,7 +69,7 @@ export const GGGRIFFE = (() => {
     H.tp = beuge * 0.55;
     H.hz = -0.17 * Math.sin(beuge) - tief * 0.12;
   }
-  // the right knee on the ground at kz, the left foot ahead of it; hy: the hips' height as a part of the standing height (0.53 upright, 0.36 on the heel)
+  // the right knee on the ground at kz, the left foot ahead of it; hy: the hips' height (0.53 upright over the knee, 0.36 back on the heel)
   function knien(H, K, kz, hy, beuge) {
     const s = K.sk;
     H.fR.knie = true;
@@ -78,9 +78,9 @@ export const GGGRIFFE = (() => {
     H.fL.x = 0.19 * s;
     H.fL.z = kz + 0.31 * s;
     H.fL.yaw = 0.35;
-    H.hy = hy;
-    H.pp = beuge * 0.4;
-    H.tp = beuge * 0.6;
+    H.hy = (hy / 0.53) * K.R.mass.knie;
+    H.pp = beuge * 0.5;
+    H.tp = beuge * 0.5;
     H.knieAus = 0.3;
   }
   // both knees on the ground
@@ -94,9 +94,9 @@ export const GGGRIFFE = (() => {
       f.kx = 0.14 * s * k;
       f.kz = kz;
     }
-    H.hy = hy;
-    H.pp = beuge * 0.45;
-    H.tp = beuge * 0.55;
+    H.hy = (hy / 0.53) * K.R.mass.knie;
+    H.pp = beuge * 0.55;
+    H.tp = beuge * 0.45;
   }
   // down to something at the height y, z ahead of the feet: knees and hips bend, the back stays long, the shoulders over the hands
   function hocke(H, K, y, z) {
@@ -120,7 +120,7 @@ export const GGGRIFFE = (() => {
   // the stance for a place of work at height u: kneeling low, standing with the trunk bent, upright
   function haltung(K, H, beuge0 = 0.08) {
     if (K.u > 1.5) beuge0 *= 0.3;
-    if (K.kniet) knien(H, K, 0, misch(0.47, 0.53, clamp(K.u / 0.4, 0, 1)), misch(0.62, 0.28, clamp(K.u / 0.6, 0, 1)));
+    if (K.kniet) knien(H, K, 0, misch(0.5, 0.53, clamp(K.u / 0.4, 0, 1)), misch(0.62, 0.28, clamp(K.u / 0.6, 0, 1)));
     else steh(H, 0.3, 0.24, K.u < 0.95 ? 0.04 : 0.01, K.u < 1.05 ? beuge0 + (1.05 - K.u) * 0.95 : beuge0);
   }
   function blick(H, v, w = 1) {
@@ -145,6 +145,7 @@ export const GGGRIFFE = (() => {
     Z.h = g.h;
     Z.f = Z.fl = null;
     Z.kneif = !!g.kneif;
+    Z.qw = W.g.quaternion;
     if (g.f) {
       Z._f.copy(g.f).applyQuaternion(W.g.quaternion);
       Z.f = Z._f;
@@ -165,6 +166,7 @@ export const GGGRIFFE = (() => {
     Z.h = h;
     Z.r = r;
     Z.kneif = false;
+    Z.qw = null;
   }
   // the palm flat on something: it presses along fl, the fingers along f
   function flach(Z, p, f, fl, h = 'flach') {
@@ -177,6 +179,7 @@ export const GGGRIFFE = (() => {
     Z.h = h;
     Z.r = -0.003;
     Z.kneif = false;
+    Z.qw = null;
   }
   // the way of a hand from where it was put (goal a, with a fingers' way) to goal b: w 0…1, a little in front of the body on the way
   const _A = { P: new V3(), f: new V3(), t: new V3(), h: 'greif', r: 0, k: false };
@@ -215,6 +218,7 @@ export const GGGRIFFE = (() => {
     if (Z.t.lengthSq() < 1e-3) Z.t.set(0, 0, 1);
     Z.t.normalize();
     Z.r = misch(_A.r, Z.r, w);
+    Z.qw = null;
     Z.kneif = w < 0.5 ? _A.k : Z.kneif;
     Z.h = _A.h;
     Z.h2 = bh;
@@ -343,6 +347,7 @@ export const GGGRIFFE = (() => {
     Z.r = r;
     Z.h = 'greif';
     Z.kneif = false;
+    Z.qw = W.g.quaternion;
   }
   // the lower hand lets go, slides and takes hold again the other way round: its frame by hand on the way (w 0 upright thumb up … 1 thumb to the blade)
   function rutsch(W, Z, z0, z1, y0, y1, w, r) {
@@ -449,7 +454,7 @@ export const GGGRIFFE = (() => {
         const g = K.greifen(),
           y = g ? g.y : A.y + 0.3 * k + 0.02,
           z = g ? g.z : A.z - 0.06 * k;
-        if (K.kniet) knien(H, K, 0.0, misch(0.52, 0.42, clamp((0.75 - y) / 0.6, 0, 1)), 0.18 + 0.6 * clamp((0.8 - y) / 0.75, 0, 1));
+        if (K.kniet) knien(H, K, 0.0, misch(0.53, 0.5, clamp((0.75 - y) / 0.6, 0, 1)), 0.18 + 0.7 * clamp((0.8 - y) / 0.75, 0, 1));
         else hocke(H, K, y, z);
         blick(H, A, 0.95);
         if (!g)
@@ -790,10 +795,10 @@ export const GGGRIFFE = (() => {
         [0.62, 0, -0.012, 0, -0.03, 1.06, 0.38],
         [1.15, 0, -0.21, 0.02, -0.03, 0.87, 0.4],
         [1.55, 0, -0.21, 0.02, -0.04, 0.86, 0.36],
-        [2.15, 0, -0.1, 0.13, -0.14, 0.74, 0.04],
-        [2.9, 0.04, 0.3, 0.42, -0.22, 0.84, 0.0],
-        [3.6, 0.04, 0.4, 0.42, -0.2, 0.9, 0.02],
-        [4.35, 0.04, 0.4, 0.42, -0.2, 0.92, 0.02],
+        [2.15, 0, -0.12, 0.14, -0.14, 0.79, 0.16],
+        [2.9, 0.04, 0.28, 0.46, -0.21, 0.86, 0.07],
+        [3.6, 0.04, 0.4, 0.46, -0.2, 0.92, 0.07],
+        [4.35, 0.04, 0.4, 0.46, -0.2, 0.93, 0.07],
         [5.4, 0, 0.05, 0, -0.03, 1.12, 0.36],
       ],
       dreh: [
@@ -819,10 +824,10 @@ export const GGGRIFFE = (() => {
       ],
       rutscht: [
         [0, 0],
-        [1.35, 0, 0],
-        [2.05, 1, 0],
-        [4.45, 1, 0],
-        [5.1, 0],
+        [1.45, 0, 0],
+        [2.7, 1, 0],
+        [4.4, 1, 0],
+        [5.3, 0],
       ],
       tritt: [
         [0.5, 0, 0],
@@ -834,9 +839,9 @@ export const GGGRIFFE = (() => {
         [0, 0.22],
         [0.6, 0.22, 0],
         [1.15, 0.36, 0],
-        [1.55, 0.4, 0],
-        [2.1, 0.66, 0],
-        [2.9, 0.3, 0],
+        [1.55, 0.36, 0],
+        [2.15, 0.46, 0],
+        [2.9, 0.34, 0],
         [4.3, 0.26, 0],
         [5.4, 0.22],
       ],
@@ -870,7 +875,7 @@ export const GGGRIFFE = (() => {
         const ki = lauf(this.kipp, p);
         if (ki) W.g.rotateZ(-ki * 0.9);
         amWerk(W, H.R, 'R');
-        rutsch(W, H.L, -0.84, -0.42, -0.02, -0.02, lauf(this.rutscht, p), 0.0155);
+        rutsch(W, H.L, -0.84, -0.47, -0.02, -0.02, lauf(this.rutscht, p), 0.0155);
         W.erde.visible = p > 1.75 && p < 4.02;
         if (W.erde.visible) W.erde.scale.set(0.08, 0.036, 0.125).multiplyScalar(glatt((p - 1.7) / 0.5));
         K.spitze = p > 0.31 && p < 0.55 ? A : null;
@@ -985,8 +990,8 @@ export const GGGRIFFE = (() => {
         const p = t % 3,
           w = (p / 3) * Math.PI * 2,
           A = K.A;
-        steh(H, 0.44, 0.3, 0.07, 0.42 + 0.06 * Math.cos(w));
-        H.ty = 0.1 * Math.sin(w);
+        steh(H, 0.44, 0.3, 0.05, 0.36 + 0.06 * Math.cos(w));
+        H.ty = 0.1 * Math.sin(w) - 0.12;
         const W = K.W;
         if (K.W2) {
           K.W2.g.position.set(A.x, 0, A.z);
@@ -994,8 +999,8 @@ export const GGGRIFFE = (() => {
         }
         if (!W) return;
         _p.set(A.x + 0.12 * Math.sin(w), 0.075 + 0.1 * Math.max(0, Math.cos(w)), A.z + 0.06 + 0.13 * Math.cos(w));
-        _d.set(0.2, -0.42 + 0.2 * Math.max(0, Math.cos(w)), 0.9);
-        richte(W, _p, _d, _u.set(0.5 * Math.sin(w), 0.9, 0.42));
+        _d.set(0.26, -0.26 + 0.1 * Math.cos(w), 0.93);
+        richte(W, _p, _d, _u.set(0.35 * Math.sin(w), 0.95, 0.3));
         amWerk(W, H.R, 'R');
         amWerk(W, H.L, 'L');
         W.erde.visible = false;
@@ -1063,7 +1068,7 @@ export const GGGRIFFE = (() => {
           W = K.W,
           heb = p > 3.5 ? Math.sin(clamp((p - 3.5) / 1.1, 0, 1) * Math.PI) * 0.07 : 0,
           zick = p > 0.4 && p < 3.4 ? Math.sin((p - 0.4) * 5.2) * 0.035 : 0;
-        knien2(H, K, 0, 0.42 + z * 0.12, 0.72 + z * 0.75);
+        knien2(H, K, 0, 0.5, 0.85 + z * 0.8);
         if (!W) return;
         _p.set(A.x + zick, A.y + heb, A.z + z);
         richte(W, _p, _d.set(0, -1, 0.28), _u.set(0.06 * zick * 10, 0, 1));
@@ -1143,16 +1148,17 @@ export const GGGRIFFE = (() => {
       ],
       bewege(K, t, H) {
         const p = t % 5,
-          l = lauf(this.zug, p),
+          l = lauf(this.zug, p) * K.sk * (K.u < 0.35 ? 0.78 : 1),
           W = K.W,
           A = K.A;
         haltung(K, H, 0.1);
-        const h = clamp(0.39 - l, 0, 0.27) * 0.9; // before it is drawn out both hands are at the left end
+        const h = clamp(0.39 - l, 0, 0.27) * 0.9, // before it is drawn out both hands are at the left end
+          eng = K.sk * (K.u < 0.35 ? 0.78 : 1); // low down the arms do not spread as far
         H.ty = 0.12 * (h / 0.24) - 0.05 * glatt((l - 0.4) / 0.4);
         H.tp += 0.05 * glatt((p - 1.6) / 0.6) * (1 - glatt((p - 3.6) / 0.6));
         if (!W) return;
         W.zug(l);
-        _p.set(A.x + 0.39, A.y, A.z - 0.012);
+        _p.set(A.x + 0.39 * eng, A.y, A.z - 0.012);
         W.g.quaternion.setFromAxisAngle(Y, Math.PI);
         W.g.position.copy(_p);
         amWerk(W, H.L, 'L');
@@ -1161,8 +1167,9 @@ export const GGGRIFFE = (() => {
         W.R.t.set(0, 1, 0);
         amWerk(W, H.R, 'R');
         hand(H.R, H.R.P, _f.set(0.45, 0.05, 0.88), _t.set(0, 1, 0), 'rund', 0.022);
-        const s = lauf([[1.6, 0.35, 0], [2.2, -0.36, 0], [2.9, -0.36, 0], [3.3, 0.3, 0], [4, 0]], p);
-        blick(H, _v.set(A.x + (p < 1.6 ? 0.39 - l : s), A.y, A.z), 0.95);
+        // the eyes go with the case, then along the tape to its hook and back to the number
+        const s = lauf([[1.5, -0.33, 0], [2.2, 0.33, 0], [2.4, 0.33, 0], [3.0, -0.36, 0], [3.7, -0.36, 0], [4.7, 0.3]], p);
+        blick(H, _v.set(A.x + misch(0.39 * eng - l, s, glatt((p - 1.5) / 0.4)), A.y, A.z), 0.95);
       },
       tiefe: p => clamp(p / 1.8, 0, 1),
     },
@@ -1208,7 +1215,7 @@ export const GGGRIFFE = (() => {
       abstand: 0.55,
       stand(K) {
         K.werk = 'saege';
-        K.ab = 0.6;
+        K.ab = 0.7;
         K.quer = -0.2; // the saw in line with the right shoulder
       },
       zug: [
