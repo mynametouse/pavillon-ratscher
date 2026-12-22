@@ -18,6 +18,8 @@ import { B, beam, bldBegin, bldEnd, BUILD, COL, cyl, LAGE9, PHN, phase, tagPh, W
 import { zS } from '../pavilion/house_base.js';
 import { S0 } from './env.js';
 import { gB, hauswaende, lcol, lwalk, rotDesc, siteGroup, worldOf } from './site_base.js'; // hauswaende: echt-bauen passung
+import { garageDinge } from './details_haus2.js'; // natur-haus2
+import { rausch } from './details_haus2_netz.js'; // natur-haus2
 // own seeded random numbers (core/head.js rnd() is one sequence for the whole scene – using it here would move the trees and the grass)
 const rand = (
   s => () =>
@@ -156,9 +158,67 @@ phase(PHN.bestand, PHN.garage);
 {
   const W = (x0, x1, y0, y1, z0, z1, inner) =>
     B(x0, x1, y0, y1, z0, z1, { def: PAINT, [inner]: wallIn }, { grain: 'z' });
-  W(0.02, 0.1, 0.02, 3.98, Z0, HW, 'e');
-  W(3.9, 3.98, 0.02, 3.98, Z0, HW, 'w');
-  W(0.1, 3.9, 0.02, 0.1, Z0, HW, 'n');
+  // natur-haus2: the outer face of the three closed walls is a net of its own – forty years of balls, handlebars and snow shovels have left their
+  // dents in it, and thin sheet is never quite flat
+  W(0.055, 0.1, 0.02, 3.98, Z0, HW, 'e');
+  W(3.9, 3.945, 0.02, 3.98, Z0, HW, 'w');
+  W(0.1, 3.9, 0.055, 0.1, Z0, HW, 'n');
+  const haut = (run, c, out, a0, a1, beulen) => {
+    const nu = 44,
+      nv = 16,
+      pos = [],
+      uv = [],
+      idx = [],
+      tief = (a, z) => {
+        let d = 0.0035 * (rausch(a * 1.7 + c * 9, z * 1.3) - 0.5) * 2;
+        for (const [ba, bz, r, t] of beulen) {
+          const q = Math.hypot(a - ba, (z - Z0 - bz) * 0.9) / r;
+          if (q < 1) d += t * (1 - q * q) ** 2;
+        }
+        return Math.min(0.028, d);
+      };
+    for (let i = 0; i <= nu; i++)
+      for (let k = 0; k <= nv; k++) {
+        const a = a0 + ((a1 - a0) * i) / nu,
+          z = Z0 + ((HW - Z0) * k) / nv,
+          t = c - out * tief(a, z),
+          v = run === 'x' ? V(a, t, z) : V(t, a, z);
+        pos.push(v.x, v.y, v.z);
+        uv.push(a, z);
+      }
+    for (let i = 0; i < nu; i++)
+      for (let k = 0; k < nv; k++) {
+        const q = i * (nv + 1) + k,
+          p = q + nv + 1;
+        if ((run === 'x') === out < 0) idx.push(q, p, p + 1, q, p + 1, q + 1);
+        else idx.push(q, p + 1, p, q, q + 1, p + 1);
+      }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const me = new THREE.Mesh(geo, PAINT);
+    me.castShadow = me.receiveShadow = true;
+    scene.add(tagPh(me));
+  };
+  // [along the wall, height, radius, depth]
+  haut('y', 0.02, -1, 0.02, 3.98, [
+    [1.25, 0.72, 0.3, 0.022],
+    [2.62, 0.95, 0.24, 0.018],
+    [2.85, 0.36, 0.2, 0.02],
+    [3.5, 1.3, 0.17, 0.012],
+  ]);
+  haut('y', 3.98, 1, 0.02, 3.98, [
+    [0.9, 0.5, 0.34, 0.024],
+    [2.2, 1.12, 0.2, 0.014],
+    [3.3, 0.62, 0.26, 0.02],
+  ]);
+  haut('x', 0.02, -1, 0.02, 3.98, [
+    [0.8, 0.85, 0.28, 0.02],
+    [1.9, 0.42, 0.36, 0.024],
+    [3.15, 1.05, 0.22, 0.016],
+  ]);
   W(0.1, OP.x0, 3.9, 3.98, Z0, HW, 's');
   W(OP.x1, 3.9, 3.9, 3.98, Z0, HW, 's');
   W(OP.x0, OP.x1, 3.9, 3.98, OP.z1, HW, 's');
@@ -174,7 +234,33 @@ phase(PHN.bestand, PHN.garage);
   box(OP.x1, OP.x1 + 0.05, 3.88, 4.0, Z0, OP.z1, TRIM, { grain: 'z' });
   box(OP.x0 - 0.05, OP.x1 + 0.05, 3.88, 4.0, OP.z1 - 0.05, OP.z1, TRIM, { grain: 'x' });
   // roof: purlins and the sheet – a shallow gable, ridge north–south, the gables to north and south (Falko's photos of 26.10.2026)
-  for (let x = 0.3; x < 3.9; x += 0.5) box(x - 0.015, x + 0.015, 0.1, 3.9, HW, HW + 0.08, MAT.galv, { grain: 'y' });
+  // natur-haus2 (22.12.2026): the purlins lie where they carry – under the sheet, following its slope, from gable to gable, the middle ones on a light
+  // truss of angle steel (before: eight of them lay flat at the walls' height like a ceiling, up to 38 cm under the sheet they were to hold)
+  {
+    const zu = x => HW + 0.08 + (0.4 * ((x < 2 ? x : 4 - x) + 0.12)) / 2.12 - 0.016; // the sheet's underside
+    for (const x of [0.55, 1.05, 1.55, 1.95, 2.05, 2.45, 2.95, 3.45]) box(x - 0.02, x + 0.02, 0.045, 3.955, zu(x) - 0.052, zu(x) - 0.004, MAT.galv, { grain: 'y' });
+    // over the side walls the sheet rests on short brackets: between them one sees the light under the eaves
+    for (const x of [0.075, 3.925]) for (const y of [0.1, 1.05, 2.0, 2.95, 3.9]) box(x - 0.02, x + 0.02, y - 0.03, y + 0.03, HW - 0.02, zu(x), MAT.galv);
+    for (const s of [-1, 1]) {
+      const xa = 2 + s * 1.9,
+        L = [
+          [
+            [xa, 2.0, HW + 0.02],
+            [2 + s * 0.01, 2.0, zu(2) - 0.075],
+          ],
+          [
+            [xa, 2.0, HW + 0.02],
+            [2 + s * 0.01, 2.0, HW + 0.02],
+          ],
+          [
+            [2 + s * 0.95, 2.0, HW + 0.03],
+            [2 + s * 0.5, 2.0, zu(2 + s * 0.5) - 0.085],
+          ],
+        ];
+      for (const [p, q] of L) beam(p, q, 0.04, 0.04, MAT.galv, { cast: false });
+    }
+    box(1.98, 2.02, 1.98, 2.02, HW + 0.02, zu(2) - 0.05, MAT.galv, { grain: 'z' });
+  }
   {
     const RISE = 0.38,
       zr = HW + 0.1 + RISE;
@@ -204,9 +290,14 @@ phase(PHN.bestand, PHN.garage);
   box(RAIL.x0, RAIL.x1, RAIL.y0, RAIL.y1, RAIL.z0, RAIL.z1, MAT.galv, { grain: 'x', cast: true });
   for (const x of [-0.5, 0.35, 1.3, 2.0, 2.7, 3.65, 4.5]) {
     box(x - 0.03, x + 0.03, 3.98, RAIL.y1, RAIL.z1, RAIL.z1 + 0.05, MAT.galv);
-    if (x < 0 || x > 4) box(x - 0.02, x + 0.02, 3.99, 4.01, RAIL.z0 - 0.25, RAIL.z1, MAT.galv);
+    // natur-haus2: where the rail runs on past the corner a strut behind the leaf's plane carries its end back to the corner post (before, a
+    // plate hung there from nothing); the end stops grip round the rail
+    if (x < 0 || x > 4) {
+      box(x - 0.03, x + 0.03, 3.955, 4.0, RAIL.z0, RAIL.z1 + 0.05, MAT.galv);
+      beam([x, 3.97, RAIL.z0 + 0.02], [x < 0 ? 0.03 : 3.97, 3.97, RAIL.z0 - 0.46], 0.02, 0.035, MAT.galv);
+    }
   }
-  for (const x of [-0.6, 4.6]) box(x - 0.02, x + 0.02, RAIL.y0, RAIL.y1, RAIL.z0 - 0.06, RAIL.z1, MAT.blacksteel); // end stops
+  for (const x of [-0.6, 4.6]) box(x - 0.022, x + 0.022, RAIL.y0 - 0.004, RAIL.y1 + 0.004, RAIL.z0 - 0.06, RAIL.z1 + 0.004, MAT.blacksteel); // end stops
   // floor guides at the foot of the leaves
   for (const x of [OP.x0 - 0.2, OP.x1 + 0.2]) box(x - 0.04, x + 0.04, 4.05, 4.12, Z0, Z0 + 0.06, MAT.blacksteel);
   // a fluorescent tube under the roof (it glows when switched on: garden/garage_play.js lends it a light) and its switch by the door
@@ -340,20 +431,24 @@ function things(axis, a0, a1, t0, t1, z, kinds) {
   const P = (u, t) => (axis === 'y' ? [t, u] : [u, t]);
   while (a < a1 - 0.08) {
     const k = kinds[Math.floor(rand() * kinds.length)];
-    const w = item(k, axis, a, t0, t1, z, P);
+    const w = item(k, axis, a, t0, t1, z, P, a1);
     a += w + rr(0.02, 0.08);
   }
 }
-// one item; returns the width it takes along the run
-function item(k, axis, a, t0, t1, z, P) {
+// one item; returns the width it takes along the run (natur-haus2: what does not fit on the board any more, up to a1, is left out – tins stood in
+// the air beside the shelves' ends)
+function item(k, axis, a, t0, t1, z, P, a1 = 1e9) {
+  const voll = w => a + w > a1 + 0.012;
   const tm = (t0 + t1) / 2,
     d = t1 - t0;
   const bx = (u0, u1, s0, s1, z0, z1, m) => {
+    if (u1 > a1 + 0.012) return;
     const p = P(u0, s0),
       q = P(u1, s1);
     box(Math.min(p[0], q[0]), Math.max(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[1], q[1]), z0, z1, m);
   };
   const cy = (u, s, z0, z1, r, m, r2) => {
+    if (u + r > a1 + 0.012) return;
     const p = P(u, s);
     cylz(p[0], p[1], z0, z1, r, m, 12, r2);
   };
@@ -361,6 +456,7 @@ function item(k, axis, a, t0, t1, z, P) {
     case 'carton': {
       const w = rr(0.22, 0.38),
         h = rr(0.14, 0.3);
+      if (voll(w)) return w;
       bx(a, a + w, tm - d * 0.42, tm + d * 0.42, z, z + h, GM.carton);
       bx(a + w * 0.3, a + w * 0.7, tm - d * 0.43, tm - d * 0.42, z + h * 0.55, z + h * 0.8, GM.white);
       return w;
@@ -414,6 +510,7 @@ function item(k, axis, a, t0, t1, z, P) {
     }
     case 'cable': {
       // a coiled orange extension cable
+      if (voll(0.28)) return 0.3;
       const p = P(a + 0.14, tm);
       const t = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 6, 16), GM.orange);
       t.rotation.x = -Math.PI / 2;
@@ -436,6 +533,7 @@ function item(k, axis, a, t0, t1, z, P) {
     }
     case 'trimmer': {
       // an orange hedge trimmer lying lengthwise
+      if (voll(0.62)) return 0.64;
       bx(a, a + 0.28, tm - 0.07, tm + 0.07, z, z + 0.12, GM.orange);
       bx(a + 0.28, a + 0.62, tm - 0.03, tm + 0.03, z + 0.03, z + 0.05, GM.steel);
       return 0.64;
@@ -511,6 +609,7 @@ for (const [y, m, lz] of [
   box(3.5, 3.82, y, y + 0.42, z, z + 0.18, m);
   box(3.5, 3.82, y + 0.03, y + 0.39, z + 0.18, z + 0.2, GM.dark);
   box(3.64, 3.68, y + 0.08, y + 0.34, z + 0.24, z + 0.26, GM.dark);
+  for (const q of [y + 0.09, y + 0.33]) box(3.65, 3.67, q - 0.01, q + 0.01, z + 0.2, z + 0.245, GM.dark); // natur-haus2: the handle's two ends
 }
 // the workbench against the south wall: beech top on a steel frame, a shelf below, a vice; the pegboard above with tools
 const WB = { x0: 1.2, x1: 2.9, y0: 0.12, y1: 0.72, z: Z0 + 0.9 };
@@ -663,6 +762,8 @@ const WB = { x0: 1.2, x1: 2.9, y0: 0.12, y1: 0.72, z: Z0 + 0.9 };
     scene.add(tagPh(t));
   }
 }
+// natur-haus2: the small things in and round it, the traces of the years (garden/details_haus2.js); they stand and go with this garage
+garageDinge({ Z0, HW, WB, col });
 phase(null);
 const ALTG = new THREE.Group();
 ALTG.name = 'garage-alt';

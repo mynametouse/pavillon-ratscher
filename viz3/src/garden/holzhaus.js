@@ -31,7 +31,7 @@ import {
 // today (phase 0) the hut is lemon yellow with white window frames (Falko's photos of 26.10.2026); ochre with dark frames as planned
 todayLook(MATS.ochre, 0xe4c02a, 0xc8903c);
 const FRAME = todayLook(plain({ color: 0x6a3f2b, roughness: 0.7 }), 0xeeede6, 0x6a3f2b);
-import { keysBegin, keysSkip, KM, interiorNoShadow, paletteize, plant, pot, put, rng, twin } from './garten_kit.js';
+import { keysBegin, keysSkip, KM, interiorNoShadow, PAL, paletteize, plant, pot, put, rng, twin } from './garten_kit.js';
 import { fertig, huetteDinge } from './details_haus2.js'; // natur-haus2
 import { rausch, satz } from './details_haus2_netz.js'; // natur-haus2
 import { ziegel } from './details_haus2_dinge.js'; // natur-haus2
@@ -604,6 +604,10 @@ bldBegin('holzhaus', 'Holzhaus', BLD.holzhaus.c, { short: 'Holzhaus', pad: 0.25 
     g,
     (x, y, z) => z > zf + 0.03 && z < zL - 0.05 && Math.abs(x) < hx - T - 0.02 && Math.abs(y) < hy - T - 0.02
   );
+  // natur-haus2: the hut's zinc gutter and its bare boards are nets of their own now – their two swatches stay taken in the palette, so those of the
+  // buildings built after this one keep their places (test/unit/garten_huelle.test.mjs: vertex for vertex)
+  for (const m of [MATS.gold, MAT.steel, MAT.zinc, { color: new THREE.Color(0xd8bf8e), roughness: 0.85, metalness: 0 }])
+    PAL.uv(m);
   paletteize(g, []);
   huetteDinge(b, r, { zf, zTop }); // natur-haus2: bench and cat, paint, nesting box, nettles, traces (garden/details_haus2.js)
 }

@@ -8,6 +8,8 @@
 // largest piece in a mesh is: the small things are drawn from about 25 m, the big ones from about 90 m. Nothing runs per frame.
 import * as THREE from 'three';
 import { ANISO, markDirty, plain, whenLoaded } from '../core/assets.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { BUILD, tagPh } from '../core/geo.js';
 import { GACTS, GSEATS } from './garten_kit.js';
@@ -389,6 +391,256 @@ export function huetteDinge(b, r, { zf, zTop }) {
   fertig(g, G, { name: 'huette:gross', fern: 0.4 });
   fertig(g, K, { name: 'huette:klein', fern: 0.115 });
   fertig(g, F, { name: 'huette:spuren', fern: 0.3 });
+}
+// ======================= the old tin garage on the slab (construction phase 0) =======================
+// site coordinates as in garden/garage.js (the slab −0.15 … 4.15, its floor at Z0; the walls 0.02 … 3.98, their inner faces 0.1 … 3.9; the door to the north);
+// WB the workbench at the south wall, col the module's own collider
+export function garageDinge({ Z0, HW, WB, col }) {
+  const g = new THREE.Group();
+  scene.add(g);
+  const G = satz(431),
+    K = satz(432),
+    F = satz(433),
+    b = { c: LAGE.nach(0, 0), az: LAGE.az(90) }, // where its things to use are (the garage as drawn, turned with the garden)
+    da = () => (window.PHASE | 0) === 0 && !(window.GARAGE && window.GARAGE.off),
+    zb = WB.z;
+  // ---- over the workbench: a board on two brackets, screwed under it by their lids: jars with screws, nails, plugs; on it the radio and odds and ends ----
+  K.kasten(WB.x0 + 0.06, WB.x1 - 0.06, 0.1, 0.275, zb + 0.97, zb + 0.99, 0xa98c64, { w: 0.002 });
+  for (const x of [WB.x0 + 0.22, WB.x1 - 0.22]) {
+    K.stab([x, 0.106, zb + 0.86], [x, 0.106, zb + 0.97], 0.02, 0.008, 0x6d7276, { k: 'b' });
+    K.stab([x, 0.11, zb + 0.87], [x, 0.255, zb + 0.968], 0.018, 0.006, 0x6d7276, { k: 'b' });
+  }
+  for (let i = 0; i < 9; i++) if (i !== 1 && i !== 7) K.an({ x: WB.x0 + 0.2 + i * 0.162, y: 0.2 + (i % 2) * 0.012, z: zb + 0.97 }, () => D.glas(K, i, { haengt: 1 }));
+  K.an({ x: WB.x0 + 0.42, y: 0.185, z: zb + 0.99, dreh: 6 }, () => D.radio(K, 0.75));
+  K.an({ x: WB.x0 + 0.86, y: 0.17, z: zb + 0.99 }, () => D.glas(K, 4));
+  K.an({ x: WB.x0 + 0.95, y: 0.19, z: zb + 0.99 }, () => D.glas(K, 2));
+  for (let i = 0; i < 3; i++) K.an({ x: WB.x0 + 1.24, y: 0.185, z: zb + 0.99 + i * 0.022 }, () => K.drehe([[0.045, 0], [0.056, 0.075], [0.061, 0.075], [0.061, 0.09], [0.053, 0.09], [0.047, 0.01], [0, 0.01]], 0xb06038, { seg: 14 }));
+  GACTS.push({
+    key: 'radio',
+    b,
+    lx: WB.x0 + 0.42,
+    ly: 0.3,
+    z: zb + 1.0,
+    r: 1.35,
+    label: () => (da() ? 'Radio anmachen' : null),
+    run: s => {
+      s.n = (s.n || 0) + 1;
+      s.think(
+        [
+          'Es rauscht. Dann, ganz hinten, ein Akkordeon.',
+          'Der Wetterbericht. „… in den Tälern Frühnebel, später freundlich.“',
+          'Nur Rauschen – die Antenne muss zum Tor zeigen.',
+        ][(s.n - 1) % 3]
+      );
+      s.sound(rauschen);
+    },
+  });
+  // ---- on the bench ----
+  K.an({ x: WB.x0 + 1.05, y: 0.24, z: zb, dreh: 30 }, () => D.stiftdose(K));
+  K.an({ x: WB.x0 + 0.72, y: 0.56, z: zb, dreh: -40 }, () => D.becher(K, 0xe9e3d2, { rand: 0x8a3b32 }));
+  boden(F, 'tasse', WB.x0 + 0.86, 0.5, zb + 0.002, 0.052, 0.052, 40);
+  boden(F, 'oel', WB.x0 + 1.18, 0.62, zb + 0.002, 0.09, 0.07, 100);
+  // ---- on the wall right of it: last year's calendar, the ear defenders on their nail; onions in the air at the truss ----
+  wand(F, 'kalender', '+y', 3.2, 0.112, Z0 + 1.28, 0.25, 0.34);
+  K.an({ x: 2.985, y: 0.1, z: Z0 + 1.72 }, () => D.gehoerschutz(K, 0xc8472e));
+  K.an({ x: 0.98, y: 2.0, z: HW + 0.0 }, () => D.zwiebelzopf(K));
+  K.an({ x: 1.16, y: 2.0, z: HW + 0.0, dreh: 70 }, () => D.zwiebelzopf(K));
+  // ---- outside: a wooden ladder on hooks at the south wall, a row of old tiles by the west wall, a brick that holds the door ----
+  G.an({ x: 3.55, y: 0.012, z: Z0 + 1.42, dreh: 180 }, () => D.holzleiter(G, 3.05, 10));
+  G.an({ x: 0.008, y: 0.55, z: Z0, dreh: 90 }, () => D.dachziegel(G, 17));
+  col(-0.2, 0.02, 0.5, 1.05, 0, Z0 + 0.38);
+  G.an({ x: 3.72, y: 4.102, z: Z0, dreh: 4 }, () => D.ziegel(G));
+  K.an({ x: 4.32, y: 0.55, dreh: 20 }, () => D.eimer(K, 0.14, 0.25));
+  // ---- the strip round the slab no mower reaches ----
+  D.saum(K, [[-0.17, 3.7], [-0.17, -0.2]], { dicht: 9, tief: 0.3, hoch: 0.6, seed: 12, nessel: 0.6 });
+  D.saum(K, [[-0.2, -0.17], [4.2, -0.17]], { dicht: 8, tief: 0.26, hoch: 0.42, seed: 17, nessel: 0.35 });
+  D.saum(K, [[4.17, -0.2], [4.17, 3.8]], { dicht: 9, tief: 0.32, hoch: 0.66, seed: 23, nessel: 0.7, frei: (x, y) => y > 0.3 && y < 0.8 });
+  // ---- traces outside: rust creeps up from the lower edge and runs from the screws, green at the foot of the shaded sides, run-off from the eaves ----
+  const lang = (s, c, a0, a1, rost, gruen) => {
+    const n = 4,
+      w = (a1 - a0) / n;
+    for (let i = 0; i < n; i++) {
+      const a = a0 + (i + 0.5) * w;
+      if (rost) wand(F, 'rostkante', s, a, c, Z0, w * 1.02, 0.3 + 0.14 * ((i * 7) % 3), { spiegel: i % 2 });
+      if (gruen) wand(F, 'algen', s, a, c, Z0, w * 1.04, 0.62 + 0.2 * ((i * 5) % 3), { spiegel: (i + 1) % 2, ab: 0.003 });
+      wand(F, 'grau', s, a, c, HW - 0.95, w * 1.04, 0.95, { spiegel: i % 2, ab: 0.004 });
+      wand(F, 'rostnase', s, a - w * 0.3, c, HW - 0.42 - 0.02 * i, 0.09, 0.3 + 0.07 * (i % 3), { ab: 0.005 });
+      if (i % 2) wand(F, 'rostnase', s, a + w * 0.28, c, HW - 1.22, 0.08, 0.26, { ab: 0.005 });
+    }
+  };
+  lang('-x', 0.013, 0.05, 3.95, true, true);
+  lang('+x', 3.987, 0.05, 3.95, true, true);
+  lang('-y', 0.013, 0.05, 3.95, true, false);
+  for (const x of [0.4, 3.6]) wand(F, 'algen', '+y', x, 3.983, Z0, 0.62, 0.7);
+  for (const [x, y] of [
+    [-0.135, 2.4],
+    [2.6, -0.135],
+  ])
+    boden(F, 'laub', x, y, Z0 + 0.003, 0.32, 0.13, x < 0 ? 90 : 0);
+  // ---- traces inside: oil where the mower stands and under the bench's machine, tracks from the door, leaves the wind brought, webs in the corners ----
+  boden(F, 'oel', 2.08, 2.62, Z0 + 0.003, 0.34, 0.3, 20);
+  boden(F, 'oel', 1.35, 3.05, Z0 + 0.003, 0.17, 0.15, 200);
+  for (const x of [1.72, 2.28]) for (let i = 0; i < 3; i++) boden(F, 'reifen', x + 0.02 * i, 4.0 - i * 0.62, Z0 + 0.0025, 0.03, 0.31, 1 + i);
+  boden(F, 'laub', 3.35, 3.6, Z0 + 0.003, 0.3, 0.24, 30);
+  boden(F, 'laub', 0.62, 3.72, Z0 + 0.003, 0.32, 0.17, 170);
+  boden(F, 'erde', 2.0, 3.95, Z0 + 0.002, 1.0, 0.34, 0);
+  boden(F, 'saegemehl', 2.62, 0.95, Z0 + 0.003, 0.3, 0.22, 10);
+  for (const y of [1.0, 2.95]) wand(F, 'grau', '+x', y, 0.103, HW - 0.9, 1.9, 0.9);
+  for (const [p, a, c] of [
+    [[0.12, 0.12, HW + 0.05], [0.42, 0.02, 0.05], [0.02, 0.05, -0.42]],
+    [[3.88, 0.12, HW + 0.05], [-0.4, 0.02, 0.05], [-0.02, 0.05, -0.36]],
+    [[2.0, 2.0, HW + 0.34], [-0.3, 0, -0.04], [0, 0, -0.29]],
+    [[0.12, 3.86, HW + 0.04], [0.34, -0.02, 0.04], [0.02, -0.03, -0.34]],
+  ])
+    netz(F, p, a, c);
+  fertig(g, G, { name: 'garage:gross', fern: 0.35 });
+  fertig(g, K, { name: 'garage:klein', fern: 0.11, schatten: true });
+  fertig(g, F, { name: 'garage:spuren', fern: 0.3 });
+}
+// ======================= the workshop of today: the open lean-to (construction phase 0) =======================
+// the workshop's coordinates as built (garden/workshop.js): the lean-to x LX0 … LX1, its annex to EX1, the back wall's inner face at LYB, the front posts at LYF.
+// The benches keep the places free where the workshop's game lays its tools and pieces (werk/werk.js `today`)
+export function werkstattDinge({ LX0, LX1, EX1, LYB, LYF }) {
+  const g = new THREE.Group();
+  scene.add(g);
+  const G = satz(441),
+    K = satz(442),
+    F = satz(443),
+    da = () => (window.PHASE | 0) === 0,
+    zp = 0.82, // the plywood bench
+    za = 0.86, // the annex' bench and the white one
+    bo = 0.013; // the pavers
+  // ---- the west end of the plywood bench: a board glued up yesterday, drying in its clamps ----
+  K.an({ x: LX0 + 0.34, y: -39.27, z: zp, dreh: 3 }, () => D.leimling(K));
+  boden(F, 'skizze', LX0 + 0.5, -39.72, zp + 0.002, 0.12, 0.09, 100);
+  // ---- the annex' bench: a nesting box in the making, coffee, pencils, jars; the calendar and the ear defenders on the wall ----
+  K.an({ x: 0.04, y: -40.16, z: za, dreh: -3 }, () => D.nistkasten(K));
+  K.an({ x: -0.44, y: -39.99, z: za, dreh: 200 }, () => D.becher(K, 0x3f6a86, { rand: 0xe9e4d6 }));
+  boden(F, 'tasse', -0.3, -39.94, za + 0.002, 0.052, 0.052, 10);
+  K.an({ x: -0.33, y: -40.36, z: za }, () => D.stiftdose(K));
+  for (let i = 0; i < 4; i++) K.an({ x: -0.72 + i * 0.082, y: -40.42, z: za }, () => D.glas(K, i + 1));
+  wand(F, 'kalender', '+y', 0.36, LYB + 0.008, 1.14, 0.23, 0.31);
+  K.an({ x: -3.52, y: LYB + 0.02, z: 1.63 }, () => D.gehoerschutz(K));
+  K.an({ x: -2.64, y: LYB + 0.1, z: za, dreh: 50 }, () => D.stiftdose(K));
+  // ---- on the floor: shavings under the benches, a heap swept together and the broom that did it, the box of offcuts ----
+  K.an({ x: -2.35, y: -39.72, z: bo }, () => D.hobelspaene(K, 46, 0.62));
+  K.an({ x: LX0 + 0.55, y: -39.0, z: bo }, () => D.hobelspaene(K, 34, 0.5));
+  K.an({ x: -2.3, y: -40.1, z: 0.2 }, () => D.hobelspaene(K, 12, 0.24));
+  K.an({ x: 0.04, y: -38.2, z: bo }, () => D.haufen(K, 0.22, 0.1));
+  K.an({ x: -0.262, y: LYF, z: bo, dreh: -90 }, () => D.besen(K, 13.8));
+  G.an({ x: -3.38, y: LYB + 0.21, z: bo, dreh: 2 }, () => D.restekiste(G));
+  K.an({ x: (LX0 + LX1) / 2 + 0.05, y: LYF, z: 1.74, dreh: -90 }, () => D.wickel(K, 0.13, 0.0075, 0xc8601f, { stecker: 1 }));
+  GACTS.push({
+    key: 'nistkasten',
+    b: { c: [0, 0], az: 90, tf: 1 },
+    get lx() {
+      return BUILD.werkstatt ? BUILD.werkstatt.tf(0.04, -39.7)[0] : 0.04;
+    },
+    get ly() {
+      return BUILD.werkstatt ? BUILD.werkstatt.tf(0.04, -39.7)[1] : -39.7;
+    },
+    z: 1.0,
+    r: 1.1,
+    label: () => (da() ? 'Nistkasten ansehen' : null),
+    run: s =>
+      s.think(
+        'Einflugloch 32 Millimeter – für Kohlmeisen. Bis Ende Februar muss er hängen, zwei bis drei Meter hoch, nach Südosten, ohne Anflugstange: die hilft nur der Katze.'
+      ),
+  });
+  // ---- the yard: the barrow with leaves, the offcuts on a pallet under their sagging sheet ----
+  G.an({ x: -7.25, y: -36.95, dreh: 6 }, () => D.schubkarre(G, { voll: 'laub' }));
+  G.an({ x: -9.4, y: -40.2 }, () => D.palette(G, 1.4, 1.3));
+  D.sonnensegel(G, [
+    [-9.5, -40.35, 0.76],
+    [-7.9, -40.35, 1.06],
+    [-7.9, -38.75, 1.06],
+    [-9.5, -38.75, 0.76],
+  ]);
+  // ---- where no mower gets: nettles as high as the bench behind the back wall towards Ronald, round the pallet, the sacks ----
+  D.saum(K, [[LX0 - 0.2, LYB - 0.09], [EX1 + 0.1, LYB - 0.09]], { dicht: 13, tief: 0.55, hoch: 0.85, seed: 31, nessel: 0.85 });
+  D.saum(K, [[-9.62, -38.7], [-9.62, -40.4]], { dicht: 9, tief: 0.3, hoch: 0.5, seed: 37 });
+  D.saum(K, [[EX1 + 0.12, LYB + 0.1], [EX1 + 0.12, -39.2]], { dicht: 8, tief: 0.2, hoch: 0.5, seed: 41 });
+  // ---- traces: splashes and green on the plywood, water stains from the eaves, sawdust on everything, leaves in the corners, webs ----
+  for (let i = 0; i < 7; i++) {
+    const a = LX0 + 0.5 + i * 1.0;
+    wand(F, 'spritz', '-y', a, LYB - 0.032, 0.05, 1.05, 0.34 + 0.12 * (i % 2), { spiegel: i % 2 });
+    wand(F, 'algen', '-y', a, LYB - 0.0325, 0.05, 1.05, 0.6 + 0.22 * ((i * 3) % 4) * 0.5, { spiegel: (i + 1) % 2, ab: 0.003 });
+    if (i % 2 === 0) wand(F, 'grau', '-y', a, LYB - 0.0325, 0.95, 1.05, 0.9, { ab: 0.004 });
+  }
+  for (const y of [-40.0, -39.2]) {
+    wand(F, 'algen', '-x', y, LX0 - 0.032, 0.05, 0.9, 0.7, { spiegel: y < -39.5 });
+    wand(F, 'grau', '-x', y, LX0 - 0.032, 0.9, 0.9, 0.95, { ab: 0.004 });
+  }
+  for (const x of [LX0 + 0.06, (LX0 + LX1) / 2, LX1 - 0.06, EX1 - 0.05]) wand(F, 'spritz', '+y', x, LYF + 0.0515, 0.02, 0.1, 0.34);
+  boden(F, 'saegemehl', -4.1, -39.3, bo + 0.001, 0.62, 0.42, 10);
+  boden(F, 'saegemehl', 0.05, -38.25, bo + 0.001, 0.42, 0.34, 80);
+  boden(F, 'saegemehl', -4.95, -39.1, bo + 0.0012, 0.34, 0.5, 200);
+  boden(F, 'saegemehl', LX0 + 0.36, -39.62, zp + 0.0015, 0.22, 0.16, 60);
+  boden(F, 'saegemehl', 0.42, -40.05, za + 0.0015, 0.16, 0.14, 120);
+  boden(F, 'laub', EX1 - 0.4, LYF + 0.02, bo + 0.001, 0.36, 0.18, 10);
+  boden(F, 'laub', LX0 + 0.25, LYF - 0.1, bo + 0.001, 0.3, 0.3, 100);
+  boden(F, 'oel', -3.25, -38.5, bo + 0.001, 0.2, 0.18, 40);
+  boden(F, 'erde', (LX0 + EX1) / 2, LYF + 0.35, 0.004, 3.6, 0.5, 0);
+  for (const [p, a, c] of [
+    [[LX0 + 0.12, LYB + 0.06, 1.86], [0.4, 0, 0], [0, 0.02, -0.38]],
+    [[-3.04, LYB + 0.06, 1.86], [0.3, 0, 0], [0, 0.02, -0.3]],
+    [[LX1 - 0.12, LYF - 0.02, 2.2], [-0.34, 0, 0], [0, 0, -0.32]],
+    [[EX1 - 0.1, LYB + 0.06, 1.72], [-0.3, 0, 0], [0, 0.02, -0.28]],
+  ])
+    netz(F, p, a, c);
+  fertig(g, G, { name: 'werkstatt:gross', fern: 0.42 });
+  fertig(g, K, { name: 'werkstatt:klein', fern: 0.11 });
+  fertig(g, F, { name: 'werkstatt:spuren', fern: 0.3 });
+}
+// the radio between two stations: a breath of noise and four notes of an accordion far away (made here)
+function rauschen(A) {
+  const q = A && A.ready && A.ready() && A.raw();
+  if (!q) return;
+  const c = q.ctx,
+    t = c.currentTime + 0.03,
+    L = c.createBuffer(1, c.sampleRate, c.sampleRate),
+    d = L.getChannelData(0),
+    n = c.createBufferSource(),
+    f = c.createBiquadFilter(),
+    a = c.createGain();
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  n.buffer = L;
+  n.loop = true;
+  f.type = 'bandpass';
+  f.frequency.setValueAtTime(900, t);
+  f.frequency.linearRampToValueAtTime(2400, t + 1.2);
+  f.frequency.linearRampToValueAtTime(1500, t + 4.5);
+  f.Q.value = 0.8;
+  a.gain.setValueAtTime(0.0001, t);
+  a.gain.linearRampToValueAtTime(0.06, t + 0.15);
+  a.gain.linearRampToValueAtTime(0.018, t + 1.4);
+  a.gain.linearRampToValueAtTime(0.0001, t + 5);
+  n.connect(f);
+  f.connect(a);
+  a.connect(q.sfx);
+  n.start(t);
+  n.stop(t + 5.1);
+  [392, 440, 494, 587, 494, 440, 392].forEach((h, i) => {
+    const s = t + 1.3 + i * 0.44;
+    for (const v of [1, 1.004]) {
+      const o = c.createOscillator(),
+        k = c.createGain(),
+        l = c.createBiquadFilter();
+      o.type = 'square';
+      o.frequency.value = h * v;
+      l.type = 'bandpass';
+      l.frequency.value = 1100;
+      l.Q.value = 0.9;
+      k.gain.setValueAtTime(0.0001, s);
+      k.gain.linearRampToValueAtTime(0.022, s + 0.06);
+      k.gain.linearRampToValueAtTime(0.0001, s + 0.46);
+      o.connect(l);
+      l.connect(k);
+      k.connect(q.sfx);
+      o.start(s);
+      o.stop(s + 0.5);
+    }
+  });
 }
 // a cat purring: a low rattle in the breath's rhythm, two breaths (made here, no recording)
 function schnurren(A) {
