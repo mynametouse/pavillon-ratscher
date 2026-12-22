@@ -1,4 +1,3 @@
-# echt-bauen „gelaende“: walls, terraces, ponds and brooks standing in the garden, their building sites, the pictures of the library's cards
+# echt-bauen „gelaende“: walls, terraces, ponds and brooks standing in the garden, their building sites (the cards: garten_gelaende:karten, by hand)
 garten_gelaende:bau
 garten_gelaende:schau
-garten_gelaende:karten

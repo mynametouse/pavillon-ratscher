@@ -475,7 +475,11 @@ export const GGSCHKERN = (() => {
             fund: P.T.has(f) ? f : null,
           });
           // echt-bauen gelaende: a basin with a shaped bottom, and the hole this one turns into (dug deeper, lined, filled)
-          Object.assign(LOCH.M.get(T.id), { mulde: T.mulde || null, nach: T.nach && P.T.has(T.nach) ? T.nach : null, von: T.von || 0 });
+          Object.assign(LOCH.M.get(T.id), {
+            mulde: T.mulde || null,
+            nach: T.nach && P.T.has(T.nach) ? T.nach : null,
+            von: T.von || 0,
+          });
         }
     const N = W.schritte.length,
       Z = puffer(U, LOCH ? { teile: W.teile.filter(T => !LOCH.M.has(T.id)) } : W, P.folge),

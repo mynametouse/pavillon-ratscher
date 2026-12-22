@@ -397,7 +397,8 @@ export const GGSCHBUCH = (() => {
     for (const [k, id] of nimmt.entries()) {
       if (U.has(id)) continue;
       const m = P.M.get(id);
-      if (P.ohne.has(id) || P.T.get(id).nach) tilge.push(id); // (echt-bauen gelaende: a hole that goes over into the next one)
+      if (P.ohne.has(id) || P.T.get(id).nach)
+        tilge.push(id); // (echt-bauen gelaende: a hole that goes over into the next one)
       // supports hold until everything of the step is in place; the rest is cleared first
       else E.push({ art: 'nimm', id, zeit: m.lager === 'holz' && setzt.length ? 1e6 : -2, i: k * 0.001, g: null });
     }

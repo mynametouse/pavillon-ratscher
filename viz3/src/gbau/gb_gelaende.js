@@ -1307,7 +1307,8 @@ export const GBGEL = (() => {
         if (j === 0 && i > 0 && !(aus && aus(i))) continue;
         const x = ax + ((bx - ax) * j) / m,
           y = ay + ((by - ay) * j) / m;
-        K.box('holz', x - 0.035, x + 0.035, y - 0.035, y + 0.035, z, z + 0.86, 'z');
+        // (its shoe is let into the coping stone a little: no gap over the uneven stone)
+        K.box('holz', x - 0.035, x + 0.035, y - 0.035, y + 0.035, z - 0.012, z + 0.86, 'z');
         nP++;
       }
       const x0 = Math.min(ax, bx),
