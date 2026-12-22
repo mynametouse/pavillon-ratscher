@@ -104,6 +104,22 @@ export const GBREGELN = (() => {
         if (segX(A[i], A[(i + 1) % A.length], Bp[j], Bp[(j + 1) % Bp.length])) return true;
     return false;
   }
+  // echt-bauen: the polygon A lies wholly inside P – also where P has a corner pointing inwards: then all corners of A may be inside while
+  // an edge of it runs over the foreign ground between them
+  function ganzIn(A, P) {
+    if (A.some(p => !inP(p, P))) return false;
+    // a true crossing only: something standing exactly on the line is still inside
+    const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    for (let i = 0; i < A.length; i++)
+      for (let j = 0; j < P.length; j++) {
+        const a = A[i],
+          b = A[(i + 1) % A.length],
+          c = P[j],
+          d = P[(j + 1) % P.length];
+        if (o(a, b, c) * o(a, b, d) < -1e-9 && o(c, d, a) * o(c, d, b) < -1e-9) return false;
+      }
+    return true;
+  }
   // (garten-berater-kleines, V21o) the intersection of two convex polygons (Sutherland–Hodgman): how much the overlap covers
   function polyX(A, Bp) {
     const cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
@@ -334,7 +350,7 @@ export const GBREGELN = (() => {
       // ---- the boundary: outside, the 3 m of § 6, what may stand at the boundary ----
       if (site && site.boundary) {
         const bd = site.boundary;
-        if (foot.some(p => !inP(p, bd)))
+        if (!ganzIn(foot, bd))
           add(
             it.id,
             'warn',
@@ -344,7 +360,7 @@ export const GBREGELN = (() => {
           );
         else {
           const d = polyDist(foot, bd);
-          if (roofC.some(p => !inP(p, bd)))
+          if (!ganzIn(roofC, bd))
             add(
               it.id,
               'warn',
@@ -1131,5 +1147,5 @@ export const GBREGELN = (() => {
       );
     return out;
   }
-  return { check, corners, wallRect, frontDeg, dirName, polyDist, overlap, inP };
+  return { check, corners, wallRect, frontDeg, dirName, polyDist, overlap, inP, ganzIn };
 })();
