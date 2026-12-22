@@ -65,6 +65,7 @@ const WANT = [
 ];
 const KNOWN = new Set([
   ...GBKAT.TYPEN.map(T => 'bau-' + T.id),
+  ...GBKAT.TYPEN.flatMap(T => (T.karten || []).map(k => 'bau-' + T.id + '-' + k.id)), // natur-wege: a card per covering
   ...GBKAT.VORLAGEN.map(V => 'vorlage-' + V.id),
   ...ARTEN.map(p => 'pflanze-' + p.id),
   ...GILDEN.map(g => 'gilde-' + g.id),
@@ -159,6 +160,7 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   assert.equal(
     alle.length,
     GBKAT.TYPEN.length +
+      GBKAT.TYPEN.flatMap(T => T.karten || []).length + // natur: a type with cards of its own has a picture for each
       GBKAT.VORLAGEN.length +
       ARTEN.length +
       GILDEN.length +

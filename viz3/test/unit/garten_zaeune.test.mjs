@@ -12,7 +12,9 @@ const row = (X, t) => X.list.find(r => r.bez.startsWith(t));
 
 test('the catalogue: eight more in „Hecken und Zäune“, each with three sizes inside its limits; the gates are set at once', () => {
   const G = GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune').map(T => T.id);
-  assert.deepEqual(G, ['hecke', 'wildhecke', 'zaun', 'sichtschutz', ...NEU]);
+  // (natur-linien, 23.12.2026: hedges and fences along a curve stand on the same shelf – natur_linien.test.mjs)
+  assert.deepEqual(G.filter(id => !GBKAT.typ(id).frei), ['hecke', 'wildhecke', 'zaun', 'sichtschutz', ...NEU]);
+  assert.deepEqual(G.filter(id => GBKAT.typ(id).frei), ['hecke-frei', 'zaun-frei']);
   for (const id of NEU) {
     const T = GBKAT.typ(id);
     assert.ok(T.fl && T.kind === 'klein' && T.name && T.text.length > 40 && T.gr.length === 3, id);

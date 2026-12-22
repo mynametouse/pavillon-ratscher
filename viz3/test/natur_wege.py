@@ -383,7 +383,9 @@ with lib.browser() as b:
         l2 = wege()[0]['lang']
         ck('„geschwungener“ and „ruhiger“ do what they say', l1 > l0 * 1.01 and l2 < l1, [l0, l1, l2])
         txt = E("document.querySelector('#ggeig').innerText")
-        ck('the properties: length, width, covering, edging – no box measures', 'm lang' in txt and 'Breite' in txt and 'Belag' in txt and 'Rand' in txt and 'Maße' not in txt and 'Größe' not in txt, txt[:400])
+        # (its headings are written in capitals by the style sheet: „BREITE“, „MASSE“)
+        gr = txt.lower().replace('ß', 'ss')
+        ck('the properties: length, width, covering, edging – no box measures', 'm lang' in gr and 'breite' in gr and 'belag' in gr and 'rand' in gr and 'masse' not in gr and 'grösse' not in gr, txt[:400])
         E("document.querySelector('#ggeig [data-set=\"rand\"][data-v=\"stein\"]').click()")
         steps(3)
         raf(2)

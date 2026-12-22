@@ -58,7 +58,7 @@ with lib.browser() as b:
     def pic(name):
         try: lib.shot(pg, OUT, name)
         except Exception as e: print('shot failed', name, e, flush=True)
-    progs = lambda: E("GAME.R.info.programs.length")
+    progs = lambda: E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
     st = lambda: J("WETTER.state()")
     dn = lambda: J("DN.dbg()")
     fog = lambda: E("GAME.scene.fog.density")

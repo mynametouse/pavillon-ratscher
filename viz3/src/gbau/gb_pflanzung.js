@@ -57,18 +57,18 @@ export const GBPFLANZUNG = (() => {
         w_glockenblume: 0.08,
         w_rotklee: 0.1,
       },
-      je: 14,
+      je: 25,
       gras: 2.6,
     },
     margerite: {
       arten: { w_margerite: 0.62, w_glockenblume: 0.12, w_hahnenfuss: 0.1, w_rotklee: 0.1, w_schafgarbe: 0.06 },
-      je: 15,
+      je: 26,
       gras: 2.2,
     },
-    mohn: { arten: { w_mohn: 0.52, w_kornblume: 0.3, w_margerite: 0.1, w_schafgarbe: 0.08 }, je: 14, gras: 2 },
+    mohn: { arten: { w_mohn: 0.52, w_kornblume: 0.3, w_margerite: 0.1, w_schafgarbe: 0.08 }, je: 25, gras: 2 },
     hoch: {
       arten: { w_schafgarbe: 0.3, w_moehre: 0.26, w_margerite: 0.16, w_rotklee: 0.12, w_glockenblume: 0.16 },
-      je: 8,
+      je: 13,
       gras: 6,
     },
   };
@@ -338,8 +338,8 @@ export const GBPFLANZUNG = (() => {
       wo = GBFORM.gruppen(P, g, k + 5),
       saum = o.saum ?? 0.25,
       je = M.je + M.gras,
-      // a large meadow takes fewer to the square metre: at most about 900 stems
-      dicht = min(1, 900 / max(1, F * je)),
+      // a large meadow takes fewer to the square metre: at most about 1000 stems
+      dicht = min(1, 1000 / max(1, F * je)),
       ab = sqrt(1 / (je * dicht)) * 0.92,
       out = [];
     GBFORM.streu(P, ab, k + 3).forEach((q, i) => {
@@ -377,15 +377,19 @@ export const GBPFLANZUNG = (() => {
     });
     // the leafy foot of the sward (not counted among the flowers)
     const ab2 = max(0.4, sqrt(F / 700)),
-      boden = GBFORM.streu(P, ab2, k + 47).map((q, i) => ({
-        art: 'w_boden',
-        x: q[0],
-        y: q[1],
-        d: GBFORM.abstand(P, q[0], q[1]),
-        h: (ab2 / 0.4) * (0.85 + 0.3 * q[2]),
-        k: i * 7 + 1,
-        g: -2,
-      }));
+      boden = GBFORM.streu(P, ab2, k + 47)
+        .map((q, i) => ({ q, i, d: GBFORM.abstand(P, q[0], q[1]) }))
+        // (thinner and lower towards the rim, none at it: the sward runs out into the lawn)
+        .filter(e => e.d > 0.14 + 0.3 * e.q[2])
+        .map(({ q, i, d }) => ({
+          art: 'w_boden',
+          x: q[0],
+          y: q[1],
+          d,
+          h: (ab2 / 0.4) * (0.85 + 0.3 * q[2]) * min(1, 0.45 + d * 0.8),
+          k: i * 7 + 1,
+          g: -2,
+        }));
     return { pflanzen: out, boden, arten: [...new Set(out.map(p => p.art))] };
   }
   return { beet, wiese, STILE, WIESEN, abstand };
