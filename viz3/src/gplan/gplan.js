@@ -21,6 +21,9 @@ import { P } from '../game/walkable.js';
 import { go } from '../game/player.js';
 import { toast } from '../audio/audio.js';
 import { SITEPLAN } from '../world/siteplan.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { GBLAGE } from '../gbau/gb_lage.js';
+import { GBRAHMEN } from '../gbau/gb_rahmen.js';
 import { HUD } from '../game/hud.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
@@ -35,7 +38,16 @@ export const GPLAN = (() => {
   // plants only – the game clock stays): ages of planted plants, care and harvest count in garden days
   const gameDay = () => DN.e0 + Math.floor(CLOCK.t / 1440);
   const D = { st: 'none', p: null, test: false, db: M.index(null), errors: [], warnings: [] };
-  let ST = M.sanitize(SAVE.get(KEY), null, M.yearOfDay(gameDay()));
+  // lage: with the garden at its real place the sun, the words for directions and a plant's seed know in which coordinates one computes
+  GBLAGE.bei(zeichnung => {
+    GPSUN.nord = zeichnung ? GBLAGE.NORD - GBLAGE.achse : GBLAGE.NORD;
+    M.saat = LAGE.an && !zeichnung ? LAGE.zurueck : null;
+  });
+  // (lage: a plan saved with the garden in its other place is converted, the text as it was is kept: gbau/gb_lage.js)
+  let ST = Object.assign(
+    M.sanitize(GBLAGE.aus(KEY, SAVE.get(KEY), GBRAHMEN.pflanzen), null, M.yearOfDay(gameDay())),
+    GBLAGE.marke()
+  );
   const gday = () => M.gardenDay(gameDay(), ST.off);
   const year = () => M.yearOfDay(gday());
   const U = {
@@ -141,7 +153,10 @@ export const GPLAN = (() => {
   // ---------------- the site for the adviser: boundary, buildings (where they stand now), paths, bridge, brook, standing trees ----------------
   // the pavilion with its cantilevers (as world/siteplan.js), as the design shows it: A with the stair tower in the east, B without
   // (echt-bauen: the tower's place counted as built in B too – an annex to the bungalow was told to stand on the pavilion)
-  const PAV = { A: { c: [2.95, 2], az: 90, hx: 3.95, hy: 3.05 }, B: { c: [2, 2], az: 90, hx: 3, hy: 3.05 } },
+  const PAV = {
+      A: GBLAGE.rect({ c: [2.95, 2], az: 90, hx: 3.95, hy: 3.05 }),
+      B: GBLAGE.rect({ c: [2, 2], az: 90, hx: 3, hy: 3.05 }),
+    },
     pavNow = () => PAV[window.VARIANT === 'A' ? 'A' : 'B'];
   // name, gender (for the adviser's sentences), height (m, for its shadow), genitive (plant list: „3 m nördlich des Bungalows“)
   const BLD = {
@@ -174,6 +189,16 @@ export const GPLAN = (() => {
     const buildings = [
       { key: 'pavillon', name: 'Pavillon', g: 'm', h: 7.2, gen: 'des Pavillons', foot: rectCorners(pavNow()) },
     ];
+    // lage: the slab where it really lies (gplan/gp_sonnenkarte.js: the old garage on it in phase 0)
+    if (LAGE.an)
+      buildings[0].platte = GBLAGE.poly([
+        [0, 0],
+        [4, 0],
+        [4, 4],
+        [0, 4],
+      ]);
+    // (lage: the site's border and trees are the drawing's – window.SITE –, here they are where they stand)
+    const garten = GBLAGE.garten;
     for (const [k, [name, g, h, gen]] of Object.entries(BLD))
       // garten-bestand: one taken away in the draft (gbau/gb_bestand.js) is not there
       // (garten-umbau V21u: a garage that a draft moved off the slab stands at its new place in phase 0 too)
@@ -189,7 +214,8 @@ export const GPLAN = (() => {
       [-1, 1],
     ].map(([i, j]) => [B.c[0] + U0[0] * B.w * i + N0[0] * B.l * j, B.c[1] + U0[1] * B.w * i + N0[1] * B.l * j]);
     return (siteC = {
-      boundary: S0.garden,
+      boundary: garten,
+      achse: GBLAGE.achse, // lage: the heading of the garden's own „up“ (gbau/gb_masse.js: steps of 15° run along it)
       buildings,
       paths: PATHS,
       pathW: 0.6,
@@ -198,13 +224,13 @@ export const GPLAN = (() => {
       ditch: STREAM.WT,
       wet: 6,
       // a tree of today that goes with a construction phase (site.js [5], garden/trees.js) casts no shade from that phase on
-      trees: S0.trees.filter(
+      trees: S0.trees.map(GBLAGE.baum).filter(
         (t, i) =>
           // garten-bestand: a tree felled in the draft (gbau/gb_bestand.js) is not there
           // (garten-richtig, V20v: one put right stands in this list where it really stands – GBBEST.baumKey above)
           !(window.GBBEST && GBBEST.baumWeg(i)) &&
           (t[5] == null || (window.PHASE | 0) < t[5]) &&
-          (GPRULES.inPoly(t[0], t[1], S0.garden) || GPRULES.edgeDist(t[0], t[1], S0.garden) < 8)
+          (GPRULES.inPoly(t[0], t[1], garten) || GPRULES.edgeDist(t[0], t[1], garten) < 8)
       ),
     });
   }
@@ -232,7 +258,7 @@ export const GPLAN = (() => {
           (s, p) => [s[0] + p[0] / best.b.foot.length, s[1] + p[1] / best.b.foot.length],
           [0, 0]
         ),
-        az = (Math.atan2(it.x - c[0], it.y - c[1]) * 180) / Math.PI;
+        az = GPSUN.wahr((Math.atan2(it.x - c[0], it.y - c[1]) * 180) / Math.PI);
       t = ' – ' + de(best.d) + ' m ' + DIRS[Math.round((((az % 360) + 360) % 360) / 45) % 8] + ' ' + best.b.gen;
     }
     return t + ', ' + de(GPRULES.edgeDist(it.x, it.y, S.boundary)) + ' m zur Grenze';
@@ -387,13 +413,14 @@ export const GPLAN = (() => {
   const plannedGet = () =>
     ST.items.filter(it => !fest(it)).map(it => ({ id: it.id, x: it.x, y: it.y, jahr: it.jahr | 0 }));
   function plannedSet(list) {
-    ST.items = ST.items
-      .filter(fest)
-      .concat(
-        (list || [])
-          .filter(e => e && typeof e.id === 'string' && Number.isFinite(e.x) && Number.isFinite(e.y))
-          .map(e => ({ id: e.id, x: r2(e.x), y: r2(e.y), jahr: e.jahr || year(), st: 'geplant' }))
-      );
+    ST.items = ST.items.filter(fest).concat(
+      (list || [])
+        .filter(e => e && typeof e.id === 'string' && Number.isFinite(e.x) && Number.isFinite(e.y))
+        .map(e => {
+          const [x, y] = GBLAGE.rund(e.x, e.y, r2); // lage: steps of 5 cm along the garden
+          return { id: e.id, x, y, jahr: e.jahr || year(), st: 'geplant' };
+        })
+    );
     U.sel = -1;
     U.drag = null;
     UNDO.length = 0;
@@ -453,7 +480,8 @@ export const GPLAN = (() => {
   function add(id, x, y, o = {}) {
     if (!D.db.byId.get(id)) return -1;
     if (!o.quiet) snap();
-    ST.items.push({ id, x: r2(x), y: r2(y), jahr: o.jahr || year(), st: 'geplant' });
+    [x, y] = GBLAGE.rund(x, y, r2);
+    ST.items.push({ id, x, y, jahr: o.jahr || year(), st: 'geplant' });
     if (!o.quiet) {
       U.sel = ST.items.length - 1;
       changed();
@@ -646,8 +674,7 @@ export const GPLAN = (() => {
       if (!g || !ST.items[g.i]) return;
       const it = ST.items[g.i];
       if (!g.moved) snap();
-      it.x = r2(gp[0] + g.dx);
-      it.y = r2(gp[1] + g.dy);
+      [it.x, it.y] = GBLAGE.rund(gp[0] + g.dx, gp[1] + g.dy, r2);
       g.moved = true;
       U.ver = (U.ver || 0) + 1;
       renderSel(true);
@@ -758,6 +785,11 @@ export const GPLAN = (() => {
     s.setAttribute('aria-pressed', ST.show ? 'true' : 'false');
     s.textContent = ST.show ? 'im Garten: an' : 'im Garten: aus';
   }
+  // (lage: measured from the slab's corner along the garden's own axes – so one can pace it out beside the slab, whatever way it lies)
+  const ortText = it => {
+    const q = LAGE.zurueck(it.x, it.y);
+    return 'x ' + de(q[0]) + ' / y ' + de(q[1]) + ' m';
+  };
   function renderSel(light) {
     if (!U.el) return;
     const box = q$('.gp-sel'),
@@ -784,7 +816,7 @@ export const GPLAN = (() => {
           ' m breit';
     if (light && box.dataset.i === String(U.sel)) {
       const pos = box.querySelector('.gp-pos');
-      if (pos) pos.textContent = 'x ' + de(it.x) + ' / y ' + de(it.y) + ' m';
+      if (pos) pos.textContent = ortText(it);
       return;
     }
     const W = U.warns.filter(w => w.items.includes(U.sel));
@@ -793,7 +825,7 @@ export const GPLAN = (() => {
       `<div class="gp-selh"><i style="background:${LCOL[p.schicht]}"></i><b>${esc(M.fullName(p))}</b>` +
       `<button type="button" class="x" data-gp="desel" aria-label="Auswahl aufheben">×</button></div>` +
       `<p class="gp-state${pl ? ' pl' : it.sch ? ' wip' : ''}">${esc(stateText(it, p))}</p>` +
-      `<p>${esc(sz)} · ausgewachsen ${de(G.h)} × ${de(G.w)} m · <span class="gp-pos">x ${de(it.x)} / y ${de(it.y)} m</span></p>` +
+      `<p>${esc(sz)} · ausgewachsen ${de(G.h)} × ${de(G.w)} m · <span class="gp-pos">${ortText(it)}</span></p>` +
       '<div class="gp-row">' +
       (pl || it.sch
         ? ''
@@ -962,7 +994,8 @@ export const GPLAN = (() => {
     const s = sunNow(),
       dl = GPSUN.dayLight(year(), ST.month, 15),
       hm = h => Math.floor(h) + ':' + String(Math.round((h % 1) * 60)).padStart(2, '0');
-    const dir = SUNDIR[Math.round((((s.az % 360) + 360) % 360) / 45) % 8];
+    const az = GPSUN.wahr(s.az), // lage
+      dir = SUNDIR[Math.round((((az % 360) + 360) % 360) / 45) % 8];
     q$('.gp-mlab').textContent = M.monthName(ST.month);
     q$('.gp-hlab').textContent = hm(ST.hour) + ' Uhr';
     // the sliders follow a change from elsewhere (not while one drags them)
@@ -974,7 +1007,7 @@ export const GPLAN = (() => {
       if (el && document.activeElement !== el && +el.value !== v) el.value = String(v);
     }
     box.innerHTML =
-      (s.el > 0 ? `Sonne im ${dir}, ${de(s.el, 0)}° hoch (Azimut ${de(s.az, 0)}°).` : 'Die Sonne ist untergegangen.') +
+      (s.el > 0 ? `Sonne im ${dir}, ${de(s.el, 0)}° hoch (Azimut ${de(az, 0)}°).` : 'Die Sonne ist untergegangen.') +
       (dl.rise !== null ? ` Tageslicht am 15. ${M.monthName(ST.month)}: ${hm(dl.rise)}–${hm(dl.set)} Uhr.` : '') +
       (U.probe ? `<br>Angetippte Stelle: ${Math.round(U.probe.share * 100)} % des Tages im Schatten.` : '');
   }
@@ -1245,7 +1278,7 @@ export const GPLAN = (() => {
       vh = sheet ? H * (1 - sh) - top : H - top;
     const th = Math.max(((by[1] - by[0]) * H) / Math.max(80, vh), ((bx[1] - bx[0]) * H) / Math.max(80, vw));
     P.th = Math.min(th * 1.04, 168);
-    centerOn((bx[0] + bx[1]) / 2, (by[0] + by[1]) / 2);
+    centerOn(...LAGE.nach((bx[0] + bx[1]) / 2, (by[0] + by[1]) / 2));
   }
   // the middle of the free part of the picture (beside or above the panel, under the plan view's bar) shows (x, y)
   function centerOn(x, y) {
@@ -1257,8 +1290,9 @@ export const GPLAN = (() => {
       mpp = P.th / Math.max(1, H);
     const offX = sheet ? 0 : (W * sh) / 2,
       offY = sheet ? (H * sh) / 2 - top / 2 : -top / 2;
-    P.tx = x + offX * mpp;
-    P.ty = y - offY * mpp;
+    const s = SITEPLAN.topWelt(offX * mpp, -offY * mpp); // lage: to the right and down on the screen
+    P.tx = x + s[0];
+    P.ty = y + s[1];
     markDirty();
   }
   // o.still (Garten gestalten): the planner works without changing the view
@@ -1365,8 +1399,7 @@ export const GPLAN = (() => {
     if (!it || planted(it) || it.sch) return false;
     snap();
     const [x, y] = front();
-    it.x = r2(x);
-    it.y = r2(y);
+    [it.x, it.y] = GBLAGE.rund(x, y, r2);
     changed();
     renderSel();
     return true;

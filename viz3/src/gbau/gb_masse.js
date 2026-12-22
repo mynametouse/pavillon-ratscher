@@ -417,7 +417,16 @@ export const GBMASSE = (() => {
     }
     if (nb && nb.n.d < (opt.weit ?? 15)) pruef(nb.P, nb.n.kanten, 'bau', nb.name, nb.n.d);
     if (nt && nt.n.d < (opt.weit ?? 15)) pruef(nt.P, nt.n.kanten, 'teil', nt.name, nt.n.d);
-    if (best) return { az: Math.round(norm(best.az) * 100) / 100, art: best.art, name: best.name, linien: best.linien };
+    if (best) {
+      const f = site && site.achse ? 1e4 : 100; // (lage: a turned wall's heading has more than two decimals)
+      return { az: Math.round(norm(best.az) * f) / f, art: best.art, name: best.name, linien: best.linien };
+    }
+    // (lage: the steps run along the garden's own axes – site.achse, the heading of its „up“; 0 or none: along the compass)
+    const achse = (site && site.achse) || 0;
+    if (achse) {
+      const r = norm(Math.round(norm(Math.round((az - achse) / schritt) * schritt + achse) * 1e4) / 1e4);
+      return { az: r, art: 'raster', name: '', linien: [] };
+    }
     return { az: norm(Math.round(az / schritt) * schritt), art: 'raster', name: '', linien: [] };
   }
   // ---------------- the handles: eight on the footprint (corners, the middles of the sides) ----------------

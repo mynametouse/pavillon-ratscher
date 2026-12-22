@@ -32,6 +32,7 @@ import { DOORS } from '../core/geo.js';
 import { GPMODEL as M } from '../gplan/gplan_model.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBANBAU } from '../gbau/gb_anbau.js'; // echt-bauen passung
+import { GBLAGE } from '../gbau/gb_lage.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GB3D } from '../gbau/gb_3d.js';
@@ -39,6 +40,7 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GGGRIFFREIN as RN } from './gg_griff_rein.js';
 import { GGGEIST } from './gg_geist.js';
 export const GGGRIFF = (() => {
+  RN.achse = GBLAGE.achse; // lage: steps of degrees run along the garden
   const S = {
     an: false,
     // armed through GGGRIFF.arm when neither the frame nor GBAU keeps it: a plant
@@ -142,7 +144,7 @@ export const GGGRIFF = (() => {
     if (a.art !== 'bau') return 0;
     const T = GBKAT.typ(a.id),
       Vg = T ? null : vorlage(a.id);
-    return T ? (T.def.veranda > 0 ? 0 : 270) : Vg ? Vg.az : 270;
+    return GBLAGE.lies(T ? (T.def.veranda > 0 ? 0 : 270) : Vg ? Vg.az : 270); // lage: along the garden
   };
   // ---------------- the look: a ray through the crosshair (the mouse caught) or through the pointer (the mouse free) ----------------
   const _o = new THREE.Vector3(),
@@ -165,7 +167,7 @@ export const GGGRIFF = (() => {
   // where a thing would stand: on the grid the plan keeps (10 cm; plants 5 cm), snapped where GGMASSE knows a better place
   // frei: no snapping (Alt held while dragging in the Vogelblick; on foot Alt frees the mouse instead)
   function ort(a, x, y, az, id = 0, frei = false) {
-    if (a.art !== 'bau') return [Math.round(x * 20) / 20, Math.round(y * 20) / 20];
+    if (a.art !== 'bau') return GBLAGE.rund(x, y, v => Math.round(v * 20) / 20);
     // garten-griff3: a gate takes its place in the fence line it is held over – its place there and its turn (Alt: it stands free)
     // (a gate that stands and is moved: the fence closes where it stood – also when Alt leaves it free)
     const steht = id ? dingBau(id) : null,
@@ -175,15 +177,13 @@ export const GGGRIFF = (() => {
       rasteAus();
       return [S.torIn.x, S.torIn.y, S.torIn.az];
     }
-    let rx = RN.r1(x),
-      ry = RN.r1(y);
+    let [rx, ry] = GBLAGE.rund(x, y, RN.r1);
     const mz = window.GGMASSE;
     if (mz && mz.raste && GBKAT.typ(a.id))
       try {
         const r = mz.raste({ id, typ: a.id, x: rx, y: ry, az, o: a.o || {} }, rx, ry, { frei });
         if (r && Number.isFinite(r.x) && Number.isFinite(r.y)) {
-          rx = RN.r1(r.x);
-          ry = RN.r1(r.y);
+          [rx, ry] = GBLAGE.rund(r.x, r.y, RN.r1);
         }
       } catch (e) {}
     // garten-anbau (V20x): a lean-to takes hold of the wall within reach – its place and its turn (the third value)
@@ -219,7 +219,8 @@ export const GGGRIFF = (() => {
     // a guild of plants: no preview of its own (the planner spreads it round the point) – only the place
     if (a.art === 'gilde') {
       if (S.zeigt) weg();
-      S.ziel = { x: Math.round(x * 20) / 20, y: Math.round(y * 20) / 20, az: 0 };
+      const q = GBLAGE.rund(x, y, v => Math.round(v * 20) / 20);
+      S.ziel = { x: q[0], y: q[1], az: 0 };
       return true;
     }
     // (garten-griff3: Alt held in the Vogelblick and the plan leaves the preview free, as it leaves a dragged thing – on foot Alt
@@ -435,7 +436,9 @@ export const GGGRIFF = (() => {
       zaunTeile(tp);
       ok = !!GBAU.setze(
         id,
-        tp.zaun ? { x: tp.x, y: tp.y, az: tp.az } : { x: RN.r1(x), y: RN.r1(y), az: RN.norm(Math.round(az)) }
+        tp.zaun
+          ? { x: tp.x, y: tp.y, az: tp.az }
+          : (([x, y]) => ({ x, y, az: GBLAGE.azRund(az) }))(GBLAGE.rund(x, y, RN.r1))
       );
     });
     return ok;
@@ -587,7 +590,7 @@ export const GGGRIFF = (() => {
           RN.winkelText(st[0].az, S.pflock.vor),
       };
     }
-    const r = RN.flaeche(A, p, S.dreh != null ? S.dreh : 90, T.lim);
+    const r = RN.flaeche(A, p, S.dreh != null ? S.dreh : GBLAGE.lies(90), T.lim);
     return { x: r.x, y: r.y, az: r.az, o: { w: r.w, d: r.d }, st: [r], mass: RN.mass(r, { flaeche: true }) };
   }
   function zeigeSpanne(a, p) {
@@ -1114,9 +1117,13 @@ export const GGGRIFF = (() => {
       const it = dingBau(id),
         v = {};
       if (!it) return false;
-      if (Number.isFinite(x) && RN.r1(x) !== it.x) v.x = RN.r1(x);
-      if (Number.isFinite(y) && RN.r1(y) !== it.y) v.y = RN.r1(y);
-      if (Number.isFinite(az) && RN.norm(Math.round(az)) !== it.az) v.az = RN.norm(Math.round(az));
+      // (lage: the steps run along the garden – both together)
+      const q = GBLAGE.rund(Number.isFinite(x) ? x : it.x, Number.isFinite(y) ? y : it.y, RN.r1),
+        w = Number.isFinite(az) ? GBLAGE.azRund(az) : it.az;
+      if (Number.isFinite(x) && (GBLAGE.an ? Math.abs(q[0] - it.x) > 1e-4 : q[0] !== it.x)) v.x = q[0];
+      if (Number.isFinite(y) && (GBLAGE.an ? Math.abs(q[1] - it.y) > 1e-4 : q[1] !== it.y)) v.y = q[1];
+      if (GBLAGE.an && (v.x != null || v.y != null)) [v.x, v.y] = q;
+      if (Number.isFinite(az) && (GBLAGE.an ? Math.abs(w - it.az) > 1e-4 : w !== it.az)) v.az = w;
       return Object.keys(v).length ? !!GBAU.setze(id, v) : false;
     }
     // until GBAU has moveTo: its setOpt takes one undo step per value – together one step (einSchritt)
@@ -1219,7 +1226,7 @@ export const GGGRIFF = (() => {
       if (l)
         try {
           const r = mz.rasteWinkel(l, RN.azAus([g.x, g.y], p, true), { frei: e.altKey });
-          if (r && r.art && Number.isFinite(r.az)) az = RN.norm(Math.round(r.az));
+          if (r && r.art && Number.isFinite(r.az)) az = GBLAGE.azRund(r.az);
         } catch (er) {}
       if (az === g.az && g.bewegt) return;
       g.az = az;
@@ -1236,8 +1243,7 @@ export const GGGRIFF = (() => {
       // garten-griff3: the whole line moves in steps of 10 cm (Alt: 1 cm) – no snapping of one piece pulls the others
       if (g.mit) {
         const k = e.altKey ? 100 : 10,
-          mx = Math.round((p[0] + g.dx - g.x0) * k) / k,
-          my = Math.round((p[1] + g.dy - g.y0) * k) / k;
+          [mx, my] = GBLAGE.schub(p[0] + g.dx - g.x0, p[1] + g.dy - g.y0, v => Math.round(v * k) / k);
         if (mx === g.mx && my === g.my && g.bewegt) return;
         g.mx = mx;
         g.my = my;

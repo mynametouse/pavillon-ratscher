@@ -2,7 +2,8 @@
 // Falko, 10.12.2026: „… und dann eben muss ich auch speichern können. Das wäre auch wichtig.“ The drafts live in this browser; a file
 // keeps one or all of them beside it – to put them away, to take them to another device, to send them. The file is JSON:
 //   { art: 'pavillon-ratscher-entwurf', v: 1, ts, entwuerfe: [{ k, name, items: [{ typ, x, y, az, o }], pflanzen: [{ id, x, y, jahr }],
-//     best: { [key]: { dx, dy, da, weg }, baeume: [idx …] } }] }
+//     best: { [key]: { dx, dy, da, weg }, baeume: [idx …] } }], rahmen?, lage? }
+//   (lage: rahmen: 2 – its coordinates are those of the garden at its real place, none: the drawing's; gbau/gb_rahmen.js converts on loading)
 // – the planned things, the planned plants and what the draft changes of the garden of today (gbau/gb_bestand.js). Loading puts every
 // draft of the file into a free one of the eight (the frame's GG.entwurf.neu: what is unknown or broken is left out by GBAU.draftNew),
 // nothing that is there is replaced.
@@ -11,6 +12,9 @@
 //   GGDATEI.lies(text)     → { ok, n, voll, namen, grund }     GGDATEI.waehleDatei()   the browser's file dialog, then lies
 import { toast } from '../audio/audio.js';
 import { GPLAN } from '../gplan/gplan.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { GBLAGE } from '../gbau/gb_lage.js';
+import { GBRAHMEN } from '../gbau/gb_rahmen.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBAU } from '../gbau/gb_modus.js';
 export const GGDATEI = (() => {
@@ -36,6 +40,7 @@ export const GGDATEI = (() => {
   const paket = keys => ({
     art: ART,
     v: 1,
+    ...GBLAGE.marke(),
     ts: Date.now(),
     entwuerfe: (keys || [GBAU.state.entw.cur]).map(einer).filter(Boolean),
   });
@@ -78,6 +83,7 @@ export const GGDATEI = (() => {
       j = JSON.parse(t);
     } catch (e) {}
     if (!j || j.art !== ART || j.v !== 1 || !Array.isArray(j.entwuerfe)) return null;
+    j = GBRAHMEN.datei(j, LAGE);
     const db = GPLAN.data && GPLAN.data.db ? GPLAN.data.db.byId : null,
       fin = Number.isFinite;
     return j.entwuerfe
@@ -91,7 +97,7 @@ export const GGDATEI = (() => {
             typ: q.typ,
             x: q.x,
             y: q.y,
-            az: fin(q.az) ? q.az : 270,
+            az: fin(q.az) ? q.az : GBLAGE.lies(270),
             o: q.o && typeof q.o === 'object' && !Array.isArray(q.o) ? kopie(q.o) : {},
           })),
         pflanzen: (Array.isArray(e.pflanzen) ? e.pflanzen : [])

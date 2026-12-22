@@ -17,7 +17,8 @@
 //   GBRAHMEN.plan(v, L)          pav-gbau-v1 (things, changes to today's garden, all drafts with their plants)
 //   GBRAHMEN.pflanzen(v, L)      pav-gplan-v1 (plants, pots standing on the ground)
 //   GBRAHMEN.lageplan(v, L)      pav-site (buildings moved, fences, what was put right of today)
-//   GBRAHMEN.ganz(v, L)          a whole plan state (plan code, plan.json): its lageplan; the furniture: moebel
+//   GBRAHMEN.moebel(v, L, rechts)  pav-layout (furniture set by hand); ganz(v, L, rechts): a whole plan state (plan code, plan.json) – its
+//                                plan of the site and its furniture
 //   GBRAHMEN.datei(v, L)         a file of drafts (gg/gg_datei.js)
 // Each hands back a new object with the mark of the frame it is now in, or the very same object when there is nothing to do. Never throws on
 // a broken plan: what is no number stays as it is (the reader's own checks leave it out).
@@ -199,14 +200,17 @@ export const GBRAHMEN = (() => {
     if (Array.isArray(v.added)) neu.added = v.added.map(e => eins(e, e && e.type));
     return mitMarke(v, L, neu);
   }
-  // a whole plan state: the plan of the site carries its own mark once it was saved with one – else the state's
-  function ganz(v, L) {
+  // a whole plan state: the plan of the site and the furniture carry their own marks once they were saved with one – else the state's holds
+  function ganz(v, L, rechts) {
     if (!obj(v)) return v;
-    const W = wandler(v, L);
-    if (!W && !(obj(v.site) && wandler(v.site, L))) return v;
-    const neu = {},
-      art = { rahmen: v.rahmen, lage: v.lage };
-    if (obj(v.site)) neu.site = lageplan(v.site.rahmen ? v.site : Object.assign({}, v.site, art), L);
+    const art = { rahmen: v.rahmen, lage: v.lage },
+      teil = t => (obj(t) && !t.rahmen && v.rahmen ? Object.assign({}, t, art) : t),
+      site = lageplan(teil(v.site), L),
+      layout = moebel(teil(v.layout), L, rechts);
+    if (!wandler(v, L) && site === v.site && layout === v.layout) return v;
+    const neu = {};
+    if (obj(v.site)) neu.site = site;
+    if (obj(v.layout)) neu.layout = layout;
     return mitMarke(v, L, neu);
   }
   function datei(v, L) {

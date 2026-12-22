@@ -258,18 +258,9 @@ export const SITEPLAN = (() => {
       layout: PLANNER.layoutState(),
     };
   }
-  // lage: the furniture of a plan in the frame of now (what the program built turns clockwise, a model the other way: core/geo.js itemTheta)
-  function moebelHier(L, wie) {
-    const proc = new Set(
-        (window.GLB_PLACED || []).concat(PLANNER.ITEMS || []).flatMap(i => (i.kind === 'proc' ? [i.key, i.type] : []))
-      ),
-      n = GBRAHMEN.moebel(L, LAGE, k => proc.has(k));
-    return n === L ? wie : n;
-  }
   function applyFull(pl) {
     if (!pl || pl.v !== 1) return false;
-    const vonLayout = pl.layout ? Object.assign({ rahmen: pl.rahmen, lage: pl.lage }, pl.layout) : null;
-    pl = GBRAHMEN.ganz(pl, LAGE); // lage: a plan saved with the garden in its other place
+    pl = GBLAGE.ganz(pl); // lage: a plan saved with the garden in its other place
     if (pl.variant && pl.variant !== VARIANT) setVariant(pl.variant);
     if (pl.facade)
       for (const t of ['house', 'tower', 'frame'])
@@ -277,9 +268,8 @@ export const SITEPLAN = (() => {
     if (pl.style && window.STYLE) STYLE.applyAll(pl.style);
     if (pl.site) applySite(pl.site, { heuteBleibt: !pl.hv });
     if (pl.layout) {
-      const L = moebelHier(vonLayout, pl.layout);
-      LS.set('pav-layout', JSON.stringify(L));
-      PLANNER.applyLayout(L);
+      LS.set('pav-layout', JSON.stringify(pl.layout));
+      PLANNER.applyLayout(pl.layout);
     }
     return true;
   }
@@ -727,8 +717,8 @@ export const SITEPLAN = (() => {
         R = B.weg ? [] : bldRects(B); // garten-bestand: one taken away in the draft has no label
       if (R.length) put(pr(R[0].c[0], R[0].c[1], 2.6), B.short, cls);
     }
-    put(pr(-20, 2), 'Hubert', 'nb');
-    put(pr(24, -6), 'Ronald', 'nb');
+    put(pr(...LAGE.nach(-20, 2)), 'Hubert', 'nb');
+    put(pr(...LAGE.nach(24, -6)), 'Ronald', 'nb');
     {
       const t = STREAM.TB + 16,
         q = STREAM.wpt(t, STREAM.cOff(t));
@@ -1105,7 +1095,7 @@ export const SITEPLAN = (() => {
       const r = await fetch('plan.json?t=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) return null;
       const j = await r.json();
-      return j && j.v === 1 && j.ts ? j : null;
+      return j && j.v === 1 && j.ts ? GBLAGE.ganz(j) : null;
     } catch (e) {
       return null;
     }

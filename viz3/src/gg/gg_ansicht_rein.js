@@ -134,8 +134,25 @@ export const GGAR = (() => {
   }
 
   // ---------------- where each view goes ----------------
-  // the garden's frame from its boundary
-  function rahmen(grenze) {
+  // the garden's frame from its boundary (lage: L – core/gartenrahmen.js LAGE – measures it along the garden's own axes: x0 … y1, w, h are
+  // the drawing's then, cx, cy the middle where it lies; hin(x, y): a point given → in the frame's axes; vek(r, u): a way right, up → ground)
+  function rahmen(grenze, L) {
+    if (L && L.an) {
+      const g = rahmen(grenze.map(p => L.zurueck(p[0], p[1]))),
+        c = L.nach(g.cx, g.cy),
+        o = L.nach(0, 0);
+      return Object.assign(g, {
+        cx: c[0],
+        cy: c[1],
+        achse: L.az(0),
+        hin: (x, y) => L.zurueck(x, y),
+        her: (x, y) => L.nach(x, y),
+        vek: (r, u) => {
+          const p = L.nach(r, u);
+          return [p[0] - o[0], p[1] - o[1]];
+        },
+      });
+    }
     const xs = grenze.map(p => p[0]),
       ys = grenze.map(p => p[1]),
       x0 = Math.min(...xs),
@@ -152,7 +169,9 @@ export const GGAR = (() => {
         Math.max((g.h + 4) / Math.max(160, H - R.t - R.b), (g.w + 4) / Math.max(160, W - R.l - R.r)) * 1.04,
         168 / Math.max(1, H)
       );
-    return { tx: g.cx + ((R.r - R.l) / 2) * mpp, ty: g.cy + ((R.t - R.b) / 2) * mpp, th: mpp * H };
+    const s = [((R.r - R.l) / 2) * mpp, ((R.t - R.b) / 2) * mpp],
+      v = g.vek ? g.vek(s[0], s[1]) : s; // lage
+    return { tx: g.cx + v[0], ty: g.cy + v[1], th: mpp * H };
   }
   // the whole garden in the Vogelblick: from west-south-west, 38° high, 68 m away (as the frame's GG.ansicht('vogel', { ganz }) shows it)
   const R_GANZ = 68,
@@ -201,12 +220,13 @@ export const GGAR = (() => {
         return Number.isFinite(v) ? v : 0;
       },
       eig = c.eigen || {},
+      azG = AZ_GANZ + (g.achse || 0), // lage: the usual side turns with the garden
       rmax = Math.max(8, c.orbmax || 70);
     const ganz = () => ({
       mode: 'orbit',
       tgt: [g.cx, g.cy, z(g.cx, g.cy) + 1],
       r: Math.min(rmax, R_GANZ),
-      az: norm(eig.az ?? AZ_GANZ),
+      az: norm(eig.az ?? azG),
       el: eig.el ?? EL_GANZ,
       ganz: true,
     });
@@ -232,7 +252,7 @@ export const GGAR = (() => {
         mode: 'orbit',
         tgt: [c.ort.x, c.ort.y, z(c.ort.x, c.ort.y) + 1],
         r: clamp(c.ort.r > 0 ? c.ort.r : 22, 4, rmax),
-        az: norm(eig.az ?? AZ_GANZ),
+        az: norm(eig.az ?? azG),
         el: eig.el ?? 26,
       };
     if (c.von === 'walk') return { mode: 'orbit', tgt: [P.x, P.y, P.feet + 1.2], r: 20, az: norm(P.yaw + 180), el: 30 };
@@ -241,7 +261,7 @@ export const GGAR = (() => {
         mode: 'orbit',
         tgt: [P.tx, P.ty, z(P.tx, P.ty) + 1],
         r: clamp(P.th * 0.6, 8, Math.min(rmax, 70)),
-        az: norm(eig.az ?? AZ_GANZ),
+        az: norm(eig.az ?? azG),
         el: eig.el ?? 32,
       };
     return ganz();
@@ -268,7 +288,7 @@ export const GGAR = (() => {
       };
     if (c.ort) {
       const q = frei(c.ort.x, c.ort.y, c.von === 'walk' ? [P.x, P.y] : null);
-      let yaw = 0;
+      let yaw = (c.garten && c.garten.achse) || 0;
       if (Number.isFinite(c.ort.yaw)) yaw = c.ort.yaw;
       else if (c.von === 'walk') yaw = P.yaw;
       else if (c.von === 'orbit') yaw = c.kam ? c.kam.h : P.az + 180;
@@ -310,7 +330,9 @@ export const GGAR = (() => {
       if (c.daheim) return { mode: 'walk', x: P.x, y: P.y, yaw: P.yaw, pitch: P.pitch, bleibt: true };
       if (c.start) return Object.assign({ mode: 'walk' }, c.start);
     }
-    return c.von === 'top' ? vor(P.tx, P.ty, P.th * 0.14, 3, 180) : vor(P.tgt[0], P.tgt[1], P.r * 0.3, 3, P.az);
+    return c.von === 'top'
+      ? vor(P.tx, P.ty, P.th * 0.14, 3, 180 + (c.garten.achse || 0))
+      : vor(P.tgt[0], P.tgt[1], P.r * 0.3, 3, P.az);
   }
 
   // ---------------- the side with the freest view ----------------
@@ -494,8 +516,15 @@ export const GGAR = (() => {
       sc,
       W,
       H,
-      zu: (x, y) => [ox + (x - g.x0) * sc, oy + (g.y1 - y) * sc],
-      von: (px, py) => [g.x0 + (px - ox) / sc, g.y1 - (py - oy) / sc],
+      achse: g.achse || 0, // lage: the small plan stands along the garden, too
+      zu: (x, y) => {
+        const q = g.hin ? g.hin(x, y) : [x, y];
+        return [ox + (q[0] - g.x0) * sc, oy + (g.y1 - q[1]) * sc];
+      },
+      von: (px, py) => {
+        const q = [g.x0 + (px - ox) / sc, g.y1 - (py - oy) / sc];
+        return g.her ? g.her(q[0], q[1]) : q;
+      },
     };
   }
   const P2 = (M, L) =>
@@ -524,7 +553,7 @@ export const GGAR = (() => {
   // the walker in it: the dot and the cone of view (46 px long, 57° wide, as in the design picture)
   function miniIch(M, x, y, yaw, lang = 46) {
     const c = M.zu(x, y),
-      a = yaw * RAD,
+      a = (yaw - (M.achse || 0)) * RAD,
       k = [-0.5, 0.5].map(da => [c[0] + Math.sin(a + da) * lang, c[1] - Math.cos(a + da) * lang]);
     return {
       cx: c[0],

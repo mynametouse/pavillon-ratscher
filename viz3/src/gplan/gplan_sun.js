@@ -10,6 +10,11 @@ export const GPSUN = (() => {
     D2R = Math.PI / 180,
     R2D = 180 / Math.PI,
     { sin, cos, asin, atan2, tan } = Math;
+  // lage (22.12.2026): where true north points in the coordinates one computes in, as a heading of theirs. 0 – as the garden was drawn; with
+  // the garden at its real place gbau/gb_lage.js knows better (the world's axes lie 2.99° beside true north, the drawing's 20.5°). An azimuth
+  // of the sun comes out in those coordinates; wahr(a) is the true compass heading of one of theirs – for every word like „nach Süden“.
+  let nord = 0;
+  const wahr = a => (nord ? (((a - nord) % 360) + 360) % 360 : a);
   // ---- calendar: local civil time → Julian day ----
   const lastSunday = (y, mo) => {
     const d = new Date(Date.UTC(y, mo + 1, 0));
@@ -53,7 +58,7 @@ export const GPSUN = (() => {
       la = LAT * D2R;
     const el = asin(sin(la) * sin(s.dec) + cos(la) * cos(s.dec) * cos(H)) * R2D;
     const az = (((atan2(sin(H), cos(H) * sin(la) - tan(s.dec) * cos(la)) * R2D + 180) % 360) + 360) % 360;
-    return { az, el: el + refr(el) };
+    return { az: nord ? (((az + nord) % 360) + 360) % 360 : az, el: el + refr(el) };
   }
   // sun on a calendar day at a local hour (10.5 = 10:30)
   const sun = (y, m, d, hour) => sunJD(jdOf(y, m, d, hour));
@@ -186,6 +191,14 @@ export const GPSUN = (() => {
     return { rise, set };
   }
   return {
+    // lage
+    wahr,
+    get nord() {
+      return nord;
+    },
+    set nord(a) {
+      nord = Number.isFinite(a) ? a : 0;
+    },
     LAT,
     LON,
     tz,

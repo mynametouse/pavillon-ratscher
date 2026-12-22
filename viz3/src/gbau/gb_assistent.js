@@ -17,6 +17,7 @@
 //   GBASSI.wunsch(text, W)        a wish in words → answers („Wintergarten mit alten Fenstern für die Oliven“); with a key: kiFrage, pruefeAntwort
 // The measures that decide a building („Stimmen diese Maße?“) and the sheet to take along: gbau/gb_assistent_mass.js.
 import { GPSONNE } from '../gplan/gp_sonnenkarte.js';
+import { GPSUN } from '../gplan/gplan_sun.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
@@ -168,7 +169,7 @@ export const GBASSI = (() => {
   const des = (key, name) => (HAUS[key] ? HAUS[key][1] : 'von „' + name + '“');
   const RICHT = ['Nord', 'Nordost', 'Ost', 'Südost', 'Süd', 'Südwest', 'West', 'Nordwest'];
   const grad = n => ((Math.atan2(n[0], n[1]) * 180) / Math.PI + 360) % 360,
-    richtung = g => RICHT[Math.round(g / 45) % 8];
+    richtung = g => RICHT[Math.round(GPSUN.wahr(g) / 45) % 8]; // (lage: the true heading)
   // ---------------------------------------------------------------- the walls ----------------------------------------------------------------
   const segD = (p, a, b) => {
     const ux = b[0] - a[0],

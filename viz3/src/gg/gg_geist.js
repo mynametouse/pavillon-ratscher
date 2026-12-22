@@ -23,6 +23,7 @@ import { TREES, treeLeafLevels } from '../garden/trees.js';
 import { GPMODEL as M } from '../gplan/gplan_model.js';
 import { GP3D } from '../gplan/gplan_3d.js';
 import { GPLAN } from '../gplan/gplan.js';
+import { GBLAGE } from '../gbau/gb_lage.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBBAU } from '../gbau/gb_bau.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
@@ -142,12 +143,16 @@ export const GGGEIST = (() => {
   function teileVon(id, o) {
     const T = GBKAT.typ(id);
     if (T)
-      return { name: T.name, az: T.def.veranda > 0 ? 0 : 270, teile: [{ typ: id, o: o || {}, gx: 0, gy: 0, daz: 0 }] };
+      return {
+        name: T.name,
+        az: GBLAGE.lies(T.def.veranda > 0 ? 0 : 270),
+        teile: [{ typ: id, o: o || {}, gx: 0, gy: 0, daz: 0 }],
+      };
     const Vg = GBKAT.vorlage(String(id).startsWith('v:') ? String(id).slice(2) : id);
     if (!Vg) return null;
     return {
       name: Vg.name,
-      az: Vg.az,
+      az: GBLAGE.lies(Vg.az), // lage: along the garden
       gruppe: true,
       teile: Vg.items.map(([typ, gx, gy, daz, oo]) => ({ typ, o: oo || {}, gx, gy, daz: daz || 0 })),
     };
@@ -281,7 +286,7 @@ export const GGGEIST = (() => {
       h: linie ? f.h : 0.08,
       hoch: linie ? f.h : 0.3,
       tris: 12,
-      az: 270,
+      az: GBLAGE.lies(270),
       name: T.name,
       mass: RN.mass(f, { linie, flaeche: !linie }),
       preis: '',

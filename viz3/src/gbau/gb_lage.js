@@ -5,6 +5,8 @@
 // Here is what the modules of the planner share for that. Off, every function gives back what it was given: nothing changes.
 //   GBLAGE.achse               heading of the garden's own „up“ (0 off)
 //   GBLAGE.rund(x, y, f)       a point rounded by f along the garden's axes            GBLAGE.azRund(a, n = 1)  a heading in steps of n°
+//   GBLAGE.vek(r, u) / .vekZ   a way along the garden's axes (right, up) on the ground, and back
+//   GBLAGE.schub(dx, dy, f)    a move rounded by f along the garden's axes
 //   GBLAGE.zeig(a) / .lies(a)  a heading as the panels show it (from the garden's „up“) and back
 //   GBLAGE.poly / .polyZ       an outline of the drawing → its real place, and back    GBLAGE.rect / .rectZ  the same for { c, az, hx, hy }
 //   GBLAGE.garten              the garden's border where it lies (window.SITE.garden is the drawing's)
@@ -12,6 +14,7 @@
 //   GBLAGE.inZeichnung(f)      f computes in the drawing's coordinates (the ideas): the sun and the words for directions follow
 //   GBLAGE.bei(f)              f(true | false) is called when that begins and ends – and once now
 //   GBLAGE.aus(key, v, conv)   a stored plan in the frame of now (gbau/gb_rahmen.js); the text as it was saved is kept beside it
+//   GBLAGE.moebel(L)           furniture set by hand (pav-layout) in the frame of now    GBLAGE.ganz(pl)  a whole plan state (plan code, plan.json)
 //   GBLAGE.site()              this browser's plan of the site in the frame of now       GBLAGE.marke()  the mark for what is saved now
 import { SAVE } from '../core/save.js';
 import { LAGE } from '../core/gartenrahmen.js';
@@ -28,6 +31,18 @@ export const GBLAGE = (() => {
     const q = LAGE.zurueck(x, y);
     // (a point that already lies on the raster stays there: the noise of the turn must not push it to the next step)
     return LAGE.nach(f(r6(q[0])), f(r6(q[1]))).map(r6);
+  }
+  // a way of the drawing (right, up along the garden) on the ground, and back
+  const weg = (f, x, y) => {
+    const o = f(0, 0),
+      p = f(x, y);
+    return [r6(p[0] - o[0]), r6(p[1] - o[1])];
+  };
+  const vek = (x, y) => (an ? weg(LAGE.nach, x, y) : [x, y]),
+    vekZ = (x, y) => (an ? weg(LAGE.zurueck, x, y) : [x, y]);
+  function schub(dx, dy, f) {
+    const q = vekZ(dx, dy);
+    return vek(f(q[0]), f(q[1]));
   }
   const azRund = (a, n = 1) =>
     an ? r6(n360(n360(Math.round(r6(a - achse) / n) * n) + achse)) : n360(Math.round(a / n) * n);
@@ -93,11 +108,23 @@ export const GBLAGE = (() => {
     } catch (e) {}
     return aus('pav-site', st, GBRAHMEN.lageplan);
   }
+  // what the program built turns clockwise, a model the other way (core/geo.js itemTheta)
+  function uhr() {
+    const s = new Set(),
+      L = (window.GLB_PLACED || []).concat((window.PLANNER && window.PLANNER.ITEMS) || []);
+    for (const i of L) if (i && i.kind && i.kind !== 'glb') s.add(i.key).add(i.type);
+    return k => s.has(k);
+  }
+  const moebel = L => GBRAHMEN.moebel(L, LAGE, uhr());
+  const ganz = pl => GBRAHMEN.ganz(pl, LAGE, uhr());
   return {
     an,
     achse,
     NORD,
     rund,
+    vek,
+    vekZ,
+    schub,
     azRund,
     zeig,
     lies,
@@ -116,6 +143,8 @@ export const GBLAGE = (() => {
     },
     aus,
     site,
+    moebel,
+    ganz,
     marke: () => GBRAHMEN.marke(LAGE),
   };
 })();

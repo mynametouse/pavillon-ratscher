@@ -296,10 +296,11 @@ export const GPSONNE = (() => {
   // the pavilion's slab as the construction phase shows it (core/geo.js PHN): phase 0 the old tin garage on it (4 × 4 m, garden/
   // garage.js), the foundation and the piles cast no shade worth a cell, from the ground floor's frame (5) one storey, from the upper
   // floor's frame (11) the whole house
+  // (lage: b.platte – the slab where it really lies, gplan/gplan.js site())
   function pavillon(b, phase) {
     if (phase <= 0)
       return box(
-        [
+        b.platte || [
           [0, 0],
           [4, 0],
           [4, 4],
