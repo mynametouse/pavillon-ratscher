@@ -2151,10 +2151,29 @@ export const GGSCHBUCH = (() => {
     return S;
   }
   // ---------------------------------------------------------------- where one looks from ----------------------------------------------------------------
-  // the free part of the sight line a → b in front of the boxes K ([x0, x1, y0, y1, z0, z1]): true when nothing is in the way
+  // is the sight line a → b free of the bodies K: boxes [x0, x1, y0, y1, z0, z1], or crowns – the ellipsoid in such a box (a seventh entry)
   function freieSicht(a, b, K) {
     const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     for (const c of K) {
+      if (c[6]) {
+        let A = 0,
+          B = 0,
+          C = -1;
+        for (let k = 0; k < 3; k++) {
+          const r = (c[2 * k + 1] - c[2 * k]) / 2 || 0.01,
+            u = (a[k] - (c[2 * k] + c[2 * k + 1]) / 2) / r,
+            v = d[k] / r;
+          A += v * v;
+          B += u * v;
+          C += u * u;
+        }
+        if (C <= 0) return false;
+        const D = B * B - A * C;
+        if (D <= 0) continue;
+        const t = (-B - Math.sqrt(D)) / A;
+        if (t > 0 && t < 0.97) return false;
+        continue;
+      }
       let t0 = 0,
         t1 = 0.97;
       for (let k = 0; k < 3 && t0 <= t1; k++) {
@@ -2174,6 +2193,14 @@ export const GGSCHBUCH = (() => {
     }
     return true;
   }
+  // is the place p inside one of them, or closer than rand to it
+  const steckt = (p, K, rand = 0) =>
+    K.some(c => {
+      if (!c[6]) return [0, 1, 2].every(k => p[k] > c[2 * k] - rand && p[k] < c[2 * k + 1] + rand);
+      let s = 0;
+      for (let k = 0; k < 3; k++) s += ((p[k] - (c[2 * k] + c[2 * k + 1]) / 2) / ((c[2 * k + 1] - c[2 * k]) / 2 + rand)) ** 2;
+      return s < 1;
+    });
   // The side one watches a step from: where the work of this step is seen best. o: { az: where the camera is now (compass from what it
   // looks at), fov: the narrower opening angle of the free picture (degrees), hind: boxes of the world around } → { az, el }
   function blick(P, D, o = {}) {
@@ -2207,32 +2234,33 @@ export const GGSCHBUCH = (() => {
     const L = Q.length > 40 ? Q.filter((q, k) => k % Math.ceil(Q.length / 40) === 0) : Q,
       b = kasten(L),
       c = [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, clamp((b[4] + b[5]) / 2, 0.5, 6)],
-      r = 8.5,
       tief = b[5] < 0.75,
       az0 = o.az ?? 28;
     let best = null;
-    for (const el of tief ? [27, 34, 20] : b[4] > 1.7 ? [22, 30, 15, 38] : [17, 24, 31])
+    for (const el of tief ? [27, 34, 20, 13] : b[4] > 1.7 ? [22, 30, 15, 38, 9] : [17, 24, 31, 10])
       for (let da = 0; da < 360; da += 15) {
         const az = az0 + (da > 180 ? da - 360 : da),
-          e = el * RAD,
-          K = [
-            c[0] + Math.sin(az * RAD) * Math.cos(e) * r,
-            c[1] + Math.cos(az * RAD) * Math.cos(e) * r,
-            c[2] + Math.sin(e) * r,
-          ];
-        let f = 0;
-        for (const q of L) {
-          const vor = [q[0] + (K[0] - q[0]) * 0.05, q[1] + (K[1] - q[1]) * 0.05, q[2] + (K[2] - q[2]) * 0.05];
-          if (freieSicht(K, vor, hind) && freieSicht(K, vor, steht)) f++;
+          e = el * RAD;
+        // from far away if that is free, else from nearer: in front of the crown, not in it and not behind it
+        for (const [r, max, ab] of [
+          [10.5, 13, 0],
+          [8, 8.5, 0.05],
+          [6, 6.5, 0.13],
+        ]) {
+          const K = [c[0] + Math.sin(az * RAD) * Math.cos(e) * r, c[1] + Math.cos(az * RAD) * Math.cos(e) * r, c[2] + Math.sin(e) * r],
+            drin = steckt(K, hind, 0.8);
+          let f = 0;
+          for (const q of L) {
+            const vor = [q[0] + (K[0] - q[0]) * 0.05, q[1] + (K[1] - q[1]) * 0.05, q[2] + (K[2] - q[2]) * 0.05];
+            if (freieSicht(K, vor, hind) && freieSicht(K, vor, steht)) f++;
+          }
+          f /= L.length;
+          const w = f - ab - Math.abs(dreh(az0, az)) * 0.0013 - (el > 32 ? 0.08 : 0) - (el < 12 ? 0.05 : 0) - (drin ? 2 : 0);
+          if (!best || w > best.w + 1e-9) best = { w, az, el, frei: f, max };
+          if (f > 0.97 && !drin) break;
         }
-        // not from inside a house or a crown
-        const drin = hind.some(
-            q => K[0] > q[0] && K[0] < q[1] && K[1] > q[2] && K[1] < q[3] && K[2] > q[4] && K[2] < q[5]
-          ),
-          w = f / L.length - Math.abs(dreh(az0, az)) * 0.0013 - (el > 32 ? 0.08 : 0) - (drin ? 2 : 0);
-        if (!best || w > best.w + 1e-9) best = { w, az, el, frei: f / L.length };
       }
-    return { az: best.az, el: best.el, frei: best.frei, c };
+    return { az: best.az, el: best.el, frei: best.frei, max: best.max, c };
   }
   // what the camera looks at in this moment, into o: [x, y, z, distance] – it goes along with those who carry and work and keeps the place they
   // work at in the picture. sin: the sine of half the free picture's opening angle
@@ -2463,6 +2491,7 @@ export const GGSCHBUCH = (() => {
     satz,
     namen,
     freieSicht,
+    steckt,
     blick,
     rahmen,
     notplan,

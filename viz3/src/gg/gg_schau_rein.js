@@ -573,6 +573,7 @@ export const GGSCHREIN = (() => {
     if (!ok) {
       // second try: past what one can get past; then as near as one gets
       if (!not) return pfad(F, a, b, meide, 1);
+      if (not > 1) return gerade;
       return notweg(F, a, b, meide, kz, durch, hf, von, ks, gerade);
     }
     const L = [b];
@@ -661,7 +662,7 @@ export const GGSCHREIN = (() => {
       Z.push(a);
       return { p: runde(Z.reverse()), nah: true };
     }
-    const w = pfad(F, mitteVon(G, aus), b, meide);
+    const w = pfad(F, mitteVon(G, aus), b, meide, 2);
     return w.geist ? gerade : { p: [a, ...w.p], geist: ad > 1.7, nah: w.nah };
   }
   function wegAus(pts) {
