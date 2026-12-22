@@ -9,6 +9,7 @@
 // wirt: the house's shape at that wall in the frame of the winter garden (x along the wall, z over the ground), gbau/gb_passung.js.
 // Every timber, pane, board and slab is a piece (stueck) with a name, a weight and a place in the building order; the finished building
 // is the sum of its pieces. Frame: x along the wall, s the distance from the wall (y = s − d/2), z over the ground, metres.
+import { GBKAT } from './gb_katalog.js';
 import { GBWGPLAN } from './gb_wg_plan.js';
 export const GBWG = (() => {
   const LUFT = 0.08, // between the house's verge and the new roof's skin
@@ -23,11 +24,14 @@ export const GBWG = (() => {
     KOPF = 0.15, // the footings' heads over the ground: the timber stays out of the splash water
     TIEF = 0.9; // … and their depth
   const MITTE = 2.1, // clear height under the ridge purlin, at least
-    SEITE = 1.55; // … at the side walls (plants and benches stand there)
+    SEITE = 1.55, // … at the side walls (plants and benches stand there)
+    // … and of the other annexes: a room one works in, a porch one walks into from the side
+    SEITEN = { 'anbau-raum': 1.7, 'anbau-veranda': 1.75, 'anbau-vordach': 1.75 };
   const r2 = v => Math.round(v * 100) / 100,
     r3 = v => Math.round(v * 1000) / 1000;
-  function passt(wirt, w) {
-    const f = wirt && wirt.art === 'giebel' && wirt.first;
+  function passt(wirt, w, typ = 'anbau-wintergarten') {
+    const f = wirt && wirt.art === 'giebel' && wirt.first,
+      hoch = SEITEN[typ] || SEITE;
     if (!f || !(f.tan > 0.15)) return null;
     const cos = Math.cos(Math.atan(f.tan));
     for (let b = w; b >= 2.4 - 1e-9; b = Math.round((b - 0.1) * 100) / 100) {
@@ -37,7 +41,7 @@ export const GBWG = (() => {
       const innen = z - (HAUT + SPARREN) / cos, // the rafters' underside at the ridge
         mitte = innen + KERVE - PFETTE - BODEN,
         seite = innen - f.tan * (b / 2 - 0.05) + KERVE - RAEHM - BODEN;
-      if (mitte >= MITTE && seite >= SEITE) return { z, tan: f.tan, mitte: r2(mitte), seite: r2(seite), w: b };
+      if (mitte >= MITTE && seite >= hoch) return { z, tan: f.tan, mitte: r2(mitte), seite: r2(seite), w: b };
     }
     return null;
   }
@@ -106,20 +110,25 @@ export const GBWG = (() => {
       'dach',
       'Dach',
       'Dach',
-      `${q.steg ? 'Stegplatten' : 'Scheiben aus Verbundsicherheitsglas'} von der Traufe zum First, Deckprofile, Firsthaube und das Anschlussblech unter dem Dachüberstand des Hauses.`,
+      q.raum
+        ? 'Schalbretter von der Traufe zum First, eine Vordeckbahn, die Deckung, Firsthaube und das Anschlussblech unter dem Dachüberstand des Hauses.'
+        : `${q.steg ? 'Stegplatten' : 'Scheiben aus Verbundsicherheitsglas'} von der Traufe zum First, Deckprofile, Firsthaube und das Anschlussblech unter dem Dachüberstand des Hauses.`,
     ],
     6: [
       'fassade',
       'Wände und Tür',
       'Wände',
-      'Brüstung verschalen, Fensterflügel und Giebeldreiecke einsetzen, die Tür einhängen, die Fuge zum Haus mit Band und Brett schließen.',
+      q.raum
+        ? 'Senkrechte Bretter von der Schwelle bis unters Dach, Fenster einsetzen, die Tür einhängen, die Fuge zum Haus mit Band und Brett schließen.'
+        : 'Brüstung verschalen, Fensterflügel und Giebeldreiecke einsetzen, die Tür einhängen, die Fuge zum Haus mit Band und Brett schließen.',
     ],
     7: ['anbau', 'Boden und Rinne', 'Boden', 'Den Boden ausbauen, Fallrohre und Regentonnen anschließen.'],
     8: ['innen', 'Einrichtung', 'Innen', 'Pflanztisch und Bank hineinstellen, die Kübelpflanzen einziehen lassen.'],
   });
   // ---------------------------------------------------------------- the building ----------------------------------------------------------------
   function baue(K, T0, o) {
-    const fit = passt(o.wirt, o.w);
+    const fit = passt(o.wirt, o.w, T0.id),
+      RAUM = T0.id === 'anbau-raum'; // a closed room: boarded walls with windows, a tight roof, a wooden floor
     if (!fit) return null;
     const w = fit.w,
       hw = w / 2,
@@ -138,10 +147,10 @@ export const GBWG = (() => {
       zP0 = zP1 - PFETTE,
       zS0 = KOPF + 0.01, // the sills
       zS1 = zS0 + 0.1,
-      dach = o.wgdach === 'vsg' ? 'vsg' : 'steg',
-      wand = o.wgwand || 'fluegel',
-      bruest = o.wgbruest === 'ohne' ? 'ohne' : 'holz',
-      boden = o.wgboden || 'platten',
+      dach = RAUM ? 'dicht' : o.wgdach === 'vsg' ? 'vsg' : 'steg',
+      wand = RAUM ? 'bretter' : o.wgwand || 'fluegel',
+      bruest = RAUM ? 'zu' : o.wgbruest === 'ohne' ? 'ohne' : 'holz',
+      boden = o.wgboden || (RAUM ? 'dielen' : 'platten'),
       F = dach === 'vsg' ? 0.4 : 0.3, // the footings' width
       sW = 0.12, // the frame at the house: its posts' middle from the wall
       sV = D - 0.05, // the front frame
@@ -282,19 +291,13 @@ export const GBWG = (() => {
       'Streifen Dachpappe',
       3,
       'klein',
-      FU.filter(e => e[0][0] !== 'h').map(([k, , , q]) =>
-        k[0] === 'v'
-          ? box('dach_pappe', q[0], q[1], Y(D - 0.11), Y(D + 0.01), KOPF, zS0)
-          : box(
-              'dach_pappe',
-              k[0] === 'l' ? -hw - 0.01 : hw - 0.11,
-              k[0] === 'l' ? -hw + 0.11 : hw + 0.01,
-              Y(q[2]),
-              Y(Math.min(q[3], D)),
-              KOPF,
-              zS0
-            )
-      ),
+      // along the whole sills: over the heads and the edging stones, so no draught gets in under the timber
+      [
+        box('dach_pappe', -hw - 0.01, -hw + 0.11, Y(0.03), Y(D + 0.01), KOPF, zS0),
+        box('dach_pappe', hw - 0.11, hw + 0.01, Y(0.03), Y(D + 0.01), KOPF, zS0),
+        box('dach_pappe', -hw + 0.11, -bT / 2, Y(D - 0.11), Y(D + 0.01), KOPF, zS0),
+        box('dach_pappe', bT / 2, hw - 0.11, Y(D - 0.11), Y(D + 0.01), KOPF, zS0),
+      ],
       { kg: 1.5 }
     );
     fl('Randsteine 100 × 25 × 5', nRand, 'Stück', 1);
@@ -504,7 +507,7 @@ export const GBWG = (() => {
       );
     }
     // ---- the covering: panels between the rafters' middles, a strip over the front overhang, bars, ridge cap, flashing at the wall
-    const dk = dach === 'steg' ? 0.016 : 0.01,
+    const dk = dach === 'dicht' ? 0.026 : dach === 'steg' ? 0.016 : 0.01,
       md = dach === 'steg' ? 'wgsteg' : 'glas',
       platteName = dach === 'steg' ? 'Stegplatte' : 'VSG-Scheibe',
       haut = (x0, x1, z0, h) => [
@@ -512,13 +515,114 @@ export const GBWG = (() => {
         [x1, ob(x1) + z0],
         [x1, ob(x1) + z0 + h],
         [x0, ob(x0) + z0 + h],
-      ];
+      ],
+      Ld = D + VORN - 0.05,
+      bahnen = ['schindel', 'pappe'].includes(o.deck); // courses along the eaves, else sheets from the eaves to the ridge
+    if (dach === 'dicht') {
+      const nS = Math.round(xE / cos / 0.14),
+        dx = xE / nS;
+      for (const [k, sx] of [
+        ['l', -1],
+        ['r', 1],
+      ]) {
+        const wo = k === 'l' ? 'links' : 'rechts';
+        for (let i = nS - 1; i >= 0; i--)
+          st(
+            `schalung-${k}${nS - 1 - i}`,
+            'Schalbrett ' + wo,
+            5,
+            'bretter',
+            [
+              prism(
+                'schal',
+                'y',
+                Y(0.03),
+                Y(0.03 + Ld),
+                haut(sx * (dx * i + 0.002), sx * (dx * (i + 1) - 0.002), 0, 0.022)
+              ),
+            ],
+            {
+              mass: [Math.round((dx / cos) * 1000) / 10, 2.2, Math.round(Ld * 100)],
+            }
+          );
+        st(
+          'vordeck-' + k,
+          'Vordeckbahn ' + wo,
+          5,
+          'klein',
+          [prism('dach_pappe', 'y', Y(0.025), Y(0.035 + Ld), haut(sx * 0.001, sx * (xE + 0.01), 0.022, 0.003))],
+          { kg: r2(((Ld * xE) / cos) * 1.1) }
+        );
+        if (bahnen) {
+          const nC = Math.max(3, Math.round(xE / cos / 0.5)),
+            cx = xE / nC;
+          for (let i = nC - 1; i >= 0; i--)
+            st(
+              `deckung-${k}${nC - 1 - i}`,
+              `${o.deck === 'schindel' ? 'Schindelreihen' : 'Dachbahn'} ${wo} ${nC - i}`,
+              5,
+              'platten',
+              [
+                prism(
+                  'dach_' + o.deck,
+                  'y',
+                  Y(0.02),
+                  Y(0.04 + Ld),
+                  haut(sx * (cx * i + (i ? 0 : 0.01)), sx * (cx * (i + 1) + 0.035), 0.0255 + 0.0008 * (nC - i), 0.004)
+                ),
+              ],
+              {
+                kg: r2(((Ld * cx) / cos) * 9),
+              }
+            );
+        } else {
+          const nB = Math.max(2, Math.ceil(Ld / 1.02)),
+            b = Ld / nB;
+          for (let i = 0; i < nB; i++)
+            st(
+              `deckung-${k}${i}`,
+              `Blechtafel ${wo} ${i + 1}`,
+              5,
+              'blech',
+              [
+                prism(
+                  'dach_blech',
+                  'y',
+                  Y(0.03 + b * i),
+                  Y(0.03 + b * (i + 1)),
+                  haut(sx * 0.015, sx * (xE + 0.045), 0.0255, 0.006)
+                ),
+                // the seam to the next sheet stands up
+                prism(
+                  'dach_blech',
+                  'y',
+                  Y(0.03 + b * (i + 1) - 0.022),
+                  Y(0.03 + b * (i + 1) - 0.002),
+                  haut(sx * 0.06, sx * (xE + 0.045), 0.0315, 0.014)
+                ),
+              ],
+              { mass: [Math.round(b * 100), 0.1, Math.round((xE / cos) * 100)], kg: r2(((b * xE) / cos) * 5.5) }
+            );
+        }
+      }
+      const m2 = (2 * Ld * xE) / cos;
+      L.push(
+        { kat: 'Dach', bez: 'Dachschalung (Rauspund 20 mm)', m2: r2(m2), einheit: 'm²', ph: 5 },
+        {
+          kat: 'Dach',
+          bez: GBKAT.nameOf(GBKAT.DECKUNG, bahnen ? o.deck : 'blech'),
+          m2: r2(m2 * 1.05),
+          einheit: 'm²',
+          ph: 5,
+        }
+      );
+    }
     for (const [k, sx] of [
       ['l', -1],
       ['r', 1],
     ]) {
       const wo = k === 'l' ? 'links' : 'rechts';
-      for (let i = 0; i <= n; i++) {
+      for (let i = 0; i <= n && dach !== 'dicht'; i++) {
         const s0 = i === 0 ? 0.03 : sP[i] + 0.006,
           s1 = i < n ? sP[i + 1] - 0.006 : D + VORN;
         st(
@@ -530,7 +634,7 @@ export const GBWG = (() => {
           { mass: [Math.round((s1 - s0) * 100), dk * 100, Math.round((xE / cos) * 100)] }
         );
       }
-      sP.forEach((s, i) =>
+      (dach === 'dicht' ? [] : sP).forEach((s, i) =>
         st(
           `profil-${k}${i}`,
           `Deckprofil ${wo} ${i + 1}`,
@@ -588,8 +692,15 @@ export const GBWG = (() => {
         { kg: 3.4 }
       );
     }
-    fl(dach === 'steg' ? 'Stegplatten 16 mm (Polycarbonat)' : 'Überkopfglas VSG', (2 * (D + VORN) * xE) / cos, 'm²', 5);
-    fl('Deckprofile mit Dichtung', (2 * (n + 1) * xE) / cos, 'm', 5);
+    if (dach !== 'dicht') {
+      fl(
+        dach === 'steg' ? 'Stegplatten 16 mm (Polycarbonat)' : 'Überkopfglas VSG',
+        (2 * (D + VORN) * xE) / cos,
+        'm²',
+        5
+      );
+      fl('Deckprofile mit Dichtung', (2 * (n + 1) * xE) / cos, 'm', 5);
+    }
     fl('Firsthaube und Anschlussblech (Zink)', D + VORN + (2 * xE) / cos, 'm', 5);
     // ---- the parapet: panels that brace the frame, upright boards outside
     const felder = []; // the bays to fill: { k, ax: 'y' side | 'x' front, x | s, a0, a1, name }
@@ -617,7 +728,8 @@ export const GBWG = (() => {
         hi = f.fest + Math.max(f.aus * t0, f.aus * t1);
       return f.ax === 'y' ? box(m, lo, hi, Y(p), Y(q), z0, z1, g) : box(m, p, q, Y(lo), Y(hi), z0, z1, g);
     };
-    if (bruest === 'holz') {
+    if (RAUM) waende();
+    else if (bruest === 'holz') {
       for (const f of felder)
         st(
           'steif-' + f.id,
@@ -709,12 +821,158 @@ export const GBWG = (() => {
         );
         fl('Stahlband-Kreuze mit Spannschloss', 1, 'Stück', 3);
       }
+    // ---- a room's walls: panels inside from the sill to the plate, upright boards with strips over their joints outside, windows
+    function waende() {
+      const m = Math.floor((n - 1) / 2),
+        F2 =
+          { keine: [], eins: ['r' + m], zwei: ['l' + m, 'r' + m] }[o.fenster] ||
+          felder.filter(f => f.ax === 'y').map(f => f.id),
+        z0 = zS0 - 0.03;
+      let m2 = 0,
+        nF = 0,
+        plM2 = 0;
+      for (const f of felder) {
+        const fe = F2.includes(f.id),
+          b = f.a1 - f.a0,
+          bw = Math.min(0.72, b - 0.14),
+          c = (f.a0 + f.a1) / 2;
+        f.fe = fe ? [c - bw / 2, c + bw / 2, 0.95, Math.min(1.62, zR0 - 0.08)] : null;
+        const pl = (p, q, u0, u1) => imFeld(f, 'schal', p, q, -0.05, -0.035, u0, u1, 'x'),
+          A0 = f.a0 + 0.003,
+          A1 = f.a1 - 0.003;
+        st(
+          'steif-' + f.id,
+          (fe ? 'Wandplatte mit Ausschnitt ' : 'Wandplatte ') + f.wo,
+          3,
+          'platten',
+          fe
+            ? [
+                pl(A0, A1, zS1, f.fe[2]),
+                pl(A0, A1, f.fe[3], zR0),
+                pl(A0, f.fe[0], f.fe[2], f.fe[3]),
+                pl(f.fe[1], A1, f.fe[2], f.fe[3]),
+              ]
+            : [pl(A0, A1, zS1, zR0)],
+          {
+            mass: [Math.round(b * 100), 1.5, Math.round((zR0 - zS1) * 100)],
+          }
+        );
+        plM2 += b * (zR0 - zS1);
+        if (!fe) continue;
+        for (const [id, na, u0] of [
+          ['brust-', 'Fensterriegel unten ', f.fe[2] - 0.06],
+          ['kopf-', 'Fensterriegel oben ', f.fe[3]],
+        ])
+          st(id + f.id, na + f.wo, 3, 'holz', [imFeld(f, 'holz', f.a0, f.a1, -T + 0.015, T, u0, u0 + 0.06, f.ax)], {
+            q: [10, 6],
+            len: b,
+            bez: 'Fensterriegel',
+          });
+        const [p, q, u0, u1] = [f.fe[0] + 0.006, f.fe[1] - 0.006, f.fe[2] + 0.006, f.fe[3] - 0.006],
+          R = 0.055;
+        st(
+          'fluegel-' + f.id + '0',
+          'Fenster ' + f.wo,
+          6,
+          'glas',
+          [
+            imFeld(f, 'trimw', p, p + R, 0.01, 0.055, u0, u1, 'z'),
+            imFeld(f, 'trimw', q - R, q, 0.01, 0.055, u0, u1, 'z'),
+            imFeld(f, 'trimw', p + R, q - R, 0.01, 0.055, u0, u0 + R, f.ax),
+            imFeld(f, 'trimw', p + R, q - R, 0.01, 0.055, u1 - R, u1, f.ax),
+            imFeld(f, 'glas', p + R - 0.008, q - R + 0.008, 0.028, 0.034, u0 + R - 0.008, u1 - R + 0.008),
+          ],
+          { mass: [Math.round((q - p) * 100), 5, Math.round((u1 - u0) * 100)] }
+        );
+        // the sill board: out over the boards
+        st(
+          'sims-' + f.id,
+          'Fensterbrett ' + f.wo,
+          6,
+          'bretter',
+          [imFeld(f, 'boden', f.fe[0] - 0.04, f.fe[1] + 0.04, T, T + 0.075, f.fe[2] - 0.022, f.fe[2], f.ax)],
+          { mass: [8, 2.2, Math.round((f.fe[1] - f.fe[0] + 0.08) * 100)] }
+        );
+        nF++;
+      }
+      // boards: evenly from edge to edge, so that a window's edge is a board's edge; oben(x): how high they go
+      const reihe = (k, name, f, kanten, oben) => {
+        let nr = 0;
+        for (let e = 0; e + 1 < kanten.length; e++) {
+          const [p, fe] = kanten[e],
+            q = kanten[e + 1][0],
+            nB = Math.max(1, Math.round((q - p) / 0.145)),
+            b = (q - p) / nB;
+          for (let i = 0; i < nB; i++) {
+            const A0 = p + b * i + 0.002,
+              A1 = p + b * (i + 1) - 0.002,
+              stueck = (u0, u1) =>
+                u1
+                  ? imFeld(f, 'fassV', A0, A1, T, T + 0.02, u0, u1, 'z')
+                  : prism('fassV', 'y', Y(f.fest + T), Y(f.fest + T + 0.02), [
+                      [A0, u0],
+                      [A1, u0],
+                      [A1, oben(A1)],
+                      [A0, oben(A0)],
+                    ]),
+              teile =
+                f.ax === 'x'
+                  ? [stueck(fe || z0)]
+                  : fe
+                    ? [stueck(z0, fe[2] - 0.022), stueck(fe[3], oben())]
+                    : [stueck(z0, oben())];
+            const h = teile.reduce(
+              (v, t) => v + (t.t === 'box' ? t.a[5] - t.a[4] : (oben(A0) + oben(A1)) / 2 - (fe || z0)),
+              0
+            );
+            // the strip over the joint before this board
+            if (nr && (i || kanten[e][1] === undefined)) {
+              const x = p + b * i;
+              teile.push(
+                ...teile.slice().map(t =>
+                  t.t === 'box'
+                    ? imFeld(f, 'fassV', x - 0.022, x + 0.022, T + 0.02, T + 0.038, t.a[4], t.a[5], 'z')
+                    : prism('fassV', 'y', Y(f.fest + T + 0.02), Y(f.fest + T + 0.038), [
+                        [x - 0.022, fe || z0],
+                        [x + 0.022, fe || z0],
+                        [x + 0.022, oben(x + 0.022)],
+                        [x - 0.022, oben(x - 0.022)],
+                      ])
+                )
+              );
+            }
+            st(`brett-${k}${nr}`, `Wandbrett ${name}`, 6, 'bretter', teile, {
+              mass: [Math.round(b * 1000) / 10, 2, Math.round(h * 100)],
+            });
+            m2 += b * h;
+            nr++;
+          }
+        }
+      };
+      for (const [k, sx, wo] of [
+        ['l', -1, 'links'],
+        ['r', 1, 'rechts'],
+      ]) {
+        const kanten = [[0.07]];
+        for (const f of felder) if (f.id[0] === k && f.fe) kanten.push([f.fe[0] - 0.0, f.fe], [f.fe[1] + 0.0]);
+        kanten.push([D]);
+        reihe(k, wo, { ax: 'y', fest: sx * (hw - T), aus: sx }, kanten, () => zR1 - 0.022);
+      }
+      const vorn = { ax: 'x', fest: sV, aus: 1 },
+        dachU = x => ob(Math.min(Math.abs(x), hw + 0.02)) - 0.004;
+      reihe('vl', 'vorn links', vorn, [[-hw - 0.02], [-(xT - T)]], dachU);
+      reihe('vr', 'vorn rechts', vorn, [[xT - T], [hw + 0.02]], dachU);
+      reihe('vo', 'über der Tür', vorn, [[-(xT - T), zT + 0.012], [0, zT + 0.012], [xT - T]], dachU);
+      L.push({ kat: 'Wände', bez: 'Boden-Deckelschalung', m2: r2(m2 * 1.35), einheit: 'm²', ph: 6 });
+      fl('Dreischichtplatten 15 mm (Aussteifung)', plM2, 'm²', 3);
+      if (nF) L.push({ kat: 'Türen und Fenster', bez: 'Fenster 70 × 65 cm', m2: nF, einheit: 'Stück', ph: 6 });
+    }
     // ---- what the bays are filled with
     const zF0 = bruest === 'holz' ? zB1 + 0.022 : zS1,
       zF1 = zR0;
     let nFl = 0,
       glasM2 = 0;
-    for (const f of felder) {
+    for (const f of RAUM ? [] : felder) {
       const b = f.a1 - f.a0;
       if (wand === 'fluegel') {
         const k = Math.max(1, Math.round(b / 0.47)),
@@ -767,7 +1025,7 @@ export const GBWG = (() => {
     if (glasM2)
       fl(wand === 'steg' ? 'Stegplatten 16 mm (Polycarbonat)' : 'Isolierglas in Holzleisten', glasM2, 'm²', 6);
     // the front gable: a trapeze over the side bays, a field on each side of the stub over the door
-    const mg = wand === 'steg' ? 'wgsteg' : 'glas';
+    const mg = RAUM ? 'schal' : wand === 'steg' ? 'wgsteg' : 'glas';
     for (const [k, sx] of [
       ['l', -1],
       ['r', 1],
@@ -775,22 +1033,29 @@ export const GBWG = (() => {
       const wo = k === 'l' ? 'links' : 'rechts',
         A = [xT + T + 0.004, hw - 0.11],
         I = [T + 0.004, xT - T - 0.004];
-      st('giebel-a' + k, 'Giebelscheibe außen ' + wo, 6, 'glas', [
-        prism(mg, 'y', Y(sV), Y(sV + 0.01), [
+      const gi = RAUM ? [Y(sV - 0.05), Y(sV - 0.035)] : [Y(sV), Y(sV + 0.01)];
+      st('giebel-a' + k, (RAUM ? 'Giebelplatte außen ' : 'Giebelscheibe außen ') + wo, 6, RAUM ? 'platten' : 'glas', [
+        prism(mg, 'y', ...gi, [
           [sx * A[0], zR1 + 0.004],
           [sx * A[1], zR1 + 0.004],
           [sx * A[1], Math.max(zR1 + 0.012, u(A[1]) - 0.004)],
           [sx * A[0], u(A[0]) - 0.004],
         ]),
       ]);
-      st('giebel-i' + k, 'Giebelscheibe über der Tür ' + wo, 6, 'glas', [
-        prism(mg, 'y', Y(sV), Y(sV + 0.01), [
-          [sx * I[0], zT + 0.124],
-          [sx * I[1], zT + 0.124],
-          [sx * I[1], u(I[1]) - 0.004],
-          [sx * I[0], u(I[0]) - 0.004],
-        ]),
-      ]);
+      st(
+        'giebel-i' + k,
+        (RAUM ? 'Giebelplatte über der Tür ' : 'Giebelscheibe über der Tür ') + wo,
+        6,
+        RAUM ? 'platten' : 'glas',
+        [
+          prism(mg, 'y', ...gi, [
+            [sx * I[0], zT + 0.124],
+            [sx * I[1], zT + 0.124],
+            [sx * I[1], u(I[1]) - 0.004],
+            [sx * I[0], u(I[0]) - 0.004],
+          ]),
+        ]
+      );
       // the joint to the house: a board over the band
       st(
         'fuge-' + k,
@@ -801,7 +1066,7 @@ export const GBWG = (() => {
         { mass: [6.4, 2.2, Math.round((zR0 - zS0 + 0.03) * 100)] }
       );
     }
-    fl('Scheiben der Giebeldreiecke', 2 * ((hw - 0.1 - xT) * 0.2 + (xT - T) * (zi - zT - 0.2)), 'm²', 6);
+    if (!RAUM) fl('Scheiben der Giebeldreiecke', 2 * ((hw - 0.1 - xT) * 0.2 + (xT - T) * (zi - zT - 0.2)), 'm²', 6);
     fl('Fugendichtband und Deckbrett zum Haus', 2 * (zR0 - zS0) + (2 * xE) / cos, 'm', 6);
     fl('Schlüsselschrauben im Langloch (an die Hauswand)', 6, 'Stück', 3);
     fl('Winkelverbinder und Holzschrauben', 1, 'Satz', 3);
@@ -812,6 +1077,20 @@ export const GBWG = (() => {
         const y0 = Y(sV + 0.005),
           y1 = Y(sV + 0.045),
           R = 0.09;
+        if (RAUM) {
+          // a boarded door: upright boards, two rails and a brace rising from the lower hinge
+          const nB = Math.round((x1 - x0) / 0.15),
+            b = (x1 - x0) / nB,
+            zo = zT - 0.012;
+          return [
+            ...Array.from({ length: nB }, (_, i) =>
+              box('fassV', x0 + b * i + 0.0015, x0 + b * (i + 1) - 0.0015, y0 + 0.018, y1, zD0, zo, 'z')
+            ),
+            box('schal', x0 + 0.03, x1 - 0.03, y0, y0 + 0.018, zD0 + 0.22, zD0 + 0.34, 'x'),
+            box('schal', x0 + 0.03, x1 - 0.03, y0, y0 + 0.018, zo - 0.34, zo - 0.22, 'x'),
+            stab('schal', [x0 + 0.08, y0 + 0.009, zD0 + 0.36], [x1 - 0.08, y0 + 0.009, zo - 0.36], [0.018, 0.1]),
+          ].map(e => Object.assign(e, { key }));
+        }
         return [
           box('moebel', x0, x0 + R, y0, y1, zD0, zT - 0.012, 'z'),
           box('moebel', x1 - R, x1, y0, y1, zD0, zT - 0.012, 'z'),
@@ -835,11 +1114,18 @@ export const GBWG = (() => {
           ['b', 0.002, bT / 2 - 0.004, -1],
         ]
       : [['a', -bT / 2 + 0.004, bT / 2 - 0.004, 1]]) {
-      st('tuer-' + k, dbl ? `Türflügel ${dir > 0 ? 'links' : 'rechts'}` : 'Tür', 6, 'glas', blatt(x0, x1, k), {
-        tuer: k,
-        kg: Math.round((x1 - x0) * 34),
-        mass: [Math.round((x1 - x0) * 100), 4, Math.round((zT - zD0) * 100)],
-      });
+      st(
+        'tuer-' + k,
+        dbl ? `Türflügel ${dir > 0 ? 'links' : 'rechts'}` : 'Tür',
+        6,
+        RAUM ? 'platten' : 'glas',
+        blatt(x0, x1, k),
+        {
+          tuer: k,
+          kg: Math.round((x1 - x0) * 34),
+          mass: [Math.round((x1 - x0) * 100), 4, Math.round((zT - zD0) * 100)],
+        }
+      );
       doors.push({
         key: k,
         x: dir > 0 ? -bT / 2 : bT / 2,
@@ -849,13 +1135,13 @@ export const GBWG = (() => {
         z0: zD0,
         z1: zT,
         sign: dir,
-        glass: true,
+        glass: !RAUM,
         out: true,
       });
     }
     L.push({
       kat: 'Türen und Fenster',
-      bez: `${dbl ? 'Doppeltür' : 'Tür'} mit Glas ${Math.round(bT * 100)} × ${Math.round((zT - BODEN) * 100)} cm`,
+      bez: `${dbl ? 'Doppeltür' : 'Tür'} ${RAUM ? 'aus Brettern' : 'mit Glas'} ${Math.round(bT * 100)} × ${Math.round((zT - BODEN) * 100)} cm`,
       m2: 1,
       einheit: 'Stück',
       ph: 6,
@@ -1015,7 +1301,7 @@ export const GBWG = (() => {
         );
       }
     // ---- a plant table on the left, a bench on the right, citrus and olive between them
-    if (o.innen !== 'kahl') {
+    if (!RAUM && o.innen !== 'kahl') {
       const t0 = 0.5,
         t1 = Math.min(D - 0.55, t0 + 1.9),
         xi = hw - 0.12,
@@ -1099,7 +1385,7 @@ export const GBWG = (() => {
     }
     // ---------------------------------------------------------------- as GBBAU.build gives it ----------------------------------------------------------------
     const parts = S.filter(e => !e.tuer).flatMap(e => e.p),
-      q = { nFund: FU.length, F, nSp: n + 1, steg: dach === 'steg' },
+      q = { nFund: FU.length, F, nSp: n + 1, steg: dach === 'steg', raum: RAUM },
       maxZ = Math.max(
         ...parts.map(p => (p.t === 'box' ? p.a[5] : p.t === 'prism' ? Math.max(...p.poly.map(e => e[1])) : 0))
       );
@@ -1140,7 +1426,7 @@ export const GBWG = (() => {
         terrasse: false,
         aufenthalt: false,
         geschlossen: true,
-        glas: true,
+        glas: !RAUM,
         anbau: {
           art: 'raum',
           form: 'giebel',
@@ -1224,6 +1510,8 @@ export const GBWG = (() => {
       }));
     return B;
   }
-  return { passt, baue, MASS: { LUFT, HAUT, SPARREN, PFETTE, RAEHM, KERVE, BODEN, UEB, VORN, KOPF, TIEF } };
+  // the annexes this builds at a gable
+  const TYPEN = new Set(['anbau-wintergarten', 'anbau-raum']);
+  return { passt, baue, TYPEN, MASS: { LUFT, HAUT, SPARREN, PFETTE, RAEHM, KERVE, BODEN, UEB, VORN, KOPF, TIEF } };
 })();
 if (typeof window !== 'undefined') window.GBWG = GBWG;
