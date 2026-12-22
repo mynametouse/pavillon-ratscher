@@ -399,9 +399,7 @@ export const GBGEL = (() => {
       for (const q of l.steine) {
         const bind = !!G.binder && binderlage && q.hoch === 1 && (q.u0 + q.u1) / 2 >= ab;
         if (bind) ab = (q.u0 + q.u1) / 2 + 1;
-        const t = bind
-            ? G.binder
-            : (G.tief || MASS.TIEF) * (0.86 + 0.28 * rnd(q.k, 10)) * (q.hoch > 1 ? 0.8 : 1),
+        const t = bind ? G.binder : (G.tief || MASS.TIEF) * (0.86 + 0.28 * rnd(q.k, 10)) * (q.hoch > 1 ? 0.8 : 1),
           vor = (rnd(q.k, 11) - 0.5) * 0.022;
         K.stein(G.m ? G.m(q.k) : steinMat(q.k), {
           ax: G.ax === 'x' ? 'y' : 'x',
@@ -865,8 +863,33 @@ export const GBGEL = (() => {
     const wk = i => 'lage' + i;
     wand(K, { ax: 'x', s: 1, fuss: hd, Z, von: i => -vx(i), bis: vx, seed, an, wk, grob, binder: T + 0.06 });
     for (const s of [-1, 1])
-      wand(K, { ax: 'y', s, fuss: s * hw, Z, von: sy0, bis: sy1, seed: seed + 100 + s * 40, an, wk, grob, binder: T + 0.06 });
-    if (!mitBank) wand(K, { ax: 'x', s: -1, fuss: -hd, Z, von: i => -vx(i), bis: vx, seed: seed + 200, an, wk, grob, binder: T + 0.06 });
+      wand(K, {
+        ax: 'y',
+        s,
+        fuss: s * hw,
+        Z,
+        von: sy0,
+        bis: sy1,
+        seed: seed + 100 + s * 40,
+        an,
+        wk,
+        grob,
+        binder: T + 0.06,
+      });
+    if (!mitBank)
+      wand(K, {
+        ax: 'x',
+        s: -1,
+        fuss: -hd,
+        Z,
+        von: i => -vx(i),
+        bis: vx,
+        seed: seed + 200,
+        an,
+        wk,
+        grob,
+        binder: T + 0.06,
+      });
     // small stones packed behind the face
     for (let i = 0; i < n; i++)
       marke(K, wk(i), () => {
