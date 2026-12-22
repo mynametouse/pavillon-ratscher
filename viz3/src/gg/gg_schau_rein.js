@@ -243,10 +243,14 @@ export const GGSCHREIN = (() => {
       c = [0, 0, 0];
     for (let k = 0; k < 3; k++) for (let i = 0; i < 3; i++) c[i] += (best.A[k][i] * (best.lo[k] + best.hi[k])) / 2;
     const lager = lagerVon(T);
+    const a = [best.A[o[0]], best.A[o[1]], null];
+    a[2] = kreuz(a[0], a[1]); // right-handed, whatever the order
+    const voll = T.p.reduce((s, p) => s + inhalt(p), 0) / Math.max(1e-6, best.l[0] * best.l[1] * best.l[2]);
     return {
       c,
-      a: o.map(i => best.A[i]),
+      a,
       l: o.map(i => best.l[i]),
+      hohl: T.p.length > 2 && voll < 0.22, // a frame, a trestle: more air than wood
       box,
       kg: T.kg > 0 ? T.kg : T.p.reduce((s, p) => s + inhalt(p), 0) * (DICHTE[lager] || 500),
       lager,
@@ -759,7 +763,8 @@ export const GGSCHREIN = (() => {
     return S;
   }
   // parts nobody fetches: they appear where they belong while the step is worked on (strings, holes, heaps of soil, strips, screws)
-  const ohneLager = (T, m) => (m.lager === 'schuett' && (T.hilf || /^(erde|sack|fl_)/.test(T.p[0].m))) || (m.lager === 'klein' && m.kg < 4 && (m.l[1] < 0.03 || (T.p.length > 2 && m.l[0] > 1.2)));
+  const verstreut = (T, m) => T.p.length > 2 && m.l[0] > 1.5 && m.hohl && m.lager === 'klein' && m.kg < 5; // little pieces all over the building
+  const ohneLager = (T, m) => verstreut(T, m) || (m.lager === 'schuett' && (T.hilf || /^(erde|sack|fl_)/.test(T.p[0].m))) || (m.lager === 'klein' && m.kg < 4 && (m.l[1] < 0.03 || (T.p.length > 2 && m.l[0] > 1.2)));
   function lagere(P) {
     const M = P.M,
       nach = new Map();
@@ -772,7 +777,8 @@ export const GGSCHREIN = (() => {
         continue;
       }
       let k = a;
-      if (a === 'holz' || a === 'bretter') k = m.l[0] < 1 ? 'bretter:kurz' : a;
+      if (m.hohl && m.l[2] > 0.12 && (a === 'holz' || a === 'bretter' || a === 'klein')) k = m.l[0] < 0.6 ? 'stein:rahmen' : 'klein';
+      else if (a === 'holz' || a === 'bretter') k = m.l[0] < 1 ? 'bretter:kurz' : a;
       else if (a === 'klein' && m.l[0] > 1 && m.l[1] < 0.16) k = 'blech';
       else if (a === 'schuett') k = 'schuett:kies';
       if (!nach.has(k)) nach.set(k, []);
@@ -915,7 +921,7 @@ export const GGSCHREIN = (() => {
     });
     // what the plan never has carried and nobody would carry
     const geholt = new Set(W.schritte.flatMap(s => (s.griffe || []).filter(g => g.teil && /^(holen|tragen|setzen|legen)$/.test(g.art)).map(g => g.teil)));
-    P.ohne = new Set([...P.M].filter(([id, m]) => !geholt.has(id) && ohneLager(P.T.get(id), m)).map(([id]) => id));
+    P.ohne = new Set([...P.M].filter(([id, m]) => (!geholt.has(id) || verstreut(P.T.get(id), m)) && ohneLager(P.T.get(id), m)).map(([id]) => id));
     const um = [1e9, -1e9, 1e9, -1e9],
       alle = [1e9, -1e9, 1e9, -1e9];
     for (const [id, m] of P.M) {

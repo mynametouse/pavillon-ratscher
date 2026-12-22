@@ -6,7 +6,7 @@
 //        site metres (what hides the view), dirty(shadow), melde(name, data),
 //        kamera: { lies() → { tgt, r, az, el }, setze(k), rand() → { l, r, t, b, W, H }, fov } | null }
 //   W: a WERKPLAN (docs/plans/auftraege/echt-bauen.md); ort: { x, y, az, z } the building's place in site metres
-//        loch: gg/gg_loch.js feld() for holes with depth | null
+//        loch() → gg/gg_loch.js feld(material) for holes with depth, auge() → where the camera is [x, y, z] | null
 //   B.zu(i) · B.vor() · B.zurueck() · B.spiel(on) · B.tempo(k) · B.folge(on) · B.takt(dt) · B.ende() · B.stand() · B.bei(fn)
 // All parts of the plan live in one geometry per material: a part that moves has only its own few vertices written anew – no draw call more
 // than the finished building has, however many parts lie on the stacks. What moves where when: gg/gg_schau_buch.js (pure).
@@ -386,8 +386,17 @@ export const GGSCHKERN = (() => {
         return U.frei ? U.frei(q[0], q[1]) : true;
       },
     });
+    // holes with depth (gg/gg_loch.js) instead of the plan's dark plates; the footing with the same name fills its hole
+    const LOCH = U.loch && W.teile.some(T => /^loch/.test(T.id)) ? { F: U.loch(), M: new Map() } : null;
+    if (LOCH)
+      for (const T of W.teile)
+        if (/^loch/.test(T.id)) {
+          const b = P.M.get(T.id).box,
+            f = T.id.replace(/^loch/, 'fund');
+          LOCH.M.set(T.id, { x0: b[0], x1: b[1], y0: b[2], y1: b[3], z: b[5], tief: 0, voll: 0, stoff: null, ganz: T.tief || 0.9, fund: P.T.has(f) ? f : null });
+        }
     const N = W.schritte.length,
-      Z = puffer(U, W, P.folge),
+      Z = puffer(U, LOCH ? { teile: W.teile.filter(T => !LOCH.M.has(T.id)) } : W, P.folge),
       G = new THREE.Group(),
       S = Q.neuerStand(),
       HOERER = [];
@@ -397,6 +406,7 @@ export const GGSCHKERN = (() => {
     const HOF = hof(U, P),
       KARREN = P.karren.map(() => karre(U));
     G.add(HOF, Z.G, ...KARREN.map(k => k.G));
+    if (LOCH) G.add(LOCH.F.g);
     U.scene.add(G);
     G.updateMatrixWorld(true);
     // what hides the view, as boxes in the building's frame
@@ -526,6 +536,37 @@ export const GGSCHKERN = (() => {
         else Z.setze(T.id, p.m, p.q, 1, !p.verdeckt);
       }
     }
+    // the holes: dug by the share s, then gravel at the bottom, then concrete up to the top; false: closed again
+    function loecher() {
+      if (!LOCH) return;
+      for (const [id, L] of LOCH.M) {
+        const o = S.teile.get(id),
+          st = R.zustand(P, id, B.i),
+          s = o ? (o.da ? o.s : 0) : st === 'steht' ? 1 : 0;
+        if (s < 0.01) {
+          LOCH.F.weg(id);
+          continue;
+        }
+        const f = L.fund && S.teile.get(L.fund),
+          fs = L.fund ? (f ? (f.da ? f.s : 0) : R.zustand(P, L.fund, B.i) === 'steht' ? 1 : 0) : 0;
+        // (a hole is closed at the end by filling it: it does not get shallower)
+        const zu = o && st === 'steht';
+        L.tief = L.ganz * (zu ? 1 : s);
+        L.voll = zu ? L.ganz * (1 - s) : fs > 0 ? 0.1 + (L.ganz - 0.1) * fs : s > 0.98 ? 0.1 : 0;
+        L.stoff = zu && !(fs > 0) ? null : fs > 0 ? 'beton' : L.voll ? 'schotter' : null;
+        LOCH.F.setze(id, L);
+        // the finished footing shows when the concrete has come up
+        if (f && fs < 0.985) Z.setze(L.fund, f.m, f.q, 1, false);
+      }
+      if (U.auge) {
+        const k = U.auge(),
+          q = vonOrt(k[0], k[1]);
+        _an[0] = q[0];
+        _an[1] = q[1];
+        _an[2] = k[2] - gz;
+        LOCH.F.takt(_an);
+      }
+    }
     const sag = was => {
       for (const f of HOERER) f(was, B);
     };
@@ -601,6 +642,7 @@ export const GGSCHKERN = (() => {
       B.tn = Q.natur(D, B.tf);
       Q.stand(P, D, B.tn, S);
       for (const o of S.teile.values()) Z.setze(o.id, o.m, o.q, o.s, o.da);
+      loecher();
       Z.schicke();
       KARREN.forEach((k, j) => {
         const o = S.karren[j];
@@ -640,6 +682,7 @@ export const GGSCHKERN = (() => {
         for (let w = 0; w < LEUTE.length; w++) zeigePerson(w, S.leute[w], 0, 1);
       }
       kamera(dt);
+      if (LOCH && !B.laeuft) loecher();
     }
     // ---------------- the camera: quiet, always towards what is being done ----------------
     const K = { da: false, v: [0, 0, 0, 0, 0, 0], t: 0 };
@@ -717,6 +760,7 @@ export const GGSCHKERN = (() => {
         if (e.pup) e.pup.weg();
         e.pup = null;
       }
+      if (LOCH) LOCH.F.frei();
       HOERER.length = 0;
       B.D = null;
       U.dirty(true);

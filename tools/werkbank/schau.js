@@ -5,6 +5,7 @@ import { geoOf, mat } from './bau.js';
 import { GGHAND } from '../../viz3/src/gg/gg_hand.js';
 import { GGSCHBUCH } from '../../viz3/src/gg/gg_schau_buch.js';
 import { GGSCHKERN } from '../../viz3/src/gg/gg_schau_kern.js';
+import { GGLOCH } from '../../viz3/src/gg/gg_loch.js';
 import { GBBAU } from '../../viz3/src/gbau/gb_bau.js';
 GGHAND.umgebung({ scene: WB.scene, lade: WB.lade, boden: WB.boden, dirty: WB.dirty, mat: WB.mat, cam: null, schatten: true });
 // a plain house with its gable at the back of the winter garden (as in the unit test of gbau/gb_wg.js)
@@ -37,6 +38,8 @@ const U = {
   mat,
   figur: w => (SCHAU.puppen ? null : GGHAND.figur(w)),
   schlaege: a => (GGHAND.schlaege ? GGHAND.schlaege(a) : null),
+  loch: () => GGLOCH.feld(new WB.THREE.MeshStandardMaterial(GGLOCH.MAT)),
+  auge: () => [WB.cam.position.x, -WB.cam.position.z, WB.cam.position.y],
   boden: () => 0,
   frei: null,
   hindernis: () => (HAUS.children.length ? [[-3.2, 3.2, -7, -1.5, 0, 2.9]] : []),
@@ -96,6 +99,7 @@ const SCHAU = {
     for (let k = 0; k < n && B.i === i; k++) B.takt(0.05);
     if (spring) B.springe();
     kamera();
+    B.takt(0);
     WB.bild();
     return { i: B.i, tf: +B.tf.toFixed(2), tn: +B.tn.toFixed(2), dauer: +B.D.dauer.toFixed(1), text: B.S.text && B.S.text.t + ' | ' + B.S.text.sub, kam: [KAM.r, KAM.az, KAM.el].map(v => +v.toFixed(1)), leute: B.S.leute.map(q => q.tut + (q.g ? ':' + q.g.art : '')) };
   },
@@ -129,6 +133,11 @@ const SCHAU = {
     }
     WB.tafel(zellen, spalten);
     return { titel: B.W.schritte[i].titel, dauer: +d.toFixed(1), bilder: bilder.length };
+  },
+  // from any place: von and nach in site metres
+  frei(von, nach, fov = 40) {
+    WB.blick(von, nach, fov);
+    WB.bild();
   },
   bild() {
     kamera();

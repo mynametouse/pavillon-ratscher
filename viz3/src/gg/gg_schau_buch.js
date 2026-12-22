@@ -270,7 +270,7 @@ export const GGSCHBUCH = (() => {
     for (const { g, z, i } of G) {
       const id = g.teil;
       if (id && drin.has(id)) {
-        if (TRANSPORT.has(g.art)) {
+        if (TRANSPORT.has(g.art) && !P.ohne.has(id)) {
           const u = unit(id, z, i);
           if (g.art === 'setzen' || g.art === 'legen') {
             if (!u.setz) {
@@ -286,7 +286,7 @@ export const GGSCHBUCH = (() => {
             }
           }
         } else if (P.ohne.has(id) && P.M.get(id).lager !== 'schuett') {
-          E.push({ art: 'griff', g, zeit: z, i, zeigt: amGriff.has(id) ? null : id });
+          E.push({ art: 'griff', g: TRANSPORT.has(g.art) ? { ...g, art: 'legen' } : g, zeit: z, i, zeigt: amGriff.has(id) ? null : id });
           amGriff.add(id);
         } else if (gesetzt.has(id) && z < gesetzt.get(id)) E.push({ art: 'griff', g, zeit: z, i, vor: id });
         else {
