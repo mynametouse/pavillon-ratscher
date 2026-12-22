@@ -14,12 +14,13 @@
 //   GGZEICHNEN.neu(typ, punkte, o, { b })  a new thing along site points (without the mouse) → id
 //   GGZEICHNEN.ruhiger(id) · .geschwungener(id)
 //   GGZEICHNEN.fuehrt              true while the tool has the pointer (a free type is armed, a stroke or a point is under way)
+//   GGZEICHNEN.eben                a press was its own less than 0.7 s ago (gg/gg_ansicht.js: the double click that ended a line does not walk there)
 //   GGZEICHNEN.faengt(e)           will this press be its own (gg/gg_griff.js asks before it takes a thing)
 //   GGZEICHNEN.S                   its state (tests)
 // What is drawn over the picture is one group in the layer of gg/gg_geist.js, written only when the pointer or the camera moved; while a stroke is under way
 // the scene is not drawn anew at all – that is why the line sticks to the pointer also on a slow machine.
 import * as THREE from 'three';
-import { cam, stage } from '../core/head.js';
+import { cam, COARSE, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
 import { P } from '../game/walkable.js';
@@ -50,6 +51,7 @@ export const GGZEICHNEN = (() => {
     vor: null, // what starte() asked for, until the arming comes back
     strich: null, // under way: { p: points set, roh: the stroke of the hand, zieht, fang0, fang1, t, x, y }
     druck: null, // the button is down: { x, y, t, gp }
+    nahm: -1e9, // when it last took a press
     maus: { x: 0, y: 0, auf: false, alt: false, gp: null },
     zug: null, // a handle held: { id, wie, i, p, b, p0, b0, los, … }
     wahl: null, // the point chosen: { id, i }
@@ -277,6 +279,14 @@ export const GGZEICHNEN = (() => {
       zu = zuIst(),
       typ = S.typ;
     if (!T) return false;
+    // natur-flaechen: a double click in one place – the type's own finished outline stands there (another one at every place)
+    const TY = GBKAT.typ(typ),
+      ort = zu && T.p.length > 0 && T.p.length < 3 && TY.form ? T.p[0] : null;
+    if (ort)
+      T.p = GBFORM.welt(
+        { x: ort[0], y: ort[1], az: GBLAGE.lies(90) },
+        TY.form(TY.def, Math.round(Math.abs(ort[0] * 3 + ort[1] * 7))).p
+      );
     if (T.p.length < (zu ? 3 : 2)) {
       S.strich = null;
       male(true);
@@ -535,6 +545,18 @@ export const GGZEICHNEN = (() => {
   // ---------------- the pointer ----------------
   // (window, capture: before the plan, the camera and gg/gg_griff.js – what is taken here they never see)
   const aufBild = e => e.target === cv;
+  // would this click into the picture catch the mouse (game/hud.js)?
+  const faengtMaus = () =>
+    !!(
+      HUD.LOCK.want &&
+      !COARSE &&
+      !HUD.open &&
+      !HUD.invOpen &&
+      !HUD.panelOpen() &&
+      HUD.LOCK.fail < 3 &&
+      cv.requestPointerLock &&
+      !window.FREEZE
+    );
   function faengt(e) {
     if (!S.an || fremd()) return false;
     if (S.zug || S.druck) return true;
@@ -547,6 +569,7 @@ export const GGZEICHNEN = (() => {
   const halt = e => {
     e.stopPropagation();
     e.preventDefault();
+    S.nahm = performance.now();
   };
   function merke(e) {
     S.maus.x = e.clientX;
@@ -572,6 +595,11 @@ export const GGZEICHNEN = (() => {
         return;
       }
       if (e.button !== 0) return;
+      if (fuss && !fest) {
+        // on foot with the mouse free: dragging looks around as ever, a click sets a point (unless this very click catches the mouse)
+        S.druck = faengtMaus() ? null : { x: e.clientX, y: e.clientY, t: performance.now(), geher: true };
+        return;
+      }
       halt(e);
       applyCam();
       const gp = boden(e.clientX, e.clientY, fest);
@@ -616,6 +644,7 @@ export const GGZEICHNEN = (() => {
       if (S.maus.auf && !e.buttons) bald();
       return;
     }
+    if (S.druck && S.druck.geher) return void bald();
     if (S.druck) {
       e.stopPropagation();
       const d = S.druck;
@@ -662,6 +691,20 @@ export const GGZEICHNEN = (() => {
     }
     const d = S.druck;
     if (!d) return;
+    if (d.geher) {
+      S.druck = null;
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || performance.now() - d.t > 700 || !S.typ) return;
+      // (the game's own click would act on a door here: it is told that the pointer is up)
+      halt(e);
+      try {
+        cv.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, bubbles: true }));
+      } catch (er) {}
+      merke(e);
+      applyCam();
+      const gp = boden(e.clientX, e.clientY);
+      if (gp) klick(e, gp);
+      return void male(true);
+    }
     e.stopPropagation();
     S.druck = null;
     merke(e);
@@ -929,7 +972,8 @@ export const GGZEICHNEN = (() => {
       else if (S.strich && S.strich.zieht) t = `${nm} · loslassen: fertig`;
       else if (S.strich)
         t = `${nm} · Klick: Punkt · Doppelklick oder Eingabe: fertig · Rücktaste: Punkt zurück · Esc verwirft`;
-      else t = `${nm} · Maus gedrückt halten und zeichnen, oder Punkt für Punkt klicken · Esc legt weg`;
+      else
+        t = `${nm} · ${zuIst() ? 'Doppelklick: steht fertig da · ' : ''}Maus gedrückt halten und zeichnen, oder Punkt für Punkt klicken · Esc legt weg`; // natur-flaechen
     } else if (F && !fremd()) {
       if (S.zug && S.zug.los) t = 'loslassen setzt ab · Alt: nichts fängt · Esc zurück';
       else if (punkt()) t = 'Punkt gewählt · ziehen · Entf nimmt ihn weg · Alt + Klick: Ecke spitz oder rund';
@@ -1256,6 +1300,10 @@ export const GGZEICHNEN = (() => {
   });
   return {
     S,
+    // a press a moment ago was the tool's: the double click made of it is nobody else's (gg/gg_ansicht.js)
+    get eben() {
+      return performance.now() - S.nahm < 700;
+    },
     get fuehrt() {
       return S.an && (!!S.typ || !!S.zug);
     },

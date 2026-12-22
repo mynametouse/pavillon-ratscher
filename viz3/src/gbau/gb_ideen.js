@@ -23,6 +23,9 @@ import { GPSUN } from '../gplan/gplan_sun.js';
 import { GPRULES } from '../gplan/gplan_rules.js';
 import { GBIDAT } from './gb_ideen_daten.js';
 import { GBANBAUREIN } from './gb_anbau_rein.js';
+import { GBFORM } from './gb_form.js'; // natur-ideen: free forms
+import { GBNATUR } from './gb_natuerlich.js';
+import { GBIDNATUR } from './gb_ideen_natur.js';
 export const GBIDEEN = (() => {
   const D = GBIDAT;
   // ------------------------------------------------------------- small helpers -------------------------------------------------------------
@@ -1408,7 +1411,9 @@ export const GBIDEEN = (() => {
       if (s.B.facts.feuer && d0 < R + 2.9) return false;
       if (s.funken && d0 < R + 3.4) return false;
     }
+    if (W.wegD && W.wegD[k] < (woody ? 0.7 : 0.3)) return false; // natur-ideen: off the swinging ways
     for (const a of W.flaechen) {
+      if (a.weg && a.form) continue;
       if (Math.hypot(a.cx - x, a.cy - y) > a.rad + R + 1) continue;
       // a tree or a shrub may stand in a meadow, not on the lawn people play on
       const weich = a.typ === 'wiese' || a.typ === 'rasen',
@@ -3500,7 +3505,8 @@ export const GBIDEEN = (() => {
       if (s.bestand) polyZellen(L, s.poly, 0.8, k => void (bel[k] = 1));
       else zellen(L, s.it.x, s.it.y, s.it.az, wallRect(s.B), 0.8, k => void (bel[k] = 1));
     for (const a of W.flaechen)
-      zellen(L, a.it.x, a.it.y, a.it.az, wallRect(a.B), a.weg ? 0.35 : 0.6, k => void (bel[k] = 1));
+      if (a.form) polyZellen(L, a.poly, a.weg ? 0.35 : 0.6, k => void (bel[k] = 1));
+      else zellen(L, a.it.x, a.it.y, a.it.az, wallRect(a.B), a.weg ? 0.35 : 0.6, k => void (bel[k] = 1));
     // herbs and shrubs keep their ground (a meadow under a fruit tree is fine)
     for (const t of W.baeume) {
       if (t.tree) continue;
@@ -3925,7 +3931,11 @@ export const GBIDEEN = (() => {
       const it = idee.items[i];
       return !!(it && it.st === 'anbau' && it.o && typeof it.o.an === 'string' && it.o.an && !it.o.an.startsWith('p:'));
     };
-    for (const w of GBREGELN.check(items, S, { plants }))
+    for (const w of GBREGELN.check(
+      items.filter(it => it.B),
+      S,
+      { plants }
+    ))
       out.push({
         art: 'bau',
         i: w.id ? w.id - 1 : -1,
@@ -4055,7 +4065,45 @@ export const GBIDEEN = (() => {
     'beeren',
     'gehoelz',
   ];
-  const NACHHER = ['raumteiler', 'sichthecke', 'wildhecke', 'bachwiese', 'wiesen', 'bienen'];
+  // (natur-ideen: the bed round the seat and those in the bends come first – hedges and meadows answer them)
+  const NACHHER = ['sitzbeet', 'raumteiler', 'wegbeete', 'sichthecke', 'wildhecke', 'bachwiese', 'wiesen', 'bienen'];
+  // natur-ideen (Falko, 22.12.2026: „alles ist sehr gerade, eckig …“): a style that says `organ` lays out its garden in free forms – these recipes
+  // (gbau/gb_ideen_natur.js) take the place of those above, which go on finding the places of what stands
+  const NAT = GBIDNATUR({
+    clamp,
+    r1,
+    n360,
+    de,
+    weit,
+    richt,
+    kompass,
+    ort,
+    inP,
+    polyDist,
+    overlap,
+    edgeDist,
+    feld,
+    satz,
+    himmel,
+    raumFuer,
+    platz,
+    ziel,
+    sitze,
+    setz,
+    passt,
+    passtFl,
+    suche,
+    suchePfl,
+    pflanz,
+    leg,
+    polyZellen,
+    rundum,
+    istBaum: p => GPMODEL.isTree(p),
+    endBreite: p => GPMODEL.finalSize(p).w,
+    BIT: { BAUT, RES, WEG, STAMM, DING, BACH, ORT },
+  });
+  const rezept = (W, id) => (W.organ && NAT.STUECK[id]) || STUECK[id];
+  const netzVon = W => (W.organ ? NAT : { zugang, rueckgrat, anschluss, wege });
   // pieces that take their place before the spine (a theme's first): what has the strictest rules (a stove, glass) or what the spine
   // ends at (the yard), or the pond of a nature garden. A lawn or a terrace come after it and lie beside the path.
   const HAUPT = [
@@ -4166,6 +4214,8 @@ export const GBIDEEN = (() => {
       fuell: G ? G.fuell || 'wiese' : null,
       gestalt: G ? G.id : null,
       versetzt: [],
+      organ: G && G.organ && opt.organ !== false ? G.organ : null, // natur-ideen
+      seed: seed % 997,
     });
     // garten-umbau (V21u): the buildings of today the idea moves find their places first
     // (the card says what was moved: gg/gg_ideen.js)
@@ -4179,9 +4229,11 @@ export const GBIDEEN = (() => {
     // a recipe may stop once its main thing stands (function*): the way to it is laid before the rest of the piece is set
     const beginne = id => {
       W.jetzt = id;
-      const r = STUECK[id] ? STUECK[id](W) : null;
+      const f = rezept(W, id),
+        r = f ? f(W) : null;
       return r && typeof r.next === 'function' ? r : null;
     };
+    const { zugang, rueckgrat, anschluss, wege } = netzVon(W); // natur-ideen: on the lattice, or swinging
     const beende = it => {
       if (it) for (let s = it.next(); !s.done; s = it.next()) anschluss(W);
       anschluss(W);
@@ -4237,10 +4289,12 @@ export const GBIDEEN = (() => {
         break;
       }
       W.jetzt = id;
-      if (STUECK[id]) STUECK[id](W);
+      const f = rezept(W, id);
+      if (f) f(W);
     }
     // feat/garten-gestalt: a style designs the whole garden – the free ground that is left gets the style's lawn or meadow
-    if (G) restFuellen(W);
+    if (W.organ) NAT.restFuellen(W);
+    else if (G) restFuellen(W);
     yield 'gefüllt';
     raus += bereinige(W, null);
     // what the advisers still say (notes that belong to the things), the cost, name and text
@@ -4448,6 +4502,81 @@ export const GBIDEEN = (() => {
     zaun: '#8a6a46',
     sichtschutz: '#7a5c3c',
   };
+  // natur-ideen: a free form in the sketch – its outline, coloured by what it is; a bed gets its flowers as dots, a mound its height as a line
+  const LINIEN = new Set(['hecke-frei', 'zaun-frei', 'mauer-frei']);
+  const FREI_FARBE = {
+    'weg-frei': {
+      kies: '#d8cba6',
+      splitt: '#cfc8b8',
+      mulch: '#b98f5e',
+      platten: '#b7b0a2',
+      tritt: '#c3bca9',
+      gras: '#c4dc9a',
+      bohlen: '#b98d5c',
+    },
+    'platz-frei': { kies: '#d8cba6', splitt: '#cfc8b8', platten: '#bab3a6', holz: '#c0935f' },
+    'beet-frei': {
+      stauden: '#c98fb8',
+      praerie: '#d9b56a',
+      schatten: '#6f9a6a',
+      kraeuter: '#8fae5d',
+      gemuese: '#9a7a4c',
+      steingarten: '#b9b3a2',
+      leer: '#8a6a48',
+    },
+    'wiese-frei': { bunt: '#d5e39c', margerite: '#dfe8b8', mohn: '#e3dba0', hoch: '#cbd48a' },
+  };
+  const FREI_TUPF = {
+    stauden: ['#e7c1dc', '#a65a94', '#f3e2a8', '#7d5fa8'],
+    praerie: ['#f0dba0', '#b98f3c', '#a8743a', '#8c5a86'],
+    schatten: ['#a9c79a', '#4d7a50', '#dfe8e0'],
+    kraeuter: ['#c3d78f', '#7a9b45', '#b7a3d0'],
+    gemuese: ['#7fa24a', '#b5cc6d', '#c65a3a'],
+    steingarten: ['#d9d4c6', '#8d8778', '#b78fb0'],
+    leer: [],
+  };
+  function skizzeFrei(it) {
+    const f = it.o.f,
+      P = GBFORM.welt(it, GBFORM.umriss(f, { q: 0.4 })),
+      art = it.typ,
+      T = FREI_FARBE[art],
+      wahl = it.o.belag || it.o.pflanzung || it.o.wiese,
+      farbe =
+        (T && (T[wahl] || Object.values(T)[0])) ||
+        {
+          'rasen-frei': '#a9d18e',
+          'teich-frei': '#6fb1dc',
+          'huegel-frei': '#b9d08a',
+          'hecke-frei': it.o.hecke === 'wild' ? '#6f9a4a' : '#4f7d3a',
+          'zaun-frei': '#8a6a46',
+          'mauer-frei': '#9a958a',
+        }[art] ||
+        '#cccccc',
+      rand =
+        art === 'teich-frei'
+          ? ' stroke="#e3dcc4" stroke-width="0.35"'
+          : art === 'wiese-frei'
+            ? ' stroke="#b7cf7f" stroke-width="0.12" stroke-dasharray="0.4 0.4"'
+            : art === 'huegel-frei'
+              ? ' stroke="#8fae62" stroke-width="0.25"'
+              : '';
+    let t = `<polygon points="${pts(P)}" fill="${farbe}"${rand}/>`;
+    const F2 = art === 'beet-frei' ? FREI_TUPF[it.o.pflanzung || 'stauden'] || [] : [];
+    if (F2.length) {
+      const g = GBFORM.gruppen(
+        P,
+        F2.map(() => 1),
+        it.x * 10
+      );
+      for (const q of GBFORM.streu(P, 0.62, Math.round(it.x * 7), 0.22).slice(0, 90))
+        t += `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(0.17 + 0.12 * q[2]).toFixed(2)}" fill="${F2[g(q[0], q[1])]}"/>`;
+    }
+    if (art === 'huegel-frei') {
+      const m = GBFORM.mitte(P);
+      t += `<polygon points="${pts(P.map(q => [m[0] + (q[0] - m[0]) * 0.55, m[1] + (q[1] - m[1]) * 0.55]))}" fill="#c9dd9e"/>`;
+    }
+    return t;
+  }
   const hex = v => '#' + v.toString(16).padStart(6, '0');
   const pts = P => P.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ');
   function skizze(idee, site, o = {}) {
@@ -4477,6 +4606,7 @@ export const GBIDEEN = (() => {
       s += `<polyline points="${pts(p)}" fill="none" stroke="#d8ccae" stroke-width="0.9" stroke-linejoin="round" opacity="0.7"/>`;
     const items = (idee && idee.items) || [];
     const draw = (it, B) => {
+      if (it.o && it.o.f) return skizzeFrei(it); // natur-ideen
       const f = B.foot,
         F = B.facts,
         poly = eckenVon(it, [-f.hx, f.hx, -f.hy, f.hy]);
@@ -4518,12 +4648,13 @@ export const GBIDEEN = (() => {
       return t;
     };
     // what lies first, then today's buildings, then what stands, then the crowns
-    const B = items.map(it => bau(it.typ, it.o));
+    const B = items.map(it => bau(it.typ, it.o)),
+      frei = it => (it.o && it.o.f ? (LINIEN.has(it.typ) ? 'linie' : 'flaeche') : ''); // natur-ideen
     items.forEach((it, i) => {
-      if (B[i] && B[i].facts.flaeche && !B[i].facts.linie) s += draw(it, B[i]);
+      if (frei(it) ? frei(it) === 'flaeche' : B[i] && B[i].facts.flaeche && !B[i].facts.linie) s += draw(it, B[i]);
     });
     items.forEach((it, i) => {
-      if (B[i] && B[i].facts.linie) s += draw(it, B[i]);
+      if (frei(it) ? frei(it) === 'linie' : B[i] && B[i].facts.linie) s += draw(it, B[i]);
     });
     for (const q of site.reserve || [])
       s += `<polygon points="${pts(q.foot)}" fill="none" stroke="#9b9b9b" stroke-width="0.18" stroke-dasharray="0.6 0.5"/>`;
@@ -4539,7 +4670,7 @@ export const GBIDEEN = (() => {
       for (const P of v.foot || [])
         s += `<polygon points="${pts(P)}" fill="${ton(v.key)}" stroke="#d9822b" stroke-width="0.35"/>`;
     items.forEach((it, i) => {
-      if (B[i] && !B[i].facts.flaeche) s += draw(it, B[i]);
+      if (B[i] && !B[i].facts.flaeche && !frei(it)) s += draw(it, B[i]);
     });
     for (const t of site.trees || [])
       s += `<circle cx="${t[0]}" cy="${t[1]}" r="${t[2]}" fill="#5f8f4c" fill-opacity="0.38"/><circle cx="${t[0]}" cy="${t[1]}" r="0.3" fill="#4b6b3a"/>`;
@@ -4632,8 +4763,10 @@ export const GBIDEEN = (() => {
       weit,
       satz,
       zellen,
+      polyZellen,
       summe,
       knapp,
+      NAT, // natur-ideen
       ort,
       richt,
       kompass,

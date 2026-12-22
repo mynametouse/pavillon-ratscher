@@ -14,10 +14,12 @@ import { GBWEG } from './gb_weg.js';
 const WEGE = GBWEG.SORTEN;
 
 // ---------------- areas (natur-flaechen) ----------------
-const FLAECHEN = { typen: () => [], klein: {}, ganz: {} };
+import { GBFLAECHE } from './gb_flaeche.js';
+const FLAECHEN = GBFLAECHE.SORTEN;
 
 // ---------------- lines (natur-linien) ----------------
-const LINIEN = { typen: () => [], klein: {}, ganz: {} };
+import { GBLINIE } from './gb_linie.js';
+const LINIEN = GBLINIE.SORTEN;
 
 // ---------------- all of them ----------------
 const TEILE = [WEGE, FLAECHEN, LINIEN];
