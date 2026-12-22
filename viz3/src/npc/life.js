@@ -13,13 +13,17 @@
 import * as THREE from 'three';
 import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { markDirty, plain } from '../core/assets.js';
 import { DOOR, P } from '../game/walkable.js';
 import { audio } from '../audio/audio.js';
 import { HOF, SHEDS } from '../garden/hof_hubert.js';
 import { HOFCAR } from '../garden/hof_auto.js';
+import { NACHBARN } from '../garden/nachbarn_echt.js';
+import { RONALD } from '../garden/ronald.js';
 import { sitePlace } from '../garden/places.js';
 import {
+  DRIVE_ROUTE,
   GOATLURE,
   GOATS,
   leaveTractor,
@@ -308,9 +312,12 @@ export const LIFE = (() => {
       sawOn = false;
     }
   }
+  // lage (22.12.2026, ?lage=echt): both yards at their real place – what differs in the ways is data in garden/nachbarn_echt.js
+  const HE = RONALD ? NACHBARN.HUBERT : null,
+    RW = RONALD && RONALD.way;
   // ================= Hubert =================
   const HUT = () => HOF.huts[HOF.stackHut];
-  const BENCH = { x: HOF.bench[0], y: HOF.bench[1], az: 90, seat: 0.47 };
+  const BENCH = { x: HOF.bench[0], y: HOF.bench[1], az: LAGE.az(90), seat: 0.47 };
   const benchFront = s => {
     const p = [s.bench[0] + s.u[0] * 0.78, s.bench[1] + s.u[1] * 0.78];
     return { p, az: Math.atan2(s.bench[0] - p[0], s.bench[1] - p[1]) };
@@ -434,9 +441,12 @@ export const LIFE = (() => {
     HOFCAR.bonnet(1);
     try {
       for (;;) {
-        if (w.y < HOF.car.y - 1) yield* go(w, carEast().reverse());
+        // (lage: the small workshop is the bay beside the car, he goes in front of its bonnet)
+        if (HE) {
+          if (Math.hypot(w.x - SHEDS[3].bench[0], w.y - SHEDS[3].bench[1]) < 2.5) yield* go(w, HE.carWay);
+        } else if (w.y < HOF.car.y - 1) yield* go(w, carEast().reverse());
         yield* go(w, [HOFCAR.front]);
-        yield* turn(w, Math.PI);
+        yield* turn(w, Math.PI + HOF.car.az * D2R);
         if (!w.since || w.since < t0) arrived(w);
         hand(w, WRENCH);
         yield* hold(w, 12 + Math.random() * 10, 'bonnet');
@@ -444,12 +454,12 @@ export const LIFE = (() => {
         if (Math.random() < 0.5 && SHEDS[3]) {
           // fetches something from the bench in the workshop
           const b = benchFront(SHEDS[3]);
-          yield* go(w, carEast().concat([b.p]));
+          yield* go(w, (HE ? HE.carWay : carEast()).concat([b.p]));
           yield* turn(w, b.az);
           yield* hold(w, 4, 'bench');
         } else {
-          yield* go(w, [HOFCAR.side]);
-          yield* turn(w, Math.PI / 2);
+          yield* go(w, HE ? [...HE.carWay, HOFCAR.side] : [HOFCAR.side]);
+          yield* turn(w, Math.PI / 2 + HOF.car.az * D2R);
           yield* hold(w, 3.5, 'pick');
         }
       }
@@ -499,10 +509,13 @@ export const LIFE = (() => {
       }
     });
     if (bd > 60) return null;
-    const out = [[TRACTOR_HOME.x + 0.4, TRACTOR_HOME.y + 5], [-13.5, 37.2], trkPt(7), trkPt(20)]; // as his round (npc/npc.js)
+    const out = HE
+      ? DRIVE_ROUTE.slice(0, 4)
+      : [[TRACTOR_HOME.x + 0.4, TRACTOR_HOME.y + 5], [-13.5, 37.2], trkPt(7), trkPt(20)]; // as his round (npc/npc.js)
     let last = out[out.length - 1];
     for (let i = 0; i <= iS; i++) {
       const p = K[i];
+      if (HE && HOF.path.to(p[0], p[1])[0] < HOF.path.to(...last)[0] + 4 && out.length < 6) continue; // (the route begins at Falko's gate: not back)
       if (Math.hypot(p[0] - last[0], p[1] - last[1]) > 5 || i === iS) {
         out.push([p[0], p[1]]);
         last = p;
@@ -622,9 +635,12 @@ export const LIFE = (() => {
     markDirty(true);
   }
   // ================= Ronald =================
-  const GATE_OUT = [PAD.x0 - 1.1, PAD.gy],
-    GATE_IN = [PAD.x0 + 1.1, PAD.gy];
-  const inPad = (x, y) => x > PAD.x0 && x < PAD.x1 && y > PAD.y0 && y < PAD.y1;
+  // (lage: the pasture lies turned, along the roofs: a point of it by (a, b) in its frame, headings turned with it)
+  const gateAt = d => [RONALD.gate.c[0] + PAD.dir.ea[0] * d, RONALD.gate.c[1] + PAD.dir.ea[1] * d],
+    GATE_OUT = RONALD ? gateAt(-1.3) : [PAD.x0 - 1.1, PAD.gy],
+    GATE_IN = RONALD ? gateAt(1.3) : [PAD.x0 + 1.1, PAD.gy],
+    PAZ = RONALD ? PAD.dir.az : 0;
+  const inPad = (x, y) => (RONALD ? RONALD.inFence(x, y) : x > PAD.x0 && x < PAD.x1 && y > PAD.y0 && y < PAD.y1);
   // through the gate (opened and shut again behind him if it was shut)
   function* gate(w, inward) {
     const d = DOOR.paddockgate,
@@ -655,7 +671,48 @@ export const LIFE = (() => {
   const yard = x => x < -9;
   // Ronald from wherever he is to (tx, ty): through the gate if one of them is in the paddock, round the garden if one is at Hubert's
   const northEast = (x, y) => y > PAD.y1 && x > PAD.x0 - 2; // on the meadow north of the paddock
+  // lage: one chain of points from his barn round the pasture and Falko's garden to Hubert (NACHBARN.RONALD.way). Which of them one gets to
+  // straight from (x, y), by where that is
+  function joins(x, y) {
+    if (inPad(x, y)) return ['weide', [RW.gate]];
+    const [a, b] = RONALD.AB(x, y),
+      F = RONALD.fence;
+    if (a < -30) return ['hubert', [RW.hubert, RW.hubert + 1]];
+    if (b > F.b1 - 0.5 && a > F.a0 - 1) return ['nord', a > 4 ? [0, 1] : a > -3 ? [1] : [1, 2]];
+    if (a > F.a1) return ['nord', [0]];
+    return ['west', [2, 3, 4]];
+  }
+  function* rGoEcht(w, tx, ty, sp) {
+    if (inPad(w.x, w.y)) {
+      if (inPad(tx, ty)) {
+        if (!PAD.free([w.x, w.y], [tx, ty])) yield* go(w, [PAD.via], sp);
+        yield* go(w, [[tx, ty]], sp);
+        return;
+      }
+      yield* gate(w, false);
+    }
+    const [ra, A] = joins(w.x, w.y),
+      [rb, B] = joins(tx, ty);
+    if (ra !== rb) {
+      const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+      let best = null;
+      for (const i of A)
+        for (const j of B) {
+          const way = i <= j ? RW.pts.slice(i, j + 1) : RW.pts.slice(j, i + 1).reverse();
+          let L = d([w.x, w.y], way[0]) + d(way[way.length - 1], [tx, ty]);
+          for (let k = 1; k < way.length; k++) L += d(way[k - 1], way[k]);
+          if (!best || L < best.L) best = { L, way };
+        }
+      yield* go(w, best.way, sp);
+    }
+    if (rb === 'weide') yield* gate(w, true);
+    yield* go(w, [[tx, ty]], sp);
+  }
   function* rGo(w, tx, ty, sp) {
+    if (RONALD) {
+      yield* rGoEcht(w, tx, ty, sp);
+      return;
+    }
     if (inPad(w.x, w.y) && !inPad(tx, ty)) yield* gate(w, false);
     // from his house east of the paddock: round its north side (the gate is on the west)
     if (w.x > PAD.x1 && tx < PAD.x1)
@@ -683,6 +740,7 @@ export const LIFE = (() => {
   const RACKHAY = (() => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.5, 0.5), NM.hay);
     m.position.copy(V(PAD.rack[0], PAD.rack[1], 0.5));
+    m.rotation.y = -PAZ;
     m.castShadow = m.receiveShadow = true;
     m.userData.noMerge = true;
     m.visible = false;
@@ -701,22 +759,23 @@ export const LIFE = (() => {
     for (const g of GOATS) if (!g.ctl) Object.assign(g, { target: null, wait: Math.random() * 1.5 });
   }
   function* rFeed(w) {
-    const hay = [PAD.hay[0] - 1.25, PAD.hay[1] - 0.45],
-      at = [PAD.rack[0], PAD.rack[1] - 0.85];
+    const hay = RONALD ? RONALD.W(RONALD.hay.a0 + 0.3, RONALD.hay.b0 - 0.5) : [PAD.hay[0] - 1.25, PAD.hay[1] - 0.45],
+      at = RONALD ? RONALD.W(RONALD.rack[0], RONALD.rack[1] - 0.95) : [PAD.rack[0], PAD.rack[1] - 0.85],
+      eat = RONALD ? RONALD.W(RONALD.rack[0] - 1.2, RONALD.rack[1] + 0.1) : [PAD.rack[0] - 0.95, PAD.rack[1] + 0.1];
     try {
       for (let n = 0; n < 2; n++) {
         yield* rGo(w, ...hay);
         if (!n) arrived(w);
-        yield* turn(w, 0.35); // the hay lies north of him
+        yield* turn(w, 0.35 + PAZ); // the hay lies north of him
         yield* hold(w, 1.3, 'pick');
         hand(w, HAY);
         pose(w, 'carry');
         yield* go(w, [at], 0.8);
-        yield* turn(w, 0);
+        yield* turn(w, PAZ);
         yield* hold(w, 1.3, 'place');
         hand(w, null);
         fillRack(rackHay + 0.55);
-        lure(PAD.rack[0] - 0.95, PAD.rack[1] + 0.1, 0.9, 40); // round the rack's west end (he stands south of it)
+        lure(eat[0], eat[1], 0.9, 40); // round the rack's west end (he stands south of it)
         yield* hold(w, 1.2);
       }
       for (let t = 0; t < 25;) {
@@ -748,16 +807,28 @@ export const LIFE = (() => {
           yield* turn(w, Math.atan2(g.x - w.x, g.y - w.y));
           yield* hold(w, 2.5, 'pick');
         } else if (r < 0.65) {
-          const y = PAD.y0 + 1 + Math.random() * (PAD.y1 - PAD.y0 - 2);
-          yield* rGo(w, PAD.x1 - 0.7, y);
-          yield* turn(w, Math.PI / 2);
+          if (RONALD) {
+            // a post of the south or the west side
+            const F = RONALD.fence,
+              south = Math.random() < 0.5,
+              p = south
+                ? RONALD.W(F.a0 + 1 + Math.random() * 20, F.b0 + 0.7)
+                : RONALD.W(F.a0 + 0.7, F.b0 + 1 + Math.random() * 6);
+            yield* rGo(w, ...p);
+            yield* turn(w, PAZ + (south ? Math.PI : -Math.PI / 2));
+          } else {
+            const y = PAD.y0 + 1 + Math.random() * (PAD.y1 - PAD.y0 - 2);
+            yield* rGo(w, PAD.x1 - 0.7, y);
+            yield* turn(w, Math.PI / 2);
+          }
           yield* hold(w, 3.5, 'pick');
         } else if (r < 0.8) {
           yield* rGo(w, PAD.trough[0], PAD.trough[1] - 0.8);
           yield* turn(w, 0);
           yield* hold(w, 3);
         } else {
-          yield* rGo(w, PAD.x0 + 3 + Math.random() * 8, PAD.y0 + 3 + Math.random() * 12);
+          if (RONALD) yield* rGo(w, ...PAD.spot(2));
+          else yield* rGo(w, PAD.x0 + 3 + Math.random() * 8, PAD.y0 + 3 + Math.random() * 12);
           yield* hold(w, 6 + Math.random() * 6);
         }
         pose(w, null);
@@ -769,12 +840,13 @@ export const LIFE = (() => {
   }
   // in the evening the goats go into the shelter (the task "Ziegen in den Stall": the visitor herds them, game/quests.js)
   function* rStall(w) {
-    yield* rGo(w, PAD.x1 - 5.5, PAD.y1 - 3.0);
+    if (RONALD) yield* rGo(w, ...RONALD.W(-4.6, 0.6));
+    else yield* rGo(w, PAD.x1 - 5.5, PAD.y1 - 3.0);
     arrived(w);
     try {
       for (;;) {
         if (!QUESTS.holds('goats')) lure(PAD.x1 - 2.4, PAD.y1 - 2.2, 1.0, 30);
-        yield* turn(w, Math.PI / 2);
+        yield* turn(w, Math.PI / 2 + PAZ);
         yield* hold(w, 10);
       }
     } finally {
@@ -783,6 +855,22 @@ export const LIFE = (() => {
   }
   // ---- mowing: up and down the meadow north of the paddock with the cutter bar out; stops when somebody comes close ----
   const LANES = (() => {
+    if (RONALD) {
+      // lage: along the roofs, between them and the brook
+      const L = RONALD.lanes,
+        out = [];
+      for (let k = 0; k < L.n; k++) {
+        const a = L.a0 + k * L.step,
+          up = k % 2 === 0,
+          n = L.bN(a);
+        out.push(
+          [...RONALD.W(a, up ? L.b0 : n), false],
+          [...RONALD.W(a, up ? n : L.b0), true],
+          [...RONALD.W(a + L.step / 2, up ? n + 2.4 : L.b0 - 2.4), false]
+        );
+      }
+      return out;
+    }
     const out = [],
       x0 = PAD.x0 + 0.6,
       ys = -29,
@@ -902,7 +990,7 @@ export const LIFE = (() => {
         yield* drive(w, x, y, 2.3, cut);
         if (cut) swath(false);
       }
-      yield* drive(w, MOWER.home.x, MOWER.home.y - 3, 2.6);
+      yield* drive(w, ...(MOWER.home.pre || [MOWER.home.x, MOWER.home.y - 3]), 2.6);
       yield* drive(w, MOWER.home.x, MOWER.home.y, 1.2);
       a.lock = false;
     } finally {
@@ -930,7 +1018,7 @@ export const LIFE = (() => {
   let atCarNow = false;
   function* rVisitCar(w) {
     atCarNow = false;
-    const p = [HOFCAR.side[0] - 0.4, HOFCAR.side[1] + 1.5];
+    const p = HE ? HOFCAR.guest : [HOFCAR.side[0] - 0.4, HOFCAR.side[1] + 1.5];
     yield* rGo(w, ...p);
     arrived(w);
     try {
@@ -1067,8 +1155,8 @@ export const LIFE = (() => {
     a.lock = false;
   }
   // where they come from in the morning (their houses are beyond: Hubert's north of his workshops, Ronald's east of the paddock)
-  agent(H, hubertPlan, [-12.9, 29.2]); // (Hubert: in the lane behind his gate, garden/hof_hubert.js)
-  agent(R, ronaldPlan, [37, -36]);
+  agent(H, hubertPlan, HE ? HE.home : [-12.9, 29.2]); // (Hubert: in the lane behind his gate, garden/hof_hubert.js)
+  agent(R, ronaldPlan, RONALD ? RONALD.home : [37, -36]);
   // ================= the two at the table: conversations about the village =================
   // [speaker, line] – Hubert says little and expects rain, Ronald talks (village life after docs/plans/plan_leben.md section 2; the
   // villagers named are those of the evenings in the old school, viz3/src/dorf/dorf_text.js)
@@ -1396,6 +1484,15 @@ export const LIFE = (() => {
       'place',
       (x, y, z) => {
         if (Math.abs(x) > 50 || Math.abs(y) > 55) return undefined;
+        if (RONALD) {
+          // lage: the yards by their own outlines, else the side of Falko's garden one is on
+          const n = HOF.placeAt(x, y) || RONALD.placeAt(x, y);
+          if (n) return n;
+          const s = sitePlace(x, y, z);
+          if (s !== 'Nachbargrundstück West' && s !== 'Nachbargrundstück Ost') return undefined;
+          if (LAGE.zurueck(x, y)[0] > 2) return 'Nachbargrundstück Ost';
+          return y > -28 && y < 50 ? 'Huberts Hof' : 'Nachbargrundstück West';
+        }
         const h = x < -9 && x > -58 && y > -28 && y < 50 && HOF.placeAt && HOF.placeAt(x, y);
         if (h) return h; // his sheds, the yard by the path (also over the brook's pipe), the gravel (garden/hof_hubert.js)
         const r = sitePlace(x, y, z);
@@ -1409,8 +1506,8 @@ export const LIFE = (() => {
     );
   }
   // the viewpoints follow the moved paddock and the yard (KERN.spot; menu "Ziegen", "Bei Hubert")
-  KERN.spot('ziegen', { pos: [PAD.x0 - 2.6, PAD.gy + 1.5], yaw: 108, pitch: -2 });
-  KERN.spot('hubert', { pos: [-11.6, 8.2], yaw: -112, pitch: -3 });
+  KERN.spot('ziegen', Object.assign({ pos: [PAD.x0 - 2.6, PAD.gy + 1.5], yaw: 108, pitch: -2 }, RONALD && RONALD.spot));
+  KERN.spot('hubert', Object.assign({ pos: [-11.6, 8.2], yaw: -112, pitch: -3 }, HE && HE.spot));
   return {
     AG,
     get TRIP() {
