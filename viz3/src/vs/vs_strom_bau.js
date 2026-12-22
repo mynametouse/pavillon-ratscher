@@ -756,7 +756,7 @@ export const VSSBAU = (() => {
     );
     K.box('messing', 0.23, 0.35, f, f + 0.012, 0.75, 0.77, 'x', { cast: false });
     K.col(-B / 2, B / 2, y0 - 0.1, y0 + 0.38, 0, 1.98);
-    return { top: 1.98, b: B, t: 0.6 };
+    return { top: 2, b: B, t: 0.6 };
   }
   // ---------------------------------------------------------------- outside: sockets, light ----------------------------------------------------------------
   function dosensaeule(K) {
@@ -930,7 +930,7 @@ export const VSSBAU = (() => {
       for (const q of [-1, 1]) K.stab('eiche', [q * 0.42, y, -0.35], [q * 0.05, y, za + 0.02], [0.09, 0.09]);
       K.stab('eiche', [-0.36, y, 0.16], [0.36, y, 0.16], [0.05, 0.09]);
       K.box('stahl', -0.06, 0.06, y - 0.05, y + 0.05, za - 0.02, za + 0.05, 'x');
-      for (const q of [-1, 1]) K.box('beton', q * 0.42 - 0.13, q * 0.42 + 0.13, y - 0.13, y + 0.13, -0.42, -0.28, 'x');
+      for (const q of [-1, 1]) K.stab('w_stein2', [q * 0.42, y, -0.42], [q * 0.42, y, -0.28], [0.28, 0.24]);
     }
     K.phase(2);
     K.teil('Welle');

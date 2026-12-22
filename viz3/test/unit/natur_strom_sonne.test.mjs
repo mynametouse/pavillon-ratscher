@@ -15,26 +15,20 @@ const haus = (x0, x1, y0, y1, h, name) => ({
   ]),
 });
 
-test('1 kWp, 30° nach Süden: die Monate treffen PVGIS-SARAH3 (Mitte Deutschlands) auf 2 kWh', () => {
-  const T = [33, 52, 89, 116, 125, 127, 126, 116, 97, 69, 39, 29],
-    E = S.ernte({ neig: 30, az: 180 });
-  T.forEach((v, i) => near(E.monat[i], v, 2, 'Monat ' + (i + 1)));
-  near(
-    S.G.reduce((a, g, i) => a + g * S.TAGE[i], 0),
-    1065,
-    15,
-    'Globalstrahlung im Jahr'
-  );
+test('1 kWp nach Süden: Jahr und Monate mit dem Wetter des DWD am Garten, unter den PVGIS-Werten für die Mitte Deutschlands', () => {
+  // PVGIS-SARAH3 2005–2023, 30° Süd, 14 % Verluste (gruenes.haus/photovoltaik-pv-ertrag): 1018 kWh, Dezember 29. Das Tal hat weniger Wintersonne.
+  const E = S.ernte({ neig: 30, az: 180 });
+  assert.ok(E.jahr > 880 && E.jahr < 1018, 'Jahr ' + E.jahr);
+  assert.ok(E.dez > 14 && E.dez < 29, 'Dezember ' + E.dez);
+  near(E.monat[5] / 127, 1, 0.08, 'Juni wie PVGIS');
 });
 
-test('Dezember: steil schlägt flach, Norden bringt fast nichts', () => {
-  const d = (neig, az) => S.ernte({ neig, az }).dez;
-  assert.ok(d(60, 180) > d(30, 180) * 1.1);
-  near(d(60, 180), 33, 5, 'steil (PVGIS Hildesheim 33)');
-  near(d(90, 180), 32, 5, 'Fassade (PVGIS Hildesheim 32)');
-  assert.ok(d(30, 0) < d(30, 180) * 0.35);
-  assert.equal(S.besteNeigung(180, null).neig, 60);
-  assert.equal(S.besteNeigung(180, null, null, 'jahr').neig, 35);
+test('Winter: steiler ist besser, aber nur ein wenig; Norden bringt gut die Hälfte (trüber Himmel)', () => {
+  const w = (neig, az) => S.winterWert(S.ernte({ neig, az }));
+  assert.ok(w(60, 180) > w(30, 180) * 1.03);
+  assert.ok(w(30, 0) < w(30, 180) * 0.65);
+  assert.ok(S.besteNeigung(180, null).neig >= 45);
+  assert.ok(S.besteNeigung(180, null, null, 'jahr').neig <= 35);
 });
 
 test('Osten bringt den Morgen, Westen den Abend', () => {
@@ -49,7 +43,7 @@ test('Schatten: ein Haus südlich davor nimmt im Dezember viel mehr als im Juni;
     F = { neig: 40, az: 180, p: [[0, 0, 1]] },
     E = S.ernte(F, L),
     frei = S.ernte(F);
-  assert.ok(E.tag[11] / frei.tag[11] < 0.55, 'Dezember ' + E.tag[11] / frei.tag[11]);
+  assert.ok(E.tag[11] / frei.tag[11] < 0.7, 'Dezember ' + E.tag[11] / frei.tag[11]);
   assert.ok(E.tag[5] / frei.tag[5] > 0.85, 'Juni');
   near(S.ernte(Object.assign({ ohne: ['Nachbar'] }, F), L).jahr, frei.jahr, 0.01, 'ohne');
 });

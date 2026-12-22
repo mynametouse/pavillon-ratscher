@@ -18,7 +18,7 @@ for (const deck of ['schindel', 'pappe', 'blech', 'well', 'ziegel', 'gruen']) HA
 const variants = T => (T.kind === 'haus' ? [{}, ...HAUS_VAR, { w: T.lim.w[1], d: T.lim.d[1] }, { w: T.lim.w[0], d: T.lim.d[0] }] : [{}, { w: T.lim.w[1], d: T.lim.d[1], h: T.lim.h[1] }, { w: T.lim.w[0], d: T.lim.d[0], h: T.lim.h[0] }, { dach: 'sattel', first: 'traufe' }, { dach: 'pult', regen: true }]);
 
 test('every part and every list row of every type is in exactly one phase; areas, hedges and fences have none', () => {
-  for (const T of GBKAT.TYPEN)
+  for (const T of GBKAT.TYPEN.filter(T => !T.ohneKarte)) // (natur-versorgung: a line is laid by its tool)
     for (const o of variants(T)) {
       const B = GBBAU.build(T.id, o),
         P = GBAUFBAU.phasen(T.id, o),
@@ -63,7 +63,7 @@ test('houses and open buildings: the phases a carpenter builds in, small things 
   assert.equal(GBAUFBAU.phasen('sauna', {}).at(-1).name, 'Innenausbau und Ofen');
   assert.deepEqual(GBAUFBAU.phasen('hochbeet', {}).map(p => p.name), ['Kasten', 'Füllung', 'Bepflanzung']);
   assert.deepEqual(GBAUFBAU.phasen('gartenbank', {}).map(p => p.name), ['Seitenteile', 'Sitz und Lehne']);
-  for (const T of GBKAT.TYPEN.filter(T => !T.fl)) {
+  for (const T of GBKAT.TYPEN.filter(T => !T.fl && !T.ohneKarte)) {
     const n = GBAUFBAU.phasen(T.id, {}).length;
     assert.ok(T.kind === 'klein' ? n === 2 || n === 3 : n >= 4 && n <= 8, T.id + ' has ' + n + ' phases');
     for (const o of variants(T)) {
@@ -150,7 +150,7 @@ test('what carries stands before what it carries: foundations, floor, frame with
 
 test('cost: the phases add up to the list\'s sums, bought and with one\'s own timber', () => {
   let n = 0;
-  for (const T of GBKAT.TYPEN.filter(T => !T.fl))
+  for (const T of GBKAT.TYPEN.filter(T => !T.fl && !T.ohneKarte))
     for (const o of variants(T)) {
       const B = GBBAU.build(T.id, o),
         S = GBLISTE.summe(B),
@@ -177,7 +177,7 @@ test('cost: the phases add up to the list\'s sums, bought and with one\'s own ti
 });
 
 test('the cutting list: the list\'s timbers by cross-section, cut from timbers of 3, 4 and 5 m – nothing overfilled, every piece once', () => {
-  for (const T of GBKAT.TYPEN)
+  for (const T of GBKAT.TYPEN.filter(T => !T.ohneKarte)) // (natur-versorgung: a line is laid by its tool)
     for (const o of variants(T)) {
       const B = GBBAU.build(T.id, o),
         R = GBLISTE.rows(B),
@@ -268,7 +268,7 @@ test('packing timbers: first fit decreasing, shortened to the shortest stock len
 });
 
 test('boards by the square metre: the same wood as the list counts into the sawn timber', () => {
-  for (const T of GBKAT.TYPEN) {
+  for (const T of GBKAT.TYPEN.filter(T => !T.ohneKarte)) {
     const B = GBBAU.build(T.id, {}),
       Z = GBAUFBAU.zuschnitt(T.id, {});
     assert.ok(near(Z.bretter.reduce((s, b) => s + b.m3, 0), GBLISTE.summe(B).bretter, 1e-9), T.id + ' ' + JSON.stringify(Z.bretter) + ' vs ' + GBLISTE.summe(B).bretter);

@@ -11,7 +11,7 @@ import { VSWETTER } from './vs_wetter.js';
 import { GPSONNE } from '../gplan/gp_sonnenkarte.js';
 export const VSSONNE = (() => {
   const D2R = Math.PI / 180,
-    { sin, cos, min } = Math,
+    { sin, cos, max, min } = Math,
     TAGE = VSWETTER.M.map(e => e.tage),
     PR = [0.86, 0.86, 0.84, 0.82, 0.8, 0.79, 0.785, 0.79, 0.81, 0.83, 0.85, 0.86],
     ARTEN = VSWETTER.ARTEN;
@@ -237,7 +237,6 @@ export const VSSONNE = (() => {
   const richtung = az => WORT[Math.round((((GPSUN.wahr(az) % 360) + 360) % 360) / 45) % 8];
   return {
     TAGE,
-    G,
     PR,
     lauf,
     winkel,

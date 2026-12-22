@@ -212,12 +212,15 @@ vs/vs_nutzung.js             # natur-versorgung who is there when, what people n
 vs/vs_produkte_strom.js      # natur-versorgung things one can buy: power – data
 vs/vs_produkte_wasser.js     # natur-versorgung … water – data
 vs/vs_produkte_waerme.js     # natur-versorgung … heat – data
+vs/vs_grund.js               # natur-versorgung plain stand-ins for kinds of devices no trade brings – pure (VSGRUND)
 vs/vs_produkte.js            # natur-versorgung … together, prices of the list's rows – pure (VSPROD)
 vs/vs_strom_rein.js          # natur-strom the electrical rules: modules in rows, voltage drop, fuses, motors, wind, a day with a battery – pure, imports nothing (VSELEK)
 vs/vs_strom_bau.js           # natur-strom … the devices as they stand in the garden: modules on stands and roofs, station, switchboard, lamps, mower – pure, imports nothing (VSSBAU)
+vs/vs_strom_werk.js          # natur-strom … how each is put up, step by step: the words – pure, imports nothing (VSSWERK)
 vs/vs_strom.js               # natur-versorgung power: devices, the hour, the check – pure (VSTROM)
 vs/vs_wasser.js              # natur-versorgung water … (VSWASSER)
 vs/vs_waerme.js              # natur-versorgung heat … (VSWAERME)
+vs/vs_werk.js                # natur-versorgung how a device is installed, step by step, from the words it brings along – pure (VSWERK)
 gbau/gb_mehr_versorgung.js   # natur-versorgung the three trades' devices and the type `leitung` for the catalogue – pure (VERSORGUNG)
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
 gbau/gb_katalog.js          # feat/gartenbau the catalogue: types, options, limits – pure (GBKAT)
@@ -227,6 +230,7 @@ gbau/gb_passung_rein.js     # echt-bauen passung what is built on to a house fit
 gbau/gb_bau.js              # feat/gartenbau the construction of a building from its options: parts, colliders, doors, timber – pure (GBBAU)
 vs/vs_kern.js                # natur-versorgung the supply as a graph: needs, islands, the year, the check, laying lines – pure (VSKERN)
 gbau/gb_liste.js            # feat/gartenbau timber and material list, rough cost – pure (GBLISTE)
+vs/vs_stufen.js              # natur-versorgung the ladder of steps, what stands, what a step brings, its price – pure (VSSTUFEN)
 gbau/gb_heft_bild.js        # echt-bauen heft the booklet's drawings: flat fills and vector edges from the parts, numbers at the pieces, no WebGL – pure (GBHEFTBILD)
 gbau/gb_heft.js             # echt-bauen heft what stands in the building booklet: positions, saw plan, tools, shopping, care – pure (GBHEFT)
 gbau/gb_heft_szene.js       # echt-bauen heft … what each of its pictures shows: view, nearness, the house behind, front, side, footings – pure (GBHEFTSZENE)

@@ -4,6 +4,7 @@
 import { VSPROD_STROM } from './vs_produkte_strom.js';
 import { VSPROD_WASSER } from './vs_produkte_wasser.js';
 import { VSPROD_WAERME } from './vs_produkte_waerme.js';
+import { VSGRUND } from './vs_grund.js';
 export const VSPROD = (() => {
   const L = [VSPROD_STROM, VSPROD_WASSER, VSPROD_WAERME],
     P = Object.assign({}, ...L.map(e => e.produkte)),
@@ -26,7 +27,7 @@ export const VSPROD = (() => {
     ['Leitung Rauchrohr', 95, 'm'],
     ['Leitung Datenkabel', 1.1, 'm'],
   ];
-  const mat = L.flatMap(e => e.material).concat(GRABEN),
+  const mat = L.flatMap(e => e.material).concat(GRABEN, VSGRUND.material),
     CACHE = new Map();
   function preis(bez) {
     if (CACHE.has(bez)) return CACHE.get(bez);

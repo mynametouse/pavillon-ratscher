@@ -44,7 +44,10 @@ Wärme `{ kwh, gedeckt, holz (Rm), strom: […] }`. Was `strom` enthält, trägt
 
 **Liste und Preis:** `K.fl('Versorgung', '<Produktname> …', n, 'Stück' | 'm')`. Der Preis kommt aus `VSPROD.preis(Zeile)`: der längste passende Zeilenanfang aus `produkte[…].name` oder `material`.
 
-**Bauanleitung:** `G.werk` bei `ganz`, bei `klein` über `T.vs.werk = (G) => plan` (folgt im nächsten Push).
+**Bauanleitung („Zuschauen“, „Mitbauen“):** Teile beim Bauen mit `K.teil('Name')` benennen, `K.phase(1)` und `K.phase(2)` (zwei oder drei Phasen) setzen und am Typ sagen:
+`vs.phasen: [[Name, Kurzname, Text mit 60 bis 430 Zeichen] …]`, `vs.schritte: [{ ph, titel, was, achten, fehler, sicher, werkzeug, material, leute, minuten, teile: ['Name' …], art, fest }]`
+(mindestens vier Schritte, auch als Funktion `(o, B) => […]`). `vs/vs_werk.js` macht daraus den Werkplan. Eigene Griffe: `vs.werk(W, K, S)` wie in `gb_werk_klein.js`. Was über 25 kg wiegt oder
+länger als 3 m ist, tragen zwei (`leute: 2`, das ist auch die Vorgabe). Vorlagen: die vier Beispielgeräte.
 
 **Leitung:** Typ `leitung`, Optionen `f`, `netz`, `von`, `nach`, `q`, `weg`, `tief`, `hand` (`gbau/gb_mehr_versorgung.js`). Sie folgt ihren Geräten (`VSKERN.folge` in `GBAU.changed`).
 `VSKERN.leitung(N, netz, von, nach)` gibt ein fertiges Ding für `GBAU.add`.

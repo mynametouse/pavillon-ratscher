@@ -241,6 +241,9 @@ export const VSKERN = (() => {
           }
         if (best) k.im = best.id;
       }
+    // insulation standing in a building changes its walls (w.u: { wand, dach, boden, fenster, luft }, W/m²K and air changes an hour)
+    for (const k of knoten.values())
+      if (k.art === 'daemmung' && k.im && k.w.u && !knoten.get(k.im).u) knoten.get(k.im).u = k.w.u;
     const N = { knoten, kanten, haus, heute, items: items || [], site: site || {}, mangel: [] };
     for (const it of linien) {
       const o = GBKAT.opts('leitung', it.o),

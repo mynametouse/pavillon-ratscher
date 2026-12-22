@@ -3,5 +3,9 @@
 // material: [[start of the list's row, € per unit, unit], …] – what is sold by the metre or the piece; annahme: true – no source yet
 export const VSPROD_WASSER = {
   produkte: {},
-  material: [],
+  material: [
+    // assumptions of the core until the chat puts in what it found
+    ['Untergestell', 35, 'Satz'],
+    ['Wassertank 200 l', 120, 'Stück'],
+  ],
 };

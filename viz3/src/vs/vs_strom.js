@@ -10,6 +10,7 @@ import { VSWETTER } from './vs_wetter.js';
 import { VSELEK as E } from './vs_strom_rein.js';
 import { VSPSTROM as PR } from './vs_produkte_strom.js';
 import { VSSBAU as BAU } from './vs_strom_bau.js';
+import { VSSWERK } from './vs_strom_werk.js';
 export const VSTROM = (() => {
   const EXT = { licht: null };
   const de = E.de,
@@ -31,6 +32,8 @@ export const VSTROM = (() => {
       MASS.set(k, BAU[o.ort === 'dach' ? 'dach' : o.ort === 'wand' ? 'wand' : 'gestell'](NICHTS, o, MODUL[o.produkt]));
     return MASS.get(k);
   }
+  // (only the larger stations take further batteries)
+  const zusatz = o => (STATION[o.produkt].erweit && ['1', '2'].includes(o.zusatz) ? +o.zusatz : 0);
   const eingaenge = (typ, o) => {
     if (typ === 'vs-station') return STATION[o.produkt].ein;
     if (typ === 'vs-zentrale') {
@@ -55,7 +58,7 @@ export const VSTROM = (() => {
           fest: FEST,
         },
         x.wahl ? { wahl: x.wahl } : {},
-        { vs: Object.assign({ gewerk: 'strom', art }, x.vs) }
+        { vs: Object.assign({ gewerk: 'strom', art }, VSSWERK[id], x.vs) }
       );
     const wahl = (k, name, L) => ({ k, name, opt: L.map(([id, n, text]) => ({ id, name: n, text: text || '' })) });
     return [
@@ -122,9 +125,9 @@ export const VSTROM = (() => {
         'Faltmodul',
         'modul',
         'Zum Mitbringen: aufklappen, in die Sonne drehen, anstecken. Abends wieder hinein.',
-        2.51,
+        2.5,
         1.0,
-        0.7,
+        0.65,
         {
           def: { neig: 40 },
           vs: {
@@ -155,8 +158,7 @@ export const VSTROM = (() => {
             produkte: ['s1', 's2', 's3'],
             ok: (o, r) => {
               const S = STATION[r.produkt],
-                n = S.erweit && ['1', '2'].includes(o.zusatz) ? +o.zusatz : 0;
-              o.zusatz = r.zusatz = String(n);
+                n = zusatz(Object.assign({}, r, { zusatz: o.zusatz }));
               r.w = S.mass[0] + n * (S.mass[0] + 0.1) * 2 + 0.14;
               r.d = S.mass[1] + 0.1;
               r.h = S.mass[2] + 0.1;
@@ -179,7 +181,7 @@ export const VSTROM = (() => {
             },
             w: o => {
               const S = STATION[o.produkt],
-                n = +o.zusatz || 0;
+                n = zusatz(o);
               return {
                 kwh: (S.wh + n * (S.zusatz ? S.zusatz.wh : 0)) / 1000,
                 dod: 0.9,
@@ -201,7 +203,7 @@ export const VSTROM = (() => {
       T(
         'vs-zentrale',
         'Stromzentrale',
-        'station',
+        'speicher',
         'Fest eingebaut und Schritt für Schritt zu sehen: Schalter, Laderegler, Sicherung, Akku, Wechselrichter, Verteiler. Gehört in ein Gebäude.',
         1.3,
         0.6,
@@ -398,8 +400,8 @@ export const VSTROM = (() => {
     },
     'vs-station': (K, T0, o, B) => {
       const S = STATION[o.produkt],
-        n = +o.zusatz || 0,
-        q = BAU.station(K, o, S);
+        n = zusatz(o),
+        q = BAU.station(K, Object.assign({}, o, { zusatz: n }), S);
       K.phase(1);
       stueck(K, 'Lattenrost als Unterlage');
       K.phase(2);
@@ -445,12 +447,15 @@ export const VSTROM = (() => {
     'vs-wind': (K, T0, o, B) => {
       const q = BAU.windrad(K, o, WIND.k12);
       stueck(K, WIND.k12.name);
+      K.phase(2);
       stueck(K, 'Mast 6 m mit Abspannung und Fundamenten', 1, 'Satz');
       return fertig(B, q);
     },
     'vs-wasserrad': (K, T0, o, B) => {
       const q = BAU.wasserrad(K, o);
+      K.phase(2);
       stueck(K, 'Wasserrad aus Lärche mit Welle und Lagern');
+      K.phase(3);
       stueck(K, 'Langsamlaufender Generator mit Laderegler');
       return Object.assign(fertig(B, q), { bare: false });
     },

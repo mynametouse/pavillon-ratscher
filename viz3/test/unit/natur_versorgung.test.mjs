@@ -118,3 +118,46 @@ test('Leitungen: der Weg meidet Häuser und Stämme, folgt dem Gerät, endet mit
   assert.ok(Math.hypot(a[0] - 4, a[1] + 20) < 1.2, 'das Ende sitzt wieder am Modul');
   assert.deepEqual(VSKERN.folge(items.slice(1), ORT).weg, [3]);
 });
+
+test('Stufen: von heute bis zum ganzen Jahr – jede bringt, was sie verspricht', async () => {
+  const { VSSTUFEN } = await import('../../src/vs/vs_stufen.js');
+  const nutz = { wie: 'jahr', leute: 2 };
+  let items = [],
+    id = 1;
+  const N0 = VSKERN.netz(items, ORT);
+  assert.equal(VSSTUFEN.lage(N0, nutz).length, VSSTUFEN.LISTE.length);
+  for (const s of VSSTUFEN.LISTE) {
+    const N = VSKERN.netz(items, ORT);
+    if (VSSTUFEN.lage(N, nutz).find(q => q.id === s.id).steht) continue;
+    const P = VSSTUFEN.plan(N, s.id, nutz),
+      neu = new Map();
+    assert.ok(P.eur > 0, s.id + ' kostet etwas');
+    for (const d of P.dinge)
+      for (let i = 0; i < d.n; i++) {
+        const p = d.wo === 'haus' ? [-16 + (id % 5) * 0.6, 7] : [-10 + (id % 9) * 1.6, -14 - Math.floor(id / 9) * 2];
+        items.push({ id, typ: d.typ, x: p[0], y: p[1], az: 270, o: d.o });
+        neu.set(d.art, [...(neu.get(d.art) || []), id++]);
+      }
+    const M = VSKERN.netz(items, ORT);
+    for (const l of P.linien) {
+      const ende = a =>
+        a === 'haus' ? ['b:bungalow'] : a === 'werkstatt' ? ['b:werkstatt'] : neu.get(a) || [...M.knoten.values()].filter(k => k.art === a && !k.heute).map(k => k.id);
+      const V = ende(l.von),
+        Z = ende(l.nach);
+      assert.ok(V.length && Z.length, s.id + ' ' + l.netz + ' findet beide Enden');
+      for (const v of V) {
+        const d = VSKERN.leitung(M, l.netz, [v, l.netz === 'pv' ? 'pv' : 'x'], [Z[0], l.netz === 'pv' ? 'pv' : 'x']);
+        items.push(Object.assign({ id: id++ }, d));
+      }
+    }
+    const nach = VSSTUFEN.lage(VSKERN.netz(items, ORT), nutz).find(q => q.id === s.id);
+    assert.ok(nach.steht, `${s.id} steht nach dem Einbauen (${nach.teil})`);
+  }
+  const N = VSKERN.netz(items, ORT),
+    J = VSKERN.jahr(N, nutz);
+  console.log(JSON.stringify(J.antwort), items.length, J.monat.map(e => [e.strom.deckung, e.wasser.deckung, e.waerme.deckung].map(v => Math.round(v * 100)).join('/')).join(' '));
+  for (const g of ['strom', 'wasser', 'waerme']) {
+    assert.equal(J.antwort[g].lv, 'gut', g);
+    assert.ok(VSSTUFEN.satz(J, g, N).length > 10);
+  }
+});
