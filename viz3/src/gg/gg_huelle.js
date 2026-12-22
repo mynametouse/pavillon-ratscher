@@ -15,6 +15,7 @@ import { GBHUELLE } from '../gbau/gb_huelle.js';
 import { GBHREIN } from '../gbau/gb_huelle_rein.js';
 import { GBHWERK } from '../gbau/gb_huelle_werk.js';
 import { GPLAN } from '../gplan/gplan.js';
+import { GPSUN } from '../gplan/gplan_sun.js';
 import { GGHUSCHAU } from './gg_huelle_schau.js';
 export const GGHUELLE = (() => {
   const R = GBHREIN,
@@ -154,7 +155,7 @@ export const GGHUELLE = (() => {
   // ---------------- the small plan ----------------
   const RICHT = ['Nord', 'Nordost', 'Ost', 'Südost', 'Süd', 'Südwest', 'West', 'Nordwest'],
     KURZ = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
-  const nach = W => Math.round(((Math.atan2(W.n[0], W.n[1]) * 180) / Math.PI + 360) / 45) % 8;
+  const nach = W => Math.round((GPSUN.wahr((Math.atan2(W.n[0], W.n[1]) * 180) / Math.PI) + 360) / 45) % 8; // (lage: true)
   const blick = W => RICHT[nach(W)];
   // the walls on the page: turned to the nearest quarter with north up, scaled to the panel
   function bild(L) {

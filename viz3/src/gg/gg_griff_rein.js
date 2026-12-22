@@ -10,6 +10,12 @@ export const GGGRIFFREIN = (() => {
   const norm = d => ((d % 360) + 360) % 360;
   const r1 = v => Math.round(v * 10) / 10;
   const klemm = (v, a, b) => Math.max(a, Math.min(b, v));
+  // lage: the heading of the garden's own „up“ (gg/gg_griff.js sets it; 0: the compass) – steps of degrees run from there
+  let achse = 0;
+  const stufeAz = (az, step) =>
+    norm(
+      achse ? Math.round((Math.round((az - achse) / step) * step + achse) * 1e4) / 1e4 : Math.round(az / step) * step
+    );
   const de = (v, n = 1) => (+v).toFixed(n).replace('.', ',');
   // 3680 → „3 680 €“ (tens, a no-break space as the thousands' gap)
   const eur = v => String(Math.round(v / 10) * 10).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' €';
@@ -78,14 +84,14 @@ export const GGGRIFFREIN = (() => {
   function azZumGeher(w, p, step = 15) {
     const front = (Math.atan2(w[0] - p[0], w[1] - p[1]) * 180) / Math.PI,
       az = front + 90;
-    return norm(step > 0 ? Math.round(az / step) * step : az);
+    return step > 0 ? stufeAz(az, step) : norm(az);
   }
   const drehe = (az, n, step = 15) => norm(az + n * step);
   // the az whose front looks from the pivot c to the point gp (the ring's knob dragged): steps of 15°, free (whole degrees) with Shift
   function azAus(c, gp, frei) {
     const az = (Math.atan2(gp[0] - c[0], gp[1] - c[1]) * 180) / Math.PI + 90,
       step = frei ? 1 : 15;
-    return norm(Math.round(az / step) * step);
+    return stufeAz(az, step);
   }
 
   // ---------------- what the adviser says about one thing at one place ----------------
@@ -199,8 +205,8 @@ export const GGGRIFFREIN = (() => {
     if (!(L > 0.05)) return [];
     // whole degrees (as the plan keeps a thing's direction): the pieces run along that direction from a
     const az = Number.isFinite(opt.az)
-        ? Math.round(norm(opt.az) * 100) / 100
-        : norm(Math.round((Math.atan2(dx, dy) * 180) / Math.PI)),
+        ? Math.round(norm(opt.az) * (achse ? 1e4 : 100)) / (achse ? 1e4 : 100)
+        : stufeAz((Math.atan2(dx, dy) * 180) / Math.PI, 1),
       ux = Math.sin(rad(az)),
       uy = Math.cos(rad(az)),
       n = Math.max(1, Math.ceil(L / lim[1] - 1e-9)),
@@ -262,7 +268,7 @@ export const GGGRIFFREIN = (() => {
       return {
         p: [best.q[0], best.q[1]],
         art: 'punkt',
-        az: von ? Math.round(richtung(von, best.q) * 100) / 100 : null,
+        az: von ? Math.round(richtung(von, best.q) * (achse ? 1e4 : 100)) / (achse ? 1e4 : 100) : null,
         was: best.q[2] || 'Ecke',
       };
     if (!von) return frei;
@@ -273,7 +279,7 @@ export const GGGRIFFREIN = (() => {
       K = [];
     if (Number.isFinite(o.vor)) K.push([o.vor, 'gerade'], [o.vor + 90, 'recht'], [o.vor - 90, 'recht']);
     for (const r of o.richtungen || []) for (const k of [0, 90, 180, 270]) K.push([r.az + k, r.was]);
-    for (const k of [0, 90, 180, 270]) K.push([k, 'nord']);
+    for (const k of [0, 90, 180, 270]) K.push([k + achse, 'nord']);
     let w = null;
     // (the first that is nearest: what the piece before asks for comes before the boundary, the compass last)
     for (const [k, was] of K) {
@@ -286,7 +292,7 @@ export const GGGRIFFREIN = (() => {
     return {
       p: [von[0] + Math.sin(r) * t, von[1] + Math.cos(r) * t],
       art: 'winkel',
-      az: Math.round(w.az * 100) / 100,
+      az: Math.round(w.az * (achse ? 1e4 : 100)) / (achse ? 1e4 : 100),
       was: w.was,
     };
   }
@@ -310,9 +316,11 @@ export const GGGRIFFREIN = (() => {
       if (Math.abs(t - 90) < 0.5) return 'rechter Winkel';
       return 'Ecke ' + Math.round(180 - t) + '°';
     }
-    const k = Math.round(norm(az) / 45) % 8,
-      genau = Math.abs(dreh(k * 45, az)) < 0.5;
-    return 'nach ' + HIMMEL[k] + (genau ? '' : ', ' + Math.round(norm(az)) + '°');
+    // (lage: along the garden – what runs along its axes is „nach Norden“, „nach Osten“ … as every wall there)
+    const a = norm(az - achse),
+      k = Math.round(a / 45) % 8,
+      genau = Math.abs(dreh(k * 45, a)) < 0.5;
+    return 'nach ' + HIMMEL[k] + (genau ? '' : ', ' + Math.round(a) + '°');
   }
   // ---------------- a gate takes its place in a fence line (garten-griff3) ----------------
   // tor = { x, y, w, az? }: where the hand holds the gate (its middle) and how long it is; zaun = { x, y, az, w }: a fence piece; lim:
@@ -556,6 +564,13 @@ export const GGGRIFFREIN = (() => {
     r1,
     de,
     eur,
+    get achse() {
+      return achse;
+    },
+    set achse(a) {
+      achse = Number.isFinite(a) ? a : 0;
+    },
+    stufeAz,
     gleich,
     bodenpunkt,
     ebene,

@@ -11,6 +11,7 @@
 // check(items, site, x) → [{ id, lvl: 'warn' | 'hint' | 'gut', k, text, grund }] – id: the building (or null for the whole plan).
 //   items: [{ id, typ, x, y, az, B }] with B = GBBAU.build(...); site: GPLAN.site(); x: { inPoly, edgeDist, plants: [{ x, y, r, tree, name }] }
 import { GBKAT } from './gb_katalog.js';
+import { GPSUN } from '../gplan/gplan_sun.js';
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what a wall, a terrace, a mound needs
 import { GBBAU } from './gb_bau.js'; // garten-wasser2: wasserplan – brooks as chains, their spring stones
 export const GBREGELN = (() => {
@@ -330,9 +331,10 @@ export const GBREGELN = (() => {
     );
   }
   const SUN = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'];
-  // compass direction the front (local +y) faces
+  // compass direction the front (local +y) faces – in the coordinates one computes in (lage: GPSUN.wahr makes the true one of it: every
+  // word for a direction and every rule about the sun asks that)
   const frontDeg = it => (((it.az - 90) % 360) + 360) % 360;
-  const dirName = deg => SUN[Math.round(deg / 45) % 8];
+  const dirName = deg => SUN[Math.round(GPSUN.wahr(deg) / 45) % 8];
   const typeOf = it => it.typ || (it.B && it.B.typ);
   function check(items, site, x = {}) {
     const out = [],
@@ -1017,7 +1019,7 @@ export const GBREGELN = (() => {
       }
       // ---- the raised bed: both long sides in the sun, the middle within reach ----
       if (typeOf(it) === 'hochbeet') {
-        const ax = (((o.w >= o.d ? it.az : it.az + 90) % 180) + 180) % 180, // compass direction of the long axis, 0…180
+        const ax = ((GPSUN.wahr(o.w >= o.d ? it.az : it.az + 90) % 180) + 180) % 180, // compass direction of the long axis, 0…180
           off = Math.min(ax, 180 - ax);
         if (Math.max(o.w, o.d) >= 1.5 * Math.min(o.w, o.d)) {
           if (off <= 30)
@@ -1089,7 +1091,7 @@ export const GBREGELN = (() => {
         );
       if (typeOf(it) === 'fruehbeet' || typeOf(it) === 'insektenhotel') {
         const fd0 = frontDeg(it),
-          off = Math.abs(((fd0 - 180 + 540) % 360) - 180),
+          off = Math.abs(((GPSUN.wahr(fd0) - 180 + 540) % 360) - 180),
           fb = typeOf(it) === 'fruehbeet';
         if (off <= 60)
           add(
@@ -1124,17 +1126,18 @@ export const GBREGELN = (() => {
           'Ohne Wasseranschluss kommt es aus Regentonnen oder einem Tank; ob und wie viel aus dem Bach entnommen werden darf, sagt die untere Wasserbehörde. Der Holzofen braucht zwei bis drei Stunden zum Aufheizen. Das Badewasser ohne Zusätze im Garten versickern lassen, nicht in den Bach leiten.'
         );
       // ---- sun: glass houses and porches ----
-      const fd = frontDeg(it);
+      const fd = GPSUN.wahr(frontDeg(it));
       if (f.glas) {
         // the long glazed side should look south-east to south-west
         const longDeg = o.w >= o.d ? fd : (fd + 90) % 360,
+          wort = deg => SUN[Math.round(deg / 45) % 8], // (lage: longDeg is a true heading already)
           off = Math.min(...[0, 180].map(a => Math.abs(((longDeg + a - 180 + 540) % 360) - 180)));
         if (off > 50)
           add(
             it.id,
             'hint',
             'sonne-glas',
-            `„${nm}“: die lange Glasseite schaut nach ${dirName(longDeg)} – nach Süden fängt sie am meisten Wintersonne.`,
+            `„${nm}“: die lange Glasseite schaut nach ${wort(longDeg)} – nach Süden fängt sie am meisten Wintersonne.`,
             'Im Winter steht die Sonne flach im Süden; eine lange Seite nach Südost bis Südwest wärmt das Glashaus ohne Heizung am besten.'
           );
         else
@@ -1142,7 +1145,7 @@ export const GBREGELN = (() => {
             it.id,
             'gut',
             'sonne-glas',
-            `„${nm}“ steht gut zur Sonne: die lange Glasseite schaut nach ${dirName((longDeg + (Math.abs(((longDeg - 180 + 540) % 360) - 180) <= 90 ? 0 : 180)) % 360)}.`,
+            `„${nm}“ steht gut zur Sonne: die lange Glasseite schaut nach ${wort((longDeg + (Math.abs(((longDeg - 180 + 540) % 360) - 180) <= 90 ? 0 : 180)) % 360)}.`,
             'So fällt die flache Wintersonne tief hinein.'
           );
         if (o.innen === 'orangerie')

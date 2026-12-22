@@ -22,6 +22,9 @@ import { GBPAV } from './gb_pavillon.js';
 import { GBBAU } from './gb_bau.js';
 import { GBOEFFREIN } from './gb_oeffnung_rein.js';
 import { GB3D } from './gb_3d.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { GBLAGE } from './gb_lage.js';
+import { GBRAHMEN } from './gb_rahmen.js';
 import { GBREGELN } from './gb_regeln.js';
 import { GBLISTE } from './gb_liste.js';
 import { GBBEST } from './gb_bestand.js';
@@ -41,6 +44,8 @@ export const GBAU = (() => {
     owner: 'gbau',
     kind: 'json',
     def: null,
+    // lage: a plan saved with the garden in its other place is converted (the text as it was is kept beside it)
+    migrate: v => GBLAGE.aus('pav-gbau-v1', v, GBRAHMEN.plan),
     check: v =>
       v === null || (!!v && typeof v === 'object' && v.v === 1 && Array.isArray(v.items) && v.items.every(okItem)),
   });
@@ -116,7 +121,11 @@ export const GBAU = (() => {
       }
     }
   }
-  const save = () => SAVE.set(KS, { v: 1, nid: ST.nid, items: ST.items, best: ST.best, entw: ST.entw });
+  const save = () =>
+    SAVE.set(KS, { v: 1, ...GBLAGE.marke(), nid: ST.nid, items: ST.items, best: ST.best, entw: ST.entw });
+  // lage: 10 cm along the garden's own axes, whole degrees from its „up“ (without ?lage=echt: along the site's, as ever)
+  const ort1 = (x, y) => GBLAGE.rund(x, y, r1);
+  const azVor = T => GBLAGE.lies(T.def.veranda > 0 ? 0 : 270); // a thing's usual heading
   // another draft becomes the plan; the one shown waits. A draft never used starts empty.
   function draft(k) {
     if (!ALLE.includes(k) || k === ST.entw.cur) return false;
@@ -163,14 +172,17 @@ export const GBAU = (() => {
     let nid = 1;
     const items = (d.items || [])
       .filter(e => e && GBKAT.typ(e.typ) && [e.x, e.y].every(Number.isFinite))
-      .map(e => ({
-        id: nid++,
-        typ: e.typ,
-        x: r1(e.x),
-        y: r1(e.y),
-        az: Number.isFinite(e.az) ? ((Math.round(e.az) % 360) + 360) % 360 : 270,
-        o: Object.assign({}, e.o || {}),
-      }));
+      .map(e => {
+        const [x, y] = ort1(e.x, e.y);
+        return {
+          id: nid++,
+          typ: e.typ,
+          x,
+          y,
+          az: Number.isFinite(e.az) ? GBLAGE.azRund(e.az) : GBLAGE.lies(270),
+          o: Object.assign({}, e.o || {}),
+        };
+      });
     ST.entw.rest[k] = {
       items,
       nid,
@@ -406,13 +418,14 @@ export const GBAU = (() => {
     if (!T) return 0;
     snap();
     // garten-griff3: o.genau – the place to a tenth of a millimetre (the pieces of a line staked out meet exactly; else 10 cm)
-    const r = o.genau ? v => Math.round(v * 1e4) / 1e4 : r1;
+    const r = o.genau ? v => Math.round(v * 1e4) / 1e4 : r1,
+      [rx, ry] = o.genau ? [r(x), r(y)] : ort1(x, y);
     const it = {
       id: ST.nid++,
       typ,
-      x: r(x),
-      y: r(y),
-      az: Number.isFinite(o.az) ? o.az : T.def.veranda > 0 ? 0 : 270,
+      x: rx,
+      y: ry,
+      az: Number.isFinite(o.az) ? o.az : azVor(T),
       o: Object.assign({}, o.o || {}),
     };
     // echt-bauen passung: set down without a width it chooses the one that fits best at a gable
@@ -429,8 +442,9 @@ export const GBAU = (() => {
   function vorItems(V, x, y, az) {
     const r = GB3D.rotOf({ x, y, az });
     return V.items.map(([typ, gx, gy, daz, o]) => {
-      const p = GB3D.toSite(r, gx, gy);
-      return { typ, x: r1(p[0]), y: r1(p[1]), az: (((az + daz) % 360) + 360) % 360, o: Object.assign({}, o) };
+      const p = GB3D.toSite(r, gx, gy),
+        [px, py] = ort1(p[0], p[1]);
+      return { typ, x: px, y: py, az: (((az + daz) % 360) + 360) % 360, o: Object.assign({}, o) };
     });
   }
   function addGroup(vid, x, y, az) {
@@ -438,14 +452,15 @@ export const GBAU = (() => {
     if (!V) return [];
     snap();
     const ids = [];
-    for (const e of vorItems(V, x, y, Number.isFinite(az) ? az : V.az)) {
+    const az1 = Number.isFinite(az) ? az : GBLAGE.lies(V.az); // lage: along the garden
+    for (const e of vorItems(V, x, y, az1)) {
       const it = Object.assign({ id: ST.nid++ }, e);
       ST.items.push(it);
       ids.push(it.id);
     }
     U.sel = 0;
     U.tab = 'hinweise';
-    U.focus = { x, y, az: Number.isFinite(az) ? az : V.az }; // „3D“ and „Begehen“ show the group just set
+    U.focus = { x, y, az: az1 }; // „3D“ and „Begehen“ show the group just set
     changed();
     return ids;
   }
@@ -469,7 +484,8 @@ export const GBAU = (() => {
     const it = item(id);
     if (!it) return false;
     snap();
-    if (k === 'az') it.az = ((Math.round(v) % 360) + 360) % 360;
+    if (k === 'az') it.az = GBLAGE.azRund(v);
+    else if ((k === 'x' || k === 'y') && LAGE.an) [it.x, it.y] = ort1(k === 'x' ? v : it.x, k === 'y' ? v : it.y);
     else if (k === 'x' || k === 'y') it[k] = r1(v);
     else {
       it.o[k] = v;
@@ -569,7 +585,8 @@ export const GBAU = (() => {
     const it = item(id);
     if (!it) return 0;
     const B = built(it);
-    return add(it.typ, it.x + B.o.w + 1, it.y, { az: it.az, o: it.o });
+    const [dx, dy] = GBLAGE.vek(B.o.w + 1, 0); // (lage: beside it as the plan shows it)
+    return add(it.typ, it.x + dx, it.y + dy, { az: it.az, o: it.o });
   }
   function select(id) {
     U.sel = item(id) ? id : 0;
@@ -675,8 +692,8 @@ export const GBAU = (() => {
     if (U.arm && U.hover && !(window.GGGRIFF && GGGRIFF.steckbar && GGGRIFF.steckbar(U.arm))) {
       const V = vorOf(U.arm),
         ghosts = V
-          ? vorItems(V, U.hover[0], U.hover[1], V.az)
-          : [{ typ: U.arm, x: U.hover[0], y: U.hover[1], az: GBKAT.typ(U.arm).def.veranda > 0 ? 0 : 270, o: {} }];
+          ? vorItems(V, U.hover[0], U.hover[1], GBLAGE.lies(V.az))
+          : [{ typ: U.arm, x: U.hover[0], y: U.hover[1], az: azVor(GBKAT.typ(U.arm)), o: {} }];
       // garten-griff3: a gate over a fence shows where it will stand in the line
       const tg = !V && window.GGGRIFF && GGGRIFF.torOrt ? GGGRIFF.torOrt(ghosts[0], U.hover[0], U.hover[1]) : null;
       if (tg && tg.zaun) Object.assign(ghosts[0], { x: tg.x, y: tg.y, az: tg.az });
@@ -747,16 +764,16 @@ export const GBAU = (() => {
         let deg = (Math.atan2(gp[0] - it.x, gp[1] - it.y) * 180) / Math.PI + 90;
         // garten-masse: parallel to the nearest side of the boundary, building or thing within 5°, else steps of 15° (Alt: free, 1°)
         const w = window.GGMASSE && GGMASSE.rasteWinkel ? GGMASSE.rasteWinkel(it, deg, { frei: e.altKey }) : null;
-        if (w) deg = e.altKey ? Math.round(w.az) : w.az;
+        if (w) deg = e.altKey ? GBLAGE.azRund(w.az) : w.az;
         else {
-          deg = Math.round(deg / 5) * 5;
-          if (Math.abs(deg / 15 - Math.round(deg / 15)) < 0.34) deg = Math.round(deg / 15) * 15;
+          deg = GBLAGE.azRund(deg, 5);
+          const q = GBLAGE.zeig(deg) / 15; // (lage: steps along the garden)
+          if (Math.abs(q - Math.round(q)) < 0.34) deg = GBLAGE.azRund(deg, 15);
         }
         it.az = ((deg % 360) + 360) % 360;
       } else {
         // garten-masse: the 3-m line, in line with what stands, a round distance to a neighbour (Alt: free)
-        const x = r1(gp[0] + g.dx),
-          y = r1(gp[1] + g.dy),
+        const [x, y] = ort1(gp[0] + g.dx, gp[1] + g.dy),
           // (garten-griff3: a whole line moves in steps of 10 cm – one piece snapping would pull the others along)
           s = window.GGMASSE && GGMASSE.raste ? GGMASSE.raste(it, x, y, { frei: e.altKey || !!g.mit }) : null;
         it.x = s ? s.x : x;
@@ -940,11 +957,17 @@ export const GBAU = (() => {
       const small = s && B.facts.klein,
         fo = !s && U.focus,
         pav = !s && U.kat === 'pavillon';
-      P.tgt = s ? [s.x, s.y, small ? 0.6 : 1.2] : pav ? [3.4, 2.4, 3.2] : fo ? [fo.x, fo.y, 1] : [2, -3, 1];
+      P.tgt = s
+        ? [s.x, s.y, small ? 0.6 : 1.2]
+        : pav
+          ? [...LAGE.nach(3.4, 2.4), 3.2]
+          : fo
+            ? [fo.x, fo.y, 1]
+            : [...LAGE.nach(2, -3), 1];
       P.r = s ? Math.max(small ? 5.5 : 9, Math.max(B.o.w, B.o.d) * 2.6) : pav ? 24 : fo ? 26 : 46;
       P.el = s ? (small ? 22 : 16) : pav ? 14 : fo ? 30 : 28;
       if (s) P.az = GBREGELN.frontDeg(s) + 28;
-      else if (pav) P.az = 225;
+      else if (pav) P.az = LAGE.az(225);
       else if (fo) P.az = fo.az - 90 + 28;
     } else {
       go('garten');
@@ -984,8 +1007,9 @@ export const GBAU = (() => {
     P.th = Math.max(16, Math.max(B.o.w, B.o.d + B.foot.ver) * 5);
     const mpp = P.th / H,
       pw = U.el && !U.el.hidden ? U.el.offsetWidth + 24 : 0;
-    P.tx = it.x + (pw / 2) * mpp;
-    P.ty = it.y + 35 * mpp;
+    const s = SITEPLAN.topWelt((pw / 2) * mpp, 35 * mpp); // lage: right and up on the screen
+    P.tx = it.x + s[0];
+    P.ty = it.y + s[1];
     markDirty(true);
     redraw();
   }
@@ -1614,6 +1638,8 @@ export const GBAU = (() => {
       .map((it, i) => ({ it, B: built(it), n: i + 1 }))
       .map(e => Object.assign(e, { foot: C(e.it, e.B), roof: GBREGELN.corners(e.it, e.B.foot.roof) }));
     for (const e of its) all.push(...e.roof);
+    // lage: the sheet stands along the garden, its corners measured from the drawing's (off: the site's own)
+    for (let i = 0; i < all.length; i++) all[i] = LAGE.zurueck(all[i][0], all[i][1]);
     its.sort((a, b) => (b.B.facts.flaeche ? 1 : 0) - (a.B.facts.flaeche ? 1 : 0)); // areas first: they lie below
     const xs = all.map(p => p[0]),
       ys = all.map(p => p[1]),
@@ -1624,7 +1650,8 @@ export const GBAU = (() => {
       k = Math.min(1000 / (x1 - x0), 1300 / (y1 - y0)), // px per metre
       W = (x1 - x0) * k,
       H = (y1 - y0) * k,
-      X = p => [(p[0] - x0) * k, (y1 - p[1]) * k], // north is up
+      B0 = p => [(p[0] - x0) * k, (y1 - p[1]) * k], // on the sheet: the garden's „up“ is up (north, as it was drawn)
+      X = p => B0(LAGE.zurueck(p[0], p[1])),
       pts = L =>
         L.map(p =>
           X(p)
@@ -1725,9 +1752,10 @@ export const GBAU = (() => {
     // scale bar of 5 m and north
     const sb = [x0 + 1.5, y0 + 1.5];
     g +=
-      `<line class="sb" x1="${X(sb)[0]}" y1="${X(sb)[1]}" x2="${X([sb[0] + 5, sb[1]])[0]}" y2="${X(sb)[1]}"/>` +
-      T([sb[0] + 2.5, sb[1]], '5 m', 'masst', -6);
-    g += `<g transform="translate(${W - 34},40)"><path d="M0,-22 L7,8 L0,3 L-7,8 Z" fill="#222"/><text class="masst" x="0" y="24">N</text></g>`;
+      `<line class="sb" x1="${B0(sb)[0]}" y1="${B0(sb)[1]}" x2="${B0([sb[0] + 5, sb[1]])[0]}" y2="${B0(sb)[1]}"/>` +
+      T(LAGE.nach(sb[0] + 2.5, sb[1]), '5 m', 'masst', -6);
+    const nordA = GBLAGE.NORD - GBLAGE.achse; // lage: where north points on the sheet
+    g += `<g transform="translate(${W - 34},40)${nordA ? ` rotate(${nordA.toFixed(1)})` : ''}"><path d="M0,-22 L7,8 L0,3 L-7,8 Z" fill="#222"/><text class="masst" x="0" y="24">N</text></g>`;
     const warn = U.warns.filter(w => w.lvl === 'warn');
     return `<!doctype html><html lang="de"><meta charset="utf-8"><title>Maßplan – Garten &amp; Bau</title><style>
 body{font:13px/1.45 system-ui,sans-serif;color:#222;margin:18px}h1{font-size:19px;margin:0 0 2px}p{margin:2px 0 10px;color:#555}
@@ -1738,7 +1766,7 @@ svg{max-width:100%;height:auto;border:1px solid #bbb;background:#fbfaf6}.bd{fill
 table{border-collapse:collapse;margin-top:12px;width:100%}td,th{border:1px solid #bbb;padding:4px 7px;text-align:left;font-size:12px}th{background:#eee}
 button{font:600 13px system-ui;padding:8px 14px;margin:0 0 12px}@media print{button{display:none}body{margin:8mm}}
 </style><button onclick="print()">Drucken / als PDF sichern</button>
-<h1>Maßplan – Garten &amp; Bau, Entwurf ${ST.entw.cur}</h1><p>Garten bei Ratscher · ${today()} · Norden oben · rot gestrichelt: kleinster Abstand zur Grundstücksgrenze · grün: geplante Bäume, ausgewachsen${umL.length ? ' · braun umrandet: Umbau am Bestand (Zeile U)' : ''}</p>
+<h1>Maßplan – Garten &amp; Bau, Entwurf ${ST.entw.cur}</h1><p>Garten bei Ratscher · ${today()} · ${LAGE.an ? 'am Garten ausgerichtet, Norden beim Pfeil' : 'Norden oben'} · rot gestrichelt: kleinster Abstand zur Grundstücksgrenze · grün: geplante Bäume, ausgewachsen${umL.length ? ' · braun umrandet: Umbau am Bestand (Zeile U)' : ''}</p>
 <svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" width="${W.toFixed(0)}">${g}</svg>
 <table><tr><th>Nr.</th><th>Bau</th><th>Maße</th><th>Grundfläche</th><th>Höhe (First)</th><th>zur Grenze</th><th>Front</th><th>Holz</th><th>Kosten grob (gekauft / eigenes Holz)</th></tr>${rows.join('')}</table>
 ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen des Beraters:</b> ' + warn.map(w => esc(w.text)).join(' · ') + '</p>' : ''}
@@ -1976,7 +2004,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     if (!U.arm || !active() || !SITEPLAN.ground) return;
     const gp = SITEPLAN.ground(e);
     if (!gp) return;
-    U.hover = [r1(gp[0]), r1(gp[1])];
+    U.hover = ort1(gp[0], gp[1]);
     SITEPLAN.drawOverlay();
   });
   // the view changed from outside (menu, Esc): the bar follows; back in the plan the plants' planner opens again

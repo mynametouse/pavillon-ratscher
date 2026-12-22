@@ -181,7 +181,14 @@ export const GPMODEL = (() => {
     const y0 = isNum(year) ? year : 2026;
     const okId = id => typeof id === 'string' && /^[a-z0-9-]{1,80}$/.test(id) && (!known || known.has(id));
     const okXY = (x, y) => isNum(x) && isNum(y) && Math.abs(x) < 30000 && Math.abs(y) < 30000;
-    const r2 = v => Math.round(v * 100) / 100;
+    // lage: a plan saved with the garden at its real place keeps the mark of its frame, and its numbers finer (gbau/gb_rahmen.js: turned
+    // back they are the round ones again)
+    const fein = st.rahmen ? 1e6 : 100;
+    if (st.rahmen) {
+      out.rahmen = st.rahmen;
+      if (st.lage) out.lage = st.lage;
+    }
+    const r2 = v => Math.round(v * fein) / fein;
     if (Array.isArray(st.items))
       for (const it of st.items.slice(0, ITEMS_MAX)) {
         if (!it || typeof it !== 'object' || !okId(it.id)) continue;
@@ -385,7 +392,13 @@ export const GPMODEL = (() => {
   // age of a plan item in the view year (null: not planted yet)
   const ageOf = (it, viewYear) => (viewYear < it.jahr ? null : viewYear - it.jahr);
   // a stable seed per item (position and plant – moving it a little keeps its look, a new one gets its own)
-  const seedOf = it => it.id + '@' + Math.round(it.x * 2) + ',' + Math.round(it.y * 2);
+  // (lage: with the garden at its real place the seed goes by where the drawing has the plant – the same plant as before the turn)
+  let saat = null;
+  const seedOf = it => {
+    if (!saat) return it.id + '@' + Math.round(it.x * 2) + ',' + Math.round(it.y * 2);
+    const q = saat(it.x, it.y).map(v => Math.round(Math.round(v * 1e4) / 5e3));
+    return it.id + '@' + q[0] + ',' + q[1];
+  };
   // ---------------- guilds: the middle tree at (cx, cy), the partners on rings around it ----------------
   // radius = radius_rel × crown radius of the middle tree when grown; seite null: spread all round, else an arc of ±60° on that side
   const SIDE_AZ = { nord: 0, ost: 90, sued: 180, west: 270 };
@@ -482,7 +495,7 @@ export const GPMODEL = (() => {
     const G = groups(items, db);
     const L = ['Pflanzplan Garten Ratscher' + (opts.date ? ' – ' + opts.date : '')];
     if (opts.test) L.push('ACHTUNG: Testdaten – keine echten Pflanzenwerte.');
-    L.push('Lage in Metern: x nach Osten, y nach Norden (Ursprung: Südwestecke der Bodenplatte).');
+    L.push(opts.achsen || 'Lage in Metern: x nach Osten, y nach Norden (Ursprung: Südwestecke der Bodenplatte).');
     if (!G.length) {
       L.push('', 'Noch nichts geplant.');
       return L.join('\n');
@@ -507,16 +520,18 @@ export const GPMODEL = (() => {
             de(F.w) +
             ' m breit'
         );
-        for (const it of g.items)
+        for (const it of g.items) {
+          const o = opts.ort ? opts.ort(it) : [it.x, it.y];
           L.push(
             '    bei x ' +
-              de(it.x) +
+              de(o[0]) +
               ' / y ' +
-              de(it.y) +
+              de(o[1]) +
               ' m' +
               (it.st === 'gepflanzt' && isDay(it.pd) ? ', gepflanzt am ' + dayDe(it.pd) : ', Pflanzjahr ' + it.jahr) +
               (opts.where ? opts.where(it) : '')
           );
+        }
       }
     }
     return L.join('\n');
@@ -608,6 +623,10 @@ export const GPMODEL = (() => {
     bedArt,
     freePlaces,
     seedOf,
+    // lage: (x, y) → [x, y] in the drawing, or null (gplan/gplan.js)
+    set saat(f) {
+      saat = typeof f === 'function' ? f : null;
+    },
     guildPlace,
     LAYER,
     LAYERS,

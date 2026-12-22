@@ -5,6 +5,7 @@
 // and it is dragged along its wall with the pointer. Everything goes through gbau/gb_oeffnung.js: one step of „Rückgängig“ each, the
 // house built anew at once. Collapsed until asked for – the panel stays short.
 import { GBAU } from '../gbau/gb_modus.js';
+import { GPSUN } from '../gplan/gplan_sun.js';
 import { GBOEFFREIN } from '../gbau/gb_oeffnung_rein.js';
 import { GBOEFF } from '../gbau/gb_oeffnung.js';
 export const GGOEFF = (() => {
@@ -45,7 +46,7 @@ export const GGOEFF = (() => {
   // where a wall looks: N, NO, O … (az: the compass direction of the building's x axis; the front looks to az − 90°)
   const RICHT = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
   const blick = (az, w) => {
-    const g = az + { v: -90, h: 90, r: 0, l: 180 }[w];
+    const g = GPSUN.wahr(az + { v: -90, h: 90, r: 0, l: 180 }[w]); // (lage: the true heading)
     return RICHT[Math.round((((g % 360) + 360) % 360) / 45) % 8];
   };
   const WAND = { v: 'vorn', h: 'hinten', r: 'Seite', l: 'Seite' };
