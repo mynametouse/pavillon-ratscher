@@ -699,8 +699,30 @@ export const GGASSI = (() => {
     // typing: the keys stay in the field; Esc leaves it
     el.addEventListener('keydown', e => {
       if (e.target.tagName !== 'INPUT') return;
-      if (e.key === 'Escape') e.target.blur();
+      if (e.key === 'Escape' || (e.key === 'Enter' && e.target.closest('.gg-assi-m'))) e.target.blur();
       e.stopPropagation();
+    });
+    // a measure put in (Enter or leaving its field); while a button is being pressed the panel is drawn anew only after the click
+    let druck = false,
+      spaet = false;
+    el.addEventListener('pointerdown', () => (druck = true), true);
+    addEventListener(
+      'pointerup',
+      () => {
+        if (druck)
+          setTimeout(() => {
+            druck = false;
+            if (spaet) zeichne();
+            spaet = false;
+          }, 30);
+      },
+      true
+    );
+    el.addEventListener('change', e => {
+      if (!e.target.matches('.gg-assi-m input') || !window.GGASSIMASS) return;
+      if (!window.GGASSIMASS.eingabe(e.target, U.steht)) return;
+      if (druck) spaet = true;
+      else zeichne();
     });
     // a button clicked with the mouse does not keep the keys (as in the frame)
     el.addEventListener('click', e => {

@@ -236,6 +236,11 @@ export const GBASSI = (() => {
       t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / k;
     return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? u * Math.hypot(s[0], s[1]) : 9;
   }
+  // what a wall is called („Südgiebel“, „Westwand“)
+  const wandname = W => {
+    const l = Math.hypot(W.b[0] - W.a[0], W.b[1] - W.a[1]);
+    return richtung(grad(W.n)) + (W.R && PR.artOf(W.R, l / 2, Math.min(l, 3)) === 'giebel' ? 'giebel' : 'wand');
+  };
   const NIE = { glas: 'an Glas und dünnen Profilen hält nichts', blech: 'eine Blechwand trägt nichts' };
   // o: { haus: only the walls of this house, nurZahl: without sun (tests) }
   function* waendeNach(ort, o = {}) {
@@ -1587,6 +1592,7 @@ export const GBASSI = (() => {
     offen,
     waende,
     waendeNach,
+    wandname,
     eignung,
     wort,
     sonne,

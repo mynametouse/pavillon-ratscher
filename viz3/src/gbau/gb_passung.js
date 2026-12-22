@@ -69,15 +69,20 @@ export const GBPASSUNG = (() => {
     if (T.length) TRI.set(key, T);
     return T;
   }
-  function waendeHeute(key) {
+  // (modell: as the model has them; else a wall measured at the house itself is bent to its measures – echt-bauen assistent)
+  function waendeHeute(key, modell) {
     const B = BUILD[key],
       L = HAUSWAENDE[key];
     if (!B || !L) return [];
-    return L.map(w => {
+    return L.map((w, i) => {
       const a = B.tf(w.a[0], w.a[1]),
         b = B.tf(w.b[0], w.b[1]),
-        c = B.tf(w.a[0] + w.n[0], w.a[1] + w.n[1]);
-      return PR.mitGitter({ a, b, n: [c[0] - a[0], c[1] - a[1]], art: w.art, oeff: w.oeff }, w, () => dreiecke(key));
+        c = B.tf(w.a[0] + w.n[0], w.a[1] + w.n[1]),
+        W = { a, b, n: [c[0] - a[0], c[1] - a[1]], art: w.art, oeff: w.oeff },
+        tri = () => dreiecke(key);
+      return (
+        (!modell && window.GBASSIMASS && window.GBASSIMASS.wand(key + ':' + i, W, w, tri)) || PR.mitGitter(W, w, tri)
+      );
     });
   }
   // ---------------- the pavilion: the ground floor's walls under the cantilever, its struts, the roof's edge (pavilion/house_base.js) ----------------
@@ -204,6 +209,7 @@ export const GBPASSUNG = (() => {
       };
     bald(eine);
   }
-  return { haeuser, tabu, dreiecke, neu, vorab, S: PR.S };
+  const modellwand = (key, i) => waendeHeute(key, true)[i]; // echt-bauen assistent
+  return { haeuser, tabu, dreiecke, neu, vorab, modellwand, S: PR.S };
 })();
 window.GBPASSUNG = GBPASSUNG;
