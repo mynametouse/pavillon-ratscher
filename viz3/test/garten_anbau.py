@@ -55,7 +55,10 @@ with lib.browser() as b:
     pg = lib.page(b, 1280, 760, errs, tier='schnell')
     lib.boot(pg, port, '?gg')
     E = pg.evaluate
-    J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
+    def J(js):
+        if 'AN.ding(' in js:  # what the adviser says is reckoned 0,12 s after a change (gb_modus.js changed()): wait for it in the page
+            E("new Promise(r => setTimeout(r, 160))")
+        return json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
     def steps(n=4, dt=0.05):
         for _ in range(n):
