@@ -41,6 +41,24 @@ export const GBGEL = (() => {
   };
   // ---------------------------------------------------------------- the triangles of a stone ----------------------------------------------------------------
   function netz(p) {
+    if (p.form === 'huegel') return netzHuegel(p);
+    if (p.form === 'findling') return netzFindling(p);
+    const N = netzStein(p);
+    if (p.dreh) {
+      // turned about the middle of the thing (a wall in a circle): local y looks along the angle p.dreh, 0 at the front, clockwise from above
+      const co = Math.cos(p.dreh),
+        si = Math.sin(p.dreh);
+      for (const A of [N.pos, N.nor])
+        for (let i = 0; i < A.length; i += 3) {
+          const x = A[i],
+            y = -A[i + 2];
+          A[i] = x * co + y * si;
+          A[i + 2] = x * si - y * co;
+        }
+    }
+    return N;
+  }
+  function netzStein(p) {
     const P = p.P,
       n = P.length,
       s = p.a1 >= p.a0 ? 1 : -1,
@@ -207,6 +225,38 @@ export const GBGEL = (() => {
         : p.ax === 'y'
           ? [x - r, x + r, y - l, y + l, z - r, z + r]
           : [x - r, x + r, y - r, y + r, z - l, z + l];
+    }
+    if (p.t === 'stein' && p.form) {
+      if (p.a) return p.a.slice();
+      const a = netz(p).pos,
+        h = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
+      for (let i = 0; i < a.length; i += 3)
+        [a[i], -a[i + 2], a[i + 1]].forEach((v, k) => {
+          h[2 * k] = Math.min(h[2 * k], v);
+          h[2 * k + 1] = Math.max(h[2 * k + 1], v);
+        });
+      return h;
+    }
+    if (p.t === 'stab') {
+      // a slanting bar: its two ends and half its thickness
+      const e = Math.max(p.q[0], p.q[1]) / 2,
+        l = Math.hypot(...[0, 1, 2].map(i => p.bis[i] - p.von[i])) || 1;
+      return [0, 1, 2].flatMap(i => {
+        const q = e * Math.sqrt(Math.max(0, 1 - ((p.bis[i] - p.von[i]) / l) ** 2));
+        return [Math.min(p.von[i], p.bis[i]) - q, Math.max(p.von[i], p.bis[i]) + q];
+      });
+    }
+    if (p.t === 'stein' && p.dreh) {
+      const [x0, x1, y0, y1, z0, z1] = huelle(Object.assign({}, p, { dreh: 0 })),
+        co = Math.cos(p.dreh),
+        si = Math.sin(p.dreh),
+        E = [
+          [x0, y0],
+          [x1, y0],
+          [x1, y1],
+          [x0, y1],
+        ].map(([x, y]) => [x * co + y * si, y * co - x * si]);
+      return [...mm(E, 0), ...mm(E, 1), z0, z1];
     }
     if (p.t === 'stein') {
       const u = mm(p.P, 0),
@@ -1339,6 +1389,774 @@ export const GBGEL = (() => {
     }
     return { nP, len };
   }
+  // ================================================================ earth and boulders ================================================================
+  // Parts of type 'stein' with a form of their own: 'huegel' – a surface of earth or grass over the ground (a mound, the bank beside a
+  // stair, the ring round a sunken seat), p.hg says which –, 'findling' – a boulder, p.c its middle, p.g its half axes.
+  const weich = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+  const uneben = (k, x, y) =>
+    0.5 * Math.sin(x * 2.1 + k) * Math.sin(y * 2.7 + k * 1.7) + 0.5 * Math.sin(x * 4.3 + y * 3.1 + k * 2.3);
+  // the height of the stair's line at y: from its front edge g.yv up to the landing at g.yp
+  const steigung = (g, y) => clamp((g.h * (g.yv - y)) / (g.yv - g.yp), 0, g.h);
+  const lauf15 = z => 2 * z + 0.15; // the run of a rounded bank that is nowhere steeper than 1 : 1.35
+  // how high the earth lies at (x, y). hg: { art: 'wall', a: half the length of its spine, b: half its width at the foot, L: the run of its slope } |
+  // { art: 'ring', ri, ro, L, tor: half the angle of the gap at the front, quer: the run of the slope down to it } | { art: 'hang', xi, yv, yp, yb }
+  // beside and behind a stair; all: h, k: a seed, cut: only so high (while it is being filled)
+  function hoehe(g, x, y) {
+    let z = 0;
+    if (g.art === 'wall') z = g.h * weich((g.b - Math.hypot(Math.max(0, Math.abs(x) - g.a), y)) / g.L);
+    else if (g.art === 'ring') {
+      const r = Math.hypot(x, y);
+      z = g.h * weich((g.ro - r) / g.L) * weich(((Math.abs(Math.atan2(x, y)) - g.tor) * r) / g.quer);
+    } else {
+      const t = steigung(g, Math.max(y, g.yb)),
+        d = Math.hypot(Math.max(0, Math.abs(x) - g.xi), Math.max(0, g.yb - y));
+      z = t * weich(1 - d / lauf15(t));
+    }
+    return Math.min(g.cut ?? 99, Math.max(0, z + 0.028 * uneben(g.k || 0, x, y) * weich(z / 0.3)));
+  }
+  // its surface as a net of points [[x, y] …] rows from the inside outwards
+  function gitter(g) {
+    const out = [];
+    if (g.art === 'wall') {
+      const nb = 9,
+        ng = Math.max(1, Math.round(g.a / 0.35)),
+        U = [];
+      for (let i = 0; i <= nb; i++) U.push([g.a, -Math.PI / 2 + (Math.PI * i) / nb]);
+      for (let i = 1; i < ng; i++) U.push([g.a - (2 * g.a * i) / ng, Math.PI / 2]);
+      for (let i = 0; i <= nb; i++) U.push([-g.a, Math.PI / 2 + (Math.PI * i) / nb]);
+      for (let i = 1; i < ng; i++) U.push([-g.a + (2 * g.a * i) / ng, Math.PI * 1.5]);
+      U.push(U[0]);
+      const S = [1, ...(g.b - g.L > 0.1 ? [g.L / g.b] : []), ...[0.84, 0.68, 0.52, 0.36, 0.2, 0.08, 0].map(t => (t * g.L) / g.b)];
+      for (const [x, w] of U) {
+        // the foot is no compasses' work
+        const e = 1 + 0.05 * Math.sin(w * 3 + (g.k || 0)) + 0.03 * Math.sin(w * 5 + x);
+        out.push(S.map(s => [x + Math.cos(w) * g.b * (1 - s) * (1 + (e - 1) * (1 - s)), Math.sin(w) * g.b * (1 - s) * (1 + (e - 1) * (1 - s))]));
+      }
+    } else if (g.art === 'ring') {
+      const n = Math.max(24, Math.round((2 * Math.PI - 2 * g.tor) * g.ro * 2.2)),
+        nv = 8;
+      for (let i = 0; i <= n; i++) {
+        // closer together at the two ends, where the bank comes down
+        const t = i / n,
+          w = g.tor + (2 * Math.PI - 2 * g.tor) * (t - 0.045 * Math.sin(2 * Math.PI * t) * 1.6),
+          Z = [];
+        for (let j = 0; j <= nv; j++) {
+          const r = g.ri + (g.ro * (1 + 0.025 * Math.sin(w * 5 + (g.k || 0))) - g.ri) * Math.pow(j / nv, 0.9);
+          Z.push([Math.sin(w) * r, Math.cos(w) * r]);
+        }
+        out.push(Z);
+      }
+    } else {
+      const U = [],
+        ny = Math.max(3, Math.round((g.yv - g.yb) / 0.28)),
+        nx = Math.max(2, Math.round((2 * g.xi) / 0.5)),
+        nb = 5;
+      for (let i = 0; i <= ny; i++) U.push([-g.xi, g.yv + ((g.yb - g.yv) * i) / ny, -1, 0]);
+      for (let i = 1; i <= nb; i++) U.push([-g.xi, g.yb, -Math.cos((Math.PI * i) / 2 / nb), -Math.sin((Math.PI * i) / 2 / nb)]);
+      for (let i = 1; i <= nx; i++) U.push([-g.xi + (2 * g.xi * i) / nx, g.yb, 0, -1]);
+      for (let i = 1; i <= nb; i++) U.push([g.xi, g.yb, Math.sin((Math.PI * i) / 2 / nb), -Math.cos((Math.PI * i) / 2 / nb)]);
+      for (let i = 1; i <= ny; i++) U.push([g.xi, g.yb + ((g.yv - g.yb) * i) / ny, 1, 0]);
+      for (const [x, y, nx1, ny1] of U) {
+        const L = lauf15(steigung(g, y));
+        out.push([0, 0.12, 0.26, 0.42, 0.58, 0.74, 0.88, 1].map(t => [x + nx1 * L * t, y + ny1 * L * t]));
+      }
+    }
+    return out;
+  }
+  function netzHuegel(p) {
+    const g = p.hg,
+      G = gitter(g),
+      T = [],
+      E = 0.03,
+      P = G.map(Z =>
+        Z.map(([x, y], j) => {
+          const z = j === Z.length - 1 ? -0.03 : hoehe(g, x, y),
+            nx = -(hoehe(g, x + E, y) - hoehe(g, x - E, y)) / (2 * E),
+            ny = -(hoehe(g, x, y + E) - hoehe(g, x, y - E)) / (2 * E),
+            l = Math.sqrt(nx * nx + ny * ny + 1);
+          return [x, y, z, nx / l, ny / l, 1 / l];
+        })
+      ),
+      kreuz = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]),
+      dazu = (a, b, c) => {
+        const f = kreuz(a, b, c);
+        if (Math.abs(f) > 1e-7) T.push(f > 0 ? [a, b, c] : [a, c, b]);
+      };
+    for (let i = 0; i + 1 < P.length; i++)
+      for (let j = 0; j + 1 < P[i].length; j++) {
+        dazu(P[i][j], P[i][j + 1], P[i + 1][j + 1]);
+        dazu(P[i][j], P[i + 1][j + 1], P[i + 1][j]);
+      }
+    return dreiecke(T, q => [q[0], q[1]]);
+  }
+  // triangles [[x, y, z, nx, ny, nz] × 3] → the arrays of a geometry (x, z, −y)
+  function dreiecke(T, bild) {
+    const pos = new Float32Array(T.length * 9),
+      nor = new Float32Array(T.length * 9),
+      uv = new Float32Array(T.length * 6);
+    let i = 0,
+      u = 0;
+    for (const D of T)
+      for (const q of D) {
+        pos.set([q[0], q[2], -q[1]], i);
+        nor.set([q[3], q[5], -q[4]], i);
+        i += 3;
+        const [a, b] = bild(q, D);
+        uv[u++] = a;
+        uv[u++] = b;
+      }
+    return { pos, nor, uv, n: T.length };
+  }
+  // a ball of 20 · 4ᵈ triangles, once for all boulders
+  const KUGEL = {};
+  function kugel(d) {
+    if (KUGEL[d]) return KUGEL[d];
+    const t = (1 + Math.sqrt(5)) / 2,
+      V = [
+        [-1, t, 0],
+        [1, t, 0],
+        [-1, -t, 0],
+        [1, -t, 0],
+        [0, -1, t],
+        [0, 1, t],
+        [0, -1, -t],
+        [0, 1, -t],
+        [t, 0, -1],
+        [t, 0, 1],
+        [-t, 0, -1],
+        [-t, 0, 1],
+      ].map(eins);
+    let F = '0 11 5,0 5 1,0 1 7,0 7 10,0 10 11,1 5 9,5 11 4,11 10 2,10 7 6,7 1 8,3 9 4,3 4 2,3 2 6,3 6 8,3 8 9,4 9 5,2 4 11,6 2 10,8 6 7,9 8 1'
+      .split(',')
+      .map(s => s.split(' ').map(Number));
+    for (let k = 0; k < d; k++) {
+      const M = new Map(),
+        mit = (a, b) => {
+          const s = a < b ? a + '_' + b : b + '_' + a;
+          if (!M.has(s)) {
+            M.set(s, V.length);
+            V.push(eins([0, 1, 2].map(i => V[a][i] + V[b][i])));
+          }
+          return M.get(s);
+        };
+      F = F.flatMap(([a, b, c]) => {
+        const x = mit(a, b),
+          y = mit(b, c),
+          z = mit(c, a);
+        return [
+          [a, x, z],
+          [b, y, x],
+          [c, z, y],
+          [x, y, z],
+        ];
+      });
+    }
+    return (KUGEL[d] = { V, F });
+  }
+  function eins(v) {
+    const l = Math.hypot(...v) || 1;
+    return [v[0] / l, v[1] / l, v[2] / l];
+  }
+  // a boulder: the ball pushed in and out a little and cut flat where it broke long ago; edges worn round
+  function netzFindling(p) {
+    const { V, F } = kugel(p.det ?? 2),
+      k = p.k || 0,
+      [rx, ry, rz] = p.g,
+      co = Math.cos(p.rot || 0),
+      si = Math.sin(p.rot || 0),
+      S = Array.from({ length: 11 }, (_, i) => {
+        const w = rnd(k + i, 171) * 6.2832,
+          h = i === 0 ? 0.95 : i === 1 ? -0.8 : (rnd(k + i, 172) - 0.45) * 1.5,
+          c = Math.sqrt(Math.max(0, 1 - Math.min(1, h * h)));
+        return { n: eins([Math.cos(w) * c, Math.sin(w) * c, h]), d: 0.68 + 0.24 * rnd(k + i, 173) };
+      }),
+      Q = V.map(v => {
+        const w = 1 + 0.09 * Math.sin(v[0] * 3.1 + k) * Math.cos(v[1] * 2.7 + k * 1.3) + 0.05 * Math.sin(v[2] * 5.3 + v[0] * 4 + k * 2.1);
+        let q = v.map(e => e * w);
+        for (const e of S) {
+          const t = q[0] * e.n[0] + q[1] * e.n[1] + q[2] * e.n[2] - e.d;
+          if (t > 0) q = q.map((s, i) => s - e.n[i] * t * 0.94);
+        }
+        const x = q[0] * rx,
+          y = q[1] * ry;
+        return [p.c[0] + x * co - y * si, p.c[1] + x * si + y * co, p.c[2] + q[2] * rz];
+      }),
+      N = Q.map(() => [0, 0, 0]),
+      flach = F.map(([a, b, c]) => {
+        const u = Q[b].map((v, i) => v - Q[a][i]),
+          w = Q[c].map((v, i) => v - Q[a][i]),
+          n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+        for (const i of [a, b, c]) for (let j = 0; j < 3; j++) N[i][j] += n[j];
+        return eins(n);
+      });
+    N.forEach((n, i) => (N[i] = eins(n)));
+    // the picture from the side it is seen from most: no smearing on steep faces
+    return dreiecke(
+      F.map((f, i) => Object.assign(f.map(a => [...Q[a], ...eins(N[a].map((v, j) => v * 0.55 + flach[i][j] * 0.45))]), { f: flach[i] })),
+      (q, D) => {
+        const n = D.f.map(Math.abs);
+        return n[2] >= n[0] && n[2] >= n[1] ? [q[0] + k, q[1]] : n[0] >= n[1] ? [q[1] + k, q[2]] : [q[0] + k, q[2]];
+      }
+    );
+  }
+  // m³ of a closed net (a boulder)
+  function raumNetz(N) {
+    let V = 0;
+    for (let i = 0; i < N.pos.length; i += 9) {
+      const [a, b, c, d, e, f, g, h, j] = N.pos.subarray(i, i + 9);
+      V += a * (e * j - f * h) - b * (d * j - f * g) + c * (d * h - e * g);
+    }
+    return Math.abs(V) / 6;
+  }
+  // m³ of earth under a surface, and its m² seen from above
+  function raumHuegel(g) {
+    const R = [].concat(...gitter(g)),
+      x0 = Math.min(...R.map(q => q[0])),
+      x1 = Math.max(...R.map(q => q[0])),
+      y0 = Math.min(...R.map(q => q[1])),
+      y1 = Math.max(...R.map(q => q[1])),
+      q = Math.max(0.05, Math.sqrt(((x1 - x0) * (y1 - y0)) / 6000));
+    let V = 0,
+      A = 0;
+    for (let x = x0 + q / 2; x < x1; x += q)
+      for (let y = y0 + q / 2; y < y1; y += q) {
+        if (g.art === 'ring' && Math.hypot(x, y) < g.ri) continue;
+        if (g.art === 'hang' && Math.abs(x) < g.xi && y > g.yb) continue;
+        const z = hoehe(g, x, y);
+        if (z > 0.004) {
+          V += z * q * q;
+          A += q * q;
+        }
+      }
+    return { V, A };
+  }
+  const huegel = (K, m, hg, x = {}) => K.stein(m, Object.assign({ form: 'huegel', hg }, x));
+  const findling = (K, m, c, g, k, x = {}) => K.stein(m, Object.assign({ form: 'findling', c, g, k, rot: rnd(k, 174) * 6.28 }, x));
+  // steps of 15 cm for the walker over a mound: rectangles laid into the oval of every height
+  function laufWall(K, hg, dz = 0.15) {
+    const n = Math.max(1, Math.round(hg.h / dz));
+    for (let i = 0; i < n; i++) {
+      const z = (hg.h * (i + 0.6)) / n;
+      // where the slope is that high (weich turned round by halving)
+      let a = 0,
+        b = 1;
+      for (let j = 0; j < 18; j++) (weich((a + b) / 2) * hg.h < z ? (a = (a + b) / 2) : (b = (a + b) / 2));
+      const r = hg.b - a * hg.L;
+      if (r < 0.12) continue;
+      for (const [u, v] of [
+        [0.93, 0.37],
+        [0.71, 0.71],
+        [0.37, 0.93],
+      ])
+        K.walk(-hg.a - r * u, hg.a + r * u, -r * v, r * v, r2(z));
+    }
+  }
+  // ---------------------------------------------------------------- a mound ----------------------------------------------------------------
+  function erdwall(K, o, B) {
+    const b = o.d / 2,
+      hg = { art: 'wall', a: Math.max(0, o.w / 2 - b), b, L: Math.min(b, Math.max(2 * o.h, b * 0.84)), h: o.h, k: 3 + Math.round(o.w * 7 + o.d * 3) },
+      kern = Object.assign({}, hg, { b: b - 0.1, h: o.h - MASS.MUTTER }),
+      art = o.bewuchs || 'wiese',
+      { V, A } = raumHuegel(hg);
+    K.phase(1);
+    huegel(K, 'gel_erde', kern, { wk: 'kern' });
+    K.phase(2);
+    huegel(K, art === 'stauden' ? 'gel_mulch' : 'gel_rasen', hg, { wk: 'haut' });
+    K.phase(3);
+    // what grows on it: denser below than on the dry top
+    const n = Math.round(clamp(A * (art === 'stauden' ? 3.4 : art === 'wiese' ? 2.2 : 0.8), 12, 64)),
+      WAS =
+        art === 'stauden'
+          ? ['katzenminze', 'lavendel', 'fetthenne', 'frauenmantel', 'sonnenhut_gelb', 'aster', 'blauschwingel', 'lampenputzergras']
+          : art === 'wiese'
+            ? ['reitgras', 'katzenminze', 'blauschwingel', 'sonnenhut_gelb', 'reitgras', 'aster', 'fetthenne']
+            : ['blauschwingel', 'frauenmantel', 'reitgras'];
+    let nP = 0;
+    for (let i = 0; i < n * 3 && nP < n; i++) {
+      const x = (rnd(i, 180) - 0.5) * (o.w - 0.5),
+        y = (rnd(i, 181) - 0.5) * (o.d - 0.4),
+        z = hoehe(hg, x, y);
+      if (z < 0.05) continue;
+      K.pflanze(WAS[Math.floor(rnd(Math.floor(x * 1.4) + Math.floor(y * 1.6) * 7, 182) * WAS.length)], [x, y, z - 0.015], 0.7 + 0.25 * rnd(i, 183), 1200 + i * 3, { wk: 'pflanzen' });
+      nP++;
+    }
+    // two, three stones at its foot
+    let nS = 0,
+      tS = 0;
+    for (let i = 0; i < 3; i++) {
+      const w = 0.5 + i * 0.42 + rnd(i, 184) * 0.2,
+        r = 0.17 + 0.12 * rnd(i, 185),
+        x = hg.a * 0.6 + Math.cos(w) * b * 0.8,
+        y = Math.sin(w) * b * 0.8;
+      findling(K, BRUCH[i % 3], [x, y, hoehe(hg, x, y) + r * 0.3], [r * 1.25, r, r * 0.85], 70 + i * 13, { wk: 'steine', det: 2 });
+      tS += (raumNetz(netz(K.P[K.P.length - 1])) * 2.6);
+      nS++;
+    }
+    laufWall(K, hg);
+    // what stands in the way inside it, lower than its surface: nobody walks through a mound
+    K.col(-hg.a - b * 0.4, hg.a + b * 0.4, -b * 0.4, b * 0.4, 0, r2(hoehe(hg, hg.a + b * 0.4, b * 0.4) * 0.8));
+    const Vm = Math.max(0, V - raumHuegel(kern).V);
+    liste(K, {
+      1: [['Füllboden (Aushub aus dem eigenen Garten)', (V - Vm) * MASS.AUF, 'm³']],
+      2: [
+        ['Mutterboden, 15 cm obenauf', Vm * MASS.AUF, 'm³'],
+        ...(art === 'stauden' ? [['Rindenmulch oder Häcksel, 5 cm', A, 'm²']] : []),
+      ],
+      3: [
+        art === 'stauden'
+          ? ['Stauden im 9-cm-Topf (6 bis 8 je m²)', A * 6, 'Stück']
+          : art === 'wiese'
+            ? ['Blumenwiesen-Saatgut für magere Böschung (3 g je m²)', A, 'm²']
+            : ['Rasensaat (Kräuter- oder Gebrauchsrasen, 25 g je m²)', A, 'm²'],
+        ['Findlinge für den Fuß, 30 bis 50 cm', tS, 't'],
+      ],
+    });
+    B.top = o.h;
+    B.info = { gel: { art: 'wall', V: r2(V), A: r1(A), Vm: r2(Vm), lauf: hg.L, hg, kern, nS, steil: Math.round((Math.atan((1.5 * o.h) / hg.L) * 180) / Math.PI), bewuchs: art } };
+    B.phasen = phasen(o, B.info.gel);
+    return B;
+  }
+  // ---------------------------------------------------------------- boulders ----------------------------------------------------------------
+  // o.form: 'gruppe' – three, five, seven of different size as the ice left them –, 'sitz' – flat ones round a middle –, 'kreis' – standing
+  // stones in a ring, the tallest at the back
+  function findlinge(K, o, B) {
+    const hw = o.w / 2,
+      hd = o.d / 2,
+      form = o.form || 'gruppe',
+      R = Math.min(hw, hd),
+      L = []; // [x, y, rx, ry, rz, deep share]
+    if (form === 'kreis') {
+      const n = clamp(Math.round((2 * Math.PI * (R - 0.3)) / 1.15), 5, 11);
+      for (let i = 0; i < n; i++) {
+        const w = ((i + 0.5) / n) * 2 * Math.PI + 0.05 * (rnd(i, 190) - 0.5),
+          hoch = o.h * (0.62 + 0.38 * (0.5 - 0.5 * Math.cos(w))) * (0.94 + 0.12 * rnd(i, 191)),
+          b = 0.2 + 0.05 * rnd(i, 192);
+        L.push([Math.sin(w) * (R - 0.3), Math.cos(w) * (R - 0.3), b, b * 0.72, hoch * 0.72, 0.28, -w]);
+      }
+    } else if (form === 'sitz') {
+      const n = clamp(Math.round(R * 2.4), 3, 7);
+      for (let i = 0; i < n; i++) {
+        const w = ((i + 0.5) / n) * 2 * Math.PI,
+          r = 0.27 + 0.07 * rnd(i, 193);
+        L.push([Math.sin(w) * (R - 0.36), Math.cos(w) * (R - 0.36), r * 1.2, r, 0.27, 0.2, -w]);
+      }
+    } else {
+      // the big one behind the middle, the others leaning towards it, smaller outwards
+      const n = o.w * o.d > 7 ? 7 : o.w * o.d > 3 ? 5 : 3,
+        g = Math.min(o.h, Math.min(o.w, o.d) * 0.62);
+      L.push([-o.w * 0.08, -o.d * 0.08, g * 0.66, g * 0.55, g * 0.62, 0.2, 0.4]);
+      for (let i = 1; i < n; i++) {
+        const w = (i / (n - 1)) * 5.2 + 0.5,
+          s = g * (0.62 - 0.34 * (i / n)) * (0.85 + 0.3 * rnd(i, 194)),
+          e = (g * 0.62 + s * 0.52) * (1 + 0.12 * i / n);
+        L.push([
+          clamp(-o.w * 0.08 + Math.sin(w) * e * 1.05, -hw + s * 0.62, hw - s * 0.62),
+          clamp(-o.d * 0.08 + Math.cos(w) * e, -hd + s * 0.55, hd - s * 0.55),
+          s * 0.62,
+          s * 0.5,
+          s * 0.55,
+          0.22,
+          w,
+        ]);
+      }
+    }
+    K.phase(1);
+    // a bed of gravel, seen between them
+    const bett = form === 'gruppe' ? 0.92 : 0.98;
+    K.pipe('gel_kies', 'z', [0, 0, 0.012], 0.024, R * bett, { cap: true, seg: 24, uvm: 1, wk: 'bett' });
+    let t = 0,
+      gr = 0;
+    const kg = [];
+    K.phase(2);
+    L.forEach(([x, y, rx, ry, rz, tief, rot], i) => {
+      const zc = rz * (1 - 2 * tief);
+      findling(K, BRUCH[(i * 2 + (i > 2 ? 1 : 0)) % 3], [x, y, zc], [rx, ry, rz], 31 + i * 17 + form.length * 7, { wk: 'stein' + i, det: i ? 2 : 3, rot });
+      const p = K.P[K.P.length - 1],
+        M = Math.round(raumNetz(netz(p)) * 2600);
+      kg.push(M);
+      t += M / 1000;
+      gr = Math.max(gr, M);
+      const h = huelle(p);
+      K.col(x - Math.min(rx, 0.8 * rx + 0.05), x + Math.min(rx, 0.8 * rx + 0.05), y - ry * 0.85, y + ry * 0.85, 0, r2(h[5] * 0.96));
+      if (form === 'sitz') K.walk(x - rx * 0.6, x + rx * 0.6, y - ry * 0.6, y + ry * 0.6, r2(h[5]));
+    });
+    K.phase(3);
+    // grasses and low perennials in the lee of the stones
+    const nP = form === 'gruppe' ? 8 : 6;
+    for (let i = 0; i < nP; i++) {
+      const [x, y, rx, ry] = L[i % L.length],
+        w = rnd(i, 196) * 6.28,
+        e = 0.12 + 0.1 * rnd(i, 197),
+        px = clamp(x + Math.sin(w) * (rx + e), -hw, hw),
+        py = clamp(y + Math.cos(w) * (ry + e), -hd, hd);
+      if (form !== 'gruppe' && Math.hypot(px, py) < R * 0.6) continue;
+      K.pflanze(['blauschwingel', 'fetthenne', 'lampenputzergras', 'katzenminze'][i % 4], [px, py, 0.015], 0.6 + 0.25 * rnd(i, 198), 1500 + i * 7, { wk: 'pflanzen' });
+    }
+    liste(K, {
+      1: [['Schotter 0/32 unter den Steinen (15 cm)', Math.PI * R * R * bett * bett * 0.15, 'm³'], ['Kies 8/16, 5 cm', Math.PI * R * R * bett * bett, 'm²']],
+      2: [['Findlinge, Lieferung mit Kranwagen', t, 't']],
+      3: [['Stauden im 9-cm-Topf (6 bis 8 je m²)', nP * 2, 'Stück']],
+    });
+    B.top = o.h;
+    B.info = { gel: { art: 'findling', n: L.length, t: r2(t), gr, kg, form, R: r2(R * bett) } };
+    B.phasen = phasen(o, B.info.gel);
+    return B;
+  }
+  // ---------------------------------------------------------------- a stair in a bank ----------------------------------------------------------------
+  // Up to a landing: before a door, a terrace, or on a mound. The garden is level in the model, so the stair brings its own bank along: earth beside it and
+  // behind it, 1 : 1.5. stein: block steps of natural stone, each a hand under the next; holz: round timbers held by stakes, gravel behind them.
+  const treppMass = o => {
+    const st = stufenMass(o.h),
+      a = o.material === 'holz' ? Math.max(0.36, st.a) : st.a,
+      p = 0.95, // the landing
+      f = o.seiten === 'frei' ? 0 : lauf15(o.h);
+    return { n: st.n, s: st.s, a, p, f, tief: r2(st.n * a - a + p + (o.hinten === 'wand' ? 0 : f)), breit: b => r2(b + 2 * f) };
+  };
+  function hangtreppe(K, o, B) {
+    const M = treppMass(o),
+      holz = o.material === 'holz',
+      h = o.h,
+      hd = o.d / 2,
+      hinten = o.hinten === 'wand' ? 0 : M.f,
+      yv = hd, // the first riser
+      yp = yv - (M.n - 1) * M.a, // the landing's front edge
+      yb = -hd + hinten,
+      xi = o.w / 2 - M.f,
+      b = 2 * xi,
+      seed = 61 + Math.round(o.w * 10) + Math.round(h * 100),
+      hg = { art: 'hang', xi: xi - 0.04, yv, yp, yb, h, k: seed },
+      { V, A } = raumHuegel(hg),
+      // the earth under the stair itself
+      Vt = b * h * (yp - yb + ((M.n - 1) * M.a) / 2) * 0.8;
+    // ---- the bank, and the core under the steps ----
+    K.phase(1);
+    marke(K, 'grund1', () => K.box('kies', -xi, xi, yp - 0.05, yv + 0.05, -0.05, 0.004, 'x'));
+    for (let j = 1; j <= M.n; j++) {
+      // the core rises with the steps: earth below, a hand of ballast under each step
+      const y1 = j === M.n ? yp - 0.02 : yv - j * M.a + (holz ? 0.08 : 0.02),
+        z1 = j * M.s - (holz ? 0.12 : M.s) - 0.004;
+      if (y1 - yb > 0.05 && z1 > (j - 1) * M.s * 0 + 0.02)
+        marke(K, 'kern' + j, () => K.box('gel_erde', -xi + 0.02, xi - 0.02, yb + 0.01, y1, Math.max(0, z1 - M.s), z1, 'x'));
+    }
+    K.phase(2);
+    for (let j = 1; j <= M.n; j++) {
+      const z0 = j === 1 ? -0.05 : (j - 1) * M.s - 0.004,
+        z1 = j * M.s,
+        v = yv - (j - 1) * M.a,
+        letzte = j === M.n,
+        hint = letzte ? v - 0.34 : v - M.a - 0.05;
+      if (holz) {
+        // a round timber on edge of the tread, two stakes before it, gravel behind it
+        const r = Math.min(0.08, M.s / 2 + 0.004),
+          zc = z1 - r;
+        marke(K, 'stufe' + j, () => {
+          K.pipe('gel_palisade', 'x', [0, v - r, zc], b, r, { seg: 10, cap: true });
+          if (zc - r > z0 + 0.02) K.pipe('gel_palisade', 'x', [0, v - r - 0.01, Math.max(z0 + 0.02, zc - 2 * r) + 0.0], b, r * 0.96, { seg: 8, cap: true });
+          for (const s of [-1, 1]) K.pipe('gel_pflock', 'z', [s * (xi - 0.16), v + 0.026, (z1 - 0.03 - 0.05) / 2], z1 - 0.03 + 0.05, 0.028, { seg: 7, cap: true });
+          if (!letzte) K.box('gel_kies', -xi + 0.01, xi - 0.01, v - M.a + 0.0, v - r, z1 - 0.09, z1 - 0.012, 'x');
+        });
+      } else {
+        const T = b < 1.15 ? (j % 2 ? [0, 0.46, 1] : [0, 0.6, 1]) : j % 2 ? [0, 0.34, 0.68, 1] : [0, 0.28, 0.62, 1];
+        for (let i = 0; i + 1 < T.length; i++) blockstein(K, -xi + b * T[i], -xi + b * T[i + 1], hint, v, z0, z1, seed + j * 11 + i, 'stufe' + j);
+      }
+      if (!letzte) K.walk(-xi, xi, v - M.a, v, r2(z1));
+    }
+    K.phase(3);
+    // the landing
+    const yq = holz ? yp - 0.12 : yp - 0.35;
+    if (holz)
+      marke(K, 'podest', () => {
+        K.box('gel_kies', -xi + 0.01, xi - 0.01, yb + 0.01, yq + 0.02, h - 0.08, h - 0.012, 'x');
+      });
+    else {
+      marke(K, 'podest', () => K.box('gel_kies', -xi + 0.01, xi - 0.01, yb + 0.01, yq, h - 0.09, h - 0.02, 'x'));
+      for (const c of zellen(-xi + 0.01, xi - 0.01, yb + 0.02, yq - 0.005, 0.46, 0.4, seed + 40, 0.026, 0.7))
+        K.stein(steinMat(c.k), { ax: 'z', P: c.P, a0: h - 0.045, a1: h - 0.002 - 0.004 * rnd(c.k, 122), r: 0.007, w: 0.002, k: c.k, zu: false, wk: 'podest' });
+    }
+    K.walk(-xi, xi, yb, yp, h);
+    huegel(K, 'gel_rasen', hg, { wk: 'bank' });
+    // up the banks too, in steps of 15 cm
+    const nz = Math.max(1, Math.round(h / 0.15));
+    for (let i = 0; i < nz; i++) {
+      const z = (h * (i + 0.4)) / nz,
+        l = lauf15(h) * (1 - (i + 0.75) / nz) + 0.06,
+        yz = yv - ((yv - yp) * z) / h - 0.2;
+      for (const s of [-1, 1]) K.walk(s < 0 ? -xi - l : xi - 0.03, s < 0 ? -xi + 0.03 : xi + l, yb - (hinten ? l * 0.7 : 0), yz, r2(z));
+      if (hinten) K.walk(-xi, xi, yb - l, yb + 0.02, r2(z));
+    }
+    K.col(-xi, xi, yb, yp - 0.1, 0, r2(h - 0.2 > 0.05 ? h - 0.2 : 0.05));
+    let nP = 0;
+    for (let i = 0; i < 40 && nP < Math.round(6 + A * 0.7); i++) {
+      const s = i % 2 ? 1 : -1,
+        y = yb + rnd(i, 200) * (yv - yb) * 0.9,
+        l = lauf15(steigung(hg, y)),
+        x = s * (xi + 0.14 + rnd(i, 201) * Math.max(0, l - 0.3)),
+        z = hoehe(hg, x, y);
+      if (z < 0.05) continue;
+      K.pflanze(PFL[Math.floor(rnd(i, 202) * 4)], [x, y, z - 0.015], 0.6 + 0.2 * rnd(i, 203), 1700 + i * 5, { wk: 'pflanzen' });
+      nP++;
+    }
+    const lfm = b * M.n;
+    if (holz) {
+      K.phase(2);
+      K.holz('Garten', 'Stufenhölzer, Rundholz Ø 15 cm', [15, 15], r2(b), M.n);
+      K.holz('Garten', 'Pfähle vor den Stufen, Ø 6 cm', [6, 6], 0.6, M.n * 2);
+    }
+    liste(K, {
+      1: [
+        ['Füllboden (Aushub aus dem eigenen Garten)', (V + Vt) * MASS.AUF, 'm³'],
+        ['Schotter 0/32 unter den Stufen (15 cm)', b * ((M.n - 1) * M.a + 0.3) * 0.15, 'm³'],
+      ],
+      2: holz ? [['Kies 8/16, 5 cm', b * M.a * (M.n - 1), 'm²']] : [['Blockstufen Naturstein, bruchrau', lfm, 'm']],
+      3: [
+        holz ? ['Kies 8/16 für das Podest, 5 cm', b * (yp - yb), 'm²'] : ['Natursteinplatten 3–4 cm (Sandstein, Muschelkalk)', b * (yq - yb), 'm²'],
+        ['Mutterboden, 15 cm obenauf', A * MASS.MUTTER * MASS.AUF, 'm³'],
+        ['Rasensaat (Kräuter- oder Gebrauchsrasen, 25 g je m²)', A, 'm²'],
+        ['Stauden im 9-cm-Topf (6 bis 8 je m²)', nP, 'Stück'],
+      ],
+    });
+    B.top = h;
+    B.info = { gel: { art: 'treppe', n: M.n, stufen: M.n, s: M.s, a: M.a, p: M.p, b: r2(b), V: r2(V + Vt), Vb: r2(V), A: r1(A), hg, xi, yv, yp, yb, holz, yq, wand: o.hinten === 'wand' } };
+    B.phasen = phasen(o, B.info.gel);
+    return B;
+  }
+  // ---------------------------------------------------------------- a sunken seat ----------------------------------------------------------------
+  // A round place below the garden round it: a dry wall in a circle, earth banked up behind it, a gap to walk in, a bench along the wall, a fire in the
+  // middle – out of the wind, warmed by the stones. (In the model the garden's ground stays level: the floor lies at its height, the soil taken out for
+  // floor and foundations makes the bank.) Local polar frame: w = 0 at the front (+y), growing towards +x.
+  const senkMass = o => {
+    const h = o.h,
+      L = 2 * h,
+      Ra = o.w / 2,
+      Ri = r2(Ra - L - 0.56 - 0.1 * h),
+      tor = 0.62 / Ri;
+    return { h, L, Ra, Ri, tor };
+  };
+  const pol = (r, w) => [Math.sin(w) * r, Math.cos(w) * r];
+  // a piece of a ring, lying: between two radii and two angles
+  function sektor(K, m, r0, r1, w0, w1, z0, z1, x = {}) {
+    const n = Math.max(1, Math.ceil(((w1 - w0) * r1) / 0.42)),
+      P = [];
+    for (let i = 0; i <= n; i++) P.push(pol(r0, w0 + ((w1 - w0) * i) / n));
+    for (let i = n; i >= 0; i--) P.push(pol(r1, w0 + ((w1 - w0) * i) / n));
+    // (counter-clockwise from above: with growing w one goes clockwise)
+    K.stein(m, Object.assign({ ax: 'z', P, a0: z0, a1: z1, r: 0.006, w: 0.001, k: Math.round(w0 * 100), zu: false }, x));
+  }
+  function senkgarten(K, o, B) {
+    const M = senkMass(o),
+      { h, L, Ra, Ri, tor } = M,
+      an = 0.12,
+      seed = 83 + Math.round(o.w * 10) + Math.round(h * 100),
+      H = h - MASS.DECK,
+      Z = lager(H + MASS.EIN, seed).map(z => z - MASS.EIN),
+      n = Z.length - 1,
+      U = 2 * (Math.PI - tor) * Ri,
+      // its two ends step down towards the gap as the bank does
+      ab = i => clamp(i, 0, n) * 0.23,
+      von = i => ab(i),
+      bis = i => U - ab(i),
+      wAt = u => tor + u / Ri,
+      grob = clamp(U / 13, 1, 1.35);
+    K.phase(1);
+    const nG = Math.max(6, Math.round(U / 1.3));
+    for (let i = 0; i < nG; i++)
+      sektor(K, 'kies', Ri - 0.12, Ri + 0.42, tor - 0.06 + ((2 * Math.PI - 2 * tor + 0.12) * i) / nG, tor - 0.06 + ((2 * Math.PI - 2 * tor + 0.12) * (i + 1)) / nG, -0.05, 0.012, { wk: 'grund2' });
+    // ---- the wall: laid out along its foot, every stone turned to the middle ----
+    K.phase(2);
+    const Q = lagen(Z, von, bis, seed, { grob });
+    let nSt = 0;
+    for (const l of Q) {
+      for (const q of l.steine) {
+        const uc = (q.u0 + q.u1) / 2,
+          f = (Ri + an * Math.max(0, (l.z0 + l.z1) / 2)) / Ri,
+          t = MASS.TIEF * (0.86 + 0.28 * rnd(q.k, 10)) * (q.hoch > 1 ? 0.8 : 1);
+        K.stein(steinMat(q.k), {
+          ax: 'y',
+          P: q.P.map(([u, v]) => [(u - uc) * f, v]),
+          a0: Ri + t,
+          a1: Ri - (rnd(q.k, 11) - 0.5) * 0.022,
+          r: 0.013 + 0.012 * rnd(q.k, 12),
+          w: 0.008 + 0.016 * rnd(q.k, 13),
+          an,
+          k: q.k,
+          zu: true,
+          dreh: wAt(uc),
+          wk: 'lage' + l.i,
+        });
+        nSt++;
+      }
+      // small stones and gravel behind the course
+      const w0 = wAt(von(l.i)) + 0.05,
+        w1 = wAt(bis(l.i)) - 0.05,
+        nF = Math.max(4, Math.round(((w1 - w0) * Ri) / 1.6));
+      for (let i = 0; i < nF; i++)
+        sektor(K, 'gel_fuge', Ri + 0.15 + an * Math.max(0, l.z0), Ri + 0.4, w0 + ((w1 - w0) * i) / nF, w0 + ((w1 - w0) * (i + 1)) / nF, Math.max(0, l.z0), l.z1 - 0.008, { wk: 'fuell' + l.i });
+    }
+    // ---- coping stones, the bank ----
+    K.phase(3);
+    const rd = Ri + an * H,
+      d0 = wAt(von(n - 1)) - 0.02,
+      d1 = wAt(bis(n - 1)) + 0.02,
+      nD = Math.max(6, Math.round(((d1 - d0) * rd) / 0.52)),
+      F = [];
+    for (let i = 0; i < nD; i++) F.push(0.8 + 0.4 * rnd(seed + i, 71));
+    const S = F.reduce((a, b) => a + b, 0);
+    let w = d0;
+    for (let i = 0; i < nD; i++) {
+      const e = w + ((d1 - d0) * F[i]) / S,
+        k = seed + 300 + i * 3.7,
+        g = 0.006 / rd,
+        j = q => 0.02 * rnd(k, 84 + q),
+        mw = (w + e) / 2;
+      K.stein(steinMat(k), {
+        ax: 'z',
+        P: [pol(rd - 0.035 + j(0), w + g), pol(rd - 0.05 + j(1), mw), pol(rd - 0.035 + j(2), e - g), pol(rd + 0.33 - j(3), e - g), pol(rd + 0.35 - j(4), mw), pol(rd + 0.33 - j(5), w + g)],
+        a0: H,
+        a1: h - 0.006 * rnd(k, 93),
+        r: 0.012,
+        w: 0.004,
+        k,
+        zu: true,
+        wk: 'deck',
+      });
+      w = e;
+    }
+    const hg = { art: 'ring', ri: Ri + 0.3, ro: Ra - 0.04, L, tor: tor + 0.02, quer: 2 * h, h: h - 0.03, k: seed },
+      { V, A } = raumHuegel(hg),
+      stauden = o.bewuchs !== 'rasen';
+    huegel(K, stauden ? 'gel_mulch' : 'gel_rasen', hg, { wk: 'bank' });
+    // ---- the floor and the way in ----
+    const Ai = Math.PI * Ri * Ri;
+    K.pipe('gel_kies', 'z', [0, 0, 0.012], 0.024, Ri - 0.02, { cap: true, seg: 40, uvm: 1, wk: 'boden' });
+    marke(K, 'boden', () => K.box('gel_kies', -0.56, 0.56, Ri - 0.25, Ra - 0.05, 0, 0.018, 'x'));
+    for (let i = 0; i < 3; i++) {
+      const y = Ri + 0.1 + ((Ra - Ri - 0.45) * i) / 2,
+        k = seed + 500 + i,
+        x = (rnd(k, 210) - 0.5) * 0.14;
+      blockstein(K, x - 0.36, x + 0.36, y - 0.2, y + 0.22, -0.02, 0.034, k, 'boden');
+    }
+    // ---- the bench ----
+    const sitz = o.sitz || 'holz',
+      zs = 0.45,
+      bank = sitz !== 'ohne' && h > zs + 0.08;
+    let nB = 0,
+      lfm = 0;
+    if (bank) {
+      const b0 = wAt(ab(n) + 0.12),
+        b1 = 2 * Math.PI - b0,
+        nS = Math.max(5, Math.round(((b1 - b0) * (Ri - 0.2)) / 0.92)),
+        ri = Ri - 0.4;
+      for (let i = 0; i <= nS; i++) {
+        const m = b0 + ((b1 - b0) * i) / nS,
+          k = seed + 600 + i,
+          e = 0.11 / Ri;
+        K.stein(steinMat(k), {
+          ax: 'z',
+          P: [pol(ri + 0.06, m - e * 1.1), pol(ri + 0.05, m), pol(ri + 0.06, m + e * 1.1), pol(Ri - 0.02, m + e), pol(Ri - 0.01, m), pol(Ri - 0.02, m - e)],
+          a0: -0.04,
+          a1: zs - (sitz === 'holz' ? 0.045 : 0.07),
+          r: 0.014,
+          w: 0.004,
+          k,
+          zu: false,
+          wk: 'sitzfuss',
+        });
+      }
+      for (let i = 0; i < nS; i++) {
+        const m0 = b0 + ((b1 - b0) * i) / nS + 0.004,
+          m1 = b0 + ((b1 - b0) * (i + 1)) / nS - 0.004;
+        if (sitz === 'holz')
+          for (let q = 0; q < 4; q++) {
+            const r = ri + 0.045 + q * 0.103,
+              a = pol(r, m0),
+              c = pol(r, m1);
+            K.stab('boden', [a[0], a[1], zs - 0.0225], [c[0], c[1], zs - 0.0225], [0.09, 0.045], { wk: 'sitz' });
+            lfm += Math.hypot(a[0] - c[0], a[1] - c[1]);
+            nB++;
+          }
+        else {
+          const mw = (m0 + m1) / 2;
+          K.stein(steinMat(seed + 700 + i), { ax: 'z', P: [pol(ri, m0), pol(ri - 0.01, mw), pol(ri, m1), pol(Ri + 0.02, m1), pol(Ri + 0.02, mw), pol(Ri + 0.02, m0)], a0: zs - 0.07, a1: zs, r: 0.013, w: 0.003, k: seed + 700 + i, zu: true, wk: 'sitz' });
+          nB++;
+        }
+        const c = pol(Ri - 0.2, (m0 + m1) / 2);
+        K.walk(c[0] - 0.24, c[0] + 0.24, c[1] - 0.24, c[1] + 0.24, zs);
+      }
+      if (sitz === 'holz') K.holz('Garten', 'Sitzlatten 9 × 4,5 cm', [9, 4.5], r2(lfm / nB), nB);
+    }
+    // ---- the fire ----
+    let tF = 0;
+    if (o.mitte !== 'frei') {
+      marke(K, 'feuer', () => {
+        K.pipe('asche', 'z', [0, 0, 0.03], 0.03, 0.42, { cap: true, seg: 18 });
+        for (let i = 0; i < 11; i++) {
+          const a = (i / 11) * 2 * Math.PI;
+          findling(K, BRUCH[i % 3], [Math.cos(a) * 0.52, Math.sin(a) * 0.52, 0.085], [0.15, 0.115, 0.12], 40 + i * 5, { det: 1, rot: a + Math.PI / 2 });
+          tF += raumNetz(netz(K.P[K.P.length - 1])) * 2.6;
+        }
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * 2 * Math.PI + 0.3;
+          K.stab('scheit', [Math.cos(a) * 0.32, Math.sin(a) * 0.32, 0.05], [Math.cos(a) * 0.05, Math.sin(a) * 0.05, 0.42], [0.07, 0.075]);
+        }
+      });
+      K.col(-0.6, 0.6, -0.6, 0.6, 0, 0.24);
+    }
+    // ---- what grows on the bank ----
+    let nP = 0;
+    const ziel = Math.round(clamp(A * (stauden ? 2.4 : 0.6), 10, 60));
+    for (let i = 0; i < ziel * 3 && nP < ziel; i++) {
+      const wi = hg.tor + 0.1 + rnd(i, 211) * (2 * Math.PI - 2 * hg.tor - 0.2),
+        r = Ri + 0.62 + rnd(i, 212) * (Ra - Ri - 0.8),
+        [x, y] = pol(r, wi),
+        z = hoehe(hg, x, y);
+      if (z < 0.06) continue;
+      K.pflanze(
+        (stauden ? ['lavendel', 'katzenminze', 'fetthenne', 'frauenmantel', 'lampenputzergras', 'sonnenhut_gelb', 'aster'] : ['blauschwingel', 'frauenmantel'])[
+          Math.floor(rnd(Math.floor(wi * 4), 213) * (stauden ? 7 : 2))
+        ],
+        [x, y, z - 0.015],
+        0.65 + 0.25 * rnd(i, 214),
+        1900 + i * 3,
+        { wk: 'pflanzen' }
+      );
+      nP++;
+    }
+    // ---- the wall stops the walker, and so does the planted bank ----
+    const nC = Math.round(U / 0.42);
+    for (let i = 0; i < nC; i++) {
+      const [x, y] = pol(Ri + 0.2, tor + ((2 * Math.PI - 2 * tor) * (i + 0.5)) / nC);
+      K.col(r2(x - 0.2), r2(x + 0.2), r2(y - 0.2), r2(y + 0.2), 0, h);
+    }
+    const rb = Ra - L * 0.42,
+      nR = Math.round((2 * (Math.PI - tor) * rb) / 0.8);
+    for (let i = 1; i + 1 < nR; i++) {
+      const [x, y] = pol(rb, tor + ((2 * Math.PI - 2 * tor) * (i + 0.5)) / nR);
+      K.col(r2(x - 0.34), r2(x + 0.34), r2(y - 0.34), r2(y + 0.34), 0, r2(h * 0.7));
+    }
+    const Vw = U * 0.36 * H,
+      t = Vw * MASS.HOHL * MASS.DICHTE,
+      aus = r2(Ai * 0.25 + U * 0.5 * 0.1 + (Ra - Ri) * 1.2 * 0.2);
+    liste(K, {
+      1: [['Schotter 0/32 für Fundament und Boden', U * 0.54 * MASS.FUND + Ai * 0.18, 'm³']],
+      2: [
+        ['Mauersteine Naturstein, bruchrau, 10 bis 40 cm', t, 't'],
+        ['Hintermauerung und Zwicker (kleine Steine, Bruch)', U * 0.2 * H * 1.6, 't'],
+        ['Füllboden (Aushub aus dem eigenen Garten)', Math.max(0, V - aus) * MASS.AUF, 'm³'],
+      ],
+      3: [
+        ['Decksteine Naturstein, 7 cm stark', (d1 - d0) * rd, 'm'],
+        ['Kies 8/16, 5 cm', Ai + (Ra - Ri) * 1.2, 'm²'],
+        ...(bank && sitz === 'stein' ? [['Blockstufen Naturstein als Sitzplatten', (nB * (Ri - 0.2) * (2 * Math.PI - 2 * tor)) / nB, 'm']] : []),
+        ...(tF ? [['Findlinge für die Feuerstelle', tF, 't']] : []),
+        ['Mutterboden, 15 cm obenauf', A * MASS.MUTTER * MASS.AUF, 'm³'],
+        stauden ? ['Stauden im 9-cm-Topf (6 bis 8 je m²)', A * 5, 'Stück'] : ['Rasensaat (Kräuter- oder Gebrauchsrasen, 25 g je m²)', A, 'm²'],
+      ],
+    });
+    B.top = h;
+    B.info = { gel: { art: 'senk', Ra, Ri, tor, L, H, Z, n, t: r1(t), V: r2(V), A: r1(A), Ai: r1(Ai), aushub: aus, hg, bank, sitz, feuer: o.mitte !== 'frei', nSt, deckLang: r1((d1 - d0) * rd), U: r1(U) } };
+    B.phasen = phasen(o, B.info.gel);
+    return B;
+  }
   // ---------------------------------------------------------------- the types ----------------------------------------------------------------
   // what a thing's size follows from (GBKAT.opts calls it after the choices are read): r is changed in place
   function passe(gel, r) {
@@ -1348,6 +2166,21 @@ export const GBGEL = (() => {
       else r.d = mauerDick(r.h);
     } else if (gel === 'hangterrasse') {
       if (r.treppe !== 'ohne') r.w = Math.max(r.w, 2);
+    } else if (gel === 'erdwall') {
+      // nowhere steeper than 1 : 1.35
+      r.d = r1(clamp(Math.max(r.d, 4.1 * r.h), 1.5, 5.5));
+      r.w = Math.max(r.w, r.d);
+    } else if (gel === 'natursteintreppe' || gel === 'holzstufen') {
+      r.material = gel === 'holzstufen' ? 'holz' : 'stein';
+      const M = treppMass(r);
+      r.d = M.tief;
+      r.w = r2(Math.max(r.w, M.breit(0.9)));
+    } else if (gel === 'senkgarten') {
+      r.w = r1(Math.max(r.w, 2 * (2 * r.h + 0.56 + 0.1 * r.h + 1.75)));
+      r.d = r.w;
+    } else if (gel === 'findlinge') {
+      if (r.form === 'kreis' || r.form === 'sitz') r.d = r.w = Math.max(r.w, r.form === 'kreis' ? 2.6 : 2);
+      if (r.form === 'sitz') r.h = Math.min(r.h, 0.5);
     }
   }
   // ---------------------------------------------------------------- words: phases, the adviser ----------------------------------------------------------------
@@ -1491,6 +2324,10 @@ export const GBGEL = (() => {
       return stuetzmauer(K, o, B);
     }
     if (T0.gel === 'hangterrasse') return hangterrasse(K, o, B);
+    if (T0.gel === 'erdwall') return erdwall(K, o, B);
+    if (T0.gel === 'findlinge') return findlinge(K, o, B);
+    if (T0.gel === 'natursteintreppe' || T0.gel === 'holzstufen') return hangtreppe(K, o, B);
+    if (T0.gel === 'senkgarten') return senkgarten(K, o, B);
     return B;
   }
   // the rows of the retaining walls, the fill and the drainage
