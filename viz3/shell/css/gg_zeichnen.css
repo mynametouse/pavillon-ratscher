@@ -1,0 +1,20 @@
+/* natur-wege (gg/gg_zeichnen.js): a way, a bed, a hedge drawn by hand – the light band that follows the pointer, and the points of what is chosen */
+#gggriff .gg-griff-ov path.gg-zei-band{stroke:#fff;stroke-width:2;fill:#cfc6b4;fill-opacity:.72;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}
+#gggriff .gg-griff-ov path.gg-zei-steine{stroke:#fff;stroke-width:1.4;fill:#c4b9a6;fill-opacity:.9;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+#gggriff .gg-griff-ov path.gg-zei-mitte{stroke:rgba(40,36,28,.4);stroke-width:1.2;stroke-dasharray:3 6}
+#gggriff .gg-griff-ov path.gg-zei-zart{stroke:rgba(255,255,255,.95);stroke-width:1.6;filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
+#gggriff .gg-griff-ov path.gg-zei-pkt{stroke:#fff;stroke-width:2;fill:#f4c542;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+#gggriff .gg-griff-ov path.gg-zei-mid{stroke:none;fill:#fff;fill-opacity:.92;filter:drop-shadow(0 0 2px rgba(0,0,0,.85))}
+#gggriff .gg-griff-ov path.gg-zei-wahl{stroke:#1d1a14;stroke-width:2.4;fill:#f4c542}
+#gggriff .gg-griff-ov path.gg-zei-neu{stroke:#fff;stroke-width:2;fill:rgba(244,197,66,.55);filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+#gggriff .gg-griff-ov path.gg-zei-breit{stroke:#1d1a14;stroke-width:1.4;fill:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+#gggriff .gg-griff-ov path.gg-zei-fang{stroke:#8fdcff;stroke-width:2.5;fill:rgba(143,220,255,.2);filter:drop-shadow(0 0 2px rgba(0,0,0,.75))}
+#gggriff .gg-zei-schild{position:absolute;left:0;top:0;padding:4px 10px;border-radius:999px;background:rgba(24,24,22,.86);color:#f7f5ee;font:600 12.5px/1.3 var(--f-body);white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.35);will-change:transform}
+/* what a press would do, over what the picture and the other modules say */
+body[data-ggzei="stift"] #stage canvas{cursor:crosshair!important}
+body[data-ggzei="punkt"] #stage canvas{cursor:grab!important}
+body[data-ggzei="haelt"] #stage canvas{cursor:grabbing!important}
+body[data-ggzei="breite"] #stage canvas{cursor:ew-resize!important}
+body[data-ggzei="neu"] #stage canvas{cursor:copy!important}
+/* the free outline of what is chosen in the plan: its line of points is drawn above it */
+.gb-f.frei{stroke-linejoin:round}
