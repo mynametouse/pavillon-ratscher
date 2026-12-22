@@ -3336,6 +3336,7 @@ export const GBBAU = (() => {
       hd = o.d / 2,
       h = o.h,
       B = { zf: 0, zE: h, doors: [], RF: null, R: null, ver: 0 };
+    if (T0.ufer) return GBMEHR.klein[T0.id](K, T0, o, B) || B; // natur-bach: at the brook (gb_mehr_bach.js)
     if (T0.fl) return flaeche(K, T0, o, B);
     if (T0.gel) return GBGEL.baue(K, T0, o, B); // echt-bauen gelaende: gb_gelaende.js
     if (GBMEHR.klein[T0.id]) return GBMEHR.klein[T0.id](K, T0, o, B) || B; // natur: gb_mehr.js

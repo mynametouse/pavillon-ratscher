@@ -186,6 +186,9 @@ export const GGGRIFF = (() => {
           [rx, ry] = GBLAGE.rund(r.x, r.y, RN.r1);
         }
       } catch (e) {}
+    // natur-bach: what belongs to the brook springs to its bank
+    const uf = GBKAT.typ(a.id) && GBKAT.typ(a.id).ufer && GBAU.uferOrt ? GBAU.uferOrt(a.id, a.o, x, y) : null;
+    if (uf) return [uf.x, uf.y, uf.az];
     // garten-anbau (V20x): a lean-to takes hold of the wall within reach – its place and its turn (the third value)
     if (!frei && GBKAT.typ(a.id) && (GBKAT.typ(a.id).anbau || GBKAT.typ(a.id).anWand) && GBAU.anbauOrt) {
       const an = GBAU.anbauOrt(a.id, a.o || {}, x, y, id);

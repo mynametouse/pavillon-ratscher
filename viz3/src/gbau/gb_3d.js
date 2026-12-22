@@ -20,6 +20,7 @@ import { GBKARTEN } from './gb_karten.js';
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
+import { GBUFERMAT } from './gb_bachufer_mat.js'; // natur-bach
 export const GB3D = (() => {
   const S = { n: 0, tris: 0, ms: 0, builds: 0, drape: 0 };
   // ---------------- materials: made on first use, shared by all buildings ----------------
@@ -161,6 +162,11 @@ export const GB3D = (() => {
     gel_schnur: () => P(0xe8632a, { roughness: 0.6 }),
     gel_folie: () => P(0x1e2124, { roughness: 0.45 }),
     gel_vlies: () => P(0xd9dcd8, { roughness: 1 }),
+    // natur-bach: stones, plants, gravel and soil at the bank of the brook
+    u_stein: () => GBUFERMAT.stein(),
+    u_gruen: () => GBUFERMAT.gruen(),
+    u_kies: () => onGround(GBUFERMAT.kies()),
+    u_erde: () => onGround(korn('erde', 0x46362a)),
     pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
     heckekern: () => GBKARTEN.kernMaterial(),
@@ -478,6 +484,7 @@ export const GB3D = (() => {
   ]);
   FLAT.add('w_gischt'); // garten-wasser2: foam lies on the water
   FLAT.add('gel_tief'); // echt-bauen gelaende: the dark earth of an open pit
+  FLAT.add('u_kies').add('u_erde'); // natur-bach
   function mat(key, o) {
     // garten-stile: an aged thing (o.alter 'grau' | 'moos'): the same material's tinted twin, made once (alt below)
     if (o && (o.alter === 'grau' || o.alter === 'moos'))
@@ -570,6 +577,7 @@ export const GB3D = (() => {
   // ---------------- geometry of one part, in the group's frame (three: x = local x, y = up, z = −local y) ----------------
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
   function geoOf(p) {
+    if (p.u) return GBUFERMAT.geo(p); // natur-bach: gb_bachufer.js makes its triangles
     let g;
     if (p.t === 'box') {
       const [x0, x1, y0, y1, z0, z1] = p.a,
@@ -721,6 +729,7 @@ export const GB3D = (() => {
     if (n !== g) g.dispose();
     for (const k of Object.keys(n.attributes))
       if (k !== 'position' && k !== 'normal' && k !== 'uv') n.deleteAttribute(k);
+    if (p.fuss) GBUFERMAT.fest(n, p.fuss, p.wasser); // natur-bach: it stands as one piece on the ground at this point
     return n;
   }
   // merged geometries of a building's options: kept while a building of that kind stands (moving and turning do not build anew)
@@ -740,11 +749,13 @@ export const GB3D = (() => {
     }
     const G = { used: 1, list: [], tris: 0 };
     for (const [m, list] of by) {
+      const fuss = GBUFERMAT.fuss(list); // natur-bach
       const g = list.length > 1 ? BufferGeometryUtils.mergeGeometries(list, false) : list[0];
       if (list.length > 1) for (const q of list) q.dispose();
       if (!g) continue;
       g.computeBoundingSphere();
       G.list.push({ m, g });
+      if (fuss) G.list[G.list.length - 1].fuss = fuss; // natur-bach
       G.tris += g.attributes.position.count / 3;
     }
     S.ms = +(performance.now() - t0).toFixed(1);
@@ -787,7 +798,8 @@ export const GB3D = (() => {
       const p = e.g.attributes.position,
         b = e.base,
         flat = e.m.startsWith('w_');
-      for (let i = 0; i < p.count; i++) {
+      if (e.fuss) GBUFERMAT.stelle(e, r, toSite, ground, L.gz); // natur-bach: stones, plants, walls stay in one piece on the slope
+      else for (let i = 0; i < p.count; i++) {
         if (flat) p.setY(i, b[i * 3 + 1] + lvl - L.gz);
         else {
           const q = toSite(r, b[i * 3], -b[i * 3 + 2]);
@@ -980,6 +992,7 @@ export const GB3D = (() => {
     'trockenmauer',
     'hangterrasse',
   ]);
+  for (const T of GBKAT.TYPEN) if (T.flora) PFL.add(T.id); // natur-bach
   const keyOf = it =>
     it.typ +
     '|' +
@@ -1136,6 +1149,7 @@ export const GB3D = (() => {
     scene.add(group);
     const L = { it: Object.assign({}, it, { o: Object.assign({}, it.o) }), key, B, group, doors: [], tris: G.tris };
     if (own) L.own = G.list.map(e => ({ g: e.g, m: e.m, base: e.g.attributes.position.array.slice() }));
+    if (own) L.own.forEach((e, i) => (e.fuss = G.list[i].fuss || null)); // natur-bach
     pose(L);
     makeDoors(L);
     bare(L, true);
