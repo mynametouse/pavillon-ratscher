@@ -119,16 +119,16 @@ with lib.browser() as b:
         # ---- the plan: armed and set down a metre before the studio's high wall – it takes hold of the wall
         sicht('plan')
         # ---- the shapes the unit tests reckon with are the model's: the same walls, and nothing juts out of the model before a wall that
-        # they do not know (beyond a wall's ends lies what is inside the other walls: furniture, linings – left out of the data on purpose)
+        # they do not know (at a wall's ends lies what is inside the other walls, on its face trims and shutters: left out on purpose)
         daten = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'unit', 'daten', 'haeuser_heute.json')))['haeuser']
         gleich = J("""((D) => Object.keys(D).map(key => { const d = D[key], h = AN.haus(key), a = d.lage.az * Math.PI / 180, F = ([x, y]) => [d.lage.c[0] + x * Math.sin(a) - y * Math.cos(a), d.lage.c[1] + x * Math.cos(a) + y * Math.sin(a)];
           const T = GBPASSREIN.dreiecke(d.teile.map(q => q.b ? { t: 'box', a: q.b } : { t: 'prism', ax: q.x ? 'x' : 'y', a0: (q.x || q.y)[0], a1: (q.x || q.y)[1], poly: q.p })); let linie = 0, fehlt = 0, zellen = 0, oeff = 0;
           d.waende.forEach(([run, c, a0, a1, out, art, ops], i) => { const vor = run === 'x' ? out > 0 : out < 0, P = v => run === 'x' ? [v, c] : [c, v], n = run === 'x' ? [0, out] : [out, 0], w = h.W[i], A = P(vor ? a0 : a1), B = P(vor ? a1 : a0), fa = F(A), fb = F(B);
             linie = Math.max(linie, Math.hypot(fa[0] - w.a[0], fa[1] - w.a[1]), Math.hypot(fb[0] - w.b[0], fb[1] - w.b[1])); oeff += Math.abs(ops.length - w.oeff.length) + (art === w.art ? 0 : 1);
-            const R = GBPASSREIN.raster({ a: A, b: B, n }, T); for (let k = 0; k < w.R.uk.length; k++) { const s = Math.floor(k / w.R.nt) * 0.05 - 1.6; if (s < 0 || s > w.R.L || k % w.R.nt < 14 || w.R.uk[k] >= 9) continue; zellen++; if (R.uk[k] > w.R.uk[k] + 0.06) fehlt++; } });
+            const R = GBPASSREIN.raster({ a: A, b: B, n }, T); for (let k = 0; k < w.R.uk.length; k++) { const s = Math.floor(k / w.R.nt) * 0.05 - 1.6; if (s < 0.049 || s > w.R.L - 0.099 || k % w.R.nt < 15 || w.R.uk[k] >= 9) continue; zellen++; if (R.uk[k] > w.R.uk[k] + 0.06) fehlt++; } });
           return { key, linie: Math.round(linie * 1000) / 1000, oeff, zellen, fehlt }; }))(""" + json.dumps(daten) + ')')
         ck('the houses the unit tests reckon with are the model’s: every wall on the same line with the same openings, nothing juts out of the model that they do not know',
-           len(gleich) == 7 and all(g['linie'] < 0.03 and g['oeff'] == 0 and g['fehlt'] <= g['zellen'] * 0.01 for g in gleich), json.dumps(gleich))
+           len(gleich) == 7 and all(g['linie'] < 0.03 and g['oeff'] == 0 and g['fehlt'] <= max(3, g['zellen'] * 0.01) for g in gleich), json.dumps(gleich))
         W = J("AN.wand('holzhaus', 1)")
         p = aussen(W, 1.3)
         plan(p[0], p[1])

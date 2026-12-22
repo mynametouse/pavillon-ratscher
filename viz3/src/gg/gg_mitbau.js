@@ -327,6 +327,7 @@ export const GGMIT = (() => {
   function phase(u, ph) {
     u.ph = ph;
     u.t = 0;
+    u.da = 0;
     u.warm = false;
     if (ph === 'heben') {
       const C = trupp(u);
@@ -775,7 +776,7 @@ export const GGMIT = (() => {
         label: u.bereit || !u.zwei ? `${teilName(u)} nehmen${mit ? ` (mit ${mit})` : ''}` : `${mit} kommt gleich …`,
         geht: u.bereit || !u.zwei,
         orte: [u.Z[0], u.Z[1] || u.Z[0], { x: p.m[0], y: p.m[1] }],
-        r: 1.35,
+        r: 1.7,
         tu() {
           // at the end of the stack where one stands
           if (u.zwei && u.Z[1]) {
@@ -801,7 +802,7 @@ export const GGMIT = (() => {
         label: (u.art === 'nimm' ? 'Wegnehmen' : TUN[art] || 'Arbeiten') + (was ? ': ' + was.name : ''),
         geht: true,
         orte: [u.Z[0], { x: u.an[0], y: u.an[1] }],
-        r: 1.4,
+        r: 1.7,
         hold: u.dauer,
         art,
       };
@@ -813,7 +814,7 @@ export const GGMIT = (() => {
         label: d ? `${M.P.T.get(u.ids[u.k]).name} setzen` : 'Gleich: erst muss das Teil darunter sitzen',
         geht: d,
         orte: [...u.Zs, { x: m.c[0], y: m.c[1] }],
-        r: 1.5,
+        r: 2,
         tu: () => phase(u, 'setze'),
       };
     }
@@ -1098,8 +1099,10 @@ export const GGMIT = (() => {
       karte = q('.gg-mit-karte'),
       ziel = q('.gg-mit-ziel'),
       auf = q('.gg-mit-auf'),
-      _o = [0, 0, 0];
-    let offen = true,
+      _o = [0, 0, 0],
+      KLEIN = UI.klein(), // (a phone: the explanation stays folded until one wants it)
+      HOCH = () => host.clientWidth <= 700;
+    let offen = !KLEIN,
       txt = '',
       tz = '';
     function klapp(an) {
@@ -1140,6 +1143,10 @@ export const GGMIT = (() => {
     });
     for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
       karte.addEventListener(k, e => e.stopPropagation(), { passive: true });
+    if (KLEIN)
+      q('header').addEventListener('click', e => {
+        if (!e.target.closest('button')) klapp();
+      });
     return {
       el,
       klapp,
@@ -1155,7 +1162,7 @@ export const GGMIT = (() => {
         q('footer').hidden = !s;
         q('.gg-mit-balken').hidden = !s;
         karte.classList.remove('gut');
-        klapp(true);
+        klapp(!KLEIN || (s ? offen : true));
         this.auf();
       },
       geschafft() {
@@ -1214,22 +1221,24 @@ export const GGMIT = (() => {
           return;
         }
         punkt(welt(p), _o);
-        const W = host.clientWidth - (offen ? karte.offsetWidth + 20 : 0),
+        const hoch = HOCH(),
+          W = host.clientWidth - (offen && !hoch ? karte.offsetWidth + 20 : 0),
           H = host.clientHeight,
+          ob = hoch ? karte.offsetHeight + 62 : 48, // (upright the card lies across the top)
           hin = _o[2] < 0,
           a = M.A[M.ich],
           m = Math.hypot(a.x - p[0], a.y - p[1]);
         let x = hin ? W - _o[0] : _o[0],
           y = hin ? H : _o[1],
           w = 0;
-        const drin = !hin && x > 30 && x < W - 30 && y > 44 && y < H - 190;
+        const drin = !hin && x > 30 && x < W - 30 && y > ob - 4 && y < H - 190;
         if (!drin) {
           const cx = W / 2,
             cy = (H - 150) / 2,
             dx = x - cx,
             dy = y - cy;
           x = clamp(x, 34, W - 34);
-          y = clamp(y, 48, H - 196);
+          y = clamp(y, ob, H - 196);
           w = Math.round((Math.atan2(dy, dx) * 180) / Math.PI - 90);
         }
         const t = `${Math.round(x)},${Math.round(y)},${w},${m > 2 ? Math.round(m) : 0}`;
@@ -1399,6 +1408,9 @@ export const GGMIT = (() => {
     if (!M) return;
     M.tat = tat();
     const u = M.mein;
+    // who has looked for the way for a while may reach further
+    if (u) u.da += dt;
+    if (M.tat && u.da > 14) M.tat.r += Math.min(2, (u.da - 14) * 0.25);
     wechselFigur(!!u && (u.ph !== 'hin' || !!M.probe));
     for (const a of M.A) person(a, dt);
     const z = zeichen();

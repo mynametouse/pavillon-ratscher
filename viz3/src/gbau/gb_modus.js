@@ -1335,7 +1335,8 @@ export const GBAU = (() => {
       if (p) p.textContent = pos(it, dB);
       return;
     }
-    box.innerHTML = selParts(it).h;
+    // (echt-bauen: on the phone this window is the only one – watching, building along and the booklet start here too)
+    box.innerHTML = ((window.GGSCHAU && window.GGSCHAU.html(it.id)) || '') + selParts(it).h;
   }
   // the properties of a thing in named pieces: the old window shows them one after another, the workplace (gg/gg_eigenschaften.js)
   // arranges them – a few on top, the rest under „Mehr einstellen“
@@ -1764,7 +1765,9 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     }
     const it = sel(),
       d = t.dataset;
-    if (d.tab) {
+    if (d.schau) {
+      if (it) window.GGSCHAU.klick(d.schau, it.id);
+    } else if (d.tab) {
       U.tab = d.tab;
       render();
     } else if (d.entw) {
