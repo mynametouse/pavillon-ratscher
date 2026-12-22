@@ -53,8 +53,10 @@ garden/fences.js            # fences (FENCES)
 # feat/garage: the old tin garage below this line (static, before render/zmerge.js)
 garden/garage.js            # feat/garage the old tin garage of phase 0: sliding leaves to the north, shelves with tools, the mower's and cans' models and places (GARAGE)
 # feat/nachbarn: Hubert's and Ronald's yards below this line
+garden/nachbarn_echt.js     # lage the neighbours at their real place (?lage=echt): outlines, yard, pasture, ways – data, pure, imports nothing (NACHBARN)
 garden/hof_hubert.js        # Hubert's yard: workshops open to the east, drying huts, wood yard, table and chairs, the car's ramp (HOF)
 garden/hof_auto.js          # Hubert's estate car (about 2005, generic) on its ramp, the bonnet opens (HOFCAR)
+garden/ronald.js            # lage Ronald's long barn, the two roofs on his meadow and the second crossing over the brook – only with ?lage=echt (RONALD)
 garden/trees.js             # 
 garden/grass.js             # 
 garden/heute_reg.js         # garten-bestand (V20t) the small things of today as things of their own: group, colliders, seats (HEUTE)
