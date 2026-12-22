@@ -223,6 +223,9 @@ export const MODUS = (() => {
     ['#questbtn', ['welt', 'werkstatt', 'grenzland', 'zombie']],
     ['#invbtn', ['welt', 'werkstatt', 'grenzland', 'zombie']],
     ['#tutbtn', ['welt', 'werkstatt']],
+    // the card „Nach Suhl“ (welt/suhl.js, once the introduction is done): „Weiter weg“ is out in the garden mode, and its page with all five
+    // areas would no longer fit a screen with it
+    ['#suhlbtn', ['welt', 'werkstatt', 'grenzland', 'zombie', 'strategie', 'zukunft']],
   ];
   function applyMenu() {
     const menu = $('menu');
