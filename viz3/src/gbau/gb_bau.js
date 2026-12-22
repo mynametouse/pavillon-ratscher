@@ -3529,9 +3529,15 @@ export const GBBAU = (() => {
       K.fl('Garten', 'Insektenhotel: Bretter, Hartholzklötze mit Bohrlöchern 2–9 mm, Schilfhalme, Lehm', 1, 'Satz');
     } else if (T0.id === 'holzdeck') {
       // joists 6/12 on point foundations, larch boards 28 mm across them, fascia boards around; level also on a slope
+      // echt-bauen gelaende: every joist lies on something – from 28 cm on bearers 6/12 over the rows of foundations; a lower deck has
+      // no room for two layers of timber: a concrete slab on ballast under every joist
       const nj = Math.max(2, Math.ceil(o.w / 0.5) + 1),
-        fx = spread(-hw + 0.15, hw - 0.15, 1.4),
-        fy = spread(-hd + 0.15, hd - 0.15, 1.4);
+        hoch = h >= 0.28,
+        fx = hoch
+          ? spread(-hw + 0.15, hw - 0.15, 1.4)
+          : Array.from({ length: nj }, (_, i) => Math.max(-0.5, Math.min(0.5, -0.5 + i / (nj - 1))) * (o.w - 0.26)),
+        fy = spread(-hd + 0.15, hd - 0.15, 1.4),
+        zf = Math.max(0.01, h - (hoch ? 0.268 : 0.148));
       K.phase(2, { beton: 1, boden: 3 }); // garten-aufbau: the joists; their footings before, the boards after
       for (let i = 0; i < nj; i++) {
         const x = -hw + 0.05 + (i * (o.w - 0.1)) / (nj - 1);
@@ -3539,9 +3545,15 @@ export const GBBAU = (() => {
           cast: false,
         });
       }
+      if (hoch)
+        for (const y of fy)
+          K.box('holz', -hw + 0.03, hw - 0.03, y - 0.03, y + 0.03, zf, h - 0.148, 'x', {
+            cast: false,
+            wk: 'tragbalken',
+          });
       for (const x of fx)
         for (const y of fy)
-          K.box('beton', x - 0.12, x + 0.12, y - 0.12, y + 0.12, -0.05, Math.max(0.02, h - 0.148), 'z', {
+          K.box('beton', x - 0.12, x + 0.12, y - 0.12, y + 0.12, -0.05, zf, 'z', {
             cast: false,
           });
       K.box('boden', -hw, hw, -hd, hd, h - 0.028, h, 'x');
@@ -3575,10 +3587,16 @@ export const GBBAU = (() => {
         K.walk(-0.5, 0.5, hd, hd + 0.3, h / 2);
       }
       K.holz('Garten', 'Unterkonstruktion', [6, 12], o.d, nj);
+      if (hoch) K.holz('Garten', 'Tragbalken', [6, 12], o.w, fy.length); // echt-bauen gelaende
       K.phase(3); // garten-aufbau
       K.fl('Garten', 'Dielen Lärche 28 mm', o.w * o.d);
       K.phase(1); // garten-aufbau
-      K.fl('Garten', 'Punktfundamente (Schraubfundament oder Beton im Schalrohr)', fx.length * fy.length, 'Stück');
+      if (hoch)
+        K.fl('Garten', 'Punktfundamente (Schraubfundament oder Beton im Schalrohr)', fx.length * fy.length, 'Stück');
+      else {
+        K.fl('Garten', 'Betonplatten als Auflager auf Schotter', fx.length * fy.length, 'Stück');
+        K.fl('Garten', 'Schotter 0/32, verdichtet', Math.round(o.w * o.d * 0.12 * 100) / 100, 'm³');
+      }
       B.top = h;
       B.terrasse = true;
     } else if (T0.id === 'hochbeet') {

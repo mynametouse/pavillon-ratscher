@@ -27,7 +27,8 @@ function varianten(T) {
   const W = T.wahl || [];
   for (let i = 0; i < W.length; i++)
     for (let j = i + 1; j < W.length; j++)
-      for (const a of W[i].opt) for (const b of W[j].opt) out.push({ [W[i].k]: a.id, [W[j].k]: b.id, h: (T.lim.h[0] + T.lim.h[1]) / 2 });
+      for (const a of W[i].opt)
+        for (const b of W[j].opt) out.push({ [W[i].k]: a.id, [W[j].k]: b.id, h: (T.lim.h[0] + T.lim.h[1]) / 2 });
   return out;
 }
 const dreiecke = B => {
@@ -51,10 +52,15 @@ const dreiecke = B => {
 };
 
 test('the catalogue: a group of its own, choices with names, limits kept, nonsense dropped, the same thing twice is the same', () => {
-  assert.ok(TYPEN.length >= 2 && TYPEN.every(T => T.gruppe === 'Gelände' && T.kind === 'klein' && !T.fl && T.text.length > 60));
+  assert.ok(
+    TYPEN.length >= 2 && TYPEN.every(T => T.gruppe === 'Gelände' && T.kind === 'klein' && !T.fl && T.text.length > 60)
+  );
   for (const T of TYPEN) {
     for (const e of T.wahl || []) {
-      assert.ok(e.name && e.opt.length >= 2 && e.opt.some(q => q.id === e.def) && T.def[e.k] === e.def, T.id + ' ' + e.k);
+      assert.ok(
+        e.name && e.opt.length >= 2 && e.opt.some(q => q.id === e.def) && T.def[e.k] === e.def,
+        T.id + ' ' + e.k
+      );
       for (const q of e.opt) assert.equal(GBKAT.opts(T.id, { [e.k]: q.id })[e.k], q.id, T.id + ' ' + q.id);
       assert.equal(GBKAT.opts(T.id, { [e.k]: 'gold' })[e.k], e.def, T.id + ': unknown choice');
     }
@@ -81,13 +87,24 @@ test('stones: closed, facing outwards, inside their box, their corners finite �
           if (i % 7) return;
           const n = GBGEL.netz(p),
             [x0, x1, y0, y1, z0, z1] = p.a;
-          assert.ok(n.pos.every(Number.isFinite) && n.nor.every(Number.isFinite) && n.uv.every(Number.isFinite), tag + 'finite');
+          assert.ok(
+            n.pos.every(Number.isFinite) && n.nor.every(Number.isFinite) && n.uv.every(Number.isFinite),
+            tag + 'finite'
+          );
           assert.ok(x1 > x0 && y1 > y0 && z1 > z0, tag + 'box');
           let aussen = 0;
           for (let k = 0; k < n.pos.length; k += 9) {
             for (let q = 0; q < 9; q += 3) {
               const [x, z, y] = [n.pos[k + q], n.pos[k + q + 1], -n.pos[k + q + 2]];
-              assert.ok(x >= x0 - 0.02 && x <= x1 + 0.02 && y >= y0 - 0.02 && y <= y1 + 0.02 && z >= z0 - 0.02 && z <= z1 + 0.02, tag + 'inside its box');
+              assert.ok(
+                x >= x0 - 0.02 &&
+                  x <= x1 + 0.02 &&
+                  y >= y0 - 0.02 &&
+                  y <= y1 + 0.02 &&
+                  z >= z0 - 0.02 &&
+                  z <= z1 + 0.02,
+                tag + 'inside its box'
+              );
             }
             // the triangle's own normal (counter-clockwise) looks the way its corners' normals do
             const a = n.pos.slice(k, k + 3),
@@ -131,9 +148,17 @@ test('a dry wall as one builds it: courses, staggered joints, batter, head stone
       }
       assert.ok(kreuz <= fugen * 0.03, tag + kreuz + ' of ' + fugen + ' joints run through two courses');
       // the face leans back: 10 cm a metre
-      assert.ok(vorn.every(p => near(p.an, 0.1)), tag + 'batter');
+      assert.ok(
+        vorn.every(p => near(p.an, 0.1)),
+        tag + 'batter'
+      );
       // every course has a head stone at both ends
-      for (let i = 0; i < g.n; i++) assert.equal(B.parts.filter(p => p.wk === 'lage' + i && p.ax === 'x' && p.t === 'stein').length, 2, tag + 'head stones');
+      for (let i = 0; i < g.n; i++)
+        assert.equal(
+          B.parts.filter(p => p.wk === 'lage' + i && p.ax === 'x' && p.t === 'stein').length,
+          2,
+          tag + 'head stones'
+        );
       assert.ok(Math.max(...B.parts.map(p => GBGEL.huelle(p)[5])) <= h + 0.012, tag + 'height');
       assert.equal(B.cols.length, 1);
     }
@@ -150,42 +175,72 @@ test('a terrace: level walk surface at its height, steps of at most 18 cm, a ban
     if (B.o.treppe !== 'ohne') {
       assert.ok(g.s <= 0.18 + 1e-9 && g.a >= 0.3 && near(g.stufen * (B.o.h / g.stufen), B.o.h), tag + 'steps');
       // from the garden up: every surface of the steps at most 18 cm above the one before
-      const st = B.walks.filter(w => w[2] >= B.o.d / 2 - 1e-6).map(w => w[4]).sort((a, b) => a - b);
+      const st = B.walks
+        .filter(w => w[2] >= B.o.d / 2 - 1e-6)
+        .map(w => w[4])
+        .sort((a, b) => a - b);
       assert.equal(st.length, g.stufen - 1, tag);
       [...st, B.o.h].reduce((v, z) => (assert.ok(z - v <= 0.1805, tag + 'a step of ' + (z - v)), z), 0);
       assert.ok(near(B.foot.ver, (g.stufen - 1) * g.a, 0.011), tag);
     } else assert.equal(B.foot.ver, 0, tag);
     if (g.bank) {
-      const ba = B.walks.filter(w => w[3] <= g.yb + 0.02).map(w => w[4]).sort((a, b) => a - b);
+      const ba = B.walks
+        .filter(w => w[3] <= g.yb + 0.02)
+        .map(w => w[4])
+        .sort((a, b) => a - b);
       [...ba, B.o.h].reduce((v, z) => (assert.ok(z - v <= 0.181, tag + 'the bank rises by ' + (z - v)), z), 0);
     }
     assert.ok(B.foot.bareL.length >= 1 && B.foot.bareL.every(r => r[1] > r[0] && r[3] > r[2]), tag + 'lawn');
     // nothing under the grass but the footings, nothing outside its place but a hand's width
     for (const p of B.parts) {
       const k = GBGEL.huelle(p);
-      assert.ok(k[0] >= -B.o.w / 2 - 0.12 && k[1] <= B.o.w / 2 + 0.12 && k[2] >= -B.o.d / 2 - 0.13 && k[3] <= B.o.d / 2 + B.foot.ver + 0.13, tag + p.m + ' ' + k.map(v => v.toFixed(2)));
+      assert.ok(
+        k[0] >= -B.o.w / 2 - 0.12 &&
+          k[1] <= B.o.w / 2 + 0.12 &&
+          k[2] >= -B.o.d / 2 - 0.13 &&
+          k[3] <= B.o.d / 2 + B.foot.ver + 0.13,
+        tag + p.m + ' ' + k.map(v => v.toFixed(2))
+      );
     }
   }
 });
 
 test('work plans: the laws of the contract for every type and choice; the texts carry the numbers of this very thing', () => {
-  const PLAENE = [...TYPEN.map(T => [T.id, varianten(T)]), ...Object.keys(GBGELWERK.PLAENE).filter(id => !GBKAT.typ(id).gel).map(id => [id, null])];
+  const PLAENE = [
+    ...TYPEN.map(T => [T.id, varianten(T)]),
+    ...Object.keys(GBGELWERK.PLAENE)
+      .filter(id => !GBKAT.typ(id).gel)
+      .map(id => [id, null]),
+  ];
   for (const [id, V] of PLAENE) {
     const T = GBKAT.typ(id);
-    for (const o of V || [{}, { w: T.lim.w[0], d: T.lim.d[0], h: T.lim.h[0] }, { w: T.lim.w[1], d: T.lim.d[1], h: T.lim.h[1] }, ...T.gr.map(([, w, d, h]) => ({ w, d, h }))]) {
+    for (const o of V || [
+      {},
+      { w: T.lim.w[0], d: T.lim.d[0], h: T.lim.h[0] },
+      { w: T.lim.w[1], d: T.lim.d[1], h: T.lim.h[1] },
+      ...T.gr.map(([, w, d, h]) => ({ w, d, h })),
+    ]) {
       const B = GBBAU.build(id, o),
         W = B.werk(),
         tag = id + ' ' + JSON.stringify(o) + ': ';
       assert.ok(W && W.v === 1 && W.typ === id && W.schritte.length >= 3 && W.annahmen.length >= 2, tag + 'a plan');
       assert.deepEqual(GBGELWERK.pruefe(W, B), [], tag);
       for (const s of W.schritte) {
-        for (const k of ['was', 'achten', 'fehler']) assert.ok(s[k].length > 20 && !/undefined|NaN|null|Infinity|\[object|  /.test(s[k]), tag + s.titel + ' ' + k + ': ' + s[k]);
-        assert.ok(s.titel.length <= 44 && !/undefined|NaN/.test(s.titel + s.material.join() + s.werkzeug.join() + s.sicher), tag + s.titel + ' ' + s.material.join());
+        for (const k of ['was', 'achten', 'fehler'])
+          assert.ok(
+            s[k].length > 20 && !/undefined|NaN|null|Infinity|\[object|  /.test(s[k]),
+            tag + s.titel + ' ' + k + ': ' + s[k]
+          );
+        assert.ok(
+          s.titel.length <= 44 && !/undefined|NaN/.test(s.titel + s.material.join() + s.werkzeug.join() + s.sicher),
+          tag + s.titel + ' ' + s.material.join()
+        );
         assert.ok(s.was.length <= 460, tag + s.titel + ': ' + s.was.length + ' characters');
         // the lead's law too: what is taken away is gone before the new piece is set
         assert.ok(s.leute >= 1 && s.leute <= 4 && s.minuten >= 5, tag + s.titel);
       }
-      for (const t of W.teile) assert.ok(t.name && !/undefined|NaN/.test(t.name) && (t.kg == null || t.kg >= 0), tag + t.id + ' ' + t.name);
+      for (const t of W.teile)
+        assert.ok(t.name && !/undefined|NaN/.test(t.name) && (t.kg == null || t.kg >= 0), tag + t.id + ' ' + t.name);
     }
   }
 });
@@ -219,7 +274,11 @@ test('… and the laws as the winter garden’s test states them (taken away fir
       }
       for (const t of neu) da.set(t.id, t);
     }
-    assert.equal(W.teile.filter(t => !t.hilf).reduce((n, t) => n + t.p.length, 0), B.parts.length, id);
+    // (what is drawn in one part and built in pieces – a deck in its boards – counts with its pieces)
+    const eigene = new Set(B.parts),
+      stuecke = W.teile.filter(t => !t.hilf).flatMap(t => t.p);
+    assert.equal(stuecke.filter(p => eigene.has(p)).length, B.parts.length - W.geteilt.length, id);
+    assert.equal(stuecke.length > B.parts.length, W.geteilt.length > 0, id + ': pieces only for what is split');
   }
 });
 
@@ -244,25 +303,50 @@ test('list, cost, phases, hours: natural stone by the tonne, own timber counts a
   for (const T of TYPEN)
     for (const o of varianten(T)) {
       const P = GBAUFBAU.phasen(T.id, o);
-      assert.ok(P.length >= 2 && P.length <= 3 && P.every(q => q.text.length >= 60 && q.text.length <= 430 && q.name.length <= 26), T.id + ' ' + JSON.stringify(P.map(q => [q.name, q.text.length])));
+      assert.ok(
+        P.length >= 2 &&
+          P.length <= 3 &&
+          P.every(q => q.text.length >= 60 && q.text.length <= 430 && q.name.length <= 26),
+        T.id + ' ' + JSON.stringify(P.map(q => [q.name, q.text.length]))
+      );
       const h = GBPROJ.arbeit(GBBAU.build(T.id, o));
       assert.ok(h >= 1 && h < 1000, T.id + ' ' + JSON.stringify(o) + ' ' + h + ' h');
     }
 });
 
 test('the adviser: standing, draining, the edge, the boundary, the brook, soil from a pond; walls may meet', () => {
-  const site = { boundary: [[-40, -40], [40, -40], [40, 40], [-40, 40]], buildings: [], paths: [], brook: (x, y) => Math.abs(y - 60), wet: 6 };
+  const site = {
+    boundary: [
+      [-40, -40],
+      [40, -40],
+      [40, 40],
+      [-40, 40],
+    ],
+    buildings: [],
+    paths: [],
+    brook: (x, y) => Math.abs(y - 60),
+    wet: 6,
+  };
   const it = (id, typ, x, y, o = {}, az = 270) => ({ id, typ, x, y, az, B: GBBAU.build(typ, o) }),
     ks = L => L.map(w => w.k);
   let W = GBREGELN.check([it(1, 'hangterrasse', 0, 0, { h: 0.6 })], site, {});
-  assert.ok(['auffuellung', 'draenage', 'absturz', 'stufen'].every(k => ks(W).includes(k)), ks(W).join());
+  assert.ok(
+    ['auffuellung', 'draenage', 'absturz', 'stufen'].every(k => ks(W).includes(k)),
+    ks(W).join()
+  );
   assert.equal(W.find(w => w.k === 'absturz').lvl, 'hint');
-  assert.ok(!ks(GBREGELN.check([it(1, 'hangterrasse', 0, 0, { h: 0.6, rand: 'gelaender' })], site, {})).includes('absturz'));
+  assert.ok(
+    !ks(GBREGELN.check([it(1, 'hangterrasse', 0, 0, { h: 0.6, rand: 'gelaender' })], site, {})).includes('absturz')
+  );
   assert.ok(!ks(GBREGELN.check([it(1, 'hangterrasse', 0, 0, { h: 0.4 })], site, {})).includes('absturz'));
   W = GBREGELN.check([it(1, 'hangterrasse', 0, 0), it(2, 'teich', 12, 0)], site, {});
   assert.match(W.find(w => w.k === 'aushub-passt').text, /Aushub vom Teich, etwa \d+,\d m³/);
   // two walls meet at a corner, a wall runs up to a terrace: no conflict; a hut on a wall is one
-  W = GBREGELN.check([it(1, 'trockenmauer', 0, 0), it(2, 'trockenmauer', 1.9, 1.9, {}, 0), it(3, 'hangterrasse', -3, -2)], site, {});
+  W = GBREGELN.check(
+    [it(1, 'trockenmauer', 0, 0), it(2, 'trockenmauer', 1.9, 1.9, {}, 0), it(3, 'hangterrasse', -3, -2)],
+    site,
+    {}
+  );
   assert.ok(!ks(W).some(k => k.startsWith('ueber')), ks(W).join());
   W = GBREGELN.check([it(1, 'trockenmauer', 0, 0), it(2, 'laube', 0, 0)], site, {});
   assert.ok(ks(W).includes('ueber-2'));
@@ -271,5 +355,10 @@ test('the adviser: standing, draining, the edge, the boundary, the brook, soil f
   assert.ok(ks(W).includes('mauer-grenze'), ks(W).join());
   W = GBREGELN.check([it(1, 'hangterrasse', 0, 0)], Object.assign({}, site, { brook: (x, y) => Math.abs(y - 6) }), {});
   assert.ok(ks(W).includes('bach'), ks(W).join());
-  for (const w of GBREGELN.check(TYPEN.map((T, i) => it(i + 1, T.id, -30 + i * 12, 0)), site, {})) assert.ok(!/undefined|NaN/.test(w.text + w.grund), w.text);
+  for (const w of GBREGELN.check(
+    TYPEN.map((T, i) => it(i + 1, T.id, -30 + i * 12, 0)),
+    site,
+    {}
+  ))
+    assert.ok(!/undefined|NaN/.test(w.text + w.grund), w.text);
 });

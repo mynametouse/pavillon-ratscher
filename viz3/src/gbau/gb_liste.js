@@ -225,6 +225,7 @@ export const GBLISTE = (() => {
         ['Pfostenträger', 9, false],
         ['Findlinge', 85, false],
         ['Mutterboden', 0, false],
+        ['Betonplatten als Auflager', 3.5, false],
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }
