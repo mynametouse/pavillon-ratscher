@@ -73,21 +73,28 @@ export const GGSPIEL = (() => {
     }
     return BAU;
   }
-  // the front end of the highest long timber: the ridge purlin
+  // where the wreath hangs: at the front end of the ridge purlin (the highest long timber, no board) – or, where nothing but rafters goes
+  // up to the ridge, at the top of the front pair
+  const STAMM = /holz|balken|trim/;
   function first(P) {
-    let best = null;
+    let h = null,
+      s = null;
     for (const p of P) {
-      if (p.t !== 'box' || !/holz|balken/.test(p.m)) continue;
-      const [x0, x1, y0, y1, , z1] = p.a,
-        l = Math.max(x1 - x0, y1 - y0);
-      if (l < 1.2 || (best && (z1 < best.z - 0.02 || (z1 < best.z + 0.02 && l <= best.l)))) continue;
-      best = {
-        z: z1,
-        l,
-        p: y1 - y0 > x1 - x0 ? [(x0 + x1) / 2, y1 - 0.12, z1] : [x1 - 0.12, (y0 + y1) / 2, z1],
-      };
+      if (!STAMM.test(p.m)) continue;
+      if (p.t === 'box') {
+        const [x0, x1, y0, y1, z0, z1] = p.a,
+          l = Math.max(x1 - x0, y1 - y0),
+          d = Math.min(x1 - x0, y1 - y0, z1 - z0);
+        if (l < 1.2 || d < 0.045 || (h && (z1 < h.z - 0.02 || (z1 < h.z + 0.02 && l <= h.l)))) continue;
+        h = { z: z1, l, p: y1 - y0 > x1 - x0 ? [(x0 + x1) / 2, y1 - 0.12, z1] : [x1 - 0.12, (y0 + y1) / 2, z1] };
+      } else if (p.t === 'prism' && p.poly && p.a1 - p.a0 >= 0.04) {
+        const o = p.poly.reduce((m, q) => (q[1] > m[1] ? q : m)),
+          l = Math.max(...p.poly.map(q => Math.abs(q[0] - o[0])));
+        if (l < 0.9 || (s && (o[1] < s.z - 0.02 || (o[1] < s.z + 0.02 && p.a1 <= s.a)))) continue;
+        s = { z: o[1], a: p.a1, p: p.ax === 'x' ? [p.a1 - 0.02, o[0], o[1]] : [o[0], p.a1 - 0.02, o[1]] };
+      }
     }
-    return best && best.p;
+    return h && !(s && s.z > h.z + 0.25) ? h.p : s && s.p;
   }
   // where a person of the stage has the head (GGSCHAU.B.kopf); building by hand: the player's own figure is one of the four or a fifth
   const KOPF = [0, 0, 0];
