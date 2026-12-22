@@ -1,5 +1,5 @@
 // ===================== feat/mehrspieler: the window „Zusammen spielen“, the menu entry, the button in the bar, the keys (NETZUI) =====================
-// Menü → „Zusammen spielen“ opens a window: the room (open one, join with a code, the link to send, leave), who is there (where, how far,
+// Menü → Erleben → „Zusammen spielen“ opens a window: the room (open one, join with a code, the link to send, leave), who is there (where, how far,
 // „Hin“ jumps to them), the games (Verstecken im Dorf – the host starts it), gestures (Winken, Nicken, Kopf schütteln, Zeigen) and one's
 // own avatar (name, figure, colours of top and trousers, pattern, shoes, hat, glasses, moustache, one's colour, „Zufall“). In a room a
 // button in the bar at the top right shows how many play (on a phone also „Zeigen“). Keys: G or the middle mouse button points.
