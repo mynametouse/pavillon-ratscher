@@ -46,12 +46,16 @@ export const GGSPIEL = (() => {
     try {
       const L = GB3D.LIVE.get(id);
       if (!L || !L.B) return null;
-      const W =
-          window.GBWERK && window.GBWERK.planVon
-            ? window.GBWERK.planVon(L.B)
-            : typeof L.B.werk === 'function'
-              ? L.B.werk()
-              : null,
+      // the plan the stage plays (gg/gg_schau.js), else the building's own
+      const G = window.GGSCHAU,
+        W =
+          G && G.plan
+            ? G.plan(L.B)
+            : window.GBWERK && window.GBWERK.planVon
+              ? window.GBWERK.planVon(L.B)
+              : typeof L.B.werk === 'function'
+                ? L.B.werk()
+                : null,
         F = L.B.facts || {},
         welt = (x, y, z) => [...GB3D.toSite(L.r, x, y), (L.gz || 0) + z],
         f = first(L.B.parts || []);
@@ -84,14 +88,17 @@ export const GGSPIEL = (() => {
     }
     return best && best.p;
   }
-  // where a person of the stage has the head: its figure (gg/gg_hand.js), as long as it can be seen
+  // where a person of the stage has the head (GGSCHAU.B.kopf); building by hand: the player's own figure is one of the four or a fifth
+  const KOPF = [0, 0, 0];
   function kopf(w) {
-    const H = window.GGHAND;
-    if (!H || !BAU) return null;
-    const F = H.figur(w);
-    if (!F || !F.g || !F.g.visible || !(F.da && F.da())) return null;
-    const p = F.g.position;
-    return [p.x, -p.z, p.y + 1.84];
+    const B = window.GGSCHAU && window.GGSCHAU.B;
+    if (!B || !B.kopf || (B.LEUTE && B.LEUTE[w] && !B.LEUTE[w].sichtbar)) return null;
+    try {
+      const q = B.kopf(w, KOPF);
+      return q && Number.isFinite(q[0]) ? q : null;
+    } catch (e) {
+      return null;
+    }
   }
   GGTON.umgebung({
     raw: () => (audio.ready() ? audio.raw() : null),

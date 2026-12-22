@@ -1,25 +1,27 @@
 // A small player for the events of „Echt bauen“ (docs/plans/auftraege/echt-bauen.md, „Ereignisse“): it takes a building plan and tells the
 // events the stage would tell, at the times it would – so that sound and life (gg/gg_schau_ton.js, gg_schau_leben.js) can be built and tested
 // without the stage and without figures.
-//   ablauf(plan, { tempo, art, ort: [x, y, z] })  → [{ t, name, data }] sorted by time (seconds), everything at once (unit tests)
+// The order is the stage's (gg/gg_schau.js, gg_schau_kern.js): it stands on the first step before it says that it starts; after the last step
+// comes a phase „zu: ''“; `schau:ende` only when the show is closed.
+//   ablauf(plan, { tempo, art, ort: [x, y, z], bleibt })  → [{ t, name, data }] sorted by time (seconds), all at once (unit tests)
 //   spiele(plan, { emit, tempo, art, ort, ab })   → { halt(), pause(an) } in real time (workbench)
 // beats of the movements that hit, as the figures make them (seconds between two strikes)
 const TAKT = { haemmern: 0.62, klopfen: 0.75, stampfen: 1.05, graben: 1.9, schaufeln: 1.7 };
-export function ablauf(plan, { tempo = 1, art = 'zuschauen', ort = [0, 0, 0], ab = 0 } = {}) {
+export function ablauf(plan, { tempo = 1, art = 'zuschauen', ort = [0, 0, 0], ab = 0, bleibt = 20 } = {}) {
   const E = [];
   const an = p => (p ? [p[0] + ort[0], p[1] + ort[1], (p[2] || 0) + ort[2]] : ort.slice());
   const teil = new Map((plan.teile || []).map(t => [t.id, t]));
   let t = 0,
     ph = null;
-  E.push({ t, name: 'schau:start', data: { id: 1, name: plan.name, art, plan, typ: plan.typ, an: ort } });
-  t += 1.5;
   plan.schritte.forEach((s, i) => {
     if (i < ab) return;
-    if (s.phase !== ph) {
-      E.push({ t, name: 'schau:phase', data: { von: ph, zu: s.phase } });
-      ph = s.phase;
-    }
+    if (ph !== null && s.phase !== ph) E.push({ t, name: 'schau:phase', data: { von: ph, zu: s.phase } });
+    ph = s.phase;
     E.push({ t, name: 'schau:schritt', data: { nr: i + 1, n: plan.schritte.length, schritt: s } });
+    if (i === ab) {
+      E.push({ t, name: 'schau:start', data: { id: 1, name: plan.name, art, plan, typ: plan.typ, an: ort } });
+      E.push({ t, name: 'schau:pause', data: { an: false } });
+    }
     t += 0.4 / tempo;
     const zeiten = [...new Set((s.griffe || []).map(g => g.zeit || 0))].sort((a, b) => a - b);
     const gesetzt = new Set();
@@ -42,7 +44,8 @@ export function ablauf(plan, { tempo = 1, art = 'zuschauen', ort = [0, 0, 0], ab
       if (!gesetzt.has(id) && teil.has(id)) E.push({ t: t - 0.05, name: 'schau:teil', data: { id, name: teil.get(id).name, kg: teil.get(id).kg } });
     t += 0.6 / tempo;
   });
-  E.push({ t, name: 'schau:ende', data: { fertig: true, art, minuten: Math.round(t / 60) } });
+  E.push({ t, name: 'schau:phase', data: { von: ph, zu: '' } });
+  E.push({ t: t + bleibt, name: 'schau:ende', data: { fertig: true, art, minuten: Math.round(t / 6) / 10 } });
   return E.map((e, i) => ({ ...e, i })).sort((a, b) => a.t - b.t || a.i - b.i);
 }
 export function spiele(plan, o = {}) {

@@ -174,7 +174,7 @@ window.LEBEN = {
     return ruht({ stand: p.stand(), e });
   },
   karte(art = 'selbst') {
-    KERN.emit('schau:ende', { fertig: true, art, minuten: 18 });
+    KERN.emit('schau:phase', { von: W.schritte[W.schritte.length - 1].phase, zu: '' });
     lauf(3.4, false);
     bild();
     return ruht(GGLEBEN.stand());

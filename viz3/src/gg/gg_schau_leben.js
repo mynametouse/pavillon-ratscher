@@ -111,6 +111,8 @@ export const GGLEBEN = (() => {
     spaet: [], // [{ t, fn }] what is due later
     zahl: { sprueche: 0, teile: 0, kg: 0, schritte: 0 },
     ende: 0,
+    fertig: false, // the last step is done
+    zu: false, // the show is closed
   });
   let S = neuS();
   const spaeter = (s, fn) => S.spaet.push({ t: S.t + s, fn });
@@ -140,6 +142,22 @@ export const GGLEBEN = (() => {
       : U.stage.appendChild(kiste);
     return kiste;
   }
+  // the stage has panels of its own (gg/gg_schau_ui.js: the card on the right, the bar at the bottom): what is left for ours, in pixels
+  const FREI = { r: 0, u: 0, n: 0 };
+  function platz() {
+    const q = s => {
+        const e = document.querySelector && document.querySelector(s),
+          r = e && e.getBoundingClientRect ? e.getBoundingClientRect() : null;
+        return r && r.width > 40 && r.height > 20 ? r : null;
+      },
+      W = window.innerWidth,
+      k = q('#ggschau .gg-schau-karte');
+    FREI.r = k && k.left > W * 0.5 ? Math.max(0, W - k.left) : 0;
+    FREI.u = q('#ggschau .gg-schau-leiste') ? 150 : 0;
+    FREI.n = q('#ggschau .gg-schau-namen') ? 25 : 0; // the name tags sit where the bubble's tip would
+    if (kiste && kiste.style.setProperty) kiste.style.setProperty('--gle-r', FREI.r + 'px');
+    if (kiste) kiste.classList.toggle('namen', FREI.n > 0);
+  }
   function blase(w) {
     if (BL[w]) return BL[w];
     const el = document.createElement('div');
@@ -165,6 +183,7 @@ export const GGLEBEN = (() => {
   const lesezeit = t => Math.max(2.6, Math.min(5.6, 1.5 + t.length * 0.062));
   function sage(w, text, o = {}) {
     if (!K.an.sprueche || !text || !box()) return 0;
+    platz();
     const b = blase(w),
       d = o.dauer || lesezeit(text);
     if (!o.chor) for (const q of BL) if (q && q !== b && q.an) zu(q);
@@ -232,11 +251,12 @@ export const GGLEBEN = (() => {
         const hinten = P3.z > 1;
         x = ((hinten ? -P3.x : P3.x) * 0.5 + 0.5) * W;
         y = hinten ? H * 0.34 : (0.5 - P3.y * 0.5) * H;
-        fern = hinten || P3.x < -1 || P3.x > 1 || P3.y < -1 || P3.y > 1;
+        fern = hinten || P3.x < -1 || x > W - FREI.r || P3.y < -1 || P3.y > 1;
       }
-      x = Math.max(b.b / 2 + 14, Math.min(W - b.b / 2 - 14, x));
+      if (!fern) y -= FREI.n;
+      x = Math.max(b.b / 2 + 14, Math.min(W - FREI.r - b.b / 2 - 14, x));
       // (below a badge that is being shown)
-      y = Math.max(b.h + (AB ? 156 : 78), Math.min(H - 170, y));
+      y = Math.max(b.h + (AB ? 156 : 78), Math.min(H - Math.max(170, FREI.u + 14), y));
       // smooth: the figure bobs while it works, the bubble does not
       if (b.neu) {
         b.x = x;
@@ -439,6 +459,7 @@ export const GGLEBEN = (() => {
   }
   let SP = null; // the caption of the speech
   function tafel(verse, w) {
+    platz();
     if (!SP) {
       SP = document.createElement('div');
       SP.className = 'gle-spruch';
@@ -526,6 +547,7 @@ export const GGLEBEN = (() => {
       S.feier = null;
       S.frei = 0;
       spruch({ moment: 'scherben', nur: 1 });
+      if (S.fertig) spaeter(4, feierabend);
     }
   }
   // ---------------- a break, the dog, badges ----------------
@@ -562,6 +584,7 @@ export const GGLEBEN = (() => {
     S.abz.push(a);
     emit('leben:abzeichen', { phase, name: a.name, stern: a.stern });
     if (box()) {
+      platz();
       if (AB) AB.remove();
       AB = document.createElement('div');
       AB.className = 'gle-abz';
@@ -581,9 +604,10 @@ export const GGLEBEN = (() => {
   // ---------------- the end of the day ----------------
   let KA = null;
   const z = (v, n = 0) => v.toLocaleString('de-DE', { maximumFractionDigits: n });
-  function karte(d) {
+  function karte() {
     if (!box()) return null;
     karteWeg();
+    platz();
     const st = S.plan ? GGLREIN.statistik(S.plan) : null,
       Z = [];
     const zeile = (v, t) => Z.push(`<div><b>${v}</b><span>${t}</span></div>`);
@@ -598,7 +622,7 @@ export const GGLEBEN = (() => {
       zeile(z(S.zahl.teile), 'Teile gesetzt');
       if (S.zahl.kg) zeile(z(S.zahl.kg) + ' kg', 'getragen');
     }
-    const q = GGLREIN.waehle(lage({ moment: 'ende', art: d.art || S.art })),
+    const q = GGLREIN.waehle(lage({ moment: 'ende' })),
       G = S.alleGuete,
       sitz = G.length ? Math.round((G.filter(g => g >= 0.75).length / G.length) * 100) : 0;
     if (q) S.gesagt.add(q.i);
@@ -607,7 +631,7 @@ export const GGLEBEN = (() => {
     KA.setAttribute('aria-label', 'Feierabend');
     KA.innerHTML =
       `<header><small>${esc(U.heute() ? 'Bautagebuch · ' + U.heute() : 'Bautagebuch')}</small><h3>Feierabend!</h3><button type="button" data-gle="zu" aria-label="Schließen">×</button></header>` +
-      `<p class="gle-was">${esc(S.name || 'Der Bau')} steht${S.art === 'selbst' || d.art === 'selbst' ? ' – selbst gebaut.' : '.'}</p>` +
+      `<p class="gle-was">${esc(S.name || 'Der Bau')} steht${S.art === 'selbst' ? ' – selbst gebaut.' : '.'}</p>` +
       `<div class="gle-zahlen">${Z.join('')}</div>` +
       (st
         ? `<p class="gle-echt">In echt etwa <b>${st.wochenenden === 1 ? 'ein Wochenende' : z(st.wochenenden) + ' Wochenenden'}</b> zu viert.<small>Angenommen: sechs Stunden am Tag${st.warten >= 20 ? ', Beton ruht unter der Woche' : ''}.</small></p>`
@@ -619,7 +643,17 @@ export const GGLEBEN = (() => {
       (q ? `<blockquote>„${esc(q.text)}“<cite>${NAMEN[q.w]}</cite></blockquote>` : '') +
       `<footer>${schalter()}</footer>`;
     KA.addEventListener('click', klick);
-    box().appendChild(KA);
+    // the stage's own card stands there with its buttons: ours goes in, one card is enough
+    const da = document.querySelector && document.querySelector('#ggschau .gg-schau-inhalt'),
+      kn = da && da.querySelector('.gg-schau-knoepfe');
+    if (kn && da.offsetWidth > 100) {
+      const alt = da.querySelector('.gg-schau-was'),
+        kopf = document.querySelector('#ggschau .gg-schau-karte h3');
+      if (alt) alt.remove();
+      if (kopf) kopf.textContent = 'Feierabend!';
+      KA.classList.add('drin');
+      da.insertBefore(KA, kn);
+    } else box().appendChild(KA);
     return KA;
   }
   function karteWeg() {
@@ -640,14 +674,14 @@ export const GGLEBEN = (() => {
     else if (k in K.an) t.setAttribute('aria-pressed', String(einstellung(k, !K.an[k])));
     return true;
   }
-  function feierabend(d) {
+  function feierabend() {
     const p = S.mitte;
     GGTON.spiele('werkzeugkiste', p, { nach: 0.3, laut: 1.2 });
     GGTON.spiele('ukulele', null, { lied: 'feierabend', nach: 1.8, laut: 0.75 });
     if (S.mitte) emit('leben:schauen', { an: [p[0], p[1], p[2] + 1.6], dauer: 12 });
     S.ende = S.t + 14;
     spaeter(1.2, () => spruch({ moment: 'ende', nur: 0 }, { kurz: true }));
-    spaeter(2.6, () => karte(d));
+    spaeter(2.6, karte);
     spaeter(5.4, () => spruch({ moment: 'ende', nur: 3 }, { kurz: true }));
     spaeter(9.2, () => spruch({ moment: 'ende', nur: 2 }, { kurz: true }));
     K.alt = K.alt.concat([...S.gesagt].filter(i => !K.alt.includes(i))).slice(-90);
@@ -749,6 +783,7 @@ export const GGLEBEN = (() => {
     let offen = false;
     function auf() {
       weg();
+      platz();
       const el = document.createElement('div');
       el.className = 'gle-probe';
       el.dataset.spiel = p.spiel;
@@ -869,14 +904,37 @@ export const GGLEBEN = (() => {
     // what was said in the last buildings is not said again so soon
     S.gesagt = new Set(K.alt);
     ticke();
+    if (vorab && Date.now() - vorab.t < 1500) schritt(vorab.d);
+    vorab = null;
     S.frei = 6;
     spaeter(0.9, () => {
       const q = spruch({ moment: 'start' }, { kurz: true, zeichen: 'winken' });
       if (q) emit('leben:zeichen', { wer: q.w, art: 'winken' });
     });
   }
+  // (the stage stands on its first step before it says that it starts)
+  let vorab = null;
   function schritt(d) {
-    if (!S.an || !d) return;
+    if (!d) return;
+    if (!S.an) {
+      vorab = { d, t: Date.now() };
+      return;
+    }
+    // „Noch einmal“ after the end: from the beginning
+    if (S.fertig) {
+      const B = {
+        art: S.art,
+        plan: S.plan,
+        name: S.name,
+        typ: S.typ,
+        mitte: S.mitte,
+        first: S.first,
+        gesagt: S.gesagt,
+      };
+      ruhe();
+      S = Object.assign(neuS(), B, { an: true, frei: 4 });
+      ticke();
+    }
     const alt = S.schritt,
       vor = S.nr;
     S.schritt = d.schritt || null;
@@ -910,7 +968,9 @@ export const GGLEBEN = (() => {
     if (d.sprung) return;
     if (von && von !== zuP) geschafft(von);
     if (von === 'dachstuhl' && zuP !== 'dachstuhl' && !S.gerichtet && richtfest()) return;
-    if (S.feier || !d.zu) return;
+    // the last step is done (the show itself goes on until it is closed)
+    if (!d.zu) return schluss();
+    if (S.feier) return;
     if (d.von && Math.random() < 0.4) pause();
     else spruch({ moment: 'phase', phase: zuP }, { nach: danach(0.7) });
   }
@@ -951,25 +1011,32 @@ export const GGLEBEN = (() => {
     if (S.feier || S.t < S.frei || Math.random() > (d.kg > 38 ? 0.4 : 0.14)) return;
     spruch({ moment: 'teil', teil: Object.assign({}, teilVon(d.id), d) });
   }
-  function ende(d) {
-    if (!S.an) return;
+  function schluss() {
+    if (S.fertig) return;
+    S.fertig = true;
     if (PR) PR.p.abbrechen();
-    if (!d || !d.fertig) {
-      ruhe();
-      return;
-    }
     if (S.phase) geschafft(S.phase);
     const st = String((S.schritt && S.schritt.titel) || '').toLowerCase();
     if (/deckstein|abdeck|letzte lage|mauerkrone/.test(st)) spruch({ moment: 'stein!' }, { kurz: true });
-    if (S.feier) {
+    // not into the speech of a topping-out that is still going on
+    if (!S.feier) feierabend();
+  }
+  // the show is closed: a finished building is celebrated if that has not happened yet, the card may stay
+  function ende(d) {
+    if (!S.an) return;
+    if (d && d.fertig && !S.fertig) {
       S.feier = null;
       tafelWeg();
+      schluss();
+      S.zu = true;
+      return;
     }
-    feierabend(d);
+    ruhe(S.fertig);
   }
   // everything away, nothing runs
-  function ruhe() {
+  function ruhe(karteBleibt) {
     S.an = false;
+    S.ende = 0;
     S.spaet.length = 0;
     S.feier = null;
     for (const b of BL)
@@ -979,7 +1046,7 @@ export const GGLEBEN = (() => {
       }
     tafelWeg();
     kranzWeg();
-    karteWeg();
+    if (!karteBleibt || (KA && KA.classList.contains('drin'))) karteWeg();
     if (PR) {
       const a = PR;
       PR = null;
@@ -1002,7 +1069,7 @@ export const GGLEBEN = (() => {
         const f = S.spaet.splice(i--, 1)[0];
         f.fn();
       }
-    if (!S.pause) feierTakt(dt);
+    if (!S.pause || S.fertig) feierTakt(dt);
     kranzTakt(dt);
     if (BL.some(b => b && b.an)) stelleBlasen();
     hundT += dt;
@@ -1021,11 +1088,13 @@ export const GGLEBEN = (() => {
         spruch({ moment: 'hund' }, { zeichen: 'pfote' });
       }
     }
-    // the day is over: the wreath and the last words go, then nothing runs any more
+    // the day is over and the show closed: the wreath and the last words go, then nothing runs any more
     if (S.ende && S.t > S.ende && !PR) {
       S.ende = 0;
-      S.an = false;
-      kranzWeg();
+      if (S.zu) {
+        S.an = false;
+        kranzWeg();
+      }
       for (const b of BL) zu(b);
     }
     if (!S.an && !PR && !S.spaet.length && !BL.some(b => b && b.an) && aus) {
@@ -1048,7 +1117,7 @@ export const GGLEBEN = (() => {
       kern.on('schau:teil', teil),
       kern.on('schau:pause', d => {
         S.pause = !!(d && d.an);
-        if (S.pause && S.an && !S.feier && S.t > S.frei && Math.random() < 0.6) pause();
+        if (S.pause && S.an && !S.fertig && !S.feier && S.t > S.frei && Math.random() < 0.6) pause();
       }),
       kern.on('schau:ende', ende),
     ];

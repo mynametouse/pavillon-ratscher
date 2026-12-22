@@ -329,6 +329,7 @@ test('a winter garden, watched: sounds to the work, talk now and then, one toppi
   assert.ok(rf[0].d.an[2] > 2.4, 'at the ridge: ' + rf[0].d.an);
   // at the end nothing runs any more
   const st = GGLEBEN.stand();
+  assert.equal(st.karte, true, 'the card may stay when the show is closed');
   assert.equal(st.laeuft, false);
   assert.equal(st.kranz, null, 'the wreath is taken down');
   assert.deepEqual(GGTON.laeuft(), []);
@@ -345,6 +346,21 @@ test('built by hand: a badge for every phase, kept; the card knows them', () => 
   assert.ok(v.alt.length > 10 && v.alt.length <= 90, 'remembers what was said');
   const e = KERN.tasks.list().find(x => x.key === 'bauen:abzeichen');
   assert.ok(e && /8 von 11/.test(e.title) && e.status === 'läuft', JSON.stringify(e));
+});
+
+test('the first step counts although it is told before the start; watched to the end, then „Noch einmal“ and closed in the middle', () => {
+  const E = ablauf(PLAN, { bleibt: 30 }),
+    ende = E.pop();
+  const zwei = ablauf(PLAN).filter(e => e.name !== 'schau:start' && e.name !== 'schau:ende').filter(e => e.t < 40);
+  for (const e of zwei) E.push({ ...e, t: e.t + ende.t });
+  E.push({ t: ende.t + 40, name: 'schau:ende', data: { fertig: false, art: 'zuschauen' } });
+  const schritte = [];
+  const L = laufe({ E, nach: 2, vor: (e, t) => e.name === 'schau:griff' && t < 6 && schritte.push(GGLEBEN.stand().nr) });
+  assert.equal(schritte[0], 1);
+  assert.ok(L.sagt.some(x => x.t > ende.t && x.t < ende.t + 40), 'talks again the second time');
+  assert.equal(L.ev.filter(e => e.n === 'leben:richtfest').length, 1);
+  assert.equal(GGLEBEN.stand().karte, false);
+  assert.equal(GGLEBEN.stand().laeuft, false);
 });
 
 test('at four times the speed: fewer words, sounds do not pile up', () => {

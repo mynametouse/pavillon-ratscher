@@ -511,8 +511,11 @@ export const GGTON = (() => {
     }
     spiele(a, d.an || ort(), { kg: t.kg, laut: Math.min(1, 0.5 + 0.09 * Math.log2(1 + (t.kg || 6))) });
   }
+  let vorab = null; // the stage stands on its first step before it says that it starts
   function start(d) {
+    const s = schritt && jetzt() - (vorab || 0) < 1.5 ? schritt : null;
     still();
+    schritt = s;
     plan = null;
     tempo = 1;
     pause = false;
@@ -544,6 +547,7 @@ export const GGTON = (() => {
   function neuerSchritt(d) {
     for (const w of [...LAUF.keys()]) beende(w, true);
     schritt = (d && d.schritt) || null;
+    vorab = jetzt();
     takten();
     if (!S.an || !U.raw()) return;
     // this step's sounds and the next one's; the tunes and the shards in good time
@@ -591,6 +595,7 @@ export const GGTON = (() => {
         if (best < 0.9) L.t += best;
       }),
       kern.on('schau:teil', d => d && teil(d)),
+      kern.on('schau:phase', d => d && !d.zu && still()), // the last step is done
       kern.on('schau:pause', d => {
         pause = !!(d && d.an);
         if (pause) for (const L of LAUF.values()) stumm(L.klang, 0.12);
