@@ -754,6 +754,7 @@ export const HOF = {
   path: PF,
   sheds: SHEDS,
   frei: [], // lage: more places the brook's bushes keep off ((x, y) → true; garden/ronald.js: the second crossing)
+  kahlDazu: [], // … and more bare ground for HOF.kahl (below)
 };
 window.HOF = HOF;
 // ---------------- the brook in a pipe under the yard's front: a concrete block fills the ditch, pipe mouths at both ends ----------------
@@ -1423,7 +1424,7 @@ RAMP.y1 = RAMP.ax + 0.55;
   if (NH) setDown(n0, c0, [0, 0], LAYOUT.boxBody.c, LAYOUT.boxBody.az);
 }
 // ---- where on Hubert's land a point is (npc/life.js names the places): his yard by the path, the lane, a shed ----
-const inPolyXY = (x, y, P) => {
+export const inPolyXY = (x, y, P) => {
   let c = false;
   for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
     const [xi, yi] = P[i],
@@ -1433,6 +1434,45 @@ const inPolyXY = (x, y, P) => {
   return c;
 };
 const YARD = LAYOUT.gravel.map(pt);
+// lage: where nothing grows at the neighbours' – gravel, the piped brook, inside the buildings, the worn places of the work yard, Ronald's crossing and
+// the trodden ring round his roof (bewuchs/bw_karte.js asks it for the real place; the old vegetation map does not know it). A grid of 0.4 m cells,
+// made when it is first asked
+HOF.kahl = (() => {
+  const x0 = -56,
+    y0 = -58,
+    k = 0.4,
+    w = 270,
+    h = 290;
+  let G = null;
+  const worn = [
+    [...HOF.table, 2.0],
+    [HOF.car.x, HOF.car.y, 2.4],
+    [...HOF.block, 2.0],
+    [...HOF.horse, 1.4],
+  ];
+  const make = () => {
+    G = new Uint8Array(w * h);
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < w; i++) {
+        const x = x0 + (i + 0.5) * k,
+          y = y0 + (j + 0.5) * k;
+        if (
+          onYard(x, y) ||
+          S0.neigh.some(P => inPolyXY(x, y, P)) ||
+          worn.some(q => Math.hypot(x - q[0], y - q[1]) < q[2]) ||
+          HOF.kahlDazu.some(f => f(x, y))
+        )
+          G[j * w + i] = 1;
+      }
+  };
+  return (x, y) => {
+    const i = Math.floor((x - x0) / k),
+      j = Math.floor((y - y0) / k);
+    if (!NH || i < 0 || j < 0 || i >= w || j >= h) return false;
+    if (!G) make();
+    return G[j * w + i] === 1;
+  };
+})();
 HOF.placeAt = (x, y) => {
   for (const S of SHEDS) {
     if (!S) continue;
