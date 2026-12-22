@@ -50,11 +50,20 @@ export const GBGEL = (() => {
       an = p.an || 0,
       k = p.k || 0;
     let cu = 0,
-      cv = 0;
+      cv = 0,
+      u0 = 1e9,
+      u1 = -1e9,
+      v0 = 1e9,
+      v1 = -1e9;
     for (const q of P) {
       cu += q[0] / n;
       cv += q[1] / n;
+      u0 = Math.min(u0, q[0]);
+      u1 = Math.max(u1, q[0]);
+      v0 = Math.min(v0, q[1]);
+      v1 = Math.max(v1, q[1]);
     }
+    const duenn = Math.min(u1 - u0, v1 - v0) * 0.27; // a thin stone is rounded less than half its height
     // outward normals of the outline at its corners
     const N = P.map((q, i) => {
       const a = P[(i + n - 1) % n],
@@ -64,12 +73,27 @@ export const GBGEL = (() => {
         l = Math.hypot(x, y) || 1;
       return [x / l, y / l];
     });
+    // how far the face is drawn in at each corner: less than a thin stone is thick, and at a knocked-off corner less than its two legs –
+    // else the face would fold over there
+    const E = P.map((q, i) => Math.min(r * (0.85 + 0.7 * rnd(k + i, 21)), duenn));
+    for (let i = 0; i < n; i++) {
+      const z = P[(i + n - 1) % n],
+        a = P[i],
+        b = P[(i + 1) % n],
+        c = P[(i + 2) % n];
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.06) continue;
+      const ab = (p0, p1, q) =>
+          Math.abs((p1[0] - p0[0]) * (q[1] - p0[1]) - (p1[1] - p0[1]) * (q[0] - p0[0])) /
+          (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1),
+        g = 0.75 * Math.min(ab(z, a, b), ab(b, c, a));
+      E[i] = Math.min(E[i], g);
+      E[(i + 1) % n] = Math.min(E[(i + 1) % n], g);
+    }
     const lehn = v => -s * an * v,
       // rings [u, v, depth, nu, nv, nd]: the face inside its rounding, its edge, the back
       A = P.map((q, i) => {
-        const e = r * (0.85 + 0.7 * rnd(k + i, 21)),
-          u = q[0] - N[i][0] * e,
-          v = q[1] - N[i][1] * e;
+        const u = q[0] - N[i][0] * E[i],
+          v = q[1] - N[i][1] * E[i];
         return [u, v, p.a1 + s * w * 0.45 * (rnd(k + i, 22) - 0.4) + lehn(v), N[i][0] * 0.42, N[i][1] * 0.42, s * 0.9];
       }),
       C = P.map((q, i) => [
@@ -83,8 +107,8 @@ export const GBGEL = (() => {
       ko = p.zu ? r * 0.6 : 0.006,
       D = P.map((q, i) => [q[0] - N[i][0] * ko, q[1] - N[i][1] * ko, p.a0 + lehn(q[1]), N[i][0], N[i][1], 0]),
       M = [
-        cu + (rnd(k, 24) - 0.5) * 0.03,
-        cv + (rnd(k, 25) - 0.5) * 0.02,
+        A.reduce((s, q) => s + q[0], 0) / n,
+        A.reduce((s, q) => s + q[1], 0) / n,
         p.a1 + s * w + lehn(cv),
         (rnd(k, 26) - 0.5) * 0.16,
         (rnd(k, 27) - 0.5) * 0.16,
@@ -208,17 +232,18 @@ export const GBGEL = (() => {
       R1 = r1 - h,
       hoch = zo((l1 + r1) / 2) - zu((l0 + r0) / 2) - f,
       breit = Math.min(R0 - L0, R1 - L1),
+      dd = clamp(hoch / 0.1 - 0.25, 0, 1), // a thin stone is hollowed less
       c = i => Math.min(hoch * 0.34, breit * 0.3, 0.012 + 0.026 * rnd(k, 50 + i)),
       um = (L0 + R0) / 2 + J(1, breit * 0.2),
       om = (L1 + R1) / 2 + J(2, breit * 0.2),
       P = [
         [L0 + c(0), zu(L0 + c(0)) + h],
-        [um, zu(um) + h + 0.002 + 0.007 * rnd(k, 60)],
+        [um, zu(um) + h + (0.002 + 0.007 * rnd(k, 60)) * dd],
         [R0 - c(1), zu(R0 - c(1)) + h],
         [R0, zu(R0) + h + c(2)],
         [R1, zo(R1) - h - c(3)],
         [R1 - c(4), zo(R1 - c(4)) - h],
-        [om, zo(om) - h - 0.001 - 0.008 * rnd(k, 61)],
+        [om, zo(om) - h - (0.001 + 0.008 * rnd(k, 61)) * dd],
         [L1 + c(5), zo(L1 + c(5)) - h],
         [L1, zo(L1) - h - c(6)],
         [L0, zu(L0) + h + c(7)],
@@ -283,12 +308,13 @@ export const GBGEL = (() => {
           if (rest - l < 0.17) l = rest > 0.64 ? rest * (0.42 + 0.16 * rnd(k, 4)) : rest;
           let e = u + l;
           if (e < b - 1e-6) {
-            for (const j of unten)
-              if (Math.abs(e - j) < 0.09) {
-                e = j + (e >= j ? 0.095 : -0.095);
-                break;
-              }
-            e = clamp(e, u + 0.13, b - 0.13);
+            // no joint over a joint: the place nearest to the wished one that keeps 9 cm away from all below (or as far as there is room)
+            const weit = v => Math.min(1, ...unten.map(j => Math.abs(v - j))),
+              O = [e, ...unten.flatMap(j => [j - 0.095, j + 0.095])].map(v => clamp(v, u + 0.13, b - 0.13)),
+              gut = O.filter(v => weit(v) >= 0.0899);
+            e = gut.length
+              ? gut.reduce((p, v) => (Math.abs(v - e) < Math.abs(p - e) ? v : p))
+              : O.reduce((p, v) => (weit(v) > weit(p) ? v : p));
           }
           const ende = e >= b - 1e-6,
             tr = ende ? 0 : (rnd(k, 5) - 0.5) * Math.min(0.035, hi * 0.22),
@@ -771,7 +797,7 @@ export const GBGEL = (() => {
     // small stones packed behind the face
     for (let i = 0; i < n; i++)
       marke(K, wk(i), () => {
-        const z0 = Z[i],
+        const z0 = Math.max(-0.05, Z[i]),
           z1 = Z[i + 1] - 0.01,
           b = 0.2 + an * z1;
         K.box('gel_fuge', -hw + b, hw - b, hd - T, hd - b, z0, z1, 'x');
