@@ -21,7 +21,7 @@ export const VSWBAU = (() => {
   // field stones round a place, a bed of gravel in it
   function kiesrund(K, r, n, seed, x = {}) {
     K.teil('Kiesbett');
-    K.pipe('kies', 'z', [x.x || 0, x.y || 0, 0.02], 0.05, r, { uvm: 1, seg: 26 });
+    K.pipe('kies', 'z', [x.x || 0, x.y || 0, 0.02], 0.05, r, { uvm: 1, seg: 26, cap: true });
     K.teil('Randstein');
     for (let k = 0; k < n; k++) {
       const a = ((k + (rnd(k, seed) - 0.5) * 0.45) / n) * 2 * PI,
@@ -280,6 +280,24 @@ export const VSWBAU = (() => {
     K.prism('dach_schindel', 'x', x0 - 0.015, x1 + 0.015, st(0.02, 0.03));
     K.teil('Blende');
     K.box('trim', x0 - 0.016, x1 + 0.016, y1, y1 + 0.018, zv - 0.05, zv + 0.03, 'x');
+  }
+
+  // Seen from the front (+y) the local x runs from right to left. A row that is read like a line of writing – water comes in on the left – is
+  // built along x and then turned over: every part from number n0 on; pictures stay readable.
+  function spiegel(K, F, n0) {
+    const um = q => [-q[0], q[1], q[2]];
+    for (const p of K.P.slice(n0)) {
+      if (p.vsw) {
+        const v = p.vsw;
+        if (v.q) v.q = [-v.q[1], -v.q[0], ...v.q.slice(2)];
+        if (v.c) v.c = um(v.c);
+        if (v.art === 'rohr') v.p = v.p.map(um);
+        if (Array.isArray(v.ax)) v.ax = um(v.ax);
+        F.neu(p);
+      } else if (p.t === 'box') p.a = [-p.a[1], -p.a[0], ...p.a.slice(2)];
+      else if (p.t === 'prism' && p.ax === 'x') [p.a0, p.a1] = [-p.a1, -p.a0];
+      else if (p.c) p.c = um(p.c);
+    }
   }
 
   // ---------------------------------------------------------------- the well ----------------------------------------------------------------
@@ -735,6 +753,7 @@ export const VSWBAU = (() => {
       h = gross ? 0.62 : 0.5,
       zf = 0.14,
       xk = -o.w / 2 + 0.1 + r;
+    const n0 = K.P.length;
     K.phase(1);
     K.teil('Platte');
     K.box('platte', -o.w / 2 + 0.03, o.w / 2 - 0.03, -o.d / 2 + 0.03, o.d / 2 - 0.03, -0.02, 0.05, 'x');
@@ -929,6 +948,7 @@ export const VSWBAU = (() => {
     mat(K, 'Kupferrohr 15 mm', 4, 'm');
     mat(K, 'Messing- und Klemmverbinder', 1, 'Satz');
     K.fl('Garten', 'Lärchenbohlen für die Rückwand', o.w * 0.75);
+    spiegel(K, F, n0);
     K.col(-o.w / 2, o.w / 2, -o.d / 2, o.d / 2 - 0.05, 0, 1.05);
     B.top = 1.06;
     B.info = { wasser: { art: 'druck', l: P[o.produkt].w.l } };
@@ -952,6 +972,7 @@ export const VSWBAU = (() => {
       frei = o.platz !== 'haus',
       yb = -hd + 0.12, // the front of the back wall
       zr = 1.34; // the pipe that joins the stages
+    const n0 = K.P.length;
     K.phase(1);
     K.teil('Platte');
     const np = Math.max(2, Math.round(o.w / 0.5));
@@ -1269,7 +1290,6 @@ export const VSWBAU = (() => {
           0.008
         ); // what the rinsing washes off
         F.kasten('anthrazit', xm - 0.03, xm + 0.03, yr + 0.02, yr + 0.075, u - 0.09, u - 0.02, 0.006);
-        F.bild('l-uf', [xm, yr + 0.0476, 1.0], 0.07, 0.035);
         bez(xm, k, 1.68);
       } else if (k === 'osmose') {
         F.kasten('weiss', xm - 0.15, xm + 0.15, yb, yb + 0.2, 0.86, 1.28, 0.02);
@@ -1479,6 +1499,7 @@ export const VSWBAU = (() => {
     K.holz('Garten', 'Filterwand: Pfosten', [8, 8], frei ? 2.1 : 1.8, 2);
     K.fl('Garten', 'Lärchenbohlen für Wand und Dach', o.w * (frei ? 2.1 : 1.4));
     K.fl('Garten', 'Natursteinplatten unter der Filterwand', o.w * o.d);
+    spiegel(K, F, n0);
     K.col(-hw, hw, -hd, yb + (L.includes('eisen') ? 0.3 : 0.2), 0, 1.9);
     B.top = frei ? 2.12 : 1.8;
     B.info = { wasser: { art: 'filter', stufen: L, trink } };
@@ -1726,8 +1747,9 @@ export const VSWBAU = (() => {
     F.rohr(
       'kupfer',
       [
-        [hw - 0.1, -hd + 0.03, 0.9],
-        [hw - 0.1, -hd + 0.06, 0.86],
+        [hw - 0.1, -hd - 0.03, 0.02],
+        [hw - 0.1, -hd - 0.03, 0.84],
+        [hw - 0.1, -hd + 0.12, 0.84],
         [hw - 0.1, -hd + 0.12, 0.765],
       ],
       0.009,
@@ -2601,11 +2623,12 @@ export const VSWBAU = (() => {
           [-hd - 0.08, 2.365],
         ]);
       K.teil('Dach');
+      const dz = y => 2.366 - ((y + hd + 0.08) * 0.142) / (o.d + 0.22); // on the two timbers
       K.prism('dach_blech', 'x', -hw - 0.1, hw + 0.1, [
-        [-hd - 0.12, 2.391],
-        [hd + 0.2, 2.185],
-        [hd + 0.2, 2.197],
-        [-hd - 0.12, 2.403],
+        [-hd - 0.12, dz(-hd - 0.12)],
+        [hd + 0.2, dz(hd + 0.2)],
+        [hd + 0.2, dz(hd + 0.2) + 0.012],
+        [-hd - 0.12, dz(-hd - 0.12) + 0.012],
       ]);
       K.phase(3);
       K.teil('Armatur');
@@ -2786,7 +2809,7 @@ export const VSWBAU = (() => {
     K.teil('Arbeitsplatte');
     // boards of oak, cut out for the basin
     const bx = [xb - 0.23, xb + 0.23],
-      by = [-0.17, 0.19];
+      by = [-0.1, 0.22];
     K.box('eiche', -hw, bx[0], -hd + 0.025, hd, zt - 0.04, zt, 'x');
     K.box('eiche', bx[1], hw, -hd + 0.025, hd, zt - 0.04, zt, 'x');
     K.box('eiche', bx[0], bx[1], -hd + 0.025, by[0], zt - 0.04, zt, 'x');
@@ -2803,7 +2826,7 @@ export const VSWBAU = (() => {
       [bx[0] - 0.014, bx[0] + 0.02, by[0] + 0.02, by[1] - 0.02],
       [bx[1] - 0.02, bx[1] + 0.014, by[0] + 0.02, by[1] - 0.02],
     ])
-      F.kasten('edelstahl', a, b, c, d, zt, zt + 0.006, 0.002);
+      F.kasten('edelstahl', a, b, c, d, zt, zt + 0.007, 0);
     F.kasten('edelstahl', bx[0], bx[1], by[0], by[0] + 0.004, zt - g, zt, 0);
     F.kasten('edelstahl', bx[0], bx[1], by[1] - 0.004, by[1], zt - g, zt, 0);
     F.kasten('edelstahl', bx[0], bx[0] + 0.004, by[0], by[1], zt - g, zt, 0);
@@ -2811,7 +2834,7 @@ export const VSWBAU = (() => {
     F.kasten('matt', bx[0], bx[1], by[0], by[1], zt - g - 0.004, zt - g, 0);
     F.dreh(
       'chrom',
-      [xb, 0.01, zt - g],
+      [xb, 0.06, zt - g],
       [
         [0, 0.001],
         [0.02, 0.002],
@@ -2822,7 +2845,7 @@ export const VSWBAU = (() => {
       { seg: 22 }
     );
     K.teil('Armatur');
-    const ya = -0.215;
+    const ya = -0.145;
     F.dreh(
       'messing',
       [xb, ya, zt],
@@ -2858,8 +2881,8 @@ export const VSWBAU = (() => {
       0.011
     );
     for (const [s, f] of [
-      [-1, 'warm'],
-      [1, 'kalt'],
+      [1, 'warm'],
+      [-1, 'kalt'],
     ]) {
       F.dreh(
         'messing',
@@ -2899,7 +2922,7 @@ export const VSWBAU = (() => {
     K.teil('Abfluss');
     F.dreh(
       'weiss',
-      [xb, 0.01, zt - g - 0.09],
+      [xb, 0.06, zt - g - 0.09],
       [
         [0, 0],
         [0.02, 0],
@@ -2913,8 +2936,8 @@ export const VSWBAU = (() => {
     F.rohr(
       'weiss',
       [
-        [xb, 0.01, zt - g - 0.08],
-        [xb, 0.01, zt - g - 0.2],
+        [xb, 0.06, zt - g - 0.08],
+        [xb, 0.06, zt - g - 0.2],
         [xb, -0.09, zt - g - 0.2],
         [xb, -0.09, zt - g - 0.12],
         [xb, -0.16, zt - g - 0.12],
@@ -3042,7 +3065,7 @@ export const VSWBAU = (() => {
     for (let i = 0; i < 17; i++)
       K.ball(
         ['tomate', 'orange', 'blatthell', 'stiel'][i % 4],
-        [xr - 0.15 + 0.075 * (i % 5), -0.13 + 0.085 * Math.floor(i / 5), 0.35 + 0.035 * rnd(i, 71)],
+        [xr - 0.15 + 0.075 * (i % 5), -0.105 + 0.066 * Math.floor(i / 5), 0.35 + 0.035 * rnd(i, 71)],
         0.036 + 0.01 * rnd(i, 72),
         0.9,
         2
@@ -3170,8 +3193,8 @@ export const VSWBAU = (() => {
     K.box('trim', -hw - 0.14, hw + 0.14, hd + 0.3, hd + 0.32, oben(hd + 0.3) - 0.01, oben(hd + 0.3) + 0.11, 'x');
     K.phase(3);
     K.teil('Tür');
-    // it stands ajar, 25 degrees out: a leaf of boards with a brace, a heart in it
-    const w = 0.44,
+    // it stands ajar, 45 degrees out: a leaf of boards with a brace, a heart in it
+    const w = 0.8,
       c = Math.cos(w),
       s = Math.sin(w),
       hx = -tw / 2,
@@ -3525,12 +3548,17 @@ export const VSWBAU = (() => {
     );
     K.teil('Schilf');
     // reed in clumps: stalks with leaves to both sides, some with last year's plume
-    const n = Math.min(260, Math.round(o.w * o.d * 46));
-    for (let c = 0; c < Math.ceil(n / 9); c++) {
-      const cx = (rnd(c, 91) - 0.5) * (o.w - 0.5),
-        cy = (rnd(c, 92) - 0.5) * (o.d - 0.4);
-      F.schilf(cx, cy, zk - 0.02, 9, c, Math.min(hw - 0.08 - Math.abs(cx), hd - 0.08 - Math.abs(cy), 0.22));
-    }
+    const ab = Math.max(0.42, Math.sqrt((o.w * o.d) / 32)), // a large bed: wider apart, no more leaves to draw
+      nx = Math.max(3, Math.round((o.w - 0.3) / ab)),
+      ny = Math.max(2, Math.round((o.d - 0.3) / ab));
+    for (let i = 0; i < nx; i++)
+      for (let k = 0; k < ny; k++) {
+        const c = i * ny + k,
+          cx = (((i + 0.5 + (rnd(c, 91) - 0.5) * 0.7) / nx) * 2 - 1) * (hw - 0.17),
+          cy = (((k + 0.5 + (rnd(c, 92) - 0.5) * 0.7) / ny) * 2 - 1) * (hd - 0.17),
+          m = 4 + Math.round(6 * rnd(c, 93)); // here and there a gap, here and there a thicket
+        F.schilf(cx, cy, zk - 0.02, m, c, 0.17);
+      }
     mat(K, 'Teichfolie 1 mm mit Vlies', Math.ceil((o.w + 1.9) * (o.d + 1.9)), 'm²');
     mat(K, 'Filtersand 0/2', Math.round(o.w * o.d * 0.6 * 1.6 * 10) / 10, 't');
     mat(K, 'Kies 8/16 für Verteilung und Dränage', Math.round(o.w * o.d * 0.35 * 1.7 * 10) / 10, 't');
@@ -3886,6 +3914,8 @@ export const VSWBAU = (() => {
 
   // ---------------------------------------------------------------- where the pipes meet them ----------------------------------------------------------------
   const an = (id, netz, x, y, z, ein, max = 1500) => ({ id, netz, p: [x, y, z], ein, max });
+  // (druck and filter are turned over, their connections too)
+  const um = L => L.map(a => Object.assign(a, { p: [-a.p[0], a.p[1], a.p[2]] }));
   const anschl = {
     'vs-brunnen': o => {
       const a = pumpeArt(o);
@@ -3895,11 +3925,12 @@ export const VSWBAU = (() => {
           ? [an('raus', 'kalt', 0.2, 0, 0, false, 440), an('strom', 'dc12', -0.36, 0.06, 0, true, 150)]
           : [an('raus', 'kalt', 0.28, -0.12, 0, false, 3700), an('strom', 'ac230', -0.3, -0.3, 0, true, 800)];
     },
-    'vs-druck': o => [
-      an('rein', 'kalt', -o.w / 2 + 0.05, -o.d / 2 + 0.17, 0, true, 600),
-      an('raus', 'kalt', o.w / 2 - 0.07, -o.d / 2 + 0.2, 0, false, 600),
-      an('strom', 'dc12', o.w / 2 - 0.17, -o.d / 2 + 0.13, 0.9, true, 90),
-    ],
+    'vs-druck': o =>
+      um([
+        an('rein', 'kalt', -o.w / 2 + 0.05, -o.d / 2 + 0.17, 0, true, 600),
+        an('raus', 'kalt', o.w / 2 - 0.07, -o.d / 2 + 0.2, 0, false, 600),
+        an('strom', 'dc12', o.w / 2 - 0.17, -o.d / 2 + 0.13, 0.9, true, 90),
+      ]),
     'vs-filter': o => {
       const L = FILTER[o.stufen] || FILTER.trink,
         trink = L.includes('uf') || L.includes('uv'),
@@ -3911,11 +3942,11 @@ export const VSWBAU = (() => {
       if (L.includes('eisen') || L.includes('uf') || L.includes('osmose'))
         A.push(an('spuel', 'ab', 0, y + 0.1, 0, false));
       if (L.length > 1) A.push(an('strom', 'ac230', o.w / 2 - 0.2, -o.d / 2 + 0.12, 1.5, true, 100));
-      return A;
+      return um(A);
     },
     'vs-tischfilter': () => [],
     'vs-wassertank': o => [
-      an('zu', 'kalt', o.w / 2 - 0.1, -o.d / 2, 0.9, true),
+      an('zu', 'kalt', o.w / 2 - 0.1, -o.d / 2 - 0.03, 0, true),
       an('ab', 'kalt', -o.w / 2 + 0.05, o.d / 2 + 0.05, 0, false),
     ],
     'vs-erdtank': o => [
@@ -3963,8 +3994,8 @@ export const VSWBAU = (() => {
     'vs-spuele': o => {
       const xb = -o.w / 2 + 0.38;
       return [
-        an('kalt', 'trink', xb + 0.08, -0.215, 0, true),
-        an('warm', 'warm', xb - 0.08, -0.215, 0, true),
+        an('kalt', 'trink', xb - 0.08, -0.145, 0, true),
+        an('warm', 'warm', xb + 0.08, -0.145, 0, true),
         an('ab', 'ab', xb, -0.16, 0, false),
       ];
     },

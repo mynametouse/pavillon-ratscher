@@ -57,7 +57,7 @@ export const VSWFORM = (() => {
     ocker: [0xb98a3e, 0.8, 0], // prettier-ignore
     schilf: [0x8a9a4e, 0.9, 0],
     schilfalt: [0xb7a468, 0.95, 0],
-    kolben: [0x54371f, 0.98, 0],
+    kolben: [0x7a5f45, 0.98, 0],
     halmgruen: [0x5f8a3c, 0.85, 0], // prettier-ignore
   };
   const N = 512, // the picture's edge; the colours: cells of 32 px from the top, 16 in a row
@@ -336,6 +336,27 @@ export const VSWFORM = (() => {
       U = [(x + e) / N, (x + w - e) / N],
       V = [1 - (y + h - e) / N, 1 - (y + e) / N],
       p = (s, t) => plus(plus(v.c, q, (s * v.w) / 2), auf, (t * v.h) / 2);
+    if (v.rund) {
+      // a round face: the picture's inner circle
+      const n0 = 24,
+        P = k => {
+          const t = (k / n0) * 2 * Math.PI;
+          return [
+            p(Math.cos(t), Math.sin(t)),
+            [
+              (U[0] + U[1]) / 2 + (Math.cos(t) * (U[1] - U[0])) / 2.04,
+              (V[0] + V[1]) / 2 + (Math.sin(t) * (V[1] - V[0])) / 2.04,
+            ],
+          ];
+        },
+        m = [(U[0] + U[1]) / 2, (V[0] + V[1]) / 2],
+        E = punkt(kreuz(minus(P(0)[0], v.c), minus(P(1)[0], v.c)), n) > 0;
+      for (let k = 0; k < n0; k++) {
+        const [a, b] = E ? [P(k), P(k + 1)] : [P(k + 1), P(k)];
+        tri(B, v.c, a[0], b[0], n, n, n, [m, a[1], b[1]]);
+      }
+      return;
+    }
     const a = p(-1, -1),
       b = p(1, -1),
       c = p(1, 1),
@@ -464,8 +485,7 @@ export const VSWFORM = (() => {
   }
   function kit(K) {
     const F = { m: 'vsw' };
-    // the kit's own box gives the part its phase and its name; then it becomes the shape
-    const put = v => {
+    const kasten_ = v => {
       const B = dreiecke(v).pos,
         a = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
       for (let i = 0; i < B.length; i += 3)
@@ -478,12 +498,29 @@ export const VSWFORM = (() => {
           a[2 * k] -= 0.001;
           a[2 * k + 1] += 0.001;
         }
-      const q = a.map(x => Math.round(x * 1e4) / 1e4),
-        n0 = K.P.length;
-      K.box(F.m, ...q, null);
+      return a.map(x => Math.round(x * 1e4) / 1e4);
+    };
+    // the box of a part after its shape was changed
+    F.neu = p => {
+      const q = kasten_(p.vsw);
+      return Object.assign(p, {
+        a: q,
+        P: [
+          [q[0], q[2]],
+          [q[1], q[2]],
+          [q[1], q[3]],
+          [q[0], q[3]],
+        ],
+        a0: q[4],
+        a1: q[5],
+      });
+    };
+    // the kit's own box gives the part its phase and its name; then it becomes the shape
+    const put = v => {
+      const n0 = K.P.length;
+      K.box(F.m, ...kasten_(v), null);
       const p = K.P[n0];
-      if (!p) return null;
-      return Object.assign(p, { t: 'stein', ax: 'z', P: [[q[0], q[2]], [q[1], q[2]], [q[1], q[3]], [q[0], q[3]]], a0: q[4], a1: q[5], vsw: v }); // prettier-ignore
+      return p ? F.neu(Object.assign(p, { t: 'stein', ax: 'z', vsw: v })) : null;
     };
     F.kasten = (f, x0, x1, y0, y1, z0, z1, r = 0.004) => put({ art: 'kasten', f, q: [x0, x1, y0, y1, z0, z1], r });
     F.dreh = (f, c, p, x = {}) => {
@@ -499,7 +536,17 @@ export const VSWFORM = (() => {
     };
     F.rohr = (f, p, r, x = {}) => put({ art: 'rohr', f, p, r, biege: x.biege ?? 3 * r, seg: x.seg || (r > 0.03 ? 14 : r > 0.012 ? 10 : 6), zu: x.zu !== false }); // prettier-ignore
     F.ring = (f, c, R, r, x = {}) => put({ art: 'ring', f, c, R, r, ax: x.ax || 'z', seg: x.seg || 20 });
-    F.bild = (b, c, w, h, x = {}) => put({ art: 'bild', b, c, w, h, n: x.n || 'v', kipp: x.kipp || 0 });
+    F.bild = (b, c, w, h, x = {}) =>
+      put({
+        art: 'bild',
+        b,
+        c,
+        w,
+        h,
+        n: x.n || 'v',
+        kipp: x.kipp || 0,
+        rund: ['druck', 'thermo', 'kalt', 'warm', 'deckel', 'feuchte'].includes(b),
+      });
     F.schilf = (x, y, z, n, k, R) => put({ art: 'schilf', c: [x, y, z], n, k, R: Math.max(0.03, R) });
     // a cylinder from z0 to z1 with softened rims, standing on c
     F.zyl = (f, c, r, h, x = {}) => {

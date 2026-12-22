@@ -201,21 +201,21 @@ export const VSWBILD = (() => {
         for (let i = 0; i < 6; i++) q.fillRect(0, 7 + i * 8, w, 0.8);
         q.fillStyle = kleb;
         q.fillRect(0, 0, w, 4);
-        q.font = '700 17px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive, sans-serif';
+        q.font = '700 20px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive, sans-serif';
         q.textAlign = 'center';
         q.textBaseline = 'middle';
         q.fillStyle = '#24324a';
         q.fillText(oben, w / 2, 18, w - 6);
-        q.font = '500 11px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive, sans-serif';
+        q.font = '500 12.5px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive, sans-serif';
         q.fillText(unten, w / 2, 36, w - 6);
       });
-    zettel('l-sieb', '1 Sieb', '100 µm · spülen');
-    zettel('l-eisen', '2 Eisen', 'spült Sonntag 5 h');
-    zettel('l-fein', '3 Fein', '5 µm · neu im Mai');
-    zettel('l-kohle', '4 Kohle', 'neu im Mai');
-    zettel('l-uf', '5 Membran', '0,02 µm');
-    zettel('l-uv', '6 UV-Licht', 'Strom muss an sein');
-    zettel('l-osmose', '5 Osmose', 'Nitrat');
+    zettel('l-sieb', 'Sieb', '100 µm · spülen');
+    zettel('l-eisen', 'Eisen', 'spült Sonntag 5 h');
+    zettel('l-fein', 'Fein', '5 µm · neu im Mai');
+    zettel('l-kohle', 'Kohle', 'neu im Mai');
+    zettel('l-uf', 'Membran', '0,02 µm');
+    zettel('l-uv', 'UV-Licht', 'Strom muss an sein');
+    zettel('l-osmose', 'Osmose', 'Nitrat');
     zettel('l-winter', 'Winter', 'hier leeren');
     zettel('l-probe', 'Probe', 'Wasser ansehen');
     in_('herz', (w, h) => grund(w, h, '#1b1c1e'));
@@ -292,7 +292,7 @@ export const VSWBILD = (() => {
   };
   const klar = () => {
     const { map } = bilder(),
-      m = plain({ color: 0xffffff, map, roughness: 0.08, transparent: true, opacity: 0.32, depthWrite: false });
+      m = plain({ color: 0x8d9ba0, map, roughness: 0.08, transparent: true, opacity: 0.2, depthWrite: false });
     m.name = 'vsw_klar';
     return m;
   };
