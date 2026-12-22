@@ -46,6 +46,14 @@ export const GB3D = (() => {
     // echt-bauen: twin-wall panels of polycarbonate – milky, a little of what stands behind them shows
     wgsteg: () =>
       P(0xe9f1f2, { roughness: 0.35, transparent: true, opacity: 0.46, side: THREE.DoubleSide, depthWrite: false }),
+    // echt-bauen umbau: a wall of a building of today while it is opened or closed (gbau/gb_huelle_plan.js; on the stage in its own boards)
+    'bestand:aussen': () => MAT.larch,
+    'bestand:innen': () => P(0xe6ddc8, { roughness: 0.9 }),
+    'bestand:rahmen': () => P(0xf1efe8, { roughness: 0.6 }),
+    'bestand:blatt': () => MAT.larch,
+    'bestand:holz': () => P(0x9c8460, { roughness: 0.95 }),
+    daemmung: () => P(0xcdbb86, { roughness: 1 }),
+    eiche: () => MAT.oak,
     moebel: () => MAT.larch,
     liner: () => dimIndoor(boardMat(0xecc98f, 0.09, false, { wear: 0.03 }), 0.6, 0.35),
     ofen: () => MAT.blacksteel,

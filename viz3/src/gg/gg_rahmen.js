@@ -547,6 +547,15 @@ export const GG = (() => {
         R.n++;
       }
     });
+    // echt-bauen umbau: openings in the walls of buildings of today
+    safe(() => {
+      const eur = window.GBHUELLE ? window.GBHUELLE.kosten((GBAU.state.best || {}).oeff) : 0;
+      if (!eur) return;
+      R.alles += eur;
+      R.eigen += eur;
+      R.umbau = (R.umbau || 0) + eur;
+      R.n++;
+    });
     return R;
   }
   function hinweise() {
