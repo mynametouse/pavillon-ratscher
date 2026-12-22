@@ -299,7 +299,12 @@ export const GGSCHREIN = (() => {
   }
   // a part in the way (zu), low enough to step over (nied), or a floor to stand on (hoch)
   function trageEin(F, T, m) {
-    const G = F.G;
+    const G = F.G,
+      weich =
+        T.hilf || m.lager === 'klein' || m.lager === 'schuett' || T.p.some(p => p.t === 'pflanze' || p.t === 'huelle'),
+      sperre = k => {
+        if (F.zu[k] !== 1) F.zu[k] = weich ? 2 : 1;
+      };
     for (const p of T.p) {
       const b = p === T.p[0] && T.p.length === 1 ? m.box : kasten(ecken(p)),
         w = b[1] - b[0],
@@ -325,7 +330,7 @@ export const GGSCHREIN = (() => {
           const q = [0, 1, 2].map(k => p.von[k] + ((p.bis[k] - p.von[k]) * i) / n);
           // (a batten that braces for a while: one ducks under it, it costs time)
           if (q[2] < 1.85 && q[2] > 0.4)
-            fuer(G, q[0], q[0], q[1], q[1], KOERPER * 0.8, k => ((T.hilf ? F.nied : F.zu)[k] = 1));
+            fuer(G, q[0], q[0], q[1], q[1], KOERPER * 0.8, k => (T.hilf ? (F.nied[k] = 1) : sperre(k)));
         }
         continue;
       }
@@ -335,11 +340,11 @@ export const GGSCHREIN = (() => {
           lang = w > d;
         for (let i = 0; i < n; i++) {
           const q = kasten(schnitt(p, i / n, (i + 1) / n, lang));
-          if (q[4] < 1.85 && q[5] > 0.5) fuer(G, q[0], q[1], q[2], q[3], KOERPER, k => (F.zu[k] = 1));
+          if (q[4] < 1.85 && q[5] > 0.5) fuer(G, q[0], q[1], q[2], q[3], KOERPER, sperre);
         }
         continue;
       }
-      fuer(G, b[0], b[1], b[2], b[3], KOERPER, k => (F.zu[k] = 1));
+      fuer(G, b[0], b[1], b[2], b[3], KOERPER, sperre);
     }
   }
   // a piece of a sloping prism between the shares k0 and k1 of its horizontal length
@@ -396,7 +401,8 @@ export const GGSCHREIN = (() => {
         hoch: new Float32Array(n),
         neu: false,
       };
-    for (let k = 0; k < n; k++) F.zu[k] = G.welt[k] | G.lager[k];
+    // 1: closed (walls, the world), 2: in the way, but nothing that one could not get past in need (stacks, pots, heaps)
+    for (let k = 0; k < n; k++) F.zu[k] = G.welt[k] ? 1 : G.lager[k] ? 2 : 0;
     for (const T of P.W.teile) if (stehtVor(P, T.id, i)) trageBei(P, F, T.id, i);
     return boeden(F);
   }
@@ -472,7 +478,8 @@ export const GGSCHREIN = (() => {
     return true;
   }
   // from a to b round what stands (A* on the grid, then pulled straight and its corners rounded); meide: [{ x, y }] people standing
-  function pfad(F, a, b, meide) {
+  // → { p: points, geist: straight through what stands (no way at all), nah: it ends where one gets nearest to b }
+  function pfad(F, a, b, meide, not = 0) {
     const G = F.G,
       n = G.nx * G.ny;
     let ks = zelle(G, a[0], a[1]),
@@ -547,8 +554,9 @@ export const GGSCHREIN = (() => {
           y = j + v;
         if (x < 0 || y < 0 || x >= G.nx || y >= G.ny) continue;
         const q = y * G.nx + x;
-        if (durch[q] || F.zu[q] || (u && v && (F.zu[k + u] || F.zu[k + v * G.nx]))) continue;
-        const c = g[k] + w * (1 + kosten[q]);
+        if (durch[q] || (F.zu[q] && !(not && F.zu[q] === 2)) || (u && v && (F.zu[k + u] || F.zu[k + v * G.nx])))
+          continue;
+        const c = g[k] + w * (1 + kosten[q] + (F.zu[q] ? 7 : 0));
         if (c < g[q] - 1e-6) {
           g[q] = c;
           von[q] = k;
@@ -565,7 +573,12 @@ export const GGSCHREIN = (() => {
         }
       }
     }
-    if (!ok) return gerade;
+    if (!ok) {
+      // second try: past what one can get past; then as near as one gets
+      if (!not) return pfad(F, a, b, meide, 1);
+      if (not > 1) return gerade;
+      return notweg(F, a, b, meide, kz, durch, hf, von, ks, gerade);
+    }
     const L = [b];
     for (let k = von[kz]; k >= 0 && k !== ks; k = von[k]) L.push(mitteVon(G, k));
     L.push(a);
@@ -601,6 +614,59 @@ export const GGSCHREIN = (() => {
     }
     O.push(Z[Z.length - 1]);
     return O;
+  }
+  // No way to b. From outside: to the reachable cell nearest to it. Shut in (in a raised bed, between pots): over the edge at the nearest
+  // place where one gets out, then on
+  function notweg(F, a, b, meide, kz, durch, hf, von, ks, gerade) {
+    const G = F.G,
+      n = durch.length,
+      innen = durch.slice(),
+      zi = von.slice();
+    let nA = 0,
+      best = -1,
+      bd = 1e9;
+    for (let k = 0; k < n; k++)
+      if (innen[k]) {
+        nA++;
+        const d = hf(k);
+        if (d < bd) {
+          bd = d;
+          best = k;
+        }
+      }
+    // the region round b
+    const L = [kz],
+      um = new Uint8Array(n);
+    um[kz] = 1;
+    let aus = -1,
+      ad = 1e9;
+    for (let i = 0; i < L.length; i++) {
+      const k = L[i],
+        m = mitteVon(G, k),
+        d = Math.hypot(m[0] - a[0], m[1] - a[1]);
+      if (d < ad) {
+        ad = d;
+        aus = k;
+      }
+      for (const [u, v] of NB) {
+        const x = (k % G.nx) + u,
+          y = Math.floor(k / G.nx) + v;
+        if (x < 0 || y < 0 || x >= G.nx || y >= G.ny) continue;
+        const q = y * G.nx + x;
+        if (um[q] || F.zu[q] === 1) continue;
+        um[q] = 1;
+        L.push(q);
+      }
+    }
+    if (nA >= L.length) {
+      if (best < 0) return gerade;
+      const Z = [];
+      for (let k = best; k >= 0 && k !== ks; k = zi[k]) Z.push(mitteVon(G, k));
+      Z.push(a);
+      return { p: runde(Z.reverse()), nah: true };
+    }
+    const w = pfad(F, mitteVon(G, aus), b, meide, 2);
+    return w.geist ? gerade : { p: [a, ...w.p], geist: ad > 1.7, nah: w.nah };
   }
   function wegAus(pts) {
     const p = [],

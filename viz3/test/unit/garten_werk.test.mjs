@@ -12,7 +12,8 @@ import { GBOEFFREIN } from '../../src/gbau/gb_oeffnung_rein.js';
 import { GBWERK } from '../../src/gbau/gb_werk.js';
 import { GBWKLEIN } from '../../src/gbau/gb_werk_klein.js';
 
-const TYPEN = GBKAT.TYPEN.filter(T => !T.fl),
+// (walls, terraces … bring their own plans from gbau/gb_gelaende_werk.js: garten_gelaende.test.mjs checks their laws)
+const TYPEN = GBKAT.TYPEN.filter(T => !T.fl && !T.gel),
   // what changes the way of building: foundation, roof, ridge, cladding, covering, openings, porch, a house behind it, size
   HAUS = [
     { dach: 'sattel', first: 'traufe', wand: 'stulp', veranda: 1.8, w: 4.2, fenster: 'zwei', tuer: 'doppel' },
@@ -105,8 +106,11 @@ test('every building of the catalogue has a plan; areas, fences and a thing on i
     const N = new Set(['Vorbereiten', 'Einrichtung', 'Fertigstellen', ...GBAUFBAU.phasenVon(B).map(p => p.name)]);
     for (const s of W.schritte) assert.ok(N.has(s.phase), `${tag}: ${s.id} belongs to the phase ${s.phase}`);
   }
-  for (const id of ['rasen', 'teich', 'wasserlauf', 'hecke', 'lattenzaun', 'gartentor'])
+  for (const id of ['rasen', 'staudenbeet', 'hecke', 'lattenzaun', 'gartentor'].filter(id => GBKAT.typ(id)))
     assert.equal(GBWERK.planVon(GBBAU.build(id, {})), null, id);
+  // (echt-bauen gelaende: ponds, a brook, gravel and slabs are dug and laid – they have plans of their own)
+  for (const id of ['teich', 'teich-rund', 'teich-lang', 'teichfrei', 'wasserlauf', 'kies', 'platten'])
+    assert.ok(GBWERK.planVon(GBBAU.build(id, {})).schritte.length >= 7, id);
   assert.equal(GBWERK.planVon(null), null);
 });
 
