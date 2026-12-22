@@ -269,6 +269,7 @@ export const GBLISTE = (() => {
         ['Randholz Robinie', 9, true],
         ['Pflöcke Robinie', 1.6, true],
         ['Mähen', 0, false],
+        ['Hügelerde', 22, false], // natur-flaechen
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }

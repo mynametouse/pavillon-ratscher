@@ -80,6 +80,8 @@ def rezept(e):
         return dict(dreh=0, el=30, fov=30, gruppe=5, frei=True, monat=MONAT.get(e['id'], 0), eng=ENG.get(e['id'], 1))
     if e['gruppe'] == 'Hecken und Zäune':
         return dict(dreh=60, el=18, fov=30)       # along their length, at an angle
+    if e['id'].startswith(('beet-frei', 'wiese-frei', 'huegel-frei')):
+        return dict(dreh=30, el=25, fov=30)       # natur-flaechen: what grows and rises, seen from lower
     if e['id'] == 'wiese':
         return dict(dreh=35, el=24, fov=30)       # the flower meadow: its flowers seen from lower, else they are dots
     if e['fl']:
@@ -111,7 +113,12 @@ window.BT = (() => {
   // everything that gets a picture, with what the recipes need
   function liste() {
     const L = [];
-    for (const t of GBKAT.TYPEN) L.push({ art: 'bau', id: t.id, name: t.name, kind: t.kind, fl: !!t.fl, gruppe: t.gruppe, w: t.def.w, d: t.def.d, h: t.def.h });
+    for (const t of GBKAT.TYPEN) {
+      const e = { art: 'bau', id: t.id, name: t.name, kind: t.kind, fl: !!t.fl, gruppe: t.gruppe, w: t.def.w, d: t.def.d, h: t.def.h };
+      L.push(e);
+      // natur-wege: a type with cards of its own – a picture for each, in the form the card has
+      for (const k of t.karten || []) L.push(Object.assign({}, e, { id: t.id + '-' + k.id, name: k.name, typ: t.id, o: Object.assign({}, k.o, k.f ? { f: k.f } : {}) }));
+    }
     for (const v of GBKAT.VORLAGEN) L.push({ art: 'vorlage', id: v.id, name: v.name });
     const db = GPLAN.data.db;
     for (const p of db.list) L.push({ art: 'pflanze', id: p.id, name: M().fullName(p), schicht: p.schicht, form: p.form });
@@ -250,7 +257,7 @@ window.BT = (() => {
         S.wand.updateMatrixWorld(true);
       }
     } else if (e.art === 'bau') {
-      const id = GBAU.add(e.id, x, y, { az });
+      const id = GBAU.add(e.typ || e.id, x, y, { az, o: e.o || {} });
       if (!id) throw new Error('kein Typ ' + e.id);
       fromBau([id]);
     } else if (e.art === 'vorlage') {
