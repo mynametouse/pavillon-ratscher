@@ -27,7 +27,7 @@ with lib.browser() as b:
         a, c, pl, g = ort(k, last); print(f'     {k:10s} Welt ({a[0]:.2f}|{a[1]:.2f}) Garten {g} Blick {a[3]:.0f}° · {pl}')
         check(f'{k} (fertig): man steht frei', near(a, c, 0.35) and abs(a[2] - c[2]) < 0.4, (a, c))
         if w: check(f'{k}: heißt „{w}“', pl == w, pl)
-        if k in ('bibliothek', 'arbeitsraum'): check(f'{k}: drinnen', J("inHouseNow() && audio.inside()"))
+        if k in ('bibliothek', 'arbeitsraum'): check(f'{k}: drinnen', J("inHouseNow() && GAME.audio.inside()"))
         if k == 'bibliothek':
             L = J("KERN.acts().map(q => { let l = null; try { l = typeof q.label === 'function' ? q.label() : q.label; } catch (e) {} let p = q.pos; try { p = typeof p === 'function' ? p() : p; } catch (e) { p = null; } return [q.id, l, p ? OV(p[0], p[1]) : null]; }).filter(q => /^light:|^fire:/.test(q[0]))")
             D = {q[0]: q for q in L}; print('     ', L)
