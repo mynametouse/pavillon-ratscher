@@ -47,7 +47,13 @@ test('Regler: Kurzschlussstrom ist eine harte Grenze, die Startspannung hängt a
 test('verteile: vier Module an der großen Station – drei in Reihe am großen, eines am kleinen Eingang', () => {
   const V = E.verteile(m440, 4, s3.ein);
   assert.equal(V.uebrig, 0);
-  assert.deepEqual(V.teile.map(t => [t.ein.id, t.n, t.par]), [['pv1', 3, 1], ['pv2', 1, 1]]);
+  assert.deepEqual(
+    V.teile.map(t => [t.ein.id, t.n, t.par]),
+    [
+      ['pv1', 3, 1],
+      ['pv2', 1, 1],
+    ]
+  );
   // an der mittleren: je eines an jedem Eingang, alles darüber findet keinen guten Platz mehr
   assert.equal(E.verteile(m440, 2, s2.ein).uebrig, 0);
 });
@@ -65,11 +71,12 @@ test('Spannungsfall: 100 W über 20 m bei 12 V braucht zehnmal so viel Kupfer wi
 
 test('ein zu dünnes Kabel wird heiß, bevor die Sicherung kommt – sicherung() lässt das nicht zu', () => {
   assert.equal(E.pruefeLeitung(1, 80, 12, 6).lv, 2);
-  for (const q of E.Q) for (const i of [1, 5, 12, 30, 60, 100]) {
-    const f = E.sicherung(i, q);
-    if (f) assert.ok(f >= i && f <= E.IZ[q], `${i} A in ${q} mm²: ${f} A`);
-    else assert.ok(i > E.IZ[q] * 0.75, `${i} A in ${q} mm²: keine Sicherung`);
-  }
+  for (const q of E.Q)
+    for (const i of [1, 5, 12, 30, 60, 100]) {
+      const f = E.sicherung(i, q);
+      if (f) assert.ok(f >= i && f <= E.IZ[q], `${i} A in ${q} mm²: ${f} A`);
+      else assert.ok(i > E.IZ[q] * 0.75, `${i} A in ${q} mm²: keine Sicherung`);
+    }
 });
 
 test('Tischkreissäge: Dauerleistung reicht überall, der Anlauf nur bei der großen', () => {
@@ -116,10 +123,11 @@ test('ein Tag mit Akku: Energie geht nicht verloren und entsteht nicht', () => {
 });
 
 test('Produkte: jede Zahl mit Quelle, Preis mit Datum, Leistung = Volt × Ampere', () => {
-  for (const [g, L] of Object.entries(P.alle)) for (const [k, q] of Object.entries(L)) {
-    assert.ok(q.quelle.length && q.quelle.every(u => /^https:\/\//.test(u)), g + ' ' + k);
-    assert.ok(q.preis > 0 && /2026/.test(q.stand), g + ' ' + k);
-    assert.ok(Array.isArray(q.ann), g + ' ' + k);
-  }
+  for (const [g, L] of Object.entries(P.alle))
+    for (const [k, q] of Object.entries(L)) {
+      assert.ok(q.quelle.length && q.quelle.every(u => /^https:\/\//.test(u)), g + ' ' + k);
+      assert.ok(q.preis > 0 && /2026/.test(q.stand), g + ' ' + k);
+      assert.ok(Array.isArray(q.ann), g + ' ' + k);
+    }
   for (const [k, m] of Object.entries(P.MODUL)) near(m.vmp * m.imp, m.p, m.p * 0.012, k);
 });

@@ -155,10 +155,16 @@ export const VSELEK = (() => {
   function pruefeLeitung(l, i, u, q, max = 3) {
     const W = leitung(l, i, u, q),
       B = querschnitt(l, i, u, max),
-      rat = B ? `Hier sind ${de(B.q, B.q % 1 ? 1 : 0)} mm² richtig.` : 'Dafür gibt es kein vernünftiges Kabel: höhere Spannung oder kürzerer Weg.';
+      rat = B
+        ? `Hier sind ${de(B.q, B.q % 1 ? 1 : 0)} mm² richtig.`
+        : 'Dafür gibt es kein vernünftiges Kabel: höhere Spannung oder kürzerer Weg.';
     let e;
     if (i > W.iz)
-      e = s(2, `${de(q, q % 1 ? 1 : 0)} mm² trägt ${de(W.iz)} A, es fließen ${de(i, 1)} A.`, `Das Kabel wird heiß, im schlimmsten Fall brennt es. ${rat}`);
+      e = s(
+        2,
+        `${de(q, q % 1 ? 1 : 0)} mm² trägt ${de(W.iz)} A, es fließen ${de(i, 1)} A.`,
+        `Das Kabel wird heiß, im schlimmsten Fall brennt es. ${rat}`
+      );
     else if (W.proz > max * 2)
       e = s(
         2,
@@ -166,7 +172,11 @@ export const VSELEK = (() => {
         `Lampen werden dunkel, Motoren laufen nicht an, Regler schalten ab. ${rat} Oder die Spannung erhöhen: doppelte Volt, halber Strom, ein Viertel Verlust.`
       );
     else if (W.proz > max)
-      e = s(1, `${de(W.proz, 1)} % Verlust im Kabel, ${max} % sind das Ziel.`, `${rat} Halber Strom bei doppelter Spannung wäre ein Viertel des Verlustes.`);
+      e = s(
+        1,
+        `${de(W.proz, 1)} % Verlust im Kabel, ${max} % sind das Ziel.`,
+        `${rat} Halber Strom bei doppelter Spannung wäre ein Viertel des Verlustes.`
+      );
     else
       e = s(
         0,
@@ -187,14 +197,22 @@ export const VSELEK = (() => {
   function anlauf(g, WRq) {
     const w = g.w * (ANLAUF[g.motor] || 1);
     if (g.w > WRq.ac)
-      return s(2, `${g.name}: ${de(g.w)} W – mehr als ${de(WRq.ac)} W Dauerleistung.`, 'Das Gerät schaltet sofort ab. Dafür braucht es einen größeren Wechselrichter.');
+      return s(
+        2,
+        `${g.name}: ${de(g.w)} W – mehr als ${de(WRq.ac)} W Dauerleistung.`,
+        'Das Gerät schaltet sofort ab. Dafür braucht es einen größeren Wechselrichter.'
+      );
     if (w > WRq.spitze)
       return s(
         g.motor === 'induktion' ? 2 : 1,
         `${g.name}: läuft mit ${de(g.w)} W, zieht beim Anlaufen rund ${de(w)} W – es gibt ${de(WRq.spitze)} W.`,
         'Motoren brauchen beim Start für einen Augenblick ein Vielfaches. Ein Sanftanlauf davor (rund 40 €) hilft, oder ein größerer Wechselrichter.'
       );
-    return s(0, `${g.name} läuft an: rund ${de(w)} W beim Start, möglich sind ${de(WRq.spitze)} W.`, 'Beim Einschalten zählt die Spitzenleistung, danach die Dauerleistung.');
+    return s(
+      0,
+      `${g.name} läuft an: rund ${de(w)} W beim Start, möglich sind ${de(WRq.spitze)} W.`,
+      'Beim Einschalten zählt die Spitzenleistung, danach die Dauerleistung.'
+    );
   }
   // ---------------------------------------------------------------- wind and water, honestly ----------------------------------------------------------------
   // a wind wheel with diameter d in a place with a mean wind of vm m/s: the winds of a year spread as Rayleigh, cp what a small wheel really
@@ -258,5 +276,28 @@ export const VSELEK = (() => {
     }
     return { fehlt, frei, nutz, soc, ende: cap ? c / cap : 0, min: cap ? min / cap : 0, kalt };
   }
-  return { KALT, WARM, KAPPA, Q, IZ, SICH, ANLAUF, strang, passt, wege, verteile, leitung, querschnitt, pruefeLeitung, sicherung, anlauf, wind, wasserrad, sauna, tag, ernst, de };
+  return {
+    KALT,
+    WARM,
+    KAPPA,
+    Q,
+    IZ,
+    SICH,
+    ANLAUF,
+    strang,
+    passt,
+    wege,
+    verteile,
+    leitung,
+    querschnitt,
+    pruefeLeitung,
+    sicherung,
+    anlauf,
+    wind,
+    wasserrad,
+    sauna,
+    tag,
+    ernst,
+    de,
+  };
 })();

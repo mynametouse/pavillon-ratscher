@@ -2,55 +2,32 @@
 // Falko, 22.12.2026: „optimale Stellen für Solarmodule finden“. Three things decide: how the face stands to the sun, what throws shade on it,
 // and the weather. The sun is the page's own (gplan/gplan_sun.js), what throws shade comes from gplan/gp_sonnenkarte.js (GPSONNE.hindernisse:
 // houses, planned things, crowns with and without leaves), the weather is a typical month.
-//   G: global radiation on level ground, kWh/m² and day, by month. Worked back from the monthly yields of 1 kWp at 30° to the south for the
-//   middle of Germany (PVGIS-SARAH3 2005–2023, as printed at gruenes.haus/photovoltaik-pv-ertrag); long-term means, a real year differs by ±10 %.
-//   Diffuse share by Erbs' monthly relation; beam on the tilted face hour by hour with the shade; the sky's light by the share of sky one sees
-//   there; a fifth of the ground's light comes back up (snow: ignored).
-//   PR: what is left after heat, reflection, cables, inverter (PVGIS: 14 % losses, plus heat and reflection by month).
+//   The light is the core's (vs/vs_wetter.js: radiation of the German weather service at the garden, typical days), hour by hour in solar time; the
+//   beam meets the shade, the sky's light the share of sky one sees there. PR: what is left after heat, reflection, cables, controller by month
+//   (year 0.82; cold modules work better).
 // Coordinates of the world: x east, y north, z up; az: the heading the face looks to (GPSUN.wahr(az) for words).
 import { GPSUN } from '../gplan/gplan_sun.js';
+import { VSWETTER } from './vs_wetter.js';
 import { GPSONNE } from '../gplan/gp_sonnenkarte.js';
 export const VSSONNE = (() => {
   const D2R = Math.PI / 180,
-    { sin, cos, max, min } = Math,
-    TAGE = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31],
-    MITTE = [17, 16, 16, 15, 15, 11, 17, 16, 15, 15, 14, 10], // the day of each month whose sun is the month's mean (Klein)
-    G = [0.82, 1.52, 2.73, 4.23, 4.94, 5.51, 5.23, 4.48, 3.38, 1.99, 1.03, 0.69],
-    PR = [0.87, 0.87, 0.85, 0.83, 0.81, 0.79, 0.785, 0.79, 0.81, 0.84, 0.86, 0.87],
-    ALB = 0.2,
-    J = 2026;
-  const tagDes = m => ({ y: J, m, d: MITTE[m - 1] });
-  // ---- the sun hour by hour on the middle day of a month (hours of the clock, half past each) ----
-  let LAUF = {},
-    lNord = null;
+    { sin, cos, min } = Math,
+    TAGE = VSWETTER.M.map(e => e.tage),
+    PR = [0.86, 0.86, 0.84, 0.82, 0.8, 0.79, 0.785, 0.79, 0.81, 0.83, 0.85, 0.86],
+    ARTEN = VSWETTER.ARTEN;
+  // the sun of every hour of a month's middle day in the coordinates one computes in (GPSUN.nord: where true north lies there)
+  const LAUF = [];
   function lauf(m) {
-    if (lNord !== GPSUN.nord) {
-      LAUF = {};
-      lNord = GPSUN.nord;
-    }
     if (LAUF[m]) return LAUF[m];
-    const t = tagDes(m),
-      L = [];
-    let ho = 0;
+    const L = [],
+      t = VSWETTER.tage(m - 1);
     for (let h = 0; h < 24; h++) {
-      const s = GPSUN.sun(t.y, t.m, t.d, h + 0.5);
-      if (s.el > 0) L.push({ h, az: s.az, el: s.el, sz: sin(s.el * D2R) });
-      ho += max(0, sin(s.el * D2R));
-    }
-    // sum of the sun over the edge of the air, kWh/m² and day
-    const n = Math.round((Date.UTC(t.y, t.m - 1, t.d) - Date.UTC(t.y, 0, 0)) / 864e5),
-      H0 = 1.361 * (1 + 0.033 * cos((2 * Math.PI * n) / 365)) * ho;
-    const kt = G[m - 1] / H0,
-      kd = max(0.25, min(0.95, 1.317 - 3.023 * kt + 3.372 * kt * kt - 1.76 * kt * kt * kt)); // diffuse share of the month (Erbs, winter half year)
-    // an hour's share of the day: Collares-Pereira/Rabl leans to noon, sin(el)^1.15 is that within 2 %
-    const S = L.reduce((q, e) => q + Math.pow(e.sz, 1.15), 0),
-      SD = L.reduce((q, e) => q + e.sz, 0);
-    for (const e of L) {
-      e.diff = (G[m - 1] * kd * e.sz) / SD;
-      e.dir = max(0, (G[m - 1] * Math.pow(e.sz, 1.15)) / S - e.diff);
+      const s = VSWETTER.sonne(m - 1, h + 0.5);
+      if (s.el > 0) L.push({ h, az: s.az, el: s.el, W: ARTEN.map(a => [VSWETTER.stunde(m - 1, a, h), t[a]]) });
     }
     return (LAUF[m] = L);
   }
+  const welt = az => (((az + GPSUN.nord) % 360) + 360) % 360;
   // cosine between a face (tilt from level, heading) and a direction
   const winkel = (neig, az, saz, sel) =>
     cos(neig * D2R) * sin(sel * D2R) + sin(neig * D2R) * cos(sel * D2R) * cos((saz - az) * D2R);
@@ -123,8 +100,9 @@ export const VSSONNE = (() => {
       stunde = [];
     let ohneS = 0;
     const P = F.p && F.p.length ? F.p : [[0, 0, 1]],
-      blick = (1 + cos(F.neig * D2R)) / 2,
-      boden = ((1 - cos(F.neig * D2R)) / 2) * ALB;
+      wahr = GPSUN.wahr(F.az),
+      licht = [], // [m][h] share of the beam that arrives
+      hims = [];
     // how much of the sky it sees, weighted with the angle (leaves of June and of December)
     const himmel = m => {
       let s = 0,
@@ -143,39 +121,42 @@ export const VSSONNE = (() => {
       }
       return g ? s / g : 1;
     };
-    const HI = [];
     for (let m = 1; m <= 12; m++) {
       const S = new Array(24).fill(0),
-        hi = L ? (HI[m] = himmel(m)) : 1;
+        LI = new Array(24).fill(1),
+        hi = L ? himmel(m) : 1;
       let sum = 0;
       for (const e of lauf(m)) {
-        const c = winkel(F.neig, F.az, e.az, e.el),
-          rb = c > 0 ? min(c / max(e.sz, 0.06), 8) : 0,
-          klar = e.dir * rb,
-          diff = e.diff * blick + (e.dir + e.diff) * boden;
+        const saz = welt(e.az);
         let l = 1;
-        if (L && klar > 0) {
+        if (L && winkel(F.neig, F.az, saz, e.el) > 0) {
           // a row works as well as its weakest module lets it (half cells and bypass diodes save about half of that)
           let su = 0,
             mi = 1;
           for (const p of P) {
-            const q = L(m, p[0], p[1], p[2], e.az, e.el, F.ohne);
+            const q = L(m, p[0], p[1], p[2], saz, e.el, F.ohne);
             su += q;
             mi = min(mi, q);
           }
           l = (su / P.length + mi) / 2;
         }
-        const w = (klar * l + diff * hi) * PR[m - 1];
-        S[e.h] += w;
-        sum += w;
-        ohneS += (klar + diff) * PR[m - 1] * TAGE[m - 1];
+        LI[e.h] = l;
+        for (const [W, t] of e.W) {
+          const f = (t * PR[m - 1]) / 1000,
+            w = VSWETTER.flaeche(W, F.neig, wahr, { schatten: 1 - l, himmel: hi }) * f;
+          S[e.h] += w;
+          sum += w;
+          ohneS += VSWETTER.flaeche(W, F.neig, wahr) * f * TAGE[m - 1];
+        }
       }
       stunde.push(S);
+      licht.push(LI);
+      hims.push(hi);
       tag.push(sum);
       monat.push(sum * TAGE[m - 1]);
     }
     const jahr = monat.reduce((a, b) => a + b, 0);
-    return { monat, tag, stunde, jahr, dez: monat[11], frei: ohneS ? jahr / ohneS : 1 };
+    return { monat, tag, stunde, licht, himmel: hims, jahr, dez: monat[11], frei: ohneS ? jahr / ohneS : 1 };
   }
   // ---------------------------------------------------------------- places ----------------------------------------------------------------
   // a face where modules can go: { id, name, art: 'dach' | 'wand' | 'boden', o: [x, y, z] its lower left corner seen from outside, az: where it
@@ -254,5 +235,20 @@ export const VSSONNE = (() => {
   // a heading in words
   const WORT = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'];
   const richtung = az => WORT[Math.round((((GPSUN.wahr(az) % 360) + 360) % 360) / 45) % 8];
-  return { TAGE, G, PR, lauf, winkel, schatten, ernte, achsen, punkt, legen, plaetze, winterWert, besteNeigung, richtung };
+  return {
+    TAGE,
+    G,
+    PR,
+    lauf,
+    winkel,
+    schatten,
+    ernte,
+    achsen,
+    punkt,
+    legen,
+    plaetze,
+    winterWert,
+    besteNeigung,
+    richtung,
+  };
 })();

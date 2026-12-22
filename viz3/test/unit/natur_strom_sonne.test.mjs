@@ -4,15 +4,27 @@ import assert from 'node:assert/strict';
 import { VSSONNE as S } from '../../src/vs/vs_strom_sonne.js';
 const near = (a, b, tol, was) => assert.ok(Math.abs(a - b) <= tol, `${was}: ${a} (erwartet ${b} ± ${tol})`);
 const haus = (x0, x1, y0, y1, h, name) => ({
-  art: 'koerper', dicht: 1, name,
-  pts: [0, h].flatMap(z => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]),
+  art: 'koerper',
+  dicht: 1,
+  name,
+  pts: [0, h].flatMap(z => [
+    [x0, y0, z],
+    [x1, y0, z],
+    [x1, y1, z],
+    [x0, y1, z],
+  ]),
 });
 
 test('1 kWp, 30° nach Süden: die Monate treffen PVGIS-SARAH3 (Mitte Deutschlands) auf 2 kWh', () => {
   const T = [33, 52, 89, 116, 125, 127, 126, 116, 97, 69, 39, 29],
     E = S.ernte({ neig: 30, az: 180 });
   T.forEach((v, i) => near(E.monat[i], v, 2, 'Monat ' + (i + 1)));
-  near(S.G.reduce((a, g, i) => a + g * S.TAGE[i], 0), 1065, 15, 'Globalstrahlung im Jahr');
+  near(
+    S.G.reduce((a, g, i) => a + g * S.TAGE[i], 0),
+    1065,
+    15,
+    'Globalstrahlung im Jahr'
+  );
 });
 
 test('Dezember: steil schlägt flach, Norden bringt fast nichts', () => {
@@ -54,7 +66,10 @@ test('Legen: Module bleiben auf der Fläche, der beste Platz weicht dem Schatten
   const L = S.schatten([haus(0, 3, -4, -2, 6, 'Turm')]),
     P = S.plaetze([F], M, 2, L);
   assert.equal(P.length, 1);
-  assert.ok(P[0].pts.every(p => p[0] > 4), 'rechts vom Schatten: ' + JSON.stringify(P[0].pts));
+  assert.ok(
+    P[0].pts.every(p => p[0] > 4),
+    'rechts vom Schatten: ' + JSON.stringify(P[0].pts)
+  );
   // die Nordseite verliert gegen die Südseite
   const N = Object.assign({}, F, { id: 'n', az: 0, o: [8, 6, 2.5] });
   assert.equal(S.plaetze([N, F], M, 2, null)[0].F.id, 'd');
