@@ -23,7 +23,7 @@ with lib.browser() as b:
         try:
             E("GAME.shot()"); pg.screenshot(path=os.path.join(OUT, name + '.png')); print('page shot', name, flush=True)
         except Exception as e: print('page shot failed', name, e)
-    progs = lambda: E("GAME.R.info.programs.length")
+    progs = lambda: E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
     # in front of the garden bench, looking at it (the zombie night is on: ?szenario=zombie)
     def to_bench():
         E("""(() => { const b = ZWERK.gardenBench(), P = GAME.P; P.x = b.x; P.y = b.y; P.feet = GAME.floorAt(P.x, P.y, 0.5);
