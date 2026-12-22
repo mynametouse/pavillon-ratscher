@@ -48,7 +48,8 @@ export const GBREGELN = (() => {
       'Beide Flügel gehen nach innen auf: dahinter so viel Platz freihalten, wie ein Flügel breit ist. Der Bodenriegel greift in eine Hülse im Boden; die Pfosten 80 cm tief in Beton.',
     ],
   };
-  const de = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
+  // (n: so many places after the comma – 1,96 m headroom is not „2 m“; without it one at most)
+  const de = (v, n) => (n == null ? (Math.round(v * 10) / 10).toString() : v.toFixed(n)).replace('.', ',');
   const QUELLE = {
     aussen: 'Thüringer Bauordnung § 63 Abs. 1 Nr. 1 a; Baugesetzbuch § 35',
     abstand: 'Thüringer Bauordnung § 6 Abs. 5 und 7',
@@ -103,6 +104,22 @@ export const GBREGELN = (() => {
       for (let j = 0; j < Bp.length; j++)
         if (segX(A[i], A[(i + 1) % A.length], Bp[j], Bp[(j + 1) % Bp.length])) return true;
     return false;
+  }
+  // echt-bauen: the polygon A lies wholly inside P – also where P has a corner pointing inwards: then all corners of A may be inside while
+  // an edge of it runs over the foreign ground between them
+  function ganzIn(A, P) {
+    if (A.some(p => !inP(p, P))) return false;
+    // a true crossing only: something standing exactly on the line is still inside
+    const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    for (let i = 0; i < A.length; i++)
+      for (let j = 0; j < P.length; j++) {
+        const a = A[i],
+          b = A[(i + 1) % A.length],
+          c = P[j],
+          d = P[(j + 1) % P.length];
+        if (o(a, b, c) * o(a, b, d) < -1e-9 && o(c, d, a) * o(c, d, b) < -1e-9) return false;
+      }
+    return true;
   }
   // (garten-berater-kleines, V21o) the intersection of two convex polygons (Sutherland–Hodgman): how much the overlap covers
   function polyX(A, Bp) {
@@ -334,7 +351,7 @@ export const GBREGELN = (() => {
       // ---- the boundary: outside, the 3 m of § 6, what may stand at the boundary ----
       if (site && site.boundary) {
         const bd = site.boundary;
-        if (foot.some(p => !inP(p, bd)))
+        if (!ganzIn(foot, bd))
           add(
             it.id,
             'warn',
@@ -344,7 +361,7 @@ export const GBREGELN = (() => {
           );
         else {
           const d = polyDist(foot, bd);
-          if (roofC.some(p => !inP(p, bd)))
+          if (!ganzIn(roofC, bd))
             add(
               it.id,
               'warn',
@@ -768,55 +785,118 @@ export const GBREGELN = (() => {
           ((site && site.buildings) || []).find(b => b.key === f.anbau.an) ||
           (items.find(q => 'p:' + q.id === f.anbau.an) || { B: { facts: {} } }).B.facts ||
           {};
-        if (!f.anbau.an)
+        // echt-bauen passung: what was fitted, why, and the other way (gbau/gb_passung_rein.js chose the form)
+        const A = f.anbau,
+          raum = A.art === 'raum',
+          wg = it.typ === 'anbau-wintergarten',
+          wi = o.wirt || null,
+          bei = wirt.gen || (wirt.name ? `von „${wirt.name}“` : 'des Hauses'),
+          vorH = !wirt.name ? 'dem Haus' : wirt.gen ? `${wirt.g === 'f' ? 'der' : 'dem'} ${wirt.name}` : `„${wirt.name}“`,
+          rand = wi && wi.art === 'traufe' ? 'der Traufe' : 'dem Dachüberstand',
+          breite = A.schmaler && o.wn ? ` ${de(o.w)} statt ${de(o.wn)} m breit` : '',
+          fragen = wg ? ' Glas über Kopf nur als Sicherheitsglas (VSG) – vorher einen Zimmermann oder Statiker fragen.' : '';
+        if (!A.an)
           add(
             it.id,
             'tipp',
             'anbau-frei',
             `${nm} steht frei – an eine Hauswand gezogen, lehnt es sich an.`,
-            f.anbau.art === 'raum'
+            raum
               ? 'Am Haus endet das Dach an der Wand, ein Blech schließt die Fuge, und die Rückwand wird an der Hauswand verankert; frei stehend ist es ein Gartenhaus mit Pultdach.'
               : 'Am Haus trägt ein Balken an der Wand die hohe Seite, ein Blech schließt die Fuge; frei stehend braucht es eine zweite Pfostenreihe.'
           );
-        // garten-anbau (V20y): a room that does not fit under the eaves is built higher than them
-        else if (f.anbau.ueber)
+        else if (A.form === 'giebel')
+          add(
+            it.id,
+            'gut',
+            'anbau-giebel',
+            `„${nm}“ bleibt 8 cm unter dem Dachüberstand ${bei}, First unter First: am Haus wird nichts abgeschnitten.${breite ? ` Dafür ist er${breite}.` : ''}`,
+            `Sein Satteldach ist so steil wie das Hausdach (${de(A.neig, 0)}°), und der Überstand hält die Fuge an der Wand trocken. Er steht auf eigenen Fundamenten, die Hauswand hält ihn nur fest. Andere Möglichkeit: frei vor dem Haus mit eigenem Pultdach.${fragen}`
+          );
+        else if (A.form === 'frei') {
+          const warum = {
+            hoehe: `unter ${rand} wäre es zu niedrig`,
+            weg: 'direkt an der Wand steht etwas im Weg',
+            schmal: 'die Wand ist zu schmal dafür',
+            glas: 'an Glas und dünnen Profilen hält nichts',
+            blech: 'eine Blechwand trägt keinen Anbau',
+            offen: 'dort ist keine Wand, an der er lehnen kann',
+          }[o.formw === 'frei' ? '' : o.warum];
           add(
             it.id,
             'tipp',
-            'anbau-ueber',
-            `„${nm}“ ist höher als ${f.anbau.kehle ? 'die Traufe' : 'der Dachrand'} ${wirt.name ? 'von ' + wirt.name : 'des Hauses'}: ${f.anbau.kehle ? 'Dachüberstand und Rinne werden' : 'der Dachüberstand wird'} dort auf ${de(o.w)} m zurückgeschnitten.`,
-            (f.anbau.kehle
-              ? 'Das Wasser vom Dach des Hauses läuft sonst gegen die Rückwand des Anbaus: eine Kehlrinne aus Zink liegt auf dem Dach entlang der Wand und führt es zu beiden Seiten ab. Sie braucht Gefälle und wird jeden Herbst vom Laub befreit – ein Dachdecker baut sie dicht ein.'
-              : 'Am Giebel läuft der Dachrand an der Rückwand entlang: ein Anschlussblech schließt die Fuge.') +
-              ' Unter dem Dachrand hätte der Raum keine Stehhöhe. Im Modell bleibt der Überstand des Hauses sichtbar.'
+            'anbau-davor',
+            `„${nm}“ steht ${de(A.fuge, 2)} m vor ${vorH}${warum ? ': ' + warum : ', mit einer Fuge'}.`,
+            `Nichts berührt das Haus, nichts wird abgeschnitten: ${raum ? 'vier eigene Wände, ein eigenes Dach' : 'eine zweite Pfostenreihe trägt die hohe Seite'}. In der Fuge kommst du an Wand und Dachrinne zum Streichen und Laub holen. ${o.giebel ? `Andere Möglichkeit: ${wg ? 'an der Giebelseite passt er direkt ans Haus, mit einem Satteldach unter dem Dachüberstand' : 'unter dem First an der Giebelseite, schmaler oder weniger tief'}.` : 'Direkt am Haus geht es mit weniger Tiefe oder an einer höheren Wand.'}${fragen}`
           );
-        else if (f.anbau.art !== 'raum' && f.anbau.licht < 1.95)
+        } else if (!raum && !A.auf && A.licht < 1.94)
           add(
             it.id,
             'warn',
             'anbau-niedrig',
-            `Unter „${nm}“ bleiben nur ${de(f.anbau.licht, 2)} m Durchgangshöhe – die Traufe ${wirt.name ? 'von ' + wirt.name + ' ' : ''}liegt niedrig.`,
-            'Das Dach muss unter der Traufe des Hauses enden. Mehr Höhe gibt es an der Giebelseite, mit weniger Tiefe – oder der Boden unter dem Vordach wird abgesenkt.'
+            `Unter „${nm}“ bleiben nur ${de(A.licht, 2)} m Durchgangshöhe – ${rand === 'der Traufe' ? 'die Traufe' : 'der Dachrand'} ${bei} liegt niedrig.`,
+            'Das Dach muss unter dem Dachrand des Hauses enden. Mehr Höhe gibt es mit weniger Tiefe, unter dem First einer Giebelseite – oder frei davor.'
           );
-        else if (f.anbau.auf)
+        else if (A.auf)
           add(
             it.id,
             'tipp',
             'anbau-auf',
-            `„${nm}“ sitzt auf dem Dach ${wirt.name ? 'von ' + wirt.name : 'des Hauses'}: unter der niedrigen Traufe könnte niemand stehen.`,
-            'So werden Terrassendächer an Bungalows gebaut: verzinkte Dachsparrenhalter gehen durch die Deckung auf die Sparren des Hauses und tragen die Pfette über der Traufe; jede Durchdringung wird abgedichtet. Die Dachrinne des Hauses läuft darunter weiter. Die Sparren des Hauses müssen die Last tragen – ein Zimmermann schaut es sich an.'
+            `„${nm}“ sitzt auf dem Dach ${bei}: unter der niedrigen Traufe könnte niemand stehen.${breite ? ` Es ist${breite}, so lang ist die Wand.` : ''}`,
+            'So werden Terrassendächer an Bungalows gebaut: verzinkte Dachsparrenhalter gehen über der Außenwand durch die Deckung auf die Sparren des Hauses und tragen die Pfette über der Traufe; jede Durchdringung wird abgedichtet. Die Dachrinne des Hauses läuft darunter weiter. Die Sparren des Hauses müssen die Last tragen – vorher einen Zimmermann fragen. Ohne Eingriff ins Dach geht es frei davor.'
           );
-        else if (f.anbau.flacher || f.anbau.tiefer)
+        else if (A.flacher || A.tiefer || breite)
           add(
             it.id,
             'tipp',
             'anbau-passt',
-            `„${nm}“ ist an die Traufe ${wirt.name ? 'von ' + wirt.name + ' ' : ''}angepasst: ${de(f.anbau.neig, 0)}° Neigung, ${de(f.anbau.licht, 2)} m ${f.anbau.art === 'raum' ? 'Wandhöhe vorn' : 'Durchgangshöhe'}.`,
-            'Das Dach eines Anbaus endet unter der Traufe des Hauses; dafür ist es flacher oder vorn niedriger gebaut als eingestellt.'
+            `„${nm}“ passt unter ${rand === 'der Traufe' ? 'die Traufe' : 'den Dachüberstand'} ${bei}: ${de(A.neig, 0)}° Neigung, ${de(A.licht, 2)} m ${raum ? 'Wandhöhe vorn' : 'Durchgangshöhe'}${breite ? ',' + breite : ''}.`,
+            `Das neue Dach endet unter allem, was vom Haus auskragt, mit Platz für das Anschlussblech; dafür ist es flacher, niedriger oder schmaler als eingestellt. Andere Möglichkeit: ${o.giebel ? 'an der Giebelseite unter dem First oder ' : ''}frei vor dem Haus.${fragen}`
           );
+        // the doors and windows of the house where a room or a veranda's railing meets its wall
+        if (A.an && A.form !== 'frei' && wi && A.art !== 'vordach') {
+          const hw = o.w / 2,
+            quer = wi.oeff.find(q => q.tuer && [-hw, hw].some(x => x + 0.1 > q.a && x - 0.1 < q.b)),
+            zu = wi.oeff.filter(q => q.a > -hw && q.b < hw),
+            tuer = zu.find(q => q.tuer),
+            fenster = zu.filter(q => !q.tuer).length;
+          if (quer)
+            add(
+              it.id,
+              'warn',
+              'anbau-tuer',
+              `Die Seite von „${nm}“ endet vor der Tür ${bei}.`,
+              'Ein Stück zur Seite schieben oder die Breite ändern, dann liegt die Tür ganz drinnen oder ganz draußen.'
+            );
+          else if (raum && tuer)
+            add(
+              it.id,
+              'gut',
+              'anbau-durchgang',
+              `Die Tür ${bei} führt direkt in „${nm}“.`,
+              'So kommst du trocken von einem Raum in den anderen, und die Wand des Hauses bleibt, wie sie ist.'
+            );
+          if (raum && !f.glas && fenster)
+            add(
+              it.id,
+              'hint',
+              'anbau-fenster',
+              `„${nm}“ verdeckt ${fenster === 1 ? 'ein Fenster' : fenster + ' Fenster'} ${bei}.`,
+              'Dahinter wird es dunkler, und gelüftet wird nur noch über die anderen Fenster. Mit Glas statt Brettern (Wintergarten) bleibt das Licht.'
+            );
+        }
       }
       if (dk && B.facts.dach > 0) {
-        if (neigIst < dk.min)
+        // (echt-bauen passung: a winter garden's roof may be of translucent panels – those are tight from 5° on)
+        if (it.typ === 'anbau-wintergarten' && o.wgdach !== 'vsg' && neigIst >= 5 && neigIst < dk.min)
+          add(
+            it.id,
+            'hint',
+            'neigung',
+            `Bei ${de(neigIst, 0)}° Neigung das Dach aus Stegplatten bauen, nicht aus Glas.`,
+            'Stegplatten sind ab 5° dicht (besser 7 bis 10°), Scheiben erst ab 15°: darunter steht das Wasser an den Leisten.'
+          );
+        else if (neigIst < dk.min)
           add(
             it.id,
             'warn',
@@ -1131,5 +1211,5 @@ export const GBREGELN = (() => {
       );
     return out;
   }
-  return { check, corners, wallRect, frontDeg, dirName, polyDist, overlap, inP };
+  return { check, corners, wallRect, frontDeg, dirName, polyDist, overlap, inP, ganzIn };
 })();

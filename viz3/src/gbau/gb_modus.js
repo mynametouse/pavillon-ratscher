@@ -361,9 +361,11 @@ export const GBAU = (() => {
       // (the size it was wished with, before it was taken back to fit)
       const q = GBKAT.opts(it.typ, it.o);
       if (q.wa) delete o.w;
+      if (q.wa && q.dg) delete o.d;
       if (q.wn) o.w = q.wn;
       if (q.dn) o.d = q.dn;
-      for (const k of ['an', 'traufe', 'aufz', 'form', 'fuge', 'wirt', 'wn', 'wg', 'dn', 'dg']) delete o[k];
+      for (const k of ['an', 'traufe', 'aufz', 'form', 'fuge', 'warum', 'giebel', 'wirt', 'wn', 'wg', 'dn', 'dg'])
+        delete o[k];
       if (r) {
         it.x = r.x;
         it.y = r.y;
@@ -1457,7 +1459,7 @@ export const GBAU = (() => {
   }
   const pos = (it, dB) => `Lage ${de(it.x)} / ${de(it.y)} m${dB != null ? ' · ' + de(dB) + ' m zur Grenze' : ''}`;
   const warnLi = w =>
-    `<li class="lv-${w.lvl}"><details><summary><b>${w.lvl === 'warn' ? 'Warnung' : w.lvl === 'gut' ? 'Gut' : w.lvl === 'tipp' ? 'Tipp' : 'Hinweis'}</b>${esc(w.text)}</summary><small>${esc(w.grund)}</small></details></li>`;
+    `<li class="lv-${w.lvl}"><details><summary><b>${w.lvl === 'warn' ? 'Warnung' : w.lvl === 'gut' ? 'Gut' : w.lvl === 'tipp' ? 'Tipp' : 'Hinweis'}</b>${esc(w.text)}</summary><small>${esc(w.grund)}</small>${w.k === 'heute-klein' && window.GBPLATZ ? '<div class="gb-chips"><button type="button" data-gb="raeumen">Umräumen</button></div>' : ''}</details></li>`; // (echt-bauen: gb_platz.js)
   function render(keepInput) {
     if (!U.el) return;
     const show = U.on && (U.kat === 'bauten' || U.kat === 'pavillon');
@@ -1804,7 +1806,10 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
       else setOpt(it.id, 'innen', built(it).o.innen === 'leer' ? GBKAT.typ(it.typ).def.innen : 'leer');
     } else if (d.gb === 'del' && it) remove(it.id);
     else if (d.gb === 'dup' && it) duplicate(it.id);
-    else if (d.gb === 'desel') select(0);
+    else if (d.gb === 'raeumen' && it) {
+      const R = window.GBPLATZ && window.GBPLATZ.raeumen(it.id); // echt-bauen
+      toast(R ? R.text : 'Hier steht nichts mehr im Weg.', 3600);
+    } else if (d.gb === 'desel') select(0);
     else if (d.gb === 'zoom' && it) zoomTo(it);
     else if (d.gb === 'fold') {
       const f = U.el.classList.toggle('folded');
