@@ -6,7 +6,7 @@
 // headroom, price, days of work. What is only assumed is called so.
 //   the place („ort“), handed in: { haeuser, tabu: [{ key, name, trifft }], site, items: [{ id, typ, x, y, az, B }], dinge, plants,
 //                  sonne: { sommer: [obstacles], winter: [obstacles] }, jahr, werk: B → WERKPLAN | null }  (GBPASSUNG, GPLAN, GPSONNE)
-//   the answers („A“): { wofuer, wo: wall id | null, haus: key | null, da: [ids], gross, mittel } – a missing one: „schlag vor“
+//   the answers („A“): { wofuer, wo: wall id | null, haus: key | null, da: [ids], gross, mittel, typ } – a missing one: „schlag vor“
 //   GBASSI.fragen(A)              the questions with their choices as they are now (the sizes' words follow the purpose)
 //   GBASSI.waende(ort, o)         every wall as a card: { id, key, haus, name, sommer, winter, tiefe, bis, hoch, geht, grund … }
 //                                 (waendeNach: the same as a generator, a wall per step)
@@ -124,7 +124,7 @@ export const GBASSI = (() => {
         id: 'wo',
         kurz: 'Wo',
         titel: A.haus ? 'An welcher Seite?' : 'An welcher Wand?',
-        hilfe: 'Die Nummern stehen auch im Garten. Dort antippen geht genauso.',
+        hilfe: 'Dieselben Nummern stehen im Garten zum Antippen.',
       },
       {
         id: 'da',
@@ -138,14 +138,14 @@ export const GBASSI = (() => {
         id: 'gross',
         kurz: 'Größe',
         titel: g[0],
-        hilfe: 'Danach richtet sich die Größe. Was nicht passt, wird kleiner.',
+        hilfe: 'Was nicht ganz passt, wird etwas kleiner.',
         wahl: ['klein', 'mittel', 'gross'].map((id, i) => ({ id, name: g[i + 1][0], text: g[i + 1][1] })),
       },
       {
         id: 'mittel',
         kurz: 'Aufwand',
         titel: 'Wie viel Zeit und Geld?',
-        hilfe: 'Gerechnet zu viert, das Material grob nach Preisen von 2026.',
+        hilfe: 'Gerechnet zu viert, Material nach Preisen von 2026.',
         wahl: MITTEL,
       },
     ];
@@ -831,10 +831,10 @@ export const GBASSI = (() => {
       p += n;
       gr.push(t);
     };
-    if (f.glas) wegen(o.form === 'giebel' && o.wgdach !== 'vsg' ? 0.8 : 1.2, 'helles Dach über dem Kopf');
-    if (F && F.form === 'giebel') wegen(1, 'genauer Anschluss unter dem Hausdach');
-    if (F && F.form === 'auf') wegen(1.6, 'Halter durch das Hausdach');
-    if (f.geschlossen && !f.glas) wegen(1, 'Wände, Fenster und Tür');
+    if (f.glas) wegen(o.form === 'giebel' && o.wgdach !== 'vsg' ? 0.8 : 1.2, 'Glasdach über dem Kopf');
+    if (F && F.form === 'giebel') wegen(1, 'Anschluss ans Haus');
+    if (F && F.form === 'auf') wegen(1.6, 'Halter im Hausdach');
+    if (f.geschlossen && !f.glas) wegen(1, 'Wände und Fenster');
     if (f.feuer) wegen(1, 'Ofen und Rohr');
     if (o.deck === 'gruen') wegen(0.8, 'schweres Dach');
     if (T.tage > 8) wegen(0.5, 'viele Schritte');
@@ -1034,6 +1034,7 @@ export const GBASSI = (() => {
         hint = W.filter(e => e.lvl === 'hint' && !/^(ofen|heute-klein|ziegel|gruendach|frost)$/.test(e.k)).length,
         wert =
           fuer * 10 +
+          (A.typ && A.typ === T.id ? 4 : 0) + // the thing the wish names leads
           E * 3 +
           Math.min(3, mag) * 0.35 -
           klein * 3 -
@@ -1083,7 +1084,7 @@ export const GBASSI = (() => {
   function* suche(A, ort, W) {
     const alle = W || waende(ort, { haus: A.haus || undefined }),
       wand = A.wo ? alle.filter(w => w.id === A.wo) : alle.filter(w => w.geht && (!A.haus || w.key === A.haus)),
-      I = IDEEN.filter(i => !A.wofuer || i.fuer[A.wofuer] > 0),
+      I = IDEEN.filter(i => !A.wofuer || i.fuer[A.wofuer] > 0 || (A.typ && i.typ === A.typ)),
       zweck = i => A.wofuer || Object.entries(i.fuer).sort((a, b) => b[1] - a[1])[0][0],
       P = [],
       paare = [];
