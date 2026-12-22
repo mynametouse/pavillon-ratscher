@@ -309,8 +309,8 @@ export const NACHBARN = (() => {
         [32.25, -48.53],
         [37.69, -50.8],
       ],
-      eave: 2.9,
-      rise: 1.55,
+      eave: 2.55,
+      rise: 1.35, // the ridge at 3.9 m: the canopy height model of the surroundings has a „tree“ of that height exactly on it (43.7 | −28.8)
       grey: 10.5, // metres of its east slope from the north that are covered in grey (a)
     },
     // the pale yellow roof: posts, a slatted wall to the north, half a wall to the east; the goats are under it
@@ -337,7 +337,7 @@ export const NACHBARN = (() => {
         [-6.2, -50.4],
         [-31.9, -36.2],
         [-31.6, -28.0],
-        [-25.7, -17.8],
+        [-23.6, -19.0],
         [-22.4, -9.8], // Hubert's work yard
       ],
       gate: 3,
