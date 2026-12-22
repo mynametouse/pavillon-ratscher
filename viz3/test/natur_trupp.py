@@ -40,6 +40,7 @@ with lib.browser() as b:
 
     def da(n):
         lib.until(pg, "GGSCHAU.B.P.da.every(w => { const e = GGSCHAU.B.LEUTE[w]; return e && e.fig && e.fig.da(); })", 90)
+        steps(2)
         return J("({ da: GGSCHAU.B.P.da, zu: GGSCHAU.B.LEUTE.filter(e => e.fig && e.fig.g.visible).map(e => e.w), i: GGSCHAU.B.i, puppen: GGSCHAU.B.LEUTE.filter(e => e.pup).length })")
 
     try:
@@ -104,7 +105,12 @@ with lib.browser() as b:
         steps(3)
         f1 = E("GGMIT.M.J.filter(u => u.stand === 'fertig').length")
         E("document.querySelector('#ggmit [data-trupp=\"3\"]').click()")
-        steps(12, 0.1)
+        # (first of its kind alone: my part of it is left to them until there is something to share)
+        for _ in range(10):
+            steps(3, 0.1)
+            if E("GGMIT.M.J.some(u => u.stand === 'dran' && !u.trupp.includes(0))"):
+                break
+            E("GGMIT.lass()")
         m3 = J("({ da: GGMIT.M.DA.map(a => a.w), fertig: GGMIT.M.J.filter(u => u.stand === 'fertig').length, dran: GGMIT.M.J.filter(u => u.stand === 'dran' && !u.trupp.includes(0)).length, i: GGMIT.M.i })")
         ck('two come along: what was done stays done, they set to work', m3['da'] == [0, 1, 2] and m3['fertig'] >= f1 and m3['dran'] > 0 and m3['i'] == 6, json.dumps([f1, m3]))
         da(3)

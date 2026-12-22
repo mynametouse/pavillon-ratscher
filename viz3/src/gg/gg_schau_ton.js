@@ -161,7 +161,7 @@ export const GGTON = (() => {
   // In the time lapse forty boards sit down in ten seconds: the same sound again only after a moment, and never more than eight in a
   // second – what falls out was not to be told apart anyway. Two of the eight are kept for the work itself: saw, drill, hammer, spade
   const ENGER = {
-    beton: 0.5, // (natur-trupp: two who pour side by side)
+    beton: 0.9,
     wasser: 1.4,
     kies: 0.4,
     erdwurf: 0.34,
@@ -182,13 +182,21 @@ export const GGTON = (() => {
   const TEIL = { holz: 1, platte: 1, stein: 1, kies: 1, erdwurf: 1, blech: 1, glas: 1, schrauben: 1, beton: 1 };
   const IMMER = { stab: 1, scherben: 1, becher: 1, ukulele: 1, werkzeugkiste: 1, einschenken: 1 };
   let lastT = {},
-    takte = [];
+    takte = [],
+    hand = null; // natur-trupp: whose movement sounds just now
   function zuDicht(art, t) {
     if (IMMER[art]) return false;
-    if (Math.abs(t - (lastT[art] ?? -9)) < (ENGER[art] || 0)) return true;
+    // (natur-trupp: of one pair of hands – two who pour side by side are heard both, only never in the same moment)
+    const eng = ENGER[art] || 0,
+      k = art + (hand ?? '');
+    if (
+      Math.abs(t - (lastT[k] ?? -9)) < eng ||
+      Math.abs(t - (lastT[art] ?? -9)) < (hand == null ? eng : Math.min(eng, 0.12))
+    )
+      return true;
     takte = takte.filter(q => t - q < 1);
     if (takte.length >= (TEIL[art] ? 6 : 8)) return true;
-    lastT[art] = t;
+    lastT[art] = lastT[k] = t;
     takte.push(t);
     return false;
   }
@@ -479,7 +487,9 @@ export const GGTON = (() => {
       a,
       b,
       i => {
+        hand = L.wer;
         const k = W.toene[i][1](L);
+        hand = null;
         if (k && k.g) L.klang = k;
       }
     );

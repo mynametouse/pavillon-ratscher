@@ -200,3 +200,104 @@ test('others come or go on the same site: the stacks stay, the places to wait ar
   assert.deepEqual(P.da, [2, 0], 'who one plays is always there');
   assert.equal(JSON.stringify([...P.pose].map(([id, p]) => [id, p.m])), q);
 });
+
+// what two do side by side is heard twice, what somebody does beside the work of the step stays behind it
+test('every kind of work is heard with one, two and six people, never more than nine sounds in a second', async () => {
+  const THREE = await import('three'),
+    { GGHAND } = await import(GG + 'gg_hand.js'),
+    { GGSCHKERN } = await import(GG + 'gg_schau_kern.js'),
+    { GGTON } = await import(GG + 'gg_schau_ton.js'),
+    { KERN } = await import('../../src/core/kern.js'),
+    node = () => ({
+      connect() {},
+      gain: { value: 0, setTargetAtTime() {} },
+      frequency: {},
+      Q: {},
+      pan: {},
+      playbackRate: { value: 1, setTargetAtTime() {} },
+      start() {},
+      stop() {},
+    }),
+    netz = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(),
+    KLINGT = {
+      saegen: ['saege'],
+      schrauben: ['schrauber'],
+      haemmern: ['nagel', 'schlag'],
+      graben: ['spaten', 'erdwurf'],
+      stampfen: ['stampfer'],
+      giessen: ['beton', 'kies', 'wasser'],
+      mischen: ['mischen'],
+      abziehen: ['abziehen'],
+    };
+  let uhr = 0,
+    B = null;
+  const laeuft = [], // what the sound card plays just now: [end, source]
+    ctx = {
+      currentTime: 0,
+      createBuffer: (a, l, sr) => ({ duration: l / sr, copyToChannel() {} }),
+      createBufferSource() {
+        const s = node();
+        s.start = () => laeuft.push([uhr + (s.buffer ? s.buffer.duration : 0), s]);
+        return s;
+      },
+      createGain: node,
+      createBiquadFilter: node,
+      createStereoPanner: node,
+    },
+    r = { ctx, sfx: node() };
+  GGTON.umgebung({
+    raw: () => r,
+    ohr: () => ({ p: [6, -8, 4], r: [1, 0] }),
+    leerlauf: () => {},
+    tempo: () => (B && B.D && B.laeuft ? Q.raffer(B.D, B.tn) * B.tempoK : 0),
+  });
+  GGTON.verbinde(KERN);
+  for (const n of [1, 2, 6]) {
+    const griffe = [],
+      ton = [],
+      W = werk('pergola');
+    B = GGSCHKERN.buehne(
+      {
+        scene: { add() {}, remove() {} },
+        geoOf: () => netz,
+        mat: () => new THREE.MeshBasicMaterial(),
+        figur: () => null,
+        schlaege: (a, d) => GGHAND.schlaege(a, d),
+        boden: () => 0,
+        dirty() {},
+        melde: (k, d) => KERN.emit(k, d),
+        kamera: null,
+        leute: R.trupp(n),
+      },
+      W,
+      { x: 0, y: 0, az: 180, z: 0 }
+    );
+    const ab = [
+      KERN.tick(dt => B.takt(dt), 'test/trupp'),
+      KERN.on('schau:griff', d => griffe.push({ art: d.art, a: uhr, b: uhr + d.dauer / d.takt })),
+    ];
+    KERN.emit('schau:start', { id: 1, name: W.name, art: 'zuschauen', plan: W });
+    B.zu(1);
+    B.spiel(true);
+    GGTON.S.gespielt.length = 0;
+    GGTON.S.stimmen = 0;
+    for (const bis = uhr + 400; B.i < 7 && uhr < bis; uhr += 0.05) {
+      KERN.update(0.05);
+      while (GGTON.S.gespielt.length) ton.push({ t: uhr, ...GGTON.S.gespielt.shift() });
+      for (let i = laeuft.length; i--;) if (laeuft[i][0] <= uhr) laeuft.splice(i, 1)[0][1].onended();
+    }
+    for (const f of ab) f();
+    KERN.emit('schau:ende', { fertig: false, art: 'zuschauen', minuten: 1 });
+    KERN.update(0.05);
+    B.ende();
+    const G = griffe.filter(g => KLINGT[g.art]);
+    assert.ok(G.length > 12, n + ' people: hardly any work');
+    for (const g of G)
+      assert.ok(
+        ton.some(x => x.da && KLINGT[g.art].includes(x.art) && x.t > g.a - 1 && x.t < Math.max(g.b, g.a + 0.6) + 0.6),
+        `${n} people: ${g.art} at ${g.a.toFixed(1)} s is silent`
+      );
+    for (const x of ton)
+      assert.ok(ton.filter(y => y.t >= x.t && y.t < x.t + 0.95).length <= 9, n + ' people: too many sounds at once');
+  }
+});

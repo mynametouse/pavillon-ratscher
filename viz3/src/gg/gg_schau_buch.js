@@ -1814,7 +1814,9 @@ export const GGSCHBUCH = (() => {
           (zuerst.length || zuletzt.length ? 2 : 0),
         6,
         24
-      ) +
+      ) *
+        // natur-trupp: one or two take longer to watch too – not the same film run through three times as fast
+        (DA.length > 2 ? 1 : DA.length === 2 ? 1.18 : 1.45) +
       (D.warten ? 2 : 0) +
       (D.hoch ? 5 : 0);
     D.film = filmzeit(D);
