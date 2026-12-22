@@ -1,0 +1,2 @@
+# CI of the branch feat/qwen-zaune-statik (order A-2026-12-21-009): quick checks, smoke and these; removed again when it is merged
+garten_zaeune
