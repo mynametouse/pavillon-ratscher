@@ -29,6 +29,7 @@ const STUMM = {
   'render/render.js': {},
   'render/modes.js': {},
   'garden/grass.js': {},
+  'garden/laub_jahr.js': {},
   'gplan/gplan.js': { GPLAN: '{ site: null, ready: false }' },
 };
 const ERSATZ = Object.fromEntries(Object.entries(STUMM).map(([f, werte]) => [f, new Set(Object.keys(werte))]));
@@ -47,6 +48,7 @@ for (const [f, namen] of Object.entries(ERSATZ))
 ` + [...namen].map(n => `export const ${n} = ${STUMM[f][n] || 'leer()'};`).join('\n');
 ERSATZ['core/head.js'] = HEAD;
 const HAKEN = `
+import { readFileSync } from 'node:fs';
 const ERSATZ = ${JSON.stringify(ERSATZ)};
 export async function resolve(s, c, n) {
   try {
@@ -59,6 +61,7 @@ export async function resolve(s, c, n) {
 export async function load(u, c, n) {
   const e = Object.keys(ERSATZ).find(f => u.endsWith('/src/' + f));
   if (e) return { format: 'module', source: ERSATZ[e], shortCircuit: true };
+  if (u.endsWith('.json')) return { format: 'module', source: 'export default ' + readFileSync(new URL(u), 'utf8'), shortCircuit: true };
   if (u.includes('/viz3/src/') && u.endsWith('.js')) { const r = await n(u, { ...c, format: 'module' }); return r; }
   return n(u, c);
 }`;
