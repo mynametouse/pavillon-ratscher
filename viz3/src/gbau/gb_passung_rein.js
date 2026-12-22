@@ -643,10 +643,10 @@ export const GBPASSREIN = (() => {
         if (ab > REICH && !(bleibt && ab <= (war.fuge || 0) + 0.1)) continue;
         // the wall its back was let go at – or where it stands with its joint; of two the nearer one
         const cost =
-            Math.min(Math.abs(ab), Math.abs(ab + F.fuge)) +
-            Math.abs(F.s - Math.max(0, Math.min(L, s))) * 0.5 +
-            Math.abs(t) * 0.15 -
-            (bleibt ? 0.5 : 0);
+          Math.min(Math.abs(ab), Math.abs(ab + F.fuge)) +
+          Math.abs(F.s - Math.max(0, Math.min(L, s))) * 0.5 +
+          Math.abs(t) * 0.15 -
+          (bleibt ? 0.5 : 0);
         if (!best || cost < best.cost - 1e-6) {
           const c = lage(F.s, F.fuge + F.d / 2);
           best = { cost, x: c[0], y: c[1], az, H: h, W, F, L: L0 };
