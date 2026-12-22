@@ -1490,6 +1490,7 @@ export const GBKAT = (() => {
       r.w = Math.ceil(Math.max(0.3, 2 * Math.max(-h[0], h[1])) * 10 - 1e-6) / 10;
       r.d = Math.ceil(Math.max(0.3, 2 * Math.max(-h[2], h[3])) * 10 - 1e-6) / 10;
       r.h = Math.max(0.1, Math.round(h[5] * 100) / 100);
+      r.ueb = 0;
       if (typeof o.name === 'string' && o.name.trim()) r.name = o.name.trim().slice(0, 40);
       if (o.nutz === 4) r.nutz = 4;
       if (['neu', 'grau', 'moos'].includes(o.alter)) r.alter = o.alter;

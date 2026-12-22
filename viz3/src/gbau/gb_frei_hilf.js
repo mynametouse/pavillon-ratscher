@@ -35,6 +35,8 @@ export const GBFREIHILF = (() => {
   function schicht(L, p) {
     const r = F.rahmen(p),
       z = (p.a[2] + p.b[2]) / 2;
+    // (posts: all of the same section – one building, one size of post)
+    if (F.steht(p)) return L.filter(q => q.k === p.k && q.q[0] === p.q[0] && q.q[1] === p.q[1] && F.steht(q));
     if (!F.liegt(p)) return [p];
     return L.filter(q => {
       if (q.k !== p.k || q.q[0] !== p.q[0] || q.q[1] !== p.q[1]) return false;
@@ -110,9 +112,7 @@ export const GBFREIHILF = (() => {
       F.kaesten(p).some(k => {
         if (k.zu === 'g') return false;
         const b = F.aabb(k);
-        return (
-          x > b[0] - m && x < b[1] + m && y > b[2] - m && y < b[3] + m && b[5] > z0 + 0.03 && b[4] < z1 - 0.03
-        );
+        return x > b[0] - m && x < b[1] + m && y > b[2] - m && y < b[3] + m && b[5] > z0 + 0.03 && b[4] < z1 - 0.03;
       })
     );
   function pfostenUnter(L, p, t, o) {
@@ -121,10 +121,7 @@ export const GBFREIHILF = (() => {
     if (q[2] - g < 0.12 || !frei(L, q[0], q[1], g + 0.07, q[2])) return null;
     const dick = klemm(Math.ceil((p.q[0] || 10) / 2) * 2, 8, 14);
     if (q[2] - g < 0.32) return dazu(L, [F.neu('stein', [q[0], q[1], g], q)]);
-    return dazu(L, [
-      GRUND(q[0], q[1], g),
-      F.neu('pfosten', [q[0], q[1], g + 0.06], q, { q: [dick, dick] }),
-    ]);
+    return dazu(L, [GRUND(q[0], q[1], g), F.neu('pfosten', [q[0], q[1], g + 0.06], q, { q: [dick, dick] })]);
   }
   // braces along an axis: wherever a lying bar that runs that way passes over a standing one (on it, or on the beam it carries) –
   // [{ B: the lying bar, S: [new braces] }]
@@ -177,7 +174,10 @@ export const GBFREIHILF = (() => {
   function riegel(L, achse) {
     const n = achse === 'x' ? 0 : 1,
       m = 1 - n,
-      P = L.filter(a => F.istStab(a) && F.steht(a) && a.k !== 'strebe').map(a => ({ a, c: a.a[2] > a.b[2] ? a.a : a.b })),
+      P = L.filter(a => F.istStab(a) && F.steht(a) && a.k !== 'strebe').map(a => ({
+        a,
+        c: a.a[2] > a.b[2] ? a.a : a.b,
+      })),
       N = [];
     P.sort((x, y) => x.c[m] - y.c[m] || x.c[n] - y.c[n]);
     for (let i = 1; i < P.length; i++) {
@@ -196,7 +196,9 @@ export const GBFREIHILF = (() => {
     }
     if (!N.length) return null;
     const M = dazu(L, N),
-      S1 = streben(M, achse).filter(b => !L.some(p => p.i === b.B.i)).flatMap(b => b.S);
+      S1 = streben(M, achse)
+        .filter(b => !L.some(p => p.i === b.B.i))
+        .flatMap(b => b.S);
     return { L: dazu(M, S1), n: N.length, s: S1.length };
   }
   // a prop for a post that stands alone: a strut from two thirds of its height down to a footing beside it
@@ -277,7 +279,7 @@ export const GBFREIHILF = (() => {
       const n = D.ids.length;
       gib(
         D.L,
-        `${n > 1 ? `Die ${n} ${ARTEN[p.k].viele} dieser Lage` : DEN(p)} mit ${qt(q)} statt ${qt(p.q)} nehmen.`,
+        `${n > 1 ? (F.steht(p) ? `Alle ${n} ${ARTEN[p.k].viele}` : `Die ${n} ${ARTEN[p.k].viele} dieser Lage`) : DEN(p)} mit ${qt(q)} statt ${qt(p.q)} nehmen.`,
         (q[0] * q[1]) / (p.q[0] * p.q[1]),
         'dicker'
       );
@@ -342,7 +344,8 @@ export const GBFREIHILF = (() => {
       }
       case 'wackelt': {
         const B = streben(L, m.achse, o),
-          satz = n => `${Gross(zahl(n, 'strebe'))} zwischen Pfosten und Balken setzen: das macht den Bau in dieser Richtung steif.`;
+          satz = n =>
+            `${Gross(zahl(n, 'strebe'))} zwischen Pfosten und Balken setzen: das macht den Bau in dieser Richtung steif.`;
         // the braces of one beam, then of all beams that way
         for (const b of B) gib(dazu(L, b.S), satz(b.S.length), 0.8 * b.S.length, 'strebe');
         if (B.length > 1) {
@@ -442,9 +445,7 @@ export const GBFREIHILF = (() => {
         if (!p || p.k !== 'fundament') break;
         for (const q of ARTEN.fundament.Q.filter(x => x[0] * x[1] > p.q[0] * p.q[1])) {
           const G =
-            m.k === 'boden'
-              ? [p]
-              : L.filter(e => e.k === 'fundament' && P.teile.get(e.i).L.some(x => x.k === m.k));
+            m.k === 'boden' ? [p] : L.filter(e => e.k === 'fundament' && P.teile.get(e.i).L.some(x => x.k === m.k));
           gib(
             tausche(
               L,
@@ -460,7 +461,12 @@ export const GBFREIHILF = (() => {
         break;
       case 'frost':
       case 'platte':
-        gib(eins({ v: 'punkt', a: [p.a[0], p.a[1], gz(p.a) - 0.8] }), 'Das Fundament 80 cm tief gründen.', 1, 'fundament');
+        gib(
+          eins({ v: 'punkt', a: [p.a[0], p.a[1], gz(p.a) - 0.8] }),
+          'Das Fundament 80 cm tief gründen.',
+          1,
+          'fundament'
+        );
         break;
       case 'seil': {
         const steg = p.k === 'haengesteg';
@@ -564,9 +570,7 @@ export const GBFREIHILF = (() => {
   function befunde(P) {
     const A = P.gesamt.filter(g => !g.recht);
     for (const e of P.teile.values()) A.push(...e.L);
-    return A.filter(m => RANG.includes(m.k)).sort(
-      (a, b) => b.stufe - a.stufe || RANG.indexOf(a.k) - RANG.indexOf(b.k)
-    );
+    return A.filter(m => RANG.includes(m.k)).sort((a, b) => b.stufe - a.stufe || RANG.indexOf(a.k) - RANG.indexOf(b.k));
   }
   function vorschlag(L, o = {}, P0) {
     const P = P0 || S.pruefe(L, o),

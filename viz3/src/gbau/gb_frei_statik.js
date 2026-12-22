@@ -313,7 +313,8 @@ export const GBFREISTATIK = (() => {
             o = 12 * c;
           for (let b = 0; b < 4; b++) {
             const no = 6 * (b < 2 ? e.a : e.b) + (b % 2) * 3;
-            for (let k = 0; k < 3; k++) d[o + 3 * b + k] = e.R[k][0] * u[no] + e.R[k][1] * u[no + 1] + e.R[k][2] * u[no + 2];
+            for (let k = 0; k < 3; k++)
+              d[o + 3 * b + k] = e.R[k][0] * u[no] + e.R[k][1] * u[no + 1] + e.R[k][2] * u[no + 2];
           }
           for (let i = 0; i < 12; i++) {
             let v = -e.g[o + i];
@@ -356,7 +357,16 @@ export const GBFREISTATIK = (() => {
       A = ARTEN[p.k];
     if (A.form === 'block') {
       const E = 2e7;
-      return { A: b * h, Wv: 1, Ww: 1, EA: E * b * h, Ev: (E * b * h ** 3) / 12, Ew: (E * h * b ** 3) / 12, GJ: E * 0.05 * b * h, fest: true };
+      return {
+        A: b * h,
+        Wv: 1,
+        Ww: 1,
+        EA: E * b * h,
+        Ev: (E * b * h ** 3) / 12,
+        Ew: (E * h * b ** 3) / 12,
+        GJ: E * 0.05 * b * h,
+        fest: true,
+      };
     }
     if (p.k === 'seil') {
       const Am = (Math.PI / 4) * b * b * 0.5,
@@ -411,7 +421,11 @@ export const GBFREISTATIK = (() => {
       const s = schnitt(Object.assign({}, p, { q })),
         kc = knickzahl(best.sk, s.tr),
         u =
-          (Math.abs(best.mv) / s.Wv + Math.abs(best.mw) / s.Ww) / best.fm +
+          Math.max(
+            Math.abs(best.mv) / s.Wv + (0.7 * Math.abs(best.mw)) / s.Ww,
+            (0.7 * Math.abs(best.mv)) / s.Wv + Math.abs(best.mw) / s.Ww
+          ) /
+            best.fm +
           (best.N < 0 ? -best.N / s.A / (kc * best.fc) : best.N / s.A / best.ft);
       if (u < 0.96) return q;
     }
@@ -461,7 +475,11 @@ export const GBFREISTATIK = (() => {
       gesamt = [],
       melde = (i, k, stufe, text, hilft, rechnung, last, mehr) => {
         const e = i ? E.get(i) : null,
-          m = Object.assign({ k, stufe, text, hilft: hilft || '', rechnung: rechnung || [] }, i ? { i } : {}, mehr || {});
+          m = Object.assign(
+            { k, stufe, text, hilft: hilft || '', rechnung: rechnung || [] },
+            i ? { i } : {},
+            mehr || {}
+          );
         if (!e) return void gesamt.push(m);
         e.L.push(m);
         e.stufe = Math.max(e.stufe, stufe);
@@ -585,7 +603,12 @@ export const GBFREISTATIK = (() => {
         const A = auflager(p, s).length ? auflager(p, s) : auflager(p, I.sNah(s));
         for (const [a, x] of hebel(A, t)) {
           if (Math.abs(x) < 1e-6) continue;
-          last(a.i, add(add(r.a, mul(r.u, a.T)), add(mul(r.v, s), mul(r.w, -p.q[1] / 200))), P.map(v => v * x), tiefe + 1);
+          last(
+            a.i,
+            add(add(r.a, mul(r.u, a.T)), add(mul(r.v, s), mul(r.w, -p.q[1] / 200))),
+            P.map(v => v * x),
+            tiefe + 1
+          );
         }
       } else if (seilLast.has(i)) {
         const u = sub(p.b, p.a);
@@ -660,7 +683,12 @@ export const GBFREISTATIK = (() => {
       return f;
     };
     const anTeile = (C, P, i) => {
-      for (const e of C) last(F.andere(e, i), e.c, P.map(v => v / C.length));
+      for (const e of C)
+        last(
+          F.andere(e, i),
+          e.c,
+          P.map(v => v / C.length)
+        );
     };
     for (const p of T) {
       const g = kg.get(p.i) * KN_KG,
@@ -669,7 +697,15 @@ export const GBFREISTATIK = (() => {
         const C = kont(p.i).filter(e => F.weg(e, p.i)[2] < -0.5);
         if (C.length) anTeile(C, senkrecht(g, 0, 0), p.i);
         else if (!K.boden.has(p.i))
-          melde(p.i, 'steht', 2, 'Das Geländer steht auf nichts.', 'Auf die Kante des Belags oder auf den Randbalken setzen.', [], 1.5);
+          melde(
+            p.i,
+            'steht',
+            2,
+            'Das Geländer steht auf nichts.',
+            'Auf die Kante des Belags oder auf den Randbalken setzen.',
+            [],
+            1.5
+          );
       } else if (p.k === 'treppe' || p.k === 'leiter') {
         const lauf = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]),
           q = p.k === 'treppe' ? nutz * (p.q[0] / 100) * lauf : 1.5,
@@ -688,7 +724,15 @@ export const GBFREISTATIK = (() => {
           );
         else anTeile(oben, senkrecht(g / 2, q / 2, 0), p.i);
         if (!fest)
-          melde(p.i, 'unten', 2, `${dieser(p)} steht unten in der Luft.`, 'Das untere Ende auf den Boden oder einen Stein stellen.', [], 1.5);
+          melde(
+            p.i,
+            'unten',
+            2,
+            `${dieser(p)} steht unten in der Luft.`,
+            'Das untere Ende auf den Boden oder einen Stein stellen.',
+            [],
+            1.5
+          );
         else if (unten.length) anTeile(unten, senkrecht(g / 2, q / 2, 0), p.i);
         if (p.k === 'treppe') {
           const M = F.treppenMass(p),
@@ -710,9 +754,14 @@ export const GBFREISTATIK = (() => {
             fd = (W.kmod.Q * W.fm) / W.gM;
           E.get(p.i).last = Math.max(E.get(p.i).last, sig / fd);
           if (sig > fd)
-            melde(p.i, 'wangen', 2, 'Die Treppe ist zu lang für ihre Wangen.', 'Einen Absatz mit Pfosten in der Mitte einbauen.', [
-              `Moment je Wange ${de(m, 2)} kNm bei ${de(l, 2)} m Länge`,
-            ]);
+            melde(
+              p.i,
+              'wangen',
+              2,
+              'Die Treppe ist zu lang für ihre Wangen.',
+              'Einen Absatz mit Pfosten in der Mitte einbauen.',
+              [`Moment je Wange ${de(m, 2)} kNm bei ${de(l, 2)} m Länge`]
+            );
         } else {
           const w = (Math.atan2(p.b[2] - p.a[2], lauf) * 180) / Math.PI;
           if (w < 60 || w > 80)
@@ -752,8 +801,12 @@ export const GBFREISTATIK = (() => {
           p.i,
           'laeuft',
           2,
-          p.k === 'wasser' ? `Das Wasser läuft weg: ${offen === 4 ? 'ringsum' : 'an ' + offen + (offen > 1 ? ' Seiten' : ' Seite')} fehlt der Rand.` : `Die Erde rutscht heraus: an ${offen} ${offen > 1 ? 'Seiten' : 'Seite'} hält sie nichts.`,
-          p.k === 'wasser' ? 'Ringsum Bretter oder Steine setzen (mit Teichfolie) – oder das Becken in den Boden graben.' : 'Bretter oder Steine davorstellen oder als Hügel mit Böschung schütten.',
+          p.k === 'wasser'
+            ? `Das Wasser läuft weg: ${offen === 4 ? 'ringsum' : 'an ' + offen + (offen > 1 ? ' Seiten' : ' Seite')} fehlt der Rand.`
+            : `Die Erde rutscht heraus: an ${offen} ${offen > 1 ? 'Seiten' : 'Seite'} hält sie nichts.`,
+          p.k === 'wasser'
+            ? 'Ringsum Bretter oder Steine setzen (mit Teichfolie) – oder das Becken in den Boden graben.'
+            : 'Bretter oder Steine davorstellen oder als Hügel mit Böschung schütten.',
           [],
           1.6
         );
@@ -790,7 +843,12 @@ export const GBFREISTATIK = (() => {
         P[3 * iG + 2] = -g * A;
         P[3 * iX] = wx * A;
         P[3 * iY + 1] = wy * A;
-        for (const c of C) last(c.i, c.e.c, P.map(v => (v * Math.max(c.e.a, c.e.b)) / ges));
+        for (const c of C)
+          last(
+            c.i,
+            c.e.c,
+            P.map(v => (v * Math.max(c.e.a, c.e.b)) / ges)
+          );
         continue;
       }
       for (let k = 0; k < ns; k++) {
@@ -868,7 +926,12 @@ export const GBFREISTATIK = (() => {
         [0, 1],
         [1, -1],
       ].forEach(([x, vz]) => {
-        const C = enden(p, x).filter(e => rolle.get(F.andere(e, i)) !== 'last'),
+        // (eye bolts go into a post, else into a beam or a footing – not into the boards beside them)
+        const alle = enden(p, x).filter(e => rolle.get(F.andere(e, i)) !== 'last'),
+          an = f => alle.filter(e => f(by.get(F.andere(e, i)))),
+          pf = an(q => F.istStab(q) && F.steht(q)),
+          st = an(q => rolle.get(q.i) === 'stab'),
+          C = pf.length ? pf : st.length ? st : alle,
           P = vec();
         kraft.forEach((k, c) => {
           for (let z = 0; z < 2; z++) P[3 * c + z] = uh[z] * k.H * vz;
@@ -876,7 +939,15 @@ export const GBFREISTATIK = (() => {
         });
         if (C.length) anTeile(C, P, i);
         else if (!K.boden.has(i))
-          melde(i, 'ende', 2, `${dieser(p)} ist an einem Ende nicht befestigt.`, 'Beide Enden an einen Pfosten, Balken oder ein Fundament führen.', [], 1.6);
+          melde(
+            i,
+            'ende',
+            2,
+            `${dieser(p)} ist an einem Ende nicht befestigt.`,
+            'Beide Enden an einen Pfosten, Balken oder ein Fundament führen.',
+            [],
+            1.6
+          );
       });
       if (r.L < 0.01) continue;
     }
@@ -896,7 +967,13 @@ export const GBFREISTATIK = (() => {
         d = e.a >= e.b ? e.e1 : e.e2,
         n = l > 0.5 ? Math.ceil(l / 0.4) : 1,
         out = [];
-      for (let k = 0; k < n; k++) out.push({ c: add(e.c, mul(d, l * ((k + 0.5) / n - 0.5))), a: e.a >= e.b ? e.a / n : e.a, b: e.a >= e.b ? e.b : e.b / n, n });
+      for (let k = 0; k < n; k++)
+        out.push({
+          c: add(e.c, mul(d, l * ((k + 0.5) / n - 0.5))),
+          a: e.a >= e.b ? e.a / n : e.a,
+          b: e.a >= e.b ? e.b : e.b / n,
+          n,
+        });
       return out;
     };
     // what an area rests on below a point: the bars with their shares
@@ -929,7 +1006,17 @@ export const GBFREISTATIK = (() => {
         // two beams end to end: only a splice, it carries nothing
         if (stoss && Math.abs(up[2]) < 0.6) continue;
         for (const c of teileKontakt(e)) {
-          const o = { e, p: e.p, q: e.q, tp: axial(p, c.c), tq: axial(q, c.c), c, x: 1, stoss, seil: p.k === 'seil' || q.k === 'seil' };
+          const o = {
+            e,
+            p: e.p,
+            q: e.q,
+            tp: axial(p, c.c),
+            tq: axial(q, c.c),
+            c,
+            x: 1,
+            stoss,
+            seil: p.k === 'seil' || q.k === 'seil',
+          };
           merke(e.p, o.tp);
           merke(e.q, o.tq);
           verb.push(o);
@@ -954,7 +1041,8 @@ export const GBFREISTATIK = (() => {
     const steif = [];
     for (const I of flInfo.values()) {
       const p = I.p,
-        k = p.k === 'platte' ? 3000 * (p.q[1] / 2) : p.k === 'dach' && p.v !== 'steg' ? 1500 : p.k === 'dielen' ? 40 : 0;
+        k =
+          p.k === 'platte' ? 3000 * (p.q[1] / 2) : p.k === 'dach' && p.v !== 'steg' ? 1500 : p.k === 'dielen' ? 40 : 0;
       if (!k) continue;
       const P = [];
       for (const c of I.rand)
@@ -982,8 +1070,15 @@ export const GBFREISTATIK = (() => {
       const z = K.boden.get(p.i);
       if (!z) continue;
       const r = R.get(p.i);
-      if (Math.abs(r.u[2]) > 0.3) beschwert.push({ i: p.i, t: p.a[2] < p.b[2] ? 0 : r.L, z });
-      else
+      if (Math.abs(r.u[2]) > 0.3) {
+        // (what stands deep in the ground turns about a point at two thirds of its depth: there the earth holds it)
+        const auf = p.a[2] < p.b[2],
+          P0 = auf ? p.a : p.b,
+          tf = Math.max(0, (boden(P0[0], P0[1]) - P0[2]) / Math.abs(r.u[2])),
+          t = auf ? tf / 3 : r.L - tf / 3;
+        merke(p.i, t);
+        beschwert.push({ i: p.i, t, z, tf: boden(P0[0], P0[1]) - P0[2] });
+      } else
         for (const t of [0.05, 0.5, 0.95]) {
           merke(p.i, r.L * t);
           beschwert.push({ i: p.i, t: r.L * t, z, liegt: true });
@@ -1014,7 +1109,8 @@ export const GBFREISTATIK = (() => {
         q[3 * iY + 1] = W.wind * cw * breit([0, 1, 0]);
       }
       if (p.k === 'brett' && Math.abs(r.w[2]) > 0.94 && Math.abs(r.u[2]) < 0.2) q[3 * iQ + 2] = -nutz * b0;
-      for (let k = 1; k < N.length; k++) FW.stab(N[k - 1].n, N[k].n, [r.u, r.v, r.w], Object.assign({ i: p.i, t0: N[k - 1].t, q }, s));
+      for (let k = 1; k < N.length; k++)
+        FW.stab(N[k - 1].n, N[k].n, [r.u, r.v, r.w], Object.assign({ i: p.i, t0: N[k - 1].t, q }, s));
     }
     const ab = (no, q) => sub(q, FW.KN[no].p);
     for (const o of verb) {
@@ -1064,7 +1160,7 @@ export const GBFREISTATIK = (() => {
         b = blk ? p.q[0] / 100 : r.L / 3,
         d = p.q[blk ? 1 : 0] / 100,
         P = FW.KN[no].p,
-        tief = Math.max(0, boden(P[0], P[1]) - P[2]),
+        tief = Math.max(0, g.tf || 0),
         kz = Math.max(300, W.bett * b * d),
         kh = 0.5 * kz + 2e4 * Math.min(b, d) * tief,
         ein = (2e4 * tief ** 3) / 12;
@@ -1164,8 +1260,12 @@ export const GBFREISTATIK = (() => {
             'seil',
             2,
             `Das Seil ist zu dünn: es zieht mit ${de(zug, 1)} kN, sicher sind ${de(z, 1)} kN.`,
-            q ? `Ein Seil von ${de(q[0] * 10, 0)} mm nehmen${p.v === 'tau' ? ' oder ein Stahlseil' : ''}.` : 'Zwei Seile nebeneinander oder flacher abspannen.',
-            [`Zug ${de(zug, 2)} kN = ${Math.round(zug * 102)} kg · Bruchlast geteilt durch ${p.v === 'tau' ? 7 : 5}, Verlust am Endbeschlag eingerechnet`],
+            q
+              ? `Ein Seil von ${de(q[0] * 10, 0)} mm nehmen${p.v === 'tau' ? ' oder ein Stahlseil' : ''}.`
+              : 'Zwei Seile nebeneinander oder flacher abspannen.',
+            [
+              `Zug ${de(zug, 2)} kN = ${Math.round(zug * 102)} kg · Bruchlast geteilt durch ${p.v === 'tau' ? 7 : 5}, Verlust am Endbeschlag eingerechnet`,
+            ],
             zug / z,
             q ? { q } : null
           );
@@ -1174,7 +1274,9 @@ export const GBFREISTATIK = (() => {
       }
       // bending with normal force, over the whole bar and all combinations
       const cs = FEV.get(p.i).filter(g => g.f.was && (g.f.b < 0 || g.f.was.e || g.f.was.k)),
-        haltT = cs.filter(g => !(g.f.was.e && by.get(g.f.was.p === p.i ? g.f.was.q : g.f.was.p).k === 'strebe')).map(g => g.t),
+        haltT = cs
+          .filter(g => !(g.f.was.e && by.get(g.f.was.p === p.i ? g.f.was.q : g.f.was.p).k === 'strebe'))
+          .map(g => g.t),
         tm = haltT.length ? [Math.min(...haltT), Math.max(...haltT)] : [0, r.L],
         hs = [...new Set(haltT.map(t => Math.round(t * 50) / 50))].sort((a, b) => a - b);
       // buckling length: the longest piece between two holds; a free end counts twice
@@ -1200,7 +1302,10 @@ export const GBFREISTATIK = (() => {
               mv = -(Mv + Vw * y + (qw * y * y) / 2),
               mw = -(Mw - Vv * y - (qv * y * y) / 2),
               N = -N1,
-              sm = Math.abs(mv) / s.Wv + Math.abs(mw) / s.Ww,
+              // (bending both ways: only 70 % of the smaller one counts – EN 1995-1-1, 6.1.6)
+              s1 = Math.abs(mv) / s.Wv,
+              s2 = Math.abs(mw) / s.Ww,
+              sm = Math.max(s1 + 0.7 * s2, 0.7 * s1 + s2),
               sn = Math.abs(N) / s.A,
               u = sm / fm + (N < 0 ? sn / (kc * fc) : sn / ft);
             if (!best || u > best.u) best = { u, mv, mw, N, sm, sn, fm, fc, ft, k, t: x.t0 + y, kc, sk };
@@ -1230,7 +1335,9 @@ export const GBFREISTATIK = (() => {
             'biegung',
             2,
             `${dieser(p)} bricht: ${Math.round(best.u * 100)} % von dem, was ${F.quer(p)} aushält.`,
-            q ? `${de(q[0], 1)} × ${de(q[1], 1)} cm nehmen oder die Spannweite mit einem Pfosten halbieren.` : 'Einen Pfosten in die Mitte stellen.',
+            q
+              ? `${de(q[0], 1)} × ${de(q[1], 1)} cm nehmen oder die Spannweite mit einem Pfosten halbieren.`
+              : 'Einen Pfosten in die Mitte stellen.',
             rech,
             best.u,
             { q, t: best.t }
@@ -1247,12 +1354,25 @@ export const GBFREISTATIK = (() => {
             { q, t: best.t }
           );
       } else if (best.u > 0.92)
-        melde(p.i, 'knapp', 1, `${dieser(p)} ist bis an die Grenze belastet (${Math.round(best.u * 100)} %).`, 'Eine Nummer dicker gibt Sicherheit.', rech, best.u);
+        melde(
+          p.i,
+          'knapp',
+          1,
+          `${dieser(p)} ist bis an die Grenze belastet (${Math.round(best.u * 100)} %).`,
+          'Eine Nummer dicker gibt Sicherheit.',
+          rech,
+          best.u
+        );
       // slender posts even without much load: a hand can bend them
       if (F.steht(p) && s.tr && sk / s.tr > 200)
-        melde(p.i, 'schlank', 1, `${dieser(p)} ist sehr schlank: ${de(sk, 1)} m bei ${F.quer(p)}.`, 'Dicker nehmen oder in der Mitte festhalten.', [
-          `Schlankheit ${Math.round(sk / s.tr)} (Knicklänge ${de(sk, 2)} m), üblich sind höchstens 150 bis 200`,
-        ]);
+        melde(
+          p.i,
+          'schlank',
+          1,
+          `${dieser(p)} ist sehr schlank: ${de(sk, 1)} m bei ${F.quer(p)}.`,
+          'Dicker nehmen oder in der Mitte festhalten.',
+          [`Schlankheit ${Math.round(sk / s.tr)} (Knicklänge ${de(sk, 2)} m), üblich sind höchstens 150 bis 200`]
+        );
       // sag between the places where it is carried
       if (!F.steht(p)) sackt(p, e, s, r, el);
     }
@@ -1268,7 +1388,10 @@ export const GBFREISTATIK = (() => {
         }
         for (const v of auf.values()) if (v > 0) oben += v;
         if (oben < 0.01) continue;
-        const A = [...auf].filter(([, v]) => v > oben * 0.04).map(q => q[0]).sort((a, b) => a - b);
+        const A = [...auf]
+          .filter(([, v]) => v > oben * 0.04)
+          .map(q => q[0])
+          .sort((a, b) => a - b);
         if (!A.length) continue;
         // its line under the load, sampled
         const P = [];
@@ -1300,14 +1423,16 @@ export const GBFREISTATIK = (() => {
           for (const q of P) {
             if (q.t < t0 - 1e-6 || q.t > t1 + 1e-6) continue;
             const f = z(q.t) - q.z;
-            if (f > 0.0005 && (!schlimm || f / lim > schlimm.f / schlimm.lim)) schlimm = { f, lim, l, t: q.t, frei, n: g.n };
+            if (f > 0.0005 && (!schlimm || f / lim > schlimm.f / schlimm.lim))
+              schlimm = { f, lim, l, t: q.t, frei, n: g.n };
           }
         };
         for (let k = 1; k < A.length; k++) {
           const [t0, t1] = [A[k - 1], A[k]],
             z0 = bei(t0),
             z1 = bei(t1);
-          if (t1 - t0 > 0.15) feld(t0, t1, t => z0 + ((z1 - z0) * (t - t0)) / (t1 - t0), t1 - t0, (t1 - t0) / W.durch, false);
+          if (t1 - t0 > 0.15)
+            feld(t0, t1, t => z0 + ((z1 - z0) * (t - t0)) / (t1 - t0), t1 - t0, (t1 - t0) / W.durch, false);
         }
         for (const [t, l] of [
           [A[0], A[0]],
@@ -1315,7 +1440,14 @@ export const GBFREISTATIK = (() => {
         ])
           if (l > 0.12) {
             const z0 = bei(t);
-            feld(t === A[0] && l === A[0] ? 0 : t, t === A[0] && l === A[0] ? t : r.L, () => z0, l, (2 * l) / W.durch, true);
+            feld(
+              t === A[0] && l === A[0] ? 0 : t,
+              t === A[0] && l === A[0] ? t : r.L,
+              () => z0,
+              l,
+              (2 * l) / W.durch,
+              true
+            );
           }
       }
       if (!schlimm) return;
@@ -1353,9 +1485,24 @@ export const GBFREISTATIK = (() => {
         N = nameVon(p);
       if (!I.liegt) {
         if (I.rand.length < 2 && !K.boden.has(p.i))
-          melde(p.i, 'fest', 2, `${dieser(p)} ist nur an einer Seite gehalten.`, 'An mindestens zwei Pfosten oder Balken anschließen.', [], 1.5);
+          melde(
+            p.i,
+            'fest',
+            2,
+            `${dieser(p)} ist nur an einer Seite gehalten.`,
+            'An mindestens zwei Pfosten oder Balken anschließen.',
+            [],
+            1.5
+          );
         if (p.k === 'glas' && p.v !== 'vsg' && p.q[0] * r.L > 160)
-          melde(p.i, 'glas', 1, 'Große Scheibe aus einfachem Glas: sie zerspringt in lange Splitter.', 'Wo Menschen vorbeigehen: Verbundsicherheitsglas.', []);
+          melde(
+            p.i,
+            'glas',
+            1,
+            'Große Scheibe aus einfachem Glas: sie zerspringt in lange Splitter.',
+            'Wo Menschen vorbeigehen: Verbundsicherheitsglas.',
+            []
+          );
         return;
       }
       if (K.boden.has(p.i) && !I.unter.length) return;
@@ -1383,7 +1530,9 @@ export const GBFREISTATIK = (() => {
           alle && !I.unter.length
             ? `${dieser(p)} liegt auf nichts auf.`
             : `${p.k === 'dielen' ? 'Ein Teil der Dielen' : 'Ein Teil: ' + N} liegt nur an einer Stelle oder gar nicht auf.`,
-          p.k === 'dielen' ? 'Balken quer zu den Dielen darunterlegen, höchstens 60 cm auseinander.' : 'Unter beide Enden einen Balken legen.',
+          p.k === 'dielen'
+            ? 'Balken quer zu den Dielen darunterlegen, höchstens 60 cm auseinander.'
+            : 'Unter beide Enden einen Balken legen.',
           ['Jedes Brett braucht mindestens zwei Auflager.'],
           1.6
         );
@@ -1393,9 +1542,18 @@ export const GBFREISTATIK = (() => {
         const grenze = 1.2;
         e.last = Math.max(e.last, feld / grenze);
         if (p.v !== 'vsg')
-          melde(p.i, 'kopf', 2, 'Über dem Kopf darf nur Verbundsicherheitsglas liegen: dieses Glas fällt in Scherben herunter.', 'Verbundsicherheitsglas (VSG) nehmen.', [], 1.5, {
-            vsg: true,
-          });
+          melde(
+            p.i,
+            'kopf',
+            2,
+            'Über dem Kopf darf nur Verbundsicherheitsglas liegen: dieses Glas fällt in Scherben herunter.',
+            'Verbundsicherheitsglas (VSG) nehmen.',
+            [],
+            1.5,
+            {
+              vsg: true,
+            }
+          );
         if (feld > grenze + 0.005)
           melde(
             p.i,
@@ -1406,13 +1564,20 @@ export const GBFREISTATIK = (() => {
             ['Überkopfglas: VSG, zweiseitig aufgelegt bis 1,2 m Stützweite, 1 cm Einstand.'],
             feld / grenze
           );
-        if (I.punkte.length) melde(p.i, 'glaslast', 2, 'Auf Glas darf nichts stehen.', 'Das Teil auf einen Balken setzen.', [], 1.5);
+        if (I.punkte.length)
+          melde(p.i, 'glaslast', 2, 'Auf Glas darf nichts stehen.', 'Das Teil auf einen Balken setzen.', [], 1.5);
         return;
       }
       // timber: the board (or the rafter) alone, a person in the middle or the load on the whole
       const dach = p.k === 'dach',
         bB = p.k === 'dielen' ? F.dielenZahl(p) : 1,
-        breit = dach ? 0.06 : p.k === 'dielen' ? (p.q[0] / 100 / bB) * 0.96 : p.k === 'platte' ? Math.min(0.5, p.q[0] / 100) : p.q[0] / 100,
+        breit = dach
+          ? 0.06
+          : p.k === 'dielen'
+            ? (p.q[0] / 100 / bB) * 0.96
+            : p.k === 'platte'
+              ? Math.min(0.5, p.q[0] / 100)
+              : p.q[0] / 100,
         teil = dach ? p.q[0] / 100 / (F.sparrenZahl(p) - 1) : p.k === 'dielen' ? p.q[0] / 100 / bB : breit,
         fmk = p.k === 'platte' ? 18e3 : W.fm,
         Ek = p.k === 'platte' ? 6e6 : W.E,
@@ -1421,7 +1586,6 @@ export const GBFREISTATIK = (() => {
         g = I.g * teil,
         q = Math.max(I.qn, I.sn) * teil,
         km = W.kmod.S, // one person for minutes, snow for weeks: both „kurz“
-        
         fd = (km * fmk) / W.gM,
         l = Math.max(feld, 0.05),
         cos = Math.max(0.5, Math.cos((I.neig * Math.PI) / 180)),
@@ -1456,10 +1620,19 @@ export const GBFREISTATIK = (() => {
           : 'Einen Balken in die Mitte legen.'
         : `${dicker ? de(dicker, 1) + ' cm dick nehmen oder die' : 'Die'} Balken darunter enger legen, etwa alle ${de(enger * 100, 0)} cm.`;
       if (u > 1)
-        melde(p.i, 'brettbruch', 2, `${wer} bricht: ${de(l, 2)} m weit gespannt ist zu viel für ${de(p.q[1], 1)} cm.`, rat, rech, u, {
-          d: dicker,
-          enger,
-        });
+        melde(
+          p.i,
+          'brettbruch',
+          2,
+          `${wer} bricht: ${de(l, 2)} m weit gespannt ist zu viel für ${de(p.q[1], 1)} cm.`,
+          rat,
+          rech,
+          u,
+          {
+            d: dicker,
+            enger,
+          }
+        );
       else if (wm > lim * 1.05)
         melde(
           p.i,
@@ -1494,7 +1667,9 @@ export const GBFREISTATIK = (() => {
       E.get(i).rechnung = rech;
       E.get(i).zug = H;
       if (Z > z) {
-        const q = (ARTEN[p.k].Q || []).find(x => (steg ? x[0] >= p.q[0] : true) && seilZul((steg ? x[1] : x[0]) * 10, p.v) >= Z);
+        const q = (ARTEN[p.k].Q || []).find(
+          x => (steg ? x[0] >= p.q[0] : true) && seilZul((steg ? x[1] : x[0]) * 10, p.v) >= Z
+        );
         melde(
           i,
           'seil',
@@ -1507,8 +1682,23 @@ export const GBFREISTATIK = (() => {
         );
       }
       if (steg && s.sag / s.l < 0.06)
-        melde(i, 'straff', 1, 'Der Steg ist sehr straff gespannt: er zieht umso stärker an den Enden.', 'Etwa ein Zehntel der Länge durchhängen lassen.', rech);
-      if (steg && s.sag / s.l > 0.16) melde(i, 'schlaff', 1, 'Der Steg hängt so tief durch, dass man am Ende klettert.', 'Etwa ein Zehntel der Länge durchhängen lassen.', rech);
+        melde(
+          i,
+          'straff',
+          1,
+          'Der Steg ist sehr straff gespannt: er zieht umso stärker an den Enden.',
+          'Etwa ein Zehntel der Länge durchhängen lassen.',
+          rech
+        );
+      if (steg && s.sag / s.l > 0.16)
+        melde(
+          i,
+          'schlaff',
+          1,
+          'Der Steg hängt so tief durch, dass man am Ende klettert.',
+          'Etwa ein Zehntel der Länge durchhängen lassen.',
+          rech
+        );
     }
     // ---- joints: held in one place only ----
     for (const p of staebe) {
@@ -1524,10 +1714,13 @@ export const GBFREISTATIK = (() => {
       for (const k of [...KOMBI.slice(0, 2)]) {
         const s = C.reduce((m, g) => add(m, kraftAuf(g, k.v).M), [0, 0, 0]);
         // (several joints close together: their forces make a couple too)
-        const m0 = C.reduce((m, g) => {
-          const P = kraftAuf(g, k.v).P;
-          return add(m, cross(mul(r.u, g.t - ts[0]), P));
-        }, [0, 0, 0]);
+        const m0 = C.reduce(
+          (m, g) => {
+            const P = kraftAuf(g, k.v).P;
+            return add(m, cross(mul(r.u, g.t - ts[0]), P));
+          },
+          [0, 0, 0]
+        );
         M = Math.max(M, len(add(s, m0)));
       }
       const e0 = C.find(g => g.f.was && g.f.was.e),
@@ -1542,7 +1735,9 @@ export const GBFREISTATIK = (() => {
           'dreht',
           2,
           `${dieser(p)} hält nur an einer Stelle und kippt dort ab.`,
-          F.steht(p) ? 'Oben festhalten: mit einem Balken, einer Strebe oder einem Seil.' : 'Eine zweite Stütze darunterstellen oder mit einer Strebe halten.',
+          F.steht(p)
+            ? 'Oben festhalten: mit einem Balken, einer Strebe oder einem Seil.'
+            : 'Eine zweite Stütze darunterstellen oder mit einer Strebe halten.',
           [`Moment in der Verbindung ${de(M, 2)} kNm, Schrauben halten hier etwa ${de(kann, 1)} kNm`],
           M / kann
         );
@@ -1586,8 +1781,12 @@ export const GBFREISTATIK = (() => {
             : ab1.k.n === 'R'
               ? `Stehen alle am überstehenden Rand, hebt sich dieser Fuß: der Bau kippt.`
               : `Dieser Fuß hebt ab: der Bau kippt zur anderen Seite.`,
-          p.k === 'fundament' ? 'Ein größeres Fundament setzen oder die Füße weiter auseinanderstellen.' : 'Mit einem Betonfundament verankern.',
-          [`Kraft im Fuß ${de(ab1.N, 2)} kN (${ab1.k.name || 'Eigengewicht und Menschen'}) – negativ heißt: er zieht nach oben`],
+          p.k === 'fundament'
+            ? 'Ein größeres Fundament setzen oder die Füße weiter auseinanderstellen.'
+            : 'Mit einem Betonfundament verankern.',
+          [
+            `Kraft im Fuß ${de(ab1.N, 2)} kN (${ab1.k.name || 'Eigengewicht und Menschen'}) – negativ heißt: er zieht nach oben`,
+          ],
           1 + -ab1.N
         );
       }
@@ -1608,7 +1807,12 @@ export const GBFREISTATIK = (() => {
       const sig = Nmax / A,
         zul = W.erdreich;
       if (!g.liegt) e.last = Math.max(e.last, Math.min(sig / zul, 9));
-      e.rechnung = e.rechnung && !F.istBlock(p) ? e.rechnung : [`Auf dem Boden ${de(Nmax, 1)} kN auf ${de(g.b * 100, 0)} × ${de(g.d * 100, 0)} cm: ${Math.round(sig)} kN/m², gewachsener Boden trägt ${zul}`];
+      e.rechnung =
+        e.rechnung && !F.istBlock(p)
+          ? e.rechnung
+          : [
+              `Auf dem Boden ${de(Nmax, 1)} kN auf ${de(g.b * 100, 0)} × ${de(g.d * 100, 0)} cm: ${Math.round(sig)} kN/m², gewachsener Boden trägt ${zul}`,
+            ];
       const holz = !F.istBlock(p);
       if (sig > zul && !g.liegt) {
         const q = (ARTEN[p.k].Q || []).find(x => Nmax / ((x[0] * x[1]) / 1e4) <= zul);
@@ -1617,8 +1821,14 @@ export const GBFREISTATIK = (() => {
           'boden',
           sig > zul * 1.5 || !holz ? 2 : 1,
           `${dieser(p)} sackt ein: ${Math.round(sig)} kN/m² drücken auf den Boden, ${zul} hält er aus.`,
-          holz ? 'Ein Fundament daruntersetzen.' : q ? `${de(q[0], 0)} × ${de(q[1], 0)} cm nehmen.` : 'Mehr Füße verteilen die Last.',
-          [`${de(Nmax, 1)} kN ÷ ${de(A, 3)} m² = ${Math.round(sig)} kN/m² (angenommen: gewachsener Boden, nicht untersucht)`],
+          holz
+            ? 'Ein Fundament daruntersetzen.'
+            : q
+              ? `${de(q[0], 0)} × ${de(q[1], 0)} cm nehmen.`
+              : 'Mehr Füße verteilen die Last.',
+          [
+            `${de(Nmax, 1)} kN ÷ ${de(A, 3)} m² = ${Math.round(sig)} kN/m² (angenommen: gewachsener Boden, nicht untersucht)`,
+          ],
           sig / zul,
           { q: holz ? null : q, fund: holz }
         );
@@ -1628,16 +1838,32 @@ export const GBFREISTATIK = (() => {
           p.i,
           'erdreich',
           1,
-          g.tief > 0.1 ? `${dieser(p)} steckt in der Erde und fault dort in wenigen Jahren ab.` : `${dieser(p)} steht auf der Erde: das Holz zieht Wasser und fault.`,
+          g.tief > 0.1
+            ? `${dieser(p)} steckt in der Erde und fault dort in wenigen Jahren ab.`
+            : `${dieser(p)} steht auf der Erde: das Holz zieht Wasser und fault.`,
           'Auf ein Fundament mit Stützenfuß stellen.',
           ['Holz bleibt nur trocken, wenn sein Fuß eine Handbreit über dem Boden steht.'],
           NaN,
           { fund: true }
         );
       if (p.k === 'fundament' && p.v !== 'platte' && g.tief < 0.75)
-        melde(p.i, 'frost', 1, `Das Fundament reicht nur ${Math.round(g.tief * 100)} cm tief: Frost kann es heben.`, '80 cm tief gründen.', ['Frosttiefe hier 80 cm (im Mittelgebirge besser 100 cm)']);
+        melde(
+          p.i,
+          'frost',
+          1,
+          `Das Fundament reicht nur ${Math.round(g.tief * 100)} cm tief: Frost kann es heben.`,
+          '80 cm tief gründen.',
+          ['Frosttiefe hier 80 cm (im Mittelgebirge besser 100 cm)']
+        );
       if (p.k === 'fundament' && p.v === 'platte' && Nmax > 6)
-        melde(p.i, 'platte', 1, 'Die Gehwegplatte trägt hier viel und ist nicht frostfrei gegründet.', 'Ein Punktfundament nehmen.', [`${de(Nmax, 1)} kN Auflast`]);
+        melde(
+          p.i,
+          'platte',
+          1,
+          'Die Gehwegplatte trägt hier viel und ist nicht frostfrei gegründet.',
+          'Ein Punktfundament nehmen.',
+          [`${de(Nmax, 1)} kN Auflast`]
+        );
     }
     // ---- stones lie loose: the load must go through their middle ----
     for (const o of verb) {
@@ -1649,14 +1875,25 @@ export const GBFREISTATIK = (() => {
       for (const k of GEBR) {
         const { P, M } = kraftAuf({ f: o.f, s: 1 }, k.v),
           N = P[2] * (o.e.n[2] > 0 ? -1 : 1); // pressure between the two (+)
-        const u = N < 0.002 ? (N < -0.02 ? 9 : 0) : Math.max(Math.abs(dot(M, o.e.e1)) / o.c.b, Math.abs(dot(M, o.e.e2)) / o.c.a) / N / 0.5;
+        const u =
+          N < 0.002
+            ? N < -0.02
+              ? 9
+              : 0
+            : Math.max(Math.abs(dot(M, o.e.e1)) / o.c.b, Math.abs(dot(M, o.e.e2)) / o.c.a) / N / 0.5;
         if (!schl || u > schl.u) schl = { u, N };
       }
       const oben = o.e.n[2] > 0 ? q : p;
       if (schl && schl.u > 1)
-        melde(oben.i, 'steinkippt', 2, `${dieser(oben)} kippt vom Stein: der Schwerpunkt liegt neben der Auflage.`, 'Weiter zur Mitte rücken oder breiter auflegen.', [
-          `Auflage ${de(o.c.a * 100, 0)} × ${de(o.c.b * 100, 0)} cm`,
-        ], Math.min(3, schl.u));
+        melde(
+          oben.i,
+          'steinkippt',
+          2,
+          `${dieser(oben)} kippt vom Stein: der Schwerpunkt liegt neben der Auflage.`,
+          'Weiter zur Mitte rücken oder breiter auflegen.',
+          [`Auflage ${de(o.c.a * 100, 0)} × ${de(o.c.b * 100, 0)} cm`],
+          Math.min(3, schl.u)
+        );
     }
     // ---- wobbling: sideways, along both directions ----
     const wackelt = {};
@@ -1711,7 +1948,23 @@ export const GBFREISTATIK = (() => {
       const p = by.get(e.p),
         q = by.get(e.q),
         P = [p, q];
-      if (P.some(x => ['strebe', 'seil', 'haengesteg', 'gelaender', 'treppe', 'leiter', 'erde', 'wasser', 'fundament', 'rund'].includes(x.k))) continue;
+      if (
+        P.some(x =>
+          [
+            'strebe',
+            'seil',
+            'haengesteg',
+            'gelaender',
+            'treppe',
+            'leiter',
+            'erde',
+            'wasser',
+            'fundament',
+            'rund',
+          ].includes(x.k)
+        )
+      )
+        continue;
       // (a bar cut askew at its end touches with a corner: that is its joint)
       if (P.some(x => F.istStab(x) && !F.steht(x) && !F.liegt(x))) continue;
       const kl = F.volumen(p) < F.volumen(q) ? p : q,
@@ -1835,7 +2088,9 @@ export const GBFREISTATIK = (() => {
             const q = add(add(c, mul(n, d)), [0, 0, h]);
             return K.some(({ b }) => {
               const e = sub(q, b.c);
-              return Math.abs(dot(e, b.u)) < b.hu + m && Math.abs(dot(e, b.v)) < b.hv + m && Math.abs(dot(e, b.w)) < b.hw + m;
+              return (
+                Math.abs(dot(e, b.u)) < b.hu + m && Math.abs(dot(e, b.v)) < b.hv + m && Math.abs(dot(e, b.w)) < b.hw + m
+              );
             });
           };
         // something at hip height within 20 cm of the edge, or a floor going on beyond it
@@ -1843,7 +2098,9 @@ export const GBFREISTATIK = (() => {
         const st = T.some(
           q =>
             (q.k === 'treppe' || q.k === 'leiter' || q.k === 'haengesteg') &&
-            [q.a, q.b].some(e => Math.abs(e[2] - c[2]) < 0.25 && Math.hypot(e[0] - c[0], e[1] - c[1]) < q.q[0] / 200 + 0.15)
+            [q.a, q.b].some(
+              e => Math.abs(e[2] - c[2]) < 0.25 && Math.hypot(e[0] - c[0], e[1] - c[1]) < q.q[0] / 200 + 0.15
+            )
         );
         if (!st) offen += l / k;
       }

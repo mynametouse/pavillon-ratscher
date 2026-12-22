@@ -11,10 +11,8 @@ export const GBFREIBSP = (() => {
     fuss = (x, y, q = [40, 40]) => teil('fundament', [x, y, T], [x, y, O], { q }),
     pfosten = (x, y, z, q = [10, 10], von = O) => teil('pfosten', [x, y, von], [x, y, z], { q }),
     // a lying timber along x or y, its underside at the height z
-    quer = (x0, x1, y, z, q = [8, 16]) =>
-      teil('balken', [x0, y, z + q[1] / 200], [x1, y, z + q[1] / 200], { q }),
-    laengs = (x, y0, y1, z, q = [8, 16]) =>
-      teil('balken', [x, y0, z + q[1] / 200], [x, y1, z + q[1] / 200], { q }),
+    quer = (x0, x1, y, z, q = [8, 16]) => teil('balken', [x0, y, z + q[1] / 200], [x1, y, z + q[1] / 200], { q }),
+    laengs = (x, y0, y1, z, q = [8, 16]) => teil('balken', [x, y0, z + q[1] / 200], [x, y1, z + q[1] / 200], { q }),
     // a brace at 45° between a post's side (the post at x, y with half its width h) and a timber's underside z; dx, dy: which way
     strebe = (x, y, h, z, l, dx, dy, q = [8, 8]) =>
       teil('strebe', [x + dx * h, y + dy * h, z - l], [x + dx * (h + l), y + dy * (h + l), z], { q });
@@ -62,15 +60,23 @@ export const GBFREIBSP = (() => {
       for (const s of [-1, 1]) L.push(teil('fundament', [x, s * y, T], [x, s * y, z0], { q: [40, 40] }));
     for (const s of [-1, 1]) L.push(quer(-a, a, s * y, z0, h));
     // the boards lie across: they run along y
-    L.push(teil('dielen', [0, -breit / 2, zB + d / 200], [0, breit / 2, zB + d / 200], { q: [Math.round(2 * a * 100), d] }));
+    L.push(
+      teil('dielen', [0, -breit / 2, zB + d / 200], [0, breit / 2, zB + d / 200], { q: [Math.round(2 * a * 100), d] })
+    );
     for (const s of [-1, 1])
       L.push(
-        teil('gelaender', [-a + 0.05, s * (breit / 2 - 0.07), zB + d / 100], [a - 0.05, s * (breit / 2 - 0.07), zB + d / 100], {
-          q: [8, 100],
-        })
+        teil(
+          'gelaender',
+          [-a + 0.05, s * (breit / 2 - 0.07), zB + d / 100],
+          [a - 0.05, s * (breit / 2 - 0.07), zB + d / 100],
+          {
+            q: [8, 100],
+          }
+        )
       );
     // a flat stone as a step at both ends
-    for (const s of [-1, 1]) L.push(teil('stein', [s * (a + 0.24), 0, -0.05], [s * (a + 0.24), 0, 0.17], { q: [40, 90] }));
+    for (const s of [-1, 1])
+      L.push(teil('stein', [s * (a + 0.24), 0, -0.05], [s * (a + 0.24), 0, 0.17], { q: [40, 90] }));
     return L;
   }
   // ---- 3. a rope bridge between two platforms ----
@@ -81,39 +87,37 @@ export const GBFREIBSP = (() => {
       zJ = zD - 0.12, // joists 6 × 12
       zB = zJ - 0.16; // beams 8 × 16
     for (const s of [-1, 1]) {
-      // the platform: 1,5 m deep, its inner edge at the rope bridge
-      const X = t => s * (weit / 2 + t), // t: from the inner edge outwards
-        B = 0.75,
-        p = 0.56;
+      // the platform: 1,5 m deep, its inner edge at the rope bridge; t: from that edge outwards
+      const X = t => s * (weit / 2 + t),
+        von = (t0, t1) => [Math.min(X(t0), X(t1)), Math.max(X(t0), X(t1))],
+        B = 0.8,
+        p = 0.56,
+        [x0, x1] = von(0, 1.44);
       for (const y of [-p, p]) {
-        // the two tall posts at the inner edge carry the ropes, the outer ones stand under the beams
-        L.push(fuss(X(0.3), y, [50, 50]), pfosten(X(0.3), y, hoch + 1.1, [12, 12]));
-        L.push(fuss(X(1.25), y, [50, 50]), pfosten(X(1.25), y, zB, [12, 12]));
-        // the beam: on the outer post, bolted to the side of the inner one
-        const yb = y + Math.sign(y) * 0.1;
-        L.push(quer(Math.min(X(0.06), X(1.44)), Math.max(X(0.06), X(1.44)), yb, zB));
-        // a steel rope from the inner post's height down to the outer footing takes the pull of the bridge
-        L.push(teil('seil', [X(0.36), y, zJ - 0.05], [X(1.16), y, O + 0.02], { q: [1.2, 1.2], v: 'stahl', s: 0 }));
-        L.push(strebe(X(1.25), y, 0.06, zB, 0.45, 0, -Math.sign(y)));
+        const n = Math.sign(y);
+        // two tall posts at the inner edge hold the ropes, the outer ones stand under the beams
+        L.push(fuss(X(0.06), y, [50, 50]), pfosten(X(0.06), y, hoch + 1.1, [12, 12]));
+        L.push(fuss(X(1.25), y, [60, 60]), pfosten(X(1.25), y, zB, [12, 12]));
+        // the beam: over the edge of the outer post, bolted to the side of the inner one
+        L.push(quer(x0, x1, y + n * 0.1, zB));
+        // a steel rope from the inner post, under the deck, down to the outer footing: it takes the pull of the bridge
+        L.push(teil('seil', [X(0.12), y, zJ - 0.03], [X(1.17), y, O + 0.02], { q: [1.2, 1.2], v: 'stahl', s: 0 }));
+        L.push(strebe(X(1.25), y, 0.06, zB, 0.45, 0, -n));
       }
       L.push(laengs(X(1.25), -p + 0.06, p - 0.06, zB, [8, 16]));
-      for (const t of [0.1, 0.5, 0.95, 1.4]) L.push(laengs(X(t), -B, B, zJ, [6, 12]));
-      // boards along the bridge: beside the tall posts and between them
+      for (const t of [0.17, 0.56, 0.98, 1.4]) L.push(laengs(X(t), -B, B, zJ, [6, 12]));
+      // boards along the bridge: between the tall posts to the very edge, beside them up to the first joist
       const z = zD + d / 200,
-        deck = (t0, t1, y0, y1) =>
-          teil('dielen', [Math.min(X(t0), X(t1)), (y0 + y1) / 2, z], [Math.max(X(t0), X(t1)), (y0 + y1) / 2, z], {
-            q: [Math.round((y1 - y0) * 100), d],
+        deck = (t0, t1, a, b) =>
+          teil('dielen', [von(t0, t1)[0], (a + b) / 2, z], [von(t0, t1)[1], (a + b) / 2, z], {
+            q: [Math.round((b - a) * 100), d],
           });
-      L.push(deck(0.06, 1.44, -0.49, 0.49), deck(0.38, 1.44, -B, -0.5), deck(0.38, 1.44, 0.5, B));
+      L.push(deck(0.13, 1.44, -0.49, 0.49), deck(0.14, 1.44, -B, -0.5), deck(0.14, 1.44, 0.5, B));
       for (const y of [-B + 0.05, B - 0.05])
-        L.push(
-          teil('gelaender', [Math.min(X(0.38), X(1.44)), y, hoch], [Math.max(X(0.38), X(1.44)), y, hoch], { q: [8, 100] })
-        );
-      L.push(teil('treppe', [X(1.44 + 1.55), 0, 0], [X(1.44), 0, hoch], { q: [80, 24] }));
+        L.push(teil('gelaender', [von(0.14, 1.44)[0], y, hoch], [von(0.14, 1.44)[1], y, hoch], { q: [8, 100] }));
+      L.push(teil('treppe', [X(1.44 + 1.6), 0, 0], [X(1.44), 0, hoch], { q: [80, 24] }));
     }
-    L.push(
-      teil('haengesteg', [-weit / 2 - 0.08, 0, hoch], [weit / 2 + 0.08, 0, hoch], { q: [90, 1.6], s: weit / 9 })
-    );
+    L.push(teil('haengesteg', [-weit / 2 - 0.12, 0, hoch], [weit / 2 + 0.12, 0, hoch], { q: [100, 1.6], s: weit / 9 }));
     return L;
   }
   const BEISPIELE = [

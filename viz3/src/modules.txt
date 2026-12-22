@@ -189,6 +189,8 @@ gbau/gb_oeffnung_rein.js    # garten-oeffnung the windows and doors of a planned
 gbau/gb_frei.js             # echt-bauen baukasten building freely from real parts: the parts, how they touch, what they look like – pure, imports nothing (GBFREI)
 gbau/gb_frei_statik.js      # echt-bauen baukasten … does it hold: a frame in space, bending, buckling, sag, sway, tipping, ropes – pure (GBFREISTATIK)
 gbau/gb_frei_hilf.js        # echt-bauen baukasten … „Reparieren“: the smallest change that makes it hold – pure (GBFREIHILF)
+gbau/gb_frei_werk.js        # echt-bauen baukasten … put up step by step: the plan for the crew from what carries what – pure (GBFREIWERK)
+gbau/gb_frei_beispiele.js   # echt-bauen baukasten … three examples to start from: a lookout at a tree, a footbridge, a rope bridge – pure (GBFREIBSP)
 gbau/gb_katalog.js          # feat/gartenbau the catalogue: types, options, limits – pure (GBKAT)
 gbau/gb_wg_plan.js          # echt-bauen … how it is built: the steps with texts, tools, hands and what is needed only for a time – pure (GBWGPLAN)
 gbau/gb_wg.js               # echt-bauen a winter garden at a gable: a saddle roof under the house's verge, piece by piece, with its own building plan – pure (GBWG)

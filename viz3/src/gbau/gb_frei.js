@@ -546,8 +546,7 @@ export const GBFREI = (() => {
   // ---------------------------------------------------------------- touching ----------------------------------------------------------------
   const achsen = B => [B.u, B.v, B.w],
     halbe = B => [B.hu, B.hv, B.hw];
-  const reicht = (B, n) =>
-    B.hu * Math.abs(dot(B.u, n)) + B.hv * Math.abs(dot(B.v, n)) + B.hw * Math.abs(dot(B.w, n));
+  const reicht = (B, n) => B.hu * Math.abs(dot(B.u, n)) + B.hv * Math.abs(dot(B.v, n)) + B.hw * Math.abs(dot(B.w, n));
   const EX = [1, 0, 0],
     EY = [0, 1, 0],
     EZ = [0, 0, 1];
@@ -654,10 +653,7 @@ export const GBFREI = (() => {
       if (s < c0) c0 = s;
       if (s > c1) c1 = s;
     }
-    const c = add(
-      add(mul(pat.e1, (pat.a0 + pat.a1) / 2), mul(pat.e2, (pat.b0 + pat.b1) / 2)),
-      mul(n, (c0 + c1) / 2)
-    );
+    const c = add(add(mul(pat.e1, (pat.a0 + pat.a1) / 2), mul(pat.e2, (pat.b0 + pat.b1) / 2)), mul(n, (c0 + c1) / 2));
     return {
       n,
       tief: best.t,
@@ -752,13 +748,12 @@ export const GBFREI = (() => {
     if (p.k === 'dach') {
       const n = sparrenZahl(p),
         F = (p.q[0] / 100) * L;
-      return (
-        n * 0.06 * (p.q[1] / 100) * L * 500 + F * (p.v === 'steg' ? 3 : 0.024 * 500 + (p.v === 'blech' ? 7 : 6))
-      );
+      return n * 0.06 * (p.q[1] / 100) * L * 500 + F * (p.v === 'steg' ? 3 : 0.024 * 500 + (p.v === 'blech' ? 7 : 6));
     }
     if (p.k === 'seil') return volumen(p) * (p.v === 'tau' ? 900 : 4400);
     if (p.k === 'gelaender') return L * (p.v === 'seile' ? 12 : 22);
-    if (p.k === 'treppe') return 2 * 0.05 * 0.24 * (L + 0.2) * 500 + treppenMass(p).n * 0.045 * 0.27 * (p.q[0] / 100) * 500;
+    if (p.k === 'treppe')
+      return 2 * 0.05 * 0.24 * (L + 0.2) * 500 + treppenMass(p).n * 0.045 * 0.27 * (p.q[0] / 100) * 500;
     if (p.k === 'leiter') return (L + 0.9) * 0.04 * 0.08 * 2 * 500 + (L / 0.28) * 0.45;
     if (p.k === 'haengesteg') return L * ((p.q[0] / 100) * 0.04 * 500 * 0.95 + 3);
     return volumen(p) * A.rho;
@@ -871,6 +866,8 @@ export const GBFREI = (() => {
     const p = { a: A, b: B, r };
     holz(K, m, p, rahmen(p), b / 2, h / 2, null, null, x);
   }
+  // the same marks with a role: was names what a piece of a thing is (gb_frei_werk.js sets them one after another; g is a box's grain)
+  const als = (x, was) => Object.assign({}, x, { was });
   const N0 = { K: null, by: new Map() };
   // what the 3D model shows of a part. N: { K: kontakte(L), by: Map id → part } – with it ends are cut to fit
   function koerper(K, p, N = N0) {
@@ -910,11 +907,12 @@ export const GBFREI = (() => {
         st = (2 * hb + FUGE) / n;
       for (let i = 0; i < n; i++) {
         const o = mul(R.v, -hb + st * i + (st - FUGE) / 2);
-        holz(K, A.m, { a: add(p.a, o), b: add(p.b, o), r: p.r }, R, (st - FUGE) / 2, hh, null, null, x);
+        holz(K, A.m, { a: add(p.a, o), b: add(p.b, o), r: p.r }, R, (st - FUGE) / 2, hh, null, null, als(x, 'brett'));
       }
       return;
     }
-    if (p.k === 'platte' || p.k === 'glas') return holz(K, A.m, p, R, hb, hh, null, null, Object.assign({ glass: p.k === 'glas' }, x));
+    if (p.k === 'platte' || p.k === 'glas')
+      return holz(K, A.m, p, R, hb, hh, null, null, Object.assign({ glass: p.k === 'glas' }, x));
     if (p.k === 'dach') return dach(K, p, R, hb, hh, x);
     if (p.k === 'gelaender') return gelaender(K, p, R, x);
     if (p.k === 'treppe') return treppe(K, p, x);
@@ -945,9 +943,10 @@ export const GBFREI = (() => {
       Q(hb, hh, z1 - 0.045 - fuss, z1 - fuss, 'platte');
     } else Q(hb, hh, p.a[2], z1 - fuss, 'beton');
     if (fuss) {
-      Q(0.05, 0.05, z1 - 0.008, z1, 'stahl');
-      K.pipe('stahl', 'z', [c[0], c[1], z1 - fuss + (fuss - 0.008) / 2], fuss - 0.008, 0.012, x);
-      Q(0.06, 0.06, z1 - fuss, z1 - fuss + 0.006, 'stahl');
+      const f = { was: 'fuss' };
+      Q(0.05, 0.05, z1 - 0.008, z1, 'stahl', f);
+      K.pipe('stahl', 'z', [c[0], c[1], z1 - fuss + (fuss - 0.008) / 2], fuss - 0.008, 0.012, als(x, 'fuss'));
+      Q(0.06, 0.06, z1 - fuss, z1 - fuss + 0.006, 'stahl', f);
     }
   }
   function erde(K, p, R, hb, hh, x) {
@@ -966,7 +965,7 @@ export const GBFREI = (() => {
   function dach(K, p, R, hb, hh, x) {
     const n = sparrenZahl(p),
       steg = p.v === 'steg',
-      ab = (z, d, m, ueb) =>
+      ab = (z, d, m, ueb, g) =>
         // a layer lying on the rafters, z above their middle
         holz(
           K,
@@ -981,16 +980,16 @@ export const GBFREI = (() => {
           d / 2,
           null,
           null,
-          Object.assign({ glass: steg }, x)
+          Object.assign({ glass: steg }, als(x, g))
         );
     for (let i = 0; i < n; i++) {
       const o = mul(R.v, -hb + 0.03 + ((2 * hb - 0.06) * i) / (n - 1));
-      holz(K, 'holz', { a: add(p.a, o), b: add(p.b, o), r: p.r }, R, 0.03, hh, null, null, x);
+      holz(K, 'holz', { a: add(p.a, o), b: add(p.b, o), r: p.r }, R, 0.03, hh, null, null, als(x, 'sparren'));
     }
-    if (steg) ab(hh, 0.016, DACHM.steg, 0.04);
+    if (steg) ab(hh, 0.016, DACHM.steg, 0.04, 'deckung');
     else {
-      ab(hh, 0.024, 'schal', 0.02);
-      ab(hh + 0.024, 0.01, DACHM[p.v] || DACHM.pappe, 0.04);
+      ab(hh, 0.024, 'schal', 0.02, 'schalung');
+      ab(hh + 0.024, 0.01, DACHM[p.v] || DACHM.pappe, 0.04, 'deckung');
     }
   }
   function gelaender(K, p, R, x) {
@@ -1001,26 +1000,28 @@ export const GBFREI = (() => {
       e = 0.04;
     for (let i = 0; i <= n; i++) {
       const t = e + ((R.L - 2 * e) * i) / n;
-      latte(K, 'holz', am(t, 0), am(t, H - 0.04), 0.08, 0.08, x);
+      latte(K, 'holz', am(t, 0), am(t, H - 0.04), 0.08, 0.08, als(x, 'pfosten'));
     }
-    latte(K, 'moebel', am(-0.02, H - 0.02), am(R.L + 0.02, H - 0.02), 0.12, 0.04, x);
+    latte(K, 'moebel', am(-0.02, H - 0.02), am(R.L + 0.02, H - 0.02), 0.12, 0.04, als(x, 'handlauf'));
     if (p.v === 'bretter') {
-      for (let h = 0.16; h < H - 0.14; h += 0.2) latte(K, 'moebel', am(0, h, 0.05), am(R.L, h, 0.05), 0.024, 0.12, x);
+      for (let h = 0.16; h < H - 0.14; h += 0.2)
+        latte(K, 'moebel', am(0, h, 0.05), am(R.L, h, 0.05), 0.024, 0.12, als(x, 'riegel'));
       return;
     }
     if (p.v === 'seile') {
-      for (let h = 0.12; h < H - 0.06; h += 0.115) seilzug(K, 'stahl', [am(e, h), am(R.L - e, h)], 0.004, x);
+      for (let h = 0.12; h < H - 0.06; h += 0.115)
+        seilzug(K, 'stahl', [am(e, h), am(R.L - e, h)], 0.004, als(x, 'riegel'));
       return;
     }
     // two rails and upright bars not more than 11 cm apart: a child's head does not fit through, and nothing to climb on
-    for (const h of [0.1, H - 0.1]) latte(K, 'moebel', am(e, h), am(R.L - e, h), 0.04, 0.06, x);
+    for (const h of [0.1, H - 0.1]) latte(K, 'moebel', am(e, h), am(R.L - e, h), 0.04, 0.06, als(x, 'riegel'));
     for (let i = 0; i < n; i++) {
       const t0 = e + ((R.L - 2 * e) * i) / n + 0.04,
         t1 = e + ((R.L - 2 * e) * (i + 1)) / n - 0.04,
         k = Math.max(0, Math.ceil((t1 - t0) / 0.14) - 1);
       for (let j = 1; j <= k; j++) {
         const t = t0 + ((t1 - t0) * j) / (k + 1);
-        latte(K, 'moebel', am(t, 0.13), am(t, H - 0.13), 0.028, 0.028, x);
+        latte(K, 'moebel', am(t, 0.13), am(t, H - 0.13), 0.028, 0.028, als(x, 'stab'));
       }
     }
   }
@@ -1051,15 +1052,31 @@ export const GBFREI = (() => {
           b = q => [mm4(p.a[g] + T.u[g] * q[0]), mm4(p.a[2] + q[1])],
           e0 = p.a[m] + T.v[m] * o0,
           e1 = p.a[m] + T.v[m] * o1;
-        K.prism('holz', quer, Math.min(e0, e1), Math.max(e0, e1), P.map(b), x);
+        K.prism('holz', quer, Math.min(e0, e1), Math.max(e0, e1), P.map(b), als(x, 'wange'));
       } else {
         const c = 0.05 - f / 2;
-        latte(K, 'holz', am(0.06, c + 0.06 * k, (o0 + o1) / 2), am(T.lauf, z(T.lauf) - f / 2, (o0 + o1) / 2), 0.05, 0.24, x);
+        latte(
+          K,
+          'holz',
+          am(0.06, c + 0.06 * k, (o0 + o1) / 2),
+          am(T.lauf, z(T.lauf) - f / 2, (o0 + o1) / 2),
+          0.05,
+          0.24,
+          als(x, 'wange')
+        );
       }
     }
     for (let i = 1; i < T.n; i++) {
       const l = T.au * i;
-      latte(K, 'moebel', am(l - T.au / 2 + 0.01, T.st * i - 0.0225, -hb + 0.05), am(l - T.au / 2 + 0.01, T.st * i - 0.0225, hb - 0.05), Math.min(0.29, T.au + 0.04), 0.045, x);
+      latte(
+        K,
+        'moebel',
+        am(l - T.au / 2 + 0.01, T.st * i - 0.0225, -hb + 0.05),
+        am(l - T.au / 2 + 0.01, T.st * i - 0.0225, hb - 0.05),
+        Math.min(0.29, T.au + 0.04),
+        0.045,
+        als(x, 'stufe')
+      );
     }
   }
   function leiter(K, p, R, x) {
@@ -1093,12 +1110,19 @@ export const GBFREI = (() => {
         return L;
       };
     for (const s of [-1, 1]) {
-      seilzug(K, 'stahl', kette(s * (hb - 0.06), -0.045 - r, 1), r, x); // carrying ropes under the boards
-      seilzug(K, 'stab', kette(s * (hb + 0.02), 1, 0.85), 0.011, x); // hand ropes a metre up
+      const lr = s < 0 ? '1' : '2';
+      seilzug(K, 'stahl', kette(s * (hb - 0.06), -0.045 - r, 1), r, als(x, 'tragseil' + lr)); // carrying ropes under the boards
+      seilzug(K, 'stab', kette(s * (hb + 0.02), 1, 0.85), 0.011, als(x, 'handseil' + lr)); // hand ropes a metre up
       const h = Math.max(3, Math.round(R.L / 0.8));
       for (let i = 1; i < h; i++) {
         const t = i / h;
-        seilzug(K, 'stab', [an(t, s * (hb - 0.02), -0.04), an(t, s * (hb + 0.02), 1 + durchhang(p, t) * 0.15)], 0.005, x);
+        seilzug(
+          K,
+          'stab',
+          [an(t, s * (hb - 0.02), -0.04), an(t, s * (hb + 0.02), 1 + durchhang(p, t) * 0.15)],
+          0.005,
+          als(x, 'haenger' + lr)
+        );
       }
     }
     for (let i = 0; i < N; i++) {
@@ -1110,7 +1134,17 @@ export const GBFREI = (() => {
         a = add(m, mul(R.v, -hb)),
         b = add(m, mul(R.v, hb));
       // (a board across the walkway: its width lies along the ropes)
-      holz(K, 'moebel', { a, b }, { a, u: R.v, v: mul(S.u, -1), w: S.w, L: 2 * hb }, S.L / 2, 0.02, null, null, x);
+      holz(
+        K,
+        'moebel',
+        { a, b },
+        { a, u: R.v, v: mul(S.u, -1), w: S.w, L: 2 * hb },
+        S.L / 2,
+        0.02,
+        null,
+        null,
+        als(x, 'brett')
+      );
     }
   }
   // ---------------------------------------------------------------- walking on it, bumping into it ----------------------------------------------------------------
@@ -1151,7 +1185,15 @@ export const GBFREI = (() => {
       const n = Math.max(2, Math.round(R.L / 0.28)),
         l = R.L * uh;
       for (let i = 1; i <= n; i++)
-        feld([p.a[0], p.a[1]], u, (l * (i - 1)) / n - 0.05, (l * i) / n + 0.05, hb, p.a[2] + ((p.b[2] - p.a[2]) * i) / n - 0.02, 'ladder');
+        feld(
+          [p.a[0], p.a[1]],
+          u,
+          (l * (i - 1)) / n - 0.05,
+          (l * i) / n + 0.05,
+          hb,
+          p.a[2] + ((p.b[2] - p.a[2]) * i) / n - 0.02,
+          'ladder'
+        );
       return out;
     }
     if (p.k === 'haengesteg') {
@@ -1228,7 +1270,9 @@ export const GBFREI = (() => {
         const n = Math.max(2, Math.ceil((2 * B.hu * Math.abs(B.u[2])) / 0.4));
         for (let i = 0; i < n; i++)
           out.push(
-            aabb(Object.assign({}, B, { c: add(B.c, mul(B.u, -B.hu + (2 * B.hu * (i + 0.5)) / n)), hu: B.hu / n })).concat([null])
+            aabb(
+              Object.assign({}, B, { c: add(B.c, mul(B.u, -B.hu + (2 * B.hu * (i + 0.5)) / n)), hu: B.hu / n })
+            ).concat([null])
           );
       }
     }
@@ -1241,15 +1285,26 @@ export const GBFREI = (() => {
       m = v => Math.ceil(v * 20) / 20;
     switch (p.k) {
       case 'fundament':
-        if (p.v === 'platte') K.fl('Material', `Gehwegplatten ${de(p.q[0], 0)} × ${de(p.q[1], 0)} cm mit Kiesbett`, 1, 'Stück');
+        if (p.v === 'platte')
+          K.fl('Material', `Gehwegplatten ${de(p.q[0], 0)} × ${de(p.q[1], 0)} cm mit Kiesbett`, 1, 'Stück');
         else {
           const v = volumen(p);
-          K.fl('Material', `Beton für Fundamente (${de(p.q[0], 0)} × ${de(p.q[1], 0)} × ${Math.round(L * 100)} cm)`, v, 'm³');
+          K.fl(
+            'Material',
+            `Beton für Fundamente (${de(p.q[0], 0)} × ${de(p.q[1], 0)} × ${Math.round(L * 100)} cm)`,
+            v,
+            'm³'
+          );
           K.fl('Material', 'Stützenfüße aus verzinktem Stahl', 1, 'Stück');
         }
         break;
       case 'stein':
-        K.fl('Material', `Natursteine ${de(p.q[0], 0)} × ${de(p.q[1], 0)} × ${Math.round(L * 100)} cm (${Math.round(kg(p))} kg)`, 1, 'Stück');
+        K.fl(
+          'Material',
+          `Natursteine ${de(p.q[0], 0)} × ${de(p.q[1], 0)} × ${Math.round(L * 100)} cm (${Math.round(kg(p))} kg)`,
+          1,
+          'Stück'
+        );
         break;
       case 'erde':
         K.fl('Material', 'Erde, geschüttet und verdichtet', volumen(p), 'm³');
@@ -1272,16 +1327,32 @@ export const GBFREI = (() => {
         }
         break;
       case 'glas':
-        K.fl('Material', p.v === 'vsg' ? `VSG-Scheibe ${Math.round(p.q[1] * 10)} mm` : 'Glasscheibe, alter Fensterflügel', F);
+        K.fl(
+          'Material',
+          p.v === 'vsg' ? `VSG-Scheibe ${Math.round(p.q[1] * 10)} mm` : 'Glasscheibe, alter Fensterflügel',
+          F
+        );
         break;
       case 'seil':
-        K.fl('Material', `${p.v === 'tau' ? 'Tau' : 'Stahlseil'} ${Math.round(p.q[0] * 10)} mm mit Endbeschlägen`, m(L * 1.05 + 0.4), 'm');
+        K.fl(
+          'Material',
+          `${p.v === 'tau' ? 'Tau' : 'Stahlseil'} ${Math.round(p.q[0] * 10)} mm mit Endbeschlägen`,
+          m(L * 1.05 + 0.4),
+          'm'
+        );
         break;
       case 'gelaender':
         K.holz('Tragwerk', 'Geländerpfosten', [8, 8], p.q[1] / 100 + 0.15, Math.max(1, Math.ceil(L / 1.25 - 0.01)) + 1);
         K.holz('Tragwerk', 'Handlauf', [12, 4], L, 1);
-        if (p.v === 'seile') K.fl('Material', 'Stahlseil 6 mm mit Endbeschlägen', m(L * Math.floor((p.q[1] / 100 - 0.18) / 0.115 + 1)), 'm');
-        else if (p.v === 'bretter') K.holz('Tragwerk', 'Geländerbretter', [12, 2.4], L, Math.ceil((p.q[1] / 100 - 0.3) / 0.2));
+        if (p.v === 'seile')
+          K.fl(
+            'Material',
+            'Stahlseil 6 mm mit Endbeschlägen',
+            m(L * Math.floor((p.q[1] / 100 - 0.18) / 0.115 + 1)),
+            'm'
+          );
+        else if (p.v === 'bretter')
+          K.holz('Tragwerk', 'Geländerbretter', [12, 2.4], L, Math.ceil((p.q[1] / 100 - 0.3) / 0.2));
         else {
           K.holz('Tragwerk', 'Geländerriegel', [4, 6], L, 2);
           K.holz('Tragwerk', 'Geländerstäbe', [2.8, 2.8], p.q[1] / 100 - 0.26, Math.max(1, Math.round(L / 0.14) - 1));
@@ -1300,7 +1371,12 @@ export const GBFREI = (() => {
       case 'haengesteg':
         K.holz('Tragwerk', 'Stegbretter', [14, 4], p.q[0] / 100, Math.max(4, Math.round(L / 0.155)));
         K.fl('Material', `Stahlseil ${Math.round(p.q[1] * 10)} mm mit Endbeschlägen`, m(2 * L * 1.05 + 4), 'm');
-        K.fl('Material', 'Tau 22 mm mit Endbeschlägen', m(2 * L * 1.05 + 2 * Math.max(3, Math.round(L / 0.8)) * 1.3), 'm');
+        K.fl(
+          'Material',
+          'Tau 22 mm mit Endbeschlägen',
+          m(2 * L * 1.05 + 2 * Math.max(3, Math.round(L / 0.8)) * 1.3),
+          'm'
+        );
         break;
       default:
         K.holz('Tragwerk', ARTEN[p.k].name, p.q.slice(), L, 1);
@@ -1317,8 +1393,10 @@ export const GBFREI = (() => {
   function mass(p) {
     const L = len(sub(p.b, p.a)),
       A = ARTEN[p.k];
-    if (A.form === 'flaeche') return `${de(p.q[0] / 100)} × ${de(L)} m · ${p.k === 'glas' ? de(p.q[1] * 10, 0) + ' mm' : de(p.q[1], 1) + ' cm'}`;
-    if (A.form === 'block') return `${de(p.q[0], 0)} × ${de(p.q[1], 0)} × ${Math.round(L * 100)} cm · ${Math.round(kg(p))} kg`;
+    if (A.form === 'flaeche')
+      return `${de(p.q[0] / 100)} × ${de(L)} m · ${p.k === 'glas' ? de(p.q[1] * 10, 0) + ' mm' : de(p.q[1], 1) + ' cm'}`;
+    if (A.form === 'block')
+      return `${de(p.q[0], 0)} × ${de(p.q[1], 0)} × ${Math.round(L * 100)} cm · ${Math.round(kg(p))} kg`;
     if (p.k === 'gelaender') return `${de(L)} m lang, ${de(p.q[1], 0)} cm hoch`;
     if (p.k === 'treppe') {
       const T = treppenMass(p);
@@ -1342,13 +1420,14 @@ export const GBFREI = (() => {
     return L.length ? H : [-0.5, 0.5, -0.5, 0.5, 0, 0.5];
   }
   // the list moved by (dx, dy, dz) – new parts, the old ones stay as they are
-  const schiebe = (L, d) =>
-    L.map(p => Object.assign({}, p, { a: add(p.a, d).map(mm), b: add(p.b, d).map(mm) }));
+  const schiebe = (L, d) => L.map(p => Object.assign({}, p, { a: add(p.a, d).map(mm), b: add(p.b, d).map(mm) }));
   // moved so that the middle of its outline is the building's own middle: { L, d: [dx, dy] } what was subtracted
   function zentriere(L) {
     const H = huelle(L),
       d = [mm((H[0] + H[1]) / 2), mm((H[2] + H[3]) / 2)];
-    return Math.abs(d[0]) < 0.0005 && Math.abs(d[1]) < 0.0005 ? { L, d: [0, 0] } : { L: schiebe(L, [-d[0], -d[1], 0]), d };
+    return Math.abs(d[0]) < 0.0005 && Math.abs(d[1]) < 0.0005
+      ? { L, d: [0, 0] }
+      : { L: schiebe(L, [-d[0], -d[1], 0]), d };
   }
   // EXT.werk: the step-by-step plan (gb_frei_werk.js), EXT.pruefe: the calculation (gb_frei_statik.js) – they register themselves
   const EXT = { werk: null, pruefe: null };
@@ -1411,6 +1490,31 @@ export const GBFREI = (() => {
       extra: null,
       innen: null,
       frei: { teile: L, kontakte: N.K },
+    };
+    // the names of its building phases for „Aufbau“ (gb_aufbau.js): what is there of each
+    const da = n => [...new Set(L.filter(p => ARTEN[p.k].ph === n).map(p => ARTEN[p.k].viele))].join(', ');
+    B.phasen = {
+      1: [
+        'fundament',
+        'Fundamente',
+        'Fundament',
+        `${da(1)}: 80 cm tief gründen, alle Oberkanten auf eine Höhe bringen. Beton zwei Tage ruhen lassen.`,
+      ],
+      2: [
+        'tragwerk',
+        'Tragwerk',
+        'Tragwerk',
+        `${da(2)}: Pfosten ins Lot stellen und abstützen, Balken auflegen, zuletzt die Streben. Erst sie machen den Bau steif.`,
+      ],
+      3: ['belag', 'Belag', 'Belag', `${da(3)}: mit Fuge verlegen, an jedem Balken zwei Schrauben.`],
+      4: ['dach', 'Dach und Glas', 'Dach', `${da(4)}: von unten nach oben decken, gegen den Wind festschrauben.`],
+      5: ['ausbau', 'Geländer, Zugang, Seile', 'Ausbau', `${da(5)}: erst wenn das Tragwerk fest steht.`],
+      6: [
+        'wasser',
+        'Wasser',
+        'Wasser',
+        'Zuletzt das Wasser einlassen: Es zeigt, ob der Rand überall gleich hoch liegt.',
+      ],
     };
     // the calculation when someone asks for it (once per building), the plan for the crew
     let P = null;
