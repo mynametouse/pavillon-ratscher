@@ -256,7 +256,7 @@ export const GBLISTE = (() => {
               ? 0.04
               : r.bez.startsWith('Rindenmulch')
                 ? 0
-                : r.bez.startsWith('Dielen') || r.kat === 'Veranda'
+                : /^(Dielen|Terrassendielen)/.test(r.bez) || r.kat === 'Veranda' // (echt-bauen passung: a veranda's own decking)
                   ? 0.027
                   : 0.02);
       } else restEur += e;
