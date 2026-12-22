@@ -74,6 +74,9 @@ export const GB3D = (() => {
     vsw_weich: () => P(0x8a6238, { roughness: 1 }),
     vsw_bahn: () => P(0xb9cfd6, { roughness: 0.45 }),
     vsw_band: () => P(0x2f5f8a, { roughness: 0.5 }),
+    vsw_scheibe: () =>
+      P(0x15110d, { roughness: 0.12, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }), // the pane of a stove
+    vsw_flamme: () => P(0x401a06, { emissive: 0xffa23a, emissiveIntensity: 1.7, roughness: 1 }),
     // natur-waerme end
     ofenstein: () => P(0x7b766f, { roughness: 1 }),
     glut: () => P(0x2a1208, { emissive: 0xff6a1a, emissiveIntensity: 1.1 }),

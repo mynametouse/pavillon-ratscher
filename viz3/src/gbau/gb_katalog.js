@@ -1640,6 +1640,8 @@ export const GBKAT = (() => {
       if (o.nutz === 4) r.nutz = 4;
       if (['neu', 'grau', 'moos'].includes(o.alter)) r.alter = o.alter;
     }
+    // natur-waerme: boarded inside over its insulation (vs/vs_waerme_ort.js sets it while an insulation stands in the house)
+    if (T.kind === 'haus' && o.innenhaut === true && r.wand !== 'glas' && r.innen !== 'sauna') r.innenhaut = true;
     if (T.kind === 'haus') {
       const oe = o.oeffv === GBOEFFREIN.stand(r) ? GBOEFFREIN.norm(o.oeff, r, T) : null,
         du = T.anbau === 'raum' ? GBOEFFREIN.durchNorm(o.durch, r) : null;

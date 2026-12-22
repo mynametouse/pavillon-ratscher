@@ -1,0 +1,81 @@
+# natur waerme: heat in the garden mode – a stove set into a planned house by one click takes floor, roof and chimney from it; insulation by one click
+# boards the house inside and cuts the loss; the section „Wärme“ of a planned building and of the bungalow; the stove is lit by the action button, its
+# flames show only then; no page error, few new programs.   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9231 --serve natur_waerme
+import sys, os, time, json, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+
+port = sys.argv[1]
+OUT = lib.out('natur-waerme')
+ck = lib.Checks('natur_waerme')
+with lib.browser() as b:
+    errs = []
+    pg = lib.page(b, 1280, 800, errs, tier='mittel')
+    lib.boot(pg, port, '?gg')
+    E = pg.evaluate
+    J = lambda js: json.loads(E('JSON.stringify(' + js + ')'))
+
+    def steps(n=6):
+        for _ in range(n):
+            E('GAME.step(0.05)')
+
+    try:
+        E("KERN.scenario('gartenbau').run()")
+        steps(10); time.sleep(1); steps(4)
+        E("GAME.setMode && DN.active === false && GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 11 * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true)")
+        lib.settle_light(pg)
+        for i in J('GBAU.state.items.map(i => i.id)'):
+            E(f'GBAU.remove({i})')
+        a = E("GBAU.add('blockhaus', 8, -29, { az: 270, o: { w: 4.6, d: 3.4 } })")
+        steps(4)
+        p0 = E('GAME.R.info.programs.length')
+        E(f"GG.waehle('bau', {a}); GG.neu()"); steps(1)
+        t0 = E("(document.querySelector('#ggeig') || {}).textContent || ''")
+        ck('the house shows its section „Wärme“ with where the heat goes and a stove to set in', 'Wo die Wärme hingeht' in t0 and 'Ofen hineinstellen' in t0, t0[:200])
+        E("document.querySelector('[data-wa=ofen]').click()"); steps(4); time.sleep(.4); steps(2)
+        st = J("(() => { const o = GBAU.state.items.find(i => i.typ === 'vs-ofen'), h = GBAU.state.items[0]; return { o: o && o.o, id: o && o.id, first: GBAU.built(h).facts.first, warn: GBAU.warnings.filter(w => /^ueber/.test(w.k)).length, drin: o && Math.hypot(o.x - h.x, o.y - h.y) }; })()")
+        ck('one click: the stove stands inside on the floor, its chimney ends 40 cm over the ridge, the adviser has nothing against the place',
+           st['o'] and abs(st['o']['zb'] - 0.25) < 0.02 and 0.2 < st['o']['zk'] - st['first'] < 0.6 and st['warn'] == 0 and st['drin'] < 2.2, json.dumps(st))
+        v0 = E(f"VSWHAUS.verlust(GGWAERME.lage({{ art: 'bau', id: {a} }}).S).h")
+        E(f"GG.waehle('bau', {a}); GG.neu()"); steps(1)
+        E("document.querySelector('[data-wa=cm][data-v=\"16\"]').click()"); steps(4); time.sleep(.4)
+        v1 = E(f"VSWHAUS.verlust(GGWAERME.lage({{ art: 'bau', id: {a} }}).S).h")
+        haut = E(f"!!GBAU.built(GBAU.state.items.find(i => i.id === {a})).o.innenhaut")
+        ck('insulation by one click: less than a third of the loss, the house is boarded inside', v1 < v0 / 3 and haut, f'{v0:.0f} -> {v1:.0f} W/K')
+        E('GBAU.undo()'); steps(3)
+        ck('one step back takes it away again, the boards too', E("!GBAU.state.items.some(i => i.typ === 'vs-daemmung' || (i.o && i.o.innenhaut))"))
+        E(f"GG.waehle('bau', {a}); GG.neu()"); steps(1)
+        E("document.querySelector('[data-wa=cm][data-v=\"16\"]').click()"); steps(4)
+        o = st['id']
+        E(f"GG.waehle('bau', {o}); GG.neu()"); steps(1)
+        t1 = E("document.querySelector('#ggeig').textContent")
+        ck('the stove says how long it takes here, its price and its source', ('bis 18 Grad' in t1 or '18 Grad warm' in t1) and '€' in t1 and 'Quelle' in t1, t1[:300])
+        lib.page_shot(pg, OUT, 'a_ofen')
+        E("GG.waehle('bestand', 'bungalow'); GG.neu()"); steps(1)
+        t2 = E("document.querySelector('#ggeig').textContent")
+        ck('the bungalow of today has the section too', 'Wo die Wärme hingeht' in t2 and 'Raummeter' in t2, t2[-300:])
+        # the fire
+        E("GBAU.view('walk')"); steps(4)
+        sicht = f"(() => {{ const l = GB3D.LIVE.get({o}), m = GB3D.mat('vsw_flamme', l.B.o); return l.group.children.filter(c => c.material === m).map(c => c.visible); }})()"
+        time.sleep(.3); steps(10)
+        kalt = J(sicht)
+        p = J(f"(() => {{ const l = GB3D.LIVE.get({o}), h = GB3D.LIVE.get({a}), q = GB3D.toSite(l.r, 0.35, 1.3), t = GB3D.toSite(l.r, 0, 0); return [q, t]; }})()")
+        (x, y), (tx, ty) = p
+        E(f'GAME.view({x}, {y}, 1.75, {math.degrees(math.atan2(tx - x, ty - y))}, -20, 65)'); steps(2)
+        akt = J("(KERN.acts() || []).filter(a => a && /^gg-waerme:/.test(a.id)).map(a => typeof a.label === 'function' ? a.label() : a.label)")
+        E(f"(KERN.acts().find(a => a.id === 'gg-waerme:{o}') || {{ run() {{}} }}).run()"); steps(4)
+        E(f"(KERN.acts().find(a => a.id === 'gg-waerme:{o}') || {{ run() {{}} }}).run()"); steps(20)
+        warm = J(sicht)
+        ck('the stove: lay wood, light it – the flames show only while it burns', akt and 'Holz einlegen' in (akt[0] or '') and kalt == [False] and warm == [True], json.dumps([akt, kalt, warm]))
+        E(f'GAME.view({x}, {y}, 1.75, {math.degrees(math.atan2(tx - x, ty - y))}, -20, 65)'); steps(1)
+        lib.shot(pg, OUT, 'b_feuer')
+        ck('no more than a dozen new programs', E('GAME.R.info.programs.length') - p0 <= 14, str(E('GAME.R.info.programs.length') - p0))
+        for i in J('GBAU.state.items.map(i => i.id)'):
+            E(f'GBAU.remove({i})')
+        steps(10)
+        ck('all gone: no fire is left', E("GGWAERME.FEUER.size === 0 && ![...GGFEUER.Q.keys()].some(k => k.startsWith('vsw:'))"))
+    except Exception as e:
+        ck('ran to the end', False, repr(e)[:400])
+    bad = [e for e in errs if '404' not in e]
+    ck('no page errors', not bad, ' | '.join(bad)[:400])
+ck.done()

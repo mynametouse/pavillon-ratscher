@@ -86,6 +86,7 @@ export const VSWORT = (() => {
     !w ? null : w.key ? heutig(w.foot, w.teil, w.key, x, y) : geplant(w.T, w.o, w.q[0], w.q[1]);
   function passe(items, site) {
     let neu = false;
+    const warm = new Set(); // planned houses with an insulation in them
     for (const it of items) {
       const T = GBKAT.typ(it.typ);
       if (!T || !T.vs || T.vs.gewerk !== 'waerme' || !T.vs.zahl || !T.vs.zahl.zb) continue;
@@ -93,6 +94,7 @@ export const VSWORT = (() => {
         soll = {};
       if (w) {
         if (T.vs.art === 'daemmung') {
+          if (w.it) warm.add(w.it.id);
           const S = w.key ? VSWHAUS.heute(w.key) : VSWHAUS.vonO(w.T, w.o),
             d = dachVon(w, it.x, it.y),
             A = k => S.teile.filter(t => t.k === k).reduce((s, t) => s + t.A, 0);
@@ -119,6 +121,14 @@ export const VSWORT = (() => {
         else it.o[k] = soll[k];
         neu = true;
       }
+    }
+    for (const it of items) {
+      const T = GBKAT.typ(it.typ);
+      if (!T || T.kind !== 'haus' || !!(it.o && it.o.innenhaut) === warm.has(it.id)) continue;
+      it.o = Object.assign({}, it.o);
+      if (warm.has(it.id)) it.o.innenhaut = true;
+      else delete it.o.innenhaut;
+      neu = true;
     }
     return neu;
   }

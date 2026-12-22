@@ -331,7 +331,7 @@ export const VSWBAU = (() => {
     for (let i = 0; i < 6; i++) {
       const x = x0 + b * (0.22 + (0.56 * i) / 5),
         h = (z1 - z0) * (0.38 + 0.4 * rnd(k + i));
-      K.pipe('glut', 'z', [x, yc + (rnd(k + i + 2) - 0.5) * 0.05, z0 + 0.05 + h / 2], h, 0.003, {
+      K.pipe('vsw_flamme', 'z', [x, yc + (rnd(k + i + 2) - 0.5) * 0.05, z0 + 0.05 + h / 2], h, 0.003, {
         r2: 0.022 + 0.01 * rnd(k + i + 5),
         seg: 7,
         cast: false,
@@ -356,7 +356,7 @@ export const VSWBAU = (() => {
     K.box(m, x0 - r, x1 + r, y, y + 0.018, z1, z1 + r, 'x');
     K.box(m, x0 - r, x0, y, y + 0.018, z0, z1, 'z');
     K.box(m, x1, x1 + r, y, y + 0.018, z0, z1, 'z');
-    K.box('glas', x0, x1, y + 0.006, y + 0.01, z0, z1, 'x', { cast: false, glass: true });
+    K.box('vsw_scheibe', x0, x1, y + 0.006, y + 0.01, z0, z1, 'x', { cast: false, glass: true });
     for (const z of [z0 + 0.04, z1 - 0.04]) K.pipe(m, 'z', [x0 - r - 0.004, y + 0.012, z], 0.05, 0.009, { cap: true });
     // the handle stands off, a coil of wire keeps it cool
     const xh = x1 + r * 0.45,
@@ -578,7 +578,7 @@ export const VSWBAU = (() => {
     beiwerk(K, o);
     K.col(-hw, hw, -hd, hd, zb, zb + top);
     B.top = z1 + 0.15;
-    B.feuer = { x: 0, y: hd - 0.1, z: fz, flue: [0, yr, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' };
+    B.info = { feuer: { x: 0, y: hd - 0.1, z: fz, flue: [0, yr, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' } };
   }
   // the kitchen range: enamel, a steel plate with rings, oven door, warming rail, towel
   function herd(K, T0, o, B) {
@@ -692,7 +692,9 @@ export const VSWBAU = (() => {
     beiwerk(K, o);
     K.col(-hw, hw, -hd, hd, zb, zb + 0.86);
     B.top = z1 + 0.15;
-    B.feuer = { x: -0.19, y: hd - 0.08, z: F[2] + 0.08, flue: [0.22, -0.2, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' };
+    B.info = {
+      feuer: { x: -0.19, y: hd - 0.08, z: F[2] + 0.08, flue: [0.22, -0.2, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' },
+    };
   }
   // the bath stove: a slim boiler of 100 litres on a small fire box, tap and hand shower
   function bade(K, T0, o, B) {
@@ -800,7 +802,7 @@ export const VSWBAU = (() => {
     beiwerk(K, o);
     K.col(-r, r, -r, r, zb, zb + 1.55);
     B.top = z1 + 0.15;
-    B.feuer = { x: 0, y: r, z: z0 + 0.32, flue: [0, 0, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' };
+    B.info = { feuer: { x: 0, y: r, z: z0 + 0.32, flue: [0, 0, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' } };
   }
   // copper pipes at the back of what heats water: supply (up) and return
   function wasserrohre(K, xs, y, zb, zl) {
@@ -858,7 +860,7 @@ export const VSWBAU = (() => {
     beiwerk(K, o);
     K.col(-hw - 0.03, hw + 0.03, -hd, hd, zb, zb + 1.12);
     B.top = z1 + 0.15;
-    B.feuer = { x: 0, y: hd - 0.1, z: F[2] + 0.12, flue: [0, -0.08, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' };
+    B.info = { feuer: { x: 0, y: hd - 0.1, z: F[2] + 0.12, flue: [0, -0.08, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' } };
   }
   // the bench stove: a small storage stove in lime plaster, its warm flue runs through a tiled bench beside it before it rises
   function bank(K, T0, o, B) {
@@ -932,7 +934,9 @@ export const VSWBAU = (() => {
     K.col(xo, xe, -hd, hd - 0.04, zb, zb + 0.4);
     K.walk(xo, xe, -hd, hd - 0.04, zb + 0.41);
     B.top = z1 + 0.15;
-    B.feuer = { x: cx, y: hd - 0.1, z: F[2] + 0.1, flue: [xe - 0.16, -hd + 0.2, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' };
+    B.info = {
+      feuer: { x: cx, y: hd - 0.1, z: F[2] + 0.1, flue: [xe - 0.16, -hd + 0.2, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' },
+    };
   }
   // the smallest log boiler there is: a steel box with two doors, a fan, a control panel
   function vergaser(K, T0, o, B) {
@@ -991,7 +995,7 @@ export const VSWBAU = (() => {
     beiwerk(K, o);
     K.col(-hw, hw, -hd, hd, zb, z0 + 1.12);
     B.top = z1 + 0.15;
-    B.feuer = { x: 0, y: hd, z: z0 + 0.35, flue: [0, -hd - 0.2, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' };
+    B.info = { feuer: { x: 0, y: hd, z: z0 + 0.35, flue: [0, -hd - 0.2, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' } };
   }
   // the buffer: a cylinder in a silver-grey jacket with a zip, thermometers one above the other – hot stays on top
   function puffer(K, T0, o, B) {
@@ -1171,7 +1175,7 @@ export const VSWBAU = (() => {
     K.fl('Versorgung', p.name, 1, 'Stück');
     K.col(-0.25, 0.25, -0.25, 0.25, 0, zs + 0.32);
     B.top = 0.85;
-    B.feuer = { x: 0, y: 0.15, z: zs + 0.12, flue: [0, 0, zs + 0.45], hw: 2, hd: 2, art: 'ofen' };
+    B.info = { feuer: { x: 0, y: 0.15, z: zs + 0.12, flue: [0, 0, zs + 0.45], hw: 2, hd: 2, art: 'ofen' } };
   }
   // ---------------- wood ----------------
   // a round stack (Holzhausen): rings of logs lying towards the middle, slightly falling outwards, bark up; a roof of logs like shingles; it stands on pallets
@@ -1409,6 +1413,98 @@ export const VSWBAU = (() => {
     K.fl('Versorgung', P.melder.name, 1, 'Stück');
     B.top = z + 0.13;
   }
+  // ---------------- an insulated house from inside: boards over studs and rafters, a reveal round every opening ----------------
+  // K the kit, o its options, B what haus() of gb_bau.js hands back (WALLS, OPS, R, RF, zf), cut: a wall's rectangles round its openings
+  function innenhaut(K, o, B, cut) {
+    if (!B.WALLS || !B.R) return;
+    const T = 0.09,
+      D = 0.015,
+      { WALLS, OPS, R, RF, zf, zE } = B,
+      hw = o.w / 2 - T,
+      hd = o.d / 2 - T,
+      m = 'liner';
+    K.phase(6);
+    K.teil('Innenschalung');
+    const quer = (W, a0, a1, p, q, z0, z1) => {
+      const t0 = W.t - W.out * q,
+        t1 = W.t - W.out * p;
+      if (W.run === 'x') K.box(m, a0, a1, Math.min(t0, t1), Math.max(t0, t1), z0, z1, 'x', N);
+      else K.box(m, Math.min(t0, t1), Math.max(t0, t1), a0, a1, z0, z1, 'y', N);
+    };
+    const sattel = R.kind === 'sattel';
+    for (const k of ['v', 'h', 'l', 'r']) {
+      const W = WALLS[k],
+        h = W.run === 'x' ? hw : hd,
+        ops = (OPS[k] || []).map(e => ({ a0: e.a0 - 0.01, a1: e.a1 + 0.01, s: e.s - 0.01, h: e.h + 0.01 })),
+        oben = zf + W.top - 0.02;
+      for (const [a0, a1, z0, z1] of cut(-h, h, zf, oben, ops))
+        if (a1 - a0 > 0.005) {
+          // boards of 14 cm lying one on the other
+          for (let z = zf; z < oben - 1e-4; z += 0.14) {
+            const u = Math.max(z0, z),
+              v = Math.min(z1, z + 0.137);
+            if (v - u > 0.004) quer(W, a0, a1, T, T + D, u, v);
+          }
+        }
+    }
+    // the triangles of the gables, the wedges of a mono-pitch roof
+    const halb = R.ax === 'y' ? hw : hd,
+      u = b => RF.under(b) - 0.018,
+      ende = R.ax === 'y' ? hd : hw;
+    for (const s of [-1, 1]) {
+      const a = s > 0 ? ende - D : -ende,
+        z = zE - 0.02;
+      if (sattel)
+        K.prism(
+          m,
+          R.ax,
+          a,
+          a + D,
+          [
+            [-halb, z],
+            [halb, z],
+            [halb, Math.max(z, u(halb))],
+            [0, u(0)],
+            [-halb, Math.max(z, u(halb))],
+          ],
+          N
+        );
+      else
+        K.prism(
+          m,
+          R.ax,
+          a,
+          a + D,
+          [
+            [-halb, z],
+            [halb, z],
+            [halb, Math.max(z, u(halb))],
+            [-halb, Math.max(z, u(-halb))],
+          ],
+          N
+        );
+    }
+    // under the rafters
+    const dach = Object.assign({ decke: true }, N);
+    const flach = (b0, b1) =>
+      K.prism(
+        'liner',
+        R.ax,
+        -ende,
+        ende,
+        [
+          [b0, u(b0) - D + 0.018],
+          [b1, u(b1) - D + 0.018],
+          [b1, u(b1) + 0.018],
+          [b0, u(b0) + 0.018],
+        ],
+        dach
+      );
+    if (sattel) {
+      flach(-halb, 0);
+      flach(0, halb);
+    } else flach(-halb, halb);
+  }
   return {
     klein: {
       'vs-ofen': ofen,
@@ -1424,5 +1520,6 @@ export const VSWBAU = (() => {
       'vs-melder': melder,
     },
     scheit,
+    innenhaut,
   };
 })();
