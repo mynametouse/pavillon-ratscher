@@ -426,7 +426,8 @@ export const GGPROJEKTE = (() => {
       if (L && !weg.has(it.id)) safe(() => vergraue(L, y - GBPROJ.jahrOf(it, H)));
     }
     // the plants: the planner's preview age – planted ones that much older, planned ones from their planting year on
-    if (GPLAN.state) {
+    if (GPLAN.state && !J.still) {
+      // (natur-jahre: „Jahre“ moves the plants itself)
       GPLAN.state.age = Math.max(0, y - safe(() => GPLAN.year(), H));
       safe(() => GPLAN.view3d());
     }
@@ -560,7 +561,7 @@ export const GGPROJEKTE = (() => {
     J.pfl = false;
     J.jahr = jMin();
     J.n = 0;
-    jahrMake().hidden = false;
+    jahrMake().hidden = !!J.still; // natur-jahre: under „Jahre“ (gg/gg_jahre.js) only the things of the year, no bar of its own
     document.body.dataset.ggJahr = '1';
     if (!SITEPLAN.hooks.includes(HOOK)) SITEPLAN.hooks.push(HOOK);
     // a change of the plan, the frame's „Vorher | Nachher“: the year is shown anew (sync shows everything again)
@@ -597,7 +598,7 @@ export const GGPROJEKTE = (() => {
     J.umAn = false;
     J.umWeg = 0;
     J.weg = new Set();
-    if (GPLAN.state) {
+    if (GPLAN.state && !J.still) {
       GPLAN.state.age = J.age0;
       // changed while a year was shown: saved again with the age of before
       safe(() => (J.pfl && GPLAN.changed ? GPLAN.changed() : GPLAN.view3d()));
@@ -605,6 +606,7 @@ export const GGPROJEKTE = (() => {
     const i = SITEPLAN.hooks.indexOf(HOOK);
     if (i >= 0) SITEPLAN.hooks.splice(i, 1);
     if (J.el) J.el.hidden = true;
+    J.still = false; // natur-jahre
     document.body.dataset.ggJahr = '';
     redraw();
     neuRahmen();
@@ -646,7 +648,9 @@ export const GGPROJEKTE = (() => {
         klick: (target, sel) => teilKlick(target, sel.id),
       });
     // the year slider: a tool over the view, in every view
-    if (GG.werkzeug) GG.werkzeug({ id: 'jahr', name: 'Jahr', order: 50, an: () => J.on, schalte: v => jahrAn(!!v) });
+    // (natur-jahre: „Jahre“ in the bar took its place)
+    if (GG.werkzeug && !window.GGJAHRE)
+      GG.werkzeug({ id: 'jahr', name: 'Jahr', order: 50, an: () => J.on, schalte: v => jahrAn(!!v) });
     // Esc closes the window first
     if (GG.taste) GG.taste('escape', () => zu(), { wenn: () => U.auf });
     bindTop();
@@ -687,6 +691,13 @@ export const GGPROJEKTE = (() => {
     jahr: (y, still) => (y === null || y === false ? jahrAus() : zeigeJahr(y, still)),
     jahrAn,
     jahrAus,
+    // natur-jahre: the things of a year without this module's bar (null: off)
+    still(y) {
+      if (y === null) return J.still ? jahrAus() : false;
+      if (J.on && !J.still) jahrAus();
+      J.still = true;
+      return zeigeJahr(y);
+    },
     get jahrNun() {
       return J.on ? J.jahr : null;
     },
