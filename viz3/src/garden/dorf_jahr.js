@@ -64,7 +64,8 @@ export const DORFJAHR = (() => {
       fehler: '',
     },
     M4 = new THREE.Matrix4(),
-    CLR = new THREE.Color();
+    CLR = new THREE.Color(),
+    LIND = { da: false, base: null, f: null }; // the Dorflinde (world/village_props.js): its own leaf material and crown meshes
   let N = -1,
     DOY = null;
   const hash = (x, z) => {
@@ -236,6 +237,36 @@ export const DORFJAHR = (() => {
     }
     return neu;
   }
+  // ---------------------------------------------------------------- the Dorflinde (world/village_props.js) ---------------------------------
+  // its own tree (buildTreeKind, seed 1888) with its own leaf material (not a shared TREES[art] one): the crown wears the
+  // season like the village's near trees - the aspen's time (LAUBREIN.DORF), the colour on its own material, bare in winter
+  // (its crown meshes on the layer no camera draws, the trunk as built)
+  function ladeLind() {
+    const P = window.VPROPS;
+    if (!P || !P.lindeMeshes || !P.lindeLeaf || LIND.da) return false;
+    LIND.da = true;
+    LIND.base = [P.lindeLeaf.color.r, P.lindeLeaf.color.g, P.lindeLeaf.color.b]; // the summer colour as built
+    return true;
+  }
+  function setzeLinde(d) {
+    if (!LIND.da) return false;
+    const P = window.VPROPS,
+      Z = LAUBREIN.zustand(NUR_ESPEN ? 172 : d, LAUBREIN.DORF.aspen);
+    let neu = false;
+    const f = LAUBREIN.faktor(Z, null).f;
+    if (!LIND.f || LIND.f[0] !== f[0] || LIND.f[1] !== f[1] || LIND.f[2] !== f[2]) {
+      LIND.f = f.slice();
+      P.lindeLeaf.color.setRGB(LIND.base[0] * f[0], LIND.base[1] * f[1], LIND.base[2] * f[2]);
+      neu = true;
+    }
+    const lage = Z.sichtbar ? 1 : aus();
+    for (const m of P.lindeMeshes.slice(1))
+      if (m.layers.mask !== lage) {
+        m.layers.mask = lage;
+        neu = true;
+      }
+    return neu;
+  }
   // ---------------------------------------------------------------- far: the cards' pictures -----------------------------------------
   // per kind what its picture is drawn with – as treeAtlas() of world/ratscher.js frames it: the tree standing on the cell's bottom,
   // the cell as wide as the full tree (with its leaves) is high or wide
@@ -380,18 +411,21 @@ export const DORFJAHR = (() => {
   function setze(d) {
     DOY = d;
     schau();
-    const a = setzeNah(d),
-      b = setzeFern(d);
-    return a || b;
+    const l = ladeLind(),
+      a = setzeNah(d),
+      b = setzeFern(d),
+      c = setzeLinde(d);
+    return l || a || b || c;
   }
   LAUBJAHR.folge(setze);
   // (per frame only a look whether the village has built more or another world has taken or given back the cards' material)
   KERN.tick(() => {
     if (DOY == null) return;
     const m = FERN.mat;
-    if (schau() || (m && !NUR_ESPEN && fremdJetzt(m) !== FERN.fremd)) {
+    if (ladeLind() || schau() || (m && !NUR_ESPEN && fremdJetzt(m) !== FERN.fremd)) {
       setzeNah(DOY);
       setzeFern(DOY);
+      setzeLinde(DOY);
       markDirty();
     }
   }, 'garden/dorf_jahr');

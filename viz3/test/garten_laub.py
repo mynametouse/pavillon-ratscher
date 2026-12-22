@@ -25,6 +25,9 @@ HELP = """window.LB = {
       let b = null; if (kr) { kr[0].getMatrixAt(kr[1], M); M.decompose(P, Q, S); b = [Math.round(P.x * 100) / 100, Math.round(-P.z * 100) / 100, Math.round(S.y * 1000) / 1000, Math.round(P.y * 100) / 100]; }
       const B = GBBEST.baum(idx); L.push({ idx, ort: B ? [Math.round(B.x * 100) / 100, Math.round(B.y * 100) / 100] : null, weg: !!(B && B.weg), stamm: a, krone: b }); }
     return L; },
+  linde() { const P = window.VPROPS; if (!P || !P.lindeLeaf) return null;
+    const c = P.lindeLeaf.color, ms = (P.lindeMeshes || []).slice(1);
+    return { farbe: [c.r, c.g, c.b], kahl: ms.length > 0 && ms.every(m => m.layers.mask !== 1), meshes: ms.length }; },
 }"""
 
 with lib.browser() as b:
@@ -84,6 +87,10 @@ with lib.browser() as b:
            D['fern'] > 100 and V['fern'] == 0 and V['alle'] > D['fern'] and D['art'] not in D['ersatz'] and len(D['ersatz']) >= 2, json.dumps([D, V['fern'], V['alle']]))
         ck('the village’s 3D aspens are tinted to summer green on their leaves, its other trees keep their colours',
            (D['nah'] == 0 or (len(V['nah']) > 0 and all(c[1] > c[0] * 3 for c in V['nah']))) and all(abs(c[0] - c[1]) < 0.02 and abs(c[1] - c[2]) < 0.02 for c in V['andere']), json.dumps([D['nah'], V['nah'], V['andere']]))
+        # ---- the Dorflinde (world/village_props.js): wears the season like the village's trees - its own leaf material
+        Lind = J("LB.linde()")
+        ck('the Dorflinde in June is green and full - its own leaf material tinted to summer, its crown drawn',
+           Lind is not None and Lind['meshes'] >= 3 and Lind['kahl'] is False and Lind['farbe'][1] > Lind['farbe'][0] * 1.15 and Lind['farbe'][1] > Lind['farbe'][2] * 1.3, json.dumps(Lind))
         # ---- the old apple trees: a crown of leaves over the model's boughs
         Ap = J("LB.aepfel()")
         ck('every old apple tree has a crown of leaves where its trunk stands, a few metres high',
@@ -122,6 +129,8 @@ with lib.browser() as b:
            W['doy'] == 15 and all(W['arten'][k]['phase'] == 'kahl' and all(q[0] == 0 for q in W['blatt'][k]['karten']) for k in ARTEN)
            and any(k.startswith('apple:') for k in W['arten']) and all(W['blatt'][k]['modell']['sichtbar'] is False for k in W['arten'] if k.startswith('apple:')), json.dumps(W['arten']))
         ck('… and what is shared stays as built: the planner’s plants and the village’s trees keep their leaves', heil(W), json.dumps({k: W['blatt'][k]['geteilt'] for k in ARTEN}))
+        LindW = J("LB.linde()")
+        ck('the Dorflinde in January is bare - its crown is not drawn (the trunk stands as built)', LindW is not None and LindW['kahl'] is True, json.dumps(LindW))
         E("GAME.shot()")
         lib.page_shot(pg, OUT, 'b_apfelbaum_winter')
         E("GGSONNE.jahreszeit('herbst')")
@@ -131,6 +140,9 @@ with lib.browser() as b:
            H['doy'] == 283 and all(voll(H['blatt'][k]) for k in HIER) and H['arten']['bushB']['gelb'] > 0.2 and H['arten']['apple']['gelb'] > 0.1 and H['arten']['oakB']['gelb'] == 0
            and H['arten']['ash']['gelb'] == 0 and H['arten']['alder']['gelb'] == 0 and H['blatt']['apple']['faktor'][0] > 1.1 and H['blatt']['apple']['faktor'][2] < 0.95,
            json.dumps([H['arten'], H['blatt']['apple']]))
+        LindH = J("LB.linde()")
+        ck('the Dorflinde in October has begun to turn - its own leaf material is redder than in June, its crown still drawn',
+           LindH is not None and Lind is not None and LindH['kahl'] is False and LindH['farbe'][0] > Lind['farbe'][0] * 1.1 and LindH['farbe'][2] < Lind['farbe'][2], json.dumps([Lind, LindH]))
         E("GGSONNE.jahreszeit('fruehling')")
         steps(8)
         F = J("LB.alle()")
