@@ -17,14 +17,16 @@ import { LAGE } from '../core/gartenrahmen.js';
 import { heuteAn, heuteAus } from './heute_reg.js'; // garten-bestand (V20t): each thing below its own group (HEUTE)
 phase(null);
 // lage (22.12.2026): with ?lage=echt each thing of today goes with the building it stands beside on the photos (ORT: the motion of that
-// building from the drawing to its real place; all null without the flag). What stands along the track and the brook is placed from them
-// (S0.path, STREAM: the real ones then), counted from the gate: T0V, the way of the gate along the track
+// building from the drawing to its real place; all null without the flag). Around the washhouse this alone does not do: it really stands 4 m
+// nearer to the slab, 1.2 m off the greenhouse and 5.5 m off the bungalow – what stood between them has a place of its own there (bei: where
+// in the garden's own frame, clear of the doors, the ways and the pavilion of the plan). What stands along the track and the brook is placed
+// from them (S0.path, STREAM: the real ones then), counted from the gate: T0V, the way of the gate along the track
 const ORT = {
     carport: ortBei('carport'),
-    washhouse: ortBei('washhouse'),
     greenhouse: ortBei('greenhouse'),
     holzhaus: ortBei('holzhaus'),
   },
+  bei = (alt, neu, da = LAGE.PHI) => (LAGE.an ? ortVon(alt, LAGE.nach(neu[0], neu[1]), da) : null),
   T0V = LAGE.an ? STREAM.TB - 26.1 : 0;
 const white = plain({ color: 0xf1f1ec, roughness: 0.5 }),
   pink = plain({ color: 0xd98fa0, roughness: 0.8, side: THREE.DoubleSide }),
@@ -55,7 +57,7 @@ heuteAn('feuerstelle', 'Alte Feuerstelle', { art: 'platz', ort: ORT.carport }); 
 }
 heuteAus(); // garten-bestand (V20t)
 // ---- white plastic table, two chairs and the pink parasol ----
-heuteAn('tisch', 'Tisch mit Stühlen und Schirm', { art: 'moebel', c: [9.3, 3.7], ort: ORT.washhouse }); // garten-bestand (V20t)
+heuteAn('tisch', 'Tisch mit Stühlen und Schirm', { art: 'moebel', c: [9.3, 3.7], ort: bei([9.3, 3.7], [7.3, 6.5]) }); // garten-bestand (V20t)
 {
   const [x, y] = [9.3, 3.7]; // in front of the washhouse's painted front, south-west of the bungalow (photos 7236, 7237)
   cyl(x, y, 0.7, 0.73, 0.55, white, 24);
@@ -92,7 +94,7 @@ heuteAn('tisch', 'Tisch mit Stühlen und Schirm', { art: 'moebel', c: [9.3, 3.7]
 }
 heuteAus(); // garten-bestand (V20t)
 // ---- the old clothes-line pole, rusty steel with a crossbar, by the lawn west of the washhouse (photo 7239) ----
-heuteAn('waesche', 'Wäschestange', { art: 'ding', c: [8.9, 0.2], ort: ORT.washhouse }); // garten-bestand (V20t)
+heuteAn('waesche', 'Wäschestange', { art: 'ding', c: [8.9, 0.2], ort: bei([8.9, 0.2], [6.6, -1.2]) }); // garten-bestand (V20t)
 {
   const [x, y] = [8.9, 0.2],
     rust = plain({ color: 0x7a4a33, roughness: 0.85, metalness: 0.3 });
@@ -530,7 +532,12 @@ heuteAn('pflanztisch', 'Pflanztisch', { art: 'moebel', az: (Math.atan2(STREAM.U[
 heuteAus(); // garten-bestand (V20t)
 // ---- the white garden bench north-west of the greenhouse, facing west over the lawn (7237, 7240, 7243, 7244): slats, backrest, armrests;
 // one can sit on it ----
-heuteAn('bank', 'Weiße Bank', { art: 'moebel', az: 16, c: [9.6, -1.1], ort: ORT.greenhouse }); // garten-bestand (V20t)
+heuteAn('bank', 'Weiße Bank', {
+  art: 'moebel',
+  az: 16,
+  c: [9.6, -1.1],
+  ort: bei([9.6, -1.1], [7.98, -0.35], ORT.greenhouse?.da),
+}); // garten-bestand (V20t)
 {
   const b = { c: [9.6, -1.1], az: 16 }, // local x along the bench, y to the west (its front)
     W2 = (lx, ly) => worldOf(b, lx, ly),
@@ -574,7 +581,7 @@ heuteAn('bank', 'Weiße Bank', { art: 'moebel', az: 16, c: [9.6, -1.1], ort: ORT
 }
 heuteAus(); // garten-bestand (V20t)
 // ---- a round white water tank with a black lid between the bench and the greenhouse (7240, 7242, 7243) ----
-heuteAn('tank', 'Wassertank', { art: 'ding', c: [9.85, -2.4], ort: ORT.greenhouse }); // garten-bestand (V20t)
+heuteAn('tank', 'Wassertank', { art: 'ding', c: [9.85, -2.4], ort: bei([9.85, -2.4], [8.15, 0.82]) }); // garten-bestand (V20t)
 {
   const [x, y] = [9.85, -2.4];
   cyl(x, y, 0, 0.42, 0.32, white, 18, 0.3, { col: false });
@@ -583,12 +590,12 @@ heuteAn('tank', 'Wassertank', { art: 'ding', c: [9.85, -2.4], ort: ORT.greenhous
 }
 heuteAus(); // garten-bestand (V20t)
 // ---- the white plastic lounge chair south of the greenhouse (7243, 7244) ----
-// (lage: greenhouse and hut really stand 60 cm closer together – the chair then south-west of the greenhouse, clear of the hut's ladder)
+// (lage: greenhouse and hut really stand 60 cm closer together, the hut's ladder and door between them – the chair then west of the hut)
 heuteAn('liegestuhl', 'Liegestuhl', {
   art: 'moebel',
   az: 290,
   c: [8.35, -5.65],
-  ort: LAGE.an ? ortVon([8.35, -5.65], LAGE.nach(7.6, -1.35), LAGE.PHI) : null,
+  ort: bei([8.35, -5.65], [6.2, -2.5]),
 }); // garten-bestand (V20t)
 {
   const b = { c: [8.35, -5.65], az: 290 },
@@ -643,7 +650,7 @@ heuteAus(); // garten-bestand (V20t)
     heuteAn('jung-' + kind, JUNG_NAME[kind], {
       art: 'jung',
       c: [x, y],
-      ort: kind === 'yellow' && LAGE.an ? ortVon([x, y], LAGE.nach(9.9, 17.8), LAGE.PHI) : ORT.holzhaus,
+      ort: kind === 'yellow' ? bei([x, y], [9.9, 17.8]) : ORT.holzhaus,
     });
     patch(x, y, 0.45);
     cyl(x, y, 0, h, 0.018, bark, 6, 0.01, { col: false });
