@@ -324,7 +324,8 @@ export const GGSCHREIN = (() => {
         for (let i = 0; i <= n; i++) {
           const q = [0, 1, 2].map(k => p.von[k] + ((p.bis[k] - p.von[k]) * i) / n);
           // (a batten that braces for a while: one ducks under it, it costs time)
-          if (q[2] < 1.85 && q[2] > 0.4) fuer(G, q[0], q[0], q[1], q[1], KOERPER * 0.8, k => ((T.hilf ? F.nied : F.zu)[k] = 1));
+          if (q[2] < 1.85 && q[2] > 0.4)
+            fuer(G, q[0], q[0], q[1], q[1], KOERPER * 0.8, k => ((T.hilf ? F.nied : F.zu)[k] = 1));
         }
         continue;
       }
