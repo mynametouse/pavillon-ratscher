@@ -1,0 +1,465 @@
+// ===================== echt-bauen „schau“: watch four people build a planned thing, step by step (GGSCHAU) =====================
+// Falko, 22.12.2026: „… auch zeigen wie die Spielfigur oder Helfer samt Material und Vorbereitung das ganze Stück für Stück gut dokumentiert
+// umsetzen.“ The section „Echt bauen“ in the properties of every planned building: „Zuschauen“ plays its building plan on the spot in the
+// Vogelblick, „Selbst bauen“ lets one do it on foot (gg/gg_mitbau.js), „Bauheft“ prints it (GGHEFT).
+//   GGSCHAU.starte(id, { art: 'zuschauen' | 'selbst', schritt })   GGSCHAU.ende()   GGSCHAU.an   GGSCHAU.B (the stage)   GGSCHAU.plan(B)
+// Here is only the connection: figures, materials, the ground, what is in the way, the camera of the Vogelblick, the keys, events (contract:
+// docs/plans/auftraege/echt-bauen.md). The stage is gg/gg_schau_kern.js, the screenplay gg/gg_schau_buch.js, the panels gg/gg_schau_ui.js.
+// While it runs the planned building itself rests (GB3D.jahrSicht: its meshes, doors, colliders; the lawn is back where it will stand);
+// afterwards everything is as before: view, building, selection. Nothing exists before the first start, nothing runs after the end.
+import * as THREE from 'three';
+import { $, BASE, cam, scene, stage, V } from '../core/head.js';
+import { KERN } from '../core/kern.js';
+import { loadModel, markDirty, plain } from '../core/assets.js';
+import { MOTION } from '../render/render.js';
+import { toast } from '../audio/audio.js';
+import { COL } from '../core/geo.js';
+import { cellItems, CG, P, phOk, toLocal } from '../game/walkable.js';
+import { applyCam } from '../game/camera.js';
+import { CHL, fsAdd, prepModel } from '../npc/npc_real.js';
+import { NPCS } from '../npc/npc.js';
+import { STREAM } from '../garden/stream_geo.js';
+import { GPLAN } from '../gplan/gplan.js';
+import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBREGELN } from '../gbau/gb_regeln.js';
+import { GB3D } from '../gbau/gb_3d.js';
+import { GBAU } from '../gbau/gb_modus.js';
+import { GGHAND } from './gg_hand.js';
+import { GGLOCH } from './gg_loch.js';
+import { GGSCHBUCH } from './gg_schau_buch.js';
+import { GGSCHKERN } from './gg_schau_kern.js';
+import { GGSCHUI } from './gg_schau_ui.js';
+export const GGSCHAU = (() => {
+  const S = { an: false, art: '', id: 0, L: null, B: null, ui: null, off: null, vor: null, kam: null, min: 0, aus: [], n: 0 };
+  const VERS = new Map(); // the figures that throw the soft figure shadow already
+  const safe = (f, d) => {
+    try {
+      return f();
+    } catch (e) {
+      console.warn('gg_schau', e);
+      return d;
+    }
+  };
+  // ---------------------------------------------------------------- the plan of a building ----------------------------------------------------------------
+  const PLAENE = new WeakMap();
+  function plan(B) {
+    if (!B || !B.parts || !B.parts.length) return null;
+    if (PLAENE.has(B)) return PLAENE.get(B);
+    let W = null;
+    if (window.GBWERK && window.GBWERK.planVon) W = safe(() => window.GBWERK.planVon(B), null);
+    if (!W && typeof B.werk === 'function') W = safe(() => B.werk(), null);
+    // (houses and small things: their parts by phase – areas, hedges and fences only with a plan of their own)
+    if (!W && !B.facts.flaeche && !B.facts.linie && B.parts.some(p => p.ph > 0)) W = safe(() => GGSCHBUCH.notplan(B), null);
+    if (W && !(W.schritte && W.schritte.length && W.teile && W.teile.length)) W = null;
+    PLAENE.set(B, W);
+    return W;
+  }
+  // ---------------------------------------------------------------- the surroundings of figures and stage ----------------------------------------------------------------
+  const DATEI = {
+    player_m: ['PLAYERMAN', 'player_m'],
+    player_christoph: ['PLAYERMAN', 'player_c'],
+    player_sarah: ['PLAYERMAN', 'player_f'],
+    ronald_rb: ['CHARMAN', 'ronald_rb'],
+    pclips_m: ['PLAYERMAN', 'pclips_m'],
+    pclips_f: ['PLAYERMAN', 'pclips_f'],
+  };
+  const FL = new THREE.FileLoader();
+  FL.setResponseType('json');
+  const CLIPS = {};
+  function lade(art, name) {
+    if (art === 'modell') return new Promise((ok, no) => loadModel(name, o => (o ? ok(o) : no(new Error('kein Modell ' + name)))));
+    const [man, key] = DATEI[name] || [],
+      f = man && window[man] && window[man][key];
+    if (!f) return Promise.reject(new Error('keine Datei ' + name));
+    if (art === 'clips') return CLIPS[name] || (CLIPS[name] = FL.loadAsync(BASE + 'chars/' + f));
+    return CHL.loadAsync(BASE + 'chars/' + f).then(gl => {
+      // the garden's own treatment of people's materials (skin, hair, the indoor shade), their programs compiled before they show
+      prepModel(gl.scene, 1.8);
+      gl.scene.traverse(x => {
+        for (const m of x.isMesh ? (Array.isArray(x.material) ? x.material : [x.material]) : [])
+          if (m && /hair|lash|brow/i.test(m.name || '')) {
+            m.alphaTest = Math.max(m.alphaTest || 0, 0.4);
+            m.transparent = false;
+          }
+      });
+      return gl;
+    });
+  }
+  let bereit = false;
+  function umgebung() {
+    if (bereit) return;
+    bereit = true;
+    GGHAND.umgebung({ scene, cam, lade, boden, dirty: () => markDirty(), mat: o => plain(o), schatten: false });
+  }
+  const boden = (x, y) => {
+    const z = KERN.ground ? KERN.ground(x, y) : 0;
+    return Number.isFinite(z) ? z : 0;
+  };
+  // where material may lie and people may go: on the own ground, not in houses, water, planned things, walls, trunks
+  function frei(id) {
+    const site = safe(() => GPLAN.site(), null) || { buildings: [], trees: [], boundary: null },
+      H = site.buildings.map(b => b.foot),
+      D = [];
+    for (const it of GBAU.state.items) {
+      if (it.id === id) continue;
+      const B = safe(() => GBAU.built(it), null);
+      if (B && (!B.facts.flaeche || GBKAT.wasser(it.typ))) D.push(GBREGELN.corners(it, GBREGELN.wallRect(B)));
+    }
+    const polys = [...H, ...D].map(p => ({ p, x0: Math.min(...p.map(q => q[0])) - 0.4, x1: Math.max(...p.map(q => q[0])) + 0.4, y0: Math.min(...p.map(q => q[1])) - 0.4, y1: Math.max(...p.map(q => q[1])) + 0.4 })),
+      inP = GBREGELN.inP,
+      grenze = site.boundary;
+    return (x, y) => {
+      if (grenze && !inP([x, y], grenze)) return false;
+      for (const q of polys) {
+        if (x < q.x0 || x > q.x1 || y < q.y0 || y > q.y1) continue;
+        for (const [a, b] of [
+          [0, 0],
+          [0.3, 0],
+          [-0.3, 0],
+          [0, 0.3],
+          [0, -0.3],
+        ])
+          if (inP([x + a, y + b], q.p)) return false;
+      }
+      for (const t of site.trees) if (Math.hypot(t[0] - x, t[1] - y) < 0.45) return false;
+      if (STREAM.inDitch(x, y, 0.35) && !STREAM.onBridge(x, y)) return false;
+      const g = boden(x, y);
+      for (const i of cellItems(CG, x, y)) {
+        const c = COL[i];
+        if (!phOk(c) || c[5] <= g + 0.25 || c[4] >= g + 1.8) continue;
+        const l = c[9] ? toLocal(c, x, y) : [x, y];
+        if (l[0] > c[0] - 0.2 && l[0] < c[1] + 0.2 && l[1] > c[2] - 0.2 && l[1] < c[3] + 0.2) return false;
+      }
+      return true;
+    };
+  }
+  // houses and crowns that may stand between the camera and the site: [x0, x1, y0, y1, z0, z1]
+  function hindernis(id) {
+    const O = [],
+      site = safe(() => GPLAN.site(), null);
+    if (!site) return O;
+    const kiste = (p, h) => {
+      const x = p.map(q => q[0]),
+        y = p.map(q => q[1]),
+        g = boden((Math.min(...x) + Math.max(...x)) / 2, (Math.min(...y) + Math.max(...y)) / 2);
+      O.push([Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y), g, g + h]);
+    };
+    for (const b of site.buildings) kiste(b.foot, b.h * 0.93);
+    for (const t of site.trees) {
+      const g = boden(t[0], t[1]);
+      O.push([t[0] - t[2] * 0.75, t[0] + t[2] * 0.75, t[1] - t[2] * 0.75, t[1] + t[2] * 0.75, g + t[3] * 0.35, g + t[3]]);
+    }
+    for (const it of GBAU.state.items) {
+      const B = it.id !== id && safe(() => GBAU.built(it), null);
+      if (B && !B.facts.flaeche && B.facts.first > 1.3) kiste(GBREGELN.corners(it, GBREGELN.wallRect(B)), B.facts.first);
+    }
+    return O;
+  }
+  const _pv = new THREE.Vector3();
+  function punkt(p, o) {
+    _pv.set(p[0], p[2], -p[1]).project(cam);
+    o[0] = ((_pv.x + 1) / 2) * stage.clientWidth;
+    o[1] = ((1 - _pv.y) / 2) * stage.clientHeight;
+    o[2] = _pv.z > 1 || _pv.z < -1 ? -1 : Math.hypot(cam.position.x - p[0], cam.position.y - p[2], cam.position.z + p[1]);
+    return o;
+  }
+  function haken(L, id) {
+    return {
+      scene,
+      geoOf: GB3D.geoOf,
+      mat: k => GB3D.mat(k, L.B.o),
+      figur: w => GGHAND.figur(w),
+      schlaege: (a, d) => (GGHAND.schlaege ? GGHAND.schlaege(a, d) : null),
+      loch: () => GGLOCH.feld(plain(GGLOCH.MAT)),
+      auge: () => [cam.position.x, -cam.position.z, cam.position.y],
+      boden,
+      frei: frei(id),
+      hindernis: () => hindernis(id),
+      dirty: s => markDirty(s),
+      melde: (n, d) => {
+        if (n === 'schau:schritt') S.min = Math.max(S.min, 0);
+        KERN.emit(n, d);
+      },
+      kamera: {
+        fov: 45,
+        lies: () => ({ tgt: P.tgt, r: P.r, az: P.az, el: P.el }),
+        setze(k) {
+          P.tgt = k.tgt;
+          P.r = k.r;
+          P.az = k.az;
+          P.el = k.el;
+          S.kam = { x: k.tgt[0], y: k.tgt[1], r: k.r, az: k.az, el: k.el };
+        },
+        rand: () => Object.assign(S.ui ? S.ui.rand() : { l: 0, r: 0, t: 0, b: 0 }, { W: stage.clientWidth, H: stage.clientHeight }),
+      },
+    };
+  }
+  // ---------------------------------------------------------------- start and end ----------------------------------------------------------------
+  const sicht = () => ({ mode: P.mode, tgt: P.tgt.slice(), r: P.r, az: P.az, el: P.el, tx: P.tx, ty: P.ty, th: P.th, x: P.x, y: P.y, feet: P.feet, yaw: P.yaw, pitch: P.pitch });
+  // the year slider of the projects may hide things too: ours on top of its own
+  const jahrWeg = () => new Set((window.GGPROJEKTE && GGPROJEKTE.jahrNun != null && GGPROJEKTE.jahrWeg) || []);
+  function verbirg(id) {
+    const w = jahrWeg();
+    w.add(id);
+    GB3D.jahrSicht(w);
+  }
+  function starte(id, o = {}) {
+    if (S.an) ende();
+    const L = GB3D.LIVE.get(id),
+      W = L && plan(L.B);
+    if (!W) {
+      toast('Für dieses Teil gibt es noch keinen Bauablauf.', 2600);
+      return false;
+    }
+    umgebung();
+    // tables, chairs, a parasol on the building site are cleared away first (one step of „Rückgängig“)
+    if (window.GBPLATZ && GBPLATZ.raeumen) {
+      const r = safe(() => GBPLATZ.raeumen(id), null);
+      if (r && r.text) toast(r.text, 3600);
+    }
+    if (window.GGAUFBAU) safe(() => GGAUFBAU.ende());
+    const L2 = GB3D.LIVE.get(id) || L;
+    S.an = true;
+    S.n++;
+    S.art = o.art === 'selbst' ? 'selbst' : 'zuschauen';
+    S.id = id;
+    S.L = L2;
+    S.vor = S.vor || sicht();
+    S.min = 0;
+    S.t0 = performance.now();
+    document.body.dataset.ggschau = S.art === 'selbst' ? 'mit' : 'zu';
+    verbirg(id);
+    if (S.art === 'zuschauen' && P.mode !== 'orbit') {
+      if (window.GGANSICHT) window.GGANSICHT.geh('vogel', { fokus: { art: 'bau', id } });
+      else GBAU.view('3d');
+    }
+    const it = L2.it,
+      host = ($('npcpanel') && $('npcpanel').parentNode) || stage;
+    S.B = GGSCHKERN.buehne(haken(L2, id), W, { x: it.x, y: it.y, az: it.az, z: L2.gz });
+    S.name = L2.B.facts.name || W.name;
+    S.host = host;
+    if (S.art === 'zuschauen') {
+      S.ui = GGSCHUI.baue(host, S.B, { name: S.name, punkt, ende: () => ende(), selbst: window.GGMIT ? () => wechsle('selbst') : null });
+      S.B.zu(o.schritt | 0);
+    }
+    S.off = KERN.tick(takt, 'gg/gg_schau');
+    // the plan changed under it (undo, another draft): over
+    S.aus = [
+      KERN.on('gbau:geaendert', () => {
+        const N = GB3D.LIVE.get(S.id);
+        if (S.an && N !== S.L) ende();
+        else if (S.an) verbirg(S.id);
+      }),
+      KERN.on('gbau:modus', d => d && !d.on && ende()),
+    ];
+    KERN.emit('schau:start', { id, name: S.name, art: S.art });
+    if (S.art === 'selbst') window.GGMIT.starte(S, { schritt: o.schritt | 0, host, punkt });
+    else S.B.spiel(o.spiel !== false);
+    markDirty(true);
+    return true;
+  }
+  // from watching to building along and back, at the same step
+  function wechsle(art) {
+    const id = S.id,
+      i = S.B ? Math.min(S.B.i, S.B.N - 1) : 0,
+      vor = S.vor;
+    ende({ still: true });
+    S.vor = vor;
+    return starte(id, { art, schritt: i });
+  }
+  function ende(o = {}) {
+    if (!S.an) return false;
+    const B = S.B,
+      fertig = !!(B && B.fertig),
+      art = S.art,
+      vor = S.vor;
+    S.an = false;
+    if (art === 'selbst' && window.GGMIT) safe(() => window.GGMIT.ende());
+    if (S.off) S.off();
+    S.off = null;
+    for (const f of S.aus.splice(0)) f();
+    if (S.ui) S.ui.weg();
+    S.ui = null;
+    if (B) safe(() => B.ende());
+    S.B = null;
+    S.L = null;
+    S.kam = null;
+    delete document.body.dataset.ggschau;
+    safe(() => {
+      const w = jahrWeg();
+      GB3D.jahrSicht(w.size ? w : null);
+    });
+    KERN.emit('schau:ende', { fertig, art, minuten: Math.round((performance.now() - S.t0) / 6000) / 10 });
+    S.vor = null;
+    // the view as it was
+    if (!o.still && vor) {
+      if (vor.mode === 'orbit' && P.mode === 'orbit') {
+        P.tgt = vor.tgt;
+        P.r = vor.r;
+        P.az = vor.az;
+        P.el = vor.el;
+      } else if (window.GG && GG.on && vor.mode !== P.mode) {
+        const v = { top: 'plan', orbit: 'vogel', walk: 'fuss' }[vor.mode];
+        if (v) safe(() => GG.ansicht(v));
+        if (vor.mode === 'walk' && P.mode === 'walk') Object.assign(P, { x: vor.x, y: vor.y, feet: vor.feet, yaw: vor.yaw, body: vor.yaw, pitch: vor.pitch });
+      }
+      if (window.GG && GG.on) GG.neu();
+    }
+    markDirty(true);
+    return true;
+  }
+  // ---------------------------------------------------------------- per frame ----------------------------------------------------------------
+  function schatten() {
+    for (const e of S.B.LEUTE) {
+      const f = e.fig;
+      if (f && f.da() && !VERS.has(f)) {
+        VERS.set(f, true);
+        safe(() => fsAdd(f, 1.05, 0.9));
+      }
+    }
+    // the neighbour Ronald is on the site himself
+    const r = NPCS.ronald && NPCS.ronald.fig;
+    if (r && r.g.visible && S.B.LEUTE[3].sichtbar) r.g.visible = false;
+  }
+  function takt(dt) {
+    if (!S.an || !S.B) return;
+    try {
+      schatten();
+      if (S.art === 'selbst') return void window.GGMIT.takt(dt);
+      const B = S.B,
+        k = S.kam;
+      // the picture turned, moved or zoomed by hand: the view is the user's until he gives it back
+      if (B.folgt && k && !document.body.dataset.ggFlug && (Math.abs(P.az - k.az) > 0.3 || Math.abs(P.el - k.el) > 0.3 || Math.abs(P.r - k.r) > 0.05 || Math.hypot(P.tgt[0] - k.x, P.tgt[1] - k.y) > 0.05)) {
+        S.kam = null;
+        B.folge(false);
+      }
+      if (!B.folgt) S.kam = null;
+      B.takt(Math.min(dt, 0.12));
+      // people at work: quick frames, as while walking (game/game.js) – a film in the slow frames of a standing picture would stutter
+      if (B.laeuft) MOTION.lastMove = performance.now();
+      if (P.mode === 'orbit') {
+        applyCam();
+        cam.updateMatrixWorld();
+      }
+      S.ui.takt(dt);
+    } catch (e) {
+      console.warn('gg_schau', e);
+      if (window.LOADLOG) window.LOADLOG.err('Schau: ' + ((e && (e.stack || e.message)) || e));
+      ende();
+      toast('Das Zuschauen musste abbrechen.', 3000);
+    }
+  }
+  // ---------------------------------------------------------------- the section in the properties, keys ----------------------------------------------------------------
+  const zeit = W => {
+    let s = 0;
+    for (const q of W.schritte) s += Math.max(6, Math.min(24, 5 + (q.setzt || []).length * 0.4 + (q.griffe || []).length * 0.35));
+    return Math.max(1, Math.round(s / 60));
+  };
+  function html(id) {
+    const L = GB3D.LIVE.get(id),
+      W = L && plan(L.B);
+    if (!W) return '';
+    const n = W.schritte.length;
+    return (
+      `<div class="gg-schau-ein"><span class="gg-mono">Echt bauen</span><p>${n} ${n === 1 ? 'Schritt' : 'Schritte'}: Falko, Christoph, Sarah und Ronald bauen es auf, jeder Handgriff mit Material und Maß. Etwa ${zeit(W)} ${zeit(W) === 1 ? 'Minute' : 'Minuten'}.</p>` +
+      `<div class="gg-akt"><button type="button" class="gg-btn acc" data-schau="zu">${GGSCHUI.ic('spiel', 14)}Zuschauen</button>` +
+      (window.GGMIT ? '<button type="button" class="gg-btn" data-schau="selbst">Selbst bauen</button>' : '') +
+      (window.GGHEFT ? '<button type="button" class="gg-btn" data-schau="heft" title="Alle Schritte mit Bildern, Maßen und Material zum Drucken">Bauheft</button>' : '') +
+      '</div></div>'
+    );
+  }
+  (window.GGQ = window.GGQ || []).push(GG => {
+    GG.eigenschaften.teil({
+      id: 'schau',
+      order: 28,
+      fuer: sel => !!sel && sel.art === 'bau' && !!GB3D.LIVE.get(sel.id) && !!plan(GB3D.LIVE.get(sel.id).B),
+      html: sel => html(sel.id),
+      klick(t, sel) {
+        const b = t.closest('[data-schau]');
+        if (!b) return;
+        const k = b.dataset.schau;
+        if (k === 'heft') safe(() => window.GGHEFT.oeffne(sel.id));
+        else starte(sel.id, { art: k === 'selbst' ? 'selbst' : 'zuschauen' });
+      },
+    });
+    // the keys while one watches: the workplace's own wait
+    const nur = f => e => {
+      if (!S.an || S.art !== 'zuschauen') return false;
+      if (f && !(e && e.repeat)) f(e);
+      return true;
+    };
+    GG.taste(
+      ' ',
+      nur(() => S.B.spiel())
+    );
+    GG.taste(
+      'arrowright',
+      nur(() => S.B.vor())
+    );
+    GG.taste(
+      'arrowleft',
+      nur(() => S.B.zurueck())
+    );
+    GG.taste(
+      'escape',
+      nur(() => ende())
+    );
+    for (const k of ['tab', 'delete', 'backspace', 'r', 'b', 'v', '?', 'arrowup', 'arrowdown', 'enter', 'm', 'f1']) GG.taste(k, nur(null));
+    for (const k of ['z', 'y', 'd']) GG.taste(k, nur(null), { strg: true });
+  });
+  // ---------------------------------------------------------------- ?szenario=wintergarten ----------------------------------------------------------------
+  // the winter garden at the south gable of the bungalow, in the plan that has one or in a free draft, and the film begins
+  async function szenario() {
+    if (!GBAU.on) GBAU.enter();
+    await KERN.until(() => window.GG && GG.on && safe(() => GPLAN.site().buildings.length, 0) > 0, 30).catch(() => {});
+    const TYP = 'anbau-wintergarten';
+    let it = GBAU.state.items.find(q => q.typ === TYP);
+    if (!it) {
+      const b = GPLAN.site().buildings.filter(q => q.key === 'bungalow')[0];
+      if (!b) return void toast('Der Bungalow ist nicht da.', 2600);
+      if (GBAU.state.items.length && window.GG && GG.entwurf) GG.entwurf.neu('Wintergarten', { items: [] });
+      // the wall that looks south
+      let best = null;
+      const c = [b.foot.reduce((s, p) => s + p[0] / b.foot.length, 0), b.foot.reduce((s, p) => s + p[1] / b.foot.length, 0)];
+      b.foot.forEach((p, i) => {
+        const q = b.foot[(i + 1) % b.foot.length],
+          m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2],
+          l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+        let n = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l];
+        if ((m[0] - c[0]) * n[0] + (m[1] - c[1]) * n[1] < 0) n = [-n[0], -n[1]];
+        if (l > 1.5 && (!best || -n[1] > best.s)) best = { s: -n[1], m, n };
+      });
+      const o = { w: 3.6, d: 3.1 },
+        x = best.m[0] + best.n[0] * (o.d / 2 + 0.02),
+        y = best.m[1] + best.n[1] * (o.d / 2 + 0.02),
+        id = GBAU.add(TYP, x, y, { az: ((Math.atan2(best.n[0], best.n[1]) * 180) / Math.PI + 90 + 360) % 360, o });
+      it = GBAU.state.items.find(q => q.id === id);
+    }
+    if (!it) return;
+    await KERN.until(() => GB3D.LIVE.get(it.id), 20).catch(() => {});
+    GBAU.select(it.id);
+    if (window.GGANSICHT) window.GGANSICHT.geh('vogel', { fokus: { art: 'bau', id: it.id }, sofort: true });
+    starte(it.id, { art: 'zuschauen' });
+  }
+  KERN.scenario('wintergarten', { label: 'Wintergarten bauen – zuschauen', order: 14, run: () => szenario() });
+  return {
+    S,
+    plan,
+    starte,
+    ende: () => ende(),
+    wechsle,
+    html,
+    frei,
+    hindernis,
+    punkt,
+    boden,
+    V,
+    get an() {
+      return S.an;
+    },
+    get B() {
+      return S.B;
+    },
+  };
+})();
+window.GGSCHAU = GGSCHAU;

@@ -10,6 +10,7 @@ import {
   faceOf,
   FOOT,
   gB,
+  hauswaende, // echt-bauen passung
   INSIDE,
   lbox,
   lcol,
@@ -129,6 +130,15 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     ],
     AN: [{ a0: -3.5, a1: -2.95, s: 1.15, h: 1.7 }],
   };
+  // echt-bauen passung: the walls for what is built on (the back gable and the annex's south wall are one line)
+  hauswaende('bungalow', b, [
+    ['y', -hx, AY0, hy, -1, 'wand', OPS.S],
+    ['y', hx, -hy, hy, 1, 'wand', OPS.N],
+    ['x', hy, -hx, hx, 1, 'wand', OPS.W],
+    ['x', AY0, -hx, AX1, -1, 'wand', OPS.AE],
+    ['y', AX1, AY0, -hy, 1, 'wand', OPS.AN],
+    ['x', -hy, AX1, hx, -1, 'wand'],
+  ]);
   const wm = MATS.greenBoards;
   // garten-umbau2 (Falko, 15.12.2026, on the roof in the planned state: „Dach sieht aus wie die Holzhütte“): the roof wears the wooden
   // hut's green bitumen scallop shingles – today (photos 26.10.2026) and planned. Their rows lie level: on every slab u runs along the
