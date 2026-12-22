@@ -377,7 +377,8 @@ with lib.browser() as b:
             bild('k05_hinweis_lang')
             E("GG.hinweis(null)"); settle(2)
             C = J("KL.alles()")
-            ck('with a house chosen the panels cover no more of the picture than before', flaeche(C) <= VOR['haus_eig_flaeche'] + VOR['leer_flaeche'], f"{flaeche(C)} px² (before {VOR['haus_eig_flaeche'] + VOR['leer_flaeche']})")
+            # (luftbild, 22.12.2026: the plan's row of tools has one more, „Luftbild“ – a chip of about 72 × 26 px)
+            ck('with a house chosen the panels cover no more of the picture than before (and one tool more)', flaeche(C) <= VOR['haus_eig_flaeche'] + VOR['leer_flaeche'] + 1900, f"{flaeche(C)} px² (before {VOR['haus_eig_flaeche'] + VOR['leer_flaeche']})")
             # ---- H: the library – groups fold, long shelves show their first group and the headings of the others
             E("GG.waehle(null); GG.arm(null); GG.bibliothek.zeige('bauten')"); settle(3)
             GR = "[...document.querySelectorAll('#ggbib .gg-liste h5')].map(h => [h.textContent, h.dataset.n || '', h.classList.contains('zu'), h.classList.contains('gg-gr')])"

@@ -75,6 +75,7 @@ export const GBRAHMEN = (() => {
       return [mB[0] + q[0], mB[1] + q[1]];
     };
     return {
+      seite: !A !== !B, // from the drawing to the real place, or back (not from one measuring of it to the next)
       punkt: (x, y) => punkt0(x, y).map(r),
       vektor: (dx, dy) => dreh(dx, dy, phiB - phiA).map(r),
       az: a => r(n360(a - (phiB - phiA))),
@@ -91,6 +92,7 @@ export const GBRAHMEN = (() => {
   // the plan with the mark of the frame it is in now
   const mitMarke = (v, L, neu) => {
     const o = Object.assign({}, v, neu);
+    for (const k of Object.keys(o)) if (o[k] === undefined) delete o[k];
     delete o.rahmen;
     delete o.lage;
     return Object.assign(o, marke(L));
@@ -165,7 +167,15 @@ export const GBRAHMEN = (() => {
     const W = obj(v) ? wandler(v, L) : null;
     if (!W) return v;
     const neu = {};
-    if ('bld' in v) neu.bld = versaetze(W, v.bld);
+    // the houses of today: where one was put right in the drawing says nothing about its real place (that was measured on the aerial photo), and the
+    // other way round – each of the garden's two places keeps its own corrections, the other's wait in bldAnders (V22g; Falko, 22.12.2026: at the
+    // real place the houses stood „teilweise nicht auf dem Grundstück“)
+    if (W.seite) {
+      const da = obj(v.bldAnders) ? v.bldAnders : {},
+        weg = obj(v.bld) ? v.bld : {};
+      neu.bld = da;
+      neu.bldAnders = Object.keys(weg).length ? weg : undefined;
+    } else if ('bld' in v) neu.bld = versaetze(W, v.bld);
     if (Array.isArray(v.fences))
       neu.fences = v.fences.map(f =>
         obj(f) && Array.isArray(f.pts)

@@ -18,13 +18,49 @@ export const SITELAGE = (() => {
   const S = window.SITE,
     E = S.echt || {},
     alt = { garden: S.garden, trees: S.trees, bld: S.bld };
-  if (!LAGE.an) return { alt, bld: S.bld, zaun: null, namen: null, werkstatt: [0, 0] };
   const paare = L => L.map(p => p.slice());
+  // luftbild (22.12.2026, Falko: „die Grundstücksgrenze selbst allerdings auch, um sie genau zu korrigieren“): the border as it was put right in the plan
+  // (gg/gg_luftbild.js), kept with this browser's plan of the site as heute.grenze = { echt?: P, alt?: P } – one for each of the garden's two
+  // places, in the coordinates of SITE.garden. Read here, before anything is painted, planted or built along it.
+  //   SITELAGE.art     which of the two counts now        SITELAGE.fix   the corrections        SITELAGE.lies(v)  such an object cleaned up
+  //   SITELAGE.grund   the border as the site has it
+  const art = LAGE.an ? 'echt' : 'alt',
+    okP = P =>
+      Array.isArray(P) &&
+      P.length >= 3 &&
+      P.length <= 200 &&
+      P.every(
+        p => Array.isArray(p) && p.length >= 2 && [p[0], p[1]].every(v => Number.isFinite(v) && Math.abs(v) < 150)
+      ),
+    lies = v => {
+      const o = {};
+      if (v && typeof v === 'object')
+        for (const k of ['echt', 'alt']) if (okP(v[k])) o[k] = v[k].map(p => [p[0], p[1]]);
+      return o;
+    };
+  let fix = {};
+  try {
+    const st = JSON.parse(window.localStorage.getItem('pav-site') || 'null'); // (read only; core/save.js keeps it)
+    fix = lies(st && st.heute && st.heute.grenze);
+  } catch (e) {}
+  const grenze = () => {
+    const grund = paare(S.garden);
+    if (fix[art]) S.garden = paare(fix[art]);
+    return { art, fix, lies, grund };
+  };
+  if (!LAGE.an) return { alt, bld: S.bld, zaun: null, namen: null, werkstatt: [0, 0], ...grenze() };
   if (E.garden) S.garden = paare(E.garden);
   if (E.trees) S.trees = paare(E.trees);
   const bld = {};
   for (const k in S.bld)
     bld[k] = Object.assign({}, S.bld[k], E.bld && E.bld[k] && { ...E.bld[k], c: E.bld[k].c.slice() });
-  return { alt, bld, zaun: E.zaun ? paare(E.zaun) : null, namen: E.namen || null, werkstatt: E.werkstatt || [0, 0] };
+  return {
+    alt,
+    bld,
+    zaun: E.zaun ? paare(E.zaun) : null,
+    namen: E.namen || null,
+    werkstatt: E.werkstatt || [0, 0],
+    ...grenze(),
+  };
 })();
 window.SITELAGE = SITELAGE;

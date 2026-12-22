@@ -332,7 +332,7 @@ export function rmFence(f) {
 // lage: with ?lage=echt the line one sees on the aerial photo of 07.04.2024 (site.json `echt.zaun`, no parcel data), on between washhouse and
 // alder to the brook; the gate at the same place between greenhouse and washhouse
 export const FENCE_DEFAULT = (() => {
-  const G = S0.garden,
+  const G = SITELAGE.grund, // (the site's own border, not one put right later: the fence is moved by itself)
     nord = p => LAGE.zurueck(p[0], p[1])[1], // how far north in the garden's own frame
     pts = SITELAGE.zaun || [];
   const i0 = G.findIndex(p => p[0] > 13 && p[1] < -44);
