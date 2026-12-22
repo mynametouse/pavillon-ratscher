@@ -277,6 +277,14 @@ export const GGZEICHNEN = (() => {
       zu = zuIst(),
       typ = S.typ;
     if (!T) return false;
+    // natur-flaechen: a double click in one place – the type's own finished outline stands there (another one at every place)
+    const TY = GBKAT.typ(typ),
+      ort = zu && T.p.length > 0 && T.p.length < 3 && TY.form ? T.p[0] : null;
+    if (ort)
+      T.p = GBFORM.welt(
+        { x: ort[0], y: ort[1], az: GBLAGE.lies(90) },
+        TY.form(TY.def, Math.round(Math.abs(ort[0] * 3 + ort[1] * 7))).p
+      );
     if (T.p.length < (zu ? 3 : 2)) {
       S.strich = null;
       male(true);
@@ -929,7 +937,8 @@ export const GGZEICHNEN = (() => {
       else if (S.strich && S.strich.zieht) t = `${nm} · loslassen: fertig`;
       else if (S.strich)
         t = `${nm} · Klick: Punkt · Doppelklick oder Eingabe: fertig · Rücktaste: Punkt zurück · Esc verwirft`;
-      else t = `${nm} · Maus gedrückt halten und zeichnen, oder Punkt für Punkt klicken · Esc legt weg`;
+      else
+        t = `${nm} · ${zuIst() ? 'Doppelklick: steht fertig da · ' : ''}Maus gedrückt halten und zeichnen, oder Punkt für Punkt klicken · Esc legt weg`; // natur-flaechen
     } else if (F && !fremd()) {
       if (S.zug && S.zug.los) t = 'loslassen setzt ab · Alt: nichts fängt · Esc zurück';
       else if (punkt()) t = 'Punkt gewählt · ziehen · Entf nimmt ihn weg · Alt + Klick: Ecke spitz oder rund';

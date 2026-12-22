@@ -72,6 +72,23 @@ with lib.browser() as b:
         ansicht('vogel'); bild('beet_vogel', f"GAME.orbit(200, 38, 9, [{x}, {y}, 0.3])"); bild('beet_oben', f"GAME.orbit(180, 80, 9, [{x}, {y}, 0.3])")
         ansicht('fuss', x - 1.5, y - 4.2); leer()
 
+    def maus():
+        # the card taken, a double click on the lawn: a finished bed stands there; held and drawn: the outline of the hand
+        ansicht('vogel'); E(f"GAME.orbit(180, 62, 16, [{x}, {y}, 0]); 0"); steps(3)
+        def seite(X, Y): return J(f"(() => {{ GAME.cam.updateMatrixWorld(); const p = new THREE.Vector3({X}, 0, {-Y}).project(GAME.cam), r = document.querySelector('#stage canvas').getBoundingClientRect(); return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height]; }})()")
+        E("GGZEICHNEN.starte('beet-frei', { pflanzung: 'praerie' }, { karte: { id: 'praerie', name: 'Präriebeet' } }); 0"); steps(2)
+        p = seite(x - 2.5, y - 2); pg.mouse.move(p[0] - 5, p[1]); steps(1); pg.mouse.dblclick(*p); steps(8)
+        L = J("GBAU.state.items.map(i => ({ typ: i.typ, n: i.o.f && i.o.f.p.length, pf: i.o.pflanzung, x: i.x, y: i.y }))")
+        ck('a double click sets a finished bed of the chosen card there', len(L) == 1 and L[0]['typ'] == 'beet-frei' and L[0]['n'] >= 7 and L[0]['pf'] == 'praerie' and abs(L[0]['x'] - x + 2.5) < 0.8, json.dumps(L))
+        E("GGZEICHNEN.starte('wiese-frei', { wiese: 'mohn' }, {}); 0"); steps(2); import math
+        W = [(x + 3 + 2.4 * math.cos(a / 16 * 6.283) * (1.15 if a % 5 else 0.85), y + 1 + 3.0 * math.sin(a / 16 * 6.283)) for a in range(17)]
+        q = seite(*W[0]); pg.mouse.move(*q); steps(1); pg.mouse.down()
+        for w in W[1:]: q = seite(*w); pg.mouse.move(q[0], q[1], steps=3); steps(1)
+        pg.mouse.up(); steps(10); time.sleep(0.4); steps(10)
+        L = J("GBAU.state.items.map(i => ({ typ: i.typ, n: i.o.f && i.o.f.p.length, w: i.o.w, d: i.o.d, wiese: i.o.wiese }))")
+        ck('drawn with the mouse held: a poppy meadow with that outline', len(L) == 2 and L[1]['typ'] == 'wiese-frei' and L[1]['wiese'] == 'mohn' and 3.5 < L[1]['w'] < 7.5 and 4.5 < L[1]['d'] < 7.5, json.dumps(L))
+        E("GG.waehle && GG.waehle(null); 0"); steps(20); bild('maus_vogel', f"GAME.orbit(195, 40, 13, [{x}, {y}, 0.2])"); ansicht('fuss', x - 1.5, y - 7); leer()
+
     def wiese():
         i = setz('wiese-frei', x, y)
         inn, aus = J(f"NF.rand({i}, 0.3)"), J(f"NF.rand({i}, -0.35)")
@@ -111,6 +128,7 @@ with lib.browser() as b:
         if NUR == ['jahr']: teil('jahr', jahr)
         teil('beet', beet)
         teil('wiese', wiese)
+        teil('maus', maus)
     except Exception as ex:
         import traceback; traceback.print_exc(); ck('ran through', False, repr(ex)[:400])
     ck.errors([e for e in errs if '404' not in e]); ck.done()

@@ -134,8 +134,10 @@ export const GBFLAECHE = (() => {
 
   const wahl = (k, name, def, opt) => ({ k, name, def, opt });
   const RAENDER = GBWEG.RAENDER;
-  // the outline a type has when nobody drew one: w × d, softly swinging
-  const form = (k, wellig) => r => ({ p: GBFORM.rund(r.w, r.d, k, { wellig }), zu: true });
+  // the outline a type has when nobody drew one: w × d, softly swinging (saat: another one of the same kind)
+  const form =
+    (k, wellig) =>
+    (r, saat = 0) => ({ p: GBFORM.rund(r.w, r.d, k + saat, { wellig }), zu: true });
   const typen = (H, KLEIN) =>
     [
       {
