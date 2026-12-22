@@ -270,6 +270,20 @@ test('slanted ends: a rafter and a post under the roof say how they are cut', ()
   assert.ok(po.enden.filter(v => v === 0).length === 1 && po.l - po.kurz > 38 && po.l - po.kurz < 46, JSON.stringify(po));
 });
 
+test('a timber keeps its nominal cross-section at every pitch of the house', () => {
+  // the drawn rafter is rounded to millimetres: at some pitches it measures 12.05 – the merchant sells 12
+  let n = 0;
+  for (const tan of [0.3, 0.36, 0.4, 0.42, 0.44, 0.47, 0.5]) {
+    const wirt = Object.assign({}, WIRT, { first: { x: 0, z: 3, tan }, uk: [-2.95, 0, 2.95].map(x => [x, 3 - tan * Math.abs(x)]) }),
+      B = wg({ wirt }),
+      SP = B.werk && GBHEFT.saege(GBHEFT.positionen(B.werk()));
+    if (!SP || B.facts.anbau.form !== 'giebel') continue;
+    n++;
+    for (const g of SP.gruppen.filter(e => !e.brett)) assert.ok(g.q.every(v => Number.isInteger(v)), `${tan}: ${g.name}`);
+  }
+  assert.ok(n >= 3, n + ' pitches with a saddle roof');
+});
+
 const seitenVon = (B, W, o) => GBHEFTSEITEN.plane(B, W, Object.assign({ datum: '22.12.2026' }, o));
 test('the pages: every step once and whole, two on a page at most, nothing fuller than the page, no letter under 10 pt', () => {
   for (const [tag, B, W] of faelle()) {
