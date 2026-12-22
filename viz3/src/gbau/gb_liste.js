@@ -261,6 +261,26 @@ export const GBLISTE = (() => {
         ['Randholz Robinie', 9, true],
         ['Pflöcke Robinie', 1.6, true],
         ['Mähen', 0, false],
+        // natur-hirnholz: from one's own trunk (a trunk of furniture quality at the forest road; cut oneself it costs nothing)
+        ['Stammholz', 180, true],
+        ['Holzpflaster', 620, true],
+        ['Fugensand', 45, false],
+        ['Holzbauschrauben', 0.6, false],
+        ['Hartwachsöl', 5, false],
+        ['Wasserfester Holzleim', 14, false],
+        ['Tau, 22 mm', 4, false],
+        ['Bodenhülsen', 18, false],
+        ['Leuchtband', 16, false],
+        ['Gewindestange', 12, false],
+        ['Baustahl 20 mm', 6, false],
+        ['Pflanzerde', 75, false],
+        ['Kräuter und Stauden', 3.5, false],
+        ['Stehfalzblech für', 38, false],
+        ['Klinker und Schamotte', 260, false],
+        ['Herdplatte aus Guss', 320, false],
+        ['Gaskochfeld', 120, false],
+        ['Spülbecken', 140, false],
+        ['Stirnholzbrett', 90, true],
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }

@@ -813,6 +813,9 @@ export const GBWEG = (() => {
     bohlen: 'Bohlenweg',
   };
   // (which edgings make sense: stepping stones, a mown path and boards have none)
+  // natur-hirnholz: coverings that live in files of their own (gb_mehr_hirnholz.js adds 'hirnholz'): id → (K, T0, o, B, { L, G, b, k, band }) => B
+  const MEHR = {},
+    MEHR_WAHL = []; // … and their choices, shown only for them (wenn)
   const MIT_RAND = new Set(['kies', 'splitt', 'mulch', 'platten']);
   function weg(K, T0, o, B) {
     const f = o.f,
@@ -835,6 +838,7 @@ export const GBWEG = (() => {
     B.name = NAME[art] || T0.name;
     B.bare = true;
     const A = G * b;
+    if (MEHR[art]) return MEHR[art](K, T0, o, B, { L, G, b, k, weite, band }); // natur-hirnholz
     if (art === 'gras') {
       // the vegetation template mows it: short lawn along the way, whatever grows beside it; a trace of bare earth where one walks
       B.bare = false;
@@ -1055,6 +1059,7 @@ export const GBWEG = (() => {
             ],
             wenn: o => MIT_RAND.has(o.belag),
           },
+          ...MEHR_WAHL, // natur-hirnholz
         ],
         karten: KARTEN,
       },
@@ -1063,6 +1068,8 @@ export const GBWEG = (() => {
     ganz: {},
   };
   return {
+    MEHR, // natur-hirnholz
+    MEHR_WAHL,
     SORTEN,
     BELAEGE,
     RAENDER,

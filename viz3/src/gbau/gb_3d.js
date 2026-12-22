@@ -22,6 +22,7 @@ import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the y
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 import { GBFORM } from './gb_form.js'; // natur-wege
 import { GBWEG3D } from './gb_weg3d.js'; // natur-wege: gravel, mulch, slabs … of free forms
+import { GBHIRN3D } from './gb_hirn3d.js'; // natur-hirnholz: wood cut across and along
 export const GB3D = (() => {
   const S = { n: 0, tris: 0, ms: 0, builds: 0, drape: 0 };
   // ---------------- materials: made on first use, shared by all buildings ----------------
@@ -491,6 +492,8 @@ export const GB3D = (() => {
     if (key === 'fassV') m = boardMat(F.hex, 0.14, true, { wear: 0.08 });
     else if (key === 'fassH') m = boardMat(F.hex, 0.14, false, { wear: 0.08 });
     else if (key === 'trim') m = P(F.trim, { roughness: 0.7 });
+    else if (key.startsWith('hirn_'))
+      m = GBHIRN3D.mat(key); // natur-hirnholz
     else if (key.startsWith('weg_'))
       m = GBWEG3D.mat(key, k => mat(k, {})); // natur-wege
     else m = (FIX[key] || (() => MAT.kvh))();
@@ -987,6 +990,7 @@ export const GB3D = (() => {
     'trockenmauer',
     'hangterrasse',
   ]);
+  for (const id of ['hohlstamm', 'hirnkueche', 'kuechenmodul']) PFL.add(id); // natur-hirnholz: planters, pots of herbs
   const keyOf = it =>
     it.typ +
     '|' +
