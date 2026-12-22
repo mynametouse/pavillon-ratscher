@@ -54,7 +54,8 @@ export const VSSTUFEN = (() => {
   }
   const ja = b => (b ? 1 : 0),
     anteil = (...L) => L.reduce((s, v) => s + Math.max(0, Math.min(1, v)), 0) / L.length;
-  // the steps. da(Q, G): how far it stands (1: done); G: the sizes this use needs
+  const winterDa = J => (J ? Math.min(...J.monat.map(e => e.strom.deckung)) / 0.965 : 1);
+  // the steps. da(Q, G, J): how far it stands (1: done); G: the sizes this use needs, J: the year as it comes out
   const L = [
     {
       id: 'licht',
@@ -149,8 +150,8 @@ export const VSSTUFEN = (() => {
         'Ein Motor zieht beim Anlaufen das Drei- bis Siebenfache. Der Wechselrichter muss das kurz aushalten, sonst schaltet er ab. Das Kabel liegt 60 cm tief in Sand, darüber ein Warnband. Anschließen darf es nur eine Elektrofachkraft.',
       vorher: ['sommer'],
       ab: 0,
-      da: Q => anteil(ja(Q.werkstatt), Q.ac / 3000),
-      dinge: Q => [Q.ac < 3000 && ['strom', 'speicher', 'haus', 1]],
+      da: Q => anteil(ja(Q.werkstatt), Q.ac / 2400),
+      dinge: Q => [Q.ac < 2400 && ['strom', 'speicher', 'haus', 1]],
       linien: Q => (Q.werkstatt ? [] : [['ac230', 'speicher', 'werkstatt']]),
     },
     {
@@ -190,12 +191,14 @@ export const VSSTUFEN = (() => {
         'Im Dezember kommt nur ein Zehntel der Junisonne an. Dagegen hilft kein größerer Akku, sondern mehr Fläche: Module sind billig. Steil gestellt fangen sie die tiefe Sonne und der Schnee rutscht ab. Der Akku überbrückt die trüben Tage dazwischen.',
       vorher: ['sommer'],
       ab: 1,
-      da: (Q, G) => anteil(Q.wp / G.winter.wp, Q.kwh / G.winter.kwh),
+      da: (Q, G, J) => anteil(Q.wp / G.winter.wp, Q.kwh / G.winter.kwh, winterDa(J)),
       dinge: (Q, G) => [
         Q.wp < G.winter.wp && ['strom', 'modul', 'sonne', 0, { ziel: G.winter.wp - Q.wp, steil: true }],
+        // the shade here takes more than the sum on paper allowed for: another field
+        Q.wp >= G.winter.wp && Q.kwh >= G.winter.kwh && ['strom', 'modul', 'sonne', 0, { ziel: 1700, steil: true }],
         Q.kwh < G.winter.kwh && ['strom', 'speicher', 'haus', 0, { ziel: G.winter.kwh - Q.kwh }],
       ],
-      linien: (Q, G) => (Q.wp < G.winter.wp || Q.kwh < G.winter.kwh ? [['pv', 'modul', 'speicher']] : []),
+      linien: () => [['pv', 'modul', 'speicher']],
     },
   ];
   // sizes for a use: the smallest pair of modules and battery that carries April to September, and the darkest month
@@ -260,7 +263,7 @@ export const VSSTUFEN = (() => {
       Q = stand(N),
       G = groesse(N, nu),
       out = L.map((s, i) => {
-        const teil = s.da(Q, G);
+        const teil = s.da(Q, G, N.J);
         return {
           id: s.id,
           nr: i + 1,
@@ -289,21 +292,44 @@ export const VSSTUFEN = (() => {
     }
     return PREIS.get(k);
   }
-  // the type for a kind: of several the one that fits the size asked for, without stand-ins where there is something better
+  const werte = (T, o) => (typeof T.vs.w === 'function' ? T.vs.w(GBKAT.opts(T.id, o || {})) : T.vs.w) || {};
+  // the sizes a type can be had in, by what a choice (T.wahl) or a product changes in one of its values: [{ o, v }], small to large
+  const VAR = new Map();
+  function varianten(T, feld) {
+    const key = T.id + feld;
+    if (VAR.has(key)) return VAR.get(key);
+    const v0 = werte(T)[feld] || 0,
+      out = [{ o: {}, v: v0 }];
+    for (const e of T.wahl || [])
+      for (const q of e.opt) {
+        const v = werte(T, { [e.k]: q.id })[feld] || 0;
+        if (v && Math.abs(v - v0) > 1e-6) out.push({ o: { [e.k]: q.id }, v });
+      }
+    out.sort((a, b) => a.v - b.v);
+    VAR.set(key, out);
+    return out;
+  }
+  // the type for a kind: the one that fits best; a stand-in or a thing to unfold only where there is nothing else
   function wahl(gewerk, art, x = {}) {
-    const C = GBKAT.TYPEN.filter(T => T.vs && T.vs.gewerk === gewerk && T.vs.art === art),
-      W = T => (typeof T.vs.w === 'function' ? T.vs.w(GBKAT.opts(T.id, {})) : T.vs.w) || {};
+    const C = GBKAT.TYPEN.filter(T => T.vs && T.vs.gewerk === gewerk && T.vs.art === art);
     if (!C.length) return null;
-    if (x.frost) return C.find(T => W(T).frost) || C[0];
-    if (x.ziel && art === 'speicher')
-      return C.slice().sort((a, b) => Math.abs((W(a).kwh || 0) - x.ziel) - Math.abs((W(b).kwh || 0) - x.ziel))[0];
-    if (art === 'modul')
-      return C.slice().sort(
-        (a, b) =>
-          (b.id.includes('boden') || b.id.includes('gestell') ? 1 : 0) -
-          (a.id.includes('boden') || a.id.includes('gestell') ? 1 : 0)
-      )[0];
-    return C[0];
+    if (x.frost) return C.find(T => werte(T).frost) || C[0];
+    const feld = art === 'speicher' ? 'kwh' : art === 'modul' ? 'wp' : '';
+    if (!feld || !x.ziel) return C[0];
+    // the one that can be had in the most sizes serves every need
+    return C.slice().sort((a, b) => varianten(b, feld).length - varianten(a, feld).length)[0];
+  }
+  // so many pieces in such sizes that together they reach the aim: large ones first, the last one just enough
+  function stueckeln(T, feld, ziel) {
+    const V = varianten(T, feld).filter(q => q.v > 0),
+      L = [];
+    let rest = ziel;
+    while (rest > ziel * 0.03 && L.length < 12 && V.length) {
+      const q = V.find(e => e.v >= rest * 0.97) || V[V.length - 1];
+      L.push(q);
+      rest -= q.v;
+    }
+    return L;
   }
   function plan(N, id, nutzung) {
     const s = L.find(q => q.id === id);
@@ -313,18 +339,38 @@ export const VSSTUFEN = (() => {
       dinge = [],
       linien = (s.linien ? s.linien(Q, G) : []).map(([netz, von, nach]) => ({ netz, von, nach }));
     let eur = 0;
-    for (const e of (s.dinge ? s.dinge(Q, G) : []).filter(Boolean)) {
-      const [gewerk, art, wo, n0, x = {}] = e,
-        T = wahl(gewerk, art, x);
-      if (!T) continue;
-      const o = {},
-        z = T.vs.zahl || {};
-      if (x.steil && z.neig) o.neig = Math.min(65, z.neig[1]);
-      const w = (typeof T.vs.w === 'function' ? T.vs.w(GBKAT.opts(T.id, o)) : T.vs.w) || {},
-        ein = art === 'modul' ? w.wp : art === 'speicher' ? w.kwh : 1,
-        n = Math.max(1, Math.min(16, x.ziel ? Math.ceil(x.ziel / (ein || 1) - 0.12) : n0));
+    const dazu = (gewerk, art, T, o, wo, n) => {
       dinge.push({ gewerk, art, typ: T.id, name: T.name, o, wo, n });
       eur += n * preis(T.id, o);
+    };
+    for (const e of (s.dinge ? s.dinge(Q, G) : []).filter(Boolean)) {
+      const [gewerk, art, wo, n, x = {}] = e,
+        T = wahl(gewerk, art, x),
+        feld = art === 'speicher' ? 'kwh' : art === 'modul' ? 'wp' : '';
+      if (!T) continue;
+      const o = {};
+      if (x.steil && T.vs.zahl && T.vs.zahl.neig && !(T.wahl || []).some(w => w.k === 'winkel'))
+        o.neig = Math.min(65, T.vs.zahl.neig[1]);
+      if (!feld || !x.ziel) {
+        dazu(gewerk, art, T, o, wo, n || 1);
+        continue;
+      }
+      // a store that stands already grows where it can
+      if (art === 'speicher') {
+        const k = [...N.knoten.values()].find(q => q.typ === T.id && typeof q.id === 'number'),
+          g = k && varianten(T, feld).find(q => q.v >= (k.w.kwh || 0) + x.ziel * 0.95);
+        if (g) {
+          dinge.push({ gewerk, art, typ: T.id, name: T.name + ' größer', o: g.o, wo, n: 1, aendern: k.id });
+          eur += Math.max(0, preis(T.id, Object.assign({}, k.it.o, g.o)) - preis(T.id, k.it.o));
+          continue;
+        }
+      }
+      const by = new Map();
+      for (const q of stueckeln(T, feld, x.ziel)) {
+        const key = JSON.stringify(q.o);
+        by.set(key, { o: Object.assign({}, o, q.o), n: ((by.get(key) || {}).n || 0) + 1 });
+      }
+      for (const q of by.values()) dazu(gewerk, art, T, q.o, wo, q.n);
     }
     return { id, dinge, linien, eur: eur + linien.length * 90 };
   }

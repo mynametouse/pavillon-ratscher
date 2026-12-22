@@ -691,7 +691,8 @@ export const VSKERN = (() => {
           if ((!dx && !dy) || u < 0 || v < 0 || u >= nx || v >= ny) continue;
           const j = v * nx + u,
             n = g[i] + ((C[i] + C[j]) / 2) * (dx && dy ? 1.414 : 1);
-          if (n < g[j]) {
+          if (n < g[j] - 1e-3) {
+            // (the field is single precision: without the margin a rounded value would be improved for ever)
             g[j] = n;
             von[j] = i;
             rein(n + Math.hypot(u - bi, v - bj) * 0.4, j);

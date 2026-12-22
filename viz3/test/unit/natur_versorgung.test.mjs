@@ -134,6 +134,12 @@ test('Stufen: von heute bis zum ganzen Jahr – jede bringt, was sie verspricht'
     assert.ok(P.eur > 0, s.id + ' kostet etwas');
     for (const d of P.dinge)
       for (let i = 0; i < d.n; i++) {
+        if (d.aendern) {
+          const it = items.find(q => q.id === d.aendern);
+          it.o = Object.assign({}, it.o, d.o);
+          neu.set(d.art, [it.id]);
+          continue;
+        }
         const p = d.wo === 'haus' ? [-16 + (id % 5) * 0.6, 7] : [-10 + (id % 9) * 1.6, -14 - Math.floor(id / 9) * 2];
         items.push({ id, typ: d.typ, x: p[0], y: p[1], az: 270, o: d.o });
         neu.set(d.art, [...(neu.get(d.art) || []), id++]);
@@ -154,6 +160,7 @@ test('Stufen: von heute bis zum ganzen Jahr – jede bringt, was sie verspricht'
         items.push(Object.assign({ id: id++ }, d));
       }
     }
+    if (!P.dinge.some(d => d.art === 'modul')) assert.ok(!P.linien.some(l => l.netz === 'pv') || P.dinge.length, s.id);
     const nach = VSSTUFEN.lage(VSKERN.netz(items, ORT), nutz).find(q => q.id === s.id);
     assert.ok(nach.steht, `${s.id} steht nach dem Einbauen (${nach.teil})`);
   }

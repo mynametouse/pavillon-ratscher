@@ -96,7 +96,7 @@ export const GGVS = (() => {
     lies();
     const t0 = performance.now();
     U.N = graph();
-    U.J = VSKERN.jahr(U.N, U.nutz);
+    U.J = U.N.J = VSKERN.jahr(U.N, U.nutz);
     U.P = VSKERN.pruefe(U.N);
     U.S = null;
     U.ms = performance.now() - t0;
@@ -354,11 +354,15 @@ export const GGVS = (() => {
       name = (VSSTUFEN.LISTE.find(s => s.id === id) || {}).name;
     const ids = GBAU.mehrere(add => {
       for (const d of P.dinge) {
-        const L = d.art === 'modul' ? F.reihe(d) : Array.from({ length: d.n }, () => F.setze(d));
-        neu.set(
-          d.art,
-          L.filter(Boolean).map(q => add({ typ: q.typ, x: q.x, y: q.y, az: q.az, o: q.o || {} }))
-        );
+        if (d.aendern) {
+          const it = GBAU.state.items.find(q => q.id === d.aendern);
+          if (it) it.o = Object.assign({}, it.o, d.o);
+          neu.set(d.art, [d.aendern]);
+          continue;
+        }
+        const L = d.art === 'modul' ? F.reihe(d) : Array.from({ length: d.n }, () => F.setze(d)),
+          I = L.filter(Boolean).map(q => add({ typ: q.typ, x: q.x, y: q.y, az: q.az, o: q.o || {} }));
+        neu.set(d.art, (neu.get(d.art) || []).concat(I));
       }
       // the lines: every one sees the trenches of those before it
       const legen = (netz, von, nach) => {
@@ -387,12 +391,8 @@ export const GGVS = (() => {
           Z = alle(l.nach).filter(q => q != null);
         if (!V.length || !Z.length) continue;
         if (l.netz === 'pv') {
-          // a string: from module to module in the row, from the last one of each five to the store
-          for (let i = 0; i < V.length; i += 5) {
-            const R = V.slice(i, i + 5);
-            for (let j = 0; j < R.length - 1; j++) legen('pv', R[j], R[j + 1]);
-            legen('pv', R[R.length - 1], Z[0]);
-          }
+          // every field its own line to the store: the trench is shared
+          if (neu.get('modul')) for (const v of V) legen('pv', v, Z[0]);
         } else legen(l.netz, V[0], Z[0]);
       }
     });
