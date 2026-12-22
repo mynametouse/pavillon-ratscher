@@ -1,10 +1,10 @@
 /* „Echt bauen“ – life on the building site (viz3/src/gg/gg_schau_leben.js): speech bubbles over the heads, the topping-out's speech, badges,
    the card at the end of the day, the small games of skill. Everything lies in #ggleben over the picture and lets clicks through except
    on its own buttons. The colours of the four: a thin line in the bubble, never more. */
-/* (no z-index of its own: the bubbles lie under the stage's panels, #ggschau z 7, the games and cards over them; --gle-r: what the
+/* (no z-index of its own: what shows lies over the name tags of the stage, #ggschau z 7, and keeps off its panels; --gle-r: what the
    stage's card takes on the right) */
 #ggleben{--gle-r:0px;position:absolute;inset:0;pointer-events:none;overflow:hidden;font:400 13px/1.4 var(--f-body);color:var(--ink)}
-.gle-blase,.gle-spruch{z-index:6}
+.gle-blase,.gle-spruch{z-index:8}
 .gle-abz,.gle-karte,.gle-probe{z-index:8}
 
 /* ---- bubbles ---- */
