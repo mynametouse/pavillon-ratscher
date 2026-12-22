@@ -87,7 +87,11 @@ with lib.browser() as b:
         neu = [p for p in p1 if p not in p0]
         alle = {q['prog'] for t in NEU for q in T[t]['teile'].values()}
         ck('no new shader program for the eight: the wire sheets draw with the program of the garden’s chain-link fence of today',
-           not (alle & set(neu)) and None not in alle and M['prog'] == S['prog'] and (bach is None or bach['prog'] is None or bach['prog'] == M['prog']), json.dumps([sorted(alle), neu, bach]))
+           not (alle & set(neu)) and None not in alle and M['prog'] == S['prog'] and (bach is None or bach['prog'] is None or bach['prog'] == M['prog']), json.dumps([sorted(alle), neu, bach]) +
+           # what is different about it: the places of the two keys that are not the same (three: getProgramCacheKey)
+           (E("((a, b) => { const k = i => { const p = GAME.R.info.programs.find(q => q.id === i); return p ? String(p.cacheKey).split(',') : [] }, x = k(a), y = k(b);"
+              " return ' key ' + x.length + '/' + y.length + ': ' + x.map((v, i) => v === y[i] ? '' : i + ':' + String(v).slice(0, 80) + '|' + String(y[i]).slice(0, 80)).filter(Boolean).join(' ') })"
+              f"({json.dumps(M['prog'])}, {json.dumps(bach and bach['prog'])})") if M and bach else ''))
         ck('built of their parts: the lattice of the Jägerzaun, the boards of the Lattenzaun, the rails of the Koppelzaun, the rods of the Flechtzaun (two browns) round hazel stakes',
            T['jaegerzaun']['teile']['moebel']['tris'] > 600 and T['lattenzaun']['teile']['fassV']['tris'] > 250 and T['koppelzaun']['teile']['moebel']['tris'] > 200
            and T['weidenzaun']['teile']['weide1']['tris'] > 1000 and T['weidenzaun']['teile']['weide2']['tris'] > 500 and T['weidenzaun']['teile']['stamm']['tris'] > 100,
