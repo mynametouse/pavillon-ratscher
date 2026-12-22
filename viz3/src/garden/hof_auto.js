@@ -269,9 +269,9 @@ export const HOFCAR = (() => {
     root,
     hinge,
     open: 0,
-    front: on(0, YF + 0.55),
-    side: on(-1.25, AF),
-    rear: on(0.2, YR - 0.6),
+    front: HOF.car.az ? on(0, YF + 0.55) : [HOF.car.x, HOF.car.y + YF + 0.55],
+    side: HOF.car.az ? on(-1.25, AF) : [HOF.car.x - 1.25, HOF.car.y + AF],
+    rear: HOF.car.az ? on(0.2, YR - 0.6) : [HOF.car.x + 0.2, HOF.car.y + YR - 0.6],
     guest: on(1.6, AF + 0.5), // beside the bonnet on the garden side: where Ronald stands and talks (npc/life.js, lage)
     // k: 0 shut … 1 open (about 62°)
     bonnet(k) {
