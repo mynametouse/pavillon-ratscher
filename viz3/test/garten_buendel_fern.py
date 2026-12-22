@@ -271,10 +271,16 @@ with lib.browser() as b:
         z = J("FBF.ziel()")
         sel = None
         if z:
-            pg.mouse.move(z['at'][0], z['at'][1]); steps(1)
-            pg.mouse.click(z['at'][0], z['at'][1]); steps(3)
-            E("new Promise(r => requestAnimationFrame(() => r()))"); steps(2)
-            sel = J("GG.sel")
+            # a press of over 600 ms is no click for the page (gg/gg_bestand.js) – software rendering on a busy machine takes that long now and
+            # then between press and release: only then once more
+            for _ in range(5):
+                pg.mouse.move(z['at'][0], z['at'][1]); steps(1)
+                E("window.__tipp = [0, 0]; for (const [n, i] of [['pointerdown', 0], ['pointerup', 1], ['click', 1]]) addEventListener(n, () => { __tipp[i] = performance.now(); }, { capture: true, once: true }); 0")
+                pg.mouse.click(z['at'][0], z['at'][1]); steps(3)
+                E("new Promise(r => requestAnimationFrame(() => r()))"); steps(2)
+                sel, ms = J("GG.sel"), E("__tipp[1] - __tipp[0]")
+                print('TIPP', round(ms), 'ms', json.dumps(sel), flush=True)
+                if sel or ms <= 550: break
         ck('a thing of today is chosen by a click in the Vogelblick at 74 m – the one whose largest piece is smallest on screen, some of its pieces culled (its largest piece stays)',
            z and sel == {'art': 'heute', 'id': z['key']}, json.dumps([z, sel]))
         lib.page_shot(pg, OUT, 'klick_heute_74')
