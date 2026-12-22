@@ -84,6 +84,8 @@ def rezept(e):
         return dict(dreh=35, el=24, fov=30)       # the flower meadow: its flowers seen from lower, else they are dots
     if e['fl']:
         return dict(dreh=35, el=40, fov=30)       # areas, pond, paths: from above
+    if e['id'].startswith('vs-') and e['kind'] == 'klein' and max(e['w'], e['d']) < 2.3:
+        return dict(dreh=24, el=34 if e['h'] < 0.6 else 18, fov=30, frei=True)     # natur-wasser: a tap, a pump, a vessel: the hay round it is taken away
     if e['kind'] == 'klein':
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 20, fov=30)
     return dict(dreh=28, el=20, fov=30)           # buildings: from the front right, slightly above

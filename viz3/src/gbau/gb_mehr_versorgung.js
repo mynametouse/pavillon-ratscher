@@ -12,6 +12,7 @@ import { VSWASSER } from '../vs/vs_wasser.js';
 import { VSWAERME } from '../vs/vs_waerme.js';
 import { VSWERK } from '../vs/vs_werk.js';
 import { VSGRUND } from '../vs/vs_grund.js';
+import { VSGRABEN } from '../vs/vs_graben.js';
 export const VERSORGUNG = (() => {
   // art: cable or pipe · name of the list's row · q: sizes offered, first the usual one · tief: how deep it lies · farbe: in plan and Vogelblick
   const NETZ = {
@@ -168,7 +169,11 @@ export const VERSORGUNG = (() => {
       da = new Set(L.filter(T => T.vs).map(T => T.vs.gewerk + ':' + T.vs.art));
     // a kind no trade brings: a plain stand-in
     L.push(...VSGRUND.typen(H, FEST).filter(T => !da.has(T.vs.gewerk + ':' + T.vs.art)));
-    for (const T of L) if (T.vs && !T.ok) T.ok = geraetOk(T);
+    for (const T of L) {
+      if (T.vs && !T.ok) T.ok = geraetOk(T);
+      // a plain example without a product to buy needs no picture of its own in the library (gb_bilder.js)
+      if (T.vs && !T.vs.produkte) T.ohneBild = true;
+    }
     L.push({
       id: 'leitung',
       name: 'Leitung',
@@ -189,6 +194,7 @@ export const VERSORGUNG = (() => {
       fest: FEST,
       ok: leitungOk,
       ohneKarte: true, // laid by the tool, no card in the library
+      ohneBild: true,
     });
     return L;
   };
@@ -228,7 +234,7 @@ export const VERSORGUNG = (() => {
       K.fl('Versorgung', 'Kabelsand für das Bett im Graben', len, 'm');
       K.fl('Versorgung', 'Trassenwarnband', len, 'm');
     } else K.fl('Versorgung', 'Kabelschellen', len, 'm');
-    return {
+    const G = {
       typ: 'leitung',
       o,
       parts: K.P,
@@ -276,6 +282,8 @@ export const VERSORGUNG = (() => {
       phasen: null,
       innen: null,
     };
+    if (o.weg === 'erde') G.werk = () => VSGRABEN.plan(G, e);
+    return G;
   }
   const alle = k => Object.assign({}, ...G.map(g => g[k] || {}));
   // a device's phases come with its words (vs.phasen)
