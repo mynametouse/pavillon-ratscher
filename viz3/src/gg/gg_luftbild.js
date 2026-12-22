@@ -484,7 +484,7 @@ export const GGLUFT = (() => {
         'Haus, Bank oder Baum antippen und an den echten Platz ziehen, <span class="gg-key">R</span> dreht um 1°. Gilt überall, nicht nur im Entwurf.';
     else if (U.was === 'zaun') {
       t =
-        'Punkte ziehen, an der Linie ziehen setzt einen neuen. <span class="gg-key">Entf</span> nimmt den gewählten Punkt weg.';
+        'Punkte ziehen, an der Linie ziehen setzt einen neuen. <span class="gg-key">Entf</span> löscht den gewählten.';
       k = knopf('zneu', 'Neuer Zaun');
       if (f)
         k +=
@@ -497,22 +497,25 @@ export const GGLUFT = (() => {
           knopf('zweg', 'Zaun weg');
     } else {
       t =
-        'Eckpunkte ziehen, an der Linie ziehen setzt einen neuen. Pfeiltasten schieben 10 cm, <span class="gg-key">Entf</span> nimmt den Punkt weg.';
+        'Ecken ziehen, an der Linie ziehen setzt eine neue. Pfeiltasten schieben 10 cm, <span class="gg-key">Entf</span> löscht.';
       k = `<b data-luft-mass>${U.masse}</b>`;
       if (fix)
         k += knopf('gzur', 'Zurück zur Vorlage', 'Die Grenze, wie sie nach Luftbild und Zeichnung vorgegeben ist');
-      if (U.n) k += knopf('neu', 'Rasen und Hecken anpassen', 'Lädt den Garten neu – deine Grenze ist gespeichert');
+      if (U.n)
+        k += knopf(
+          'neu',
+          'Rasen anpassen',
+          'Lädt den Garten neu, dann folgen Rasen und Hecken – deine Grenze ist gespeichert'
+        );
     }
     U.pan.innerHTML =
       `<div class="gg-luft-z"><b>Luftbild</b><label class="gg-luft-regler"><span>Modell</span><input type="range" min="0" max="100" step="5" value="${U.mix}" data-luft-mix aria-label="Wie stark das Luftbild zu sehen ist"><span>Foto</span></label>` +
+      `<div class="gg-luft-was" role="group" aria-label="Was richtiggestellt wird">${wahl('dinge', 'Häuser und Dinge')}${wahl('zaun', 'Zäune')}${wahl('grenze', 'Grenze')}</div>` +
       (LAGE.an
         ? `<button type="button" class="gg-luft-l" data-luft="lage" title="Der Garten wieder so, wie er in deiner Zeichnung lag">Alte Lage</button>`
         : `<button type="button" class="gg-btn sm acc" data-luft="lage" title="Dein Garten liegt hier noch wie in der Zeichnung, um 23° verdreht">Am echten Platz zeigen</button>`) +
       `<button type="button" class="gg-sq sm" data-luft="zu" title="Luftbild ausblenden" aria-label="Luftbild ausblenden">×</button></div>` +
-      `<div class="gg-luft-was" role="group" aria-label="Was richtiggestellt wird">${wahl('dinge', 'Häuser und Dinge')}${wahl('zaun', 'Zäune')}${wahl('grenze', 'Grenze')}</div>` +
-      `<p>${t}</p>` +
-      (k ? `<div class="gg-luft-k">${k}</div>` : '') +
-      `<small>Luftbild vom 7. April 2024 © GDI-Th, dl-de/by-2-0</small>`;
+      `<div class="gg-luft-k"><p>${t}</p>${k}<small>Luftbild 7. April 2024 © GDI-Th, dl-de/by-2-0</small></div>`;
   }
   // the garden at its real place, or as drawn (and after the border was put right): the whole model is built anew, straight back into the plan
   // with the photo
