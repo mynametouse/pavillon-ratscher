@@ -99,9 +99,14 @@ export const GBANBAU = (() => {
   // a lean-to (anbau) or a terrace that lies against a wall (anWand, V20y)
   const istAnbau = it => !!(it && GBKAT.typ(it.typ) && (GBKAT.typ(it.typ).anbau || GBKAT.typ(it.typ).anWand));
   function ort(it, x, y, items, built) {
-    if (!istAnbau(it) || (it.o && it.o.frei)) return null;
-    const o = GBKAT.opts(it.typ, it.o || {}),
-      r = wand(o.w, o.d, x, y, hosts(items, it.id, built));
+    const oo = it.o || {},
+      o = GBKAT.opts(it.typ, oo),
+      T = GBKAT.typ(it.typ);
+    if (!istAnbau(it) || oo.frei) return null;
+    // garten-anbau (V20y): a terrace under 1.5 m deep is a path and keeps its place; an old one does not jump to a wall
+    // (only one just set or dragged – frischAnbau – or one that already leans on a wall may take it)
+    if (T.anWand && (o.d < 1.5 || (!oo.an && !it.frischAnbau))) return null;
+    const r = wand(o.w, o.d, x, y, hosts(items, it.id, built));
     return r ? { x: r.x, y: r.y, az: r.az, an: r.key, name: r.name, a: r.a, b: r.b, n: r.n } : null;
   }
   // garten-oeffnung: a thing's frame in the site – its middle and the unit vector of its x axis (as GB3D.rotOf)

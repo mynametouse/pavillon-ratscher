@@ -357,6 +357,7 @@ export const GBAU = (() => {
       if (!T || !(T.anbau || T.anWand)) continue;
       const r = GBANBAU.anlegen(it, ST.items, built),
         o = Object.assign({}, it.o);
+      if (T.anWand) it.frischAnbau = false; // garten-anbau (V20y): the moment it was set or dragged is past
       if (r) {
         it.x = r.x;
         it.y = r.y;
@@ -411,6 +412,7 @@ export const GBAU = (() => {
       az: Number.isFinite(o.az) ? o.az : T.def.veranda > 0 ? 0 : 270,
       o: Object.assign({}, o.o || {}),
     };
+    if (T.anWand) it.frischAnbau = true; // garten-anbau (V20y): a terrace just set may take the wall
     ST.items.push(it);
     U.sel = it.id;
     U.tab = 'bau';
@@ -756,6 +758,7 @@ export const GBAU = (() => {
         it.y = s ? s.y : y;
         // garten-anbau (V20x): a lean-to takes hold of the wall it is dragged to (Alt: it stands free)
         if (GBANBAU.istAnbau(it)) {
+          if (GBKAT.typ(it.typ).anWand) it.frischAnbau = true; // garten-anbau (V20y): a terrace just dragged may take the wall
           if (e.altKey) it.o.frei = true;
           else delete it.o.frei;
           const an = GBANBAU.ort(it, x, y, ST.items, built);
