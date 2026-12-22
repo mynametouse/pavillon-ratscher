@@ -11,6 +11,8 @@ import { KERN } from '../core/kern.js';
 import { scene, V, VARIANT } from '../core/head.js';
 import { markDirty, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { STREAM } from '../garden/stream_geo.js';
 import { canvasTex, redraw } from '../garden/garten_kit.js';
 import { P as VIEWP, PHASE, setPhase } from '../game/walkable.js';
 import { PHASES } from '../pavilion/phases.js';
@@ -316,7 +318,12 @@ export const STBAU = (() => {
   // carcass. Its materials are the kit's (a canvas picture like the garden's pictures, oak posts): no new shader program.
   const SIGN = { g: null, key: '' };
   // just inside the north-west corner by the gate, facing the field track (site direction north-west; rotation about the up axis)
-  const SIGN_AT = { x: -7.0, y: 36.2, az: -143 };
+  // (lage: the real gate is the crossing of the brook; beside it, inside, the board looks across the brook to the track)
+  const SIGN_AT = (() => {
+    if (!LAGE.an) return { x: -7.0, y: 36.2, az: -143 };
+    const [x, y] = STREAM.wpt(STREAM.TB - 3.3, STREAM.OFF + STREAM.WT + 0.9);
+    return { x, y, az: (Math.atan2(-STREAM.N[0], STREAM.N[1]) * 180) / Math.PI };
+  })();
   function signDraw(q, w, h) {
     const b = st(),
       d = b.gen ? W.day(b.gen.t).label.replace(/^\w+ /, '') : '';
@@ -473,7 +480,8 @@ export const STBAU = (() => {
     icon: '▦',
     order: 25,
     r: 5,
-    pos: () => [2.0, -2.6],
+    // (lage: west of the slab – the wash house, the garage's grey box and the houses leave no room in the south and east)
+    pos: () => (LAGE.an ? LAGE.nach(-2.4, 1.4) : [2.0, -2.6]),
     sub: () => {
       const n = built();
       return `Bauphase ${n} von ${LAST()} · ${esc(phaseOf(n) ? phaseOf(n).name : '')} · Variante ${VARIANT === 'A' ? 'A (Treppenturm)' : 'B (Leitertreppe)'}`;
@@ -1162,7 +1170,7 @@ export const STBAU = (() => {
       dur: (j, cx) => B.crewMinutes(B.personHours(phaseOf(n).days), j.who.length) / (0.75 + 0.08 * cx.skill),
       speed: (j, cx) => (meta(n).hubert === 'help' && cx.who.includes('hubert') ? 1.15 : 1),
       // south of the slab (the core spreads the crew around this spot)
-      spot: () => [2.0, -0.7],
+      spot: () => (LAGE.an ? LAGE.nach(-1.9, 1.6) : [2.0, -0.7]),
       can: cx => phaseCan(n, cx),
       start: (j, cx) => {
         const b = st(),
@@ -1255,7 +1263,7 @@ export const STBAU = (() => {
       const n = next();
       // only close up (from about 80 m of view height): further out the place's badge says it
       if (n > LAST() || VIEWP.th > 80) return '';
-      const q = pr(2.0, 2.0, 0.2),
+      const q = pr(LAGE.C[0], LAGE.C[1], 0.2),
         p = phaseOf(n);
       if (!(q[2] < 1)) return '';
       const miss = missingFor(n);

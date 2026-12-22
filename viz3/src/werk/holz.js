@@ -15,7 +15,7 @@ import { LOAD, markDirty } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { BUILD, COL } from '../core/geo.js';
 import { SAW_PH } from '../garden/workshop.js';
-import { P, rebuildGrids } from '../game/walkable.js';
+import { ORT, P, rebuildGrids } from '../game/walkable.js';
 import { news } from '../audio/audio.js';
 import { PLAY, SFX } from '../game/play.js';
 import { FOREST } from '../world/forest.js';
@@ -845,14 +845,13 @@ export const HOLZ = (() => {
               if (l.st === 'ground' || l.st === 'saw' || l.st === 'winch' || l.st === 'crane') {
                 const a = l.st === 'crane' && l.cp0 ? l.cp0 : l.p0,
                   b = l.st === 'crane' && l.cp1 ? l.cp1 : l.p1;
-                o.p0 = a.map(v => +v.toFixed(3));
-                o.p1 = b.map(v => +v.toFixed(3));
+                // lage: places in the garden are kept in the drawing's coordinates (game/walkable.js ORT)
+                [o.p0, o.p1] = ORT.merkeP(a, b).map(p => p.map(v => +v.toFixed(3)));
               }
               if (l.st === 'fork') {
                 o.f0 = l.f0;
                 o.f1 = l.f1;
-                o.p0 = l.wp0;
-                o.p1 = l.wp1;
+                [o.p0, o.p1] = ORT.merkeP(l.wp0, l.wp1);
               }
               if (l.st === 'trailer') {
                 o.tx = +l.tx.toFixed(3);
@@ -879,8 +878,7 @@ export const HOLZ = (() => {
       if (!l) continue;
       l.st = o.st;
       if (o.p0) {
-        l.p0 = o.p0;
-        l.p1 = o.p1;
+        [l.p0, l.p1] = ORT.liesP(o.p0, o.p1);
       }
       if (o.f0) {
         l.f0 = o.f0;

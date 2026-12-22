@@ -4,7 +4,8 @@ import { LATE } from '../core/late.js';
 import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
 import { $, BASE, stage } from '../core/head.js';
-import { DOOR, G, P } from '../game/walkable.js';
+import { DOOR, G, ORT, P } from '../game/walkable.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { opt } from '../game/player.js';
 let toastT = null;
 export function toast(msg, ms = 3600) {
@@ -330,8 +331,8 @@ export const audio = (() => {
   // ---- positional one-shots and loops (stereo pan from the view direction, distance attenuation, air damping) ----
   function spatial(x, y, ref = 8) {
     const top = P.mode === 'top',
-      lx = P.mode === 'walk' ? P.x : top ? P.tx : 2 + Math.sin((P.az * Math.PI) / 180) * P.r * 0.5,
-      ly = P.mode === 'walk' ? P.y : top ? P.ty : 2 + Math.cos((P.az * Math.PI) / 180) * P.r * 0.5;
+      lx = P.mode === 'walk' ? P.x : top ? P.tx : LAGE.C[0] + Math.sin((P.az * Math.PI) / 180) * P.r * 0.5,
+      ly = P.mode === 'walk' ? P.y : top ? P.ty : LAGE.C[1] + Math.cos((P.az * Math.PI) / 180) * P.r * 0.5;
     const yaw = ((P.mode === 'walk' ? P.yaw : top ? 0 : P.az + 180) * Math.PI) / 180;
     const dx = x - lx,
       dy = y - ly,
@@ -721,9 +722,10 @@ export const audio = (() => {
   }
   function insideNow() {
     if (P.mode !== 'walk' || P.feet >= G.zC) return false;
-    const eg = P.x > 0 && P.x < 4 && P.y > 0 && P.y < 4 && P.feet < G.zE,
-      og = P.x > G.OG.x0 && P.x < G.OG.x1 && P.y > G.OG.y0 && P.y < G.OG.y1 && P.feet >= G.zE,
-      tw = P.x > G.TW.x0 && P.x < G.TW.x1 && P.y > G.TW.y0 && P.y < G.TW.y1;
+    const [px, py] = ORT.pav(), // lage: the pavilion's boxes in its own drawing
+      eg = px > 0 && px < 4 && py > 0 && py < 4 && P.feet < G.zE,
+      og = px > G.OG.x0 && px < G.OG.x1 && py > G.OG.y0 && py < G.OG.y1 && P.feet >= G.zE,
+      tw = px > G.TW.x0 && px < G.TW.x1 && py > G.TW.y0 && py < G.TW.y1;
     return eg || og || tw || KERN.inside(P.x, P.y, P.feet);
   }
   function update(dt) {
@@ -753,7 +755,8 @@ export const audio = (() => {
       loops.amb_birds_day.g.gain.setTargetAtTime(day ? (tod === 'day' ? 0.75 : 0.6) * wxBirds : 0, t, 1.5); // feat/wetter: × wxBirds
     if (loops.amb_dusk) loops.amb_dusk.g.gain.setTargetAtTime(day ? 0 : 0.8, t, 1.5);
     if (loops.amb_wind) loops.amb_wind.g.gain.setTargetAtTime(0.35 * windMul * wxWind, t, 1.0); // feat/wetter: × wxWind
-    const ds = Math.hypot(P.x - G.STV[0], P.y - G.STV[1]);
+    const [px, py] = ORT.pav(),
+      ds = Math.hypot(px - G.STV[0], py - G.STV[1]);
     const inEG = P.mode === 'walk' && P.feet < G.zU - 0.4 && inside;
     const fire = window.STOVE ? LATE.STOVE.level() : tod !== 'day' ? 1 : 0; // V14: the fire burns once it has been lit (game/quests.js)
     stoveVol = inEG && fire > 0 ? THREE.MathUtils.clamp(0.9 / (ds * ds + 0.6), 0, 0.9) * fire : 0;

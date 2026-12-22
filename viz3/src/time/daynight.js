@@ -22,6 +22,7 @@ import { RATSCHER } from '../world/ratscher.js';
 import { CLOCK } from './clock.js';
 import { SKYDATA } from './skydata.js';
 import { KERN } from '../core/kern.js';
+import { LAGE } from '../core/gartenrahmen.js';
 phase(null);
 export const DN = (() => {
   const LAT = 50.4705,
@@ -232,24 +233,30 @@ export const DN = (() => {
     return { up, down };
   }
   const hmOf = m => (m == null ? '–' : Math.floor(m / 60) + ':' + String(Math.floor(m % 60)).padStart(2, '0'));
+  // lage (22.12.2026, ?lage=echt): the model's y axis points 2.99° west of true north (GEOMAN.xf against the grid and the meridian,
+  // docs/features/lage.md), so a true azimuth lies 2.99° further clockwise in the model. s.sunAz and s.moonAz stay the true ones (what one
+  // reads); directions in the world go through dirAz and eqBasis. Off: the y axis is taken for north, as before.
+  const NORD = LAGE.an ? (LAGE.nord ?? 2.99) : 0;
   // world direction (three: x east, y up, z south) from azimuth/elevation
   const dirAz = (az, el, out) => {
-    const a = az * D2R,
+    const a = (az + NORD) * D2R,
       e = el * D2R;
     return (out || new THREE.Vector3()).set(sin(a) * cos(e), sin(e), -cos(a) * cos(e));
   };
   // rotation equatorial (x → RA 0, z → celestial pole) → world, for the local sidereal time
-  const _m = new THREE.Vector3(),
+  const _up = new THREE.Vector3(0, 1, 0),
+    _m = new THREE.Vector3(),
     _w = new THREE.Vector3(),
     _p = new THREE.Vector3(),
     _c0 = new THREE.Vector3(),
     _c1 = new THREE.Vector3();
+  const turnN = v => (NORD ? v.applyAxisAngle(_up, -NORD * D2R) : v); // clockwise seen from above
   function eqBasis(lst, out) {
     const la = LAT * D2R,
       L = lst * D2R;
-    _m.set(0, cos(la), sin(la));
-    _w.set(-1, 0, 0);
-    _p.set(0, sin(la), -cos(la));
+    turnN(_m.set(0, cos(la), sin(la)));
+    turnN(_w.set(-1, 0, 0));
+    turnN(_p.set(0, sin(la), -cos(la)));
     _c0.copy(_m).multiplyScalar(cos(L)).addScaledVector(_w, sin(L));
     _c1.copy(_m).multiplyScalar(sin(L)).addScaledVector(_w, -cos(L));
     return out.makeBasis(_c0, _c1, _p);
@@ -490,7 +497,7 @@ export const DN = (() => {
     moonK: { value: 0 },
     moonR: { value: 0.32 * D2R },
     glowM: { value: 0 },
-    pole: { value: new THREE.Vector3(0, sin(LAT * D2R), -cos(LAT * D2R)) },
+    pole: { value: turnN(new THREE.Vector3(0, sin(LAT * D2R), -cos(LAT * D2R))) },
     uEq: { value: new THREE.Matrix3() },
   };
   const dnSkyMat = new THREE.ShaderMaterial({
@@ -698,7 +705,7 @@ export const DN = (() => {
     const top = typeof P !== 'undefined' && P.mode === 'top';
     S.top = top;
     if (top) {
-      s.sunAz = 205;
+      s.sunAz = LAGE.az(205) - NORD; // (lage: from the same side of the garden, whose plan stands upright)
       s.sunEl = 52;
       s.top = true;
     } // plan view: neutral midday light whatever the hour
@@ -760,7 +767,7 @@ export const DN = (() => {
       A.hookV !== HOOK.v; // feat/wetter
     if (!moved && !fade) return;
     // MODES.auto holds the values other modules read (exposure, lamps, plan view)
-    MA.az = s.sunAz;
+    MA.az = s.sunAz + NORD; // the heading in the model
     MA.el = s.sunEl;
     MA.sun = lo.I;
     MA.sunC = lo.col.getHex();

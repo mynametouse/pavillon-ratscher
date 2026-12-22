@@ -3,7 +3,8 @@
 // the caravan, the atelier's sofa bed; meals come from what was bought; a knowledge tree of courses, machines and stages (the ages are the
 // construction phases of the garden: game/walkable.js PHASE); chapters with goals that notice themselves (KERN events of the mode).
 import { KERN } from '../core/kern.js';
-import { PHASE } from '../game/walkable.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { ORT, PHASE } from '../game/walkable.js';
 import { STDATA } from './st_data.js';
 import { STCORE } from './st_core.js';
 import { STRAT } from './st_modus.js';
@@ -21,7 +22,7 @@ export const STAUSBAU = (() => {
     name: 'Wohnwagen',
     icon: '⌂',
     order: 75,
-    pos: () => W.placePos('wohnwagen') || [-0.9, 16.5],
+    pos: () => W.placePos('wohnwagen') || ORT.haus('carport', -0.9, 16.5),
     beds: 1,
   });
   STRAT.place.define({
@@ -29,7 +30,7 @@ export const STAUSBAU = (() => {
     name: 'Atelier (Holzhaus)',
     icon: '✎',
     order: 76,
-    pos: () => [5.55, -2.85],
+    pos: () => (LAGE.an ? KERN.spot('holzhaus').pos : [5.55, -2.85]), // lage: where one stands in front of it (game/player.js)
     beds: 1,
     sub: () => 'Klappsofa als Gästebett',
   });

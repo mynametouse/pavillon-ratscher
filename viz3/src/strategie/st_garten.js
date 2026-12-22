@@ -8,6 +8,7 @@
 // event gplan:geerntet), fruit that keeps or spoils, gifts to the neighbours (favours, your style) and the market in Schleusingen (Euro).
 // State: STRAT.S.ext.garten (saved with pav-strat-v1); the plants themselves stay in the planner's pav-gplan-v1.
 import { KERN } from '../core/kern.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { CLOCK } from '../time/clock.js';
 import { GPMODEL as M } from '../gplan/gplan_model.js';
 import { GPLAN } from '../gplan/gplan.js';
@@ -215,10 +216,15 @@ export const STGARTEN = (() => {
       }
     );
   });
+  // the free places for the suggestion (strategie/st_bau_data.js) – lage: turned with the garden; where the real arrangement has taken one (the
+  // carport, the wash house by the pavilion, the wooden house 4 m, the workshop 12 m further north) others on the meadow
+  const SPOTS = LAGE.an
+    ? [[-9, -15.5], [-7.5, -7], [-6, 4], [6, -11]].map(p => LAGE.nach(p[0], p[1])) // prettier-ignore
+    : G.spots;
   // ---------------- places: the orchard, the nursery ----------------
   const centre = () => {
     const L = all();
-    if (!L.length) return [-5.5, 6];
+    if (!L.length) return LAGE.nach(-5.5, 6);
     return [L.reduce((s, x) => s + x.it.x, 0) / L.length, L.reduce((s, x) => s + x.it.y, 0) / L.length];
   };
   STRAT.place.define({
@@ -338,7 +344,7 @@ export const STGARTEN = (() => {
           used.every(u => Math.hypot(u[0] - x, u[1] - y) >= 7);
       const put = [];
       for (const id of G.pair) {
-        const sp = G.spots.find(s => ok(s) && !put.some(q => Math.hypot(q[0] - s[0], q[1] - s[1]) < 7));
+        const sp = SPOTS.find(s => ok(s) && !put.some(q => Math.hypot(q[0] - s[0], q[1] - s[1]) < 7));
         if (!sp) break;
         GPLAN.add(id, sp[0], sp[1], { quiet: true });
         used.push(sp);
@@ -719,7 +725,7 @@ export const STGARTEN = (() => {
   // ---------------- chickens (feat/tiere: TIERE.huehner – a coop and a flock where someone decides to keep them) ----------------
   // a future to try: five hens in a small coop on the meadow; they need food, water and a shut pop hole every day – on weekdays Ronald
   // looks after them (a favour), the eggs go into the meals; without an automatic pop hole the fox takes one now and then
-  const COOP = [-4.5, -3.2];
+  const COOP = LAGE.nach(-4.5, -3.2);
   const HUHN = {
     stall: { eur: 450, src: 'Annahme: kleiner Hühnerstall auf Stelzen 2026 um 300–600 €' },
     henne: { eur: 18, src: 'Annahme: Legehenne (Junghenne) um 15–20 €' },
