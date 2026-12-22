@@ -142,23 +142,28 @@ export const GGLEBEN = (() => {
       : U.stage.appendChild(kiste);
     return kiste;
   }
-  // the stage has panels of its own (gg/gg_schau_ui.js: the card on the right, the bar at the bottom): what is left for ours, in pixels
-  const FREI = { r: 0, u: 0, n: 0 };
+  // the stage has panels of its own (gg/gg_schau_ui.js: the card on the right, the bar at the bottom), building by hand another card, folded
+  // while one works (gg/gg_mitbau.js): what is left for ours, in pixels; k: a folded card, a bubble goes below it
+  const FREI = { r: 0, u: 0, n: 0, k: null };
+  const TAFEL = ['#ggschau .gg-schau-karte', '#ggmit .gg-mit-karte'];
+  const such = L => (document.querySelector ? L.map(s => document.querySelector(s)).find(e => e) || null : null);
   function platz() {
-    const q = s => {
-        const e = document.querySelector && document.querySelector(s),
-          r = e && e.getBoundingClientRect ? e.getBoundingClientRect() : null;
+    const q = e => {
+        const r = e && e.getBoundingClientRect ? e.getBoundingClientRect() : null;
         return r && r.width > 40 && r.height > 20 ? r : null;
       },
       W = window.innerWidth,
-      k = q('#ggschau .gg-schau-karte');
-    FREI.r = k && k.left > W * 0.5 ? Math.max(0, W - k.left) : 0;
-    FREI.u = q('#ggschau .gg-schau-leiste') ? 150 : 0;
-    FREI.n = q('#ggschau .gg-schau-namen') ? 25 : 0; // the name tags sit where the bubble's tip would
+      e = such(TAFEL),
+      k = q(e),
+      klein = !!k && !!e.classList && e.classList.contains('zu') && k.height < window.innerHeight * 0.34;
+    FREI.r = k && !klein && k.left > W * 0.5 ? Math.max(0, W - k.left) : 0;
+    FREI.k = klein ? { x: k.left, y: k.bottom } : null;
+    FREI.u = q(such(['#ggschau .gg-schau-leiste'])) ? 150 : 0;
+    FREI.n = q(such(['#ggschau .gg-schau-namen'])) ? 25 : 0; // the name tags sit where the bubble's tip would
     if (kiste && kiste.style.setProperty) kiste.style.setProperty('--gle-r', FREI.r + 'px');
     if (kiste) kiste.classList.toggle('namen', FREI.n > 0);
   }
-  // two small switches in the stage's bar, before „Kamera folgt“: the talk, the sounds
+  // two small switches in the stage's bar, before „Kamera folgt“ (building by hand: on the card of the step): the talk, the sounds
   const KN = {
     sprueche: ['M2.5 3.5h11v7h-6l-3 2.6v-2.6h-2z', 'Sprüche der vier'],
     ton: [
@@ -167,13 +172,14 @@ export const GGLEBEN = (() => {
     ],
   };
   function leiste() {
-    const L = document.querySelector && document.querySelector('#ggschau .gg-schau-tasten');
+    const L = such(['#ggschau .gg-schau-tasten', '#ggmit .gg-mit-karte header']);
     if (!L || L.querySelector('.gle-knopf')) return;
-    const vor = L.querySelector('[data-s="kamera"]');
+    const vor = L.querySelector('[data-s="kamera"],[data-m="karte"]'),
+      sm = L.querySelector('[data-m="karte"]') ? ' sm' : '';
     for (const k of Object.keys(KN)) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'gg-sq gle-knopf';
+      b.className = `gg-sq${sm} gle-knopf`;
       b.dataset.gle = k;
       b.title = KN[k][1] + ' an oder aus';
       b.setAttribute('aria-label', KN[k][1]);
@@ -285,8 +291,9 @@ export const GGLEBEN = (() => {
       if (!fern) y -= FREI.n;
       const hx = x;
       x = Math.max(b.b / 2 + 14, Math.min(W - FREI.r - b.b / 2 - 14, x));
-      // (below a badge that is being shown)
-      y = Math.max(b.h + (AB ? 156 : 78), Math.min(H - Math.max(170, FREI.u + 14), y));
+      // (below a badge that is being shown, below the folded card)
+      const oben = Math.max(AB ? 156 : 78, FREI.k && x + b.b / 2 > FREI.k.x - 8 ? FREI.k.y + 10 : 0);
+      y = Math.max(b.h + oben, Math.min(H - Math.max(170, FREI.u + 14), y));
       // smooth: the figure bobs while it works, the bubble does not
       if (b.neu) {
         b.x = x;
@@ -677,11 +684,11 @@ export const GGLEBEN = (() => {
       `<footer>${schalter()}</footer>`;
     KA.addEventListener('click', klick);
     // the stage's own card stands there with its buttons: ours goes in, one card is enough
-    const da = document.querySelector && document.querySelector('#ggschau .gg-schau-inhalt'),
+    const da = such(['#ggschau .gg-schau-inhalt', '#ggmit .gg-schau-inhalt']),
       kn = da && da.querySelector('.gg-schau-knoepfe');
     if (kn && da.offsetWidth > 100) {
       const alt = da.querySelector('.gg-schau-was'),
-        kopf = document.querySelector('#ggschau .gg-schau-karte h3');
+        kopf = such(TAFEL.map(s => s + ' h3'));
       if (alt) alt.remove();
       if (kopf) kopf.textContent = 'Feierabend!';
       KA.classList.add('drin');
@@ -820,7 +827,8 @@ export const GGLEBEN = (() => {
       s.cm.toFixed(1).replace('.', ',') + ' cm  ·  gesucht ' + s.ziel.toFixed(1).replace('.', ',') + ' cm';
   }
   function probe(art, o = {}) {
-    if (!K.an.probe || !box()) return null;
+    // (not into a topping-out: its speech stands where the game would)
+    if (!K.an.probe || S.feier || !box()) return null;
     const p = GGLREIN.probe(art, o);
     if (!p) return null;
     const an = o.an || (S.wo[0] && S.wo[0].an) || null;
@@ -980,6 +988,12 @@ export const GGLEBEN = (() => {
       S = Object.assign(neuS(), B, { an: true, frei: 4 });
       ticke();
     }
+    // echt-bauen schau: somewhere else in the plan at once – what was being said belongs to the step before
+    if (d.sprung) {
+      S.spaet.length = 0;
+      for (const q of BL) if (q && q.an) zu(q);
+    }
+    leiste(); // (building by hand its card comes after the start)
     const alt = S.schritt,
       vor = S.nr;
     S.schritt = d.schritt || null;

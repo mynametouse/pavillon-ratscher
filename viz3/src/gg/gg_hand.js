@@ -427,7 +427,8 @@ export const GGHAND = (() => {
         box.union(_bx.copy(x.geometry.boundingBox).applyMatrix4(_m.multiplyMatrices(inv, x.matrixWorld)));
       });
       // nothing known and no places for two hands: a short squared timber across
-      if (box.isEmpty()) return { c: new V3(), a: [new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1)], h: [0.4, 0.04, 0.04] };
+      if (box.isEmpty())
+        return { c: new V3(), a: [new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1)], h: [0.4, 0.04, 0.04] };
       box.getSize(_s);
       const d = [_s.x, _s.y, _s.z],
         i = [0, 1, 2].sort((p, q) => d[q] - d[p]);
@@ -1041,7 +1042,7 @@ export const GGHAND = (() => {
         sk = P.h / 1.8,
         hAn = hoeheZu(D, o) - b,
         // higher than the arms work well: up on a platform, so that the place is at the height of the chest
-        hoch = hAn > 1.86 * sk ? clamp(Math.ceil((hAn - (D.hoehe || 1.38) * sk) * 10 - 1e-6) / 10, 0.3, 1.7) : 0;
+        hoch = hAn > 1.8 * sk ? clamp(Math.ceil((hAn - (D.hoehe || 1.38) * sk) * 10 - 1e-6) / 10, 0.3, 1.7) : 0;
       const k = (K = {
         art,
         D,

@@ -326,6 +326,44 @@ export const GBASSIBILD = (() => {
   };
   const ic = (id, px = 28) =>
     `<svg class="gg-assi-ic" width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[id] || ''}</svg>`;
-  return { bau, wand, ic, teile, mensch, S };
+  // ---------------- where to look from ----------------
+  // In front of the wall (n: the way it faces), a little from the side, so near that the thing fills the free part of the picture, and
+  // from where nothing stands before it: of some directions the one that sees most of it.
+  //   D { x, y, z (the ground there), w (along the wall), d, h, n }
+  //   F { fov (degrees, up and down), breit (the free width : the height of the picture), seit (how far right of the picture's middle
+  //       the middle of the free part is, in heights of the picture), boden(x, y), zu(a, b): something stands between the two points }
+  //   → { x, y (what to look at), r, az, el, frei (0…1: how much of it is seen) }
+  function sicht(D, F) {
+    const RAD = Math.PI / 180,
+      t = 2 * Math.tan((F.fov * RAD) / 2),
+      front = Math.atan2(D.n[0], D.n[1]) / RAD,
+      pkt = (s, u, v) => [
+        D.x - D.n[1] * s * D.w + D.n[0] * u * D.d,
+        D.y + D.n[0] * s * D.w + D.n[1] * u * D.d,
+        D.z + v * D.h,
+      ],
+      PKT = [pkt(0, 0.45, 0.4), pkt(0, 0, 0.95)];
+    for (const s of [-0.45, 0.45]) PKT.push(pkt(s, 0.45, 0.12), pkt(s, 0.45, 0.6), pkt(s, -0.3, 0.95));
+    let best = null;
+    for (const el of [15, 22, 30, 39, 48])
+      for (const a of [16, -16, 4, -4, 28, -28, 42, -42]) {
+        const e = el * RAD,
+          b = a * RAD,
+          breite = D.w * Math.cos(b) + D.d * Math.abs(Math.sin(b)),
+          hoch = D.h * Math.cos(e) + D.d * Math.sin(e),
+          r = D.d / 2 + Math.max(4.5, breite / (0.74 * t * F.breit), hoch / (0.56 * t)),
+          az = (((front + a) % 360) + 360) % 360,
+          [s, c] = [Math.sin(az * RAD), Math.cos(az * RAD)],
+          x = D.x + c * F.seit * t * r,
+          y = D.y - s * F.seit * t * r,
+          kam = [x + s * Math.cos(e) * r, y + c * Math.cos(e) * r, F.boden(x, y) + 1 + Math.sin(e) * r];
+        if (kam[2] < F.boden(kam[0], kam[1]) + 0.6) continue;
+        const frei = PKT.filter(p => !F.zu(kam, p)).length / PKT.length,
+          wert = frei - Math.abs(a) * 0.0025 - (el - 15) * 0.004;
+        if (!best || wert > best.wert + 1e-9) best = { x, y, r, az, el, frei, wert };
+      }
+    return best;
+  }
+  return { sicht, bau, wand, ic, teile, mensch, S };
 })();
 if (typeof window !== 'undefined') window.GBASSIBILD = GBASSIBILD;

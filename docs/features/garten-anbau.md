@@ -51,7 +51,7 @@ Blumenkästen) zählen nicht als Haus – dafür gibt es „Umräumen“. Ein An
 
 - **Zwei Anbauten im Regal „Bauten“** (Gruppe „Anbauten“, gleich nach den Häusern): **Vordach am Haus** (Pultdach auf Pfosten) und
   **Veranda am Haus** (dasselbe mit Holzdeck und Geländer). Größe, Dachdeckung, Farbe, Neigung und Alter wie bei den anderen Bauten.
-- **Sie lehnen sich an.** In Reichweite einer Hauswand abgesetzt oder hingezogen (bis 90 cm davor, oder quer über die Wand), nimmt der
+- **Sie lehnen sich an.** In Reichweite einer Hauswand abgesetzt oder hingezogen (bis 1,15 m davor, oder quer über die Wand), nimmt der
   Anbau die Wand: Rückseite bündig auf der Wandlinie, rechtwinklig dazu, entlang der Wand so geschoben, dass er innerhalb der Wand
   bleibt (breiter als die Wand: mittig). Das gilt im Plan (beim Setzen und beim Ziehen), im Vogelblick und zu Fuß (die Vorschau steht
   schon an der Wand). Wände sind die Gebäude von heute (Bungalow, Atelier, Waschhaus, Carport, Garage, Werkstatt, der Pavillon) und

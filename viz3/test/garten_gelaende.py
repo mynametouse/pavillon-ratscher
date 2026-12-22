@@ -18,10 +18,11 @@ X, Y = 4, -30  # open lawn
 if TEIL == 'karten':
     sys.path.insert(0, os.path.join(lib.ROOT, 'tools', 'garten'))
     import bilder
-    typen = sys.argv[3:] or ['trockenmauer', 'hangterrasse', 'natursteintreppe', 'holzstufen', 'senkgarten', 'erdwall', 'findlinge']
-    rc = bilder.main(['--port', str(port), '--ziel', OUT, '--out', OUT, '--nur', ','.join('bau-' + t for t in typen)])
-    da = [t for t in typen if os.path.exists(os.path.join(OUT, f'bau-{t}.jpg'))]
-    ck('a card picture for every type there is', len(da) >= 2 and rc == 0, json.dumps([da, rc]))
+    typen = sys.argv[3:] or ['trockenmauer', 'hangterrasse']
+    ZIEL = os.path.join(OUT, 'karten')
+    rc = bilder.main(['--port', str(port), '--ziel', ZIEL, '--out', OUT, '--nur', ','.join('bau-' + t for t in typen)])
+    da = [t for t in typen if os.path.exists(os.path.join(ZIEL, f'bau-{t}.jpg'))]
+    ck('a card picture for every type there is', len(da) == len(typen) and rc == 0, json.dumps([da, rc]))
     ck.done()
     sys.exit(0)
 
@@ -100,7 +101,7 @@ with lib.browser() as b:
                 E(f"GBAU.select({i}); GG.ansicht('vogel')")
                 steps(10)
                 ok = E(f"GGSCHAU.starte({i}, {{ art: 'zuschauen' }}) !== false && GGSCHAU.an")
-                E("KERN.until(() => GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da()), 60)")
+                lib.until(pg, "GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 60)
                 n = E("GGSCHAU.B.N")
                 ck(f'{t}: its building site runs with its own plan', ok and n >= 8 and not E("!!GGSCHAU.B.W.not"), str(n))
                 for s in [q for q in S if q < n]:
