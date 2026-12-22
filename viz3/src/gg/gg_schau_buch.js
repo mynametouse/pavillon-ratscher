@@ -2047,7 +2047,14 @@ export const GGSCHBUCH = (() => {
       bd = d;
       // he is to the right of the way: on by the left; both on the same way: one left, one right of it
       const quer = dx * Math.cos(_va.az * RAD) - dy * Math.sin(_va.az * RAD);
-      s = Math.abs(quer) < 0.12 && _vb.tut === 'geh' && Math.cos((_va.az - _vb.az) * RAD) > 0.3 ? (a < b ? 1 : -1) : quer > 0.02 ? -1 : 1;
+      s =
+        Math.abs(quer) < 0.12 && _vb.tut === 'geh' && Math.cos((_va.az - _vb.az) * RAD) > 0.3
+          ? a < b
+            ? 1
+            : -1
+          : quer > 0.02
+            ? -1
+            : 1;
     }
     return (L[b] = s);
   }
@@ -2062,7 +2069,13 @@ export const GGSCHBUCH = (() => {
         for (let r = 0; r < 3; r++)
           for (let b = 0; b < S.leute.length; b++) {
             const B = S.leute[b];
-            if (a === b || B.tut === 'geh' || (B.tut === 'steh' && b > a) || (A.trag && B.trag && A.trag[0] === B.trag[0])) continue;
+            if (
+              a === b ||
+              B.tut === 'geh' ||
+              (B.tut === 'steh' && b > a) ||
+              (A.trag && B.trag && A.trag[0] === B.trag[0])
+            )
+              continue;
             const dx = A.x + A._x - B.x - (b < a ? B._x : 0),
               dy = A.y + A._y - B.y - (b < a ? B._y : 0),
               d = Math.hypot(dx, dy);
@@ -2198,7 +2211,8 @@ export const GGSCHBUCH = (() => {
     K.some(c => {
       if (!c[6]) return [0, 1, 2].every(k => p[k] > c[2 * k] - rand && p[k] < c[2 * k + 1] + rand);
       let s = 0;
-      for (let k = 0; k < 3; k++) s += ((p[k] - (c[2 * k] + c[2 * k + 1]) / 2) / ((c[2 * k + 1] - c[2 * k]) / 2 + rand)) ** 2;
+      for (let k = 0; k < 3; k++)
+        s += ((p[k] - (c[2 * k] + c[2 * k + 1]) / 2) / ((c[2 * k + 1] - c[2 * k]) / 2 + rand)) ** 2;
       return s < 1;
     });
   // The side one watches a step from: where the work of this step is seen best. o: { az: where the camera is now (compass from what it
@@ -2247,7 +2261,11 @@ export const GGSCHBUCH = (() => {
           [8, 8.5, 0.05],
           [6, 6.5, 0.13],
         ]) {
-          const K = [c[0] + Math.sin(az * RAD) * Math.cos(e) * r, c[1] + Math.cos(az * RAD) * Math.cos(e) * r, c[2] + Math.sin(e) * r],
+          const K = [
+              c[0] + Math.sin(az * RAD) * Math.cos(e) * r,
+              c[1] + Math.cos(az * RAD) * Math.cos(e) * r,
+              c[2] + Math.sin(e) * r,
+            ],
             drin = steckt(K, hind, 0.8);
           let f = 0;
           for (const q of L) {
@@ -2255,7 +2273,8 @@ export const GGSCHBUCH = (() => {
             if (freieSicht(K, vor, hind) && freieSicht(K, vor, steht)) f++;
           }
           f /= L.length;
-          const w = f - ab - Math.abs(dreh(az0, az)) * 0.0013 - (el > 32 ? 0.08 : 0) - (el < 12 ? 0.05 : 0) - (drin ? 2 : 0);
+          const w =
+            f - ab - Math.abs(dreh(az0, az)) * 0.0013 - (el > 32 ? 0.08 : 0) - (el < 12 ? 0.05 : 0) - (drin ? 2 : 0);
           if (!best || w > best.w + 1e-9) best = { w, az, el, frei: f, max };
           if (f > 0.97 && !drin) break;
         }

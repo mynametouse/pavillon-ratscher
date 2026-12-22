@@ -124,7 +124,8 @@ export const GGSCHAU = (() => {
     }
     // … and round the garden's furniture: table, chairs, parasol, bench, clothes line (where they stand in this draft)
     for (const d of (window.GBBEST && window.GBBEST.dinge && safe(() => window.GBBEST.dinge(), [])) || [])
-      if (d && !d.weg && !d.fehlt && d.r && d.r.hx < 4 && d.r.hy < 4) D.push(GBREGELN.corners({ x: d.r.c[0], y: d.r.c[1], az: d.r.az }, [-d.r.hx, d.r.hx, -d.r.hy, d.r.hy]));
+      if (d && !d.weg && !d.fehlt && d.r && d.r.hx < 4 && d.r.hy < 4)
+        D.push(GBREGELN.corners({ x: d.r.c[0], y: d.r.c[1], az: d.r.az }, [-d.r.hx, d.r.hx, -d.r.hy, d.r.hy]));
     const polys = [...H, ...D].map(p => ({
         p,
         x0: Math.min(...p.map(q => q[0])) - 0.4,
