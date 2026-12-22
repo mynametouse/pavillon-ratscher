@@ -142,9 +142,42 @@ export const GGTON = (() => {
     s.onended = () => S.stimmen--;
     return { s, g, bis: t + b.duration / s.playbackRate.value };
   }
+  // In the time lapse forty boards sit down in ten seconds: the same sound again only after a moment, and never more than eight in a
+  // second – what falls out was not to be told apart anyway
+  const ENGER = {
+    beton: 0.9,
+    wasser: 1.4,
+    kies: 0.4,
+    erdwurf: 0.34,
+    mischen: 0.7,
+    platte: 0.17,
+    holz: 0.17,
+    stein: 0.17,
+    blech: 0.25,
+    glas: 0.25,
+    schrauben: 0.3,
+    schrauber: 0.4,
+    waage: 0.4,
+    massband: 0.6,
+    massbandzu: 0.6,
+    pinsel: 0.45,
+    abziehen: 0.9,
+  };
+  const IMMER = { stab: 1, scherben: 1, becher: 1, ukulele: 1, werkzeugkiste: 1, einschenken: 1 };
+  let lastT = {},
+    takte = [];
+  function zuDicht(art, t) {
+    if (IMMER[art]) return false;
+    if (Math.abs(t - (lastT[art] ?? -9)) < (ENGER[art] || 0)) return true;
+    takte = takte.filter(q => t - q < 1);
+    if (takte.length >= 8) return true;
+    lastT[art] = t;
+    takte.push(t);
+    return false;
+  }
   const HALL = { nagel: 1, schlag: 1, stampfer: 1 }; // a blow comes back from the edge of the wood
   function spiele(art, an, o = {}) {
-    if (!S.an || !GGKLANG.ARTEN[art]) return null;
+    if (!S.an || !GGKLANG.ARTEN[art] || zuDicht(art, jetzt() + (o.nach || 0))) return null;
     const w = weg(an),
       laut = (o.laut === undefined ? 1 : o.laut) * w.v;
     S.gespielt.push({ art, an: an ? an.slice() : null, laut: +laut.toFixed(3), d: +w.d.toFixed(1), kg: o.kg, p: o.p });
@@ -390,6 +423,8 @@ export const GGTON = (() => {
     tempo = 1;
     pause = false;
     zuletzt = {};
+    lastT = {};
+    takte = [];
     const W = (d && d.plan) || (U.bau && (U.bau(d && d.id) || {}).plan),
       T = W && W.teile;
     if (Array.isArray(T)) plan = new Map(T.map(t => [t.id, t]));
