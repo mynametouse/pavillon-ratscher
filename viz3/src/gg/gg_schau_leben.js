@@ -298,24 +298,31 @@ export const GGLEBEN = (() => {
     const ring = new THREE.Group();
     ring.position.y = 1.12;
     ring.add(new THREE.Mesh(new THREE.TorusGeometry(rad, 0.05, 8, 28), gruen[0]));
-    // fir twigs round the hoop: small cones, two greens, two meshes
+    // fir twigs round the hoop, laid along it and spread a little: slim four-sided cones, two greens, two meshes
     for (let m = 0; m < 2; m++) {
-      const zw = new THREE.ConeGeometry(0.036, 0.17, 5),
-        N = 44,
+      const zw = new THREE.ConeGeometry(0.017, 0.19, 4, 1, true).translate(0, 0.07, 0),
+        N = 130,
         P = [],
         NO = [],
         M = new THREE.Matrix4(),
         Q = new THREE.Quaternion(),
         E = new THREE.Euler(),
-        e = zw.toNonIndexed();
+        e = zw.toNonIndexed(),
+        r01 = i => {
+          const v = Math.sin(i * 127.1 + m * 311.7) * 43758.5453;
+          return v - Math.floor(v);
+        };
       for (let i = 0; i < N; i++) {
         const a = ((i + m * 0.5) / N) * Math.PI * 2,
-          r = rad + Math.sin(i * 7.3 + m) * 0.035;
-        E.set(Math.sin(i * 2.1 + m) * 0.9, Math.cos(i * 1.7) * 0.9, a + 0.5 + Math.sin(i * 3.7) * 0.5);
+          um = r01(i) * Math.PI * 2, // round the hoop's own section
+          r = rad + Math.cos(um) * 0.045,
+          weit = 0.25 + r01(i + 500) * 0.55; // how far it stands off
+        // the cone's axis: along the hoop, leaning out to where it sits
+        E.set(Math.sin(um) * weit, 0, a - Math.cos(um) * weit);
         M.compose(
-          new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, Math.sin(i * 5.1 + m * 2) * 0.04),
+          new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, Math.sin(um) * 0.045),
           Q.setFromEuler(E),
-          new THREE.Vector3(1, 1, 1)
+          new THREE.Vector3(1, 0.75 + r01(i + 900) * 0.5, 1)
         );
         const k = e.clone().applyMatrix4(M);
         P.push(...k.attributes.position.array);
@@ -357,7 +364,21 @@ export const GGLEBEN = (() => {
     g.rotation.y = c ? Math.atan2(c.x - p[0], c.z + p[1]) : 0;
     g.position.set(p[0], z0 + 0.6, -p[1]);
     U.scene.add(g);
-    KR = { g, ring, band, t: 0, von: z0 + 0.6, bis: p[2] };
+    // drawn up outside the gable, set in at the top
+    const m = S.mitte || p,
+      dx = p[0] - m[0],
+      dy = p[1] - m[1],
+      l = Math.hypot(dx, dy);
+    KR = {
+      g,
+      ring,
+      band,
+      t: 0,
+      von: z0 + 0.6,
+      bis: p[2],
+      p,
+      aus: l > 0.3 ? [(dx / l) * 0.55, (dy / l) * 0.55] : [0, 0],
+    };
     U.dirty(true);
     return KR;
   }
@@ -367,7 +388,10 @@ export const GGLEBEN = (() => {
     const u = Math.min(1, KR.t / 3),
       e = u * u * (3 - 2 * u),
       w = Math.min(1.6, 0.5 + ((U.wetter() || {}).wind || 1.5) * 0.12);
-    KR.g.position.y = KR.von + (KR.bis - KR.von) * e;
+    KR.g.position.y = KR.von + (KR.bis + 0.12 * Math.min(1, (1 - u) * 8) - KR.von) * Math.min(1, e * 1.12);
+    const vor = Math.min(1, Math.max(0, (1 - u) * 6));
+    KR.g.position.x = KR.p[0] + KR.aus[0] * vor;
+    KR.g.position.z = -(KR.p[1] + KR.aus[1] * vor);
     KR.ring.rotation.z = Math.sin(KR.t * 1.1) * 0.05 * w * (1 + (1 - e) * 2);
     for (let i = 0; i < KR.band.length; i++) {
       KR.band[i].rotation.x = (0.1 + 0.12 * Math.sin(KR.t * 1.7 + i * 0.9)) * w;

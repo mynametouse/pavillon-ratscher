@@ -46,9 +46,10 @@ const Bau = GBBAU.build('anbau-wintergarten', { an: 'bungalow', traufe: 1.96, fo
   W = Bau.werk(),
   EREIGNIS = [];
 const welt = (x, y, z) => {
-  const c = Math.cos(ORT.az * RAD),
-    s = Math.sin(ORT.az * RAD);
-  return [ORT.x - x * c - y * s, ORT.y + x * s - y * c, ORT.z + z];
+  // as gb_3d.js: az is the way the front's x axis points
+  const c = Math.sin(ORT.az * RAD),
+    s = Math.cos(ORT.az * RAD);
+  return [ORT.x + x * c - y * s, ORT.y + x * s + y * c, ORT.z + z];
 };
 const first = P => {
   let b = null;
