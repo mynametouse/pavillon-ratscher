@@ -3,6 +3,8 @@ import { KERN } from '../core/kern.js';
 import { STREAM } from './stream_geo.js';
 import { S0 } from './env.js';
 import { BLD, inLocal, INSIDE } from './site_base.js';
+import { LAGE } from '../core/gartenrahmen.js';
+const GARTEN = LAGE.an ? S0.garden.map(p => LAGE.nach(p[0], p[1])) : S0.garden; // lage: the border where it really runs
 function inPolyXY(x, y, poly) {
   let c = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -39,7 +41,7 @@ export const sitePlace = (x, y, z) => {
   const t = ((x - p1[0]) * dx + (y - p1[1]) * dy) / L;
   const [px, py] = STREAM.pathPt(t); // the field path as painted (it turns with the real track east of the gate)
   if (Math.hypot(x - px, y - py) < 1.8 && t > -5 && t < L + 45) return 'Feldweg';
-  if (!inPolyXY(x, y, S0.garden)) return x < 2 ? 'Nachbargrundstück West' : 'Nachbargrundstück Ost';
+  if (!inPolyXY(x, y, GARTEN)) return LAGE.zurueck(x, y)[0] < 2 ? 'Nachbargrundstück West' : 'Nachbargrundstück Ost';
   return null;
 };
 window.insideSite = insideSite;

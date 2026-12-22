@@ -25,6 +25,7 @@ pavilion/house_tower.js     # variant A: stair tower
 pavilion/house_ladder.js    # variant B: ladder stairs, trapdoor, roof hatch
 pavilion/interior.js        # furniture, lamps (LIGHTS) – shared and variant A
 pavilion/interior_ladder.js # variant B furnishing
+garden/site_lage.js         # lage the site's data as they really lie: border, trees, buildings of today, fence (SITELAGE; ?lage=echt)
 garden/stream_geo.js        # the stream: shared geometry (STREAM)
 gbau/gb_rahmen.js           # lage saved plans in the garden's two frames (the drawing, the real place): converted there and back – pure, imports nothing (GBRAHMEN)
 gbau/gb_lage.js             # lage what the planner's modules share with the garden at its real place: rounding and headings along the garden, the border, computing in the drawing, stored plans (GBLAGE)

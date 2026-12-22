@@ -35,6 +35,7 @@ import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { QS, scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
@@ -170,7 +171,7 @@ export const LAUBJAHR = (() => {
       im.getMatrixAt(i, M);
       M.premultiply(im.matrixWorld);
       M.decompose(P, Q, S);
-      const o = ORIG[idx] || null;
+      const o = ORIG[idx] ? LAGE.nach(ORIG[idx][0], ORIG[idx][1]) : null; // (lage: the list is kept as drawn)
       // (the model's origin is its middle: its foot from the trunk's own box; the boughs reach a quarter higher than the trunk)
       L.push({
         idx,
