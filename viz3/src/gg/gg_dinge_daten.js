@@ -33,7 +33,9 @@ import { GGHILF } from './gg_dinge_hilf.js';
 import { GGD_LICHT } from './gg_dinge_licht.js';
 import { GGD_FEUER } from './gg_dinge_feuer.js';
 import { GGD_SITZ } from './gg_dinge_sitz.js';
-const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ];
+import { GGD_WASSER } from './gg_dinge_wasser.js';
+import { GGD_TOPF } from './gg_dinge_topf.js';
+const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ, GGD_WASSER, GGD_TOPF];
 export const GGDATEN = (() => {
   const KAT = [
     ['sitzen', 'Sitzen'],
@@ -48,6 +50,7 @@ export const GGDATEN = (() => {
     ['draussen', 'Draußen'],
     // natur-aussen
     ['feuer', 'Feuer & Grill'],
+    ['wasser', 'Wasser'],
   ];
   const ORTE = ['laube', 'sauna', 'schuppen', 'glas', 'draussen'];
   const ARTEN = ['sitzen', 'liegen', 'licht', 'feuer', 'wasser', 'nehmen'];

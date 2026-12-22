@@ -451,6 +451,11 @@ export const GGHILF = (() => {
     K.blatt(m, 'halm', B);
   }
   // ---------------------------------------------------------------- what grows in it ----------------------------------------------------------------
+  // the cells [column, row] of the two sheets of pictures (gg_dinge_bilder.js draws them): sprays of leaves – those with a foot stand on the lower edge
+  // of their cell –, blossoms
+  const blatt4 = L => Object.fromEntries(L.map((k, i) => [k, [i % 4, floor(i / 4)]]));
+  const LAUB = blatt4(['busch', 'gross', 'fein', 'silber', 'ranke', 'bohne', 'tomate', 'erdbeere', 'halme', 'rosmarin', 'petersilie', 'basilikum', 'birne', 'efeu', 'farn', 'salat']),
+    BLUETE = blatt4(['petunie', 'petunieweiss', 'petuniestern', 'margerite', 'studentenblume', 'lobelie', 'hortensie', 'hortensierosa', 'lavendel', 'geranie', 'geranierosa', 'sonnenblume', 'schnittlauch', 'hornveilchen', 'bohnenbluete', 'seerose']);
   // a mound of leaves and flowers over (c, r): height h; o.blatt: stuffs of the leaves, o.f their form, o.gr [from, to] their size, o.n how many;
   // o.bluete: [[stuff, form, size, how many], …]; o.haengt: how far its rim hangs over; o.mitte: stuff of the flowers' middles
   function strauss(K, R, c, r, h, o) {
@@ -596,6 +601,8 @@ export const GGHILF = (() => {
     );
   }
   return {
+    LAUB,
+    BLUETE,
     strauss,
     salat,
     rispen,
