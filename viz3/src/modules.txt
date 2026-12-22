@@ -26,6 +26,7 @@ pavilion/house_ladder.js    # variant B: ladder stairs, trapdoor, roof hatch
 pavilion/interior.js        # furniture, lamps (LIGHTS) – shared and variant A
 pavilion/interior_ladder.js # variant B furnishing
 garden/stream_geo.js        # the stream: shared geometry (STREAM)
+gbau/gb_rahmen.js           # lage saved plans in the garden's two frames (the drawing, the real place): converted there and back – pure, imports nothing (GBRAHMEN)
 gbau/gb_bestand_rein.js     # feat/garten-bestand2 the garden of today put right: the format in the plan of the site (trees, small things, buildings), sizes – pure (GBBESTREIN)
 garden/heute_frueh.js       # garten-richtig the trees of today put right, read from this browser's plan before the ground is painted (HEUTEFIX)
 garden/rasen_echt.js        # garten-echt the lawn seen from above: drier and lusher places, shade under crowns and by the brook, trodden tracks – painted once (RASENECHT)
