@@ -35,6 +35,11 @@ export const GBWGPLAN = (() => {
         auf(p.c[0] - h[0], p.c[1] - h[1], p.c[2] - h[2]);
         auf(p.c[0] + h[0], p.c[1] + h[1], p.c[2] + h[2]);
       } else if (p.t === 'ball') auf(...p.c, p.r);
+      else if (p.t === 'stein') {
+        // echt-bauen gelaende: a stone brings its box along
+        auf(p.a[0], p.a[2], p.a[4]);
+        auf(p.a[1], p.a[3], p.a[5]);
+      }
     }
     return k;
   }

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
-import { ANISO, dimIndoor, grime, markDirty, patchSV, plain } from '../core/assets.js';
+import { ANISO, dimIndoor, grime, markDirty, patchSV, pbrMat, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { warmUp } from '../render/render.js';
 import { boardLeaf, COL, DOORS, glassLeaf, hingeDoor, rectCorners, siteUV, WALK } from '../core/geo.js';
@@ -17,6 +17,9 @@ import { rebuildGrids } from '../game/walkable.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBKARTEN } from './gb_karten.js';
+import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
+import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
+import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 export const GB3D = (() => {
   const S = { n: 0, tris: 0, ms: 0, builds: 0, drape: 0 };
   // ---------------- materials: made on first use, shared by all buildings ----------------
@@ -130,6 +133,26 @@ export const GB3D = (() => {
     anthrazit: () => P(0x363b40, { metalness: 0.35, roughness: 0.5 }),
     weide1: () => P(0x8a6a42, { roughness: 1 }),
     weide2: () => P(0x6f5335, { roughness: 1 }),
+    // echt-bauen gelaende: stones of three tints from the photo of the flagstones (the pavilion's own material, no new program), what is
+    // packed between them, soil, the photo lawn on a terrace, palisades, the wire of gabions; the helpers of a work plan
+    gel_stein1: () => stein(1.42, 1.42, 1.4),
+    gel_stein2: () => stein(1.05, 1.1, 1.16),
+    gel_stein3: () => stein(1.42, 1.22, 1.08),
+    gel_fuge: () => korn('kies', 0x5d564a, 2.4),
+    gel_draen: () => korn('kies', 0x98928a, 2.6),
+    gel_kies: () => korn('kies', 0x9d9484),
+    gel_erde: () => korn('erde', 0x5a4636),
+    gel_mutter: () => korn('erde', 0x3f2f22),
+    gel_tief: () => onGround(korn('erde', 0x33261b)),
+    gel_mulch: () => korn('mulch', 0x4f3a2a),
+    gel_rasen: () => rasenMat(),
+    gel_palisade: () => boardMat(0xc7ab7c, 0.12, true, { wear: 0.12 }),
+    gel_rohr: () => P(0xd9b43a, { roughness: 0.6 }),
+    gel_draht: () => draht('korb', 0x8d9296),
+    gel_pflock: () => MAT.kvh,
+    gel_schnur: () => P(0xe8632a, { roughness: 0.6 }),
+    gel_folie: () => P(0x1e2124, { roughness: 0.45 }),
+    gel_vlies: () => P(0xd9dcd8, { roughness: 1 }),
     pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
     heckekern: () => GBKARTEN.kernMaterial(),
@@ -150,10 +173,18 @@ export const GB3D = (() => {
       c.width = c.height = n;
       const q = c.getContext('2d');
       q.fillStyle = '#fff';
-      // 20 cm a repeat: four upright wires, one pair of lying wires
-      for (let k = 0; k < 4; k++) q.fillRect(k * 32 + 12, 0, 7, n);
-      q.fillRect(0, 54, n, 7);
-      q.fillRect(0, 66, n, 7);
+      // (echt-bauen gelaende: 'korb' – the basket of a gabion, a wire every 10 cm both ways)
+      if (art === 'korb')
+        for (const k of [29, 93]) {
+          q.fillRect(k, 0, 6, n);
+          q.fillRect(0, k, n, 6);
+        }
+      else {
+        // 20 cm a repeat: four upright wires, one pair of lying wires
+        for (let k = 0; k < 4; k++) q.fillRect(k * 32 + 12, 0, 7, n);
+        q.fillRect(0, 54, n, 7);
+        q.fillRect(0, 66, n, 7);
+      }
       t = new THREE.CanvasTexture(c);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.anisotropy = ANISO;
@@ -390,6 +421,31 @@ export const GB3D = (() => {
     };
     return m;
   }
+  // echt-bauen gelaende: natural stone – the flagstones' photo, tinted (r, g, b may go beyond 1: the photo is dark)
+  function stein(r, g, b) {
+    const m = pbrMat('flagstone', { fallback: 0x9c9382, nrm: 1.1, rough: 1.4 });
+    if (m.map) m.color.setRGB(r, g, b);
+    else m.color.multiplyScalar((r + g + b) / 3.6);
+    return m;
+  }
+  // … and the lawn on a terrace or a mound: the garden's lawn photo in the tone the ground's shader gives it (garden/env.js), going
+  // dull and olive with the ground in winter (LAUBREIN.boden: the same day, the same colour)
+  let RASEN = null;
+  function rasenTon(doy) {
+    if (!RASEN || !RASEN.map) return false;
+    const D = LAUBREIN.boden(doy ?? LAUBJAHR.tag() ?? 180),
+      S = [1.36, 1.47, 1.12], // summer: as env.js multiplies the photo
+      W = [1.78, 1.25, 3.22].map((v, i) => (v * D.ton[i]) / [1.15, 1.03, 0.55][i]), // winter's tone over the photo's mean colour
+      k = 0.8 * D.k;
+    RASEN.color.setRGB(...S.map((v, i) => v * (1 - k) + W[i] * k));
+    return true;
+  }
+  function rasenMat() {
+    RASEN = pbrMat('lawn', { fallback: 0x5f7a38, nrm: 1 });
+    rasenTon();
+    return RASEN;
+  }
+  LAUBJAHR.folge(rasenTon);
   const onGround = m => {
     m.polygonOffset = true;
     m.polygonOffsetFactor = -2;
@@ -413,6 +469,7 @@ export const GB3D = (() => {
     'w_blatt',
   ]);
   FLAT.add('w_gischt'); // garten-wasser2: foam lies on the water
+  FLAT.add('gel_tief'); // echt-bauen gelaende: the dark earth of an open pit
   function mat(key, o) {
     // garten-stile: an aged thing (o.alter 'grau' | 'moos'): the same material's tinted twin, made once (alt below)
     if (o && (o.alter === 'grau' || o.alter === 'moos'))
@@ -597,6 +654,13 @@ export const GB3D = (() => {
       const q = g.attributes.position,
         uv = g.attributes.uv;
       for (let i = 0; i < q.count; i++) uv.setXY(i, q.getX(i), -q.getZ(i));
+    } else if (p.t === 'stein') {
+      // echt-bauen gelaende: a stone of a wall, a step, a slab – its triangles come from gb_gelaende.js
+      const n = GBGEL.netz(p);
+      g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(n.pos, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(n.nor, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(n.uv, 2));
     } else if (p.t === 'huelle') {
       g = GBKARTEN.huelle(p); // garten-pflanzen: a cut hedge's skin of leaf sprays
     } else if (p.t === 'pflanze') {
@@ -898,6 +962,9 @@ export const GB3D = (() => {
     'kompost',
     'rosenbogen',
     'hecke',
+    // echt-bauen gelaende: planted beds and edges
+    'trockenmauer',
+    'hangterrasse',
   ]);
   const keyOf = it =>
     it.typ +
@@ -919,6 +986,17 @@ export const GB3D = (() => {
     const G = window.GRASS;
     if (!G || !G.bare) return;
     const f = L.B.foot;
+    // echt-bauen gelaende: a thing may say where the lawn goes, rectangle by rectangle (a terrace and the steps before it)
+    if (f.bareL) {
+      const r = rotOf(L.it);
+      f.bareL.forEach(([x0, x1, y0, y1], i) =>
+        G.bare(
+          'gbau:' + L.it.id + ':' + i,
+          on ? { c: toSite(r, (x0 + x1) / 2, (y0 + y1) / 2), az: L.it.az, hx: (x1 - x0) / 2, hy: (y1 - y0) / 2 } : null
+        )
+      );
+      return;
+    }
     if (!on || !f.bare) return void G.bare('gbau:' + L.it.id, null);
     const c = toSite(rotOf(L.it), 0, f.ver / 2);
     // (bareX, garten-wasser V21f: staked water reaches half a disc beyond both ends)
@@ -1031,7 +1109,7 @@ export const GB3D = (() => {
     group.name = 'gbau:' + it.id;
     for (const e of G.list) {
       const glass = e.m === 'glas' || e.m === 'dach_glas',
-        wire = e.m === 'maschen' || e.m === 'stabmatte', // garten-zaeune (V21e): a sheet of wire throws no shadow of a sheet
+        wire = e.m === 'maschen' || e.m === 'stabmatte' || e.m === 'gel_draht', // garten-zaeune (V21e): a sheet of wire throws no shadow of a sheet
         m = new THREE.Mesh(e.g, mat(e.m, B.o));
       m.castShadow = !glass && !wire && !(own && FLAT.has(e.m)) && e.m !== 'pflanze' && e.m !== 'heckelaub';
       m.receiveShadow = !glass && !wire;

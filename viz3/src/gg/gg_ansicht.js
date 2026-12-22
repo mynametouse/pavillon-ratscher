@@ -651,7 +651,7 @@ export const GGANSICHT = (() => {
     return 0;
   }
   function doppel(e) {
-    if (!imBild(e) || S.fl || e.button > 0 || armiert() || P.mode === 'walk') return;
+    if (!imBild(e) || S.fl || e.button > 0 || armiert() || P.mode === 'walk' || document.body.dataset.ggschau) return; // echt-bauen schau
     merkeAuswahl();
     if (P.mode === 'top') {
       if (SITEPLAN.S.draw || !SITEPLAN.ground) return;
