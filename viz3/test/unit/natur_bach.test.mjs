@@ -178,7 +178,7 @@ test('the picture of the plants: every cell painted, clear round the plant, the 
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (a(i, j) > 128) voll++;
     const q = voll / (w * h);
     assert.ok(q > 0.05, `${n}: ${q.toFixed(3)}`);
-    if (!/^(halm|schwert|roehre|stroh|schild|holz|voll)/.test(n))
+    if (!/^(halm|schwert|roehre|stroh|schild|holz|geflecht)/.test(n))
       assert.ok(q < 0.9, `${n}: ${q.toFixed(3)} is no plant but a board`);
   }
   // no two cells share a point

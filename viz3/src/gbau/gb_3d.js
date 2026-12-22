@@ -169,6 +169,11 @@ export const GB3D = (() => {
     u_gruen: () => GBUFERMAT.gruen(),
     u_kies: () => onGround(GBUFERMAT.kies()),
     u_erde: () => onGround(korn('erde', 0x46362a)),
+    u_holz: () => GBUFERMAT.holz(), // driftwood, slabs with a grown edge
+    u_rad: () => MAT.larch, // the water wheel: a mesh of its own, it turns (gg/gg_bachufer.js)
+    u_strahl: () => P(0xe3f0f2, { roughness: 0.12, transparent: true, opacity: 0.5, depthWrite: false }),
+    u_licht: () => P(0xffe2a8, { emissive: 0xffb866, emissiveIntensity: 0.55, roughness: 0.5 }),
+    u_metall: () => P(0x5a4a3c, { metalness: 0.45, roughness: 0.62 }), // weathered bronze
     pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
     heckekern: () => GBKARTEN.kernMaterial(),

@@ -154,6 +154,15 @@ uniform float uUW; float uMoos, uNass;
     KIES.name = 'ufer:kies';
     return KIES;
   }
+  // grey, washed-out wood along the grain (the photo of weathered boards – the program of every photo material)
+  let HOLZ = null;
+  const holz = () => {
+    if (!HOLZ) {
+      HOLZ = pbrMat('weatherwood', { fallback: 0x8f8374, color: 0xd9cfc0, nrm: 1.1, rough: 1.05, tile: [0.7, 1.5] });
+      HOLZ.name = 'ufer:holz';
+    }
+    return HOLZ;
+  };
   // ---------------- geometry ----------------
   function geo(p) {
     const n = GBUFER.netz(p),
@@ -238,6 +247,6 @@ uniform float uUW; float uMoos, uNass;
     const T = a && a.art === 'bau' && window.GBKAT ? window.GBKAT.typ(a.id) : null;
     if (T && T.ufer) vorbereiten();
   });
-  return { S, stein, gruen, kies, geo, fest, fuss, stelle, vorbereiten };
+  return { S, stein, gruen, kies, holz, geo, fest, fuss, stelle, vorbereiten };
 })();
 window.GBUFERMAT = GBUFERMAT;

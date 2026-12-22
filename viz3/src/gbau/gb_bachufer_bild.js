@@ -52,7 +52,8 @@ export const GBUFERBILD = (() => {
     schild5: [128, 470, 128, 42],
     laub: [256, 384, 128, 128],
     holz: [384, 384, 64, 128],
-    voll: [448, 384, 64, 128],
+    schaum: [448, 384, 64, 64],
+    geflecht: [448, 448, 64, 64],
   };
   const SCHILDER = ['Rosmarin', 'Salbei', 'Schnittlauch', 'Minze', 'Thymian', 'Lavendel'];
   const uv = name => {
@@ -434,45 +435,42 @@ export const GBUFERBILD = (() => {
           });
       }
     },
-    // a frond: feathered twice, the tips paler
+    // a frond: feathered twice, the feathers apart, the tips paler
     farn(x, y, w, h) {
       const cx = x + w / 2;
-      stiel(bogen(cx, y + h, cx, y + 3, 0), 2, 0.8, '#8a7a48');
-      const n = 25;
+      stiel(bogen(cx, y + h, cx, y + 3, 0), 2.2, 0.8, '#7d6b3e');
+      const n = 17;
       for (let i = 0; i < n; i++) {
         const t = i / (n - 1),
-          yy = y + h - 12 - t * (h - 17),
-          l = w * 0.49 * Math.pow(Math.sin(Math.PI * Math.pow(0.1 + 0.9 * t, 0.62)), 0.8) + 2;
+          yy = y + h - 15 - t * (h - 20),
+          l = w * 0.47 * Math.pow(Math.sin(Math.PI * Math.pow(0.12 + 0.88 * t, 0.62)), 0.85) + 1.5;
         for (const sd of [-1, 1]) {
-          const a = sd * (76 - 30 * t),
+          const a = sd * (74 - 34 * t),
             ra = (a * Math.PI) / 180,
-            m = Math.max(3, Math.round(l / 3.1));
+            m = Math.max(3, Math.round(l / 2.5)),
+            bx = cx + Math.sin(ra) * l,
+            by = yy - Math.cos(ra) * l;
           stiel(
             [
               [cx, yy],
-              [cx + Math.sin(ra) * l, yy - Math.cos(ra) * l],
+              [bx, by],
             ],
-            0.9,
+            1,
             0.5,
-            '#7f8f45'
+            '#6d7f38'
           );
           for (let k = 0; k < m; k++) {
-            const q = (k + 0.4) / m,
-              px = cx + Math.sin(ra) * l * q,
-              py = yy - Math.cos(ra) * l * q,
-              ll = (1 - q * 0.82) * 4.6 + 1.2;
+            const q = (k + 0.3) / m,
+              ll = (1 - q * 0.86) * 3.1 + 0.9;
             for (const s2 of [-1, 1])
               blatt(
-                px,
-                py,
+                cx + (bx - cx) * q,
+                yy + (by - yy) * q,
                 ll,
-                2.7,
-                a + s2 * 62,
-                F(mix(F('#4d7d34'), F('#86ad50'), t * 0.6 + q * 0.3), rr(0.86, 1.1)),
-                {
-                  form: 'oval',
-                  ader: [0.06, 0],
-                }
+                1.9,
+                a + s2 * 66,
+                F(mix(F('#44702f'), F('#7aa148'), t * 0.55 + q * 0.3), rr(0.84, 1.1)),
+                { form: 'oval', ader: [0, 0], hell: 0.22 }
               );
           }
         }
@@ -751,8 +749,39 @@ export const GBUFERBILD = (() => {
           punkt(i, j, F('#9a8061', 0.72 + g * 0.5), 1);
         }
     },
-    voll(x, y, w, h) {
-      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) punkt(i, j, [1, 1, 1], 1);
+    // foam behind a stone: bubbles close together in streaks along the flow, clear between them
+    schaum(x, y, w, h) {
+      for (let k = 0; k < 560; k++) {
+        const t = rnd(),
+          bahn = Math.floor(rnd() * 5),
+          px = x + w * (0.12 + 0.19 * bahn) + rr(-6, 6) * (0.4 + t) + 3 * Math.sin(t * 9 + bahn * 2),
+          py = y + 3 + t * (h - 6);
+        if (rnd() < t * 0.55) continue;
+        perle(px, py, rr(0.8, 2.6) * (1.15 - 0.5 * t), F('#e9efee', rr(0.86, 1)), 0.2);
+      }
+    },
+    // wickerwork: flat strands over and under each other, the holes between them open
+    geflecht(x, y, w, h) {
+      const n = 8,
+        q = w / n;
+      for (let i = 0; i < n; i++)
+        for (let j = 0; j < n; j++) {
+          const auf = (i + j) % 2,
+            c = F('#a98a5f', 0.8 + 0.28 * hash(i * 7 + j, 3));
+          for (const quer of auf ? [0, 1] : [1, 0]) {
+            const cx = x + (i + 0.5) * q,
+              cy = y + (j + 0.5) * q,
+              hl = q * 0.5,
+              hb = q * 0.33;
+            for (let b = Math.floor(cy - q / 2); b < cy + q / 2; b++)
+              for (let a = Math.floor(cx - q / 2); a < cx + q / 2; a++) {
+                const u = (quer ? a + 0.5 - cx : b + 0.5 - cy) / hl,
+                  v = (quer ? b + 0.5 - cy : a + 0.5 - cx) / hb;
+                if (Math.abs(v) > 1) continue;
+                punkt(a, b, F(c, 0.62 + 0.45 * Math.sqrt(Math.max(0, 1 - v * v)) + 0.12 * Math.cos(u * 3.14)), 1);
+              }
+          }
+        }
     },
   };
   SCHILDER.forEach((t, k) => {

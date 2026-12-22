@@ -31,7 +31,7 @@ export const GBUFER = (() => {
     const S = mass(),
       q = Math.abs(a);
     if (q >= S.WT) return 0;
-    if (q <= S.WB) return -S.D;
+    if (q <= S.WB) return -S.D - 0.06 * (1 - (q / S.WB) * (q / S.WB));
     const u = (q - S.WB) / (S.WT - S.WB);
     return -S.D * (1 - u) * (1 - u);
   }
@@ -61,9 +61,10 @@ export const GBUFER = (() => {
       von = S.TB - 30;
       bis = S.TB + 10;
     }
-    // the crossings (?lage=echt: STREAM.QUER; as drawn: the bridge at the gate)
-    const Q = (S.QUER && S.QUER.length ? S.QUER : [[S.TB - 1.25, S.TB + 1.25]]).map(q => [q[0] - 0.35, q[1] + 0.35]),
-      frei = [];
+    // the crossings (?lage=echt: STREAM.QUER; as drawn: the bridge at the gate) and the steps that lead down to the water today
+    const Q = (S.QUER && S.QUER.length ? S.QUER : [[S.TB - 1.25, S.TB + 1.25]]).map(q => [q[0] - 0.35, q[1] + 0.35]);
+    for (const q of S.STAIRS || []) Q.push([q.t - 0.62, q.t + 0.62]);
+    const frei = [];
     let a = von;
     for (const q of Q.slice().sort((p, r) => p[0] - r[0])) {
       if (q[1] <= a || q[0] >= bis) continue;
@@ -789,25 +790,27 @@ export const GBUFER = (() => {
       const g = wuchs(d);
       if (g < 0.1) return;
       M.fuss(x, y);
-      const n = Math.round(9 + 3 * rnd(k, 72));
+      // a shuttlecock of fronds, the outer ones bowing to the ground, two or three young ones upright in the middle
+      const n = Math.round(12 + 4 * rnd(k, 72));
       for (let j = 0; j < n; j++) {
-        const a = (j / n) * 6.283 + (rnd(k + j, 73) - 0.5) * 0.35,
-          L = (0.5 + 0.2 * rnd(k + j, 74)) * s * g,
-          f = 0.84 + 0.28 * rnd(k + j, 75);
+        const jung = j >= n - 3,
+          a = j * 2.399963 + (rnd(k + j, 73) - 0.5) * 0.4,
+          L = (jung ? 0.3 : 0.42 + 0.2 * rnd(k + j, 74)) * s * g,
+          f = (jung ? 1.05 : 0.72) * (0.88 + 0.3 * rnd(k + j, 75));
         karte(
           M,
-          [x + Math.cos(a) * 0.035, y + Math.sin(a) * 0.035, 0],
+          [x + Math.cos(a) * 0.03, y + Math.sin(a) * 0.03, 0],
           a,
-          0.28 + 0.2 * rnd(k + j, 76),
+          jung ? 0.1 : 0.3 + 0.25 * rnd(k + j, 76),
           L,
-          L * 0.44,
+          L * 0.4,
           'farn',
           {
             n: 5,
-            hang: 1.0 + 0.35 * rnd(k + j, 77),
-            f0: 0.5 * f,
-            f1: 1.05 * f,
-            dreh: (rnd(k + j, 78) - 0.5) * 0.35,
+            hang: (jung ? 0.5 : 1.05) + 0.4 * rnd(k + j, 77),
+            f0: 0.42 * f,
+            f1: 1.02 * f,
+            dreh: (rnd(k + j, 78) - 0.5) * 0.5,
             t: d > 270 ? [1.5, 1.05, 0.7] : [1, 1, 1],
           }
         );
@@ -1309,7 +1312,225 @@ export const GBUFER = (() => {
     Q([E(-1, 1, 0.004), E(1, 1, 0.004), E(1, 1, -0.004), E(-1, 1, -0.004)], 0, 0, 1, R, 1.1);
     void T;
   }
-  const FORMEN = { fels, kiesel, pflanze, boden, saum, schild };
+  // ---------------- a round thing along a line: a branch, a rail, a jet: u: { L: [[x, y, z, r, r2?] …], n: sides, rau: uneven by this share, uvm:
+  // metres of the picture, t: tint, zu: closed ends } – r2: the other half axis (upright) where the cross-section is no circle
+  function rohr(M, p) {
+    const u = p.u,
+      L = u.L,
+      n = u.n || 8,
+      R = [],
+      t = u.t || [1, 1, 1],
+      rau = u.rau || 0,
+      k = u.k || 1;
+    let s = 0;
+    M.fuss(p.c[0], p.c[1]);
+    for (let i = 0; i < L.length; i++) {
+      const a = L[Math.max(0, i - 1)],
+        b = L[Math.min(L.length - 1, i + 1)],
+        d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+        l = Math.hypot(...d) || 1;
+      if (i) s += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1], L[i][2] - L[i - 1][2]);
+      d.forEach((_, j) => (d[j] /= l));
+      // a side that stays level, and what stands on both
+      let e = [d[1], -d[0], 0];
+      const q = Math.hypot(e[0], e[1]);
+      e = q < 0.05 ? [1, 0, 0] : [e[0] / q, e[1] / q, 0];
+      const f = [e[1] * d[2] - e[2] * d[1], e[2] * d[0] - e[0] * d[2], e[0] * d[1] - e[1] * d[0]];
+      R.push({ c: L[i], e, f, s, d });
+    }
+    const pt = (i, j) => {
+      const q = R[i],
+        w = (j / n) * 2 * PI,
+        g =
+          1 +
+          rau *
+            (Math.sin(w * 2 + k + q.s * 5) * 0.5 +
+              Math.sin(w * 3 + k * 2 - q.s * 11) * 0.35 +
+              Math.sin(w * 5 + q.s * 23) * 0.2),
+        ce = Math.cos(w),
+        sf = Math.sin(w),
+        re = q.c[3] * g,
+        rf = (q.c[4] ?? q.c[3]) * g,
+        N = [0, 1, 2].map(c => (q.e[c] * ce) / (q.c[3] || 1) + (q.f[c] * sf) / ((q.c[4] ?? q.c[3]) || 1)),
+        l = Math.hypot(...N) || 1;
+      M.p(
+        q.c[0] + q.e[0] * ce * re + q.f[0] * sf * rf,
+        q.c[1] + q.e[1] * ce * re + q.f[1] * sf * rf,
+        q.c[2] + q.e[2] * ce * re + q.f[2] * sf * rf,
+        N[0] / l,
+        N[1] / l,
+        N[2] / l,
+        (j / n) * 2 * PI * Math.max(0.02, q.c[3]) + k * 0.37,
+        q.s,
+        t[0],
+        t[1],
+        t[2],
+        u.moos || 0
+      );
+    };
+    for (let i = 0; i < R.length - 1; i++)
+      for (let j = 0; j < n; j++) {
+        pt(i, j);
+        pt(i, j + 1);
+        pt(i + 1, j + 1);
+        pt(i, j);
+        pt(i + 1, j + 1);
+        pt(i + 1, j);
+      }
+    if (u.zu !== false)
+      for (const [i, sg] of [
+        [0, -1],
+        [R.length - 1, 1],
+      ]) {
+        const q = R[i];
+        for (let j = 0; j < n; j++)
+          for (const w of sg > 0 ? [null, j, j + 1] : [null, j + 1, j]) {
+            const a = w == null ? 0 : (w / n) * 2 * PI,
+              r = w == null ? 0 : 1,
+              ce = Math.cos(a) * r * q.c[3],
+              sf = Math.sin(a) * r * (q.c[4] ?? q.c[3]);
+            M.p(
+              q.c[0] + q.e[0] * ce + q.f[0] * sf,
+              q.c[1] + q.e[1] * ce + q.f[1] * sf,
+              q.c[2] + q.e[2] * ce + q.f[2] * sf,
+              q.d[0] * sg,
+              q.d[1] * sg,
+              q.d[2] * sg,
+              ce,
+              sf,
+              t[0] * 0.8,
+              t[1] * 0.8,
+              t[2] * 0.8,
+              0
+            );
+          }
+      }
+  }
+  // ---------------- loops above each other: a trough, a slab with a grown edge, a lantern's roof: u: { R: [{ P: [[x, y] …], z, dz? } …] from
+  // outside below to inside, all with as many points; oben, unten: closed; kante: true – edges stay sharp, laengs: 0 | 1 the grain }
+  function loft(M, p) {
+    const u = p.u,
+      R = u.R,
+      n = R[0].P.length,
+      t = u.t || u.ton || [1, 1, 1],
+      [cx, cy, cz] = p.c,
+      co = Math.cos(p.rot || 0),
+      si = Math.sin(p.rot || 0),
+      rau = u.rau || 0,
+      k = u.k || 1,
+      X = R.map((r, i) =>
+        r.P.map((q, j) => {
+          const w =
+              rau *
+              (Math.sin(q[0] * 23 + k + i * 1.3) * Math.cos(q[1] * 19 + k * 2) +
+                0.5 * Math.sin(q[0] * 51 - q[1] * 47 + i * 2.1 + k)),
+            l = Math.hypot(q[0], q[1]) || 1,
+            x = q[0] * (1 + w / l),
+            y = q[1] * (1 + w / l);
+          return [cx + x * co - y * si, cy + x * si + y * co, cz + r.z + (r.dz ? r.dz[j] : 0) + w * 0.6];
+        })
+      ),
+      kr = (a, b, c) => {
+        const x = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+          y = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        return [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
+      },
+      ein = v => {
+        const l = Math.hypot(...v) || 1;
+        return v.map(c => c / l);
+      };
+    M.fuss(cx, cy);
+    const moos = u.moos || 0,
+      uvOf = (q, N) => {
+        const a = Math.abs(N[0]),
+          b = Math.abs(N[1]),
+          c = Math.abs(N[2]);
+        const L = c >= a && c >= b ? [q[0], q[1]] : a >= b ? [q[1], q[2]] : [q[0], q[2]];
+        return u.laengs ? [L[1], L[0]] : L;
+      },
+      pt = (q, N, f) => {
+        const w = uvOf([q[0] - cx + k * 0.31, q[1] - cy, q[2] - cz], N);
+        M.p(q[0], q[1], q[2], N[0], N[1], N[2], w[0], w[1], t[0] * f, t[1] * f, t[2] * f, moos);
+      };
+    for (let i = 0; i < R.length - 1; i++)
+      for (let j = 0; j < n; j++) {
+        const j1 = (j + 1) % n,
+          a = X[i][j],
+          b = X[i][j1],
+          c = X[i + 1][j1],
+          d = X[i + 1][j],
+          N = ein(kr(a, b, c).map((v, e) => v + kr(a, c, d)[e])),
+          f = R[i].f ?? 1,
+          g = R[i + 1].f ?? 1;
+        pt(a, N, f);
+        pt(b, N, f);
+        pt(c, N, g);
+        pt(a, N, f);
+        pt(c, N, g);
+        pt(d, N, g);
+      }
+    for (const [an, i, sg] of [
+      [u.unten, 0, -1],
+      [u.oben, R.length - 1, 1],
+    ]) {
+      if (!an) continue;
+      const T = GBFORM.dreiecke(R[i].P.map(q => q)),
+        N = [0, 0, sg],
+        f = R[i].f ?? 1;
+      for (let e = 0; e < T.length; e += 3)
+        for (const j of sg > 0 ? [T[e], T[e + 1], T[e + 2]] : [T[e], T[e + 2], T[e + 1]]) pt(X[i][j], N, f);
+    }
+  }
+  // ---------------- running water of its own over or beside the brook: u: { L: [[x, y, z, half width] …] along the flow, a: how it lies across } ----------------
+  function wasserband(M, p) {
+    const L = p.u.L,
+      Q = [-1, -0.5, 0, 0.5, 1];
+    M.fuss(p.c[0], p.c[1], p.wasser);
+    let s = 0;
+    const R = L.map((q, i) => {
+      const a = L[Math.max(0, i - 1)],
+        b = L[Math.min(L.length - 1, i + 1)],
+        d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      if (i) s += Math.hypot(q[0] - L[i - 1][0], q[1] - L[i - 1][1]);
+      const ux = (b[0] - a[0]) / d,
+        uy = (b[1] - a[1]) / d,
+        dz = (b[2] - a[2]) / d,
+        l = Math.hypot(dz, 1);
+      return { q, n: [-uy, ux], s, N: [(-ux * dz) / l, (-uy * dz) / l, 1 / l] };
+    });
+    const pt = (r, e) =>
+      M.p(
+        r.q[0] + r.n[0] * r.q[3] * e,
+        r.q[1] + r.n[1] * r.q[3] * e,
+        r.q[2],
+        r.N[0],
+        r.N[1],
+        r.N[2],
+        -r.s / 1.2,
+        (e * r.q[3]) / 1.2,
+        1,
+        1,
+        1,
+        0
+      );
+    for (let i = 0; i < R.length - 1; i++)
+      for (let j = 0; j < Q.length - 1; j++) {
+        pt(R[i], Q[j]);
+        pt(R[i + 1], Q[j]);
+        pt(R[i + 1], Q[j + 1]);
+        pt(R[i], Q[j]);
+        pt(R[i + 1], Q[j + 1]);
+        pt(R[i], Q[j + 1]);
+      }
+  }
+  // single cards given by hand: u: { L: [[x, y, z, a, w, l, b, cell, f, dreh, hang] …] } (karte above)
+  function karten(M, p) {
+    for (const [x, y, z, a, w, l, b, zelle, f = 1, dreh = 0, hang = 0] of p.u.L) {
+      M.fuss(x, y, p.wasser);
+      karte(M, [x, y, z], a, w, l, b, zelle, { f0: f, f1: f, dreh, hang, n: hang ? 3 : 1, auf: p.u.auf ?? 0.95 });
+    }
+  }
+  const FORMEN = { fels, kiesel, pflanze, boden, saum, schild, rohr, loft, wasserband, karten };
   function netz(p) {
     const M = bauer(p.fuss, p.auf || 0, p.wasser);
     if (p.u.f === 'fels') {
@@ -1320,6 +1541,19 @@ export const GBUFER = (() => {
     return M.fertig();
   }
   // ---------------------------------------------------------------- setting them ----------------------------------------------------------------
+  // the points of a rectangle with round corners (hx, hy: half sizes, r: the corners' radius), n for each corner
+  function eckig(hx, hy, r, n = 4) {
+    const P = [];
+    for (let e = 0; e < 4; e++) {
+      const sx = e === 0 || e === 3 ? 1 : -1,
+        sy = e < 2 ? 1 : -1;
+      for (let i = 0; i <= n; i++) {
+        const a = ((e + i / n) * PI) / 2;
+        P.push([sx * (hx - r) + Math.cos(a) * r, sy * (hy - r) + Math.sin(a) * r]);
+      }
+    }
+    return P;
+  }
   // what belongs to the part itself, taken out of its looks: fuss, auf, wasser (bauer above)
   function teil(q) {
     const x = {};
@@ -1399,6 +1633,16 @@ export const GBUFER = (() => {
       schild(n, x, y, z, w, fuss) {
         K.ball('u_gruen', [x, y, z], 0.07, 0.6, 0, Object.assign({ u: { f: 'schild', n, w } }, fuss ? { fuss } : {}));
       },
+      // a part of any other shape made here (rohr, loft, wasserband, karten …)
+      teil(m, f, c, r, u = {}, sz = 1) {
+        const q = Object.assign({ f }, u),
+          x0 = teil(q);
+        if (q.rot != null) {
+          x0.rot = q.rot;
+          delete q.rot;
+        }
+        K.ball(m, c, r, sz, 0, Object.assign({ u: q }, x0));
+      },
       // the plants into the list, kind by kind
       liste() {
         for (const [art, n] of Object.entries(Z.zahl.pflanzen)) K.fl('Garten', 'Pflanze ' + ART[art].name, n, 'Stück');
@@ -1456,6 +1700,7 @@ export const GBUFER = (() => {
     wasser,
     netz,
     kit,
+    eckig,
     ton,
     TOENE,
     pflanzen: ART,

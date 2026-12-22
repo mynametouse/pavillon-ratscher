@@ -1,5 +1,5 @@
-# natur-bach: the banks of the brook (gbau/gb_bachufer.js, gb_mehr_bach.js) and the neighbours that could break
+# natur-bach: the banks of the brook (gbau/gb_bachufer.js, gb_mehr_bach.js), the cards of its shelf, and the neighbours that could break
 natur_bach
 natur_bach:zeichnung
+natur_bach:bilder
 garten_wasser2
-gartenbau
