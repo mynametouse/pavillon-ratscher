@@ -22,6 +22,7 @@ import { GPMODEL } from '../gplan/gplan_model.js';
 import { GPSUN } from '../gplan/gplan_sun.js';
 import { GPRULES } from '../gplan/gplan_rules.js';
 import { GBIDAT } from './gb_ideen_daten.js';
+import { GBANBAUREIN } from './gb_anbau_rein.js';
 export const GBIDEEN = (() => {
   const D = GBIDAT;
   // ------------------------------------------------------------- small helpers -------------------------------------------------------------
@@ -3240,6 +3241,68 @@ export const GBIDEEN = (() => {
     W.versetzt.push(v);
     return v;
   }
+  // garten-umbau (V21u, Teil 2): an add-on at a building of today. opt.anbau: [{ key, name, art: 'anbau' | 'schuppen', rects, tuer, h }]
+  // – 'anbau': a covered deck (anbau-veranda) at the wooden house or the bungalow, a canopy (anbau-vordach) at the others; 'schuppen': a
+  // lean-to room (anbau-raum) as shed or store. Its back flush on a wall as the planner snaps it (gbau/gb_anbau_rein.js), in front free
+  // ground on the plot and nothing planned; the deck to the sun (south to west), the canopy at the door, the shed away from it.
+  // → the item laid (o.an: the building) or null
+  function anbaue(W, A) {
+    const L = W.L,
+      hosts = A.rects.map(P => ({ key: A.key, name: A.name, P })),
+      typ =
+        A.art === 'schuppen'
+          ? 'anbau-raum'
+          : A.key === 'holzhaus' || A.key === 'bungalow'
+            ? 'anbau-veranda'
+            : 'anbau-vordach',
+      tief = typ === 'anbau-veranda' ? 2.6 : typ === 'anbau-raum' ? 2.2 : 1.8,
+      breit = typ === 'anbau-veranda' ? 4.5 : typ === 'anbau-raum' ? 3 : 3.5,
+      // a canopy or a veranda may stand over a path of today (gbau/gb_regeln.js: the path to the door), a room may not
+      sperrt = typ === 'anbau-raum' ? ALLES : ALLES & ~WEG,
+      cand = [];
+    for (const P of A.rects) {
+      const cx = P.reduce((a, p) => a + p[0], 0) / P.length,
+        cy = P.reduce((a, p) => a + p[1], 0) / P.length;
+      for (let j = 0; j < P.length; j++) {
+        const a = P[j],
+          b = P[(j + 1) % P.length],
+          le = Math.hypot(b[0] - a[0], b[1] - a[1]),
+          w = Math.min(le - 0.3, breit);
+        if (w < 1.8) continue;
+        const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        let n = [(b[1] - a[1]) / le, -(b[0] - a[0]) / le];
+        if ((m[0] - cx) * n[0] + (m[1] - cy) * n[1] < 0) n = [-n[0], -n[1]];
+        const r = GBANBAUREIN.wand(w, tief, m[0] + n[0] * (tief / 2 + 0.05), m[1] + n[1] * (tief / 2 + 0.05), hosts);
+        if (!r || r.key !== A.key) continue;
+        const o = knapp(typ, { w: r1(w), d: tief, an: A.key, traufe: r1(Math.max(1.9, (A.h || 2.6) * 0.72)) }),
+          B = bau(typ, o),
+          poly = eckenVon({ x: r.x, y: r.y, az: r.az }, wallRect(B));
+        // free ground on the plot in front of the wall, nothing planned on it, a little room to the next
+        const frei =
+          // (three metres to the boundary, ten to the brook: as the advisers want it for what is built – no note on the lean-to)
+          polyZellen(L, poly, 0, k =>
+            L.inn[k] && !(L.blk[k] & sperrt) && L.dG[k] >= 3 && L.dB[k] >= 10 ? undefined : false
+          ) &&
+          !W.stand.some(e => overlap(poly, e.poly) || polyDist(poly, e.poly) < 0.4) &&
+          !W.flaechen.some(e => overlap(poly, e.poly));
+        if (!frei) continue;
+        const tuerD = A.tuer ? Math.hypot(A.tuer[0] - m[0], A.tuer[1] - m[1]) : 6,
+          sonne = Math.max(0, -n[1]) + 0.6 * Math.max(0, -n[0]),
+          wert =
+            typ === 'anbau-veranda'
+              ? 3 * sonne + w / 2 - (tuerD > 8 ? 1 : 0)
+              : typ === 'anbau-vordach'
+                ? -tuerD / 2 + w / 3
+                : Math.min(tuerD, 8) / 3 + w / 3;
+        cand.push({ r, o, wert });
+      }
+    }
+    if (!cand.length) return null;
+    cand.sort((x, y) => y.wert - x.wert);
+    const nimm = cand.filter(k => k.wert >= cand[0].wert - 0.6),
+      k = nimm[Math.floor(W.R() * nimm.length)] || cand[0];
+    return leg(W, typ, k.o, k.r.x, k.r.y, k.r.az, 'anbau');
+  }
   // garten-umbau (V21u): how much garden an idea makes – to weigh its variants (all stays, one building goes, one moves): the planned
   // area that is no path, the plants, the pieces, the style's own piece. A variant that changes a building must make clearly more of it.
   function wert(idee) {
@@ -3854,6 +3917,13 @@ export const GBIDEEN = (() => {
           name: p.name,
         });
       }
+    // garten-umbau (V21u, Teil 2): how a lean-to at a building of today is built (under the eaves, on the roof, free before it) the
+    // planner measures on the house itself when the idea is laid (gbau/gb_passung_rein.js) – what the adviser says about that fit here,
+    // without the house's shape, is no reason to take it away
+    const amHeute = i => {
+      const it = idee.items[i];
+      return !!(it && it.st === 'anbau' && it.o && typeof it.o.an === 'string' && it.o.an && !it.o.an.startsWith('p:'));
+    };
     for (const w of GBREGELN.check(items, S, { plants }))
       out.push({
         art: 'bau',
@@ -3861,7 +3931,11 @@ export const GBIDEEN = (() => {
         lvl: w.lvl,
         k: w.k,
         text: w.text,
-        ok: w.lvl === 'tipp' || w.lvl === 'gut' || (w.lvl === 'hint' && ERLAUBT.bau.has(w.k)),
+        ok:
+          w.lvl === 'tipp' ||
+          w.lvl === 'gut' ||
+          (w.lvl === 'hint' && ERLAUBT.bau.has(w.k)) ||
+          (!!w.k && w.k.startsWith('anbau-') && w.id > 0 && amHeute(w.id - 1)),
       });
     if (db && o.pflanzen !== false && idee.pflanzen && idee.pflanzen.length) {
       const plan = { items: idee.pflanzen.map(q => ({ id: q.id, x: q.x, y: q.y, jahr: 2026 })) },
@@ -4089,6 +4163,8 @@ export const GBIDEEN = (() => {
     // garten-umbau (V21u): the buildings of today the idea moves find their places first
     // (the card says what was moved: gg/gg_ideen.js)
     for (const V of opt.versetzen || []) versetze(W, V);
+    // garten-umbau (V21u, Teil 2): the add-ons at buildings of today, before the pieces take the walls' ground
+    for (const A of opt.anbau || []) anbaue(W, A);
     const liste = G
       ? stueckListeG(G, dichte, W.muss, W.ohne, R, opt.stuecke || [])
       : stueckListe(themen, dichte, W.muss, W.ohne, R, opt.stuecke || []);
@@ -4199,6 +4275,8 @@ export const GBIDEEN = (() => {
       hinweise,
       stuecke: W.stuecke.slice(),
       versetzt: W.versetzt.map(v => ({ key: v.key, cx: v.cx, cy: v.cy, da: v.da, dx: v.dx, dy: v.dy })),
+      // (what the advisers left of them)
+      anbauten: W.items.filter(it => it.st === 'anbau' && it.o && it.o.an).map(it => ({ key: it.o.an, typ: it.typ })),
       plaetze: Object.fromEntries(Object.entries(W.plaetze).map(([s, p]) => [s, p.r])),
       raeume: RM.k,
       weg: W.wegLang || 0,

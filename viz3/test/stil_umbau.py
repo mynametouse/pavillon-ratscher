@@ -47,10 +47,12 @@ with lib.browser() as b:
         ok = warte("GGIDEEN.regal.stile >= 8 && GGIDEEN.regal.stileFertig", 600)
         U = J("GGIDEEN.regal.stilUmbau")
         mit = [i for i, u in enumerate(U) if u]
+        # (the first that moves or pulls down a building)
+        bau = [i for i, u in enumerate(U) if any('versetzt' in x or 'abgerissen' in x for x in u)]
         ck('the cards are drawn again with the changes weighed – some gardens change a building and say so', ok and len(U) == 8 and len(mit) >= 1, json.dumps(U, ensure_ascii=False))
         lib.page_shot(pg, OUT, 'a_regal')
-        if mit:
-            i = mit[0]
+        if bau:
+            i = bau[0]
             E(f"GGIDEEN.stilKarte({i})")
             steps(20)
             time.sleep(1.0)
@@ -60,6 +62,21 @@ with lib.browser() as b:
             ok2 = bool(best) and all((('abgerissen' in x and any(v.get('weg') for v in best.values())) or ('versetzt' in x and any(('dx' in v or 'da' in v) and not v.get('weg') for v in best.values()))) for x in u)
             ck('its draft has the building moved or taken away', ok2, json.dumps([u, best], ensure_ascii=False))
             lib.page_shot(pg, OUT, 'b_entwurf')
+        # (V21u, Teil 2) an add-on at a building of today: a card that has one, its draft has the lean-to at that building – fitted by
+        # the planner (under the eaves, on the roof or free before it), without a warning
+        an = [i for i, u in enumerate(U) if any(' mit ' in x for x in u)]
+        ck('some style gardens build on to a building of today and say so', len(an) >= 1, json.dumps(U, ensure_ascii=False))
+        if an:
+            E(f"GGIDEEN.stilKarte({an[0]})")
+            steps(20)
+            time.sleep(1.0)
+            steps(10)
+            A = J("GBAU.state.items.filter(i => /^anbau-/.test(i.typ)).map(i => ({ id: i.id, typ: i.typ, an: i.o.an || null, form: i.o.form || null }))")
+            W = J("GBAU.warnings.filter(w => w.lvl === 'warn').map(w => [w.id, w.k])")
+            ids = {a['id'] for a in A}
+            ck('its draft has the lean-to standing at the building, fitted, no warning about it',
+               bool(A) and all(a['an'] and not a['an'].startswith('p:') for a in A) and not any(w[0] in ids for w in W), json.dumps([U[an[0]], A, W], ensure_ascii=False))
+            lib.page_shot(pg, OUT, 'c_anbau')
         # a setting off: never again in a card
         pg.click('[data-umbau="garage:versetzen"]', timeout=60000)
         pg.click('[data-umbau="garage:abreissen"]', timeout=60000)

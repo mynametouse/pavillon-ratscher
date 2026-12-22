@@ -97,3 +97,48 @@ test('the workshop moves a little at most; GBIDEEN.wert weighs an idea', () => {
   assert.ok(Number.isFinite(G.wert(a)) && G.wert(a) > 100, String(G.wert(a)));
   assert.equal(G.wert(null), -Infinity);
 });
+
+// V21u, Teil 2: an add-on at a building of today – a covered deck or a canopy ('anbau'), a shed ('schuppen'); its back on the wall as the
+// planner snaps it, three metres off the boundary, the building named in o.an; what the advisers say about its fit is the planner's
+test('an add-on at a building of today: at the wall, named for the building, clean', async () => {
+  const { GBANBAUREIN } = await import('../../src/gbau/gb_anbau_rein.js');
+  const A = (k, art) => {
+    const b = S0.buildings.find(x => x.key === k),
+      d = S0.doors.find(x => x.key.startsWith(k));
+    return {
+      key: k,
+      name: b.name,
+      art,
+      rects: S0.buildings.filter(x => x.key === k).map(x => x.foot),
+      tuer: d ? [d.x, d.y] : null,
+      h: b.h,
+    };
+  };
+  let n = 0;
+  for (const [k, art, typ] of [
+    ['holzhaus', 'anbau', 'anbau-veranda'],
+    ['holzhaus', 'schuppen', 'anbau-raum'],
+    ['werkstatt', 'anbau', 'anbau-vordach'],
+    ['carport', 'anbau', 'anbau-vordach'],
+  ])
+    for (const [st, seed] of [
+      ['modern', 5],
+      ['landhaus', 6],
+    ]) {
+      const g = G.erzeuge({ site: S0, db: DB, gestalt: st, seed, zeit: 20000, anbau: [A(k, art)] }),
+        it = g.items.find(i => i.typ === typ && i.o.an === k);
+      if (!it) continue;
+      n++;
+      assert.deepEqual(g.anbauten, [{ key: k, typ }], `${k}/${st}`);
+      const hosts = S0.buildings.filter(b => b.key === k).map(b => ({ key: k, name: b.name, P: b.foot })),
+        w = GBANBAUREIN.wand(it.o.w || 2.5, it.o.d || 2, it.x, it.y, hosts);
+      assert.ok(w && Math.hypot(w.x - it.x, w.y - it.y) < 0.15, `${k}/${st}: at the wall`);
+      const bad = G.pruefe({ items: g.items, pflanzen: g.pflanzen }, S0, DB, {}).filter(m => !m.ok);
+      assert.deepEqual(
+        bad.map(m => m.k),
+        [],
+        `${k}/${st}`
+      );
+    }
+  assert.ok(n >= 6, 'add-ons found a wall in most gardens: ' + n);
+});

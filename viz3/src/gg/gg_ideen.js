@@ -331,7 +331,7 @@ export const GGIDEEN = (() => {
   }
   // the variants of a style garden: as it stands, and up to three changes the settings allow (which ones: by the seed – so the next garden
   // tries others), one building at a time
-  const UMBAU_STRAF = { weg: 10, versetzen: 15 };
+  const UMBAU_STRAF = { weg: 10, versetzen: 15, anbau: 6 };
   function versatz(k, s0) {
     const tuer = (s0.doors || []).find(d => d.key === k || d.key.startsWith(k));
     return {
@@ -352,6 +352,20 @@ export const GGIDEEN = (() => {
       if (S.has('abreissen') && GBBEST.wegOk(k)) C.push({ weg: [k], versetzen: [], straf: UMBAU_STRAF.weg });
       if (S.has('versetzen')) C.push({ weg: [], versetzen: [versatz(k, s0)], straf: UMBAU_STRAF.versetzen });
     }
+    // (V21u, Teil 2) an add-on at a building: a covered deck or canopy ('anbau'), a shed or store ('schuppen')
+    for (const k of Object.keys(UMBAU_DARF)) {
+      const S = U0[k],
+        b = s0.buildings.find(q => q.key === k);
+      if (!S || !b) continue;
+      for (const art of ['anbau', 'schuppen'])
+        if (S.has(art))
+          C.push({
+            weg: [],
+            versetzen: [],
+            anbau: [Object.assign(versatz(k, s0), { art, h: b.h || 2.6 })],
+            straf: UMBAU_STRAF.anbau,
+          });
+    }
     let a = (Math.imul((seed | 0) + 7, 2246822519) ^ 0x85ebca6b) >>> 0;
     const Z = () => (a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296;
     for (let i = C.length - 1; i > 0; i--) {
@@ -360,7 +374,7 @@ export const GGIDEEN = (() => {
       C[i] = C[j];
       C[j] = t;
     }
-    return [{ weg: [], versetzen: [], straf: 0 }, ...C.slice(0, 3)];
+    return [{ weg: [], versetzen: [], straf: 0 }, ...C.slice(0, 3)].map(v => Object.assign({ anbau: [] }, v));
   }
   // a move of the generator (turned by da round the old centre, then shifted) as a draft's change of the building (gbau/gb_bestand.js:
   // turned round its own pivot, shifted on top of where the plan of the site puts it)
@@ -380,17 +394,30 @@ export const GGIDEEN = (() => {
       const raus = [...va.weg, ...va.versetzen.map(v => v.key)],
         site = raus.length || dinge.length ? ohneBestand(s0, raus, dinge) : null,
         idee = await GBIDEEN.erzeugeLangsam(
-          Object.assign({}, o, site ? { site } : {}, { seed, versetzen: va.versetzen }),
+          Object.assign({}, o, site ? { site } : {}, { seed, versetzen: va.versetzen, anbau: va.anbau }),
           pause
         );
       if (!idee) continue;
       // a move without a place is no variant
       if (va.versetzen.length && !(idee.versetzt || []).length) continue;
+      // … nor an add-on that found no wall
+      if (va.anbau.length && !(idee.anbauten || []).length) continue;
       const w = GBIDEEN.wert(idee) - va.straf;
       if (!best || w > best.w) best = { w, idee, va, site };
     }
     if (!best) return null;
     const { idee, va, site } = best;
+    // (V21u, Teil 2) the add-ons by name: a covered deck, a canopy, a shed
+    const ANBAU_NAME = {
+        'anbau-veranda': 'überdachter Terrasse',
+        'anbau-vordach': 'Vordach',
+        'anbau-raum': 'Schuppen-Anbau',
+      },
+      mitAnbau = (idee.anbauten || []).map(a => `${GBBEST.name(a.key)} mit ${ANBAU_NAME[a.typ] || 'Anbau'}`);
+    if (!site && mitAnbau.length) {
+      idee.umbau = mitAnbau;
+      idee.text = undListe(mitAnbau) + '. ' + (idee.text || '');
+    }
     if (site) {
       const fort = imWeg(idee, dinge),
         zug = [];
@@ -409,6 +436,7 @@ export const GGIDEEN = (() => {
       idee.umbau = [
         ...va.weg.map(k => `${GBBEST.name(k)} abgerissen`),
         ...(idee.versetzt || []).map(v => `${GBBEST.name(v.key)} versetzt (${wo(v)} m${v.da ? ', gedreht' : ''})`),
+        ...mitAnbau,
       ];
       idee.text =
         (idee.umbau.length ? undListe(idee.umbau) + '. ' : '') +
