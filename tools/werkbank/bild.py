@@ -40,6 +40,8 @@ class Q(http.server.SimpleHTTPRequestHandler):
         p = path.split('?')[0].lstrip('/') or 'index.html'
         if p == 'app.js':
             return os.path.join(BAU, 'app.js')
+        if p.startswith('css/'):  # the page's own style sheets (schau.js)
+            return os.path.join(ROOT, 'viz3', 'shell', os.path.normpath(p))
         f = os.path.normpath(os.path.join(HIER, p))
         return f if f.startswith(HIER) and os.path.isfile(f) else os.path.normpath(os.path.join(SEITE, p))
 

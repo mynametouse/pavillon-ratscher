@@ -5,6 +5,7 @@ import { geoOf, mat } from './bau.js';
 import { GGHAND } from '../../viz3/src/gg/gg_hand.js';
 import { GGSCHBUCH } from '../../viz3/src/gg/gg_schau_buch.js';
 import { GGSCHKERN } from '../../viz3/src/gg/gg_schau_kern.js';
+import { GGSCHUI } from '../../viz3/src/gg/gg_schau_ui.js';
 import { GGLOCH } from '../../viz3/src/gg/gg_loch.js';
 import { GBBAU } from '../../viz3/src/gbau/gb_bau.js';
 GGHAND.umgebung({ scene: WB.scene, lade: WB.lade, boden: WB.boden, dirty: WB.dirty, mat: WB.mat, cam: null, schatten: true });
@@ -31,6 +32,7 @@ const KAM = { tgt: [0, 0, 1], r: 9, az: 30, el: 22 },
   RAD = Math.PI / 180,
   EREIGNIS = [];
 let B = null,
+  UI = null,
   rand = { l: 0, r: 0, t: 0, b: 0 };
 const U = {
   scene: WB.scene,
@@ -101,6 +103,7 @@ const SCHAU = {
     kamera();
     B.takt(0);
     WB.bild();
+    if (UI) UI.takt(1);
     return { i: B.i, tf: +B.tf.toFixed(2), tn: +B.tn.toFixed(2), dauer: +B.D.dauer.toFixed(1), text: B.S.text && B.S.text.t + ' | ' + B.S.text.sub, kam: [KAM.r, KAM.az, KAM.el].map(v => +v.toFixed(1)), leute: B.S.leute.map(q => q.tut + (q.g ? ':' + q.g.art : '')) };
   },
   // n moments of a step as one sheet
@@ -142,6 +145,41 @@ const SCHAU = {
   bild() {
     kamera();
     WB.bild();
+  },
+  // the panels over the picture, with the page's own style sheets (only in a browser)
+  async ui() {
+    document.body.style.cssText += ';position:relative;height:100vh';
+    document.body.dataset.ggschau = 'zu';
+    await Promise.all(
+      ['layout', 'gestalten', 'gg_schau'].map(
+        n =>
+          new Promise(ok => {
+            const l = document.createElement('link');
+            l.rel = 'stylesheet';
+            l.href = 'css/' + n + '.css';
+            l.onload = l.onerror = ok;
+            document.head.appendChild(l);
+          })
+      )
+    );
+    if (UI) UI.weg();
+    const v = new WB.THREE.Vector3();
+    UI = GGSCHUI.baue(document.body, B, {
+      name: B.W.name,
+      ende: () => {},
+      selbst: () => {},
+      punkt(p, o) {
+        v.set(p[0], p[2], -p[1]).project(WB.cam);
+        o[0] = ((v.x + 1) / 2) * innerWidth;
+        o[1] = ((1 - v.y) / 2) * innerHeight;
+        o[2] = Math.hypot(WB.cam.position.x - p[0], WB.cam.position.y - p[2], WB.cam.position.z + p[1]);
+        return o;
+      },
+    });
+    rand = UI.rand();
+  },
+  uiTakt() {
+    if (UI) UI.takt(1);
   },
   setzeRand(q) {
     rand = q;

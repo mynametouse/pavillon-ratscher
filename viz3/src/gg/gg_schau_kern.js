@@ -685,6 +685,7 @@ export const GGSCHKERN = (() => {
       if (LOCH && !B.laeuft) loecher();
     }
     // ---------------- the camera: quiet, always towards what is being done ----------------
+    const _ra = [0, 0, 0, 0];
     const K = { da: false, v: [0, 0, 0, 0, 0, 0], t: 0 };
     function ansicht() {
       const q = U.kamera.rand ? U.kamera.rand() : { l: 0, r: 0, t: 0, b: 0, W: 1366, H: 768 },
@@ -698,26 +699,25 @@ export const GGSCHKERN = (() => {
       if (!U.kamera || !B.folgt || !B.D) return;
       const k = U.kamera.lies(),
         V = ansicht();
-      if (!B.kam) B.kam = Q.blick(P, B.D, { az: k.az - ort.az + 90, fov: V.eng, hind: HIND });
-      let q = B.kam[0];
-      for (const e of B.kam) if (B.tn >= e.t) q = e;
+      if (!B.kam) B.kam = Q.blick(P, B.D, { az: k.az - ort.az + 90, hind: HIND });
+      const q = Q.rahmen(P, B.D, S, Math.sin((V.eng / 2) * RAD), B.kam.c, _ra);
       if (B.laeuft) K.t += dt;
       // a slow drift keeps the depth of the scene alive
-      const az = q.az + (B.laeuft ? Math.sin(K.t * 0.16) * 5 : 0),
+      const az = B.kam.az + (B.laeuft ? Math.sin(K.t * 0.16) * 5 : 0),
         a = azOrt(az) * RAD,
-        mpp = (2 * q.r * V.tan) / V.q.H,
+        mpp = (2 * q[3] * V.tan) / V.q.H,
         re = ((V.q.r - V.q.l) / 2) * mpp,
         ho = ((V.q.t - V.q.b) / 2) * mpp,
-        z = zuWelt(q.tgt, _bl),
-        el = q.el * RAD;
+        z = zuWelt(q, _bl),
+        el = B.kam.el * RAD;
       // the middle of the free part of the picture, not of the whole: right of the look and up in the picture
       z[0] += -Math.cos(a) * re - Math.sin(a) * Math.sin(el) * ho;
       z[1] += Math.sin(a) * re - Math.cos(a) * Math.sin(el) * ho;
       z[2] += Math.cos(el) * ho;
-      const om = 1.55 * (B.tempoK > 1 ? 1.35 : 1),
+      const om = 1.25 * (B.tempoK > 1 ? 1.4 : 1),
         d = Math.min(0.05, dt);
       const ist = [k.tgt[0], k.tgt[1], k.tgt[2], k.r, k.az, k.el],
-        soll = [z[0], z[1], z[2], q.r, k.az + R.dreh(k.az, azOrt(az)), q.el];
+        soll = [z[0], z[1], z[2], q[3], k.az + R.dreh(k.az, azOrt(az)), B.kam.el];
       let still = true;
       for (let rest = dt; rest > 1e-4; rest -= d) {
         const h = Math.min(d, rest);
