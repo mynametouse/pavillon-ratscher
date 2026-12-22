@@ -42,6 +42,14 @@ test('the turn is on in one run and off in the other', () => {
   assert.deepEqual(A.welt, [4, 4]);
   assert.ok(Math.hypot(E.welt[0] - 4, E.welt[1] - 4) > 0.8, 'the slab corner moves');
 });
+test('a place kept in the browser comes back where it was – also in the strip 48 m around the garden, where it came back 21 m away', () => {
+  assert.equal(A.merken.gleich, true); // off: the numbers themselves
+  assert.ok(A.merken.weit < 0.08, 'as drawn: ' + A.merken.weit);
+  assert.ok(E.merken.weit < 2.5, 'at the real place: ' + E.merken.weit);
+  // the car's home before 22.12.2026, still kept in many a browser: by the gate at the edge of the field, not in the middle of the track
+  assert.deepEqual(A.merken.auto, [8.6, 33.4, 0]);
+  assert.ok(Math.hypot(E.merken.auto[0] - 19.95, E.merken.auto[1] - 26.44) < 0.05, String(E.merken.auto));
+});
 test('every mesh of pavilion, slab and old garage stands where the garden turns it', () => {
   const a = gruppen(A.netze),
     e = gruppen(E.netze);
