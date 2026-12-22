@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(77);
 function tex(n, f) {
+  if (typeof document === 'undefined') return null; // the sketch without a browser: plain colours
   const c = document.createElement('canvas');
   c.width = c.height = n;
   f(c.getContext('2d'), n);
@@ -34,7 +35,11 @@ const schT = tex(256, (q, n) => {
       q.fillRect(i * 32 - (j % 2) * 16 + 1, j * 16 + 1, 30, 14);
     }
 });
-const std = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.86 }, o));
+const std = (c, o = {}) => {
+  const q = Object.assign({ color: c, roughness: 0.86 }, o);
+  if (!q.map) delete q.map;
+  return new THREE.MeshStandardMaterial(q);
+};
 const M = {
   holz: std(0xd8b47c, { map: holzT }),
   boden: std(0xb98a55, { map: holzT }),
@@ -60,6 +65,14 @@ const M = {
   kies: std(0xb0a89a),
   sand: std(0xd9c79a),
   ton: std(0xb5653f),
+  trimw: std(0xf1eee6),
+  wgsteg: std(0xe9f1f2, { transparent: true, opacity: 0.5, roughness: 0.3, side: 2 }),
+  sack: std(0x1a120c),
+  stoff: std(0x6b7f8d),
+  bl_gelb: std(0xf2e04a),
+  reifen: std(0x26282a),
+  hauswand: std(0x8f6a44, { map: holzT }),
+  kiste: std(0x5b4a35, { map: holzT }),
 };
 export const mat = k => M[k] || (M[k] = std(/^bl_|tomate/.test(k) ? 0xc9543f : /blatt|halm|hecke/.test(k) ? 0x5b8f3d : /wasser/.test(k) ? 0x31555c : 0xb08a5e));
 export function geoOf(p) {
@@ -105,6 +118,17 @@ export function geoOf(p) {
       }
     }
     g.translate(p.c[0], p.c[2], -p.c[1]);
+  } else if (p.t === 'stab') {
+    const V = q => new THREE.Vector3(q[0], q[2], -q[1]),
+      a = V(p.von),
+      b = V(p.bis),
+      d = b.clone().sub(a),
+      l = d.length();
+    d.normalize();
+    const up = p.n ? V(p.n) : Math.abs(d.y) > 0.98 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0),
+      se = new THREE.Vector3().crossVectors(d, up).normalize(),
+      ho = new THREE.Vector3().crossVectors(se, d);
+    g = new THREE.BoxGeometry(l, p.q[1], p.q[0]).applyMatrix4(new THREE.Matrix4().makeBasis(d, ho, se).setPosition(a.add(b).multiplyScalar(0.5)));
   } else if (p.t === 'plane') {
     const [a, b, c, d] = p.a;
     g = new THREE.PlaneGeometry(b - a, d - c).rotateX(-Math.PI / 2);

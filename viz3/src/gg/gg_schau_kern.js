@@ -6,12 +6,14 @@
 //        site metres (what hides the view), dirty(shadow), melde(name, data),
 //        kamera: { lies() → { tgt, r, az, el }, setze(k), rand() → { l, r, t, b, W, H }, fov } | null }
 //   W: a WERKPLAN (docs/plans/auftraege/echt-bauen.md); ort: { x, y, az, z } the building's place in site metres
+//        loch: gg/gg_loch.js feld() for holes with depth | null
 //   B.zu(i) · B.vor() · B.zurueck() · B.spiel(on) · B.tempo(k) · B.folge(on) · B.takt(dt) · B.ende() · B.stand() · B.bei(fn)
 // All parts of the plan live in one geometry per material: a part that moves has only its own few vertices written anew – no draw call more
-// than the finished building has, however many parts lie on the stacks. What moves where when: gg/gg_schau_rein.js (pure).
+// than the finished building has, however many parts lie on the stacks. What moves where when: gg/gg_schau_buch.js (pure).
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GGSCHREIN as R } from './gg_schau_rein.js';
+import { GGSCHBUCH as Q } from './gg_schau_buch.js';
 export const GGSCHKERN = (() => {
   const RAD = Math.PI / 180;
   const GLAS = new Set(['glas', 'dach_glas']);
@@ -248,6 +250,42 @@ export const GGSCHKERN = (() => {
     }
     return G;
   }
+  // a wheelbarrow, in the frame of who pushes it (x to his right, y ahead, z up)
+  function karre(U) {
+    const G = new THREE.Group(),
+      by = new Map(),
+      L = [
+        { t: 'pipe', m: 'reifen', ax: 'x', c: [0, 1.5, 0.19], len: 0.085, r: 0.19, cap: true },
+        { t: 'pipe', m: 'zink', ax: 'x', c: [0, 1.5, 0.19], len: 0.2, r: 0.045, cap: true },
+        { t: 'box', m: 'zink', a: [-0.24, 0.24, 0.72, 1.3, 0.4, 0.415] },
+        { t: 'prism', m: 'zink', ax: 'x', a0: -0.31, a1: 0.31, poly: [[1.28, 0.4], [1.29, 0.4], [1.5, 0.68], [1.485, 0.68]] },
+        { t: 'prism', m: 'zink', ax: 'x', a0: -0.31, a1: 0.31, poly: [[0.72, 0.4], [0.735, 0.4], [0.675, 0.62], [0.66, 0.62]] },
+      ];
+    for (const s of [-1, 1]) {
+      const w = [[0.23, 0.4], [0.245, 0.4], [0.345, 0.65], [0.33, 0.65]].map(([b, z]) => [b * s, z]);
+      L.push({ t: 'prism', m: 'zink', ax: 'y', a0: 0.68, a1: 1.45, poly: s > 0 ? w : w.reverse() });
+      L.push({ t: 'stab', m: 'holz', von: [0.27 * s, 0.2, 0.735], bis: [0.075 * s, 1.52, 0.2], q: [0.036, 0.05] });
+      L.push({ t: 'stab', m: 'stahl', von: [0.2 * s, 0.76, 0.5], bis: [0.24 * s, 0.68, 0.01], q: [0.03, 0.03] });
+    }
+    for (const p of L) {
+      if (!by.has(p.m)) by.set(p.m, []);
+      by.get(p.m).push(U.geoOf(p));
+    }
+    for (const [m, l] of by) {
+      const g = l.length > 1 ? BufferGeometryUtils.mergeGeometries(l, false) : l[0];
+      if (l.length > 1) for (const e of l) e.dispose();
+      const me = new THREE.Mesh(g, U.mat(m));
+      me.castShadow = me.receiveShadow = true;
+      me.userData.noMerge = true;
+      G.add(me);
+    }
+    const V = new THREE.Mesh(U.geoOf({ t: 'ball', m: 'kies', c: [0, 1.04, 0.47], r: 0.27, sz: 0.62, det: 2, knorrig: 4 }), U.mat('kies'));
+    V.castShadow = true;
+    V.userData.noMerge = true;
+    G.add(V);
+    G.name = 'schau:karre';
+    return { G, voll: V };
+  }
   // ---------------------------------------------------------------- a stand-in for a person ----------------------------------------------------------------
   // until the figure of gg/gg_hand.js has loaded (or where there is none): a plain jointed doll with the same calls
   const FARBE = [0x4a6b8a, 0x8a5a3a, 0x7a4a6b, 0x4f7048];
@@ -351,13 +389,14 @@ export const GGSCHKERN = (() => {
     const N = W.schritte.length,
       Z = puffer(U, W, P.folge),
       G = new THREE.Group(),
-      S = R.neuerStand(),
+      S = Q.neuerStand(),
       HOERER = [];
     G.name = 'schau';
     G.position.set(ort.x, gz, -ort.y);
     G.rotation.y = -(ort.az - 90) * RAD;
-    const HOF = hof(U, P);
-    G.add(HOF, Z.G);
+    const HOF = hof(U, P),
+      KARREN = P.karren.map(() => karre(U));
+    G.add(HOF, Z.G, ...KARREN.map(k => k.G));
     U.scene.add(G);
     G.updateMatrixWorld(true);
     // what hides the view, as boxes in the building's frame
@@ -444,16 +483,17 @@ export const GGSCHKERN = (() => {
         _pos[3] = az;
         f.geh(_pos, dt);
       } else f.stelle(q[0], q[1], z, az);
-      if (o.hand && o.trag) {
-        const X = o.setzt || o.trag[0],
-          p = S.teile.get(X.id),
-          t = LEUTE[w].traeger;
+      if (o.hand && o.ding) {
+        const t = LEUTE[w].traeger,
+          X = o.ding === 'karre' ? null : o.ding,
+          p = X && S.teile.get(X.id);
         if (p) {
           zuWelt(p.m, _an);
           t.position.set(_an[0], _an[2], -_an[1]);
           t.quaternion.set(p.q[0], p.q[2], -p.q[1], p.q[3]).premultiply(G.quaternion);
-          t.updateMatrixWorld(true);
-        }
+        } else t.position.set(q[0], z, -q[1]);
+        t.userData.kasten = X ? X.m : null; // the part's middle, axes and lengths: the hands choose their hold by it
+        t.updateMatrixWorld(true);
         zuWelt(o.l, _l);
         zuWelt(o.r, _r);
         _hd.l = o.einhand ? null : _l;
@@ -498,7 +538,7 @@ export const GGSCHKERN = (() => {
         vor = B.D && W.schritte[B.D.i],
         neu = W.schritte[i];
       if (B.naechstes && B.naechstes.i === i && B.naechstes.von === (weiter ? B.D : null)) B.D = B.naechstes.D;
-      else B.D = R.drehbuch(P, i, start);
+      else B.D = Q.drehbuch(P, i, start);
       B.naechstes = null;
       B.i = i;
       B.fertig = i >= N;
@@ -534,7 +574,7 @@ export const GGSCHKERN = (() => {
       const D = B.D;
       if (b <= a || b - a > 3) return;
       for (const g of D.griffe) {
-        if (g.a >= a && g.a < b) melde('schau:griff', { wer: g.wer, art: g.art, an: zuWelt(g.an, [0, 0, 0]), teil: g.teil, takt: R.raffer(D, g.a) * B.tempoK });
+        if (g.a >= a && g.a < b) melde('schau:griff', { wer: g.wer, art: g.art, an: zuWelt(g.an, [0, 0, 0]), teil: g.teil, takt: Q.raffer(D, g.a) * B.tempoK });
         if (g.b <= a || g.a >= b) continue;
         const q = U.schlaege && U.schlaege(g.art);
         if (!q || !(q.takt > 0)) continue;
@@ -558,10 +598,18 @@ export const GGSCHKERN = (() => {
     // ---- the picture of this moment ----
     function zeige(dt) {
       const D = B.D;
-      B.tn = R.natur(D, B.tf);
-      R.stand(P, D, B.tn, S);
+      B.tn = Q.natur(D, B.tf);
+      Q.stand(P, D, B.tn, S);
       for (const o of S.teile.values()) Z.setze(o.id, o.m, o.q, o.s, o.da);
       Z.schicke();
+      KARREN.forEach((k, j) => {
+        const o = S.karren[j];
+        k.G.visible = o.da && !B.fertig;
+        k.G.position.set(o.x, o.z, -o.y);
+        k.G.rotation.y = -o.az * RAD;
+        k.voll.visible = !!o.voll;
+        if (o.voll) k.voll.scale.setScalar(0.35 + 0.65 * o.rest);
+      });
       for (let w = 0; w < LEUTE.length; w++) zeigePerson(w, S.leute[w], dt);
     }
     function takt(dt) {
@@ -571,7 +619,7 @@ export const GGSCHKERN = (() => {
         B.tf += dt * B.tempoK;
         const ende = B.tf >= B.D.dauer;
         if (ende) B.tf = B.D.dauer;
-        const b = R.natur(B.D, B.tf);
+        const b = Q.natur(B.D, B.tf);
         zeige(Math.max(0, b - a));
         ereignisse(a, b);
         if (B.schatten > 0) {
@@ -585,7 +633,7 @@ export const GGSCHKERN = (() => {
           } else zu(B.i + 1, { weiter: true });
         } else if (!B.naechstes && B.i < N && B.tf > B.D.dauer * 0.55) {
           // the next step's screenplay in good time, so that nothing stops between two steps
-          B.naechstes = { i: B.i + 1, von: B.D, D: R.drehbuch(P, B.i + 1, B.D.ende) };
+          B.naechstes = { i: B.i + 1, von: B.D, D: Q.drehbuch(P, B.i + 1, B.D.ende) };
         }
       } else {
         // people breathe while the film rests; drawn only when somebody else asks for a picture
@@ -607,7 +655,7 @@ export const GGSCHKERN = (() => {
       if (!U.kamera || !B.folgt || !B.D) return;
       const k = U.kamera.lies(),
         V = ansicht();
-      if (!B.kam) B.kam = R.blick(P, B.D, { az: k.az - ort.az + 90, fov: V.eng, hind: HIND });
+      if (!B.kam) B.kam = Q.blick(P, B.D, { az: k.az - ort.az + 90, fov: V.eng, hind: HIND });
       let q = B.kam[0];
       for (const e of B.kam) if (B.tn >= e.t) q = e;
       if (B.laeuft) K.t += dt;
@@ -660,7 +708,7 @@ export const GGSCHKERN = (() => {
     function ende() {
       U.scene.remove(G);
       for (const N2 of Z.netze) N2.mesh.geometry.dispose();
-      HOF.traverse(o => o.isMesh && o.geometry.dispose());
+      for (const g of [HOF, ...KARREN.map(k => k.G)]) g.traverse(o => o.isMesh && o.geometry.dispose());
       for (const e of LEUTE) {
         if (e.fig) {
           e.fig.traegt && e.fig.traegt(null);
@@ -693,6 +741,7 @@ export const GGSCHKERN = (() => {
       LEUTE,
       zeigePerson,
       HOF,
+      KARREN,
       tempo(k) {
         B.tempoK = k;
         sag('tempo');

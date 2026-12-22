@@ -3,10 +3,29 @@
 import { WB } from './buehne.js';
 import { geoOf, mat } from './bau.js';
 import { GGHAND } from '../../viz3/src/gg/gg_hand.js';
-import { GGSCHREIN } from '../../viz3/src/gg/gg_schau_rein.js';
+import { GGSCHBUCH } from '../../viz3/src/gg/gg_schau_buch.js';
 import { GGSCHKERN } from '../../viz3/src/gg/gg_schau_kern.js';
 import { GBBAU } from '../../viz3/src/gbau/gb_bau.js';
 GGHAND.umgebung({ scene: WB.scene, lade: WB.lade, boden: WB.boden, dirty: WB.dirty, mat: WB.mat, cam: null, schatten: true });
+// a plain house with its gable at the back of the winter garden (as in the unit test of gbau/gb_wg.js)
+const WIRT = { art: 'giebel', vor: 0.5, uk: [[-2.95, 3 - 0.42 * 2.95], [0, 3], [2.95, 3 - 0.42 * 2.95]], first: { x: 0, z: 3, tan: 0.42 }, wandOk: 2.15, oeff: [{ a: -0.4, b: 0.4, s: 0.12, h: 2.02, tuer: true }, { a: -1.32, b: -0.62, s: 1, h: 1.8, tuer: false }] };
+const HAUS = new WB.THREE.Group();
+WB.scene.add(HAUS);
+function haus(an) {
+  for (const e of [...HAUS.children]) HAUS.remove(e);
+  if (!an) return;
+  for (const p of [
+    { t: 'prism', m: 'hauswand', ax: 'y', a0: -6.5, a1: -1.55, poly: [[-2.6, 0], [2.6, 0], [2.6, 1.9], [0, 2.99], [-2.6, 1.9]] },
+    { t: 'prism', m: 'dach_pappe', ax: 'y', a0: -7, a1: -1.05, poly: [[-2.95, 1.76], [0, 3], [0, 3.1], [-2.95, 1.86]] },
+    { t: 'prism', m: 'dach_pappe', ax: 'y', a0: -7, a1: -1.05, poly: [[0, 3], [2.95, 1.76], [2.95, 1.86], [0, 3.1]] },
+    { t: 'box', m: 'trimw', a: [-0.45, 0.45, -1.56, -1.53, 0.1, 2.05] },
+    { t: 'box', m: 'glas', a: [-1.3, -0.64, -1.56, -1.53, 1.02, 1.78] },
+  ]) {
+    const m = new WB.THREE.Mesh(geoOf(p), mat(p.m));
+    m.castShadow = m.receiveShadow = true;
+    HAUS.add(m);
+  }
+}
 const KAM = { tgt: [0, 0, 1], r: 9, az: 30, el: 22 },
   RAD = Math.PI / 180,
   EREIGNIS = [];
@@ -19,9 +38,11 @@ const U = {
   figur: w => (SCHAU.puppen ? null : GGHAND.figur(w)),
   schlaege: a => (GGHAND.schlaege ? GGHAND.schlaege(a) : null),
   boden: () => 0,
+  frei: null,
+  hindernis: () => (HAUS.children.length ? [[-3.2, 3.2, -7, -1.5, 0, 2.9]] : []),
   dirty: () => {},
   melde: (n, d) => EREIGNIS.push([n, d]),
-  kamera: { fov: 40, lies: () => KAM, setze: k => Object.assign(KAM, k), rand: () => ({ ...rand, W: innerWidth, H: innerHeight }) },
+  kamera: { fov: 40, lies: () => KAM, setze: k => Object.assign(KAM, k), rand: () => ({ ...rand, W: WB.W, H: WB.H }) },
 };
 function kamera() {
   const a = KAM.az * RAD,
@@ -44,7 +65,7 @@ function plan(typ, o) {
     const W = window.GBWERK.planVon(Q);
     if (W) return W;
   }
-  return GGSCHREIN.notplan(Q);
+  return GGSCHBUCH.notplan(Q);
 }
 const SCHAU = {
   puppen: false,
@@ -56,7 +77,11 @@ const SCHAU = {
   },
   lade(typ, o, az = 60) {
     if (B) B.ende();
-    const W = typeof typ === 'string' ? plan(typ, o) : typ;
+    const wg = typ === 'wg';
+    haus(wg);
+    if (wg) az = 90; // the building's own directions are the page's
+    U.frei = wg ? (x, y) => !(y < -1.6 && Math.abs(x) < 3.3) : null;
+    const W = typeof typ === 'string' ? (wg ? plan('anbau-wintergarten', { an: 'bungalow', traufe: 1.96, form: 'giebel', wirt: WIRT, w: 3.6, d: 3.1, ...o }) : plan(typ, o)) : typ;
     B = GGSCHKERN.buehne(U, W, { x: 0, y: 0, az, z: 0 });
     WB.sonne(0, 0, 9);
     B.zu(0);
@@ -115,7 +140,7 @@ const SCHAU = {
 };
 window.SCHAU = SCHAU;
 warte().then(ok => {
-  SCHAU.lade('schuppen', {});
+  SCHAU.lade('wg', {});
   SCHAU.bei(0, 1);
   window.FERTIG = true;
   if (!ok) console.log('Figuren fehlen');
