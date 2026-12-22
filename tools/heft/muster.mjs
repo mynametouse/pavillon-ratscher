@@ -6,8 +6,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../viz3/src/gbau/');
-const lade = async (f, k) => (await import(SRC + f))[k];
+const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../viz3/src/gbau/'),
+  PLAN = process.env.HEFT_PLAN || SRC; // where the building and its plan come from (another worktree: its folder viz3/src/gbau/)
+const lade = async (f, k, von = SRC) => (await import(von + f))[k];
 // ---- a small PNG writer: flat fills with few colours → a palette
 const T = new Int32Array(256).map((_, n) => {
   let c = n;
@@ -84,11 +85,11 @@ export const WIRT = {
   ],
 };
 export async function heft(typ, o = {}, x = {}) {
-  const GBBAU = await lade('gb_bau.js', 'GBBAU'),
+  const GBBAU = await lade('gb_bau.js', 'GBBAU', PLAN),
     S = await lade('gb_heft_seiten.js', 'GBHEFTSEITEN');
   let GBWERK = null;
   try {
-    GBWERK = await lade('gb_werk.js', 'GBWERK');
+    GBWERK = await lade('gb_werk.js', 'GBWERK', PLAN);
   } catch (e) {}
   const wg = typ === 'wintergarten',
     B = GBBAU.build(

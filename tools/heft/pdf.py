@@ -19,7 +19,7 @@ MESSEN = """() => {
       if (q.width && !e.classList.contains('reg') && (q.right > r.right - 12 * mm + 1 || q.left < r.left + 16 * mm)) { out.push(`Seite ${i + 1}: <${e.tagName.toLowerCase()} ${e.className.baseVal ?? e.className}> ragt seitlich heraus: ${(e.textContent || '').slice(0, 40)}`); break; }
     }
   });
-  for (const a of document.querySelectorAll('.schritt')) {
+  for (const a of document.querySelectorAll('.schritt:not(.frei)')) {
     const m = a.querySelector('.mitte');
     if (a.scrollHeight > a.clientHeight + 2) out.push(`${a.id}: ${((a.scrollHeight - a.clientHeight) / mm).toFixed(1)} mm zu hoch`);
     if (m) for (const c of m.children) { const h = [...c.children].reduce((q, e) => Math.max(q, e.getBoundingClientRect().bottom), 0) - m.getBoundingClientRect().bottom; if (h > 2) out.push(`${a.id}: Spalte ${c.className || 'Bild'} ${(h / mm).toFixed(1)} mm zu hoch`); }

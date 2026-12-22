@@ -44,7 +44,12 @@ export const GBHEFTBILD = (() => {
     );
     for (const e of E) if (e[3] >= 0 && dot(F[e[2]].n, F[e[3]].n) > FLACH) e[4] = 0;
     for (const f of F) if (!f.tri) f.tri = f.v.slice(2).map((_, i) => [f.v[0], f.v[i + 1], f.v[i + 2]]);
-    return { V, F, E, blatt: !!o.blatt, glatt: !!o.glatt };
+    // corners and normals once more in a row, for the projection
+    const X = new Float64Array(V.length * 3),
+      M3 = new Float64Array(F.length * 3);
+    V.forEach((v, i) => X.set(v, 3 * i));
+    F.forEach((f, i) => M3.set(f.n, 3 * i));
+    return { V, F, E, X, N: M3, blatt: !!o.blatt };
   }
   const QUADER = [
     [0, 2, 6, 4],
@@ -411,7 +416,7 @@ export const GBHEFTBILD = (() => {
     kraft: { au: 2, in: 1.2, c: '#2e2a25' },
     haus: { au: 1.3, in: 1.1, c: '#a9a59b' },
     geist: { au: 1, in: 0, c: '#b3aea4' },
-    weg: { au: 2, in: 0, c: '#141414', d: '4 6' },
+    weg: { au: 1.4, in: 0, c: '#6b675f', d: '5 6' },
     boden: null,
   };
   function farbe(m, art) {
@@ -469,36 +474,43 @@ export const GBHEFTBILD = (() => {
       GID = new Uint16Array(N),
       // light from the upper left of the picture, over the viewer's shoulder
       L = norm([0, 1, 2].map(i => 0.92 * (i === 2 ? 1 : 0) + 0.42 * K.zu[i] - 0.36 * K.rechts[i]));
-    const D = [];
+    const D = [],
+      [rx, ry, rz] = K.rechts,
+      [hx, hy, hz] = K.hoch,
+      [zx, zy, zz] = K.zu;
     S.forEach((e, i) => {
       for (const p of e.p) {
         const k = koerper(p);
         if (!k) continue;
-        const n = k.V.length,
-          P = new Float32Array(n * 3);
-        for (let j = 0; j < n; j++) {
-          const v = k.V[j];
-          P[3 * j] = ox + dot(v, K.rechts) * m;
-          P[3 * j + 1] = oy - dot(v, K.hoch) * m;
-          P[3 * j + 2] = -dot(v, K.zu);
+        const X = k.X,
+          n = X.length,
+          P = new Float32Array(n),
+          neu = e.art === 'neu' || e.art === 'hilfneu',
+          // faces in one plane: what is new shows, and the smaller thing (a footing's head level with the gravel round it)
+          nah = (neu ? 0.002 : 0) + 0.0015 / (1 + Math.hypot(X[0] - X[n - 3], X[1] - X[n - 2], X[2] - X[n - 1]));
+        let links = 1e9,
+          rechts = -1e9,
+          oben = 1e9,
+          unten = -1e9;
+        for (let j = 0; j < n; j += 3) {
+          const x = X[j],
+            y = X[j + 1],
+            z = X[j + 2],
+            u = ox + (x * rx + y * ry + z * rz) * m,
+            v = oy - (x * hx + y * hy + z * hz) * m;
+          P[j] = u;
+          P[j + 1] = v;
+          P[j + 2] = -(x * zx + y * zy + z * zz) - nah;
+          if (u < links) links = u;
+          if (u > rechts) rechts = u;
+          if (v < oben) oben = v;
+          if (v > unten) unten = v;
         }
-        // faces in one plane: what is new shows, and the smaller thing (a footing's head level with the gravel round it)
-        const q = k.V[0],
-          r = k.V[k.V.length - 1],
-          nah =
-            (e.art === 'neu' || e.art === 'hilfneu' ? 0.002 : 0) +
-            0.0015 / (1 + Math.hypot(q[0] - r[0], q[1] - r[1], q[2] - r[2]));
-        for (let j = 2; j < P.length; j += 3) P[j] -= nah;
-        D.push({
-          e,
-          i: i + 1,
-          k,
-          P,
-          m: p.m,
-          c: e.farbe || farbe(p.m, e.art),
-          glas: !!DURCH[p.m],
-          vorn: k.F.map(f => dot(f.n, K.zu)),
-        });
+        if (rechts < 0 || links > W || unten < 0 || oben > H) continue;
+        const N3 = k.N,
+          vorn = new Float32Array(N3.length / 3);
+        for (let j = 0, f = 0; j < N3.length; j += 3, f++) vorn[f] = N3[j] * zx + N3[j + 1] * zy + N3[j + 2] * zz;
+        D.push({ e, i: i + 1, k, P, m: p.m, c: e.farbe || farbe(p.m, e.art), glas: !!DURCH[p.m], vorn });
       }
     });
     // how strongly light and shade differ: clearly on what is new, softly on what stands already
@@ -766,21 +778,39 @@ export const GBHEFTBILD = (() => {
   function marken(B, M, o = {}) {
     const R = o.r || 27,
       { w: W, h: H, ID, GID, S } = B,
+      W1 = W + 1,
       rolle = new Uint8Array(S.length + 1); // 0 ground, 1 stands, 2 new
     S.forEach((e, i) => (rolle[i + 1] = e.art === 'neu' || e.art === 'hilfneu' ? 2 : e.art === 'boden' ? 0 : 1));
-    // sums over rectangles: how much of a bubble would cover what
-    const alt = new Uint32Array((W + 1) * (H + 1)),
-      neu = new Uint32Array((W + 1) * (H + 1));
-    for (let y = 0; y < H; y++) {
+    // sums over rectangles: how much of a bubble would cover what; on the way the box and the count of every new thing's pixels
+    const alt = new Uint32Array(W1 * (H + 1)),
+      neu = new Uint32Array(W1 * (H + 1)),
+      boxen = new Map(),
+      dazu = (id, x, y) => {
+        const b = boxen.get(id);
+        if (!b) return void boxen.set(id, [x, x, y, y, 1]);
+        if (x < b[0]) b[0] = x;
+        if (x > b[1]) b[1] = x;
+        b[3] = y;
+        b[4]++;
+      };
+    for (let y = 0, k = 0; y < H; y++) {
       let a = 0,
-        n = 0;
-      for (let x = 0; x < W; x++) {
-        const k = y * W + x,
-          r = Math.max(rolle[ID[k]], GID[k] ? Math.min(rolle[GID[k]], 2) : 0);
-        if (r === 1) a++;
-        if (r === 2) n++;
-        alt[(y + 1) * (W + 1) + x + 1] = alt[y * (W + 1) + x + 1] + a;
-        neu[(y + 1) * (W + 1) + x + 1] = neu[y * (W + 1) + x + 1] + n;
+        n = 0,
+        q = (y + 1) * W1 + 1;
+      for (let x = 0; x < W; x++, k++, q++) {
+        const id = ID[k],
+          g = GID[k];
+        if (id || g) {
+          const r1 = rolle[id],
+            r2 = rolle[g];
+          if (r1 === 2 || r2 === 2) {
+            n++;
+            if (r1 === 2) dazu(id, x, y);
+            if (r2 === 2 && g !== id) dazu(g, x, y);
+          } else if (r1 || r2) a++;
+        }
+        alt[q] = alt[q - W1] + a;
+        neu[q] = neu[q - W1] + n;
       }
     }
     const summe = (T, x0, y0, x1, y1) => {
@@ -794,22 +824,6 @@ export const GBHEFTBILD = (() => {
     };
     // the point of a thing's visible pixels farthest from their border: distances in a grid of 2 pixels
     const ANKER = new Map();
-    const boxen = new Map();
-    const dazu = (id, x, y) => {
-      const b = boxen.get(id);
-      if (!b) return void boxen.set(id, [x, x, y, y, 1]);
-      if (x < b[0]) b[0] = x;
-      if (x > b[1]) b[1] = x;
-      b[3] = y;
-      b[4]++;
-    };
-    for (let y = 0, k = 0; y < H; y++)
-      for (let x = 0; x < W; x++, k++) {
-        const a = ID[k],
-          g = GID[k];
-        if (a && rolle[a] === 2) dazu(a, x, y);
-        if (g && g !== a && rolle[g] === 2) dazu(g, x, y);
-      }
     const anker = i => {
       const id = i + 1;
       if (ANKER.has(id)) return ANKER.get(id);
@@ -849,6 +863,13 @@ export const GBHEFTBILD = (() => {
     // which pieces of a number get a bubble: up to four all of them, of more the best seen and one far from it
     const Q = [];
     for (const mk of M) {
+      // a place given: a word at a spot, a thing that is taken away
+      if (mk.fest) {
+        const [x, y] = mk.fest;
+        if (x > 4 && y > 4 && x < W - 4 && y < H - 4)
+          Q.push({ text: mk.text, eckig: !!mk.eckig, wort: !!mk.wort, ax: x, ay: y, r: 1 });
+        continue;
+      }
       const A = mk.dinge.map(i => anker(i)).filter(Boolean);
       if (!A.length) continue;
       A.sort((a, b) => b.r - a.r || b.n - a.n);
@@ -865,7 +886,7 @@ export const GBHEFTBILD = (() => {
       for (const q of wahl) if (!nimm.some(e => Math.hypot(e.x - q.x, e.y - q.y) < R * 2.1)) nimm.push(q);
       for (const q of nimm) Q.push({ text: mk.text, eckig: !!mk.eckig, ax: q.x, ay: q.y, r: q.r });
     }
-    const breit = q => (String(q.text).length > 2 ? R * 1.28 : R);
+    const breit = q => (q.wort ? wortBreit(q.text) : String(q.text).length > 2 ? R * 1.28 : R);
     const schneidet = (a, b, c, d) => {
       const o1 = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
       return o1(a, b, c) !== o1(a, b, d) && o1(c, d, a) !== o1(c, d, b);
@@ -925,36 +946,44 @@ export const GBHEFTBILD = (() => {
   // ---------------------------------------------------------------- as an SVG ----------------------------------------------------------------
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const z1 = v => String(Math.round(v * 10) / 10);
+  const wortBreit = t => String(t).length * 7.4 + 14;
   // one bubble with its leader line
   function blase(q, R = 27) {
     const fest = q.ax == null || Math.hypot(q.x - q.ax, q.y - q.ay) < 2,
-      b = String(q.text).length > 2 ? R * 1.28 : R;
+      b = q.wort ? wortBreit(q.text) : String(q.text).length > 2 ? R * 1.28 : R;
     let s = '';
     if (!fest) {
       const d = Math.hypot(q.ax - q.x, q.ay - q.y),
-        x = q.x + ((q.ax - q.x) / d) * R * 0.98,
-        y = q.y + ((q.ay - q.y) / d) * R * 0.98,
+        // from the bubble's edge (a wide one: where the line leaves the box)
+        rand = q.wort
+          ? Math.min((b * d) / Math.max(1, Math.abs(q.ax - q.x)), (R * 0.8 * d) / Math.max(1, Math.abs(q.ay - q.y)))
+          : R * 0.98,
+        x = q.x + ((q.ax - q.x) / d) * rand,
+        y = q.y + ((q.ay - q.y) / d) * rand,
         l = `M${z1(x)} ${z1(y)}L${z1(q.ax)} ${z1(q.ay)}`;
       s += `<path d="${l}" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="${l}" stroke="#141414" stroke-width="2.3"/><circle cx="${z1(q.ax)}" cy="${z1(q.ay)}" r="5" fill="#141414" stroke="#fff" stroke-width="1.6"/>`;
     }
-    s += q.eckig
-      ? `<rect x="${z1(q.x - b)}" y="${z1(q.y - R * 0.92)}" width="${z1(2 * b)}" height="${z1(R * 1.84)}" rx="7" fill="#fff" stroke="#141414" stroke-width="2.6" stroke-dasharray="9 4"/>`
-      : `<rect x="${z1(q.x - b)}" y="${z1(q.y - R)}" width="${z1(2 * b)}" height="${z1(2 * R)}" rx="${R}" fill="#fff" stroke="#141414" stroke-width="2.8"/>`;
-    return s + `<text x="${z1(q.x)}" y="${z1(q.y + 10.4)}">${esc(q.text)}</text>`;
+    s += q.wort
+      ? `<rect x="${z1(q.x - b)}" y="${z1(q.y - R * 0.8)}" width="${z1(2 * b)}" height="${z1(R * 1.6)}" rx="6" fill="#141414"/>`
+      : q.eckig
+        ? `<rect x="${z1(q.x - b)}" y="${z1(q.y - R * 0.92)}" width="${z1(2 * b)}" height="${z1(R * 1.84)}" rx="7" fill="#fff" stroke="#141414" stroke-width="2.6" stroke-dasharray="9 4"/>`
+        : `<rect x="${z1(q.x - b)}" y="${z1(q.y - R)}" width="${z1(2 * b)}" height="${z1(2 * R)}" rx="${R}" fill="#fff" stroke="#141414" stroke-width="2.8"/>`;
+    return s + `<text${q.wort ? ' class="wo"' : ''} x="${z1(q.x)}" y="${z1(q.y + 10.4)}">${esc(q.text)}</text>`;
   }
   // B: a picture of zeichne; o: { png(w, h, rgba) → url, marken, titel, zusatz: svg on top, mm: [w, h] }
   function svg(B, o) {
     const rgba = new Uint8ClampedArray(B.FA.buffer, B.FA.byteOffset, B.FA.length * 4),
-      R = o.r || 27;
+      R = o.r || 27,
+      fein = o.fein || 1; // a small overview: finer lines, the outlines only
     let s = `<svg class="bild" viewBox="0 0 ${B.w} ${B.h}" role="img" aria-label="${esc(o.titel || 'Bild')}">`;
     s += `<image href="${o.png(B.w, B.h, rgba)}" width="${B.w}" height="${B.h}" preserveAspectRatio="none"/>`;
     const REIHE = ['geist', 'haus', 'hilf', 'alt', 'kraft', 'weg', 'hilfneu', 'neuviel', 'neu'];
     for (const art of REIHE)
-      for (const w of ['in', 'au']) {
+      for (const w of fein < 1 ? ['au'] : ['in', 'au']) {
         const L = B.linien && B.linien[art + '|' + w];
         if (!L || !L.length) continue;
         const A = ART[art];
-        s += `<path d="${L.join('')}" stroke="${A.c}" stroke-width="${A[w] || A.au}"${A.d ? ` stroke-dasharray="${A.d}"` : ''}/>`;
+        s += `<path d="${L.join('')}" stroke="${A.c}" stroke-width="${Math.round((A[w] || A.au) * fein * 100) / 100}"${A.d ? ` stroke-dasharray="${A.d}"` : ''}/>`;
       }
     if (o.zusatz) s += o.zusatz;
     if (o.marken && o.marken.length) s += `<g class="nr">${o.marken.map(q => blase(q, R)).join('')}</g>`;

@@ -140,9 +140,62 @@ export const GBHEFT = (() => {
       d = [k[1] - k[0], k[3] - k[2], k[5] - k[4]].map(v => (v > 0 && v < 1e6 ? Math.round(v * 1000) / 10 : 0));
     return { art: 'stueck', d: d.sort((a, b) => b - a) };
   }
+  // what is sawn from timber: beams and boards, not logs, ashes or a barrel that lie in the same stack
+  const HOLZ = new Set([
+      'holz',
+      'schal',
+      'fassV',
+      'fassH',
+      'moebel',
+      'boden',
+      'trim',
+      'trimw',
+      'liner',
+      'stab',
+      'w_holz',
+      'w_balken',
+    ]),
+    KEINS =
+      /scheit|brennholz|stapel|klotz|klötze|glut|asche|spielzeug|zubehör|fass\b|tank|ofen|hahn|wasser|grünes|rost\b/i,
+    istHolz = t => (t.lager === 'holz' || t.lager === 'bretter') && HOLZ.has(t.m) && !KEINS.test(t.name);
+  const BREIT = 25; // cm: no board is wider – a wider one drawn in one piece is several beside each other
+  // the single timbers a piece is made of: [{ q, l, enden, kurz, n }] – mostly one, a pair of corner boards two, the frame of a bench many
+  function hoelzer(t) {
+    if (!istHolz(t)) return [];
+    const L = [],
+      teile = (t.p || []).filter(p => HOLZ.has(p.m)),
+      dazu = (h, n) => {
+        const e = L.find(
+          a =>
+            Math.abs(a.l - h.l) <= 3 &&
+            a.q.every((v, i) => Math.abs(v - h.q[i]) <= 0.15) &&
+            a.enden.join() === h.enden.join()
+        );
+        if (e) e.n += n;
+        else L.push({ ...h, n });
+      };
+    teile.forEach((p, i) => {
+      let h = null;
+      if (i === 0 && teile.length === 1) {
+        const M = masse(t);
+        h = M.art === 'stab' ? { q: M.q.slice(), l: M.l, enden: M.enden, kurz: M.kurz } : null;
+      } else {
+        const g = stab(p);
+        h = g && { q: g.q.map(rund1), l: Math.round(g.l), enden: g.enden.map(rund1), kurz: Math.round(g.kurz) };
+      }
+      if (!h || !(h.l > 20) || !(h.q[0] > 0.3)) return;
+      const k = h.q[0] < 3.5 && h.q[1] > BREIT ? Math.ceil(h.q[1] / 20) : 1;
+      if (k > 1) h.q = [h.q[0], rund1(h.q[1] / k)];
+      dazu(h, k);
+    });
+    return L.sort((a, b) => b.l - a.l);
+  }
   // ---------------------------------------------------------------- names ----------------------------------------------------------------
-  const ORT =
-    /(^|\s)(links|rechts|vorne?|hinten|oben|unten|mitte|mittig|außen|innen|seitlich|am Haus|zum Haus|an der Wand|über der Tür|unter der Tür|vor der Tür|auf den Böcken|im Langloch|\d+(\s?[a-d])?|[a-d])(?=\s|$)/g;
+  const SEITE =
+      '(?:(?:in|an|auf) der )?(?:(?:linken?|rechten?|hinteren?|vorderen?) )?(?:wand|rückwand|vorderwand|seite|dachseite|giebelseite)',
+    WO =
+      'links|rechts|vorne?|hinten|oben|unten|mitte|mittig|außen|innen|seitlich|am haus|zum haus|an der wand|über der tür|unter der tür|vor der tür|auf den böcken|im langloch',
+    ORT = new RegExp(`(^|[\\s,])(?:${SEITE}|${WO}|\\d+(?:\\s?[a-d])?|[a-d])(?=[\\s,]|$)`, 'gi');
   const stamm = name => {
     let s = String(name),
       v;
@@ -150,15 +203,16 @@ export const GBHEFT = (() => {
       v = s;
       s = s.replace(ORT, ' ').replace(/\s+/g, ' ').trim();
     } while (s !== v);
-    return s.replace(/[\s,–-]+$/, '') || String(name);
+    return s.replace(/[\s,–-]+$/, '').replace(/^[\s,–-]+/, '') || String(name);
   };
   // the words all names have, in the order of the first: „Türpfosten am Haus links“, „… rechts“ → „Türpfosten am Haus“
   function gemeinsam(namen) {
     const L = namen.map(n => n.split(/\s+/)),
       w = L[0].filter(e => L.every(q => q.includes(e)));
-    while (w.length && /^(\d+|[a-d]|am|zum|im|an|auf|der|den|die|vor|über|unter|und)$/.test(w[w.length - 1])) w.pop();
+    while (w.length && /^(\d+|[a-d]|am|zum|im|in|an|auf|der|den|die|vor|über|unter|und|Wand)$/.test(w[w.length - 1]))
+      w.pop();
     const s = w.filter((e, i) => namen.length > 1 || !/^(\d+|[a-d])$/.test(e) || i === 0).join(' ');
-    return s && /[A-ZÄÖÜ]/.test(s) ? s : '';
+    return s && /[A-ZÄÖÜ]/.test(s) ? s.replace(/[\s,]+$/, '') : '';
   }
   const BUCH = 'ABCDEFGHJKLMNPRSTUVWXYZ';
   // earth taken away, a hole, a heap: shown in the picture, but no piece one brings along
@@ -197,12 +251,20 @@ export const GBHEFT = (() => {
         continue;
       }
       const M = masse(t),
+        HO = t.hilf ? [] : hoelzer(t),
         st = stamm(t.name),
         k = st.toLowerCase();
       let P = liste.find(q => {
         if (q.hilf !== !!t.hilf || q.lager !== t.lager) return false;
         if (t.hilf) return q.k === k;
-        if (q.m !== t.m || !gleich(q.mass, M)) return false;
+        if (q.m !== t.m || !gleich(q.mass, M) || q.holz.length !== HO.length) return false;
+        if (
+          !HO.every(
+            (h, i) =>
+              h.n === q.holz[i].n && Math.abs(h.l - q.holz[i].l) <= 3 && Math.abs(h.q[1] - q.holz[i].q[1]) <= 0.15
+          )
+        )
+          return false;
         // „Eckpfosten“ of the same size as the other „Pfosten“ is the same piece of wood
         return q.k === k || q.k.endsWith(k) || k.endsWith(q.k);
       });
@@ -218,6 +280,7 @@ export const GBHEFT = (() => {
           m: t.m,
           kg: 0,
           mass: M,
+          holz: HO,
           schritte: [],
         };
         liste.push(P);
@@ -237,7 +300,14 @@ export const GBHEFT = (() => {
       const N = [...new Set(P.namen)],
         g = N.length === 1 ? N[0].replace(/\s+\d+(\s?[a-d])?$/, '') : gemeinsam(N),
         s = [...new Set(N.map(stamm))].sort((a, b) => a.length - b.length)[0];
-      P.name = P.hilf ? s : g || s;
+      P.name = P.hilf ? (N.length === 1 ? N[0].replace(/\s+\d+$/, '') : s) : g || s;
+      // screws, strips of felt: one entry of the plan that is many small things
+      const t = T.get(P.ids[0]);
+      P.satz =
+        P.n === 1 &&
+        P.lager === 'klein' &&
+        (t.p || []).length > 1 &&
+        /schraub|streifen|nägel|nagel|winkel|verbinder|dübel|klötz|pappe|anker|haken/i.test(P.name);
       P.stamm = s;
     }
     // two numbers must not carry one and the same name: say what tells them apart
@@ -247,8 +317,10 @@ export const GBHEFT = (() => {
   // the size of a position in words: „10 × 10 cm, 163,6 cm lang“
   function massText(P, lang = false) {
     const M = P.mass;
+    // of what is needed for a time only props and long timbers have a size to cut
+    if (P.hilf && (M.art !== 'stab' || P.lager !== 'holz' || M.l < 500)) return '';
     if (M.art === 'stab') return `${de(M.q[0])} × ${de(M.q[1])} × ${cm(M.l)} cm`;
-    if (P.hilf) return '';
+    if (P.hilf || P.satz) return '';
     if (P.lager === 'schuett' && P.m !== 'beton')
       return lang ? `${de(M.d[0] / 100, 2)} × ${de(M.d[1] / 100, 2)} m` : '';
     const d = M.d.filter(v => v > 0.05);
@@ -257,7 +329,11 @@ export const GBHEFT = (() => {
     if (M.rohr) return M.rohr[0] < 3 && P.lager === 'klein' ? '' : `Ø ${de(M.rohr[0], 0)} × ${de(M.rohr[1], 0)} cm`;
     if (M.blech) return `${de(M.blech[0], 0)} × ${de(M.blech[1], 0)} cm`;
     if (P.lager === 'glas')
-      return M.bh ? `${de(M.bh[0], 0)} × ${de(M.bh[1], 0)} cm` : `${de(d[0], 0)} × ${de(d[1], 0)} cm`;
+      return M.bh && Math.min(...M.bh) > 12
+        ? `${de(M.bh[0], 0)} × ${de(M.bh[1], 0)} cm`
+        : M.bh
+          ? `${de(d[1], 0)} × ${de(d[0], 0)} cm`
+          : `${de(d[0], 0)} × ${de(d[1], 0)} cm`;
     if (P.m === 'ton' || P.lager === 'klein') return lang && d[0] >= 20 && P.n === 1 ? `${de(d[0], 0)} cm` : '';
     return d.map(v => de(v, v < 5 ? 1 : 0)).join(' × ') + ' cm';
   }
@@ -311,7 +387,11 @@ export const GBHEFT = (() => {
     };
     let best = null;
     const zf = wuerfel(4711),
-      runden = TYP.length === 1 ? 3 : 70;
+      // many lengths and many pieces: fewer starts, so that it stays a matter of a moment
+      runden =
+        TYP.length === 1
+          ? 3
+          : Math.max(6, Math.min(70, Math.round(2.2e8 / (TYP.length * max * 3 * (summe / max + 1)))));
     for (let r = 0; r < runden; r++) {
       const c = zahl.slice(),
         St = [];
@@ -351,25 +431,27 @@ export const GBHEFT = (() => {
   // kauf, rest }], n, lfm, kauf, rest }; every piece carries its position and its id
   function saege(P, lager = LAGER) {
     const G = new Map();
-    for (const p of P.liste) {
-      if (p.hilf || p.mass.art !== 'stab') continue;
-      const [b, h] = p.mass.q,
-        brett = b < 3.5,
-        // boards come in whole centimetres of width: the next wider one
-        q = [rund1(b), brett ? Math.ceil(h - 0.15) : rund1(h)],
-        k = (brett ? 'b' : 'h') + q.join('x');
-      if (!G.has(k)) G.set(k, { q, brett, pos: [], n: 0 });
-      const g = G.get(k);
-      g.pos.push(p);
-      g.n += p.n;
-    }
+    for (const p of P.liste)
+      for (const h of p.holz || []) {
+        const brett = h.q[0] < 3.5,
+          // boards come in whole centimetres of width: the next wider one
+          q = [rund1(h.q[0]), brett ? Math.ceil(h.q[1] - 0.15) : rund1(h.q[1])],
+          k = (brett ? 'b' : 'h') + q.join('x');
+        if (!G.has(k)) G.set(k, { q, brett, pos: [], reihen: [], n: 0 });
+        const g = G.get(k);
+        if (!g.pos.includes(p)) g.pos.push(p);
+        g.reihen.push({ pos: p, h, n: p.n * h.n });
+        g.n += p.n * h.n;
+      }
     const gruppen = [...G.values()].sort(
         (a, b) => a.brett - b.brett || b.q[0] * b.q[1] - a.q[0] * a.q[1] || b.q[1] - a.q[1]
       ),
       R = { gruppen, n: 0, lfm: 0, kauf: 0, rest: 0, lager };
     let nr = 0;
     for (const g of gruppen) {
-      const S = g.pos.flatMap(p => p.ids.map(id => ({ l: p.mass.l, pos: p, id })));
+      const S = g.reihen.flatMap(({ pos, h }) =>
+        pos.ids.flatMap(id => Array.from({ length: h.n }, (_, i) => ({ l: h.l, pos, h, id, i })))
+      );
       g.name = `${g.brett ? 'Bretter' : 'Balken'} ${de(g.q[0])} × ${de(g.q[1])} cm`;
       g.staebe = packe(S, lager);
       // what is cut from one timber lies in the order of its numbers
@@ -488,26 +570,30 @@ export const GBHEFT = (() => {
     ['hilf', 'Nur für die Bauzeit'],
   ];
   const WOHIN = [
-    ['hilf', /pflöcke|pflock|brettstück|schalbrett|als stütze|maurerschnur|heringe|plane|bleistift|fugenkreuz/i],
+    ['hilf', /pflöcke|pflock|brettstück|schalbrett|als stütze|maurerschnur|heringe|plane\b|bleistift|fugenkreuz/i],
     [
       'klein',
-      /schraub|verbinder|winkel|nägel|nagel|dübel|schuhe?\b|pfostenschuh|bänder$|\bbänder|scharnier|griff|öl\b|lasur|farbe|haken|klötze|leim|kleber|spannschloss|anker/i,
+      /schraub|verbinder|winkel|nägel|nagel|dübel|schuhe?\b|pfostenschuh|bänder$|\bbänder|scharnier|griff|schloss|schließblech|öl\b|lasur|farbe|haken|klötze|leim|kleber|spannschloss|anker|stifte?\b|hanf|endstück|schelle|windrispen|gitter/i,
     ],
     [
       'dach',
-      /stegplatte|deckprofil|firsthaube|firstabdeckung|blech|rinne|fallrohr|tonne|dachpappe|schindel|ziegel|unterdeck|vordeck|gummiauflage|kammerb|schaumstreifen|klemmleiste|überlauf|glasstopper|dachschalung|randstreifen|sedum|substrat/i,
+      /stegplatte|deckprofil|firsthaube|firstabdeckung|firstkappe|blech|rinne|fallrohr|tonne|dachpappe|bitumen|schindel|ziegel|unterdeck|vordeck|gummiauflage|kammerb|schaumstreifen|klemmleiste|überlauf|glasstopper|dachschalung|randstreifen|sedum|substrat/i,
     ],
-    ['klein', /band|silikon|vlies für|dichtung|streifen aus schaum|trennstreifen/i],
+    ['klein', /band|silikon|dichtung|streifen aus schaum|trennstreifen|vlies für/i],
     [
       'stein',
-      /zement|beton|kies|schotter|splitt|sand|randstein|gehwegplatt|trittplatt|fundament|stein|klinker|mörtel|vlies|erde\b|feldstein|folie/i,
+      /zement|beton|kies|schotter|splitt|sand|randstein|gehwegplatt|trittplatt|fundament|stein|klinker|mörtel|vlies|feldstein|folie/i,
     ],
-    ['glas', /flügel|fenster|tür|scheib|glas/i],
+    [
+      'innen',
+      /pflanz|tisch|sitzbank|\bbank|hocker|regal|ofen|sauna|thermometer|erde\b|möbel|topf|kübel|saat|blume|stauden|rose/i,
+    ],
+    ['glas', /flügel|fenster(?!b)|tür|scheib|glas/i],
     [
       'holz',
-      /balken|brett|dielen|bohle|latte|leiste|kantholz|lagerh|sparren|dreischicht|sperrholz|brüstung|fassade|schalung|veranda|holz/i,
+      /balken|brett|dielen|bohle|latte|leiste|kantholz|kanthölzer|lagerh|sparren|dreischicht|sperrholz|brüstung|fassade|schalung|veranda|fensterb|holz|rauspund/i,
     ],
-    ['innen', /./],
+    ['klein', /./],
   ];
   const wohin = t => (WOHIN.find(e => e[1].test(t)) || WOHIN[WOHIN.length - 1])[0];
   const ZAHLWORT = { ein: 1, eine: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, acht: 8, zehn: 10 };
@@ -551,153 +637,173 @@ export const GBHEFT = (() => {
       }
     return L;
   }
-  const endetGleich = (a, b) => a.endsWith(b) || b.endsWith(a);
   const schrittVon = (P, f) => [...new Set(P.liste.filter(f).flatMap(p => p.schritte))].sort((a, b) => a - b);
   // → { gruppen: [{ id, name, eur, zeilen: [{ was, menge, genau, schritte, eur }] }], alles, eigen, holz }
   function einkauf(B, W, P, SP) {
     const G = new Map(GEWERKE.map(([id, name]) => [id, { id, name, eur: 0, zeilen: [] }])),
       R = B && B.list ? GBLISTE.rows(B) : { holz: [], fl: [] },
       S = B && B.list ? GBLISTE.summe(B) : null,
-      preis = r => (GBLISTE.preis ? GBLISTE.preis(r, B.o)[0] : 0);
-    // the timber: as bars of the saw plan (its price as in the list: by the volume of the pieces)
+      preis = r => (GBLISTE.preis ? GBLISTE.preis(r, B.o) : [0, false]),
+      summe = L => L.reduce((s, v) => s + v, 0),
+      schritteVon = L => [...new Set(L.flatMap(p => p.schritte))].sort((a, b) => a - b),
+      HOLZ_ = G.get('holz').zeilen;
+    // ---- timber: as the bars of the saw plan, its price as in the list, shared by the volume of the pieces
     const balken = SP.gruppen.filter(g => !g.brett),
       bretter = SP.gruppen.filter(g => g.brett),
-      holzEur = R.holz.reduce((s, r) => s + preis(r), 0),
-      m3 = balken.reduce((s, g) => s + (g.lfm / 1000) * (g.q[0] / 100) * (g.q[1] / 100), 0);
-    for (const g of SP.gruppen) {
-      const v = (g.lfm / 1000) * (g.q[0] / 100) * (g.q[1] / 100);
-      G.get('holz').zeilen.push({
-        was: g.name,
-        menge: stangen(g.zahl),
-        genau: `${g.n} Stück im Bau, zusammen ${de(g.lfm / 1000, 1)} m`,
-        schritte: [...new Set(g.pos.flatMap(p => p.schritte))].sort((a, b) => a - b),
-        eur: g.brett || !m3 ? null : (holzEur * v) / m3,
-        m2: g.brett ? (g.lfm / 1000) * (g.q[1] / 100) : 0,
+      raum = g => (g.lfm / 1000) * (g.q[0] / 100) * (g.q[1] / 100),
+      istBrett = r => Math.min(r.q[0], r.q[1]) < 3.5,
+      // boards the list counts by the square metre, and by the metre
+      flaeche = R.fl.filter(r => r.einheit === 'm²' && preis(r)[1]),
+      balkenEur = summe(R.holz.filter(r => !istBrett(r)).map(r => preis(r)[0])),
+      brettEur = summe(R.holz.filter(istBrett).map(r => preis(r)[0])),
+      m3 = summe(balken.map(raum));
+    const zeileVon = (g, e) => ({
+      was: g.name,
+      menge: stangen(g.zahl),
+      genau: `${g.n} Stück im Bau, zusammen ${de(g.lfm / 1000, 1)} m`,
+      schritte: schritteVon(g.pos),
+      eur: e,
+    });
+    for (const g of balken)
+      HOLZ_.push(zeileVon(g, m3 ? ((balkenEur + (bretter.length ? 0 : brettEur)) * raum(g)) / m3 : 0));
+    // few kinds of boards: as bars too; many: by the area as the list has them, the sizes stand in the saw plan
+    const alsStangen = bretter.length > 0 && bretter.length <= 6,
+      weg = new Set();
+    if (alsStangen) {
+      const m2 = g => (g.lfm / 1000) * (g.q[1] / 100),
+        ganz = summe(bretter.map(m2)),
+        // panels stay a row of their own
+        dazu = flaeche.filter(r => !/platte|bohle/i.test(r.bez)),
+        e = brettEur + summe(dazu.map(r => preis(r)[0]));
+      for (const r of dazu) weg.add(r);
+      for (const g of bretter) HOLZ_.push(zeileVon(g, (e * m2(g)) / ganz));
+    } else if (bretter.length && brettEur > 0) {
+      const L = R.holz.filter(istBrett);
+      HOLZ_.push({
+        was: 'Bretter und Leisten nach Länge',
+        menge: `${de(summe(L.map(r => r.lfm)), 0)} m`,
+        genau: [...new Set(L.map(r => r.bez))].slice(0, 5).join(', '),
+        schritte: [],
+        eur: brettEur,
       });
     }
-    // the rows of the list: areas, pieces, fittings
-    const ZL = [];
+    // ---- the rows of the list: areas, pieces, fittings
+    const ZL = [],
+      passt = (a, b) => a === b || (a.length > 5 && b.length > 5 && (a.includes(b) || b.includes(a)));
     for (const r of R.fl) {
-      const e = preis(r),
+      if (weg.has(r)) continue;
+      const [e, holz] = preis(r),
         k = nomen(r.bez),
-        passt = (a, b) => a === b || (a.length > 5 && b.length > 5 && (a.includes(b) || b.includes(a))),
         gm = r.einheit === 'm²' && r.bez.match(/(\d+) × (\d+)/),
         zu0 = P.liste.filter(p => !p.hilf && nomen(p.name).some(a => k.some(b => passt(a, b)))),
-        // slabs named otherwise in the plan: found by their size
-        zu =
-          zu0.length || !gm
-            ? zu0
-            : P.liste.filter(p => p.lager === 'stein' && p.mass.d[0] <= +gm[1] + 1 && p.mass.d[1] <= +gm[2] + 1),
+        // slabs named otherwise in the plan: found by their size; a door by its leaves
+        zu = zu0.length
+          ? zu0
+          : gm
+            ? P.liste.filter(
+                p => p.lager === 'stein' && p.mass.d && p.mass.d[0] <= +gm[1] + 1 && p.mass.d[1] <= +gm[2] + 1
+              )
+            : /tür/i.test(r.bez)
+              ? P.liste.filter(p => !p.hilf && /^tür(flügel|blatt)?\b/i.test(p.name))
+              : [],
         st = r.einheit === 'Stück' || r.einheit === 'Satz',
         z = {
           was: r.bez.replace(/ \(.*?\)$/, ''),
           menge: `${st ? Math.round(r.m2) : de(r.m2)} ${r.einheit}`,
+          einheit: r.einheit,
           genau: '',
-          schritte: [...new Set(zu.flatMap(p => p.schritte))].sort((a, b) => a - b),
+          schritte: schritteVon(zu),
           eur: e,
           k,
           teile: zu,
-          weg: false,
         };
       let id = wohin(r.bez);
-      if (r.kat === 'Glas') id = 'glas';
-      if (r.kat === 'Türen und Fenster') id = 'glas';
+      if (r.kat === 'Glas' || r.kat === 'Türen und Fenster') id = 'glas';
       if (r.kat === 'Fundament') id = 'stein';
       if (r.kat === 'Regen') id = 'dach';
       if (r.kat === 'Dach' && id === 'innen') id = 'dach';
       if (r.kat === 'Boden' && id === 'innen') id = 'holz';
       if ((r.kat === 'Wände' || r.kat === 'Veranda') && id !== 'glas') id = 'holz';
       if (r.kat === 'Ausstattung' || r.kat === 'Sauna') id = 'innen';
-      // boards are already there as bars of the saw plan: only the price goes with them
-      if (id === 'holz' && bretter.length && /brett|schalung|fassade/i.test(r.bez) && r.einheit === 'm²') {
-        const g = G.get('holz').zeilen.filter(q => q.m2),
-          m2 = g.reduce((s2, q) => s2 + q.m2, 0);
-        if (m2) {
-          for (const q of g) q.eur = (q.eur || 0) + (e * q.m2) / m2;
-          continue;
-        }
-      }
+      if (holz && r.einheit === 'm²' && r.kat !== 'Garten') id = 'holz';
       // panels, slabs, panes: what sizes they come in
-      const pl = zu.filter(p => p.mass.art === 'platte');
-      if (pl.length && pl.length <= 3) z.genau = pl.map(p => `${p.n} × ${massText(p)}`).join(', ');
-      else if (pl.length) z.genau = `${pl.reduce((s, p) => s + p.n, 0)} Stück, Maße in der Teileliste`;
+      const pl = zu.filter(p => p.mass.art === 'platte' && massText(p));
+      if (holz && bretter.length && !/platte/i.test(r.bez)) z.genau = 'Maße im Sägeplan';
+      else if (pl.length && pl.length <= 3) z.genau = pl.map(p => `${p.n} × ${massText(p)}`).join(', ');
+      else if (pl.length) z.genau = `${summe(pl.map(p => p.n))} Stück, Maße in der Teileliste`;
       // slabs: how many to fetch, how many of them stay whole
       if (gm && pl.length) {
-        const voll = Math.max(...pl.map(p => p.mass.d[0] * p.mass.d[1])),
-          n = pl.reduce((s, p) => s + p.n, 0),
-          g = pl.filter(p => p.mass.d[0] * p.mass.d[1] > voll * 0.97).reduce((s, p) => s + p.n, 0);
+        const gr = p => p.mass.d[0] * p.mass.d[1],
+          voll = Math.max(...pl.map(gr)),
+          n = summe(pl.map(p => p.n)),
+          g = summe(pl.filter(p => gr(p) > voll * 0.97).map(p => p.n));
         z.menge = `${Math.ceil((r.m2 * 1e4) / (gm[1] * gm[2]) - 1e-6)} Stück (${de(r.m2)} m²)`;
         z.genau = n > g ? `${g} ganze, ${n - g} geschnittene im Bau` : `${n} im Bau`;
       }
       ZL.push(z);
       G.get(id).zeilen.push(z);
     }
-    // what the steps ask for besides: into the row it belongs to, or as a row of its own
-    const nomTeile = P.liste.filter(p => !p.hilf && p.mass.art === 'stab').flatMap(p => nomen(p.name)),
-      HZ = G.get('hilf').zeilen;
+    // ---- what the steps ask for besides: into the row it belongs to, or as a row of its own
+    const nomTeile = P.liste.filter(p => p.holz && p.holz.length).flatMap(p => nomen(p.name)),
+      HZ = G.get('hilf').zeilen,
+      endet = (a, b) => a !== b && (a.endsWith(b) || b.endsWith(a));
     for (const m of material(W)) {
       const k = nomen(m.was),
         kopf = k[0] || wurzel(m.was),
         id = wohin(m.was);
       if (/kaffee|kuchen/i.test(m.was)) continue;
       // timber and boards: all in the saw plan
-      if (id !== 'hilf' && nomTeile.includes(kopf)) continue;
-      if (
-        id === 'holz' &&
-        (/^balken/i.test(m.was) || nomTeile.some(a => kopf === 'brett' || kopf === 'diel' || a.endsWith(kopf)))
-      )
+      if (id !== 'hilf' && SP.n && (nomTeile.includes(kopf) || /^(balken|kanth[oö]lz|sägeholz)/i.test(m.was))) continue;
+      if (id === 'holz' && SP.n && (/^(brett|diel|rauspund|bohle)/i.test(m.was) || nomTeile.some(a => endet(a, kopf))))
         continue;
-      const gemein = q => m.schritte.some(n => q.schritte.includes(n)),
-        endet = (a, b) => a !== b && (a.endsWith(b) || b.endsWith(a));
+      const gemein = q => m.schritte.some(n => q.schritte.includes(n));
       const z =
         ZL.find(q => q.k.includes(kopf)) ||
         ZL.find(q => gemein(q) && kopf.length > 3 && kopf !== 'band' && q.k.some(b => endet(b, kopf)));
       if (z) {
         z.schritte = [...new Set([...z.schritte, ...m.schritte])].sort((a, b) => a - b);
         // the size of a screw, the count of a set, the tons of gravel stand only in the steps
-        if (m.menge != null && (m.einheit || (!z.teile.length && (/\d\s*×\s*\d/.test(m.was) || /Satz$/.test(z.menge)))))
+        if (
+          m.menge != null &&
+          m.einheit !== z.einheit &&
+          (m.einheit || (!z.teile.length && (/\d\s*×\s*\d/.test(m.was) || z.einheit === 'Satz')))
+        )
           z.genau = (z.genau ? z.genau + ', ' : '') + `${mengeText(m)} ${m.was}`.trim();
         continue;
       }
       G.get(id).zeilen.push({ was: m.was, menge: mengeText(m), genau: '', schritte: m.schritte, eur: null, k });
     }
     // a row of the list no piece and no material leads to: the step that speaks of it
-    for (const z of ZL)
-      if (!z.schritte.length)
+    for (const z of [...ZL, ...HOLZ_])
+      if (!z.schritte.length && z.k)
         z.schritte = W.schritte
           .filter(q =>
-            nomen(q.titel).some(a => z.k.some(b => a === b || (a.length > 3 && b.length > 3 && endetGleich(a, b))))
+            nomen(q.titel).some(a => z.k.some(b => a === b || (a.length > 3 && b.length > 3 && endet(a, b))))
           )
           .map(q => q.nr);
-    // what is needed for a time: its size, and what the steps' material does not name
+    // ---- what is needed for a time: its size, and what the steps' material does not name
     for (const p of P.liste.filter(
       q => q.hilf && (q.lager === 'holz' || q.lager === 'bretter') && q.mass.art === 'stab'
     )) {
-      if (/sparren|schal|winkelbock/i.test(p.name) || p.mass.l < 500) continue;
-      const da = HZ.find(q => q.k && q.k.includes(wurzel(p.name)));
-      if (da) da.genau = `${de(p.mass.q[0])} × ${de(p.mass.q[1])} cm, ${de(Math.ceil(p.mass.l / 100) / 10)} m lang`;
+      if (/sparren|schal|bock|böcken/i.test(p.name) || p.mass.l < 500) continue;
+      const gr = `${de(p.mass.q[0])} × ${de(p.mass.q[1])} cm`,
+        lang = de(Math.ceil(p.mass.l / 100) / 10),
+        da = HZ.find(q => q.k && q.k.includes(wurzel(p.name.split(/[\s,]/)[0])));
+      if (da) da.genau = da.genau || `${gr}, ${lang} m lang`;
       else
-        G.get('hilf').zeilen.push({
-          was: `${p.name}: ${de(p.mass.q[0])} × ${de(p.mass.q[1])} cm`,
-          menge: `${p.n} × ${de(Math.ceil(p.mass.l / 100) / 10)} m`,
-          genau: '',
-          schritte: p.schritte,
-          eur: null,
-        });
+        HZ.push({ was: `${p.name}, ${gr}`, menge: `${p.n} × ${lang} m`, genau: '', schritte: p.schritte, eur: null });
     }
-    const klein8 = S ? S.alles - [...G.values()].flatMap(g => g.zeilen).reduce((s, z) => s + (z.eur || 0), 0) : 0;
-    if (S && klein8 > 0) {
-      const g = G.get('klein');
-      g.zeilen.push({
+    const klein8 = S ? S.alles - summe([...G.values()].flatMap(g => g.zeilen).map(z => z.eur || 0)) : 0;
+    if (S && klein8 > 0)
+      G.get('klein').zeilen.push({
         was: 'Kleinteile und Reserve (überschlägig 8 %)',
         menge: '',
         genau: '',
         schritte: [],
         eur: klein8,
       });
-    }
     const gruppen = [...G.values()].filter(g => g.zeilen.length);
-    for (const g of gruppen) g.eur = g.zeilen.reduce((s, z) => s + (z.eur || 0), 0);
+    for (const g of gruppen) g.eur = summe(g.zeilen.map(z => z.eur || 0));
     return {
       gruppen,
       alles: S ? S.alles : 0,
@@ -878,23 +984,23 @@ export const GBHEFT = (() => {
     [/wand|gerüst|ständer/i, 'Klopfen und nach den Nagelreihen schauen: Dort stehen die Ständer. Abstände notieren.'],
     [/fundament|tief|frost|boden/i, 'An einer Stelle ein Loch graben und nachsehen, ab wo der Boden fest ist.'],
   ];
-  // → { fragen: [{ text, art, wie }], skizze: { … } | null }
+  const NOTIZ =
+    /links und rechts|stückzahl|gewicht|rohdicht|zeiten|arbeitszeit|statik|zimmermann|gezeichnet|schnee|überschlägig|steift|schieben|sicherheitsglas/i;
+  // → { fragen: [{ text, art, wie }], notizen: [{ text, art }] }: what one measures at the place, and what is only good to know
   function messen(B, W) {
-    const L = (W.annahmen || []).map(a => ({
-      text: a.text,
-      art: a.art,
-      wie:
-        a.art === 'gemessen'
-          ? ''
-          : (WIE.find(e => e[0].test(a.text)) || [0, 'Am Ort nachsehen und hier eintragen.'])[1],
-    }));
-    if (!L.some(a => /eben|gefälle/i.test(a.text)))
-      L.push({
-        text: 'Der Boden am Bauplatz ist eben',
-        art: 'modell',
-        wie: 'Latte und Wasserwaage von Ecke zu Ecke: Den Höhenunterschied messen. Über 10 cm werden die unteren Fundamente höher.',
-      });
-    return { fragen: L };
+    const A = W.annahmen || [],
+      fragen = A.filter(a => a.art === 'gemessen' || !NOTIZ.test(a.text)).map(a => ({
+        text: a.text,
+        art: a.art,
+        wie:
+          a.art === 'gemessen'
+            ? ''
+            : (WIE.find(e => e[0].test(a.text)) || [0, 'Am Ort nachsehen und hier eintragen.'])[1],
+      }));
+    return {
+      fragen,
+      notizen: A.filter(a => a.art !== 'gemessen' && NOTIZ.test(a.text)).map(a => ({ text: a.text, art: a.art })),
+    };
   }
   // ---------------------------------------------------------------- care through the year ----------------------------------------------------------------
   function pflege(B, W) {
