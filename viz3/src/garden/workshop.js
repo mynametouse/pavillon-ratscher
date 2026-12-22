@@ -8,7 +8,9 @@ import { LATE } from '../core/late.js';
 import { rnd, rr, scene, V } from '../core/head.js';
 import { ANISO, grime, markDirty, patchSV, pbrMat, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
-import { B, beam, bldBegin, bldEnd, BUILD, COL, cyl, DOORS, phase, RB, tagPh, WALK } from '../core/geo.js';
+import { B, beam, bldBegin, bldEnd, bldSet, BUILD, COL, cyl, DOORS, phase, RB, tagPh, WALK } from '../core/geo.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { SITELAGE } from './site_lage.js';
 import { placeGLB } from '../pavilion/interior.js';
 import { boardMat, hauswaende } from './site_base.js'; // hauswaende: echt-bauen passung
 phase(null);
@@ -1819,3 +1821,14 @@ const C0 = COL.length,
   };
 }
 bldEnd();
+// lage (22.12.2026): with ?lage=echt the whole block – the lean-to of today and the hall of the plan – turns with the garden and stands 12 m
+// further north in it (site.json `echt.werkstatt`): where the drawing has it, it stood behind the garden's real end. BUILD.werkstatt.tf goes on
+// answering for the coordinates used above. grund: this place is nobody's move – the plan of the site (world/siteplan.js) counts from here
+if (LAGE.an) {
+  const W = BUILD.werkstatt,
+    [px, py] = W.pivot,
+    q = LAGE.nach(px + SITELAGE.werkstatt[0], py + SITELAGE.werkstatt[1]),
+    grund = { dx: q[0] - px, dy: q[1] - py, da: LAGE.PHI };
+  bldSet('werkstatt', grund.dx, grund.dy, grund.da);
+  W.grund = grund;
+}

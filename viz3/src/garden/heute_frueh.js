@@ -10,6 +10,8 @@
 //   HEUTEFIX.ORIG          [[x, y] …] where the site has each tree (by its index, after garden/stream_geo.js arranged the list)
 //   HEUTEFIX.lese(L)       a stored list cleaned up and matched to the trees → Map(index → [dx, dy])
 //   HEUTEFIX.liste(M)      the list to store for such a map
+//   HEUTEFIX.um(L)         lage: a stored list from before the garden lay at its real place, in the names and measures of the list the site
+//                          has now (?lage=echt; else the list itself) – a tree put right by hand keeps the very place it was given
 //   HEUTEFIX.START         the map this browser had at the start
 //   HEUTEFIX.orte()        the site's trees as at the start, each where it was put right ([x, y, crown radius, height, kind …])
 //   HEUTEFIX.gemalt()      garten-bestand2: the trees the ground is painted under (garden/env.js: the worn disc, the litter) – without
@@ -18,12 +20,31 @@
 //                          there, and another number of trees would move everything built after them.
 import { SAVE } from '../core/save.js';
 import { STREAM } from './stream_geo.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { SITELAGE } from './site_lage.js';
 import { GBBESTREIN } from '../gbau/gb_bestand_rein.js';
 export const HEUTEFIX = (() => {
   const S = window.SITE,
     r2 = v => Math.round(v * 100) / 100,
     // (after the stream arranged the list: it moves trees out of its ditch and leaves out those where the hall stands)
     ORIG = STREAM && S.trees.map(t => [t[0], t[1]]);
+  // lage: with ?lage=echt the site's list is another one (garden/site_lage.js). An entry that names none of its trees but one of the first
+  // list (site.json `echt.namen`: where the old brook had arranged them) means that tree; where it was put stays where it was put. All in the
+  // coordinates of the garden's drawing.
+  const NAMEN = (LAGE.an && SITELAGE.namen) || [],
+    nah = (O, x, y) => O.findIndex(o => Math.hypot(o[0] - x, o[1] - y) <= 0.3);
+  function um(L) {
+    if (!NAMEN.length || !Array.isArray(L)) return L;
+    return L.map(e => {
+      if (!Array.isArray(e) || e.length < 4 || !e.slice(0, 4).every(Number.isFinite) || nah(ORIG, e[0], e[1]) >= 0)
+        return e;
+      const i = nah(NAMEN, e[0], e[1]),
+        o = ORIG[i];
+      if (!o) return e;
+      const bewegt = e[2] || e[3];
+      return [o[0], o[1], bewegt ? r2(e[0] + e[2] - o[0]) : 0, bewegt ? r2(e[1] + e[3] - o[1]) : 0, ...e.slice(4)];
+    });
+  }
   function lese(L) {
     const M = new Map();
     if (!Array.isArray(L)) return M;
@@ -54,7 +75,7 @@ export const HEUTEFIX = (() => {
   try {
     st = JSON.parse(SAVE.raw('pav-site') || 'null');
   } catch (e) {}
-  const ROH = st && st.v === 1 && st.heute && typeof st.heute === 'object' ? st.heute.baum : null,
+  const ROH = um(st && st.v === 1 && st.heute && typeof st.heute === 'object' ? st.heute.baum : null),
     START = lese(ROH);
   // garten-bestand2: sizes, trees that do not stand, trees added
   let Z = null;
@@ -87,6 +108,6 @@ export const HEUTEFIX = (() => {
           })
           .filter(Boolean)
           .concat([...Z.N.values()].map(t => [t.x, t.y, t.r, t.h, t.art]));
-  return { ORIG, START, lese, liste, orte, gemalt };
+  return { ORIG, START, um, lese, liste, orte, gemalt };
 })();
 window.HEUTEFIX = HEUTEFIX;

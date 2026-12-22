@@ -20,6 +20,12 @@ import { bldRects, BUILD, COL } from '../core/geo.js';
 import { STREAM } from './stream_geo.js';
 import { GEO_REAL, inLake, PATHS, S0 } from './env.js';
 import { inLocal } from './site_base.js';
+import { LAGE } from '../core/gartenrahmen.js';
+// lage: the site's border, its trees and the store at the south end are kept as drawn (SITE.garden, .trees, .garage); here they are where
+// they really lie (without ?lage=echt the very same lists)
+const echt = L => (LAGE.an && L ? L.map(p => LAGE.nach(p[0], p[1])) : L),
+  GARTEN = echt(S0.garden),
+  STORE = echt(S0.garage);
 globalThis.EZ_TREE_BASE = BASE + 'tree/';
 globalThis.EZ_TREE_MANAGER = LM;
 const TREE_KINDS = [
@@ -384,12 +390,12 @@ function inPolyM(P, x, y, m) {
 function inBuilding(x, y, m) {
   for (const k in BUILD) for (const r of bldRects(BUILD[k])) if (inRectM(r, x, y, m)) return true;
   if ((S0.neigh || []).some(P => inPolyM(P, x, y, m))) return true;
-  if (S0.garage && inPolyM(S0.garage, x, y, m)) return true;
+  if (STORE && inPolyM(STORE, x, y, m)) return true;
   return false;
 }
 // inside the garden polygon (site.json) by at least m metres (m < 0: up to -m outside)
 function inGarden(x, y, m = 0) {
-  const P = S0.garden;
+  const P = GARTEN;
   let c = false,
     d = 1e9;
   for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
@@ -406,18 +412,28 @@ function inGarden(x, y, m = 0) {
 // hedge belts along the garden's edges as on Falko's photos of 26.10.2026: dense on the north side by the field path (with the two gates
 // open), along the south end and the south-west corner behind the workshop; sparse bushes on the east fence; none on the west side, which
 // opens onto Hubert's yard. A bush every ~1.7 m, 1 m inside the edge; never on a path or in a building (nearPath).
-const GATES = [
-  [4.0, 30.6, 2.6], // the double gate from the field path (x, y, half gap)
-  [17.8, 20.4, 1.6], // the small gate by the stream
-  [-8.86, 39.08, 2.5], // site.json entrance
-  [-4.6, 34.0, 2.3], // not a gate: the board stack under the white tarpaulin beside the field path (garden/garten_heute.js)
-];
+const GATES = LAGE.an
+  ? [
+      // lage: placed from the brook and the track as they really run (STREAM, t along the track from the gate TB)
+      [...STREAM.wpt(STREAM.TB, 2.6), 2.6],
+      [...STREAM.wpt(47.2, 5.5), 4.2], // the second crossing east of the garden (K2: t 45 to 49.4)
+      [...STREAM.wpt(STREAM.TB - 9.1, 3.0), 2.3], // the board stack
+    ]
+  : [
+      [4.0, 30.6, 2.6], // the double gate from the field path (x, y, half gap)
+      [17.8, 20.4, 1.6], // the small gate by the stream
+      [-8.86, 39.08, 2.5], // site.json entrance
+      [-4.6, 34.0, 2.3], // not a gate: the board stack under the white tarpaulin beside the field path (garden/garten_heute.js)
+    ];
 // the brook's banks are overgrown (photos of 26.10.2026): low bushes and tall weeds just outside both top edges of the ditch, with gaps;
 // none at the bridge
 function bankBushes() {
-  const T = STREAM.TERR;
-  for (let t = 1; t < STREAM.L0 - 1; t += 1.5) {
+  const T = STREAM.TERR,
+    // lage: the real axis is longer – the same 25 m to both sides of the gate (from Hubert's drive on), none on the two crossings east of it
+    [t0, t1] = LAGE.an ? [STREAM.TB - 25, STREAM.TB + 25] : [1, STREAM.L0 - 1];
+  for (let t = t0; t < t1; t += 1.5) {
     if (Math.abs(t - STREAM.TB) < 3.5) continue;
+    if (LAGE.an && ((t > 43.4 && t < 51) || (t > 55 && t < 60))) continue;
     for (const side of [-1, 1]) {
       if (rnd() < 0.3) continue;
       if (side > 0 && Math.abs(t - T.t) < T.ht + 1.6) continue; // the slab terrace, its bench and the steps (garden/garten_heute.js)
@@ -430,9 +446,18 @@ function bankBushes() {
 }
 function hedges() {
   bankBushes();
-  const P = S0.garden,
-    dense = (x, y) => y > 18 || y < -36 || (x < -4 && y < -18),
-    sparse = (x, y) => x > 10 && y > -36 && y <= 18;
+  const P = GARTEN,
+    // (as drawn: which side of the garden it is; lage: the east side runs 3 m further west there)
+    ost = LAGE.an ? 8 : 10,
+    seite = f => (LAGE.an ? (x, y) => f(...LAGE.zurueck(x, y)) : f),
+    dense = seite((x, y) => y > 18 || y < -36 || (x < -4 && y < -18)),
+    sparse = seite((x, y) => x > ost && y > -36 && y <= 18),
+    // lage: nothing on the track (its gravel is 4 m wide)
+    weg = (x, y) => {
+      if (!LAGE.an) return false;
+      const [t, o] = STREAM.loc(x, y);
+      return Math.abs(o - STREAM.pathOff(t)) < 2.6;
+    };
   for (let i = 0; i < P.length - 1; i++) {
     const [x0, y0] = P[i],
       [x1, y1] = P[i + 1],
@@ -456,7 +481,8 @@ function hedges() {
       if (
         GATES.some(([gx, gy, r]) => Math.hypot(x - gx, y - gy) < r) ||
         nearPath(x, y, 1.4) ||
-        STREAM.inDitch(x, y, 0.4)
+        STREAM.inDitch(x, y, 0.4) ||
+        weg(x, y)
       )
         continue;
       const r = rr(1.3, 2.0);
@@ -479,7 +505,9 @@ function buildTrees() {
   // others (the measured crowns round the garden) get one from their size
   const KIND_OF = { alder: 'alder', cherry: 'oakA', apple: 'apple', tree: 'ash', willow: 'bushB' };
   S0.trees.forEach((t, i) => {
-    const [x, y, r, h] = t;
+    if (t[4] === 'fehlt') return; // lage: a place holder (garden/site_lage.js)
+    const [x, y] = LAGE.nach(t[0], t[1]),
+      [, , r, h] = t;
     if (nearPath(x, y, 1.2)) return;
     // a trunk in a footprint: the tree would grow through the roof – not tested for a tree of today that stands where the plan builds
     // (t[5]: its last phase; it goes with that phase, and the buildings it stands beside today are not in the way)

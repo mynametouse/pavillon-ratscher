@@ -25,6 +25,7 @@ pavilion/house_tower.js     # variant A: stair tower
 pavilion/house_ladder.js    # variant B: ladder stairs, trapdoor, roof hatch
 pavilion/interior.js        # furniture, lamps (LIGHTS) – shared and variant A
 pavilion/interior_ladder.js # variant B furnishing
+garden/site_lage.js         # lage the site's data as they really lie: border, trees, buildings of today, fence (SITELAGE; ?lage=echt)
 garden/stream_geo.js        # the stream: shared geometry (STREAM)
 gbau/gb_bestand_rein.js     # feat/garten-bestand2 the garden of today put right: the format in the plan of the site (trees, small things, buildings), sizes – pure (GBBESTREIN)
 garden/heute_frueh.js       # garten-richtig the trees of today put right, read from this browser's plan before the ground is painted (HEUTEFIX)
