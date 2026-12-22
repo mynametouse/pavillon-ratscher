@@ -284,8 +284,10 @@ test('the shelf has four beginnings with a drawing of their own parts', () => {
   const E = REGALE.selbst.eintraege();
   assert.equal(E.length, 4);
   for (const e of E) {
-    assert.match(e.bild, /^<svg/);
-    assert.ok(e.bild.split('<polygon').length > 8, e.id);
+    const svg = decodeURIComponent(e.bild.replace(/^data:image\/svg\+xml;charset=utf-8,/, ''));
+    assert.match(svg, /^<svg/);
+    assert.ok(svg.split('<polygon').length > 8, e.id);
+    assert.doesNotMatch(svg, /NaN|undefined/);
     assert.ok(GBKAT.vorlage(e.id.slice(2)), e.id);
   }
 });

@@ -1557,82 +1557,146 @@ export const GGFREI = (() => {
       wie: 'Regal „Selbst bauen“: Teile unten wählen, klicken setzt sie dorthin, wo sie passen. Rot hält nicht – „Reparieren“ hilft.',
     });
   });
-  // ---------------- the cards: a drawing of the example from its own parts (parallel lines, seen from the front right) ----------------
+  // ---------------- the cards: a drawing of the example from the parts it is built of (parallel lines, seen from the front right) ----------------
   const SK = new Map();
-  const FARBE = {
-    fundament: '#b9b5ab',
-    stein: '#a9a59b',
+  const TON = {
+    holz: '#c08d55',
+    moebel: '#dcb886',
+    schal: '#c9a06a',
+    fassH: '#cfa56b',
+    scheit: '#b58857',
+    beton: '#bdb9af',
+    platte: '#a9a59b',
+    stahl: '#5f6367',
+    glas: '#cfe6ee',
     erde: '#8d6b4a',
     wasser: '#7fb4c9',
-    glas: '#cfe6ee',
-    seil: '#55585c',
-    dach: '#7a6a58',
-    dielen: '#d9b684',
-    brett: '#d9b684',
-    haengesteg: '#c79f68',
-    gelaender: '#cfa56b',
+    dach_pappe: '#5d5a56',
   };
+  // the faces of a drawn part one can see from there: { pts, n }
+  function seiten(p) {
+    const K = [],
+      v = F.v,
+      quader = (c, E) =>
+        E.forEach(([n, h], j) => {
+          const [a, ha] = E[(j + 1) % 3],
+            [b, hb] = E[(j + 2) % 3];
+          for (const s of [1, -1]) {
+            const m = v.add(c, v.mul(n, s * h));
+            K.push({
+              n: v.mul(n, s),
+              pts: [
+                [-1, -1],
+                [1, -1],
+                [1, 1],
+                [-1, 1],
+              ].map(([x, y]) => v.add(v.add(m, v.mul(a, x * ha)), v.mul(b, y * hb))),
+            });
+          }
+        });
+    if (p.t === 'box') {
+      const [x0, x1, y0, y1] = p.a,
+        z0 = Math.max(0, p.a[4]),
+        z1 = p.a[5];
+      if (z1 <= 0.01) return K;
+      quader(
+        [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2],
+        [
+          [[1, 0, 0], (x1 - x0) / 2],
+          [[0, 1, 0], (y1 - y0) / 2],
+          [[0, 0, 1], (z1 - z0) / 2],
+        ]
+      );
+    } else if (p.t === 'pipe' && p.len > 0.05 && p.c[2] > 0) {
+      const l = i => (p.ax === 'xyz'[i] ? p.len / 2 : p.r);
+      quader(p.c, [
+        [[1, 0, 0], l(0)],
+        [[0, 1, 0], l(1)],
+        [[0, 0, 1], l(2)],
+      ]);
+    } else if (p.t === 'stab') {
+      const r = F.rahmen({ a: p.von, b: p.bis });
+      let [w, h] = [r.v, r.w];
+      if (p.n) {
+        // (its height lies along n, as gbau/gb_3d.js draws it)
+        h = v.eins(v.sub(p.n, v.mul(r.u, v.dot(p.n, r.u))));
+        w = v.cross(h, r.u);
+      }
+      quader(v.mitte(p.von, p.bis), [
+        [r.u, r.L / 2],
+        [w, p.q[0] / 2],
+        [h, p.q[1] / 2],
+      ]);
+    } else if (p.t === 'prism') {
+      const q = (a, [s, z]) => (p.ax === 'x' ? [a, s, z] : [s, a, z]),
+        N = p.poly.length,
+        flaeche = p.poly.reduce((m, e, i) => m + e[0] * p.poly[(i + 1) % N][1] - p.poly[(i + 1) % N][0] * e[1], 0),
+        s = Math.sign(flaeche) || 1;
+      K.push(
+        { n: q(1, [0, 0]), pts: p.poly.map(e => q(p.a1, e)) },
+        { n: q(-1, [0, 0]), pts: p.poly.map(e => q(p.a0, e)) }
+      );
+      p.poly.forEach((e, i) => {
+        const f = p.poly[(i + 1) % N],
+          n = v.eins(q(0, [(f[1] - e[1]) * s, -(f[0] - e[0]) * s]));
+        K.push({ n, pts: [q(p.a0, e), q(p.a1, e), q(p.a1, f), q(p.a0, f)] });
+      });
+    }
+    return K;
+  }
   function skizze(id) {
     if (SK.has(id)) return SK.get(id);
-    const L = GBFREIBSP.baue(id) || [],
-      ca = Math.cos(0.6),
+    const ca = Math.cos(0.6),
       sa = Math.sin(0.6),
       ce = Math.cos(0.42),
       se = Math.sin(0.42),
       pr = q => [q[0] * ca + q[1] * sa, q[2] * ce + (-q[0] * sa + q[1] * ca) * se],
       tief = q => (-q[0] * sa + q[1] * ca) * ce - q[2] * se,
       V = [];
-    for (const p of L)
-      for (const B of F.kaesten(p)) {
-        if (B.zu === 'f') continue;
-        const c = B.c,
-          E = [
-            [B.u, B.hu],
-            [B.v, B.hv],
-            [B.w, B.hw],
-          ];
-        // (the three faces one sees)
-        E.forEach(([n, h], j) => {
-          const s = tief(n) < 0 ? 1 : -1,
-            m = F.v.add(c, F.v.mul(n, s * h)),
-            [a, ha] = E[(j + 1) % 3],
-            [b, hb] = E[(j + 2) % 3],
-            pts = [
-              [-1, -1],
-              [1, -1],
-              [1, 1],
-              [-1, 1],
-            ].map(([x, y]) => F.v.add(F.v.add(m, F.v.mul(a, x * ha)), F.v.mul(b, y * hb)));
-          V.push({
-            pts,
-            t: tief(m),
-            f: FARBE[p.k] || '#c08d55',
-            hell: 0.82 + 0.18 * Math.max(0, n[2] * s) + 0.08 * (n[0] * s),
-            glas: p.k === 'glas' || p.k === 'gelaender',
-          });
+    for (const p of GBBAU.build('frei', { teile: GBFREIBSP.baue(id) || [] }).parts) {
+      if (p.t === 'ball' && p.r > 0.08) V.push({ ball: p, t: tief(p.c), f: TON[p.m] || '#a9a59b' });
+      for (const s of seiten(p)) {
+        if (tief(s.n) >= -1e-6) continue;
+        const m = s.pts.reduce((a, q) => F.v.add(a, F.v.mul(q, 1 / s.pts.length)), [0, 0, 0]);
+        V.push({
+          pts: s.pts.map(pr),
+          t: tief(m),
+          f: TON[p.m] || '#c08d55',
+          h: 0.8 + 0.22 * Math.max(0, s.n[2]) + 0.09 * s.n[0],
+          glas: p.m === 'glas',
         });
       }
+    }
     V.sort((a, b) => b.t - a.t);
-    const Q = V.map(e => e.pts.map(pr)),
-      xs = Q.flat().map(q => q[0]),
-      ys = Q.flat().map(q => q[1]),
+    const H = F.huelle(GBFREIBSP.baue(id) || []),
+      Q = V.flatMap(e => e.pts || []),
+      xs = Q.map(q => q[0]),
+      ys = Q.map(q => q[1]).concat(0),
       x0 = Math.min(...xs),
       x1 = Math.max(...xs),
       y0 = Math.min(...ys),
       y1 = Math.max(...ys),
-      k = Math.min(272 / (x1 - x0), 152 / (y1 - y0)),
+      k = Math.min(262 / (x1 - x0), 140 / Math.max(0.8, y1 - y0)),
       ox = 150 - ((x0 + x1) / 2) * k,
-      oy = 92 + ((y0 + y1) / 2) * k,
+      oy = 90 + ((y0 + y1) / 2) * k,
+      px = q => (ox + q[0] * k).toFixed(1) + ',' + (oy - q[1] * k).toFixed(1),
       ton = (c, h) => {
         const n = parseInt(c.slice(1), 16);
         return `rgb(${[16, 8, 0].map(s => Math.min(255, Math.round(((n >> s) & 255) * h))).join(',')})`;
-      };
-    let s =
-      '<svg viewBox="0 0 300 180" aria-hidden="true"><rect width="300" height="180" fill="#dfe6d3"/><ellipse cx="150" cy="150" rx="140" ry="26" fill="#c3d0a8"/>';
-    V.forEach((e, i) => {
-      s += `<polygon points="${Q[i].map(q => (ox + q[0] * k).toFixed(1) + ',' + (oy - q[1] * k).toFixed(1)).join(' ')}" fill="${ton(e.f, e.hell)}"${e.glas ? ' fill-opacity=".45"' : ''} stroke="#4a3b2a" stroke-width=".5" stroke-linejoin="round"/>`;
-    });
-    s += '</svg>';
+      },
+      // the lawn round its foot, a bit larger than its outline
+      rx = (H[1] - H[0]) / 2 + 0.7,
+      ry = (H[3] - H[2]) / 2 + 0.7,
+      rasen = Array.from({ length: 28 }, (_, i) =>
+        px(pr([rx * 1.15 * Math.cos(i * 0.2244), ry * 1.15 * Math.sin(i * 0.2244), 0]))
+      ).join(' ');
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180"><rect width="300" height="180" fill="#e4ead9"/><polygon points="${rasen}" fill="#bccb9c"/>`;
+    for (const e of V)
+      s += e.ball
+        ? `<circle cx="${px(pr(e.ball.c)).split(',')[0]}" cy="${px(pr(e.ball.c)).split(',')[1]}" r="${(e.ball.r * k).toFixed(1)}" fill="${e.f}" stroke="#4a3b2a" stroke-width=".4"/>`
+        : `<polygon points="${e.pts.map(px).join(' ')}" fill="${ton(e.f, e.h)}"${e.glas ? ' fill-opacity=".5"' : ''} stroke="#4a3b2a" stroke-width=".35" stroke-linejoin="round"/>`;
+    // (as an address: the page gets one picture, not a thousand little shapes)
+    s = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s + '</svg>');
     SK.set(id, s);
     return s;
   }

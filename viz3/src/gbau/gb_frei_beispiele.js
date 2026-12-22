@@ -115,7 +115,7 @@ export const GBFREIBSP = (() => {
       L.push(deck(0.13, 1.44, -0.49, 0.49), deck(0.14, 1.44, -B, -0.5), deck(0.14, 1.44, 0.5, B));
       for (const y of [-B + 0.05, B - 0.05])
         L.push(teil('gelaender', [von(0.14, 1.44)[0], y, hoch], [von(0.14, 1.44)[1], y, hoch], { q: [8, 100] }));
-      L.push(teil('treppe', [X(1.44 + 1.6), 0, 0], [X(1.44), 0, hoch], { q: [80, 24] }));
+      L.push(teil('treppe', [X(1.44 + 1.8), 0, 0], [X(1.44), 0, hoch], { q: [80, 24] }));
     }
     L.push(teil('haengesteg', [-weit / 2 - 0.12, 0, hoch], [weit / 2 + 0.12, 0, hoch], { q: [100, 1.6], s: weit / 9 }));
     return L;
