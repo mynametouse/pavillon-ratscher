@@ -19,7 +19,8 @@ import * as THREE from 'three';
 import { scene, V } from '../core/head.js';
 import { plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
-import { B, beam, COL, PH, PH_END, tagPh } from '../core/geo.js';
+import { B, beam, bldBegin, COL, PH, PH_END, tagPh } from '../core/geo.js';
+import { LAGE } from '../core/gartenrahmen.js';
 export const T = 0.292;
 export const DEP = {
   clad: [0, 0.022],
@@ -586,3 +587,7 @@ export function ROOF_PARTS() {
   ];
 }
 export const TRF = { x0: TW.x0 - 0.3, x1: TW.x1 + 0.3, y0: TW.y0 - 0.3, y1: TW.y1 + 0.3 }; // tower roof plate
+// lage (22.12.2026): with ?lage=echt the whole pavilion – the slab, everything house_common.js … interior_ladder.js build, colliders, floors, doors,
+// hatches, furniture – is one block (core/geo.js) that turns to its real place at the end of interior_ladder.js. All modules in between build in the
+// drawing's coordinates as before; who asks where something of the pavilion is goes through LAGE.nach / LAGE.zurueck (window.GEO stays the drawing's).
+if (LAGE.an) bldBegin('pavillon', 'Pavillon', LAGE.D, { still: true });

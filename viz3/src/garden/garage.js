@@ -13,7 +13,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { scene, V } from '../core/head.js';
 import { ANISO, dimIndoor, patchSV, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
-import { B, beam, bldBegin, bldEnd, BUILD, COL, cyl, PHN, phase, tagPh, WALK } from '../core/geo.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { B, beam, bldBegin, bldEnd, BUILD, COL, cyl, LAGE9, PHN, phase, tagPh, WALK } from '../core/geo.js';
 import { zS } from '../pavilion/house_base.js';
 import { S0 } from './env.js';
 import { gB, hauswaende, lcol, lwalk, rotDesc, siteGroup, worldOf } from './site_base.js'; // hauswaende: echt-bauen passung
@@ -667,8 +668,9 @@ const ALTG = new THREE.Group();
 ALTG.name = 'garage-alt';
 ALTG.userData.mergeRoot = 'garage:alt';
 for (const o of scene.children.slice(ALT0.n)) ALTG.add(o);
-scene.add(ALTG);
+scene.add(LAGE.stelle(ALTG)); // lage: with the slab under it at its real place (?lage=echt)
 const ALTC = COL.slice(ALT0.col);
+if (LAGE.an) for (const e of ALTC) e[9] = LAGE9;
 // ======================= from phase 1: the same garage at the south end of the garden, the store for the Klingenholz =======================
 // (garden/env.js built it as a closed box until 23.10.2026) Corrugated walls on a plank floor over concrete pads, the flat roof with its two
 // PV modules, the north end open under a lintel with a rail and the two sliding leaves; inside boards stacked on stickers along the walls,
@@ -955,7 +957,7 @@ export function oliveCan(root) {
   return root;
 }
 // ======================= where the things stand =======================
-// the two garages: the old one on the slab (phase 0; its frame is the site's) and the one at the south end (from phase 1; its frame follows
+// the two garages: the old one on the slab (phase 0; its frame is the garden's drawing: LAGE) and the one at the south end (from phase 1; its frame follows
 // the building when it is moved in the plan view – BUILD.garage.tf). Per garage: toW/toL between its frame and the site, axes, inside,
 // the door (opening x0..x1 at the outside face y), the leaves, home places in its frame ([lx, ly, compass degrees in the frame])
 const sW = (lx, ly) => {
@@ -974,9 +976,14 @@ const GAR = {
     id: 'alt',
     ph: [PHN.bestand, PHN.garage],
     leaves,
-    toW: (x, y) => [x, y],
-    toL: (x, y) => [x, y],
-    axes: () => ({ o: [0, 0], ax: [1, 0], ay: [0, 1] }),
+    toW: LAGE.nach,
+    toL: LAGE.zurueck,
+    axes: () => {
+      const o = LAGE.nach(0, 0),
+        x = LAGE.nach(1, 0),
+        y = LAGE.nach(0, 1);
+      return { o, ax: [x[0] - o[0], x[1] - o[1]], ay: [y[0] - o[0], y[1] - o[1]] };
+    },
     inside: (lx, ly) => lx > 0.1 && lx < 3.9 && ly > 0.1 && ly < 3.9,
     door: { x0: OP.x0, x1: OP.x1, y: 3.98 },
     zf: Z0,
@@ -1012,8 +1019,8 @@ export const GARAGE = {
   GAR,
   leaves: [...GAR.alt.leaves, ...GAR.sued.leaves],
   tube: TUBE,
-  light: [2.0, 2.0, HW - 0.16], // where the tube's light shines from
-  switch: [0.55, 3.86, Z0 + 1.36],
+  light: [...LAGE.nach(2.0, 2.0), HW - 0.16], // where the tube's light shines from
+  switch: [...LAGE.nach(0.55, 3.86), Z0 + 1.36],
   Z0,
   OP,
   LEAF,
@@ -1057,7 +1064,7 @@ export const GARAGE = {
   // the garage standing in phase ph
   at: ph => (GARAGE.ph(ph) <= PHN.bestand ? GAR.alt : GAR.sued),
   // inside the old garage (site coordinates)
-  inside: (x, y) => GAR.alt.inside(x, y),
+  inside: (x, y) => GAR.alt.inside(...LAGE.zurueck(x, y)),
   // inside the garage of phase ph
   insideAt(ph, x, y) {
     const G = GARAGE.at(ph),

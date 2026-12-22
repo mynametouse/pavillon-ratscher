@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { SAVE } from '../core/save.js';
 import { KERN } from '../core/kern.js';
 import { TASKS } from '../core/tasks.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { scene, V } from '../core/head.js';
 import { dimIndoor, markDirty, patchSV, whenLoaded } from '../core/assets.js';
 import { DOORS, PHN } from '../core/geo.js';
@@ -694,7 +695,10 @@ export const GPLAY = (() => {
     T.place(h[0], h[1], floorAt(h[0], h[1], h[2] + 0.1), (-h[3] * Math.PI) / 180);
   }
   // on the slab of the old garage once it is gone, or still at the home of the phase before: to the home of this phase
-  const inOld = p => p[0] > -0.6 && p[0] < 4.6 && p[1] > -0.6 && p[1] < 4.7;
+  const inOld = p => {
+    const [x, y] = LAGE.zurueck(p[0], p[1]); // lage: the slab in the drawing's coordinates
+    return x > -0.6 && x < 4.6 && y > -0.6 && y < 4.7;
+  };
   // in front of the door of the old garage the ground is worn (no ferns, no tall grass) – only while it stands there
   const bareDoor = () =>
     GRASS.bare('garage', GARAGE.stand === 'weg' && PHASE <= PHN.bestand ? null : GARAGE.bare(PHASE)); // garten-umbau V21u
@@ -713,25 +717,29 @@ export const GPLAY = (() => {
     S.dirty = true;
   }
   // ======================= saving =======================
+  // (lage, 22.12.2026: places are kept in the coordinates of the garden's drawing, turned garden or not – ?lage=echt finds the mower where it was left)
+  const DREH = (LAGE.PHI * Math.PI) / 180;
   function save() {
     if (!S.loaded) return;
     S.dirty = false;
+    const mp = LAGE.zurueck(M.x, M.y),
+      cp = LAGE.zurueck(CANT.pos[0], CANT.pos[1]);
     SAVE.set(KEY, {
       v: 1,
       doors: GARAGE.leaves.map(L => (L.want > 0.5 ? 1 : 0)),
       mower: {
-        x: rnd2(M.x),
-        y: rnd2(M.y),
+        x: rnd2(mp[0]),
+        y: rnd2(mp[1]),
         z: rnd2(M.z),
-        az: Math.round(M.az * 10) / 10,
+        az: Math.round((M.az + LAGE.PHI) * 10) / 10,
         fuel: Math.round(M.fuel * 1000) / 1000,
       },
       can: {
         fuel: rnd2(C.fuel),
         refill: C.refillAt,
         st: CANT.state === 'world' ? 'world' : PLAY.has(CANT) ? 'inv' : 'world',
-        pos: CANT.pos.map(rnd2),
-        yaw: rnd2(CANT.yaw || 0),
+        pos: [cp[0], cp[1], CANT.pos[2]].map(rnd2),
+        yaw: rnd2((CANT.yaw || 0) - DREH),
         slot: PLAY.slotOf(CANT),
       },
       gen: rnd2(GEN.fuel),
@@ -756,10 +764,9 @@ export const GPLAY = (() => {
         });
       const m = s.mower;
       if (m && num(m.x, -300, 300) && num(m.y, -300, 300) && num(m.z, -20, 20) && num(m.az, -720, 720)) {
-        M.x = m.x;
-        M.y = m.y;
+        [M.x, M.y] = LAGE.nach(m.x, m.y);
         M.z = m.z;
-        M.az = m.az;
+        M.az = LAGE.az(m.az);
         settle();
         pose();
       }
@@ -769,7 +776,7 @@ export const GPLAY = (() => {
       if (c && num(c.refill, -1e9, 1e12)) C.refillAt = c.refill;
       if (c && c.st === 'inv') setTimeout(() => PLAY.give(CANT, num(c.slot, 0, 30) ? c.slot : undefined), 80);
       else if (c && Array.isArray(c.pos) && c.pos.length === 3 && c.pos.every(v => num(v, -300, 300)))
-        CANT.place(c.pos[0], c.pos[1], c.pos[2], num(c.yaw, -10, 10) ? c.yaw : 0);
+        CANT.place(...LAGE.nach(c.pos[0], c.pos[1]), c.pos[2], (num(c.yaw, -10, 10) ? c.yaw : 0) + DREH);
       if (num(s.gen, 0, GEN_L)) GEN.fuel = s.gen;
       LAMP.on = s.licht === 1;
       S.hint = s.hint === 1;
@@ -784,6 +791,7 @@ export const GPLAY = (() => {
   }
   // ======================= every frame (KERN.tick: after the walk physics, before the figure is posed) =======================
   let growAcc = 0;
+  const TOR = LAGE.nach(2, 4.6); // in front of the old garage's door
   function tick(dt) {
     if (!S.loaded) return;
     GARAGE.on = on0();
@@ -810,7 +818,7 @@ export const GPLAY = (() => {
     }
     dimTick();
     // a word the first time one comes to the old garage
-    if (!S.hint && on0() && P.mode === 'walk' && Math.hypot(P.x - 2, P.y - 4.6) < 6.5) {
+    if (!S.hint && on0() && P.mode === 'walk' && Math.hypot(P.x - TOR[0], P.y - TOR[1]) < 6.5) {
       S.hint = true;
       S.dirty = true;
       // a thought, not a news line (one news per visit is shared by all features)
@@ -844,7 +852,7 @@ export const GPLAY = (() => {
     want: () => {
       if (!LAMP.on || !on0()) return false;
       const o = KERN.where();
-      return !!o && Math.hypot(o[0] - 2, o[1] - 2) < 40;
+      return !!o && Math.hypot(o[0] - LAGE.C[0], o[1] - LAGE.C[1]) < 40;
     },
     on: ls => {
       LAMP.ls = ls;
@@ -893,7 +901,14 @@ export const GPLAY = (() => {
     55
   );
   // ---- a place to jump to and a start situation: in front of the old garage (phase 0) ----
-  KERN.spot('garage', { mode: 'walk', pos: [2.0, 7.4], z: 0, yaw: 180, pitch: -6, label: 'Alte Garage' });
+  KERN.spot('garage', {
+    mode: 'walk',
+    pos: LAGE.nach(2.0, 7.4),
+    z: 0,
+    yaw: LAGE.az(180),
+    pitch: -6,
+    label: 'Alte Garage',
+  });
   KERN.scenario('garage', {
     label: 'Alte Garage (Bauphase 0)',
     order: 14,
