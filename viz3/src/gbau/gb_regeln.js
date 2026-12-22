@@ -13,6 +13,7 @@
 import { GBKAT } from './gb_katalog.js';
 import { GPSUN } from '../gplan/gplan_sun.js';
 import { GBFORM } from './gb_form.js'; // natur-wege
+import { GBFLAECHE } from './gb_flaeche.js'; // natur-flaechen: its words on beds, meadows, places … in free forms
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what a wall, a terrace, a mound needs
 import { GBBAU } from './gb_bau.js'; // garten-wasser2: wasserplan – brooks as chains, their spring stones
 export const GBREGELN = (() => {
@@ -456,6 +457,7 @@ export const GBREGELN = (() => {
               .map(p => p.name),
             ...(((site && site.trees) || []).some(t => inP([t[0], t[1]], foot)) ? ['einem Baum von heute'] : []),
           ];
+        for (const q of GBFLAECHE.rat(ty, B, { schatten: shade, bach: db })) add(it.id, ...q); // natur-flaechen
         if (ty === 'gemuese') {
           if (shade.length)
             add(

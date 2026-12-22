@@ -3,7 +3,7 @@
 # ends at that outline and not at a rectangle; the plants are real small models in one draw call per bed, with one new shader program for all; a
 # bed in winter is another picture than in June; one walks on them; moving and removing leaves nothing behind. Pictures: out/natur_flaechen/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9202 --serve natur_flaechen          (:beet, :wiese … one section)
-import sys, os, json, time
+import sys, os, json, time, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
@@ -43,7 +43,7 @@ with lib.browser() as b:
     fr = J("""(() => { const S = GPLAN.site(), T = (window.SITE.trees || []).map(GBLAGE.baum).filter(Boolean), out = [], inP = GBREGELN.inP;
       for (let x = -30; x < 34; x += 1) for (let y = -44; y < 34; y += 1) {
         let ok = true; for (let i = -6; ok && i <= 6; i += 2) for (let j = -7; ok && j <= 7; j += 2) { const p = [x + i, y + j]; if (!inP(p, S.boundary) || S.buildings.some(b => b.foot && inP(p, b.foot))) ok = false; }
-        if (!ok) continue; let d = 1e9; for (const t of T) d = Math.min(d, Math.hypot(t[0] - x, t[1] - y)); out.push([x, y, +d.toFixed(1)]); } return out.sort((a, b) => b[2] - a[2]).slice(0, 5); })()""")
+        if (!ok) continue; let d = 1e9; for (const t of T) d = Math.min(d, Math.hypot(t[0] - x, t[1] - y)); for (const h of HEUTE.values()) if (h.r0) d = Math.min(d, Math.hypot(h.r0.c[0] - x, h.r0.c[1] - y)); out.push([x, y, +d.toFixed(1)]); } return out.sort((a, b) => b[2] - a[2]).slice(0, 5); })()""")
     x, y = (fr[0][0], fr[0][1]) if fr else (-5, -20); print('place', fr, flush=True)
     ansicht('fuss', x - 1.5, y - 7); E("NF.zaehle()")
     def teil(name, f):
@@ -80,7 +80,35 @@ with lib.browser() as b:
         bild('wiese_fuss', fuss(x - 1.5, y - 5.2, 14, -12)); bild('wiese_nah', fuss(x + 0.5, y - 2.3, 0, -34)); bild('wiese_tief', fuss(x - 0.8, y - 3.2, 12, -4, 60, 0.7))
         ansicht('vogel'); bild('wiese_vogel', f"GAME.orbit(200, 38, 12, [{x}, {y}, 0.3])"); ansicht('fuss', x - 1.5, y - 5.2); leer()
 
+    def jahr():
+        # the same bed and the same meadow through the year, and the other plantings and edgings
+        i = setz('beet-frei', x - 0.5, y - 3.4); j = setz('wiese-frei', x + 0.5, y + 2.4); t0 = E("CLOCK.t"); zahl = {}
+        for name, tag in (('juli', 205), ('september', 262), ('januar', 20), ('april', 112)):
+            E(f"CLOCK.t = Math.floor({t0} / 1440) * 1440 + ({tag} - 152) * 1440 + 14 * 60; DN.update(true); 0"); steps(12); time.sleep(0.4); steps(12); lib.settle_light(pg)
+            zahl[name] = J("NF.dinge().map(d => d.tris)"); bild('jahr_' + name, fuss(x - 1.8, y - 7.6, 14, -13))
+        ck('the bed changes with the year: fullest in summer, bare or dry in January', zahl['juli'][0] > zahl['januar'][0] * 1.3, json.dumps(zahl))
+        E(f"CLOCK.t = {t0}; DN.update(true); 0"); steps(12); lib.settle_light(pg); leer()
+        for k, (st, rd) in enumerate((('praerie', 'stein'), ('stauden', 'klinker'), ('stauden', 'holz'), ('leer', 'stahl'))):
+            setz('beet-frei', x + (-4 if k % 2 == 0 else 3), y - 4.5 + (k // 2) * 5, json.dumps({'pflanzung': st, 'rand': rd}))
+        bild('raender_fuss', fuss(x - 4.5, y - 8, 8, -16)); bild('raender_nah', fuss(x - 3, y - 6.6, -10, -36)); ansicht('vogel'); bild('raender_vogel', f"GAME.orbit(190, 48, 15, [{x}, {y - 2}, 0.3])"); ansicht('fuss', x - 1.5, y - 7); leer()
+
+    def karten():
+        # the pictures of the library: every card of my types, 400 × 300, at most 30 kB, seen from the front left a little above (for viz3/extra/garten-bilder)
+        ziel = os.path.join(OUT, 'karten'); os.makedirs(ziel, exist_ok=True)
+        E("CLOCK.t += 9 * 1440; CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 15 * 60 + 20; DN.update(true); 0"); steps(4); lib.settle_light(pg); klein = []
+        L = J("GBKAT.TYPEN.filter(T => /^(beet|wiese|rasen|platz|teich|huegel)-frei$/.test(T.id)).flatMap(T => [{ key: 'bau-' + T.id, typ: T.id, o: {} }, ...(T.karten || []).map(c => ({ key: 'bau-' + T.id + '-' + c.id, typ: T.id, o: c.o }))])")
+        for c in L:
+            i = setz(c['typ'], x, y, json.dumps(c['o'])); m = J(f"(() => {{ const B = GB3D.LIVE.get({i}).B; return [B.o.w, B.o.d, B.top || 0.5]; }})()")
+            R, el, bl = 1.02 * max(m[0], m[1] * 1.25) + 1.6, 27, 24; import math
+            cx, cy = x - math.sin(math.radians(bl)) * R * math.cos(math.radians(el)) * 1.32, y - math.cos(math.radians(bl)) * R * math.cos(math.radians(el)) * 1.32; h = R * math.sin(math.radians(el)) * 1.32 + 0.2
+            v = f"GAME.view({cx}, {cy}, KERN.ground({x}, {y}) + {h}, {bl}, {-el}, 32)"; E(v + '; 0'); steps(3); E(v + '; 0'); E('GAME.shot()')
+            u = E("(() => { const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), H = c.height, W = Math.round(H * 4 / 3); k.width = 400; k.height = 300; const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, (c.width - W) / 2, 0, W, H, 0, 0, 400, 300); let q = 0.88, u; do { u = k.toDataURL('image/jpeg', q); q -= 0.03; } while ((u.length - 23) * 0.75 > 29500 && q > 0.4); return u; })()")
+            d = base64.b64decode(u.split(',')[1]); open(os.path.join(ziel, c['key'] + '.jpg'), 'wb').write(d); klein.append(len(d)); print('card', c['key'], len(d), flush=True); leer()
+        ck('a picture for every card, at most 30 kB', len(klein) == len(L) and max(klein) <= 30000, json.dumps(klein))
+
     try:
+        if NUR == ['karten']: karten()
+        if NUR == ['jahr']: teil('jahr', jahr)
         teil('beet', beet)
         teil('wiese', wiese)
     except Exception as ex:
