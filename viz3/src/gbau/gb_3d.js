@@ -17,6 +17,7 @@ import { rebuildGrids } from '../game/walkable.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBKARTEN } from './gb_karten.js';
+import { GBGRUEN3D } from './gb_gruen_3d.js'; // natur-flaechen: the plants of free beds and meadows
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
@@ -164,6 +165,7 @@ export const GB3D = (() => {
     gel_schnur: () => P(0xe8632a, { roughness: 0.6 }),
     gel_folie: () => P(0x1e2124, { roughness: 0.45 }),
     gel_vlies: () => P(0xd9dcd8, { roughness: 1 }),
+    gruen: () => GBGRUEN3D.material(), // natur-flaechen
     pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
     heckekern: () => GBKARTEN.kernMaterial(),
@@ -576,6 +578,7 @@ export const GB3D = (() => {
   // ---------------- geometry of one part, in the group's frame (three: x = local x, y = up, z = −local y) ----------------
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
   function geoOf(p) {
+    if (p.t === 'gruen') return GBGRUEN3D.geo(p); // natur-flaechen: indexed, with colours and the wind's hold
     let g;
     if (p.t === 'box') {
       const [x0, x1, y0, y1, z0, z1] = p.a,
@@ -753,7 +756,7 @@ export const GB3D = (() => {
       if (!g) continue;
       g.computeBoundingSphere();
       G.list.push({ m, g });
-      G.tris += g.attributes.position.count / 3;
+      G.tris += (g.index ? g.index.count : g.attributes.position.count) / 3; // natur-flaechen: indexed ones too
     }
     S.ms = +(performance.now() - t0).toFixed(1);
     S.builds++;
@@ -791,6 +794,7 @@ export const GB3D = (() => {
     if (eben != null && lvl > -1e8) lvl = Math.max(lvl, eben);
     L.lvl = lvl;
     L.relief = lvl > -1e8 ? lvl - lo : 0;
+    const merk = GBGRUEN3D.boden(ground); // natur-flaechen: a plant's many corners ask for the same few places
     for (const e of L.own) {
       const p = e.g.attributes.position,
         b = e.base,
@@ -799,7 +803,7 @@ export const GB3D = (() => {
         if (flat) p.setY(i, b[i * 3 + 1] + lvl - L.gz);
         else {
           const q = toSite(r, b[i * 3], -b[i * 3 + 2]);
-          p.setY(i, b[i * 3 + 1] + ground(q[0], q[1]) - L.gz);
+          p.setY(i, b[i * 3 + 1] + (e.m === 'gruen' ? merk : ground)(q[0], q[1]) - L.gz); // natur-flaechen: merk
         }
       }
       p.needsUpdate = true;
@@ -988,6 +992,9 @@ export const GB3D = (() => {
     // echt-bauen gelaende: planted beds and edges
     'trockenmauer',
     'hangterrasse',
+    // natur-flaechen
+    'beet-frei',
+    'wiese-frei',
   ]);
   const keyOf = it =>
     it.typ +

@@ -14,7 +14,8 @@ import { GBWEG } from './gb_weg.js';
 const WEGE = GBWEG.SORTEN;
 
 // ---------------- areas (natur-flaechen) ----------------
-const FLAECHEN = { typen: () => [], klein: {}, ganz: {} };
+import { GBFLAECHE } from './gb_flaeche.js';
+const FLAECHEN = GBFLAECHE.SORTEN;
 
 // ---------------- lines (natur-linien) ----------------
 import { GBLINIE } from './gb_linie.js';
