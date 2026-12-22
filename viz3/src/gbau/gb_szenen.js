@@ -113,6 +113,30 @@ export const GBSZENEN = (() => {
     return d;
   };
 
+  // what the construction says about a thing of the catalogue (its footprint, its price, its hours) – kept: beds and walls take a while to build
+  const SAGT = new Map();
+  function sagt(typ, o) {
+    const k = typ + JSON.stringify(o);
+    let e = SAGT.get(k);
+    if (!e) {
+      const B = GBBAU.build(typ, o);
+      if (!B) return null;
+      e = {
+        hx: B.foot.hx,
+        hy: B.foot.hy,
+        ver: B.foot.ver || 0,
+        fl: !!B.facts.flaeche && !B.facts.linie,
+        linie: !!B.facts.linie && GBKAT.typ(typ).gruppe === 'Hecken und Zäune',
+        name: B.facts.name,
+        eur: GBLISTE.summe(B).alles,
+        std: GBPROJ.arbeit(B),
+      };
+      if (SAGT.size > 400) SAGT.clear();
+      SAGT.set(k, e);
+    }
+    return e;
+  }
+
   // ---------------------------------------------------------------- the kit of the recipes ----------------------------------------------------------------
   function kit(g, k) {
     const R = zufall(k * 97 + g * 13 + 5),
@@ -132,7 +156,7 @@ export const GBSZENEN = (() => {
     function bau(ids, x, y, w = 0, o = {}, q = {}) {
       const typ = nimm(ids, 'bau');
       if (!typ) return null;
-      const B = GBBAU.build(typ, o);
+      const B = sagt(typ, o);
       if (!B) return null;
       return lege(
         Object.assign(
@@ -142,12 +166,12 @@ export const GBSZENEN = (() => {
             x,
             y,
             w: drehZu(x, y, w),
-            hx: B.foot.hx,
-            hy: B.foot.hy,
-            vor: B.foot.ver || 0,
-            fl: !!B.facts.flaeche && !B.facts.linie,
-            linie: !!B.facts.linie,
-            name: B.facts.name,
+            hx: B.hx,
+            hy: B.hy,
+            vor: B.ver,
+            fl: B.fl,
+            linie: B.linie,
+            name: B.name,
           },
           q
         )
@@ -161,8 +185,8 @@ export const GBSZENEN = (() => {
         m = [(K[0] + K[1]) / 2, (K[2] + K[3]) / 2],
         p = P.map(a => [r2(a[0] - m[0]), r2(a[1] - m[1]), ...(a[2] ? [1] : [])]),
         oo = Object.assign({}, o, { f: zu ? { p, zu: true } : { p, b } }),
-        B = GBBAU.build(typ, oo);
-      if (!B) return null;
+        Ty = GBKAT.typ(typ),
+        linie = Ty.gruppe === 'Hecken und Zäune' || typ === 'mauer-frei';
       return lege(
         Object.assign(
           {
@@ -171,13 +195,13 @@ export const GBSZENEN = (() => {
             x: r2(m[0]),
             y: r2(m[1]),
             w: 0,
-            hx: B.foot.hx,
-            hy: B.foot.hy,
+            hx: (K[1] - K[0]) / 2,
+            hy: (K[3] - K[2]) / 2,
             vor: 0,
-            fl: !!B.facts.flaeche && !B.facts.linie,
-            linie: !B.facts.flaeche || !!B.facts.linie,
+            fl: !linie,
+            linie,
             frei: true,
-            name: B.facts.name,
+            name: Ty.name,
           },
           q
         )
@@ -232,10 +256,13 @@ export const GBSZENEN = (() => {
       for (const [a, ax = 0, ay = 0, aw = 0, z] of q.auf || []) {
         const i2 = nimm(a, 'ding');
         if (!i2) continue;
+        // (on it, not over its edge – whatever stands in for the table)
+        const m2 = ding(i2).mass,
+          auf = (v, i) => r2(max(-1, min(1, v / (max(0.02, (m[i] - m2[i]) / 2) || 1))) * max(0.02, (m[i] - m2[i]) / 2));
         moebel.push({
           d: i2,
-          x: r2(ax),
-          y: r2(ay),
+          x: auf(ax, 0),
+          y: auf(ay, 2),
           az: n360(round(90 + aw)),
           z: r2(z === 'sitz' ? (sitz ? sitz.eye - 0.76 : m[1] * 0.5) : Number.isFinite(z) ? z : m[1]),
         });
@@ -246,11 +273,12 @@ export const GBSZENEN = (() => {
         o: { w: max(0.3, zehn(m[0])), d: max(0.3, zehn(m[2])), h: max(0.2, zehn(m[1])), moebel },
         x,
         y,
-        w: drehZu(x, y, w),
+        dw: r(-1, 1) * (q.kern ? 2.5 : 6), // by hand: never quite square
         fl: false,
         name: d.name,
         vor: 0,
       };
+      t.w = n360(drehZu(x, y, w) + t.dw);
       t.hx = t.o.w / 2;
       t.hy = t.o.d / 2;
       for (const s of ['kern', 'zu', 'an', 'um']) if (q[s] !== undefined) t[s] = q[s];
@@ -304,7 +332,7 @@ export const GBSZENEN = (() => {
     const schieb = (t, dx, dy) => {
       t.x += dx;
       t.y += dy;
-      if (t.zu) t.w = n360((atan2(t.zu[0] - t.x, t.zu[1] - t.y) * 180) / PI);
+      if (t.zu) t.w = n360((atan2(t.zu[0] - t.x, t.zu[1] - t.y) * 180) / PI + (t.dw || 0));
     };
     // the outline of a hedge or a fence as short boxes
     const zaun = [];
@@ -830,9 +858,9 @@ export const GBSZENEN = (() => {
         std += 0.35;
         continue;
       }
-      const B = GBBAU.build(t.typ, t.o);
-      eur += GBLISTE.summe(B).alles;
-      std += GBPROJ.arbeit(B);
+      const B = sagt(t.typ, t.o);
+      eur += B.eur;
+      std += B.std;
       dinge++;
     }
     for (const p of L.pflanzen) {

@@ -1,0 +1,251 @@
+// natur-szenen: the ready-made corners (gbau/gb_szenen.js, gb_szenen_daten.js) on the site of today (fixtures/garten_site0.json) – every corner in three
+// sizes and many mixtures: every thing there, nothing in anything, the adviser silent, a sensible price; fitted in it gives way to houses and trees, turns to
+// the sun and the brook, and there is a good place for each on this plot. Run: node --test viz3/test/unit/natur_szenen.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { GBSZENEN as G } from '../../src/gbau/gb_szenen.js';
+import { GBKAT } from '../../src/gbau/gb_katalog.js';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBREGELN } from '../../src/gbau/gb_regeln.js';
+import { GBFORM } from '../../src/gbau/gb_form.js';
+import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
+import { GBINNEN } from '../../src/gbau/gb_innen.js';
+import { GPMODEL } from '../../src/gplan/gplan_model.js';
+import { GPRULES } from '../../src/gplan/gplan_rules.js';
+import { GPSUN } from '../../src/gplan/gplan_sun.js';
+import { GGSZBILD } from '../../src/gg/gg_szenen_bild.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)),
+  SITE = JSON.parse(fs.readFileSync(path.join(HERE, 'fixtures/garten_site0.json'), 'utf8')),
+  PF = path.join(HERE, '../../extra/pflanzen/dist/gartenplaner/'),
+  J = f => JSON.parse(fs.readFileSync(path.join(PF, f), 'utf8')),
+  DB = GPMODEL.index({ pflanzen: J('pflanzen.json'), regeln: J('regeln.json'), gilden: J('gilden.json') });
+const segD = (p, a, b) => {
+  const ux = b[0] - a[0],
+    uy = b[1] - a[1],
+    l2 = ux * ux + uy * uy,
+    t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / l2)) : 0;
+  return Math.hypot(a[0] + ux * t - p[0], a[1] + uy * t - p[1]);
+};
+const brook = (x, y) => {
+  let d = Infinity;
+  for (let i = 0; i + 1 < SITE.bach.line.length; i++) d = Math.min(d, segD([x, y], SITE.bach.line[i], SITE.bach.line[i + 1]));
+  return d;
+};
+const WEGE = SITE.paths.map(p => p.pts || p).filter(p => Array.isArray(p) && Array.isArray(p[0]));
+const BERATER = {
+  boundary: SITE.boundary,
+  buildings: [...SITE.buildings, ...SITE.reserve],
+  paths: SITE.paths,
+  pathW: SITE.pathW,
+  bridge: SITE.bridge,
+  brook,
+  ditch: SITE.bach.ditch,
+  wet: SITE.bach.wet,
+  trees: SITE.trees,
+};
+const U = {
+  grenze: SITE.boundary,
+  bauten: BERATER.buildings.map(b => ({ key: b.key, name: b.name, gen: b.gen, h: b.h, P: b.foot })),
+  baeume: SITE.trees.map(t => ({ x: t[0], y: t[1], R: t[2] || 1.5, h: t[3] || 6, r: 0.25, name: 'dem Baum' })),
+  dinge: [],
+  geplant: [],
+  wege: WEGE,
+  bach: brook,
+  boden: () => 0,
+  nord: 0,
+  sonne: (m, h) => GPSUN.sun(2026, m, 15, h),
+};
+const alle = (f, K = [0, 1, 2, 3, 4, 5]) => {
+  for (const Z of G.LISTE) for (const g of [0, 1, 2]) for (const k of K) f(Z, G.baue(Z.id, { g, k }), g, k);
+};
+// what the adviser may say anywhere: tips that belong to a thing itself
+const MIT = new Set(['feuer-regel', 'bach', 'bach-teich', 'bach-beet', 'beet-schatten', 'teich-laub', 'anbau-frei', 'sonne-klein']);
+function rat(items, pflanzen = [], site = BERATER) {
+  const I = items.map((it, i) => ({ id: i + 1, typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o, B: GBBAU.build(it.typ, it.o) })),
+    plants = pflanzen.map(q => {
+      const p = DB.byId.get(q.id);
+      return { x: q.x, y: q.y, r: GPMODEL.sizeAt(p, 999, 1).w / 2, tree: GPMODEL.isTree(p), name: p.name };
+    });
+  return GBREGELN.check(I, site, { plants }).filter(w => w.lvl === 'warn');
+}
+
+test('18 to 26 corners, each with a name, a sentence, a group and a direction of its own', () => {
+  assert.ok(G.LISTE.length >= 18 && G.LISTE.length <= 26, String(G.LISTE.length));
+  assert.equal(new Set(G.LISTE.map(z => z.id)).size, G.LISTE.length);
+  const gr = new Set(G.GRUPPEN.map(g => g[0]));
+  for (const Z of G.LISTE) {
+    assert.ok(Z.name.length > 5 && Z.name.length < 38, Z.id + ' name');
+    assert.ok(Z.kurz.length > 14 && Z.kurz.length < 60, Z.id + ' kurz ' + Z.kurz.length);
+    assert.ok(/[.!?]$/.test(Z.gut) && Z.gut.length > 50 && Z.gut.length < 170, Z.id + ' gut ' + Z.gut.length);
+    assert.ok(gr.has(Z.gruppe), Z.id);
+    assert.ok(['morgen', 'abend', 'sued', 'blick', 'bach', 'wand', 'baum', 'sterne'].includes(Z.sucht), Z.id);
+  }
+});
+
+test('every thing and every plant of a corner exists, and what stands on a table lies on it', () => {
+  alle((Z, L, g, k) => {
+    const n = `${Z.id} ${g}/${k}`;
+    assert.ok(L.teile.length >= 5, n + ': ' + L.teile.length + ' parts');
+    for (const t of L.teile) {
+      assert.ok(GBKAT.typ(t.typ), n + ' ' + t.typ);
+      if (t.typ !== 'ding') continue;
+      const d = GGDATEN.byId.get(t.d);
+      assert.ok(d, n + ' ' + t.d);
+      for (const m of t.o.moebel.slice(1)) {
+        const q = GGDATEN.byId.get(m.d);
+        assert.ok(q, n + ' ' + m.d);
+        assert.ok(Math.abs(m.x) <= d.mass[0] / 2 + 0.02 && Math.abs(m.y) <= d.mass[2] / 2 + 0.02, `${n}: ${m.d} beside ${t.d}`);
+        assert.ok(m.z >= 0 && m.z < 1.2, `${n}: ${m.d} at ${m.z}`);
+      }
+      // the plan keeps the thing as it is
+      const o = GBKAT.opts('ding', t.o);
+      assert.equal(o.moebel.length, t.o.moebel.length, n);
+      assert.ok(Math.abs(o.w - t.o.w) < 1e-9 && Math.abs(o.d - t.o.d) < 1e-9, n + ' size');
+    }
+    for (const p of L.pflanzen) assert.ok(DB.byId.has(p.id), n + ' plant ' + p.id);
+  });
+});
+
+test('nothing stands in anything, nothing important was left out', () => {
+  alle((Z, L, g, k) => {
+    const n = `${Z.id} ${g}/${k}`,
+      S = L.teile.filter(t => !t.fl && !t.linie && !t.los);
+    for (let i = 0; i < S.length; i++)
+      for (let j = i + 1; j < S.length; j++) {
+        if (!!S[i].dach !== !!S[j].dach) continue;
+        const q = G.schub(G.ecken(S[i], -0.005), G.ecken(S[j], -0.005));
+        assert.ok(!q, `${n}: ${S[i].name} in ${S[j].name} (${q && q.t.toFixed(2)})`);
+      }
+    assert.ok(L.fehlt.length === 0, `${n}: left out ${L.fehlt}`);
+  });
+});
+
+test('on open ground the adviser has no word against any corner', () => {
+  const frei = Object.assign({}, BERATER, { boundary: [[-60, -60], [60, -60], [60, 60], [-60, 60]], buildings: [], paths: [], trees: [], brook: () => 50 });
+  alle((Z, L, g, k) => {
+    const E = G.setze(L, { x: 0, y: 0, az: 90 }, { grenze: frei.boundary });
+    assert.equal(E.lv, 0, `${Z.id} ${g}/${k}: ${E.text}`);
+    assert.equal(E.items.length, L.teile.length);
+    const w = rat(E.items, E.pflanzen, frei);
+    assert.deepEqual(w.map(q => q.text), [], `${Z.id} ${g}/${k}`);
+  }, [0]);
+});
+
+test('no two mixtures alike, the same one always the same', () => {
+  for (const Z of G.LISTE) {
+    const s = k => JSON.stringify(G.baue(Z.id, { g: 1, k }).teile.map(t => [t.typ, t.d, t.x, t.y, t.w]));
+    assert.notEqual(s(0), s(1), Z.id);
+    assert.equal(s(2), s(2));
+  }
+});
+
+test('nothing in rank and file: turns and distances differ', () => {
+  for (const Z of G.LISTE) {
+    const L = G.baue(Z.id, { g: 2, k: 1 }).teile.filter(t => t.typ === 'ding'),
+      w = new Set(L.map(t => Math.round((((t.w % 90) + 90) % 90) * 2) / 2));
+    assert.ok(w.size >= Math.min(4, L.length * 0.5), `${Z.id}: ${[...w]}`);
+  }
+});
+
+test('a price and an effort one can believe', () => {
+  alle((Z, L, g, k) => {
+    const c = G.kosten(L, DB.byId);
+    assert.ok(c.eur >= 80 && c.eur < 4500, `${Z.id} ${g}/${k}: ${c.eur} €`);
+    assert.ok(c.std >= 2 && c.std < 160, `${Z.id} ${g}/${k}: ${c.std} h`);
+  }, [0]);
+  for (const Z of G.LISTE) {
+    const e = [0, 1, 2].map(g => G.baue(Z.id, { g, k: 0 })).map(l => l.teile.length + l.pflanzen.length);
+    assert.ok(e[0] < e[2], `${Z.id}: larger has more in it ${e}`);
+  }
+});
+
+test('a table with things on it costs what all of it costs', () => {
+  const L = G.baue('kerzentisch', { g: 1, k: 0 }),
+    t = L.teile.find(q => q.d === 'tisch-rund'),
+    B = GBBAU.build('ding', t.o);
+  assert.ok(GBINNEN && B.innen.preis > GGDATEN.byId.get('tisch-rund').preis);
+});
+
+test('there is a good place for every corner on this plot, and it stands there without a word against it', () => {
+  for (const Z of G.LISTE) {
+    const O = G.plaetze(Z.id, U, 3);
+    assert.ok(O.length >= 1, Z.id + ': no place');
+    for (const o of O.slice(0, 2)) {
+      assert.ok(o.text.length > 12, Z.id);
+      const L = G.baue(Z.id, { g: 1, k: 0 }),
+        a = G.anker(Z.id, o.x, o.y, U),
+        E = G.setze(L, o, U, a.baum ? { baum: a.baum } : null);
+      assert.ok(E.lv < 2, `${Z.id}: ${E.text}`);
+      const w = rat(E.items, E.pflanzen).filter(q => !MIT.has(q.k));
+      assert.deepEqual(w.map(q => q.text), [], `${Z.id} at ${o.x}, ${o.y}`);
+    }
+  }
+});
+
+test('it gives way to a tree and a house, and says no where there is no room', () => {
+  const L = G.baue('feuerplatz', { g: 1, k: 0 }),
+    frei = [[-40, -40], [40, -40], [40, 40], [-40, 40]],
+    t = L.teile.find(q => q.kern && q.d !== 'feuerkorb' && q.typ === 'ding'),
+    S = { x: 0, y: 0, az: 90 },
+    p = G.welt(S, t.x, t.y);
+  const E = G.setze(L, S, { grenze: frei, baeume: [{ x: p[0] + 0.1, y: p[1], r: 0.3, R: 2, h: 7 }] });
+  assert.ok(E.lv < 2 && E.bewegt > 0.1, JSON.stringify([E.lv, E.bewegt, E.text]));
+  const w = rat(E.items, [], Object.assign({}, BERATER, { boundary: frei, buildings: [], paths: [], brook: () => 50, trees: [[p[0] + 0.1, p[1], 2, 7]] }));
+  assert.deepEqual(w.map(q => q.text), []);
+  const H = G.setze(L, S, { grenze: frei, bauten: [{ key: 'x', name: 'Haus', h: 4, P: [[-3, -3], [3, -3], [3, 3], [-3, 3]] }] });
+  assert.equal(H.lv, 2);
+  const R = G.setze(L, { x: 39, y: 0, az: 90 }, { grenze: frei });
+  assert.equal(R.lv, 2);
+});
+
+test('it turns to the morning, the evening, the brook, away from the wall, and holds on to a tree', () => {
+  const bl = (id, x, y, V = {}) => G.blickVon(G.richtung(id, x, y, V).az),
+    nah = (a, b, t = 25) => Math.abs(((a - b + 540) % 360) - 180) <= t;
+  assert.ok(nah(bl('fruehstueck', 0, 0), 100));
+  assert.ok(nah(bl('kerzentisch', 0, 0), 278));
+  assert.ok(nah(bl('kerzentisch', 0, 0, { nord: 23 }), 301));
+  assert.ok(nah(bl('bachbank', 0, 0, { bach: x => Math.abs(x - 8) }), 90));
+  const wand = { bauten: [{ key: 'h', name: 'Haus', h: 4, P: [[-3, 0], [3, 0], [3, 5], [-3, 5]] }] },
+    a = G.anker('regenplatz', 0.4, -1.8, wand);
+  assert.equal(a.fang, 'wand');
+  assert.ok(nah(G.blickVon(a.az), 180, 1) && a.y < -0.5 && a.y > -2, JSON.stringify(a));
+  const b = G.anker('leseecke', 1.4, 0.8, { baeume: [{ x: 2, y: 2, r: 0.2, R: 3, h: 6 }] });
+  assert.deepEqual([b.x, b.y, b.fang], [2, 2, 'baum']);
+  // under a tree that stands no second one is planted
+  const L = G.baue('leseecke', { g: 1, k: 0 }),
+    E = G.setze(L, { x: 2, y: 2, az: 90 }, { baeume: [{ x: 2, y: 2, r: 0.2, R: 3, h: 6 }] }, { baum: {} });
+  assert.ok(!E.pflanzen.some(p => p.id === 'apfel-rebella') && G.setze(L, { x: 2, y: 2, az: 90 }, {}).pflanzen.some(p => p.id === 'apfel-rebella'));
+});
+
+test('the plants of a corner get on with each other', () => {
+  for (const Z of G.LISTE)
+    for (const g of [0, 1, 2]) {
+      const L = G.baue(Z.id, { g, k: 0 });
+      if (!L.pflanzen.length) continue;
+      const plan = { items: L.pflanzen.map(q => ({ id: q.id, x: q.x, y: q.y, jahr: 2026 })) },
+        frei = Object.assign({}, BERATER, { boundary: [[-60, -60], [60, -60], [60, 60], [-60, 60]], buildings: [], paths: [], trees: [], brook: () => 50 }),
+        w = GPRULES.check(plan, DB, frei, { year: 2026, age: 10, light: false }).filter(q => q.level === 'warn');
+      assert.deepEqual(w.map(q => q.text), [], `${Z.id} ${g}`);
+    }
+});
+
+test('it is laid out and fitted in fast enough to follow the pointer', () => {
+  const L = G.LISTE.map(Z => G.baue(Z.id, { g: 2, k: 0 }));
+  const t0 = performance.now();
+  let n = 0;
+  for (let r = 0; r < 4; r++) for (const l of L) (G.setze(l, { x: r * 2 - 3, y: -15 + r, az: 40 * r }, U), n++);
+  const ms = (performance.now() - t0) / n;
+  assert.ok(ms < 25, ms.toFixed(1) + ' ms');
+});
+
+test('without a picture a corner is drawn from above, day and evening', () => {
+  for (const Z of G.LISTE) for (const a of [false, true]) {
+    const s = GGSZBILD.skizze(G.baue(Z.id, { g: 1, k: 0 }), a);
+    assert.ok(s.startsWith('<svg') && s.length > 400 && !/NaN|undefined/.test(s), Z.id);
+  }
+  assert.ok(GBFORM);
+});

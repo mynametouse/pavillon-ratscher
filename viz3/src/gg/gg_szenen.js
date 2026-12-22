@@ -612,27 +612,8 @@ export const GGSZENEN = (() => {
   }
 
   // ---------------------------------------------------------------- the evening ----------------------------------------------------------------
-  // everything in the corner that burns or shines: lit or put out
-  function lichter(ids, an) {
-    const N = window.GGNUTZEN,
-      F = window.GGFEUER;
-    let n = 0;
-    for (const id of ids) {
-      if (N && N.lampen) for (const lp of N.lampen(id)) if (lp.an !== an) (N.schalte(lp.key, an), n++);
-      if (F && F.Q)
-        for (const [k, q] of F.Q)
-          if (q.id === id && an && !q.brennt) {
-            if (!q.holz) F.einlegen(k);
-            F.anzuenden(k);
-            n++;
-          }
-    }
-    if (n) markDirty(true);
-    return n;
-  }
   function abend(an) {
-    const d = Math.floor(CLOCK.t / 1440),
-      q = S.letzte;
+    const d = Math.floor(CLOCK.t / 1440);
     if (an && !S.nacht) {
       let h = 21.4;
       try {
@@ -646,11 +627,8 @@ export const GGSZENEN = (() => {
       S.nacht = null;
     } else return;
     if (DN.update) DN.update(true);
-    if (q) {
-      lichter(q.ids, an);
-      // (what has just been built is known to the lamps a moment later)
-      setTimeout(() => S.nacht && lichter(q.ids, true), 900);
-    }
+    // candles, lanterns, the fire: on (gg_dinge_abend.js), afterwards by themselves again
+    if (window.GGABEND) window.GGABEND.alle(an ? true : null);
     markDirty(true);
     const g = rahmen();
     if (g) g.neu();
@@ -1007,7 +985,6 @@ export const GGSZENEN = (() => {
     orte,
     dorthin,
     abend,
-    lichter,
     umfeld,
     frisch,
     kosten,

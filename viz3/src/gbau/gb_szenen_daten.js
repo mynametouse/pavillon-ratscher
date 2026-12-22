@@ -322,7 +322,9 @@ export const GBSZDATEN = (() => {
       gruppe: 'ruhe',
       sucht: 'baum',
       baue(K) {
+        // (where no tree stands yet: one, and the second kind it needs for its blossom)
         K.pflanze('apfel-rebella', 0, 0, { baum: true });
+        K.pflanze('apfel-rewena', -4.9, -3.4, { baum: true });
         const sitz = (x, y, w, q) => K.stell(SESSEL, x, y, w, q);
         if (K.g > 1) K.stell(['baumbank'], 0, 0, K.r(-15, 15), { um: true });
         const v = K.gr(0, 0, 0.75);
@@ -385,10 +387,10 @@ export const GBSZDATEN = (() => {
           'gras'
         );
         // the grove
-        const B = ['felsenbirne', 'eberesche', 'vogelkirsche', 'felsenbirne', 'kornelkirsche', 'mispel'],
-          n = K.gr(3, 4, 6);
+        const B = ['felsenbirne', 'pfaffenhuetchen', 'mispel', 'gemeiner-schneeball', 'quitte', 'aronia'],
+          n = K.gr(3, 4, 5);
         for (let i = 0; i < n; i++) {
-          const p = K.ring(105 + (170 * (i + K.r(0.25, 0.75))) / n, K.gr(2.7, 3.2, 3.8) + K.r(-0.25, 0.6));
+          const p = K.ring(105 + (170 * (i + K.r(0.25, 0.75))) / n, K.gr(3, 3.7, 4.4) + K.r(-0.25, 0.4));
           K.pflanze(B[(i + K.k) % B.length], p[0], p[1]);
         }
       },

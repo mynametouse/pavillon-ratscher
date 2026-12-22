@@ -1,0 +1,5 @@
+# natur-szenen: ready-made corners from the shelf into the garden (gg/gg_szenen.js) and the neighbours that could break
+natur_szenen
+natur_szenen:bilder=feuerplatz+kerzentisch+leseecke+laternenweg+fruehstueck+haengematte
+garten_rahmen
+garten_griff3

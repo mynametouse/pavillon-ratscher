@@ -55,7 +55,7 @@ export const GGSZBILD = (() => {
       h += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${zahl(0.28 * k)}" fill="#5c8a3c" opacity=".8"/>`;
     for (const t of L.teile) {
       if (t.fl) continue;
-      if (t.linie) {
+      if (t.linie && t.frei) {
         h += `<path d="M${GBFORM.kurve(t.o.f.p, false, 0.4)
           .map(p => X(p[0] + t.x) + ' ' + Y(p[1] + t.y))
           .join('L')}" fill="none" stroke="#7b6045" stroke-width="1.4"/>`;
