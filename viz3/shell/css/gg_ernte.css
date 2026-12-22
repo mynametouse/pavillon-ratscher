@@ -1,0 +1,63 @@
+/* natur-ernte: the bloom calendar (#ggbluete, viz3/src/gg/gg_bluete.js) – a wide sheet at the bottom, the garden stays above it. While it is open the
+   library, the properties, the quick bar and the tools' row make room; the lever of the views stands over the sheet. The .gg-* pieces: gestalten.css. */
+#ggbluete{position:absolute;z-index:7;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));box-sizing:border-box;display:flex;flex-direction:column;gap:7px;padding:11px 13px 12px;background:color-mix(in srgb,var(--paper) 98%,transparent)}
+#ggbluete[hidden]{display:none}
+body[data-ggbluete="1"] #ggbib,body[data-ggbluete="1"] #ggeig,body[data-ggbluete="1"] #ggwerk,body[data-ggbluete="1"] .gg-griff-schnell,body[data-ggbluete="1"] #gg-ansicht-mini,body[data-ggbluete="1"] #geoattr,body[data-ggbluete="1"] #topscale,body[data-ggbluete="1"] .gg-sonne-pan{display:none!important}
+body[data-ggbluete="1"] #gghebel,body[data-ggbluete="1"] #gghin{left:12px!important;right:12px!important;bottom:calc(var(--gg-bl-h,300px) + 22px)}
+body[data-ggbluete="1"] #gghin,body[data-ggbluete="1"] #actrow{bottom:calc(var(--gg-bl-h,300px) + 78px)!important}
+body[data-ggbluete="1"] .toast{left:12px;right:12px;max-width:min(560px,calc(100% - 40px))}
+#ggbluete button:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
+.gg-bl-i{flex:none;width:15px;height:15px;vertical-align:-3px}
+.gg-bl-k{display:flex;align-items:center;gap:14px;min-height:28px}
+.gg-bl-k>b{flex:none;font:700 16px/1.2 var(--f-display)}
+.gg-bl-satz{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 13.5px/1.35 var(--f-body)}
+.gg-bl-leg{flex:none;display:flex;gap:13px;font:400 12px/1 var(--f-body);color:var(--muted)}
+.gg-bl-leg span{display:inline-flex;align-items:center;gap:4px}
+/* the table: names on the left, twelve months of equal width */
+.gg-bl-tafel{position:relative;cursor:pointer}
+.gg-bl-mon{display:grid;grid-template-columns:var(--n) repeat(12,calc(var(--w)/12));align-items:end}
+.gg-bl-mon>.gg-mono{padding:0 0 7px 2px}
+.gg-bl-m{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;height:39px;padding:4px 2px 2px;border:0;border-radius:9px 9px 0 0;background:none;color:var(--ink);font:500 12.5px/1.15 var(--f-body);cursor:pointer}
+.gg-bl-m b{font-weight:500}
+.gg-bl-m svg{width:56px;max-width:96%;height:14px}
+.gg-bl-m em{padding:1.5px 7px;border-radius:999px;background:var(--gg-warnbg);color:var(--gg-warnfg);font:500 10.5px/1.25 var(--f-body)}
+.gg-bl-m.ruhe{color:var(--muted)}
+.gg-bl-m.heute b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:var(--larch)}
+.gg-bl-m.fest b{padding:0 8px;border-radius:999px;background:var(--ink);color:var(--paper);text-decoration:none}
+.gg-bl-roll{position:relative;max-height:clamp(104px,23vh,206px);overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--line);scrollbar-width:thin}
+.gg-bl-grund{position:absolute;top:0;left:var(--n);display:flex;width:var(--w);height:100%;min-height:100%;pointer-events:none}
+.gg-bl-grund i{flex:1;border-left:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
+.gg-bl-grund i:last-child{border-right:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
+.gg-bl-grund i.luecke{background:repeating-linear-gradient(-52deg,color-mix(in srgb,var(--gg-warnbg) 85%,transparent) 0 5px,transparent 5px 11px)}
+.gg-bl-grund i.wenig{background:color-mix(in srgb,var(--gg-warnbg) 38%,transparent)}
+.gg-bl-grund i.ruhe{background:color-mix(in srgb,var(--plate) 55%,transparent)}
+.gg-bl-z{position:relative;display:grid;grid-template-columns:var(--n) var(--w);align-items:center;height:26px}
+.gg-bl-z:hover{background:color-mix(in srgb,var(--plate) 55%,transparent)}
+.gg-bl-z.neu{animation:gg-bl-neu 2.6s ease-out}
+@keyframes gg-bl-neu{0%,35%{background:var(--gg-okbg)}100%{background:transparent}}
+.gg-bl-n{display:flex;align-items:center;gap:5px;min-width:0;height:100%;padding:0 8px 0 2px;border:0;background:none;color:var(--ink);font:400 12.5px/1.2 var(--f-body);text-align:left;cursor:pointer}
+.gg-bl-n b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.gg-bl-n small{flex:none;font-size:11px;color:var(--muted)}
+.gg-bl-n span{flex:none;color:var(--muted)}
+.gg-bl-n:hover b{text-decoration:underline;text-underline-offset:2px}
+.gg-bl-z.alt .gg-bl-n b{font-weight:400;font-style:italic}
+.gg-bl-spur{display:block;overflow:visible}
+.gg-bl-leer{margin:0;padding:14px 4px;color:var(--muted)}
+.gg-bl-spalte{position:absolute;top:0;bottom:0;border-radius:9px;background:color-mix(in srgb,var(--gg-sel) 20%,transparent);box-shadow:inset 0 0 0 1.5px var(--gg-sel);pointer-events:none}
+.gg-bl-spalte[hidden]{display:none}
+.gg-bl-heute{position:absolute;top:39px;bottom:0;width:0;border-left:1.6px dashed var(--larch);pointer-events:none}
+/* below: the gap and what fills it */
+.gg-bl-fuss{display:flex;align-items:stretch;gap:9px;padding-top:8px;border-top:1px solid var(--line)}
+.gg-bl-wort{flex:0 1 224px;min-width:150px;display:flex;flex-direction:column;gap:3px;font:400 12.5px/1.35 var(--f-body)}
+.gg-bl-wort b{font:700 14px/1.25 var(--f-display)}
+.gg-bl-wort b.luecke,.gg-bl-wort b.wenig{color:var(--gg-warn)}
+.gg-bl-wort b.gut{color:var(--gg-ok)}
+.gg-bl-weiter{display:flex;flex-wrap:wrap;align-items:center;gap:4px;color:var(--muted);font-size:12px}
+.gg-bl-weiter .gg-chip.sm{height:21px;padding:0 7px;font-size:11.5px}
+.gg-bl-v{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:9px;padding:6px 9px 6px 6px;border:1px solid var(--line);border-radius:11px;background:var(--gg-feld)}
+.gg-bl-v>svg{flex:none;width:42px;height:42px}
+.gg-bl-v>div{flex:1;min-width:0}
+.gg-bl-v b{display:block;font:500 13.5px/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gg-bl-v small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:11.5px;line-height:1.35;color:var(--muted)}
+.gg-bl-v .gg-btn{flex:none}
+@media (max-width:1100px){.gg-bl-leg{display:none}.gg-bl-v:nth-of-type(3){display:none}}

@@ -36,6 +36,7 @@ css/gg_oeffnung.css
 css/gg_huelle.css
 css/gg_projekte.css
 css/gg_sonne.css
+css/gg_ernte.css
 css/gg_luftbild.css
 css/gg_zonen.css
 css/gg_ideen.css

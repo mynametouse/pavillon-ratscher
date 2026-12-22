@@ -1,0 +1,4 @@
+# natur-ernte: the bloom calendar (gg/gg_bluete.js), from the bed to the plate; the neighbours that could break
+natur_ernte:bluete
+garten_rahmen
+garten_sonne
