@@ -17,6 +17,7 @@ import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: walls, terrace
 import { GBGELWERK } from './gb_gelaende_werk.js'; // echt-bauen gelaende: … and how they are built, step by step
 import { GBKAT } from './gb_katalog.js';
 import { GBMEHR } from './gb_mehr.js'; // natur
+import { VSWBAU } from '../vs/vs_waerme_bau.js'; // natur-waerme
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 export const GBBAU = (() => {
   const TAN = d => Math.tan((d * Math.PI) / 180),
@@ -4053,6 +4054,7 @@ export const GBBAU = (() => {
     if (T0.kind !== 'klein' && o.innen && o.innen !== 'leer' && INNEN[o.innen])
       extra = INNEN[o.innen](K, o, B, X) || null;
     if (T0.kind === 'haus') ausbau(K, o, B, extra); // garten-innen: strike plate, window sills and handles, the sauna's guard and vents
+    if (T0.kind === 'haus' && o.innenhaut) VSWBAU.innenhaut(K, o, B, cut); // natur-waerme: an insulated house is boarded inside
     const innen = X ? X.bau(T0, o, B, K, extra) : null; // garten-innen: the room, the list of things, their colliders
     const hw = o.w / 2,
       hd = o.d / 2,

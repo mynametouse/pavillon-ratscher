@@ -1,0 +1,180 @@
+// natur waerme: heat loss, insulation, warming up, wood, stoves in their building (vs/vs_waerme*.js)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { VSWHAUS as H } from '../../src/vs/vs_waerme_haus.js';
+import { VSWHOLZ as W } from '../../src/vs/vs_waerme_holz.js';
+import { VSWAERME as V } from '../../src/vs/vs_waerme.js';
+import { VSWORT } from '../../src/vs/vs_waerme_ort.js';
+import { VSKERN } from '../../src/vs/vs_kern.js';
+import { VSPROD } from '../../src/vs/vs_produkte.js';
+import { GBKAT } from '../../src/gbau/gb_katalog.js';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBLISTE } from '../../src/gbau/gb_liste.js';
+import { GBWERK } from '../../src/gbau/gb_werk.js';
+import { GBREGELN } from '../../src/gbau/gb_regeln.js';
+
+const R = (x0, x1, y0, y1) => [
+    [x0, y0],
+    [x1, y0],
+    [x1, y1],
+    [x0, y1],
+  ],
+  ORT = {
+    boundary: R(-40, 40, -40, 40),
+    buildings: [
+      { key: 'bungalow', name: 'Bungalow', h: 3.3, foot: R(-20, -15, 5, 10) },
+      { key: 'holzhaus', name: 'Holzhaus', h: 2.8, foot: R(5, 8, -12, -8.4) },
+    ],
+    paths: [],
+    trees: [],
+  },
+  haus = (typ, o = {}, w) => H.vonO(GBKAT.typ(typ), GBKAT.opts(typ, o), w),
+  GUT = { stoff: 'holzfaser', cm: 16, glas: 'zwei' };
+
+test('Wand: U-Werte in der bekannten Größe, dicker dämmt besser', () => {
+  // a boarded wall about 3, with 10 cm of wood fibre between studs about 0.35 W/(m² K)
+  assert.ok(H.uGefach(H.warmOk(), 0.02, 0) > 2.7 && H.uGefach(H.warmOk(), 0.02, 0) < 3.4);
+  const u = [6, 10, 16, 20].map(cm => H.uGefach(H.warmOk({ stoff: 'holzfaser', cm })));
+  for (let i = 1; i < 4; i++) assert.ok(u[i] < u[i - 1]);
+  assert.ok(u[1] > 0.25 && u[1] < 0.42, String(u[1]));
+  // U of a layer after ISO 6946 by hand: 1 / (0.13 + 0.1/0.04 + 0.04)
+  assert.ok(Math.abs(H.uVon([['x', 0.1, 0.04]]) - 1 / 2.67) < 1e-9);
+});
+
+test('Gebäude: Flächen und Verlust passen zur Größe; Dämmung halbiert mindestens', () => {
+  for (const T of GBKAT.TYPEN.filter(T => T.kind === 'haus')) {
+    const o = GBKAT.opts(T.id, {}),
+      S = H.vonO(T, o),
+      v = H.verlust(S);
+    assert.ok(S.V > 2 && S.V < 160, T.id + ' V ' + S.V);
+    assert.ok(
+      v.teile.every(t => t.w >= 0 && Number.isFinite(t.w)),
+      T.id
+    );
+    assert.ok(Math.abs(v.teile.reduce((s, t) => s + t.anteil, 0) - 1) < 1e-9);
+    assert.ok(H.last(S) > 0.5 && H.last(S) < 16, T.id + ' ' + H.last(S));
+    const g = H.vonO(T, o, GUT);
+    if (o.innen !== 'sauna') assert.ok(H.verlust(g).h < v.h * 0.55, T.id);
+  }
+  assert.ok(H.verlust(haus('laube', { w: 4, d: 3 })).h > H.verlust(haus('laube', { w: 2.4, d: 2 })).h);
+  for (const k of H.HEUTE) {
+    const S = H.heute(k);
+    assert.ok(H.verlust(H.heute(k, GUT)).h < H.verlust(S).h * 0.4, k);
+  }
+  assert.equal(H.heute('carport'), null);
+  assert.equal(H.vonO(GBKAT.typ('pergola'), GBKAT.opts('pergola', {})), null);
+});
+
+test('Aufheizen: gedämmt schneller, ein größerer Ofen schneller, der Speicherofen hält länger', () => {
+  const S = haus('laube'),
+    D = haus('laube', {}, GUT),
+    st = { kw: 5, kg: 83 };
+  const a = H.aufheizen(S, st),
+    b = H.aufheizen(D, st),
+    c = H.aufheizen(D, { kw: 3.9, kg: 75 });
+  assert.ok(a.min && b.min && b.min < a.min && b.min < c.min, [a.min, b.min, c.min].join());
+  assert.ok(b.min > 15 && b.min < 90);
+  for (let i = 1; i < 10; i++) assert.ok(b.P[i][1] >= b.P[i - 1][1] - 1e-6);
+  assert.ok(Math.max(...a.P.map(p => p[3])) < 260, 'der Ofen glüht nicht');
+  // eight hours without fire
+  assert.ok(H.auskuehlen(D, 20, -2, 8) > H.auskuehlen(S, 20, -2, 8) + 5);
+  assert.equal(H.aufheizen(haus('orangerie'), { kw: 3, kg: 60 }).min, null);
+});
+
+test('Taupunkt: 20 °C und 50 % geben 9,3 °C; innen dichter als außen bleibt trocken', () => {
+  assert.ok(Math.abs(H.tauVon(H.psat(20) * 0.5) - 9.27) < 0.1);
+  assert.equal(H.taupunkt(GUT).nass, false);
+  assert.equal(H.taupunkt(GUT, { bremse: false, aussen: 'pappe' }).nass, true);
+});
+
+test('Holz: Werte des LfL-Merkblatts, ein Sommer zum Trocknen, rund zwei Jahre', () => {
+  // leaflet 12: spruce 1333, pine 1516, beech 1885, oak 1929 kWh per Raummeter at 20 % water
+  for (const [a, w] of [
+    ['fichte', 1333],
+    ['kiefer', 1516],
+    ['buche', 1885],
+    ['eiche', 1929],
+  ])
+    assert.ok(Math.abs(W.kwhRm(a, 0.2) - w) < 0.015 * w, a + ' ' + W.kwhRm(a, 0.2));
+  const f = W.trocken({ art: 'fichte' });
+  assert.ok(f.fertig > 5 && f.fertig < 12);
+  assert.ok(W.trocken({ art: 'fichte', spalt: false }).fertig > 14);
+  const m = W.menge(1000, { eta: 0.8 });
+  assert.ok(m.rm > 0.8 && m.rm < 1.1 && m.fm < m.rm && m.srm > m.rm);
+  assert.ok(W.arbeit(2, { spalter: true }).h < W.arbeit(2).h);
+  assert.ok(W.wald().rm > 4 && W.wald().rm < 15);
+  assert.ok(W.hausen(2.6, 2) > W.hausen(1.8, 2));
+});
+
+test('Geräte: jedes baut, kostet etwas, nennt seine Quelle, hat einen sauberen Bauplan', () => {
+  const G = GBKAT.TYPEN.filter(T => T.vs && T.vs.gewerk === 'waerme');
+  assert.ok(G.length >= 10);
+  for (const T of G)
+    for (const p of T.vs.produkte || [null]) {
+      const B = GBBAU.build(T.id, p ? { produkt: p } : {});
+      assert.ok(B.parts.length > 9, T.id);
+      if (p) {
+        assert.equal(B.o.produkt, p);
+        assert.ok(/^https:/.test(VSPROD.von(p).url) && VSPROD.von(p).eur > 0, p);
+      }
+      assert.ok(GBLISTE.summe(B).alles > 0, T.id);
+      for (const r of B.list) assert.ok(VSPROD.preis(r.bez) > 0, T.id + ': ' + r.bez);
+      const P = GBWERK.planVon(B);
+      assert.deepEqual(GBWERK.pruefe(B, P), [], T.id + ' ' + p);
+    }
+});
+
+test('Der Ofen richtet sich nach dem Gebäude: Boden, Dach, Mündung 40 cm über dem First', () => {
+  const L = [
+    { id: 1, typ: 'laube', x: 0, y: 20, az: 90, o: {} },
+    { id: 2, typ: 'vs-ofen', x: 0.4, y: 20.2, az: 90, o: {} },
+    { id: 3, typ: 'vs-ofen', x: -18, y: 8, az: 0, o: {} },
+    { id: 4, typ: 'vs-ofen', x: 30, y: 0, az: 0, o: { zk: 3 } },
+    { id: 5, typ: 'vs-daemmung', x: 6.5, y: -10, az: 0, o: {} },
+  ];
+  assert.equal(VSWORT.passe(L, ORT), true);
+  assert.equal(VSWORT.passe(L, ORT), false, 'zweimal ist nichts mehr zu tun');
+  const first = GBBAU.build('laube', {}).facts.first;
+  assert.ok(Math.abs(L[1].o.zb - 0.25) < 0.01);
+  assert.ok(L[1].o.zk > first + 0.3 && L[1].o.zk < first + 0.55, `${L[1].o.zk} über ${first}`);
+  assert.ok(L[1].o.zd < L[1].o.zk && L[1].o.zd > 2);
+  assert.ok(L[2].o.zk > 3.6 && L[2].o.zb === 0.14);
+  assert.equal(L[3].o.zk, undefined, 'im Freien kein Schornstein');
+  assert.ok(L[4].o.aw > 15 && L[4].o.ag > 2);
+  // the chimney ends there, nothing of the stove hangs under the floor
+  const B = GBBAU.build('vs-ofen', L[1].o);
+  assert.ok(Math.abs(B.facts.first - L[1].o.zk) < 0.35);
+  assert.ok(B.parts.every(p => p.t !== 'box' || p.a[4] >= L[1].o.zb - 1e-6));
+  // … and nobody complains that it stands in a house
+  const W2 = GBREGELN.check(
+    L.map(it => Object.assign({ B: GBBAU.build(it.typ, it.o) }, it)),
+    ORT,
+    { inPoly: () => true, edgeDist: () => 9, plants: [] }
+  );
+  assert.ok(!W2.some(w => /^ueber-/.test(w.k)), JSON.stringify(W2.filter(w => /^ueber-/.test(w.k))));
+});
+
+test('Jahr: Dämmung spart Holz, ohne Ofen fehlt Wärme, ein Kessel braucht einen Puffer', () => {
+  const L = [
+      { id: 1, typ: 'laube', x: 0, y: 20, az: 90, o: {} },
+      { id: 2, typ: 'vs-ofen', x: 0, y: 20, az: 90, o: {} },
+    ],
+    N = VSKERN.netz(L, ORT),
+    ND = VSKERN.netz(L.concat({ id: 3, typ: 'vs-daemmung', x: 0.8, y: 20, az: 90, o: {} }), ORT),
+    nu = { wie: 'jahr', leute: 2 };
+  const a = V.hausjahr(V.haus(N, 1), V.quellen(N, 1), nu),
+    b = V.hausjahr(V.haus(ND, 1), V.quellen(ND, 1), nu);
+  assert.ok(b.kwh < a.kwh * 0.35, `${b.kwh} von ${a.kwh}`);
+  assert.ok(b.rm < 1.5 && a.rm > 3 && a.rm < 9);
+  assert.ok(b.deckung > 0.97);
+  const kalt = VSKERN.jahr(VSKERN.netz([], ORT, { heute: { ofen: false } }), nu);
+  assert.equal(kalt.antwort.waerme.lv, 'fehlt');
+  const K = VSKERN.pruefe(VSKERN.netz([{ id: 9, typ: 'vs-kessel', x: 6.5, y: -10, az: 0, o: {} }], ORT));
+  assert.ok(K.some(w => w.lv === 2 && /Pufferspeicher fehlt/.test(w.text)));
+  // too near to the wall
+  const E = VSKERN.pruefe(VSKERN.netz([{ id: 9, typ: 'vs-ofen', x: 5.4, y: -10, az: 90, o: {} }], ORT));
+  assert.ok(
+    E.some(w => /Holzwand|Wand/.test(w.text)),
+    JSON.stringify(E.map(w => w.text))
+  );
+});
