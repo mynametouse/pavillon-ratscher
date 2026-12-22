@@ -346,11 +346,12 @@ export const BWKARTE = (() => {
         if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && inRect(q.r, x, y)) c = q.k | (c & 0xe0 || 0x60);
     if (!(c & 31)) return 0;
     // … and nothing where the runtime knows better
-    if (gx > -1.0 && gx < 6.8 && gy > -1.0 && gy < 5.0) return 0;
+    // natur-boden: in the garden of today only the slab with the old garage keeps the grass out, later the pavilion with its gravel
+    if (NOPATH.value ? gx > 0 && gx < 4 && gy > 0 && gy < 4 : gx > -1.0 && gx < 6.8 && gy > -1.0 && gy < 5.0) return 0;
     if (STREAM.inDitch(x, y, 0.2) || STREAM.onBridge(x, y)) return 0;
     for (const f of window.SITE_FOOT || []) if (inLocal(f.b, x, y, f.hx, f.hy, f.ox, f.oy)) return 0;
     if (!NOPATH.value && gravelMask(x, y) > 0.08) return 0;
-    for (const q of R) if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && inRect(q.r, x, y, 0.12)) return 0;
+    for (const q of R) if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && inRect(q.r, x, y, q.pad ?? 0.12)) return 0; // (pad: natur-boden)
     // a lawn inside Falko's garden is his own (class 18): it grows until he mows it
     if ((c & 31) === 1 && inPoly(x, y, STREAM.GARTEN)) c = (c & 0xe0) | 18;
     const T = STREAM.TERR;

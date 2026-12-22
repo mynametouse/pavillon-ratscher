@@ -20,6 +20,7 @@ import { WXWIND } from '../wetter/wx_wind.js';
 import { BWKARTE } from './bw_karte.js';
 import { BWHALM } from './bw_halm.js';
 import { BWPHAENO } from './bw_phaeno.js';
+import { BODENGLSL } from '../garden/boden_glsl.js'; // natur-boden
 export const BWBLUME = (() => {
   const S = { meshes: [], err: '', standin: true, doy: NaN, ver: 0 };
   // ---------- species: height (m), colour, the calendar of one plant (frames of the atlas by day of year) ----------
@@ -663,6 +664,7 @@ varying vec2 vFlUv; varying vec3 vFlL; varying vec4 vFlTint;
 float flHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 ${BWHALM.cropGlsl('flHash')}
 ${BWHALM.woodGlsl('flHash')}
+${BODENGLSL.TEXT}
 // feat/fotorealismus (foto-wald): does a plant of a wood's floor stand at q? pm: its patches (the mix texture's columns ${NMX} …) –
 // the values of its soft field it stands between, which field, their size; s: the size of the class's patches (m); jit: its own
 // small offset (the patches thin out towards their edge)
@@ -736,6 +738,13 @@ void flPlant( out vec3 P ) {
   vec3 wl = bwLight( q, k7.xy, iU.w );
   float wood = m0.z > 0.0 && k7.z > 0.0 ? 1.0 : 0.0, jit = ( fract( rS * 143.7 + th * 1.9 ) - 0.5 ) * 0.1;
   int k0 = 0, ke = 0;
+  // natur-boden: in the garden's own lawn the flowers stand in drifts – here daisies, there dandelions, elsewhere hardly any –, and none on
+  // the ways where one walks
+  if ( cls == 18 || cls == 1 ) {
+    vec2 qw = q + 0.9 * vec2( boN( q * 0.9 ), boN( q * 0.9 + 31.0 ) );
+    use *= mix( 0.2, 1.9, smoothstep( 0.3, 0.72, boN( q * 0.42 + 13.0 ) ) ) * ( 1.0 - smoothstep( 0.1, 0.45, boKarte( q ).g ) );
+    if ( fract( rS * 57.3 + th ) < 0.65 ) rP = flHash( floor( qw / 1.7 ) + 5.1 );
+  }
   use *= 1.0 - 0.5 * smoothstep( 0.72, 1.0, wl.z );
   if ( wood > 0.5 ) {
     use *= m0.z;
@@ -826,7 +835,7 @@ void flPlant( out vec3 P ) {
     m.userData.leak = true;
     const ringU = { uBwFr: { value: new THREE.Vector4(10, 14, F, 0) } };
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, BWHALM.U, BWKARTE.U, BWHALM.WU, U, ringU, {
+      Object.assign(sh.uniforms, BWHALM.U, BWKARTE.U, BWHALM.WU, BODENGLSL.U, U, ringU, {
         wxSw: WXWIND.U.wxSw,
         wxSwD: WXWIND.U.wxSwD,
         wxGr: WXWIND.UG.wxGr,
