@@ -10,12 +10,16 @@
 //   az(a)           a compass heading (0 north, 90 east) of the drawing → the real one;  winkel(w) a counter-clockwise angle (degrees)
 //   stelle(o)       turns a three.js object whose place and turn were written in the drawing's coordinates (its matrix, once)
 //   kasten([x0, x1, y0, y1]) → { c, az, hx, hy } the turned box (core/geo.js inRect);  M: the turn as a Matrix4 (three's axes)
-// Switched on by ?lage=echt until everything in the garden follows; off, all of these hand back what they were given (the garden as before –
-// the tests of the garden keep their numbers). Never write the numbers of the turn anywhere else.
+// The usual state for everybody since 22.12.2026 (Falko has looked at it: „Der scheint korrekt zu liegen“). ?lage=alt (or ?lage=zeichnung) shows the
+// garden as it was drawn: then all of these hand back what they were given. On the test server (localhost), and in Node, that is the usual state –
+// as with ?bauphase in boot/boot.js –, so the older tests of the garden keep their numbers; ?lage=echt turns it on there. LAGE.normal: what an
+// address without the parameter gives. Never write the numbers of the turn anywhere else.
 import * as THREE from 'three';
 
 export const LAGE = (() => {
-  const an = /[?&]lage=echt\b/.test(location.search);
+  const wahl = (/[?&]lage=(echt|alt|zeichnung)\b/.exec(location.search) || [])[1],
+    normal = typeof location.hostname === 'string' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname),
+    an = wahl ? wahl === 'echt' : normal;
   const PHI = -23.457, // degrees, counter-clockwise positive: the garden turns clockwise
     D = [2, 2], // the middle of the slab in the drawing …
     C = [1.401, 0.262]; // … and where it really lies
@@ -43,6 +47,20 @@ export const LAGE = (() => {
     return { c: [x, y], az: az(90), hx: (b[1] - b[0]) / 2, hy: (b[3] - b[2]) / 2 };
   };
   // nord: the model's north lies this many degrees west of true north (UTM grid and GEOMAN.xf) – a sun's true azimuth + nord is its heading here
-  return { an, PHI: an ? PHI : 0, D, C: an ? C : D, nord: an ? 2.99 : 0, nach, zurueck, az, winkel, M, stelle, kasten };
+  return {
+    an,
+    normal,
+    PHI: an ? PHI : 0,
+    D,
+    C: an ? C : D,
+    nord: an ? 2.99 : 0,
+    nach,
+    zurueck,
+    az,
+    winkel,
+    M,
+    stelle,
+    kasten,
+  };
 })();
 window.LAGE = LAGE;

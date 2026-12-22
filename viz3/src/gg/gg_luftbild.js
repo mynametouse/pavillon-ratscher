@@ -8,7 +8,7 @@
 //   · what the model has today in lines over it: the houses, the small things, the crowns, the neighbours' buildings, brook and track.
 //   · while the photo is on, a house, a small thing or a tree that is dragged (or pushed with the arrow keys, turned with R by 1°) is put
 //     right: it says where it really stands, for every draft and the game (gg/gg_bestand.js asks GGLUFT.richtig).
-//   · the garden as drawn is turned against the photo; a button shows it at its real place (?lage=echt, core/gartenrahmen.js) and back.
+//   · the garden as drawn is turned against the photo; a button shows it like that (?lage=alt, core/gartenrahmen.js) and at its real place again.
 // ?luftbild (with ?modus=garten): the garden mode opens in the plan with the photo on.
 //   GGLUFT.zeige(bool) · .mix(0 … 100) · .richtig · .zustand() (tests)
 import { $, BASE, QS, stage } from '../core/head.js';
@@ -189,8 +189,9 @@ export const GGLUFT = (() => {
   // the garden at its real place, or as drawn: the whole model is built anew, straight back into the plan with the photo
   function lage() {
     const u = new URL(window.location.href);
-    if (LAGE.an) u.searchParams.delete('lage');
-    else u.searchParams.set('lage', 'echt');
+    if (LAGE.an) u.searchParams.set('lage', 'alt');
+    else if (LAGE.normal) u.searchParams.delete('lage');
+    else u.searchParams.set('lage', 'echt'); // the test server, where nothing given is the drawing
     u.searchParams.set('modus', 'garten');
     u.searchParams.set('luftbild', '1');
     if (SITEPLAN.sichere) SITEPLAN.sichere();
