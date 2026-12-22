@@ -9,6 +9,7 @@
 // What is only there for a while (pegs, strings, the open pit, the heap of soil) are parts too (hilf). A part that opens the ground says so:
 // a pit is a helper named `loch-…`: its outline as a thin box, tief: how deep (m) – gg/gg_loch.js draws the hole with its walls from it.
 import { GBGEL } from './gb_gelaende.js';
+import { GBMULDE } from './gb_mulde.js';
 export const GBGELWERK = (() => {
   const { MASS, huelle, rnd } = GBGEL;
   const de = (v, n = 1) => v.toFixed(n).replace('.', ','),
@@ -2407,6 +2408,549 @@ export const GBGELWERK = (() => {
       { text: 'Die Füllung sackt im ersten Jahr um etwa 15 %, im Frühjahr nachfüllen.', art: 'angenommen' },
     ]);
   }
+  // ---------------------------------------------------------------- ponds ----------------------------------------------------------------
+  // a basin, seen as a hole with a round outline and terraces (gg/gg_mulde.js draws it from `mulde`; without it a box). nach: the hole it
+  // turns into – dug deeper, lined, filled – so that nobody has to see it closed in between
+  const mulde = (W, id, name, M, x = {}) =>
+    W.hilf(
+      'loch-' + id,
+      name,
+      [
+        {
+          t: 'box',
+          m: 'sack',
+          a: [
+            Math.min(...M.D.map(d => d[0] - d[2])),
+            Math.max(...M.D.map(d => d[0] + d[2])),
+            Math.min(...M.D.map(d => d[1] - d[2])),
+            Math.max(...M.D.map(d => d[1] + d[2])),
+            0.012,
+            0.018,
+          ],
+          g: 'x',
+        },
+      ],
+      {
+        lager: 'schuett',
+        kg: 0.2,
+        tief: x.tief || M.tief,
+        mulde: { D: M.D, P: M.P, stoff: x.stoff || 'erde', von: x.von || 0, wasser: x.wasser == null ? null : x.wasser },
+        nach: x.nach ? 'loch-' + x.nach : null,
+      }
+    );
+  // a line of sand along the outline
+  function sandlinie(W, D, e = 0) {
+    const L = [];
+    for (let i = 0; i < D.length; i++) {
+      const [x, y, r0] = D[i],
+        r = r0 + e,
+        k = Math.max(10, Math.round((2 * Math.PI * r) / 0.13));
+      for (let j = 0; j < k; j++) {
+        const px = x + Math.cos((j / k) * 6.2832) * r,
+          py = y + Math.sin((j / k) * 6.2832) * r;
+        if (GBMULDE.rand(D, px, py) > -e + 0.004) continue;
+        if (L.some(q => Math.hypot(q.c[0] - px, q.c[1] - py) < 0.075)) continue;
+        L.push({ t: 'ball', m: 'gel_vlies', c: [px, py, 0.012], r: 0.024, sz: 0.5, det: 0 });
+      }
+    }
+    return W.hilf('sandlinie', 'Linie aus Sand', L, { lager: 'schuett', kg: 5 });
+  }
+  const kugel = p =>
+    ((4 / 3) * Math.PI * p.r ** 3 * (p.sz == null ? 1 : p.sz) * ((p.s && p.s[0] * p.s[1]) || 1) * 2600 * 10) / 10;
+  // field stones on the bank: the big ones one by one, the small ones by the handful; → [{ id, p, kg }]
+  function feldsteine(W, L, D, viele = 26) {
+    const c = [D.reduce((s, d) => s + d[0], 0) / D.length, D.reduce((s, d) => s + d[1], 0) / D.length],
+      lang = D.length > 8,
+      Q = L.map(p => ({ p, kg: kugel(p), u: lang ? p.c[0] : Math.atan2(p.c[1] - c[1], p.c[0] - c[0]) })).sort((a, b) => a.u - b.u),
+      n = Math.max(1, Math.ceil(Q.length / viele)),
+      out = [];
+    for (let i = 0; i < Q.length; i += n) {
+      const E = Q.slice(i, i + n),
+        kg = Math.max(...E.map(e => e.kg));
+      out.push({
+        id: W.teil('stein' + (out.length + 1), E.length > 1 ? `${E.length} Feldsteine` : 'Feldstein', E.map(e => e.p), {
+          lager: 'stein',
+          kg: Math.max(1, Math.round(kg)),
+          stueck: E.length,
+        }),
+        p: E.reduce((a, b) => (b.kg > a.kg ? b : a)).p,
+        kg: Math.round(kg),
+      });
+    }
+    return out;
+  }
+  // from the place outwards: where a person stands who works on the bank there
+  const hinaus = (D, x, y) => {
+    let b = D[0],
+      s = -1e9;
+    for (const d of D) {
+      const q = d[2] - Math.hypot(x - d[0], y - d[1]);
+      if (q > s) {
+        s = q;
+        b = d;
+      }
+    }
+    const n = [x - b[0], y - b[1]];
+    return Math.hypot(...n) < 1e-6 ? [0, 1] : n;
+  };
+  function teich(B) {
+    const W = werk(B),
+      o = B.o,
+      frei = B.typ === 'teichfrei',
+      D = W.wo(p => p.m === 'w_ufer').map(p => [p.c[0], p.c[1], p.r]),
+      M = GBMULDE.teich(D),
+      I = GBMULDE.inhalt(M, 0),
+      unten = GBMULDE.inhalt(M, 0.27).raum,
+      V = I.raum,
+      A = I.flaeche,
+      l = B.extra.teich || GBMULDE.liter(M),
+      fw = o.w + (frei ? 1 : 2.4),
+      fd = o.d + (frei ? 1.8 : 2.4),
+      // the deepest place, and one on the front bank
+      T0 = D.reduce((a, b) => (b[2] > a[2] ? b : a)),
+      vorn = (x, e = 0) => {
+        let y = -1e9;
+        for (const d of D) if (Math.abs(x - d[0]) < d[2]) y = Math.max(y, d[1] + Math.sqrt(d[2] ** 2 - (x - d[0]) ** 2));
+        return [x, y + e, 0];
+      },
+      xl = T0[0] - T0[2] * 0.4,
+      xr = T0[0] + T0[2] * 0.4,
+      x1 = Math.max(...D.map(d => d[0] + d[2])),
+      x0 = Math.min(...D.map(d => d[0] - d[2])),
+      liter = String(l).replace(/(\d)(\d{3})$/, '$1 $2');
+    const SL = sandlinie(W, D, 0.03);
+    W.schritt({
+      phase: 'Vorbereiten',
+      titel: 'Platz wählen, Umriss legen',
+      was: `Mit dem Gartenschlauch den Umriss auslegen, von allen Seiten ansehen, dann mit Sand nachziehen: ${de(A)} m². Gut sind fünf Stunden Sonne am Tag, etwas Schatten am Mittag und Abstand zu Laubbäumen. ${frei ? 'Dieses Stück geht in die nächsten über, abgesteckt wird der ganze Teich auf einmal.' : ''}`.trim(),
+      achten: 'Alle Buchten sind weiter als 1 m. In engen Ecken legt sich die Folie in dicke Falten.',
+      fehler: 'Die tiefste Stelle im Garten nehmen. Bei Starkregen läuft dort Erde und Dünger hinein.',
+      sicher: LEITUNG + ' Näher als 10 m an einem Bach vorher die Wasserbehörde fragen.',
+      werkzeug: ['Gartenschlauch', 'Eimer mit Sand', 'Maßband'],
+      material: ['1 Eimer heller Sand'],
+      pm: 45,
+      setzt: [SL],
+      griffe: folge()
+        .g(0, 'legen', vorn(xl), [0, 1], { dauer: 5 })
+        .g(1, 'messen', vorn(xr), [0, 1], { dauer: 5 })
+        .dann()
+        .g(0, 'giessen', vorn(xl + 0.4), [0, 1], { teil: SL, dauer: 5 }).L,
+    });
+    const L1 = mulde(W, 'mulde1', 'Mulde, 25 cm tief', M, { tief: 0.27, nach: 'mulde2' }),
+      H1 = haufen(W, 'aushub1', `Mutterboden, ${de((V - unten) * MASS.AUF)} m³ lose`, V - unten, x1 + 1.8, -o.d * 0.12, 'gel_mutter'),
+      So = soden(W, x0 - 1, o.d * 0.2, 6);
+    W.schritt({
+      phase: 'Ausheben',
+      titel: 'Sumpfzone ausheben',
+      was: `Soden abstechen, dann die ganze Fläche ausheben: am Rand eine 10 cm tiefe Stufe für den Kies, dahinter 25 cm tief. Das sind ${erd(V - unten)}. Den dunklen Boden getrennt lagern, er ist gut für Beete.`,
+      achten: `Der Rand liegt ringsum gleich hoch: Latte und Wasserwaage quer über die Mulde legen. Wasser verzeiht keine 2 cm.`,
+      fehler: 'Senkrechte Wände graben. Sie brechen nach, und Tiere kommen nicht mehr heraus.',
+      sicher: 'Die Schubkarre nur drei Viertel voll laden und auf einer Bohle fahren.',
+      werkzeug: ['Spaten', 'Schaufel', 'Schubkarre', 'Richtlatte', 'Wasserwaage'],
+      pm: 30 + (V - unten) * 170,
+      setzt: [So, L1, H1],
+      nimmt: [SL],
+      griffe: folge()
+        .g(0, 'graben', vorn(xl, -0.3), [0, 1], { teil: L1, dauer: 8 })
+        .g(1, 'graben', vorn(xr, -0.3), [0, 1], { teil: L1, dauer: 8 })
+        .g(3, 'schaufeln', [x1 - 0.2, T0[1], 0], [1, 0], { teil: H1, dauer: 8 })
+        .dann()
+        .g(2, 'wasserwaage', vorn(T0[0], -0.05), [0, 1], { dauer: 5 }).L,
+    });
+    const L2 = mulde(W, 'mulde2', `Mulde, ${cm(M.tief)} tief`, M, { von: 0.27, nach: 'vlies' }),
+      H2 = haufen(W, 'aushub2', `heller Unterboden, ${de(unten * MASS.AUF)} m³ lose`, unten, x1 + 1.6, o.d * 0.35 + 1);
+    W.schritt({
+      phase: 'Ausheben',
+      titel: M.flach ? 'Flachwasser und Tiefe ausheben' : 'Tiefe Stelle ausheben',
+      was:
+        (M.flach
+          ? `Innen eine zweite Stufe 50 cm tief, in der Mitte bis ${cm(M.tief)}: noch einmal ${erd(unten)}. `
+          : `In der Mitte bis ${cm(M.tief)} tief ausheben: noch einmal ${erd(unten)}. `) +
+        `Die Wände schräg lassen, höchstens 60 Grad, die Stufen fallen leicht nach außen ab.`,
+      achten:
+        M.tief >= 0.8
+          ? `Die tiefe Stelle ist unten eben und mindestens 60 cm breit. Bei ${cm(M.tief)} Tiefe friert sie nicht durch.`
+          : `Für mehr Tiefe ist der Teich zu schmal. Im strengen Winter friert er durch: gut für Libellen und Molche, nichts für Fische.`,
+      fehler: 'Die Stufen nach innen abfallen lassen. Sand, Erde und Pflanzen rutschen dann in die Tiefe.',
+      sicher: 'Den Aushub 60 cm von der Kante weg lagern. Nachts die Mulde absperren.',
+      werkzeug: ['Spaten', 'Schaufel', 'Schubkarre', 'Zollstock'],
+      pm: 20 + unten * 200,
+      setzt: [L2, H2],
+      nimmt: [L1],
+      griffe: folge()
+        .g(0, 'graben', [T0[0] - 0.25, T0[1], 0], [-1, 0.6], { teil: L2, dauer: 8 })
+        .g(1, 'graben', [T0[0] + 0.25, T0[1], 0], [1, 0.6], { teil: L2, dauer: 8 })
+        .g(3, 'schaufeln', vorn(xr, -0.1), [0, 1], { teil: H2, dauer: 8 })
+        .dann()
+        .g(2, 'messen', vorn(T0[0], -0.1), [0, 1], { dauer: 4 }).L,
+    });
+    const L3 = mulde(W, 'vlies', 'Mulde mit Sand und Vlies', M, { stoff: 'vlies', von: M.tief, nach: 'folie' });
+    W.schritt({
+      phase: 'Abdichten',
+      titel: 'Sand und Schutzvlies',
+      was: `Steine und Wurzeln absammeln, 5 cm Sand anwerfen und glatt streichen, etwa ${de(A * 1.2 * 0.05)} m³. Darauf ${Math.round(fw * fd)} m² Schutzvlies, die Bahnen 10 cm überlappt.`,
+      achten: 'Mit der flachen Hand über den Sand streichen: Nichts sticht, nichts ist spitz.',
+      fehler: 'Am Vlies sparen. Eine Wurzel oder ein Stein bohrt sich unter dem Druck des Wassers durch die Folie.',
+      werkzeug: ['Schaufel', 'Reibebrett', 'Schere'],
+      material: [`${de(A * 1.2 * 0.05)} m³ Sand`, `${Math.round(fw * fd)} m² Teichvlies 500 g`],
+      pm: 30 + A * 9,
+      setzt: [L3],
+      nimmt: [L2],
+      griffe: folge()
+        .g(1, 'schaufeln', vorn(xr, -0.2), [0, 1], { dauer: 5 })
+        .g(0, 'streichen', vorn(xl, -0.3), [0, 1], { dauer: 6 })
+        .dann()
+        .g(0, 'legen', vorn(xl, -0.15), [0, 1], { teil: L3, dauer: 6 })
+        .g(2, 'legen', vorn(xr, -0.15), [0, 1], { teil: L3, dauer: 6 }).L,
+    });
+    const L4 = mulde(W, 'folie', 'Mulde mit Folie', M, { stoff: 'folie', von: M.tief, nach: 'wasser' }),
+      FR = W.hilf(
+        'folienrand',
+        'Rand der Folie',
+        D.map(d => ({ t: 'pipe', m: 'gel_folie', ax: 'z', c: [d[0], d[1], 0.004], len: 0, r: d[2] + 0.4, seg: 24, scheibe: true })),
+        { lager: 'klein', kg: 2 }
+      ),
+      kgF = Math.round(fw * fd * 1.25);
+    W.schritt({
+      phase: 'Abdichten',
+      titel: 'Folie einlegen',
+      was: `Eine Folie aus einem Stück, EPDM 1 mm, ${m(fw)} × ${m(fd)}: Länge und Breite des Teichs, dazu zweimal die Tiefe und ringsum 30 cm Rand. Sie wiegt ${kgF} kg. In der Mitte ablegen, zu viert auseinanderziehen und locker in die Mulde sinken lassen.`,
+      achten: 'Rundum liegen mindestens 30 cm auf dem Rasen, die Folie hängt nirgends frei über einer Stufe.',
+      fehler: 'Gleich zuschneiden. Erst wenn das Wasser drin ist, liegt sie richtig. Abgeschnitten wird zum Schluss.',
+      sicher: 'Schuhe ausziehen oder glatte Sohlen tragen. Die gefaltete Folie tragen vier.',
+      werkzeug: ['weiche Besen'],
+      material: [`Teichfolie EPDM 1 mm, ${m(fw)} × ${m(fd)}`],
+      pm: 60 + A * 5,
+      setzt: [FR, L4],
+      nimmt: [L3],
+      griffe: folge()
+        .g(0, 'halten', vorn(xl, 0.35), [0, 1], { teil: FR, mit: 1, dauer: 6 })
+        .g(2, 'halten', [x0 - 0.3, T0[1] - 0.2, 0.05], [-1, 0], { teil: FR, dauer: 6 })
+        .g(3, 'halten', [x1 + 0.3, T0[1] - 0.2, 0.05], [1, 0], { teil: FR, dauer: 6 })
+        .dann()
+        .g(0, 'legen', vorn(xl, -0.1), [0, 1], { teil: L4, dauer: 6 })
+        .g(1, 'legen', vorn(xr, -0.1), [0, 1], { teil: L4, dauer: 6 }).L,
+    });
+    const L5 = mulde(W, 'wasser', 'Mulde, ein Drittel voll', M, {
+      stoff: 'folie',
+      von: M.tief,
+      wasser: Math.max(0.3, M.tief * 0.62),
+    });
+    W.schritt({
+      phase: 'Abdichten',
+      titel: 'Ein Drittel Wasser, Falten legen',
+      was: `Wasser einlaufen lassen, bis die Tiefe gefüllt ist. Das Gewicht zieht die Folie in die Mulde. Dabei die Falten von Hand sammeln und zu wenigen großen, flachen Falten legen. Der ganze Teich fasst rund ${liter} Liter.`,
+      achten: 'Die Folie liegt überall an, keine Falte steht wie ein Segel im Wasser.',
+      fehler: 'Ohne Pause ganz voll laufen lassen. Dann bewegt sich die Folie nicht mehr.',
+      werkzeug: ['Gartenschlauch', 'weiche Besen'],
+      material: [`${de(l / 3000)} m³ Wasser, am besten aus der Regentonne`],
+      pm: 90,
+      warten: Math.max(1, Math.round(l / 900)),
+      setzt: [L5],
+      nimmt: [L4],
+      griffe: folge()
+        .g(1, 'giessen', vorn(xr, 0.05), [0, 1], { teil: L5, dauer: 7 })
+        .g(0, 'legen', vorn(xl, -0.15), [0, 1], { dauer: 6 })
+        .dann()
+        .g(2, 'legen', [x0 + 0.2, T0[1] * 0.5, 0], [-1, 0], { dauer: 6 }).L,
+    });
+    const TD = W.teil('damm', 'Rand unter dem Kies', W.wo(p => p.m === 'w_damm'), { lager: 'schuett', kg: 60 }),
+      TU = W.teil('ufer', 'Kiesrand', [...W.wo(p => p.m === 'w_ufer'), ...W.wo(p => /^w_stein/.test(p.m) && p.knorrig == null)], {
+        lager: 'schuett',
+        kg: 60,
+      }),
+      TW = W.teil('wasser', 'Wasser', W.wo(p => p.m === 'w_wasser'), { lager: 'schuett', kg: 60 }),
+      um = D.reduce((s, d) => s + 2 * Math.PI * d[2], 0) * (D.length > 8 ? 0.2 : 0.62);
+    W.schritt({
+      phase: 'Ufer',
+      titel: 'Kiesrand anlegen, voll füllen',
+      was: `Kies 16/32 auf die schmale Randstufe geben, rundum etwa ${m(Math.round(um))}. Die Folie hinter dem Kies senkrecht hochstellen und erst jetzt eine Handbreit darüber abschneiden. Dann das Wasser bis an den Kies steigen lassen.`,
+      achten: 'Das Ende der Folie steht überall höher als das Wasser und berührt außen keine Erde.',
+      fehler: 'Rasen oder Erde bis ins Wasser reichen lassen. Sie saugen den Teich wie ein Docht leer, jeden Tag ein paar Eimer.',
+      werkzeug: ['Schaufel', 'Schere', 'Gartenschlauch', 'Wasserwaage'],
+      material: [`${de(um * 0.2 * 0.08 + 0.05)} m³ Kies 16/32`],
+      pm: 40 + um * 9,
+      warten: Math.max(1, Math.round((l * 2) / 2700)),
+      setzt: [TD, TU, TW],
+      nimmt: [L5, FR],
+      griffe: folge()
+        .g(1, 'schaufeln', vorn(xl, 0), [0, 1], { teil: TU, dauer: 6 })
+        .g(3, 'schaufeln', vorn(xr, 0), [0, 1], { teil: TU, dauer: 6 })
+        .dann()
+        .g(0, 'schneiden', vorn(T0[0], 0.05), [0, 1], { dauer: 5 })
+        .g(2, 'giessen', [x0, T0[1] * 0.5, 0.05], [-1, 0], { teil: TW, dauer: 6 }).L,
+    });
+    const ST = feldsteine(W, W.wo(p => /^w_stein/.test(p.m)), D),
+      gr = ST.slice().sort((a, b) => b.kg - a.kg),
+      Fs = folge(),
+      nSt = ST.reduce((s, e) => s + W.T.find(t => t.id === e.id).stueck, 0);
+    [gr[0], ...ST.filter(e => e !== gr[0]).slice(0, 2)].filter(Boolean).forEach((e, i) => {
+      const n = hinaus(D, e.p.c[0], e.p.c[1]);
+      Fs.bring(e.id, i % 2, [e.p.c[0], e.p.c[1], 0.1], n, e.kg > 25 ? 2 : null);
+    });
+    if (!Fs.L.length) Fs.g(0, 'legen', vorn(xl, 0), [0, 1]);
+    if (ST.length)
+      W.schritt({
+        phase: 'Ufer',
+        titel: 'Ufersteine setzen',
+        was: `${nSt} Feldsteine an die Wasserlinie legen, der schwerste wiegt etwa ${gr[0].kg} kg. Die großen zuerst, jeder liegt breit im Kies und kippelt nicht. Hinten etwa jede fünfte Stelle frei lassen, das Ufer sieht so gewachsen aus.`,
+        achten: 'Man kann auf jeden großen Stein treten, ohne dass er sich bewegt.',
+        fehler: 'Eine Perlenkette gleich großer Steine legen. Große und kleine mischen, in Gruppen, mit Lücken.',
+        sicher: RUECKEN,
+        werkzeug: ['Schubkarre', 'Handschuhe', 'Vliesreste als Unterlage'],
+        material: [`${nSt} Feldsteine`],
+        pm: 20 + nSt * 5,
+        setzt: ST.map(e => e.id),
+        griffe: Fs.L,
+      });
+    const SCH = W.wo(p => p.m === 'w_halm' || p.m === 'w_kolben'),
+      RO = W.wo(p => ['w_blatt', 'w_rosa', 'w_weiss'].includes(p.m)),
+      TS = SCH.length ? haufenweise(SCH, 0, 6).map((q, i) => W.teil('schilf' + (i + 1), 'Rohrkolben und Schilf', q, { lager: 'klein', kg: 2 })) : [],
+      TR = RO.length ? haufenweise(RO, 0, 3).map((q, i) => W.teil('seerose' + (i + 1), 'Seerose im Korb', q, { lager: 'klein', kg: 6 })) : [],
+      Fp = folge();
+    [...TS.slice(0, 2), ...TR.slice(0, 1)].forEach((id, i) => {
+      const c = mitte(W.T.find(t => t.id === id).p).c,
+        n = hinaus(D, c[0], c[1]);
+      Fp.bring(id, i % 2 ? 2 : 0, [c[0], c[1], 0.08], n);
+    });
+    if (!Fp.L.length) Fp.g(2, 'legen', vorn(xl, -0.1), [0, 1]);
+    W.schritt({
+      phase: 'Bepflanzen',
+      titel: 'Wasserpflanzen einsetzen',
+      was: `Zwischen April und Juni pflanzen, in Körben mit magerer Erde und Kies obenauf: Rohrkolben und Sumpfdotterblume in die Sumpfzone, Tannenwedel ins Flachwasser${M.tief >= 0.5 ? ', die Seerose an die tiefste Stelle' : ''}. Vier bis fünf Pflanzen je Quadratmeter reichen.`,
+      achten: 'Nach drei bis vier Wochen wird das grüne Wasser von allein klar.',
+      fehler: 'Blumenerde nehmen oder düngen. Davon leben nur die Algen.',
+      sicher: 'Barfuß oder in Badeschuhen ins Wasser, nie allein.',
+      werkzeug: ['Pflanzkörbe', 'Schere'],
+      material: ['Wasserpflanzen aus dem Handel, nicht aus der Natur', 'Pflanzkörbe', 'Teicherde'],
+      pm: 60 + A * 6,
+      setzt: [...TS, ...TR],
+      griffe: Fp.L,
+    });
+    W.schritt({
+      phase: 'Abschluss',
+      titel: 'Ausstieg, Sicherung, aufräumen',
+      was: `An einer flachen Stelle den Kies bis ins Wasser ziehen oder ein raues Brett hineinlegen: Igel und Mäuse kommen so wieder heraus. Außen Boden und Soden bis an den Kies anlegen. Aus den ${de(V * MASS.AUF)} m³ Aushub wird ein Hügel, ein Beet oder die Füllung einer Terrasse.`,
+      achten: 'Eine Woche lang den Wasserstand messen. Ein Zentimeter am Tag ist Verdunstung, mehr ist ein Leck am Rand.',
+      fehler: 'Sofort Fische einsetzen. Sie fressen Laich und Larven, und der Teich braucht erst ein Jahr.',
+      sicher: 'Kleine Kinder ertrinken schon in 20 cm Wasser: Zaun mit Tor oder ein festes Gitter knapp unter der Oberfläche.',
+      werkzeug: ['Schaufel', 'Schubkarre', 'Zollstock'],
+      pm: 60 + V * 45,
+      nimmt: [So, H1, H2],
+      griffe: folge()
+        .g(1, 'legen', vorn(xl, 0.25), [0, 1], { dauer: 5 })
+        .g(3, 'schaufeln', [x1 + 1.1, -o.d * 0.12, 0.2], [0, 1], { dauer: 7 })
+        .dann()
+        .g(0, 'schauen', vorn(T0[0], 0.1), [0, 1], { dauer: 4 }).L,
+    });
+    return W.plan(null, [
+      { text: `Tiefe ${cm(M.tief)}: so viel, wie die Breite bei Wänden bis 60 Grad hergibt.`, art: 'angenommen' },
+      { text: 'Der Boden steht von selbst (Lehm); in reinem Sand die Wände flacher graben.', art: 'angenommen' },
+      { text: `Folie: Länge und Breite plus zweimal die Tiefe plus Rand.`, art: 'angenommen' },
+    ]);
+  }
+  // ---------------------------------------------------------------- a brook ----------------------------------------------------------------
+  function bachlauf(B) {
+    const W = werk(B),
+      o = B.o,
+      D = W.wo(p => p.m === 'w_ufer').map(p => [p.c[0], p.c[1], p.r]),
+      M = GBMULDE.bach(D),
+      I = GBMULDE.inhalt(M, 0),
+      V = I.raum,
+      hw = o.w / 2,
+      hd = o.d / 2,
+      breit = (B.extra && B.extra.breit) || D[0][2] * 2,
+      lh = Math.round((breit * 10 * 1250) / 500) * 500,
+      yb = (x, e = 0) => {
+        let y = -1e9;
+        for (const d of D) if (Math.abs(x - d[0]) < d[2]) y = Math.max(y, d[1] + Math.sqrt(d[2] ** 2 - (x - d[0]) ** 2));
+        return [x, y + e, 0];
+      },
+      SL = sandlinie(W, D, 0.03),
+      PF = W.hilf('pfloecke', 'Pflöcke am Anfang und am Ende', [pflock(-hw - 0.15, 0, 0.34), pflock(hw + 0.15, 0, 0.3)]),
+      SN = W.hilf('schnur', 'Maurerschnur, waagerecht', [schnur(-hw - 0.15, 0, hw + 0.15, 0, 0.26)]);
+    W.schritt({
+      phase: 'Vorbereiten',
+      titel: 'Verlauf und Gefälle abstecken',
+      was: `Den Lauf mit Sand auf den Rasen zeichnen, ${m(o.w)} lang, das Wasser etwa ${cm(breit)} breit, in weiten Bögen. Die Schnur waagerecht spannen und messen, wie der Boden fällt: 1 bis 2 cm je Meter genügen, mehr Höhe nehmen Staustufen auf.`,
+      achten: 'Von der Terrasse aus sieht man das Wasser auf sich zukommen, nicht wegfließen.',
+      fehler: 'Durchgehend steil bauen. Steht die Pumpe, ist der Bach sofort leer. Besser flache Becken mit kleinen Stufen dazwischen.',
+      sicher: LEITUNG + ' Einen echten Bach nie ohne die Wasserbehörde anzapfen oder umleiten.',
+      werkzeug: ['Maßband', 'Schnur', 'Wasserwaage', 'Eimer mit Sand'],
+      material: ['2 Pflöcke', '1 Eimer heller Sand'],
+      pm: 45,
+      setzt: [PF, SN, SL],
+      griffe: folge()
+        .g(0, 'haemmern', [-hw - 0.15, 0, 0.2], [-0.4, 1], { teil: PF, dauer: 4 })
+        .g(1, 'halten', [hw + 0.15, 0, 0.26], [0.4, 1], { teil: SN, dauer: 4 })
+        .dann()
+        .g(0, 'wasserwaage', [0, 0.02, 0.26], [0, 1], { dauer: 5 })
+        .g(2, 'giessen', yb(hw * 0.4), [0, 1], { teil: SL, dauer: 6 }).L,
+    });
+    const L1 = mulde(W, 'mulde', `Bachbett, ${cm(M.tief)} tief`, M, { nach: 'folie' }),
+      H = haufen(W, 'aushub', `Aushub, ${de(V * MASS.AUF)} m³ lose`, V, -hw * 0.3, -hd - 1.3),
+      So = soden(W, hw * 0.6, -hd - 1, 4);
+    W.schritt({
+      phase: 'Ausheben',
+      titel: 'Bachbett ausheben',
+      was: `Eine flache Rinne graben, ${cm(M.tief)} tief, am Rand eine kleine Stufe für den Kies: ${erd(V)}. Die Sohle abschnittsweise waagerecht anlegen, dann bleibt beim Abschalten überall Wasser stehen.`,
+      achten: 'Beide Ufer sind quer gleich hoch: Latte und Wasserwaage alle 50 cm auflegen.',
+      fehler: 'Ein V graben. Das Wasser läuft dann in einem dünnen Faden, und die Steine rutschen zur Mitte.',
+      sicher: 'Aus den Knien heben, die Schubkarre nur drei Viertel voll laden.',
+      werkzeug: ['Spaten', 'Schaufel', 'Richtlatte', 'Wasserwaage', 'Schubkarre'],
+      pm: 30 + V * 220,
+      setzt: [So, L1, H],
+      nimmt: [SL, SN],
+      griffe: folge()
+        .g(0, 'graben', yb(-hw * 0.5, -0.15), [0, 1], { teil: L1, dauer: 8 })
+        .g(1, 'graben', yb(hw * 0.35, -0.15), [0, 1], { teil: L1, dauer: 8 })
+        .g(3, 'schaufeln', [-hw * 0.3, -hd - 0.4, 0.05], [0, -1], { teil: H, dauer: 7 })
+        .dann()
+        .g(2, 'wasserwaage', yb(0, -0.05), [0, 1], { dauer: 5 }).L,
+    });
+    const L2 = mulde(W, 'folie', 'Bachbett mit Folie', M, { stoff: 'folie', von: M.tief }),
+      FR = W.hilf(
+        'folienrand',
+        'Rand der Folie',
+        D.map(d => ({ t: 'pipe', m: 'gel_folie', ax: 'z', c: [d[0], d[1], 0.004], len: 0, r: d[2] + 0.22, seg: 18, scheibe: true })),
+        { lager: 'klein', kg: 2 }
+      ),
+      fw = o.w + 0.6,
+      fd = o.d + 1.2;
+    W.schritt({
+      phase: 'Abdichten',
+      titel: 'Vlies und Folie auslegen',
+      was: `Steine absammeln, Schutzvlies einlegen, darauf die Teichfolie, ${m(fw)} × ${m(fd)}. Reicht eine Bahn nicht, liegt die obere 30 cm über der unteren, wie Dachziegel in Fließrichtung. Am Teich hängt die Folie ein Stück ins Wasser.`,
+      achten: 'Seitlich steht die Folie überall 10 cm höher als das spätere Wasser.',
+      fehler: 'Die Bahnen verkehrt herum überlappen. Das Wasser läuft in den Spalt und unter die Folie.',
+      werkzeug: ['Schere', 'weicher Besen'],
+      material: [`${de(fw * fd)} m² Teichfolie EPDM 1 mm`, `${de(fw * fd)} m² Schutzvlies`],
+      pm: 30 + o.w * 12,
+      setzt: [FR, L2],
+      nimmt: [L1],
+      griffe: folge()
+        .g(0, 'legen', yb(-hw * 0.5, 0.1), [0, 1], { teil: FR, mit: 1, dauer: 6 })
+        .dann()
+        .g(0, 'legen', yb(-hw * 0.3, -0.1), [0, 1], { teil: L2, dauer: 6 })
+        .g(2, 'legen', yb(hw * 0.5, -0.1), [0, 1], { teil: L2, dauer: 6 }).L,
+    });
+    const ys = Math.max(...D.map(d => d[1] + d[2])) + 0.32,
+      mm = lh <= 4000 ? 25 : lh <= 8000 ? 32 : 38,
+      SCH = W.hilf(
+        'schlauch',
+        'Schlauch zur Quelle',
+        [{ t: 'pipe', m: 'gel_folie', ax: 'x', c: [0, ys, 0.02], len: o.w + 0.4, r: mm / 1000 / 1.6, seg: 8, cap: true }],
+        { lager: 'klein', kg: 3 }
+      ),
+      PU = W.hilf(
+        'pumpe',
+        'Pumpe',
+        [{ t: 'box', m: 'gel_folie', a: [hw + 0.2, hw + 0.45, ys - 0.1, ys + 0.1, 0, 0.16], g: 'x' }],
+        { lager: 'klein', kg: 4 }
+      );
+    W.schritt({
+      phase: 'Abdichten',
+      titel: 'Schlauch und Pumpe',
+      was: `Einen Spiralschlauch mit ${mm} mm neben dem Lauf 30 cm tief eingraben, von der Pumpe am unteren Ende bis zur Quelle. Bei ${cm(breit)} Wasserbreite braucht es eine Pumpe mit etwa ${String(lh).replace(/(\d)(\d{3})$/, '$1 $2')} Litern in der Stunde.`,
+      achten: 'Der Schlauch macht keinen Knick, und an der Quelle steht sein Ende höher als das Wasser dort.',
+      fehler: 'Den Schlauch unter die Folie legen. Bei einem Leck muss dann der ganze Bach wieder auf.',
+      sicher: 'Strom am Wasser nur über einen FI-Schalter mit 30 mA. Den Anschluss macht der Elektriker.',
+      werkzeug: ['Spaten', 'Schraubendreher', 'Schere'],
+      material: [`${m(Math.ceil(o.w + 2))} Spiralschlauch ${mm} mm`, `Bachlaufpumpe ${lh} l/h`, 'Schlauchschellen'],
+      pm: 40 + o.w * 12,
+      setzt: [SCH, PU],
+      griffe: folge()
+        .g(0, 'graben', [-hw * 0.4, ys, 0], [0, 1], { teil: SCH, dauer: 6 })
+        .g(1, 'graben', [hw * 0.4, ys, 0], [0, 1], { teil: SCH, dauer: 6 })
+        .dann()
+        .g(0, 'legen', [-hw * 0.2, ys, 0.02], [0, 1], { teil: SCH, dauer: 5 })
+        .dann()
+        .g(1, 'schrauben', [hw + 0.3, ys, 0.1], [0, 1], { teil: PU, dauer: 5 }).L,
+    });
+    const TD = W.teil('damm', 'Rand unter dem Kies', W.wo(p => p.m === 'w_damm'), { lager: 'schuett', kg: 60 }),
+      TU = W.teil('kies', 'Kiesbett', [...W.wo(p => p.m === 'w_ufer'), ...W.wo(p => /^w_stein/.test(p.m) && p.knorrig == null)], {
+        lager: 'schuett',
+        kg: 60,
+      });
+    W.schritt({
+      phase: 'Ufer',
+      titel: 'Kies ins Bett füllen',
+      was: `Den Boden mit gewaschenem Kies 16/32 bedecken, 5 bis 8 cm hoch, und an den Rändern bis auf die kleine Stufe ziehen: etwa ${de(I.flaeche * 0.07, 2)} m³, das sind ${lose(I.flaeche * 0.07)} Schubkarren.`,
+      achten: 'Von der Folie ist nirgends mehr etwas zu sehen. Sonne und Frost machen sie sonst brüchig.',
+      fehler: 'Ungewaschenen Kies nehmen. Das Wasser bleibt wochenlang trüb, und die Pumpe setzt sich zu.',
+      werkzeug: ['Schaufel', 'Schubkarre', 'Gartenschlauch zum Waschen'],
+      material: [`${de(I.flaeche * 0.07, 2)} m³ Kies 16/32, gewaschen`],
+      pm: 20 + I.flaeche * 14,
+      setzt: [TD, TU],
+      nimmt: [L2],
+      griffe: folge()
+        .g(1, 'schaufeln', yb(-hw * 0.4, -0.05), [0, 1], { teil: TU, dauer: 6 })
+        .g(3, 'schaufeln', yb(hw * 0.4, -0.05), [0, 1], { teil: TU, dauer: 6 })
+        .dann()
+        .g(2, 'abziehen', yb(0, -0.1), [0, 1], { dauer: 5 }).L,
+    });
+    const ST = feldsteine(W, W.wo(p => /^w_stein/.test(p.m)), D),
+      gr = ST.slice().sort((a, b) => b.kg - a.kg),
+      nSt = ST.reduce((s, e) => s + W.T.find(t => t.id === e.id).stueck, 0),
+      Fs = folge();
+    [gr[0], ...ST.filter(e => e !== gr[0]).slice(0, 2)].filter(Boolean).forEach((e, i) => {
+      const n = hinaus(D, e.p.c[0], e.p.c[1]);
+      Fs.bring(e.id, i % 2, [e.p.c[0], e.p.c[1], 0.08], n, e.kg > 25 ? 2 : null);
+    });
+    if (ST.length)
+      W.schritt({
+        phase: 'Ufer',
+        titel: 'Steine setzen',
+        was: `${nSt} Feldsteine: die großen an die Außenseiten der Bögen, halb in den Kies gedrückt, die kleinen dazwischen. Zwei, drei flache mitten ins Bett legen. Wo es eng wird, fließt das Wasser schneller und plätschert.`,
+        achten: 'Kein Stein liegt auf der blanken Folie, unter den großen liegt ein Stück Vlies.',
+        fehler: 'Beide Ufer gleichmäßig mit Steinen besetzen. Ein echter Bach hat eine steile und eine flache Seite.',
+        sicher: RUECKEN,
+        werkzeug: ['Schubkarre', 'Handschuhe', 'Vliesreste'],
+        material: [`${nSt} Feldsteine`],
+        pm: 20 + nSt * 5,
+        setzt: ST.map(e => e.id),
+        griffe: Fs.L,
+      });
+    const BA = W.wo(p => p.m === 'w_bach').sort((a, b) => a.c[0] - b.c[0]),
+      TB = haufenweise(BA, 0, 5).map((q, i) => W.teil('wasser' + (i + 1), 'Wasser', q, { lager: 'schuett', kg: 60 }));
+    W.schritt({
+      phase: 'Wasser',
+      titel: 'Wasser marsch',
+      was: `Becken oder Teich füllen und die Pumpe anschalten. Eine Stunde laufen lassen und dem Wasser zusehen: Wo es über den Rand will, die Folie höher ziehen, wo es verschwindet, einen Stein umsetzen.`,
+      achten: `Pumpe aus: Unten kommen rund ${Math.max(5, Math.round((I.flaeche * 30) / 5) * 5)} Liter zurück, so viel Platz muss das Becken haben.`,
+      fehler: 'Den Rand gleich mit Erde zudecken. Erst wenn eine Stunde lang nichts entweicht, ist der Bach dicht.',
+      sicher: 'Die Pumpe nie trocken laufen lassen und vor jedem Handgriff den Stecker ziehen.',
+      werkzeug: ['Gartenschlauch', 'Gießkanne'],
+      pm: 90,
+      setzt: TB,
+      griffe: folge()
+        .g(2, 'giessen', yb(-hw * 0.6, -0.1), [0, 1], { teil: TB[0], dauer: 6 })
+        .dann()
+        .g(0, 'legen', yb(0, -0.05), [0, 1], { dauer: 5 })
+        .g(1, 'schauen', yb(hw * 0.5, 0.1), [0, 1], { dauer: 6 }).L,
+    });
+    W.schritt({
+      phase: 'Abschluss',
+      titel: 'Ränder schließen, bepflanzen',
+      was: 'Folie hinter den Steinen senkrecht hochstellen, eine Handbreit über dem Wasser abschneiden, von außen Boden und Soden dagegen. Den Schlauchgraben füllen. Sumpfdotterblume, Bachbunge und Farn an die flachen Stellen setzen.',
+      achten: 'Nirgends berührt Erde oder Rasen das Wasser, sonst saugen sie den Bach leer.',
+      fehler: 'Die Pumpe im Winter draußen lassen. Vor dem ersten Frost herausnehmen und in einem Eimer Wasser frostfrei lagern.',
+      werkzeug: ['Schere', 'Schaufel', 'Pflanzkelle', 'Schubkarre'],
+      material: ['Uferpflanzen'],
+      pm: 60 + V * 60,
+      nimmt: [FR, SCH, PU, PF, H, So],
+      griffe: folge()
+        .g(0, 'schneiden', yb(-hw * 0.4, 0.1), [0, 1], { dauer: 5 })
+        .g(3, 'schaufeln', [hw * 0.3, ys, 0], [0, 1], { dauer: 6 })
+        .dann()
+        .g(2, 'legen', yb(hw * 0.2, 0.1), [0, 1], { dauer: 5 }).L,
+    });
+    return W.plan('Bachlauf', [
+      { text: `Rinne ${cm(M.tief)} tief, 5 bis 8 cm Kies darin, das Wasser 5 bis 10 cm tief.`, art: 'angenommen' },
+      { text: `Pumpe: 1 000 bis 1 500 Liter in der Stunde je 10 cm Wasserbreite.`, art: 'angenommen' },
+      { text: 'Gemeint ist ein künstlicher Lauf im Kreis, nicht der Bach am Grundstück.', art: 'angenommen' },
+    ]);
+  }
   // ---------------------------------------------------------------- the laws ----------------------------------------------------------------
   const beruehrt = (a, b, e) =>
     a[0] <= b[1] + e &&
@@ -2529,6 +3073,11 @@ export const GBGELWERK = (() => {
     platten: plattenflaeche,
     holzdeck,
     hochbeet,
+    teich,
+    'teich-rund': teich,
+    'teich-lang': teich,
+    teichfrei: teich,
+    wasserlauf: bachlauf,
   };
   const hat = typ => !!PLAENE[typ];
   const plan = B => (B && PLAENE[B.typ] ? PLAENE[B.typ](B) : null);

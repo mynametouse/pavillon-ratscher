@@ -393,7 +393,7 @@ export const GGSCHKERN = (() => {
         if (/^loch/.test(T.id)) {
           const b = P.M.get(T.id).box,
             f = T.id.replace(/^loch/, 'fund');
-          LOCH.M.set(T.id, { x0: b[0], x1: b[1], y0: b[2], y1: b[3], z: b[5], tief: 0, voll: 0, stoff: null, ganz: T.tief || 0.9, fund: P.T.has(f) ? f : null });
+          LOCH.M.set(T.id, { x0: b[0], x1: b[1], y0: b[2], y1: b[3], z: b[5], tief: 0, voll: 0, stoff: null, ganz: T.tief || (/^loch-h/.test(T.id) ? 0.95 : 0.9), fund: P.T.has(f) ? f : null });
         }
     const N = W.schritte.length,
       Z = puffer(U, LOCH ? { teile: W.teile.filter(T => !LOCH.M.has(T.id)) } : W, P.folge),
@@ -515,6 +515,8 @@ export const GGSCHKERN = (() => {
         zuWelt(g.an, _an);
         _n[0] = g.n[0] * c - g.n[1] * s;
         _n[1] = g.n[0] * s + g.n[1] * c;
+        // (looking and checking: from the ground, however high it is)
+        if (g.art === 'schauen') _an[2] = Math.min(_an[2], z + 1.55);
         _gr.teil = g.teil;
         _gr.dauer = g.b - g.a;
         _gr.boden = z;
@@ -522,7 +524,9 @@ export const GGSCHKERN = (() => {
         _gr.ziel = (g.art === 'setzen' || g.art === 'legen') && g.teil && P.M.has(g.teil) ? zuWelt(P.M.get(g.teil).c, _zi) : null;
         f.griff(g.art, _gr, o.t);
       } else if (o.tut !== 'geh') {
-        if (o.blick) f.ruhe(zuWelt(o.blick, _bl));
+        const hoch = U.blick && U.blick(); // echt-bauen spiel: at the topping-out who has nothing to do looks up to the wreath
+        if (hoch) f.ruhe(hoch);
+        else if (o.blick) f.ruhe(zuWelt(o.blick, _bl));
         else f.ruhe();
       }
       f.takt(dt);
@@ -598,7 +602,10 @@ export const GGSCHKERN = (() => {
         if (weiter && vor) melde('schau:phase', { von: vor.phase, zu: '' });
       } else melde('schau:schritt', { nr: i + 1, n: N, schritt: neu });
       sag('schritt');
-      zeige(0);
+      if (B.hand) {
+        loecher();
+        Z.schicke();
+      } else zeige(0);
       return true;
     }
     const vor = () => (B.i < N ? zu(B.i + 1) : false),
@@ -617,27 +624,28 @@ export const GGSCHKERN = (() => {
     function ereignisse(a, b) {
       const D = B.D;
       if (b <= a || b - a > 3) return;
-      for (const g of D.griffe) {
-        if (g.a >= a && g.a < b) melde('schau:griff', { wer: g.wer, art: g.art, an: zuWelt(g.an, [0, 0, 0]), teil: g.teil, takt: Q.raffer(D, g.a) * B.tempoK });
-        if (g.b <= a || g.a >= b) continue;
-        const q = U.schlaege && U.schlaege(g.art, g.b - g.a);
-        if (!q || !(q.takt > 0)) continue;
-        const u = a - g.a,
-          v = Math.min(b, g.b) - g.a;
-        for (const e of q.bei) {
-          const n = Math.floor((v - e) / q.takt);
-          if (n >= 0 && n * q.takt + e >= Math.max(0, u)) {
-            melde('schau:schlag', { art: g.art, an: zuWelt(g.an, [0, 0, 0]) });
-            break;
-          }
+      for (const g of D.griffe) griffTakt(g, a, b, Q.raffer(D, g.a) * B.tempoK);
+      for (const e of D.setzt || []) if (e.t >= a && e.t < b) sitzt(e.id);
+    }
+    // the grip g (from g.a to g.b) between the moments a and b: its beginning, its blows
+    function griffTakt(g, a, b, takt = 1) {
+      if (g.a >= a && g.a < b) melde('schau:griff', { wer: g.wer, art: g.art, an: zuWelt(g.an, [0, 0, 0]), teil: g.teil, takt, dauer: g.b - g.a }); // echt-bauen spiel: dauer
+      if (g.b <= a || g.a >= b) return;
+      const q = U.schlaege && U.schlaege(g.art, g.b - g.a);
+      if (!q || !(q.takt > 0)) return;
+      const u = a - g.a,
+        v = Math.min(b, g.b) - g.a;
+      for (const e of q.bei) {
+        const n = Math.floor((v - e) / q.takt);
+        if (n >= 0 && n * q.takt + e >= Math.max(0, u)) {
+          melde('schau:schlag', { art: g.art, an: zuWelt(g.an, [0, 0, 0]) });
+          return;
         }
       }
-      for (const e of D.setzt || [])
-        if (e.t >= a && e.t < b) {
-          const T = P.T.get(e.id);
-          melde('schau:teil', { id: e.id, name: T.name, kg: Math.round(P.M.get(e.id).kg * 10) / 10 });
-          B.schatten = 1;
-        }
+    }
+    function sitzt(id) {
+      melde('schau:teil', { id, name: P.T.get(id).name, kg: Math.round(P.M.get(id).kg * 10) / 10 });
+      B.schatten = 1;
     }
     // ---- the picture of this moment ----
     function zeige(dt) {
@@ -688,7 +696,8 @@ export const GGSCHKERN = (() => {
       if (LOCH && !B.laeuft) loecher();
     }
     // ---------------- the camera: quiet, always towards what is being done ----------------
-    const _ra = [0, 0, 0, 0];
+    const _ra = [0, 0, 0, 0],
+      VOR = Q.neuerStand();
     const K = { da: false, v: [0, 0, 0, 0, 0, 0], t: 0 };
     function ansicht() {
       const q = U.kamera.rand ? U.kamera.rand() : { l: 0, r: 0, t: 0, b: 0, W: 1366, H: 768 },
@@ -703,7 +712,9 @@ export const GGSCHKERN = (() => {
       const k = U.kamera.lies(),
         V = ansicht();
       if (!B.kam) B.kam = Q.blick(P, B.D, { az: k.az - ort.az + 90, hind: HIND });
-      const q = Q.rahmen(P, B.D, S, Math.sin((V.eng / 2) * RAD), B.kam.c, _ra);
+      // where they will be in a moment: the camera is there when they are
+      const S1 = B.laeuft ? Q.vorschau(B.D, Q.natur(B.D, Math.min(B.D.dauer, B.tf + 1.1 * B.tempoK)), VOR) : S,
+        q = Q.rahmen(P, B.D, S1, Math.sin((V.eng / 2) * RAD), B.kam.c, _ra);
       if (B.laeuft) K.t += dt;
       // a slow drift keeps the depth of the scene alive
       const az = B.kam.az + (B.laeuft ? Math.sin(K.t * 0.16) * 5 : 0),
@@ -787,6 +798,11 @@ export const GGSCHKERN = (() => {
       figur,
       LEUTE,
       zeigePerson,
+      loecher,
+      griffTakt,
+      sitzt,
+      melde,
+      hind: HIND,
       HOF,
       KARREN,
       tempo(k) {

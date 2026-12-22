@@ -34,7 +34,7 @@ export const GGTEXTE = (() => {
     [S, 'haemmern', '', 'Klingt nach Fortschritt.'],
     [S, 'haemmern', 'nagel', 'Klingt sauber. Der Nagel hat verstanden.'],
     [R, 'haemmern', '', 'Mit Gefühl. Holz hört ganz gut.'],
-    [R, 'haemmern', 'nagel', 'Vier Schläge reichen. Mehr wird nur laut.'],
+    [R, 'haemmern', 'nagel', 'Drei kräftige Schläge reichen. Mehr wird nur laut.'],
     [C, 'haemmern', 'zu nagel', '{wer}, auf den Nagel schauen, nicht auf den Daumen.'],
     [S, 'haemmern', 'zu', 'Guter Takt, {wer}. Da wippt man mit.'],
     [R, 'haemmern', 'zu', 'Die Ziegen zählen mit. Stimmt bisher.'],
