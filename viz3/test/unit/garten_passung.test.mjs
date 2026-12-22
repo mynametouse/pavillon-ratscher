@@ -186,10 +186,11 @@ test('the way of building: what works at a wall comes first, what does not says 
     T = GBKAT.typ('anbau-veranda'),
     o0 = GBKAT.opts('anbau-veranda', { d: 3 }),
     weg = PR.ort(T, Object.assign({}, o0, { formw: 'frei' }), ...vor(S.W[0], 0.6, 1.6), [S], []),
-    war = { d: 3, an: 'bungalow', az: weg.az, fuge: weg.F.fuge };
+    fern = [weg.x + S.W[0].n[0] * 0.3, weg.y + S.W[0].n[1] * 0.3],
+    war = { d: 3, an: 'bungalow', az: weg.az, fuge: weg.F.fuge + 0.3 };
   assert.ok(weg.F.form === 'frei' && weg.F.fuge >= 1);
-  assert.equal(PR.ort(T, o0, weg.x, weg.y, [S], []), null, 'let go there by hand it would stand free');
-  assert.equal(PR.ort(T, o0, weg.x, weg.y, [S], [], war).F.form, 'giebel');
+  assert.equal(PR.ort(T, o0, ...fern, [S], []), null, 'let go there by hand it would stand free');
+  assert.equal(PR.ort(T, o0, ...fern, [S], [], war).F.form, 'giebel');
   // the options pass the catalogue, and nothing else does
   const o = GBKAT.opts('anbau-raum', frei.o);
   assert.ok(o.form === 'frei' && o.formw === 'frei' && nah(o.fuge, frei.q.F.fuge) && o.wirt.uk.length > 20);
