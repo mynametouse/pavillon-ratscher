@@ -16,7 +16,7 @@ import { MAT } from '../core/mats.js';
 import { B, beam, bldBegin, bldEnd, BUILD, COL, cyl, PHN, phase, tagPh } from '../core/geo.js';
 import { zS } from '../pavilion/house_base.js';
 import { S0 } from './env.js';
-import { gB, lcol, lwalk, rotDesc, siteGroup, worldOf } from './site_base.js';
+import { gB, hauswaende, lcol, lwalk, rotDesc, siteGroup, worldOf } from './site_base.js'; // hauswaende: echt-bauen passung
 // own seeded random numbers (core/head.js rnd() is one sequence for the whole scene – using it here would move the trees and the grass)
 const rand = (
   s => () =>
@@ -680,6 +680,13 @@ const SUED = (() => {
     r = rotDesc(b),
     T = 0.06,
     G = (x0, x1, y0, y1, z0, z1, m, o = {}) => gB(g, x0, x1, y0, y1, z0, z1, m, Object.assign({ cast: false }, o));
+  // echt-bauen passung: thin sheet metal – what is built on stands before it on its own
+  hauswaende('garage', b, [
+    ['y', -hx, -hy, hy, -1, 'blech'],
+    ['y', hx, -hy, hy, 1, 'blech'],
+    ['x', -hy, -hx, hx, -1, 'blech'],
+    ['x', hy + 0.1, -hx, hx, 1, 'blech', [{ a0: -op, a1: op, s: zf, h: zf + 1.98 }]],
+  ]);
   // concrete pads, joists, plank floor (walkable)
   for (const x of [-hx + 0.2, hx - 0.2])
     for (const y of [-hy + 0.25, 0, hy - 0.25]) G(x - 0.2, x + 0.2, y - 0.2, y + 0.2, 0, 0.06, MAT.conc);

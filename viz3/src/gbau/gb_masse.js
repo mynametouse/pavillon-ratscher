@@ -98,6 +98,9 @@ export const GBMASSE = (() => {
   GENUS.m += ' quellstein holzsteg';
   GENUS.f += ' staustufe';
   GENUS.p = 'trittsteine';
+  GENUS.f += ' trockenmauer hangterrasse natursteintreppe'; // echt-bauen gelaende
+  GENUS.m += ' senkgarten erdwall';
+  GENUS.p += ' holzstufen findlinge';
   const GEN = new Map();
   for (const g of Object.keys(GENUS)) for (const t of GENUS[g].split(' ')) GEN.set(t, g);
   // „Laube mit Veranda“ → „Laube“, „Offener Sitzpavillon“ → „Sitzpavillon“

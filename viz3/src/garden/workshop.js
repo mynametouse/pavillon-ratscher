@@ -10,7 +10,7 @@ import { ANISO, grime, markDirty, patchSV, pbrMat, plain } from '../core/assets.
 import { MAT } from '../core/mats.js';
 import { B, beam, bldBegin, bldEnd, BUILD, COL, cyl, DOORS, phase, RB, tagPh, WALK } from '../core/geo.js';
 import { placeGLB } from '../pavilion/interior.js';
-import { boardMat } from './site_base.js';
+import { boardMat, hauswaende } from './site_base.js'; // hauswaende: echt-bauen passung
 phase(null);
 export const WORKS = {
   machines: [],
@@ -168,6 +168,13 @@ const C0 = COL.length,
     (parent || scene).add(me);
     return tagPh(me);
   };
+  // echt-bauen passung: the boarded back wall, three open sides (in the site's own frame)
+  hauswaende('werkstatt', { c: [0, 0], az: 90 }, [
+    ['x', YB - 0.115, X0, X1, -1, 'wand'],
+    ['x', YF + 0.105, X0, X1, 1, 'pfosten'], // (the sign hangs before the plate)
+    ['y', X0, YB - 0.07, YF + 0.07, -1, 'pfosten'],
+    ['y', X1, YB - 0.07, YF + 0.07, 1, 'pfosten'],
+  ]);
   // --- floor, footings, frame ---
   B(X0 - 0.15, X1 + 0.15, YB - 0.15, YF + 0.3, -0.02, 0.04, M.pavers, { walk: 'stone', cast: false, grain: 'x' });
   for (const py of [YB, YF])

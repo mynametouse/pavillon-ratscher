@@ -71,7 +71,7 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
         rows = new Map(R.rows),
         row = k => rows.get(k) || '',
         st = stile(it),
-        oben = ['gr', 'drehen', ...(st ? [] : LOOK), 'dazu'],
+        oben = ['gr', 'wahl', 'drehen', ...(st ? [] : LOOK), 'dazu'],
         mehr = [...(st ? LOOK : []), ...MEHR].map(row).join('');
       return (
         oben.map(row).join('') +
