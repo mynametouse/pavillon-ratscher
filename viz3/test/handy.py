@@ -51,6 +51,11 @@ with lib.browser() as b:
     steps(1)
     E("GLHANDY.close(); GLFAHNDUNG.clear && GLFAHNDUNG.clear(); 0")
     prog0, n0, ruhig0 = ruhige_programme()
+    base_keys = None
+    try:
+        base_keys = E("(GAME.R.info.programs || []).map(p => p.cacheKey || p.name || String(p.id))")
+    except Exception:
+        pass
     # ---------------- taking it out ----------------
     for i in range(14): E(f"GLHANDY.chat('Dorfbewohner {i % 4}', 'Zeile {i} im Dorf-Chat: wer hat den Schlüssel vom Gemeindehaus? Schon wieder.')")
     E("for (const q of GLSTATE.sms) q.neu = false; GLHANDY.sms('Gerhard', 'Bring mir morgen die Leiter zurück. Gerhard.'); 0")
@@ -269,7 +274,18 @@ with lib.browser() as b:
         pic('17_peek')
         steps(5)
         progs, n, ruhig = ruhige_programme()
-        ck('no new shader programs for the phone in the hand (at most one)', progs - prog0 <= 1, f'{prog0} → {progs}, {n0}/{n} ablesungen, ruhig {ruhig0}/{ruhig}')
+        neu_satz = 'neu: unbekannt'
+        try:
+            end_progs = E("(GAME.R.info.programs || []).map(p => { let f = -1; try { const s = GAME.R.getContext().getShaderSource(p.fragmentShader); if (s) f = String(s).length; } catch (e) {} return { n: p.name || 'unbekannt', f: f, k: p.cacheKey || p.name || String(p.id) } })")
+            if base_keys is not None:
+                neu = [p for p in end_progs if p['k'] not in base_keys][:4]
+                neu_satz = ('neu: ' + ' ; '.join(p['n'] + ' (frag: ' + str(p['f']) + ', key: ' + str(p['k'])[:120] + ')' for p in neu)) if neu else 'neu: keine erkennbar'
+        except Exception:
+            neu_satz = 'neu: unbekannt'
+        msg = f'{prog0} → {progs}, {n0}/{n} ablesungen, ruhig {ruhig0}/{ruhig}'
+        if progs - prog0 > 1:
+            msg += ' ' + neu_satz
+        ck('no new shader programs for the phone in the hand (at most one)', progs - prog0 <= 1, msg)
     if 'halten' in SECT:
         try: sect_halten()
         except Exception as e:
