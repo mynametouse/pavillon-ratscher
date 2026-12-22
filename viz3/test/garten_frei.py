@@ -111,7 +111,8 @@ with lib.browser() as b:
         return i
 
     def kamera(az, el, r, z=1.2):
-        E(f"(() => {{ const L = GB3D.LIVE.get(GGFREI.id); GAME.orbit({az}, {el}, {r}, [L.it.x, L.it.y, L.gz + {z}]); }})()")
+        # (the building in the free part of the picture, above the kit's bar)
+        E(f"(() => {{ const L = GB3D.LIVE.get(GGFREI.id); GAME.orbit({az}, {el}, {r}, [L.it.x, L.it.y, L.gz + {z} - {r} * 0.15]); }})()")
         steps(3)
 
     lib.boot(pg, port, '?gg')
@@ -135,9 +136,11 @@ with lib.browser() as b:
         steps(3)
         druck("#ggbib .gg-regale [data-regal=selbst]")
         n = E("document.querySelectorAll('#ggbib .gg-liste .gg-card').length")
-        ck('the shelf „Selbst bauen“ has its four beginnings', n == 4, n)
+        ck('the shelf „Selbst bauen“ has its eight beginnings', n == 8, n)
+        ok = warte("[...document.querySelectorAll('#ggbib .gg-liste .gg-card img')].filter(i => i.src.startsWith('data:image/png') && i.naturalWidth === 300).length === 8", 60)
+        ck('every card has a picture made of its own parts', ok)
         bild('0-regal')
-        druck("#ggbib .gg-liste .gg-card >> nth=0" if False else "#ggbib .gg-liste .gg-card")
+        druck('#ggbib .gg-liste .gg-card')
         ck('the card is taken in the hand', E("GG.armiert && GG.armiert.id === 'v:frei-podest'"), J("GG.armiert"))
         p = J(f"TF.pix({CX}, {CY})")
         pg.mouse.move(p[0], p[1])
@@ -271,19 +274,28 @@ with lib.browser() as b:
         # the lookout's deck can be stood on, its ladder climbed
         setz('podest', CX, CY)
         o = J("(() => { const L = GB3D.LIVE.get(GGFREI.id), d = GGFREI.S.L.find(p => p.k === 'dielen'), m = d.a.map((v, i) => (v + d.b[i]) / 2), q = GB3D.toSite(L.r, m[0], m[1]); return [q[0], q[1], L.gz + m[2]]; })()")
-        n = E(f"WALK.filter(w => Math.abs(w[4] - {o[2]}) < 0.08).length")
-        ck('its deck is a floor to walk on', n >= 1, n)
+        E("GGFREI.schliesse()")
+        E(f"GG.ansicht('fuss', {{ x: {o[0]}, y: {o[1]} }})")
+        steps(6)
+        raf(3)
+        E(f"Object.assign(GAME.P, {{ x: {o[0]}, y: {o[1]}, feet: {o[2]} + 0.05, yaw: 200, pitch: -14 }})")
+        steps(20)
+        z = E("GAME.P.feet")
+        ck('one stands on its deck', abs(z - o[2]) < 0.12, [z, o[2]])
+        bild('7-oben')
 
     # ------------------------------------------------------------------ the examples to look at
     def schau():
-        for id, az, el, r in (('podest', 145, 16, 9.5), ('bruecke', 150, 20, 8), ('seilbruecke', 155, 18, 13)):
-            i = setz(id, CX, CY)
+        for id, az, el, r, z in (('podest', 104, 14, 9, 1.5), ('stelzenhaus', 100, 12, 11, 2.0), ('turm', 108, 12, 13, 2.5), ('bruecke', 118, 18, 8, 0.6),
+                                 ('seilbruecke', 112, 16, 13, 1.0), ('schaukel', 112, 12, 8, 1.2), ('burg', 122, 24, 7, 0.4)):
+            # (their front to the camera)
+            i = setz(id, CX, CY, 200)
             s = stand()
-            ck(id + ' holds as it comes', s['stufe'] == 0, s['leiste'])
+            ck(id + ' holds as it comes', s['stufe'] == 0, s['text'] or s['leiste'])
             E("GGFREI.schliesse()")
             E("GG.waehle(null)")
             L = J(f"(() => {{ const L = GB3D.LIVE.get({i}); return [L.it.x, L.it.y, L.gz]; }})()")
-            E(f"GAME.orbit({az}, {el}, {r}, [{L[0]}, {L[1]}, {L[2] + 1.3}])")
+            E(f"GAME.orbit({az}, {el}, {r}, [{L[0]}, {L[1]}, {L[2] + z}])")
             steps(4)
             raf(2)
             lib.shot(pg, OUT, '8-' + id)
