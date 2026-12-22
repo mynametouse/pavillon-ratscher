@@ -228,10 +228,13 @@ window.BT = (() => {
       g.rotation.set(0, (-(az - 90) * Math.PI) / 180, 0);
       GAME.scene.add(g);
       g.updateMatrixWorld(true);
-      if (e.licht) GGDINGE.licht(g, true);
+      if (e.licht) {
+        GGDINGE.licht(g, true);
+        if (window.GGSCHEIN && GGABEND.sofort) { GGSCHEIN.U.uT.value = 3.7; g.updateMatrixWorld(true); GGSCHEIN.schreibe(); GGABEND.sofort(); } // natur-aussen: its flames, and what it lights up, at once
+      }
       const v = new T.Vector3();
       g.traverse(o => {
-        if (!o.isMesh || !o.geometry || !o.visible || o.userData.schein) return; // (natur-aussen: not by its shine)
+        if (!o.isMesh || !o.geometry || !o.visible) return;
         const p = o.geometry.attributes.position;
         for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push(v.x, -v.z, v.y); }
       });

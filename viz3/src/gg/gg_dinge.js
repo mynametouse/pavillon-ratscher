@@ -17,7 +17,7 @@ import { KM, PAL } from '../garden/garten_kit.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GGDATEN } from './gg_dinge_daten.js';
 import { GGBILDER } from './gg_dinge_bilder.js'; // natur-aussen
-import { GGSCHEIN } from './gg_dinge_schein.js'; // natur-aussen: flames that move, halos, pools of light
+import { GGSCHEIN } from './gg_dinge_schein.js'; // natur-aussen: flames that move, halos, sparks – and the lamps that light what is near
 
 export const GGDINGE = (() => {
   const D = GGDATEN,
@@ -52,6 +52,8 @@ export const GGDINGE = (() => {
       if (o.isMesh) meshes.push(o);
     });
     for (const m of meshes) g.attach(m);
+    // natur-aussen: what of it burns or shines, in the frame of the group (site axes)
+    const LI = lichter(d, inner, new THREE.Matrix4().copy(g.matrixWorld).invert().multiply(inner.matrixWorld));
     g.remove(lehn);
     const sz = box.getSize(new THREE.Vector3()),
       big = Math.max(sz.x, sz.y, sz.z) >= 0.3;
@@ -82,33 +84,169 @@ export const GGDINGE = (() => {
         }
       }
     }
-    // a lantern or a candle: a small flame at the wick, there only while it burns
-    if (d.docht) {
-      const f = new THREE.Mesh(flamme().geo, flamme().mat);
-      GGSCHEIN.richte(f, 'lohe'); // natur-aussen
-      f.position.set(d.docht[0], d.docht[2], -d.docht[1]);
-      f.userData.flamme = true;
-      f.userData.noMerge = true;
-      f.userData.ding = d.id;
-      f.visible = false;
-      f.castShadow = false;
-      g.add(f);
-      meshes.push(f);
-      tris += 40;
-    }
     g.name = 'ding:' + d.id;
     g.userData.ding = d.id;
     g.userData.mass = [+sz.x.toFixed(3), +sz.y.toFixed(3), +sz.z.toFixed(3)];
-    const leuchtet = meshes.some(m => m.userData.flamme || m.userData.leucht);
-    return { g, tris: Math.round(tris), tex: tex.size, meshes: meshes.length, leuchtet };
+    const leuchtet = !!LI || meshes.some(m => m.userData.flamme || m.userData.leucht);
+    return { g, tris: Math.round(tris), tex: tex.size, meshes: meshes.length, leuchtet, LI };
   }
   const glows = mt => !!mt.emissiveMap || (mt.emissive.getHex() !== 0 && mt.emissiveIntensity > 0);
-  // the flame of a wick: a still drop 4 cm high (natur-aussen: gg_dinge_schein.js), one geometry and one material for all
-  let FL = null;
-  function flamme() {
-    if (!FL)
-      FL = { geo: D.geo(GK, { t: 'lohe', c: [0, 0, -0.002], r: 0.011, h: 0.042, n: 2 }), mat: GGSCHEIN.flamme() };
-    return FL;
+  // natur-aussen: the lights of a thing – its flames, halos and sparks (GGSCHEIN draws them) and the lamps that light what stands around it (GGABEND) –
+  // from the parts its data describes (K.lohe, K.hof, K.funken, K.lampe) or, for a model, from its wick or its use as a lamp. A: from the frame of the
+  // parts to that of the finished group. null: it never shines
+  const LICHTTEIL = new Set(['lohe', 'hof', 'lache', 'funken', 'lampe']);
+  function lichter(d, inner, A) {
+    const T = inner.userData.licht || [],
+      punkte = [],
+      lampen = [],
+      v = new THREE.Vector3(),
+      ort = c => {
+        v.set(c[0], c[2], -c[1]).applyMatrix4(A);
+        return [v.x, -v.z, v.y];
+      },
+      N = d.nutzen || [],
+      nl = N.find(n => n.art === 'licht'),
+      nf = N.find(n => n.art === 'feuer');
+    let k = 0;
+    const s = () => +((k++ * 0.61803 + d.id.length * 0.0937 + 0.13) % 1).toFixed(4),
+      kerze = (c, r, h) => {
+        punkte.push({ a: 'kerze', p: ort(c), w: 5 * r, h: h * 1.13, k: 1, fl: 0.12, s: s() });
+      },
+      feuer = (c, r, h) => {
+        // sheets one behind the other, the big one in the middle – from every side they lie across each other
+        for (const [dx, dz, g] of [
+          [0, 0.02, 1],
+          [0.34, 0, 0.76],
+          [0.36, 0, 0.7],
+          [0.12, 0, 0.53],
+        ]) {
+          const a = k * 2.4 + 0.6;
+          punkte.push({
+            a: 'feuer',
+            p: ort([c[0] + Math.cos(a) * dx * r, c[1] + Math.sin(a) * dx * r, c[2] + dz * h]),
+            w: 2.9 * r * g,
+            h: 1.2 * h * g,
+            k: 1,
+            fl: 0.16,
+            s: s(),
+          });
+        }
+      };
+    for (const p of T) {
+      if (p.t === 'lohe') {
+        const gross = p.r > 0.02;
+        (gross ? feuer : kerze)(p.c, p.r, p.h);
+        lampen.push(
+          gross
+            ? {
+                p: ort([p.c[0], p.c[1], p.c[2] + p.h * 0.42]),
+                cd: 60 * Math.pow((p.r * p.h) / 0.315, 0.48),
+                w: 4.2 + 22 * p.r,
+                gr: p.r + 0.05,
+                fl: 0.55,
+                c: 0xff8a38,
+                s: s(),
+              }
+            : { p: ort([p.c[0], p.c[1], p.c[2] + p.h * 0.6]), cd: 2.4, w: 3.1, gr: 0.05, fl: 0.32, c: 0xff9c48, s: s() }
+        );
+      } else if (p.t === 'hof') {
+        const o = ort(p.c);
+        punkte.push({
+          a: 'hof',
+          p: o,
+          w: p.s,
+          h: p.s,
+          k: p.k ?? 1,
+          c: p.farbe ?? (p.rot ? 0xff7a30 : 0xffb468),
+          fl: p.fl ?? (p.rot ? 0.3 : 0),
+          b: Math.max(0, o[2]),
+          s: s(),
+        });
+        if (!p.stumm)
+          lampen.push({
+            p: o,
+            cd: 5.5 * p.s,
+            w: 2.4 + 3 * Math.min(1.2, p.s),
+            gr: 0.06 + p.s * 0.12,
+            fl: 0,
+            c: p.farbe ?? 0xffb264,
+            s: s(),
+            hof: true,
+          });
+      } else if (p.t === 'funken')
+        for (let i = 0; i < p.n; i++) {
+          const a = i * 2.4,
+            q = p.r * Math.sqrt((i + 0.5) / p.n);
+          punkte.push({
+            a: 'funke',
+            p: ort([p.c[0] + Math.cos(a) * q, p.c[1] + Math.sin(a) * q, p.c[2]]),
+            w: 0.012,
+            h: 0.012,
+            k: 1,
+            fl: 0,
+            s: +(s() + i).toFixed(3),
+          });
+        }
+      else if (p.t === 'lampe')
+        lampen.push({
+          p: ort(p.c),
+          cd: p.cd,
+          w: p.weite,
+          gr: p.gr ?? 0.1,
+          fl: p.fl ?? 0,
+          c: p.farbe ?? 0xffb264,
+          s: s(),
+          fest: true,
+        });
+    }
+    // a model: the flame at its wick; a lamp of glass
+    if (d.docht) {
+      const w = d.docht;
+      punkte.push(
+        { a: 'kerze', p: w.slice(), w: 0.0425, h: 0.041, k: 1, fl: 0.12, s: s() },
+        { a: 'hof', p: w.slice(), w: 0.34, h: 0.34, k: 0.8, c: 0xffa850, fl: 0.15, b: w[2], s: s() }
+      );
+      lampen.push({
+        p: [w[0], w[1], w[2] + 0.03],
+        cd: nl ? 2.4 * nl.staerke : 2.4,
+        w: nl ? Math.max(2.5, nl.weite) : 3.1,
+        gr: 0.05,
+        fl: 0.3,
+        c: (nl && nl.farbe) || 0xff9c48,
+        s: s(),
+      });
+    } else if (d.modell && nl) {
+      punkte.push({
+        a: 'hof',
+        p: nl.at.slice(),
+        w: 0.5,
+        h: 0.5,
+        k: 0.8,
+        c: nl.farbe,
+        fl: 0,
+        b: d.decke ? undefined : nl.at[2],
+        s: s(),
+      });
+      lampen.push({ p: nl.at.slice(), cd: 3.2 * nl.staerke, w: nl.weite * 1.15, gr: 0.1, fl: 0, c: nl.farbe, s: s() });
+    } else if (nf && !lampen.length)
+      lampen.push({ p: [nf.at[0], nf.at[1], nf.at[2] + 0.18], cd: 26, w: 8, gr: 0.2, fl: 0.5, c: 0xff8a38, s: s() });
+    if (!punkte.length && !lampen.length) return null;
+    // said outright (K.lampe) counts alone; a flame's halo is its flame's light; bulbs that hang close together light as one
+    let B = lampen.some(l => l.fest) ? lampen.filter(l => l.fest) : lampen;
+    const F = B.filter(l => l.fl > 0.01),
+      nahe = (a, b, r) => Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1], a.p[2] - b.p[2]) < r;
+    B = B.filter(l => !l.hof || !F.some(f => nahe(f, l, 0.25)));
+    const Z = [];
+    for (const l of B) {
+      const z = l.hof && Z.find(q => q.hof && nahe(q, l, 0.62));
+      if (z) {
+        z.p = z.p.map((q, i) => (q * z.cd + l.p[i] * l.cd) / (z.cd + l.cd));
+        z.cd += l.cd;
+        z.w = Math.max(z.w, l.w + 0.3);
+        z.gr += 0.12;
+      } else Z.push(Object.assign({}, l));
+    }
+    return { punkte, lampen: Z };
   }
   // a copy of a material that compiles to the same shader program (as garden/garten_kit.js twin), its glow switched off
   function dunkel(mt) {
@@ -144,6 +282,9 @@ export const GGDINGE = (() => {
     wollhell: () => MAT.woolLight,
     salbei: () => MAT.sage,
     rostrot: () => MAT.rust,
+    nass: () => GB3D.mat('wasser', {}), // still, dark, the sky in it
+    strahl: () => plain({ color: 0xcfe6f2, transparent: true, opacity: 0.4, depthWrite: false, roughness: 0.1 }),
+    wellklar: () => GB3D.mat('wgsteg', {}),
   };
   // natur-aussen: a photo material in a lighter tone (its picture is darker than the thing) – same program, another colour
   function heller(m, r, g, b) {
@@ -269,11 +410,8 @@ export const GGDINGE = (() => {
     if (SMAT.has(key)) return SMAT.get(key);
     const side = st.zwei ? THREE.DoubleSide : THREE.FrontSide;
     let m;
-    // natur-aussen: living flames, halos and pools of light (gg_dinge_schein.js)
-    if (key.startsWith('an:lohe')) m = GGSCHEIN.flamme();
-    else if (key.startsWith('an:schein')) m = GGSCHEIN.schein(key.endsWith('rot'));
     // flames: plain, seen from both sides, always glowing (the program of the garden's curtains); embers and bulbs: dark until lit
-    else if (art === 'an') m = plain({ color: st.c, emissive: st.glow, emissiveIntensity: 2.4, roughness: 1, side });
+    if (art === 'an') m = plain({ color: st.c, emissive: st.glow, emissiveIntensity: 2.4, roughness: 1, side });
     else if (art === 'gl') m = plain({ color: st.c, roughness: 0.6, emissiveIntensity: 0, side });
     else if (art === 'pal') m = st.zwei ? PAL.M.double : PAL.M.front;
     else if (st.mat) m = (FOTO[st.mat] || (() => MAT.kvh))();
@@ -284,8 +422,14 @@ export const GGDINGE = (() => {
   }
   function baue(d) {
     const by = new Map(),
-      col = new THREE.Color();
+      col = new THREE.Color(),
+      licht = []; // natur-aussen
     for (const p of D.teile(d.id)) {
+      // natur-aussen: what burns and shines is drawn by gg_dinge_schein.js, not as a mesh of the thing
+      if (LICHTTEIL.has(p.t)) {
+        licht.push(p);
+        continue;
+      }
       const st = D.STOFF[p.m],
         ge = D.geo(GK, p);
       if (!st || !ge) throw new Error(d.id + ': part ' + p.t + ' of ' + p.m);
@@ -299,11 +443,7 @@ export const GGDINGE = (() => {
         } else art = 'eigen';
       }
       const key =
-        art === 'pal'
-          ? 'pal' + (st.zwei ? '2' : '1')
-          : art === 'foto'
-            ? st.mat || 'bild:' + st.bild
-            : art + ':' + p.m + (p.rot ? 'rot' : ''); // natur-aussen: the shine of a fire is redder than a lamp's
+        art === 'pal' ? 'pal' + (st.zwei ? '2' : '1') : art === 'foto' ? st.mat || 'bild:' + st.bild : art + ':' + p.m;
       const eimer = p.teil ? key + '@' + p.teil : key; // natur-aussen: a piece that moves is drawn on its own
       if (!by.has(eimer))
         by.set(eimer, {
@@ -333,7 +473,6 @@ export const GGDINGE = (() => {
       if (b.art === 'an') {
         m.userData.flamme = true;
         m.visible = false;
-        if (b.m === 'lohe' || b.m === 'schein') GGSCHEIN.richte(m, b.m); // natur-aussen
       } else if (b.art === 'gl') {
         m.userData.leucht = true;
         m.userData.glow = b.glow;
@@ -341,6 +480,7 @@ export const GGDINGE = (() => {
       }
       inner.add(m);
     }
+    if (licht.length) inner.userData.licht = licht; // natur-aussen
     return inner;
   }
   function kopie(P, o) {
@@ -401,8 +541,10 @@ export const GGDINGE = (() => {
   }
   // ---- a lamp (or a stove, a fire bowl) on or off: the glowing part gets its own material (same shader program), a flame shows only
   // while it burns ----
-  function licht(g, an) {
+  // (natur-aussen) wo: 'innen' – in a closed room only its small flames light up what is near, the room has its own lamp (garden/garten_in.js)
+  function licht(g, an, wo) {
     const d = D.byId.get(g.userData.ding),
+      P = PROTO.get(g.userData.ding),
       n = d && (d.nutzen || []).find(q => q.art === 'licht');
     g.traverse(m => {
       if (!m.isMesh) return;
@@ -417,7 +559,14 @@ export const GGDINGE = (() => {
       }
     });
     g.userData.an = !!an;
-    GGSCHEIN.merke(g, !!an); // natur-aussen: what burns moves
+    // natur-aussen: its flames and halos, and what they light up
+    if (P && P.LI)
+      GGSCHEIN.merke(
+        g,
+        !!an,
+        P.LI.punkte,
+        wo === 'innen' ? P.LI.lampen.filter(l => l.cd <= 4 && l.fl > 0) : P.LI.lampen
+      );
     markDirty();
     return !!an;
   }
@@ -428,7 +577,7 @@ export const GGDINGE = (() => {
       if (m.isMesh && m.userData.eigen) m.material.dispose();
     });
     if (g.parent) g.parent.remove(g);
-    GGSCHEIN.merke(g, false); // natur-aussen
+    GGSCHEIN.merke(g, false); // natur-aussen: its flames go with it
     markDirty(true);
   }
   // where a use of a placed thing is in the garden: pose { x, y, z, az } as a building's (az: compass direction of the local x axis)
@@ -507,6 +656,7 @@ export const GGDINGE = (() => {
     platz,
     info,
     fuss, // natur-aussen
+    lichter: id => (PROTO.get(id) && PROTO.get(id).LI) || null, // natur-aussen: its flames, halos and lamps (tests)
     S,
   };
 })();

@@ -277,7 +277,11 @@ gg/gg_dinge_licht.js        # natur-aussen light for the evening: strings of bul
 gg/gg_dinge_feuer.js        # natur-aussen fire: burning log, basket, kettle, stone barbecue, clay oven – pure
 gg/gg_dinge_sitz.js         # natur-aussen places to sit and lie: armchair, lounger, bench round a tree, stone, logs, egg chair, straw – pure
 gg/gg_dinge_bilder.js       # natur-aussen the pictures they wear, drawn when first used: end grain, straw, wicker, fleece (GGBILDER)
-gg/gg_dinge_schein.js       # natur-aussen flames that move, halos and pools of light, only while something burns (GGSCHEIN)
+gg/gg_dinge_topf.js         # natur-aussen plants in things: herb crates, hanging basket, espalier pear, bean wigwam, tubs – pure
+gg/gg_dinge_wasser.js       # natur-aussen water in small things: bird bath, zinc tub pond, hand pump, bowl with candles – pure
+gg/gg_dinge_abend_rein.js   # natur-aussen which small lamps light up what, how a flame flickers – pure (GGLICHTREIN)
+gg/gg_dinge_abend.js        # natur-aussen the lamps of the evening: what they light up, the switch for all of them (GGABEND)
+gg/gg_dinge_schein.js       # natur-aussen flames that move, halos, sparks, only while something burns (GGSCHEIN)
 gg/gg_dinge_daten.js        # feat/garten-modelle the things: kind, size, where they belong, what one does with them – pure (GGDATEN)
 gg/gg_dinge.js              # feat/garten-modelle a thing as a group in metres, loaded or built when first used; lamps, seats' places (GGDINGE)
 # feat/garten-aufbau: „Aufbau zeigen“ – a planned building phase by phase, with a cutting list (after the gbau/ modules it reads)
