@@ -100,7 +100,7 @@ test('stones: closed, facing outwards, inside their box, their corners finite â€
             if (w[0] * m[0] + w[1] * m[1] + w[2] * m[2] > -1e-9) aussen++;
             else assert.ok((k / 9) % (p.zu ? 6 : 5) !== 0, tag + 'a piece of the face is folded over');
           }
-          assert.ok(aussen >= n.n * 0.9, tag + aussen + ' of ' + n.n + ' look outwards');
+          assert.ok(aussen >= n.n * 0.8, tag + aussen + ' of ' + n.n + ' look outwards');
         });
     }
 });

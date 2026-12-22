@@ -89,6 +89,15 @@ export const GBGEL = (() => {
       E[i] = Math.min(E[i], g);
       E[(i + 1) % n] = Math.min(E[(i + 1) % n], g);
     }
+    // … and where it still would (a sharp corner of a small stone): less all round
+    for (let v = 0; v < 5; v++) {
+      const Q = P.map((q, i) => [q[0] - N[i][0] * E[i], q[1] - N[i][1] * E[i]]),
+        mu = Q.reduce((s, q) => s + q[0], 0) / n,
+        mv = Q.reduce((s, q) => s + q[1], 0) / n;
+      if (Q.every((q, i) => (q[0] - mu) * (Q[(i + 1) % n][1] - mv) - (q[1] - mv) * (Q[(i + 1) % n][0] - mu) > 1e-6))
+        break;
+      for (let i = 0; i < n; i++) E[i] *= 0.55;
+    }
     const lehn = v => -s * an * v,
       // rings [u, v, depth, nu, nv, nd]: the face inside its rounding, its edge, the back
       A = P.map((q, i) => {
@@ -321,19 +330,51 @@ export const GBGEL = (() => {
             breit = e - u;
           // a stone through two courses, or two flat ones
           const hochStein =
-              i > 0 && i < n - 1 && breit > 0.17 && breit < 0.36 && u > a0 + 0.2 && e < b0 - 0.2 && u >= von(i + 1) && rnd(k, 6) < 0.2,
+              i > 0 &&
+              i < n - 1 &&
+              breit > 0.17 &&
+              breit < 0.36 &&
+              u > a0 + 0.2 &&
+              e < b0 - 0.2 &&
+              u >= von(i + 1) &&
+              rnd(k, 6) < 0.2,
             zwei = !hochStein && hi > 0.115 && breit > 0.22 && rnd(k, 7) < 0.13;
           if (hochStein) {
-            steine.push({ P: umriss(u + tl, u - tl, e + tr, e - tr, fuge(i), fuge(i + 2), k), u0: u, u1: e, hoch: 2, k });
+            steine.push({
+              P: umriss(u + tl, u - tl, e + tr, e - tr, fuge(i), fuge(i + 2), k),
+              u0: u,
+              u1: e,
+              hoch: 2,
+              k,
+            });
             neuDurch.push([u, e]);
           } else if (zwei) {
             const t = 0.4 + 0.2 * rnd(k, 8),
               mitte = v => fuge(i)(v) * (1 - t) + fuge(i + 1)(v) * t;
             steine.push(
-              { P: umriss(u + tl, u + tl * 0.2, e + tr, e + tr * 0.2, fuge(i), mitte, k + 0.31), u0: u, u1: e, hoch: 0.5, k: k + 0.31 },
-              { P: umriss(u - tl * 0.2, u - tl, e - tr * 0.2, e - tr, mitte, fuge(i + 1), k + 0.62), u0: u, u1: e, hoch: 0.5, k: k + 0.62 }
+              {
+                P: umriss(u + tl, u + tl * 0.2, e + tr, e + tr * 0.2, fuge(i), mitte, k + 0.31),
+                u0: u,
+                u1: e,
+                hoch: 0.5,
+                k: k + 0.31,
+              },
+              {
+                P: umriss(u - tl * 0.2, u - tl, e - tr * 0.2, e - tr, mitte, fuge(i + 1), k + 0.62),
+                u0: u,
+                u1: e,
+                hoch: 0.5,
+                k: k + 0.62,
+              }
             );
-          } else steine.push({ P: umriss(u + tl, u - tl, e + tr, e - tr, fuge(i), fuge(i + 1), k), u0: u, u1: e, hoch: 1, k });
+          } else
+            steine.push({
+              P: umriss(u + tl, u - tl, e + tr, e - tr, fuge(i), fuge(i + 1), k),
+              u0: u,
+              u1: e,
+              hoch: 1,
+              k,
+            });
           if (!ende) neu.push(e);
           u = e;
           tl = tr;
@@ -499,7 +540,8 @@ export const GBGEL = (() => {
       const l = out[out.length - 1];
       if (!l || Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.02) out.push(q);
     }
-    if (out.length > 2 && Math.hypot(out[0][0] - out[out.length - 1][0], out[0][1] - out[out.length - 1][1]) < 0.02) out.pop();
+    if (out.length > 2 && Math.hypot(out[0][0] - out[out.length - 1][0], out[0][1] - out[out.length - 1][1]) < 0.02)
+      out.pop();
     return out.length >= 3 ? out : null;
   }
   // parts put since `n` belong to the group wk
@@ -565,7 +607,15 @@ export const GBGEL = (() => {
           k = seed + 900 + i * 5 + e;
         K.stein(steinMat(k), {
           ax: 'x',
-          P: umriss(-y0, -y1, y0, y1, () => Z[i], () => Z[i + 1], k),
+          P: umriss(
+            -y0,
+            -y1,
+            y0,
+            y1,
+            () => Z[i],
+            () => Z[i + 1],
+            k
+          ),
           a0: sg * (hw - kopf[e][i] + 0.006),
           a1: sg * (hw - 0.006 * rnd(k, 15)),
           r: 0.02,
@@ -752,13 +802,21 @@ export const GBGEL = (() => {
     } else K.col(-hw, -hw + 0.12, hd - 0.12, hd, 0, 0.12);
     // ---- the steps in front ----
     if (ST) {
-      treppe(K, { x0: xT - bT / 2, x1: xT + bT / 2, y: hd, ...ST, seed: seed + 300, art: x.stufen || 'block', wk: 'stufe' });
+      treppe(K, {
+        x0: xT - bT / 2,
+        x1: xT + bT / 2,
+        y: hd,
+        ...ST,
+        seed: seed + 300,
+        art: x.stufen || 'block',
+        wk: 'stufe',
+      });
       B.ver = r2((ST.n - 1) * ST.a);
     }
     B.bareL = [[-hw - 0.12, hw + 0.12, -hd - (mitBank ? 0 : 0.12), hd + 0.12]];
     if (ST && ST.n > 1) B.bareL.push([xT - bT / 2 - 0.1, xT + bT / 2 + 0.1, hd, hd + (ST.n - 1) * ST.a + 0.12]);
     const lauf = 2 * (o.d - (mitBank ? TM.lauf / 2 : 0)) + o.w + (mitBank ? 0 : o.w - 0.8),
-      Vf = Math.max(0, (o.w - 2 * tW) * ((o.d - (mitBank ? TM.lauf / 2 : tW)) - tW) * oben);
+      Vf = Math.max(0, (o.w - 2 * tW) * (o.d - (mitBank ? TM.lauf / 2 : tW) - tW) * oben);
     const Vm = (o.w - 2 * tW) * (o.d - tW) * MASS.MUTTER;
     return { ST, xT, bT, W, TM, belag, lauf, Vf, Vm, nL, yb, hw, hd, seed, an, tW };
   }
@@ -770,7 +828,8 @@ export const GBGEL = (() => {
     ...(mitBank ? [] : [[-hw - 0.1, hw + 0.1, -hd - 0.1, -hd + T + 0.1]]),
   ];
   // a long high wall is built of larger stones (and stays below 25 000 triangles): how much larger, from the area of its faces
-  const groesser = (o, h, mitBank) => clamp(Math.sqrt(((o.w + (mitBank ? 1.7 : 2) * o.d + (mitBank ? 0 : o.w)) * h) / 10.5), 1, 1.36);
+  const groesser = (o, h, mitBank) =>
+    clamp(Math.sqrt(((o.w + (mitBank ? 1.7 : 2) * o.d + (mitBank ? 0 : o.w)) * h) / 10.5), 1, 1.36);
   // the retaining walls of natural stone: in front along x, at both sides along y (and at the back); corners bonded: course by course the
   // stones of the one wall and of the other run through to the corner
   function steinwaende(K, o, q) {
@@ -786,13 +845,17 @@ export const GBGEL = (() => {
       vx = i => hw - an * zm(i) - (i % 2 ? ecke : 0),
       sy1 = i => hd - an * zm(i) - (i % 2 ? 0 : ecke),
       // the side walls step down with the bank: a course begins where the bank reaches its bed
-      sy0 = i => (mitBank ? Math.max(-hd + 0.04, -hd + MASS.BOESCH * Math.max(0, Z[clamp(i, 0, n - 1)] - 0.02)) : -hd + an * zm(i) + (i % 2 ? 0 : ecke));
+      sy0 = i =>
+        mitBank
+          ? Math.max(-hd + 0.04, -hd + MASS.BOESCH * Math.max(0, Z[clamp(i, 0, n - 1)] - 0.02))
+          : -hd + an * zm(i) + (i % 2 ? 0 : ecke);
     K.phase(1);
     schotter(K, rundum(hw, hd, T, mitBank));
     K.phase(2);
     const wk = i => 'lage' + i;
     wand(K, { ax: 'x', s: 1, fuss: hd, Z, von: i => -vx(i), bis: vx, seed, an, wk, grob });
-    for (const s of [-1, 1]) wand(K, { ax: 'y', s, fuss: s * hw, Z, von: sy0, bis: sy1, seed: seed + 100 + s * 40, an, wk, grob });
+    for (const s of [-1, 1])
+      wand(K, { ax: 'y', s, fuss: s * hw, Z, von: sy0, bis: sy1, seed: seed + 100 + s * 40, an, wk, grob });
     if (!mitBank) wand(K, { ax: 'x', s: -1, fuss: -hd, Z, von: i => -vx(i), bis: vx, seed: seed + 200, an, wk, grob });
     // small stones packed behind the face
     for (let i = 0; i < n; i++)
@@ -802,7 +865,16 @@ export const GBGEL = (() => {
           b = 0.2 + an * z1;
         K.box('gel_fuge', -hw + b, hw - b, hd - T, hd - b, z0, z1, 'x');
         for (const s of [-1, 1])
-          K.box('gel_fuge', s < 0 ? -hw + b : hw - T, s < 0 ? -hw + T : hw - b, sy0(i) + (mitBank ? 0.42 : 0.05), hd - T, z0, z1, 'y');
+          K.box(
+            'gel_fuge',
+            s < 0 ? -hw + b : hw - T,
+            s < 0 ? -hw + T : hw - b,
+            sy0(i) + (mitBank ? 0.42 : 0.05),
+            hd - T,
+            z0,
+            z1,
+            'y'
+          );
         if (!mitBank) K.box('gel_fuge', -hw + b, hw - b, -hd + b, -hd + T, z0, z1, 'x');
       });
     // coping: across the corners in front, then along the sides
@@ -812,11 +884,22 @@ export const GBGEL = (() => {
       bD = 0.36;
     platten(K, 'x', -xo, xo, yo - bD, yo, H, h, seed + 70, { wk: 'deck', rau: [0.4, 1], uneben: true });
     for (const s of [-1, 1])
-      platten(K, 'y', mitBank ? yb - 0.05 : -yo + bD, yo - bD, s < 0 ? -xo : xo - bD, s < 0 ? -xo + bD : xo, H, h, seed + 80 + s, {
-        wk: 'deck',
-        rau: s < 0 ? [1, 0.4] : [0.4, 1],
-        uneben: true,
-      });
+      platten(
+        K,
+        'y',
+        mitBank ? yb - 0.05 : -yo + bD,
+        yo - bD,
+        s < 0 ? -xo : xo - bD,
+        s < 0 ? -xo + bD : xo,
+        H,
+        h,
+        seed + 80 + s,
+        {
+          wk: 'deck',
+          rau: s < 0 ? [1, 0.4] : [0.4, 1],
+          uneben: true,
+        }
+      );
     if (!mitBank) platten(K, 'x', -xo, xo, -yo, -yo + bD, H, h, seed + 90, { wk: 'deck', rau: [1, 0.4], uneben: true });
     return {
       tief: T,
@@ -843,12 +926,19 @@ export const GBGEL = (() => {
       const k = seed + i++,
         d = D * (0.96 + 0.07 * rnd(k, 110)),
         t = zt + (rnd(k, 111) - 0.5) * 0.012;
-      K.pipe('gel_palisade', 'z', [x + (rnd(k, 112) - 0.5) * 0.006, y + (rnd(k, 113) - 0.5) * 0.006, (t - ein) / 2], t + ein, d / 2, {
-        seg: 9,
-        cap: true,
-        rot: rnd(k, 114) * 6,
-        wk,
-      });
+      K.pipe(
+        'gel_palisade',
+        'z',
+        [x + (rnd(k, 112) - 0.5) * 0.006, y + (rnd(k, 113) - 0.5) * 0.006, (t - ein) / 2],
+        t + ein,
+        d / 2,
+        {
+          seg: 9,
+          cap: true,
+          rot: rnd(k, 114) * 6,
+          wk,
+        }
+      );
       nP++;
       lfm += Math.ceil((t + ein) * 20) / 20;
     };
@@ -859,9 +949,24 @@ export const GBGEL = (() => {
     for (const x of reihe(-hw, hw)) setz(x, hd - D / 2, h, 'reihe0');
     for (const s of [-1, 1])
       for (const y of reihe(-hd, hd - D))
-        setz(s * (hw - D / 2), y, mitBank && y < yb ? Math.max(0.07, ((y + hd) / (yb + hd)) * h + 0.05) : h, s < 0 ? 'reihe1' : 'reihe2');
+        setz(
+          s * (hw - D / 2),
+          y,
+          mitBank && y < yb ? Math.max(0.07, ((y + hd) / (yb + hd)) * h + 0.05) : h,
+          s < 0 ? 'reihe1' : 'reihe2'
+        );
     if (!mitBank) for (const x of reihe(-hw + D, hw - D)) setz(x, -hd + D / 2, h, 'reihe3');
-    return { tief: D + 0.03, bankInnen: D * 0.8, innen: [-hw + D, hw - D, -hd + D, hd - D], kante: [hw, hd], n: mitBank ? 3 : 4, nP, lfm, ein, D };
+    return {
+      tief: D + 0.03,
+      bankInnen: D * 0.8,
+      innen: [-hw + D, hw - D, -hd + D, hd - D],
+      kante: [hw, hd],
+      n: mitBank ? 3 : 4,
+      nP,
+      lfm,
+      ein,
+      D,
+    };
   }
   // wire baskets filled with stones: baskets of 1 m (the last one of a row as it fits), 50 cm deep up to half a metre, two rows above
   function gabionen(K, o, q) {
@@ -869,7 +974,7 @@ export const GBGEL = (() => {
       T = h > 0.55 ? 0.5 : 0.4,
       R = h > 0.55 ? [0, r2(h / 2), h] : [0, h],
       n = R.length - 1,
-      gr = groesser(o, h * 1.25, mitBank);
+      gr = groesser(o, h * 1.25, mitBank) ** 1.4; // (the tops show too)
     let nK = 0,
       nr = 0;
     K.phase(1);
@@ -884,7 +989,17 @@ export const GBGEL = (() => {
       marke(K, wk + '.k' + nr + 's', () => {
         K.box('gel_fuge', x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, z0, z1 - 0.04, 'x');
         const seite = (ax, s, a0, a1, tiefe) => {
-          for (const c of zellen(a0 + e, a1 - e, z0 + e, z1 - e, 0.155 * gr, 0.125 * gr, k0 + (ax === 'y' ? 0 : 400) + s, 0.006, 0.7))
+          for (const c of zellen(
+            a0 + e,
+            a1 - e,
+            z0 + e,
+            z1 - e,
+            0.155 * gr,
+            0.125 * gr,
+            k0 + (ax === 'y' ? 0 : 400) + s,
+            0.006,
+            0.7
+          ))
             K.stein(steinMat(c.k), {
               ax,
               P: c.P,
@@ -896,8 +1011,30 @@ export const GBGEL = (() => {
               zu: false,
             });
           // the wire: a sheet with the picture of its bars (gb_3d.js stabmatte), four rods at the edges
-          if (ax === 'y') K.box('gel_draht', a0, a1, s > 0 ? tiefe - 0.002 : tiefe - 0.001, s > 0 ? tiefe + 0.001 : tiefe + 0.002, z0, z1, 'x', { cast: false, wk: kd });
-          else K.box('gel_draht', s > 0 ? tiefe - 0.002 : tiefe - 0.001, s > 0 ? tiefe + 0.001 : tiefe + 0.002, a0, a1, z0, z1, 'y', { cast: false, wk: kd });
+          if (ax === 'y')
+            K.box(
+              'gel_draht',
+              a0,
+              a1,
+              s > 0 ? tiefe - 0.002 : tiefe - 0.001,
+              s > 0 ? tiefe + 0.001 : tiefe + 0.002,
+              z0,
+              z1,
+              'x',
+              { cast: false, wk: kd }
+            );
+          else
+            K.box(
+              'gel_draht',
+              s > 0 ? tiefe - 0.002 : tiefe - 0.001,
+              s > 0 ? tiefe + 0.001 : tiefe + 0.002,
+              a0,
+              a1,
+              z0,
+              z1,
+              'y',
+              { cast: false, wk: kd }
+            );
         };
         if (S.v) seite('y', 1, x0, x1, y1);
         if (S.h) seite('y', -1, x0, x1, y0);
@@ -906,7 +1043,16 @@ export const GBGEL = (() => {
         // the top: stones and wire where it shows
         if (S.o)
           for (const c of zellen(x0 + e, x1 - e, y0 + e, y1 - e, 0.17 * gr, 0.15 * gr, k0 + 800, 0.006, 0.7))
-            K.stein(steinMat(c.k), { ax: 'z', P: c.P, a0: z1 - 0.07, a1: z1 - 0.012 - 0.014 * rnd(c.k, 121), r: 0.022, w: 0.008, k: c.k, zu: false });
+            K.stein(steinMat(c.k), {
+              ax: 'z',
+              P: c.P,
+              a0: z1 - 0.07,
+              a1: z1 - 0.012 - 0.014 * rnd(c.k, 121),
+              r: 0.022,
+              w: 0.008,
+              k: c.k,
+              zu: false,
+            });
         for (const [x, y] of [
           [x0, y0],
           [x1, y0],
@@ -933,10 +1079,22 @@ export const GBGEL = (() => {
         const ya = mitBank ? Math.max(-hd, -hd + MASS.BOESCH * z0 * 0.9) : -hd + T,
           S = teile(ya, hd - T);
         S.forEach(([a, b], j) =>
-          korb(s < 0 ? -hw : hw - T, s < 0 ? -hw + T : hw, a, b, z0, z1, { l: s < 0, r: s > 0, h: j === 0 && mitBank, o: ob || (mitBank && a < -hd + MASS.BOESCH * R[i + 1]) }, wk)
+          korb(
+            s < 0 ? -hw : hw - T,
+            s < 0 ? -hw + T : hw,
+            a,
+            b,
+            z0,
+            z1,
+            { l: s < 0, r: s > 0, h: j === 0 && mitBank, o: ob || (mitBank && a < -hd + MASS.BOESCH * R[i + 1]) },
+            wk
+          )
         );
       }
-      if (!mitBank) F.forEach(([a, b], j) => korb(a, b, -hd, -hd + T, z0, z1, { h: 1, l: j === 0, r: j === F.length - 1, o: ob }, wk));
+      if (!mitBank)
+        F.forEach(([a, b], j) =>
+          korb(a, b, -hd, -hd + T, z0, z1, { h: 1, l: j === 0, r: j === F.length - 1, o: ob }, wk)
+        );
     }
     return { tief: T, bankInnen: T, innen: [-hw + T, hw - T, -hd + T, hd - T], kante: [hw, hd], n, nK, Z: R };
   }
@@ -984,7 +1142,9 @@ export const GBGEL = (() => {
               wk
             );
           }
-        marke(K, wk, () => K.box('gel_fuge', x0 + 0.29, x1 - 0.29, y + 0.02, yh + 0.01, Math.max(z0, 0), z1 - 0.01, 'x'));
+        marke(K, wk, () =>
+          K.box('gel_fuge', x0 + 0.29, x1 - 0.29, y + 0.02, yh + 0.01, Math.max(z0, 0), z1 - 0.01, 'x')
+        );
       }
       K.walk(x0, x1, yv - a, yv, z1);
     }
@@ -1075,7 +1235,8 @@ export const GBGEL = (() => {
         }
       });
       marke(K, 'belag', () => {
-        for (let i = 0; i < nd; i++) K.box('boden', x0, x1, y0 + i * st + 0.003, y0 + (i + 1) * st - 0.003, z - 0.028, z, 'x');
+        for (let i = 0; i < nd; i++)
+          K.box('boden', x0, x1, y0 + i * st + 0.003, y0 + (i + 1) * st - 0.003, z - 0.028, z, 'x');
       });
       K.holz('Garten', 'Lagerhölzer', [6, 7], y1 - y0 - 0.04, nb);
       return [
@@ -1122,13 +1283,24 @@ export const GBGEL = (() => {
         y1 = Math.max(ay, by);
       if (quer) {
         K.box('moebel', x0 - 0.05, x1 + 0.05, y0 - 0.045, y0 + 0.045, z + 0.86, z + 0.9, 'x');
-        for (const zz of [0.3, 0.58]) K.box('moebel', x0, x1, y0 + 0.035, y0 + 0.057, z + zz, z + zz + 0.09, 'x', { cast: false });
+        for (const zz of [0.3, 0.58])
+          K.box('moebel', x0, x1, y0 + 0.035, y0 + 0.057, z + zz, z + zz + 0.09, 'x', { cast: false });
         K.col(x0, x1, y0 - 0.05, y0 + 0.05, z, z + 0.9);
       } else {
         K.box('moebel', x0 - 0.045, x0 + 0.045, y0 - 0.05, y1 + 0.05, z + 0.86, z + 0.9, 'y');
         const sg = x0 > 0 ? 1 : -1;
         for (const zz of [0.3, 0.58])
-          K.box('moebel', x0 + (sg > 0 ? 0.035 : -0.057), x0 + (sg > 0 ? 0.057 : -0.035), y0, y1, z + zz, z + zz + 0.09, 'y', { cast: false });
+          K.box(
+            'moebel',
+            x0 + (sg > 0 ? 0.035 : -0.057),
+            x0 + (sg > 0 ? 0.057 : -0.035),
+            y0,
+            y1,
+            z + zz,
+            z + zz + 0.09,
+            'y',
+            { cast: false }
+          );
         K.col(x0 - 0.05, x0 + 0.05, y0, y1, z, z + 0.9);
       }
     }
@@ -1295,18 +1467,28 @@ export const GBGEL = (() => {
       F = Q.lauf * h; // the walls' face, m²
     const L = { 1: [], 2: [], 3: [] };
     if (art === 'palisaden') {
-      L[1].push(['Schotter 0/32 für das Fundament (30 cm)', Q.lauf * 0.28 * (W.ein + 0.1) - W.nP * 0.0113 * W.ein, 'm³']);
+      L[1].push([
+        'Schotter 0/32 für das Fundament (30 cm)',
+        Q.lauf * 0.28 * (W.ein + 0.1) - W.nP * 0.0113 * W.ein,
+        'm³',
+      ]);
       K.phase(2);
       K.holz('Garten', 'Palisaden, Rundholz Ø 12 cm', [12, 12], r2(W.lfm / W.nP), W.nP);
       L[2].push(['Noppenbahn hinter dem Holz', F, 'm²']);
     } else {
       L[1].push(['Schotter 0/32 für das Fundament (30 cm)', Q.lauf * (Q.tW + 0.2) * MASS.FUND, 'm³']);
       if (art === 'gabionen') {
-        L[2].push(['Gabionenkörbe verzinkt, Maschen 10 × 10 cm', W.nK, 'Stück'], ['Gabionensteine 60/120, frostfest', Q.lauf * W.tief * h * 1.6, 't']);
+        L[2].push(
+          ['Gabionenkörbe verzinkt, Maschen 10 × 10 cm', W.nK, 'Stück'],
+          ['Gabionensteine 60/120, frostfest', Q.lauf * W.tief * h * 1.6, 't']
+        );
       } else {
         const V = Q.lauf * (Q.tW - 0.06) * (h - MASS.DECK),
           t = V * MASS.HOHL * MASS.DICHTE;
-        L[2].push(['Mauersteine Naturstein, bruchrau, 10 bis 40 cm', t, 't'], ['Hintermauerung und Zwicker (kleine Steine, Bruch)', V * 0.25, 't']);
+        L[2].push(
+          ['Mauersteine Naturstein, bruchrau, 10 bis 40 cm', t, 't'],
+          ['Hintermauerung und Zwicker (kleine Steine, Bruch)', V * 0.25, 't']
+        );
         L[3].push(['Decksteine Naturstein, 7 cm stark', W.deckLang, 'm']);
         Q.t = r1(t + V * 0.25);
       }
@@ -1338,7 +1520,9 @@ export const GBGEL = (() => {
       for (let i = 0; i < Math.min(9, Math.round(o.w * 1.3)); i++) {
         const x = -Q.hw + 0.55 + rnd(i, 160) * (o.w - 1.1);
         if (Q.ST && Math.abs(x - Q.xT) < Q.bT / 2 + 0.25) continue;
-        K.pflanze(PFL[Math.floor(rnd(i, 161) * 4)], [x, Q.belag[3] - 0.12, h - 0.02], 0.7, 900 + i * 3, { wk: 'pflanzen' });
+        K.pflanze(PFL[Math.floor(rnd(i, 161) * 4)], [x, Q.belag[3] - 0.12, h - 0.02], 0.7, 900 + i * 3, {
+          wk: 'pflanzen',
+        });
       }
     if (o.rand === 'gelaender') {
       K.phase(3);
@@ -1348,10 +1532,49 @@ export const GBGEL = (() => {
         G2 = G1;
       marke(K, 'gelaender', () => {
         if (Q.ST) {
-          G1 = gelaender(K, [[-xo, yb], [-xo, yo], [Q.xT - Q.bT / 2 - 0.06, yo]], h);
-          G2 = gelaender(K, [[Q.xT + Q.bT / 2 + 0.06, yo], [xo, yo], [xo, yb]], h);
-        } else G1 = gelaender(K, [[-xo, yb], [-xo, yo], [xo, yo], [xo, yb]], h);
-        if (!Q.TM.bank) G2 = { nP: G2.nP, len: G2.len + gelaender(K, [[-xo, yb], [xo, yb]], h).len };
+          G1 = gelaender(
+            K,
+            [
+              [-xo, yb],
+              [-xo, yo],
+              [Q.xT - Q.bT / 2 - 0.06, yo],
+            ],
+            h
+          );
+          G2 = gelaender(
+            K,
+            [
+              [Q.xT + Q.bT / 2 + 0.06, yo],
+              [xo, yo],
+              [xo, yb],
+            ],
+            h
+          );
+        } else
+          G1 = gelaender(
+            K,
+            [
+              [-xo, yb],
+              [-xo, yo],
+              [xo, yo],
+              [xo, yb],
+            ],
+            h
+          );
+        if (!Q.TM.bank)
+          G2 = {
+            nP: G2.nP,
+            len:
+              G2.len +
+              gelaender(
+                K,
+                [
+                  [-xo, yb],
+                  [xo, yb],
+                ],
+                h
+              ).len,
+          };
       });
       const len = G1.len + G2.len;
       K.holz('Garten', 'Geländerpfosten', [7, 7], 0.9, G1.nP + G2.nP);
@@ -1372,7 +1595,9 @@ export const GBGEL = (() => {
         art: 'terrasse',
         wand: o.stuetz,
         belag: o.belag,
-        nutz: r1((Q.belag[1] - Q.belag[0] + (o.stuetz === 'stein' ? 0.7 : 0)) * (nutz[1] + (o.stuetz === 'stein' ? 0.35 : 0))),
+        nutz: r1(
+          (Q.belag[1] - Q.belag[0] + (o.stuetz === 'stein' ? 0.7 : 0)) * (nutz[1] + (o.stuetz === 'stein' ? 0.35 : 0))
+        ),
         bank: Q.TM.bank,
         lauf: r2(Q.lauf),
         fuell: r2(Q.Vf),
@@ -1391,7 +1616,9 @@ export const GBGEL = (() => {
         nP: Q.W.nP || 0,
         nK: Q.W.nK || 0,
         ein: Q.W.ein || 0,
-        aushub: r2(Q.lauf * (Q.tW + 0.2) * (MASS.FUND + 0.02) + (Q.ST ? 1.3 * ((Q.ST.n - 1) * Q.ST.a + 0.1) * MASS.FUND : 0)),
+        aushub: r2(
+          Q.lauf * (Q.tW + 0.2) * (MASS.FUND + 0.02) + (Q.ST ? 1.3 * ((Q.ST.n - 1) * Q.ST.a + 0.1) * MASS.FUND : 0)
+        ),
       },
     };
     B.phasen = phasen(o, B.info.gel);

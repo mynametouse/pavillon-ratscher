@@ -96,7 +96,10 @@ export const GBPROJ = (() => {
       const k = typ + JSON.stringify(o);
       if (!PLANSTD.has(k)) {
         if (PLANSTD.size > 60) PLANSTD.clear();
-        PLANSTD.set(k, B.werk().schritte.reduce((s, q) => s + (q.minuten * q.leute) / 60, 0));
+        PLANSTD.set(
+          k,
+          B.werk().schritte.reduce((s, q) => s + (q.minuten * q.leute) / 60, 0)
+        );
       }
       h = PLANSTD.get(k);
     } else if (f.geschlossen)

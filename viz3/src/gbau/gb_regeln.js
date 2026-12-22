@@ -950,7 +950,11 @@ export const GBREGELN = (() => {
       }
       // ---- echt-bauen gelaende: standing, draining, the edge, the soil ----
       if (f.gel)
-        for (const [lvl, k, text, grund] of GBGEL.rat(it, items, site && site.boundary ? polyDist(foot, site.boundary) : null))
+        for (const [lvl, k, text, grund] of GBGEL.rat(
+          it,
+          items,
+          site && site.boundary ? polyDist(foot, site.boundary) : null
+        ))
           add(it.id, lvl, k, text, grund);
       // ---- more small things: the practice ----
       if (B.extra && B.extra.tank)

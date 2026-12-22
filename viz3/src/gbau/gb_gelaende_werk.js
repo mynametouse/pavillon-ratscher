@@ -56,7 +56,20 @@ export const GBGELWERK = (() => {
       hilf: (id, name, p, x = {}) => W.teil(id, name, p, Object.assign({ hilf: true, lager: 'klein' }, x)),
       schritt(s) {
         const q = Object.assign(
-          { was: '', achten: '', fehler: '', sicher: '', werkzeug: [], material: [], leute: 1, minuten: 30, warten: 0, setzt: [], nimmt: [], griffe: [] },
+          {
+            was: '',
+            achten: '',
+            fehler: '',
+            sicher: '',
+            werkzeug: [],
+            material: [],
+            leute: 1,
+            minuten: 30,
+            warten: 0,
+            setzt: [],
+            nimmt: [],
+            griffe: [],
+          },
           s
         );
         q.setzt = q.setzt.flat(3).filter(Boolean);
@@ -83,7 +96,10 @@ export const GBGELWERK = (() => {
             ...annahmen,
             { text: `Schubkarre mit 80 Litern; gelöster Boden braucht ein Viertel mehr Platz.`, art: 'angenommen' },
             { text: 'Arbeitszeiten für Ungeübte, ohne Anfahrt und Materialkauf.', art: 'angenommen' },
-            { text: 'Der Garten ist im Modell eben; Bodenart und Leitungen im Boden sind nicht bekannt.', art: 'modell' },
+            {
+              text: 'Der Garten ist im Modell eben; Bodenart und Leitungen im Boden sind nicht bekannt.',
+              art: 'modell',
+            },
           ],
           teile: T,
           schritte: S,
@@ -95,7 +111,19 @@ export const GBGELWERK = (() => {
   // a grip: who does what where; n: from the place towards the person
   const G = (wer, art, an, n, x = {}) => {
     const l = Math.hypot(n[0], n[1]) || 1;
-    return Object.assign({ wer, art, an: an.map(v => Math.round(v * 1000) / 1000), n: [n[0] / l, n[1] / l], teil: null, mit: null, dauer: 4, zeit: 0 }, x);
+    return Object.assign(
+      {
+        wer,
+        art,
+        an: an.map(v => Math.round(v * 1000) / 1000),
+        n: [n[0] / l, n[1] / l],
+        teil: null,
+        mit: null,
+        dauer: 4,
+        zeit: 0,
+      },
+      x
+    );
   };
   const mitte = P => {
     const h = P.map(huelle),
@@ -121,11 +149,36 @@ export const GBGELWERK = (() => {
     return out.map(g => g.L);
   }
   // ---------------------------------------------------------------- helpers one sees ----------------------------------------------------------------
-  const pflock = (x, y, h = 0.28) => ({ t: 'pipe', m: 'gel_pflock', ax: 'z', c: [x, y, h / 2 - 0.1], len: h + 0.2, r: 0.02, seg: 6, cap: true });
+  const pflock = (x, y, h = 0.28) => ({
+    t: 'pipe',
+    m: 'gel_pflock',
+    ax: 'z',
+    c: [x, y, h / 2 - 0.1],
+    len: h + 0.2,
+    r: 0.02,
+    seg: 6,
+    cap: true,
+  });
   const schnur = (x0, y0, x1, y1, z = 0.2) =>
     Math.abs(x1 - x0) > Math.abs(y1 - y0)
-      ? { t: 'pipe', m: 'gel_schnur', ax: 'x', c: [(x0 + x1) / 2, (y0 + y1) / 2, z], len: Math.abs(x1 - x0), r: 0.004, seg: 4 }
-      : { t: 'pipe', m: 'gel_schnur', ax: 'y', c: [(x0 + x1) / 2, (y0 + y1) / 2, z], len: Math.abs(y1 - y0), r: 0.004, seg: 4 };
+      ? {
+          t: 'pipe',
+          m: 'gel_schnur',
+          ax: 'x',
+          c: [(x0 + x1) / 2, (y0 + y1) / 2, z],
+          len: Math.abs(x1 - x0),
+          r: 0.004,
+          seg: 4,
+        }
+      : {
+          t: 'pipe',
+          m: 'gel_schnur',
+          ax: 'y',
+          c: [(x0 + x1) / 2, (y0 + y1) / 2, z],
+          len: Math.abs(y1 - y0),
+          r: 0.004,
+          seg: 4,
+        };
   // pegs at the corners of rectangles, strings from peg to peg
   function schnurgeruest(W, R, id = '') {
     const [x0, x1, y0, y1] = R,
@@ -151,23 +204,56 @@ export const GBGELWERK = (() => {
   // the open pit: dark earth drawn on the ground (a stage that can cut the ground opens it: loch)
   const erde = (x0, x1, y0, y1, z = 0.008, k = 'gel_tief') => ({ t: 'plane', m: k, a: [x0, x1, y0, y1], z, cell: 0.6 });
   const grube = (W, id, R, tief) =>
-    W.hilf(id, 'offener Graben', R.map(r => erde(...r)), { lager: 'schuett', loch: R.map(r => ({ r, z: -tief })) });
+    W.hilf(
+      id,
+      'offener Graben',
+      R.map(r => erde(...r)),
+      { lager: 'schuett', loch: R.map(r => ({ r, z: -tief })) }
+    );
   // the heap of soil from V m³ as dug, somewhere beside the place
   function haufen(W, id, name, V, x, y, mat = 'gel_erde') {
     const r = Math.min(1.7, Math.cbrt((V * MASS.AUF) / 1.05));
-    return W.hilf(id, name, [{ t: 'ball', m: mat, c: [x, y, 0], r, sz: 0.5, det: 2, knorrig: Math.round(V * 100), s: [1.15, 0.95], rot: 0.4 }], {
-      lager: 'schuett',
-      kg: Math.round(V * 1800),
-    });
+    return W.hilf(
+      id,
+      name,
+      [
+        {
+          t: 'ball',
+          m: mat,
+          c: [x, y, 0],
+          r,
+          sz: 0.5,
+          det: 2,
+          knorrig: Math.round(V * 100),
+          s: [1.15, 0.95],
+          rot: 0.4,
+        },
+      ],
+      {
+        lager: 'schuett',
+        kg: Math.round(V * 1800),
+      }
+    );
   }
   // the turf laid aside in a stack
   const soden = (W, x, y, n = 4) =>
-    W.hilf('soden', 'Rasensoden', Array.from({ length: n }, (_, i) => ({ t: 'box', m: 'gel_rasen', a: [x - 0.3, x + 0.3, y - 0.2, y + 0.2, i * 0.06, i * 0.06 + 0.055], g: 'x' })), {
-      lager: 'schuett',
-    });
+    W.hilf(
+      'soden',
+      'Rasensoden',
+      Array.from({ length: n }, (_, i) => ({
+        t: 'box',
+        m: 'gel_rasen',
+        a: [x - 0.3, x + 0.3, y - 0.2, y + 0.2, i * 0.06, i * 0.06 + 0.055],
+        g: 'x',
+      })),
+      {
+        lager: 'schuett',
+      }
+    );
   // ---------------------------------------------------------------- words that come back ----------------------------------------------------------------
   const LEITUNG = 'Vor dem Graben klären, ob dort eine Leitung liegt.',
-    RUECKEN = 'Aus den Knien heben, Handschuhe und Sicherheitsschuhe tragen. Steine über 25 kg heben zwei oder sie werden gerollt.',
+    RUECKEN =
+      'Aus den Knien heben, Handschuhe und Sicherheitsschuhe tragen. Steine über 25 kg heben zwei oder sie werden gerollt.',
     RUETTLER = 'Beim Stampfen die Füße weg vom Stampfer, Gehörschutz bei einer Rüttelplatte.';
   const seiteWk = p => {
     const h = mitte([p]).c;
@@ -191,11 +277,12 @@ export const GBGELWERK = (() => {
       titel: 'Mauer abstecken',
       was: `Acht Pflöcke einschlagen und die Schnur spannen: ${m(o.w + 0.2)} lang, ${cm(T + 0.2)} breit – rundum 10 cm mehr als der Mauerfuß (${m(o.w)} × ${cm(T)}).`,
       achten: 'Beide Diagonalen sind gleich lang, dann ist das Rechteck im Winkel.',
-      fehler: 'Die Pflöcke genau an die Ecken schlagen – dort stehen sie beim Graben im Weg. 30 cm daneben, die Schnüre kreuzen sich über der Ecke.',
+      fehler:
+        'Die Pflöcke genau an die Ecken schlagen – dort stehen sie beim Graben im Weg. 30 cm daneben, die Schnüre kreuzen sich über der Ecke.',
       sicher: LEITUNG,
       werkzeug: ['Maßband', 'Fäustel', 'Schnur'],
       material: ['8 Holzpflöcke', `${Math.ceil(4 * (o.w + 1))} m Maurerschnur`],
-      pm: 2 * (20),
+      pm: 2 * 20,
       setzt: [P, S],
       griffe: [
         G(0, 'messen', [-hw, T / 2 + 0.1, 0.02], [0, 1], { dauer: 4 }),
@@ -230,8 +317,10 @@ export const GBGELWERK = (() => {
       phase: 'Fundament',
       titel: 'Schotter einbauen und stampfen',
       was: `${de(Vs, 2)} m³ Schotter 0/32 in zwei Lagen zu 15 cm einfüllen (etwa ${lose(Vs * 1.25)} Schubkarren) und jede Lage stampfen, bis sie nicht mehr nachgibt.`,
-      achten: 'Der Schuhabsatz hinterlässt keinen Abdruck mehr; die Oberfläche liegt bündig mit dem Rasen und ist waagerecht.',
-      fehler: 'Alles auf einmal einfüllen: der Stampfer wirkt nur 15 bis 20 cm tief, darunter bleibt es locker und die Mauer sackt.',
+      achten:
+        'Der Schuhabsatz hinterlässt keinen Abdruck mehr; die Oberfläche liegt bündig mit dem Rasen und ist waagerecht.',
+      fehler:
+        'Alles auf einmal einfüllen: der Stampfer wirkt nur 15 bis 20 cm tief, darunter bleibt es locker und die Mauer sackt.',
       sicher: RUETTLER,
       werkzeug: ['Schaufel', 'Rechen', 'Handstampfer', 'Wasserwaage'],
       material: [`${de(Vs, 2)} m³ Schotter 0/32`],
@@ -263,10 +352,24 @@ export const GBGELWERK = (() => {
         ],
       }),
       xl = hw + 0.16,
-      quer = x => ({ t: 'box', m: 'gel_pflock', a: [x - 0.012, x + 0.012, -T / 2 - 0.06 + an * zt, T / 2 + 0.06 - an * zt, zt - 0.09, zt - 0.04], g: 'y' }),
-      L1 = W.hilf('lehren', 'zwei Lattengerüste mit Anlauf', [-xl, xl].flatMap(x => [latte(x, 1), latte(x, -1), quer(x)]), { lager: 'holz', mass: [2.4, 4.8, Math.round(zt * 100)] }),
+      quer = x => ({
+        t: 'box',
+        m: 'gel_pflock',
+        a: [x - 0.012, x + 0.012, -T / 2 - 0.06 + an * zt, T / 2 + 0.06 - an * zt, zt - 0.09, zt - 0.04],
+        g: 'y',
+      }),
+      L1 = W.hilf(
+        'lehren',
+        'zwei Lattengerüste mit Anlauf',
+        [-xl, xl].flatMap(x => [latte(x, 1), latte(x, -1), quer(x)]),
+        { lager: 'holz', mass: [2.4, 4.8, Math.round(zt * 100)] }
+      ),
       zs = Math.max(0.12, Z[1] + 0.02),
-      L2 = W.hilf('leitschnur', 'Leitschnüre vorn und hinten', [1, -1].map(s => schnur(-xl, s * (T / 2 + 0.035 - an * zs), xl, s * (T / 2 + 0.035 - an * zs), zs)));
+      L2 = W.hilf(
+        'leitschnur',
+        'Leitschnüre vorn und hinten',
+        [1, -1].map(s => schnur(-xl, s * (T / 2 + 0.035 - an * zs), xl, s * (T / 2 + 0.035 - an * zs), zs))
+      );
     W.schritt({
       phase: 'Mauer',
       titel: 'Lattengerüste stellen',
@@ -275,7 +378,7 @@ export const GBGELWERK = (() => {
       fehler: 'Senkrecht mauern. Ohne Anlauf drückt jede Bewegung im Boden die Mauer nach außen.',
       werkzeug: ['Akkuschrauber', 'Wasserwaage', 'Zollstock', 'Schnur'],
       material: ['6 Dachlatten', '8 Schrauben 4 × 50'],
-      pm: 2 * (30),
+      pm: 2 * 30,
       setzt: [L1, L2],
       nimmt: [S],
       griffe: [
@@ -298,11 +401,20 @@ export const GBGELWERK = (() => {
         zi = Z[i + 1];
       const K = koepfe.map((p, e) => {
           const g = gewicht(p);
-          return { id: W.teil(`l${L}k${e}`, `Kopfstein ${e ? 'rechts' : 'links'}, Lage ${L}`, p, { lager: 'stein', kg: g }), p, g, x: mitte([p]).c[0] };
+          return {
+            id: W.teil(`l${L}k${e}`, `Kopfstein ${e ? 'rechts' : 'links'}, Lage ${L}`, p, { lager: 'stein', kg: g }),
+            p,
+            g,
+            x: mitte([p]).c[0],
+          };
         }),
         gruppe = (Q, na, kurz) =>
           haufenweise(Q, 0).map((q, j) => ({
-            id: W.teil(`l${L}${kurz}${j}`, `${q.length} ${q.length > 1 ? 'Steine' : 'Stein'} ${na}, Lage ${L}`, q, { lager: 'stein', kg: Math.max(...q.map(gewicht)), stueck: q.length }),
+            id: W.teil(`l${L}${kurz}${j}`, `${q.length} ${q.length > 1 ? 'Steine' : 'Stein'} ${na}, Lage ${L}`, q, {
+              lager: 'stein',
+              kg: Math.max(...q.map(gewicht)),
+              stueck: q.length,
+            }),
             p: q,
           })),
         F = gruppe(vorn, 'vorn', 'v'),
@@ -338,16 +450,26 @@ export const GBGELWERK = (() => {
         sicher: i === 0 ? RUECKEN : 'Beim Behauen von Steinen Schutzbrille tragen.',
         werkzeug: ['Gummihammer', 'Steinhammer', 'Schnur', 'Wasserwaage'],
         material: [`${St.length} Mauersteine bis ${kg} kg`, 'kleine Steine und Bruch'],
-      pm: 2 * (15 + o.w * (Z[i + 1] - Z[i]) * 2 * 190),
+        pm: 2 * (15 + o.w * (Z[i + 1] - Z[i]) * 2 * 190),
         setzt: [...K.map(e => e.id), ...F.map(e => e.id), ...R0.map(e => e.id), k],
         griffe: [
           ...K.map((e, j) =>
-            G(j, e.g > 25 ? 'tragen' : 'setzen', [e.x, ym, zi], [0, 1], { teil: e.id, mit: e.g > 25 ? 2 + j : null, dauer: 5, zeit: 0 })
+            G(j, e.g > 25 ? 'tragen' : 'setzen', [e.x, ym, zi], [0, 1], {
+              teil: e.id,
+              mit: e.g > 25 ? 2 + j : null,
+              dauer: 5,
+              zeit: 0,
+            })
           ),
           ...F.slice(0, 2).map((e, j) => {
             const g = Math.max(...e.p.map(gewicht)),
               c = mitte(e.p).c;
-            return G(j, 'setzen', [c[0], ym, c[2]], [0, 1], { teil: e.id, mit: g > 25 ? 2 + j : null, dauer: 6, zeit: 1 });
+            return G(j, 'setzen', [c[0], ym, c[2]], [0, 1], {
+              teil: e.id,
+              mit: g > 25 ? 2 + j : null,
+              dauer: 6,
+              zeit: 1,
+            });
           }),
           G(1, 'klopfen', [F.length ? mitte(F[0].p).c[0] : 0, ym, zi], [0, 1], { dauer: 4, zeit: 2 }),
           G(2, 'legen', [0, 0, zi], [0, -1], { teil: k, dauer: 5, zeit: 2 }),
@@ -361,7 +483,11 @@ export const GBGELWERK = (() => {
         const g = gewicht(p),
           h = huelle(p);
         return {
-          id: W.teil('deck' + (i + 1), `Deckstein ${i + 1}`, p, { lager: 'stein', kg: g, mass: [Math.round((h[3] - h[2]) * 100), 7, Math.round((h[1] - h[0]) * 100)] }),
+          id: W.teil('deck' + (i + 1), `Deckstein ${i + 1}`, p, {
+            lager: 'stein',
+            kg: g,
+            mass: [Math.round((h[3] - h[2]) * 100), 7, Math.round((h[1] - h[0]) * 100)],
+          }),
           p,
           g,
         };
@@ -380,7 +506,9 @@ export const GBGELWERK = (() => {
       setzt: DT.map(e => e.id),
       nimmt: [L1, L2],
       griffe: [
-        ...DT.slice(0, 3).map((e, j) => G(0, 'tragen', [mitte([e.p]).c[0], T / 2 - an * o.h, o.h], [0, 1], { teil: e.id, mit: 1, dauer: 6, zeit: j })),
+        ...DT.slice(0, 3).map((e, j) =>
+          G(0, 'tragen', [mitte([e.p]).c[0], T / 2 - an * o.h, o.h], [0, 1], { teil: e.id, mit: 1, dauer: 6, zeit: j })
+        ),
         G(2, 'klopfen', [mitte([DT[0].p]).c[0], T / 2 - an * o.h, o.h], [0, 1], { dauer: 4, zeit: 1 }),
       ],
     });
@@ -389,7 +517,8 @@ export const GBGELWERK = (() => {
       titel: 'Fugen auszwicken, aufräumen',
       was: `Offene Fugen von außen mit kleinen Steinen auskeilen. Den Rand neben der Mauer mit Boden und den Soden schließen; der übrige Aushub (${karren(V)} Karren) wird anderswo gebraucht, etwa für ein Beet.`,
       achten: 'Mit dem Gummihammer die Mauer entlang klopfen: Kein Stein klappert mehr.',
-      fehler: 'Die Fugen mit Mörtel schließen. Eine Trockenmauer muss atmen und Wasser durchlassen – und in den Fugen wohnen Eidechsen.',
+      fehler:
+        'Die Fugen mit Mörtel schließen. Eine Trockenmauer muss atmen und Wasser durchlassen – und in den Fugen wohnen Eidechsen.',
       werkzeug: ['Fäustel', 'Schaufel', 'Schubkarre', 'Besen'],
       material: ['Zwicker (flache kleine Steine)', 'nach Wunsch Hauswurz, Mauerpfeffer, Thymian für die Fugen'],
       pm: 2 * (30 + o.w * 10),
@@ -401,8 +530,14 @@ export const GBGELWERK = (() => {
       ],
     });
     return W.plan('Trockenmauer, frei stehend', [
-      { text: `Mauerdicke am Fuß ${cm(T)}, oben ${cm(oben)}, Anlauf 10 % je Seite – Faustwerte für Trockenmauern bis 1 m.`, art: 'angenommen' },
-      { text: 'Fundament 30 cm Schotter statt frostfrei 80 cm: Eine Mauer ohne Mörtel verträgt kleine Bewegungen.', art: 'angenommen' },
+      {
+        text: `Mauerdicke am Fuß ${cm(T)}, oben ${cm(oben)}, Anlauf 10 % je Seite – Faustwerte für Trockenmauern bis 1 m.`,
+        art: 'angenommen',
+      },
+      {
+        text: 'Fundament 30 cm Schotter statt frostfrei 80 cm: Eine Mauer ohne Mörtel verträgt kleine Bewegungen.',
+        art: 'angenommen',
+      },
       { text: `Naturstein mit ${de(MASS.DICHTE)} t je m³ (Sandstein, Muschelkalk).`, art: 'angenommen' },
     ]);
   }
@@ -432,8 +567,10 @@ export const GBGELWERK = (() => {
         `Mit acht Pflöcken und Schnur die Außenkante abstecken: ${m(o.w)} breit, ${m(o.d)} tief.` +
         (gel.bank ? ` Davon laufen hinten ${m(MASS.BOESCH * h)} als Böschung aus.` : '') +
         (gel.stufen > 1 ? ` Vor der Mauer den Platz der Treppe anzeichnen: ${m(gel.bT)} breit, ${m(ver)} weit.` : ''),
-      achten: 'Beide Diagonalen sind gleich lang. Die Höhe der fertigen Fläche an einem Pflock anzeichnen und mit der Schlauchwaage übertragen.',
-      fehler: 'Die Pflöcke genau an die Ecken schlagen – dort stehen sie beim Graben im Weg. 30 cm daneben, die Schnüre kreuzen sich über der Ecke.',
+      achten:
+        'Beide Diagonalen sind gleich lang. Die Höhe der fertigen Fläche an einem Pflock anzeichnen und mit der Schlauchwaage übertragen.',
+      fehler:
+        'Die Pflöcke genau an die Ecken schlagen – dort stehen sie beim Graben im Weg. 30 cm daneben, die Schnüre kreuzen sich über der Ecke.',
       sicher: LEITUNG,
       werkzeug: ['Maßband', 'Fäustel', 'Schnur', 'Schlauchwaage'],
       material: ['8 Holzpflöcke', `${Math.ceil(2 * (o.w + o.d) + 4)} m Maurerschnur`],
@@ -448,7 +585,10 @@ export const GBGELWERK = (() => {
     });
     // ---- topsoil off, the trench ----
     const Vm = gel.mutter,
-      fl = W.hilf('planum', 'abgetragene Fläche', [erde(-hw, hw, -hd, hd, 0.005, 'gel_erde')], { lager: 'schuett', loch: [{ r: [-hw, hw, -hd, hd], z: -MASS.MUTTER }] }),
+      fl = W.hilf('planum', 'abgetragene Fläche', [erde(-hw, hw, -hd, hd, 0.005, 'gel_erde')], {
+        lager: 'schuett',
+        loch: [{ r: [-hw, hw, -hd, hd], z: -MASS.MUTTER }],
+      }),
       Hm = haufen(W, 'mutterboden', `Mutterboden, ${de(Vm * MASS.AUF)} m³ lose`, Vm, -hw - 2, 0, 'gel_mutter'),
       So = soden(W, -hw - 1.2, hd + 0.8, 6);
     W.schritt({
@@ -497,7 +637,8 @@ export const GBGELWERK = (() => {
     // ---- ballast ----
     const g1 = W.von('grund1'),
       g2 = W.von('grund2'),
-      vol = L => L.reduce((s, p) => s + (p.a1 - p.a0) * (p.poly[1][0] - p.poly[0][0]) * (p.poly[2][1] - p.poly[1][1]), 0),
+      vol = L =>
+        L.reduce((s, p) => s + (p.a1 - p.a0) * (p.poly[1][0] - p.poly[0][0]) * (p.poly[2][1] - p.poly[1][1]), 0),
       V1 = vol(g1),
       V2 = vol(g2),
       s1 = W.teil('schotter1', 'Schotter, untere Lage', g1, { lager: 'schuett', kg: 60 });
@@ -507,8 +648,10 @@ export const GBGELWERK = (() => {
         phase: 'Fundament',
         titel: 'Schotter einbauen und stampfen',
         was: `${de(V1 + V2)} m³ Schotter 0/32 in zwei Lagen zu 15 cm einfüllen (etwa ${lose((V1 + V2) * 1.25)} Schubkarren) und jede Lage fest stampfen.`,
-        achten: 'Der Absatz hinterlässt keinen Abdruck mehr. Mit Latte und Wasserwaage ringsum auf einer Höhe, bündig mit dem Rasen.',
-        fehler: 'Alles auf einmal einfüllen: Der Stampfer wirkt nur 15 bis 20 cm tief, darunter bleibt es locker und die Mauer sackt.',
+        achten:
+          'Der Absatz hinterlässt keinen Abdruck mehr. Mit Latte und Wasserwaage ringsum auf einer Höhe, bündig mit dem Rasen.',
+        fehler:
+          'Alles auf einmal einfüllen: Der Stampfer wirkt nur 15 bis 20 cm tief, darunter bleibt es locker und die Mauer sackt.',
         sicher: RUETTLER,
         werkzeug: ['Schaufel', 'Rechen', 'Handstampfer', 'Wasserwaage', 'Richtlatte'],
         material: [`${de(V1 + V2)} m³ Schotter 0/32`],
@@ -551,10 +694,19 @@ export const GBGELWERK = (() => {
       if (!L.length) return;
       const erst = L[0].i === 0,
         z = fuellVon(L);
-      if (erst) rohr = W.teil('draenrohr', 'Dränrohr DN 100 mit Vlies', W.von('rohr'), { lager: 'klein', kg: 3, mass: [10, 10, Math.round((o.w - 1) * 100)] });
+      if (erst)
+        rohr = W.teil('draenrohr', 'Dränrohr DN 100 mit Vlies', W.von('rohr'), {
+          lager: 'klein',
+          kg: 3,
+          mass: [10, 10, Math.round((o.w - 1) * 100)],
+        });
       W.schritt({
         phase: 'Hinterfüllen',
-        titel: erst ? 'Drainage legen, hinterfüllen' : L[L.length - 1].i === nL - 1 ? 'Bis unter den Belag auffüllen' : `Weiter auffüllen bis ${cm(z)}`,
+        titel: erst
+          ? 'Drainage legen, hinterfüllen'
+          : L[L.length - 1].i === nL - 1
+            ? 'Bis unter den Belag auffüllen'
+            : `Weiter auffüllen bis ${cm(z)}`,
         was:
           (erst
             ? `Hinter die Mauer ein Dränrohr mit Gefälle zu einer Ecke legen und ins Freie führen. Vlies an den Boden stellen, davor 20 cm Dränagekies. `
@@ -575,7 +727,9 @@ export const GBGELWERK = (() => {
         setzt: [erst ? rohr : null, ...L.flatMap(e => [e.d, e.b])],
         nimmt: [erst ? fl : null, L[L.length - 1].i >= Math.floor(nL / 2) && !W.weg ? ((W.weg = 1), Ha) : null],
         griffe: [
-          erst ? G(0, 'legen', [-hw * 0.4, hd - tW - 0.1, 0.06], [0, -1], { teil: rohr, dauer: 5 }) : G(0, 'schaufeln', [-hw * 0.3, hd - tW - 0.1, z - 0.1], [0, -1], { teil: L[0].d, dauer: 5 }),
+          erst
+            ? G(0, 'legen', [-hw * 0.4, hd - tW - 0.1, 0.06], [0, -1], { teil: rohr, dauer: 5 })
+            : G(0, 'schaufeln', [-hw * 0.3, hd - tW - 0.1, z - 0.1], [0, -1], { teil: L[0].d, dauer: 5 }),
           G(3, 'schaufeln', [hw * 0.3, 0, z - 0.1], [0, -1], { teil: L[0].b, dauer: 6, zeit: 1 }),
           G(1, 'stampfen', [-hw * 0.2, -0.1, z], [0, -1], { teil: L[0].b, dauer: 6, zeit: 2 }),
         ],
@@ -588,14 +742,53 @@ export const GBGELWERK = (() => {
       const zt = h + 0.12,
         lt = (x, y, sx, sy) =>
           sy
-            ? { t: 'prism', m: 'gel_pflock', ax: 'x', a0: x - 0.02, a1: x + 0.02, poly: [[hd + 0.035, 0], [hd + 0.07, 0], [hd + 0.07 - an * zt, zt], [hd + 0.035 - an * zt, zt]] }
-            : { t: 'prism', m: 'gel_pflock', ax: 'y', a0: y - 0.02, a1: y + 0.02, poly: [[sx * (hw + 0.035), 0], [sx * (hw + 0.07), 0], [sx * (hw + 0.07 - an * zt), zt], [sx * (hw + 0.035 - an * zt), zt]] },
+            ? {
+                t: 'prism',
+                m: 'gel_pflock',
+                ax: 'x',
+                a0: x - 0.02,
+                a1: x + 0.02,
+                poly: [
+                  [hd + 0.035, 0],
+                  [hd + 0.07, 0],
+                  [hd + 0.07 - an * zt, zt],
+                  [hd + 0.035 - an * zt, zt],
+                ],
+              }
+            : {
+                t: 'prism',
+                m: 'gel_pflock',
+                ax: 'y',
+                a0: y - 0.02,
+                a1: y + 0.02,
+                poly: [
+                  [sx * (hw + 0.035), 0],
+                  [sx * (hw + 0.07), 0],
+                  [sx * (hw + 0.07 - an * zt), zt],
+                  [sx * (hw + 0.035 - an * zt), zt],
+                ],
+              },
         yh = gel.bank ? gel.yb : -hd + 0.4,
         zs = 0.2,
         ys = hd + 0.04 - an * zs;
       lehre = [
-        W.hilf('lehren', 'Latten mit 12 % Anlauf', [lt(-hw + 0.25, 0, 0, 1), lt(hw - 0.25, 0, 0, 1), lt(0, hd - 0.25, -1, 0), lt(0, yh, -1, 0), lt(0, hd - 0.25, 1, 0), lt(0, yh, 1, 0)], { lager: 'holz', mass: [2.4, 4.8, Math.round(zt * 100)] }),
-        W.hilf('leitschnur', 'Leitschnur', [schnur(-hw + 0.25, ys, hw - 0.25, ys, zs), ...[-1, 1].map(s => schnur(s * (hw + 0.04 - an * zs), yh, s * (hw + 0.04 - an * zs), hd - 0.25, zs))]),
+        W.hilf(
+          'lehren',
+          'Latten mit 12 % Anlauf',
+          [
+            lt(-hw + 0.25, 0, 0, 1),
+            lt(hw - 0.25, 0, 0, 1),
+            lt(0, hd - 0.25, -1, 0),
+            lt(0, yh, -1, 0),
+            lt(0, hd - 0.25, 1, 0),
+            lt(0, yh, 1, 0),
+          ],
+          { lager: 'holz', mass: [2.4, 4.8, Math.round(zt * 100)] }
+        ),
+        W.hilf('leitschnur', 'Leitschnur', [
+          schnur(-hw + 0.25, ys, hw - 0.25, ys, zs),
+          ...[-1, 1].map(s => schnur(s * (hw + 0.04 - an * zs), yh, s * (hw + 0.04 - an * zs), hd - 0.25, zs)),
+        ]),
       ];
       W.schritt({
         phase: 'Mauer',
@@ -632,7 +825,11 @@ export const GBGELWERK = (() => {
           ],
           T0 = seiten.flatMap(([kz, na, Q, ac, nn]) =>
             haufenweise(Q, ac).map((q, j) => ({
-              id: W.teil(`l${L}${kz}${j}`, `${q.length} ${q.length > 1 ? 'Steine' : 'Stein'} ${na}, Lage ${L}`, q, { lager: 'stein', kg: Math.max(...q.map(gewicht)), stueck: q.length }),
+              id: W.teil(`l${L}${kz}${j}`, `${q.length} ${q.length > 1 ? 'Steine' : 'Stein'} ${na}, Lage ${L}`, q, {
+                lager: 'stein',
+                kg: Math.max(...q.map(gewicht)),
+                stueck: q.length,
+              }),
               q,
               nn,
               c: mitte(q).c,
@@ -641,8 +838,11 @@ export const GBGELWERK = (() => {
           ),
           k = W.teil(`l${L}kern`, `Hintermauerung Lage ${L}`, kern, { lager: 'stein', kg: 4 }),
           // the corners first
-          T1 = [...T0.filter(e => Math.abs(e.c[0]) > hw - 0.9 && e.c[1] > hd - 0.9), ...T0].filter((e, j, Q) => Q.indexOf(e) === j),
-          an2 = e => (e.nn[1] ? [e.c[0], e.nn[1] > 0 ? e.a[3] : e.a[2], e.c[2]] : [e.nn[0] > 0 ? e.a[1] : e.a[0], e.c[1], e.c[2]]),
+          T1 = [...T0.filter(e => Math.abs(e.c[0]) > hw - 0.9 && e.c[1] > hd - 0.9), ...T0].filter(
+            (e, j, Q) => Q.indexOf(e) === j
+          ),
+          an2 = e =>
+            e.nn[1] ? [e.c[0], e.nn[1] > 0 ? e.a[3] : e.a[2], e.c[2]] : [e.nn[0] > 0 ? e.a[1] : e.a[0], e.c[1], e.c[2]],
           V = T0.filter(e => e.nn[1] > 0),
           SR = T0.filter(e => e.nn[0]);
         W.schritt({
@@ -654,8 +854,12 @@ export const GBGELWERK = (() => {
               : i === n - 1
                 ? `Letzte Lage mit flachen Steinen, bis ${cm(zi)} hoch. Genau auf die Höhe achten, damit die Decksteine überall aufliegen.`
                 : `Schnur auf ${cm(zi)} setzen. An der Ecke läuft diesmal ${i % 2 ? 'die Seitenmauer' : 'die Vordermauer'} durch, so verzahnen sich beide.` +
-                  (gel.bank ? ' Hinten beginnt die Lage erst, wo die Böschung sie erreicht: Die Seitenmauer steigt in Stufen an.' : '') +
-                  (i === halb ? ' In dieser Lage je Meter ein langer Binder, der bis in den Kies nach hinten reicht.' : ''),
+                  (gel.bank
+                    ? ' Hinten beginnt die Lage erst, wo die Böschung sie erreicht: Die Seitenmauer steigt in Stufen an.'
+                    : '') +
+                  (i === halb
+                    ? ' In dieser Lage je Meter ein langer Binder, der bis in den Kies nach hinten reicht.'
+                    : ''),
           achten:
             i === 0
               ? 'Draufsteigen: Kein Stein kippelt. Die Oberseiten fallen leicht nach hinten, zum Boden hin.'
@@ -676,7 +880,11 @@ export const GBGELWERK = (() => {
           griffe: [
             ...V.slice(0, 2).map((e, j) => {
               const g = Math.max(...e.q.map(gewicht));
-              return G(j, g > 25 ? 'tragen' : 'setzen', an2(e), e.nn, { teil: e.id, mit: g > 25 ? 2 + j : null, dauer: 6 });
+              return G(j, g > 25 ? 'tragen' : 'setzen', an2(e), e.nn, {
+                teil: e.id,
+                mit: g > 25 ? 2 + j : null,
+                dauer: 6,
+              });
             }),
             ...SR.slice(0, 2).map((e, j) => {
               const g = Math.max(...e.q.map(gewicht));
@@ -693,7 +901,12 @@ export const GBGELWERK = (() => {
       // the two corners in front, then between them, then the sides from front to back
       const roh = steine(W.von('deck')).map(p => ({ p, g: gewicht(p), c: mitte([p]).c, a: mitte([p]).a })),
         vorn = roh.filter(e => e.a[3] > hd - 0.2 && e.c[1] > hd - 0.6).sort((a, b) => a.c[0] - b.c[0]),
-        D = [vorn[0], vorn[vorn.length - 1], ...vorn.slice(1, -1), ...roh.filter(e => !vorn.includes(e)).sort((a, b) => b.c[1] - a.c[1])].filter((e, i, L) => e && L.indexOf(e) === i);
+        D = [
+          vorn[0],
+          vorn[vorn.length - 1],
+          ...vorn.slice(1, -1),
+          ...roh.filter(e => !vorn.includes(e)).sort((a, b) => b.c[1] - a.c[1]),
+        ].filter((e, i, L) => e && L.indexOf(e) === i);
       D.forEach((e, i) => (e.i = i));
       D.forEach(e => (e.id = W.teil('deck' + (e.i + 1), `Deckstein ${e.i + 1}`, e.p, { lager: 'stein', kg: e.g })));
       const kgD = Math.max(...D.map(e => e.g));
@@ -702,7 +915,8 @@ export const GBGELWERK = (() => {
         titel: 'Decksteine auflegen',
         was: `Latten abnehmen. ${D.length} Decksteine, 7 cm stark und bis ${kgD} kg, auf die Mauer legen – zuerst die beiden Ecken vorn, dann dazwischen, dann die Seiten. Sie stehen vorn 3 cm über. Oberkante ${cm(h)}.`,
         achten: 'Die Richtlatte liegt auf allen Decksteinen auf; keiner kippelt beim Draufsteigen.',
-        fehler: 'Kleine Reststücke an die Kante legen. Dort wird am meisten getreten – kleine Stücke gehören in die Mitte.',
+        fehler:
+          'Kleine Reststücke an die Kante legen. Dort wird am meisten getreten – kleine Stücke gehören in die Mitte.',
         sicher: 'Zu zweit tragen und auf Kanthölzern ablegen, damit keine Finger darunter geraten.',
         werkzeug: ['Gummihammer', 'Richtlatte', 'Wasserwaage', '2 Kanthölzer'],
         material: [`${D.length} Decksteine 7 cm`],
@@ -710,22 +924,38 @@ export const GBGELWERK = (() => {
         setzt: D.map(e => e.id),
         nimmt: lehre,
         griffe: [
-          ...D.slice(0, 3).map((e, j) => G(0, 'tragen', [e.c[0], e.a[3], h], [0, 1], { teil: e.id, mit: 1, dauer: 6, zeit: j })),
+          ...D.slice(0, 3).map((e, j) =>
+            G(0, 'tragen', [e.c[0], e.a[3], h], [0, 1], { teil: e.id, mit: 1, dauer: 6, zeit: j })
+          ),
           G(2, 'klopfen', [D[0].c[0], D[0].a[3], h], [0, 1], { zeit: 1 }),
         ],
       });
     } else if (art === 'palisaden') {
       const na = ['vorn', 'links', 'rechts', 'hinten'],
-        lat = hh => ({ t: 'box', m: 'gel_pflock', a: [-hw - 0.15, hw + 0.15, hd + 0.005, hd + 0.03, hh - 0.05, hh], g: 'x' }),
-        st = x => ({ t: 'box', m: 'gel_pflock', a: [x - 0.024, x + 0.024, hd + 0.03, hd + 0.054, -0.2, Math.min(h, 0.5) + 0.05], g: 'z' }),
+        lat = hh => ({
+          t: 'box',
+          m: 'gel_pflock',
+          a: [-hw - 0.15, hw + 0.15, hd + 0.005, hd + 0.03, hh - 0.05, hh],
+          g: 'x',
+        }),
+        st = x => ({
+          t: 'box',
+          m: 'gel_pflock',
+          a: [x - 0.024, x + 0.024, hd + 0.03, hd + 0.054, -0.2, Math.min(h, 0.5) + 0.05],
+          g: 'z',
+        }),
         zl = Math.min(h, 0.5),
-        L = W.hilf('richtlatte', 'Richtlatte mit zwei Pfählen', [st(-hw + 0.1), st(hw - 0.1), lat(zl)], { lager: 'holz', mass: [2.4, 5, Math.round((o.w + 0.3) * 100)] });
+        L = W.hilf('richtlatte', 'Richtlatte mit zwei Pfählen', [st(-hw + 0.1), st(hw - 0.1), lat(zl)], {
+          lager: 'holz',
+          mass: [2.4, 5, Math.round((o.w + 0.3) * 100)],
+        });
       W.schritt({
         phase: 'Mauer',
         titel: 'Sauberkeitsschicht und Richtlatte',
         was: `10 cm Schotter auf die Sohle geben und stampfen: Darauf stehen die Hölzer, ohne im Nassen zu faulen. Vorn eine Richtlatte in ${cm(zl)} Höhe an zwei Pfähle schrauben.`,
         achten: `Von der Oberkante der Latte bis zum Schotter sind es überall ${cm(zl + gel.ein)}.`,
-        fehler: 'Die Hölzer in den blanken Lehm stellen. Unten steht dann Wasser, und nach wenigen Jahren sind sie durch.',
+        fehler:
+          'Die Hölzer in den blanken Lehm stellen. Unten steht dann Wasser, und nach wenigen Jahren sind sie durch.',
         werkzeug: ['Schaufel', 'Handstampfer', 'Akkuschrauber', 'Wasserwaage'],
         material: [`${de(V1, 2)} m³ Schotter 0/32`, '1 gerade Latte', '2 Pfähle'],
         pm: 90,
@@ -744,9 +974,19 @@ export const GBGELWERK = (() => {
         const A = W.von('reihe' + r);
         if (!A.length) continue;
         const ac = r === 0 || r === 3 ? 0 : 1,
-          nn = [[0, 1], [-1, 0], [1, 0], [0, -1]][r],
+          nn = [
+            [0, 1],
+            [-1, 0],
+            [1, 0],
+            [0, -1],
+          ][r],
           Q = haufenweise(A, ac, 0.75).map((q, j) => ({
-            id: W.teil(`p${r}${j}`, `${q.length} Palisaden ${na[r]}`, q, { lager: 'holz', kg: kgP, stueck: q.length, mass: [12, 12, Math.round(lang * 100)] }),
+            id: W.teil(`p${r}${j}`, `${q.length} Palisaden ${na[r]}`, q, {
+              lager: 'holz',
+              kg: kgP,
+              stueck: q.length,
+              mass: [12, 12, Math.round(lang * 100)],
+            }),
             c: mitte(q).c,
           }));
         W.schritt({
@@ -756,9 +996,12 @@ export const GBGELWERK = (() => {
             r === 0
               ? `${A.length} Rundhölzer, Ø 12 cm und ${m(lang)} lang, dicht an dicht an die Latte stellen: ${cm(gel.ein)} stehen im Boden, ${cm(h)} schauen heraus. In der Ecke anfangen, jedes mit dem Gummihammer auf Höhe klopfen und an die Latte heften.`
               : `${A.length} Hölzer an der ${na[r] === 'hinten' ? 'Rückseite' : 'Seite ' + na[r]} stellen.` +
-                (gel.bank && r < 3 ? ' Zur Böschung hin werden sie Stück für Stück kürzer – vorher anzeichnen und sägen.' : ' Wieder an einer Ecke beginnen und an einer Schnur ausrichten.'),
+                (gel.bank && r < 3
+                  ? ' Zur Böschung hin werden sie Stück für Stück kürzer – vorher anzeichnen und sägen.'
+                  : ' Wieder an einer Ecke beginnen und an einer Schnur ausrichten.'),
           achten: 'Wasserwaage an jedes fünfte Holz: lotrecht in beide Richtungen, die Köpfe auf einer Höhe.',
-          fehler: 'Zu flach einbinden. Ein Drittel der ganzen Länge gehört in den Boden, sonst drückt die Erde die Reihe um.',
+          fehler:
+            'Zu flach einbinden. Ein Drittel der ganzen Länge gehört in den Boden, sonst drückt die Erde die Reihe um.',
           sicher: 'Handschuhe tragen: Imprägniertes Holz splittert, der Staub gehört nicht in die Lunge.',
           werkzeug: ['Gummihammer', 'Wasserwaage', 'Akkuschrauber', 'Handsäge'],
           material: [`${A.length} Palisaden Ø 12 cm, ${r === 0 || !gel.bank ? m(lang) : 'bis ' + m(lang)}`],
@@ -767,7 +1010,13 @@ export const GBGELWERK = (() => {
           griffe: [
             G(0, 'setzen', [Q[0].c[0], ac ? Q[0].c[1] : hd * nn[1], h * 0.6], nn, { teil: Q[0].id, dauer: 6 }),
             G(1, 'klopfen', [Q[0].c[0], ac ? Q[0].c[1] : hd * nn[1], h], nn, { zeit: 1 }),
-            G(2, 'wasserwaage', [Q[Math.min(1, Q.length - 1)].c[0], ac ? Q[Math.min(1, Q.length - 1)].c[1] : hd * nn[1], h * 0.6], nn, { zeit: 1 }),
+            G(
+              2,
+              'wasserwaage',
+              [Q[Math.min(1, Q.length - 1)].c[0], ac ? Q[Math.min(1, Q.length - 1)].c[1] : hd * nn[1], h * 0.6],
+              nn,
+              { zeit: 1 }
+            ),
           ],
         });
       }
@@ -795,13 +1044,28 @@ export const GBGELWERK = (() => {
       const n = gel.n;
       for (let i = 0; i < n; i++) {
         const zi = gel.Z[i + 1],
-          K = W.gruppen(new RegExp('^lage' + i + '\\.k\\d+d$')).map(k => ({ nr: +k.match(/k(\d+)d/)[1], d: W.von(k), s: W.von(k.replace(/d$/, 's')) })),
+          K = W.gruppen(new RegExp('^lage' + i + '\\.k\\d+d$')).map(k => ({
+            nr: +k.match(/k(\d+)d/)[1],
+            d: W.von(k),
+            s: W.von(k.replace(/d$/, 's')),
+          })),
           Q = K.map((e, j) => {
             const q = mitte(e.d);
             return Object.assign(e, {
               q,
-              di: W.teil(`r${i + 1}korb${j + 1}`, `Drahtkorb ${j + 1}, Reihe ${i + 1}`, e.d, { lager: 'klein', kg: 9, mass: [Math.round((q.a[1] - q.a[0]) * 100), Math.round((q.a[5] - q.a[4]) * 100), Math.round((q.a[3] - q.a[2]) * 100)] }),
-              si: W.teil(`r${i + 1}fuell${j + 1}`, `Steine für Korb ${j + 1}, Reihe ${i + 1}`, e.s, { lager: 'stein', kg: 6 }),
+              di: W.teil(`r${i + 1}korb${j + 1}`, `Drahtkorb ${j + 1}, Reihe ${i + 1}`, e.d, {
+                lager: 'klein',
+                kg: 9,
+                mass: [
+                  Math.round((q.a[1] - q.a[0]) * 100),
+                  Math.round((q.a[5] - q.a[4]) * 100),
+                  Math.round((q.a[3] - q.a[2]) * 100),
+                ],
+              }),
+              si: W.teil(`r${i + 1}fuell${j + 1}`, `Steine für Korb ${j + 1}, Reihe ${i + 1}`, e.s, {
+                lager: 'stein',
+                kg: 6,
+              }),
             });
           }),
           nn = q => (q.a[3] > hd - 0.01 ? [0, 1] : q.c[0] < 0 ? [-1, 0] : [1, 0]),
@@ -812,7 +1076,8 @@ export const GBGELWERK = (() => {
           titel: n > 1 ? `Körbe der ${i ? 'oberen' : 'unteren'} Reihe aufstellen` : 'Drahtkörbe aufstellen',
           was: `${Q.length} Drahtkörbe aufklappen, an den Kanten mit Spiralen verbinden und ${i ? 'auf die untere Reihe stellen, die Stöße um einen halben Korb versetzt denken' : 'auf den Schotter stellen'}. Nachbarkörbe miteinander verdrahten, sonst klaffen sie später.`,
           achten: 'Die Oberkanten laufen an der Schnur; die Ecken sind im rechten Winkel.',
-          fehler: 'Die Körbe einzeln füllen und erst dann verbinden. Gefüllt bauchen sie aus und passen nicht mehr aneinander.',
+          fehler:
+            'Die Körbe einzeln füllen und erst dann verbinden. Gefüllt bauchen sie aus und passen nicht mehr aneinander.',
           sicher: 'Handschuhe tragen, die Drahtenden sind scharf.',
           werkzeug: ['Kombizange', 'Schnur', 'Wasserwaage'],
           material: [`${Q.length} Gabionenkörbe`, 'Spiralschließen und Distanzhalter'],
@@ -822,7 +1087,9 @@ export const GBGELWERK = (() => {
           griffe: [
             ...Q.slice(0, 2).map((e, j) => G(j, 'setzen', at(e.q, zi - 0.1), nn(e.q), { teil: e.di, dauer: 6 })),
             G(2, 'schrauben', at(Q[0].q, zi - 0.05), nn(Q[0].q), { dauer: 5, zeit: 1 }),
-            G(1, 'wasserwaage', at(Q[Math.min(1, Q.length - 1)].q, zi), nn(Q[Math.min(1, Q.length - 1)].q), { zeit: 1 }),
+            G(1, 'wasserwaage', at(Q[Math.min(1, Q.length - 1)].q, zi), nn(Q[Math.min(1, Q.length - 1)].q), {
+              zeit: 1,
+            }),
           ],
         });
         W.schritt({
@@ -839,7 +1106,11 @@ export const GBGELWERK = (() => {
           griffe: [
             G(1, 'schaufeln', at(Q[0].q, zi - 0.1), nn(Q[0].q), { teil: Q[0].si, dauer: 6 }),
             G(0, 'legen', at(Q[0].q, zi - 0.2), nn(Q[0].q), { teil: Q[0].si, dauer: 7, zeit: 1 }),
-            G(2, 'legen', at(Q[Math.min(1, Q.length - 1)].q, zi - 0.2), nn(Q[Math.min(1, Q.length - 1)].q), { teil: Q[Math.min(1, Q.length - 1)].si, dauer: 7, zeit: 1 }),
+            G(2, 'legen', at(Q[Math.min(1, Q.length - 1)].q, zi - 0.2), nn(Q[Math.min(1, Q.length - 1)].q), {
+              teil: Q[Math.min(1, Q.length - 1)].si,
+              dauer: 7,
+              zeit: 1,
+            }),
             G(0, 'schrauben', at(Q[0].q, zi), nn(Q[0].q), { zeit: 2 }),
           ],
         });
@@ -858,20 +1129,32 @@ export const GBGELWERK = (() => {
           vor = St.filter(p => huelle(p)[3] > yv - 0.06),
           rest = St.filter(p => !vor.includes(p)),
           z = j * gel.s,
-          V = vor.map((p, i) => ({ id: W.teil(`stufe${j}s${i + 1}`, `Blockstufe ${j}, Stein ${i + 1}`, p, { lager: 'stein', kg: gewicht(p) }), p, g: gewicht(p) })),
-          R2 = rest.map((p, i) => ({ id: W.teil(`stufe${j}w${i + 1}`, `Wangenstein ${i + 1}, Stufe ${j}`, p, { lager: 'stein', kg: gewicht(p) }), p, g: gewicht(p) })),
+          V = vor.map((p, i) => ({
+            id: W.teil(`stufe${j}s${i + 1}`, `Blockstufe ${j}, Stein ${i + 1}`, p, { lager: 'stein', kg: gewicht(p) }),
+            p,
+            g: gewicht(p),
+          })),
+          R2 = rest.map((p, i) => ({
+            id: W.teil(`stufe${j}w${i + 1}`, `Wangenstein ${i + 1}, Stufe ${j}`, p, { lager: 'stein', kg: gewicht(p) }),
+            p,
+            g: gewicht(p),
+          })),
           f = fu.length ? W.teil(`stufe${j}kern`, `Bruch hinter Stufe ${j}`, fu, { lager: 'schuett', kg: 30 }) : null,
           x = gel.xT;
         W.schritt({
           phase: 'Treppe',
-          titel: j === 1 ? 'Antrittsstufe setzen' : j === mSt ? `Stufe ${j} setzen – oben angekommen` : `Stufe ${j} setzen`,
+          titel:
+            j === 1 ? 'Antrittsstufe setzen' : j === mSt ? `Stufe ${j} setzen – oben angekommen` : `Stufe ${j} setzen`,
           was:
             (j === 1
               ? `Drei Blocksteine nebeneinander in ein Splittbett auf den Schotter setzen, 5 cm tief im Boden. Auftritt ${cm(gel.a)}, Steigung ${de(gel.s * 100)} cm.`
               : `Die nächsten drei Blocksteine liegen hinten 6 cm auf der unteren Stufe auf, die Fugen versetzt. Trittfläche jetzt ${cm(z)} hoch.`) +
             (R2.length ? ` An beiden Seiten Wangensteine bis zur Mauer, dazwischen Bruch einstampfen.` : ''),
           achten: 'Jede Stufe hat 1 bis 2 % Gefälle nach vorn: Eine Murmel rollt langsam zur Kante.',
-          fehler: j === 1 ? 'Die unterste Stufe auf den Rasen legen. Sie trägt die ganze Treppe und sackt zuerst.' : 'Verschieden hohe Stufen. Schon 1 cm Unterschied lässt einen stolpern – jede einzeln nachmessen.',
+          fehler:
+            j === 1
+              ? 'Die unterste Stufe auf den Rasen legen. Sie trägt die ganze Treppe und sackt zuerst.'
+              : 'Verschieden hohe Stufen. Schon 1 cm Unterschied lässt einen stolpern – jede einzeln nachmessen.',
           sicher: `Ein Block wiegt bis ${Math.max(...V.map(e => e.g))} kg: zu zweit mit Tragegurt oder Sackkarre bewegen.`,
           werkzeug: ['Sackkarre', 'Tragegurte', 'Gummihammer', 'Wasserwaage', 'Zollstock'],
           material: [`${St.length} Blocksteine`, 'Splitt 2/5', ...(f ? ['Bruch'] : [])],
@@ -890,7 +1173,9 @@ export const GBGELWERK = (() => {
       bett = W.von('bett'),
       bel = W.von('belag'),
       pfl = W.von('pflanzen'),
-      bT = bank.length ? W.teil('boeschung', 'Mutterboden und Rasen auf der Böschung', bank, { lager: 'schuett', kg: 60 }) : null,
+      bT = bank.length
+        ? W.teil('boeschung', 'Mutterboden und Rasen auf der Böschung', bank, { lager: 'schuett', kg: 60 })
+        : null,
       A2 = gel.nutz || (o.w - 0.8) * Math.max(0.4, o.d - MASS.BOESCH * h - 0.4);
     if (bT)
       W.schritt({
@@ -911,9 +1196,23 @@ export const GBGELWERK = (() => {
         ],
       });
     const art2 = gel.belag,
-      be = bett.length ? W.teil('bett', art2 === 'dielen' ? 'Kiesbett und Lagerhölzer' : 'Splittbett', bett, { lager: art2 === 'dielen' ? 'holz' : 'schuett', kg: 12 }) : null;
+      be = bett.length
+        ? W.teil('bett', art2 === 'dielen' ? 'Kiesbett und Lagerhölzer' : 'Splittbett', bett, {
+            lager: art2 === 'dielen' ? 'holz' : 'schuett',
+            kg: 12,
+          })
+        : null;
     if (art2 === 'platten') {
-      const Q = haufenweise(bel, 0, 0.8).flatMap(q => haufenweise(q, 1, 1.0)).map((q, j) => ({ id: W.teil('platten' + (j + 1), `${q.length} Natursteinplatten`, q, { lager: 'platten', kg: Math.min(60, Math.max(...q.map(gewicht))), stueck: q.length }), c: mitte(q).c }));
+      const Q = haufenweise(bel, 0, 0.8)
+        .flatMap(q => haufenweise(q, 1, 1.0))
+        .map((q, j) => ({
+          id: W.teil('platten' + (j + 1), `${q.length} Natursteinplatten`, q, {
+            lager: 'platten',
+            kg: Math.min(60, Math.max(...q.map(gewicht))),
+            stueck: q.length,
+          }),
+          c: mitte(q).c,
+        }));
       W.schritt({
         phase: 'Belag',
         titel: 'Splittbett abziehen',
@@ -924,7 +1223,10 @@ export const GBGELWERK = (() => {
         material: [`${de(A2 * 0.05, 2)} m³ Splitt 2/5`],
         pm: 30 + A2 * 10,
         setzt: [be],
-        griffe: [G(0, 'abziehen', [0, 0, h - 0.02], [0, -1], { teil: be, dauer: 7 }), G(1, 'schaufeln', [-hw * 0.5, hd * 0.2, h - 0.02], [0, -1], { teil: be, dauer: 5 })],
+        griffe: [
+          G(0, 'abziehen', [0, 0, h - 0.02], [0, -1], { teil: be, dauer: 7 }),
+          G(1, 'schaufeln', [-hw * 0.5, hd * 0.2, h - 0.02], [0, -1], { teil: be, dauer: 5 }),
+        ],
       });
       W.schritt({
         phase: 'Belag',
@@ -940,11 +1242,21 @@ export const GBGELWERK = (() => {
         griffe: [
           ...Q.slice(0, 2).map((e, j) => G(j, 'legen', [e.c[0], e.c[1], h], [0, -1], { teil: e.id, dauer: 6 })),
           G(0, 'klopfen', [Q[0].c[0], Q[0].c[1], h], [0, -1], { zeit: 1 }),
-          G(2, 'wasserwaage', [Q[Math.min(1, Q.length - 1)].c[0], Q[Math.min(1, Q.length - 1)].c[1], h], [0, -1], { zeit: 1 }),
+          G(2, 'wasserwaage', [Q[Math.min(1, Q.length - 1)].c[0], Q[Math.min(1, Q.length - 1)].c[1], h], [0, -1], {
+            zeit: 1,
+          }),
         ],
       });
     } else if (art2 === 'dielen') {
-      const Q = haufenweise(bel, 1, 0.8).map((q, j) => ({ id: W.teil('dielen' + (j + 1), `${q.length} Dielen`, q, { lager: 'bretter', kg: Math.round((huelle(q[0])[1] - huelle(q[0])[0]) * 0.145 * 0.028 * 600), stueck: q.length, mass: [14.5, 2.8, Math.round((huelle(q[0])[1] - huelle(q[0])[0]) * 100)] }), c: mitte(q).c }));
+      const Q = haufenweise(bel, 1, 0.8).map((q, j) => ({
+        id: W.teil('dielen' + (j + 1), `${q.length} Dielen`, q, {
+          lager: 'bretter',
+          kg: Math.round((huelle(q[0])[1] - huelle(q[0])[0]) * 0.145 * 0.028 * 600),
+          stueck: q.length,
+          mass: [14.5, 2.8, Math.round((huelle(q[0])[1] - huelle(q[0])[0]) * 100)],
+        }),
+        c: mitte(q).c,
+      }));
       W.schritt({
         phase: 'Belag',
         titel: 'Lagerhölzer auslegen',
@@ -955,7 +1267,10 @@ export const GBGELWERK = (() => {
         material: ['Lagerhölzer 6 × 7 cm', `${de(A2)} m² Kies 8/16, 5 cm`, 'Sperrbahn-Streifen'],
         pm: 40 + A2 * 10,
         setzt: [be],
-        griffe: [G(0, 'legen', [-hw * 0.3, 0, h - 0.05], [0, -1], { teil: be, dauer: 6 }), G(1, 'wasserwaage', [hw * 0.2, 0, h - 0.03], [0, -1], { zeit: 1 })],
+        griffe: [
+          G(0, 'legen', [-hw * 0.3, 0, h - 0.05], [0, -1], { teil: be, dauer: 6 }),
+          G(1, 'wasserwaage', [hw * 0.2, 0, h - 0.03], [0, -1], { zeit: 1 }),
+        ],
       });
       W.schritt({
         phase: 'Belag',
@@ -967,15 +1282,47 @@ export const GBGELWERK = (() => {
         material: [`${bel.length} Dielen 14,5 × 2,8 cm`, 'Terrassenschrauben 5 × 80, Edelstahl'],
         pm: 40 + bel.length * 9,
         setzt: Q.map(e => e.id),
-        griffe: [G(0, 'legen', [0, Q[0].c[1], h], [0, -1], { teil: Q[0].id, dauer: 5 }), G(1, 'schrauben', [-hw * 0.4, Q[0].c[1], h], [0, -1], { teil: Q[0].id, dauer: 6, zeit: 1 }), G(2, 'schrauben', [hw * 0.4, Q[0].c[1], h], [0, -1], { teil: Q[0].id, dauer: 6, zeit: 1 })],
+        griffe: [
+          G(0, 'legen', [0, Q[0].c[1], h], [0, -1], { teil: Q[0].id, dauer: 5 }),
+          G(1, 'schrauben', [-hw * 0.4, Q[0].c[1], h], [0, -1], { teil: Q[0].id, dauer: 6, zeit: 1 }),
+          G(2, 'schrauben', [hw * 0.4, Q[0].c[1], h], [0, -1], { teil: Q[0].id, dauer: 6, zeit: 1 }),
+        ],
       });
     } else {
       const be2 = W.teil('belag', BELAG_NAME[art2] || 'Belag', bel, { lager: 'schuett', kg: 60 }),
-        pf = pfl.length ? haufenweise(pfl, 0, 1).map((q, j) => W.teil('pflanzen' + (j + 1), `${q.length} Stauden`, q, { lager: 'klein', kg: 1, stueck: q.length })) : [],
+        pf = pfl.length
+          ? haufenweise(pfl, 0, 1).map((q, j) =>
+              W.teil('pflanzen' + (j + 1), `${q.length} Stauden`, q, { lager: 'klein', kg: 1, stueck: q.length })
+            )
+          : [],
         T2 = {
-          rasen: ['Rasen anlegen', `Mutterboden 6 cm dick auftragen, abrechen, 25 g Saat je m² einharken und walzen – oder die Soden vom Anfang auflegen.`, 'Nach zwei bis drei Wochen steht ein grüner Flaum; bis dahin nicht betreten.', 'Bei Trockenheit einmal stark gießen statt jeden Tag ein wenig.', ['Rechen', 'Schaufel', 'Gießkanne'], [`${de(A2 * 0.06, 2)} m³ Mutterboden`, 'Rasensaat oder Soden'], 'abziehen'],
-          kies: ['Kies einbringen', `Ein Vlies auf die gestampfte Fläche, darauf 5 cm Kies 8/16, das sind ${de(A2 * 0.05, 2)} m³. Bis knapp unter die Decksteine abziehen, damit nichts herunterrollt.`, 'Beim Gehen sinkt man höchstens einen Fingerbreit ein.', 'Mehr als 5 cm Kies: Stühle und Schubkarre bleiben stecken.', ['Schaufel', 'Rechen', 'Schubkarre'], [`${de(A2 * 0.05, 2)} m³ Kies 8/16`, `${Math.ceil(A2 * 1.1)} m² Vlies`], 'abziehen'],
-          beet: ['Beet bepflanzen und mulchen', `Mutterboden auflockern und ${pfl.length} Stauden setzen: polsterwüchsige an die Kante, damit sie über die Mauer hängen, höhere dahinter. Angießen und 5 cm mulchen.`, 'Die Ballen sitzen bündig mit der Erde, nicht tiefer als vorher im Topf.', 'Durstige Pflanzen wählen: Hinter einer Mauer ist es trocken. Lavendel, Katzenminze und Fetthenne mögen das.', ['Pflanzkelle', 'Schaufel', 'Gießkanne'], [`${pfl.length} Stauden`, 'Rindenmulch oder Häcksel'], 'legen'],
+          rasen: [
+            'Rasen anlegen',
+            `Mutterboden 6 cm dick auftragen, abrechen, 25 g Saat je m² einharken und walzen – oder die Soden vom Anfang auflegen.`,
+            'Nach zwei bis drei Wochen steht ein grüner Flaum; bis dahin nicht betreten.',
+            'Bei Trockenheit einmal stark gießen statt jeden Tag ein wenig.',
+            ['Rechen', 'Schaufel', 'Gießkanne'],
+            [`${de(A2 * 0.06, 2)} m³ Mutterboden`, 'Rasensaat oder Soden'],
+            'abziehen',
+          ],
+          kies: [
+            'Kies einbringen',
+            `Ein Vlies auf die gestampfte Fläche, darauf 5 cm Kies 8/16, das sind ${de(A2 * 0.05, 2)} m³. Bis knapp unter die Decksteine abziehen, damit nichts herunterrollt.`,
+            'Beim Gehen sinkt man höchstens einen Fingerbreit ein.',
+            'Mehr als 5 cm Kies: Stühle und Schubkarre bleiben stecken.',
+            ['Schaufel', 'Rechen', 'Schubkarre'],
+            [`${de(A2 * 0.05, 2)} m³ Kies 8/16`, `${Math.ceil(A2 * 1.1)} m² Vlies`],
+            'abziehen',
+          ],
+          beet: [
+            'Beet bepflanzen und mulchen',
+            `Mutterboden auflockern und ${pfl.length} Stauden setzen: polsterwüchsige an die Kante, damit sie über die Mauer hängen, höhere dahinter. Angießen und 5 cm mulchen.`,
+            'Die Ballen sitzen bündig mit der Erde, nicht tiefer als vorher im Topf.',
+            'Durstige Pflanzen wählen: Hinter einer Mauer ist es trocken. Lavendel, Katzenminze und Fetthenne mögen das.',
+            ['Pflanzkelle', 'Schaufel', 'Gießkanne'],
+            [`${pfl.length} Stauden`, 'Rindenmulch oder Häcksel'],
+            'legen',
+          ],
         }[art2];
       W.schritt({
         phase: 'Gestalten',
@@ -987,7 +1334,11 @@ export const GBGELWERK = (() => {
         material: T2[5],
         pm: 40 + A2 * 14 + pfl.length * 3,
         setzt: [be2, ...pf],
-        griffe: [G(2, T2[6], [-hw * 0.2, hd - 0.7, h], [0, -1], { teil: be2, dauer: 6 }), G(1, 'schaufeln', [hw * 0.3, hd - 0.8, h], [0, -1], { teil: be2, dauer: 5 }), pf.length ? G(2, 'legen', [hw * 0.1, hd - 0.5, h], [0, -1], { teil: pf[0], dauer: 5, zeit: 1 }) : null],
+        griffe: [
+          G(2, T2[6], [-hw * 0.2, hd - 0.7, h], [0, -1], { teil: be2, dauer: 6 }),
+          G(1, 'schaufeln', [hw * 0.3, hd - 0.8, h], [0, -1], { teil: be2, dauer: 5 }),
+          pf.length ? G(2, 'legen', [hw * 0.1, hd - 0.5, h], [0, -1], { teil: pf[0], dauer: 5, zeit: 1 }) : null,
+        ],
       });
     }
     // ---- railing ----
@@ -995,7 +1346,12 @@ export const GBGELWERK = (() => {
     if (ge.length) {
       const po = ge.filter(p => p.m === 'holz'),
         lt = ge.filter(p => p.m !== 'holz'),
-        a = W.teil('pfosten', `${po.length} Geländerpfosten`, po, { lager: 'holz', kg: 3, stueck: po.length, mass: [7, 7, 86] }),
+        a = W.teil('pfosten', `${po.length} Geländerpfosten`, po, {
+          lager: 'holz',
+          kg: 3,
+          stueck: po.length,
+          mass: [7, 7, 86],
+        }),
         b = W.teil('holme', 'Handlauf und Knieleisten', lt, { lager: 'bretter', kg: 9, stueck: lt.length }),
         q = mitte(po);
       W.schritt({
@@ -1003,13 +1359,25 @@ export const GBGELWERK = (() => {
         titel: 'Geländer aufstellen',
         was: `${po.length} Pfosten 7 × 7 cm im Abstand von höchstens 1,40 m in verschraubte Pfostenträger stellen, darauf der Handlauf in 90 cm Höhe, dazwischen zwei Knieleisten.`,
         achten: 'Sich seitlich dagegenlehnen: Das Geländer gibt nicht nach.',
-        fehler: 'Die Pfosten auf lose Decksteine dübeln. Die Träger gehören durch den Deckstein in ein Punktfundament dahinter.',
-        sicher: 'Für kleine Kinder senkrechte Stäbe mit höchstens 12 cm Abstand statt Knieleisten – an Leisten klettern sie hoch.',
+        fehler:
+          'Die Pfosten auf lose Decksteine dübeln. Die Träger gehören durch den Deckstein in ein Punktfundament dahinter.',
+        sicher:
+          'Für kleine Kinder senkrechte Stäbe mit höchstens 12 cm Abstand statt Knieleisten – an Leisten klettern sie hoch.',
         werkzeug: ['Akkuschrauber', 'Bohrer', 'Wasserwaage', 'Handsäge'],
-        material: [`${po.length} Pfosten 7 × 7, 90 cm`, 'Handlauf 9 × 4 cm', 'Knieleisten 9 × 2,2 cm', `${po.length} Pfostenträger`],
+        material: [
+          `${po.length} Pfosten 7 × 7, 90 cm`,
+          'Handlauf 9 × 4 cm',
+          'Knieleisten 9 × 2,2 cm',
+          `${po.length} Pfostenträger`,
+        ],
         pm: 60 + po.length * 25,
         setzt: [a, b],
-        griffe: [G(0, 'halten', [q.a[0], q.a[3], h + 0.5], [0, -1], { teil: a, dauer: 5 }), G(1, 'schrauben', [q.a[0], q.a[3], h + 0.08], [0, -1], { teil: a, dauer: 6 }), G(0, 'schrauben', [q.a[0] + 0.5, q.a[3], h + 0.88], [0, -1], { teil: b, dauer: 6, zeit: 1 }), G(2, 'wasserwaage', [q.a[0], q.a[3], h + 0.6], [0, -1], { zeit: 1 })],
+        griffe: [
+          G(0, 'halten', [q.a[0], q.a[3], h + 0.5], [0, -1], { teil: a, dauer: 5 }),
+          G(1, 'schrauben', [q.a[0], q.a[3], h + 0.08], [0, -1], { teil: a, dauer: 6 }),
+          G(0, 'schrauben', [q.a[0] + 0.5, q.a[3], h + 0.88], [0, -1], { teil: b, dauer: 6, zeit: 1 }),
+          G(2, 'wasserwaage', [q.a[0], q.a[3], h + 0.6], [0, -1], { zeit: 1 }),
+        ],
       });
     }
     // what is still lying about
@@ -1028,19 +1396,48 @@ export const GBGELWERK = (() => {
       werkzeug: ['Schaufel', 'Rechen', 'Besen', 'Schubkarre'],
       pm: 90,
       nimmt: [...da],
-      griffe: [G(1, 'schaufeln', [hw * 0.3, hd + 0.2, 0], [0, 1], { dauer: 5 }), G(0, 'schauen', [0, hd, h * 0.6], [0, 1], { dauer: 4, zeit: 1 }), G(2, 'schauen', [hw * 0.2, hd, h * 0.6], [0, 1], { dauer: 4, zeit: 1 })],
+      griffe: [
+        G(1, 'schaufeln', [hw * 0.3, hd + 0.2, 0], [0, 1], { dauer: 5 }),
+        G(0, 'schauen', [0, hd, h * 0.6], [0, 1], { dauer: 4, zeit: 1 }),
+        G(2, 'schauen', [hw * 0.2, hd, h * 0.6], [0, 1], { dauer: 4, zeit: 1 }),
+      ],
     });
     const wn = { stein: 'Naturstein', palisaden: 'Holzpalisaden', gabionen: 'Gabionen' }[art];
-    return W.plan(stuetz ? 'Trockenmauer mit Beet dahinter' : `Hangterrasse, Stützmauer aus ${wn === 'Naturstein' ? 'Naturstein' : wn}`, [
-      { text: `Stützmauer bis 1 m Höhe ohne Verkehr und ohne Haus darüber – Faustwerte, keine Statik.`, art: 'angenommen' },
-      { text: `Hinter der Mauer 20 cm Dränagekies, Böschung 1 : 1,5, Boden mittlerer Festigkeit.`, art: 'angenommen' },
-      { text: art === 'palisaden' ? `Einbindetiefe ${cm(gel.ein)}: ein Drittel der Länge.` : 'Fundament 30 cm Schotter; Mauern ohne Mörtel vertragen kleine Bewegungen.', art: 'angenommen' },
-    ]);
+    return W.plan(
+      stuetz
+        ? 'Trockenmauer mit Beet dahinter'
+        : `Hangterrasse, Stützmauer aus ${wn === 'Naturstein' ? 'Naturstein' : wn}`,
+      [
+        {
+          text: `Stützmauer bis 1 m Höhe ohne Verkehr und ohne Haus darüber – Faustwerte, keine Statik.`,
+          art: 'angenommen',
+        },
+        {
+          text: `Hinter der Mauer 20 cm Dränagekies, Böschung 1 : 1,5, Boden mittlerer Festigkeit.`,
+          art: 'angenommen',
+        },
+        {
+          text:
+            art === 'palisaden'
+              ? `Einbindetiefe ${cm(gel.ein)}: ein Drittel der Länge.`
+              : 'Fundament 30 cm Schotter; Mauern ohne Mörtel vertragen kleine Bewegungen.',
+          art: 'angenommen',
+        },
+      ]
+    );
   }
   // ---------------------------------------------------------------- the laws ----------------------------------------------------------------
-  const beruehrt = (a, b, e) => a[0] <= b[1] + e && b[0] <= a[1] + e && a[2] <= b[3] + e && b[2] <= a[3] + e && a[4] <= b[5] + e && b[4] <= a[5] + e;
+  const beruehrt = (a, b, e) =>
+    a[0] <= b[1] + e &&
+    b[0] <= a[1] + e &&
+    a[2] <= b[3] + e &&
+    b[2] <= a[3] + e &&
+    a[4] <= b[5] + e &&
+    b[4] <= a[5] + e;
   const ARTEN = new Set(
-    'holen tragen setzen halten schrauben haemmern saegen bohren messen wasserwaage graben schaufeln stampfen mischen giessen streichen abziehen legen klopfen schneiden schauen'.split(' ')
+    'holen tragen setzen halten schrauben haemmern saegen bohren messen wasserwaage graben schaufeln stampfen mischen giessen streichen abziehen legen klopfen schneiden schauen'.split(
+      ' '
+    )
   );
   function pruefe(W, B) {
     const F = [],
@@ -1062,7 +1459,12 @@ export const GBGELWERK = (() => {
         if (g.teil) {
           const t = T.get(g.teil);
           if (!t) F.push(tag + 'Griff an unbekanntem Teil ' + g.teil);
-          else if (['tragen', 'setzen'].includes(g.art) && g.mit == null && ((t.kg > 25 && t.lager !== 'schuett') || (t.mass && t.mass[2] > 300))) F.push(tag + t.name + ' trägt einer allein: ' + t.kg + ' kg');
+          else if (
+            ['tragen', 'setzen'].includes(g.art) &&
+            g.mit == null &&
+            ((t.kg > 25 && t.lager !== 'schuett') || (t.mass && t.mass[2] > 300))
+          )
+            F.push(tag + t.name + ' trägt einer allein: ' + t.kg + ' kg');
         }
       }
       // (what is taken away goes when the step ends; what is set stands on what stood before it)
@@ -1114,7 +1516,8 @@ export const GBGELWERK = (() => {
     }
     let fehlt = 0;
     for (const p of B.parts) if (bleibt.get(p) !== 1) fehlt++;
-    if (fehlt || bleibt.size !== B.parts.length) F.push(`die Teile sind nicht der fertige Bau: ${fehlt} von ${B.parts.length} fehlen, ${bleibt.size} im Plan`);
+    if (fehlt || bleibt.size !== B.parts.length)
+      F.push(`die Teile sind nicht der fertige Bau: ${fehlt} von ${B.parts.length} fehlen, ${bleibt.size} im Plan`);
     return F;
   }
   // ---------------------------------------------------------------- which types ----------------------------------------------------------------
