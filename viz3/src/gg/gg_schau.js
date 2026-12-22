@@ -360,11 +360,12 @@ export const GGSCHAU = (() => {
     const L = GB3D.LIVE.get(id),
       W = L && plan(L.B);
     if (!W) return '';
-    const n = W.schritte.length;
+    const n = W.schritte.length,
+      bis = window.GGMIT ? Math.min(window.GGMIT.stand(L.it), n - 1) : 0;
     return (
       `<div class="gg-schau-ein"><span class="gg-mono">Echt bauen</span><p>${n} ${n === 1 ? 'Schritt' : 'Schritte'}: Falko, Christoph, Sarah und Ronald bauen es auf, jeder Handgriff mit Material und Maß. Etwa ${zeit(W)} ${zeit(W) === 1 ? 'Minute' : 'Minuten'}.</p>` +
       `<div class="gg-akt"><button type="button" class="gg-btn acc" data-schau="zu">${GGSCHUI.ic('spiel', 14)}Zuschauen</button>` +
-      (window.GGMIT ? '<button type="button" class="gg-btn" data-schau="selbst">Selbst bauen</button>' : '') +
+      (window.GGMIT ? `<button type="button" class="gg-btn" data-schau="selbst"${bis ? ` title="Weiter bei Schritt ${bis + 1} von ${n}"` : ''}>${bis ? 'Weiterbauen' : 'Selbst bauen'}</button>` : '') +
       (window.GGHEFT ? '<button type="button" class="gg-btn" data-schau="heft" title="Alle Schritte mit Bildern, Maßen und Material zum Drucken">Bauheft</button>' : '') +
       '</div></div>'
     );
@@ -380,7 +381,8 @@ export const GGSCHAU = (() => {
         if (!b) return;
         const k = b.dataset.schau;
         if (k === 'heft') safe(() => window.GGHEFT.oeffne(sel.id));
-        else starte(sel.id, { art: k === 'selbst' ? 'selbst' : 'zuschauen' });
+        else if (k === 'selbst') starte(sel.id, { art: 'selbst', schritt: window.GGMIT.stand(GB3D.LIVE.get(sel.id).it) });
+        else starte(sel.id, { art: 'zuschauen' });
       },
     });
     // the keys while one watches: the workplace's own wait
@@ -407,6 +409,30 @@ export const GGSCHAU = (() => {
     );
     for (const k of ['tab', 'delete', 'backspace', 'r', 'b', 'v', '?', 'arrowup', 'arrowdown', 'enter', 'm', 'f1']) GG.taste(k, nur(null));
     for (const k of ['z', 'y', 'd']) GG.taste(k, nur(null), { strg: true });
+    // … and while one builds along: Esc ends it, N leaves something to the others, I folds the explanation; the workplace's own wait
+    const mit = f => e => {
+      if (!S.an || S.art !== 'selbst') return false;
+      if (f && !(e && e.repeat)) f(e);
+      return true;
+    };
+    GG.taste(
+      'escape',
+      mit(() => ende())
+    );
+    GG.taste(
+      'n',
+      mit(() => window.GGMIT.lass())
+    );
+    GG.taste(
+      'i',
+      mit(() => window.GGMIT.klapp())
+    );
+    GG.taste(
+      'q',
+      mit(() => window.PLAY && window.PLAY.hold && window.PLAY.secondary())
+    );
+    for (const k of ['tab', 'delete', 'backspace', 'r', 'b', 'alt', '?', '1', '2', '3', '4', '5', '6', '7', '8', '9']) GG.taste(k, mit(null));
+    for (const k of ['z', 'y', 'd']) GG.taste(k, mit(null), { strg: true });
   });
   // ---------------------------------------------------------------- ?szenario=wintergarten ----------------------------------------------------------------
   // the winter garden at the south gable of the bungalow, in the plan that has one or in a free draft, and the film begins
