@@ -1090,7 +1090,8 @@ export const GBINNEN = (() => {
         satz: eigen ? 'eigen' : o.innen === 'leer' || !R.kind ? 'leer' : satz,
         // feat/einrichtung-draussen: a thing on its own is called by its name
         name: T0.id === 'ding' && liste[0] && ding(liste[0].d) ? ding(liste[0].d).name : undefined,
-        preis: T0.id === 'ding' && liste[0] && ding(liste[0].d) ? ding(liste[0].d).preis || 0 : undefined, // … and costs what it costs
+        // … and costs what it costs (natur-szenen: with everything that stands on it – a set table)
+        preis: T0.id === 'ding' && liste[0] ? liste.reduce((s, e) => s + ((ding(e.d) || {}).preis || 0), 0) : undefined,
       };
     },
   };

@@ -184,6 +184,10 @@ export const GBREGELN = (() => {
     }
     return tre;
   }
+  // natur-szenen: what has a roof or beams on posts and an open floor – loose things stand under it on purpose
+  const DACH = new Set(['pergola', 'sitzpavillon', 'anbau-vordach']);
+  const darunter = (a, b) =>
+    (DACH.has(typeOf(a)) && typeOf(b) === 'ding') || (DACH.has(typeOf(b)) && typeOf(a) === 'ding');
   const HANG = new Set(['lichterkette', 'sonnensegel']); // (V21o) things that hang over the small things of today
   const GRUND_KLEIN = 'Im Entwurf anklicken und verschieben oder entfernen. In echt vorher umräumen.';
   // (garten-berater-kleines, V21o) one hint per planned thing, naming all the small things of today it stands on, and what to do
@@ -719,6 +723,7 @@ export const GBREGELN = (() => {
         // garten-anbau (V20x): a lean-to and the planned house it leans on
         if (o.an === 'p:' + other.id || other.B.o.an === 'p:' + it.id) continue;
         if (GBGEL.vertraegt(it, other)) continue; // echt-bauen gelaende: walls meet, steps lead up to a terrace
+        if (darunter(it, other)) continue; // natur-szenen: a bench under a canopy, a table in a pergola
         if (overlap(foot, of))
           add(
             it.id,

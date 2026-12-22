@@ -8,8 +8,10 @@
 // turn, clockwise seen from above, 0 = it looks ahead (as its front does). A site heading az of the corner is that of its x axis, as a building's.
 //   GBSZENEN.LISTE                      the corners: { id, name, kurz, gut, sucht, … }
 //   GBSZENEN.baue(id, { g, k })         the layout: { teile: [T], pflanzen: [{ id, x, y }], r, id, g, k }      g: 0 | 1 | 2 (klein, mittel, groß), k: the mixture
-//       T = { typ, o, x, y, w, hx, hy, vor, fl, kern, name, d? }     fl: lies on the ground · kern: the corner is nothing without it
-//   GBSZENEN.setze(L, { x, y, az }, U)  … at a place of the garden U: { items: [{ typ, x, y, az, o }], pflanzen, weg: [names left out], lv, text, bewegt }
+//       T = { typ, o, x, y, w, hx, hy, vor, fl, kern, name, d? }     fl: lies on the ground · linie: a fence, a gate · kern: the corner is nothing without it ·
+//       dach: a roof, things stand under it · um: it goes round a trunk · los: it stands in another thing on purpose (a gate in its arch)
+//   GBSZENEN.setze(L, { x, y, az }, U, { baum })  … at a place of the garden U: { items: [{ typ, x, y, az, o, i }], pflanzen, weg: [names left out], lv, text,
+//                                       bewegt }     baum: the tree it leans on (no other one is planted there)
 //   GBSZENEN.richtung(id, x, y, U)      the heading az the corner takes there by itself, and why: { az, wort }
 //   GBSZENEN.anker(id, x, y, U)         where the corner's middle goes when the pointer is at (x, y): under the tree, at the wall, beside the brook
 //   GBSZENEN.plaetze(id, U, n)          the best places on this plot: [{ x, y, az, punkte, text }]
@@ -143,7 +145,8 @@ export const GBSZENEN = (() => {
             hx: B.foot.hx,
             hy: B.foot.hy,
             vor: B.foot.ver || 0,
-            fl: !!B.facts.flaeche,
+            fl: !!B.facts.flaeche && !B.facts.linie,
+            linie: !!B.facts.linie,
             name: B.facts.name,
           },
           q
@@ -171,8 +174,8 @@ export const GBSZENEN = (() => {
             hx: B.foot.hx,
             hy: B.foot.hy,
             vor: 0,
-            fl: !!B.facts.flaeche,
-            linie: !B.facts.flaeche,
+            fl: !!B.facts.flaeche && !B.facts.linie,
+            linie: !B.facts.flaeche || !!B.facts.linie,
             frei: true,
             name: B.facts.name,
           },
@@ -191,7 +194,14 @@ export const GBSZENEN = (() => {
     // a place to stand on: gravel, chippings, bark, slabs (platz-frei when there is one, else a short, wide way – its edge swings the same)
     function platz(x, y, wx, dy, belag = 'kies', rand = 'weich', dreh = 0, q = {}) {
       if (GBKAT.typ('platz-frei') && ['kies', 'splitt', 'platten', 'holz'].includes(belag))
-        return form('platz-frei', rund(x, y, wx, dy, dreh, 0.12), { belag, rand }, 0, true, Object.assign({ boden: true }, q));
+        return form(
+          'platz-frei',
+          rund(x, y, wx, dy, dreh, 0.12),
+          { belag, rand },
+          0,
+          true,
+          Object.assign({ boden: true }, q)
+        );
       if (dy > wx) return platz(x, y, dy, wx, belag, rand, dreh + 90, q);
       // the band swings and its ends are round: a little longer than the line
       const b = dy * 0.94,
@@ -206,7 +216,8 @@ export const GBSZENEN = (() => {
       return form('weg-frei', P, { belag, rand }, r2(b), false, Object.assign({ boden: true }, q));
     }
     const weg = (P, b, belag = 'kies', rand = 'weich', q = {}) => form('weg-frei', P, { belag, rand }, b, false, q);
-    const beet = (P, pflanzung = 'stauden', rand = 'weich', q = {}) => form('beet-frei', P, { pflanzung, rand }, 0, true, q);
+    const beet = (P, pflanzung = 'stauden', rand = 'weich', q = {}) =>
+      form('beet-frei', P, { pflanzung, rand }, 0, true, q);
     const wiese = (P, art = 'bunt', q = {}) => form('wiese-frei', P, { wiese: art }, 0, true, q);
     const linie = (typ, P, b, o, q = {}) => form(typ, P, o, b, false, q);
     // a loose thing: ids – the first one there is; w: its turn or a point it looks at; q.auf: what stands on it: [ids, x, y, turn, z] in its own frame
@@ -242,14 +253,11 @@ export const GBSZENEN = (() => {
       };
       t.hx = t.o.w / 2;
       t.hy = t.o.d / 2;
-      for (const s of ['kern', 'zu', 'an']) if (q[s] !== undefined) t[s] = q[s];
+      for (const s of ['kern', 'zu', 'an', 'um']) if (q[s] !== undefined) t[s] = q[s];
       if (Array.isArray(w) && !t.zu) t.zu = w;
       return lege(t);
     }
-    const pflanze = (ids, x, y) => {
-      const id = Array.isArray(ids) ? ids[0] : ids;
-      W.push({ id, x: r2(x), y: r2(y), alt: Array.isArray(ids) ? ids : null });
-    };
+    const pflanze = (id, x, y, q = {}) => void W.push(Object.assign({ id, x: r2(x), y: r2(y) }, q));
     // a point on a ring about the middle: angle clockwise from ahead
     const ring = (a, R0, mx = 0, my = 0) => [mx + sin(rad(a)) * R0, my + cos(rad(a)) * R0];
     return {
@@ -290,8 +298,8 @@ export const GBSZENEN = (() => {
   // Returns the parts that found no place.
   const LUFT = 0.03;
   function entflechte(T, H = [], weit = 1.3) {
-    const S = T.filter(t => !t.fl && !t.linie),
-      L = T.filter(t => t.linie),
+    const S = T.filter(t => !t.fl && !t.linie && !t.los),
+      L = T.filter(t => t.linie && t.frei),
       wo = new Map(S.map(t => [t, [t.x, t.y]]));
     const schieb = (t, dx, dy) => {
       t.x += dx;
@@ -319,7 +327,8 @@ export const GBSZENEN = (() => {
         );
       }
     }
-    const fest = H.concat(zaun);
+    const fest = zaun.map(P => ({ P })).concat(H);
+    const egal = (a, b) => a.an === b || b.an === a || !!a.dach !== !!b.dach; // (a chair under a roof is in nobody's way)
     for (let n = 0; n < 40; n++) {
       let ruhig = true;
       for (let i = 0; i < S.length; i++) {
@@ -327,7 +336,7 @@ export const GBSZENEN = (() => {
         for (let j = i + 1; j < S.length; j++) {
           const b = S[j];
           if (hypot(a.x - b.x, a.y - b.y) > hypot(a.hx, a.hy + a.vor) + hypot(b.hx, b.hy + b.vor) + 0.1) continue;
-          if (a.an === b || b.an === a) continue;
+          if (egal(a, b)) continue;
           const q = schub(ecken(a, LUFT / 2), ecken(b, LUFT / 2));
           if (!q) continue;
           ruhig = false;
@@ -339,7 +348,8 @@ export const GBSZENEN = (() => {
           schieb(b, -q.x * t * (1 - f), -q.y * t * (1 - f));
         }
         for (const h of fest) {
-          const q = schub(ecken(a, LUFT), h);
+          if (a.um && h.art === 'baum') continue;
+          const q = schub(ecken(a, LUFT), h.P);
           if (!q) continue;
           ruhig = false;
           schieb(a, q.x * (q.t + 0.01), q.y * (q.t + 0.01));
@@ -350,7 +360,8 @@ export const GBSZENEN = (() => {
     // who still stands in something, or was pushed too far from the corner, stays out
     const aus = [];
     const steht = (a, ohne) =>
-      !fest.some(h => schub(ecken(a), h)) && !S.some(b => b !== a && !ohne.includes(b) && b.an !== a && a.an !== b && schub(ecken(a), ecken(b)));
+      !fest.some(h => !(a.um && h.art === 'baum') && schub(ecken(a), h.P)) &&
+      !S.some(b => b !== a && !ohne.includes(b) && !egal(a, b) && schub(ecken(a), ecken(b)));
     for (const a of S.slice().sort((p, q) => (p.kern ? 1 : 0) - (q.kern ? 1 : 0) || p.hx * p.hy - q.hx * q.hy)) {
       const w = wo.get(a);
       if (hypot(a.x - w[0], a.y - w[1]) > weit || !steht(a, aus)) aus.push(a);
@@ -408,7 +419,8 @@ export const GBSZENEN = (() => {
       hin = P => P.map(p => lokal(S, p[0], p[1]));
     for (const b of U.bauten || []) if (nah(b.P)) H.push({ P: hin(b.P), name: b.name, art: 'bau', b });
     for (const t of U.baeume || [])
-      if (hypot(t.x - S.x, t.y - S.y) < r + 2) H.push({ P: kreis(...lokal(S, t.x, t.y), t.r || 0.3), name: t.name || 'Baum', art: 'baum' });
+      if (hypot(t.x - S.x, t.y - S.y) < r + 2)
+        H.push({ P: kreis(...lokal(S, t.x, t.y), t.r || 0.3), name: t.name || 'Baum', art: 'baum' });
     for (const d of U.dinge || []) if (nah(d.P)) H.push({ P: hin(d.P), name: d.name, art: 'ding' });
     for (const p of U.geplant || []) if (!p.fl && nah(p.P)) H.push({ P: hin(p.P), name: p.name, art: 'plan' });
     // a trail stays open: 80 cm wide
@@ -454,20 +466,14 @@ export const GBSZENEN = (() => {
     const o = Object.assign({}, t.o, { f: Object.assign({}, t.o.f, { p }) });
     return Object.assign({}, t, { o });
   }
-  function setze(L, S, U = {}) {
+  function setze(L, S, U = {}, q0 = null) {
     const H = hindernisse(S, L.r, U),
       T = L.teile.map(t => Object.assign({}, t));
     // (seats look at what they looked at)
     T.forEach((t, i) => {
       if (L.teile[i].an) t.an = T[L.teile.indexOf(L.teile[i].an)];
     });
-    const aus = new Set(
-      entflechte(
-        T,
-        H.map(h => h.P),
-        1.4
-      )
-    );
+    const aus = new Set(entflechte(T, H, 1.4));
     const g = U.grenze,
       draussen = t => {
         if (!g) return false;
@@ -493,13 +499,15 @@ export const GBSZENEN = (() => {
     });
     const steht = T.filter(t => !aus.has(t) && !t.fl && !t.linie).map(t => ecken(t, 0.05));
     const pflanzen = [];
-    for (const q of L.pflanzen) {
+    L.pflanzen.forEach((q, i) => {
       const p = welt(S, q.x, q.y),
         z = [q.x, q.y];
-      if (g && (!inP(p, g) || randD(p, g) < 0.4)) continue;
-      if (H.some(h => inP(z, h.P)) || steht.some(P => inP(z, P))) continue;
-      pflanzen.push({ id: q.id, x: r2(p[0]), y: r2(p[1]) });
-    }
+      // the corner's own tree: not where one stands already
+      if (q.baum && ((q0 && q0.baum) || (U.baeume || []).some(t => hypot(t.x - p[0], t.y - p[1]) < 2.6))) return;
+      if (g && (!inP(p, g) || randD(p, g) < 0.4)) return;
+      if (H.some(h => inP(z, h.P)) || steht.some(P => inP(z, P))) return;
+      pflanzen.push({ id: q.id, x: r2(p[0]), y: r2(p[1]), i });
+    });
     // how it fits, in one line
     const fall = U.boden ? gefaelle(S, L.r * 0.7, U) : 0,
       n = L.teile.filter(t => !t.fl).length || 1;
@@ -507,7 +515,10 @@ export const GBSZENEN = (() => {
       text = 'Passt gut hierher.';
     if (kernWeg) {
       lv = 2;
-      text = kernWeg === 'grenze' ? 'Zu nah an der Grenze – ein Stück in den Garten hinein.' : 'Hier ist es zu eng – ein Stück zur Seite.';
+      text =
+        kernWeg === 'grenze'
+          ? 'Zu nah an der Grenze – ein Stück in den Garten hinein.'
+          : 'Hier ist es zu eng – ein Stück zur Seite.';
     } else if (weg.length > n * 0.34) {
       lv = 2;
       text = 'Hier ist es zu eng – ein Stück zur Seite.';
@@ -605,7 +616,8 @@ export const GBSZENEN = (() => {
       s = Z ? Z.sucht : 'blick';
     if (s === 'morgen') return { az: azZu(wahrZuPlan(U, 100)), wort: WORT.morgen };
     if (s === 'abend') return { az: azZu(wahrZuPlan(U, 278)), wort: WORT.abend };
-    if (s === 'sued' || s === 'sterne') return { az: azZu(wahrZuPlan(U, 180)), wort: s === 'sterne' ? WORT.norden : WORT.sued };
+    if (s === 'sued' || s === 'sterne')
+      return { az: azZu(wahrZuPlan(U, 180)), wort: s === 'sterne' ? WORT.norden : WORT.sued };
     if (s === 'bach') {
       const a = zumBach(x, y, U);
       if (a != null) return { az: azZu(a), wort: WORT.bach };
@@ -661,7 +673,13 @@ export const GBSZENEN = (() => {
       const w = wandBei(x, y, U, 4.5);
       if (w) {
         const t = (L && L.tief) || Z.tief || 1.6;
-        return { x: w.f[0] + sin(rad(w.aus)) * t, y: w.f[1] + cos(rad(w.aus)) * t, az: azZu(w.aus), fang: 'wand', bau: w.b };
+        return {
+          x: w.f[0] + sin(rad(w.aus)) * t,
+          y: w.f[1] + cos(rad(w.aus)) * t,
+          az: azZu(w.aus),
+          fang: 'wand',
+          bau: w.b,
+        };
       }
     }
     return { x, y, fang: '' };
@@ -719,7 +737,8 @@ export const GBSZENEN = (() => {
         if (d < R * 0.75) p -= 2.5;
         else if (d < R + (t.R || 1.5) && Z.sucht === 'sterne') p -= 1.5;
       }
-      for (const w of U.wege || []) for (let i = 0; i + 1 < w.length; i++) if (segD([x, y], w[i], w[i + 1]) < R * 0.8) p -= 1.5;
+      for (const w of U.wege || [])
+        for (let i = 0; i + 1 < w.length; i++) if (segD([x, y], w[i], w[i + 1]) < R * 0.8) p -= 1.5;
       for (const d of U.dinge || []) if (inP([x, y], d.P) || randD([x, y], d.P) < R * 0.6) p -= 1;
       for (const q of U.geplant || []) if (inP([x, y], q.P) || randD([x, y], q.P) < R * 0.7) p -= 4;
       const fall = U.boden ? gefaelle({ x, y }, R * 0.7, U) : 0;
@@ -758,13 +777,29 @@ export const GBSZENEN = (() => {
       if (best.some(b => hypot(b.x - q.x, b.y - q.y) < R * 1.6)) continue;
       const a = anker(id, q.x, q.y, U),
         w = a.az != null ? { az: a.az, wort: WORT.wand } : richtung(id, a.x, a.y, U),
-        r = setze(L, { x: a.x, y: a.y, az: w.az }, U);
+        r = setze(L, { x: a.x, y: a.y, az: w.az }, U, a.baum ? { baum: a.baum } : null);
       if (r.lv > (best.length ? 0 : 1)) continue;
-      best.push({ x: r2(a.x), y: r2(a.y), az: w.az, punkte: r2(q.p), text: ortText(a.x, a.y, U, q) + ' – ' + w.wort, lv: r.lv });
+      best.push({
+        x: r2(a.x),
+        y: r2(a.y),
+        az: w.az,
+        punkte: r2(q.p),
+        text: ortText(a.x, a.y, U, q) + ' – ' + w.wort,
+        lv: r.lv,
+      });
     }
     return best;
   }
-  const HIMMEL = ['nördlich', 'nordöstlich', 'östlich', 'südöstlich', 'südlich', 'südwestlich', 'westlich', 'nordwestlich'];
+  const HIMMEL = [
+    'nördlich',
+    'nordöstlich',
+    'östlich',
+    'südöstlich',
+    'südlich',
+    'südwestlich',
+    'westlich',
+    'nordwestlich',
+  ];
   function ortText(x, y, U, q = {}) {
     if (q.fest && q.fest.bau) return `an der Wand ${q.fest.bau.gen || 'von ' + q.fest.bau.name}`;
     if (q.fest && q.fest.baum) return q.fest.baum.name ? `unter ${q.fest.baum.name}` : 'unter einem Baum von heute';
@@ -818,7 +853,10 @@ export const GBSZENEN = (() => {
     if (std <= 60) return 'zwei Wochenenden zu zweit';
     return 'eine Woche Urlaub zu zweit';
   }
-  const preisWort = e => 'etwa ' + (e < 100 ? round(e / 5) * 5 : e < 1000 ? round(e / 10) * 10 : round(e / 50) * 50).toLocaleString('de-DE') + ' €';
+  const preisWort = e =>
+    'etwa ' +
+    (e < 100 ? round(e / 5) * 5 : e < 1000 ? round(e / 10) * 10 : round(e / 50) * 50).toLocaleString('de-DE') +
+    ' €';
 
   return {
     LISTE: GBSZDATEN.SZENEN,

@@ -322,7 +322,7 @@ export const GBSZDATEN = (() => {
       gruppe: 'ruhe',
       sucht: 'baum',
       baue(K) {
-        K.pflanze('apfel-rebella', 0, 0);
+        K.pflanze('apfel-rebella', 0, 0, { baum: true });
         const sitz = (x, y, w, q) => K.stell(SESSEL, x, y, w, q);
         if (K.g > 1) K.stell(['baumbank'], 0, 0, K.r(-15, 15), { um: true });
         const v = K.gr(0, 0, 0.75);
@@ -492,8 +492,7 @@ export const GBSZDATEN = (() => {
             [['sz-buch', 'schale'], 0.1, -0.02, 15],
           ],
         });
-        if (K.g > 0)
-          K.stell(SESSEL, K.gr(0, 1.18, 1.0), -0.5, K.r(-24, -10), { auf: [[FELL, 0, 0.02, 0, 'sitz']] });
+        if (K.g > 0) K.stell(SESSEL, K.gr(0, 1.18, 1.0), -0.5, K.r(-24, -10), { auf: [[FELL, 0, 0.02, 0, 'sitz']] });
         K.stell(['regentonne', 'holzfass'], w / 2 + 0.42, -0.65, 0);
         K.stell(['gummistiefel'], K.gr(0.4, -1.1, -1.85), 0.02, K.r(-20, 20));
         K.stell(L_DREI, -w / 2 - 0.15, 0.55, K.r(-10, 30));
@@ -610,10 +609,7 @@ export const GBSZDATEN = (() => {
       sucht: 'blick',
       nah: 0,
       baue(K) {
-        K.wiese(
-          sichel(K, K.gr(2.0, 2.3, 2.8), K.gr(3.8, 4.8, 6), 34, 326),
-          K.eins(['margerite', 'bunt', 'mohn'])
-        );
+        K.wiese(sichel(K, K.gr(2.0, 2.3, 2.8), K.gr(3.8, 4.8, 6), 34, 326), K.eins(['margerite', 'bunt', 'mohn']));
         K.stell(['sz-picknickdecke', 'teppich'], 0, 0, K.r(-22, 22), {
           kern: true,
           auf: [
@@ -648,15 +644,7 @@ export const GBSZDATEN = (() => {
       feuer: true,
       nah: 0.8,
       baue(K) {
-        K.platz(
-          0.2,
-          0,
-          K.gr(4.6, 5.4, 6.6),
-          K.gr(3.6, 4.2, 5),
-          K.eins(['kies', 'splitt']),
-          'weich',
-          K.r(-12, 12)
-        );
+        K.platz(0.2, 0, K.gr(4.6, 5.4, 6.6), K.gr(3.6, 4.2, 5), K.eins(['kies', 'splitt']), 'weich', K.r(-12, 12));
         K.stell(['picknicktisch'], -0.2, 0, K.r(-8, 8), {
           kern: true,
           auf: [
@@ -688,15 +676,7 @@ export const GBSZDATEN = (() => {
       tief: 1.75,
       nah: 1,
       baue(K) {
-        K.platz(
-          0,
-          0.15,
-          K.gr(3.8, 4.6, 5.8),
-          K.gr(2.6, 3, 3.6),
-          'kies',
-          K.eins(['weich', 'stein']),
-          K.r(-5, 5)
-        );
+        K.platz(0, 0.15, K.gr(3.8, 4.6, 5.8), K.gr(2.6, 3, 3.6), 'kies', K.eins(['weich', 'stein']), K.r(-5, 5));
         K.stell(['gartengarnitur', 'tisch-rund'], 0, 0.05, K.r(-9, 9), {
           kern: true,
           auf: [[['sz-wein', 'becher'], 0, 0, 0, 0.72]],
@@ -791,7 +771,7 @@ export const GBSZDATEN = (() => {
           K.eins(['stein', 'weich', 'stein'])
         );
         K.bau(['rosenbogen'], 0, 0, 0, {}, { kern: true });
-        K.bau(['gartentor'], 0, 0, 0, { w: 1.1 }, { kern: true });
+        K.bau(['gartentor'], 0, 0, 0, { w: 1.1 }, { kern: true, los: true });
         const zaun = K.eins(['kastanie', 'weidenzaun', 'kastanie', 'spaltzaun']);
         for (const s of [-1, 1])
           K.linie(
@@ -923,9 +903,16 @@ export const GBSZDATEN = (() => {
             { kern: i === 0 }
           )
         );
-        K.bau(['insektenhotel'], K.gr(-1.45, -1.95, -2.5), -0.3, K.r(8, 20), {}, {
-          kern: !K.gibt(['sz-bienenstock']),
-        });
+        K.bau(
+          ['insektenhotel'],
+          K.gr(-1.45, -1.95, -2.5),
+          -0.3,
+          K.r(8, 20),
+          {},
+          {
+            kern: !K.gibt(['sz-bienenstock']),
+          }
+        );
         K.stell(['hocker'], K.gr(1.55, 1.9, 2.4), -0.85, [0.2, 0.6]);
         K.stell(['vogeltraenke', 'holzbottich'], K.gr(1.35, 1.7, 2.1), 0.55, 0);
         if (K.g > 1) K.stell(['sz-smoker', 'zinkeimer'], 2.75, -0.35, 0);
@@ -951,12 +938,11 @@ export const GBSZDATEN = (() => {
         K.platz(0, 0.35, K.gr(3.4, 4, 5), K.gr(2.4, 2.7, 3.1), 'mulch', 'weich', K.r(-10, 10));
         K.bau(['kompost'], K.r(-0.15, 0.15), -0.45, K.r(-5, 5), { w: K.gr(1, 2, 3) }, { kern: true });
         const rr = K.gr(1.75, 2.15, 2.75);
-        K.linie(
-          'zaun-frei',
-          r2p([252, 218, 182, 146, 112].map(a => K.ring(a, rr * K.r(0.97, 1.04), 0, 0.05))),
-          0.3,
-          { zaun: 'weidenzaun', h: r2(K.r(0.95, 1.15)), holz: 'grau' }
-        );
+        K.linie('zaun-frei', r2p([252, 218, 182, 146, 112].map(a => K.ring(a, rr * K.r(0.97, 1.04), 0, 0.05))), 0.3, {
+          zaun: 'weidenzaun',
+          h: r2(K.r(0.95, 1.15)),
+          holz: 'grau',
+        });
         K.stell(['schubkarre'], K.gr(1.2, 1.5, 1.9), 0.85, K.r(-150, -110));
         K.stell(['zinkeimer'], -K.gr(1.05, 1.35, 1.85), 0.35, 0);
         K.stell(['giesskanne'], -K.gr(0.75, 1.0, 1.4), 0.95, 60);
@@ -982,12 +968,7 @@ export const GBSZDATEN = (() => {
         const w = K.gr(1.5, 1.8, 2.2);
         K.bau(['sandkasten'], K.gr(0.75, 0.95, 1.2), 0.25, K.r(-16, 16), { w, d: w }, { kern: true });
         K.stell(['sz-tipi', 'bohnentipi'], K.gr(-1.2, -1.45, -1.85), 0.35, K.r(6, 34), { kern: true });
-        K.stell(
-          ['sz-sandspielzeug', 'zinkeimer'],
-          K.gr(0.72, 0.9, 1.1),
-          K.gr(1.42, 1.6, 1.85),
-          K.r(-30, 30)
-        );
+        K.stell(['sz-sandspielzeug', 'zinkeimer'], K.gr(0.72, 0.9, 1.1), K.gr(1.42, 1.6, 1.85), K.r(-30, 30));
         K.stell(STAMM, K.gr(-0.05, 0, 0.2), K.gr(-1.45, -1.65, -1.95), [0, 0.6], {
           auf: [[DECKE, 0.4, 0, 0, 'sitz']],
         });
