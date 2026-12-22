@@ -1,28 +1,4 @@
-# V22g: houses, border and fences of today put right in the plan, the real place as the normal one (gg/gg_luftbild.js, gg/gg_ecken.js,
-# garden/site_lage.js, gbau/gb_lage.js, gbau/gb_rahmen.js, world/siteplan.js, core/gartenrahmen.js)
-garten_grenze
-garten_luftbild
-lage_schalter
-lage_modi
-lage_schau
-lage_leben
-lage_pavillon
-garten_richtig
-garten_bestand
-garten_bestand2
-garten_klar
-garten_heute
+# V22g, second look (22.12.2026): the other 24 topics are green on 284e0951 (run 51171966787), the app is the same. These two were red there with one
+# line each: a shader program compiled late (garten_griff has the same line on src a459f6f1, run 51157719740)
 garten_griff
-garten_zonen
-garten_umbau
-garten_ideen
-garten_stile
-garten_ansicht
-garten_innen
-gartenplaner
-nachbarn
-hubert_hof
-verkehr
-modus
-menu
 handy
