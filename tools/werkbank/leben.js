@@ -2,13 +2,23 @@
 // bubbles over the figures, the topping-out, the games of skill, the card at the end. window.LEBEN holds the calls for bild.py:
 //   LEBEN.film(step, seconds)   LEBEN.sagt(who, text)   LEBEN.richtfest(seconds)   LEBEN.probe('haemmern', seconds)   LEBEN.karte('selbst')
 import { WB } from './buehne.js';
-import { geoOf, mat } from './bau.js';
+import * as THREE from 'three';
+import { geoOf as geo0, mat } from './bau.js';
 import { KERN } from '../../viz3/src/core/kern.js';
 import { GGHAND } from '../../viz3/src/gg/gg_hand.js';
 import { GGSCHKERN } from '../../viz3/src/gg/gg_schau_kern.js';
 import { GGTON } from '../../viz3/src/gg/gg_schau_ton.js';
 import { GGLEBEN } from '../../viz3/src/gg/gg_schau_leben.js';
 import { GBBAU } from '../../viz3/src/gbau/gb_bau.js';
+// a slanting bar from … to (gbau/gb_3d.js 'stab')
+function geoOf(p) {
+  if (p.t !== 'stab') return geo0(p);
+  const a = WB.V(...p.von),
+    b = WB.V(...p.bis),
+    d = b.clone().sub(a),
+    g = new THREE.BoxGeometry(p.q[0], p.q[1], d.length()).toNonIndexed();
+  return g.applyMatrix4(new THREE.Matrix4().lookAt(a, b, new THREE.Vector3(0, 1, 0)).setPosition(a.add(b).multiplyScalar(0.5)));
+}
 const RAD = Math.PI / 180,
   // a gable like the bungalow's (viz3/test/unit/garten_wg.test.mjs)
   WIRT = {
