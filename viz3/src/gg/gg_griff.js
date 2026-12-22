@@ -181,7 +181,9 @@ export const GGGRIFF = (() => {
     const mz = window.GGMASSE;
     if (mz && mz.raste && GBKAT.typ(a.id))
       try {
-        const r = mz.raste({ id, typ: a.id, x: rx, y: ry, az, o: a.o || {} }, rx, ry, { frei });
+        const r = mz.raste({ id, typ: a.id, x: rx, y: ry, az, o: a.o || {} }, rx, ry, {
+          frei: frei || !!GBKAT.typ(a.id).frei,
+        }); // natur-wege: a free form has no side that could snap
         if (r && Number.isFinite(r.x) && Number.isFinite(r.y)) {
           [rx, ry] = GBLAGE.rund(r.x, r.y, RN.r1);
         }

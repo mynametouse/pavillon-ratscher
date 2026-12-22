@@ -65,6 +65,7 @@ const WANT = [
 ];
 const KNOWN = new Set([
   ...GBKAT.TYPEN.map(T => 'bau-' + T.id),
+  ...GBKAT.TYPEN.flatMap(T => (T.karten || []).map(k => 'bau-' + T.id + '-' + k.id)), // natur-wege: a card per covering
   ...GBKAT.VORLAGEN.map(V => 'vorlage-' + V.id),
   ...ARTEN.map(p => 'pflanze-' + p.id),
   ...GILDEN.map(g => 'gilde-' + g.id),

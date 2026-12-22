@@ -13,6 +13,7 @@
 import { GBKAT } from './gb_katalog.js';
 import { GPSUN } from '../gplan/gplan_sun.js';
 import { GBFORM } from './gb_form.js'; // natur-wege
+import { GBWEG } from './gb_weg.js'; // natur-wege: what it says about a way
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what a wall, a terrace, a mound needs
 import { GBBAU } from './gb_bau.js'; // garten-wasser2: wasserplan – brooks as chains, their spring stones
 export const GBREGELN = (() => {
@@ -579,6 +580,7 @@ export const GBREGELN = (() => {
             'Platten im Splittbett mit offenen Fugen verlegen, 2 % Gefälle vom Haus weg.',
             'So läuft Regen ab und versickert in den Fugen; unter dem Splitt 15 bis 20 cm Schotter als Frostschutz. Ohne Beton bleibt die Terrasse rückbaubar.'
           );
+        if (ty === 'weg-frei') GBWEG.rat(add, it, { P: foot, site, inP }); // natur-wege
         if (GBKAT.amWasser(ty)) amWasserTipp(add, it, B, wplan(), items); // garten-wasser2
         if (ty === 'hecke' || ty === 'wildhecke') {
           // the neighbour law measures from the middle of the plants (§ 47); the distance grows with the height (§ 45)

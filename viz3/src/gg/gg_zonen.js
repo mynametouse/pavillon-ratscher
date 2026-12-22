@@ -104,6 +104,8 @@ export const GGZONEN = (() => {
   const ding = id => dinge().find(it => it.id === id) || null;
   const bekannt = typ =>
     typeof typ === 'string' && !!(typ.startsWith('v:') ? GBKAT.vorlage(typ.slice(2)) : GBKAT.typ(typ));
+  // natur-wege: what is drawn with the mouse goes wherever the hand goes – a red and green ground would only hide it
+  const frei = typ => typeof typ === 'string' && !!(GBKAT.typ(typ) || {}).frei;
   // ---------------- what to show: the mode is followed ----------------
   function wunsch() {
     if (U.hand !== undefined) return U.hand ? { spec: U.hand.spec, ohne: U.hand.ohne, grund: 'hand' } : null;
@@ -112,6 +114,7 @@ export const GGZONEN = (() => {
       G = rahmen(),
       ga = G && G.armiert && G.armiert.art === 'bau' ? G.armiert.id : null,
       arm = bekannt(ui.arm) ? ui.arm : bekannt(ga) ? ga : null;
+    if (arm && frei(arm)) return null; // natur-wege
     if (arm) {
       // its turn: what a preview asked for a moment ago (on foot the thing turns with the mouse wheel), else as it will be set
       const az = U.fragAz !== null && jetzt() - U.fragT < 400 ? U.fragAz : undefined;
@@ -121,7 +124,7 @@ export const GGZONEN = (() => {
     // a drag that never said „ende“ is over after eight seconds without news
     if (U.zieht && jetzt() - U.zieht.t > 8000) U.zieht = null;
     const zieht = ui.drag ? ding(ui.drag.id) : U.zieht ? ding(U.zieht.id) : null;
-    if (zieht) {
+    if (zieht && !frei(zieht.typ)) {
       const az = !ui.drag && U.zieht && Number.isFinite(U.zieht.az) ? U.zieht.az : zieht.az;
       return { spec: { typ: zieht.typ, o: zieht.o, az }, ohne: zieht.id, grund: 'zieht' };
     }
@@ -129,7 +132,7 @@ export const GGZONEN = (() => {
     if (!U.an || (window.GGASSI && window.GGASSI.U.an)) return null;
     const gs = G && G.sel && G.sel.art === 'bau' ? G.sel.id : null,
       wahl = ding(ui.sel) || (gs !== null ? ding(gs) : null);
-    return wahl ? { spec: { typ: wahl.typ, o: wahl.o, az: wahl.az }, ohne: wahl.id, grund: 'wahl' } : null;
+    return wahl && !frei(wahl.typ) ? { spec: { typ: wahl.typ, o: wahl.o, az: wahl.az }, ohne: wahl.id, grund: 'wahl' } : null;
   }
   const sigOf = w =>
     w
