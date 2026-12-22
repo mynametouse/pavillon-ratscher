@@ -209,6 +209,22 @@ export const GBLISTE = (() => {
         ['Gehwegplatten', 6, false],
         ['Terrassenschrauben', 0.12, false],
         ['Trittplatten', 14, false],
+        // echt-bauen gelaende: walls, terraces, steps (natural stone from the quarry, by the tonne)
+        ['Mauersteine Naturstein', 165, false],
+        ['Hintermauerung', 45, false],
+        ['Decksteine Naturstein', 48, false],
+        ['Schotter 0/32', 52, false],
+        ['Dränagekies', 58, false],
+        ['Filtervlies', 2, false],
+        ['Dränrohr', 4, false],
+        ['Füllboden', 0, false],
+        ['Noppenbahn', 6, false],
+        ['Gabionenkörbe', 58, false],
+        ['Gabionensteine', 62, false],
+        ['Blockstufen Naturstein', 48, false],
+        ['Pfostenträger', 9, false],
+        ['Findlinge', 85, false],
+        ['Mutterboden', 0, false],
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }

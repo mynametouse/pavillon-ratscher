@@ -11,6 +11,7 @@
 // 'z' a slab), P: its outline [[u, v] …] counter-clockwise across ax (u: x or – for ax 'x' – y; v: z or – for ax 'z' – y), a0: its back,
 // a1: its face (a1 < a0: it looks the other way), r: how round its edges are, w: how far its face bulges, an: how far the face leans
 // back per metre of height, k: its seed, zu: the back is closed too }.
+// Its box stands in `a` ([x0, x1, y0, y1, z0, z1]) for everything that only asks where it is.
 // Every part carries wk: the group it is set with (course by course) – gb_gelaende_werk.js makes the work plan from them.
 export const GBGEL = (() => {
   // deterministic scatter (the one of gb_bau.js): the same wall looks the same every time it is built
@@ -277,7 +278,7 @@ export const GBGEL = (() => {
         if (a > a0 + 1e-6) neu.push(a);
         while (b - u > 1e-6) {
           const k = seed + i * 61 + q++ * 7.3;
-          let l = clamp(hi * (1.55 + 2.3 * rnd(k, 2)), 0.17, 0.62);
+          let l = clamp(hi * (1.55 + 2.3 * rnd(k, 2)), 0.17, 0.62 * (o.grob || 1));
           const rest = b - u;
           if (rest - l < 0.17) l = rest > 0.64 ? rest * (0.42 + 0.16 * rnd(k, 4)) : rest;
           let e = u + l;
@@ -323,7 +324,7 @@ export const GBGEL = (() => {
   // the stones of a wall's face. G: { ax: 'x' it runs along x (faces ±y) | 'y' along y (faces ±x), s: ±1 the way its face looks, fuss: the
   // face's place at z = 0, Z, von, bis, seed, tief, an, wk: i → the group's name, m }
   function wand(K, G) {
-    const L = lagen(G.Z, G.von, G.bis, G.seed, { welle: G.welle });
+    const L = lagen(G.Z, G.von, G.bis, G.seed, { welle: G.welle, grob: G.grob });
     for (const l of L)
       for (const q of l.steine) {
         const t = (G.tief || MASS.TIEF) * (0.86 + 0.28 * rnd(q.k, 10)) * (q.hoch > 1 ? 0.8 : 1),
@@ -588,6 +589,7 @@ export const GBGEL = (() => {
         lagen: n,
       },
     };
+    B.phasen = phasen(o, B.info.gel);
     return B;
   }
   // [phase]: rows of the list – name, amount, unit
@@ -727,6 +729,8 @@ export const GBGEL = (() => {
       treppe(K, { x0: xT - bT / 2, x1: xT + bT / 2, y: hd, ...ST, seed: seed + 300, art: x.stufen || 'block', wk: 'stufe' });
       B.ver = r2((ST.n - 1) * ST.a);
     }
+    B.bareL = [[-hw - 0.12, hw + 0.12, -hd - (mitBank ? 0 : 0.12), hd + 0.12]];
+    if (ST && ST.n > 1) B.bareL.push([xT - bT / 2 - 0.1, xT + bT / 2 + 0.1, hd, hd + (ST.n - 1) * ST.a + 0.12]);
     const lauf = 2 * (o.d - (mitBank ? TM.lauf / 2 : 0)) + o.w + (mitBank ? 0 : o.w - 0.8),
       Vf = Math.max(0, (o.w - 2 * tW) * ((o.d - (mitBank ? TM.lauf / 2 : tW)) - tW) * oben);
     const Vm = (o.w - 2 * tW) * (o.d - tW) * MASS.MUTTER;
@@ -739,12 +743,15 @@ export const GBGEL = (() => {
     [hw - T - 0.1, hw + 0.1, mitBank ? -hd : -hd + T + 0.1, hd - T - 0.1],
     ...(mitBank ? [] : [[-hw - 0.1, hw + 0.1, -hd - 0.1, -hd + T + 0.1]]),
   ];
+  // a long high wall is built of larger stones (and stays below 25 000 triangles): how much larger, from the area of its faces
+  const groesser = (o, h, mitBank) => clamp(Math.sqrt(((o.w + (mitBank ? 1.7 : 2) * o.d + (mitBank ? 0 : o.w)) * h) / 10.5), 1, 1.36);
   // the retaining walls of natural stone: in front along x, at both sides along y (and at the back); corners bonded: course by course the
   // stones of the one wall and of the other run through to the corner
   function steinwaende(K, o, q) {
     const { hw, hd, h, yb, mitBank, seed, an } = q,
       H = h - MASS.DECK,
-      Z = lager(H + MASS.EIN, seed).map(z => z - MASS.EIN),
+      grob = groesser(o, h, mitBank),
+      Z = lager(H + MASS.EIN, seed, MASS.LAGE * grob).map(z => z - MASS.EIN),
       n = Z.length - 1,
       zm = i => (Z[clamp(i, 0, n - 1)] + Z[clamp(i, 0, n - 1) + 1]) / 2,
       T = 0.42, // the wall's thickness at its foot: face stones and what is packed behind them
@@ -758,9 +765,9 @@ export const GBGEL = (() => {
     schotter(K, rundum(hw, hd, T, mitBank));
     K.phase(2);
     const wk = i => 'lage' + i;
-    wand(K, { ax: 'x', s: 1, fuss: hd, Z, von: i => -vx(i), bis: vx, seed, an, wk });
-    for (const s of [-1, 1]) wand(K, { ax: 'y', s, fuss: s * hw, Z, von: sy0, bis: sy1, seed: seed + 100 + s * 40, an, wk });
-    if (!mitBank) wand(K, { ax: 'x', s: -1, fuss: -hd, Z, von: i => -vx(i), bis: vx, seed: seed + 200, an, wk });
+    wand(K, { ax: 'x', s: 1, fuss: hd, Z, von: i => -vx(i), bis: vx, seed, an, wk, grob });
+    for (const s of [-1, 1]) wand(K, { ax: 'y', s, fuss: s * hw, Z, von: sy0, bis: sy1, seed: seed + 100 + s * 40, an, wk, grob });
+    if (!mitBank) wand(K, { ax: 'x', s: -1, fuss: -hd, Z, von: i => -vx(i), bis: vx, seed: seed + 200, an, wk, grob });
     // small stones packed behind the face
     for (let i = 0; i < n; i++)
       marke(K, wk(i), () => {
@@ -835,7 +842,8 @@ export const GBGEL = (() => {
     const { hw, hd, h, yb, mitBank, seed } = q,
       T = h > 0.55 ? 0.5 : 0.4,
       R = h > 0.55 ? [0, r2(h / 2), h] : [0, h],
-      n = R.length - 1;
+      n = R.length - 1,
+      gr = groesser(o, h * 1.25, mitBank);
     let nK = 0,
       nr = 0;
     K.phase(1);
@@ -850,7 +858,7 @@ export const GBGEL = (() => {
       marke(K, wk + '.k' + nr + 's', () => {
         K.box('gel_fuge', x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, z0, z1 - 0.04, 'x');
         const seite = (ax, s, a0, a1, tiefe) => {
-          for (const c of zellen(a0 + e, a1 - e, z0 + e, z1 - e, 0.155, 0.125, k0 + (ax === 'y' ? 0 : 400) + s, 0.006, 0.7))
+          for (const c of zellen(a0 + e, a1 - e, z0 + e, z1 - e, 0.155 * gr, 0.125 * gr, k0 + (ax === 'y' ? 0 : 400) + s, 0.006, 0.7))
             K.stein(steinMat(c.k), {
               ax,
               P: c.P,
@@ -871,7 +879,7 @@ export const GBGEL = (() => {
         if (S.l) seite('x', -1, y0, y1, x0);
         // the top: stones and wire where it shows
         if (S.o)
-          for (const c of zellen(x0 + e, x1 - e, y0 + e, y1 - e, 0.17, 0.15, k0 + 800, 0.006, 0.7))
+          for (const c of zellen(x0 + e, x1 - e, y0 + e, y1 - e, 0.17 * gr, 0.15 * gr, k0 + 800, 0.006, 0.7))
             K.stein(steinMat(c.k), { ax: 'z', P: c.P, a0: z1 - 0.07, a1: z1 - 0.012 - 0.014 * rnd(c.k, 121), r: 0.022, w: 0.008, k: c.k, zu: false });
         for (const [x, y] of [
           [x0, y0],
@@ -1111,6 +1119,140 @@ export const GBGEL = (() => {
       if (r.treppe !== 'ohne') r.w = Math.max(r.w, 2);
     }
   }
+  // ---------------------------------------------------------------- words: phases, the adviser ----------------------------------------------------------------
+  const de = (v, n = 1) => v.toFixed(n).replace('.', ','),
+    cm = v => Math.round(v * 100) + ' cm',
+    karren = V => Math.max(1, Math.ceil((V * MASS.AUF) / MASS.KARRE));
+  const WAND = { stein: 'Naturstein', palisaden: 'Holzpalisaden', gabionen: 'Gabionen' };
+  const BELAG_WORT = {
+    rasen: 'Mutterboden auftragen und Rasen ansäen.',
+    kies: 'Vlies und 5 cm Kies einbringen.',
+    platten: 'Splitt abziehen und die Natursteinplatten einklopfen, mit 2 % Gefälle nach vorn.',
+    dielen: 'Lagerhölzer auf ein Kiesbett legen und die Dielen mit 6 mm Fuge verschrauben.',
+    beet: 'Mulchen und bepflanzen: polsterwüchsige Stauden an die Kante, höhere dahinter.',
+  };
+  // B.phasen: { n: [id, name, short name, text] } – „Aufbau zeigen“ (gbau/gb_aufbau.js)
+  function phasen(o, g) {
+    if (g.art === 'mauer')
+      return {
+        1: [
+          'fundament',
+          'Fundament',
+          'Fundament',
+          `Einen Graben ausheben, 32 cm tief und rundum 10 cm breiter als der Mauerfuß: ${de(g.aushub, 1)} m³, etwa ${karren(g.aushub)} Schubkarren. In zwei Lagen mit Schotter füllen und jede Lage stampfen.`,
+        ],
+        2: [
+          'mauer',
+          'Mauer aus Naturstein',
+          'Mauer',
+          `${g.n} Lagen setzen, die größten Steine unten: zuerst die Kopfsteine an beiden Enden, dann beide Seiten, dazwischen kleine Steine. Fugen versetzen, beide Seiten 10 cm je Meter nach innen lehnen, je Meter ein Binder durch die ganze Mauer.`,
+        ],
+        3: [
+          'deck',
+          'Decksteine',
+          'Decksteine',
+          'Große flache Steine quer über die Mauer legen, 3 cm Überstand an jeder Seite. Sie halten sie mit ihrem Gewicht zusammen und den Regen aus dem Kern.',
+        ],
+      };
+    const tr = g.stufen > 1,
+      st = g.art === 'stuetz';
+    return {
+      1: [
+        'fundament',
+        'Fundament',
+        'Fundament',
+        `Mutterboden 15 cm abtragen und zur Seite legen. Unter den Mauern${tr ? ' und der Treppe' : ''} einen Graben ausheben (${de(g.aushub, 1)} m³) und mit Schotter in zwei gestampften Lagen füllen.`,
+      ],
+      2: [
+        'mauer',
+        'Stützmauer, Auffüllung',
+        'Mauer',
+        (g.wand === 'palisaden'
+          ? `${g.nP} Rundhölzer dicht an dicht stellen, ein Drittel im Boden, und mit Schotter feststampfen. `
+          : g.wand === 'gabionen'
+            ? `${g.nK} Drahtkörbe aufstellen, verbinden und mit frostfesten Steinen füllen. `
+            : `${g.n} Lagen Naturstein setzen, 12 cm je Meter nach hinten geneigt. `) +
+          `Dahinter Dränrohr und 20 cm Dränagekies, dann den Boden in Schichten von 25 cm auffüllen und stampfen.`,
+      ],
+      3: [
+        'belag',
+        st ? 'Decksteine und Beet' : tr ? 'Treppe und Belag' : 'Belag',
+        st ? 'Beet' : 'Belag',
+        (g.wand === 'stein' ? 'Decksteine auflegen. ' : '') +
+          (tr ? `Die Treppe von unten nach oben setzen, ${g.stufen} Stufen zu ${de(g.s * 100, 0)} cm. ` : '') +
+          BELAG_WORT[g.belag] +
+          (g.bank ? ' Die Böschung mit Mutterboden abdecken und einsäen.' : ''),
+      ],
+    };
+  }
+  // what the adviser says (gbau/gb_regeln.js): [[level, key, text, reason] …]. it: the thing, items: all planned things, grenze: metres to
+  // the boundary
+  const ABSTURZ = 'Thüringer Bauordnung § 38 (Umwehrungen)';
+  function rat(it, items, grenze) {
+    const B = it.B,
+      o = B.o,
+      g = (B.extra && B.extra.gel) || null,
+      out = [];
+    if (!g) return out;
+    if (g.art === 'mauer') {
+      out.push([
+        'tipp',
+        'mauer',
+        `Trockenmauer: am Fuß ${cm(g.T)} dick, ${g.n} Lagen, rund ${de(g.t)} t Stein.`,
+        `Sie steht durch ihr Gewicht, ohne Mörtel: 30 cm gestampfter Schotter darunter, beide Seiten 10 cm je Meter nach innen geneigt, jede Fuge über einem Stein, je Meter ein Binder quer hindurch. Regen läuft einfach durch, und in den Fugen leben Eidechsen und Wildbienen. Höher als 1 m nur mit einem Statiker.`,
+      ]);
+    } else if (g.art === 'terrasse' || g.art === 'stuetz') {
+      const V = (g.fuell + g.mutter) * MASS.AUF;
+      out.push([
+        'tipp',
+        'auffuellung',
+        g.art === 'stuetz'
+          ? `Mauer mit Beet: rund ${de(V)} m³ Boden dahinter, ${Math.ceil(V / MASS.KARRE)} Schubkarren.`
+          : `Hangterrasse: ${de(g.nutz, 0)} m² Fläche, dafür rund ${de(V)} m³ Boden, ${Math.ceil(V / MASS.KARRE)} Schubkarren.`,
+        'In Schichten von höchstens 25 cm einbauen und jede stampfen, sonst sackt die Fläche. Den Mutterboden vorher abtragen: Er kommt obenauf. Als Stütze ist die Mauer für einen Garten gerechnet, nicht für Auto oder Haus darüber – und höher als 1 m nur mit einem Statiker.',
+      ]);
+      out.push([
+        'tipp',
+        'draenage',
+        'Hinter die Stützmauer gehören Dränagekies, Vlies und ein Dränrohr mit freiem Auslass.',
+        'Nicht die Erde drückt Mauern um, sondern Wasser, das dahinter steht und friert. Das Rohr endet dort, wo das Wasser versickern kann, nicht auf dem Weg oder beim Nachbarn. Der Belag fällt mit 2 % nach vorn.',
+      ]);
+      if (g.art === 'terrasse' && o.h >= 0.5 && o.rand !== 'gelaender')
+        out.push([
+          'hint',
+          'absturz',
+          `Die Kante liegt ${cm(o.h)} über dem Garten – ein Geländer oder ein Pflanzstreifen davor hilft Kindern und im Dunkeln.`,
+          `Pflicht ist eine Umwehrung bei mehr als 1 m Höhe (${ABSTURZ}), dann mindestens 90 cm hoch; ab einem halben Meter ist sie ratsam. In den Eigenschaften unter „Kante“ einschalten.`,
+        ]);
+      if (g.stufen > 1)
+        out.push([
+          'gut',
+          'stufen',
+          `Treppe: ${g.stufen} gleiche Stufen zu ${de(g.s * 100)} cm mit ${cm(g.a)} Auftritt – bequem zu gehen.`,
+          'Zweimal die Steigung und einmal der Auftritt ergeben eine Schrittlänge, 60 bis 65 cm. Wichtig ist, dass alle Stufen gleich hoch sind.',
+        ]);
+      // soil from a planned pond
+      const T = (items || []).filter(q => q !== it && q.B && q.B.extra && q.B.extra.teich),
+        Vt = T.reduce((s, q) => s + (q.B.extra.teich / 1000) * 1.2 * MASS.AUF, 0);
+      if (Vt > 0)
+        out.push([
+          'gut',
+          'aushub-passt',
+          `Der Aushub vom Teich, etwa ${de(Vt)} m³ lose, ${Vt >= V ? 'reicht für die ganze Auffüllung' : 'deckt ' + Math.round((Vt / V) * 100) + ' % der Auffüllung'}.`,
+          'Zuerst den Teich graben und den Boden gleich hierher fahren: Das spart Abfuhr und gekauften Füllboden. Den Mutterboden getrennt lagern.',
+        ]);
+    }
+    if (grenze != null && grenze < Math.max(0.5, o.h) && g.art !== 'findling')
+      out.push([
+        'hint',
+        'mauer-grenze',
+        `Nur ${de(Math.max(0, grenze))} m bis zur Grenze: vorher mit dem Nachbarn sprechen.`,
+        'Fundament und Dränrohr bleiben auf dem eigenen Grund, und Wasser darf nicht hinüberlaufen. Ob eine Mauer oder Aufschüttung direkt an der Grenze erlaubt ist, sagt das Bauamt.',
+      ]);
+    return out;
+  }
+  // may these two stand on each other's place? walls meet at a corner, steps lead up to a terrace, boulders lie anywhere
+  const vertraegt = (a, b) => !!(a.B.facts.gel && b.B.facts.gel);
   const PFL = ['katzenminze', 'lavendel', 'frauenmantel', 'fetthenne', 'sonnenhut_gelb', 'aster'];
   function baue(K, T0, o, B) {
     if (T0.gel === 'trockenmauer') {
@@ -1120,7 +1262,6 @@ export const GBGEL = (() => {
     if (T0.gel === 'hangterrasse') return hangterrasse(K, o, B);
     return B;
   }
-  const wandBez = { stein: 'stein', palisaden: 'palisaden', gabionen: 'gabionen' };
   // the rows of the retaining walls, the fill and the drainage
   function wandListe(K, o, Q, art) {
     const h = o.h,
@@ -1227,6 +1368,7 @@ export const GBGEL = (() => {
         aushub: r2(Q.lauf * (Q.tW + 0.2) * (MASS.FUND + 0.02) + (Q.ST ? 1.3 * ((Q.ST.n - 1) * Q.ST.a + 0.1) * MASS.FUND : 0)),
       },
     };
+    B.phasen = phasen(o, B.info.gel);
     return B;
   }
   // a wall with a bed behind it: one face of stone, drained, backfilled, planted on top; behind the bed the bank runs down to the garden
@@ -1280,13 +1422,16 @@ export const GBGEL = (() => {
         aushub: r2(Q.lauf * (Q.tW + 0.2) * (MASS.FUND + 0.02)),
       },
     };
+    B.phasen = phasen(o, B.info.gel);
     return B;
   }
   return {
     MASS,
     BELAG,
-    wandBez,
+    WAND,
     passe,
+    rat,
+    vertraegt,
     baue,
     belag,
     gelaender,

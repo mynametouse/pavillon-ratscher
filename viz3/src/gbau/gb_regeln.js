@@ -11,6 +11,7 @@
 // check(items, site, x) → [{ id, lvl: 'warn' | 'hint' | 'gut', k, text, grund }] – id: the building (or null for the whole plan).
 //   items: [{ id, typ, x, y, az, B }] with B = GBBAU.build(...); site: GPLAN.site(); x: { inPoly, edgeDist, plants: [{ x, y, r, tree, name }] }
 import { GBKAT } from './gb_katalog.js';
+import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what a wall, a terrace, a mound needs
 import { GBBAU } from './gb_bau.js'; // garten-wasser2: wasserplan – brooks as chains, their spring stones
 export const GBREGELN = (() => {
   // garten-zaeune (V21e): [the tip, why and how] for the fences and gates of the catalogue's group „Hecken und Zäune“
@@ -671,6 +672,7 @@ export const GBREGELN = (() => {
         const of = corners(other, wallRect(other.B));
         // garten-anbau (V20x): a lean-to and the planned house it leans on
         if (o.an === 'p:' + other.id || other.B.o.an === 'p:' + it.id) continue;
+        if (GBGEL.vertraegt(it, other)) continue; // echt-bauen gelaende: walls meet, steps lead up to a terrace
         if (overlap(foot, of))
           add(
             it.id,
@@ -946,6 +948,10 @@ export const GBREGELN = (() => {
             'Bis etwa 1,20 m Breite kommt man von beiden Seiten bequem an jede Pflanze.'
           );
       }
+      // ---- echt-bauen gelaende: standing, draining, the edge, the soil ----
+      if (f.gel)
+        for (const [lvl, k, text, grund] of GBGEL.rat(it, items, site && site.boundary ? polyDist(foot, site.boundary) : null))
+          add(it.id, lvl, k, text, grund);
       // ---- more small things: the practice ----
       if (B.extra && B.extra.tank)
         add(

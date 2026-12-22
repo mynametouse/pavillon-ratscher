@@ -58,7 +58,9 @@ export const GBBAU = (() => {
       },
       // echt-bauen gelaende: a stone of a wall, a step, a slab – its outline and its two ends (gb_gelaende.js: netz makes its triangles)
       stein(m, x) {
-        P.push(Object.assign({ t: 'stein', m }, x));
+        const p = Object.assign({ t: 'stein', m }, x);
+        p.a = GBGEL.huelle(p);
+        P.push(p);
       },
       // garten-pflanzen (V20s): a plant of a bed as the picture of its species – gbau/gb_karten.js draws two crossed cards in the picture
       // of the day; art: an id of the species of the beds (bewuchs/bw_arten.js BWARTEN.beet: salat, kohl, tomate, lavendel …), c: its
@@ -3866,7 +3868,8 @@ export const GBBAU = (() => {
       funken: typ === 'feuerstelle' || typ === 'badezuber' || typ === 'grill',
       klein: T0.kind === 'klein',
       flaeche: !!T0.fl,
-      linie: T0.gruppe === 'Hecken und Zäune',
+      linie: T0.gruppe === 'Hecken und Zäune' || (!!T0.gel && T0.pflock === 'linie'), // (echt-bauen gelaende: a wall is a line too)
+      gel: (B.info && B.info.gel && B.info.gel.art) || null, // echt-bauen gelaende: 'mauer' | 'stuetz' | 'terrasse' …
       terrasse: !!B.terrasse,
       aufenthalt: ['laube', 'sauna', 'orangerie'].includes(o.innen) || ['pulthaus', 'kubus'].includes(typ),
       geschlossen: T0.kind === 'haus',
@@ -3888,6 +3891,7 @@ export const GBBAU = (() => {
         roof: roofRect,
         door: B.door ? [B.door.a0, B.door.a1] : null,
         bare: B.bare !== undefined ? B.bare : T0.kind !== 'offen' || o.dach !== 'pergola',
+        bareL: B.bareL || null, // echt-bauen gelaende: the lawn goes there, rectangle by rectangle [[x0, x1, y0, y1] …]
         bareX: B.bareX || 0, // garten-wasser (V21f): no lawn this far beyond both ends either (the staked water's half discs)
         drape: !!B.drape,
         klasse: B.klasse || 0, // garten-pflanzen: what grows there by the vegetation template (1 lawn, 4 hay meadow; 0: as the map says)
@@ -3896,6 +3900,7 @@ export const GBBAU = (() => {
       facts,
       list: K.L,
       extra: extra || B.info || null,
+      phasen: B.phasen || null, // echt-bauen gelaende: the names and texts of its phases (gbau/gb_aufbau.js)
       innen, // garten-innen: { raum, liste, eigen } of gbau/gb_innen.js, or null
     };
     // echt-bauen gelaende: how it is built, step by step, from these very parts – asked for only when it is shown (gb_gelaende_werk.js)

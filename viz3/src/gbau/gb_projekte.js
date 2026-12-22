@@ -84,13 +84,22 @@ export const GBPROJ = (() => {
     gartentor: 6,
     einfahrtstor: 5,
   };
+  const PLANSTD = new Map();
   function arbeit(B) {
     if (!B || !B.facts) return 0;
     const f = B.facts,
       o = B.o,
       typ = B.typ;
     let h;
-    if (f.geschlossen)
+    // echt-bauen gelaende: the hours of its own work plan (kept: the plan is not worked out twice for the same thing)
+    if (f.gel && B.werk) {
+      const k = typ + JSON.stringify(o);
+      if (!PLANSTD.has(k)) {
+        if (PLANSTD.size > 60) PLANSTD.clear();
+        PLANSTD.set(k, B.werk().schritte.reduce((s, q) => s + (q.minuten * q.leute) / 60, 0));
+      }
+      h = PLANSTD.get(k);
+    } else if (f.geschlossen)
       h = f.grund * (f.feuer ? STD.sauna : f.glas ? STD.glas : STD.haus) + (f.feuer ? 10 : 0) + (o.veranda > 0 ? 6 : 0);
     else if (f.kind === 'offen') h = Math.max(12, f.grund * STD.offen);
     else if (f.linie) h = o.w * (STD[typ] || 1);
