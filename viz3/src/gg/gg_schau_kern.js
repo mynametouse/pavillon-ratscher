@@ -521,7 +521,7 @@ export const GGSCHKERN = (() => {
         _gr.dauer = g.b - g.a;
         _gr.boden = z;
         // where the middle of a part being set will be: how near and how high its people stand
-        _gr.ziel = (g.art === 'setzen' || g.art === 'legen') && g.teil && P.M.has(g.teil) ? zuWelt(P.M.get(g.teil).c, _zi) : null;
+        _gr.ziel = (g.art === 'setzen' || g.art === 'legen') && g.teil && P.M.has(g.teil) ? zuWelt(R.masseJetzt(P, g.teil, B.i).c, _zi) : null;
         f.griff(g.art, _gr, o.t);
       } else if (o.tut !== 'geh') {
         const hoch = U.blick && U.blick(); // echt-bauen spiel: at the topping-out who has nothing to do looks up to the wreath
@@ -538,7 +538,9 @@ export const GGSCHKERN = (() => {
         const st = R.zustand(P, T.id, i),
           p = P.pose.get(T.id),
           m = P.M.get(T.id);
-        if (st === 'steht') Z.setze(T.id, m.c, NULLQ, 1, true);
+        const L = st === 'steht' ? R.lage(P, T.id, i) : null;
+        if (L) Z.setze(T.id, L.m, L.q, 1, true);
+        else if (st === 'steht') Z.setze(T.id, m.c, NULLQ, 1, true);
         else if (st === 'nie' || !p || (st === 'zurueck' && (m.lager === 'klein' || B.fertig)) || m.lager === 'schuett') Z.setze(T.id, m.c, NULLQ, 1, false);
         else Z.setze(T.id, p.m, p.q, 1, !p.verdeckt);
       }

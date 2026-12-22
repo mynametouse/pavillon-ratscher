@@ -376,7 +376,7 @@ export const GGSCHREIN = (() => {
         neu: false,
       };
     for (let k = 0; k < n; k++) F.zu[k] = G.welt[k] | G.lager[k];
-    for (const T of P.W.teile) if (stehtVor(P, T.id, i)) trageEin(F, T, P.M.get(T.id));
+    for (const T of P.W.teile) if (stehtVor(P, T.id, i)) trageBei(P, F, T.id, i);
     return boeden(F);
   }
   const hoehe = (F, x, y) => {
@@ -405,9 +405,15 @@ export const GGSCHREIN = (() => {
     [-1, -1, Math.SQRT2],
   ];
   // the nearest free cell round a point
+  // a part as it stands or lies in step i: over a lying frame one steps
+  function trageBei(P, F, id, i) {
+    const m = masseJetzt(P, id, i);
+    if (!m.q) return trageEin(F, P.T.get(id), m);
+    fuer(F.G, m.box[0], m.box[1], m.box[2], m.box[3], 0.1, k => (F.nied[k] = 1));
+  }
   // a part that stands now, in the grid of the ways
-  function dazu(P, F, id) {
-    trageEin(F, P.T.get(id), P.M.get(id));
+  function dazu(P, F, id, i) {
+    trageBei(P, F, id, i);
     if (F.neu) boeden(F);
     F.kosten = null;
   }
@@ -465,7 +471,7 @@ export const GGSCHREIN = (() => {
           }
         }
     }
-    if (!G.tmp) G.tmp = { kosten: new Float32Array(n), g: new Float32Array(n), von: new Int32Array(n) };
+    if (!G.tmp) G.tmp = { kosten: new Float32Array(n), g: new Float64Array(n), von: new Int32Array(n), fertig: new Uint8Array(n) };
     const kosten = G.tmp.kosten;
     kosten.set(F.kosten);
     for (const m of meide || [])
@@ -476,6 +482,7 @@ export const GGSCHREIN = (() => {
     if (sicht(F, a, b, kosten)) return { p: [a, b] };
     const g = G.tmp.g.fill(1e9),
       von = G.tmp.von.fill(-1),
+      durch = G.tmp.fertig.fill(0), // every cell is gone through once (equal ways to it doubled the work at every cell else)
       zi = kz % G.nx,
       zj = Math.floor(kz / G.nx),
       hf = k => Math.hypot((k % G.nx) - zi, Math.floor(k / G.nx) - zj);
@@ -503,7 +510,8 @@ export const GGSCHREIN = (() => {
         ok = true;
         break;
       }
-      if (top[0] > g[k] + hf(k) + 1e-3) continue;
+      if (durch[k]) continue;
+      durch[k] = 1;
       const i = k % G.nx,
         j = Math.floor(k / G.nx);
       for (const [u, v, w] of NB) {
@@ -511,7 +519,7 @@ export const GGSCHREIN = (() => {
           y = j + v;
         if (x < 0 || y < 0 || x >= G.nx || y >= G.ny) continue;
         const q = y * G.nx + x;
-        if (F.zu[q] || (u && v && (F.zu[k + u] || F.zu[k + v * G.nx]))) continue;
+        if (durch[q] || F.zu[q] || (u && v && (F.zu[k + u] || F.zu[k + v * G.nx]))) continue;
         const c = g[k] + w * (1 + kosten[q]);
         if (c < g[q] - 1e-6) {
           g[q] = c;
@@ -900,6 +908,42 @@ export const GGSCHREIN = (() => {
     if (a >= i) return 'lager';
     return b !== undefined && b < i ? 'zurueck' : 'steht';
   }
+  // ---------------------------------------------------------------- frames put together lying, raised later ----------------------------------------------------------------
+  // step.liegt / step.richtet: { teile, um, achse, grad }: the turn of these parts round the axis through um while they lie
+  const achseVon = a => (a === 'x' ? [1, 0, 0] : a === 'y' ? [0, 1, 0] : einheit(a));
+  function liegende(P) {
+    P.lieg = new Map();
+    P.W.schritte.forEach((s, i) => {
+      if (!s.liegt || !s.liegt.teile) return;
+      const L = s.liegt,
+        r = P.W.schritte.findIndex((q, j) => j > i && q.richtet && q.richtet.teile.some(id => L.teile.includes(id)));
+      for (const id of L.teile) if (P.M.has(id)) P.lieg.set(id, { um: L.um, achse: achseVon(L.achse), w: L.grad * RAD, ab: i, bis: r < 0 ? i + 1 : r, m: null });
+    });
+  }
+  // where a part of such a frame is in step i, k of the way up in the step that raises it → { m, q } or null (it is where it will stay)
+  function lage(P, id, i, k = 0) {
+    const e = P.lieg.get(id);
+    if (!e || i < e.ab || i > e.bis) return null;
+    const w = e.w * (i === e.bis ? 1 - k : 1),
+      s = Math.sin(w / 2),
+      q = [e.achse[0] * s, e.achse[1] * s, e.achse[2] * s, Math.cos(w / 2)],
+      c = P.M.get(id).c,
+      m = dreheQ(q, [c[0] - e.um[0], c[1] - e.um[1], c[2] - e.um[2]], [0, 0, 0]);
+    for (let j = 0; j < 3; j++) m[j] += e.um[j];
+    return { m, q };
+  }
+  // the measure of a part as it lies or stands in step i (c, a, box; q: its turn when it lies)
+  function masseJetzt(P, id, i) {
+    const e = P.lieg.get(id),
+      m = P.M.get(id);
+    if (!e || i < e.ab || i >= e.bis) return m;
+    if (e.m) return e.m;
+    const L = lage(P, id, e.ab),
+      E = P.T.get(id)
+        .p.flatMap(ecken)
+        .map(v => dreheQ(L.q, [v[0] - m.c[0], v[1] - m.c[1], v[2] - m.c[2]], [0, 0, 0]).map((x, j) => x + L.m[j]));
+    return (e.m = { ...m, c: L.m, a: m.a.map(v => dreheQ(L.q, v, [0, 0, 0])), box: kasten(E), q: L.q });
+  }
   function plane(W, o = {}) {
     const P = {
       W,
@@ -917,6 +961,7 @@ export const GGSCHREIN = (() => {
       P.M.set(T.id, masse(T));
     }
     W.teile = W.teile.filter(T => P.T.has(T.id));
+    liegende(P);
     W.schritte.forEach((s, i) => {
       for (const id of s.setzt || [])
         if (P.T.has(id) && !P.gesetzt.has(id)) {
@@ -1044,6 +1089,9 @@ export const GGSCHREIN = (() => {
     aufWeg,
     gang,
     plane,
+    achseVon,
+    lage,
+    masseJetzt,
     zustand,
     stehtVor,
   };
