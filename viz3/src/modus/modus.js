@@ -230,6 +230,15 @@ export const MODUS = (() => {
     const id = U.cur || 'welt';
     for (const [q, modes] of SHOW)
       for (const el of menu.querySelectorAll(q)) el.classList.toggle('mod-aus', !modes.includes(id));
+    // „Zusammen spielen“ stands on top of Erleben (netz/netz_ui.js). The two modes without that page that look at the same world – from above,
+    // in another year – have it on their start page, which has room; Grenzland and the Zombie-Nacht take no room (netz/netz.js open())
+    const nb = $('netzbtn'),
+      own = id === 'strategie' || id === 'zukunft',
+      np = nb && menu.querySelector(`.mpage[data-page="${own ? 'start' : 'erleben'}"]`);
+    if (np && nb.parentNode !== np) {
+      if (own) np.querySelector('.mnav').before(nb);
+      else np.prepend(nb);
+    }
     // on top of the start page: the mode now and the way to change it
     let bar = $('mmodus');
     if (!bar) {
