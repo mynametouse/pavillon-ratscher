@@ -290,6 +290,14 @@ const PATHS_ECHT = () => [
     [7.8, -1.5],
   ].map(echt), // the wooden hut
 ];
+// … and the trodden way on from the pavilion to the workshop (in the drawing's frame)
+const TRITT = [
+  [2.0, -1.6],
+  [1.2, -7.0],
+  [0.2, -13.0],
+  [-1.6, -18.5],
+  [-4.3, -24.0],
+];
 export const PATHS = LAGE.an
   ? PATHS_ECHT()
   : [
@@ -455,27 +463,32 @@ export const gpaint = mkCanvasG(GPX),
       RASENECHT.plan({
         garten: STREAM.GARTEN,
         baeume: (S0.trees || []).filter(t => t[5] == null).map(echt),
-        pfade: [
-          PATHS[0],
-          [
-            [2.0, -1.6],
-            [1.2, -8.0],
-            [0.2, -16.0],
-            [-1.3, -24.0],
-            [-3.4, -31.0],
-            [-4.3, -36.0],
-          ].map(echt),
-        ],
-        tueren: [
-          [6.8, -5.0],
-          [8.84, -1.8],
-          [8.7, 4.55],
-          [9.5, 12.05],
-          [10.53, 3.88],
-          [7.9, 3.1],
-          [-4.3, -36.0],
-          [-0.88, 15.95],
-        ].map(echt),
+        // (?lage=echt: the ways end at the doors where the buildings really stand; the workshop's way 12 m shorter, site.json `echt`)
+        pfade: LAGE.an
+          ? [PATHS[0], TRITT.map(echt)]
+          : [
+              PATHS[0],
+              [
+                [2.0, -1.6],
+                [1.2, -8.0],
+                [0.2, -16.0],
+                [-1.3, -24.0],
+                [-3.4, -31.0],
+                [-4.3, -36.0],
+              ],
+            ],
+        tueren: LAGE.an
+          ? [...PATHS.slice(1).map(P => P[P.length - 1]), echt([7.9, 3.1]), echt(TRITT[TRITT.length - 1])]
+          : [
+              [6.8, -5.0],
+              [8.84, -1.8],
+              [8.7, 4.55],
+              [9.5, 12.05],
+              [10.53, 3.88],
+              [7.9, 3.1],
+              [-4.3, -36.0],
+              [-0.88, 15.95],
+            ],
         bach: true,
       }),
       STREAM.GARTEN,

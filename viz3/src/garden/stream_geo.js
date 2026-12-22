@@ -241,7 +241,7 @@ export const STREAM = (() => {
     const a = o - cOff(t);
     if (Math.abs(a) >= WT + 0.5) continue;
     let t2 = t;
-    const a2 = (a < 0 ? -1 : 1) * (WT + 0.55 + 0.25 * Math.abs(Math.sin(t * 7.3)));
+    const a2 = (a < 0 ? -1 : 1) * (WT + (ECHT ? 0.15 : 0.55) + (ECHT ? 0.1 : 0.25) * Math.abs(Math.sin(t * 7.3))); // (really only 1.5 m lie between bank and track)
     if (Math.abs(t2 - TB) < 5.2) t2 = TB + (t2 < TB ? -5.2 : 5.2);
     const p = LAGE.zurueck(...wpt(t2, cOff(t2) + a2));
     tr[0] = +p[0].toFixed(2);
