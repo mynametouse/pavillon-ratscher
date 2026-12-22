@@ -289,23 +289,24 @@ export const NETZUI = (() => {
       });
     } catch (e) {}
   }
-  // ---- the menu entry (start page, beside Aufgaben and Inventar) and the bar's buttons ----
+  // ---- the menu entry (a tile on top of Menü → Erleben: the start page keeps its few buttons and fits a phone without scrolling –
+  // viz3/test/menu.py; for the modes without that page: modus/modus.js applyMenu()) and the bar's buttons ----
+  const TILE = 'Mit Freunden in derselben Welt, über das Internet';
   function mount() {
     css();
-    const list = document.querySelector('#menu [data-page="start"] .msec .mlist');
-    if (list && !$('netzbtn')) {
+    const page = document.querySelector('#menu .mpage[data-page="erleben"]');
+    if (page && !$('netzbtn')) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'tog';
+      b.className = 'mtut';
       b.id = 'netzbtn';
       b.setAttribute('aria-pressed', 'false');
-      b.title = 'Mit Freunden in derselben Welt spielen – über das Internet';
-      b.innerHTML = 'Zusammen spielen<span>mit Freunden</span>';
+      b.innerHTML = `<b>Zusammen spielen</b><span>${TILE}</span>`;
       b.addEventListener('click', () => {
         if (window.HUD && window.HUD.setMenu) window.HUD.setMenu(false);
         show(true);
       });
-      list.appendChild(b);
+      page.prepend(b);
     }
     const bar = $('hudtr'),
       mb = $('menubtn');
@@ -348,7 +349,12 @@ export const NETZUI = (() => {
     if (mb) {
       mb.setAttribute('aria-pressed', NETZ.on ? 'true' : 'false');
       const sp = mb.querySelector('span');
-      if (sp) sp.textContent = NETZ.on ? (NETZ.role === 'host' ? 'Raum ' + NETZ.code : 'im Raum') : 'mit Freunden';
+      if (sp)
+        sp.textContent = NETZ.on
+          ? NETZ.role === 'host'
+            ? 'Dein Raum ist offen: ' + NETZ.code
+            : 'Du bist im Raum'
+          : TILE;
     }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
