@@ -25,7 +25,10 @@ Recht als Hinweis · Holz von der eigenen Säge, alte Fensterflügel, neues Glas
 | **Selbst bauen** | Zu Fuß: Teil vom Stapel nehmen, zum gelben Umriss tragen, setzen, festschrauben. Die drei anderen arbeiten mit. Einen Handgriff oder den ganzen Schritt überlässt man ihnen mit „Überspringen“ und „Schritt fertig“ |
 | **Bauheft** | Der ganze Bau als Heft zum Drucken: Übersicht mit Maßen, Material- und Einkaufsliste, Sägeplan, Werkzeug, jeder Schritt mit Bild, Pflege |
 | Regal „Flächen & Wege“ | Trockenmauer, Hangterrasse, Treppe, Teiche, Bachlauf, Holzterrasse: mit Aushub, Schotter, Vlies, Folie, Stein für Stein |
+| Regal „Baukasten“ | Frei bauen aus 18 echten Teilen (Fundament, Pfosten, Balken, Strebe, Dielen, Geländer, Treppe, Leiter, Dach, Platte, Glas, Rundholz, Stein, Seil, Hängesteg, Erde, Wasser), mit acht Anfängen vom Podest bis zur Seilbrücke. Das Programm rechnet sofort mit, ob es hält, und „Reparieren“ setzt die kleinste Änderung |
+| Bungalow oder Waschhaus gewählt, Abschnitt **Fenster und Türen** | Fenster einsetzen, versetzen, ändern, schließen; heutige Türen versetzen; Dachüberstand kürzen; Durchgang zu einem Anbau an einer Tür, die es heute gibt. Mit Werkplan und „Zuschauen“ (abstützen, Sturz, dann erst öffnen) |
 | `?szenario=wintergarten` | Der Wintergarten am Bungalow, die Schau läuft von selbst los (auch im Menü „Szenen“) |
+| Am Handy | Zuschauen, Selbst bauen und Bauheft gehen auch hochkant; die Karte liegt eingeklappt oben, die Leiste unten in zwei Reihen. Geplant wird dort weiter im alten Fenster (Eigenschaften, Abschnitt „Echt bauen“); der Assistent, der Baukasten und die Fenster gibt es nur am Rechner |
 
 ## Wie es zusammenhängt
 
@@ -38,6 +41,8 @@ gesetzt, in einer Reihenfolge, die steht, mit Handgriffen (wer, was, wo, von wo 
 | Bauen | `gbau/gb_wg.js`, `gb_wg_plan.js` (Wintergarten, Raum, Veranda, Vordach am Giebel), `gb_werk*.js` (alle Häuser, Lauben, Schuppen, Kleines), `gb_gelaende*.js`, `gb_mulde.js` (Mauern, Terrassen, Wasser) |
 | Zeigen | `gg/gg_schau*.js` (Bühne `GGSCHKERN`, Drehbuch, Wege, Karte), `gg_hand*.js`, `gg_werkzeug.js` (Figuren, die das Teil wirklich anfassen), `gg_loch*.js`, `gg_mulde.js` (Löcher mit Tiefe) |
 | Mitbauen | `gg/gg_mitbau.js` |
+| Umbauen | `garden/huelle.js` (Wände eines Hauses von heute als Funktion ihrer Öffnungen; `garden/bungalow.js`, `washhouse.js`), `gbau/gb_huelle*.js`, `gg/gg_huelle*.js` |
+| Frei bauen | `gbau/gb_frei*.js` (Teile, Einrasten, Rechnung, Reparieren, Werkplan), `gg/gg_frei.js` |
 | Leben | `gg/gg_schau_klang.js`, `gg_schau_ton.js`, `gg_schau_texte.js`, `gg_schau_leben.js`, `gg_schau_spiel.js` |
 | Fragen | `gbau/gb_assistent*.js`, `gg/gg_assistent*.js` |
 | Drucken | `gbau/gb_heft*.js`, `gg/gg_heft.js` |
@@ -60,6 +65,15 @@ Gefälle des Bodens über die ersten 3 m · Größe der alten Fensterflügel. �
 ## Prüfen
 
 - Browser-Tests: `garten_echt_bauen` (alle Themen zusammen, Bilder), `garten_schau`, `garten_leben`, `garten_gelaende`, `garten_assistent`,
-  `garten_heft`, `garten_echt_handy` (iPhone hoch und quer), dazu die bisherigen `garten_*`. Unit-Tests `viz3/test/unit/garten_{wg,werk,passung,gelaende,hand,leben,loch,platz,assistent,heft}.test.mjs`.
+  `garten_heft`, `garten_huelle`, `garten_frei`, `garten_echt_handy` (iPhone hoch und quer), dazu die bisherigen `garten_*`. Unit-Tests `viz3/test/unit/garten_{wg,werk,passung,gelaende,hand,leben,loch,platz,assistent,heft}.test.mjs`.
 - **In Tests steht die Bildschleife** (`FREEZE`): nie auf `KERN.until` oder `scenario().run()` warten, sondern `lib.until(pg, bedingung, sekunden)`.
 - Werkbank ohne die ganze App: `tools/werkbank/` (`README.md` dort); Musterheft als PDF: `tools/heft/`.
+
+## Offen (Stand 22.12.2026)
+
+- **Holzhaus und Werkstatt** haben noch keine umbaubaren Wände; ganz neue Türen finden am Bungalow und am Waschhaus heute keinen freien Platz (Möbel, Wandhöhe).
+- **Erdwall, Findlinge, Treppe in der Böschung, Senkgarten** liegen fertig gezeichnet, aber ungeprüft auf `feat/eb-gelaende-v2`.
+- **Holzterrasse unter 28 cm:** Modell und Liste haben Betonplatten auf Schotter, der Bauplan lässt noch Löcher graben.
+- **Baukasten:** Teile lassen sich nicht am Haus oder an einem Baum befestigen.
+- **Alte Fensterflügel:** Größe und Anzahl lassen sich noch nicht eingeben; der Plan nimmt 43 × 98 cm an.
+- **Nicht gemessen:** Tempo auf Falkos Laptop und iPhone.
