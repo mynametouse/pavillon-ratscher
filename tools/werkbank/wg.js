@@ -7,7 +7,7 @@ const { THREE, scene } = WB;
 const FARBE = {
   holz: 0xc89f68, schal: 0xb98f5c, fassV: 0xa9814f, moebel: 0x9a7348, boden: 0xb58d60, trimw: 0xf1eee6, platte: 0xb9b6ae, beton: 0xa8a6a0,
   zink: 0x9aa3a8, stahl: 0x70757a, kies: 0x9b968a, erde: 0x5d4630, ton: 0xb5643f, stamm: 0x6b5038, blattgrau: 0x7d8f72, blattdunkel: 0x3c6236,
-  zitrone: 0xf0c93a, orange: 0xe78a2a, tonne: 0x3f5a48, sack: 0x1a120c, dach_pappe: 0x2d2d2f, stoff: 0x6b7f8d, bl_gelb: 0xf2e04a, blatt: 0x567f3c,
+  zitrone: 0xf0c93a, orange: 0xe78a2a, tonne: 0x3f5a48, sack: 0x1a120c, dach_blech: 0x6f767b, dach_schindel: 0x4c4a48, dach_pappe: 0x2d2d2f, stoff: 0x6b7f8d, bl_gelb: 0xf2e04a, blatt: 0x567f3c,
 };
 const DURCH = { glas: [0xbfd6da, 0.22], wgsteg: [0xe9f1f2, 0.46], dach_glas: [0xbfd6da, 0.25] };
 const mat = k => (DURCH[k] ? WB.mat({ color: DURCH[k][0], transparent: true, opacity: DURCH[k][1], side: 2, depthWrite: false, roughness: 0.3 }) : WB.mat({ color: FARBE[k] || 0xff00ff, side: k === 'zink' ? 2 : 0 }));
@@ -89,8 +89,13 @@ function haus(yw) {
 }
 let B, W;
 function baue(o = {}) {
-  B = GBBAU.build('anbau-wintergarten', Object.assign({ an: 'bungalow', traufe: 1.96, form: 'giebel', wirt: WIRT, w: 3.6, d: 3.1 }, o));
-  W = B.werk();
+  B = GBBAU.build(o.typ || 'anbau-wintergarten', Object.assign({ an: 'bungalow', traufe: 1.96, form: 'giebel', wirt: WIRT, w: 3.6, d: 3.1 }, o));
+  W = null;
+  try {
+    W = B.werk();
+  } catch (e) {
+    console.log('Werkplan: ' + e.message);
+  }
   haus(-B.o.d / 2);
   WB.sonne(0, 0, 4.5);
   return B.parts.length;
@@ -124,7 +129,7 @@ window.WG = {
   get W() { return W; },
   fertig(o, blicke = ['suedwest', 'vorn', 'seite', 'oben', 'innen', 'innen2']) {
     const n = baue(o),
-      T = W.teile.filter(t => !t.hilf).flatMap(t => t.p);
+      T = W ? W.teile.filter(t => !t.hilf).flatMap(t => t.p) : B.parts;
     zeig(T);
     WB.tafel(blicke.map(b => ({ von: BL[b][0], nach: BL[b][1], fov: BL[b][2], text: b })), blicke.length > 4 ? 3 : blicke.length > 1 ? 2 : 1);
     return n;

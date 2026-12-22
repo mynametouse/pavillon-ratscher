@@ -30,12 +30,14 @@ css/gg_masse.css
 css/gg_ansicht.css
 css/gestalten.css
 css/gg_bestand.css
+css/gg_schau.css
 css/gg_oeffnung.css
 css/gg_projekte.css
 css/gg_sonne.css
 css/gg_zonen.css
 css/gg_ideen.css
 css/gg_assistent.css
+css/gg_leben.css
 css/modus.css
 css/ki.css
 css/verkehr.css

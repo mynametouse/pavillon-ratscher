@@ -117,6 +117,11 @@ export const GBECHTREIN = (() => {
         q = [1, p.c[0], p.c[1], p.r * s * 0.9, 0];
         z0 = p.c[2] - p.r * sz;
         h = 2 * p.r * sz;
+      } else if (p.t === 'stein') {
+        // echt-bauen gelaende: a stone by its box
+        q = [0, p.a[0], p.a[1], p.a[2], p.a[3], 0];
+        z0 = p.a[4];
+        h = p.a[5] - p.a[4];
       } else if (p.t === 'stab') {
         const r = Math.max(p.q[0], p.q[1]) / 2;
         q = [

@@ -433,7 +433,7 @@ export const GGGRIFF = (() => {
     return ok;
   }
   // the measuring tape has the clicks and E while it measures; a camera flight has the wheel and the drags
-  const misst = () => !!(window.GGMASSE && window.GGMASSE.misst);
+  const misst = () => !!(window.GGMASSE && window.GGMASSE.misst) || !!document.body.dataset.ggschau; // echt-bauen schau: nothing is taken while one watches or builds
   const fliegt = () => !!(window.GGANSICHT && window.GGANSICHT.fliegt);
   // ---------------- on foot ----------------
   function fuss(a) {

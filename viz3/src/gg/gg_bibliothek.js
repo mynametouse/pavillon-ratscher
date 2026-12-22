@@ -194,6 +194,14 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     art: 'bau',
     eintraege: () => typen(['Garten und Ausstattung']),
   });
+  // echt-bauen gelaende: walls, terraces, steps, mounds – the ground itself
+  GG.bibliothek.regal({
+    id: 'gelaende',
+    name: 'Gelände',
+    order: 35,
+    art: 'bau',
+    eintraege: () => typen(['Gelände']),
+  });
   GG.bibliothek.regal({
     id: 'flaechen',
     name: 'Flächen & Wege',

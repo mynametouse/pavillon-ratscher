@@ -1,0 +1,133 @@
+/* „Echt bauen“ – life on the building site (viz3/src/gg/gg_schau_leben.js): speech bubbles over the heads, the topping-out's speech, badges,
+   the card at the end of the day, the small games of skill. Everything lies in #ggleben over the picture and lets clicks through except
+   on its own buttons. The colours of the four: a thin line in the bubble, never more. */
+/* (no z-index of its own: the bubbles lie under the stage's panels, #ggschau z 7, the games and cards over them; --gle-r: what the
+   stage's card takes on the right) */
+#ggleben{--gle-r:0px;position:absolute;inset:0;pointer-events:none;overflow:hidden;font:400 13px/1.4 var(--f-body);color:var(--ink)}
+.gle-blase,.gle-spruch{z-index:6}
+.gle-abz,.gle-karte,.gle-probe{z-index:8}
+
+/* ---- bubbles ---- */
+.gle-blase{position:absolute;left:0;top:0;max-width:250px;padding:7px 12px 8px;border-radius:13px;background:rgba(250,248,241,.95);color:#25241f;box-shadow:0 5px 16px rgba(0,0,0,.24);will-change:transform;transition:opacity .22s}
+.gle-blase::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:rgba(250,248,241,.95)}
+.gle-blase.fern::after{display:none}
+.gle-blase.weg{opacity:0}
+.gle-blase b{display:block;margin-bottom:1px;font:500 10px/1.2 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--gle,#7a5a34)}
+.gle-blase span{display:block;font:500 13.5px/1.32 var(--f-body)}
+/* a hand sign: a wave, a thumb, a cup, a paw – drawn beside the words */
+.gle-blase>i{display:none}
+.gle-blase.mit{padding-left:44px;min-height:44px}
+.gle-blase.mit>i{display:block;position:absolute;left:11px;top:50%;width:25px;height:25px;transform:translateY(-50%)}
+.gle-blase>i svg{display:block;width:100%;height:100%;fill:none;stroke:var(--gle,#7a5a34);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* the same four colours as the name tags over the heads (gg_schau.css .w0 … .w3), dark enough to read */
+.gle-p0{--gle:#2f6a94}
+.gle-p1{--gle:#a83f30}
+.gle-p2{--gle:#87499c}
+.gle-p3{--gle:#876300}
+/* with name tags under it the bubble needs no name – unless its speaker is out of the picture */
+#ggleben.namen .gle-blase:not(.fern) b{display:none}
+@media (prefers-reduced-motion:no-preference){ .gle-blase:not(.weg)>span{animation:gle-auf .24s ease-out} }
+@keyframes gle-auf{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---- the topping-out's speech ---- */
+.gle-spruch{position:absolute;left:calc((100% - var(--gle-r))/2);top:clamp(76px,13%,150px);transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100% - var(--gle-r) - 40px));padding:12px 26px 12px;border-radius:14px;background:rgba(22,20,16,.66);color:#f6f0e2;text-align:center;pointer-events:auto;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.gle-spruch small{display:block;font:500 10.5px/1.2 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;opacity:.75}
+.gle-spruch p{margin:7px 0 5px;font:700 21px/1.42 var(--f-display)}
+.gle-spruch i{font:400 11px/1 var(--f-body);font-style:normal;opacity:.55}
+.gle-spruch.da p{animation:gle-auf .5s ease-out}
+@media (max-width:760px){ .gle-spruch p{font-size:17px} }
+
+/* ---- a badge ---- */
+.gle-siegel{position:relative;display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#d9ad72,#a8743a 72%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.26),0 1px 3px rgba(0,0,0,.3)}
+.gle-siegel svg{width:62%;height:62%;fill:none;stroke:#fff8ea;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.gle-siegel em{position:absolute;right:-4px;top:-5px;font:400 15px/1 var(--f-body);font-style:normal;color:#f0b429;text-shadow:0 0 2px #6b4a10,0 0 2px #6b4a10}
+.gle-siegel.gross{width:50px;height:50px}
+.gle-siegel.gross em{font-size:21px}
+.gle-abz{position:absolute;left:calc((100% - var(--gle-r))/2);top:78px;transform:translateX(-50%);display:flex;align-items:center;gap:13px;padding:10px 20px 10px 12px;border-radius:999px;background:var(--paper);border:1px solid rgba(0,0,0,.1);box-shadow:0 10px 30px rgba(0,0,0,.3);transition:opacity .4s,transform .4s;animation:gle-herein .5s cubic-bezier(.2,1.2,.4,1)}
+.gle-abz.weg{opacity:0;transform:translate(-50%,-14px)}
+.gle-abz small{display:block;font:500 10.5px/1.2 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.gle-abz b{display:block;font:700 18px/1.2 var(--f-display)}
+.gle-abz div span{display:block;font-size:12.5px;color:var(--muted)}
+@keyframes gle-herein{from{opacity:0;transform:translate(-50%,-22px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* ---- the end of the day ---- */
+.gle-karte{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,calc(100% - 28px));max-height:calc(100% - 120px);overflow-y:auto;padding:18px 20px 14px;border-radius:16px;background:var(--paper);border:1px solid rgba(0,0,0,.1);box-shadow:0 18px 60px rgba(0,0,0,.42);pointer-events:auto;scrollbar-width:thin}
+@media (min-width:1100px){ .gle-karte{left:auto;right:26px;top:auto;bottom:118px;transform:none;max-height:calc(100% - 210px)} }
+@media (prefers-reduced-motion:no-preference){ .gle-karte{animation:gle-karte .45s ease-out} }
+@keyframes gle-karte{from{opacity:0}to{opacity:1}}
+/* inside the stage's own card (gg_schau_ui.js): only the contents */
+.gle-karte.drin{position:static;width:auto;max-height:none;overflow:visible;padding:0;border:0;border-radius:0;box-shadow:none;background:none;transform:none}
+.gle-karte.drin header{display:none}
+.gle-karte.drin .gle-was{margin-top:0}
+.gle-karte.drin .gle-zahlen{grid-template-columns:1fr 1fr;gap:10px 8px}
+.gle-karte header{position:relative;padding-right:34px}
+.gle-karte header small{display:block;font:500 10.5px/1.2 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.gle-karte h3{margin:3px 0 0;font:700 25px/1.15 var(--f-display)}
+.gle-karte header button{position:absolute;right:-6px;top:-6px;width:34px;height:34px;border:0;border-radius:50%;background:none;color:var(--muted);font:400 23px/1 var(--f-body);cursor:pointer}
+.gle-karte header button:hover{background:var(--plate);color:var(--ink)}
+.gle-karte .gle-was{margin:4px 0 12px;color:var(--muted);font-size:13.5px}
+.gle-zahlen{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.gle-zahlen b{display:block;font:700 21px/1.1 var(--f-display);white-space:nowrap}
+.gle-zahlen span{display:block;margin-top:3px;font-size:11.5px;line-height:1.25;color:var(--muted)}
+.gle-karte .gle-echt{margin:0 0 12px;font-size:14px}
+.gle-karte .gle-echt small{display:block;margin-top:1px;font-size:11.5px;color:var(--muted)}
+.gle-karte .gle-hand{margin:0 0 12px;font-size:13px}
+.gle-abzr{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 12px;font-size:13px}
+.gle-abzr>small{flex-basis:100%;font:500 10.5px/1.2 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.gle-abzr>span{display:inline-flex;align-items:center;gap:7px}
+.gle-karte blockquote{margin:0 0 12px;padding:0 0 0 12px;border-left:3px solid var(--larch);font:500 14px/1.4 var(--f-body)}
+.gle-karte cite{display:block;margin-top:2px;font:400 11.5px/1.3 var(--f-body);font-style:normal;color:var(--muted)}
+.gle-karte footer{display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;border-top:1px solid var(--line)}
+.gle-sch{height:27px;padding:0 10px 0 8px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--muted);font:400 12px/1 var(--f-body);cursor:pointer}
+.gle-sch::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;border:1.5px solid currentColor;vertical-align:-1px}
+.gle-sch[aria-pressed="true"]{color:var(--ink)}
+.gle-sch[aria-pressed="true"]::before{background:#3b8a53;border-color:#3b8a53}
+.gle-karte button:focus-visible,.gle-probe button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+
+/* ---- a game of skill ---- */
+.gle-probe{position:absolute;left:calc((100% - var(--gle-r))/2);bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 132px);transform:translateX(-50%);width:min(400px,calc(100% - 28px));padding:9px 14px 8px;border-radius:16px;background:rgba(20,20,17,.8);color:#f3f1e8;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:opacity .25s}
+.gle-probe.weg{opacity:0}
+.gle-pt b{display:block;padding-right:84px;font:700 14.5px/1.3 var(--f-display)}
+.gle-pt span{display:block;font-size:12.5px;line-height:1.5;opacity:.88}
+.gle-pt kbd{display:inline-block;min-width:17px;padding:2px 4px;border:1px solid rgba(255,255,255,.45);border-radius:5px;font:500 11px/1 var(--f-mono);text-align:center}
+.gle-probe svg{display:block;width:100%;height:auto;margin-top:2px}
+.gle-probe button{position:absolute;right:10px;top:9px;padding:4px 8px;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:none;color:inherit;font:400 11px/1.1 var(--f-body);opacity:.75;pointer-events:auto;cursor:pointer}
+.gle-probe button:hover{opacity:1}
+.gle-probe strong{position:absolute;left:0;right:0;top:50%;text-align:center;font:700 27px/1 var(--f-display);text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.gle-probe.fertig svg{opacity:.32;transition:opacity .2s}
+.gle-probe.sitzt strong{color:#a9e0a0}
+.gle-probe .holz{fill:#b98a55}
+.gle-probe .stahl{fill:none;stroke:#c9ced2;stroke-width:3.4;stroke-linecap:round}
+.gle-probe .stahlf{fill:#aeb5ba}
+.gle-probe .ziel{fill:rgba(255,255,255,.08);stroke:#f3f1e8;stroke-width:2.4}
+.gle-probe .punkt{fill:#f3f1e8}
+.gle-probe .ring{fill:none;stroke:#e2a65a;stroke-width:3}
+.gle-probe .ring.jetzt{stroke:#a9e0a0;stroke-width:4}
+.gle-probe .gutp{fill:#a9e0a0}
+.gle-probe .offen{fill:none;stroke:rgba(255,255,255,.4);stroke-width:1.4}
+.gle-probe .glas{fill:rgba(196,226,120,.3);stroke:rgba(255,255,255,.55);stroke-width:1.6}
+.gle-probe .strich{fill:none;stroke:#f3f1e8;stroke-width:2.2}
+.gle-probe .blase{fill:rgba(240,250,205,.9);stroke:#fff;stroke-width:1.4}
+.gle-probe .blase.gutb{fill:#c6efb2}
+.gle-probe .bahn{fill:rgba(255,255,255,.16)}
+.gle-probe .gutfeld{fill:rgba(120,200,120,.6)}
+.gle-probe .gut{fill:#a9e0a0}
+.gle-probe .zeiger{stroke:#fff;stroke-width:3.4;stroke-linecap:round}
+.gle-probe .stahlband{fill:#f0c63c}
+.gle-probe .t{stroke:#2a2620;stroke-width:.8}
+.gle-probe .zahl{fill:#2a2620;font:500 10px/1 var(--f-mono)}
+.gle-probe .zielm{stroke:#c0262d;stroke-width:2.4}
+.gle-probe .stift{stroke:#fff;stroke-width:1.8}
+.gle-probe .stiftk{fill:#fff}
+.gle-probe .mass{fill:#f3f1e8;font:500 12.5px/1 var(--f-mono);text-anchor:middle}
+.gle-probe .wasser{fill:#7fb4cf}
+@media (prefers-reduced-motion:no-preference){
+.gle-probe.treffer svg{animation:gle-ruck .16s}
+.gle-probe.knapp svg{animation:gle-ruck .16s}
+.gle-probe.fertig strong{animation:gle-plopp .3s cubic-bezier(.2,1.5,.4,1)}
+}
+@keyframes gle-ruck{0%{transform:translateY(0)}40%{transform:translateY(2.5px)}100%{transform:none}}
+@keyframes gle-plopp{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+
+/* free view: only what one plays with stays */
+body[data-clean="1"] .gle-blase,body[data-clean="1"] .gle-abz{display:none}

@@ -281,16 +281,29 @@ export const GBPASSREIN = (() => {
   function strip(R, s0, s1, tief, z) {
     const n = Math.ceil((tief + RINNE) / Z),
       i0 = spalte(R, s0),
-      i1 = spalte(R, s1 - 1e-4);
+      i1 = spalte(R, s1 - 1e-4),
+      A = belegt(R, z + LUFT),
+      b = R.ns + 1;
     let lauf = 0;
     // (past the grid nothing of the house is left)
     for (let j = reihe(R, NAH); j < R.nt + n; j++) {
-      let zu = false;
-      for (let i = i0; i <= i1 && !zu && j < R.nt; i++) zu = R.uk[i * R.nt + j] < z + LUFT;
+      const zu = j < R.nt && A[j * b + i1 + 1] > A[j * b + i0];
       lauf = zu ? 0 : lauf + 1;
       if (lauf >= n) return Math.max(0, (j + 1 - lauf) * Z - INNEN - (j + 1 - lauf === reihe(R, NAH) ? NAH : 0));
     }
     return null;
+  }
+  // how many cells lower than z a row across the wall has up to each column: a stretch of it is free where the count does not rise
+  function belegt(R, z) {
+    const k = Math.round(z * 50),
+      M = (R.bel = R.bel || new Map());
+    if (M.has(k)) return M.get(k);
+    const b = R.ns + 1,
+      A = new Uint16Array(R.nt * b);
+    for (let j = 0; j < R.nt; j++)
+      for (let i = 0; i < R.ns; i++) A[j * b + i + 1] = A[j * b + i] + (R.uk[i * R.nt + j] < k / 50 + 0.01 ? 1 : 0);
+    M.set(k, A);
+    return A;
   }
   // the places along the wall to try: where it is wished first, then ever further to both sides (rand: so far from the wall's ends)
   function stellen(L, w, s, weit, rand = 0) {
@@ -329,7 +342,12 @@ export const GBPASSREIN = (() => {
       art = artOf(R, s, o.w),
       rand = art === 'traufe' ? 'Traufe' : 'Dachrand',
       unter = (rand === 'Traufe' ? 'unter der ' : 'unter dem ') + rand,
-      hin = { hin: art, rand };
+      hin = { hin: art, rand },
+      // the rain barrel at the corner of the front stands clear of the house too (a saw mill before a workshop)
+      tonne = (m, w, fuge) => {
+        const s0 = m - w / 2 - sz;
+        return !o.regen || unten(R, s0 - 0.2, s0 + 0.45, fuge + o.d, fuge + o.d + o.ueb + 0.55) >= LEER;
+      };
     // under the eaves or the verge – as wide as wished, else narrower
     const P = { form: 'pult', geht: false, grund: '' };
     if (W.art === 'glas') Object.assign(P, { warum: 'glas', grund: 'an Glas und dünnen Profilen lässt sich nichts befestigen' });
@@ -350,7 +368,7 @@ export const GBPASSREIN = (() => {
             const lim = engste(R, a, m - w / 2 - sz, m + w / 2 + sz);
             hoch = Math.max(hoch, lim);
             if (lim < mind - 1e-6 || (streng && T.anbau !== 'vordach' && vorTuer(W, m, w))) continue;
-            const p = platz(m, w, 'pult', 0);
+            const p = tonne(m, w, 0) ? platz(m, w, 'pult', 0) : 'etwas';
             if (p) {
               weg = weg || p;
               continue;
@@ -426,7 +444,7 @@ export const GBPASSREIN = (() => {
             T.anbau === 'veranda' &&
             [m - w / 2, m + w / 2].some(k => unten(R, k - 0.1, k + 0.1, NAH, o.d) < ZMIN + 0.06);
           if (!frei || fallrohr || unten(R, s0, s1, o.d - 0.3, tief) < LEER) continue;
-          const p = platz(m, w, 'auf', 0);
+          const p = tonne(m, w, 0) ? platz(m, w, 'auf', 0) : 'etwas';
           if (p) {
             weg = weg || p;
             continue;
@@ -461,7 +479,7 @@ export const GBPASSREIN = (() => {
         const tuer = (W.oeff || []).some(q => q.tuer && q.b > m - o.w / 2 - 0.1 && q.a < m + o.w / 2 + 0.1),
           fuge = Math.max(up2(t + RINNE + o.ueb + 0.03), tuer ? TUERE : 0);
         if (fuge > WEIT) continue;
-        const p = platz(m, o.w, 'frei', fuge);
+        const p = tonne(m, o.w, fuge) ? platz(m, o.w, 'frei', fuge) : 'etwas';
         if (p) {
           weg = weg || p;
           continue;
@@ -505,7 +523,8 @@ export const GBPASSREIN = (() => {
   // ---------------------------------------------------------------- the place ----------------------------------------------------------------
   const norm = a => ((a % 360) + 360) % 360;
   // H: [{ key, name, W: [wall …] }]; a wall: { a, b, n, art, oeff, R (its grid, read when asked) } in the site's frame, a to b along +x
-  // of what is built on. tabu: everything else that stands [{ key, name, trifft(P) → whether the outline P meets it }]
+  // of what is built on. tabu: everything else that stands [{ key, name, trifft(P) → whether the outline P meets it, box?: kasten(its
+  // outline) }]
   // war: a thing that stands already – { d: how deep it is now (its back is what is near the wall), an, az: the wall it is at: it keeps it
   // while another is no better by half a metre }
   function ort(T, o, x, y, H, tabu = [], war = null) {
@@ -539,8 +558,13 @@ export const GBPASSREIN = (() => {
             // (the rain barrel at the corner of the front)
             Pt = o.regen ? Q(-hw - 0.2, -hw + 0.45, d / 2, d / 2 + o.ueb + 0.55) : null,
             N = weg ? Q(-w / 2 - weg, w / 2 + weg, -d / 2 + 0.02, d / 2 + weg) : null,
+            L = Math.hypot(w / 2 + weg + 0.5, d / 2 + weg + 1),
+            // (box: roughly where it stands – most are far away)
             q = tabu.find(
-              q => q.key !== h.key && (q.trifft(P) || (Pt && q.trifft(Pt, true)) || (N && q.trifft(N, true)))
+              q =>
+                q.key !== h.key &&
+                !(q.box && (c[0] + L < q.box[0] || c[0] - L > q.box[1] || c[1] + L < q.box[2] || c[1] - L > q.box[3])) &&
+                (q.trifft(P) || (Pt && q.trifft(Pt, true)) || (N && q.trifft(N, true)))
             );
           return q ? q.name : '';
         };
@@ -679,6 +703,12 @@ export const GBPASSREIN = (() => {
     else if (F.d < o.d - 0.05) Object.assign(r, { dn: o.d, dg: F.d });
     return r;
   }
+  const kasten = P => [
+    Math.min(...P.map(p => p[0])),
+    Math.max(...P.map(p => p[0])),
+    Math.min(...P.map(p => p[1])),
+    Math.max(...P.map(p => p[1])),
+  ];
   // two convex outlines overlap by more than 2 cm (separating axes)
   function trifft(P, Q) {
     for (const [A, B] of [
@@ -790,6 +820,7 @@ export const GBPASSREIN = (() => {
     aufDach,
     dreiecke,
     optionen,
+    kasten,
     trifft,
     mitGitter,
     geplant,

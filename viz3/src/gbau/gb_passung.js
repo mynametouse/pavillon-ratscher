@@ -169,14 +169,14 @@ export const GBPASSUNG = (() => {
       site = GPLAN.site ? GPLAN.site() : null;
     for (const b of (site && site.buildings) || []) {
       const P0 = weiter(b.foot, 0.2);
-      L.push({ key: b.key, name: b.name, trifft: (P, weg) => PR.trifft(P, weg ? b.foot : P0) });
+      L.push({ key: b.key, name: b.name, box: PR.kasten(P0), trifft: (P, weg) => PR.trifft(P, weg ? b.foot : P0) });
     }
     for (const q of items || []) {
       if (!it || q.id === it.id || (it.id && q.id > it.id)) continue;
       const B = built(q);
       if (!B || !B.facts.geschlossen) continue;
       const P0 = GBREGELN.corners(q, B.foot.roof || GBREGELN.wallRect(B));
-      L.push({ key: 'p:' + q.id, name: B.facts.name, trifft: P => PR.trifft(P, P0) });
+      L.push({ key: 'p:' + q.id, name: B.facts.name, box: PR.kasten(P0), trifft: P => PR.trifft(P, P0) });
     }
     return L;
   }
