@@ -53,7 +53,7 @@ export const GBHUEGEL3D = (() => {
       return !!war;
     }
     const a = (it.az * Math.PI) / 180,
-      F = GBHUEGEL.feld(L.B.o.f, L.B.o.hoch),
+      F = GBHUEGEL.feld(L.B.o.f, L.B.o.h),
       m = {
         id: it.id,
         x: it.x,
@@ -120,6 +120,6 @@ export const GBHUEGEL3D = (() => {
     }
     uv.needsUpdate = nor.needsUpdate = true;
   }
-  return { LAGE, liegt, unter, haut, lege, boden, hoehe };
+  return { LAGE, liegt, unter, haut, lege, boden, hoehe, flach };
 })();
 window.GBHUEGEL3D = GBHUEGEL3D;

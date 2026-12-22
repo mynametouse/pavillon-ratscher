@@ -158,7 +158,15 @@ test('a meadow in clouds: its main flowers there, a lower rim, not evenly thick'
     assert.ok(B.pflanzen.length > F * 5 && B.pflanzen.length <= 1100, `${art}: ${B.pflanzen.length}`);
     const [haupt] = Object.entries(GBPFLANZUNG.WIESEN[art].arten).sort((a, b) => b[1] - a[1])[0];
     assert.ok(z[haupt] > B.pflanzen.length * 0.1, `${art}: ${haupt} ${z[haupt]}`);
-    for (const p of B.pflanzen) assert.ok(p.d > 0.04 && GBFORM.drin(P, p.x, p.y));
+    // it runs out into the lawn: single stems up to 40 cm beyond its outline, fewer the further out, none beyond
+    const aus = B.pflanzen.filter(p => !GBFORM.drin(P, p.x, p.y)),
+      A2 = q => GBFORM.abstand(P, q.x, q.y);
+    assert.ok(aus.length > 12 && aus.length < B.pflanzen.length * 0.2, `${art}: ${aus.length} beyond the outline`);
+    assert.ok(
+      [...B.pflanzen, ...B.boden].every(p => A2(p) > -0.42),
+      art
+    );
+    assert.ok(aus.filter(p => A2(p) < -0.2).length < aus.filter(p => A2(p) >= -0.2).length, art);
     // thick and thin: cells of a metre differ much more than chance
     const C = new Map();
     for (const p of B.pflanzen.filter(q => q.d > 0.8))
