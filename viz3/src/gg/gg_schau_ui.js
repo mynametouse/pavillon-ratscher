@@ -1,0 +1,240 @@
+// ===================== echt-bauen „schau“: what one reads and presses while watching (GGSCHUI) =====================
+// The bar at the bottom (step back, play, step on, speed, the time line by phases), the card of the step (what, how one sees that it is right,
+// the usual mistake, safety, tools, material), the line that says who does what, names over the heads. Knows only the stage B
+// (gg/gg_schau_kern.js) and what is handed in, so it stands on the workbench page as well as in the app:
+//   baue(host, B, { name, ende(), selbst(), punkt([x, y, z], o) → o[0], o[1] in px of the host, o[2]: before the camera }) → { takt(dt), weg(), karte(on) }
+import { GGSCHREIN as R } from './gg_schau_rein.js';
+import { GGSCHBUCH as Q } from './gg_schau_buch.js';
+export const GGSCHUI = (() => {
+  const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const IC = {
+    zurueck: '<path d="M11 3 5.5 8 11 13M4 3v10"/>',
+    vor: '<path d="M5 3l5.5 5L5 13M12 3v10"/>',
+    spiel: '<path d="M4.5 2.8v10.4L13 8z" fill="currentColor" stroke="none"/>',
+    pause: '<path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor" stroke="none"/>',
+    leute: '<circle cx="6" cy="5" r="2.2"/><path d="M2 13c0-2.6 1.7-4.2 4-4.2S10 10.4 10 13"/><path d="M10.2 3.1a2.1 2.1 0 0 1 0 3.9M11.5 9.1c1.6.5 2.5 1.9 2.5 3.9"/>',
+    uhr: '<circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/>',
+    warten: '<path d="M4.5 2.5h7M4.5 13.5h7M5.5 2.5c0 3 5 3.5 5 5.5s-5 2.5-5 5.5M10.5 2.5c0 3-5 3.5-5 5.5s5 2.5 5 5.5"/>',
+    ok: '<path d="M3 8.5 6.5 12 13 4.5"/>',
+    fehler: '<path d="M4 4l8 8M12 4l-8 8"/>',
+    schutz: '<path d="M8 2l5 2v4c0 3.2-2.1 5.3-5 6-2.9-.7-5-2.8-5-6V4z"/>',
+    zu: '<path d="M6 3l5 5-5 5"/>',
+    auf: '<path d="M10 3 5 8l5 5"/>',
+    x: '<path d="M4 4l8 8M12 4l-8 8"/>',
+    kamera: '<path d="M2 5h2.5L6 3.5h4L11.5 5H14v7.5H2z"/><circle cx="8" cy="8.5" r="2.3"/>',
+    raffer: '<path d="M2.5 3.5v9L8 8zM8 3.5v9L13.5 8z" fill="currentColor" stroke="none"/>',
+  };
+  const ic = (n, s = 15) =>
+    `<svg class="gg-ic" width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;
+  const dauer = m => (m >= 90 ? 'etwa ' + String(Math.round(m / 30) / 2).replace('.', ',') + ' Std.' : 'etwa ' + m + ' Min.');
+  const warten = h => (h >= 48 ? Math.round(h / 24) + ' Tage' : h >= 24 ? 'einen Tag' : h + ' Stunden') + ' warten';
+  // the phases of a plan: [{ name, a, b }] steps a … b − 1
+  function phasen(W) {
+    const L = [];
+    W.schritte.forEach((s, i) => {
+      const v = L[L.length - 1];
+      if (v && v.name === s.phase) v.b = i + 1;
+      else L.push({ name: s.phase || 'Bau', a: i, b: i + 1 });
+    });
+    return L;
+  }
+  function karteHtml(s, i, n) {
+    const F = [
+        s.leute ? `<span>${ic('leute', 14)}${s.leute === 1 ? 'allein' : 'zu ' + ['', '', 'zweit', 'dritt', 'viert'][Math.min(4, s.leute)]}</span>` : '',
+        s.minuten ? `<span title="angenommen">${ic('uhr', 14)}${dauer(s.minuten)}</span>` : '',
+        s.warten ? `<span>${ic('warten', 14)}dann ${warten(s.warten)}</span>` : '',
+      ].join(''),
+      note = (art, icon, kopf, text) => (text ? `<div class="gg-schau-note ${art}">${ic(icon, 15)}<div><b>${kopf}</b>${esc(text)}</div></div>` : ''),
+      liste = (kopf, L) => (L && L.length ? `<dt>${kopf}</dt><dd>${L.map(esc).join('<i> · </i>')}</dd>` : '');
+    return (
+      `<p class="gg-schau-was">${esc(s.was)}</p>` +
+      (F ? `<div class="gg-schau-fakten">${F}</div>` : '') +
+      note('ok', 'ok', 'Stimmt, wenn', s.achten) +
+      note('fehler', 'fehler', 'Häufiger Fehler', s.fehler) +
+      note('schutz', 'schutz', 'Sicherheit', s.sicher) +
+      ((s.werkzeug && s.werkzeug.length) || (s.material && s.material.length) ? `<dl class="gg-schau-listen">${liste('Werkzeug', s.werkzeug)}${liste('Material', s.material)}</dl>` : '')
+    );
+  }
+  function schlussHtml(W) {
+    const min = W.schritte.reduce((a, s) => a + (s.minuten || 0) * (s.leute || 1), 0),
+      tage = W.schritte.reduce((a, s) => a + (s.warten || 0), 0) / 24;
+    return (
+      `<p class="gg-schau-was">${W.schritte.length} Schritte, ${W.teile.filter(T => !T.hilf).length} Teile${min ? `, rund ${Math.round(min / 60)} Arbeitsstunden zusammen` : ''}${tage >= 1 ? ` und ${Math.round(tage)} ${Math.round(tage) === 1 ? 'Tag' : 'Tage'} Wartezeit` : ''} (angenommen).</p>` +
+      '<div class="gg-schau-knoepfe"><button type="button" class="gg-btn" data-s="neu">Noch einmal</button><button type="button" class="gg-btn acc" data-s="selbst">Selbst bauen</button><button type="button" class="gg-btn" data-s="ende">Zurück zum Plan</button></div>'
+    );
+  }
+  function baue(host, B, o) {
+    const W = B.W,
+      N = B.N,
+      PH = phasen(W),
+      el = document.createElement('div');
+    el.id = 'ggschau';
+    el.innerHTML =
+      '<div class="gg-schau-namen" aria-hidden="true"></div>' +
+      '<div class="gg-schau-zeile" hidden role="status"></div>' +
+      '<section class="gg-schau-karte" aria-label="Der Schritt"><header><div><span class="gg-mono" data-k="phase"></span><h3 data-k="titel"></h3></div>' +
+      `<button type="button" class="gg-sq sm" data-s="karte" title="Karte einklappen" aria-label="Karte einklappen">${ic('zu', 13)}</button></header><div class="gg-schau-inhalt"></div></section>` +
+      '<nav class="gg-schau-leiste" aria-label="Zuschauen"><div class="gg-schau-phasen" role="group" aria-label="Phasen">' +
+      PH.map(
+        (p, k) =>
+          `<button type="button" data-ph="${k}" style="flex-grow:${p.b - p.a}" title="${esc(p.name)}: Schritt ${p.a + 1}${p.b - p.a > 1 ? ' bis ' + p.b : ''}"><i><b></b></i><span>${esc(p.name)}</span></button>`
+      ).join('') +
+      '</div><div class="gg-schau-tasten">' +
+      `<button type="button" class="gg-sq" data-s="zurueck" title="Schritt zurück (←)" aria-label="Schritt zurück">${ic('zurueck')}</button>` +
+      `<button type="button" class="gg-sq gross" data-s="spiel" title="Abspielen, Pause (Leertaste)" aria-label="Abspielen">${ic('spiel', 17)}</button>` +
+      `<button type="button" class="gg-sq" data-s="vor" title="Schritt weiter (→)" aria-label="Schritt weiter">${ic('vor')}</button>` +
+      `<span class="gg-schau-nr"></span>` +
+      `<span class="gg-schau-tempo" role="group" aria-label="Tempo">${[1, 2, 4].map(k => `<button type="button" data-t="${k}" aria-pressed="${k === 1}">${k}×</button>`).join('')}</span>` +
+      '<span class="gg-schau-luecke"></span>' +
+      `<button type="button" class="gg-chip" data-s="kamera" aria-pressed="true" title="Die Kamera geht mit. Ziehen oder das Mausrad gibt dir den Blick, ein Klick hier gibt ihn zurück.">${ic('kamera', 14)}<span>Kamera folgt</span></button>` +
+      (o.selbst ? '<button type="button" class="gg-btn acc" data-s="selbst" title="Zu Fuß selbst mitbauen, ab diesem Schritt">Selbst bauen</button>' : '') +
+      '<button type="button" class="gg-btn" data-s="ende" title="Zurück zum Plan (Esc)">Beenden</button></div></nav>';
+    host.appendChild(el);
+    const q = s => el.querySelector(s),
+      karte = q('.gg-schau-karte'),
+      inhalt = q('.gg-schau-inhalt'),
+      zeile = q('.gg-schau-zeile'),
+      nr = q('.gg-schau-nr'),
+      ph = [...el.querySelectorAll('[data-ph]')],
+      spielK = q('[data-s="spiel"]'),
+      kamK = q('[data-s="kamera"]');
+    const NAMEN = R.LEUTE.map((l, w) => {
+      const e = document.createElement('span');
+      e.className = 'w' + w;
+      e.textContent = l.name;
+      e.style.opacity = 0;
+      q('.gg-schau-namen').appendChild(e);
+      return { e, x: -1, y: -1, o: 0 };
+    });
+    let offen = true;
+    function karteAuf(an) {
+      offen = an === undefined ? !offen : !!an;
+      el.classList.toggle('schmal', !offen);
+      const b = q('[data-s="karte"]');
+      b.innerHTML = ic(offen ? 'zu' : 'auf', 13);
+      b.title = offen ? 'Karte einklappen' : 'Karte zeigen';
+      b.setAttribute('aria-label', b.title);
+      if (B.folgt) B.kam = null;
+    }
+    // what changes with a step
+    function schritt() {
+      const s = W.schritte[B.i];
+      q('[data-k="phase"]').textContent = s ? s.phase : o.name || W.name || '';
+      q('[data-k="titel"]').textContent = s ? s.titel : 'Fertig';
+      inhalt.innerHTML = s ? karteHtml(s, B.i, N) : schlussHtml(W);
+      inhalt.scrollTop = 0;
+      nr.innerHTML = s ? `Schritt <b>${B.i + 1}</b> von ${N}` : '<b>Fertig</b>';
+      q('[data-s="zurueck"]').disabled = B.i === 0 && B.tf < 0.01;
+      q('[data-s="vor"]').disabled = B.i >= N;
+      ph.forEach((e, k) => {
+        e.classList.toggle('on', B.i >= PH[k].a && B.i < PH[k].b);
+        e.classList.toggle('da', B.i >= PH[k].b);
+      });
+      balken();
+    }
+    function knoepfe() {
+      spielK.innerHTML = ic(B.laeuft ? 'pause' : 'spiel', 17);
+      spielK.setAttribute('aria-label', B.laeuft ? 'Pause' : 'Abspielen');
+      kamK.setAttribute('aria-pressed', B.folgt ? 'true' : 'false');
+      for (const b of el.querySelectorAll('[data-t]')) b.setAttribute('aria-pressed', +b.dataset.t === B.tempoK ? 'true' : 'false');
+    }
+    let balkenAlt = '';
+    function balken() {
+      const k = PH.findIndex(p => B.i >= p.a && B.i < p.b),
+        v = k < 0 ? 100 : ((B.i - PH[k].a + (B.D ? B.tf / B.D.dauer : 0)) / (PH[k].b - PH[k].a)) * 100,
+        t = k + ':' + v.toFixed(1);
+      if (t === balkenAlt) return;
+      balkenAlt = t;
+      ph.forEach((e, j) => (e.querySelector('b').style.width = (k < 0 || j < k ? 100 : j === k ? v : 0).toFixed(1) + '%'));
+    }
+    let zAlt = null,
+      zRaff = -1;
+    function text() {
+      const x = B.S.text,
+        r = B.D && B.laeuft && !B.D.warten ? Q.raffer(B.D, B.tn) * B.tempoK : 1,
+        k = r > 2.4 ? Math.round(r) : 0;
+      if (x === zAlt && k === zRaff) return;
+      zAlt = x;
+      zRaff = k;
+      zeile.hidden = !x;
+      if (x) zeile.innerHTML = (k ? `<em title="Zeitraffer">${ic('raffer', 13)}${k}×</em>` : '') + `<span>${esc(x.t)}</span>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}`;
+    }
+    // the names over the heads, quiet: only while there is something to see of the people
+    const _k = [0, 0, 0],
+      _p = [0, 0, 0];
+    function namen() {
+      if (!o.punkt) return;
+      const w = host.clientWidth,
+        h = host.clientHeight;
+      NAMEN.forEach((n, i) => {
+        o.punkt(B.kopf(i, _k), _p);
+        const da = _p[2] > 0 && _p[2] < 26 && _p[0] > 10 && _p[0] < w - 10 && _p[1] > 10 && _p[1] < h - 90 && B.LEUTE[i].sichtbar,
+          x = Math.round(_p[0]),
+          y = Math.round(_p[1]),
+          s = da ? (_p[2] > 18 ? 0.55 : 0.9) : 0;
+        if (n.o !== s) n.e.style.opacity = n.o = s;
+        if (da && (n.x !== x || n.y !== y)) {
+          n.x = x;
+          n.y = y;
+          n.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
+        }
+      });
+    }
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const s = b.dataset.s;
+      if (b.dataset.ph !== undefined) {
+        // the place on the bar is the step
+        const p = PH[+b.dataset.ph],
+          r = b.getBoundingClientRect(),
+          k = e.detail > 0 ? Math.floor(((e.clientX - r.left) / Math.max(1, r.width)) * (p.b - p.a)) : 0;
+        B.zu(Math.min(p.b - 1, p.a + Math.max(0, k)));
+      } else if (b.dataset.t) B.tempo(+b.dataset.t);
+      else if (s === 'spiel') B.spiel();
+      else if (s === 'vor') B.vor();
+      else if (s === 'zurueck') B.zurueck();
+      else if (s === 'neu') {
+        B.zu(0);
+        B.spiel(true);
+      } else if (s === 'karte') karteAuf();
+      else if (s === 'kamera') B.folge();
+      else if (s === 'selbst') o.selbst && o.selbst();
+      else if (s === 'ende') o.ende && o.ende();
+      if (e.detail > 0 && document.activeElement === b) b.blur();
+    });
+    // what happens here does not turn or zoom the picture behind
+    for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
+      for (const t of [karte, q('.gg-schau-leiste')]) t.addEventListener(k, e => e.stopPropagation(), { passive: true });
+    B.bei(was => {
+      if (was === 'schritt') schritt();
+      knoepfe();
+    });
+    schritt();
+    knoepfe();
+    let t = 0;
+    return {
+      el,
+      karte: karteAuf,
+      takt(dt) {
+        namen();
+        t += dt;
+        if (t < 0.1) return;
+        t = 0;
+        text();
+        balken();
+      },
+      // what the panels cover of the picture (px), for the camera
+      rand() {
+        const k = offen ? karte.offsetWidth + 24 : 0,
+          l = q('.gg-schau-leiste').offsetHeight;
+        return { l: 0, r: k, t: 0, b: l + 60 };
+      },
+      weg() {
+        el.remove();
+      },
+    };
+  }
+  return { baue, karteHtml, schlussHtml, phasen, ic, esc };
+})();
+if (typeof window !== 'undefined') window.GGSCHUI = GGSCHUI;

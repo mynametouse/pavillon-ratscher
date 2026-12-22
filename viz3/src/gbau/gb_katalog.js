@@ -13,6 +13,7 @@
 //   veranda   depth of a roofed porch in front (0 = none)            fund     foundation (FUNDAMENTE)
 //   regen     gutter with a rain barrel                              innen    furnishing (the type's own, or 'leer')
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
+import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what the size of a wall or terrace follows from
 export const GBKAT = (() => {
   const FARBEN = [
     { id: 'natur', name: 'Lärche natur', hex: 0xc89e6b, trim: 0xa67c4e },
@@ -1285,6 +1286,117 @@ export const GBKAT = (() => {
       lim,
       fest: KLEIN_FEST,
     })),
+    // ---- echt-bauen gelaende (Falko, 22.12.2026: „das ganze Gelände, also auch Landschaftsbau“): walls, terraces, steps, a sunken seat,
+    // mounds, boulders – the level garden shaped locally, built as one really builds it (gb_gelaende.js; the steps: gb_gelaende_werk.js).
+    // gel: which builder; wahl: choices of their own [{ k: option, name, def, opt: [{ id, name, text }] }] (opts() keeps only these);
+    // fit: what follows from the others (a wall's thickness from its height) ----
+    ...[
+      [
+        'trockenmauer',
+        'Trockenmauer',
+        'Mauer aus Naturstein ohne Mörtel: Lage für Lage mit versetzten Fugen, leicht nach hinten geneigt. Frei stehend mit zwei Ansichten – oder als Stütze vor einem Pflanzbeet. In den Fugen leben Eidechsen und Wildbienen.',
+        { w: 4, d: 0.5, h: 0.6 },
+        [
+          ['Sitzmauer', 3, 0.5, 0.45],
+          ['mittel', 4, 0.5, 0.6],
+          ['hoch', 6, 0.6, 1],
+        ],
+        { w: [1, 8], d: [0.4, 3], h: [0.3, 1] },
+        'linie',
+        [
+          {
+            k: 'bauart',
+            name: 'Bauart',
+            def: 'frei',
+            opt: [
+              { id: 'frei', name: 'frei stehend', text: 'zwei Ansichten, dazwischen kleine Steine' },
+              { id: 'stuetz', name: 'mit Beet dahinter', text: 'eine Ansicht, hinten angefüllt und bepflanzt' },
+            ],
+          },
+        ],
+      ],
+      [
+        'hangterrasse',
+        'Hangterrasse',
+        'Erhöhter Platz mit Stützmauern und Treppe: vorn und an den Seiten gemauert, hinten läuft das Gelände als Böschung an. Der Aushub vom Teich wird zur Terrasse.',
+        { w: 5, d: 4, h: 0.5 },
+        [
+          ['klein', 4, 3.5, 0.35],
+          ['mittel', 5, 4, 0.5],
+          ['groß', 6.5, 5, 0.8],
+        ],
+        { w: [2, 8], d: [2, 6], h: [0.3, 1] },
+        null,
+        [
+          {
+            k: 'stuetz',
+            name: 'Stützmauer',
+            def: 'stein',
+            opt: [
+              { id: 'stein', name: 'Naturstein', text: 'Trockenmauer, 12 % geneigt' },
+              { id: 'palisaden', name: 'Holzpalisaden', text: 'Rundhölzer, ein Drittel im Boden' },
+              { id: 'gabionen', name: 'Gabionen', text: 'Drahtkörbe voller Steine' },
+            ],
+          },
+          {
+            k: 'belag',
+            name: 'Belag',
+            def: 'platten',
+            opt: [
+              { id: 'rasen', name: 'Rasen', text: '' },
+              { id: 'kies', name: 'Kies', text: '' },
+              { id: 'platten', name: 'Naturstein', text: 'Platten in Splitt' },
+              { id: 'dielen', name: 'Holzdielen', text: 'auf Lagerhölzern' },
+            ],
+          },
+          {
+            k: 'treppe',
+            name: 'Treppe',
+            def: 'mitte',
+            opt: [
+              { id: 'links', name: 'links', text: '' },
+              { id: 'mitte', name: 'Mitte', text: '' },
+              { id: 'rechts', name: 'rechts', text: '' },
+              { id: 'ohne', name: 'keine', text: '' },
+            ],
+          },
+          {
+            k: 'hinten',
+            name: 'Hinten',
+            def: 'bank',
+            opt: [
+              { id: 'bank', name: 'Böschung', text: 'Rasen, 1 : 1,5 – hinten geht man eben hinauf' },
+              { id: 'mauer', name: 'Mauer', text: 'rundum gemauert' },
+            ],
+          },
+          {
+            k: 'rand',
+            name: 'Kante',
+            def: 'offen',
+            opt: [
+              { id: 'offen', name: 'offen', text: '' },
+              { id: 'gelaender', name: 'Geländer', text: 'Holz, 90 cm hoch' },
+            ],
+          },
+        ],
+      ],
+    ].map(([id, name, text, m, gr, lim, pflock, wahl]) => ({
+      id,
+      name,
+      gruppe: 'Gelände',
+      kind: 'klein',
+      gel: id,
+      text,
+      def: Object.assign(
+        H({ w: m.w, d: m.d, h: m.h, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: id, regen: false }),
+        Object.fromEntries(wahl.map(e => [e.k, e.def]))
+      ),
+      gr,
+      lim,
+      fest: KLEIN_FEST,
+      pflock,
+      wahl,
+    })),
   ];
   // feat/einrichtung-draussen (Falko, 20.12.2026: „Obwohl es hier die Kategorie ‚draußen‘ gibt, können diese Objekte (wie z. B.
   // Hängematten) nur innen platziert werden“): a thing of the shelf „Einrichtung“ standing on its own in the garden. No shell of its own –
@@ -1404,6 +1516,10 @@ export const GBKAT = (() => {
     if (!fest.has('innen') && (o.innen === 'leer' || o.innen === D.innen)) r.innen = o.innen;
     // garten-stile: the age of houses and open buildings (small things, areas, hedges stay new)
     if ((T.kind === 'haus' || T.kind === 'offen') && ['neu', 'grau', 'moos'].includes(o.alter)) r.alter = o.alter;
+    // echt-bauen gelaende: the choices of a wall, a terrace … (T.wahl), and what follows from them: a free wall is as thick as its height
+    // asks, a wall with a bed behind it as deep as the bank needs
+    for (const e of T.wahl || []) if (e.opt.some(q => q.id === o[e.k])) r[e.k] = o[e.k];
+    if (T.gel) GBGEL.passe(T.gel, r);
     // garten-innen (to the end mark): the loose furniture (gbau/gb_innen.js) – things { d, x, y, az, z } in the building's own frame,
     // kept when each is well formed (which things exist and where they may stand GBINNEN decides); einr: the set when there is no list
     if (Array.isArray(o.moebel)) {
