@@ -96,10 +96,8 @@ export const GBPROJ = (() => {
       const k = typ + JSON.stringify(o);
       if (!PLANSTD.has(k)) {
         if (PLANSTD.size > 60) PLANSTD.clear();
-        PLANSTD.set(
-          k,
-          B.werk().schritte.reduce((s, q) => s + (q.minuten * q.leute) / 60, 0)
-        );
+        const W = B.werk(); // (natur-spass: null where the kit's crew module is not loaded)
+        PLANSTD.set(k, W ? W.schritte.reduce((s, q) => s + (q.minuten * q.leute) / 60, 0) : STD[typ] || 12);
       }
       h = PLANSTD.get(k);
     } else if (f.geschlossen)

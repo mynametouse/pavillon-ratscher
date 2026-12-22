@@ -6,7 +6,9 @@
 //   'sp:<name>:<material>'   – gb_3d.js gives it a mesh of its own in that material; gg/gg_spass*.js moves that mesh and puts it back.
 // A thing hands back what GBBAU.build returns, and B.spass = { art, … }: the points one needs to use it, in the thing's own frame.
 import { GBFREI as F } from './gb_frei.js';
+import { GBFREIBSP as BSP } from './gb_frei_beispiele.js';
 import { GBSPREIN as R } from './gb_spass_rein.js';
+import { GBSPFORM } from './gb_spass_form.js';
 export const GBSPASS = (() => {
   const T = -0.8, // footings reach 80 cm down …
     O = 0.06; // … and 6 cm out of the ground
@@ -41,6 +43,7 @@ export const GBSPASS = (() => {
       f++;
       for (const p of e.p) B.parts.push(Object.assign(p, { ph: 3, f }));
     }
+    vonNah(B.parts);
     for (const [bez, n, einheit = 'Stück'] of X.liste || []) B.list.push({ kat: 'Spiel', bez, m2: n, einheit, ph: 3 });
     for (const c of X.cols || []) B.cols.push(c);
     for (const w of X.walks || []) B.walks.push(w);
@@ -68,6 +71,20 @@ export const GBSPASS = (() => {
     };
     B.werk = () => plan(B, X);
     return B;
+  }
+  // how it looks from half a metre (gb_spass_form.js): timber with broken edges and its grain running along it, trunks peeled, tapering, their
+  // sawn ends with rings. Place and size of a part stay what they are – only its picture changes (gb_3d.js reads fase)
+  const HOLZ = new Set(['holz', 'moebel', 'kiste', 'boden', 'fun_esche']);
+  function vonNah(P) {
+    for (const p of P.slice()) {
+      const i = p.m.lastIndexOf(':') + 1,
+        m = p.m.slice(i);
+      if (m === 'scheit' && (p.t === 'pipe' || (p.t === 'stab' && p.rund))) {
+        p.m = p.m.slice(0, i) + 'fun_stamm';
+        p.fase = 2;
+        P.push(Object.assign({}, p, { m: p.m.slice(0, i) + 'fun_hirn', fase: 3 }));
+      } else if (HOLZ.has(m) && (p.t === 'box' || p.t === 'prism' || (p.t === 'stab' && !p.rund))) p.fase = 1;
+    }
   }
   // the crew's plan: the kit's own for the frame, the thing's own steps for what makes it fun, before the last one (looking it all over)
   function plan(B, X) {
@@ -104,7 +121,9 @@ export const GBSPASS = (() => {
           ...t.p.map(p =>
             p.t === 'prism'
               ? Math.hypot(...[0, 1].map(i => Math.max(...p.poly.map(q => q[i])) - Math.min(...p.poly.map(q => q[i]))))
-              : 0
+              : p.t === 'pipe'
+                ? p.len
+                : 0
           )
         ),
       zwei = t => t.kg > 14 || lang(t) > 2.4;
@@ -112,7 +131,7 @@ export const GBSPASS = (() => {
       const griffe = s.setzt.map((id, i) => {
         const t = W.teile.find(q => q.id === id),
           an = mitte(t.p[0]).map(r2),
-          l = Math.hypot(an[0], an[1]) || 1;
+          l = Math.hypot(an[0], an[1]);
         return {
           wer: i % 2,
           art: 'setzen',
@@ -315,21 +334,44 @@ export const GBSPASS = (() => {
     const y0 = z - SB.haengt,
       P = [];
     for (const s of [-1, 1]) {
+      const wx = x + s * 0.075;
+      // the wheel runs on the rope (its groove holds it), the axle's nuts outside
       P.push({
         t: 'pipe',
-        m: 'sp:rolle:stahl',
+        m: 'sp:rolle:ofen',
         ax: 'y',
-        c: [x + s * 0.11, 0, z + 0.035],
-        len: 0.034,
-        r: 0.038,
-        seg: 14,
+        c: [wx, 0, z + 0.034],
+        len: 0.026,
+        r: 0.042,
+        seg: 16,
         cap: true,
       });
       P.push({
-        t: 'box',
-        m: 'sp:rolle:stahl',
-        a: [x - 0.17, x + 0.17, s * 0.026 - 0.004, s * 0.026 + 0.004, z - 0.1, z + 0.06],
-        g: 'x',
+        t: 'pipe',
+        m: 'sp:rolle:ofen',
+        ax: 'y',
+        c: [wx, 0, z + 0.034],
+        len: 0.072,
+        r: 0.011,
+        seg: 6,
+        cap: true,
+      });
+      P.push({
+        t: 'prism',
+        m: 'sp:rolle:zink',
+        ax: 'y',
+        a0: s * 0.024 - 0.0025,
+        a1: s * 0.024 + 0.0025,
+        poly: [
+          [x - 0.022, z - 0.105],
+          [x + 0.022, z - 0.105],
+          [x + 0.112, z + 0.008],
+          [x + 0.112, z + 0.04],
+          [x + 0.092, z + 0.058],
+          [x - 0.092, z + 0.058],
+          [x - 0.112, z + 0.04],
+          [x - 0.112, z + 0.008],
+        ],
       });
     }
     P.push({ t: 'pipe', m: 'sp:rolle:ofen', ax: 'y', c: [x, 0, z - 0.075], len: 0.1, r: 0.013, seg: 8, cap: true });
@@ -343,7 +385,7 @@ export const GBSPASS = (() => {
       seg: 6,
     });
     P.push({ t: 'pipe', m: 'sp:sitz:stiel', ax: 'y', c: [x, 0, z - 0.72], len: 0.52, r: 0.018, seg: 10, cap: true });
-    P.push({ t: 'pipe', m: 'sp:sitz:moebel', ax: 'z', c: [x, 0, y0], len: 0.045, r: 0.165, seg: 20, cap: true });
+    P.push({ t: 'pipe', m: 'sp:sitz:fun_esche', ax: 'z', c: [x, 0, y0], len: 0.045, r: 0.165, seg: 20, cap: true });
     P.push({ t: 'pipe', m: 'sp:sitz:ofen', ax: 'z', c: [x, 0, y0 - 0.032], len: 0.02, r: 0.035, seg: 8, cap: true });
     return P;
   }
@@ -367,7 +409,7 @@ export const GBSPASS = (() => {
       am: r2(0.65 * s),
       mk: r2(1.6 * s * s),
       rk: r2(0.085 * s),
-      boden: 0.12,
+      boden: r2(0.125 + 0.068 * s), // the middle of the pumpkin in its trough
       mg: Math.round(n * s * s * s),
     };
   }
@@ -413,7 +455,7 @@ export const GBSPASS = (() => {
       arm = [
         {
           t: 'prism',
-          m: 'sp:arm:holz',
+          m: 'sp:arm:fun_esche',
           ax: 'x',
           a0: -0.045,
           a1: 0.045,
@@ -504,7 +546,7 @@ export const GBSPASS = (() => {
     const zB = zT + 0.02 - M.schlinge,
       schlinge = [-1, 1].map(x => ({
         t: 'stab',
-        m: 'sp:schlinge:stab',
+        m: 'sp:schlinge:fun_schnur',
         von: [x * 0.012, yA, zT + 0.02],
         bis: [x * 0.055, yA, zB + 0.06],
         q: [0.011, 0.011],
@@ -578,13 +620,15 @@ export const GBSPASS = (() => {
       kiste.push({
         t: 'form',
         art: 'kuerbis',
-        m: 'orange',
+        m: 'fun_kuerbis',
         c: [kx + x, ky + y, z],
         r: M.rk * (0.9 + ((i * 7) % 5) * 0.03),
         sz: 1,
         k: i,
       })
     );
+    for (const p of kiste.filter(p => p.art === 'kuerbis'))
+      kiste.push(Object.assign({}, p, { art: 'kuerbisstiel', m: 'fun_kuerbisstiel' }));
     const steine = M.mg;
     return bau(K, T0, o, L, {
       last,
@@ -655,9 +699,632 @@ export const GBSPASS = (() => {
     const M = katapultMass(Object.assign({}, o, { gewicht: String(n || o.gewicht || 2) }));
     return Object.assign({ M }, R.bester(M));
   }
+  // ---------------------------------------------------------------- 3. the giant swing ----------------------------------------------------------------
+  // Two leaning pairs of peeled larch, tied twice, a heavy beam over them, a broad board on two long ropes: it swings along the thing's own y.
+  function riesenschaukel(K, T0, o) {
+    const L = [],
+      H = o.h, // the heads of the legs
+      e = 0.1 * H + 0.04, // the legs stand so much wider than they meet the beam
+      b = o.w / 2 - 0.32 - e,
+      tief = o.d / 2 - 0.32,
+      d = H > 4.6 ? 20 : H > 3.7 ? 18 : 16,
+      q = H > 4.6 ? [16, 32] : H > 3.7 ? [14, 28] : [14, 28],
+      fl = H > 4.6 ? 80 : 60,
+      x = z => b + e * (1 - (z - O) / (H - O)),
+      y = z => 0.13 + (tief - 0.13) * (1 - (z - O) / (H - O)),
+      r = d / 200,
+      riegel = (s, z) =>
+        teil('balken', [s * (x(z) - r - 0.035), -y(z) - 0.12, z], [s * (x(z) - r - 0.035), y(z) + 0.12, z], {
+          q: H > 4.6 ? [10, 16] : [8, 12],
+        });
+    for (const s of [-1, 1]) {
+      for (const v of [-1, 1])
+        L.push(
+          fuss(s * (b + e), v * tief, [fl, fl]),
+          teil('rund', [s * (b + e), v * tief, O], [s * b, v * 0.13, H], { q: [d, d] })
+        );
+      L.push(riegel(s, H * 0.34), riegel(s, H * 0.68));
+    }
+    const u = H - 0.1, // the beam lies between the heads of the legs
+      zR = H * 0.68;
+    L.push(teil('balken', [-b - 0.32, 0, u + q[1] / 200], [b + 0.32, 0, u + q[1] / 200], { q }));
+    // braces from the upper ties to the beam: they keep it from racking sideways
+    for (const s of [-1, 1]) {
+      const x0 = x(zR) - r - 0.075,
+        l = u - zR;
+      L.push(teil('strebe', [s * x0, 0, zR], [s * (x0 - l * 0.8), 0, u], { q: [8, 10] }));
+    }
+    const n = L.length,
+      sb = 0.3, // the ropes left and right of the hips
+      zS = 0.52,
+      // at the lowest point of a high swing the ropes carry about two and a half times the weight
+      last = L.concat([
+        teil('dielen', [-0.6, 0, u + q[1] / 100 + 0.02], [0.6, 0, u + q[1] / 100 + 0.02], { q: [105, 4] }),
+      ]),
+      seil = [-1, 1].map(s => ({
+        t: 'pipe',
+        m: 'sp:sitz:fun_schnur',
+        ax: 'z',
+        c: [s * sb, 0, (u + zS) / 2],
+        len: u - zS + 0.04,
+        r: 0.012,
+        seg: 7,
+      })),
+      sitz = [
+        { t: 'box', m: 'sp:sitz:fun_esche', a: [-sb - 0.08, sb + 0.08, -0.12, 0.12, zS - 0.04, zS], g: 'x' },
+        ...[-1, 1].map(s => ({
+          t: 'ball',
+          m: 'sp:sitz:fun_schnur',
+          c: [s * sb, 0, zS - 0.062],
+          r: 0.026,
+          sz: 0.9,
+          det: 1,
+        })),
+        ...[-1, 1].map(s => ({
+          t: 'pipe',
+          m: 'sp:sitz:fun_schnur',
+          ax: 'z',
+          c: [s * sb, 0, zS + 0.16],
+          len: 0.05,
+          r: 0.019,
+          seg: 8,
+          cap: true,
+        })),
+      ],
+      haken = [-1, 1].flatMap(s => [
+        { t: 'pipe', m: 'stahl', ax: 'y', c: [s * sb, 0, u + 0.02], len: 0.03, r: 0.03, seg: 12, cap: true },
+        { t: 'box', m: 'stahl', a: [s * sb - 0.004, s * sb + 0.004, -0.05, 0.05, u - 0.01, u + 0.09], g: 'x' },
+      ]);
+    return bau(K, T0, o, L, {
+      last,
+      nurLast: n,
+      extra: [
+        { id: 'schaukelhaken', name: 'Schaukelhaken mit Lager', kg: 2, p: haken },
+        { id: 'schaukelsitz', name: 'Sitzbrett an zwei Tauen', kg: 5, p: seil.concat(sitz) },
+      ],
+      schritte: [
+        {
+          id: 'sitz',
+          titel: 'Haken, Taue und Sitzbrett',
+          was: `Zwei Schaukelhaken mit Gelenklager gehen durch den Balken, ${cm(2 * sb)} cm auseinander. Die Taue sind ${de(u - zS)} m lang: oben mit Kausche, unten unter dem Brett verknotet. Der Sitz hängt ${cm(zS)} cm über dem Boden.`,
+          achten: 'Das Brett hängt waagerecht, auch wenn zwei Leute daran ziehen.',
+          fehler: 'Das Tau über den Balken legen. Es scheuert sich in einem Sommer durch.',
+          sicher: 'Vor und hinter der Schaukel bleibt der Boden frei: kein Stein, kein Zaun, kein Beet.',
+          werkzeug: ['Bohrer 12 mm', 'Ringschlüssel', 'Leiter'],
+          material: ['zwei Schaukelhaken mit Lager', `${Math.ceil(2 * (u - zS) + 2)} m Hanftau 24 mm`, 'Eschenbrett'],
+          minuten: 60,
+          setzt: ['schaukelhaken', 'schaukelsitz'],
+        },
+      ],
+      phasen: {
+        1: [
+          'fundament',
+          'Fundamente',
+          'Fundament',
+          `Vier Fundamente ${fl} × ${fl} cm, 80 cm tief: Wer hoch schaukelt, zieht abwechselnd vorn und hinten an den Beinen. Zwei Tage ruhen lassen.`,
+        ],
+        2: [
+          'gestell',
+          'Gestell aus Rundholz',
+          'Gestell',
+          `Je zwei geschälte Stämme, ${d} cm dick, oben an den Balken gelehnt und zweimal verriegelt. Darauf der Balken ${de(q[0], 0)} × ${de(q[1], 0)} cm in ${de(u)} m Höhe, zwei Streben halten ihn seitlich.`,
+        ],
+        3: [
+          'sitz',
+          'Taue und Sitz',
+          'Sitz',
+          `Schaukelhaken durch den Balken schrauben, zwei Taue von ${de(u - zS)} m, das Sitzbrett. Darunter Rasen oder Rindenmulch, nichts Hartes.`,
+        ],
+      },
+      spass: { art: 'riesenschaukel', u, sitz: zS, l: u - zS, sb },
+      info: { seil: r2(u - zS), frei: r2((u - zS) * 0.94 + 0.8) },
+      hoch: u + q[1] / 100,
+      liste: [
+        ['Schaukelhaken mit Lager', 2],
+        ['Hanftau 24 mm', Math.ceil(2 * (u - zS) + 2), 'm'],
+        ['Sitzbrett aus Esche', 1],
+      ],
+    });
+  }
+  // ---------------------------------------------------------------- 4. the open-air cinema ----------------------------------------------------------------
+  // A sail between two masts with a yard, hay bales in two rows, an old projector on a crate. The audience looks at the sail along −y.
+  function freiluftkino(K, T0, o) {
+    const L = [],
+      hx = o.w / 2,
+      hy = o.d / 2,
+      H = o.h,
+      yS = -hy + 1.75, // the sail
+      xM = hx - 0.25,
+      bs = 2 * xM - 0.5, // its width
+      zO = H - 0.22,
+      hs = Math.min(bs * 0.6, zO - 0.75), // its height: 5 : 3
+      zU = zO - hs;
+    const dM = H > 3.3 || o.w > 4.8 ? 16 : 14,
+      dR = o.w > 4.8 ? 16 : o.w > 3.9 ? 14 : 12,
+      fl = o.w > 4.8 ? 80 : 60,
+      zK = H * 0.7,
+      yF = -hy + 0.1 + fl / 200;
+    for (const s of [-1, 1]) {
+      L.push(fuss(s * xM, yS, [fl, fl]), teil('rund', [s * xM, yS, O], [s * xM, yS, H + 0.1], { q: [dM, dM] }));
+      // held from behind like an easel: a strut pushes and pulls, a rope only pulls – and nobody trips over it in the dark
+      L.push(fuss(s * xM, yF, [fl, fl]), teil('rund', [s * xM, yF, O], [s * xM, yS - dM / 200, zK], { q: [12, 12] }));
+    }
+    L.push(teil('rund', [-xM + dM / 200, yS, zO + 0.08], [xM - dM / 200, yS, zO + 0.08], { q: [dR, dR] }));
+    // head braces behind the cloth: without them the frame leans to the side
+    for (const s of [-1, 1])
+      L.push(
+        teil('strebe', [s * (xM - dM / 200), yS, zO - 0.62], [s * (xM - dM / 200 - 0.62), yS, zO + 0.08 - dR / 200], {
+          q: [7, 9],
+        })
+      );
+    const n = L.length,
+      // the kit reckons with a storm (0.5 kN/m²); a sail is taken down before one: it is sized for force 7 (17 m/s, 0.18 kN/m²), so 36 %
+      // of the cloth stand for all of it. Three quarters of its pull hang in the yard, the lashings at the sides take the rest to the masts
+      last = L.concat([
+        teil('platte', [0, yS, zO - hs * 0.27], [0, yS, zO + 0.08 - dR / 200], {
+          q: [Math.round((2 * xM - 0.3) * 100), 1.5],
+        }),
+      ]);
+    // ---- the sail with its lashings ----
+    const segel = [
+        {
+          t: 'form',
+          art: 'segel',
+          m: 'sp:segel:fun_segel',
+          c: [0, yS + 0.045, (zO + zU) / 2],
+          r: Math.max(bs, hs) / 2,
+          b: bs,
+          h: hs,
+          sz: 1,
+        },
+      ],
+      schnur = [];
+    for (let i = 0; i <= 6; i++) {
+      const x = -bs / 2 + (bs * i) / 6;
+      schnur.push({
+        t: 'stab',
+        m: 'fun_schnur',
+        von: [x, yS + 0.045, zO - 0.02],
+        bis: [x + 0.03, yS + 0.02, zO + 0.08 + dR / 200],
+        q: [0.009, 0.009],
+        rund: 5,
+      });
+    }
+    for (const s of [-1, 1])
+      for (const z of [zU + 0.03, (zU + zO) / 2])
+        schnur.push({
+          t: 'stab',
+          m: 'fun_schnur',
+          von: [(s * bs) / 2, yS + 0.045, z],
+          bis: [s * (xM - 0.05), yS, z - 0.1],
+          q: [0.009, 0.009],
+          rund: 5,
+        });
+    // ---- bales in two rows, the back one between the gaps of the front one; the projector looks over them ----
+    const ballen = [],
+      plaetze = [],
+      cols = [];
+    const reihe = (yy, k, xs) =>
+      xs.forEach((x, i) => {
+        if (Math.abs(x) + 0.5 > hx) return;
+        const w = -x * 0.09 + (((i * 7 + k * 3) % 5) - 2) * 0.03;
+        ballen.push({
+          t: 'form',
+          art: 'ballen',
+          m: 'fun_stroh',
+          c: [x, yy + Math.abs(x) * 0.06, 0.2],
+          r: 0.5,
+          b: 0.94,
+          d: 0.46,
+          h: 0.4,
+          w,
+          sz: 1,
+          k: k * 5 + i,
+        });
+        cols.push([x - 0.42, x + 0.42, yy + Math.abs(x) * 0.06 - 0.2, yy + Math.abs(x) * 0.06 + 0.2, 0, 0.38]);
+        for (const q of [-0.22, 0.22]) plaetze.push([x + q, yy + Math.abs(x) * 0.06, 0.4]);
+      });
+    reihe(yS + 3.1, 0, o.w > 3.9 ? [-1.12, 0, 1.12] : [-0.58, 0.58]);
+    if (o.d > 6.4) reihe(yS + 4.25, 1, o.w > 3.9 ? [-0.62, 0.62] : [0]);
+    const yP = Math.min(hy - 0.32, yS + 5.4),
+      xP = o.d > 6.4 && o.w <= 3.9 ? 0.78 : 0,
+      zP = 0.86,
+      B = (m, x0, x1, y0, y1, z0, z1, g) => ({
+        t: 'box',
+        m,
+        a: [xP + x0, xP + x1, yP + y0, yP + y1, z0, z1],
+        g: g || null,
+      });
+    const kiste = [];
+    for (let i = 0; i < 2; i++)
+      for (const t of [-1, 1])
+        for (let j = 0; j < 3; j++) {
+          const z = i * 0.42 + 0.02 + j * 0.13;
+          kiste.push(B('kiste', -0.25, 0.25, t * 0.19 - 0.008, t * 0.19 + 0.008, z, z + 0.11, 'x'));
+          kiste.push(B('kiste', t * 0.242 - 0.008, t * 0.242 + 0.008, -0.18, 0.18, z, z + 0.11, 'y'));
+        }
+    kiste.push(B('kiste', -0.26, 0.26, -0.21, 0.21, zP - 0.03, zP, 'x'));
+    // a small-gauge projector: housing, lamp house, lens towards the sail, two reels on their arms
+    const pro = [
+      B('ofen', -0.055, 0.055, -0.15, 0.13, zP + 0.02, zP + 0.23),
+      B('stahl', 0.056, 0.062, -0.12, 0.1, zP + 0.04, zP + 0.21),
+      B('ofen', -0.12, -0.056, -0.05, 0.12, zP + 0.05, zP + 0.19),
+      { t: 'pipe', m: 'stahl', ax: 'y', c: [xP + 0.02, yP - 0.2, zP + 0.14], len: 0.12, r: 0.026, seg: 14, cap: true },
+      {
+        t: 'pipe',
+        m: 'sp:linse:lampe',
+        ax: 'y',
+        c: [xP + 0.02, yP - 0.262, zP + 0.14],
+        len: 0.006,
+        r: 0.02,
+        seg: 14,
+        cap: true,
+      },
+      {
+        t: 'stab',
+        m: 'ofen',
+        von: [xP + 0.03, yP - 0.1, zP + 0.2],
+        bis: [xP + 0.03, yP - 0.2, zP + 0.4],
+        q: [0.018, 0.018],
+      },
+      {
+        t: 'stab',
+        m: 'ofen',
+        von: [xP + 0.03, yP + 0.1, zP + 0.2],
+        bis: [xP + 0.03, yP + 0.2, zP + 0.36],
+        q: [0.018, 0.018],
+      },
+      ...[-1, 1].flatMap(t => {
+        const c = [xP + 0.055, yP + t * 0.2, zP + (t < 0 ? 0.4 : 0.36)];
+        return [
+          {
+            t: 'pipe',
+            m: t < 0 ? 'sp:spule1:stahl' : 'sp:spule2:stahl',
+            ax: 'x',
+            c,
+            len: 0.004,
+            r: 0.098,
+            seg: 20,
+            cap: true,
+          },
+          {
+            t: 'pipe',
+            m: t < 0 ? 'sp:spule1:ofen' : 'sp:spule2:ofen',
+            ax: 'x',
+            c: [c[0] + 0.01, c[1], c[2]],
+            len: 0.018,
+            r: t < 0 ? 0.075 : 0.04,
+            seg: 18,
+            cap: true,
+          },
+          ...[0, 1, 2].map(i => ({
+            t: 'box',
+            m: t < 0 ? 'sp:spule1:stahl' : 'sp:spule2:stahl',
+            a: [
+              c[0] + 0.018,
+              c[0] + 0.022,
+              c[1] + Math.cos(i * 2.094) * 0.06 - 0.017,
+              c[1] + Math.cos(i * 2.094) * 0.06 + 0.017,
+              c[2] + Math.sin(i * 2.094) * 0.06 - 0.017,
+              c[2] + Math.sin(i * 2.094) * 0.06 + 0.017,
+            ],
+            g: null,
+          })),
+        ];
+      }),
+    ];
+    cols.push([xP - 0.26, xP + 0.26, yP - 0.2, yP + 0.2, 0, 1.1]);
+    return bau(K, T0, o, L, {
+      last,
+      nurLast: n,
+      cols,
+      extra: [
+        { id: 'segel', name: 'Segeltuch', kg: 6, lager: 'platten', p: segel.concat(schnur) },
+        { id: 'strohballen', name: `${ballen.length} Strohballen`, kg: 14, lager: 'platten', p: ballen },
+        { id: 'projektor', name: 'Projektor auf zwei Obstkisten', kg: 11, p: kiste.concat(pro) },
+      ],
+      schritte: [
+        {
+          id: 'leinwand',
+          titel: 'Segel setzen, Ballen und Projektor stellen',
+          was: `Das Segeltuch, ${de(bs)} × ${de(hs)} m, mit Leinen durch die Ösen an die Rah binden, dann seitlich an die Masten spannen. Die Strohballen in ${o.d > 6.4 ? 'zwei Reihen' : 'einer Reihe'} davor, ${de(3.1)} m vom Tuch. Dahinter zwei Obstkisten mit dem Projektor.`,
+          achten: 'Das Tuch steht glatt, wölbt sich im Wind aber ein wenig: Dann reißt keine Öse aus.',
+          fehler: 'Das Tuch fest anschrauben. Bei der ersten Bö zieht es sonst die Masten um.',
+          sicher: 'Ab Windstärke 7 das Segel bergen: Für mehr sind Masten und Fundamente nicht gebaut.',
+          werkzeug: ['Messer', 'Leiter', 'Schubkarre'],
+          material: [
+            'Segeltuch mit Ösen',
+            '20 m Leine 8 mm',
+            `${ballen.length} Strohballen`,
+            'alter Schmalfilmprojektor',
+          ],
+          minuten: 60,
+          setzt: ['segel', 'strohballen', 'projektor'],
+        },
+      ],
+      phasen: {
+        1: [
+          'fundament',
+          'Fundamente',
+          'Fundament',
+          `Zwei Fundamente für die Masten, zwei für die Streben dahinter. Ein Segel fängt viel Wind, deshalb müssen sie schwer sein: ${fl} × ${fl} cm und 80 cm tief.`,
+        ],
+        2: [
+          'masten',
+          'Masten, Streben, Rah',
+          'Masten',
+          `Zwei geschälte Stämme von ${de(H)} m aufrichten und von hinten abstreben wie eine Staffelei. Dazwischen kommt die Rah, ${dR} cm dick, an der das Segel hängt.`,
+        ],
+        3: [
+          'kino',
+          'Segel, Ballen, Projektor',
+          'Kino',
+          `Das Segel an die Rah binden und seitlich spannen, die Strohballen in Reihen stellen, den Projektor auf zwei Obstkisten. Gespielt wird, wenn es dunkel ist.`,
+        ],
+      },
+      spass: {
+        art: 'freiluftkino',
+        segel: [0, yS + 0.05, (zO + zU) / 2, bs, hs],
+        plaetze,
+        projektor: [xP, yP, zP + 0.14],
+        spulen: [
+          [xP + 0.055, yP - 0.2, zP + 0.4],
+          [xP + 0.055, yP + 0.2, zP + 0.36],
+        ],
+      },
+      info: { plaetze: plaetze.length },
+      hoch: H + 0.1,
+      liste: [
+        ['Segeltuch mit Ösen', Math.round(bs * hs * 10) / 10, 'm²'],
+        ['Leinen 8 mm', 20, 'm'],
+        ['Strohballen', ballen.length],
+        ['Schmalfilmprojektor (gebraucht)', 1],
+      ],
+    });
+  }
+  // ---------------------------------------------------------------- 5. the boule court ----------------------------------------------------------------
+  // A frame of squared timber on the ground, filled with fine gravel, a bench beside it, the balls in a rack. One throws along +y.
+  function boulebahn(K, T0, o) {
+    const L = [],
+      hx = o.w / 2 - 0.5, // the court; its bench and the rack stand beside it, inside the thing's width
+      hy = o.d / 2,
+      n2 = Math.ceil(o.d / 5);
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < n2; i++)
+        L.push(
+          laengs(s * (hx - 0.05), -hy + (o.d * i) / n2 + (i ? 0.005 : 0), -hy + (o.d * (i + 1)) / n2, 0, [10, 12])
+        );
+      L.push(quer(-hx + 0.1, hx - 0.1, s * (hy - 0.05), 0, [10, 12]));
+    }
+    // the board behind the far end stops what rolls too far
+    for (const x of [-1, 0, 1])
+      L.push(teil('pfosten', [x * (hx - 0.3), hy - 0.05, 0.12], [x * (hx - 0.3), hy - 0.05, 0.42], { q: [8, 8] }));
+    L.push(teil('brett', [-hx + 0.12, hy - 0.11, 0.3], [hx - 0.12, hy - 0.11, 0.3], { q: [2.8, 24] }));
+    const kx = -hx - 0.02,
+      ky = -hy + 1.1,
+      flaeche = [{ t: 'box', m: 'kies', a: [-hx + 0.1, hx - 0.1, -hy + 0.1, hy - 0.1, 0.0, 0.055], g: 'x' }],
+      // the circle one stands in, scratched into the gravel
+      kreis = [];
+    for (let i = 0; i < 22; i++) {
+      const w = (i / 22) * 6.2832;
+      kreis.push({
+        t: 'box',
+        m: 'gel_erde',
+        a: [
+          Math.cos(w) * 0.25 - 0.03,
+          Math.cos(w) * 0.25 + 0.03,
+          -hy + 0.95 + Math.sin(w) * 0.25 - 0.012,
+          -hy + 0.95 + Math.sin(w) * 0.25 + 0.012,
+          0.054,
+          0.0565,
+        ],
+        g: null,
+      });
+    }
+    // a rack: two boards with six holes, the balls in them, the jack beside
+    const gestell = [];
+    for (const z of [0.3]) {
+      gestell.push({ t: 'box', m: 'moebel', a: [kx - 0.09, kx + 0.05, ky - 0.36, ky + 0.36, z, z + 0.03], g: 'y' });
+      for (const t of [-1, 1])
+        gestell.push({
+          t: 'box',
+          m: 'holz',
+          a: [kx - 0.05, kx + 0.01, ky + t * 0.33 - 0.03, ky + t * 0.33 + 0.03, 0, z],
+          g: 'z',
+        });
+    }
+    const kugeln = [];
+    for (let i = 0; i < 6; i++)
+      kugeln.push({
+        t: 'ball',
+        m: `sp:kugel${i}:${i < 3 ? 'stahl' : 'zink'}`,
+        c: [kx - 0.02, ky - 0.29 + i * 0.115, 0.36],
+        r: 0.037,
+        sz: 1,
+        det: 2,
+      });
+    // a rake leans on the board at the far end: the gravel is drawn smooth after a game
+    const re = [];
+    re.push({
+      t: 'stab',
+      m: 'moebel',
+      von: [hx * 0.55, hy - 0.62, 0.07],
+      bis: [hx * 0.42, hy - 0.11, 1.28],
+      q: [0.026, 0.026],
+      rund: 7,
+    });
+    re.push({
+      t: 'stab',
+      m: 'moebel',
+      von: [hx * 0.55 - 0.24, hy - 0.62, 0.09],
+      bis: [hx * 0.55 + 0.24, hy - 0.62, 0.09],
+      q: [0.03, 0.03],
+    });
+    for (let i = 0; i < 9; i++)
+      re.push({
+        t: 'box',
+        m: 'stahl',
+        a: [
+          hx * 0.55 - 0.215 + i * 0.054 - 0.003,
+          hx * 0.55 - 0.215 + i * 0.054 + 0.003,
+          hy - 0.624,
+          hy - 0.616,
+          0.055,
+          0.09,
+        ],
+        g: null,
+      });
+    kugeln.push({ t: 'ball', m: 'sp:sau:bl_rot', c: [kx - 0.02, ky + 0.345, 0.345], r: 0.016, sz: 1, det: 2 });
+    // the bench on the other side: a log cut in half on two pieces of trunk
+    const bank = [],
+      by = 0,
+      bx = hx + 0.28;
+    for (const t of [-1, 1])
+      bank.push({
+        t: 'pipe',
+        m: 'scheit',
+        ax: 'z',
+        c: [bx, by + t * 0.62, 0.18],
+        len: 0.36,
+        r: 0.15,
+        seg: 12,
+        cap: true,
+      });
+    bank.push({ t: 'box', m: 'moebel', a: [bx - 0.17, bx + 0.17, by - 0.9, by + 0.9, 0.36, 0.44], g: 'y' });
+    return bau(K, T0, o, L, {
+      extra: [
+        { id: 'splitt', name: 'Splitt 0–5, abgezogen', kg: 900, lager: 'schuett', p: flaeche },
+        { id: 'wurfkreis', name: 'Wurfkreis', kg: 1, p: kreis },
+        { id: 'kugelbrett', name: 'Brett mit sechs Kugeln', kg: 7, p: gestell.concat(kugeln) },
+        { id: 'rechen', name: 'Rechen', kg: 1.5, p: re },
+        { id: 'bank', name: 'Bank aus einer Bohle', kg: 24, lager: 'holz', p: bank },
+      ],
+      cols: [[bx - 0.17, bx + 0.17, by - 0.9, by + 0.9, 0, 0.44]],
+      schritte: [
+        {
+          id: 'splitt',
+          titel: 'Splitt einfüllen und abziehen',
+          was: `Die Grasnarbe innerhalb des Rahmens abheben, 10 cm Schotter verdichten, darauf ${de(2 * hx * o.d * 0.055, 1)} m³ Splitt. Mit einer Latte über den Rahmen abziehen und mit der Handwalze zweimal längs und quer gehen.`,
+          achten: 'Eine Kugel, ganz langsam gerollt, läuft geradeaus und bleibt nicht vor der ersten Mulde liegen.',
+          fehler: 'Rundkies nehmen. Darin bleibt jede Kugel stecken, Splitt verzahnt sich.',
+          sicher: 'Den Handstampfer nicht barfuß führen.',
+          werkzeug: ['Schaufel', 'Abziehlatte', 'Handwalze', 'Schubkarre'],
+          material: [`${de(2 * hx * o.d * 0.18, 1)} t Schotter 0–32`, `${de(2 * hx * o.d * 0.1, 1)} t Splitt 0–5`],
+          leute: 2,
+          minuten: Math.round(2 * hx * o.d * 9),
+          setzt: ['splitt', 'wurfkreis'],
+        },
+        {
+          id: 'zubehoer',
+          titel: 'Bank und Kugelbrett aufstellen',
+          was: 'Neben die Bahn eine Bohle auf zwei Stammstücke legen und verschrauben, dazu ein Brett mit Mulden für sechs Kugeln und das Schweinchen, die kleine Zielkugel aus Holz. Der Rechen zieht den Splitt nach dem Spiel wieder glatt.',
+          achten: 'Von der Bank aus sieht man die ganze Bahn, sie steht im Abendschatten.',
+          fehler: 'Die Bank ans Ende stellen. Dort landen die Kugeln.',
+          werkzeug: ['Akkuschrauber', 'Lochsäge 60 mm'],
+          material: ['Lärchenbohle', 'zwei Stammstücke', 'sechs Kugeln, ein Schweinchen', 'Holzrechen'],
+          minuten: 45,
+          setzt: ['kugelbrett', 'bank', 'rechen'],
+        },
+      ],
+      phasen: {
+        2: [
+          'rahmen',
+          'Rahmen',
+          'Rahmen',
+          'Kanthölzer aus Lärche rechtwinklig auf den Boden legen und an den Ecken verschrauben, am Ende ein Brett, das zu weite Kugeln aufhält. Die Diagonalen müssen gleich lang sein.',
+        ],
+        3: [
+          'bahn',
+          'Splitt, Bank, Kugeln',
+          'Bahn',
+          'Grasnarbe abheben, Schotter verdichten, Splitt einfüllen und abziehen. Dazu die Bank und das Brett mit den Kugeln.',
+        ],
+      },
+      spass: {
+        art: 'boulebahn',
+        hx: hx - 0.1,
+        hy: hy - 0.1,
+        z: 0.055,
+        kreis: [0, -hy + 0.95],
+        bande: hy - 0.125,
+        brett: [kx - 0.02, ky, 0.36],
+        bank: [
+          [bx, by - 0.5, 0.44],
+          [bx, by + 0.5, 0.44],
+        ],
+      },
+      info: {},
+      foot: { bare: true },
+      hoch: 0.62,
+      liste: [
+        ['Schotter 0–32', Math.round(2 * hx * o.d * 1.8) / 10, 't'],
+        ['Splitt 0–5', Math.round(2 * hx * o.d) / 10, 't'],
+        ['Boulekugeln und Schweinchen', 1, 'Satz'],
+        ['Holzrechen', 1],
+        ['Bohle und Stammstücke für die Bank', 1, 'Satz'],
+      ],
+    });
+  }
+  // ---------------------------------------------------------------- 6. the wobbly bridge ----------------------------------------------------------------
+  // Two decks with stairs, between them boards on steel ropes (the kit's rope bridge, gb_frei_beispiele.js): new is that it moves under one's
+  // steps – the walkway is drawn as parts of its own (gg/gg_spass_steg.js), its data go along.
+  function wackelbruecke(K, T0, o) {
+    const weit = Math.max(3, Math.min(8, o.w - 6.9)),
+      L = F.norm(BSP.BEISPIELE.find(e => e.id === 'seilbruecke').baue({ weit, hoch: Math.max(1, o.h) })),
+      iS = L.findIndex(p => p.k === 'haengesteg'),
+      p = L[iS];
+    return bau(K, T0, o, L, {
+      beweglich: [[iS, 'steg']],
+      phasen: {
+        1: [
+          'fundament',
+          'Fundamente',
+          'Fundament',
+          'Acht Fundamente für die zwei Podeste. Der Steg zieht kräftig nach innen: Die Abspannseile leiten den Zug in die äußeren Fundamente, die deshalb größer sind.',
+        ],
+        2: [
+          'podeste',
+          'Zwei Podeste',
+          'Podeste',
+          `Pfosten, Balken, Streben und Dielen: zwei Podeste, ${de(Math.max(1, o.h))} m hoch. Die inneren Pfosten stehen einen Meter über, an ihnen hängen die Seile.`,
+        ],
+        3: [
+          'steg',
+          'Steg, Geländer, Treppen',
+          'Steg',
+          `Zwei Tragseile über ${de(weit)} m spannen und ${cm(p.s)} cm durchhängen lassen, Brett für Brett auflegen, Handseile, Geländer, Treppen. Straffer gespannt schwankt er weniger, zieht aber umso stärker.`,
+        ],
+      },
+      spass: {
+        art: 'wackelbruecke',
+        a: p.a,
+        b: p.b,
+        s: p.s,
+        breit: p.q[0] / 100,
+        l: Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]),
+      },
+      info: { weit },
+      hoch: Math.max(1, o.h) + 1.1,
+    });
+  }
+  // a point of the cinema's sail (u, v 0 … 1 from its lower left corner as the audience sees it from behind): filled a little by the wind, the
+  // lower edge hanging in shallow bows; t: seconds – the evening air moves it (null: as built)
+  function tuch(u, v, c, b, h, t = null) {
+    const rand = Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 0.9 + 0.12)),
+      wind =
+        t === null
+          ? 0
+          : 0.026 * Math.sin(t * 0.83 + 0.4 * Math.sin(t * 0.31)) +
+            0.011 * Math.sin(u * 7 - t * 2.3) +
+            0.008 * Math.sin(u * 4 + v * 5 - t * 3.1),
+      zipfel = 0.035 * Math.abs(Math.sin(u * Math.PI * 3)) * (1 - v) * (1 - v);
+    return [c[0] + (u - 0.5) * b, c[1] + (0.1 + wind) * rand, c[2] + (v - 0.5) * h + zipfel];
+  }
   // ---------------------------------------------------------------- shapes the kit does not have ----------------------------------------------------------------
   // triangles of { t: 'form', art, c, r, … } as the 3D garden draws them (x, up, −y): { pos, nor, uv }
   function netz(p) {
+    const eigen = GBSPFORM.netz(p);
+    if (eigen) return eigen;
     const P = [],
       N = [],
       U = [],
@@ -688,7 +1355,7 @@ export const GBSPASS = (() => {
             v = [e[0] - d[0], e[1] - d[1], e[2] - d[2]],
             n = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]],
             l = Math.hypot(...n);
-          return l > 1e-12 ? n.map(q => -q / l) : [0, i > nu / 2 ? 1 : -1, 0];
+          return l > 1e-12 ? n.map(q => q / l) : [0, i > nu / 2 ? 1 : -1, 0];
         };
       for (let i = 0; i < nu; i++)
         for (let j = 0; j < nw; j++) {
@@ -702,23 +1369,7 @@ export const GBSPASS = (() => {
         }
     };
     const r = p.r;
-    if (p.art === 'kuerbis') {
-      // ten ribs, flattened, sunk in at the stalk and at the blossom
-      const rippen = 10,
-        k = p.k || 0,
-        h = 0.78 + ((k * 5) % 4) * 0.03;
-      dreh(
-        (u, w) => {
-          const t = -Math.PI / 2 + u * Math.PI,
-            tal = Math.pow(Math.abs(Math.cos((w * rippen) / 2 + k)), 0.7),
-            q = Math.pow(Math.max(0, Math.cos(t)), 0.72) * (0.9 + 0.1 * tal);
-          return [r * q, r * h * (Math.sin(t) * (1 - 0.2 * Math.pow(Math.abs(Math.sin(t)), 6)) - 0.02 * (1 - tal))];
-        },
-        9,
-        30,
-        p.c
-      );
-    } else if (p.art === 'beutel') {
+    if (p.art === 'beutel') {
       // a leather pouch, open to the top: a shallow bowl, longer than wide
       dreh(
         (u, w) => [r * Math.sin((0.08 + u * 0.92) * 1.5) * (1 + 0.18 * Math.cos(2 * w)), -r * 0.62 * Math.cos(u * 1.5)],
@@ -735,6 +1386,108 @@ export const GBSPASS = (() => {
         12,
         p.c
       );
+    } else if (p.art === 'segel') {
+      // canvas b × h in the plane x–z, filled a little by the wind, its lower edge hanging in shallow bows; both sides; the picture once over it
+      const nx = 18,
+        nz = 12,
+        at = (i, j) => {
+          const q = tuch(i / nx, j / nz, p.c, p.b, p.h);
+          return [q[0], q[2], -q[1]];
+        },
+        n0 = (i, j) => {
+          const a = at(i - 0.5, j),
+            b = at(i + 0.5, j),
+            c = at(i, j - 0.5),
+            d = at(i, j + 0.5),
+            u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+            v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]],
+            n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
+            l = Math.hypot(...n) || 1;
+          return n.map(q => q / l);
+        };
+      for (const seite of [1, -1])
+        for (let i = 0; i < nx; i++)
+          for (let j = 0; j < nz; j++) {
+            const E = [
+              [i, j],
+              [i + 1, j],
+              [i + 1, j + 1],
+              [i, j + 1],
+            ];
+            for (const D of seite > 0
+              ? [
+                  [0, 1, 2],
+                  [0, 2, 3],
+                ]
+              : [
+                  [0, 2, 1],
+                  [0, 3, 2],
+                ])
+              for (const k of D) {
+                const q = at(...E[k]),
+                  n = n0(...E[k]);
+                P.push(q[0], q[1], q[2] - (seite < 0 ? 0.002 : 0));
+                N.push(n[0] * seite, n[1] * seite, n[2] * seite);
+                // (the audience looks along −y: its left is the thing's +x … the picture runs from there)
+                U.push(E[k][0] / nx, E[k][1] / nz);
+              }
+          }
+    } else if (p.art === 'ballen') {
+      // a small square bale: edges pressed round, sides bulging between its two strings
+      const c = Math.cos(p.w || 0),
+        sn = Math.sin(p.w || 0),
+        k = p.k || 0,
+        nz = 10,
+        profil = 16,
+        ring = u => {
+          // u along the bale: waisted where the strings cut in
+          const schnur =
+            1 -
+            0.045 * (Math.exp(-(((u - 0.27) / 0.035) ** 2)) + Math.exp(-(((u - 0.73) / 0.035) ** 2))) -
+            0.05 * Math.pow(Math.abs(2 * u - 1), 9);
+          return schnur;
+        },
+        at = (i, j) => {
+          const u = i / nz,
+            w = (j / profil) * Math.PI * 2,
+            // a rounded rectangle
+            e = 0.34,
+            y = Math.sign(Math.cos(w)) * Math.pow(Math.abs(Math.cos(w)), e) * (p.d / 2),
+            z = Math.sign(Math.sin(w)) * Math.pow(Math.abs(Math.sin(w)), e) * (p.h / 2),
+            f = ring(u) * (1 + 0.012 * Math.sin(w * 3 + k + u * 5)),
+            x = (u - 0.5) * p.b;
+          return [p.c[0] + x * c - y * f * sn, p.c[2] + z * f, -(p.c[1] + x * sn + y * f * c)];
+        },
+        flach = (A, Bq, Cq) => {
+          const u = [Bq[0] - A[0], Bq[1] - A[1], Bq[2] - A[2]],
+            v = [Cq[0] - A[0], Cq[1] - A[1], Cq[2] - A[2]],
+            n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
+            l = Math.hypot(...n) || 1;
+          return n.map(q => q / l);
+        },
+        drei = (A, Bq, Cq) => {
+          const n = flach(A, Bq, Cq);
+          for (const q of [A, Bq, Cq]) {
+            P.push(...q);
+            N.push(...n);
+            // the straw's picture in metres, over the face it lies in
+            const h = Math.abs(n[1]) > 0.7;
+            U.push(q[0] * 1.4 + (h ? 0 : q[2] * 0.6), h ? q[2] * 1.4 : q[1] * 1.4);
+          }
+        };
+      for (let i = 0; i < nz; i++)
+        for (let j = 0; j < profil; j++) {
+          const A = at(i, j),
+            Bq = at(i, j + 1),
+            Cq = at(i + 1, j + 1),
+            D = at(i + 1, j);
+          drei(A, Cq, Bq);
+          drei(A, D, Cq);
+        }
+      for (const i of [0, nz]) {
+        const m = [p.c[0] + (i ? 0.5 : -0.5) * p.b * c * 1.01, p.c[2], -(p.c[1] + (i ? 0.5 : -0.5) * p.b * sn * 1.01)];
+        for (let j = 0; j < profil; j++) i ? drei(m, at(i, j + 1), at(i, j)) : drei(m, at(i, j), at(i, j + 1));
+      }
     }
     return { pos: new Float32Array(P), nor: new Float32Array(N), uv: new Float32Array(U) };
   }
@@ -759,8 +1512,8 @@ export const GBSPASS = (() => {
       v = [-Math.cos(a), Math.sin(a)], // … and y
       eigen = (px, py) => [(px - it.x) * u[0] + (py - it.y) * u[1], (px - it.x) * v[0] + (py - it.y) * v[1]],
       baeume = [
-        ...((site && site.trees) || []).map(t => ({ x: t[0], y: t[1], name: 'ein Baum' })),
-        ...(x.plants || []).filter(q => q.tree).map(q => ({ x: q.x, y: q.y, name: q.name })),
+        ...((site && site.trees) || []).map(t => ({ x: t[0], y: t[1], r: t[2] || 1.6, name: 'ein Baum' })),
+        ...(x.plants || []).filter(q => q.tree).map(q => ({ x: q.x, y: q.y, r: q.r || 1.6, name: q.name })),
       ];
     if (B.spass.art === 'seilbahn') {
       const S = B.spass,
@@ -810,6 +1563,20 @@ export const GBSPASS = (() => {
             : 'Das Gestell drehen oder Steine aus dem Kasten nehmen, bis der Bogen davor endet.',
         ]);
       }
+      // a tree under the arc: the sling throws at about 45°, in the middle the arc is a quarter of its length high
+      let ast = null;
+      for (const b of baeume) {
+        const [q, l] = eigen(b.x, b.y);
+        if (l < 0.5 || l > W * 0.95 || Math.abs(q) > 1.2 + b.r * 0.8) continue;
+        if (4 + b.r * 1.5 > l * (1 - l / W) && (!ast || l < ast.l)) ast = { l, name: b.name };
+      }
+      if (ast)
+        out.push([
+          'warn',
+          'katapult-baum',
+          `Kürbis-Katapult: nach ${de(Math.max(1, Math.round(ast.l)), 0)} m steht ${ast.name} in der Flugbahn.`,
+          'Der Kürbis steigt erst steil auf und bleibt in der Krone hängen. Das Gestell drehen oder ein paar Meter versetzen, bis der Himmel davor frei ist.',
+        ]);
       let grenze = 0;
       if (site && site.boundary)
         for (let l = 1; l <= W && !grenze; l += 0.5)
@@ -821,13 +1588,82 @@ export const GBSPASS = (() => {
           `Kürbis-Katapult: nach ${de(Math.round(grenze), 0)} m fliegt der Kürbis über die Grenze.`,
           'Drüben stehen auch Gewächshäuser. Erst mit den Nachbarn reden – oder anders herum stellen.',
         ]);
-      if (!ziel && !grenze)
+      if (!ziel && !grenze && !ast)
         out.push([
           'tipp',
           'katapult',
           `Kürbis-Katapult: mit dieser Füllung fliegt der Kürbis rund ${de(W, 0)} m nach ${nach}, das Feld davor ist frei.`,
           'Vor dem Wurf muss die ganze Bahn frei sein, zehn Meter zu beiden Seiten; alle stehen hinter der Winde. Mehr Steine im Kasten werfen weiter, ein stärker gebogener Dorn wirft flacher.',
         ]);
+    } else if (B.spass.art === 'riesenschaukel') {
+      const I = B.extra,
+        weit = I.frei;
+      // what stands where the feet fly: a strip two metres wide before and behind
+      let nah = null;
+      const sieh = (px, py, r, name) => {
+        const [q, l] = eigen(px, py);
+        if (Math.abs(q) < 1 + r && Math.abs(l) < weit + r && (!nah || Math.abs(l) - r < nah.l))
+          nah = { l: Math.max(0, Math.abs(l) - r), name };
+      };
+      for (const b of baeume) sieh(b.x, b.y, 0.25, b.name);
+      for (const b of (site && site.buildings) || [])
+        for (const q of b.foot) sieh(q[0], q[1], 0, (zur[b.g] || '') + b.name);
+      if (nah)
+        out.push([
+          'warn',
+          'schaukel-frei',
+          `Riesenschaukel: ${de(Math.round(nah.l * 10) / 10)} m davor oder dahinter steht ${nah.name}.`,
+          `Die Taue sind ${de(I.seil)} m lang, mit ausgestreckten Beinen braucht man vorn und hinten je ${de(weit)} m. Die Schaukel drehen oder weiter weg stellen.`,
+        ]);
+      out.push([
+        'tipp',
+        'schaukel',
+        `Riesenschaukel: vorn und hinten je ${de(weit)} m frei halten, ein Hin und Her dauert ${de(R.periode(I.seil, 0.6))} s.`,
+        'Bei vollem Schwung ziehen die Taue mit dem Zweieinhalbfachen des Gewichts am Balken, abwechselnd nach vorn und nach hinten. Darum stehen die Beine schräg und die Fundamente 80 cm tief. Taue und Haken jedes Frühjahr ansehen.',
+      ]);
+    } else if (B.spass.art === 'freiluftkino') {
+      // the audience looks along −y: into the evening sun?
+      const kurs = (((it.az + 90) % 360) + 360) % 360;
+      if (kurs > 255 && kurs < 335)
+        out.push([
+          'hint',
+          'kino-sonne',
+          'Freiluftkino: das Publikum schaut nach Nordwesten, genau in die Abendsonne.',
+          'Im Juni wird es erst gegen 22 Uhr dunkel, und bis dahin blendet der helle Himmel hinter dem Segel. Mit Blick nach Osten oder Süden kann der Film eine halbe Stunde früher beginnen.',
+        ]);
+      out.push([
+        'tipp',
+        'kino',
+        `Freiluftkino: ${B.extra.plaetze} Plätze auf Stroh, das Segel hält Wind bis Stärke 7 aus.`,
+        'Vor einem Sturm wird das Tuch abgenommen, dafür ist es nur gebunden. Die Strohballen halten einen Sommer, danach mulchen sie die Beete. Strom für den Projektor: 60 bis 100 Watt, das schafft eine kleine Powerstation den ganzen Abend.',
+      ]);
+    } else if (B.spass.art === 'boulebahn') {
+      const boden = x.ground || (typeof window !== 'undefined' && window.KERN && window.KERN.ground),
+        h = [-1, 1].map(s => {
+          const l = s * (B.foot.hy - 0.5);
+          return (boden && boden(it.x + v[0] * l, it.y + v[1] * l)) || 0;
+        }),
+        fall = Math.abs(h[1] - h[0]);
+      if (fall / (2 * B.foot.hy - 1) > 0.015)
+        out.push([
+          'hint',
+          'boule-gefaelle',
+          `Boule-Bahn: der Boden fällt auf der Länge um ${cm(fall)} cm.`,
+          'Eine Kugel rollt schon bei zwei Prozent Gefälle merklich weiter. Quer zum Hang stellen oder den Untergrund vor dem Schotter waagerecht abziehen.',
+        ]);
+      out.push([
+        'tipp',
+        'boule',
+        'Boule-Bahn: zwei Zentimeter Quergefälle genügen, dann läuft der Regen ab.',
+        'Darunter gehören 10 cm Schotter, verdichtet, sonst bleibt der Splitt nach jedem Regen weich. Unkraut kommt nur, wo lange niemand spielt.',
+      ]);
+    } else if (B.spass.art === 'wackelbruecke') {
+      out.push([
+        'tipp',
+        'steg',
+        `Wackelbrücke: der Steg hängt ${de(B.extra.weit)} m frei zwischen den Podesten und gibt unter jedem Schritt nach.`,
+        'Höchstens zwei Leute auf einmal, und nicht im Gleichschritt: Dann schaukelt er sich auf. Straffere Seile schwanken weniger, ziehen aber viel stärker an den Podesten.',
+      ]);
     }
     return out;
   }
@@ -950,6 +1786,182 @@ export const GBSPASS = (() => {
         )
       );
     }
+    if (S.art === 'riesenschaukel') {
+      const hx = B.foot.hx - 0.3,
+        hy = B.foot.hy - 0.3,
+        w = B.extra.frei;
+      return (
+        strich(
+          zug([
+            [-hx, -hy],
+            [-hx * 0.72, 0],
+            [-hx, hy],
+          ]) +
+            zug([
+              [hx, -hy],
+              [hx * 0.72, 0],
+              [hx, hy],
+            ]),
+          1.8
+        ) +
+        strich(
+          zug([
+            [-hx * 0.9, 0],
+            [hx * 0.9, 0],
+          ]),
+          2.6,
+          'none',
+          '#a9763f'
+        ) +
+        // where the feet fly
+        strich(
+          zug([
+            [0, -w],
+            [0, w],
+          ]) +
+            zug([
+              [-0.35, -w + 0.5],
+              [0, -w],
+              [0.35, -w + 0.5],
+            ]) +
+            zug([
+              [-0.35, w - 0.5],
+              [0, w],
+              [0.35, w - 0.5],
+            ]),
+          1.2,
+          'none',
+          '#c0562b'
+        ) +
+        strich(
+          zug(
+            [
+              [-0.35, -0.13],
+              [0.35, -0.13],
+              [0.35, 0.13],
+              [-0.35, 0.13],
+            ],
+            true
+          ),
+          1,
+          '#c8a06a'
+        )
+      );
+    }
+    if (S.art === 'freiluftkino') {
+      const [, y, , b] = S.segel;
+      let d = '';
+      for (let i = 0; i < S.plaetze.length; i += 2) {
+        const p = S.plaetze[i],
+          q = S.plaetze[i + 1];
+        d += zug(
+          [
+            [p[0] - 0.24, p[1] - 0.2],
+            [q[0] + 0.24, q[1] - 0.2],
+            [q[0] + 0.24, q[1] + 0.2],
+            [p[0] - 0.24, p[1] + 0.2],
+          ],
+          true
+        );
+      }
+      return (
+        strich(
+          zug([
+            [-b / 2, y],
+            [-b / 4, y + 0.1],
+            [0, y + 0.13],
+            [b / 4, y + 0.1],
+            [b / 2, y],
+          ]),
+          3.4,
+          'none',
+          '#f2ede0'
+        ) +
+        strich(
+          zug([
+            [-b / 2 - 0.3, y],
+            [b / 2 + 0.3, y],
+          ]),
+          1.2
+        ) +
+        strich(d, 0.8, '#dcc377') +
+        strich(
+          zug([
+            [S.projektor[0], S.projektor[1]],
+            [-b / 2, y],
+          ]) +
+            zug([
+              [S.projektor[0], S.projektor[1]],
+              [b / 2, y],
+            ]),
+          0.7,
+          'none',
+          '#b08a3a'
+        ) +
+        kreis(S.projektor[0], S.projektor[1], 0.16, '#3a3f45')
+      );
+    }
+    if (S.art === 'boulebahn')
+      return (
+        strich(
+          zug(
+            [
+              [-S.hx, -S.hy],
+              [S.hx, -S.hy],
+              [S.hx, S.hy],
+              [-S.hx, S.hy],
+            ],
+            true
+          ),
+          2.2,
+          '#cfc7b4'
+        ) +
+        kreis(S.kreis[0], S.kreis[1], 0.26, 'none') +
+        [
+          [-0.3, 0.55],
+          [0.16, 0.61],
+          [0.3, 0.47],
+        ]
+          .map(q => kreis(q[0] * S.hx, q[1] * S.hy, 0.09, '#8b9094'))
+          .join('') +
+        kreis(0.05, S.hy * 0.56, 0.06, '#d8402f')
+      );
+    if (S.art === 'wackelbruecke') {
+      let d = '';
+      const n = Math.round(S.l / 0.3);
+      for (let i = 0; i <= n; i++) {
+        const lx = S.a[0] + (S.l * i) / n;
+        d += zug([
+          [lx, -S.breit / 2],
+          [lx, S.breit / 2],
+        ]);
+      }
+      const p = (x0, x1) =>
+        zug(
+          [
+            [x0, -0.6],
+            [x1, -0.6],
+            [x1, 0.6],
+            [x0, 0.6],
+          ],
+          true
+        );
+      return (
+        strich(p(S.a[0] - 1.45, S.a[0]) + p(S.b[0], S.b[0] + 1.45), 1, '#c8a06a') +
+        strich(d, 1.4, 'none', '#a9763f') +
+        strich(
+          zug([
+            [S.a[0], -0.5],
+            [S.b[0], -0.5],
+          ]) +
+            zug([
+              [S.a[0], 0.5],
+              [S.b[0], 0.5],
+            ]),
+          1
+        )
+      );
+    }
     return '';
   }
   // ---------------------------------------------------------------- the catalogue ----------------------------------------------------------------
@@ -997,10 +2009,67 @@ export const GBSPASS = (() => {
           },
         ],
       },
+      {
+        id: 'riesenschaukel',
+        name: 'Riesenschaukel',
+        text: 'Vier geschälte Stämme, ein dicker Balken, zwei lange Taue und ein breites Brett. Je länger die Taue, desto ruhiger und weiter der Schwung: Hier dauert ein Hin und Her fast vier Sekunden. Wer im richtigen Augenblick Schwung holt, kommt hoch hinaus.',
+        w: 3.6,
+        d: 3.1,
+        h: 4.2,
+        gr: [
+          ['klein', 3.3, 2.6, 3.4],
+          ['mittel', 3.6, 3.1, 4.2],
+          ['riesig', 4, 3.7, 5],
+        ],
+        lim: { w: [3.2, 4.4], d: [2.5, 4], h: [3.2, 5.2] },
+      },
+      {
+        id: 'freiluftkino',
+        name: 'Freiluftkino',
+        text: 'Ein Segel zwischen zwei Masten, davor Strohballen, dahinter ein alter Projektor auf zwei Obstkisten. Tagsüber bläht sich das Tuch im Wind, nach Sonnenuntergang läuft ein stiller Schattenfilm: Vögel, Bäume, ein Fuchs, der Mond über den Hügeln.',
+        w: 4.4,
+        d: 7.2,
+        h: 3.2,
+        gr: [
+          ['klein', 3.6, 6, 3],
+          ['mittel', 4.4, 7.2, 3.2],
+          ['groß', 5.4, 8, 3.5],
+        ],
+        lim: { w: [3.4, 5.6], d: [5.8, 8.4], h: [2.9, 3.6] },
+      },
+      {
+        id: 'boulebahn',
+        name: 'Boule-Bahn',
+        text: 'Ein Rahmen aus Lärche, gefüllt mit Splitt, eine Bank im Schatten, sechs Kugeln und ein rotes Schweinchen. Man wirft wirklich: weich gelegt, hoch geworfen oder flach geschossen. Die Kugeln rollen aus, stoßen sich an und bleiben liegen, bis man sie wieder aufhebt.',
+        w: 3.4,
+        d: 10,
+        h: 0.4,
+        gr: [
+          ['kurz', 3, 7, 0.4],
+          ['mittel', 3.4, 10, 0.4],
+          ['lang', 4, 13, 0.4],
+        ],
+        lim: { w: [2.8, 5], d: [6, 15], h: [0.4, 0.4] },
+      },
+      {
+        id: 'wackelbruecke',
+        name: 'Wackelbrücke',
+        text: 'Zwei Podeste mit Treppen, dazwischen Brett an Brett auf zwei Stahlseilen. Unter jedem Schritt gibt der Steg nach und schwingt weiter: Wer im falschen Takt geht, schaukelt sich auf, wer kurz stehen bleibt, kommt ruhig hinüber. Schön über einem Teich oder dem Bach.',
+        w: 11.9,
+        d: 1.9,
+        h: 1.2,
+        gr: [
+          ['kurz', 10.4, 1.9, 1.1],
+          ['mittel', 11.9, 1.9, 1.2],
+          ['lang', 13.9, 1.9, 1.5],
+        ],
+        lim: { w: [9.9, 14.4], d: [1.9, 1.9], h: [1, 1.7] },
+        pflock: 'linie',
+      },
     ].map(e => ({
       id: e.id,
       name: e.name,
-      gruppe: 'Spaß und Spiel',
+      gruppe: 'Verrücktes',
       kind: 'klein',
       spass: true,
       text: e.text,
@@ -1024,14 +2093,27 @@ export const GBSPASS = (() => {
     ['Stahlachse', 55],
     ['Feldsteine für den Kasten', 0],
     ['Hanfseil 10 mm', 22],
+    ['Schaukelhaken mit Lager', 28],
+    ['Hanftau 24 mm', 6.5],
+    ['Sitzbrett aus Esche', 35],
+    ['Segeltuch mit Ösen', 16],
+    ['Leinen 8 mm', 1.2],
+    ['Strohballen', 5],
+    ['Schmalfilmprojektor', 90],
+    ['Schotter 0–32', 28],
+    ['Splitt 0–5', 38],
+    ['Boulekugeln und Schweinchen', 45],
+    ['Holzrechen', 18],
+    ['Bohle und Stammstücke', 60],
   ];
   const preis = r => {
     const p = PREISE.find(e => r.bez.startsWith(e[0]));
     return p ? r.m2 * p[1] : 0;
   };
   return {
-    eintrag: { typen, klein: {}, ganz: { seilbahn, katapult } },
+    eintrag: { typen, klein: {}, ganz: { seilbahn, katapult, riesenschaukel, freiluftkino, boulebahn, wackelbruecke } },
     netz,
+    tuch,
     rat,
     planbild,
     katapultMass,

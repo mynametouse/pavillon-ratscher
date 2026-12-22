@@ -19,6 +19,8 @@ import { GBBAU } from './gb_bau.js';
 import { GBKARTEN } from './gb_karten.js';
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
 import { GBSPASS } from './gb_spass.js'; // natur-spass: shapes of its own (a pumpkin, a sail)
+import { GBSPFORM } from './gb_spass_form.js'; // natur-spass: timber with broken edges, peeled trunks
+import { GBSPSTOFF } from './gb_spass_stoff.js'; // natur-spass
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 export const GB3D = (() => {
@@ -481,6 +483,7 @@ export const GB3D = (() => {
   FLAT.add('gel_tief'); // echt-bauen gelaende: the dark earth of an open pit
   function mat(key, o) {
     if (key.startsWith('sp:')) return mat(key.slice(key.lastIndexOf(':') + 1), o); // natur-spass: a part that moves – a mesh of its own, no material of its own
+    if (key.startsWith('fun_')) return MC[key] || (MC[key] = GBSPSTOFF.mat(key) || MAT.kvh); // natur-spass
     // garten-stile: an aged thing (o.alter 'grau' | 'moos'): the same material's tinted twin, made once (alt below)
     if (o && (o.alter === 'grau' || o.alter === 'moos'))
       return alt(key, mat(key, Object.assign({}, o, { alter: 'neu' })), o);
@@ -573,7 +576,13 @@ export const GB3D = (() => {
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
   function geoOf(p) {
     let g;
-    if (p.t === 'box') {
+    const nah = p.t === 'form' ? GBSPASS.netz(p) : p.fase ? GBSPFORM.holz(p) : null; // natur-spass: a shape of its own, timber seen from near
+    if (nah) {
+      g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(nah.pos, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(nah.nor, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(nah.uv, 2));
+    } else if (p.t === 'box') {
       const [x0, x1, y0, y1, z0, z1] = p.a,
         w = x1 - x0,
         d = y1 - y0,
@@ -673,13 +682,6 @@ export const GB3D = (() => {
     } else if (p.t === 'stein') {
       // echt-bauen gelaende: a stone of a wall, a step, a slab – its triangles come from gb_gelaende.js
       const n = GBGEL.netz(p);
-      g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(n.pos, 3));
-      g.setAttribute('normal', new THREE.BufferAttribute(n.nor, 3));
-      g.setAttribute('uv', new THREE.BufferAttribute(n.uv, 2));
-    } else if (p.t === 'form') {
-      // natur-spass: a shape of its own – its triangles come from gb_spass.js
-      const n = GBSPASS.netz(p);
       g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(n.pos, 3));
       g.setAttribute('normal', new THREE.BufferAttribute(n.nor, 3));

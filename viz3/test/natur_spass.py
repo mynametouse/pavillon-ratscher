@@ -1,5 +1,6 @@
 # natur-spass: funny things one can really build and use (gbau/gb_spass*.js, gg/gg_spass*.js) in the garden as Falko sees it (?lage=echt). Every part
-# sets its thing on free ground, uses it with the real E, Q and Esc, and takes pictures from near and far. Parts: seilbahn, katapult, …
+# sets its thing on free ground, uses it with the real E, Q and Esc, and takes pictures from near and far and in movement. Parts: seilbahn, katapult,
+# schaukel, kino, boule, bruecke, …
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9211 --serve natur_spass:seilbahn+katapult
 # Pictures in out/natur_spass/.
 import sys, os, json, time
@@ -35,6 +36,21 @@ HELP = """window.TS = {
     GAME.view(p[0], p[1], L.gz + a[2], Math.atan2(dx, dy) * 180 / Math.PI, Math.atan2(b[2] - a[2], d) * 180 / Math.PI, fov || 55);
     TS.alt.v = v; },
   zurueck() { Object.assign(GAME.P, TS.alt); CAM3.want = TS.alt.v; },
+  // the best of several places for the camera round a thing: l metres off, h high, looking at z – the one from which most of the points q are seen
+  rund(id, z, l, h, azs, q) { const L = GB3D.LIVE.get(id), T = THREE, ray = new T.Raycaster(); let b = null;
+    for (const w of azs) {
+      const a = [z[0] + l * Math.cos(w * Math.PI / 180), z[1] + l * Math.sin(w * Math.PI / 180), h],
+        v = p => { const s = GB3D.toSite(L.r, p[0], p[1]); return new T.Vector3(s[0], L.gz + p[2], -s[1]); }, A = v(a); let n = 0;
+      for (const p of q || [z]) {
+        const Z = v(p), d = Z.clone().sub(A), e = d.length(); ray.set(A, d.normalize()); ray.far = Math.max(0.1, e - 0.5); ray.near = 0.05;
+        const hit = ray.intersectObjects(GAME.scene.children.filter(o => o.visible && o !== L.group && !/gbau:|figur|veg|gras/i.test(o.name || '')), true).find(i => i.object.visible && i.object.isMesh);
+        if (!hit) n++;
+      }
+      if (!b || n > b.n) b = { n, a };
+      if (n === (q || [z]).length) break;
+    }
+    return b.a; },
+  uhr(h) { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60; DN.update(true); },
   taste: () => (PLAY.best ? PLAY.best.label() : null),
   leer() { GBAU.state.items.slice().forEach(i => GBAU.remove(i.id)); GG.waehle(null); },
 };"""
@@ -138,7 +154,7 @@ with lib.browser() as b:
                s1['sitzt'] and s1['nutzt'] == 'seilbahn' and 2.5 < v < 6 and auge and min(auge) > 1.05 and max(s['x'] for s in spur) < l - 1 and not E("!!PLAY.seat"), json.dumps([v, min(auge) if auge else 0, t]))
             f = J("[GAME.P.feet, KERN.ground(GAME.P.x, GAME.P.y), GGSPASS.S.nutzt]")
             ck('one stands on the grass afterwards', abs(f[0] - f[1]) < 0.1 and f[2] is None, json.dumps(f))
-            steps(80)
+            warte('GGSPASS.LAUF.size === 0', 60)
             ck('nothing runs any more when the seat hangs still', E("GGSPASS.LAUF.size") == 0, '')
             # Esc in the middle of a ride; the seat fetched back
             E(f"TS.hin({i}, {sp['podest'][0]}, 0, {a[0] + l}, 0, {h})")
@@ -166,9 +182,202 @@ with lib.browser() as b:
             E("TS.leer()")
             steps(6)
 
+        # a thing set down on the open lawn; the walker's view on
+        def stelle(typ, o, azs, box=(-6, 2, -16, -5)):
+            q = J(f"TS.platz('{typ}', {json.dumps(o)}, {json.dumps(azs)}, {box[0]}, {box[1]}, {box[2]}, {box[3]})")
+            i = E(f"TS.setz('{typ}', {json.dumps(o)}, {json.dumps(q)})")
+            steps(8)
+            time.sleep(0.6)
+            steps(6)
+            print('place', typ, json.dumps(q), json.dumps(J(f"GBAU.warnings.filter(w => w.id === {i}).map(w => [w.lvl, w.k, w.text])"), ensure_ascii=False), flush=True)
+            sp = J(f"GB3D.LIVE.get({i}).B.spass")
+            E("GBAU.view('walk')")
+            steps(10)
+            return i, sp
+
+        def rund(i, z, l, h, azs, name, fov=50, q=None):
+            a = J(f"TS.rund({i}, {json.dumps(z)}, {l}, {h}, {json.dumps(azs)}, {json.dumps(q)})")
+            von_aussen(i, a, z, name, fov)
+
+        def vor(name):
+            return J(f"(() => {{ const r = GAME.R.info.render; return {{ calls: r.calls, tris: r.triangles, prog: GAME.R.info.programs.length }}; }})()")
+
+        # ------------------------------------------------------------------ the giant swing ------------------------------------------------------------------
+        if teil('schaukel'):
+            i, sp = stelle('riesenschaukel', {}, [90, 0, 270, 180])
+            u = sp['u']
+            rund(i, [0, 0, 2.1], 7.6, 1.7, [32, 148, 212, 328], '30_schaukel', 55, [[0, 0, 0.6], [0, 0, u]])
+            rund(i, [0, 0, 0.9], 2.6, 1.5, [40, 140, 220, 320], '31_schaukel_sitz', 45)
+            rund(i, [1.2, 0, u - 0.3], 2.7, 2.6, [40, 320, 140, 220], '32_schaukel_kopf', 45)
+            E(f"TS.hin({i}, 0, -1.1, 0, 3, 0)")
+            steps(8)
+            l0 = E("TS.taste()")
+            pg.keyboard.press('e')
+            steps(14)
+            ck('E sits one down on the board', l0 == 'Schaukeln' and E("!!PLAY.seat") and E("GGSPASS.S.nutzt") == 'riesenschaukel', str(l0))
+            bild('33_schaukel_sitzt')
+            # in rhythm with the real keys: W forward, S back
+            taste, k, hoch, bilder = None, 0, 0, 0
+            for n in range(420):
+                r = J(f"(() => {{ const S = TS.X({i}).z.S; return {{ phi: S.phi, w: S.w, hoch: S.hoch }}; }})()")
+                hoch = max(hoch, r['hoch'])
+                want = 'w' if r['w'] > 0.03 else 's' if r['w'] < -0.03 else taste
+                if want != taste:
+                    if taste: pg.keyboard.up(taste)
+                    if want: pg.keyboard.down(want)
+                    taste = want
+                steps(1, 0.05)
+                if r['hoch'] > 0.75 and bilder < 6 and (n % 9 == 0):
+                    von_aussen(i, [7.4, 0.6, 1.6], [0, 0, 1.9], f'34_schaukel_folge_{bilder + 1}', 56)
+                    if bilder == 3: bild('35_schaukel_ich')
+                    bilder += 1
+                if bilder >= 6 and hoch > 0.8 and r['w'] > 0.5 and abs(r['phi']) < 0.25:
+                    break
+            if taste: pg.keyboard.up(taste)
+            ck('in rhythm it goes high, from a standstill', hoch > 0.75, json.dumps([round(hoch, 2), n]))
+            pg.keyboard.press('q')
+            steps(3)
+            von_aussen(i, [7.4, 2.4, 1.6], [0, 2.4, 1.2], '36_schaukel_sprung', 56)
+            warte("!GAME.P.air", 10)
+            steps(4)
+            sp1 = J("[GGSPSCHWUNG.LETZTE, GAME.P.feet, KERN.ground(GAME.P.x, GAME.P.y), !!PLAY.seat]")
+            ck('Q in full swing: one flies on and lands on the grass', sp1[0]['sprung'] > 0.5 and abs(sp1[1] - sp1[2]) < 0.12 and not sp1[3], json.dumps(sp1))
+            warte('GGSPASS.LAUF.size === 0', 60)
+            ck('the empty board swings itself out, then nothing runs', E("GGSPASS.LAUF.size") == 0, '')
+            E("TS.leer()")
+            steps(6)
+
+        # ------------------------------------------------------------------ the open-air cinema ------------------------------------------------------------------
+        if teil('kino'):
+            # the film as a sheet: sixteen pictures of it
+            data = E('''(() => { const F = GGSPFILM, c = document.createElement('canvas'), z = document.createElement('canvas'); c.width = F.W; c.height = F.H; z.width = F.W * 4; z.height = F.H * 5;
+              const q = c.getContext('2d'), r = z.getContext('2d');
+              [2.3, 6.6, 10, 14, 19, 23, 25.6, 31, 35, 37.6, 38.2, 38.9, 41, 45, 50, 54, 58, 61, 63.6, 65.6].forEach((t, i) => { F.bild(q, t); r.drawImage(c, (i % 4) * F.W, Math.floor(i / 4) * F.H); });
+              return z.toDataURL('image/png'); })()''')
+            import base64
+            open(os.path.join(OUT, '40_film.png'), 'wb').write(base64.b64decode(data.split(',')[1]))
+            i, sp = stelle('freiluftkino', {}, [90, 270, 0, 180])
+            sg, pj = sp['segel'], sp['projektor']
+            rund(i, [0, 0, 1.3], 8.4, 2.4, [58, 122, 90, 40, 140], '41_kino_tag', 55, [[sg[0], sg[1], sg[2]], [0, 0.6, 0.4]])
+            rund(i, [pj[0], pj[1], pj[2]], 1.5, 1.5, [40, 140, 320, 220], '42_kino_projektor', 45)
+            rund(i, [0, sp['plaetze'][0][1], 0.3], 3, 1.3, [60, 120, 30, 150], '43_kino_stroh', 45)
+            # at dusk
+            E("TS.uhr(21.9)")
+            lib.settle_light(pg)
+            steps(10)
+            sx, sy = sp['plaetze'][2][0], sp['plaetze'][2][1]
+            E(f"TS.hin({i}, {sx}, {sy + 0.75}, {sg[0]}, {sg[1]}, 0)")
+            steps(8)
+            l0 = E("TS.taste()")
+            pg.keyboard.press('e')
+            steps(16)
+            n0 = J("GAME.R.info.programs.length")
+            pg.keyboard.press('e')
+            steps(4)
+            lauf = J("({ sitzt: !!PLAY.seat, laeuft: !!GGSPFILM.S.laeuft, n: GGSPFILM.dunkel() })")
+            ck('sit down on the straw, E starts the film from there', l0 == 'Auf den Strohballen setzen' and lauf['sitzt'] and lauf['laeuft'], json.dumps([l0, lauf]))
+            for t in [2.6, 6.8, 13, 31, 38.8, 55]:
+                E(f"TS.X({i}).z.stelle = {t}; GGSPFILM.stopp(TS.X({i})); GGSPFILM.start(TS.X({i}))")
+                steps(24)
+                if t in (13, 31, 55):
+                    bild(f'44_kino_film_{int(t)}')
+                if t == 31:
+                    von_aussen(i, [2.9, pj[1] + 1.6, 1.9], [0, sg[1] + 1, 1.35], '45_kino_abend', 60)
+                    von_aussen(i, [-3.4, sg[1] + 1.4, 1.5], [0.4, pj[1] - 1.4, 0.8], '46_kino_publikum', 60)
+            n1 = J("GAME.R.info.programs.length")
+            ms = E("GGSPFILM.S.ms")
+            ck('no new shader program for it (two of the smoke at most), the picture painted in a few milliseconds', n1 - n0 <= 2 and ms < 60, json.dumps([n0, n1, ms]))
+            E("TS.uhr(23.2)")
+            lib.settle_light(pg)
+            steps(8)
+            von_aussen(i, [2.9, pj[1] + 1.6, 1.9], [0, sg[1] + 1, 1.35], '47_kino_nacht', 60)
+            # to its end by itself
+            E(f"TS.X({i}).z.stelle = GGSPFILM.DAUER - 5; GGSPFILM.stopp(TS.X({i})); GGSPFILM.start(TS.X({i}))")
+            warte("!GGSPFILM.S.laeuft", 40)
+            ck('at its end the projector stops, nothing runs', E("GGSPASS.LAUF.size") == 0 and E(f"!TS.X({i}).z.film"), '')
+            pg.keyboard.press('q')
+            steps(12)
+            ck('Q: one stands up again', not E("!!PLAY.seat"), '')
+            E("TS.uhr(15.5)")
+            lib.settle_light(pg)
+            E("TS.leer()")
+            steps(6)
+
+        # ------------------------------------------------------------------ boule ------------------------------------------------------------------
+        if teil('boule'):
+            i, sp = stelle('boulebahn', {}, [180, 0, 90, 270], (-6, 2, -15, -8))
+            kr, br, bk = sp['kreis'], sp['brett'], sp['bank'][0]
+            rund(i, [0, 0.5, 0.2], 7.4, 2.6, [250, 290, 230, 310, 70, 110], '50_boule', 55, [[0, 3, 0.2], [0, -3, 0.2]])
+            rund(i, [br[0], br[1], 0.35], 1.25, 0.95, [150, 210, 120, 240], '51_boule_kugeln', 45)
+            E(f"TS.hin({i}, {kr[0]}, {kr[1] - 0.05}, 0, 5, 0)")
+            steps(8)
+            l0 = E("TS.taste()")
+            pg.keyboard.press('e')
+            steps(4)
+            ck('in the circle E begins a game', l0 == 'Boule spielen' and E("GGSPASS.S.nutzt") == 'boulebahn', str(l0))
+            # the small one, then six balls: held for so long, thrown rolled, half high, high
+            for n, (halt, art) in enumerate([(0.75, 0), (0.78, 0), (0.7, 0), (0.7, 1), (0.8, 2), (0.76, 0), (0.95, 0)]):
+                while E(f"TS.X({i}).z.art || 0") != art:
+                    pg.keyboard.press('q')
+                    steps(1)
+                E(f"GAME.P.yaw = TS.X({i}).az - 90 + {[-1.5, 0.6, -2.2, 1.6, -0.4, 1.0, -0.8][n]}")
+                pg.keyboard.down('e')
+                steps(int(halt / 0.05))
+                if n == 1:
+                    bild('52_boule_holt_aus')
+                    von_aussen(i, [2.6, kr[1] + 0.6, 1.5], [0, kr[1], 0.9], '53_boule_holt_aus_aussen', 50)
+                pg.keyboard.up('e')
+                steps(6)
+                if n == 1:
+                    von_aussen(i, [3.4, kr[1] + 2.4, 1.3], [0, kr[1] + 1.5, 0.8], '54_boule_fliegt', 55)
+                warte("GGSPASS.LAUF.size === 0", 30)
+                steps(2)
+            Q = J(f"TS.X({i}).z.Q.map(k => [+k.x.toFixed(2), +k.y.toFixed(2), k.da])")
+            st = J("GGSPKUGEL.S")
+            m = Q[0]
+            print('boule', json.dumps(Q), json.dumps(st), flush=True)
+            von_aussen(i, [m[0] + 0.9, m[1] - 1.5, 1.25], [m[0], m[1], 0.05], '55_boule_liegt', 45)
+            ck('seven throws lie on the court, one is told who is nearest', st['wuerfe'] == 7 and st['stand'] is not None and all(q[2] for q in Q), json.dumps(st))
+            pg.keyboard.press('e')
+            warte("GGSPASS.LAUF.size === 0", 20)
+            ck('E gathers them up again', E(f"TS.X({i}).z.nr") == 0, '')
+            pg.keyboard.press('Escape')
+            steps(4)
+            ck('Esc ends the game, no menu', E("GGSPASS.S.nutzt") is None and not E("!!(HUD && HUD.open)"), '')
+            E("TS.leer()")
+            steps(6)
+
+        # ------------------------------------------------------------------ the wobbly bridge ------------------------------------------------------------------
+        if teil('bruecke'):
+            i, sp = stelle('wackelbruecke', {}, [180, 0], (-6, 2, -14, -7))
+            a, l = sp['a'], sp['l']
+            rund(i, [0, 0, 1.2], 7.4, 1.9, [60, 120, 240, 300], '60_bruecke', 58, [[-3, 0, 1.2], [3, 0, 1.2]])
+            rund(i, [0, 0, a[2]], 2.4, a[2] + 0.9, [50, 130, 230, 310], '61_bruecke_nah', 50)
+            E(f"TS.hin({i}, {a[0] - 0.7}, 0, {a[0] + l}, 0, {a[2]})")
+            steps(6)
+            hub = []
+            pg.keyboard.down('w')
+            for n in range(130):
+                steps(1, 0.05)
+                r = J(f"(() => {{ const X = TS.X({i}), B = X.z.B, u = GGSPSTEG.drauf(X); return [u === null ? null : +u.toFixed(2), +(GAME.P.feet - X.L.gz).toFixed(3), +B.unruhe.toFixed(3)]; }})()")
+                hub.append(r)
+                if r[0] is not None and len([h for h in hub if h[0] is not None]) in (18, 22, 26, 30):
+                    von_aussen(i, [1.2, -6.4, 1.9], [0, 0, 1.3], f'62_bruecke_geht_{len(hub)}', 52)
+                if r[0] is not None and r[0] > l * 0.62:
+                    break
+            pg.keyboard.up('w')
+            drauf = [h for h in hub if h[0] is not None]
+            ck('on the walkway every step moves it, the floor goes along', len(drauf) > 10 and max(h[2] for h in drauf) > 0.03 and E("GGSPSTEG.S.max") > 0.02, json.dumps(drauf[::6]))
+            bild('63_bruecke_ich')
+            E(f"TS.hin({i}, {a[0] - 0.7}, 0, {a[0] + l}, 0, {a[2]})")
+            warte("GGSPASS.LAUF.size === 0", 60)
+            ck('left alone it comes to rest and nothing runs', E("GGSPASS.LAUF.size") == 0, '')
+            E("TS.leer()")
+            steps(6)
+
         # ------------------------------------------------------------------ the pumpkin trebuchet ------------------------------------------------------------------
         if teil('katapult'):
-            q = J("TS.platz('katapult', {}, [270, 90, 180, 0], -9, 6, -30, 10)")
+            q = J("TS.platz('katapult', {}, [270, 90, 180, 0], -6, 2, -16, -5)")
             i = E(f"TS.setz('katapult', {{}}, {json.dumps(q)})")
             steps(8)
             time.sleep(0.6)

@@ -222,6 +222,72 @@ export const GGSPKLANG = (() => {
         return schliesse(x);
       },
     ],
+    // the wind in one's ears, repeating
+    sausen: [
+      1,
+      -26,
+      0,
+      R => {
+        const x = leer(2.2);
+        rauschen(x, R, 0, 2.2, { art: 'lp', f: 420, q: 0.7, a: 0.7, env: () => 1, unr: [5, 0.45] });
+        rauschen(x, R, 0, 2.2, { f: 980, q: 0.8, a: 0.22, env: () => 1, unr: [7, 0.6] });
+        return schliesse(x);
+      },
+    ],
+    // a ball against squared timber
+    holz: [
+      3,
+      -21,
+      0.12,
+      R => {
+        const x = leer(0.35);
+        mode(x, 0, zw(R, 190, 240), 0.8, 0.07, 0.0006);
+        koerper(x, R, 0, 260, 1500, 9, 0.5, 0.1, 0.03);
+        return x;
+      },
+    ],
+    // a small-gauge projector: the claw takes the film 18 times a second, the motor hums, the reels sing – repeating (1 s = 18 pictures)
+    projektor: [
+      1,
+      -27,
+      0,
+      R => {
+        const x = leer(2.16);
+        for (let i = 0; i < 39; i++) {
+          const t = i / 18 + zw(R, -0.0012, 0.0012);
+          if (t < 0) continue;
+          mode(x, t, 1850 * zw(R, 0.96, 1.04), 0.34, 0.008);
+          mode(x, t + 0.012, 1120 * zw(R, 0.96, 1.04), 0.22, 0.011);
+          rauschen(x, R, t, 0.01, { f: 3600, q: 0.9, a: 0.22 });
+        }
+        for (const [f, a] of [
+          [100, 0.05],
+          [200, 0.032],
+          [300, 0.018],
+        ])
+          for (let i = 0; i < x.length; i++) x[i] += a * Math.sin((2 * Math.PI * f * i) / SR);
+        rauschen(x, R, 0, 2.16, { f: 820, q: 1.2, a: 0.05, env: () => 1, unr: [9, 0.5] });
+        return schliesse(x);
+      },
+    ],
+    // one tooth of a music box (a¹; the tune is made with its speed)
+    spieluhr: [
+      1,
+      -27,
+      0.3,
+      R => {
+        const x = leer(2.6);
+        for (const [k, a, d] of [
+          [1, 0.6, 1.9],
+          [2.02, 0.12, 0.9],
+          [3.01, 0.07, 0.5],
+          [6.27, 0.12, 0.16],
+        ])
+          mode(x, 0, 440 * k, a, d, 0.0006);
+        rauschen(x, R, 0, 0.006, { f: 5200, q: 0.7, a: 0.12 });
+        return x;
+      },
+    ],
     saite: [
       3,
       -22,

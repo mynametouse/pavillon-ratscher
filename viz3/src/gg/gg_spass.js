@@ -3,11 +3,13 @@
 // them from real parts, gb_spass_rein.js knows their physics; here they come alive: near a thing the action button (E) offers what one can do
 // with it, Esc or Q ends it. What moves is a mesh of its own in the planned thing's group (material key 'sp:<name>:<material>'); it is only
 // moved, never built anew, and goes back into the batches when the thing rests. Nothing runs while nobody uses anything.
-//   GGSPASS.art(name, { melde(X) → [actions], weg(X) })     a kind of thing registers (gg_spass_seil.js, gg_spass_wurf.js, …)
+//   GGSPASS.art(name, { melde(X) → [actions], weg(X), nah(X) every 0,3 s })     a kind of thing registers (gg_spass_seil.js, gg_spass_wurf.js, …)
 //   X = { id, L (GB3D.LIVE), sp (B.spass), z: its state, … }: .welt(lx, ly) site point · .hoch(lz) height · .teile(name) its moving meshes ·
 //     .dreh(name, von, nach, winkel, achse) turned about a point and set down at another · .laeuft(fn | null) called every frame while it moves
 //   GGSPASS.nutze({ X, ende, taste, tick })   the one use going on – Esc ends it · GGSPASS.schluss()
-//   GGSPASS.arme(l, r)   both hands of the figure at two points of the world, until arme(null)
+//   GGSPASS.arme(l, r)   both hands of the figure at two points of the world (null: that arm as it is), until arme(null)
+//   GGSPASS.neige({ p, phi, knie, ruecken })   the seated figure swings: its hips at the point p, leaning back by phi (rad), lower legs
+//     stretched by knie, back bent by ruecken – until neige(null)
 import * as THREE from 'three';
 import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -50,7 +52,7 @@ export const GGSPASS = (() => {
       this.sig = sigOf(L);
       this.acts = [];
       this.z = {};
-      this.basis = new Map(); // the vertices of a mesh as they were built (what bends)
+      this.krumm = new Map(); // mesh → { g0 its shared geometry, g a copy of its own while it bends, b its vertices as built }
     }
     welt(lx, ly) {
       return GB3D.toSite(this.L.r, lx, ly);
@@ -90,26 +92,34 @@ export const GGSPASS = (() => {
         m.matrixWorldNeedsUpdate = true;
       }
     }
-    // every vertex of the meshes of a name moved: f(x, y, z of the thing, out [x, y, z]) – from where it was built
+    // every vertex of the meshes of a name moved: f(x, y, z of the thing, out [x, y, z], mesh) – from where it was built. (Two equal things share
+    // their geometry – gb_3d.js –: what bends has a copy of its own until it is straight again)
     biege(name, f) {
       const o = [0, 0, 0];
       for (const m of this.teile(name)) {
-        const p = m.geometry.attributes.position;
-        let b = this.basis.get(m.geometry);
-        if (!b) this.basis.set(m.geometry, (b = p.array.slice()));
+        let k = this.krumm.get(m);
+        if (!k) {
+          const g0 = m.geometry,
+            g = g0.clone();
+          m.geometry = g;
+          this.krumm.set(m, (k = { g0, g, b: g0.attributes.position.array }));
+        }
+        const p = k.g.attributes.position,
+          b = k.b;
         for (let i = 0; i < p.count; i++) {
-          f(b[i * 3], -b[i * 3 + 2], b[i * 3 + 1], o);
+          f(b[i * 3], -b[i * 3 + 2], b[i * 3 + 1], o, m);
           p.setXYZ(i, o[0], o[2], -o[1]);
         }
         p.needsUpdate = true;
       }
     }
     gerade(name) {
-      for (const m of this.teile(name)) {
-        const b = this.basis.get(m.geometry);
-        if (!b) continue;
-        m.geometry.attributes.position.array.set(b);
-        m.geometry.attributes.position.needsUpdate = true;
+      for (const m of name ? this.teile(name) : [...this.krumm.keys()]) {
+        const k = this.krumm.get(m);
+        if (!k) continue;
+        if (m.geometry === k.g) m.geometry = k.g0;
+        k.g.dispose();
+        this.krumm.delete(m);
       }
     }
     // while something of it moves: its meshes on their own (no batch written every frame), no stale shadow of the moving parts on the grass
@@ -167,6 +177,17 @@ export const GGSPASS = (() => {
     window.addEventListener('keydown', taste, true);
     window.addEventListener('keyup', taste, true);
     document.addEventListener('pointerlockchange', maus);
+    // the game's own button says what E does now – and nothing else near by offers itself meanwhile
+    if (o.tat)
+      KERN.act({
+        id: 'spass:tat',
+        r: 9,
+        prio: 50,
+        gest3: null,
+        pos: () => [P.x, P.y, P.feet + 1],
+        label: () => (N === o && !PLAY.seat ? o.tat() : null),
+        run: () => N === o && o.taste && o.taste('e', true, {}),
+      });
     KERN.emit('spass:nutzt', { id: o.X.id, art: o.X.sp.art });
     return o;
   }
@@ -178,17 +199,20 @@ export const GGSPASS = (() => {
     window.removeEventListener('keydown', taste, true);
     window.removeEventListener('keyup', taste, true);
     document.removeEventListener('pointerlockchange', maus);
+    KERN.unact('spass:tat');
     if (window.GG && window.GG.on) safe(() => window.GG.hinweis(null));
     safe(() => o.ende && o.ende());
     ARM.an = false;
+    neige(null);
     KERN.emit('spass:ende', { id: o.X.id, art: o.X.sp.art });
     markDirty();
     return true;
   }
   // one line of help while one uses a thing: in the workplace its hint line, else a thought
   function hinweis(t) {
-    if (window.GG && window.GG.on) safe(() => window.GG.hinweis(t));
-    else if (t) PLAY.think(String(t).replace(/<[^>]+>/g, ''), 5200);
+    const s = t ? String(t).replace(/<[^>]+>/g, '') : null; // (the workplace's line is plain text)
+    if (window.GG && window.GG.on) safe(() => window.GG.hinweis(s));
+    else if (s) PLAY.think(s, 5200);
   }
   const denke = (t, ms) => PLAY.think && PLAY.think(t, ms);
   // ---------------- the things standing ----------------
@@ -219,6 +243,7 @@ export const GGSPASS = (() => {
     for (const a of X.acts) KERN.unact(a);
     if (LAUF.has(X)) LAUF.delete(X);
     if (X.A && X.A.weg) safe(() => X.A.weg(X));
+    X.gerade();
     DA.delete(id);
   }
   let acc = 0;
@@ -233,6 +258,7 @@ export const GGSPASS = (() => {
         if (!L || L !== X.L || sigOf(L) !== X.sig) weg(id);
       }
       for (const [id, L] of GB3D.LIVE) if (L.B.spass && !DA.has(id) && lebt(id)) melde(id, L);
+      for (const X of DA.values()) if (X.A && X.A.nah) safe(() => X.A.nah(X));
       S.acts = [...DA.values()].reduce((s, X) => s + X.acts.length, 0);
     }
     if (N && N.tick) safe(() => N.tick(dt));
@@ -243,13 +269,54 @@ export const GGSPASS = (() => {
     }
   }, 'gg/gg_spass');
   // ---------------- the figure's hands ----------------
-  const ARM = { an: false, L: new THREE.Vector3(), R: new THREE.Vector3(), k: 0 };
+  const ARM = { an: false, l: false, r: false, L: new THREE.Vector3(), R: new THREE.Vector3() },
+    KIPP = { an: false, p: new THREE.Vector3(), phi: 0, knie: 0, ruecken: 0 };
   function arme(l, r) {
-    ARM.an = !!l;
-    if (l) {
-      ARM.L.copy(V(l[0], l[1], l[2]));
-      ARM.R.copy(V(r[0], r[1], r[2]));
+    ARM.l = !!l;
+    ARM.r = !!r;
+    ARM.an = ARM.l || ARM.r;
+    if (l) ARM.L.copy(V(l[0], l[1], l[2]));
+    if (r) ARM.R.copy(V(r[0], r[1], r[2]));
+  }
+  function neige(o) {
+    if (!o) {
+      const F = window.AVATAR && window.AVATAR.fig;
+      if (KIPP.an && F && F.g) F.g.rotation.x = 0;
+      KIPP.an = false;
+      return;
     }
+    KIPP.an = true;
+    KIPP.p.copy(V(o.p[0], o.p[1], o.p[2]));
+    KIPP.phi = o.phi || 0;
+    KIPP.knie = o.knie || 0;
+    KIPP.ruecken = o.ruecken || 0;
+  }
+  // a bone turned about a direction of the world
+  function drehe(F, bone, achse, w) {
+    if (!bone || !w) return;
+    if (!F.sv.has(bone)) F.sv.set(bone, bone.quaternion.clone());
+    _q.setFromAxisAngle(achse, w);
+    bone.getWorldQuaternion(_w);
+    _w.premultiply(_q);
+    bone.parent.getWorldQuaternion(_x).invert();
+    bone.quaternion.copy(_x.multiply(_w));
+    bone.updateMatrixWorld(true);
+  }
+  // the figure sits upright over its feet (game/avatar.js); on something that swings it turns about its hips
+  function kippe(F) {
+    F.g.rotation.order = 'YXZ';
+    F.g.rotation.x = KIPP.phi;
+    F.g.updateMatrixWorld(true);
+    const h = F.B.Hips && F.B.Hips.getWorldPosition(_p);
+    if (h) {
+      F.g.position.add(_a.copy(KIPP.p).sub(h));
+      F.g.updateMatrixWorld(true);
+    }
+    F.g.getWorldQuaternion(_x);
+    const quer = new THREE.Vector3(1, 0, 0).applyQuaternion(_x);
+    drehe(F, F.B.Spine || F.B.Spine1, quer, KIPP.ruecken);
+    drehe(F, F.B.LeftLeg, quer, KIPP.knie);
+    drehe(F, F.B.RightLeg, quer, KIPP.knie);
   }
   const _a = new THREE.Vector3(),
     _b = new THREE.Vector3(),
@@ -300,14 +367,15 @@ export const GGSPASS = (() => {
   }
   KERN.tick(
     () => {
-      if (!ARM.an) return;
+      if (!ARM.an && !KIPP.an) return;
       const A = window.AVATAR,
         F = A && A.fig;
       if (!F || !F.g.visible || !F.B || !F.sv) return;
       safe(() => {
+        if (KIPP.an && PLAY.seat) kippe(F);
         // (the figure looks along −z of its group: its left is −x)
-        hand(F, 'Left', ARM.L, -1);
-        hand(F, 'Right', ARM.R, 1);
+        if (ARM.l) hand(F, 'Left', ARM.L, -1);
+        if (ARM.r) hand(F, 'Right', ARM.R, 1);
         F.model.updateMatrixWorld(true);
       });
     },
@@ -354,8 +422,8 @@ export const GGSPASS = (() => {
   (window.GGQ = window.GGQ || []).push(GG => {
     GG.bibliothek.regal({
       id: 'spass',
-      name: 'Spaß und Spiel',
-      kurz: 'Spaß',
+      name: 'Verrücktes',
+      kurz: 'Verrücktes',
       order: 33,
       art: 'bau',
       eintraege: () =>
@@ -382,6 +450,7 @@ export const GGSPASS = (() => {
     hinweis,
     denke,
     arme,
+    neige,
     mesh,
     gib,
     V,

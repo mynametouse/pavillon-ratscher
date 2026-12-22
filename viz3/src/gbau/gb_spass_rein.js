@@ -427,6 +427,257 @@ export const GBSPREIN = (() => {
     for (let i = 0; i < 8; i++) [a, b] = [(a + b) / 2, Math.sqrt(a * b)];
     return (2 * Math.PI * Math.sqrt(l / G)) / a;
   }
+  // ---------------------------------------------------------------- balls on a gravel court ----------------------------------------------------------------
+  // A ball flies its parabola, lands (the gravel swallows most of the bounce and brakes it into rolling), is slowed by the grains giving way
+  // under it, knocks others away and stops at the timber. x, y of the court, z over its gravel (at rest z = r). Falls: { hx, hy: inside of
+  // the frame, bande: the board at the far end, hoch: how high it stands }. ton(art, ball, speed): what one hears
+  const BOULE = {
+    sprung: 0.14, // how much of the fall comes back
+    reib: 0.42, // sliding on gravel
+    roll: 0.055, // rolling: a heavy ball sinks in a little
+    leicht: 0.1, // … the small wooden one is held up by every grain
+    gras: 0.2,
+    grasZ: -0.055, // the meadow beside the court
+    stahl: 0.82, // steel on steel
+    holz: 0.35, // against the timber
+    rahmen: 0.065, // how far the frame stands over the gravel
+    korn: 0.2, // rad per metre: the grains turn a rolling ball a little
+  };
+  const boule = (o = {}) =>
+    Object.assign({ x: 0, y: 0, z: 0.037, vx: 0, vy: 0, vz: 0, r: 0.037, m: 0.7, da: true, ruht: true }, o);
+  // the same grain always turns a ball the same way
+  const korn = (x, y) => {
+    const a = Math.floor(x / 0.04),
+      b = Math.floor(y / 0.04);
+    let n = Math.imul(a, 374761393) + Math.imul(b, 668265263);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 2147483648 - 1;
+  };
+  function werfe(k, v, winkel, seite = 0) {
+    const h = v * Math.cos(winkel);
+    k.vx = h * Math.sin(seite);
+    k.vy = h * Math.cos(seite);
+    k.vz = v * Math.sin(winkel);
+    k.da = true;
+    k.ruht = false;
+    return k;
+  }
+  function rolle(Q, dt, F, ton) {
+    const n = Math.max(1, Math.ceil(dt / 0.003)),
+      h = dt / n,
+      laut = ton || (() => 0);
+    let lebt = 0;
+    for (let s = 0; s < n; s++) {
+      lebt = 0;
+      for (const k of Q) {
+        if (!k.da || k.ruht) continue;
+        lebt++;
+        const innen = Math.abs(k.x) < F.hx && Math.abs(k.y) < F.hy,
+          unten = (innen ? 0 : BOULE.grasZ) + k.r;
+        if (k.z > unten + 1e-6 || k.vz > 0) {
+          k.vz -= G * h;
+          k.z += k.vz * h;
+          if (k.z <= unten && k.vz <= 0) {
+            const v0 = -k.vz,
+              v = Math.hypot(k.vx, k.vy),
+              // sliding turns into rolling: a solid ball keeps at least 5/7 of its speed
+              f = v > 1e-9 ? Math.max(5 / 7, 1 - (BOULE.reib * (1 + BOULE.sprung) * v0) / v) : 0;
+            k.z = unten;
+            k.vx *= f;
+            k.vy *= f;
+            k.vz = v0 > 1.1 ? v0 * BOULE.sprung : 0;
+            if (v0 > 0.45) laut('plumps', k, v0);
+          }
+        } else {
+          const v = Math.hypot(k.vx, k.vy),
+            a = (innen ? (k.m < 0.1 ? BOULE.leicht : BOULE.roll) : BOULE.gras) * G * h;
+          if (v <= a || v < 0.01) {
+            k.vx = k.vy = 0;
+            k.ruht = true;
+            continue;
+          }
+          const w = innen ? BOULE.korn * korn(k.x, k.y) * v * h : 0,
+            f = (v - a) / v,
+            vx = k.vx * f,
+            vy = k.vy * f;
+          k.vx = vx - vy * w;
+          k.vy = vy + vx * w;
+        }
+        k.x += k.vx * h;
+        k.y += k.vy * h;
+        if (!innen) continue;
+        // the timber: what comes over it lies in the grass
+        const tief = k.z - k.r * 0.4;
+        if (Math.abs(k.x) > F.hx - k.r && k.vx * k.x > 0 && tief < BOULE.rahmen) {
+          k.x = Math.sign(k.x) * (F.hx - k.r);
+          if (Math.abs(k.vx) > 0.25) laut('holz', k, Math.abs(k.vx));
+          k.vx *= -BOULE.holz;
+        }
+        const y1 = F.bande - k.r;
+        if (k.y > y1 && k.vy > 0 && tief < (F.hoch || BOULE.rahmen)) {
+          k.y = y1;
+          if (k.vy > 0.25) laut('holz', k, k.vy);
+          k.vy *= -BOULE.holz;
+        } else if (k.y < k.r - F.hy && k.vy < 0 && tief < BOULE.rahmen) {
+          k.y = k.r - F.hy;
+          k.vy *= -BOULE.holz;
+        }
+      }
+      for (let i = 0; i < Q.length; i++)
+        for (let j = i + 1; j < Q.length; j++) {
+          const a = Q[i],
+            b = Q[j];
+          if (!a.da || !b.da || (a.ruht && b.ruht)) continue;
+          const dx = b.x - a.x,
+            dy = b.y - a.y,
+            dz = b.z - a.z,
+            d = Math.hypot(dx, dy, dz),
+            s0 = a.r + b.r;
+          if (d >= s0 || d < 1e-9) continue;
+          const nx = dx / d,
+            ny = dy / d,
+            nz = dz / d,
+            zu = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny + (a.vz - b.vz) * nz,
+            wa = b.m / (a.m + b.m),
+            wb = 1 - wa;
+          // apart again, the lighter one gives way
+          a.x -= nx * (s0 - d) * wa;
+          a.y -= ny * (s0 - d) * wa;
+          b.x += nx * (s0 - d) * wb;
+          b.y += ny * (s0 - d) * wb;
+          if (zu <= 0) continue;
+          const J = ((1 + BOULE.stahl) * zu) / (1 / a.m + 1 / b.m);
+          a.vx -= (J / a.m) * nx;
+          a.vy -= (J / a.m) * ny;
+          a.vz -= (J / a.m) * nz;
+          b.vx += (J / b.m) * nx;
+          b.vy += (J / b.m) * ny;
+          b.vz += (J / b.m) * nz;
+          for (const k of [a, b]) {
+            // (nobody is pushed into the ground)
+            if (k.ruht || k.z <= k.r + 1e-4) k.vz = Math.max(0, k.vz);
+            k.ruht = false;
+          }
+          if (zu > 0.04) laut('klack', a, zu);
+        }
+    }
+    return lebt;
+  }
+  // how it stands: Q[0] the small one, then light and dark in turn → { vorn: 0 light | 1 dark, punkte, nah: gap of the best (m) } or null
+  function stand(Q) {
+    const L = Q.slice(1)
+      .map((k, i) => ({
+        f: i % 2,
+        d: Math.max(0, Math.hypot(k.x - Q[0].x, k.y - Q[0].y) - k.r - Q[0].r),
+        da: k.da && k.liegt,
+      }))
+      .filter(k => k.da)
+      .sort((a, b) => a.d - b.d);
+    if (!L.length) return null;
+    const f = L[0].f,
+      i = L.findIndex(k => k.f !== f);
+    return { vorn: f, punkte: i < 0 ? L.length : i, nah: L[0].d };
+  }
+  // ---------------------------------------------------------------- a hanging walkway under somebody's steps ----------------------------------------------------------------
+  // Its two ropes cannot stretch: where one stands they run straight to both ends, so it goes down there and up elsewhere (tief: the ellipse of all
+  // points a rope of that length reaches). On top of that it swings in its first three shapes, driven by every step, and sideways like a
+  // pendulum of its own sag. o: { l, s: sag empty, m: kg per metre, p: kg of the walker }
+  const STEG = { daempf: 0.07, quer: 0.06, schritt: 0.34, seite: 0.05 };
+  function steg(o = {}) {
+    const l = o.l,
+      s = o.s,
+      m = o.m || 17,
+      p = o.p || 80,
+      lang = l * (1 + (8 / 3) * (s / l) * (s / l) - (32 / 5) * Math.pow(s / l, 4)),
+      // half axes of the ellipse with the two ends as its foci
+      A = lang / 2,
+      b = Math.sqrt(A * A - (l * l) / 4),
+      last = p / (p + (m * l) / 2), // how much the walker's weight tells against the walkway's own
+      zug = (m * G * l * l) / (8 * s) + (p * G * l) / (4 * b), // pull of the ropes with somebody on it (N)
+      om = [1, 2, 3].map(n => ((n * Math.PI) / l) * Math.sqrt(zug / (m + (p / l) * 0.6))),
+      omQ = Math.sqrt(G / (0.8 * s));
+    const S = {
+      l,
+      s,
+      zug,
+      om,
+      omQ,
+      q: [0, 0, 0],
+      v: [0, 0, 0],
+      y: 0,
+      vy: 0,
+      auf: 0, // 0 … 1: is somebody on it
+      x0: l / 2,
+      phase: 0,
+      t: 0,
+      // empty: a parabola
+      leer: x => -4 * s * (x / l) * (1 - x / l),
+      tief: x => -b * Math.sqrt(Math.max(0, 1 - Math.pow((x - l / 2) / A, 2))),
+      // the shape under a weight at x0
+      form(x, x0) {
+        const z = S.tief(x0);
+        return x <= x0 ? (z * x) / Math.max(0.05, x0) : (z * (l - x)) / Math.max(0.05, l - x0);
+      },
+      // how much higher (+) or lower (−) than empty it stands at x now
+      dz(x) {
+        const u = klemm(x / l, 0, 1),
+          w = Math.PI * u;
+        return (
+          S.auf * last * (S.form(u * l, S.x0) - S.leer(u * l)) +
+          S.q[0] * Math.sin(w) +
+          S.q[1] * Math.sin(2 * w) +
+          S.q[2] * Math.sin(3 * w)
+        );
+      },
+      dy: x => S.y * Math.sin(Math.PI * klemm(x / l, 0, 1)),
+      // how far it still is from hanging still (m)
+      get unruhe() {
+        let e = Math.abs(S.y) + Math.abs(S.vy) / omQ;
+        for (let i = 0; i < 3; i++) e += Math.abs(S.q[i]) + Math.abs(S.v[i]) / om[i];
+        return e;
+      },
+    };
+    S.lang = lang;
+    S.last = last;
+    S.p = p;
+    S.m = m;
+    return S;
+  }
+  // one frame: x0 where the walker is (null: nobody), tempo m/s, stoss: speed of a landing (m/s, down)
+  function stegSchritt(S, dt, x0, tempo = 0, stoss = 0) {
+    const n = Math.max(1, Math.ceil(dt / 0.006)),
+      h = dt / n,
+      da = x0 !== null && x0 !== undefined;
+    if (stoss)
+      for (let i = 0; i < 3; i++) {
+        const f = Math.sin(((i + 1) * Math.PI * S.x0) / S.l);
+        S.v[i] -= (stoss * f * S.p) / ((S.m * S.l) / 2 + S.p);
+      }
+    for (let k = 0; k < n; k++) {
+      S.t += h;
+      if (da) S.x0 += (klemm(x0, 0.15, S.l - 0.15) - S.x0) * Math.min(1, h * 14);
+      S.auf += ((da ? 1 : 0) - S.auf) * Math.min(1, h * 9);
+      const geht = da && tempo > 0.15;
+      if (geht) S.phase += h * 2 * Math.PI * (1.15 + 0.45 * Math.min(3, tempo));
+      const kraft = geht ? STEG.schritt * S.p * G * Math.sin(S.phase) : 0,
+        seite = geht ? STEG.seite * S.p * G * Math.sin(S.phase / 2) : 0,
+        pa = S.p * S.auf;
+      for (let i = 0; i < 3; i++) {
+        const f = Math.sin(((i + 1) * Math.PI * S.x0) / S.l),
+          M = (S.m * S.l) / 2 + pa * f * f,
+          w = S.om[i],
+          // the ropes grind on their thimbles the more, the farther it swings
+          z = STEG.daempf * (1 + Math.pow(S.q[i] / 0.055, 2));
+        S.v[i] += (-w * w * S.q[i] - 2 * z * w * S.v[i] - (kraft * f) / M) * h;
+        S.q[i] += S.v[i] * h;
+      }
+      const M = (S.m * S.l) / 2 + pa,
+        z = STEG.quer * (1 + Math.pow(S.y / 0.06, 2));
+      S.vy += (-S.omQ * S.omQ * S.y - 2 * z * S.omQ * S.vy + seite / M) * h;
+      S.y += S.vy * h;
+    }
+    return S;
+  }
   return {
     G,
     klemm,
@@ -453,6 +704,14 @@ export const GBSPREIN = (() => {
     schaukel,
     schwinge,
     periode,
+    BOULE,
+    boule,
+    werfe,
+    rolle,
+    stand,
+    STEG,
+    steg,
+    stegSchritt,
   };
 })();
 if (typeof window !== 'undefined') window.GBSPREIN = GBSPREIN;

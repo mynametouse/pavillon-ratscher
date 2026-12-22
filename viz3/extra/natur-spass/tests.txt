@@ -1,6 +1,12 @@
 # feat/natur-spass (22.12.2026): funny things one can build and use – gbau/gb_spass*.js, gg/gg_spass*.js. Its own test in parts (each a job of
-# its own: the pictures come with every push), and what it could break: the planned things in the picture, using things on foot, the library
+# its own: the pictures come with every push), the cards of the library rendered on Actions, and what it could break: using things on foot, the
+# library
 natur_spass:seilbahn
 natur_spass:katapult
+natur_spass:schaukel
+natur_spass:kino
+natur_spass:boule
+natur_spass:bruecke
+natur_spass_bilder
 garten_innen_nutzen
 garten_klar

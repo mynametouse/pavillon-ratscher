@@ -206,6 +206,7 @@ gbau/gb_form.js            # natur free forms: smooth lines and outlines, triang
 gbau/gb_mehr_formen.js     # natur paths, beds, meadows, places, mounds, hedges, fences, walls in free forms – pure
 gbau/gb_mehr_haeuser.js    # natur more buildings for the library – pure
 gbau/gb_spass_rein.js      # natur-spass the physics of what is fun: a loaded rope, the ride on it, a trebuchet, flight, swings, rolling balls – pure, imports nothing (GBSPREIN)
+gbau/gb_spass_form.js      # natur-spass timber and trunks seen from near, pumpkins, ropes, tubes – triangles, pure (GBSPFORM)
 gbau/gb_spass.js           # natur-spass what is fun to build and to use, from the kit's real parts – pure (GBSPASS)
 gbau/gb_mehr_aussen.js     # natur more things for outside – pure
 gbau/gb_mehr_bach.js       # natur what makes the banks of the brook beautiful – pure
@@ -223,6 +224,7 @@ gbau/gb_heft_seiten.js      # echt-bauen heft … laid out as A4 pages, nothing 
 gbau/gb_regeln.js           # feat/gartenbau the adviser for buildings: building law and practice – pure (GBREGELN)
 gbau/gb_platz_rein.js       # echt-bauen the search for a free spot for what stands in a planned building's place – pure (GBPLATZREIN)
 gbau/gb_karten.js           # garten-pflanzen the plants of planned beds as the pictures of Ratscher's beds: crossed cards, the picture of the day (GBKARTEN)
+gbau/gb_spass_stoff.js     # natur-spass their materials: peeled larch, sawn ends, straw, a sail, a pumpkin's skin (GBSPSTOFF)
 gbau/gb_3d.js               # feat/gartenbau the planned buildings in the 3D garden: merged by material, colliders, floors, doors (GB3D)
 gbau/gb_pavillon.js         # feat/modus the pavilion's tab in the garden mode: phase, variant, façade, furnishing, rooms (GBPAV)
 gbau/gb_passung.js          # echt-bauen passung … read from the model: walls and openings of the buildings of today, planned houses from their construction, the grids kept (GBPASSUNG)
@@ -342,6 +344,10 @@ gg/gg_spass_klang.js       # natur-spass what they sound like: ratchet, whirr of
 gg/gg_spass.js             # natur-spass what they share: the action at a thing, one use at a time, Esc, moving parts, the figure's hands, the shelf (GGSPASS)
 gg/gg_spass_seil.js        # natur-spass riding the zip line (GGSPSEIL)
 gg/gg_spass_wurf.js        # natur-spass loading, aiming, letting go; the burst, the flag (GGSPWURF)
+gg/gg_spass_schwung.js     # natur-spass swinging on the giant swing, jumping off (GGSPSCHWUNG)
+gg/gg_spass_kugel.js       # natur-spass a game of boule (GGSPKUGEL)
+gg/gg_spass_steg.js        # natur-spass the walkway that rocks under one's steps (GGSPSTEG)
+gg/gg_spass_film.js        # natur-spass the open-air cinema: projector, beam, a silent film of our own (GGSPFILM)
 # feat/welt-dinge: what the aerial photo shows besides buildings, in 3D (after the village, the vehicles and the villagers' cars; before the traffic)
 dinge/dinge_modelle.js      # feat/welt-dinge models: parked cars of five body types without a brand, trailers, pools, bales, woodpiles …; one material, warm programs (DMOD)
 dinge/dinge_zeit.js         # feat/welt-dinge when a parking place has a car: shares by kind, weekday and hour, a place's habit – pure (DZEIT)

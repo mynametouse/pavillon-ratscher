@@ -105,7 +105,8 @@ test('the trebuchet: it throws forward, farther with more stones, never more tha
       // the reach is that of the flight of what was let go
       nah(R.flug({ p: S.los.p, v: S.los.v, m: W.M.mk, r: W.M.rk }).weit, W.weit, 1e-6);
       // no jumps between two pictures
-      for (let i = 1; i < S.bilder.length; i++) assert.ok(Math.abs(S.bilder[i][1] - S.bilder[i - 1][1]) < 0.2, tag + 'picture ' + i);
+      for (let i = 1; i < S.bilder.length; i++)
+        assert.ok(Math.abs(S.bilder[i][1] - S.bilder[i - 1][1]) < 0.2, tag + 'picture ' + i);
     }
     assert.ok(vor < 70, 'the garden is not that large: ' + vor);
   }
@@ -117,13 +118,25 @@ test('the trebuchet: it throws forward, farther with more stones, never more tha
   const E = p => {
       const [a, b, c, da, db, dc] = p,
         K = R.kugel(o, p),
-        vk = [-o.lang * Math.sin(a) * da - o.schlinge * Math.sin(b) * db, o.lang * Math.cos(a) * da + o.schlinge * Math.cos(b) * db],
-        vg = [o.kurz * Math.sin(a) * da - o.haengt * Math.sin(c) * dc, -o.kurz * Math.cos(a) * da + o.haengt * Math.cos(c) * dc],
+        vk = [
+          -o.lang * Math.sin(a) * da - o.schlinge * Math.sin(b) * db,
+          o.lang * Math.cos(a) * da + o.schlinge * Math.cos(b) * db,
+        ],
+        vg = [
+          o.kurz * Math.sin(a) * da - o.haengt * Math.sin(c) * dc,
+          -o.kurz * Math.cos(a) * da + o.haengt * Math.cos(c) * dc,
+        ],
         zg = o.achse - o.kurz * Math.sin(a) + o.haengt * Math.sin(c),
         Ia = o.ma * (o.am * o.am + (o.lang + o.kurz) ** 2 / 12) + 0.02 * o.mg;
       return (
-        0.5 * o.mk * (vk[0] ** 2 + vk[1] ** 2) + 0.005 * db * db + 0.5 * o.mg * (vg[0] ** 2 + vg[1] ** 2) + 0.01 * o.mg * dc * dc + 0.5 * Ia * da * da +
-        o.mk * g * K[1] + o.mg * g * zg + o.ma * g * (o.achse + o.am * Math.sin(a))
+        0.5 * o.mk * (vk[0] ** 2 + vk[1] ** 2) +
+        0.005 * db * db +
+        0.5 * o.mg * (vg[0] ** 2 + vg[1] ** 2) +
+        0.01 * o.mg * dc * dc +
+        0.5 * Ia * da * da +
+        o.mk * g * K[1] +
+        o.mg * g * zg +
+        o.ma * g * (o.achse + o.am * Math.sin(a))
       );
     },
     E0 = E(q);
@@ -174,25 +187,143 @@ test('the swing: the period of the pendulum, slower when it goes high; rhythm li
   assert.ok(lauf(X => (X.w >= 0 ? 1 : -1), 40, 0) > 0.8);
 });
 
+const near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
+const FELD = { hx: 1.1, hy: 4.9, bande: 4.875, hoch: 0.36 };
+const spiel = (Q, s, ton) => {
+  let t = 0;
+  while (t < s && R.rolle(Q, 0.02, FELD, ton)) t += 0.02;
+  return t;
+};
+
+test('boule: a ball lands, rolls out as far as the gravel lets it, the frame stops it, over the frame it lies in the grass', () => {
+  // laid on the ground with 2 m/s it stops after v² / (2 μ g)
+  const a = R.boule({ y: -4 });
+  Object.assign(a, { vy: 2, ruht: false });
+  spiel([a], 20);
+  const weg = 4 / (2 * R.BOULE.roll * R.G);
+  assert.ok(a.ruht && near(a.y + 4, weg, 0.05) && Math.abs(a.x) < 0.25, `${a.y + 4} / ${weg}, ${a.x}`);
+  // the same speed thrown at 45°: a hop, then it rolls on
+  const b = R.werfe(R.boule({ y: -4, z: 0.8 }), 5, Math.PI / 4),
+    toene = [];
+  spiel([b], 20, (art, k, v) => toene.push([art, +k.y.toFixed(2), +v.toFixed(1)]));
+  assert.ok(b.ruht && toene[0][0] === 'plumps' && b.y > toene[0][1] + 0.4, JSON.stringify([b.y, toene]));
+  // a high throw stays where it falls, a flat one runs on
+  const lauf = w => {
+    const k = R.werfe(R.boule({ y: -4, z: 0.8 }), 5.2, w);
+    let auf = null;
+    spiel([k], 20, (art, q) => (auf === null && art === 'plumps' ? (auf = q.y) : 0));
+    return k.y - auf;
+  };
+  assert.ok(lauf(1.05) < lauf(0.6) && lauf(0.6) < lauf(0.25), [1.05, 0.6, 0.25].map(lauf).join(' '));
+  // too hard along the ground: the board at the end sends it back; too high: it lies outside
+  const c = R.boule({ y: 3 });
+  Object.assign(c, { vy: 4, ruht: false });
+  spiel([c], 20);
+  assert.ok(c.y < FELD.bande - c.r + 1e-9 && c.y > 3, 'board ' + c.y);
+  const d = R.werfe(R.boule({ y: -4, z: 0.8 }), 11.5, Math.PI / 4);
+  spiel([d], 20);
+  assert.ok(d.y > FELD.hy && near(d.z, R.BOULE.grasZ + d.r, 1e-6), 'grass ' + d.y);
+});
+
+test('boule: steel on steel – momentum stays, the one that was hit runs on, the small one flies off; who lies nearest leads', () => {
+  const a = R.boule({ y: 0 }),
+    b = R.boule({ y: 0.3 });
+  Object.assign(a, { vy: 3, ruht: false });
+  let klack = 0;
+  let p0 = null;
+  for (let i = 0; i < 200 && !klack; i++) {
+    p0 = a.m * a.vy + b.m * b.vy;
+    R.rolle([a, b], 0.003, FELD, art => (klack += art === 'klack' ? 1 : 0));
+  }
+  assert.equal(klack, 1);
+  assert.ok(near(a.m * a.vy + b.m * b.vy, p0, 0.02) && b.vy > a.vy && b.vy < 3, `${a.vy} ${b.vy}`);
+  // the wooden one is fifty times lighter: it runs away faster than what hit it
+  const c = R.boule({ y: 0 }),
+    s = R.boule({ y: 0.2, r: 0.015, z: 0.015, m: 0.014 });
+  Object.assign(c, { vy: 2, ruht: false });
+  for (let i = 0; i < 60 && s.ruht; i++) R.rolle([c, s], 0.003, FELD);
+  assert.ok(s.vy > c.vy * 1.3 && c.vy > 1.6, `${c.vy} ${s.vy}`);
+  // nothing overlaps when all lie still
+  const Q = [R.boule({ y: 2, r: 0.015, z: 0.015, m: 0.014 })];
+  for (let i = 0; i < 6; i++) {
+    Q.push(R.werfe(R.boule({ x: 0, y: -4, z: 0.8 }), 6.1 + (i % 3) * 0.12, 0.6, (i - 2.5) * 0.01));
+    spiel(Q, 30);
+    Q[i + 1].liegt = true;
+  }
+  for (let i = 0; i < Q.length; i++)
+    for (let j = i + 1; j < Q.length; j++)
+      assert.ok(Math.hypot(Q[i].x - Q[j].x, Q[i].y - Q[j].y) > Q[i].r + Q[j].r - 0.004, `${i} ${j}`);
+  const st = R.stand(Q);
+  assert.ok(st && [0, 1].includes(st.vorn) && st.punkte >= 1 && st.punkte <= 3 && st.nah >= 0, JSON.stringify(st));
+  assert.equal(R.stand([R.boule()]), null);
+});
+
+test('the walkway: down where one stands and up elsewhere, steps rock it, standing still it comes to rest, empty it hangs as built', () => {
+  const S = R.steg({ l: 5.24, s: 0.556 });
+  // the ropes keep their length: the V under a load in the middle is √(4/3) as deep as the empty curve
+  assert.ok(near(-S.tief(2.62) / 0.556, Math.sqrt(4 / 3), 0.03), String(S.tief(2.62)));
+  assert.ok(S.om[0] / 6.283 > 0.6 && S.om[0] / 6.283 < 2.5, 'first shape ' + S.om[0] / 6.283);
+  // standing a quarter of the way: lower there, higher on the other side
+  for (let i = 0; i < 400; i++) R.stegSchritt(S, 0.02, 1.31, 0);
+  assert.ok(S.dz(1.31) < -0.02 && S.dz(4.2) > 0.005, `${S.dz(1.31)} ${S.dz(4.2)}`);
+  assert.ok(near(S.dz(0), 0, 1e-9) && near(S.dz(5.24), 0, 1e-9), 'its ends stay');
+  // walking across it rocks, never more than a hand's breadth or two
+  let hub = 0;
+  for (let i = 0; i < 260; i++) {
+    R.stegSchritt(S, 0.02, 0.2 + i * 0.0185, 0.92);
+    hub = Math.max(hub, S.unruhe);
+  }
+  assert.ok(hub > 0.02 && hub < 0.4, 'rocking ' + hub);
+  // a landing from a jump gives it a push down
+  const v = S.v[0];
+  R.stegSchritt(S, 0.001, 2.6, 0, 3);
+  assert.ok(S.v[0] < v - 0.3, `${v} ${S.v[0]}`);
+  for (let i = 0; i < 700; i++) R.stegSchritt(S, 0.02, null);
+  assert.ok(S.unruhe < 0.004 && Math.abs(S.dz(2)) < 0.004, `${S.unruhe}`);
+});
+
 test('every thing: on its own shelf, it holds with somebody in it, one reaches every floor, the numbers fit its size', () => {
   assert.ok(TYPEN.length >= 2);
   for (const T of TYPEN) {
-    assert.ok(T.gruppe === 'Spaß und Spiel' && T.kind === 'klein' && T.text.length > 60, T.id);
+    assert.ok(T.gruppe === 'Verrücktes' && T.kind === 'klein' && T.text.length > 60, T.id);
     for (const o of formen(T)) {
       const B = GBBAU.build(T.id, o),
         P = B.pruefung(),
         tag = `${T.id} ${o.w} × ${o.d}: `;
-      assert.equal(P.stufe, 0, tag + JSON.stringify([...P.gesamt.map(g => g.text), ...[...P.teile.values()].flatMap(e => (e.stufe ? e.L.map(m => m.text) : []))]).slice(0, 400));
+      assert.equal(
+        P.stufe,
+        0,
+        tag +
+          JSON.stringify([
+            ...P.gesamt.map(g => g.text),
+            ...[...P.teile.values()].flatMap(e => (e.stufe ? e.L.map(m => m.text) : [])),
+          ]).slice(0, 400)
+      );
       assert.equal(B.spass.art, T.id);
       assert.ok(B.parts.every(p => p.ph >= 1 && p.ph <= 3) && B.list.every(e => e.ph >= 1), tag + 'phases');
-      assert.ok(B.facts.klein && !B.facts.geschlossen && B.facts.first > 0.5 && B.facts.first < 6.5, tag + B.facts.first);
+      assert.ok(
+        B.facts.klein && !B.facts.geschlossen && B.facts.first > 0.5 && B.facts.first < 6.5,
+        tag + B.facts.first
+      );
       // nothing sticks out of the place it says it takes by more than a hand
       for (const p of B.parts)
-        if (p.t === 'box') assert.ok(p.a[0] > -o.w / 2 - 0.35 && p.a[1] < o.w / 2 + 0.35 && p.a[2] > -B.foot.hy - 1.6 && p.a[3] < B.foot.hy + 1.6, tag + p.m + ' ' + p.a);
+        if (p.t === 'box')
+          assert.ok(
+            p.a[0] > -o.w / 2 - 0.35 &&
+              p.a[1] < o.w / 2 + 0.35 &&
+              p.a[2] > -B.foot.hy - 1.6 &&
+              p.a[3] < B.foot.hy + 1.6,
+            tag + p.m + ' ' + p.a
+          );
       const S = GBLISTE.summe(B);
       assert.ok(S.alles > 40 && S.alles < 4000 && S.eigen <= S.alles, tag + JSON.stringify(S));
       assert.ok(!/undefined|NaN/.test(GBLISTE.text([{ B }], { datum: 'x' })), tag);
-      for (const e of B.list) if (e.kat === 'Spiel') assert.ok(GBSPASS.PREISE.some(q => e.bez.startsWith(q[0])), tag + 'a price for ' + e.bez);
+      for (const e of B.list)
+        if (e.kat === 'Spiel')
+          assert.ok(
+            GBSPASS.PREISE.some(q => e.bez.startsWith(q[0])),
+            tag + 'a price for ' + e.bez
+          );
     }
   }
 });
@@ -204,12 +335,29 @@ test('every thing has a plan of its own that keeps the laws of all plans (gb_wer
         W = GBWERK.planVon(B),
         tag = `${T.id} ${o.w} × ${o.d}: `;
       assert.deepEqual(GBWERK.pruefe(B, W), [], tag);
-      assert.equal(W.teile.filter(t => !t.hilf).reduce((n, t) => n + t.p.length, 0), B.parts.length, tag + 'the sum is the thing');
+      assert.equal(
+        W.teile.filter(t => !t.hilf).reduce((n, t) => n + t.p.length, 0),
+        B.parts.length,
+        tag + 'the sum is the thing'
+      );
       const N = new Set(['Vorbereiten', 'Fertigstellen', ...GBAUFBAU.phasenVon(B).map(p => p.name)]);
       for (const s of W.schritte) assert.ok(N.has(s.phase), `${tag}${s.id} belongs to the phase ${s.phase}`);
-      for (const s of W.schritte) for (const k of ['was', 'achten', 'fehler', 'sicher']) assert.ok(!s[k] || (/[.!?]$/.test(s[k]) && !/\b(du|dir|dich|dein\w*)\b/i.test(s[k]) && s[k].length <= 520), `${tag}${s.id} ${k}: ${s[k]}`);
+      for (const s of W.schritte)
+        for (const k of ['was', 'achten', 'fehler', 'sicher'])
+          assert.ok(
+            !s[k] || (/[.!?]$/.test(s[k]) && !/\b(du|dir|dich|dein\w*)\b/i.test(s[k]) && s[k].length <= 520),
+            `${tag}${s.id} ${k}: ${s[k]}`
+          );
       const PH = GBAUFBAU.phasenVon(B);
       assert.ok(PH.length >= 2 && PH.length <= 3, tag + PH.length + ' phases');
-      for (const p of PH) assert.ok(p.name.length <= 26 && p.kurz.length <= 24 && p.text.length >= 60 && p.text.length <= 430 && /[.!]$/.test(p.text), `${tag}${p.name}: ${p.text.length} ${p.text}`);
+      for (const p of PH)
+        assert.ok(
+          p.name.length <= 26 &&
+            p.kurz.length <= 24 &&
+            p.text.length >= 60 &&
+            p.text.length <= 430 &&
+            /[.!]$/.test(p.text),
+          `${tag}${p.name}: ${p.text.length} ${p.text}`
+        );
     }
 });

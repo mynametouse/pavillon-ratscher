@@ -11,6 +11,7 @@ import { markDirty } from '../core/assets.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { GBSPREIN as R } from '../gbau/gb_spass_rein.js';
 import { GBSPASS } from '../gbau/gb_spass.js';
+import { GBSPFORM } from '../gbau/gb_spass_form.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { PLAY, SFX } from '../game/play.js';
 import { P } from '../game/walkable.js';
@@ -71,10 +72,10 @@ export const GGSPWURF = (() => {
     if (X.z.K) return X.z.K;
     const G = GGSPASS.mesh(
       [
-        { t: 'form', art: 'kuerbis', m: 'orange', c: [0, 0, 0], r: X.sp.M.rk, sz: 1, k: 1 },
-        { t: 'pipe', m: 'stiel', ax: 'z', c: [0, 0, X.sp.M.rk * 0.72], len: 0.045, r: 0.011, seg: 6, cap: true },
+        { t: 'form', art: 'kuerbis', m: 'fun_kuerbis', c: [0, 0, 0], r: X.sp.M.rk, sz: 1, k: 1 },
+        { t: 'form', art: 'kuerbisstiel', m: 'fun_kuerbisstiel', c: [0, 0, 0], r: X.sp.M.rk, sz: 1, k: 1 },
       ],
-      { schatten: false }
+      { schatten: true }
     );
     return (X.z.K = G);
   }
@@ -149,6 +150,7 @@ export const GGSPWURF = (() => {
       fern = 0;
     GGSPASS.nutze({
       X,
+      tat: () => 'Loslassen',
       ende: () => {
         if (X.z.st === 'bereit') loesen(X);
       },
@@ -189,9 +191,7 @@ export const GGSPWURF = (() => {
   }
   const VOLL = ['', 'wenig Steine', 'halb voll', 'gut gefüllt', 'randvoll'];
   function sag(X) {
-    GGSPASS.hinweis(
-      `<b>E</b> loslassen · Blick dreht das Gestell · <b>Q</b> Steine: ${VOLL[X.z.n]} · <b>Esc</b> entladen`
-    );
+    GGSPASS.hinweis(`Umschauen dreht das Gestell · Q legt Steine nach (${VOLL[X.z.n]}) · Esc entlädt`);
   }
   function stein(X) {
     const alt = X.z.n;
@@ -205,14 +205,11 @@ export const GGSPWURF = (() => {
   }
   function fuelle(X) {
     const h = 0.17 * 0.36 * X.sp.M.s * (X.z.n - X.sp.gewicht);
-    X.biege('korb', () => {});
-    for (const m of X.teile('korb')) {
-      const p = m.geometry.attributes.position,
-        b = X.basis.get(m.geometry),
-        stein = /w_stein/.test(m.userData.sp);
-      for (let i = 0; i < p.count; i++) p.setXYZ(i, b[i * 3], b[i * 3 + 1] + (stein ? h : 0), b[i * 3 + 2]);
-      p.needsUpdate = true;
-    }
+    X.biege('korb', (x, y, z, o, m) => {
+      o[0] = x;
+      o[1] = y;
+      o[2] = z + (/w_stein/.test(m.userData.sp) ? h : 0);
+    });
   }
   // ---- letting go ----
   function los(X) {
@@ -396,10 +393,54 @@ export const GGSPWURF = (() => {
   };
   // ---- the burst: pieces of rind with their flesh and a handful of seeds thrown on, they roll to rest and lie there for a while ----
   const RESTE = [];
+  // an uneven piece of the shell about its own middle: skin outside, a thumb of flesh below it, the broken edge – { haut, fleisch } as triangles
+  function stueck(r, rnd, i) {
+    const n = 6 + (i % 3),
+      a0 = rnd() * 6.283,
+      t0 = -0.85 + rnd() * 1.75,
+      w = 0.36 + rnd() * 0.36,
+      auf = (a, t, q) => {
+        const tal = Math.pow(Math.abs(Math.cos(a * 6)), 0.55),
+          k = Math.pow(Math.max(0.02, Math.cos(t)), 0.7) * (0.885 + 0.125 * tal) * r * q;
+        return [Math.cos(a) * k, Math.sin(a) * k, r * 0.78 * Math.sin(t) * q];
+      },
+      ecke = [];
+    for (let k = 0; k < n; k++) {
+      const v = ((k + 0.5 * rnd()) / n) * 6.283,
+        l = w * (0.62 + rnd() * 0.62);
+      ecke.push([
+        a0 + (Math.cos(v) * l) / Math.max(0.4, Math.cos(t0)),
+        Math.max(-1.5, Math.min(1.5, t0 + Math.sin(v) * l)),
+      ]);
+    }
+    const m = auf(a0, t0, 0.9),
+      { sub, eins, cross, add, mul } = GBSPFORM.v,
+      H = GBSPFORM.sammler(),
+      F = GBSPFORM.sammler(),
+      aus = eins(m),
+      P = ecke.map(([a, t]) => sub(auf(a, t, 1), m)),
+      // the flesh breaks farther in
+      Q = ecke.map(([a, t]) => sub(auf(a0 + (a - a0) * 0.84, t0 + (t - t0) * 0.84, 0.79), m)),
+      pm = sub(auf(a0, t0, 1), m),
+      qm = sub(auf(a0, t0, 0.77), m),
+      uv = ([a, t]) => [a / 6.283, 0.5 + t / Math.PI];
+    for (let k = 0; k < n; k++) {
+      const j = (k + 1) % n,
+        nk = q => eins(add(q, mul(aus, r * 0.9)));
+      H.drei(pm, P[k], P[j], aus, nk(P[k]), nk(P[j]), uv([a0, t0]), uv(ecke[k]), uv(ecke[j]));
+      const ni = mul(aus, -1);
+      F.flach(qm, Q[k], Q[j], ni, [0.5, 0.5], [k * 0.2, 0], [k * 0.2 + 0.2, 0]);
+      const seite = eins(add(P[k], P[j])),
+        nr = eins(cross(sub(P[j], P[k]), sub(Q[k], P[k]))),
+        s = GBSPFORM.v.dot(nr, seite) < 0 ? -1 : 1;
+      F.viereck(P[k], P[j], Q[j], Q[k], mul(nr, s), [0, 0], [0.4, 0], [0.4, 0.3], [0, 0.3]);
+    }
+    return { haut: H.fertig(), fleisch: F.fertig() };
+  }
   function platze(x, y, z, v, r) {
     while (RESTE.length > 2) RESTE.shift().weg();
-    const N = 13,
-      kern = 22,
+    const N = 21,
+      kern = 30,
       T = [],
       haut = [],
       fleisch = [],
@@ -408,53 +449,54 @@ export const GGSPWURF = (() => {
     const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
     for (let i = 0; i < N + kern; i++) {
       const w = rnd() * 6.283,
-        u = i < N ? 0.6 + rnd() * 1.5 : 0.8 + rnd() * 2.6;
+        // most of it stays near, a few pieces skid on the way it flew
+        u = i < N ? 0.35 + rnd() * rnd() * 2.1 : 0.5 + rnd() * rnd() * 3.2,
+        mit = 0.08 + 0.2 * rnd();
       T.push({
         p: new THREE.Vector3(x + Math.cos(w) * r * 0.5, z + r * (0.5 + rnd() * 0.6), -(y + Math.sin(w) * r * 0.5)),
-        v: new THREE.Vector3(v[0] * 0.2 + Math.cos(w) * u, 0.7 + rnd() * 1.7, -(v[1] * 0.2 + Math.sin(w) * u)),
+        v: new THREE.Vector3(v[0] * mit + Math.cos(w) * u, 0.5 + rnd() * 1.7, -(v[1] * mit + Math.sin(w) * u)),
         r: new THREE.Euler(rnd() * 6, rnd() * 6, rnd() * 6),
         w: new THREE.Vector3(rnd() * 14 - 7, rnd() * 14 - 7, rnd() * 14 - 7),
         ruht: false,
       });
       if (i < N) {
-        const g = (rr, innen) => {
-            const s = new THREE.SphereGeometry(
-                rr,
-                3,
-                2,
-                0,
-                0.75 + (i % 3) * 0.22,
-                0.95,
-                0.6 + (i % 2) * 0.25
-              ).toNonIndexed(),
-              a = s.attributes.position.array.slice();
-            s.dispose();
-            // about its own middle
-            const m = [0, 0, 0];
-            for (let k = 0; k < a.length; k++) m[k % 3] += a[k] / (a.length / 3);
-            for (let k = 0; k < a.length; k++) a[k] -= m[k % 3] * (innen ? 1 : 1);
-            if (innen)
-              for (let k = 0; k < a.length; k += 9)
-                for (let q = 0; q < 3; q++) [a[k + 3 + q], a[k + 6 + q]] = [a[k + 6 + q], a[k + 3 + q]];
-            return a;
-          },
-          A = g(r, false),
-          B = g(r * 0.985, true);
-        haut.push(A);
-        fleisch.push(B);
+        const q = stueck(r, rnd, i);
+        haut.push(q.haut);
+        fleisch.push(q.fleisch);
       } else {
-        const l = 0.008,
-          b = 0.004;
-        saat.push(new Float32Array([-l, 0, 0, 0, 0.002, b, l, 0, 0, -l, 0, 0, l, 0, 0, 0, 0.002, -b]));
+        // a seed: a small flat almond
+        const l = 0.0085,
+          b = 0.0045,
+          d = 0.0016,
+          e = [
+            [-l, 0, 0],
+            [0, 0, b],
+            [l, 0, 0],
+            [0, 0, -b],
+          ],
+          pos = [];
+        for (let k = 0; k < 4; k++)
+          for (const s of [1, -1]) {
+            const p = e[k],
+              q = e[(k + 1) % 4];
+            pos.push(...(s > 0 ? [0, d, 0, ...p, ...q] : [0, -d, 0, ...q, ...p]));
+          }
+        saat.push({ pos: new Float32Array(pos), uv: new Float32Array((pos.length / 3) * 2) });
       }
     }
     const G = new THREE.Group(),
       netz = (L, m, i0) => {
-        const n = L.reduce((s, a) => s + a.length, 0),
-          g = new THREE.BufferGeometry();
+        const n = L.reduce((s, a) => s + a.pos.length, 0),
+          g = new THREE.BufferGeometry(),
+          uv = new Float32Array((n / 3) * 2);
+        let o = 0;
+        for (const a of L) {
+          uv.set(a.uv, o);
+          o += a.uv.length;
+        }
         g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n), 3));
         g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n), 3));
-        g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((n / 3) * 2), 2));
+        g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
         const me = new THREE.Mesh(g, GB3D.mat(m, { farbe: 'natur' }));
         me.frustumCulled = false;
         me.receiveShadow = true;
@@ -462,7 +504,7 @@ export const GGSPWURF = (() => {
         G.add(me);
         return { g, L, i0 };
       },
-      M = [netz(haut, 'orange', 0), netz(fleisch, 'bl_gelb', 0), netz(saat, 'bl_weiss', N)];
+      M = [netz(haut, 'fun_kuerbis', 0), netz(fleisch, 'fun_fleisch', 0), netz(saat, 'fun_kern', N)];
     G.userData.noMerge = true;
     scene.add(G);
     const e = new THREE.Vector3(),
@@ -472,8 +514,8 @@ export const GGSPWURF = (() => {
           let j = 0;
           L.forEach((a, i) => {
             const t = T[i0 + i];
-            for (let q = 0; q < a.length; q += 3) {
-              e.set(a[q], a[q + 1], a[q + 2])
+            for (let q = 0; q < a.pos.length; q += 3) {
+              e.set(a.pos[q], a.pos[q + 1], a.pos[q + 2])
                 .multiplyScalar(k)
                 .applyEuler(t.r)
                 .add(t.p);
