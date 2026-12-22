@@ -1170,13 +1170,15 @@ export const GGSCHREIN = (() => {
     return O;
   }
   function drehbuch(P, i, start) {
-    const s = P.W.schritte[i],
+    // after the last step: everybody stands before the finished building and looks at it
+    const s = P.W.schritte[i] || SCHLUSS,
+      heim = s === SCHLUSS ? feierabend(P) : P.heim,
       F = feld(P, i),
       N = LEUTE.length,
       D = { i, s, F, leute: [], teile: new Map(), griffe: [], texte: [], fokus: [], T: 0, film: null, marken: [], geister: 0 };
     const cur = [];
     for (let w = 0; w < N; w++) {
-      const h = (start && start[w]) || P.heim[w];
+      const h = (start && start[w]) || heim[w];
       cur.push({ x: h.x, y: h.y, az: h.az, t: 0 });
       D.leute.push([]);
     }
@@ -1651,7 +1653,7 @@ export const GGSCHREIN = (() => {
       D.warten = { a: T, b: T + 2.6 };
       T += 2.6;
     }
-    D.T = Math.max(T, 2.5);
+    D.T = Math.max(T, s === SCHLUSS ? 9 : 2.5);
     // ---------------- who has nothing to do: steps out of the way and watches ----------------
     const ruf = (a, b) => {
       let best = null,
@@ -1667,7 +1669,7 @@ export const GGSCHREIN = (() => {
     };
     for (let w = 0; w < N; w++) {
       const L = D.leute[w],
-        h0 = (start && start[w]) || P.heim[w],
+        h0 = (start && start[w]) || heim[w],
         voll = [];
       let x = h0.x,
         y = h0.y,
@@ -1684,8 +1686,8 @@ export const GGSCHREIN = (() => {
       // somebody idle for the whole step who stands where work is done: goes to his spot first
       if (!L.length) {
         const im = imWeg(P, D, F, x, y, w);
-        if (im || Math.hypot(P.heim[w].x - x, P.heim[w].y - y) > 0.4) {
-          const z = im ? ausweichen(P, D, F, w) : P.heim[w],
+        if (im || Math.hypot(heim[w].x - x, heim[w].y - y) > 0.4) {
+          const z = im && s !== SCHLUSS ? ausweichen(P, D, F, w) : heim[w],
             p = pfad(F, [x, y], [z.x, z.y], null),
             W = wegAus(p.p),
             dt = Math.max(0.5, W.L / GEH + 0.4),
@@ -1719,6 +1721,23 @@ export const GGSCHREIN = (() => {
     D.dauer = D.film.t[D.film.t.length - 1];
     P.geister += D.geister;
     return D;
+  }
+  const SCHLUSS = { schluss: true, titel: 'Fertig', setzt: [], nimmt: [], griffe: [] };
+  // side by side in front of the building
+  function feierabend(P) {
+    const F = feld(P, P.W.schritte.length),
+      B = P.bau,
+      mx = (B[0] + B[1]) / 2,
+      my = (B[2] + B[3]) / 2,
+      O = [];
+    for (let w = 0; w < LEUTE.length; w++) {
+      const x0 = mx + (w - 1.5) * 0.85,
+        y0 = B[3] + 2.3 + (w % 2) * 0.35,
+        k = freieZelle(F, x0, y0, 10),
+        q = k >= 0 && !freiBei(F, x0, y0) ? mitteVon(P.G, k) : [x0, y0];
+      O.push({ x: q[0], y: q[1], az: azVon(mx - q[0], my - q[1]) });
+    }
+    return O;
   }
   const imWeg = (P, D, F, x, y, w) => {
     if (!freiBei(F, x, y)) return true;
@@ -2117,7 +2136,10 @@ export const GGSCHREIN = (() => {
         h = [0, 1, 2].map(k => (m.a[0][k] * m.l[0]) / 2);
       bau.push([m.c[0] + h[0], m.c[1] + h[1], m.c[2] + h[2]], [m.c[0] - h[0], m.c[1] - h[1], m.c[2] - h[2]]);
     }
-    if (!bau.length) bau.push([(P.bau[0] + P.bau[1]) / 2, (P.bau[2] + P.bau[3]) / 2, 0.8]);
+    if (!bau.length) {
+      for (const x of [P.bau[0], P.bau[1]]) for (const y of [P.bau[2], P.bau[3]]) for (const z of [0.1, P.hoch]) bau.push([x, y, z]);
+      for (const q of D.ende) bau.push([q.x, q.y, 1.7]);
+    }
     const fasse = (Q, az0, nah) => {
       const b = kasten(Q),
         c = [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, clamp((b[4] + b[5]) / 2, 0.5, 6)];
