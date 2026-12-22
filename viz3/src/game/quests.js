@@ -409,10 +409,11 @@ export const QUESTS = (() => {
     markDirty(true);
   }
   // ---- the cabbage bed on Hubert's side (Frieda's favourite) ----
-  // (lage: it lies along the garden's west border, on Hubert's side, and turns with it; 6.5 m further south in the drawing then – in the real
-  // arrangement his table and chairs stand where it was. BED stays in the drawing, CAB.pts are places of the world.)
-  const BDY = LAGE.an ? -6.5 : 0,
-    BED = { x0: -16.3, x1: -12.7, y0: -11.4 + BDY, y1: -8.6 + BDY };
+  // (lage: it lies on Hubert's side of the garden's west border and turns with the garden; 3.5 m further west and 15 m further south in the
+  // drawing then – the real border runs further west, and where it was his way and his car are now. BED stays in the drawing, CAB.pts are
+  // places of the world.)
+  const [BDX, BDY] = LAGE.an ? [-3.5, -15] : [0, 0],
+    BED = { x0: -16.3 + BDX, x1: -12.7 + BDX, y0: -11.4 + BDY, y1: -8.6 + BDY };
   const CAB = (() => {
     LAGE.stelle(B(BED.x0, BED.x1, BED.y0, BED.y1, 0, 0.07, MAT.soil, { col: false, cast: false }));
     const pts = [];
@@ -931,7 +932,7 @@ export const QUESTS = (() => {
       f.fig.anim(dt, sp);
       const seen = inView(f.x, f.y, 0.6) && f.dist() < 45;
       if ((t > 3 && !seen) || t > 22) {
-        lost(LAGE.nach(-14.6 + Math.random() * 1.4, -10.2 + BDY + Math.random() * 1.0));
+        lost(LAGE.nach(-14.6 + BDX + Math.random() * 1.4, -10.2 + BDY + Math.random() * 1.0));
       }
       return true;
     };
@@ -1912,7 +1913,7 @@ export const QUESTS = (() => {
       }, 50);
     if (Q.fire.st === 'gather') showPile(6);
     else if (Q.fire.st === 'chop') showPile(Q.fire.chopped * 2);
-    if (Q.goat.st === 'search') lost(LAGE.nach(-14.6, -9.8 + BDY));
+    if (Q.goat.st === 'search') lost(LAGE.nach(-14.6 + BDX, -9.8 + BDY));
     if (Q.goat.st === 'done') {
       const d = DOOR.paddockgate;
       if (d) {

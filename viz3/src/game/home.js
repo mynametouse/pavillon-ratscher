@@ -360,8 +360,7 @@ const SEATS = (() => {
     }
   }, 'game/home:2');
   scan();
-  // Hubert's bench on his side (no model item); lage: it lies in his yard, not in the garden – where garden/hof_hubert.js has it
-  // (HOF.bench [x, y, heading one looks from it])
+  // Hubert's bench on his side (no model item); lage: where garden/hof_hubert.js has it (HOF.bench) – it looks into the garden and turns with it
   const hb = () => (LAGE.an && window.HOF && window.HOF.bench) || [-13.25, -0.1];
   PLAY.act({
     id: 'seat:hubertbench',
@@ -374,7 +373,7 @@ const SEATS = (() => {
         x: hb()[0],
         y: LAGE.an ? hb()[1] : -0.08,
         eye: 0.47 + 0.78,
-        yaw: hb()[2] ?? 90,
+        yaw: LAGE.az(90),
         pitch: -3,
         kind: 'sit',
         onSit: () => {

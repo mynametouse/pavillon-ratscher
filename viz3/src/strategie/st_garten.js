@@ -217,9 +217,9 @@ export const STGARTEN = (() => {
     );
   });
   // the free places for the suggestion (strategie/st_bau_data.js) – lage: turned with the garden; where the real arrangement has taken one (the
-  // carport, the wash house by the pavilion, the wooden house 4 m further north) another one on the meadow
+  // carport, the wash house by the pavilion, the wooden house 4 m, the workshop 12 m further north) others on the meadow
   const SPOTS = LAGE.an
-    ? [[-5, -14], [-5, -21.5], [-4.5, -6.5], [-5, 3.5], [5.5, -11.5]].map(p => LAGE.nach(p[0], p[1])) // prettier-ignore
+    ? [[-9, -15.5], [-7.5, -7], [-6, 4], [6, -11]].map(p => LAGE.nach(p[0], p[1])) // prettier-ignore
     : G.spots;
   // ---------------- places: the orchard, the nursery ----------------
   const centre = () => {
