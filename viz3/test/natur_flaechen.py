@@ -39,13 +39,13 @@ with lib.browser() as b:
     E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 15 * 60; DN.update(true); document.querySelectorAll('#toast').forEach(e => e.style.visibility = 'hidden'); 0")
     steps(6); lib.settle_light(pg)
     print(J("({ tier: GAME.RENDER.tier, on: GG.on, doy: GBKARTEN.doy(), az: GBLAGE.achse, n: GBAU.state.items.length })"), round(time.time() - T0), 's', flush=True)
-    # an open place on the lawn: free all round, far from trees
+    # an open place on the lawn: nothing of today in the grass there (planting holes, paths have no blades), far from trees and buildings
     fr = J("""(() => { const S = GPLAN.site(), T = (window.SITE.trees || []).map(GBLAGE.baum).filter(Boolean), out = [], inP = GBREGELN.inP;
       for (let x = -30; x < 34; x += 1) for (let y = -44; y < 34; y += 1) {
-        let ok = true; for (let i = -6; ok && i <= 6; i += 2) for (let j = -7; ok && j <= 7; j += 2) { const p = [x + i, y + j]; if (!inP(p, S.boundary) || S.buildings.some(b => b.foot && inP(p, b.foot))) ok = false; }
-        // (nothing of today in the grass there: the planting holes and paths have no blades)
-        for (let i = -4.5; ok && i <= 4.5; i += 0.5) for (let j = -4.5; ok && j <= 4.5; j += 0.5) if (!(BWKARTE.codeAt(x + i, y + j) & 31)) ok = false;
-        if (!ok) continue; let d = 1e9; for (const t of T) d = Math.min(d, Math.hypot(t[0] - x, t[1] - y)); for (const h of HEUTE.values()) if (h.r0) d = Math.min(d, Math.hypot(h.r0.c[0] - x, h.r0.c[1] - y)); out.push([x, y, +d.toFixed(1)]); } return out.sort((a, b) => b[2] - a[2]).slice(0, 5); })()""")
+        let ok = true; for (let i = -4; ok && i <= 4; i += 2) for (let j = -5; ok && j <= 5; j += 2.5) { const p = [x + i, y + j]; if (!inP(p, S.boundary) || S.buildings.some(b => b.foot && inP(p, b.foot))) ok = false; }
+        if (!ok) continue; let leer = 0; for (let i = -3.6; i <= 3.6; i += 0.6) for (let j = -3; j <= 3; j += 0.6) if (!(BWKARTE.codeAt(x + i, y + j) & 31)) leer++;
+        let d = 1e9; for (const t of T) d = Math.min(d, Math.hypot(t[0] - x, t[1] - y)); for (const h of HEUTE.values()) if (h.r0) d = Math.min(d, Math.hypot(h.r0.c[0] - x, h.r0.c[1] - y)); out.push([x, y, +d.toFixed(1), leer]); }
+      return out.sort((a, b) => a[3] - b[3] || b[2] - a[2]).slice(0, 5); })()""")
     x, y = (fr[0][0], fr[0][1]) if fr else (-5, -20); print('place', fr, flush=True)
     ansicht('fuss', x - 1.5, y - 7); E("NF.zaehle()")
     def teil(name, f):
@@ -84,10 +84,10 @@ with lib.browser() as b:
         ck('a double click sets a finished bed of the chosen card there', len(L) == 1 and L[0]['typ'] == 'beet-frei' and L[0]['n'] >= 7 and L[0]['pf'] == 'praerie' and abs(L[0]['x'] - x + 2.5) < 0.8, json.dumps(L))
         E("GG.waehle && GG.waehle(null); 0"); steps(3); E("GGZEICHNEN.starte('wiese-frei', { wiese: 'mohn' }, {}); 0"); steps(2); import math
         W = [(x + 3 + 2.4 * math.cos(a / 16 * 6.283) * (1.15 if a % 5 else 0.85), y + 1 + 3.0 * math.sin(a / 16 * 6.283)) for a in range(17)]
-        q = seite(*W[0]); pg.mouse.move(*q); steps(1); pg.mouse.down()
+        q = seite(*W[0]); pg.mouse.move(*q); steps(1); warum = [q, J(f"(() => {{ const e = document.elementFromPoint({q[0]}, {q[1]}); return [e && (e.id || e.className || e.tagName), GGZEICHNEN.S.typ, GGZEICHNEN.S.an]; }})()")]; pg.mouse.down()
         for w in W[1:]: q = seite(*w); pg.mouse.move(q[0], q[1], steps=3); steps(1)
-        pg.mouse.up(); steps(10); time.sleep(0.4); steps(10)
-        L = J("GBAU.state.items.map(i => ({ typ: i.typ, n: i.o.f && i.o.f.p.length, w: i.o.w, d: i.o.d, wiese: i.o.wiese }))")
+        warum.append(J("(() => { const T = GGZEICHNEN.S.strich; return T && [T.zieht, T.roh.length, T.p.length]; })()")); pg.mouse.up(); steps(10); time.sleep(0.4); steps(10); warum.append(J("[...document.querySelectorAll('#toast')].map(e => e.textContent)"))
+        L = J("GBAU.state.items.map(i => ({ typ: i.typ, n: i.o.f && i.o.f.p.length, w: i.o.w, d: i.o.d, wiese: i.o.wiese }))"); print('     ', warum, flush=True)
         ck('drawn with the mouse held: a poppy meadow with that outline', len(L) == 2 and L[1]['typ'] == 'wiese-frei' and L[1]['wiese'] == 'mohn' and 3.5 < L[1]['w'] < 7.5 and 4.5 < L[1]['d'] < 7.5, json.dumps(L))
         E("GG.waehle && GG.waehle(null); 0"); steps(20); bild('maus_vogel', f"GAME.orbit(195, 40, 13, [{x}, {y}, 0.2])"); ansicht('fuss', x - 1.5, y - 7); leer()
 
@@ -101,16 +101,16 @@ with lib.browser() as b:
         ansicht('vogel'); bild('wiese_vogel', f"GAME.orbit(200, 38, 12, [{x}, {y}, 0.3])"); ansicht('fuss', x - 1.5, y - 5.2); leer()
 
     def jahr():
-        # the same bed and the same meadow through the year, and the other plantings and edgings
+        # the other plantings and edgings (before the year: an autumn and a winter let the wild boars at the lawn), then the same bed and meadow through the year
+        for k, (st, rd) in enumerate((('praerie', 'stein'), ('stauden', 'klinker'), ('stauden', 'holz'), ('leer', 'stahl'))):
+            setz('beet-frei', x + (-4 if k % 2 == 0 else 3), y - 4.5 + (k // 2) * 5, json.dumps({'pflanzung': st, 'rand': rd}))
+        bild('raender_fuss', fuss(x - 4.5, y - 8, 8, -16)); bild('raender_nah', fuss(x - 3, y - 6.6, -10, -36)); ansicht('vogel'); bild('raender_vogel', f"GAME.orbit(190, 48, 15, [{x}, {y - 2}, 0.3])"); ansicht('fuss', x - 1.5, y - 7); leer()
         i = setz('beet-frei', x - 0.5, y - 3.4); j = setz('wiese-frei', x + 0.5, y + 2.4); t0 = E("CLOCK.t"); zahl = {}
         for name, tag in (('juli', 205), ('september', 262), ('januar', 20), ('april', 112)):
             E(f"CLOCK.t = Math.floor({t0} / 1440) * 1440 + ({tag} - 152) * 1440 + 14 * 60; DN.update(true); 0"); steps(12); time.sleep(0.4); steps(12); lib.settle_light(pg)
             zahl[name] = J("NF.dinge().map(d => d.tris)"); bild('jahr_' + name, fuss(x - 1.8, y - 7.6, 14, -13))
         ck('the bed changes with the year: fullest in summer, bare or dry in January', zahl['juli'][0] > zahl['januar'][0] * 1.3, json.dumps(zahl))
         E(f"CLOCK.t = {t0}; DN.update(true); 0"); steps(12); lib.settle_light(pg); leer()
-        for k, (st, rd) in enumerate((('praerie', 'stein'), ('stauden', 'klinker'), ('stauden', 'holz'), ('leer', 'stahl'))):
-            setz('beet-frei', x + (-4 if k % 2 == 0 else 3), y - 4.5 + (k // 2) * 5, json.dumps({'pflanzung': st, 'rand': rd}))
-        bild('raender_fuss', fuss(x - 4.5, y - 8, 8, -16)); bild('raender_nah', fuss(x - 3, y - 6.6, -10, -36)); ansicht('vogel'); bild('raender_vogel', f"GAME.orbit(190, 48, 15, [{x}, {y - 2}, 0.3])"); ansicht('fuss', x - 1.5, y - 7); leer()
 
     def huegel():
         # the lawn itself rises: the ground under the walker, a bench stands on it, a bed and a path lie over it; no edge at its rim; gone, the ground is as it was
