@@ -304,6 +304,7 @@ export function mkFence(spec) {
   f.group.traverse(o => {
     o.userData.noMerge = true;
     o.userData.fence = f.id;
+    if (o.isMesh) o.matrixAutoUpdate = false; // static: geometry baked in world space; the group may still move
   });
   FENCES.push(f);
   return f;
