@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { INSREIN } from '../../src/tiere/insekten_rein.js';
 
-const { ARTEN, aktiv, klima, lockt, neu, schritt, istFalter, laut, doppler, WELLEN } = INSREIN;
+const { ARTEN, aktiv, klima, lockt, neu, schritt, istFalter, laut, doppler, WELLEN, drin, verstellt } = INSREIN;
 const L = (doy, o = {}) => ({ doy, el: 50, T: 20, regen: 0, wind: 1, wolken: 0, ...o });
 const TAGS = ['biene', 'hummel', 'schwebfliege', ...Object.keys(ARTEN).filter(istFalter)];
 function zufall(s) {
@@ -47,7 +47,8 @@ function welt(seed, n = 50) {
 
 test('nobody in winter, nobody in the rain, no day insect at night', () => {
   for (const id of Object.keys(ARTEN))
-    for (const d of [1, 20, 40, 325, 345, 365]) assert.equal(aktiv(id, L(d, { T: 12 })), 0, id + ' day ' + d);
+    for (const d of [1, 20, 40, 325, 345, 365])
+      for (const el of [50, 0, -20]) assert.equal(aktiv(id, L(d, { T: 12, el })), 0, id + ' day ' + d);
   for (const id of TAGS) {
     assert.equal(aktiv(id, L(175, { regen: 0.8 })), 0, id + ' in the rain');
     assert.equal(aktiv(id, L(175, { el: -8 })), 0, id + ' at night');
@@ -164,6 +165,30 @@ test('a long frame flies like short ones: nothing leaps', () => {
       x = a.x;
       y = a.y;
       z = a.z;
+    }
+  }
+});
+
+test('a house is flown round or over, never through', () => {
+  // a hut of 4 × 3 m, turned by 30 degrees, in the middle of the flowers
+  const w = Math.PI / 6,
+    H = [{ x: 0, y: 0, c: Math.cos(w), s: Math.sin(w), hx: 2, hy: 1.5, z0: -1, z1: 2.8 }];
+  assert.ok(drin(0, 0, 1, H) && !drin(0, 0, 3, H) && !drin(3, 0, 1, H));
+  assert.ok(verstellt(-4, 0, 4, 0, 1, H), 'the hut stands between');
+  assert.ok(!verstellt(-4, 0, 4, 0, 3.2, H), 'above the roof the way is free');
+  assert.ok(!verstellt(-4, 3.4, 4, 3.4, 1, H), 'beside it too');
+  for (const id of TAGS) {
+    const W = welt(21, 80);
+    W.haus = H;
+    for (const o of W.orte) {
+      // (the flowers stand outside)
+      o.x += Math.sign(o.x) * 2.6;
+      o.y += Math.sign(o.y) * 2.6;
+    }
+    const a = neu(id, 4, 4, 1.2, W.R);
+    for (let i = 0; i < 60 * 60 && !a.weg; i++) {
+      schritt(a, 1 / 60, W);
+      assert.ok(!drin(a.x, a.y, a.z, H), id + ' in the hut at ' + [a.x, a.y, a.z].map(v => v.toFixed(2)));
     }
   }
 });

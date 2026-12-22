@@ -7,7 +7,7 @@
 #   - seen for the first time: an entry in the discovery book with one sentence
 #   - pictures: the studio (every kind large, sitting and in flight), a bee at a hand's breadth, the bed from two metres, the lawn
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9208 --serve natur_insekten
-import sys, os, time, json, base64
+import sys, os, time, json, base64, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
@@ -21,19 +21,23 @@ HELP = """window.NI = {
   bild(x, y, z, a, b, c, fov, q = 0.9) { const k = GAME.cam; k.near = 0.02; k.fov = fov; k.updateProjectionMatrix(); k.position.set(x, z, -y); k.up.set(0, 1, 0); k.lookAt(a, c, -b); k.updateMatrixWorld(true);
     if (window.VEG) VEG.update(k.position); INSEKTEN.debug.zeichne(); GAME.RENDER.composer.render(); const u = document.querySelector('#stage canvas').toDataURL('image/jpeg', q); k.near = 0.1; k.updateProjectionMatrix(); return u; },
   // the studio: a renderer of its own, a plain green, the sun from the left
-  studio(art) { if (!NI.st) { const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(1280, 760); R.toneMapping = THREE.AgXToneMapping; R.toneMappingExposure = 1.22;
+  studio(art, teil = 0) { if (!NI.st) { const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(1280, 760); R.toneMapping = THREE.AgXToneMapping; R.toneMappingExposure = 1.22;
       const S = new THREE.Scene(); S.background = new THREE.Color(0x6f8550); const I = INSBILD.neu({ nah: 64, fern: 300 }); S.add(I.nah, I.fern); NI.st = { R, S, I, cam: new THREE.PerspectiveCamera(30, 1280 / 760, 0.005, 50) }; }
     const { R, S, I, cam } = NI.st, K = INSBILD.KIND, nm = a => { const l = Math.hypot(...a); return a.map(v => v / l); },
       kam = (p, z, f) => { cam.position.set(p[0], p[2], -p[1]); cam.fov = f; cam.updateProjectionMatrix(); cam.lookAt(z[0], z[2], -z[1]); cam.updateMatrixWorld(); };
     I.anfang(); I.U.uZ.value = 1.3;
     if (art === 'sitzt' || art === 'fliegt') { const luft = art === 'fliegt' ? 1 : 0, L = Object.keys(K);
-      L.forEach((k, i) => { const T0 = INSBILD.T[k], g = T0.wie ? INSBILD.T[T0.wie] : T0, fm = (T0.fl || g.fl)[0], an = 0.85, F = nm([Math.sin(an), -Math.cos(an), luft ? 0.25 : 0]), U = nm([-F[0] * F[2], -F[1] * F[2], 1 - F[2] * F[2]]);
-        I.einer(((i % 6) - 2.5) * 1.55, 0, (1 - Math.floor(i / 6)) * 1.4, fm === 0 ? 0.55 : fm > 1.5 ? 0.85 : 1, F, U, fm === 0 ? (luft ? 0.5 : 0.18) : fm > 1.5 ? 0.25 : /schweb|fliege|gold/.test(k) ? 0.35 : 0, fm === 0 ? 0 : luft, K[k], 0.3, luft, 0); });
-      kam([0, -9.2, 2.8], [0, 0, 0], 26); }
+      L.slice(teil * 9, teil * 9 + 9).forEach((k, i) => { const T0 = INSBILD.T[k], g = T0.wie ? INSBILD.T[T0.wie] : T0, fm = (T0.fl || g.fl)[0], an = 0.85, F = nm([Math.sin(an), -Math.cos(an), luft ? 0.25 : 0]), U = nm([-F[0] * F[2], -F[1] * F[2], 1 - F[2] * F[2]]);
+        I.einer(((i % 3) - 1) * 1.6, 0, (1 - Math.floor(i / 3)) * 1.05, fm === 0 ? 0.55 : fm > 1.5 ? 0.85 : 1, F, U, fm === 0 ? (luft ? 0.5 : 0.18) : fm > 1.5 ? 0.25 : /schweb|fliege|gold/.test(k) ? 0.35 : 0, fm === 0 ? 0 : luft, K[k], 0.3, luft, k === 'leucht' ? 1 : -0.9); });
+      kam([0, -9.2, 2.8], [0, 0, 0], 20); }
     else if (art === 'wahr') { const F = nm([0.7, -0.7, 0]), u = [0, 0, 1], e = [['biene', 0.013, 0, 0], ['biene', 0.013, 0, 1], ['erd', 0.019, 0, 0], ['erd', 0.019, 0, 1], ['acker', 0.017, 0, 1], ['schweb', 0.011, 0.35, 1], ['pfau', 0.02, 0.25, 0], ['zitrone', 0.021, 1.45, 0], ['blau', 0.012, 0.4, 0], ['weiss', 0.019, 0.8, 1]];
       e.forEach(([k, s, fl, l], i) => I.einer((i - 4.5) * 0.05, 0, 0.02 * (i % 2), s, F, u, fl, l, K[k], 0.3, l, 0)); kam([0, -0.55, 0.22], [0, 0, 0.01], 50); }
     I.U.uPx.value = 760 / (2 * Math.tan(cam.fov * Math.PI / 360)); I.ende(); R.render(S, cam); return R.domElement.toDataURL('image/jpeg', 0.92); },
   atlas() { return NI.st.I.bild.toDataURL('image/png'); },
+  // a place on the lawn under the open sky, 4 … 9 m from a house, looking at it: [x, y, yaw]
+  wiese() { const [cx, cy] = LAGE.C; let best = null; for (let r = 5; r < 22; r += 1.5) for (let a = 0; a < 6.28; a += 0.35) { const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r, k = BWKARTE.codeAt(x, y) & 31; if (k !== 18 && k !== 1) continue;
+      const S = GPLAN.site().buildings.map(b => b.foot.reduce((m, p) => [m[0] + p[0] / 4, m[1] + p[1] / 4], [0, 0])), d = S.map(p => Math.hypot(p[0] - x, p[1] - y)), m = Math.min(...d); if (m < 5 || m > 9) continue; const p = S[d.indexOf(m)];
+      if (!best || m < best[3]) best = [x, y, Math.atan2(p[0] - x, p[1] - y) * 57.2958, m]; } return best || [cx, cy - 8, 0]; },
   // draw calls of the two meshes in one frame
   zieht() { const R = GAME.R, f = R.renderBufferDirect; let n = 0; R.renderBufferDirect = function (c, s, g, m, o, gr) { if (/^insekten/.test(o.name)) n++; return f.apply(this, arguments); }; GAME.shot(); R.renderBufferDirect = f; return n; },
 }"""
@@ -55,8 +59,10 @@ with lib.browser() as b:
 
     # ---- the studio: every kind large ----
     try:
-        for a in ['sitzt', 'fliegt', 'wahr']:
-            speicher('01_studio_' + a, E(f"NI.studio('{a}')"))
+        for teil in range(3):
+            speicher(f'01_studio_sitzt_{teil}', E(f"NI.studio('sitzt', {teil})"))
+            speicher(f'01_studio_fliegt_{teil}', E(f"NI.studio('fliegt', {teil})"))
+        speicher('01_studio_wahr', E("NI.studio('wahr')"))
         speicher('00_atlas', E('NI.atlas()'))
         E('NI.st.R.dispose(); NI.st = null; 0')
     except Exception as e:
@@ -114,12 +120,13 @@ with lib.browser() as b:
             print('note nobody for', name, flush=True)
             return
         t = q[0]
-        # the camera on the side towards the sun and a little above
-        s = J('[INSEKTEN.S.L.el, DN.sky(DN.jdOf(CLOCK.t)).sunAz]')
-        E('0')
-        import math
-        w = math.radians(s[1] - 23.46 + 35)
-        speicher(name, E(f"NI.bild({t['x']} + {math.sin(w) * d}, {t['y']} + {math.cos(w) * d}, {t['z']} + {d * 0.55}, {t['x']}, {t['y']}, {t['z']}, {fov})"))
+        # the camera on the side the blossom looks to (nothing in between), a little above
+        n = t['n'] or [0.5, -0.86, 0]
+        if abs(n[2]) > 0.7 or t['st'] != 'sitz': n = [0.5, -0.86, 0]
+        q = math.hypot(n[0], n[1]) or 1
+        nx, ny = n[0] / q, n[1] / q
+        nx, ny = nx * 0.87 - ny * 0.5, ny * 0.87 + nx * 0.5
+        speicher(name, E(f"NI.bild({t['x']} + {nx * d}, {t['y']} + {ny * d}, {t['z']} + {d * 0.5}, {t['x']}, {t['y']}, {t['z']}, {fov})"))
     nah('20_biene_sitzt', "t.id === 'biene' && t.st === 'sitz'")
     nah('21_hummel_sitzt', "t.id === 'hummel' && t.st === 'sitz'")
     nah('22_biene_fliegt', "t.id === 'biene' && (t.st === 'zu' || t.st === 'pruef')")
@@ -161,13 +168,22 @@ with lib.browser() as b:
     ck('entered in the discovery book with a sentence', any(e[0] in ('biene', 'hummel') and len(e[2] or '') > 20 for e in ev), json.dumps(ev, ensure_ascii=False)[:300])
 
     # ---- the lawn of today: clover and daisies ----
-    r = J('LAGE.nach(9.5, 12)')
-    E(f"GAME.view({r[0]}, {r[1]}, 1.62, 200, -30, 55); INSEKTEN.debug.neu(); 0")
+    r = J('NI.wiese()')
+    E(f"GAME.view({r[0]}, {r[1]}, 1.62, {r[2]}, -30, 55); INSEKTEN.debug.neu(); 0")
     for i in range(25): E('GAME.step(0.1)')
     st = J('INSEKTEN.stand()')
     print('lawn', json.dumps(st), flush=True)
     ck('clover in the lawn draws some too', st['zahl'].get('biene', 0) + st['zahl'].get('hummel', 0) >= 1, json.dumps(st['zahl']))
     lib.shot(pg, OUT, '30_rasen')
+    ck('the houses are known', st['haeuser'] >= 2, str(st['haeuser']))
+    # many of them round the houses for half a minute: nobody flies through a wall
+    E("INSEKTEN.debug.zwinge('biene', 24); INSEKTEN.debug.zwinge('weissling', 8); INSEKTEN.debug.zwinge('hummel', 10); 0")
+    drin = 0
+    for i in range(60):
+        E('GAME.step(0.5)')
+        drin += E('INSEKTEN.debug.tiere().filter(t => t.imHaus).length')
+    ck('nobody flies through a wall', drin == 0, f"{drin} of {E('INSEKTEN.debug.tiere().length') * 60} looks")
+    E("for (const k of ['biene', 'weissling', 'hummel']) INSEKTEN.debug.zwinge(k, null); 0")
 
     # ---- when nobody flies ----
     def nichts(name):

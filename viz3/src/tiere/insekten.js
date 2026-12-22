@@ -367,7 +367,46 @@ export const INSEKTEN = (() => {
         });
       }
   }
+  // ---------------- the houses round one: today's (gplan/gplan.js site) and the planned ones with walls ----------------
+  // (the carport and whatever else is open one flies through)
+  const OFFEN = new Set(['carport']);
+  function haeuser(x, y) {
+    const H = [];
+    const kasten = (cx, cy, ax, ay, hx, hy, z1) => {
+      if (hyp(cx - x, cy - y) > 26) return;
+      const l = hyp(ax, ay) || 1,
+        g = grund(cx, cy);
+      H.push({ x: cx, y: cy, c: ax / l, s: ay / l, hx, hy, z0: g - 1, z1: g + z1 });
+    };
+    try {
+      const G = window.GPLAN && window.GPLAN.site && window.GPLAN.site();
+      for (const b of (G && G.buildings) || []) {
+        if (OFFEN.has(b.key)) continue;
+        // (before the pavilion is built the old garage stands on its slab)
+        const alt = b.key === 'pavillon' && (window.PHASE | 0) < 1 && b.platte,
+          f = alt ? b.platte : b.foot;
+        if (!f || f.length !== 4) continue;
+        const mx = (f[0][0] + f[2][0]) / 2,
+          my = (f[0][1] + f[2][1]) / 2,
+          ux = f[1][0] - f[0][0],
+          uy = f[1][1] - f[0][1];
+        kasten(mx, my, ux, uy, hyp(ux, uy) / 2, hyp(f[2][0] - f[1][0], f[2][1] - f[1][1]) / 2, alt ? 2.3 : b.h || 3);
+      }
+      const L = window.GB3D && window.GB3D.LIVE;
+      if (L)
+        for (const e of L.values()) {
+          const F = e.B && e.B.facts;
+          if (!F || !F.geschlossen || !e.group || !e.group.visible) continue;
+          const a = (e.it.az * Math.PI) / 180;
+          kasten(e.it.x, e.it.y, Math.sin(a), Math.cos(a), e.B.foot.hx, e.B.foot.hy, F.first || 3);
+        }
+    } catch (e) {
+      S.err = 'haeuser: ' + ((e && e.message) || e);
+    }
+    return H;
+  }
   function orteNeu(x, y, doy) {
+    W.haus = haeuser(x, y);
     // (whoever sits keeps its place: it is let go when it flies on)
     const L = [];
     ausNetzen(L, x, y, 9);
@@ -379,6 +418,9 @@ export const INSEKTEN = (() => {
       } catch (e) {
         S.err = 'quelle: ' + ((e && e.message) || e);
       }
+    // (what blooms behind glass is out of reach)
+    if (W.haus.length)
+      for (let i = L.length - 1; i >= 0; i--) if (I.drin(L[i].x, L[i].y, L[i].z, W.haus)) L.splice(i, 1);
     // how much each kind is drawn here
     const Z = {};
     for (const id of Object.keys(A)) Z[id] = 0;
@@ -402,6 +444,7 @@ export const INSEKTEN = (() => {
   const W = {
     R,
     boden: grund,
+    haus: [],
     beob: [0, 0, 0],
     v: 0,
     wind: [0, 0],
@@ -429,7 +472,8 @@ export const INSEKTEN = (() => {
         if (!weit && d > 3.5) continue;
         const e = hyp(o.x - W.beob[0], o.y - W.beob[1]);
         const w = ((g * g) / (1 + 3 * o.frei)) * (weit ? 1 / (1 + e * e * 0.08) : 1 / (0.06 + d * d)) * R();
-        if (w > bw) {
+        // (no house in the way)
+        if (w > bw && !I.verstellt(a.x, a.y, o.x, o.y, Math.max(a.z, o.z) + 0.3, W.haus)) {
           bw = w;
           best = o;
         }
@@ -468,6 +512,7 @@ export const INSEKTEN = (() => {
         z = o.z - grund(o.x, o.y) + 0.03 + R() * 0.4 * f;
       }
     }
+    if (I.drin(x, y, grund(x, y) + z, W.haus)) return null;
     const a = I.neu(id, x, y, grund(x, y) + z, R),
       Z = ZEILE[id] || ['biene'];
     a.zeile = INSBILD.KIND[Z[Math.floor(R() * R() * Z.length)]];
@@ -559,12 +604,14 @@ export const INSEKTEN = (() => {
         d = _v.distanceTo(cam.position),
         falter = K.falter !== undefined,
         g = ((falter ? K.spann * 0.8 : K.lang) * px) / Math.max(d, 0.05);
-      if (g < 0.35) continue;
+      if (g < 0.5) continue;
       zu++;
       if (g > (falter ? 3.2 : 3.4)) {
         const luft = a.st === 'sitz' ? 0 : a.st === 'land' ? 0.6 : 1,
           tf = falter && a.fl0 !== undefined ? clamp((a.fl - a.fl0) / Math.max(dt, 0.008) / 60, -1, 1) : 0;
-        B.einer(a.x, a.y, a.z, K.lang * a.gr, a.f, a.u, a.fl, falter ? tf : a.blur, a.zeile, a.muster, luft, 0);
+        // (two of three collect pollen: more on their legs with every blossom)
+        const poll = a.muster > 0.35 && (a.id === 'biene' || a.id === 'hummel') ? -clamp(a.blueten / 14, 0, 1) : 0;
+        B.einer(a.x, a.y, a.z, K.lang * a.gr, a.f, a.u, a.fl, falter ? tf : a.blur, a.zeile, a.muster, luft, poll);
       } else {
         // (a butterfly far off flickers with its wings)
         const s = falter ? K.spann * (0.35 + 0.4 * Math.abs(Math.cos(a.fl))) : K.lang * 0.62;
@@ -713,6 +760,7 @@ export const INSEKTEN = (() => {
       lage: S.L && Object.fromEntries(Object.entries(S.L).map(([k, v]) => [k, +(+v).toFixed(2)])),
       zahl: zahl(),
       orte: S.orte.length,
+      haeuser: W.haus.length,
       zieht: S.zieht && Object.fromEntries(Object.entries(S.zieht).map(([k, v]) => [k, +v.toFixed(1)])),
       sicht: S.sicht || 0,
       nah: S.bild ? S.bild.n[0] : 0,
@@ -735,8 +783,8 @@ export const INSEKTEN = (() => {
         S.L = null;
       },
       setze(id, x, y, z) {
-        const a = herein(id, true);
-        Object.assign(a, { x, y, z: z === undefined ? grund(x, y) + 0.5 : z });
+        const a = herein(id, true) || herein(id, false);
+        if (a) Object.assign(a, { x, y, z: z === undefined ? grund(x, y) + 0.5 : z });
         return S.tiere.length;
       },
       leer: leeren,
@@ -764,6 +812,8 @@ export const INSEKTEN = (() => {
           st: a.st,
           blueten: a.blueten,
           art: a.site ? a.site.art : '',
+          n: a.site ? a.site.n.map(v => +v.toFixed(2)) : null,
+          imHaus: I.drin(a.x, a.y, a.z, W.haus),
           d: a.site ? +hyp(a.x - a.site.x, a.y - a.site.y, a.z - a.site.z).toFixed(3) : -1,
         })),
     },

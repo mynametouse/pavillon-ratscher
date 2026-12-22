@@ -16,7 +16,8 @@
 //        blur (0–1: wings a blur), weg: true when it has left }
 //   a place: { x, y, z, n: [outward normal of what one lands on], r: how far it may crawl (m), frei: how many sit there }
 export const INSREIN = (() => {
-  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
+  const hyp = Math.hypot,
+    clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
     sst = (a, b, x) => {
       const t = clamp((x - a) / (b - a || 1e-9), 0, 1);
       return t * t * (3 - 2 * t);
@@ -188,6 +189,182 @@ export const INSREIN = (() => {
         text: 'Nur das Männchen ist blau. Die Raupen des Bläulings werden oft von Ameisen bewacht.',
         wo: 'Auf mageren Wiesen mit Hornklee, dicht über dem Gras.',
         wann: 'Mai bis September.',
+      },
+      // ---- at the water ----
+      mosaik: {
+        name: 'Blaugrüne Mosaikjungfer',
+        latin: 'Aeshna cyanea',
+        jahr: [[178, 200, 272, 302, 1]],
+        el: [-3, 4, 91, 92],
+        T: [13, 18],
+        wind: [5, 9],
+        sonne: 0.4,
+        lang: 0.073,
+        spann: 0.105,
+        v: 4.2,
+        hz: 38,
+        text: 'Die Blaugrüne Mosaikjungfer ist neugierig: Sie bleibt vor einem in der Luft stehen und schaut.',
+        wo: 'Am Bach und an Gartenteichen, auf der Jagd auch weit davon.',
+        wann: 'Juli bis Oktober, bis in die Dämmerung.',
+      },
+      pracht: {
+        name: 'Blauflügel-Prachtlibelle',
+        latin: 'Calopteryx virgo',
+        jahr: [[132, 150, 222, 248, 1]],
+        el: [12, 22, 91, 92],
+        T: [15, 20],
+        wind: [4, 8],
+        sonne: 0.8,
+        lang: 0.048,
+        spann: 0.066,
+        v: 1.5,
+        fs: 13,
+        text: 'Die Prachtlibelle lebt nur an sauberen, kühlen Bächen – das Männchen bewacht dort ein paar Meter Ufer.',
+        wo: 'Auf Halmen über dem Bach, in der Sonne.',
+        wann: 'Mitte Mai bis Ende August.',
+      },
+      azur: {
+        name: 'Hufeisen-Azurjungfer',
+        latin: 'Coenagrion puella',
+        jahr: [[122, 140, 206, 238, 1]],
+        el: [12, 22, 91, 92],
+        T: [14, 19],
+        wind: [3.5, 7],
+        sonne: 0.7,
+        lang: 0.035,
+        spann: 0.044,
+        v: 0.9,
+        fs: 24,
+        text: 'Die Azurjungfer ist dünn wie eine Stricknadel und legt ihre Eier zu zweit, im Tandem, in Wasserpflanzen.',
+        wo: 'Zwischen Schilf und Seerosen am Teich.',
+        wann: 'Mai bis August.',
+      },
+      // ---- where it smells ----
+      fliege: {
+        name: 'Stubenfliege',
+        latin: 'Musca domestica',
+        jahr: [[96, 135, 275, 318, 1]],
+        el: [-2, 4, 91, 92],
+        T: [11, 17],
+        wind: [6, 10],
+        sonne: 0.1,
+        lang: 0.0075,
+        spann: 0.015,
+        v: 2,
+        hz: 190,
+        text: 'Fliegen schmecken mit den Füßen – deshalb laufen sie über alles, was nach Essen riecht.',
+        wo: 'Am Kompost, bei den Ziegen und am gedeckten Tisch.',
+        wann: 'April bis Oktober.',
+      },
+      // ---- evening and night ----
+      zuckmuecke: {
+        name: 'Zuckmücken',
+        latin: 'Chironomidae',
+        jahr: [[88, 120, 268, 300, 1]],
+        el: [-7, -3.5, 5, 11],
+        T: [8, 13],
+        wind: [1.5, 3.5],
+        sonne: 0,
+        lang: 0.005,
+        spann: 0.007,
+        v: 0.8,
+        text: 'Zuckmücken stechen nicht: Im Schwarm tanzen die Männchen in der Dämmerung und warten auf ein Weibchen.',
+        wo: 'Als Säule über dem Bach, einem Weg oder einem Busch.',
+        wann: 'An milden, windstillen Abenden von April bis Oktober.',
+      },
+      stechmuecke: {
+        name: 'Stechmücke',
+        latin: 'Culex pipiens',
+        jahr: [[128, 152, 252, 280, 1]],
+        el: [-40, -30, 1.5, 6],
+        T: [13, 18],
+        wind: [2, 4.5],
+        sonne: 0,
+        lang: 0.006,
+        spann: 0.009,
+        v: 0.7,
+        hz: 520,
+        text: 'Nur das Weibchen sticht. Es brütet in stehendem Wasser – eine offene Regentonne genügt.',
+        wo: 'Am Bach, am Teich und an Regentonnen.',
+        wann: 'An warmen Abenden von Mai bis September.',
+      },
+      motte: {
+        name: 'Hausmutter',
+        latin: 'Noctua pronuba',
+        jahr: [[95, 135, 280, 312, 1]],
+        el: [-91, -90, -9, -5],
+        T: [7, 12],
+        wind: [4, 8],
+        sonne: 0,
+        lang: 0.024,
+        spann: 0.05,
+        v: 1.5,
+        fs: 20,
+        text: 'Nachtfalter kreisen um Lampen, weil sie dem Licht den Rücken zudrehen – so halten sie sonst oben und unten auseinander.',
+        wo: 'An Lampen, die nachts brennen, und an duftenden Blüten.',
+        wann: 'Mai bis Oktober, nachts.',
+      },
+      leucht: {
+        name: 'Glühwürmchen',
+        latin: 'Lamprohiza splendidula',
+        jahr: [[160, 170, 188, 204, 1]],
+        el: [-91, -90, -8, -5.5],
+        T: [10, 14],
+        wind: [2.5, 5],
+        sonne: 0,
+        lang: 0.0095,
+        spann: 0.016,
+        v: 0.42,
+        text: 'Das Licht der Glühwürmchen ist kalt: Fast die ganze Energie wird Licht, kaum etwas Wärme.',
+        wo: 'Über hohem Gras am Bach und an der Hecke; die flügellosen Weibchen leuchten unten im Gras.',
+        wann: 'In warmen Nächten um Johanni, Ende Juni, etwa von zehn bis Mitternacht.',
+      },
+      // ---- small finds ----
+      marienkaefer: {
+        name: 'Siebenpunkt',
+        latin: 'Coccinella septempunctata',
+        jahr: [[84, 110, 268, 298, 1]],
+        el: [6, 14, 91, 92],
+        T: [10, 15],
+        wind: [6, 10],
+        sonne: 0.5,
+        lang: 0.0072,
+        spann: 0.018,
+        v: 1.2,
+        hz: 85,
+        text: 'Der Siebenpunkt klettert immer nach oben und fliegt von der Spitze ab. Er frisst rund fünfzig Blattläuse am Tag.',
+        wo: 'An Halmen und Blütenstielen.',
+        wann: 'April bis Oktober.',
+      },
+      ameise: {
+        name: 'Schwarze Wegameise',
+        latin: 'Lasius niger',
+        jahr: [[92, 118, 262, 290, 1]],
+        el: [-12, 0, 91, 92],
+        T: [10, 15],
+        wind: [9, 14],
+        sonne: 0,
+        lang: 0.0042,
+        spann: 0.0042,
+        v: 0.03,
+        text: 'Ameisen folgen einer Duftspur: Je mehr sie laufen, desto stärker riecht der Weg.',
+        wo: 'Als Straße an der Kante von Platten und Wegen, vom Nest unter dem Stein zu den Blattläusen.',
+        wann: 'April bis Oktober.',
+      },
+      heuschrecke: {
+        name: 'Gemeiner Grashüpfer',
+        latin: 'Pseudochorthippus parallelus',
+        jahr: [[172, 195, 278, 305, 1]],
+        el: [4, 12, 91, 92],
+        T: [14, 19],
+        wind: [8, 12],
+        sonne: 0.5,
+        lang: 0.017,
+        spann: 0.017,
+        v: 2.4,
+        text: 'Der Grashüpfer streicht mit dem Hinterbein über den Flügel – sein Lied macht er also mit den Beinen.',
+        wo: 'Im hohen Gras der Wiese; beim Gehen springen sie vor einem auf.',
+        wann: 'Juli bis Oktober, in der Sonne.',
       },
     };
   // what a butterfly is (they share their flight)
@@ -486,6 +663,82 @@ export const INSREIN = (() => {
     a.sx = s.x + (e1[0] * Math.cos(w) + e2[0] * Math.sin(w)) * q;
     a.sy = s.y + (e1[1] * Math.cos(w) + e2[1] * Math.sin(w)) * q;
     a.sz = s.z + (e1[2] * Math.cos(w) + e2[2] * Math.sin(w)) * q;
+  }
+
+  // ---------------- houses ----------------
+  // a house is a box { x, y: its middle, c, s: cosine and sine of its long side's direction (counter-clockwise from east), hx, hy: half its size,
+  // z0, z1: from where to where (the ridge) }. Who flies into one is set back outside the wall, goes on along it and climbs – so it comes round the
+  // corner or over the roof, never through
+  function wand(a, H) {
+    let an = false;
+    for (const b of H) {
+      if (a.z > b.z1 || a.z < b.z0) continue;
+      const dx = a.x - b.x,
+        dy = a.y - b.y,
+        lx = dx * b.c + dy * b.s,
+        ly = -dx * b.s + dy * b.c,
+        ex = b.hx + 0.04 - Math.abs(lx),
+        ey = b.hy + 0.04 - Math.abs(ly);
+      if (ex <= 0 || ey <= 0) continue;
+      an = true;
+      // out through the nearest wall
+      let nx, ny, t;
+      if (ex < ey) {
+        const g = lx < 0 ? -1 : 1;
+        nx = b.c * g;
+        ny = b.s * g;
+        t = ex;
+      } else {
+        const g = ly < 0 ? -1 : 1;
+        nx = -b.s * g;
+        ny = b.c * g;
+        t = ey;
+      }
+      a.x += nx * t;
+      a.y += ny * t;
+      const vn = a.vx * nx + a.vy * ny;
+      if (vn < 0) {
+        a.vx -= 1.4 * vn * nx;
+        a.vy -= 1.4 * vn * ny;
+      }
+      a.vz = Math.max(a.vz, 0.25);
+    }
+    return an;
+  }
+  // inside one of the houses?
+  const drin = (x, y, z, H) =>
+    H.some(b => {
+      const dx = x - b.x,
+        dy = y - b.y;
+      return z < b.z1 && z > b.z0 && Math.abs(dx * b.c + dy * b.s) < b.hx && Math.abs(dy * b.c - dx * b.s) < b.hy;
+    });
+  // does a house stand in the straight way (at the height z)?
+  function verstellt(ax, ay, bx, by, z, H) {
+    for (const b of H) {
+      if (z > b.z1 || z < b.z0) continue;
+      const px = (ax - b.x) * b.c + (ay - b.y) * b.s,
+        py = (ay - b.y) * b.c - (ax - b.x) * b.s,
+        qx = (bx - b.x) * b.c + (by - b.y) * b.s,
+        qy = (by - b.y) * b.c - (bx - b.x) * b.s;
+      let t0 = 0,
+        t1 = 1,
+        zu = true;
+      for (const [p, d, h] of [
+        [px, qx - px, b.hx],
+        [py, qy - py, b.hy],
+      ]) {
+        if (Math.abs(d) < 1e-9) {
+          if (Math.abs(p) >= h) zu = false;
+          continue;
+        }
+        const u = (-h - p) / d,
+          v = (h - p) / d;
+        t0 = Math.max(t0, Math.min(u, v));
+        t1 = Math.min(t1, Math.max(u, v));
+      }
+      if (zu && t0 < t1) return true;
+    }
+    return false;
   }
 
   // ---------------- bees and bumblebees ----------------
@@ -922,7 +1175,698 @@ export const INSREIN = (() => {
   }
   const _nn = [0, 0, 1];
 
-  const FLUG = { biene: immen, hummel: immen, schwebfliege: schweb };
+  // ---------------- dragonflies ----------------
+  // zieht: along its beat over the water, fast and level · steht: it hangs in the air for a moment · schaut: it comes and looks at one, face to
+  // face, and is gone · each turn a dart
+  function libelle(a, dt, W) {
+    const A = ARTEN[a.id],
+      R = W.R;
+    a.t -= dt;
+    if (a.st === 'frei') {
+      a.runden = (a.runden || 0) + 1;
+      const s = a.runden > 10 + a.muster * 16 ? null : W.wasser(a, R() < 0.3);
+      if (!s) a.st = 'weg';
+      else {
+        const nahe = hyp(a.x - W.beob[0], a.y - W.beob[1]) < 9;
+        if (nahe && W.v < 0.4 && !a.gesehen && W.blick && R() < 0.3) {
+          a.st = 'schaut';
+          a.gesehen = true;
+          a.t = 3.2 + R() * 1.6;
+          a.seite0 = (R() - 0.5) * 0.7;
+        } else {
+          a.zx = s.x + (R() - 0.5) * 0.9;
+          a.zy = s.y + (R() - 0.5) * 0.9;
+          a.zz = s.z + 0.35 + R() * 1.1;
+          a.st = 'zieht';
+          a.t = 5;
+        }
+        a.tempo = A.v * (0.55 + 0.6 * R());
+      }
+    }
+    if (a.st === 'schaut') {
+      // a good metre before the eyes, a little below them
+      const b = W.blick,
+        d0 = 1.25;
+      a.zx = W.beob[0] + b[0] * d0 + b[1] * a.seite0;
+      a.zy = W.beob[1] + b[1] * d0 - b[0] * a.seite0;
+      a.zz = W.beob[2] - 0.12 + b[2] * d0 * 0.7;
+    }
+    if (a.st === 'zieht' || a.st === 'schaut' || a.st === 'steht') {
+      const dx = a.zx - a.x,
+        dy = a.zy - a.y,
+        dz = a.zz - a.z,
+        d = hyp(dx, dy, dz) || 1e-6;
+      drift(a.n, dt, a.st === 'steht' ? 0.3 : 0.5, a.st === 'steht' ? 0.05 : 0.35, R);
+      const v = Math.min(a.tempo, d * (a.st === 'schaut' ? 3.4 : 4.5) + 0.02),
+        q = Math.min(1, d);
+      steuer(
+        a,
+        (dx / d) * v + a.n[0] * (0.25 + q),
+        (dy / d) * v + a.n[1] * (0.25 + q),
+        (dz / d) * v + a.n[2] * (0.2 + q * 0.5),
+        d > 0.5 ? 6 : 10,
+        26,
+        dt
+      );
+      const vh = hyp(a.vx, a.vy),
+        hd =
+          a.st === 'schaut' && d < 0.9
+            ? Math.atan2(W.beob[0] - a.x, W.beob[1] - a.y)
+            : vh > 0.35
+              ? Math.atan2(a.vx, a.vy)
+              : a.hd,
+        dr = winkel(hd, a.hd);
+      a.hd += dr * Math.min(1, dt * 12);
+      lage(a, a.hd, clamp(-a.vz * 0.08, -0.3, 0.3), clamp(dr * 1.1, -1, 1), dt * 14);
+      if (a.st === 'zieht' && (d < 0.12 || a.t <= 0)) {
+        a.st = R() < 0.55 ? 'steht' : 'frei';
+        a.t = 0.25 + R() * 1.3;
+      } else if (a.st !== 'zieht' && a.t <= 0) {
+        // gone: a dart to the side and on
+        if (a.st === 'schaut') {
+          a.vx += (R() - 0.5) * 5;
+          a.vy += (R() - 0.5) * 5;
+          a.vz += 1.2;
+        }
+        a.st = 'frei';
+      }
+    } else if (a.st === 'weg') heimwaerts(a, dt, W, A.v, 5);
+    // four wings, 38 beats a second: never seen in the same place twice
+    a.ph += dt * TAU * 38;
+    a.fl = 0.08 + 0.5 * Math.cos(a.ph);
+    a.laut = a.st === 'steht' || a.st === 'schaut' ? 0.8 : 0.6;
+    a.ton = 1 + clamp(hyp(a.ax, a.ay) * 0.01, 0, 0.25);
+    a.blur = 0;
+  }
+  // away over the hedge (all that have had enough)
+  function heimwaerts(a, dt, W, v, hoch) {
+    const w = W.weg || [0, 1, 0],
+      g = W.boden(a.x, a.y);
+    drift(a.n, dt, 0.6, 0.6, W.R);
+    steuer(a, w[0] * v + a.n[0], w[1] * v + a.n[1], clamp((g + hoch - a.z) * 0.7, 0.1, 1.6) + a.n[2] * 0.3, 3, 9, dt);
+    const hd = Math.atan2(a.vx, a.vy),
+      dr = winkel(hd, a.hd);
+    a.hd += dr * Math.min(1, dt * 7);
+    lage(a, a.hd, 0.1, clamp(dr, -0.7, 0.7), dt * 8);
+    if (hyp(a.x - W.beob[0], a.y - W.beob[1]) > 17) a.weg = true;
+  }
+  // damselflies: a stalk over the water is home – the demoiselle flutters out over the brook like a dark blue butterfly, round and back,
+  // sits, claps its wings open once in a while; the azure one hangs about the reeds, slow as a drifting straw
+  function jungfer(a, dt, W) {
+    const A = ARTEN[a.id],
+      R = W.R,
+      azur = a.id === 'azur';
+    a.t -= dt;
+    if (a.st === 'frei') {
+      const s = a.blueten > 9 + a.muster * 9 ? null : W.halm(a);
+      if (!s) a.st = 'weg';
+      else {
+        nimm(a, s, R);
+        a.st = 'flug';
+        a.t = 12;
+        a.runde = 1 + Math.floor(R() * 4);
+        a.zx = NaN;
+      }
+    }
+    if (a.st === 'flug') {
+      const s = a.site;
+      if (!(a.zx === a.zx) || hyp(a.zx - a.x, a.zy - a.y, a.zz - a.z) < 0.14) {
+        if (a.runde-- > 0) {
+          const w = R() * TAU,
+            r = (azur ? 0.35 : 0.5) + R() * (azur ? 0.6 : 1.3);
+          a.zx = s.x + Math.cos(w) * r;
+          a.zy = s.y + Math.sin(w) * r;
+          a.zz = (s.w === undefined ? s.z - 0.3 : s.w) + (azur ? 0.08 + R() * 0.35 : 0.15 + R() * 0.6);
+          a.tempo = A.v * (0.5 + R() * 0.8);
+        } else {
+          a.zx = a.sx;
+          a.zy = a.sy;
+          a.zz = a.sz + 0.012;
+          a.heimflug = true;
+        }
+      }
+      const dx = a.zx - a.x,
+        dy = a.zy - a.y,
+        dz = a.zz - a.z,
+        d = hyp(dx, dy, dz) || 1e-6,
+        v = Math.min(a.tempo || A.v, 0.05 + d * 2.2);
+      drift(a.n, dt, azur ? 0.6 : 0.22, azur ? 0.16 : 0.42 * Math.min(1, d + 0.2), R);
+      steuer(a, (dx / d) * v + a.n[0], (dy / d) * v + a.n[1], (dz / d) * v + a.n[2] * 0.7, 7, 10, dt);
+      const hd = hyp(a.vx, a.vy) > 0.15 ? Math.atan2(a.vx, a.vy) : a.hd,
+        dr = winkel(hd, a.hd);
+      a.hd += dr * Math.min(1, dt * 9);
+      lage(a, a.hd, azur ? 0.05 : 0.22, clamp(dr * 0.6, -0.5, 0.5), dt * 10);
+      a.ph += dt * TAU * A.fs;
+      a.fl = azur ? 0.1 + 0.45 * Math.cos(a.ph) : 0.35 + 0.85 * Math.cos(a.ph);
+      a.auf = 1;
+      if (a.heimflug && d < 0.02) {
+        a.st = 'sitz';
+        a.heimflug = false;
+        a.vx = a.vy = a.vz = 0;
+        a.t = 2.5 + R() * R() * 16;
+        a.t2 = 1 + R() * 3;
+        a.blueten++;
+        a.blick = [Math.sin(a.hd), Math.cos(a.hd), azur ? 0.1 : 0.35];
+      } else if (a.t <= 0) {
+        frei(a);
+        a.st = 'frei';
+        a.heimflug = false;
+      }
+    } else if (a.st === 'sitz') {
+      sitzt(a, [0, 0, 1], a.blick, dt * 6);
+      const kk = Math.min(1, dt * 10);
+      a.x += (a.sx - a.x) * kk;
+      a.y += (a.sy - a.y) * kk;
+      a.z += (a.sz + 0.008 - a.z) * kk;
+      a.t2 -= dt;
+      if (a.t2 <= 0) {
+        // the wing clap: open at once, closed again slowly
+        a.t2 = 2.2 + R() * 5;
+        a.auf = 1;
+      }
+      a.auf -= a.auf * Math.min(1, dt * 2.6);
+      a.fl = 0.2;
+      if (a.t <= 0 || W.stoert(a, 1.1)) {
+        // out again from the same stalk, mostly
+        if (R() < 0.7) {
+          a.st = 'flug';
+          a.t = 12;
+          a.runde = 1 + Math.floor(R() * 4);
+          a.zx = NaN;
+          a.vz = 0.4;
+        } else {
+          frei(a);
+          a.st = 'frei';
+        }
+      }
+    } else if (a.st === 'weg') {
+      frei(a);
+      heimwaerts(a, dt, W, A.v * 1.4, 2.5);
+      a.ph += dt * TAU * A.fs;
+      a.fl = 0.3 + 0.7 * Math.cos(a.ph);
+      a.auf = 1;
+    }
+    a.laut = 0;
+    a.blur = 0;
+  }
+
+  // ---------------- flies ----------------
+  // straight for a moment, a kink, straight again; down onto what smells, a few quick steps, a pause, off again when somebody moves
+  function fliegen(a, dt, W) {
+    const A = ARTEN[a.id],
+      R = W.R;
+    a.t -= dt;
+    a.laut = 0;
+    if (a.st === 'frei') {
+      const s = a.blueten > 14 + a.muster * 20 ? null : W.dung(a);
+      if (!s) a.st = 'weg';
+      else {
+        nimm(a, s, R);
+        a.st = 'flug';
+        a.t = 0.6 + R() * R() * 4.5;
+        a.imp = 0;
+      }
+    }
+    if (a.st === 'flug') {
+      a.imp -= dt;
+      const dx = a.sx - a.x,
+        dy = a.sy - a.y,
+        d = hyp(dx, dy) || 1e-6,
+        zu = a.t <= 0;
+      if (a.imp <= 0) {
+        a.imp = 0.07 + R() * 0.26;
+        const w = Math.atan2(dx, dy) + (R() - 0.5) * (zu ? 0.9 : clamp(3.4 - d * 1.6, 1, 3.4));
+        a.kv = zu ? Math.min(A.v, 0.2 + d * 3) : A.v * (0.5 + R() * 0.7);
+        a.kx = Math.sin(w);
+        a.ky = Math.cos(w);
+        a.kz = (R() - 0.5) * 0.9 + clamp((a.sz + 0.3 + R() * 0.5 - a.z) * 1.4, -0.7, 0.7);
+        a.knick = 1.05;
+      }
+      if (zu && d < 0.16) {
+        a.st = 'land';
+        a.t = 1.2;
+      }
+      steuer(a, a.kx * a.kv, a.ky * a.kv, zu ? clamp((a.sz + 0.05 + d * 0.3 - a.z) * 4, -1, 1) : a.kz, 20, 46, dt);
+      const g = W.boden(a.x, a.y) + 0.02;
+      if (a.z < g) {
+        a.z = g;
+        a.vz = Math.abs(a.vz);
+      }
+      const hd = Math.atan2(a.vx, a.vy),
+        dr = winkel(hd, a.hd);
+      a.hd += dr * Math.min(1, dt * 20);
+      lage(a, a.hd, 0.15, clamp(dr, -0.9, 0.9), dt * 20);
+      a.laut = 1;
+      a.knick = 1 + (a.knick - 1) * Math.exp(-dt * 12);
+      a.ton = a.knick;
+    } else if (a.st === 'land') {
+      const n = a.site.n || [0, 0, 1],
+        h = A.lang * 0.2,
+        dx = a.sx + n[0] * h - a.x,
+        dy = a.sy + n[1] * h - a.y,
+        dz = a.sz + n[2] * h - a.z,
+        d = hyp(dx, dy, dz) || 1e-6,
+        v = Math.min(0.8, 0.04 + d * 7);
+      steuer(a, (dx / d) * v, (dy / d) * v, (dz / d) * v, 20, 40, dt);
+      sitzt(a, n, [Math.sin(a.hd), Math.cos(a.hd), 0.1], dt * 12);
+      a.laut = 0.8;
+      if (d < 0.004 || a.t <= 0) {
+        a.st = 'sitz';
+        a.t = 1 + R() * R() * 11;
+        a.t2 = 0.3 + R();
+        a.lauf = 0;
+        a.vx = a.vy = a.vz = 0;
+        a.blueten++;
+      }
+    } else if (a.st === 'sitz') {
+      const s = a.site,
+        n = s.n || [0, 0, 1];
+      a.t2 -= dt;
+      if (a.t2 <= 0) {
+        if (a.lauf > 0) {
+          a.lauf = 0;
+          a.t2 = 0.3 + R() * 1.8;
+        } else {
+          a.lauf = 0.05 + R() * 0.07;
+          a.t2 = 0.12 + R() * 0.4;
+          a.hd += (R() - 0.5) * 2.4;
+        }
+      }
+      if (a.lauf > 0) {
+        const nx = a.x + a.f[0] * a.lauf * dt,
+          ny = a.y + a.f[1] * a.lauf * dt,
+          nz = a.z + a.f[2] * a.lauf * dt;
+        if (hyp(nx - s.x, ny - s.y, nz - s.z) < (s.r || 0.05) + 0.02) {
+          a.x = nx;
+          a.y = ny;
+          a.z = nz;
+        } else a.hd += Math.PI * 0.8;
+      }
+      sitzt(a, n, [Math.sin(a.hd), Math.cos(a.hd), 0.02], dt * 14);
+      if (a.t <= 0 || W.stoert(a, 0.6)) {
+        frei(a);
+        a.st = 'frei';
+        a.vz = 0.8;
+      }
+    } else if (a.st === 'weg') {
+      frei(a);
+      heimwaerts(a, dt, W, A.v * 1.3, 2.4);
+      a.laut = 0.8;
+      a.ton = 1;
+    }
+    a.blur += ((a.laut > 0 ? 1 : 0) - a.blur) * Math.min(1, dt * 24);
+    a.fl = 0.35;
+  }
+
+  // ---------------- a gnat that sings ----------------
+  // it smells the breath and comes, round and round the head, nearer, past the ear, off again; whoever walks leaves it behind
+  function stechen(a, dt, W) {
+    const A = ARTEN[a.id],
+      R = W.R;
+    a.t -= dt;
+    if (a.st === 'frei') {
+      a.st = 'sucht';
+      a.t = 9 + R() * 7;
+      a.uw = R() * TAU;
+      a.dreh = R() < 0.5 ? -1 : 1;
+    }
+    if (a.st === 'sucht') {
+      drift(a.n, dt, 0.7, 0.55, R);
+      a.uw += a.dreh * dt * (1.1 + a.n[0] * 1.2);
+      if (R() < dt * 0.25) a.dreh = -a.dreh;
+      // the ring round the head breathes: wide, close to the ear, wide
+      const r = clamp(0.42 + a.n[1] * 0.45, 0.09, 1.1),
+        zx = W.beob[0] + Math.cos(a.uw) * r,
+        zy = W.beob[1] + Math.sin(a.uw) * r,
+        zz = W.beob[2] - 0.02 + a.n[2] * 0.25,
+        dx = zx - a.x,
+        dy = zy - a.y,
+        dz = zz - a.z,
+        d = hyp(dx, dy, dz) || 1e-6,
+        v = Math.min(A.v * (d > 1 ? 1.8 : 1), d * 3);
+      steuer(a, (dx / d) * v, (dy / d) * v, (dz / d) * v, 5, 6, dt);
+      if (a.t <= 0 || W.v > 0.8) {
+        a.st = 'weg';
+        a.t = 4;
+      }
+    } else if (a.st === 'weg') heimwaerts(a, dt, W, A.v * 1.6, 1.8);
+    const hd = Math.atan2(a.vx, a.vy);
+    a.hd += winkel(hd, a.hd) * Math.min(1, dt * 6);
+    lage(a, a.hd, 0.3, 0, dt * 8);
+    a.laut = 1;
+    a.ton = 1 + a.n[0] * 0.05 + clamp(a.vz * 0.05, -0.04, 0.05);
+    a.blur = 1;
+    a.fl = 0;
+    if (a.st === 'weg' && hyp(a.x - W.beob[0], a.y - W.beob[1]) > 5) a.weg = true;
+  }
+
+  // ---------------- moths at a lamp ----------------
+  // they turn their back to the light, so they fly round and round it; they bump, drop, flutter up again; now and then one sits down beside it
+  function nachtfalter(a, dt, W) {
+    const A = ARTEN[a.id],
+      R = W.R;
+    a.t -= dt;
+    if (a.st === 'frei') {
+      const L = W.lampe(a);
+      if (!L) a.st = 'weg';
+      else {
+        a.site = null;
+        a.L = L;
+        a.st = 'kreist';
+        a.t = 5 + R() * 14;
+        a.dreh = R() < 0.5 ? -1 : 1;
+        a.ring = 0.16 + R() * 0.45;
+        a.imp = 0;
+      }
+    }
+    if (a.st === 'kreist') {
+      const L = a.L;
+      let dx = L.x - a.x,
+        dy = L.y - a.y,
+        dz = L.z - a.z;
+      const d = hyp(dx, dy, dz) || 1e-6;
+      dx /= d;
+      dy /= d;
+      dz /= d;
+      a.imp -= dt;
+      if (a.imp <= 0) {
+        a.imp = 0.12 + R() * 0.35;
+        a.jz = (R() - 0.45) * 1.5;
+        a.js = (R() - 0.5) * 1.3;
+        if (R() < 0.12) a.dreh = -a.dreh;
+        if (R() < 0.3) a.ring = 0.12 + R() * 0.55;
+      }
+      const ab = Math.exp(-dt * 4);
+      a.jz *= ab;
+      a.js *= ab;
+      const v = d > 1.2 ? A.v * 1.2 : A.v * (0.7 + 0.3 * R()),
+        ra = clamp((d - a.ring) * 3.2, -1, 1);
+      steuer(
+        a,
+        (dx * ra + dy * a.dreh * (1 - Math.abs(ra) * 0.6)) * v + dy * a.js,
+        (dy * ra - dx * a.dreh * (1 - Math.abs(ra) * 0.6)) * v - dx * a.js,
+        dz * ra * v + a.jz,
+        7,
+        16,
+        dt
+      );
+      if (d < 0.07) {
+        // it hits the glass and drops
+        a.vx = -dx * 0.6;
+        a.vy = -dy * 0.6;
+        a.vz = -0.9;
+        a.stoss = (a.stoss || 0) + 1;
+      }
+      const g = W.boden(a.x, a.y) + 0.05;
+      if (a.z < g) {
+        a.z = g;
+        a.vz = 0.6;
+      }
+      if (a.t <= 0) {
+        if (R() < 0.4) {
+          a.st = 'ruht';
+          a.t = 4 + R() * 12;
+        } else a.st = R() < 0.8 ? 'frei' : 'weg';
+      }
+    } else if (a.st === 'ruht') {
+      // beside the lamp, wings flat
+      a.vx = a.vy = a.vz = 0;
+      if (a.t <= 0 || W.stoert(a, 0.5)) a.st = 'frei';
+    } else if (a.st === 'weg') heimwaerts(a, dt, W, A.v, 4);
+    if (a.st !== 'ruht') {
+      const hd = Math.atan2(a.vx, a.vy),
+        dr = winkel(hd, a.hd);
+      a.hd += dr * Math.min(1, dt * 11);
+      lage(a, a.hd, clamp(a.vz * 0.4, -0.4, 0.7), clamp(dr * 0.8, -0.8, 0.8), dt * 13);
+      a.ph += dt * TAU * A.fs;
+      a.fl = 0.3 + 0.95 * Math.cos(a.ph);
+    } else a.fl += (0.06 - a.fl) * Math.min(1, dt * 12);
+    a.laut = 0;
+    a.blur = 0;
+  }
+
+  // ---------------- glow-worms ----------------
+  // the males drift through the dark at the height of a knee or a chest and glow steadily, go out for a while, glow again somewhere
+  // else; the females sit in the grass and shine
+  function leuchten(a, dt, W) {
+    const A = ARTEN[a.id],
+      R = W.R,
+      weib = a.muster < 0.28;
+    a.t -= dt;
+    if (a.st === 'frei') {
+      a.hx = a.x;
+      a.hy = a.y;
+      a.st = weib ? 'sitzt' : 'schwebt';
+      a.hoch = weib ? 0.03 + R() * 0.12 : 0.35 + R() * 1.2;
+      a.an = R() < 0.7;
+      a.t = 2 + R() * 9;
+      a.glut = a.an ? 0.6 : 0;
+      a.gleich = 0.65 + R() * 0.5;
+    }
+    if (a.t <= 0) {
+      a.an = !a.an;
+      a.t = a.an ? 4 + R() * 10 : (weib ? 0.8 : 1.6) + R() * 4;
+    }
+    // it comes up and dies down over half a second
+    a.glut += ((a.an ? a.gleich : 0) - a.glut) * Math.min(1, dt * (a.an ? 3.2 : 2.2));
+    const g = W.boden(a.x, a.y);
+    if (weib) {
+      a.z = g + a.hoch;
+      a.vx = a.vy = a.vz = 0;
+    } else {
+      drift(a.n, dt, 2.2, A.v, R);
+      steuer(
+        a,
+        a.n[0] + clamp((a.hx - a.x) * 0.05, -0.2, 0.2) + (W.wind ? W.wind[0] * 0.2 : 0),
+        a.n[1] + clamp((a.hy - a.y) * 0.05, -0.2, 0.2) + (W.wind ? W.wind[1] * 0.2 : 0),
+        clamp((g + a.hoch - a.z) * 0.6, -0.25, 0.25) + a.n[2] * 0.3,
+        2.4,
+        1.6,
+        dt
+      );
+      if (a.z < g + 0.12) a.z = g + 0.12;
+      a.hd += winkel(Math.atan2(a.vx, a.vy), a.hd) * Math.min(1, dt * 3);
+      lage(a, a.hd, 0.5, 0, dt * 4);
+    }
+    a.laut = 0;
+    a.blur = weib ? 0 : 1;
+    a.fl = 0;
+  }
+
+  // ---------------- a ladybird on its stalk ----------------
+  function siebenpunkt(a, dt, W) {
+    const A = ARTEN[a.id],
+      R = W.R;
+    a.t -= dt;
+    a.laut = 0;
+    if (a.st === 'frei') {
+      const s = a.blueten > 3 ? null : W.wahl(a, a.blueten === 0);
+      if (!s) {
+        a.weg = true;
+        return;
+      }
+      nimm(a, s, R);
+      a.blueten++;
+      if (a.blueten === 1) {
+        // found on the way up
+        a.st = 'steigt';
+        a.zz = a.sz;
+        a.x = a.sx;
+        a.y = a.sy;
+        a.z = a.sz - 0.05 - R() * 0.12;
+      } else {
+        a.st = 'flug';
+        a.t = 4;
+      }
+      const n = s.n && Math.abs(s.n[2]) < 0.6 ? s.n : [Math.cos(a.ph), Math.sin(a.ph), 0];
+      a.nn = norm([n[0], n[1], 0.05]);
+    }
+    if (a.st === 'steigt') {
+      // a centimetre a second, with pauses
+      a.t2 = (a.t2 === undefined ? 0 : a.t2) - dt;
+      if (a.t2 <= 0) {
+        a.geht = R() < 0.75;
+        a.t2 = 0.4 + R() * 2;
+        a.bl = (R() - 0.5) * 0.7;
+      }
+      if (a.geht) a.z += 0.011 * dt;
+      const h = A.lang * 0.24;
+      a.x = a.sx + a.nn[0] * h;
+      a.y = a.sy + a.nn[1] * h;
+      sitzt(a, a.nn, [-a.nn[1] * (a.bl || 0), a.nn[0] * (a.bl || 0), 1], dt * 5);
+      if (a.z >= a.zz) {
+        a.st = 'oben';
+        a.t = 1.2 + R() * 2.4;
+      }
+    } else if (a.st === 'oben') {
+      // the tip: it opens its wing cases and is off
+      a.fl += ((a.t < 0.5 ? 0.9 : 0) - a.fl) * Math.min(1, dt * 10);
+      if (a.t <= 0) {
+        frei(a);
+        a.st = 'frei';
+      }
+    } else if (a.st === 'flug') {
+      const dx = a.sx - a.x,
+        dy = a.sy - a.y,
+        dz = a.sz + 0.03 - a.z,
+        d = hyp(dx, dy, dz) || 1e-6,
+        v = Math.min(A.v, 0.05 + d * 2);
+      drift(a.n, dt, 0.3, 0.35 * Math.min(1, d), R);
+      steuer(a, (dx / d) * v + a.n[0], (dy / d) * v + a.n[1], (dz / d) * v + a.n[2] + 0.1, 6, 8, dt);
+      a.hd += winkel(Math.atan2(a.vx, a.vy), a.hd) * Math.min(1, dt * 7);
+      lage(a, a.hd, 0.5, 0, dt * 8);
+      a.laut = 0.35;
+      if (d < 0.02 || a.t <= 0) {
+        a.st = 'steigt';
+        a.vx = a.vy = a.vz = 0;
+        a.zz = a.sz + 0.02;
+      }
+    }
+    a.blur += ((a.st === 'flug' ? 1 : 0) - a.blur) * Math.min(1, dt * 18);
+  }
+
+  // ---------------- a dancing column of midges ----------------
+  // up quickly, down slowly, never two alike; the column sways, thins and thickens; whoever walks through it scatters it, and it closes again
+  function schwarm(n, R) {
+    const S = {
+      n,
+      x: new Float32Array(n),
+      y: new Float32Array(n),
+      z: new Float32Array(n),
+      v: new Float32Array(n * 3),
+      d: new Float32Array(n),
+      o: new Float32Array(n),
+      u: new Float32Array(n),
+      r: 0.34,
+      h: 1.3,
+      sx: 0,
+      sy: 0,
+      nn: [0, 0, 0],
+    };
+    for (let i = 0; i < n; i++) {
+      S.x[i] = gauss(R) * 0.22;
+      S.y[i] = gauss(R) * 0.22;
+      S.z[i] = R() * S.h;
+      S.d[i] = R() < 0.35 ? 1 : -1;
+      S.o[i] = 0.35 + R() * 0.65;
+      S.u[i] = R() * 0.45;
+    }
+    return S;
+  }
+  function schwarmSchritt(S, dt, R, stoer) {
+    drift(S.nn, dt, 3, 0.22, R);
+    S.sx = S.nn[0];
+    S.sy = S.nn[1];
+    const h = S.h * (1 + S.nn[2] * 0.5),
+      q = Math.sqrt(dt) * 1.5;
+    for (let i = 0; i < S.n; i++) {
+      // to and fro between a floor and a roof of its own
+      if (S.d[i] > 0 && S.z[i] > S.o[i] * h) {
+        S.d[i] = -1;
+        S.u[i] = R() * 0.5 * h;
+      } else if (S.d[i] < 0 && S.z[i] < S.u[i]) {
+        S.d[i] = 1;
+        S.o[i] = 0.35 + R() * 0.7;
+      } else if (R() < dt * 1.1) S.d[i] = -S.d[i];
+      const j = i * 3,
+        vz = S.d[i] > 0 ? 0.95 : -0.42;
+      let ax = -S.x[i] * 3.4,
+        ay = -S.y[i] * 3.4;
+      if (stoer) {
+        // somebody stands in it: away from him
+        const dx = S.x[i] - stoer[0],
+          dy = S.y[i] - stoer[1],
+          d = hyp(dx, dy) || 0.01;
+        if (d < 0.7) {
+          ax += (dx / d) * 9 * (0.7 - d);
+          ay += (dy / d) * 9 * (0.7 - d);
+        }
+      }
+      S.v[j] += (ax - S.v[j] * 2.6) * dt + gauss(R) * q;
+      S.v[j + 1] += (ay - S.v[j + 1] * 2.6) * dt + gauss(R) * q;
+      S.v[j + 2] += (vz - S.v[j + 2]) * Math.min(1, dt * 7);
+      S.x[i] += S.v[j] * dt;
+      S.y[i] += S.v[j + 1] * dt;
+      S.z[i] += S.v[j + 2] * dt;
+    }
+    return S;
+  }
+
+  // ---------------- an ants' road ----------------
+  // P: [[x, y], …] from the nest to what they fetch; each keeps a little to its side, stops when it meets one, some carry something pale
+  function strasse(P, n, R) {
+    const L = [0];
+    for (let i = 1; i < P.length; i++) L.push(L[i - 1] + hyp(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const A2 = [];
+    for (let i = 0; i < n; i++)
+      A2.push({
+        s: R() * L[L.length - 1],
+        d: R() < 0.5 ? 1 : -1,
+        v: 0.022 + R() * 0.016,
+        o: (R() - 0.5) * 0.016,
+        w: 0,
+        t: 0,
+        last: R() < 0.3,
+      });
+    return { P, L, A: A2, lang: L[L.length - 1] };
+  }
+  function strasseSchritt(S, dt, R) {
+    for (const a of S.A) {
+      a.t -= dt;
+      if (a.t > 0) continue;
+      if (R() < dt * 0.35) {
+        // it meets another: a moment's touch of the feelers
+        a.t = 0.15 + R() * 0.5;
+        continue;
+      }
+      a.w += -a.w * dt * 1.5 + (R() - 0.5) * 0.03 * Math.sqrt(dt * 20);
+      a.o = clamp(a.o + a.w * dt * 0.4, -0.014, 0.014);
+      a.s += a.d * a.v * dt * (0.8 + R() * 0.4);
+      if (a.s > S.lang) {
+        a.s = S.lang;
+        a.d = -1;
+        a.last = R() < 0.6;
+        a.t = R() * 2;
+      } else if (a.s < 0) {
+        a.s = 0;
+        a.d = 1;
+        a.last = false;
+        a.t = R() * 2;
+      }
+    }
+    return S;
+  }
+  // where an ant is: [x, y, heading]
+  function strasseOrt(S, a) {
+    let i = 1;
+    while (i < S.L.length - 1 && a.s > S.L[i]) i++;
+    const k = clamp((a.s - S.L[i - 1]) / (S.L[i] - S.L[i - 1] || 1e-6), 0, 1),
+      p = S.P[i - 1],
+      q = S.P[i],
+      l = hyp(q[0] - p[0], q[1] - p[1]) || 1,
+      nx = -(q[1] - p[1]) / l,
+      ny = (q[0] - p[0]) / l,
+      o = a.o + a.d * 0.004;
+    return [
+      p[0] + (q[0] - p[0]) * k + nx * o,
+      p[1] + (q[1] - p[1]) * k + ny * o,
+      Math.atan2((q[0] - p[0]) * a.d, (q[1] - p[1]) * a.d),
+    ];
+  }
+
+  const FLUG = {
+    biene: immen,
+    hummel: immen,
+    schwebfliege: schweb,
+    mosaik: libelle,
+    pracht: jungfer,
+    azur: jungfer,
+    fliege: fliegen,
+    stechmuecke: stechen,
+    motte: nachtfalter,
+    leucht: leuchten,
+    marienkaefer: siebenpunkt,
+  };
   function schritt(a, dt, W) {
     // long frames in small steps: a flight has corners a coarse step would cut
     let rest = Math.min(dt, 0.12);
@@ -931,6 +1875,7 @@ export const INSREIN = (() => {
     while (rest > 1e-5 && !a.weg) {
       const h = Math.min(rest, 0.02);
       f(a, h, W);
+      if (W.haus && a.st !== 'sitz' && a.st !== 'ruht') wand(a, W.haus);
       rest -= h;
     }
     return a;
@@ -959,7 +1904,14 @@ export const INSREIN = (() => {
       zittern: 0.03,
       takt: 11,
     },
-    muecke: { o: [1, 0.42, 0.2, 0.12, 0.05, 0.03], laut: 0.34, zittern: 0.02, takt: 6 },
+    mosaik: {
+      o: [0.5, 0.75, 1, 0.8, 0.6, 0.5, 0.36, 0.3, 0.2, 0.16, 0.12, 0.1, 0.08, 0.06],
+      laut: 0.75,
+      zittern: 0.05,
+      takt: 14,
+    },
+    marienkaefer: { o: [1, 0.6, 0.4, 0.3, 0.2, 0.1], laut: 0.2, zittern: 0.02, takt: 6 },
+    stechmuecke: { o: [1, 0.42, 0.2, 0.12, 0.05, 0.03], laut: 0.34, zittern: 0.02, takt: 6 },
   };
   // loudness by distance (m) from the ear: a hand's breadth away full, at two metres a tenth, beyond four nothing
   const laut = d => (d > 5 ? 0 : (0.062 / (0.3 + d * d * 0.85)) * (1 - sst(3.2, 5, d)));
@@ -981,6 +1933,14 @@ export const INSREIN = (() => {
     WELLEN,
     laut,
     doppler,
+    wand,
+    drin,
+    verstellt,
+    schwarm,
+    schwarmSchritt,
+    strasse,
+    strasseSchritt,
+    strasseOrt,
   };
 })();
 if (typeof window !== 'undefined') window.INSREIN = INSREIN;
