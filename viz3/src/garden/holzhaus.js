@@ -12,6 +12,7 @@ import {
   faceOf,
   FOOT,
   gB,
+  hauswaende, // echt-bauen passung
   INSIDE,
   lcol,
   ldoor,
@@ -79,6 +80,13 @@ bldBegin('holzhaus', 'Holzhaus', BLD.holzhaus.c, { short: 'Holzhaus', pad: 0.25 
     N: [DN],
     S: [{ a0: -1.2, a1: -0.6, s: zf + 1.05, h: zf + 1.65 }],
   };
+  // echt-bauen passung: the walls for what is built on
+  hauswaende('holzhaus', b, [
+    ['y', -hx, -hy, hy, -1, 'wand', OPS.W],
+    ['y', hx, -hy, hy, 1, 'wand'],
+    ['x', hy, -hx, hx, 1, 'wand', OPS.N],
+    ['x', -hy, -hx, hx, -1, 'wand', OPS.S],
+  ]);
   // outer walls (ochre boards) and inner pale lining, all with the same openings
   lw(g, 'y', -hy, hy, -hx, -hx + T - L, zf, zL, OPS.W, MATS.ochre, { grain: 'z' });
   lw(g, 'y', -hy + T, hy - T, -hx + T - L, -hx + T, zf, zL, OPS.W, MATS.pale, { grain: 'z', cast: false });

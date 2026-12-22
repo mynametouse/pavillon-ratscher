@@ -4,6 +4,8 @@
 // wall's line, its y axis square to the wall and away from it, slid along the wall so that it stays within it where it fits (in the
 // wall's middle where it is wider) – { x, y, az, key, name, a, b, n } with the wall's ends a, b and its outward normal n – or null when
 // no wall is within reach (reich: how far its back may be from the wall, default 0.9 m).
+// echt-bauen passung: a host may bring its real walls (W: [{ a, b, n }], gbau/gb_passung.js) – then those count, its outline P only tells
+// what lies inside.
 import { GBREGELN } from './gb_regeln.js';
 export const GBANBAUREIN = (() => {
   const REICH = 0.9,
@@ -13,21 +15,19 @@ export const GBANBAUREIN = (() => {
     let best = null;
     for (const h of hosts || []) {
       const P = h.P,
-        np = P ? P.length : 0;
-      if (np < 3) continue;
-      const cx = P.reduce((s, p) => s + p[0], 0) / np,
-        cy = P.reduce((s, p) => s + p[1], 0) / np;
-      for (let j = 0; j < np; j++) {
-        const a = P[j],
-          b = P[(j + 1) % np],
-          ex = b[0] - a[0],
+        np = P ? P.length : 0,
+        K = h.W ? h.W.map(w => [w.a, w.b, w.n]) : np > 2 ? P.map((p, j) => [p, P[(j + 1) % np]]) : [],
+        cx = np ? P.reduce((s, p) => s + p[0], 0) / np : 0,
+        cy = np ? P.reduce((s, p) => s + p[1], 0) / np : 0;
+      for (const [a, b, n0] of K) {
+        const ex = b[0] - a[0],
           ey = b[1] - a[1],
           le = Math.hypot(ex, ey);
         if (le < 0.8) continue;
         const e = [ex / le, ey / le];
         // the wall's outward side: away from the footprint's middle
-        let n = [e[1], -e[0]];
-        if ((a[0] + ex / 2 - cx) * n[0] + (a[1] + ey / 2 - cy) * n[1] < 0) n = [-n[0], -n[1]];
+        let n = n0 || [e[1], -e[0]];
+        if (!n0 && (a[0] + ex / 2 - cx) * n[0] + (a[1] + ey / 2 - cy) * n[1] < 0) n = [-n[0], -n[1]];
         const t = (x - a[0]) * e[0] + (y - a[1]) * e[1],
           ab = (x - a[0]) * n[0] + (y - a[1]) * n[1] - d / 2; // its back's distance from the wall (negative: in the house)
         // (set down across the wall or a little inside the house: it goes outside that wall)

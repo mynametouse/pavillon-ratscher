@@ -10,6 +10,7 @@
 //   { t: 'ball',  m, c: [x, y, z], r, sz }                      foliage, stones, fruit (sz: flattening in z)
 // m is a material key (gb_3d.js MATS). build(typ, o) → { o, parts, cols, walks, doors, foot, facts, list }.
 import { GBWG } from './gb_wg.js'; // echt-bauen
+import { GBPASSREIN } from './gb_passung_rein.js'; // echt-bauen passung
 import { GBKAT } from './gb_katalog.js';
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 export const GBBAU = (() => {
@@ -315,19 +316,13 @@ export const GBBAU = (() => {
       ver = o.veranda || 0;
     // ---- wall heights: v front, h back, l (−x), r (+x) ----
     // garten-anbau (V20y): a room built on to a house (T0.anbau 'raum') has its mono-pitch roof high at the back, where the house
-    // stands, and falling to the front: rueck. an: it stands at a wall; ueber: higher than the house's eaves there (raumFit)
+    // stands, and falling to the front: rueck. an: it stands at a wall (passung: not when it stands before the house with a joint)
     const rueck = T0.anbau === 'raum' && !sattel,
-      an = rueck && !!o.an,
-      ueber = an && !!o.ueber,
+      an = rueck && !!o.an && o.form !== 'frei',
       rise = sattel ? 0 : o.d * tan,
       hv = o.h + (rueck ? 0 : rise), // a mono-pitch roof is high at the front (a room at a house: at the back)
       hb = o.h + (rueck ? rise : 0),
-      zE = zf + o.h,
-      // … where the house's roof rises behind the wall (o.aufz: its skin 30 cm inside) its water runs against the room's back: a
-      // valley gutter (kehle). zw: the house's roof skin at the wall's line, sw: its slope
-      zw = ueber ? o.traufe + 0.15 : 0,
-      sw = ueber && o.aufz > zw ? Math.min(1.2, (o.aufz - zw) / 0.3) : 0,
-      kehle = sw > 0 && zf + hb > zw + 0.12;
+      zE = zf + o.h;
     // ---- foundation and floor ----
     const fx = spread(-hw + 0.15, hw - 0.15, 1.5),
       fy = spread(-hd + 0.15, hd - 0.15 + ver, 1.5);
@@ -719,7 +714,7 @@ export const GBBAU = (() => {
         : { kind: 'sattel', ax: 'x', a0: -hw - og, a1: hw + og, half: hd, zE, neig: o.neig, ov: o.ueb, deck: o.deck };
     } else if (rueck)
       // garten-anbau (V20y): low at the front, high at the back; at a house the roof ends on the wall's line with a zinc flashing up
-      // the wall – above a valley gutter with a fascia
+      // the wall
       R = {
         kind: 'pult',
         ax: 'x',
@@ -733,7 +728,7 @@ export const GBBAU = (() => {
         ov: o.ueb,
         deck: o.deck,
         fwd: an ? -o.ueb : 0,
-        wand: an && !kehle,
+        wand: an,
       };
     else
       R = {
@@ -910,20 +905,6 @@ export const GBBAU = (() => {
       K.phase(6);
       K.fl('Tragwerk', 'Fugendichtband und Deckleiste zur Hauswand', 2 * r2(hb), 'm');
     }
-    if (kehle) {
-      // higher than the house's eaves: its overhang and gutter are cut back along the room, and a valley gutter of zinc lies on the
-      // house's roof along the wall, 30 cm up the roof and up the room's back wall: it leads the water past both ends. (At a gable
-      // the roof's edge runs along the wall: the roof's own flashing.)
-      K.phase(5);
-      K.prism('zink', 'x', -hw - 0.15, hw + 0.15, [
-        [-hd, zw + 0.012],
-        [-hd - 0.3, zw + 0.3 * sw + 0.012],
-        [-hd - 0.3, zw + 0.3 * sw + 0.02],
-        [-hd, zw + 0.02],
-      ]);
-      K.box('zink', -hw, hw, -hd - 0.006, -hd, zw + 0.012, Math.min(zf + hb, zw + 0.17), 'x', { cast: false });
-      K.fl('Dach', 'Kehlrinne auf dem Dach des Hauses (Zink)', o.w + 0.3, 'm');
-    }
     return {
       zf,
       zE,
@@ -940,10 +921,12 @@ export const GBBAU = (() => {
       anbau: {
         art: 'raum',
         an: o.an || '',
+        // echt-bauen passung: how it meets the house ('pult' under the eaves, 'frei' before the overhang with a joint of fuge metres)
+        form: o.an ? (an ? 'pult' : 'frei') : '',
+        fuge: o.an && !an ? r2(o.fuge || 0) : 0,
+        schmaler: !!(o.wn && o.wn > o.w + 0.05), // narrower than wished
         wand: r2(RF.top(-hd)), // the roof's skin at the wall
         auf: false,
-        ueber, // higher than the house's eaves: they are cut back along the room
-        kehle, // … with a valley gutter on the house's roof
         licht: r2(o.h), // the room's height at the low side (the front wall)
         neig: Math.round(o.neig * 10) / 10,
         flacher: !!o.flacher,
@@ -952,30 +935,18 @@ export const GBBAU = (() => {
     };
   }
   // garten-anbau (V20y): the height and pitch of a room built on to a house that fit at the wall it stands at. Under the eaves
-  // (o.traufe: how high a roof may reach there) the roof is laid flatter (5° at least), then the room built lower. Where that leaves
-  // less than 1.95 m at the low side, the room is built as wished and higher than the eaves instead (ueber): the house's overhang is
-  // cut back along it.
-  function raumFit(o) {
-    const zf = 0.247; // the floor above the ground (haus: zs + 0.1 + 0.027)
-    let h = o.h,
-      t = TAN(o.neig),
-      ueber = false;
-    if (o.an && o.traufe > 0) {
-      const lim = o.traufe - 0.17 - zf; // the rafters' underside at the wall, above the floor
-      let h1 = h,
-        t1 = t;
-      if (h1 + o.d * t1 > lim) {
-        t1 = Math.max(TAN(5), (lim - h1) / o.d);
-        if (h1 + o.d * t1 > lim) h1 = lim - o.d * t1;
-      }
-      if (h1 < 1.95 - 1e-9) ueber = true;
-      else {
-        h = h1;
-        t = t1;
-      }
+  // (o.traufe: how high its roof's skin may reach there) the roof is laid flatter (5° at least), then the room built lower.
+  // echt-bauen passung: where one could not stand under them it stands free before the overhang (form 'frei' – gbau/gb_passung_rein.js
+  // chooses that where it is placed; here only for a plan that says nothing of it). It never rises through the house's roof.
+  function raumFit(T0, o) {
+    let U = null;
+    if (o.an && o.traufe > 0 && o.form !== 'frei') {
+      U = GBPASSREIN.unterDach(T0, o, o.traufe);
+      if (!o.form && U.h < Math.min(1.95, o.h) - 0.02) return { form: 'frei' };
     }
-    const neig = (Math.atan(t) * 180) / Math.PI;
-    return { h, neig, ueber, flacher: neig < o.neig - 0.05, tiefer: h < o.h - 0.005 };
+    if (!U) return {};
+    const neig = (Math.atan(U.tan) * 180) / Math.PI;
+    return { h: U.h, neig, flacher: neig < o.neig - 0.05, tiefer: U.h < o.h - 0.005 };
   }
   // ---------------------------------------------------------- open structures ----------------------------------------------------------
   function offen(K, T0, o) {
@@ -1086,43 +1057,30 @@ export const GBBAU = (() => {
   // the joint, the gutter hangs at the front. o.traufe: the height the roof's skin may reach at the wall (under the eaves of the house
   // it leans on – gbau/gb_anbau.js measures it): the pitch is taken back to 5° at least, then the front plate is lowered. Without a
   // wall (o.an empty: it stands free) a second row of posts carries the high side.
-  // Under low eaves (a bungalow's are at 2.1 m) nobody could stand under such a roof. Then – where the house's roof rises behind the
-  // wall (o.aufz: its skin 30 cm inside the wall's line) – the lean-to is set on the roof instead, as terrace roofs on bungalows are:
-  // steel brackets through the covering onto the rafters carry a plate up to 35 cm above the roof, 30 cm behind the wall's line, and
-  // the lean-to's roof starts there, above the eaves (which drain under it as before).
+  // Under low eaves (a bungalow's are at 1.8 m) nobody could stand under such a roof. Then – where the house's roof rises behind the
+  // wall (o.aufz: its skin over the wall) – the lean-to is set on the roof instead, as terrace roofs on bungalows are: steel brackets
+  // through the covering onto the rafters carry a plate up to 35 cm above the roof, over the wall that takes the load, and the lean-to's
+  // roof starts there, above the eaves (which drain under it as before). echt-bauen passung: which of the two, or free before the
+  // overhang with two rows of posts, o.form says ('pult' | 'auf' | 'frei' – gbau/gb_passung_rein.js).
   // The veranda has a deck of boards on joists and railings between the posts, the middle of the front open.
   function anbau(K, T0, o) {
     const hw = o.w / 2,
       hd = o.d / 2,
       ps = 0.12,
-      an = !!o.an,
+      an = !!o.an && o.form !== 'frei',
       deck = T0.anbau === 'veranda',
       zB = deck ? 0.16 : 0, // the floor: the deck's boards, or the ground
       y1 = hd - ps / 2, // the posts' row at the front
       span = o.d;
     // the pitch and the front plate's height that fit: under the eaves – or, where nobody could stand under that, on the roof
-    const passe = (lim, weit) => {
-      let t = TAN(o.neig),
-        z = o.h + zB;
-      if (z + weit * t > lim) {
-        t = Math.max(TAN(5), (lim - z) / weit);
-        if (z + weit * t > lim) z = lim - weit * t;
-      }
-      return { tan: t, zE: z };
-    };
-    let F = passe(an && o.traufe > 0 ? o.traufe - 0.17 : Infinity, span), // (the rafters' underside at the wall)
+    const U = an && o.traufe > 0 ? GBPASSREIN.unterDach(T0, o, o.traufe) : { h: o.h - 0.14, tan: TAN(o.neig) };
+    let F = { tan: U.tan, zE: U.h + 0.14 + zB },
       auf = 0; // how far behind the wall's line the plate stands on the roof
-    if (an && o.aufz > 0 && F.zE - 0.14 - zB < 2) {
-      const G = passe(o.aufz + 0.35, span + 0.3);
-      if (G.zE > F.zE + 0.05) {
+    if (an && o.aufz > 0 && (o.form ? o.form === 'auf' : U.h < 2)) {
+      const G = GBPASSREIN.aufDach(T0, o, o.aufz);
+      if (G) {
         F = G;
-        auf = 0.3;
-        // the plate clears the house's roof by a hand's breadth: a steeper roof (20° at most), then a higher front
-        const zMin = o.aufz + 0.22;
-        if (F.zE + (span + auf) * F.tan < zMin) {
-          F.tan = Math.min(TAN(20), (zMin - F.zE) / (span + auf));
-          if (F.zE + (span + auf) * F.tan < zMin) F.zE = zMin - (span + auf) * F.tan;
-        }
+        auf = GBPASSREIN.MASS.AUF;
       }
     }
     const tan = F.tan,
@@ -1166,8 +1124,8 @@ export const GBBAU = (() => {
       K.box('holz', -hw, hw, yp - 0.04, yp + 0.04, zW - 0.14, zW, 'x');
       K.holz('Tragwerk', 'Pfette auf dem Dach', [8, 14], o.w, 1);
       for (const x of bx) {
-        K.box('zink', x - 0.03, x + 0.03, yp - 0.03, yp + 0.03, zr - 0.02, zW - 0.14, 'z');
-        K.box('zink', x - 0.07, x + 0.07, yp - 0.06, yp + 0.06, zr - 0.02, zr + 0.012, 'x', { cast: false });
+        K.box('zink', x - 0.03, x + 0.03, yp - 0.03, yp + 0.03, zr - 0.1, zW - 0.14, 'z');
+        K.box('zink', x - 0.07, x + 0.07, yp - 0.06, yp + 0.06, zr - 0.1, zr + 0.012, 'x', { cast: false });
       }
       K.fl('Tragwerk', 'Dachsparrenhalter (Stahl, verzinkt) mit Abdichtung', bx.length, 'Stück');
     } else if (an) {
@@ -1294,6 +1252,9 @@ export const GBBAU = (() => {
       anbau: {
         art: T0.anbau,
         an: o.an || '',
+        form: o.an ? (auf ? 'auf' : an ? 'pult' : 'frei') : '', // echt-bauen passung
+        fuge: o.an && !an ? r2(o.fuge || 0) : 0,
+        schmaler: !!(o.wn && o.wn > o.w + 0.05),
         wand: r2(RF.top(-hd)), // the roof's skin at the wall
         auf: auf > 0, // set on the house's roof (above its eaves) instead of under them
         licht: r2(zE - 0.14 - zB), // headroom under the front plate
@@ -3795,10 +3756,19 @@ export const GBBAU = (() => {
     // its own step-by-step plan)
     if (T0.id === 'anbau-wintergarten' && o0.form === 'giebel') {
       const G = GBWG.baue(ctx(), T0, o0);
-      if (G) return G;
+      if (G) {
+        // passung: what the adviser and the properties read
+        if (G.facts)
+          G.facts.anbau = Object.assign(
+            { art: 'raum', an: o0.an || '', fuge: 0, auf: false, schmaler: !!(o0.wn && o0.wn > o0.w + 0.05) },
+            G.facts.anbau,
+            { form: 'giebel' }
+          );
+        return G;
+      }
     }
     // garten-anbau (V20y): a room at a house is built as it fits at the wall (the options stay as they were wished)
-    const o = T0.anbau === 'raum' ? Object.assign({}, o0, raumFit(o0)) : o0;
+    const o = T0.anbau === 'raum' ? Object.assign({}, o0, raumFit(T0, o0)) : o0;
     const K = ctx(),
       // garten-anbau (V20x): a lean-to against a wall
       B =

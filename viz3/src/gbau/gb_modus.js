@@ -355,19 +355,17 @@ export const GBAU = (() => {
     for (const it of ST.items) {
       const T = GBKAT.typ(it.typ);
       if (!T || !(T.anbau || T.anWand)) continue;
+      // (echt-bauen passung: anlegen first – it writes a room's passage into its options; how it is built there comes with the place)
       const r = GBANBAU.anlegen(it, ST.items, built),
         o = Object.assign({}, it.o);
+      const wn = GBKAT.opts(it.typ, it.o).wn;
+      if (wn) o.w = wn; // the width it was wished with, before it was taken back to fit
+      for (const k of ['an', 'traufe', 'aufz', 'form', 'fuge', 'wirt', 'wn', 'wg']) delete o[k];
       if (r) {
         it.x = r.x;
         it.y = r.y;
         it.az = r.az;
-        o.an = r.an;
-        o.traufe = r.traufe;
-        o.aufz = r.aufz;
-      } else {
-        delete o.an;
-        delete o.traufe;
-        delete o.aufz;
+        Object.assign(o, r.o);
       }
       const full = GBKAT.opts(it.typ, o);
       it.o = {};
@@ -1911,6 +1909,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     load();
     GBBEST.setze(ST.best);
     if (ST.items.length) {
+      anbauten(); // echt-bauen passung: a plan from before takes the place and the form that fit now
       GB3D.sync(ST.items);
       recheck();
     }
