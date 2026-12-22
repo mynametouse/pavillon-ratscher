@@ -26,7 +26,7 @@ weiteren Modi.
   | Ratscher von oben, Zukünfte | – | – | – | – |
 
   „Zusammen spielen“ steht oben auf Erleben; Ratscher von oben und Zukünfte haben keine Seite Erleben und zeigen es auf ihrer
-  Startseite. Die Karte „Nach Suhl“ fehlt im Gartenmodus. So passt die Startseite in jedem Modus ohne Scrollen (Rechner ab etwa 660 px
+  Startseite. Die Karte „Nach Suhl“ fehlt im Gartenmodus. So passt die Startseite in jedem Modus ohne Scrollen (Rechner ab etwa 680 px
   Fensterhöhe, Handy 390 × 844).
 
   Einstellungen und Hilfe gibt es überall. Die Modi stehen nicht mehr unter „Szenen“; die Knöpfe „Garten & Bau planen“ und
