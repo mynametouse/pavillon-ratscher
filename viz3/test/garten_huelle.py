@@ -163,7 +163,7 @@ with lib.browser() as b:
             E(f"GBAU.bestand('umbau', {{ {k}: {{ farbe: 'rot' }} }})")
             steps(3)
             n = J(f"(() => {{ let alt = 0, neu = 0; const m = GB3D.mat('fassV', {{ farbe: 'rot' }}); BUILD.{k}.root.traverse(o => {{ if (o.isMesh && o.material === m) o.userData.hueNeu ? neu++ : alt++; }}); return {{ alt, neu }}; }})()")
-            ck('painted red, the new boards are red too; the façade’s area follows the openings', n['alt'] >= 1 and n['neu'] >= 1 and 10 < f0 < 23, json.dumps([n, f0]))
+            ck('painted red, the new boards are red too, upright as they stand; the façade’s area follows the openings', n['alt'] >= 1 and n['neu'] >= 1 and 10 < f0 < 23, json.dumps([n, f0]))
             E("GAME.shot()")
             lib.page_shot(pg, OUT, 'c_rot')
             E("GBAU.bestand('umbau', null)")

@@ -13,7 +13,9 @@
 //   H.flaeche(W, a0, a1, z0, z1, fn)        a layer drawn piece by piece: fn(group, a0, a1, z0, z1)
 //   H.lwc(W, a0, a1, t0, t1, z0, z1, doors, tag)   its colliders (site_base lwc)
 //   H.kleid(id, fn)    what an opening of today wears (frame, lining, sill …)      H.tuer(id, key)   the door that hangs in it
-//   H.anhang(id, f)    f(da) – something of its own that goes with it (curtains)
+//   H.anhang(id, f)    f(da) – something of its own that goes with it (curtains)      H.boden(id, fn)   floors fn lays (its step)
+//   H.haengt(W, R, fn, id?)   what hangs on the wall over the rectangles R [[a0, a1, z0, z1] …] (a picture, shutters): it goes when a new
+//                             opening needs the place, or with its own window (id)
 //   HUELLE.waende(key) the walls as data, with their place in the garden now       HUELLE.baue(key, stand)   the hull with these openings
 import * as THREE from 'three';
 import { V } from '../core/head.js';
@@ -66,8 +68,11 @@ export const HUELLE = (() => {
       r,
       stil: stil || {},
       waende: [],
-      kl: new Map(), // an opening of today → { tuer: its door's key, f: [what goes with it] }
+      kl: new Map(), // an opening of today → { tuer: its door's key, f: [what goes with it], boden: [its floors] }
+      kol: [], // the walls' colliders { ids, a0, a1, t0, t1, z0, z1, tag, i0, i1 }
+      deko: [], // what hangs on the walls { tag, w, R, id }
       netze: null, // the merged meshes that hold parts of the hull, with their ranges (found at the first change)
+      einzeln: [], // … and parts that stayed meshes of their own
       neu: null, // the group of what is built anew
       tueren: [], // the doors that hang in new openings
       col: [], // own colliders and floors, used again and again
@@ -77,7 +82,7 @@ export const HUELLE = (() => {
     };
     H.set(key, h);
     const kl = id => {
-      if (!h.kl.has(id)) h.kl.set(id, { tuer: null, f: [] });
+      if (!h.kl.has(id)) h.kl.set(id, { tuer: null, f: [], boden: [] });
       return h.kl.get(id);
     };
     const lege = (W, S) => {
@@ -88,7 +93,6 @@ export const HUELLE = (() => {
       wand(d) {
         const W = Object.assign({ ops: [], innen: [], aussen: [], traegt: '', last: 0, zs: null }, d, {
           schichten: [],
-          kol: [],
         });
         h.waende.push(W);
         return W;
@@ -96,15 +100,27 @@ export const HUELLE = (() => {
       lw: (W, a0, a1, t0, t1, z0, z1, m, o) => lege(W, { art: 'lw', a0, a1, t0, t1, z0, z1, m, o }),
       trap: (W, a0, a1, t0, t1, z0, zA, zB, m) => lege(W, { art: 'trap', a0, a1, t0, t1, z0, zA, zB, m }),
       flaeche: (W, a0, a1, z0, z1, fn) => lege(W, { art: 'flaeche', a0, a1, z0, z1, fn }),
+      // (W: a wall, or several in one line that share their colliders)
       lwc(W, a0, a1, t0, t1, z0, z1, doors = [], tag = 'wall') {
-        const i0 = COL.length;
+        const i0 = COL.length,
+          L = [].concat(W);
         for (const [p0, p1, q0, q1] of cutOps(a0, a1, z0, z1, doors))
-          COL.push(kasten(W, p0, p1, t0, t1, q0, q1, tag, r));
-        W.kol.push({ a0, a1, t0, t1, z0, z1, tag, i0, i1: COL.length });
+          COL.push(kasten(L[0], p0, p1, t0, t1, q0, q1, tag, r));
+        h.kol.push({ ids: L.map(q => q.id), a0, a1, t0, t1, z0, z1, tag, i0, i1: COL.length });
       },
       kleid: (id, fn) => marke(g, 'o:' + id, fn),
+      haengt(W, R, fn, id = null) {
+        const tag = 'd:' + h.deko.length;
+        h.deko.push({ tag, w: W.id, R, id });
+        marke(g, tag, fn);
+      },
       tuer: (id, k) => void (kl(id).tuer = k),
       anhang: (id, f) => void kl(id).f.push(f),
+      boden(id, fn) {
+        const i0 = WALK.length;
+        fn();
+        for (let i = i0; i < WALK.length; i++) kl(id).boden.push([WALK[i], WALK[i][4]]);
+      },
     };
   }
   const kasten = (W, a0, a1, t0, t1, z0, z1, tag, r) =>
@@ -115,11 +131,22 @@ export const HUELLE = (() => {
     h.netze = [];
     BUILD[h.key].root.traverse(o => {
       if (o.isMesh && o.userData.hueT) h.netze.push({ o, g0: o.geometry, t: o.userData.hueT, weg: '' });
+      else if (o.isMesh && o.userData.hue) h.einzeln.push({ o, s: o.scale.clone(), aus: false });
     });
     return h.netze;
   }
   function ohne(h, weg) {
-    for (const n of netze(h)) {
+    netze(h);
+    // (a mesh of its own shrinks to nothing: phases and interiors go on switching its visibility)
+    for (const e of h.einzeln) {
+      const aus = weg.has(e.o.userData.hue);
+      if (aus === e.aus) continue;
+      e.aus = aus;
+      if (aus) e.o.scale.setScalar(0);
+      else e.o.scale.copy(e.s);
+      e.o.updateMatrix();
+    }
+    for (const n of h.netze) {
       const L = n.t.filter(([t]) => weg.has(t)),
         k = L.map(([t, s]) => t + s).join('|');
       if (k === n.weg) continue;
@@ -151,24 +178,23 @@ export const HUELLE = (() => {
   }
   // ---------------- colliders and floors ----------------
   function kollision(h, Z) {
-    for (const W of h.waende) {
-      const neu = Z.wand.has(W.id);
-      for (const K of W.kol)
-        for (let i = K.i0; i < K.i1; i++) {
-          const e = COL[i];
-          if (!e.hue) e.hue = [e[4], e[5]];
-          e[4] = neu ? TIEF : e.hue[0];
-          e[5] = neu ? TIEF : e.hue[1];
-        }
-    }
     const L = [],
       F = [];
-    for (const [id, ops] of Z.wand) {
-      const W = h.waende.find(q => q.id === id),
-        doors = ops.filter(o => o.tuer).map(o => ({ a0: o.a0, a1: o.a1, s: Math.min(-0.1, o.s), h: o.h }));
-      for (const K of W.kol)
-        for (const [p0, p1, q0, q1] of cutOps(K.a0, K.a1, K.z0, K.z1, doors))
-          L.push(kasten(W, p0, p1, K.t0, K.t1, q0, q1, K.tag, h.r));
+    for (const K of h.kol) {
+      const neu = K.ids.some(id => Z.wand.has(id));
+      for (let i = K.i0; i < K.i1; i++) {
+        const e = COL[i];
+        if (!e.hue) e.hue = [e[4], e[5]];
+        e[4] = neu ? TIEF : e.hue[0];
+        e[5] = neu ? TIEF : e.hue[1];
+      }
+      if (!neu) continue;
+      const Ws = K.ids.map(id => h.waende.find(q => q.id === id)),
+        doors = Ws.flatMap(W => Z.wand.get(W.id) || W.ops)
+          .filter(o => o.art !== 'fenster')
+          .map(o => ({ a0: o.a0, a1: o.a1, s: Math.min(-0.1, o.s), h: o.h }));
+      for (const [p0, p1, q0, q1] of cutOps(K.a0, K.a1, K.z0, K.z1, doors))
+        L.push(kasten(Ws[0], p0, p1, K.t0, K.t1, q0, q1, K.tag, h.r));
     }
     for (const f of Z.boden) F.push([f[0], f[1], f[2], f[3], f[4], f[5], null, null, undefined, h.r]);
     const fuelle = (liste, eigen, soll, leer) => {
@@ -385,6 +411,15 @@ export const HUELLE = (() => {
           )
       );
     }
+    // what hangs where a new opening goes in
+    for (const d of h.deko) {
+      const n = neu.filter(e => e.w === d.w).map(e => [e.a - e.b / 2 - 0.05, e.a + e.b / 2 + 0.05, e.s, e.h]);
+      if (
+        (d.id && !da.has(d.id)) ||
+        n.some(p => d.R.some(q => p[0] < q[1] && p[1] > q[0] && p[2] < q[3] && p[3] > q[2]))
+      )
+        weg.add(d.tag);
+    }
     ohne(h, weg);
     if (h.neu) disposeGroup(h.neu);
     h.neu = null;
@@ -394,6 +429,7 @@ export const HUELLE = (() => {
       q.zu = !da.has(id);
       if (q.tuer) tuerVonHeute(h, q.tuer, !q.zu);
       for (const f of q.f) f(!q.zu);
+      for (const [e, z] of q.boden) e[4] = q.zu ? TIEF : z;
     }
     if (Z.wand.size) {
       const G = new THREE.Group();
@@ -405,6 +441,7 @@ export const HUELLE = (() => {
         for (const S of W.schichten) schicht(G, W, S, ops);
         for (const o of ops.filter(q => q.neu)) {
           const S = h.stil;
+          o.nachbarn = ops.filter(q => q !== o);
           if (o.art === 'fenster') (S.fenster || fenster)(G, h, W, o);
           else if (o.art === 'durch') zarge(G, h, W, o);
           else (S.tuer || tuer)(G, h, W, o);

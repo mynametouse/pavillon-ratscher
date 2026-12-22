@@ -212,7 +212,8 @@ export const GBUMBAU = (() => {
       fass: fass.map(s => s.o),
       dach: dach.map(s => s.o),
       // the boards' direction: upright unless the material's picture is turned (garden/site_base.js boardMat)
-      senk: !(hm && hm.map && Math.abs(hm.map.rotation) > 0.7),
+      // (echt-bauen umbau: the larch's photo lies turned by itself – the wash house's boards stand upright)
+      senk: !(hm && hm.map && hm.name !== 'larch' && Math.abs(hm.map.rotation) > 0.7),
       // the walls are boxes: outer and inner face – the façade is half of it (garten-umbau2: the garage's sheet has its outer
       // face only – the inner one is another material; of the carport's timber every face is painted)
       fassade: r1(

@@ -259,7 +259,7 @@ function muralPlane(parent, mat, u0, u1, w, z0, z1, pos, rotY, v0 = 0, v1 = 1) {
   cyl(hx - 0.35, 0.2, zl + 0.1, zh + 0.75, 0.04, MAT.steel, 12, undefined, { parent: g });
   cyl(0.55, -hy - 0.42, 0, 0.95, 0.3, MAT.black, 20, undefined, { parent: g });
   gB(g, 0.22, 0.88, -hy - 0.75, -hy - 0.72, 0.9, 0.97, MAT.black, { cast: false });
-  gB(g, -hx - 0.7, -hx, -0.5, 0.5, 0, 0.08, MAT.conc, { cast: false });
+  H.kleid('W0', () => gB(g, -hx - 0.7, -hx, -0.5, 0.5, 0, 0.08, MAT.conc, { cast: false })); // the step goes with its door
   // interior: WC at the east wall facing the door, washbasin with tap and mirror on the south wall, shelf on the north wall, water canister
   gB(g, 0.5, 0.92, -0.23, 0.23, z0, z0 + 0.42, MATS.white, { bevel: 0.02 });
   gB(g, 0.48, 0.94, -0.25, 0.25, z0 + 0.42, z0 + 0.46, MATS.white, { cast: false });
@@ -272,7 +272,7 @@ function muralPlane(parent, mat, u0, u1, w, z0, z1, pos, rotY, v0 = 0, v1 = 1) {
   gB(g, -0.1, 0.8, hy - T - 0.25, hy - T, z0 + 1.25, z0 + 1.28, MAT.oak, { cast: false });
   gB(g, 0.55, 0.9, 0.35, 0.72, z0, z0 + 0.4, MATS.blue, { cast: false });
   lwalk(r, -hx, hx, -hy, hy, z0 + 0.01, 'stone');
-  lwalk(r, -hx - 0.7, -hx, -0.5, 0.5, 0.08, 'stone');
+  H.boden('W0', () => lwalk(r, -hx - 0.7, -hx, -0.5, 0.5, 0.08, 'stone'));
   H.lwc(WS, -hx, hx, -hy - 0.02, -hy + T, 0, zh);
   H.lwc(WN, -hx, hx, hy - T, hy + 0.02, 0, zl);
   H.lwc(WW, -hy, hy, -hx - 0.02, -hx + T, 0, zl, [{ a0: dA, a1: dB, s: -0.1, h: z0 + 1.92 }]);

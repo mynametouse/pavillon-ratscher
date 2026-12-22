@@ -16,9 +16,7 @@ import {
   ldoor,
   ljamb,
   lshut,
-  lw,
   lwalk,
-  lwc,
   lwin,
   MATS,
   rotDesc,
@@ -27,6 +25,7 @@ import {
   slopeSlab,
   worldOf,
 } from './site_base.js';
+import { HUELLE } from './huelle.js'; // echt-bauen umbau
 import {
   armchair,
   bareBulb,
@@ -143,25 +142,171 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     for (let i = 0; i < p.count; i++) uv.setXY(i, a[1] + p.getX(i), up * p.getZ(i) + p.getY(i) - len / 2);
     return me;
   };
+  // echt-bauen umbau: the walls as data (garden/huelle.js) – built as before, and again with other openings when a draft has them. The
+  // rafters rest on the west wall, on the header over the old east wall and on the annex's east wall; the ridge on the two gables.
+  const H = HUELLE.haus('bungalow', {
+      b,
+      g,
+      r,
+      stil: {
+        innen: true,
+        zarge: MATS.white,
+        blatt: MATS.white,
+        fenster: (G, h, W, o) => fensterKleid(G, W, o, laedenPlatz(W, o)),
+      },
+    }),
+    mitId = (w, ops) => ops.map((o, i) => Object.assign({ id: w + i, art: o.s <= z0 ? 'tuer' : 'fenster' }, o)),
+    wand = d => H.wand(Object.assign({ zb: z0, zf }, d)),
+    flach = (a0, a1, z) => ({
+      a0,
+      a1,
+      zw: [
+        [a0, z],
+        [a1, z],
+      ],
+    }),
+    steht = (a0, a1, z1, name, z00 = 0) => ({ a0, a1, z0: z00, z1, name }),
+    WW = wand({
+      id: 'W',
+      name: 'Westwand',
+      run: 'x',
+      k: 1,
+      ...flach(-hx, hx, zw),
+      aus: hy,
+      inn: hy - T,
+      tc: hy - T / 2,
+      zs: 1.8,
+      traegt: 'sparren',
+      last: hy / 2 + 0.45,
+      ops: mitId('W', OPS.W),
+      innen: [
+        steht(-2.38, -0.32, 1.0, 'das Sofa'),
+        steht(-0.28, 0.48, 2.1, 'der Ofen'),
+        steht(0.53, 2.4, 1.06, 'die Küche'),
+        steht(1.4, 2.36, 1.85, 'das Küchenregal', 1.36),
+      ],
+    }),
+    WE = wand({
+      id: 'E',
+      name: 'Ostwand',
+      run: 'x',
+      k: -1,
+      ...flach(AX1, hx, zw),
+      aus: -hy,
+      inn: -hy + T,
+      tc: -hy + T / 2,
+      zs: 1.8,
+      traegt: 'sparren',
+      last: hy / 2 + 0.45,
+      innen: [steht(1.52, 2.34, 1.8, 'die Garderobe')],
+    }),
+    WN = wand({
+      id: 'N',
+      name: 'Vordergiebel',
+      run: 'y',
+      k: 1,
+      ...flach(-hy, hy, zw),
+      aus: hx,
+      inn: hx - T,
+      tc: hx - T / 2,
+      zs: 1.8,
+      traegt: 'first',
+      first: 0,
+      last: 0.6,
+      ops: mitId('N', OPS.N),
+      innen: [steht(0.62, 2.4, 1.06, 'die Küche'), steht(-0.86, -0.6, 1.2, 'der Lichtschalter', 1.05)],
+      aussen: [steht(0.55, 1.15, 0.92, 'der Gartenstuhl'), steht(0.7, 0.86, 2.08, 'die Außenlampe', 1.82)],
+    }),
+    WS = wand({
+      id: 'S',
+      name: 'Hintergiebel',
+      run: 'y',
+      k: -1,
+      ...flach(-hy, hy, zw),
+      aus: -hx,
+      inn: -hx + T,
+      tc: -hx + T / 2,
+      zs: 1.8,
+      traegt: 'first',
+      first: 0,
+      last: 0.6,
+      ops: mitId('S', OPS.S),
+      innen: [
+        steht(-1.75, -0.49, 2.1, 'der Kleiderschrank'),
+        steht(0.56, 1.3, 0.96, 'das Radioschränkchen'),
+        steht(-2.24, -1.8, 1.0, 'der Nachttisch'),
+      ],
+    }),
+    // the annex: its south wall in line with the back gable, its east and its north wall – lower
+    WAS = wand({
+      id: 'AS',
+      name: 'Anbau Südwand',
+      run: 'y',
+      k: -1,
+      ...flach(AY0, -hy, zaw),
+      aus: -hx,
+      inn: -hx + T,
+      tc: -hx + T / 2,
+      zs: 1.75,
+      innen: [steht(AY0 + T, -2.28, 1.18, 'das Bett')],
+      aussen: [steht(AY0 + 0.04, -hy - 0.07, 1.06, 'der Holzstapel')],
+    }),
+    WAE = wand({
+      id: 'AE',
+      name: 'Anbau Ostwand',
+      run: 'x',
+      k: -1,
+      ...flach(-hx, AX1, zaw),
+      aus: AY0,
+      inn: AY0 + T,
+      tc: AY0 + T / 2,
+      zs: 1.75,
+      traegt: 'sparren',
+      last: 0.9,
+      ops: mitId('AE', OPS.AE),
+      innen: [
+        steht(-hx + T, -0.38, 0.78, 'das Bett'),
+        steht(0.24, 1.0, 0.9, 'der Sessel'),
+        steht(1.05, 1.4, 1.75, 'die Stehlampe'),
+      ],
+      aussen: [
+        steht(-1.92, -0.98, 1.36, 'die alten Fensterflügel'),
+        steht(-0.42, 0.62, 1.12, 'die alten Fensterflügel'),
+        steht(0.52, 0.98, 1.62, 'die Bretter'),
+      ],
+    }),
+    WAN = wand({
+      id: 'AN',
+      name: 'Anbau Nordwand',
+      run: 'y',
+      k: 1,
+      ...flach(AY0, -hy, zaw),
+      aus: AX1,
+      inn: AX1 - T,
+      tc: AX1 - T / 2,
+      zs: 1.7,
+      ops: mitId('AN', OPS.AN),
+      innen: [steht(-3.34, -2.44, 1.05, 'das Bücherregal'), steht(AY0 + T, -3.5, 1.75, 'die Stehlampe')],
+    });
   // west wall (full length)
-  lw(g, 'x', -hx, hx, hy - T + L, hy, z0, zw, OPS.W, wm, { grain: 'x' });
-  lw(g, 'x', -hx + T, hx - T, hy - T, hy - T + L, zf, zw, OPS.W, KM.wall, { cast: false });
+  H.lw(WW, -hx, hx, hy - T + L, hy, z0, zw, wm, { grain: 'x' });
+  H.lw(WW, -hx + T, hx - T, hy - T, hy - T + L, zf, zw, KM.wall, { cast: false });
   // east wall: only the stub north of the annex is left
-  lw(g, 'x', AX1, hx, -hy, -hy + T - L, z0, zw, [], wm, { grain: 'x' });
-  lw(g, 'x', AX1 - T, hx - T, -hy + T - L, -hy + T, zf, zw, [], KM.wall, { cast: false });
+  H.lw(WE, AX1, hx, -hy, -hy + T - L, z0, zw, wm, { grain: 'x' });
+  H.lw(WE, AX1 - T, hx - T, -hy + T - L, -hy + T, zf, zw, KM.wall, { cast: false });
   // north (front) gable
-  lw(g, 'y', -hy + T - L, hy - T + L, hx - T + L, hx, z0, zw, OPS.N, wm, { grain: 'y' });
-  lw(g, 'y', -hy + T, hy - T, hx - T, hx - T + L, zf, zw, OPS.N, KM.wall, { cast: false });
+  H.lw(WN, -hy + T - L, hy - T + L, hx - T + L, hx, z0, zw, wm, { grain: 'y' });
+  H.lw(WN, -hy + T, hy - T, hx - T, hx - T + L, zf, zw, KM.wall, { cast: false });
   // south (back) gable, the annex part lower
-  lw(g, 'y', -hy, hy - T + L, -hx, -hx + T - L, z0, zw, OPS.S, wm, { grain: 'y' });
-  lw(g, 'y', AY0, -hy, -hx, -hx + T - L, z0, zaw, [], wm, { grain: 'y' });
-  lw(g, 'y', -hy, hy - T, -hx + T - L, -hx + T, zf, zw, OPS.S, KM.wall, { cast: false });
-  lw(g, 'y', AY0 + T, -hy, -hx + T - L, -hx + T, zf, za, [], KM.wall, { cast: false });
+  H.lw(WS, -hy, hy - T + L, -hx, -hx + T - L, z0, zw, wm, { grain: 'y' });
+  H.lw(WAS, AY0, -hy, -hx, -hx + T - L, z0, zaw, wm, { grain: 'y' });
+  H.lw(WS, -hy, hy - T, -hx + T - L, -hx + T, zf, zw, KM.wall, { cast: false });
+  H.lw(WAS, AY0 + T, -hy, -hx + T - L, -hx + T, zf, za, KM.wall, { cast: false });
   // annex east and north walls
-  lw(g, 'x', -hx, AX1, AY0, AY0 + T - L, z0, zaw, OPS.AE, wm, { grain: 'x' });
-  lw(g, 'x', -hx + T, AX1 - T, AY0 + T - L, AY0 + T, zf, za, OPS.AE, KM.wall, { cast: false });
-  lw(g, 'y', AY0, -hy, AX1 - T + L, AX1, z0, zaw, OPS.AN, wm, { grain: 'y' });
-  lw(g, 'y', AY0 + T, -hy + T, AX1 - T, AX1 - T + L, zf, za, OPS.AN, KM.wall, { cast: false });
+  H.lw(WAE, -hx, AX1, AY0, AY0 + T - L, z0, zaw, wm, { grain: 'x' });
+  H.lw(WAE, -hx + T, AX1 - T, AY0 + T - L, AY0 + T, zf, za, KM.wall, { cast: false });
+  H.lw(WAN, AY0, -hy, AX1 - T + L, AX1, z0, zaw, wm, { grain: 'y' });
+  H.lw(WAN, AY0 + T, -hy + T, AX1 - T, AX1 - T + L, zf, za, KM.wall, { cast: false });
   // floors, ceilings, the header where the old east wall was opened
   gB(g, -hx + T, hx - T, -hy + T, hy - T, z0, zf, KM.floor, { grain: 'x', cast: false });
   gB(g, -hx + T, AX1 - T, AY0 + T, -hy + T, z0, zf, KM.floor, { grain: 'x', cast: false });
@@ -178,38 +323,22 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   corner(-hx, hy, 1, zw);
   corner(AX1, AY0, -1, zaw);
   corner(-hx, AY0, -1, zaw);
-  for (const [run, tc, tOut, k, ops] of [
-    ['y', hx - T / 2, hx, 1, OPS.N],
-    ['y', -hx + T / 2, -hx, -1, OPS.S],
-    ['x', hy - T / 2, hy, 1, OPS.W],
-    ['x', AY0 + T / 2, AY0, -1, OPS.AE],
-    ['y', AX1 - T / 2, AX1, 1, OPS.AN],
-  ])
-    for (const o of ops) {
-      if (o.s <= z0) {
-        ljamb(
-          g,
-          run,
-          o.a0,
-          o.a1,
-          Math.min(tOut, tOut + 0.03 * k),
-          Math.max(tOut, tOut + 0.03 * k),
-          z0,
-          o.h,
-          MATS.white,
-          0.06
-        );
-        continue;
-      }
-      lwin(g, run, o.a0, o.a1, tc, o.s, o.h, {
+  // what a window wears: frame and pane with a mullion, white louvred shutters open beside it (photos 7210, 7222–7224, 7236), a sill board
+  // outside and one inside. The parts one by one, so that each belongs to its opening (echt-bauen umbau)
+  function fensterKleid(G, W, o, laeden, teil = (was, fn) => fn()) {
+    const { run, tc, aus: tOut, k } = W;
+    teil('rahmen', () =>
+      lwin(G, run, o.a0, o.a1, tc, o.s, o.h, {
         frame: MATS.white,
         fw: 0.05,
         depth: T + 0.02,
         mull: [(o.a0 + o.a1) / 2],
-      });
-      lshut(g, run, o.a0, o.a1, tOut, k, o.s, o.h, MATS.white); // white louvred shutters, open beside the windows (photos 7210, 7222–7224, 7236)
+      })
+    );
+    if (laeden) teil('laeden', () => lshut(G, run, o.a0, o.a1, tOut, k, o.s, o.h, MATS.white));
+    teil('bank', () => {
       lbox(
-        g,
+        G,
         run,
         o.a0 - 0.04,
         o.a1 + 0.04,
@@ -223,7 +352,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       // inner sill board
       const ti = tOut - k * T;
       lbox(
-        g,
+        G,
         run,
         o.a0 - 0.03,
         o.a1 + 0.03,
@@ -235,6 +364,50 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
         {
           cast: false,
         }
+      );
+    });
+  }
+  // where the shutters of a window lie open: a rectangle on either side
+  const laedenOrt = o => {
+    const w = (o.a1 - o.a0) / 2;
+    return [
+      [o.a0 - w - 0.05, o.a0 - 0.05, o.s - 0.02, o.h + 0.02],
+      [o.a1 + 0.05, o.a1 + w + 0.05, o.s - 0.02, o.h + 0.02],
+    ];
+  };
+  // a new window gets shutters where they have room beside it: within the wall, clear of the other openings
+  function laedenPlatz(W, o) {
+    if (o.h - o.s < 0.4) return false;
+    return laedenOrt(o).every(
+      ([a0, a1, q0, q1]) =>
+        a0 > W.a0 + 0.13 &&
+        a1 < W.a1 - 0.13 &&
+        !o.nachbarn.some(n => a0 < n.a1 + 0.04 && a1 > n.a0 - 0.04 && q0 < n.h && q1 > n.s) &&
+        !W.aussen.some(n => a0 < n.a1 && a1 > n.a0 && q0 < n.z1 && q1 > n.z0)
+    );
+  }
+  for (const W of [WN, WS, WW, WAE, WAN])
+    for (const o of W.ops) {
+      const { run, aus: tOut, k } = W;
+      if (o.s <= z0) {
+        H.kleid(o.id, () =>
+          ljamb(
+            g,
+            run,
+            o.a0,
+            o.a1,
+            Math.min(tOut, tOut + 0.03 * k),
+            Math.max(tOut, tOut + 0.03 * k),
+            z0,
+            o.h,
+            MATS.white,
+            0.06
+          )
+        );
+        continue;
+      }
+      fensterKleid(g, W, o, true, (was, fn) =>
+        was === 'laeden' ? H.haengt(W, laedenOrt(o), fn, o.id) : H.kleid(o.id, fn)
       );
     }
   // ---- roof: prism along local x (ridge north–south), slabs to east and west; over the annex the east slab ends at the wall ----
@@ -404,7 +577,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   }
   // ---- outside: front terrace (north) with doormat, chair and bench; back step (south); window boxes with geraniums ----
   gB(g, hx + 0.05, hx + 1.6, -1.3, 1.3, 0, 0.08, MAT.conc, { cast: false });
-  gB(g, hx + 0.1, hx + 0.55, -0.4, 0.4, 0.08, 0.1, MATS.felt, { cast: false });
+  H.kleid('N0', () => gB(g, hx + 0.1, hx + 0.55, -0.4, 0.4, 0.08, 0.1, MATS.felt, { cast: false }));
   gB(g, hx + 0.85, hx + 1.35, 0.6, 1.1, 0.44, 0.48, MAT.sage, { cast: false });
   gB(g, hx + 0.85, hx + 1.35, 1.04, 1.1, 0.48, 0.92, MAT.sage, { cast: false });
   for (const [x, y] of [
@@ -414,22 +587,24 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     [hx + 1.32, 1.07],
   ])
     gB(g, x - 0.015, x + 0.015, y - 0.015, y + 0.015, 0.08, 0.44, MAT.sage, { grain: 'z', cast: false });
-  gB(g, -hx - 0.6, -hx - 0.05, -0.5, 0.5, 0, 0.08, MAT.conc, { cast: false });
+  H.kleid('S0', () => gB(g, -hx - 0.6, -hx - 0.05, -0.5, 0.5, 0, 0.08, MAT.conc, { cast: false }));
   // window boxes: planned – today there are none (photos 26.10.2026)
   planned(g, () => {
     for (const [a0, a1] of [
       [-1.95, -1.15],
       [1.15, 1.95],
-    ]) {
-      const zb = a0 < 0 ? 0.95 - 0.06 : 1.12 - 0.06;
-      gB(g, hx + 0.02, hx + 0.2, a0 + 0.02, a1 - 0.02, zb - 0.16, zb, MAT.larch, { cast: false });
-      for (let i = 0; i < 4; i++) plant(g, hx + 0.11, a0 + 0.13 + i * 0.18, zb - 0.02, 0.2, 'geranium', R);
-    }
-    for (const o of OPS.W) {
-      const zb = o.s - 0.06;
-      gB(g, o.a0 + 0.02, o.a1 - 0.02, hy + 0.02, hy + 0.2, zb - 0.16, zb, MAT.larch, { cast: false });
-      for (let i = 0; i < 4; i++) plant(g, o.a0 + 0.13 + i * 0.18, hy + 0.11, zb - 0.02, 0.2, 'geranium', R);
-    }
+    ])
+      H.kleid(a0 < 0 ? 'N1' : 'N2', () => {
+        const zb = a0 < 0 ? 0.95 - 0.06 : 1.12 - 0.06;
+        gB(g, hx + 0.02, hx + 0.2, a0 + 0.02, a1 - 0.02, zb - 0.16, zb, MAT.larch, { cast: false });
+        for (let i = 0; i < 4; i++) plant(g, hx + 0.11, a0 + 0.13 + i * 0.18, zb - 0.02, 0.2, 'geranium', R);
+      });
+    for (const o of WW.ops)
+      H.kleid(o.id, () => {
+        const zb = o.s - 0.06;
+        gB(g, o.a0 + 0.02, o.a1 - 0.02, hy + 0.02, hy + 0.2, zb - 0.16, zb, MAT.larch, { cast: false });
+        for (let i = 0; i < 4; i++) plant(g, o.a0 + 0.13 + i * 0.18, hy + 0.11, zb - 0.02, 0.2, 'geranium', R);
+      });
   });
   // ===================== inside =====================
   const xi0 = -hx + T,
@@ -438,9 +613,15 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   // curtains that can be drawn ('Vorhänge zuziehen'): a pair along a wall, A = a0..a1 and B = b0..b1 with the window between a1 and b0; both
   // panels slide to the middle of the window (registered as small jobs further down, once the rooms are known)
   const drapes = [];
-  const drape = (key, run, A, B, meshes, at) => {
+  // (echt-bauen umbau: id – the window they hang at; closed in a draft, they are gone with it)
+  const drape = (id, key, run, A, B, meshes, at) => {
     for (const me of meshes) me.userData.noMerge = true;
-    drapes.push({ key, run, A, B, m: (A[1] + B[0]) / 2, meshes, at });
+    const d = { key, run, A, B, m: (A[1] + B[0]) / 2, meshes, at, zu: false };
+    drapes.push(d);
+    H.anhang(id, da => {
+      d.zu = !da;
+      for (const me of meshes) me.visible = da;
+    });
   };
   // ---- kitchen in the north-west corner (right after the front door): L of base units, butcher-block top, sink under the window,
   // a small enamel cooker by the door, open shelves, tiles, café curtains ----
@@ -582,11 +763,11 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   gB(g, KX - 0.03, KX - 0.02, 0.92, 1.04, zf + 0.42, zf + 0.615, KM.curtainRed, { cast: false });
   // tiles over the worktops (not where the windows are)
   const tz = kz + wt;
-  gB(g, xi1 - 0.008, xi1, 0.62, 1.15, tz, zf + 1.5, KM.tiles, { cast: false });
-  gB(g, xi1 - 0.008, xi1, 1.95, yi1, tz, zf + 1.5, KM.tiles, { cast: false });
-  gB(g, xi1 - 0.008, xi1, 1.15, 1.95, tz, 1.1, KM.tiles, { cast: false });
-  gB(g, 1.35, xi1, yi1 - 0.008, yi1, tz, zf + 1.5, KM.tiles, { cast: false });
-  gB(g, 0.53, 1.35, yi1 - 0.008, yi1, tz, 1.1, KM.tiles, { cast: false });
+  H.lw(WN, 0.62, 1.15, xi1 - 0.008, xi1, tz, zf + 1.5, KM.tiles, { cast: false });
+  H.lw(WN, 1.95, yi1, xi1 - 0.008, xi1, tz, zf + 1.5, KM.tiles, { cast: false });
+  H.lw(WN, 1.15, 1.95, xi1 - 0.008, xi1, tz, 1.1, KM.tiles, { cast: false });
+  H.lw(WW, 1.35, xi1, yi1 - 0.008, yi1, tz, zf + 1.5, KM.tiles, { cast: false });
+  H.lw(WW, 0.53, 1.35, yi1 - 0.008, yi1, tz, 1.1, KM.tiles, { cast: false });
   // open shelves on the west wall next to the window: plates, mugs, jars
   for (const zs of [zf + 1.34, zf + 1.66]) gB(g, 1.42, 2.34, yi1 - 0.24, yi1, zs, zs + 0.025, BW.wood, { cast: false });
   for (const xb of [1.45, 2.31])
@@ -621,20 +802,21 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     const w = W(2.1, 2.12);
     placeGLB('bowl', { x: w[0], y: w[1], z: tz, face: 0, w: 0.28, col: false });
   }
-  for (let i = 0; i < 3; i++) {
-    const zs = pot(g, xi1 - 0.09, 1.3 + i * 0.25, 1.12, 0.06, 0.1);
-    plant(g, xi1 - 0.09, 1.3 + i * 0.25, zs, 0.14, i === 1 ? 'spiky' : 'herb', R);
-  }
+  for (let i = 0; i < 3; i++)
+    H.kleid('N2', () => {
+      const zs = pot(g, xi1 - 0.09, 1.3 + i * 0.25, 1.12, 0.06, 0.1);
+      plant(g, xi1 - 0.09, 1.3 + i * 0.25, zs, 0.14, i === 1 ? 'spiky' : 'herb', R);
+    });
   cyl(1.32, 2.3, tz, tz + 0.14, 0.05, KM.terracottaDark, 12, undefined, { parent: g, col: false });
   for (let i = 0; i < 3; i++)
     beam([1.32, 2.3, tz + 0.1], [1.32 + (i - 1) * 0.03, 2.3 + (i - 1) * 0.02, tz + 0.33], 0.012, 0.02, BW.wood, {
       parent: g,
     });
   // café curtains (red gingham) on rods in both kitchen windows, close to the glass
-  curtain(g, 'y', 1.12, 1.98, xi1 - 0.015, 1.13, 1.5, KM.curtainRed, '-x', 6, 0.012);
-  curtain(g, 'x', 0.52, 1.38, yi1 - 0.015, 1.13, 1.5, KM.curtainRed, '-y', 6, 0.012);
-  gB(g, xi1 - 0.022, xi1 - 0.01, 1.1, 2.0, 1.505, 1.515, MAT.brass, { cast: false });
-  gB(g, 0.5, 1.4, yi1 - 0.022, yi1 - 0.01, 1.505, 1.515, MAT.brass, { cast: false });
+  H.kleid('N2', () => curtain(g, 'y', 1.12, 1.98, xi1 - 0.015, 1.13, 1.5, KM.curtainRed, '-x', 6, 0.012));
+  H.kleid('W1', () => curtain(g, 'x', 0.52, 1.38, yi1 - 0.015, 1.13, 1.5, KM.curtainRed, '-y', 6, 0.012));
+  H.kleid('N2', () => gB(g, xi1 - 0.022, xi1 - 0.01, 1.1, 2.0, 1.505, 1.515, MAT.brass, { cast: false }));
+  H.kleid('W1', () => gB(g, 0.5, 1.4, yi1 - 0.022, yi1 - 0.01, 1.505, 1.515, MAT.brass, { cast: false }));
   // ---- living side (west, further back): sofa with blanket and cushions, coffee table with tea, plant, a picture ----
   const sx0 = -2.38,
     sx1 = -0.32,
@@ -726,9 +908,10 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       },
     });
   }
-  picture(g, 'x', -1.85, yi1, 1.55, 0.46, 0.36, 0, '-y');
-  picture(g, 'y', -2.0, xi0, 1.55, 0.3, 0.38, 1, '+x', MAT.black);
+  H.haengt(WW, [[-2.11, -1.59, 1.34, 1.76]], () => picture(g, 'x', -1.85, yi1, 1.55, 0.46, 0.36, 0, '-y'));
+  H.haengt(WS, [[-2.18, -1.82, 1.33, 1.77]], () => picture(g, 'y', -2.0, xi0, 1.55, 0.3, 0.38, 1, '+x', MAT.black));
   drape(
+    'W0',
     'sofa',
     'x',
     [-1.62, -1.3],
@@ -739,7 +922,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     ],
     [-0.95, yi1 - 0.1, 1.45, 1.75]
   );
-  gB(g, -1.7, -0.2, yi1 - 0.07, yi1 - 0.05, 1.96, 1.98, BW.wood, { cast: false });
+  H.kleid('W0', () => gB(g, -1.7, -0.2, yi1 - 0.07, yi1 - 0.05, 1.96, 1.98, BW.wood, { cast: false }));
   // radio cabinet west of the back door: old valve radio, a succulent, a framed photo
   gB(g, xi0, xi0 + 0.38, 0.56, 1.3, zf, zf + 0.7, BW.wood);
   gB(g, xi0 + 0.38, xi0 + 0.39, 0.6, 0.92, zf + 0.06, zf + 0.64, BW.wood, { cast: false });
@@ -912,8 +1095,9 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     const zs = pot(g, sx0b + 0.13, -2.75, zf + 0.685, 0.08, 0.13);
     plant(g, sx0b + 0.13, -2.75, zs, 0.2, 'herb', R);
   }
-  picture(g, 'y', -3.1, xi0, 1.48, 0.4, 0.3, 2, '+x');
+  H.haengt(WAS, [[-3.33, -2.87, 1.3, 1.66]], () => picture(g, 'y', -3.1, xi0, 1.48, 0.4, 0.3, 2, '+x'));
   drape(
+    'AE0',
     'anbau',
     'x',
     [-1.78, -1.5],
@@ -974,8 +1158,9 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   gB(g, xi1 - 0.05, xi1 - 0.028, SW[1] - 0.007, SW[1] + 0.007, SW[2] - 0.026, SW[2] + 0.026, KM.bakelite, {
     cast: false,
   });
-  picture(g, 'x', -0.3, AY0 + T, 1.5, 0.34, 0.27, 3, '+y', MAT.black);
+  H.haengt(WAE, [[-0.5, -0.1, 1.33, 1.67]], () => picture(g, 'x', -0.3, AY0 + T, 1.5, 0.34, 0.27, 3, '+y', MAT.black));
   drape(
+    'N1',
     'nordost',
     'y',
     [-2.2, -1.9],
@@ -986,8 +1171,9 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     ],
     [xi1 - 0.1, -1.55, 1.45, 1.5]
   );
-  gB(g, xi1 - 0.07, xi1 - 0.05, -2.25, -0.85, 1.96, 1.98, BW.wood, { cast: false });
+  H.kleid('N1', () => gB(g, xi1 - 0.07, xi1 - 0.05, -2.25, -0.85, 1.96, 1.98, BW.wood, { cast: false }));
   drape(
+    'S1',
     'hinten',
     'y',
     [0.4, 0.66],
@@ -998,7 +1184,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     ],
     [xi0 + 0.1, 0.97, 1.45, 1.6]
   );
-  gB(g, xi0 + 0.05, xi0 + 0.07, 0.35, 1.6, 1.96, 1.98, BW.wood, { cast: false });
+  H.kleid('S1', () => gB(g, xi0 + 0.05, xi0 + 0.07, 0.35, 1.6, 1.96, 1.98, BW.wood, { cast: false }));
   // ---- the bare bulb in the middle of the room ----
   const bulb = bareBulb(g, 0.1, -0.15, zw - 0.02, 1.9);
   bookMesh(g, books, R);
@@ -1035,7 +1221,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       z: d.at[2],
       r: d.at[3],
       room: inside,
-      label: st => (st.k ? 'Vorhänge aufziehen' : 'Vorhänge zuziehen'),
+      label: st => (d.zu ? null : st.k ? 'Vorhänge aufziehen' : 'Vorhänge zuziehen'),
       run: st => {
         st.k = st.k ? 0 : 1;
         st.dirty();
@@ -1192,13 +1378,13 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   lwalk(r, -hx, hx, -hy, hy, zf);
   lwalk(r, -hx, AX1, AY0, -hy, zf);
   lwalk(r, hx, hx + 1.6, -1.3, 1.3, 0.08, 'stone');
-  lwalk(r, -hx - 0.6, -hx, -0.5, 0.5, 0.08, 'stone');
-  lwc(r, 'y', -hy, hy, hx - T, hx + 0.02, 0, zw + 0.3, [DF]);
-  lwc(r, 'y', AY0, hy, -hx - 0.02, -hx + T, 0, zw + 0.3, [DB]);
-  lcol(r, -hx, hx, hy - T, hy + 0.02, 0, zw + 0.3);
-  lcol(r, AX1 - T, hx, -hy - 0.02, -hy + T, 0, zw + 0.3);
-  lcol(r, -hx, AX1, AY0 - 0.02, AY0 + T, 0, zaw + 0.3);
-  lcol(r, AX1 - T, AX1 + 0.02, AY0, -hy + T, 0, zaw + 0.3);
+  H.boden('S0', () => lwalk(r, -hx - 0.6, -hx, -0.5, 0.5, 0.08, 'stone'));
+  H.lwc(WN, -hy, hy, hx - T, hx + 0.02, 0, zw + 0.3, [DF]);
+  H.lwc([WS, WAS], AY0, hy, -hx - 0.02, -hx + T, 0, zw + 0.3, [DB]);
+  H.lwc(WW, -hx, hx, hy - T, hy + 0.02, 0, zw + 0.3);
+  H.lwc(WE, AX1 - T, hx, -hy - 0.02, -hy + T, 0, zw + 0.3);
+  H.lwc(WAE, -hx, AX1, AY0 - 0.02, AY0 + T, 0, zaw + 0.3);
+  H.lwc(WAN, AY0, -hy + T, AX1 - T, AX1 + 0.02, 0, zaw + 0.3);
   // ceilings as surfaces (like an upper floor): the shoulder camera stays below them, the walker never reaches them
   lwalk(r, -hx + T, hx - T, -hy, hy - T, zw);
   lwalk(r, -hx + T, AX1 - T, AY0 + T, -hy, za);
@@ -1231,6 +1417,8 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     z0: zf,
     z1: zf + 1.88,
   });
+  H.tuer('N0', 'bungalowN');
+  H.tuer('S0', 'bungalowS');
   // lived-in details outside (photo-scanned, real size): rubber boots by the front door, a painted bench on the north side, the rain barrel under
   // the annex's downpipe
   // porch lamp: an old wall lantern west of the front door, switched inside by the door ('Außenlicht')
@@ -1294,7 +1482,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     }
     gB(g, x0 - 0.05, x1 + 0.02, y0 - 0.08, y1 + 0.08, 1.02, 1.045, MAT.weather);
     lcol(r, x0, x1, y0 - 0.04, y1 + 0.04, 0, 1.05, 'wood');
-    gB(g, -hx - 0.5, -hx - 0.1, -0.35, 0.35, 0.08, 0.095, MATS.felt, { cast: false });
+    H.kleid('S0', () => gB(g, -hx - 0.5, -hx - 0.1, -0.35, 0.35, 0.08, 0.095, MATS.felt, { cast: false }));
   }
   // feat/einrichtung: the style layer hangs here (it moves with the building in the plan view)
   BUNG.anchor = siteGroup(b);
