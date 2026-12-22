@@ -21,6 +21,8 @@ import { STREAM } from './stream_geo.js';
 import { GEO_REAL, inLake, PATHS, S0 } from './env.js';
 import { inLocal } from './site_base.js';
 import { LAGE } from '../core/gartenrahmen.js';
+import { BAUMKRONE } from './baum_krone.js'; // natur-baeume
+import { BAUMLICHT } from './baum_licht.js'; // natur-baeume
 // lage: the site's border, its trees and the store at the south end are kept as drawn (SITE.garden, .trees, .garage); here they are where
 // they really lie (without ?lage=echt the very same lists)
 const echt = L => (LAGE.an && L ? L.map(p => LAGE.nach(p[0], p[1])) : L),
@@ -28,19 +30,29 @@ const echt = L => (LAGE.an && L ? L.map(p => LAGE.nach(p[0], p[1])) : L),
   STORE = echt(S0.garage);
 globalThis.EZ_TREE_BASE = BASE + 'tree/';
 globalThis.EZ_TREE_MANAGER = LM;
+// natur-baeume (22.12.2026, Falko: „Jetzt sehen alle etwas trist und langweilig aus“): the crowns are fewer and larger cards with a picture of a
+// whole spray of leaves each ('laub_…', tools/garten/baum_blatt.mjs) – leaves as large as they are in reality, a fuller crown and about half
+// the triangles; how a crown takes the light: garden/baum_krone.js (look: a kind's own way) and garden/baum_licht.js
+const KARTEN = (o, art, n, gr, streu = 0.5) => {
+  o.leaves.type = art;
+  o.leaves.count = n;
+  o.leaves.size = gr;
+  o.leaves.sizeVariance = streu;
+};
 const TREE_KINDS = [
-  { key: 'oakA', preset: 'Oak Medium', seed: 1201, tint: 0xbfd09a },
-  { key: 'oakB', preset: 'Oak Medium', seed: 77, tint: 0xc8d3a0 },
-  { key: 'ash', preset: 'Ash Medium', seed: 4242, tint: 0xc7d6a2 },
-  { key: 'aspen', preset: 'Aspen Medium', seed: 911, tint: 0xd2d9a6 },
+  { key: 'oakA', preset: 'Oak Medium', seed: 1201, tint: 0xe6efc4, mod: o => KARTEN(o, 'laub_eiche', 6, 4.6) },
+  { key: 'oakB', preset: 'Oak Medium', seed: 77, tint: 0xd4e4c0, mod: o => KARTEN(o, 'laub_eiche', 6, 4.6) },
+  { key: 'ash', preset: 'Ash Medium', seed: 4242, tint: 0xeaf2c6, mod: o => KARTEN(o, 'laub_esche', 6, 5.2) },
+  // (the yellow spray: garden/laub_jahr.js and the village tint it through the year)
+  { key: 'aspen', preset: 'Aspen Medium', seed: 911, tint: 0xf0f2d8, mod: o => KARTEN(o, 'laub_aspen_color', 7, 4.4) },
   {
     key: 'apple',
     preset: 'Oak Small',
     seed: 3131,
-    tint: 0xb9cc8f,
+    tint: 0xe8f0d0,
     mod: o => {
       o.branch.angle['1'] = 62;
-      o.leaves.size = 1.9;
+      KARTEN(o, 'laub_rund', 8, 3.6, 0.6);
       o.bark.type = 'willow';
     },
   },
@@ -51,21 +63,19 @@ const TREE_KINDS = [
     key: 'alder',
     preset: 'Oak Large',
     seed: 2026,
-    tint: 0x98b682,
+    tint: 0xc4d8a8,
     mod: o => {
       Object.assign(o.branch.angle, { 1: 50, 2: 40, 3: 32 });
       Object.assign(o.branch.children, { 0: 12, 1: 6, 2: 4 });
       o.branch.start['1'] = 0.24;
       o.branch.gnarliness['1'] = 0.05;
-      o.leaves.count = 16;
-      o.leaves.size = 4.8;
-      o.leaves.sizeVariance = 0.5;
+      KARTEN(o, 'laub_rund', 8, 6.4, 0.45);
       o.leaves.start = 0.0;
     },
   },
   // the hedge belts round the garden (photos 26.10.2026): hazel, field maple, elder – two bush shapes
-  { key: 'bushA', preset: 'Bush 1', seed: 501, tint: 0xc9d39a },
-  { key: 'bushB', preset: 'Bush 2', seed: 77, tint: 0xd3d49a },
+  { key: 'bushA', preset: 'Bush 1', seed: 501, tint: 0xe6efc4, mod: o => KARTEN(o, 'laub_esche', 5, 4.6, 0.6) },
+  { key: 'bushB', preset: 'Bush 2', seed: 77, tint: 0xf0f2d8, mod: o => KARTEN(o, 'laub_aspen_color', 7, 4.4, 0.6) },
 ];
 const leafDepthMats = {};
 // feat/wetter: each leaf material built here is handed to TREEHOOK.leaf right after it is made, before anything draws it (the weather's
@@ -85,20 +95,11 @@ export function buildTreeKind(k) {
   const bb = bg.boundingBox.clone().union(lg.boundingBox);
   const H = bb.max.y - Math.max(0, bb.min.y),
     Rr = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2;
-  // crown-shaped leaf normals (soft, volumetric shading instead of flat cards)
-  {
-    const p = lg.attributes.position,
-      c = lg.boundingBox.getCenter(new THREE.Vector3());
-    const n = new Float32Array(p.count * 3);
-    const v = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) {
-      v.set(p.getX(i) - c.x, (p.getY(i) - c.y) * 0.7 + (bb.max.y - bb.min.y) * 0.25, p.getZ(i) - c.z).normalize();
-      n[i * 3] = v.x;
-      n[i * 3 + 1] = v.y;
-      n[i * 3 + 2] = v.z;
-    }
-    lg.setAttribute('normal', new THREE.BufferAttribute(n, 3));
-  }
+  // natur-baeume: how much light comes to each place in the crown, worked out once – the leaves' normals (outwards, clump by clump, not one
+  // ball) and their greens, the shade on the boughs, the trunk's foot with its roots and its moss (k.look: a kind's own way)
+  const F = BAUMKRONE.licht(lg, k.look);
+  BAUMKRONE.laub(lg, F, k.look);
+  BAUMKRONE.rinde(bg, t.branchMeta, F, H, k.look);
   const om = t.branchesMesh.material,
     ol = t.leavesMesh.material;
   const bark = patchSV(
@@ -110,17 +111,22 @@ export function buildTreeKind(k) {
       aoMap: om.aoMap || null,
       roughness: 1,
       envMapIntensity: 0.7,
+      vertexColors: true, // natur-baeume
     })
   );
+  // natur-baeume: how leaves take the light (BAUMLICHT) – before every other patch
   const leaf = patchSV(
-    new THREE.MeshStandardMaterial({
-      color: ol.color,
-      map: ol.map,
-      alphaTest: Math.max(0.35, ol.alphaTest || 0.5),
-      side: THREE.DoubleSide,
-      roughness: 0.8,
-      envMapIntensity: 0.6,
-    })
+    BAUMLICHT.blatt(
+      new THREE.MeshStandardMaterial({
+        color: ol.color,
+        map: ol.map,
+        alphaTest: Math.max(0.35, ol.alphaTest || 0.5),
+        side: THREE.DoubleSide,
+        roughness: 0.8,
+        envMapIntensity: 0.6,
+        vertexColors: true,
+      })
+    )
   );
   leaf.userData.leaf = true;
   if (TREEHOOK.leaf) TREEHOOK.leaf(leaf); // feat/wetter
@@ -143,8 +149,10 @@ export function buildTreeKind(k) {
 export function barkLOD(bg, meta, maxLevel, kSec, kSeg) {
   const P = bg.attributes.position.array,
     N = bg.attributes.normal.array,
+    C = bg.attributes.color ? bg.attributes.color.array : null, // natur-baeume
     pos = [],
     nor = [],
+    col = [],
     uv = [],
     idx = [];
   for (const [off, sec, seg, lv] of meta) {
@@ -158,6 +166,7 @@ export function barkLOD(bg, meta, maxLevel, kSec, kSeg) {
         const v = off + i * (seg + 1) + Math.round((k * seg) / ng);
         pos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
         nor.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]);
+        if (C) col.push(C[v * 3], C[v * 3 + 1], C[v * 3 + 2]);
         uv.push(k / ng, m % 2);
       }
     }
@@ -172,6 +181,7 @@ export function barkLOD(bg, meta, maxLevel, kSec, kSeg) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  if (C) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
   g.computeBoundingBox();
   g.computeBoundingSphere();
@@ -268,6 +278,13 @@ function phaseGroup(phEnd) {
   }
   return g;
 }
+// natur-baeume: a tree's own chance from its place, 0…1 (k: which)
+const eigenheit = (x, y, k) => {
+    const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453;
+    return v - Math.floor(v);
+  },
+  Q_NEIG = new THREE.Quaternion(),
+  ACHSE = new THREE.Vector3();
 function flushTreeInst() {
   const m4 = new THREE.Matrix4(),
     q = new THREE.Quaternion(),
@@ -293,9 +310,15 @@ function flushTreeInst() {
         const sy = h / K.H,
           sx = THREE.MathUtils.clamp(r / K.R, sy * 0.75, sy * 1.3);
         q.setFromAxisAngle(up, rnd() * 6.283);
-        m4.compose(V(x, y, 0), q, new THREE.Vector3(sx, sy, sx));
+        // natur-baeume: no tree stands like a post, none is as green as the next (both from where it stands: the random numbers stay in step)
+        const w0 = eigenheit(x, y, 1) * 6.283,
+          neig = (0.2 + 0.8 * eigenheit(x, y, 2)) * (h > 9 ? 0.05 : 0.085),
+          ton = eigenheit(x, y, 3) * 2 - 1,
+          hell = rr(0.82, 1.06) * 1.04;
+        q.premultiply(Q_NEIG.setFromAxisAngle(ACHSE.set(Math.cos(w0), 0, Math.sin(w0)), neig));
+        m4.compose(V(x, y, -0.03), q, new THREE.Vector3(sx, sy, sx));
         ib.setMatrixAt(i, m4);
-        il.setColorAt(i, new THREE.Color(1, 1, 1).multiplyScalar(rr(0.82, 1.06)));
+        il.setColorAt(i, new THREE.Color(hell * (1 + 0.13 * ton), hell * (1 + 0.03 * ton), hell * (1 - 0.18 * ton)));
       });
       il.instanceMatrix = ib.instanceMatrix; // bark and crown of every level: one set of instance matrices
       const ms = [ib, il];

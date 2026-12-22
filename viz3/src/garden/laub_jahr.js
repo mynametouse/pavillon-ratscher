@@ -449,6 +449,19 @@ export const LAUBJAHR = (() => {
   const folge = fn => {
     if (typeof fn === 'function' && !FOLGE.includes(fn)) FOLGE.push(fn);
   };
-  return { setze, jetzt, blatt, dorf, folge, bildMittel, gelbesBild, zwillingNeu, aus: AUS, tag: () => DOY };
+  // natur-baeume: kit – the tree kit's kinds (tests)
+  return {
+    setze,
+    jetzt,
+    blatt,
+    dorf,
+    folge,
+    bildMittel,
+    gelbesBild,
+    zwillingNeu,
+    aus: AUS,
+    tag: () => DOY,
+    kit: () => TREES,
+  };
 })();
 window.LAUBJAHR = LAUBJAHR;

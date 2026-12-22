@@ -51,5 +51,6 @@ const cache={};
 const T=(f,srgb=true)=>{ if(!cache[f]) cache[f]=loadTexture(BASE+f,srgb); return cache[f]; };
 const textures = {
   bark: new Proxy({}, { get:(o,t)=>({ get ao(){return T(t+'_ao_1k.jpg',false);}, get color(){return T(t+'_color_1k.jpg');}, get normal(){return T(t+'_normal_1k.jpg',false);}, get roughness(){return T(t+'_roughness_1k.jpg',false);} }) }),
-  leaves: new Proxy({}, { get:(o,t)=>T(t+'_color.png') })
+  // natur-baeume: 'laub_…' are the garden's own leaf sprays (viz3/extra/natur-baeume, painted by tools/garten/baum_bilder.py)
+  leaves: new Proxy({}, { get:(o,t)=>T(String(t).startsWith('laub_')?t+'.webp':t+'_color.png') })
 };
