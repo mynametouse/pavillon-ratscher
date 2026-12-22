@@ -468,3 +468,47 @@ test('in a draft: what is built on finds the openings and the roof as they are n
   assert.equal(S.first, 0);
   assert.ok(GBHWERK.rat(S, { neu: true, art: 'fenster', a: 0.1, b: 0.6, s: 1, h: 1.8 }, 9).some(z => z.warn && /Pfosten unter dem First/.test(z.text)));
 });
+
+test('watched: the wall bare only where the plan’s pieces stand, the room open from above, and all back to the last vertex', async () => {
+  const { GBHUELLE } = await lade('gbau/gb_huelle.js');
+  // faces one looks onto from above, over 1.9 m (roof, ceiling, tops of walls), in square metres
+  const deckel = k => {
+    let f = 0;
+    BUILD[k].root.updateMatrixWorld(true);
+    BUILD[k].root.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || !o.layers.mask) return;
+      const p = o.geometry.attributes.position,
+        ix = o.geometry.index,
+        m = o.matrixWorld.elements,
+        P = i => [0, 1, 2].map(r => m[r] * p.getX(i) + m[4 + r] * p.getY(i) + m[8 + r] * p.getZ(i) + m[12 + r]);
+      for (let i = 0; i + 2 < (ix ? ix.count : p.count); i += 3) {
+        const q = [0, 1, 2].map(j => P(ix ? ix.getX(i + j) : i + j));
+        if (Math.min(...q.map(v => v[1])) < 1.9) continue;
+        f += Math.abs((q[1][2] - q[0][2]) * (q[2][0] - q[0][0]) - (q[1][0] - q[0][0]) * (q[2][2] - q[0][2])) / 2;
+      }
+    });
+    return f;
+  };
+  for (const [k, w, a, s] of [
+    ['bungalow', 'W', 1.8, undefined],
+    ['washhouse', 'O', 0.6, undefined],
+  ]) {
+    const vor = jetztKurz(k),
+      c = R.dazu(null, W(k), w, 'fenster', a, 0.6, s).c;
+    for (const dach of [null, { [Object.keys(W(k).dach)[0]]: 0.05 }]) {
+      const ch = dach ? Object.assign({}, c, { dach }) : c;
+      GBHUELLE.setze({ [k]: ch });
+      const n = drei(k),
+        d = deckel(k),
+        P = GBHUELLE.plaene(k, ch)[0].plan();
+      GBHUELLE.zeige(k, P, ch);
+      assert.ok(d > 5 && deckel(k) < d * 0.12, `${k}: ${d.toFixed(1)} → ${deckel(k).toFixed(1)} m²`);
+      assert.ok(offen(k, w, 1.2).some(([p, q]) => p < P.feld.a0 + 0.02 && q > P.feld.a1 - 0.02), k + ': the field is open');
+      GBHUELLE.zeige(k, null);
+      assert.equal(drei(k), n);
+      BUILD[k].root.traverse(o => assert.ok(o.layers.mask, o.name));
+    }
+    GBHUELLE.setze({});
+    assert.deepEqual(jetztKurz(k), vor, k);
+  }
+});
