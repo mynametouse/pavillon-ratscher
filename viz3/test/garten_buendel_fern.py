@@ -235,8 +235,8 @@ with lib.browser() as b:
             rest = {k: [a.get(k, 0), bb.get(k, 0)] for k in set(a) | set(bb) if k not in ('tuer', 'saege', 'figur')}
             wk[v] = {'calls': [A[v]['M'][0], B[v]['M'][0]], 'tuer': [a.get('tuer', 0), bb.get('tuer', 0)], 'saege': [a.get('saege', 0), bb.get('saege', 0)], 'rest': rest}
         print('WALKVERGLEICH', json.dumps(wk), flush=True)
-        ck('walking through the garden and in the workshop: everything but the merged doors and saw draws as before (nameless and instanced meshes within 6 calls: people, animals and cars move on between the boots); doors and saw fewer',
-           all(all(x[0] == x[1] or (kk in ('sonst', 'inst') and abs(x[0] - x[1]) <= 6) for kk, x in v['rest'].items()) and v['tuer'][1] <= v['tuer'][0] and v['saege'][1] <= v['saege'][0]
+        ck('walking through the garden and in the workshop: everything but the merged doors and saw draws as before (nameless meshes within 6 calls, instanced ones within 12: people, animals and cars move on between the boots – the instanced ones come and go four at a time, 184 to 196 in five runs); doors and saw fewer',
+           all(all(abs(x[0] - x[1]) <= {'sonst': 6, 'inst': 12}.get(kk, 0) for kk, x in v['rest'].items()) and v['tuer'][1] <= v['tuer'][0] and v['saege'][1] <= v['saege'][0]
                for v in wk.values()), json.dumps(wk))
         on, off = [], []
         for v, js in WALK:
