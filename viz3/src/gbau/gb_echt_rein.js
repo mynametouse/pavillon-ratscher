@@ -117,6 +117,18 @@ export const GBECHTREIN = (() => {
         q = [1, p.c[0], p.c[1], p.r * s * 0.9, 0];
         z0 = p.c[2] - p.r * sz;
         h = 2 * p.r * sz;
+      } else if (p.t === 'stab') {
+        const r = Math.max(p.q[0], p.q[1]) / 2;
+        q = [
+          0,
+          Math.min(p.von[0], p.bis[0]) - r,
+          Math.max(p.von[0], p.bis[0]) + r,
+          Math.min(p.von[1], p.bis[1]) - r,
+          Math.max(p.von[1], p.bis[1]) + r,
+          0,
+        ];
+        z0 = Math.min(p.von[2], p.bis[2]) - r;
+        h = Math.abs(p.von[2] - p.bis[2]) + 2 * r;
       } else if (p.t === 'prism') {
         let b0 = 1e9,
           b1 = -1e9,

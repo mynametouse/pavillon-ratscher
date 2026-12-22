@@ -40,6 +40,7 @@ export const GBLISTE = (() => {
     'Sauna',
     'Garten',
     'Ausstattung',
+    'Wintergarten',
   ];
   // the list of one building: timber rows summed by (kat, bez, q, len), area rows by (kat, bez)
   function rows(B) {
@@ -108,6 +109,29 @@ export const GBLISTE = (() => {
           : b.startsWith('Hitzeschutz')
             ? [160, false]
             : [r.m2 * PREIS.sauna_m2, false];
+    // echt-bauen: what a winter garden is made of beside its timber (gbau/gb_wg.js) – rough prices of 2026, assumed
+    if (r.kat === 'Wintergarten') {
+      const P = [
+        ['Stegplatten', 32, false],
+        ['Überkopfglas', 115, false],
+        ['Deckprofile', 14, false],
+        ['Firsthaube', 19, false],
+        ['Dreischichtplatten', 34, false],
+        ['Stahlband', 28, false],
+        ['Fensterflügel gebraucht', 0, false],
+        ['Isolierglas', 95, false],
+        ['Scheiben der Giebel', 60, false],
+        ['Fugendichtband', 6, false],
+        ['Schlüsselschrauben', 2.5, false],
+        ['Windrispenband', 2, false],
+        ['Randsteine', 5, false],
+        ['Trittplatten', 14, false],
+        ['Winkelverbinder', 160, false],
+        ['Gehwegplatten', 14, false],
+        ['Splitt und Schotter', 12, false],
+      ].find(e => b.startsWith(e[0]));
+      return P ? [r.m2 * P[1], P[2]] : [0, false];
+    }
     if (r.kat === 'Garten') {
       // small things of the garden: [price per unit, is it wood one can saw oneself]
       const P = [
