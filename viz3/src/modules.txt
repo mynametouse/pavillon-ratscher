@@ -207,7 +207,8 @@ gbau/gb_weg.js             # natur-wege ways along a hand-drawn line: gravel, ba
 gbau/gb_gruen_arten.js      # natur-flaechen the kinds of plants: size, colours, build, their year – data (GBARTEN)
 gbau/gb_gruen.js            # natur-flaechen perennials, grasses, meadow flowers built from leaves, stems and heads, through the year – pure (GBGRUEN)
 gbau/gb_pflanzung.js        # natur-flaechen what stands where in a bed: drifts, heights, the edge, light ones sprinkled through – pure (GBPFLANZUNG)
-gbau/gb_flaeche.js          # natur-flaechen beds and meadows with a natural outline – pure (GBFLAECHE)
+gbau/gb_huegel.js           # natur-flaechen gentle mounds in any outline: their heights on a grid – pure (GBHUEGEL)
+gbau/gb_flaeche.js          # natur-flaechen beds, meadows, mounds … with a natural outline – pure (GBFLAECHE)
 gbau/gb_mehr_formen.js     # natur paths, beds, meadows, places, mounds, hedges, fences, walls in free forms – pure
 gbau/gb_mehr_haeuser.js    # natur more buildings for the library – pure
 gbau/gb_mehr_aussen.js     # natur more things for outside – pure
@@ -228,6 +229,7 @@ gbau/gb_platz_rein.js       # echt-bauen the search for a free spot for what sta
 gbau/gb_karten.js           # garten-pflanzen the plants of planned beds as the pictures of Ratscher's beds: crossed cards, the picture of the day (GBKARTEN)
 gbau/gb_weg3d.js           # natur-wege … drawn: the grain with its height, soft stony edges, tones of the place, where ways meet (GBWEG3D)
 gbau/gb_gruen_3d.js         # natur-flaechen … drawn: one material with the garden's wind, one geometry per bed (GBGRUEN3D)
+gbau/gb_huegel_3d.js        # natur-flaechen … joined to the garden's ground, drawn with its own material (GBHUEGEL3D)
 gbau/gb_3d.js               # feat/gartenbau the planned buildings in the 3D garden: merged by material, colliders, floors, doors (GB3D)
 gbau/gb_pavillon.js         # feat/modus the pavilion's tab in the garden mode: phase, variant, façade, furnishing, rooms (GBPAV)
 gbau/gb_passung.js          # echt-bauen passung … read from the model: walls and openings of the buildings of today, planned houses from their construction, the grids kept (GBPASSUNG)

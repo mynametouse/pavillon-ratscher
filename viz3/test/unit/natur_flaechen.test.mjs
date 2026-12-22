@@ -171,3 +171,37 @@ test('the types: a natural outline without being asked, the size of the box from
   assert.ok(B.parts.some(p => p.t === 'gruen') && B.list.some(r => r.bez.startsWith('Feldsteine')));
   assert.ok(GBBAU.build('beet-frei', { pflanzung: 'leer' }).parts.every(p => p.t !== 'gruen'));
 });
+
+test('a gentle mound: no edge at its rim, no slope steeper than soil lies, its height kept or said why not', async () => {
+  const { GBHUEGEL } = await import('../../src/gbau/gb_huegel.js');
+  const { GBFLAECHE } = await import('../../src/gbau/gb_flaeche.js');
+  for (const [w, d, h, k] of [[6.6, 4.8, 0.55, 9], [9, 6, 0.8, 2], [5, 4, 0.35, 4], [16, 7, 1.1, 6]]) {
+    const f = { p: GBFORM.rund(w, d, k, { wellig: 0.14 }), zu: true },
+      F = GBHUEGEL.feld(f, h),
+      P = GBFORM.umriss(f);
+    assert.ok(F.hoch <= h * 1.12 && F.hoch > Math.min(h, GBHUEGEL.hoechst(F.D)) * 0.85, `${w} × ${d}: ${F.hoch}`);
+    assert.ok(F.steil < 0.62, `${w} × ${d}: slope ${F.steil}`);
+    // level at the rim and outside it, highest well inside
+    for (const q of P) assert.ok(F.hoehe(q[0], q[1]) < 0.03, 'an edge at the rim');
+    for (const q of GBFORM.streu(P, 0.5, 1)) {
+      const a = GBFORM.abstand(P, q[0], q[1]);
+      if (a < 0.25) assert.ok(F.hoehe(q[0], q[1]) < 0.1 * h + 0.03);
+      assert.ok(F.hoehe(q[0], q[1]) >= 0);
+    }
+    assert.equal(F.hoehe(w, d), 0);
+    assert.ok(F.m3 > 0 && F.m3 < GBFORM.inhalt(P) * F.hoch * 0.7);
+  }
+  const T = GBKAT.typ('huegel-frei');
+  assert.ok(T && T.gruppe === 'Gelände' && T.frei === 'flaeche');
+  assert.equal(GBKAT.opts('huegel-frei', { hoch: 0.8 }).h, 0.8);
+  assert.equal(GBKAT.opts('huegel-frei', { h: 0.4, hoch: 0.8 }).h, 0.4);
+  for (const c of T.karten) {
+    const B = GBBAU.build('huegel-frei', c.o);
+    assert.ok(B.parts.some(p => p.t === 'haut') && B.facts.name === c.name && B.extra.m3 > 1, c.id);
+    assert.ok(GBLISTE.summe(B).alles > 20);
+  }
+  // a narrow one asked to be high: the adviser says so
+  const B = GBBAU.build('huegel-frei', { f: { p: [[-2, -0.8], [2, -0.8], [2, 0.8], [-2, 0.8]], zu: true }, h: 1.1 });
+  assert.ok(GBFLAECHE.rat('huegel-frei', B).some(q => q[1] === 'huegel-schmal'));
+  assert.ok(GBFLAECHE.rat('huegel-frei', GBBAU.build('huegel-frei', {})).every(q => q[1] !== 'huegel-schmal'));
+});

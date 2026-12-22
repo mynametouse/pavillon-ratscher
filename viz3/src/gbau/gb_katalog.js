@@ -1544,6 +1544,7 @@ export const GBKAT = (() => {
     // asks, a wall with a bed behind it as deep as the bank needs
     for (const e of T.wahl || []) if (e.opt.some(q => q.id === o[e.k])) r[e.k] = o[e.k];
     if (T.gel) GBGEL.passe(T.gel, r);
+    if (T.passe) T.passe(r, o); // natur-flaechen: what a type of its own file sees to
     // garten-innen (to the end mark): the loose furniture (gbau/gb_innen.js) – things { d, x, y, az, z } in the building's own frame,
     // kept when each is well formed (which things exist and where they may stand GBINNEN decides); einr: the set when there is no list
     if (Array.isArray(o.moebel)) {
