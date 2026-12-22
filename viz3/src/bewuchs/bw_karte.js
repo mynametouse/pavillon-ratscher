@@ -18,7 +18,8 @@ import * as THREE from 'three';
 import { BASE } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
 import { inRect } from '../core/geo.js';
-import { NOPATH, S0 } from '../garden/env.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { NOPATH } from '../garden/env.js';
 import { gravelMask, GRASS, inPoly } from '../garden/grass.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { inLocal } from '../garden/site_base.js';
@@ -42,12 +43,38 @@ export const BWKARTE = (() => {
   const SITE = { x0: -50, x1: 42, y0: -52, y1: 48 };
   function ruleAt(x, y) {
     if (x > SITE.x0 && x < SITE.x1 && y > SITE.y0 && y < SITE.y1) {
-      if (inPoly(x, y, S0.garden) || Math.hypot(x - 2, y - 2) < 9) return 1 | (6 << 5);
+      if (inPoly(x, y, STREAM.GARTEN) || Math.hypot(x - LAGE.C[0], y - LAGE.C[1]) < 9) return 1 | (6 << 5);
       return 4 | (5 << 5);
     }
     const r = window.ROADS && ROADS.at ? ROADS.at(x, y) : null;
     if (r) return 0;
     return 2 | (5 << 5);
+  }
+  // ---------- ?lage=echt: track, brook and field where they really lie ----------
+  // The maps were made with the axis as it was modelled first (STREAM.AX0): their strips of track, bank and field edge lie turned against
+  // the real ones. Near either axis (within the near ground, ±119 m) the class follows from the place beside the real track and brook; what
+  // the old strips covered becomes the field (beyond the track) or meadow (between track and gardens). Everything else stays as mapped.
+  const ECHT = LAGE.an,
+    [Q1, Q2] = STREAM.AX0,
+    QL = Math.hypot(Q2[0] - Q1[0], Q2[1] - Q1[1]),
+    QN = [(Q2[1] - Q1[1]) / QL, (Q1[0] - Q2[0]) / QL]; // into the gardens, as STREAM.N
+  function echtCode(x, y, c) {
+    if (Math.abs(x) > 119 || Math.abs(y) > 119) return c;
+    const [t, o] = STREAM.loc(x, y),
+      q = o - STREAM.pathOff(t), // from the track's middle towards the gardens
+      alt = (x - Q1[0]) * QN[0] + (y - Q1[1]) * QN[1];
+    if (t > STREAM.TE + 6 || q < -45 || q > 60) return c;
+    const k = c & 31,
+      altStreifen = alt > -4 && alt < 10; // the old strips: track, brook and their edges
+    if (Math.abs(q) < 1.8) return 0;
+    if (Math.abs(q) < 2.6) return 3 | (4 << 5); // the verge
+    if (q < 0) return q > -3.8 ? 10 | (4 << 5) : k === 10 || altStreifen ? 9 | (c & 0xe0 || 5 << 5) : c;
+    if (t <= STREAM.TE) {
+      const a = Math.abs(o - STREAM.cOff(t));
+      if (a < STREAM.WT + 0.2) return 0;
+      if (a < STREAM.WT + 0.9) return 8 | (5 << 5); // the top of the bank
+    }
+    return k === 9 || k === 10 || k === 8 || k === 3 || (altStreifen && (k === 0 || k === 7)) ? 4 | (5 << 5) : c;
   }
   // ---------- the cells ----------
   // new data: the guide starts its refill again (a refill under way would keep rows read before)
@@ -177,7 +204,7 @@ export const BWKARTE = (() => {
     const u = Math.floor((x - i * CELL) / c.res),
       v = c.n - 1 - Math.floor((y - j * CELL) / c.res); // north up
     if (u < 0 || v < 0 || u >= c.n || v >= c.n) return 0;
-    return c.px[v * c.n + u];
+    return ECHT ? echtCode(x, y, c.px[v * c.n + u]) : c.px[v * c.n + u];
   }
   // beyond the cells the helper has made so far: nothing (the world tiles get theirs in stage 5)
   const ruleOutside = () => 0;
@@ -221,6 +248,8 @@ export const BWKARTE = (() => {
       }
       i = Math.max(iEnd, i + 1);
     }
+    if (ECHT && Math.abs(y) < 119)
+      for (let k = 0; k < n; k++) buf[o + k] = echtCode(x0 + (k + 0.5) * res, y, buf[o + k]);
   }
   function guideAt(x, y) {
     const G = S.guide,
@@ -268,11 +297,15 @@ export const BWKARTE = (() => {
   function siteCode(x, y, R) {
     // the garden map (or the rules) …
     let c;
-    const g = S.garden;
-    if (g) {
-      const u = Math.floor((x - g.x0) / g.res),
-        v = g.h - 1 - Math.floor((y - g.y0) / g.res);
+    const g = S.garden,
+      [gx, gy] = LAGE.zurueck(x, y); // the place in the garden's drawing (the map of the garden was made with it)
+    if (g && ECHT && !inPoly(x, y, STREAM.GARTEN)) c = dataAt(x, y);
+    else if (g) {
+      const u = Math.floor((gx - g.x0) / g.res),
+        v = g.h - 1 - Math.floor((gy - g.y0) / g.res);
       c = u >= 0 && v >= 0 && u < g.w && v < g.h ? g.px[v * g.w + u] : dataAt(x, y);
+      // the old brook and its bank at the north border are lawn today, as far as the real channel leaves them
+      if (ECHT && gy > 17 && [0, 7, 8, 3, 9, 10].includes(c & 31)) c = 1 | (5 << 5);
     } else c = S.fallback ? ruleAt(x, y) : dataAt(x, y);
     // garten-pflanzen (marked, V20s): areas planned in „Garten gestalten“ say what grows there – a lawn mown short, a hay meadow with its
     // flowers (gbau/gb_3d.js: window.SITE_KLASSE [{ r: rect { c, az, hx, hy }, x0, x1, y0, y1, k: class }]); the vigour as the map has it
@@ -282,13 +315,13 @@ export const BWKARTE = (() => {
         if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && inRect(q.r, x, y)) c = q.k | (c & 0xe0 || 0x60);
     if (!(c & 31)) return 0;
     // … and nothing where the runtime knows better
-    if (x > -1.0 && x < 6.8 && y > -1.0 && y < 5.0) return 0;
+    if (gx > -1.0 && gx < 6.8 && gy > -1.0 && gy < 5.0) return 0;
     if (STREAM.inDitch(x, y, 0.2) || STREAM.onBridge(x, y)) return 0;
     for (const f of window.SITE_FOOT || []) if (inLocal(f.b, x, y, f.hx, f.hy, f.ox, f.oy)) return 0;
     if (!NOPATH.value && gravelMask(x, y) > 0.08) return 0;
     for (const q of R) if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && inRect(q.r, x, y, 0.12)) return 0;
     // a lawn inside Falko's garden is his own (class 18): it grows until he mows it
-    if ((c & 31) === 1 && inPoly(x, y, S0.garden)) c = (c & 0xe0) | 18;
+    if ((c & 31) === 1 && inPoly(x, y, STREAM.GARTEN)) c = (c & 0xe0) | 18;
     const T = STREAM.TERR;
     // garten-bestand (marked, V20t): a draft moved or took away the slab terrace – its place of today grows again (gbau/gb_bestand.js;
     // where it lies now GRASS.bare keeps the grass out)

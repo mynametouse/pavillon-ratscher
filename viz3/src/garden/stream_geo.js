@@ -3,28 +3,43 @@
 // Cross-section: gravel bed with ~1 m of water (15–21 cm deep), banks rising steeply from the water and rounding off into the meadow 2.25 m
 // from the centre (4.5 m wide at the top). Asphalt bridge 2.5 m wide (no railing) north of the pavilion; west of it, on the garden side, the
 // slab terrace with concrete steps down to a stone at the water (Falko's photos of 26.10.2026).
+//
+// With ?lage=echt (core/gartenrahmen.js, 22.12.2026; Falko: „… dass der Bach nicht wirklich da lang fließt, wo er in Wirklichkeit lang
+// fließt“) the brook and the track lie where the official terrain model and the aerial photo have them, in one line past all plots: the axis
+// is the middle of the real track (OSM 2026, checked against the photo), the brook 5–8 m beside it, 0.8 m below the meadow and 5.2 m wide
+// from edge to edge. All of STREAM is in world coordinates then, SITE.path too (set here); SITE.garden and SITE.trees stay as drawn.
+import { LAGE } from '../core/gartenrahmen.js';
 import { LATE } from '../core/late.js';
 export const STREAM = (() => {
   const S = window.SITE,
-    P1 = S.path[0],
+    ECHT = LAGE.an,
+    AX0 = S.path; // the axis as it was modelled first (the vegetation maps were made with it, bewuchs/bw_karte.js)
+  if (ECHT)
+    S.path = [
+      [-6.11, 50.25],
+      [53.86, -17.73],
+    ]; // the middle of the real track: from Hubert's western border to the Gartenweg
+  const P1 = S.path[0],
     P2 = S.path[1],
     L0 = Math.hypot(P2[0] - P1[0], P2[1] - P1[1]);
   const U = [(P2[0] - P1[0]) / L0, (P2[1] - P1[1]) / L0];
   let N = [-U[1], U[0]];
   if (N[1] > 0) N = [-N[0], -N[1]]; // N: from the field path into the gardens
-  const OFF = 4.6,
-    WT = 2.25,
-    WB = 0.4,
-    D = 1.5,
+  const OFF = ECHT ? 6.06 : 4.6,
+    WT = ECHT ? 2.6 : 2.25,
+    WB = ECHT ? 0.28 : 0.4,
+    D = ECHT ? 0.8 : 1.5,
     WZ = -D + 0.15,
-    WW = 0.52; // centre line from the path axis, half width top / bed, depth, water level, water half width
+    WW = 0.52; // centre line from the path axis (at the bridge), half width top / bed, depth, water level, water half width
   const loc = (x, y) => {
     const dx = x - P1[0],
       dy = y - P1[1];
     return [dx * U[0] + dy * U[1], dx * N[0] + dy * N[1]];
   }; // → [t along the path, o towards the garden]
   const wpt = (t, o) => [P1[0] + U[0] * t + N[0] * o, P1[1] + U[1] * t + N[1] * o];
-  const TB = (2.8 - (P1[0] + N[0] * OFF)) / U[0]; // the bridge: where the centre line crosses x = 2.8, due north of the pavilion
+  // the bridge: where the centre line crosses x = 2.8, due north of the pavilion; really (the crossing of the furrow in the terrain model,
+  // the slab on the aerial photo) at the garden's north-east corner
+  const TB = ECHT ? 34.1 : (2.8 - (P1[0] + N[0] * OFF)) / U[0];
   const ss = (a, b, x) => {
     const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
     return u * u * (3 - 2 * u);
@@ -58,12 +73,69 @@ export const STREAM = (() => {
       [t1, o1] = T[T.length - 1];
     return o1 + ((o1 - o0) * (t - t1)) / (t1 - t0);
   };
-  const TE = 86; // the pipe's mouth at the Gartenweg (OSM ditch from here west, the DGM1 ditch begins here)
+  const TE = ECHT ? 86.2 : 86; // the pipe's mouth at the Gartenweg (OSM ditch from here west, the DGM1 ditch begins here)
+  // The real course on the real axis: the furrow's deepest line in the 1 m terrain model (DGM1 Thüringen, © GDI-Th, dl-de/by-2-0; every 4 m
+  // across the track, smoothed; where it is piped under a yard the line runs through) – ±0.5 m to the measured points, 0.5 m to ATKIS
+  const REAL = [
+    [-120, 34.63],
+    [-110, 29.58],
+    [-100, 24.49],
+    [-90, 20.53],
+    [-80, 17.37],
+    [-70, 14.53],
+    [-60, 11.97],
+    [-50, 9.89],
+    [-40, 8.52],
+    [-30, 7.87],
+    [-20, 7.7],
+    [-10, 7.58],
+    [0, 7.39],
+    [10, 7.11],
+    [20, 6.72],
+    [30, 6.27],
+    [40, 5.76],
+    [50, 5.29],
+    [60, 5.04],
+    [70, 5.24],
+    [80, 5.91],
+    [90, 6.9],
+    [100, 8.01],
+  ];
+  // … and the real track's middle: on the axis from Hubert's border east, west of it a little further from the brook (OSM way, model metres)
+  const TRACK = [
+    [-107, 19.6],
+    [-57, 4.0],
+    [-27, 0.3],
+    [0, 0],
+    [40, 0],
+  ];
+  // a smooth line through the points of a table (cubic, the tangent of its neighbours)
+  const curve = (T, t) => {
+    const n = T.length;
+    if (t <= T[0][0] || t >= T[n - 1][0]) return lin(T, Math.max(T[0][0], t));
+    let i = 1;
+    while (t > T[i][0]) i++;
+    const m = k => {
+      const a = T[Math.max(0, k - 1)],
+        b = T[Math.min(n - 1, k + 1)];
+      return (b[1] - a[1]) / (b[0] - a[0]);
+    };
+    const [t0, o0] = T[i - 1],
+      [t1, o1] = T[i],
+      h = t1 - t0,
+      u = (t - t0) / h,
+      u2 = u * u,
+      u3 = u2 * u;
+    return (
+      (2 * u3 - 3 * u2 + 1) * o0 + (u3 - 2 * u2 + u) * h * m(i - 1) + (3 * u2 - 2 * u3) * o1 + (u3 - u2) * h * m(i)
+    );
+  };
   // the field path: the modelled axis west of the gate, the real track east of it (OSM 2026, straight to the Ratschner Anger: o = 0 at
   // t = 34.2, 23.1 at t = 92.6), the turn rounded over 12 m – painted ground, labels and the guides follow it (garden/env.js, places.js)
   const PK = 34.2,
     PS = 0.395;
   const pathOff = t => {
+    if (ECHT) return curve(TRACK, t);
     const u = t - PK;
     return u <= -6 ? 0 : u >= 6 ? PS * u : (PS * (u + 6) * (u + 6)) / 24;
   };
@@ -73,10 +145,12 @@ export const STREAM = (() => {
   // bends back over the last metres before the bridge, where the gate and the culvert stay
   const WEST = t => 1.5 * (1 - ss(TB - 4.3, TB - 1.5, t));
   const kE = t => ss(TB + 1.5, TB + 7, t); // from the photo-set bridge into the measured course
-  const cOff = t =>
-    (OFF + WEST(t)) * (1 - kE(t)) +
-    lin(EAST, t) * kE(t) +
-    ss(6.5, 13, Math.abs(t - TB)) * (0.45 * Math.sin(t / 6.3 + 1.1) + 0.22 * Math.sin(t / 2.6 + 0.4)); // gentle meander, straight at the bridge
+  const cOff = ECHT
+    ? t => curve(REAL, t)
+    : t =>
+        (OFF + WEST(t)) * (1 - kE(t)) +
+        lin(EAST, t) * kE(t) +
+        ss(6.5, 13, Math.abs(t - TB)) * (0.45 * Math.sin(t / 6.3 + 1.1) + 0.22 * Math.sin(t / 2.6 + 0.4)); // gentle meander, straight at the bridge
   function prof(a) {
     a = Math.abs(a);
     if (a >= WT) return 0;
@@ -85,10 +159,11 @@ export const STREAM = (() => {
     return -D + D * (1 - (1 - u) * (1 - u));
   }
   // stairs (garden side): landing YL0..YL1 from the centre, 6 treads of TG up to YT, 7 risers of RH; terrain under them is cut to a straight ramp
-  const SR = 7,
+  // (?lage=echt: 4 risers of 14 cm on treads of 42 cm, the bank is only 0.6 m high there)
+  const SR = ECHT ? 4 : 7,
     ZL = WZ + 0.08,
     RH = -ZL / SR,
-    TG = 0.26,
+    TG = ECHT ? 0.42 : 0.26,
     YL0 = 0.55,
     YL1 = 1.05,
     YT = YL1 + (SR - 1) * TG,
@@ -96,7 +171,7 @@ export const STREAM = (() => {
   // the steps: concrete slabs from the slab terrace down to the water, 4.75 m west of the bridge (photos 7205, 7207); the photos show no
   // stairs beside the bridge (V11 had oak sleepers 3 m left and right of it). TERR: the terrace, centre (t, o) and half sizes
   const STAIRS = [{ t: TB - 4.75, side: 1, kind: 'slab' }];
-  const TERR = { t: TB - 5.5, o: OFF + 1.5 + WT + 0.35 + 1.1, ht: 1.1, ho: 1.1 };
+  const TERR = { t: TB - 5.5, o: (ECHT ? cOff(TB - 5.5) : OFF + 1.5) + WT + 0.35 + 1.1, ht: 1.1, ho: 1.1 };
   function stairCut(t, a) {
     if (a < YL0 - 0.1 || a > YT + 0.05) return null;
     for (const s of STAIRS) {
@@ -150,7 +225,7 @@ export const STREAM = (() => {
       t: TB,
       c: wpt(TB, OFF),
       w: 1.25,
-      l: 3.1,
+      l: ECHT ? 3.6 : 3.1,
       ang,
       rot: { cx: wpt(TB, OFF)[0], cy: wpt(TB, OFF)[1], c: Math.cos(ang), s: Math.sin(ang) },
     };
@@ -162,13 +237,13 @@ export const STREAM = (() => {
   // set from Falko's photos (they carry a kind, site.js [4]) stand where they were set
   for (const tr of S.trees) {
     if (tr[4]) continue;
-    const [t, o] = loc(tr[0], tr[1]);
+    const [t, o] = loc(...LAGE.nach(tr[0], tr[1])); // (the list stays in the drawing's coordinates, garden/trees.js turns them)
     const a = o - cOff(t);
     if (Math.abs(a) >= WT + 0.5) continue;
     let t2 = t;
-    const a2 = (a < 0 ? -1 : 1) * (WT + 0.55 + 0.25 * Math.abs(Math.sin(t * 7.3)));
+    const a2 = (a < 0 ? -1 : 1) * (WT + (ECHT ? 0.15 : 0.55) + (ECHT ? 0.1 : 0.25) * Math.abs(Math.sin(t * 7.3))); // (really only 1.5 m lie between bank and track)
     if (Math.abs(t2 - TB) < 5.2) t2 = TB + (t2 < TB ? -5.2 : 5.2);
-    const p = wpt(t2, cOff(t2) + a2);
+    const p = LAGE.zurueck(...wpt(t2, cOff(t2) + a2));
     tr[0] = +p[0].toFixed(2);
     tr[1] = +p[1].toFixed(2);
   }
@@ -245,6 +320,9 @@ export const STREAM = (() => {
     } catch (e) {}
   }
   return {
+    AX: [P1, P2], // the track's axis (world coordinates): t = 0 at its first point
+    AX0,
+    GARTEN: ECHT ? S.garden.map(q => LAGE.nach(q[0], q[1])) : S.garden, // the garden's border where it really runs (world coordinates)
     listen,
     tLim,
     tZone,

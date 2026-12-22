@@ -16,6 +16,7 @@ import { BASE, QUALITY, scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { ANISO, b64bytes, LM, markDirty, TEXMAN, whenLoaded } from '../core/assets.js';
 import { DETAIL, GLCHECK } from '../core/detail.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { GEO_REAL } from '../garden/env.js';
 import { RATSCHER } from './ratscher.js';
@@ -32,6 +33,14 @@ export const ROADS = (() => {
     KINDS: (M && M.kinds) || [],
     SURF: (M && M.surf) || [],
   };
+  // lage: the drive to the Klinge begins on the real track just past the real gate (the data follow the old axis as far as the Gartenweg)
+  if (LAGE.an && S.routes.klinge) {
+    const R = S.routes.klinge,
+      i = R.findIndex(q => STREAM.loc(q[0], q[1])[0] > 90),
+      anf = [];
+    for (let t = STREAM.TB + 3.4; t < 89; t += 2) anf.push(STREAM.pathPt(t));
+    if (i > 0) S.routes = Object.assign({}, S.routes, { klinge: anf.concat(R.slice(i)) });
+  }
   const U = {
     tRoad: { value: null },
     bRoad: { value: new THREE.Vector4(0, 0, 1, 1) },
@@ -269,6 +278,24 @@ export const ROADS = (() => {
       o += n * 2;
       S.ways.push({ kind, surf, w, fl: notBridge(fl, p) ? fl & ~1 : fl, p, mark: (M.mark || [])[kind] || 0 });
     }
+    if (LAGE.an) echterWeg();
+  }
+  // lage (?lage=echt): the farm track in one line past the gardens. The data hold it in four pieces: the real one west of (−6.5, 49.8) and
+  // east of (19, 21), between them the axis as it was modelled first (−54, 62.5) – (19, 21) and a joint to it. These two go, the gap is
+  // closed straight (STREAM.pathPt: the middle of the gravel on the aerial photo).
+  function echterWeg() {
+    const end = (p, i, x, y) => Math.hypot(p[i] - x, p[i + 1] - y) < 1.5,
+      von = (p, a, b) => end(p, 0, a[0], a[1]) && end(p, p.length - 2, b[0], b[1]);
+    const A = [-6.5, 49.8],
+      E = [19.0, 21.0],
+      alt = S.ways.findIndex(w => von(w.p, [-54.0, 62.5], E)),
+      naht = S.ways.findIndex(w => von(w.p, [-6.0, 50.0], [-11.5, 40.9]));
+    if (alt < 0 || naht < 0) return console.warn('roads: Feldweg nicht erkannt', alt, naht);
+    const p = [...A];
+    for (let t = 4; t <= 36; t += 4) p.push(...STREAM.pathPt(t));
+    p.push(...E);
+    S.ways[alt] = Object.assign({}, S.ways[alt], { w: 3.4, p: new Float32Array(p) });
+    S.ways.splice(naht, 1);
   }
   // OpenStreetMap marks a bridge on the field path east of the garden (by Ronald's garden, about (37, 11)); there is none – the path runs on
   // into the village on the ground and the brook stays south of it (Falko, 30.10.2026; orthophoto). Bridges within 6 m of that spot are drawn
