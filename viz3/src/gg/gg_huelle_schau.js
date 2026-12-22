@@ -103,17 +103,28 @@ export const GGHUSCHAU = (() => {
         },
         hindernis() {
           const O = window.GGSCHAU ? window.GGSCHAU.hindernis(null, k) : [];
-          // its own walls: one looks over them, not through them
+          // its own walls: one looks over them, not through them – in short pieces (a box along the garden's axes round a wall that runs a
+          // little askew would reach far into the room), and without the field the plan's own pieces stand in
           for (const q of GBHUELLE.waende(k)) {
-            const e = 0.06;
-            O.push([
-              Math.min(q.a[0], q.b[0]) - e,
-              Math.max(q.a[0], q.b[0]) + e,
-              Math.min(q.a[1], q.b[1]) - e,
-              Math.max(q.a[1], q.b[1]) + e,
-              gz,
-              gz + Math.max(...q.zw.map(v => v[1])),
-            ]);
+            const n = Math.ceil((q.a1 - q.a0) / 0.4),
+              z = Math.max(...q.zw.map(v => v[1])),
+              e = 0.02;
+            for (let s = 0; s < n; s++) {
+              const a = q.a0 + ((q.a1 - q.a0) * (s + 0.5)) / n;
+              if (q.id === P.feld.w && a > P.feld.a0 && a < P.feld.a1) continue;
+              const [u, v] = [s / n, (s + 1) / n].map(t => [
+                q.a[0] + (q.b[0] - q.a[0]) * t,
+                q.a[1] + (q.b[1] - q.a[1]) * t,
+              ]);
+              O.push([
+                Math.min(u[0], v[0]) - e,
+                Math.max(u[0], v[0]) + e,
+                Math.min(u[1], v[1]) - e,
+                Math.max(u[1], v[1]) + e,
+                gz,
+                gz + z,
+              ]);
+            }
           }
           return O;
         },

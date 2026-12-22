@@ -2225,7 +2225,7 @@ export const GGSCHBUCH = (() => {
       steht = [];
     for (const T of P.W.teile) {
       const m = masseJetzt(P, T.id, D.i);
-      if (!stehtVor(P, T.id, D.i) || T.hilf || m.lager === 'glas') continue;
+      if (!stehtVor(P, T.id, D.i) || T.hilf || T.fest || m.lager === 'glas') continue; // (echt-bauen umbau: fest – there to lean on, not drawn)
       // only what hides something: walls, roofs, boarding – no single sticks
       const w = [m.box[1] - m.box[0], m.box[3] - m.box[2], m.box[5] - m.box[4]].sort((a, b) => b - a);
       if (w[0] > 0.5 && w[1] > 0.13) steht.push(m.box);

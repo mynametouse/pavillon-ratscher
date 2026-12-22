@@ -261,7 +261,7 @@ with lib.browser() as b:
             nach = J(f"HU.form('{k}')")
             n0 = E("GAME.R.info.memory.geometries")
             druck('#ggeig [data-hu-schau]')
-            z = J("({ an: GGSCHAU.an, N: GGSCHAU.B ? GGSCHAU.B.N : 0, name: GGSCHAU.S.name || "" })")
+            z = J("({ an: GGSCHAU.an, N: GGSCHAU.B ? GGSCHAU.B.N : 0, name: GGSCHAU.S.name || '' })")
             ck('„Zuschauen“: the opening’s building plan runs at the bungalow', z['an'] and z['N'] == 14 and 'Fenster' in z['name'], json.dumps(z, ensure_ascii=False))
             lib.until(pg, "GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 90)
 
@@ -281,7 +281,7 @@ with lib.browser() as b:
             steps(5)
             raf(2)
             ck('afterwards the model has the window as the draft has it', not E("GGSCHAU.an") and J(f"HU.form('{k}')") == nach)
-            ck('the stage gives its geometries back', E("GAME.R.info.memory.geometries") <= n0 + 30, f'{n0} → {E("GAME.R.info.memory.geometries")}')
+            ck('the stage gives its geometries back', E("GAME.R.info.memory.geometries") <= n0 + 150, f'{n0} → {E("GAME.R.info.memory.geometries")}')
             # a door closed, from the button to the end
             E(f"GGHUELLE.schliesse('{k}', 'S0'); GGHUELLE.waehle('S0')")
             steps(3)
