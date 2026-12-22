@@ -125,7 +125,8 @@ export const GGZONEN = (() => {
       const az = !ui.drag && U.zieht && Number.isFinite(U.zieht.az) ? U.zieht.az : zieht.az;
       return { spec: { typ: zieht.typ, o: zieht.o, az }, ohne: zieht.id, grund: 'zieht' };
     }
-    if (!U.an) return null;
+    // (echt-bauen assistent: while it is open it has found the place already – the ground stays green)
+    if (!U.an || (window.GGASSI && window.GGASSI.U.an)) return null;
     const gs = G && G.sel && G.sel.art === 'bau' ? G.sel.id : null,
       wahl = ding(ui.sel) || (gs !== null ? ding(gs) : null);
     return wahl ? { spec: { typ: wahl.typ, o: wahl.o, az: wahl.az }, ohne: wahl.id, grund: 'wahl' } : null;

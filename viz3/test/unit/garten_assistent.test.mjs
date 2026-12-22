@@ -13,6 +13,7 @@ import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GPSONNE } from '../../src/gplan/gp_sonnenkarte.js';
 import { GBASSI } from '../../src/gbau/gb_assistent.js';
 import { GBASSIBILD } from '../../src/gbau/gb_assistent_bild.js';
+import { GGAR } from '../../src/gg/gg_ansicht_rein.js';
 
 const S0 = JSON.parse(fs.readFileSync(new URL('./fixtures/garten_site0.json', import.meta.url), 'utf8'));
 const segD = (p, a, b) => {
@@ -166,6 +167,45 @@ test('the winter garden at the bungalow’s south gable: under the verge, from t
   // set down as the garden mode does it (gbau/gb_anbau.js), the wish’s options lead to the same place and form
   const q = PR.ort(GBKAT.typ(p.typ), wunschVoll(p.typ, p.o), p.x, p.y, HEUTE, ORT.tabu);
   assert.ok(q && q.F.form === 'giebel' && Math.hypot(q.x - p.x, q.y - p.y) < 0.02, JSON.stringify(q && [q.F.form, q.x, q.y]));
+});
+test('what is set down has the size that was shown – also a winter garden whose width was found for it', () => {
+  for (const wo of ['bungalow:0', 'bungalow:1', 'bungalow:2'])
+    for (const p of GBASSI.pool({ wofuer: 'pflanzen', wo, da: ['holz', 'fenster'], gross: 'mittel', mittel: 'gross' }, ORT, W)) {
+      if (p.form === 'garten') continue;
+      // as gbau/gb_modus.js add() and gbau/gb_anbau.js complete the options (GBPASSREIN.wunsch: no width → width and depth are chosen)
+      const o = PR.wunsch({ typ: p.typ, o: Object.assign({}, p.o) }),
+        q = PR.ort(GBKAT.typ(p.typ), o, p.x, p.y, HEUTE, ORT.tabu);
+      assert.ok(!o.wa && !o.da, p.id);
+      assert.deepEqual([q.F.form, q.F.w, q.F.d], [p.form, p.B.o.w, p.B.o.d], p.id);
+      assert.ok(Math.hypot(q.x - p.x, q.y - p.y) < 0.02, p.id);
+    }
+});
+test('the camera looks from where the front looks to, near, with nothing standing before the building', () => {
+  const H = site.buildings.map(b => ({ key: b.key, poly: b.foot, z0: -1, z1: b.h })),
+    K = site.trees.map(t => ({ x: t[0], y: t[1], z: t[3] * 0.65, rh: t[2], rv: t[3] * 0.32 }));
+  for (const A of FAELLE)
+    for (const p of GBASSI.drei(GBASSI.pool(A, ORT, W), A).L) {
+      const a = (p.az * Math.PI) / 180,
+        n = [-Math.cos(a), Math.sin(a)],
+        ohne = p.form === 'garten' ? '' : p.wand.split(':')[0],
+        B = GBASSIBILD.sicht(
+          { x: p.x, y: p.y, z: 0, n, w: p.B.o.w, d: p.B.o.d, h: Math.max(1, p.B.facts.first) },
+          {
+            fov: 45,
+            breit: 864 / 720,
+            seit: 208 / 720,
+            boden: () => 0,
+            zu: (u, v) =>
+              H.some(k => k.key !== ohne && GGAR.durchKoerper(u, v, k)) || K.some(k => GGAR.durchKrone(u, v, k)),
+          }
+        ),
+        front = (Math.atan2(n[0], n[1]) * 180) / Math.PI,
+        ab = Math.abs(((B.az - front + 540) % 360) - 180);
+      assert.ok(B.frei >= 0.99 && ab <= 43 && B.r < 14, p.id + ' ' + JSON.stringify(B));
+      // the thing takes at least a third of the picture's height or half of its free width
+      const t = 2 * Math.tan(Math.PI / 8) * B.r;
+      assert.ok(p.B.facts.first / t > 0.3 || p.B.o.w / (t * 1.2) > 0.45, p.id + ' too far: ' + B.r);
+    }
 });
 test('under the gable all four kinds are offered: winter garden, veranda, canopy, room – none cuts into the house', () => {
   for (const [wofuer, idee, typ] of [

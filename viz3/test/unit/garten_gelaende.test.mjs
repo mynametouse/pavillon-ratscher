@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBGEL } from '../../src/gbau/gb_gelaende.js';
+import { GBWERK } from '../../src/gbau/gb_werk.js';
+import { GBMULDE } from '../../src/gbau/gb_mulde.js';
 import { GBGELWERK } from '../../src/gbau/gb_gelaende_werk.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
@@ -176,10 +178,13 @@ test('a terrace: level walk surface at its height, steps of at most 18 cm, a ban
       assert.ok(g.s <= 0.18 + 1e-9 && g.a >= 0.3 && near(g.stufen * (B.o.h / g.stufen), B.o.h), tag + 'steps');
       // from the garden up: every surface of the steps at most 18 cm above the one before
       const st = B.walks
-        .filter(w => w[2] >= B.o.d / 2 - 1e-6)
+        .filter(w => w[3] > B.o.d / 2 + 0.05)
         .map(w => w[4])
         .sort((a, b) => a - b);
       assert.equal(st.length, g.stufen - 1, tag);
+      // … and no gap on the way: from the lawn before the steps to the terrace, 2 cm by 2 cm
+      const hoch = y => Math.max(0, ...B.walks.filter(w => g.xT >= w[0] && g.xT <= w[1] && y >= w[2] && y <= w[3]).map(w => w[4]));
+      for (let y = B.o.d / 2 + B.foot.ver + 0.3; y > 0; y -= 0.02) assert.ok(Math.abs(hoch(y - 0.02) - hoch(y)) <= 0.1805, tag + 'a gap at ' + y.toFixed(2));
       [...st, B.o.h].reduce((v, z) => (assert.ok(z - v <= 0.1805, tag + 'a step of ' + (z - v)), z), 0);
       assert.ok(near(B.foot.ver, (g.stufen - 1) * g.a, 0.011), tag);
     } else assert.equal(B.foot.ver, 0, tag);
@@ -225,6 +230,8 @@ test('work plans: the laws of the contract for every type and choice; the texts 
         tag = id + ' ' + JSON.stringify(o) + ': ';
       assert.ok(W && W.v === 1 && W.typ === id && W.schritte.length >= 3 && W.annahmen.length >= 2, tag + 'a plan');
       assert.deepEqual(GBGELWERK.pruefe(W, B), [], tag);
+      // … and the laws all plans share (gbau/gb_werk.js; areas have no phases there: their parts are counted above)
+      assert.deepEqual(GBWERK.pruefe(B, W, { streng: false }).filter(t => !(T.fl && /Teile gesetzt/.test(t))), [], tag);
       for (const s of W.schritte) {
         for (const k of ['was', 'achten', 'fehler'])
           assert.ok(
@@ -361,4 +368,46 @@ test('the adviser: standing, draining, the edge, the boundary, the brook, soil f
     {}
   ))
     assert.ok(!/undefined|NaN/.test(w.text + w.grund), w.text);
+});
+
+test('a pond is dug in terraces: as deep as its width allows, no side steeper than 65 degrees, its litres are what the plan digs', () => {
+  for (const [id, o] of [['teich', {}], ['teich', { w: 8, d: 5.5 }], ['teich-rund', { w: 1.6, d: 1.6 }], ['teich-lang', {}], ['teichfrei', {}]]) {
+    const B = GBBAU.build(id, o),
+      D = B.parts.filter(p => p.m === 'w_ufer').map(p => [p.c[0], p.c[1], p.r]),
+      M = GBMULDE.teich(D),
+      I = GBMULDE.inhalt(M, 0),
+      tag = id + ' ' + JSON.stringify(o) + ': ';
+    assert.equal(B.extra.teich, GBMULDE.liter(M), tag);
+    assert.equal(B.extra.tief, M.tief, tag);
+    assert.ok(M.tief >= 0.4 && M.tief <= 1.1 && I.raum > 0 && I.raum < I.flaeche * M.tief, tag + JSON.stringify(I));
+    for (let i = 1; i < M.P.length; i++) assert.ok(M.P[i][0] > M.P[i - 1][0] && M.P[i][1] >= M.P[i - 1][1] && (M.P[i][1] - M.P[i - 1][1]) / (M.P[i][0] - M.P[i - 1][0]) < 2.15, tag + 'terrace ' + i);
+    // the soil in the plan's words adds up to what is dug
+    const erde = B.werk().schritte.slice(1, 3).map(s => +s.was.match(/([\d,]+) m³ Boden/)[1].replace(',', '.'));
+    assert.ok(near(erde[0] + erde[1], I.raum, 0.11), tag + erde + ' for ' + I.raum);
+  }
+});
+
+test('the picture of a basin: its opening as a net without folds; from straight above one sees the depth there, from the side the far wall', () => {
+  const M = GBMULDE.bereit(Object.assign(GBMULDE.teich([[-0.5, 0, 1.4], [0.7, 0.2, 1.2]]), { stoff: 'erde' })),
+    N = GBMULDE.netz(M.D),
+    I = GBMULDE.inhalt(M, 0);
+  let A = 0;
+  for (let i = 0; i < N.tri.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map(k => [N.pos[N.tri[i + k] * 2], N.pos[N.tri[i + k] * 2 + 1]]),
+      f = ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2;
+    assert.ok(f > -1e-9, 'counter-clockwise');
+    A += f;
+  }
+  assert.ok(near(A, I.flaeche, I.flaeche * 0.02), A + ' for ' + I.flaeche);
+  const T = [0, 0, 0, 0];
+  GBMULDE.treffer(M, M.tief, [-0.5, 0, 9], 9, -0.5, 0, T);
+  assert.ok(near(T[2], M.tief, 0.03) && T[3] === 0, 'the bottom under the eye: ' + T);
+  // from low on the left: through a point near the left edge one sees a place further to the right and deeper down
+  GBMULDE.treffer(M, M.tief, [-6, 0, 2], 2, -1.2, 0, T);
+  assert.ok(T[0] > -1.2 && T[2] > 0.2 && T[2] <= M.tief + 0.05, 'the far side: ' + T);
+  // water stops the look
+  GBMULDE.treffer(Object.assign({}, M, { wasser: 0.3 }), M.tief, [-0.5, 0, 9], 9, -0.5, 0, T);
+  assert.deepEqual([+T[2].toFixed(2), T[3]], [0.3, 1]);
+  const f = GBMULDE.farbe(M, M.tief, T, [-0.5, 0, 9], 9, -0.5, 0, [0, 0, 0]);
+  assert.ok(f.every(v => v > 0 && v < 1), f.join());
 });

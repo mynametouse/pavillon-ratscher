@@ -1,0 +1,4 @@
+# echt-bauen baukasten (22.12.2026): building freely from real parts – the kit's bar, the preview that snaps, dragging, „Reparieren“, on
+# foot, the three examples (gg/gg_frei.js, gbau/gb_frei*.js), and the neighbours whose pointer it shares
+garten_frei
+garten_griff_gg

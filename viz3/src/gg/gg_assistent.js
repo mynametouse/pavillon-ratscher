@@ -53,6 +53,8 @@ export const GGASSI = (() => {
     html2: '',
     fehler: '',
     ms: { waende: 0, suche: 0 },
+    auf: '', // the measure whose sketch is open
+    blick: null, // where the camera was last sent to (tests)
   };
   let G = null,
     off = null;
@@ -313,8 +315,18 @@ export const GGASSI = (() => {
       schild: false,
     });
     if (!ok) console.warn('GGASSI: keine Vorschau', p.id);
-    const v = [-Math.cos((p.az * Math.PI) / 180), Math.sin((p.az * Math.PI) / 180)];
-    blick(p.x, p.y, v, Math.max(p.B.o.w, p.B.o.d) * 1.9 + 7.5);
+    const a = (p.az * Math.PI) / 180;
+    blick(
+      {
+        x: p.x,
+        y: p.y,
+        n: [-Math.cos(a), Math.sin(a)],
+        w: p.B.o.w,
+        d: p.B.o.d,
+        h: Math.max(1, p.B.facts.first || 1),
+      },
+      p.form === 'garten' ? '' : p.wand.replace(/:\d+$/, '')
+    );
     zeichne();
   }
   function geistWeg() {
@@ -338,22 +350,44 @@ export const GGASSI = (() => {
     return id;
   }
   // ---------------- the camera ----------------
-  // looks at a place from the front (v: the way from the wall to the onlooker), a little from the side, so that it stands in the free
-  // part of the picture beside the panel
-  function blick(x, y, v, r) {
+  // looks at a thing (or a wall) from where its front looks to, near, with nothing standing before it, in the free part of the picture
+  // beside the panel (GBASSIBILD.sicht chooses the side)
+  function blick(D, haus) {
     const W = stage.clientWidth || 1,
       H = stage.clientHeight || 1,
-      frei = [U.el ? U.el.offsetWidth + 24 : 0, G.el.eig && !G.el.eig.hidden ? G.el.eig.offsetWidth + 24 : 0],
-      az = ((Math.atan2(v[0], v[1]) * 180) / Math.PI + 32 + 360) % 360,
-      a = (az * Math.PI) / 180,
-      px = (frei[0] - frei[1]) / 2,
-      weit = r * Math.min(1.5, Math.max(1, W / Math.max(300, W - frei[0] - frei[1]))),
-      d = (px * 2 * weit * Math.tan(((cam.fov || 50) * Math.PI) / 360)) / H;
-    GGANSICHT.S.eigen = { az, el: 17 };
-    G.ansicht('vogel', { x: x + Math.cos(a) * d, y: y - Math.sin(a) * d, r: weit });
+      l = U.el ? U.el.offsetWidth + 24 : 0,
+      r = G.el.eig && !G.el.eig.hidden ? G.el.eig.offsetWidth + 24 : 0,
+      // (the house it leans on is behind it, never before it)
+      hind = GGANSICHT.hindernisse(
+        !haus ? null : haus.startsWith('p:') ? { art: 'bau', id: +haus.slice(2) } : { art: 'bestand', id: haus }
+      ),
+      R = GGANSICHT.rein,
+      B = BILD.sicht(Object.assign({ z: GGANSICHT.boden(D.x, D.y) }, D), {
+        // (the Vogelblick’s own field of view: what the camera has now may still be that of the plan)
+        fov: P.mode === 'orbit' ? cam.fov : 45,
+        breit: Math.max(0.35, (W - l - r) / H),
+        seit: (l - r) / 2 / H,
+        boden: GGANSICHT.boden,
+        zu: (a, b) => hind.koerper.some(k => R.durchKoerper(a, b, k)) || hind.kronen.some(k => R.durchKrone(a, b, k)),
+      });
+    if (!B) return;
+    U.blick = B;
+    GGANSICHT.S.eigen = { az: B.az, el: B.el };
+    G.ansicht('vogel', { x: B.x, y: B.y, r: B.r });
   }
   function blickWand(w) {
-    if (w) blick(w.m[0] + w.n[0] * 1.2, w.m[1] + w.n[1] * 1.2, w.n, 13);
+    if (w)
+      blick(
+        {
+          x: w.m[0] + w.n[0] * 0.2,
+          y: w.m[1] + w.n[1] * 0.2,
+          n: w.n,
+          w: Math.min(3.6, w.L),
+          d: 0.4,
+          h: Math.max(2.4, w.hoch || 0),
+        },
+        w.key
+      );
   }
   // ---------------- the marks over the picture: a number at every wall that comes into question ----------------
   let OV = null;
@@ -504,9 +538,16 @@ export const GGASSI = (() => {
     );
   }
   function htmlSteht() {
+    const M = window.GGASSIMASS,
+      l = M ? M.html(U.steht) : '';
     return (
-      `<p class="gg-note ok">${ic('check', 14)}<span>„${esc(U.name || '')}“ steht im Entwurf. Rechts lässt sich alles verändern.</span></p>` +
-      (window.GGASSIMASS ? window.GGASSIMASS.html(U.steht) : '')
+      `<h3>${M ? esc(M.titel()) : 'Es steht!'}</h3>` +
+      // (what a measure changed stays in sight while the list below it is moved)
+      ((M && M.satz()) ||
+        (M && M.U.auf
+          ? ''
+          : `<p class="gg-note ok">${ic('check', 14)}<span>„${esc(U.name || '')}“ steht im Entwurf. Rechts lässt sich alles verändern.</span></p>`)) +
+      `<div class="gg-assi-l">${l}</div>`
     );
   }
   // the answers given so far: a tap takes one back
@@ -540,7 +581,7 @@ export const GGASSI = (() => {
         .join('');
     return h ? `<div class="gg-row gg-assi-ant">${h}</div>` : '';
   }
-  function zeichne() {
+  function zeichne(jetzt) {
     if (!U.an || !U.el) return;
     const F = GBASSI.fragen(U.A),
       f = F.find(q => q.id === U.schritt),
@@ -576,18 +617,24 @@ export const GGASSI = (() => {
         ? `<button type="button" class="gg-btn acc" data-as="hin">Hinstellen</button><button type="button" class="gg-btn" data-as="andere">Drei andere</button>`
         : `<button type="button" class="gg-btn" data-as="neu">Von vorn</button>`;
     } else if (U.schritt === 'steht') {
-      h += `<h3>${window.GGASSIMASS && window.GGASSIMASS.titel ? esc(window.GGASSIMASS.titel(U.steht)) : 'Es steht!'}</h3><div class="gg-assi-l">${htmlSteht()}</div>`;
+      h += htmlSteht();
       fuss = `<button type="button" class="gg-btn pri" data-as="zu">Fertig</button><button type="button" class="gg-btn" data-as="neu">Noch etwas bauen</button>`;
     }
-    const inp = U.el.querySelector('.gg-assi-wunsch input'),
-      tippt = inp && document.activeElement === inp;
+    // (while somebody types nothing is drawn anew under the fingers)
+    const inp = document.activeElement,
+      tippt = !!inp && inp.tagName === 'INPUT' && U.el.contains(inp) && !(jetzt && inp.closest('.gg-assi-m'));
     if (h !== U.html && !tippt) {
       const l = U.el.querySelector('.gg-assi-l'),
         top = l ? l.scrollTop : 0;
       U.html = h;
       U.el.querySelector('.gg-assi-b').innerHTML = h;
-      const l2 = U.el.querySelector('.gg-assi-l');
+      const l2 = U.el.querySelector('.gg-assi-l'),
+        auf = l2 && l2.querySelector('.gg-assi-m.auf');
       if (l2) l2.scrollTop = top;
+      // the measure one is at stands at the top of the list
+      if (auf && U.auf !== auf.firstChild.dataset.mass)
+        l2.scrollTop += auf.getBoundingClientRect().top - l2.getBoundingClientRect().top - 2;
+      U.auf = auf ? auf.firstChild.dataset.mass : '';
     }
     if (fuss !== U.html2) {
       U.html2 = fuss;
@@ -621,7 +668,7 @@ export const GGASSI = (() => {
     if (w) return antworte('wo', w.dataset.wand);
     if (z) return zurueck(z.dataset.zurueck);
     if (v) return zeige(+v.dataset.vorschlag);
-    if (window.GGASSIMASS && window.GGASSIMASS.klick(t, U.steht)) return zeichne();
+    if (window.GGASSIMASS && window.GGASSIMASS.klick(t, U.steht)) return zeichne(true);
     if (!b) return;
     const k = b.dataset.as;
     if (k === 'zu') ende();
@@ -666,8 +713,30 @@ export const GGASSI = (() => {
     // typing: the keys stay in the field; Esc leaves it
     el.addEventListener('keydown', e => {
       if (e.target.tagName !== 'INPUT') return;
-      if (e.key === 'Escape') e.target.blur();
+      if (e.key === 'Escape' || (e.key === 'Enter' && e.target.closest('.gg-assi-m'))) e.target.blur();
       e.stopPropagation();
+    });
+    // a measure put in (Enter or leaving its field); while a button is being pressed the panel is drawn anew only after the click
+    let druck = false,
+      spaet = false;
+    el.addEventListener('pointerdown', () => (druck = true), true);
+    addEventListener(
+      'pointerup',
+      () => {
+        if (druck)
+          setTimeout(() => {
+            druck = false;
+            if (spaet) zeichne(true);
+            spaet = false;
+          }, 30);
+      },
+      true
+    );
+    el.addEventListener('change', e => {
+      if (!e.target.matches('.gg-assi-m input') || !window.GGASSIMASS) return;
+      if (!window.GGASSIMASS.eingabe(e.target, U.steht)) return;
+      if (druck) spaet = true;
+      else zeichne(true);
     });
     // a button clicked with the mouse does not keep the keys (as in the frame)
     el.addEventListener('click', e => {

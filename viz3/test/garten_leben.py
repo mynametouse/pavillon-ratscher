@@ -61,13 +61,16 @@ with lib.browser() as b:
         d = J("(() => { const st = GGLEBEN.stand().sagt; if (!st) return null; GGLEBEN.takt(0.3); const e = document.querySelector('.gle-blase:not([hidden])'), r = e.getBoundingClientRect(), k = GGSCHAU.B.kopf(st.w, [0, 0, 0]), v = GAME.cam.position.clone().set(k[0], k[2], -k[1]).project(GAME.cam), c = document.querySelector('#stage canvas').getBoundingClientRect(); return { x: r.left + r.width / 2, unten: r.bottom, hx: c.left + (v.x * 0.5 + 0.5) * c.width, hy: c.top + (0.5 - v.y * 0.5) * c.height, fern: e.classList.contains('fern') }; })()")
         ck('the bubble stands over that head (or at the edge, when its owner is out of the picture)', d and (d['fern'] or (abs(d['x'] - d['hx']) < 170 and -10 < d['hy'] - d['unten'] < 90)), json.dumps(d))
         page_shot('a_spruch')
-        # the sounds of the work, step by step
-        E("GGTON.S.gespielt.length = 0; window.__ton = {}")
-        for i in (3, 4, 6, 7, 8, 9, 13):
-            E(f"GGSCHAU.B.zu({i}); GGSCHAU.B.spiel(true)")
-            E("(() => { for (let k = 0; k < 420; k++) { KERN.update(0.05); while (GGTON.S.gespielt.length) { const x = GGTON.S.gespielt.shift(); __ton[x.art] = (__ton[x.art] || 0) + 1; } } })()")
-        t = J("__ton")
-        ck('the work is heard: spade, blows, concrete, stones, wood, the drill', all(t.get(k, 0) > 0 for k in ('spaten', 'schlag', 'stein', 'holz', 'schrauber')) and (t.get('beton', 0) + t.get('mischen', 0)) > 0, json.dumps(t))
+        # the sounds of the work: the first step with each movement is played until it is heard
+        t = J("""(L => L.map(([griff, toene]) => {
+          const i = GGSCHAU.B.W.schritte.findIndex(s => (s.griffe || []).some(q => q.art === griff));
+          if (i < 0) return [griff, 0, 'kein Schritt', 0];
+          GGSCHAU.B.zu(i); GGSCHAU.B.spiel(true); GGTON.S.gespielt.length = 0;
+          let k = 0, da = null;
+          for (; k < 600 && !da && GGSCHAU.B.i === i; k++) { KERN.update(0.05); da = GGTON.S.gespielt.map(x => x.art).find(a => toene.includes(a)) || null; }
+          return [griff, i + 1, da, +(k * 0.05).toFixed(1)];
+        }))([['graben', ['spaten']], ['haemmern', ['schlag', 'nagel']], ['giessen', ['beton', 'wasser']], ['stampfen', ['stampfer']], ['schrauben', ['schrauber']], ['saegen', ['saege']], ['legen', ['holz', 'platte', 'stein', 'glas']]])""")
+        ck('the work is heard: spade, hammer, concrete, tamper, drill, saw, parts laid down', len(t) == 7 and all(q[2] for q in t), json.dumps(t, ensure_ascii=False))
         # ---- the roof's frame stands ----
         i = E("GGSCHAU.B.W.schritte.findIndex((s, i, L) => i > 0 && GGLREIN.istStuhl(L[i - 1].phase, L[i - 1].titel) && !GGLREIN.istStuhl(s.phase, s.titel))")
         E(f"GGSCHAU.B.zu({i} - 1); GGSCHAU.B.spiel(true); GGSCHAU.B.springe()")

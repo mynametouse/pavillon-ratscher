@@ -996,6 +996,8 @@ export const GGANSICHT = (() => {
       return GGAR.freierPlatz(x, y, (a, b) => GGAR.stehFrei(a, b, L));
     },
     gruppen,
+    hindernisse, // echt-bauen assistent: what may stand between the camera and a place
+    boden,
     get an() {
       return S.on;
     },

@@ -113,9 +113,9 @@ export const GGSCHAU = (() => {
     return Number.isFinite(z) ? z : 0;
   };
   // where material may lie and people may go: on the own ground, not in houses, water, planned things, walls, trunks
-  function frei(id) {
+  function frei(id, haus) {
     const site = safe(() => GPLAN.site(), null) || { buildings: [], trees: [], boundary: null },
-      H = site.buildings.map(b => b.foot),
+      H = site.buildings.filter(b => !haus || b.key !== haus).map(b => b.foot), // (echt-bauen umbau: haus – a building of today that is worked on)
       D = [];
     for (const it of GBAU.state.items) {
       if (it.id === id) continue;
@@ -161,7 +161,7 @@ export const GGSCHAU = (() => {
     };
   }
   // houses and crowns that may stand between the camera and the site: [x0, x1, y0, y1, z0, z1]
-  function hindernis(id) {
+  function hindernis(id, haus) {
     const O = [],
       site = safe(() => GPLAN.site(), null);
     if (!site) return O;
@@ -171,7 +171,7 @@ export const GGSCHAU = (() => {
         g = boden((Math.min(...x) + Math.max(...x)) / 2, (Math.min(...y) + Math.max(...y)) / 2);
       O.push([Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y), g, g + h]);
     };
-    for (const b of site.buildings) kiste(b.foot, b.h * 0.93);
+    for (const b of site.buildings) if (!haus || b.key !== haus) kiste(b.foot, b.h * 0.93); // (echt-bauen umbau)
     // every tree and bush that is drawn near the site, as a round crown: [x, y, height, radius, until which phase, its index]
     const it0 = GBAU.state.items.find(q => q.id === id) || { x: 0, y: 0 };
     for (const K of Object.values(TREES))
@@ -234,6 +234,9 @@ export const GGSCHAU = (() => {
     };
   }
   // ---------------------------------------------------------------- start and end ----------------------------------------------------------------
+  // echt-bauen umbau: besides the planned things of the draft, a rebuilding at a building of today (gg/gg_huelle_schau.js: L with its
+  // own hooks haken, its focus fokus and zeig(on), which clears its place in the model and gives it back)
+  const lebt = i => GB3D.LIVE.get(i) || (window.GGHUSCHAU && window.GGHUSCHAU.L(i)) || undefined;
   const sicht = () => ({
     mode: P.mode,
     tgt: P.tgt.slice(),
@@ -276,13 +279,14 @@ export const GGSCHAU = (() => {
       safe(() => (GG && GG.on ? GG.waehle(E.sel.art, E.sel.id) : GBAU.select(E.sel.id)));
   }
   function verbirg(id) {
+    if (S.L && S.L.zeig) return void S.L.zeig(true); // echt-bauen umbau
     const w = jahrWeg();
     w.add(id);
     GB3D.jahrSicht(w);
   }
   function starte(id, o = {}) {
     if (S.an) ende();
-    const L = GB3D.LIVE.get(id),
+    const L = lebt(id), // echt-bauen umbau
       W = L && plan(L.B);
     if (!W) {
       toast('Für dieses Teil gibt es noch keinen Bauablauf.', 2600);
@@ -295,7 +299,7 @@ export const GGSCHAU = (() => {
       if (r && r.text) toast(r.text, 3600);
     }
     if (window.GGAUFBAU) safe(() => GGAUFBAU.ende());
-    const L2 = GB3D.LIVE.get(id) || L;
+    const L2 = lebt(id) || L; // echt-bauen umbau
     S.an = true;
     S.n++;
     S.art = o.art === 'selbst' ? 'selbst' : 'zuschauen';
@@ -308,12 +312,18 @@ export const GGSCHAU = (() => {
     document.body.dataset.ggschau = S.art === 'selbst' ? 'mit' : 'zu';
     verbirg(id);
     if (S.art === 'zuschauen' && P.mode !== 'orbit') {
-      if (window.GGANSICHT) window.GGANSICHT.geh('vogel', { fokus: { art: 'bau', id } });
+      if (window.GGANSICHT)
+        window.GGANSICHT.geh('vogel', { fokus: L2.fokus || { art: 'bau', id } }); // echt-bauen umbau
       else GBAU.view('3d');
     }
     const it = L2.it,
       host = ($('npcpanel') && $('npcpanel').parentNode) || stage;
-    S.B = GGSCHKERN.buehne(haken(L2, id), W, { x: it.x, y: it.y, az: it.az, z: L2.gz });
+    S.B = GGSCHKERN.buehne(L2.haken ? Object.assign(haken(L2, id), L2.haken) : haken(L2, id), W, {
+      x: it.x,
+      y: it.y,
+      az: it.az,
+      z: L2.gz,
+    });
     S.name = L2.B.facts.name || W.name;
     S.host = host;
     if (S.art === 'zuschauen') {
@@ -329,7 +339,7 @@ export const GGSCHAU = (() => {
     // the plan changed under it (undo, another draft): over
     S.aus = [
       KERN.on('gbau:geaendert', () => {
-        const N = GB3D.LIVE.get(S.id);
+        const N = lebt(S.id); // echt-bauen umbau
         if (S.an && N !== S.L) ende();
         else if (S.an) verbirg(S.id);
       }),
@@ -365,6 +375,7 @@ export const GGSCHAU = (() => {
     S.ui = null;
     if (B) safe(() => B.ende());
     S.B = null;
+    if (S.L && S.L.zeig) safe(() => S.L.zeig(false)); // echt-bauen umbau
     S.L = null;
     S.kam = null;
     delete document.body.dataset.ggschau;
@@ -471,6 +482,12 @@ export const GGSCHAU = (() => {
       '</div></div>'
     );
   }
+  // one of the section's buttons, here and in the phone's window (gbau/gb_modus.js)
+  function klick(k, id) {
+    if (k === 'heft') safe(() => window.GGHEFT.oeffne(id));
+    else if (k === 'selbst') starte(id, { art: 'selbst', schritt: window.GGMIT.stand(GB3D.LIVE.get(id).it) });
+    else starte(id, { art: 'zuschauen' });
+  }
   (window.GGQ = window.GGQ || []).push(GG => {
     GG.eigenschaften.teil({
       id: 'schau',
@@ -479,12 +496,7 @@ export const GGSCHAU = (() => {
       html: sel => html(sel.id),
       klick(t, sel) {
         const b = t.closest('[data-schau]');
-        if (!b) return;
-        const k = b.dataset.schau;
-        if (k === 'heft') safe(() => window.GGHEFT.oeffne(sel.id));
-        else if (k === 'selbst')
-          starte(sel.id, { art: 'selbst', schritt: window.GGMIT.stand(GB3D.LIVE.get(sel.id).it) });
-        else starte(sel.id, { art: 'zuschauen' });
+        if (b) klick(b.dataset.schau, sel.id);
       },
     });
     // the keys while one watches: the workplace's own wait
@@ -583,6 +595,7 @@ export const GGSCHAU = (() => {
     ende: () => ende(),
     wechsle,
     html,
+    klick,
     frei,
     hindernis,
     punkt,

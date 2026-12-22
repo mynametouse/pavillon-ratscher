@@ -32,6 +32,8 @@ export const GGSCHUI = (() => {
   const dauer = m =>
     m >= 90 ? 'etwa ' + String(Math.round(m / 30) / 2).replace('.', ',') + ' Std.' : 'etwa ' + m + ' Min.';
   const warten = h => (h >= 48 ? Math.round(h / 24) + ' Tage' : h >= 24 ? 'einen Tag' : h + ' Stunden') + ' warten';
+  // a phone, upright or lying
+  const klein = () => typeof matchMedia === 'function' && matchMedia('(max-width:700px),(max-height:500px)').matches;
   // the phases of a plan: [{ name, a, b }] steps a … b − 1
   function phasen(W) {
     const L = [];
@@ -117,6 +119,9 @@ export const GGSCHUI = (() => {
       q('.gg-schau-namen').appendChild(e);
       return { e, x: -1, y: -1, o: 0 };
     });
+    // a phone: the card starts folded and lies across the top, the picture is free below it
+    const KLEIN = klein(),
+      HOCH = () => host.clientWidth <= 700;
     let offen = true;
     function karteAuf(an) {
       offen = an === undefined ? !offen : !!an;
@@ -134,7 +139,9 @@ export const GGSCHUI = (() => {
       q('[data-k="titel"]').textContent = s ? s.titel : 'Fertig';
       inhalt.innerHTML = s ? karteHtml(s, B.i, N) : schlussHtml(W);
       inhalt.scrollTop = 0;
-      nr.innerHTML = s ? `Schritt <b>${B.i + 1}</b> von ${N}` : '<b>Fertig</b>';
+      nr.innerHTML = s ? `<i>Schritt </i><b>${B.i + 1}</b> von ${N}` : '<b>Fertig</b>';
+      // at the end the card has the numbers and what one can do next
+      if (KLEIN && !s && !offen) karteAuf(true);
       q('[data-s="zurueck"]').disabled = B.i === 0 && B.tf < 0.01;
       q('[data-s="vor"]').disabled = B.i >= N;
       ph.forEach((e, k) => {
@@ -235,6 +242,13 @@ export const GGSCHUI = (() => {
       if (was === 'schritt') schritt();
       knoepfe();
     });
+    if (KLEIN) {
+      karteAuf(false);
+      // the whole head of the card folds it: a finger needs more than the small button
+      q('.gg-schau-karte header').addEventListener('click', e => {
+        if (!e.target.closest('button')) karteAuf();
+      });
+    }
     schritt();
     knoepfe();
     let t = 0;
@@ -251,15 +265,15 @@ export const GGSCHUI = (() => {
       },
       // what the panels cover of the picture (px), for the camera
       rand() {
-        const k = offen ? karte.offsetWidth + 24 : 0,
-          l = q('.gg-schau-leiste').offsetHeight;
-        return { l: 0, r: k, t: 0, b: l + 60 };
+        const l = q('.gg-schau-leiste').offsetHeight;
+        if (HOCH()) return { l: 0, r: 0, t: karte.offsetHeight + 16, b: l + 52 };
+        return { l: 0, r: offen ? karte.offsetWidth + 24 : 0, t: 0, b: l + 60 };
       },
       weg() {
         el.remove();
       },
     };
   }
-  return { baue, karteHtml, schlussHtml, phasen, ic, esc };
+  return { baue, karteHtml, schlussHtml, phasen, ic, esc, klein };
 })();
 if (typeof window !== 'undefined') window.GGSCHUI = GGSCHUI;

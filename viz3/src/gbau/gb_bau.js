@@ -10,6 +10,7 @@
 //   { t: 'ball',  m, c: [x, y, z], r, sz }                      foliage, stones, fruit (sz: flattening in z)
 // m is a material key (gb_3d.js MATS). build(typ, o) → { o, parts, cols, walks, doors, foot, facts, list }.
 import { GBWG } from './gb_wg.js'; // echt-bauen
+import { GBFREI } from './gb_frei.js'; // echt-bauen baukasten
 import { GBMULDE } from './gb_mulde.js'; // echt-bauen gelaende
 import { GBPASSREIN } from './gb_passung_rein.js'; // echt-bauen passung
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: walls, terraces, steps, mounds
@@ -3696,7 +3697,7 @@ export const GBBAU = (() => {
           cast: false,
         });
       }
-      if (hoch) K.teil('Tragbalken');
+      if (hoch) K.teil('Unterzug');
       if (hoch)
         for (const y of fy)
           K.box('holz', -hw + 0.03, hw - 0.03, y - 0.03, y + 0.03, zf, h - 0.148, 'x', {
@@ -4012,6 +4013,8 @@ export const GBBAU = (() => {
     const T0 = GBKAT.typ(typ),
       o0 = GBKAT.opts(typ, opts);
     if (!T0 || !o0) return null;
+    // echt-bauen baukasten: put together from single parts
+    if (T0.id === 'frei') return GBFREI.baue(ctx(), T0, o0);
     // echt-bauen: a winter garden or a room at a gable – a saddle roof under the house's verge, ridge below ridge (gbau/gb_wg.js: every
     // timber, its own step-by-step plan)
     if (o0.form === 'giebel' && GBWG.TYPEN.has(T0.id)) {

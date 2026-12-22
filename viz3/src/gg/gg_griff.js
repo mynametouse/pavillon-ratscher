@@ -1605,6 +1605,7 @@ export const GGGRIFF = (() => {
     if (misst() || fliegt()) return;
     // V20q: while a building is furnished, its things and its floor are furnishing's (gg/gg_einrichten.js)
     if (window.GGEINR && GGEINR.faengt && GGEINR.faengt(e)) return;
+    if (window.GGFREI && GGFREI.faengt()) return; // echt-bauen baukasten: a building open in the kit – the pointer is the kit's
     if (!armiert()) {
       // Vogelblick: a thing under the pointer is taken (chosen, and dragged if the pointer moves); free ground is the camera's
       if (P.mode !== 'orbit' || e.target !== cv || e.button !== 0) return;
@@ -1868,6 +1869,16 @@ export const GGGRIFF = (() => {
       if (S.hand && (mode === 'top' || !lage(S.hand.c))) {
         if (lage(S.hand.c)) zurueck();
         else S.hand = null;
+      }
+      // echt-bauen baukasten: while a building is open in the kit nothing else is taken, outlined or previewed (gg/gg_frei.js)
+      if (window.GGFREI && GGFREI.faengt()) {
+        S.hover = S.fass = null;
+        weg();
+        maleGriff(false, null);
+        malePflock(null);
+        hinweis(null);
+        zeiger(null);
+        return;
       }
       // (the plan: only what is staked out is this module's there – single things the plan sets itself, gbau/gb_modus.js)
       const a0 = walk || mode === 'orbit' || mode === 'top' ? armiert() : null,
