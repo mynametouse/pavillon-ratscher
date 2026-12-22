@@ -10,6 +10,8 @@
 //   { t: 'ball',  m, c: [x, y, z], r, sz }                      foliage, stones, fruit (sz: flattening in z)
 // m is a material key (gb_3d.js MATS). build(typ, o) → { o, parts, cols, walks, doors, foot, facts, list }.
 import { GBWG } from './gb_wg.js'; // echt-bauen
+import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: walls, terraces, steps, mounds
+import { GBGELWERK } from './gb_gelaende_werk.js'; // echt-bauen gelaende: … and how they are built, step by step
 import { GBKAT } from './gb_katalog.js';
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 export const GBBAU = (() => {
@@ -48,6 +50,10 @@ export const GBBAU = (() => {
       // drawn out, rot: turned about the vertical
       ball(m, c, r, sz = 1, det = 1, x = null) {
         P.push(Object.assign({ t: 'ball', m, c, r, sz, det }, x));
+      },
+      // echt-bauen gelaende: a stone of a wall, a step, a slab – its outline and its two ends (gb_gelaende.js: netz makes its triangles)
+      stein(m, x) {
+        P.push(Object.assign({ t: 'stein', m }, x));
       },
       // garten-pflanzen (V20s): a plant of a bed as the picture of its species – gbau/gb_karten.js draws two crossed cards in the picture
       // of the day; art: an id of the species of the beds (bewuchs/bw_arten.js BWARTEN.beet: salat, kohl, tomate, lavendel …), c: its
@@ -89,7 +95,7 @@ export const GBBAU = (() => {
       ph = n;
       phBy = by || null;
     };
-    for (const f of ['box', 'prism', 'pipe', 'ball', 'plane', 'holz', 'fl', 'pflanze', 'huelle']) {
+    for (const f of ['box', 'prism', 'pipe', 'ball', 'plane', 'stein', 'holz', 'fl', 'pflanze', 'huelle']) {
       const put = K[f],
         A = f === 'holz' || f === 'fl' ? L : P;
       K[f] = (...a) => {
@@ -3208,6 +3214,7 @@ export const GBBAU = (() => {
       h = o.h,
       B = { zf: 0, zE: h, doors: [], RF: null, R: null, ver: 0 };
     if (T0.fl) return flaeche(K, T0, o, B);
+    if (T0.gel) return GBGEL.baue(K, T0, o, B); // echt-bauen gelaende: gb_gelaende.js
     if (T0.id === 'ding') return B; // feat/einrichtung-draussen: a thing on its own – nothing built, the thing is its furnishing (B.innen)
     if (T0.id === 'wassertank') {
       // a caged tank on a stand of squared timbers, high enough for a watering can under the tap (local +y)
@@ -3861,7 +3868,7 @@ export const GBBAU = (() => {
       glas: o.wand === 'glas',
       anbau: B.anbau || null, // garten-anbau (V20x): a lean-to { art, an: the wall it leans on, wand, licht, neig, flacher, tiefer }
     };
-    return {
+    const G = {
       typ,
       o: o0,
       parts: K.P,
@@ -3886,6 +3893,9 @@ export const GBBAU = (() => {
       extra: extra || B.info || null,
       innen, // garten-innen: { raum, liste, eigen } of gbau/gb_innen.js, or null
     };
+    // echt-bauen gelaende: how it is built, step by step, from these very parts – asked for only when it is shown (gb_gelaende_werk.js)
+    if (GBGELWERK.hat(typ)) G.werk = () => GBGELWERK.plan(G);
+    return G;
   }
   return {
     build,
