@@ -17,19 +17,91 @@ export const VSWAERME = (() => {
         gewerk: 'waerme',
         art: 'ofen',
         anschl: [{ id: 'rauch', netz: 'rauch', p: [0, -0.1, 1], ein: false, max: 0 }],
+        phasen: [
+          [
+            'Bodenplatte',
+            'Platte',
+            'Eine Platte aus Stahl oder Glas schützt den Holzboden vor Funken, 50 cm vor der Tür und 30 cm zu den Seiten.',
+          ],
+          [
+            'Ofen und Rohr',
+            'Ofen',
+            'Den Ofen mit Abstand zum Holz aufstellen und das Rauchrohr anschließen. Vor dem ersten Feuer sieht ihn der Schornsteinfeger an.',
+          ],
+        ],
+        schritte: [
+          {
+            ph: 0,
+            titel: 'Mit dem Schornsteinfeger sprechen',
+            was: 'Vor dem Kauf den Bezirksschornsteinfeger fragen: Platz, Abstand zum Holz und Schornstein.',
+            achten: 'Er nennt die Abstände und nimmt den Ofen später ab.',
+            fehler: 'Erst kaufen, dann fragen.',
+            werkzeug: ['Telefon'],
+            minuten: 30,
+          },
+          {
+            ph: 1,
+            titel: 'Platte legen',
+            was: 'Die Bodenplatte eben auslegen.',
+            achten: 'Sie reicht 50 cm vor die Ofentür.',
+            fehler: 'Einen Teppich davor liegen lassen.',
+            werkzeug: ['Wasserwaage'],
+            minuten: 20,
+            teile: ['Bodenplatte'],
+            art: 'legen',
+            fest: null,
+          },
+          {
+            ph: 2,
+            titel: 'Ofen aufstellen',
+            was: 'Zu zweit auf die Platte heben.',
+            achten: 'Rundum stimmt der Abstand vom Typenschild.',
+            fehler: 'Den Ofen dicht an die Holzwand rücken.',
+            werkzeug: ['Sackkarre', 'Maßband'],
+            minuten: 40,
+            leute: 2,
+            teile: ['Ofen'],
+            fest: null,
+          },
+          {
+            ph: 2,
+            titel: 'Rauchrohr anschließen',
+            was: 'Die Rohre ineinanderstecken und mit Ofenkitt dichten.',
+            achten: 'Das Rohr steigt immer an.',
+            fehler: 'Den Ofen vor der Abnahme heizen.',
+            sicher: 'Ein Kohlenmonoxid-Melder hängt im selben Raum.',
+            werkzeug: ['Zange', 'Ofenkitt'],
+            minuten: 40,
+            teile: ['Rauchrohr'],
+          },
+        ],
         w: { kw: 5, eta: 0.78 },
       },
     },
   ];
   const klein = {
     'vs-ofen': (K, T0, o, B) => {
+      const w = o.w / 2,
+        d = o.d / 2;
       K.phase(1);
+      K.teil('Bodenplatte');
+      K.box('platte', -w - 0.1, w + 0.1, -d, d + 0.2, 0, 0.012, 'x');
+      K.phase(2);
       K.teil('Ofen');
-      K.box('ofen', -o.w / 2, o.w / 2, -o.d / 2, o.d / 2, 0.08, o.h, 'z');
-      K.box('glut', -o.w / 2 + 0.08, o.w / 2 - 0.08, o.d / 2, o.d / 2 + 0.005, 0.4, 0.7, 'x');
-      K.col(-o.w / 2, o.w / 2, -o.d / 2, o.d / 2, 0, o.h);
+      for (const x of [-w + 0.05, w - 0.05])
+        for (const y of [-d + 0.05, d - 0.05]) K.box('ofen', x - 0.02, x + 0.02, y - 0.02, y + 0.02, 0.012, 0.1, 'z');
+      K.box('ofen', -w, w, -d, d, 0.1, o.h - 0.03, 'z');
+      K.box('ofen', -w - 0.02, w + 0.02, -d - 0.02, d + 0.02, o.h - 0.03, o.h, 'x');
+      K.box('glut', -w + 0.08, w - 0.08, d, d + 0.005, 0.42, 0.72, 'x');
+      K.pipe('stahl', 'x', [w - 0.1, d + 0.03, 0.8], 0.1, 0.008, { cap: true });
+      K.teil('Rauchrohr');
+      K.pipe('ofen', 'z', [0, -d + 0.12, o.h + 0.3], 0.6, 0.075);
+      K.col(-w, w, -d, d, 0, o.h);
+      K.phase(1);
+      K.fl('Versorgung', 'Bodenplatte aus Stahl oder Glas (Annahme)', 1, 'Stück');
+      K.phase(2);
       K.fl('Versorgung', 'Kaminofen 5 kW (Annahme)', 1, 'Stück');
-      B.top = o.h;
+      B.top = o.h + 0.6;
     },
   };
   // the loss of a building in W per degree: walls and roof by area × U plus the air that is exchanged

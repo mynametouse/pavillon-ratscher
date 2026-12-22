@@ -10,6 +10,7 @@ import { GBFORM } from './gb_form.js';
 import { VSTROM } from '../vs/vs_strom.js';
 import { VSWASSER } from '../vs/vs_wasser.js';
 import { VSWAERME } from '../vs/vs_waerme.js';
+import { VSWERK } from '../vs/vs_werk.js';
 export const VERSORGUNG = (() => {
   // art: cable or pipe · name of the list's row · q: sizes offered, first the usual one · tief: how deep it lies · farbe: in plan and Vogelblick
   const NETZ = {
@@ -273,6 +274,14 @@ export const VERSORGUNG = (() => {
     };
   }
   const alle = k => Object.assign({}, ...G.map(g => g[k] || {}));
-  return { typen, klein: alle('klein'), ganz: Object.assign({ leitung }, alle('ganz')), NETZ, WEGE };
+  // a device's phases come with its words (vs.phasen)
+  const klein = {};
+  for (const [id, f] of Object.entries(alle('klein')))
+    klein[id] = (K, T0, o, B) => {
+      const Q = f(K, T0, o, B) || B;
+      if (!Q.phasen && T0.vs) Q.phasen = VSWERK.phasen(T0.vs);
+      return Q;
+    };
+  return { typen, klein, ganz: Object.assign({ leitung }, alle('ganz')), NETZ, WEGE };
 })();
 if (typeof window !== 'undefined') window.VERSORGUNG = VERSORGUNG;

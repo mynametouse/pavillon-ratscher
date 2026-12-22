@@ -15,13 +15,14 @@ const VORLAGE = ['rasen', 'wiese'];
 test('every type builds: finite parts inside its envelope, colliders, a list, facts', () => {
   assert.ok(GBKAT.TYPEN.length >= 40);
   assert.equal(new Set(GBKAT.TYPEN.map(T => T.id)).size, GBKAT.TYPEN.length);
-  for (const T of GBKAT.TYPEN) {
+  // (natur-versorgung: a device – T.vs – may be as small as a socket)
+  for (const T of GBKAT.TYPEN.filter(T => !T.ohneKarte)) {
     const B = GBBAU.build(T.id, {}),
       o = B.o,
       f = B.facts;
     const klein = T.kind === 'klein';
     // (the wild hedge's shrubs are the template's too: B.foot.straeucher, drawn by bewuchs/bw_strauch.js)
-    assert.ok(VORLAGE.includes(T.id) ? B.foot.klasse > 0 : T.id === 'wildhecke' ? B.foot.straeucher.length > 2 : B.parts.length > (T.fl ? 7 : klein ? 9 : 30), T.id + ' parts');
+    assert.ok(VORLAGE.includes(T.id) ? B.foot.klasse > 0 : T.id === 'wildhecke' ? B.foot.straeucher.length > 2 : B.parts.length > (T.fl ? 7 : T.vs ? 2 : klein ? 9 : 30), T.id + ' parts');
     for (const p of B.parts) assert.ok(nums(p).every(Number.isFinite), T.id + ' finite ' + JSON.stringify(p).slice(0, 120));
     // nothing far outside: footprint plus overhang, porch and the rain barrel; nothing above the ridge but the sauna's flue
     const lim = Math.max(o.w, o.d) / 2 + (o.veranda || 0) + o.ueb + 1.2;
@@ -30,9 +31,9 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
         assert.ok(p.a[0] >= -lim && p.a[1] <= lim && p.a[2] >= -lim && p.a[3] <= lim, T.id + ' inside ' + p.m + ' ' + p.a);
         assert.ok(p.a[5] <= f.first + 0.25 && p.a[4] >= -0.06, T.id + ' height ' + p.m + ' ' + p.a);
       }
-    assert.ok(B.cols.length >= (T.fl || T.id === 'holzdeck' ? 0 : klein ? 1 : 4) && B.cols.every(c => c[1] > c[0] && c[3] > c[2] && c[5] > c[4]), T.id + ' colliders');
-    assert.ok(f.first > f.wand - 0.01 && f.first < 4.5 && f.grund > (klein ? 0.15 : 0.9), T.id + ' facts ' + JSON.stringify(f));
-    assert.ok(B.list.length > (T.fl ? 0 : klein ? 1 : 4), T.id + ' list');
+    assert.ok(B.cols.length >= (T.fl || T.vs || T.id === 'holzdeck' ? 0 : klein ? 1 : 4) && B.cols.every(c => c[1] > c[0] && c[3] > c[2] && c[5] > c[4]), T.id + ' colliders');
+    assert.ok(f.first > f.wand - 0.01 && f.first < 4.5 && f.grund > (T.vs ? 0 : klein ? 0.15 : 0.9), T.id + ' facts ' + JSON.stringify(f));
+    assert.ok(B.list.length > (T.fl || T.vs ? 0 : klein ? 1 : 4), T.id + ' list');
     assert.equal(!!B.foot.drape, !!T.fl, T.id + ' areas follow the ground, nothing else does');
     assert.equal(f.klein, klein);
     // (garten-zaeune, V21e: a gate is a small thing with doors – its leaves)
