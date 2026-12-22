@@ -30,7 +30,7 @@ import { GGSCHBUCH } from './gg_schau_buch.js';
 import { GGSCHKERN } from './gg_schau_kern.js';
 import { GGSCHUI } from './gg_schau_ui.js';
 export const GGSCHAU = (() => {
-  const S = { an: false, art: '', id: 0, L: null, B: null, ui: null, off: null, vor: null, kam: null, min: 0, aus: [], n: 0 };
+  const S = { an: false, art: '', id: 0, L: null, B: null, ui: null, off: null, vor: null, ebenen: null, kam: null, min: 0, aus: [], n: 0 };
   const VERS = new Map(); // the figures that throw the soft figure shadow already
   const safe = (f, d) => {
     try {
@@ -198,6 +198,29 @@ export const GGSCHAU = (() => {
   const sicht = () => ({ mode: P.mode, tgt: P.tgt.slice(), r: P.r, az: P.az, el: P.el, tx: P.tx, ty: P.ty, th: P.th, x: P.x, y: P.y, feet: P.feet, yaw: P.yaw, pitch: P.pitch });
   // the year slider of the projects may hide things too: ours on top of its own
   const jahrWeg = () => new Set((window.GGPROJEKTE && GGPROJEKTE.jahrNun != null && GGPROJEKTE.jahrWeg) || []);
+  // what the workplace draws over the ground and over what is chosen – where it fits, the sun map, handles, measures – is away for the time:
+  // nothing is chosen or armed; → what it was, for zurueck()
+  function ebenenWeg() {
+    const GG = window.GG,
+      an = GG && GG.on,
+      E = {
+        sel: an && GG.sel ? { art: GG.sel.art, id: GG.sel.id } : GBAU.ui.sel ? { art: 'bau', id: GBAU.ui.sel } : null,
+        sonne: !!(window.GGSONNE && window.GGSONNE.an),
+      };
+    safe(() => an && GG.arm(null));
+    safe(() => (an ? GG.waehle(null) : GBAU.select(0)));
+    if (E.sonne) safe(() => window.GGSONNE.zeige(false));
+    if (window.GGMASSE && window.GGMASSE.misst) safe(() => window.GGMASSE.messen(false));
+    if (window.GGZONEN) safe(() => window.GGZONEN.zeige(null));
+    if (window.GGGEIST) safe(() => window.GGGEIST.weg());
+    return E;
+  }
+  function ebenenZurueck(E) {
+    if (!E) return;
+    const GG = window.GG;
+    if (E.sonne) safe(() => window.GGSONNE.zeige(true));
+    if (E.sel && !(E.sel.art === 'bau' && !GB3D.LIVE.get(E.sel.id))) safe(() => (GG && GG.on ? GG.waehle(E.sel.art, E.sel.id) : GBAU.select(E.sel.id)));
+  }
   function verbirg(id) {
     const w = jahrWeg();
     w.add(id);
@@ -225,6 +248,7 @@ export const GGSCHAU = (() => {
     S.id = id;
     S.L = L2;
     S.vor = S.vor || sicht();
+    S.ebenen = S.ebenen || ebenenWeg();
     S.min = 0;
     S.t0 = performance.now();
     document.body.dataset.ggschau = S.art === 'selbst' ? 'mit' : 'zu';
@@ -291,6 +315,11 @@ export const GGSCHAU = (() => {
     });
     KERN.emit('schau:ende', { fertig, art, minuten: Math.round((performance.now() - S.t0) / 6000) / 10 });
     S.vor = null;
+    // the workplace's layers and what was chosen
+    if (!o.still) {
+      ebenenZurueck(S.ebenen);
+      S.ebenen = null;
+    }
     // the view as it was
     if (!o.still && vor) {
       if (vor.mode === 'orbit' && P.mode === 'orbit') {
