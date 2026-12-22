@@ -6,6 +6,7 @@ import {
   BLD,
   FOOT,
   gB,
+  hauswaende, // echt-bauen passung
   INSIDE,
   lcol,
   ldoor,
@@ -215,6 +216,12 @@ function muralPlane(parent, mat, u0, u1, w, z0, z1, pos, rotY, v0 = 0, v1 = 1) {
         { a0: 0.35, a1: 0.72, z0: z0, z1: z0 + 0.4, name: 'der Wasserkanister' },
       ],
     });
+  // echt-bauen passung: the walls for what is built on
+  hauswaende(
+    'washhouse',
+    b,
+    [WS, WN, WW, WO].map(W => [W.run, W.aus, W.a0, W.a1, W.k, 'wand', W.ops])
+  );
   H.lw(WS, -hx, hx, -hy, -hy + T, z0, zh, wm, { grain: 'z' });
   H.lw(WN, -hx, hx, hy - T, hy, z0, zl, wm, { grain: 'z' });
   for (const W of [WW, WO]) {

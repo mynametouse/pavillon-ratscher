@@ -502,7 +502,7 @@ export const GBKAT = (() => {
       gruppe: 'Anbauten',
       kind: 'haus',
       anbau: 'raum',
-      text: 'Geschlossener Anbau im Holzrahmen mit Pultdach, das vom Haus weg fällt: Abstellraum, Werkstatt oder Gästezimmer mit eigener Tür. Rastet an die nächste Wand; passt er nicht unter deren Traufe, wird er höher gebaut und der Dachüberstand dort zurückgeschnitten.',
+      text: 'Geschlossener Anbau im Holzrahmen mit Pultdach, das vom Haus weg fällt: Abstellraum, Werkstatt oder Gästezimmer mit eigener Tür. Rastet an die nächste Wand und bleibt unter deren Dachrand; reicht dort die Höhe nicht, steht er frei davor.',
       def: H({
         w: 3,
         d: 2.4,
@@ -536,7 +536,7 @@ export const GBKAT = (() => {
       gruppe: 'Anbauten',
       kind: 'haus',
       anbau: 'raum',
-      text: 'Glasanbau im Holzrahmen mit Brüstung und Glasdach: heller Sitzplatz von März bis November, Winterquartier für Kübelpflanzen. Rastet an die nächste Wand. Glas braucht mindestens 15° Dachneigung.',
+      text: 'Glasanbau im Holzrahmen mit Brüstung und Glasdach: heller Sitzplatz von März bis November, Winterquartier für Kübelpflanzen. Am Giebel bekommt er ein Satteldach unter dem Ortgang, First auf First; sonst lehnt er unter der Traufe oder steht frei davor.',
       def: H({
         w: 3.6,
         d: 2.6,
@@ -1440,7 +1440,7 @@ export const GBKAT = (() => {
     if (T.anbau) {
       r.an = typeof o.an === 'string' && /^[a-z0-9:_-]{1,24}$/i.test(o.an) ? o.an : '';
       r.traufe =
-        r.an && Number.isFinite(o.traufe) && o.traufe > 1.5 && o.traufe < 9 ? Math.round(o.traufe * 100) / 100 : 0;
+        r.an && Number.isFinite(o.traufe) && o.traufe > 0.5 && o.traufe < 9 ? Math.round(o.traufe * 100) / 100 : 0;
       // aufz: the house's roof 30 cm inside the wall's line, where it rises behind the wall (a lean-to may be set on it)
       r.aufz =
         r.traufe && Number.isFinite(o.aufz) && o.aufz > r.traufe && o.aufz < 9 ? Math.round(o.aufz * 100) / 100 : 0;
@@ -1451,11 +1451,27 @@ export const GBKAT = (() => {
       r.neig = clamp(Math.round(r.neig), 5, 20);
       // echt-bauen: how a room meets its house (form: 'pult' under the eaves, 'giebel' a saddle roof under the house's verge, 'frei' a joint
       // before the roof's overhang; '' not chosen yet), the joint's width, the house's shape there as measured (gbau/gb_passung.js)
-      if (['pult', 'giebel', 'frei'].includes(o.form)) r.form = o.form;
-      if (['pult', 'giebel', 'frei'].includes(o.formw)) r.formw = o.formw; // the form Falko chose himself
-      if (Number.isFinite(o.fuge)) r.fuge = Math.round(clamp(o.fuge, 0, 3) * 100) / 100;
-      const wi = wirtOk(o.wirt);
+      // (passung: 'auf' too – a canopy or veranda on the house's roof; all of it only while it leans on a house)
+      const FO = T.anbau === 'raum' ? ['pult', 'giebel', 'frei'] : ['pult', 'auf', 'frei'];
+      if (r.an && FO.includes(o.form)) r.form = o.form;
+      if (FO.includes(o.formw)) r.formw = o.formw; // the form Falko chose himself
+      if (r.an && Number.isFinite(o.fuge)) r.fuge = Math.round(clamp(o.fuge, 0, 3) * 100) / 100;
+      const wi = r.an ? wirtOk(o.wirt) : null;
       if (wi) r.wirt = wi;
+      // (passung: taken back to a width that fits – wn: the wished one, wg: the one given for it; another width set by hand is a new wish)
+      for (const [k, n, g] of [
+        ['w', 'wn', 'wg'],
+        ['d', 'dn', 'dg'],
+      ])
+        if (r.an && Number.isFinite(o[n]) && Math.abs(o[g] - r[k]) < 0.01 && o[n] > r[k] + 0.05) {
+          r[n] = r1(clamp(o[n], ...T.lim[k]));
+          r[g] = r[k];
+        }
+      // wa: a winter garden whose width was never set by hand: as wide as the gable and a path to the neighbours allow
+      if (T.id === 'anbau-wintergarten' && o.wa === true && (!Number.isFinite(o.wg) || Math.abs(o.wg - r.w) < 0.01)) {
+        r.wa = true;
+        if (Number.isFinite(o.wg)) r.wg = r.w;
+      }
       if (T.id === 'anbau-wintergarten')
         for (const [k, L] of Object.entries(WG)) if (L.some(e => e.id === o[k])) r[k] = o[k];
     }

@@ -7,6 +7,7 @@ import {
   BLD,
   FOOT,
   gB,
+  hauswaende, // echt-bauen passung
   INSIDE,
   lcol,
   ldoor,
@@ -66,6 +67,13 @@ bldBegin('greenhouse', 'Gewächshaus', BLD.greenhouse.c, { short: 'Gewächshaus'
     f = 0.03,
     dy = 0.31;
   const r = rotDesc(b);
+  // echt-bauen passung: glass in thin profiles – nothing can be fixed to it
+  hauswaende('greenhouse', b, [
+    ['x', -hy - f, -hx, hx, -1, 'glas'],
+    ['x', hy + f, -hx, hx, 1, 'glas'],
+    ['y', -hx - f, -hy, hy, -1, 'glas'],
+    ['y', hx + f, -hy, hy, 1, 'glas', [{ a0: -dy, a1: dy, s: 0.12, h: zd }]],
+  ]);
   gB(g, -hx, hx, -hy, hy, 0, 0.12, MAT.alu, { cast: false });
   for (const sx of [-1, 1])
     for (const sy of [-1, 1])
