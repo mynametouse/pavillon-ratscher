@@ -988,6 +988,11 @@ export const GGLEBEN = (() => {
       S = Object.assign(neuS(), B, { an: true, frei: 4 });
       ticke();
     }
+    // echt-bauen schau: somewhere else in the plan at once – what was being said belongs to the step before
+    if (d.sprung) {
+      S.spaet.length = 0;
+      for (const q of BL) if (q && q.an) zu(q);
+    }
     leiste(); // (building by hand its card comes after the start)
     const alt = S.schritt,
       vor = S.nr;

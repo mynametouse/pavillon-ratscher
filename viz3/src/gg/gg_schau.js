@@ -19,6 +19,7 @@ import { applyCam } from '../game/camera.js';
 import { CHL, fsAdd, prepModel } from '../npc/npc_real.js';
 import { NPCS } from '../npc/npc.js';
 import { STREAM } from '../garden/stream_geo.js';
+import { TREES } from '../garden/trees.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
@@ -121,6 +122,10 @@ export const GGSCHAU = (() => {
       const B = safe(() => GBAU.built(it), null);
       if (B && (!B.facts.flaeche || GBKAT.wasser(it.typ))) D.push(GBREGELN.corners(it, GBREGELN.wallRect(B)));
     }
+    // … and round the garden's furniture: table, chairs, parasol, bench, clothes line (where they stand in this draft)
+    for (const d of (window.GBBEST && window.GBBEST.dinge && safe(() => window.GBBEST.dinge(), [])) || [])
+      if (d && !d.weg && !d.fehlt && d.r && d.r.hx < 4 && d.r.hy < 4)
+        D.push(GBREGELN.corners({ x: d.r.c[0], y: d.r.c[1], az: d.r.az }, [-d.r.hx, d.r.hx, -d.r.hy, d.r.hy]));
     const polys = [...H, ...D].map(p => ({
         p,
         x0: Math.min(...p.map(q => q[0])) - 0.4,
@@ -167,17 +172,15 @@ export const GGSCHAU = (() => {
       O.push([Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y), g, g + h]);
     };
     for (const b of site.buildings) kiste(b.foot, b.h * 0.93);
-    for (const t of site.trees) {
-      const g = boden(t[0], t[1]);
-      O.push([
-        t[0] - t[2] * 0.75,
-        t[0] + t[2] * 0.75,
-        t[1] - t[2] * 0.75,
-        t[1] + t[2] * 0.75,
-        g + t[3] * 0.35,
-        g + t[3],
-      ]);
-    }
+    // every tree and bush that is drawn near the site, as a round crown: [x, y, height, radius, until which phase, its index]
+    const it0 = GBAU.state.items.find(q => q.id === id) || { x: 0, y: 0 };
+    for (const K of Object.values(TREES))
+      for (const [x, y, h, r, ph, i] of K.items) {
+        if (Math.hypot(x - it0.x, y - it0.y) > 26 + r || (ph != null && (window.PHASE | 0) >= ph)) continue;
+        if (i != null && window.GBBEST && window.GBBEST.baumWeg && window.GBBEST.baumWeg(i)) continue;
+        const g = boden(x, y);
+        O.push([x - r, x + r, y - r, y + r, g + (h > 4 ? h * 0.2 : 0), g + h * 1.03, 1]);
+      }
     for (const it of GBAU.state.items) {
       const B = it.id !== id && safe(() => GBAU.built(it), null);
       if (B && !B.facts.flaeche && B.facts.first > 1.3)

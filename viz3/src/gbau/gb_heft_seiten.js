@@ -530,6 +530,15 @@ export const GBHEFTSEITEN = (() => {
     // ---- how to read it, contents (filled in when all pages are known)
     const lese = seiten.length;
     seiten.push({ abschnitt: 'So liest du dieses Heft', html: '' });
+    // ---- in its place: the garden's own pictures, where there are any (gg/gg_heft.js) – to show, also at the building office
+    if ((o.fotos || []).length)
+      dazu('garten', 'So steht es im Garten', [
+        abs('Bilder aus dem Gartenmodell, zum Zeigen: der Familie, dem Zimmermann oder beim Bauamt.', { nach: 3 }),
+        ...o.fotos.slice(0, 2).map(q => ({
+          h: 114,
+          html: `<figure class="foto" style="height:114mm"><img src="${q.url}" alt="${esc(q.titel)}"><figcaption>${esc(q.titel)}</figcaption></figure>`,
+        })),
+      ]);
     // ---- measure first
     const MS = GBHEFT.messen(B, W),
       artText = { modell: 'aus dem Modell', angenommen: 'angenommen', gemessen: 'gemessen' };
@@ -914,7 +923,7 @@ p b{font-weight:700}small,.lei{font-size:10pt}.lei{color:#4c4a45}
 .inhalt p{display:flex;align-items:baseline;line-height:6.200mm;font-size:11pt}.inhalt i{flex:1;border-bottom:.300mm dotted #141414;margin:0 2mm}.inhalt .ein{padding-left:7mm;line-height:5.400mm;font-size:10.500pt}.inhalt .ein b{font-weight:400}
 .akku{display:grid;grid-template-columns:12mm 1fr;border:.450mm solid #141414;border-radius:1.200mm;padding:2mm 2mm 1.500mm;margin-bottom:3mm}.akku .ic{width:8mm;height:6mm}
 .dazu{font-weight:700;font-size:10pt;line-height:4.700mm;padding-top:2mm}
-.skizze{display:grid;grid-template-columns:84mm 1fr;gap:4mm}.skizze p{display:grid;grid-template-columns:7.500mm 50mm 15mm 18mm;column-gap:.500mm;padding:1.200mm 0;border-bottom:.200mm solid #a9a59b;font-size:10pt;line-height:4.700mm}.skizze p.k{font-weight:700;border-bottom:.350mm solid #141414}.skizze .r{text-align:right}.skizze .feld.k{height:4.700mm}
+.skizze{display:grid;grid-template-columns:84mm 1fr;gap:4mm}.skizze p{display:grid;grid-template-columns:7.500mm 50mm 15mm 18mm;column-gap:.500mm;padding:1.200mm 0;border-bottom:.200mm solid #a9a59b;font-size:10pt;line-height:4.700mm}.skizze p.k{font-weight:700;border-bottom:.350mm solid #141414}.skizze .r{text-align:right;padding-right:1.500mm}.skizze .feld.k{height:4.700mm}
 .ablauf{display:grid;grid-template-columns:86mm 86mm;column-gap:8mm}.ablauf p{display:grid;grid-template-columns:6mm 7mm 1fr 18mm;column-gap:.500mm;font-size:10pt;line-height:4.700mm;padding-top:1.100mm;border-bottom:.200mm solid #a9a59b}.ablauf p.kopf{display:flex;justify-content:space-between;align-items:flex-end;padding:0 0 .900mm;border-bottom:.500mm solid #141414;font-size:10.500pt}.ablauf .r{text-align:right}
 .pf{display:grid;grid-template-columns:150mm 9mm 9mm 9mm;column-gap:1mm;padding-top:.900mm;border-bottom:.200mm solid #a9a59b;font-size:10pt;line-height:4.700mm}.jahre{width:29mm;display:grid;grid-template-columns:9mm 9mm 1fr;column-gap:1mm}.jahre i{font-style:normal}
 .schritt.frei{padding-top:4mm}.schritt.frei h2{margin-bottom:3mm}
@@ -922,6 +931,7 @@ p b{font-weight:700}small,.lei{font-size:10pt}.lei{color:#4c4a45}
 .dazu.gut{padding-top:3.500mm;font-size:10.500pt;height:8.500mm}.gz{font-size:10pt;line-height:4.700mm;padding-left:5mm;margin-bottom:1.400mm;position:relative}.gz::before{content:'';position:absolute;left:0;top:1.900mm;width:2.500mm;border-top:.450mm solid #141414}
 .wz{display:grid;grid-template-columns:7mm 48mm 33mm 7mm 48mm 33mm;column-gap:.800mm;align-items:start;padding:.800mm 0 0;font-size:10pt;line-height:4.700mm;border-bottom:.200mm solid #a9a59b}.wz.ek{grid-template-columns:7mm 64mm 16mm 7mm 64mm 16mm}
 .paar{display:grid;grid-template-columns:88mm 88mm;gap:4mm}.paar figcaption{font-size:10pt;font-weight:700}
+.foto img{display:block;width:100%;height:105mm;object-fit:cover;border:.250mm solid #a9a59b}.foto figcaption{font-size:10pt;font-weight:700;line-height:7mm}
 .tel p{display:flex;align-items:flex-end;height:9mm}.tel span{width:70mm}.tel i{flex:1;border-bottom:.300mm solid #141414}
 .linien i{display:block;height:9mm;border-bottom:.200mm solid #a9a59b}
 .leiste{position:sticky;top:0;z-index:5;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px;background:#141414;color:#fff;font:400 15px/1.300 system-ui,sans-serif;align-items:center}.leiste button{font:600 15px system-ui,sans-serif;min-height:40px;padding:8px 18px;border:0;border-radius:8px;background:#fff;color:#141414;cursor:pointer}.leiste button.haupt{background:#f0a35a}

@@ -183,7 +183,8 @@ export const GBHEFT = (() => {
         const g = stab(p);
         h = g && { q: g.q.map(rund1), l: Math.round(g.l), enden: g.enden.map(rund1), kurz: Math.round(g.kurz) };
       }
-      if (!h || !(h.l > 20) || !(h.q[0] > 0.3)) return;
+      // thinner than 8 mm is no board: the model draws the boards' back, seen from inside, as a skin of 4 mm
+      if (!h || !(h.l > 20) || !(h.q[0] >= 0.8)) return;
       const k = h.q[0] < 3.5 && h.q[1] > BREIT ? Math.ceil(h.q[1] / 20) : 1;
       if (k > 1) h.q = [h.q[0], rund1(h.q[1] / k)];
       dazu(h, k);
@@ -286,6 +287,11 @@ export const GBHEFT = (() => {
         liste.push(P);
       }
       if (k.length < P.k.length) P.k = k;
+      // up to 3 mm apart: cut all to the longest
+      HO.forEach((h, i) => {
+        if (h.l > P.holz[i].l) P.holz[i] = Object.assign({}, h);
+      });
+      if (M.art === 'stab' && P.mass.art === 'stab' && M.l > P.mass.l) P.mass = M;
       P.ids.push(id);
       P.namen.push(t.name);
       P.n++;
@@ -319,6 +325,9 @@ export const GBHEFT = (() => {
     const M = P.mass;
     // of what is needed for a time only props and long timbers have a size to cut
     if (P.hilf && (M.art !== 'stab' || P.lager !== 'holz' || M.l < 500)) return '';
+    // a piece put together from several timbers: how many, the longest – each of them stands in the saw plan
+    const nH = (P.holz || []).reduce((q, h) => q + h.n, 0);
+    if (nH > 1) return `${nH} Hölzer bis ${cm(P.holz[0].l)} cm`;
     if (M.art === 'stab') return `${de(M.q[0])} × ${de(M.q[1])} × ${cm(M.l)} cm`;
     if (P.hilf || P.satz) return '';
     if (P.lager === 'schuett' && P.m !== 'beton')
@@ -1108,6 +1117,8 @@ export const GBHEFT = (() => {
     kiste,
     stab,
     masse,
+    hoelzer,
+    istHolz,
     stamm,
     positionen,
     massText,
