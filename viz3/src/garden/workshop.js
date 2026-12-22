@@ -171,7 +171,7 @@ const C0 = COL.length,
   // echt-bauen passung: the boarded back wall, three open sides (in the site's own frame)
   hauswaende('werkstatt', { c: [0, 0], az: 90 }, [
     ['x', YB - 0.115, X0, X1, -1, 'wand'],
-    ['x', YF + 0.07, X0, X1, 1, 'pfosten'],
+    ['x', YF + 0.105, X0, X1, 1, 'pfosten'], // (the sign hangs before the plate)
     ['y', X0, YB - 0.07, YF + 0.07, -1, 'pfosten'],
     ['y', X1, YB - 0.07, YF + 0.07, 1, 'pfosten'],
   ]);
