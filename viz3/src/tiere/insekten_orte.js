@@ -1,0 +1,382 @@
+// ===================== natur-insekten: water, stalks, compost, lamps, high grass – where the others live (INSORTE) =====================
+// The blossoms are read by tiere/insekten.js itself. Here is what draws the kinds that do not come for flowers: the brook (garden/stream_geo.js)
+// and planned ponds, the tips of the very grasses and reeds that are drawn on their banks (a damselfly sits on a stalk, not in the air), what
+// smells (compost, the goats, a table with something on it, the grill), the lamps that burn, the high grass, and the foot of a house wall where
+// ants run. Everything is looked up when asked for (insekten.js asks every few metres one walks, and only in the season of whoever wants it).
+//   INSORTE.wasser(x, y, r)        [{ art: 'bach' | 'teich', x, y, z, hx, hy, c, s, d }] water within r, d its distance
+//   INSORTE.punkt(w, x, y, R)      a random place over that water, the brook's near (x, y): { x, y, z }
+//   INSORTE.halme(ws, x, y, r)     [{ x, y, z, w, art }] tips of stalks at these waters (w: the water's height)
+//   INSORTE.dung(x, y, r)          [{ x, y, z, n, r, art, g }] what draws flies (g: how much)
+//   INSORTE.lampen(x, y, r, H)     [{ x, y, z, feuer, hell }] lamps, candles and fires that burn, not those behind the walls H
+//   INSORTE.rast(l, H, R)          where a moth sits down beside the lamp l: { x, y, z, n } on a wall near by, else on the ground
+//   INSORTE.wiese(x, y, r0, r1, R) a random place in grass that is not mown short, or null
+//   INSORTE.busch(x, y)            0–1: is this a place with bushes, a hedge or tall herbs?
+//   INSORTE.nester(x, y, r)        [{ x, y, z, n, r, art: 'nest' }] the holes of an insect hotel, the front of a hive
+//   INSORTE.ameisen(H, x, y)       a road along the foot of a wall near by: [[x, y], …], or null
+import * as THREE from 'three';
+import { scene } from '../core/head.js';
+import { KERN } from '../core/kern.js';
+import { GLAMPS } from '../garden/garten_kit.js';
+import { GARTEN } from '../garden/garten_in.js';
+import { HEUTE } from '../garden/heute_reg.js';
+import { worldOf } from '../garden/site_base.js';
+import { STREAM } from '../garden/stream_geo.js';
+import { GOATS } from '../npc/npc.js';
+import { BWKARTE } from '../bewuchs/bw_karte.js';
+export const INSORTE = (() => {
+  const hyp = Math.hypot,
+    grund = (x, y) => {
+      const z = KERN.ground(x, y);
+      return Number.isFinite(z) ? z : 0;
+    },
+    h01 = (a, b, c = 0) => {
+      const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+      return s - Math.floor(s);
+    },
+    live = () =>
+      window.GB3D && window.GB3D.LIVE ? [...window.GB3D.LIVE.values()].filter(e => e.group && e.group.visible) : [];
+
+  // ---------------- water ----------------
+  const TEICH = /^(teich|tuempel|wasserlauf|bachlauf|schwimmteich|badeteich)/,
+    nass = t => (window.GBKAT && window.GBKAT.wasser ? !!window.GBKAT.wasser(t) : false) || TEICH.test(t);
+  function wasser(x, y, r) {
+    const L = [];
+    try {
+      const [t] = STREAM.loc(x, y);
+      if (t < STREAM.tLim[1] + r && t > STREAM.tLim[0] - r) {
+        const tt = Math.min(STREAM.tLim[1], Math.max(STREAM.tLim[0], t)),
+          p = STREAM.wpt(tt, STREAM.cOff(tt)),
+          d = hyp(p[0] - x, p[1] - y);
+        if (d < r) L.push({ art: 'bach', x: p[0], y: p[1], z: STREAM.WZ * STREAM.kD(tt), t: tt, d });
+      }
+    } catch (e) {}
+    for (const e of live()) {
+      if (!nass(e.it.typ) || !e.B || !e.B.foot) continue;
+      const f = e.B.foot,
+        d = Math.max(0, hyp(e.it.x - x, e.it.y - y) - Math.max(f.hx, f.hy));
+      if (d > r) continue;
+      const a = (e.it.az * Math.PI) / 180;
+      L.push({
+        art: 'teich',
+        x: e.it.x,
+        y: e.it.y,
+        z: grund(e.it.x, e.it.y) - 0.04,
+        hx: f.hx,
+        hy: f.hy,
+        c: Math.sin(a),
+        s: Math.cos(a),
+        d,
+        e,
+      });
+    }
+    return L.sort((a, b) => a.d - b.d);
+  }
+  function punkt(w, x, y, R) {
+    if (w.art === 'bach') {
+      const [t0] = STREAM.loc(x, y),
+        t = Math.min(STREAM.tLim[1], Math.max(STREAM.tLim[0], t0 + (R() - 0.5) * 15)),
+        p = STREAM.wpt(t, STREAM.cOff(t) + (R() - 0.5) * 1.1);
+      return { x: p[0], y: p[1], z: STREAM.WZ * STREAM.kD(t) };
+    }
+    const a = R() * 6.283,
+      q = Math.sqrt(R()) * 0.72,
+      lx = Math.cos(a) * w.hx * q,
+      ly = Math.sin(a) * w.hy * q;
+    return { x: w.x + lx * w.c - ly * w.s, y: w.y + lx * w.s + ly * w.c, z: w.z };
+  }
+
+  // ---------------- the tips of the stalks that are drawn there ----------------
+  const _v = new THREE.Vector3(),
+    _m = new THREE.Matrix4(),
+    SPITZ = new WeakMap();
+  // the highest corners of a mesh, no two closer than a hand: [[x, y, z] …] in its own frame
+  function spitzen(g, n) {
+    let L = SPITZ.get(g);
+    if (L) return L;
+    L = [];
+    const p = g.attributes.position;
+    if (p) {
+      const K = [];
+      let top = -1e9,
+        unten = 1e9;
+      for (let i = 0; i < p.count; i++) {
+        const z = p.getY(i);
+        if (z > top) top = z;
+        if (z < unten) unten = z;
+      }
+      const ab = unten + (top - unten) * 0.62;
+      for (let i = 0; i < p.count; i++) if (p.getY(i) > ab) K.push(i);
+      K.sort((a, b) => p.getY(b) - p.getY(a));
+      const weit = Math.max(0.02, (top - unten) * 0.09);
+      for (const i of K) {
+        const q = [p.getX(i), p.getY(i), p.getZ(i)];
+        if (L.every(o => hyp(o[0] - q[0], o[2] - q[2]) > weit)) L.push(q);
+        if (L.length >= n) break;
+      }
+    }
+    SPITZ.set(g, L);
+    return L;
+  }
+  // the tufts of grass on the brook's banks (garden/grass.js, instanced): looked for once
+  let BUSCH = null;
+  function buesche() {
+    if (BUSCH) return BUSCH;
+    BUSCH = [];
+    scene.traverse(o => {
+      if (!o.isInstancedMesh || !o.geometry || !o.material || o.count < 4 || o.count > 6000) return;
+      const m = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (!(m.alphaTest > 0) && !m.transparent) return;
+      const a = o.instanceMatrix.array,
+        n = Math.min(o.count, 400);
+      let am = 0;
+      for (let i = 0; i < n; i++) {
+        const j = Math.floor((i * o.count) / n) * 16;
+        if (STREAM.inDitch(a[j + 12], -a[j + 14], 0.3)) am++;
+      }
+      // (at least a fifth of them stand on the banks: the tufts and the ferns)
+      if (am < n * 0.2) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      const h = o.geometry.boundingBox.max.y * hyp(a[4], a[5], a[6]);
+      if (h > 0.12 && h < 1.6) BUSCH.push(o);
+    });
+    return BUSCH;
+  }
+  function halme(ws, x, y, r) {
+    const L = [];
+    for (const w of ws) {
+      if (w.art === 'bach') {
+        for (const o of buesche()) {
+          const a = o.instanceMatrix.array,
+            S = spitzen(o.geometry, 5),
+            n = (o.userData.n0 ?? o.count) | 0;
+          for (let i = 0; i < n && L.length < 160; i++) {
+            const j = i * 16,
+              X = a[j + 12],
+              Y = -a[j + 14];
+            if (hyp(X - x, Y - y) > r || !STREAM.inDitch(X, Y, 0.1)) continue;
+            // (hidden under a building or cut: scaled away)
+            if (hyp(a[j + 4], a[j + 5], a[j + 6]) < 1e-4 || Math.abs(STREAM.across(X, Y)) > 1.5) continue;
+            const q = S[Math.floor(h01(i, o.id) * S.length)];
+            if (!q) continue;
+            _v.set(q[0], q[1], q[2]).applyMatrix4(_m.fromArray(a, j));
+            if (o.matrixWorld) _v.applyMatrix4(o.matrixWorld);
+            L.push({ x: _v.x, y: -_v.z, z: _v.y, n: [0, 0, 1], w: w.z, art: 'bach', frei: 0 });
+          }
+        }
+      } else if (w.e) {
+        // a pond's reeds
+        const M = window.GB3D && window.GB3D.mat;
+        let mat = null;
+        try {
+          mat = M && M('w_halm', w.e.B.o || {});
+        } catch (e) {}
+        w.e.group.traverse(o => {
+          if (!mat || !o.isMesh || o.material !== mat) return;
+          for (const q of spitzen(o.geometry, 26)) {
+            _v.set(q[0], q[1], q[2]).applyMatrix4(o.matrixWorld);
+            L.push({ x: _v.x, y: -_v.z, z: _v.y, n: [0, 0, 1], w: w.z, art: 'teich', frei: 0 });
+          }
+        });
+      }
+    }
+    return L;
+  }
+
+  // ---------------- what smells ----------------
+  function dung(x, y, r) {
+    const L = [],
+      ab = (px, py, z, rr, art, g, n) => {
+        if (hyp(px - x, py - y) < r) L.push({ x: px, y: py, z, n: n || [0, 0, 1], r: rr, art, g, frei: 0 });
+      };
+    for (const e of live()) {
+      const t = e.it.typ,
+        a = (e.it.az * Math.PI) / 180,
+        c = Math.sin(a),
+        s = Math.cos(a),
+        an = (lx, ly) => [e.it.x + lx * c - ly * s, e.it.y + lx * s + ly * c],
+        f = e.B.foot;
+      if (hyp(e.it.x - x, e.it.y - y) > r + 3) continue;
+      const g = grund(e.it.x, e.it.y);
+      if (/kompost/.test(t)) {
+        // on the heap and on the slats round it
+        const h = (e.B.o && e.B.o.h) || 0.9,
+          n = Math.max(1, Math.round((e.B.o && e.B.o.w) || 1));
+        for (let i = 0; i < n * 4; i++) {
+          const q = an((h01(i, 1) * 1.6 - 0.8) * f.hx, (h01(i, 2) * 1.4 - 0.7) * f.hy);
+          ab(q[0], q[1], g + h * 0.55, 0.12, 'kompost', 1);
+        }
+      } else if (/huehner|ziegen|stall|hundehuette/.test(t)) {
+        for (let i = 0; i < 4; i++) {
+          const q = an((h01(i, 3) - 0.5) * f.hx, f.hy + 0.4 + h01(i, 4));
+          ab(q[0], q[1], grund(q[0], q[1]) + 0.02, 0.1, 'stall', 0.8);
+        }
+      } else if (/^(grill|sitzplatz|picknick)/.test(t)) {
+        // the table (things of the furnishing: a cup, a plate)
+        const q = an((h01(1, 5) - 0.5) * 0.5, (h01(2, 6) - 0.5) * 0.4);
+        ab(q[0], q[1], g + 0.755, 0.2, 'tisch', 0.35);
+      }
+    }
+    // the white table on the lawn of today
+    const T = HEUTE.get && HEUTE.get('tisch');
+    if (T && T.c && !(T.root && !T.root.visible)) ab(T.c[0], T.c[1], grund(T.c[0], T.c[1]) + 0.735, 0.22, 'tisch', 0.3);
+    // the goats: on their backs and round their feet
+    for (const q of GOATS || []) {
+      if (!Number.isFinite(q.x)) continue;
+      ab(q.x, q.y, grund(q.x, q.y) + 0.62, 0.09, 'ziege', 1);
+      ab(q.x + 0.4, q.y + 0.3, grund(q.x, q.y) + 0.02, 0.12, 'ziege', 0.7);
+    }
+    return L;
+  }
+
+  // ---------------- lamps that burn ----------------
+  function lampen(x, y, r, H, drin) {
+    const L = [];
+    for (const l of GLAMPS || []) {
+      try {
+        if (!GARTEN.isOn(l.key) || (l.b && l.b.weg)) continue;
+        const p = worldOf(l.b, l.lx, l.ly);
+        if (hyp(p[0] - x, p[1] - y) > r || drin(p[0], p[1], l.z, H)) continue;
+        L.push({
+          key: l.key,
+          x: p[0],
+          y: p[1],
+          z: l.z,
+          feuer: /feuer|ofen/i.test(l.key + ' ' + (l.label || '')) ? 1 : 0,
+          hell: Math.min(4.5, Math.max(0.4, l.inten || 2)),
+        });
+      } catch (e) {}
+    }
+    return L;
+  }
+  // beside a lamp: the wall that is nearest to it (not further than a good metre), at the lamp's height; else the ground below
+  function rast(l, H, R) {
+    let best = null,
+      bd = 1.3;
+    for (const b of H) {
+      const dx = l.x - b.x,
+        dy = l.y - b.y,
+        lx = dx * b.c + dy * b.s,
+        ly = -dx * b.s + dy * b.c,
+        ax = Math.abs(lx) - b.hx,
+        ay = Math.abs(ly) - b.hy,
+        d = Math.max(ax, ay);
+      if (d < -0.05 || d > bd || l.z > b.z1 - 0.1) continue;
+      bd = d;
+      best = { b, lx, ly, seit: ax > ay };
+    }
+    if (best) {
+      const { b, lx, ly, seit } = best,
+        w = (R() - 0.5) * 1.1,
+        qx = seit ? Math.sign(lx) * b.hx : Math.max(-b.hx + 0.1, Math.min(b.hx - 0.1, lx + w)),
+        qy = seit ? Math.max(-b.hy + 0.1, Math.min(b.hy - 0.1, ly + w)) : Math.sign(ly) * b.hy,
+        nx = seit ? Math.sign(lx) : 0,
+        ny = seit ? 0 : Math.sign(ly);
+      return {
+        x: b.x + qx * b.c - qy * b.s,
+        y: b.y + qx * b.s + qy * b.c,
+        z: Math.max(grund(l.x, l.y) + 0.2, l.z + (R() - 0.6) * 0.7),
+        n: [nx * b.c - ny * b.s, nx * b.s + ny * b.c, 0],
+      };
+    }
+    const a = R() * 6.283,
+      q = (l.feuer ? 1.1 : 0.22) + R() * 0.7,
+      x = l.x + Math.cos(a) * q,
+      y = l.y + Math.sin(a) * q;
+    return { x, y, z: grund(x, y) + 0.012, n: [0, 0, 1] };
+  }
+
+  // ---------------- grass that stands high enough ----------------
+  const HOCH = new Set([3, 4, 5, 6, 7, 8, 10, 12, 18]);
+  function wiese(x, y, r0, r1, R) {
+    for (let i = 0; i < 7; i++) {
+      const a = R() * 6.283,
+        d = r0 + Math.sqrt(R()) * (r1 - r0),
+        px = x + Math.cos(a) * d,
+        py = y + Math.sin(a) * d;
+      if (HOCH.has(BWKARTE.codeAt(px, py) & 31)) return [px, py];
+    }
+    return null;
+  }
+
+  // bushes, hedges, banks and wood edges by the vegetation's map, and the planned hedges
+  const DICHT = new Set([7, 8, 11, 12]);
+  function busch(x, y) {
+    let k = DICHT.has(BWKARTE.codeAt(x, y) & 31) ? 0.8 : 0;
+    if (!k)
+      for (const e of live()) {
+        if (!/hecke|strauch|busch|benjes/.test(e.it.typ) || !e.B || !e.B.foot) continue;
+        const f = e.B.foot;
+        if (hyp(e.it.x - x, e.it.y - y) > Math.max(f.hx, f.hy) + 1.2) continue;
+        const a = (e.it.az * Math.PI) / 180,
+          c = Math.sin(a),
+          s = Math.cos(a),
+          lx = (x - e.it.x) * c + (y - e.it.y) * s,
+          ly = -(x - e.it.x) * s + (y - e.it.y) * c;
+        if (Math.abs(lx) < f.hx + 0.9 && Math.abs(ly) < f.hy + 0.9) k = 1;
+      }
+    return k;
+  }
+
+  // ---------------- nesting places ----------------
+  function nester(x, y, r) {
+    const L = [];
+    for (const e of live()) {
+      const t = e.it.typ,
+        hotel = /insektenhotel/.test(t),
+        volk = !hotel && /bienen|beute/.test(t);
+      if ((!hotel && !volk) || hyp(e.it.x - x, e.it.y - y) > r) continue;
+      const a = (e.it.az * Math.PI) / 180,
+        c = Math.sin(a),
+        s = Math.cos(a),
+        f = e.B.foot,
+        h = (e.B.o && e.B.o.h) || 1.6,
+        g = grund(e.it.x, e.it.y),
+        // the front is the local +y side
+        n = [-s, c, 0];
+      for (let i = 0; i < (hotel ? 26 : 8); i++) {
+        const lx = hotel ? (h01(i, 7) - 0.5) * 1.7 * f.hx : (h01(i, 7) - 0.5) * 0.3,
+          z = hotel ? h - 0.72 + h01(i, 8) * 0.5 : Math.min(0.55, h * 0.45),
+          ly = hotel ? 0.135 : f.hy + 0.01;
+        L.push({
+          x: e.it.x + lx * c - ly * s,
+          y: e.it.y + lx * s + ly * c,
+          z: g + z,
+          n,
+          r: 0.004,
+          art: hotel ? 'nest' : 'stock',
+          frei: 0,
+        });
+      }
+    }
+    return L;
+  }
+
+  // ---------------- the foot of a wall ----------------
+  function ameisen(H, x, y) {
+    let best = null,
+      bd = 1e9;
+    for (const b of H) {
+      const d = hyp(b.x - x, b.y - y);
+      if (d < bd && b.hx > 0.9) {
+        bd = d;
+        best = b;
+      }
+    }
+    if (!best || bd > 14) return null;
+    // always the same place at the same house: along the long side that gets the sun, from a crack at the corner to the grass
+    const b = best,
+      seite = -b.s * 0 + b.c >= 0 ? -1 : 1, // the side towards the south
+      von = -b.hx * (0.75 + 0.2 * h01(b.x, 1)),
+      weit = Math.min(b.hx * 1.3, 2.6),
+      P = [];
+    for (let i = 0; i <= 14; i++) {
+      const u = i / 14,
+        lx = von + weit * u,
+        aus = b.hy + 0.05 + 0.03 * h01(i, b.y) + (u > 0.72 ? (u - 0.72) * 2.4 : 0);
+      P.push([b.x + lx * b.c - aus * seite * b.s, b.y + lx * b.s + aus * seite * b.c]);
+    }
+    return P;
+  }
+  return { wasser, punkt, halme, dung, lampen, rast, wiese, busch, nester, ameisen, spitzen, buesche };
+})();
+if (typeof window !== 'undefined') window.INSORTE = INSORTE;

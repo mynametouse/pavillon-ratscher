@@ -34,6 +34,8 @@ export const INSBILD = (() => {
     mosaik_h: CELL(3, 2.25, 1, 0.25),
     pracht: CELL(3, 2.5, 1, 0.25),
     azur: CELL(3, 2.75, 1, 0.25),
+    // the wing of the bush-cricket: a leaf – a piece out of the brimstone's under side, ribs and all
+    laub: [140, 34, 222, 72],
   };
   const RID = Object.keys(RECT);
   const h01 = (a, b = 0) => {
@@ -581,7 +583,7 @@ export const INSBILD = (() => {
     libelle('azur', false, 'rgba(214,222,226,.18)', 'rgba(40,40,44,.45)', 'rgba(30,30,34,.9)', 0.4);
     libelle('pracht', true, 'rgba(24,44,92,.93)', 'rgba(70,120,190,.45)', null, 0.5);
 
-    // ---------------- the bodies: a strip of 256 × 12 px per kind – along it head (48 px), thorax (64), abdomen (144); down from the back to the belly
+    // ---------------- the bodies: a strip of 256 × 10 px per kind – along it head (48 px), thorax (64), abdomen (144); down from the back to the belly
     const col = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)],
       mix = (a, b, k) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * Math.max(0, Math.min(1, k))),
       ss = (a, b, v) => {
@@ -784,6 +786,45 @@ export const INSBILD = (() => {
         const f = (u * 7) % 1;
         return mix(col('#5c4a38'), col('#c8b898'), (1 - ss(0.12, 0.3, f)) * 0.9 + ss(0.6, 0.9, v) * 0.4);
       },
+      grille(p, u, v) {
+        // the field cricket: a shining black head, the short wings brown with a pale yellow root
+        if (p === 0) return mix(col('#120f0e'), col('#3a2e26'), auge(u, v, 1) * 0.25 + (0.5 + haar(u, v, 0.5)) * 0.2);
+        if (p === 1) return mix(col('#15110f'), col('#2c241e'), 0.4 + haar(u, v, 0.6));
+        const w = 1 - ss(0.42, 0.52, v),
+          ader = 0.5 + 0.5 * Math.cos(u * 34 + Math.sin(v * 21) * 2);
+        return mix(
+          mix(col('#2a211b'), col('#5c4a34'), ss(0.6, 0.9, v)),
+          mix(mix(col('#3a2616'), col('#6e4c28'), ader * 0.7), col('#c89a44'), 1 - ss(0.05, 0.14, u)),
+          w * (1 - ss(0.66, 0.74, u))
+        );
+      },
+      heupferd(p, u, v) {
+        // the great green bush-cricket: leaf green, a rusty line along the back
+        const g = mix(col('#5c9a2a'), col('#86c040'), 0.5 + haar(u * 0.6, v, 0.35) + v * 0.3),
+          r = 1 - ss(0.03, 0.09, v);
+        if (p === 0) return mix(mix(g, col('#8a5a30'), r * 0.8), col('#6a5a2a'), auge(u, v, 1, -0.04));
+        if (p === 1) return mix(g, col('#8a5a30'), r);
+        return mix(mix(g, col('#c6d88a'), ss(0.6, 0.95, v)), col('#4a7a22'), ss(0.8, 1, (u * 8) % 1) * 0.5);
+      },
+      wespe(p, u, v) {
+        // the common wasp: yellow and black, each ring with a black band and a dot on both sides
+        const y = col('#f0c01c'),
+          s = col('#15110d');
+        if (p === 0)
+          return mix(mix(y, s, (1 - ss(0.2, 0.3, v)) * ss(0.2, 0.4, u)), col('#1a0f0a'), auge(u, v, 1, -0.02));
+        if (p === 1)
+          return mix(
+            mix(s, col('#3a3026'), haar(u, v, 0.8) + 0.2),
+            y,
+            ss(0.2, 0.24, v) * (1 - ss(0.27, 0.31, v)) * 0.9
+          );
+        const r = u * 5.2,
+          f = r - Math.floor(r),
+          pk = 1 - ss(0.05, 0.085, Math.hypot((f - 0.55) * 0.2, v - 0.3)),
+          sp = ss(0.0, 0.06, 0.1 - v) * (1 - ss(0.62, 0.8, f)),
+          b = 1 - ss(0.26 + 0.1 * Math.cos(v * 9), 0.34 + 0.1 * Math.cos(v * 9), f);
+        return mix(mix(y, s, Math.max(b, pk * 0.95, sp)), col('#e8c040'), ss(0.8, 1, v) * 0.4);
+      },
     };
     const im = x.createImageData(256, ZH);
     KOERPER.forEach((k, r) => {
@@ -801,7 +842,7 @@ export const INSBILD = (() => {
     });
     return cv;
   }
-  const ZH = 12; // how high a strip is (px)
+  const ZH = 10; // how high a strip is (px)
   const KOERPER = [
     'biene',
     'erd',
@@ -823,6 +864,9 @@ export const INSBILD = (() => {
     'ameise',
     'hopper',
     'muecke',
+    'grille',
+    'heupferd',
+    'wespe',
   ];
 
   // ---------------- the kinds' measures (in body lengths) ----------------
@@ -830,7 +874,7 @@ export const INSBILD = (() => {
   // half height, a, b (how it swells: sin(π·uᵃ)ᵇ)] · neige: how far the abdomen hangs in flight, at rest (rad) · pelz: hair on thorax, abdomen ·
   // glanz · fl: [mode 0 butterfly · 1 bee and fly · 2 dragonfly · 3 damselfly, length, width, root y, root z] · hfl: the hind wings (dragonflies) ·
   // bild: the wings' cell above, below (dragonflies: fore, hind) · beine, fuehler: length · hoeschen: 1 carries pollen on its hind legs ·
-  // sprung: 1 hind legs to jump with
+  // sprung: 1 hind legs to jump with, the wings like a roof along the body · falt: 1 a moth, its wings laid back at rest
   const T = {
     biene: {
       k: 'biene',
@@ -957,6 +1001,7 @@ export const INSBILD = (() => {
       glanz: 0.02,
       fl: [0, 1.05, 1.2, 0.26, 0.09],
       bild: ['motte', 'motte'],
+      falt: 1,
       beine: 0.8,
       fuehler: 0.36,
     },
@@ -1008,8 +1053,8 @@ export const INSBILD = (() => {
       neige: [0.02, 0],
       pelz: [0, 0],
       glanz: 0.35,
-      fl: [1, 0.72, 0.2, 0.12, 0.09],
-      bild: ['fliege', 'schlag'],
+      fl: [1, 0.72, 0.19, 0.16, 0.1],
+      bild: ['laub', 'schlag'],
       beine: 0.8,
       fuehler: 0.3,
       sprung: 1,
@@ -1026,6 +1071,47 @@ export const INSBILD = (() => {
       bild: ['fliege', 'schlag'],
       beine: 2.3,
       fuehler: 0.3,
+    },
+    grille: {
+      k: 'grille',
+      kopf: [0.39, 0.0, 0.155, 0.145, 0.12],
+      brust: [0.2, 0.01, 0.16, 0.135, 0.13],
+      leib: [0.12, 0.62, 0.17, 0.135, 0.5, 0.3],
+      neige: [0, 0.02],
+      pelz: [0, 0],
+      glanz: 0.9,
+      fl: [1, 0, 0, 0, 0],
+      bild: ['biene', 'schlag'],
+      beine: 0.72,
+      fuehler: 0.62,
+      sprung: 1,
+    },
+    heupferd: {
+      k: 'heupferd',
+      kopf: [0.42, 0.02, 0.078, 0.11, 0.085],
+      brust: [0.25, 0.045, 0.082, 0.105, 0.16],
+      leib: [0.1, 0.56, 0.07, 0.09, 0.5, 0.35],
+      neige: [0, -0.02],
+      pelz: [0, 0],
+      glanz: 0.45,
+      fl: [1, 1.22, 0.3, 0.24, 0.12],
+      bild: ['laub', 'schlag'],
+      beine: 0.95,
+      fuehler: 1.25,
+      sprung: 1,
+    },
+    wespe: {
+      k: 'wespe',
+      kopf: [0.42, 0, 0.13, 0.12, 0.075],
+      brust: [0.23, 0.01, 0.13, 0.13, 0.15],
+      leib: [0.04, 0.54, 0.145, 0.14, 0.62, 0.62],
+      neige: [0.22, 0.1],
+      pelz: [0.25, 0],
+      glanz: 0.8,
+      fl: [1, 0.78, 0.3, 0.24, 0.1],
+      bild: ['biene', 'schlag'],
+      beine: 1,
+      fuehler: 0.22,
     },
   };
   const KIND = Object.fromEntries(Object.keys(T).map((k, i) => [k, i])),
@@ -1045,7 +1131,7 @@ export const INSBILD = (() => {
       a.set([t.fl[1], t.fl[2], t.fl[3], t.fl[0]], o + 20);
       a.set([RID.indexOf(t.bild[0]), RID.indexOf(t.bild[1]), h[0], h[1]], o + 24);
       a.set([KOERPER.indexOf(t.k), t.beine, t.pelz[1], t.fuehler], o + 28);
-      a.set([t.fl[4], h[2], t.hoeschen || 0, t.sprung || 0], o + 32);
+      a.set([t.fl[4], h[2], t.hoeschen || t.falt || 0, t.sprung || 0], o + 32);
     });
     return a;
   }
@@ -1131,7 +1217,7 @@ export const INSBILD = (() => {
   }
 
   const LICHT = /* glsl */ `#include <packing>
-uniform vec3 uL, uSo, uHi, uBo; uniform sampler2D tSM; uniform mat4 uSMx; uniform vec3 uSMw;
+uniform vec3 uL, uSo, uHi, uBo, uLa; uniform sampler2D tSM; uniform mat4 uSMx; uniform vec3 uSMw;
 // is the sun on it? one look into the sun's own shadow map (its share of the atlas in uSMw.y; 0: no map)
 float sonnig( vec3 p ) {
   if ( uSMw.x < 0.5 ) return 1.0;
@@ -1142,10 +1228,10 @@ float sonnig( vec3 p ) {
   return step( c.z - uSMw.z, d );
 }
 `;
-  const VS = /* glsl */ `attribute vec4 aT; attribute vec4 iP, iF, iU, iA;
+  const VS = /* glsl */ `attribute vec4 aT; attribute vec4 iP, iF, iU, iA, iL;
 uniform vec4 uK[ ${NK * NV} ]; uniform vec4 uR[ ${RID.length} ]; uniform float uZ;
 ${LICHT}
-varying vec2 vUv, vUv2; varying vec3 vN, vV; varying vec4 vM; varying vec3 vSo;
+varying vec2 vUv, vUv2; varying vec3 vN, vV; varying vec4 vM; varying vec3 vSo, vLa;
 // vM: x what it is (0 body, 1 a wing with a picture, 2 a clear wing, 3 the smear), y shine, z hair, w glow
 float schwell( float u, float a, float b ) { return pow( max( sin( 3.14159 * pow( u, a ) ), 0.0 ), b ); }
 vec2 feld( vec4 r, vec2 q ) { return mix( r.xy, r.zw, q ); }
@@ -1223,10 +1309,13 @@ void main() {
       // butterfly: the plate holds both wings of a side; hinged on the body, the tips lag behind the stroke (iU.w: its speed)
       if ( hint > 0.5 ) { gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); return; }
       float th = iF.w - 0.3 * iU.w * s * s, cs = cos( th ), sn = sin( th );
-      vec3 d = vec3( side * cs, 0.0, sn );
-      p = w + d * s * k5.x + vec3( 0.0, ( 0.47 - c ) * k5.y, 0.0 );
+      // (a moth at rest lays them back over its abdomen, one over the other)
+      float zk = k8.z * ( 1.0 - luft ) * 1.02, cz = cos( zk ), sz = sin( zk );
+      vec3 d = vec3( side * cs * cz, - sz, sn * cz ), ch = vec3( side * sz * 0.9, cz, 0.0 );
+      p = w + d * s * k5.x + ch * ( 0.47 - c ) * k5.y;
+      p.z += zk * ( 0.012 * side - 0.05 * s );
       // (a little hollow, not a sheet of card)
-      vec3 o = vec3( - side * sn, 0.0, cs );
+      vec3 o = normalize( cross( d, ch ) ) * side;
       p += o * ( 0.05 * sin( 3.14159 * s ) * ( 1.0 - 1.6 * abs( c - 0.45 ) ) * k5.x );
       n = o;
       vec4 r0 = uR[ int( k6.x + 0.5 ) ], r1 = uR[ int( k6.y + 0.5 ) ];
@@ -1244,8 +1333,10 @@ void main() {
       vec3 d = vec3( side * sn, - cs, 0.03 ), e = vec3( side * cs, sn, -0.2 );
       vec3 pr = w + d * s * k5.x * 0.98 + e * ( ( 0.36 - c ) * -1.0 ) * k5.y * 0.72 * ( iF.w > 0.2 ? 1.0 : 0.8 );
       pr.z += 0.02;
+      // like a roof along the body: the ridge above the back, the leaf hanging down beside it, narrow towards its round end
+      if ( k8.w > 0.5 ) pr = vec3( side * ( 0.012 + 0.075 * sqrt( c ) ), w.y - s * k5.x, w.z + 0.035 - s * 0.05 - c * k5.y * ( 0.75 + 0.25 * s ) * sqrt( max( 0.0, 1.0 - pow( s, 5.0 ) ) ) );
       if ( bl > 0.5 ) { p = pf; n = normalize( cross( vec3( 1.0, 0.0, 0.0 ), fw ) ); vUv = feld( uR[ int( k6.y + 0.5 ) ], vec2( s, c ) ); vM = vec4( 3.0, 0.0, 0.0, 0.0 ); }
-      else { p = pr; n = normalize( vec3( side * 0.2, 0.0, 1.0 ) ); vUv = feld( uR[ int( k6.x + 0.5 ) ], vec2( s, iF.w > 0.2 ? c : c ) ); vM = vec4( 2.0, 0.9, 0.0, 0.0 ); }
+      else { p = pr; n = normalize( k8.w > 0.5 ? vec3( side, 0.0, 0.45 ) : vec3( side * 0.2, 0.0, 1.0 ) ); vUv = feld( uR[ int( k6.x + 0.5 ) ], vec2( s, c ) ); vM = vec4( k8.w > 0.5 ? 1.0 : 2.0, k8.w > 0.5 ? 0.2 : 0.9, 0.0, 0.0 ); }
       vUv2 = vUv;
     } else {
       // dragonfly: four wings of their own, the hind pair half a beat behind; damselflies fold them over the back at rest
@@ -1272,16 +1363,19 @@ void main() {
   vN = Rr * n.x + F * n.y + U * n.z;
   vV = cameraPosition - wp;
   vSo = uSo * sonnig( iP.xyz + U * iP.w * 0.6 );
+  vLa = iL.xyz;
   vM.w = poll > 0.0 ? - poll : max( iA.w, 0.0 );
   gl_Position = projectionMatrix * viewMatrix * vec4( wp, 1.0 );
 }`;
-  const FS = /* glsl */ `uniform sampler2D tB; uniform vec3 uL, uHi, uBo;
-varying vec2 vUv, vUv2; varying vec3 vN, vV; varying vec4 vM; varying vec3 vSo;
+  const FS = /* glsl */ `uniform sampler2D tB; uniform vec3 uL, uHi, uBo, uLa;
+varying vec2 vUv, vUv2; varying vec3 vN, vV; varying vec4 vM; varying vec3 vSo, vLa;
 // the picture, never so small that the strips of two kinds run together
 vec4 hol( vec2 uv, float mx ) { vec2 a = dFdx( uv ) * 512.0, b = dFdy( uv ) * 512.0; return textureLod( tB, uv, clamp( 0.5 * log2( max( dot( a, a ), dot( b, b ) ) + 1e-6 ) - 0.35, 0.0, mx ) ); }
 void main() {
   vec3 v = normalize( vV ), n = normalize( vN );
   vec3 c; float a = 1.0;
+  // a lamp near by (its direction, as long as it is strong)
+  float ls = length( vLa ); vec3 la = ls > 1e-4 ? vLa / ls : n;
   if ( vM.x < 0.5 ) {
     vec4 t = hol( vUv, 2.0 );
     vec3 col = vM.z < -0.5 ? t.rgb * 0.45 : t.rgb;
@@ -1291,6 +1385,7 @@ void main() {
     // hair lets the light creep round, chitin does not
     c = col * ( vSo * max( 0.0, ( nl + 0.35 * hair ) / ( 1.0 + 0.35 * hair ) ) * 0.3183 + amb );
     c += col * vSo * hair * 0.22 * pow( 1.0 - nv, 2.0 ) * max( 0.0, nl + 0.6 );
+    c += col * uLa * ls * ( 0.05 + max( 0.0, ( dot( n, la ) + 0.3 ) / 1.3 ) );
     float g = max( vM.y, 0.0 ) * ( 1.0 - 0.75 * hair );
     vec3 h = normalize( uL + v );
     c += g * ( vSo * pow( max( dot( n, h ), 0.0 ), 38.0 ) * 0.22 + uHi * 0.35 * pow( 1.0 - nv, 3.0 ) * max( 0.0, n.y + 0.4 ) );
@@ -1307,7 +1402,7 @@ void main() {
     vec3 amb = mix( uBo, uHi, n.y * 0.5 + 0.5 );
     // light from the other side shines through (a butterfly against the sun glows)
     float durch = vM.x < 1.5 ? 0.5 : 0.8;
-    c = t.rgb * ( vSo * ( max( nl, 0.0 ) + durch * max( - nl, 0.0 ) ) * 0.3183 + amb );
+    c = t.rgb * ( vSo * ( max( nl, 0.0 ) + durch * max( - nl, 0.0 ) ) * 0.3183 + amb + uLa * ls * ( 0.12 + 0.88 * abs( dot( n, la ) ) ) );
     vec3 h = normalize( uL + v );
     float sp = pow( abs( dot( n, h ) ), 60.0 );
     // a clear wing flashes in the sun, with a breath of colour
@@ -1336,14 +1431,16 @@ void main() {
   // the way it flies, as a streak on the picture
   vec4 e = projectionMatrix * viewMatrix * vec4( position + iV.xyz, 1.0 );
   vec2 d = ( e.xy / max( e.w, 1e-3 ) - gl_Position.xy / max( gl_Position.w, 1e-3 ) ) * uPx * 0.5;
-  float w = abs( iV.w ), glut = step( iV.w, 0.0 ) * step( 1e-6, w ) ;
+  float w = abs( iV.w ), glut = step( iV.w, 0.0 ) * step( 1e-6, w );
+  // against the low sun tiny wings light up like gold dust
+  float gegen = pow( max( dot( normalize( position - cameraPosition ), uL ), 0.0 ), 10.0 );
   float gr = max( iC.w * px, 0.0 ), sm = max( gr, glut > 0.5 ? 2.2 : 1.35 );
   float l = min( length( d ), 14.0 );
   vS = vec3( l > 0.6 ? normalize( d ) : vec2( 1.0, 0.0 ), l / ( sm + l ) );
   gl_PointSize = min( ( sm + l ) * ( glut > 0.5 ? 4.0 : 1.25 ), 64.0 );
   // smaller than a pixel: fainter, not bigger
   float deck = min( 1.0, gr * gr / ( sm * sm ) + 0.12 ) * ( sm / ( sm + 0.6 * l ) );
-  vC = vec4( iC.rgb * ( uSo * sonnig( position ) * 0.16 + mix( uBo, uHi, 0.6 ) ), deck * ( glut > 0.5 ? 0.0 : 1.0 ) );
+  vC = vec4( iC.rgb * ( uSo * sonnig( position ) * ( 0.16 + 2.2 * gegen ) + mix( uBo, uHi, 0.6 ) + uLa * max( iV.w, 0.0 ) ), deck * ( glut > 0.5 ? 0.0 : 1.0 ) );
   vG = glut * w * iC.rgb;
 }`;
   const PFS = /* glsl */ `varying vec4 vC; varying vec3 vG; varying vec3 vS;
@@ -1415,6 +1512,8 @@ void main() {
       uSo: { value: new THREE.Color(3.4, 3.2, 2.9) },
       uHi: { value: new THREE.Color(0.55, 0.65, 0.8) },
       uBo: { value: new THREE.Color(0.18, 0.2, 0.12) },
+      // the light of lamps and candles
+      uLa: { value: new THREE.Color(1, 0.66, 0.34) },
       uZ: { value: 0 },
       uPx: { value: 700 },
       tB: { value: tB },
@@ -1435,7 +1534,7 @@ void main() {
     };
     const g = netz(),
       A = {};
-    for (const k of ['iP', 'iF', 'iU', 'iA']) {
+    for (const k of ['iP', 'iF', 'iU', 'iA', 'iL']) {
       A[k] = new THREE.InstancedBufferAttribute(new Float32Array(nah * 4), 4).setUsage(THREE.DynamicDrawUsage);
       g.setAttribute(k, A[k]);
     }
@@ -1473,7 +1572,8 @@ void main() {
     const p1 = A.iP.array,
       f1 = A.iF.array,
       u1 = A.iU.array,
-      a1 = A.iA.array;
+      a1 = A.iA.array,
+      l1 = A.iL.array;
     return {
       nah: nm,
       fern: pm,
@@ -1487,8 +1587,9 @@ void main() {
         n1 = n2 = 0;
       },
       // one near: site coordinates (x east, y north, z up); f, u forward and up; fl the wing angle, bl the blur (butterflies: how fast the
-      // wing moves, −1…1), art the row of the table, muster 0–1, luft 1 in flight – 0 sitting, glut the glow
-      einer(x, y, z, gr, f, u, fl, bl, art, muster, luft, glut) {
+      // wing moves, −1…1), art the row of the table, muster 0–1, luft 1 in flight – 0 sitting, glut the glow, lampe [x, y, z] towards a lamp, as long
+      // as its light is strong there
+      einer(x, y, z, gr, f, u, fl, bl, art, muster, luft, glut, lampe) {
         if (n1 >= nah) return false;
         const o = n1++ * 4;
         p1[o] = x;
@@ -1507,10 +1608,14 @@ void main() {
         a1[o + 1] = muster;
         a1[o + 2] = luft;
         a1[o + 3] = glut || 0;
+        l1[o] = lampe ? lampe[0] : 0;
+        l1[o + 1] = lampe ? lampe[2] : 0;
+        l1[o + 2] = lampe ? -lampe[1] : 0;
         return true;
       },
-      // one far: colour linear [r, g, b], gr its size (m), (vx, vy, vz) the way it flew while the picture was taken (m); glut > 0: a light
-      punkt(x, y, z, gr, c, vx, vy, vz, glut) {
+      // one far: colour linear [r, g, b], gr its size (m), (vx, vy, vz) the way it flew while the picture was taken (m); glut > 0: a light;
+      // lampe: how strongly a lamp near by lights it
+      punkt(x, y, z, gr, c, vx, vy, vz, glut, lampe) {
         if (n2 >= fern) return false;
         const i = n2++,
           a = B.position.array,
@@ -1526,14 +1631,14 @@ void main() {
         d[i * 4] = vx;
         d[i * 4 + 1] = vz;
         d[i * 4 + 2] = -vy;
-        d[i * 4 + 3] = glut ? -glut : 0;
+        d[i * 4 + 3] = glut ? -glut : lampe || 0;
         return true;
       },
       ende() {
         g.instanceCount = n1;
         nm.visible = n1 > 0;
         if (n1)
-          for (const k of ['iP', 'iF', 'iU', 'iA']) {
+          for (const k of ['iP', 'iF', 'iU', 'iA', 'iL']) {
             A[k].clearUpdateRanges();
             A[k].addUpdateRange(0, n1 * 4);
             A[k].needsUpdate = true;

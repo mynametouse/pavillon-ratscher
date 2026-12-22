@@ -1,6 +1,7 @@
-# natur-insekten: bees, butterflies, hoverflies … over what blooms (tiere/insekten*.js) and how they hum – the topic's own test and the
-# neighbours it could break: the animals (their book, their sound), the garden mode, its speed, the discovery book
+# natur-insekten: bees, butterflies, hoverflies … over what blooms (tiere/insekten*.js) and how they hum; dragonflies, moths, glow-worms, crickets – the
+# topic's own two tests and the neighbours it could break: the animals (their book, their sound), the garden mode's speed, the discovery book
 natur_insekten
+natur_insekten_abend
 tiere:bau,welt
 garten_flott
 wissen

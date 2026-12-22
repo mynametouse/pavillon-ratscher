@@ -10,8 +10,9 @@
 //   INSREIN.klima(doy, min)  a usual temperature at Ratscher (450 m) for that day and minute, in fair weather – when no weather is known
 //   INSREIN.lockt(art, id)   0–1: how much a kind of plant in bloom draws this insect
 //   INSREIN.neu(id, x, y, z, R)      an insect in the air; R: () => 0…1
-//   INSREIN.schritt(a, dt, W)        one step. W: { R, boden(x, y), wahl(a, weit) → place | null, beob: [x, y, z], beobV (m/s), wind: [x, y],
-//                                    sonne: [x, y, z] towards the sun, weg: [x, y, z] where it goes home }
+//   INSREIN.schritt(a, dt, W)        one step. W: { R, boden(x, y), wahl(a, weit) → place | null, beob: [x, y, z], v (m/s), blick: [x, y, z] where
+//                                    one looks, wind: [x, y], sonne: [x, y, z] towards the sun, weg: [x, y, z] where it goes home, stoert(a, r);
+//                                    wasser(a, weit), halm(a), dung(a), lampe(a), rast(a, lamp), gras(a) → place | null (tiere/insekten_orte.js) }
 //   a: { id, x, y, z, vx, vy, vz, f: [forward], u: [up], st, laut (0–1 the buzz), ton (factor on its pitch), fl (wing angle, rad),
 //        blur (0–1: wings a blur), weg: true when it has left }
 //   a place: { x, y, z, n: [outward normal of what one lands on], r: how far it may crawl (m), frei: how many sit there }
@@ -1559,8 +1560,9 @@ export const INSREIN = (() => {
       const ab = Math.exp(-dt * 4);
       a.jz *= ab;
       a.js *= ab;
-      const v = d > 1.2 ? A.v * 1.2 : A.v * (0.7 + 0.3 * R()),
-        ra = clamp((d - a.ring) * 3.2, -1, 1);
+      const ring = a.ring + (L.feuer ? 0.55 : 0),
+        v = d > 1.2 + ring ? A.v * 1.2 : A.v * (0.7 + 0.3 * R()),
+        ra = clamp((d - ring) * 3.2, -1, 1);
       steuer(
         a,
         (dx * ra + dy * a.dreh * (1 - Math.abs(ra) * 0.6)) * v + dy * a.js,
@@ -1583,15 +1585,43 @@ export const INSREIN = (() => {
         a.vz = 0.6;
       }
       if (a.t <= 0) {
-        if (R() < 0.4) {
-          a.st = 'ruht';
-          a.t = 4 + R() * 12;
+        const r = R() < 0.45 && W.rast ? W.rast(a, L) : null;
+        if (r) {
+          a.rast = r;
+          a.st = 'zurRast';
+          a.t = 4;
         } else a.st = R() < 0.8 ? 'frei' : 'weg';
       }
+    } else if (a.st === 'zurRast') {
+      // to the wall beside the lamp, or down onto the ground
+      const r = a.rast,
+        h = A.lang * 0.2,
+        dx = r.x + r.n[0] * h - a.x,
+        dy = r.y + r.n[1] * h - a.y,
+        dz = r.z + r.n[2] * h - a.z,
+        d = hyp(dx, dy, dz) || 1e-6,
+        v = Math.min(A.v, 0.06 + d * 2.4);
+      drift(a.n, dt, 0.2, 0.5 * Math.min(1, d), R);
+      steuer(a, (dx / d) * v + a.n[0], (dy / d) * v + a.n[1], (dz / d) * v + a.n[2], 9, 16, dt);
+      if (d < 0.012) {
+        a.st = 'ruht';
+        a.t = 6 + R() * 22;
+        a.blick = [(R() - 0.5) * 0.9, (R() - 0.5) * 0.9, r.n[2] > 0.7 ? 0 : 1];
+      } else if (a.t <= 0) a.st = 'frei';
     } else if (a.st === 'ruht') {
-      // beside the lamp, wings flat
+      // beside the lamp, the wings laid back
+      const r = a.rast,
+        h = A.lang * 0.2;
       a.vx = a.vy = a.vz = 0;
-      if (a.t <= 0 || W.stoert(a, 0.5)) a.st = 'frei';
+      a.x = r.x + r.n[0] * h;
+      a.y = r.y + r.n[1] * h;
+      a.z = r.z + r.n[2] * h;
+      sitzt(a, r.n, a.blick, dt * 9);
+      if (a.t <= 0 || W.stoert(a, 0.5)) {
+        a.st = 'frei';
+        a.hd = Math.atan2(a.f[0], a.f[1]);
+        a.vz = 0.5;
+      }
     } else if (a.st === 'weg') heimwaerts(a, dt, W, A.v, 4);
     if (a.st !== 'ruht') {
       const hd = Math.atan2(a.vx, a.vy),
@@ -1723,6 +1753,56 @@ export const INSREIN = (() => {
       }
     }
     a.blur += ((a.st === 'flug' ? 1 : 0) - a.blur) * Math.min(1, dt * 18);
+  }
+
+  // ---------------- a grasshopper ----------------
+  // it sits on a stalk or in the grass, turns a little, rubs its legs now and then; whoever comes near makes it leap – a flat bow of half a metre
+  // to a metre, away from one, the legs stretched – and it sits again
+  function huepfer(a, dt, W) {
+    const A = ARTEN[a.id],
+      R = W.R;
+    a.t -= dt;
+    a.laut = 0;
+    a.blur = 0;
+    if (a.st === 'frei') {
+      a.st = 'sitz';
+      a.t = 5 + R() * 25;
+      a.hoch = a.hoch === undefined ? 0.05 + R() * 0.16 : a.hoch;
+      a.z = W.boden(a.x, a.y) + a.hoch;
+      a.vx = a.vy = a.vz = 0;
+      a.auf = 0;
+    }
+    if (a.st === 'sitz') {
+      lage(a, a.hd, 0.18, 0, dt * 9);
+      if (R() < dt * 0.12) a.hd += (R() - 0.5) * 1.4;
+      const nah = W.stoert(a, 0.75 + a.muster * 0.45);
+      if (nah || a.t <= 0) {
+        // away from whoever comes, else just on
+        const w = nah ? Math.atan2(a.x - W.beob[0], a.y - W.beob[1]) + (R() - 0.5) * 1.5 : R() * TAU,
+          v = nah ? 1.5 + R() * 0.8 : 0.8 + R() * 0.7;
+        a.hd = w;
+        a.vx = Math.sin(w) * v;
+        a.vy = Math.cos(w) * v;
+        a.vz = nah ? 1.7 + R() * 0.9 : 1.1 + R() * 0.6;
+        a.st = 'sprung';
+        a.auf = 1;
+        a.spruenge = (a.spruenge || 0) + 1;
+      }
+    } else if (a.st === 'sprung') {
+      a.vz -= 9.81 * dt;
+      a.x += a.vx * dt;
+      a.y += a.vy * dt;
+      a.z += a.vz * dt;
+      lage(a, a.hd, clamp(a.vz * 0.25, -0.7, 0.8), 0, dt * 30);
+      const g = W.boden(a.x, a.y) + a.hoch;
+      if (a.z <= g && a.vz < 0) {
+        a.z = g;
+        a.hoch = 0.04 + R() * 0.17;
+        a.st = 'frei';
+      }
+    }
+    a.fl = 0;
+    a.v0 = A.v;
   }
 
   // ---------------- a dancing column of midges ----------------
@@ -1866,7 +1946,10 @@ export const INSREIN = (() => {
     motte: nachtfalter,
     leucht: leuchten,
     marienkaefer: siebenpunkt,
+    heuschrecke: huepfer,
   };
+  // it touches something: no wings, the legs carry it
+  const RUHT = new Set(['sitz', 'sitzt', 'ruht', 'zurRast', 'steigt', 'oben', 'land']);
   function schritt(a, dt, W) {
     // long frames in small steps: a flight has corners a coarse step would cut
     let rest = Math.min(dt, 0.12);
@@ -1875,7 +1958,7 @@ export const INSREIN = (() => {
     while (rest > 1e-5 && !a.weg) {
       const h = Math.min(rest, 0.02);
       f(a, h, W);
-      if (W.haus && a.st !== 'sitz' && a.st !== 'ruht') wand(a, W.haus);
+      if (W.haus && !RUHT.has(a.st)) wand(a, W.haus);
       rest -= h;
     }
     return a;
@@ -1941,6 +2024,7 @@ export const INSREIN = (() => {
     strasse,
     strasseSchritt,
     strasseOrt,
+    RUHT,
   };
 })();
 if (typeof window !== 'undefined') window.INSREIN = INSREIN;
