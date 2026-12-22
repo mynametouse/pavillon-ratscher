@@ -254,7 +254,7 @@ gg/gg_ansicht.js            # feat/garten-ansicht the views of the garden mode: 
 # echt-bauen baukasten: building freely from real parts (its pure parts stand before gbau/gb_katalog.js)
 gbau/gb_frei_rast.js        # echt-bauen baukasten what is under the pointer and what would fit there; moving, turning, copying, setting down, fitting to the ground – pure (GBFREIRAST)
 gbau/gb_frei_bild.js        # echt-bauen baukasten a small picture of a free building from its own pieces, for the cards – pure (GBFREIBILD)
-gg/gg_frei.js               # echt-bauen baukasten the kit: the bar of parts, the preview, choosing and dragging, from above and on foot, what gives way in red, the shelf „Selbst bauen“ (GGFREI)
+gg/gg_frei.js               # echt-bauen baukasten the kit: the bar of parts, the preview, choosing and dragging, from above and on foot, what gives way in red, the shelf „Baukasten“ (GGFREI)
 # feat/garten-stile: named styles instead of rows of switches, variants of the chosen building as pictures, age (after the gbau/ modules they use)
 gbau/gb_stile.js            # feat/garten-stile the styles of a planned building as sets of catalogue options: offered, applied, recognised – pure (GBSTILE)
 gg/gg_stile.js              # feat/garten-stile the section „Stil“ of the properties: a click sets a style in one undo step (GGSTILE)

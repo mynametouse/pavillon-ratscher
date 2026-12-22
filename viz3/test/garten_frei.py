@@ -1,5 +1,5 @@
 # echt-bauen baukasten: building freely from real parts in „Garten gestalten“ (gg/gg_frei.js) – with the real mouse on the tier „mittel“.
-#   karten   the shelf „Selbst bauen“: four cards; a card, a click on the lawn – the thing stands and opens in the kit, it holds
+#   karten   the shelf „Baukasten“: four cards; a card, a click on the lawn – the thing stands and opens in the kit, it holds
 #   hand     a click chooses a part (its knobs), a post taken away: red and one sentence what helps, „Reparieren“, undo
 #   bauen    from four footings to a braced deck with a railing and a ladder, only by pointing and clicking
 #   fuss     on foot: the wheel takes a part, a click sets it at the crosshair; one walks up onto the lookout's deck
@@ -129,7 +129,7 @@ with lib.browser() as b:
         steps(3)
         druck("#ggbib .gg-regale [data-regal=selbst]")
         n = E("document.querySelectorAll('#ggbib .gg-liste .gg-card').length")
-        ck('the shelf „Selbst bauen“ has its eight beginnings', n == 8, n)
+        ck('the shelf „Baukasten“ has its eight beginnings', n == 8, n)
         ok = warte("[...document.querySelectorAll('#ggbib .gg-liste .gg-card img')].filter(i => i.src.startsWith('data:image/png')).length === 8", 60)
         ck('every card has a picture made of its own parts', ok)
         bild('0-regal')

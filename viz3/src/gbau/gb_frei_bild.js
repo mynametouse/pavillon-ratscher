@@ -1,5 +1,5 @@
 // ===================== echt-bauen baukasten 8: a small picture of a free building from the very pieces it is drawn of (GBFREIBILD, pure) =====================
-// The cards of the shelf „Selbst bauen“ (gg/gg_frei.js): parallel lines, seen from the front and a little from the right, light from the
+// The cards of the shelf „Baukasten“ (gg/gg_frei.js): parallel lines, seen from the front and a little from the right, light from the
 // upper left, a thin line where one piece ends and another begins. Every picture point knows what lies in front (a depth per point), so
 // nothing shows through as it does when faces are only sorted. No canvas, no graphics card: numbers in, numbers out.
 //   male(parts, w, h, { hell }) → Uint8ClampedArray (w × h × 4) – parts: what GBBAU.build(…).parts gives

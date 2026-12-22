@@ -2,7 +2,7 @@
 // Falko, 22.12.2026: „… alles was sich mit fantasieren Garten machen lässt, auch verrücktes originelles“ – „Selbst aus Teilen bauen“ –
 // „Physik streng, Recht als Hinweis“. A free building is one thing of the draft (gbau/gb_katalog.js 'frei', its parts in gbau/gb_frei.js), so
 // undo, saving, moving, costs and lists are the workplace's own. This module is the hand on it:
-// - The shelf „Selbst bauen“: a lookout, a footbridge, a rope bridge, or four footings to begin with. What is set opens in the kit.
+// - The shelf „Baukasten“: lookouts, a room on stilts, bridges, a swing, dry stone beds, or four footings to begin with. What is set opens in the kit.
 // - The bar at the bottom: does it hold (and if not, what gives way and what helps), „Reparieren“, the section of what is in the hand, the
 //   kinds of parts. A kind chosen, one points and sees what would fit there (gbau/gb_frei_rast.js); a click sets it. Beams, boards, braces,
 //   poles, ropes can also be drawn from one part to another with the button held.
@@ -1374,7 +1374,7 @@ export const GGFREI = (() => {
     id: 'gbfrei:auf',
     r: 3,
     prio: -0.7,
-    label: () => (naehe() ? 'Baukasten: hier weiterbauen' : null),
+    label: () => (naehe() ? 'Im Baukasten ändern' : null),
     pos: () => [P.x, P.y, P.feet + 1],
     run: () => {
       const b = naehe();
@@ -1443,7 +1443,7 @@ export const GGFREI = (() => {
         const E = ergebnis(s.id);
         return (
           haltHtml(E) +
-          `<div class="gg-akt">${kn('auf', s.id, 'Weiterbauen', { c: 'gg-btn sm pri' })}${E && E.stufe > 1 ? kn('rep', s.id, 'Reparieren', { c: 'gg-btn sm acc' }) : ''}</div>`
+          `<div class="gg-akt">${kn('auf', s.id, 'Im Baukasten ändern', { c: 'gg-btn sm pri' })}${E && E.stufe > 1 ? kn('rep', s.id, 'Reparieren', { c: 'gg-btn sm acc' }) : ''}</div>`
         );
       },
       klick(t, s) {
@@ -1505,7 +1505,7 @@ export const GGFREI = (() => {
     });
     GR.bibliothek.regal({
       id: 'selbst',
-      name: 'Selbst bauen',
+      name: 'Baukasten',
       order: 12,
       art: 'bau',
       kopf: () =>
@@ -1587,7 +1587,7 @@ export const GGFREI = (() => {
       id: 'baukasten',
       order: 45,
       was: 'Baukasten',
-      wie: 'Regal „Selbst bauen“: Teile unten wählen, klicken setzt sie dorthin, wo sie passen. Rot hält nicht – „Reparieren“ hilft.',
+      wie: 'Regal „Baukasten“: Teile unten wählen, klicken setzt sie dorthin, wo sie passen. Rot hält nicht – „Reparieren“ hilft.',
     });
   });
   // ---------------- the cards: a picture of each example from its own parts (gbau/gb_frei_bild.js), one after the other ----------------
