@@ -232,7 +232,9 @@ test('areas and beds: lying on the ground, their list, the practice of gardening
     if (T.frei) assert.ok(B.walks.every(w => w[4] <= 0.2 && w[1] > w[0] && w[3] > w[2]), T.id + ' walked on');
     assert.ok(B.facts.flaeche && B.facts.klein && (T.amWasser || T.frei || !B.walks.length) && (B.facts.linie ? B.cols.length === (T.tor ? 2 : 1) : (T.amWasser || !B.cols.length) && B.facts.first <= 1.4), T.id);
     // (natur-wege: a free form that is lawn or meadow itself – B.foot.klasse, the vegetation's class – has it below as those two do)
-    assert.equal(B.foot.bare, !(['rasen', 'wiese', ...ZAEUNE].includes(T.id) || (T.frei && B.foot.klasse > 0)), T.id + ' lawn below');
+    // (natur-flaechen: an empty list of places where the lawn goes – B.foot.bareForm – means it stays everywhere)
+    const kahl = B.foot.bare && !(B.foot.bareForm && !B.foot.bareForm.length);
+    assert.equal(kahl, !(['rasen', 'wiese', ...ZAEUNE].includes(T.id) || (T.frei && B.foot.klasse > 0)), T.id + ' lawn below');
     if (T.id === 'teich') assert.ok(B.parts.filter(p => p.m === 'w_wasser').length === 3 && B.extra.teich > 2000, 'the pond: three discs of level water');
     if (T.frei) assert.ok(B.foot.klasse > 0 || B.parts.filter(p => p.t === 'netz' && p.f).every(p => kanteMax(p) <= 0.9), T.id + ' surface follows the ground');
     else assert.ok(['rasen', 'wiese', ...ZAEUNE].includes(T.id) || GBKAT.wasser(T.id) || T.amWasser || B.parts.some(p => p.t === 'plane' && p.cell <= 0.5), T.id + ' surface');
