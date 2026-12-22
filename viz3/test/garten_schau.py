@@ -134,7 +134,7 @@ with lib.browser() as b:
         E(f"GGSCHAU.B.zu({i0})")
         E("GGSCHAU.wechsle('selbst')")
         steps(6)
-        lib.until(pg, "GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 60)
+        lib.until(pg, "GGSCHAU.B.LEUTE.every((q, w) => w === GGMIT.M.ich || (q.fig && q.fig.da()))", 60)  # (one's own figure comes with the first grip)
         m0 = J("({ an: GGSCHAU.an, art: GGSCHAU.S.art, mode: GAME.P.mode, i: GGMIT.M.i, j: GGMIT.M.J.length, ui: !!document.getElementById('ggmit'), body: document.body.dataset.ggschau, act: KERN.acts().some(a => a.id === 'mit:tun') })")
         ck('„Selbst bauen“: on foot, at the same step, its card stands, the button knows what to do', m0['an'] and m0['art'] == 'selbst' and m0['mode'] == 'walk' and m0['i'] == i0 and m0['j'] > 3 and m0['ui'] and m0['act'], json.dumps(m0))
         LAUF = """(n => { const M = GGMIT.M, i0 = M.i, P = GAME.P, A = GGMIT.AKT, R = GGSCHREIN, B = GGSCHAU.B; if (!window.LAUF) window.LAUF = { weg: null, k: '', e: 0 }; const L = window.LAUF;
