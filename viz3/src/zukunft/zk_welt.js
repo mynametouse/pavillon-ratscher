@@ -554,16 +554,21 @@ export const ZKWELT = (() => {
     warmUp(g);
     scene.remove(g);
     // the forest's far cards take instance colours only when a crown is first tinted (a program variant each): give every model's
-    // cards their colours now (the same brightness as untinted) and compile what is visible, so the forest's stages compile nothing
+    // cards their colours now (the same brightness as untinted) and compile those that had none, so the forest's stages compile nothing.
+    // Only them, never the whole scene: compile() also takes what is hidden, and where the lights are others than at the start (another
+    // building phase, a mode before this one) that made every program of the world anew in one go – without a graphics card the page
+    // stood still for a minute, no button answered („Modus wechseln“, viz3/test/modus.py)
     const F = G('FOREST');
     if (F && F.list && F.tint) {
       const seen = new Set();
       for (const t of F.list) {
         if (t.gone || !t.fi || seen.has(t.m)) continue;
         seen.add(t.m);
+        const im = t.fi[0],
+          plain = !im.instanceColor;
         F.tint(t, t.tint || null);
+        if (plain) warmUp(im);
       }
-      if (seen.size) warmUp(scene);
     }
     // the Mitfahrbank is the village office's own build (its kit and sign materials): build it once, compile it, take it away again
     try {
