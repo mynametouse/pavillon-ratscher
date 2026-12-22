@@ -83,8 +83,36 @@ with lib.browser() as b:
         ]: bild(*v)
         k = J('H1.kosten()')
         print('KOSTEN', json.dumps(k), flush=True)
+        for v in [
+            ('nah_tuer', 'bungalow', [5.0, 0.95, 1.5], [2.7, 0.35, 0.95], 60),
+            ('nah_wanne', 'bungalow', [4.5, -1.0, 1.35], [2.8, -1.75, 0.35], 56),
+            ('nah_klotz', 'bungalow', [-5.3, -0.5, 1.45], [-3.2, -1.75, 0.5], 58),
+            ('innen_tuer', 'bungalow', [2.15, 0.0, 1.62], [-1.6, 0.1, 1.15], 76),
+            ('innen_kueche', 'bungalow', [0.3, 0.1, 1.6], [1.95, 1.95, 1.05], 64),
+            ('innen_kueche_nah', 'bungalow', [1.2, 1.15, 1.5], [2.05, 2.2, 1.12], 60),
+            ('innen_sofa', 'bungalow', [0.15, -0.2, 1.5], [-1.4, 1.9, 0.72], 60),
+            ('innen_couchtisch', 'bungalow', [-0.6, 0.35, 1.2], [-1.32, 1.15, 0.52], 56),
+            ('innen_tisch', 'bungalow', [-0.05, -0.55, 1.5], [0.78, -1.5, 0.85], 58),
+            ('innen_garderobe', 'bungalow', [0.9, -0.35, 1.5], [2.0, -2.3, 1.1], 64),
+            ('innen_regal', 'bungalow', [0.1, -2.0, 1.45], [1.35, -2.95, 0.72], 62),
+            ('innen_bett', 'bungalow', [0.25, -1.3, 1.55], [-1.7, -3.0, 0.72], 66),
+            ('innen_radio', 'bungalow', [-0.95, 0.35, 1.45], [-2.35, 1.0, 1.0], 58),
+            ('innen_ofen', 'bungalow', [-0.4, 0.5, 1.4], [0.15, 2.2, 0.75], 60),
+            ('gewaechshaus_nah', 'greenhouse', [0.62, 0.05, 1.5], [-0.85, -0.05, 0.72], 62),
+            ('waschhaus_innen', 'washhouse', [-0.86, 0.35, 1.62], [0.4, -0.8, 0.85], 74),
+        ]: bild(*v)
+        print('KOSTEN innen', json.dumps(J('H1.kosten()')), flush=True)
         uhr(20.4)
         bild('abend_vorn', 'bungalow', [7.4, 3.0, 1.65], [2.4, 0.2, 1.5], 60)
+        # in the evening with the lamps on: the light in the windows, the room by lamplight, by the fire
+        E("GARTEN.set('bungalow', true, true); GAME.step(0.4)")
+        for v in [
+            ('abend_fenster', 'bungalow', [7.0, 4.6, 1.65], [2.2, 0.6, 1.3], 60),
+            ('abend_innen', 'bungalow', [2.15, 0.0, 1.62], [-1.6, 0.1, 1.15], 76),
+            ('abend_sofa', 'bungalow', [0.15, -0.2, 1.5], [-1.4, 1.9, 0.72], 60),
+            ('abend_kueche', 'bungalow', [0.3, 0.1, 1.6], [1.95, 1.95, 1.05], 64),
+        ]: bild(*v)
+        E("GARTEN.set('bungalow', false, true); GAME.step(0.1)")
         E('GAME.setPhase(30)')
         uhr(14.5)
         bild('spaeter_vorn', 'bungalow', [8.2, 2.4, 1.65], [2.4, 0.0, 1.6], 58)
