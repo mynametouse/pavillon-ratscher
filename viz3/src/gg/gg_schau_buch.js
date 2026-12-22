@@ -123,13 +123,15 @@ export const GGSCHBUCH = (() => {
   }
   // the target axes of a carried part [long, second, thin] for the forward direction f
   function trageAchsen(T, f) {
+    // (always right-handed, as a part's own axes are)
     const F = [f[0], f[1], 0],
       R = [f[1], -f[0], 0],
+      L = [-f[1], f[0], 0],
       U = [0, 0, 1];
     if (T.art === 'arm') return [R, F, U];
-    if (T.art === 'schulter') return [F, R, U];
-    if (T.art === 'platte') return T.m.l[0] > 1.25 ? [U, R, F] : [R, U, F];
-    if (T.art === 'kurz2' || T.art === 'karre') return [F, R, U];
+    if (T.art === 'schulter') return [F, L, U];
+    if (T.art === 'platte') return T.m.l[0] > 1.25 ? [U, R, F] : [L, U, F];
+    if (T.art === 'kurz2' || T.art === 'karre') return [F, L, U];
     return [F, U, R];
   }
   // where the hands hold it: offsets along the part's axes [long, second, thin] from its middle, for a carrier at the share w of the length
