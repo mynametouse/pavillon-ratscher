@@ -305,6 +305,14 @@ export const GBHEFTBILD = (() => {
         K = fertig(V, [{ v: V.map((_, i) => i), n: [0, 0, 1] }], { blatt: true });
       } else K = rohr(p);
     } else if (p.t === 'ball') K = kugel(p);
+    else if (p.t === 'pflanze')
+      // a plant of a bed is a picture in the app: here a slender bush of its height
+      K = kugel({
+        c: [p.c[0], p.c[1], p.c[2] + p.h * 0.42],
+        r: Math.min(0.15, p.h * 0.22),
+        sz: (p.h * 0.42) / Math.min(0.15, p.h * 0.22),
+      });
+    else if (p.t === 'huelle') K = koerper({ t: 'box', a: p.a });
     else if (p.t === 'plane') {
       const [x0, x1, y0, y1] = p.a;
       K = fertig(
@@ -360,6 +368,18 @@ export const GBHEFTBILD = (() => {
     w_wasser: [205, 222, 230],
     w_bach: [205, 222, 230],
     bl_gelb: [240, 200, 60],
+    pflanze: [203, 219, 190],
+    heckelaub: [203, 219, 190],
+    heckekern: [203, 219, 190],
+    rasen1: [222, 230, 208],
+    fl_erde: [219, 206, 187],
+    fl_kies: [226, 222, 212],
+    mulch: [206, 192, 176],
+    sand: [238, 228, 204],
+    glut: [236, 170, 130],
+    asche: [196, 194, 190],
+    ofen: [186, 188, 190],
+    reifen: [170, 170, 172],
   };
   // … and the finished building on the title page, a little stronger
   const KRAFT = {
@@ -397,6 +417,18 @@ export const GBHEFTBILD = (() => {
     wasser: [120, 164, 184],
     w_wasser: [120, 164, 184],
     w_bach: [120, 164, 184],
+    pflanze: [106, 150, 82],
+    heckelaub: [100, 140, 78],
+    heckekern: [100, 140, 78],
+    rasen1: [150, 178, 116],
+    fl_erde: [150, 124, 98],
+    fl_kies: [203, 197, 184],
+    mulch: [128, 100, 78],
+    sand: [222, 204, 160],
+    glut: [222, 110, 54],
+    asche: [140, 138, 134],
+    ofen: [84, 86, 90],
+    reifen: [70, 70, 72],
   };
   const DURCH = { glas: 0.3, dach_glas: 0.3, wgsteg: 0.42 }; // panes: how much of them covers what stands behind
   const GLASFARBE = { glas: [186, 214, 226], dach_glas: [186, 214, 226], wgsteg: [206, 220, 224] };
@@ -458,7 +490,18 @@ export const GBHEFTBILD = (() => {
     return r[0] > r[1] ? null : r;
   }
   // ---------------------------------------------------------------- drawing ----------------------------------------------------------------
-  // S: [{ p: [parts], art, id, geist }]; o: { w, h, K: kamera, mitte: [x, y] (metres on the picture plane), mass: pixels per metre, linien }
+  // the big buffers once, used again by every picture that says `fest` (one is finished before the next begins): on a phone 15 MB of
+  // arrays for each of 40 pictures would pile up faster than they are given back
+  const LAGER = new Map();
+  function puffer(name, Art, n, fest, wert = 0) {
+    if (!fest) return wert ? new Art(n).fill(wert) : new Art(n);
+    let a = LAGER.get(name);
+    if (!a || a.length < n) LAGER.set(name, (a = new Art(n)));
+    return a.subarray(0, n).fill(wert);
+  }
+  // … and given back when the booklet is done
+  const leeren = () => LAGER.clear();
+  // S: [{ p: [parts], art, id, geist }]; o: { w, h, K: kamera, mitte: [x, y] (metres on the picture plane), mass: pixels per metre, linien, fest }
   function zeichne(S, o) {
     const W = Math.round(o.w),
       H = Math.round(o.h),
@@ -467,11 +510,11 @@ export const GBHEFTBILD = (() => {
       ox = W / 2 - o.mitte[0] * m,
       oy = H / 2 + o.mitte[1] * m,
       N = W * H,
-      Z = new Float32Array(N).fill(1e9),
-      ID = new Uint16Array(N),
-      FA = new Uint32Array(N).fill(0xffffffff),
-      GZ = new Float32Array(N).fill(1e9),
-      GID = new Uint16Array(N),
+      Z = puffer('z', Float32Array, N, o.fest, 1e9),
+      ID = puffer('id', Uint16Array, N, o.fest),
+      FA = puffer('fa', Uint32Array, N, o.fest, 0xffffffff),
+      GZ = puffer('gz', Float32Array, N, o.fest, 1e9),
+      GID = puffer('gid', Uint16Array, N, o.fest),
       // light from the upper left of the picture, over the viewer's shoulder
       L = norm([0, 1, 2].map(i => 0.92 * (i === 2 ? 1 : 0) + 0.42 * K.zu[i] - 0.36 * K.rechts[i]));
     const D = [],
@@ -782,8 +825,8 @@ export const GBHEFTBILD = (() => {
       rolle = new Uint8Array(S.length + 1); // 0 ground, 1 stands, 2 new
     S.forEach((e, i) => (rolle[i + 1] = e.art === 'neu' || e.art === 'hilfneu' ? 2 : e.art === 'boden' ? 0 : 1));
     // sums over rectangles: how much of a bubble would cover what; on the way the box and the count of every new thing's pixels
-    const alt = new Uint32Array(W1 * (H + 1)),
-      neu = new Uint32Array(W1 * (H + 1)),
+    const alt = puffer('alt', Uint32Array, W1 * (H + 1), true),
+      neu = puffer('neu', Uint32Array, W1 * (H + 1), true),
       boxen = new Map(),
       dazu = (id, x, y) => {
         const b = boxen.get(id);
@@ -991,6 +1034,6 @@ export const GBHEFTBILD = (() => {
   }
   // a point of the frame on the picture
   const punkt = (B, v) => [B.ox + dot(v, B.K.rechts) * B.mass, B.oy - dot(v, B.K.hoch) * B.mass];
-  return { PXMM, koerper, kamera, rahmen, zeichne, blick, marken, svg, blase, punkt, ART, HELL, NEU, DURCH };
+  return { PXMM, leeren, koerper, kamera, rahmen, zeichne, blick, marken, svg, blase, punkt, ART, HELL, NEU, DURCH };
 })();
 if (typeof window !== 'undefined') window.GBHEFTBILD = GBHEFTBILD;
