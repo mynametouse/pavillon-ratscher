@@ -114,10 +114,12 @@ test('on: trees and border: the lists stay drawn, the border is turned, no tree 
     `const T = window.SITE.trees.filter(t => !t[4]).map(t => LAGE.nach(t[0], t[1]));
     return { n: T.length, drin: T.filter(q => S.inDitch(q[0], q[1], 0.1) || S.onBridge(q[0], q[1])).length,
       weg: T.filter(q => { const [t, o] = S.loc(q[0], q[1]); return t > -100 && t < 100 && Math.abs(o - S.pathOff(t)) < 2; }).length,
+      zaun: Math.min(...window.SITE.echt.zaun.map(q => S.across(q[0], q[1]))) - S.WT,
       g: S.GARTEN.map((q, i) => { const z = LAGE.zurueck(q[0], q[1]), a = window.SITE.garden[i]; return Math.hypot(z[0] - a[0], z[1] - a[1]); }) }`
   );
   assert.equal(r.drin, 0, r.drin + ' von ' + r.n + ' Bäumen im Bach');
   // the first list of trees lies 3 m beside the photo (the drawing's own frame), some of it on the track: only the second one can hold this
   if (zweite) assert.equal(r.weg, 0, r.weg + ' Bäume auf dem Weg');
   assert.ok(Math.max(...r.g) < 1e-9);
+  assert.ok(r.zaun > 0.45, 'Zaun am Bach ' + r.zaun); // it ends at the top of the bank
 });
