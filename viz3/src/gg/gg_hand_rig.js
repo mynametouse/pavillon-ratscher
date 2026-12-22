@@ -63,6 +63,7 @@ export const GGRIG = (() => {
     spitz: [[34, 22, 18], [44, 40, 18], [50, 46, 20], [40, 40, 22], [36, 36, 20]], // thumb and first fingers hold something small
     flach: [[4, 2, 0], [4, 5, 3], [3, 5, 3], [4, 6, 3], [6, 8, 4]],
     haken: [[14, 10, 6], [30, 62, 34], [32, 64, 36], [34, 64, 36], [36, 62, 34]], // the fingers under an edge
+    kante: [[16, 10, 6], [30, 14, 8], [31, 15, 8], [32, 16, 8], [34, 17, 8]], // the edge of a plate between thumb and fingers
     locker: [[10, 8, 6], [14, 20, 12], [17, 23, 13], [20, 25, 14], [23, 27, 14]],
     abzug: [[30, 20, 20], [18, 28, 16], [46, 52, 30], [50, 54, 31], [54, 56, 30]], // the index finger at the trigger
   };
@@ -354,7 +355,23 @@ export const GGRIG = (() => {
         hand[sd].haltung.greif = F.map(x => (C.tr[x.j.i] ? new QT().fromArray(C.tr[x.j.i], bi * 4) : x.j.ruhe.clone()));
         break;
       }
-    for (const sd of ['L', 'R']) if (!hand[sd].haltung.greif) hand[sd].haltung.greif = hand[sd].haltung.rund;
+    // the thumb of the captured hand for the other poses too (it lies across the palm there); a thicker handle: the same hand, more open
+    for (const sd of ['L', 'R']) {
+      const h = hand[sd].haltung,
+        F = hand[sd].fing;
+      if (!h.greif) h.greif = h.rund;
+      else
+        F.forEach((x, i) => {
+          h.rund[i].copy(x.j.ruhe).slerp(h.greif[i], x.fi ? 0.8 : 0.7);
+          if (x.fi) return;
+          h.abzug[i].copy(h.greif[i]);
+          h.faust[i].copy(h.greif[i]);
+          h.haken[i].copy(x.j.ruhe).slerp(h.greif[i], 0.35);
+          h.kante[i].copy(x.j.ruhe).slerp(h.greif[i], 0.55);
+          h.spitz[i].copy(x.j.ruhe).slerp(h.greif[i], 0.8);
+        });
+      if (h.greif !== h.rund) F.forEach((x, i) => x.fi > 1 && h.abzug[i].copy(h.greif[i]));
+    }
     // the fingers: pose a, or on the way from a to b
     function finger(sd, a, b, w) {
       const F = hand[sd].fing,
@@ -393,7 +410,7 @@ export const GGRIG = (() => {
       _a.subVectors(P, A.A.wp);
       const d = _a.length() / A.L;
       _a.multiplyScalar(1 / Math.max(0.05, _a.length()));
-      const hoch = clamp(_a.dot(brust.hoch) + 0.2, 0, 1.2) * 0.36 * clamp(d * 1.3, 0, 1),
+      const hoch = clamp(_a.dot(brust.hoch) + 0.2, 0, 1.2) * 0.36 * glatt((d - 0.4) / 0.5),
         vor = (clamp(_a.dot(brust.vor), -0.4, 1) * 0.3 + clamp(-_a.dot(brust.links) * k, 0, 1) * 0.16) * glatt((d - 0.45) / 0.55);
       dreh(S, brust.vor.x, brust.vor.y, brust.vor.z, hoch * k);
       dreh(S, brust.hoch.x, brust.hoch.y, brust.hoch.z, -vor * k);

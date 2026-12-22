@@ -321,97 +321,261 @@ export const GGHAND = (() => {
       R.greife(sd, hang);
       R.finger(sd, 'locker');
     }
-    // ---- the hands on a part: the edge they lie on, from which side ----
-    const _bx = new THREE.Box3(),
-      _bz = new V3();
+    // ---- the hands on a part: a box with its three axes (long, second, thin) in the frame of the object that the caller moves. The caller may
+    // hand it in – obj.userData.kasten = { a: [[x, y, z], …] unit vectors, z up, l: [lengths] }, its middle the object's origin –, otherwise it
+    // is read from the object's geometry ----
+    const _bx = new THREE.Box3();
     function teilBox(o) {
-      if (o.userData.ghBox) return o.userData.ghBox;
+      const u = o.userData;
+      if (u.kasten) {
+        if (!u.ghBox || u.ghVon !== u.kasten) {
+          const i = [0, 1, 2].sort((p, q) => u.kasten.l[q] - u.kasten.l[p]);
+          u.ghVon = u.kasten;
+          u.ghBox = { c: new V3(), a: i.map(k => new V3(u.kasten.a[k][0], u.kasten.a[k][2], -u.kasten.a[k][1])), h: i.map(k => u.kasten.l[k] / 2) };
+        }
+        return u.ghBox;
+      }
+      if (u.ghBox) return u.ghBox;
       const box = new THREE.Box3();
       o.updateWorldMatrix(true, true);
       const inv = new THREE.Matrix4().copy(o.matrixWorld).invert();
       o.traverse(x => {
         if (!x.geometry) return;
         if (!x.geometry.boundingBox) x.geometry.computeBoundingBox();
-        _bx.copy(x.geometry.boundingBox).applyMatrix4(_m.multiplyMatrices(inv, x.matrixWorld));
-        box.union(_bx);
+        box.union(_bx.copy(x.geometry.boundingBox).applyMatrix4(_m.multiplyMatrices(inv, x.matrixWorld)));
       });
-      if (box.isEmpty()) box.set(new V3(-0.2, -0.05, -0.05), new V3(0.2, 0.05, 0.05));
-      return (o.userData.ghBox = box);
+      if (box.isEmpty()) {
+        // nothing known: a short squared timber along the line of the two hands
+        const k = T.pkt && T.pkt.l && T.pkt.r;
+        _a.set(1, 0, 0);
+        if (k) {
+          _a.set(k ? T.pkt.r[0] - T.pkt.l[0] : 1, T.pkt.r[2] - T.pkt.l[2], T.pkt.l[1] - T.pkt.r[1]);
+          if (!T.lokal) _a.applyMatrix4(_m2.extractRotation(inv));
+          _a.normalize();
+        }
+        _b.set(0, 1, 0).addScaledVector(_a, -_a.y);
+        if (_b.lengthSq() < 0.01) _b.set(0, 0, 1);
+        _b.normalize();
+        return { c: new V3(), a: [_a.clone(), _b.clone(), new V3().crossVectors(_a, _b)], h: [0.4, 0.04, 0.04] };
+      }
+      box.getSize(_s);
+      const d = [_s.x, _s.y, _s.z],
+        i = [0, 1, 2].sort((p, q) => d[q] - d[p]);
+      return (u.ghBox = { c: box.getCenter(new V3()), a: i.map(k => new V3().setComponent(k, 1)), h: i.map(k => d[k] / 2) });
     }
-    const teilNeu = () => ({ p: new V3(), ax: 0, sig: 0, w: new V3(), a: new V3(), c: new V3() });
+    // per hand: the place along the three axes, the axis the edge runs along, for a plate's edge the way into the plate (rand) or the face the
+    // palm lies on (flach), the chosen turn of the hand round the edge
+    const teilNeu = () => ({ u: [0, 0, 0], ax: 0, rand: 0, flach: 0, sig: 0, da: false, a: new V3() });
     const TG = { L: teilNeu(), R: teilNeu() };
-    // the part's frame against the figure's, once per picture
-    const TM = new THREE.Matrix4(),
-      TI = new THREE.Matrix4();
+    const TM = new THREE.Matrix4(); // the part's frame against the figure's
     function teilRahmen() {
       _qy.setFromAxisAngle(Y, Math.PI - FR.az * D2R);
       _m.compose(_a.set(FR.x, FR.z, -FR.y), _qy, _b.set(1, 1, 1)).invert();
       TM.multiplyMatrices(_m, T.obj.matrixWorld);
-      TI.copy(TM).invert();
     }
-    function teilPunkte() {
-      const b = teilBox(T.obj);
-      b.getSize(_s);
-      const d = [_s.x, _s.y, _s.z],
-        o = [0, 1, 2].sort((i, j) => d[j] - d[i]); // longest first
-      for (const sd of ['L', 'R']) {
-        const q = TG[sd],
-          pt = T.pkt && T.pkt[sd.toLowerCase()];
-        if (pt) {
-          if (T.lokal) q.p.set(pt[0], pt[1], pt[2]);
-          else q.p.set(pt[0], pt[2], -pt[1]).applyMatrix4(_m2.copy(T.obj.matrixWorld).invert());
-        } else {
-          // by itself: along the longest side, as far apart as the shoulders (or at the ends of something short)
-          b.getCenter(q.p);
-          const h = Math.min(d[o[0]] / 2, 0.3);
-          _c.setComponent(o[0], 1);
-          _c.set(0, 0, 0).setComponent(o[0], h);
-          // which end is on the left
-          _d.copy(_c).transformDirection(TM);
-          q.p.addScaledVector(_c, (_d.x >= 0 ? 1 : -1) * (sd === 'L' ? 1 : -1));
-        }
-        // the edge: the long side on which the point is not at the end
-        let ax = o[0];
-        if (d[o[1]] > 0.24) {
-          b.getCenter(_c);
-          const e0 = Math.abs(q.p.getComponent(o[0]) - _c.getComponent(o[0])) / (d[o[0]] / 2 || 1),
-            e1 = Math.abs(q.p.getComponent(o[1]) - _c.getComponent(o[1])) / (d[o[1]] / 2 || 1);
-          if (e0 > e1 && e0 > 0.8) ax = o[1];
-        }
-        if (q.ax !== ax) {
-          q.ax = ax;
-          q.sig = 0;
-        }
-        // into the part's middle line across the edge, where the edge is thin enough to be in the fist
-        b.getCenter(_c);
-        for (const i of [0, 1, 2]) if (i !== ax && d[i] <= 0.24) q.p.setComponent(i, _c.getComponent(i));
+    const PLATTE = 0.24; // wider than a hand can go round
+    const _ax = [new V3(), new V3(), new V3()],
+      _mi = new V3();
+    // a place on the part for a hand: along the axes u0, u1 (halves of the box at most), on an edge, a face or round a bar
+    function setzPunkt(sd, u0, u1, wo) {
+      const q = TG[sd],
+        h = T.box.h,
+        b = h[1] * 2 > PLATTE;
+      const ax = wo === 'ende' ? 1 : 0,
+        fl = wo === 'innen' ? -Math.sign(_ax[2].dot(_mi) || 1) : 0; // the face that looks at the body
+      const u = [clamp(u0, -h[0], h[0]), b ? clamp(u1, -h[1], h[1]) : 0, 0];
+      let rand = 0;
+      if (b && !fl) {
+        rand = Math.sign(u[1 - ax]) || -1;
+        u[1 - ax] = rand * h[1 - ax];
       }
+      if (fl) u[2] = fl * h[2];
+      if (q.ax !== ax || q.rand !== rand || q.flach !== fl || !q.da) q.sig = 0;
+      q.ax = ax;
+      q.rand = rand;
+      q.flach = fl;
+      for (let i = 0; i < 3; i++) q.u[i] = u[i];
+      q.da = true;
+    }
+    // where one takes hold of it: by the caller's two points, or by itself – a bar across in front at both sides of the middle, a bar along the
+    // side with the near hand at the hip and the far one ahead, a bar on the shoulder with one hand, a post with one hand over the other, a
+    // plate at its side edges, under its lower edge, flat on its face
+    function teilPunkte() {
+      const b = (T.box = teilBox(T.obj)),
+        h = b.h,
+        sk = P.h / 1.8;
+      for (let i = 0; i < 3; i++) _ax[i].copy(b.a[i]).transformDirection(TM);
+      _mi.copy(b.c).applyMatrix4(TM);
+      const platte = h[1] * 2 > PLATTE,
+        pkt = T.pkt;
+      if (pkt && (pkt.l || pkt.r)) {
+        TG.L.da = TG.R.da = false;
+        const uv = { L: null, R: null };
+        for (const sd of ['L', 'R']) {
+          const pt = pkt[sd.toLowerCase()];
+          if (!pt) continue;
+          if (T.lokal) _d.set(pt[0], pt[1], pt[2]);
+          else _d.set(pt[0], pt[2], -pt[1]).applyMatrix4(_m2.copy(T.obj.matrixWorld).invert());
+          _d.sub(b.c);
+          uv[sd] = [_d.dot(b.a[0]), _d.dot(b.a[1])];
+        }
+        if (uv.L && uv.R && Math.abs(_ax[0].x) < 0.5 && Math.abs(_ax[0].y) < 0.5) {
+          // both on one side of the body, one behind the other: the far hand comes in front
+          const vL = uv.L[0] * _ax[0].z,
+            vR = uv.R[0] * _ax[0].z,
+            rechts = _mi.x < 0;
+          if (rechts ? vL < vR : vR < vL) [uv.L, uv.R] = [uv.R, uv.L];
+        }
+        for (const sd of ['L', 'R']) {
+          const u = uv[sd];
+          if (!u) continue;
+          let wo = 'kante';
+          if (platte) {
+            const e0 = h[0] - Math.abs(u[0]),
+              e1 = h[1] - Math.abs(u[1]);
+            wo = Math.min(e0, e1) > 0.09 ? 'innen' : e0 < e1 ? 'ende' : 'kante';
+          }
+          setzPunkt(sd, u[0], u[1], wo);
+        }
+        return;
+      }
+      const quer = Math.abs(_ax[0].x),
+        auf = Math.abs(_ax[0].y),
+        sX = Math.sign(_ax[0].x) || 1,
+        sY = Math.sign(_ax[0].y) || 1,
+        sZ = Math.sign(_ax[0].z) || 1;
+      // where along the long axis a level or a depth is
+      const beiX = x => ((x - _mi.x) / (_ax[0].x || 1e-3)) * 1,
+        beiY = y => (y - _mi.y) / (_ax[0].y || 1e-3),
+        beiZ = z => (z - _mi.z) / (_ax[0].z || 1e-3);
+      const nah = _mi.x < 0 ? 'R' : 'L',
+        fern = nah === 'R' ? 'L' : 'R';
+      TG.L.da = TG.R.da = false;
+      if (!platte) {
+        if (auf > 0.75) {
+          // upright: one hand over the other
+          const lo = _mi.y - h[0] * auf + 0.06,
+            hi = _mi.y + h[0] * auf - 0.06,
+            m = clamp(1.12 * sk, lo + 0.14, hi - 0.14);
+          setzPunkt('R', beiY(m + 0.15), 0);
+          setzPunkt('L', beiY(m - 0.15), 0);
+        } else if (quer > 0.6) {
+          const w = Math.min(h[0] * 0.84, 0.27 * sk),
+            m = clamp(beiX(0) * sX, -h[0] + w, h[0] - w); // the middle of the body, as far as the bar goes
+          setzPunkt('L', (m + w) * sX, 0);
+          setzPunkt('R', (m - w) * sX, 0);
+        } else if (_mi.y > R.mass.schulter - 0.02 && Math.abs(_mi.x) > 0.08) setzPunkt(nah, beiZ(0.36 * sk), 0);
+        else if (Math.abs(_mi.x) < 0.1) {
+          setzPunkt('R', beiZ(_mi.z * 0 + 0.3 * sk), 0);
+          setzPunkt('L', beiZ(0.52 * sk), 0);
+        } else {
+          setzPunkt(nah, beiZ(0.0), 0);
+          setzPunkt(fern, beiZ(0.3 * sk), 0);
+        }
+        return;
+      }
+      const dv = Math.abs(_ax[2].z),
+        ds = Math.abs(_ax[2].x);
+      if (ds > 0.6) {
+        // a plate along the side: the near hand under the lower edge, the far one flat on it, ahead
+        const u1 = Math.sign(_ax[1].y) || 1;
+        if (auf < 0.6) {
+          setzPunkt(nah, beiZ(0.04), -u1 * h[1]);
+          setzPunkt(fern, beiZ(0.3 * sk), clamp((1.2 * sk - _mi.y) * u1, -h[1] + 0.12, h[1] - 0.12), 'innen');
+        } else {
+          setzPunkt(nah, -sY * h[0], 0, 'ende');
+          setzPunkt(fern, clamp(beiY(1.2 * sk), -h[0] + 0.12, h[0] - 0.12), 0, 'innen');
+        }
+        return;
+      }
+      // in front of the body, upright (dv) or lying: at the two side edges if the arms are wide enough, else under the lower / near edge
+      const breit = quer > 0.6 ? h[0] : h[1],
+        lo = quer > 0.6 ? 1 : 0;
+      if (breit <= 0.6) {
+        const y = dv > 0.6 ? clamp(1.0 * sk - _mi.y, -h[lo] + 0.08, h[lo] - 0.08) * (Math.sign(_ax[lo].y) || 1) : 0;
+        const sB = Math.sign((quer > 0.6 ? _ax[0] : _ax[1]).x) || 1;
+        for (const [sd, k] of [
+          ['L', 1],
+          ['R', -1],
+        ])
+          if (quer > 0.6) setzPunkt(sd, k * sB * h[0], y, 'ende');
+          else setzPunkt(sd, y, k * sB * h[1]);
+      } else {
+        const v = dv > 0.6 ? -(Math.sign(_ax[lo].y) || 1) : -(Math.sign(_ax[lo].z) || 1);
+        for (const [sd, k] of [
+          ['L', 1],
+          ['R', -1],
+        ])
+          if (quer > 0.6) setzPunkt(sd, beiX(0.27 * k * sk), v * h[1]);
+          else setzPunkt(sd, v * h[0], (0.27 * k * sk - _mi.x) * (Math.sign(_ax[1].x) || 1), 'ende');
+      }
+    }
+    const _in = new V3(),
+      _f0 = new V3(),
+      _ff = new V3();
+    function teilOrt(sd, out) {
+      const q = TG[sd],
+        b = T.box;
+      out.copy(b.c);
+      for (let i = 0; i < 3; i++) out.addScaledVector(b.a[i], q.u[i]);
+      return out.applyMatrix4(TM);
     }
     function teilZiel(sd, z) {
       const q = TG[sd],
-        b = T.obj.userData.ghBox;
-      q.a.set(0, 0, 0).setComponent(q.ax, 1).transformDirection(TM);
-      z.P.copy(q.p).applyMatrix4(TM);
-      z.f = z.fl = null;
-      const probe = sig => {
-        z.t.copy(q.a).multiplyScalar(sig);
-        z.r = 0.02;
-        for (let i = 0; i < 2; i++) {
-          R.greife(sd, z);
-          // how far the part's skin is from the point towards the palm
-          _c.copy(R.hand[sd].innen).applyQuaternion(R.hand[sd].H.wq).negate();
-          _d.copy(_c).transformDirection(TI);
-          let l = 9;
-          for (let k = 0; k < 3; k++) {
-            const v = _d.getComponent(k);
-            if (Math.abs(v) < 0.2 || k === q.ax) continue;
-            l = Math.min(l, ((v > 0 ? b.max : b.min).getComponent(k) - q.p.getComponent(k)) / v);
-          }
-          z.r = clamp(l, 0.004, 0.14);
-        }
+        b = T.box,
+        M = R.mess[sd],
+        hd = R.hand[sd];
+      teilOrt(sd, z.P);
+      if (q.flach) {
+        // the palm flat on the face, the fingers up and ahead
+        z._fl.copy(b.a[2]).transformDirection(TM).multiplyScalar(-q.flach);
+        z._f.set(0, 0.75, 0.65);
+        z.f = z._f;
+        z.fl = z._fl;
+        z.r = -0.004;
         R.greife(sd, z);
-        const M = R.mess[sd];
-        return (M.w / 35) ** 2 + (M.tw / 75) ** 2 + (M.d / 0.03) ** 2;
+        R.finger(sd, 'flach');
+        return;
+      }
+      q.a.copy(b.a[q.ax]).transformDirection(TM);
+      const probe = sig => {
+        z.f = z.fl = null;
+        z.t.copy(q.a).multiplyScalar(sig);
+        if (q.rand) {
+          // the edge of a plate lies across the palm, fingers on one face, thumb on the other; the hand may turn round the edge a little
+          z.r = 0.004;
+          R.greife(sd, z);
+          _in.copy(b.a[1 - q.ax]).transformDirection(TM).multiplyScalar(-q.rand); // the way into the plate = out of the palm
+          _f0.crossVectors(z.t, _in).multiplyScalar(sd === 'R' ? -1 : 1);
+          _ff.copy(hd.f).applyQuaternion(hd.H.wq);
+          _ff.addScaledVector(z.t, -_ff.dot(z.t)).normalize();
+          _c.crossVectors(_f0, _ff);
+          const w = Math.atan2(_c.dot(z.t), _f0.dot(_ff)),
+            k = clamp(w, -0.6, 0.6);
+          if (k !== w) {
+            z._f.copy(_f0).applyAxisAngle(z.t, k);
+            z.f = z._f;
+            R.greife(sd, z);
+          }
+        } else {
+          z.r = b.h[2];
+          for (let i = 0; i < 2; i++) {
+            R.greife(sd, z);
+            // how far the skin of the part is from its middle line towards the palm
+            _c.copy(hd.innen).applyQuaternion(hd.H.wq);
+            let l = 9;
+            for (const k of [1, 2]) {
+              const v = Math.abs(_d.copy(b.a[k]).transformDirection(TM).dot(_c));
+              if (v > 0.25) l = Math.min(l, b.h[k] / v);
+            }
+            z.r = clamp(l, 0.004, 0.13);
+          }
+          R.greife(sd, z);
+        }
+        // a load lies on the palm or hangs in the fingers, it does not hang under a hand that comes from above
+        _c.copy(hd.innen).applyQuaternion(hd.H.wq);
+        const last = z.P.y < R.mass.schulter + 0.1 ? Math.max(0, -_c.y - 0.15) * 2.2 : 0;
+        return (M.w / 32) ** 2 + (M.tw / 75) ** 2 + (M.d / 0.03) ** 2 + last * last;
       };
       if (!q.sig) {
         const p = probe(1),
@@ -419,7 +583,36 @@ export const GGHAND = (() => {
         q.sig = p <= m ? 1 : -1;
       }
       probe(q.sig);
-      R.finger(sd, z.r < 0.03 ? 'greif' : z.r < 0.05 ? 'rund' : 'haken');
+      R.finger(sd, q.rand ? 'kante' : z.r < 0.024 ? 'greif' : z.r < 0.042 ? 'rund' : 'haken');
+    }
+    // the trunk turns and leans towards a part at the side that the arms alone do not reach (over the clip of walking)
+    function dreheZum() {
+      const n = R.n;
+      for (let it = 0; it < 3; it++) {
+        let w = 0,
+          v = 0;
+        for (const sd of ['L', 'R']) {
+          if (!TG[sd].da) continue;
+          const G = R.arm[sd];
+          teilOrt(sd, _a).sub(G.A.wp);
+          const ue = _a.length() - 0.05 - G.L * 0.95;
+          if (ue <= 0.004) continue;
+          _a.normalize();
+          w += clamp(-_a.x * (sd === 'L' ? 1 : -1) * 0 + (sd === 'L' ? -1 : 1) * Math.max(0, _a.z), -1, 1) * ue * 3.2;
+          v += Math.max(0, _a.z * 0.6 - _a.y * 0.8) * ue * 1.5;
+          if (_a.x * (sd === 'L' ? 1 : -1) < -0.3) w += (sd === 'L' ? -1 : 1) * ue * 2.4;
+        }
+        if (!w && !v) return;
+        w = clamp(w, -0.28, 0.28);
+        v = clamp(v, 0, 0.16);
+        for (const j of [n.Spine1, n.Spine2]) {
+          R.fkJ(j);
+          R.dreh(j, 0, 1, 0, w * 0.5);
+          R.dreh(j, 1, 0, 0, v * 0.5);
+        }
+        for (const j of [n.Neck, n.Head, n.LeftShoulder, n.LeftArm, n.RightShoulder, n.RightArm]) R.fkJ(j);
+        R.brustkorb();
+      }
     }
     function arme() {
       R.brustkorb();
@@ -435,11 +628,14 @@ export const GGHAND = (() => {
           R.greife(sd, z);
           R.finger(sd, z.h, z.h2, z.hw);
         }
-        const M = R.mess[sd];
-        mess.hand = Math.max(mess.hand, M.d);
-        mess.gelenk = Math.max(mess.gelenk, M.w);
-        mess.dreh = Math.max(mess.dreh, Math.abs(M.tw));
+        messe(sd);
       }
+    }
+    function messe(sd) {
+      const M = R.mess[sd];
+      mess.hand = Math.max(mess.hand, M.d);
+      mess.gelenk = Math.max(mess.gelenk, M.w);
+      mess.dreh = Math.max(mess.dreh, Math.abs(M.tw));
     }
     // the head turns to what it looks at: a third the neck, the rest the head, no further than a neck can
     function kopf(ziel, w) {
@@ -496,11 +692,13 @@ export const GGHAND = (() => {
       R.brustkorb();
       if (T) {
         teilRahmen();
-        for (const sd of ['L', 'R']) {
-          H[sd].teil = T.obj;
-          H[sd].w = 1;
-          teilZiel(sd, H[sd]);
-        }
+        dreheZum();
+        mess.hand = mess.gelenk = mess.dreh = mess.spitze = 0;
+        for (const sd of ['L', 'R'])
+          if (TG[sd].da) {
+            teilZiel(sd, H[sd]);
+            messe(sd);
+          } else if (w < 0.5) haengt(sd);
       }
       if (S.blick && w < 0.9) {
         hin(S.blick[0], S.blick[1], S.blick[2], H.blick);
@@ -647,11 +845,13 @@ export const GGHAND = (() => {
       if (T) teilRahmen();
       K.D.bewege(K, t, H, GGGRIFFE);
       if (T && K.D.teil)
-        for (const sd of ['L', 'R']) {
-          H[sd].teil = T.obj;
-          H[sd].w = 1;
-          H[sd].P.copy(TG[sd].p).applyMatrix4(TM);
-        }
+        for (const sd of ['L', 'R'])
+          if (TG[sd].da) {
+            const z = H[sd];
+            z.teil = T.obj;
+            z.w = 1;
+            teilOrt(sd, z.P);
+          }
       koerper();
       mess.spitze = 0;
       if (K.W && K.spitze) {
@@ -725,8 +925,8 @@ export const GGHAND = (() => {
           return;
         }
         const neuT = !T || T.obj !== obj;
-        if (neuT) {
-          T = { obj, pkt: null, lokal: false };
+        if (neuT || T.kasten !== obj.userData.kasten) {
+          T = { obj, pkt: null, lokal: false, kasten: obj.userData.kasten, box: null, neu: true, zwei: true };
           TG.L.sig = TG.R.sig = 0;
         }
         if (pkt || neuT) {

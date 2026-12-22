@@ -59,6 +59,80 @@ const HAND = {
     WB.tafel(z, namen.length);
     return R.mess[sd];
   },
+  // carrying as the stage does it (gg/gg_schau_rein.js trageLage, trageAchsen, griffe): l = [long, second, thin], one person or two walking along y
+  trage(art, l, o = {}) {
+    const zu2 = /2|zwei/.test(art),
+      [a, b, c] = l,
+      T = WB.THREE,
+      halb = art === 'kurz2' ? Math.max(0.52, a / 2 + 0.22) : Math.min(2.2, Math.max(0.5, a / 2 - 0.32)),
+      zwei = zu2 ? [FIG[o.wer || 0], FIG[o.wer2 ?? 1]] : [FIG[o.wer || 0]],
+      z = [];
+    FIG.forEach(f => (f.g.visible = zwei.includes(f)));
+    for (const m of stuetzen.splice(0)) WB.scene.remove(m);
+    const h = Math.min(...zwei.map(f => f.person.h)),
+      A = { arm: ['x', 'y', 'z'], schulter: ['y', 'x', 'z'], platte: a > 1.25 ? ['z', 'x', 'y'] : ['x', 'z', 'y'], kurz2: ['y', 'x', 'z'] }[art] || ['y', 'z', 'x'],
+      E = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] },
+      ax = A.map(k => E[k]),
+      s = o.s ?? 1;
+    let vor = 0,
+      quer = 0,
+      hoch = 1;
+    if (art === 'arm') ((vor = 0.3 + Math.min(0.22, b / 2)), (hoch = h * 0.56 + c / 2));
+    else if (art === 'schulter') ((vor = 0.08), (quer = 0.2), (hoch = h * 0.835 + c / 2));
+    else if (art === 'platte') ((vor = 0.34), (hoch = Math.max(h * 0.6, 0.28 + (a > 1.25 ? a : b) / 2)));
+    else if (art === 'platte2') ((quer = 0.3 * s), (hoch = (o.unten ?? 0.34) + b / 2));
+    else if (art === 'kurz2') hoch = h * 0.5;
+    else ((quer = 0.29 * s), (hoch = h * (o.hk ?? 0.52)));
+    if (o.hoch) hoch = o.hoch;
+    const G = r => {
+      if (art === 'arm') return [-1, 1].map(k => [k * Math.min(a * 0.42, 0.26), 0, -c / 2]);
+      if (art === 'schulter') return [null, [0.3, 0, 0]];
+      if (art === 'platte') return a > 1.25 ? [[-0.12, -b / 2, 0], [-0.12, b / 2, 0]] : [[-a / 2, -0.05, 0], [a / 2, -0.05, 0]];
+      const k = r ? -1 : 1;
+      if (art === 'kurz2') return [-1, 1].map(v => [k * Math.max(0.05, a / 2 - 0.06), v * Math.min(b / 2, 0.24), -c / 4]);
+      const u = k * halb;
+      if (art === 'platte2') return [[u - 0.1 * k, -b / 2, 0], [u + 0.12 * k, Math.min(b / 2, -b / 2 + 0.62), 0]];
+      return [[u - 0.17, 0, 0], [u + 0.17, 0, 0]];
+    };
+    const d = [0, 1, 2].map(i => Math.abs(ax[0][i]) * a + Math.abs(ax[1][i]) * b + Math.abs(ax[2][i]) * c),
+      me = new T.Mesh(new T.BoxGeometry(d[0], d[2], d[1]), WB.mat(art.startsWith('platte') ? { color: 0xbfd6da, transparent: true, opacity: 0.5 } : { color: 0xc9a46c })),
+      tr = zwei.map(() => new T.Object3D());
+    me.castShadow = true;
+    WB.scene.add(me);
+    stuetzen.push(me);
+    const bild = y => {
+      const mt = [quer, y + vor, hoch];
+      me.position.copy(WB.V(...mt));
+      zwei.forEach((f, r) => {
+        const fy = y + (zu2 ? (r ? -halb : halb) : 0),
+          pt = G(r).map(e => e && [0, 1, 2].map(i => mt[i] + ax[0][i] * e[0] + ax[1][i] * e[1] + ax[2][i] * e[2]));
+        tr[r].position.copy(WB.V(...mt));
+        tr[r].userData.kasten = { a: ax, l };
+        tr[r].updateMatrixWorld(true);
+        if (pt[0] && pt[0][0] > pt[1][0] + 0.02) pt.reverse();
+        f.geh([0, fy, 0, 0], 1 / 24);
+        if (o.pkt) f.traegt(tr[r], { l: pt[0], r: pt[1] });
+        else f.traegt(tr[r]);
+        f.takt(1 / 24);
+      });
+    };
+    const m = [];
+    for (const [i, von] of (o.von || [[1.9, 1.3, 1.5], [-2, 0.9, 1.45], [0.2, 2.6, 1.35], [1.3, -1.8, 1.8]]).entries())
+      z.push({
+        vor: () => {
+          for (let k = 0; k < 30; k++) bild(i * 0.32 + k * 0.035);
+          m.push(zwei.map(f => [f.mess.hand, f.mess.gelenk, f.mess.dreh].map((v, j) => +(j ? v : v * 1000).toFixed(0))));
+          const k2 = zu2 ? 1.2 + a * 0.35 : 1.15;
+          z[i].von = [von[0] * k2, i * 0.32 + 1.0 + von[1] * k2, von[2]];
+          z[i].nach = [0.1, i * 0.32 + 1.05, 0.95];
+        },
+        fov: 40,
+        r: 3,
+        text: art + ' ' + l.join(' × '),
+      });
+    WB.tafel(z, 4);
+    return m;
+  },
   // one grip as a sheet: the phases (seconds) in columns, seen from the right front and from the left; o: { h: height of the place, wer, seite, … }
   async griff(art, o = {}) {
     const f = FIG[o.wer || 0],
