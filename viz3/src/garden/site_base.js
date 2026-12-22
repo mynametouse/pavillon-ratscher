@@ -64,6 +64,37 @@ export function worldOf(b, lx, ly) {
     vy = [Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2)];
   return [b.c[0] + lx * ux[0] + ly * vy[0], b.c[1] + lx * ux[1] + ly * vy[1]];
 }
+// echt-bauen passung: the walls of the buildings of today as their modules build them, and the openings in them – what is built on to a
+// house leans on them (gbau/gb_passung.js; also BUILD[key].oeff). hauswaende(key, b, L): L in the building's own frame, one row a wall:
+// [run 'x' | 'y', c (where on the other axis its outer face lies), a0, a1, out +1 | −1, art, the openings as lw() cuts them]. art: 'wand'
+// (boards on a frame), 'blech' (sheet metal), 'pfosten' (an open side: posts under a plate), 'glas'. Kept in the site's frame where the
+// building first stands: { a, b, n, art, oeff: [{ a, b, s, h, tuer }] } – a to b with the house at one's back seen from left to right …
+// (n = the outward normal turned back by a quarter), the openings' a, b in metres from a, s and h over the ground.
+export const HAUSWAENDE = {};
+export function hauswaende(key, b, L) {
+  HAUSWAENDE[key] = L.map(([run, c, a0, a1, out, art, ops = []]) => {
+    // the way along the wall that is +x of what is built on: (n.y, −n.x)
+    const vor = run === 'x' ? out > 0 : out < 0,
+      P = a => (run === 'x' ? worldOf(b, a, c) : worldOf(b, c, a)),
+      m = P((a0 + a1) / 2),
+      q = run === 'x' ? worldOf(b, (a0 + a1) / 2, c + out) : worldOf(b, c + out, (a0 + a1) / 2);
+    return {
+      a: P(vor ? a0 : a1),
+      b: P(vor ? a1 : a0),
+      n: [q[0] - m[0], q[1] - m[1]],
+      art,
+      oeff: ops
+        .map(o => ({
+          a: vor ? o.a0 - a0 : a1 - o.a1,
+          b: vor ? o.a1 - a0 : a1 - o.a0,
+          s: o.s,
+          h: o.h,
+          tuer: o.s < 0.45,
+        }))
+        .sort((p, r) => p.a - r.a),
+    };
+  });
+}
 // tilted slab in the local frame: box w (x) × d (along the slope, y) × t, raised by dz over its length (slope along local y, +y end higher)
 export function slopeSlab(g, cx, cy, zc, w, d, t, dz, m, o = {}) {
   const L = Math.hypot(d, dz);

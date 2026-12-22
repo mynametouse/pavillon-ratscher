@@ -75,6 +75,8 @@ export const GBLISTE = (() => {
     const b = r.bez;
     if (r.kat === 'Fundament') {
       const f = GBKAT.FUNDAMENTE.find(e => b.startsWith(e.name.split(' (')[0]));
+      // (echt-bauen assistent: the small slabs under a veranda's joists are pieces, not a poured slab by the square metre)
+      if (b.startsWith('Betonplatten 30')) return [r.m2 * 3.5, false];
       if (b.startsWith('Betonplatte')) return [r.m2 * 95, false];
       return [r.m2 * (f ? f.eur : 12), false];
     }
@@ -86,7 +88,7 @@ export const GBLISTE = (() => {
     }
     if (r.kat === 'Wände') return [r.m2 * (o.wand === 'block' ? PREIS.block_m2 : PREIS.fassade_m2), true];
     if (r.kat === 'Boden')
-      return b.startsWith('Dielen')
+      return /^(Terrassend|D)ielen/.test(b) // (echt-bauen assistent: a veranda's deck is timber too)
         ? [r.m2 * PREIS.dielen_m2, true]
         : b.startsWith('Kies')
           ? [r.m2 * PREIS.kies_m2, false]
@@ -233,6 +235,23 @@ export const GBLISTE = (() => {
         ['Gehwegplatten', 6, false],
         ['Terrassenschrauben', 0.12, false],
         ['Trittplatten', 14, false],
+        // echt-bauen gelaende: walls, terraces, steps (natural stone from the quarry, by the tonne)
+        ['Mauersteine Naturstein', 165, false],
+        ['Hintermauerung', 45, false],
+        ['Decksteine Naturstein', 48, false],
+        ['Schotter 0/32', 52, false],
+        ['Dränagekies', 58, false],
+        ['Filtervlies', 2, false],
+        ['Dränrohr', 4, false],
+        ['Füllboden', 0, false],
+        ['Noppenbahn', 6, false],
+        ['Gabionenkörbe', 58, false],
+        ['Gabionensteine', 62, false],
+        ['Blockstufen Naturstein', 48, false],
+        ['Pfostenträger', 9, false],
+        ['Findlinge', 85, false],
+        ['Mutterboden', 0, false],
+        ['Betonplatten als Auflager', 3.5, false],
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }
@@ -337,5 +356,5 @@ export const GBLISTE = (() => {
     );
     return L.join('\n');
   }
-  return { rows, summe, text, PREIS, de };
+  return { rows, summe, text, PREIS, de, preis }; // echt-bauen heft: preis – the booklet's shopping list names the price of every row
 })();

@@ -1,0 +1,2 @@
+# echt-bauen assistent: the questions, the walls, three proposals, setting, the measures – one job of its own in the feature CI
+garten_assistent

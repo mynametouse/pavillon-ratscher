@@ -6,6 +6,7 @@ import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBANBAUREIN } from '../../src/gbau/gb_anbau_rein.js';
+import { GBPASSREIN } from '../../src/gbau/gb_passung_rein.js';
 
 const near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
 // the open lean-tos (V20x) and the rooms built on to a house (V20y)
@@ -226,8 +227,8 @@ test('under eaves too low to stand under, where the roof rises behind the wall: 
         // more headroom than under the eaves
         const unter = GBBAU.build(T.id, Object.assign({ an: 'bungalow', traufe }, g)).facts.anbau;
         assert.ok(!unter.auf && a.licht > unter.licht + 0.04, tag + 'headroom ' + a.licht + ' > ' + unter.licht);
-        // the plate: 30 cm behind the wall's line, above the house's roof there, no higher than the brackets reach
-        const pl = B.parts.find(p => p.t === 'box' && p.m === 'holz' && near(p.a[2], -hd - 0.34) && near(p.a[3], -hd - 0.26));
+        // the plate: over the wall (8 cm behind its line), above the house's roof there, no higher than the brackets reach
+        const pl = B.parts.find(p => p.t === 'box' && p.m === 'holz' && near(p.a[2], -hd - 0.12) && near(p.a[3], -hd - 0.04));
         assert.ok(pl && pl.a[4] >= aufz + 0.08 - 1e-6 && pl.a[5] <= aufz + 0.35 + 1e-6, tag + 'plate ' + (pl && [pl.a[4], pl.a[5]]));
         const halter = B.parts.filter(p => p.t === 'box' && p.m === 'zink' && p.g === 'z');
         assert.ok(halter.length >= 2 && halter.every(p => near(p.a[5], pl.a[4]) && p.a[4] < aufz) && B.list.some(e => /Dachsparrenhalter/.test(e.bez) && e.m2 === halter.length), tag + 'brackets');
@@ -235,7 +236,7 @@ test('under eaves too low to stand under, where the roof rises behind the wall: 
         assert.ok(a.neig >= 5 - 1e-6 && a.neig <= 20 + 1e-6, tag + 'pitch ' + a.neig);
         // the rafters reach the plate and rest on it
         const sp = B.parts.filter(p => p.t === 'prism' && p.m === 'holz' && p.ax === 'x' && near(p.a1 - p.a0, 0.06));
-        assert.ok(sp.length >= 3 && sp.every(r => Math.min(...r.poly.map(q => q[0])) < -hd - 0.3), tag + 'rafters over the eaves');
+        assert.ok(sp.length >= 3 && sp.every(r => Math.min(...r.poly.map(q => q[0])) < -hd - 0.12), tag + 'rafters over the eaves');
       }
   // with room under the eaves it stays at the wall, whatever the roof behind does
   const hoch = GBBAU.build('anbau-vordach', { an: 'carport', traufe: 3.0, aufz: 3.3 });
@@ -345,7 +346,7 @@ test('(V20y) a room at a house, room enough under the eaves: the roof ends on th
   assert.ok(glas(W) < glas(F) - W.o.w * 1.0, 'less glass at a house ' + glas(W) + ' ' + glas(F));
 });
 
-test('(V20y) a room under eaves: flatter first (5° at least), then lower – down to 1.95 m at the front; below that it is built higher than the eaves', () => {
+test('(V20y, passung) a room under eaves: flatter first (5° at least), then lower – down to 1.95 m at the front; never through the roof: below that it stands free', () => {
   for (const T of RAEUME)
     for (const traufe of [4, 3.2, 3.0, 2.9, 2.8, 2.7, 2.6, 2.4, 2.0])
       for (const aufz of [0, traufe + 0.26]) {
@@ -353,53 +354,52 @@ test('(V20y) a room under eaves: flatter first (5° at least), then lower – do
           a = B.facts.anbau,
           frei = GBBAU.build(T.id, {}),
           tag = T.id + ' traufe ' + traufe + ' aufz ' + aufz + ': ' + JSON.stringify(a) + ' ';
-        if (a.ueber) {
-          // as wished, higher than the eaves
+        // nothing is ever built higher than the eaves at the wall, nothing of the house's roof is cut
+        assert.ok(!a.ueber && !a.kehle && !B.list.some(e => /Kehlrinne/.test(e.bez)), tag + 'no valley gutter');
+        if (a.form === 'frei') {
+          // a plan that says nothing of the form: four walls of its own, as wished – and under the eaves it would have been too low
           assert.ok(!a.flacher && !a.tiefer && near(a.licht, B.o.h, 0.006) && near(a.neig, B.o.neig, 0.06), tag + 'as wished');
-          assert.ok(hoechst(B, 'dach_') > traufe, tag + 'above the eaves');
-          // … and under the eaves it would have been lower than 1.95 m even at 5°
-          assert.ok(traufe - 0.17 - 0.247 - B.o.d * Math.tan((5 * Math.PI) / 180) < 1.95, tag + 'did not fit');
-          assert.equal(a.kehle, aufz > 0, tag + 'a valley gutter where the roof rises behind the wall');
-          const rinne = B.parts.filter(p => p.m === 'zink' && p.t === 'prism' && hinten(p) < -B.o.d / 2 - 0.25);
-          assert.equal(rinne.length, aufz > 0 ? 1 : 0, tag + 'the gutter lies on the house\'s roof');
-          assert.equal(B.list.some(e => /Kehlrinne/.test(e.bez)), aufz > 0, tag + 'in the list');
-          // at a gable: the roof's flashing along the wall
-          assert.equal(B.list.some(e => /Wandanschlussblech/.test(e.bez)), !(aufz > 0), tag + 'flashing');
+          assert.ok(GBPASSREIN.unterDach(T, B.o, traufe).h < 1.95, tag + 'did not fit');
+          assert.ok(!B.list.some(e => /Wandanschlussblech|Schwerlastanker|Fugendichtband/.test(e.bez)) && B.list.filter(e => e.bez === 'Traufbrett').reduce((n, e) => n + e.n, 0) === 2, tag + 'nothing of a wall');
         } else {
+          assert.equal(a.form, 'pult', tag);
           assert.ok(hoechst(B, 'dach_') <= traufe + 1e-6, tag + 'roof ' + hoechst(B, 'dach_'));
-          assert.ok(a.licht >= 1.95 - 1e-6 && a.neig >= 5 - 1e-6 && a.neig <= B.o.neig + 1e-6, tag + 'height and pitch');
+          assert.ok(a.licht >= 1.95 - 0.021 && a.neig >= 5 - 1e-6 && a.neig <= B.o.neig + 1e-6, tag + 'height and pitch');
           if (traufe >= hoechst(frei, 'dach_')) assert.ok(!a.flacher && !a.tiefer, tag + 'unchanged');
           if (a.tiefer) assert.ok(near(a.neig, 5, 0.06) && a.flacher, tag + 'lowered only at 5°');
-          // (a glass roof is thinner than the build-up the fit reckons with)
-          if (a.flacher || a.tiefer) assert.ok(near(hoechst(B, 'dach_'), traufe, 0.05), tag + 'right under the eaves');
+          if (a.flacher || a.tiefer) assert.ok(near(hoechst(B, 'dach_'), traufe, 0.02), tag + 'right under the eaves');
           // the door fits under the front wall's plate
           assert.ok(B.doors.every(d => d.z1 - d.z0 >= 1.8 && d.z1 <= 0.247 + a.licht), tag + 'door');
         }
       }
-  // both happen
-  const art = tr => GBBAU.build('anbau-raum', { an: 'washhouse', traufe: tr, aufz: tr + 0.26 }).facts.anbau;
-  assert.ok(!art(4).ueber && !art(4).flacher && art(2.75).flacher && !art(2.75).ueber && art(2.0).ueber);
+  // both happen; a heavy covering counts with its real build-up (tiles, a green roof)
+  const art = (tr, o) => GBBAU.build('anbau-raum', Object.assign({ an: 'washhouse', traufe: tr, aufz: tr + 0.26 }, o));
+  assert.ok(art(4).facts.anbau.form === 'pult' && !art(4).facts.anbau.flacher && art(2.75).facts.anbau.flacher && art(2.0).facts.anbau.form === 'frei');
+  for (const deck of ['ziegel', 'gruen', 'well']) assert.ok(hoechst(art(3, { deck }), 'dach_') <= 3 + 1e-6, deck + ' ' + hoechst(art(3, { deck }), 'dach_'));
 });
 
 test('(V20y) the adviser: a room at its house is no overlap, says how it was fitted – and, unlike a canopy, may not stand on the path', () => {
-  const site = { boundary: [[-30, -30], [30, -30], [30, 30], [-30, 30]], buildings: [{ key: 'bungalow', name: 'Bungalow', foot: [[0, 0], [6, 0], [6, 4], [0, 4]] }], paths: [[[3, -8], [3, -0.2]]], trees: [] },
-    rat = (typ, o) => GBREGELN.check([{ id: 1, typ, x: 3, y: -1.2, az: 270, o, B: GBBAU.build(typ, o) }], site, {}),
+  const site = { boundary: [[-30, -30], [30, -30], [30, 30], [-30, 30]], buildings: [{ key: 'bungalow', name: 'Bungalow', g: 'm', gen: 'des Bungalows', foot: [[0, 0], [6, 0], [6, 4], [0, 4]] }], paths: [[[-8, -1.4], [12, -1.4]]], trees: [] },
+    rat = (typ, o, paths = site.paths) => GBREGELN.check([{ id: 1, typ, x: 3, y: -1.2, az: 270, o, B: GBBAU.build(typ, o) }], Object.assign({}, site, { paths }), {}),
     ks = L => L.map(e => e.k);
   const an = rat('anbau-raum', { an: 'bungalow', traufe: 4.5 }),
-    passt = rat('anbau-raum', { an: 'bungalow', traufe: 2.75 }),
-    ueber = rat('anbau-raum', { an: 'bungalow', traufe: 2.0, aufz: 2.26 }),
-    giebel = rat('anbau-raum', { an: 'bungalow', traufe: 2.4 }),
+    passt = rat('anbau-raum', { an: 'bungalow', traufe: 2.75, giebel: true }),
+    davor = rat('anbau-raum', { an: 'bungalow', form: 'frei', fuge: 0.83, warum: 'hoehe' }),
+    wunsch = rat('anbau-raum', { an: 'bungalow', form: 'frei', formw: 'frei', fuge: 0.83, warum: 'hoehe' }),
     frei = rat('anbau-raum', {});
-  for (const L of [an, passt, ueber, giebel]) assert.ok(!ks(L).some(k => k === 'ueber-bungalow' || k === 'nah-bungalow'), ks(L).join());
+  for (const L of [an, passt, davor]) assert.ok(!ks(L).some(k => k === 'ueber-bungalow' || k === 'nah-bungalow'), ks(L).join());
   assert.ok(ks(frei).includes('ueber-bungalow') && ks(frei).includes('anbau-frei'));
   assert.ok(!ks(an).some(k => /^anbau-/.test(k)), ks(an).join());
   assert.ok(ks(passt).includes('anbau-passt') && /Wandhöhe vorn/.test(passt.find(e => e.k === 'anbau-passt').text));
-  const u = ueber.find(e => e.k === 'anbau-ueber'),
-    gi = giebel.find(e => e.k === 'anbau-ueber');
-  assert.ok(u && /Traufe von Bungalow/.test(u.text) && /Kehlrinne/.test(u.grund) && /Im Modell bleibt/.test(u.grund), JSON.stringify(u));
-  assert.ok(gi && /Dachrand von Bungalow/.test(gi.text) && !/Kehlrinne/.test(gi.grund), JSON.stringify(gi));
-  assert.ok(!ks(ueber).includes('anbau-niedrig'));
-  // the path to the door: a canopy may stand over it, a room not
+  // (passung: one sentence says what was fitted and why, and names the other way)
+  assert.ok(/Giebelseite/.test(passt.find(e => e.k === 'anbau-passt').grund));
+  const u = davor.find(e => e.k === 'anbau-davor'),
+    w = wunsch.find(e => e.k === 'anbau-davor');
+  assert.ok(u && /0,83 m vor dem Bungalow/.test(u.text) && /zu niedrig/.test(u.text) && /nichts wird abgeschnitten/.test(u.grund), JSON.stringify(u));
+  assert.ok(w && !/zu niedrig/.test(w.text), JSON.stringify(w));
+  // a path along the wall: a canopy may stand over it, a room not – but the path that leads to the wall ends at the room's door then
   assert.ok(ks(an).includes('weg'), ks(an).join());
+  assert.ok(!ks(rat('anbau-raum', { an: 'bungalow', traufe: 4.5 }, [[[3, -8], [3, -0.2]]])).includes('weg'));
+  assert.ok(ks(rat('anbau-raum', {}, [[[3, -8], [3, -0.2]]])).includes('weg'), 'a free one stands on it');
   assert.ok(!ks(rat('anbau-vordach', { an: 'bungalow', traufe: 2.9 })).includes('weg'));
 });

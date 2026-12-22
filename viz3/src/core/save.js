@@ -270,6 +270,14 @@ window.SAVE = SAVE;
     null,
     v => v === null || (obj(v) && v.v === 1 && typeof v.an === 'boolean')
   ); // garten-zonen
+  // echt-bauen spiel: badges, what was said last, the switches (gg/gg_schau_leben.js registers the same key itself with a closer check)
+  K(
+    'pav-leben-v1',
+    'Echt bauen: Bauabzeichen, Sprüche, Schalter',
+    'json',
+    null,
+    v => v === null || (obj(v) && v.v === 1 && obj(v.an) && obj(v.abz) && Array.isArray(v.alt))
+  ); // echt-bauen spiel
   for (const h of [
     'pav-v14',
     'pav-v15',

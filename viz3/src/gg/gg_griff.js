@@ -31,6 +31,7 @@ import { HUD } from '../game/hud.js';
 import { DOORS } from '../core/geo.js';
 import { GPMODEL as M } from '../gplan/gplan_model.js';
 import { GPLAN } from '../gplan/gplan.js';
+import { GBANBAU } from '../gbau/gb_anbau.js'; // echt-bauen passung
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GB3D } from '../gbau/gb_3d.js';
@@ -188,9 +189,31 @@ export const GGGRIFF = (() => {
     // garten-anbau (V20x): a lean-to takes hold of the wall within reach – its place and its turn (the third value)
     if (!frei && GBKAT.typ(a.id) && (GBKAT.typ(a.id).anbau || GBKAT.typ(a.id).anWand) && GBAU.anbauOrt) {
       const an = GBAU.anbauOrt(a.id, a.o || {}, x, y, id);
-      if (an) return [an.x, an.y, an.az];
+      if (an) return [an.x, an.y, an.az, an]; // (the fourth: how it fits there – echt-bauen passung)
     }
     return [rx, ry];
+  }
+  // echt-bauen passung: the preview of a canopy or a room shows it as it will be built at this wall (its form, its width, its height
+  // under the eaves) – or as it stands free. What was measured goes along only where the construction reads it: the preview is built
+  // anew for every new set of options.
+  function passform(a, an) {
+    const T = a.art === 'bau' && GBKAT.typ(a.id);
+    if (!T || !T.anbau) return a.o;
+    const o = GBANBAU.umgelegt(a.id, a.o || {}, null);
+    delete o.durch;
+    if (!an || !an.o) return o;
+    const q = an.o;
+    // (heights in steps of 5 cm: along a gable they change with every centimetre)
+    Object.assign(o, {
+      an: q.an,
+      form: q.form,
+      traufe: Math.floor(q.traufe * 20) / 20,
+      aufz: Math.ceil(q.aufz * 20) / 20,
+      w: q.w,
+      d: q.d,
+    });
+    if (q.form === 'giebel') o.wirt = q.wirt;
+    return o;
   }
   function zeige(a, x, y, az) {
     // a guild of plants: no preview of its own (the planner spreads it round the point) – only the place
@@ -201,7 +224,7 @@ export const GGGRIFF = (() => {
     }
     // (garten-griff3: Alt held in the Vogelblick and the plan leaves the preview free, as it leaves a dragged thing – on foot Alt
     // frees the mouse)
-    const [rx, ry, azWand] = ort(a, x, y, az, a.hand || 0, S.maus.alt && !zuFuss());
+    const [rx, ry, azWand, an] = ort(a, x, y, az, a.hand || 0, S.maus.alt && !zuFuss());
     // garten-anbau (V20x): at a wall a lean-to stands square to it, whatever the wheel turned
     if (azWand != null) az = azWand;
     // (tor: the fence line a gate takes its place in, the gap that closes where it stood – garten-griff3)
@@ -212,10 +235,15 @@ export const GGGRIFF = (() => {
       x: rx,
       y: ry,
       az,
-      o: a.o,
+      o: passform(a, an),
       schild: true,
       ohne: a.art === 'bau' ? a.hand || 0 : 0,
-      mass: tor && tor.zaun ? RN.de(tor.w) + ' m · reiht sich ein: ' + tor.name : undefined,
+      mass:
+        tor && tor.zaun
+          ? RN.de(tor.w) + ' m · reiht sich ein: ' + tor.name
+          : an && an.F
+            ? `${RN.de(an.F.w)} × ${RN.de(an.F.d)} m · ${an.F.name.toLowerCase()}${an.F.form === 'giebel' ? ', First unter First' : ''}`
+            : undefined,
     });
     S.zeigt = S.zeigt || ok;
     // a plant's data come on demand (the planner fetches them when it opens)
@@ -413,7 +441,7 @@ export const GGGRIFF = (() => {
     return ok;
   }
   // the measuring tape has the clicks and E while it measures; a camera flight has the wheel and the drags
-  const misst = () => !!(window.GGMASSE && window.GGMASSE.misst);
+  const misst = () => !!(window.GGMASSE && window.GGMASSE.misst) || !!document.body.dataset.ggschau; // echt-bauen schau: nothing is taken while one watches or builds
   const fliegt = () => !!(window.GGANSICHT && window.GGANSICHT.fliegt);
   // ---------------- on foot ----------------
   function fuss(a) {
@@ -1223,8 +1251,8 @@ export const GGGRIFF = (() => {
         return void markDirty();
       }
       const l = lage(g.ding),
-        [x, y, azWand] = ort(
-          g.ding.art === 'bau' ? { art: 'bau', id: l.typ, o: l.o } : { art: 'pflanze' },
+        [x, y, azWand, an] = ort(
+          g.ding.art === 'bau' ? { art: 'bau', id: l.typ, o: g.o0 || l.o } : { art: 'pflanze' },
           p[0] + g.dx,
           p[1] + g.dy,
           g.az,
@@ -1238,6 +1266,7 @@ export const GGGRIFF = (() => {
       g.y = y;
       if (azWand != null) g.az = azWand; // garten-anbau (V20x)
       g.bewegt = true;
+      if (g.ding.art === 'bau') umform(g, l.typ, an);
     }
     if (g.ding.art === 'bau') {
       GB3D.move(g.ding.id, g.x, g.y, g.az);
@@ -1246,6 +1275,20 @@ export const GGGRIFF = (() => {
       KERN.emit('gbau:zieht', { id: g.ding.id, x: g.x, y: g.y, az: g.az, ende: false });
     }
     markDirty();
+  }
+  // echt-bauen passung: a canopy or a room dragged from wall to wall takes the shape that fits there under way – never the one of the last
+  // wall through the roof of the next (built anew only when its shape changes; the plan gets it when the drag ends)
+  function umform(g, typ, an) {
+    const T = GBKAT.typ(typ),
+      it = T && T.anbau ? dingBau(g.ding.id) : null;
+    if (!it) return;
+    const o = passform({ art: 'bau', id: typ, o: g.o0 || it.o }, an),
+      k = JSON.stringify(o);
+    if (k === g.ok) return;
+    g.ok = k;
+    if (!g.o0) g.o0 = it.o;
+    it.o = o;
+    GB3D.sync(GBAU.state.items);
   }
   function zugEnde(e, abbruch) {
     const g = S.zug;
@@ -1268,6 +1311,8 @@ export const GGGRIFF = (() => {
         waehle(RN.amKlick(g.cands, g.vorher));
       return;
     }
+    // (echt-bauen passung: into the plan goes the thing as it was, moved – one step of „Rückgängig“; it is fitted there anew)
+    if (g.o0 && dingBau(g.ding.id)) dingBau(g.ding.id).o = g.o0;
     let ok = false;
     if (!abbruch) {
       if (bau && g.mit) ok = linieSetze(g);
@@ -1276,6 +1321,7 @@ export const GGGRIFF = (() => {
       if (ok) S.letzte = bau ? 'bau' : 'pflanze';
     }
     if (bau) {
+      if (!ok && g.o0) GB3D.sync(GBAU.state.items);
       if (!ok) stelleZurueck(g.ding.id);
       if (!ok && g.mit) for (const q of g.mit) stelleZurueck(q.id);
       KERN.emit('gbau:zieht', { id: g.ding.id, x: g.x, y: g.y, az: g.az, ende: true });

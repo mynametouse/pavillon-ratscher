@@ -355,19 +355,13 @@ export const GBAU = (() => {
     for (const it of ST.items) {
       const T = GBKAT.typ(it.typ);
       if (!T || !(T.anbau || T.anWand)) continue;
+      // (echt-bauen passung: anlegen first – it writes a room's passage into its options; how it is built there comes with the place)
       const r = GBANBAU.anlegen(it, ST.items, built),
-        o = Object.assign({}, it.o);
+        o = GBANBAU.umgelegt(it.typ, it.o, r && r.o);
       if (r) {
         it.x = r.x;
         it.y = r.y;
         it.az = r.az;
-        o.an = r.an;
-        o.traufe = r.traufe;
-        o.aufz = r.aufz;
-      } else {
-        delete o.an;
-        delete o.traufe;
-        delete o.aufz;
       }
       const full = GBKAT.opts(it.typ, o);
       it.o = {};
@@ -411,6 +405,8 @@ export const GBAU = (() => {
       az: Number.isFinite(o.az) ? o.az : T.def.veranda > 0 ? 0 : 270,
       o: Object.assign({}, o.o || {}),
     };
+    // echt-bauen passung: set down without a width it chooses the one that fits best at a gable
+    if (typ === 'anbau-wintergarten' && !Number.isFinite(it.o.w)) it.o.wa = true;
     ST.items.push(it);
     U.sel = it.id;
     U.tab = 'bau';
@@ -1182,6 +1178,13 @@ export const GBAU = (() => {
     insektenhotel:
       '<rect x="30.5" y="24" width="3" height="15" fill="#8a6a45"/><rect x="22" y="10" width="20" height="14" fill="#b98f5e" stroke="#3a332c" stroke-width=".6"/><polygon points="20,10 32,3 44,10" fill="#2b2927"/><path d="M32,10 v14 M22,17 h20" stroke="#3a332c" stroke-width=".5"/><circle cx="26" cy="13.5" r="1" fill="#3a332c"/><circle cx="29" cy="14.5" r=".8" fill="#3a332c"/><circle cx="36" cy="20" r="1" fill="#3a332c"/><circle cx="39" cy="21" r=".8" fill="#3a332c"/><rect x="33.5" y="11.5" width="7" height="4.5" fill="#c9b072"/><rect x="23.5" y="18.5" width="7" height="4.5" fill="#b0603f"/>',
   };
+  // echt-bauen gelaende: walls, terraces …
+  Object.assign(KICON, {
+    trockenmauer:
+      '<path d="M8,39 L10,19 H54 L56,39 z" fill="#6f685c"/><rect x="7.5" y="15.5" width="24" height="4" rx="1.4" fill="#c9b99a" stroke="#6f685c" stroke-width=".5"/><rect x="32.5" y="15.5" width="24" height="4" rx="1.4" fill="#b8a88c" stroke="#6f685c" stroke-width=".5"/><g fill="#bfae90"><rect x="10.5" y="20.5" width="11" height="5" rx="1.6"/><rect x="22.5" y="20.8" width="8" height="4.6" rx="1.5" fill="#a99a80"/><rect x="31.6" y="20.4" width="13" height="5" rx="1.7" fill="#cbbb9c"/><rect x="45.7" y="20.6" width="8.3" height="4.8" rx="1.5"/><rect x="9.8" y="26.6" width="7.4" height="5.4" rx="1.6" fill="#a99a80"/><rect x="18.3" y="26.5" width="14.5" height="5.6" rx="1.8" fill="#c9b592"/><rect x="34" y="26.6" width="9" height="5.4" rx="1.7"/><rect x="44.2" y="26.6" width="10.6" height="5.4" rx="1.7" fill="#b39f7f"/><rect x="9.2" y="33.2" width="14" height="5.8" rx="1.8"/><rect x="24.4" y="33.2" width="10.4" height="5.8" rx="1.8" fill="#b39f7f"/><rect x="36" y="33.2" width="19.2" height="5.8" rx="2" fill="#c2b194"/></g>',
+    hangterrasse:
+      '<path d="M4,39 L16,19 H60 V39 z" fill="#8fb466"/><rect x="24" y="19" width="36" height="20" fill="#6f685c"/><rect x="23" y="16.4" width="38" height="3.4" rx="1" fill="#cbbb9c" stroke="#6f685c" stroke-width=".5"/><g fill="#bfae90"><rect x="25" y="20.8" width="9" height="5" rx="1.5"/><rect x="35.2" y="20.8" width="12" height="5" rx="1.6" fill="#a99a80"/><rect x="48.4" y="20.8" width="10.8" height="5" rx="1.6"/><rect x="25" y="27" width="13" height="5.2" rx="1.7" fill="#cbb896"/><rect x="39.2" y="27" width="8" height="5.2" rx="1.6"/><rect x="48.4" y="27" width="10.8" height="5.2" rx="1.6" fill="#b39f7f"/><rect x="25" y="33.4" width="8" height="5.4" rx="1.6"/><rect x="50" y="33.4" width="9.2" height="5.4" rx="1.6" fill="#a99a80"/></g><g fill="#d8cbb0" stroke="#6f685c" stroke-width=".6"><rect x="34" y="33" width="15" height="6"/><rect x="36" y="27.4" width="11" height="5.6"/></g><circle cx="29" cy="13.6" r="2.6" fill="#5f8a3e"/><circle cx="55" cy="13.4" r="3" fill="#5f8a3e"/>',
+  });
   // small things of the garden: a little drawing each
   function picKlein(T) {
     if (T.fl) return picFl(T);
@@ -1365,6 +1368,10 @@ export const GBAU = (() => {
     if (T.id !== 'frei')
       h += `<div class="gb-row"><label>Größe</label><div class="gb-chips">${T.gr.map(([n, w, d, hh]) => `<button type="button" data-gr="${w},${d}${hh ? ',' + hh : ''}" aria-pressed="${o.w === w && o.d === d && (!hh || o.h === hh)}">${esc(n)}</button>`).join('')}</div></div>`;
     cut('gr');
+    // echt-bauen gelaende: the choices a type brings along (T.wahl: a wall's kind, a terrace's walls, covering, steps …)
+    for (const e of T.wahl || []) h += chips(e.k, e.opt, o[e.k], { label: e.name });
+    cut('wahl');
+    // echt-bauen baukasten: a free building has the size of its parts
     if (T.id !== 'frei')
       h += `<div class="gb-row gb-num"><label>Maße</label><span><input type="number" data-num="w" min="${T.lim.w[0]}" max="${T.lim.w[1]}" step="0.1" value="${o.w}" aria-label="Breite in Metern"> × <input type="number" data-num="d" min="${T.lim.d[0]}" max="${T.lim.d[1]}" step="0.1" value="${o.d}" aria-label="Tiefe in Metern"> m${T.lim.h[0] === T.lim.h[1] ? '' : `, ${f.klein ? 'Höhe' : 'Wand'} <input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="${f.klein ? 'Höhe' : 'Wandhöhe'} in Metern"> m`}</span></div>`;
     cut('masse');
@@ -1917,6 +1924,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     load();
     GBBEST.setze(ST.best);
     if (ST.items.length) {
+      anbauten(); // echt-bauen passung: a plan from before takes the place and the form that fit now
       GB3D.sync(ST.items);
       recheck();
     }

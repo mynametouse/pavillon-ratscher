@@ -8,7 +8,7 @@ import { GBLISTE } from '../../src/gbau/gb_liste.js';
 
 // garten-pflanzen (V20s): a plant of a bed (a picture of the bed atlas: middle, height factor, seed) and a hedge's skin of leaf tufts
 const nums = p =>
-  p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : p.t === 'pflanze' ? [...p.c, p.h, p.k] : p.t === 'huelle' ? [...p.a, p.dichte ?? 64, p.k ?? 0] : [...p.c, p.r, p.len ?? 1];
+  p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : p.t === 'pflanze' ? [...p.c, p.h, p.k] : p.t === 'huelle' ? [...p.a, p.dichte ?? 64, p.k ?? 0] : p.t === 'stein' ? [...p.P.flat(), p.a0, p.a1, ...p.a] : [...p.c, p.r, p.len ?? 1]; // (echt-bauen gelaende: 'stein')
 // lawn and meadow are the vegetation template's (the class under them, gbau/gb_3d.js) – no parts of their own
 const VORLAGE = ['rasen', 'wiese'];
 
@@ -260,7 +260,9 @@ test('more small things: tank, bench, swing, sandbox, rose arch, cold frame, gri
   assert.ok(ks(W).includes('funken-bau'), ks(W).join());
   W = GBREGELN.check([it(1, 'teich', 0, 0)], site, { plants: [{ x: 1, y: 0, r: 3, tree: true, name: 'Walnuss' }] });
   assert.deepEqual(ks(W), ['teich', 'teich-laub']);
-  assert.ok(/3600 Liter/.test(W[0].text));
+  // (echt-bauen gelaende: the litres of the basin with its terraces as the work plan digs it, no longer area × half a metre)
+  const l = GBBAU.build('teich', {}).extra.teich;
+  assert.ok(l > 2000 && l < 3200 && W[0].text.includes(l + ' Liter') && /80 cm/.test(W[0].text), W[0].text);
 });
 
 test('hedges and fences: the neighbour law for hedges by their height, measured from the middle', () => {

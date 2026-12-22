@@ -6,6 +6,7 @@ import {
   BLD,
   FOOT,
   gB,
+  hauswaende, // echt-bauen passung
   INSIDE,
   lcol,
   ldoor,
@@ -140,6 +141,13 @@ function muralPlane(parent, mat, u0, u1, w, z0, z1, pos, rotY) {
   gB(g, -hx, hx, -hy, hy, 0, z0, MAT.conc, { cast: false });
   const wm = MAT.larch,
     DW = { a0: dA, a1: dB, s: z0, h: z0 + 1.92 };
+  // echt-bauen passung: the walls for what is built on
+  hauswaende('washhouse', b, [
+    ['x', -hy, -hx, hx, -1, 'wand'],
+    ['x', hy, -hx, hx, 1, 'wand', [{ a0: -0.25, a1: 0.25, s: z0 + 1.4, h: z0 + 1.78 }]],
+    ['y', -hx, -hy, hy, -1, 'wand', [DW]],
+    ['y', hx, -hy, hy, 1, 'wand'],
+  ]);
   lw(g, 'x', -hx, hx, -hy, -hy + T, z0, zh, [], wm, { grain: 'z' });
   lw(g, 'x', -hx, hx, hy - T, hy, z0, zl, [{ a0: -0.25, a1: 0.25, s: z0 + 1.4, h: z0 + 1.78 }], wm, { grain: 'z' });
   for (const sx of [-1, 1]) {

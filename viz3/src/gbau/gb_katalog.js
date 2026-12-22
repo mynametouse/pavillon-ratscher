@@ -15,6 +15,7 @@
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 import { GBFREI } from './gb_frei.js'; // echt-bauen baukasten
 import { GBFREIBSP } from './gb_frei_beispiele.js'; // echt-bauen baukasten
+import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what the size of a wall or terrace follows from
 export const GBKAT = (() => {
   const FARBEN = [
     { id: 'natur', name: 'Lärche natur', hex: 0xc89e6b, trim: 0xa67c4e },
@@ -504,7 +505,7 @@ export const GBKAT = (() => {
       gruppe: 'Anbauten',
       kind: 'haus',
       anbau: 'raum',
-      text: 'Geschlossener Anbau im Holzrahmen mit Pultdach, das vom Haus weg fällt: Abstellraum, Werkstatt oder Gästezimmer mit eigener Tür. Rastet an die nächste Wand; passt er nicht unter deren Traufe, wird er höher gebaut und der Dachüberstand dort zurückgeschnitten.',
+      text: 'Geschlossener Anbau im Holzrahmen mit Pultdach, das vom Haus weg fällt: Abstellraum, Werkstatt oder Gästezimmer mit eigener Tür. Rastet an die nächste Wand und bleibt unter deren Dachrand; reicht dort die Höhe nicht, steht er frei davor.',
       def: H({
         w: 3,
         d: 2.4,
@@ -538,7 +539,7 @@ export const GBKAT = (() => {
       gruppe: 'Anbauten',
       kind: 'haus',
       anbau: 'raum',
-      text: 'Glasanbau im Holzrahmen mit Brüstung und Glasdach: heller Sitzplatz von März bis November, Winterquartier für Kübelpflanzen. Rastet an die nächste Wand. Glas braucht mindestens 15° Dachneigung.',
+      text: 'Glasanbau im Holzrahmen mit Brüstung und Glasdach: heller Sitzplatz von März bis November, Winterquartier für Kübelpflanzen. Am Giebel eines Hauses bekommt er ein Satteldach unter dem Dachüberstand, First unter First; sonst lehnt er unter der Traufe oder steht frei davor.',
       def: H({
         w: 3.6,
         d: 2.6,
@@ -1287,6 +1288,117 @@ export const GBKAT = (() => {
       lim,
       fest: KLEIN_FEST,
     })),
+    // ---- echt-bauen gelaende (Falko, 22.12.2026: „das ganze Gelände, also auch Landschaftsbau“): walls, terraces, steps, a sunken seat,
+    // mounds, boulders – the level garden shaped locally, built as one really builds it (gb_gelaende.js; the steps: gb_gelaende_werk.js).
+    // gel: which builder; wahl: choices of their own [{ k: option, name, def, opt: [{ id, name, text }] }] (opts() keeps only these);
+    // fit: what follows from the others (a wall's thickness from its height) ----
+    ...[
+      [
+        'trockenmauer',
+        'Trockenmauer',
+        'Mauer aus Naturstein ohne Mörtel: Lage für Lage mit versetzten Fugen, leicht nach hinten geneigt. Frei stehend mit zwei Ansichten – oder als Stütze vor einem Pflanzbeet. In den Fugen leben Eidechsen und Wildbienen.',
+        { w: 4, d: 0.5, h: 0.6 },
+        [
+          ['Sitzmauer', 3, 0.5, 0.45],
+          ['mittel', 4, 0.5, 0.6],
+          ['hoch', 6, 0.6, 1],
+        ],
+        { w: [1, 8], d: [0.4, 3], h: [0.3, 1] },
+        'linie',
+        [
+          {
+            k: 'bauart',
+            name: 'Bauart',
+            def: 'frei',
+            opt: [
+              { id: 'frei', name: 'frei stehend', text: 'zwei Ansichten, dazwischen kleine Steine' },
+              { id: 'stuetz', name: 'mit Beet dahinter', text: 'eine Ansicht, hinten angefüllt und bepflanzt' },
+            ],
+          },
+        ],
+      ],
+      [
+        'hangterrasse',
+        'Hangterrasse',
+        'Erhöhter Platz mit Stützmauern und Treppe: vorn und an den Seiten gemauert, hinten läuft das Gelände als Böschung an. Der Aushub vom Teich wird zur Terrasse.',
+        { w: 5, d: 4, h: 0.5 },
+        [
+          ['klein', 4, 3.5, 0.35],
+          ['mittel', 5, 4, 0.5],
+          ['groß', 6.5, 5, 0.8],
+        ],
+        { w: [2, 8], d: [2, 6], h: [0.3, 1] },
+        null,
+        [
+          {
+            k: 'stuetz',
+            name: 'Stützmauer',
+            def: 'stein',
+            opt: [
+              { id: 'stein', name: 'Naturstein', text: 'Trockenmauer, 12 % geneigt' },
+              { id: 'palisaden', name: 'Holzpalisaden', text: 'Rundhölzer, ein Drittel im Boden' },
+              { id: 'gabionen', name: 'Gabionen', text: 'Drahtkörbe voller Steine' },
+            ],
+          },
+          {
+            k: 'belag',
+            name: 'Belag',
+            def: 'platten',
+            opt: [
+              { id: 'rasen', name: 'Rasen', text: '' },
+              { id: 'kies', name: 'Kies', text: '' },
+              { id: 'platten', name: 'Naturstein', text: 'Platten in Splitt' },
+              { id: 'dielen', name: 'Holzdielen', text: 'auf Lagerhölzern' },
+            ],
+          },
+          {
+            k: 'treppe',
+            name: 'Treppe',
+            def: 'mitte',
+            opt: [
+              { id: 'links', name: 'links', text: '' },
+              { id: 'mitte', name: 'Mitte', text: '' },
+              { id: 'rechts', name: 'rechts', text: '' },
+              { id: 'ohne', name: 'keine', text: '' },
+            ],
+          },
+          {
+            k: 'hinten',
+            name: 'Hinten',
+            def: 'bank',
+            opt: [
+              { id: 'bank', name: 'Böschung', text: 'Rasen, 1 : 1,5 – hinten geht man eben hinauf' },
+              { id: 'mauer', name: 'Mauer', text: 'rundum gemauert' },
+            ],
+          },
+          {
+            k: 'rand',
+            name: 'Kante',
+            def: 'offen',
+            opt: [
+              { id: 'offen', name: 'offen', text: '' },
+              { id: 'gelaender', name: 'Geländer', text: 'Holz, 90 cm hoch' },
+            ],
+          },
+        ],
+      ],
+    ].map(([id, name, text, m, gr, lim, pflock, wahl]) => ({
+      id,
+      name,
+      gruppe: 'Gelände',
+      kind: 'klein',
+      gel: id,
+      text,
+      def: Object.assign(
+        H({ w: m.w, d: m.d, h: m.h, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: id, regen: false }),
+        Object.fromEntries(wahl.map(e => [e.k, e.def]))
+      ),
+      gr,
+      lim,
+      fest: KLEIN_FEST,
+      pflock,
+      wahl,
+    })),
   ];
   // feat/einrichtung-draussen (Falko, 20.12.2026: „Obwohl es hier die Kategorie ‚draußen‘ gibt, können diese Objekte (wie z. B.
   // Hängematten) nur innen platziert werden“): a thing of the shelf „Einrichtung“ standing on its own in the garden. No shell of its own –
@@ -1420,6 +1532,10 @@ export const GBKAT = (() => {
     if (!fest.has('innen') && (o.innen === 'leer' || o.innen === D.innen)) r.innen = o.innen;
     // garten-stile: the age of houses and open buildings (small things, areas, hedges stay new)
     if ((T.kind === 'haus' || T.kind === 'offen') && ['neu', 'grau', 'moos'].includes(o.alter)) r.alter = o.alter;
+    // echt-bauen gelaende: the choices of a wall, a terrace … (T.wahl), and what follows from them: a free wall is as thick as its height
+    // asks, a wall with a bed behind it as deep as the bank needs
+    for (const e of T.wahl || []) if (e.opt.some(q => q.id === o[e.k])) r[e.k] = o[e.k];
+    if (T.gel) GBGEL.passe(T.gel, r);
     // garten-innen (to the end mark): the loose furniture (gbau/gb_innen.js) – things { d, x, y, az, z } in the building's own frame,
     // kept when each is well formed (which things exist and where they may stand GBINNEN decides); einr: the set when there is no list
     if (Array.isArray(o.moebel)) {
@@ -1456,7 +1572,7 @@ export const GBKAT = (() => {
     if (T.anbau) {
       r.an = typeof o.an === 'string' && /^[a-z0-9:_-]{1,24}$/i.test(o.an) ? o.an : '';
       r.traufe =
-        r.an && Number.isFinite(o.traufe) && o.traufe > 1.5 && o.traufe < 9 ? Math.round(o.traufe * 100) / 100 : 0;
+        r.an && Number.isFinite(o.traufe) && o.traufe > 0.5 && o.traufe < 9 ? Math.round(o.traufe * 100) / 100 : 0;
       // aufz: the house's roof 30 cm inside the wall's line, where it rises behind the wall (a lean-to may be set on it)
       r.aufz =
         r.traufe && Number.isFinite(o.aufz) && o.aufz > r.traufe && o.aufz < 9 ? Math.round(o.aufz * 100) / 100 : 0;
@@ -1467,11 +1583,30 @@ export const GBKAT = (() => {
       r.neig = clamp(Math.round(r.neig), 5, 20);
       // echt-bauen: how a room meets its house (form: 'pult' under the eaves, 'giebel' a saddle roof under the house's verge, 'frei' a joint
       // before the roof's overhang; '' not chosen yet), the joint's width, the house's shape there as measured (gbau/gb_passung.js)
-      if (['pult', 'giebel', 'frei'].includes(o.form)) r.form = o.form;
-      if (['pult', 'giebel', 'frei'].includes(o.formw)) r.formw = o.formw; // the form Falko chose himself
-      if (Number.isFinite(o.fuge)) r.fuge = Math.round(clamp(o.fuge, 0, 3) * 100) / 100;
-      const wi = wirtOk(o.wirt);
+      // (passung: 'auf' too – a canopy or veranda on the house's roof; all of it only while it leans on a house)
+      const FO = ['pult', 'giebel', 'frei'].concat(T.anbau === 'raum' ? [] : ['auf']);
+      if (r.an && FO.includes(o.form)) r.form = o.form;
+      if (FO.includes(o.formw)) r.formw = o.formw; // the form Falko chose himself
+      if (r.an && Number.isFinite(o.fuge)) r.fuge = Math.round(clamp(o.fuge, 0, 3) * 100) / 100;
+      if (r.an && ['hoehe', 'weg', 'schmal', 'glas', 'blech', 'offen'].includes(o.warum)) r.warum = o.warum; // why it stands before it
+      if (r.an && o.giebel === true) r.giebel = true; // … the house has a gable where more would fit
+      const wi = r.an ? wirtOk(o.wirt) : null;
       if (wi) r.wirt = wi;
+      // (passung: taken back to a width that fits – wn: the wished one, wg: the one given for it; another width set by hand is a new wish)
+      for (const [k, n, g] of [
+        ['w', 'wn', 'wg'],
+        ['d', 'dn', 'dg'],
+      ])
+        if (r.an && Number.isFinite(o[n]) && Math.abs(o[g] - r[k]) < 0.01 && o[n] > r[k] + 0.05) {
+          r[n] = r1(clamp(o[n], ...T.lim[k]));
+          r[g] = r[k];
+        }
+      // wa: a winter garden whose width was never set by hand: as wide as the gable and a path to the neighbours allow
+      if (T.id === 'anbau-wintergarten' && o.wa === true && (!Number.isFinite(o.wg) || Math.abs(o.wg - r.w) < 0.01)) {
+        r.wa = true;
+        if (Number.isFinite(o.wg)) r.wg = r.w;
+        if (Number.isFinite(o.dg) && Math.abs(o.dg - r.d) < 0.01) r.dg = r.d; // (and its depth)
+      }
       if (T.id === 'anbau-wintergarten')
         for (const [k, L] of Object.entries(WG)) if (L.some(e => e.id === o[k])) r[k] = o[k];
     }
