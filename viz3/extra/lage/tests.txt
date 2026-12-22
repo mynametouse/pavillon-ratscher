@@ -1,4 +1,3 @@
-# tiere and handy are left out: one program is made late in play, on src too (22.12.2026: tiere 195 -> 196 there)
 lage_schau
 lage_leben
 lage_pavillon
@@ -31,3 +30,6 @@ nachbarn
 verkehr
 zombie_innen
 farb_buendel
+tiere
+handy
+zukunft
