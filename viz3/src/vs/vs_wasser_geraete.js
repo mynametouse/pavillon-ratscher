@@ -1869,7 +1869,7 @@ export const VSWBAU = (() => {
     mat(K, 'Lüftungsrohr DN 75', 1.5, 'm');
     mat(K, 'Kies 8/16 für das Bett', Math.round(l * b * 0.12 * 1.7 * 10) / 10, 't');
     K.col(0.42, 0.58, -0.22, -0.06, 0, 0.5);
-    B.top = 0.47;
+    B.top = 0.5;
     B.bare = false;
     B.bareL = [[-0.42, 0.42, -0.42, 0.42]];
     B.info = {
@@ -2252,8 +2252,6 @@ export const VSWBAU = (() => {
           [xk + Math.cos(a) * 0.11, yk + Math.sin(a) * 0.11, 0.12 + i * 0.034],
           [0.05, 0.045]
         );
-        K.P[K.P.length - 1].ph = 3;
-        K.P[K.P.length - 1].bt = 'Holzkorb';
       }
       kauf(K, o.produkt);
       mat(K, 'Ofenrohr 120 mm', 1.5, 'm');
@@ -3156,7 +3154,6 @@ export const VSWBAU = (() => {
         'z'
       );
     K.box('fassV', -tw / 2 - 0.02, tw / 2 + 0.02, hd - 0.03, hd - 0.008, 2.04, zv + 0.06, 'x');
-    K.phase(3);
     K.teil('Sparren');
     const st = (a, b, y0 = -hd - 0.16, y1 = hd + 0.28) => [
       [y0, oben(y0) + a],
@@ -3171,7 +3168,7 @@ export const VSWBAU = (() => {
     K.prism('dach_schindel', 'x', -hw - 0.14, hw + 0.14, st(0.1, 0.112, -hd - 0.18, hd + 0.3));
     K.teil('Blende');
     K.box('trim', -hw - 0.14, hw + 0.14, hd + 0.3, hd + 0.32, oben(hd + 0.3) - 0.01, oben(hd + 0.3) + 0.11, 'x');
-    K.phase(4);
+    K.phase(3);
     K.teil('Tür');
     // it stands ajar, 25 degrees out: a leaf of boards with a brace, a heart in it
     const w = 0.44,
@@ -3188,7 +3185,6 @@ export const VSWBAU = (() => {
     K.stab('moebel', at(0.06, -0.022, 0.48), at(tw - 0.08, -0.022, 1.66), [0.022, 0.09]);
     for (const z of [0.42, 1.72]) K.stab('ofen', at(-0.02, 0.013, z), at(0.34, 0.013, z), [0.004, 0.034]);
     K.stab('ofen', at(tw - 0.07, 0.03, 1.02), at(tw - 0.07, 0.03, 1.18), [0.014, 0.014]);
-    for (const p of K.P) if (p.t === 'stab' && !p.bt) Object.assign(p, { ph: 4, bt: 'Tür' });
     // the heart: two lobes and a point, dark, just before the boards
     for (const u of [-0.026, 0.026])
       F.dreh(
@@ -3212,9 +3208,7 @@ export const VSWBAU = (() => {
         at(tw / 2 + b, 0.0125, zp - 0.012 - q * 0.07),
         [0.002, 0.0135]
       );
-      Object.assign(K.P[K.P.length - 1], { ph: 4, bt: 'Tür' });
     }
-    K.phase(5);
     K.teil('Toilette');
     // the white seat with its front parting, a box behind; paper, a bucket of straw with a scoop
     const yt = -hd + 0.42;
@@ -3529,7 +3523,6 @@ export const VSWBAU = (() => {
       ],
       { seg: 24 }
     );
-    K.phase(4);
     K.teil('Schilf');
     // reed in clumps: stalks with leaves to both sides, some with last year's plume
     const n = Math.min(260, Math.round(o.w * o.d * 46));
@@ -3791,6 +3784,7 @@ export const VSWBAU = (() => {
         ],
         0.007
       );
+    K.phase(2);
     K.teil('Schlauch');
     F.rohr(
       'gelb',
@@ -3814,7 +3808,6 @@ export const VSWBAU = (() => {
       ],
       { ax: [0.94, -0.33, -0.08], seg: 12 }
     );
-    K.phase(2);
     K.teil('Regnerkopf');
     F.dreh(
       'messing',
@@ -3887,7 +3880,7 @@ export const VSWBAU = (() => {
     kauf(K, 'regner');
     mat(K, 'Erdspieß für Regner', 1);
     K.col(-0.03, 0.03, -0.03, 0.03, 0, 0.22);
-    B.top = 0.24;
+    B.top = 0.3;
     B.info = { wasser: { art: 'sprenger', r: +o.weite || 8 } };
   }
 

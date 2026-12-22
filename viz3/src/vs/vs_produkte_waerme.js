@@ -3,5 +3,9 @@
 // material: [[start of the list's row, € per unit, unit], …] – what is sold by the metre or the piece; annahme: true – no source yet
 export const VSPROD_WAERME = {
   produkte: {},
-  material: [],
+  material: [
+    // assumptions of the core until the chat puts in what it found
+    ['Bodenplatte', 70, 'Stück'],
+    ['Kaminofen 5 kW', 900, 'Stück'],
+  ],
 };

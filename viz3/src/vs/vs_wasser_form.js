@@ -438,6 +438,30 @@ export const VSWFORM = (() => {
     }
     return { pos, nor, uv: new Float32Array(B.uv) };
   }
+  // the same shape with few faces, its corners joined – for the drawings of the building booklet (gbau/gb_heft_bild.js): { V, F: [{ v, n }] }
+  function grob(v0) {
+    const v = Object.assign({}, v0),
+      V = [],
+      F = [],
+      M = new Map();
+    if (v.seg) v.seg = Math.min(v.seg, v.art === 'dreh' ? 14 : 6);
+    if (v.art === 'schilf') v.n = Math.min(4, v.n);
+    const B = dreiecke(v).pos;
+    for (let i = 0; i < B.length; i += 9) {
+      const E = [0, 3, 6].map(k => {
+          const p = B.slice(i + k, i + k + 3),
+            key = p.map(x => Math.round(x * 5000)).join();
+          if (!M.has(key)) {
+            M.set(key, V.length);
+            V.push(p);
+          }
+          return M.get(key);
+        }),
+        n = kreuz(minus(V[E[1]], V[E[0]]), minus(V[E[2]], V[E[0]]));
+      if (new Set(E).size === 3 && Math.hypot(...n) > 1e-9) F.push({ v: E, n: eins(n) });
+    }
+    return { V, F };
+  }
   function kit(K) {
     const F = { m: 'vsw' };
     // the kit's own box gives the part its phase and its name; then it becomes the shape
@@ -484,5 +508,5 @@ export const VSWFORM = (() => {
     };
     return F;
   }
-  return { FARBE, KEYS, BILD, N, zelle, netz, dreiecke, weg, kit };
+  return { FARBE, KEYS, BILD, N, zelle, netz, dreiecke, grob, weg, kit };
 })();

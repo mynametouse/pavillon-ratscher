@@ -3,6 +3,7 @@
 // are taken by their names (gbau/gb_bau.js: K.teil); the tools – components, grips, helper pieces – come from gbau/gb_werk.js, which
 // calls GBWKLEIN.plan(W, K). What the model does not draw (ground sleeves, fleece, a foundation) is said in the text („nicht gezeichnet“).
 import { GBWTEXT } from './gb_werk_texte.js';
+import { VSWERK } from '../vs/vs_werk.js'; // natur-versorgung
 export const GBWKLEIN = (() => {
   const { S, de, m, cm, zahl, Zahl, kg, m3 } = GBWTEXT;
   const BAND = 'Maßband',
@@ -2279,10 +2280,10 @@ export const GBWKLEIN = (() => {
   };
   // true: planned. The rest of the parts (none, when everything has its name) falls to the general step of its phase
   function plan(W, werkzeug) {
-    const f = BAU[W.B.typ] || (W.T0.vs && W.T0.vs.bau); // natur-wasser: a supply device brings its steps along (vs/vs_wasser_werk.js)
-    if (!f) return false;
+    const f = BAU[W.B.typ];
+    if (!f) return VSWERK.plan(W, werkzeug, S); // natur-versorgung: a device brings its steps along
     K = werkzeug;
-    f(W, werkzeug);
+    f(W);
     return true;
   }
   return { plan, typen: Object.keys(BAU) };

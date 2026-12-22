@@ -2,7 +2,7 @@
 // Falko, 22.12.2026: „wo ich auch wie bei den anderen Gebäuden beobachten kann, wie sie eingerichtet werden können … in den Gebäuden richtig installiert“.
 // The work plans in the form of gbau/gb_werk_klein.js: for each device a few steps, each naming the parts it sets (K.teil in vs_wasser_geraete.js), who
 // does it, for how long, what to look for, what goes wrong. VSWWERK.bau(id)(W, K) fills the plan W with the tools K of gbau/gb_werk.js (called by
-// GBWKLEIN.plan through T.vs.bau); VSWWERK.PHASEN[id] names the phases for „Aufbau zeigen“.
+// VSWERK.plan through T.vs.werk); VSWWERK.PHASEN[id] names the phases for „Aufbau zeigen“.
 import { VSWBAU } from './vs_wasser_geraete.js';
 import { VSPROD_WASSER } from './vs_produkte_wasser.js';
 export const VSWWERK = (() => {
@@ -242,16 +242,16 @@ export const VSWWERK = (() => {
       { id: 'boden', ph: 1, l: 2, min: 150, zu: true, teile: ['Fundament', 'Lagerholz', 'Diele'], t: S('Platten, Balken, Dielen', 'Sechs Gehwegplatten im Kiesbett, darauf drei Balken, darauf die Dielen. Unter dem Boden streicht Luft durch.', 'Über beide Ecken gemessen ist es gleich lang.', 'Die Balken auf die Erde legen.', [WW, AS, 'Akku-Kreissäge'], ['6 Gehwegplatten', '3 Balken 7 × 8', 'Dielen 27 mm']) }, // prettier-ignore
       { id: 'rahmen', ph: 2, l: 3, min: 180, teile: ['Pfosten', 'Rähm'], t: S('Vier Pfosten, zwei Rähme', 'Vorn höher als hinten, so fällt das Dach nach hinten ab. Oben verbinden die Rähme je zwei Pfosten.', 'Alle Pfosten stehen im Lot, eine schräge Latte hält sie vorläufig.', 'Ohne Hilfslatte weiterbauen. Ein Windstoß, und alles liegt.', [WW, AS, 'Schraubzwingen'], ['4 Pfosten 7 × 7', '2 Rähme 7 × 8']) }, // prettier-ignore
       { id: 'schalung', ph: 2, l: 2, min: 240, teile: ['Wandbrett'], t: S('Bretter senkrecht', 'Regen läuft an senkrechten Brettern ab. Oben unter dem Dach bleibt ein Spalt, dort zieht frische Luft herein.', 'Unten bleibt eine Handbreit Abstand zum Boden.', 'Zwei Schrauben nebeneinander in breite Bretter setzen. Sie reißen, wenn sie schwinden.', [AS, 'Stichsäge', WW], ['Lärchenbretter 12 × 2,2']) }, // prettier-ignore
-      { id: 'dach', ph: 3, l: 2, min: 180, teile: ['Sparren', 'Dachschalung', 'Deckung', 'Blende'], t: S('Das Dach', 'Drei Sparren, Bretter darauf, dann Schindeln von unten nach oben.', 'Vorn steht das Dach 30 Zentimeter über, die Tür bleibt trocken.', 'Das Loch für das Lüftungsrohr vergessen und später durch die Schindeln bohren. Hier geht es außen vorbei.', ['Hammer', 'Cuttermesser', 'Leiter'], ['3 Sparren 6 × 8', 'Rauspund', 'Bitumenschindeln']) }, // prettier-ignore
-      { id: 'tuer', ph: 4, l: 2, min: 120, teile: ['Tür'], t: S('Eine Brettertür mit Herz', 'Fünf Bretter, zwei Querhölzer und eine Strebe, die vom unteren Band schräg nach oben führt. Das Herz mit Lochsäge und Stichsäge ausschneiden, es ist Fenster und Zeichen zugleich.', 'Sie geht nach außen auf und fällt nicht von selbst zu.', 'Die Strebe andersherum setzen. Dann hängt die Tür nach einem Jahr.', ['Stichsäge', AS, 'Lochsäge 60 mm'], ['Bretter', '2 Ladenbänder', 'Riegel']) }, // prettier-ignore
-      { id: 'toilette', ph: 5, l: 2, min: 90, teile: ['Toilette', 'Lüfter', 'Behälter', 'Kleinkram'], t: S('Die Toilette anschließen', 'Vorn läuft Flüssiges durch einen Schlauch in den Kanister draußen, hinten fällt Festes in den Eimer. Der Lüfter zieht die Luft durch das Rohr über das Dach.', 'Eine Rauchprobe: Der Qualm eines Streichholzes zieht in die Toilette hinein.', 'Im Stehen benutzen. Dann funktioniert das Trennen nicht, und es riecht.', [AS, 'Lochsäge 80 mm', 'Schlauchschellen'], [P.trenntoilette.name, 'Rohr DN 75', 'Kanister']) }, // prettier-ignore
+      { id: 'dach', ph: 2, l: 2, min: 180, teile: ['Sparren', 'Dachschalung', 'Deckung', 'Blende'], t: S('Das Dach', 'Drei Sparren, Bretter darauf, dann Schindeln von unten nach oben.', 'Vorn steht das Dach 30 Zentimeter über, die Tür bleibt trocken.', 'Das Loch für das Lüftungsrohr vergessen und später durch die Schindeln bohren. Hier geht es außen vorbei.', ['Hammer', 'Cuttermesser', 'Leiter'], ['3 Sparren 6 × 8', 'Rauspund', 'Bitumenschindeln']) }, // prettier-ignore
+      { id: 'tuer', ph: 3, l: 2, min: 120, teile: ['Tür'], t: S('Eine Brettertür mit Herz', 'Fünf Bretter, zwei Querhölzer und eine Strebe, die vom unteren Band schräg nach oben führt. Das Herz mit Lochsäge und Stichsäge ausschneiden, es ist Fenster und Zeichen zugleich.', 'Sie geht nach außen auf und fällt nicht von selbst zu.', 'Die Strebe andersherum setzen. Dann hängt die Tür nach einem Jahr.', ['Stichsäge', AS, 'Lochsäge 60 mm'], ['Bretter', '2 Ladenbänder', 'Riegel']) }, // prettier-ignore
+      { id: 'toilette', ph: 3, l: 2, min: 90, teile: ['Toilette', 'Lüfter', 'Behälter', 'Kleinkram'], t: S('Die Toilette anschließen', 'Vorn läuft Flüssiges durch einen Schlauch in den Kanister draußen, hinten fällt Festes in den Eimer. Der Lüfter zieht die Luft durch das Rohr über das Dach.', 'Eine Rauchprobe: Der Qualm eines Streichholzes zieht in die Toilette hinein.', 'Im Stehen benutzen. Dann funktioniert das Trennen nicht, und es riecht.', [AS, 'Lochsäge 80 mm', 'Schlauchschellen'], [P.trenntoilette.name, 'Rohr DN 75', 'Kanister']) }, // prettier-ignore
     ],
     'vs-schilfbeet': o => [
       { id: 'grube', ph: 0, l: 3, min: 90 + o.w * o.d * 90, grab: Math.min(1.6, o.w * o.d * 0.5), t: S('Fragen, dann graben', `Mit der Erlaubnis der Wasserbehörde ${m(o.w)} mal ${m(o.d)} ausheben, einen knappen Meter tief. Der Boden fällt leicht zum Auslauf.`, 'Es liegt tiefer als Dusche und Spüle, dann fließt alles von selbst.', 'Neben den Brunnen legen. Zwanzig Meter Abstand sind gut, mehr ist besser.', ['Minibagger oder Spaten', BAND, 'Schlauchwaage'], [], 'Waschwasser ist Abwasser. Ohne Erlaubnis darf es nicht versickern.') }, // prettier-ignore
       { id: 'rahmen', ph: 1, l: 2, min: 180, teile: ['Eckpfosten', 'Rahmen', 'Folie'], t: S('Folie und Rahmen', 'Vlies, dann Teichfolie aus einem Stück, darüber wieder Vlies. Der Rahmen aus Lärche klemmt den Rand fest.', 'Einen Tag voll Wasser stehen lassen: Der Spiegel fällt nicht.', 'Auf Wurzeln und Steinen verlegen. Ein Loch findet man nie wieder.', ['Schere', AS, WW], ['Teichfolie 1 mm', 'Vlies', 'Lärchenbohlen']) }, // prettier-ignore
       { id: 'sand', ph: 2, l: 3, min: 240, zu: true, teile: ['Filtersand', 'Kies'], t: S('Kies, Sand, Kies', 'Unten 20 Zentimeter Kies mit dem Sammelrohr, darauf 60 Zentimeter gewaschener Sand 0/2, oben eine Handbreit Kies (Unteres nicht gezeichnet).', 'Ein Eimer Wasser versickert in einer Minute.', 'Billigen Füllsand mit Lehm nehmen. Er dichtet zu, und das Beet stinkt.', ['Schubkarre', 'Rechen', 'Schaufel'], ['gewaschener Sand 0/2', 'Kies 8/16']) }, // prettier-ignore
       { id: 'rohre', ph: 3, l: 2, min: 120, teile: ['Schacht', 'Verteilrohr'], t: S('Absetzschacht und Verteilrohr', 'Im ersten Schacht bleiben Haare und Fett. Von dort tröpfelt das Wasser durch kleine Löcher über das ganze Beet. Am anderen Ende sieht man im Prüfschacht, wie klar es ist.', 'Aus jedem Loch kommt gleich viel.', 'Den Absetzschacht nie leeren. Zweimal im Jahr ausschöpfen, das kommt auf den Kompost.', ['Bohrer 8 mm', 'Rohrsäge', WW], ['Verteilrohr DN 50', '2 Schächte mit Deckel']) }, // prettier-ignore
-      { id: 'schilf', ph: 4, l: 2, min: 90, teile: ['Schilf'], t: S('Schilf pflanzen', 'Vier Töpfe je Quadratmeter, am besten im Mai. Der erste Sommer gehört den Wurzeln, ab dem zweiten arbeitet das Beet richtig.', 'Der Sand bleibt feucht, auch wenn niemand duscht.', 'Das Schilf im Herbst schneiden. Die trockenen Halme halten das Beet im Winter warm, erst im März abschneiden.', ['Pflanzkelle', 'Handschuhe'], ['Schilfpflanzen im Topf']) }, // prettier-ignore
+      { id: 'schilf', ph: 3, l: 2, min: 90, teile: ['Schilf'], t: S('Schilf pflanzen', 'Vier Töpfe je Quadratmeter, am besten im Mai. Der erste Sommer gehört den Wurzeln, ab dem zweiten arbeitet das Beet richtig.', 'Der Sand bleibt feucht, auch wenn niemand duscht.', 'Das Schilf im Herbst schneiden. Die trockenen Halme halten das Beet im Winter warm, erst im März abschneiden.', ['Pflanzkelle', 'Handschuhe'], ['Schilfpflanzen im Topf']) }, // prettier-ignore
     ],
     'vs-zapfstelle': o => {
       const a = o.bauart;
@@ -273,8 +273,8 @@ export const VSWWERK = (() => {
     'vs-regner': o => [
       { id: 'platz', ph: 0, l: 1, min: 15, t: S('Den Kreis abschreiten', `Er wirft ${o.weite} Meter weit. Der Rand reicht bis zum nächsten Regner, aber nicht auf den Weg und nicht an die Hauswand.`, 'Kein Baumstamm steht im Strahl, dahinter bleibt es trocken.', 'Bei Wind sprengen. Die Hälfte landet beim Nachbarn.', [BAND, 'zwei Pflöcke']) }, // prettier-ignore
       { id: 'spiess', ph: 1, l: 1, min: 10, teile: ['Erdspieß'], t: S('Den Spieß eintreten', 'Mit dem Fuß auf den Bügel, bis er fest sitzt.', 'Er steht senkrecht, sonst regnet es auf einer Seite zu viel.', 'Mit dem Hammer auf das Gewinde schlagen.', [WW]) }, // prettier-ignore
-      { id: 'schlauch', ph: 1, l: 1, min: 10, teile: ['Schlauch'], t: S('Den Schlauch anstecken', 'Dreiviertelzoll statt Halbzoll: Auf 20 Metern bleibt damit fast der ganze Druck übrig.', 'Die Kupplung rastet hörbar ein.', 'Den Schlauch über den Weg legen, dort stolpert man.', ['Schlauchschere'], ['Gartenschlauch ¾ Zoll']) }, // prettier-ignore
-      { id: 'kopf', ph: 2, l: 1, min: 20, teile: ['Regnerkopf'], t: S('Kreis und Weite einstellen', 'Zwei Drahtbügel begrenzen den Winkel, eine Schraube bricht den Strahl. Drei Gläser auf den Rasen stellen und messen: Zehn Millimeter sind genug für eine Woche.', 'In allen Gläsern steht etwa gleich viel.', 'Mittags sprengen. Ein Drittel verdunstet, bevor es unten ankommt.', ['drei Trinkgläser', 'Lineal'], [P.regner.name]) }, // prettier-ignore
+      { id: 'schlauch', ph: 2, l: 1, min: 10, teile: ['Schlauch', 'Regnerkopf'], t: S('Kopf und Schlauch', 'Den Regnerkopf aufschrauben und den Schlauch anstecken. Dreiviertelzoll statt Halbzoll: Auf 20 Metern bleibt damit fast der ganze Druck übrig.', 'Die Kupplung rastet hörbar ein.', 'Den Schlauch über den Weg legen, dort stolpert man.', ['Schlauchschere'], ['Gartenschlauch ¾ Zoll']) }, // prettier-ignore
+      { id: 'kopf', ph: 2, l: 1, min: 20, t: S('Kreis und Weite einstellen', 'Zwei Drahtbügel begrenzen den Winkel, eine Schraube bricht den Strahl. Drei Gläser auf den Rasen stellen und messen: Zehn Millimeter sind genug für eine Woche.', 'In allen Gläsern steht etwa gleich viel.', 'Mittags sprengen. Ein Drittel verdunstet, bevor es unten ankommt.', ['drei Trinkgläser', 'Lineal'], [P.regner.name]) }, // prettier-ignore
     ],
   };
   // what the phases of a device are called in „Aufbau zeigen“ (gbau/gb_aufbau.js): number → [id, name, short, text]
@@ -321,32 +321,40 @@ export const VSWWERK = (() => {
       2: ['platte', 'Platte', 'Eiche und Rückwand'],
       3: ['becken', 'Becken', 'Becken, Hahn, Abfluss'],
     },
-    'vs-toilette': { 1: ['boden', 'Boden', 'Platten und Dielen'], 2: ['wand', 'Wände', 'Pfosten und Bretter'], 3: ['dach', 'Dach', 'Sparren und Schindeln'], 4: ['tuer', 'Eingang', 'Tür mit Herz'], 5: ['toilette', 'Toilette', 'Toilette und Lüfter'] }, // prettier-ignore
+    'vs-toilette': {
+      1: ['boden', 'Boden', 'Platten und Dielen'],
+      2: ['haus', 'Häuschen', 'Pfosten, Bretter, Dach'],
+      3: ['toilette', 'Tür und Toilette', 'Tür, Toilette, Lüfter'],
+    },
     'vs-schilfbeet': {
       1: ['rahmen', 'Rahmen', 'Folie und Bohlen'],
       2: ['filter', 'Filter', 'Sand und Kies'],
-      3: ['rohre', 'Rohre', 'Schächte und Verteilung'],
-      4: ['schilf', 'Schilf', 'Pflanzen'],
+      3: ['schilf', 'Rohre und Schilf', 'Schächte, Rohre, Schilf'],
     },
     'vs-zapfstelle': {
       1: ['kies', 'Kies', 'Sickerbett'],
       2: ['saeule', 'Säule', 'Pfosten oder Säule'],
       3: ['hahn', 'Hahn', 'Hahn und Zubehör'],
     },
-    'vs-regner': { 1: ['spiess', 'Spieß', 'Spieß und Schlauch'], 2: ['kopf', 'Kopf', 'Einstellen'] },
+    'vs-regner': { 1: ['spiess', 'Spieß', 'Spieß eintreten'], 2: ['kopf', 'Regner', 'Kopf und Schlauch'] },
   };
   // the words of a phase are those of its steps
   function phasen(id, o) {
     const L = PLAN[id](o),
       out = {};
     for (const [n, [k, name, kurz]] of Object.entries(PH[id])) {
-      const s = L.filter(q => q.ph === +n && q.teile);
-      out[n] = [
-        k,
-        name,
-        kurz,
-        s.map(q => q.t.was.replace(/ \([^)]*nicht gezeichnet[^)]*\)/g, '')).join(' ') || kurz + '.',
-      ];
+      // … as many of their sentences as fit on a card
+      const S = L.filter(q => q.ph === +n && q.teile)
+        .flatMap(
+          q => q.t.was.replace(/ \([^)]*nicht gezeichnet[^)]*\)/g, '').match(/[^.!]+(?:\d\.\d|[.!])+(?: |$)/g) || []
+        )
+        .map(q => q.trim());
+      let t = '';
+      for (const q of S) {
+        if (t.length + q.length > 420) break;
+        t += (t ? ' ' : '') + q;
+      }
+      out[n] = [k, name, kurz, t.length >= 60 ? t : `${t} Danach alles noch einmal ansehen und nachziehen.`.trim()];
     }
     return out;
   }
@@ -360,8 +368,11 @@ export const VSWWERK = (() => {
         // where one takes hold: in front of it, not below the ground nor above one's reach
         griffAn = t => {
           const h = hv(t),
-            z = Math.max(0.05, Math.min(1.6, (Math.max(0, h[4]) + h[5]) / 2)),
-            x = Math.max(R[0], Math.min(R[1], (h[0] + h[1]) / 2));
+            z = Math.max(
+              h[4] - 0.3,
+              Math.min(h[5] + 0.3, Math.max(0.05, Math.min(1.6, (Math.max(0, h[4]) + h[5]) / 2)))
+            ),
+            x = (h[0] + h[1]) / 2;
           return [
             [x - Math.min(0.25, (h[1] - h[0]) / 4), h[3], z],
             [x + Math.min(0.25, (h[1] - h[0]) / 4), h[3], z],

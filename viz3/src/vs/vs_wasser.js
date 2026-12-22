@@ -46,7 +46,7 @@ export const VSWASSER = (() => {
       lim: x.lim || { w: [w, w], d: [d, d], h: [h, h] },
       fest: FEST,
       wahl: x.wahl,
-      vs: Object.assign({ gewerk: 'wasser', art, anschl: anschl[id], w: {}, bau: VSWWERK.bau(id) }, x.vs || {}),
+      vs: Object.assign({ gewerk: 'wasser', art, anschl: anschl[id], w: {}, werk: VSWWERK.bau(id) }, x.vs || {}),
     });
     const L = [
       ding(
@@ -117,12 +117,20 @@ export const VSWASSER = (() => {
               r.w = breite(FILTER[s]);
               r.h = o.platz === 'haus' ? 1.8 : 2.1;
             },
+            bedarf: o => {
+              // the head of the iron filter and a mercury lamp are on day and night, as long as somebody lives there
+              const s = FILTER[o.stufen] || FILTER.trink,
+                W = (s.includes('eisen') ? 4 : 0) + (s.includes('uv') && !s.includes('uf') ? 10 : 0);
+              return W ? [{ id: 'filter', name: 'Filterwand', netz: 'ac230', W, wh: 24 * W, wann: 'steht' }] : [];
+            },
             w: o => {
               const s = FILTER[o.stufen] || FILTER.trink,
                 k = VSWR.kette(s);
               return {
                 lTag: k.sperre || s.includes('osmose') ? 500 : 0,
                 W: k.watt,
+                // watts while water runs
+                fluss: (s.includes('uf') && s.includes('uv') ? 4 : 0) + (s.includes('osmose') ? 80 : 0),
                 stufen: s,
                 sperre: k.sperre,
                 bar: k.bar,
@@ -241,7 +249,7 @@ export const VSWASSER = (() => {
         'Eine Trenntoilette braucht kein Wasser und keine Grube: Flüssiges läuft in einen Kanister, Festes wird Kompost. Ein leiser Lüfter mit 2,5 Watt nimmt den Geruch über das Dach mit.',
         'toilette',
         [1.3, 1.6, 2.4],
-        { lim: { w: [1.2, 1.6], d: [1.4, 1.9], h: [2.4, 2.4] }, vs: { produkte: ['trenntoilette'], w: { W: 2.5, wh: 60 } } } // prettier-ignore
+        { lim: { w: [1.2, 1.6], d: [1.4, 1.9], h: [2.4, 2.4] }, vs: { produkte: ['trenntoilette'], w: { W: 2.5 }, bedarf: [{ id: 'luefter', name: 'Lüfter der Toilette', netz: 'dc12', W: 2.5, wh: 60, wann: 'steht' }] } } // prettier-ignore
       ),
       ding(
         'vs-schilfbeet',
@@ -360,7 +368,6 @@ export const VSWASSER = (() => {
       ofen: 0,
       sonne: 0,
       sonneT: 12,
-      toilette: 0,
     };
     let ofen = 0;
     for (const k of N.knoten.values()) {
@@ -385,10 +392,10 @@ export const VSWASSER = (() => {
           }
           if (best && best.d < 12) Z.dach += best.a;
         } else if (k.art === 'filter') {
-          if ((w.lTag || 0) > Z.filter) [Z.filter, Z.filterW, Z.filterId] = [w.lTag, w.tisch ? 0 : w.W || 0, k.id];
+          if ((w.lTag || 0) > Z.filter)
+            [Z.filter, Z.filterW, Z.filterId, Z.filterF] = [w.lTag, w.tisch ? 0 : w.W || 0, k.id, w];
         } else if (k.art === 'boiler') Z.warm = { id: k.id, art: w.heizung || 'ofen', lTag: w.lTag || 80 };
         else if (k.art === 'dusche' && w.sonne) Z.sonne += w.l;
-        else if (k.art === 'toilette') Z.toilette++;
       }
       if (k.gewerk === 'waerme' && w.warmwasser) ofen = Math.max(ofen, w.warmwasser);
     }
@@ -454,7 +461,12 @@ export const VSWASSER = (() => {
     if (Z.filter && (!Z.filterW || x.stromDa)) {
       R.trinkDa = Math.min(R.trink * v, Math.max(0, Z.filter - Z.heute));
       Z.heute += R.trinkDa;
-      if (Z.filterW) R.strom.push({ ort: Z.filterId, wh: Z.filterW, name: 'Filter' });
+      // (a membrane of the osmosis passes 114 litres an hour, the others 300)
+      if (Z.filterW) {
+        const f = Z.filterF,
+          wh = ((f.fluss || 0) * R.trinkDa) / (f.fluss > 50 ? 114 : 300);
+        if (wh > 0) R.strom.push({ ort: Z.filterId, wh, name: 'Filter' });
+      }
     }
     // hot water: first what the sun has heated, then the boiler
     let heiss = 0;
@@ -469,7 +481,6 @@ export const VSWASSER = (() => {
       }
     }
     R.warmDa = Math.min(R.warm * v, sonnig + heiss);
-    if (Z.toilette) R.strom.push({ ort: null, wh: 2.5 * Z.toilette, name: 'Lüfter der Toilette' });
     R.bedarf = garten + kalt + R.trink + R.warm;
     R.gedeckt = ausRegen + (garten - ausRegen + kalt) * v + R.trinkDa + R.warmDa;
     R.voll = Z.l ? Z.voll / Z.l : null;

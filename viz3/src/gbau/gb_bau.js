@@ -115,7 +115,8 @@ export const GBBAU = (() => {
       bt = n || '';
       bg = g == null ? '' : String(g);
     };
-    for (const f of ['box', 'prism', 'pipe', 'ball', 'plane', 'stein', 'holz', 'fl', 'pflanze', 'huelle']) {
+    // (natur-versorgung: stab too – the devices' slanted bars belong to a phase)
+    for (const f of ['box', 'prism', 'pipe', 'ball', 'plane', 'stein', 'holz', 'fl', 'pflanze', 'huelle', 'stab']) {
       const put = K[f],
         A = f === 'holz' || f === 'fl' ? L : P;
       K[f] = (...a) => {

@@ -13,7 +13,7 @@ import { GBWERK } from '../../src/gbau/gb_werk.js';
 import { GBWKLEIN } from '../../src/gbau/gb_werk_klein.js';
 
 // (walls, terraces … bring their own plans from gbau/gb_gelaende_werk.js: garten_gelaende.test.mjs checks their laws)
-const TYPEN = GBKAT.TYPEN.filter(T => !T.fl && !T.gel),
+const TYPEN = GBKAT.TYPEN.filter(T => !T.fl && !T.gel && !T.ohneKarte),
   // what changes the way of building: foundation, roof, ridge, cladding, covering, openings, porch, a house behind it, size
   HAUS = [
     { dach: 'sattel', first: 'traufe', wand: 'stulp', veranda: 1.8, w: 4.2, fenster: 'zwei', tuer: 'doppel' },
@@ -101,7 +101,7 @@ test('every building of the catalogue has a plan; areas, fences and a thing on i
     assert.ok(W && W.schritte.length >= (T.kind === 'klein' ? 4 : 11), `${tag}: ${W && W.schritte.length} steps`);
     assert.equal(W.typ, T.id);
     assert.ok(W.name && W.annahmen.every(a => a.text && ['angenommen', 'modell'].includes(a.art)), tag);
-    if (T.kind === 'klein') assert.ok(GBWKLEIN.typen.includes(T.id), T.id + ' has a plan of its own, not the general one');
+    if (T.kind === 'klein') assert.ok(GBWKLEIN.typen.includes(T.id) || (T.vs && (T.vs.schritte || T.vs.werk)), T.id + ' has a plan of its own, not the general one');
     // the steps go with the building's phases
     const N = new Set(['Vorbereiten', 'Einrichtung', 'Fertigstellen', ...GBAUFBAU.phasenVon(B).map(p => p.name)]);
     for (const s of W.schritte) assert.ok(N.has(s.phase), `${tag}: ${s.id} belongs to the phase ${s.phase}`);

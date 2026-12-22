@@ -10,6 +10,8 @@ import { GBFORM } from './gb_form.js';
 import { VSTROM } from '../vs/vs_strom.js';
 import { VSWASSER } from '../vs/vs_wasser.js';
 import { VSWAERME } from '../vs/vs_waerme.js';
+import { VSWERK } from '../vs/vs_werk.js';
+import { VSGRUND } from '../vs/vs_grund.js';
 export const VERSORGUNG = (() => {
   // art: cable or pipe · name of the list's row · q: sizes offered, first the usual one · tief: how deep it lies · farbe: in plan and Vogelblick
   const NETZ = {
@@ -162,7 +164,10 @@ export const VERSORGUNG = (() => {
   }
   const G = [VSTROM, VSWASSER, VSWAERME];
   const typen = (H, FEST) => {
-    const L = G.flatMap(g => g.typen(H, FEST));
+    const L = G.flatMap(g => g.typen(H, FEST)),
+      da = new Set(L.filter(T => T.vs).map(T => T.vs.gewerk + ':' + T.vs.art));
+    // a kind no trade brings: a plain stand-in
+    L.push(...VSGRUND.typen(H, FEST).filter(T => !da.has(T.vs.gewerk + ':' + T.vs.art)));
     for (const T of L) if (T.vs && !T.ok) T.ok = geraetOk(T);
     L.push({
       id: 'leitung',
@@ -273,6 +278,14 @@ export const VERSORGUNG = (() => {
     };
   }
   const alle = k => Object.assign({}, ...G.map(g => g[k] || {}));
-  return { typen, klein: alle('klein'), ganz: Object.assign({ leitung }, alle('ganz')), NETZ, WEGE };
+  // a device's phases come with its words (vs.phasen)
+  const klein = {};
+  for (const [id, f] of Object.entries(Object.assign({}, VSGRUND.klein, alle('klein'))))
+    klein[id] = (K, T0, o, B) => {
+      const Q = f(K, T0, o, B) || B;
+      if (!Q.phasen && T0.vs) Q.phasen = VSWERK.phasen(T0.vs);
+      return Q;
+    };
+  return { typen, klein, ganz: Object.assign({ leitung }, alle('ganz')), NETZ, WEGE };
 })();
 if (typeof window !== 'undefined') window.VERSORGUNG = VERSORGUNG;
