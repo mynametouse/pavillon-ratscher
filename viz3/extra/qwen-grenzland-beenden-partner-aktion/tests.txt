@@ -1,0 +1,2 @@
+# CI of the branch feat/qwen-grenzland-beenden-partner-aktion (order A-2026-12-20-014): quick checks, smoke and these; removed again when it is merged
+grenzland_mission:lager,reload
