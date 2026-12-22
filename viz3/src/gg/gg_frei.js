@@ -1583,12 +1583,7 @@ export const GGFREI = (() => {
     t('arrowdown', pfeil(0, -1));
     t('pageup', e => !!sel().size && rueck(0, 0, e.shiftKey ? 0.01 : 0.05));
     t('pagedown', e => !!sel().size && rueck(0, 0, e.shiftKey ? -0.01 : -0.05));
-    GR.hilfe.zeile({
-      id: 'baukasten',
-      order: 45,
-      was: 'Baukasten',
-      wie: 'Regal „Baukasten“: Teile unten wählen, klicken setzt sie dorthin, wo sie passen. Rot hält nicht – „Reparieren“ hilft.',
-    });
+    // (menues-schlank, 22.12.2026: no line of its own in the „?“ – the assistant's names the shelf, the kit says the rest where one builds)
   });
   // ---------------- the cards: a picture of each example from its own parts (gbau/gb_frei_bild.js), one after the other ----------------
   const SK = new Map();

@@ -833,7 +833,7 @@ export const GGASSI = (() => {
     b.type = 'button';
     b.className = 'gg-assi-start';
     b.title = 'Fünf kurze Fragen, dann drei Vorschläge, die wirklich passen';
-    b.innerHTML = `${BILD.ic('assistent', 26)}<span><b>Was soll es werden?</b><small>Fünf kurze Fragen, drei Vorschläge</small></span>${ic('right', 13)}`;
+    b.innerHTML = `${BILD.ic('assistent', 20)}<span><b>Was soll es werden?</b><small>fünf Fragen</small></span>${ic('right', 13)}`;
     b.addEventListener('click', () => start());
     const kopf = bib.querySelector('.gg-bh');
     if (kopf) kopf.after(b);
@@ -850,7 +850,7 @@ export const GGASSI = (() => {
       order: 11,
       fuer: s => !U.an && !!hausSel(s),
       html: () =>
-        `<button type="button" class="gg-btn gg-assi-anbau" data-assi="anbau" title="Fünf kurze Fragen, dann drei Vorschläge, die an dieses Haus passen">${BILD.ic('assistent', 18)}Etwas anbauen …</button>`,
+        `<button type="button" class="gg-btn gg-assi-anbau" data-assi="anbau" title="Fünf kurze Fragen, dann drei Vorschläge, die an dieses Haus passen">${BILD.ic('assistent', 18)}<span>Etwas anbauen …</span>${ic('right', 11)}</button>`,
       klick: (t, s) => {
         if (t.closest('[data-assi="anbau"]')) start({ haus: hausSel(s) });
       },
@@ -867,7 +867,7 @@ export const GGASSI = (() => {
       id: 'assistent',
       order: 5,
       was: 'Vorschläge',
-      wie: 'Links oben „Was soll es werden?“: fünf kurze Fragen, dann drei Bauten, die wirklich passen.',
+      wie: 'Links oben „Was soll es werden?“: fünf kurze Fragen, dann drei Bauten, die wirklich passen. Ganz frei aus Teilen: Regal „Baukasten“.',
     });
     // the plan changed under it: the place is read anew before the next look
     for (const k of ['gbau:geaendert', 'gbau:entwurf', 'phase'])

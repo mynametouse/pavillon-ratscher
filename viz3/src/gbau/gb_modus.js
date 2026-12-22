@@ -1462,7 +1462,7 @@ export const GBAU = (() => {
       );
     cut('fund');
     if (!fest.has('regen') || !fest.has('innen'))
-      h += `<div class="gb-row"><label>Dazu</label><div class="gb-chips">${fest.has('regen') ? '' : `<button type="button" data-tog="regen" aria-pressed="${!!o.regen}">Rinne + Regentonne</button>`}${fest.has('innen') ? '' : `<button type="button" data-tog="innen" aria-pressed="${o.innen !== 'leer'}">eingerichtet</button>`}</div></div>`;
+      h += `<div class="gb-row"><label>Dazu</label><div class="gb-chips">${fest.has('regen') ? '' : `<button type="button" data-tog="regen" aria-pressed="${!!o.regen}" title="Dachrinne und Regentonne">Regentonne</button>`}${fest.has('innen') ? '' : `<button type="button" data-tog="innen" aria-pressed="${o.innen !== 'leer'}">eingerichtet</button>`}</div></div>`;
     cut('dazu');
     const S = GBLISTE.summe(B);
     h += `<p class="gb-cost">${S.m3 >= 0.005 ? 'Holz ' + de(S.m3, 2) + ' m³ · ' : ''}etwa ${S.alles} € gekauft${S.eigen < S.alles ? ', ' + S.eigen + ' € mit eigenem Holz' : ''}</p>`;

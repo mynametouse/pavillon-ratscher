@@ -30,3 +30,11 @@
 #ggeig .gg-oe-link{padding:0;border:0;background:none;color:var(--ink);font:inherit;text-decoration:underline;cursor:pointer}
 #ggeig .gg-oe-box .gb-row>label{width:70px}
 #ggeig .gg-oe-hin.warn{padding:6px 9px;border-radius:9px;background:var(--gg-warnbg);color:var(--gg-warnfg)}
+/* (menues-schlank, 22.12.2026: the line looks like „Stil“ and „Einrichtung“ above and below it – name, what is set, the chevron at the end) */
+#ggeig .gg-oe-box>summary{display:flex;align-items:center;gap:8px;min-height:20px;padding:0;font:500 12.5px/1.25 var(--f-body);cursor:pointer;list-style:none}
+#ggeig .gg-oe-box>summary::-webkit-details-marker{display:none}
+#ggeig .gg-oe-box>summary::before{content:none}
+#ggeig .gg-oe-box>summary small{flex:0 1 auto;margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12.5px/1.25 var(--f-body);color:var(--muted)}
+#ggeig .gg-oe-box>summary::after{content:"";flex:none;margin:0 4px 0 auto;width:6px;height:6px;border:0;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg)}
+#ggeig .gg-oe-box[open]>summary{margin-bottom:8px}
+#ggeig .gg-oe-box[open]>summary::after{transform:rotate(45deg);margin-top:-3px}

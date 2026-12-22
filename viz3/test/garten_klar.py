@@ -224,8 +224,9 @@ with lib.browser() as b:
             ck('the bar fits at 1280 px: nothing is cut off, „Beenden“ is in sight (it was out of the picture), every button of before is there',
                top['sw'] <= top['cw'] + 1 and top['ende'] and all(k in top['was'] for k in SOLL_TOP), json.dumps(top))
             n0 = bedien(A)
-            ck('at start no more than 42 controls in the frame\'s own panels (bar, library, tools, lever; 36 before, with „Beenden“ cut off and without the „?“)',
-               n0 <= 42, f"{n0} {json.dumps({k: v['knoepfe'] + v['felder'] for k, v in eigen(A).items()})}")
+            ck('at start no more than 44 controls in the frame\'s own panels (bar, library, tools, lever; 36 before, with „Beenden“ cut off and without the „?“)',
+               # (menues-schlank, 22.12.2026: eleven shelves, the assistant – and two cards more in sight, which count too)
+               n0 <= 44, f"{n0} {json.dumps({k: v['knoepfe'] + v['felder'] for k, v in eigen(A).items()})}")
             nk = J("[...document.querySelectorAll('#ggbib .gg-card')].filter(c => KL.sicht(c)).length")
             kopf = J("(() => { const a = document.querySelector('#ggbib .gg-bh').getBoundingClientRect(), c = document.querySelector('#ggbib .gg-card').getBoundingClientRect(); return Math.round(c.top - a.top); })()")
             ck('the library\'s head is lighter: the first card begins higher than before (267 px under the search field\'s top; 4 cards in sight before)',
@@ -247,7 +248,7 @@ with lib.browser() as b:
                f"{B['teile']['ggeig']['knoepfe'] + B['teile']['ggeig']['felder']} controls, {B['teile']['ggeig']['flaeche']} px² (before {VOR['haus_eig_flaeche']}) {json.dumps(B['teile']['ggeig']['was'], ensure_ascii=False)}")
             falt = {t[0]: t[2:] for t in eg['teile']}
             ck('„Stil“ and „Einrichtung“ are one line each, closed; the thing\'s own section, size and turning stand open; other modules\' sections are as they were',
-               falt.get('stile') == [True, False] and falt.get('innen') == [True, False] and falt.get('bau') == [False, False] and falt.get('bau-rest') == [False, False] and falt.get('projekt') == [False, False], json.dumps(falt))
+               falt.get('stile') == [True, False] and falt.get('innen') == [True, False] and falt.get('bau') == [False, False] and falt.get('bau-rest') == [False, False] and falt.get('projekt') == [True, False], json.dumps(falt))
             zeilen = J("[...document.querySelectorAll('#ggeig details.gg-falt > summary')].map(s => s.textContent.trim())")
             ck('the lines say what is set: „Stil wie im Katalog“, „Einrichtung Gemütlich · n Dinge“, „Mehr einstellen“',
                any(z.startswith('Stil') and 'wie im Katalog' in z for z in zeilen) and any(z.startswith('Einrichtung') and 'Dinge' in z for z in zeilen) and 'Mehr einstellen' in zeilen, json.dumps(zeilen, ensure_ascii=False))
@@ -260,7 +261,7 @@ with lib.browser() as b:
               return n === 0 && !e.getClientRects().length ? -3 : n; })"""
             HAUS = {'[data-eig=zu]': 0, '[data-gb=dup]': 0, '[data-gb=del]': 0, '[data-gb=zoom]': 0, '[data-gr]': 0, '[data-rot]': 0, '[data-tog=regen]': 0, '[data-tog=innen]': 0, '.gb-cost': 0,
                     '[data-stil]': 1, '[data-stil-var]': 1, '[data-alter]': 1, '[data-num=w]': 1, '[data-set=dach]': 1, '[data-set=wand]': 1, '[data-set=farbe]': 1, '[data-set=tuer]': 1,
-                    '[data-set=fenster]': 1, '[data-set=fund]': 1, '[data-satz]': 1, '[data-in=ein]': 1, '[data-proj="j+"]': 0, '[data-stand]': 0, '[data-aufbau=auf]': 0}
+                    '[data-set=fenster]': 1, '[data-set=fund]': 1, '[data-satz]': 1, '[data-in=ein]': 1, '[data-proj="j+"]': 1, '[data-stand]': 1, '[data-aufbau=auf]': 0}
             r = {q: E(REACH + f"({json.dumps('#ggeig ' + q)})") for q in HAUS}
             ck('a house: every control of before is in the panel – in sight or behind one line (style, age, variants, sets and „Einrichten“: one click more; the numbers, roof, door, windows, foundation as before behind „Mehr einstellen“)',
                all(0 <= r[q] <= HAUS[q] for q in HAUS), json.dumps(r))

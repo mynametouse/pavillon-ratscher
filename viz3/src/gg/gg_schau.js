@@ -471,7 +471,8 @@ export const GGSCHAU = (() => {
     const n = W.schritte.length,
       bis = window.GGMIT ? Math.min(window.GGMIT.stand(L.it), n - 1) : 0;
     return (
-      `<div class="gg-schau-ein"><span class="gg-mono">Echt bauen</span><p>${n} ${n === 1 ? 'Schritt' : 'Schritte'}: Falko, Christoph, Sarah und Ronald bauen es auf, jeder Handgriff mit Material und Maß. Etwa ${zeit(W)} ${zeit(W) === 1 ? 'Minute' : 'Minuten'}.</p>` +
+      // (menues-schlank, 22.12.2026: one line and the buttons in a row – what it is, is said where the pointer rests)
+      `<div class="gg-schau-ein" title="Falko, Christoph, Sarah und Ronald bauen es auf, jeder Handgriff mit Material und Maß."><p><b>Echt bauen</b> ${n} ${n === 1 ? 'Schritt' : 'Schritte'} · etwa ${zeit(W)} ${zeit(W) === 1 ? 'Minute' : 'Minuten'}</p>` +
       `<div class="gg-akt"><button type="button" class="gg-btn acc" data-schau="zu">${GGSCHUI.ic('spiel', 14)}Zuschauen</button>` +
       (window.GGMIT
         ? `<button type="button" class="gg-btn" data-schau="selbst"${bis ? ` title="Weiter bei Schritt ${bis + 1} von ${n}"` : ''}>${bis ? 'Weiterbauen' : 'Selbst bauen'}</button>`

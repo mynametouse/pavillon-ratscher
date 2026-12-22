@@ -141,6 +141,9 @@ with lib.browser() as b:
         E(f"GG.waehle('bau', {a})")
         settle()
         SEC = '#ggeig section[data-teil=projekt]'
+        # (menues-schlank: year and state stand behind the line „Wann“ – opened as a click on it does)
+        E("GG.falt.setze('eig:projekt', true); GG.neu(); 0")
+        settle()
         u0 = J(f"""(() => {{ const e = document.getElementById('ggeig'), t = [...e.querySelectorAll('section.gg-teil')].map(s => s.dataset.teil), q = s => e.querySelector('{SEC} ' + s);
           return {{ shown: !e.hidden, teile: t, jahr: q('.gb-az b') && q('.gb-az b').textContent, chips: [...e.querySelectorAll('{SEC} [data-stand]')].map(b => [b.textContent, b.getAttribute('aria-pressed')]) }}; }})()""")
         click(f'{SEC} [data-proj="j+"]')

@@ -167,6 +167,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
   GG.bibliothek.regal({
     id: 'ecken',
     name: 'Fertige Ecken',
+    kurz: 'Ecken',
     order: 10,
     art: 'bau',
     eintraege: () =>
@@ -205,6 +206,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
   GG.bibliothek.regal({
     id: 'flaechen',
     name: 'Flächen & Wege',
+    kurz: 'Flächen',
     order: 40,
     art: 'bau',
     eintraege: () => typen(['Flächen und Beete']),
@@ -212,6 +214,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
   GG.bibliothek.regal({
     id: 'hecken',
     name: 'Hecken & Zäune',
+    kurz: 'Zäune',
     order: 50,
     art: 'bau',
     eintraege: () => typen(['Hecken und Zäune']),
@@ -434,7 +437,8 @@ import { GBLISTE } from '../gbau/gb_liste.js';
       GG.regale
         .map(
           R =>
-            `<button type="button" class="gg-chip sm${!B.q && R.id === cur ? ' on' : ''}" role="tab" data-regal="${esc(R.id)}" aria-selected="${!B.q && R.id === cur}">${esc(R.name)}</button>`
+            // (menues-schlank, 22.12.2026: a short word on the tab – kurz –, so that the eleven shelves stand in three rows)
+            `<button type="button" class="gg-chip sm${!B.q && R.id === cur ? ' on' : ''}" role="tab" data-regal="${esc(R.id)}" aria-selected="${!B.q && R.id === cur}"${R.kurz ? ` title="${esc(R.name)}" aria-label="${esc(R.name)}"` : ''}>${esc(R.kurz || R.name)}</button>`
         )
         .join('')
     );
@@ -444,7 +448,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
       'bib-l',
       (leer
         ? // garten-klar: one short line while the plan is empty – the rest is the „?“ at the lever, on demand
-          '<p class="gg-note gg-start"><span><b>So geht es:</b> eine Karte anklicken, dann in den Garten setzen.</span></p>'
+          '<p class="gg-note gg-start"><span>Karte anklicken, dann in den Garten setzen.</span></p>'
         : '') + body()
     );
   }

@@ -259,7 +259,7 @@ export const GGAUFBAU = (() => {
     const P = phasenOf(id);
     if (!P.length) return '';
     if (ST.id !== id)
-      return `<div class="gg-aufbau" data-id="${id}"><button type="button" class="gg-btn gg-aufbau-auf" data-aufbau="auf" title="Den Bau Phase für Phase aufbauen: vom Fundament bis zur Einrichtung, mit Teilen, Kosten und Zuschnittliste">${IC}Aufbau zeigen</button></div>`;
+      return `<div class="gg-aufbau" data-id="${id}"><button type="button" class="gg-btn gg-aufbau-auf" data-aufbau="auf" title="Den Bau Phase für Phase aufbauen: vom Fundament bis zur Einrichtung, mit Teilen, Kosten und Zuschnittliste">${IC}<span>Aufbau zeigen</span>${window.GG && GG.ic ? GG.ic('right', 11) : ''}</button></div>`;
     const n = ST.n == null ? P.length : ST.n;
     return (
       `<div class="gg-aufbau on" data-id="${id}">` +

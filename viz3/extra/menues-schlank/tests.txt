@@ -1,0 +1,11 @@
+garten_klar
+garten_listen
+garten_listen_jahr
+garten_schau
+garten_aufbau
+garten_assistent
+garten_frei
+garten_oeffnung
+garten_stile
+garten_echt_handy
+garten_rahmen

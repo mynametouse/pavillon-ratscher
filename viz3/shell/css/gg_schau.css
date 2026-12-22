@@ -106,10 +106,12 @@ body[data-ggschau="mit"] #actrow{left:12px!important;right:12px!important;margin
 .gg-mit-ziel b:empty{display:none}
 
 /* ---- the section in the properties ---- */
-.gg-schau-ein{display:flex;flex-direction:column;gap:8px}
+.gg-schau-ein{display:flex;flex-direction:column;gap:7px}
 .gg-schau-ein .gg-akt{margin:0}
-.gg-schau-ein .gg-btn{flex:1 1 auto}
-.gg-schau-ein p{margin:0!important;font-size:12.5px;color:var(--muted)}
+.gg-schau-ein .gg-akt{flex-wrap:nowrap;gap:5px}
+.gg-schau-ein .gg-btn{flex:1 1 auto;padding:0 8px;height:30px;font-size:12.5px;white-space:nowrap}
+.gg-schau-ein p{margin:0!important;font-size:12.5px;line-height:1.25;color:var(--muted)}
+.gg-schau-ein p b{margin-right:5px;font-weight:500;color:var(--ink)}
 
 @media (max-width:1180px){
 .gg-schau-karte{width:290px}
