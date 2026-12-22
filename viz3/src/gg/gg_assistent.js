@@ -300,6 +300,7 @@ export const GGASSI = (() => {
   function zeige(i) {
     const p = U.drei[i];
     if (!p) return;
+    GBASSI.genau(p, U.ort && U.ort.werk);
     U.wahl = i;
     if (P.mode === 'top') G.ansicht('vogel');
     const ok = GGGEIST.zeige('bau', p.typ, {

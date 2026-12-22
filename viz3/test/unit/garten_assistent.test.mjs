@@ -7,6 +7,8 @@ import fs from 'node:fs';
 import { HEUTE, ding, durchdringt, rahmen } from './daten/garten.mjs';
 import { GBPASSREIN as PR } from '../../src/gbau/gb_passung_rein.js';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GPSONNE } from '../../src/gplan/gp_sonnenkarte.js';
 import { GBASSI } from '../../src/gbau/gb_assistent.js';
@@ -155,6 +157,9 @@ test('the winter garden at the bungalow’s south gable: under the verge, from t
   assert.deepEqual([p.idee, p.form, p.wand], ['wg-giebel', 'giebel', 'bungalow:0']);
   assert.equal(p.B.o.wgwand, 'fluegel');
   assert.ok(p.B.facts.anbau.mitte >= 2.1 && p.warum.includes(String(p.B.facts.anbau.mitte.toFixed(2)).replace('.', ',')), p.warum);
+  // sorted by a quick estimate; what is shown takes its days from the building plan
+  assert.equal(p.arbeit.quelle, 'faustwert');
+  GBASSI.genau(p, null);
   assert.equal(p.arbeit.quelle, 'werkplan');
   const min = p.B.werk().schritte.reduce((s, q) => s + q.minuten, 0);
   assert.ok(Math.abs(p.arbeit.tage - min / 480) <= 0.25, 'days from the steps’ minutes');
@@ -162,6 +167,36 @@ test('the winter garden at the bungalow’s south gable: under the verge, from t
   const q = PR.ort(GBKAT.typ(p.typ), wunschVoll(p.typ, p.o), p.x, p.y, HEUTE, ORT.tabu);
   assert.ok(q && q.F.form === 'giebel' && Math.hypot(q.x - p.x, q.y - p.y) < 0.02, JSON.stringify(q && [q.F.form, q.x, q.y]));
 });
+test('under the gable all four kinds are offered: winter garden, veranda, canopy, room – none cuts into the house', () => {
+  for (const [wofuer, idee, typ] of [
+    ['pflanzen', 'wg-giebel', 'anbau-wintergarten'],
+    ['sitzen', 'veranda-giebel', 'anbau-veranda'],
+    ['regen', 'vordach-giebel', 'anbau-vordach'],
+    ['schlafen', 'raum-giebel', 'anbau-raum'],
+  ]) {
+    const A = { wofuer, wo: 'bungalow:0', da: ['holz'], gross: null, mittel: null },
+      p = GBASSI.pool(A, ORT, W).find(q => q.idee === idee);
+    assert.ok(p && p.typ === typ && p.form === 'giebel', idee);
+    assert.deepEqual(tief(p), [], idee);
+    GBASSI.genau(p, null);
+    assert.ok(p.arbeit.schritte > 20 && p.B.facts.anbau.mitte >= 2, idee + JSON.stringify(p.arbeit));
+  }
+});
+
+test('the quick estimate of the days is near the building plans that exist', () => {
+  const A = { wofuer: null, wo: 'bungalow:0', da: null, gross: null, mittel: null };
+  for (const p of GBASSI.pool(A, ORT, W).filter(q => q.form === 'giebel')) {
+    const n = p.arbeit.tage;
+    GBASSI.genau(p, null);
+    assert.ok(Math.abs(p.arbeit.tage - n) <= 0.45 * p.arbeit.tage, `${p.id}: ${n} for ${p.arbeit.tage} days`);
+  }
+});
+
+test('the price of a veranda: its small slabs are pieces, its deck is timber (4 × 2,4 m far below 3.000 €)', () => {
+  const S = GBLISTE.summe(GBBAU.build('anbau-veranda', { an: 'bungalow', w: 4, d: 2.4 }));
+  assert.ok(S.alles > 1200 && S.alles < 2600 && S.eigen < S.alles - 500, JSON.stringify(S));
+});
+
 test('„Drei andere“: new thoughts first, nothing twice until everything was shown, then it begins anew', () => {
   const A = { wofuer: 'sitzen', wo: null, da: ['holz'], gross: null, mittel: null },
     P = GBASSI.pool(A, ORT, W),
