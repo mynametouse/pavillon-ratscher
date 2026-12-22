@@ -45,7 +45,14 @@ export const GB3D = (() => {
     dach_glas: () => MAT.glass,
     // echt-bauen: twin-wall panels of polycarbonate – milky, a little of what stands behind them shows
     wgsteg: () =>
-      P(0xe9f1f2, { roughness: 0.35, transparent: true, opacity: 0.46, side: THREE.DoubleSide, depthWrite: false }),
+      P(0xe9f1f2, {
+        roughness: 0.35,
+        transparent: true,
+        opacity: 0.46,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        forceSinglePass: true, // (ruckler: three draws a see-through two-sided thing twice otherwise)
+      }),
     // echt-bauen umbau: a wall of a building of today while it is opened or closed (gbau/gb_huelle_plan.js; on the stage in its own boards)
     'bestand:aussen': () => MAT.larch,
     'bestand:innen': () => P(0xe6ddc8, { roughness: 0.9 }),
@@ -208,6 +215,7 @@ export const GB3D = (() => {
         roughness: 0.55,
         metalness: 0.25,
         depthWrite: false,
+        forceSinglePass: true, // (ruckler: one pass like the fence of today, render/farb_buendel.js – else twice the calls and a program of its own)
       })
     );
     m.name = 'draht:' + art;

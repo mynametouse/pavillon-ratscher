@@ -1,9 +1,9 @@
-# three without the doubled shader programs (viz3/build.py three_ohne_doppelte) and the programs of things that arrive on their own (warmUp(obj, true)):
-# every topic that was red on src because a program came late (big run of 22.12.2026)
-gartenplaner
-garten_zaeune
+# three without the doubled shader programs (viz3/build.py three_ohne_doppelte), the programs of things that arrive on their own (warmUp(obj, true)),
+# see-through two-sided things in one pass
 standbild
-tiere
-wetter
+garten_zaeune
 zombie_werk
-ktx2
+wetter
+garten_ansicht
+garten_innen
+tiere
