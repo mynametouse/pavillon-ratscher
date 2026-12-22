@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { BASE, HQ0, OFFLINE, QS, rnd, rr, scene, V } from '../core/head.js';
 import { ANISO, cellsOf, GLL, instanceVariants, markDirty, MODELS, patchSV, vegReady } from '../core/assets.js';
 import { bldRects, inRect, rectCorners } from '../core/geo.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from './stream_geo.js';
 import { GEO_REAL, gmask, S0, toPxF } from './env.js';
 import { HEUTEFIX } from './heute_frueh.js';
@@ -22,6 +23,11 @@ export function inPoly(x, y, poly) {
 }
 // feat/garage: GRASS.cut/grow/cutSave/cutLoad/cutArea – mowing (below, after the foot-print hiding they share their instance data with)
 export const GRASS = { meshes: [] };
+// lage: the pavilion's square lies turned in the world (?lage=echt; core/gartenrahmen.js)
+const amPavillon = (x, y) => {
+  const [u, v] = LAGE.zurueck(x, y);
+  return u > -1.0 && u < 6.8 && v > -1.0 && v < 5.0;
+};
 // grass, flowers and small plants inside the footprint of a building are hidden; when a building is moved in the plan view they are hidden where it
 // stands now and shown again where it stood (there, extra grass grown with its own random numbers fills the lawn, so the garden's random look stays)
 const FOOTHIDE = { list: [] };
@@ -397,7 +403,7 @@ function cutCount(x, y, r) {
         const mx = MOW.x0 + (gx + 0.5) * c,
           my = MOW.y0 + (gy + 0.5) * c;
         if ((mx - x) ** 2 + (my - y) ** 2 > r * r) continue;
-        if (gravelMask(mx, my) > 0.3 || STREAM.zAt(mx, my) < -0.04 || !inPoly(mx, my, S0.garden)) continue;
+        if (gravelMask(mx, my) > 0.3 || STREAM.zAt(mx, my) < -0.04 || !inPoly(mx, my, STREAM.GARTEN)) continue;
         all++;
         const tc = MOW.grid[gy * MOW.nx + gx];
         if (tc >= 0 && t - tc < lim) n++;
@@ -464,19 +470,20 @@ function buildGrass() {
       tries++;
       const a = rnd() * 6.283,
         r = Math.sqrt(rnd()) * rmax;
-      const x = 2 + Math.cos(a) * r,
-        y = 2 + Math.sin(a) * r;
+      const x = LAGE.C[0] + Math.cos(a) * r,
+        y = LAGE.C[1] + Math.sin(a) * r;
       if (accept(x, y, r)) out.push([x, y, r]);
     }
     return out;
   };
   const okLawn = (x, y) => {
-    if (x > -1.0 && x < 6.8 && y > -1.0 && y < 5.0) return false;
+    if (amPavillon(x, y)) return false;
     if (STREAM.inDitch(x, y, 0.2) || STREAM.onBridge(x, y)) return false;
     for (const f of window.SITE_FOOT || []) if (inLocal(f.b, x, y, f.hx, f.hy, f.ox, f.oy)) return false;
     if (gravelAt(x, y) > 0.08) return false;
-    if (!inPoly(x, y, S0.garden) && Math.hypot(x - 2, y - 2) > 9) return false;
-    for (const t of S0.trees) if (Math.hypot(t[0] - x, t[1] - y) < 0.35) return false;
+    if (!inPoly(x, y, STREAM.GARTEN) && Math.hypot(x - LAGE.C[0], y - LAGE.C[1]) > 9) return false;
+    const [u, v] = LAGE.zurueck(x, y); // the trees' list is in the drawing's coordinates
+    for (const t of S0.trees) if (Math.hypot(t[0] - u, t[1] - v) < 0.35) return false;
     return true;
   };
   const N = OFFLINE ? 22000 : HQ0 ? 22000 : 6000;
@@ -489,9 +496,8 @@ function buildGrass() {
       n2 = 0;
     while (n2 < N2 && tries < N2 * 10) {
       tries++;
-      const x = -12.5 + R2() * 29.5,
-        y = -45 + R2() * 83,
-        r = Math.hypot(x - 2, y - 2);
+      const [x, y] = LAGE.nach(-12.5 + R2() * 29.5, -45 + R2() * 83),
+        r = Math.hypot(x - LAGE.C[0], y - LAGE.C[1]);
       if (r < 21 || (r < 27.5 && R2() < (27.5 - r) / 6.5)) continue;
       if (!okLawn(x, y)) continue;
       pts.push([x, y, r]);
@@ -572,7 +578,7 @@ function buildGrass() {
             cs = rectCorners(r0),
             xs = cs.map(c => c[0]),
             ys = cs.map(c => c[1]);
-          const d = Math.hypot(q.c0[0] - 2, q.c0[1] - 2),
+          const d = Math.hypot(q.c0[0] - LAGE.C[0], q.c0[1] - LAGE.C[1]),
             k = N0 * THREE.MathUtils.clamp(1.25 - d / 22, 0, 1);
           if (d > 26 || k <= 0) continue;
           const n = Math.round(k * 4 * q.hx * q.hy);
@@ -581,11 +587,11 @@ function buildGrass() {
               y = Math.min(...ys) + R() * (Math.max(...ys) - Math.min(...ys));
             if (
               !inRect(r0, x, y, 0.12) ||
-              (x > -1.0 && x < 6.8 && y > -1.0 && y < 5.0) ||
+              amPavillon(x, y) ||
               STREAM.inDitch(x, y, 0.2) ||
               STREAM.onBridge(x, y) ||
               gravelAt(x, y) > 0.08 ||
-              !inPoly(x, y, S0.garden)
+              !inPoly(x, y, STREAM.GARTEN)
             )
               continue;
             if (R() < 0.5) fill.push([x, y]);
@@ -681,16 +687,18 @@ function buildDetailPlants() {
       x = side === 2 ? -1.25 - o : 7.25 + o;
     }
     if (side === 3 && y > 2.0 && y < 4.2) continue;
+    [x, y] = LAGE.nach(x, y);
     tufts.push({ x, y, s: rr(1.6, 2.6), c: rr(0.8, 1.05) });
   }
   // garten-richtig (V20v): the tufts round a trunk stand where the tree was put right (garden/heute_frueh.js)
   for (const tr of HEUTEFIX.orte()) {
     if (Math.hypot(tr[0] - 2, tr[1] - 2) > 30) continue;
+    const [tx, ty] = LAGE.nach(tr[0], tr[1]);
     for (let k = 0; k < 6; k++) {
       const a = rnd() * 6.283,
         d = rr(0.25, 0.8),
-        x = tr[0] + Math.cos(a) * d,
-        y = tr[1] + Math.sin(a) * d;
+        x = tx + Math.cos(a) * d,
+        y = ty + Math.sin(a) * d;
       if (!inFoot(x, y) && !STREAM.onBridge(x, y))
         tufts.push({ x, y, z: STREAM.zAt(x, y), s: rr(1.8, 3.0), c: rr(0.75, 1.0) });
     }
@@ -698,8 +706,8 @@ function buildDetailPlants() {
       for (let k = 0; k < 3; k++) {
         const a = rnd() * 6.283,
           d = rr(0.5, 1.6),
-          x = tr[0] + Math.cos(a) * d,
-          y = tr[1] + Math.sin(a) * d;
+          x = tx + Math.cos(a) * d,
+          y = ty + Math.sin(a) * d;
         if (!inFoot(x, y, 0.3) && !STREAM.onBridge(x, y)) ferns.push({ x, y, z: STREAM.zAt(x, y), s: rr(0.8, 1.3) });
       }
   }
@@ -718,13 +726,16 @@ function buildDetailPlants() {
       else ferns.push({ x, y, z, s: rr(0.9, 1.45) });
     }
   }
-  for (let i = 0; i < 14; i++) ferns.push({ x: rr(-0.8, 4.8), y: rr(5.1, 5.8), s: rr(0.8, 1.2) });
+  for (let i = 0; i < 14; i++) {
+    const [x, y] = LAGE.nach(rr(-0.8, 4.8), rr(5.1, 5.8));
+    ferns.push({ x, y, s: rr(0.8, 1.2) });
+  }
   for (let i = 0; i < (HQ0 || OFFLINE ? 160 : 70); i++) {
     const a = rnd() * 6.283,
       r = rr(6, 26),
-      x = 2 + Math.cos(a) * r,
-      y = 2 + Math.sin(a) * r;
-    if (!inPoly(x, y, S0.garden) || gravelAtPt0(x, y) || inFoot(x, y) || STREAM.inDitch(x, y, 0.2)) continue;
+      x = LAGE.C[0] + Math.cos(a) * r,
+      y = LAGE.C[1] + Math.sin(a) * r;
+    if (!inPoly(x, y, STREAM.GARTEN) || gravelAtPt0(x, y) || inFoot(x, y) || STREAM.inDitch(x, y, 0.2)) continue;
     dand.push({ x, y, s: rr(0.9, 1.3) });
   }
   // nothing grows through the slab terrace at the brook, its bench or its steps (garden/garten_heute.js, STREAM.TERR); filtered after
