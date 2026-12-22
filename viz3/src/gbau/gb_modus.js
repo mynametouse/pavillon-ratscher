@@ -581,6 +581,17 @@ export const GBAU = (() => {
     changed();
     return true;
   }
+  // natur-ideen: things of the plan replaced by others in one step of „Rückgängig“ (gg/gg_natuerlich.js) → the new ids
+  function ersetze(weg, dazu) {
+    const W = new Set(weg);
+    snap();
+    ST.items = ST.items.filter(it => !W.has(it.id));
+    const neu = dazu.map(e => ({ id: ST.nid++, typ: e.typ, x: e.x, y: e.y, az: e.az, o: Object.assign({}, e.o) }));
+    ST.items.push(...neu);
+    U.sel = 0;
+    changed();
+    return neu.map(it => it.id);
+  }
   function duplicate(id) {
     const it = item(id);
     if (!it) return 0;
@@ -598,7 +609,7 @@ export const GBAU = (() => {
   }
   // ---------------- the plan view (hooks of world/siteplan.js) ----------------
   const active = () => U.on && P.mode === 'top';
-  const C = (it, B) => GBREGELN.corners(it, GBREGELN.wallRect(B));
+  const C = (it, B) => GBREGELN.grundriss(it, B); // natur-wege: a free form by its outline, everything else its rectangle
   const handle = (it, B) => GB3D.toSite(GB3D.rotOf(it), 0, B.foot.hy + B.foot.ver + Math.max(1.2, wpp() * 34));
   const wpp = () => (SITEPLAN.wpp ? SITEPLAN.wpp() : P.th / Math.max(1, stage.clientHeight));
   function draw(pr) {
@@ -783,7 +794,10 @@ export const GBAU = (() => {
         // garten-masse: the 3-m line, in line with what stands, a round distance to a neighbour (Alt: free)
         const [x, y] = ort1(gp[0] + g.dx, gp[1] + g.dy),
           // (garten-griff3: a whole line moves in steps of 10 cm – one piece snapping would pull the others along)
-          s = window.GGMASSE && GGMASSE.raste ? GGMASSE.raste(it, x, y, { frei: e.altKey || !!g.mit }) : null;
+          s =
+            window.GGMASSE && GGMASSE.raste
+              ? GGMASSE.raste(it, x, y, { frei: e.altKey || !!g.mit || !!built(it).foot.form })
+              : null; // natur-wege: a free form has no side that could snap
         it.x = s ? s.x : x;
         it.y = s ? s.y : y;
         // garten-anbau (V20x): a lean-to takes hold of the wall it is dragged to (Alt: it stands free)
@@ -2065,6 +2079,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     setze,
     select,
     duplicate,
+    ersetze, // natur-ideen
     undo,
     arm,
     view,

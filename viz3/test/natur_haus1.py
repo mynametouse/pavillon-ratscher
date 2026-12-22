@@ -1,0 +1,92 @@
+# natur-haus1 (Falko, 22.12.2026): the bungalow, the greenhouse and the washhouse of today – nothing runs across under the front gable, what carries the
+# porch is there, doors swing free, today and in later phases; pictures from eye height by day and in the evening; what the three cost.
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9205 --serve natur_haus1[:nogeo,tier=mittel,only=bilder+maengel]
+# Pictures in out/natur_haus1/
+import sys, os, json, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+port = sys.argv[1]
+arg = sys.argv[2] if len(sys.argv) > 2 else ''
+opts = dict(a.split('=', 1) if '=' in a else (a, '1') for a in arg.split(',') if a)
+ONLY = set(opts.get('only', '').split('+')) - {''}
+OUT = lib.out('natur_haus1')
+ck = lib.Checks('natur_haus1')
+errs = []
+want = lambda k: not ONLY or k in ONLY
+# a building's own frame (x along its heading, y to its left) → the garden; the camera from a point to a point in it
+HELP = """window.H1 = (() => {
+  const T = GAME.THREE || window.THREE, V = (x, y, z) => new T.Vector3(x, z, -y), RC = new T.Raycaster();
+  const desc = k => BUILD[k].descs[0].b;
+  const W = (k, lx, ly) => { const b = desc(k), a = b.az * Math.PI / 180; return [b.c[0] + lx * Math.sin(a) - ly * Math.cos(a), b.c[1] + lx * Math.cos(a) + ly * Math.sin(a)]; };
+  const da = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
+  const netze = (k, tuer) => { const L = []; BUILD[k].root.traverse(o => { if (o.isMesh && da(o) && (tuer || !o.userData.door)) L.push(o); }); return L; };
+  return { W,
+    blick(k, e, t, fov) { const p = W(k, e[0], e[1]), q = W(k, t[0], t[1]), dx = q[0] - p[0], dy = q[1] - p[1]; GAME.view(p[0], p[1], e[2], Math.atan2(dx, dy) * 180 / Math.PI, Math.atan2(t[2] - e[2], Math.hypot(dx, dy)) * 180 / Math.PI, fov || 60); GAME.step(0.05); return p; },
+    // what a ray from a to b (building frame) meets first: metres from a, or null
+    strahl(k, a, b) { const p = W(k, a[0], a[1]), q = W(k, b[0], b[1]), A = V(p[0], p[1], a[2]), B = V(q[0], q[1], b[2]), d = B.clone().sub(A), l = d.length(); RC.set(A, d.normalize()); RC.far = l; RC.layers.enableAll(); const h = RC.intersectObjects(netze(k), false)[0]; return h ? h.distance : null; },
+    kosten() { const I = GAME.R.info, eins = () => { I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true; return o; };
+      const a = eins(), R = ['bungalow', 'greenhouse', 'washhouse'].map(k => BUILD[k].root); R.forEach(r => (r.visible = false)); const b = eins(); R.forEach(r => (r.visible = true));
+      return { all: a, ohne: b, haus1: { calls: a.calls - b.calls, tris: a.tris - b.tris }, programme: I.programs.length, texturen: I.memory.textures }; } }; })()"""
+
+with lib.browser() as b:
+    pg = lib.page(b, int(opts.get('w', 1100)), int(opts.get('h', 700)), errs, tier=opts.get('tier', 'mittel'))
+    lib.boot(pg, port, '?lage=echt&bauphase=0' + ('&nogeo=1' if 'nogeo' in opts else ''))
+    E = pg.evaluate
+    J = lambda js: json.loads(E(f'JSON.stringify({js})'))
+    E("document.querySelectorAll('.ov,#doorbtn,#act2,#joy,header,#ppanel,#talkbtn,#npcsub,#toast').forEach(e => e.style.visibility = 'hidden'); window.CAM3 && (CAM3.want = false)")
+    E(HELP)
+
+    def uhr(h):
+        E(f"if (window.DN && !DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + {h} * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true)")
+        lib.settle_light(pg)
+
+    def bild(name, k, e, t, fov=60, n=3):
+        E(f"H1.blick('{k}', {json.dumps(e)}, {json.dumps(t)}, {fov})")
+        for _ in range(n): E('GAME.step(0.05)')
+        lib.shot(pg, OUT, name)
+
+    # ---- the front gable: nothing across, today and later; what carries the porch is there ----
+    if want('maengel'):
+        for ph in (0, 1, 12, 30):
+            E(f'GAME.setPhase({ph})'); E('GAME.step(0.05)')
+            # rays up from 1.4 m under the porch: free up to the timber under the boards (the roof's plane 2.15 + (2.5 − |y|) · 0.42, 32 cm for rafters and
+            # purlin); the lamp by the door hangs at the wall. And across from side to side below it
+            r = J("""(() => { const D = (y) => 2.15 + (2.5 - Math.abs(y)) * 0.42, aus = []; let n = 0;
+              for (const x of [2.9, 3.2, 3.45, 3.6, 3.66, 3.72]) for (let y = -2.3; y <= 2.31; y += 0.23) { const d = H1.strahl('bungalow', [x, y, 1.4], [x, y, 3.4]); n++; if (d === null || 1.4 + d < D(y) - 0.32) aus.push([x, +y.toFixed(2), d && +(1.4 + d).toFixed(2)]); }
+              const quer = [1.75, 1.8, 1.86, 1.9].map(z => [3.2, 3.5, 3.66].map(x => H1.strahl('bungalow', [x, -2.3, z], [x, 2.3, z]))).flat().filter(d => d !== null).length;
+              return { n, aus, quer }; })()""")
+            ck(f'phase {ph}: nothing hangs across under the front gable – free up to rafters and purlins, free from side to side', not r['aus'] and r['quer'] == 0, json.dumps(r))
+        E('GAME.setPhase(0)')
+        r = J("""({ first: H1.strahl('bungalow', [3.4, 0, 2.5], [3.4, 0, 3.2]), pfetteW: H1.strahl('bungalow', [3.4, 2.45, 1.6], [3.4, 2.45, 2.3]), pfetteO: H1.strahl('bungalow', [3.4, -2.45, 1.6], [3.4, -2.45, 2.3]), sparren: H1.strahl('bungalow', [3.1, 1.2, 2.2], [3.1, 1.2, 3.0]), feld: H1.strahl('bungalow', [3.4, 1.2, 2.2], [3.4, 1.2, 3.0]) })""")
+        ck('the porch is carried: the ridge purlin and the two plates run out of the house, rafters on them, boards between the rafters', all(v is not None for v in r.values()) and abs(2.5 + r['first'] - 2.91) < 0.03 and abs(1.6 + r['pfetteW'] - 1.93) < 0.03 and abs(1.6 + r['pfetteO'] - 1.93) < 0.03 and r['feld'] - r['sparren'] > 0.08, json.dumps(r))
+        # the leaves of the house doors swing without touching anything of their building (points of the leaf from step to step)
+        t = J("""(() => { const T = window.THREE, out = {}; for (const [k, key] of [['bungalow', 'bungalowN'], ['bungalow', 'bungalowS'], ['greenhouse', 'greenhouse'], ['washhouse', 'washhouse']]) { const D = DOORS[key], R = new T.Raycaster(), L = []; BUILD[k].root.traverse(o => { if (o.isMesh && !o.userData.door && o.visible) L.push(o); }); R.layers.enableAll(); let n = 0; const wo = [];
+            const at = (u, z, t) => { const a = D.theta + D.sign * t * Math.PI / 2 * 0.97, s = D.sign * 0.035; return new T.Vector3(D.hx + Math.cos(a) * u - Math.sin(a) * s, z, -(D.hy + Math.sin(a) * u + Math.cos(a) * s)); };
+            for (const u of [0.35, 0.6, 0.9]) for (const f of [0.08, 0.5, 0.75, 0.95]) { let p = at(u * D.w, D.z + f * (D.z1 - D.z), 0.12); for (let t = 0.2; t <= 1.001; t += 0.08) { const q = at(u * D.w, D.z + f * (D.z1 - D.z), t), d = q.clone().sub(p); R.set(p, d.clone().normalize()); R.far = d.length(); const h = R.intersectObjects(L, false)[0]; if (h) { n++; wo.push([u, f, +t.toFixed(2)]); } p = q; } } out[key] = [n, wo.slice(0, 4)]; } return out; })()""")
+        ck('the leaves of the four doors swing free of shutters, posts and things', all(v[0] == 0 for v in t.values()), json.dumps(t))
+    # ---- pictures ----
+    if want('bilder'):
+        E('GAME.setPhase(0)')
+        uhr(14.5)
+        for v in [
+            ('vorn', 'bungalow', [9.0, 0.4, 1.65], [2.5, 0, 1.7], 55),
+            ('vorn_ost', 'bungalow', [7.0, -4.6, 1.65], [2.0, -0.6, 1.6], 60),
+            ('vorn_west', 'bungalow', [6.4, 4.4, 1.65], [2.2, 0.4, 1.6], 60),
+            ('vorn_unten', 'bungalow', [4.6, -1.4, 1.2], [2.9, 0.6, 2.5], 75),
+            ('west', 'bungalow', [2.4, 6.4, 1.65], [-0.2, 2.5, 1.4], 60),
+            ('hinten', 'bungalow', [-6.4, 1.8, 1.65], [-2.5, -0.6, 1.4], 62),
+            ('ost_schleppdach', 'bungalow', [2.9, -7.0, 1.6], [-0.4, -4.4, 1.0], 62),
+            ('gewaechshaus', 'greenhouse', [3.4, 2.2, 1.65], [0, 0, 1.0], 55),
+            ('gewaechshaus_innen', 'greenhouse', [0.85, 0.0, 1.62], [-0.9, 0.0, 0.8], 80),
+            ('waschhaus', 'washhouse', [-4.6, 1.6, 1.65], [-1.0, 0, 1.1], 52),
+            ('waschhaus_hinten', 'washhouse', [3.4, 3.4, 1.65], [0, 0, 1.2], 55),
+        ]: bild(*v)
+        k = J('H1.kosten()')
+        print('KOSTEN', json.dumps(k), flush=True)
+        uhr(20.4)
+        bild('abend_vorn', 'bungalow', [7.4, 3.0, 1.65], [2.4, 0.2, 1.5], 60)
+        E('GAME.setPhase(30)')
+        uhr(14.5)
+        bild('spaeter_vorn', 'bungalow', [8.2, 2.4, 1.65], [2.4, 0.0, 1.6], 58)
+    ck.errors(errs)
+ck.done()

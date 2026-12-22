@@ -151,7 +151,12 @@ export const GBWEG = (() => {
     stueck(S);
     const v = [-u[1], u[0]],
       k = o.kipp || 0,
-      E = (i, j, z) => [x + u[0] * hl * i + v[0] * hb * j, y + u[1] * hl * i + v[1] * hb * j, z + (k * i) / 2],
+      ke = o.keil || 0, // (a wedge: narrower by this at the far end, wider at the near one)
+      E = (i, j, z) => [
+        x + u[0] * hl * i + v[0] * (hb - ke * i) * j,
+        y + u[1] * hl * i + v[1] * (hb - ke * i) * j,
+        z + (k * i) / 2,
+      ],
       seite = (A, N, w, h) => {
         const t = o.uv || [0, 0],
           I = A.map((q, i) =>
@@ -305,7 +310,11 @@ export const GBWEG = (() => {
       weich = (o.rand || 'weich') === 'weich',
       saum = weich ? B.saum : 0.07,
       z0 = o.hoch ?? B.z,
-      P = P0,
+      // (anticlockwise: the inside is to its left)
+      P =
+        P0.reduce((s, q, i) => s + q[0] * P0[(i + 1) % P0.length][1] - P0[(i + 1) % P0.length][0] * q[1], 0) < 0
+          ? P0.slice().reverse()
+          : P0,
       N = F.netz(P, o.zelle || 0.55, saum),
       n = N.s.length,
       pos = new Array(n * 3),
@@ -369,9 +378,8 @@ export const GBWEG = (() => {
           // most lie on the thinning band, single ones a hand's width out in the lawn
           w = (rnd(i, k + 72) - 0.35) * 0.3 + (rnd(i, k + 73) > 0.9 ? -0.14 : 0),
           x = q.p[0] + q.n[0] * w,
-          y = q.p[1] + q.n[1] * w,
-          s = F.abstand(P, x, y);
-        stein(x, y, s > 0 ? mix(0.008, z0, glatt(0, saum * 1.3, s)) : 0.006, 1.05, i + 5000);
+          y = q.p[1] + q.n[1] * w;
+        stein(x, y, w > 0 ? mix(0.008, z0, glatt(0, saum * 1.3, w)) : 0.006, 1.05, i + 5000);
       }
     }
     const halme = clamp(o.gras ?? (weich ? 1 : 0.45), 0, 1);
@@ -379,17 +387,15 @@ export const GBWEG = (() => {
       const nH = Math.min(1100, Math.round(Z.L * 9 * halme));
       for (let i = 0; i < nH; i++) {
         const q = Z.bei(((i + rnd(i, k + 81)) / nH) * Z.L),
-          // which side is the lawn's
-          innen = F.drin(P, q.p[0] + q.n[0] * 0.03, q.p[1] + q.n[1] * 0.03) ? 1 : -1,
-          w = (weich ? 0.02 + 0.13 * rnd(i, k + 82) : -0.05 - 0.04 * rnd(i, k + 82)) * innen,
+          w = weich ? 0.02 + 0.13 * rnd(i, k + 82) : -0.05 - 0.04 * rnd(i, k + 82),
           m = F.welle(i * 0.31, k + 5) > (weich ? -0.55 : -0.1) ? 1 : 0; // (in tufts, not a fringe)
         if (m)
           buschel(
             S,
             q.p[0] + q.n[0] * w,
             q.p[1] + q.n[1] * w,
-            q.n[0] * innen,
-            q.n[1] * innen,
+            q.n[0],
+            q.n[1],
             i * 7 + k,
             0.085,
             3 + Math.floor(rnd(i, k + 83) * 3)
@@ -685,7 +691,9 @@ export const GBWEG = (() => {
         const aussen = Math.abs(Math.abs(q[1]) - b / 2) < 0.03 + (o.fuge || 0.03),
           w = halbe(b, clamp(q[0], 0, Z.L), k, o.weite),
           t = (q[1] >= 0 ? w[0] : w[1]) / (b / 2),
-          y = q[1] * t + (aussen ? (rnd(c.k + i, 66) - 0.45) * 0.1 * Math.sign(q[1]) : 0),
+          y =
+            q[1] * t +
+            (aussen ? (o.kante ? -0.03 * rnd(c.k + i, 66) : (rnd(c.k + i, 66) - 0.45) * 0.1) * Math.sign(q[1]) : 0),
           z = Z.bei(clamp(q[0], 0, Z.L));
         return [z.p[0] + z.n[0] * y, z.p[1] + z.n[1] * y];
       });
@@ -735,38 +743,61 @@ export const GBWEG = (() => {
     }
     return R;
   }
-  // boards across the way like a fan: each at a right angle to the curve, wedge-shaped gaps outside in a bend – on two bent bearers
+  // boards across the way like a fan: each at a right angle to the curve and cut to a wedge in a bend – the same finger's breadth between two all the
+  // way across, no board wider outside than it can be sawn; on two bent bearers
   function bohlen(K, L, o = {}) {
     const Z = zug(L),
       k = o.k || 0,
       b = o.b || 1.2,
       S = sammler(),
-      D = 0.135,
-      n = Math.max(2, Math.round(Z.L / (D + 0.012))),
-      st = Z.L / n,
-      zt = o.hoch || 0.115;
-    for (let i = 0; i < n; i++) {
-      const q = Z.bei((i + 0.5) * st),
+      D = 0.14,
+      FUGE = 0.011,
+      zt = o.hoch || 0.115,
+      // how much the way bends at s (1 / m, to the left positive)
+      bug = s => {
+        const a = Z.bei(s - 0.25),
+          c = Z.bei(s + 0.25),
+          l = Math.min(Z.L, s + 0.25) - Math.max(0, s - 0.25) || 1;
+        return Math.asin(clamp(a.u[0] * c.u[1] - a.u[1] * c.u[0], -1, 1)) / l;
+      },
+      T = [];
+    for (let s = 0; s < Z.L - 0.04 && T.length < 1200;) {
+      const f = clamp(Math.abs(bug(s)) * b * 0.5, 0, 0.6),
+        st = (D + FUGE) / (1 + f);
+      T.push([s, st]);
+      s += st;
+    }
+    // (the last one ends with the way: all of them give or take a hair)
+    const g = Z.L / (T.length ? T[T.length - 1][0] + T[T.length - 1][1] : 1),
+      n = T.length;
+    T.forEach(([s0, st0], i) => {
+      const st = st0 * g,
+        s = s0 * g + st / 2,
+        q = Z.bei(s),
+        e = clamp(bug(s) * b * 0.5, -0.6, 0.6),
         f = 0.8 + 0.42 * rnd(i, k + 111),
-        g = rnd(i, k + 112) > 0.82,
-        c = g ? [0.21 * f, 0.185 * f, 0.155 * f] : [0.26 * f, 0.195 * f, 0.13 * f],
-        v = (rnd(i, k + 113) - 0.5) * 0.045,
-        a = (rnd(i, k + 114) - 0.5) * 0.02;
+        alt = rnd(i, k + 112) > 0.82,
+        c = alt ? [0.21 * f, 0.185 * f, 0.155 * f] : [0.26 * f, 0.195 * f, 0.13 * f],
+        v = (rnd(i, k + 113) - 0.5) * 0.045;
       quader(
         S,
         q.p[0] + q.n[0] * v,
         q.p[1] + q.n[1] * v,
-        [q.n[0] + q.u[0] * a, q.n[1] + q.u[1] * a],
+        q.n,
         b / 2 + (rnd(i, k + 115) - 0.5) * 0.02,
-        (st - 0.011) / 2,
+        (st - FUGE) / 2,
         zt - 0.032,
         zt + (rnd(i, k + 116) - 0.5) * 0.004,
         c,
-        { uv: [rnd(i, k + 117) * 3, rnd(i, k + 118) * 3] }
+        {
+          uv: [rnd(i, k + 117) * 3, rnd(i, k + 118) * 3],
+          // (a bend to the left: narrower on the left, where the board's direction points)
+          keil: (st * e) / 2,
+        }
       );
-    }
+    });
     ablegen(K, 'weg_bohle', S);
-    const T = sammler();
+    const U = sammler();
     for (const v of [-1, 1]) {
       const M = [];
       for (let i = 0, m = Math.max(2, Math.ceil(Z.L / 0.3)); i <= m; i++) {
@@ -774,23 +805,30 @@ export const GBWEG = (() => {
           e = v * (b / 2 - 0.14);
         M.push([q.p[0] + q.n[0] * e, q.p[1] + q.n[1] * e]);
       }
-      hochkant(T, M, 0.09, -0.02, zt - 0.033, [0.13, 0.1, 0.07]);
+      hochkant(U, M, 0.09, -0.02, zt - 0.033, [0.13, 0.1, 0.07]);
     }
-    ablegen(K, 'weg_kante', T);
-    // one walks on them: pieces of half a metre, each turned with the curve
-    const w = Math.max(1, Math.round(Z.L / 0.5));
-    for (let i = 0; i < w; i++) {
-      const q = Z.bei(((i + 0.5) * Z.L) / w),
-        W = [-Z.L / w / 2 - 0.03, Z.L / w / 2 + 0.03, -b / 2, b / 2, zt, { x: 0, y: 0, w: 0 }];
-      dreheUm(W, q);
-      K.W.push(W);
-    }
-    return { n, st, zt };
+    ablegen(K, 'weg_kante', U);
+    gehen(K, L, b, zt, 'wood');
+    return { n, zt };
   }
-  // a rectangle [x0, x1, y0, y1, z, turn] about the place q of the line, along its direction (gb_3d.js gedreht: turned about (x, y) of the thing's frame)
-  function dreheUm(W, q) {
-    W[5] = { x: q.p[0], y: q.p[1], w: (Math.atan2(q.u[1], q.u[0]) * 180) / Math.PI };
-    return W;
+  // one walks on it: pieces of half a metre, each turned with the curve (gb_3d.js gedreht: about (x, y) of the thing's frame) and laid at the ground's
+  // height there (gb_weg3d.js); art: how it sounds underfoot ('wood', 'stone')
+  function gehen(K, L, b, z, art) {
+    const Z = zug(L),
+      n = Math.max(1, Math.round(Z.L / 0.5)),
+      l = Z.L / n / 2 + 0.03;
+    for (let i = 0; i < n; i++) {
+      const q = Z.bei(((i + 0.5) * Z.L) / n);
+      K.W.push([
+        -l,
+        l,
+        -b / 2,
+        b / 2,
+        z,
+        { x: q.p[0], y: q.p[1], w: (Math.atan2(q.u[1], q.u[0]) * 180) / Math.PI },
+        art,
+      ]);
+    }
   }
 
   // ---------------- the way itself ----------------
@@ -823,12 +861,14 @@ export const GBWEG = (() => {
       G = F.laenge(L),
       k = 7,
       // where it runs into another way it widens like a funnel
+      // (its end lies on the middle of the other: widest where it leaves the other's edge, then narrowing over a good metre)
+      trichter = s => (s < b * 0.5 ? glatt(0, b * 0.45, s) : Math.pow(1 - clamp((s - b * 0.5) / 1.25, 0, 1), 2)) * 0.72,
       weite = s =>
         1 +
-        (o.muend === 'anfang' || o.muend === 'beide' ? 0.8 * Math.pow(1 - clamp(s / 1.6, 0, 1), 2) : 0) +
-        (o.muend === 'ende' || o.muend === 'beide' ? 0.8 * Math.pow(1 - clamp((G - s) / 1.6, 0, 1), 2) : 0),
+        (o.muend === 'anfang' || o.muend === 'beide' ? trichter(s) : 0) +
+        (o.muend === 'ende' || o.muend === 'beide' ? trichter(G - s) : 0),
       kante = rd !== 'weich',
-      band = (mehr, natur = 1, kappe = 0.6) =>
+      band = (mehr, natur = 1, kappe = kante ? 0.1 : art === 'platten' ? 0.24 : 0.6) =>
         F.band(L, b + mehr, { natur: natur * (b / (b + mehr)), k, kappe, weite });
     B.drape = true;
     B.top = 0.1;
@@ -861,8 +901,7 @@ export const GBWEG = (() => {
           k: q.k,
         });
         B.bareForm.push(q.P);
-        const W = [-q.a * 0.8, q.a * 0.8, -q.e * 0.8, q.e * 0.8, 0.045, { x: q.x, y: q.y, w: q.w }];
-        K.W.push(W);
+        K.W.push([-q.a * 0.8, q.a * 0.8, -q.e * 0.8, q.e * 0.8, 0.045, { x: q.x, y: q.y, w: q.w }, 'stone']);
       }
       // blades that lean over the stones' edges
       const S = sammler();
@@ -909,7 +948,7 @@ export const GBWEG = (() => {
         // in joints of a hand's breadth at most: chippings when it is edged, else soil and grass
         belag(K, R.P, kante ? 'splitt' : 'erde', { rand: rd, k, lose: 0.5, gras: kante ? 0.3 : 1, hoch: 0.022 });
         if (!kante) fugengras(K, L, b, k);
-        const n = platten(K, L, { b: b - 0.02, k, weite, fuge: kante ? 0.026 : 0.036 });
+        const n = platten(K, L, { b: b - (kante ? 0.05 : 0.02), k, weite, kante, fuge: kante ? 0.026 : 0.036 });
         B.info = { weg: { lang: r1(G), breit: b, platten: n } };
         K.fl('Garten', 'Natursteinplatten 3–5 cm, unregelmäßig gebrochen', r1(A * 0.92), 'm²');
         K.fl('Garten', 'Wegesplitt 2/5 als Bett, 4 cm', r2(A * 0.04), 'm³');
@@ -925,13 +964,14 @@ export const GBWEG = (() => {
             'm³'
           );
       }
+      if (art !== 'mulch') gehen(K, L, b * 0.92, platt ? 0.05 : 0.036, 'stone');
       if (art !== 'mulch') K.fl('Garten', 'Schotter 0/32 als Tragschicht, 12 cm', r2(A * 0.12), 'm³');
       K.fl('Garten', 'Wegevlies, wasserdurchlässig', r1(A * 1.1), 'm²');
       if (kante) {
         const E = F.band(L, b + 0.05, { natur: b / (b + 0.05), k, kappe: 0, weite });
         const m = rand(K, E.l, rd, { k, aussen: 1 }) + rand(K, E.r, rd, { k: k + 40, aussen: -1 });
         randListe(K, m, rd);
-        B.bareForm = band(0.24, 1, 0.4).P;
+        B.bareForm = band(0.24, 1, 0.12).P;
       } else B.bareForm = band(-0.1).P;
     }
     return B;
@@ -948,6 +988,66 @@ export const GBWEG = (() => {
       buschel(S, q.p[0] + q.n[0] * v, q.p[1] + q.n[1] * v, Math.cos(a), Math.sin(a), i * 11 + 900, 0.06, 2);
     }
     ablegen(K, 'weg_lose', S);
+  }
+
+  // ---------------- the adviser's word (gb_regeln.js) ----------------
+  // x: { P: its outline in site metres, site, inP, overlap } → through add(id, level, key, text, why)
+  const TIPP = {
+    kies: [
+      'Kiesweg: 12 cm Schotter, Vlies, darüber höchstens 5 cm Kies.',
+      'Dickere Lagen gehen sich wie Sand, und die Schubkarre sinkt ein. Rundkorn 8/16 sieht schön aus; Splitt 5/8 verkeilt sich und liegt fester. Ohne Rand einmal im Jahr nachharken.',
+    ],
+    splitt: [
+      'Splittweg: in zwei Lagen abrütteln, dann trägt er auch Schubkarre und Fahrrad.',
+      'Kantiges Korn 5/8 verkeilt sich. 12 cm Schotter darunter, ein leichtes Gefälle zur Seite (2 cm je Meter), damit kein Wasser steht.',
+    ],
+    mulch: [
+      'Rindenmulchweg: jedes zweite Jahr eine Handbreit auffüllen.',
+      'Häcksel aus dem eigenen Schnittgut hält zwei bis drei Jahre und geht sich weich. Direkt auf den gemähten Boden, ohne Schotter; am Hang schwemmt Regen ihn ab.',
+    ],
+    platten: [
+      'Natursteinweg: die Platten erst lose auslegen, dann in Splitt setzen.',
+      'Große Platten an den Rand, kleine in die Mitte, keine Fuge breiter als drei Finger. 4 cm Splitt auf 12 cm Schotter; in den Fugen wächst mit der Zeit Gras oder Thymian.',
+    ],
+    tritt: [
+      'Trittsteine: den Weg einmal abgehen, bevor die Steine liegen.',
+      '62 cm von Mitte zu Mitte sind ein bequemer Schritt, für kleine Leute 55. Ebenerdig setzen, dann fährt der Rasenmäher darüber.',
+    ],
+    gras: [
+      'Gemähter Pfad: alle zwei Wochen eine Mäherbreite.',
+      'Der Rest der Wiese darf blühen; der Pfad kann jedes Jahr anders laufen.',
+    ],
+    bohlen: [
+      'Bohlenweg: zwischen den Bohlen einen Zentimeter Luft lassen.',
+      'Lärche oder Robinie auf Lagerhölzern, die nicht im Nassen liegen. Bei Regen wird Holz glatt: an steilen Stellen quer aufrauen.',
+    ],
+  };
+  function rat(add, it, x) {
+    const o = it.B.o,
+      f = it.B.facts,
+      nm = f.name,
+      site = x.site || {},
+      T = TIPP[o.belag];
+    if ((site.trees || []).some(t => x.inP([t[0], t[1]], x.P)))
+      add(
+        it.id,
+        'hint',
+        'weg-baum',
+        `${nm}: ein Baum steht im Weg.`,
+        'Einen Punkt neben dem Stamm greifen und zur Seite ziehen – der Weg schwingt dann darum herum. Eine Armlänge Abstand schont die Wurzeln.'
+      );
+    // through a building of today: more than its end at the door
+    const M = F.welt({ x: it.x, y: it.y, az: it.az }, F.kurve(o.f.p, false, 0.4)),
+      h = (site.buildings || []).find(b => M.filter(q => x.inP(q, b.foot)).length > 2);
+    if (h)
+      add(
+        it.id,
+        'hint',
+        'weg-haus',
+        `${nm} läuft durch ${h.name}.`,
+        'Besser endet er an der Tür – die Punkte dahinter herausnehmen (Entf).'
+      );
+    if (T) add(it.id, 'tipp', 'weg-art', T[0], T[1]);
   }
 
   // ---------------- the type in the catalogue ----------------
@@ -1077,6 +1177,8 @@ export const GBWEG = (() => {
     platten,
     tritte,
     bohlen,
+    gehen,
+    rat,
     kuppe,
     quader,
     hochkant,

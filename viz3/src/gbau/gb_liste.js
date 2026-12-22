@@ -212,6 +212,14 @@ export const GBLISTE = (() => {
         ['Tellerkopfschrauben', 0.45, false],
         ['Weidenruten', 14, false],
         ['Haselpfähle', 1.8, true],
+        // natur-linien: what a fence along a curve is made of
+        ['Kastanienpfähle', 6.5, false],
+        ['Pfosten aus Astholz', 4, true],
+        ['Äste und Treibholz', 0.6, true],
+        ['Kokosstrick', 0.4, false],
+        ['Kastanienzaun', 17, false],
+        ['Spaltpfosten Eiche', 24, true],
+        ['Spaltriegel Eiche', 13, true],
         ['Torbeschlag', 48, false],
         // garten-wasser2: the spring stone with what belongs to it, by its class (gb_bau.js QUELLE)
         ['Quellstein 40', 95, false],
@@ -319,12 +327,14 @@ export const GBLISTE = (() => {
         f = B.facts;
       L.push(
         f.linie
-          ? `${f.name}: ${de(B.o.w)} m lang, ${de(B.o.h, 2)} m hoch`
-          : f.flaeche
-            ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, ${de(B.o.w * B.o.d)} m²`
-            : f.klein
-              ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Höhe ${de(f.first, 2)} m`
-              : `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Wandhöhe ${de(B.o.h, 2)} m, First ${de(f.first, 2)} m, Grundfläche ${de(f.grund)} m²`
+          ? `${f.name}: ${de(f.lang || B.o.w)} m lang, ${de(B.o.h, 2)} m hoch` // natur-linien: f.lang – the way along a curve
+          : B.foot && B.foot.form && f.flaeche // natur-wege: a free form
+            ? `${f.name}: ${f.lang ? de(f.lang) + ' m lang, ' + de(f.breit) + ' m breit, ' : ''}${de(f.grund)} m²`
+            : f.flaeche
+              ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, ${de(B.o.w * B.o.d)} m²`
+              : f.klein
+                ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Höhe ${de(f.first, 2)} m`
+                : `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Wandhöhe ${de(B.o.h, 2)} m, First ${de(f.first, 2)} m, Grundfläche ${de(f.grund)} m²`
       );
       if (R.holz.length) L.push('  Konstruktionsholz (Querschnitt in cm, Länge in m)');
       let kat = '';
