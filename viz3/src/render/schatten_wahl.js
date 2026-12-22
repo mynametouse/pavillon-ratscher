@@ -402,8 +402,7 @@ export const SCHATTENWAHL = (() => {
         B.sig = R.info.memory.geometries + ':' + scene.children.length + ':' + B.list.length;
       }
       if (B.queue.length) {
-        work(4);
-        if (!B.queue.length) markDirty(true); // the bundles are there: the next map uses them
+        work(4); // (the next map uses them – none is asked for on their account: farb-buendel, 22.12.2026, takes parts out of them often)
       }
     } catch (e) {
       B.an = false;

@@ -229,8 +229,18 @@ export const FARBBUENDEL = (() => {
       Math.round(e[12] / ZELLE) +
       ',' +
       Math.round(e[14] / ZELLE) +
+      '|' +
+      groesse(o) +
       (a.tr ? '|' + wurzel(o) : '')
     );
+  }
+  // small, middling and large parts in nets of their own: CULL and FERN (core/assets.js, render/fern.js) leave out what is too small to see
+  // from here, part by part – a net whose parts are all left out is not drawn (from the village the whole garden's small things were)
+  function groesse(o) {
+    const g = o.geometry;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    const r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis();
+    return r < 0.3 ? 'k' : r < 1 ? 'm' : 'g';
   }
   // see-through things are sorted by their distance: only those of one thing (a fence, a brook) are drawn together, and only with the very
   // same material – one colour over itself looks the same in any order
@@ -338,14 +348,12 @@ export const FARBBUENDEL = (() => {
     a.array.fill(x.v0, x.i0, x.i0 + x.ni);
     hoch(a, x.i0, x.ni);
     x.N.voll--;
-    if (!x.N.voll) x.N.mesh.visible = false;
   }
   function voll(x) {
     const a = x.N.mesh.geometry.index;
     a.array.set(x.N.ix.subarray(x.i0, x.i0 + x.ni), x.i0);
     hoch(a, x.i0, x.ni);
     x.N.voll++;
-    x.N.mesh.visible = true;
   }
   // ---------------- a net built of parts ----------------
   function parOf(o) {
@@ -455,6 +463,7 @@ export const FARBBUENDEL = (() => {
       eins,
       teile,
       voll: teile.length,
+      nah: teile.length,
       tot: 0,
       nv,
       P: new Float32Array(nv * 3),
@@ -580,6 +589,7 @@ export const FARBBUENDEL = (() => {
     }
     let solo = 0,
       weg = 0;
+    for (const N of NETZE) N.nah = 0; // parts of it to be seen from here
     for (let i = 0; i < T.length; i++) {
       const x = T[i],
         o = x.o;
@@ -611,6 +621,7 @@ export const FARBBUENDEL = (() => {
           x.t = now;
         } else if (now - x.t > RUHE * (1 << Math.min(x.k - 1, 4)) && da) rein(x);
         if (x.st === 2) solo++;
+        else if (lm === 1) x.N.nah++;
         continue;
       }
       if (!da) {
@@ -638,6 +649,11 @@ export const FARBBUENDEL = (() => {
         voll(x);
         x.st = 0;
       }
+      if (lm === 1) x.N.nah++;
+    }
+    for (const N of NETZE) {
+      const v = N.voll > 0 && N.nah > 0;
+      if (N.mesh.visible !== v) N.mesh.visible = v;
     }
     S.solo = solo;
     S.weg = weg;

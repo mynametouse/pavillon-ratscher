@@ -48,6 +48,7 @@ window.__H = {
     const box = new THREE.Box3(), c = new THREE.Vector3(), s = new THREE.Vector3(), out = [];
     GAME.scene.updateMatrixWorld(true);
     GAME.scene.traverse(o => {
+      if (o.userData.farbBuendel) return; // a net that draws many small meshes together (render/farb_buendel.js): its parts are looked at themselves
       if (!o.isMesh || o.isInstancedMesh || !o.geometry) return;
       for (let a = o; a; a = a.parent) if (!a.visible) return;
       box.setFromObject(o); if (box.isEmpty()) return; box.getSize(s); if (s.x > 30 || s.z > 30) return;
