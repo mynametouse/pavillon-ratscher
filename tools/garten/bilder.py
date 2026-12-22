@@ -122,7 +122,7 @@ window.BT = (() => {
     for (const H of window.HEUTE ? HEUTE.values() : []) L.push({ art: 'heute', id: H.key, name: H.name });
     for (const d of window.GGDINGE ? GGDINGE.liste : [])
       L.push({ art: 'moebel', id: d.id, name: d.name, kat: d.kat, mass: d.mass, wand: !!d.wand, hoch: d.hoch || 0, decke: !!d.decke, klein: !!d.klein,
-        licht: (d.nutzen || []).some(n => n.art === 'licht' || n.art === 'feuer') });
+        licht: (d.nutzen || []).some(n => n.art === 'licht' || n.art === 'feuer'), rasen: !!d.neu && d.passt.includes('draussen') }); // natur-aussen: rasen – it stands on grass
     // the furnishing's own things (gbau/gb_innen.js, drawn by gg/gg_innen.js): no model to load
     for (const d of window.GBINNEN ? GBINNEN.EIGEN : [])
       L.push({ art: 'moebel', id: d.id, name: d.name, kat: d.kat, mass: d.mass, wand: !!d.wand, hoch: d.hoch || 0, decke: !!d.decke, klein: !!d.klein, licht: false });
@@ -140,7 +140,7 @@ window.BT = (() => {
     });
   }
   // the stage of the furniture: a floor of boards (the floors of the planned buildings: gb_3d.js 'boden'), a light wall for wall things
-  function buehne(on, x, y) {
+  function buehne(on, x, y, rasen) {
     if (!on) {
       if (S.boden) S.boden.visible = false;
       if (S.wand) S.wand.visible = false;
@@ -161,6 +161,7 @@ window.BT = (() => {
       S.wand.userData.noMerge = true;
       GAME.scene.add(S.wand);
     }
+    S.boden.material = GB3D.mat(rasen ? 'gel_rasen' : 'boden', {}); // natur-aussen
     // under the place: its top BODEN_HOCH above the ground there
     S.boden.position.set(x, gnd(x, y) + BODEN_HOCH, -y);
     S.boden.updateMatrixWorld(true);
@@ -227,7 +228,10 @@ window.BT = (() => {
       g.rotation.set(0, (-(az - 90) * Math.PI) / 180, 0);
       GAME.scene.add(g);
       g.updateMatrixWorld(true);
-      if (e.licht) GGDINGE.licht(g, true);
+      if (e.licht) {
+        GGDINGE.licht(g, true);
+        if (window.GGSCHEIN && GGABEND.sofort) { GGSCHEIN.U.uT.value = 3.7; g.updateMatrixWorld(true); GGSCHEIN.schreibe(); GGABEND.sofort(); } // natur-aussen: its flames, and what it lights up, at once
+      }
       const v = new T.Vector3();
       g.traverse(o => {
         if (!o.isMesh || !o.geometry || !o.visible) return;
@@ -462,7 +466,7 @@ window.BT = (() => {
   function aufnahme(o) {
     const t0 = performance.now(), e = o.e, rz = o.rz, R = { key: e.art + '-' + e.id };
     leer();
-    buehne(e.art === 'moebel', o.x, o.y);
+    buehne(e.art === 'moebel', o.x, o.y, e.rasen); // natur-aussen
     const front = o.blick + 180 - (rz.dreh || 0);
     let pts = setze(e, o.x, o.y, front, rz, o.blick);
     if (pts.length < 6) throw new Error('nichts zu sehen: ' + R.key);

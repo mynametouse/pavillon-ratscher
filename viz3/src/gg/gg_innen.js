@@ -65,7 +65,16 @@ export const GGINNEN = (() => {
     const d = GBINNEN.ding(id);
     if (!d) return cb(null);
     if (d.bau === 'innen') return cb(eigen(id));
-    GGDINGE.bau(id, cb, { schatten: false });
+    GGDINGE.bau(id, cb, { schatten: FREI }); // natur-aussen: under the open sky a thing throws a shadow
+  }
+  // natur-aussen: a thing on its own in the garden (FREI: the one being loaded is one) sits on the ground – its soft shade as every planned
+  // building has it (gbau/gb_echt.js; it goes with the thing's group, GBECHT.weg)
+  let FREI = false;
+  function schattig(L, d) {
+    const E = window.GBECHT;
+    if (L.it.typ !== 'ding' || !E || !E.sitz || L.group.children.some(c => c.userData && c.userData.echt)) return;
+    const B = GGDINGE.fuss(d);
+    if (B) E.sitz(L.group, B);
   }
   function weg(t) {
     if (!t || !t.g) return;
@@ -110,6 +119,7 @@ export const GGINNEN = (() => {
         return;
       }
       E.wait++;
+      FREI = L.it.typ === 'ding'; // natur-aussen
       machen(e.d, g => {
         E.wait--;
         if (!g) {
@@ -125,6 +135,7 @@ export const GGINNEN = (() => {
         group.add(g);
         stelle(t, zf);
         S.dinge++;
+        schattig(L, e.d); // natur-aussen
         KERN.emit('gginnen:ding', { id, i });
         markDirty(true);
       });
