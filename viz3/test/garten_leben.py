@@ -63,7 +63,7 @@ with lib.browser() as b:
         page_shot('a_spruch')
         # the sounds of the work, step by step
         E("GGTON.S.gespielt.length = 0; window.__ton = {}")
-        for i in (3, 4, 6, 8, 9, 13):
+        for i in (3, 4, 6, 7, 8, 9, 13):
             E(f"GGSCHAU.B.zu({i}); GGSCHAU.B.spiel(true)")
             E("(() => { for (let k = 0; k < 420; k++) { KERN.update(0.05); while (GGTON.S.gespielt.length) { const x = GGTON.S.gespielt.shift(); __ton[x.art] = (__ton[x.art] || 0) + 1; } } })()")
         t = J("__ton")
