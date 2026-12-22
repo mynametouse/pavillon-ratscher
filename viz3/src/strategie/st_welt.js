@@ -9,11 +9,12 @@ import { scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { BUILD } from '../core/geo.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { S0 } from '../garden/env.js';
 import { GRASS, inPoly } from '../garden/grass.js';
 import { GARAGE } from '../garden/garage.js';
 import { GPLAY } from '../garden/garage_play.js';
-import { P, PHASE } from '../game/walkable.js';
+import { ORT, P, PHASE } from '../game/walkable.js';
 import { AVATAR } from '../game/avatar.js';
 import { NPCS } from '../npc/npc.js';
 import { LIFE } from '../npc/life.js';
@@ -144,13 +145,18 @@ export const STWELT = (() => {
         const h = GARAGE.home(PHASE).mower;
         return [h[0], h[1]];
       }
-      if (id === 'bungalow' && BUILD.bungalow) return BUILD.bungalow.tf(9.8, 14.7);
+      if (id === 'bungalow' && BUILD.bungalow)
+        return LAGE.an ? ORT.haus('bungalow', 9.8, 14.7) : BUILD.bungalow.tf(9.8, 14.7);
       if (id === 'klinge') {
         const R = ROADS.routes && ROADS.routes.klinge;
         if (R && R.length) return R[R.length - 1].slice(0, 2);
       }
     } catch (e) {}
     const p = STDATA.PLACES[id];
+    // lage: the fallbacks in the garden turn with it; the neighbours and the Klinge lie in the world. The middle of the lawn is between the
+    // slab and the carport then (the bungalow stands 4 m further north in the garden than drawn)
+    if (LAGE.an && p && (id === 'garten' || id === 'garage'))
+      return LAGE.nach(...(id === 'garten' ? [0.5, 8.3] : p.pos));
     return p ? p.pos.slice() : null;
   };
   // the way from a to b: the route to the Klinge when one end is in the forest (the real track: garden → Anger → Geisenhöhner Weg →
@@ -264,6 +270,7 @@ export const STWELT = (() => {
   const LAWN = { pts: null, area: 0 };
   function lawnStripes() {
     if (LAWN.pts) return LAWN;
+    // (lage: the stripes run along the garden – laid out in the drawing's frame, in which site.js keeps the border, and cut where they really lie)
     const poly = (S0 && S0.garden) || [];
     let x0 = 1e9,
       x1 = -1e9,
@@ -280,7 +287,7 @@ export const STWELT = (() => {
     x1 = Math.min(x1, 17.8);
     y0 = Math.max(y0, -46.8);
     y1 = Math.min(y1, 40.8);
-    const home = W.placePos('garage') || [2, 2];
+    const home = LAGE.zurueck(...(W.placePos('garage') || [2, 2]));
     const stripes = [];
     const dx = 0.46;
     for (let x = x0 + dx / 2, i = 0; x < x1; x += dx, i++) {
@@ -299,7 +306,7 @@ export const STWELT = (() => {
     const pts = [];
     stripes.forEach((s, k) => {
       const run = k % 2 ? s.pts.slice().reverse() : s.pts;
-      for (const p of run) pts.push([p[0], p[1], k % 2 ? -1 : 1]);
+      for (const p of run) pts.push([...LAGE.nach(p[0], p[1]), k % 2 ? -1 : 1]);
     });
     LAWN.pts = pts;
     LAWN.area = pts.length * 0.25 * dx;

@@ -6,6 +6,7 @@
 // night, loot, barricade …).
 import { SAVE } from '../core/save.js';
 import { KERN } from '../core/kern.js';
+import { ORT } from '../game/walkable.js';
 import { ZDATA } from './z_data.js';
 export const Z = (() => {
   const KEY = 'pav-zombie-v1';
@@ -60,6 +61,11 @@ export const Z = (() => {
     if (!ZDATA.DIFF[S.diff]) S.diff = f.diff;
     if (!Array.isArray(S.pos) || S.pos.length !== 4 || !S.pos.every(q => Number.isFinite(q) && Math.abs(q) < 1e5))
       S.pos = [];
+    if (S.pos.length) {
+      // lage: kept in the drawing's coordinates (game/walkable.js ORT); the last number is the way one looked (compass degrees)
+      const [x, y, w] = ORT.lies(S.pos[0], S.pos[1]);
+      if (w) S.pos = [x, y, S.pos[2], S.pos[3] - w];
+    }
     if (!S.sup || typeof S.sup !== 'object') S.sup = {};
     for (const k of Object.keys(S.sup)) if (!ZDATA.ITEMS[k] || !(S.sup[k] > 0)) delete S.sup[k];
     return true;
@@ -70,6 +76,10 @@ export const Z = (() => {
     S.dirty = false;
     const o = {};
     for (const k of SAVED) o[k] = S[k];
+    if (Array.isArray(S.pos) && S.pos.length === 4) {
+      const [x, y, w] = ORT.merke(S.pos[0], S.pos[1]);
+      if (w) o.pos = [x, y, S.pos[2], S.pos[3] - w];
+    }
     SAVE.set(KEY, o);
   }
   function reset() {

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { $, cam, OFFLINE, R, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { DIRTY, LOAD, LOADLOG, markDirty, VEG } from '../core/assets.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { sunFollow } from '../garden/env.js';
@@ -410,7 +411,10 @@ export function physics(dt, f, turn, side, run) {
   if (P.mode === 'walk') STREAM.listen(P.x, P.y);
   else if (P.mode === 'top') STREAM.listen(P.tx, P.ty);
   else
-    STREAM.listen(2 + Math.sin((P.az * Math.PI) / 180) * P.r * 0.5, 2 + Math.cos((P.az * Math.PI) / 180) * P.r * 0.5);
+    STREAM.listen(
+      LAGE.C[0] + Math.sin((P.az * Math.PI) / 180) * P.r * 0.5,
+      LAGE.C[1] + Math.cos((P.az * Math.PI) / 180) * P.r * 0.5
+    );
   if (window.NPC) {
     try {
       NPC.update(dt);

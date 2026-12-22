@@ -5,7 +5,8 @@ import { LATE } from '../core/late.js';
 import { scene, VARIANT, varOk } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, SV } from '../core/assets.js';
-import { COL, PHN, WALK } from '../core/geo.js';
+import { BUILD, COL, inRect, PHN, WALK } from '../core/geo.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { gravelMask } from '../garden/grass.js';
 import { giApply } from '../render/render.js';
@@ -37,6 +38,95 @@ export const P = {
 }; // V15: posture, smoothed eye height, the figure's heading (deg), airborne, ground speed (m/s), last move direction
 LATE.P = P;
 export const G = window.GEO;
+// ---- lage (22.12.2026): places of the garden once it stands at its real place (core/gartenrahmen.js, ?lage=echt) ----
+// The numbers in the modules are the drawing's (site metres, the garden upright). What lies in the garden goes through LAGE.nach; the
+// pavilion, its slab and the old tin garage turn as one – pav(x, y) gives a point of the world in their own drawing (G's numbers, „0 … 4“).
+// The buildings of today were measured one by one: a place beside one of them goes with the building – haus(key, x, y) takes the place as
+// it was written when the building stood where ALT says (site.json of 30.10.2026), hausAz the heading there, dreh the turn (degrees,
+// counter-clockwise). Off, all of them hand back what they were given.
+export const ORT = (() => {
+  const ALT = {
+    carport: [-1.76, 14.43, 90],
+    bungalow: [9.1, 8.3, 6],
+    holzhaus: [6.8, -8.2, 106],
+    greenhouse: [8.2, -4.0, 16],
+    washhouse: [12.79, 3.65, 96],
+  };
+  const desc = key => (ALT[key] && BUILD[key] && BUILD[key].descs[0] ? BUILD[key].descs[0].b : null);
+  const dreh = key => {
+    if (!LAGE.an) return 0;
+    const b = desc(key);
+    return b ? ALT[key][2] - b.az : BUILD[key] ? BUILD[key].da : LAGE.PHI;
+  };
+  const haus = (key, x, y) => {
+    if (!LAGE.an) return [x, y];
+    const b = desc(key),
+      q = ALT[key];
+    if (!b) return BUILD[key] ? BUILD[key].tf(x, y) : LAGE.nach(x, y);
+    const w = (dreh(key) * Math.PI) / 180,
+      dx = x - q[0],
+      dy = y - q[1];
+    return [b.c[0] + dx * Math.cos(w) - dy * Math.sin(w), b.c[1] + dx * Math.sin(w) + dy * Math.cos(w)];
+  };
+  // what is kept in the browser about places in and around the garden is kept in the drawing's coordinates, turned or not (like the mower,
+  // garden/garage_play.js): merke(x, y) → [x, y, turn] to keep, lies(x, y) → [x, y, turn] where it is now (turn: degrees counter-clockwise to
+  // add to its heading). What lies in or at a building of today, or in the workshop's yard (with its log yard), goes with that; anything else
+  // within R of the garden's middle with the garden; what lies further off (the village, the Klinge) stays as it is.
+  const R = 48,
+    HOF = [-11.2, 8, -45.5, -21]; // the workshop's yard in the drawing: x0, x1, y0, y1
+  const bei = (key, x, y) => {
+    if (key === 'werkstatt') return x > HOF[0] && x < HOF[1] && y > HOF[2] && y < HOF[3];
+    const q = ALT[key],
+      b = desc(key);
+    return !!b && inRect({ c: q, az: q[2], hx: b.L / 2, hy: b.W / 2 }, x, y, 0.6);
+  };
+  const KEYS = ['werkstatt', ...Object.keys(ALT)].filter(k => BUILD[k]);
+  // the inverse of haus(): a place of the world as the drawing had it beside that building
+  const zuHaus = (key, x, y) => {
+    const [ox, oy] = haus(key, 0, 0),
+      w = (dreh(key) * Math.PI) / 180,
+      dx = x - ox,
+      dy = y - oy;
+    return [dx * Math.cos(w) + dy * Math.sin(w), -dx * Math.sin(w) + dy * Math.cos(w)];
+  };
+  const merke = (x, y) => {
+    if (!LAGE.an) return [x, y, 0];
+    for (const k of KEYS) {
+      const q = zuHaus(k, x, y);
+      if (bei(k, q[0], q[1])) return [...q, -dreh(k)];
+    }
+    return Math.hypot(x - LAGE.C[0], y - LAGE.C[1]) < R ? [...LAGE.zurueck(x, y), -LAGE.PHI] : [x, y, 0];
+  };
+  const lies = (x, y) => {
+    if (!LAGE.an) return [x, y, 0];
+    const k = KEYS.find(q => bei(q, x, y));
+    if (k) return [...haus(k, x, y), dreh(k)];
+    return Math.hypot(x - LAGE.D[0], y - LAGE.D[1]) < R ? [...LAGE.nach(x, y), LAGE.PHI] : [x, y, 0];
+  };
+  // … for a list [x, y, z, heading in radians, counter-clockwise …]
+  const um = f => a => {
+    const [x, y, w] = f(a[0], a[1]);
+    return w ? [x, y, ...a.slice(2, 3), ...a.slice(3).map((v, i) => (i ? v : v + (w * Math.PI) / 180))] : a;
+  };
+  return {
+    pav: (x = P.x, y = P.y) => LAGE.zurueck(x, y),
+    haus,
+    hausAz: (key, a) => a - dreh(key),
+    dreh,
+    merke,
+    lies,
+    merkeL: um(merke),
+    liesL: um(lies),
+  };
+})();
+window.ORT = ORT;
+if (LAGE.an) {
+  // the views the page starts with: the model view and the plan on the middle of the turned garden, seen from the same side of the house
+  [P.x, P.y] = LAGE.nach(P.x, P.y);
+  [P.tx, P.ty] = LAGE.nach(P.tx, P.ty);
+  P.tgt = [...LAGE.nach(P.tgt[0], P.tgt[1]), P.tgt[2]];
+  P.az = LAGE.az(P.az);
+}
 export const EYE = 1.62,
   RAD = 0.21,
   STEP = 0.42,

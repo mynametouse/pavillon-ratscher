@@ -7,7 +7,7 @@
 import { SAVE } from '../core/save.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
-import { P } from '../game/walkable.js';
+import { ORT, P } from '../game/walkable.js';
 import { go } from '../game/player.js';
 import { AVATAR } from '../game/avatar.js';
 import { PLAY } from '../game/play.js';
@@ -83,8 +83,13 @@ export const STRAT = (() => {
   let simT = null;
   const now = () => (simT != null ? simT : CLOCK.t);
   // home spots on site: your people by the bungalow, the neighbours in their yards
-  const HOME = { falko: [7.2, 12.4], sarah: [11.2, 12.6], christoph: [9.4, 9.6] };
-  const ARRIVE = [3.6, 19.0]; // the car under the carport
+  // (lage: they go with the building they belong to – ORT.haus)
+  const HOME = {
+    falko: ORT.haus('bungalow', 7.2, 12.4),
+    sarah: ORT.haus('bungalow', 11.2, 12.6),
+    christoph: ORT.haus('bungalow', 9.4, 9.6),
+  };
+  const ARRIVE = ORT.haus('carport', 3.6, 19.0); // the car under the carport
   const PRES = {},
     WILL = [];
   function present(id, t = now()) {
@@ -813,9 +818,14 @@ export const STRAT = (() => {
     const people = {};
     for (const [id, p] of Object.entries(S.people))
       people[id] = {
-        pos: p.pos ? p.pos.map(v => +(+v).toFixed(2)) : null,
+        // lage: places are kept in the drawing's coordinates (ORT.merke)
+        pos: p.pos ? ORT.merkeL(p.pos).map(v => +(+v).toFixed(2)) : null,
         path: p.path
-          ? { pts: p.path.pts.map(q => [+q[0].toFixed(1), +q[1].toFixed(1)]), t0: p.path.t0, v: p.path.v }
+          ? {
+              pts: p.path.pts.map(q => ORT.merkeL(q)).map(q => [+q[0].toFixed(1), +q[1].toFixed(1)]),
+              t0: p.path.t0,
+              v: p.path.v,
+            }
           : null,
         goTo: p.goTo || null,
         job: p.job,
@@ -872,14 +882,14 @@ export const STRAT = (() => {
         const p = S.people[id];
         if (!p || !q || typeof q !== 'object') continue;
         const pt = v => Array.isArray(v) && v.length >= 2 && v.every(Number.isFinite);
-        p.pos = pt(q.pos) ? q.pos.slice(0, 2) : null;
+        p.pos = pt(q.pos) ? ORT.liesL(q.pos).slice(0, 2) : null;
         p.path =
           q.path &&
           Array.isArray(q.path.pts) &&
           q.path.pts.length > 1 &&
           q.path.pts.every(pt) &&
           Number.isFinite(q.path.t0)
-            ? { pts: q.path.pts, t0: q.path.t0, v: num(q.path.v, 1, 2000, 70) }
+            ? { pts: q.path.pts.map(ORT.liesL), t0: q.path.t0, v: num(q.path.v, 1, 2000, 70) }
             : null;
         p.goTo = typeof q.goTo === 'string' ? q.goTo : null;
         p.job = typeof q.job === 'string' ? q.job : null;

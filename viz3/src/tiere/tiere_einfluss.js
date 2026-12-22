@@ -18,7 +18,9 @@ import { scene } from '../core/head.js';
 import { SAVE } from '../core/save.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
-import { P } from '../game/walkable.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { HEUTE } from '../garden/heute_reg.js';
+import { ORT, P } from '../game/walkable.js';
 import { PLAY } from '../game/play.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
@@ -67,6 +69,14 @@ export const TEINFLUSS = (() => {
   };
   // ---------- saved ----------
   const num = Number.isFinite;
+  // lage: places are kept in the drawing's coordinates (game/walkable.js ORT.merke / ORT.lies) – [x, y, …] and { x, y, … }
+  const lies = a => [...ORT.lies(a[0], a[1]).slice(0, 2), ...a.slice(2)],
+    merke = a => [...ORT.merke(a[0], a[1]).slice(0, 2), ...a.slice(2)],
+    merkeO = o => {
+      if (!o || !LAGE.an) return o;
+      const [x, y] = ORT.merke(o.x, o.y);
+      return { ...o, x, y };
+    };
   function load() {
     const v = SAVE.get(LSK);
     if (!v || typeof v !== 'object') return;
@@ -78,23 +88,29 @@ export const TEINFLUSS = (() => {
         .map(p => ({
           id: String(p.id || p.kind + Math.random()).slice(0, 40),
           kind: p.kind,
-          x: p.x,
-          y: p.y,
+          x: ORT.lies(p.x, p.y)[0],
+          y: ORT.lies(p.x, p.y)[1],
           r: num(p.r) ? p.r : 1,
           t: p.t,
         }));
     if (Array.isArray(v.wuehl))
-      E.wuehl = v.wuehl.filter(a => Array.isArray(a) && a.length === 4 && a.every(num)).slice(-120);
+      E.wuehl = v.wuehl
+        .filter(a => Array.isArray(a) && a.length === 4 && a.every(num))
+        .slice(-120)
+        .map(lies);
     if (Array.isArray(v.maus))
-      E.maus = v.maus.filter(a => Array.isArray(a) && a.length === 3 && a.every(num)).slice(-80);
+      E.maus = v.maus
+        .filter(a => Array.isArray(a) && a.length === 3 && a.every(num))
+        .slice(-80)
+        .map(lies);
     if (v.kaefer && typeof v.kaefer === 'object')
       for (const [k, a] of Object.entries(v.kaefer))
         if (Array.isArray(a) && a.length === 2 && a.every(num) && Object.keys(E.kaefer).length < 600) E.kaefer[k] = a;
     if (v.dmg && typeof v.dmg === 'object') E.dmg0 = v.dmg;
     if (v.huehner && typeof v.huehner === 'object' && num(v.huehner.x) && num(v.huehner.y))
       E.huehner = {
-        x: v.huehner.x,
-        y: v.huehner.y,
+        x: ORT.lies(v.huehner.x, v.huehner.y)[0],
+        y: ORT.lies(v.huehner.x, v.huehner.y)[1],
         n: num(v.huehner.n) ? Math.max(0, Math.min(40, v.huehner.n)) : 6,
         zu: !!v.huehner.zu,
         eier: num(v.huehner.eier) ? Math.max(0, Math.min(60, v.huehner.eier)) : 0,
@@ -108,12 +124,12 @@ export const TEINFLUSS = (() => {
       Object.assign(SAVE.get(LSK) || { v: 1 }, {
         v: 1,
         last: E.last,
-        prot: E.prot,
-        wuehl: E.wuehl,
-        maus: E.maus,
+        prot: E.prot.map(merkeO),
+        wuehl: E.wuehl.map(merke),
+        maus: E.maus.map(merke),
         kaefer: E.kaefer,
         dmg,
-        huehner: E.huehner,
+        huehner: merkeO(E.huehner),
       })
     );
   }
@@ -166,11 +182,16 @@ export const TEINFLUSS = (() => {
   }
   // Falko's young trees in the garden (garden/garten_heute.js) – a red-leaved one, one with berries, a young apple, a yellow one
   const GARDEN = [
-    ['g_rot', -0.3, -10.9, 'ahorn'],
-    ['g_beere', -4.0, -7.2, 'obst'],
-    ['g_apfel', -4.4, -9.6, 'obst'],
-    ['g_gelb', 9.1, 19.9, 'ahorn'],
+    ['g_rot', -0.3, -10.9, 'ahorn', 'jung-red'],
+    ['g_beere', -4.0, -7.2, 'obst', 'jung-berry'],
+    ['g_apfel', -4.4, -9.6, 'obst', 'jung-apple'],
+    ['g_gelb', 9.1, 19.9, 'ahorn', 'jung-yellow'],
   ];
+  // (lage: with the garden at its real place, where the tree itself stands – garden/heute_reg.js)
+  const jungAt = (x, y, key) => {
+    const h = LAGE.an && HEUTE.get(key);
+    return h ? h.c : LAGE.nach(x, y);
+  };
   function targets() {
     const out = [];
     if (E.plot) out.push(...E.plot.trees);
@@ -340,15 +361,16 @@ export const TEINFLUSS = (() => {
     const rootSeason = (doy > 240 && doy < 335) || (doy > 60 && doy < 120);
     if (rootSeason) {
       // once they have found grubs in the lawn they come back several nights running (an episode of 2–5 nights)
-      const press = sauDruck(-4, -10),
-        fenced = !!prot(-4, -10, 'sau');
+      const [wx, wy] = LAGE.nach(-4, -10), // the middle of the meadow (lage: it turns with the garden)
+        press = sauDruck(wx, wy),
+        fenced = !!prot(wx, wy, 'sau');
       if (!(E.sauBis >= day) && press > 0 && rnd(day, 'w') < 0.02 * press)
         E.sauBis = day + 1 + Math.floor(rnd(day, 'wn') * 4);
       if (E.sauBis >= day && !fenced) {
         const a = rnd(day, 'wa') * 6.283,
           r = rnd(day, 'wr') * 8;
-        E.wuehl.push([-4 + Math.cos(a) * r, -10 + Math.sin(a) * r, 0.9 + rnd(day, 'ws') * 1.4, day]);
-        log({ art: 'wildschwein', kind: 'wuehlen', x: -4, y: -10, day, garten: true });
+        E.wuehl.push([wx + Math.cos(a) * r, wy + Math.sin(a) * r, 0.9 + rnd(day, 'ws') * 1.4, day]);
+        log({ art: 'wildschwein', kind: 'wuehlen', x: wx, y: wy, day, garten: true });
         E.dirty = true;
       }
       // and at the edges of the fields by the forest (their feeding places)
@@ -1152,14 +1174,10 @@ export const TEINFLUSS = (() => {
   };
   whenLoaded(() => {
     load();
-    E.garden = GARDEN.map(([id, x, y, sp]) => ({
-      id,
-      x,
-      y,
-      sp,
-      dmg: E.dmg0 && num(E.dmg0[id]) ? E.dmg0[id] : 0,
-      garden: true,
-    }));
+    E.garden = GARDEN.map(([id, x0, y0, sp, key]) => {
+      const [x, y] = jungAt(x0, y0, key);
+      return { id, x, y, sp, dmg: E.dmg0 && num(E.dmg0[id]) ? E.dmg0[id] : 0, garden: true };
+    });
     E.ready = true;
   });
   KERN.tick(update, 'tiere-einfluss');

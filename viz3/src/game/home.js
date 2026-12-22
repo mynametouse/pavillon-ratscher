@@ -8,7 +8,8 @@ import { itemTheta, phase, PHN } from '../core/geo.js';
 import { glowMat } from '../pavilion/interior.js';
 import { RENDER } from '../render/render.js';
 import { MODE, MODES } from '../render/modes.js';
-import { G, P, PHASE } from './walkable.js';
+import { G, ORT, P, PHASE } from './walkable.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { ITEMS } from '../pavilion/plan.js';
 import { PLAY, SFX } from './play.js';
 import { KERN } from '../core/kern.js';
@@ -36,15 +37,20 @@ export const LIGHTSTATE = (() => {
     apply();
     SFX.click();
   }
-  const inEG = () => P.x > 0 && P.x < 4 && P.y > 0 && P.y < 4 && P.feet < G.zE - 0.3,
-    inOG = () => P.feet > G.zE && P.feet < G.zC && P.x > G.OG.x0 && P.x < G.OG.x1 && P.y > G.OG.y0 && P.y < G.OG.y1;
+  // (lage: the pavilion turns with the garden – its boxes are asked in its own drawing, ORT.pav)
+  const inBox = b => {
+    const [x, y] = ORT.pav();
+    return x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1;
+  };
+  const inEG = () => P.feet < G.zE - 0.3 && inBox({ x0: 0, x1: 4, y0: 0, y1: 4 }),
+    inOG = () => P.feet > G.zE && P.feet < G.zC && inBox(G.OG);
   const lit = () => PHASE >= PHN.builtins;
   PLAY.act({
     id: 'light:eg',
     r: 1.35,
     prio: -0.2,
     label: () => (lit() && inEG() ? (isOn('eg') ? 'Licht aus' : 'Licht an') : null),
-    pos: () => [1.95, 2.0, G.zF + 1.3],
+    pos: () => [...LAGE.nach(1.95, 2.0), G.zF + 1.3],
     run: () => toggle('eg'),
   });
   for (const [x, y] of [
@@ -56,7 +62,7 @@ export const LIGHTSTATE = (() => {
       r: 1.3,
       prio: -0.2,
       label: () => (lit() && inOG() ? (isOn('og') ? 'Licht aus' : 'Licht an') : null),
-      pos: () => [x, y, G.zO + 1.3],
+      pos: () => [...LAGE.nach(x, y), G.zO + 1.3],
       run: () => toggle('og'),
     });
   return {
@@ -141,7 +147,8 @@ export const STOVE = (() => {
     if (st.k <= 0.002) return;
     fireMat.uniforms.uT.value = st.t;
     fireMat.uniforms.uK.value = st.k;
-    const near = Math.hypot(P.x - G.STV[0], P.y - G.STV[1]) < 13 || P.mode !== 'walk';
+    const [sx, sy] = LAGE.nach(G.STV[0], G.STV[1]),
+      near = Math.hypot(P.x - sx, P.y - sy) < 13 || P.mode !== 'walk';
     st.acc += dt;
     if (near && PHASE >= PHN.stove && st.acc > (RENDER.hq ? 1 / 24 : 1 / 14)) {
       st.acc = 0;
@@ -353,19 +360,21 @@ const SEATS = (() => {
     }
   }, 'game/home:2');
   scan();
-  // Hubert's bench on his side (no model item)
+  // Hubert's bench on his side (no model item); lage: it lies in his yard, not in the garden – where garden/hof_hubert.js has it
+  // (HOF.bench [x, y, heading one looks from it])
+  const hb = () => (LAGE.an && window.HOF && window.HOF.bench) || [-13.25, -0.1];
   PLAY.act({
     id: 'seat:hubertbench',
     r: 1.2,
     prio: -0.15,
     label: () => (PLAY.seat ? null : 'Auf die Bank setzen'),
-    pos: [-13.25, -0.1, 0.45],
+    pos: () => [hb()[0], hb()[1], 0.45],
     run: () =>
       PLAY.sit({
-        x: -13.25,
-        y: -0.08,
+        x: hb()[0],
+        y: LAGE.an ? hb()[1] : -0.08,
         eye: 0.47 + 0.78,
-        yaw: 90,
+        yaw: hb()[2] ?? 90,
         pitch: -3,
         kind: 'sit',
         onSit: () => {

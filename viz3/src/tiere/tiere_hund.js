@@ -12,7 +12,8 @@ import { $, R, scene } from '../core/head.js';
 import { SAVE } from '../core/save.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
-import { collide, P } from '../game/walkable.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { collide, ORT, P } from '../game/walkable.js';
 import { PLAY } from '../game/play.js';
 import { RENDER } from '../render/render.js';
 import { GOATLURE, GOATS, inView, NPCS, PAD } from '../npc/npc.js';
@@ -49,7 +50,7 @@ export const HUND = (() => {
     still: 0,
     wag: 0.4,
     model: null,
-    home: [8.5, 11.5],
+    home: ORT.haus('bungalow', 8.5, 11.5), // beside the bungalow's door
     learn: Object.assign({}, DEF),
     char: { mut: 0.6, eifer: 0.7, sanft: 0.55, bindung: 0.5 },
     recent: null,
@@ -98,7 +99,7 @@ export const HUND = (() => {
       fy = Math.cos(r);
     return [P.x - fx * 2.2 - fy * 1.1, P.y - fy * 2.2 + fx * 1.1];
   }
-  const GARDEN = [2, 0],
+  const GARDEN = LAGE.nach(2, 0),
     inGarden = (x, y) => Math.hypot(x - GARDEN[0], y - GARDEN[1]) < 60;
   // ---------- what he does of his own accord ----------
   function act(kind) {
