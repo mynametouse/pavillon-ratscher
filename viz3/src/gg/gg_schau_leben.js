@@ -10,7 +10,7 @@
 //   GGLEBEN.umgebung({ stage, cam, scene, V, mat, dirty, save, heute, … })   GGLEBEN.verbinde(KERN)
 //   GGLEBEN.probe(art, { an, mass, taste }) → { start(), taste(down), fertig(cb), schlag(cb), abbrechen(), … } | null   for gg_mitbau.js:
 //       null – there is no game for this movement, or „Nur bauen“ is on: go on as if it did not exist. cb({ guete 0…1, sitzt, perfekt })
-//   GGLEBEN.feiert()         true during the topping-out – a stage that likes may wait for it
+//   GGLEBEN.feiert()         true during the topping-out – a stage that likes may wait for it; GGLEBEN.blick() → [x, y, z] of the wreath then
 //   GGLEBEN.einstellung(k, v)   'sprueche' | 'ton' | 'probe' – switches, kept in pav-leben-v1
 // Tells (KERN.emit), for whoever wants to use it – figures may look or wave: 'leben:schauen' { an, dauer }, 'leben:zeichen' { wer, art },
 //   'leben:richtfest' { an, dauer }, 'leben:pause' { dauer }, 'leben:abzeichen' { phase, name, stern }, 'leben:probe' { art, guete, sitzt }
@@ -158,6 +158,35 @@ export const GGLEBEN = (() => {
     if (kiste && kiste.style.setProperty) kiste.style.setProperty('--gle-r', FREI.r + 'px');
     if (kiste) kiste.classList.toggle('namen', FREI.n > 0);
   }
+  // two small switches in the stage's bar, before „Kamera folgt“: the talk, the sounds
+  const KN = {
+    sprueche: ['M2.5 3.5h11v7h-6l-3 2.6v-2.6h-2z', 'Sprüche der vier'],
+    ton: [
+      'M3 6.2h2.4L8.5 3.6v8.8L5.4 9.8H3zM10.6 5.8a3 3 0 0 1 0 4.4M12.3 4.2a5.4 5.4 0 0 1 0 7.6',
+      'Klang der Baustelle',
+    ],
+  };
+  function leiste() {
+    const L = document.querySelector && document.querySelector('#ggschau .gg-schau-tasten');
+    if (!L || L.querySelector('.gle-knopf')) return;
+    const vor = L.querySelector('[data-s="kamera"]');
+    for (const k of Object.keys(KN)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'gg-sq gle-knopf';
+      b.dataset.gle = k;
+      b.title = KN[k][1] + ' an oder aus';
+      b.setAttribute('aria-label', KN[k][1]);
+      b.setAttribute('aria-pressed', String(K.an[k]));
+      b.innerHTML = `<svg class="gg-ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${KN[k][0]}"/></svg>`;
+      b.addEventListener('click', e => {
+        e.stopPropagation();
+        klick(e);
+        b.blur();
+      });
+      L.insertBefore(b, vor);
+    }
+  }
   function blase(w) {
     if (BL[w]) return BL[w];
     const el = document.createElement('div');
@@ -254,6 +283,7 @@ export const GGLEBEN = (() => {
         fern = hinten || P3.x < -1 || x > W - FREI.r || P3.y < -1 || P3.y > 1;
       }
       if (!fern) y -= FREI.n;
+      const hx = x;
       x = Math.max(b.b / 2 + 14, Math.min(W - FREI.r - b.b / 2 - 14, x));
       // (below a badge that is being shown)
       y = Math.max(b.h + (AB ? 156 : 78), Math.min(H - Math.max(170, FREI.u + 14), y));
@@ -267,6 +297,8 @@ export const GGLEBEN = (() => {
         b.y += (y - b.y) * 0.16;
       }
       b.fern = fern;
+      // the tip points at the head, also where the bubble had to keep off the edge
+      b.tx = Math.round(Math.max(20 - b.b / 2, Math.min(b.b / 2 - 20, hx - b.x)));
       da.push(b);
     }
     // two that would lie over each other: the upper one makes room
@@ -280,6 +312,7 @@ export const GGLEBEN = (() => {
       }
     for (const b of da) {
       b.el.style.transform = `translate3d(${Math.round(b.x)}px,${Math.round(b.y)}px,0) translate(-50%,-100%)`;
+      if (b.tz !== b.tx && b.el.style.setProperty) b.el.style.setProperty('--tx', (b.tz = b.tx) + 'px');
       b.el.classList.toggle('fern', b.fern);
     }
   }
@@ -335,15 +368,15 @@ export const GGLEBEN = (() => {
     const g = new THREE.Group(),
       gruen = [U.mat({ color: 0x2f5a30, roughness: 0.95 }), U.mat({ color: 0x3f6f38, roughness: 0.95 })],
       stange = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.022, 0.026, 1.5, 8),
+        new THREE.CylinderGeometry(0.02, 0.024, 1.06, 8),
         U.mat({ color: 0xb08a58, roughness: 0.8 })
       ),
       rad = 0.34;
     g.name = 'gg-richtkranz';
-    stange.position.y = 0.75;
+    stange.position.y = 0.53;
     g.add(stange);
     const ring = new THREE.Group();
-    ring.position.y = 1.12;
+    ring.position.y = 0.68;
     ring.add(new THREE.Mesh(new THREE.TorusGeometry(rad, 0.05, 8, 28), gruen[0]));
     // fir twigs round the hoop, laid along it and spread a little: slim four-sided cones, two greens, two meshes
     for (let m = 0; m < 2; m++) {
@@ -547,7 +580,7 @@ export const GGLEBEN = (() => {
       S.feier = null;
       S.frei = 0;
       spruch({ moment: 'scherben', nur: 1 });
-      if (S.fertig) spaeter(4, feierabend);
+      if (S.fertig) spaeter(4, () => feierabend());
     }
   }
   // ---------------- a break, the dog, badges ----------------
@@ -671,11 +704,24 @@ export const GGLEBEN = (() => {
     if (!t) return false;
     const k = t.dataset.gle;
     if (k === 'zu') karteWeg();
-    else if (k in K.an) t.setAttribute('aria-pressed', String(einstellung(k, !K.an[k])));
+    else if (k in K.an) {
+      const an = String(einstellung(k, !K.an[k]));
+      // the same switch may stand in the bar and on the card
+      const alle = document.querySelectorAll ? document.querySelectorAll(`[data-gle="${k}"]`) : [t];
+      for (const e2 of alle) e2.setAttribute('aria-pressed', an);
+    }
     return true;
   }
-  function feierabend() {
+  // (nurKarte: the show is closed already, nobody stands there any more)
+  function feierabend(nurKarte) {
     const p = S.mitte;
+    K.alt = K.alt.concat([...S.gesagt].filter(i => !K.alt.includes(i))).slice(-90);
+    sichere();
+    if (nurKarte === true) {
+      S.ende = S.t + 1;
+      spaeter(0.3, karte);
+      return;
+    }
     GGTON.spiele('werkzeugkiste', p, { nach: 0.3, laut: 1.2 });
     GGTON.spiele('ukulele', null, { lied: 'feierabend', nach: 1.8, laut: 0.75 });
     if (S.mitte) emit('leben:schauen', { an: [p[0], p[1], p[2] + 1.6], dauer: 12 });
@@ -684,8 +730,6 @@ export const GGLEBEN = (() => {
     spaeter(2.6, karte);
     spaeter(5.4, () => spruch({ moment: 'ende', nur: 3 }, { kurz: true }));
     spaeter(9.2, () => spruch({ moment: 'ende', nur: 2 }, { kurz: true }));
-    K.alt = K.alt.concat([...S.gesagt].filter(i => !K.alt.includes(i))).slice(-90);
-    sichere();
   }
   // ---------------- a game of skill on the screen ----------------
   let PR = null; // { p, el, q: parts, laut, … }
@@ -904,6 +948,7 @@ export const GGLEBEN = (() => {
     // what was said in the last buildings is not said again so soon
     S.gesagt = new Set(K.alt);
     ticke();
+    leiste();
     if (vorab && Date.now() - vorab.t < 1500) schritt(vorab.d);
     vorab = null;
     S.frei = 6;
@@ -1011,15 +1056,15 @@ export const GGLEBEN = (() => {
     if (S.feier || S.t < S.frei || Math.random() > (d.kg > 38 ? 0.4 : 0.14)) return;
     spruch({ moment: 'teil', teil: Object.assign({}, teilVon(d.id), d) });
   }
-  function schluss() {
+  function schluss(zuSchon) {
     if (S.fertig) return;
     S.fertig = true;
     if (PR) PR.p.abbrechen();
     if (S.phase) geschafft(S.phase);
     const st = String((S.schritt && S.schritt.titel) || '').toLowerCase();
-    if (/deckstein|abdeck|letzte lage|mauerkrone/.test(st)) spruch({ moment: 'stein!' }, { kurz: true });
+    if (!zuSchon && /deckstein|abdeck|letzte lage|mauerkrone/.test(st)) spruch({ moment: 'stein!' }, { kurz: true });
     // not into the speech of a topping-out that is still going on
-    if (!S.feier) feierabend();
+    if (!S.feier) feierabend(zuSchon);
   }
   // the show is closed: a finished building is celebrated if that has not happened yet, the card may stay
   function ende(d) {
@@ -1027,11 +1072,16 @@ export const GGLEBEN = (() => {
     if (d && d.fertig && !S.fertig) {
       S.feier = null;
       tafelWeg();
-      schluss();
+      kranzWeg();
+      for (const b of BL) zu(b);
+      schluss(true);
       S.zu = true;
       return;
     }
+    // closed before the card came: now
+    const fehlt = S.fertig && d && d.fertig && !KA;
     ruhe(S.fertig);
+    if (fehlt) karte();
   }
   // everything away, nothing runs
   function ruhe(karteBleibt) {
@@ -1159,6 +1209,8 @@ export const GGLEBEN = (() => {
     sage,
     richtfest,
     feiert: () => !!S.feier,
+    // where to look just now: up to the wreath, else null (the stage turns the heads of those who have nothing to do)
+    blick: () => (S.feier && KR ? [KR.g.position.x, -KR.g.position.z, KR.g.position.y + 0.7] : null),
     einstellung,
     schalter,
     klick,

@@ -524,7 +524,9 @@ export const GGSCHKERN = (() => {
         _gr.ziel = (g.art === 'setzen' || g.art === 'legen') && g.teil && P.M.has(g.teil) ? zuWelt(P.M.get(g.teil).c, _zi) : null;
         f.griff(g.art, _gr, o.t);
       } else if (o.tut !== 'geh') {
-        if (o.blick) f.ruhe(zuWelt(o.blick, _bl));
+        const hoch = U.blick && U.blick(); // echt-bauen spiel: at the topping-out who has nothing to do looks up to the wreath
+        if (hoch) f.ruhe(hoch);
+        else if (o.blick) f.ruhe(zuWelt(o.blick, _bl));
         else f.ruhe();
       }
       f.takt(dt);
@@ -627,7 +629,7 @@ export const GGSCHKERN = (() => {
     }
     // the grip g (from g.a to g.b) between the moments a and b: its beginning, its blows
     function griffTakt(g, a, b, takt = 1) {
-      if (g.a >= a && g.a < b) melde('schau:griff', { wer: g.wer, art: g.art, an: zuWelt(g.an, [0, 0, 0]), teil: g.teil, takt });
+      if (g.a >= a && g.a < b) melde('schau:griff', { wer: g.wer, art: g.art, an: zuWelt(g.an, [0, 0, 0]), teil: g.teil, takt, dauer: g.b - g.a }); // echt-bauen spiel: dauer
       if (g.b <= a || g.a >= b) return;
       const q = U.schlaege && U.schlaege(g.art, g.b - g.a);
       if (!q || !(q.takt > 0)) return;

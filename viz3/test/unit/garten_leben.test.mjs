@@ -363,6 +363,21 @@ test('the first step counts although it is told before the start; watched to the
   assert.equal(GGLEBEN.stand().laeuft, false);
 });
 
+test('skipped to the end and closed: only the card', () => {
+  const E = [
+    { t: 0, name: 'schau:schritt', data: { nr: 16, n: 16, schritt: PLAN.schritte[15] } },
+    { t: 0, name: 'schau:start', data: { id: 1, name: PLAN.name, art: 'zuschauen', plan: PLAN } },
+    { t: 6, name: 'schau:ende', data: { fertig: true, art: 'zuschauen' } },
+  ];
+  const L = laufe({ E, nach: 8 });
+  assert.equal(GGLEBEN.stand().karte, true);
+  assert.equal(GGLEBEN.stand().laeuft, false);
+  assert.ok(!L.sagt.some(s => s.t > 6.1), 'nobody talks after the show is closed');
+  // the last step done and closed in the same moment
+  laufe({ E: [...E.slice(0, 2), { t: 5, name: 'schau:phase', data: { von: 'Ausbau', zu: '' } }, { t: 5.1, name: 'schau:ende', data: { fertig: true, art: 'zuschauen' } }], nach: 3 });
+  assert.equal(GGLEBEN.stand().karte, true);
+});
+
 test('at four times the speed: fewer words, sounds do not pile up', () => {
   const L = laufe({ tempo: 4 });
   assert.ok(L.sagt.length < 30, L.sagt.length + ' sayings');

@@ -171,6 +171,7 @@ export const GGSCHAU = (() => {
       figur: w => GGHAND.figur(w),
       schlaege: (a, d) => (GGHAND.schlaege ? GGHAND.schlaege(a, d) : null),
       loch: () => GGLOCH.feld(plain(GGLOCH.MAT)),
+      blick: () => (window.GGLEBEN ? window.GGLEBEN.blick() : null), // echt-bauen spiel
       auge: () => [cam.position.x, -cam.position.z, cam.position.y],
       boden,
       frei: frei(id),
