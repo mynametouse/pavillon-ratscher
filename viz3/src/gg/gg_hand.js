@@ -41,8 +41,11 @@ export const GGHAND = (() => {
     christoph: { name: 'Christoph', figur: 'player_christoph', clips: 'pclips_m', h: 1.78 },
     sarah: { name: 'Sarah', figur: 'player_sarah', clips: 'pclips_f', h: 1.68 },
     ronald: { name: 'Ronald', figur: 'ronald_rb', clips: 'pclips_m', h: 1.76 },
+    // natur-trupp: two helpers – figures from the street, nobody in particular
+    helfer: { name: 'Helfer', figur: 'vk_m16', clips: 'pclips_m', h: 1.8 },
+    helferin: { name: 'Helferin', figur: 'vk_f12', clips: 'pclips_f', h: 1.67 },
   };
-  const WER = ['falko', 'christoph', 'sarah', 'ronald']; // GRIFF.wer
+  const WER = ['falko', 'christoph', 'sarah', 'ronald', 'helfer', 'helferin']; // GRIFF.wer
   const WEIT = 60; // metres from the camera beyond which a figure keeps its last pose
   let U = null;
   const FIG = {};

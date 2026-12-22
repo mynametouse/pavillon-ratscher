@@ -29,6 +29,49 @@ export const GGSCHUI = (() => {
   };
   const ic = (n, s = 15) =>
     `<svg class="gg-ic" width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;
+  // ---------------- natur-trupp: the row of small heads – as many as build along ----------------
+  // drawn plainly after the figures: hair and clothes, no faces
+  const HAUT = '#dcae8b',
+    KURZ =
+      'M7 9.300C6.500 5.600 8.900 3.900 12 3.900s5.500 1.700 5 5.400c-.8-1.900-2.300-2.800-5-2.800s-4.200.9-5 2.800z';
+  const KOPF = [
+    { hemd: '#33363c', haar: '#5b4433' },
+    { hemd: '#a63c33', haar: '#33363c', muetze: true, bart: '#4b372a' },
+    { hemd: '#5d4034', haar: '#7d4c33', lang: true },
+    { hemd: '#54432f', haar: '#2f2a27' },
+    { hemd: '#4175ad', haar: '#d3b072' },
+    { hemd: '#2f3d37', haar: '#3b2b23', zopf: true },
+  ];
+  function kopfBild(w) {
+    const k = KOPF[w] || KOPF[0];
+    return (
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      (k.lang
+        ? `<path fill="${k.haar}" d="M6.200 9.500C5.800 5.300 8.500 3.400 12 3.400s6.200 1.900 5.800 6.100c-.1 3 .6 5.600 1.300 7.600H4.900c.7-2 1.400-4.600 1.300-7.600z"/>`
+        : '') +
+      (k.zopf
+        ? `<path fill="${k.haar}" d="M15.800 6.200c3.900.2 4.500 4.800 2.700 9.300-.8-2.200-1.400-4.600-3.500-6z"/>`
+        : '') +
+      `<path fill="${k.hemd}" d="M3.300 24.500c0-5.200 3.900-7.900 8.700-7.900s8.700 2.700 8.700 7.900z"/>` +
+      `<path fill="${HAUT}" d="M10.200 13.500h3.600v3.300c0 1-.8 1.700-1.800 1.700s-1.800-.7-1.800-1.700z"/><circle cx="12" cy="9.700" r="4.800" fill="${HAUT}"/>` +
+      (k.bart
+        ? `<path fill="${k.bart}" d="M7.300 10.500c.2 3.700 2.100 5.300 4.700 5.300s4.500-1.600 4.700-5.300c-1.100 1.400-2.700 1.700-4.700 1.700s-3.600-.3-4.700-1.700z"/>`
+        : '') +
+      (k.muetze
+        ? `<path fill="${k.haar}" d="M6.700 8.700C6.500 5 8.900 3 12 3s5.500 2 5.300 5.700z"/>`
+        : `<path fill="${k.haar}" d="${KURZ}"/>`) +
+      '</svg>'
+    );
+  }
+  const ZU = ['', 'Allein', 'Zu zweit', 'Zu dritt', 'Zu viert', 'Zu fünft', 'Zu sechst'];
+  // n of the six, in the order L in which they come; a click on the k-th: k people
+  const koepfe = (n, L = [0, 1, 2, 3, 4, 5]) =>
+    '<div class="gg-koepfe" role="radiogroup" aria-label="Wie viele bauen mit?">' +
+    L.map(
+      (w, k) =>
+        `<button type="button" role="radio" data-trupp="${k + 1}" aria-checked="${k + 1 === n}" class="${k < n ? 'da' : ''}" title="${k ? ZU[k + 1] + ': ' + Q.namen(L.slice(0, k + 1)) : 'Allein: ' + Q.namen([w])}" aria-label="${ZU[k + 1]}">${kopfBild(w)}</button>`
+    ).join('') +
+    '</div>';
   const dauer = m =>
     m >= 90 ? 'etwa ' + String(Math.round(m / 30) / 2).replace('.', ',') + ' Std.' : 'etwa ' + m + ' Min.';
   const warten = h => (h >= 48 ? Math.round(h / 24) + ' Tage' : h >= 24 ? 'einen Tag' : h + ' Stunden') + ' warten';
@@ -44,12 +87,17 @@ export const GGSCHUI = (() => {
     });
     return L;
   }
-  function karteHtml(s, i, n) {
+  // t (natur-trupp): { min: minutes with this crew, wann: 'Do 10:45', rat: { art, text } | null }
+  function karteHtml(s, i, n, t) {
     const F = [
-        s.leute
-          ? `<span>${ic('leute', 14)}${s.leute === 1 ? 'allein' : 'zu ' + ['', '', 'zweit', 'dritt', 'viert'][Math.min(4, s.leute)]}</span>`
+        t
+          ? `<span>${ic('uhr', 14)}${t.wann}</span>`
+          : s.leute
+            ? `<span>${ic('leute', 14)}${s.leute === 1 ? 'allein' : 'zu ' + ['', '', 'zweit', 'dritt', 'viert'][Math.min(4, s.leute)]}</span>`
+            : '',
+        s.minuten
+          ? `<span title="angenommen">${t ? '' : ic('uhr', 14)}${dauer(t ? Math.max(5, Math.round(t.min / 5) * 5) : s.minuten)}</span>`
           : '',
-        s.minuten ? `<span title="angenommen">${ic('uhr', 14)}${dauer(s.minuten)}</span>` : '',
         s.warten ? `<span>${ic('warten', 14)}dann ${warten(s.warten)}</span>` : '',
       ].join(''),
       note = (art, icon, kopf, text) =>
@@ -58,6 +106,7 @@ export const GGSCHUI = (() => {
     return (
       `<p class="gg-schau-was">${esc(s.was)}</p>` +
       (F ? `<div class="gg-schau-fakten">${F}</div>` : '') +
+      (t && t.rat ? note('trupp', 'leute', t.kopf || 'So geht es', t.rat.text) : '') +
       note('ok', 'ok', 'Stimmt, wenn', s.achten) +
       note('fehler', 'fehler', 'Häufiger Fehler', s.fehler) +
       note('schutz', 'schutz', 'Sicherheit', s.sicher) +
@@ -66,11 +115,11 @@ export const GGSCHUI = (() => {
         : '')
     );
   }
-  function schlussHtml(W) {
+  function schlussHtml(W, satz) {
     const min = W.schritte.reduce((a, s) => a + (s.minuten || 0) * (s.leute || 1), 0),
       tage = W.schritte.reduce((a, s) => a + (s.warten || 0), 0) / 24;
     return (
-      `<p class="gg-schau-was">${W.schritte.length} Schritte, ${W.teile.filter(T => !T.hilf).length} Teile${min ? `, rund ${Math.round(min / 60)} Arbeitsstunden zusammen` : ''}${tage >= 1 ? ` und ${Math.round(tage)} ${Math.round(tage) === 1 ? 'Tag' : 'Tage'} Wartezeit` : ''} (angenommen).</p>` +
+      `<p class="gg-schau-was">${satz ? `<b>${esc(satz)}</b><br>` : ''}${W.schritte.length} Schritte, ${W.teile.filter(T => !T.hilf).length} Teile${min && !satz ? `, rund ${Math.round(min / 60)} Arbeitsstunden zusammen` : ''}${tage >= 1 ? ` und ${Math.round(tage)} ${Math.round(tage) === 1 ? 'Tag' : 'Tage'} Wartezeit` : ''} (angenommen).</p>` +
       '<div class="gg-schau-knoepfe"><button type="button" class="gg-btn" data-s="neu">Noch einmal</button><button type="button" class="gg-btn acc" data-s="selbst">Selbst bauen</button><button type="button" class="gg-btn" data-s="ende">Zurück zum Plan</button></div>'
     );
   }
@@ -84,7 +133,7 @@ export const GGSCHUI = (() => {
       '<div class="gg-schau-namen" aria-hidden="true"></div>' +
       '<div class="gg-schau-zeile" hidden role="status"></div>' +
       '<section class="gg-schau-karte" aria-label="Der Schritt"><header><div><span class="gg-mono" data-k="phase"></span><h3 data-k="titel"></h3></div>' +
-      `<button type="button" class="gg-sq sm" data-s="karte" title="Karte einklappen" aria-label="Karte einklappen">${ic('zu', 13)}</button></header><div class="gg-schau-inhalt"></div></section>` +
+      `<button type="button" class="gg-sq sm" data-s="karte" title="Karte einklappen" aria-label="Karte einklappen">${ic('zu', 13)}</button></header><div class="gg-schau-trupp"></div><div class="gg-schau-inhalt"></div></section>` +
       '<nav class="gg-schau-leiste" aria-label="Zuschauen"><div class="gg-schau-phasen" role="group" aria-label="Phasen">' +
       PH.map(
         (p, k) =>
@@ -94,7 +143,7 @@ export const GGSCHUI = (() => {
       `<button type="button" class="gg-sq" data-s="zurueck" title="Schritt zurück (←)" aria-label="Schritt zurück">${ic('zurueck')}</button>` +
       `<button type="button" class="gg-sq gross" data-s="spiel" title="Abspielen, Pause (Leertaste)" aria-label="Abspielen">${ic('spiel', 17)}</button>` +
       `<button type="button" class="gg-sq" data-s="vor" title="Schritt weiter (→)" aria-label="Schritt weiter">${ic('vor')}</button>` +
-      `<span class="gg-schau-nr"></span>` +
+      `<span class="gg-schau-nr"></span><span class="gg-schau-uhr" title="So weit wäre man dann (angenommen)" hidden></span>` +
       `<span class="gg-schau-tempo" role="group" aria-label="Tempo">${[1, 2, 4].map(k => `<button type="button" data-t="${k}" aria-pressed="${k === 1}">${k}×</button>`).join('')}</span>` +
       '<span class="gg-schau-luecke"></span>' +
       `<button type="button" class="gg-chip" data-s="kamera" aria-pressed="true" title="Die Kamera geht mit. Ziehen oder das Mausrad gibt dir den Blick, ein Klick hier gibt ihn zurück.">${ic('kamera', 14)}<span>Kamera folgt</span></button>` +
@@ -108,6 +157,8 @@ export const GGSCHUI = (() => {
       inhalt = q('.gg-schau-inhalt'),
       zeile = q('.gg-schau-zeile'),
       nr = q('.gg-schau-nr'),
+      uhr = q('.gg-schau-uhr'),
+      truppZ = q('.gg-schau-trupp'),
       ph = [...el.querySelectorAll('[data-ph]')],
       spielK = q('[data-s="spiel"]'),
       kamK = q('[data-s="kamera"]');
@@ -132,12 +183,30 @@ export const GGSCHUI = (() => {
       b.setAttribute('aria-label', b.title);
       if (B.folgt) B.kam = null;
     }
+    // natur-trupp: who builds along, and what that means for this step. o.trupp: { zeile(), plan(), schritt(i), klick(t) } | nothing
+    const TR = o.trupp || null;
+    function trupp() {
+      truppZ.innerHTML = TR ? TR.zeile() : '';
+      uhrAlt = '';
+      uhrStand();
+    }
+    let uhrAlt = '';
+    function uhrStand() {
+      const E = TR && TR.plan();
+      if (!E) return;
+      const z = E.uhr(B.i, B.D && !B.fertig ? B.tf / B.D.dauer : 0),
+        t = `<b>Tag ${z.tag}</b> ${z.text}`;
+      if (t === uhrAlt) return;
+      uhrAlt = t;
+      uhr.hidden = false;
+      uhr.innerHTML = t;
+    }
     // what changes with a step
     function schritt() {
       const s = W.schritte[B.i];
       q('[data-k="phase"]').textContent = s ? s.phase : o.name || W.name || '';
       q('[data-k="titel"]').textContent = s ? s.titel : 'Fertig';
-      inhalt.innerHTML = s ? karteHtml(s, B.i, N) : schlussHtml(W);
+      inhalt.innerHTML = s ? karteHtml(s, B.i, N, TR && TR.schritt(B.i)) : schlussHtml(W, TR && TR.plan().satz);
       inhalt.scrollTop = 0;
       nr.innerHTML = s ? `<i>Schritt </i><b>${B.i + 1}</b> von ${N}` : '<b>Fertig</b>';
       // at the end the card has the numbers and what one can do next
@@ -149,6 +218,7 @@ export const GGSCHUI = (() => {
         e.classList.toggle('da', B.i >= PH[k].b);
       });
       balken();
+      uhrStand();
     }
     function knoepfe() {
       spielK.innerHTML = ic(B.laeuft ? 'pause' : 'spiel', 17);
@@ -199,6 +269,7 @@ export const GGSCHUI = (() => {
             _p[0] < w - 10 &&
             _p[1] > 10 &&
             _p[1] < h - 90 &&
+            !!B.LEUTE[i] &&
             B.LEUTE[i].sichtbar,
           x = Math.round(_p[0]),
           y = Math.round(_p[1]),
@@ -214,6 +285,7 @@ export const GGSCHUI = (() => {
     el.addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b) return;
+      if (TR && TR.klick(b)) return void b.blur();
       const s = b.dataset.s;
       if (b.dataset.ph !== undefined) {
         // the place on the bar is the step
@@ -239,7 +311,8 @@ export const GGSCHUI = (() => {
       for (const t of [karte, q('.gg-schau-leiste')])
         t.addEventListener(k, e => e.stopPropagation(), { passive: true });
     B.bei(was => {
-      if (was === 'schritt') schritt();
+      if (was === 'leute') trupp();
+      if (was === 'schritt' || was === 'leute') schritt();
       knoepfe();
     });
     if (KLEIN) {
@@ -249,6 +322,7 @@ export const GGSCHUI = (() => {
         if (!e.target.closest('button')) karteAuf();
       });
     }
+    trupp();
     schritt();
     knoepfe();
     let t = 0;
@@ -262,6 +336,11 @@ export const GGSCHUI = (() => {
         t = 0;
         text();
         balken();
+        uhrStand();
+      },
+      trupp() {
+        trupp();
+        schritt();
       },
       // what the panels cover of the picture (px), for the camera
       rand() {
@@ -274,6 +353,6 @@ export const GGSCHUI = (() => {
       },
     };
   }
-  return { baue, karteHtml, schlussHtml, phasen, ic, esc, klein };
+  return { baue, karteHtml, schlussHtml, phasen, ic, esc, klein, koepfe, ZU };
 })();
 if (typeof window !== 'undefined') window.GGSCHUI = GGSCHUI;

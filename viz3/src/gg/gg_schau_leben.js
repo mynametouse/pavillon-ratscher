@@ -32,6 +32,8 @@ export const GGLEBEN = (() => {
     stunde: () => null,
     hell: () => undefined,
     kopf: () => null, // where the head of person w is [x, y, z] – the stage's figures
+    da: () => true, // natur-trupp: is person w on the site
+    satz: () => '', // natur-trupp: how long this crew takes („Zu zweit in 5 Tagen fertig. …“)
     boden: () => 0,
     hund: () => null, // { name, x, y } if he is about
     bau: () => null, // the building shown (id): { plan, typ, name, first: [x, y, z] where the wreath may hang, mitte: [x, y, z] }
@@ -344,14 +346,22 @@ export const GGLEBEN = (() => {
         typ: S.typ || S.name,
         art: S.art,
         gesagt: S.gesagt,
+        dort: DORT(),
         zuletzt: S.letzt,
         hund: (hd && hd.name) || 'Hasso',
       },
       extra
     );
   }
+  // natur-trupp: of the four who talk those who are there; the k-th of them
+  const DORT = () => GGTEXTE.LEUTE.map((l, w) => w).filter(w => U.da(w)),
+    der = k => {
+      const L = DORT();
+      return L.includes(k) || !L.length ? k : L[k % L.length];
+    };
   function spruch(extra, o = {}) {
     if (!K.an.sprueche) return null;
+    if (extra && extra.nur != null) extra = { ...extra, nur: der(extra.nur) };
     const q = GGLREIN.waehle(lage(extra));
     if (!q) return null;
     S.gesagt.add(q.i);
@@ -561,19 +571,19 @@ export const GGLEBEN = (() => {
     } else if (f.i === -1 && f.t > f.t0 + 4) {
       f.i = 0;
       f.t0 = f.t;
-      tafel(f.V[0], 1);
-      emit('leben:zeichen', { wer: 1, art: 'reden' });
+      tafel(f.V[0], der(1));
+      emit('leben:zeichen', { wer: der(1), art: 'reden' });
     } else if (f.i >= 0 && f.i < f.V.length && f.t > f.t0 + 4.7) {
       f.i++;
       f.t0 = f.t;
-      if (f.i < f.V.length) tafel(f.V[f.i], 1);
+      if (f.i < f.V.length) tafel(f.V[f.i], der(1));
     }
     if (f.i >= f.V.length && !f.wohl) {
       f.wohl = f.t;
       tafelWeg();
       GGTON.spiele('scherben', f.p, { laut: 1.1 });
       GGTEXTE.LEUTE.forEach((l, w) => {
-        if (w === 1) return;
+        if (w === der(1) || !U.da(w)) return;
         S.spaet.push({
           t: S.t + 0.5 + w * 0.22,
           fn: () =>
@@ -673,9 +683,11 @@ export const GGLEBEN = (() => {
       `<header><small>${esc(U.heute() ? 'Bautagebuch · ' + U.heute() : 'Bautagebuch')}</small><h3>Feierabend!</h3><button type="button" data-gle="zu" aria-label="Schließen">×</button></header>` +
       `<p class="gle-was">${esc(S.name || 'Der Bau')} steht${S.art === 'selbst' ? ' – selbst gebaut.' : '.'}</p>` +
       `<div class="gle-zahlen">${Z.join('')}</div>` +
-      (st
-        ? `<p class="gle-echt">In echt etwa <b>${st.wochenenden === 1 ? 'ein Wochenende' : z(st.wochenenden) + ' Wochenenden'}</b> zu viert.<small>Angenommen: sechs Stunden am Tag${st.warten >= 20 ? ', Beton ruht unter der Woche' : ''}.</small></p>`
-        : '') +
+      (st && U.satz(S.plan)
+        ? `<p class="gle-echt">In echt ${esc(U.satz(S.plan).replace(/^./, c => c.toLowerCase()))}<small>Angenommen, für Leute, die nicht jeden Tag bauen.</small></p>`
+        : st
+          ? `<p class="gle-echt">In echt etwa <b>${st.wochenenden === 1 ? 'ein Wochenende' : z(st.wochenenden) + ' Wochenenden'}</b> zu viert.<small>Angenommen: sechs Stunden am Tag${st.warten >= 20 ? ', Beton ruht unter der Woche' : ''}.</small></p>`
+          : '') +
       (S.abz.length
         ? `<div class="gle-abzr"><small>Neue Bauabzeichen</small>${S.abz.map(a => `<span title="${esc(a.was)}">${siegel(a.phase, a.stern)}${esc(a.name)}</span>`).join('')}</div>`
         : '') +

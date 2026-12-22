@@ -129,7 +129,7 @@ export const GGSPIEL = (() => {
     const B = buehne(),
       M = mit();
     GEHER.length = 0;
-    if (B && B.zuOrt && M && M.A) for (const a of M.A) if (!a.ich) GEHER.push([a.w, ...B.zuOrt(a.x, a.y)]);
+    if (B && B.zuOrt && M && M.A) for (const a of M.DA || M.A) if (!a.ich) GEHER.push([a.w, ...B.zuOrt(a.x, a.y)]);
     return GEHER;
   }
   function teilort(id) {
@@ -180,6 +180,14 @@ export const GGSPIEL = (() => {
     stunde: () => (tagt() ? (CLOCK.t % 1440) / 60 : null),
     hell: () => (tagt() && DN.state ? DN.state.sunEl > 0 : undefined),
     kopf,
+    da(w) {
+      const B = buehne();
+      return !(B && B.P && B.P.da) || B.P.da.includes(w); // natur-trupp
+    },
+    satz(plan) {
+      const E = plan && window.GGTRUPP && window.GGTRUPP.plan(plan);
+      return E ? E.satz : '';
+    },
     bau,
     boden: (x, y) => KERN.ground(x, y),
     hund() {
