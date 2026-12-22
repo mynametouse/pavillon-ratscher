@@ -1,0 +1,53 @@
+/* natur-hand: „Selbst machen“ (viz3/src/gg/gg_selbst.js) – one looks at one's own hands, so almost nothing lies over the picture: the measure of the
+   plan as a slip of paper, one line that says what the mouse does, the way through the step, and afterwards how it came out. */
+body[data-ggselbst] #ggschau,body[data-ggselbst] #ggmit,body[data-ggselbst] #ggleben,body[data-ggselbst] #actrow,body[data-ggselbst] #where{visibility:hidden!important}
+body[data-ggselbst] #ggselbst *{visibility:visible}
+#ggselbst{position:absolute;inset:0;z-index:9;pointer-events:none;overflow:hidden;color:var(--ink);font:400 13.5px/1.45 var(--f-body)}
+.gsb-feld{position:absolute;inset:0;pointer-events:auto;cursor:none;touch-action:none}
+#ggselbst button,.gsb-karte{pointer-events:auto}
+#ggselbst button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+#ggselbst [hidden]{display:none!important}
+
+/* the measure: a slip of paper, written on with the same pencil */
+.gsb-zettel{position:absolute;left:22px;top:20px;min-width:148px;padding:11px 20px 12px 16px;background:#f8f3e4;color:#2c2a26;box-shadow:0 1px 0 #fff inset,0 6px 18px rgba(0,0,0,.28);transform:rotate(-1.6deg);border-radius:2px}
+.gsb-zettel small{display:block;font:400 12px/1.2 var(--f-body);color:#6d675b}
+.gsb-zettel b{display:block;margin:1px 0 2px;font:700 33px/1.08 var(--f-display);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.gsb-zettel span{display:block;font-size:13px;color:#4d483e}
+
+/* the way through the step */
+.gsb-wege{position:absolute;left:50%;top:18px;transform:translateX(-50%);display:flex;gap:18px;margin:0;padding:8px 18px;list-style:none;border-radius:999px;background:rgba(24,24,22,.62);color:#d9d6cb;font:500 13px/1.2 var(--f-body);white-space:nowrap}
+.gsb-wege li{position:relative;opacity:.6}
+.gsb-wege li.jetzt{opacity:1;color:#fff;font-weight:600}
+.gsb-wege li.da{opacity:.9}
+.gsb-wege li.da::before{content:"";display:inline-block;width:10px;height:5px;margin:0 6px 3px 0;border:solid #a9d79f;border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.gsb-knoepfe{position:absolute;right:18px;top:16px;display:flex;gap:6px}
+.gsb-knoepfe .gg-btn{background:rgba(250,248,241,.92)}
+
+/* what the mouse does now */
+.gsb-hilfe{position:absolute;left:50%;bottom:max(22px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:13px;max-width:calc(100% - 32px);padding:9px 18px 9px 14px;border-radius:14px;background:rgba(24,24,22,.8);color:#f4f3ec}
+.gsb-hilfe svg{flex:none;width:21px;height:29px;fill:none;stroke:#f4f3ec;stroke-width:1.7}
+.gsb-hilfe svg .k{fill:#f4c542;stroke:none}
+.gsb-hilfe b{display:block;font:600 14.5px/1.25 var(--f-body)}
+.gsb-hilfe span{display:block;font-size:13px;line-height:1.3;color:#d6d3c8}
+.gsb-hilfe kbd{padding:4px 10px;border:1px solid rgba(255,255,255,.3);border-radius:8px;font:500 12.5px/1.2 var(--f-body);color:#f4f3ec;white-space:nowrap}
+.gsb-warn{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);padding:6px 15px;border-radius:999px;background:#f4c542;color:#2a2208;font:600 13.5px/1.3 var(--f-body);white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+
+/* how it came out */
+.gsb-karte{position:absolute;right:26px;top:50%;transform:translateY(-50%);width:330px;padding:17px 20px 15px;border-radius:14px;background:var(--paper);border:1px solid rgba(0,0,0,.1);box-shadow:0 16px 48px rgba(0,0,0,.36)}
+.gsb-karte header{display:flex;align-items:center;gap:10px}
+.gsb-karte h3{margin:0;font:700 21px/1.2 var(--f-display)}
+.gsb-karte p{margin:8px 0 0;font-size:14px;line-height:1.48}
+.gsb-karte .gsb-rat{color:var(--muted);font-size:13px}
+.gsb-karte .gsb-wissen{margin-top:13px;padding:11px 0 0;border-top:1px solid var(--line);font-size:13.5px}
+.gsb-karte .gsb-wissen b{display:block;margin-bottom:2px;font-weight:600;color:var(--larch)}
+.gsb-karte footer{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.gsb-karte footer .gg-btn{flex:1 1 auto}
+.gsb-karte footer kbd{margin-left:7px;padding:1px 5px;border:1px solid currentColor;border-radius:4px;font:500 11px/1.2 var(--f-body);opacity:.7}
+.gsb-sterne{display:inline-flex;gap:2px;flex:none}
+.gsb-sterne svg{width:15px;height:15px;fill:none;stroke:var(--line);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.gsb-sterne svg.an{stroke:#3b8a53}
+.gsb-karte.s0 .gsb-sterne svg.an,.gsb-karte.s1 .gsb-sterne svg.an{stroke:#c98a1c}
+@media (prefers-reduced-motion:no-preference){ .gsb-karte{animation:gsb-auf .28s ease-out} .gsb-hilfe{animation:gsb-ein .3s ease-out} }
+@keyframes gsb-auf{from{opacity:0;transform:translate(14px,-50%)}to{opacity:1;transform:translate(0,-50%)}}
+@keyframes gsb-ein{from{opacity:0}to{opacity:1}}
+@media (max-width:1100px){ .gsb-wege{top:auto;bottom:96px} .gsb-warn{bottom:140px} .gg-schau-tasten .gsb-los{padding-inline:8px} }

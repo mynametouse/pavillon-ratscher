@@ -1,0 +1,4 @@
+# feat/natur-hand: doing it with one's own hands (gg/gg_selbst*.js), and the neighbours on the same stage
+natur_hand
+garten_schau
+natur_trupp
