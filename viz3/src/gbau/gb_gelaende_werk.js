@@ -1,6 +1,6 @@
 // ===================== echt-bauen, Thema „gelaende“ 2: how walls, terraces, ponds and beds are built, step by step (GBGELWERK, pure) =====================
 // Falko, 22.12.2026: „auch zeigen wie die Spielfigur oder Helfer samt Material und Vorbereitung das ganze Stück für Stück gut dokumentiert
-// umsetzen“. For every type of gb_gelaende.js and for what the catalogue had before (ponds, brook, raised bed, slabs, deck, gravel) a WERKPLAN
+// umsetzen“. For every type of gb_gelaende.js and for the areas the catalogue had before (ponds, brook, slabs, gravel) a WERKPLAN
 // as docs/plans/auftraege/echt-bauen.md describes it – made from the very parts gb_bau.js drew (the same objects): staking out, digging with
 // the soil in m³ and wheelbarrows, ballast in rammed layers, liner and fleece, stones course by course, water at the end.
 //   GBGELWERK.hat(typ)  → is there a plan of our own for this type          GBGELWERK.plan(B) → WERKPLAN | null   (gb_bau.js: B.werk())
@@ -50,7 +50,7 @@ export const GBGELWERK = (() => {
         while (ids.has(id)) id += '_';
         ids.add(id);
         for (const q of L) frei.delete(q);
-        T.push(Object.assign({ id, name, p: L, m: L[0].m, mass: null, kg: null, lager: 'klein' }, x));
+        T.push(Object.assign({ id, name, p: L, m: L[0].m, mass: null, kg: 1, lager: 'klein' }, x));
         return id;
       },
       // one part of the drawing in several pieces (a deck in its boards, a bed's side in planks): they stand for it
@@ -672,6 +672,11 @@ export const GBGELWERK = (() => {
           : [],
       Va = gel.aushub * (tief / 0.32),
       Ha = haufen(W, 'aushub', `Aushub, ${de(Va * MASS.AUF)} m³ lose`, Va, hw + 2, -hd * 0.2);
+    // (gg/gg_schau_kern.js: the hole is not closed in between; the new ones begin as deep as it was)
+    for (const t of W.T) {
+      if (t.id === fl[0]) t.nach = innen[0] || gr[0];
+      if (gr.includes(t.id) || innen.includes(t.id)) t.von = MASS.MUTTER;
+    }
     W.schritt({
       phase: 'Fundament',
       titel: gel.stufen > 1 ? 'Gräben für Mauer und Treppe' : 'Graben für die Mauer',
@@ -1853,561 +1858,6 @@ export const GBGELWERK = (() => {
       { text: '15 cm Schotter, 5 cm Splitt, 3,5 cm Platten: zusammen 24 cm.', art: 'angenommen' },
     ]);
   }
-  // ---------------------------------------------------------------- a timber deck ----------------------------------------------------------------
-  // (gb_bau.js: from 28 cm point foundations, bearers, joists, boards; lower decks lie on concrete slabs under every joist)
-  function holzdeck(B) {
-    const W = werk(B),
-      o = B.o,
-      h = o.h,
-      hw = o.w / 2,
-      hd = o.d / 2,
-      A = o.w * o.d,
-      hoch = W.wo(p => p.wk === 'tragbalken').length > 0,
-      Fu = W.wo(p => p.m === 'beton').sort((a, b) => b.a[2] - a.a[2] || a.a[0] - b.a[0]),
-      fm = i => {
-        const p = Fu[Math.min(i, Fu.length - 1)];
-        return [(p.a[0] + p.a[1]) / 2, (p.a[2] + p.a[3]) / 2];
-      },
-      weg = []; // helpers that go at the very end
-    let F = null,
-      S,
-      Vf = 0;
-    if (hoch) {
-      const [P, S0] = schnurgeruest(W, [-hw, hw, -hd, hd]);
-      S = S0;
-      W.schritt({
-        phase: 'Vorbereiten',
-        titel: 'Deck abstecken',
-        was: `Pflöcke und Schnur setzen: ${m(o.w)} × ${m(o.d)}. Die Schnur auf ${cm(h)} über dem Boden spannen, das ist die Oberkante der Dielen. 1 cm Gefälle je Meter vom Haus weg genügt.`,
-        achten: `Beide Diagonalen sind gleich lang, hier ${m(Math.hypot(o.w, o.d))}.`,
-        fehler: 'Bis an die Hauswand bauen. 2 cm Luft lassen, sonst bleibt die Wand feucht.',
-        sicher: LEITUNG,
-        werkzeug: ['Maßband', 'Fäustel', 'Schnur', 'Wasserwaage'],
-        material: ['8 Holzpflöcke', `${Math.ceil(2 * (o.w + o.d) + 5)} m Maurerschnur`],
-        pm: 50,
-        setzt: [P, S],
-        griffe: folge()
-          .g(0, 'messen', [-hw, hd, 0.02], [0, 1], { mit: 1, dauer: 5 })
-          .dann()
-          .g(0, 'haemmern', [-hw - 0.3, hd, 0.18], [0, 1], { teil: P })
-          .g(1, 'haemmern', [hw + 0.3, hd, 0.18], [0, 1], { teil: P }).L,
-      });
-      Vf = Fu.length * 0.3 * 0.3 * 0.8;
-      const lo = grube(
-          W,
-          'fundament',
-          Fu.map((p, i) => {
-            const [x, y] = fm(i);
-            return [x - 0.15, x + 0.15, y - 0.15, y + 0.15];
-          }),
-          0.8,
-          'Loch für ein Punktfundament'
-        ),
-        H = haufen(W, 'aushub', `Aushub, ${de(Vf * MASS.AUF)} m³ lose`, Vf, hw + 1.6, -hd * 0.3);
-      weg.push(P, H);
-      W.schritt({
-        phase: 'Fundament',
-        titel: `${Fu.length} Löcher graben`,
-        was: `Alle 1,40 m ein Loch, 30 × 30 cm und 80 cm tief bis in den gewachsenen Boden, zusammen ${erd(Vf)}. So tief friert der Boden hier selten, und das Deck bleibt liegen.`,
-        achten: 'Die Löcher liegen in geraden Reihen unter der Schnur, die Sohle ist fest.',
-        fehler:
-          'Nur 30 cm tief graben. Der Frost hebt jedes Fundament verschieden hoch, im Frühjahr ist das Deck schief.',
-        sicher: 'Offene Löcher abdecken, wenn ihr geht.',
-        werkzeug: ['Spaten', 'Handbagger oder Erdbohrer', 'Zollstock', 'Schubkarre'],
-        pm: Fu.length * 45,
-        setzt: [lo, H],
-        griffe: folge()
-          .g(0, 'graben', [...fm(0), 0], [0, 1], { teil: lo[0], dauer: 8 })
-          .g(1, 'graben', [...fm(1), 0], [0, 1], { teil: lo[Math.min(1, lo.length - 1)], dauer: 8 })
-          .g(3, 'schaufeln', [...fm(2), 0], [0, 1], { teil: H, dauer: 8 }).L,
-      });
-      const TF = Fu.map((p, i) =>
-          W.teil('fundament' + (i + 1), `Punktfundament ${i + 1}`, p, { lager: 'schuett', kg: 60 })
-        ),
-        sack = Math.ceil((Vf * 320) / 25);
-      W.schritt({
-        phase: 'Fundament',
-        titel: 'Betonieren',
-        was: `10 cm Schotter in jedes Loch, dann ${de(Vf, 2)} m³ Beton: ein Teil Zement, vier Teile Kies, wenig Wasser. Die Köpfe mit einem Schalrohr ${cm(Math.max(0.01, Fu[0].a[5]))} über den Boden ziehen und alle auf eine Höhe bringen.`,
-        achten: 'Eine Latte von Kopf zu Kopf liegt überall auf. Zwei Tage warten, bevor Last darauf kommt.',
-        fehler: 'Zu nasser Beton. Er läuft schön, wird aber nie richtig fest.',
-        sicher: 'Frischer Beton ätzt: Handschuhe und Brille tragen, Spritzer sofort abwaschen.',
-        werkzeug: ['Mischkübel', 'Schaufel', 'Eimer', 'Wasserwaage', 'Richtlatte'],
-        material: [`${sack} Sack Zement zu 25 kg`, `${de(Vf * 1.85, 1)} t Kies 0/16`, `${Fu.length} Schalrohre`],
-        pm: 60 + Fu.length * 22,
-        warten: 48,
-        setzt: TF,
-        nimmt: [lo],
-        griffe: folge()
-          .g(3, 'mischen', [hw + 1.2, hd + 0.8, 0.3], [0, 1], { dauer: 8 })
-          .g(1, 'giessen', [...fm(0), 0.1], [0, 1], { teil: TF[0], dauer: 7 })
-          .dann()
-          .g(0, 'wasserwaage', [...fm(1), Fu[0].a[5]], [0, 1], { dauer: 5 }).L,
-      });
-    } else {
-      F = auskoffern(W, 0.15, {
-        zuflach: 'Dann friert der weiche Boden auf und hebt einzelne Platten, das Deck wird krumm.',
-      });
-      S = F.S;
-      weg.push(F.P, F.H, F.So);
-      const sch = tragschicht(W, F, 0.12),
-        TF = Fu.map((p, i) =>
-          W.teil('fundament' + (i + 1), `Betonplatte ${i + 1}`, p, { lager: 'platten', kg: 9, mass: [24, 5, 24] })
-        ),
-        Fp = folge();
-      weg.push(sch);
-      TF.slice(0, 2).forEach((id, i) => Fp.bring(id, i, [...fm(i), Fu[i].a[5]], [0, 1], null, 'legen'));
-      Fp.g(0, 'klopfen', [...fm(2), Fu[0].a[5]], [0, 1], { dauer: 5 }).g(
-        2,
-        'wasserwaage',
-        [...fm(1), Fu[0].a[5]],
-        [0, 1],
-        {
-          dauer: 5,
-        }
-      );
-      W.schritt({
-        phase: 'Fundament',
-        titel: `${Fu.length} Betonplatten auslegen`,
-        was: `Unter jeden späteren Balken alle 1,40 m eine Betonplatte in etwas Splitt legen und mit dem Gummihammer auf eine Höhe klopfen. Für Balken auf tiefen Fundamenten ist das Deck mit ${cm(h)} zu flach.`,
-        achten: 'Eine lange Latte liegt in beiden Richtungen auf allen Platten auf.',
-        fehler: 'Die Balken direkt auf den Schotter legen. Sie liegen im Nassen und faulen in wenigen Jahren.',
-        sicher: 'Platten nahe am Körper tragen, nicht über die Zehen halten.',
-        werkzeug: ['Gummihammer', 'Wasserwaage', 'Richtlatte', 'Schnur'],
-        material: [`${Fu.length} Betonplatten`, `${Math.max(1, Math.ceil(Fu.length / 8))} Sack Splitt 2/5`],
-        pm: 20 + Fu.length * 9,
-        setzt: TF,
-        griffe: Fp.L,
-      });
-    }
-    const lang = L => Math.max(L[0].a[1] - L[0].a[0], L[0].a[3] - L[0].a[2]),
-      balken = (p, i, na, id) =>
-        W.teil(id + (i + 1), `${na} ${i + 1}`, p, {
-          lager: 'holz',
-          kg: Math.round(lang([p]) * 0.06 * 0.12 * 500),
-          mass: [6, 12, Math.round(lang([p]) * 100)],
-        });
-    if (hoch) {
-      const L = W.wo(p => p.wk === 'tragbalken').sort((a, b) => b.a[2] - a.a[2]),
-        T = L.map((p, i) => balken(p, i, 'Tragbalken', 'tragbalken')),
-        Fb = folge();
-      T.slice(0, 2).forEach((id, i) => Fb.bring(id, 0, [0, mitte([L[i]]).c[1], L[i].a[5]], [0, 1], 1));
-      Fb.g(2, 'wasserwaage', [0.4, mitte([L[0]]).c[1], L[0].a[5]], [0, 1], { dauer: 5 }).g(
-        0,
-        'schrauben',
-        [...fm(0), L[0].a[4] + 0.03],
-        [0, 1],
-        { dauer: 5 }
-      );
-      W.schritt({
-        phase: 'Unterbau',
-        titel: `${L.length} Tragbalken auflegen`,
-        was: `${L.length} Balken 6 × 12 cm, ${m(lang(L))} lang, hochkant auf die Fundamentreihen legen und mit Winkeln anschrauben. Unter jedes Auflager kommt ein Stück Sperrbahn.`,
-        achten: 'Die Richtlatte liegt quer auf allen Tragbalken auf; mit Kunststoffplättchen ausgleichen.',
-        fehler: 'Holz direkt auf den Beton legen. Es saugt Wasser und fault von unten.',
-        sicher: 'Lange Balken zu zweit tragen und beim Ablegen auf die Finger achten.',
-        werkzeug: ['Akkuschrauber', 'Wasserwaage', 'Richtlatte', 'Handsäge'],
-        material: [
-          `${L.length} Balken 6 × 12 cm, ${m(lang(L))}`,
-          `${Fu.length} Balkenwinkel mit Schrauben`,
-          'Sperrbahn für die Auflager',
-        ],
-        pm: 30 + L.length * 25,
-        setzt: T,
-        griffe: Fb.L,
-      });
-    }
-    const vl = W.hilf(
-        'vlies',
-        'Unkrautvlies',
-        [
-          {
-            t: 'box',
-            m: 'gel_vlies',
-            a: [-hw + 0.03, hw - 0.03, -hd + 0.03, hd - 0.03, 0.016, 0.02],
-            g: 'x',
-          },
-        ],
-        { lager: 'klein', kg: 4 }
-      ),
-      J = W.wo(p => p.m === 'holz').sort((a, b) => a.a[0] - b.a[0]),
-      TJ = J.map((p, i) => balken(p, i, 'Balken', 'balken')),
-      FB = folge();
-    weg.push(vl);
-    TJ.slice(0, 2).forEach((id, i) => FB.bring(id, 0, [mitte([J[i]]).c[0], hd, h - 0.05], [0, 1], 1));
-    FB.g(2, 'wasserwaage', [0, 0, h - 0.028], [0, 1], { dauer: 5 }).g(
-      0,
-      'schrauben',
-      [mitte([J[0]]).c[0], hd - 0.15, h - 0.1],
-      [0, 1],
-      { dauer: 5 }
-    );
-    W.schritt({
-      phase: 'Unterbau',
-      titel: hoch ? 'Balken quer darüber legen' : 'Balken auflegen',
-      was: `Zuerst Unkrautvlies auslegen. Dann ${J.length} Balken 6 × 12 cm hochkant ${hoch ? 'quer über die Tragbalken' : 'auf die Betonplatten'} legen, ${m(lang(J))} lang, höchstens 50 cm auseinander, und ${hoch ? 'an jeder Kreuzung mit einem Winkel verschrauben' : 'ein Stück Gummi unter jedes Auflager schieben'}.`,
-      achten: 'Die Richtlatte liegt quer auf allen Balken auf, kein Balken steht vor.',
-      fehler:
-        'Die Balken weiter auseinander legen, um Holz zu sparen. Die Dielen federn, und die Schrauben lockern sich.',
-      sicher: 'Lange Balken zu zweit tragen und beim Ablegen auf die Finger achten.',
-      werkzeug: ['Akkuschrauber', 'Wasserwaage', 'Richtlatte', 'Handsäge'],
-      material: [
-        `${J.length} Balken 6 × 12 cm, ${m(lang(J))}`,
-        `${Math.ceil(A * 1.1)} m² Vlies`,
-        hoch ? 'Winkel und Schrauben für jede Kreuzung' : `${Fu.length} Gummipads`,
-      ],
-      pm: 40 + J.length * 18,
-      setzt: [vl, ...TJ],
-      griffe: FB.L,
-    });
-    // boards out of the one deck of the model
-    const deck = W.wo(p => p.m === 'boden' && p.a[1] - p.a[0] > o.w - 0.01 && p.a[3] - p.a[2] > o.d - 0.01)[0],
-      nB = Math.max(4, Math.round(o.d / 0.15)),
-      st = o.d / nB,
-      BR = Array.from({ length: nB }, (_, i) =>
-        Object.assign({}, deck, {
-          a: [-hw, hw, hd - (i + 1) * st + 0.003, hd - i * st - 0.003, deck.a[4], deck.a[5]],
-        })
-      ),
-      je = Math.max(1, Math.ceil(nB / 26)),
-      TB = [],
-      zwei = o.w > 3;
-    W.teileAuf(deck, BR);
-    for (let i = 0; i < nB; i += i ? je : 1) {
-      const L = BR.slice(i, i + (i ? je : 1));
-      TB.push(
-        W.teil('diele' + (TB.length + 1), L.length > 1 ? `${L.length} Dielen` : `Diele ${i + 1}`, L, {
-          lager: 'bretter',
-          kg: Math.round(o.w * 0.145 * 0.028 * 600),
-          stueck: L.length,
-          mass: [14.5, 2.8, Math.round(o.w * 100)],
-        })
-      );
-    }
-    const y1 = hd - st / 2;
-    W.schritt({
-      phase: 'Belag',
-      titel: 'Erste Diele ausrichten',
-      was: `Die vorderste Diele bestimmt alle anderen: ${m(o.w)} lang, genau nach der Schnur ausrichten, vorbohren und auf jedem Balken mit zwei Edelstahlschrauben befestigen.`,
-      achten: 'Einmal von der Seite an der Kante entlangschauen: Sie ist schnurgerade.',
-      fehler: 'Verzinkte Schrauben nehmen. Die Gerbsäure der Lärche färbt sie schwarz und frisst sie an.',
-      werkzeug: ['Akkuschrauber', 'Bohrer 4 mm', 'Schnur', 'Winkel'],
-      material: ['1 Diele 14,5 × 2,8 cm', `${J.length * 2} Terrassenschrauben 5 × 80, Edelstahl`],
-      pm: 30,
-      setzt: [TB[0]],
-      griffe: folge()
-        .bring(TB[0], 0, [0, y1, h], [0, 1], 1, 'legen')
-        .g(0, 'bohren', [-hw + 0.1, y1, h], [0, 1], { dauer: 4 })
-        .dann()
-        .g(1, 'schrauben', [-hw + 0.1, y1, h], [0, 1], { teil: TB[0], dauer: 5 })
-        .g(3, 'schrauben', [hw - 0.1, y1, h], [0, 1], { teil: TB[0], dauer: 5 }).L,
-    });
-    const F2 = folge();
-    TB.slice(1, 3).forEach((id, i) =>
-      F2.bring(id, i, [0, hd - (i + 1.5) * st * je, h], [0, 1], zwei ? i + 2 : null, 'legen')
-    );
-    F2.g(0, 'schrauben', [-hw * 0.5, 0, h], [0, 1], { dauer: 6 })
-      .g(1, 'schrauben', [hw * 0.5, 0, h], [0, 1], { dauer: 6 })
-      .g(2, 'messen', [0, -hd * 0.3, h], [0, 1], { dauer: 4 });
-    W.schritt({
-      phase: 'Belag',
-      titel: `Die übrigen ${nB - 1} Dielen verschrauben`,
-      was: `Diele an Diele legen, mit 6 mm Fuge – ein Abstandhalter macht alle gleich. ${nB - 1} Dielen, je Balken zwei Schrauben, bündig versenkt, nicht tiefer.`,
-      achten: 'Nach jeder fünften Diele links und rechts nachmessen: gleich weit bis zur Hinterkante.',
-      fehler: 'Ohne Fuge verlegen. Im nassen Herbst quillt das Holz und wölbt sich hoch.',
-      sicher: 'Schutzbrille beim Bohren und Sägen.',
-      werkzeug: ['Akkuschrauber', 'Bohrer 4 mm', 'Abstandhalter 6 mm', 'Handkreissäge'],
-      material: [`${nB - 1} Dielen 14,5 × 2,8 cm`, `${(nB - 1) * J.length * 2} Terrassenschrauben`],
-      pm: 20 + (nB - 1) * J.length * 2.2,
-      setzt: TB.slice(1),
-      griffe: F2.L,
-    });
-    const Stf = W.wo(p => p.m === 'boden' && p.a[2] >= hd - 0.001 && p.a[3] > hd + 0.1),
-      Bl = W.wo(p => p.m === 'boden' && !Stf.includes(p)),
-      TBl = Bl.map((p, i) =>
-        W.teil('blende' + (i + 1), 'Blendbrett', p, {
-          lager: 'bretter',
-          kg: Math.round(lang([p]) * 0.14 * 0.022 * 600),
-          mass: [14, 2.2, Math.round(lang([p]) * 100)],
-        })
-      ),
-      TS = Stf.length ? W.teil('stufe', 'Trittstufe', Stf, { lager: 'holz', kg: 16 }) : null,
-      F3 = folge();
-    TBl.slice(0, 2).forEach((id, i) => {
-      const c = mitte([Bl[i]]).c,
-        seit = Math.abs(c[0]) > 0.1;
-      F3.bring(id, 0, [c[0], c[1], h - 0.1], seit ? [Math.sign(c[0]), 0] : [0, Math.sign(c[1])], 1);
-    });
-    F3.g(0, 'schrauben', [hw * 0.4, hd, h - 0.1], [0, 1], { dauer: 5 });
-    if (TS) F3.dann().bring(TS, 2, [0, hd + 0.15, h / 2], [0, 1]);
-    W.schritt({
-      phase: 'Abschluss',
-      titel: TS ? 'Blende und Trittstufe anbringen' : 'Blende anbringen',
-      was:
-        `Rundum ein Blendbrett vor die Balkenköpfe schrauben, unten 2 cm Luft lassen. ` +
-        (TS
-          ? `Vor das Deck kommt eine Trittstufe von 1 m Breite, ${cm(h / 2)} hoch: So sind beide Schritte gleich.`
-          : 'Das Deck liegt so flach, dass es keine Stufe braucht.'),
-      achten: 'Unter dem Deck zieht noch Luft durch: Eine Hand passt unter die Blende.',
-      fehler: 'Rundum dicht machen. Ohne Luft darunter bleibt das Holz nass und lebt nur halb so lange.',
-      werkzeug: ['Akkuschrauber', 'Handsäge', 'Schleifpapier'],
-      material: [`${m(2 * (o.w + o.d))} Blendbrett 14 × 2,2 cm`, ...(TS ? ['Holz für die Trittstufe'] : [])],
-      pm: 90,
-      setzt: [...TBl, TS],
-      nimmt: [S],
-      griffe: F3.L,
-    });
-    W.schritt({
-      phase: 'Abschluss',
-      titel: 'Kanten brechen, aufräumen',
-      was: 'Alle Kanten leicht rund schleifen, Schnittflächen mit Wachs oder Öl schützen, Bohrmehl wegfegen. Der Aushub geht ins Hochbeet oder auf einen Hügel.',
-      achten: 'Mit der flachen Hand über das Holz streichen: kein Splitter, keine vorstehende Schraube.',
-      fehler: 'Mit Lack streichen. Er blättert ab. Lärche darf grau werden, oder man ölt sie jedes Jahr.',
-      werkzeug: ['Schleifklotz', 'Pinsel', 'Besen', 'Schubkarre'],
-      material: ['Hartwachs oder Terrassenöl'],
-      pm: 60 + (Vf || F.V) * 40,
-      nimmt: weg,
-      griffe: folge()
-        .g(2, 'streichen', [-hw * 0.5, hd - 0.05, h], [0, 1], { dauer: 6 })
-        .g(3, 'schaufeln', [hw + 1.0, -hd * 0.3, 0.2], [0, 1], { dauer: 6 })
-        .dann()
-        .g(0, 'schauen', [0, 0, h], [0, 1], { dauer: 4 }).L,
-    });
-    return W.plan('Holzterrasse', [
-      {
-        text: 'Nutzlast 2 kN je m² (200 kg) auf Balken 6 × 12 cm mit 1,40 m Stützweite; für einen Badezuber reicht das nicht.',
-        art: 'angenommen',
-      },
-      hoch
-        ? { text: 'Frosttiefe 80 cm.', art: 'angenommen' }
-        : { text: 'Flaches Deck auf Schotter: Es darf sich im Winter ein wenig bewegen.', art: 'angenommen' },
-    ]);
-  }
-  // ---------------------------------------------------------------- a raised bed ----------------------------------------------------------------
-  function hochbeet(B) {
-    const W = werk(B),
-      o = B.o,
-      h = o.h,
-      hw = o.w / 2,
-      hd = o.d / 2,
-      nR = Math.max(3, Math.round(h / 0.14)),
-      rh = h / nR,
-      V = (o.w + 0.1) * (o.d + 0.1) * 0.08,
-      zwei = o.w > 2.9;
-    const lo = grube(W, 'beet', [[-hw - 0.05, hw + 0.05, -hd - 0.05, hd + 0.05]], 0.08, 'abgehobene Grasnarbe'),
-      So = soden(W, hw + 0.9, 0, 4);
-    W.schritt({
-      phase: 'Vorbereiten',
-      titel: 'Platz wählen, Grasnarbe abheben',
-      was: `Ein Platz mit mindestens sechs Stunden Sonne, die lange Seite am besten von Nord nach Süd. ${m(o.w + 0.1)} × ${m(o.d + 0.1)} anzeichnen und die Grasnarbe 8 cm tief abstechen: ${erd(V)}. Die Soden kommen später umgedreht ins Beet.`,
-      achten: 'Von allen Seiten bleiben 60 cm Weg, für die Schubkarre an einer Seite 80 cm.',
-      fehler: 'Das Beet unter einen Baum stellen. Die Wurzeln wachsen von unten hinein und trinken alles aus.',
-      werkzeug: ['Spaten', 'Maßband', 'Schubkarre'],
-      pm: 30 + V * 240,
-      setzt: [lo, So],
-      griffe: folge()
-        .g(0, 'graben', [-hw * 0.4, 0, 0], [0, 1], { teil: lo[0], dauer: 7 })
-        .g(1, 'messen', [hw, hd, 0.02], [0, 1], { dauer: 5 })
-        .dann()
-        .g(1, 'legen', [hw + 0.9, 0, 0.2], [1, 0], { teil: So, dauer: 4 }).L,
-    });
-    const po = W.wo(p => p.m === 'holz' && p.g === 'z').sort((a, b) => b.a[2] - a.a[2] || a.a[0] - b.a[0]),
-      TP = po.map((p, i) =>
-        W.teil('pfosten' + (i + 1), `Eckpfosten ${i + 1}`, p, {
-          lager: 'holz',
-          kg: Math.max(1, Math.round(0.07 * 0.07 * h * 600)),
-          mass: [7, 7, Math.round((h - 0.02) * 100)],
-        })
-      ),
-      wand = W.wo(p => p.m === 'moebel' && p.a[4] < 0.001 && p.a[5] > h - 0.01),
-      // each side in boards, course by course
-      REI = Array.from({ length: nR }, () => []);
-    for (const p of wand) {
-      const L = Array.from({ length: nR }, (_, i) =>
-          Object.assign({}, p, { a: [p.a[0], p.a[1], p.a[2], p.a[3], i * rh + (i ? 0.001 : 0), (i + 1) * rh] })
-        ),
-        quer = p.a[1] - p.a[0] > p.a[3] - p.a[2] + 0.2 || Math.abs(mitte([p]).c[0]) < 0.01,
-        c = mitte([p]).c,
-        na = quer ? (c[1] > 0 ? 'vorn' : 'hinten') : c[0] > 0 ? 'rechts' : 'links',
-        l = quer ? p.a[1] - p.a[0] : p.a[3] - p.a[2];
-      W.teileAuf(p, L);
-      L.forEach((q, i) =>
-        REI[i].push({
-          id: W.teil(`bohle-${na}-${i + 1}`, `Bohle ${na}, Reihe ${i + 1}`, q, {
-            lager: 'bretter',
-            kg: Math.round(l * rh * 0.04 * 600 * 10) / 10,
-            mass: [Math.round(rh * 100), 4, Math.round(l * 100)],
-          }),
-          an: [c[0], c[1], (i + 0.6) * rh],
-          n: quer ? [0, Math.sign(c[1])] : [Math.sign(c[0]), 0],
-          na,
-        })
-      );
-    }
-    const FOLGE = ['vorn', 'hinten', 'links', 'rechts'];
-    for (const R of REI) R.sort((a, b) => FOLGE.indexOf(a.na) - FOLGE.indexOf(b.na));
-    W.schritt({
-      phase: 'Kasten',
-      titel: 'Eckpfosten und erste Bohlenreihe',
-      was: `Vier Pfosten 7 × 7 cm, ${m(h - 0.02)} lang, in die Ecken stellen und die unterste Reihe Bohlen von außen anschrauben: vorn und hinten ${m(o.w)}, an den Seiten ${m(o.d - 0.08)}. Je Ecke zwei Schrauben, vorbohren.`,
-      achten: 'Beide Diagonalen des Kastens sind gleich lang, die Reihe liegt ringsum in der Waage.',
-      fehler:
-        'Die Pfosten außen anbringen. Die Erde drückt nach außen und zieht die Bohlen von den Schrauben; innen halten die Pfosten dagegen.',
-      werkzeug: ['Akkuschrauber', 'Bohrer 4 mm', 'Winkel', 'Wasserwaage', 'Handsäge'],
-      material: ['4 Pfosten 7 × 7 cm', '4 Lärchenbohlen 4 cm stark', '16 Schrauben 6 × 100, Edelstahl'],
-      pm: 90,
-      setzt: [...TP, ...REI[0].map(e => e.id)],
-      nimmt: [lo],
-      griffe: folge()
-        .bring(TP[0], 0, [po[0].a[0], hd, h * 0.5], [0, 1])
-        .bring(REI[0][0].id, 0, REI[0][0].an, REI[0][0].n, 1)
-        .g(0, 'halten', [-hw + 0.05, hd, rh], [0, 1], { dauer: 5 })
-        .g(1, 'schrauben', [-hw + 0.05, hd, rh * 0.5], [0, 1], { teil: REI[0][0].id, dauer: 5 })
-        .dann()
-        .g(2, 'wasserwaage', [0, hd, rh], [0, 1], { dauer: 4 }).L,
-    });
-    const F2 = folge();
-    REI[1].slice(0, 2).forEach((e, i) => F2.bring(e.id, i, e.an, e.n, zwei ? i + 2 : null));
-    F2.g(0, 'schrauben', [hw - 0.05, hd, h * 0.6], [0, 1], { dauer: 5 }).g(
-      1,
-      'schrauben',
-      [-hw + 0.05, hd, h * 0.6],
-      [0, 1],
-      { dauer: 5 }
-    );
-    W.schritt({
-      phase: 'Kasten',
-      titel: `Bohlenreihen 2 bis ${nR}`,
-      was: `Reihe für Reihe weiter bis ${cm(h)}: ${(nR - 1) * 4} Bohlen, Kante auf Kante. ${o.w > 1.9 ? 'Die langen Seiten in der Mitte mit einem Gewindestab quer durchs Beet verbinden, sonst drückt die Erde sie auseinander.' : 'So kurz halten die Ecken den Druck der Erde allein aus.'}`,
-      achten: 'Von oben gesehen stehen alle Bohlen übereinander, nichts wölbt sich.',
-      fehler: 'Die Fugen mit Silikon abdichten. Überschüssiges Wasser muss hinaus.',
-      werkzeug: ['Akkuschrauber', 'Bohrer 4 mm', 'Schraubzwinge'],
-      material: [
-        `${(nR - 1) * 4} Lärchenbohlen 4 cm stark`,
-        `${(nR - 1) * 16} Schrauben 6 × 100, Edelstahl`,
-        ...(o.w > 1.9 ? [`Gewindestab M10, ${m(o.d + 0.06)}, mit Scheiben`] : []),
-      ],
-      pm: 20 + (nR - 1) * 28,
-      setzt: REI.slice(1).flatMap(R => R.map(e => e.id)),
-      griffe: F2.L,
-    });
-    const lang = p => Math.max(p.a[1] - p.a[0], p.a[3] - p.a[2]),
-      rand = W.wo(p => p.m === 'moebel').sort((a, b) => b.a[3] - a.a[3] || a.a[0] - b.a[0]),
-      TRa = rand.map((p, i) =>
-        W.teil('rand' + (i + 1), 'Randbrett', p, {
-          lager: 'bretter',
-          kg: Math.round(lang(p) * 0.1 * 0.03 * 600 * 10) / 10,
-          mass: [10, 3, Math.round(lang(p) * 100)],
-        })
-      ),
-      gi = W.hilf(
-        'gitter',
-        'Wühlmausgitter',
-        [{ t: 'box', m: 'zink', a: [-hw + 0.045, hw - 0.045, -hd + 0.045, hd - 0.045, 0.004, 0.009], g: 'x' }],
-        { lager: 'klein', kg: 3 }
-      );
-    W.schritt({
-      phase: 'Kasten',
-      titel: 'Gitter, Folie, Rand',
-      was: `Den Boden mit ${de(o.w * o.d)} m² engmaschigem Gitter auslegen und innen 10 cm hochziehen. Die Wände innen mit Noppenbahn verkleiden, Noppen zum Holz. Obenauf ein Randbrett, 10 cm breit, zum Abstellen und Aufstützen.`,
-      achten: 'Zwischen Gitter und Holz passt nirgends ein Finger hindurch.',
-      fehler: 'Die Folie auch auf den Boden legen. Dann steht das Wasser im Beet, und Regenwürmer kommen nicht hinein.',
-      sicher: 'Handschuhe tragen, die Drahtenden stechen.',
-      werkzeug: ['Drahtschere', 'Tacker', 'Akkuschrauber'],
-      material: [
-        `${de(o.w * o.d * 1.2)} m² Wühlmausgitter`,
-        `${de(2 * (o.w + o.d) * h)} m² Noppenbahn`,
-        '4 Randbretter 10 × 3 cm',
-      ],
-      pm: 90,
-      setzt: [gi, ...TRa],
-      griffe: folge()
-        .bring(gi, 0, [0, hd - 0.1, 0.05], [0, 1], null, 'legen')
-        .g(1, 'haemmern', [-hw + 0.1, hd - 0.05, h * 0.7], [0, 1], { dauer: 5 })
-        .dann()
-        .bring(TRa[0], 2, [0, hd, h + 0.02], [0, 1], zwei ? 1 : null)
-        .g(0, 'schrauben', [0.4, hd, h + 0.03], [0, 1], { dauer: 4 }).L,
-    });
-    // the filling: rough below, fine on top – only the soil shows in the end
-    const erdT = W.wo(p => p.m === 'erde')[0],
-      z1 = erdT.a[5],
-      I = [-hw + 0.045, hw - 0.045, -hd + 0.045, hd - 0.045],
-      sch = (id, na, mt, a, b, kg) =>
-        W.hilf(id, na, [{ t: 'box', m: mt, a: [...I, a, b], g: 'x' }], { lager: 'schuett', kg }),
-      H1 = sch('aeste', 'Äste und Zweige', 'scheit', 0.01, h * 0.34, 20),
-      H2 = sch('haecksel', 'Häcksel, Laub, Soden', 'gel_mulch', h * 0.34, h * 0.56, 30),
-      vol = f => de(o.w * o.d * h * f, 2);
-    W.schritt({
-      phase: 'Füllen',
-      titel: 'Äste und Häcksel einfüllen',
-      was: `Unten ${cm(h * 0.34)} grobe Äste (${vol(0.34)} m³) dicht packen und festtreten, darauf die Soden mit dem Gras nach unten, dann ${cm(h * 0.22)} Häcksel und Laub. Das verrottet langsam und wärmt das Beet von unten.`,
-      achten: 'Beim Drauftreten gibt es kaum noch nach, sonst sackt das Beet im ersten Sommer stark zusammen.',
-      fehler: 'Nussbaum- oder Thujazweige nehmen: Sie enthalten Stoffe, die das Wachstum hemmen.',
-      werkzeug: ['Astschere', 'Schaufel', 'Schubkarre'],
-      material: [`${vol(0.34)} m³ Äste und Zweige`, `${vol(0.22)} m³ Häcksel und Laub`],
-      pm: 30 + o.w * o.d * h * 110,
-      setzt: [H1, H2],
-      nimmt: [So, gi],
-      griffe: folge()
-        .g(3, 'schaufeln', [-hw * 0.3, hd, h + 0.05], [0, 1], { teil: H1, dauer: 6 })
-        .g(1, 'legen', [hw * 0.4, hd, h], [0, 1], { teil: H1, dauer: 6 })
-        .dann()
-        .g(3, 'schaufeln', [0, hd, h + 0.05], [0, 1], { teil: H2, dauer: 6 }).L,
-    });
-    // (the drawn soil box stands for compost below and earth on top)
-    const zm = Math.max(erdT.a[4] + 0.05, h * 0.74),
-      E1 = Object.assign({}, erdT, { a: [...erdT.a.slice(0, 4), erdT.a[4], zm] }),
-      E2 = Object.assign({}, erdT, { a: [...erdT.a.slice(0, 4), zm, z1] });
-    W.teileAuf(erdT, [E1, E2]);
-    const TE1 = W.teil('kompost', 'halb reifer Kompost', E1, { lager: 'schuett', kg: 60 }),
-      TE2 = W.teil('erde', 'gute Erde', E2, { lager: 'schuett', kg: 60 });
-    W.schritt({
-      phase: 'Füllen',
-      titel: 'Kompost und Erde auffüllen',
-      was: `Auf die Häcksel ${cm(h * 0.18)} groben Kompost, zum Schluss ${cm(z1 - zm)} gute Gartenerde mit reifem Kompost gemischt, zusammen ${vol((z1 - h * 0.56) / h)} m³. Oben 7 cm Rand frei lassen, sonst läuft beim Gießen alles über.`,
-      achten: 'Kräftig wässern: Wo die Erde einsinkt, gleich nachfüllen.',
-      fehler: 'Nur billige Blumenerde nehmen. Sie besteht meist aus Torf und trocknet im Juli steinhart aus.',
-      sicher: 'Die Karre auf einer Bohle an das Beet fahren und mit der Schaufel einfüllen, nicht am Rand auskippen.',
-      werkzeug: ['Schubkarre', 'Schaufel', 'Rechen', 'Gießkanne'],
-      material: [`${vol(0.18)} m³ Kompost`, `${vol((z1 - zm) / h)} m³ Gartenerde`],
-      pm: 20 + o.w * o.d * h * 90,
-      setzt: [TE1, TE2],
-      nimmt: [H1, H2],
-      griffe: folge()
-        .g(3, 'schaufeln', [-hw * 0.3, hd, h + 0.05], [0, 1], { teil: TE1, dauer: 6 })
-        .dann()
-        .g(1, 'schaufeln', [hw * 0.3, hd, h + 0.05], [0, 1], { teil: TE2, dauer: 6 })
-        .dann()
-        .g(2, 'abziehen', [0, hd - 0.2, z1], [0, 1], { dauer: 5 }).L,
-    });
-    const Q = haufenweise([...W.frei], 0, 7).map((q, i) =>
-        W.teil('pflanzen' + (i + 1), 'Pflanzen', q, { lager: 'klein', kg: 1, stueck: q.length })
-      ),
-      FP = folge();
-    Q.slice(0, 3).forEach((id, i) =>
-      FP.g(i % 2 ? 0 : 2, 'legen', [mitte(W.T.find(t => t.id === id).p).c[0], hd - 0.2, z1], [0, 1], {
-        teil: id,
-        dauer: 4,
-      }).dann()
-    );
-    FP.g(2, 'giessen', [0, hd - 0.2, z1], [0, 1], { dauer: 5 });
-    W.schritt({
-      phase: 'Bepflanzen',
-      titel: 'Bepflanzen und angießen',
-      was: 'Im ersten Jahr Hungrige: Tomaten mit Stab an die Enden, dazwischen Salat, Zwiebeln, Erdbeeren. Frostempfindliches erst nach den Eisheiligen Mitte Mai. Alles gut angießen und mulchen.',
-      achten: 'Nach einem Tag stehen die Blätter wieder aufrecht.',
-      fehler: 'Zu eng setzen. Ein Salat braucht so viel Platz, wie er später groß ist: 25 bis 30 cm.',
-      werkzeug: ['Pflanzkelle', 'Gießkanne'],
-      material: ['Jungpflanzen', 'Tomatenstäbe', 'Mulch'],
-      pm: 60,
-      setzt: Q,
-      griffe: FP.L,
-    });
-    return W.plan('Hochbeet', [
-      { text: `${nR} Bohlen von ${de(rh * 100)} cm Höhe je Seite, 4 cm stark, Lärche.`, art: 'angenommen' },
-      { text: 'Die Füllung sackt im ersten Jahr um etwa 15 %, im Frühjahr nachfüllen.', art: 'angenommen' },
-    ]);
-  }
   // ---------------------------------------------------------------- ponds ----------------------------------------------------------------
   // a basin, seen as a hole with a round outline and terraces (gg/gg_mulde.js draws it from `mulde`; without it a box). nach: the hole it
   // turns into – dug deeper, lined, filled – so that nobody has to see it closed in between
@@ -2606,7 +2056,7 @@ export const GBGELWERK = (() => {
         .dann()
         .g(2, 'messen', vorn(T0[0], -0.1), [0, 1], { dauer: 4 }).L,
     });
-    const L3 = mulde(W, 'vlies', 'Mulde mit Sand und Vlies', M, { stoff: 'vlies', von: M.tief, nach: 'folie' });
+    const L3 = mulde(W, 'vlies', 'Sand und Schutzvlies', M, { stoff: 'vlies', von: M.tief, nach: 'folie' });
     W.schritt({
       phase: 'Abdichten',
       titel: 'Sand und Schutzvlies',
@@ -2622,10 +2072,10 @@ export const GBGELWERK = (() => {
         .g(1, 'schaufeln', vorn(xr, -0.2), [0, 1], { dauer: 5 })
         .g(0, 'streichen', vorn(xl, -0.3), [0, 1], { dauer: 6 })
         .dann()
-        .g(0, 'legen', vorn(xl, -0.15), [0, 1], { teil: L3, dauer: 6 })
-        .g(2, 'legen', vorn(xr, -0.15), [0, 1], { teil: L3, dauer: 6 }).L,
+        .g(0, 'abziehen', vorn(xl, -0.15), [0, 1], { teil: L3, dauer: 6 })
+        .g(2, 'abziehen', vorn(xr, -0.15), [0, 1], { teil: L3, dauer: 6 }).L,
     });
-    const L4 = mulde(W, 'folie', 'Mulde mit Folie', M, { stoff: 'folie', von: M.tief, nach: 'wasser' }),
+    const L4 = mulde(W, 'folie', 'Teichfolie', M, { stoff: 'folie', von: M.tief, nach: 'wasser' }),
       FR = W.hilf(
         'folienrand',
         'Rand der Folie',
@@ -2659,10 +2109,10 @@ export const GBGELWERK = (() => {
         .g(2, 'halten', [x0 - 0.3, T0[1] - 0.2, 0.05], [-1, 0], { teil: FR, dauer: 6 })
         .g(3, 'halten', [x1 + 0.3, T0[1] - 0.2, 0.05], [1, 0], { teil: FR, dauer: 6 })
         .dann()
-        .g(0, 'legen', vorn(xl, -0.1), [0, 1], { teil: L4, dauer: 6 })
-        .g(1, 'legen', vorn(xr, -0.1), [0, 1], { teil: L4, dauer: 6 }).L,
+        .g(0, 'abziehen', vorn(xl, -0.1), [0, 1], { teil: L4, dauer: 6 })
+        .g(1, 'abziehen', vorn(xr, -0.1), [0, 1], { teil: L4, dauer: 6 }).L,
     });
-    const L5 = mulde(W, 'wasser', 'Mulde, ein Drittel voll', M, {
+    const L5 = mulde(W, 'wasser', 'Wasser, ein Drittel voll', M, {
       stoff: 'folie',
       von: M.tief,
       wasser: Math.max(0.3, M.tief * 0.62),
@@ -2874,7 +2324,7 @@ export const GBGELWERK = (() => {
         .dann()
         .g(2, 'wasserwaage', yb(0, -0.05), [0, 1], { dauer: 5 }).L,
     });
-    const L2 = mulde(W, 'folie', 'Bachbett mit Folie', M, { stoff: 'folie', von: M.tief }),
+    const L2 = mulde(W, 'folie', 'Vlies und Teichfolie', M, { stoff: 'folie', von: M.tief }),
       FR = W.hilf(
         'folienrand',
         'Rand der Folie',
@@ -2906,8 +2356,8 @@ export const GBGELWERK = (() => {
       griffe: folge()
         .g(0, 'legen', yb(-hw * 0.5, 0.1), [0, 1], { teil: FR, mit: 1, dauer: 6 })
         .dann()
-        .g(0, 'legen', yb(-hw * 0.3, -0.1), [0, 1], { teil: L2, dauer: 6 })
-        .g(2, 'legen', yb(hw * 0.5, -0.1), [0, 1], { teil: L2, dauer: 6 }).L,
+        .g(0, 'abziehen', yb(-hw * 0.3, -0.1), [0, 1], { teil: L2, dauer: 6 })
+        .g(2, 'abziehen', yb(hw * 0.5, -0.1), [0, 1], { teil: L2, dauer: 6 }).L,
     });
     const ys = Math.max(...D.map(d => d[1] + d[2])) + 0.32,
       mm = lh <= 4000 ? 25 : lh <= 8000 ? 32 : 38,
@@ -3172,8 +2622,6 @@ export const GBGELWERK = (() => {
     hangterrasse: terrasse,
     kies: kiesflaeche,
     platten: plattenflaeche,
-    holzdeck,
-    hochbeet,
     teich,
     'teich-rund': teich,
     'teich-lang': teich,
