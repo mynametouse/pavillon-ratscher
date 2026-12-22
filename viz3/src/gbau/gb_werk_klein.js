@@ -2279,10 +2279,10 @@ export const GBWKLEIN = (() => {
   };
   // true: planned. The rest of the parts (none, when everything has its name) falls to the general step of its phase
   function plan(W, werkzeug) {
-    const f = BAU[W.B.typ];
+    const f = BAU[W.B.typ] || (W.T0.vs && W.T0.vs.bau); // natur-wasser: a supply device brings its steps along (vs/vs_wasser_werk.js)
     if (!f) return false;
     K = werkzeug;
-    f(W);
+    f(W, werkzeug);
     return true;
   }
   return { plan, typen: Object.keys(BAU) };

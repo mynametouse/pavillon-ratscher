@@ -26,6 +26,7 @@ import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from './gb_lage.js';
 import { GBRAHMEN } from './gb_rahmen.js';
 import { GBREGELN } from './gb_regeln.js';
+import { VSKERN } from '../vs/vs_kern.js'; // natur-versorgung
 import { GBLISTE } from './gb_liste.js';
 import { GBBEST } from './gb_bestand.js';
 import { GBANBAU } from './gb_anbau.js';
@@ -395,6 +396,11 @@ export const GBAU = (() => {
     for (const id of [...U.oeff.keys()]) if (!item(id)) U.oeff.delete(id);
     GBBEST.setze(ST.best);
     anbauten();
+    // natur-versorgung: cables and pipes follow their devices, those without an end go
+    if (ST.items.some(it => it.typ === 'leitung')) {
+      const w = VSKERN.folge(ST.items, GPLAN.site ? GPLAN.site() : null).weg;
+      if (w.length) ST.items = ST.items.filter(it => !w.includes(it.id));
+    }
     GB3D.sync(ST.items);
     save();
     clearTimeout(checkT);
@@ -612,6 +618,7 @@ export const GBAU = (() => {
     for (const w of U.warns)
       if (w.id && (w.lvl === 'warn' || w.lvl === 'hint') && flag.get(w.id) !== 'warn') flag.set(w.id, w.lvl);
     for (const it of ST.items) {
+      if (it.typ === 'leitung') continue; // natur-versorgung: gg/gg_versorgung_plan.js draws them
       const B = built(it);
       if (!B) continue;
       const on = it.id === U.sel,

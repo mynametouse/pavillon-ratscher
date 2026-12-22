@@ -15,17 +15,50 @@
 export const VSWFORM = (() => {
   // colours: [hex, roughness, metal]
   const FARBE = {
-    guss: [0x2c4a37, 0.62, 0.25], gusshell: [0x3d6249, 0.55, 0.25], schwarz: [0x1b1c1e, 0.5, 0.05], gummi: [0x141414, 0.85, 0], // prettier-ignore
-    pe: [0x17181a, 0.42, 0], peblau: [0x2467b4, 0.45, 0], blau: [0x2f6fb5, 0.4, 0.05], dunkelblau: [0x1d3f73, 0.38, 0.1], // prettier-ignore
-    messing: [0xc09a4a, 0.32, 0.9], kupfer: [0xb8714a, 0.3, 0.9], edelstahl: [0xc3c8cb, 0.28, 0.9], matt: [0xa9afb2, 0.5, 0.85], // prettier-ignore
-    chrom: [0xdfe3e6, 0.12, 1], zink: [0x9aa1a4, 0.5, 0.6], rost: [0x7a4a2c, 0.95, 0.1], stahl: [0x6d7276, 0.5, 0.7], // prettier-ignore
-    weiss: [0xf1f1ec, 0.38, 0], creme: [0xe7e0cf, 0.6, 0], grau: [0x8b9094, 0.6, 0], anthrazit: [0x3a3e42, 0.55, 0.05], // prettier-ignore
-    rot: [0xc2352a, 0.42, 0], gelb: [0xe9bd2a, 0.45, 0], orange: [0xe0762a, 0.45, 0], gruen: [0x3f8a4c, 0.5, 0], // prettier-ignore
-    hellblau: [0x8fc0e2, 0.4, 0], kerze: [0xf4efe2, 0.95, 0], kohle: [0x222222, 0.98, 0], harz: [0xa8733a, 0.9, 0], // prettier-ignore
-    tuerkis: [0x2a9a9a, 0.4, 0], emaille: [0xf4f3ec, 0.16, 0], braun: [0x6a4a32, 0.8, 0], tank: [0x2f3b34, 0.65, 0], // prettier-ignore
-    sand: [0xcdb98c, 0.98, 0], stein: [0x9c958a, 0.95, 0], beton: [0xa6a39b, 0.95, 0], erde: [0x5a4636, 1, 0], // prettier-ignore
-    leuchtblau: [0x6fb4ff, 0.3, 0], leuchtgruen: [0x5fe08a, 0.3, 0], faser: [0xe9f0f2, 0.7, 0], ocker: [0xb98a3e, 0.8, 0], // prettier-ignore
-    schilf: [0x8a9a4e, 0.9, 0], schilfalt: [0xb7a468, 0.95, 0], kolben: [0x54371f, 0.98, 0], halmgruen: [0x5f8a3c, 0.85, 0], // prettier-ignore
+    guss: [0x2c4a37, 0.62, 0.25],
+    gusshell: [0x3d6249, 0.55, 0.25],
+    schwarz: [0x1b1c1e, 0.5, 0.05],
+    gummi: [0x141414, 0.85, 0], // prettier-ignore
+    pe: [0x17181a, 0.42, 0],
+    peblau: [0x2467b4, 0.45, 0],
+    blau: [0x2f6fb5, 0.4, 0.05],
+    dunkelblau: [0x1d3f73, 0.38, 0.1], // prettier-ignore
+    messing: [0xc09a4a, 0.32, 0.9],
+    kupfer: [0xb8714a, 0.3, 0.9],
+    edelstahl: [0xc3c8cb, 0.28, 0.9],
+    matt: [0xa9afb2, 0.5, 0.85], // prettier-ignore
+    chrom: [0xdfe3e6, 0.12, 1],
+    zink: [0x9aa1a4, 0.5, 0.6],
+    rost: [0x7a4a2c, 0.95, 0.1],
+    stahl: [0x6d7276, 0.5, 0.7], // prettier-ignore
+    weiss: [0xf1f1ec, 0.38, 0],
+    creme: [0xe7e0cf, 0.6, 0],
+    grau: [0x8b9094, 0.6, 0],
+    anthrazit: [0x3a3e42, 0.55, 0.05], // prettier-ignore
+    rot: [0xc2352a, 0.42, 0],
+    gelb: [0xe9bd2a, 0.45, 0],
+    orange: [0xe0762a, 0.45, 0],
+    gruen: [0x3f8a4c, 0.5, 0], // prettier-ignore
+    hellblau: [0x8fc0e2, 0.4, 0],
+    kerze: [0xf4efe2, 0.95, 0],
+    kohle: [0x222222, 0.98, 0],
+    harz: [0xa8733a, 0.9, 0], // prettier-ignore
+    tuerkis: [0x2a9a9a, 0.4, 0],
+    emaille: [0xf4f3ec, 0.16, 0],
+    braun: [0x6a4a32, 0.8, 0],
+    tank: [0x2f3b34, 0.65, 0], // prettier-ignore
+    sand: [0xcdb98c, 0.98, 0],
+    stein: [0x9c958a, 0.95, 0],
+    beton: [0xa6a39b, 0.95, 0],
+    erde: [0x5a4636, 1, 0], // prettier-ignore
+    leuchtblau: [0x6fb4ff, 0.3, 0],
+    leuchtgruen: [0x5fe08a, 0.3, 0],
+    faser: [0xe9f0f2, 0.7, 0],
+    ocker: [0xb98a3e, 0.8, 0], // prettier-ignore
+    schilf: [0x8a9a4e, 0.9, 0],
+    schilfalt: [0xb7a468, 0.95, 0],
+    kolben: [0x54371f, 0.98, 0],
+    halmgruen: [0x5f8a3c, 0.85, 0], // prettier-ignore
   };
   const N = 512, // the picture's edge; the colours: cells of 32 px from the top, 16 in a row
     KEYS = Object.keys(FARBE);
@@ -157,10 +190,21 @@ export const VSWFORM = (() => {
       for (let k = 0; k < n; k++) {
         const D = [k, k + 1].map(q => {
             const t = (q / n) * 2 * Math.PI;
-            return plus(e1.map(x => x * Math.cos(t)), e2, Math.sin(t));
+            return plus(
+              e1.map(x => x * Math.cos(t)),
+              e2,
+              Math.sin(t)
+            );
           }),
           pt = (r, z, d) => plus(plus(v.c, w, z), d, r),
-          no = (q, d) => eins(plus(d.map(x => x * q[0]), w, q[1])),
+          no = (q, d) =>
+            eins(
+              plus(
+                d.map(x => x * q[0]),
+                w,
+                q[1]
+              )
+            ),
           a = pt(r0, z0, D[0]),
           b = pt(r0, z0, D[1]),
           c = pt(r1, z1, D[1]),
@@ -211,7 +255,11 @@ export const VSWFORM = (() => {
       R.push(
         Array.from({ length: n }, (_, k) => {
           const t = (k / n) * 2 * Math.PI,
-            d = plus(e1.map(x => x * Math.cos(t)), e2, Math.sin(t));
+            d = plus(
+              e1.map(x => x * Math.cos(t)),
+              e2,
+              Math.sin(t)
+            );
           return [plus(p, d, v.r), d];
         })
       );
@@ -245,8 +293,16 @@ export const VSWFORM = (() => {
       p = (i, j) => {
         const a = (i / n) * 2 * Math.PI,
           b = (j / m) * 2 * Math.PI,
-          d = plus(e1.map(x => x * Math.cos(a)), e2, Math.sin(a)),
-          k = plus(d.map(x => x * Math.cos(b)), w, Math.sin(b));
+          d = plus(
+            e1.map(x => x * Math.cos(a)),
+            e2,
+            Math.sin(a)
+          ),
+          k = plus(
+            d.map(x => x * Math.cos(b)),
+            w,
+            Math.sin(b)
+          );
         return [plus(plus(v.c, d, v.R), k, v.r), k];
       };
     for (let i = 0; i < n; i++)
@@ -264,8 +320,16 @@ export const VSWFORM = (() => {
       const c = Math.cos(v.kipp),
         s = Math.sin(v.kipp),
         n0 = n;
-      n = plus(n.map(x => x * c), auf, s);
-      auf = plus(auf.map(x => x * c), n0, -s);
+      n = plus(
+        n.map(x => x * c),
+        auf,
+        s
+      );
+      auf = plus(
+        auf.map(x => x * c),
+        n0,
+        -s
+      );
     }
     const [x, y, w, h] = BILD[v.b],
       e = 0.6,
@@ -281,7 +345,78 @@ export const VSWFORM = (() => {
     T(a, b, c, [[U[0], V[0]], [U[1], V[0]], [U[1], V[1]]]); // prettier-ignore
     T(a, c, d, [[U[0], V[0]], [U[1], V[1]], [U[0], V[1]]]); // prettier-ignore
   }
-  const ART = { kasten, dreh, rohr, ring, bild };
+  // reed: v.n stalks round a place, each with four to six leaves that bend away, some with a plume – flat blades seen from both sides
+  function schilf(B, v) {
+    const w = (i, k) => {
+        const x = Math.sin(i * 91.7 + k * 47.3 + v.k * 13.1) * 15731.743;
+        return x - Math.floor(x);
+      },
+      blatt = (L, br, u, q) => {
+        // a ribbon along the points L, br wide at its foot, running out to a tip; q: across it
+        for (let i = 0; i + 1 < L.length; i++) {
+          const b0 = br * (1 - (i / (L.length - 1)) ** 2),
+            b1 = br * (1 - ((i + 1) / (L.length - 1)) ** 2),
+            a = plus(L[i], q, -b0 / 2),
+            b = plus(L[i], q, b0 / 2),
+            c = plus(L[i + 1], q, b1 / 2),
+            d = plus(L[i + 1], q, -b1 / 2),
+            n = eins(kreuz(minus(b, a), minus(L[i + 1], L[i]))),
+            m = n.map(x => -x),
+            // lit as the leaf of a plant is: a good part from above
+            nn = eins([n[0], n[1], Math.abs(n[2]) + 0.6]),
+            mm = eins([m[0], m[1], Math.abs(m[2]) + 0.6]);
+          viereck(B, a, b, c, d, nn, nn, nn, nn, u);
+          viereck(B, b, a, d, c, mm, mm, mm, mm, u);
+        }
+      };
+    for (let i = 0; i < v.n; i++) {
+      const a = w(i, 1) * 6.283,
+        r = Math.sqrt(w(i, 2)) * v.R,
+        h = 1.15 + 0.6 * w(i, 3),
+        x = v.c[0] + Math.cos(a) * r,
+        y = v.c[1] + Math.sin(a) * r,
+        nei = 0.1 * (w(i, 4) - 0.3),
+        s = t => [x + Math.cos(a) * nei * t * t * h, y + Math.sin(a) * nei * t * t * h, v.c[2] + t * h],
+        alt = w(i, 5) < 0.22,
+        us = zelle(alt ? 'schilfalt' : 'schilf'),
+        ub = zelle(alt ? 'schilfalt' : w(i, 6) < 0.5 ? 'halmgruen' : 'schilf'),
+        q = [Math.cos(a + 0.7), Math.sin(a + 0.7), 0],
+        ST = [0, 0.35, 0.7, 1].map(s);
+      blatt(ST, 0.011, us, q);
+      blatt(ST, 0.011, us, [-q[1], q[0], 0]);
+      const nb = 4 + Math.floor(w(i, 7) * 3);
+      for (let j = 0; j < nb; j++) {
+        const t = 0.25 + (0.68 * j) / nb,
+          b = a + j * 2.6 + w(i, 10 + j),
+          l = 0.28 + 0.2 * w(i, 20 + j),
+          p = s(t),
+          e = [Math.cos(b), Math.sin(b), 0];
+        blatt(
+          [
+            p,
+            plus(plus(p, e, l * 0.35), [0, 0, l * 0.42]),
+            plus(plus(p, e, l * 0.75), [0, 0, l * 0.5]),
+            plus(plus(p, e, l * 1.08), [0, 0, l * 0.28]),
+          ],
+          0.024,
+          ub,
+          [-e[1], e[0], 0]
+        );
+      }
+      if (alt || w(i, 8) < 0.3) {
+        const t = s(1),
+          e = [Math.cos(a), Math.sin(a), 0];
+        for (const k of [0, 1.05, 2.1])
+          blatt(
+            [plus(t, [0, 0, -0.03]), plus(plus(t, e, 0.025), [0, 0, 0.08]), plus(plus(t, e, 0.07), [0, 0, 0.17])],
+            0.05,
+            zelle('kolben'),
+            [Math.cos(a + k), Math.sin(a + k), 0]
+          );
+      }
+    }
+  }
+  const ART = { kasten, dreh, rohr, ring, bild, schilf };
   function dreiecke(v) {
     const B = beutel();
     ART[v.art](B, v);
@@ -329,11 +464,19 @@ export const VSWFORM = (() => {
     F.kasten = (f, x0, x1, y0, y1, z0, z1, r = 0.004) => put({ art: 'kasten', f, q: [x0, x1, y0, y1, z0, z1], r });
     F.dreh = (f, c, p, x = {}) => {
       const rm = Math.max(...p.map(q => q[0]));
-      return put({ art: 'dreh', f, c, p, ax: x.ax || 'z', seg: x.seg || (rm > 0.2 ? 28 : rm > 0.07 ? 20 : rm > 0.025 ? 14 : 8) });
+      return put({
+        art: 'dreh',
+        f,
+        c,
+        p,
+        ax: x.ax || 'z',
+        seg: x.seg || (rm > 0.2 ? 28 : rm > 0.07 ? 20 : rm > 0.025 ? 14 : 8),
+      });
     };
     F.rohr = (f, p, r, x = {}) => put({ art: 'rohr', f, p, r, biege: x.biege ?? 3 * r, seg: x.seg || (r > 0.03 ? 14 : r > 0.012 ? 10 : 6), zu: x.zu !== false }); // prettier-ignore
     F.ring = (f, c, R, r, x = {}) => put({ art: 'ring', f, c, R, r, ax: x.ax || 'z', seg: x.seg || 20 });
     F.bild = (b, c, w, h, x = {}) => put({ art: 'bild', b, c, w, h, n: x.n || 'v', kipp: x.kipp || 0 });
+    F.schilf = (x, y, z, n, k, R) => put({ art: 'schilf', c: [x, y, z], n, k, R: Math.max(0.03, R) });
     // a cylinder from z0 to z1 with softened rims, standing on c
     F.zyl = (f, c, r, h, x = {}) => {
       const k = Math.min(x.k ?? 0.004, r * 0.45, h * 0.45);

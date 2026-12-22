@@ -169,7 +169,18 @@ export const VSWR = (() => {
       name: 'Umkehrosmose',
       kurz: 'Nitrat, Metalle',
       tut: 'Presst Wasser durch eine fast dichte Haut. Hält auch Nitrat und Uran zurück, dazu alle Mineralien. Ein Teil des Wassers läuft ab, eine Pumpe braucht Strom. Lohnt nur, wenn das Labor Nitrat oder Metalle findet.',
-      weg: { sand: 2, eisen: 2, mangan: 2, geruch: 1, pestizid: 2, bakterien: 1, viren: 1, nitrat: 2, metalle: 2, kalk: 2 },
+      weg: {
+        sand: 2,
+        eisen: 2,
+        mangan: 2,
+        geruch: 1,
+        pestizid: 2,
+        bakterien: 1,
+        viren: 1,
+        nitrat: 2,
+        metalle: 2,
+        kalk: 2,
+      },
       vor: [['fein'], ['kohle']],
       bar: 0,
       w: 80,
@@ -219,21 +230,35 @@ export const VSWR = (() => {
       for (const [k, v] of Object.entries(s.weg)) rest[k] = Math.min(rest[k], 2 - v);
     });
     if (da.has('kohle') && !da.has('uf') && !da.has('uv') && !da.has('osmose'))
-      sag(2, 'Nach der Aktivkohle fehlt eine Sperre gegen Keime.', 'Kohle nimmt Geruch, aber in ihr können Bakterien sogar wachsen.');
+      sag(
+        2,
+        'Nach der Aktivkohle fehlt eine Sperre gegen Keime.',
+        'Kohle nimmt Geruch, aber in ihr können Bakterien sogar wachsen.'
+      );
     if (werte && werte.ph != null && werte.ph < 6.8 && da.has('eisen'))
-      sag(1, 'Das Wasser ist zu sauer für die Enteisenung.', `pH ${de(werte.ph)}. Unter 6,8 bleibt Eisen gelöst und läuft durch.`);
+      sag(
+        1,
+        'Das Wasser ist zu sauer für die Enteisenung.',
+        `pH ${de(werte.ph)}. Unter 6,8 bleibt Eisen gelöst und läuft durch.`
+      );
     const zuviel = s => werte && werte[s.id] != null && s.grenze != null && werte[s.id] > s.grenze;
     for (const s of STOFFE)
       if (zuviel(s) && rest[s.id] > 0)
         sag(
           1,
           `${s.name}: ${de(werte[s.id])} ${s.einheit}, erlaubt sind ${de(s.grenze)}.`,
-          s.id === 'nitrat' || s.id === 'metalle' ? 'Das hält nur eine Umkehrosmose zurück.' : `Dagegen hilft: ${hilft(s.id)}.`
+          s.id === 'nitrat' || s.id === 'metalle'
+            ? 'Das hält nur eine Umkehrosmose zurück.'
+            : `Dagegen hilft: ${hilft(s.id)}.`
         );
     const sperre = da.has('uf') || (da.has('uv') && da.has('fein')),
       offen = H.some(h => h.lv === 1);
     if (sperre && !werte)
-      sag(2, 'Noch kein Trinkwasser: Erst das Labor fragen.', 'Nitrat, Uran oder Pflanzenschutzmittel sieht, riecht und schmeckt man nicht.');
+      sag(
+        2,
+        'Noch kein Trinkwasser: Erst das Labor fragen.',
+        'Nitrat, Uran oder Pflanzenschutzmittel sieht, riecht und schmeckt man nicht.'
+      );
     return {
       stufen: L,
       rest,
@@ -260,7 +285,10 @@ export const VSWR = (() => {
   function einfrieren({ da, di, daemm = 0, t0 = 10, ta = -5, lam = 0.04 }) {
     const ra = da / 2000,
       rd = ra + daemm / 1000,
-      R = Math.log(ra / (di / 2000)) / (2 * Math.PI * 0.4) + (daemm ? Math.log(rd / ra) / (2 * Math.PI * lam) : 0) + 1 / (10 * 2 * Math.PI * rd),
+      R =
+        Math.log(ra / (di / 2000)) / (2 * Math.PI * 0.4) +
+        (daemm ? Math.log(rd / ra) / (2 * Math.PI * lam) : 0) +
+        1 / (10 * 2 * Math.PI * rd),
       kg = RHO * Math.PI * (di / 2000) ** 2,
       C = kg * 4190;
     if (ta >= 0) return { kalt: Infinity, zu: Infinity };
@@ -269,14 +297,19 @@ export const VSWR = (() => {
     return { kalt: r1(kalt), zu: r1(zu) };
   }
   // a heating cable on m metres of pipe, wm watts a metre, on for so many days a year: { watt, tag, jahr } kWh
-  const heizkabel = (m, wm = 10, tage = 90) => ({ watt: r1(m * wm), tag: r2((m * wm * 24) / 1000), jahr: Math.round((m * wm * 24 * tage) / 1000) });
+  const heizkabel = (m, wm = 10, tage = 90) => ({
+    watt: r1(m * wm),
+    tag: r2((m * wm * 24) / 1000),
+    jahr: Math.round((m * wm * 24 * tage) / 1000),
+  });
 
   // ---------------------------------------------------------------- hot water ----------------------------------------------------------------
   const warm = (l, von = 10, auf = 40) => r2((l * 4.186 * Math.max(0, auf - von)) / 3600);
   // dry split beech and spruce give about 4 kWh a kilogram; a bath stove brings a good half of it into the water (assumed)
   const holz = (kWh, eta = 0.55) => r1(kWh / (4 * eta));
   // litres of 40° water from a store: mixed with cold
-  const mischen = (l, heiss, kalt = 10, soll = 40) => (heiss <= soll ? (heiss < soll - 2 ? 0 : l) : Math.round((l * (heiss - kalt)) / (soll - kalt)));
+  const mischen = (l, heiss, kalt = 10, soll = 40) =>
+    heiss <= soll ? (heiss < soll - 2 ? 0 : l) : Math.round((l * (heiss - kalt)) / (soll - kalt));
 
   // ---------------------------------------------------------------- rain, watering ----------------------------------------------------------------
   // from a hard pitched roof about 80 % of the rain reaches the pipe, the filter lets 90 % of it into the tank (rules of thumb)
@@ -284,7 +317,8 @@ export const VSWR = (() => {
   // reference evaporation of grass in Thuringia, mm a month (assumed); a vegetable bed wants about that much
   const VERD = [12, 20, 40, 65, 90, 100, 105, 92, 58, 32, 14, 9];
   // what rain leaves open, April to September; two thirds of the rain are used by the roots
-  const giessen = (monat, m2, mm) => (monat < 3 || monat > 8 ? 0 : Math.round(m2 * Math.max(0, VERD[monat] - 0.67 * mm)));
+  const giessen = (monat, m2, mm) =>
+    monat < 3 || monat > 8 ? 0 : Math.round(m2 * Math.max(0, VERD[monat] - 0.67 * mm));
   const regner = (lh, r, teil = 1) => r1(lh / (Math.PI * r * r * teil));
   // drip pipe: a dripper every 30 cm gives 1.6 l/h; friction in 13.7 mm pipe with falling flow counts a third
   function tropf(m, x = {}) {
@@ -329,8 +363,43 @@ export const VSWR = (() => {
   const schilf = leute => Math.max(2, 2 * leute);
 
   return {
-    BAR_M, ROHRE, rohr, tempo, verlust, hoehe, arbeitspunkt, kurveAus, kurveBogen, duenn, saughoehe, kessel, takt, // prettier-ignore
-    STOFFE, STUFEN, stufe, kette, hilft, frosttiefe, einfrieren, heizkabel, warm, holz, mischen, regen, VERD, giessen, // prettier-ignore
-    regner, tropf, BEDARF, NUTZUNG, bedarf, kanister, schilf, clamp, r1, r2, de, // prettier-ignore
+    BAR_M,
+    ROHRE,
+    rohr,
+    tempo,
+    verlust,
+    hoehe,
+    arbeitspunkt,
+    kurveAus,
+    kurveBogen,
+    duenn,
+    saughoehe,
+    kessel,
+    takt, // prettier-ignore
+    STOFFE,
+    STUFEN,
+    stufe,
+    kette,
+    hilft,
+    frosttiefe,
+    einfrieren,
+    heizkabel,
+    warm,
+    holz,
+    mischen,
+    regen,
+    VERD,
+    giessen, // prettier-ignore
+    regner,
+    tropf,
+    BEDARF,
+    NUTZUNG,
+    bedarf,
+    kanister,
+    schilf,
+    clamp,
+    r1,
+    r2,
+    de, // prettier-ignore
   };
 })();

@@ -4,6 +4,7 @@
 // areas of boards, roofing and glass; doors, windows, foundations, the sauna stove. Prices are rough guide values of 2026 (material from a
 // builders' merchant or a saw mill, no labour) – they give the order of magnitude, not an offer.
 import { GBKAT } from './gb_katalog.js';
+import { VSPROD } from '../vs/vs_produkte.js'; // natur-versorgung
 export const GBLISTE = (() => {
   const de = (v, n = 1) => v.toFixed(n).replace('.', ',');
   const eur = v => Math.round(v / 10) * 10;
@@ -42,6 +43,7 @@ export const GBLISTE = (() => {
     'Ausstattung',
     'Wintergarten',
     'Material', // echt-bauen baukasten
+    'Versorgung', // natur-versorgung
   ];
   // the list of one building: timber rows summed by (kat, bez, q, len), area rows by (kat, bez)
   function rows(B) {
@@ -158,6 +160,7 @@ export const GBLISTE = (() => {
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }
+    if (r.kat === 'Versorgung') return [r.m2 * VSPROD.preis(b), false]; // natur-versorgung
     if (r.kat === 'Garten') {
       // small things of the garden: [price per unit, is it wood one can saw oneself]
       const P = [

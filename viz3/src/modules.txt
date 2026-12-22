@@ -207,12 +207,27 @@ gbau/gb_mehr_formen.js     # natur paths, beds, meadows, places, mounds, hedges,
 gbau/gb_mehr_haeuser.js    # natur more buildings for the library – pure
 gbau/gb_mehr_aussen.js     # natur more things for outside – pure
 gbau/gb_mehr_bach.js       # natur what makes the banks of the brook beautiful – pure
+vs/vs_wetter.js              # natur-versorgung the garden's weather in typical days, hour by hour (German weather service, 1991-2020) – pure, imports nothing (VSWETTER)
+vs/vs_nutzung.js             # natur-versorgung who is there when, what people need – pure, imports nothing (VSNUTZ)
+vs/vs_produkte_strom.js      # natur-versorgung things one can buy: power – data
+vs/vs_produkte_wasser.js     # natur-versorgung … water – data
+vs/vs_produkte_waerme.js     # natur-versorgung … heat – data
+vs/vs_produkte.js            # natur-versorgung … together, prices of the list's rows – pure (VSPROD)
+vs/vs_strom.js               # natur-versorgung power: devices, the hour, the check – pure (VSTROM)
+vs/vs_wasser_regeln.js       # natur-wasser pressure, flow, filters, frost, hot water, watering – pure, imports nothing (VSWR)
+vs/vs_wasser_form.js         # natur-wasser turned, bent, softened shapes for pumps, vessels, taps – pure, imports nothing (VSWFORM)
+vs/vs_wasser_geraete.js      # natur-wasser the devices piece by piece, their connections – pure (VSWBAU)
+vs/vs_wasser_werk.js         # natur-wasser how each is set up, step by step – pure (VSWWERK)
+vs/vs_wasser.js              # natur-versorgung water … (VSWASSER)
+vs/vs_waerme.js              # natur-versorgung heat … (VSWAERME)
+gbau/gb_mehr_versorgung.js   # natur-versorgung the three trades' devices and the type `leitung` for the catalogue – pure (VERSORGUNG)
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
 gbau/gb_katalog.js          # feat/gartenbau the catalogue: types, options, limits – pure (GBKAT)
 gbau/gb_wg_plan.js          # echt-bauen … how it is built: the steps with texts, tools, hands and what is needed only for a time – pure (GBWGPLAN)
 gbau/gb_wg.js               # echt-bauen a winter garden at a gable: a saddle roof under the house's verge, piece by piece, with its own building plan – pure (GBWG)
 gbau/gb_passung_rein.js     # echt-bauen passung what is built on to a house fits it: the house's shape at a wall measured on its triangles, the ways of building that work there, the place – pure (GBPASSREIN)
 gbau/gb_bau.js              # feat/gartenbau the construction of a building from its options: parts, colliders, doors, timber – pure (GBBAU)
+vs/vs_kern.js                # natur-versorgung the supply as a graph: needs, islands, the year, the check, laying lines – pure (VSKERN)
 gbau/gb_liste.js            # feat/gartenbau timber and material list, rough cost – pure (GBLISTE)
 gbau/gb_heft_bild.js        # echt-bauen heft the booklet's drawings: flat fills and vector edges from the parts, numbers at the pieces, no WebGL – pure (GBHEFTBILD)
 gbau/gb_heft.js             # echt-bauen heft what stands in the building booklet: positions, saw plan, tools, shopping, care – pure (GBHEFT)
@@ -221,6 +236,7 @@ gbau/gb_heft_seiten.js      # echt-bauen heft … laid out as A4 pages, nothing 
 gbau/gb_regeln.js           # feat/gartenbau the adviser for buildings: building law and practice – pure (GBREGELN)
 gbau/gb_platz_rein.js       # echt-bauen the search for a free spot for what stands in a planned building's place – pure (GBPLATZREIN)
 gbau/gb_karten.js           # garten-pflanzen the plants of planned beds as the pictures of Ratscher's beds: crossed cards, the picture of the day (GBKARTEN)
+vs/vs_wasser_bild.js         # natur-wasser the one picture and the materials the water devices share (VSWBILD)
 gbau/gb_3d.js               # feat/gartenbau the planned buildings in the 3D garden: merged by material, colliders, floors, doors (GB3D)
 gbau/gb_pavillon.js         # feat/modus the pavilion's tab in the garden mode: phase, variant, façade, furnishing, rooms (GBPAV)
 gbau/gb_passung.js          # echt-bauen passung … read from the model: walls and openings of the buildings of today, planned houses from their construction, the grids kept (GBPASSUNG)

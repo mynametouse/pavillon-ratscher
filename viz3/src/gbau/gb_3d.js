@@ -18,6 +18,8 @@ import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBKARTEN } from './gb_karten.js';
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
+import { VSWBILD } from '../vs/vs_wasser_bild.js'; // natur-wasser: the picture and the materials of pumps, filters, taps
+import { VSWFORM } from '../vs/vs_wasser_form.js'; // natur-wasser: their shapes
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 export const GB3D = (() => {
@@ -164,6 +166,10 @@ export const GB3D = (() => {
     pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
     heckekern: () => GBKARTEN.kernMaterial(),
+    // natur-wasser
+    vsw: () => VSWBILD.fest(),
+    vsw_klar: () => VSWBILD.klar(),
+    vsw_nass: () => VSWBILD.nass(),
   };
   // garten-zaeune (V21e): a fence of wire is a thin sheet with a picture of its wires for the alpha – the material of the garden's
   // chain-link fence of today (garden/fences.js: same settings, so the same program). 'maschen': its lozenges of 5 cm; 'stab': the
@@ -571,6 +577,15 @@ export const GB3D = (() => {
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
   function geoOf(p) {
     let g;
+    if (p.vsw) {
+      // natur-wasser: a turned, bent or softened shape – its triangles come from vs/vs_wasser_form.js
+      const n = VSWFORM.netz(p);
+      g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(n.pos, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(n.nor, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(n.uv, 2));
+      return g;
+    }
     if (p.t === 'box') {
       const [x0, x1, y0, y1, z0, z1] = p.a,
         w = x1 - x0,

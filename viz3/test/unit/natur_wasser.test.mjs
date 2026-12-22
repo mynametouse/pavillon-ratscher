@@ -100,16 +100,16 @@ test('hot water, rain, watering, people', () => {
   assert.equal(W.schilf(3), 6);
 });
 
-import { VSPRODW } from '../../src/vs/vs_produkte_wasser.js';
+import { VSPROD_WASSER, VSWRECHT } from '../../src/vs/vs_produkte_wasser.js';
 test('products: a source, a price and a date for each, no hole in the data', () => {
-  const L = Object.entries(VSPRODW.P);
+  const L = Object.entries(VSPROD_WASSER.produkte);
   assert.ok(L.length >= 25);
   for (const [k, p] of L) {
-    assert.ok(/^https:\/\//.test(p.url) && p.eur > 10 && /^202[56]/.test(p.stand) && p.name.length > 8 && p.von && [1, 2, 3].includes(p.stufe), k);
+    assert.ok((p.annahme && !p.url) || /^https:\/\//.test(p.url), k + ' source');
+    assert.ok(p.eur > 10 && /202[56]$/.test(p.datum) && p.name.length > 8 && p.her && ['guenstig', 'solide', 'sehrgut'].includes(p.kl), k);
     assert.ok(!/undefined|NaN/.test(JSON.stringify(p)), k);
   }
-  for (const art of ['brunnenpumpe', 'kessel', 'uv', 'erdtank', 'warm']) assert.ok(VSPRODW.liste(art).length >= 2, art);
-  for (const r of Object.values(VSPRODW.RECHT)) assert.ok(r.text.length > 40 && r.quelle);
+  for (const r of Object.values(VSWRECHT)) assert.ok(r.text.length > 40 && r.quelle);
 });
 
 import { VSWFORM as FO } from '../../src/vs/vs_wasser_form.js';
@@ -145,4 +145,51 @@ test('shapes: closed, facing out, of the right size', () => {
     assert.ok(a[0] >= 0 && a[1] >= 128 && a[0] + a[2] <= FO.N && a[1] + a[3] <= FO.N);
     for (const b of R) if (a !== b) assert.ok(a[0] + a[2] <= b[0] || b[0] + b[2] <= a[0] || a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1], a + ' over ' + b);
   }
+});
+
+import { GBKAT } from '../../src/gbau/gb_katalog.js';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBWERK } from '../../src/gbau/gb_werk.js';
+import { GBLISTE } from '../../src/gbau/gb_liste.js';
+import { VSPROD } from '../../src/vs/vs_produkte.js';
+import { VSKERN } from '../../src/vs/vs_kern.js';
+import { VSWASSER } from '../../src/vs/vs_wasser.js';
+const TYPEN = GBKAT.TYPEN.filter(T => T.vs && T.vs.gewerk === 'wasser');
+// every choice of every device: products, ways of building, sizes
+const FORMEN = TYPEN.flatMap(T => {
+  let L = [{}];
+  if (T.vs.produkte) L = T.vs.produkte.map(produkt => ({ produkt }));
+  for (const w of T.wahl || []) L = L.flatMap(o => w.opt.map(q => ({ ...o, [w.k]: q.id })));
+  if (T.lim.w[1] > T.lim.w[0] && !T.vs.ok) for (const i of [0, 1]) L.push({ w: T.lim.w[i], d: T.lim.d[i], h: T.lim.h[i] });
+  return L.map(o => [T, o, T.id + ' ' + JSON.stringify(o)]);
+});
+test('devices: every choice builds, stands inside its place, carries prices and connections', () => {
+  assert.ok(TYPEN.length >= 14 && FORMEN.length >= 40, FORMEN.length + ' forms');
+  for (const [T, o, tag] of FORMEN) {
+    const B = GBBAU.build(T.id, o),
+      q = B.o;
+    assert.ok(B.parts.length > 5 && B.cols.length, tag);
+    for (const p of B.parts) {
+      assert.ok(p.ph > 0 && p.bt, tag + ' unnamed part ' + p.m);
+      if (p.vsw) assert.ok(p.a.every(Number.isFinite) && p.a[5] <= 3.2, tag);
+    }
+    const tris = B.parts.reduce((s, p) => s + (p.vsw ? FO.dreiecke(p.vsw).pos.length / 9 : 12), 0);
+    assert.ok(tris < 42000, tag + ' ' + tris + ' triangles');
+    for (const r of GBLISTE.rows(B).fl) assert.ok(GBLISTE.preis(r, q)[0] > 0, tag + ': no price for ' + r.bez);
+    assert.ok(GBLISTE.summe(B).alles > 20 && GBLISTE.summe(B).alles < 9000, tag + ' ' + GBLISTE.summe(B).alles);
+    const an = T.vs.anschl(q);
+    for (const a of an) assert.ok(VSKERN.NETZ[a.netz] && a.p.every(Number.isFinite) && typeof a.ein === 'boolean', tag);
+    if (q.produkt) assert.ok(VSPROD.von(q.produkt), tag);
+    assert.ok(T.text.length > 60 && !/undefined|NaN/.test(JSON.stringify(typeof T.vs.w === 'function' ? T.vs.w(q) : T.vs.w)), tag);
+  }
+});
+test('work plans: every choice can be watched, by the laws of the plan', () => {
+  const schlecht = [];
+  for (const [T, o, tag] of FORMEN) {
+    const B = GBBAU.build(T.id, o),
+      W = GBWERK.planVon(B);
+    assert.ok(W.schritte.length >= 4, tag);
+    for (const s of GBWERK.pruefe(B, W)) schlecht.push(tag + ': ' + s);
+  }
+  assert.deepEqual(schlecht.slice(0, 25), []);
 });

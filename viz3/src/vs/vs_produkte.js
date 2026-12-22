@@ -1,0 +1,53 @@
+// ===================== natur versorgung: the products of the three trades in one place, and what a row of the list costs (VSPROD, pure) =====================
+//   VSPROD.von(key)      a product, or null            VSPROD.liste(keys)   several, cheapest first
+//   VSPROD.preis(bez)    € per unit of a list row „Versorgung“: rows of a device begin with „<name of the product>“, material with its own beginning
+import { VSPROD_STROM } from './vs_produkte_strom.js';
+import { VSPROD_WASSER } from './vs_produkte_wasser.js';
+import { VSPROD_WAERME } from './vs_produkte_waerme.js';
+export const VSPROD = (() => {
+  const L = [VSPROD_STROM, VSPROD_WASSER, VSPROD_WAERME],
+    P = Object.assign({}, ...L.map(e => e.produkte)),
+    KL = { guenstig: 'günstig', solide: 'solide', sehrgut: 'sehr gut' };
+  // trench and lines: rough prices of building merchants, December 2026 (assumption: self-dug, without work)
+  const GRABEN = [
+    ['Kabelsand', 3.2, 'm'],
+    ['Trassenwarnband', 0.25, 'm'],
+    ['Leerrohr', 1.6, 'm'],
+    ['Kabelschellen', 0.9, 'm'],
+    ['Leitung Modulkabel', 2.4, 'm'],
+    ['Leitung Batteriekabel', 9, 'm'],
+    ['Leitung Erdkabel', 3.4, 'm'],
+    ['Leitung Trinkwasserrohr', 3.2, 'm'],
+    ['Leitung PE-Rohr', 2.2, 'm'],
+    ['Leitung Warmwasserrohr', 6.5, 'm'],
+    ['Leitung Heizrohr', 24, 'm'],
+    ['Leitung Abwasserrohr', 8, 'm'],
+    ['Leitung Regenrohr', 6, 'm'],
+    ['Leitung Rauchrohr', 95, 'm'],
+    ['Leitung Datenkabel', 1.1, 'm'],
+  ];
+  const mat = L.flatMap(e => e.material).concat(GRABEN),
+    CACHE = new Map();
+  function preis(bez) {
+    if (CACHE.has(bez)) return CACHE.get(bez);
+    let v = 0,
+      n = 0;
+    // the longest beginning that fits wins („Akku 100“ before „Akku“)
+    for (const e of Object.values(P)) if (e.name.length > n && bez.startsWith(e.name)) [v, n] = [e.eur, e.name.length];
+    for (const e of mat) if (e[0].length > n && bez.startsWith(e[0])) [v, n] = [e[1], e[0].length];
+    CACHE.set(bez, v);
+    return v;
+  }
+  return {
+    alle: P,
+    von: k => P[k] || null,
+    liste: ks =>
+      ks
+        .map(k => P[k] && Object.assign({ key: k }, P[k]))
+        .filter(Boolean)
+        .sort((a, b) => a.eur - b.eur),
+    preis,
+    KL,
+  };
+})();
+if (typeof window !== 'undefined') window.VSPROD = VSPROD;

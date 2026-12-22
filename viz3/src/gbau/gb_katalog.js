@@ -1511,6 +1511,7 @@ export const GBKAT = (() => {
       const f = GBFORM.ok(o.f, T.frei) || GBFORM.ok(T.form ? T.form(r) : null, T.frei);
       if (f) Object.assign(r, { f }, GBFORM.mass(f));
     }
+    if (T.ok) T.ok(o, r); // natur-versorgung: a type keeps and cleans further options of its own
     r.w = r1(r.w);
     r.d = r1(r.d);
     r.h = Math.round(r.h * 20) / 20;
