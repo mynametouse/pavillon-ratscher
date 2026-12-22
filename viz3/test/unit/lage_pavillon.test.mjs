@@ -93,6 +93,25 @@ test('the walker finds the same floors and walls, phases 0, 14 and 30, both vari
     assert.equal(jetztFrei.length, 0, `${k}: ${jetztFrei.length} of ${drin.length} walls let one through now`);
   }
 });
+test('ways through the house: doors, ladders, hatches, the spiral stair, the roof', () => {
+  const zF = 0.316,
+    zO = 2.986;
+  for (const k in A.wege) assert.ok(nah(A.wege[k], E.wege[k], 0.12), `${k}: ${A.wege[k]} | ${E.wege[k]}`);
+  // … and the ways lead where they should (else both runs could be stuck at the same door)
+  const W = E.wege;
+  assert.ok(
+    W['B Haustür zu'][0] > 4 && W['B Haustür offen'][0] < 3.5 && W['B Haustür offen'][2] >= zF,
+    'the front door'
+  );
+  assert.ok(Math.abs(W['B Leiter hoch'][2] - zO) < 0.02, 'up the ladder stair: ' + W['B Leiter hoch']);
+  assert.ok(
+    W['B Leiter unter der geschlossenen Luke'][2] < zO - 0.5,
+    'the shut hatch: ' + W['B Leiter unter der geschlossenen Luke']
+  );
+  assert.ok(W['B Dachleiter hoch'][2] > 5.9, 'up to the roof: ' + W['B Dachleiter hoch']);
+  assert.ok(W['A Wendeltreppe'][2] > zO - 0.02, 'the spiral stair: ' + W['A Wendeltreppe']);
+  assert.ok(W['A Wendeltreppe zum Dach'][2] > 5.9, 'the spiral stair to the roof: ' + W['A Wendeltreppe zum Dach']);
+});
 test('the pavilion is none of the buildings one moves in the plan', () => {
   assert.deepEqual(E.bauten, A.bauten);
 });

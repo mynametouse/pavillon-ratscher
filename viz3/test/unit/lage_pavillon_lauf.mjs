@@ -190,6 +190,89 @@ for (const [name, ph, va, auf] of [
   aus.boden[name] = b;
   aus.stoss[name] = s;
 }
+// ways through the house, walked as game/game.js physics does (the step, the push out of walls, the step that is too high, up and down a floor)
+const G = window.GEO,
+  Pw = W.P;
+const geh = (sek, az, wendel) => {
+  for (let t = 0; t < sek; t += 0.025) {
+    let y = az;
+    if (wendel) {
+      const q = LAGE.zurueck(Pw.x, Pw.y),
+        dx = q[0] - G.SC[0],
+        dy = q[1] - G.SC[1],
+        dir = Math.atan2(dy, dx) + Math.PI / 2 + Math.max(-0.6, Math.min(0.6, (Math.hypot(dx, dy) - 0.6) * 1.5));
+      y = 90 - (dir * 180) / Math.PI;
+    }
+    const w = (LAGE.az(y) * Math.PI) / 180,
+      sp = W.WALK_SPEED * (W.floorInfo(Pw.x, Pw.y, Pw.feet)[1] === 'ladder' ? 0.2 : 1) * 0.025,
+      p = [Pw.x + Math.sin(w) * sp, Pw.y + Math.cos(w) * sp];
+    W.collide(p, Pw.feet, true);
+    if (W.blocked(p[0], p[1], Pw.feet)) {
+      if (!W.blocked(p[0], Pw.y, Pw.feet)) p[1] = Pw.y;
+      else if (!W.blocked(Pw.x, p[1], Pw.feet)) p[0] = Pw.x;
+      else [p[0], p[1]] = [Pw.x, Pw.y];
+    }
+    Pw.x = p[0];
+    Pw.y = p[1];
+    const fl = W.floorAt(Pw.x, Pw.y, Pw.feet);
+    Pw.feet = fl > Pw.feet ? fl : Math.max(fl, Pw.feet - 0.1);
+  }
+  const q = LAGE.zurueck(Pw.x, Pw.y);
+  return [r3(q[0]), r3(q[1]), r3(Pw.feet)];
+};
+const weg = (x, y, z, az, sek, wendel) => {
+  [Pw.x, Pw.y] = LAGE.nach(x, y);
+  Pw.feet = z;
+  return geh(sek, az, wendel);
+};
+aus.wege = {};
+const N = aus.wege,
+  tuer = (k, v) => W.setDoorNow(k, v),
+  dy = (G.DOORY[0] + G.DOORY[1]) / 2;
+W.setPhase(30);
+for (const k of W.DKEYS()) tuer(k, false);
+setVariantId('B');
+{
+  const g = window.GEO_B,
+    x1 = (g.LAD1.x0 + g.LAD1.x1) / 2,
+    x2 = (g.LAD2.x0 + g.LAD2.x1) / 2;
+  N['B Haustür zu'] = weg(6.5, dy, 0, -90, 2);
+  tuer('eg', true);
+  N['B Haustür offen'] = weg(6.5, dy, 0, -90, 2.4);
+  tuer('hatch', true);
+  N['B Leiter hoch'] = weg(x1, g.LAD1.y1 + 0.35, g.zF, 180, 9);
+  tuer('hatch', false);
+  N['B Leiter unter der geschlossenen Luke'] = weg(x1, g.LAD1.y1 + 0.35, g.zF, 180, 9);
+  N['B über die Luke'] = weg(x1, 0.2, g.zO, 0, 1);
+  tuer('roofhatch', true);
+  N['B Dachleiter hoch'] = weg(x2, g.LAD2.y0 - 0.35, g.zO, 0, 12);
+  N['B Dachluke offen'] = weg(5.4, 3.1, g.zD, -90, 1.5);
+  tuer('roofhatch', false);
+  N['B über die Dachluke'] = weg(4.2, 4.6, g.zD, 180, 1.5);
+  N['B Dach West'] = weg(2, 3.4, g.zD, -90, 4);
+  N['B Glas West'] = weg(1, 2, g.zO, -90, 3);
+}
+setVariantId('A');
+{
+  const g = window.GEO_A;
+  N['A Turmtür zu'] = weg(8, dy, 0, -90, 2);
+  tuer('tower', true);
+  N['A Turmtür offen'] = weg(8, dy, 0, -90, 1.6);
+  tuer('eg', true);
+  N['A in die Bibliothek'] = geh(2.2, -90);
+  weg(g.SC[0] + 0.45, g.PASS.y0 + 0.3, g.zT0, 180, 0.5);
+  N['A Wendeltreppe'] = geh(9, 0, true);
+  tuer('ogE', true);
+  N['A in den Arbeitsraum'] = weg(g.SC[0] + 0.3, g.PASS.y0 + 0.35, g.zO, -90, 2.4);
+  weg(g.SC[0] + 0.25, g.PASS.y0 - 0.25, g.zO, -90, 0.05);
+  N['A Wendeltreppe zum Dach'] = geh(9.5, 0, true);
+  tuer('box', true);
+  N['A aufs Dach'] = weg(g.SC[0] + 0.4, dy, g.zD, -90, 2.5);
+}
+setVariantId('B');
+W.setPhase(0);
+N['0 vor der Garage'] = weg(-3, 2, 0, 90, 2);
+N['0 in der Garage nach Osten'] = weg(1.6, 1.6, 0.15, 90, 2);
 // a hatch lid standing open, seen as a mesh (its corners after poseDoor)
 W.setPhase(30);
 scene.updateMatrixWorld(true);
