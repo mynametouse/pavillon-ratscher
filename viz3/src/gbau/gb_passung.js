@@ -7,6 +7,7 @@
 //   GBPASSUNG.haeuser(items, ohne, built)  the houses something may be built on to: [{ key, name, P: outline, W: [wall …] }] – a wall:
 //                                { a, b, n, art, oeff, R: its grid (measured when asked) } in the site's frame
 //   GBPASSUNG.tabu(items, it, built)       what stands in the way: [{ key, name, trifft(P, weg?) }] – weg: P is a path around it, not its roof
+//   GBPASSUNG.neu(key)                     a building of today has got another shape: its walls are measured anew
 //   GBPASSUNG.S                            { ms, n }: the time the measuring took so far, the walls measured (tests)
 import * as THREE from 'three';
 import { BUILD, PHN } from '../core/geo.js';
@@ -181,6 +182,11 @@ export const GBPASSUNG = (() => {
     }
     return L;
   }
-  return { haeuser, tabu, dreiecke, S: PR.S };
+  // a building of today has got another shape (rebuilt in a draft): it is measured anew when something comes near it again
+  function neu(key) {
+    TRI.delete(key);
+    for (const w of HAUSWAENDE[key] || []) delete w.gitter;
+  }
+  return { haeuser, tabu, dreiecke, neu, S: PR.S };
 })();
 window.GBPASSUNG = GBPASSUNG;

@@ -29,26 +29,8 @@ export const GBANBAU = (() => {
     hosts = (items, ohne, built) => GBPASSUNG.haeuser(items, ohne, built);
   // a lean-to (anbau) or a terrace that lies against a wall (anWand, V20y)
   const istAnbau = it => !!(it && GBKAT.typ(it.typ) && (GBKAT.typ(it.typ).anbau || GBKAT.typ(it.typ).anWand));
-  // the options it was wished with: a width taken back to fit (wn: the wished one, wg: the one given for it) counts as wished
-  // too, and so does a depth (dn, dg). wa: a winter garden set down without a width of its own chooses the best one at a gable – and its
-  // depth (da) until one is set by hand
-  const wunsch = it => {
-    const o = GBKAT.opts(it.typ, it.o || {}),
-      D = GBKAT.typ(it.typ).def;
-    if (o.wn) o.w = o.wn;
-    if (o.dn) o.d = o.dn;
-    if (it.typ === 'anbau-wintergarten' && !it.id && !(it.o && Number.isFinite(it.o.w))) o.wa = true;
-    if (o.wa) {
-      o.w = D.w;
-      if (o.dg || (!o.wg && o.d === D.d)) {
-        o.d = D.d;
-        o.da = true;
-      }
-    }
-    return o;
-  };
   function suche(it, x, y, items, built) {
-    const o = wunsch(it),
+    const o = GBPASSREIN.wunsch(it),
       war = { d: GBKAT.opts(it.typ, it.o || {}).d, an: it.o && it.o.an, az: it.az, fuge: it.o && it.o.fuge },
       q = GBPASSREIN.ort(GBKAT.typ(it.typ), o, x, y, hosts(items, it.id, built), GBPASSUNG.tabu(items, it, built), war);
     return q && { q, o };
@@ -141,6 +123,6 @@ export const GBANBAU = (() => {
     if (GBKAT.typ(it.typ).anbau) durchSetzen(it, r, items); // garten-oeffnung: the passage into the house, as its wall has it
     return r;
   }
-  return { REICH, wand, hosts, ort, anlegen, formen, istAnbau, durchLage };
+  return { REICH, wand, hosts, ort, anlegen, formen, istAnbau, durchLage, umgelegt: GBPASSREIN.umgelegt };
 })();
 window.GBANBAU = GBANBAU;

@@ -1028,6 +1028,8 @@ export const GBBAU = (() => {
   // chooses that where it is placed; here only for a plan that says nothing of it). It never rises through the house's roof.
   function raumFit(T0, o) {
     let U = null;
+    // (a saddle roof that could not be built – nothing measured to go by: rather free than through the house's roof)
+    if (o.form === 'giebel') return { form: 'frei' };
     if (o.an && o.traufe > 0 && o.form !== 'frei') {
       U = GBPASSREIN.unterDach(T0, o, o.traufe);
       if (!o.form && U.h < Math.min(1.95, o.h) - 0.02) return { form: 'frei' };
@@ -1165,7 +1167,7 @@ export const GBBAU = (() => {
     const hw = o.w / 2,
       hd = o.d / 2,
       ps = 0.12,
-      an = !!o.an && o.form !== 'frei',
+      an = !!o.an && o.form !== 'frei' && o.form !== 'giebel',
       deck = T0.anbau === 'veranda',
       zB = deck ? 0.16 : 0, // the floor: the deck's boards, or the ground
       y1 = hd - ps / 2, // the posts' row at the front
