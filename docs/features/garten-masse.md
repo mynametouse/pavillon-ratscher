@@ -111,8 +111,7 @@ das Teil höchstens alle 120 ms neu (`GB3D.sync`; im Test 6 Neubauten für 1 m i
   von Actions gesehen) war das Störendste.
 - **Klassen mit Vorsatz:** die Seite versteckt im Plan alles mit der Klasse `hint` – ein Schild mit `class="… hint"` war da, aber
   unsichtbar (im ersten Bild gefunden); der Test prüft seitdem die sichtbare Fläche jedes Schilds.
-- **Nicht gebaut:** Griffe im Vogelblick (der Auftrag nennt den Haken der Draufsicht; dort greift `griff`); Schilder für eine gewählte
-  Pflanze, für ein Gebäude von heute oder den Pavillon.
+- **Nicht gebaut:** Griffe im Vogelblick und zu Fuß (der Auftrag nennt den Haken der Draufsicht; dort greift `griff`).
 
 ## Testen
 
@@ -156,7 +155,7 @@ das Bildschirmfoto auf Actions) und `*.jpg` (Bild mit Überlagerung).
 - **Einrasten im Plan** braucht den Haken in `gb_modus.js` (unten). Geprüft ist es mit einem Stellvertreter im Test, der nach dem
   `move` des Modus dieselben Aufrufe macht; mit dem echten Haken noch nicht.
 - **`GBAU.setze`**: der Zweig in `fertig()` ist ungetestet, bis es die Funktion gibt (der Weg ohne sie ist getestet).
-- Griffe im Vogelblick und zu Fuß; Schilder für Pflanzen, Gebäude von heute und den Pavillon (nicht im Auftrag).
+- Griffe im Vogelblick und zu Fuß.
 - Telefon: Griffe haben 16 Pixel Fangweite für Finger; ausprobiert ist es nur mit der Maus.
 
 ## Für den Lead

@@ -59,11 +59,38 @@ export const GGMASSE = (() => {
   // metres on the ground per pixel of the plan
   const wpp = () => (SITEPLAN.wpp ? SITEPLAN.wpp() : P.th / Math.max(1, stage.clientHeight));
   const imPlan = () => P.mode === 'top' && SITEPLAN.S.on;
+  // a building of today (or the pavilion) as a rectangle from its site corners: centre, heading, half spans
+  function rechteck(f) {
+    return {
+      x: (f[0][0] + f[1][0] + f[2][0] + f[3][0]) / 4,
+      y: (f[0][1] + f[1][1] + f[2][1] + f[3][1]) / 4,
+      az: (Math.atan2(f[1][0] - f[0][0], f[1][1] - f[0][1]) * 180) / Math.PI,
+      hx: Math.hypot(f[1][0] - f[0][0], f[1][1] - f[0][1]) / 2,
+      hy: Math.hypot(f[3][0] - f[0][0], f[3][1] - f[0][1]) / 2,
+    };
+  }
+  // a plant, a building of today, the pavilion as a thing with a footprint: the distances of a chosen one – no handles, no drag
+  function pseudo(sel) {
+    const S = site();
+    if (!S || !sel) return null;
+    if (sel.art === 'pflanze') {
+      const p = GPLAN.state.items ? GPLAN.state.items[sel.id] : null;
+      if (!p) return null;
+      const B = { foot: { hx: 0.15, hy: 0.15, ver: 0 }, facts: { klein: true } };
+      return { id: 'p:' + sel.id, x: p.x, y: p.y, az: 0, B };
+    }
+    if (sel.art !== 'bestand' && sel.art !== 'pavillon') return null;
+    const b = (S.buildings || []).find(q => q.key === (sel.art === 'pavillon' ? 'pavillon' : sel.id));
+    if (!b || !b.foot || b.foot.length < 4) return null;
+    const r = rechteck(b.foot),
+      B = { foot: { hx: r.hx, hy: r.hy, ver: 0 }, facts: { name: b.name, klein: false } };
+    return { id: 'b:' + b.key, x: r.x, y: r.y, az: r.az, key: b.key, B };
+  }
   // the thing chosen: the frame's selection where the frame runs, else the mode's own
   function gewaehlt() {
     const G = window.GG,
       s = G && G.on ? G.sel : undefined;
-    if (s !== undefined) return s && s.art === 'bau' ? item(s.id) : null;
+    if (s !== undefined) return s ? (s.art === 'bau' ? item(s.id) : pseudo(s)) : null;
     return item(GBAU.ui.sel);
   }
   // a thing of the plan with its construction (the mode keeps it), all of them
@@ -75,7 +102,10 @@ export const GGMASSE = (() => {
   // with text („9,1 m zur Grenze · 2,0 m zur Garage“) and stufe ('ok' | 'hint' | 'warn' | '': what the adviser says about the boundary)
   function abstaende(it) {
     const v = voll(it),
-      A = GBMASSE.abstaende(v, alle(), site());
+      S = site(),
+      // a building of today or the pavilion chosen: the nearest building of today is another one – itself is dropped
+      siteAdj = v && v.key && S ? { boundary: S.boundary, buildings: S.buildings.filter(b => b.key !== v.key) } : S,
+      A = GBMASSE.abstaende(v, alle(), siteAdj);
     A.text = GBMASSE.text(A);
     A.stufe = GBMASSE.stufe(v, A);
     return A;

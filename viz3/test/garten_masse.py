@@ -8,7 +8,8 @@
 #           guide lines, the angle
 #   messen  plan: point after point, legs, the sum, corners and the foot of the perpendicular catch; bird's view; on foot the tape (E)
 #   gg      with the real frame (gg/gg_rahmen.js, page loaded with ?modus=garten&gg=1 – runs alone): the tool „Messen“, the keys handed
-#           over, the hint line, the frame's selection, a handle drag as one step of its history, no label under a panel; bird's view, on foot
+#           over, the hint line, the frame's selection, a plant, a building of today, the pavilion as pseudo things (the same distances, no
+#           handles), a handle drag as one step of its history, no label under a panel; bird's view, on foot
 #   kosten  what the per-frame callback costs in the three views
 #   ende    after „Beenden“ nothing is left
 # Pictures in out/garten_masse/ (page pictures *.png).
@@ -541,6 +542,11 @@ with lib.browser() as b:
         for _ in range(n):
             E("new Promise(r => requestAnimationFrame(() => r()))")
 
+    def rend():
+        steps(2)
+        raf()
+        E("TM.neu()")
+
     def gg():
         # the real frame (gg/gg_rahmen.js – the page was loaded with ?modus=garten&gg=1): the tool, the keys, the hint line, its selection,
         # its one history, its panels
@@ -678,6 +684,25 @@ with lib.browser() as b:
         pg.click('#gghebel [data-v=plan]')
         landen()
         steps(4)
+        # a plant, a building of today, the pavilion, chosen as pseudo things (A-2026-12-20-011): the same distances as a planned thing, no handles
+        apfel = J("(GPLAN.data.db.list.map(p => p.id).find(p => p.startsWith('apfel')) || GPLAN.data.db.list[0].id)")
+        b0 = J("(() => { const b = GPLAN.site().buildings.find(q => q.key !== 'pavillon'); return { k: b.key, n: b.name }; })()")
+        E(f"GPLAN.add('{apfel}', 3, -13)")
+        rend()
+        z1 = J("({ sel: GG.sel, n: TM.n('.gg-masse-g'), L: TM.pills().map(p => [p.t, p.seen]), unter: TM.unter() })")
+        ck('a plant in the frame: its distances to the boundary and the nearest building of today, seen, under no panel – and no handles (it is not planned)', z1['sel'] == {'art': 'pflanze', 'id': 0} and z1['n'] == 0 and len(z1['L']) >= 1 and all(l[1] for l in z1['L']) and any('Grenze' in l[0] for l in z1['L']) and z1['unter'] == [], json.dumps(z1, ensure_ascii=False))
+        bild('gg_d_pflanze')
+        E(f"GG.waehle('bestand', '{b0['k']}')")
+        rend()
+        z2 = J("({ sel: GG.sel, n: TM.n('.gg-masse-g'), L: TM.pills().map(p => [p.t, p.seen]), unter: TM.unter() })")
+        ck('a building of today in the frame: its distances, itself is not counted, seen, under no panel, no handles', z2['sel'] == {'art': 'bestand', 'id': b0['k']} and z2['n'] == 0 and len(z2['L']) >= 1 and all(l[1] for l in z2['L']) and any('Grenze' in l[0] for l in z2['L']) and not any(b0['n'] in l[0] for l in z2['L']) and z2['unter'] == [], json.dumps(z2, ensure_ascii=False))
+        bild('gg_e_bestand')
+        E("GG.waehle('pavillon', 'pavillon')")
+        rend()
+        z3 = J("({ sel: GG.sel, n: TM.n('.gg-masse-g'), L: TM.pills().map(p => [p.t, p.seen]), unter: TM.unter() })")
+        ck('the pavilion in the frame: its distances, itself is not counted, seen, under no panel, no handles', z3['sel'] == {'art': 'pavillon', 'id': 'pavillon'} and z3['n'] == 0 and len(z3['L']) >= 1 and all(l[1] for l in z3['L']) and any('Grenze' in l[0] for l in z3['L']) and not any('Pavillon' in l[0] for l in z3['L']) and z3['unter'] == [], json.dumps(z3, ensure_ascii=False))
+        bild('gg_f_pavillon')
+        E("GG.waehle(null); GPLAN.remove(0); 0")
         E("TM.leer()")
 
     def kosten():
