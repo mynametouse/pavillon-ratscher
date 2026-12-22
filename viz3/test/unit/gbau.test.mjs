@@ -116,6 +116,23 @@ test('the adviser: boundary, brook, overlap, roof pitch, fire, building law', ()
   assert.ok(ks(W).includes('grenze-3m') && ks(W).includes('ofen') && /Feuerstätte/.test(W.find(w => w.k === 'grenze-3m').grund));
   W = GBREGELN.check([it(1, 'laube', 0, -20.5)], site, {});
   assert.ok(ks(W).includes('grenze-aussen'));
+  // echt-bauen: a plot with a corner pointing inwards – all four corners of the hut are inside, its long side runs over the foreign ground
+  const L = Object.assign({}, site, {
+    buildings: [],
+    boundary: [
+      [-20, -20],
+      [20, -20],
+      [20, 0],
+      [0.5, 0],
+      [0, -3],
+      [-0.5, 0],
+      [-20, 0],
+    ],
+  });
+  W = GBREGELN.check([it(1, 'laube', 0, -1.95)], L, {});
+  const eck = GBREGELN.corners({ x: 0, y: -1.95, az: 270 }, GBREGELN.wallRect(GBBAU.build('laube', {})));
+  assert.ok(eck.every(p => GBREGELN.inP(p, L.boundary)) && !GBREGELN.ganzIn(eck, L.boundary), 'the corners alone do not show it ' + JSON.stringify(eck));
+  assert.ok(ks(W).includes('grenze-aussen'), ks(W).join());
   // at the brook, on another building, two on each other
   W = GBREGELN.check([it(1, 'laube', 0, 17)], site, {});
   assert.ok(ks(W).includes('bach'), ks(W).join());
