@@ -286,6 +286,11 @@ export const GBHEFT = (() => {
         liste.push(P);
       }
       if (k.length < P.k.length) P.k = k;
+      // up to 3 mm apart: cut all to the longest
+      HO.forEach((h, i) => {
+        if (h.l > P.holz[i].l) P.holz[i] = Object.assign({}, h);
+      });
+      if (M.art === 'stab' && P.mass.art === 'stab' && M.l > P.mass.l) P.mass = M;
       P.ids.push(id);
       P.namen.push(t.name);
       P.n++;
@@ -1108,6 +1113,8 @@ export const GBHEFT = (() => {
     kiste,
     stab,
     masse,
+    hoelzer,
+    istHolz,
     stamm,
     positionen,
     massText,

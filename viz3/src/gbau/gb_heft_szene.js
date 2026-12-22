@@ -86,7 +86,7 @@ export const GBHEFTSZENE = (() => {
         r = BI.rahmen(teile.length ? teile : bleibt.flatMap(t => t.p), K);
         // on the bare ground: at least the place itself
         const g = BI.rahmen([{ t: 'plane', m: 'boden', a: [bau[0], bau[1], bau[2], bau[3]], z: 0 }], K);
-        r = [Math.min(r[0], g[0]), Math.max(r[1], g[1]), Math.min(r[2], g[2]), Math.max(r[3], g[3])];
+        r = r ? [Math.min(r[0], g[0]), Math.max(r[1], g[1]), Math.min(r[2], g[2]), Math.max(r[3], g[3])] : g;
         RAHMEN.set(k, r);
       }
       const neu = szene(nr).filter(NEU);
@@ -105,6 +105,7 @@ export const GBHEFTSZENE = (() => {
         neu.flatMap(e => e.p),
         K
       );
+      if (!q) return { r, nah: 1 };
       r = [Math.min(r[0], q[0]), Math.max(r[1], q[1]), Math.min(r[2], q[2]), Math.max(r[3], q[3])];
       const bw = r[1] - r[0],
         bh = r[3] - r[2],

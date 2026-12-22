@@ -271,6 +271,7 @@ gg/gg_einrichten.js         # feat/garten-innen furnishing in the mode: properti
 gbau/gb_projekte.js         # feat/garten-listen year and state of every planned thing, the project list by year with cost, wood and work – pure (GBPROJ)
 gg/gg_projekte.js           # feat/garten-listen the window „Projekte“ under the bar, year and state in the properties (GGPROJEKTE)
 gg/gg_gartenplan.js         # feat/garten-listen the garden plan as a page to print: plan with measures, pictures of the views, years, lists, hints (GGGARTENPLAN)
+gg/gg_heft.js               # echt-bauen heft the building booklet from the garden: window with progress, print or PDF, one file; GGHEFT.oeffne(id) (GGHEFT)
 # echt-bauen: four people build a planned thing step by step – to watch and to build along (docs/plans/auftraege/echt-bauen.md)
 gg/gg_werkzeug.js           # echt-bauen hand the tools in the builders' hands (GGWERKZEUG)
 gg/gg_hand_rig.js           # echt-bauen hand the skeleton of a builder: poses from clips, arms and legs that reach (GGRIG)

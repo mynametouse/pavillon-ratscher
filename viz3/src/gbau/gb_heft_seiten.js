@@ -530,6 +530,15 @@ export const GBHEFTSEITEN = (() => {
     // ---- how to read it, contents (filled in when all pages are known)
     const lese = seiten.length;
     seiten.push({ abschnitt: 'So liest du dieses Heft', html: '' });
+    // ---- in its place: the garden's own pictures, where there are any (gg/gg_heft.js) – to show, also at the building office
+    if ((o.fotos || []).length)
+      dazu('garten', 'So steht es im Garten', [
+        abs('Bilder aus dem Gartenmodell, zum Zeigen: der Familie, dem Zimmermann oder beim Bauamt.', { nach: 3 }),
+        ...o.fotos.slice(0, 2).map(q => ({
+          h: 114,
+          html: `<figure class="foto" style="height:114mm"><img src="${q.url}" alt="${esc(q.titel)}"><figcaption>${esc(q.titel)}</figcaption></figure>`,
+        })),
+      ]);
     // ---- measure first
     const MS = GBHEFT.messen(B, W),
       artText = { modell: 'aus dem Modell', angenommen: 'angenommen', gemessen: 'gemessen' };
@@ -922,6 +931,7 @@ p b{font-weight:700}small,.lei{font-size:10pt}.lei{color:#4c4a45}
 .dazu.gut{padding-top:3.500mm;font-size:10.500pt;height:8.500mm}.gz{font-size:10pt;line-height:4.700mm;padding-left:5mm;margin-bottom:1.400mm;position:relative}.gz::before{content:'';position:absolute;left:0;top:1.900mm;width:2.500mm;border-top:.450mm solid #141414}
 .wz{display:grid;grid-template-columns:7mm 48mm 33mm 7mm 48mm 33mm;column-gap:.800mm;align-items:start;padding:.800mm 0 0;font-size:10pt;line-height:4.700mm;border-bottom:.200mm solid #a9a59b}.wz.ek{grid-template-columns:7mm 64mm 16mm 7mm 64mm 16mm}
 .paar{display:grid;grid-template-columns:88mm 88mm;gap:4mm}.paar figcaption{font-size:10pt;font-weight:700}
+.foto img{display:block;width:100%;height:105mm;object-fit:cover;border:.250mm solid #a9a59b}.foto figcaption{font-size:10pt;font-weight:700;line-height:7mm}
 .tel p{display:flex;align-items:flex-end;height:9mm}.tel span{width:70mm}.tel i{flex:1;border-bottom:.300mm solid #141414}
 .linien i{display:block;height:9mm;border-bottom:.200mm solid #a9a59b}
 .leiste{position:sticky;top:0;z-index:5;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px;background:#141414;color:#fff;font:400 15px/1.300 system-ui,sans-serif;align-items:center}.leiste button{font:600 15px system-ui,sans-serif;min-height:40px;padding:8px 18px;border:0;border-radius:8px;background:#fff;color:#141414;cursor:pointer}.leiste button.haupt{background:#f0a35a}

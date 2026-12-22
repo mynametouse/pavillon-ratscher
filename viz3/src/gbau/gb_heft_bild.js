@@ -305,6 +305,10 @@ export const GBHEFTBILD = (() => {
         K = fertig(V, [{ v: V.map((_, i) => i), n: [0, 0, 1] }], { blatt: true });
       } else K = rohr(p);
     } else if (p.t === 'ball') K = kugel(p);
+    else if (p.t === 'pflanze')
+      // a plant of a bed is a picture in the app: here a small round bush of its height
+      K = kugel({ c: [p.c[0], p.c[1], p.c[2] + p.h * 0.5], r: p.h * 0.3, sz: 1.6 });
+    else if (p.t === 'huelle') K = koerper({ t: 'box', a: p.a });
     else if (p.t === 'plane') {
       const [x0, x1, y0, y1] = p.a;
       K = fertig(
@@ -360,6 +364,18 @@ export const GBHEFTBILD = (() => {
     w_wasser: [205, 222, 230],
     w_bach: [205, 222, 230],
     bl_gelb: [240, 200, 60],
+    pflanze: [203, 219, 190],
+    heckelaub: [203, 219, 190],
+    heckekern: [203, 219, 190],
+    rasen1: [222, 230, 208],
+    fl_erde: [219, 206, 187],
+    fl_kies: [226, 222, 212],
+    mulch: [206, 192, 176],
+    sand: [238, 228, 204],
+    glut: [236, 170, 130],
+    asche: [196, 194, 190],
+    ofen: [186, 188, 190],
+    reifen: [170, 170, 172],
   };
   // … and the finished building on the title page, a little stronger
   const KRAFT = {
@@ -397,6 +413,18 @@ export const GBHEFTBILD = (() => {
     wasser: [120, 164, 184],
     w_wasser: [120, 164, 184],
     w_bach: [120, 164, 184],
+    pflanze: [106, 150, 82],
+    heckelaub: [100, 140, 78],
+    heckekern: [100, 140, 78],
+    rasen1: [150, 178, 116],
+    fl_erde: [150, 124, 98],
+    fl_kies: [203, 197, 184],
+    mulch: [128, 100, 78],
+    sand: [222, 204, 160],
+    glut: [222, 110, 54],
+    asche: [140, 138, 134],
+    ofen: [84, 86, 90],
+    reifen: [70, 70, 72],
   };
   const DURCH = { glas: 0.3, dach_glas: 0.3, wgsteg: 0.42 }; // panes: how much of them covers what stands behind
   const GLASFARBE = { glas: [186, 214, 226], dach_glas: [186, 214, 226], wgsteg: [206, 220, 224] };
