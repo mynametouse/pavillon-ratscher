@@ -189,6 +189,7 @@ gbau/gb_oeffnung_rein.js    # garten-oeffnung the windows and doors of a planned
 gbau/gb_gelaende.js         # echt-bauen gelaende walls, terraces, steps, a sunken seat, mounds, boulders: stones in courses, parts, walk surfaces – pure, imports nothing (GBGEL)
 gbau/gb_gelaende_werk.js    # echt-bauen gelaende how they and the ponds, beds and terraces are built: digging, ballast, liner, course by course – pure (GBGELWERK)
 gbau/gb_katalog.js          # feat/gartenbau the catalogue: types, options, limits – pure (GBKAT)
+gbau/gb_wg_plan.js          # echt-bauen … how it is built: the steps with texts, tools, hands and what is needed only for a time – pure (GBWGPLAN)
 gbau/gb_wg.js               # echt-bauen a winter garden at a gable: a saddle roof under the house's verge, piece by piece, with its own building plan – pure (GBWG)
 gbau/gb_bau.js              # feat/gartenbau the construction of a building from its options: parts, colliders, doors, timber – pure (GBBAU)
 gbau/gb_liste.js            # feat/gartenbau timber and material list, rough cost – pure (GBLISTE)

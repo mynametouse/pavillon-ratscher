@@ -46,6 +46,11 @@ export const GBBAU = (() => {
       pipe(m, ax, c, len, r, x = {}) {
         P.push(Object.assign({ t: 'pipe', m, ax, c, len, r }, x));
       },
+      // echt-bauen: a bar of square cross-section at any slant from von to bis ([x, y, z]): a brace, a prop, a ladder's rail, a steel
+      // strap; q: [width, height] m, n: where its height points (a slope's normal; default upright)
+      stab(m, von, bis, q, x = {}) {
+        P.push(Object.assign({ t: 'stab', m, von, bis, q }, x));
+      },
       // x (garten-realismus, V21b – a field stone): knorrig: a seed – the ball pushed in and out a little, s: [along x, along y]
       // drawn out, rot: turned about the vertical
       ball(m, c, r, sz = 1, det = 1, x = null) {
