@@ -11,7 +11,9 @@ globalThis.window = globalThis;
 globalThis.addEventListener ||= () => {};
 globalThis.removeEventListener ||= () => {};
 globalThis.document ||= { body: { dataset: {} }, activeElement: null };
-registerHooks({ resolve: (s, c, next) => (/\/gg_mitbau\.js$/.test(c.parentURL || '') && SPIEL.test(s) ? next(ERSATZ, c) : next(s, c)) });
+registerHooks({
+  resolve: (s, c, next) => (/\/gg_mitbau\.js$/.test(c.parentURL || '') && SPIEL.test(s) ? next(ERSATZ, c) : next(s, c)),
+});
 const E = await import(ERSATZ),
   THREE = await import('three'),
   { GBBAU } = await import('../../src/gbau/gb_bau.js'),
@@ -33,7 +35,13 @@ const WIRT = {
   wandOk: 2.15,
   oeff: [],
 };
-const werk = typ => GBWERK.planVon(GBBAU.build(typ, typ === 'anbau-wintergarten' ? { an: 'bungalow', traufe: 1.96, form: 'giebel', wirt: WIRT, w: 3.6, d: 3.1 } : {})),
+const werk = typ =>
+    GBWERK.planVon(
+      GBBAU.build(
+        typ,
+        typ === 'anbau-wintergarten' ? { an: 'bungalow', traufe: 1.96, form: 'giebel', wirt: WIRT, w: 3.6, d: 3.1 } : {}
+      )
+    ),
   frei = (x, y) => y > -1.62 || Math.abs(x) > 3.4, // the house behind the winter garden
   site = typ => R.plane(werk(typ), typ === 'anbau-wintergarten' ? { frei } : {});
 const nah = (a, b, tol) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) <= tol;
@@ -83,7 +91,13 @@ test('people: nobody jumps, and hardly ever does somebody stand in somebody else
       for (let t = 0; t <= D.T; t += 0.1) {
         Q.stand(P, D, t, S);
         const L = S.leute.map(q => [q.x, q.y]);
-        if (vor) L.forEach((q, w) => assert.ok(Math.hypot(q[0] - vor[w][0], q[1] - vor[w][1]) < 0.55, `${typ}, step ${i + 1}, ${t.toFixed(1)} s: person ${w} jumps`));
+        if (vor)
+          L.forEach((q, w) =>
+            assert.ok(
+              Math.hypot(q[0] - vor[w][0], q[1] - vor[w][1]) < 0.55,
+              `${typ}, step ${i + 1}, ${t.toFixed(1)} s: person ${w} jumps`
+            )
+          );
         vor = L;
         n++;
         for (let a = 0; a < 4; a++)
@@ -125,7 +139,11 @@ test('what the plan says about standing places is kept', () => {
   for (const g of P.W.schritte[i].griffe) {
     if (!g.stand) continue;
     const o = D.orte.get(g) || D.orte.get('setz:' + g.teil);
-    if (o) assert.ok(Math.hypot(o.Z[0].x - g.stand[0], o.Z[0].y - g.stand[1]) < 0.9, `step ${i + 1}: stands ${o.Z[0].x.toFixed(2)}, ${o.Z[0].y.toFixed(2)}, wanted ${g.stand}`);
+    if (o)
+      assert.ok(
+        Math.hypot(o.Z[0].x - g.stand[0], o.Z[0].y - g.stand[1]) < 0.9,
+        `step ${i + 1}: stands ${o.Z[0].x.toFixed(2)}, ${o.Z[0].y.toFixed(2)}, wanted ${g.stand}`
+      );
   }
 });
 

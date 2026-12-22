@@ -327,6 +327,7 @@ export const GGMIT = (() => {
   function phase(u, ph) {
     u.ph = ph;
     u.t = 0;
+    u.da = 0;
     u.warm = false;
     if (ph === 'heben') {
       const C = trupp(u);
@@ -775,7 +776,7 @@ export const GGMIT = (() => {
         label: u.bereit || !u.zwei ? `${teilName(u)} nehmen${mit ? ` (mit ${mit})` : ''}` : `${mit} kommt gleich …`,
         geht: u.bereit || !u.zwei,
         orte: [u.Z[0], u.Z[1] || u.Z[0], { x: p.m[0], y: p.m[1] }],
-        r: 1.35,
+        r: 1.7,
         tu() {
           // at the end of the stack where one stands
           if (u.zwei && u.Z[1]) {
@@ -801,7 +802,7 @@ export const GGMIT = (() => {
         label: (u.art === 'nimm' ? 'Wegnehmen' : TUN[art] || 'Arbeiten') + (was ? ': ' + was.name : ''),
         geht: true,
         orte: [u.Z[0], { x: u.an[0], y: u.an[1] }],
-        r: 1.4,
+        r: 1.7,
         hold: u.dauer,
         art,
       };
@@ -813,7 +814,7 @@ export const GGMIT = (() => {
         label: d ? `${M.P.T.get(u.ids[u.k]).name} setzen` : 'Gleich: erst muss das Teil darunter sitzen',
         geht: d,
         orte: [...u.Zs, { x: m.c[0], y: m.c[1] }],
-        r: 1.5,
+        r: 2,
         tu: () => phase(u, 'setze'),
       };
     }
@@ -1407,6 +1408,9 @@ export const GGMIT = (() => {
     if (!M) return;
     M.tat = tat();
     const u = M.mein;
+    // who has looked for the way for a while may reach further
+    if (u) u.da += dt;
+    if (M.tat && u.da > 14) M.tat.r += Math.min(2, (u.da - 14) * 0.25);
     wechselFigur(!!u && (u.ph !== 'hin' || !!M.probe));
     for (const a of M.A) person(a, dt);
     const z = zeichen();
