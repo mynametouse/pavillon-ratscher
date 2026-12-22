@@ -27,7 +27,8 @@ export const GBHEFT = (() => {
           k[2 * i + 1] = Math.max(k[2 * i + 1], v + r);
         });
     for (const p of parts || []) {
-      if (p.t === 'box') {
+      if (p.t === 'box' || p.vsw) {
+        // (natur-wasser: a turned or bent shape by its box)
         auf(p.a[0], p.a[2], p.a[4]);
         auf(p.a[1], p.a[3], p.a[5]);
       } else if (p.t === 'prism') {

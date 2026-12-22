@@ -149,6 +149,7 @@ export const GBECHTREIN = (() => {
         z0 = zl;
         h = zh - zl;
       } else continue;
+      if (z0 + h <= 0.02) continue; // natur-wasser: what lies in the ground (a tank, a well's pipe) shades nothing
       // its thinner side: a lath or a wire counts for less than a post or a wall, but a thin board shades like a thick one –
       // it is drawn at least as wide as the shade is soft (dicker below)
       const dick = q[0] === 0 ? Math.min(q[2] - q[1], q[4] - q[3]) : 2 * q[3],
