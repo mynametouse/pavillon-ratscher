@@ -473,4 +473,12 @@ export const GLDATA = (() => {
   // voices for the fixed lines (audio/stimme.js profiles, registered when the mode starts)
   return { ORTE, CAST, KLEID, TATEN, T, CHAT, FEED, RADIO, SUSHI, WAGEN, J89 };
 })();
+// lage: with the garden at its real place (core/gartenrahmen.js) its two places go with the bungalow they lie beside (game/walkable.js ORT) – as
+// numbers of the drawing one lay in the carport, the other in the bungalow. In Node (unit tests) there is neither: the numbers above
+if (typeof window !== 'undefined' && window.LAGE && window.LAGE.an && window.ORT) {
+  const { garten, moped } = GLDATA.ORTE;
+  garten.pos = window.ORT.haus('bungalow', garten.pos[0], garten.pos[1]);
+  moped.pos = window.ORT.haus('bungalow', moped.pos[0], moped.pos[1]);
+  moped.az = window.ORT.hausAz('bungalow', moped.az);
+}
 if (typeof window !== 'undefined') window.GLDATA = GLDATA;
