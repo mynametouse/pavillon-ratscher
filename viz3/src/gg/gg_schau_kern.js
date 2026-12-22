@@ -2,7 +2,7 @@
 // Everything it needs is handed in, so that it runs in the app (gg/gg_schau.js) and on the workbench page (tools/werkbank/schau.js):
 //   buehne(U, W, ort) → B
 //   U: { scene, geoOf(part) → geometry in the building's frame, mat(key) → material, figur(w) → the figure of person w or null (gg/gg_hand.js),
-//        schlaege(art) → { takt, bei } | null, boden(x, y) → z, frei(x, y) → may material lie there, hindernis() → [[x0, x1, y0, y1, z0, z1]] in
+//        schlaege(art, seconds) → { takt, bei } | null, boden(x, y) → z, frei(x, y) → may material lie there, hindernis() → [[x0, x1, y0, y1, z0, z1]] in
 //        site metres (what hides the view), dirty(shadow), melde(name, data),
 //        kamera: { lies() → { tgt, r, az, el }, setze(k), rand() → { l, r, t, b, W, H }, fov } | null }
 //   W: a WERKPLAN (docs/plans/auftraege/echt-bauen.md); ort: { x, y, az, z } the building's place in site metres
@@ -466,7 +466,8 @@ export const GGSCHKERN = (() => {
       _bl = [0, 0, 0],
       _pos = [0, 0, 0, 0],
       _n = [0, 0],
-      _gr = { an: _an, n: _n, teil: null, dauer: 0, boden: 0 },
+      _zi = [0, 0, 0],
+      _gr = { an: _an, n: _n, teil: null, dauer: 0, boden: 0, ziel: null },
       _hd = { l: _l, r: _r };
     const zuWelt = (p, o) => {
       o[0] = ort.x + p[0] * c - p[1] * s;
@@ -517,6 +518,8 @@ export const GGSCHKERN = (() => {
         _gr.teil = g.teil;
         _gr.dauer = g.b - g.a;
         _gr.boden = z;
+        // where the middle of a part being set will be: how near and how high its people stand
+        _gr.ziel = (g.art === 'setzen' || g.art === 'legen') && g.teil && P.M.has(g.teil) ? zuWelt(P.M.get(g.teil).c, _zi) : null;
         f.griff(g.art, _gr, o.t);
       } else if (o.tut !== 'geh') {
         if (o.blick) f.ruhe(zuWelt(o.blick, _bl));
@@ -617,7 +620,7 @@ export const GGSCHKERN = (() => {
       for (const g of D.griffe) {
         if (g.a >= a && g.a < b) melde('schau:griff', { wer: g.wer, art: g.art, an: zuWelt(g.an, [0, 0, 0]), teil: g.teil, takt: Q.raffer(D, g.a) * B.tempoK });
         if (g.b <= a || g.a >= b) continue;
-        const q = U.schlaege && U.schlaege(g.art);
+        const q = U.schlaege && U.schlaege(g.art, g.b - g.a);
         if (!q || !(q.takt > 0)) continue;
         const u = a - g.a,
           v = Math.min(b, g.b) - g.a;

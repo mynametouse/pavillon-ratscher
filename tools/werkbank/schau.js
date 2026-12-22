@@ -39,7 +39,7 @@ const U = {
   geoOf,
   mat,
   figur: w => (SCHAU.puppen ? null : GGHAND.figur(w)),
-  schlaege: a => (GGHAND.schlaege ? GGHAND.schlaege(a) : null),
+  schlaege: (a, d) => (GGHAND.schlaege ? GGHAND.schlaege(a, d) : null),
   loch: () => GGLOCH.feld(new WB.THREE.MeshStandardMaterial(GGLOCH.MAT)),
   auge: () => [WB.cam.position.x, -WB.cam.position.z, WB.cam.position.y],
   boden: () => 0,

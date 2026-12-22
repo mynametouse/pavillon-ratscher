@@ -83,7 +83,7 @@ export const GGSCHBUCH = (() => {
       hoch = Math.max(X.h * 0.6, 0.28 + (a > 1.25 ? a : b) / 2);
     } else if (T.art === 'platte2') {
       quer = 0.3 * s;
-      hoch = 0.34 + b / 2;
+      hoch = X.h * 0.42 + b / 2;
     } else if (T.art === 'karre') {
       // in the tray of the wheelbarrow, one on the other
       vor = 1.0;
@@ -360,6 +360,13 @@ export const GGSCHBUCH = (() => {
       fertig = new Set(),
       sitzt = new Map();
     // ---------------- standing places ----------------
+    // the body of a wheelbarrow: from the handles to the wheel
+    const naheKarre = (q, x, y, r) => {
+      const s = Math.sin(q.az * RAD),
+        c = Math.cos(q.az * RAD),
+        v = clamp((x - q.x) * s + (y - q.y) * c, 0.45, 1.6);
+      return Math.hypot(x - q.x - s * v, y - q.y - c * v) < r;
+    };
     // near `an`, on the side n, free, not where somebody else is at work
     function platz(an, n, d, w, o = {}) {
       const nn = n ? norm2(n[0], n[1]) : ausRichtung(an),
@@ -382,6 +389,9 @@ export const GGSCHBUCH = (() => {
               x = x0 + Math.sin(a) * d * k,
               y = y0 + Math.cos(a) * d * k;
             if (!freiBei(F, x, y)) continue;
+            if (KAR.some(q => o.karre !== q.k && naheKarre(q, x, y, 0.42))) continue;
+            // somebody with a barrow needs the room before him too
+            if (o.karre != null && [0.75, 1.3].some(v => !freiBei(F, x - Math.sin(a) * v, y - Math.cos(a) * v) || cur.some((c, z) => z !== w && Math.hypot(c.x - x + Math.sin(a) * v, c.y - y + Math.cos(a) * v) < 0.55))) continue;
             if (eng && cur.some((c, v) => v !== w && !(o.ohne || []).includes(v) && Math.hypot(c.x - x, c.y - y) < eng)) continue;
             return { x, y, az: azVon(an[0] - x, an[1] - y) };
           }
@@ -425,7 +435,7 @@ export const GGSCHBUCH = (() => {
       cur[w] = { x: q.x1, y: q.y1, az: q.az1, t: q.b };
       return q;
     };
-    const andere = L => [...cur.filter((c, v) => !L.includes(v)), ...KAR.map(q => ({ x: q.x + Math.sin(q.az * RAD) * 1.05, y: q.y + Math.cos(q.az * RAD) * 1.05 }))];
+    const andere = L => [...cur.filter((c, v) => !L.includes(v)), ...KAR.flatMap(q => [0.7, 1.05, 1.45].map(v => ({ x: q.x + Math.sin(q.az * RAD) * v, y: q.y + Math.cos(q.az * RAD) * v })))];
     // w walks to the place q (from ab on), → when it is there
     function geh(w, q, ab = 0, v = GEH, trag = null, x = null) {
       const c = cur[w],
@@ -769,7 +779,7 @@ export const GGSCHBUCH = (() => {
       let t = geh(w, zuK(K), ab);
       // to the stack, the tray before it
       const s = q.stell0(clamp(P.pose.get(L[0].id).u, -q.w / 2, q.w / 2), 1.6),
-        A = platz([s[0], s[1], 0], [Math.sin((q.az + 180) * RAD), Math.cos((q.az + 180) * RAD)], 0.05, w);
+        A = platz([s[0], s[1], 0], [Math.sin((q.az + 180) * RAD), Math.cos((q.az + 180) * RAD)], 0.05, w, { karre: K.k });
       A.az = azVon(q.stell0(0, 0)[0] - A.x, q.stell0(0, 0)[1] - A.y);
       if (Math.hypot(A.x - K.x, A.y - K.y) > 1.2) t = schiebe(w, K, A, null, GEH);
       const tl = tu(w, { art: 'holen', an: P.pose.get(L[0].id).m, teil: L[0].id, gerade: true }, t, 1.5);
@@ -785,7 +795,7 @@ export const GGSCHBUCH = (() => {
       const mx = L.reduce((e, X) => e + X.m.c[0] / L.length, 0),
         my = L.reduce((e, X) => e + X.m.c[1] / L.length, 0),
         g = L[0].u.setz || L[0].u.hol,
-        Zp = platz([mx, my, 0], g && g.n ? g.n : null, 2.1, w);
+        Zp = platz([mx, my, 0], g && g.n ? g.n : null, 2.1, w, { karre: K.k });
       t = schiebe(w, K, Zp, L, TRAG);
       text(t0, tl, satz(P, [w], 'fahren', L[0].id), L.length > 1 ? L.length + ' Stück' : wieSchwer(P.T.get(L[0].id), m));
       haende.set(L[0].leute.join(), { crew: L[0].leute, L, Z: L.map(amZiel), k: 0, t, karre: kk });
@@ -888,7 +898,7 @@ export const GGSCHBUCH = (() => {
         t0 = cur[w].t;
       geh(w, { x: K.x, y: K.y, az: K.az });
       const s = q.stell0(0, 1.5),
-        A = platz([s[0], s[1], 0], [Math.sin((q.az + 180) * RAD), Math.cos((q.az + 180) * RAD)], 0.05, w);
+        A = platz([s[0], s[1], 0], [Math.sin((q.az + 180) * RAD), Math.cos((q.az + 180) * RAD)], 0.05, w, { karre: K.k });
       A.az = azVon(q.stell0(0, -0.4)[0] - A.x, q.stell0(0, -0.4)[1] - A.y);
       if (Math.hypot(A.x - K.x, A.y - K.y) > 1.2) schiebe(w, K, A, null, GEH);
       const h = q.stell0(0, -0.2),
@@ -899,7 +909,7 @@ export const GGSCHBUCH = (() => {
       D.karren[K.k][D.karren[K.k].length - 1].voll = q.haufen;
       geh(w, { x: K.x, y: K.y, az: K.az });
       const S = D.karren[K.k];
-      schiebe(w, K, platz(an, n, 1.95, w), null, TRAG);
+      schiebe(w, K, platz(an, n, 1.95, w, { karre: K.k }), null, TRAG);
       S[S.length - 2].voll = q.haufen;
       S[S.length - 1].voll = q.haufen;
       S[S.length - 1].leer = cur[w].t + 1.5;
@@ -1654,6 +1664,42 @@ export const GGSCHBUCH = (() => {
     o[3] = clamp((ro / sin) * 1.02 + 0.6, 6, 13);
     return o;
   }
+  // ---------------------------------------------------------------- the same step for somebody who builds along ----------------------------------------------------------------
+  // What to do in step i, one thing after the other:
+  //   { art: 'teil', ids: [what one carries at once], zwei }            fetch it, set each at its place
+  //   { art: 'griff', g, an, teil, zeigt, mit: [what the others do] }   go there and do it
+  //   { art: 'guss', ids, g }                                           dig, fill, pour: it grows under one's hands
+  //   { art: 'nimm', ids }                                              take helping parts away
+  // and still: { zeige, tilge } – what comes and goes with the work
+  function aufgaben(P, i) {
+    const s = P.W.schritte[i],
+      { E, zeige, tilge } = posten(P, s),
+      O = [],
+      M = id => P.M.get(id);
+    for (const e of E) {
+      const v = O[O.length - 1];
+      if (e.art === 'teil' && M(e.id).lager === 'schuett') {
+        const g = e.guss || (e.vorlage && e.vorlage.guss) || { art: 'schaufeln' };
+        if (v && v.art === 'guss' && v.ids.length < 3 && gleichartig(P, v.ids[0], e.id)) v.ids.push(e.id);
+        else O.push({ art: 'guss', ids: [e.id], g });
+      } else if (e.art === 'teil') {
+        const m = M(e.id),
+          a = v && v.art === 'teil' ? M(v.ids[0]) : null,
+          zwei = brauchtZwei(m) && !(m.lager === 'stein' && P.karren.length),
+          kg = v && v.art === 'teil' ? v.ids.reduce((q, id) => q + M(id).kg, 0) + m.kg : 0;
+        // the first of its kind alone, then as many as one can carry
+        if (a && v.viele && gleichartig(P, v.ids[0], e.id) && v.zwei === zwei && v.ids.length < 6 && kg < (zwei ? 60 : 30)) v.ids.push(e.id);
+        else O.push({ art: 'teil', ids: [e.id], zwei, viele: O.some(q => q.art === 'teil' && gleichartig(P, q.ids[0], e.id)) });
+      } else if (e.art === 'griff') {
+        if (v && v.art === 'griff' && v.zeit === e.zeit) v.mit.push(e);
+        else O.push({ art: 'griff', g: e.g, zeit: e.zeit, teil: e.nach || null, zeigt: e.zeigt || null, bock: !!e.vor, mit: [] });
+      } else if (e.art === 'nimm') {
+        if (v && v.art === 'nimm') v.ids.push(e.id);
+        else O.push({ art: 'nimm', ids: [e.id], g: e.g });
+      }
+    }
+    return { O, zeige, tilge };
+  }
   // ---------------------------------------------------------------- a plan where there is none ----------------------------------------------------------------
   // A building without a WERKPLAN of its own (GBWERK not there, a type it does not know): its parts by building phase, the like ones in one
   // step – so that everything planned can be watched. B: what GBBAU.build returns
@@ -1732,7 +1778,10 @@ export const GGSCHBUCH = (() => {
   return {
     GUSS,
     VERB,
+    ABSTAND,
     posten,
+    aufgaben,
+    wendeNah,
     drehbuch,
     natur,
     raffer,

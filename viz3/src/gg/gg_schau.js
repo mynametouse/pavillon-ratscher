@@ -169,7 +169,7 @@ export const GGSCHAU = (() => {
       geoOf: GB3D.geoOf,
       mat: k => GB3D.mat(k, L.B.o),
       figur: w => GGHAND.figur(w),
-      schlaege: a => (GGHAND.schlaege ? GGHAND.schlaege(a) : null),
+      schlaege: (a, d) => (GGHAND.schlaege ? GGHAND.schlaege(a, d) : null),
       loch: () => GGLOCH.feld(plain(GGLOCH.MAT)),
       auge: () => [cam.position.x, -cam.position.z, cam.position.y],
       boden,
