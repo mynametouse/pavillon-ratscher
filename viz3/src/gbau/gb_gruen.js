@@ -9,6 +9,7 @@
 //   GBGRUEN.stufe(art, tag, k)       { g, bl, sa, tr } how far grown, how much in bloom, in seed, how dry – or null (nothing above the ground)
 //   GBGRUEN.ARTEN                    the kinds: h (m), b (spread, m), zeit (days of the year), bau (how it is built)
 // Pure: no three, no page. Deterministic: the same plant always looks the same. Drawn by gbau/gb_gruen_3d.js with one material.
+import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 import { GBARTEN } from './gb_gruen_arten.js';
 export const GBGRUEN = (() => {
   const { sin, cos, PI, min, max, sqrt, abs, floor, hypot, pow, atan2 } = Math,
@@ -813,11 +814,13 @@ export const GBGRUEN = (() => {
         ke = lin(A.kc || '#d9a520');
       if (w === 'bl') {
         const c = eigen(lin(A.farben ? A.farben[floor(R() * A.farben.length)] : A.fb), R, 0.08);
+        // (the middle stands on the petals: they rise towards it)
+        const auf = A.hang ? A.hang * 0.55 : r * 0.1;
         kegel(G, Q, e, n, r, A.hang ?? r * 0.12, A.breit ? Z.korb12 : Z.korb, mal(c, 0.8), c, { seg: 7, a0: R() * 6 });
         knopf(
           G,
           Q,
-          [e[0] + n[0] * (A.hang ?? 0) * 0.55, e[1] + n[1] * (A.hang ?? 0) * 0.55, e[2] + n[2] * (A.hang ?? 0) * 0.55],
+          [e[0] + n[0] * auf, e[1] + n[1] * auf, e[2] + n[2] * auf],
           n,
           r * (A.km || 0.3),
           r * (A.kh || 0.16),
@@ -1332,8 +1335,13 @@ export const GBGRUEN = (() => {
   }
   // the foot of a meadow: low leaves lying close, dark between them – instead of the bright lawn under single blades
   function teppich(G, Q, R, s, A, d) {
-    const gr = eigen(lin(A.gruen), R, 0.16),
-      gs = eigen(lin(A.spitzen), R, 0.16),
+    // (it is part of the lawn: in winter it goes dull and olive with the ground round it)
+    const fahl = c => {
+        const l = (0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]) * 0.86;
+        return farbe(c, [l * Q.jahr.ton[0], l * Q.jahr.ton[1], l * Q.jahr.ton[2]], 0.85 * Q.jahr.k);
+      },
+      gr = fahl(eigen(lin(A.gruen), R, 0.12)),
+      gs = fahl(eigen(lin(A.spitzen), R, 0.12)),
       n = 2;
     for (let i = 0; i < n; i++) {
       const a = R() * 6.2832,
@@ -1467,6 +1475,7 @@ export const GBGRUEN = (() => {
     const G = o.G || neu(),
       tag = o.tag ?? 160,
       cut = o.schnitt ? o.schnitt.filter(c => c <= tag) : [],
+      jahr = LAUBREIN.boden(tag),
       nach = cut.length ? tag - cut[cut.length - 1] : 999,
       wuchs = nach > 200 ? 1 : cut.length > 1 ? 0 : glatt(6, 58, nach);
     for (const e of liste) {
@@ -1490,6 +1499,7 @@ export const GBGRUEN = (() => {
           weich: A.weich || 1,
           flach: A.flach,
           dicht: A.dicht,
+          jahr,
         };
       BAU[A.bau](G, Q, R, s, A, clamp(o.fein ?? 1, 0.25, 1));
     }

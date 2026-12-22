@@ -45,6 +45,7 @@ export const GBPFLANZUNG = (() => {
       streuJe: 1.6,
     },
   };
+  const AUS = 0.4; // so far beyond its outline a meadow's last stems stand in the lawn (m)
   // a meadow: shares of its flowers, how many stems to the square metre, grasses that stand above the sward
   const WIESEN = {
     bunt: {
@@ -328,6 +329,30 @@ export const GBPFLANZUNG = (() => {
     return { pflanzen: out, steine: [], arten: [...new Set(out.map(p => p.art))], D };
   }
 
+  // n places along an outline, unevenly spaced: [x, y, the direction outwards]
+  function amRand(P, n, k) {
+    const S = [0],
+      m = P.length;
+    for (let i = 1; i <= m; i++) S.push(S[i - 1] + hypot(P[i % m][0] - P[i - 1][0], P[i % m][1] - P[i - 1][1]));
+    let j = 0;
+    return Array.from({ length: max(0, n) }, (_, i) => {
+      const s = ((i + rnd(i, k)) / n) * S[m];
+      while (j < m - 1 && S[j + 1] < s) j++;
+      const a = P[j],
+        b = P[(j + 1) % m],
+        l = S[j + 1] - S[j] || 1,
+        t = (s - S[j]) / l,
+        x = a[0] + (b[0] - a[0]) * t,
+        y = a[1] + (b[1] - a[1]) * t;
+      let nx = (b[1] - a[1]) / l,
+        ny = -(b[0] - a[0]) / l;
+      if (GBFORM.drin(P, x + nx * 0.03, y + ny * 0.03)) {
+        nx = -nx;
+        ny = -ny;
+      }
+      return [x, y, nx, ny];
+    });
+  }
   // a meadow: its flowers in clouds – here more of one kind, there more of another –, thinner and thicker places, a lower rim
   function wiese(P, art = 'bunt', o = {}) {
     const M = WIESEN[art] || WIESEN.bunt,
@@ -336,16 +361,14 @@ export const GBPFLANZUNG = (() => {
       ids = Object.keys(M.arten),
       g = ids.map(e => M.arten[e]),
       wo = GBFORM.gruppen(P, g, k + 5),
-      saum = o.saum ?? 0.25,
       je = M.je + M.gras,
-      // a large meadow takes fewer to the square metre: at most about 1000 stems
-      dicht = min(1, 1000 / max(1, F * je)),
+      U = GBFORM.laenge(P, true),
+      // a large meadow takes fewer to the square metre: at most about 1000 stems, those out in the lawn among them
+      dicht = min(1, 1000 / max(1, (F + U * AUS * 0.42) * je)),
       ab = sqrt(1 / (je * dicht)) * 0.92,
       out = [];
     GBFORM.streu(P, ab, k + 3).forEach((q, i) => {
-      const [x, y, r] = q,
-        d = GBFORM.abstand(P, x, y);
-      if (d < saum * (0.5 + 0.5 * r)) return;
+      const [x, y] = q;
       // clouds: thick and thin
       const w =
         0.5 +
@@ -354,8 +377,21 @@ export const GBPFLANZUNG = (() => {
       if (rnd(i, k + 11) > 0.45 + 0.75 * w) return;
       const X = x + (rnd(i, k + 13) - 0.5) * ab * 0.9,
         Y = y + (rnd(i, k + 17) - 0.5) * ab * 0.9;
+      const f = GBFORM.abstand(P, X, Y);
+      if (f < 0.02) return;
+      setz(X, Y, f, i);
+    });
+    // … and out into the lawn: single stems and flowers a foot beyond the outline, fewer the further out – nobody sees where the seed bag ended
+    const nA = round(U * AUS * je * dicht * 0.42);
+    amRand(P, nA, k + 61).forEach(([x, y, nx, ny], i) => {
+      const a = AUS * Math.pow(rnd(i, k + 67), 1.7);
+      setz(x + nx * a, y + ny * a, -a, i + 100000);
+    });
+    function setz(x, y, d, i) {
       let e;
-      if (rnd(i, k + 19) < M.gras / je) e = rnd(i, k + 23) < 0.62 ? 'w_rispe' : 'w_knaul';
+      // (further out rather the grasses)
+      if (rnd(i, k + 19) < M.gras / je + (d < 0 ? 0.12 - d * 0.5 : 0))
+        e = rnd(i, k + 23) < 0.62 ? 'w_rispe' : 'w_knaul';
       else if (rnd(i, k + 29) < 0.62) e = ids[wo(x, y)];
       else {
         let a = rnd(i, k + 31),
@@ -363,35 +399,46 @@ export const GBPFLANZUNG = (() => {
         while (j < g.length - 1 && (a -= g[j]) > 0) j++;
         e = ids[j];
       }
-      const f = GBFORM.abstand(P, X, Y);
-      if (f < 0.05) return;
       out.push({
         art: e,
-        x: X,
-        y: Y,
-        d: f,
-        h: 0.82 + 0.36 * rnd(i, k + 37) - 0.2 * (f < 0.5 ? 1 - f / 0.5 : 0),
+        x,
+        y,
+        d,
+        h: 0.82 + 0.36 * rnd(i, k + 37) - 0.24 * (d < 0.5 ? 1 - max(0, d) / 0.5 : 0) + 0.3 * min(0, d),
         k: round(rnd(i, k + 41) * 1e6),
         g: 0,
       });
-    });
+    }
     // the leafy foot of the sward (not counted among the flowers)
     const ab2 = max(0.4, sqrt(F / 700)),
       boden = GBFORM.streu(P, ab2, k + 47)
         .map((q, i) => ({ q, i, d: GBFORM.abstand(P, q[0], q[1]) }))
-        // (thinner and lower towards the rim, none at it: the sward runs out into the lawn)
-        .filter(e => e.d > 0.14 + 0.3 * e.q[2])
+        .filter(e => e.d > 0.26 + 0.22 * e.q[2])
         .map(({ q, i, d }) => ({
           art: 'w_boden',
           x: q[0],
           y: q[1],
           d,
-          h: (ab2 / 0.4) * (0.85 + 0.3 * q[2]) * min(1, 0.45 + d * 0.8),
+          h: (ab2 / 0.4) * (0.75 + 0.4 * q[2]),
           k: i * 7 + 1,
           g: -2,
         }));
+    // its rim: small tufts, thinner and thinner, some of them out in the lawn – no line, no arcs
+    amRand(P, round((U * 5.5) / max(1, ab2 / 0.45)), k + 71).forEach(([x, y, nx, ny], i) => {
+      const a = 0.24 - 0.44 * Math.pow(rnd(i, k + 73), 0.8);
+      if (rnd(i, k + 79) < 0.12 - a * 1.6) return;
+      boden.push({
+        art: 'w_boden',
+        x: x - nx * a,
+        y: y - ny * a,
+        d: a,
+        h: 0.3 + 0.26 * rnd(i, k + 83) + 0.5 * max(0, a),
+        k: i * 11 + 5,
+        g: -2,
+      });
+    });
     return { pflanzen: out, boden, arten: [...new Set(out.map(p => p.art))] };
   }
-  return { beet, wiese, STILE, WIESEN, abstand };
+  return { beet, wiese, amRand, STILE, WIESEN, AUS, abstand };
 })();
 if (typeof window !== 'undefined') window.GBPFLANZUNG = GBPFLANZUNG;
