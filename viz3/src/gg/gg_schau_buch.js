@@ -397,7 +397,8 @@ export const GGSCHBUCH = (() => {
     for (const [k, id] of nimmt.entries()) {
       if (U.has(id)) continue;
       const m = P.M.get(id);
-      if (P.ohne.has(id)) tilge.push(id);
+      if (P.ohne.has(id) || P.T.get(id).nach)
+        tilge.push(id); // (echt-bauen gelaende: a hole that goes over into the next one)
       // supports hold until everything of the step is in place; the rest is cleared first
       else E.push({ art: 'nimm', id, zeit: m.lager === 'holz' && setzt.length ? 1e6 : -2, i: k * 0.001, g: null });
     }
@@ -573,6 +574,7 @@ export const GGSCHBUCH = (() => {
       }
       const p = pfad(F, [c.x, c.y], [q.x, q.y], andere([w]));
       if (p.geist) D.geister++;
+      if (p.nah) q = bisDahin(p, q);
       const W = wegAus(p.p),
         T = Math.max(0.5, W.L / v + 0.4);
       seg(
@@ -581,6 +583,11 @@ export const GGSCHBUCH = (() => {
       );
       return a + T;
     }
+    // no way in: he stops where he gets nearest to it and hands things over from there
+    const bisDahin = (p, q) => {
+      const e = p.p[p.p.length - 1];
+      return { x: e[0], y: e[1], az: azVon(q.x - e[0], q.y - e[1]) };
+    };
     const warte = (w, bis, x) => {
       const c = cur[w];
       if (bis - c.t > 1e-3)
@@ -943,6 +950,7 @@ export const GGSCHBUCH = (() => {
       const W = Lt.map((w, k) => {
           const p = pfad(F, [cur[w].x, cur[w].y], [Z[k].x, Z[k].y], andere(Lt));
           if (p.geist) D.geister++;
+          if (p.nah) Z[k] = bisDahin(p, Z[k]);
           return wegAus(p.p);
         }),
         a = Math.max(cur[Lt[0]].t, cur[Lt[1]].t),
@@ -1286,7 +1294,7 @@ export const GGSCHBUCH = (() => {
         const p = T[k] && P.pose.get(T[k].id),
           m = T[k] && M(T[k].id);
         if (p && m.lager !== 'klein') {
-          const x = p.stapel.stell0(0, 0.45);
+          const x = p.stapel.stell0(leute.length > 1 ? (k - 0.5) * 0.9 : 0, 0.45);
           geh(w, { x: x[0], y: x[1], az: p.stapel.az }, 0, TRAG);
         }
       }
@@ -1713,6 +1721,7 @@ export const GGSCHBUCH = (() => {
     X.vz = [0, 1, 2].map(k => (dot(dreheQ(q, X.m.a[k], [0, 0, 0]), Te[k]) >= 0 ? 1 : -1));
     return X;
   }
+  const neuerPerson = () => ({ x: 0, y: 0, z: 0, az: 0, _i: 0, _d: null });
   function neuerStand() {
     const S = { leute: [], teile: new Map(), karren: [], fokus: [0, 0, 0], griffe: [], text: null };
     for (let k = 0; k < 2; k++)
@@ -2019,27 +2028,85 @@ export const GGSCHBUCH = (() => {
     o.q[2] = q[2];
     o.q[3] = q[3];
   }
+  // on which side the person a passes the person b on this way: decided once for the whole way, where the two are nearest to each other
+  const _va = neuerPerson(),
+    _vb = neuerPerson();
+  function vorbei(D, a, q, b) {
+    const L = q.seite || (q.seite = []);
+    if (L[b]) return L[b];
+    _va._d = _vb._d = null;
+    let bd = 1e9,
+      s = 1;
+    for (let t = q.a; t <= q.b; t += 0.15) {
+      person(D, a, t, _va);
+      person(D, b, t, _vb);
+      const dx = _vb.x - _va.x,
+        dy = _vb.y - _va.y,
+        d = dx * dx + dy * dy;
+      if (d >= bd) continue;
+      bd = d;
+      // he is to the right of the way: on by the left; both on the same way: one left, one right of it
+      const quer = dx * Math.cos(_va.az * RAD) - dy * Math.sin(_va.az * RAD);
+      s =
+        Math.abs(quer) < 0.12 && _vb.tut === 'geh' && Math.cos((_va.az - _vb.az) * RAD) > 0.3
+          ? a < b
+            ? 1
+            : -1
+          : quer > 0.02
+            ? -1
+            : 1;
+    }
+    return (L[b] = s);
+  }
   function stand(P, D, t, S) {
     for (let w = 0; w < S.leute.length; w++) person(D, w, t, S.leute[w]);
-    // nobody stands inside somebody else: two who come too close give way
-    for (let a = 0; a < S.leute.length; a++)
-      for (let b = a + 1; b < S.leute.length; b++) {
-        const A = S.leute[a],
-          B = S.leute[b];
-        if (A.trag && B.trag && A.trag[0] === B.trag[0]) continue;
+    // nobody walks through somebody else: who walks passes on the free side, softly, and is back on his way at its ends
+    for (let a = 0; a < S.leute.length; a++) {
+      const A = S.leute[a];
+      A._x = A._y = 0;
+      if (A.tut === 'steh') {
+        // who waits where somebody else is at work stands a step aside, and is back when it is his turn
+        for (let r = 0; r < 3; r++)
+          for (let b = 0; b < S.leute.length; b++) {
+            const B = S.leute[b];
+            if (
+              a === b ||
+              B.tut === 'geh' ||
+              (B.tut === 'steh' && b > a) ||
+              (A.trag && B.trag && A.trag[0] === B.trag[0])
+            )
+              continue;
+            const dx = A.x + A._x - B.x - (b < a ? B._x : 0),
+              dy = A.y + A._y - B.y - (b < a ? B._y : 0),
+              d = Math.hypot(dx, dy);
+            if (d >= 0.6) continue;
+            const k = (0.6 - d) * glatt(Math.min(t - A.seg.a, A.seg.b - t, t - B.seg.a, B.seg.b - t) / 0.6),
+              w = d > 0.05 ? Math.atan2(dx, dy) : (A.az + 90) * RAD;
+            A._x += Math.sin(w) * k;
+            A._y += Math.cos(w) * k;
+          }
+        continue;
+      }
+      if (A.tut !== 'geh') continue;
+      const rx = Math.cos(A.az * RAD),
+        ry = -Math.sin(A.az * RAD),
+        e = glatt(Math.min(t - A.seg.a, A.seg.b - t) / 0.55);
+      for (let b = 0; b < S.leute.length; b++) {
+        const B = S.leute[b];
+        if (a === b || (A.trag && B.trag && A.trag[0] === B.trag[0])) continue;
         const dx = B.x - A.x,
           dy = B.y - A.y,
           d = Math.hypot(dx, dy);
-        if (d >= 0.55 || (A.tut === 'griff' && B.tut === 'griff')) continue;
-        const nx = d > 1e-3 ? dx / d : Math.cos(A.az * RAD),
-          ny = d > 1e-3 ? dy / d : -Math.sin(A.az * RAD),
-          k = 0.55 - d,
-          ka = A.tut === 'griff' ? 0 : B.tut === 'griff' ? 1 : 0.5;
-        A.x -= nx * k * ka;
-        A.y -= ny * k * ka;
-        B.x += nx * k * (1 - ka);
-        B.y += ny * k * (1 - ka);
+        if (d >= 0.8) continue;
+        const k = glatt((0.8 - d) / 0.45) * e * 0.4 * vorbei(D, a, A.seg, b);
+        A._x += rx * k;
+        A._y += ry * k;
       }
+    }
+    for (const A of S.leute) {
+      A.x += A._x;
+      A.y += A._y;
+    }
     for (let k = 0; k < S.karren.length; k++) karreJetzt(D, S, k, t);
     for (const [id, L] of D.teile) {
       let o = S.teile.get(id);
@@ -2097,10 +2164,29 @@ export const GGSCHBUCH = (() => {
     return S;
   }
   // ---------------------------------------------------------------- where one looks from ----------------------------------------------------------------
-  // the free part of the sight line a → b in front of the boxes K ([x0, x1, y0, y1, z0, z1]): true when nothing is in the way
+  // is the sight line a → b free of the bodies K: boxes [x0, x1, y0, y1, z0, z1], or crowns – the ellipsoid in such a box (a seventh entry)
   function freieSicht(a, b, K) {
     const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     for (const c of K) {
+      if (c[6]) {
+        let A = 0,
+          B = 0,
+          C = -1;
+        for (let k = 0; k < 3; k++) {
+          const r = (c[2 * k + 1] - c[2 * k]) / 2 || 0.01,
+            u = (a[k] - (c[2 * k] + c[2 * k + 1]) / 2) / r,
+            v = d[k] / r;
+          A += v * v;
+          B += u * v;
+          C += u * u;
+        }
+        if (C <= 0) return false;
+        const D = B * B - A * C;
+        if (D <= 0) continue;
+        const t = (-B - Math.sqrt(D)) / A;
+        if (t > 0 && t < 0.97) return false;
+        continue;
+      }
       let t0 = 0,
         t1 = 0.97;
       for (let k = 0; k < 3 && t0 <= t1; k++) {
@@ -2120,6 +2206,15 @@ export const GGSCHBUCH = (() => {
     }
     return true;
   }
+  // is the place p inside one of them, or closer than rand to it
+  const steckt = (p, K, rand = 0) =>
+    K.some(c => {
+      if (!c[6]) return [0, 1, 2].every(k => p[k] > c[2 * k] - rand && p[k] < c[2 * k + 1] + rand);
+      let s = 0;
+      for (let k = 0; k < 3; k++)
+        s += ((p[k] - (c[2 * k] + c[2 * k + 1]) / 2) / ((c[2 * k + 1] - c[2 * k]) / 2 + rand)) ** 2;
+      return s < 1;
+    });
   // The side one watches a step from: where the work of this step is seen best. o: { az: where the camera is now (compass from what it
   // looks at), fov: the narrower opening angle of the free picture (degrees), hind: boxes of the world around } → { az, el }
   function blick(P, D, o = {}) {
@@ -2153,32 +2248,38 @@ export const GGSCHBUCH = (() => {
     const L = Q.length > 40 ? Q.filter((q, k) => k % Math.ceil(Q.length / 40) === 0) : Q,
       b = kasten(L),
       c = [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, clamp((b[4] + b[5]) / 2, 0.5, 6)],
-      r = 8.5,
       tief = b[5] < 0.75,
       az0 = o.az ?? 28;
     let best = null;
-    for (const el of tief ? [27, 34, 20] : b[4] > 1.7 ? [22, 30, 15, 38] : [17, 24, 31])
+    for (const el of tief ? [27, 34, 20, 13] : b[4] > 1.7 ? [22, 30, 15, 38, 9] : [17, 24, 31, 10])
       for (let da = 0; da < 360; da += 15) {
         const az = az0 + (da > 180 ? da - 360 : da),
-          e = el * RAD,
-          K = [
-            c[0] + Math.sin(az * RAD) * Math.cos(e) * r,
-            c[1] + Math.cos(az * RAD) * Math.cos(e) * r,
-            c[2] + Math.sin(e) * r,
-          ];
-        let f = 0;
-        for (const q of L) {
-          const vor = [q[0] + (K[0] - q[0]) * 0.05, q[1] + (K[1] - q[1]) * 0.05, q[2] + (K[2] - q[2]) * 0.05];
-          if (freieSicht(K, vor, hind) && freieSicht(K, vor, steht)) f++;
+          e = el * RAD;
+        // from far away if that is free, else from nearer: in front of the crown, not in it and not behind it
+        for (const [r, max, ab] of [
+          [10.5, 13, 0],
+          [8, 8.5, 0.05],
+          [6, 6.5, 0.13],
+        ]) {
+          const K = [
+              c[0] + Math.sin(az * RAD) * Math.cos(e) * r,
+              c[1] + Math.cos(az * RAD) * Math.cos(e) * r,
+              c[2] + Math.sin(e) * r,
+            ],
+            drin = steckt(K, hind, 0.8);
+          let f = 0;
+          for (const q of L) {
+            const vor = [q[0] + (K[0] - q[0]) * 0.05, q[1] + (K[1] - q[1]) * 0.05, q[2] + (K[2] - q[2]) * 0.05];
+            if (freieSicht(K, vor, hind) && freieSicht(K, vor, steht)) f++;
+          }
+          f /= L.length;
+          const w =
+            f - ab - Math.abs(dreh(az0, az)) * 0.0013 - (el > 32 ? 0.08 : 0) - (el < 12 ? 0.05 : 0) - (drin ? 2 : 0);
+          if (!best || w > best.w + 1e-9) best = { w, az, el, frei: f, max };
+          if (f > 0.97 && !drin) break;
         }
-        // not from inside a house or a crown
-        const drin = hind.some(
-            q => K[0] > q[0] && K[0] < q[1] && K[1] > q[2] && K[1] < q[3] && K[2] > q[4] && K[2] < q[5]
-          ),
-          w = f / L.length - Math.abs(dreh(az0, az)) * 0.0013 - (el > 32 ? 0.08 : 0) - (drin ? 2 : 0);
-        if (!best || w > best.w + 1e-9) best = { w, az, el, frei: f / L.length };
       }
-    return { az: best.az, el: best.el, frei: best.frei, c };
+    return { az: best.az, el: best.el, frei: best.frei, max: best.max, c };
   }
   // what the camera looks at in this moment, into o: [x, y, z, distance] – it goes along with those who carry and work and keeps the place they
   // work at in the picture. sin: the sine of half the free picture's opening angle
@@ -2409,6 +2510,7 @@ export const GGSCHBUCH = (() => {
     satz,
     namen,
     freieSicht,
+    steckt,
     blick,
     rahmen,
     notplan,

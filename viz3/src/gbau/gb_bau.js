@@ -3696,7 +3696,7 @@ export const GBBAU = (() => {
           cast: false,
         });
       }
-      if (hoch) K.teil('Tragbalken');
+      if (hoch) K.teil('Unterzug');
       if (hoch)
         for (const y of fy)
           K.box('holz', -hw + 0.03, hw - 0.03, y - 0.03, y + 0.03, zf, h - 0.148, 'x', {

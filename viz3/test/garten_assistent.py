@@ -150,22 +150,57 @@ with lib.browser() as b:
         bild('f_steht')
         # ---- the measures (gg/gg_assistent_mass.js)
         if E("!!window.GGASSIMASS"):
-            M = J("GGASSIMASS.liste(GBAU.state.items[0].id).map(q => ({ id: q.id, wert: q.wert, art: q.art }))")
-            ck('what is only assumed and decides the building is asked for', len(M) >= 3 and any(q['id'] == 'uk' for q in M), json.dumps(M))
-            vor = J("(o => ({ w: o.w, form: o.form, z: o.wirt.first && o.wirt.first.z }))(GBAU.built(GBAU.state.items[0]).o)")
-            pg.click('#ggassi [data-mass="uk"]')
+            KERN = "(o => ({ w: o.w, d: o.d, form: o.form, z: o.wirt.first && o.wirt.first.z }))(GBAU.built(GBAU.state.items[0]).o)"
+            M = J("GGASSIMASS.liste(GBAU.state.items[0].id).map(q => ({ id: q.id, fertig: q.fertig, f: q.felder.map(f => [f.k, f.modell, f.wert]) }))")
+            ck('what is only assumed and decides the building is asked for', len(M) >= 5 and M[0]['id'] == 'uk-giebel' and 2 < M[0]['f'][0][1] < 4 and not any(q['fertig'] for q in M), json.dumps(M))
+            vor = J(KERN)
+            soll = round(M[0]['f'][0][1] - 0.08, 2)
+            pg.click('#ggassi [data-mass="uk-giebel"]')
             raf()
+            voll += [('mass', q) for q in J(PRUEF)]
             bild('g_mass_offen')
-            E("(() => { const i = document.querySelector('#ggassi .gg-assi-m.auf input'); i.value = '285'; i.dispatchEvent(new Event('change', { bubbles: true })); })()")
+            pg.fill('#ggassi .gg-assi-m.auf input', str(round(soll * 100)))
+            pg.keyboard.press('Enter')
             steps(4)
             raf()
-            nach = J("(o => ({ w: o.w, form: o.form, z: o.wirt.first && o.wirt.first.z }))(GBAU.built(GBAU.state.items[0]).o)")
-            txt = E("document.querySelector('#ggassi').textContent")
-            ck('a measured height changes the wall and the building at once, and the assistant says what changed', abs((nach['z'] or 0) - 2.85) < 0.02 and (nach['w'] < vor['w'] or nach['form'] != vor['form'] or 'unverändert' in txt or 'niedriger' in txt or 'schmaler' in txt), json.dumps([vor, nach, txt[-500:]], ensure_ascii=False))
-            voll += [('masse', q) for q in J(PRUEF)]
+            nach = J(KERN)
+            M2 = J("GGASSIMASS.liste(GBAU.state.items[0].id).map(q => ({ id: q.id, fertig: q.fertig }))")
+            txt = E("document.querySelector('#ggassi .gg-assi-l').textContent")
+            ck('a measured height bends the wall and the building at once; the assistant says what changed, the measure has its tick',
+               abs((nach['z'] or 0) - soll) < 0.02 and nach['form'] == vor['form'] and ('tiefer' in txt or 'schmaler' in txt) and M2[0]['fertig'] and E("document.querySelectorAll('#ggassi .gg-assi-m.ok').length") == 1, json.dumps([vor, soll, nach, txt[:300]], ensure_ascii=False))
+            voll += [('gemessen', q) for q in J(PRUEF)]
             bild('h_mass_gemessen')
-            E("GGASSIMASS.vergiss()")
+            # a number typed, then the button of the same entry pressed at once: the click is not lost and means this entry
+            pg.click('#ggassi [data-mass="vor"]')
+            raf()
+            pg.fill('#ggassi .gg-assi-m.auf input', '52')
+            pg.click('#ggassi .gg-assi-m.auf [data-am="stimmt"]')
+            time.sleep(0.2)
             steps(3)
+            M3 = J("GGASSIMASS.liste(GBAU.state.items[0].id).filter(q => q.fertig).map(q => [q.id, q.felder[0].wert])")
+            kept = J("Object.keys(localStorage).filter(k => k.includes('pav-gassi')).map(k => localStorage.getItem(k))")
+            ck('typing a number and pressing the button right after counts for this measure only; both are kept in this browser', [q[0] for q in M3] == ['uk-giebel', 'vor'] and abs(M3[1][1] - 0.52) < 0.001 and any('0.52' in k for k in kept), json.dumps([M3, kept]))
+            z = J("GGASSIMASS.offene().map(q => [q.ort, q.masse.length])")
+            ck('the sheet to take along holds what is still open', len(z) == 1 and z[0][1] == len(M) - 2 and 'giebel' in z[0][0], json.dumps(z, ensure_ascii=False))
+            # one step back each: first the overhang, then the height – the building stands as before
+            for _ in range(2):
+                pg.keyboard.press('Control+z')
+                steps(3)
+            r = J("({ n: GBAU.state.items.length, w: GBASSIMASS.stand.w })")
+            nun = J(KERN)
+            ck('„Rückgängig“ takes the measures back one by one, the building stands as it was', r['n'] == 1 and r['w'] == {} and nun['form'] == vor['form'] and abs(nun['w'] - vor['w']) + abs(nun['d'] - vor['d']) + abs(nun['z'] - vor['z']) < 0.02, json.dumps([r, vor, nun]))
+            # from the properties of the building
+            pg.keyboard.press('Escape')
+            steps(2)
+            E("GG.waehle('bau', GBAU.state.items[0].id)")
+            steps(2)
+            raf()
+            hat = E("!!document.querySelector('#ggeig [data-assi=\"masse\"]')")
+            if hat:
+                bild('i_eigenschaften')
+                pg.click('#ggeig [data-assi="masse"]')
+                raf()
+            ck('„Maße prüfen“ in the properties opens the list again', hat and J("GGASSI.stand")['schritt'] == 'steht' and E("document.querySelectorAll('#ggassi .gg-assi-m').length") == len(M))
         # ---- undo takes it away, Esc closes
         pg.keyboard.press('Control+z')
         steps(4)
