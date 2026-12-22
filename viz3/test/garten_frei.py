@@ -4,6 +4,7 @@
 #   bauen    from four footings to a braced deck with a railing and a ladder, only by pointing and clicking
 #   fuss     on foot: the wheel takes a part, a click sets it at the crosshair; one walks up onto the lookout's deck
 #   schau    the three examples to look at, the rope bridge from its deck
+#   aufbau   the crew builds two of them after the kit's own plan, step by step (gg/gg_schau.js)
 #   last     what an open kit costs per frame, no shader program of its own
 # Pictures in out/garten_frei/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9101 --serve garten_frei            (some: garten_frei:karten+hand)
@@ -302,6 +303,39 @@ with lib.browser() as b:
             raf(2)
             lib.shot(pg, OUT, '8-' + id)
 
+    # ------------------------------------------------------------------ the crew builds it (gg/gg_schau.js plays the kit's own plan)
+    def aufbau():
+        STEHT = """(() => { const B = GGSCHAU.B, P = B.P; let steht = 0, falsch = 0; for (const T of B.W.teile) { const z = B.Z.TE.get(T.id); if (!z) continue; const s = GGSCHREIN.zustand(P, T.id, B.i), m = P.M.get(T.id).c, da = Math.hypot(z.z[0] - m[0], z.z[1] - m[1], z.z[2] - m[2]) < 1e-6 && z.z[6] === 1 && z.z[8] === 1; if (s === 'steht') { steht++; if (!da) falsch++; } else if (da && s === 'lager') falsch++; } return { i: B.i, steht, falsch, n: B.N }; })()"""
+        for id, bilder in (('podest', (5, 8, 11)), ('turm', (9, 17))):
+            i = setz(id, CX, CY, 175)
+            stand()
+            E("GGFREI.schliesse()")
+            steps(4)
+            raf()
+            ck(id + ': „Zuschauen“ is offered', E("!!document.querySelector('#ggeig [data-schau=\"zu\"]')"))
+            E(f"void GGSCHAU.starte({i}, {{ art: 'zuschauen' }})")
+            ck(id + ': the four builders come', lib.until(pg, "GGSCHAU.an && GGSCHAU.B && GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 120))
+            w = J("({ n: GGSCHAU.B.N, teile: GGSCHAU.B.W.teile.length, not: !!GGSCHAU.B.W.not })")
+            ck(id + ': built after its own plan', w['n'] >= 10 and not w['not'], w)
+            falsch, stufen = 0, []
+            for k in range(w['n']):
+                E(f"GGSCHAU.B.zu({k}); GGSCHAU.B.spiel(true)")
+                for _ in range(14 if k in bilder else 4):
+                    E("GAME.step(0.1)")
+                if k in bilder:
+                    lib.page_shot(pg, OUT, f'9-{id}-{k + 1:02d}') or lib.shot(pg, OUT, f'9-{id}-{k + 1:02d}')
+                E("GGSCHAU.B.springe()")
+                E("GAME.step(0.05)")
+                q = J(STEHT)
+                falsch += q['falsch']
+                stufen.append(q['steht'])
+            ck(id + ': step after step something is added, everything where it belongs', falsch == 0 and stufen[-1] > stufen[2], [falsch, stufen])
+            E(f"GGSCHAU.B.zu({w['n']})")
+            steps(2)
+            E("GGSCHAU.ende()")
+            steps(4)
+            ck(id + ': it ends, the building stands again', not E("GGSCHAU.an") and E(f"GB3D.LIVE.get({i}).group.visible"))
+
     # ------------------------------------------------------------------ what it costs
     def last():
         setz('podest', CX, CY)
@@ -324,7 +358,7 @@ with lib.browser() as b:
         ms = E("(() => { const t0 = performance.now(); GGFREI.pruefe(); return performance.now() - t0; })()")
         ck('the lookout is worked out in under a second', ms < 1000, f'{ms:.0f} ms')
 
-    for n, f in (('karten', karten), ('hand', hand), ('bauen', bauen), ('fuss', fuss), ('schau', schau), ('last', last)):
+    for n, f in (('karten', karten), ('hand', hand), ('bauen', bauen), ('fuss', fuss), ('schau', schau), ('aufbau', aufbau), ('last', last)):
         teil(n, f)
     ck('no error inside the kit', E("GGFREI.S.fehler") == '', E("GGFREI.S.fehler")[:300])
     ck.errors(errs)
