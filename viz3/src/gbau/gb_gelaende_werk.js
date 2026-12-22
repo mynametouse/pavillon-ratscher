@@ -7,7 +7,7 @@
 //   GBGELWERK.pruefe(W, B) → [broken rules in words]  the laws of the contract: every part set once, helpers taken away again, what carries
 //                             stands before what it carries (3 cm), the sum is the finished thing, heavy pieces are carried by two
 // What is only there for a while (pegs, strings, the open pit, the heap of soil) are parts too (hilf). A part that opens the ground says so:
-// loch: { r: [x0, x1, y0, y1] | c: [x, y, r], z } – a stage that can cut the ground does, any other shows the dark earth drawn there.
+// a pit is a helper named `loch-…`: its outline as a thin box, tief: how deep (m) – gg/gg_loch.js draws the hole with its walls from it.
 import { GBGEL } from './gb_gelaende.js';
 export const GBGELWERK = (() => {
   const { MASS, huelle, rnd } = GBGEL;
@@ -139,7 +139,11 @@ export const GBGELWERK = (() => {
   const steine = L => L.filter(p => p.t === 'stein');
   // stones side by side: one by one – and by twos or threes where a face has more than `viele` of them
   function haufenweise(L, achse, viele = 16) {
-    const Q = L.map(p => ({ p, u: mitte([p]).c[achse] })).sort((a, b) => a.u - b.u),
+    const unten = Math.min(...L.map(p => huelle(p)[4])),
+      // (of two thin stones on each other the lower one first)
+      Q = L.map(p => ({ p, u: mitte([p]).c[achse] + (p.t === 'stein' && huelle(p)[4] > unten + 0.045 ? 0.15 : 0) })).sort(
+        (a, b) => a.u - b.u
+      ),
       n = Math.max(1, Math.ceil(Q.length / viele)),
       out = [];
     for (let i = 0; i < Q.length; i += n) out.push(Q.slice(i, i + n).map(e => e.p));
@@ -233,14 +237,15 @@ export const GBGELWERK = (() => {
       ]);
     return [P, L];
   }
-  // the open pit: dark earth drawn on the ground (a stage that can cut the ground opens it: loch)
-  const erde = (x0, x1, y0, y1, z = 0.008, k = 'gel_tief') => ({ t: 'plane', m: k, a: [x0, x1, y0, y1], z, cell: 0.6 });
-  const grube = (W, id, R, tief) =>
-    W.hilf(
-      id,
-      'offener Graben',
-      R.map(r => erde(...r)),
-      { lager: 'schuett', loch: R.map(r => ({ r, z: -tief })) }
+  // open pits and trenches, one helper for every rectangle (gg/gg_loch.js); → their ids
+  const grube = (W, id, R, tief, name = 'offener Graben') =>
+    R.map((r, i) =>
+      W.hilf(
+        'loch-' + id + (R.length > 1 ? '-' + (i + 1) : ''),
+        name,
+        [{ t: 'box', m: 'sack', a: [r[0], r[1], r[2], r[3], 0.012, 0.018], g: 'x' }],
+        { lager: 'schuett', kg: 0.2, tief: Array.isArray(tief) ? tief[i] : tief }
+      )
     );
   // the heap of soil from V m³ as dug, somewhere beside the place
   function haufen(W, id, name, V, x, y, mat = 'gel_erde') {
@@ -337,7 +342,7 @@ export const GBGELWERK = (() => {
       pm: 2 * (V * 100),
       setzt: [So, gr, H],
       griffe: [
-        G(0, 'graben', [-hw * 0.5, 0, 0], [0, 1], { teil: gr, dauer: 7 }),
+        G(0, 'graben', [-hw * 0.5, 0, 0], [0, 1], { teil: gr[0], dauer: 7 }),
         G(1, 'schaufeln', [hw * 0.4, 0, 0], [0, 1], { teil: H, dauer: 7 }),
         G(2, 'tragen', [-hw + 0.4, T / 2 + 1.3, 0.2], [0, 1], { teil: So, dauer: 5 }),
       ],
@@ -617,10 +622,7 @@ export const GBGELWERK = (() => {
     });
     // ---- topsoil off, the trench ----
     const Vm = gel.mutter,
-      fl = W.hilf('planum', 'abgetragene Fläche', [erde(-hw, hw, -hd, hd, 0.005, 'gel_erde')], {
-        lager: 'schuett',
-        loch: [{ r: [-hw, hw, -hd, hd], z: -MASS.MUTTER }],
-      }),
+      fl = grube(W, 'planum', [[-hw, hw, -hd, hd]], MASS.MUTTER, 'abgetragene Fläche'),
       Hm = haufen(W, 'mutterboden', `Mutterboden, ${de(Vm * MASS.AUF)} m³ lose`, Vm, -hw - 2, 0, 'gel_mutter'),
       So = soden(W, -hw - 1.2, hd + 0.8, 6);
     W.schritt({
@@ -634,7 +636,7 @@ export const GBGELWERK = (() => {
       pm: Vm * 150,
       setzt: [So, fl, Hm],
       griffe: [
-        G(0, 'graben', [-hw * 0.4, hd * 0.3, 0], [0, 1], { teil: fl, dauer: 7 }),
+        G(0, 'graben', [-hw * 0.4, hd * 0.3, 0], [0, 1], { teil: fl[0], dauer: 7 }),
         G(3, 'schaufeln', [hw * 0.3, -hd * 0.2, 0], [0, 1], { teil: Hm, dauer: 7 }),
         G(2, 'tragen', [-hw - 1.2, hd + 0.8, 0.3], [0, 1], { teil: So, dauer: 5 }),
       ],
@@ -661,8 +663,8 @@ export const GBGELWERK = (() => {
       pm: Va * 200,
       setzt: [gr, Ha],
       griffe: [
-        G(0, 'graben', [-hw * 0.5, hd - tW / 2, 0], [0, 1], { teil: gr, dauer: 7 }),
-        G(1, 'graben', [hw - tW / 2, 0, 0], [1, 0], { teil: gr, dauer: 7 }),
+        G(0, 'graben', [-hw * 0.5, hd - tW / 2, 0], [0, 1], { teil: gr[0], dauer: 7 }),
+        G(1, 'graben', [hw - tW / 2, 0, 0], [1, 0], { teil: gr[gr.length > 2 ? 2 : 0], dauer: 7 }),
         G(3, 'schaufeln', [hw * 0.4, hd - tW / 2, 0], [0, 1], { teil: Ha, dauer: 6, zeit: 1 }),
       ],
     });
