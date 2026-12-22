@@ -301,7 +301,11 @@ export const GGMIT = (() => {
     const Z = u.Zs || (u.Zs = setzPlatz(u)),
       f = u.zwei ? norm2(Z[0].x - Z[1].x, Z[0].y - Z[1].y) : [Math.sin(Z[0].az * RAD), Math.cos(Z[0].az * RAD)];
     u.X = Q.buendel(
-      u.ids.map(id => ({ id, m: M.P.M.get(id), z: jetztM(id), leute: u.trupp,
+      u.ids.map(id => ({
+        id,
+        m: M.P.M.get(id),
+        z: jetztM(id),
+        leute: u.trupp,
         art: Q.tragart(M.P.M.get(id), u.zwei),
         seite: u.seite,
         i: null,
@@ -521,7 +525,9 @@ export const GGMIT = (() => {
         // everybody at the upper edge, I where it is nearest for me
         const o = M.B.D.orte.get('richten'),
           a = M.A[M.ich],
-          Z = o.Z.slice().sort((p, q) => Math.hypot(p.von.x - a.x, p.von.y - a.y) - Math.hypot(q.von.x - a.x, q.von.y - a.y));
+          Z = o.Z.slice().sort(
+            (p, q) => Math.hypot(p.von.x - a.x, p.von.y - a.y) - Math.hypot(q.von.x - a.x, q.von.y - a.y)
+          );
         if (frei().length === M.A.length - 1) {
           u.R = o.R;
           u.Z = Z;
@@ -563,12 +569,14 @@ export const GGMIT = (() => {
     M.verteilt = false;
     M.ui.auf();
   }
-  const artVon = u => u.art === 'richten' ? 'halten' :
-    u.art === 'nimm'
-      ? 'holen'
-      : u.art === 'guss'
-        ? (M.B.D.orte.get('guss:' + u.ids[0]) || {}).art || u.g.art || 'schaufeln'
-        : u.g.art;
+  const artVon = u =>
+    u.art === 'richten'
+      ? 'halten'
+      : u.art === 'nimm'
+        ? 'holen'
+        : u.art === 'guss'
+          ? (M.B.D.orte.get('guss:' + u.ids[0]) || {}).art || u.g.art || 'schaufeln'
+          : u.g.art;
   // the work itself at the share k of its time
   function arbeite(u, k) {
     if (u.art === 'guss') {
@@ -751,7 +759,15 @@ export const GGMIT = (() => {
   function tat() {
     const u = M.mein;
     if (!u || M.probe || M.pause > 0) return null;
-    if (u.art === 'richten') return { label: u.bereit ? 'Rahmen aufrichten, alle zusammen' : 'Die anderen kommen gleich …', geht: u.bereit, orte: [u.Z[0].von], r: 1.4, hold: u.dauer, art: 'halten' };
+    if (u.art === 'richten')
+      return {
+        label: u.bereit ? 'Rahmen aufrichten, alle zusammen' : 'Die anderen kommen gleich …',
+        geht: u.bereit,
+        orte: [u.Z[0].von],
+        r: 1.4,
+        hold: u.dauer,
+        art: 'halten',
+      };
     const mit = u.trupp.length > 1 ? LEUTE[u.trupp[1]].name : '';
     if (u.ph === 'hin' && u.art === 'teil') {
       const p = M.P.pose.get(u.ids[0]);
@@ -1170,7 +1186,8 @@ export const GGMIT = (() => {
             ''
           );
         }
-        if (u.art === 'richten') return schreib('Aufrichten', 'der liegende Rahmen', 'alle an die Oberkante, dann hoch damit');
+        if (u.art === 'richten')
+          return schreib('Aufrichten', 'der liegende Rahmen', 'alle an die Oberkante, dann hoch damit');
         const mit = u.trupp.length > 1 ? `${LEUTE[u.trupp[1]].name} fasst mit an` : '';
         if (u.art === 'teil' && (u.ph === 'hin' || u.ph === 'heben'))
           schreib('Holen', teilName(u), [groesse(u.ids[0]), mit].filter(Boolean).join(' · '));
