@@ -753,6 +753,7 @@ export const GB3D = (() => {
     const G = { used: 1, list: [], tris: 0 };
     for (const [m, list] of by) {
       const g = list.length > 1 ? BufferGeometryUtils.mergeGeometries(list, false) : list[0];
+      if (g && list.length > 1 && list.some(q => q.userData.stk)) g.userData.stk = GBWEG3D.stuecke(list); // natur-wege
       if (list.length > 1) for (const q of list) q.dispose();
       if (!g) continue;
       g.computeBoundingSphere();

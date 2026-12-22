@@ -12,6 +12,7 @@
 //   GBWEG3D.bereit                Promise: the pictures asked for so far are there (tests, catalogue pictures)
 import * as THREE from 'three';
 import { BASE } from '../core/head.js';
+import { KERN } from '../core/kern.js';
 import { ANISO, markDirty, patchSV, plain, TXL } from '../core/assets.js';
 import { GBFORM } from './gb_form.js';
 export const GBWEG3D = (() => {
@@ -179,6 +180,20 @@ export const GBWEG3D = (() => {
     if (p.stk) g.userData.stk = p.stk;
     return g;
   }
+  // several parts of one material become one geometry (gb_3d.js merged): their pieces are numbered through, one without pieces counts as one
+  function stuecke(L) {
+    const out = [];
+    let n = -1;
+    for (const g of L) {
+      const s = g.userData.stk,
+        m = g.attributes.position.count / 3;
+      for (let i = 0; i < m; i++) {
+        if (!i || (s && s[i] !== s[i - 1])) n++;
+        out.push(n);
+      }
+    }
+    return out;
+  }
 
   // ---------------- laid on the ground ----------------
   const glatt = (a, b, x) => {
@@ -232,9 +247,19 @@ export const GBWEG3D = (() => {
     S.lege++;
   }
   // ---------------- where ways meet ----------------
+  // what carries the walker lies at the ground's height at its own place
+  function hebe(L, toSite) {
+    if (!L.hubWeg) L.hubWeg = L.B.walks.map(w => w[4]);
+    L.B.walks.forEach((w, i) => {
+      const m = w[5] ? [w[5].x, w[5].y] : [(w[0] + w[1]) / 2, (w[2] + w[3]) / 2],
+        q = toSite(L.r, m[0], m[1]);
+      w[4] = L.hubWeg[i] + (KERN.ground ? KERN.ground(q[0], q[1]) || 0 : 0) - L.gz;
+    });
+  }
   const WEG = /^weg_(rand|feld|lose)/;
   function treffen(LIVE, toSite, drape) {
     const D = [];
+    for (const L of LIVE.values()) if (L.B.foot.form && L.B.walks.length) hebe(L, toSite);
     for (const L of LIVE.values())
       if (L.own && L.B.foot.form && L.B.facts.flaeche) {
         const P = L.B.foot.form.map(q => toSite(L.r, q[0], q[1]));
@@ -300,6 +325,7 @@ export const GBWEG3D = (() => {
     S,
     mat,
     netz,
+    stuecke,
     schatten,
     lege,
     treffen,
