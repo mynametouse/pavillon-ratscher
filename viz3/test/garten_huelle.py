@@ -6,7 +6,9 @@
 #   - the wash house's door moved: shut it stops the walker, open he walks in; where it hung the wall is closed
 #   - „Vorher | Nachher“, another draft, painting, moving the building, taking it away and back
 #   - taken back, the model is mesh for mesh the one it was; no new shader program; saved and there again after a reload
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9190 --serve garten_huelle          (parts: garten_huelle:wasch,bung,durch)
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9190 --serve garten_huelle          (parts: garten_huelle:wasch · :bung · :schau)
+#   bung: the bungalow – a window, one closed, the roof's edge cut back, a room at the back gable and its passage, how it is made to read
+#   schau: „Zuschauen“ – the opening made step by step at the building itself (gg/gg_huelle_schau.js); afterwards the model as the draft has it
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -21,6 +23,8 @@ HELP = """window.HU = {
   bild(key) { const L = []; BUILD[key].root.traverse(o => { if (o.isMesh) L.push([].concat(o.material).map(m => m.uuid).join('+') + ':' + o.geometry.uuid + ':' + (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) + ':' + o.visible); }); return L.join('|'); },
   tueren(key) { return BUILD[key].doors.map(d => { const D = DOORS[d.key]; return d.key + ':' + D.hx.toFixed(4) + ':' + D.hy.toFixed(4) + ':' + D.theta.toFixed(4) + ':' + (D.can ? 'zu' : 'an') + ':' + D.group.visible; }).join('|'); },
   col(key) { const own = new Set(BUILD[key].rots.map(r => r.o)); return COLL().filter(e => own.has(e[9]) && e[4] > -50).map(e => e.slice(0, 7).join(',')).join('|'); },
+  // … and without the names of its geometries: the same shape, built anew
+  form(key) { const L = []; BUILD[key].root.traverse(o => { if (o.isMesh) L.push([].concat(o.material).map(m => m.uuid).join('+') + ':' + (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) + ':' + o.visible + ':' + o.layers.mask); }); return L.sort().join('|') + '#' + HU.tueren(key) + '#' + HU.col(key); },
   alles(key) { return HU.bild(key) + '#' + HU.tueren(key) + '#' + HU.col(key); },
   sek() { return document.querySelector('#ggeig section[data-teil="huelle"]'); },
   svg() { const s = HU.sek(); return s ? s.querySelector('svg.gg-hu-plan') : null; },
@@ -209,6 +213,90 @@ with lib.browser() as b:
             ck('the change stands in the material list and in the sum', (not liste or 'Öffnungen im Bestand – Waschhaus' in liste) and not kost.replace('\u00a0', ' ').strip().startswith('0 €'), json.dumps([liste[-900:], kost], ensure_ascii=False))
             druck('#ggeig [data-hu-alles]')
             ck('„Alles wie heute“: nothing in the draft, the model is what it was', oe() is None and J(f"HU.alles('{k}')") == vor)
+        if 'bung' in TEILE:
+            k = 'bungalow'
+            sicht('vogel')
+            waehle(k)
+            E("GAME.shot()")
+            vor = J(f"HU.alles('{k}')")
+            i1 = J(f"GGHUELLE.dazu('{k}', 'W', 'fenster', 1.8, 0.6)")
+            steps(3)
+            S = J(f"HUELLE.stand('{k}')")
+            ck('a window in the west wall of the bungalow: the wall built anew', isinstance(i1, int) and S['netze'] >= 4, json.dumps(S))
+            E(f"GGHUELLE.waehle({i1})")
+            steps(3)
+            raf(2)
+            t = J("HU.text()")
+            ck('the properties say how it is made: the steps to read, and to watch', all(w in t for w in ('So wird es gemacht', 'Zuschauen', 'Das Dach abstützen', 'Jetzt erst außen aufschneiden')), json.dumps(t, ensure_ascii=False)[-700:])
+            lib.page_shot(pg, OUT, 'g_bungalow_eigenschaften')
+            sicht('fuss')
+            bild('h_fenster_west', k, (0.6, 7.2, 1.9), (0.9, 2.5, 1.25))
+            ck('one closed, the roof’s edge cut back', E(f"GGHUELLE.schliesse('{k}', 'S1') && GGHUELLE.ueberstand('{k}', 'W', 0.05)") and oe()[k]['dach'] == {'W': 0.05}, json.dumps(oe()))
+            steps(3)
+            bild('i_ueberstand', k, (-5.2, 5.6, 2.3), (0, 2.5, 1.6))
+            sicht('vogel')
+            # a room at the back gable: the door of today leads into it, and can become an open passage
+            p = J("(() => { const W = GBHUELLE.waende('bungalow').find(q => q.id === 'S'); return [0, 1].map(i => (W.a[i] + W.b[i]) / 2 + W.n[i] * 1.3); })()")
+            rid = E(f"GBAU.add('anbau-raum', {p[0]}, {p[1]}, {{}})")
+            steps(8)
+            D = J(f"(d => d && ({{ w: d.W.id, jetzt: d.jetzt, frei: d.frei, k: d.k }}))(GGHUELLE.durch({rid}))")
+            ck('a room at the back gable: the door of today is its passage', bool(D) and D['w'] == 'S' and D['jetzt'] == 'tuer' and not D['frei'], json.dumps(D))
+            if D and not D['frei']:
+                E(f"GGHUELLE.durchgang({rid}, 'offen')")
+                steps(4)
+                n = [q for q in oe()[k]['neu'] if q['art'] == 'durch']
+                ck('… and opened for good', len(n) == 1 and n[0].get('von') == 'S0' and J(f"GGHUELLE.durch({rid}).jetzt") == 'offen', json.dumps(oe()))
+            E("GBAU.draft('B')")
+            steps(4)
+            ck('another draft shows the bungalow of today', J(f"HU.alles('{k}')") == vor)
+        if 'schau' in TEILE:
+            k = 'bungalow'
+            sicht('vogel')
+            waehle(k)
+            i1 = J(f"GGHUELLE.dazu('{k}', 'W', 'fenster', 1.8, 0.6)")
+            steps(3)
+            E(f"GGHUELLE.waehle({i1})")
+            steps(3)
+            raf(2)
+            nach = J(f"HU.form('{k}')")
+            n0 = E("GAME.R.info.memory.geometries")
+            druck('#ggeig [data-hu-schau]')
+            z = J("({ an: GGSCHAU.an, N: GGSCHAU.B && GGSCHAU.B.N, name: GGSCHAU.name })")
+            ck('„Zuschauen“: the opening’s building plan runs at the bungalow', z['an'] and z['N'] == 14 and 'Fenster' in z['name'], json.dumps(z, ensure_ascii=False))
+            lib.until(pg, "GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 90)
+
+            def film(i, name, sek=5.0):
+                # step i from its beginning, sek seconds of film in small steps
+                E(f"GGSCHAU.B.zu({i}); GGSCHAU.B.spiel(true); GGSCHAU.B.springe()")
+                E(f"(() => {{ for (let q = 0; q < {int(sek / 0.08)} && GGSCHAU.B.i === {i}; q++) GGSCHAU.B.takt(0.08); GGSCHAU.B.springe(); }})()")
+                steps(1)
+                lib.shot(pg, OUT, name)
+                return J("({ i: GGSCHAU.B.i, wege: GGSCHAU.B.D ? GGSCHAU.B.D.geister : -1, leute: GGSCHAU.B.LEUTE.filter(q => q.fig && q.fig.g.visible).length, kam: ['r', 'az', 'el'].map(v => +GAME.P[v].toFixed(1)) })")
+
+            F = [film(i, f's{i + 1:02d}_{n}', t) for i, n, t in ((0, 'klaeren', 3), (1, 'anzeichnen', 6), (3, 'stuetzen', 8), (4, 'innen', 7), (6, 'sturz', 9), (8, 'aufschneiden', 6), (10, 'fenster', 7), (13, 'fertig', 5))]
+            ck('every step shows its people', all(f['leute'] >= 2 for f in F), json.dumps(F))
+            print('note ways not found', [f['wege'] for f in F], flush=True)
+            lib.page_shot(pg, OUT, 's_seite')
+            E("GGSCHAU.ende()")
+            steps(5)
+            raf(2)
+            ck('afterwards the model has the window as the draft has it', not E("GGSCHAU.an") and J(f"HU.form('{k}')") == nach)
+            ck('the stage gives its geometries back', E("GAME.R.info.memory.geometries") <= n0 + 30, f'{n0} → {E("GAME.R.info.memory.geometries")}')
+            # a door closed, from the button to the end
+            E(f"GGHUELLE.schliesse('{k}', 'S0'); GGHUELLE.waehle('S0')")
+            steps(3)
+            raf(2)
+            nach = J(f"HU.form('{k}')")
+            druck('#ggeig [data-hu-schau]')
+            lib.until(pg, "GGSCHAU.B && GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 60)
+            F = [film(i, f't{i + 1:02d}_{n}', t) for i, n, t in ((2, 'ausbauen', 6), (4, 'schalung', 8))]
+            ck('a door closed: watched too', all(f['leute'] >= 2 for f in F), json.dumps(F))
+            E("GBAU.undoStep ? GBAU.undoStep() : document.querySelector('#ggtop [data-gg=\"undo\"]').click()")
+            steps(5)
+            ck('the change taken back while it plays: the show is over', not E("GGSCHAU.an"))
+            E("if (GGSCHAU.an) GGSCHAU.ende(); GBAU.draft('B')")
+            steps(4)
+            ck('another draft: the bungalow of today, nothing left out', E(f"(() => {{ let n = 0; BUILD['{k}'].root.traverse(o => {{ if (o.isMesh && !o.layers.mask) n++; }}); return n; }})()") == 0 and J(f"HUELLE.stand('{k}')")['netze'] == 0)
         ck.errors(errs)
     except Exception as e:
         import traceback
