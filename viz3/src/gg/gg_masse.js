@@ -433,7 +433,7 @@ export const GGMASSE = (() => {
   function griffeAmSchirm(it, p) {
     const T = GBKAT.typ(it.typ),
       B = GBAU.built(it);
-    if (!T || !B) return [];
+    if (!T || !B || T.id === 'frei') return []; // echt-bauen baukasten: a free building is as large as its parts
     const f = B.foot,
       { u, v } = GBMASSE.achsen(it.az),
       at = (lx, ly) => p([it.x + lx * u[0] + ly * v[0], it.y + lx * u[1] + ly * v[1]]),

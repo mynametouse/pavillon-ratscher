@@ -86,6 +86,9 @@ import { WORKS } from '../garden/workshop.js';
             u: [],
           });
         const b = buckets.get(key);
+        // echt-bauen umbau: where the parts of a building's hull lie in the merged mesh (garden/huelle.js) – [part, first vertex, vertices]
+        if (o.userData.hue) (b.t || (b.t = [])).push([o.userData.hue, b.vn || 0, gr.count]);
+        b.vn = (b.vn || 0) + gr.count;
         b.p.push(Pa.subarray(gr.start * 3, (gr.start + gr.count) * 3));
         b.n.push(Na.subarray(gr.start * 3, (gr.start + gr.count) * 3));
         b.u.push(Ua.subarray(gr.start * 2, (gr.start + gr.count) * 2));
@@ -117,6 +120,7 @@ import { WORKS } from '../garden/workshop.js';
     me.renderOrder = b.ro;
     me.matrixAutoUpdate = false;
     me.userData.merged = true;
+    if (b.t) me.userData.hueT = b.t; // echt-bauen umbau
     if (b.ph !== undefined) me.userData.ph = b.ph;
     if (b.phEnd !== undefined) me.userData.phEnd = b.phEnd;
     if (b.v) {

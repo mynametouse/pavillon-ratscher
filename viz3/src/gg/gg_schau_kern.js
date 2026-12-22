@@ -817,16 +817,18 @@ export const GGSCHKERN = (() => {
         tan = Math.tan((fov / 2) * RAD),
         w = Math.max(200, q.W - q.l - q.r),
         h = Math.max(160, q.H - q.t - q.b);
-      return { q, tan, eng: (2 * Math.atan(tan * Math.min(h / q.H, w / q.H))) / RAD };
+      const eng = (2 * Math.atan(tan * Math.min(h / q.H, w / q.H))) / RAD;
+      // weit: how much farther away than for a picture lying across
+      return { q, tan, eng, weit: clamp(0.31 / Math.sin((eng / 2) * RAD), 1, 2.4) };
     }
     function kamera(dt) {
       if (!U.kamera || !B.folgt || !B.D) return;
       const k = U.kamera.lies(),
         V = ansicht();
-      if (!B.kam) B.kam = Q.blick(P, B.D, { az: k.az - ort.az + 90, hind: HIND });
+      if (!B.kam) B.kam = Q.blick(P, B.D, { az: k.az - ort.az + 90, hind: HIND, weit: V.weit });
       // where they will be in a moment: the camera is there when they are
       const S1 = B.laeuft ? Q.vorschau(B.D, Q.natur(B.D, Math.min(B.D.dauer, B.tf + 1.1 * B.tempoK)), VOR) : S,
-        q = Q.rahmen(P, B.D, S1, Math.sin((V.eng / 2) * RAD), B.kam.c, _ra);
+        q = Q.rahmen(P, B.D, S1, Math.sin((V.eng / 2) * RAD), B.kam.c, _ra, V.weit);
       q[3] = Math.min(q[3], B.kam.max || 13);
       if (B.laeuft) K.t += dt;
       naeher(q, B.kam.az, B.kam.el);

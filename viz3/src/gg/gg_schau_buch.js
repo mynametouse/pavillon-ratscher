@@ -1641,10 +1641,13 @@ export const GGSCHBUCH = (() => {
       return s;
     };
     let f = 1;
+    // very much to do in one step (all the boards of a house): faster still, so that it stays a step and not a film of its own
+    for (let m = 0; m < 4 && summe(14) > D.ziel * 1.25; m++)
+      for (let i = 0; i < n; i++) if (hoch[i] > 1) hoch[i] *= 1.7;
     if (summe(1) > D.ziel) {
       let a = 1,
-        b = 14;
-      for (let i = 0; i < 22; i++) {
+        b = 40;
+      for (let i = 0; i < 24; i++) {
         f = (a + b) / 2;
         if (summe(f) > D.ziel) a = f;
         else b = f;
@@ -2047,7 +2050,14 @@ export const GGSCHBUCH = (() => {
       bd = d;
       // he is to the right of the way: on by the left; both on the same way: one left, one right of it
       const quer = dx * Math.cos(_va.az * RAD) - dy * Math.sin(_va.az * RAD);
-      s = Math.abs(quer) < 0.12 && _vb.tut === 'geh' && Math.cos((_va.az - _vb.az) * RAD) > 0.3 ? (a < b ? 1 : -1) : quer > 0.02 ? -1 : 1;
+      s =
+        Math.abs(quer) < 0.12 && _vb.tut === 'geh' && Math.cos((_va.az - _vb.az) * RAD) > 0.3
+          ? a < b
+            ? 1
+            : -1
+          : quer > 0.02
+            ? -1
+            : 1;
     }
     return (L[b] = s);
   }
@@ -2062,7 +2072,13 @@ export const GGSCHBUCH = (() => {
         for (let r = 0; r < 3; r++)
           for (let b = 0; b < S.leute.length; b++) {
             const B = S.leute[b];
-            if (a === b || B.tut === 'geh' || (B.tut === 'steh' && b > a) || (A.trag && B.trag && A.trag[0] === B.trag[0])) continue;
+            if (
+              a === b ||
+              B.tut === 'geh' ||
+              (B.tut === 'steh' && b > a) ||
+              (A.trag && B.trag && A.trag[0] === B.trag[0])
+            )
+              continue;
             const dx = A.x + A._x - B.x - (b < a ? B._x : 0),
               dy = A.y + A._y - B.y - (b < a ? B._y : 0),
               d = Math.hypot(dx, dy);
@@ -2198,7 +2214,8 @@ export const GGSCHBUCH = (() => {
     K.some(c => {
       if (!c[6]) return [0, 1, 2].every(k => p[k] > c[2 * k] - rand && p[k] < c[2 * k + 1] + rand);
       let s = 0;
-      for (let k = 0; k < 3; k++) s += ((p[k] - (c[2 * k] + c[2 * k + 1]) / 2) / ((c[2 * k + 1] - c[2 * k]) / 2 + rand)) ** 2;
+      for (let k = 0; k < 3; k++)
+        s += ((p[k] - (c[2 * k] + c[2 * k + 1]) / 2) / ((c[2 * k + 1] - c[2 * k]) / 2 + rand)) ** 2;
       return s < 1;
     });
   // The side one watches a step from: where the work of this step is seen best. o: { az: where the camera is now (compass from what it
@@ -2230,24 +2247,36 @@ export const GGSCHBUCH = (() => {
         for (const y of [P.bau[2], P.bau[3]]) for (const z of [0.1, P.hoch]) Q.push([x, y, z]);
       for (const q of D.ende.leute) Q.push([q.x, q.y, 1.7]);
     }
+    // who only stands there does not stand in the picture's foreground
+    const zuschauer = D.leute
+      .filter(l => !l.some(q => q.art === 'griff' || q.art === 'richten'))
+      .map(l => l[l.length - 1])
+      .filter(Boolean)
+      .map(q => [q.x1 - 0.3, q.x1 + 0.3, q.y1 - 0.3, q.y1 + 0.3, 0, 1.75]);
     // many like ones: every third is enough
     const L = Q.length > 40 ? Q.filter((q, k) => k % Math.ceil(Q.length / 40) === 0) : Q,
       b = kasten(L),
       c = [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, clamp((b[4] + b[5]) / 2, 0.5, 6)],
       tief = b[5] < 0.75,
-      az0 = o.az ?? 28;
+      az0 = o.az ?? 28,
+      weit = o.weit || 1;
     let best = null;
     for (const el of tief ? [27, 34, 20, 13] : b[4] > 1.7 ? [22, 30, 15, 38, 9] : [17, 24, 31, 10])
       for (let da = 0; da < 360; da += 15) {
         const az = az0 + (da > 180 ? da - 360 : da),
           e = el * RAD;
         // from far away if that is free, else from nearer: in front of the crown, not in it and not behind it
-        for (const [r, max, ab] of [
+        for (const [r1, max, ab] of [
           [10.5, 13, 0],
           [8, 8.5, 0.05],
           [6, 6.5, 0.13],
         ]) {
-          const K = [c[0] + Math.sin(az * RAD) * Math.cos(e) * r, c[1] + Math.cos(az * RAD) * Math.cos(e) * r, c[2] + Math.sin(e) * r],
+          const r = r1 * weit;
+          const K = [
+              c[0] + Math.sin(az * RAD) * Math.cos(e) * r,
+              c[1] + Math.cos(az * RAD) * Math.cos(e) * r,
+              c[2] + Math.sin(e) * r,
+            ],
             drin = steckt(K, hind, 0.8);
           let f = 0;
           for (const q of L) {
@@ -2255,16 +2284,23 @@ export const GGSCHBUCH = (() => {
             if (freieSicht(K, vor, hind) && freieSicht(K, vor, steht)) f++;
           }
           f /= L.length;
-          const w = f - ab - Math.abs(dreh(az0, az)) * 0.0013 - (el > 32 ? 0.08 : 0) - (el < 12 ? 0.05 : 0) - (drin ? 2 : 0);
+          const w =
+            f -
+            ab -
+            (zuschauer.length && !freieSicht(K, [c[0], c[1], Math.min(c[2], 1.2)], zuschauer) ? 0.12 : 0) -
+            Math.abs(dreh(az0, az)) * 0.0013 -
+            (el > 32 ? 0.08 : 0) -
+            (el < 12 ? 0.05 : 0) -
+            (drin ? 2 : 0);
           if (!best || w > best.w + 1e-9) best = { w, az, el, frei: f, max };
           if (f > 0.97 && !drin) break;
         }
       }
-    return { az: best.az, el: best.el, frei: best.frei, max: best.max, c };
+    return { az: best.az, el: best.el, frei: best.frei, max: best.max * weit, c };
   }
   // what the camera looks at in this moment, into o: [x, y, z, distance] – it goes along with those who carry and work and keeps the place they
   // work at in the picture. sin: the sine of half the free picture's opening angle
-  function rahmen(P, D, S, sin, c, o) {
+  function rahmen(P, D, S, sin, c, o, weit = 1) {
     const wer = S.text && S.text.leute;
     let n = 0.9,
       x = c[0] * n,
@@ -2295,7 +2331,9 @@ export const GGSCHBUCH = (() => {
     let ro = Math.hypot(c[0] - o[0], c[1] - o[1]) * 0.8 + 0.8;
     for (const q of L) if (q._w > 0.5) ro = Math.max(ro, Math.hypot(q.x - o[0], q.y - o[1]) + 0.75);
     if (D.s === SCHLUSS) ro = Math.max(ro, Math.hypot(P.bau[1] - P.bau[0], P.bau[3] - P.bau[2]) * 0.62);
-    o[3] = clamp((ro / sin) * 1.02 + 0.6, 6, 13);
+    // (a tall narrow picture: the whole building across it, from farther away)
+    if (weit > 1.15) ro = Math.max(ro, Math.hypot(P.bau[1] - P.bau[0], P.bau[3] - P.bau[2]) * 0.5);
+    o[3] = clamp((ro / sin) * 1.02 + 0.6, 6, 13 * weit);
     return o;
   }
   // ---------------------------------------------------------------- the same step for somebody who builds along ----------------------------------------------------------------
