@@ -189,6 +189,9 @@ with lib.browser() as b:
             ck(f'{v}: the planned things cost at most 60 draw calls in the picture (without the batches {ohne["plan"][0]} and {ohne["innen"]} for furniture, with them {mit["plan"][0]} and {mit["innen"]})',
                mit['plan'][0] + mit['innen'] <= 60 and mit['plan'][0] + mit['innen'] < 0.5 * (ohne['plan'][0] + ohne['innen']) and abs(mit2['plan'][0] - mit['plan'][0]) <= 2,
                json.dumps([ohne['plan'], mit['plan'], mit2['plan'], ohne['innen'], mit['innen']]))
+            ck(f'{v}: the closed door leaves rest in the batches (E5.1) - at least 8 fewer door calls ({ohne["tuer"]} without, {mit["tuer"]} with)',
+               ohne['tuer'] - mit['tuer'] >= 8 and mit['tuer'] < ohne['tuer'],
+               json.dumps([ohne['tuer'], mit['tuer']]))
             ck(f'{v}: … in the shadow pass about halved ({ohne["planS"][0]} → {mit["planS"][0]}), the triangles of the planned things as before (furniture aside)',
                mit['planS'][0] <= 0.6 * ohne['planS'][0] and abs(mit['planS'][1] - ohne['planS'][1]) <= 0.02 * ohne['planS'][1] + 50 and mit['plan'][1] <= ohne['plan'][1] + 50,
                json.dumps([ohne['planS'], mit['planS'], ohne['plan'], mit['plan']]))
@@ -353,20 +356,26 @@ with lib.browser() as b:
         e3 = J(f"BP.eigen({A})")
         ck(f'deleted: its {anteil} vertices left the batches ({v0} → {v1}); „Rückgängig“: back in them ({v2}), drawn by the batches',
            v0 - v1 == anteil and weg == [] and v2 == v0 and e3 is not None and e3['aus'] > 0 and e3['n'] == 0, json.dumps([v0, v1, v2, anteil, weg, e3]))
-        # the shed's door opens (doors are not batched: hinged, they move)
+        # the door leaves of a planned thing (E5.1): in the batches while closed, on their own while they open, back in when closed
         dk = J(f"GB3D.info({A}).doors")
         if dk:
             k0 = dk[0]
+            E("GG.waehle(null)")   # the shed not chosen: its closed leaf may rest in the batches
+            steps(2)
+            ruhig(1.8)            # the merge settles
+            a0 = J(f"(() => {{ let n = 0; DOORS['{k0}'].group.traverse(o => {{ if (o.isMesh && o.boundingSphere) n++; }}); return n; }})()")
             r0 = E(f"DOORS['{k0}'].group.rotation.y")
             E(f"GAME.setDoorNow('{k0}', 1)")
             steps(4)
             E("GAME.shot()")
             dr = J(f"({{ t: DOORS['{k0}'].t, rot: DOORS['{k0}'].group.rotation.y, aus: (() => {{ let n = 0; DOORS['{k0}'].group.traverse(o => {{ if (o.isMesh && o.boundingSphere) n++; }}); return n; }})() }})")
             E(f"GAME.setDoorNow('{k0}', 0)")
-            steps(2)
-            ck('a door of the planned shed opens (its leaf is not in a batch)', dr['t'] > 0.9 and abs(dr['rot'] - r0) > 0.5 and dr['aus'] == 0, json.dumps([r0, dr]))
+            ruhig(1.8)
+            a1 = J(f"(() => {{ let n = 0; DOORS['{k0}'].group.traverse(o => {{ if (o.isMesh && o.boundingSphere) n++; }}); return n; }})()")
+            ck('a door of the planned shed: closed leaf in the batches, opens (leaf on its own, rotates), closes back in',
+               a0 > 0 and dr['t'] > 0.9 and abs(dr['rot'] - r0) > 0.5 and dr['aus'] == 0 and a1 > 0, json.dumps([a0, r0, dr, a1]))
         else:
-            ck('a door of the planned shed opens', False, 'no door')
+            ck('a door of the planned shed', False, 'no door')
         # winter recolours the reeds of a planned pond: the batch draws the season's material object itself
         T = J("(() => { for (const L of GB3D.LIVE.values()) if (L.B.parts.some(p => p.m === 'w_halm')) return L.it.id; return null; })()")
         if T is None:
