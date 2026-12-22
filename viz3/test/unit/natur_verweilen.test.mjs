@@ -169,7 +169,8 @@ test('till the evening: 30 to 60 seconds, never backwards, slowest at dusk; the 
     ['feuer', 'kerze nah', 'kerze fern', 'lampe']
   );
   for (let i = 1; i < R.length; i++) assert.ok(R[i].s > R[i - 1].s);
-  assert.ok(el(F.bei(R[0].s)) < 1 && R.at(-1).s <= F.dauer + 1);
+  assert.ok(el(F.bei(R[0].s)) < 3.5 && el(F.bei(R.at(-1).s)) > -1.3, 'all by hand before the garden’s own lights');
+  assert.ok(R.at(-1).s - R[0].s > 3, 'not all at once');
   // in the night: till the morning
   const m1 = V.ziel(23 * 60, el, 2.5, false);
   assert.ok(m1 > 24 * 60 && el(m1) > 2.4 && el(m1) < 2.6);

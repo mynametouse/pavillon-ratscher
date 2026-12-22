@@ -126,8 +126,9 @@ export const GGVREIN = (() => {
     }
     return null;
   }
-  // how much of the time each minute gets: the high sun passes quickly, the low sun, sunset and dusk take their time
-  const gewicht = h => 1 + 3.4 * glatt((14 - h) / 12) * glatt((h + 14) / 4);
+  // how much of the time each minute gets: the high sun passes quickly, the low sun and dusk take their time, most of all the minutes in which the sun
+  // touches the hills and the lights come on
+  const gewicht = h => 1 + 3 * glatt((14 - h) / 12) * glatt((h + 14) / 4) + 3.6 * Math.exp(-pow((h - 1) / 2.6, 2));
   function fahrt(t0, t1, el, dauer) {
     const N = 240,
       T = new Float64Array(N + 1),
@@ -159,21 +160,19 @@ export const GGVREIN = (() => {
       },
     };
   }
-  // L: [{ key, art: 'feuer' | 'kerze' | 'lampe', d: metres from the seat }]. The fire when the sun touches the hills, then candles and lanterns
-  // from the near ones outwards, the bulbs last; never two within 1.1 s
+  // L: [{ key, art: 'feuer' | 'kerze' | 'lampe', d: metres from the seat }]. The fire while the sun still stands on the hills, then candles and lanterns
+  // from the near ones outwards, the bulbs last – all before the garden's lights come on by themselves at −1.2° (gg/gg_dinge_abend.js)
   function lichter(L, F, el) {
     const RANG = { feuer: 0, kerze: 1, lampe: 2 },
       R = L.slice().sort((a, b) => (RANG[a.art] ?? 1) - (RANG[b.art] ?? 1) || a.d - b.d || (a.key < b.key ? -1 : 1)),
       wann = grad => {
-        for (let s = 0; s <= F.dauer; s += 0.25) if (el(F.bei(s)) <= grad) return s;
+        for (let s = 0; s <= F.dauer; s += 0.2) if (el(F.bei(s)) <= grad) return s;
         return F.dauer;
       },
-      s0 = wann(0.4),
-      s1 = max(s0 + 1, wann(-6.5)),
-      out = [];
-    const schritt = R.length > 1 ? clamp((s1 - s0) / (R.length - 1), 0.35, 4) : 0;
-    R.forEach((l, i) => out.push({ key: l.key, art: l.art, s: s0 + i * schritt }));
-    return out;
+      s0 = wann(3.2),
+      s1 = max(s0 + 0.6, wann(-1.0)),
+      schritt = R.length > 1 ? clamp((s1 - s0) / (R.length - 1), 0.12, 2.6) : 0;
+    return R.map((l, i) => ({ key: l.key, art: l.art, s: s0 + i * schritt }));
   }
   // ---------------- the eye ----------------
   const naeher = (z, z1, dt) => (abs(z1 - z) < 1e-4 ? z1 : z + (z1 - z) * (1 - Math.exp(-dt * 5.5)));
