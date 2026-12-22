@@ -371,6 +371,8 @@ test('every building of the catalogue that has a plan gets a booklet', { skip: !
         for (const e of b.stuecke) da.set(e.id, (da.get(e.id) || 0) + 1);
       }
     WERKSTATT(W, (t, L) => assert.equal(da.get(t.id) || 0, L.reduce((s, h) => s + h.n, 0), `${T.id}: ${t.id}`));
+    // no skin of the 3D model among the boards
+    for (const g of H.SP.gruppen) assert.ok(g.q[0] >= 0.8, `${T.id}: ${g.name} is no board`);
     assert.ok(Math.abs(H.EK.gruppen.reduce((s, g) => s + g.eur, 0) - H.EK.alles) < 6, `${T.id}: the sum ${H.EK.alles}`);
     assert.ok(!/undefined|NaN|\[object/.test(html.replace(/<svg[\s\S]*?<\/svg>/g, '')), T.id + ': no hole in the text');
     // one picture of each: the last step that sets something

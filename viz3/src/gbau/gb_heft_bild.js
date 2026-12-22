@@ -306,8 +306,12 @@ export const GBHEFTBILD = (() => {
       } else K = rohr(p);
     } else if (p.t === 'ball') K = kugel(p);
     else if (p.t === 'pflanze')
-      // a plant of a bed is a picture in the app: here a small round bush of its height
-      K = kugel({ c: [p.c[0], p.c[1], p.c[2] + p.h * 0.5], r: p.h * 0.3, sz: 1.6 });
+      // a plant of a bed is a picture in the app: here a slender bush of its height
+      K = kugel({
+        c: [p.c[0], p.c[1], p.c[2] + p.h * 0.42],
+        r: Math.min(0.15, p.h * 0.22),
+        sz: (p.h * 0.42) / Math.min(0.15, p.h * 0.22),
+      });
     else if (p.t === 'huelle') K = koerper({ t: 'box', a: p.a });
     else if (p.t === 'plane') {
       const [x0, x1, y0, y1] = p.a;
