@@ -3757,9 +3757,9 @@ export const GBBAU = (() => {
     const T0 = GBKAT.typ(typ),
       o0 = GBKAT.opts(typ, opts);
     if (!T0 || !o0) return null;
-    // echt-bauen: a winter garden at a gable – a saddle roof under the house's verge, ridge below ridge (gbau/gb_wg.js: every timber,
-    // its own step-by-step plan)
-    if (T0.id === 'anbau-wintergarten' && o0.form === 'giebel') {
+    // echt-bauen: a winter garden or a room at a gable – a saddle roof under the house's verge, ridge below ridge (gbau/gb_wg.js: every
+    // timber, its own step-by-step plan)
+    if (o0.form === 'giebel' && GBWG.TYPEN.has(T0.id)) {
       const G = GBWG.baue(ctx(), T0, o0);
       if (G) {
         // passung: what the adviser and the properties read

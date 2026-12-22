@@ -72,6 +72,7 @@ export const GBWGPLAN = (() => {
       BODEN,
       VORN,
       tan,
+      cos,
       u,
       ob,
       lSp,
@@ -269,7 +270,8 @@ export const GBWGPLAN = (() => {
       rasen = (w + 0.4) * (D + 0.2) * 0.1,
       nP = 2 * (n + 1),
       lfm = S.filter(e => e.mass && e.lager === 'holz').reduce((v, e) => v + e.mass[2] / 100, 0),
-      steg = dach === 'steg';
+      steg = dach === 'steg',
+      RAUM = bruest === 'zu'; // a closed room (gb_wg.js) instead of a winter garden
     schritt(
       'klaeren',
       'Vorbereiten',
@@ -514,7 +516,7 @@ export const GBWGPLAN = (() => {
       'Gerüst',
       'Schwellen legen',
       {
-        was: `Auf jeden Betonkopf einen Streifen Dachpappe legen, darauf die Schwellen: links und rechts je ${m(D - 0.07)} lang, vorn zwei kurze bis zur Tür. Mit Winkeln im Beton verdübeln.`,
+        was: `Auf Betonköpfe und Randsteine einen durchgehenden Streifen Dachpappe legen, darauf die Schwellen: links und rechts je ${m(D - 0.07)} lang, vorn zwei kurze bis zur Tür. Mit Winkeln im Beton verdübeln.`,
         achten: 'Überall waagerecht, und die beiden Diagonalen stimmen wieder überein.',
         fehler: 'Holz direkt auf den Beton legen. Es saugt Feuchte und fault von unten.',
         werkzeug: ['Akkubohrer mit Steinbohrer', 'Akkuschrauber', 'Wasserwaage'],
@@ -647,29 +649,31 @@ export const GBWGPLAN = (() => {
         g(2, 'schauen', [0, Y(D), 1.8], VOR, { dauer: 5 });
       }
     );
-    if (bruest === 'holz') {
+    if (ids(/^brust-/).length) {
       schritt(
         'brust',
         'Gerüst',
-        'Brüstungsriegel einsetzen',
+        RAUM ? 'Fensterriegel einsetzen' : 'Brüstungsriegel einsetzen',
         {
-          was: `Zwischen die Pfosten kommt in ${m(zB0)} Höhe ein Riegel. Auf ihm stehen später die Fenster, darunter wird die Brüstung geschlossen.`,
+          was: RAUM
+            ? `Wo ein Fenster hinkommt, sitzt unten und oben ein Riegel zwischen den Pfosten, hier in 0,89 m und ${m(BY.get(ids(/^kopf-/)[0]).p[0].a[4])} Höhe. Sie tragen das Fenster und halten die Platten.`
+            : `Zwischen die Pfosten kommt in ${m(zB0)} Höhe ein Riegel. Auf ihm stehen später die Fenster, darunter wird die Brüstung geschlossen.`,
           achten: 'Alle Riegel liegen auf einer Höhe. Ein Klotz mit dem richtigen Maß als Lehre spart das Messen.',
           fehler: 'Schräg durch das Hirnholz schrauben, ohne vorzubohren. Es reißt.',
           werkzeug: ['Akkuschrauber', 'Bohrer 4 mm', 'Wasserwaage'],
-          material: [`${4 * felder.length} Schrauben 6 × 140`],
+          material: [`${4 * ids(/^(brust|kopf)-/).length} Schrauben 6 × 140`],
           minuten: 60,
-          setzt: ids(/^brust-/),
+          setzt: ids(/^(brust|kopf)-/),
         },
         () => {
-          const L1 = ids(/^brust-/);
-          bring(L1[0], 0, VOR);
+          const L1 = ids(/^(brust|kopf)-/);
+          bring(L1[0], 0, L1[0].includes('-l') ? LINKS : L1[0].includes('-r') ? RECHTS : VOR);
           for (const id of L1.slice(1))
             g(
-              id.startsWith('brust-r') ? 1 : 0,
+              id.includes('-r') ? 1 : 0,
               'setzen',
               mitte(id),
-              id.startsWith('brust-v') ? VOR : id.startsWith('brust-r') ? RECHTS : LINKS,
+              id.includes('-v') ? VOR : id.includes('-r') ? RECHTS : LINKS,
               { teil: id, dauer: 3, zeit: zeit++ }
             );
           g(0, 'schrauben', [-(hw - 0.05), Y(sP[1] + 0.05), zB0 + 0.03], LINKS, { dauer: 5 });
@@ -677,22 +681,23 @@ export const GBWGPLAN = (() => {
         }
       );
     }
-    const steif = bruest === 'holz' ? ids(/^steif-/) : ids(/^kreuz-/);
+    const steif = bruest === 'ohne' ? ids(/^kreuz-/) : ids(/^steif-/);
     schritt(
       'steif',
       'Gerüst',
       'Aussteifen und Stützen wegnehmen',
       {
-        was:
-          bruest === 'holz'
+        was: RAUM
+          ? 'Innen gegen jedes Feld eine 15 mm starke Platte schrauben, von der Schwelle bis zum Rähm, rundum alle 15 cm eine Schraube. Sie halten das Gerüst im Winkel und sind später gleich die Innenwand. Jetzt dürfen die schrägen Stützen weg.'
+          : bruest === 'holz'
             ? 'Innen gegen jedes Brüstungsfeld eine 15 mm starke Platte schrauben, rundum alle 15 cm eine Schraube. Die Platten halten das Gerüst im Winkel wie der Boden einer Schublade. Jetzt dürfen die schrägen Stützen weg.'
             : 'In die Eckfelder kommen gekreuzte Stahlbänder mit Spannschloss. Sie halten das Gerüst im Winkel. Jetzt dürfen die schrägen Stützen weg.',
         achten: 'Kräftig am Eckpfosten rütteln: Unten gibt nichts nach.',
         fehler:
-          'Auf die Aussteifung verzichten, weil es ja schon steht. Ohne sie schiebt der erste Sturm das Glashaus schief.',
+          'Auf die Aussteifung verzichten, weil es ja schon steht. Ohne sie schiebt der erste Sturm das Haus schief.',
         werkzeug: ['Akkuschrauber', 'Zollstock'],
         material:
-          bruest === 'holz'
+          bruest !== 'ohne'
             ? [`${felder.length} Dreischichtplatten 15 mm`, 'rund 200 Schrauben 4 × 40']
             : ['4 Stahlband-Kreuze mit Spannschloss'],
         minuten: 90,
@@ -821,94 +826,210 @@ export const GBWGPLAN = (() => {
           g(1, 'schrauben', [xE, Y(sV), u(xE) + 0.05], RECHTS, { dauer: 5 });
         }
       );
-    schritt(
-      'platte1',
-      'Dach',
-      steg ? 'Die erste Stegplatte' : 'Die erste Dachscheibe',
-      {
-        was: steg
-          ? 'Die Kammern unten mit gelochtem Band schließen, oben mit dichtem. Die Platte mit der UV-Seite nach oben auf die Gummiauflagen der Sparren legen; die Kammern laufen mit dem Gefälle. Am First 1 cm Luft lassen, denn Kunststoff dehnt sich in der Sonne.'
-          : 'Über Kopf ist nur Verbundsicherheitsglas erlaubt: Bricht eine Scheibe, hält die Folie die Stücke fest. Zu zweit mit Saughebern auf die Gummiauflagen legen, links und rechts mindestens 1 cm Auflage, unten gegen Abrutschen sichern.',
-        achten: steg
-          ? 'Die Platte liegt überall auf und lässt sich noch einen Fingerbreit schieben.'
-          : 'Glas berührt nirgends Holz oder Schrauben, überall liegt Gummi dazwischen.',
-        fehler: steg
-          ? 'Die Platte direkt festschrauben. Sie knackt bei jeder Wolke und reißt an den Löchern ein.'
-          : 'Billiges Einscheibenglas nehmen. Es zerfällt und fällt herunter.',
-        sicher: 'Nie auf die Platten treten. Zu zweit arbeiten, eine Person hält die Leiter.',
-        werkzeug: steg
-          ? ['Akku-Kreissäge mit feinem Blatt', 'Leiter', 'Tuch']
-          : ['zwei Saugheber', 'Leiter', 'Handschuhe'],
-        material: [
-          steg ? 'Stegplatte 16 mm, 98 cm breit' : 'VSG-Scheibe nach Maß',
-          'Gummiauflage',
-          steg ? 'Kammerbänder' : 'Glasstopper',
-        ],
-        leute: 3,
-        minuten: 45,
-        setzt: ['platte-l0'],
-      },
-      () => {
-        bring('platte-l0', 0, LINKS, 1);
-        g(2, 'schauen', [-1, Y(sP[0]), 2.2], LINKS, { dauer: 3 });
-      }
-    );
-    schritt(
-      'platte2',
-      'Dach',
-      steg ? 'Die übrigen Stegplatten' : 'Die übrigen Scheiben',
-      {
-        was: `Feld für Feld weiter, links und rechts im Wechsel, damit das Gerüst gleichmäßig belastet wird. Vorn ein schmaler Streifen über dem Überstand. ${steg ? 'Unter der großen Erle ist Kunststoff die richtige Wahl: Fällt ein Ast, bekommt er eine Delle statt eines Lochs.' : 'Achtung, große Erle: Ein fallender Ast kann auch Sicherheitsglas zerbrechen. Totholz vorher herausschneiden lassen.'}`,
-        achten: 'Alle Unterkanten enden auf einer Linie, 4 cm über der Rinne.',
-        fehler: 'Die Schutzfolie wochenlang daran lassen. Die Sonne brennt sie fest.',
-        sicher: 'Bei Wind aufhören: Eine Platte ist ein Segel.',
-        werkzeug: ['Leiter', 'Schnur'],
-        material: [`${2 * n - 1} ${steg ? 'Platten' : 'Scheiben'} und 2 Randstreifen`],
-        leute: 3,
-        minuten: 120,
-        setzt: [...ids(/^platte-[lr]\d$/).filter(id => id !== 'platte-l0')].sort((p, r) => +p.slice(-1) - +r.slice(-1)),
-      },
-      () => {
-        for (const id of [...ids(/^platte-[lr]\d$/).filter(e => e !== 'platte-l0')].sort(
-          (p, r) => +p.slice(-1) - +r.slice(-1)
-        ))
-          bring(id, id[7] === 'l' ? 0 : 1, id[7] === 'l' ? LINKS : RECHTS, id[7] === 'l' ? 2 : 3);
-      }
-    );
-    schritt(
-      'profile',
-      'Dach',
-      'Deckprofile aufschrauben',
-      {
-        was: 'Auf jeden Sparren ein Aluprofil mit Gummilippen. Es klemmt beide Plattenränder fest, ohne sie zu durchbohren, und deckt die Fuge ab.',
-        achten: 'Die Gummilippen liegen überall an, sind aber nicht platt gedrückt.',
-        fehler: 'Die Schrauben anknallen. Die Platten müssen sich darunter bewegen können.',
-        werkzeug: ['Akkuschrauber', 'Leiter'],
-        material: [`${2 * (n + 1)} Deckprofile`, 'Edelstahlschrauben mit Dichtscheibe'],
-        minuten: 60,
-        setzt: ids(/^profil-/),
-      },
-      () => {
-        ids(/^profil-/).forEach((id, i) =>
-          g(id[7] === 'l' ? 0 : 1, 'setzen', mitte(id), id[7] === 'l' ? LINKS : RECHTS, {
-            teil: id,
-            dauer: 2,
-            zeit: Math.floor(i / 2),
-          })
-        );
-        zeit = n + 2;
-        g(0, 'schrauben', [-xE + 0.2, Y(sP[1]), ob(xE - 0.2) + 0.04], LINKS, { dauer: 5 });
-        g(1, 'schrauben', [xE - 0.2, Y(sP[1]), ob(xE - 0.2) + 0.04], RECHTS, { dauer: 5 });
-      }
-    );
+    if (dach === 'dicht') {
+      const SL = ids(/^schalung-l/),
+        SR = ids(/^schalung-r/),
+        DE = ids(/^deckung-/),
+        blech = BY.get(DE[0]).lager === 'blech';
+      schritt(
+        'schalung1',
+        'Dach',
+        'Dach verschalen: die erste Seite',
+        {
+          was: `Von der Traufe nach oben Brett an Brett quer auf die Sparren nageln, ${SL.length} Stück zu ${m(D + VORN - 0.05)}. Das erste Brett steht 3 cm über die Sparrenköpfe hinaus, damit das Wasser in die Rinne tropft.`,
+          achten: 'Die Stöße liegen immer mitten auf einem Sparren, und kein Brett federt beim Drücken.',
+          fehler: 'Frische, nasse Bretter nehmen. Sie schrumpfen, und die Deckung darüber reißt auf.',
+          sicher: 'Von der Leiter oder einem Bock arbeiten, nicht auf losen Brettern stehen.',
+          werkzeug: ['Hammer', 'Handsäge', 'Leiter'],
+          material: [`${SL.length} Bretter 22 mm`, 'Nägel 3,1 × 65'],
+          leute: 3,
+          minuten: 90,
+          setzt: SL,
+        },
+        () => {
+          bring(SL[0], 0, LINKS, 2);
+          SL.slice(1).forEach((id, i) =>
+            g(i % 2 ? 2 : 0, 'setzen', mitte(id), LINKS, { teil: id, dauer: 2, zeit: zeit + i })
+          );
+          zeit += SL.length;
+          g(0, 'haemmern', [-xE + 0.3, Y(sP[1]), ob(xE - 0.3) + 0.03], LINKS, { dauer: 5 });
+        }
+      );
+      schritt(
+        'schalung2',
+        'Dach',
+        'Die zweite Dachseite',
+        {
+          was: `Genauso die rechte Seite, noch einmal ${SR.length} Bretter. Am First stoßen beide Seiten bis auf wenige Millimeter aneinander.`,
+          achten: 'Die Traufe bildet auf ganzer Länge eine gerade Linie, mit der Schnur geprüft.',
+          fehler: 'Die Reststücke am Rand verbauen. Dort greift der Wind zuerst an.',
+          werkzeug: ['Hammer', 'Handsäge', 'Schnur', 'Leiter'],
+          material: [`${SR.length} Bretter 22 mm`, 'Nägel 3,1 × 65'],
+          leute: 3,
+          minuten: 80,
+          setzt: SR,
+        },
+        () => {
+          bring(SR[0], 1, RECHTS, 3);
+          SR.slice(1).forEach((id, i) =>
+            g(i % 2 ? 3 : 1, 'setzen', mitte(id), RECHTS, { teil: id, dauer: 2, zeit: zeit + i })
+          );
+          zeit += SR.length;
+          g(1, 'haemmern', [xE - 0.3, Y(sP[1]), ob(xE - 0.3) + 0.03], RECHTS, { dauer: 5 });
+        }
+      );
+      schritt(
+        'vordeck',
+        'Dach',
+        'Vordeckbahn ausrollen',
+        {
+          was: 'Eine Unterspannbahn auf die Schalung, von unten nach oben mit 10 cm Überlappung, nur am oberen Rand geheftet. Sie hält das Haus trocken, bis die Deckung liegt, und fängt später das Schwitzwasser auf.',
+          achten: 'Die obere Bahn liegt immer über der unteren, wie Schuppen.',
+          fehler: 'Die Bahn straff spannen. Sie braucht etwas Spiel, sonst reißt sie bei Wind an den Klammern.',
+          werkzeug: ['Hammertacker', 'Cuttermesser', 'Leiter'],
+          material: [`${de((2.2 * (D + VORN) * xE) / cos, 0)} m² Vordeckbahn`],
+          minuten: 45,
+          setzt: ['vordeck-l', 'vordeck-r'],
+        },
+        () => {
+          bring('vordeck-l', 0, LINKS);
+          bring('vordeck-r', 1, RECHTS);
+          g(0, 'haemmern', [-0.4, Y(D), ob(0.4) + 0.03], VOR, { dauer: 4 });
+        }
+      );
+      schritt(
+        'deckung',
+        'Dach',
+        blech ? 'Blechtafeln verlegen' : 'Dach eindecken',
+        {
+          was: blech
+            ? `${DE.length} Tafeln vom First bis in die Rinne. Vorn beginnen, jede Tafel greift mit ihrem Falz über die vorige. Befestigt wird mit Haften unter dem Falz, so bleibt die Fläche ohne Loch.`
+            : 'Von der Traufe zum First, jede Reihe überdeckt die Nägel der Reihe darunter. Die oberste Reihe wird über den First gelegt und von der Haube gehalten.',
+          achten: blech
+            ? 'Die erste Tafel liegt genau im rechten Winkel zur Traufe, alle anderen folgen ihr.'
+            : 'Die Reihen laufen gerade, mit einer Schnur alle drei Reihen geprüft.',
+          fehler: blech
+            ? 'Die Tafeln fest durchschrauben. Blech dehnt sich in der Sonne um mehrere Millimeter.'
+            : 'Bei Frost decken. Dann brechen die Ränder.',
+          sicher: 'Blechkanten schneiden: feste Handschuhe. Bei Wind nicht mit Tafeln aufs Dach.',
+          werkzeug: blech
+            ? ['Blechschere', 'Falzzange', 'Akkuschrauber', 'Leiter']
+            : ['Hammer', 'Cuttermesser', 'Schnur', 'Leiter'],
+          material: [
+            blech ? `${DE.length} Blechtafeln, zugeschnitten` : `${de((2.1 * (D + VORN) * xE) / cos, 0)} m² Deckung`,
+            blech ? 'Haften und Nieten' : 'Pappstifte',
+          ],
+          leute: 4,
+          minuten: 150,
+          setzt: DE,
+        },
+        () => {
+          DE.forEach((id, i) => {
+            const li = id.startsWith('deckung-l');
+            if (i % Math.ceil(DE.length / 2) === 0) bring(id, li ? 0 : 1, li ? LINKS : RECHTS, li ? 2 : 3);
+            else
+              g(li ? 0 : 1, 'setzen', mitte(id), li ? LINKS : RECHTS, {
+                teil: id,
+                mit: li ? 2 : 3,
+                dauer: 3,
+                zeit: zeit++,
+              });
+          });
+          g(0, 'schrauben', [-xE + 0.3, Y(sP[1]), ob(xE - 0.3) + 0.04], LINKS, { dauer: 4 });
+        }
+      );
+    } else {
+      schritt(
+        'platte1',
+        'Dach',
+        steg ? 'Die erste Stegplatte' : 'Die erste Dachscheibe',
+        {
+          was: steg
+            ? 'Die Kammern unten mit gelochtem Band schließen, oben mit dichtem. Die Platte mit der UV-Seite nach oben auf die Gummiauflagen der Sparren legen; die Kammern laufen mit dem Gefälle. Am First 1 cm Luft lassen, denn Kunststoff dehnt sich in der Sonne.'
+            : 'Über Kopf ist nur Verbundsicherheitsglas erlaubt: Bricht eine Scheibe, hält die Folie die Stücke fest. Zu zweit mit Saughebern auf die Gummiauflagen legen, links und rechts mindestens 1 cm Auflage, unten gegen Abrutschen sichern.',
+          achten: steg
+            ? 'Die Platte liegt überall auf und lässt sich noch einen Fingerbreit schieben.'
+            : 'Glas berührt nirgends Holz oder Schrauben, überall liegt Gummi dazwischen.',
+          fehler: steg
+            ? 'Die Platte direkt festschrauben. Sie knackt bei jeder Wolke und reißt an den Löchern ein.'
+            : 'Billiges Einscheibenglas nehmen. Es zerfällt und fällt herunter.',
+          sicher: 'Nie auf die Platten treten. Zu zweit arbeiten, eine Person hält die Leiter.',
+          werkzeug: steg
+            ? ['Akku-Kreissäge mit feinem Blatt', 'Leiter', 'Tuch']
+            : ['zwei Saugheber', 'Leiter', 'Handschuhe'],
+          material: [
+            steg ? 'Stegplatte 16 mm, 98 cm breit' : 'VSG-Scheibe nach Maß',
+            'Gummiauflage',
+            steg ? 'Kammerbänder' : 'Glasstopper',
+          ],
+          leute: 3,
+          minuten: 45,
+          setzt: ['platte-l0'],
+        },
+        () => {
+          bring('platte-l0', 0, LINKS, 1);
+          g(2, 'schauen', [-1, Y(sP[0]), 2.2], LINKS, { dauer: 3 });
+        }
+      );
+      schritt(
+        'platte2',
+        'Dach',
+        steg ? 'Die übrigen Stegplatten' : 'Die übrigen Scheiben',
+        {
+          was: `Feld für Feld weiter, links und rechts im Wechsel, damit das Gerüst gleichmäßig belastet wird. Vorn ein schmaler Streifen über dem Überstand. ${steg ? 'Unter der großen Erle ist Kunststoff die richtige Wahl: Fällt ein Ast, bekommt er eine Delle statt eines Lochs.' : 'Achtung, große Erle: Ein fallender Ast kann auch Sicherheitsglas zerbrechen. Totholz vorher herausschneiden lassen.'}`,
+          achten: 'Alle Unterkanten enden auf einer Linie, 4 cm über der Rinne.',
+          fehler: 'Die Schutzfolie wochenlang daran lassen. Die Sonne brennt sie fest.',
+          sicher: 'Bei Wind aufhören: Eine Platte ist ein Segel.',
+          werkzeug: ['Leiter', 'Schnur'],
+          material: [`${2 * n - 1} ${steg ? 'Platten' : 'Scheiben'} und 2 Randstreifen`],
+          leute: 3,
+          minuten: 120,
+          setzt: [...ids(/^platte-[lr]\d$/).filter(id => id !== 'platte-l0')].sort(
+            (p, r) => +p.slice(-1) - +r.slice(-1)
+          ),
+        },
+        () => {
+          for (const id of [...ids(/^platte-[lr]\d$/).filter(e => e !== 'platte-l0')].sort(
+            (p, r) => +p.slice(-1) - +r.slice(-1)
+          ))
+            bring(id, id[7] === 'l' ? 0 : 1, id[7] === 'l' ? LINKS : RECHTS, id[7] === 'l' ? 2 : 3);
+        }
+      );
+      schritt(
+        'profile',
+        'Dach',
+        'Deckprofile aufschrauben',
+        {
+          was: 'Auf jeden Sparren ein Aluprofil mit Gummilippen. Es klemmt beide Plattenränder fest, ohne sie zu durchbohren, und deckt die Fuge ab.',
+          achten: 'Die Gummilippen liegen überall an, sind aber nicht platt gedrückt.',
+          fehler: 'Die Schrauben anknallen. Die Platten müssen sich darunter bewegen können.',
+          werkzeug: ['Akkuschrauber', 'Leiter'],
+          material: [`${2 * (n + 1)} Deckprofile`, 'Edelstahlschrauben mit Dichtscheibe'],
+          minuten: 60,
+          setzt: ids(/^profil-/),
+        },
+        () => {
+          ids(/^profil-/).forEach((id, i) =>
+            g(id[7] === 'l' ? 0 : 1, 'setzen', mitte(id), id[7] === 'l' ? LINKS : RECHTS, {
+              teil: id,
+              dauer: 2,
+              zeit: Math.floor(i / 2),
+            })
+          );
+          zeit = n + 2;
+          g(0, 'schrauben', [-xE + 0.2, Y(sP[1]), ob(xE - 0.2) + 0.04], LINKS, { dauer: 5 });
+          g(1, 'schrauben', [xE - 0.2, Y(sP[1]), ob(xE - 0.2) + 0.04], RECHTS, { dauer: 5 });
+        }
+      );
+    }
     schritt(
       'haube',
       'Dach',
       'Firsthaube und Windbretter',
       {
-        was: 'Die Haube deckt die Fuge am First und greift auf jeder Seite 14 cm über die Platten, mit einem Schaumstreifen darunter gegen Flugschnee. Vorn schließen zwei Windbretter das Dach ab.',
+        was: 'Die Haube deckt die Fuge am First und greift auf jeder Seite 14 cm über die Deckung, mit einem Schaumstreifen darunter gegen Flugschnee. Vorn schließen zwei Windbretter das Dach ab.',
         achten: 'Unter der Haube bleibt ein schmaler Spalt. Dort zieht im Sommer die Hitze ab.',
-        fehler: 'Alles luftdicht zukleben. Dann tropft das Schwitzwasser innen auf die Pflanzen.',
+        fehler: 'Alles luftdicht zukleben. Dann sammelt sich innen das Schwitzwasser.',
         werkzeug: ['Akkuschrauber', 'Blechschere', 'Leiter'],
         material: ['Firsthaube aus Zink', 'Schaumstreifen', '2 Windbretter'],
         minuten: 60,
@@ -926,7 +1047,7 @@ export const GBWGPLAN = (() => {
       'Dach',
       'Anschluss unter dem Hausdach',
       {
-        was: `Das Blech liegt unten auf den Platten und steht 12 cm an der Hauswand hoch, mit Klemmleiste und Dichtband befestigt. Darüber ragt das alte Dach ${cm(wirt.vor)} weit hinaus und hält den Regen ab. Am Haus selbst wird nichts abgeschnitten.`,
+        was: `Das Blech liegt unten auf der Deckung und steht 12 cm an der Hauswand hoch, mit Klemmleiste und Dichtband befestigt. Darüber ragt das alte Dach ${cm(wirt.vor)} weit hinaus und hält den Regen ab. Am Haus selbst wird nichts abgeschnitten.`,
         achten: 'Mit der Gießkanne auf das Hausdach regnen lassen: Innen läuft kein Tropfen an der Wand herunter.',
         fehler: 'Nur eine Silikonfuge ziehen. Sie reißt nach dem ersten Winter.',
         sicher: 'Unter dem Überstand ist es eng: Helm auf, langsam arbeiten.',
@@ -943,15 +1064,17 @@ export const GBWGPLAN = (() => {
       }
     );
     // ---- walls
-    if (bruest === 'holz') {
+    const verschalen = () => {
       const B1 = ids(/^brett-l\d+$/),
         B2 = ids(/^brett-/).filter(id => !B1.includes(id));
       schritt(
         'bretter1',
         'Wände und Tür',
-        'Brüstung verschalen: die erste Seite',
+        RAUM ? 'Wände verschalen: die erste Seite' : 'Brüstung verschalen: die erste Seite',
         {
-          was: `Außen kommen senkrechte Bretter, 14 cm breit, mit 4 mm Fuge zum Arbeiten. Sie beginnen etwas unter der Schwelle, damit das Wasser abtropft. An der linken Seite sind es ${B1.length} Stück, jedes mit zwei Schrauben oben und unten.`,
+          was: RAUM
+            ? `Außen kommen senkrechte Bretter von der Schwelle bis unters Dach, über jede Fuge eine schmale Deckleiste. Die Leiste wird nur in der Mitte geschraubt, dann können die Bretter darunter arbeiten. An der linken Seite sind es ${B1.length} Bretter.`
+            : `Außen kommen senkrechte Bretter, 14 cm breit, mit 4 mm Fuge zum Arbeiten. Sie beginnen etwas unter der Schwelle, damit das Wasser abtropft. An der linken Seite sind es ${B1.length} Stück, jedes mit zwei Schrauben oben und unten.`,
           achten: 'Jedes fünfte Brett mit der Wasserwaage prüfen. Kleine Fehler summieren sich.',
           fehler: 'Die Bretter dicht an dicht setzen. Nach dem ersten Regen wölben sie sich.',
           werkzeug: ['Akkuschrauber', 'Wasserwaage', 'Abstandshalter 4 mm'],
@@ -973,9 +1096,9 @@ export const GBWGPLAN = (() => {
       schritt(
         'bretter2',
         'Wände und Tür',
-        'Brüstung: rechts und vorn',
+        RAUM ? 'Wände: rechts und vorn' : 'Brüstung: rechts und vorn',
         {
-          was: `Die übrigen ${B2.length} Bretter. An den Ecken steht das vordere Brett über das seitliche, so bleibt das Hirnholz des Pfostens trocken.`,
+          was: `Die übrigen ${B2.length} Bretter${RAUM ? ', vorn oben schräg nach dem Dach geschnitten' : ''}. An den Ecken steht das vordere Brett über das seitliche, so bleibt das Hirnholz des Pfostens trocken.`,
           achten: 'Alle Oberkanten liegen auf einer Linie: eine Latte als Anschlag anklemmen.',
           fehler: 'Das letzte Brett zu schmal werden lassen. Vorher die Breiten so teilen, dass es aufgeht.',
           werkzeug: ['Akkuschrauber', 'Handsäge', 'Latte'],
@@ -994,16 +1117,20 @@ export const GBWGPLAN = (() => {
           g(0, 'schrauben', [xT + 0.3, Y(D) + 0.02, 0.75], VOR, { dauer: 4 });
         }
       );
+    };
+    const simse = () => {
       schritt(
         'simse',
         'Wände und Tür',
         'Fensterbänke',
         {
-          was: 'Auf jeden Riegel eine Bank aus hartem Holz, außen 2 cm über die Bretter hinaus und leicht nach außen geneigt, unten mit einer Nut als Tropfkante.',
+          was: RAUM
+            ? 'Unter jedes Fenster kommt außen ein Brett aus hartem Holz, 5 cm über die Wand hinaus und leicht geneigt, unten mit einer Nut als Tropfkante.'
+            : 'Auf jeden Riegel eine Bank aus hartem Holz, außen 2 cm über die Bretter hinaus und leicht nach außen geneigt, unten mit einer Nut als Tropfkante.',
           achten: 'Ein paar Tropfen Wasser laufen nach außen ab.',
           fehler: 'Die Tropfnut vergessen. Dann läuft das Wasser unter der Bank zurück ins Holz.',
           werkzeug: ['Handsäge', 'Akkuschrauber'],
-          material: [`${felder.length} Bretter Lärche oder Eiche`],
+          material: [`${ids(/^sims-/).length} Bretter Lärche oder Eiche`],
           minuten: 75,
           setzt: ids(/^sims-/),
         },
@@ -1015,79 +1142,118 @@ export const GBWGPLAN = (() => {
               zeit: i,
             })
           );
-          zeit = felder.length;
+          zeit = ids(/^sims-/).length;
           g(2, 'streichen', [hw, Y(D / 2), 0.88], RECHTS, { dauer: 4 });
         }
       );
-    }
-    const FE = wand === 'fluegel' ? ids(/^fluegel-/) : ids(/^scheibe-/),
+    };
+    const FE = wand !== 'steg' && wand !== 'glas' ? ids(/^fluegel-/) : ids(/^scheibe-/),
       jeFeld = Math.round(FE.length / felder.length),
       seite = id => (/-v[lr]/.test(id) ? VOR : /-r/.test(id) ? RECHTS : LINKS);
-    schritt(
-      'fenster1',
-      'Wände und Tür',
-      wand === 'fluegel' ? 'Der erste alte Fensterflügel' : 'Die erste Scheibe',
-      {
-        was:
-          wand === 'fluegel'
-            ? `Jeden Flügel messen, nummerieren und seinem Feld zuordnen. Hier ist mit ${de(BY.get(FE[0]).mass[0], 0)} × ${de(BY.get(FE[0]).mass[2], 0)} cm gerechnet, ${jeFeld} je Feld. Auf zwei Klötze stellen, ausrichten, rundum 8 mm Luft lassen und durch den Rahmen schrauben. Die Luft füllt ein Dichtband.`
-            : 'Rundum kommt eine Leiste in das Feld, darauf Dichtband, dann die Scheibe auf zwei Klötzen, dann die zweite Leiste. Die Scheibe hat rundum 6 mm Luft.',
-        achten: 'Vor dem letzten Anziehen: Die Fugen sind rundum gleich, nichts klemmt.',
-        fehler:
-          wand === 'fluegel'
-            ? 'Alte Farbe trocken abschleifen. Sie kann Blei enthalten: nass schleifen und eine Maske tragen.'
-            : 'Die Scheibe ohne Klötze auf das Holz stellen. Sie bekommt Sprünge von unten.',
-        sicher: 'Glas trägt man hochkant und mit Handschuhen.',
-        werkzeug: ['Akkuschrauber', 'Verglasungsklötze', 'Wasserwaage'],
-        material: [wand === 'fluegel' ? `${FE.length} alte Flügel` : `${FE.length} Scheiben`, 'Dichtband 8 mm'],
-        minuten: 45,
-        setzt: [FE[0]],
-      },
-      () => {
-        bring(FE[0], 0, seite(FE[0]), 2);
-        g(0, 'schrauben', mitte(FE[0]), seite(FE[0]), { dauer: 5 });
-        g(2, 'halten', mitte(FE[0]), seite(FE[0]), { dauer: 5 });
+    const fenster = () => {
+      if (RAUM) {
+        if (FE.length)
+          schritt(
+            'fenster1',
+            'Wände und Tür',
+            'Fenster einsetzen',
+            {
+              was: `${FE.length > 1 ? 'Jedes Fenster' : 'Das Fenster'} auf zwei Klötze in die Öffnung stellen, mit Keilen ausrichten, durch den Rahmen in Riegel und Pfosten schrauben. Rundum bleibt 1 cm Luft für das Dichtband.`,
+              achten: 'Der Flügel bleibt halb offen stehen, ohne auf- oder zuzufallen.',
+              fehler: 'Mit Bauschaum festkleben statt schrauben. Nach zwei Wintern sitzt es locker.',
+              sicher: 'Glas trägt man hochkant und mit Handschuhen.',
+              werkzeug: ['Akkuschrauber', 'Keile', 'Wasserwaage'],
+              material: [`${FE.length} Fenster 70 × 65 cm`, 'Dichtband'],
+              minuten: 45 * FE.length,
+              setzt: FE,
+            },
+            () => {
+              for (const id of FE) bring(id, 0, seite(id), 2);
+              g(0, 'schrauben', mitte(FE[0]), seite(FE[0]), { dauer: 5 });
+              g(2, 'wasserwaage', mitte(FE[0]), seite(FE[0]), { dauer: 5 });
+            }
+          );
+        return;
       }
-    );
-    schritt(
-      'fenster2',
-      'Wände und Tür',
-      wand === 'fluegel' ? 'Die übrigen Flügel' : 'Die übrigen Scheiben',
-      {
-        was:
-          wand === 'fluegel'
-            ? 'Feld für Feld. Zwei Flügel auf jeder Seite bekommen ihre alten Bänder zurück und lassen sich öffnen: Ein Glashaus braucht Luft, auch im Winter an sonnigen Tagen.'
-            : 'Feld für Feld. Mindestens ein Fenster auf jeder Seite zum Öffnen einplanen: Ein Glashaus braucht Luft, auch im Winter an sonnigen Tagen.',
-        achten: 'Von außen gesehen laufen alle Sprossen und Kanten auf einer Höhe.',
-        fehler: 'Alles fest verglasen. Ohne Lüftung wird es im Mai über 40 °C heiß.',
-        sicher: 'Bruchglas sofort einsammeln, feste Schuhe tragen.',
-        werkzeug: ['Akkuschrauber', 'Klötze', 'Wasserwaage'],
-        material: [`${FE.length - 1} ${wand === 'fluegel' ? 'Flügel' : 'Scheiben'}`, 'Dichtband'],
-        leute: 4,
-        minuten: 240,
-        setzt: FE.slice(1),
-      },
-      () => {
-        FE.slice(1).forEach((id, i) =>
-          g(i % 2 ? 1 : 0, i < 2 ? 'tragen' : 'setzen', mitte(id), seite(id), { teil: id, dauer: 3, zeit: i })
-        );
-        FE.slice(1, 3).forEach((id, i) =>
-          g(i ? 1 : 0, 'setzen', mitte(id), seite(id), { teil: id, dauer: 3, zeit: i + 1 })
-        );
-        zeit = FE.length;
-        g(0, 'schrauben', mitte(FE[FE.length - 1]), seite(FE[FE.length - 1]), { dauer: 4 });
+      schritt(
+        'fenster1',
+        'Wände und Tür',
+        wand === 'fluegel' ? 'Der erste alte Fensterflügel' : 'Die erste Scheibe',
+        {
+          was:
+            wand === 'fluegel'
+              ? `Jeden Flügel messen, nummerieren und seinem Feld zuordnen. Hier ist mit ${de(BY.get(FE[0]).mass[0], 0)} × ${de(BY.get(FE[0]).mass[2], 0)} cm gerechnet, ${jeFeld} je Feld. Auf zwei Klötze stellen, ausrichten, rundum 8 mm Luft lassen und durch den Rahmen schrauben. Die Luft füllt ein Dichtband.`
+              : 'Rundum kommt eine Leiste in das Feld, darauf Dichtband, dann die Scheibe auf zwei Klötzen, dann die zweite Leiste. Die Scheibe hat rundum 6 mm Luft.',
+          achten: 'Vor dem letzten Anziehen: Die Fugen sind rundum gleich, nichts klemmt.',
+          fehler:
+            wand === 'fluegel'
+              ? 'Alte Farbe trocken abschleifen. Sie kann Blei enthalten: nass schleifen und eine Maske tragen.'
+              : 'Die Scheibe ohne Klötze auf das Holz stellen. Sie bekommt Sprünge von unten.',
+          sicher: 'Glas trägt man hochkant und mit Handschuhen.',
+          werkzeug: ['Akkuschrauber', 'Verglasungsklötze', 'Wasserwaage'],
+          material: [wand === 'fluegel' ? `${FE.length} alte Flügel` : `${FE.length} Scheiben`, 'Dichtband 8 mm'],
+          minuten: 45,
+          setzt: [FE[0]],
+        },
+        () => {
+          bring(FE[0], 0, seite(FE[0]), 2);
+          g(0, 'schrauben', mitte(FE[0]), seite(FE[0]), { dauer: 5 });
+          g(2, 'halten', mitte(FE[0]), seite(FE[0]), { dauer: 5 });
+        }
+      );
+      schritt(
+        'fenster2',
+        'Wände und Tür',
+        wand === 'fluegel' ? 'Die übrigen Flügel' : 'Die übrigen Scheiben',
+        {
+          was:
+            wand === 'fluegel'
+              ? 'Feld für Feld. Zwei Flügel auf jeder Seite bekommen ihre alten Bänder zurück und lassen sich öffnen: Ein Glashaus braucht Luft, auch im Winter an sonnigen Tagen.'
+              : 'Feld für Feld. Mindestens ein Fenster auf jeder Seite zum Öffnen einplanen: Ein Glashaus braucht Luft, auch im Winter an sonnigen Tagen.',
+          achten: 'Von außen gesehen laufen alle Sprossen und Kanten auf einer Höhe.',
+          fehler: 'Alles fest verglasen. Ohne Lüftung wird es im Mai über 40 °C heiß.',
+          sicher: 'Bruchglas sofort einsammeln, feste Schuhe tragen.',
+          werkzeug: ['Akkuschrauber', 'Klötze', 'Wasserwaage'],
+          material: [`${FE.length - 1} ${wand === 'fluegel' ? 'Flügel' : 'Scheiben'}`, 'Dichtband'],
+          leute: 4,
+          minuten: 240,
+          setzt: FE.slice(1),
+        },
+        () => {
+          FE.slice(1).forEach((id, i) =>
+            g(i % 2 ? 1 : 0, i < 2 ? 'tragen' : 'setzen', mitte(id), seite(id), { teil: id, dauer: 3, zeit: i })
+          );
+          FE.slice(1, 3).forEach((id, i) =>
+            g(i ? 1 : 0, 'setzen', mitte(id), seite(id), { teil: id, dauer: 3, zeit: i + 1 })
+          );
+          zeit = FE.length;
+          g(0, 'schrauben', mitte(FE[FE.length - 1]), seite(FE[FE.length - 1]), { dauer: 4 });
+        }
+      );
+    };
+    if (RAUM) {
+      fenster();
+      verschalen();
+      if (FE.length) simse();
+    } else {
+      if (bruest === 'holz') {
+        verschalen();
+        simse();
       }
-    );
+      fenster();
+    }
     schritt(
       'giebel',
       'Wände und Tür',
-      'Giebeldreiecke schließen',
+      RAUM ? 'Giebel innen schließen' : 'Giebeldreiecke schließen',
       {
-        was: 'Vorn bleiben unter dem Dach vier schräge Felder. Aus Pappe eine Schablone schneiden, danach die Scheiben zuschneiden lassen und wie die Fenster in Leisten setzen.',
+        was: RAUM
+          ? 'Vorn bleiben innen unter dem Dach vier schräge Felder. Aus Pappe eine Schablone schneiden, danach die Platten sägen und gegen die Pfosten schrauben.'
+          : 'Vorn bleiben unter dem Dach vier schräge Felder. Aus Pappe eine Schablone schneiden, danach die Scheiben zuschneiden lassen und wie die Fenster in Leisten setzen.',
         achten: 'Die Schablone passt ohne Druck und hat rundum 4 mm Luft.',
         fehler: 'Beide Seiten nach derselben Schablone schneiden, ohne nachzumessen. Kein Gerüst ist ganz gleich.',
         werkzeug: ['Cuttermesser', 'Pappe', 'Akkuschrauber', 'Leiter'],
-        material: ['4 Scheiben nach Schablone', 'Leisten', 'Dichtband'],
+        material: RAUM ? ['4 Plattenstücke 15 mm'] : ['4 Scheiben nach Schablone', 'Leisten', 'Dichtband'],
         minuten: 90,
         setzt: ids(/^giebel-/),
       },
@@ -1385,7 +1551,9 @@ export const GBWGPLAN = (() => {
       { text: `Höhe unter dem Ortgangbrett ${m(f.z)}, Neigung ${grad}°, Überstand ${m(wirt.vor)}`, art: 'modell' },
       { text: 'Hauswand: Bretter auf Holzgerüst (Falko, 22.12.2026)', art: 'gemessen' },
       {
-        text: `Alte Fensterflügel etwa ${felder.length && wand === 'fluegel' ? de(BY.get(FE[0]).mass[0], 0) + ' × ' + de(BY.get(FE[0]).mass[2], 0) + ' cm' : 'nicht verwendet'}`,
+        text: RAUM
+          ? 'Ungedämmt gerechnet. Wird der Raum geheizt, kommt Dämmung in Wand, Dach und Boden dazu'
+          : `Alte Fensterflügel etwa ${felder.length && wand === 'fluegel' ? de(BY.get(FE[0]).mass[0], 0) + ' × ' + de(BY.get(FE[0]).mass[2], 0) + ' cm' : 'nicht verwendet'}`,
         art: 'angenommen',
       },
       {
@@ -1397,7 +1565,14 @@ export const GBWGPLAN = (() => {
     void zH;
     void zP1;
     void zS1;
-    return { v: 1, typ: 'anbau-wintergarten', name: 'Wintergarten am Giebel', annahmen, teile: T, schritte: L };
+    return {
+      v: 1,
+      typ: RAUM ? 'anbau-raum' : 'anbau-wintergarten',
+      name: RAUM ? 'Raum am Giebel' : 'Wintergarten am Giebel',
+      annahmen,
+      teile: T,
+      schritte: L,
+    };
   }
   return { plan, kiste };
 })();
