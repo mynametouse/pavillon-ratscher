@@ -2,11 +2,12 @@
 # twice, without and with the turn, and the same things are measured in the drawing's own coordinates (LAGE.nach on the way in, LAGE.zurueck on the
 # way out) – walks through rooms, doors, stairs, ladders and hatches in both variants, rays from inside and outside to every wall and piece of
 # furniture, lamps, furniture of the planner, the garage's leaves and mower. Both must give the same numbers. Pictures of both: out/lage_pavillon.
-#   bash tools/browser_lock.sh python3 viz3/test/lage_pavillon.py <port> [nobild] [query, e.g. nogeo=1]
+#   bash tools/browser_lock.sh python3 viz3/test/lage_pavillon.py <port> [bild] [query, e.g. nogeo=1]
+# (bild: pictures of the turned one after the numbers, bildalt: of both – each takes some 20 s in SwiftShader)
 import sys, os, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
-port = sys.argv[1]; BILD = 'nobild' not in sys.argv; EXTRA = next((a for a in sys.argv[2:] if '=' in a), '')
+port = sys.argv[1]; BILD = 'bild' in sys.argv or 'bildalt' in sys.argv; ALT = 'bildalt' in sys.argv; EXTRA = next((a for a in sys.argv[2:] if '=' in a), '')
 out = lib.out('lage_pavillon'); ck = lib.Checks('lage_pavillon')
 JS = r"""(() => { const L = window.LAGE, P = GAME.P, r3 = v => +v.toFixed(3); const T = window.LT = {};
   T.at = (x, y, z, yaw) => { const p = L.nach(x, y); P.mode = 'walk'; P.x = p[0]; P.y = p[1]; P.feet = z; P.vz = 0; P.yaw = L.az(yaw); P.pitch = 0; P.stance = 'stand'; };
@@ -76,6 +77,22 @@ def bilder(pg, art):
         for _ in range(3): J('GAME.step(0.05)')
         for k, js in L:
             J(js); J('GAME.shot()'); lib.shot(pg, out, f'{art}_{ph:02d}_{k}', 0.9)
+def gleich(a, b, eps):
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool): return abs(a - b) <= eps
+    if isinstance(a, list) and isinstance(b, list): return len(a) == len(b) and all(gleich(x, y, eps) for x, y in zip(a, b))
+    return a == b
+def vergleichen(D):
+    for teil in ('B', 'A', 'Garage'):
+        A, E = D.get('alt', {}).get(teil), D.get('echt', {}).get(teil)
+        if not A or not E: ck(f'{teil} gemessen', False); continue
+        for k in A:
+            a, e = A[k], E[k]
+            if k == 'Strahlen':
+                L = [(i, x, y) for i, (x, y) in enumerate(zip(a['o'], e['o'])) if x[0] < 90 or y[0] < 90]; bad = [q for q in L if abs(q[1][0] - q[2][0]) > 0.03]
+                ck(f'{teil}: Strahlen auf Wände und Möbel gleich lang', len(bad) <= len(L) * 0.03, f"{len(L) - len(bad)} von {len(L)}, Netze {a['n']}/{e['n']}, anders {bad[:8]}")
+            elif k in ('Boden', 'Möbel', 'Türen', 'Lampen'):
+                bad = [(x, y) for x, y in zip(a, e) if not gleich(x, y, 0.02)]; ck(f'{teil}: {k} gleich', len(a) == len(e) and len(bad) == 0, f'{len(a)} Stück, anders {len(bad)}: {bad[:6]}')
+            else: ck(f'{teil}: {k}', gleich(a, e, 0.12), f'{a} | {e}')
 with lib.browser() as b:
     D = {}
     for art, q in (('alt', ''), ('echt', 'lage=echt')):
@@ -83,25 +100,10 @@ with lib.browser() as b:
         time.sleep(3); t0 = time.time()
         try: D[art] = messen(pg, art == 'echt')
         except Exception as e: print('Abbruch', art, repr(e)[:600], flush=True)
-        print(art, 'gemessen', round(time.time() - t0), 's', flush=True)
-        if BILD: bilder(pg, art)
+        print(art, 'gemessen', round(time.time() - t0), 's', flush=True); json.dump(D, open(os.path.join(out, 'messung.json'), 'w'))
+        if art == 'echt': vergleichen(D)
+        if BILD and (ALT or art == 'echt'): bilder(pg, art)
         print(art, 'errors', [e for e in errs if '404' not in e][:6], flush=True)
         if art == 'echt': ck.errors(errs)
         pg.close()
-json.dump(D, open(os.path.join(out, 'messung.json'), 'w'))
-def gleich(a, b, eps):
-    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool): return abs(a - b) <= eps
-    if isinstance(a, list) and isinstance(b, list): return len(a) == len(b) and all(gleich(x, y, eps) for x, y in zip(a, b))
-    return a == b
-for teil in ('B', 'A', 'Garage'):
-    A, E = D.get('alt', {}).get(teil), D.get('echt', {}).get(teil)
-    if not A or not E: ck(f'{teil} gemessen', False); continue
-    for k in A:
-        a, e = A[k], E[k]
-        if k == 'Strahlen':
-            L = [(i, x, y) for i, (x, y) in enumerate(zip(a['o'], e['o'])) if x[0] < 90 or y[0] < 90]; bad = [q for q in L if abs(q[1][0] - q[2][0]) > 0.03]
-            ck(f'{teil}: Strahlen auf Wände und Möbel gleich lang', len(bad) <= len(L) * 0.03, f"{len(L) - len(bad)} von {len(L)}, Netze {a['n']}/{e['n']}, anders {bad[:8]}")
-        elif k in ('Boden', 'Möbel', 'Türen', 'Lampen'):
-            bad = [(x, y) for x, y in zip(a, e) if not gleich(x, y, 0.02)]; ck(f'{teil}: {k} gleich', len(a) == len(e) and len(bad) == 0, f'{len(a)} Stück, anders {len(bad)}: {bad[:6]}')
-        else: ck(f'{teil}: {k}', gleich(a, e, 0.12), f'{a} | {e}')
 ck.done()

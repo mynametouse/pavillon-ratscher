@@ -717,13 +717,17 @@ export const GPLAY = (() => {
     S.dirty = true;
   }
   // ======================= saving =======================
-  // (lage, 22.12.2026: places are kept in the coordinates of the garden's drawing, turned garden or not – ?lage=echt finds the mower where it was left)
-  const DREH = (LAGE.PHI * Math.PI) / 180;
+  // lage (22.12.2026): places are kept in the coordinates of the garden's drawing, turned garden or not – ?lage=echt finds the mower where it was
+  // left (ORT, game/walkable.js: [x, y, turn in degrees counter-clockwise]; at a building of today with that building, far away as in the world)
+  const merke = (x, y) =>
+    window.ORT && window.ORT.merke ? window.ORT.merke(x, y) : [...LAGE.zurueck(x, y), -LAGE.PHI];
+  const lies = (x, y) => (window.ORT && window.ORT.lies ? window.ORT.lies(x, y) : [...LAGE.nach(x, y), LAGE.PHI]);
+  const RAD1 = Math.PI / 180;
   function save() {
     if (!S.loaded) return;
     S.dirty = false;
-    const mp = LAGE.zurueck(M.x, M.y),
-      cp = LAGE.zurueck(CANT.pos[0], CANT.pos[1]);
+    const mp = merke(M.x, M.y),
+      cp = merke(CANT.pos[0], CANT.pos[1]);
     SAVE.set(KEY, {
       v: 1,
       doors: GARAGE.leaves.map(L => (L.want > 0.5 ? 1 : 0)),
@@ -731,7 +735,7 @@ export const GPLAY = (() => {
         x: rnd2(mp[0]),
         y: rnd2(mp[1]),
         z: rnd2(M.z),
-        az: Math.round((M.az + LAGE.PHI) * 10) / 10,
+        az: Math.round((M.az - mp[2]) * 10) / 10,
         fuel: Math.round(M.fuel * 1000) / 1000,
       },
       can: {
@@ -739,7 +743,7 @@ export const GPLAY = (() => {
         refill: C.refillAt,
         st: CANT.state === 'world' ? 'world' : PLAY.has(CANT) ? 'inv' : 'world',
         pos: [cp[0], cp[1], CANT.pos[2]].map(rnd2),
-        yaw: rnd2((CANT.yaw || 0) - DREH),
+        yaw: rnd2((CANT.yaw || 0) + cp[2] * RAD1),
         slot: PLAY.slotOf(CANT),
       },
       gen: rnd2(GEN.fuel),
@@ -764,9 +768,11 @@ export const GPLAY = (() => {
         });
       const m = s.mower;
       if (m && num(m.x, -300, 300) && num(m.y, -300, 300) && num(m.z, -20, 20) && num(m.az, -720, 720)) {
-        [M.x, M.y] = LAGE.nach(m.x, m.y);
+        const q = lies(m.x, m.y);
+        M.x = q[0];
+        M.y = q[1];
         M.z = m.z;
-        M.az = LAGE.az(m.az);
+        M.az = m.az - q[2];
         settle();
         pose();
       }
@@ -775,8 +781,10 @@ export const GPLAY = (() => {
       if (c && num(c.fuel, 0, CAN_L)) C.fuel = c.fuel;
       if (c && num(c.refill, -1e9, 1e12)) C.refillAt = c.refill;
       if (c && c.st === 'inv') setTimeout(() => PLAY.give(CANT, num(c.slot, 0, 30) ? c.slot : undefined), 80);
-      else if (c && Array.isArray(c.pos) && c.pos.length === 3 && c.pos.every(v => num(v, -300, 300)))
-        CANT.place(...LAGE.nach(c.pos[0], c.pos[1]), c.pos[2], (num(c.yaw, -10, 10) ? c.yaw : 0) + DREH);
+      else if (c && Array.isArray(c.pos) && c.pos.length === 3 && c.pos.every(v => num(v, -300, 300))) {
+        const q = lies(c.pos[0], c.pos[1]);
+        CANT.place(q[0], q[1], c.pos[2], (num(c.yaw, -10, 10) ? c.yaw : 0) + q[2] * RAD1);
+      }
       if (num(s.gen, 0, GEN_L)) GEN.fuel = s.gen;
       LAMP.on = s.licht === 1;
       S.hint = s.hint === 1;

@@ -567,20 +567,22 @@ function itemHome(it) {
 }
 const angDiff = (a, b) => Math.abs(((((a - b) % 360) + 540) % 360) - 180);
 // lage (22.12.2026): a stored layout keeps the coordinates of the garden's drawing, turned garden or not – so what was arranged before ?lage=echt fits,
-// and nothing has to be converted. zuLage: a place { x, y, z, rot } of the drawing → where it is now; vonLage: … and back (glb counts
-// counter-clockwise, built pieces clockwise)
-const dreh = (rot, glb, k) => (((rot + (glb ? k : -k) * LAGE.PHI) % 360) + 360) % 360;
+// and nothing has to be converted. zuLage: a place { x, y, z, rot } of the drawing → where it is now; vonLage: … and back. Furniture in a building of
+// today goes with that building (ORT.lies / ORT.merke, game/walkable.js: [x, y, turn in degrees counter-clockwise]), anything else with the garden.
+// (rot: models count counter-clockwise, built pieces clockwise)
+const lies = (x, y) => (window.ORT && window.ORT.lies ? window.ORT.lies(x, y) : [...LAGE.nach(x, y), LAGE.PHI]);
+const merke = (x, y) => (window.ORT && window.ORT.merke ? window.ORT.merke(x, y) : [...LAGE.zurueck(x, y), -LAGE.PHI]);
 const istGlb = type => !PROC[type] && !type.startsWith('grp');
-const zuLage = (o, glb) => {
-  if (!LAGE.an) return o;
-  const [x, y] = LAGE.nach(o.x, o.y);
-  return Object.assign({}, o, { x, y, rot: dreh(o.rot, glb, 1) });
+const versetzt = (o, glb, f) => {
+  const [x, y, w] = f(o.x, o.y);
+  return Object.assign({}, o, {
+    x: +x.toFixed(3),
+    y: +y.toFixed(3),
+    rot: +((((o.rot + (glb ? w : -w)) % 360) + 360) % 360).toFixed(2),
+  });
 };
-const vonLage = (o, glb) => {
-  if (!LAGE.an) return o;
-  const [x, y] = LAGE.zurueck(o.x, o.y);
-  return Object.assign({}, o, { x: +x.toFixed(3), y: +y.toFixed(3), rot: +dreh(o.rot, glb, -1).toFixed(2) });
-};
+const zuLage = (o, glb) => (LAGE.an ? versetzt(o, glb, lies) : o);
+const vonLage = (o, glb) => (LAGE.an ? versetzt(o, glb, merke) : o);
 function layoutState() {
   const moved = {},
     removed = [],
