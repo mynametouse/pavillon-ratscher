@@ -10,6 +10,7 @@
 //   { t: 'ball',  m, c: [x, y, z], r, sz }                      foliage, stones, fruit (sz: flattening in z)
 // m is a material key (gb_3d.js MATS). build(typ, o) → { o, parts, cols, walks, doors, foot, facts, list }.
 import { GBWG } from './gb_wg.js'; // echt-bauen
+import { GBMULDE } from './gb_mulde.js'; // echt-bauen gelaende
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: walls, terraces, steps, mounds
 import { GBGELWERK } from './gb_gelaende_werk.js'; // echt-bauen gelaende: … and how they are built, step by step
 import { GBKAT } from './gb_katalog.js';
@@ -2746,7 +2747,7 @@ export const GBBAU = (() => {
         frei = id === 'teichfrei' || lauf,
         UFER = lauf ? 0.12 : WASSER_UFER; // a brook's band of pebbles is narrower
       B.top = lauf ? 0.4 : 1.4;
-      let D, ns, AW; // AW: the water's area, roughly
+      let D, ns, AW; // AW: a staked piece's water area, roughly
       if (frei) {
         // the widest place of the water, its bend and the band stay inside the piece's width (the lawn is cleared there)
         const a = Math.min(lauf ? 0.06 : 0.12, o.w * 0.03),
@@ -2801,11 +2802,6 @@ export const GBBAU = (() => {
           rosenIn: id === 'teich' ? 2 : D.length,
         });
       }
-      if (!frei)
-        AW =
-          id === 'teich-lang'
-            ? 2 * (hw - hd) * 2 * D[0][2] * 1.05 + Math.PI * D[0][2] * D[0][2]
-            : D.reduce((s, d) => s + Math.PI * d[2] * d[2], 0) * 0.62; // (the discs overlap)
       K.fl(
         'Garten',
         'Teichfolie EPDM 1 mm mit Schutzvlies',
@@ -2833,10 +2829,8 @@ export const GBBAU = (() => {
             breit: Math.round((AW / o.w) * 100) / 100, // garten-wasser2: the water's width (m) – the pump is sized by it
           }
         : {
-            teich:
-              id === 'teich'
-                ? Math.round((0.6 * A * 0.5 * 1000) / 100) * 100
-                : Math.round((AW * 0.5 * 1000) / 100) * 100,
+            // echt-bauen gelaende: what the basin holds that the work plan digs (gb_mulde.js), and how deep it is
+            ...(M => ({ teich: GBMULDE.liter(M), tief: M.tief }))(GBMULDE.teich(D.map(d => [d[0], d[1], d[2] + UFER]))),
           };
     } else if (GBKAT.amWasser(id)) {
       amWasser(K, id, o, B); // garten-wasser2: spring stone, weir step, footbridge, stepping stones

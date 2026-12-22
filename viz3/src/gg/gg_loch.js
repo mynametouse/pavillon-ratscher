@@ -4,9 +4,11 @@
 //   const F = GGLOCH.feld(material)   material: a lit one with vertex colours (GGLOCH.MAT as the options for core/assets.js plain)
 //   F.g                               its group, in the frame of the building like the parts (three: x, z, −y)
 //   F.setze(id, { x0, x1, y0, y1, z, tief, voll, stoff })   F.weg(id)   F.leer()
+//                                     mulde: { D, P, stoff … } a basin with a shaped bottom instead of a box (gbau/gb_mulde.js; echt-bauen gelaende)
 //   F.takt([x, y, z])                 the camera in the building's frame → true when the picture changed     F.frei()
 import * as THREE from 'three';
 import { GGLOCHREIN } from './gg_loch_rein.js';
+import { GGMULDE } from './gg_mulde.js'; // echt-bauen gelaende
 export const GGLOCH = (() => {
   const MAT = { vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.75 };
   const lin = hex => new THREE.Color(hex).toArray(),
@@ -27,6 +29,7 @@ export const GGLOCH = (() => {
     const mesh = new THREE.Mesh(geo, material),
       g = new THREE.Group(),
       M = new Map(),
+      MU = new Map(), // echt-bauen gelaende: the basins, each its own mesh
       alt = [NaN, NaN, NaN];
     mesh.receiveShadow = true;
     mesh.castShadow = false;
@@ -34,7 +37,20 @@ export const GGLOCH = (() => {
     mesh.userData.noMerge = true;
     g.add(mesh);
     let neu = true;
+    // echt-bauen gelaende
+    const muWeg = id => {
+      const m = MU.get(id);
+      if (m) m.frei();
+      return MU.delete(id);
+    };
     function setze(id, L) {
+      if (L.mulde) {
+        if (!MU.has(id)) {
+          MU.set(id, GGMULDE.netz(material, L.mulde));
+          g.add(MU.get(id).mesh);
+        }
+        return MU.get(id).setze(L.tief, L.voll || 0, L.z || 0);
+      }
       const a = M.get(id);
       if (
         a &&
@@ -61,13 +77,16 @@ export const GGLOCH = (() => {
       neu = true;
     }
     const weg = id => {
+        if (muWeg(id)) return;
         if (M.delete(id)) neu = true;
       },
       leer = () => {
+        for (const id of [...MU.keys()]) muWeg(id);
         if (M.size) neu = true;
         M.clear();
       };
     function takt(c) {
+      for (const m of MU.values()) m.takt(c); // echt-bauen gelaende
       if (!neu && Math.abs(c[0] - alt[0]) + Math.abs(c[1] - alt[1]) + Math.abs(c[2] - alt[2]) < 0.002) return false;
       neu = false;
       alt[0] = c[0];
@@ -101,6 +120,7 @@ export const GGLOCH = (() => {
       return true;
     }
     function frei() {
+      for (const id of [...MU.keys()]) muWeg(id); // echt-bauen gelaende
       geo.dispose();
       if (g.parent) g.parent.remove(g);
       M.clear();
