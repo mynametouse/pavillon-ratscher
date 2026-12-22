@@ -30,7 +30,7 @@ import { GGSCHBUCH } from './gg_schau_buch.js';
 import { GGSCHKERN } from './gg_schau_kern.js';
 import { GGSCHUI } from './gg_schau_ui.js';
 export const GGSCHAU = (() => {
-  const S = { an: false, art: '', id: 0, L: null, B: null, ui: null, off: null, vor: null, kam: null, min: 0, aus: [], n: 0 };
+  const S = { an: false, art: '', id: 0, L: null, B: null, ui: null, off: null, vor: null, ebenen: null, kam: null, min: 0, aus: [], n: 0 };
   const VERS = new Map(); // the figures that throw the soft figure shadow already
   const safe = (f, d) => {
     try {
@@ -89,7 +89,7 @@ export const GGSCHAU = (() => {
   function umgebung() {
     if (bereit) return;
     bereit = true;
-    GGHAND.umgebung({ scene, cam, lade, boden, dirty: () => markDirty(), mat: o => plain(o), schatten: false });
+    GGHAND.umgebung({ scene, cam, lade, boden, dirty: sh => markDirty(sh), mat: o => plain(o), schatten: false }); // echt-bauen hand: dirty(sh)
   }
   const boden = (x, y) => {
     const z = KERN.ground ? KERN.ground(x, y) : 0;
@@ -171,6 +171,7 @@ export const GGSCHAU = (() => {
       figur: w => GGHAND.figur(w),
       schlaege: (a, d) => (GGHAND.schlaege ? GGHAND.schlaege(a, d) : null),
       loch: () => GGLOCH.feld(plain(GGLOCH.MAT)),
+      blick: () => (window.GGLEBEN ? window.GGLEBEN.blick() : null), // echt-bauen spiel
       auge: () => [cam.position.x, -cam.position.z, cam.position.y],
       boden,
       frei: frei(id),
@@ -201,6 +202,29 @@ export const GGSCHAU = (() => {
   const sicht = () => ({ mode: P.mode, tgt: P.tgt.slice(), r: P.r, az: P.az, el: P.el, tx: P.tx, ty: P.ty, th: P.th, x: P.x, y: P.y, feet: P.feet, yaw: P.yaw, pitch: P.pitch });
   // the year slider of the projects may hide things too: ours on top of its own
   const jahrWeg = () => new Set((window.GGPROJEKTE && GGPROJEKTE.jahrNun != null && GGPROJEKTE.jahrWeg) || []);
+  // what the workplace draws over the ground and over what is chosen – where it fits, the sun map, handles, measures – is away for the time:
+  // nothing is chosen or armed; → what it was, for zurueck()
+  function ebenenWeg() {
+    const GG = window.GG,
+      an = GG && GG.on,
+      E = {
+        sel: an && GG.sel ? { art: GG.sel.art, id: GG.sel.id } : GBAU.ui.sel ? { art: 'bau', id: GBAU.ui.sel } : null,
+        sonne: !!(window.GGSONNE && window.GGSONNE.an),
+      };
+    safe(() => an && GG.arm(null));
+    safe(() => (an ? GG.waehle(null) : GBAU.select(0)));
+    if (E.sonne) safe(() => window.GGSONNE.zeige(false));
+    if (window.GGMASSE && window.GGMASSE.misst) safe(() => window.GGMASSE.messen(false));
+    if (window.GGZONEN) safe(() => window.GGZONEN.zeige(null));
+    if (window.GGGEIST) safe(() => window.GGGEIST.weg());
+    return E;
+  }
+  function ebenenZurueck(E) {
+    if (!E) return;
+    const GG = window.GG;
+    if (E.sonne) safe(() => window.GGSONNE.zeige(true));
+    if (E.sel && !(E.sel.art === 'bau' && !GB3D.LIVE.get(E.sel.id))) safe(() => (GG && GG.on ? GG.waehle(E.sel.art, E.sel.id) : GBAU.select(E.sel.id)));
+  }
   function verbirg(id) {
     if (S.L && S.L.zeig) return void S.L.zeig(true); // echt-bauen umbau
     const w = jahrWeg();
@@ -229,6 +253,7 @@ export const GGSCHAU = (() => {
     S.id = id;
     S.L = L2;
     S.vor = S.vor || sicht();
+    S.ebenen = S.ebenen || ebenenWeg();
     S.min = 0;
     S.t0 = performance.now();
     document.body.dataset.ggschau = S.art === 'selbst' ? 'mit' : 'zu';
@@ -296,6 +321,11 @@ export const GGSCHAU = (() => {
     });
     KERN.emit('schau:ende', { fertig, art, minuten: Math.round((performance.now() - S.t0) / 6000) / 10 });
     S.vor = null;
+    // the workplace's layers and what was chosen
+    if (!o.still) {
+      ebenenZurueck(S.ebenen);
+      S.ebenen = null;
+    }
     // the view as it was
     if (!o.still && vor) {
       if (vor.mode === 'orbit' && P.mode === 'orbit') {
@@ -364,11 +394,12 @@ export const GGSCHAU = (() => {
     const L = GB3D.LIVE.get(id),
       W = L && plan(L.B);
     if (!W) return '';
-    const n = W.schritte.length;
+    const n = W.schritte.length,
+      bis = window.GGMIT ? Math.min(window.GGMIT.stand(L.it), n - 1) : 0;
     return (
       `<div class="gg-schau-ein"><span class="gg-mono">Echt bauen</span><p>${n} ${n === 1 ? 'Schritt' : 'Schritte'}: Falko, Christoph, Sarah und Ronald bauen es auf, jeder Handgriff mit Material und Maß. Etwa ${zeit(W)} ${zeit(W) === 1 ? 'Minute' : 'Minuten'}.</p>` +
       `<div class="gg-akt"><button type="button" class="gg-btn acc" data-schau="zu">${GGSCHUI.ic('spiel', 14)}Zuschauen</button>` +
-      (window.GGMIT ? '<button type="button" class="gg-btn" data-schau="selbst">Selbst bauen</button>' : '') +
+      (window.GGMIT ? `<button type="button" class="gg-btn" data-schau="selbst"${bis ? ` title="Weiter bei Schritt ${bis + 1} von ${n}"` : ''}>${bis ? 'Weiterbauen' : 'Selbst bauen'}</button>` : '') +
       (window.GGHEFT ? '<button type="button" class="gg-btn" data-schau="heft" title="Alle Schritte mit Bildern, Maßen und Material zum Drucken">Bauheft</button>' : '') +
       '</div></div>'
     );
@@ -384,7 +415,8 @@ export const GGSCHAU = (() => {
         if (!b) return;
         const k = b.dataset.schau;
         if (k === 'heft') safe(() => window.GGHEFT.oeffne(sel.id));
-        else starte(sel.id, { art: k === 'selbst' ? 'selbst' : 'zuschauen' });
+        else if (k === 'selbst') starte(sel.id, { art: 'selbst', schritt: window.GGMIT.stand(GB3D.LIVE.get(sel.id).it) });
+        else starte(sel.id, { art: 'zuschauen' });
       },
     });
     // the keys while one watches: the workplace's own wait
@@ -411,6 +443,30 @@ export const GGSCHAU = (() => {
     );
     for (const k of ['tab', 'delete', 'backspace', 'r', 'b', 'v', '?', 'arrowup', 'arrowdown', 'enter', 'm', 'f1']) GG.taste(k, nur(null));
     for (const k of ['z', 'y', 'd']) GG.taste(k, nur(null), { strg: true });
+    // … and while one builds along: Esc ends it, N leaves something to the others, I folds the explanation; the workplace's own wait
+    const mit = f => e => {
+      if (!S.an || S.art !== 'selbst') return false;
+      if (f && !(e && e.repeat)) f(e);
+      return true;
+    };
+    GG.taste(
+      'escape',
+      mit(() => ende())
+    );
+    GG.taste(
+      'n',
+      mit(() => window.GGMIT.lass())
+    );
+    GG.taste(
+      'i',
+      mit(() => window.GGMIT.klapp())
+    );
+    GG.taste(
+      'q',
+      mit(() => window.PLAY && window.PLAY.hold && window.PLAY.secondary())
+    );
+    for (const k of ['tab', 'delete', 'backspace', 'r', 'b', 'alt', '?', '1', '2', '3', '4', '5', '6', '7', '8', '9']) GG.taste(k, mit(null));
+    for (const k of ['z', 'y', 'd']) GG.taste(k, mit(null), { strg: true });
   });
   // ---------------------------------------------------------------- ?szenario=wintergarten ----------------------------------------------------------------
   // the winter garden at the south gable of the bungalow, in the plan that has one or in a free draft, and the film begins

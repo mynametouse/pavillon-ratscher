@@ -74,6 +74,8 @@ export const GBLISTE = (() => {
     const b = r.bez;
     if (r.kat === 'Fundament') {
       const f = GBKAT.FUNDAMENTE.find(e => b.startsWith(e.name.split(' (')[0]));
+      // (echt-bauen assistent: the small slabs under a veranda's joists are pieces, not a poured slab by the square metre)
+      if (b.startsWith('Betonplatten 30')) return [r.m2 * 3.5, false];
       if (b.startsWith('Betonplatte')) return [r.m2 * 95, false];
       return [r.m2 * (f ? f.eur : 12), false];
     }
@@ -85,7 +87,7 @@ export const GBLISTE = (() => {
     }
     if (r.kat === 'Wände') return [r.m2 * (o.wand === 'block' ? PREIS.block_m2 : PREIS.fassade_m2), true];
     if (r.kat === 'Boden')
-      return b.startsWith('Dielen')
+      return /^(Terrassend|D)ielen/.test(b) // (echt-bauen assistent: a veranda's deck is timber too)
         ? [r.m2 * PREIS.dielen_m2, true]
         : b.startsWith('Kies')
           ? [r.m2 * PREIS.kies_m2, false]
@@ -330,5 +332,5 @@ export const GBLISTE = (() => {
     );
     return L.join('\n');
   }
-  return { rows, summe, text, PREIS, de };
+  return { rows, summe, text, PREIS, de, preis }; // echt-bauen heft: preis – the booklet's shopping list names the price of every row
 })();

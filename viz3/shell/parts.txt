@@ -37,6 +37,7 @@ css/gg_projekte.css
 css/gg_sonne.css
 css/gg_zonen.css
 css/gg_ideen.css
+css/gg_assistent.css
 css/gg_leben.css
 css/modus.css
 css/ki.css

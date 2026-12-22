@@ -278,7 +278,7 @@ function laufe(o = {}) {
   let uhr = 0;
   const schritte = [],
     warten = []; // idle moments: one per picture
-  GGTON.umgebung({ raw: () => r, ohr: () => ({ p: [2, 9, 3], r: [1, 0] }), schritt: (x, y, v) => schritte.push([x, y, v]), jetzt: () => uhr, leerlauf: f => warten.push(f) });
+  GGTON.umgebung({ raw: () => r, ohr: () => ({ p: [2, 9, 3], r: [1, 0] }), schritt: (x, y, v) => schritte.push([x, y, v]), jetzt: () => uhr, leerlauf: f => warten.push(f), geher: o.geher && (() => o.geher(uhr)), teilort: o.teilort, wo: o.wo });
   GGLEBEN.umgebung({ stage: new El('div'), cam: null, scene: { add(g) { this.g = g; g.parent = this; }, remove() { this.g = null; } }, mat: () => ({ dispose() {} }), save, wetter: () => ({ regen: 0, schnee: 0, temp: 15, wind: 2, wolken: 0.2, sicht: 20000 }), stunde: () => 10, hell: () => true, hund: () => ({ name: 'Hasso', x: 2, y: 3 }), heute: () => '22. Dezember 2026' });
   GGTON.verbinde(KERN);
   GGLEBEN.verbinde(KERN);
@@ -348,6 +348,24 @@ test('built by hand: a badge for every phase, kept; the card knows them', () => 
   assert.ok(e && /8 von 11/.test(e.title) && e.status === 'läuft', JSON.stringify(e));
 });
 
+test('built by hand: the others are heard walking, a part sounds where it sits, one\u2019s own steps are the game\u2019s', () => {
+  const schluss = art => ({ t: 180.5, name: 'schau:ende', data: { fertig: false, art, minuten: 1 } }),
+    E = [...ablauf(PLAN, { art: 'selbst' }).filter(e => e.t < 180), schluss('selbst')],
+    gang = t => [
+      [1, 5 + Math.min(12, t) * 1.2, 0], // Christoph walks for twelve seconds
+      [2, t < 20 ? 0 : 30, 0], // Sarah is put elsewhere: no step
+    ],
+    L = laufe({ E, nach: 1, geher: gang, teilort: () => [6.5, 5, 1], wo: () => [90, 0, 1.8] });
+  const n = L.schritte.filter(s => s[0] < 30).length;
+  assert.ok(n >= 17 && n <= 21, n + ' steps on 14.4 m');
+  assert.equal(L.schritte.filter(s => s[0] >= 30).length, 0, 'neither a jump nor a movement makes steps');
+  const teile = E.filter(e => e.name === 'schau:teil').length;
+  assert.ok(teile > 0 && L.ton.some(x => x.an && x.an[0] === 6.5), 'at its place');
+  // watched, the steps come out of the movement
+  const Z = laufe({ E: [...ablauf(PLAN).filter(e => e.t < 180), schluss('zuschauen')], nach: 1, geher: gang, wo: () => [90, 0, 1.8] });
+  assert.ok(Z.schritte.length && Z.schritte.every(s => s[0] === 90));
+});
+
 test('the first step counts although it is told before the start; watched to the end, then „Noch einmal“ and closed in the middle', () => {
   const E = ablauf(PLAN, { bleibt: 30 }),
     ende = E.pop();
@@ -361,6 +379,21 @@ test('the first step counts although it is told before the start; watched to the
   assert.equal(L.ev.filter(e => e.n === 'leben:richtfest').length, 1);
   assert.equal(GGLEBEN.stand().karte, false);
   assert.equal(GGLEBEN.stand().laeuft, false);
+});
+
+test('skipped to the end and closed: only the card', () => {
+  const E = [
+    { t: 0, name: 'schau:schritt', data: { nr: 16, n: 16, schritt: PLAN.schritte[15] } },
+    { t: 0, name: 'schau:start', data: { id: 1, name: PLAN.name, art: 'zuschauen', plan: PLAN } },
+    { t: 6, name: 'schau:ende', data: { fertig: true, art: 'zuschauen' } },
+  ];
+  const L = laufe({ E, nach: 8 });
+  assert.equal(GGLEBEN.stand().karte, true);
+  assert.equal(GGLEBEN.stand().laeuft, false);
+  assert.ok(!L.sagt.some(s => s.t > 6.1), 'nobody talks after the show is closed');
+  // the last step done and closed in the same moment
+  laufe({ E: [...E.slice(0, 2), { t: 5, name: 'schau:phase', data: { von: 'Ausbau', zu: '' } }, { t: 5.1, name: 'schau:ende', data: { fertig: true, art: 'zuschauen' } }], nach: 3 });
+  assert.equal(GGLEBEN.stand().karte, true);
 });
 
 test('at four times the speed: fewer words, sounds do not pile up', () => {

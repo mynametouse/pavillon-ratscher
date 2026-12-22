@@ -7,6 +7,8 @@
 //   GBPASSUNG.haeuser(items, ohne, built)  the houses something may be built on to: [{ key, name, P: outline, W: [wall …] }] – a wall:
 //                                { a, b, n, art, oeff, R: its grid (measured when asked) } in the site's frame
 //   GBPASSUNG.tabu(items, it, built)       what stands in the way: [{ key, name, trifft(P, weg?) }] – weg: P is a path around it, not its roof
+//   GBPASSUNG.vorab()                      measures all walls ahead in idle moments (gbau/gb_anbau.js: when a type is taken in hand)
+//   GBPASSUNG.neu(key)                     a building of today has got another shape: its walls are measured anew
 //   GBPASSUNG.S                            { ms, n }: the time the measuring took so far, the walls measured (tests)
 import * as THREE from 'three';
 import { BUILD, PHN } from '../core/geo.js';
@@ -162,29 +164,46 @@ export const GBPASSUNG = (() => {
       return [p[0] + u[0] * s + v[0] * t, p[1] + u[1] * s + v[1] * t];
     });
   };
-  // what stands in the way of a thing built on: the other buildings of today (their outline, 20 cm more for the roof), and closed houses
-  // planned before it – what is planned later makes room itself
+  // what stands in the way of a thing built on: the other buildings of today (their outline, 20 cm more for the roof), and what was planned
+  // before it – closed houses, canopies, verandas; what is planned later makes room itself
   function tabu(items, it, built) {
     const L = [],
       site = GPLAN.site ? GPLAN.site() : null;
     for (const b of (site && site.buildings) || []) {
-      const P0 = weiter(b.foot, 0.2);
+      // (the pavilion's outline has its cantilever in it already)
+      const P0 = b.key === 'pavillon' ? b.foot : weiter(b.foot, 0.2);
       L.push({ key: b.key, name: b.name, box: PR.kasten(P0), trifft: (P, weg) => PR.trifft(P, weg ? b.foot : P0) });
     }
     for (const q of items || []) {
       if (!it || q.id === it.id || (it.id && q.id > it.id)) continue;
       const B = built(q);
-      if (!B || !B.facts.geschlossen) continue;
+      if (!B || !(B.facts.geschlossen || B.facts.anbau)) continue;
       const P0 = GBREGELN.corners(q, B.foot.roof || GBREGELN.wallRect(B));
       L.push({ key: 'p:' + q.id, name: B.facts.name, box: PR.kasten(P0), trifft: P => PR.trifft(P, P0) });
     }
     return L;
   }
-  // echt-bauen umbau: a building's roof was changed in the draft (gbau/gb_huelle.js) – its walls are measured anew when next asked for
+  // a building of today has got another shape (rebuilt in a draft): it is measured anew when something comes near it again
   function neu(key) {
     TRI.delete(key);
     for (const w of HAUSWAENDE[key] || []) delete w.gitter;
   }
-  return { haeuser, tabu, dreiecke, neu, S: PR.S };
+  // measured ahead, one wall at a time while nothing else is to do – when a canopy or a room is taken from the library: the first wall it
+  // comes near then holds nothing up
+  let vor = false;
+  function vorab() {
+    if (vor) return;
+    vor = true;
+    const L = haeuser([], 0, null).flatMap(h => h.W),
+      bald = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 500 }) : setTimeout(f, 60)),
+      eine = () => {
+        const w = L.shift();
+        if (!w) return;
+        if (w.R) PR.first(w.R);
+        bald(eine);
+      };
+    bald(eine);
+  }
+  return { haeuser, tabu, dreiecke, neu, vorab, S: PR.S };
 })();
 window.GBPASSUNG = GBPASSUNG;

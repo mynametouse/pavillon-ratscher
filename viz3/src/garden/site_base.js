@@ -84,7 +84,13 @@ export function hauswaende(key, b, L) {
       n: [q[0] - m[0], q[1] - m[1]],
       art,
       oeff: ops
-        .map(o => ({ a: vor ? o.a0 - a0 : a1 - o.a1, b: vor ? o.a1 - a0 : a1 - o.a0, s: o.s, h: o.h, tuer: o.s < 0.45 }))
+        .map(o => ({
+          a: vor ? o.a0 - a0 : a1 - o.a1,
+          b: vor ? o.a1 - a0 : a1 - o.a0,
+          s: o.s,
+          h: o.h,
+          tuer: o.s < 0.45,
+        }))
         .sort((p, r) => p.a - r.a),
     };
   });

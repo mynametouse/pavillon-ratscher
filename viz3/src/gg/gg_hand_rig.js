@@ -10,7 +10,8 @@ export const GGRIG = (() => {
   const V3 = THREE.Vector3,
     QT = THREE.Quaternion;
   const FING = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
-  const D2R = Math.PI / 180;
+  const D2R = Math.PI / 180,
+    SEITEN = ['L', 'R'];
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
   const glatt = s => (s <= 0 ? 0 : s >= 1 ? 1 : s * s * (3 - 2 * s));
   const _m = new THREE.Matrix4(),
@@ -49,7 +50,12 @@ export const GGRIG = (() => {
     ['Head', 'Neck'],
   ];
   for (const S of ['Left', 'Right']) {
-    ORDER.push([S + 'Shoulder', 'Neck'], [S + 'Arm', S + 'Shoulder'], [S + 'ForeArm', S + 'Arm'], [S + 'Hand', S + 'ForeArm']);
+    ORDER.push(
+      [S + 'Shoulder', 'Neck'],
+      [S + 'Arm', S + 'Shoulder'],
+      [S + 'ForeArm', S + 'Arm'],
+      [S + 'Hand', S + 'ForeArm']
+    );
     ORDER.push([S + 'UpLeg', 'Spine'], [S + 'Leg', S + 'UpLeg'], [S + 'Foot', S + 'Leg'], [S + 'ToeBase', S + 'Foot']);
   }
   const KERN = ORDER.length + 1; // joints worked out in space; the fingers only turn
@@ -58,15 +64,69 @@ export const GGRIG = (() => {
       for (let k = 1; k <= 3; k++) ORDER.push([S + 'Hand' + f + k, k > 1 ? S + 'Hand' + f + (k - 1) : S + 'Hand']);
   // the finger poses that no clip has: bend of the three joints (degrees; thumb, index … little finger)
   const HAND = {
-    faust: [[40, 30, 30], [62, 70, 40], [66, 74, 42], [70, 76, 42], [72, 74, 40]],
-    rund: [[26, 18, 18], [34, 42, 24], [38, 46, 26], [42, 48, 27], [46, 50, 26]], // round a thick handle, an edge
-    spitz: [[0, 4, 10], [41, 44, 32], [42, 44, 33], [40, 40, 22], [36, 36, 20]], // the tips of thumb, index and middle finger meet (searched)
-    flach: [[4, 2, 0], [4, 5, 3], [3, 5, 3], [4, 6, 3], [6, 8, 4]],
-    haken: [[14, 10, 6], [30, 62, 34], [32, 64, 36], [34, 64, 36], [36, 62, 34]], // the fingers under an edge
-    kante: [[16, 10, 6], [30, 14, 8], [31, 15, 8], [32, 16, 8], [34, 17, 8]], // the edge of a plate between thumb and fingers
-    zeig: [[34, 30, 26], [6, 8, 5], [62, 70, 40], [68, 74, 42], [70, 74, 40]], // the index finger points
-    locker: [[10, 8, 6], [14, 20, 12], [17, 23, 13], [20, 25, 14], [23, 27, 14]],
-    abzug: [[30, 20, 20], [18, 28, 16], [46, 52, 30], [50, 54, 31], [54, 56, 30]], // the index finger at the trigger
+    faust: [
+      [40, 30, 30],
+      [62, 70, 40],
+      [66, 74, 42],
+      [70, 76, 42],
+      [72, 74, 40],
+    ],
+    rund: [
+      [26, 18, 18],
+      [34, 42, 24],
+      [38, 46, 26],
+      [42, 48, 27],
+      [46, 50, 26],
+    ], // round a thick handle, an edge
+    spitz: [
+      [0, 4, 10],
+      [41, 44, 32],
+      [42, 44, 33],
+      [40, 40, 22],
+      [36, 36, 20],
+    ], // the tips of thumb, index and middle finger meet (searched)
+    flach: [
+      [4, 2, 0],
+      [4, 5, 3],
+      [3, 5, 3],
+      [4, 6, 3],
+      [6, 8, 4],
+    ],
+    haken: [
+      [14, 10, 6],
+      [30, 62, 34],
+      [32, 64, 36],
+      [34, 64, 36],
+      [36, 62, 34],
+    ], // the fingers under an edge
+    kante: [
+      [16, 10, 6],
+      [30, 14, 8],
+      [31, 15, 8],
+      [32, 16, 8],
+      [34, 17, 8],
+    ], // the edge of a plate between thumb and fingers
+    zeig: [
+      [34, 30, 26],
+      [6, 8, 5],
+      [62, 70, 40],
+      [68, 74, 42],
+      [70, 74, 40],
+    ], // the index finger points
+    locker: [
+      [10, 8, 6],
+      [14, 20, 12],
+      [17, 23, 13],
+      [20, 25, 14],
+      [23, 27, 14],
+    ],
+    abzug: [
+      [30, 20, 20],
+      [18, 28, 16],
+      [46, 52, 30],
+      [50, 54, 31],
+      [54, 56, 30],
+    ], // the index finger at the trigger
   };
 
   function baue(model, set, o = {}) {
@@ -135,7 +195,8 @@ export const GGRIG = (() => {
     };
     add('Root', root, P0);
     for (const [name, p] of ORDER) if (B[name]) add(name, B[name], n[p]);
-    for (const k of ['Spine1', 'Spine2', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot']) if (!n[k]) throw new Error('gg_hand: joint ' + k);
+    for (const k of ['Spine1', 'Spine2', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot'])
+      if (!n[k]) throw new Error('gg_hand: joint ' + k);
     const NB = list.length;
     const fkJ = j => {
       const p = j.p;
@@ -238,10 +299,24 @@ export const GGRIG = (() => {
         cA: basis(d1, h, new QT()).premultiply(A.wq.clone().invert()).invert(), // canonical (along, hinge) → bone
         cM: basis(d2, h, new QT()).premultiply(M.wq.clone().invert()).invert(),
         ax: d2.clone().applyQuaternion(M.wq.clone().invert()), // the lower bone's own axis
+        h0: h.clone(), // the hinge at rest (for the arms below: in the frame of the hand)
+        aw: 0, // the chosen place of the elbow on its circle
+        sw: new V3(), // where the elbow looked in the picture before (swDa: there is one), and in this one
+        swNeu: new V3(),
+        swDa: false,
+        hq: new QT(), // the hand's frame in the picture before and in this one, with the turn of the thing it held
+        hqNeu: new QT(),
+        hw: new QT(),
+        hwNeu: new QT(),
+        hwAn: false,
+        hwAnNeu: false,
         eR: M.wq.clone().invert().multiply(E.wq), // the end against the lower bone at rest
       };
     }
-    const arm = { L: glied('LeftArm', 'LeftForeArm', 'LeftHand', 1), R: glied('RightArm', 'RightForeArm', 'RightHand', 1) },
+    const arm = {
+        L: glied('LeftArm', 'LeftForeArm', 'LeftHand', 1),
+        R: glied('RightArm', 'RightForeArm', 'RightHand', 1),
+      },
       bein = { L: glied('LeftUpLeg', 'LeftLeg', 'LeftFoot', -1), R: glied('RightUpLeg', 'RightLeg', 'RightFoot', -1) };
     // the middle joint for an end at T: returns the elbow (or knee) in _e, the hinge in _n; pole: where it points
     function knick(G, T, pole) {
@@ -310,6 +385,7 @@ export const GGRIG = (() => {
         iq: new QT(),
       };
       hand[sd].iq.copy(hand[sd].gq).invert();
+      arm[sd].h0.applyQuaternion(basis(f, t, new QT()).invert());
       FING.forEach((fn, fi) => {
         for (let k = 1; k <= 3; k++) {
           const j = n[S + 'Hand' + fn + k];
@@ -369,7 +445,10 @@ export const GGRIG = (() => {
           h.faust[i].copy(h.greif[i]);
           h.haken[i].copy(x.j.ruhe).slerp(h.greif[i], 0.35);
           h.kante[i].copy(x.j.ruhe).slerp(h.greif[i], 0.55);
-          h.spitz[i].copy(x.j.ruhe).slerp(h.greif[i], 0.42).multiply(new QT().setFromAxisAngle(x.ax, HAND.spitz[0][x.k - 1] * D2R));
+          h.spitz[i]
+            .copy(x.j.ruhe)
+            .slerp(h.greif[i], 0.42)
+            .multiply(new QT().setFromAxisAngle(x.ax, HAND.spitz[0][x.k - 1] * D2R));
         });
       if (h.greif !== h.rund) F.forEach((x, i) => x.fi > 1 && h.abzug[i].copy(h.greif[i]));
     }
@@ -384,7 +463,11 @@ export const GGRIG = (() => {
       inv.copy(h.H.wq).invert();
       const spitze = f => {
         const j = n[S + 'Hand' + f + 3];
-        return j.off.clone().setLength(j.off.length() * 0.85 + 0.004).applyQuaternion(j.wq).add(j.wp);
+        return j.off
+          .clone()
+          .setLength(j.off.length() * 0.85 + 0.004)
+          .applyQuaternion(j.wq)
+          .add(j.wp);
       };
       h.kneif = spitze('Thumb').add(spitze('Index')).multiplyScalar(0.5).sub(h.H.wp).applyQuaternion(inv);
     }
@@ -405,7 +488,11 @@ export const GGRIG = (() => {
       const h = hand[sd];
       _q4.copy(qH).multiply(h.iq); // the hand bone's turn
       if (kneif) out.copy(h.kneif);
-      else out.copy(h.f).multiplyScalar(h.L * 0.78).addScaledVector(h.innen, 0.012 + r);
+      else
+        out
+          .copy(h.f)
+          .multiplyScalar(h.L * 0.78)
+          .addScaledVector(h.innen, 0.012 + r);
       out.applyQuaternion(_q4).negate().add(P);
       return _q4;
     }
@@ -430,7 +517,9 @@ export const GGRIG = (() => {
       const d = _a.length() / A.L;
       _a.multiplyScalar(1 / Math.max(0.05, _a.length()));
       const hoch = clamp(_a.dot(brust.hoch) + 0.2, 0, 1.2) * 0.36 * glatt((d - 0.4) / 0.5),
-        vor = (clamp(_a.dot(brust.vor), -0.4, 1) * 0.3 + clamp(-_a.dot(brust.links) * k, 0, 1) * 0.16) * glatt((d - 0.45) / 0.55);
+        vor =
+          (clamp(_a.dot(brust.vor), -0.4, 1) * 0.3 + clamp(-_a.dot(brust.links) * k, 0, 1) * 0.16) *
+          glatt((d - 0.45) / 0.55);
       dreh(S, brust.vor.x, brust.vor.y, brust.vor.z, hoch * k);
       dreh(S, brust.hoch.x, brust.hoch.y, brust.hoch.z, -vor * k);
       fkJ(A.A);
@@ -456,11 +545,49 @@ export const GGRIG = (() => {
       TILT1 = 0.5; // how far a handle may lie aslant in the palm (rad)
     const tilt = g0 => clamp(g0 * 0.85, TILT0, TILT1);
     const kost = new Float32Array(16);
-    function schwenk(sd, G, W, frei) {
-      // the elbow on its circle: samples from a little inside to well outside, the cheapest one refined
+    const _hn = new V3(),
+      _hz = new V3(),
+      _hf = new V3(),
+      _hh = new V3();
+    // how far the forearm would have to be twisted for the hand (rad): elbow–wrist along _fa, the elbow on the side q of the way to the hand
+    function drall(G, q, frei) {
+      _hh.crossVectors(q, _u).normalize(); // the hinge of the elbow there
+      if (frei) {
+        _hf.copy(_fa).addScaledVector(_tt, -_fa.dot(_tt)).normalize();
+        _hz.crossVectors(_hf, _tt);
+        _hn.copy(_hf).multiplyScalar(G.h0.x).addScaledVector(_tt, G.h0.y).addScaledVector(_hz, G.h0.z);
+      } else _hn.copy(G.h0).applyQuaternion(_qH);
+      _hz.crossVectors(_hh, _hn);
+      return Math.atan2(_hz.dot(_fa), _hh.dot(_hn) - _hh.dot(_fa) * _hn.dot(_fa));
+    }
+    // the strain of the arm with its elbow turned by a on its circle (scratch of schwenk: _u, _p1, _side)
+    const SW = { k: 1, x: 0, h: 0, d: 0, aus: 1, frei: false, G: null };
+    function muehe(a) {
+      const { k, x, h, d, aus, G } = SW,
+        c = Math.cos(a),
+        s = Math.sin(a) * aus;
+      _best.copy(_p1).multiplyScalar(c).addScaledVector(_side, s);
+      _el.copy(_u).multiplyScalar(x).addScaledVector(_best, h); // the elbow against the shoulder
+      _fa.copy(_u).multiplyScalar(d).sub(_el).normalize();
+      let w;
+      if (SW.frei) {
+        const ga = Math.asin(clamp(_fa.dot(_tt), -1, 1));
+        w = (ga - tilt(ga)) / 0.42;
+      } else w = Math.max(0, Math.acos(clamp(_fa.dot(_ff), -1, 1)) - 0.25) / 0.5; // (a wrist gives a quarter of a right angle without effort)
+      const nat = a / 0.95,
+        innen = Math.max(0, -_el.dot(brust.links) * k - 0.04) / 0.1,
+        fluegel = Math.max(0, _el.y - Math.max(0, _u.y * d - 0.05) + 0.06) / 0.11, // an elbow above shoulder and hand tires at once
+        dreh = Math.max(0, Math.abs(drall(G, _best, SW.frei)) - 1.25) / 0.6;
+      return w * w + nat * nat + innen * innen + fluegel * fluegel + dreh * dreh;
+    }
+    const A0 = -0.6,
+      DA = 0.22,
+      NA = 12;
+    // the elbow on its circle, from a little inside to well outside: weit – the whole range is looked through, else only round the last choice
+    function schwenk(sd, G, W, frei, weit) {
       const k = sd === 'L' ? 1 : -1;
       _u.subVectors(W, G.A.wp);
-      let d = clamp(_u.length(), Math.abs(G.L1 - G.L2) + 0.02, G.L * 0.9985);
+      const d = clamp(_u.length(), Math.abs(G.L1 - G.L2) + 0.02, G.L * 0.9985);
       _u.normalize();
       const x = (G.L1 * G.L1 - G.L2 * G.L2 + d * d) / (2 * d),
         h = Math.sqrt(Math.max(0, G.L1 * G.L1 - x * x));
@@ -474,39 +601,71 @@ export const GGRIG = (() => {
       _p1.normalize();
       _side.crossVectors(_u, _p1); // the second axis of the circle; its sign: outward for this arm
       const aus = Math.sign(_side.dot(brust.links) * k) || 1;
-      const N = 12,
-        a0 = -0.6,
-        da = 0.22;
-      let bi = 0;
-      for (let i = 0; i < N; i++) {
-        const a = a0 + i * da,
-          c = Math.cos(a) * h,
-          s = Math.sin(a) * h * aus;
-        _el.copy(G.A.wp).addScaledVector(_u, x).addScaledVector(_p1, c).addScaledVector(_side, s);
-        _fa.copy(G.A.wp).addScaledVector(_u, d).sub(_el).normalize();
-        let w;
-        if (frei) {
-          const ga = Math.asin(clamp(_fa.dot(_tt), -1, 1));
-          w = (ga - tilt(ga)) / 0.42;
-        } else w = Math.max(0, Math.acos(clamp(_fa.dot(_ff), -1, 1)) - 0.25) / 0.5; // (a wrist gives a quarter of a right angle without effort)
-        _el.sub(G.A.wp);
-        const nat = a / 0.95,
-          innen = Math.max(0, -_el.dot(brust.links) * k - 0.04) / 0.1,
-          fluegel = Math.max(0, _el.y + 0.06) / 0.11; // an elbow above the shoulder tires at once
-        kost[i] = w * w + nat * nat + innen * innen + fluegel * fluegel;
-        if (kost[i] < kost[bi]) bi = i;
+      SW.k = k;
+      SW.x = x;
+      SW.h = h;
+      SW.d = d;
+      SW.aus = aus;
+      SW.frei = frei;
+      SW.G = G;
+      // round the last choice
+      let da = 0.14,
+        m = clamp(G.aw, A0, A0 + DA * (NA - 1)),
+        y1 = muehe(m),
+        y0 = muehe(m - da),
+        y2 = muehe(m + da);
+      if (y0 < y1 && y0 <= y2) {
+        m -= da;
+        y2 = y1;
+        y1 = y0;
+        y0 = muehe(m - da);
+      } else if (y2 < y1) {
+        m += da;
+        y0 = y1;
+        y1 = y2;
+        y2 = muehe(m + da);
       }
-      let a = a0 + bi * da;
-      if (bi > 0 && bi < N - 1) {
-        const y0 = kost[bi - 1],
-          y1 = kost[bi],
-          y2 = kost[bi + 1],
-          q = y0 - 2 * y1 + y2;
-        if (q > 1e-6) a += (da * 0.5 * (y0 - y2)) / q;
+      if (weit) {
+        let bi = -1,
+          bk = y1 * 0.8 - 0.05; // something else only if it is clearly better
+        for (let i = 0; i < NA; i++) {
+          kost[i] = muehe(A0 + i * DA);
+          if (kost[i] < bk) {
+            bk = kost[i];
+            bi = i;
+          }
+        }
+        if (bi >= 0) {
+          da = DA;
+          m = A0 + bi * DA;
+          y1 = kost[bi];
+          y0 = bi ? kost[bi - 1] : muehe(m - da);
+          y2 = bi < NA - 1 ? kost[bi + 1] : muehe(m + da);
+        }
       }
-      _best.copy(_p1).multiplyScalar(Math.cos(a)).addScaledVector(_side, Math.sin(a) * aus);
-      _el.copy(G.A.wp).addScaledVector(_u, x).addScaledVector(_best, h);
-      _fa.copy(G.A.wp).addScaledVector(_u, d).sub(_el).normalize(); // the forearm's way
+      const q = y0 - 2 * y1 + y2;
+      let a = m;
+      if (q > 1e-6) a += clamp((da * 0.5 * (y0 - y2)) / q, -da, da);
+      a = clamp(a, A0 - 0.1, A0 + DA * (NA - 1) + 0.1);
+      G.aw = a;
+      _best
+        .copy(_p1)
+        .multiplyScalar(Math.cos(a))
+        .addScaledVector(_side, Math.sin(a) * aus);
+      if (R.dt > 0 && G.swDa) {
+        // the elbow swings there from where it was in the picture before, it does not jump from one good place to another
+        _p1.copy(G.sw).addScaledVector(_u, -G.sw.dot(_u));
+        if (_p1.lengthSq() > 1e-3) {
+          _p1.normalize();
+          _side.crossVectors(_p1, _best);
+          const w = Math.atan2(_side.dot(_u), clamp(_p1.dot(_best), -1, 1)),
+            mx = Math.min(1.2, R.dt * 5);
+          if (Math.abs(w) > mx) _best.copy(_p1).applyAxisAngle(_u, Math.sign(w) * mx);
+        }
+      }
+      G.swNeu.copy(_best);
+      _el.copy(_u).multiplyScalar(x).addScaledVector(_best, h);
+      _fa.copy(_u).multiplyScalar(d).sub(_el).normalize(); // the forearm's way
       return _best;
     }
     function greife(sd, Z) {
@@ -531,9 +690,11 @@ export const GGRIG = (() => {
       }
       basis(_ff, _tt, _qH);
       let pole = null;
-      for (let it = 0; it < (frei ? 4 : 1); it++) {
+      const weit = !(R.dt > 0) || !G.swDa || (bildNr + (sd === 'L' ? 0 : 4)) % 8 === 0;
+      if (!(R.dt > 0) || !G.swDa) G.aw = 0;
+      for (let it = 0; it < (frei ? 3 : 1); it++) {
         gelenk(sd, _P, _qH, Z.r || 0, _W, Z.kneif);
-        pole = schwenk(sd, G, _W, frei);
+        pole = schwenk(sd, G, _W, frei, weit && !it);
         if (frei) {
           const ga = Math.asin(clamp(_fa.dot(_tt), -1, 1)),
             de = tilt(ga);
@@ -546,8 +707,32 @@ export const GGRIG = (() => {
           }
         }
       }
+      if (!frei) {
+        // a wrist gives only so far: beyond it the hand lies a little aslant on the handle (a flat one hardly)
+        const w = Math.acos(clamp(_fa.dot(_ff), -1, 1)),
+          mehr = Math.min((w - 1.15) * 0.85, Z.fl ? 0.3 : 0.75);
+        if (mehr > 0) {
+          _bv.crossVectors(_ff, _fa).normalize();
+          _qH.premultiply(_q.setFromAxisAngle(_bv, mehr));
+          _ff.applyQuaternion(_q);
+        }
+      }
+      // the hand does not slip round what it holds, it turns on it – or over to the next thing – no faster than a hand can
+      if (R.dt > 0 && G.swDa) {
+        _qB.copy(G.hq);
+        if (Z.qw && G.hwAn) _qB.premultiply(_q.copy(G.hw).invert()).premultiply(Z.qw);
+        const w = 2 * Math.acos(Math.min(1, Math.abs(_qB.dot(_qH)))),
+          mx = R.dt * 9;
+        if (w > mx) {
+          _qH.copy(_qB.slerp(_qH, mx / w));
+          _ff.set(1, 0, 0).applyQuaternion(_qH);
+        }
+      }
+      G.hqNeu.copy(_qH);
+      G.hwAnNeu = !!Z.qw;
+      if (Z.qw) G.hwNeu.copy(Z.qw);
       _qB.copy(gelenk(sd, _P, _qH, Z.r || 0, _W, Z.kneif));
-      if (!frei) pole = schwenk(sd, G, _W, false);
+      pole = schwenk(sd, G, _W, false, false);
       _pole.copy(pole);
       knick(G, _W, _pole);
       strecke(G);
@@ -556,7 +741,14 @@ export const GGRIG = (() => {
       let tw = 2 * Math.atan2(_qD.x * G.ax.x + _qD.y * G.ax.y + _qD.z * G.ax.z, _qD.w);
       if (tw > Math.PI) tw -= 2 * Math.PI;
       if (tw < -Math.PI) tw += 2 * Math.PI;
-      G.M.q.multiply(_q.setFromAxisAngle(G.ax, clamp(tw, -1.9, 1.9) * 0.55));
+      // (beyond a right angle and a half the share runs back to nothing at half a turn, where one way round goes over into the other)
+      const tb = Math.abs(tw);
+      G.M.q.multiply(
+        _q.setFromAxisAngle(
+          G.ax,
+          Math.sign(tw) * (tb < 1.75 ? tb * 0.55 : (0.9625 * (Math.PI - tb)) / (Math.PI - 1.75))
+        )
+      );
       G.M.wq.multiplyQuaternions(G.M.p.wq, G.M.q);
       setzeW(G.E, _qB);
       const q = mess[sd];
@@ -567,16 +759,71 @@ export const GGRIG = (() => {
     }
     const _bv = new V3(),
       _bv2 = new V3();
+    let bildNr = 0;
+    // the picture is done: from here the elbows go on in the next one
+    function bildEnde() {
+      bildNr++;
+      for (const sd of SEITEN) {
+        const G = arm[sd];
+        G.sw.copy(G.swNeu);
+        G.hq.copy(G.hqNeu);
+        G.hw.copy(G.hwNeu);
+        G.hwAn = G.hwAnNeu;
+        G.swDa = G.sw.lengthSq() > 0.5;
+      }
+    }
     // where the handle's middle is in a hand that has been worked out (the tests, a thing that hangs in the hand)
     function faust(sd, r, out) {
       const h = hand[sd];
-      return out.copy(h.f).multiplyScalar(h.L * 0.78).addScaledVector(h.innen, 0.012 + r).applyQuaternion(h.H.wq).add(h.H.wp);
+      return out
+        .copy(h.f)
+        .multiplyScalar(h.L * 0.78)
+        .addScaledVector(h.innen, 0.012 + r)
+        .applyQuaternion(h.H.wq)
+        .add(h.H.wp);
     }
     const R = {
-      g, inner, model, list, n, NB, KERN, K0, s: o.s, y0: o.y0,
-      clip, pose, probe, mische, setze, lies, schreibe, fk, fkJ, dreh, setzeW, ruhe,
-      arm, bein, hand, knick, strecke, setzeBein, finger, gelenk, brust, brustkorb, schulter, greife, faust, mess,
-      ellbogen: _e, ende: _w, scharnier: _n,
+      g,
+      inner,
+      model,
+      list,
+      n,
+      NB,
+      KERN,
+      K0,
+      s: o.s,
+      y0: o.y0,
+      clip,
+      pose,
+      probe,
+      mische,
+      setze,
+      lies,
+      schreibe,
+      fk,
+      fkJ,
+      dreh,
+      setzeW,
+      ruhe,
+      arm,
+      bein,
+      hand,
+      knick,
+      strecke,
+      setzeBein,
+      finger,
+      gelenk,
+      brust,
+      brustkorb,
+      schulter,
+      greife,
+      faust,
+      mess,
+      bildEnde,
+      dt: 0, // dt: seconds since the picture before, 0: a cut
+      ellbogen: _e,
+      ende: _w,
+      scharnier: _n,
     };
     // the sole under the ankle, the foot's turn when it stands flat and looks ahead
     R.fuss = {};
@@ -584,7 +831,13 @@ export const GGRIG = (() => {
       const F = bein[sd].E,
         Z = n[(sd === 'L' ? 'Left' : 'Right') + 'ToeBase'],
         d = Z ? Z.wp.clone().sub(F.wp) : new V3(0, 0, 1);
-      R.fuss[sd] = { q: F.wq.clone(), h: F.wp.y, yaw: Math.atan2(d.x, d.z), zeh: Math.hypot(d.x, d.z), zehH: Z ? Z.wp.y : 0.03 };
+      R.fuss[sd] = {
+        q: F.wq.clone(),
+        h: F.wp.y,
+        yaw: Math.atan2(d.x, d.z),
+        zeh: Math.hypot(d.x, d.z),
+        zehH: Z ? Z.wp.y : 0.03,
+      };
     }
     // sizes: hips, shoulders, trunk
     R.mass = {
@@ -598,5 +851,5 @@ export const GGRIG = (() => {
     };
     return R;
   }
-  return { baue, basis, clamp, glatt, HAND, FING };
+  return { baue, basis, clamp, glatt, SEITEN, HAND, FING };
 })();

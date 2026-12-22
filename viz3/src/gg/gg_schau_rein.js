@@ -405,6 +405,12 @@ export const GGSCHREIN = (() => {
     [-1, -1, Math.SQRT2],
   ];
   // the nearest free cell round a point
+  // a part that stands now, in the grid of the ways
+  function dazu(P, F, id) {
+    trageEin(F, P.T.get(id), P.M.get(id));
+    if (F.neu) boeden(F);
+    F.kosten = null;
+  }
   function freieZelle(F, x, y, max = 12) {
     const G = F.G,
       i0 = clamp(Math.floor((x - G.x0) / ZELL), 0, G.nx - 1),
@@ -1033,6 +1039,7 @@ export const GGSCHREIN = (() => {
     fuer,
     mitteVon,
     trageEin,
+    dazu,
     feld,
     hoehe,
     hoeheWeich,
