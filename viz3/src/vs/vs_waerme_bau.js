@@ -378,7 +378,6 @@ export const VSWBAU = (() => {
       K.phase(3);
       K.fl('Versorgung', 'Hitzeschutzblech mit Luftspalt', 1, 'Stück');
       K.fl('Versorgung', 'Zuluftrohr DN 100 mit Klappe', 1, 'Satz');
-      K.fl('Versorgung', 'Kohlenmonoxid-Melder nach DIN EN 50291', 1, 'Stück');
       if (schornstein) K.fl('Versorgung', 'Abnahme durch den Schornsteinfeger', 1, 'Satz');
     }
   };
@@ -1350,6 +1349,66 @@ export const VSWBAU = (() => {
       K.fl('Versorgung', w.glas === 'zwei' ? 'Zweifachglas' : 'Dreifachglas', Math.round(o.ag * 10) / 10);
     B.top = z0 + H + 0.1;
   }
+  // the carbon monoxide alarm at breathing height beside the bed: on a stool with matches and a torch
+  function melder(K, T0, o, B) {
+    const zb = o.zb || 0,
+      z = zb + 0.45;
+    K.phase(1);
+    ganz(K, 'Hocker', () => {
+      for (const sx of [-1, 1])
+        for (const sy of [-1, 1])
+          K.stab('moebel', [sx * 0.11, sy * 0.1, z - 0.03], [sx * 0.15, sy * 0.14, zb], [0.032, 0.032], { rund: 10 });
+      for (const sy of [-1, 1])
+        K.stab('moebel', [-0.137, sy * 0.126, zb + 0.16], [0.137, sy * 0.126, zb + 0.16], [0.02, 0.02], { rund: 8 });
+      dreh(
+        K,
+        'moebel',
+        0,
+        0,
+        [
+          [0.15, z - 0.032],
+          [0.165, z - 0.022],
+          [0.165, z - 0.006],
+          [0.158, z],
+        ],
+        { seg: 28 }
+      );
+    });
+    K.phase(2);
+    ganz(K, 'Melder', () => {
+      // a white disc on its foot, leaning back a little: display, test button, slots
+      const x = -0.03,
+        zm = z + 0.062;
+      K.box('tasse', x - 0.035, x + 0.035, -0.04, 0.02, z, z + 0.008, 'x');
+      K.pipe('tasse', 'y', [x, -0.01, zm], 0.03, 0.06, { cap: true, seg: 28 });
+      K.pipe('tasse', 'y', [x, 0.008, zm], 0.008, 0.054, { cap: true, seg: 28 });
+      K.box('sack', x - 0.024, x + 0.024, 0.012, 0.0135, zm + 0.008, zm + 0.028, 'x', N);
+      K.pipe('vsw_mantel', 'y', [x, 0.0135, zm - 0.018], 0.004, 0.012, { cap: true, seg: 16 });
+      for (let i = -2; i <= 2; i++)
+        K.box(
+          'sack',
+          x - 0.018,
+          x + 0.018,
+          0.0118,
+          0.0126,
+          zm - 0.036 - i * 0.0022 - 0.0005,
+          zm - 0.036 - i * 0.0022 + 0.0005,
+          'x',
+          N
+        );
+      K.pipe('blatthell', 'y', [x + 0.036, 0.0125, zm + 0.018], 0.002, 0.003, { cap: true, seg: 8, cast: false });
+    });
+    K.teil('Taschenlampe');
+    K.pipe('sack', 'x', [0.05, 0.09, z + 0.015], 0.11, 0.013, { cap: true });
+    K.pipe('stahl', 'x', [-0.012, 0.09, z + 0.018], 0.03, 0.018, { cap: true });
+    K.teil('Streichhölzer');
+    K.box('kiste', 0.07, 0.12, -0.03, 0.005, z, z + 0.014, 'x');
+    K.box('tomate', 0.07, 0.12, 0.005, 0.0055, z + 0.002, z + 0.012, 'x', N);
+    K.col(-0.16, 0.16, -0.15, 0.15, zb, z);
+    K.phase(2);
+    K.fl('Versorgung', P.melder.name, 1, 'Stück');
+    B.top = z + 0.13;
+  }
   return {
     klein: {
       'vs-ofen': ofen,
@@ -1362,6 +1421,7 @@ export const VSWBAU = (() => {
       'vs-rakete': rakete,
       'vs-holzhausen': hausen,
       'vs-daemmung': daemmung,
+      'vs-melder': melder,
     },
     scheit,
   };

@@ -237,6 +237,16 @@ export const VSWAERME = (() => {
         }
       ),
       T(
+        'vs-melder',
+        'Kohlenmonoxid-Melder',
+        'Warnt vor dem Gas, das niemand riecht. Er steht in Atemhöhe neben Bett oder Sofa, die Batterie hält zehn Jahre.',
+        0.3,
+        0.3,
+        0.55,
+        { art: 'melder', anschl: [], w: { melder: true }, produkte: ['melder'], zahl: { zb: ORT.zb } },
+        { gr: [['mit Hocker', 0.3, 0.3]] }
+      ),
+      T(
         'vs-daemmung',
         'Dämmung',
         'Ein aufgeschnittenes Stück Wand zum Anschauen. Stell es in ein Gebäude: Dann gilt das ganze Gebäude als so gedämmt, und die Liste nennt Material und Preis für Wände, Dach und Boden.',
@@ -538,7 +548,7 @@ export const VSWAERME = (() => {
         }
         continue;
       }
-      if (k.art === 'speicher' || k.art === 'lager') continue;
+      if (['speicher', 'lager', 'melder'].includes(k.art)) continue;
       if (k.art === 'kessel' || (k.w && k.w.wasser)) {
         const I = N.inseln(['heiz'], { haus: false }).find(i => i.knoten.includes(k)),
           l = I ? I.knoten.reduce((s, e) => s + (e.art === 'speicher' && e.w.l ? e.w.l : 0), 0) : 0,
@@ -627,12 +637,16 @@ export const VSWAERME = (() => {
         'Schornstein und Ofen: der Schornsteinfeger nimmt sie ab.',
         `${GROB.schornstein} Die Mündung liegt nahe am First und 40 cm darüber; bei flachen Dächern zählt ein gedachter First mit 20 Grad (1. BImSchV § 19, gilt für neue Öfen seit 2022).`
       );
-      add(
-        1,
-        null,
-        'Ein Kohlenmonoxid-Melder gehört in jeden Raum mit Feuer.',
-        'Das Gas ist unsichtbar und riecht nicht. Der Melder kostet um 40 € und hält zehn Jahre. Glut nie mit geschlossener Luftklappe zurücklassen.'
-      );
+      const ohne = [
+        ...new Set([...N.knoten.values()].filter(k => k.im && k.w && (k.w.kw || k.w.kwW) && !k.heute).map(k => k.im)),
+      ].filter(id => !im(N, id, q => q.art === 'melder').length);
+      if (ohne.length)
+        add(
+          1,
+          ohne[0],
+          `${N.knoten.get(ohne[0]).name}: Hier fehlt ein Kohlenmonoxid-Melder.`,
+          'Das Gas ist unsichtbar und riecht nicht. In jeden Raum mit Feuer gehört ein Melder, er kostet um 40 € und hält zehn Jahre. Glut nie mit geschlossener Luftklappe zurücklassen.'
+        );
     }
     return L;
   }

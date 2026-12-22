@@ -253,6 +253,18 @@ export const VSWWERK = (() => {
       ],
     ],
   };
+  PHASEN['vs-melder'] = [
+    [
+      'Platz',
+      'Platz',
+      'In Atemhöhe neben Bett oder Sofa, ein bis drei Meter vom Ofen. Nicht hinter Vorhänge, nicht neben das Fenster.',
+    ],
+    [
+      'Melder',
+      'Melder',
+      'Einschalten, prüfen, hinstellen. Einmal im Monat auf den Knopf drücken, nach zehn Jahren kommt ein neuer.',
+    ],
+  ];
   const SCHRITTE = {
     'vs-ofen': (o, B) => {
       const sp = o.produkt === 'ofen-speicher',
@@ -548,6 +560,50 @@ export const VSWWERK = (() => {
         werkzeug: ['Tacker', 'Klebeband', 'Akkuschrauber'],
         minuten: 420,
         teile: ['Dampfbremse', 'Innenschalung'],
+      },
+    ],
+    'vs-melder': [
+      {
+        ph: 0,
+        titel: 'Platz wählen',
+        was: 'Einen Platz in Atemhöhe suchen, ein bis drei Meter vom Ofen und dort, wo man schläft.',
+        achten: 'Luft kommt von allen Seiten heran.',
+        fehler: 'Ihn direkt über den Ofen hängen. Dann schlägt er bei jedem Nachlegen an.',
+        werkzeug: ['Maßband'],
+        minuten: 5,
+      },
+      {
+        ph: 1,
+        titel: 'Hocker hinstellen',
+        was: 'Ein kleiner Hocker neben dem Bett genügt.',
+        achten: 'Er steht nicht im Weg zur Tür.',
+        fehler: 'Den Melder in den Schrank legen.',
+        werkzeug: ['Hände'],
+        minuten: 2,
+        teile: ['Hocker'],
+        fest: null,
+      },
+      {
+        ph: 2,
+        titel: 'Einschalten und prüfen',
+        was: 'Den Melder auf seinen Fuß schieben, das schaltet ihn ein. Dann den Prüfknopf drücken.',
+        achten: 'Er piept laut, die grüne Lampe blinkt jede Minute.',
+        fehler: 'Einen Rauchmelder dafür halten. Der merkt von dem Gas nichts.',
+        werkzeug: ['Hände'],
+        minuten: 5,
+        teile: ['Melder'],
+        fest: null,
+      },
+      {
+        ph: 2,
+        titel: 'Wissen, was zu tun ist',
+        was: 'Schlägt er an: alle hinaus, Tür offen lassen, 112 rufen. Taschenlampe und Streichhölzer liegen daneben bereit.',
+        achten: 'Kopfweh und Übelkeit bei allen zugleich sind ein Zeichen.',
+        fehler: 'Drinnen nach der Ursache suchen.',
+        werkzeug: ['Hände'],
+        minuten: 5,
+        teile: ['Taschenlampe', 'Streichhölzer'],
+        fest: null,
       },
     ],
   };

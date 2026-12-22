@@ -118,6 +118,15 @@ export const VSPROD_WAERME = {
       url: 'https://geizhals.de/petromax-raketenofen-rf33-kocher-a2189050.html',
       w: { kg: 6.5, mass: [0.24, 0.24, 0.33] },
     },
+    melder: {
+      name: 'Kohlenmonoxid-Melder Ei Electronics Ei208D',
+      her: 'Ei Electronics',
+      kl: 'solide',
+      eur: 40,
+      datum: '19.10.2026',
+      url: 'https://geizhals.de/ei-electronics-ei208d-a1366216.html',
+      w: { jahre: 10 },
+    },
     // ---- insulation: priced per square metre of the thickness (material rows below) ----
     holzfaser: {
       name: 'Holzfasermatte STEICOflex 036 100 mm',
