@@ -57,6 +57,24 @@ export const GB3D = (() => {
     moebel: () => MAT.larch,
     liner: () => dimIndoor(boardMat(0xecc98f, 0.09, false, { wear: 0.03 }), 0.6, 0.35),
     ofen: () => MAT.blacksteel,
+    // natur-waerme (to the end mark): plain colours, no new programs
+    vsw_stein: () => P(0x8f8a80, { roughness: 0.75 }), // soapstone
+    vsw_putz: () => P(0xe6dcc6, { roughness: 0.95 }), // lime plaster
+    vsw_kachel: () => P(0x2f6d63, { roughness: 0.28 }),
+    vsw_kachel2: () => P(0x3f8476, { roughness: 0.28 }),
+    vsw_schiefer: () => MAT.slate,
+    vsw_email: () => P(0xe9e4d4, { roughness: 0.3 }),
+    vsw_kupfer: () => P(0xb8703f, { metalness: 0.75, roughness: 0.38 }),
+    vsw_blech: () => P(0x5d6f78, { metalness: 0.2, roughness: 0.5 }),
+    vsw_mantel: () => P(0xb9bfc2, { roughness: 0.7 }),
+    vsw_scheit2: () => P(0xb48d5e, { roughness: 0.95 }),
+    vsw_holzfaser: () => P(0xa67c4c, { roughness: 1 }),
+    vsw_hanf: () => P(0xb6a47c, { roughness: 1 }),
+    vsw_zellulose: () => P(0x8b8984, { roughness: 1 }),
+    vsw_weich: () => P(0x8a6238, { roughness: 1 }),
+    vsw_bahn: () => P(0xb9cfd6, { roughness: 0.45 }),
+    vsw_band: () => P(0x2f5f8a, { roughness: 0.5 }),
+    // natur-waerme end
     ofenstein: () => P(0x7b766f, { roughness: 1 }),
     glut: () => P(0x2a1208, { emissive: 0xff6a1a, emissiveIntensity: 1.1 }),
     ton: () => MAT.pot,
