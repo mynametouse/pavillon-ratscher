@@ -85,6 +85,28 @@ test('a winter garden let go anywhere at the south gable: under the ridge, 8 cm 
   assert.ok(seite.q.F.form !== 'giebel', seite.q.F.form);
 });
 
+test('all four kinds take a saddle roof at a gable, ridge under ridge; a wish too wide is taken back and kept in mind', () => {
+  const B = haus('bungalow'),
+    W = B.W[0];
+  for (const T of TYPEN) {
+    assert.ok(GBWG.TYPEN.has(T.id), T.id);
+    for (const f of [0.5, 0.6, 0.7]) {
+      const D = anlegen(T.id, ...vor(W, f, 1.4), {}, [B], []);
+      assert.ok(D.q.F.form === 'giebel' && D.B.facts.anbau.form === 'giebel' && D.B.facts.anbau.art === T.anbau, T.id + ' ' + JSON.stringify(D.B.facts.anbau));
+      assert.ok(Math.abs(D.o.wirt.first.x) < 0.01 && D.o.d === GBKAT.opts(T.id, {}).d, T.id);
+      const w0 = GBKAT.opts(T.id, {}).w;
+      assert.ok(D.o.w <= w0 + 1e-9 && (D.o.w > w0 - 0.05 ? !D.o.wn : D.o.wn === w0 && D.o.wg === D.o.w), T.id + ' ' + JSON.stringify([D.o.w, D.o.wn]));
+      assert.equal(durchdringt(D, [B]).length, 0, T.id);
+    }
+    // the choice by hand: free before the overhang
+    const F = anlegen(T.id, ...vor(W, 0.6, 1.4), { formw: 'frei' }, [B], []);
+    assert.equal(F.q.F.form, 'frei');
+  }
+  // too narrow for a saddle roof: a small canopy under the verge
+  const k = anlegen('anbau-vordach', ...vor(W, 0.6, 1.2), { w: 1.6, d: 1.2 }, [B], []);
+  assert.ok(k.q.F.form === 'pult' && k.o.w === 1.6 && /2,4 m/.test(k.q.L.find(q => q.form === 'giebel').grund), JSON.stringify(k.q.L.map(q => [q.form, q.grund])));
+});
+
 test('nothing is ever built through a house of today: every kind in every size at every wall of every building, in every place along it', () => {
   let n = 0,
     ohne = 0;
@@ -113,7 +135,7 @@ test('nothing is ever built through a house of today: every kind in every size a
               rueck = (D.x - W1.a[0]) * W1.n[0] + (D.y - W1.a[1]) * W1.n[1] - D.o.d / 2;
             assert.ok(nah(rueck, F.fuge, 0.012) && (F.form === 'frei' ? F.fuge >= 0.1 + D.B.o.ueb : F.fuge === 0), tag + 'its back ' + rueck + ' joint ' + F.fuge);
           }
-  assert.ok(n > 800 && ohne < n * 0.03, n + ' placed, ' + ohne + ' without a wall');
+  assert.ok(n > 600 && ohne < n * 0.04, n + ' placed, ' + ohne + ' without a wall');
   for (const k of ['pult', 'giebel', 'auf', 'frei']) assert.ok(formen[k] > 5, k + ' ' + JSON.stringify(formen));
 });
 

@@ -168,7 +168,8 @@ export const GBPASSUNG = (() => {
     const L = [],
       site = GPLAN.site ? GPLAN.site() : null;
     for (const b of (site && site.buildings) || []) {
-      const P0 = weiter(b.foot, 0.2);
+      // (the pavilion's outline has its cantilever in it already)
+      const P0 = b.key === 'pavillon' ? b.foot : weiter(b.foot, 0.2);
       L.push({ key: b.key, name: b.name, box: PR.kasten(P0), trifft: (P, weg) => PR.trifft(P, weg ? b.foot : P0) });
     }
     for (const q of items || []) {

@@ -1452,7 +1452,7 @@ export const GBKAT = (() => {
       // echt-bauen: how a room meets its house (form: 'pult' under the eaves, 'giebel' a saddle roof under the house's verge, 'frei' a joint
       // before the roof's overhang; '' not chosen yet), the joint's width, the house's shape there as measured (gbau/gb_passung.js)
       // (passung: 'auf' too – a canopy or veranda on the house's roof; all of it only while it leans on a house)
-      const FO = T.anbau === 'raum' ? ['pult', 'giebel', 'frei'] : ['pult', 'auf', 'frei'];
+      const FO = ['pult', 'giebel', 'frei'].concat(T.anbau === 'raum' ? [] : ['auf']);
       if (r.an && FO.includes(o.form)) r.form = o.form;
       if (FO.includes(o.formw)) r.formw = o.formw; // the form Falko chose himself
       if (r.an && Number.isFinite(o.fuge)) r.fuge = Math.round(clamp(o.fuge, 0, 3) * 100) / 100;

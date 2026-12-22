@@ -810,8 +810,8 @@ export const GBREGELN = (() => {
             it.id,
             'gut',
             'anbau-giebel',
-            `„${nm}“ bleibt 8 cm unter dem Dachüberstand ${bei}, First unter First: am Haus wird nichts abgeschnitten.${breite ? ` Dafür ist er${breite}.` : ''}`,
-            `Sein Satteldach ist so steil wie das Hausdach (${de(A.neig, 0)}°), und der Überstand hält die Fuge an der Wand trocken. Er steht auf eigenen Fundamenten, die Hauswand hält ihn nur fest. Andere Möglichkeit: frei vor dem Haus mit eigenem Pultdach.${fragen}`
+            `„${nm}“ bleibt 8 cm unter dem Dachüberstand ${bei}, First unter First: am Haus wird nichts abgeschnitten.${breite ? ` Breite ${breite.trim().replace(' breit', '')}: weiter außen wird es unter dem Hausdach zu niedrig.` : ''}`,
+            `Das Satteldach ist so steil wie das Hausdach (${de(A.neig, 0)}°), und der Überstand hält die Fuge an der Wand trocken. Alles steht auf eigenen Fundamenten, die Hauswand hält nur fest. Andere Möglichkeit: frei vor dem Haus mit eigenem Pultdach.${fragen}`
           );
         else if (A.form === 'frei') {
           const warum = {

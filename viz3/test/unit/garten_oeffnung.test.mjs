@@ -238,7 +238,7 @@ test('the passage of a room into its house: one opening through both walls at th
     oH = GBKAT.opts('laube', hO),
     H = rahmen({ x: 10, y: 20, az: 270 }),
     Rm = rahmen({ x: 10.5, y: 21.5 + 1.2, az: 90 }),
-    oR0 = GBKAT.opts('anbau-raum', { an: 'p:1', traufe: 2.28 });
+    oR0 = GBKAT.opts('anbau-raum', { an: 'p:1', traufe: 2.9 }); // (echt-bauen passung: high enough – a room that does not fit under the eaves stands before them)
   // the wall the room stands at, and where along it
   const W = R.wandBei(oH, H, ...zuOrt(Rm, 0, -1.2));
   assert.deepEqual([W.w, W.a], ['h', -0.5]);
@@ -278,7 +278,7 @@ test('the passage of a room into its house: one opening through both walls at th
   assert.deepEqual(zeilen(Bo, 'Futter').map(q => q.bez), ['Futter und Bekleidung des Durchgangs 90 × 193 cm']);
   assert.deepEqual(Bo.list.filter(q => q.kat === 'Türen und Fenster').map(q => q.bez), ['Tür 85 × 193 cm']);
   // ---- the room: the same opening in its back wall, without a leaf (the house's wall holds it)
-  const rO = { an: 'p:1', traufe: 2.28, fenster: 'keine', durch: { a: sp.a, b: sp.b, h: sp.h } },
+  const rO = { an: 'p:1', traufe: 2.9, fenster: 'keine', durch: { a: sp.a, b: sp.b, h: sp.h } },
     C = GBBAU.build('anbau-raum', rO),
     C0 = GBBAU.build('anbau-raum', Object.assign({}, rO, { durch: undefined })),
     hd = 1.2;
