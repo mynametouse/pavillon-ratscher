@@ -12,6 +12,7 @@
 //   items: [{ id, typ, x, y, az, B }] with B = GBBAU.build(...); site: GPLAN.site(); x: { inPoly, edgeDist, plants: [{ x, y, r, tree, name }] }
 import { GBKAT } from './gb_katalog.js';
 import { GPSUN } from '../gplan/gplan_sun.js';
+import { GBFORM } from './gb_form.js'; // natur-wege
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what a wall, a terrace, a mound needs
 import { GBBAU } from './gb_bau.js'; // garten-wasser2: wasserplan – brooks as chains, their spring stones
 export const GBREGELN = (() => {
@@ -71,6 +72,9 @@ export const GBREGELN = (() => {
     ].map(([lx, ly]) => [it.x + lx * c - ly * s, it.y + lx * s + ly * c]);
   }
   const wallRect = B => [-B.foot.hx, B.foot.hx, -B.foot.hy, B.foot.hy + B.foot.ver];
+  // natur-wege: where a thing stands or lies – the outline of a free form (gb_form.js), else its rectangle
+  const grundriss = (it, B) =>
+    B.foot.form ? GBFORM.welt({ x: it.x, y: it.y, az: it.az }, B.foot.form) : corners(it, wallRect(B));
   function segDist(p, a, b) {
     const ux = b[0] - a[0],
       uy = b[1] - a[1],
@@ -349,8 +353,8 @@ export const GBREGELN = (() => {
         f = B.facts,
         o = B.o,
         nm = f.name,
-        foot = corners(it, wallRect(B)),
-        roofC = corners(it, B.foot.roof);
+        foot = grundriss(it, B), // natur-wege
+        roofC = B.foot.form ? foot : corners(it, B.foot.roof);
       // ---- the boundary: outside, the 3 m of § 6, what may stand at the boundary ----
       if (site && site.boundary) {
         const bd = site.boundary;
@@ -437,7 +441,7 @@ export const GBREGELN = (() => {
       if (x.dinge && x.dinge.length && !f.flaeche && !HANG.has(typeOf(it))) heuteKlein(add, it, foot, x.dinge, false);
       // ---- areas and beds: nothing of building law, the practice of gardening ----
       if (f.flaeche) {
-        const A = o.w * o.d,
+        const A = B.foot.form ? f.grund : o.w * o.d, // natur-wege
           ty = typeOf(it),
           db = site && site.brook ? Math.min(...foot.map(p => site.brook(p[0], p[1]))) : 99,
           shade = [
@@ -447,7 +451,7 @@ export const GBREGELN = (() => {
                   p.tree &&
                   p.r > 1 &&
                   (inP([p.x, p.y], foot) ||
-                    Math.min(...foot.map((q, i) => segDist([p.x, p.y], q, foot[(i + 1) % 4]))) < p.r)
+                    Math.min(...foot.map((q, i) => segDist([p.x, p.y], q, foot[(i + 1) % foot.length]))) < p.r)
               )
               .map(p => p.name),
             ...(((site && site.trees) || []).some(t => inP([t[0], t[1]], foot)) ? ['einem Baum von heute'] : []),
@@ -692,7 +696,7 @@ export const GBREGELN = (() => {
       }
       for (const other of items) {
         if (other === it || other.id < it.id || other.B.facts.flaeche) continue;
-        const of = corners(other, wallRect(other.B));
+        const of = grundriss(other, other.B); // natur-wege
         // garten-anbau (V20x): a lean-to and the planned house it leans on
         if (o.an === 'p:' + other.id || other.B.o.an === 'p:' + it.id) continue;
         if (GBGEL.vertraegt(it, other)) continue; // echt-bauen gelaende: walls meet, steps lead up to a terrace
@@ -1242,5 +1246,5 @@ export const GBREGELN = (() => {
       );
     return out;
   }
-  return { check, corners, wallRect, frontDeg, dirName, polyDist, overlap, inP, ganzIn };
+  return { check, corners, wallRect, grundriss, frontDeg, dirName, polyDist, overlap, inP, ganzIn }; // natur-wege: grundriss
 })();

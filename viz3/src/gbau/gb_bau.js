@@ -17,6 +17,7 @@ import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: walls, terrace
 import { GBGELWERK } from './gb_gelaende_werk.js'; // echt-bauen gelaende: … and how they are built, step by step
 import { GBKAT } from './gb_katalog.js';
 import { GBMEHR } from './gb_mehr.js'; // natur
+import { GBFORM } from './gb_form.js'; // natur-wege
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 export const GBBAU = (() => {
   const TAN = d => Math.tan((d * Math.PI) / 180),
@@ -130,6 +131,11 @@ export const GBBAU = (() => {
       };
     }
     // garten-aufbau end
+    // natur-wege: a free surface – pos [x, y, z, …] in the thing's frame, tri [i, j, k, …] (anticlockwise seen from above or outside), f: per point
+    // [r, g, b, cover 0 … 1, …] or null, nor: [x, y, z, …] or null (upwards), uv: [u, v, …] in metres or null (x, y)
+    K.netz = (m, x) => {
+      if (x.tri.length) P.push(Object.assign({ t: 'netz', m, ph: 0 }, x));
+    };
     return K;
   }
   // free stretches of [a0, a1] beside the openings ops [{ a0, a1 }] (sorted)
@@ -3336,7 +3342,7 @@ export const GBBAU = (() => {
       hd = o.d / 2,
       h = o.h,
       B = { zf: 0, zE: h, doors: [], RF: null, R: null, ver: 0 };
-    if (T0.ufer) return GBMEHR.klein[T0.id](K, T0, o, B) || B; // natur-bach: at the brook (gb_mehr_bach.js)
+    if (T0.fl && GBMEHR.klein[T0.id]) return GBMEHR.klein[T0.id](K, T0, o, B) || B; // natur-wege: lies on the ground and builds itself
     if (T0.fl) return flaeche(K, T0, o, B);
     if (T0.gel) return GBGEL.baue(K, T0, o, B); // echt-bauen gelaende: gb_gelaende.js
     if (GBMEHR.klein[T0.id]) return GBMEHR.klein[T0.id](K, T0, o, B) || B; // natur: gb_mehr.js
@@ -4099,6 +4105,14 @@ export const GBBAU = (() => {
       glas: o.wand === 'glas',
       anbau: B.anbau || null, // garten-anbau (V20x): a lean-to { art, an: the wall it leans on, wand, licht, neig, flacher, tiefer }
     };
+    // natur-wege: a free form (gb_form.js) – its outline, its real area, a line's length and width
+    const form = o.f ? GBFORM.umriss(o.f) : null;
+    if (form) {
+      facts.grund = r2(GBFORM.inhalt(form));
+      facts.umfang = r2(GBFORM.laenge(form, true));
+      if (B.name) facts.name = B.name;
+      if (!o.f.zu) Object.assign(facts, { lang: r2(GBFORM.laenge(GBFORM.kurve(o.f.p))), breit: o.f.b });
+    }
     const G = {
       typ,
       o: o0,
@@ -4118,6 +4132,9 @@ export const GBBAU = (() => {
         bareX: B.bareX || 0, // garten-wasser (V21f): no lawn this far beyond both ends either (the staked water's half discs)
         drape: !!B.drape,
         klasse: B.klasse || 0, // garten-pflanzen: what grows there by the vegetation template (1 lawn, 4 hay meadow; 0: as the map says)
+        form, // natur-wege: the outline of a free form in its own frame [[x, y] …], or null
+        bareForm: B.bareForm || null, // … and where the lawn goes, when that is not the whole of it: an outline, or a list of them
+        rang: B.rang || 0, // … what grows there (klasse) goes before a thing's of a lower rank
         straeucher: B.straeucher || null, // garten-pflanzen: shrubs drawn by the vegetation template [{ sp, x, y, h, w, rot }] (local)
       },
       facts,

@@ -562,6 +562,7 @@ export const GGGRIFF = (() => {
     if (!a || a.art !== 'bau' || a.hand != null) return null;
     const T = GBKAT.typ(a.id);
     if (!T) return null;
+    if (T.frei) return null; // natur-wege: a free form is drawn (gg/gg_zeichnen.js)
     if (T.tor) return null; // garten-zaeune (V21e): a gate is set at once
     // (T.pflock, garten-wasser V21f: a pond in any shape and a brook are staked out as lines too)
     if (T.gruppe === 'Hecken und Zäune' || a.id === 'mulchweg' || T.pflock === 'linie') return 'linie';
@@ -949,7 +950,10 @@ export const GGGRIFF = (() => {
           art: 'bau',
           id: it.id,
           liegt: true,
-          t: g && GBREGELN.inP(g, GBREGELN.corners(it, [-f.hx, f.hx, -f.hy, f.hy])) ? g[3] : null,
+          t:
+            g && GBREGELN.inP(g, f.form ? GBREGELN.grundriss(it, B) : GBREGELN.corners(it, [-f.hx, f.hx, -f.hy, f.hy]))
+              ? g[3]
+              : null, // natur-wege
         });
       else
         out.push({
@@ -1377,6 +1381,7 @@ export const GGGRIFF = (() => {
     if (!l) return '';
     if (l.poly) return GGGEIST.spur(l.poly, Bd, null); // garten-bestand
     if (!l.B) return GGGEIST.spur(RN.kreis(l.x, l.y, l.r, 32), Bd);
+    if (l.B.foot.form) return GGGEIST.spur(GBREGELN.grundriss(l, l.B), Bd, null); // natur-wege: a free form's own outline
     const f = l.B.foot;
     return GGGEIST.spur(
       GBREGELN.corners(l, [-f.hx, f.hx, -f.hy, f.hy + f.ver]),
@@ -1615,6 +1620,7 @@ export const GGGRIFF = (() => {
     // V20q: while a building is furnished, its things and its floor are furnishing's (gg/gg_einrichten.js)
     if (window.GGEINR && GGEINR.faengt && GGEINR.faengt(e)) return;
     if (window.GGFREI && GGFREI.faengt()) return; // echt-bauen baukasten: a building open in the kit – the pointer is the kit's
+    if (window.GGZEICHNEN && GGZEICHNEN.faengt(e)) return; // natur-wege: a free form is being drawn, or one of its points is under the pointer
     if (!armiert()) {
       // Vogelblick: a thing under the pointer is taken (chosen, and dragged if the pointer moves); free ground is the camera's
       if (P.mode !== 'orbit' || e.target !== cv || e.button !== 0) return;
@@ -1886,6 +1892,16 @@ export const GGGRIFF = (() => {
         maleGriff(false, null);
         malePflock(null);
         hinweis(null);
+        zeiger(null);
+        return;
+      }
+      // natur-wege: a free form is drawn: its own preview, its own line of hints (gg/gg_zeichnen.js)
+      if (window.GGZEICHNEN && GGZEICHNEN.fuehrt) {
+        S.hover = S.fass = null;
+        weg();
+        maleGriff(false, null);
+        malePflock(null);
+        S.hin = null;
         zeiger(null);
         return;
       }

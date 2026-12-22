@@ -203,6 +203,7 @@ gbau/gb_mulde.js            # echt-bauen gelaende a pond's or a brook's basin: i
 gbau/gb_gelaende.js         # echt-bauen gelaende walls, terraces, steps, a sunken seat, mounds, boulders: stones in courses, parts, walk surfaces – pure, imports nothing (GBGEL)
 gbau/gb_gelaende_werk.js    # echt-bauen gelaende how they and the ponds, beds and terraces are built: digging, ballast, liner, course by course – pure (GBGELWERK)
 gbau/gb_form.js            # natur free forms: smooth lines and outlines, triangles, strokes by hand, drifts – pure (GBFORM)
+gbau/gb_weg.js             # natur-wege ways along a hand-drawn line: gravel, bark, slabs, stepping stones, boards; edgings; coverings for any outline – pure (GBWEG)
 gbau/gb_mehr_formen.js     # natur paths, beds, meadows, places, mounds, hedges, fences, walls in free forms – pure
 gbau/gb_mehr_haeuser.js    # natur more buildings for the library – pure
 gbau/gb_mehr_aussen.js     # natur more things for outside – pure
@@ -222,8 +223,9 @@ gbau/gb_heft_szene.js       # echt-bauen heft … what each of its pictures show
 gbau/gb_heft_seiten.js      # echt-bauen heft … laid out as A4 pages, nothing torn, nothing running over – pure (GBHEFTSEITEN)
 gbau/gb_regeln.js           # feat/gartenbau the adviser for buildings: building law and practice – pure (GBREGELN)
 gbau/gb_platz_rein.js       # echt-bauen the search for a free spot for what stands in a planned building's place – pure (GBPLATZREIN)
-gbau/gb_karten.js           # garten-pflanzen the plants of planned beds as the pictures of Ratscher's beds: crossed cards, the picture of the day (GBKARTEN)
 gbau/gb_bachufer_mat.js     # natur-bach the looks of it: stone with moss and wet, plants, gravel; feet on the bank (GBUFERMAT)
+gbau/gb_karten.js           # garten-pflanzen the plants of planned beds as the pictures of Ratscher's beds: crossed cards, the picture of the day (GBKARTEN)
+gbau/gb_weg3d.js           # natur-wege … drawn: the grain with its height, soft stony edges, tones of the place, where ways meet (GBWEG3D)
 gbau/gb_3d.js               # feat/gartenbau the planned buildings in the 3D garden: merged by material, colliders, floors, doors (GB3D)
 gbau/gb_pavillon.js         # feat/modus the pavilion's tab in the garden mode: phase, variant, façade, furnishing, rooms (GBPAV)
 gbau/gb_passung.js          # echt-bauen passung … read from the model: walls and openings of the buildings of today, planned houses from their construction, the grids kept (GBPASSUNG)
@@ -291,6 +293,8 @@ gg/gg_eigenschaften.js      # Garten gestalten: the properties of what is chosen
 gg/gg_bestand.js            # garten-bestand the buildings of today changed in the workplace: move, turn, take away, replace (GGBEST)
 gg/gg_ecken.js              # luftbild corners of a line moved, set, taken out; area, girth, crossing – pure (GGECKEN)
 gg/gg_luftbild.js           # luftbild the official aerial photo over the plan, today put right against it (GGLUFT)
+gg/gg_zeichnen_rein.js      # natur-wege the stroke of a hand calmed, points on a line, calmer and livelier, what the pointer takes – pure (GGZREIN)
+gg/gg_zeichnen.js           # natur-wege free forms drawn by hand in the plan and the Vogelblick, their points as handles, the section „Form“ (GGZEICHNEN)
 gg/gg_datei.js              # garten-richtig drafts as files: one or all saved as a download, loaded into free drafts (GGDATEI)
 gg/gg_anbau.js              # garten-anbau a lean-to in the properties: where it leans, how it was fitted; the veranda's railings (GGANBAU)
 gg/gg_umbau.js              # garten-umbau a building of today in the properties: paint the façade, cover the roof anew, what it takes (GGUMBAU)
