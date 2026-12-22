@@ -629,9 +629,9 @@ export function mkGroundMat(cut) {
     GEOGU
   );
   const LY = n => DETAIL.L[n].toFixed(1);
-  // the corridor of track and brook where the painted ground shows instead of the photo (go: towards the field, gAlong: along the axis)
+  // the corridor of track and brook where the painted ground shows instead of the photo (go: towards the gardens, gAlong: along the axis)
   const BIEGUNG = LAGE.an
-    ? `{ float gb = max( -30.0 - gAlong, 0.0 ); go += gb * ( 0.1 + 0.0023 * gb ); }   // past Hubert's yard track and brook bend away from the axis (STREAM.cOff)`
+    ? `{ float gb = max( -30.0 - gAlong, 0.0 ); go -= gb * ( 0.1 + 0.0023 * gb ); }   // past Hubert's yard track and brook bend away from the axis (STREAM.cOff)`
     : `go -= 0.38 * max( gAlong - 30.0, 0.0 );   // east of the gate the corridor turns with the real track and brook (STREAM.pathOff, Karten-Chat 19.11.2026)`;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
