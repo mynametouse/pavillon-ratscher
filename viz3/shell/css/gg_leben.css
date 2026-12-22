@@ -1,15 +1,15 @@
 /* „Echt bauen“ – life on the building site (viz3/src/gg/gg_schau_leben.js): speech bubbles over the heads, the topping-out's speech, badges,
    the card at the end of the day, the small games of skill. Everything lies in #ggleben over the picture and lets clicks through except
    on its own buttons. The colours of the four: a thin line in the bubble, never more. */
-/* (no z-index of its own: the bubbles lie under the stage's panels, #ggschau z 7, the games and cards over them; --gle-r: what the
+/* (no z-index of its own: what shows lies over the name tags of the stage, #ggschau z 7, and keeps off its panels; --gle-r: what the
    stage's card takes on the right) */
 #ggleben{--gle-r:0px;position:absolute;inset:0;pointer-events:none;overflow:hidden;font:400 13px/1.4 var(--f-body);color:var(--ink)}
-.gle-blase,.gle-spruch{z-index:6}
+.gle-blase,.gle-spruch{z-index:8}
 .gle-abz,.gle-karte,.gle-probe{z-index:8}
 
 /* ---- bubbles ---- */
 .gle-blase{position:absolute;left:0;top:0;max-width:250px;padding:7px 12px 8px;border-radius:13px;background:rgba(250,248,241,.95);color:#25241f;box-shadow:0 5px 16px rgba(0,0,0,.24);will-change:transform;transition:opacity .22s}
-.gle-blase::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:rgba(250,248,241,.95)}
+.gle-blase::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:calc(var(--tx,0px) - 8px);border:8px solid transparent;border-bottom:0;border-top-color:rgba(250,248,241,.95)}
 .gle-blase.fern::after{display:none}
 .gle-blase.weg{opacity:0}
 .gle-blase b{display:block;margin-bottom:1px;font:500 10px/1.2 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--gle,#7a5a34)}
@@ -29,8 +29,15 @@
 @media (prefers-reduced-motion:no-preference){ .gle-blase:not(.weg)>span{animation:gle-auf .24s ease-out} }
 @keyframes gle-auf{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
-/* ---- the topping-out's speech ---- */
-.gle-spruch{position:absolute;left:calc((100% - var(--gle-r))/2);top:clamp(76px,13%,150px);transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100% - var(--gle-r) - 40px));padding:12px 26px 12px;border-radius:14px;background:rgba(22,20,16,.66);color:#f6f0e2;text-align:center;pointer-events:auto;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+/* the two switches in the stage's bar */
+.gle-knopf{position:relative}
+.gle-knopf[aria-pressed="false"]{color:var(--muted)}
+.gle-knopf[aria-pressed="false"]::after{content:"";position:absolute;left:7px;right:7px;top:50%;border-top:1.6px solid currentColor;transform:rotate(-45deg)}
+.gle-knopf+.gle-knopf{margin-right:6px}
+@media (max-width:1000px){ .gle-knopf{display:none!important} }
+
+/* ---- the topping-out's speech: low in the picture – above hangs the wreath ---- */
+.gle-spruch{position:absolute;left:calc((100% - var(--gle-r))/2);bottom:max(158px,20%);transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100% - var(--gle-r) - 40px));padding:12px 26px 12px;border-radius:14px;background:rgba(22,20,16,.66);color:#f6f0e2;text-align:center;pointer-events:auto;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.5)}
 .gle-spruch small{display:block;font:500 10.5px/1.2 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;opacity:.75}
 .gle-spruch p{margin:7px 0 5px;font:700 21px/1.42 var(--f-display)}
 .gle-spruch i{font:400 11px/1 var(--f-body);font-style:normal;opacity:.55}

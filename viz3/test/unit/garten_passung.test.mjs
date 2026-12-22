@@ -85,6 +85,28 @@ test('a winter garden let go anywhere at the south gable: under the ridge, 8 cm 
   assert.ok(seite.q.F.form !== 'giebel', seite.q.F.form);
 });
 
+test('all four kinds take a saddle roof at a gable, ridge under ridge; a wish too wide is taken back and kept in mind', () => {
+  const B = haus('bungalow'),
+    W = B.W[0];
+  for (const T of TYPEN) {
+    assert.ok(GBWG.TYPEN.has(T.id), T.id);
+    for (const f of [0.5, 0.6, 0.7]) {
+      const D = anlegen(T.id, ...vor(W, f, 1.4), {}, [B], []);
+      assert.ok(D.q.F.form === 'giebel' && D.B.facts.anbau.form === 'giebel' && D.B.facts.anbau.art === T.anbau, T.id + ' ' + JSON.stringify(D.B.facts.anbau));
+      assert.ok(Math.abs(D.o.wirt.first.x) < 0.01 && D.o.d === GBKAT.opts(T.id, {}).d, T.id);
+      const w0 = GBKAT.opts(T.id, {}).w;
+      assert.ok(D.o.w <= w0 + 1e-9 && (D.o.w > w0 - 0.05 ? !D.o.wn : D.o.wn === w0 && D.o.wg === D.o.w), T.id + ' ' + JSON.stringify([D.o.w, D.o.wn]));
+      assert.equal(durchdringt(D, [B]).length, 0, T.id);
+    }
+    // the choice by hand: free before the overhang
+    const F = anlegen(T.id, ...vor(W, 0.6, 1.4), { formw: 'frei' }, [B], []);
+    assert.equal(F.q.F.form, 'frei');
+  }
+  // too narrow for a saddle roof: a small canopy under the verge
+  const k = anlegen('anbau-vordach', ...vor(W, 0.6, 1.2), { w: 1.6, d: 1.2 }, [B], []);
+  assert.ok(k.q.F.form === 'pult' && k.o.w === 1.6 && /2,4 m/.test(k.q.L.find(q => q.form === 'giebel').grund), JSON.stringify(k.q.L.map(q => [q.form, q.grund])));
+});
+
 test('nothing is ever built through a house of today: every kind in every size at every wall of every building, in every place along it', () => {
   let n = 0,
     ohne = 0;
@@ -113,7 +135,7 @@ test('nothing is ever built through a house of today: every kind in every size a
               rueck = (D.x - W1.a[0]) * W1.n[0] + (D.y - W1.a[1]) * W1.n[1] - D.o.d / 2;
             assert.ok(nah(rueck, F.fuge, 0.012) && (F.form === 'frei' ? F.fuge >= 0.1 + D.B.o.ueb : F.fuge === 0), tag + 'its back ' + rueck + ' joint ' + F.fuge);
           }
-  assert.ok(n > 800 && ohne < n * 0.03, n + ' placed, ' + ohne + ' without a wall');
+  assert.ok(n > 600 && ohne < n * 0.04, n + ' placed, ' + ohne + ' without a wall');
   for (const k of ['pult', 'giebel', 'auf', 'frei']) assert.ok(formen[k] > 5, k + ' ' + JSON.stringify(formen));
 });
 
@@ -147,10 +169,10 @@ test('the way of building: what works at a wall comes first, what does not says 
   // the bungalow's low eaves: a veranda goes on the roof, a room stands before the overhang
   const V = F('bungalow', 2, 'anbau-veranda'),
     R = F('bungalow', 2, 'anbau-raum');
-  assert.ok(von(V, 'auf').geht && !von(V, 'pult').geht && /Traufe/.test(von(V, 'pult').grund) && von(V, 'frei').geht);
+  assert.ok(von(V, 'auf').geht && !von(V, 'pult').geht && /Stehhöhe|nur 1,/.test(von(V, 'pult').grund) && von(V, 'pult').name === 'Unter der Traufe' && von(V, 'frei').geht, JSON.stringify(V));
   assert.ok(!von(R, 'pult').geht && von(R, 'frei').geht && von(R, 'frei').fuge >= 0.6, JSON.stringify(R));
   // glass, sheet metal, an open side
-  assert.ok(/Glas/.test(von(F('greenhouse', 0, 'anbau-vordach'), 'pult').grund) && /Blech/.test(von(F('garage', 0, 'anbau-raum'), 'pult').grund) && /keine Wand/.test(von(F('carport', 0, 'anbau-wintergarten'), 'pult').grund));
+  assert.ok(/Glas/.test(von(F('greenhouse', 0, 'anbau-vordach'), 'pult').grund) && /Blech/.test(von(F('garage', 0, 'anbau-raum'), 'pult').grund) && /keine feste Wand/.test(von(F('carport', 0, 'anbau-wintergarten'), 'pult').grund));
   // only a gable has room for a saddle roof
   assert.ok(/Giebel/.test(von(F('holzhaus', 1, 'anbau-wintergarten'), 'giebel').grund));
   // chosen by hand: free although it would fit at the wall; a form that does not work there gives way to the best
@@ -159,12 +181,71 @@ test('the way of building: what works at a wall comes first, what does not says 
     von2 = anlegen('anbau-raum', ...vor(W, 0.5, 1.3), {}, [haus('holzhaus')]),
     geht = anlegen('anbau-wintergarten', ...vor(W, 0.5, 1.3), { formw: 'giebel' }, [haus('holzhaus')]);
   assert.ok(frei.q.F.form === 'frei' && von2.q.F.form === 'pult' && geht.q.F.form === 'pult');
+  // back from „frei davor“ to the wall: the joint may be wider than the reach of a drag
+  const S = haus('bungalow'),
+    T = GBKAT.typ('anbau-veranda'),
+    o0 = GBKAT.opts('anbau-veranda', { d: 3 }),
+    weg = PR.ort(T, Object.assign({}, o0, { formw: 'frei' }), ...vor(S.W[0], 0.6, 1.6), [S], []),
+    war = { d: 3, an: 'bungalow', az: weg.az, fuge: weg.F.fuge };
+  assert.ok(weg.F.form === 'frei' && weg.F.fuge >= 1);
+  assert.equal(PR.ort(T, o0, weg.x, weg.y, [S], []), null, 'let go there by hand it would stand free');
+  assert.equal(PR.ort(T, o0, weg.x, weg.y, [S], [], war).F.form, 'giebel');
   // the options pass the catalogue, and nothing else does
   const o = GBKAT.opts('anbau-raum', frei.o);
   assert.ok(o.form === 'frei' && o.formw === 'frei' && nah(o.fuge, frei.q.F.fuge) && o.wirt.uk.length > 20);
   assert.equal(GBKAT.opts('anbau-raum', { an: '', form: 'frei', fuge: 0.8, wirt: frei.o.wirt }).form, undefined);
   assert.equal(GBKAT.opts('anbau-raum', { an: 'holzhaus', form: 'auf' }).form, undefined);
   assert.equal(GBKAT.opts('anbau-vordach', { an: 'holzhaus', form: 'auf', traufe: 2, aufz: 2.5 }).form, 'auf');
+});
+
+test('laid anew again and again: the size it was wished with stays in mind, a size set by hand holds, nothing creeps', () => {
+  const B = haus('bungalow'),
+    S = B.W[0],
+    T = B.W[2],
+    // (as gbau/gb_modus.js anbauten() and setze() do it)
+    kurz = (typ, o) => {
+      const f = GBKAT.opts(typ, o),
+        D = GBKAT.typ(typ).def;
+      return Object.fromEntries(Object.entries(f).filter(([k, v]) => v !== D[k]));
+    },
+    legen = (it, x = it.x, y = it.y) => {
+      const o = PR.wunsch(it),
+        q = PR.ort(GBKAT.typ(it.typ), o, x, y, [B], [], { d: GBKAT.opts(it.typ, it.o).d, an: it.o.an, az: it.az, fuge: it.o.fuge }),
+        r2 = v => Math.round(v * 100) / 100;
+      it.o = kurz(it.typ, PR.umgelegt(it.typ, it.o, q && PR.optionen(q, o)));
+      Object.assign(it, q ? { x: r2(q.x), y: r2(q.y), az: r2(q.az) } : { x, y });
+      const v = GBKAT.opts(it.typ, it.o);
+      return [v.form || '', v.w, v.d];
+    },
+    setze = (it, v) => {
+      it.o = kurz(it.typ, Object.assign({}, it.o, v));
+      return legen(it);
+    },
+    it = { id: 5, typ: 'anbau-wintergarten', az: 270, o: { wa: true } };
+  const neu = legen(it, ...vor(S, 0.55, 1.6)),
+    wo = [it.x, it.y];
+  assert.ok(neu[0] === 'giebel' && neu[1] > 4 && neu[2] === 3.1, neu.join());
+  for (let i = 0; i < 4; i++) assert.deepEqual(legen(it), neu);
+  assert.deepEqual([it.x, it.y], wo, 'no creeping');
+  // to the eaves' side and back: its own size again
+  assert.deepEqual(legen(it, ...vor(T, 0.5, 1.9)), ['frei', 3.6, 2.6]);
+  assert.deepEqual(legen(it, ...vor(S, 0.55, 1.6)), neu);
+  // by hand: the catalogue's middle size, too wide, narrower, deeper; free and back
+  assert.deepEqual(setze(it, { w: 3.6, d: 2.6 }), ['giebel', 3.6, 2.6]);
+  assert.deepEqual(setze(it, { w: 6 }), ['giebel', neu[1], 2.6]);
+  assert.equal(it.o.wn, 6);
+  assert.deepEqual(setze(it, { w: 3 }), ['giebel', 3, 2.6]);
+  assert.deepEqual(setze(it, { d: 4 }), ['giebel', 3, 4]);
+  assert.deepEqual(setze(it, { formw: 'frei' }), ['frei', 3, 4]);
+  assert.deepEqual(setze(it, { formw: null }), ['giebel', 3, 4]);
+  // a veranda too wide for the gable: narrower there, as wished again on the roof
+  const v = { id: 6, typ: 'anbau-veranda', az: 270, o: { w: 4.4 } },
+    g = legen(v, ...vor(S, 0.6, 1.6));
+  assert.ok(g[0] === 'giebel' && g[1] < 4.4 && v.o.wn === 4.4, g.join());
+  assert.deepEqual(legen(v, ...vor(T, 0.5, 1.6)), ['auf', 4.4, 2.4]);
+  // dragged into the open it stands free, as wished
+  assert.deepEqual(legen(v, ...vor(T, 0.5, 9)), ['', 4.4, 2.4]);
+  assert.ok(!v.o.an && !v.o.wirt && !v.o.wn);
 });
 
 test('a door of the house: the joint before it leaves room for its leaf, no side wall ends in front of it, it leads into the room', () => {

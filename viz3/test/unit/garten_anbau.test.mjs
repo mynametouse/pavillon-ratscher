@@ -379,8 +379,8 @@ test('(V20y, passung) a room under eaves: flatter first (5° at least), then low
 });
 
 test('(V20y) the adviser: a room at its house is no overlap, says how it was fitted – and, unlike a canopy, may not stand on the path', () => {
-  const site = { boundary: [[-30, -30], [30, -30], [30, 30], [-30, 30]], buildings: [{ key: 'bungalow', name: 'Bungalow', g: 'm', gen: 'des Bungalows', foot: [[0, 0], [6, 0], [6, 4], [0, 4]] }], paths: [[[3, -8], [3, -0.2]]], trees: [] },
-    rat = (typ, o) => GBREGELN.check([{ id: 1, typ, x: 3, y: -1.2, az: 270, o, B: GBBAU.build(typ, o) }], site, {}),
+  const site = { boundary: [[-30, -30], [30, -30], [30, 30], [-30, 30]], buildings: [{ key: 'bungalow', name: 'Bungalow', g: 'm', gen: 'des Bungalows', foot: [[0, 0], [6, 0], [6, 4], [0, 4]] }], paths: [[[-8, -1.4], [12, -1.4]]], trees: [] },
+    rat = (typ, o, paths = site.paths) => GBREGELN.check([{ id: 1, typ, x: 3, y: -1.2, az: 270, o, B: GBBAU.build(typ, o) }], Object.assign({}, site, { paths }), {}),
     ks = L => L.map(e => e.k);
   const an = rat('anbau-raum', { an: 'bungalow', traufe: 4.5 }),
     passt = rat('anbau-raum', { an: 'bungalow', traufe: 2.75, giebel: true }),
@@ -397,7 +397,9 @@ test('(V20y) the adviser: a room at its house is no overlap, says how it was fit
     w = wunsch.find(e => e.k === 'anbau-davor');
   assert.ok(u && /0,83 m vor dem Bungalow/.test(u.text) && /zu niedrig/.test(u.text) && /nichts wird abgeschnitten/.test(u.grund), JSON.stringify(u));
   assert.ok(w && !/zu niedrig/.test(w.text), JSON.stringify(w));
-  // the path to the door: a canopy may stand over it, a room not
+  // a path along the wall: a canopy may stand over it, a room not – but the path that leads to the wall ends at the room's door then
   assert.ok(ks(an).includes('weg'), ks(an).join());
+  assert.ok(!ks(rat('anbau-raum', { an: 'bungalow', traufe: 4.5 }, [[[3, -8], [3, -0.2]]])).includes('weg'));
+  assert.ok(ks(rat('anbau-raum', {}, [[[3, -8], [3, -0.2]]])).includes('weg'), 'a free one stands on it');
   assert.ok(!ks(rat('anbau-vordach', { an: 'bungalow', traufe: 2.9 })).includes('weg'));
 });

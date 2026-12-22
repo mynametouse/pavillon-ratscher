@@ -24,6 +24,10 @@ export const GGWERKZEUG = (() => {
     wasser: { color: 0x9fc3cf, roughness: 0.15, transparent: true, opacity: 0.55 },
   };
   let U = null;
+  // The app draws the figures' shadow in a pass of its own: everything under F.g, with the meshes a figure had when it appeared turned to depth
+  // (npc/npc_real.js fsAdd). A tool in there would be drawn in colour, with a program of its own. So tools show to the eye's camera only.
+  const NURAUGE = new THREE.Layers();
+  NURAUGE.test = l => !U || !U.cam || l === U.cam.layers;
   const stoffe = {};
   const stoff = c => stoffe[JSON.stringify(c)] || (stoffe[JSON.stringify(c)] = U.mat(c)); // one material per colour, shared by all tools
   const geo = {}; // shared geometry by key
@@ -35,13 +39,15 @@ export const GGWERKZEUG = (() => {
     const me = new THREE.Mesh(ge, stoff(C[c] || c));
     me.position.set(x, y, z);
     me.rotation.set(rx, ry, rz);
-    me.castShadow = true;
+    me.castShadow = !!(U && U.schatten);
     me.receiveShadow = true;
+    me.layers = NURAUGE;
     me.userData.noMerge = true;
     gr.add(me);
     return me;
   }
-  // a model of the stock: turned and shifted into the tool's frame; what stands in for it until it is there (or if it fails)
+  // a model of the stock, by the name the app knows it under (viz3/model_alias.json): turned and shifted into the tool's frame; what stands in for it
+  // until it is there (or if it fails)
   function modell(gr, name, s, dreh, schub, ersatz) {
     const h = new THREE.Group();
     gr.add(h);
@@ -57,7 +63,8 @@ export const GGWERKZEUG = (() => {
         k.position.set(schub[0], schub[1], schub[2]);
         o.traverse(x => {
           if (x.isMesh) {
-            x.castShadow = true;
+            x.castShadow = !!U.schatten;
+            x.layers = NURAUGE;
             x.userData.noMerge = true;
           }
         });
@@ -72,7 +79,7 @@ export const GGWERKZEUG = (() => {
   const BAU = {
     // the cordless driver (Drill_01, scaled to a real 21 cm) with a magnetic holder and a bit; the left hand steadies it at the battery's foot
     akkuschrauber(g) {
-      modell(g, 'Drill_01', 1.15, [0, H2, 0], [0.003, -0.18, -0.212], h => {
+      modell(g, 'drill', 1.15, [0, H2, 0], [0.003, -0.18, -0.212], h => {
         m(h, rohr(0.028, 0.024, 0.15), 'dunkel', 0, 0, -0.15);
         m(h, quader(0.03, 0.1, 0.04), 'dunkel', 0, -0.08, -0.23, -0.3);
       });
@@ -86,7 +93,7 @@ export const GGWERKZEUG = (() => {
     },
     // the same with a wood drill of 12 mm
     bohrer(g) {
-      modell(g, 'Drill_01', 1.15, [0, H2, 0], [0.003, -0.18, -0.147 - 0.13], h =>
+      modell(g, 'drill', 1.15, [0, H2, 0], [0.003, -0.18, -0.147 - 0.13], h =>
         m(h, rohr(0.028, 0.024, 0.15), 'dunkel', 0, 0, -0.21)
       );
       m(g, rohr(0.0045, 0.006, 0.1, 8), 'stahl', 0, 0, -0.06);
@@ -99,7 +106,7 @@ export const GGWERKZEUG = (() => {
     },
     // a claw hammer, 32 cm
     hammer(g) {
-      modell(g, 'wooden_hammer_01', 1.15, [0, H2, 0], [0, -0.162, -0.062], h => {
+      modell(g, 'mallet', 1.15, [0, H2, 0], [0, -0.162, -0.062], h => {
         m(h, rohr(0.014, 0.014, 0.1), 'stahl', 0, 0, -0.05);
         m(h, quader(0.022, 0.3, 0.03), 'holz', 0, -0.14, -0.062);
       });
@@ -119,7 +126,14 @@ export const GGWERKZEUG = (() => {
         m(g, rohr(0.0085, 0.0085, 0.032, 10), 'gruen', 0.27 * s, 0.0, -0.025);
       }
       m(g, quader(0.075, 0.0235, 0.022), 'dunkel', 0, 0, -0.042);
-      m(g, G('lib', () => new THREE.CylinderGeometry(0.0085, 0.0085, 0.055, 10).rotateZ(H2)), 'gruen', 0, 0.0055, -0.043);
+      m(
+        g,
+        G('lib', () => new THREE.CylinderGeometry(0.0085, 0.0085, 0.055, 10).rotateZ(H2)),
+        'gruen',
+        0,
+        0.0055,
+        -0.043
+      );
       return {
         R: { p: [-0.23, 0, -0.027], t: [1, 0, 0], r: 0.017, h: 'rund' },
         L: { p: [0.23, 0, -0.027], t: [-1, 0, 0], r: 0.017, h: 'rund' },
@@ -131,7 +145,9 @@ export const GGWERKZEUG = (() => {
         b = m(g, quader(1, 0.0012, 0.019), 'gelb', 0.5, 0, 0);
       m(g, quader(0.003, 0.014, 0.019), 'stahl', 0, -0.006, 0);
       g.add(k);
-      modell(k, 'measuring_tape_01', 1, [0, -H2, 0], [0.043, -0.004, 0.0], h => m(h, quader(0.08, 0.07, 0.04), 'dunkel', 0.04, 0.033, 0));
+      modell(k, 'tape', 1, [0, -H2, 0], [0.043, -0.004, 0.0], h =>
+        m(h, quader(0.08, 0.07, 0.04), 'dunkel', 0.04, 0.033, 0)
+      );
       const W = {
         L: { p: [0.012, 0, 0], t: [0, 0, 1], f: [0, -1, 0], r: 0, h: 'spitz', kneif: 1 },
         R: { p: [0.05, 0.036, 0], t: [0, 0, 1], f: [-1, 0, 0], r: 0.022, h: 'rund' },
@@ -146,7 +162,7 @@ export const GGWERKZEUG = (() => {
     },
     // a spade with a T-handle, 1.10 m: the edge at the origin, the shaft back along −z, the side that carries the soil +y
     spaten(g) {
-      modell(g, 'rusted_spade_01', 1, [-H2, 0, 0], [0, -0.012, -0.503], h => {
+      modell(g, 'spade', 1, [-H2, 0, 0], [0, -0.012, -0.503], h => {
         m(h, quader(0.17, 0.006, 0.28), 'stahl', 0, 0, -0.14);
         m(h, rohr(0.016, 0.016, 0.85), 'holz', 0, -0.02, -0.68);
       });
@@ -159,9 +175,23 @@ export const GGWERKZEUG = (() => {
     },
     // a round-point shovel with a long shaft: the point at the origin, the blade along −z, its hollow +y, the shaft rises behind it
     schaufel(g) {
-      m(g, G('blatt', () => blatt(0.25, 0.31, 0.035)), { ...C.dunkel, side: 2, metalness: 0.4 }, 0, 0, 0);
+      m(
+        g,
+        G('blatt', () => blatt(0.25, 0.31, 0.035)),
+        { ...C.dunkel, side: 2, metalness: 0.4 },
+        0,
+        0,
+        0
+      );
       m(g, rohr(0.017, 0.022, 0.15), 'dunkel', 0, 0.066, -0.38, 0.52);
-      m(g, G('stiel', () => stiel()), 'holz', 0, 0, 0);
+      m(
+        g,
+        G('stiel', () => stiel()),
+        'holz',
+        0,
+        0,
+        0
+      );
       return {
         R: { p: [0, 0.568, -1.05], t: [0, -0.6, 0.8], r: 0.017, h: 'greif' },
         L: { p: [0, 0.236, -0.62], t: [0, -0.64, 0.77], r: 0.017, h: 'greif' },
@@ -188,7 +218,7 @@ export const GGWERKZEUG = (() => {
     },
     // a hand saw, 63 cm: the origin on the teeth 34 cm from the grip, +z the way of the push, −y the teeth
     saege(g) {
-      modell(g, 'handsaw_wood', 1, [0.148, 0, 0], [0, -0.0075 + 0.027, -0.342], h => {
+      modell(g, 'handsaw', 1, [0.148, 0, 0], [0, -0.0075 + 0.027, -0.342], h => {
         m(h, quader(0.002, 0.1, 0.46), 'stahl', 0, 0.05, 0);
         m(h, quader(0.03, 0.12, 0.1), 'holz', 0, 0.05, -0.34);
       });
@@ -218,7 +248,14 @@ export const GGWERKZEUG = (() => {
     eimer(g) {
       const e = new THREE.Group();
       g.add(e);
-      m(e, G('eimer', () => eimer()), { ...C.gummi, side: 2 }, 0, 0, 0);
+      m(
+        e,
+        G('eimer', () => eimer()),
+        { ...C.gummi, side: 2 },
+        0,
+        0,
+        0
+      );
       const f = m(e, rohr(0.137, 0.137, 0.004, 24), 'beton', 0, -0.15, -0.035);
       return {
         R: { p: [0, -0.3, -0.0], t: [1, 0, 0], r: 0.004, h: 'kante' },
@@ -228,8 +265,22 @@ export const GGWERKZEUG = (() => {
     },
     // a mixing tub (90 l), standing on the ground at the origin – the working thing is the shovel
     kuebel(g) {
-      m(g, G('kuebel', () => kuebel()), { ...C.gummi, side: 2 }, 0, 0, 0);
-      m(g, G('brei', () => new THREE.CircleGeometry(0.305, 26).rotateX(-H2)), 'beton', 0, 0.16, 0);
+      m(
+        g,
+        G('kuebel', () => kuebel()),
+        { ...C.gummi, side: 2 },
+        0,
+        0,
+        0
+      );
+      m(
+        g,
+        G('brei', () => new THREE.CircleGeometry(0.305, 26).rotateX(-H2)),
+        'beton',
+        0,
+        0.16,
+        0
+      );
       return {};
     },
   };
@@ -242,7 +293,10 @@ export const GGWERKZEUG = (() => {
         const x = p.getX(i),
           y = p.getY(i),
           z = p.getZ(i),
-          f = 1 + 0.2 * Math.sin(x * 5.1 + y * 3.3) * Math.cos(z * 4.7 + x * 2.1) + 0.12 * Math.sin(x * 11 + z * 13 + y * 7);
+          f =
+            1 +
+            0.2 * Math.sin(x * 5.1 + y * 3.3) * Math.cos(z * 4.7 + x * 2.1) +
+            0.12 * Math.sin(x * 11 + z * 13 + y * 7);
         p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f);
       }
       k.computeVertexNormals();
@@ -291,11 +345,25 @@ export const GGWERKZEUG = (() => {
   }
   // a bucket: lathe, the rim's front point at the origin, standing down along +z (its axis runs through y = −0.15)
   function eimer() {
-    const p = [[0.001, 0.29], [0.115, 0.29], [0.15, 0.012], [0.157, 0.012], [0.157, 0], [0.146, 0]].map(([r, z]) => new THREE.Vector2(r, z));
+    const p = [
+      [0.001, 0.29],
+      [0.115, 0.29],
+      [0.15, 0.012],
+      [0.157, 0.012],
+      [0.157, 0],
+      [0.146, 0],
+    ].map(([r, z]) => new THREE.Vector2(r, z));
     return new THREE.LatheGeometry(p, 28).rotateX(H2).translate(0, -0.152, 0);
   }
   function kuebel() {
-    const p = [[0.001, 0.004], [0.27, 0.004], [0.36, 0.33], [0.385, 0.335], [0.385, 0.35], [0.352, 0.35]].map(([r, y]) => new THREE.Vector2(r, y));
+    const p = [
+      [0.001, 0.004],
+      [0.27, 0.004],
+      [0.36, 0.33],
+      [0.385, 0.335],
+      [0.385, 0.35],
+      [0.352, 0.35],
+    ].map(([r, y]) => new THREE.Vector2(r, y));
     return new THREE.LatheGeometry(p, 32);
   }
   // a screw or nail: the shaft along +z (scaled to what sticks out), its head
@@ -322,14 +390,21 @@ export const GGWERKZEUG = (() => {
             z = v1.clone().sub(v0),
             l = z.length(),
             q = new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), z.normalize());
-          L.push(new THREE.BoxGeometry(d, e, l).applyQuaternion(q).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2));
+          L.push(
+            new THREE.BoxGeometry(d, e, l)
+              .applyQuaternion(q)
+              .translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
+          );
         };
         for (const z of [-0.135, 0.13]) L.push(new THREE.BoxGeometry(1.5, 0.04, 0.255).translate(0, -0.02, z));
         for (const s of [-0.58, 0.58]) {
           stab([s, -0.075, -0.27], [s, -0.075, 0.27], 0.07, 0.07);
           for (const k of [-1, 1])
-            for (const e of [-1, 1]) stab([s + 0.02 * e, -0.06, 0.2 * k], [s + 0.13 * e, -h, (0.2 + 0.09 * Math.min(1, h)) * k], 0.045, 0.045);
-          if (h > 0.45) for (const k of [-1, 1]) stab([s - 0.09, -h * 0.68, 0.245 * k], [s + 0.09, -h * 0.68, 0.245 * k], 0.07, 0.022);
+            for (const e of [-1, 1])
+              stab([s + 0.02 * e, -0.06, 0.2 * k], [s + 0.13 * e, -h, (0.2 + 0.09 * Math.min(1, h)) * k], 0.045, 0.045);
+          if (h > 0.45)
+            for (const k of [-1, 1])
+              stab([s - 0.09, -h * 0.68, 0.245 * k], [s + 0.09, -h * 0.68, 0.245 * k], 0.07, 0.022);
         }
         // a step at its left end to get up
         if (h > 0.35) {
@@ -337,13 +412,18 @@ export const GGWERKZEUG = (() => {
           L.push(new THREE.BoxGeometry(0.34, 0.03, 0.42).translate(0.98, -h + t, 0));
           for (const x of [0.83, 1.13]) L.push(new THREE.BoxGeometry(0.03, t, 0.4).translate(x, -h + t / 2 - 0.01, 0));
         }
-        const g = BufferGeometryUtils.mergeGeometries(L.map(x => x.toNonIndexed()), false);
+        const g = BufferGeometryUtils.mergeGeometries(
+          L.map(x => x.toNonIndexed()),
+          false
+        );
         for (const x of L) x.dispose();
         return g;
       })());
     const g = new THREE.Group();
     g.name = 'arbeitsbock';
-    m(g, ge, 'holz');
+    const me = m(g, ge, 'holz'); // stands beside the figure, not under it: an ordinary thing with a shadow in the sun's map
+    me.castShadow = true;
+    me.layers = new THREE.Layers();
     return g;
   }
   // name → { g, L, R } with vectors; a copy per call

@@ -89,7 +89,7 @@ export const GGSCHAU = (() => {
   function umgebung() {
     if (bereit) return;
     bereit = true;
-    GGHAND.umgebung({ scene, cam, lade, boden, dirty: () => markDirty(), mat: o => plain(o), schatten: false });
+    GGHAND.umgebung({ scene, cam, lade, boden, dirty: sh => markDirty(sh), mat: o => plain(o), schatten: false }); // echt-bauen hand: dirty(sh)
   }
   const boden = (x, y) => {
     const z = KERN.ground ? KERN.ground(x, y) : 0;
@@ -171,6 +171,7 @@ export const GGSCHAU = (() => {
       figur: w => GGHAND.figur(w),
       schlaege: (a, d) => (GGHAND.schlaege ? GGHAND.schlaege(a, d) : null),
       loch: () => GGLOCH.feld(plain(GGLOCH.MAT)),
+      blick: () => (window.GGLEBEN ? window.GGLEBEN.blick() : null), // echt-bauen spiel
       auge: () => [cam.position.x, -cam.position.z, cam.position.y],
       boden,
       frei: frei(id),
