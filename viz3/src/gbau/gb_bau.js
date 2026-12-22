@@ -10,6 +10,7 @@
 //   { t: 'ball',  m, c: [x, y, z], r, sz }                      foliage, stones, fruit (sz: flattening in z)
 // m is a material key (gb_3d.js MATS). build(typ, o) → { o, parts, cols, walks, doors, foot, facts, list }.
 import { GBWG } from './gb_wg.js'; // echt-bauen
+import { GBMULDE } from './gb_mulde.js'; // echt-bauen gelaende
 import { GBPASSREIN } from './gb_passung_rein.js'; // echt-bauen passung
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: walls, terraces, steps, mounds
 import { GBGELWERK } from './gb_gelaende_werk.js'; // echt-bauen gelaende: … and how they are built, step by step
@@ -1028,6 +1029,8 @@ export const GBBAU = (() => {
   // chooses that where it is placed; here only for a plan that says nothing of it). It never rises through the house's roof.
   function raumFit(T0, o) {
     let U = null;
+    // (a saddle roof that could not be built – nothing measured to go by: rather free than through the house's roof)
+    if (o.form === 'giebel') return { form: 'frei' };
     if (o.an && o.traufe > 0 && o.form !== 'frei') {
       U = GBPASSREIN.unterDach(T0, o, o.traufe);
       if (!o.form && U.h < Math.min(1.95, o.h) - 0.02) return { form: 'frei' };
@@ -1165,7 +1168,7 @@ export const GBBAU = (() => {
     const hw = o.w / 2,
       hd = o.d / 2,
       ps = 0.12,
-      an = !!o.an && o.form !== 'frei',
+      an = !!o.an && o.form !== 'frei' && o.form !== 'giebel',
       deck = T0.anbau === 'veranda',
       zB = deck ? 0.16 : 0, // the floor: the deck's boards, or the ground
       y1 = hd - ps / 2, // the posts' row at the front
@@ -1515,6 +1518,8 @@ export const GBBAU = (() => {
     const sl = Math.min(1.0, (o.d - 2 * T) * 0.5),
       S = sl >= 0.5 && wandFrei(B, o, ['l', 'r', 'h'], sl, 1.05, 1.9, 'hinten');
     if (S) {
+      // echt-bauen werkplan: into the corner, so that its end is screwed to the corner post (it hung between two posts in a small arbour)
+      if (S.a0 + (S.wand === 'h' ? hw : hd) < 0.07) S.a0 -= 0.045;
       // over a bench at the back wall the boards go higher – a seated head reaches about 1,35 m
       const zs = S.wand === 'h' ? [1.45, 1.8] : [1.25, 1.6];
       for (const z of zs) {
@@ -1530,6 +1535,7 @@ export const GBBAU = (() => {
     // the coat rail by the door: 70 cm at 1,60 m with a jacket on it
     const G = wandFrei(B, o, ['r', 'l', 'v'], 0.7, 0.9, 1.75, 'vorn');
     if (G && !(S && S.wand === G.wand && G.a0 < S.a1 && G.a1 > S.a0)) {
+      if (G.a0 + (G.wand === 'v' ? hw : hd) < 0.07) G.a0 -= 0.045; // echt-bauen werkplan: … to the corner post
       K.teil('Garderobe', G.wand);
       wandBox(K, 'moebel', hw, hd, G.wand, G.a0, G.a1, 0, 0.02, zf + 1.6, zf + 1.68);
       K.teil('Jacke', G.wand);
@@ -1564,6 +1570,7 @@ export const GBBAU = (() => {
     for (const k of ['v', 'h', 'l', 'r'])
       for (const op of B.OPS[k] || []) {
         if (op === B.door || W[k].top === undefined) continue;
+        if (op.lw) continue; // echt-bauen werkplan: a further door or a passage has no window handle (it hung in the air there)
         const Wl = W[k],
           at = (a0, a1, p, q, z0, z1, m) => {
             const t0 = Wl.t - Wl.out * q,
@@ -2860,7 +2867,7 @@ export const GBBAU = (() => {
         frei = id === 'teichfrei' || lauf,
         UFER = lauf ? 0.12 : WASSER_UFER; // a brook's band of pebbles is narrower
       B.top = lauf ? 0.4 : 1.4;
-      let D, ns, AW; // AW: the water's area, roughly
+      let D, ns, AW; // AW: a staked piece's water area, roughly
       if (frei) {
         // the widest place of the water, its bend and the band stay inside the piece's width (the lawn is cleared there)
         const a = Math.min(lauf ? 0.06 : 0.12, o.w * 0.03),
@@ -2915,11 +2922,6 @@ export const GBBAU = (() => {
           rosenIn: id === 'teich' ? 2 : D.length,
         });
       }
-      if (!frei)
-        AW =
-          id === 'teich-lang'
-            ? 2 * (hw - hd) * 2 * D[0][2] * 1.05 + Math.PI * D[0][2] * D[0][2]
-            : D.reduce((s, d) => s + Math.PI * d[2] * d[2], 0) * 0.62; // (the discs overlap)
       K.fl(
         'Garten',
         'Teichfolie EPDM 1 mm mit Schutzvlies',
@@ -2947,10 +2949,8 @@ export const GBBAU = (() => {
             breit: Math.round((AW / o.w) * 100) / 100, // garten-wasser2: the water's width (m) – the pump is sized by it
           }
         : {
-            teich:
-              id === 'teich'
-                ? Math.round((0.6 * A * 0.5 * 1000) / 100) * 100
-                : Math.round((AW * 0.5 * 1000) / 100) * 100,
+            // echt-bauen gelaende: what the basin holds that the work plan digs (gb_mulde.js), and how deep it is
+            ...(M => ({ teich: GBMULDE.liter(M), tief: M.tief }))(GBMULDE.teich(D.map(d => [d[0], d[1], d[2] + UFER]))),
           };
     } else if (GBKAT.amWasser(id)) {
       amWasser(K, id, o, B); // garten-wasser2: spring stone, weir step, footbridge, stepping stones
@@ -3686,12 +3686,13 @@ export const GBBAU = (() => {
           ? spread(-hw + 0.15, hw - 0.15, 1.4)
           : Array.from({ length: nj }, (_, i) => Math.max(-0.5, Math.min(0.5, -0.5 + i / (nj - 1))) * (o.w - 0.26)),
         fy = spread(-hd + 0.15, hd - 0.15, 1.4),
+        zj = Math.max(0.01, h - 0.148),
         zf = Math.max(0.01, h - (hoch ? 0.268 : 0.148));
       K.phase(2, { beton: 1, boden: 3 }); // garten-aufbau: the joists; their footings before, the boards after
       K.teil('Deckbalken');
       for (let i = 0; i < nj; i++) {
         const x = -hw + 0.05 + (i * (o.w - 0.1)) / (nj - 1);
-        K.box('holz', x - 0.03, x + 0.03, -hd + 0.025, hd - 0.025, Math.max(0.01, h - 0.148), h - 0.028, 'y', {
+        K.box('holz', x - 0.03, x + 0.03, -hd + 0.025, hd - 0.025, zj, h - 0.028, 'y', {
           cast: false,
         });
       }

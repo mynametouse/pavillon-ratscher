@@ -357,20 +357,11 @@ export const GBAU = (() => {
       if (!T || !(T.anbau || T.anWand)) continue;
       // (echt-bauen passung: anlegen first – it writes a room's passage into its options; how it is built there comes with the place)
       const r = GBANBAU.anlegen(it, ST.items, built),
-        o = Object.assign({}, it.o);
-      // (the size it was wished with, before it was taken back to fit)
-      const q = GBKAT.opts(it.typ, it.o);
-      if (q.wa) delete o.w;
-      if (q.wa && q.dg) delete o.d;
-      if (q.wn) o.w = q.wn;
-      if (q.dn) o.d = q.dn;
-      for (const k of ['an', 'traufe', 'aufz', 'form', 'fuge', 'warum', 'giebel', 'wirt', 'wn', 'wg', 'dn', 'dg'])
-        delete o[k];
+        o = GBANBAU.umgelegt(it.typ, it.o, r && r.o);
       if (r) {
         it.x = r.x;
         it.y = r.y;
         it.az = r.az;
-        Object.assign(o, r.o);
       }
       const full = GBKAT.opts(it.typ, o);
       it.o = {};

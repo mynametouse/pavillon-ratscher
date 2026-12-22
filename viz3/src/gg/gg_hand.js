@@ -2,16 +2,20 @@
 // Falko, 22.12.2026: „… zeigen wie die Spielfigur oder Helfer samt Material und Vorbereitung das ganze Stück für Stück … umsetzen.“
 // Everything in site coordinates: x east, y north, z up (metres, absolute), directions in compass degrees (0 north, 90 east), times in seconds.
 //
-//   GGHAND.umgebung({ scene, lade, boden, dirty, mat, cam })   once: where the figures live, how files load, the ground, materials, camera
-//       lade(art, name) → Promise: ('figur', 'player_m') → { scene } · ('clips', 'pclips_m') → JSON · ('modell', 'rusted_spade_01') → Object3D
-//       boden(x, y) → z · dirty() → draw again · mat({ color, roughness, metalness }) → material (app: core/assets.js plain) · cam: camera | null
+//   GGHAND.umgebung({ scene, lade, boden, dirty, mat, cam, schatten })   once: where the figures live, how files load, the ground, materials, camera
+//       lade(art, name) → Promise: ('figur', 'player_m') → { scene } · ('clips', 'pclips_m') → JSON · ('modell', 'spade') → Object3D (names of
+//       viz3/model_alias.json) · boden(x, y) → z · dirty(shadow) → draw again (shadow: the platform came or went, the sun's map too) ·
+//       mat({ color, roughness, metalness }) → material (app: core/assets.js plain) · cam: camera | null · schatten: figures and tools in the
+//       sun's shadow map (the workbench; the app has a pass of its own for figures, npc/npc_real.js fsAdd)
 //   F = GGHAND.figur('falko' | 'christoph' | 'sarah' | 'ronald')   loads on first call; F.da() → true when it can be seen
 //   F.g                       the figure as a group in the scene; F.g.visible belongs to the caller; hidden or far away nothing is worked out
 //   per picture, in this order:
 //   F.stelle(x, y, z, az)     stands there at once (z: height of the feet)
 //   F.geh([x, y, z, az?], dt) the place on its way now: steps from the way covered, looks where it goes; a jump over 1 m is like stelle
 //   F.traegt(obj, { l, r, lokal? } | null)   the hands on a part that the caller moves; l, r: [x, y, z] in site coordinates (lokal: true → in the
-//                             part's own frame, then once is enough); without points it takes hold at the edge by itself
+//                             part's own frame, then once is enough); without points it takes hold at the edge by itself. Its size:
+//                             obj.userData.kasten { a: [3 axes, long, second, thin; z up], l: [lengths] }, else its geometry; neither: l and r are the
+//                             shafts of a barrow. As long as it is out of reach the figure waits with hanging arms
 //   F.griff(art, { an, n, teil, seite, dauer, boden, ziel }, t)   works at an = [x, y, z], n = [nx, ny] from there to the person; t: seconds since it began
 //       seite: 'oben' | 'vorn' | 'unten' – from where the tool works (else: from above below chest height, from the front above it)
 //       ziel (setzen, legen; may be left out): [x, y, z] where the middle of the part ends – the figure steps up to it, a platform gets its height
@@ -28,7 +32,7 @@ import { GGRIG } from './gg_hand_rig.js';
 import { GGWERKZEUG } from './gg_werkzeug.js';
 import { GGGRIFFE } from './gg_hand_griffe.js';
 export const GGHAND = (() => {
-  const { clamp, glatt, basis } = GGRIG;
+  const { clamp, glatt, SEITEN } = GGRIG;
   const V3 = THREE.Vector3,
     QT = THREE.Quaternion;
   const D2R = Math.PI / 180;
@@ -44,7 +48,10 @@ export const GGHAND = (() => {
   const FIG = {};
   const ART = GGGRIFFE.ART;
   function umgebung(u) {
-    U = Object.assign(U || { boden: () => 0, dirty: () => {}, mat: o => new THREE.MeshStandardMaterial(o), cam: null }, u);
+    U = Object.assign(
+      U || { boden: () => 0, dirty: () => {}, mat: o => new THREE.MeshStandardMaterial(o), cam: null },
+      u
+    );
     GGWERKZEUG.umgebung(U);
     return U;
   }
@@ -83,33 +90,60 @@ export const GGHAND = (() => {
     Z = new V3(0, 0, 1);
   // a goal of a hand: see GGRIG greife; w: how much of it (0: the arm hangs)
   const zielNeu = () => ({
-    w: 0, P: new V3(), t: new V3(1, 0, 0), f: null, fl: null, r: 0.015, h: 'greif', h2: null, hw: 0, teil: null, kneif: false,
-    _f: new V3(0, 0, 1), _fl: new V3(),
+    w: 0,
+    P: new V3(),
+    t: new V3(1, 0, 0),
+    f: null,
+    fl: null,
+    r: 0.015,
+    h: 'greif',
+    h2: null,
+    hw: 0,
+    teil: null,
+    kneif: false,
+    qw: null,
+    _f: new V3(0, 0, 1),
+    _fl: new V3(),
   });
   const fussNeu = x => ({ x, z: 0, y: 0, yaw: 0, ferse: 0, knie: false, kx: x, kz: 0 });
   // the posture that a grip asks for: hips (hx left, hy times the standing height, hz ahead; pp, py, pr pitch, yaw, roll), trunk on top of them
   // (tp, ty, tr), feet, look, hands. Angles in rad: pitch forward, yaw to the left, roll to the right are positive.
   const haltungNeu = () => ({
-    hx: 0, hy: 1, hz: 0, pp: 0, py: 0, pr: 0, tp: 0, ty: 0, tr: 0, fL: fussNeu(0.13), fR: fussNeu(-0.13), knieAus: 0.18,
-    blick: new V3(), blickW: 0, L: zielNeu(), R: zielNeu(), reich: 1,
+    hx: 0,
+    hy: 1,
+    hz: 0,
+    pp: 0,
+    py: 0,
+    pr: 0,
+    tp: 0,
+    ty: 0,
+    tr: 0,
+    fL: fussNeu(0.13),
+    fR: fussNeu(-0.13),
+    knieAus: 0.18,
+    blick: new V3(),
+    blickW: 0,
+    L: zielNeu(),
+    R: zielNeu(),
+    reich: 1,
   });
   function haltungLeer(H) {
     H.hx = H.hz = H.pp = H.py = H.pr = H.tp = H.ty = H.tr = H.blickW = 0;
     H.hy = 1;
     H.knieAus = 0.18;
     H.reich = 1;
-    for (const [f, x] of [
-      [H.fL, 0.13],
-      [H.fR, -0.13],
-    ]) {
+    for (let i = 0; i < 2; i++) {
+      const f = i ? H.fR : H.fL,
+        x = i ? -0.13 : 0.13;
       f.x = f.kx = x;
       f.z = f.y = f.ferse = f.kz = 0;
       f.yaw = Math.sign(x) * 0.16;
       f.knie = false;
     }
-    for (const h of [H.L, H.R]) {
+    for (const sd of SEITEN) {
+      const h = H[sd];
       h.w = h.hw = 0;
-      h.f = h.fl = h.h2 = h.teil = null;
+      h.f = h.fl = h.h2 = h.teil = h.qw = null;
       h.kneif = false;
       h.r = 0.015;
       h.h = 'greif';
@@ -122,7 +156,21 @@ export const GGHAND = (() => {
     g.name = 'bautrupp ' + P.name;
     if (U && U.scene) U.scene.add(g);
     // where the caller put it (x, y, z, az); ox, oy: a step aside that a grip takes (≤ 0,35 m); oz: up on a ladder
-    const S = { x: 0, y: 0, z: 0, az: 0, da: false, t: 0, weg: 0, geh: 0, rief: 0, vx: 0, v: 0, art: null, blick: null };
+    const S = {
+      x: 0,
+      y: 0,
+      z: 0,
+      az: 0,
+      da: false,
+      t: 0,
+      weg: 0,
+      geh: 0,
+      rief: 0,
+      vx: 0,
+      v: 0,
+      art: null,
+      blick: null,
+    };
     const FR = { x: 0, y: 0, z: 0, az: 0 }; // the frame of the figure in this picture
     let R = null,
       A = null, // poses: standing, walking, the result, the one before a change
@@ -135,11 +183,30 @@ export const GGHAND = (() => {
     let T = null, // what it carries
       K = null, // the grip that runs (gg_hand_griffe.js)
       Kkey = '';
-    const UE = { w: 1, dauer: 0.5, root: new V3(), rq: new QT(), L: new V3(), R: new V3(), Lq: new QT(), Rq: new QT(), neu: true };
+    const UE = {
+      w: 1,
+      dauer: 0.5,
+      root: new V3(),
+      rq: new QT(),
+      L: new V3(),
+      R: new V3(),
+      Lq: new QT(),
+      Rq: new QT(),
+      neu: true,
+    };
     const mess = { hand: 0, spitze: 0, gelenk: 0, dreh: 0, fuss: 0 };
     const erg = { treffer: 0, tief: 0, rel: [0, 0, 0] };
     const BK = { g: null, h: 0, x: 0, y: 0, z: 0, az: 0, an: false }; // the working platform under one's feet
     let schr = null; // the screw or nail that is being driven
+    // whoever hides the figure hides the platform too, even if no picture is worked out any more
+    let zuSehen = true;
+    Object.defineProperty(g, 'visible', {
+      get: () => zuSehen,
+      set: an => {
+        zuSehen = !!an;
+        if (!zuSehen) bockWeg();
+      },
+    });
 
     // ---- frames: site ↔ figure ----
     const qF = (az, out) => out.setFromAxisAngle(Y, Math.PI - az * D2R);
@@ -185,7 +252,7 @@ export const GGHAND = (() => {
       R.fkJ(n.Hips);
       R.fkJ(n.Spine);
       _a.set(1, 0, 0).applyAxisAngle(Y, H.py); // the pelvis' lateral axis
-      for (const j of [n.Spine1, n.Spine2]) {
+      for (const j of R.wirbel) {
         j.q.fromArray(BAS, j.i * 4);
         R.fkJ(j);
         R.dreh(j, _a.x, _a.y, _a.z, H.tp * 0.5);
@@ -193,8 +260,8 @@ export const GGHAND = (() => {
         _b.crossVectors(_a, Y);
         R.dreh(j, _b.x, _b.y, _b.z, H.tr * 0.5);
       }
-      for (const j of [n.Neck, n.LeftShoulder, n.LeftArm, n.RightShoulder, n.RightArm]) {
-        if (j !== n.LeftArm && j !== n.RightArm) j.q.fromArray(BAS, j.i * 4);
+      for (const j of R.guertel) {
+        j.q.fromArray(BAS, j.i * 4);
         R.fkJ(j);
       }
       R.fkJ(R.bein.L.A);
@@ -215,10 +282,9 @@ export const GGHAND = (() => {
         cy = 0,
         cz = 0,
         c = 0;
-      for (const [z, G] of [
-        [H.L, R.arm.L],
-        [H.R, R.arm.R],
-      ]) {
+      for (const sd of SEITEN) {
+        const z = H[sd],
+          G = R.arm[sd];
         if (!z.w) continue;
         _d.subVectors(z.P, G.A.wp);
         const l = _d.length(),
@@ -237,16 +303,18 @@ export const GGHAND = (() => {
       const n = R.n;
       _a.addVectors(n.LeftArm.wp, n.RightArm.wp).multiplyScalar(0.5).sub(n.Root.wp);
       const r2 = _a.y * _a.y + _a.z * _a.z;
-      let th = (cz * _a.y - cy * _a.z) / r2;
-      th = clamp(th, -0.4, 0.4);
-      const max = 1.5 - H.tp - H.pp;
-      th = Math.min(th, max);
-      H.tp += th * 0.55;
-      H.pp += th * 0.45;
+      let th = clamp((cz * _a.y - cy * _a.z) / r2, -0.4, 0.4);
+      // first the back and the hips share it, a deep bend comes from the hips
+      const kp = H.pp + H.tp < 0.7 ? 0.45 : 0.75,
+        p0 = H.pp,
+        t0 = H.tp;
+      H.pp = clamp(H.pp + th * kp, -0.3, Math.max(p0, 1.3));
+      H.tp = clamp(H.tp + th * (1 - kp), -0.3, Math.max(t0, 0.85));
+      th = H.pp - p0 + (H.tp - t0) * 0.7;
       const ry = cy + _a.z * th,
         rz = cz - _a.y * th;
       // (on the knees the hips stay over them: sitting back on the heels would take the shoulders away from the work)
-      if (H.fL.knie || H.fR.knie) H.hy = clamp(H.hy + (ry * 0.25) / R.mass.wurzel, 0.45, 0.54);
+      if (H.fL.knie || H.fR.knie) H.hy = clamp(H.hy + (ry * 0.25) / R.mass.wurzel, R.mass.knie * 0.93, R.mass.knie);
       else {
         H.hy = clamp(H.hy + (ry * 0.9) / R.mass.wurzel, 0.45, 1);
         H.hz = clamp(H.hz + rz * 0.7, -0.35, 0.22);
@@ -277,7 +345,7 @@ export const GGHAND = (() => {
     }
     const _knie = new V3();
     function beine() {
-      for (const sd of ['L', 'R']) {
+      for (const sd of SEITEN) {
         const f = sd === 'L' ? H.fL : H.fR,
           G = R.bein[sd],
           F0 = R.fuss[sd];
@@ -289,7 +357,10 @@ export const GGHAND = (() => {
             ky = KNIE();
           _knie.set(f.kx, ky, f.kz);
           _fp.set(f.kx * 1.05, ay, f.kz - Math.sqrt(Math.max(0.01, G.L2 * G.L2 - (ay - ky) ** 2)));
-          _fq.setFromAxisAngle(Y, -F0.yaw * 0.8).premultiply(_q2.setFromAxisAngle(X, al)).multiply(F0.q);
+          _fq
+            .setFromAxisAngle(Y, -F0.yaw * 0.8)
+            .premultiply(_q2.setFromAxisAngle(X, al))
+            .multiply(F0.q);
           R.fkJ(G.A);
           _c.addVectors(G.A.wp, _fp).multiplyScalar(-0.5).add(_knie);
           R.setzeBein(sd, _fp, _fq, _c);
@@ -338,11 +409,15 @@ export const GGHAND = (() => {
         if (!u.ghBox || u.ghVon !== u.kasten) {
           const i = [0, 1, 2].sort((p, q) => u.kasten.l[q] - u.kasten.l[p]);
           u.ghVon = u.kasten;
-          u.ghBox = { c: new V3(), a: i.map(k => new V3(u.kasten.a[k][0], u.kasten.a[k][2], -u.kasten.a[k][1])), h: i.map(k => u.kasten.l[k] / 2) };
+          u.ghBox = {
+            c: new V3(),
+            a: i.map(k => new V3(u.kasten.a[k][0], u.kasten.a[k][2], -u.kasten.a[k][1])),
+            h: i.map(k => u.kasten.l[k] / 2),
+          };
         }
         return u.ghBox;
       }
-      if (u.ghBox) return u.ghBox;
+      if (u.ghBox && !u.ghVon) return u.ghBox;
       const box = new THREE.Box3();
       o.updateWorldMatrix(true, true);
       const inv = new THREE.Matrix4().copy(o.matrixWorld).invert();
@@ -351,35 +426,39 @@ export const GGHAND = (() => {
         if (!x.geometry.boundingBox) x.geometry.computeBoundingBox();
         box.union(_bx.copy(x.geometry.boundingBox).applyMatrix4(_m.multiplyMatrices(inv, x.matrixWorld)));
       });
-      if (box.isEmpty()) {
-        // nothing known: a short squared timber along the line of the two hands
-        const k = T.pkt && T.pkt.l && T.pkt.r;
-        _a.set(1, 0, 0);
-        if (k) {
-          _a.set(k ? T.pkt.r[0] - T.pkt.l[0] : 1, T.pkt.r[2] - T.pkt.l[2], T.pkt.l[1] - T.pkt.r[1]);
-          if (!T.lokal) _a.applyMatrix4(_m2.extractRotation(inv));
-          _a.normalize();
-        }
-        _b.set(0, 1, 0).addScaledVector(_a, -_a.y);
-        if (_b.lengthSq() < 0.01) _b.set(0, 0, 1);
-        _b.normalize();
-        return { c: new V3(), a: [_a.clone(), _b.clone(), new V3().crossVectors(_a, _b)], h: [0.4, 0.04, 0.04] };
-      }
+      // nothing known and no places for two hands: a short squared timber across
+      if (box.isEmpty()) return { c: new V3(), a: [new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1)], h: [0.4, 0.04, 0.04] };
       box.getSize(_s);
       const d = [_s.x, _s.y, _s.z],
         i = [0, 1, 2].sort((p, q) => d[q] - d[p]);
-      return (u.ghBox = { c: box.getCenter(new V3()), a: i.map(k => new V3().setComponent(k, 1)), h: i.map(k => d[k] / 2) });
+      return (u.ghBox = {
+        c: box.getCenter(new V3()),
+        a: i.map(k => new V3().setComponent(k, 1)),
+        h: i.map(k => d[k] / 2),
+      });
     }
     // per hand: the place along the three axes, the axis the edge runs along, for a plate's edge the way into the plate (rand) or the face the
     // palm lies on (flach), the chosen turn of the hand round the edge
     // (z: the place chosen, u: where the hand is now – it slides there and never further along a bar than the arm reaches)
-    const teilNeu = () => ({ u: [0, 0, 0], u0: [0, 0, 0], z: [0, 0, 0], ax: 0, rand: 0, flach: 0, sig: 0, da: false, a: new V3() });
+    const teilNeu = () => ({
+      u: [0, 0, 0],
+      u0: [0, 0, 0],
+      z: [0, 0, 0],
+      ax: 0,
+      rand: 0,
+      flach: 0,
+      sig: 0,
+      da: false,
+      a: new V3(),
+    });
     const TG = { L: teilNeu(), R: teilNeu() };
-    const TM = new THREE.Matrix4(); // the part's frame against the figure's
+    const TM = new THREE.Matrix4(), // the part's frame against the figure's
+      TQ = new QT();
     function teilRahmen() {
       _qy.setFromAxisAngle(Y, Math.PI - FR.az * D2R);
       _m.compose(_a.set(FR.x, FR.z, -FR.y), _qy, _b.set(1, 1, 1)).invert();
       TM.multiplyMatrices(_m, T.obj.matrixWorld);
+      TM.decompose(_a, TQ, _s);
       if (T.box && (TG.L.da || TG.R.da)) teilNach();
     }
     const PLATTE = 0.24; // wider than a hand can go round
@@ -416,10 +495,11 @@ export const GGHAND = (() => {
     }
     // the hands on their way along the part; along a bar or an edge no further than the arm reaches from about where the shoulder is
     function teilNach() {
+      if (T.holme) return;
       const b = T.box,
         w = glatt(T.ug),
         sk = P.h / 1.8;
-      for (const sd of ['L', 'R']) {
+      for (const sd of SEITEN) {
         const q = TG[sd];
         if (!q.da) continue;
         for (let i = 0; i < 3; i++) q.u[i] = q.u0[i] + (q.z[i] - q.u0[i]) * w;
@@ -439,7 +519,15 @@ export const GGHAND = (() => {
       }
       const L = TG.L,
         Re = TG.R;
-      if (L.da && Re.da && !L.flach && !Re.flach && L.ax === Re.ax && L.rand === Re.rand && Math.abs(L.u[L.ax] - Re.u[L.ax]) < 0.16) {
+      if (
+        L.da &&
+        Re.da &&
+        !L.flach &&
+        !Re.flach &&
+        L.ax === Re.ax &&
+        L.rand === Re.rand &&
+        Math.abs(L.u[L.ax] - Re.u[L.ax]) < 0.16
+      ) {
         // not one hand on the other
         const i = L.ax,
           h = b.h[i],
@@ -456,6 +544,16 @@ export const GGHAND = (() => {
       const b = (T.box = teilBox(T.obj)),
         h = b.h,
         sk = P.h / 1.8;
+      // two places and no thing known between them: the shafts of a wheelbarrow, one in each hand
+      T.holme = !!(T.pkt && T.pkt.l && T.pkt.r && !T.kasten && !T.obj.userData.ghBox);
+      if (T.holme) {
+        for (const sd of SEITEN) {
+          TG[sd].da = true;
+          TG[sd].rand = TG[sd].flach = TG[sd].sig = 0;
+        }
+        T.ug = 1;
+        return;
+      }
       for (let i = 0; i < 3; i++) _ax[i].copy(b.a[i]).transformDirection(TM);
       _mi.copy(b.c).applyMatrix4(TM);
       const platte = h[1] * 2 > PLATTE,
@@ -468,7 +566,7 @@ export const GGHAND = (() => {
       // walking with it the hands choose for themselves where the size is known; at a grip the caller's places count
       if (pkt && (pkt.l || pkt.r) && !(eigen && T.kasten)) {
         const uv = { L: null, R: null };
-        for (const sd of ['L', 'R']) {
+        for (const sd of SEITEN) {
           const pt = pkt[sd.toLowerCase()];
           if (!pt) continue;
           if (T.lokal) _d.set(pt[0], pt[1], pt[2]);
@@ -483,7 +581,7 @@ export const GGHAND = (() => {
             rechts = _mi.x < 0;
           if (rechts ? vL < vR : vR < vL) [uv.L, uv.R] = [uv.R, uv.L];
         }
-        for (const sd of ['L', 'R']) {
+        for (const sd of SEITEN) {
           const u = uv[sd];
           if (!u) continue;
           let wo = 'kante';
@@ -581,20 +679,83 @@ export const GGHAND = (() => {
       _f0 = new V3(),
       _ff = new V3();
     function teilOrt(sd, out) {
+      if (T.holme) {
+        const p = sd === 'L' ? T.pkt.l : T.pkt.r;
+        return T.lokal ? out.set(p[0], p[2], -p[1]).applyMatrix4(TM) : hin(p[0], p[1], p[2], out);
+      }
       const q = TG[sd],
         b = T.box;
       out.copy(b.c);
       for (let i = 0; i < 3; i++) out.addScaledVector(b.a[i], q.u[i]);
       return out.applyMatrix4(TM);
     }
-    const WAHL2 = [1, -1],
-      WAHL4 = [1, -1, 2, -2];
-    function teilZiel(sd, z) {
+    // one way for the hand to lie at its place on the part (art: ±1 which way the index finger looks, ±2 the hand free round the edge) → its strain
+    function probiere(sd, z, art) {
       const q = TG[sd],
         b = T.box,
         M = R.mess[sd],
         hd = R.hand[sd];
+      const sig = Math.sign(art),
+        lose = Math.abs(art) > 1.5; // the hand turns round the edge as the forearm wants it
+      z.f = z.fl = null;
+      z.t.copy(q.a).multiplyScalar(sig);
+      if (q.rand) {
+        // the edge of a plate lies across the palm, fingers on one face, thumb on the other; the hand may turn round the edge a little
+        z.r = 0.004;
+        R.greife(sd, z);
+        _in
+          .copy(b.a[1 - q.ax])
+          .transformDirection(TM)
+          .multiplyScalar(-q.rand); // the way into the plate = out of the palm
+        _f0.crossVectors(z.t, _in).multiplyScalar(sd === 'R' ? -1 : 1);
+        _ff.copy(hd.f).applyQuaternion(hd.H.wq);
+        _ff.addScaledVector(z.t, -_ff.dot(z.t)).normalize();
+        _c.crossVectors(_f0, _ff);
+        const w = Math.atan2(_c.dot(z.t), _f0.dot(_ff)),
+          k = clamp(w, -0.6, 0.6);
+        if (k !== w && !lose) {
+          z._f.copy(_f0).applyAxisAngle(z.t, k);
+          z.f = z._f;
+          R.greife(sd, z);
+        }
+      } else {
+        z.r = b.h[2];
+        for (let i = 0; i < 2; i++) {
+          R.greife(sd, z);
+          // how far the skin of the part is from its middle line towards the palm
+          _c.copy(hd.innen).applyQuaternion(hd.H.wq);
+          let l = 9;
+          for (const k of [1, 2]) {
+            const v = Math.abs(_d.copy(b.a[k]).transformDirection(TM).dot(_c));
+            if (v > 0.25) l = Math.min(l, b.h[k] / v);
+          }
+          z.r = clamp(l, 0.004, 0.13);
+        }
+        R.greife(sd, z);
+      }
+      // a load lies on the palm or hangs in the fingers, it does not hang under a hand that comes from above
+      _c.copy(hd.innen).applyQuaternion(hd.H.wq);
+      const last = z.P.y < R.mass.schulter + 0.1 ? Math.max(0, -_c.y - 0.15) * 2.2 : 0;
+      return (M.w / 32) ** 2 + (M.tw / 75) ** 2 + (M.d / 0.03) ** 2 + last * last + (lose ? 1.2 : 0);
+    }
+    const WAHL2 = [1, -1],
+      WAHL4 = [1, -1, 2, -2];
+    function teilZiel(sd, z) {
+      const q = TG[sd],
+        b = T.box;
       teilOrt(sd, z.P);
+      if (T.holme) {
+        // the arms hang down straight, the fists round the shafts, thumbs ahead
+        z.qw = null;
+        z.f = z._f.set(0, -0.94, 0.34);
+        z.fl = null;
+        z.t.set(0, 0.26, 0.965);
+        z.r = 0.018;
+        R.greife(sd, z);
+        R.finger(sd, 'faust');
+        return;
+      }
+      z.qw = TQ;
       if (q.flach) {
         // the palm flat on the face, the fingers up and ahead
         z._fl.copy(b.a[2]).transformDirection(TM).multiplyScalar(-q.flach);
@@ -607,61 +768,20 @@ export const GGHAND = (() => {
         return;
       }
       q.a.copy(b.a[q.ax]).transformDirection(TM);
-      const probe = art => {
-        const sig = Math.sign(art),
-          lose = Math.abs(art) > 1.5; // the hand turns round the edge as the forearm wants it
-        z.f = z.fl = null;
-        z.t.copy(q.a).multiplyScalar(sig);
-        if (q.rand) {
-          // the edge of a plate lies across the palm, fingers on one face, thumb on the other; the hand may turn round the edge a little
-          z.r = 0.004;
-          R.greife(sd, z);
-          _in.copy(b.a[1 - q.ax]).transformDirection(TM).multiplyScalar(-q.rand); // the way into the plate = out of the palm
-          _f0.crossVectors(z.t, _in).multiplyScalar(sd === 'R' ? -1 : 1);
-          _ff.copy(hd.f).applyQuaternion(hd.H.wq);
-          _ff.addScaledVector(z.t, -_ff.dot(z.t)).normalize();
-          _c.crossVectors(_f0, _ff);
-          const w = Math.atan2(_c.dot(z.t), _f0.dot(_ff)),
-            k = clamp(w, -0.6, 0.6);
-          if (k !== w && !lose) {
-            z._f.copy(_f0).applyAxisAngle(z.t, k);
-            z.f = z._f;
-            R.greife(sd, z);
-          }
-        } else {
-          z.r = b.h[2];
-          for (let i = 0; i < 2; i++) {
-            R.greife(sd, z);
-            // how far the skin of the part is from its middle line towards the palm
-            _c.copy(hd.innen).applyQuaternion(hd.H.wq);
-            let l = 9;
-            for (const k of [1, 2]) {
-              const v = Math.abs(_d.copy(b.a[k]).transformDirection(TM).dot(_c));
-              if (v > 0.25) l = Math.min(l, b.h[k] / v);
-            }
-            z.r = clamp(l, 0.004, 0.13);
-          }
-          R.greife(sd, z);
-        }
-        // a load lies on the palm or hangs in the fingers, it does not hang under a hand that comes from above
-        _c.copy(hd.innen).applyQuaternion(hd.H.wq);
-        const last = z.P.y < R.mass.schulter + 0.1 ? Math.max(0, -_c.y - 0.15) * 2.2 : 0;
-        return (M.w / 32) ** 2 + (M.tw / 75) ** 2 + (M.d / 0.03) ** 2 + last * last + (lose ? 1.2 : 0);
-      };
       // which way round is chosen once, and again only when it has become a strain
-      const jetzt = q.sig ? probe(q.sig) : 1e9;
+      const jetzt = q.sig ? probiere(sd, z, q.sig) : 1e9;
       if (jetzt > 9) {
         let best = jetzt - 2,
           wahl = q.sig;
         for (const a of q.rand ? WAHL4 : WAHL2) {
-          const c = probe(a);
+          const c = probiere(sd, z, a);
           if (c < best || !wahl) {
             best = c;
             wahl = a;
           }
         }
         q.sig = wahl;
-        probe(wahl);
+        probiere(sd, z, wahl);
       }
       R.finger(sd, q.rand ? 'kante' : z.r < 0.024 ? 'greif' : z.r < 0.042 ? 'rund' : 'haken');
     }
@@ -671,7 +791,7 @@ export const GGHAND = (() => {
       for (let it = 0; it < 3; it++) {
         let w = 0,
           v = 0;
-        for (const sd of ['L', 'R']) {
+        for (const sd of SEITEN) {
           if (!TG[sd].da) continue;
           const G = R.arm[sd];
           teilOrt(sd, _a).sub(G.A.wp);
@@ -697,7 +817,7 @@ export const GGHAND = (() => {
     function arme() {
       R.brustkorb();
       mess.hand = mess.gelenk = mess.dreh = 0;
-      for (const sd of ['L', 'R']) {
+      for (const sd of SEITEN) {
         const z = H[sd];
         if (!z.w) {
           haengt(sd);
@@ -723,23 +843,37 @@ export const GGHAND = (() => {
       n.Head.q.fromArray(BAS, n.Head.i * 4);
       R.fkJ(n.Head);
       if (!w) return;
-      const drehe = (j, k) => {
-        _a.copy(n.Head.wp);
-        _a.y += 0.09;
-        _b.subVectors(ziel, _a).normalize();
-        _c.copy(R.nase).applyQuaternion(n.Head.wq);
-        _d.crossVectors(_c, _b);
-        const s = _d.length();
-        if (s < 1e-4) return;
-        _d.multiplyScalar(1 / s);
-        const an = Math.min(Math.atan2(s, _c.dot(_b)), k === 1 ? 0.95 : 1.35) * k * w;
-        R.dreh(j, _d.x, _d.y, _d.z, an);
-      };
-      drehe(n.Neck, 0.3);
+      kopfTeil(n.Neck, 0.3, ziel, w);
       R.fkJ(n.Head);
-      drehe(n.Head, 1);
+      kopfTeil(n.Head, 1, ziel, w);
+    }
+    function kopfTeil(j, k, ziel, w) {
+      const n = R.n;
+      _a.copy(n.Head.wp);
+      _a.y += 0.09;
+      _b.subVectors(ziel, _a).normalize();
+      _c.copy(R.nase).applyQuaternion(n.Head.wq);
+      _d.crossVectors(_c, _b);
+      const s = _d.length();
+      if (s < 1e-4) return;
+      _d.multiplyScalar(1 / s);
+      const an = Math.min(Math.atan2(s, _c.dot(_b)), k === 1 ? 0.95 : 1.35) * k * w;
+      R.dreh(j, _d.x, _d.y, _d.z, an);
+    }
+    const BL = new V3(); // where the eyes were in the picture before (three's world)
+    let blDa = false;
+    // the eyes go over to something new, they do not jump
+    function augen() {
+      if (!H.blickW) {
+        blDa = false;
+        return;
+      }
+      if (blDa && R.dt > 0) H.blick.lerp(weltZu(_a.copy(BL)), Math.exp(-R.dt * 7));
+      zuWelt(BL.copy(H.blick));
+      blDa = true;
     }
     function koerper() {
+      augen();
       R.setze(BAS);
       for (let i = 0; i < 5; i++) {
         aufKnien();
@@ -774,14 +908,15 @@ export const GGHAND = (() => {
       if (T) {
         teilRahmen();
         dreheZum();
-        for (const sd of ['L', 'R'])
+        for (const sd of SEITEN)
           if (TG[sd].da) {
             teilZiel(sd, H[sd]);
             messe(sd);
           } else if (w < 0.5) haengt(sd);
       }
-      if (S.blick && w < 0.9) {
-        hin(S.blick[0], S.blick[1], S.blick[2], H.blick);
+      if ((S.blick || S.wart) && w < 0.9) {
+        if (S.blick) hin(S.blick[0], S.blick[1], S.blick[2], H.blick);
+        else hin(S.wart.x, -S.wart.z, S.wart.y, H.blick);
         if (H.blick.z > -0.2) kopfDrauf(H.blick, (1 - w) * 0.8);
       }
     }
@@ -807,7 +942,7 @@ export const GGHAND = (() => {
         R.probe(C, (C.d * i) / 16, V);
         R.setze(V);
         R.fk();
-        for (const sd of ['L', 'R']) {
+        for (const sd of SEITEN) {
           const F0 = R.fuss[sd],
             Fu = R.bein[sd].E,
             Ze = R.n[(sd === 'L' ? 'Left' : 'Right') + 'ToeBase'];
@@ -824,7 +959,7 @@ export const GGHAND = (() => {
       qF(FR.az, _q);
       UE.rq.multiplyQuaternions(_q, R.n.Root.wq);
       zuWelt(UE.root.copy(R.n.Root.wp));
-      for (const sd of ['L', 'R']) {
+      for (const sd of SEITEN) {
         const Fu = R.bein[sd].E;
         zuWelt(UE[sd].copy(Fu.wp));
         UE[sd + 'q'].multiplyQuaternions(qF(FR.az, _q), Fu.wq);
@@ -836,7 +971,10 @@ export const GGHAND = (() => {
       _zLq = new QT(),
       _zRq = new QT(),
       _kL = new V3(),
-      _kR = new V3();
+      _kR = new V3(),
+      Zi = { L: _zL, R: _zR },
+      Zq = { L: _zLq, R: _zRq },
+      Kn = { L: _kL, R: _kR };
     function uebergang(dt) {
       if (UE.w >= 1) return;
       UE.w = Math.min(1, UE.w + Math.max(0, dt) / UE.dauer);
@@ -844,10 +982,7 @@ export const GGHAND = (() => {
       if (w >= 1) return;
       const n = R.n;
       R.fk();
-      const Zi = { L: _zL, R: _zR },
-        Zq = { L: _zLq, R: _zRq },
-        Kn = { L: _kL, R: _kR };
-      for (const sd of ['L', 'R']) {
+      for (const sd of SEITEN) {
         const G = R.bein[sd];
         Zi[sd].copy(G.E.wp);
         Zq[sd].copy(G.E.wq);
@@ -865,14 +1000,17 @@ export const GGHAND = (() => {
       n.Root.wp.copy(_c);
       n.Root.off.copy(_c).sub(n.Root.p.wp).applyQuaternion(_q2.copy(n.Root.p.wq).invert());
       R.fk(1);
-      for (const sd of ['L', 'R']) {
+      for (const sd of SEITEN) {
         // one foot after the other, lifted a little when it has a way to go
         const v = sd === 'R' ? glatt(UE.w / 0.62) : glatt((UE.w - 0.38) / 0.62);
         weltZu(_c.copy(UE[sd]));
         const weg = _c.distanceTo(Zi[sd]);
         _c.lerp(Zi[sd], v);
         _c.y += Math.min(0.09, weg * 0.35) * Math.sin(Math.PI * v);
-        qF(FR.az, _q).invert().multiply(UE[sd + 'q']).slerp(Zq[sd], v);
+        qF(FR.az, _q)
+          .invert()
+          .multiply(UE[sd + 'q'])
+          .slerp(Zq[sd], v);
         _d.copy(Kn[sd]);
         if (_d.lengthSq() < 1e-4) _d.set(0, 0, 1);
         _d.z += 0.05;
@@ -882,7 +1020,7 @@ export const GGHAND = (() => {
       if (T && T.fest) {
         // what was in the hands before stays in them
         R.brustkorb();
-        for (const sd of ['L', 'R']) if (TG[sd].da) teilZiel(sd, H[sd]);
+        for (const sd of SEITEN) if (TG[sd].da) teilZiel(sd, H[sd]);
       }
     }
 
@@ -905,8 +1043,33 @@ export const GGHAND = (() => {
         // higher than the arms work well: up on a platform, so that the place is at the height of the chest
         hoch = hAn > 1.86 * sk ? clamp(Math.ceil((hAn - (D.hoehe || 1.38) * sk) * 10 - 1e-6) / 10, 0.3, 1.7) : 0;
       const k = (K = {
-        art, D, o, H, R, F, erg, sk, boden: b, hoch, h: P.h, u: o.an[2] - b - hoch, ab: 0.55, quer: 0, kniet: false, seite: null,
-        werk: null, zweit: null, W: null, W2: null, A: new V3(), S: new V3(), spitze: null, dH: null, fr: null, greifen, zeigSchraube,
+        art,
+        D,
+        o,
+        H,
+        R,
+        F,
+        erg,
+        sk,
+        boden: b,
+        hoch,
+        h: P.h,
+        u: o.an[2] - b - hoch,
+        ab: 0.55,
+        quer: 0,
+        kniet: false,
+        seite: null,
+        werk: null,
+        zweit: null,
+        W: null,
+        W2: null,
+        A: new V3(),
+        S: new V3(),
+        spitze: null,
+        dH: null,
+        fr: null,
+        greifen,
+        zeigSchraube,
       });
       D.stand(k, GGGRIFFE);
       // where it stands: at the grip's own distance from the place, but no more than a step from where the caller put it
@@ -965,7 +1128,6 @@ export const GGHAND = (() => {
           }
           const d = [H.hx, H.hy, H.hz, H.pp, H.tp, H.ty].map((x, j) => x - v[j]),
             l = Math.abs(d[1]) * 1.5 + Math.abs(d[2]) + (Math.abs(d[3]) + Math.abs(d[4])) * 0.6;
-          if (F.prot) F.prot.push([k.art, i, d.map(x => +x.toFixed(2)).join(' '), 'L', H.L.P.toArray().map(x => +x.toFixed(2)).join(' '), 'R', H.R.P.toArray().map(x => +x.toFixed(2)).join(' ')].join(' '));
           if (l > best) {
             best = l;
             m = d;
@@ -981,7 +1143,7 @@ export const GGHAND = (() => {
       if (!T || !T.box) return null;
       let c = 0;
       _gm.set(0, 0, 0);
-      for (const sd of ['L', 'R'])
+      for (const sd of SEITEN)
         if (TG[sd].da) {
           _gm.add(teilOrt(sd, _a));
           c++;
@@ -1021,6 +1183,12 @@ export const GGHAND = (() => {
       BK.sx = S.x;
       BK.sy = S.y;
       BK.g.visible = true;
+      U.dirty(true);
+    }
+    function bockWeg() {
+      if (!BK.g || !BK.g.visible) return;
+      BK.g.visible = false;
+      U.dirty(true);
     }
     function griffBild(t) {
       const o = K.o;
@@ -1039,7 +1207,7 @@ export const GGHAND = (() => {
         H.ty += m[5] * 0.9;
       }
       if (T && K.D.teil)
-        for (const sd of ['L', 'R'])
+        for (const sd of SEITEN)
           if (TG[sd].da) {
             const z = H[sd],
               k = sd === 'L' ? 1 : -1;
@@ -1071,6 +1239,33 @@ export const GGHAND = (() => {
       }
     }
 
+    // is it still the same grip: the same art at the same place (compared number by number, the caller may reuse its arrays)
+    let Knr = 0;
+    const KO = { art: '', a: [0, 0, 0], n: [0, 0], s: '', b: 0, z: 0 };
+    function gleich(o) {
+      const a = o.an,
+        n = o.n,
+        s = o.seite || '',
+        b = o.boden ?? 0;
+      const ja =
+        Kkey &&
+        KO.art === S.art &&
+        KO.a[0] === a[0] &&
+        KO.a[1] === a[1] &&
+        KO.a[2] === a[2] &&
+        KO.n[0] === n[0] &&
+        KO.n[1] === n[1] &&
+        KO.s === s &&
+        KO.b === b;
+      if (ja) return true;
+      KO.art = S.art;
+      for (let i = 0; i < 3; i++) KO.a[i] = a[i];
+      KO.n[0] = n[0];
+      KO.n[1] = n[1];
+      KO.s = s;
+      KO.b = b;
+      return false;
+    }
     const F = {
       g,
       name: P.name,
@@ -1090,6 +1285,9 @@ export const GGHAND = (() => {
         R.setze(R.ruhe);
         R.fk();
         R.wurzelQ = R.n.Root.wq.clone();
+        R.mass.knie = (R.bein.R.L1 * 0.995 + KNIE()) / R.mass.wurzel; // upright on the knees, as a part of the standing height
+        R.wirbel = [R.n.Spine1, R.n.Spine2];
+        R.guertel = [R.n.Neck, R.n.LeftShoulder, R.n.LeftArm, R.n.RightShoulder, R.n.RightArm];
         R.nase = new V3(0, 0, 1).applyQuaternion(R.n.Head.wq.clone().invert());
         R.lies(BAS);
         model.traverse(x => {
@@ -1165,6 +1363,7 @@ export const GGHAND = (() => {
       takt(dt) {
         if (!R) return;
         S.t += Math.max(0, dt);
+        R.dt = dt > 0 && dt < 0.4 && !UE.neu ? dt : 0;
         const rief = S.rief;
         S.rief = 0;
         const laeuft = rief & 1 && !(rief & 2) && S.v > 0.04;
@@ -1177,8 +1376,16 @@ export const GGHAND = (() => {
           K = null;
           for (const k in wz) wz[k].g.visible = false;
           if (schr) schr.visible = false;
-          if (BK.g) BK.g.visible = BK.an = false;
+          BK.an = false;
+          bockWeg();
           return;
+        }
+        // a part that nobody can reach from here is not in the hands yet: one waits for the other, arms down, and looks at it
+        const Tganz = T;
+        S.wart = null;
+        if (T && !S.art && zuFern()) {
+          S.wart = T.obj.position;
+          T = null;
         }
         const Tda = T ? T.obj : null;
         if (T) {
@@ -1192,7 +1399,7 @@ export const GGHAND = (() => {
           } else if (T.ug < 1) T.ug = Math.min(1, T.ug + Math.max(0, dt) / 0.4);
         }
         const o = S.o,
-          key = S.art ? S.art + '|' + o.an.join() + '|' + o.n.join() + '|' + (o.seite || '') + '|' + (o.boden ?? '') : '';
+          key = !S.art ? '' : gleich(o) ? Kkey : S.art + ' ' + ++Knr;
         if (key !== Kkey || Tda !== S.Tvor) {
           // something new begins, or a part is taken up or let go: from the picture of now
           const z0 = S.zVor;
@@ -1230,17 +1437,43 @@ export const GGHAND = (() => {
         }
         uebergang(dt);
         if (T && UE.w >= 1) T.fest = true;
-        if (BK.g && !BK.an && UE.w >= 1) BK.g.visible = false;
+        if (!BK.an && UE.w >= 1) bockWeg();
         UE.neu = false;
+        R.bildEnde();
         g.position.set(FR.x, FR.z, -FR.y);
         g.rotation.y = -FR.az * D2R;
         R.schreibe();
+        T = Tganz;
         if (K && K.W) K.W.g.visible = true;
         if (K && K.W2) K.W2.g.visible = true;
         U.dirty();
       },
-      _: { S, H, FR, get K() { return K; }, get T() { return T; }, wz },
+      _: {
+        S,
+        H,
+        FR,
+        get K() {
+          return K;
+        },
+        get T() {
+          return T;
+        },
+        wz,
+      },
     };
+    // both places further away than arms and a bent back go (a little less once it is in the hands)
+    function zuFern() {
+      const p = T.pkt;
+      if (!p || T.lokal || (!p.l && !p.r)) return false;
+      rahmen(S.x, S.y, S.z, S.az);
+      let d = 9;
+      for (const q of [p.l, p.r])
+        if (q) {
+          hin(q[0], q[1], q[2], _a);
+          d = Math.min(d, Math.hypot(_a.x, _a.z, (_a.y - R.mass.schulter) * (_a.y > R.mass.schulter ? 1 : 0.35)));
+        }
+      return (T.fern = d > (T.fern === false ? 1.05 : 0.8) * (P.h / 1.8));
+    }
     function zuWeit() {
       _a.set(S.x, S.z + 1, -S.y);
       return _a.distanceToSquared(U.cam.position) > WEIT * WEIT;

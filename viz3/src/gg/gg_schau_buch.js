@@ -123,13 +123,15 @@ export const GGSCHBUCH = (() => {
   }
   // the target axes of a carried part [long, second, thin] for the forward direction f
   function trageAchsen(T, f) {
+    // (always right-handed, as a part's own axes are)
     const F = [f[0], f[1], 0],
       R = [f[1], -f[0], 0],
+      L = [-f[1], f[0], 0],
       U = [0, 0, 1];
     if (T.art === 'arm') return [R, F, U];
-    if (T.art === 'schulter') return [F, R, U];
-    if (T.art === 'platte') return T.m.l[0] > 1.25 ? [U, R, F] : [R, U, F];
-    if (T.art === 'kurz2' || T.art === 'karre') return [F, R, U];
+    if (T.art === 'schulter') return [F, L, U];
+    if (T.art === 'platte') return T.m.l[0] > 1.25 ? [U, R, F] : [L, U, F];
+    if (T.art === 'kurz2' || T.art === 'karre') return [F, L, U];
     return [F, U, R];
   }
   // where the hands hold it: offsets along the part's axes [long, second, thin] from its middle, for a carrier at the share w of the length
@@ -1391,6 +1393,28 @@ export const GGSCHBUCH = (() => {
     o.z = hoeheWeich(D.F, p.x + Math.sin(p.az * RAD) * 1.1, p.y + Math.cos(p.az * RAD) * 1.1);
     o.f[0] = Math.sin(p.az * RAD);
     o.f[1] = Math.cos(p.az * RAD);
+    // echt-bauen hand: rolling it is lifted at its shafts, its legs 8 cm off the ground (radians round the wheel's axle)
+    const g = o.faehrt && p.tut === 'geh' ? p.seg : null;
+    o.hub = g ? 0.1 * Math.min(glatt((t - g.a) / 0.35), glatt((g.b - t) / 0.35)) : 0;
+  }
+  // echt-bauen hand: what lies in the tray turns with it: m round the axle, q before the turn q of the part
+  function kippe(C, m, q) {
+    const s = Math.sin(C.hub),
+      c = Math.cos(C.hub),
+      u = (m[0] - C.x) * C.f[0] + (m[1] - C.y) * C.f[1] - 1.5,
+      v = m[2] - C.z - 0.19,
+      d = u * c + v * s - u,
+      h = Math.sin(C.hub / 2),
+      a = [-C.f[1] * h, C.f[0] * h, 0, Math.cos(C.hub / 2)];
+    m[0] += C.f[0] * d;
+    m[1] += C.f[1] * d;
+    m[2] = C.z + 0.19 + v * c - u * s;
+    return [
+      a[3] * q[0] + a[0] * q[3] + a[1] * q[2] - a[2] * q[1],
+      a[3] * q[1] - a[0] * q[2] + a[1] * q[3] + a[2] * q[0],
+      a[3] * q[2] + a[0] * q[1] - a[1] * q[0] + a[2] * q[3],
+      a[3] * q[3] - a[0] * q[0] - a[1] * q[1] - a[2] * q[2],
+    ];
   }
   // the frame of the crew of X now
   function mannschaftJetzt(S, X) {
@@ -1470,7 +1494,8 @@ export const GGSCHBUCH = (() => {
     const X = q.X,
       C = mannschaftJetzt(S, X);
     trageLage(X, C, _v3);
-    const qt = trageQ(X, C.f);
+    let qt = trageQ(X, C.f);
+    if (X.art === 'karre' && C.hub) qt = kippe(C, _v3, qt); // echt-bauen hand
     if (q.art === 'mit' || (q.art === 'heben' && k >= 1)) {
       setzeAuf(o, _v3, qt);
       return o;
@@ -1572,9 +1597,11 @@ export const GGSCHBUCH = (() => {
           [o.l, -0.27],
           [o.r, 0.27],
         ]) {
-          z[0] = o.x + fx * 0.34 + fy * r;
-          z[1] = o.y + fy * 0.34 - fx * r;
-          z[2] = o.z + (o.tut === 'geh' ? 0.76 : 0.68);
+          // echt-bauen hand: on the shafts as they stand, a hand's breadth from their ends
+          const hub = S.karren[o.seg.karre] ? S.karren[o.seg.karre].hub || 0 : 0;
+          z[0] = o.x + fx * (0.26 + 0.5 * hub) + fy * r;
+          z[1] = o.y + fy * (0.26 + 0.5 * hub) - fx * r;
+          z[2] = o.z + 0.64 + 1.21 * hub;
         }
         o.hand = true;
         o.einhand = false;

@@ -1,0 +1,10 @@
+# feat/wintergarten (echt-bauen): the topics put together – annexes that fit, building plans, people who build, building along, the
+# assistant, the booklet; and the planner's own tests that touch the same code
+garten_echt_bauen
+garten_schau
+garten_leben
+garten_assistent
+garten_anbau
+garten_aufbau
+gartenbau
+garten_rahmen

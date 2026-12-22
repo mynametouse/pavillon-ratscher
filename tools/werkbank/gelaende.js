@@ -13,7 +13,7 @@ function loecher(T, von) {
   for (const t of T)
     if (/^loch-/.test(t.id)) {
       const a = t.p[0].a;
-      LO.setze(t.id, { x0: a[0], x1: a[1], y0: a[2], y1: a[3], z: 0, tief: t.tief || 0.9 });
+      LO.setze(t.id, { x0: a[0], x1: a[1], y0: a[2], y1: a[3], z: 0, tief: t.tief || 0.9, mulde: t.mulde });
     }
   LO.takt(von);
 }

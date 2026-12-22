@@ -1083,12 +1083,15 @@ export const GGMIT = (() => {
   // ---------------------------------------------------------------- the picture ----------------------------------------------------------------
   // the own figure: the game's own walks, the builder's carries and works
   function wechselFigur(an) {
+    if (!AVATAR.fig) an = true; // (the game's own figure is not there yet)
     if (M.schau !== an) {
       M.schau = an;
       KERN.mute('game/avatar', an);
       if (an && AVATAR.fig) AVATAR.fig.g.visible = false;
     }
-    M.B.LEUTE[M.ich].sichtbar = an && CAM3.on && CAM3.cur > 0.85;
+    const e = M.B.LEUTE[M.ich];
+    e.sichtbar = an && CAM3.on && CAM3.cur > 0.85;
+    for (const f of [e.fig, e.pup]) if (f && f.g && !e.sichtbar) f.g.visible = false;
   }
   function person(a, dt) {
     const o = a.o,
