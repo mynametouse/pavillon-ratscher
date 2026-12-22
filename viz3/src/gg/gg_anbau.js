@@ -59,8 +59,8 @@ export const GGANBAU = (() => {
     if (a.form === 'frei')
       return `Steht ${de(a.fuge, 2)} m vor ${h.vor}. ${o.formw === 'frei' || !WARUM[o.warum] ? '' : WARUM[o.warum](traufe ? 'der Traufe' : 'dem Dachüberstand') + ' '}Die Fuge lässt Platz für Wand und Dachrinne. ${hoch}, Neigung ${de(a.neig, 0)}°.`;
     if (a.auf)
-      return `Sitzt auf dem Dach ${h.gen}, über der Traufe – darunter könnte niemand stehen. ${hoch}, Neigung ${de(a.neig, 0)}°.${breite}`;
-    return `${raum ? 'Steht' : 'Lehnt'} an ${h.vor} und endet unter ${traufe ? 'der Traufe' : 'dem Dachüberstand'}: Dach an der Wand ${de(a.wand, 2)} m hoch, ${hoch}, Neigung ${de(a.neig, 0)}°.${a.flacher || a.tiefer ? ' Dafür ist es flacher als eingestellt.' : ''}${breite}`;
+      return `Sitzt auf dem Dach ${h.gen}, über der Traufe: darunter wäre es zu niedrig. ${hoch}, Neigung ${de(a.neig, 0)}°.${breite}`;
+    return `${raum ? 'Steht' : 'Lehnt'} ${('an ' + h.vor).replace(/^an dem /, 'am ')} und endet unter ${traufe ? 'der Traufe' : 'dem Dachüberstand'}: Dach an der Wand ${de(a.wand, 2)} m hoch, ${hoch}, Neigung ${de(a.neig, 0)}°.${a.flacher || a.tiefer ? ' Dafür ist es flacher als eingestellt.' : ''}${breite}`;
   }
   // a row of buttons: [[value, name, title, pressed, disabled] …]
   const reihe = (label, was, L) =>

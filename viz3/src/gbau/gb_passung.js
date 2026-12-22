@@ -7,6 +7,7 @@
 //   GBPASSUNG.haeuser(items, ohne, built)  the houses something may be built on to: [{ key, name, P: outline, W: [wall …] }] – a wall:
 //                                { a, b, n, art, oeff, R: its grid (measured when asked) } in the site's frame
 //   GBPASSUNG.tabu(items, it, built)       what stands in the way: [{ key, name, trifft(P, weg?) }] – weg: P is a path around it, not its roof
+//   GBPASSUNG.vorab()                      measures all walls ahead in idle moments (gbau/gb_anbau.js: when a type is taken in hand)
 //   GBPASSUNG.neu(key)                     a building of today has got another shape: its walls are measured anew
 //   GBPASSUNG.S                            { ms, n }: the time the measuring took so far, the walls measured (tests)
 import * as THREE from 'three';
@@ -187,6 +188,22 @@ export const GBPASSUNG = (() => {
     TRI.delete(key);
     for (const w of HAUSWAENDE[key] || []) delete w.gitter;
   }
-  return { haeuser, tabu, dreiecke, neu, S: PR.S };
+  // measured ahead, one wall at a time while nothing else is to do – when a canopy or a room is taken from the library: the first wall it
+  // comes near then holds nothing up
+  let vor = false;
+  function vorab() {
+    if (vor) return;
+    vor = true;
+    const L = haeuser([], 0, null).flatMap(h => h.W),
+      bald = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 500 }) : setTimeout(f, 60)),
+      eine = () => {
+        const w = L.shift();
+        if (!w) return;
+        if (w.R) PR.first(w.R);
+        bald(eine);
+      };
+    bald(eine);
+  }
+  return { haeuser, tabu, dreiecke, neu, vorab, S: PR.S };
 })();
 window.GBPASSUNG = GBPASSUNG;
