@@ -2434,7 +2434,13 @@ export const GBGELWERK = (() => {
         lager: 'schuett',
         kg: 0.2,
         tief: x.tief || M.tief,
-        mulde: { D: M.D, P: M.P, stoff: x.stoff || 'erde', von: x.von || 0, wasser: x.wasser == null ? null : x.wasser },
+        mulde: {
+          D: M.D,
+          P: M.P,
+          stoff: x.stoff || 'erde',
+          von: x.von || 0,
+          wasser: x.wasser == null ? null : x.wasser,
+        },
         nach: x.nach ? 'loch-' + x.nach : null,
       }
     );
@@ -2461,18 +2467,25 @@ export const GBGELWERK = (() => {
   function feldsteine(W, L, D, viele = 26) {
     const c = [D.reduce((s, d) => s + d[0], 0) / D.length, D.reduce((s, d) => s + d[1], 0) / D.length],
       lang = D.length > 8,
-      Q = L.map(p => ({ p, kg: kugel(p), u: lang ? p.c[0] : Math.atan2(p.c[1] - c[1], p.c[0] - c[0]) })).sort((a, b) => a.u - b.u),
+      Q = L.map(p => ({ p, kg: kugel(p), u: lang ? p.c[0] : Math.atan2(p.c[1] - c[1], p.c[0] - c[0]) })).sort(
+        (a, b) => a.u - b.u
+      ),
       n = Math.max(1, Math.ceil(Q.length / viele)),
       out = [];
     for (let i = 0; i < Q.length; i += n) {
       const E = Q.slice(i, i + n),
         kg = Math.max(...E.map(e => e.kg));
       out.push({
-        id: W.teil('stein' + (out.length + 1), E.length > 1 ? `${E.length} Feldsteine` : 'Feldstein', E.map(e => e.p), {
-          lager: 'stein',
-          kg: Math.max(1, Math.round(kg)),
-          stueck: E.length,
-        }),
+        id: W.teil(
+          'stein' + (out.length + 1),
+          E.length > 1 ? `${E.length} Feldsteine` : 'Feldstein',
+          E.map(e => e.p),
+          {
+            lager: 'stein',
+            kg: Math.max(1, Math.round(kg)),
+            stueck: E.length,
+          }
+        ),
         p: E.reduce((a, b) => (b.kg > a.kg ? b : a)).p,
         kg: Math.round(kg),
       });
@@ -2510,7 +2523,8 @@ export const GBGELWERK = (() => {
       T0 = D.reduce((a, b) => (b[2] > a[2] ? b : a)),
       vorn = (x, e = 0) => {
         let y = -1e9;
-        for (const d of D) if (Math.abs(x - d[0]) < d[2]) y = Math.max(y, d[1] + Math.sqrt(d[2] ** 2 - (x - d[0]) ** 2));
+        for (const d of D)
+          if (Math.abs(x - d[0]) < d[2]) y = Math.max(y, d[1] + Math.sqrt(d[2] ** 2 - (x - d[0]) ** 2));
         return [x, y + e, 0];
       },
       xl = T0[0] - T0[2] * 0.4,
@@ -2537,7 +2551,15 @@ export const GBGELWERK = (() => {
         .g(0, 'giessen', vorn(xl + 0.4), [0, 1], { teil: SL, dauer: 5 }).L,
     });
     const L1 = mulde(W, 'mulde1', 'Mulde, 25 cm tief', M, { tief: 0.27, nach: 'mulde2' }),
-      H1 = haufen(W, 'aushub1', `Mutterboden, ${de((V - unten) * MASS.AUF)} m³ lose`, V - unten, x1 + 1.8, -o.d * 0.12, 'gel_mutter'),
+      H1 = haufen(
+        W,
+        'aushub1',
+        `Mutterboden, ${de((V - unten) * MASS.AUF)} m³ lose`,
+        V - unten,
+        x1 + 1.8,
+        -o.d * 0.12,
+        'gel_mutter'
+      ),
       So = soden(W, x0 - 1, o.d * 0.2, 6);
     W.schritt({
       phase: 'Ausheben',
@@ -2607,7 +2629,16 @@ export const GBGELWERK = (() => {
       FR = W.hilf(
         'folienrand',
         'Rand der Folie',
-        D.map(d => ({ t: 'pipe', m: 'gel_folie', ax: 'z', c: [d[0], d[1], 0.004], len: 0, r: d[2] + 0.4, seg: 24, scheibe: true })),
+        D.map(d => ({
+          t: 'pipe',
+          m: 'gel_folie',
+          ax: 'z',
+          c: [d[0], d[1], 0.004],
+          len: 0,
+          r: d[2] + 0.4,
+          seg: 24,
+          scheibe: true,
+        })),
         { lager: 'klein', kg: 2 }
       ),
       kgF = Math.round(fw * fd * 1.25);
@@ -2654,19 +2685,35 @@ export const GBGELWERK = (() => {
         .dann()
         .g(2, 'legen', [x0 + 0.2, T0[1] * 0.5, 0], [-1, 0], { dauer: 6 }).L,
     });
-    const TD = W.teil('damm', 'Rand unter dem Kies', W.wo(p => p.m === 'w_damm'), { lager: 'schuett', kg: 60 }),
-      TU = W.teil('ufer', 'Kiesrand', [...W.wo(p => p.m === 'w_ufer'), ...W.wo(p => /^w_stein/.test(p.m) && p.knorrig == null)], {
-        lager: 'schuett',
-        kg: 60,
-      }),
-      TW = W.teil('wasser', 'Wasser', W.wo(p => p.m === 'w_wasser'), { lager: 'schuett', kg: 60 }),
+    const TD = W.teil(
+        'damm',
+        'Rand unter dem Kies',
+        W.wo(p => p.m === 'w_damm'),
+        { lager: 'schuett', kg: 60 }
+      ),
+      TU = W.teil(
+        'ufer',
+        'Kiesrand',
+        [...W.wo(p => p.m === 'w_ufer'), ...W.wo(p => /^w_stein/.test(p.m) && p.knorrig == null)],
+        {
+          lager: 'schuett',
+          kg: 60,
+        }
+      ),
+      TW = W.teil(
+        'wasser',
+        'Wasser',
+        W.wo(p => p.m === 'w_wasser'),
+        { lager: 'schuett', kg: 60 }
+      ),
       um = D.reduce((s, d) => s + 2 * Math.PI * d[2], 0) * (D.length > 8 ? 0.2 : 0.62);
     W.schritt({
       phase: 'Ufer',
       titel: 'Kiesrand anlegen, voll füllen',
       was: `Kies 16/32 auf die schmale Randstufe geben, rundum etwa ${m(Math.round(um))}. Die Folie hinter dem Kies senkrecht hochstellen und erst jetzt eine Handbreit darüber abschneiden. Dann das Wasser bis an den Kies steigen lassen.`,
       achten: 'Das Ende der Folie steht überall höher als das Wasser und berührt außen keine Erde.',
-      fehler: 'Rasen oder Erde bis ins Wasser reichen lassen. Sie saugen den Teich wie ein Docht leer, jeden Tag ein paar Eimer.',
+      fehler:
+        'Rasen oder Erde bis ins Wasser reichen lassen. Sie saugen den Teich wie ein Docht leer, jeden Tag ein paar Eimer.',
       werkzeug: ['Schaufel', 'Schere', 'Gartenschlauch', 'Wasserwaage'],
       material: [`${de(um * 0.2 * 0.08 + 0.05)} m³ Kies 16/32`],
       pm: 40 + um * 9,
@@ -2680,7 +2727,11 @@ export const GBGELWERK = (() => {
         .g(0, 'schneiden', vorn(T0[0], 0.05), [0, 1], { dauer: 5 })
         .g(2, 'giessen', [x0, T0[1] * 0.5, 0.05], [-1, 0], { teil: TW, dauer: 6 }).L,
     });
-    const ST = feldsteine(W, W.wo(p => /^w_stein/.test(p.m)), D),
+    const ST = feldsteine(
+        W,
+        W.wo(p => /^w_stein/.test(p.m)),
+        D
+      ),
       gr = ST.slice().sort((a, b) => b.kg - a.kg),
       Fs = folge(),
       nSt = ST.reduce((s, e) => s + W.T.find(t => t.id === e.id).stueck, 0);
@@ -2705,8 +2756,16 @@ export const GBGELWERK = (() => {
       });
     const SCH = W.wo(p => p.m === 'w_halm' || p.m === 'w_kolben'),
       RO = W.wo(p => ['w_blatt', 'w_rosa', 'w_weiss'].includes(p.m)),
-      TS = SCH.length ? haufenweise(SCH, 0, 6).map((q, i) => W.teil('schilf' + (i + 1), 'Rohrkolben und Schilf', q, { lager: 'klein', kg: 2 })) : [],
-      TR = RO.length ? haufenweise(RO, 0, 3).map((q, i) => W.teil('seerose' + (i + 1), 'Seerose im Korb', q, { lager: 'klein', kg: 6 })) : [],
+      TS = SCH.length
+        ? haufenweise(SCH, 0, 6).map((q, i) =>
+            W.teil('schilf' + (i + 1), 'Rohrkolben und Schilf', q, { lager: 'klein', kg: 2 })
+          )
+        : [],
+      TR = RO.length
+        ? haufenweise(RO, 0, 3).map((q, i) =>
+            W.teil('seerose' + (i + 1), 'Seerose im Korb', q, { lager: 'klein', kg: 6 })
+          )
+        : [],
       Fp = folge();
     [...TS.slice(0, 2), ...TR.slice(0, 1)].forEach((id, i) => {
       const c = mitte(W.T.find(t => t.id === id).p).c,
@@ -2731,9 +2790,11 @@ export const GBGELWERK = (() => {
       phase: 'Abschluss',
       titel: 'Ausstieg, Sicherung, aufräumen',
       was: `An einer flachen Stelle den Kies bis ins Wasser ziehen oder ein raues Brett hineinlegen: Igel und Mäuse kommen so wieder heraus. Außen Boden und Soden bis an den Kies anlegen. Aus den ${de(V * MASS.AUF)} m³ Aushub wird ein Hügel, ein Beet oder die Füllung einer Terrasse.`,
-      achten: 'Eine Woche lang den Wasserstand messen. Ein Zentimeter am Tag ist Verdunstung, mehr ist ein Leck am Rand.',
+      achten:
+        'Eine Woche lang den Wasserstand messen. Ein Zentimeter am Tag ist Verdunstung, mehr ist ein Leck am Rand.',
       fehler: 'Sofort Fische einsetzen. Sie fressen Laich und Larven, und der Teich braucht erst ein Jahr.',
-      sicher: 'Kleine Kinder ertrinken schon in 20 cm Wasser: Zaun mit Tor oder ein festes Gitter knapp unter der Oberfläche.',
+      sicher:
+        'Kleine Kinder ertrinken schon in 20 cm Wasser: Zaun mit Tor oder ein festes Gitter knapp unter der Oberfläche.',
       werkzeug: ['Schaufel', 'Schubkarre', 'Zollstock'],
       pm: 60 + V * 45,
       nimmt: [So, H1, H2],
@@ -2763,18 +2824,23 @@ export const GBGELWERK = (() => {
       lh = Math.round((breit * 10 * 1250) / 500) * 500,
       yb = (x, e = 0) => {
         let y = -1e9;
-        for (const d of D) if (Math.abs(x - d[0]) < d[2]) y = Math.max(y, d[1] + Math.sqrt(d[2] ** 2 - (x - d[0]) ** 2));
+        for (const d of D)
+          if (Math.abs(x - d[0]) < d[2]) y = Math.max(y, d[1] + Math.sqrt(d[2] ** 2 - (x - d[0]) ** 2));
         return [x, y + e, 0];
       },
       SL = sandlinie(W, D, 0.03),
-      PF = W.hilf('pfloecke', 'Pflöcke am Anfang und am Ende', [pflock(-hw - 0.15, 0, 0.34), pflock(hw + 0.15, 0, 0.3)]),
+      PF = W.hilf('pfloecke', 'Pflöcke am Anfang und am Ende', [
+        pflock(-hw - 0.15, 0, 0.34),
+        pflock(hw + 0.15, 0, 0.3),
+      ]),
       SN = W.hilf('schnur', 'Maurerschnur, waagerecht', [schnur(-hw - 0.15, 0, hw + 0.15, 0, 0.26)]);
     W.schritt({
       phase: 'Vorbereiten',
       titel: 'Verlauf und Gefälle abstecken',
       was: `Den Lauf mit Sand auf den Rasen zeichnen, ${m(o.w)} lang, das Wasser etwa ${cm(breit)} breit, in weiten Bögen. Die Schnur waagerecht spannen und messen, wie der Boden fällt: 1 bis 2 cm je Meter genügen, mehr Höhe nehmen Staustufen auf.`,
       achten: 'Von der Terrasse aus sieht man das Wasser auf sich zukommen, nicht wegfließen.',
-      fehler: 'Durchgehend steil bauen. Steht die Pumpe, ist der Bach sofort leer. Besser flache Becken mit kleinen Stufen dazwischen.',
+      fehler:
+        'Durchgehend steil bauen. Steht die Pumpe, ist der Bach sofort leer. Besser flache Becken mit kleinen Stufen dazwischen.',
       sicher: LEITUNG + ' Einen echten Bach nie ohne die Wasserbehörde anzapfen oder umleiten.',
       werkzeug: ['Maßband', 'Schnur', 'Wasserwaage', 'Eimer mit Sand'],
       material: ['2 Pflöcke', '1 Eimer heller Sand'],
@@ -2812,7 +2878,16 @@ export const GBGELWERK = (() => {
       FR = W.hilf(
         'folienrand',
         'Rand der Folie',
-        D.map(d => ({ t: 'pipe', m: 'gel_folie', ax: 'z', c: [d[0], d[1], 0.004], len: 0, r: d[2] + 0.22, seg: 18, scheibe: true })),
+        D.map(d => ({
+          t: 'pipe',
+          m: 'gel_folie',
+          ax: 'z',
+          c: [d[0], d[1], 0.004],
+          len: 0,
+          r: d[2] + 0.22,
+          seg: 18,
+          scheibe: true,
+        })),
         { lager: 'klein', kg: 2 }
       ),
       fw = o.w + 0.6,
@@ -2839,7 +2914,18 @@ export const GBGELWERK = (() => {
       SCH = W.hilf(
         'schlauch',
         'Schlauch zur Quelle',
-        [{ t: 'pipe', m: 'gel_folie', ax: 'x', c: [0, ys, 0.02], len: o.w + 0.4, r: mm / 1000 / 1.6, seg: 8, cap: true }],
+        [
+          {
+            t: 'pipe',
+            m: 'gel_folie',
+            ax: 'x',
+            c: [0, ys, 0.02],
+            len: o.w + 0.4,
+            r: mm / 1000 / 1.6,
+            seg: 8,
+            cap: true,
+          },
+        ],
         { lager: 'klein', kg: 3 }
       ),
       PU = W.hilf(
@@ -2867,11 +2953,21 @@ export const GBGELWERK = (() => {
         .dann()
         .g(1, 'schrauben', [hw + 0.3, ys, 0.1], [0, 1], { teil: PU, dauer: 5 }).L,
     });
-    const TD = W.teil('damm', 'Rand unter dem Kies', W.wo(p => p.m === 'w_damm'), { lager: 'schuett', kg: 60 }),
-      TU = W.teil('kies', 'Kiesbett', [...W.wo(p => p.m === 'w_ufer'), ...W.wo(p => /^w_stein/.test(p.m) && p.knorrig == null)], {
-        lager: 'schuett',
-        kg: 60,
-      });
+    const TD = W.teil(
+        'damm',
+        'Rand unter dem Kies',
+        W.wo(p => p.m === 'w_damm'),
+        { lager: 'schuett', kg: 60 }
+      ),
+      TU = W.teil(
+        'kies',
+        'Kiesbett',
+        [...W.wo(p => p.m === 'w_ufer'), ...W.wo(p => /^w_stein/.test(p.m) && p.knorrig == null)],
+        {
+          lager: 'schuett',
+          kg: 60,
+        }
+      );
     W.schritt({
       phase: 'Ufer',
       titel: 'Kies ins Bett füllen',
@@ -2889,7 +2985,11 @@ export const GBGELWERK = (() => {
         .dann()
         .g(2, 'abziehen', yb(0, -0.1), [0, 1], { dauer: 5 }).L,
     });
-    const ST = feldsteine(W, W.wo(p => /^w_stein/.test(p.m)), D),
+    const ST = feldsteine(
+        W,
+        W.wo(p => /^w_stein/.test(p.m)),
+        D
+      ),
       gr = ST.slice().sort((a, b) => b.kg - a.kg),
       nSt = ST.reduce((s, e) => s + W.T.find(t => t.id === e.id).stueck, 0),
       Fs = folge();
@@ -2934,7 +3034,8 @@ export const GBGELWERK = (() => {
       titel: 'Ränder schließen, bepflanzen',
       was: 'Folie hinter den Steinen senkrecht hochstellen, eine Handbreit über dem Wasser abschneiden, von außen Boden und Soden dagegen. Den Schlauchgraben füllen. Sumpfdotterblume, Bachbunge und Farn an die flachen Stellen setzen.',
       achten: 'Nirgends berührt Erde oder Rasen das Wasser, sonst saugen sie den Bach leer.',
-      fehler: 'Die Pumpe im Winter draußen lassen. Vor dem ersten Frost herausnehmen und in einem Eimer Wasser frostfrei lagern.',
+      fehler:
+        'Die Pumpe im Winter draußen lassen. Vor dem ersten Frost herausnehmen und in einem Eimer Wasser frostfrei lagern.',
       werkzeug: ['Schere', 'Schaufel', 'Pflanzkelle', 'Schubkarre'],
       material: ['Uferpflanzen'],
       pm: 60 + V * 60,

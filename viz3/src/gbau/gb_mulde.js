@@ -5,19 +5,22 @@
 //   M: { D: [[x, y, r] …] the discs whose union is the opening (as gb_bau.js draws a pond), P: [[s, t] …] the profile: how deep it is s
 //        metres from the edge, von: from this depth on it is being dug (what was dug before), stoff: 'erde' | 'vlies' | 'folie',
 //        wasser: the level of the water in it, metres under the edge | null }
+//   GBMULDE.bereit(M)              → M with its depths worked out on a grid (for the two below, called point by point)
 //   GBMULDE.netz(D, teil)      → { pos: [x, y …], tri: [i …], s: [distance from the edge …] } the opening as a net (counter-clockwise from above)
 //   GBMULDE.treffer(M, cut, c, h, x, y, out) → out [x, y, depth, 1 when it is the water] what one sees at (x, y); h: the eye above the ground
 //   GBMULDE.farbe(M, cut, T, c, h, x, y, out) → out [r, g, b] (linear) of it
 //   GBMULDE.teich(D), .bach(D) → { D, P, tief … } how a pond, a brook's bed is dug (assumed, as in garden handbooks); .liter(M) its water
 //   GBMULDE.inhalt(M, bis)     → { flaeche, raum } m² of the opening, m³ below the level `bis` (metres under the edge)
 export const GBMULDE = (() => {
-  const HUMUS = 0.24;
+  const HUMUS = 0.22;
   // how far inside the opening (m; negative: outside)
   function rand(D, x, y) {
     let s = -1e9;
     for (let i = 0; i < D.length; i++) {
       const d = D[i],
-        q = d[2] - Math.hypot(x - d[0], y - d[1]);
+        dx = x - d[0],
+        dy = y - d[1],
+        q = d[2] - Math.sqrt(dx * dx + dy * dy);
       if (q > s) s = q;
     }
     return s;
@@ -31,6 +34,32 @@ export const GBMULDE = (() => {
         return a[1] + ((b[1] - a[1]) * (s - a[0])) / (b[0] - a[0]);
       }
     return P[P.length - 1][1];
+  }
+  // how deep it is at (x, y) – from a grid worked out once: a picture asks for it some ten thousand times (M.feld, made by bereit)
+  function bereit(M) {
+    const q = 0.04,
+      x0 = Math.min(...M.D.map(d => d[0] - d[2])) - q,
+      y0 = Math.min(...M.D.map(d => d[1] - d[2])) - q,
+      nx = Math.ceil((Math.max(...M.D.map(d => d[0] + d[2])) - x0) / q) + 1,
+      ny = Math.ceil((Math.max(...M.D.map(d => d[1] + d[2])) - y0) / q) + 1,
+      S = new Float32Array((nx + 1) * (ny + 1));
+    for (let j = 0, k = 0; j <= ny; j++)
+      for (let i = 0; i <= nx; i++, k++) S[k] = tiefe(M.P, rand(M.D, x0 + i * q, y0 + j * q));
+    return Object.assign({}, M, { feld: { x0, y0, q, nx, ny, S } });
+  }
+  function boden(M, x, y) {
+    const F = M.feld;
+    if (!F) return tiefe(M.P, rand(M.D, x, y));
+    const u = (x - F.x0) / F.q,
+      v = (y - F.y0) / F.q;
+    if (!(u >= 0 && v >= 0 && u < F.nx && v < F.ny)) return 0;
+    const i = Math.floor(u),
+      j = Math.floor(v),
+      a = u - i,
+      b = v - j,
+      k = j * (F.nx + 1) + i,
+      S = F.S;
+    return (S[k] * (1 - a) + S[k + 1] * a) * (1 - b) + (S[k + F.nx + 1] * (1 - a) + S[k + F.nx + 2] * a) * b;
   }
   // the opening as a net: squares, cut along the edge (marching squares); teil: about so many points
   function netz(D, teil = 2200) {
@@ -81,7 +110,14 @@ export const GBMULDE = (() => {
               // an edge has one name from both sides
               ka = a[1] * (nx + 1) + a[0],
               kb = b[1] * (nx + 1) + b[0];
-            R.push(punkt('k' + Math.min(ka, kb) + '_' + Math.max(ka, kb), A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, 0));
+            R.push(
+              punkt(
+                'k' + Math.min(ka, kb) + '_' + Math.max(ka, kb),
+                A[0] + (B[0] - A[0]) * u,
+                A[1] + (B[1] - A[1]) * u,
+                0
+              )
+            );
           }
         }
         for (let k = 1; k + 1 < R.length; k++) tri.push(R[0], R[k], R[k + 1]);
@@ -90,15 +126,14 @@ export const GBMULDE = (() => {
   }
   // along the line of sight: the first place where it is under the bottom (or under the water)
   function treffer(M, cut, c, h, x, y, out) {
-    const { D, P } = M,
-      ux = (x - c[0]) / h,
+    const ux = (x - c[0]) / h,
       uy = (y - c[1]) / h,
       wa = M.wasser == null ? 1e9 : M.wasser,
-      grund = t => Math.min(cut, tiefe(P, rand(D, x + ux * t, y + uy * t))),
-      DT = 0.045;
+      grund = t => Math.min(cut, boden(M, x + ux * t, y + uy * t)),
+      DT = 0.055;
     let t = 0,
       nass = 0;
-    if (grund(0) > 0) {
+    if (grund(0) > 0.004) {
       let a = 0,
         b = DT;
       while (b < cut + DT && b < grund(b)) {
@@ -139,16 +174,15 @@ export const GBMULDE = (() => {
     SO = [-0.42, -0.5, 0.757]; // where the light comes from in the pit (the material adds the real sun)
   function farbe(M, cut, T, c, h, x, y, out) {
     const [px, py, t, nass] = T,
-      s = rand(M.D, px, py),
-      boden = Math.min(cut, tiefe(M.P, s)),
-      // the slope there, and which way is in
+      tb = Math.min(cut, boden(M, px, py)),
+      // the slope there (level where the digging has come to)
       e = 0.03,
-      gx = (rand(M.D, px + e, py) - rand(M.D, px - e, py)) / (2 * e),
-      gy = (rand(M.D, px, py + e) - rand(M.D, px, py - e)) / (2 * e),
-      k = s <= 0 || boden >= cut - 1e-6 ? 0 : (tiefe(M.P, s + 0.02) - tiefe(M.P, Math.max(0, s - 0.02))) / 0.04,
-      n = Math.hypot(k, 1),
-      licht = Math.max(0, (k * gx * SO[0] + k * gy * SO[1] + SO[2]) / n) / SO[2],
-      hell = (0.34 + 0.66 * Math.min(1.25, licht)) * (0.42 + 0.58 * Math.exp(-1.1 * boden)),
+      eben = tb >= cut - 1e-4,
+      gx = eben ? 0 : (boden(M, px + e, py) - boden(M, px - e, py)) / (2 * e),
+      gy = eben ? 0 : (boden(M, px, py + e) - boden(M, px, py - e)) / (2 * e),
+      k = gx * gx + gy * gy,
+      licht = Math.max(0, (gx * SO[0] + gy * SO[1] + SO[2]) / Math.sqrt(k + 1)) / SO[2],
+      hell = (0.34 + 0.66 * Math.min(1.25, licht)) * (0.42 + 0.58 * Math.exp(-1.1 * tb)),
       f = fleck(px, py);
     let C, w;
     if (M.stoff === 'vlies') {
@@ -157,18 +191,20 @@ export const GBMULDE = (() => {
     } else if (M.stoff === 'folie') {
       C = F.folie;
       // creases run down the slopes
-      w = 1 + (k > 0.2 ? 0.55 : 0.16) * Math.sin(Math.atan2(gy, gx) * 13 + f * 1.4) + 0.12 * f;
+      w = 1 + (k > 0.05 ? 0.5 : 0.16) * Math.sin(Math.atan2(gy, gx) * 13 + f * 1.4) + 0.12 * f;
     } else {
       // topsoil over loam, the border wavy
-      const u = Math.max(0, Math.min(1, (boden - HUMUS + 0.03 * f) / 0.05 + 0.5));
+      const u = Math.max(0, Math.min(1, (tb - HUMUS + 0.012 * f) / 0.05 + 0.5));
       C = F.humus.map((v, i) => v + (F.lehm[i] - v) * u);
       w = 1 + 0.14 * f;
     }
     for (let i = 0; i < 3; i++) out[i] = C[i] * hell * w;
     if (nass) {
-      const tr = 1 - Math.exp(-2.6 * Math.max(0, boden - t)),
-        cos = h / Math.hypot(x - c[0], y - c[1], h),
-        sp = 0.03 + 0.6 * Math.pow(1 - cos, 4);
+      const tr = 1 - Math.exp(-2.6 * Math.max(0, tb - t)),
+        dx = x - c[0],
+        dy = y - c[1],
+        cos = h / Math.sqrt(dx * dx + dy * dy + h * h),
+        sp = 0.02 + 0.45 * Math.pow(1 - cos, 4);
       for (let i = 0; i < 3; i++) {
         const v = out[i] * 0.7 * (1 - tr) + F.wasser[i] * tr;
         out[i] = v + (F.himmel[i] - v) * sp;
@@ -205,10 +241,10 @@ export const GBMULDE = (() => {
       b2 = Math.max(0.08, Math.min(0.35, R * 0.15)),
       P = [
         [0, 0],
-        [0.05, 0.1],
-        [0.17, 0.12],
-        [0.27, 0.25],
-        [0.27 + b1, 0.27],
+        [0.07, 0.09],
+        [0.17, 0.11],
+        [0.28, 0.25],
+        [0.28 + b1, 0.27],
       ],
       ende = () => P[P.length - 1];
     if (tief > 0.55) P.push([ende()[0] + 0.14, 0.5], [ende()[0] + 0.14 + b2, 0.52]);
@@ -236,5 +272,5 @@ export const GBMULDE = (() => {
   }
   // the litres of a pond: up to a hand under the edge of the ground (rounded to 100)
   const liter = M => Math.max(100, Math.round(inhalt(M, 0.05).raum * 10) * 100);
-  return { rand, tiefe, netz, treffer, farbe, inhalt, teich, bach, liter, HUMUS };
+  return { rand, tiefe, bereit, boden, netz, treffer, farbe, inhalt, teich, bach, liter, HUMUS };
 })();
