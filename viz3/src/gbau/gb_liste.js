@@ -313,5 +313,5 @@ export const GBLISTE = (() => {
     );
     return L.join('\n');
   }
-  return { rows, summe, text, PREIS, de };
+  return { rows, summe, text, PREIS, de, preis }; // echt-bauen heft: preis – the booklet's shopping list names the price of every row
 })();
