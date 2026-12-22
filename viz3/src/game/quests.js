@@ -1893,6 +1893,8 @@ export const QUESTS = (() => {
       if (t.mode) T.mode = t.mode;
       if (t.state === 'world' && t.pos) {
         if (T === AXE && t.mode === 'stuck') axeInBlock();
+        // lage: the spanner still on Hubert's bench (0.9 m high) stays on it – his workshop has its own way to its real place
+        else if (T === KEY && LAGE.an && Math.abs(t.pos[2] - 0.9) < 0.02) continue;
         else {
           const [x, y, w] = ORT.lies(t.pos[0], t.pos[1]);
           T.place(x, y, t.pos[2], (t.yaw || 0) + (w * Math.PI) / 180);

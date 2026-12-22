@@ -202,7 +202,8 @@ export const TEINFLUSS = (() => {
       if (st && Array.isArray(st.items))
         for (const it of st.items)
           if (it && it.st === 'gepflanzt' && num(it.x) && num(it.y)) {
-            const id = 'gp_' + it.id + '_' + Math.round(it.x * 10) + '_' + Math.round(it.y * 10);
+            const [kx, ky] = ORT.merke(it.x, it.y), // (lage: named by its place in the drawing)
+              id = 'gp_' + it.id + '_' + Math.round(kx * 10) + '_' + Math.round(ky * 10);
             let t = E.gp && E.gp[id];
             if (!t) {
               E.gp = E.gp || {};
