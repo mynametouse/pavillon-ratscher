@@ -171,6 +171,20 @@ export const GBGELWERK = (() => {
         q.setzt = q.setzt.flat(3).filter(Boolean);
         q.nimmt = q.nimmt.flat(3).filter(Boolean);
         q.griffe = q.griffe.flat(3).filter(Boolean);
+        // a hole taken away here is not closed first: it stays until what fills or covers it is there (nach, gg/gg_schau_kern.js)
+        const teilVon = id => T.find(t => t.id === id);
+        for (const id of q.nimmt) {
+          const l = teilVon(id);
+          if (!/^loch-/.test(id) || !l || l.nach) continue;
+          const [x0, x1, y0, y1] = huelle(l.p[0]),
+            deckt = q.setzt.filter(e => {
+              const t = teilVon(e);
+              if (!t || t.lager !== 'schuett' || /^(loch-|aushub|mutterboden|soden)/.test(e)) return false;
+              const [a, b, c, d] = mitte(t.p).a;
+              return a < x1 && b > x0 && c < y1 && d > y0;
+            });
+          if (deckt.length) l.nach = deckt[deckt.length - 1];
+        }
         // pm: person-minutes – shared by those who take part; without it minuten holds
         const wer = new Set(q.griffe.flatMap(g => (g.mit == null ? [g.wer] : [g.wer, g.mit])));
         q.leute = Math.max(1, wer.size);
