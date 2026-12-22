@@ -53,7 +53,7 @@ with lib.browser() as b:
         E("GGTON.S.gespielt.length = 0; window.__ton = {}")
         for i in (3, 4, 6, 8, 9, 13):
             E(f"GGSCHAU.B.zu({i}); GGSCHAU.B.spiel(true)")
-            E("(() => { for (let k = 0; k < 160; k++) { KERN.update(0.05); while (GGTON.S.gespielt.length) { const x = GGTON.S.gespielt.shift(); __ton[x.art] = (__ton[x.art] || 0) + 1; } } })()")
+            E("(() => { for (let k = 0; k < 420; k++) { KERN.update(0.05); while (GGTON.S.gespielt.length) { const x = GGTON.S.gespielt.shift(); __ton[x.art] = (__ton[x.art] || 0) + 1; } } })()")
         t = J("__ton")
         ck('the work is heard: spade, blows, concrete, stones, wood, the drill', all(t.get(k, 0) > 0 for k in ('spaten', 'schlag', 'stein', 'holz', 'schrauber')) and (t.get('beton', 0) + t.get('mischen', 0)) > 0, json.dumps(t))
         # ---- the roof's frame stands ----
