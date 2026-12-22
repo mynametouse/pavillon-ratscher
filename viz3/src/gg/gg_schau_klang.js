@@ -430,9 +430,10 @@ export const GGKLANG = (() => {
       rauschen(x, R, 0, L * 0.7, { f: 360, q: 0.6, a: 0.34, env: D, unr: [30, 0.6] });
       return x;
     },
-    // the cordless drill drives a screw: starts, bites (slower), the clutch rattles, stops. p: how long (0 short … 1 long screw)
+    // the cordless drill drives a screw: starts, bites (slower), the clutch rattles, stops. p: how long (−0.4 in the time lapse, 0 short …
+    // 1 long screw); the clutch lets go after 0.8 + 0.75 p seconds
     schrauber(R, { p = 0.5 }) {
-      const L = 0.75 + 0.75 * clamp(p, 0, 1),
+      const L = 0.75 + 0.75 * clamp(p, -0.4, 1),
         x = leer(L + 0.5),
         voll = zw(R, 205, 222),
         tk = L + 0.05; // the clutch lets go
@@ -465,7 +466,7 @@ export const GGKLANG = (() => {
     },
     // drilling: the same machine without the clutch, chips, and faster again when the bit comes out
     bohrer(R, { p = 0.5 }) {
-      const L = 1.1 + 0.9 * clamp(p, 0, 1),
+      const L = 1.1 + 0.9 * clamp(p, -0.5, 1),
         x = leer(L + 0.32),
         voll = zw(R, 238, 256);
       const f = t =>

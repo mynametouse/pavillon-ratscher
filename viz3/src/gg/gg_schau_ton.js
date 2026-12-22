@@ -8,7 +8,8 @@
 //   schau:schlag  the moment something hits: hammer, mallet, tamper, spade, shovel – no strike told within 1.6 s: it keeps the beat itself
 //   schau:teil    a part comes to rest: wood, board, glass, stone, metal, gravel, by its weight
 // Everything goes through the game's effects volume (audio/audio.js) and gets quieter and duller with the distance from the eye.
-//   GGTON.umgebung({ raw: () => { ctx, sfx } | null, ohr: () => { p: [x, y, z], r: [rx, ry] }, schritt(x, y, laut), wo(wer), jetzt() })
+//   GGTON.umgebung({ raw: () => { ctx, sfx } | null, ohr: () => { p: [x, y, z], r: [rx, ry] }, schritt(x, y, laut), wo(wer),
+//                    tempo() → how much faster than in nature the film runs now, jetzt() })
 //   GGTON.verbinde(KERN)  listens from now on · GGTON.spiele(art, [x, y, z] | null, { kg, p, laut, nach }) one sound · GGTON.still()
 //   GGTON.dauer(art, an)  a loop that is steered: { vol(0…1), tempo(rate), aus() } · GGTON.schlagen(art, an, n) the blow of a movement
 //   GGTON.probe(art | null)  a game of skill makes the sounds of this movement itself (gg_schau_leben.js)
@@ -38,12 +39,14 @@ export const GGTON = (() => {
   // ---------------- buffers ----------------
   const KLASSEN = [1, 3, 8, 20, 50, 120]; // weights: near enough sounds the same
   const klasse = kg => KLASSEN.reduce((b, k) => (Math.abs(Math.log(k / kg)) < Math.abs(Math.log(b / kg)) ? k : b), 1);
+  const LAENGE = [-0.4, 0, 0.5, 1]; // screws: in the time lapse, short, middling, long
   const NACH_KG = { holz: 1, platte: 1, stein: 1, kies: 1 };
   function optionen(art, o = {}) {
     const q = { nr: o.nr || 0 };
     if (NACH_KG[art]) q.kg = klasse(Math.max(0.5, o.kg || 8));
     if (art === 'nagel') q.p = o.p >= 0.96 ? 1 : Math.round((o.p || 0) * 4) / 4;
-    if (art === 'schrauber' || art === 'bohrer') q.p = o.p === undefined ? 0.5 : o.p < 0.34 ? 0 : o.p < 0.75 ? 0.5 : 1;
+    if (art === 'schrauber' || art === 'bohrer')
+      q.p = o.p === undefined ? 0.5 : LAENGE.reduce((b, k) => (Math.abs(k - o.p) < Math.abs(b - o.p) ? k : b));
     if (art === 'saege') q.zug = !!o.zug;
     if (art === 'stab') q.f = o.f || [392, 523.25];
     if (art === 'ukulele') q.lied = o.lied || 'richtfest';
@@ -311,7 +314,7 @@ export const GGTON = (() => {
     bohren: {
       takt: 3.2,
       treffer: [1.95],
-      toene: [[0.42, L => spiele('bohrer', L.an, { p: eile(L) > 1.3 ? 0 : 0.5, laut: 0.8 })]],
+      toene: [[0.42, L => spiele('bohrer', L.an, { p: eile(L) > 2.2 ? -0.4 : eile(L) > 1.3 ? 0 : 0.5, laut: 0.8 })]],
     },
     saegen: {
       takt: 1.3,
@@ -362,7 +365,7 @@ export const GGTON = (() => {
   // how fast it goes on the screen: the film's time lapse times the figure's own hurry; how long a screw that leaves time for (0 … 1), how
   // much quicker the saw sounds
   const eile = L => tempo * L.f,
-    laenge = L => [0, 0.5, 1].reduce((b, q) => (0.8 + 0.75 * q <= 1.7 / eile(L) ? q : b), 0),
+    laenge = L => LAENGE.reduce((b, q) => (0.8 + 0.75 * q <= 1.75 / eile(L) ? q : b)),
     zug = L => Math.max(1, Math.min(1.3, (0.45 * eile(L)) / 0.56));
   // a part that comes to rest: by where it lies in the store, else by its name
   function stoff(t) {
@@ -483,6 +486,9 @@ export const GGTON = (() => {
   }
   function takt(dt) {
     if (pause) return;
+    // the time lapse as it is just now (the stage changes it within a movement)
+    const v = U.tempo ? U.tempo() : 0;
+    if (v > 0) tempo = Math.max(0.25, Math.min(14, v));
     for (const L of [...LAUF.values()]) {
       laute(L, dt * tempo);
       if (L.t > L.dauer + 0.05) beende(L.wer);
@@ -564,7 +570,7 @@ export const GGTON = (() => {
     // this step's sounds and the next one's; the tunes and the shards in good time
     for (const s of [schritt, folge && folge[(d && d.nr) || 0]]) {
       for (const g of (s && s.griffe) || []) {
-        if (FUER[g.art]) bereite(FUER[g.art], g.art === 'schrauben' ? { p: 0 } : undefined);
+        if (FUER[g.art]) bereite(FUER[g.art], g.art === 'schrauben' ? { p: -0.4 } : undefined);
         if (g.art === 'giessen') bereite(istBeton() ? 'beton' : 'kies', { kg: 20 });
         if (g.art === 'schaufeln') bereite('kies', { kg: 3 });
       }
@@ -641,6 +647,7 @@ export const GGTON = (() => {
     stoff,
     an: v => (v === undefined ? S.an : ((S.an = !!v), S.an || still(), S.an)),
     tempo: v => (v ? (tempo = v) : tempo),
+    _lauf: () => [...LAUF.values()], // (tests: the running movements themselves)
     laeuft: () => [...LAUF.values()].map(L => ({ wer: L.wer, art: L.art, t: +L.t.toFixed(2), n: L.n })),
     HIEB,
     FAHRT,

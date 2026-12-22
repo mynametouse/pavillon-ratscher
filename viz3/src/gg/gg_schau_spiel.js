@@ -10,6 +10,7 @@ import { audio } from '../audio/audio.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
+import { GGSCHBUCH } from './gg_schau_buch.js';
 import { GGTON } from './gg_schau_ton.js';
 import { GGLEBEN } from './gg_schau_leben.js';
 export const GGSPIEL = (() => {
@@ -115,6 +116,10 @@ export const GGSPIEL = (() => {
     schritt: (x, y, laut) => audio.at('step_grass', x, y, { vol: laut, ref: 7, rate: 0.93 + Math.random() * 0.14 }),
     wo: kopf,
     bau,
+    tempo() {
+      const B = window.GGSCHAU && window.GGSCHAU.B;
+      return B && B.D && B.laeuft && GGSCHBUCH.raffer ? GGSCHBUCH.raffer(B.D, B.tn) * (B.tempoK || 1) : 0;
+    },
   });
   GGLEBEN.umgebung({
     stage,
