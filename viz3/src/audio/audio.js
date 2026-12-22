@@ -83,7 +83,7 @@ const LOOPLEN = {};
 for (const s of SNDMAN) if (s.loop) LOOPLEN[s.kind] = s.loop;
 export const audio = (() => {
   const AC = window.AudioContext || window.webkitAudioContext;
-  const VDEF = { gesamt: 1, stimmen: 1, umgebung: 1, effekte: 1, musik: 1 };
+  const VDEF = { gesamt: 1, stimmen: 1, umgebung: 1, effekte: 1, musik: 1, natur: 1 }; // natur-klang: natur
   const KVOL = SAVE.key('pav-ton-v1', {
     owner: 'audio',
     def: VDEF,
@@ -112,6 +112,7 @@ export const audio = (() => {
     wetBus,
     vox,
     mus,
+    nat, // natur-klang: birds, wind, rain, the brook – a part of the surroundings with a slider of its own
     UV = null,
     on = false,
     vis = true,
@@ -261,7 +262,7 @@ export const audio = (() => {
     comp.release.value = 0.25;
     master = gain(0);
     // the player's volumes (menu → Einstellungen → Lautstärke): one gain each for everything, voices, surroundings, effects, music
-    UV = { gesamt: gain(1), stimmen: gain(1), umgebung: gain(1), effekte: gain(1), musik: gain(1) };
+    UV = { gesamt: gain(1), stimmen: gain(1), umgebung: gain(1), effekte: gain(1), musik: gain(1), natur: gain(1) };
     master.connect(UV.gesamt);
     UV.gesamt.connect(comp);
     mufF = filt('lowpass', 20000, 0.6);
@@ -292,6 +293,9 @@ export const audio = (() => {
     amb.connect(ambLP);
     ambLP.connect(UV.umgebung);
     UV.umgebung.connect(master);
+    nat = gain(1); // natur-klang
+    nat.connect(UV.natur);
+    UV.natur.connect(amb);
     applyVols();
     loadAll();
     scheduleOneShots();
@@ -399,8 +403,8 @@ export const audio = (() => {
     if (ctx.createStereoPanner) {
       pn = ctx.createStereoPanner();
       g.connect(pn);
-      pn.connect(amb);
-    } else g.connect(amb);
+      pn.connect(name === 'brook' ? nat : amb); // natur-klang: the brook is nature
+    } else g.connect(name === 'brook' ? nat : amb);
     s.connect(f);
     f.connect(g);
     s.start(ctx.currentTime + 0.02, Math.random() * s.buffer.duration * 0.8);
@@ -454,7 +458,7 @@ export const audio = (() => {
   }
   function startLoops() {
     if (!ctx) return;
-    for (const k of ['amb_birds_day', 'amb_wind', 'amb_dusk']) loopNode(k, amb);
+    for (const k of ['amb_birds_day', 'amb_wind', 'amb_dusk']) loopNode(k, nat); // natur-klang: nat
     if (has('amb_stove')) loopNode('amb_stove', sfx);
     if (has('amb_wind') && windSynth) {
       windSynth.gain.setTargetAtTime(0, ctx.currentTime, 1);
@@ -491,13 +495,15 @@ export const audio = (() => {
   let windMul = 1,
     stoveVol = 0,
     forest = 0;
+  // natur-klang: the birds of the garden by kind, season and hour, each from its tree, are audio/klang.js – then only the bells are left here
+  const klang = () => (LATE.KLANG && LATE.KLANG.voegelHier() ? LATE.KLANG : null);
   // birds and distant sounds: recorded one-shots when available, else synthesized phrases
   function scheduleOneShots() {
     const bird = () => {
       if (!ctx) return;
       const dusk = tod === 'dusk';
       // feat/wetter: fewer birds in the rain
-      if (on && vis && Math.random() < wxBirds) {
+      if (on && vis && !klang() && Math.random() < wxBirds) {
         const kinds = ['bird_blackbird', 'bird_greattit', 'bird_chaffinch', 'bird_robin'].filter(has);
         const pan = Math.random() * 1.6 - 0.8,
           v = (dusk ? 0.35 : 0.6) * (0.4 + Math.random() * 0.6);
@@ -516,7 +522,10 @@ export const audio = (() => {
         const r = Math.random(),
           pan = Math.random() * 1.6 - 0.8,
           t = ctx.currentTime + 0.1;
-        if (tod === 'dusk') {
+        if (klang()) {
+          // natur-klang
+          if (r > 0.6 && r < 0.8) has('bells') ? playBuf(pick('bells'), amb, { vol: 0.28, pan: -0.4 }) : synthBells(t);
+        } else if (tod === 'dusk') {
           if (r < 0.5) has('owl') ? playBuf(pick('owl'), amb, { vol: 0.45, pan }) : synthOwl(t, pan);
           else if (r < 0.75) has('bells') ? playBuf(pick('bells'), amb, { vol: 0.3, pan: -0.4 }) : synthBells(t);
         } else if (forest > 0.5 && r < 0.55)
@@ -637,6 +646,7 @@ export const audio = (() => {
   const ready = () => on && ctx && ctx.state === 'running';
   function step(type, loud = 1, stair = false) {
     if (!ready()) return;
+    if (LATE.KLANG && LATE.KLANG.schritt(type, loud, stair)) return; // natur-klang: by what lies under the feet
     if (type === 'ladder') {
       type = 'wood';
       stair = true;
@@ -750,10 +760,15 @@ export const audio = (() => {
     ambLP.frequency.setTargetAtTime(inside ? ((inOG ? openOG : openEG) ? 5500 : 900) : 16000, t, 0.25);
     amb.gain.setTargetAtTime(inside ? 0.55 : 1, t, 0.25);
     wetBus.gain.setTargetAtTime(inside ? 0.22 : 0.0, t, 0.2);
-    const day = tod !== 'dusk';
+    const day = tod !== 'dusk',
+      K = klang(); // natur-klang
     if (loops.amb_birds_day)
-      loops.amb_birds_day.g.gain.setTargetAtTime(day ? (tod === 'day' ? 0.75 : 0.6) * wxBirds : 0, t, 1.5); // feat/wetter: × wxBirds
-    if (loops.amb_dusk) loops.amb_dusk.g.gain.setTargetAtTime(day ? 0 : 0.8, t, 1.5);
+      loops.amb_birds_day.g.gain.setTargetAtTime(
+        (day ? (tod === 'day' ? 0.75 : 0.6) * wxBirds : 0) * (K ? K.chor() : 1), // feat/wetter: × wxBirds; natur-klang: × the choir of the hour
+        t,
+        1.5
+      );
+    if (loops.amb_dusk) loops.amb_dusk.g.gain.setTargetAtTime(day ? 0 : 0.8 * (K ? K.nacht() : 1), t, 1.5); // natur-klang: × nacht
     if (loops.amb_wind) loops.amb_wind.g.gain.setTargetAtTime(0.35 * windMul * wxWind, t, 1.0); // feat/wetter: × wxWind
     const [px, py] = ORT.pav(),
       ds = Math.hypot(px - G.STV[0], py - G.STV[1]);
@@ -861,7 +876,7 @@ export const audio = (() => {
     },
     muffle,
     raw() {
-      return ctx ? { ctx, sfx, amb, master, wet: wetBus, vox, mus } : null;
+      return ctx ? { ctx, sfx, amb, nat, master, wet: wetBus, vox, mus } : null; // natur-klang: nat
     },
     buf(k) {
       return ctx && has(k) ? pick(k) : null;

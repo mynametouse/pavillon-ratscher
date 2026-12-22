@@ -1,0 +1,127 @@
+# natur-klang (22.12.2026): the sound of the garden (audio/klang*.js) – at the right place and hour the right thing sounds.
+# Falko: „Klang des Gartens – Vögel nach Art und Tageszeit, Schritte je Belag, Regen je Dach, Wind je Baum“. In the garden as it really lies: a May morning
+# (who sings, from which tree, how loud, measured at the sound engine), noon, the blackbird on the roof in the evening, a night in October, a winter's day;
+# every ground under the feet makes its own step, on the ways drawn by hand too; sound off: nothing is computed; the work a picture costs. No pictures.
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9221 --serve natur_klang          (:mai, :schritte … one section)
+import sys, os, json, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+port = sys.argv[1]
+NUR = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a]
+OUT = lib.out('natur_klang')
+ck = lib.Checks('natur_klang')
+T0 = time.time()
+HELP = r"""window.NK = {
+  // the game's day and minute
+  uhr(m, t, min) { const d = Math.floor(CLOCK.t / 1440); DN.e0 = Date.UTC(2026, m - 1, t) / 864e5 - d; CLOCK.t = d * 1440 + min; if (DN.active) DN.update(true); const r = DN.riseSet(CLOCK.t, 'sun'); return [Math.round(r.up), Math.round(r.down)]; },
+  // an ear at the bus of nature
+  ohr() { const r = GAME.audio.raw(); if (!r) return false; if (!NK.an) { NK.an = r.ctx.createAnalyser(); NK.an.fftSize = 8192; NK.an.smoothingTimeConstant = 0; r.nat.connect(NK.an); NK.x = new Float32Array(8192); NK.f = new Float32Array(4096); } return r.ctx.state; },
+  mess() { NK.an.getFloatTimeDomainData(NK.x); let s = 0, p = 0; for (const v of NK.x) { s += v * v; p = Math.max(p, Math.abs(v)); } NK.an.getFloatFrequencyData(NK.f); const hz = NK.an.context.sampleRate / 8192; let hoch = 0, tief = 0;
+    for (let i = 4; i < 4096; i++) { const e = Math.pow(10, NK.f[i] / 10); if (i * hz > 1500 && i * hz < 9000) hoch += e; else if (i * hz < 1500) tief += e; } return [+(10 * Math.log10(s / 8192 + 1e-12)).toFixed(1), +p.toFixed(3), +(10 * Math.log10((hoch + 1e-14) / (tief + 1e-14))).toFixed(1)]; },
+  // how far a singer sits from the next tree, bush or roof
+  sitzt(b) { let d = 1e9; for (const i of KLANG.baeume()) d = Math.min(d, Math.hypot(i[0] - b.p[0], i[1] - b.p[1])); const A = RATSCHER.treeXY || []; for (let i = 0; i < A.length; i += 3) d = Math.min(d, Math.hypot(A[i] - b.p[0], A[i + 1] - b.p[1])); return +d.toFixed(2); },
+}; 0"""
+with lib.browser() as b:
+    errs = []
+    pg = lib.page(b, 900, 560, errs, tier='schnell'); lib.boot(pg, port, '?gg&lage=echt&modus=garten&bauphase=0'); E = pg.evaluate
+    J = lambda s: json.loads(E('JSON.stringify(' + s + ')') or 'null')
+    def teil(name, f):
+        if NUR and name not in NUR: return
+        n0 = len(errs); print('---', name, round(time.time() - T0), 's', flush=True)
+        try: f()
+        except Exception as ex:
+            import traceback; traceback.print_exc(); ck(f'{name}: ran through', False, repr(ex)[:300])
+        neu = [e for e in errs[n0:] if '404' not in e and 'marked for update' not in e]
+        ck(f'{name}: no page error', not neu, json.dumps([e[:240] for e in neu[:4]]))
+    def lauf(sek, mess=False):
+        # as fast as in reality, so that what is computed is also heard
+        M = []; t0 = time.time(); n = int(sek / 0.1)
+        for i in range(n):
+            E('GAME.step(0.1)')
+            if mess and i % 3 == 0: M.append(E('NK.mess()'))
+            w = t0 + (i + 1) * 0.1 - time.time()
+            if w > 0: time.sleep(w)
+        return M
+    def stand(): return J('KLANG.stand()')
+    def gesungen(st): return [e for e in st['log'] if 'art' in e]
+    E(HELP)
+    if not E("!!(window.GG && GG.on)"): E("KERN.scenario('gartenbau').run()")
+    E("GAME.audio.enable(true); 0"); time.sleep(1.5); E('GAME.step(0.2)')
+    print('audio', E('GAME.audio.state()'), 'nat', E("!!(GAME.audio.raw() && GAME.audio.raw().nat)"), flush=True)
+    laeuft = E('NK.ohr()') == 'running'
+    ck('the sound engine runs and has a bus for nature', laeuft, E('GAME.audio.state()'))
+    def ort(x, y, yaw=0):
+        E(f"GGANSICHT.geh('fuss', {{ sofort: true, x: {x}, y: {y}, ganz: true }}); P.x = {x}; P.y = {y}; P.feet = KERN.ground({x}, {y}); P.yaw = {yaw}; 0"); E('GAME.step(0.1)')
+
+    def mai():
+        s = E('NK.uhr(5, 20, 300)'); ort(3, 12); E('KLANG.probe({ regen: 0, wind: 1 }); 0'); M = lauf(40, True); st = stand(); L = gesungen(st); A = sorted(set(e['art'] for e in L))
+        print('      sun', s, '– sang:', len(L), A, flush=True); print('     ', json.dumps(st)[:1800], flush=True)
+        ck('a May morning: blackbird, robin, great tit … many kinds, each more than once', len(A) >= 7 and len(L) >= 18 and 'amsel' in A, json.dumps(A))
+        ck('no strophe is sung twice', len(set(e['seed'] for e in L)) == len(L), str(len(L)))
+        D = [[v['art'], v['wo'], E(f"NK.sitzt({json.dumps(v)})")] for v in st['voegel'] if v['wo'] not in ('himmel', 'dach', 'dorf', 'bach')]
+        ck('each sits in a tree or a bush that stands there', all(d[2] < 0.3 for d in D) and len(D) >= 4, json.dumps(D))
+        P = sorted(m[0] for m in M); laut = P[int(len(P) * 0.9)]; spitze = max(m[1] for m in M); hoch = sorted(m[2] for m in M)[int(len(M) * 0.8)]
+        print('      level (90 %)', laut, 'dB, quiet', P[int(len(P) * 0.1)], 'dB, peak', spitze, ', treble over bass', hoch, 'dB', flush=True)
+        ck('one hears them: between -45 and -14 dB, never near clipping, the energy where birds sing', (not laeuft) or (-45 < laut < -14 and spitze < 0.9 and hoch > -6), json.dumps([laut, spitze, hoch]))
+        ck('at most ten voices at once', max([0] + [len([v for v in st['stimmen'] if v.get('art')])]) <= 10, str(len(st['stimmen'])))
+        ck('under a millisecond a picture', st['ms'] < 1, f"mean {st['ms']} ms, longest {st['msMax']} ms, {st['gerechnet']} sounds computed")
+        E('KLANG.probe(null); 0'); return A, laut
+
+    def mittag():
+        E('NK.uhr(5, 20, 790)'); E('KLANG.probe({ regen: 0, wind: 1 }); 0'); lauf(3); st = stand(); mt = st['chor']
+        E('NK.uhr(5, 20, 330)'); E('KLANG.probe({ regen: 0, wind: 1 }); 0'); lauf(3); mo = stand()['chor']
+        ck('noon is quieter than the morning', mt < 0.6 * mo, json.dumps([mo, mt]))
+        E('KLANG.probe({ regen: 5, wind: 3 }); 0'); lauf(3); rg = stand()['chor']; ck('in the rain they fall silent', rg < 0.35 * mo, json.dumps([mo, rg])); E('KLANG.probe(null); 0')
+
+    def abend():
+        s = E('NK.uhr(5, 20, 1245)'); ort(3, 12); E('KLANG.probe({ regen: 0, wind: 1 }); 0'); lauf(30); st = stand(); L = gesungen(st); am = [v for v in st['voegel'] if v['art'] == 'amsel']
+        print('      sun', s, 'evening:', sorted(set(e['art'] for e in L)), 'blackbirds', json.dumps(am), flush=True)
+        ck('in the evening the blackbird sings', any(e['art'] == 'amsel' and e['lage'] == 'abend' for e in L), json.dumps([e['art'] for e in L]))
+
+    def nacht():
+        s = E('NK.uhr(10, 20, 1290)'); E('KLANG.probe({ regen: 0, wind: 1 }); 0'); lauf(30); st = stand(); A = sorted(set(e['art'] for e in gesungen(st))); print('      sun', s, 'night:', A, st['voegel'], flush=True)
+        ck('a night in October belongs to the tawny owl', set(A) <= {'waldkauz', 'kranich'} and any(v['art'] == 'waldkauz' for v in st['voegel']), json.dumps(A))
+        E('KLANG.probe(null); 0')
+
+    def winter():
+        s = E('NK.uhr(12, 23, 740)'); E('KLANG.probe({ regen: 0, wind: 1 }); 0'); lauf(25); st = stand(); L = gesungen(st); A = set(e['art'] for e in L); print('      sun', s, 'winter:', sorted(A), 'choir', st['chor'], flush=True)
+        ck('winter: almost silent, only who is here in winter', st['chor'] < 0.13 and not (A & {'zilpzalp', 'moenchsgrasmuecke', 'rauchschwalbe', 'mauersegler', 'kuckuck', 'singdrossel', 'hausrotschwanz', 'buchfink', 'feldlerche'}) or all(e['lage'] == 'ruf' for e in L if e['art'] == 'buchfink'), json.dumps(sorted(A)))
+        E('KLANG.probe(null); 0')
+
+    def schritte():
+        E('NK.uhr(6, 1, 780)'); E('KLANG.probe({ regen: 0, wind: 1, nass: 0, schnee: 0, frost: 0 }); 0'); E('GAME.step(1.2)')
+        def tritt(x, y, z=None):
+            E(f"P.mode = 'walk'; P.x = {x}; P.y = {y}; P.feet = {z if z is not None else f'KERN.ground({x}, {y})'}; 0")
+            E("GAME.audio.step('grass', 1); 0"); L = [e for e in J('KLANG.S.log') if 'schritt' in e]; return L[-1]['schritt'] if L else None
+        # a free place on the lawn for the planned ways
+        fr = J("""(() => { const S = GPLAN.site(), out = []; for (let x = -30; x < 34; x += 1) for (let y = -44; y < 34; y += 1) { let ok = true; for (let i = -4; ok && i <= 4; i += 2) for (let j = -4; ok && j <= 4; j += 2) { const p = [x + i, y + j]; if (!GBREGELN.inP(p, S.boundary) || S.buildings.some(b => b.foot && GBREGELN.inP(p, b.foot)) || KLANG.boden(p[0], p[1], KERN.ground(p[0], p[1])).art !== 'gras') ok = false; } if (ok) out.push([x, y]); } return out; })()""")
+        x, y = fr[len(fr) // 2]; print('      free lawn', len(fr), 'places, taken', x, y, flush=True)
+        R = {'lawn': tritt(x, y)}
+        g = J("(() => { for (let x = -14; x < 20; x += 0.5) for (let y = -20; y < 40; y += 0.5) { const b = KLANG.boden(x, y, KERN.ground(x, y)); if (b.art === 'kies' && b.t === 'boden') return [x, y]; } return null; })()")
+        if g: R['gravel of today'] = tritt(*g)
+        br = J("STREAM.BR.c"); R['bridge'] = tritt(br[0], br[1], 0.1)
+        w = J("STREAM.wpt(STREAM.TB + 9, STREAM.cOff(STREAM.TB + 9))"); R['brook'] = tritt(w[0], w[1])
+        for bel in ('kies', 'splitt', 'mulch', 'platten', 'bohlen', 'gras'):
+            i = E(f"GBAU.add('weg-frei', {x}, {y}, {{ az: 90, o: {{ belag: '{bel}', rand: 'weich', f: {{ p: [[-3, -0.4], [-1, 0.2], [1, 0.1], [3, 0.5]], b: 1.4 }} }} }})"); E('GAME.step(0.5)'); time.sleep(0.3); E('GAME.step(0.2)')
+            R['way ' + bel] = tritt(x, y + 0.15, f"KERN.ground({x}, {y}) + 0.12"); E(f"GBAU.remove({i}); GAME.step(0.2); 0")
+        print('     ', json.dumps(R), flush=True)
+        soll = {'lawn': 'gras', 'gravel of today': 'kies', 'bridge': 'platten', 'brook': 'wasser', 'way kies': 'kies', 'way splitt': 'splitt', 'way mulch': 'mulch', 'way platten': 'platten', 'way bohlen': 'steg', 'way gras': 'gras'}
+        ck('every ground its own step, on the ways drawn by hand too', all(R.get(k) == v for k, v in soll.items() if k in R) and len(R) >= 9, json.dumps({k: [R.get(k), v] for k, v in soll.items() if R.get(k) != v}))
+        W = {}
+        for name, o in {'snow': 'schnee: 0.9', 'frost': 'frost: 0.9', 'wet': 'nass: 0.9'}.items():
+            E(f"KLANG.probe({{ regen: 0, wind: 1, nass: 0, schnee: 0, frost: 0, {o} }}); GAME.step(1.2); 0"); W[name] = tritt(x, y)
+        E("KLANG.probe({ doy: 320, regen: 0, wind: 1, nass: 0, schnee: 0, frost: 0 }); GAME.step(1.2); 0")
+        t = J("(() => { let b = null, bd = 1e9; for (const i of KLANG.baeume()) { if (i[2] < 7) continue; const p = [i[0] + 1.1, i[1]], q = KLANG.boden(p[0], p[1], KERN.ground(p[0], p[1])), d = Math.hypot(p[0] - 3, p[1] - 10); if (q.t === 'boden' && q.art === 'gras' && d < bd) { bd = d; b = p; } } return b; })()")
+        W['under a tree in November'] = tritt(*t) if t else None; print('     ', json.dumps(W), flush=True)
+        ck('snow squeaks, frozen grass crackles, leaves rustle under the trees in November', W['snow'] == 'schnee' and W['frost'] == 'reif' and W['under a tree in November'] in ('laub', None), json.dumps(W))
+        E('KLANG.probe(null); 0')
+
+    def aus():
+        E('NK.uhr(5, 20, 330)'); lauf(4); E("GAME.audio.enable(false); 0"); a = J('({ t: KLANG.S.t, n: KLANG.S.gerechnet, log: KLANG.S.log.length })'); E('GAME.step(8)'); c = J('({ t: KLANG.S.t, n: KLANG.S.gerechnet, log: KLANG.S.log.length, v: KLANG.S.voegel.length, jobs: KLANG.stand().jobs })')
+        ck('sound off: nothing is computed, nobody waits', c['t'] == a['t'] and c['n'] == a['n'] and c['jobs'] == 0, json.dumps([a, c])); E("GAME.audio.enable(true); 0"); time.sleep(0.5)
+        E("GAME.audio.vol('natur', 0.4); 0"); ck('the slider „Natur“ is there and kept', E("GAME.audio.vols().natur") == 0.4 and E("!!document.querySelector('#volbox input[data-vol=natur]')"), json.dumps(J('GAME.audio.vols()'))); E("GAME.audio.vol('natur', 1); 0")
+
+    for n, f in (('mai', mai), ('mittag', mittag), ('abend', abend), ('nacht', nacht), ('winter', winter), ('schritte', schritte), ('aus', aus)): teil(n, f)
+    print('      errors of the module:', E('KLANG.S.fehler'), flush=True); ck('the module had no error', not E('KLANG.S.fehler'), str(E('KLANG.S.fehler')))
+    ck.errors(errs)
+ck.done()
