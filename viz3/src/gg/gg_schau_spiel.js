@@ -10,7 +10,10 @@ import { audio } from '../audio/audio.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
+import { P as ICH } from '../game/walkable.js';
+import { CAM3 } from '../game/player.js';
 import { GGSCHBUCH } from './gg_schau_buch.js';
+import { GGSCHREIN } from './gg_schau_rein.js';
 import { GGTON } from './gg_schau_ton.js';
 import { GGLEBEN } from './gg_schau_leben.js';
 export const GGSPIEL = (() => {
@@ -96,17 +99,43 @@ export const GGSPIEL = (() => {
     }
     return h && !(s && s.z > h.z + 0.25) ? h.p : s && s.p;
   }
-  // where a person of the stage has the head (GGSCHAU.B.kopf); building by hand: the player's own figure is one of the four or a fifth
+  const buehne = () => (window.GGSCHAU && window.GGSCHAU.B) || null,
+    mit = () => (window.GGMIT && window.GGMIT.M) || null; // somebody builds by hand (gg_mitbau.js)
+  // where a person of the stage has the head. Watching: GGSCHAU.B.kopf. Building by hand they walk about freely, and one of the four is
+  // the player's own figure – seen from outside or, through its eyes, not at all
   const KOPF = [0, 0, 0];
   function kopf(w) {
-    const B = window.GGSCHAU && window.GGSCHAU.B;
-    if (!B || !B.kopf || (B.LEUTE && B.LEUTE[w] && !B.LEUTE[w].sichtbar)) return null;
+    const B = buehne(),
+      M = mit(),
+      a = M && M.A && M.A[w],
+      da = !(B && B.LEUTE && B.LEUTE[w]) || B.LEUTE[w].sichtbar;
+    if (!B || !B.kopf) return null;
     try {
-      const q = B.kopf(w, KOPF);
-      return q && Number.isFinite(q[0]) ? q : null;
+      if (!a) return da && Number.isFinite(B.kopf(w, KOPF)[0]) ? KOPF : null;
+      const ich = M.ich === w && !da;
+      if (!da && !(ich && CAM3.on)) return null;
+      const q = ich ? [ICH.x, ICH.y] : B.zuOrt(a.x, a.y);
+      KOPF[0] = q[0];
+      KOPF[1] = q[1];
+      KOPF[2] = (ich ? ICH.feet : B.fuss(a.x, a.y, a.z)) + GGSCHREIN.LEUTE[w].h + 0.2;
+      return Number.isFinite(KOPF[2]) ? KOPF : null;
     } catch (e) {
       return null;
     }
+  }
+  // the others while one builds by hand: they walk about freely, and their steps are heard (one's own the game makes)
+  const GEHER = [];
+  function geher() {
+    const B = buehne(),
+      M = mit();
+    GEHER.length = 0;
+    if (B && B.zuOrt && M && M.A) for (const a of M.A) if (!a.ich) GEHER.push([a.w, ...B.zuOrt(a.x, a.y)]);
+    return GEHER;
+  }
+  function teilort(id) {
+    const B = buehne(),
+      m = B && B.zuWelt && B.P && B.P.M && B.P.M.get(id);
+    return m && m.c ? B.zuWelt(m.c, [0, 0, 0]) : null;
   }
   GGTON.umgebung({
     raw: () => (audio.ready() ? audio.raw() : null),
@@ -122,9 +151,11 @@ export const GGSPIEL = (() => {
     },
     schritt: (x, y, laut) => audio.at('step_grass', x, y, { vol: laut, ref: 7, rate: 0.93 + Math.random() * 0.14 }),
     wo: kopf,
+    geher,
+    teilort,
     bau,
     tempo() {
-      const B = window.GGSCHAU && window.GGSCHAU.B;
+      const B = buehne();
       return B && B.D && B.laeuft && GGSCHBUCH.raffer ? GGSCHBUCH.raffer(B.D, B.tn) * (B.tempoK || 1) : 0;
     },
   });

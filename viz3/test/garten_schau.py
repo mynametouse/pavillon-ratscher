@@ -58,12 +58,15 @@ with lib.browser() as b:
             v0 = J(f"({STATE})({a})")
             ck('the section „Echt bauen“ is in the properties of a planned building, before „Aufbau“',
                E("(() => { const t = GG.teile.find(q => q.id === 'schau'), u = GG.teile.find(q => q.id === 'aufbau'); return !!t && t.order < u.order && !!document.querySelector('#ggeig [data-schau=\"zu\"]'); })()"))
-            sicht0 = J("({ m: P.mode, r: +P.r.toFixed(2), az: +P.az.toFixed(1), el: +P.el.toFixed(1), x: +P.tgt[0].toFixed(2), y: +P.tgt[1].toFixed(2) })")
+            SICHT = "(P => ({ m: P.mode, r: +P.r.toFixed(2), az: +P.az.toFixed(1), el: +P.el.toFixed(1), x: +P.tgt[0].toFixed(2), y: +P.tgt[1].toFixed(2), sel: GBAU.ui.sel }))(GAME.P)"
+            sicht0 = J(SICHT)
             n0 = E("GAME.R.info.memory.geometries")
             t0 = time.time()
             E(f"document.querySelector('#ggeig [data-schau=\"zu\"]').click()")
             steps(2)
             s1 = J(f"({STATE})({a})")
+            z = J("({ sel: GBAU.ui.sel, zonen: !!(window.GGZONEN && GGZONEN.zustand().netz), sonne: !!(window.GGSONNE && GGSONNE.an) })")
+            ck('the layers of planning are away: nothing chosen, no colours on the ground', not z['sel'] and not z['zonen'] and not z['sonne'], json.dumps(z))
             ck('„Zuschauen“: the planned building rests, its site is there, the card and the bar stand, it runs', s1['an'] and not s1['own'] and s1['stage'] >= 3 and s1['ui'] and s1['laeuft'] and s1['body'] == 'zu', json.dumps(s1))
             E("KERN.until(() => GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da()), 60)")
             ck('the four builders are there', E("GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da() && q.fig.g.visible)"))
@@ -96,7 +99,7 @@ with lib.browser() as b:
             steps(4)
             raf()
             s2 = J(f"({STATE})({a})")
-            sicht1 = J("({ m: P.mode, r: +P.r.toFixed(2), az: +P.az.toFixed(1), el: +P.el.toFixed(1), x: +P.tgt[0].toFixed(2), y: +P.tgt[1].toFixed(2) })")
+            sicht1 = J(SICHT)
             ck('Esc ends it: the building stands again with its door, stage and panels are gone, the view is the one before',
                not s2['an'] and s2['own'] and s2['doors'] == v0['doors'] and not s2['ui'] and s2['stage'] == 0 and s2['body'] == '' and sicht1 == sicht0, json.dumps([s2, sicht0, sicht1]))
             n1 = E("GAME.R.info.memory.geometries")
@@ -118,6 +121,45 @@ with lib.browser() as b:
                 E("GAME.step(0.1)")
             E("GGSCHAU.B.springe()")
             page_shot(f'w{i + 1:02d}')
+        # ---- building it oneself: on foot from step 11, a runner walks to the marker and presses E ----
+        i0 = 10
+        E(f"GGSCHAU.B.zu({i0})")
+        E("GGSCHAU.wechsle('selbst')")
+        steps(6)
+        E("KERN.until(() => GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da()), 60)")
+        m0 = J("({ an: GGSCHAU.an, art: GGSCHAU.S.art, mode: GAME.P.mode, i: GGMIT.M.i, j: GGMIT.M.J.length, ui: !!document.getElementById('ggmit'), body: document.body.dataset.ggschau, act: KERN.acts().some(a => a.id === 'mit:tun') })")
+        ck('„Selbst bauen“: on foot, at the same step, its card stands, the button knows what to do', m0['an'] and m0['art'] == 'selbst' and m0['mode'] == 'walk' and m0['i'] == i0 and m0['j'] > 3 and m0['ui'] and m0['act'], json.dumps(m0))
+        LAUF = """(n => { const M = GGMIT.M, i0 = M.i, P = GAME.P, A = GGMIT.AKT, R = GGSCHREIN, B = GGSCHAU.B; if (!window.LAUF) window.LAUF = { weg: null, k: '', e: 0 }; const L = window.LAUF;
+          for (let j = 0; j < n; j++) { GAME.step(0.05); if (!GGMIT.M || GGMIT.M.i !== i0 || PLAY.hold) continue; const p = GGMIT.M.tat && A.pos(); if (!p) continue;
+            const d = Math.hypot(p[0] - P.x, p[1] - P.y);
+            if (d < A.r() * 0.6) { P.yaw = Math.atan2(p[0] - P.x, p[1] - P.y) * 180 / Math.PI; if (PLAY.best && PLAY.best.id === 'mit:tun' && GGMIT.M.tat.geht) { PLAY.primary(); L.e++; L.weg = null; } continue; }
+            const a = B.vonOrt(P.x, P.y), z = B.vonOrt(p[0], p[1]), k = z.map(v => v.toFixed(2)).join();
+            if (!L.weg || L.k !== k) { L.weg = { w: R.wegAus(R.pfad(GGMIT.M.F, a, z, []).p), s: 0 }; L.k = k; }
+            L.weg.s += 0.125; const q = B.zuOrt(...R.aufWeg(L.weg.w, L.weg.s, [0, 0])); P.yaw = P.body = Math.atan2(q[0] - P.x, q[1] - P.y) * 180 / Math.PI; P.x = q[0]; P.y = q[1]; }
+          const m = GGMIT.M, u = m && m.mein; return JSON.stringify({ i: m && m.i, u: u && [u.art, u.ph], fertig: m && m.J.filter(q => q.stand === 'fertig').length, e: L.e, tat: m && m.tat && m.tat.label, best: PLAY.best && PLAY.best.id }); })"""
+        E("window.GGLEBEN && GGLEBEN.einstellung && GGLEBEN.einstellung('probe', false)")
+        bild = set()
+        for k in range(60):
+            z = json.loads(E(f"{LAUF}(30)"))
+            if z['u'] and z['u'][1] not in bild and len(bild) < 5:
+                bild.add(z['u'][1])
+                page_shot('m_' + z['u'][1])
+            if z['i'] != i0:
+                break
+        print('mitbauen', json.dumps(z, ensure_ascii=False), flush=True)
+        ck('a runner builds the step with the button: the next one begins', z['i'] == i0 + 1 and z['e'] >= 6, json.dumps(z, ensure_ascii=False))
+        steps(20)
+        page_shot('m_schritt12')
+        n1 = E("GGMIT.M.J.filter(q => q.stand === 'fertig').length")
+        E("GGMIT.lass()")
+        ck('what one leaves to the others is done', E("GGMIT.M.J.filter(q => q.stand === 'fertig').length") > n1)
+        E("GGMIT.lassSchritt()")
+        steps(60)
+        ck('a whole step can be left to them', E("GGMIT.M.i") == i0 + 2)
+        E("GGSCHAU.wechsle('zuschauen')")
+        steps(6)
+        w2 = J("({ art: GGSCHAU.S.art, mode: GAME.P.mode, i: GGSCHAU.B.i, act: KERN.acts().some(a => a.id === 'mit:tun'), stumm: KERN.mute('game/avatar'), stand: GGMIT.stand(GGSCHAU.S.L.it) })")
+        ck('back to watching at the step one got to; it is remembered', w2['art'] == 'zuschauen' and w2['mode'] == 'orbit' and w2['i'] == i0 + 2 and not w2['act'] and not w2['stumm'] and w2['stand'] == i0 + 2, json.dumps(w2))
         # the time of a frame's work: people, parts, camera – without the drawing
         ms = E("(() => { const B = GGSCHAU.B; B.zu(11); B.spiel(true); const t0 = performance.now(); for (let k = 0; k < 120; k++) B.takt(0.05); return (performance.now() - t0) / 120; })()")
         print('ms per frame (stage)', round(ms, 2), flush=True)

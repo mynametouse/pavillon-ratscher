@@ -13,7 +13,9 @@
 //   F.stelle(x, y, z, az)     stands there at once (z: height of the feet)
 //   F.geh([x, y, z, az?], dt) the place on its way now: steps from the way covered, looks where it goes; a jump over 1 m is like stelle
 //   F.traegt(obj, { l, r, lokal? } | null)   the hands on a part that the caller moves; l, r: [x, y, z] in site coordinates (lokal: true → in the
-//                             part's own frame, then once is enough); without points it takes hold at the edge by itself
+//                             part's own frame, then once is enough); without points it takes hold at the edge by itself. Its size:
+//                             obj.userData.kasten { a: [3 axes, long, second, thin; z up], l: [lengths] }, else its geometry; neither: l and r are the
+//                             shafts of a barrow. As long as it is out of reach the figure waits with hanging arms
 //   F.griff(art, { an, n, teil, seite, dauer, boden, ziel }, t)   works at an = [x, y, z], n = [nx, ny] from there to the person; t: seconds since it began
 //       seite: 'oben' | 'vorn' | 'unten' – from where the tool works (else: from above below chest height, from the front above it)
 //       ziel (setzen, legen; may be left out): [x, y, z] where the middle of the part ends – the figure steps up to it, a platform gets its height
@@ -415,7 +417,7 @@ export const GGHAND = (() => {
         }
         return u.ghBox;
       }
-      if (u.ghBox) return u.ghBox;
+      if (u.ghBox && !u.ghVon) return u.ghBox;
       const box = new THREE.Box3();
       o.updateWorldMatrix(true, true);
       const inv = new THREE.Matrix4().copy(o.matrixWorld).invert();
@@ -424,20 +426,8 @@ export const GGHAND = (() => {
         if (!x.geometry.boundingBox) x.geometry.computeBoundingBox();
         box.union(_bx.copy(x.geometry.boundingBox).applyMatrix4(_m.multiplyMatrices(inv, x.matrixWorld)));
       });
-      if (box.isEmpty()) {
-        // nothing known: a short squared timber along the line of the two hands
-        const k = T.pkt && T.pkt.l && T.pkt.r;
-        _a.set(1, 0, 0);
-        if (k) {
-          _a.set(k ? T.pkt.r[0] - T.pkt.l[0] : 1, T.pkt.r[2] - T.pkt.l[2], T.pkt.l[1] - T.pkt.r[1]);
-          if (!T.lokal) _a.applyMatrix4(_m2.extractRotation(inv));
-          _a.normalize();
-        }
-        _b.set(0, 1, 0).addScaledVector(_a, -_a.y);
-        if (_b.lengthSq() < 0.01) _b.set(0, 0, 1);
-        _b.normalize();
-        return { c: new V3(), a: [_a.clone(), _b.clone(), new V3().crossVectors(_a, _b)], h: [0.4, 0.04, 0.04] };
-      }
+      // nothing known and no places for two hands: a short squared timber across
+      if (box.isEmpty()) return { c: new V3(), a: [new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1)], h: [0.4, 0.04, 0.04] };
       box.getSize(_s);
       const d = [_s.x, _s.y, _s.z],
         i = [0, 1, 2].sort((p, q) => d[q] - d[p]);
@@ -505,6 +495,7 @@ export const GGHAND = (() => {
     }
     // the hands on their way along the part; along a bar or an edge no further than the arm reaches from about where the shoulder is
     function teilNach() {
+      if (T.holme) return;
       const b = T.box,
         w = glatt(T.ug),
         sk = P.h / 1.8;
@@ -553,6 +544,16 @@ export const GGHAND = (() => {
       const b = (T.box = teilBox(T.obj)),
         h = b.h,
         sk = P.h / 1.8;
+      // two places and no thing known between them: the shafts of a wheelbarrow, one in each hand
+      T.holme = !!(T.pkt && T.pkt.l && T.pkt.r && !T.kasten && !T.obj.userData.ghBox);
+      if (T.holme) {
+        for (const sd of SEITEN) {
+          TG[sd].da = true;
+          TG[sd].rand = TG[sd].flach = TG[sd].sig = 0;
+        }
+        T.ug = 1;
+        return;
+      }
       for (let i = 0; i < 3; i++) _ax[i].copy(b.a[i]).transformDirection(TM);
       _mi.copy(b.c).applyMatrix4(TM);
       const platte = h[1] * 2 > PLATTE,
@@ -678,6 +679,10 @@ export const GGHAND = (() => {
       _f0 = new V3(),
       _ff = new V3();
     function teilOrt(sd, out) {
+      if (T.holme) {
+        const p = sd === 'L' ? T.pkt.l : T.pkt.r;
+        return T.lokal ? out.set(p[0], p[2], -p[1]).applyMatrix4(TM) : hin(p[0], p[1], p[2], out);
+      }
       const q = TG[sd],
         b = T.box;
       out.copy(b.c);
@@ -739,6 +744,17 @@ export const GGHAND = (() => {
       const q = TG[sd],
         b = T.box;
       teilOrt(sd, z.P);
+      if (T.holme) {
+        // the arms hang down straight, the fists round the shafts, thumbs ahead
+        z.qw = null;
+        z.f = z._f.set(0, -0.94, 0.34);
+        z.fl = null;
+        z.t.set(0, 0.26, 0.965);
+        z.r = 0.018;
+        R.greife(sd, z);
+        R.finger(sd, 'faust');
+        return;
+      }
       z.qw = TQ;
       if (q.flach) {
         // the palm flat on the face, the fingers up and ahead
@@ -898,8 +914,9 @@ export const GGHAND = (() => {
             messe(sd);
           } else if (w < 0.5) haengt(sd);
       }
-      if (S.blick && w < 0.9) {
-        hin(S.blick[0], S.blick[1], S.blick[2], H.blick);
+      if ((S.blick || S.wart) && w < 0.9) {
+        if (S.blick) hin(S.blick[0], S.blick[1], S.blick[2], H.blick);
+        else hin(S.wart.x, -S.wart.z, S.wart.y, H.blick);
         if (H.blick.z > -0.2) kopfDrauf(H.blick, (1 - w) * 0.8);
       }
     }
@@ -1363,6 +1380,13 @@ export const GGHAND = (() => {
           bockWeg();
           return;
         }
+        // a part that nobody can reach from here is not in the hands yet: one waits for the other, arms down, and looks at it
+        const Tganz = T;
+        S.wart = null;
+        if (T && !S.art && zuFern()) {
+          S.wart = T.obj.position;
+          T = null;
+        }
         const Tda = T ? T.obj : null;
         if (T) {
           const eigen = !S.art && laeuft;
@@ -1419,6 +1443,7 @@ export const GGHAND = (() => {
         g.position.set(FR.x, FR.z, -FR.y);
         g.rotation.y = -FR.az * D2R;
         R.schreibe();
+        T = Tganz;
         if (K && K.W) K.W.g.visible = true;
         if (K && K.W2) K.W2.g.visible = true;
         U.dirty();
@@ -1436,6 +1461,19 @@ export const GGHAND = (() => {
         wz,
       },
     };
+    // both places further away than arms and a bent back go (a little less once it is in the hands)
+    function zuFern() {
+      const p = T.pkt;
+      if (!p || T.lokal || (!p.l && !p.r)) return false;
+      rahmen(S.x, S.y, S.z, S.az);
+      let d = 9;
+      for (const q of [p.l, p.r])
+        if (q) {
+          hin(q[0], q[1], q[2], _a);
+          d = Math.min(d, Math.hypot(_a.x, _a.z, (_a.y - R.mass.schulter) * (_a.y > R.mass.schulter ? 1 : 0.35)));
+        }
+      return (T.fern = d > (T.fern === false ? 1.05 : 0.8) * (P.h / 1.8));
+    }
     function zuWeit() {
       _a.set(S.x, S.z + 1, -S.y);
       return _a.distanceToSquared(U.cam.position) > WEIT * WEIT;
