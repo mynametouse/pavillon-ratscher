@@ -591,7 +591,7 @@ function frauenmantel(B, s) {
       p[1] = max(p[1], 0.012);
       B.ecke(p, norm([0, 1, 2].map(k => nn[k] - dir[k] * 0.24 + tang[k] * kipp)), misch(u0, u1, 0.5 + (sin(w) * rf * 126) / 256), misch(v0, v1, (112 + cos(w) * rf * 126) / 256), f, 0, 0.7, 1);
     }
-    for (let j = 0; j < seg; j++) B.I.push(M, I0 + j, I0 + j + 1);
+    for (let j = 0; j < seg; j++) B.I.push(M, I0 + j + 1, I0 + j);
   }
   const nb = round(20 * (s.bl + s.vb + s.kn) * misch(1, fein, 0.4));
   for (let i = 0; i < nb; i++) {

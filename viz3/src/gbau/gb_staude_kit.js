@@ -360,13 +360,14 @@ export const GBSTAUDEKIT = (() => {
 
   // ------------------------------------------------ the big picture ------------------------------------------------
   const NX = 2048,
-    RAND = 6, // clear pixels round a cell: the smaller pictures of the distance do not mix neighbours
+    RAND = 8, // clear pixels round a cell (cells lie on a grid of 8): the smaller pictures of the distance do not mix neighbours
     CELLS = new Map(); // name → { w, h, mal, x, y, ok, st }
   let gepackt = false;
   const ATLAS = {
     n: NX,
     px: null,
     nx: null,
+    klein: null, // px at a half, a quarter, an eighth – for the pictures of the distance (gb_staude_karte.js)
     gemalt: 0,
     ms: 0,
     v: 0, // goes up with every change
@@ -418,6 +419,7 @@ export const GBSTAUDEKIT = (() => {
       if (!ATLAS.px) {
         ATLAS.px = new Uint8Array(NX * NX * 4);
         ATLAS.nx = new Uint8Array((NX / 2) * (NX / 2) * 4);
+        ATLAS.klein = [1, 2, 3].map(l => new Uint8Array((NX >> l) * (NX >> l) * 4));
         for (let i = 0; i < ATLAS.nx.length; i += 4) {
           ATLAS.nx[i] = ATLAS.nx[i + 1] = 128;
           ATLAS.nx[i + 2] = 90;
@@ -509,6 +511,19 @@ export const GBSTAUDEKIT = (() => {
         px[j + 2] = round(clamp(E[i + 2], 0, 1) * 255);
         px[j + 3] = round(a * 255);
       }
+    // … and its smaller copies
+    for (let l = 1; l <= 3; l++) {
+      const o = l > 1 ? ATLAS.klein[l - 2] : px,
+        q = ATLAS.klein[l - 1],
+        n = NX >> (l - 1),
+        m = NX >> l;
+      for (let y = Y0 >> l; y < (Y0 + H) >> l; y++)
+        for (let x = X0 >> l; x < (X0 + W) >> l; x++) {
+          const i = (y * 2 * n + x * 2) * 4,
+            j = (y * m + x) * 4;
+          for (let k = 0; k < 4; k++) q[j + k] = (o[i + k] + o[i + 4 + k] + o[i + n * 4 + k] + o[i + n * 4 + 4 + k] + 2) >> 2;
+        }
+    }
     // normals from the heights, in half the size
     const st = 0.55 * c.st,
       n2 = NX / 2,
