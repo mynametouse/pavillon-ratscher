@@ -55,12 +55,12 @@ export const GGANBAU = (() => {
         ? 'Steht frei. An eine Hauswand gezogen, stellt er sich passend ans Haus (Alt beim Ziehen: frei lassen).'
         : 'Steht frei. An eine Hauswand gezogen, lehnt es sich an: ein Balken an der Wand trägt dann die hohe Seite (Alt beim Ziehen: frei lassen).';
     if (a.form === 'giebel')
-      return `Am Giebel ${h.gen}, First unter First: bleibt 8 cm unter dem Dachüberstand, am Haus wird nichts abgeschnitten. In der Mitte ${de(a.mitte || a.licht, 2)} m hoch, an den Seiten ${de(a.licht, 2)} m.${breite}`;
+      return `Am Giebel ${h.gen}, First unter First: bleibt 8 cm unter dem Dachüberstand, am Haus wird nichts abgeschnitten. ${a.mitte ? `In der Mitte ${de(a.mitte, 2)} m hoch, an den Seiten ${de(a.licht, 2)} m.` : hoch + '.'}${breite}`;
     if (a.form === 'frei')
       return `Steht ${de(a.fuge, 2)} m vor ${h.vor}. ${o.formw === 'frei' || !WARUM[o.warum] ? '' : WARUM[o.warum](traufe ? 'der Traufe' : 'dem Dachüberstand') + ' '}Die Fuge lässt Platz für Wand und Dachrinne. ${hoch}, Neigung ${de(a.neig, 0)}°.`;
     if (a.auf)
-      return `Sitzt auf dem Dach ${h.gen}, über der Traufe – darunter könnte niemand stehen. ${hoch}, Neigung ${de(a.neig, 0)}°.${breite}`;
-    return `${raum ? 'Steht' : 'Lehnt'} an ${h.vor} und endet unter ${traufe ? 'der Traufe' : 'dem Dachüberstand'}: Dach an der Wand ${de(a.wand, 2)} m hoch, ${hoch}, Neigung ${de(a.neig, 0)}°.${a.flacher || a.tiefer ? ' Dafür ist es flacher als eingestellt.' : ''}${breite}`;
+      return `Sitzt auf dem Dach ${h.gen}, über der Traufe: darunter wäre es zu niedrig. ${hoch}, Neigung ${de(a.neig, 0)}°.${breite}`;
+    return `${raum ? 'Steht' : 'Lehnt'} ${('an ' + h.vor).replace(/^an dem /, 'am ')} und endet unter ${traufe ? 'der Traufe' : 'dem Dachüberstand'}: Dach an der Wand ${de(a.wand, 2)} m hoch, ${hoch}, Neigung ${de(a.neig, 0)}°.${a.flacher || a.tiefer ? ' Dafür ist es flacher als eingestellt.' : ''}${breite}`;
   }
   // a row of buttons: [[value, name, title, pressed, disabled] …]
   const reihe = (label, was, L) =>
@@ -113,7 +113,7 @@ export const GGANBAU = (() => {
       name = wirt(a.an);
     let h = `<h4>Anbau</h4><p class="gg-note">${ic('haus', 14)}<span>${esc(satz(a, B.o))}</span></p>`;
     if (a.an) h += bauweise(it, a);
-    if (a.form === 'giebel') h += varianten(B.o);
+    if (a.form === 'giebel' && it.typ === 'anbau-wintergarten') h += varianten(B.o);
     // garten-oeffnung: the passage of a room into its house – one opening through both walls (a planned house; a building of today
     // cannot be opened in the model)
     const O = window.GBOEFF,

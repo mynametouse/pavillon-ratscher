@@ -18,6 +18,7 @@
 // its list, gbau/gb_oeffnung_rein.js): anlegen writes the same opening into the room's own options (durch) – its back wall is then
 // open at the same place – and takes it out again when the house, its wall or the room's place no longer give one. (passung: a door a
 // building of today has there leads into the room the same way.)
+import { KERN } from '../core/kern.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBPASSREIN } from './gb_passung_rein.js';
 import { GBPASSUNG } from './gb_passung.js';
@@ -29,27 +30,9 @@ export const GBANBAU = (() => {
     hosts = (items, ohne, built) => GBPASSUNG.haeuser(items, ohne, built);
   // a lean-to (anbau) or a terrace that lies against a wall (anWand, V20y)
   const istAnbau = it => !!(it && GBKAT.typ(it.typ) && (GBKAT.typ(it.typ).anbau || GBKAT.typ(it.typ).anWand));
-  // the options it was wished with: a width taken back to fit (wn: the wished one, wg: the one given for it) counts as wished
-  // too, and so does a depth (dn, dg). wa: a winter garden set down without a width of its own chooses the best one at a gable – and its
-  // depth (da) until one is set by hand
-  const wunsch = it => {
-    const o = GBKAT.opts(it.typ, it.o || {}),
-      D = GBKAT.typ(it.typ).def;
-    if (o.wn) o.w = o.wn;
-    if (o.dn) o.d = o.dn;
-    if (it.typ === 'anbau-wintergarten' && !it.id && !(it.o && Number.isFinite(it.o.w))) o.wa = true;
-    if (o.wa) {
-      o.w = D.w;
-      if (o.dg || o.d === D.d) {
-        o.d = D.d;
-        o.da = true;
-      }
-    }
-    return o;
-  };
   function suche(it, x, y, items, built) {
-    const o = wunsch(it),
-      war = { d: GBKAT.opts(it.typ, it.o || {}).d, an: it.o && it.o.an, az: it.az },
+    const o = GBPASSREIN.wunsch(it),
+      war = { d: GBKAT.opts(it.typ, it.o || {}).d, an: it.o && it.o.an, az: it.az, fuge: it.o && it.o.fuge },
       q = GBPASSREIN.ort(GBKAT.typ(it.typ), o, x, y, hosts(items, it.id, built), GBPASSUNG.tabu(items, it, built), war);
     return q && { q, o };
   }
@@ -119,7 +102,11 @@ export const GBANBAU = (() => {
         ? f.wirt.oeff.find(q => q.tuer && q.a > -f.w / 2 + 0.2 && q.b < f.w / 2 - 0.2)
         : null;
     if (t)
-      it.o.durch = { a: r2((t.a + t.b) / 2), b: r2(t.b - t.a), h: r2(Math.max(1.6, Math.min(2.2, t.h - GBPASSREIN.MASS.ZF))) };
+      it.o.durch = {
+        a: r2((t.a + t.b) / 2),
+        b: r2(t.b - t.a),
+        h: r2(Math.max(1.6, Math.min(2.2, t.h - GBPASSREIN.MASS.ZF))),
+      };
   }
   function anlegen(it, items, built) {
     const r = ort(it, it.x, it.y, items, built);
@@ -137,6 +124,10 @@ export const GBANBAU = (() => {
     if (GBKAT.typ(it.typ).anbau) durchSetzen(it, r, items); // garten-oeffnung: the passage into the house, as its wall has it
     return r;
   }
-  return { REICH, wand, hosts, ort, anlegen, formen, istAnbau, durchLage };
+  KERN.on('gbau:arm', e => {
+    const T = e && e.typ ? GBKAT.typ(e.typ) : null;
+    if (T && T.anbau) GBPASSUNG.vorab();
+  });
+  return { REICH, wand, hosts, ort, anlegen, formen, istAnbau, durchLage, umgelegt: GBPASSREIN.umgelegt };
 })();
 window.GBANBAU = GBANBAU;

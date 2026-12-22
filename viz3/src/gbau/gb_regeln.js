@@ -539,7 +539,11 @@ export const GBREGELN = (() => {
               ? `Teich in freier Form: dieses Stück fasst rund ${B.extra && B.extra.teich} Liter, die tiefste Stelle des Teichs mindestens 80 cm.`
               : ty === 'teich-rund' && o.w < 2.6
                 ? `Tümpel: rund ${B.extra && B.extra.teich} Liter Wasser – für Molche und Libellen genug; er darf im Sommer flach werden.`
-                : `${nm}: rund ${B.extra && B.extra.teich} Liter Wasser, die tiefste Stelle mindestens 80 cm.`,
+                : // echt-bauen gelaende: as deep as its width allows (gb_mulde.js)
+                  `${nm}: rund ${B.extra && B.extra.teich} Liter Wasser, die tiefste Stelle ${Math.round(((B.extra && B.extra.tief) || 0.8) * 100)} cm.` +
+                  (B.extra && B.extra.tief < 0.8
+                    ? ' Für 80 cm müsste er breiter sein, so friert er im strengen Winter durch.'
+                    : ''),
             (ty === 'teichfrei'
               ? 'In sanften Bögen abstecken – an scharfen Ecken wirft die Folie Falten; die Enden bleiben flache Kiesufer. '
               : '') +
@@ -711,6 +715,14 @@ export const GBREGELN = (() => {
       for (const p of f.anbau && f.anbau.art !== 'raum' ? [] : (site && site.paths) || []) {
         const pts = p.pts || p;
         if (!Array.isArray(pts) || pts.length < 2 || !Array.isArray(pts[0])) continue;
+        // (echt-bauen passung: a path that leads to the wall a room is built on to ends at the room's door from then on)
+        if (
+          o.an &&
+          [pts[0], pts[pts.length - 1]].some(
+            e => inP(e, foot) || Math.min(...foot.map((q, i) => segDist(e, q, foot[(i + 1) % 4]))) < 0.8
+          )
+        )
+          continue;
         let hit = false;
         for (let i = 0; i + 1 < pts.length && !hit; i++)
           for (let j = 0; j < 4 && !hit; j++) if (segX(pts[i], pts[i + 1], foot[j], foot[(j + 1) % 4])) hit = true;
@@ -793,10 +805,16 @@ export const GBREGELN = (() => {
           wg = it.typ === 'anbau-wintergarten',
           wi = o.wirt || null,
           bei = wirt.gen || (wirt.name ? `von „${wirt.name}“` : 'des Hauses'),
-          vorH = !wirt.name ? 'dem Haus' : wirt.gen ? `${wirt.g === 'f' ? 'der' : 'dem'} ${wirt.name}` : `„${wirt.name}“`,
+          vorH = !wirt.name
+            ? 'dem Haus'
+            : wirt.gen
+              ? `${wirt.g === 'f' ? 'der' : 'dem'} ${wirt.name}`
+              : `„${wirt.name}“`,
           rand = wi && wi.art === 'traufe' ? 'der Traufe' : 'dem Dachüberstand',
           breite = A.schmaler && o.wn ? ` ${de(o.w)} statt ${de(o.wn)} m breit` : '',
-          fragen = wg ? ' Glas über Kopf nur als Sicherheitsglas (VSG) – vorher einen Zimmermann oder Statiker fragen.' : '';
+          fragen = wg
+            ? ' Glas über Kopf nur als Sicherheitsglas (VSG) – vorher einen Zimmermann oder Statiker fragen.'
+            : '';
         if (!A.an)
           add(
             it.id,
@@ -812,8 +830,8 @@ export const GBREGELN = (() => {
             it.id,
             'gut',
             'anbau-giebel',
-            `„${nm}“ bleibt 8 cm unter dem Dachüberstand ${bei}, First unter First: am Haus wird nichts abgeschnitten.${breite ? ` Dafür ist er${breite}.` : ''}`,
-            `Sein Satteldach ist so steil wie das Hausdach (${de(A.neig, 0)}°), und der Überstand hält die Fuge an der Wand trocken. Er steht auf eigenen Fundamenten, die Hauswand hält ihn nur fest. Andere Möglichkeit: frei vor dem Haus mit eigenem Pultdach.${fragen}`
+            `„${nm}“ bleibt 8 cm unter dem Dachüberstand ${bei}, First unter First: am Haus wird nichts abgeschnitten.${breite ? ` Breite ${breite.trim().replace(' breit', '')}: weiter außen wird es unter dem Hausdach zu niedrig.` : ''}`,
+            `Das Satteldach ist so steil wie das Hausdach (${de(A.neig, 0)}°), und der Überstand hält die Fuge an der Wand trocken. Alles steht auf eigenen Fundamenten, die Hauswand hält nur fest. Andere Möglichkeit: frei vor dem Haus mit eigenem Pultdach.${fragen}`
           );
         else if (A.form === 'frei') {
           const warum = {
@@ -844,7 +862,7 @@ export const GBREGELN = (() => {
             it.id,
             'tipp',
             'anbau-auf',
-            `„${nm}“ sitzt auf dem Dach ${bei}: unter der niedrigen Traufe könnte niemand stehen.${breite ? ` Es ist${breite}, so lang ist die Wand.` : ''}`,
+            `„${nm}“ sitzt auf dem Dach ${bei}: unter der Traufe wäre es zu niedrig.${breite ? ` Breite ${breite.trim().replace(' breit', '')}: so lang ist die Wand.` : ''}`,
             'So werden Terrassendächer an Bungalows gebaut: verzinkte Dachsparrenhalter gehen über der Außenwand durch die Deckung auf die Sparren des Hauses und tragen die Pfette über der Traufe; jede Durchdringung wird abgedichtet. Die Dachrinne des Hauses läuft darunter weiter. Die Sparren des Hauses müssen die Last tragen – vorher einen Zimmermann fragen. Ohne Eingriff ins Dach geht es frei davor.'
           );
         else if (A.flacher || A.tiefer || breite)

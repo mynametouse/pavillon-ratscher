@@ -31,6 +31,7 @@ import { HUD } from '../game/hud.js';
 import { DOORS } from '../core/geo.js';
 import { GPMODEL as M } from '../gplan/gplan_model.js';
 import { GPLAN } from '../gplan/gplan.js';
+import { GBANBAU } from '../gbau/gb_anbau.js'; // echt-bauen passung
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GB3D } from '../gbau/gb_3d.js';
@@ -198,12 +199,19 @@ export const GGGRIFF = (() => {
   function passform(a, an) {
     const T = a.art === 'bau' && GBKAT.typ(a.id);
     if (!T || !T.anbau) return a.o;
-    const o = Object.assign({}, a.o || {});
-    for (const k of ['an', 'traufe', 'aufz', 'form', 'fuge', 'warum', 'giebel', 'wirt', 'durch', 'wn', 'wg', 'dn', 'dg'])
-      delete o[k];
+    const o = GBANBAU.umgelegt(a.id, a.o || {}, null);
+    delete o.durch;
     if (!an || !an.o) return o;
     const q = an.o;
-    Object.assign(o, { an: q.an, form: q.form, traufe: q.traufe, aufz: q.aufz, w: q.w, d: q.d });
+    // (heights in steps of 5 cm: along a gable they change with every centimetre)
+    Object.assign(o, {
+      an: q.an,
+      form: q.form,
+      traufe: Math.floor(q.traufe * 20) / 20,
+      aufz: Math.ceil(q.aufz * 20) / 20,
+      w: q.w,
+      d: q.d,
+    });
     if (q.form === 'giebel') o.wirt = q.wirt;
     return o;
   }
@@ -1243,8 +1251,8 @@ export const GGGRIFF = (() => {
         return void markDirty();
       }
       const l = lage(g.ding),
-        [x, y, azWand] = ort(
-          g.ding.art === 'bau' ? { art: 'bau', id: l.typ, o: l.o } : { art: 'pflanze' },
+        [x, y, azWand, an] = ort(
+          g.ding.art === 'bau' ? { art: 'bau', id: l.typ, o: g.o0 || l.o } : { art: 'pflanze' },
           p[0] + g.dx,
           p[1] + g.dy,
           g.az,
@@ -1258,6 +1266,7 @@ export const GGGRIFF = (() => {
       g.y = y;
       if (azWand != null) g.az = azWand; // garten-anbau (V20x)
       g.bewegt = true;
+      if (g.ding.art === 'bau') umform(g, l.typ, an);
     }
     if (g.ding.art === 'bau') {
       GB3D.move(g.ding.id, g.x, g.y, g.az);
@@ -1266,6 +1275,20 @@ export const GGGRIFF = (() => {
       KERN.emit('gbau:zieht', { id: g.ding.id, x: g.x, y: g.y, az: g.az, ende: false });
     }
     markDirty();
+  }
+  // echt-bauen passung: a canopy or a room dragged from wall to wall takes the shape that fits there under way – never the one of the last
+  // wall through the roof of the next (built anew only when its shape changes; the plan gets it when the drag ends)
+  function umform(g, typ, an) {
+    const T = GBKAT.typ(typ),
+      it = T && T.anbau ? dingBau(g.ding.id) : null;
+    if (!it) return;
+    const o = passform({ art: 'bau', id: typ, o: g.o0 || it.o }, an),
+      k = JSON.stringify(o);
+    if (k === g.ok) return;
+    g.ok = k;
+    if (!g.o0) g.o0 = it.o;
+    it.o = o;
+    GB3D.sync(GBAU.state.items);
   }
   function zugEnde(e, abbruch) {
     const g = S.zug;
@@ -1288,6 +1311,8 @@ export const GGGRIFF = (() => {
         waehle(RN.amKlick(g.cands, g.vorher));
       return;
     }
+    // (echt-bauen passung: into the plan goes the thing as it was, moved – one step of „Rückgängig“; it is fitted there anew)
+    if (g.o0 && dingBau(g.ding.id)) dingBau(g.ding.id).o = g.o0;
     let ok = false;
     if (!abbruch) {
       if (bau && g.mit) ok = linieSetze(g);
@@ -1296,6 +1321,7 @@ export const GGGRIFF = (() => {
       if (ok) S.letzte = bau ? 'bau' : 'pflanze';
     }
     if (bau) {
+      if (!ok && g.o0) GB3D.sync(GBAU.state.items);
       if (!ok) stelleZurueck(g.ding.id);
       if (!ok && g.mit) for (const q of g.mit) stelleZurueck(q.id);
       KERN.emit('gbau:zieht', { id: g.ding.id, x: g.x, y: g.y, az: g.az, ende: true });

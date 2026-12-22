@@ -1,0 +1,12 @@
+# feat/eb-passung: every canopy, veranda, room and winter garden fits the real house (gbau/gb_passung*.js); the planner, its previews and
+# measures, the openings, the buildings of today, the draft pages touched with it
+garten_anbau
+garten_oeffnung
+garten_griff
+garten_griff_gg
+garten_masse
+gartenbau
+garten_bestand
+garten_rahmen
+garten_heute
+garten_umbau

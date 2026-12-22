@@ -244,7 +244,7 @@ export const GBWTEXT = (() => {
     const rie = c.nr ? ` und ${c.nr === 1 ? 'einem Riegel' : zahl(c.nr) + ' Riegeln'}` : '',
       X = {
         h: [
-          `${c.hoch > 0 ? `Die Rückwand ist ${cm(c.hoch)} höher als die Vorderwand, damit das Dach vom Haus weg fällt. ` : ''}Auf dem fertigen Boden Schwelle und Rähm nebeneinanderlegen und alle ${zahl(c.np)} Pfosten auf beiden zugleich anzeichnen, so stehen sie später genau senkrecht. Dann die Hölzer auseinanderziehen, die Pfosten 7 × 7 cm, je ${m(c.lp)} lang, dazwischenlegen und durch Schwelle und Rähm verschrauben.`,
+          `${c.hoch > 0 ? `Die Rückwand ist ${cm(c.hoch)} höher als die Vorderwand, damit das Dach vom Haus weg fällt. ` : ''}Auf dem fertigen Boden Schwelle und Rähm nebeneinanderlegen und alle ${zahl(c.np)} Pfosten auf beiden zugleich anzeichnen, so stehen sie später genau senkrecht. Dann die Hölzer auseinanderziehen, die Pfosten 7 × 7 cm, je ${m(c.lp)} lang, dazwischenlegen und durch Schwelle und Rähm verschrauben${c.nr ? `, zuletzt ${c.nr === 1 ? 'den Riegel' : `die ${zahl(c.nr)} Riegel`} einsetzen` : ''}.`,
           `Der liegende Rahmen misst über Kreuz beide Male ${m(c.diag)}. Erst dann die Schrauben ganz anziehen.`,
           'Zu nah am Holzende schrauben. Der Pfosten reißt auf, drei Zentimeter Abstand halten und vorbohren.',
         ],
@@ -349,9 +349,9 @@ export const GBWTEXT = (() => {
   T.verandaPfosten = c =>
     S(
       `${Zahl(c.n)} Verandapfosten stellen`,
-      `Die Pfosten 9 × 9 cm auf ${m(c.l)} schneiden und ${m(c.ver)} vor der Vorderwand auf die Bodenbalken stellen. Unten zwei Winkel, dazu je zwei Latten als Stützen, quer zueinander.`,
+      `Zuerst die vorderste Diele auf die Bodenbalken schrauben, ${m(c.ver)} vor der Vorderwand. Auf ihr stehen die Pfosten 9 × 9 cm, je ${m(c.l)} lang. Unten zwei Winkel, dazu je zwei Latten als Stützen, quer zueinander.`,
       'Eine Schnur vom ersten zum letzten Pfosten berührt alle. In beide Richtungen stehen sie im Lot.',
-      'Den Pfosten zwischen zwei Balken stellen. Unter ihm muss bis zum Fundament alles massiv sein.',
+      'Einen Pfosten zwischen zwei Balken stellen. Unter der Diele fehlt dann der Halt: Dort ein Füllholz dazwischensetzen.',
       '',
       [SAEGE, WW, AS, 'Schnur'],
       [`${c.n} Pfosten 9 × 9, ${m(c.l)}`, `${c.n * 2} Winkel`, `${c.n * 2} Latten als Stützen`]
@@ -426,7 +426,7 @@ export const GBWTEXT = (() => {
   T.weiterePaare = c =>
     S(
       c.n === 1 ? 'Das mittlere Sparrenpaar' : 'Die übrigen Sparrenpaare',
-      `${c.n === 1 ? 'Dazwischen noch ein Paar' : `Noch ${zahl(c.n)} Paare`} nach der Schablone, alle ${cm(c.ab)} eins. ${c.glas ? 'Der Abstand kommt vom Glas: Jede Scheibe liegt links und rechts auf einem Sparren.' : 'Die Teilung vorher auf beiden Auflagern anzeichnen. Damit die Sparren die Wände nicht auseinanderschieben, bekommt jedes zweite Paar ein waagerechtes Brett als Zange, es ist nicht gezeichnet.'}`,
+      `${c.n === 1 ? 'Dazwischen noch ein Paar' : `Noch ${zahl(c.n)} Paare`} nach der Schablone, alle ${cm(c.ab)} eins. ${c.glas ? 'Der Abstand kommt vom Glas: Jede Scheibe liegt links und rechts auf einem Sparren.' : `Die Teilung vorher auf beiden Auflagern anzeichnen. Damit die Sparren ${c.offen ? 'die Pfetten' : 'die Wände'} nicht auseinanderschieben, bekommt jedes zweite Paar ein waagerechtes Brett als Zange, es ist nicht gezeichnet.`}`,
       c.glas
         ? 'Der Abstand stimmt oben und unten auf 2 mm. Erst jetzt messen und die Scheiben bestellen.'
         : 'Eine Latte quer über alle Sparren gelegt berührt jeden. Wo Luft ist, die Kerbe nacharbeiten.',
@@ -481,7 +481,7 @@ export const GBWTEXT = (() => {
     S(
       c.latten ? 'Montagelatten und Randsparren' : 'Randsparren anbringen',
       c.latten
-        ? `Quer über die Sparren ${zahl(c.latten)} Latten schrauben, sie halten Abstand und Lot. An ihren Enden, ${cm(c.ueb)} vor der Wand, hängen die ${zahl(c.n)} Randsparren. Sie liegen auf keiner Wand auf, endgültig trägt sie später die Dachschalung.`
+        ? `Quer über die Sparren ${zahl(c.latten)} Latten schrauben, sie halten Abstand und Lot. An ihren Enden, ${cm(c.ueb)} ${c.offen ? 'weiter außen' : 'vor der Wand'}, hängen die ${zahl(c.n)} Randsparren. ${c.offen ? 'Unter ihnen ist kein Holz' : 'Sie liegen auf keiner Wand auf'}, endgültig trägt sie später die Dachschalung.`
         : `Die ${zahl(c.n)} Randsparren stehen knapp vor der Wand. Sie werden ${c.first ? 'an Firstpfette und Querhölzern' : 'am Querholz'} festgeschraubt und schließen das Glasdach seitlich ab.`,
       'Die Randsparren laufen genau parallel zu ihren Nachbarn, oben wie unten derselbe Abstand.',
       c.latten
@@ -509,7 +509,7 @@ export const GBWTEXT = (() => {
       c.seiten > 1 ? 'Schalung bis zum First' : 'Schalung bis zum oberen Rand',
       `Noch ${c.n} Bretter, ${c.seiten > 1 ? 'links und rechts im Wechsel, damit das Gerüst gleichmäßig belastet wird' : 'eins nach dem anderen aufwärts'}.${c.latten ? ' Wo die Schalung eine Montagelatte erreicht, kommt die Latte ab: Jetzt halten die Bretter die Sparren.' : ''} Das letzte Brett der Länge nach passend sägen.`,
       `Alle fünf Reihen an beiden Seiten bis zum ${c.seiten > 1 ? 'First' : 'oberen Rand'} messen. Kleine Unterschiede auf die nächsten Bretter verteilen.`,
-      'Zwei Stöße übereinander. Wer ein Brett verlängert, stößt es auf einem Sparren und in jeder Reihe woanders.',
+      'Zwei Stöße übereinandersetzen. Wer ein Brett verlängert, stößt es auf einem Sparren und in jeder Reihe woanders.',
       'Nasse Schalung ist glatt wie Eis. Bei Regen aufhören.',
       ['Hammer', SAEGE, LEITER, BAND],
       []
@@ -1001,7 +1001,9 @@ export const GBWTEXT = (() => {
       `Oben, in der Mitte und unten gemessen: dreimal ${de(c.b * 100, 0)} cm. Auch über Kreuz ist es gleich.`,
       c.durch
         ? 'Das Futter an beiden Bauten festschrauben. Sie bewegen sich verschieden, nur am Anbau befestigen.'
-        : 'Den Rahmen nach dem Pfosten ausrichten. Der Pfosten darf ein wenig schief sein, der Rahmen nicht.',
+        : c.nr
+          ? 'Die Schwelle höher legen als die Dielen. Jeder stolpert darüber, und die Schubkarre kommt nicht hinein.'
+          : 'Den Rahmen nach dem Pfosten ausrichten. Der Pfosten darf ein wenig schief sein, der Rahmen nicht.',
       '',
       [WW, 'Keile', AS, WINKEL],
       [`${de(2 * c.h + c.b, 1)} m Futterbrett`, 'Schwelle aus hartem Holz', '8 Schrauben 6 × 100']
@@ -1011,10 +1013,17 @@ export const GBWTEXT = (() => {
     S(
       c.nr ? `Die ${c.nr + 1}. Tür einhängen` : c.dbl ? 'Doppeltür einhängen' : 'Tür einhängen',
       `${c.dbl ? 'Jeden Flügel' : 'Den Türflügel'}, ${de(c.lw * 100, 0)} × ${cm(c.h)} und rund ${kg(c.kg)}, auf Keile stellen und mit je einer Schraube an die Bänder hängen. Prüfen, dann erst alle Schrauben setzen. ${c.durch ? 'Die Tür schlägt in den Anbau auf.' : 'Die Tür geht nach außen auf, so bleibt innen Platz.'}`,
-      c.dbl
-        ? 'In der Mitte bleibt von oben bis unten derselbe Spalt, beide Flügel liegen in einer Ebene.'
-        : 'Die Tür bleibt in jeder Stellung stehen. Fällt sie zu, ist der Rahmen nicht im Lot.',
-      'Unten zu wenig Luft lassen. Bei Schnee und Laub geht sie dann nicht mehr auf, 8 mm reichen.',
+      c.nr
+        ? `Beide Türen stehen offen: Es zieht einmal quer durch, und kein Blatt schlägt zu${c.nr > 1 ? '. Auch hier' : ''}.`.replace(
+            '. Auch hier',
+            ''
+          )
+        : c.dbl
+          ? 'In der Mitte bleibt von oben bis unten derselbe Spalt, beide Flügel liegen in einer Ebene.'
+          : 'Die Tür bleibt in jeder Stellung stehen. Fällt sie zu, ist der Rahmen nicht im Lot.',
+      c.nr
+        ? 'Die Bänder auf die andere Seite setzen, ohne zu überlegen. Die Tür soll zu der Seite aufgehen, wo niemand im Weg steht.'
+        : 'Unten zu wenig Luft lassen. Bei Schnee und Laub geht sie dann nicht mehr auf, 8 mm reichen.',
       c.glas ? 'Glastüren nur zu zweit bewegen, Handschuhe tragen.' : '',
       [AS, 'Keile', 'Stechbeitel', WW],
       [`${c.dbl ? 6 : 3} Bänder`, 'Schloss und Griff', 'Schließblech']
@@ -1053,10 +1062,10 @@ export const GBWTEXT = (() => {
       [AS, 'Handsäge', BAND, WW],
       [`4 Holme 4 × 7, ${m(c.l)}`, `${c.staebe} Stäbe`]
     );
-  // c: { b, h }
+  // c: { b, h, wo }
   T.verandaStufe = c =>
     S(
-      'Stufe vor die Veranda',
+      `Stufe vor die ${c.wo || 'Veranda'}`,
       `Mittig davor eine Stufe, ${m(c.b)} breit und ${cm(c.h)} hoch, auf Gehwegplatten in Splitt. So sind es zwei gleiche Schritte hinauf.`,
       'Beide Schritte sind auf 5 mm gleich hoch. Über ungleiche Stufen stolpert jeder.',
       'Das Holz in den Rasen legen. Nach einem Winter ist es faul und schief.',
@@ -1274,7 +1283,261 @@ export const GBWTEXT = (() => {
       '',
       [AS, WW, BAND]
     );
-  //@@OFFEN@@
+  // ---------------------------------------------------------------- open structures ----------------------------------------------------------------
+  // two props and a batten where no king post carries the ridge
+  T.hilfsstuetzen = c =>
+    S(
+      'Zwei Hilfsstützen unter den First',
+      `Ein offenes Dach hat keine Giebelwand, an der sich etwas halten könnte. Deshalb stehen für diesen Tag zwei Stützen in der Mitte, ${m(c.l)} hoch, jede mit zwei schrägen Füßen gegen das Kippen, und obenauf eine Latte. An ihr finden die Sparren Halt, bis sie verschraubt sind.`,
+      'Die Latte liegt waagerecht und genau in der Mitte zwischen beiden Traufen.',
+      'Die Sparren ohne Hilfe zu zweit gegeneinanderlehnen. Ein Paar steht so nie im Lot.',
+      '',
+      [SAEGE, WW, AS, BAND],
+      ['2 Kanthölzer als Stützen', '4 Latten für die Füße', '1 Latte']
+    );
+  // c: { tisch, l, lfm }
+  T.tisch = c =>
+    S(
+      c.tisch ? 'Tisch und zwei Bänke bauen' : 'Bank bauen',
+      `${c.tisch ? 'Zuerst die drei Gestelle' : 'Zuerst das Gestell'} aus Kantholz verschrauben, dann die Bretter mit 1 cm Fuge auflegen, zusammen ${de(c.lfm, 0)} m. Von unten schrauben, dann bleibt die Fläche glatt und das Wasser steht in keinem Schraubenloch.`,
+      'Nichts wackelt, wenn sich jemand auf die Kante setzt. Kippelt ein Bein, ein wenig davon absägen.',
+      'Die Kanten scharf lassen. Einmal mit dem Schleifklotz brechen, dann splittert nichts.',
+      '',
+      [AS, 'Handsäge', WINKEL, 'Schleifpapier'],
+      [`${de(c.lfm, 0)} m Bretter 9 × 2,8`, 'Kanthölzer 5 × 5', 'Edelstahlschrauben']
+    );
+  // c: { rm }
+  T.brennholz = c =>
+    S(
+      'Brennholz stapeln',
+      `Die Scheite quer einschichten, die Schnittflächen nach vorn, gut ${de(c.rm, 1)} Raummeter. Hinten eine Handbreit Luft lassen. So zieht der Wind hindurch, und das Holz ist nach zwei Sommern trocken.`,
+      'Der Stapel lehnt ganz leicht nach hinten und kippt nicht, wenn man oben ein Scheit herauszieht.',
+      'Frisches Holz mit einer Plane zudecken. Es braucht Wind, unter der Plane schimmelt es.',
+      'Kinder nicht auf den Stapel klettern lassen.',
+      ['Handschuhe', 'Schubkarre'],
+      [`${de(c.rm, 1)} Raummeter Brennholz`]
+    );
+  // c: { n, m3 (concrete), an, glas }
+  T.betonLoecher = c =>
+    S(
+      `${c.n} Löcher graben`,
+      `An jedem Punkt ein Loch von ${de(c.k * 100, 0)} × ${cm(c.k)} abstechen und 80 cm tief graben, bis in den gewachsenen Boden. So tief friert es hier nicht. Unten 10 cm Schotter hineingeben und feststampfen, dann läuft Wasser unter dem Beton weg.`,
+      'Der Zollstock steht in jedem Loch auf derselben Tiefe, gemessen von der Schnur.',
+      'Oben breit und unten spitz graben. Ein solcher Klotz hebt sich im Frost wie ein Korken.',
+      c.an
+        ? 'Am Haus immer nur ein Loch offen haben und gleich betonieren, sonst gibt der Boden unter der alten Wand nach.'
+        : 'Offene Löcher abdecken, wenn ihr geht.',
+      ['Spaten', 'Handbagger oder Erdbohrer', 'Handstampfer', 'Schubkarre'],
+      [`rund ${kg(c.n * c.k * c.k * 0.1 * 1700)} Schotter 0–32`]
+    );
+  T.betonSchalen = c =>
+    S(
+      'Schalrahmen setzen',
+      `Über jedes Loch einen Rahmen aus vier Brettern. Er formt den Kopf, der ${cm(c.ueber)} aus dem Boden schaut. Mit der Schnur alle ${c.n} Rahmen in eine Flucht und mit der Wasserwaage auf eine Höhe bringen.`,
+      'Von oben entlang der Schnur geschaut liegen alle Rahmen genau in einer Reihe.',
+      'Den Kopf bündig mit dem Rasen enden lassen. Dann steht das Holz bei jedem Regen im Wasser.',
+      '',
+      ['Hammer', WW, 'Handsäge', 'Schnur'],
+      [`${c.n * 4} Brettstücke, 35 cm`, 'Nägel']
+    );
+  T.betonGiessen = c =>
+    S(
+      'Beton mischen und einfüllen',
+      `Zusammen rund ${m3(c.m3)} Beton, von Hand in kleinen Portionen: ein Teil Zement, vier Teile Kies, nur so viel Wasser, dass die Mischung erdfeucht bleibt. Einfüllen, stochern, oben glatt abziehen${c.schuh ? ' und in jeden Kopf gleich den Pfostenschuh drücken' : ''}.`,
+      c.schuh
+        ? 'Die Pfostenschuhe stehen senkrecht und in einer Flucht. Danach zwei Tage warten, bevor Last darauf kommt.'
+        : 'Wenn keine Blasen mehr aufsteigen und die Oberfläche geschlossen ist, ist der Beton dicht. Danach zwei Tage warten.',
+      'Zu viel Wasser. Der Beton läuft dann schön, wird aber nie richtig fest.',
+      'Frischer Beton ätzt. Handschuhe und Brille tragen, Spritzer sofort abwaschen.',
+      ['Mischkübel', 'Schaufel', 'Eimer', 'Latte', 'Kelle'],
+      [
+        `${Math.ceil((c.m3 * 320) / 25)} Sack Zement`,
+        `${de(c.m3 * 1.85, 1)} t Kies 0–16`,
+        ...(c.schuh ? [`${c.n} Pfostenschuhe`] : []),
+      ]
+    );
+  // c: { n, q, l, l2 (the high row), an, latten }
+  T.pfosten1 = c =>
+    S(
+      'Der erste Pfosten',
+      `Nach zwei Tagen die Schalbretter abnehmen und die Löcher verfüllen. Den Pfosten ${c.q} × ${c.q} cm auf ${m(c.l)} sägen, in den Pfostenschuh stellen und mit der Zwinge halten. Zwei Latten als Stützen anschrauben, quer zueinander, unten an Pflöcke. Dann erst den Schuh verschrauben.`,
+      'Die Wasserwaage zeigt an zwei Seiten senkrecht. Nach dem Schrauben noch einmal prüfen.',
+      'Nur eine Stütze setzen. In die andere Richtung kippt der Pfosten beim ersten Windstoß.',
+      'Einer hält den Pfosten, bis beide Stützen fest sind.',
+      [SAEGE, WW, AS, ZWINGEN, 'Hammer'],
+      [`1 Pfosten ${c.q} × ${c.q}, ${m(c.l)}`, '2 Latten', '2 Pflöcke', '2 Schlossschrauben']
+    );
+  T.pfosten2 = c =>
+    S(
+      c.n === 1 ? 'Der zweite Pfosten' : 'Die übrigen Pfosten',
+      `Noch ${c.n === 1 ? 'ein Pfosten, auch er' : zahl(c.n) + ' Pfosten, jeder'} mit zwei Stützen.${c.l2 > c.l + 0.01 ? ` Die Reihe ${c.hoch} ist ${m(c.l2)} lang, damit das Dach Gefälle bekommt.` : ''} Die Höhe nicht am Boden messen, sondern mit der Schlauchwaage vom ersten Pfosten übertragen.`,
+      c.n === 1
+        ? 'Eine gerade Latte über beide Köpfe gelegt liegt genau waagerecht.'
+        : 'Eine Schnur vom ersten zum letzten Pfosten einer Reihe berührt alle dazwischen.',
+      'Alle Pfosten gleich lang sägen, ohne die Köpfe zu messen. Kein Fundament liegt ganz genau.',
+      '',
+      [SAEGE, 'Schlauchwaage', AS, WW, 'Schnur'],
+      [`${c.n} Pfosten ${c.q} × ${c.q}`, `${c.n * 2} Latten`, `${c.n * 2} Pflöcke`]
+    );
+  // c: { n, l, kg, quer: 'Fußpfette' | 'Zange' | null, lq, steif (knee braces follow) }
+  T.pfetten = c =>
+    S(
+      c.quer ? `Pfetten und ${c.quer}n auflegen` : c.n > 1 ? 'Pfetten auflegen' : 'Pfette auflegen',
+      `${c.n > 1 ? 'Auf jede Pfostenreihe eine Pfette' : 'Auf die Pfosten kommt die Pfette'} 8 × 14 cm, ${m(c.l)} lang und rund ${kg(c.kg)} schwer. Zu zweit hinaufheben, auf jedem Pfosten mit zwei Winkeln verschrauben.${c.quer === 'Fußpfette' ? ` Links und rechts verbindet je eine Fußpfette von ${m(c.lq)} die Reihen, auf ihr stehen später die Sparren.` : c.quer === 'Zange' ? ` Zwei Zangen von ${m(c.lq)} halten die Reihen zusammen, sonst schiebt das Dach sie auseinander.` : ''}`,
+      'Jede Pfette ist waagerecht und steht links und rechts gleich weit über.',
+      'Die Pfette zwischen zwei Pfosten stoßen. Ein Stoß gehört genau über einen Pfosten.',
+      'Auf Böcken stehen, nicht auf der letzten Leitersprosse. Einer sagt an, beide heben gleichzeitig.',
+      ['zwei Böcke', AS, WW, ZWINGEN],
+      [
+        `${c.n > 1 ? c.n + ' Kanthölzer' : '1 Kantholz'} 8 × 14, ${m(c.l)}`,
+        ...(c.quer ? [`2 Kanthölzer 8 × 14, ${m(c.lq)}`] : []),
+        'Winkel',
+      ]
+    );
+  // c: { n }
+  T.kopfbaender = c =>
+    S(
+      'Kopfbänder einsetzen',
+      `Zwischen Pfosten und Pfette ${zahl(c.n)} schräge Hölzer 7 × 7 cm unter 45°, 78 cm an der langen Kante. Sie machen aus jeder Ecke ein Dreieck, und ein Dreieck lässt sich nicht verschieben. Danach dürfen die Stützen weg.`,
+      'Beide Schnittflächen liegen satt an. Kräftig am Pfosten rütteln: Nichts gibt nach.',
+      'Die Kopfbänder weglassen, weil es ja schon steht. Ohne sie legt der erste Sturm das Dach um.',
+      '',
+      [SAEGE, AS, WINKEL, 'Bohrer 6 mm'],
+      [`${c.n} Kanthölzer 7 × 7, 80 cm`, `${c.n * 4} Schrauben 6 × 160`]
+    );
+  // c: { n, l, ab, ueb }
+  T.auflage = c =>
+    S(
+      'Auflagehölzer für die Ranken',
+      `Quer über die Pfetten ${c.n} Hölzer 5 × 14 cm, hochkant, je ${m(c.l)} lang, alle ${cm(c.ab)} eins. An den Auflagern 2 cm tief ausklinken, dann kippen sie nicht. Sie stehen vorn und hinten ${cm(c.ueb)} über.`,
+      'Alle Enden liegen in einer Linie. Eine Schnur vom ersten zum letzten zeigt es.',
+      'Die Hölzer flach legen. Hochkant trägt dasselbe Holz fast das Dreifache.',
+      'Zu zweit von zwei Leitern aus auflegen.',
+      ['Handsäge', 'Stechbeitel', AS, LEITER, 'Schnur'],
+      [`${c.n} Kanthölzer 5 × 14, ${m(c.l)}`, `${c.n * 2} Holzbauschrauben 8 × 200`]
+    );
+  // c: { rows, m }
+  T.latten = c =>
+    S(
+      'Lattenwände anschrauben',
+      `An Rückwand und Seiten Latten 9 × 2 cm mit 5 cm Luft dazwischen, ${c.reihen} Reihen, zusammen ${de(c.lfm, 0)} m. Unten beginnen, ein Klotz von 5 cm als Lehre hält den Abstand. Die Vorderseite bleibt offen.`,
+      'Die Latten laufen an den Ecken auf gleicher Höhe um. Jetzt halten sie auch das Gerüst im Winkel.',
+      'Die Wände dicht machen. Das Holz braucht Wind, sonst schimmelt es unter dem besten Dach.',
+      '',
+      [AS, SAEGE, WW, 'Klotz 5 cm'],
+      [`${de(c.lfm * 1.05, 0)} m Latten 9 × 2`, `${auf(c.lfm * 1.6, 50)} Edelstahlschrauben`]
+    );
+  // c: { n, l }
+  T.lagerUnten = c =>
+    S(
+      `${Zahl(c.n)} Lagerhölzer auf den Boden`,
+      `Kanthölzer 8 × 8 cm, je ${m(c.l)} lang, auf flache Steine legen und ausrichten. Auf ihnen liegt das Brennholz eine Handbreit über der Erde, und der Wind kommt von unten heran.`,
+      'Eine Latte quer über alle liegt überall auf.',
+      'Paletten oder Holz direkt auf die Erde legen. Die unterste Lage ist im Frühjahr verfault.',
+      '',
+      ['Spaten', WW],
+      [`${c.n} Kanthölzer 8 × 8, ${m(c.l)}`, 'flache Steine']
+    );
+  // c: { m2 }
+  T.kiesboden = c =>
+    S(
+      'Kiesboden einbauen',
+      `Die Grasnarbe abheben, ein Vlies auslegen und Kies 8–16 etwa 5 cm hoch einfüllen, zusammen ${de(c.m2 * 0.05 * 1.7, 1)} t auf ${de(c.m2, 1)} m². Mit dem Rechen eben ziehen. Regen versickert, und unter den Schuhen bleibt es sauber.`,
+      'Der Kies liegt bündig mit dem Rasen, der Mäher fährt darüber.',
+      'Das Vlies sparen. Nach zwei Sommern wächst mehr Löwenzahn als Kies zu sehen ist.',
+      '',
+      ['Spaten', 'Schubkarre', 'Rechen'],
+      [`${de(c.m2 * 0.05 * 1.7, 1)} t Kies 8–16`, `${auf(c.m2 * 1.1, 1)} m² Vlies`]
+    );
+  // ---- lean-tos. c: { l, kg, n (anchors), h }
+  T.streichbalken = c =>
+    S(
+      'Streichbalken an die Hauswand',
+      `Die Höhe an der Wand anzeichnen: Oberkante ${m(c.h)} über dem Boden, mit der Schlauchwaage auf ganzer Länge. Den Balken 6 × 16 cm, ${m(c.l)} lang und rund ${kg(c.kg)} schwer, mit zwei Latten von unten abstützen und alle 60 cm verankern. Er trägt später die obere Hälfte des Dachs.`,
+      'In einer Bretterwand sitzt jede Schraube in einem Ständer. Klopfen verrät ihn: Dort klingt es dumpf.',
+      'Nur in die Bretter schrauben. Sie halten den Balken, aber nie ein Dach mit Schnee.',
+      'Vor dem Bohren prüfen, ob in der Wand eine Leitung liegt. Bei alten Wänden vorher einen Zimmermann fragen.',
+      ['Schlauchwaage', 'Akkubohrer', AS, 'Ringschlüssel', 'Ortungsgerät'],
+      [`1 Kantholz 6 × 16, ${m(c.l)}`, `${c.n} Anker M12 mit Scheibe`, 'Dichtband hinter dem Balken']
+    );
+  // on the house's roof. c: { n, l, h }
+  T.dachhalter = c =>
+    S(
+      'Pfette auf das Hausdach stellen',
+      `Unter der niedrigen Traufe wäre keine Stehhöhe. Deshalb sitzen ${zahl(c.n)} Sparrenhalter aus Stahl auf dem Dach des Hauses, 30 cm hinter der Wand, jeder durch die Deckung in einen Sparren geschraubt und mit einer Manschette abgedichtet. Darauf kommt die Pfette 8 × 14 cm, ${m(c.l)} lang.`,
+      'Jeder Halter sitzt genau über einem Sparren. Von innen ist die Schraubenspitze im Holz zu sehen.',
+      'Zwischen zwei Sparren in die Bretter schrauben. Der Wind reißt das neue Dach mitsamt dem alten heraus.',
+      'Ob das alte Dach die Last trägt, vorher einen Zimmermann fragen. Dachleiter einhängen.',
+      ['Akkubohrer', 'Ringschlüssel', 'Dachleiter', WW],
+      [`${c.n} Sparrenhalter mit Manschette`, `1 Kantholz 8 × 14, ${m(c.l)}`, 'Dichtmasse']
+    );
+  // the veranda's deck. c: { n, m, l }
+  T.unterlagen = c =>
+    S(
+      'Auflager für das Holzdeck',
+      `Unter das Deck kommen ${c.n} Betonsteine in Schotter, alle auf einer Höhe. Die Schnur läuft ${cm(c.h)} über dem Boden, das ist die Unterkante der Balken.`,
+      'Eine lange Latte über drei Steinen wackelt nicht.',
+      'Die Balken direkt auf die Erde legen. Ohne Luft darunter fault das Deck von unten.',
+      '',
+      ['Spaten', 'Handstampfer', 'Gummihammer', WW],
+      [`${c.n} Betonsteine`, 'Schotter und Splitt']
+    );
+  // c: { n, l, ab }
+  T.unterzuege = c =>
+    S(
+      'Unterzüge auf die Fundamente',
+      `Auf jede Reihe Fundamente ein Kantholz 8 × 8 cm, ${m(c.l)} lang${c.n > 1 ? `, die Reihen liegen ${m(c.ab)} auseinander` : ''}. Darunter je ein Stück Dachpappe, dann zieht das Holz kein Wasser aus dem Beton. Mit einem Winkel und einem Dübel an jedem Fundament festmachen. Auf diesen Hölzern liegen gleich alle Balken.`,
+      `${c.n > 1 ? 'Eine lange Latte quer über alle liegt überall auf' : 'Die Wasserwaage steht auf ganzer Länge in der Mitte'}. Kleine Lücken mit Plättchen aus hartem Kunststoff unterlegen.`,
+      'Mit Holzkeilen unterlegen. Sie werden weich und rutschen heraus, dann federt das Deck.',
+      '',
+      [WW, 'Latte 2 m', 'Schlagbohrer', AS],
+      [`${c.n > 1 ? c.n + ' Kanthölzer' : '1 Kantholz'} 8 × 8, ${m(c.l)}`, 'Dachpappe', 'Winkel und Dübel']
+    );
+  // c: { n, l, ab, wo }
+  T.deckbalken = c =>
+    S(
+      `${Zahl(c.n)} Balken für das Deck`,
+      `${Zahl(c.n)} Balken 6 × 12 cm hochkant auflegen, je ${m(c.l)} lang, alle ${cm(c.ab)} einer. Unter jedes Auflager ein Stück Dachpappe. Die beiden äußeren zuerst, mit einer Schnur dazwischen, dann die übrigen.`,
+      c.frei
+        ? 'Eine lange gerade Latte, quer über alle gelegt, berührt jeden Balken.'
+        : 'Alle Oberkanten liegen in einer Ebene, mit 1 cm Gefälle je Meter vom Haus weg.',
+      'Die Balken flach legen, um Höhe zu sparen. Sie federn bei jedem Schritt.',
+      '',
+      [AS, WW, 'Schnur', 'Latte 2 m'],
+      [`${c.n} Kanthölzer 6 × 12, ${m(c.l)}`, 'Dachpappe', 'Winkel']
+    );
+  // c: { n, l, balken, m2, frei (not at a wall) }
+  T.deckdielen = c =>
+    S(
+      `${c.n} Terrassendielen verschrauben`,
+      `Dielen ${de(c.dick * 1000, 0)} mm dick, ${m(c.l)} lang, mit 5 mm Fuge quer über die Balken. ${c.frei ? 'Mit der ganzen Diele vorn beginnen, dort sieht man sie.' : 'Am Haus beginnen und dort 1 cm Luft lassen.'} Auf jedem Balken zwei Schrauben aus Edelstahl, vorgebohrt, sonst reißt die Lärche.`,
+      'Die Schraubenköpfe liegen in einer Linie. Eine Schnur vorspannen, dann stimmt es von allein.',
+      'Ohne Fuge verlegen. Beim ersten Regen quellen die Dielen und drücken sich hoch.',
+      '',
+      [AS, 'Bohrer mit Senker', SAEGE, 'Abstandshalter 5 mm'],
+      [`${de(c.m2 * 1.08, 1)} m² Dielen mit Verschnitt`, `${auf(c.n * c.balken * 2, 50)} Edelstahlschrauben 5 × 60`]
+    );
+  T.blenden = c =>
+    S(
+      'Blenden ringsum',
+      `${Zahl(c.n)} Bretter schließen die offenen Seiten. Unten ${c.luft < 0.02 ? 'bleibt ringsum' : 'bleiben ringsum'} ${cm(c.luft)} Luft zum Boden, damit es unter dem Deck trocknet${c.luft >= 0.02 && c.luft < 0.07 ? ' und trotzdem kein Ball darunterrollt' : ''}.`,
+      'Die Oberkante liegt bündig mit den Dielen, niemand bleibt mit dem Schuh hängen.',
+      'Alles dicht verschließen. Dann steht die Feuchte unter dem Deck.',
+      '',
+      [AS, SAEGE, WW],
+      [`${de(c.lfm, 1)} m Blendbrett`, 'Edelstahlschrauben']
+    );
+  // c: { felder, staebe, h, pfosten }
+  T.gelaenderDeck = c =>
+    S(
+      'Geländer mit offenem Zugang',
+      `${c.pfosten ? `Zuerst ${zahl(c.pfosten)} kurze Pfosten, wo kein großer steht. Dann in` : 'In'} jedes Feld einen Handlauf in ${cm(c.h)} Höhe und einen Untergurt, dazwischen zusammen ${c.staebe} Stäbe. Der Zugang in der Mitte bleibt offen.`,
+      'Kein Zwischenraum ist breiter als 12 cm, und am Handlauf wackelt nichts.',
+      'Stäbe von außen annageln. Wer sich anlehnt, drückt sie heraus: von oben und unten verschrauben.',
+      'Bevor sich jemand anlehnt, mit dem ganzen Gewicht daran ziehen.',
+      [AS, SAEGE, BAND, WW],
+      [`${c.felder} Handläufe und Untergurte`, `${c.staebe} Stäbe 2,8 × 2,8`, `${c.staebe * 2} Schrauben`]
+    );
   return { T, S, de, m, cm, grad, zahl, Zahl, stk, kg, m3, und, auf };
 })();
 if (typeof window !== 'undefined') window.GBWTEXT = GBWTEXT;
