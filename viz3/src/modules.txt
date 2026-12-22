@@ -205,6 +205,8 @@ gbau/gb_gelaende_werk.js    # echt-bauen gelaende how they and the ponds, beds a
 gbau/gb_form.js            # natur free forms: smooth lines and outlines, triangles, strokes by hand, drifts – pure (GBFORM)
 gbau/gb_mehr_formen.js     # natur paths, beds, meadows, places, mounds, hedges, fences, walls in free forms – pure
 gbau/gb_mehr_haeuser.js    # natur more buildings for the library – pure
+gbau/gb_spass_rein.js      # natur-spass the physics of what is fun: a loaded rope, the ride on it, a trebuchet, flight, swings, rolling balls – pure, imports nothing (GBSPREIN)
+gbau/gb_spass.js           # natur-spass what is fun to build and to use, from the kit's real parts – pure (GBSPASS)
 gbau/gb_mehr_aussen.js     # natur more things for outside – pure
 gbau/gb_mehr_bach.js       # natur what makes the banks of the brook beautiful – pure
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
