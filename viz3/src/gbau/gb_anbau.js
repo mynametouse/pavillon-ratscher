@@ -3,106 +3,93 @@
 // Bestehendes verändert, vielleicht Anbauten macht. Anbauten finde ich sogar wichtiger als verschieben.“ A lean-to of the catalogue
 // (GBKAT type with `anbau`: the canopy, the veranda – gbau/gb_bau.js builds them) belongs at a wall: set down within reach of a
 // building that stands – one of today or a planned closed house – it takes hold of the nearest wall: its back flush on the wall's line,
-// turned square to it, slid along so that it stays within the wall where it fits. Its roof may reach as high as the house's eaves allow:
-// measured on the model of a building of today (a ray from above just inside the wall's line – the roof's skin there), taken from the
-// construction of a planned one.
-//   GBANBAU.wand(w, d, x, y, hosts, reich?)   the wall for a lean-to w wide and d deep whose middle is at (x, y), among
-//                                             hosts [{ key, name, P: footprint polygon }] → { x, y, az, key, name, a, b, n } | null
+// turned square to it, slid along so that it stays within the wall where it fits.
+// echt-bauen passung (22.12.2026): how it meets the house – under the eaves, under the gable's verge, on the roof, free before the
+// overhang – is measured on the house's own shape and chosen by gbau/gb_passung_rein.js, so that nothing ever cuts through it:
+//   GBANBAU.wand(w, d, x, y, hosts, reich?)   the wall for a thing w wide and d deep whose middle is at (x, y) – a terrace
 //                                             (pure: gbau/gb_anbau_rein.js)
-//   GBANBAU.hosts(items, ohne, built)         the buildings a lean-to may lean on: those of today as the planner's site has them
-//                                             (the pavilion too), planned closed houses as 'p:' + id
-//   GBANBAU.ort(it, x, y, items, built)       where the lean-to `it` would stand when it is moved to (x, y): { x, y, az, an, name } | null
-//   GBANBAU.anlegen(it, items, built)         the same for where it stands, with the height under the eaves:
-//                                             { x, y, az, an, traufe, name } | null (no wall within reach: it stands free)
-//   GBANBAU.traufe(key, a, b, n, items, built, span?)  how high a roof may reach at that wall (m above the ground), 0: no limit known
+//   GBANBAU.hosts(items, ohne, built)         the houses something may lean on (GBPASSUNG.haeuser: their real walls)
+//   GBANBAU.ort(it, x, y, items, built)       where the thing `it` would stand when it is moved to (x, y): { x, y, az, an, name, a, b, n,
+//                                             o: the options that go with the place (form, fuge, traufe, aufz, wirt, w …) } | null
+//   GBANBAU.anlegen(it, items, built)         the same for where it stands | null (no wall within reach: it stands free)
+//   GBANBAU.formen(it, items, built)          every way of building at the wall it stands at, for the properties: [{ form, name, geht,
+//                                             grund, w, licht … }] | null
 // garten-oeffnung: a room built on to a planned house has a passage into it where that house's wall has one (a passage or a door of
 // its list, gbau/gb_oeffnung_rein.js): anlegen writes the same opening into the room's own options (durch) – its back wall is then
-// open at the same place – and takes it out again when the house, its wall or the room's place no longer give one.
-import * as THREE from 'three';
-import { BUILD } from '../core/geo.js';
-import { GPLAN } from '../gplan/gplan.js';
+// open at the same place – and takes it out again when the house, its wall or the room's place no longer give one. (passung: a door a
+// building of today has there leads into the room the same way.)
 import { GBKAT } from './gb_katalog.js';
-import { GBREGELN } from './gb_regeln.js';
+import { GBPASSREIN } from './gb_passung_rein.js';
+import { GBPASSUNG } from './gb_passung.js';
 import { GBANBAUREIN } from './gb_anbau_rein.js';
 import { GBOEFFREIN } from './gb_oeffnung_rein.js';
 export const GBANBAU = (() => {
   const { REICH, wand } = GBANBAUREIN,
-    r2 = v => Math.round(v * 100) / 100;
-  function hosts(items, ohne, built) {
-    const L = [],
-      S = GPLAN.site ? GPLAN.site() : null;
-    for (const b of (S && S.buildings) || [])
-      if (b.foot && b.foot.length > 2) L.push({ key: b.key, name: b.name, P: b.foot });
-    for (const it of items || []) {
-      if (it.id === ohne) continue;
-      const B = built(it);
-      if (B && B.facts.geschlossen)
-        L.push({ key: 'p:' + it.id, name: B.facts.name, P: GBREGELN.corners(it, GBREGELN.wallRect(B)) });
-    }
-    return L;
-  }
-  // the roof's skin of a building of today just inside a wall's line, at its lowest along the stretch t0 … t1 of the wall (shares of
-  // its length) the lean-to covers. Where nothing is found 6 cm inside (a footprint wider than the walls) the rays go further in.
-  const RC = new THREE.Raycaster(),
-    AB = new THREE.Vector3(0, -1, 0),
-    VON = new THREE.Vector3();
-  function dachAn(root, a, b, n, t0 = 0.08, t1 = 0.92, tiefen = [0.06, 0.2, 0.4]) {
-    if (!root) return 0;
-    root.updateMatrixWorld(true);
-    RC.far = 40;
-    for (const rein of tiefen) {
-      let min = Infinity;
-      for (const f of [0, 0.25, 0.5, 0.75, 1]) {
-        const t = t0 + (t1 - t0) * f,
-          x = a[0] + (b[0] - a[0]) * t - n[0] * rein,
-          y = a[1] + (b[1] - a[1]) * t - n[1] * rein;
-        RC.set(VON.set(x, 30, -y), AB);
-        const hit = RC.intersectObject(root, true).find(q => q.object.visible);
-        if (hit && hit.point.y > 1.2) min = Math.min(min, hit.point.y);
-      }
-      if (Number.isFinite(min)) return min;
-    }
-    return 0;
-  }
-  // how high a lean-to's roof may reach at a wall: under the eaves of the house. span: { x, y, w } – where the lean-to stands and how
-  // wide it is (default: the whole wall)
-  function traufe(key, a, b, n, items, built, span) {
-    if (typeof key === 'string' && key.startsWith('p:')) {
-      const it = (items || []).find(q => 'p:' + q.id === key),
-        B = it ? built(it) : null;
-      // a planned house: the top of its (lower) walls – a lean-to's roof ends under its eaves
-      return B ? r2(B.facts.wand - 0.02) : 0;
-    }
-    const Bd = BUILD[key],
-      le = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    let t0 = 0.08,
-      t1 = 0.92;
-    if (span) {
-      const tm = ((span.x - a[0]) * (b[0] - a[0]) + (span.y - a[1]) * (b[1] - a[1])) / (le * le),
-        hw = span.w / 2 / le;
-      t0 = Math.max(0.04, tm - hw);
-      t1 = Math.min(0.96, tm + hw);
-    }
-    const z = Bd && Bd.root && Bd.root.visible ? dachAn(Bd.root, a, b, n, t0, t1) : 0;
-    // under the roof's build-up at the wall
-    if (z > 1.2) {
-      // where the roof rises behind the wall (the eaves' side): its skin 30 cm inside the wall's line – a lean-to may be set on it
-      const z3 = dachAn(Bd.root, a, b, n, t0, t1, [0.36]);
-      if (span) span.aufz = z3 > z + 0.04 ? r2(z3) : 0;
-      return r2(z - 0.15);
-    }
-    // nothing measured (the pavilion, a building not shown in this phase): well under its height as the site has it
-    const S = GPLAN.site ? GPLAN.site() : null,
-      h = Math.max(0, ...((S && S.buildings) || []).filter(q => q.key === key).map(q => q.h || 0));
-    return h > 2.2 ? r2(Math.min(h - 0.6, 3.2)) : 0;
-  }
+    r2 = v => Math.round(v * 100) / 100,
+    hosts = (items, ohne, built) => GBPASSUNG.haeuser(items, ohne, built);
   // a lean-to (anbau) or a terrace that lies against a wall (anWand, V20y)
   const istAnbau = it => !!(it && GBKAT.typ(it.typ) && (GBKAT.typ(it.typ).anbau || GBKAT.typ(it.typ).anWand));
+  // the options it was wished with: a width taken back to fit (wn: the wished one, wg: the one given for it) counts as wished
+  // too, and so does a depth (dn, dg). wa: a winter garden set down without a width of its own chooses the best one at a gable
+  const wunsch = it => {
+    const o = GBKAT.opts(it.typ, it.o || {});
+    if (o.wn) o.w = o.wn;
+    if (o.dn) o.d = o.dn;
+    if (it.typ === 'anbau-wintergarten' && !it.id && !(it.o && Number.isFinite(it.o.w))) o.wa = true;
+    if (o.wa) o.w = GBKAT.typ(it.typ).def.w;
+    return o;
+  };
+  // the options that go with a place: how it is built there, what was measured
+  function passend(it, o, q) {
+    const { W, F, H } = q,
+      r = {
+        an: H.key,
+        form: F.form,
+        fuge: F.fuge,
+        traufe: F.traufe || 0,
+        aufz: F.aufz || 0,
+        wirt: GBPASSREIN.wirt(W.R, W, F.s, F.w, F.d),
+        w: F.w,
+        d: F.d,
+      };
+    if (o.wa) Object.assign(r, { wa: true, wg: F.w });
+    else if (F.w < o.w - 0.05) Object.assign(r, { wn: o.w, wg: F.w });
+    if (F.d < o.d - 0.05) Object.assign(r, { dn: o.d, dg: F.d });
+    return r;
+  }
+  function suche(it, x, y, items, built) {
+    const o = wunsch(it),
+      q = GBPASSREIN.ort(GBKAT.typ(it.typ), o, x, y, hosts(items, it.id, built), GBPASSUNG.tabu(items, it, built));
+    return q && { q, o };
+  }
   function ort(it, x, y, items, built) {
     if (!istAnbau(it) || (it.o && it.o.frei)) return null;
-    const o = GBKAT.opts(it.typ, it.o || {}),
-      r = wand(o.w, o.d, x, y, hosts(items, it.id, built));
-    return r ? { x: r.x, y: r.y, az: r.az, an: r.key, name: r.name, a: r.a, b: r.b, n: r.n } : null;
+    // a terrace: flush against the wall, nothing to fit
+    if (!GBKAT.typ(it.typ).anbau) {
+      const o = GBKAT.opts(it.typ, it.o || {}),
+        r = wand(o.w, o.d, x, y, hosts(items, it.id, built));
+      return r ? { x: r.x, y: r.y, az: r.az, an: r.key, name: r.name, a: r.a, b: r.b, n: r.n, o: { an: r.key } } : null;
+    }
+    const f = suche(it, x, y, items, built);
+    if (!f) return null;
+    const { q, o } = f;
+    return {
+      x: r2(q.x),
+      y: r2(q.y),
+      az: r2(q.az),
+      an: q.H.key,
+      name: q.H.name,
+      a: q.W.a,
+      b: q.W.b,
+      n: q.W.n,
+      F: q.F,
+      o: passend(it, o, q),
+    };
+  }
+  function formen(it, items, built) {
+    if (!it || !GBKAT.typ(it.typ) || !GBKAT.typ(it.typ).anbau || (it.o && it.o.frei)) return null;
+    const f = suche(it, it.x, it.y, items, built);
+    return f ? f.q.L.map(e => Object.assign({ gewaehlt: e === f.q.F }, e)) : null;
   }
   // garten-oeffnung: a thing's frame in the site – its middle and the unit vector of its x axis (as GB3D.rotOf)
   const rahmen = q => {
@@ -130,9 +117,18 @@ export const GBANBAU = (() => {
   }
   function durchSetzen(it, r, items) {
     if (!it.o) return;
-    const D = durchLage(it, r, items);
+    // (passung: a room with a joint before the house has none)
+    const f = r && r.o,
+      D = f && f.form === 'frei' ? null : durchLage(it, r, items);
     if (D && D.sp) it.o.durch = { a: D.sp.a, b: D.sp.b, h: D.sp.h };
     else delete it.o.durch;
+    // passung: a building of today has a door there – the room's back wall is open at the same place
+    const t =
+      f && f.form === 'pult' && !String(r.an).startsWith('p:') && GBKAT.typ(it.typ).anbau === 'raum'
+        ? f.wirt.oeff.find(q => q.tuer && q.a > -f.w / 2 + 0.2 && q.b < f.w / 2 - 0.2)
+        : null;
+    if (t)
+      it.o.durch = { a: r2((t.a + t.b) / 2), b: r2(t.b - t.a), h: r2(Math.max(1.6, Math.min(2.2, t.h - GBPASSREIN.MASS.ZF))) };
   }
   function anlegen(it, items, built) {
     const r = ort(it, it.x, it.y, items, built);
@@ -147,13 +143,9 @@ export const GBANBAU = (() => {
       r.az = it.az;
     }
     // (a terrace has no roof to fit)
-    if (!GBKAT.typ(it.typ).anbau) return r;
-    const span = { x: r.x, y: r.y, w: GBKAT.opts(it.typ, it.o || {}).w, aufz: 0 };
-    r.traufe = traufe(r.an, r.a, r.b, r.n, items, built, span);
-    r.aufz = span.aufz;
-    durchSetzen(it, r, items); // garten-oeffnung: the passage into a planned house, as its wall has it
+    if (GBKAT.typ(it.typ).anbau) durchSetzen(it, r, items); // garten-oeffnung: the passage into the house, as its wall has it
     return r;
   }
-  return { REICH, wand, hosts, ort, anlegen, traufe, istAnbau, durchLage };
+  return { REICH, wand, hosts, ort, anlegen, formen, istAnbau, durchLage };
 })();
 window.GBANBAU = GBANBAU;
