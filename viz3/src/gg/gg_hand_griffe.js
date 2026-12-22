@@ -369,6 +369,7 @@ export const GGGRIFFE = (() => {
     // taking it up: down to it, both hands on it, up again (the caller lifts it from 0.3 of the time on)
     holen: {
       teil: true,
+      hoehe: 1.55,
       folgt: true,
       abstand: 0.5,
       stand(K) {
@@ -400,6 +401,7 @@ export const GGGRIFFE = (() => {
     // setting it: the hands go with it to its place, the eyes on the joint
     setzen: {
       teil: true,
+      hoehe: 1.55,
       folgt: true,
       abstand: 0.55,
       stand(K) {
@@ -461,6 +463,7 @@ export const GGGRIFFE = (() => {
     // carrying on the spot
     tragen: {
       teil: true,
+      hoehe: 1.55,
       folgt: true,
       abstand: 0.4,
       stand(K) {
@@ -482,6 +485,7 @@ export const GGGRIFFE = (() => {
     // holding: both hands on the part (or where it would be), the body still
     halten: {
       teil: true,
+      hoehe: 1.55,
       abstand: 0.52,
       stand(K) {
         K.ab = 0.5;
@@ -511,6 +515,7 @@ export const GGGRIFFE = (() => {
     // the cordless driver: the left hand holds the screw until it bites, then steadies the machine; clutch, back, the next screw from the pouch
     schrauben: {
       takt: 3.6,
+      kern: [0.25, 2.8],
       bei: [2.3],
       abstand: h => (h < 0.62 ? 0.5 : h < 1 ? 0.46 : 0.62),
       stand(K) {
@@ -571,8 +576,9 @@ export const GGGRIFFE = (() => {
     },
     // drilling: both hands on the machine, in, once back for the chips, through, out
     bohren: {
-      takt: 5,
-      bei: [3.5],
+      takt: 3.2,
+      kern: [0.1, 2.75],
+      bei: [1.95],
       abstand: h => (h < 0.62 ? 0.52 : h < 1 ? 0.46 : 0.66),
       stand(K) {
         const s = seite(K, 1.0);
@@ -583,28 +589,26 @@ export const GGGRIFFE = (() => {
       },
       weg: [
         [0, 0.05],
-        [0.5, 0, 0],
-        [0.8, 0, 3],
-        [1.9, -0.045, 0],
-        [2.2, -0.015, 0],
-        [2.45, -0.045, 3],
-        [3.5, -0.09, 0],
-        [3.75, -0.09, 0],
-        [4.4, 0.06, 0],
-        [5, 0.05],
+        [0.35, 0, 0],
+        [0.55, 0, 3],
+        [1.95, -0.08, 0],
+        [2.15, -0.08, 0],
+        [2.7, 0.06, 0],
+        [3.2, 0.05],
       ],
       bewege(K, t, H) {
-        const p = t % 5,
+        const p = t % 3.2,
           tipp = lauf(this.weg, p);
-        maschine(K, H, p, tipp, clamp(-tipp / 0.05, 0, 1.4), p > 0.6 && p < 4.2 ? 1 : 0, 0, t);
-        K.spitze = p > 0.52 && p < 0.78 ? K.A : null;
+        maschine(K, H, p, tipp, clamp(-tipp / 0.05, 0, 1.4), p > 0.45 && p < 2.6 ? 1 : 0, 0, t);
+        K.spitze = p > 0.36 && p < 0.54 ? K.A : null;
       },
-      tiefe: p => clamp((p - 0.8) / 2.7, 0, 1),
+      tiefe: p => clamp((p - 0.55) / 1.4, 0, 1),
     },
     // ================= blows =================
     // the hammer: the left hand holds the nail for two light blows, takes the fingers away, then three real ones; the next nail from the pouch
     haemmern: {
       takt: 5.2,
+      kern: [0.3, 4.12],
       bei: [0.75, 1.35, 2.35, 3.15, 3.95],
       abstand: h => (h < 0.62 ? 0.52 : 0.56),
       stand(K) {
@@ -692,6 +696,7 @@ export const GGGRIFFE = (() => {
     // the rubber mallet: short, soft, the left hand feels whether it sits
     klopfen: {
       takt: 2.4,
+      kern: [0.05, 1.85],
       bei: [0.45, 1.05, 1.65],
       abstand: h => (h < 0.62 ? 0.52 : 0.56),
       stand(K) {
@@ -769,6 +774,7 @@ export const GGGRIFFE = (() => {
     // the frame of the turning body: its edge against the place (x, y, z) and its handle (x over the ground, y, z)
     graben: {
       takt: 5.4,
+      kern: [0.1, 4.95],
       bei: [1.15, 4.0],
       abstand: 0.5,
       weich: true,
@@ -886,6 +892,7 @@ export const GGGRIFFE = (() => {
     schaufeln: {
       weich: true,
       takt: 3.6,
+      kern: [0.1, 3.4],
       bei: [0.7, 2.35],
       abstand: 0.75,
       stand(K) {
@@ -999,6 +1006,7 @@ export const GGGRIFFE = (() => {
     // pouring from the bucket: one hand under it, one at its bottom edge; it tips slowly
     giessen: {
       takt: 6,
+      kern: [0.3, 4.9],
       bei: [],
       abstand: 0.62,
       stand(K) {
@@ -1033,6 +1041,7 @@ export const GGGRIFFE = (() => {
     // pulling level: on both knees, the straightedge towards the body, a little to and fro
     abziehen: {
       takt: 4.6,
+      kern: [0.2, 3.75],
       bei: [],
       abstand: 0.6,
       stand(K) {
@@ -1069,6 +1078,7 @@ export const GGGRIFFE = (() => {
     // the level: laid on (or held against a post), the last tremble, the eyes on the bubble
     wasserwaage: {
       takt: 5,
+      kern: [0.15, 3.7],
       bei: [0.75],
       abstand: h => (h < 0.62 ? 0.5 : 0.52),
       stand(K) {
@@ -1115,6 +1125,7 @@ export const GGGRIFFE = (() => {
     // the tape: hook at the left end, drawn out to the right, read off, back
     messen: {
       takt: 5,
+      kern: [0.35, 3.7],
       bei: [],
       abstand: 0.5,
       stand(K) {
@@ -1158,6 +1169,7 @@ export const GGGRIFFE = (() => {
     // looking whether it is right: a hand on the hip, along it with the eyes, a nod
     schauen: {
       takt: 6,
+      kern: [1.1, 3.9],
       bei: [],
       abstand: 0.9,
       stand(K) {
@@ -1230,6 +1242,7 @@ export const GGGRIFFE = (() => {
     // cutting film, felt, roofing: kneeling, the knife drawn towards the body, the left hand holds it down
     schneiden: {
       takt: 3.2,
+      kern: [0.2, 2.6],
       bei: [],
       abstand: 0.5,
       stand(K) {
@@ -1264,6 +1277,7 @@ export const GGGRIFFE = (() => {
     // painting: long strokes down and up, the brush trails, the pot in the left hand
     streichen: {
       takt: 4.4,
+      kern: [0, 3],
       bei: [],
       abstand: h => (h < 0.62 ? 0.52 : 0.6),
       stand(K) {
@@ -1334,7 +1348,31 @@ export const GGGRIFFE = (() => {
     if (Z.fl) _A.t.negate(); // (the right hand's palm is the other way round)
   }
 
-  // what a grip has done after t seconds, without a figure
+  // A round fits the time that the caller has for it: as many whole rounds as go well into it, a little faster or slower; if there is time for
+  // less than one and a half, the essential part of one (kern). → { f: how much faster, a: where in the round it begins }
+  const _zeit = { f: 1, a: 0 };
+  function zeit(D, dauer) {
+    _zeit.f = 1;
+    _zeit.a = 0;
+    if (!D.takt || !(dauer > 0)) return _zeit;
+    const n = dauer / D.takt;
+    if (n < 1.5 && D.kern) {
+      _zeit.a = D.kern[0];
+      _zeit.f = clamp((D.kern[1] - D.kern[0]) / dauer, 0.6, 2);
+    } else _zeit.f = clamp((Math.max(1, Math.round(n)) * D.takt) / dauer, 0.6, 2);
+    return _zeit;
+  }
+  // the blows of a grip in the seconds of the caller: { takt, bei } for a grip of this length (sounds)
+  function schlaege(D, dauer) {
+    if (!D || !D.takt) return { takt: 0, bei: [] };
+    const z = zeit(D, dauer),
+      { a, f } = z,
+      einmal = dauer > 0 && dauer / D.takt < 1.5 && !!D.kern;
+    if (einmal) return { takt: dauer, bei: D.bei.filter(b => b >= a && b <= D.kern[1]).map(b => (b - a) / f) };
+    return { takt: D.takt / f, bei: D.bei.map(b => b / f) };
+  }
+
+  // what a grip has done after t seconds of its own round, without a figure
   function ergebnis(D, o, t, e) {
     e.rel[0] = e.rel[1] = e.rel[2] = 0;
     if (D.takt) {
@@ -1352,5 +1390,5 @@ export const GGGRIFFE = (() => {
     }
     return e;
   }
-  return { ART, ergebnis, lauf, steh, knien, knien2, hocke, RICHT, AUF };
+  return { ART, ergebnis, zeit, schlaege, lauf, steh, knien, knien2, hocke, RICHT, AUF };
 })();

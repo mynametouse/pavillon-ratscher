@@ -17,7 +17,8 @@
 //       → { treffer: how many blows so far, tief: 0…1 how far the tool is in, rel: [dx, dy, dz] a part being set is still away from its place }
 //   F.ruhe([x, y, z]?)        stands and looks there
 //   F.takt(dt)                works out the picture
-//   GGHAND.schlaege(art) → { takt: seconds of one round, bei: [seconds of the blows in a round] }  (sounds)
+//   GGHAND.schlaege(art, dauer?) → { takt: seconds of one round, bei: [seconds of the blows in a round] }  (sounds). With dauer – the length of the
+//       grip as in F.griff – as the grip is then played: rounds are fitted into that time, a short grip plays the essential part of one round
 //   GGHAND.abstand(art, h) → metres from `an` at which the figure stands best (h: height of `an` over the feet)
 //   F.mess → { hand: metres hand–handle, spitze: metres tool–place, gelenk: degrees of the wrist, fuss: metres a standing foot is off }  (tests)
 // Files: gg_hand_rig.js (skeleton, arms, legs), gg_hand_griffe.js (what the hands do, per art), gg_werkzeug.js (the tools).
@@ -370,13 +371,15 @@ export const GGHAND = (() => {
     }
     // per hand: the place along the three axes, the axis the edge runs along, for a plate's edge the way into the plate (rand) or the face the
     // palm lies on (flach), the chosen turn of the hand round the edge
-    const teilNeu = () => ({ u: [0, 0, 0], ax: 0, rand: 0, flach: 0, sig: 0, da: false, a: new V3() });
+    // (z: the place chosen, u: where the hand is now – it slides there and never further along a bar than the arm reaches)
+    const teilNeu = () => ({ u: [0, 0, 0], u0: [0, 0, 0], z: [0, 0, 0], ax: 0, rand: 0, flach: 0, sig: 0, da: false, a: new V3() });
     const TG = { L: teilNeu(), R: teilNeu() };
     const TM = new THREE.Matrix4(); // the part's frame against the figure's
     function teilRahmen() {
       _qy.setFromAxisAngle(Y, Math.PI - FR.az * D2R);
       _m.compose(_a.set(FR.x, FR.z, -FR.y), _qy, _b.set(1, 1, 1)).invert();
       TM.multiplyMatrices(_m, T.obj.matrixWorld);
+      if (T.box && (TG.L.da || TG.R.da)) teilNach();
     }
     const PLATTE = 0.24; // wider than a hand can go round
     const _ax = [new V3(), new V3(), new V3()],
@@ -395,17 +398,56 @@ export const GGHAND = (() => {
         u[1 - ax] = rand * h[1 - ax];
       }
       if (fl) u[2] = fl * h[2];
-      if (q.ax !== ax || q.rand !== rand || q.flach !== fl || !q.da) q.sig = 0;
+      const neuA = q.ax !== ax || q.rand !== rand || q.flach !== fl || !q.war;
+      if (neuA) {
+        q.sig = 0;
+        T.fest = false; // another edge: the hand lets go and takes hold anew
+      }
       q.ax = ax;
       q.rand = rand;
       q.flach = fl;
-      for (let i = 0; i < 3; i++) q.u[i] = u[i];
+      for (let i = 0; i < 3; i++) {
+        q.u0[i] = neuA ? u[i] : q.u[i];
+        q.z[i] = u[i];
+        if (neuA) q.u[i] = u[i];
+      }
       q.da = true;
+    }
+    // the hands on their way along the part; along a bar no further than the arm reaches from about where the shoulder is
+    function teilNach() {
+      const b = T.box,
+        w = glatt(T.ug),
+        lang = b.h[1] * 2 <= PLATTE,
+        sk = P.h / 1.8;
+      if (lang) _ax[0].copy(b.a[0]).transformDirection(TM);
+      _mi.copy(b.c).applyMatrix4(TM);
+      for (const sd of ['L', 'R']) {
+        const q = TG[sd];
+        if (!q.da) continue;
+        for (let i = 0; i < 3; i++) q.u[i] = q.u0[i] + (q.z[i] - q.u0[i]) * w;
+        if (!lang) continue;
+        // the shoulder over the bar's height there (it comes down with the knees)
+        const k = sd === 'L' ? 1 : -1,
+          y = _mi.y + _ax[0].y * q.u[0],
+          sy = clamp(y + 0.55 * sk, 0.78 * sk, R.mass.schulter);
+        _d.set(0.19 * sk * k, sy, 0.1).sub(_mi);
+        const s0 = _d.dot(_ax[0]), // the nearest place on the bar
+          quer2 = _d.lengthSq() - s0 * s0,
+          r = Math.sqrt(Math.max(0.02, (0.63 * sk) ** 2 - quer2));
+        q.u[0] = clamp(clamp(q.u[0], s0 - r, s0 + r), -b.h[0] + 0.03, b.h[0] - 0.03);
+      }
+      if (lang && TG.L.da && TG.R.da && Math.abs(TG.L.u[0] - TG.R.u[0]) < 0.16) {
+        // not one hand on the other
+        const m = (TG.L.u[0] + TG.R.u[0]) / 2,
+          s = Math.sign(TG.L.z[0] - TG.R.z[0]) || 1;
+        TG.L.u[0] = clamp(m + 0.08 * s, -b.h[0] + 0.03, b.h[0] - 0.03);
+        TG.R.u[0] = clamp(m - 0.08 * s, -b.h[0] + 0.03, b.h[0] - 0.03);
+      }
     }
     // where one takes hold of it: by the caller's two points, or by itself – a bar across in front at both sides of the middle, a bar along the
     // side with the near hand at the hip and the far one ahead, a bar on the shoulder with one hand, a post with one hand over the other, a
     // plate at its side edges, under its lower edge, flat on its face
-    function teilPunkte() {
+    function teilPunkte(eigen) {
       const b = (T.box = teilBox(T.obj)),
         h = b.h,
         sk = P.h / 1.8;
@@ -413,8 +455,13 @@ export const GGHAND = (() => {
       _mi.copy(b.c).applyMatrix4(TM);
       const platte = h[1] * 2 > PLATTE,
         pkt = T.pkt;
-      if (pkt && (pkt.l || pkt.r)) {
-        TG.L.da = TG.R.da = false;
+      T.ug = T.fest === undefined ? 1 : 0;
+      T.fest = T.fest !== false;
+      TG.L.war = TG.L.da;
+      TG.R.war = TG.R.da;
+      TG.L.da = TG.R.da = false;
+      // walking with it the hands choose for themselves where the size is known; at a grip the caller's places count
+      if (pkt && (pkt.l || pkt.r) && !(eigen && T.kasten)) {
         const uv = { L: null, R: null };
         for (const sd of ['L', 'R']) {
           const pt = pkt[sd.toLowerCase()];
@@ -454,8 +501,8 @@ export const GGHAND = (() => {
         beiY = y => (y - _mi.y) / (_ax[0].y || 1e-3),
         beiZ = z => (z - _mi.z) / (_ax[0].z || 1e-3);
       const nah = _mi.x < 0 ? 'R' : 'L',
-        fern = nah === 'R' ? 'L' : 'R';
-      TG.L.da = TG.R.da = false;
+        fern = nah === 'R' ? 'L' : 'R',
+        einhand = pkt && (!pkt.l || !pkt.r); // the caller wants one hand on it
       if (!platte) {
         if (auf > 0.75) {
           // upright: one hand over the other
@@ -474,8 +521,10 @@ export const GGHAND = (() => {
           setzPunkt('R', beiZ(_mi.z * 0 + 0.3 * sk), 0);
           setzPunkt('L', beiZ(0.52 * sk), 0);
         } else {
-          setzPunkt(nah, beiZ(0.0), 0);
-          setzPunkt(fern, beiZ(0.3 * sk), 0);
+          // the higher it is carried, the further ahead the near hand: the forearm under it, the elbow at the body
+          const v = 0.24 * clamp((_mi.y / sk - 0.76) / 0.2, 0, 1) * sk;
+          setzPunkt(nah, beiZ(v), 0);
+          if (!einhand) setzPunkt(fern, beiZ(v + 0.27 * sk), 0);
         }
         return;
       }
@@ -695,10 +744,10 @@ export const GGHAND = (() => {
       R.setze(A);
       R.fk();
       R.brustkorb();
+      mess.hand = mess.gelenk = mess.dreh = mess.spitze = 0;
       if (T) {
         teilRahmen();
         dreheZum();
-        mess.hand = mess.gelenk = mess.dreh = mess.spitze = 0;
         for (const sd of ['L', 'R'])
           if (TG[sd].da) {
             teilZiel(sd, H[sd]);
@@ -818,7 +867,7 @@ export const GGHAND = (() => {
         sk = P.h / 1.8,
         hAn = o.an[2] - b,
         // higher than the arms work well: up on a platform, so that the place is at the height of the chest
-        hoch = hAn > 2.05 ? clamp(Math.ceil((hAn - 1.6 * sk) * 10 - 1e-6) / 10, 0.3, 1.6) : 0;
+        hoch = hAn > 2.05 ? clamp(Math.ceil((hAn - (D.hoehe || 1.38) * sk) * 10 - 1e-6) / 10, 0.3, 1.7) : 0;
       const k = (K = {
         art, D, o, H, R, F, erg, sk, boden: b, hoch, h: P.h, u: hAn - hoch, ab: 0.55, quer: 0, kniet: false, seite: null,
         werk: null, zweit: null, W: null, W2: null, A: new V3(), S: new V3(), spitze: null, dH: null, fr: null, greifen, zeigSchraube,
@@ -1032,23 +1081,22 @@ export const GGHAND = (() => {
           T = { obj, pkt: null, lokal: false, kasten: obj.userData.kasten, box: null, neu: true, zwei: true };
           TG.L.sig = TG.R.sig = 0;
         }
-        if (pkt || neuT) {
-          T.pkt = pkt || null;
-          T.lokal = !!(pkt && pkt.lokal);
-          T.neu = true;
-        }
+        if (neuT || !pkt !== !T.pkt || (pkt && (!pkt.l !== !T.pkt.l || !pkt.r !== !T.pkt.r))) T.neu = true;
+        // (the places move with the part: they are read when the hands take hold, and again when the way of using it changes)
+        T.pkt = pkt || null;
+        T.lokal = !!(pkt && pkt.lokal);
       },
       griff(art, o, t) {
         S.rief |= 2;
+        const D0 = ART[art] || ART.halten,
+          zt = GGGRIFFE.zeit(D0, o.dauer);
+        t = zt.a + t * zt.f; // the round fitted into the time there is
         S.art = art;
         S.o = o;
         S.tg = t;
         if (!R) return erg;
         // (the result belongs to t: worked out here from the grip's own times, the picture follows in takt)
-        const D = ART[art] || ART.halten;
-        if (D.stand0) D.stand0(o, t, erg);
-        else GGGRIFFE.ergebnis(D, o, t, erg);
-        return erg;
+        return GGGRIFFE.ergebnis(D0, o, t, erg);
       },
       ruhe(blick) {
         S.rief |= 4;
@@ -1074,11 +1122,15 @@ export const GGHAND = (() => {
           return;
         }
         const Tda = T ? T.obj : null;
-        if (T && T.neu) {
-          rahmen(S.x, S.y, S.z, S.az);
-          teilRahmen();
-          teilPunkte();
-          T.neu = false;
+        if (T) {
+          const eigen = !S.art && laeuft;
+          if (T.neu || (T.kasten && eigen !== T.eigen && (S.art || laeuft))) {
+            rahmen(S.x, S.y, S.z, S.az);
+            teilRahmen();
+            teilPunkte(eigen);
+            T.neu = false;
+            T.eigen = eigen;
+          } else if (T.ug < 1) T.ug = Math.min(1, T.ug + Math.max(0, dt) / 0.4);
         }
         const o = S.o,
           key = S.art ? S.art + '|' + o.an.join() + '|' + o.n.join() + '|' + (o.seite || '') + '|' + (o.boden ?? '') : '';
@@ -1089,8 +1141,8 @@ export const GGHAND = (() => {
             merke();
             UE.dauer = key === Kkey ? 0.3 : 0.5;
           } else UE.w = 1;
+          if (T && Tda !== S.Tvor) T.fest = false;
           S.Tvor = Tda;
-          if (T) T.fest = false;
           S.zVor = z0;
         }
         if (key !== Kkey) {
@@ -1136,10 +1188,7 @@ export const GGHAND = (() => {
     }
     return F;
   }
-  const schlaege = art => {
-    const D = ART[art];
-    return { takt: (D && D.takt) || 0, bei: (D && D.bei) || [] };
-  };
+  const schlaege = (art, dauer) => GGGRIFFE.schlaege(ART[art], dauer);
   const abstand = (art, h = 1) => {
     const D = ART[art];
     return D && D.abstand ? (typeof D.abstand === 'function' ? D.abstand(h) : D.abstand) : 0.6;
