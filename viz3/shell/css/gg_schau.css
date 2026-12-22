@@ -2,7 +2,8 @@
    the time line by phases at the bottom, the line that says who does what, names over the heads. While it runs, the workplace of the garden mode
    and the game's corner are away. Pieces (.gg-btn, .gg-chip, .gg-sq, .gg-mono) come from gestalten.css. */
 body[data-ggschau] #ggtop,body[data-ggschau] #ggbib,body[data-ggschau] #ggeig,body[data-ggschau] #gghebel,body[data-ggschau] #ggwerk,body[data-ggschau] #gghin,body[data-ggschau] #ggpop,body[data-ggschau] #ggproj,body[data-ggschau] #gg-ansicht-mini,body[data-ggschau] #hudtr,body[data-ggschau] .hint,body[data-ggschau] #geoattr,body[data-ggschau] #topscale{display:none!important}
-body[data-ggschau="zu"] #actrow,body[data-ggschau="zu"] #hotbar{display:none!important}
+body[data-ggschau="zu"] #actrow,body[data-ggschau] #hotbar,body[data-ggschau] .gg-griff-schnell,body[data-ggschau] #qtrack{display:none!important}
+body[data-ggschau="mit"] #actrow{left:12px!important;right:12px!important;margin-inline:auto;transform:none;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 62px)!important}
 #ggschau{position:absolute;inset:0;z-index:7;pointer-events:none;color:var(--ink);font:400 13px/1.45 var(--f-body)}
 #ggschau button,#ggschau .gg-schau-karte,#ggschau .gg-schau-leiste{pointer-events:auto}
 #ggschau button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
@@ -71,6 +72,38 @@ body[data-ggschau="zu"] #actrow,body[data-ggschau="zu"] #hotbar{display:none!imp
 .gg-schau-namen .w2{border-color:#c79ad6}
 .gg-schau-namen .w3{border-color:#e6b32e}
 
+/* ---- building it oneself ---- */
+#ggmit{position:absolute;inset:0;z-index:7;pointer-events:none;color:var(--ink);font:400 13px/1.45 var(--f-body);overflow:hidden}
+#ggmit button,#ggmit .gg-mit-karte{pointer-events:auto}
+#ggmit button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+.gg-mit-karte{position:absolute;top:12px;right:12px;width:320px;max-height:calc(100% - 24px);display:flex;flex-direction:column;overflow:hidden;background:var(--paper);background:color-mix(in srgb,var(--paper) 96%,transparent);border:1px solid rgba(0,0,0,.10);border-radius:14px;box-shadow:var(--gg-schatten)}
+.gg-mit-karte header{display:flex;align-items:flex-start;gap:8px;padding:13px 12px 0 16px}
+.gg-mit-karte header>div{flex:1;min-width:0}
+.gg-mit-karte h3{margin:3px 0 0;font:700 19px/1.2 var(--f-display);text-wrap:balance}
+.gg-mit-balken{display:flex;align-items:center;gap:10px;padding:10px 16px 0;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gg-mit-balken[hidden]{display:none}
+.gg-mit-balken i{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.gg-mit-balken i b{display:block;height:100%;width:0;background:var(--larch);transition:width .35s}
+.gg-mit-karte.gut .gg-mit-balken i b{background:var(--gg-ok)}
+.gg-mit-karte footer{display:flex;flex-wrap:wrap;gap:6px;padding:11px 16px 13px}
+.gg-mit-karte footer[hidden]{display:none}
+.gg-mit-karte footer .gg-btn{flex:1 1 calc(50% - 3px);padding-inline:6px}
+.gg-mit-karte .gg-schau-inhalt{padding-bottom:4px}
+.gg-mit-karte.zu .gg-schau-inhalt{display:none}
+.gg-mit-karte.zu h3{font-size:16px}
+.gg-mit-karte.zu{width:280px}
+.gg-mit-auf{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;justify-content:center;align-items:baseline;gap:10px;margin:0 auto;width:max-content;max-width:calc(100% - 24px);padding:9px 17px;border-radius:999px;background:rgba(24,24,22,.84);color:#f4f3ec;font:500 14.5px/1.25 var(--f-body);white-space:nowrap}
+.gg-mit-auf[hidden]{display:none}
+.gg-mit-auf b{color:#f4c542;font-weight:600}
+.gg-mit-auf span{overflow:hidden;text-overflow:ellipsis}
+.gg-mit-auf small{overflow:hidden;text-overflow:ellipsis;font:400 12.5px/1.25 var(--f-body);color:#cfcdc2}
+.gg-mit-auf small:empty{display:none}
+.gg-mit-ziel{position:absolute;left:0;top:0;display:flex;flex-direction:column-reverse;align-items:center;gap:3px;will-change:transform}
+.gg-mit-ziel[hidden]{display:none}
+.gg-mit-ziel i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f4c542;color:#231f12;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+.gg-mit-ziel b{padding:1px 7px;border-radius:999px;background:rgba(24,24,22,.78);color:#fff;font:500 11.5px/1.45 var(--f-body);font-variant-numeric:tabular-nums}
+.gg-mit-ziel b:empty{display:none}
+
 /* ---- the section in the properties ---- */
 .gg-schau-ein{display:flex;flex-direction:column;gap:8px}
 .gg-schau-ein .gg-akt{margin:0}
@@ -83,6 +116,8 @@ body[data-ggschau="zu"] #actrow,body[data-ggschau="zu"] #hotbar{display:none!imp
 .gg-schau-tasten [data-s="kamera"] span{display:none}
 }
 @media (max-width:900px){
+.gg-mit-karte{width:min(270px,calc(100% - 24px));max-height:52%}
+.gg-mit-auf small{display:none}
 .gg-schau-karte{width:min(290px,calc(100% - 24px));max-height:46%}
 .gg-schau-leiste,.gg-schau-zeile{right:12px}
 .gg-schau-phasen span{display:none}

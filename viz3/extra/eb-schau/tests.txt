@@ -1,0 +1,2 @@
+# feat/eb-schau: building shown step by step by four people (gg/gg_schau*.js) and building along on foot (gg/gg_mitbau.js)
+garten_schau

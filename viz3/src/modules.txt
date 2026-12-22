@@ -281,6 +281,7 @@ gg/gg_schau_buch.js         # echt-bauen schau the screenplay of a step: who fet
 gg/gg_schau_kern.js         # echt-bauen schau the stage: all parts in one mesh per material, people, wheelbarrows, the camera; surroundings handed in (GGSCHKERN)
 gg/gg_schau_ui.js           # echt-bauen schau the bar, the card of the step, who does what (GGSCHUI)
 gg/gg_schau.js              # echt-bauen schau connection to the app: start, end, keys, the section „Echt bauen“, ?szenario=wintergarten (GGSCHAU)
+gg/gg_mitbau.js             # echt-bauen schau building it oneself on foot: units of work shared with the others, the part in one's hands, the translucent copy (GGMIT)
 # echt-bauen spiel: sound, talk and small games while a planned thing is built (listens to the events of the stage gg/gg_schau.js; the first five are pure)
 gg/gg_schau_klang.js        # echt-bauen spiel the sounds of a building site computed: struck modes, grains, teeth, motors, bubbles, strings – pure (GGKLANG)
 gg/gg_schau_ton.js          # echt-bauen spiel … played at their place for every stroke of work, through the game's effects volume (GGTON)
