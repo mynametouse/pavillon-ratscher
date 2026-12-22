@@ -3,7 +3,7 @@
 // sondern muss so angebaut werden, dass er auch real gebaut werden könnte.“ No canopy, veranda or room built on ever cuts through a house:
 // the house's shape at the wall is measured on its triangles, and out of it comes the one way of building that really works there:
 //   'pult'    under the eaves or the verge: the mono-pitch roof ends at the wall below everything that juts out of the house
-//   'giebel'  only a winter garden, at a gable: a saddle roof of the house's own pitch, ridge below ridge (gbau/gb_wg.js builds it)
+//   'giebel'  at a gable: a saddle roof of the house's own pitch, ridge below ridge (gbau/gb_wg.js builds it, GBWG.TYPEN: which kinds)
 //   'auf'     only a canopy or veranda, at the eaves' side: set on the house's roof, above its eaves, on brackets over the wall
 //   'frei'    before the overhang: walls and roof of its own, a joint that leaves the house's gutter within reach; nothing touches
 //
@@ -334,6 +334,7 @@ export const GBPASSREIN = (() => {
     const R = W.R,
       raum = T.kind === 'haus',
       wg = T.id === 'anbau-wintergarten',
+      gieb = GBWG.TYPEN.has(T.id),
       platz = x.platz || (() => ''),
       sz = seit(T, o),
       rd = W.ecke ? W.ecke + sz : 0, // … between what sticks out at the wall's corners
@@ -392,7 +393,7 @@ export const GBPASSREIN = (() => {
     }
     // a saddle roof under the gable's verge, ridge below ridge
     const G = { form: 'giebel', geht: false, grund: '' };
-    if (wg) {
+    if (gieb) {
       const f = first(R);
       if (!f) G.grund = 'nur an einer Giebelseite';
       else if (W.art !== 'wand') G.grund = 'hier ist keine Wand, an der er lehnen kann';
@@ -404,17 +405,23 @@ export const GBPASSREIN = (() => {
           wM = Math.floor(Math.min(o.wa ? T.lim.w[1] : o.w, 2 * halb) * 10 + 1e-6) / 10,
           wi = wirt(R, W, f.s, wM, d);
         let da = '';
-        for (const weg of o.wa ? [WEG, 0] : [0])
+        // (the path rather a little narrower than none; the rain barrels stand elsewhere before the house does)
+        for (const [weg, tonnen] of o.wa ? [[WEG, true], [0.8, true], [0, true], [0, false]] : [[0, true], [0, false]])
           for (let w = wM; w > 2.3 && !G.geht; ) {
-            const q = GBWG.passt(wi, w);
+            const q = GBWG.passt(wi, w, T.id);
             if (!q) break;
-            const p = platz(f.s, q.w, 'giebel', 0, weg, d);
+            const p = platz(f.s, q.w, 'giebel', 0, weg, d, tonnen);
             if (!p) Object.assign(G, { geht: true, s: f.s, w: q.w, d, fuge: 0, traufe: dn2(q.z), licht: q.mitte, seite: q.seite });
             else da = p;
             w = Math.round(q.w * 10 - 1) / 10;
           }
         G.weg = !G.geht && !!da;
-        if (!G.geht) G.grund = da ? `davor steht ${da}` : 'unter dem Dachüberstand ist keine Stehhöhe';
+        if (!G.geht)
+          G.grund = da
+            ? `davor steht ${da}`
+            : wM < 2.4
+              ? 'erst ab 2,4 m Breite'
+              : 'unter dem Dachüberstand ist keine Stehhöhe';
       }
     }
     // on the house's roof: the plate on brackets over the wall, the new roof runs out over the eaves
@@ -492,9 +499,11 @@ export const GBPASSREIN = (() => {
     }
     // (why it stands before the house: hoehe, weg, schmal, glas, blech, offen – the adviser says it)
     F.warum = P.warum || '';
-    // the best first: at the house as wide as wished – a winter garden under the ridge –, on its roof, at the house but narrower, before it
+    // the best first: under the ridge of a gable, at the house as wide as wished, on its roof, at the house but narrower, before it
     const voll = P.geht && P.w > o.w - 0.05,
-      L = (wg ? [G, P, F] : raum ? [P, F] : voll ? [P, A, F] : [A, P, F]).map(q => Object.assign(q, hin, { name: NAMEN[q.form] }));
+      L = (gieb ? [G] : [])
+        .concat(raum ? [P, F] : voll ? [P, A, F] : [A, P, F])
+        .map(q => Object.assign(q, hin, { name: NAMEN[q.form] }));
     P.name = art === 'traufe' ? 'Unter der Traufe' : 'Unter dem Dachrand';
     return L;
   }
@@ -544,7 +553,7 @@ export const GBPASSREIN = (() => {
         if (!R) continue;
         const lage = (m, v) => [W.a[0] + e[0] * m + W.n[0] * v, W.a[1] + e[1] * m + W.n[1] * v];
         // what stands in the way of the outline with its roof's edges – or of a path (weg) around its walls; d: its depth
-        const platzD = tief => (m, w, form, fuge, weg = 0, d = tief) => {
+        const platzD = tief => (m, w, form, fuge, weg = 0, d = tief, tonnen = true) => {
           const c = lage(m, fuge + d / 2),
             Q = (u0, u1, v0, v1) =>
               [
@@ -553,10 +562,15 @@ export const GBPASSREIN = (() => {
                 [u1, v1],
                 [u0, v1],
               ].map(([u, v]) => [c[0] + e[0] * u + W.n[0] * v, c[1] + e[1] * u + W.n[1] * v]),
-            hw = w / 2 + seit(T, o),
-            P = Q(-hw, hw, -d / 2 + (form === 'frei' ? -o.ueb : 0.02), d / 2 + vorn(o)),
-            // (the rain barrel at the corner of the front)
-            Pt = o.regen ? Q(-hw - 0.2, -hw + 0.45, d / 2, d / 2 + o.ueb + 0.55) : null,
+            g = form === 'giebel',
+            hw = w / 2 + (g ? 0.28 : seit(T, o)),
+            P = Q(-hw, hw, -d / 2 + (form === 'frei' ? -o.ueb : 0.02), d / 2 + (g ? 0.2 : vorn(o))),
+            // (the rain barrel at the corner of the front – a saddle roof has two)
+            Pt = !o.regen || !tonnen
+              ? []
+              : g
+                ? [Q(-hw - 0.2, -hw + 0.45, d / 2, d / 2 + 0.67), Q(hw - 0.45, hw + 0.2, d / 2, d / 2 + 0.67)]
+                : [Q(-hw - 0.2, -hw + 0.45, d / 2, d / 2 + o.ueb + 0.55)],
             N = weg ? Q(-w / 2 - weg, w / 2 + weg, -d / 2 + 0.02, d / 2 + weg) : null,
             L = Math.hypot(w / 2 + weg + 0.5, d / 2 + weg + 1),
             // (box: roughly where it stands – most are far away)
@@ -564,7 +578,7 @@ export const GBPASSREIN = (() => {
               q =>
                 q.key !== h.key &&
                 !(q.box && (c[0] + L < q.box[0] || c[0] - L > q.box[1] || c[1] + L < q.box[2] || c[1] - L > q.box[3])) &&
-                (q.trifft(P) || (Pt && q.trifft(Pt, true)) || (N && q.trifft(N, true)))
+                (q.trifft(P) || Pt.some(t => q.trifft(t, true)) || (N && q.trifft(N, true)))
             );
           return q ? q.name : '';
         };
