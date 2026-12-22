@@ -137,16 +137,48 @@ export const GBGELWERK = (() => {
     return Math.round((x1 - x0) * (y1 - y0) * (z1 - z0) * 0.72 * MASS.DICHTE * 1000);
   };
   const steine = L => L.filter(p => p.t === 'stein');
-  // stones side by side go in one piece of the plan: about a metre of wall, named by their number and the heaviest
-  function haufenweise(L, achse, lang = 1.05) {
+  // stones side by side: one by one – and by twos or threes where a face has more than `viele` of them
+  function haufenweise(L, achse, viele = 16) {
     const Q = L.map(p => ({ p, u: mitte([p]).c[achse] })).sort((a, b) => a.u - b.u),
+      n = Math.max(1, Math.ceil(Q.length / viele)),
       out = [];
-    for (const e of Q) {
-      const g = out[out.length - 1];
-      if (g && e.u - g.u0 < lang && g.L.length < 6) g.L.push(e.p);
-      else out.push({ u0: e.u, L: [e.p] });
-    }
-    return out.map(g => g.L);
+    for (let i = 0; i < Q.length; i += n) out.push(Q.slice(i, i + n).map(e => e.p));
+    return out;
+  }
+  // slabs of an area, row after row from the front: one by one as long as there are not too many
+  function reihenweise(L, tiefe, viele = 40) {
+    const Q = L.map(p => ({ p, c: mitte([p]).c })).sort(
+        (a, b) => Math.round(b.c[1] / tiefe) - Math.round(a.c[1] / tiefe) || a.c[0] - b.c[0]
+      ),
+      n = Math.max(1, Math.ceil(Q.length / viele)),
+      out = [];
+    for (let i = 0; i < Q.length; i += n) out.push(Q.slice(i, i + n).map(e => e.p));
+    return out;
+  }
+  // the grips of a step one after the other: bring – fetched, carried, set (two people for what is heavy) –, g – a grip at the same moment
+  // as the last one, dann – the next moment
+  function folge() {
+    const L = [];
+    let zeit = 0;
+    const F = {
+      L,
+      g(wer, art, an, n, x = {}) {
+        L.push(G(wer, art, an, n, Object.assign({ zeit }, x)));
+        return F;
+      },
+      dann() {
+        zeit++;
+        return F;
+      },
+      bring(id, wer, an, n, mit = null, art = 'setzen') {
+        if (!id) return F;
+        const x = mit == null ? { teil: id } : { teil: id, mit };
+        F.g(wer, 'holen', an, n, Object.assign({ dauer: 3 }, x)).dann();
+        F.g(wer, 'tragen', an, n, Object.assign({ dauer: 4 }, x)).dann();
+        return F.g(wer, art, an, n, Object.assign({ dauer: 3 }, x)).dann();
+      },
+    };
+    return F;
   }
   // ---------------------------------------------------------------- helpers one sees ----------------------------------------------------------------
   const pflock = (x, y, h = 0.28) => ({
@@ -425,7 +457,7 @@ export const GBGELWERK = (() => {
         i === 0
           ? `Die größten Steine zuerst, bis ${kg} kg: an jedes Ende ein Kopfstein, dann zwischen die Schnüre die Steine für beide Seiten – die längste Seite in die Mauer, 7 cm tief im Schotter gebettet. Den Raum dazwischen mit Bruch satt ausfüllen.`
           : i === halb
-            ? `Lage ${L}, bis ${cm(zi)} hoch. In dieser Lage kommt je Meter ein Binder: ein langer Stein, der quer durch die ganze Mauer reicht und beide Seiten verbindet. Dann Kopfsteine, beide Seiten, Hintermauerung.`
+            ? `Lage ${L}, bis ${cm(zi)} hoch. In dieser Lage kommt je Meter ein Binder dazu: ein langer Stein, der quer liegt, mindestens drei Viertel der Mauer tief, einmal von vorn, einmal von hinten. Er hält beide Seiten zusammen.`
             : i === n - 1
               ? `Letzte Lage mit flachen Steinen, bis ${cm(zi)} hoch. Jetzt genau auf die Höhe achten: Die Deckplatten sollen überall aufliegen.`
               : `Schnur auf ${cm(zi)} setzen. Kopfsteine an beide Enden – ${i % 2 ? 'diesmal die kurzen' : 'diesmal die langen'} –, dann beide Seiten, dann die Mitte ausfüllen. Jede Fuge liegt über einem Stein, nie über einer Fuge.`;
@@ -437,7 +469,7 @@ export const GBGELWERK = (() => {
           i === 0
             ? 'Draufsteigen: Kein Stein kippelt. Die Oberseiten liegen waagerecht oder fallen leicht zur Mitte.'
             : i === halb
-              ? 'Von oben sieht man jeden Meter einen Stein, der von vorn bis hinten durchgeht.'
+              ? 'Von oben sieht man jeden Meter einen Stein, der weit über die Mitte reicht.'
               : 'Mit der flachen Hand drücken: Jeder Stein sitzt auf mindestens zwei Steinen und wackelt nicht.',
         fehler:
           i === 0
@@ -980,7 +1012,7 @@ export const GBGELWERK = (() => {
             [1, 0],
             [0, -1],
           ][r],
-          Q = haufenweise(A, ac, 0.75).map((q, j) => ({
+          Q = haufenweise(A, ac, 26).map((q, j) => ({
             id: W.teil(`p${r}${j}`, `${q.length} Palisaden ${na[r]}`, q, {
               lager: 'holz',
               kg: kgP,
@@ -1203,8 +1235,7 @@ export const GBGELWERK = (() => {
           })
         : null;
     if (art2 === 'platten') {
-      const Q = haufenweise(bel, 0, 0.8)
-        .flatMap(q => haufenweise(q, 1, 1.0))
+      const Q = reihenweise(bel, 0.44, 42)
         .map((q, j) => ({
           id: W.teil('platten' + (j + 1), `${q.length} Natursteinplatten`, q, {
             lager: 'platten',
@@ -1248,7 +1279,7 @@ export const GBGELWERK = (() => {
         ],
       });
     } else if (art2 === 'dielen') {
-      const Q = haufenweise(bel, 1, 0.8).map((q, j) => ({
+      const Q = haufenweise(bel, 1, 24).map((q, j) => ({
         id: W.teil('dielen' + (j + 1), `${q.length} Dielen`, q, {
           lager: 'bretter',
           kg: Math.round((huelle(q[0])[1] - huelle(q[0])[0]) * 0.145 * 0.028 * 600),
@@ -1291,7 +1322,7 @@ export const GBGELWERK = (() => {
     } else {
       const be2 = W.teil('belag', BELAG_NAME[art2] || 'Belag', bel, { lager: 'schuett', kg: 60 }),
         pf = pfl.length
-          ? haufenweise(pfl, 0, 1).map((q, j) =>
+          ? haufenweise(pfl, 0, 9).map((q, j) =>
               W.teil('pflanzen' + (j + 1), `${q.length} Stauden`, q, { lager: 'klein', kg: 1, stueck: q.length })
             )
           : [],

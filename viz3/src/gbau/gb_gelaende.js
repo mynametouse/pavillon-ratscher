@@ -392,9 +392,16 @@ export const GBGEL = (() => {
   // face's place at z = 0, Z, von, bis, seed, tief, an, wk: i → the group's name, m }
   function wand(K, G) {
     const L = lagen(G.Z, G.von, G.bis, G.seed, { welle: G.welle, grob: G.grob });
-    for (const l of L)
+    for (const l of L) {
+      // bond stones: in the course halfway up one a metre reaches deep into the wall (G.binder: how deep)
+      const binderlage = l.i === Math.max(1, Math.floor((G.Z.length - 1) / 2));
+      let ab = G.von(l.i) + (G.s > 0 ? 0.45 : 0.95);
       for (const q of l.steine) {
-        const t = (G.tief || MASS.TIEF) * (0.86 + 0.28 * rnd(q.k, 10)) * (q.hoch > 1 ? 0.8 : 1),
+        const bind = !!G.binder && binderlage && q.hoch === 1 && (q.u0 + q.u1) / 2 >= ab;
+        if (bind) ab = (q.u0 + q.u1) / 2 + 1;
+        const t = bind
+            ? G.binder
+            : (G.tief || MASS.TIEF) * (0.86 + 0.28 * rnd(q.k, 10)) * (q.hoch > 1 ? 0.8 : 1),
           vor = (rnd(q.k, 11) - 0.5) * 0.022;
         K.stein(G.m ? G.m(q.k) : steinMat(q.k), {
           ax: G.ax === 'x' ? 'y' : 'x',
@@ -407,8 +414,10 @@ export const GBGEL = (() => {
           k: q.k,
           zu: G.zu !== false,
           wk: G.wk(l.i),
+          bind: bind || undefined,
         });
       }
+    }
     return L;
   }
   // slabs laid flat in a row (coping stones, the slabs of a tread): along `ax` from a to b, across it from c to d, between z0 and z1; the
@@ -595,6 +604,7 @@ export const GBGEL = (() => {
         bis,
         seed: seed + (s > 0 ? 0 : 500),
         tief: Math.min(MASS.TIEF, T * 0.46),
+        binder: T * 0.76,
         an,
         wk: i => 'lage' + i,
       });
@@ -853,10 +863,10 @@ export const GBGEL = (() => {
     schotter(K, rundum(hw, hd, T, mitBank));
     K.phase(2);
     const wk = i => 'lage' + i;
-    wand(K, { ax: 'x', s: 1, fuss: hd, Z, von: i => -vx(i), bis: vx, seed, an, wk, grob });
+    wand(K, { ax: 'x', s: 1, fuss: hd, Z, von: i => -vx(i), bis: vx, seed, an, wk, grob, binder: T + 0.06 });
     for (const s of [-1, 1])
-      wand(K, { ax: 'y', s, fuss: s * hw, Z, von: sy0, bis: sy1, seed: seed + 100 + s * 40, an, wk, grob });
-    if (!mitBank) wand(K, { ax: 'x', s: -1, fuss: -hd, Z, von: i => -vx(i), bis: vx, seed: seed + 200, an, wk, grob });
+      wand(K, { ax: 'y', s, fuss: s * hw, Z, von: sy0, bis: sy1, seed: seed + 100 + s * 40, an, wk, grob, binder: T + 0.06 });
+    if (!mitBank) wand(K, { ax: 'x', s: -1, fuss: -hd, Z, von: i => -vx(i), bis: vx, seed: seed + 200, an, wk, grob, binder: T + 0.06 });
     // small stones packed behind the face
     for (let i = 0; i < n; i++)
       marke(K, wk(i), () => {
@@ -1343,7 +1353,7 @@ export const GBGEL = (() => {
           'mauer',
           'Mauer aus Naturstein',
           'Mauer',
-          `${g.n} Lagen setzen, die größten Steine unten: zuerst die Kopfsteine an beiden Enden, dann beide Seiten, dazwischen kleine Steine. Fugen versetzen, beide Seiten 10 cm je Meter nach innen lehnen, je Meter ein Binder durch die ganze Mauer.`,
+          `${g.n} Lagen setzen, die größten Steine unten: zuerst die Kopfsteine an beiden Enden, dann beide Seiten, dazwischen kleine Steine. Fugen versetzen, beide Seiten 10 cm je Meter nach innen lehnen, je Meter ein Binder tief in die Mauer.`,
         ],
         3: [
           'deck',
@@ -1397,7 +1407,7 @@ export const GBGEL = (() => {
         'tipp',
         'mauer',
         `Trockenmauer: am Fuß ${cm(g.T)} dick, ${g.n} Lagen, rund ${de(g.t)} t Stein.`,
-        `Sie steht durch ihr Gewicht, ohne Mörtel: 30 cm gestampfter Schotter darunter, beide Seiten 10 cm je Meter nach innen geneigt, jede Fuge über einem Stein, je Meter ein Binder quer hindurch. Regen läuft einfach durch, und in den Fugen leben Eidechsen und Wildbienen. Höher als 1 m nur mit einem Statiker.`,
+        `Sie steht durch ihr Gewicht, ohne Mörtel: 30 cm gestampfter Schotter darunter, beide Seiten 10 cm je Meter nach innen geneigt, jede Fuge über einem Stein, je Meter ein langer Binder quer. Regen läuft einfach durch, und in den Fugen leben Eidechsen und Wildbienen. Höher als 1 m nur mit einem Statiker.`,
       ]);
     } else if (g.art === 'terrasse' || g.art === 'stuetz') {
       const V = (g.fuell + g.mutter) * MASS.AUF;
