@@ -48,6 +48,8 @@ export const GPLAY = (() => {
   const S = {
     loaded: false,
     ph: null,
+    gn: 0, // garten-umbau V21u: GARAGE.n and the homes where the things were put last
+    home: null,
     px: 0,
     py: 0,
     cutAcc: 0,
@@ -70,7 +72,8 @@ export const GPLAY = (() => {
   };
   const litres = v => (Math.round(v * 10) / 10).toLocaleString('de-DE') + ' l';
   const pct = (v, cap) => Math.round((100 * Math.max(0, v)) / cap) + ' %';
-  const on0 = () => PHASE <= PHN.bestand;
+  // (garten-umbau V21u: a draft may have moved the old garage or taken it down – GARAGE.entwurf)
+  const on0 = () => PHASE <= PHN.bestand && !GARAGE.off;
   // ======================= sounds (synthesised, positional through audio.spatial) =======================
   let nbuf = null;
   const ctxOf = () => (audio.ready && audio.ready() ? audio.raw() : null);
@@ -187,7 +190,10 @@ export const GPLAY = (() => {
     return L.side * L.travel * k;
   };
   // a leaf is there in the phases of its garage (the old one in phase 0, the one at the south end from phase 1)
-  const leafOn = L => PHASE >= L.gar.ph[0] && PHASE < L.gar.ph[1];
+  const leafOn = L => {
+    const ph = GARAGE.ph(PHASE); // garten-umbau V21u
+    return ph >= L.gar.ph[0] && ph < L.gar.ph[1] && !(GARAGE.off && L.gar.id === 'alt');
+  };
   const unit = v => {
     const n = Math.hypot(v[0], v[1]) || 1;
     return [v[0] / n, v[1] / n];
@@ -240,7 +246,7 @@ export const GPLAY = (() => {
     if (moving) markDirty(true);
   }
   // inside the garage that stands now
-  const inGarage = (x, y) => GARAGE.insideAt(PHASE, x, y);
+  const inGarage = (x, y) => !(GARAGE.stand === 'weg' && PHASE <= PHN.bestand) && GARAGE.insideAt(PHASE, x, y); // garten-umbau V21u
   // can a thing at p be reached from where the walker is (not through the closed garage): inside, or in front of an open leaf
   // (only at the old garage of phase 0, where the game starts; at the south garage – later phases – things stay at hand as before, the
   // neighbours' tasks and tests fetch Hubert's can from anywhere around it)
@@ -690,13 +696,15 @@ export const GPLAY = (() => {
   // on the slab of the old garage once it is gone, or still at the home of the phase before: to the home of this phase
   const inOld = p => p[0] > -0.6 && p[0] < 4.6 && p[1] > -0.6 && p[1] < 4.7;
   // in front of the door of the old garage the ground is worn (no ferns, no tall grass) – only while it stands there
-  const bareDoor = () => GRASS.bare('garage', GARAGE.bare(PHASE));
+  const bareDoor = () =>
+    GRASS.bare('garage', GARAGE.stand === 'weg' && PHASE <= PHN.bestand ? null : GARAGE.bare(PHASE)); // garten-umbau V21u
   function onPhase(old, ph) {
     bareDoor();
     if (M.mode === 'push') release('phase');
-    const H0 = old == null ? null : GARAGE.home(old),
-      H1 = GARAGE.home(ph),
-      moveIt = p => ph > PHN.bestand && inOld(p);
+    // (garten-umbau V21u: S.home – where the things were put last: the garage may have moved since)
+    const H0 = old == null ? null : S.home || GARAGE.home(old),
+      H1 = (S.home = GARAGE.home(ph)),
+      moveIt = p => GARAGE.ph(ph) > PHN.bestand && inOld(p);
     if ((H0 && dist2([M.x, M.y], H0.mower) < 0.4) || moveIt([M.x, M.y])) mowerHome(ph);
     if (CANT.state === 'world' && ((H0 && dist2(CANT.pos, H0.petrol) < 0.4) || moveIt(CANT.pos)))
       canHome(CANT, H1.petrol);
@@ -736,6 +744,8 @@ export const GPLAY = (() => {
   function load() {
     const s = SAVE.get(KEY);
     S.ph = PHASE;
+    S.gn = GARAGE.n;
+    S.home = GARAGE.home(PHASE);
     mowerHome(PHASE);
     canHome(CANT, GARAGE.home(PHASE).petrol);
     if (s && s.v === 1) {
@@ -777,9 +787,11 @@ export const GPLAY = (() => {
   function tick(dt) {
     if (!S.loaded) return;
     GARAGE.on = on0();
-    if (PHASE !== S.ph) {
+    // garten-umbau (V21u): or a draft moved the garage, took it down, brought it back
+    if (PHASE !== S.ph || GARAGE.n !== S.gn) {
       const old = S.ph;
       S.ph = PHASE;
+      S.gn = GARAGE.n;
       onPhase(old, PHASE);
     }
     leavesTick(dt);
@@ -876,7 +888,8 @@ export const GPLAY = (() => {
   // the garage at the south end has its name (the old one: 'Alte Garage', game/player.js)
   KERN.provide(
     'place',
-    (x, y, z) => (PHASE >= PHN.garage && z !== undefined && z < 3 && inGarage(x, y) ? 'Garage (Holzlager)' : undefined),
+    (x, y, z) =>
+      GARAGE.ph(PHASE) >= PHN.garage && z !== undefined && z < 3 && inGarage(x, y) ? 'Garage (Holzlager)' : undefined,
     55
   );
   // ---- a place to jump to and a start situation: in front of the old garage (phase 0) ----

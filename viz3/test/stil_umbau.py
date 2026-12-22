@@ -84,6 +84,43 @@ with lib.browser() as b:
         U2 = J("GGIDEEN.regal.stilUmbau")
         ck('what is switched off for a building is never done to it (the garage stays), and the setting is kept',
            ok and not any('Garage' in x for u in U2 for x in u) and J("JSON.parse(localStorage.getItem('pav-ideen-umbau') || 'null')")['garage'] == [], json.dumps(U2, ensure_ascii=False))
+        # the old garage on the slab (construction phase 0 – the garden the ideas start from): a draft that takes the garage down or moves
+        # it takes that one off the slab; a moved garage stands at its new place in phase 0 too, the adviser's site knows it, the mower
+        # goes along; undone, everything is as before (garden/garage.js GARAGE.entwurf)
+        GAR = """(() => {
+          const alt = GARAGE.GAR.alt.leaves[0].g.parent, B = BUILD.garage, sieht = o => { let v = 0; o.traverse(m => { if (m.isMesh && m.visible) v++; }); return v; };
+          const zu = (x, y) => GAME.COL.some(e => e && !e[9] && e[7] <= PHASE && (e[8] == null || PHASE < e[8]) && x >= e[0] && x <= e[1] && y >= e[2] && y <= e[3]);
+          const s = GPLAN.site().buildings.filter(b => b.key === 'garage').map(b => b.foot.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]).map(v => Math.round(v * 10) / 10));
+          return { ph: PHASE, alt: alt.visible && sieht(alt) > 0, neu: B.root.visible && sieht(B.root) > 0, wand: zu(0.06, 2), site: s,
+            c: B.tf(B.pivot[0], B.pivot[1]).map(v => Math.round(v * 10) / 10), m: [GPLAY.M.x, GPLAY.M.y].map(v => Math.round(v * 10) / 10) };
+        })()"""
+        E("GAME.setPhase(0); GBAU.draft('C'); GBAU.state.best = {}; GBBEST.setze({})")
+        steps(6)
+        g0 = J(GAR)
+        E("GBBEST.setze({ garage: { weg: true } })")
+        steps(6)
+        g1 = J(GAR)
+        lib.page_shot(pg, OUT, 'd_garage_weg')
+        E("GBBEST.setze({ garage: { dx: -2, dy: 22, da: 0 } })")
+        steps(6)
+        g2 = J(GAR)
+        lib.page_shot(pg, OUT, 'e_garage_versetzt')
+        E("GAME.setPhase(3)")
+        steps(4)
+        g3 = J(GAR)
+        E("GAME.setPhase(0)")
+        steps(4)
+        g4 = J(GAR)
+        E("GBBEST.setze({})")
+        steps(6)
+        g5 = J(GAR)
+        nah = lambda a, b, d=3.0: abs(a[0] - b[0]) < d and abs(a[1] - b[1]) < d
+        ck('phase 0 as it is: the old garage on the slab, no other', g0['alt'] and not g0['neu'] and g0['wand'] and g0['site'] == [], json.dumps(g0))
+        ck('the garage taken down: the slab is bare (phase 0)', not g1['alt'] and not g1['neu'] and not g1['wand'] and g1['site'] == [], json.dumps(g1))
+        ck('the garage moved: gone from the slab, standing at its new place in phase 0, known to the adviser, the mower in it',
+           not g2['alt'] and g2['neu'] and not g2['wand'] and len(g2['site']) == 1 and nah(g2['site'][0], g2['c'], 0.3) and nah(g2['m'], g2['c']), json.dumps(g2))
+        ck('… a later phase and back: the same', g3['neu'] and not g3['alt'] and g4 == g2, json.dumps([g3, g4]))
+        ck('… taken back: as before', g5 == g0, json.dumps([g0, g5]))
     except Exception as ex:
         ck('the test ran to its end', False, repr(ex)[:300])
         try:

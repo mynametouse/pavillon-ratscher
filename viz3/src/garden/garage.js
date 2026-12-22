@@ -13,7 +13,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { scene, V } from '../core/head.js';
 import { ANISO, dimIndoor, patchSV, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
-import { B, beam, bldBegin, bldEnd, BUILD, COL, cyl, PHN, phase, tagPh } from '../core/geo.js';
+import { B, beam, bldBegin, bldEnd, BUILD, COL, cyl, PHN, phase, tagPh, WALK } from '../core/geo.js';
 import { zS } from '../pavilion/house_base.js';
 import { S0 } from './env.js';
 import { gB, hauswaende, lcol, lwalk, rotDesc, siteGroup, worldOf } from './site_base.js'; // hauswaende: echt-bauen passung
@@ -146,6 +146,9 @@ export function mergeByMat(g) {
   return g;
 }
 // ======================= the garage of phase 0 =======================
+// garten-umbau (V21u): what this block builds goes into one group of its own (merged by itself, render/zmerge.js mergeRoot, as the small
+// things of today are, garden/heute_reg.js) – a draft that moves the garage or takes it down takes this one off the slab (GARAGE.entwurf)
+const ALT0 = { n: scene.children.length, col: COL.length };
 phase(PHN.bestand, PHN.garage);
 // walls of corrugated sheet (ribs upright), the inner faces darker; the north wall beside and above the opening
 {
@@ -659,6 +662,12 @@ const WB = { x0: 1.2, x1: 2.9, y0: 0.12, y1: 0.72, z: Z0 + 0.9 };
   }
 }
 phase(null);
+const ALTG = new THREE.Group();
+ALTG.name = 'garage-alt';
+ALTG.userData.mergeRoot = 'garage:alt';
+for (const o of scene.children.slice(ALT0.n)) ALTG.add(o);
+scene.add(ALTG);
+const ALTC = COL.slice(ALT0.col);
 // ======================= from phase 1: the same garage at the south end of the garden, the store for the Klingenholz =======================
 // (garden/env.js built it as a closed box until 23.10.2026) Corrugated walls on a plank floor over concrete pads, the flat roof with its two
 // PV modules, the north end open under a lintel with a rail and the two sliding leaves; inside boards stacked on stickers along the walls,
@@ -771,7 +780,9 @@ const SUED = (() => {
   lcol(r, -0.55, 0.55, -hy + 0.06, -hy + 0.35, zf, zf + 2.0, 'holz');
   return { g, r, leaves: lv };
 })();
-bldEnd({ c: SB.b.c, az: SB.azN + 180, L: SB.hy * 2, W: SB.hx * 2 });
+// (its own copy of the centre: core/geo.js bldSet writes the moved place into it, and sW below moves SB.b's by BUILD.garage.tf – with one
+// array for both a moved garage's doors and the mower's place lay twice as far away: garten-umbau V21u)
+bldEnd({ c: SB.b.c.slice(), az: SB.azN + 180, L: SB.hy * 2, W: SB.hx * 2 });
 phase(null);
 // ======================= models: the mower and the petrol can (garden/garage_play.js uses them) =======================
 // colours outdoors (they leave the garage)
@@ -1005,8 +1016,37 @@ export const GARAGE = {
   Z0,
   OP,
   LEAF,
+  // garten-umbau (V21u): the garage in a draft of the garden (gbau/gb_bestand.js, after every change): '' as it is; 'weg' taken down –
+  // the slab is bare; 'neu' moved – the old one is off the slab, and the one that stands where the draft puts it (BUILD.garage, else
+  // there from phase 1 on) is there in phase 0 too. The slab stays (Falko, 20.12.2026). n: counted up there whenever the garage's
+  // place has changed (garden/garage_play.js: the mower and the cans go along)
+  stand: '',
+  n: 0,
+  off: false,
+  entwurf(st) {
+    if (st === GARAGE.stand) return false;
+    const B = BUILD.garage,
+      von = GARAGE.stand === 'neu' ? PHN.bestand : PHN.garage,
+      auf = st === 'neu' ? PHN.bestand : PHN.garage;
+    GARAGE.stand = st;
+    GARAGE.off = !!st;
+    ALTG.visible = !st;
+    for (const e of ALTC) e[7] = st ? 1e9 : PHN.bestand;
+    if (von !== auf && B) {
+      B.root.traverse(o => {
+        if (o.userData.ph !== von) return;
+        o.userData.ph = auf;
+        o.visible = auf <= (window.PHASE | 0);
+      });
+      for (const e of COL) if (e && e[9] && B.rotSet.has(e[9]) && e[7] === von) e[7] = auf;
+      for (const e of WALK) if (e && e[9] && B.rotSet.has(e[9]) && e[6] === von) e[6] = auf;
+    }
+    return true;
+  },
+  // the phase that counts for the garage: one that a draft moved is the garage of the later phases
+  ph: ph => (GARAGE.stand === 'neu' ? Math.max(ph, PHN.garage) : ph),
   // the garage standing in phase ph
-  at: ph => (ph <= PHN.bestand ? GAR.alt : GAR.sued),
+  at: ph => (GARAGE.ph(ph) <= PHN.bestand ? GAR.alt : GAR.sued),
   // inside the old garage (site coordinates)
   inside: (x, y) => GAR.alt.inside(x, y),
   // inside the garage of phase ph

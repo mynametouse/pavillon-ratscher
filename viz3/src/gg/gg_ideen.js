@@ -230,50 +230,49 @@ export const GGIDEEN = (() => {
   const WEICHT = ['garage', 'washhouse', 'greenhouse'];
   function wasWeicht(seed, s) {
     let a = (Math.imul(seed | 0, 2654435761) ^ 0x9e3779b9) >>> 0;
-    const R = () => (a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296;
+    const Z = () => (a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296;
     // (garten-umbau V21u: only what may be pulled down by the settings „Was darf sich ändern?“)
     const U0 = R.umbau || (R.umbau = umbauLies()),
       L = WEICHT.filter(
         k => GBBEST.wegOk(k) && s.buildings.some(b => b.key === k) && (!U0[k] || U0[k].has('abreissen'))
       );
     for (let i = L.length - 1; i > 0; i--) {
-      const j = Math.floor(R() * (i + 1)),
+      const j = Math.floor(Z() * (i + 1)),
         t = L[i];
       L[i] = L[j];
       L[j] = t;
     }
-    return L.slice(0, R() < 0.45 ? 2 : 1);
+    return L.slice(0, Z() < 0.45 ? 2 : 1);
   }
   // ---------------- garten-umbau (V21u): what the ideas may do with each building of today ----------------
   // Falko, 20.12.2026: „Ich will einstellen können, was bleibt oder vielleicht angebaut und verändert werden kann“ – and at 11:18: „das
   // Holzhaus nicht, die Garage schon grundsätzlich, das Betonfundament der Garage aber nicht, der Bungalow nicht und auch nicht der
   // Wohnwagen bzw. Carport. Die Werkstatt könnte theoretisch noch etwas versetzt werden.“ With „Bestand darf sich ändern“ a row per
   // building says what a style garden may do with it (saved in this browser); the style gardens weigh it: as it stands, pulled down,
-  // moved – the variant that makes clearly more garden (GBIDEEN.wert, less a little for every change) is the one shown, and its card
-  // says what changed. (Add-ons, colour and roof colour follow in V21u's next steps.)
+  // moved, with an add-on – the variant that makes clearly more garden (GBIDEEN.wert, less a little for every change) is the one shown,
+  // and its card says what changed. (Colour and roof colour follow as V21u's last step: with it 'farbe' and 'dach' come into these lists
+  // – a button that does nothing is not shown.)
   const UMBAU_ART = {
     versetzen: 'versetzen',
     abreissen: 'abreißen',
     anbau: 'Terrasse, Vordach, Pergola',
     schuppen: 'Schuppen, Lager',
-    farbe: 'Farbe, Fassade',
-    dach: 'Dachfarbe',
   };
   const UMBAU_DARF = {
-    garage: ['versetzen', 'abreissen', 'anbau', 'schuppen', 'farbe', 'dach'],
-    werkstatt: ['versetzen', 'anbau', 'schuppen', 'farbe', 'dach'],
-    holzhaus: ['anbau', 'schuppen', 'farbe', 'dach'],
-    bungalow: ['anbau', 'schuppen', 'farbe', 'dach'],
-    carport: ['anbau', 'farbe', 'dach'],
+    garage: ['versetzen', 'abreissen', 'anbau', 'schuppen'],
+    werkstatt: ['versetzen', 'anbau', 'schuppen'],
+    holzhaus: ['anbau', 'schuppen'],
+    bungalow: ['anbau', 'schuppen'],
+    carport: ['anbau'],
     greenhouse: ['versetzen', 'abreissen'],
-    washhouse: ['versetzen', 'abreissen', 'farbe', 'dach'],
+    washhouse: ['versetzen', 'abreissen'],
   };
   const UMBAU_VOR = {
     garage: ['versetzen', 'abreissen'],
     werkstatt: ['versetzen'],
-    holzhaus: ['anbau', 'farbe'],
-    bungalow: ['anbau', 'farbe'],
-    carport: ['anbau', 'farbe'],
+    holzhaus: ['anbau'],
+    bungalow: ['anbau'],
+    carport: ['anbau'],
     greenhouse: ['versetzen', 'abreissen'],
     washhouse: ['versetzen', 'abreissen'],
   };
@@ -696,7 +695,7 @@ export const GGIDEEN = (() => {
       ),
       klein = K.filter(k => k.startsWith('h:')).length;
     toast(
-      `Idee „${idee.name}“ in Entwurf ${r.entwurf} – auf dem Garten von heute${ohne.length ? ', ' + undListe(ohne.map(t => (/ versetzt$/.test(t) ? t : 'ohne ' + t))) : ''}${klein ? (ohne.length ? ' und ' : ', ') + (klein === 1 ? 'ein kleines Ding weggeräumt' : klein + ' kleine Dinge weggeräumt') : ''} (Bauphase 0: die alte Garage steht auf der Platte).`,
+      `Idee „${idee.name}“ in Entwurf ${r.entwurf} – auf dem Garten von heute${ohne.length ? ', ' + undListe(ohne.map(t => (/ versetzt$/.test(t) ? t : 'ohne ' + t))) : ''}${klein ? (ohne.length ? ' und ' : ', ') + (klein === 1 ? 'ein kleines Ding weggeräumt' : klein + ' kleine Dinge weggeräumt') : ''} (Bauphase 0: ${idee.best && idee.best.garage ? 'die Platte der Garage bleibt' : 'die alte Garage steht auf der Platte'}).`,
       5200
     );
     return r;

@@ -212,7 +212,7 @@ export const ZWERK = (() => {
   }
   // the old garage's bench against its south wall (garden/garage.js WB: only in phase 0, its frame GAR.alt)
   function garageBench() {
-    if (!GARAGE || PHASE > 0 || !GARAGE.GAR || !GARAGE.GAR.alt) return null;
+    if (!GARAGE || GARAGE.off || PHASE > 0 || !GARAGE.GAR || !GARAGE.GAR.alt) return null; // (off: garten-umbau V21u)
     const G = GARAGE.GAR.alt,
       [x, y] = G.toW(2.05, 0.72 + 0.4),
       top = G.toW(2.05, 0.42);

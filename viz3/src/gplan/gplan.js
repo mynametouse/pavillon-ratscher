@@ -176,7 +176,8 @@ export const GPLAN = (() => {
     ];
     for (const [k, [name, g, h, gen]] of Object.entries(BLD))
       // garten-bestand: one taken away in the draft (gbau/gb_bestand.js) is not there
-      if (BUILD[k] && !BUILD[k].weg && (k !== 'garage' || ph >= PHN.garage))
+      // (garten-umbau V21u: a garage that a draft moved off the slab stands at its new place in phase 0 too)
+      if (BUILD[k] && !BUILD[k].weg && (k !== 'garage' || ph >= PHN.garage || (window.GBBEST && GBBEST.aend('garage'))))
         for (const r of bldRects(BUILD[k])) buildings.push({ key: k, name, g, h, gen, foot: rectCorners(r) });
     const B = STREAM.BR,
       U0 = STREAM.U,

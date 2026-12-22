@@ -82,6 +82,7 @@ import { SAVE } from '../core/save.js';
 import { BUILD, bldRects, bldSet, COL, DOORS, inRect, WALK } from '../core/geo.js';
 import { rebuildGrids } from '../game/walkable.js';
 import { TREEG, TREES, treeLeafLevels } from '../garden/trees.js';
+import { GARAGE } from '../garden/garage.js'; // garten-umbau (V21u): the old garage on the slab
 import { GBUMBAU } from './gb_umbau.js';
 import { GBHUELLE } from './gb_huelle.js'; // echt-bauen umbau
 import { GBBESTREIN } from './gb_bestand_rein.js';
@@ -117,7 +118,7 @@ export const GBBEST = (() => {
     HFEHLT = new Set(), // garten-bestand2: 'h:' + key – a small thing of today that does not stand in reality
     BFEHLT = new Set(), // garten-bestand2: a building of today that does not stand in reality
     ALT = new Map(); // what a removal changed → the value before (colliders, floors, doors)
-  const S = { n: 0, ms: 0, offen: false };
+  const S = { n: 0, ms: 0, offen: false, gar: 'null' };
   let LAST = {}, // the changes last asked for (world/siteplan.js lays them on again after loading its plan: zurueck)
     VOR = false; // „Vorher“ of the workplace (gg/gg_ansicht.js): the garden of today, whatever the draft says
   const fin = v => (Number.isFinite(+v) ? +v : 0);
@@ -918,6 +919,12 @@ export const GBBEST = (() => {
   function anwenden(want, o = {}) {
     const t0 = performance.now(),
       keys = [];
+    // garten-umbau (V21u): in construction phase 0 the garage still stands on the slab, and that one is none of BUILD – it goes along
+    // with the garage of the draft (GARAGE.entwurf: '' as it is, 'weg' taken away, 'neu' moved). First back to as it is, so that the
+    // loop finds the colliders of the garage of the later phases as they were.
+    const gar = BFEHLT.has('garage') ? { weg: true } : norm(want.garage),
+      garStand = !gar ? '' : gar.weg ? 'weg' : 'neu';
+    if (garStand !== GARAGE.stand) GARAGE.entwurf('');
     for (const k of KEYS) {
       const B = BUILD[k];
       if (!B) continue;
@@ -949,6 +956,7 @@ export const GBBEST = (() => {
       }
       keys.push(k);
     }
+    GARAGE.entwurf(garStand);
     // garten-bestand (V20t): the small things of today
     for (const k of HKEYS()) {
       const H = hDing(k),
@@ -993,6 +1001,11 @@ export const GBBEST = (() => {
     }
     if (um) keys.push('umbau');
     S.offen = false;
+    const gj = JSON.stringify(EFFB.garage || null);
+    if (gj !== S.gar) {
+      S.gar = gj;
+      GARAGE.n++;
+    }
     terrasseGras();
     rebuildGrids();
     if (window.footHideApply) window.footHideApply();

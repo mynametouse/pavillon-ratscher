@@ -178,7 +178,14 @@ KERN.provide(
       inOG = x > G.OG.x0 && x < G.OG.x1 && y > G.OG.y0 && y < G.OG.y1;
     // before the frame stands: the old garage (phase 0, the start), then the building site on the slab
     if (PHASE < PHN.egFrame)
-      return inEG ? (PHASE <= PHN.bestand ? 'Alte Garage' : 'Bauplatz des Pavillons') : undefined;
+      // (garten-umbau V21u: a draft of the garden may have moved the garage or taken it down – garden/garage.js GARAGE.off)
+      return inEG
+        ? PHASE > PHN.bestand
+          ? 'Bauplatz des Pavillons'
+          : window.GARAGE && window.GARAGE.off
+            ? 'Platte der alten Garage'
+            : 'Alte Garage'
+        : undefined;
     const rough = PHASE < PHN.floors ? ' (Rohbau)' : '';
     if (inT) {
       if (f > G.zD - 0.1) return 'Turmkopf, Ausgang Dachterrasse';
