@@ -16,6 +16,7 @@ import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
 import { GBAUFBAU } from './gb_aufbau.js';
 import { GBWTEXT } from './gb_werk_texte.js';
+import { GBWKLEIN } from './gb_werk_klein.js';
 import { GGDATEN } from '../gg/gg_dinge_daten.js';
 export const GBWERK = (() => {
   const TX = GBWTEXT.T,
@@ -2086,14 +2087,19 @@ export const GBWERK = (() => {
         T = W.leute(4),
         L = paar ? setzePaare(X, T, innenI, true) : setzePult(X, T, innenI, true);
       X.mal(griff(T[3], 'messen', amFuss(d0, R[0][innenI[0]], 0.05), d0.n));
-      W.schritt('sparren-2', 4, (paar ? TX.weiterePaare : TX.pultRest)({ n: innenI.length, ab, glas }), {
-        setzt: L,
-        film: X,
-        minuten: 30 + innenI.length * (paar ? 25 : 15),
-      });
+      W.schritt(
+        'sparren-2',
+        4,
+        (paar ? TX.weiterePaare : TX.pultRest)({ n: innenI.length, ab, glas, offen: x.offen }),
+        {
+          setzt: L,
+          film: X,
+          minuten: 30 + innenI.length * (paar ? 25 : 15),
+        }
+      );
       if (paar && !glas)
         W.annahme(
-          'Sparrenpaare schieben die Wände auseinander. Waagerechte Bretter als Zangen halten sie zusammen, sie sind nicht gezeichnet. Im Zweifel einen Zimmermann fragen.'
+          `Sparrenpaare schieben ${x.offen ? 'ihre Auflager' : 'die Wände'} auseinander. Waagerechte Bretter als Zangen halten sie zusammen, sie sind nicht gezeichnet. Im Zweifel einen Zimmermann fragen.`
         );
     }
     // ---- glass: the bars at mid-height
@@ -2166,6 +2172,7 @@ export const GBWERK = (() => {
           ueb: Math.abs(x.ueb || 0) || Math.abs(og),
           l: d0.a1 - d0.a0,
           first: FP.length > 0,
+          offen: x.offen,
         }),
         {
           setzt: [...L, ...fl.map(e => e.t)],
@@ -4444,6 +4451,7 @@ export const GBWERK = (() => {
         ueb: og,
         rueck: lehnt,
         innenOben: an,
+        offen: true,
         spann: 2 * hd,
         boden: 0,
       });
@@ -4501,7 +4509,7 @@ export const GBWERK = (() => {
     schluss(W, R, false);
   }
   // a floor of gravel, filled in strips from the back
-  function kiesflaeche(W, P, ph, id) {
+  function kiesflaeche(W, P, ph, id, x = {}) {
     if (!P.length) return;
     const h = huelleVon(P),
       n = Math.max(2, Math.min(4, Math.round(h[3] - h[2]))),
@@ -4527,13 +4535,49 @@ export const GBWERK = (() => {
       );
     });
     X.mal(griff(T[1], 'abziehen', [(h[0] + h[1]) / 2, h[3] - 0.3, 0.03], [0, 1]));
-    W.schritt(id, ph, TX.kiesboden({ m2 }), { setzt: L, film: X, minuten: 30 + m2 * 12 });
+    W.schritt(id, ph, TX.kiesboden({ m2 }), { setzt: L, nimmt: x.nimmt || [], film: X, minuten: 30 + m2 * 12 });
   }
+  // the tools for the small things' plans (gbau/gb_werk_klein.js)
+  const WERKZEUG = {
+    r3,
+    film,
+    griff,
+    serie,
+    bringen,
+    halt,
+    stoss,
+    dreh,
+    mitte,
+    huelle,
+    huelleVon,
+    enden,
+    vol,
+    box,
+    stab,
+    bahnen,
+    raster,
+    gruppen,
+    boecke,
+    haufen,
+    massVon,
+    schwer,
+    anfang,
+    betonpunkte,
+    holzdeck,
+    gelaender,
+    schluss,
+    kiesflaeche,
+    tischUndBaenke,
+  };
   function bauplan(W) {
     W.rest = ph => rest(W, ph);
     const T = W.T0;
     if (T.kind === 'haus') return haus(W);
     if (T.kind === 'offen') return offen(W);
+    if (GBWKLEIN.plan(W, WERKZEUG)) {
+      for (let ph = 1; ph <= 8; ph++) W.rest(ph);
+      return null;
+    }
     // until their own plan is written: phase by phase
     const { o } = W,
       R = [-o.w / 2, o.w / 2, -o.d / 2, o.d / 2],

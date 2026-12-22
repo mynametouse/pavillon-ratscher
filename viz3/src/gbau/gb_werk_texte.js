@@ -426,7 +426,7 @@ export const GBWTEXT = (() => {
   T.weiterePaare = c =>
     S(
       c.n === 1 ? 'Das mittlere Sparrenpaar' : 'Die übrigen Sparrenpaare',
-      `${c.n === 1 ? 'Dazwischen noch ein Paar' : `Noch ${zahl(c.n)} Paare`} nach der Schablone, alle ${cm(c.ab)} eins. ${c.glas ? 'Der Abstand kommt vom Glas: Jede Scheibe liegt links und rechts auf einem Sparren.' : 'Die Teilung vorher auf beiden Auflagern anzeichnen. Damit die Sparren die Wände nicht auseinanderschieben, bekommt jedes zweite Paar ein waagerechtes Brett als Zange, es ist nicht gezeichnet.'}`,
+      `${c.n === 1 ? 'Dazwischen noch ein Paar' : `Noch ${zahl(c.n)} Paare`} nach der Schablone, alle ${cm(c.ab)} eins. ${c.glas ? 'Der Abstand kommt vom Glas: Jede Scheibe liegt links und rechts auf einem Sparren.' : `Die Teilung vorher auf beiden Auflagern anzeichnen. Damit die Sparren ${c.offen ? 'die Pfetten' : 'die Wände'} nicht auseinanderschieben, bekommt jedes zweite Paar ein waagerechtes Brett als Zange, es ist nicht gezeichnet.`}`,
       c.glas
         ? 'Der Abstand stimmt oben und unten auf 2 mm. Erst jetzt messen und die Scheiben bestellen.'
         : 'Eine Latte quer über alle Sparren gelegt berührt jeden. Wo Luft ist, die Kerbe nacharbeiten.',
@@ -481,7 +481,7 @@ export const GBWTEXT = (() => {
     S(
       c.latten ? 'Montagelatten und Randsparren' : 'Randsparren anbringen',
       c.latten
-        ? `Quer über die Sparren ${zahl(c.latten)} Latten schrauben, sie halten Abstand und Lot. An ihren Enden, ${cm(c.ueb)} vor der Wand, hängen die ${zahl(c.n)} Randsparren. Sie liegen auf keiner Wand auf, endgültig trägt sie später die Dachschalung.`
+        ? `Quer über die Sparren ${zahl(c.latten)} Latten schrauben, sie halten Abstand und Lot. An ihren Enden, ${cm(c.ueb)} ${c.offen ? 'weiter außen' : 'vor der Wand'}, hängen die ${zahl(c.n)} Randsparren. ${c.offen ? 'Unter ihnen ist kein Holz' : 'Sie liegen auf keiner Wand auf'}, endgültig trägt sie später die Dachschalung.`
         : `Die ${zahl(c.n)} Randsparren stehen knapp vor der Wand. Sie werden ${c.first ? 'an Firstpfette und Querhölzern' : 'am Querholz'} festgeschraubt und schließen das Glasdach seitlich ab.`,
       'Die Randsparren laufen genau parallel zu ihren Nachbarn, oben wie unten derselbe Abstand.',
       c.latten
@@ -1369,9 +1369,11 @@ export const GBWTEXT = (() => {
     );
   T.pfosten2 = c =>
     S(
-      'Die übrigen Pfosten',
-      `Noch ${c.n === 1 ? 'ein Pfosten' : zahl(c.n) + ' Pfosten'}, jeder mit zwei Stützen.${c.l2 > c.l + 0.01 ? ` Die Reihe ${c.hoch} ist ${m(c.l2)} lang, damit das Dach Gefälle bekommt.` : ''} Die Höhe nicht am Boden messen, sondern mit der Schlauchwaage vom ersten Pfosten übertragen.`,
-      'Eine Schnur vom ersten zum letzten Pfosten einer Reihe berührt alle dazwischen.',
+      c.n === 1 ? 'Der zweite Pfosten' : 'Die übrigen Pfosten',
+      `Noch ${c.n === 1 ? 'ein Pfosten, auch er' : zahl(c.n) + ' Pfosten, jeder'} mit zwei Stützen.${c.l2 > c.l + 0.01 ? ` Die Reihe ${c.hoch} ist ${m(c.l2)} lang, damit das Dach Gefälle bekommt.` : ''} Die Höhe nicht am Boden messen, sondern mit der Schlauchwaage vom ersten Pfosten übertragen.`,
+      c.n === 1
+        ? 'Eine gerade Latte über beide Köpfe gelegt liegt genau waagerecht.'
+        : 'Eine Schnur vom ersten zum letzten Pfosten einer Reihe berührt alle dazwischen.',
       'Alle Pfosten gleich lang sägen, ohne die Köpfe zu messen. Kein Fundament liegt ganz genau.',
       '',
       [SAEGE, 'Schlauchwaage', AS, WW, 'Schnur'],
@@ -1386,7 +1388,11 @@ export const GBWTEXT = (() => {
       'Die Pfette zwischen zwei Pfosten stoßen. Ein Stoß gehört genau über einen Pfosten.',
       'Auf Böcken stehen, nicht auf der letzten Leitersprosse. Einer sagt an, beide heben gleichzeitig.',
       ['zwei Böcke', AS, WW, ZWINGEN],
-      [`${c.n} Kanthölzer 8 × 14, ${m(c.l)}`, ...(c.quer ? [`2 Kanthölzer 8 × 14, ${m(c.lq)}`] : []), 'Winkel']
+      [
+        `${c.n > 1 ? c.n + ' Kanthölzer' : '1 Kantholz'} 8 × 14, ${m(c.l)}`,
+        ...(c.quer ? [`2 Kanthölzer 8 × 14, ${m(c.lq)}`] : []),
+        'Winkel',
+      ]
     );
   // c: { n }
   T.kopfbaender = c =>
