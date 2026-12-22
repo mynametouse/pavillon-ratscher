@@ -448,3 +448,158 @@ test('switches: silent, without words, without games', () => {
   assert.equal(GGLEBEN.probe('schauen'), null, 'no game for looking');
   assert.equal(GGLEBEN.einstellung('quatsch', true), undefined);
 });
+
+// Falko is to hear the saw, the drill and the wood being laid down. On GitHub they were missing: the film ran faster there than the clock on
+// the wall, by which „never more than eight sounds in a second“ was counted. Here the real stage plays the real plan as fast as it can.
+test('the real film: saw, drill, hammer, spade and every piece of wood is heard, however fast the computer plays it', async () => {
+  const THREE = await import('three'),
+    { GBBAU } = await import('../../src/gbau/gb_bau.js'),
+    { GGHAND } = await import('../../src/gg/gg_hand.js'),
+    { GGSCHKERN } = await import('../../src/gg/gg_schau_kern.js'),
+    { GGSCHBUCH } = await import('../../src/gg/gg_schau_buch.js');
+  const uk = x => 3 - 0.42 * Math.abs(x),
+    wirt = {
+      art: 'giebel',
+      vor: 0.5,
+      uk: [-2.95, 0, 2.95].map(x => [x, uk(x)]),
+      first: { x: 0, z: 3, tan: 0.42 },
+      wandOk: 2.15,
+      oeff: [],
+    },
+    W = GBBAU.build('anbau-wintergarten', {
+      an: 'bungalow',
+      traufe: 1.96,
+      form: 'giebel',
+      wirt,
+      w: 3.6,
+      d: 3.1,
+    }).werk(),
+    netz = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(),
+    laeuft = [], // what the sound card plays just now: [end, source]
+    r = akustik();
+  let uhr = 0,
+    n = 0;
+  const quelle = r.ctx.createBufferSource;
+  r.ctx.createBufferSource = () => {
+    const s = quelle();
+    s.start = () => (n++, laeuft.push([uhr + (s.buffer ? s.buffer.duration : 0), s]));
+    return s;
+  };
+  for (const [tempo, alle] of [
+    [
+      1,
+      [
+        'saegen',
+        'schrauben',
+        'bohren',
+        'haemmern',
+        'graben',
+        'stampfen',
+        'klopfen',
+        'giessen',
+        'mischen',
+        'abziehen',
+        'streichen',
+        'holz',
+      ],
+    ],
+    [4, ['saegen', 'bohren', 'haemmern', 'stampfen', 'giessen']],
+  ]) {
+    let B = null;
+    const griffe = [],
+      ton = [];
+    // no clock handed in, and never an idle moment to compute anything ahead
+    GGTON.umgebung({
+      raw: () => r,
+      ohr: () => ({ p: [6, -8, 4], r: [1, 0] }),
+      leerlauf: () => {},
+      tempo: () => (B && B.D && B.laeuft ? GGSCHBUCH.raffer(B.D, B.tn) * B.tempoK : 0),
+    });
+    B = GGSCHKERN.buehne(
+      {
+        scene: { add() {}, remove() {} },
+        geoOf: () => netz,
+        mat: () => new THREE.MeshBasicMaterial(),
+        figur: () => null,
+        schlaege: (a, d) => GGHAND.schlaege(a, d),
+        boden: () => 0,
+        dirty() {},
+        melde: (k, d) => KERN.emit(k, d),
+        kamera: null,
+      },
+      W,
+      { x: 0, y: 0, az: 180, z: 0 }
+    );
+    const ab = [
+      KERN.tick(dt => B.takt(dt), 'test/schau'),
+      KERN.on('schau:griff', d => griffe.push({ art: d.art, a: uhr, b: uhr + d.dauer / d.takt })),
+      KERN.on(
+        'schau:teil',
+        d =>
+          GGTON.stoff({ ...W.teile.find(t => t.id === d.id), ...d }) === 'holz' &&
+          griffe.push({ art: 'holz', a: uhr, b: uhr })
+      ),
+    ];
+    KERN.emit('schau:start', { id: 1, name: W.name, art: 'zuschauen', plan: W });
+    B.zu(0);
+    B.tempo(tempo);
+    B.spiel(true);
+    GGTON.S.gespielt.length = 0;
+    GGTON.S.stimmen = 0; // (the sound cards of the tests above never told that a sound had ended)
+    for (; !B.fertig && uhr < 4000; uhr += 0.05) {
+      KERN.update(0.05);
+      while (GGTON.S.gespielt.length) ton.push({ t: uhr, ...GGTON.S.gespielt.shift() });
+      for (let i = laeuft.length; i--;) if (laeuft[i][0] <= uhr) laeuft.splice(i, 1)[0][1].onended();
+    }
+    for (const f of ab) f();
+    KERN.emit('schau:ende', { fertig: true, art: 'zuschauen', minuten: 8 });
+    KERN.update(0.05);
+    assert.ok(B.fertig, 'to the end');
+    const KLINGT = {
+      saegen: ['saege'],
+      schrauben: ['schrauber'],
+      bohren: ['bohrer'],
+      haemmern: ['nagel', 'schlag'],
+      graben: ['spaten', 'erdwurf'],
+      stampfen: ['stampfer'],
+      klopfen: ['gummi', 'stein'],
+      giessen: ['beton', 'kies', 'wasser'],
+      mischen: ['mischen'],
+      abziehen: ['abziehen'],
+      streichen: ['pinsel'],
+      holz: ['holz'],
+    };
+    for (const art of alle) {
+      const G = griffe.filter(g => g.art === art),
+        stumm = G.filter(
+          g =>
+            !ton.some(
+              x => x.da && KLINGT[art].includes(x.art) && x.t >= g.a - 0.06 && x.t <= Math.max(g.b, g.a + 0.6) + 0.4
+            )
+        );
+      assert.ok(G.length > 0, art + ' occurs');
+      assert.equal(
+        stumm.length,
+        0,
+        `${art} at ${tempo}×: ${stumm.length} of ${G.length} silent, the first at ${stumm[0] && stumm[0].a.toFixed(1)} s`
+      );
+    }
+    assert.deepEqual(
+      [...new Set(ton.filter(x => !x.da && x.laut > 0.05).map(x => x.art))],
+      [],
+      'whatever is played is heard'
+    );
+    let dicht = 0;
+    for (let i = 0; i < ton.length; i++)
+      dicht = Math.max(dicht, ton.filter(x => x.t >= ton[i].t && x.t < ton[i].t + 0.95).length);
+    assert.ok(dicht <= 9, dicht + ' sounds within a second');
+    // loud enough above birds and wind (−31 dB), from where the camera stands
+    if (tempo === 1)
+      for (const art of ['saege', 'schrauber', 'holz']) {
+        const v = Math.max(...ton.filter(x => x.art === art).map(x => x.laut)),
+          db = GGKLANG.ARTEN[art].db + 20 * Math.log10(v);
+        assert.ok(db > -27.5 && db < -18, `${art}: ${db.toFixed(1)} dB at the ear`);
+      }
+  }
+  assert.ok(n > 500, n + ' sounds from the card');
+});
