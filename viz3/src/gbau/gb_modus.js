@@ -2028,6 +2028,8 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     baum,
     ALLE,
     zoomTo,
+    // echt-bauen assistent: a wall was measured – everything built on to a house fits itself anew
+    anpassen: () => changed(),
     onClick: e => onClick(e),
     onChange: e => onChange(e),
     // garten-tempo (V20u): the planned thing at a point of the ground (what a tap in the plan would take) or null
