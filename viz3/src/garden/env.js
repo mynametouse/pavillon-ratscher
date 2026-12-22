@@ -496,14 +496,18 @@ export const gpaint = mkCanvasG(GPX),
     );
   STREAM.paint(g, toPx);
   {
-    const c = toPx(26.0, -1.1);
+    // Ronald's goats: the worn ground of their pasture (?lage=echt: round the pale yellow roof, garden/nachbarn_echt.js)
+    const [wx, wy, wr, sx, sy] = LAGE.an
+        ? [22.0, -40.3, (24.3 * Math.PI) / 180, 16.5, -48.5]
+        : [26.0, -1.1, 0, 20.5, -9.3],
+      c = toPx(wx, wy);
     g.fillStyle = 'rgba(150,132,84,0.45)';
     g.beginPath();
-    g.ellipse(c[0], c[1], (7.2 / GSZ) * p, (9.6 / GSZ) * p, 0, 0, 7);
+    g.ellipse(c[0], c[1], (7.2 / GSZ) * p, (9.6 / GSZ) * p, wr, 0, 7);
     g.fill();
     g.fillStyle = 'rgba(120,104,62,0.5)';
     for (let i = 0; i < 14; i++) {
-      const q = toPx(20.5 + Math.random() * 12, -9.3 + Math.random() * 17);
+      const q = toPx(sx + Math.random() * 12, sy + Math.random() * 17);
       g.beginPath();
       g.ellipse(
         q[0],

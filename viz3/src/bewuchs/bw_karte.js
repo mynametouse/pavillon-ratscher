@@ -58,22 +58,32 @@ export const BWKARTE = (() => {
     [Q1, Q2] = STREAM.AX0,
     QL = Math.hypot(Q2[0] - Q1[0], Q2[1] - Q1[1]),
     QN = [(Q2[1] - Q1[1]) / QL, (Q1[0] - Q2[0]) / QL]; // into the gardens, as STREAM.N
+  // the strips themselves: 0 on the track and in the channel, the verge, the top of the bank; −1 beside them
+  function streifen(t, o, q) {
+    if (Math.abs(q) < 1.8) return 0;
+    if (Math.abs(q) < 2.6) return 3 | (4 << 5);
+    if (q > 0 && t <= STREAM.TE) {
+      const a = Math.abs(o - STREAM.cOff(t));
+      if (a < STREAM.WT + 0.2) return 0;
+      if (a < STREAM.WT + 0.9) return 8 | (5 << 5);
+    }
+    return -1;
+  }
+  const echtStreifen = (x, y) => {
+    const [t, o] = STREAM.loc(x, y);
+    return streifen(t, o, o - STREAM.pathOff(t));
+  };
   function echtCode(x, y, c) {
     if (Math.abs(x) > 119 || Math.abs(y) > 119) return c;
     const [t, o] = STREAM.loc(x, y),
       q = o - STREAM.pathOff(t), // from the track's middle towards the gardens
       alt = (x - Q1[0]) * QN[0] + (y - Q1[1]) * QN[1];
     if (t > STREAM.TE + 6 || q < -45 || q > 60) return c;
+    const s = streifen(t, o, q);
+    if (s >= 0) return s;
     const k = c & 31,
       altStreifen = alt > -4 && alt < 10; // the old strips: track, brook and their edges
-    if (Math.abs(q) < 1.8) return 0;
-    if (Math.abs(q) < 2.6) return 3 | (4 << 5); // the verge
     if (q < 0) return q > -3.8 ? 10 | (4 << 5) : k === 10 || altStreifen ? 9 | (c & 0xe0 || 5 << 5) : c;
-    if (t <= STREAM.TE) {
-      const a = Math.abs(o - STREAM.cOff(t));
-      if (a < STREAM.WT + 0.2) return 0;
-      if (a < STREAM.WT + 0.9) return 8 | (5 << 5); // the top of the bank
-    }
     return k === 9 || k === 10 || k === 8 || k === 3 || (altStreifen && (k === 0 || k === 7)) ? 4 | (5 << 5) : c;
   }
   // ---------- the cells ----------
@@ -305,7 +315,11 @@ export const BWKARTE = (() => {
         v = g.h - 1 - Math.floor((gy - g.y0) / g.res);
       c = u >= 0 && v >= 0 && u < g.w && v < g.h ? g.px[v * g.w + u] : dataAt(x, y);
       // the old brook and its bank at the north border are lawn today, as far as the real channel leaves them
-      if (ECHT && gy > 17 && [0, 7, 8, 3, 9, 10].includes(c & 31)) c = 1 | (5 << 5);
+      if (ECHT && gy > 17) {
+        if ([0, 7, 8, 3, 9, 10].includes(c & 31)) c = 1 | (5 << 5);
+        const s = echtStreifen(x, y);
+        if (s >= 0) c = s;
+      }
     } else c = S.fallback ? ruleAt(x, y) : dataAt(x, y);
     // garten-pflanzen (marked, V20s): areas planned in „Garten gestalten“ say what grows there – a lawn mown short, a hay meadow with its
     // flowers (gbau/gb_3d.js: window.SITE_KLASSE [{ r: rect { c, az, hx, hy }, x0, x1, y0, y1, k: class }]); the vigour as the map has it
