@@ -36,6 +36,8 @@ const RAD = Math.PI / 180,
   ORT = { x: 0, y: 0, az: 150, z: 0 },
   KAM = { tgt: [0, 0, 1], r: 9, az: 30, el: 22 };
 GGHAND.umgebung({ scene: WB.scene, lade: WB.lade, boden: WB.boden, dirty: WB.dirty, mat: WB.mat, cam: null, schatten: true });
+// (pictures show the end of every movement of the page)
+document.head.appendChild(document.createElement('style')).textContent = '#ggleben *{animation:none!important;transition:none!important}';
 for (const f of ['css/layout.css', 'css/gg_leben.css']) {
   const l = document.createElement('link');
   l.rel = 'stylesheet';
@@ -178,6 +180,31 @@ window.LEBEN = {
     return ruht(GGLEBEN.stand());
   },
   bild,
+  // the sounds through a real audio graph: rendered offline, measured (peak, effective value per half second)
+  async ton() {
+    const sr = 32000,
+      c = new OfflineAudioContext(2, sr * 8, sr);
+    GGTON.umgebung({ raw: () => ({ ctx: c, sfx: c.destination }), ohr: () => ({ p: [0, -8, 2], r: [1, 0] }) });
+    const L = ['nagel', 'saege', 'schrauber', 'stampfer', 'kies', 'stein', 'holz', 'stab'],
+      da = L.map((a, i) => !!GGTON.spiele(a, [i - 4, 0, 1], { nach: i * 0.9, kg: 20, p: 0.5 }));
+    const lied = !!GGTON.spiele('ukulele', null, { lied: 'feierabend', nach: 7.2, laut: 0.4 }),
+      b = await c.startRendering(),
+      x = b.getChannelData(0),
+      y = b.getChannelData(1),
+      E = [];
+    let pk = 0;
+    for (let k = 0; k < L.length; k++) {
+      let s = 0,
+        r = 0;
+      for (let i = Math.round(k * 0.9 * sr); i < (k + 1) * 0.9 * sr; i++) {
+        pk = Math.max(pk, Math.abs(x[i]), Math.abs(y[i]));
+        s += x[i] * x[i];
+        r += y[i] * y[i];
+      }
+      E.push([L[k], +(10 * Math.log10((s + r) / (1.8 * sr))).toFixed(1), +(10 * Math.log10(r / s)).toFixed(1)]);
+    }
+    return { gespielt: da.every(Boolean) && lied, spitze: +pk.toFixed(2), 'dB, rechts minus links': E, ms: GGTON.S.ms };
+  },
 };
 (async () => {
   for (let i = 0; i < 400; i++) {

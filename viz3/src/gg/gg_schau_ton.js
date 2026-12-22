@@ -101,7 +101,8 @@ export const GGTON = (() => {
     if (n > 1 && k === letzte[art]) k = (k + 1) % n;
     return (letzte[art] = k);
   }
-  // how it reaches the ear: half as loud at 9 m, duller far away, from its side
+  // how it reaches the ear: half as loud at 14 m (the stage's camera stands 7 to 12 m off; the garden's birds and wind lie at −31 dB, a
+  // hammer at that distance at −20, a brush below the birds), duller far away, from its side
   function weg(an) {
     const O = an && U.ohr();
     if (!O) return { v: an ? 0.6 : 1, pan: 0, lp: 14000, d: 0 };
@@ -111,7 +112,7 @@ export const GGTON = (() => {
       d = Math.hypot(dx, dy, dz) || 0.01;
     return {
       d,
-      v: 1 / (1 + (d / 9) * (d / 9)),
+      v: 1 / (1 + (d / 14) * (d / 14)),
       pan: Math.max(-0.85, Math.min(0.85, ((dx * O.r[0] + dy * O.r[1]) / d) * Math.min(1, d / 2))),
       lp: Math.max(1100, 14500 - d * 170),
     };
