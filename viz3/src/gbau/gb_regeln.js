@@ -709,6 +709,14 @@ export const GBREGELN = (() => {
       for (const p of f.anbau && f.anbau.art !== 'raum' ? [] : (site && site.paths) || []) {
         const pts = p.pts || p;
         if (!Array.isArray(pts) || pts.length < 2 || !Array.isArray(pts[0])) continue;
+        // (echt-bauen passung: a path that leads to the wall a room is built on to ends at the room's door from then on)
+        if (
+          o.an &&
+          [pts[0], pts[pts.length - 1]].some(
+            e => inP(e, foot) || Math.min(...foot.map((q, i) => segDist(e, q, foot[(i + 1) % 4]))) < 0.8
+          )
+        )
+          continue;
         let hit = false;
         for (let i = 0; i + 1 < pts.length && !hit; i++)
           for (let j = 0; j < 4 && !hit; j++) if (segX(pts[i], pts[i + 1], foot[j], foot[(j + 1) % 4])) hit = true;
@@ -791,10 +799,16 @@ export const GBREGELN = (() => {
           wg = it.typ === 'anbau-wintergarten',
           wi = o.wirt || null,
           bei = wirt.gen || (wirt.name ? `von „${wirt.name}“` : 'des Hauses'),
-          vorH = !wirt.name ? 'dem Haus' : wirt.gen ? `${wirt.g === 'f' ? 'der' : 'dem'} ${wirt.name}` : `„${wirt.name}“`,
+          vorH = !wirt.name
+            ? 'dem Haus'
+            : wirt.gen
+              ? `${wirt.g === 'f' ? 'der' : 'dem'} ${wirt.name}`
+              : `„${wirt.name}“`,
           rand = wi && wi.art === 'traufe' ? 'der Traufe' : 'dem Dachüberstand',
           breite = A.schmaler && o.wn ? ` ${de(o.w)} statt ${de(o.wn)} m breit` : '',
-          fragen = wg ? ' Glas über Kopf nur als Sicherheitsglas (VSG) – vorher einen Zimmermann oder Statiker fragen.' : '';
+          fragen = wg
+            ? ' Glas über Kopf nur als Sicherheitsglas (VSG) – vorher einen Zimmermann oder Statiker fragen.'
+            : '';
         if (!A.an)
           add(
             it.id,

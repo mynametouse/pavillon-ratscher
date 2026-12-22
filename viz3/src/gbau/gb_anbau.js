@@ -119,7 +119,11 @@ export const GBANBAU = (() => {
         ? f.wirt.oeff.find(q => q.tuer && q.a > -f.w / 2 + 0.2 && q.b < f.w / 2 - 0.2)
         : null;
     if (t)
-      it.o.durch = { a: r2((t.a + t.b) / 2), b: r2(t.b - t.a), h: r2(Math.max(1.6, Math.min(2.2, t.h - GBPASSREIN.MASS.ZF))) };
+      it.o.durch = {
+        a: r2((t.a + t.b) / 2),
+        b: r2(t.b - t.a),
+        h: r2(Math.max(1.6, Math.min(2.2, t.h - GBPASSREIN.MASS.ZF))),
+      };
   }
   function anlegen(it, items, built) {
     const r = ort(it, it.x, it.y, items, built);

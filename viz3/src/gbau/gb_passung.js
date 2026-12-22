@@ -162,8 +162,8 @@ export const GBPASSUNG = (() => {
       return [p[0] + u[0] * s + v[0] * t, p[1] + u[1] * s + v[1] * t];
     });
   };
-  // what stands in the way of a thing built on: the other buildings of today (their outline, 20 cm more for the roof), and closed houses
-  // planned before it – what is planned later makes room itself
+  // what stands in the way of a thing built on: the other buildings of today (their outline, 20 cm more for the roof), and what was planned
+  // before it – closed houses, canopies, verandas; what is planned later makes room itself
   function tabu(items, it, built) {
     const L = [],
       site = GPLAN.site ? GPLAN.site() : null;
@@ -175,7 +175,7 @@ export const GBPASSUNG = (() => {
     for (const q of items || []) {
       if (!it || q.id === it.id || (it.id && q.id > it.id)) continue;
       const B = built(q);
-      if (!B || !B.facts.geschlossen) continue;
+      if (!B || !(B.facts.geschlossen || B.facts.anbau)) continue;
       const P0 = GBREGELN.corners(q, B.foot.roof || GBREGELN.wallRect(B));
       L.push({ key: 'p:' + q.id, name: B.facts.name, box: PR.kasten(P0), trifft: P => PR.trifft(P, P0) });
     }

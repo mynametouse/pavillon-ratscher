@@ -199,11 +199,33 @@ export const GGGRIFF = (() => {
     const T = a.art === 'bau' && GBKAT.typ(a.id);
     if (!T || !T.anbau) return a.o;
     const o = Object.assign({}, a.o || {});
-    for (const k of ['an', 'traufe', 'aufz', 'form', 'fuge', 'warum', 'giebel', 'wirt', 'durch', 'wn', 'wg', 'dn', 'dg'])
+    for (const k of [
+      'an',
+      'traufe',
+      'aufz',
+      'form',
+      'fuge',
+      'warum',
+      'giebel',
+      'wirt',
+      'durch',
+      'wn',
+      'wg',
+      'dn',
+      'dg',
+    ])
       delete o[k];
     if (!an || !an.o) return o;
     const q = an.o;
-    Object.assign(o, { an: q.an, form: q.form, traufe: q.traufe, aufz: q.aufz, w: q.w, d: q.d });
+    // (heights in steps of 5 cm: along a gable they change with every centimetre)
+    Object.assign(o, {
+      an: q.an,
+      form: q.form,
+      traufe: Math.floor(q.traufe * 20) / 20,
+      aufz: Math.ceil(q.aufz * 20) / 20,
+      w: q.w,
+      d: q.d,
+    });
     if (q.form === 'giebel') o.wirt = q.wirt;
     return o;
   }
