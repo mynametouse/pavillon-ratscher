@@ -75,7 +75,7 @@ function footRects() {
         ys = c.map(q => q[1]);
       R.push({
         r,
-        pad: -0.1, // natur-boden: the outline has a hand's breadth of air round the wall – the grass grows up to it
+        pad: k === 'carport' ? -0.55 : -0.1, // natur-boden: the outline has a hand's breadth of air round the wall – the grass grows up to it
         x0: Math.min(...xs) - 0.2,
         x1: Math.max(...xs) + 0.2,
         y0: Math.min(...ys) - 0.2,

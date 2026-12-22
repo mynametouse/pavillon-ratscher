@@ -317,8 +317,8 @@ void bwBlade( out vec3 P, out vec3 N ) {
   float a = rR * 6.2832;
   vec2 dir = vec2( cos( a ), sin( a ) ), sd = vec2( - dir.y, dir.x );
   float t = aV.y;
-  float w = k3.x * mix( 0.75, 1.35, fract( rH * 7.3 ) ) * ( Sz > 1.5 ? 1.7 : 1.0 );
-  float bend = k3.y * ( 0.45 + fract( rT * 13.1 ) );
+  float w = k3.x * mix( 0.75, 1.35, fract( rH * 7.3 ) ) * ( Sz > 1.5 ? 1.7 : 1.0 ) * ( 1.0 + 0.5 * bM.b );
+  float bend = k3.y * ( 0.45 + fract( rT * 13.1 ) ) * ( 1.0 + 0.5 * bM.b );
   vec2 wd = vec2( wxSwD.x, - wxSwD.y );
   float al = dot( q, wd );
   float wave = 0.62 + 0.38 * sin( wxSw.z * 1.9 - al * 0.7 ) * sin( wxSw.z * 0.73 - al * 0.23 + 1.3 );
@@ -339,7 +339,9 @@ void bwBlade( out vec3 P, out vec3 N ) {
   float dry = step( 1.0 - ( k0h( cls ) > 0.2 ? 0.1 : 0.025 ), fract( rH * 11.3 + th * 2.1 ) );
   col = mix( col, vec3( 0.34, 0.29, 0.12 ), dry * 0.8 );
   // (a crop's foot: dark close by, where one looks into the stand; in the outer ring, where few blades stand for many, hardly)
-  col *= mix( mix( mix( 0.45, 0.2, tall ), mix( 0.4, 0.8, uBwQ.x ), crop ), mix( 1.12, 1.0, tall ), smoothstep( 0.0, 0.85, t ) );
+  // (natur-boden: the garden's sward is short and thin, the light reaches its foot – dark feet made hairs of it)
+  float bw18 = cls == 18 ? 1.0 : 0.0;
+  col *= mix( mix( mix( mix( 0.45, 0.72, bw18 ), mix( 0.2, 0.42, bw18 ), tall ), mix( 0.4, 0.8, uBwQ.x ), crop ), mix( 1.12, 1.0, tall ), smoothstep( 0.0, 0.85, t ) );
   col *= 1.0 + 0.14 * stripe;
   float seed = k3.w * step( 0.72, fract( rT * 5.3 ) ) * smoothstep( 0.72, 1.0, t );
   vBwC = mix( col, vec3( 0.3, 0.24, 0.17 ), seed * 0.7 );

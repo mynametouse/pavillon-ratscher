@@ -3,7 +3,7 @@
 // gate) and has garden/boden_rein.js work out where one walks and what the mower leaves: worked out when the garden is ready and again
 // whenever a footprint changes (GRASS.onFoot: a building moved, something planned, a worn patch; the phase of the building), a step per
 // frame, never while nothing changed. The old map stays until the new one is done.
-//   BODENECHT.neu()      work it out again (soon)        BODENECHT.jetzt()   { n, ms, gaenge, haeuser, offen } (tests)
+//   BODENECHT.neu()      work it out again (soon)        BODENECHT.jetzt()   { n, ms, max, gaenge, haeuser, offen } (tests)
 //   BODENECHT.an(x, y)   [litter, trodden, tall, damp] 0–1 at a place (tests)      ?noboden   the lawn without it (compare)
 import { QS } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
@@ -13,7 +13,7 @@ import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from './stream_geo.js';
 import { HEUTEFIX } from './heute_frueh.js';
 import { FENCES } from './fences.js';
-import { footHideApply, GRASS, inPoly } from './grass.js';
+import { footHideApply, GRASS, gravelMask, inPoly } from './grass.js';
 import { BODENREIN } from './boden_rein.js';
 import { BODENGLSL } from './boden_glsl.js';
 export const BODENECHT = (() => {
@@ -60,7 +60,7 @@ export const BODENECHT = (() => {
     // the slab with what stands on it: the old garage or (from phase 1) the pavilion's gravel bed
     const P = GRASS.platz();
     H.push({ ...P, key: 'platte' });
-    const Q = LAGE.nach(2.0, ph ? 5.6 : 4.75);
+    const Q = ph ? LAGE.nach(7.45, 3.1) : LAGE.nach(2.0, 4.75);
     T.push([Q, 'platte']);
     for (const q of GRASS.kahl()) if (q.hx * q.hy > 0.2) H.push({ ...q, blank: true });
     return { H, T };
@@ -88,6 +88,7 @@ export const BODENECHT = (() => {
     const N = BODENREIN.gaenge({
         kasten: [Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1],
         frei,
+        leicht: (x, y) => (window.PHASE | 0 && gravelMask(x, y) > 0.3 ? 0.3 : 1), // there is a gravel path: one walks on it
       }),
       T1 = k => T.find(t => t[1] === k)?.[0],
       wege = [];
@@ -120,14 +121,21 @@ export const BODENECHT = (() => {
     }
     return P;
   }
-  // in two steps, a frame each: the ways, the map
+  // a step a frame: the ways, then the map in parts (ms: all of them, max: the longest)
   function* arbeit() {
-    const t0 = performance.now(),
-      p = plan();
-    let ms = performance.now() - t0;
+    let t0 = performance.now(),
+      ms = 0,
+      max = 0;
+    const pause = () => {
+      const d = performance.now() - t0;
+      ms += d;
+      max = Math.max(max, d);
+    };
+    const p = plan();
+    pause();
     yield;
-    const t1 = performance.now();
-    S.A = BODENREIN.karte({
+    t0 = performance.now();
+    const G1 = BODENREIN.stufen({
       n: BODENGLSL.N,
       kasten: KASTEN,
       garten: G,
@@ -140,10 +148,26 @@ export const BODENECHT = (() => {
       pfosten: pfosten(p.H),
       bach,
     });
+    let r = G1.next();
+    while (!r.done) {
+      pause();
+      yield;
+      t0 = performance.now();
+      r = G1.next();
+    }
+    pause();
+    yield;
+    t0 = performance.now();
+    S.A = r.value;
     BODENGLSL.setze(S.A, KASTEN);
-    ms += performance.now() - t1;
-    (S.log ||= []).push([Math.round(t1), Math.round(ms), Math.round(performance.now() - t1)]);
-    Object.assign(S, { ms: Math.round(ms), n: S.n + 1, gaenge: p.wege.length, haeuser: p.H.length });
+    pause();
+    Object.assign(S, {
+      ms: Math.round(ms),
+      max: Math.round(max),
+      n: S.n + 1,
+      gaenge: p.wege.length,
+      haeuser: p.H.length,
+    });
     markDirty();
   }
   function neu(warte = 0.35) {
@@ -198,6 +222,7 @@ export const BODENECHT = (() => {
       an: S.an,
       n: S.n,
       ms: S.ms,
+      max: S.max,
       gaenge: S.gaenge,
       haeuser: S.haeuser,
       offen: !!S.schritt || S.faellig > 0,
