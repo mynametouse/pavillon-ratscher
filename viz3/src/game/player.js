@@ -79,7 +79,8 @@ const WELT = ['ziegen', 'hubert'];
 const ECHT = {
   // from the real gate: the bungalow on the left, the garage straight ahead, the carport on the right (Falko's words)
   garten: { pos: [0.9, 17.4], yaw: dirYaw(0.9, 17.4, 2.2, 2.0) },
-  holzhaus: { pos: [5.9, -4.2], yaw: 158 },
+  // in front of the hut's door, clear of the pole of the washing line and the deck chair (it stands 2.7 m from the slab there)
+  holzhaus: { pos: [4.21, -4.78], yaw: 123.7 },
 };
 function ort(k, v) {
   if (!LAGE.an || WELT.includes(k)) return v;
