@@ -70,7 +70,7 @@ export const GBIDNATUR = X => {
   // an area (or a line) given by its few points. extra: { typ: what it is to the rules of the generator, hof, fest, weg, pad }
   function legForm(W, art, P, o, st, extra = {}) {
     const its = N.ding(art, P, o),
-      U = N.umriss(art, P, o.b),
+      U = N.umriss(art, P, o.b, o.muend),
       m = F.mitte(U),
       typ = extra.typ || (art === 'beet' && o.pflanzung === 'gemuese' ? 'gemuese' : ALT[art]) || art,
       e = {
@@ -148,6 +148,7 @@ export const GBIDNATUR = X => {
     k.belag = k.belag || w.belag;
     k.rand = k.rand || w.rand;
     k.st = st || '';
+    k.muend = art !== 'haupt' && k.belag !== 'gras' && k.belag !== 'tritt'; // (where it leaves its main path it widens like a funnel)
     W.wege.push(k);
     haltFrei(W, k);
     return k;
@@ -357,10 +358,11 @@ export const GBIDNATUR = X => {
     let lang = 0;
     for (const k of W.wege) {
       lang += F.laenge(k.L);
-      const e = legForm(W, 'weg', k.p, { b: k.b, belag: k.belag, rand: k.rand }, 'weg', {
-        typ: k.belag === 'kies' || k.belag === 'splitt' ? 'kies' : k.belag === 'mulch' ? 'mulchweg' : 'platten',
-        weg: true,
-      });
+      const wahl = { b: k.b, belag: k.belag, rand: k.rand, muend: k.muend ? 'anfang' : undefined },
+        e = legForm(W, 'weg', k.p, wahl, 'weg', {
+          typ: k.belag === 'kies' || k.belag === 'splitt' ? 'kies' : k.belag === 'mulch' ? 'mulchweg' : 'platten',
+          weg: true,
+        });
       e.kurs = k;
       k.e = e;
     }
@@ -453,11 +455,14 @@ export const GBIDNATUR = X => {
   function beetGrund(W, k, rand = 0.9) {
     const E = umwelt(W),
       G = W.wege.filter(h => h !== k),
-      A = W.flaechen.filter(a => !a.weg);
+      A = W.flaechen.filter(a => !a.weg),
+      // under a planned crown only what bears the shade – as long as the beds know no such planting, they keep out of it
+      B = N.kennt('beet', 'pflanzung', 'schatten') ? [] : W.baeume.filter(t => t.tree);
     return (x, y) => {
       let c = Math.min(E.klar(x, y), E.innen(x, y) - rand + 0.45, E.bach(x, y) - 10.4 + 0.45);
       if (c <= 0) return c;
-      for (const h of G) c = Math.min(c, N.randD(h.L, x, y, true) - h.b / 2 + 0.1);
+      for (const t of B) c = Math.min(c, Math.hypot(t.x - x, t.y - y) - t.r + 0.35);
+      for (const h of G) c = Math.min(c, N.wegRand(h, x, y) + 0.1);
       for (const a of A) {
         if (Math.hypot(a.cx - x, a.cy - y) > a.rad + 3) continue;
         c = Math.min(c, N.aussen(a.poly, x, y) + (a.typ === 'wiese' || a.typ === 'rasen' ? 0 : 0.1));
@@ -1197,8 +1202,9 @@ export const GBIDNATUR = X => {
         const m = legForm(W, 'beet', Z.mitte, { pflanzung: 'kraeuter', rand }, 'wegekreuz');
         legForm(W, 'weg', Z.ring, { b: Z.wr, ...belag }, 'wegekreuz', pfad);
         for (const a of Z.arme) legForm(W, 'weg', a, { b: Z.wa, ...belag }, 'wegekreuz', pfad);
+        const gemuese = N.kennt('beet', 'pflanzung', 'gemuese');
         Z.beete.forEach((b, i) =>
-          legForm(W, 'beet', b, { pflanzung: i % 2 ? 'stauden' : 'gemuese', rand }, 'wegekreuz')
+          legForm(W, 'beet', b, { pflanzung: i % 2 ? 'stauden' : gemuese ? 'gemuese' : 'praerie', rand }, 'wegekreuz')
         );
         for (const h of Z.hecken)
           legForm(W, 'hecke', h, { b: 0.5, h: 0.6, hecke: 'schnitt' }, 'wegekreuz', { typ: 'hecke', fest: true });
@@ -1215,7 +1221,7 @@ export const GBIDNATUR = X => {
         satz(
           W,
           9,
-          `Der Bauerngarten ist rund (${de(2 * R)} m): um ein Kräuterbeet in der Mitte führt ein Ringweg, vier Beete für Gemüse und Blumen liegen darum, eingefasst von einer niedrigen Hecke – ${r.name}, ${de(L.at(L.s6, p.x, p.y), 0)} Stunden Sonne im Juni` +
+          `Der Bauerngarten ist rund (${de(2 * R)} m): um ein Kräuterbeet in der Mitte führt ein Ringweg, vier Beete für ${gemuese ? 'Gemüse und Blumen' : 'Blumen'} liegen darum, eingefasst von einer niedrigen Hecke – ${r.name}, ${de(L.at(L.s6, p.x, p.y), 0)} Stunden Sonne im Juni` +
             (kr.length ? `; ringsum ${[...new Set(kr.map(t => t.p.name))].slice(0, 4).join(', ')}.` : '.')
         );
         return true;

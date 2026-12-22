@@ -807,12 +807,12 @@ export const GBNATUR = (() => {
       b = Math.min(G - 0.3, s1),
       luft = o.luft ?? 0.45,
       n = Math.max(4, Math.round((b - a) / 0.8)),
-      v0 = k.b / 2 + (o.fuge ?? 0.12),
       T = [],
       B = [];
     if (b - a < 2) return null;
     for (let i = 0; i <= n; i++) {
       const s = a + ((b - a) * i) / n,
+        v0 = (k.b / 2) * (k.muend ? trichter(s) : 1) + (o.fuge ?? 0.12),
         c = bei(k.L, s),
         h1 = bei(k.L, Math.max(0, s - 0.6)).p,
         h2 = bei(k.L, Math.min(G, s + 0.6)).p,
@@ -830,7 +830,7 @@ export const GBNATUR = (() => {
         t = q;
       }
       T.push(t);
-      B.push({ p: c.p, N });
+      B.push({ p: c.p, N, v0 });
     }
     // the depth changes slowly
     for (let m = 0; m < 3; m++)
@@ -847,6 +847,7 @@ export const GBNATUR = (() => {
       hint = [];
     for (let i = i0; i <= i1; i++) {
       const e = i === i0 || i === i1 ? 0.12 : 0;
+      const v0 = B[i].v0;
       vorn.push([B[i].p[0] + B[i].N[0] * (v0 + e), B[i].p[1] + B[i].N[1] * (v0 + e)]);
       const t = i === i0 || i === i1 ? Math.min(T[i], tief * 0.5) * 0.75 : T[i];
       hint.push([B[i].p[0] + B[i].N[0] * (v0 + t), B[i].p[1] + B[i].N[1] * (v0 + t)]);
@@ -863,12 +864,21 @@ export const GBNATUR = (() => {
   // rectangle in its place (a mound has no old type: nothing).
   const LINIE = new Set(['weg', 'hecke', 'zaun', 'mauer']),
     alsob = new Set(); // (tests: free types taken as if they were there)
-  const da = art => alsob.has(art + '-frei') || !!GBKAT.typ(art + '-frei');
+  const hat = typ => alsob.has(typ) || !!GBKAT.typ(typ);
+  // is there a free form for this kind? (A place can also be a very short, very wide way.)
+  const da = art => hat(art + '-frei') || (art === 'platz' && hat('weg-frei'));
   // does the free type know this choice already (o.pflanzung 'gemuese' …)? One it does not know would silently become its usual one
   const kennt = (art, k, v) => {
     const T = GBKAT.typ(art + '-frei'),
       w = T && (T.wahl || []).find(e => e.k === k);
     return alsob.has(art + '-frei') || (!!w && w.opt.some(e => e.id === v));
+  };
+  // what must be known for a form to be made: a hedge of wild shrubs, a bed of vegetables, a kind of fence
+  const MUSS = { hecke: 'hecke', beet: 'pflanzung', zaun: 'zaun' };
+  const kann = (art, o) => {
+    const k = MUSS[art];
+    if (!da(art)) return false;
+    return !k || o[k] == null || kennt(art, k, o[k]) || (art === 'beet' && o.pflanzung !== 'gemuese');
   };
   const ALT_BELAG = {
     kies: 'kies',
@@ -943,7 +953,28 @@ export const GBNATUR = (() => {
       b = o.b,
       wahl = Object.assign({}, o);
     delete wahl.b;
-    if (da(art) && !(o.pflanzung === 'gemuese' && !kennt(art, 'pflanzung', 'gemuese'))) {
+    for (const k of Object.keys(wahl)) if (wahl[k] === undefined) delete wahl[k];
+    if (art === 'weg' && wahl.muend && !kennt('weg', 'muend', wahl.muend)) delete wahl.muend;
+    // a planting the beds do not know yet: the one that comes nearest
+    if (art === 'beet' && o.pflanzung && !kennt('beet', 'pflanzung', o.pflanzung) && o.pflanzung !== 'gemuese')
+      wahl.pflanzung = { schatten: 'praerie', steingarten: 'praerie' }[o.pflanzung] || 'stauden';
+    if (art === 'platz' && !hat('platz-frei') && hat('weg-frei')) {
+      // a round place as long as there is none of its own: a way as wide as the place and as short, its ends round
+      const A = achse(F.kurve(L, true, 0.3)),
+        l = Math.max(0.3, A.w / 2 - A.d * 0.3),
+        u = [Math.sin(A.az * RAD), Math.cos(A.az * RAD)],
+        e = F.legen(
+          [
+            [A.x - u[0] * l, A.y - u[1] * l],
+            [A.x + u[1] * 0.05 * A.d, A.y - u[0] * 0.05 * A.d],
+            [A.x + u[0] * l, A.y + u[1] * l],
+          ],
+          { b: r1(A.d), az: A.az || 90 }
+        ),
+        belag = { holz: 'bohlen' }[o.belag] || o.belag || 'kies';
+      return e ? [{ typ: 'weg-frei', x: e.x, y: e.y, az: e.az, o: Object.assign({}, wahl, { belag }, e.o) }] : [];
+    }
+    if (kann(art, o)) {
       const az = linie ? n360(kompass(L[0], L[L.length - 1])) || 90 : 90,
         e = F.legen(L, linie ? { b, az } : { zu: true, az });
       return e ? [{ typ, x: e.x, y: e.y, az: e.az, o: Object.assign({}, wahl, e.o) }] : [];
@@ -962,8 +993,8 @@ export const GBNATUR = (() => {
         ? ALT_BEET[o.pflanzung] || 'stauden'
         : art === 'platz'
           ? ALT_BELAG[o.belag || 'kies']
-          : art === 'huegel'
-            ? null
+          : art === 'huegel' || art === 'rasen'
+            ? null // (a mound has no old type; the ground of the garden is lawn anyway)
             : art;
     if (!t) return [];
     const A = achse(F.kurve(L, true, 0.3)),
@@ -978,9 +1009,20 @@ export const GBNATUR = (() => {
       },
     ];
   }
+  // where a side path runs into its main path it widens like a funnel (gbau/gb_weg.js does the same): how many times its width, s metres along
+  const trichter = s => 1 + (s < 1.6 ? 0.8 * (1 - s / 1.6) ** 2 : 0);
   // the outline of a free form given by its points on the site
-  const umriss = (art, L, b) =>
-    LINIE.has(art) ? F.band(F.kurve(L, false, 0.5), b || 1, { kappe: 0.5 }).P : F.kurve(L, true, 0.5);
+  const umriss = (art, L, b, muend) =>
+    LINIE.has(art)
+      ? F.band(F.kurve(L, false, 0.5), b || 1, { kappe: 0.5, weite: muend ? trichter : undefined }).P
+      : F.kurve(L, true, 0.5);
+  // metres from a way's edge (inside negative), its funnel counted
+  function wegRand(k, x, y) {
+    let d = randD(k.L, x, y, true) - k.b / 2;
+    if (k.muend && d < 1 && Math.hypot(x - k.L[0][0], y - k.L[0][1]) < 2.4)
+      d -= (k.b / 2) * (trichter(lot(k.L, [x, y]).s) - 1);
+    return d;
+  }
 
   // ================================================ „Natürlicher machen“ ================================================
   // A plan of straight pieces (Falko has six of them, they come from the style gardens of 19.–21.12.) → the same garden, natural. What stands
@@ -1320,11 +1362,17 @@ export const GBNATUR = (() => {
       K.b = r1(clamp(Math.min(K.b, 2 * (m - 0.03)), 0.6, 1.6));
       K.haupt = !!c.haupt;
       K.teil = c.teil;
+      K.muend = !c.haupt;
       K.belag = stoff(c.P) || (K.von && K.von.belag) || (out[0] && out[0].belag) || WEGTYP[teile[0].typ];
       out.push(K);
     });
     const dazu = out.flatMap(K =>
-      ding('weg', K.p, { b: K.b, belag: K.belag, rand: K.belag === 'platten' ? 'weich' : o.rand || 'weich' })
+      ding('weg', K.p, {
+        b: K.b,
+        belag: K.belag,
+        rand: K.belag === 'platten' ? 'weich' : o.rand || 'weich',
+        muend: K.muend ? 'anfang' : undefined,
+      })
     );
     return { weg: teile, dazu, kurse: out, E };
   }
@@ -1516,16 +1564,16 @@ export const GBNATUR = (() => {
     (istWeg(it)
       ? da('weg')
       : FLART[it.typ]
-        ? da(FLART[it.typ]) && (it.typ !== 'gemuese' || kennt('beet', 'pflanzung', 'gemuese'))
+        ? kann(FLART[it.typ], it.typ === 'gemuese' ? { pflanzung: 'gemuese' } : {})
         : HECKEN[it.typ]
-          ? da('hecke')
-          : ZAEUNE.has(it.typ) && da('zaun'));
+          ? kann('hecke', { hecke: HECKEN[it.typ] })
+          : ZAEUNE.has(it.typ) && kann('zaun', { zaun: it.typ }));
   function linien(items, o) {
     const raus = [],
       dazu = [],
       sp = spielraum(o.spiel ?? 0.5),
       art = it => (HECKEN[it.typ] ? 'hecke' : ZAEUNE.has(it.typ) ? 'zaun' : null),
-      L = items.filter(it => art(it) && da(art(it)) && !(it.o && it.o.f)),
+      L = items.filter(it => art(it) && gerade(it)),
       G = grund(o.site),
       innen = (x, y) => lese(G.f, G.f.g, x, y);
     const S = L.map(it => {
@@ -1668,6 +1716,9 @@ export const GBNATUR = (() => {
     umriss,
     achse,
     LINIE,
+    wegRand,
+    kann,
+    hat,
     suche,
     kurs,
     gabel,
