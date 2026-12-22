@@ -65,4 +65,5 @@ body[data-modwahl="1"] #menubtn,body[data-modwahl="1"] .hint{visibility:hidden}
 #menu .mmodus .mm-l{font:500 10.5px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 #menu .mmodus b{flex:1;min-width:0;font:700 15px/1.2 var(--f-display)}
 #menu .mmodus .mm-b{flex:none;border:1px solid var(--larch);background:var(--paper);color:var(--ink);border-radius:999px;padding:8px 12px;font:500 13px/1 var(--f-body);cursor:pointer}
+@media (min-width:561px) and (max-height:800px){ #menu .mmodus{padding:7px 8px 7px 14px} }
 #menu .mod-aus{display:none!important}
