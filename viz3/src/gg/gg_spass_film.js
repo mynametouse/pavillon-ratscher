@@ -463,7 +463,7 @@ export const GGSPFILM = (() => {
             q.beginPath();
             q.rect(0, 0, W, my + 2);
             q.clip();
-            fuchs(q, mx - 8, my + 58 - 22 * auf, 27, {
+            fuchs(q, mx - 14, my + 62 - 44 * auf, 27, {
               kopf: 0.1 + 0.35 * weich(2.4, 3.4, nass),
               ohr: 0.8 - 0.8 * weich(2, 3, nass),
             });

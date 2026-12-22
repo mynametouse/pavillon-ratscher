@@ -207,6 +207,7 @@ gbau/gb_mehr_formen.js     # natur paths, beds, meadows, places, mounds, hedges,
 gbau/gb_mehr_haeuser.js    # natur more buildings for the library – pure
 gbau/gb_spass_rein.js      # natur-spass the physics of what is fun: a loaded rope, the ride on it, a trebuchet, flight, swings, rolling balls – pure, imports nothing (GBSPREIN)
 gbau/gb_spass_form.js      # natur-spass timber and trunks seen from near, pumpkins, ropes, tubes – triangles, pure (GBSPFORM)
+gbau/gb_spass_murmel.js    # natur-spass the marble run that plays Bach: its measures, the ball's way worked out, its construction – pure (GBSPMURMEL)
 gbau/gb_spass.js           # natur-spass what is fun to build and to use, from the kit's real parts – pure (GBSPASS)
 gbau/gb_mehr_aussen.js     # natur more things for outside – pure
 gbau/gb_mehr_bach.js       # natur what makes the banks of the brook beautiful – pure
@@ -347,6 +348,7 @@ gg/gg_spass_wurf.js        # natur-spass loading, aiming, letting go; the burst,
 gg/gg_spass_schwung.js     # natur-spass swinging on the giant swing, jumping off (GGSPSCHWUNG)
 gg/gg_spass_kugel.js       # natur-spass a game of boule (GGSPKUGEL)
 gg/gg_spass_steg.js        # natur-spass the walkway that rocks under one's steps (GGSPSTEG)
+gg/gg_spass_murmel.js      # natur-spass letting the balls of the marble run go: notes, bowl, bell, the pail carried up again (GGSPMURMEL)
 gg/gg_spass_film.js        # natur-spass the open-air cinema: projector, beam, a silent film of our own (GGSPFILM)
 # feat/welt-dinge: what the aerial photo shows besides buildings, in 3D (after the village, the vehicles and the villagers' cars; before the traffic)
 dinge/dinge_modelle.js      # feat/welt-dinge models: parked cars of five body types without a brand, trailers, pools, bales, woodpiles …; one material, warm programs (DMOD)

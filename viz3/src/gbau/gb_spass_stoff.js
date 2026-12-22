@@ -66,6 +66,26 @@ export const GBSPSTOFF = (() => {
       },
       false
     );
+  // ---- a turned ball of beech: once round it; two rings burnt in on the lathe, so that one sees it roll ----
+  const buche = () =>
+    bild('buche', 128, 64, (q, w, h, rnd) => {
+      q.fillStyle = '#d9ab74';
+      q.fillRect(0, 0, w, h);
+      for (let i = 0; i < 900; i++) {
+        const f = 0.82 + rnd() * 0.3;
+        q.fillStyle = rgb(205 * f, 152 * f, 98 * f, 0.4);
+        q.fillRect(rnd() * w, rnd() * h, 0.8, 2 + rnd() * 5);
+      }
+      for (const [y, b] of [
+        [h * 0.41, 2.4],
+        [h * 0.59, 2.4],
+      ]) {
+        q.fillStyle = '#5a321a';
+        q.fillRect(0, y - b / 2, w, b);
+      }
+      q.fillStyle = rgb(122, 46, 30, 0.85);
+      q.fillRect(0, h * 0.44, w, h * 0.12);
+    });
   // ---- a pumpkin: once round it, from the blossom end (bottom) to the stalk; ribs lighter, valleys deeper, freckles, a pale lying side ----
   const kuerbis = () =>
     bild('kuerbis', 384, 128, (q, w, h, rnd) => {
@@ -252,6 +272,10 @@ export const GBSPSTOFF = (() => {
     // ash: pale, tight – the arm of the trebuchet, seats, handles
     fun_esche: () =>
       grime(pbrMat('larch', { fallback: 0xd9c193, color: 0xfff0d2, nrm: 0.35, rough: 0.7, env: 0.7 }), 0.2, 0.4, 0.05),
+    // the bars that sing: robinia, oiled
+    fun_klang: () =>
+      grime(pbrMat('larch', { fallback: 0xb07a42, color: 0xd79a58, nrm: 0.4, rough: 0.55, env: 0.8 }), 0.12, 0.3, 0.04),
+    fun_buche: () => plain({ color: 0xffffff, map: buche(), roughness: 0.4 }),
     fun_hirn: () => plain({ color: 0xffffff, map: hirn(), roughness: 0.95 }),
     fun_kuerbis: () => plain({ color: 0xffffff, map: kuerbis(), roughness: 0.42 }),
     fun_fleisch: () => plain({ color: 0xffffff, map: fleisch(), roughness: 0.5 }),

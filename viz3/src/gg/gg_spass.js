@@ -423,7 +423,7 @@ export const GGSPASS = (() => {
     GG.bibliothek.regal({
       id: 'spass',
       name: 'Verrücktes',
-      kurz: 'Verrücktes',
+      kurz: 'Spaß', // (the head of the library keeps its three rows)
       order: 33,
       art: 'bau',
       eintraege: () =>

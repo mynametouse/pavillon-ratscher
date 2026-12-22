@@ -79,8 +79,11 @@ export const GBSPFORM = (() => {
     return S;
   }
   // ---------------------------------------------------------------- a timber ----------------------------------------------------------------
-  // the polygon Q of a plane (s, t) pushed out from a0 to a1, its edges broken by c; g: the grain's direction in the plane, map(s, t, a) → point
+  // the polygon Q of a plane (s, t) pushed out from a0 to a1, its edges broken by c; g: the grain's direction in the plane (null: it runs the way
+  // the polygon is pushed), map(s, t, a) → point
   function bohle(S, Q, a0, a1, c, g, map, k0) {
+    const laengs = !g;
+    g = g || [0, 1];
     // counter-clockwise, no points twice
     let F = 0;
     Q = Q.filter((q, i) => {
@@ -113,8 +116,12 @@ export const GBSPFORM = (() => {
         d = 1 + a[0] * b[0] + a[1] * b[1];
       return d < 0.2 ? q.slice() : [q[0] - ((a[0] + b[0]) / d) * c, q[1] - ((a[1] + b[1]) / d) * c];
     });
-    const uvF = q => [q[0] * quer[0] + q[1] * quer[1] + ou, q[0] * g[0] + q[1] * g[1] + ov],
+    const uvF = q =>
+        laengs
+          ? [q[0] * 0.6 + ou, q[1] * 0.6 + ov] // the end of a board
+          : [q[0] * quer[0] + q[1] * quer[1] + ou, q[0] * g[0] + q[1] * g[1] + ov],
       T = ohren(I);
+    let um = 0; // the way round the outline
     for (const [a, s] of [
       [a0, -1],
       [a1, 1],
@@ -134,7 +141,9 @@ export const GBSPFORM = (() => {
         k = kante[i],
         // along the grain the photo runs on round the edge; at an end one sees it across, drawn together
         lang = Math.abs(k.e[0] * g[0] + k.e[1] * g[1]) > 0.5,
+        um0 = um,
         uv = (q, a) => {
+          if (laengs) return [um0 + (q === Q[i] ? 0 : k.l) + ou, a + ov];
           const f = uvF(q);
           return lang ? [a + ou + 0.37, f[1]] : [f[0], a * 0.25 + ov];
         },
@@ -168,6 +177,7 @@ export const GBSPFORM = (() => {
             uv(Q[j], a),
             uv(Q[i], a)
           );
+      um += k.l;
     }
   }
   // a simple polygon (counter-clockwise) as triangles: ears cut off one after another
@@ -246,7 +256,16 @@ export const GBSPFORM = (() => {
         if (e > 0.004) kurz = Math.min(kurz, e);
       });
       const map = p.ax === 'x' ? (s, t, a) => [a, s, t] : (s, t, a) => [s, a, t];
-      bohle(S, p.poly, p.a0, p.a1, fase(p.a1 - p.a0, kurz), b, map, wurf(p.a0, p.poly[0][0], p.poly[0][1]));
+      bohle(
+        S,
+        p.poly,
+        p.a0,
+        p.a1,
+        fase(p.a1 - p.a0, kurz),
+        p.a1 - p.a0 > l * 1.2 ? null : b,
+        map,
+        wurf(p.a0, p.poly[0][0], p.poly[0][1])
+      );
     } else if (p.t === 'stab') {
       const d = sub(p.bis, p.von),
         l = Math.hypot(...d) || 1e-3,
@@ -398,7 +417,268 @@ export const GBSPFORM = (() => {
       }
     return S;
   }
+  // turned on a lathe: the outline P [[r, z] …] (inside, outwards, over the rim, down the outside – what is seen lies to its left) round c; corners sharper than 40° stay corners.
+  // flach: the picture lies on it as seen from above (the grain of a turned bowl), else once round it
+  function gedreht(S, P, c, nw = 24, flach = 0) {
+    const n = P.length,
+      N = [];
+    for (let i = 1; i < n; i++) {
+      const d = [P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]],
+        l = Math.hypot(...d) || 1;
+      N.push([-d[1] / l, d[0] / l]);
+    }
+    let weg = 0;
+    for (let i = 1; i < n; i++) {
+      const an = k => {
+          // the normal at the point k of the piece i: shared with the neighbour where the outline bends softly
+          const a = N[i - 1],
+            b = N[k === i ? i : i - 2];
+          if (!b || a[0] * b[0] + a[1] * b[1] < 0.76) return a;
+          const l = Math.hypot(a[0] + b[0], a[1] + b[1]);
+          return [(a[0] + b[0]) / l, (a[1] + b[1]) / l];
+        },
+        n0 = an(i - 1),
+        n1 = an(i),
+        l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]),
+        ring = (q, m, v) => {
+          const L = [];
+          for (let j = 0; j <= nw; j++) {
+            const a = (j / nw) * 2 * Math.PI,
+              x = Math.cos(a),
+              y = Math.sin(a);
+            L.push([
+              [c[0] + x * q[0], c[1] + y * q[0], c[2] + q[1]],
+              [m[0] * x, m[0] * y, m[1]],
+              flach ? [(c[0] + x * q[0]) * flach, (c[1] + y * q[0]) * flach] : [j / nw, v],
+            ]);
+          }
+          return L;
+        };
+      S.ringe([ring(P[i - 1], n0, weg), ring(P[i], n1, weg + l)]);
+      weg += l;
+    }
+    return S;
+  }
   const ARTEN = {
+    // half a log with a groove (gb_spass_murmel.js): a, b the groove's bottom at both ends, r the log, ri the groove; s 'borke' its bark, 'holz'
+    // the split face, the groove, the sawn ends
+    rinne(S, p) {
+      const d = sub(p.b, p.a),
+        l = Math.hypot(...d),
+        u = mul(d, 1 / l),
+        v = eins(cross([0, 0, 1], u)),
+        w = cross(u, v),
+        k = p.k || 0,
+        n = Math.max(2, Math.round(l / 0.22)),
+        na = 11,
+        ou = wurf(k, 5) * 3,
+        // a log is never quite round nor straight
+        ra = (t, a) => p.r * (1 + 0.05 * Math.sin(t * 5.3 + k) * Math.sin(a * 2 + k) + 0.03 * Math.sin(t * 11 + a * 3)),
+        m = t => add(add(p.a, mul(u, t)), mul(w, p.ri)),
+        am = (t, r, a) => add(m(t), add(mul(v, Math.cos(a) * r), mul(w, Math.sin(a) * r))),
+        W = j => Math.PI + (j / na) * Math.PI,
+        ring = (t, innen) => {
+          const L = [];
+          for (let j = 0; j <= na; j++) {
+            const a = W(j),
+              r = innen ? p.ri : ra(t, a),
+              s = innen ? -1 : 1;
+            L.push([am(t, r, a), add(mul(v, Math.cos(a) * s), mul(w, Math.sin(a) * s)), [a * r + ou, t + ou]]);
+          }
+          return L;
+        },
+        R = [];
+      for (let i = 0; i <= n; i++) R.push(ring((l * i) / n, p.s !== 'borke'));
+      S.ringe(R);
+      if (p.s === 'borke') return;
+      // the split face on both sides of the groove
+      for (let i = 0; i < n; i++)
+        for (const a of [Math.PI, 2 * Math.PI]) {
+          const t0 = (l * i) / n,
+            t1 = (l * (i + 1)) / n,
+            uv = (t, r) => [ou + 0.3 + (0.1 + r) * Math.cos(a), t + ou];
+          S.viereck(
+            am(t0, p.ri, a),
+            am(t1, p.ri, a),
+            am(t1, ra(t1, a), a),
+            am(t0, ra(t0, a), a),
+            w,
+            uv(t0, p.ri),
+            uv(t1, p.ri),
+            uv(t1, p.r),
+            uv(t0, p.r)
+          );
+        }
+      for (const [t, sg] of [
+        [0, -1],
+        [l, 1],
+      ])
+        for (let j = 0; j < na; j++) {
+          const q = [
+              am(t, p.ri, W(j)),
+              am(t, p.ri, W(j + 1)),
+              am(t, ra(t, W(j + 1)), W(j + 1)),
+              am(t, ra(t, W(j)), W(j)),
+            ],
+            uv = x => {
+              const e = sub(x, m(t));
+              return [dot(e, v) * 0.6 + ou, dot(e, w) * 0.6];
+            };
+          S.viereck(...q, mul(u, sg), ...q.map(uv));
+        }
+    },
+    // a forked branch driven into the ground: a its foot, b where the pole lies in the fork (its lowest point), r
+    gabel(S, p) {
+      const k = p.k || 0,
+        z = (f, g) => (wurf(k, f) - 0.5) * g,
+        [x, y, h] = p.b,
+        m = lerp(p.a, [x, y, h - 0.03], 0.55);
+      schlauch(
+        S,
+        [
+          p.a,
+          lerp(p.a, m, 0.5),
+          [m[0] + z(1, 0.035), m[1] + z(2, 0.03), m[2]],
+          [x + z(3, 0.012), y + z(4, 0.01), h - 0.09],
+          [x, y, h - 0.022],
+        ],
+        t => p.r * (1.16 - 0.26 * t),
+        7,
+        false
+      );
+      for (const s of [-1, 1]) {
+        const l = 0.1 + 0.05 * wurf(k, s + 8);
+        schlauch(
+          S,
+          [
+            [x, y, h - 0.05],
+            [x + z(5 + s, 0.01), y + s * 0.024, h - 0.012],
+            [x + z(9 + s, 0.02), y + s * 0.036, h + l * 0.5],
+            [x + z(12 + s, 0.05), y + s * (0.036 + 0.026 * wurf(k, s + 20)), h + l],
+          ],
+          t => p.r * (0.86 - 0.3 * t),
+          6
+        );
+      }
+    },
+    // rope wound crosswise round two poles that cross at c (one upright, one along y): r their thickness together
+    bund(S, p) {
+      for (const s of [-1, 1])
+        for (let i = 0; i < 3; i++) {
+          const L = [],
+            o = (i - 1) * 0.009;
+          for (let j = 0; j <= 12; j++) {
+            const a = (j / 12) * 2 * Math.PI,
+              q = Math.sin(a) * p.r * 1.06;
+            L.push([
+              p.c[0] + Math.cos(a) * (p.r * 0.86 + 0.002 * i),
+              p.c[1] + ((q + o) * s) / Math.SQRT2,
+              p.c[2] + (q - o) / Math.SQRT2,
+            ]);
+          }
+          schlauch(S, L, 0.0045, 4, false, 8);
+        }
+    },
+    // a bowl with a hole, turned from one piece: ri the hole, ra and tan the cone the ball runs on, r its rim
+    schale(S, p) {
+      const h = (p.ra - p.ri) * p.tan;
+      gedreht(
+        S,
+        [
+          [p.ri, -0.016],
+          [p.ri, 0],
+          [p.ri + (p.ra - p.ri) * 0.33, h * 0.33],
+          [p.ri + (p.ra - p.ri) * 0.66, h * 0.66],
+          [p.ra, h],
+          [p.ra + 0.007, h + 0.012],
+          [p.ra + 0.012, h + 0.016],
+          [p.r - 0.002, h + 0.014],
+          [p.r, h + 0.007],
+          [p.r - 0.004, h - 0.012],
+          [p.r - 0.03, h - 0.034],
+          [p.r * 0.62, 0.004],
+          [p.r * 0.45, -0.014],
+          [p.r * 0.43, -0.018],
+          [p.ri, -0.016],
+        ],
+        p.c,
+        36,
+        1
+      );
+    },
+    // a bell of brass, mouth down: c the middle of its dome
+    kuppel(S, p) {
+      const r = p.r,
+        aus = [
+          [0.0005, 1],
+          [0.34, 0.94],
+          [0.66, 0.75],
+          [0.87, 0.48],
+          [0.96, 0.15],
+          [1, -0.2],
+          [1.12, -0.44],
+        ];
+      gedreht(
+        S,
+        [
+          ...aus.map(q => [q[0] * r, q[1] * r]),
+          ...aus
+            .slice()
+            .reverse()
+            .map(q => [q[0] * r * 0.9, q[1] * r - 0.004]),
+        ],
+        p.c,
+        20
+      );
+    },
+    // a zinc pail: c the middle of its bottom, r its rim, h; beads round it, a bail lying to the side
+    eimer(S, p) {
+      const { r, h, c } = p,
+        b = r * 0.7,
+        q = t => b + (r - b) * t,
+        L = [];
+      gedreht(
+        S,
+        [
+          [0.0005, 0.012],
+          [b - 0.004, 0.012],
+          [b, 0],
+          [q(0.05), h * 0.05],
+          [q(0.36), h * 0.36],
+          [q(0.38) + 0.004, h * 0.385],
+          [q(0.41), h * 0.41],
+          [q(0.66), h * 0.66],
+          [q(0.68) + 0.004, h * 0.685],
+          [q(0.71), h * 0.71],
+          [r - 0.001, h * 0.985],
+          [r + 0.006, h * 0.99],
+          [r + 0.007, h],
+          [r + 0.002, h + 0.006],
+          [r - 0.003, h],
+        ],
+        c,
+        28
+      );
+      for (let i = 0; i <= 12; i++) {
+        const a = (i / 12) * Math.PI;
+        L.push([
+          c[0] + Math.cos(a) * (r + 0.008),
+          c[1] + Math.sin(a) * (r + 0.02),
+          c[2] + h * 0.93 - Math.sin(a) * h * 0.4,
+        ]);
+      }
+      schlauch(S, L, 0.0032, 5);
+      for (const s of [-1, 1])
+        schlauch(
+          S,
+          [
+            [c[0] + s * (r - 0.004), c[1], c[2] + h * 0.8],
+            [c[0] + s * (r + 0.007), c[1], c[2] + h * 0.96],
+          ],
+          0.012,
+          6
+        );
+    },
     // a pumpkin: twelve ribs, flat, sunk in at the stalk; the picture runs once round it (u) and from the blossom to the stalk (v)
     kuerbis(S, p) {
       const n = 12,
@@ -479,6 +759,7 @@ export const GBSPFORM = (() => {
     },
   };
   function netz(p) {
+    if (p.art === 'stange') return stamm(p.a, p.b, p.r, { nw: p.nw || 9 });
     const f = ARTEN[p.art];
     if (!f) return null;
     const S = sammler();
@@ -491,6 +772,7 @@ export const GBSPFORM = (() => {
     timber,
     stamm,
     schlauch,
+    gedreht,
     sammler,
     bohle,
     ohren,

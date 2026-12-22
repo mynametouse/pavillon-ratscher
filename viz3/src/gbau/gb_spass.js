@@ -9,6 +9,7 @@ import { GBFREI as F } from './gb_frei.js';
 import { GBFREIBSP as BSP } from './gb_frei_beispiele.js';
 import { GBSPREIN as R } from './gb_spass_rein.js';
 import { GBSPFORM } from './gb_spass_form.js';
+import { GBSPMURMEL } from './gb_spass_murmel.js';
 export const GBSPASS = (() => {
   const T = -0.8, // footings reach 80 cm down …
     O = 0.06; // … and 6 cm out of the ground
@@ -123,7 +124,9 @@ export const GBSPASS = (() => {
               ? Math.hypot(...[0, 1].map(i => Math.max(...p.poly.map(q => q[i])) - Math.min(...p.poly.map(q => q[i]))))
               : p.t === 'pipe'
                 ? p.len
-                : 0
+                : p.t === 'stab'
+                  ? Math.hypot(...[0, 1, 2].map(i => p.bis[i] - p.von[i]))
+                  : 0
           )
         ),
       zwei = t => t.kg > 14 || lang(t) > 2.4;
@@ -1320,6 +1323,17 @@ export const GBSPASS = (() => {
       zipfel = 0.035 * Math.abs(Math.sin(u * Math.PI * 3)) * (1 - v) * (1 - v);
     return [c[0] + (u - 0.5) * b, c[1] + (0.1 + wind) * rand, c[2] + (v - 0.5) * h + zipfel];
   }
+  // ---------------------------------------------------------------- 7. the marble run that plays Bach ----------------------------------------------------------------
+  const HILF = {
+    teil,
+    fuss,
+    bau,
+    de,
+    cm,
+    // a squared timber anywhere: a → b its middle line
+    balken: (a, b, q) => teil('balken', a, b, { q }),
+  };
+  const murmelbahn = (K, T0, o) => GBSPMURMEL.bau(HILF, K, T0, o);
   // ---------------------------------------------------------------- shapes the kit does not have ----------------------------------------------------------------
   // triangles of { t: 'form', art, c, r, … } as the 3D garden draws them (x, up, −y): { pos, nor, uv }
   function netz(p) {
@@ -1515,7 +1529,8 @@ export const GBSPASS = (() => {
         ...((site && site.trees) || []).map(t => ({ x: t[0], y: t[1], r: t[2] || 1.6, name: 'ein Baum' })),
         ...(x.plants || []).filter(q => q.tree).map(q => ({ x: q.x, y: q.y, r: q.r || 1.6, name: q.name })),
       ];
-    if (B.spass.art === 'seilbahn') {
+    if (B.spass.art === 'murmelbahn') out.push(...GBSPMURMEL.rat(B));
+    else if (B.spass.art === 'seilbahn') {
       const S = B.spass,
         I = B.extra;
       // what stands in the way of the feet
@@ -1536,7 +1551,7 @@ export const GBSPASS = (() => {
         'tipp',
         'seilbahn',
         `Seilbahn: das Podest wird ${de(I.podest)} m hoch, am tiefsten Punkt schwebt man ${cm(I.tief)} cm über dem Gras.`,
-        `In der Mitte zieht das Seil mit ${de(I.seilzug)} kN an jedem Mast, das ist das Gewicht von ${Math.round((I.seilzug * 1000) / 9.81 / 10) * 10} kg. Deshalb je zwei Abspannseile nach hinten in schwere Fundamente. Straffer gespannt zöge es noch stärker: halber Durchhang, doppelter Zug. Seil, Klemmen und Rolle jedes Frühjahr prüfen.`,
+        `In der Mitte zieht das Seil mit ${de(I.seilzug)} kN an jedem Mast, das ist das Gewicht von ${Math.round((I.seilzug * 1000) / 9.81 / 10) * 10} kg. Deshalb je zwei Abspannseile nach hinten in schwere Fundamente. Straffer gespannt zöge es noch stärker: halber Durchhang, doppelter Zug. Seil, Klemmen und Rolle jedes Frühjahr prüfen. Sicherheitshinweis: Unter der Bahn steht niemand, der seinen Hut behalten will.`,
       ]);
     } else if (B.spass.art === 'katapult') {
       const W = katapultWeit(B.o).weit,
@@ -1593,7 +1608,7 @@ export const GBSPASS = (() => {
           'tipp',
           'katapult',
           `Kürbis-Katapult: mit dieser Füllung fliegt der Kürbis rund ${de(W, 0)} m nach ${nach}, das Feld davor ist frei.`,
-          'Vor dem Wurf muss die ganze Bahn frei sein, zehn Meter zu beiden Seiten; alle stehen hinter der Winde. Mehr Steine im Kasten werfen weiter, ein stärker gebogener Dorn wirft flacher.',
+          'Vor dem Wurf muss die ganze Bahn frei sein, zehn Meter zu beiden Seiten; alle stehen hinter der Winde. Mehr Steine im Kasten werfen weiter, ein stärker gebogener Dorn wirft flacher. Sicherheitshinweis: Vor dem Wurf zählt man Kürbisse und Nachbarn, danach nur noch die Nachbarn.',
         ]);
     } else if (B.spass.art === 'riesenschaukel') {
       const I = B.extra,
@@ -1619,7 +1634,7 @@ export const GBSPASS = (() => {
         'tipp',
         'schaukel',
         `Riesenschaukel: vorn und hinten je ${de(weit)} m frei halten, ein Hin und Her dauert ${de(R.periode(I.seil, 0.6))} s.`,
-        'Bei vollem Schwung ziehen die Taue mit dem Zweieinhalbfachen des Gewichts am Balken, abwechselnd nach vorn und nach hinten. Darum stehen die Beine schräg und die Fundamente 80 cm tief. Taue und Haken jedes Frühjahr ansehen.',
+        'Bei vollem Schwung ziehen die Taue mit dem Zweieinhalbfachen des Gewichts am Balken, abwechselnd nach vorn und nach hinten. Darum stehen die Beine schräg und die Fundamente 80 cm tief. Taue und Haken jedes Frühjahr ansehen. Sicherheitshinweis: Wer abspringt, sollte wissen, wo die Rosen stehen.',
       ]);
     } else if (B.spass.art === 'freiluftkino') {
       // the audience looks along −y: into the evening sun?
@@ -1635,7 +1650,7 @@ export const GBSPASS = (() => {
         'tipp',
         'kino',
         `Freiluftkino: ${B.extra.plaetze} Plätze auf Stroh, das Segel hält Wind bis Stärke 7 aus.`,
-        'Vor einem Sturm wird das Tuch abgenommen, dafür ist es nur gebunden. Die Strohballen halten einen Sommer, danach mulchen sie die Beete. Strom für den Projektor: 60 bis 100 Watt, das schafft eine kleine Powerstation den ganzen Abend.',
+        'Vor einem Sturm wird das Tuch abgenommen, dafür ist es nur gebunden. Die Strohballen halten einen Sommer, danach mulchen sie die Beete. Strom für den Projektor: 60 bis 100 Watt, das schafft eine kleine Powerstation den ganzen Abend. Sicherheitshinweis: Kerzen und Strohballen sitzen nie in derselben Reihe.',
       ]);
     } else if (B.spass.art === 'boulebahn') {
       const boden = x.ground || (typeof window !== 'undefined' && window.KERN && window.KERN.ground),
@@ -1655,14 +1670,14 @@ export const GBSPASS = (() => {
         'tipp',
         'boule',
         'Boule-Bahn: zwei Zentimeter Quergefälle genügen, dann läuft der Regen ab.',
-        'Darunter gehören 10 cm Schotter, verdichtet, sonst bleibt der Splitt nach jedem Regen weich. Unkraut kommt nur, wo lange niemand spielt.',
+        'Darunter gehören 10 cm Schotter, verdichtet, sonst bleibt der Splitt nach jedem Regen weich. Unkraut kommt nur, wo lange niemand spielt. Sicherheitshinweis: Barfuß spielt man hier genau einmal.',
       ]);
     } else if (B.spass.art === 'wackelbruecke') {
       out.push([
         'tipp',
         'steg',
         `Wackelbrücke: der Steg hängt ${de(B.extra.weit)} m frei zwischen den Podesten und gibt unter jedem Schritt nach.`,
-        'Höchstens zwei Leute auf einmal, und nicht im Gleichschritt: Dann schaukelt er sich auf. Straffere Seile schwanken weniger, ziehen aber viel stärker an den Podesten.',
+        'Höchstens zwei Leute auf einmal, und nicht im Gleichschritt: Dann schaukelt er sich auf. Straffere Seile schwanken weniger, ziehen aber viel stärker an den Podesten. Sicherheitshinweis: Niemand geht hier mit vollem Kaffee hinüber.',
       ]);
     }
     return out;
@@ -1683,6 +1698,7 @@ export const GBSPASS = (() => {
         for (let i = 0; i < 14; i++) L.push([x + r * Math.cos((i / 14) * 6.283), y + r * Math.sin((i / 14) * 6.283)]);
         return strich(zug(L, true), 1, f);
       };
+    if (S.art === 'murmelbahn') return GBSPMURMEL.bild({ strich, zug, kreis }, B);
     if (S.art === 'seilbahn') {
       const [x] = S.a,
         e = x + S.l,
@@ -1967,6 +1983,7 @@ export const GBSPASS = (() => {
   // ---------------------------------------------------------------- the catalogue ----------------------------------------------------------------
   const typen = (H, KLEIN) =>
     [
+      GBSPMURMEL.TYP,
       {
         id: 'seilbahn',
         name: 'Seilbahn',
@@ -2085,6 +2102,7 @@ export const GBSPASS = (() => {
     }));
   // what the extras cost (rough prices of 2026, assumed): [beginning of the row, € per piece]
   const PREISE = [
+    ...GBSPMURMEL.PREISE,
     ['Laufrolle', 95],
     ['Sitzscheibe', 45],
     ['Bremsfeder', 60],
@@ -2111,7 +2129,11 @@ export const GBSPASS = (() => {
     return p ? r.m2 * p[1] : 0;
   };
   return {
-    eintrag: { typen, klein: {}, ganz: { seilbahn, katapult, riesenschaukel, freiluftkino, boulebahn, wackelbruecke } },
+    eintrag: {
+      typen,
+      klein: {},
+      ganz: { murmelbahn, seilbahn, katapult, riesenschaukel, freiluftkino, boulebahn, wackelbruecke },
+    },
     netz,
     tuch,
     rat,

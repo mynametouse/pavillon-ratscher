@@ -222,6 +222,48 @@ export const GGSPKLANG = (() => {
         return schliesse(x);
       },
     ],
+    // a tuned bar of robinia struck by a wooden ball (a¹; the other notes are made with its speed): the ground tone, the double octave, the
+    // third partial, and the knock itself
+    klangholz: [
+      3,
+      -18,
+      0.16,
+      R => {
+        const x = leer(1.15);
+        mode(x, 0, 440 * zw(R, 0.998, 1.002), 0.66, 0.92, 0.0007);
+        mode(x, 0, 440 * 3.98, 0.2, 0.24, 0.0004);
+        mode(x, 0, 440 * 9.7, 0.07, 0.07);
+        koerper(x, R, 0, 190, 900, 5, 0.16, 0.06, 0.02);
+        rauschen(x, R, 0, 0.004, { f: 3200, q: 0.7, a: 0.16 });
+        return x;
+      },
+    ],
+    // a wooden ball in a zinc pail
+    eimer: [
+      2,
+      -19,
+      0.14,
+      R => {
+        const x = leer(1),
+          f = zw(R, 0.97, 1.03);
+        for (const [t, g] of [
+          [0, 1],
+          [zw(R, 0.13, 0.17), 0.4],
+          [zw(R, 0.24, 0.29), 0.18],
+        ]) {
+          for (const [q, a, d] of [
+            [318, 0.4, 0.42],
+            [742, 0.34, 0.36],
+            [1185, 0.26, 0.3],
+            [1930, 0.18, 0.2],
+            [3120, 0.1, 0.12],
+          ])
+            mode(x, t, q * f * zw(R, 0.99, 1.01), a * g, d);
+          koerper(x, R, t, 260, 1500, 7, 0.35 * g, 0.07, 0.02);
+        }
+        return x;
+      },
+    ],
     // the wind in one's ears, repeating
     sausen: [
       1,

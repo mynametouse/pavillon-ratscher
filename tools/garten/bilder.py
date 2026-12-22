@@ -81,8 +81,8 @@ def rezept(e):
     if e['gruppe'] == 'Hecken und Zäune':
         return dict(dreh=60, el=18, fov=30)       # along their length, at an angle
     if e['gruppe'] == 'Verrücktes':               # natur-spass: what is long is seen from its beginning, along its length
-        return {'seilbahn': dict(dreh=64, el=13, fov=34), 'wackelbruecke': dict(dreh=48, el=16, fov=32), 'boulebahn': dict(dreh=205, el=27, fov=34),
-                'freiluftkino': dict(dreh=152, el=17, fov=34)}.get(e['id'], dict(dreh=30, el=15, fov=30))
+        return {'seilbahn': dict(dreh=-66, el=12, fov=34), 'wackelbruecke': dict(dreh=48, el=16, fov=32), 'boulebahn': dict(dreh=205, el=27, fov=34),
+                'freiluftkino': dict(dreh=30, el=19, fov=34)}.get(e['id'], dict(dreh=30, el=15, fov=30))
     if e['id'] == 'wiese':
         return dict(dreh=35, el=24, fov=30)       # the flower meadow: its flowers seen from lower, else they are dots
     if e['fl']:

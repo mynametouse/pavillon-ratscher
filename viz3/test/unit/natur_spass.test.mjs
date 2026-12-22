@@ -12,6 +12,8 @@ import '../../src/gbau/gb_frei_werk.js';
 import { GBWERK } from '../../src/gbau/gb_werk.js';
 import { GBSPASS } from '../../src/gbau/gb_spass.js';
 import { GBSPREIN as R } from '../../src/gbau/gb_spass_rein.js';
+import { GBSPMURMEL as M } from '../../src/gbau/gb_spass_murmel.js';
+import { GBSPFORM } from '../../src/gbau/gb_spass_form.js';
 
 const nah = (a, b, tol, m = '') => assert.ok(Math.abs(a - b) <= tol * Math.max(1e-9, Math.abs(b)), `${m} ${a} ≠ ${b}`);
 const TYPEN = GBKAT.TYPEN.filter(T => T.spass),
@@ -280,6 +282,85 @@ test('the walkway: down where one stands and up elsewhere, steps rock it, standi
   assert.ok(S.v[0] < v - 0.3, `${v} ${S.v[0]}`);
   for (let i = 0; i < 700; i++) R.stegSchritt(S, 0.02, null);
   assert.ok(S.unruhe < 0.004 && Math.abs(S.dz(2)) < 0.004, `${S.unruhe}`);
+});
+
+test('the marble run: one ball finds its way by itself, never leaves the wood, and on the bars it keeps time – every bar one note of the tune', () => {
+  for (const [w, n] of [
+    [5.9, 27],
+    [6.7, 36],
+    [9.1, 63],
+  ]) {
+    const P = M.plan({ w }),
+      L = M.lauf(P),
+      tag = `${n} notes: `,
+      toene = L.ev.filter(e => e[1] === 'ton');
+    assert.equal(P.n, n);
+    assert.deepEqual(
+      toene.map(e => e[2]),
+      P.noten.map((_, i) => i),
+      tag + 'every bar once, in order'
+    );
+    // the beat: from the fourth bar on even to a hundredth, a brisk walk of the tune
+    const takt = toene.slice(1).map((e, i) => e[0] - toene[i][0]);
+    for (const t of takt.slice(4)) nah(t, takt[takt.length - 1], 0.02, tag + 'beat');
+    assert.ok(takt[takt.length - 1] > 0.24 && takt[takt.length - 1] < 0.34, tag + takt[takt.length - 1]);
+    // no jump: never faster than a fall from its own height allows
+    for (let i = 1; i < L.x.length; i++) {
+      const v = Math.hypot(L.x[i] - L.x[i - 1], L.y[i] - L.y[i - 1], L.z[i] - L.z[i - 1]) / L.dt;
+      assert.ok(v < Math.sqrt(2 * R.G * (P.H + 0.1)), `${tag}${v} m/s at ${i}`);
+      assert.ok(L.z[i] > 0.05, tag + "above the pail's bottom");
+    }
+    // on the logs its middle hangs over the groove, in the bowl it stays inside the rim
+    for (let i = 0; i * L.dt < L.schale[1]; i++) {
+      if (i * L.dt < L.schale[0]) assert.ok(Math.abs(L.y[i]) < 0.02, tag + 'in the groove');
+      else assert.ok(Math.hypot(L.x[i] - P.xF, L.y[i] - P.yT) < 0.21, tag + 'in the bowl');
+    }
+    assert.ok(L.dauer > 18 && L.dauer < 36 && L.schale[1] - L.schale[0] > 2, tag + L.dauer);
+    // the energy: never more than it had at the gate
+    assert.ok(Math.max(...L.z) <= L.z[0] + 1e-6, tag + 'nothing lifts it');
+  }
+  // the tune: up the scale of G, its highest note the g'' of the ninth bar, its lowest d'
+  const H = M.noten[0].map(M.halb);
+  assert.equal(M.noten[0].length, 36);
+  assert.deepEqual([Math.min(...H), Math.max(...H)], [-7, 10]);
+  nah(M.hz('A4'), 440, 1e-9);
+  nah(M.stab('D4') / M.stab('D5'), Math.SQRT2, 1e-6, 'an octave: √2 in length');
+});
+
+test('seen from near: timber and trunks keep the place the kit gave them, every triangle is whole, their edges are broken', () => {
+  const huelle = n => {
+    const h = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
+    for (let i = 0; i < n.pos.length; i += 3)
+      for (let k = 0; k < 3; k++) {
+        h[2 * k] = Math.min(h[2 * k], n.pos[i + k]);
+        h[2 * k + 1] = Math.max(h[2 * k + 1], n.pos[i + k]);
+      }
+    return h;
+  };
+  const kasten = GBSPFORM.holz({ t: 'box', fase: 1, a: [0, 2, -0.05, 0.05, 1, 1.16] }),
+    h = huelle(kasten);
+  // (three's frame: x, up, −y)
+  [0, 2, 1, 1.16, -0.05, 0.05].forEach((v, i) => assert.ok(Math.abs(h[i] - v) < 1e-6, `box ${h}`));
+  assert.equal(kasten.pos.length / 9, 28);
+  for (const T of TYPEN)
+    for (const o of formen(T).slice(0, 3)) {
+      const B = GBBAU.build(T.id, o);
+      let n = 0;
+      for (const p of B.parts) {
+        const q = p.t === 'form' ? GBSPASS.netz(p) : p.fase ? GBSPFORM.holz(p) : null;
+        if (p.t !== 'form' && !p.fase) continue;
+        const tag = `${T.id} ${o.w}: ${p.m} ${p.art || p.t}`;
+        assert.ok(
+          q && q.pos.length >= 27 && q.pos.length === q.nor.length && q.uv.length * 3 === q.pos.length * 2,
+          tag
+        );
+        for (const a of [q.pos, q.nor, q.uv]) assert.ok(a.every(Number.isFinite), tag);
+        for (let i = 0; i < q.nor.length; i += 3)
+          assert.ok(Math.abs(Math.hypot(q.nor[i], q.nor[i + 1], q.nor[i + 2]) - 1) < 0.02, tag + ' normals');
+        n += q.pos.length / 9;
+      }
+      assert.ok(n < 26000, `${T.id}: ${n} triangles`);
+    }
 });
 
 test('every thing: on its own shelf, it holds with somebody in it, one reaches every floor, the numbers fit its size', () => {

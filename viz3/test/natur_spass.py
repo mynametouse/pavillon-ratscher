@@ -37,7 +37,7 @@ HELP = """window.TS = {
     TS.alt.v = v; },
   zurueck() { Object.assign(GAME.P, TS.alt); CAM3.want = TS.alt.v; },
   // the best of several places for the camera round a thing: l metres off, h high, looking at z – the one from which most of the points q are seen
-  rund(id, z, l, h, azs, q) { const L = GB3D.LIVE.get(id), T = THREE, ray = new T.Raycaster(); let b = null;
+  rund(id, z, l, h, azs, q) { const L = GB3D.LIVE.get(id), T = THREE, ray = new T.Raycaster(); ray.camera = GAME.cam; let b = null;
     for (const w of azs) {
       const a = [z[0] + l * Math.cos(w * Math.PI / 180), z[1] + l * Math.sin(w * Math.PI / 180), h],
         v = p => { const s = GB3D.toSite(L.r, p[0], p[1]); return new T.Vector3(s[0], L.gz + p[2], -s[1]); }, A = v(a); let n = 0;
@@ -372,6 +372,62 @@ with lib.browser() as b:
             E(f"TS.hin({i}, {a[0] - 0.7}, 0, {a[0] + l}, 0, {a[2]})")
             warte("GGSPASS.LAUF.size === 0", 60)
             ck('left alone it comes to rest and nothing runs', E("GGSPASS.LAUF.size") == 0, '')
+            E("TS.leer()")
+            steps(6)
+
+        # ------------------------------------------------------------------ the marble run ------------------------------------------------------------------
+        if teil('murmel'):
+            i, sp = stelle('murmelbahn', {}, [90, 270, 0, 180], (-5, 3, -16, -6))
+            pl = sp['plan']
+            mitte = (pl['xT'] + pl['xE']) / 2
+            rund(i, [0.3, 0, 0.95], 6.6, 1.9, [90, 78, 102, 66, 114], '70_murmel', 58, [[pl['xa'], 0, 1.4], [pl['xE'], pl['yT'], 0.5]])
+            rund(i, [pl['xb'] + 0.1, 0, 1.25], 2.7, 1.75, [80, 100, 60, 120], '71_murmel_rinnen', 50)
+            rund(i, [pl['xF'] + 0.2, pl['yT'], pl['zH']], 1.15, pl['zH'] + 0.75, [70, 100, 50, 120], '72_murmel_schale', 48)
+            rund(i, [mitte, pl['yT'], pl['z1'] - 0.3], 1.7, 1.35, [60, 90, 120, 45], '73_murmel_staebe', 48)
+            rund(i, [pl['xE'] + 0.15, pl['yT'], 0.35], 1.3, 0.95, [60, 90, 30, 120], '74_murmel_ende', 46)
+            E(f"TS.hin({i}, {pl['tor'] - 0.05}, 0.95, {pl['tor'] - 0.05}, 0, 0)")
+            steps(8)
+            l0 = E("TS.taste()")
+            n0 = J("GAME.R.info.programs.length")
+            pg.keyboard.press('e')
+            steps(4)
+            ck('E pulls the cord, a ball starts', l0 == 'Kugel loslassen' and E("GGSPMURMEL.S.los") == 1 and E("GGSPASS.LAUF.size") == 1, str(l0))
+            t = lambda: J(f"TS.X({i}).z.K.map(k => [k.st, +k.t.toFixed(2)])")
+            # the first one along its way: near the logs, in the bowl, on the bars – picture by picture
+            L = J(f"(() => {{ const L = GBSPMURMEL.laufVon(TS.X({i}).sp.plan); return {{ dauer: L.dauer, schale: L.schale, treppe: L.treppe }}; }})()")
+            bis = lambda z: warte(f"TS.X({i}).z.K[0].t > {z} || TS.X({i}).z.K[0].st === 'liegt'", 40)
+            wo = lambda: J(f"GBSPMURMEL.wo(TS.X({i}).z.L, TS.X({i}).z.K[0].t)")
+            bis(1.9)
+            p = wo()
+            von_aussen(i, [p[0] + 0.5, 1.25, p[2] + 0.35], p[:3], '75_murmel_rollt', 44)
+            bis(L['schale'][0] + 0.7)
+            for n in range(3):
+                von_aussen(i, [pl['xF'] + 0.35, 0.75, pl['zH'] + 0.62], [pl['xF'], pl['yT'], pl['zH'] + 0.04], f'76_murmel_schale_{n + 1}', 40)
+                steps(3, 0.05)
+            l1 = E("TS.taste()")
+            pg.keyboard.press('e')
+            bis(L['treppe'][0] + 1.5)
+            for n in range(4):
+                p = wo()
+                von_aussen(i, [p[0] + 0.42, 0.62, p[2] + 0.34], p[:3], f'77_murmel_staebe_{n + 1}', 40)
+                steps(2, 0.03)
+            von_aussen(i, [mitte + 1.4, 2.2, 1.65], [mitte - 0.2, pl['yT'], 0.75], '78_murmel_kanon', 50)
+            warte("GGSPASS.LAUF.size === 0", 60)
+            z = J(f"({{ K: TS.X({i}).z.K.map(k => k.st), S: GGSPMURMEL.S, ton: GGSPKLANG.S.gespielt.slice(-12) }})")
+            ck('the second one follows as a canon; every bar sounds for each of them, the bell, the pail – then nothing runs',
+               l1 == 'Noch eine hinterher' and z['S']['toene'] == 2 * pl['n'] and z['S']['angekommen'] == 2 and z['S']['kanon'] == 1 and z['K'].count('liegt') == 2 and 'glocke' in z['ton'] and 'eimer' in z['ton'], json.dumps([l1, z]))
+            von_aussen(i, [sp['eimer'][0] + 0.35, sp['eimer'][1] + 0.5, 0.95], [sp['eimer'][0], sp['eimer'][1], 0.15], '79_murmel_eimer', 45)
+            n1 = J("GAME.R.info.programs.length")
+            ck('no new shader program while they run', n1 - n0 <= 1, json.dumps([n0, n1]))
+            E(f"TS.hin({i}, {sp['eimer'][0]}, {sp['eimer'][1] + 0.8}, {sp['eimer'][0]}, {sp['eimer'][1]}, 0)")
+            steps(8)
+            l2 = E("TS.taste()")
+            pg.keyboard.press('e')
+            warte(f"TS.X({i}).z.K.every(k => k.st === 'wartet') && GGSPASS.LAUF.size === 0", 30)
+            ck('the pail is carried up again, all six wait at the gate', l2 == 'Kugeln nach oben tragen' and E(f"TS.X({i}).z.K.filter(k => k.u === k.soll).length") == 6, str(l2))
+            E("GG.ansicht('plan')")
+            steps(20)
+            seite('7a_murmel_plan')
             E("TS.leer()")
             steps(6)
 
