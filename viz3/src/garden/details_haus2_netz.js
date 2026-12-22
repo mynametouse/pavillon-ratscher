@@ -11,8 +11,9 @@
 //   S.tuch(nu, nv, fn, f, o)                     a cloth fn(u, v) → [x, y, z], seen from both sides S.blatt(p, d, L, B, f, o) a leaf from p along d
 //   S.vieleck(P, z0, z1, f, o)                   a prism over a convex outline                     S.fleck(p, u, v, zelle, o) a stain: a flat picture
 // f a colour (0xrrggbb) or fn(x, y, z, n) → [r, g, b] (linear) or [f0, f1] (from the start to the end, from below to above); o.k the kind of material:
-// 'm' dull (default), 'g' glazed or plastic, 'b' sheet metal; o.j how much the brightness of a piece varies (default 0.05).
-//   S.netze()  → { m, g, b, f }: { p, n, c | u, t } Float32Arrays, t the number of triangles       S.r() a random number of the set, S.z(a, b) one between
+// 'm' dull (default), 'g' glazed or plastic, 'b' sheet metal, 's' linen and cotton, 'y' wool (both with the photo of their weave: coordinates in metres),
+// 'w' a flame and 'l' a bulb (their colour comes from the material; a flame is there only in the evening), 'k' clear glass; o.j how much the brightness of a piece varies (default 0.05).
+//   S.netze()  → { m, g, b, s, y, w, l, k, f }: { p, n, c | u, t } Float32Arrays, t the number of triangles   S.r() a random number of the set, S.z(a, b) one between
 export const TAU = Math.PI * 2;
 export function zufall(seed = 1) {
   let s = seed % 2147483647 || 1;
@@ -56,6 +57,8 @@ export function rausch(x, y = 0) {
     (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v
   );
 }
+const FEST = ['m', 'g', 'b', 's', 'y', 'w', 'l', 'k'],
+  ARTEN = FEST.concat('f');
 export function satz(seed = 1) {
   const r = zufall(seed),
     z = (a, b) => a + (b - a) * r(),
@@ -63,6 +66,11 @@ export function satz(seed = 1) {
       m: { p: [], n: [], c: [] },
       g: { p: [], n: [], c: [] },
       b: { p: [], n: [], c: [] },
+      s: { p: [], n: [], c: [], u: [] },
+      y: { p: [], n: [], c: [], u: [] },
+      w: { p: [], n: [], c: [] },
+      l: { p: [], n: [], c: [] },
+      k: { p: [], n: [], c: [] },
       f: { p: [], n: [], u: [] },
     };
   // the frame: three rows of four (a turn, a scale the same in all directions, a shift)
@@ -110,8 +118,8 @@ export function satz(seed = 1) {
   function farbe(f, j = 0.05) {
     const k = 1 + (r() * 2 - 1) * j;
     if (typeof f === 'function')
-      return (p, n, t) => {
-        const c = f(p[0], p[1], p[2], n, t);
+      return (p, n, t, u) => {
+        const c = f(p[0], p[1], p[2], n, t, u);
         return [c[0] * k, c[1] * k, c[2] * k];
       };
     if (Array.isArray(f) && f.length === 2) {
@@ -126,12 +134,13 @@ export function satz(seed = 1) {
       c = [a[0] * k, a[1] * k, a[2] * k];
     return () => c;
   }
-  const ecke = (K, p, n, c) => {
+  const ecke = (K, p, n, c, u) => {
     const q = pt(p),
       m = ri(n);
     K.p.push(q[0], q[2], -q[1]);
     K.n.push(m[0], m[2], -m[1]);
     K.c.push(c[0], c[1], c[2]);
+    if (K.u) K.u.push(u ? u[0] : p[0] + p[2] * 0.5, u ? u[1] : p[1] + p[2]);
   };
   // a flat piece through the points P (convex, in turn), facing n
   function flach(K, P, n, F, T) {
@@ -259,9 +268,11 @@ export function satz(seed = 1) {
       R = typeof rad === 'function' ? rad : () => rad,
       tan = i => norm(sub(P[zu ? (i + 1) % n : Math.min(n - 1, i + 1)], P[zu ? (i - 1 + n) % n : Math.max(0, i - 1)])),
       ringe = [];
-    let [s] = quer(tan(0), o.oben);
+    let [s] = quer(tan(0), o.oben),
+      weg = 0; // along the tube, for the weave of cloth
     for (let i = 0; i < n; i++) {
       const d = tan(i);
+      if (i) weg += Math.hypot(...sub(P[i], P[i - 1]));
       s = norm(sub(s, [d[0] * punkt(s, d), d[1] * punkt(s, d), d[2] * punkt(s, d)]));
       const u = kreuz(s, d),
         t = n > 1 ? i / (n - 1) : 0,
@@ -270,7 +281,7 @@ export function satz(seed = 1) {
         Array.from({ length: seg }, (_, k) => {
           const a = (k / seg) * TAU,
             m = add(add([0, 0, 0], s, Math.cos(a)), u, Math.sin(a));
-          return { p: add(P[i], m, q), m, t };
+          return { p: add(P[i], m, q), m, t, u: [a * q, weg] };
         })
       );
     }
@@ -285,7 +296,7 @@ export function satz(seed = 1) {
           [0, 1, 2],
           [0, 2, 3],
         ])
-          for (const q of I) ecke(K, Q[q].p, Q[q].m, F(Q[q].p, Q[q].m, Q[q].t));
+          for (const q of I) ecke(K, Q[q].p, Q[q].m, F(Q[q].p, Q[q].m, Q[q].t), Q[q].u);
       }
     }
     if (!zu && o.kappe !== false) {
@@ -378,6 +389,17 @@ export function satz(seed = 1) {
       G.push([]);
       for (let k = 0; k <= nv; k++) G[i].push(fn(i / nu, k / nv));
     }
+    // the weave runs with the cloth: its own lengths along u and v
+    const lu = [0],
+      lv = [0];
+    if (K.u) {
+      const m = nu >> 1,
+        q = nv >> 1,
+        x0 = r() * 3;
+      for (let i = 0; i < nu; i++) lu.push(lu[i] + Math.hypot(...sub(G[i + 1][q], G[i][q])));
+      for (let k = 0; k < nv; k++) lv.push(lv[k] + Math.hypot(...sub(G[m][k + 1], G[m][k])));
+      lu.forEach((_, i) => (lu[i] += x0));
+    }
     const nn = (i, k) => {
         const a = sub(G[Math.min(nu, i + 1)][k], G[Math.max(0, i - 1)][k]),
           b = sub(G[i][Math.min(nv, k + 1)], G[i][Math.max(0, k - 1)]);
@@ -397,7 +419,7 @@ export function satz(seed = 1) {
             const m = nn(a, b),
               n2 = s > 0 ? m : [-m[0], -m[1], -m[2]],
               p = d && s < 0 ? add(G[a][b], n2, d) : G[a][b];
-            return [p, n2, F(p, n2, b / nv)];
+            return [p, n2, F(p, n2, b / nv, a / nu), K.u ? [lu[a], lv[b]] : null];
           });
           for (const I of s > 0
             ? [
@@ -500,22 +522,22 @@ export function satz(seed = 1) {
   }
   const netze = () => {
     const o = {};
-    for (const k of ['m', 'g', 'b', 'f']) {
+    for (const k of ARTEN) {
       const K = N[k];
       if (!K.p.length) continue;
       o[k] = { p: new Float32Array(K.p), n: new Float32Array(K.n), t: K.p.length / 9 };
-      if (k === 'f') o[k].u = new Float32Array(K.u);
-      else o[k].c = new Float32Array(K.c);
+      if (K.u) o[k].u = new Float32Array(K.u);
+      if (K.c) o[k].c = new Float32Array(K.c);
     }
     return o;
   };
   // where the triangles made since `von` lie: { x0, x1, y0, y1, z0, z1 } in the set's own frame (tests; von: S.stand())
-  const stand = () => ['m', 'g', 'b'].map(k => N[k].p.length);
-  const kiste = (von = [0, 0, 0]) => {
+  const stand = () => FEST.map(k => N[k].p.length);
+  const kiste = (von = []) => {
     const b = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
-    ['m', 'g', 'b'].forEach((k, i) => {
+    FEST.forEach((k, i) => {
       const P = N[k].p;
-      for (let j = von[i]; j < P.length; j += 3) {
+      for (let j = von[i] || 0; j < P.length; j += 3) {
         const q = [P[j], -P[j + 2], P[j + 1]];
         for (let a = 0; a < 3; a++) {
           if (q[a] < b[a * 2]) b[a * 2] = q[a];

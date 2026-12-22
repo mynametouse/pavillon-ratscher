@@ -1,0 +1,523 @@
+// ===================== natur-haus2 (23.12.2026): the wooden house from inside, as somebody lives in it =====================
+// Falko, 23.12.2026: „Auch die Gebäude von innen, die bestehenden …, sollen wesentlich detaillierter sein und liebevoll ausgestattet und realistisch und
+// detailreich und möglichst so, dass man sich einfach grundsätzlich wohlfühlen kann“. The atelier (garden/atelier.js) keeps its furniture, its styles and
+// what one can do there; here comes what makes it a room one stays in: pads and cushions with seams, a plaid over the sofa and one over the rocking chair,
+// a shelf with books, jackets on their hooks, boards at the windows with what one brings home, curtains, a rug with fringes, tea on the table, herbs
+// under the rafters, a storm lantern, candles, a string of lights – and in the evening their light, falling out of the windows onto the grass.
+// Things: garden/details_haus2_stube.js, _dinge.js (pure). Cloths in the style's colours are twins (STOFF) recoloured with it. No light of its own: the lantern
+// is one more lamp of the one shared garden light (garden/garten_in.js), lit by itself when it gets dark and somebody is near.
+import * as THREE from 'three';
+import { markDirty, whenLoaded } from '../core/assets.js';
+import { MAT } from '../core/mats.js';
+import { tagPh } from '../core/geo.js';
+import { KERN } from '../core/kern.js';
+import { GLAMPS, KM, twin } from './garten_kit.js';
+import { gB, lcol } from './site_base.js';
+import { DM, dunkel, fertig, lichtfeld, scheinfenster } from './details_haus2.js';
+import { satz } from './details_haus2_netz.js';
+import * as D from './details_haus2_dinge.js';
+import * as T from './details_haus2_stube.js';
+// ---------------- cloth in the style's colours ----------------
+const zwilling = (m, name) => {
+  const s = twin(m);
+  s.vertexColors = true; // (the same program as the things' own linen and wool)
+  s.name = name;
+  return s;
+};
+export const STOFF = {
+  fab: zwilling(MAT.linen, 'haus2:bezug'),
+  fab2: zwilling(MAT.wool, 'haus2:bezug2'),
+  acc: zwilling(MAT.linen, 'haus2:akzent'),
+};
+// after a style or an accent was chosen (garden/atelier.js apply)
+export function stoffFarben(AM, akzent) {
+  STOFF.fab.color.copy(AM.fab.color);
+  STOFF.fab.roughness = AM.fab.roughness;
+  STOFF.fab2.color.copy(AM.fab2.color);
+  STOFF.acc.color.set(akzent).multiplyScalar(1.16); // (the photo of the weave is a little darker than white)
+}
+const weiss = [1, 1, 1],
+  hell = () => weiss;
+// a set in one of these cloths, kept out of the style layers' own merging (garten_kit.js mergeGroup)
+const bezug = (g, S, m, name) => {
+  const n = g.children.length;
+  fertig(g, S, { name, schatten: false, mat: { s: m, y: m } });
+  for (const o of g.children.slice(n)) o.userData.keep = true;
+};
+// ---- the sofa: two pads for the seat, two for the back with their buttons ----
+export function sofaBezug(sofa, SB) {
+  const l = (SB.y1 - SB.y0) / 2,
+    A = satz(501),
+    B = satz(502);
+  for (const s of [-1, 1]) {
+    A.an({ x: 0.84, y: SB.yc + (s * l) / 2, z: SB.zs }, () => T.polster(A, 0.53, l - 0.006, 0.2));
+    B.an({ x: 0.35, y: (s * l) / 2 }, () =>
+      T.polster(B, 0.7, l - 0.006, 0.19, {
+        knoepfe: [
+          [0.02, -l * 0.25],
+          [0.02, l * 0.25],
+        ],
+      })
+    );
+  }
+  bezug(sofa.seat, A, STOFF.fab, 'sofa:sitz');
+  bezug(sofa.back, B, STOFF.fab, 'sofa:lehne');
+}
+const PLAID = T.karo(0x8a3b32, 0.17, [
+  [0, 0.3, 0x2f4a3c],
+  [0.42, 0.5, 0xe2cfa8, 0.8],
+  [0.62, 0.9, 0x2f4a3c, 0.4],
+]);
+const CREME = T.karo(0xe6dcc4, 0.15, [
+  [0, 0.12, 0x9a8a70, 0.5],
+  [0.3, 0.38, 0xb0643e, 0.6],
+  [0.6, 0.72, 0x9a8a70, 0.4],
+]);
+// ---- the cushions on it, the plaid over its south end, a book somebody has just put down (hidden with the group `deco` while it is a bed) ----
+export function sofaDeko(deco, SB) {
+  const sitz = SB.zs + 0.208,
+    P = satz(503),
+    A = satz(504),
+    F = satz(505),
+    steht = (S, y, x, w, h, d, f, o = {}) => {
+      const k = o.lehnt ?? 71,
+        a = (k * Math.PI) / 180;
+      S.an(
+        {
+          x,
+          y,
+          z: sitz - 0.014 + (h / 2) * Math.sin(a) - (d / 2) * Math.cos(a),
+          dreh: -90 + (o.dreh || 0),
+          kipp: k,
+          neig: 0,
+        },
+        () => T.kissen(S, w, h, d, f, o)
+      );
+    };
+  steht(P, SB.y1 - 0.29, 1.115, 0.46, 0.46, 0.16, (x, y) => PLAID(x + 0.03, y + 0.02), { k: 'y', n: 26, dreh: 7 });
+  steht(A, SB.y1 - 0.58, 1.03, 0.4, 0.4, 0.15, hell, { dreh: -14, lehnt: 66 });
+  steht(P, SB.y0 + 0.34, 1.11, 0.52, 0.33, 0.14, 0xe9e2cf, { dreh: -5, paspel: 0x8a9a8f, knick: 0.4 });
+  steht(F, SB.yc - 0.12, 1.12, 0.38, 0.38, 0.14, hell, { k: 'y', dreh: 4 });
+  // the plaid: from the top of the back down over the seat and its edge
+  P.an({ y: SB.y0 + 0.36, dreh: 90 }, () =>
+    T.ueberwurf(
+      P,
+      [
+        [-1.4, SB.zs + 0.716, 0],
+        [-1.3, SB.zs + 0.738, 0],
+        [-1.2, SB.zs + 0.72, 0],
+        [-1.105, SB.zs + 0.25, 0.12],
+        [-1.06, SB.zs + 0.222, 0.05],
+        [-0.62, SB.zs + 0.216, 0.08],
+        [-0.562, SB.zs + 0.17, 0.3],
+        [-0.548, SB.zs - 0.06, 1],
+      ],
+      0.6,
+      PLAID,
+      { schief: 0.07 }
+    )
+  );
+  P.an({ x: 0.79, y: SB.yc + 0.1, z: sitz + 0.013, dreh: -72 }, () => {
+    T.offenesbuch(P);
+    P.an({ x: 0.2, y: -0.03, dreh: 24 }, () => T.brille(P));
+  });
+  bezug(deco, A, STOFF.acc, 'sofa:kissen');
+  bezug(deco, F, STOFF.fab2, 'sofa:kissen2');
+  const n = deco.children.length;
+  fertig(deco, P, { name: 'sofa:decke', schatten: false });
+  for (const o of deco.children.slice(n)) o.userData.keep = true;
+}
+// ---- the rocking chair: a cushion tied to the seat, a woollen blanket over the back; they rock with it (body: x forward, y to the left) ----
+export function stuhlDeko(body) {
+  const A = satz(506),
+    P = satz(507);
+  A.an({ x: 0.0, y: 0, z: 0.424, dreh: 90 }, () => T.kissen(A, 0.42, 0.41, 0.075, hell, { k: 'y', knick: 0 }));
+  P.an({ dreh: -90 }, () =>
+    T.ueberwurf(
+      P,
+      [
+        [-0.2, 0.62, 0.5],
+        [-0.243, 0.8, 0.1],
+        [-0.302, 1.04, 0],
+        [-0.316, 1.108, 0],
+        [-0.357, 1.128, 0],
+        [-0.398, 1.105, 0],
+        [-0.405, 0.78, 0.8],
+      ],
+      0.4,
+      CREME,
+      { seite: -1, schief: 0.03 }
+    )
+  );
+  bezug(body, A, STOFF.fab2, 'stuhl:kissen');
+  const n = body.children.length;
+  fertig(body, P, { name: 'stuhl:decke', schatten: false });
+  for (const o of body.children.slice(n)) o.userData.keep = true;
+}
+// ---- the rug: a woven cloth that does not lie quite flat, one corner turned up a little; its pattern once over the whole of it ----
+export function teppich(g, m, x0, x1, y0, y1, z) {
+  const nu = 18,
+    nv = 30,
+    w = x1 - x0,
+    l = y1 - y0,
+    pos = [],
+    uv = [],
+    ix = [],
+    F = satz(508),
+    ort = (u, v) => {
+      const x = x0 + u * w + 0.006 * Math.sin(v * 9 + 1) * (u < 0.5 ? 1 : 0.6),
+        y = y0 + v * l + 0.008 * Math.sin(u * 7),
+        e = Math.max(0, 1 - Math.hypot((1 - u) * w, (1 - v) * l) / 0.17);
+      return [
+        x - e * e * 0.03,
+        y - e * e * 0.03,
+        z + 0.0065 + 0.0025 * (1 + Math.sin(u * 5 + v * 11)) * Math.sin(Math.PI * u) + 0.032 * e * e,
+      ];
+    };
+  for (let i = 0; i <= nu; i++)
+    for (let k = 0; k <= nv; k++) {
+      const p = ort(i / nu, k / nv);
+      pos.push(p[0], p[2], -p[1]);
+      uv.push((i / nu) * 0.5, k / nv);
+    }
+  for (let i = 0; i < nu; i++)
+    for (let k = 0; k < nv; k++) {
+      const a = i * (nv + 1) + k,
+        b = a + nv + 1;
+      ix.push(a, b, b + 1, a, b + 1, a + 1);
+    }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(ix);
+  geo.computeVertexNormals();
+  const me = new THREE.Mesh(geo, m);
+  me.receiveShadow = true;
+  me.userData.noMerge = true;
+  me.name = 'haus2:teppich';
+  g.add(tagPh(me));
+  // the bound edges, the fringes at both ends
+  for (const u of [0, 1])
+    F.rohr(
+      Array.from({ length: 25 }, (_, i) => ort(u, i / 24).map((q, j) => q - (j === 2 ? 0.002 : 0))),
+      0.0052,
+      0xcbbd9c,
+      { k: 'y', seg: 5 }
+    );
+  for (const v of [0, 1])
+    for (let i = 0; i <= 44; i++) {
+      const p = ort(i / 44, v),
+        d = v ? 1 : -1;
+      F.rohr(
+        [
+          [p[0], p[1], p[2] - 0.002],
+          [p[0] + F.z(-0.006, 0.006), p[1] + d * 0.03, z + 0.004],
+          [p[0] + F.z(-0.014, 0.014), p[1] + d * F.z(0.05, 0.066), z + 0.003],
+        ],
+        0.0024,
+        0xd9ccac,
+        { k: 'y', seg: 3, kappe: false, j: 0.14 }
+      );
+    }
+  fertig(g, F, { name: 'teppich:fransen', schatten: false, fern: 0.4 });
+}
+// ===================== the room =====================
+// C: what garden/atelier.js knows of itself (its local frame: x to the east, y to the north, z up)
+export function atelierDinge(C) {
+  const { g, r, FZ, zf, zTop, xi0, xi1, yi0, yi1, wt, AM, innen } = C,
+    K = satz(511), // small things
+    G = satz(512), // cloth and larger things
+    ost = (S, y, z, fn) => S.an({ x: xi1, y, z, dreh: 90 }, fn), // things at a wall, their front into the room
+    west = (S, y, z, fn) => S.an({ x: xi0, y, z, dreh: -90 }, fn),
+    sued = (S, x, z, fn) => S.an({ x, y: yi0, z }, fn),
+    eisen = 0x4a4540;
+  // ---- over the sofa: a board with books, birds of clay, dried flowers, a plant ----
+  {
+    const z = FZ + 1.822,
+      y0 = -0.6,
+      y1 = 0.94,
+      x0 = xi1 - 0.195;
+    gB(g, x0, xi1, y0, y1, z - 0.024, z, AM.wood, { grain: 'y', cast: false });
+    for (const y of [y0 + 0.16, (y0 + y1) / 2, y1 - 0.16]) {
+      K.stab([xi1 - 0.004, y, z - 0.15], [xi1 - 0.004, y, z - 0.024], 0.022, 0.006, eisen, { k: 'b', oben: [1, 0, 0] });
+      K.rohr(
+        [
+          [xi1 - 0.008, y, z - 0.142],
+          [xi1 - 0.06, y, z - 0.098],
+          [xi1 - 0.13, y, z - 0.032],
+          [xi1 - 0.165, y, z - 0.027],
+        ],
+        0.0052,
+        eisen,
+        { k: 'b', seg: 6 }
+      );
+    }
+    let y = y0 + 0.03;
+    K.an({ x: x0 + 0.022, y, z, dreh: 90 }, () => (y += T.buecherreihe(K, 0.6)));
+    K.an({ x: x0 + 0.075, y: y + 0.07, z, dreh: 118 }, () => T.tonvogel(K, 0x9dbfae, 1.1));
+    K.an({ x: x0 + 0.1, y: y + 0.17, z, dreh: 200 }, () => T.tonvogel(K, 0xc0883a, 0.85));
+    K.an({ x: x0 + 0.095, y: 0.42, z }, () =>
+      T.strauss(K, 'trocken', { f: 0x5d7f94, band: 0xe9e2cf, h: 0.15, r: 0.05, l: 0.82, n: 20 })
+    );
+    K.an({ x: x0 + 0.02, y: 0.55, z, dreh: 90 }, () => T.buecherstapel(K, 3));
+    K.an({ x: x0 + 0.095, y: 0.86, z }, () => T.topfpflanze(K, 'sukkulente', 0.052));
+  }
+  // ---- hooks at the east wall behind the rocking chair: the straw hat, the knitted cardigan, the umbrella ----
+  ost(K, -1.19, FZ + 1.72, () => {
+    const H = T.hakenleiste(K, 0.84, 3); // (its x runs to the north)
+    K.an({ x: H[2][0], y: H[2][1], z: H[2][2] }, () => T.strohhut(K));
+    G.an({ x: xi1, y: -1.19, z: FZ + 1.72, dreh: 90 }, () =>
+      G.an({ x: H[1][0], y: H[1][1], z: H[1][2] }, () => T.jacke(G, 'strick'))
+    );
+    K.an({ x: H[0][0] - 0.03, y: H[0][1], z: H[0][2] }, () => T.schirm(K));
+  });
+  // ---- at the south wall, seen first from the door: the yellow oilskin and a scarf ----
+  sued(K, -0.17, FZ + 1.74, () => {
+    const H = T.hakenleiste(K, 0.6, 2);
+    G.an({ x: -0.17, y: yi0, z: FZ + 1.74 }, () => {
+      G.an({ x: H[0][0], y: H[0][1], z: H[0][2] }, () => T.jacke(G, 'regen'));
+      G.an({ x: H[1][0], y: H[1][1], z: H[1][2] }, () => T.schal(G));
+    });
+  });
+  // ---- by the door: the apron with the clay of the last days on it ----
+  west(K, 1.6, FZ + 1.66, () => {
+    const H = T.hakenleiste(K, 0.17, 1);
+    G.an({ x: xi0, y: 1.6, z: FZ + 1.66, dreh: -90 }, () =>
+      G.an({ x: H[0][0], y: H[0][1], z: H[0][2] }, () => T.schuerze(G, 0xc9bda3, 0.5))
+    );
+  });
+  // ---- a board under the window band where the table ends: what one brings home, candles, plants ----
+  {
+    const z = zf + 0.95,
+      x1 = xi0 + 0.15,
+      xm = xi0 + 0.082;
+    gB(g, xi0, x1, -1.34, -0.33, z - 0.022, z, AM.wood, { grain: 'y', cast: false });
+    for (const y of [-1.16, -0.5])
+      K.stab([xi0 + 0.004, y, z - 0.12], [xi0 + 0.12, y, z - 0.026], 0.016, 0.012, eisen, { k: 'b' });
+    K.an({ x: xm, y: -1.25, z }, () => T.topfpflanze(K, 'kaktus', 0.05));
+    K.an({ x: xm - 0.005, y: -1.11, z }, () => T.kerzenglas(K));
+    K.an({ x: xm, y: -0.87, z, dreh: 88 }, () => T.fundstuecke(K));
+    K.an({ x: xm + 0.01, y: -0.63, z, dreh: -34 }, () => T.tonvogel(K, 0xe9e2cf, 1.2));
+    K.an({ x: xm, y: -0.5, z }, () => T.kerzenglas(K, 0.033, 0.084));
+    K.an({ x: xm, y: -0.39, z }, () => T.topfpflanze(K, 'basilikum', 0.048));
+  }
+  // ---- the little south window: a board with the bunch of the season on it (below: STRAUSS), a bird, a stack of glazed bowls is on the shelf already ----
+  {
+    const z = zf + 1.05;
+    gB(g, -1.23, -0.57, yi0, yi0 + 0.13, z - 0.02, z, AM.wood, { grain: 'x', cast: false });
+    for (const x of [-1.08, -0.72])
+      K.stab([x, yi0 + 0.004, z - 0.1], [x, yi0 + 0.1, z - 0.024], 0.016, 0.012, eisen, { k: 'b' });
+    K.an({ x: -0.69, y: yi0 + 0.068, z, dreh: 150 }, () => T.tonvogel(K, 0x2d4f8c, 0.95));
+    K.an({ x: -1.14, y: yi0 + 0.07, z }, () => T.kerze(K, 0.021, 0.1));
+    K.an({ x: -1.14, y: yi0 + 0.07, z }, () =>
+      K.drehe(
+        [
+          [0, 0.001],
+          [0.036, 0],
+          [0.043, 0.008],
+          [0.041, 0.009],
+          [0.03, 0.003],
+          [0, 0.0035],
+        ],
+        0x9dbfae,
+        { k: 'g', seg: 16 }
+      )
+    );
+  }
+  // ---- the work table: brushes with bristles, pencils, and tea, because one stays longer than one meant to ----
+  K.an({ x: wt.x0 + 0.12, y: 0.42, z: wt.z }, () => T.pinselglas(K, 9));
+  K.an({ x: wt.x0 + 0.19, y: 0.545, z: wt.z }, () => T.pinselglas(K, 7, { krug: 0x9dbfae }));
+  K.an({ x: wt.x0 + 0.47, y: 1.21, z: wt.z }, () => D.stiftdose(K));
+  K.an({ x: wt.x0 + 0.27, y: 0.93, z: wt.z, dreh: 96 }, () => T.teetablett(K));
+  // below it: a basket of wool, a crate with rolled drawings
+  K.an({ x: wt.x0 + 0.29, y: 0.03, z: FZ + 0.24, dreh: 20 }, () => T.korb(K, 0.165, 0.2, { wolle: 1 }));
+  K.an({ x: wt.x0 + 0.28, y: -0.08, z: FZ + 0.002 }, () => D.kiste(K, 0.42, 0.33, 0.17, 0xa98c64));
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.4,
+      q = 0.05 + 0.012 * i;
+    K.an(
+      {
+        x: wt.x0 + 0.28 + Math.cos(a) * q,
+        y: -0.08 + Math.sin(a) * q * 0.7,
+        z: FZ + 0.034 + 0.002 * i,
+        dreh: 90 + K.z(-6, 6),
+      },
+      () =>
+        K.rund(
+          [-0.17, 0, 0],
+          [0.17, 0, 0],
+          K.z(0.016, 0.024),
+          K.z(0.016, 0.024),
+          [0xe9e2d0, 0xd9ccb0, 0xf1ebdc][i % 3],
+          { seg: 12, kf: 0x8a8070 }
+        )
+    );
+  }
+  // ---- the battery stands in a chest of slats (it needs air), on it the storm lantern beside the plant ----
+  {
+    const z1 = FZ + 0.422,
+      y1 = yi0 + 0.4;
+    for (let i = 0; i < 4; i++) {
+      const z = FZ + 0.012 + i * 0.104;
+      gB(g, 0.026, 0.574, y1 + 0.004, y1 + 0.02, z, z + 0.09, AM.wood, { grain: 'x', cast: false });
+      for (const x of [0.026, 0.558])
+        gB(g, x, x + 0.016, yi0 + 0.01, y1 + 0.004, z, z + 0.09, AM.wood, { grain: 'y', cast: false });
+    }
+    gB(g, 0.012, 0.588, yi0, y1 + 0.032, z1, z1 + 0.02, AM.wood, { grain: 'x', cast: false });
+    for (const x of [0.06, 0.54])
+      for (let i = 0; i < 4; i++)
+        K.rund(
+          [x, y1 + 0.02, FZ + 0.057 + i * 0.104],
+          [x, y1 + 0.0222, FZ + 0.057 + i * 0.104],
+          0.0045,
+          0.004,
+          0x8a8f91,
+          { k: 'b', seg: 7 }
+        );
+    K.an({ x: 0.142, y: y1 - 0.09, z: z1 + 0.02, dreh: 32 }, () => T.sturmlaterne(K));
+  }
+  // ---- the kiln's corner: the leather gloves on their hook ----
+  ost(K, 1.6, FZ + 1.42, () => D.handschuhe(K, 0x9a6a3c));
+  // ---- on the floor: slippers before the sofa, a mat at the door ----
+  K.an({ x: 0.43, y: 0.33, z: FZ + 0.002, dreh: -78 }, () => T.pantoffeln(K));
+  K.kasten(-1.16, -0.58, yi1 - 0.3, yi1 - 0.015, FZ, FZ + 0.013, (x, y) => {
+    const q =
+      0.13 +
+      0.05 * Math.sin(x * 700) * Math.sin(y * 640) +
+      (Math.abs(x + 0.87) > 0.265 || y > yi1 - 0.035 || y < yi1 - 0.28 ? -0.06 : 0);
+    return [q * 1.5, q * 1.05, q * 0.62];
+  });
+  // ---- under the rafters: herbs and flowers drying (a rafter every 54 cm, its underside at the wall's top) ----
+  for (const [x, y, art, l] of [
+    [-1.0, -1.357, 'lavendel', 0.3],
+    [-0.78, -1.357, 'rosen', 0.34],
+    [0.3, 0.814, 'salbei', 0.34],
+    [0.52, 0.814, 'hafer', 0.36],
+    [0.75, 0.814, 'lavendel', 0.32],
+    [0.98, 0.814, 'rosen', 0.33],
+  ])
+    K.an({ x, y, z: zTop(x) + 0.002, dreh: K.z(0, 90) }, () => T.kraeuterbund(K, art, l));
+  // ---- curtains at the ends of the window band, their rod on three brackets ----
+  {
+    const z = zf + 2.13,
+      x = xi0 + 0.055;
+    G.rund([x, -1.62, z], [x, 1.66, z], 0.0075, 0.0075, 0x5a4636, { k: 'g', seg: 8 });
+    for (const y of [-1.62, 1.66]) G.kugel([x, y, z], [0.014, 0.014, 0.014], 0x5a4636, { k: 'g', n: 9, m: 6 });
+    for (const y of [-1.58, 0.0, 1.62])
+      G.rohr(
+        [
+          [xi0, y, z - 0.03],
+          [x - 0.012, y, z - 0.026],
+          [x, y, z - 0.0095],
+        ],
+        0.0045,
+        eisen,
+        { k: 'b', seg: 6 }
+      );
+    for (const [y, s] of [
+      [-1.41, 1],
+      [1.4, -1],
+    ])
+      G.an({ x, y, z, dreh: -90 }, () =>
+        T.vorhang(G, 0.36, s > 0 ? 1.08 : 1.02, 0xeee6d3, { band: 0.58, zu: s, streifen: 0xb98a5a })
+      );
+  }
+  // ---- a string of lights along the window band's top and on under the roof ----
+  {
+    const P = [];
+    for (let i = 0; i <= 4; i++) P.push([xi0 + 0.022, 1.66 - i * 0.82, zf + 2.2]);
+    for (const x of [-0.7, 0.0, 0.7, 1.36]) P.push([x, yi0 + 0.022, zTop(x) - 0.05]);
+    for (const p of D.lichterkette(K, P, 4, 0.07))
+      K.kugel(p, [0.0105, 0.0105, 0.0165], 0xffffff, { k: 'l', n: 8, m: 6 });
+  }
+  fertig(g, G, { name: 'atelier:gross', fern: 0.4, schatten: false });
+  fertig(g, K, { name: 'atelier:klein', fern: 0.13, schatten: false });
+  // ---- the bunch at the south window follows the year: garden flowers, then what was dried, fir and rose hips in winter ----
+  const STR = {};
+  for (const [art, f, band] of [
+    ['sommer', 0xd9d2bf, 0x4a6a8c],
+    ['trocken', 0xb98f63, 0xe9e2cf],
+    ['winter', 0x6f8f86, 0xe9e2cf],
+  ]) {
+    const S = satz(515),
+      q = (STR[art] = new THREE.Group());
+    S.an({ x: -0.92, y: yi0 + 0.075, z: zf + 1.05, dreh: 200 }, () =>
+      T.strauss(S, art, { f, band, h: 0.13, r: 0.046, l: 0.92, n: art === 'winter' ? 17 : 24 })
+    );
+    fertig(q, S, { name: 'atelier:strauss:' + art, fern: 0.13, schatten: false });
+    q.visible = art === 'sommer';
+    g.add(q);
+  }
+  whenLoaded(() => {
+    const J = window.LAUBJAHR;
+    if (!J || !J.folge) return;
+    J.folge(d => {
+      const art = d > 325 || d < 62 ? 'winter' : d > 118 && d < 286 ? 'sommer' : 'trocken';
+      let neu = false;
+      for (const k in STR) {
+        if (STR[k].visible !== (k === art)) neu = true;
+        STR[k].visible = k === art;
+      }
+      return neu;
+    });
+  });
+  lcol(r, wt.x0 + 0.06, wt.x0 + 0.5, -0.26, 0.1, FZ, FZ + 0.18, 'kiste');
+  abend(C, innen);
+}
+// ===================== the evening =====================
+// The lantern, the candles and the string glow when it gets dark; somebody near: the one garden light goes to the lantern (its own lamp of the list, without a
+// switch – the pendant with the switch by the door is brighter and wins). Seen from outside the panes shine and a warm field lies on the grass before them.
+function abend({ b, g, FZ, zf, yi0, LP }, innen) {
+  const KEY = 'huette-laterne';
+  GLAMPS.push({
+    key: KEY,
+    b,
+    lx: 0.142,
+    ly: yi0 + 0.36,
+    z: FZ + 0.86,
+    mat: null,
+    glow: 0,
+    dist: 4.6,
+    inten: 3.4,
+    color: 0xffb468,
+    sw: null,
+    label: '',
+    room: innen,
+    r: 0,
+  });
+  const BAND = [
+      // [run, a0, a1, the pane's place across the wall, from height to height, which way is out]
+      ['y', -1.44, -0.53, -1.466, zf + 1.01, zf + 1.99, -1],
+      ['y', -0.47, 0.47, -1.466, zf + 1.01, zf + 1.99, -1],
+      ['y', 0.53, 1.44, -1.466, zf + 1.01, zf + 1.99, -1],
+    ],
+    F = scheinfenster(g, BAND.concat([['x', -1.15, -0.65, -1.766, zf + 1.1, zf + 1.6, -1]])),
+    L = lichtfeld(g, [LP.x, LP.y, LP.z], BAND);
+  let laterne = false,
+    selbst = false, // the pendant was lit by itself this evening (once: who switches it off sits by candle light)
+    t = 1;
+  KERN.tick(dt => {
+    t += dt;
+    if (t < 0.4) return;
+    t = 0;
+    const G = window.GARTEN;
+    if (!G) return;
+    const d = dunkel(),
+      P = window.GAME && window.GAME.P,
+      nah = !!P && P.mode === 'walk' && Math.hypot(P.x - b.c[0], P.y - b.c[1]) < 16;
+    if (d < 0.05 && selbst) {
+      selbst = false;
+      G.set('holzhaus', false, true);
+    } else if (d > 0.5 && !selbst) {
+      selbst = true;
+      G.set('holzhaus', true, true);
+    }
+    if ((d > 0.4 && nah) !== laterne) {
+      laterne = !laterne;
+      G.set(KEY, laterne, true);
+    }
+    const lampe = G.isOn('holzhaus');
+    F(d > 0.02 ? d * (lampe ? 1 : 0.4) : 0);
+    L(d > 0.02 && lampe ? d : 0);
+  }, 'garden/details_haus2_innen:abend');
+}

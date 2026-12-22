@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lin, satz } from '../../src/garden/details_haus2_netz.js';
 import * as D from '../../src/garden/details_haus2_dinge.js';
+import * as T from '../../src/garden/details_haus2_stube.js';
 import { FELDER, FLECKEN_N, malFeld, ZELLE } from '../../src/garden/details_haus2_flecken.js';
 
 // name → [what builds it, from where to where it reaches (lowest, highest: metres), at most so many triangles]
@@ -29,6 +30,28 @@ const STEHT = {
   gasflasche: [S => D.gasflasche(S), 0, [0.55, 0.65], 900],
   nistkastenTeile: [S => D.nistkasten(S), 0, [0.24, 0.3], 300],
   ziegel: [S => D.ziegel(S), 0, [0.06, 0.08], 20],
+  // what makes a room one stays in (garden/details_haus2_stube.js)
+  polster: [S => T.polster(S, 0.7, 0.95, 0.2, { knoepfe: [[0, 0.2]] }), 0, [0.2, 0.24], 4200],
+  faltdecke: [S => T.faltdecke(S), 0, [0.05, 0.075], 1800],
+  buecherreihe: [S => T.buecherreihe(S, 0.6), 0, [0.15, 0.26], 2400],
+  buecherstapel: [S => T.buecherstapel(S, 4), 0, [0.06, 0.16], 500],
+  offenesbuch: [S => T.offenesbuch(S), 0, [0.015, 0.03], 1100],
+  brille: [S => T.brille(S), 0, [0.035, 0.05], 700],
+  kerze: [S => T.kerze(S), 0, [0.13, 0.17], 500],
+  kerzenglas: [S => T.kerzenglas(S), 0, [0.085, 0.1], 1100],
+  sturmlaterne: [S => T.sturmlaterne(S), 0, [0.3, 0.34], 3400],
+  strauss: [S => T.strauss(S), 0, [0.3, 0.48], 9000],
+  straussTrocken: [S => T.strauss(S, 'trocken'), 0, [0.3, 0.48], 9000],
+  straussWinter: [S => T.strauss(S, 'winter'), 0, [0.3, 0.48], 9600],
+  teetablett: [S => T.teetablett(S), 0, [0.14, 0.17], 4200],
+  korb: [S => T.korb(S, 0.17, 0.22, { wolle: 1 }), 0, [0.36, 0.42], 8500],
+  pantoffeln: [S => T.pantoffeln(S), 0, [0.06, 0.085], 1700],
+  pinselglas: [S => T.pinselglas(S), 0, [0.2, 0.33], 1900],
+  fundstuecke: [S => T.fundstuecke(S), 0, [0.02, 0.045], 1700],
+  tonvogel: [S => T.tonvogel(S), 0, [0.06, 0.07], 1200],
+  kaktus: [S => T.topfpflanze(S, 'kaktus'), 0, [0.13, 0.19], 1900],
+  basilikum: [S => T.topfpflanze(S, 'basilikum'), 0, [0.15, 0.23], 1900],
+  sukkulente: [S => T.topfpflanze(S, 'sukkulente'), 0, [0.09, 0.15], 900],
 };
 const HAENGT = {
   wickel: [S => D.wickel(S, 0.13, 0.008, 0xd0601c), 2200],
@@ -37,10 +60,20 @@ const HAENGT = {
   hufeisen: [S => D.hufeisen(S), 200],
   glasHaengt: [S => D.glas(S, 1, { haengt: 1 }), 300],
   wespennest: [S => D.wespennest(S), 500],
+  hakenleiste: [S => T.hakenleiste(S), 700],
+  regenjacke: [S => T.jacke(S, 'regen'), 6000],
+  strickjacke: [S => T.jacke(S, 'strick'), 6000],
+  arbeitsjacke: [S => T.jacke(S, 'arbeit'), 6000],
+  schuerze: [S => T.schuerze(S), 3900],
+  strohhut: [S => T.strohhut(S), 700],
+  schal: [S => T.schal(S), 2200],
+  schirm: [S => T.schirm(S), 1100],
+  kraeuterbund: [S => T.kraeuterbund(S, 'rosen'), 2600],
+  vorhang: [S => T.vorhang(S, 0.36, 1, 0xeee6d3, { band: 0.6 }), 4400],
 };
 const zahl = S => {
   const N = S.netze();
-  return ['m', 'g', 'b'].reduce((n, k) => n + (N[k] ? N[k].t : 0), 0);
+  return ['m', 'g', 'b', 's', 'y', 'w', 'l', 'k'].reduce((n, k) => n + (N[k] ? N[k].t : 0), 0);
 };
 // share of the triangles whose corners' normals look the way the triangle does; NaN anywhere
 function pruefe(S) {
@@ -48,7 +81,7 @@ function pruefe(S) {
   let n = 0,
     gut = 0,
     nan = 0;
-  for (const k of ['m', 'g', 'b']) {
+  for (const k of ['m', 'g', 'b', 's', 'y', 'w', 'l', 'k']) {
     const K = N[k];
     if (!K) continue;
     for (const A of [K.p, K.n, K.c]) for (const v of A) if (!Number.isFinite(v)) nan++;

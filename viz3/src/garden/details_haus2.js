@@ -12,7 +12,8 @@ import { LAGE } from '../core/gartenrahmen.js';
 import { scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { BUILD, tagPh } from '../core/geo.js';
-import { GACTS, GSEATS } from './garten_kit.js';
+import { MAT } from '../core/mats.js';
+import { bulbMat, GACTS, GSEATS, KM, twin } from './garten_kit.js';
 import { lcol, siteGroup, worldOf } from './site_base.js';
 import { rausch, satz } from './details_haus2_netz.js';
 import * as D from './details_haus2_dinge.js';
@@ -29,6 +30,166 @@ export const DM = {
   g: mat('haus2:glatt', { roughness: 0.46 }),
   b: mat('haus2:blech', { roughness: 0.5, metalness: 0.55 }),
 };
+// linen and wool with the photo of their weave (the garden buildings' own cloths) and the things' colours over it: one program more, for both, made with
+// all others while loading. The photo has a brightness of its own: the colours are divided by it
+const stoff = (name, m, hell) => {
+  const s = twin(m);
+  s.vertexColors = true;
+  s.color.setRGB(1 / hell[0], 1 / hell[1], 1 / hell[2]);
+  s.name = name;
+  return s;
+};
+DM.s = stoff('haus2:leinen', MAT.linen, [0.88, 0.85, 0.8]);
+DM.y = stoff('haus2:wolle', MAT.wool, [0.62, 0.61, 0.6]);
+DM.k = KM.glassJar;
+// flames are there only in the evening, bulbs hang there by day too and glow then (one look at the sun every half second)
+DM.w = bulbMat(0xffd9a0);
+DM.w.emissive.set(0xffa23c);
+DM.w.name = 'haus2:flamme';
+DM.w.visible = false;
+DM.l = bulbMat(0xf3e2bf);
+DM.l.emissive.set(0xffc474);
+DM.l.name = 'haus2:birne';
+DM.w.userData.own = DM.l.userData.own = true;
+// how dark it is outside: 0 by day … 1 when the sun is three degrees down
+export const dunkel = () => {
+  const d = window.DN;
+  if (d && d.active) return d.state ? Math.max(0, Math.min(1, (4 - d.state.sunEl) / 7)) : 0;
+  return window.MODE_NOW === 'night' ? 1 : window.MODE_NOW === 'dusk' ? 0.6 : 0;
+};
+{
+  let t = 0,
+    zuletzt = -1;
+  KERN.tick(dt => {
+    t += dt;
+    if (t < 0.5) return;
+    t = 0;
+    const d = dunkel();
+    if (Math.abs(d - zuletzt) < 0.02) return;
+    zuletzt = d;
+    DM.w.visible = d > 0.05;
+    DM.w.emissiveIntensity = 1.2 + 2.6 * d;
+    DM.l.emissiveIntensity = 3.2 * d;
+    markDirty();
+  }, 'garden/details_haus2:glut');
+}
+// panes that shine outwards in the evening, seen only from outside: L = [[run, a0, a1, place across the wall, z0, z1, which way is out], …] in the
+// building's frame → fn(k): how strongly (0: not drawn)
+export function scheinfenster(g, L) {
+  const m = plain({
+      color: 0x000000,
+      emissive: 0xffb25e,
+      emissiveIntensity: 1,
+      roughness: 1,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    }),
+    pos = [],
+    nor = [];
+  m.name = 'haus2:schein';
+  m.visible = false;
+  for (const [run, a0, a1, t, z0, z1, aus] of L) {
+    const P = (a, z) => (run === 'y' ? [t, z, -a] : [a, z, -t]),
+      n = run === 'y' ? [aus, 0, 0] : [0, 0, -aus],
+      Q = [P(a0, z0), P(a1, z0), P(a1, z1), P(a0, z1)],
+      u = [0, 1, 2].map(i => Q[1][i] - Q[0][i]),
+      v = [0, 1, 2].map(i => Q[2][i] - Q[0][i]),
+      um = (u[1] * v[2] - u[2] * v[1]) * n[0] + (u[0] * v[1] - u[1] * v[0]) * n[2] < 0;
+    for (const i of um ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) {
+      pos.push(...Q[i]);
+      nor.push(...n);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  const me = new THREE.Mesh(geo, m);
+  me.renderOrder = 3; // after the glass
+  me.userData.noMerge = true;
+  me.name = 'haus2:schein';
+  g.add(tagPh(me));
+  return staerke(m, 1.15);
+}
+const staerke = (m, voll) => k => {
+  const da = k > 0.01;
+  if (m.visible === da && Math.abs(m.emissiveIntensity - k * voll) < 0.02) return;
+  m.visible = da;
+  m.emissiveIntensity = k * voll;
+  markDirty();
+};
+// the light that falls through windows onto the ground: from the lamp [x, y, z] over each pane's sill to where it meets the grass, and on, fainter;
+// the posts between the panes leave their dark stripes. L as above → fn(k)
+let WURF = null;
+export function lichtfeld(g, [lx, ly, lz], L) {
+  if (!WURF) {
+    const N = 32,
+      D0 = new Uint8Array(N * N * 4),
+      gl = (a, b, x) => {
+        const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+        return t * t * (3 - 2 * t);
+      };
+    for (let j = 0; j < N; j++)
+      for (let i = 0; i < N; i++) {
+        const u = i / (N - 1),
+          v = j / (N - 1),
+          q = (j * N + i) * 4;
+        D0[q] = D0[q + 1] = D0[q + 2] = 255;
+        D0[q + 3] = Math.round(255 * gl(0, 0.12, u) * gl(0, 0.12, 1 - u) * gl(0, 0.16, v) * Math.pow(1 - v, 1.5));
+      }
+    WURF = new THREE.DataTexture(D0, N, N, THREE.RGBAFormat);
+    WURF.magFilter = WURF.minFilter = THREE.LinearFilter;
+    WURF.needsUpdate = true;
+  }
+  // (what comes back from it is the grass's own colour in lamp light)
+  const m = plain({
+      map: WURF,
+      color: 0x000000,
+      emissive: 0x9a8430,
+      emissiveIntensity: 0,
+      roughness: 1,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
+    pos = [],
+    uv = [],
+    ix = [],
+    nor = [];
+  m.name = 'haus2:lichtfeld';
+  m.visible = false;
+  for (const [run, a0, a1, t, z0] of L) {
+    const s0 = lz / (lz - z0),
+      n0 = pos.length / 3;
+    for (const [i, a] of [a0, a1].entries())
+      for (let k = 0; k <= 6; k++) {
+        const s = s0 * (1 + 1.3 * (k / 6)),
+          x = run === 'y' ? lx + (t - lx) * s : lx + (a - lx) * s,
+          y = run === 'y' ? ly + (a - ly) * s : ly + (t - ly) * s;
+        pos.push(x, 0.035, -y);
+        nor.push(0, 1, 0);
+        uv.push(i, k / 6);
+      }
+    for (let k = 0; k < 6; k++) {
+      const p = n0 + k,
+        q = p + 7;
+      ix.push(p, q, q + 1, p, q + 1, p + 1, p, q + 1, q, p, p + 1, q + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(ix);
+  const me = new THREE.Mesh(geo, m);
+  me.renderOrder = 1;
+  me.userData.noMerge = true;
+  me.name = 'haus2:lichtfeld';
+  g.add(tagPh(me));
+  return staerke(m, 0.55);
+}
 // the stains: the picture is painted after the load, a field at a time (until then they are clear)
 const PUNKTE = new Uint8Array(FLECKEN_N * FLECKEN_N * 4),
   BILD = new THREE.DataTexture(PUNKTE, FLECKEN_N, FLECKEN_N, THREE.RGBAFormat);
@@ -71,12 +232,12 @@ export function fertig(g, S, o = {}) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(N[k].p, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(N[k].n, 3));
-    if (k === 'f') geo.setAttribute('uv', new THREE.BufferAttribute(N[k].u, 2));
-    else geo.setAttribute('color', new THREE.BufferAttribute(N[k].c, 3));
+    if (N[k].u) geo.setAttribute('uv', new THREE.BufferAttribute(N[k].u, 2));
+    if (N[k].c && !'wlk'.includes(k)) geo.setAttribute('color', new THREE.BufferAttribute(N[k].c, 3));
     geo.computeBoundingSphere();
-    const me = new THREE.Mesh(geo, DM[k]);
+    const me = new THREE.Mesh(geo, (o.mat && o.mat[k]) || DM[k]);
     me.name = 'haus2:' + (o.name || '') + ':' + k;
-    me.castShadow = k !== 'f' && (o.schatten ?? true);
+    me.castShadow = !'fwlk'.includes(k) && (o.schatten ?? true);
     me.receiveShadow = true;
     me.userData.noMerge = true;
     me.userData.haus2 = o.name || '';

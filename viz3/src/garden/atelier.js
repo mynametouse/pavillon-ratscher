@@ -34,20 +34,8 @@ import {
   useMaps,
 } from './garten_kit.js';
 import { ATF } from './holzhaus.js';
-import {
-  cushions,
-  framed,
-  macrame,
-  paint,
-  paintArt,
-  pottedPlant,
-  pouf,
-  shadeAround,
-  sheepskin,
-  STIL,
-  stringLights,
-  vessel,
-} from './stil.js';
+import { framed, macrame, paint, paintArt, pottedPlant, pouf, shadeAround, sheepskin, STIL, vessel } from './stil.js';
+import { atelierDinge, sofaBezug, sofaDeko, stoffFarben, stuhlDeko, teppich } from './details_haus2_innen.js'; // natur-haus2
 bldBegin('holzhaus', 'Holzhaus', BLD.holzhaus.c, { short: 'Holzhaus', pad: 0.25 });
 const b = BLD.holzhaus,
   g = siteGroup(b),
@@ -106,8 +94,7 @@ for (const x of [wt.x0 + 0.04, wt.x1 - 0.04])
     gB(g, x - 0.025, x + 0.025, y - 0.025, y + 0.025, FZ, wt.z - 0.04, AM.wood, { grain: 'z', cast: false });
 gB(g, wt.x0, wt.x1, wt.y0, wt.y1, wt.z - 0.04, wt.z, AM.wood, { grain: 'y', cast: false });
 gB(g, wt.x0 + 0.02, wt.x1 - 0.02, wt.y0 + 0.02, wt.y1 - 0.02, FZ + 0.22, FZ + 0.24, AM.wood, { cast: false });
-// below: a stack of drawing paper, sketchbooks, a box of paints
-gB(g, wt.x0 + 0.06, wt.x1 - 0.08, wt.y0 + 0.08, wt.y0 + 0.62, FZ + 0.24, FZ + 0.3, KM.cream, { cast: false });
+// below: sketchbooks, a box of paints (natur-haus2: and a basket of wool, garden/details_haus2_innen.js)
 for (let i = 0; i < 4; i++)
   gB(
     g,
@@ -141,26 +128,7 @@ gB(g, wt.x0 + 0.1, wt.x1 - 0.1, wt.y1 - 0.42, wt.y1 - 0.08, FZ + 0.24, FZ + 0.36
       { s: [1, 0.35, 1], cast: false }
     );
   });
-  // jars with brushes, a water jar, tubes of paint, a rag, a sketchbook, a pencil cup
-  for (const [x, y, n] of [
-    [wt.x0 + 0.12, 0.42, 7],
-    [wt.x0 + 0.2, 0.55, 5],
-  ]) {
-    put(g, new THREE.CylinderGeometry(0.04, 0.036, 0.12, 12), KM.glassJar, x, y, z + 0.06, { cast: false });
-    for (let k = 0; k < n; k++) {
-      const a = (k / n) * Math.PI * 2,
-        len = 0.24 + R() * 0.08;
-      put(
-        g,
-        new THREE.CylinderGeometry(0.004, 0.006, len, 5),
-        k % 2 ? AM.wood : KM.bakelite,
-        x + Math.cos(a) * 0.015,
-        y + Math.sin(a) * 0.015,
-        z + len / 2 + 0.01,
-        { rx: Math.cos(a) * 0.12, rz: Math.sin(a) * 0.12, cast: false }
-      );
-    }
-  }
+  // a water jar, tubes of paint, a rag (natur-haus2: the brushes in their jars, the pencils, the tea: garden/details_haus2_innen.js)
   put(g, new THREE.CylinderGeometry(0.05, 0.045, 0.13, 12), KM.glassJar, wt.x0 + 0.42, 0.62, z + 0.065, {
     cast: false,
   });
@@ -195,21 +163,9 @@ gB(g, wt.x0 + 0.1, wt.x1 - 0.1, wt.y1 - 0.42, wt.y1 - 0.08, FZ + 0.24, FZ + 0.36
     );
   }
   soft(g, wt.x0 + 0.12, wt.x0 + 0.34, -0.25, -0.05, z, z + 0.03, 0.012, KM.cream, { ry: 0.3, cast: false });
-  gB(g, wt.x0 + 0.08, wt.x0 + 0.38, 0.8, 1.1, z, z + 0.018, MAT.black, { cast: false });
-  gB(g, wt.x0 + 0.09, wt.x0 + 0.37, 0.81, 1.09, z + 0.018, z + 0.02, KM.cream, { cast: false });
-  put(g, new THREE.CylinderGeometry(0.035, 0.035, 0.1, 12), KM.enamelGreen, wt.x0 + 0.45, 1.15, z + 0.05, {
-    cast: false,
-  });
-  for (let k = 0; k < 5; k++)
-    put(
-      g,
-      new THREE.CylinderGeometry(0.004, 0.004, 0.16, 5),
-      [KM.yellow, KM.red, MAT.black][k % 3],
-      wt.x0 + 0.45 + (k - 2) * 0.008,
-      1.15,
-      z + 0.13,
-      { rz: (k - 2) * 0.08, cast: false }
-    );
+  // the sketchbook lies by the palette
+  gB(g, wt.x0 + 0.06, wt.x0 + 0.3, 0.2, 0.36, z, z + 0.014, MAT.black, { cast: false });
+  gB(g, wt.x0 + 0.068, wt.x0 + 0.292, 0.207, 0.353, z + 0.014, z + 0.016, KM.cream, { cast: false });
   // clamp lamp at the window edge of the table: a post, an arm reaching over the work, the shade looking down
   const lx = wt.x0 + 0.05,
     ly = 0.32,
@@ -225,14 +181,7 @@ gB(g, wt.x0 + 0.1, wt.x1 - 0.1, wt.y1 - 0.42, wt.y1 - 0.08, FZ + 0.24, FZ + 0.36
   put(g, new THREE.SphereGeometry(0.022, 8, 6), KM.porcelain, ax + 0.02, ly - 0.085, az - 0.085, { cast: false });
 }
 lcol(r, wt.x0, wt.x1, wt.y0, wt.y1, FZ, wt.z, 'table');
-// ---- hooks with an apron at the north end of the west wall, by the door ----
-gB(g, xi0, xi0 + 0.02, 1.48, 1.7, FZ + 1.52, FZ + 1.58, AM.wood, { cast: false });
-for (const y of [1.54, 1.64])
-  put(g, new THREE.CylinderGeometry(0.008, 0.008, 0.05, 6), MAT.brass, xi0 + 0.04, y, FZ + 1.56, {
-    rz: Math.PI / 2,
-    cast: false,
-  });
-soft(g, xi0 + 0.02, xi0 + 0.05, 1.47, 1.66, FZ + 0.85, FZ + 1.55, 0.01, MAT.sage, { cast: false });
+// (natur-haus2: the apron by the door, the jackets on their hooks: garden/details_haus2_innen.js)
 // ---- the easel with a canvas (painted further while playing), facing south-south-west: the window band lights it from the side ----
 const EZ = { x: -0.18, y: 0.78, face: -112 }; // the canvas front looks along this direction (degrees from local +x towards +y): SSW
 {
@@ -563,7 +512,7 @@ gB(g, 0.18, 0.4, yi0, yi0 + 0.05, zf + 1.05, zf + 1.3, KM.cream, { cast: false }
 gB(g, 0.22, 0.36, yi0 + 0.05, yi0 + 0.052, zf + 1.18, zf + 1.25, MAT.pv, { cast: false });
 lcol(r, 0.05, 0.55, yi0, yi0 + 0.4, FZ, FZ + 0.42, 'battery');
 // ---- the rug in front of the sofa (its pattern follows the style) ----
-gB(g, -0.32, 0.5, -0.62, 0.72, FZ, FZ + 0.008, AM.rug, { cast: false, grain: 'y' });
+teppich(g, AM.rug, -0.32, 0.5, -0.62, 0.72, FZ); // natur-haus2: a woven cloth with fringes
 // ---- the lamp: a pendant over the middle (its shade follows the style), switch by the door ----
 const LP = { x: -0.25, y: -0.12, z: FZ + 1.82 };
 const lampM = bulbMat(0xfff2d6);
@@ -663,11 +612,9 @@ body.position.copy(V(0, 0, -RC.R));
     });
   }
   for (const y of [-0.24, 0.24]) gB(body, -0.26, 0.27, y - 0.028, y + 0.028, 0.62, 0.65, W, { cast: false });
-  // a cushion on the seat and a pad against the back (the style's second fabric)
-  soft(body, -0.2, 0.2, -0.2, 0.2, 0.425, 0.48, 0.03, AM.fab2, { puff: 0.015, cast: false });
-  soft(body, -0.33, -0.25, -0.18, 0.18, 0.55, 0.98, 0.03, AM.fab2, { ry: 0, cast: false });
 }
 mergeGroup(body, { cast: false });
+stuhlDeko(body); // natur-haus2: a cushion on the seat (the style's second fabric), a woollen blanket over the back
 lcol(r, RC.x - 0.42, RC.x + 0.42, RC.y - 0.42, RC.y + 0.42, FZ, FZ + 1.0, 'rocker');
 // the eye of someone sitting in it (rocking moves it a few centimetres); θ > 0 leans the chair back
 function rockPose(th) {
@@ -700,14 +647,12 @@ const sofa = { seat: new THREE.Group(), back: new THREE.Group(), bed: new THREE.
   // the seat: cushion and a slim frame with two legs at its front (they carry it when it slides out)
   const sg = sofa.seat;
   g.add(sg);
-  soft(sg, 0.58, 1.1, y0, y1, SB.zs, SB.zs + 0.2, 0.05, AM.fab, { puff: 0.012, cast: false });
   gB(sg, 0.6, 0.64, y0 + 0.04, y1 - 0.04, FZ + 0.08, SB.zs, W, { cast: false });
   for (const y of [y0 + 0.08, y1 - 0.08])
     gB(sg, 0.6, 0.64, y - 0.02, y + 0.02, FZ, FZ + 0.08, MAT.black, { cast: false });
   // the back: hinged at its lower front edge; built flat (towards the wall), turned up by 80° when folded
   const bg = sofa.back;
   g.add(bg);
-  soft(bg, 0, 0.7, y0 - SB.yc, y1 - SB.yc, 0, 0.2, 0.05, AM.fab, { puff: 0.012, cast: false });
   // bedding for the guest bed: shown when it is unfolded – sheet, pillow, a folded blanket
   const bd = sofa.bed;
   g.add(bd);
@@ -721,7 +666,8 @@ const sofa = { seat: new THREE.Group(), back: new THREE.Group(), bed: new THREE.
     cast: false,
   });
   soft(bd, 0.24, 1.36, y0 + 0.06, y0 + 1.15, SB.zs + 0.21, SB.zs + 0.27, 0.03, AM.fab2, { puff: 0.02, cast: false });
-  for (const gg of [sg, bg, bd]) mergeGroup(gg, { cast: false });
+  for (const gg of [sg, bd]) mergeGroup(gg, { cast: false });
+  sofaBezug(sofa, SB); // natur-haus2: pads with seams, folds and buttons
 }
 // the sofa's collider: deeper and lower when it is a bed
 const sofaCol = [0.56, xi1, SB.y0, SB.y1, FZ, FZ + 0.9, 'sofabed', null, null, r];
@@ -758,7 +704,7 @@ const STYLES = [
     rug: ['sisal', [0xc8b48a]],
     art: ['hills', 'flowers', 'abstract', 'botanical'],
     shade: ['cone', 0xf2f0ea],
-    plants: [['leafy', 0.3, yi0 + 0.2, 0.62, () => FZ + 0.42]],
+    plants: [['leafy', 0.42, yi0 + 0.2, 0.6, () => FZ + 0.442]],
   },
   {
     id: 'skandi',
@@ -775,7 +721,7 @@ const STYLES = [
     art: ['lines', 'botanical', ['abstract', ['#f2efe8', '#8ea3b8', '#3a3a3a', '#d9c7a0']], 'grid'],
     shade: ['globe', null],
     plants: [
-      ['leafy', 0.3, yi0 + 0.2, 0.7, () => FZ + 0.42],
+      ['leafy', 0.42, yi0 + 0.2, 0.64, () => FZ + 0.442],
       ['trailing', 0.05, 1.58, 0.35, SH => SH.z[4] + 0.022],
     ],
     skin: true,
@@ -794,7 +740,7 @@ const STYLES = [
     rug: ['border', [0x9c4a36, 0xe8dcc0, 0x2f4a5a]],
     art: ['flowers', 'hills', 'portrait', ['botanical', ['#f0e6d0', '#5a6e3a']]],
     shade: ['pleat', 0xefe3c8],
-    plants: [['herb', wt.x0 + 0.3, 1.0, 0.4, () => wt.z]],
+    plants: [['herb', wt.x0 + 0.13, 0.7, 0.34, () => wt.z]],
     basket: true,
   },
   {
@@ -816,7 +762,7 @@ const STYLES = [
       ['portrait', ['#9a958d', '#2b2b2b', '#c9b49a', '#5a3b2a']],
     ],
     shade: ['cage', null],
-    plants: [['cactus', 0.3, yi0 + 0.2, 0.5, () => FZ + 0.42]],
+    plants: [['cactus', 0.42, yi0 + 0.2, 0.5, () => FZ + 0.442]],
     stool: true,
   },
   {
@@ -839,7 +785,7 @@ const STYLES = [
     ],
     shade: ['rattan', 0xc8a46a],
     plants: [
-      ['leafy', 0.3, yi0 + 0.2, 0.7, () => FZ + 0.42],
+      ['leafy', 0.42, yi0 + 0.2, 0.64, () => FZ + 0.442],
       ['tall', -0.15, -1.45, 0.95],
       ['trailing', 0.05, 1.58, 0.35, SH => SH.z[4] + 0.022],
       ['trailing', wt.x0 + 0.12, 1.22, 0.3, () => wt.z],
@@ -856,6 +802,7 @@ function apply(h) {
   AM.fab.color.set(s.fab[0]);
   AM.fab.roughness = s.fab[1];
   AM.fab2.color.set(s.fab2);
+  stoffFarben(AM, h.A); // natur-haus2: the pads and cushions wear the same colours
   paint(AM.rug.map, s.rug[0], s.rug[1]);
   paintArt(AM.art.map, s.art);
 }
@@ -883,31 +830,7 @@ function build(L, h) {
   const deco = new THREE.Group();
   deco.userData.sep = true;
   L.add(deco);
-  cushions(
-    deco,
-    [
-      [1.0, SB.y1 - 0.3, 0.42, 0.2],
-      [1.0, SB.y0 + 0.3, 0.4, -0.2],
-      [0.98, SB.yc + 0.05, 0.36, 0.1],
-    ],
-    SB.zs + 0.2,
-    [AM.acc, AM.fab2, KM.cream],
-    Rr,
-    'y'
-  );
-  if (s.id === 'landhaus' || s.id === 'boho')
-    soft(
-      deco,
-      0.62,
-      1.12,
-      SB.y0 + 0.02,
-      SB.y0 + 0.5,
-      SB.zs + 0.2,
-      SB.zs + 0.235,
-      0.012,
-      s.id === 'boho' ? AM.rug : AM.acc,
-      { cast: false }
-    );
+  sofaDeko(deco, SB); // natur-haus2: cushions with piping, the plaid, a book somebody has just put down
   A.deco = deco;
   deco.visible = SB.k < 0.02;
   // plants
@@ -978,8 +901,7 @@ function build(L, h) {
     }
   }
   if (s.boho) {
-    macrame(L, 'y', -0.05, xi1 - 0.04, FZ + 1.95, 0.42, 0.55);
-    stringLights(L, [xi0 + 0.06, -1.45, zL - 0.12], [xi0 + 0.06, 1.45, zL - 0.12], 18, pal(0xffe2a8));
+    macrame(L, 'y', -0.05, xi1 - 0.2, FZ + 1.785, 0.42, 0.5); // natur-haus2: it hangs from the shelf over the sofa; the string of lights is there in every style
     pouf(L, -0.05, -0.5, FZ, 0.22, AM.fab2);
   }
 }
@@ -1676,6 +1598,8 @@ GACTS.push({
     done: 'Das Gästebett steht, Bettzeug liegt darauf.',
   });
 }
+// natur-haus2 (23.12.2026): what makes it a room one stays in, and its light in the evening (garden/details_haus2_innen.js)
+atelierDinge({ b, g, r, FZ, zf, zTop, xi0, xi1, yi0, yi1, wt, SB, AM, LP, innen: atelierIn });
 // ---- static parts: the room's furniture into the palette, no sun shadows indoors ----
 paletteize(g, []);
 bldEnd();

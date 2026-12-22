@@ -31,7 +31,19 @@ import {
 // today (phase 0) the hut is lemon yellow with white window frames (Falko's photos of 26.10.2026); ochre with dark frames as planned
 todayLook(MATS.ochre, 0xe4c02a, 0xc8903c);
 const FRAME = todayLook(plain({ color: 0x6a3f2b, roughness: 0.7 }), 0xeeede6, 0x6a3f2b);
-import { keysBegin, keysSkip, KM, interiorNoShadow, PAL, paletteize, plant, pot, put, rng, twin } from './garten_kit.js';
+import {
+  keysBegin,
+  keysSkip,
+  KM,
+  interiorNoShadow,
+  PAL,
+  paletteize,
+  plant,
+  pot,
+  put,
+  rng,
+  twin,
+} from './garten_kit.js';
 import { fertig, huetteDinge } from './details_haus2.js'; // natur-haus2
 import { rausch, satz } from './details_haus2_netz.js'; // natur-haus2
 import { ziegel } from './details_haus2_dinge.js'; // natur-haus2
