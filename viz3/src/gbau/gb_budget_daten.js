@@ -14,6 +14,7 @@ export const GBBDAT = (() => {
       { id: 'laerche', name: 'Lärche, gehobelt' },
     ],
     qBalken: [{ id: 'stark', name: 'Sparren 8 × 16 cm, Pfosten 12 × 12 cm' }],
+    qAnker: [{ id: 'erd', name: 'Erdanker an den Ecken' }],
     qSockel: [{ id: 'stein', name: 'Sockel aus Feldsteinen' }],
     qBlech: [{ id: 'zink', name: 'Abdeckbleche über Fenstern und Tür' }],
     qDaemm: [{ id: 'faser', name: '6 cm Holzfaser, innen verkleidet' }],
@@ -25,6 +26,7 @@ export const GBBDAT = (() => {
     qLaden: [{ id: 'klapp', name: 'Klappläden und Blumenkästen' }],
     qZier: [{ id: 'schnitt', name: 'Geschnitzte Ortgangbretter' }],
     qVerb: [{ id: 'zapfen', name: 'Kopfbänder, mit Eiche verzapft' }],
+    qBank: [{ id: 'rest', name: 'Bank aus Resten vor dem Haus' }],
   };
   const KEYS = Object.keys(OPT);
   const glasig = (T, r) => (r.wand || T.def.wand) === 'glas';
@@ -32,6 +34,7 @@ export const GBBDAT = (() => {
   const PASST = {
     qHolz: () => true,
     qBalken: (T, r) => r.deck !== 'glas' && r.dach !== 'pergola',
+    qAnker: (T, r) => T.kind === 'haus' && (r.fund === 'platten' || r.fund === 'punkt'), // (screws and a slab hold by themselves)
     qSockel: T => T.kind === 'haus' && !T.anbau,
     qBlech: (T, r) => T.kind === 'haus' && !glasig(T, r),
     qDaemm: (T, r) => T.kind === 'haus' && !glasig(T, r) && r.innen !== 'sauna',
@@ -43,6 +46,7 @@ export const GBBDAT = (() => {
     qLaden: (T, r) => T.kind === 'haus' && !glasig(T, r),
     qZier: (T, r) => r.dach === 'sattel' && r.deck !== 'glas',
     qVerb: (T, r) => T.kind === 'haus' && r.veranda > 0,
+    qBank: (T, r) => T.kind === 'haus' && !glasig(T, r) && !T.anbau && r.innen !== 'schuppen',
   };
   const klemm = (v, a, b) => Math.max(a, Math.min(b, v));
   // what the budget itself remembers in a plan: e – the sum in euro, v – what it set the last time (what differs from it now was chosen by hand),
@@ -101,21 +105,24 @@ export const GBBDAT = (() => {
   const FASSADE = { fichte: 15, laerche: 37 }, // per m²; without: 26 (gb_liste.js PREIS.fassade_m2, Douglas fir, planed)
     BLOCK = { fichte: 33, laerche: 60 }, // … without: 42
     ROHBAU = { fichte: 1, laerche: 1 }; // the frame stays spruce: it stands dry
-  // rows of this file in the list, by the beginning of their name: [€ per unit, is it wood one can saw oneself, hours per unit]
+  // rows of this file in the list, by the beginning of their name (no other row may begin so – the unit test looks through every type): [€ per unit, is it wood one can saw oneself, hours per unit]
   const ZEILEN = [
     ['Natursteinsockel', 72, false, 2.6],
+    ['Blockstufe aus Naturstein', 58, false, 1],
+    ['Erdanker 60 cm', 12, false, 0.4],
+    ['Bank aus Resten', 0, true, 1.5],
     ['Dachrinne (halbrund, Kupfer)', 36, false, 0.1],
     ['Fallrohr (Kupfer)', 32, false, 0],
     ['Regenfass aus Eiche', 135, false, 0.3],
-    ['Abdeckblech', 9.5, false, 0.35],
-    ['Dämmung aus Holzfaser', 15, false, 0.35],
-    ['Innenverkleidung', 15, true, 0.55],
+    ['Abdeckblech (', 9.5, false, 0.35],
+    ['Dämmung aus Holzfaser, 6 cm', 15, false, 0.35],
+    ['Innenverkleidung (Profilbretter 12 mm)', 15, true, 0.55],
     ['Dielen Eiche', 64, true, 0.25],
-    ['Sprossen', 32, false, 1.2],
-    ['Laterne', 68, false, 0.8],
+    ['Sprossen für ein Fenster', 32, false, 1.2],
+    ['Laterne neben der Tür', 68, false, 0.8],
     ['Bänder, Riegel und Griff', 92, false, 1],
-    ['Klappläden', 74, true, 3],
-    ['Blumenkasten', 26, true, 0.8],
+    ['Klappläden aus Lärche', 74, true, 3],
+    ['Blumenkasten aus Lärche', 26, true, 0.8],
     ['Geschnitztes Ortgangbrett', 11, true, 0.9],
     ['Giebelspieß', 24, true, 1.5],
     ['Holznägel aus Eiche', 0.9, false, 0.25],
@@ -174,6 +181,18 @@ export const GBBDAT = (() => {
   // ---------------------------------------------------------------- the building plan ----------------------------------------------------------------
   // What is built of this file, step by step (gbau/gb_werk.js rest): bt – the names of the parts, worte – what is said to a beginner
   const SCHRITTE = [
+    {
+      id: 'erdanker',
+      ph: 2,
+      bt: ['Erdanker'],
+      worte: {
+        titel: 'Vier Erdanker gegen den Sturm',
+        was: 'Neben jeder Ecke einen Anker 60 cm tief in die Erde drehen und mit einem Stahlband an den äußeren Bodenbalken schrauben. Auf Platten steht das Haus sonst nur durch sein Gewicht.',
+        achten: 'Das Band ist straff, bevor die Wände stehen.',
+        fehler: 'Den Anker in den Kies der Platten drehen. Halt gibt nur gewachsener Boden daneben.',
+        werkzeug: ['Eisenstange zum Drehen', 'Akkuschrauber', 'Wasserwaage'],
+      },
+    },
     {
       id: 'sockel',
       ph: 1,
@@ -257,6 +276,18 @@ export const GBBDAT = (() => {
         achten: 'Die offene Tür schlägt nicht dagegen.',
         fehler: 'Eine Kerze in eine Laterne ohne Dach und Glas stellen. Holz und Flamme brauchen Abstand.',
         werkzeug: ['Akkuschrauber', 'Bleistift'],
+      },
+    },
+    {
+      id: 'bank',
+      ph: 8,
+      bt: ['Bank'],
+      worte: {
+        titel: 'Eine Bank aus Resten',
+        was: 'Zwei Stammstücke auf gleiche Höhe sägen, 40 cm. Das breiteste übrige Brett darauf, von oben je zwei lange Schrauben ins Hirnholz, die Köpfe versenkt.',
+        achten: 'Sie wackelt nicht, auch wenn man sich an das Ende setzt.',
+        fehler: 'Die Stücke nass in die Erde stellen. Auf einem Stein oder einer Platte halten sie Jahre länger.',
+        werkzeug: ['Säge', 'Akkuschrauber', 'Wasserwaage'],
       },
     },
   ];

@@ -568,8 +568,9 @@ export const GBBAU = (() => {
       // rails: over and under the openings, one mid rail in the closed fields
       for (const op of ops) {
         K.teil('Sturz', k);
-        wb(glasW ? 'trim' : 'holz', Wl, op.a0 - F, op.a1 + F, CL, T, op.h, op.h + F, Wl.run);
-        K.holz('Wände', 'Riegel', [7, 7], op.a1 - op.a0 + 2 * F, 1);
+        const sth = o.qBalken && !glasW && zt - F - op.h > 2 * F ? 2 * F : F; // natur-budget: under strong rafters a lintel twice as high
+        wb(glasW ? 'trim' : 'holz', Wl, op.a0 - F, op.a1 + F, CL, T, op.h, op.h + sth, Wl.run);
+        K.holz('Wände', 'Riegel', [7, Math.round(sth * 100)], op.a1 - op.a0 + 2 * F, 1);
         if (op.s > zf + 0.05) {
           K.teil('Brüstungsriegel', k);
           wb('holz', Wl, op.a0 - F, op.a1 + F, CL, T, op.s - F, op.s, Wl.run);

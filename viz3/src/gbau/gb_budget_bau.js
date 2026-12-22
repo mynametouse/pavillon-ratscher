@@ -66,7 +66,9 @@ export const GBBBAU = (() => {
       K.teil('Sockelfuge', k);
       const f0 = Math.min(t + rein * 0.03, t + rein * tief),
         f1 = Math.max(t + rein * 0.03, t + rein * tief);
-      if (ax === 'y') K.box('gel_fuge', a0, a1, f0, f1, z0, z1 - 0.006, 'x');
+      // (the ends of the front and the back stay stone: the mortar stops before the corner stones)
+      const e0 = ax === 'y' ? 0.12 : 0;
+      if (ax === 'y') K.box('gel_fuge', a0 + e0, a1 - e0, f0, f1, z0, z1 - 0.006, 'x');
       else K.box('gel_fuge', f0, f1, a0, a1, z0, z1 - 0.006, 'y');
       flaeche += (a1 - a0) * (z1 - z0);
       const mitte = 0.115 + 0.03 * zuf(si, 3); // the bed joint between the two courses
@@ -96,7 +98,8 @@ export const GBBBAU = (() => {
             ],
             vor = 0.016 * zuf(s, 7), // each stands out a little more or less
             p = t + rein * (0.016 - vor),
-            q = t + rein * 0.09;
+            // a corner stone goes round the corner: as deep as the base is thick
+            q = t + rein * (ax === 'y' && (a <= a0 + 0.02 || e >= a1 - 0.02) ? tief : 0.09);
           K.teil('Sockelstein', k + lage + Math.floor(i / 3)); // (three stones a handful for the building plan)
           K.prism(
             ['gel_stein1', 'gel_stein2', 'gel_stein3'][Math.floor(zuf(s, 8) * 3)],
@@ -113,7 +116,41 @@ export const GBBBAU = (() => {
       }
     });
     K.fl('Fundament', 'Natursteinsockel (Feldsteine in Trasszementmörtel)', r2(flaeche));
+    // the step before the door is a block of the same stone
+    let stufen = 0;
+    for (const p of K.P)
+      if (p.bt === 'Trittstufe' && p.m === 'boden') {
+        p.m = 'gel_stein1';
+        stufen++;
+      }
+    if (stufen) {
+      for (let i = K.L.length - 1; i >= 0; i--) if (K.L[i].bez === 'Trittstufe') K.L.splice(i, 1);
+      K.fl('Fundament', 'Blockstufe aus Naturstein vor der Tür', stufen, 'Stück');
+    }
     return n;
+  }
+  // ---------------------------------------------------------------- anchors ----------------------------------------------------------------
+  // a house on loose slabs is held by four straps of steel, from its outer joists down to screws in the ground
+  function anker(K, o) {
+    const x = o.w / 2 - CL,
+      y = Math.max(0.2, o.d / 2 - 0.54);
+    K.phase(2);
+    for (const sx of [-1, 1])
+      for (const sy of [-1, 1]) {
+        K.teil('Erdanker', (sx > 0 ? 'r' : 'l') + (sy > 0 ? 'v' : 'h'));
+        K.box(
+          'stahl',
+          Math.min(sx * x, sx * (x + 0.005)),
+          Math.max(sx * x, sx * (x + 0.005)),
+          sy * y - 0.02,
+          sy * y + 0.02,
+          -0.05,
+          0.215,
+          'z'
+        );
+        K.pipe('stahl', 'z', [sx * (x + 0.022), sy * y, 0.005], 0.05, 0.015, { cap: true });
+      }
+    K.fl('Fundament', 'Erdanker 60 cm mit Winkel', 4, 'Stück');
   }
   // ---------------------------------------------------------------- windows and doors ----------------------------------------------------------------
   const fenster = B =>
@@ -237,31 +274,21 @@ export const GBBBAU = (() => {
       w('laden', Wl, a0, a1, -0.21, -0.045, zk - 0.16, zk, null);
       w('erde', Wl, a0 + 0.015, a1 - 0.015, -0.195, -0.06, zk, zk + 0.004, null, { cast: false });
       kaesten++;
-      const nB = Math.round((a1 - a0) * 26);
-      for (let i = 0; i < nB; i++) {
-        const u = zuf(i, 1),
-          v = zuf(i, 2),
-          haengt = i % 3 === 0,
-          a = a0 + 0.03 + (a1 - a0 - 0.06) * ((i + 0.5 * u) / nB),
-          t = haengt ? -0.225 - 0.02 * v : -0.19 + 0.11 * v,
-          z = haengt ? zk - 0.02 - 0.09 * u : zk + 0.03 + 0.05 * u,
-          r = 0.034 + 0.016 * v,
-          c = Wl.t - Wl.out * t;
-        K.ball(i % 4 === 1 ? 'blattdunkel' : 'blatt', Wl.run === 'x' ? [a, c, z] : [c, a, z], r, 0.8, 0, {
-          knorrig: i,
-        });
-      }
-      for (let i = 0; i < Math.round(nB * 0.7); i++) {
-        const u = zuf(i, 4),
-          v = zuf(i, 5),
-          haengt = i % 4 === 0,
-          a = a0 + 0.04 + (a1 - a0 - 0.08) * ((i + 0.6 * u) / (nB * 0.7)),
-          t = haengt ? -0.255 : -0.2 + 0.12 * v,
-          z = haengt ? zk - 0.01 - 0.07 * u : zk + 0.085 + 0.045 * u,
-          c = Wl.t - Wl.out * t;
-        K.ball(i % 5 === 2 ? 'bl_rosa' : 'bl_rot', Wl.run === 'x' ? [a, c, z] : [c, a, z], 0.017 + 0.012 * v, 0.85, 0, {
-          knorrig: i + 50,
-        });
+      // what grows in it, as pictures of the real plants (gbau/gb_karten.js): geraniums from the end of May to the first frost, some of them
+      // leaning over the edge; pansies in spring; fir twigs in winter – each shows only in its own weeks
+      const n = Math.max(3, Math.round((a1 - a0) / 0.17)),
+        aus = Wl.run === 'x' ? [0, Wl.out, 0] : [Wl.out, 0, 0];
+      for (let i = 0; i < n; i++) {
+        const a = a0 + ((a1 - a0) * (i + 0.5)) / n + 0.02 * (zuf(i, 1) - 0.5),
+          vor = i % 2 ? 0.16 : 0.11, // two rows, one behind the other
+          neigt = i % 2 ? 0.75 : 0.12,
+          auf = [aus[0] * neigt, aus[1] * neigt, 1 - neigt * 0.35],
+          y = Wl.t + Wl.out * vor,
+          ort = Wl.run === 'x' ? [a, y, zk] : [y, a, zk],
+          s = Math.round((op.a0 + op.a1) * 50 + Wl.t * 170) + i * 7;
+        K.pflanze('geranie', ort, 0.72, s, { auf });
+        K.pflanze('stiefmuetterchen', ort, 1, s + 1);
+        K.pflanze('tannengruen', ort, 1.1, s + 2, { auf });
       }
     }
     if (paare) K.fl('Türen und Fenster', 'Klappläden aus Lärche mit Kloben (Paar)', paare, 'Stück');
@@ -293,6 +320,47 @@ export const GBBBAU = (() => {
     for (const x of [-0.055, 0.045]) for (const y of [-0.177, -0.077]) e(x, x + 0.01, y, y + 0.01, -0.078, 0.1);
     w('lampe', Wl, a - 0.043, a + 0.043, -0.165, -0.079, z - 0.075, z + 0.095, null, { cast: false });
     K.fl('Ausstattung', 'Laterne neben der Tür', 1, 'Stück');
+  }
+  // ---------------------------------------------------------------- the bench ----------------------------------------------------------------
+  // What a small house needs to be liked costs nothing: a bench of a leftover plank on two pieces of a trunk, beside the door where its leaf does
+  // not swing, on the ground or on the porch
+  function bank(K, o, B) {
+    const D = B.door;
+    if (!D) return;
+    const hw = o.w / 2,
+      hd = o.d / 2,
+      weg = D.dbl ? 0.42 : 0.16, // from the casing
+      a0 = D.a1 + weg,
+      l = Math.min(1.3, hw - 0.06 - a0);
+    if (l < 0.62) return;
+    const z = B.ver > 0 ? B.zf : 0,
+      y0 = hd + 0.07,
+      y1 = y0 + 0.31,
+      h = 0.44,
+      x1 = a0 + l;
+    K.phase(8);
+    K.teil('Bank');
+    for (const [i, x] of [a0 + 0.17, x1 - 0.17].entries()) {
+      K.pipe('stamm', 'z', [x, (y0 + y1) / 2, z + (h - 0.045) / 2], h - 0.045, 0.115 + 0.012 * i, {
+        r2: 0.125 + 0.01 * i,
+      });
+      K.col(x - 0.12, x + 0.12, y0, y1, z, z + h);
+    }
+    // the plank keeps the line of the trunk: not quite straight at its front edge
+    const v = [0, 0.018, 0.006, 0.022, 0.004],
+      n = v.length - 1;
+    for (let i = 0; i < n; i++)
+      K.box(
+        'moebel',
+        a0 + (l * i) / n,
+        a0 + (l * (i + 1)) / n,
+        y0,
+        y1 + (v[i] + v[i + 1]) / 2,
+        z + h - 0.045,
+        z + h,
+        'x'
+      );
+    K.fl('Ausstattung', 'Bank aus Resten, auf zwei Stammstücken', 1, 'Stück');
   }
   // ---------------------------------------------------------------- inside: insulation, lining, floor ----------------------------------------------------------------
   function daemmung(K, o, B) {
@@ -494,6 +562,7 @@ export const GBBBAU = (() => {
     if (!B || !GBBDAT.KEYS.some(k => o[k])) return;
     if (T0.kind === 'haus' && B.WALLS) {
       if (o.qSockel) sockel(K, o, B);
+      if (o.qAnker) anker(K, o);
       if (o.qBoden === 'eiche') {
         for (const p of K.P) if ((p.bt === 'Diele' || p.bt === 'Türschwelle') && p.m === 'boden') p.m = 'eiche';
         zeilen(K, 'Dielen 27 mm', 'Dielen Eiche 27 mm');
@@ -503,6 +572,7 @@ export const GBBBAU = (() => {
       if (o.qSprossen) sprossen(K, o, B);
       if (o.qLaden) laeden(K, o, B);
       if (o.qLicht) laterne(K, o, B);
+      if (o.qBank) bank(K, o, B);
       if (o.qEisen) {
         const n = B.doors.length;
         K.phase(6);

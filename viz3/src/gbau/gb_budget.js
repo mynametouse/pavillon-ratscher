@@ -40,6 +40,7 @@ export const GBBUDGET = (() => {
     veranda: 'Veranda',
     qHolz: 'Holz der Fassade',
     qBalken: 'Sparren',
+    qAnker: 'Erdanker',
     qSockel: 'Sockel',
     qBlech: 'Abdeckbleche',
     qDaemm: 'Dämmung',
@@ -51,6 +52,7 @@ export const GBBUDGET = (() => {
     qLaden: 'Klappläden',
     qZier: 'Schnitzwerk',
     qVerb: 'Kopfbänder',
+    qBank: 'Bank',
   };
   const deckMin = id => (GBKAT.DECKUNG.find(e => e.id === id) || { min: 0, max: 90 }).min,
     deckMax = id => (GBKAT.DECKUNG.find(e => e.id === id) || { min: 0, max: 90 }).max,
@@ -69,6 +71,8 @@ export const GBBUDGET = (() => {
     r.veranda = d.veranda;
     for (const k of D.KEYS) r[k] = null;
     if (!glas(o)) r.qHolz = 'fichte';
+    r.qAnker = 'erd';
+    r.qBank = 'rest'; // costs nothing, and the simplest house is a place to sit at once
     return r;
   }
   // ---------------------------------------------------------------- the ladder ----------------------------------------------------------------
@@ -238,7 +242,7 @@ export const GBBUDGET = (() => {
       was: 'Eine kleine Veranda, 1,4 m tief',
       nutzen: 'ein trockener Platz vor der Tür',
       o: (T, o) =>
-        o.veranda > 0 || T.anbau || o.innen === 'schuppen' || (o.dach === 'sattel' && o.first !== 'giebel')
+        o.veranda > 0 || T.anbau || glas(o) || o.innen === 'schuppen' || (o.dach === 'sattel' && o.first !== 'giebel')
           ? null
           : { veranda: 1.4 },
     },
@@ -275,7 +279,9 @@ export const GBBUDGET = (() => {
   function bau(typ, o) {
     const q = Object.assign({}, o);
     delete q.budget;
-    delete q.moebel; // (furniture has no price of its own in the list)
+    if (q.innen !== 'leer')
+      q.moebel = []; // (loose furniture has no price in the list: nothing is laid out for the sum)
+    else delete q.moebel;
     const k = typ + '|' + JSON.stringify(q);
     let e = BAU.get(k);
     if (!e) {
@@ -321,7 +327,7 @@ export const GBBUDGET = (() => {
     let cur = voll(typ, o0, nur(grund(T, voll(typ, o0))));
     // it must stand here, however simple: a high or light one gets the better footing at once, a wide one the stronger rafters
     for (const p of [{ fund: 'punkt' }, { fund: 'schraub' }])
-      if ((sturm(typ, cur) || { kmh: 999 }).kmh < 90) cur = voll(typ, cur, nur(p));
+      if ((sturm(typ, cur) || { kmh: 999 }).kmh < 100) cur = voll(typ, cur, nur(p));
     if ((schnee(typ, cur) || { fach: 9 }).fach < 1.2) cur = voll(typ, cur, nur({ qBalken: 'stark' }));
     let E = bau(typ, cur);
     if (!E) return null;
@@ -393,17 +399,17 @@ export const GBBUDGET = (() => {
     if (s1 && s0 && s1.fach > s0.fach * 1.15) return `trägt ${de(s1.traegt / s0.traegt, 1)}-mal so viel Schnee`;
     return 'die bessere Ausführung';
   }
-  // the four levels: each ends on the last rung that belongs to it
+  // the levels: each ends on the last rung that belongs to it; one that adds nothing is left out (a pergola has two)
   function stufen(typ, o, opt = {}) {
     const L = leiter(typ, o, opt);
     if (!L) return [];
-    return STUFEN.map((s, g) => {
-      let i = 0;
-      L.sprossen.forEach((q, j) => {
-        if (q.g <= g) i = j;
-      });
-      return Object.assign({ g, i, eur: L.sprossen[i].eur, o: L.sprossen[i].o }, s);
+    const out = [];
+    STUFEN.forEach((s, g) => {
+      const i = letzte(L, g);
+      if (!out.length || i > out[out.length - 1].i)
+        out.push(Object.assign({ g, i, eur: L.sprossen[i].eur, o: L.sprossen[i].o }, s));
     });
+    return out;
   }
   // ---------------------------------------------------------------- the building for a sum ----------------------------------------------------------------
   const r1 = v => Math.round(v * 10) / 10;
@@ -545,6 +551,7 @@ export const GBBUDGET = (() => {
   // usual margins (1,35 own weight, 1,5 snow, kmod 0,9) and a sag of a three-hundredth. Here: zone 2, 400 m above the sea: 1,21 kN/m² on the ground,
   // 0,97 on the roof (as gb_frei_statik.js reckons)
   const SCHNEE = 0.97,
+    NASS = 3.5, // kN per m³: old wet snow, the heavy kind (assumed)
     E = 11e6,
     FMD = (24e3 * 0.9) / 1.3;
   function schnee(typ, o) {
@@ -570,21 +577,28 @@ export const GBBUDGET = (() => {
     // a mono-pitch roof with a porch lies on the front wall too: the longer field counts
     if (q.dach !== 'sattel' && q.veranda > 0) traegt = kann(Math.max(q.d, q.veranda));
     if (T.kind === 'haus') {
-      // the plate 7 × 7 over a door in a wall that carries rafters
-      const tb = q.dach !== 'sattel' || q.first !== 'giebel' ? (q.tuer.startsWith('doppel') ? 1.5 : 0.85) : 0.8,
-        feld = (q.dach === 'sattel' ? l : l / 2) + q.ueb,
-        Wp = 2 * (0.07 ** 3 / 6), // the plate and the lintel under it
+      // the plate and the lintel over the widest opening in a wall that carries rafters: a door in the front (a mono-pitch roof, or the eaves in
+      // front), else a window under the eaves; a porch leans on the front wall too. Strong rafters come with a lintel 14 cm high where the wall
+      // is high enough for it (gb_bau.js, 'Sturz')
+      const vorn = q.dach !== 'sattel' || q.first !== 'giebel',
+        tb = vorn ? (q.tuer.startsWith('doppel') ? Math.min(1.5, q.w - 0.7) : 0.85) : 0.8,
+        feld = q.dach === 'sattel' ? l + q.ueb : (q.d + (q.veranda || 0)) / 2 + (q.veranda > 0 ? 0 : q.ueb),
+        oben = q.h + (vorn && q.dach !== 'sattel' ? q.d * Math.tan((q.neig * Math.PI) / 180) : 0),
+        kopf = vorn ? Math.min(1.95, q.h - 0.12) : Math.min(1.85, q.h - 0.2),
+        hoch = stark && oben - 0.07 - kopf > 0.14 ? 0.14 : 0.07,
+        Wp = (0.07 ** 3 + 0.07 * hoch ** 2) / 6,
         m = ((8 * FMD * Wp) / (tb * tb * feld) - 1.35 * g) / 1.5;
       if (m < traegt) {
         traegt = m;
-        wo = 'Rähm über der Öffnung';
+        wo = 'Sturz über der Öffnung';
       }
     }
-    return { traegt, fach: traegt / SCHNEE, wo, soll: SCHNEE };
+    return { traegt, fach: traegt / SCHNEE, wo, soll: SCHNEE, cm: Math.round((traegt / NASS) * 20) * 5 };
   }
   // ---- storm: at what gust the house would begin to lift on its windward side – the wind on its long wall and the pull on its roof against its
   // weight and what holds it in the ground, with a margin of one and a half
-  const HALT = { platten: 1.2, punkt: 0.9, schraub: 2.6 }; // kN: slabs with a ground anchor at every corner; a concrete block; a screw
+  // kN each (assumed): a ground anchor screwed in 60 cm; a block of concrete by its weight; a ground screw; a post's footing 30 × 30 cm, 80 cm deep
+  const HALT = { erd: 2, punkt: 0.9, schraub: 2.6, pfosten: 1.9 };
   function sturm(typ, o) {
     const T = GBKAT.typ(typ),
       e = bau(typ, voll(typ, o));
@@ -595,14 +609,12 @@ export const GBBUDGET = (() => {
       deck = q.deck === 'glas' ? 14 : (GBKAT.DECKUNG.find(x => x.id === q.deck) || { kg: 0 }).kg,
       kn = e.m3 * 4.7 + (q.dach === 'pergola' ? 0 : dach * deck * 0.00981) + (q.qSockel ? 2 : 0),
       nF = e.B.list.filter(r => r.kat === 'Fundament' && r.einheit === 'Stück').reduce((s, r) => s + r.m2, 0),
+      // slabs hold nothing down, blocks their weight, screws and a slab much; four anchors come on top
       halt =
         T.kind === 'haus'
-          ? q.fund === 'beton'
-            ? q.w * q.d * 3.4
-            : q.fund === 'platten'
-              ? 4 * HALT.platten
-              : nF * (HALT[q.fund] || 0.9)
-          : nF * 1.1,
+          ? (q.fund === 'beton' ? q.w * q.d * 3.4 : q.fund === 'platten' ? 0 : nF * (HALT[q.fund] || 0.9)) +
+            (q.qAnker ? 4 * HALT.erd : 0)
+          : nF * HALT.pfosten,
       lang = Math.max(q.w, q.d + (q.veranda || 0)),
       kurz = Math.min(q.w, q.d + (q.veranda || 0)),
       hm = T.kind === 'haus' ? (f.wandMittel + f.first) / 2 : (f.first || q.h) * 0.35,
@@ -672,55 +684,113 @@ export const GBBUDGET = (() => {
     };
   }
   // ---------------------------------------------------------------- the whole garden ----------------------------------------------------------------
-  // what one builds first: what the others need (tools and wood under a roof), then what feeds and shelters, then what is only for pleasure
-  const RANG = { schuppen: 1, holzlager: 2, 'anbau-vordach': 3, gewaechshaus: 4, 'anbau-raum': 5 };
-  const rang = typ =>
-    RANG[typ] ||
-    { Häuser: 6, Anbauten: 7, 'Offene Bauten': 8, Sauna: 9, Glashäuser: 10 }[(GBKAT.typ(typ) || {}).gruppe] ||
-    8;
-  // items: [{ id, typ, o, stand? }] → { summe, zeilen: [{ id, name, eur, anteil, rang, bis, geht: 'ja' | 'teil' | 'nein', stufe }], rest, reicht }
-  function garten(items, eur) {
-    const Z = [];
+  // What one builds first: a roof for tools and wood, then what shelters people, then what is for pleasure; paths, beds and fences come when no
+  // barrow drives over them any more. Things of an earlier year (o.jahr) come first, what stands already (o.stand 'gebaut') costs nothing now.
+  const RANG = { schuppen: 1, holzlager: 2, 'anbau-vordach': 3, gewaechshaus: 4, 'anbau-raum': 5 },
+    GRUPPE = { Häuser: 6, Anbauten: 7, 'Offene Bauten': 8, Sauna: 9, Glashäuser: 10 };
+  const rang = typ => RANG[typ] || GRUPPE[(GBKAT.typ(typ) || {}).gruppe] || 8;
+  function sortiert(items) {
+    const Z = [],
+      klein = { n: 0, eur: 0, ids: [] },
+      steht = { n: 0, eur: 0 };
     for (const it of items || []) {
-      const T = GBKAT.typ(it.typ);
+      const T = GBKAT.typ(it.typ),
+        o = it.o || {};
       if (!T) continue;
-      const e = it.B ? { B: it.B, eur: GBLISTE.summe(it.B).alles } : bau(it.typ, it.o || {});
-      if (!e || !e.eur) continue;
-      Z.push({
-        id: it.id,
-        typ: it.typ,
-        name: e.B.facts.name,
-        eur: e.eur,
-        rang: rang(it.typ) + (geht(it.typ) ? 0 : 3),
-        bau: geht(it.typ),
-        o: it.o || {},
-      });
+      const e = it.B ? { B: it.B, eur: GBLISTE.summe(it.B).alles } : bau(it.typ, o);
+      if (!e) continue;
+      if (o.stand === 'gebaut') {
+        steht.n++;
+        steht.eur += e.eur;
+      } else if (!geht(it.typ)) {
+        klein.n++;
+        klein.eur += e.eur;
+        klein.ids.push(it.id);
+      } else
+        Z.push({
+          id: it.id,
+          typ: it.typ,
+          name: e.B.facts.name,
+          eur: e.eur,
+          idee: o.stand === 'idee',
+          jahr: Number.isInteger(o.jahr) ? o.jahr : 0,
+          rang: rang(it.typ),
+          o,
+        });
     }
-    const summe = Z.reduce((s, z) => s + z.eur, 0);
-    Z.sort((a, b) => a.rang - b.rang || a.eur - b.eur || a.id - b.id);
+    Z.sort((a, b) => a.idee - b.idee || a.jahr - b.jahr || a.rang - b.rang || a.eur - b.eur || a.id - b.id);
+    return { Z, klein, steht };
+  }
+  // how far a sum goes when one builds as planned, one after the other: → { summe, zeilen: [{ id, name, eur, anteil, geht: 'ja' | 'teil' | 'nein',
+  // einfach (its simplest price), fehlt }], klein: { n, eur, geht }, steht, rest, ganz (how many buildings stand as planned) }
+  function garten(items, eur) {
+    const { Z, klein, steht } = sortiert(items),
+      summe = Z.reduce((s, z) => s + z.eur, 0) + klein.eur;
     let da = eur,
-      n = 0;
+      ganz = 0,
+      aus = false; // the first that does not go: what comes later waits
     for (const z of Z) {
       z.anteil = summe ? z.eur / summe : 0;
-      if (da >= z.eur) {
+      if (!aus && da >= z.eur) {
         z.geht = 'ja';
         da -= z.eur;
-        n++;
-      } else {
-        // could it stand simply built?
-        const L = z.bau ? leiter(z.typ, z.o, { fest: vonHand(z.typ, z.o) }) : null;
-        z.einfach = L ? L.sprossen[0].eur : 0;
-        z.geht = L && L.sprossen[0].eur <= da ? 'teil' : 'nein';
-        if (z.geht === 'teil') {
-          const f = fuer(z.typ, z.o, da, { fest: vonHand(z.typ, z.o) });
-          z.stufe = f.stufe.name;
-          z.mit = f.eur;
-          da -= f.eur;
-        }
+        ganz++;
+        continue;
       }
+      const L = leiter(z.typ, z.o, { fest: vonHand(z.typ, z.o) });
+      z.einfach = L ? L.sprossen[0].eur : z.eur;
+      z.geht = !aus && z.einfach <= da ? 'teil' : 'nein';
+      z.fehlt = z.eur - (aus ? 0 : da);
+      if (!aus) da = z.geht === 'teil' ? 0 : da;
+      aus = true;
     }
-    return { summe, zeilen: Z, rest: da, ganz: n };
+    klein.anteil = summe ? klein.eur / summe : 0;
+    klein.geht = !aus && da >= klein.eur;
+    if (klein.geht) da -= klein.eur;
+    return { summe, zeilen: Z, klein, steht, rest: aus ? 0 : da, ganz };
   }
+  // the sum shared out over all buildings, by the same rule as inside one: first everything stands and is dry, then everything lasts, then it is good
+  // to use, then beautiful – in the order of building. → { teile: [{ id, e, stufe, name }], spaeter: [ids there is no money for], rest }
+  function verteile(items, eur) {
+    const { Z, klein } = sortiert(items),
+      B = Z.map(z => ({ z, L: leiter(z.typ, z.o, { fest: vonHand(z.typ, z.o) }), i: 0 })).filter(b => b.L),
+      grundB = B.reduce((s, b) => s + b.L.sprossen[0].eur, 0),
+      // paths and beds keep their money when all buildings can stand beside them
+      M = eur - klein.eur >= grundB ? eur - klein.eur : eur;
+    let da = M;
+    const dabei = [],
+      spaeter = [];
+    for (const b of B) {
+      const e = b.L.sprossen[0].eur;
+      if (!spaeter.length && da >= e) {
+        da -= e;
+        dabei.push(b);
+      } else spaeter.push(b.z.id);
+    }
+    for (let g = 1; g <= 3; g++)
+      for (const b of dabei)
+        while (b.i + 1 < b.L.sprossen.length) {
+          const n = b.L.sprossen[b.i + 1],
+            plus = n.eur - b.L.sprossen[b.i].eur;
+          if (n.g > g || plus > da) break;
+          da -= plus;
+          b.i++;
+        }
+    return {
+      teile: dabei.map(b => ({
+        id: b.z.id,
+        name: b.z.name,
+        e: b.L.sprossen[b.i].eur,
+        stufe:
+          STUFEN[Math.max(...STUFEN.map((_, g) => (b.L.sprossen.slice(0, b.i + 1).length > letzte(b.L, g) ? g : 0)))]
+            .name,
+      })),
+      spaeter,
+      rest: da,
+    };
+  }
+  // the last rung of a level on a ladder
+  const letzte = (L, g) => L.sprossen.reduce((i, q, j) => (q.g <= g ? j : i), 0);
   const de = (v, n = 1) => (+v).toFixed(n).replace('.', ','),
     euro = v => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, '.') + ' €';
   return {
@@ -740,6 +810,7 @@ export const GBBUDGET = (() => {
     sturm,
     pflege,
     garten,
+    verteile,
     euro,
     klemm,
   };

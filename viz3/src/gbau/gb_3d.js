@@ -951,7 +951,8 @@ export const GB3D = (() => {
   KERN.tick(() => {
     let any = false;
     for (const L of LIVE.values())
-      if (PFL.has(L.it.typ)) {
+      if (PFL.has(L.it.typ) || L.B.o.qLaden) {
+        // natur-budget: (a house with flower boxes too)
         any = true;
         break;
       }
@@ -987,7 +988,7 @@ export const GB3D = (() => {
     it.typ +
     '|' +
     JSON.stringify(GBKAT.opts(it.typ, it.o)) +
-    (PFL.has(it.typ) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '');
+    (PFL.has(it.typ) || (it.o && it.o.qLaden) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '');
   const rotOf = it => {
     const a = (it.az * Math.PI) / 180;
     return { cx: it.x, cy: it.y, c: Math.sin(a), s: Math.cos(a) };
@@ -1101,7 +1102,7 @@ export const GB3D = (() => {
             : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
         [hx, hy] = toSite(r, d.x, d.y),
         a = [d.dir * r.c, d.dir * r.s];
-      if (!d.tor && (o.qEisen || o.qSprossen)) GBB3D.tuer(leaf, d, h, o, mat('trim', o)); // natur-budget: smith's ironwork, glazing bars
+      if (!d.tor && (o.qEisen || o.qSprossen || o.qHolz || o.budget)) GBB3D.tuer(leaf, d, h, o, k => mat(k, o)); // natur-budget: smith's ironwork, glazing bars
       const D = hingeDoor(key, leaf, {
         hx,
         hy,

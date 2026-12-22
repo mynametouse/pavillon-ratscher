@@ -42,7 +42,7 @@ export const GBB3D = (() => {
     return null;
   }
   // a leaf's frame (core/geo.js): x from the hinge to the latch, y up, z across; its outer face looks to −z when d.sign > 0
-  function tuer(leaf, d, h, o, trim) {
+  function tuer(leaf, d, h, o, mat) {
     const aus = d.sign > 0 ? -1 : 1,
       w = d.w,
       eisen = [],
@@ -53,10 +53,43 @@ export const GBB3D = (() => {
         g.translate((x0 + x1) / 2, (y0 + y1) / 2, ((z0 + z1) / 2) * aus);
         L.push(g);
       };
+    // a door of boards on two ledges with a brace that carries the leaf's weight down to its lower hinge, in the colour of the frames; at eye
+    // level a small pane set on its corner
+    if (!d.glass) {
+      // upright boards whatever the walls have; the lines core/geo.js draws between them are thinner than a pixel from afar (they flicker) and
+      // the boards' picture has its own
+      for (const c of [...leaf.children])
+        if (c.material === MAT.black) {
+          leaf.remove(c);
+          c.geometry.dispose();
+        }
+      if (leaf.children[0]) leaf.children[0].material = mat('fassV');
+      const x0 = 0.05,
+        x1 = w - 0.05,
+        yu = 0.26,
+        yo = h - 0.26;
+      for (const y of [yu, yo]) box(holz, x0, x1, y - 0.05, y + 0.05, 0.03, 0.05);
+      const dx = x1 - x0 - 0.06,
+        dy = yo - yu - 0.1,
+        g = new THREE.BoxGeometry(Math.hypot(dx, dy) - 0.02, 0.085, 0.018);
+      g.rotateZ(Math.atan2(dy, dx));
+      g.translate(w / 2, (yu + yo) / 2, 0.039 * aus);
+      holz.push(g);
+      if (w > 0.6)
+        for (const [q, t, L] of [
+          [0.15, 0.022, holz],
+          [0.105, 0.026, eisen],
+        ]) {
+          const r = new THREE.BoxGeometry(q, q, t);
+          r.rotateZ(Math.PI / 4);
+          r.translate(w / 2 - 0.13, 1.6, 0.041 * aus);
+          L.push(r);
+        }
+    }
     if (o.qEisen === 'schmied') {
       const l = d.glass ? 0.075 : Math.min(0.62, w * 0.68),
-        s = d.glass ? 0.036 : 0.031;
-      for (const y of d.glass ? [0.2, h * 0.5, h - 0.2] : [0.32, h - 0.32]) {
+        s = d.glass ? 0.036 : 0.051;
+      for (const y of d.glass ? [0.2, h * 0.5, h - 0.2] : [0.26, h - 0.26]) {
         // a strap that narrows towards its tip, with a leaf at the end and three nails
         box(eisen, -0.012, l * 0.5, y - 0.024, y + 0.024, s, s + 0.006);
         if (!d.glass) {
@@ -79,17 +112,16 @@ export const GBB3D = (() => {
         n = Math.max(2, Math.round((h - 0.2) / 0.45)),
         y0 = 0.12,
         y1 = h - fw;
-      for (const z of [0.012, -0.018]) {
-        for (let i = 1; i < n; i++) {
-          const y = y0 + ((y1 - y0) * i) / n;
-          box(holz, fw, w - fw, y - 0.012, y + 0.012, z, z + 0.006);
-        }
-        if (w > 0.6) box(holz, w / 2 - 0.012, w / 2 + 0.012, y0, y1, z, z + 0.006);
+      // one bar through the whole pane: two thin ones with a gap between them showed a row of dots
+      for (let i = 1; i < n; i++) {
+        const y = y0 + ((y1 - y0) * i) / n;
+        box(holz, fw, w - fw, y - 0.012, y + 0.012, -0.019, 0.019);
       }
+      if (w > 0.6) box(holz, w / 2 - 0.012, w / 2 + 0.012, y0, y1, -0.0185, 0.0185);
     }
     for (const [L, m] of [
       [eisen, MAT.blacksteel],
-      [holz, trim],
+      [holz, mat('trim')],
     ]) {
       if (!L.length) continue;
       const g = BufferGeometryUtils.mergeGeometries(
