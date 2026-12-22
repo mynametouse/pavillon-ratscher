@@ -315,6 +315,10 @@ export const GGASSI = (() => {
       schild: false,
     });
     if (!ok) console.warn('GGASSI: keine Vorschau', p.id);
+    blickAuf(p);
+    zeichne();
+  }
+  function blickAuf(p) {
     const a = (p.az * Math.PI) / 180;
     blick(
       {
@@ -327,7 +331,6 @@ export const GGASSI = (() => {
       },
       p.form === 'garten' ? '' : p.wand.replace(/:\d+$/, '')
     );
-    zeichne();
   }
   function geistWeg() {
     if (U.wahl >= 0) GGGEIST.weg();
@@ -347,6 +350,8 @@ export const GGASSI = (() => {
     toast(`„${p.name}“ steht im Entwurf. Strg+Z nimmt es wieder weg.`, 3600);
     zeichne();
     oben();
+    // (its properties stand on the right now: into the free part between the two panels)
+    setTimeout(() => U.an && U.steht === id && blickAuf(p), 80);
     return id;
   }
   // ---------------- the camera ----------------

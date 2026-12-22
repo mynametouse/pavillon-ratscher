@@ -147,6 +147,7 @@ with lib.browser() as b:
         w = J("GBAU.ui.warns.filter(w => w.id === GBAU.state.items[0].id && w.lvl === 'warn').map(w => w.k)")
         ck('the adviser has no objection (the path before the door takes a bend – the assistant said so)', all(k == 'weg' for k in w), json.dumps(w))
         voll += [('steht', q) for q in J(PRUEF)]
+        landen()
         bild('f_steht')
         # ---- the measures (gg/gg_assistent_mass.js)
         if E("!!window.GGASSIMASS"):
@@ -165,7 +166,7 @@ with lib.browser() as b:
             raf()
             nach = J(KERN)
             M2 = J("GGASSIMASS.liste(GBAU.state.items[0].id).map(q => ({ id: q.id, fertig: q.fertig }))")
-            txt = E("document.querySelector('#ggassi .gg-assi-l').textContent")
+            txt = E("document.querySelector('#ggassi .gg-assi-b > .gg-note').textContent")
             ck('a measured height bends the wall and the building at once; the assistant says what changed, the measure has its tick',
                abs((nach['z'] or 0) - soll) < 0.02 and nach['form'] == vor['form'] and ('tiefer' in txt or 'schmaler' in txt) and M2[0]['fertig'] and E("document.querySelectorAll('#ggassi .gg-assi-m.ok').length") == 1, json.dumps([vor, soll, nach, txt[:300]], ensure_ascii=False))
             voll += [('gemessen', q) for q in J(PRUEF)]
