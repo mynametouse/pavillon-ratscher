@@ -2064,6 +2064,96 @@ export const GGSCHREIN = (() => {
     if (f) for (let i = 0; i < 3; i++) S.fokus[i] = f.p[i];
     return S;
   }
+  // ---------------------------------------------------------------- where one looks from ----------------------------------------------------------------
+  // the free part of the sight line a → b in front of the boxes K ([x0, x1, y0, y1, z0, z1]): true when nothing is in the way
+  function freieSicht(a, b, K) {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    for (const c of K) {
+      let t0 = 0,
+        t1 = 0.97;
+      for (let k = 0; k < 3 && t0 <= t1; k++) {
+        const lo = c[2 * k],
+          hi = c[2 * k + 1];
+        if (Math.abs(d[k]) < 1e-9) {
+          if (a[k] < lo || a[k] > hi) t1 = -1;
+          continue;
+        }
+        let ta = (lo - a[k]) / d[k],
+          tb = (hi - a[k]) / d[k];
+        if (ta > tb) [ta, tb] = [tb, ta];
+        t0 = Math.max(t0, ta);
+        t1 = Math.min(t1, tb);
+      }
+      if (t0 <= t1) return false;
+    }
+    return true;
+  }
+  // One or two views of a step: the way with the material (stacks and building), then the work itself. o: { az: where the camera is now
+  // (compass from what it looks at), fov: the narrower opening angle of the free picture (degrees), hind: boxes of the world around }
+  // → [{ t: from this natural second on, tgt, r, az, el }]
+  function blick(P, D, o = {}) {
+    const hind = o.hind || [],
+      sin = Math.sin(((o.fov || 34) / 2) * RAD),
+      steht = [];
+    for (const T of P.W.teile) {
+      const m = P.M.get(T.id);
+      if (!stehtVor(P, T.id, D.i) || T.hilf) continue;
+      // only what hides something: walls, roofs, boards – no single sticks
+      const w = [m.box[1] - m.box[0], m.box[3] - m.box[2], m.box[5] - m.box[4]].sort((a, b) => b - a);
+      if (w[0] > 0.5 && w[1] > 0.1) steht.push(m.box);
+    }
+    const bau = [],
+      lager = [];
+    for (const g of D.griffe) {
+      const amLager = g.art === 'holen' && g.teil && !D.teile.get(g.teil)?.some(q => q.art === 'fort');
+      const s = D.leute[g.wer].find(q => q.g === g),
+        Q = amLager ? lager : bau,
+        z = s ? hoehe(D.F, s.x, s.y) : 0;
+      Q.push([g.an[0], g.an[1], g.an[2]]);
+      if (s) Q.push([s.x, s.y, z + LEUTE[g.wer].h], [s.x, s.y, z + 0.1]);
+    }
+    for (const id of D.teile.keys()) {
+      const m = P.M.get(id),
+        h = [0, 1, 2].map(k => (m.a[0][k] * m.l[0]) / 2);
+      bau.push([m.c[0] + h[0], m.c[1] + h[1], m.c[2] + h[2]], [m.c[0] - h[0], m.c[1] - h[1], m.c[2] - h[2]]);
+    }
+    if (!bau.length) bau.push([(P.bau[0] + P.bau[1]) / 2, (P.bau[2] + P.bau[3]) / 2, 0.8]);
+    const fasse = (Q, az0, nah) => {
+      const b = kasten(Q),
+        c = [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, clamp((b[4] + b[5]) / 2, 0.5, 6)];
+      let ro = 0.7;
+      for (const q of Q) ro = Math.max(ro, Math.hypot(q[0] - c[0], q[1] - c[1], (q[2] - c[2]) * 0.9));
+      const r = clamp((ro / sin) * 1.06, nah, 24),
+        tief = b[5] < 0.7;
+      let best = null;
+      for (const el of tief ? [30, 38, 22] : [17, 25, 34, 44])
+        for (let da = 0; da < 360; da += 15) {
+          const az = az0 + (da > 180 ? da - 360 : da),
+            e = el * RAD,
+            K = [c[0] + Math.sin(az * RAD) * Math.cos(e) * r, c[1] + Math.cos(az * RAD) * Math.cos(e) * r, c[2] + Math.sin(e) * r];
+          let n = 0,
+            f = 0;
+          for (const q of Q) {
+            n++;
+            if (freieSicht(K, q, hind) && freieSicht(K, [q[0] + (K[0] - q[0]) * 0.04, q[1] + (K[1] - q[1]) * 0.04, q[2] + (K[2] - q[2]) * 0.04], steht)) f++;
+          }
+          // what stands round the camera itself: not inside a house or a crown
+          const drin = hind.some(q => K[0] > q[0] && K[0] < q[1] && K[1] > q[2] && K[1] < q[3] && K[2] > q[4] && K[2] < q[5]),
+            w = f / n - Math.abs(dreh(az0, az)) * 0.0011 - (el > 34 ? 0.12 : el > 25 ? 0.05 : 0) - (drin ? 2 : 0);
+          if (!best || w > best.w + 1e-9) best = { w, az, el, frei: f / n };
+        }
+      return { tgt: c, r, az: best.az, el: best.el, frei: best.frei };
+    };
+    const az0 = o.az ?? 28,
+      tErst = D.setzt && D.setzt.length ? Math.min(...D.setzt.map(q => q.t)) : 0,
+      zwei = lager.length > 0 && tErst > 4;
+    if (!zwei) return [Object.assign({ t: 0 }, fasse(bau, az0, 5))];
+    const A = fasse([...bau, ...lager], az0, 6.5),
+      B = fasse(bau, A.az, 4.6);
+    // near enough to each other: one quiet view
+    if (A.r < B.r * 1.35 && A.frei > 0.8) return [Object.assign({ t: 0 }, A)];
+    return [Object.assign({ t: 0 }, A), Object.assign({ t: Math.max(1.5, tErst - 2.6) }, B)];
+  }
   // ---------------------------------------------------------------- a plan where there is none ----------------------------------------------------------------
   // A building without a WERKPLAN of its own (GBWERK not there, a type it does not know): its parts by building phase, the like ones in one
   // step – so that everything planned can be watched. B: what GBBAU.build returns
@@ -2180,6 +2270,8 @@ export const GGSCHREIN = (() => {
     dreheQ,
     mischQ,
     VERB,
+    freieSicht,
+    blick,
     notplan,
   };
 })();
