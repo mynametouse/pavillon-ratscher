@@ -254,6 +254,7 @@ export const GGLEBEN = (() => {
         fern = hinten || P3.x < -1 || x > W - FREI.r || P3.y < -1 || P3.y > 1;
       }
       if (!fern) y -= FREI.n;
+      const hx = x;
       x = Math.max(b.b / 2 + 14, Math.min(W - FREI.r - b.b / 2 - 14, x));
       // (below a badge that is being shown)
       y = Math.max(b.h + (AB ? 156 : 78), Math.min(H - Math.max(170, FREI.u + 14), y));
@@ -267,6 +268,8 @@ export const GGLEBEN = (() => {
         b.y += (y - b.y) * 0.16;
       }
       b.fern = fern;
+      // the tip points at the head, also where the bubble had to keep off the edge
+      b.tx = Math.round(Math.max(20 - b.b / 2, Math.min(b.b / 2 - 20, hx - b.x)));
       da.push(b);
     }
     // two that would lie over each other: the upper one makes room
@@ -280,6 +283,7 @@ export const GGLEBEN = (() => {
       }
     for (const b of da) {
       b.el.style.transform = `translate3d(${Math.round(b.x)}px,${Math.round(b.y)}px,0) translate(-50%,-100%)`;
+      if (b.tz !== b.tx && b.el.style.setProperty) b.el.style.setProperty('--tx', (b.tz = b.tx) + 'px');
       b.el.classList.toggle('fern', b.fern);
     }
   }

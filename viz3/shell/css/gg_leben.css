@@ -9,7 +9,7 @@
 
 /* ---- bubbles ---- */
 .gle-blase{position:absolute;left:0;top:0;max-width:250px;padding:7px 12px 8px;border-radius:13px;background:rgba(250,248,241,.95);color:#25241f;box-shadow:0 5px 16px rgba(0,0,0,.24);will-change:transform;transition:opacity .22s}
-.gle-blase::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:rgba(250,248,241,.95)}
+.gle-blase::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:calc(var(--tx,0px) - 8px);border:8px solid transparent;border-bottom:0;border-top-color:rgba(250,248,241,.95)}
 .gle-blase.fern::after{display:none}
 .gle-blase.weg{opacity:0}
 .gle-blase b{display:block;margin-bottom:1px;font:500 10px/1.2 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--gle,#7a5a34)}
@@ -29,8 +29,8 @@
 @media (prefers-reduced-motion:no-preference){ .gle-blase:not(.weg)>span{animation:gle-auf .24s ease-out} }
 @keyframes gle-auf{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
-/* ---- the topping-out's speech ---- */
-.gle-spruch{position:absolute;left:calc((100% - var(--gle-r))/2);top:clamp(76px,13%,150px);transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100% - var(--gle-r) - 40px));padding:12px 26px 12px;border-radius:14px;background:rgba(22,20,16,.66);color:#f6f0e2;text-align:center;pointer-events:auto;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+/* ---- the topping-out's speech: low in the picture – above hangs the wreath ---- */
+.gle-spruch{position:absolute;left:calc((100% - var(--gle-r))/2);bottom:max(158px,20%);transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100% - var(--gle-r) - 40px));padding:12px 26px 12px;border-radius:14px;background:rgba(22,20,16,.66);color:#f6f0e2;text-align:center;pointer-events:auto;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.5)}
 .gle-spruch small{display:block;font:500 10.5px/1.2 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;opacity:.75}
 .gle-spruch p{margin:7px 0 5px;font:700 21px/1.42 var(--f-display)}
 .gle-spruch i{font:400 11px/1 var(--f-body);font-style:normal;opacity:.55}
