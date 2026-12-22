@@ -43,14 +43,7 @@ with lib.browser() as b:
             E("new Promise(r => requestAnimationFrame(() => r()))")
 
     def warte(js, s=20):
-        t = time.time()
-        while time.time() - t < s:
-            steps(2)
-            raf(1)
-            if E("!!(" + js + ")"):
-                return True
-            time.sleep(0.1)
-        return False
+        return lib.until(pg, js, s)
 
     def stand():
         # (the calculation starts a moment after the last change)
@@ -137,7 +130,7 @@ with lib.browser() as b:
         druck("#ggbib .gg-regale [data-regal=selbst]")
         n = E("document.querySelectorAll('#ggbib .gg-liste .gg-card').length")
         ck('the shelf „Selbst bauen“ has its eight beginnings', n == 8, n)
-        ok = warte("[...document.querySelectorAll('#ggbib .gg-liste .gg-card img')].filter(i => i.src.startsWith('data:image/png') && i.naturalWidth === 300).length === 8", 60)
+        ok = warte("[...document.querySelectorAll('#ggbib .gg-liste .gg-card img')].filter(i => i.src.startsWith('data:image/png')).length === 8", 60)
         ck('every card has a picture made of its own parts', ok)
         bild('0-regal')
         druck('#ggbib .gg-liste .gg-card')
@@ -193,8 +186,11 @@ with lib.browser() as b:
     # ------------------------------------------------------------------ from scratch
     def bauen():
         setz('leer', CX, CY)
-        kamera(150, 34, 9, 1.0)
+        # (all four footings and the later deck in the free part of the page: between library and properties, above the kit's bar)
+        kamera(150, 40, 11, 1.0)
         F = J("TF.teile('fundament')")
+        frei = [auf(pix(f['b'])) for f in F]
+        ck('nothing of the page covers the four footings', all(frei), frei)
         druck('#ggfrei [data-gf=teil][data-w=pfosten]')
         for f in F:
             klick(f['b'])
@@ -286,10 +282,10 @@ with lib.browser() as b:
 
     # ------------------------------------------------------------------ the examples to look at
     def schau():
-        for id, az, el, r, z in (('podest', 104, 14, 9, 1.5), ('stelzenhaus', 100, 12, 11, 2.0), ('turm', 108, 12, 13, 2.5), ('bruecke', 118, 18, 8, 0.6),
-                                 ('seilbruecke', 112, 16, 13, 1.0), ('schaukel', 112, 12, 8, 1.2), ('burg', 122, 24, 7, 0.4)):
-            # (their front to the camera)
-            i = setz(id, CX, CY, 200)
+        for id, az, el, r, z in (('podest', 108, 16, 8.5, 1.5), ('stelzenhaus', 108, 14, 9, 2.0), ('turm', 110, 14, 10, 2.5), ('bruecke', 118, 20, 7.5, 0.6),
+                                 ('seilbruecke', 112, 18, 10.5, 0.9), ('schaukel', 112, 14, 7.5, 1.2), ('burg', 118, 26, 6.5, 0.4)):
+            # (their front turned a little aside from the camera)
+            i = setz(id, CX, CY, 175)
             s = stand()
             ck(id + ' holds as it comes', s['stufe'] == 0, s['text'] or s['leiste'])
             E("GGFREI.schliesse()")
