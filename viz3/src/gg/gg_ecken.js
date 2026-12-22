@@ -34,25 +34,12 @@ export const GGECKEN = (() => {
     if (best <= tol) return [a, b];
     return kette(L.slice(0, bi + 1), tol).concat(kette(L.slice(bi), tol).slice(1));
   }
+  // the first and the last corner stay, closed or not: the outline begins where it began (its closing side keeps its place in the list)
   function vereinfacht(P, tol = 0.3, zu = true) {
     const Q = P.map(p => [p[0], p[1]]);
-    if (!zu) return kette(Q, tol);
-    if (Q.length < 5) return Q;
-    // a closed outline: cut at its two corners furthest apart
-    let i0 = 0,
-      i1 = 1,
-      far = -1;
-    for (let i = 0; i < Q.length; i++)
-      for (let j = i + 1; j < Q.length; j++)
-        if (abst(Q[i], Q[j]) > far) {
-          far = abst(Q[i], Q[j]);
-          i0 = i;
-          i1 = j;
-        }
-    const A = kette(Q.slice(i0, i1 + 1), tol),
-      B = kette(Q.slice(i1).concat(Q.slice(0, i0 + 1)), tol),
-      R = A.slice(0, -1).concat(B.slice(0, -1));
-    return R.length >= 3 ? R : Q;
+    if (zu && Q.length < 5) return Q;
+    const R = kette(Q, tol);
+    return zu && R.length < 3 ? Q : R;
   }
   function flaeche(P) {
     let s = 0;

@@ -265,8 +265,29 @@ export const GGLUFT = (() => {
     SITEPLAN.applySite({ ...SITEPLAN.siteState(), fences: L });
   }
   // ---------------- the plan's pointer: first of its hooks while fences or border are taken ----------------
+  // the old garage on its slab is what the whole garden is measured from: it does not move here, and says so
+  function garagenWort(gp) {
+    const G = window.GARAGE,
+      q = gp && LAGE.zurueck(gp[0], gp[1]),
+      t = performance.now();
+    if (
+      !q ||
+      (window.PHASE | 0) > 0 ||
+      (G && G.stand) ||
+      Math.max(Math.abs(q[0] - LAGE.D[0]), Math.abs(q[1] - LAGE.D[1])) > 2.1
+    )
+      return;
+    if (GGBEST.dingBei(gp[0], gp[1])) return;
+    if (U.wort && t - U.wort < 20000) return;
+    U.wort = t;
+    toast(
+      'Die Garage bleibt stehen: Nach ihr ist der ganze Garten eingemessen. Alles andere lässt sich verschieben.',
+      4200
+    );
+  }
   const ECKEN = {
     down(e, gp) {
+      if (U.an && U.was === 'dinge' && modusAn() && plan() && !(e.button > 0)) garagenWort(gp);
       if (!U.an || U.was === 'dinge' || !modusAn() || !plan() || e.button > 0) return false;
       const t = treffer(gp);
       if (!t) return 'keep'; // (nothing else is taken; a drag moves the plan)
@@ -481,10 +502,9 @@ export const GGLUFT = (() => {
       k = '';
     if (U.was === 'dinge')
       t =
-        'Haus, Bank oder Baum antippen und an den echten Platz ziehen, <span class="gg-key">R</span> dreht um 1°. Gilt überall, nicht nur im Entwurf.';
+        'Haus, Bank oder Baum an den echten Platz ziehen, <span class="gg-key">R</span> dreht um 1°, Pfeiltasten schieben 10 cm. Gilt überall.';
     else if (U.was === 'zaun') {
-      t =
-        'Punkte ziehen, an der Linie ziehen setzt einen neuen. <span class="gg-key">Entf</span> löscht den gewählten.';
+      t = 'Punkte ziehen, an der Linie ziehen setzt einen neuen, <span class="gg-key">Entf</span> löscht.';
       k = knopf('zneu', 'Neuer Zaun');
       if (f)
         k +=
@@ -496,11 +516,9 @@ export const GGLUFT = (() => {
           knopf('ztor', f.gate != null ? 'Tür weg' : 'Tür hier') +
           knopf('zweg', 'Zaun weg');
     } else {
-      t =
-        'Ecken ziehen, an der Linie ziehen setzt eine neue. Pfeiltasten schieben 10 cm, <span class="gg-key">Entf</span> löscht.';
+      t = 'Ecken ziehen, an der Linie ziehen setzt eine neue, <span class="gg-key">Entf</span> löscht.';
       k = `<b data-luft-mass>${U.masse}</b>`;
-      if (fix)
-        k += knopf('gzur', 'Zurück zur Vorlage', 'Die Grenze, wie sie nach Luftbild und Zeichnung vorgegeben ist');
+      if (fix) k += knopf('gzur', 'Zur Vorlage', 'Die Grenze, wie sie nach Luftbild und Zeichnung vorgegeben ist');
       if (U.n)
         k += knopf(
           'neu',

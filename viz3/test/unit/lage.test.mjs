@@ -56,12 +56,12 @@ test('the switch: on for everybody, off on the test server and in Node, ?lage=�
 });
 
 test('the button of the aerial photo: „Alte Lage“ sets lage=alt, „Am echten Platz zeigen“ takes it away (on the test server it sets lage=echt)', async () => {
-  const src = readFileSync(new URL('../../src/gg/gg_luftbild.js', import.meta.url), 'utf8').match(/\n {2}function lage\(\) \{[\s\S]*?\n {2}\}/)[0];
+  const src = readFileSync(new URL('../../src/gg/gg_luftbild.js', import.meta.url), 'utf8').match(/\n {2}function neuLaden\(echt\) \{[\s\S]*?\n {2}\}/)[0];
   const druck = async (such, host) => {
     const { L } = await load(such, host);
     let hin = null;
     const w = { location: { href: `https://${host}/p/index.html${such}#x`, assign: u => (hin = u) } };
-    new Function('LAGE', 'window', 'SITEPLAN', src + '; lage();')(L, w, {});
+    new Function('LAGE', 'window', 'SITEPLAN', src + '; neuLaden(!LAGE.an);')(L, w, {});
     const u = new URL(hin, w.location.href);
     assert.deepEqual([u.pathname, u.hash, u.searchParams.get('modus'), u.searchParams.get('luftbild')], ['/p/index.html', '#x', 'garten', '1']);
     assert.equal((await load(u.search, host)).L.an, !L.an, 'the page it leads to shows the other state');

@@ -44,6 +44,8 @@ test('the border of the site keeps its shape with fewer corners', () => {
     assert.ok(Math.abs(E.flaeche(V) - E.flaeche(P)) < 25, `${E.flaeche(V)} ${E.flaeche(P)}`);
     assert.equal(E.kreuzt(V), false);
     for (const p of P) assert.ok(E.nah(V, true, p, 0.62), JSON.stringify(p));
+    // it begins and ends where it began and ended: whoever goes round it by number meets the same sides
+    assert.deepEqual([V[0], V[V.length - 1]], [P[0], P[P.length - 1]].map(p => p.slice(0, 2)));
   }
 });
 test('a gate stays where it is when a fence gets another corner or a longer end', () => {
