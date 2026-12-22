@@ -124,13 +124,16 @@ with lib.browser() as b:
         ck('the first one stands translucent in its place', g['an'] and g['id'] == g['p'][2] and abs(g['x'] - g['p'][0]) < 0.01 and g['tris'] > 500 and not g['f'], json.dumps(g))
         voll += [('drei', q) for q in J(PRUEF)]
         bild('e_drei_1')
+        frei = [J('GGASSI.U.blick')]
         for k in (1, 2):
             pg.click(f'#ggassi [data-vorschlag="{k}"]')
             steps(2)
             landen()
             bild(f'e_drei_{k + 1}')
+            frei.append(J('GGASSI.U.blick'))
         g2 = J("({ x: GGGEIST.S.x, y: GGGEIST.S.y, id: GGGEIST.S.id, wahl: GGASSI.stand.wahl })")
         ck('a tap on another one shows that one', g2['wahl'] == 2 and (g2['id'] != g['id'] or abs(g2['x'] - g['x']) + abs(g2['y'] - g['y']) > 0.05), json.dumps(g2))
+        ck('the camera looks at each of them near and with nothing standing before it', all(q['frei'] > 0.99 and q['r'] < 13 for q in frei), json.dumps(frei))
         # ---- set it down: the same place, the same way of building
         pg.click('#ggassi [data-vorschlag="0"]')
         steps(2)
@@ -148,6 +151,8 @@ with lib.browser() as b:
         ck('the adviser has no objection (the path before the door takes a bend – the assistant said so)', all(k == 'weg' for k in w), json.dumps(w))
         voll += [('steht', q) for q in J(PRUEF)]
         landen()
+        n = J("({ b: GGASSI.U.blick, bar: getComputedStyle(document.querySelector('.gg-griff-schnell')).display })")
+        ck('set down it is seen from the same side, between the two panels; the quick bar makes room', abs(n['b']['az'] - frei[0]['az']) < 0.5 and n['b']['x'] != frei[0]['x'] and n['bar'] == 'none', json.dumps(n))
         bild('f_steht')
         # ---- the measures (gg/gg_assistent_mass.js)
         if E("!!window.GGASSIMASS"):

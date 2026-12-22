@@ -318,7 +318,7 @@ export const GGASSI = (() => {
     blickAuf(p);
     zeichne();
   }
-  function blickAuf(p) {
+  function blickAuf(p, fest) {
     const a = (p.az * Math.PI) / 180;
     blick(
       {
@@ -329,7 +329,8 @@ export const GGASSI = (() => {
         d: p.B.o.d,
         h: Math.max(1, p.B.facts.first || 1),
       },
-      p.form === 'garten' ? '' : p.wand.replace(/:\d+$/, '')
+      p.form === 'garten' ? '' : p.wand.replace(/:\d+$/, ''),
+      fest
     );
   }
   function geistWeg() {
@@ -350,14 +351,14 @@ export const GGASSI = (() => {
     toast(`„${p.name}“ steht im Entwurf. Strg+Z nimmt es wieder weg.`, 3600);
     zeichne();
     oben();
-    // (its properties stand on the right now: into the free part between the two panels)
-    setTimeout(() => U.an && U.steht === id && blickAuf(p), 80);
+    // (its properties stand on the right now: seen from the same side, into the free part between the two panels)
+    setTimeout(() => U.an && U.steht === id && blickAuf(p, U.blick), 80);
     return id;
   }
   // ---------------- the camera ----------------
   // looks at a thing (or a wall) from where its front looks to, near, with nothing standing before it, in the free part of the picture
   // beside the panel (GBASSIBILD.sicht chooses the side)
-  function blick(D, haus) {
+  function blick(D, haus, fest) {
     const W = stage.clientWidth || 1,
       H = stage.clientHeight || 1,
       l = U.el ? U.el.offsetWidth + 24 : 0,
@@ -373,6 +374,7 @@ export const GGASSI = (() => {
         breit: Math.max(0.35, (W - l - r) / H),
         seit: (l - r) / 2 / H,
         boden: GGANSICHT.boden,
+        fest,
         zu: (a, b) => hind.koerper.some(k => R.durchKoerper(a, b, k)) || hind.kronen.some(k => R.durchKrone(a, b, k)),
       });
     if (!B) return;

@@ -331,7 +331,8 @@ export const GBASSIBILD = (() => {
   // from where nothing stands before it: of some directions the one that sees most of it.
   //   D { x, y, z (the ground there), w (along the wall), d, h, n }
   //   F { fov (degrees, up and down), breit (the free width : the height of the picture), seit (how far right of the picture's middle
-  //       the middle of the free part is, in heights of the picture), boden(x, y), zu(a, b): something stands between the two points }
+  //       the middle of the free part is, in heights of the picture), boden(x, y), zu(a, b): something stands between the two points,
+  //       fest: { az, el } this side only }
   //   → { x, y (what to look at), r, az, el, frei (0…1: how much of it is seen) }
   function sicht(D, F) {
     const RAD = Math.PI / 180,
@@ -345,13 +346,13 @@ export const GBASSIBILD = (() => {
       PKT = [pkt(0, 0.45, 0.4), pkt(0, 0, 0.95)];
     for (const s of [-0.45, 0.45]) PKT.push(pkt(s, 0.45, 0.12), pkt(s, 0.45, 0.6), pkt(s, -0.3, 0.95));
     let best = null;
-    for (const el of [15, 22, 30, 39, 48])
-      for (const a of [16, -16, 4, -4, 28, -28, 42, -42]) {
+    for (const el of F.fest ? [F.fest.el] : [15, 22, 30, 39, 48])
+      for (const a of F.fest ? [F.fest.az - front] : [16, -16, 4, -4, 28, -28, 42, -42]) {
         const e = el * RAD,
           b = a * RAD,
           breite = D.w * Math.cos(b) + D.d * Math.abs(Math.sin(b)),
           hoch = D.h * Math.cos(e) + D.d * Math.sin(e),
-          r = D.d / 2 + Math.max(4.5, breite / (0.74 * t * F.breit), hoch / (0.56 * t)),
+          r = D.d / 2 + Math.max(4.5, breite / (0.9 * t * F.breit), hoch / (0.56 * t)),
           az = (((front + a) % 360) + 360) % 360,
           [s, c] = [Math.sin(az * RAD), Math.cos(az * RAD)],
           x = D.x + c * F.seit * t * r,
