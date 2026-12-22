@@ -1043,7 +1043,10 @@ export const GGLEBEN = (() => {
       S.zu = true;
       return;
     }
+    // closed before the card came: now
+    const fehlt = S.fertig && d && d.fertig && !KA;
     ruhe(S.fertig);
+    if (fehlt) karte();
   }
   // everything away, nothing runs
   function ruhe(karteBleibt) {

@@ -22,8 +22,8 @@ Speicherschlüssel `pav-leben-v1`: `{ v: 1, an: { sprueche, ton, probe }, abz: {
 ## Was gebraucht wird (Ereignisse von `schau` und `mitbau`)
 
 `schau:start`, `schau:schritt`, `schau:phase` (`zu: ''` nach dem letzten Schritt → Feierabend), `schau:griff`, `schau:schlag`, `schau:teil`,
-`schau:pause`, `schau:ende` – so, wie `gg_schau_kern.js` sie heute sendet. Fehlt `schau:schlag`, hält GGTON den Takt selbst.
-Hilfreich, nicht nötig: `dauer` (Sekunden auf dem Schirm) in `schau:griff` – dann endet ein langer Klang genau mit dem Handgriff.
+`schau:pause`, `schau:ende` – so, wie `gg_schau_kern.js` sie heute sendet; `takt` ist der Zeitraffer, `dauer` die Länge in Arbeits-Sekunden (von mir
+ergänzt, eine Zeile in `gg_schau_kern.js`). Fehlt `schau:schlag`, hält GGTON den Takt selbst.
 
 ## Geschicklichkeit für `gg_mitbau.js`
 

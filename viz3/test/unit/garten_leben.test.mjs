@@ -373,6 +373,9 @@ test('skipped to the end and closed: only the card', () => {
   assert.equal(GGLEBEN.stand().karte, true);
   assert.equal(GGLEBEN.stand().laeuft, false);
   assert.ok(!L.sagt.some(s => s.t > 6.1), 'nobody talks after the show is closed');
+  // the last step done and closed in the same moment
+  laufe({ E: [...E.slice(0, 2), { t: 5, name: 'schau:phase', data: { von: 'Ausbau', zu: '' } }, { t: 5.1, name: 'schau:ende', data: { fertig: true, art: 'zuschauen' } }], nach: 3 });
+  assert.equal(GGLEBEN.stand().karte, true);
 });
 
 test('at four times the speed: fewer words, sounds do not pile up', () => {

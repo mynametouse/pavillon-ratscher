@@ -618,7 +618,7 @@ export const GGSCHKERN = (() => {
       const D = B.D;
       if (b <= a || b - a > 3) return;
       for (const g of D.griffe) {
-        if (g.a >= a && g.a < b) melde('schau:griff', { wer: g.wer, art: g.art, an: zuWelt(g.an, [0, 0, 0]), teil: g.teil, takt: Q.raffer(D, g.a) * B.tempoK });
+        if (g.a >= a && g.a < b) melde('schau:griff', { wer: g.wer, art: g.art, an: zuWelt(g.an, [0, 0, 0]), teil: g.teil, takt: Q.raffer(D, g.a) * B.tempoK, dauer: g.b - g.a }); // echt-bauen spiel: dauer
         if (g.b <= a || g.a >= b) continue;
         const q = U.schlaege && U.schlaege(g.art, g.b - g.a);
         if (!q || !(q.takt > 0)) continue;
