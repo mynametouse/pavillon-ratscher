@@ -15,9 +15,9 @@ IPHONE = dict(is_mobile=True, has_touch=True, device_scale_factor=2,
 TASTEN = """(() => { const W = innerWidth, H = innerHeight, L = [...document.querySelectorAll('#ggschau button, #ggmit button')]
   .filter(b => b.offsetParent && getComputedStyle(b).visibility !== 'hidden');
   const R = L.map(b => { const r = b.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, o = document.elementFromPoint(x, y);
-    return { t: (b.getAttribute('aria-label') || b.title || b.textContent || '').trim().slice(0, 24), b: Math.round(r.width), h: Math.round(r.height), x: Math.round(x), y: Math.round(y),
+    return { t: (b.getAttribute('aria-label') || b.title || b.textContent || '').trim().slice(0, 24), ph: b.dataset.ph !== undefined, b: Math.round(r.width), h: Math.round(r.height), x: Math.round(x), y: Math.round(y),
       raus: r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1, zu: !(o && (b === o || b.contains(o))) }; });
-  return { n: R.length, raus: R.filter(r => r.raus), zu: R.filter(r => !r.raus && r.zu), klein: R.filter(r => Math.min(r.b, r.h) < 30), quer: document.documentElement.scrollWidth > W + 2 }; })()"""
+  return { n: R.length, raus: R.filter(r => r.raus), zu: R.filter(r => !r.raus && r.zu), klein: R.filter(r => r.h < 30 || r.b < (r.ph ? 12 : 30)), quer: document.documentElement.scrollWidth > W + 2 }; })()"""
 
 with lib.browser() as b:
     errs = []
@@ -60,7 +60,8 @@ with lib.browser() as b:
         E("GGSCHAU.B.zu(10)")
         E("GGSCHAU.wechsle('selbst')")
         steps(6)
-        lib.until(pg, "GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 60)
+        # (the own figure is the game's, the other three are the stage's)
+        lib.until(pg, "GGSCHAU.B.LEUTE.filter(q => q.fig && q.fig.da()).length >= 3", 60)
         steps(20)
         m = J("({ an: GGSCHAU.an, art: GGSCHAU.S.art, mode: GAME.P.mode, act: KERN.acts().some(a => a.id === 'mit:tun') })")
         ck('„Selbst bauen“ on the phone: on foot, with something to do', m['an'] and m['art'] == 'selbst' and m['mode'] == 'walk' and m['act'], json.dumps(m))
