@@ -56,7 +56,8 @@ with lib.browser() as b:
         steps(4)
         # the normal still frame, as the loop drew it so far
         a0 = E(f"(() => {{ GAME.shot(); return {CANVAS}.toDataURL('image/png'); }})()")
-        p0 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
+        L0 = lib.progs_liste(pg)
+        p0 = len(L0)
         # sample 0: the same frame through the average
         s0 = E(f"(() => {{ const ok = STANDBILD.still(performance.now(), false); return ok ? {CANVAS}.toDataURL('image/png') : ''; }})()")
         d0 = E("([a, b]) => SBT.diff(a, b)", [a0, s0]) if s0 else 999
@@ -77,8 +78,9 @@ with lib.browser() as b:
         more = J("STANDBILD.weiter(performance.now() + 1000)")
         ck('no sample after its count', more is False, str(more))
         ck("the camera's shift is taken back after every sample", not any(views), str(views))
-        p1 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
-        ck('the samples add no shader program', p1 == p0, f'{p0} → {p1}')
+        L1 = lib.progs_liste(pg)
+        p1 = len(L1)
+        ck('the samples add no shader program', p1 == p0, f'{p0} → {p1} ' + ' · '.join(lib.progs_neu(L0, L1))[:900])
         r0, r1 = E("u => SBT.rauh(u)", a0), E("u => SBT.rauh(u)", avg)
         dd = E("([a, b]) => SBT.diff(a, b)", [a0, avg])
         ck('the average is the same picture (mean difference under 3 of 255)', dd < 3.0, f'{dd:.3f}')
