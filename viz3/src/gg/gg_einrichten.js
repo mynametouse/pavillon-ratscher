@@ -148,7 +148,9 @@ export const GGEINR = (() => {
                 : p.c[2] - p.r
               : p.t === 'ball'
                 ? p.c[2] - p.r
-                : 0;
+                : p.t === 'stab'
+                  ? Math.min(p.von[2], p.bis[2])
+                  : 0;
     return L.B.parts.filter(
       p =>
         p.ph !== 4 &&
