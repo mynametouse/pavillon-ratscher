@@ -3,7 +3,7 @@
 # ends at that outline and not at a rectangle; the plants are real small models in one draw call per bed, with one new shader program for all; a
 # bed in winter is another picture than in June; one walks on them; moving and removing leaves nothing behind. Pictures: out/natur_flaechen/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9202 --serve natur_flaechen          (:beet, :wiese … one section)
-import sys, os, json, time, base64
+import sys, os, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
@@ -43,6 +43,8 @@ with lib.browser() as b:
     fr = J("""(() => { const S = GPLAN.site(), T = (window.SITE.trees || []).map(GBLAGE.baum).filter(Boolean), out = [], inP = GBREGELN.inP;
       for (let x = -30; x < 34; x += 1) for (let y = -44; y < 34; y += 1) {
         let ok = true; for (let i = -6; ok && i <= 6; i += 2) for (let j = -7; ok && j <= 7; j += 2) { const p = [x + i, y + j]; if (!inP(p, S.boundary) || S.buildings.some(b => b.foot && inP(p, b.foot))) ok = false; }
+        // (nothing of today in the grass there: the planting holes and paths have no blades)
+        for (let i = -4.5; ok && i <= 4.5; i += 0.5) for (let j = -4.5; ok && j <= 4.5; j += 0.5) if (!(BWKARTE.codeAt(x + i, y + j) & 31)) ok = false;
         if (!ok) continue; let d = 1e9; for (const t of T) d = Math.min(d, Math.hypot(t[0] - x, t[1] - y)); for (const h of HEUTE.values()) if (h.r0) d = Math.min(d, Math.hypot(h.r0.c[0] - x, h.r0.c[1] - y)); out.push([x, y, +d.toFixed(1)]); } return out.sort((a, b) => b[2] - a[2]).slice(0, 5); })()""")
     x, y = (fr[0][0], fr[0][1]) if fr else (-5, -20); print('place', fr, flush=True)
     ansicht('fuss', x - 1.5, y - 7); E("NF.zaehle()")
@@ -80,7 +82,7 @@ with lib.browser() as b:
         p = seite(x - 2.5, y - 2); pg.mouse.move(p[0] - 5, p[1]); steps(1); pg.mouse.dblclick(*p); steps(8)
         L = J("GBAU.state.items.map(i => ({ typ: i.typ, n: i.o.f && i.o.f.p.length, pf: i.o.pflanzung, x: i.x, y: i.y }))")
         ck('a double click sets a finished bed of the chosen card there', len(L) == 1 and L[0]['typ'] == 'beet-frei' and L[0]['n'] >= 7 and L[0]['pf'] == 'praerie' and abs(L[0]['x'] - x + 2.5) < 0.8, json.dumps(L))
-        E("GGZEICHNEN.starte('wiese-frei', { wiese: 'mohn' }, {}); 0"); steps(2); import math
+        E("GG.waehle && GG.waehle(null); 0"); steps(3); E("GGZEICHNEN.starte('wiese-frei', { wiese: 'mohn' }, {}); 0"); steps(2); import math
         W = [(x + 3 + 2.4 * math.cos(a / 16 * 6.283) * (1.15 if a % 5 else 0.85), y + 1 + 3.0 * math.sin(a / 16 * 6.283)) for a in range(17)]
         q = seite(*W[0]); pg.mouse.move(*q); steps(1); pg.mouse.down()
         for w in W[1:]: q = seite(*w); pg.mouse.move(q[0], q[1], steps=3); steps(1)
@@ -92,7 +94,8 @@ with lib.browser() as b:
     def wiese():
         i = setz('wiese-frei', x, y)
         inn, aus = J(f"NF.rand({i}, 0.3)"), J(f"NF.rand({i}, -0.35)")
-        ck('the meadow grows inside its outline, the lawn outside', all(v == 4 for v in inn) and sum(1 for v in aus if v in (1, 18)) >= 0.85 * len(aus), json.dumps([inn, aus]))
+        # (31: the sward of a hay meadow without its flowers – the flowers are the meadow's own, bewuchs/bw_phaeno.js)
+        ck('the meadow grows inside its outline, the lawn outside', all(v == 31 for v in inn) and sum(1 for v in aus if v in (1, 18)) >= 0.85 * len(aus), json.dumps([inn, aus]))
         print('     ', json.dumps([J("NF.zaehle()"), J("NF.dinge()"), J("GBGRUEN3D.S")]), flush=True)
         bild('wiese_fuss', fuss(x - 1.5, y - 5.2, 14, -12)); bild('wiese_nah', fuss(x + 0.5, y - 2.3, 0, -34)); bild('wiese_tief', fuss(x - 0.8, y - 3.2, 12, -4, 60, 0.7))
         ansicht('vogel'); bild('wiese_vogel', f"GAME.orbit(200, 38, 12, [{x}, {y}, 0.3])"); ansicht('fuss', x - 1.5, y - 5.2); leer()
@@ -109,23 +112,30 @@ with lib.browser() as b:
             setz('beet-frei', x + (-4 if k % 2 == 0 else 3), y - 4.5 + (k // 2) * 5, json.dumps({'pflanzung': st, 'rand': rd}))
         bild('raender_fuss', fuss(x - 4.5, y - 8, 8, -16)); bild('raender_nah', fuss(x - 3, y - 6.6, -10, -36)); ansicht('vogel'); bild('raender_vogel', f"GAME.orbit(190, 48, 15, [{x}, {y - 2}, 0.3])"); ansicht('fuss', x - 1.5, y - 7); leer()
 
-    def karten():
-        # the pictures of the library: every card of my types, 400 × 300, at most 30 kB, seen from the front left a little above (for viz3/extra/garten-bilder)
-        ziel = os.path.join(OUT, 'karten'); os.makedirs(ziel, exist_ok=True)
-        E("CLOCK.t += 9 * 1440; CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 15 * 60 + 20; DN.update(true); 0"); steps(4); lib.settle_light(pg); klein = []
-        L = J("GBKAT.TYPEN.filter(T => /^(beet|wiese|rasen|platz|teich|huegel)-frei$/.test(T.id)).flatMap(T => [{ key: 'bau-' + T.id, typ: T.id, o: {} }, ...(T.karten || []).map(c => ({ key: 'bau-' + T.id + '-' + c.id, typ: T.id, o: c.o }))])")
-        for c in L:
-            i = setz(c['typ'], x, y, json.dumps(c['o'])); m = J(f"(() => {{ const B = GB3D.LIVE.get({i}).B; return [B.o.w, B.o.d, B.top || 0.5]; }})()")
-            R, el, bl = 1.02 * max(m[0], m[1] * 1.25) + 1.6, 27, 24; import math
-            cx, cy = x - math.sin(math.radians(bl)) * R * math.cos(math.radians(el)) * 1.32, y - math.cos(math.radians(bl)) * R * math.cos(math.radians(el)) * 1.32; h = R * math.sin(math.radians(el)) * 1.32 + 0.2
-            v = f"GAME.view({cx}, {cy}, KERN.ground({x}, {y}) + {h}, {bl}, {-el}, 32)"; E(v + '; 0'); steps(3); E(v + '; 0'); E('GAME.shot()')
-            u = E("(() => { const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), H = c.height, W = Math.round(H * 4 / 3); k.width = 400; k.height = 300; const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, (c.width - W) / 2, 0, W, H, 0, 0, 400, 300); let q = 0.88, u; do { u = k.toDataURL('image/jpeg', q); q -= 0.03; } while ((u.length - 23) * 0.75 > 29500 && q > 0.4); return u; })()")
-            d = base64.b64decode(u.split(',')[1]); open(os.path.join(ziel, c['key'] + '.jpg'), 'wb').write(d); klein.append(len(d)); print('card', c['key'], len(d), flush=True); leer()
-        ck('a picture for every card, at most 30 kB', len(klein) == len(L) and max(klein) <= 30000, json.dumps(klein))
+    def huegel():
+        # the lawn itself rises: the ground under the walker, a bench stands on it, a bed and a path lie over it; no edge at its rim; gone, the ground is as it was
+        g0 = J(f"[[0,0],[2.2,1],[-2,-1.2],[4.5,0],[0,4.2]].map(d => KERN.ground({x} + d[0], {y} + d[1]))"); E(fuss(x - 1.5, y - 7, 12, -9) + '; 0'); steps(3); a = J("NF.zaehle()")
+        i = setz('huegel-frei', x, y, "{ h: 0.6 }"); M = J("GBHUEGEL3D.LAGE.map(m => ({ h: m.F.hoch, m3: m.F.m3, steil: m.F.steil }))"); c = J("NF.zaehle()")
+        g1 = J(f"[[0,0],[2.2,1],[-2,-1.2],[4.5,0],[0,4.2]].map(d => KERN.ground({x} + d[0], {y} + d[1]))")
+        print('     ', json.dumps([M, [round(q - p, 3) for p, q in zip(g0, g1)], a, c, J("NF.dinge()")]), flush=True)
+        ck('the ground rises under the mound and stays level beyond its rim', len(M) == 1 and 0.45 < g1[0] - g0[0] < 0.7 and all(abs(g1[k] - g0[k]) < 0.002 for k in (3, 4)), json.dumps([g0, g1]))
+        # its skin is drawn with the garden's own ground: no program more, and it lies on the ground everywhere (never under it)
+        h = J(f"(() => {{ const L = GB3D.LIVE.get({i}), me = L.group.children.find(q => q.userData.gbau && q.material === GBHUEGEL3D.boden()), p = me && me.geometry.attributes.position, v = new THREE.Vector3(); let lo = 1e9, hi = -1e9; if (p) {{ L.group.updateMatrixWorld(true); for (let k = 0; k < p.count; k++) {{ v.fromBufferAttribute(p, k).applyMatrix4(me.matrixWorld); const d = v.y - KERN.ground(v.x, -v.z); lo = Math.min(lo, d); hi = Math.max(hi, d); }} }} return p ? [lo, hi, p.count] : null; }})()")
+        ck('its skin is the garden\'s ground, laid on its heights', h and h[0] > -0.004 and h[1] < 0.02 and c['programs'] - a['programs'] <= 1, json.dumps([h, a['programs'], c['programs']]))
+        bild('huegel_fuss', fuss(x - 1.5, y - 7, 12, -9)); bild('huegel_tief', fuss(x - 4.5, y - 3.8, 50, -3, 60, 0.6))
+        # what stands on it stands on it
+        b = setz('gartenbank', x, y + 0.2, '{}', 200); z = J(f"[GB3D.LIVE.get({b}).gz, KERN.ground({x}, {y + 0.2})]")
+        ck('a bench set on the mound stands on it', z and abs(z[0] - z[1]) < 0.02 and z[0] - g0[0] > 0.4, json.dumps(z))
+        bild('huegel_bank', fuss(x - 3.4, y - 5.4, 32, -10)); ansicht('vogel'); bild('huegel_vogel', f"GAME.orbit(215, 26, 13, [{x}, {y}, 0.3])"); ansicht('fuss', x - 1.5, y - 7); leer()
+        g2 = J(f"[[0,0],[2.2,1],[-2,-1.2],[4.5,0],[0,4.2]].map(d => KERN.ground({x} + d[0], {y} + d[1]))")
+        ck('taken away: the ground is as it was', all(abs(p - q) < 1e-6 for p, q in zip(g0, g2)) and not J("GBHUEGEL3D.LAGE.length"), json.dumps([g0, g2]))
+        for k, de in enumerate(('wiese', 'beet')):
+            setz('huegel-frei', x + (-3.6 if k == 0 else 3.6), y, json.dumps({'decke': de, 'h': 0.6}))
+        bild('huegel_decken', fuss(x - 1, y - 8.5, 6, -11)); ansicht('vogel'); bild('huegel_decken_vogel', f"GAME.orbit(200, 32, 17, [{x}, {y}, 0.3])"); ansicht('fuss', x - 1.5, y - 7); leer()
 
     try:
-        if NUR == ['karten']: karten()
         if NUR == ['jahr']: teil('jahr', jahr)
+        if NUR == ['huegel']: teil('huegel', huegel)
         teil('beet', beet)
         teil('wiese', wiese)
         teil('maus', maus)

@@ -80,6 +80,8 @@ def rezept(e):
         return dict(dreh=0, el=30, fov=30, gruppe=5, frei=True, monat=MONAT.get(e['id'], 0), eng=ENG.get(e['id'], 1))
     if e['gruppe'] == 'Hecken und Zäune':
         return dict(dreh=60, el=18, fov=30)       # along their length, at an angle
+    if e['id'].startswith(('beet-frei', 'wiese-frei', 'huegel-frei')):
+        return dict(dreh=30, el=25, fov=30)       # natur-flaechen: what grows and rises, seen from lower
     if e['id'] == 'wiese':
         return dict(dreh=35, el=24, fov=30)       # the flower meadow: its flowers seen from lower, else they are dots
     if e['fl']:
