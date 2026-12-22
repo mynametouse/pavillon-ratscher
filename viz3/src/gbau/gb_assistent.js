@@ -965,15 +965,23 @@ export const GBASSI = (() => {
     const f = form === 'giebel' ? PR.first(w.W.R) : null,
       s = f ? f.s : w.s,
       t = o.d / 2 + 0.3,
-      x = w.W.a[0] + w.e[0] * s + w.n[0] * t,
-      y = w.W.a[1] + w.e[1] * s + w.n[1] * t,
-      wunsch = Object.assign({}, o, { formw: form }),
-      full = GBKAT.opts(T.id, wunsch);
+      H = [{ key: w.key, name: w.haus, W: [w.W] }],
+      tabu = hindernis(ort, w.key),
+      wunsch = Object.assign({}, o, { formw: form });
+    let full = GBKAT.opts(T.id, wunsch);
     if (o.wa) {
       full.wa = true;
       full.w = T.def.w;
     }
-    const q = PR.ort(T, full, x, y, [{ key: w.key, name: w.haus, W: [w.W] }], hindernis(ort, w.key));
+    let q = PR.ort(T, full, w.W.a[0] + w.e[0] * s + w.n[0] * t, w.W.a[1] + w.e[1] * s + w.n[1] * t, H, tabu);
+    // the width that fits best is found: from here on it is a size like any other (left to itself, a winter garden would choose its
+    // depth anew as well when it is set down, and stand deeper than it was shown)
+    if (o.wa && q && q.F.form === form) {
+      Object.assign(wunsch, { w: q.F.w, d: q.F.d });
+      delete wunsch.wa;
+      full = GBKAT.opts(T.id, wunsch);
+      q = PR.ort(T, full, q.x, q.y, H, tabu);
+    }
     if (!q || q.F.form !== form) return null;
     const { F } = q,
       voll = Object.assign({}, wunsch, PR.optionen(q, full)),

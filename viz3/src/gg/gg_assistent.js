@@ -53,6 +53,7 @@ export const GGASSI = (() => {
     html2: '',
     fehler: '',
     ms: { waende: 0, suche: 0 },
+    blick: null, // where the camera was last sent to (tests)
   };
   let G = null,
     off = null;
@@ -313,8 +314,18 @@ export const GGASSI = (() => {
       schild: false,
     });
     if (!ok) console.warn('GGASSI: keine Vorschau', p.id);
-    const v = [-Math.cos((p.az * Math.PI) / 180), Math.sin((p.az * Math.PI) / 180)];
-    blick(p.x, p.y, v, Math.max(p.B.o.w, p.B.o.d) * 1.9 + 7.5);
+    const a = (p.az * Math.PI) / 180;
+    blick(
+      {
+        x: p.x,
+        y: p.y,
+        n: [-Math.cos(a), Math.sin(a)],
+        w: p.B.o.w,
+        d: p.B.o.d,
+        h: Math.max(1, p.B.facts.first || 1),
+      },
+      p.form === 'garten' ? '' : p.wand.replace(/:\d+$/, '')
+    );
     zeichne();
   }
   function geistWeg() {
@@ -338,22 +349,44 @@ export const GGASSI = (() => {
     return id;
   }
   // ---------------- the camera ----------------
-  // looks at a place from the front (v: the way from the wall to the onlooker), a little from the side, so that it stands in the free
-  // part of the picture beside the panel
-  function blick(x, y, v, r) {
+  // looks at a thing (or a wall) from where its front looks to, near, with nothing standing before it, in the free part of the picture
+  // beside the panel (GBASSIBILD.sicht chooses the side)
+  function blick(D, haus) {
     const W = stage.clientWidth || 1,
       H = stage.clientHeight || 1,
-      frei = [U.el ? U.el.offsetWidth + 24 : 0, G.el.eig && !G.el.eig.hidden ? G.el.eig.offsetWidth + 24 : 0],
-      az = ((Math.atan2(v[0], v[1]) * 180) / Math.PI + 32 + 360) % 360,
-      a = (az * Math.PI) / 180,
-      px = (frei[0] - frei[1]) / 2,
-      weit = r * Math.min(1.5, Math.max(1, W / Math.max(300, W - frei[0] - frei[1]))),
-      d = (px * 2 * weit * Math.tan(((cam.fov || 50) * Math.PI) / 360)) / H;
-    GGANSICHT.S.eigen = { az, el: 17 };
-    G.ansicht('vogel', { x: x + Math.cos(a) * d, y: y - Math.sin(a) * d, r: weit });
+      l = U.el ? U.el.offsetWidth + 24 : 0,
+      r = G.el.eig && !G.el.eig.hidden ? G.el.eig.offsetWidth + 24 : 0,
+      // (the house it leans on is behind it, never before it)
+      hind = GGANSICHT.hindernisse(
+        !haus ? null : haus.startsWith('p:') ? { art: 'bau', id: +haus.slice(2) } : { art: 'bestand', id: haus }
+      ),
+      R = GGANSICHT.rein,
+      B = BILD.sicht(Object.assign({ z: GGANSICHT.boden(D.x, D.y) }, D), {
+        // (the Vogelblick’s own field of view: what the camera has now may still be that of the plan)
+        fov: P.mode === 'orbit' ? cam.fov : 45,
+        breit: Math.max(0.35, (W - l - r) / H),
+        seit: (l - r) / 2 / H,
+        boden: GGANSICHT.boden,
+        zu: (a, b) => hind.koerper.some(k => R.durchKoerper(a, b, k)) || hind.kronen.some(k => R.durchKrone(a, b, k)),
+      });
+    if (!B) return;
+    U.blick = B;
+    GGANSICHT.S.eigen = { az: B.az, el: B.el };
+    G.ansicht('vogel', { x: B.x, y: B.y, r: B.r });
   }
   function blickWand(w) {
-    if (w) blick(w.m[0] + w.n[0] * 1.2, w.m[1] + w.n[1] * 1.2, w.n, 13);
+    if (w)
+      blick(
+        {
+          x: w.m[0] + w.n[0] * 0.2,
+          y: w.m[1] + w.n[1] * 0.2,
+          n: w.n,
+          w: Math.min(3.6, w.L),
+          d: 0.4,
+          h: Math.max(2.4, w.hoch || 0),
+        },
+        w.key
+      );
   }
   // ---------------- the marks over the picture: a number at every wall that comes into question ----------------
   let OV = null;
