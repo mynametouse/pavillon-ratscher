@@ -280,6 +280,7 @@ gg/gg_rahmen.js             # Garten gestalten: bar, views, one undo, drafts, ke
 gg/gg_bibliothek.js         # Garten gestalten: the library – shelves, search, cards; arms what is set next (GG.bibliothek)
 gg/gg_eigenschaften.js      # Garten gestalten: the properties of what is chosen – thing, plant, pavilion, building of today (GG.eigenschaften)
 gg/gg_bestand.js            # garten-bestand the buildings of today changed in the workplace: move, turn, take away, replace (GGBEST)
+gg/gg_luftbild.js           # luftbild the official aerial photo over the plan, today put right against it (GGLUFT)
 gg/gg_datei.js              # garten-richtig drafts as files: one or all saved as a download, loaded into free drafts (GGDATEI)
 gg/gg_anbau.js              # garten-anbau a lean-to in the properties: where it leans, how it was fitted; the veranda's railings (GGANBAU)
 gg/gg_umbau.js              # garten-umbau a building of today in the properties: paint the façade, cover the roof anew, what it takes (GGUMBAU)

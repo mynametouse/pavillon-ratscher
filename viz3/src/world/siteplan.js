@@ -710,9 +710,18 @@ export const SITEPLAN = (() => {
     };
     for (const [k, cls] of L) {
       if (k === '_pav') {
-        put(pr(...LAGE.nach(2.2, 2), 7.5), 'Pavillon', cls);
+        // (22.12.2026: in today's garden it is the garage that stands there, or the bare slab where a draft moved it away)
+        const G = window.GARAGE,
+          heute = !((window.PHASE | 0) > 0);
+        put(
+          pr(...LAGE.nach(heute ? 2 : 2.2, 2), heute ? 2.4 : 7.5),
+          heute ? (G && G.stand ? 'Platte' : 'Garage') : 'Pavillon',
+          cls
+        );
         continue;
       }
+      // … and the garage by the workshop stands only with the pavilion, or where a draft put it
+      if (k === 'garage' && !((window.PHASE | 0) > 0) && !(window.GARAGE && window.GARAGE.stand === 'neu')) continue;
       const B = BUILD[k],
         R = B.weg ? [] : bldRects(B); // garten-bestand: one taken away in the draft has no label
       if (R.length) put(pr(R[0].c[0], R[0].c[1], 2.6), B.short, cls);
