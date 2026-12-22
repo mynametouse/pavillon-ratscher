@@ -212,6 +212,11 @@ export const GBLISTE = (() => {
         ['Tellerkopfschrauben', 0.45, false],
         ['Weidenruten', 14, false],
         ['Haselpfähle', 1.8, true],
+        // natur-linien: what a fence along a curve is made of
+        ['Kastanienpfähle', 6.5, false],
+        ['Staketenzaun Kastanie', 17, false],
+        ['Spaltpfosten Eiche', 24, true],
+        ['Spaltriegel Eiche', 13, true],
         ['Torbeschlag', 48, false],
         // garten-wasser2: the spring stone with what belongs to it, by its class (gb_bau.js QUELLE)
         ['Quellstein 40', 95, false],
