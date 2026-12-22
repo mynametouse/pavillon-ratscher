@@ -240,7 +240,7 @@ export const GGGRIFF = (() => {
       ohne: a.art === 'bau' ? a.hand || 0 : 0,
       mass:
         tor && tor.zaun
-          ? RN.de(tor.w) + ' m · reiht sich ein: ' + tor.name
+          ? schildTor(tor)
           : an && an.F
             ? `${RN.de(an.F.w)} × ${RN.de(an.F.d)} m · ${an.F.name.toLowerCase()}${an.F.form === 'giebel' ? ', First unter First' : ''}`
             : undefined,
@@ -377,6 +377,10 @@ export const GGGRIFF = (() => {
     }
     return L;
   }
+  // the gate's label in words: its length, and the fence it takes its place in (its name) – the same words in the
+  // Vogelblick and on foot (garten-griff3); the plan's own outline (gbau/gb_modus.js draw) would take them from here too
+  const schildTor = tor => (tor && tor.zaun ? RN.de(tor.w) + ' m · reiht sich ein: ' + tor.name : undefined);
+
   // The fence piece a gate of this type, held at (x, y), takes its place in – the nearest within reach (14 pixels of the picture,
   // half a metre to a metre): { x, y, az, w, zaun: the piece's id, name, links, rechts, luecke } (gg_griff_rein.js torInZaun), or null.
   // von = { x, y, az }: where the gate stands now (a gate that is moved; ohne: its id) – the fence closes behind it first (luecke,
@@ -1594,7 +1598,7 @@ export const GGGRIFF = (() => {
           ohne: g.ding.id,
           schild: true,
           rand: true,
-          mass: g.tor && g.tor.zaun ? RN.de(g.tor.w) + ' m · reiht sich ein: ' + g.tor.name : undefined,
+          mass: g.tor && g.tor.zaun ? schildTor(g.tor) : undefined,
         }) || S.zeigt;
     else if (l) S.zeigt = GGGEIST.zeige('pflanze', l.pid, { x: g.x, y: g.y, schild: true }) || S.zeigt;
     else weg();
@@ -2109,6 +2113,8 @@ export const GGGRIFF = (() => {
     // von = { x, y, az }: where a gate that is dragged stood (the plan moves the thing itself while it drags) – the answer then also
     // has luecke: { id, weg, x, y, w } – the fence piece that closes the gap there
     // (places to a tenth of a millimetre, as the plan keeps them)
+    // the gate's label in words (length, and the fence it takes its place in) – for the plan and for tests
+    schildTor,
     torOrt(it, x, y, von) {
       const tp = S.an ? torOrt(it.typ, it.o, x, y, it.az, it.id || 0, von || null) : null,
         r4 = q => {
