@@ -1,3 +1,4 @@
+# V22f: the photo over the plan (gg/gg_luftbild.js), today put right by dragging (gg/gg_bestand.js), the garden mode begins with the garage
 garten_luftbild
 garten_richtig
 garten_bestand
