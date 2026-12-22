@@ -1,0 +1,143 @@
+// natur-nah: where the small things sit – pure, no browser
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBNAH } from '../../src/gbau/gb_nah.js';
+import { NAHREIN } from '../../src/render/nah_rein.js';
+import { NAHZELLEN } from '../../src/render/nah_zellen.js';
+
+const SCHRAUBE = new Set(['torx', 'kreuz', 'nagel', 'nagelalt']);
+const bau = (typ, o = {}, az = 0) => {
+  const B = GBBAU.build(typ, o);
+  return { B, A: GBNAH.alles(B, { az, key: typ }), K: B.parts.map((p, i) => GBNAH.koerper(p, i)).filter(Boolean) };
+};
+const add = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const nord = (n, az) => GBNAH.welt(az, n[0], n[1])[1];
+
+test('a screw only where wood lies on wood: a board under its head, a timber thick enough to hold it right behind', () => {
+  for (const [typ, o] of [
+    ['laube', {}],
+    ['laube', { wand: 'stulp' }],
+    ['pulthaus', {}],
+    ['holzdeck', {}],
+    ['hochbeet', {}],
+    ['gartenbank', {}],
+    ['lattenzaun', {}],
+    ['sitzpavillon', {}],
+  ]) {
+    const { A, K } = bau(typ, o),
+      S = A.D.filter(d => SCHRAUBE.has(d.z)),
+      holz = K.filter(k => k.a === 'holz' || k.a === 'lack');
+    assert.ok(S.length > 12, `${typ}: some at all (${S.length})`);
+    for (const d of S) {
+      const unter = holz.filter(k => k.D < 0.047 && k.drin(add(d.p, d.n, -0.004)));
+      assert.ok(unter.length, `${typ}: there is a board under the head at ${d.p.map(v => v.toFixed(3))}`);
+      // going in: within 5 cm a second piece that is no thin board
+      let traegt = false;
+      for (let t = 0.012; t < 0.08; t += 0.003)
+        if (holz.some(k => unter.some(b => b !== k) && k.D > 0.026 && !k.tafel && k.drin(add(d.p, d.n, -t))))
+          traegt = true;
+      assert.ok(traegt, `${typ}: something to hold it behind ${d.p.map(v => v.toFixed(3))}`);
+      // and nothing before it: one can see it
+      assert.ok(!K.some(k => k.drin(add(d.p, d.n, 0.01))), `${typ}: open to the air`);
+    }
+  }
+});
+
+test('the screws of a wall stand in rows over the studs, not between them', () => {
+  const { B, A } = bau('laube', { wand: 'stulp', fenster: 'keine' }),
+    front = A.D.filter(
+      d => SCHRAUBE.has(d.z) && d.n[1] > 0.9 && Math.abs(d.p[1] - 1.2) < 0.01 && Math.abs(d.p[0]) > 0.6 && d.p[2] > 0.4
+    ),
+    pfosten = B.parts.filter(p => p.bt === 'Pfosten' && p.bg === 'v').map(p => [p.a[0], p.a[1]]),
+    waag = B.parts
+      .filter(p => /Schwelle|Rähm|Riegel|Sturz/.test(p.bt || '') && p.bg === 'v')
+      .map(p => [p.a[4], p.a[5]]);
+  assert.ok(front.length > 20, 'a front with screws ' + front.length);
+  for (const d of front)
+    assert.ok(
+      pfosten.some(([a, b]) => d.p[0] > a && d.p[0] < b) || waag.some(([a, b]) => d.p[2] > a && d.p[2] < b),
+      'over a timber ' + d.p.map(v => v.toFixed(3))
+    );
+  // one over the other: on the same stud their places differ by a few millimetres only
+  const [a, b] = pfosten.find(q => q[0] > 0.6),
+    am = front
+      .filter(d => d.p[0] > a && d.p[0] < b && !waag.some(([z0, z1]) => d.p[2] > z0 && d.p[2] < z1))
+      .map(d => d.p[0]);
+  assert.ok(am.length > 6 && Math.max(...am) - Math.min(...am) < 0.012, 'a straight row ' + am.length);
+});
+
+test('moss goes by the compass: on the north side, never on a wall in the southern sun', () => {
+  assert.equal(GBNAH.feucht(-1, 0, 0.1), 0, 'south wall');
+  assert.ok(GBNAH.feucht(1, 0, 0.1) > 0.95, 'north wall, at its foot');
+  assert.ok(GBNAH.feucht(0, 0, 0.1) < 0.3, 'east and west: hardly');
+  assert.ok(GBNAH.feucht(1, 0, 2) < GBNAH.feucht(1, 0, 0.1), 'less further up');
+  assert.ok(GBNAH.feucht(0.5, 0.86, 2.5) > 2 * GBNAH.feucht(-0.5, 0.86, 2.5), 'a roof: north slope before south slope');
+  for (const typ of ['laube', 'hochbeet', 'pulthaus'])
+    for (const az of [0, 90, 180, 247]) {
+      const { A } = bau(typ, { alter: 'moos' }, az),
+        G = A.D.filter(d => /^(moos|algen)/.test(d.z) && Math.abs(d.n[2]) < 0.35);
+      assert.ok(G.length > 0, `${typ} ${az}: some`);
+      for (const d of G)
+        assert.ok(nord(d.n, az) > -0.25, `${typ} ${az}: ${d.z} on a wall turned ${nord(d.n, az).toFixed(2)} north`);
+      assert.ok(G.filter(d => nord(d.n, az) > 0.5).length >= G.length * 0.6, `${typ} ${az}: most of it north`);
+    }
+});
+
+test('no web in a door’s opening or its swing; webs hang where there is a corner to hold them', () => {
+  for (const typ of ['laube', 'pulthaus', 'blockhaus', 'schuppen', 'sauna']) {
+    const { B, A } = bau(typ, {});
+    for (const d of B.doors) {
+      const mx = d.ay ? d.x : d.x + (d.dir * d.w) / 2,
+        my = d.ay ? d.y + (d.dir * d.w) / 2 : d.y;
+      for (const f of A.F)
+        for (const q of [f.slice(0, 3), f.slice(3, 6)])
+          assert.ok(
+            !(q[2] < d.z1 && q[2] > d.z0 && Math.hypot(q[0] - mx, q[1] - my) < d.w),
+            typ + ': a web in the door'
+          );
+    }
+  }
+  assert.ok(
+    bau('sitzpavillon', {}).A.F.length + bau('pergola', {}).A.F.length > 100,
+    'some in the angles of the braces'
+  );
+});
+
+test('a sawn end has its rings only where one sees it, as big as the timber', () => {
+  const { A, K } = bau('gartenbank', {}),
+    H = A.D.filter(d => d.z === 'hirn');
+  assert.ok(H.length >= 8);
+  for (const d of H) {
+    assert.ok(!K.some(k => k.drin(add(d.p, d.n, 0.006))), 'nothing before it');
+    const k = K.find(q => q.drin(add(d.p, d.n, -0.004)));
+    assert.ok(k && k.a === 'holz' && d.w <= k.B + 0.001 + k.D && d.h < 0.4);
+    assert.ok(d.uv[0] >= 0 && d.uv[2] <= 1 && d.uv[1] >= 0 && d.uv[3] <= 1);
+  }
+});
+
+test('the same thing gives the same details; every picture named is on the sheet; numbers are finite', () => {
+  for (const typ of ['laube', 'trockenmauer', 'sitzpavillon', 'holzlager', 'hochbeet']) {
+    const a = bau(typ, {}, 30).A,
+      b = bau(typ, {}, 30).A;
+    assert.deepEqual(a.D.length, b.D.length);
+    assert.deepEqual(a.D[5], b.D[5]);
+    for (const d of a.D) {
+      assert.ok(NAHZELLEN[d.z], 'picture ' + d.z);
+      for (const v of [...d.p, ...d.n, ...d.u, d.w, d.h, d.a, d.r]) assert.ok(Number.isFinite(v), typ + ' ' + d.z);
+      assert.ok(d.w > 0 && d.h > 0 && d.w < 2 && d.h < 1, typ + ' ' + d.z + ' size ' + d.w + ' × ' + d.h);
+    }
+    for (const f of a.F) assert.ok(f.length === 9 && f.every(Number.isFinite));
+  }
+});
+
+test('dew: a clear still June morning until about nine, none under cloud, in wind, after noon or in winter', () => {
+  const w = o => NAHREIN.wetter(Object.assign({ h: 6.5, monat: 5, decke: 0.1, wind: 1 }, o));
+  assert.ok(w({}).tau > 0.8);
+  assert.ok(w({ h: 8 }).tau > 0.25);
+  assert.ok(w({ h: 9.1 }).tau === 0 && w({ h: 14 }).tau === 0);
+  assert.ok(w({ decke: 1 }).tau < 0.2 && w({ wind: 7 }).tau < 0.15);
+  assert.equal(w({ monat: 0 }).tau, 0);
+  assert.ok(w({ regen: 1 }).tau === 0 && w({ regen: 1 }).nass === 1);
+  assert.ok(w({ h: 8 }).morgen > 0.5 && w({ h: 13 }).morgen === 0);
+});

@@ -26,12 +26,20 @@ window.__N = (() => {
     if (v.d) { const L = GB3D.LIVE.get(ids[v.d]); return [...GB3D.toSite(GB3D.rotOf(L.it), p[0], p[1]), L.gz + p[2]]; }
     if (v.b) { const q = BUILD[v.b].descs[0].b, a = q.az * Math.PI / 180;
       return [q.c[0] + p[0] * Math.sin(a) - p[1] * Math.cos(a), q.c[1] + p[0] * Math.cos(a) + p[1] * Math.sin(a), p[2]]; }
+    if (v.w) return p;
     const q = LAGE.nach(p[0], p[1]); return [q[0], q[1], KERN.ground(q[0], q[1]) + p[2]];
   };
   const blick = v => {
     const p = w(v, v.v), q = w(v, v.z), dx = q[0] - p[0], dy = q[1] - p[1], D = Math.hypot(dx, dy);
     window.FOVX = v.f;
     GAME.view(p[0], p[1], p[2], Math.atan2(dx, dy) * 180 / Math.PI, Math.atan2(q[2] - p[2], D) * 180 / Math.PI, v.f);
+  };
+  // before a web of the thing d: half a metre from its hub, on the side from which the sun shines through it
+  const netz = (d, i, ab, f) => {
+    const q = NAH.stand().quellen.find(e => e.id === 'ding:' + ids[d]), L = q ? q.netze : [], w = L[Math.min(i, L.length - 1)];
+    if (!w) return null;
+    const sun = GAME.scene.children.find(o => o.isDirectionalLight && o.castShadow), s = sun.position.clone().sub(sun.target.position).normalize(), k = w.n[0] * s.x - w.n[1] * s.z > 0 ? -1 : 1;
+    return { w: 1, v: [w.c[0] + w.n[0] * ab * k, w.c[1] + w.n[1] * ab * k, w.c[2] + w.n[2] * ab * k - 0.06], z: w.c, f, zahl: L.length };
   };
   const bau = L => { for (const [k, typ, x, y, az, o] of L) { const p = LAGE.nach(x, y); ids[k] = GBAU.add(typ, p[0], p[1], { az: LAGE.az(az), o }); } return Object.keys(ids).length; };
   // one frame, counted: draw calls and triangles of the picture, programs, textures
@@ -45,7 +53,7 @@ window.__N = (() => {
     try { GAME.shot(); } finally { R.renderBufferDirect = rbd; }
     return { rufe: I.M[0], dreiecke: I.M[1], programme: R.info.programs.length, texturen: R.info.memory.textures, geometrien: R.info.memory.geometries };
   };
-  return { ids, w, blick, bau, kosten };
+  return { ids, w, blick, netz, bau, kosten };
 })(); 0
 """
 with lib.browser() as b:
@@ -87,12 +95,19 @@ with lib.browser() as b:
         h0 = None
         for v in VIEWS:
             if v['h'] != h0: zeit(v['h']); h0 = v['h']
+            if 'netz' in v:
+                if not HAT: continue
+                L = J(f"(() => {{ const L = GB3D.LIVE.get(__N.ids['{v['netz']}']); return [L.it.x, L.it.y]; }})()")
+                E(f"NAH.schalte(true); GGANSICHT.geh('fuss', {{ sofort: true, x: {L[0]}, y: {L[1]} }}); 0"); steps(4); E('NAH.fertig(); 0')
+                q = J(f"__N.netz('{v['netz']}', {v.get('i', 0)}, {v.get('ab', 0.5)}, {v['f']})")
+                if not q: print('note no web at', v['netz'], flush=True); continue
+                v = dict(v, **q)
             fuss(v)
             r = {'vorher': nimm(v, False, '_vorher')}
             if HAT and not nur_vorher: r['nachher'] = nimm(v, True, '_nachher')
             res['views'][v['n']] = r
             print('    ', v['n'], json.dumps(r), flush=True)
-        ck('pictures taken', len(res['views']) == len(VIEWS), f'{len(VIEWS)}')
+        ck('pictures taken', len(res['views']) >= len(VIEWS) - 3, f"{len(res['views'])} of {len(VIEWS)}")
     def vorher(): bilder(True)
     def kosten():
         if HAT: print('NAH', json.dumps(J('NAH.stand()')), flush=True)

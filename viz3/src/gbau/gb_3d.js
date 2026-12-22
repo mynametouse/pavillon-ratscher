@@ -590,7 +590,8 @@ export const GB3D = (() => {
         cy = (y0 + y1) / 2,
         cz = (z0 + z1) / 2;
       g = new THREE.BoxGeometry(w, h, d);
-      siteUV(g, cx, cy, cz, p.g || longest(w, d, h), [w, d]);
+      // natur-nah: the picture of level boards ('fassH') is turned already – with the wall's own direction it stood upright: seams run level now
+      siteUV(g, cx, cy, cz, p.m === 'fassH' ? 'z' : p.g || longest(w, d, h), [w, d]);
       g.translate(cx, cz, -cy);
     } else if (p.t === 'prism') {
       const sh = new THREE.Shape(),
