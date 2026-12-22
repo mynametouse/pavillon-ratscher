@@ -53,7 +53,8 @@ export const BWKARTE = (() => {
   // ---------- ?lage=echt: track, brook and field where they really lie ----------
   // The maps were made with the axis as it was modelled first (STREAM.AX0): their strips of track, bank and field edge lie turned against
   // the real ones. Near either axis (within the near ground, ±119 m) the class follows from the place beside the real track and brook; what
-  // the old strips covered becomes the field (beyond the track) or meadow (between track and gardens). Everything else stays as mapped.
+  // the old strips covered becomes the field that lies there (beyond the track; west of Hubert's yard on both sides) or meadow (between
+  // track and gardens). Everything else stays as mapped.
   const ECHT = LAGE.an,
     [Q1, Q2] = STREAM.AX0,
     QL = Math.hypot(Q2[0] - Q1[0], Q2[1] - Q1[1]),
@@ -73,6 +74,14 @@ export const BWKARTE = (() => {
     const [t, o] = STREAM.loc(x, y);
     return streifen(t, o, o - STREAM.pathOff(t));
   };
+  // the fields' own class (their crop) at a place well inside each: north of the track, west of Hubert's yard
+  const feld = (x, y) => {
+    const c = S.cells.get(Math.floor(x / CELL) + '_' + Math.floor(y / CELL));
+    if (!c || c.state !== 'ok') return 9 | (5 << 5);
+    const v = c.n - 1 - Math.floor((y - c.j * CELL) / c.res);
+    return c.px[v * c.n + Math.floor((x - c.i * CELL) / c.res)] || 9 | (5 << 5);
+  };
+  const westfeld = (x, y) => x < -35 + (y - 41) * 0.36; // beyond the west edge of Hubert's yard, drawn on to the brook
   function echtCode(x, y, c) {
     if (Math.abs(x) > 119 || Math.abs(y) > 119) return c;
     const [t, o] = STREAM.loc(x, y),
@@ -82,9 +91,11 @@ export const BWKARTE = (() => {
     const s = streifen(t, o, q);
     if (s >= 0) return s;
     const k = c & 31,
-      altStreifen = alt > -4 && alt < 10; // the old strips: track, brook and their edges
-    if (q < 0) return q > -3.8 ? 10 | (4 << 5) : k === 10 || altStreifen ? 9 | (c & 0xe0 || 5 << 5) : c;
-    return k === 9 || k === 10 || k === 8 || k === 3 || (altStreifen && (k === 0 || k === 7)) ? 4 | (5 << 5) : c;
+      acker = k === 9 || k === 10;
+    if (q < 0) return q > -3.8 ? 10 | (4 << 5) : acker || (alt > -4 && alt < 10) ? feld(40, 70) : c;
+    // the old strips: track, brook and their edges, and the field beyond them
+    if (alt > 10 || !(acker || k === 8 || k === 3 || (alt > -4 && (k === 0 || k === 7)))) return c;
+    return westfeld(x, y) ? feld(-80, 50) : 4 | (5 << 5);
   }
   // ---------- the cells ----------
   // new data: the guide starts its refill again (a refill under way would keep rows read before)
@@ -309,8 +320,11 @@ export const BWKARTE = (() => {
     let c;
     const g = S.garden,
       [gx, gy] = LAGE.zurueck(x, y); // the place in the garden's drawing (the map of the garden was made with it)
-    if (g && ECHT && !inPoly(x, y, STREAM.GARTEN)) c = dataAt(x, y);
-    else if (g) {
+    if (g && ECHT && !inPoly(x, y, STREAM.GARTEN)) {
+      c = dataAt(x, y);
+      // what the drawing's border held beyond the real one: Hubert's lawn in the west, Ronald's meadow in the east
+      if (((c & 31) === 1 || (c & 31) === 7) && x > -16 && x < 20 && y > -48 && y < 40) c = (gx > 5 ? 4 : 1) | (5 << 5);
+    } else if (g) {
       const u = Math.floor((gx - g.x0) / g.res),
         v = g.h - 1 - Math.floor((gy - g.y0) / g.res);
       c = u >= 0 && v >= 0 && u < g.w && v < g.h ? g.px[v * g.w + u] : dataAt(x, y);
