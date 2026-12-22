@@ -1,6 +1,7 @@
 lage_schau
 lage_leben
 lage_pavillon
+lage_modi
 garten
 garage
 bach

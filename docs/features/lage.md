@@ -44,10 +44,14 @@ Angabe gilt.
 - `garden/ronald.js` (`RONALD`): Scheune, zwei Dächer, zweite Überfahrt. `garden/hof_hubert.js`: Huberts Hof nach den amtlichen Umrissen.
 - `gbau/gb_rahmen.js`: gespeicherte Pläne und eigene Häuser werden beim Laden in den neuen Rahmen gerechnet und bleiben am selben Fleck im Garten.
 - `game/walkable.js` (`ORT`): Orte hängen an ihrem Gebäude (`haus`), Gemerktes bleibt in Zeichnungsmaßen (`merke`, `lies`).
+- `vehicles/vehicle.js`, `vehicles/trailer.js`: auch der gemerkte Platz von Auto, Traktor und Anhänger. Wer vor der Umstellung gefahren ist, findet das Auto neben
+  dem Tor, nicht quer auf dem Weg. `grenzland/gl_data.js`: Garten und Moped stehen beim Bungalow.
 
 ## Prüfen
 
-`lage_schau` (Bilder beider Fassungen aus denselben Blicken, Winkel Bach zu Wänden), `lage_leben` (Orte, Türen, Tiere), `lage_pavillon`, `lage_dump` (Zahlenvergleich);
+`lage_schau` (Bilder beider Fassungen aus denselben Blicken, Winkel Bach zu Wänden), `lage_leben` (Orte, Türen, Tiere), `lage_pavillon`, `lage_dump` (Zahlenvergleich),
+`lage_modi` (jeder Modus einmal am echten Platz; zu Fuß vom Tor zu jedem Ort, Auto und Traktor durchs Tor, Rasenmäher, Nacht, Nachbarn und Tiere über den Tag;
+einzelne Teile als Argument, z. B. `lage_modi:orte,gang`);
 Einheitentests `viz3/test/unit/lage*.test.mjs`, `nachbarn_echt.test.mjs`. Themenliste: `viz3/extra/lage/tests.txt`.
 
 ## Geschätzt oder offen

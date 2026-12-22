@@ -16,6 +16,7 @@ import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { ANISO, LOAD, markDirty, whenLoaded } from '../core/assets.js';
 import { boardTex } from '../garden/site_base.js';
+import { ORT } from '../game/walkable.js';
 import { PLAY, SFX } from '../game/play.js';
 import { VSND } from './vsound.js';
 import { VEH } from './vehicle.js';
@@ -330,11 +331,9 @@ export const TRAILER = (() => {
   };
   const eyeW = () => toW(0, LD);
   function save() {
+    const q = VEH.orts(ORT.merke, S.st.x, S.st.y, S.st.psi); // lage: in the drawing's coordinates, as the vehicles (vehicle.js)
     try {
-      SAVE.setRaw(
-        LS,
-        JSON.stringify({ x: +S.st.x.toFixed(2), y: +S.st.y.toFixed(2), psi: +S.st.psi.toFixed(4), c: !!S.tow })
-      );
+      SAVE.setRaw(LS, JSON.stringify({ x: +q[0].toFixed(2), y: +q[1].toFixed(2), psi: +q[2].toFixed(4), c: !!S.tow }));
     } catch (e) {}
   }
   // ---------------- pose: on its wheels (balance beams: each wheel on its ground), the drawbar to the hitch or onto the support leg ----------------
@@ -631,7 +630,8 @@ export const TRAILER = (() => {
       sv = JSON.parse(SAVE.raw(LS) || 'null');
     } catch (e) {}
     if (sv && isFinite(sv.x) && isFinite(sv.y)) {
-      Object.assign(S.st, { x: sv.x, y: sv.y, psi: sv.psi || 0 });
+      const q = VEH.orts(ORT.lies, sv.x, sv.y, sv.psi || 0); // lage
+      Object.assign(S.st, { x: q[0], y: q[1], psi: q[2] });
       S.placed = true;
       if (sv.c && v) couple(v, true);
       else pose();
