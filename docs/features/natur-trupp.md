@@ -34,6 +34,40 @@ Person, der Rest hält, schaut, wartet. Jede weitere Hand bringt etwas weniger (
 Stellen des Schritts und auf der Fläche Platz haben; wer keinen Platz hat, bereitet das Nächste vor. Fehlende Hände kosten Zeit (Stütze, zweiter
 Anlauf). 25 kg trägt einer, 60 kg zwei, 95 kg drei; alles über 3 m zwei. **Alles angenommen**, so steht es auch da.
 
+## Schnittstelle für `hand` („Selbst Hand anlegen“) und alle, die wissen wollen, wer gerade was baut
+
+**Wer baut was, wo, wie weit** – eine Abfrage für Zuschauen und Selbstbauen, `null`, solange niemand baut:
+
+```js
+GGTRUPP.jetzt()
+// { art: 'zuschauen' | 'selbst', i, n, titel, phase, k: 0…1 des Schritts, uhr: 'Do 10:45', tag: 4,
+//   leute: [{ w, id, name, ich, tut, k: 0…1, teil, mit: [w …], an: [x, y, z] | null, x, y, z, az, frei }] }
+```
+
+Standort-Meter (x Ost, y Nord, z hoch), Kompassgrad. `tut` ist die Art des Griffs (`schrauben`, `saegen`, `messen`, `wasserwaage`, `bohren`,
+`holen`, `setzen`, `halten` …), sonst `geht`, `tragen`, `aufrichten`, `wartet`. `mit`: wer am selben Teil mit anfasst. `frei`: kann man um etwas
+bitten. Die Reihenfolge ist die der Köpfe. Die Tabelle wird beim nächsten Aufruf überschrieben.
+
+**Ein Platz im Trupp ist der Spieler selbst**: immer der erste Kopf (`GGTRUPP.ich()` → 0 Falko, 1 Christoph, 2 Sarah; `GGTRUPP.da()` → alle, er
+zuerst). Beim Selbstbauen (`GGSCHAU.wechsle('selbst')`) steht er mit `ich: true` in der Tabelle; die Zahl der Leute ändert `GGTRUPP.setze({ n })`,
+Ereignis `trupp:neu`.
+
+**Einen eigenen Griff übernehmen** (statt Balken oder Geschicklichkeitsspiel):
+
+```js
+GGMIT.handwerk('saegen', G => { …; return true; });   // f = null: wieder abmelden
+// G: { art, an: [x, y, z], n: [nx, ny] von dort zu mir, teil, dauer, i, ort: { x, y, z, az },
+//      weit(k), fertig(), ab(), aus: null | f }
+```
+
+`f(G)` wird gerufen, wenn der Spieler an der Stelle E drückt. `true` heißt: ich mache das. Dann bewegt `G.weit(0…1)` die Figur und den Klang,
+`G.fertig()` hakt den Griff ab (Teil sitzt, die anderen arbeiten weiter), `G.ab()` gibt ihn zurück. Geht der Spieler weg, überlässt er den Griff
+den anderen (N) oder endet das Bauen, ruft das Spiel `G.aus()`. Gibt `f` nicht `true` zurück, kommt das Geschicklichkeitsspiel oder die Figur
+macht es allein. Arten, die in den Plänen vorkommen: `messen`, `saegen`, `schneiden`, `bohren`, `schrauben`, `haemmern`, `wasserwaage`, `graben`,
+`schaufeln`, `stampfen`, `mischen`, `giessen`, `abziehen`, `streichen`, `klopfen`, `halten`, `schauen`.
+
+Mehr braucht es nicht: Wege, Tragen, Setzen, Leute, die mithelfen oder das Nächste holen, macht `gg_mitbau.js` weiter wie bisher.
+
 ## Tests
 
 `viz3/test/unit/natur_trupp.test.mjs` (Modell, Zeitplan, Baustelle mit 1 bis 6 Leuten), `viz3/test/natur_trupp.py`.

@@ -328,7 +328,7 @@ export const GGMIT = (() => {
     u.ph = ph;
     u.t = 0;
     u.da = 0;
-    u.warm = false;
+    u.warm = u.lauf = false;
     if (ph === 'heben') {
       const C = trupp(u);
       for (const X of u.X) X.q0 = Q.wendeNah(X.m.a, M.P.pose.get(X.id).q, Q.trageQ(X, C.f));
@@ -631,8 +631,8 @@ export const GGMIT = (() => {
       return;
     }
     if (u.ph === 'tun') {
-      // (mine goes on with the button or the game of skill)
-      if (!ich || M.probe) {
+      // (mine goes on with the button, the game of skill or one's own hands)
+      if (!ich || M.probe || u.lauf) {
         const t0 = u.t;
         u.t += dt * (ich ? 1 : M.eile);
         if (!u.warm) {
@@ -644,7 +644,7 @@ export const GGMIT = (() => {
       rueck(a, u.Z[0], dt);
       if (b) rueck(b, u.Z[1] || neben(u, u.Z[0]), dt);
       arbeite(u, clamp(u.t / u.dauer, 0, ich ? 0.97 : 1));
-      if (!ich && u.t >= u.dauer) abschluss(u);
+      if ((!ich || u.lauf) && u.t >= u.dauer) abschluss(u);
       return;
     }
     if (u.ph === 'heben') {
@@ -831,7 +831,7 @@ export const GGMIT = (() => {
   // { label, orte: [[x, y]] in the building's frame, r, hold, tu }
   function tat() {
     const u = M.mein;
-    if (!u || M.probe || M.pause > 0) return null;
+    if (!u || M.probe || M.hand || u.lauf || M.pause > 0) return null;
     if (u.art === 'richten')
       return {
         label: u.bereit ? 'Rahmen aufrichten, alle zusammen' : 'Die anderen kommen gleich …',
@@ -929,7 +929,7 @@ export const GGMIT = (() => {
     hold: () => {
       const t = jetzt();
       if (!t || !t.hold) return 0;
-      return spielDran(t) ? 0 : t.hold;
+      return eigen(t) || spielDran(t) ? 0 : t.hold;
     },
     holdLabel: () => (M && M.mein && TUN[artVon(M.mein)] ? TUN[artVon(M.mein)] + ' …' : 'Arbeiten …'),
     start() {
@@ -959,8 +959,9 @@ export const GGMIT = (() => {
         t = jetzt();
       if (!u || !t) return;
       if (t.hold) {
+        if (M.hand || u.lauf) return;
         if (u.ph === 'tun') abschluss(u);
-        else beginneSpiel(u, t);
+        else if (!eigen(t) || !beginneHand(u, t)) beginneSpiel(u, t);
       } else if (t.geht && t.tu) t.tu();
     },
     cancel() {
@@ -974,6 +975,60 @@ export const GGMIT = (() => {
     },
   };
   // ---------------------------------------------------------------- the small games of skill (gg/gg_schau_leben.js) ----------------------------------------------------------------
+  // ---------------------------------------------------------------- one's own hands (natur-trupp: what gg/gg_selbst*.js holds on to) ----------------------------------------------------------------
+  // GGMIT.handwerk(art, f) – from now on f does the grips of this kind that are mine (f = null: no longer). f(G) is asked when I begin, E at the
+  // place, and says true when it takes the grip; else the game of skill comes, or the figure does it by itself. G: { art, an [x, y, z], n [nx, ny]
+  // from there to me, teil, dauer, i (step), ort { x, y, z, az } where I stand – site metres, compass –, weit(k) so far it is (0 … 1, the figure
+  // shows that moment and it is heard), fertig(), ab() given up }. When I walk off, leave it to the others or the site closes, G.aus() is called
+  // (if f has set it) and the grip waits for another go.
+  const HANDWERK = new Map();
+  const handwerk = (art, f) => void (f ? HANDWERK.set(art, f) : HANDWERK.delete(art));
+  const eigen = t => !!M.mein && M.mein.art === 'griff' && HANDWERK.has(t.art);
+  function beginneHand(u, t) {
+    const z = u.Z[0],
+      w = M.B.zuOrt(z.x, z.y),
+      an = welt(u.an),
+      l = Math.hypot(w[0] - an[0], w[1] - an[1]) || 1;
+    const dran = () => !!M && !!M.hand && M.hand.G === G,
+      G = {
+        art: t.art,
+        an,
+        n: [(w[0] - an[0]) / l, (w[1] - an[1]) / l],
+        teil: u.teil || null,
+        dauer: u.dauer,
+        i: M.i,
+        ort: { x: w[0], y: w[1], z: ICH.feet, az: M.B.azOrt(z.az) },
+        aus: null,
+        weit(k) {
+          if (!dran()) return;
+          const t0 = u.t;
+          u.t = clamp(k, 0, 1) * u.dauer * 0.999;
+          if (u.t > t0) M.B.griffTakt(u.G, Math.max(1e-3, t0), u.t);
+        },
+        fertig() {
+          if (!dran()) return;
+          M.hand = null;
+          abschluss(u);
+        },
+        ab: () => dran() && handAus(false),
+      };
+    phase(u, 'tun');
+    u.warm = true;
+    klang(u, artVon(u), u.an, u.teil || u.ids[0]);
+    M.hand = { G, u };
+    if (safe(() => HANDWERK.get(t.art)(G), false)) return true;
+    M.hand = null;
+    if (spielDran(t)) phase(u, 'hin');
+    else u.lauf = true;
+    return !!u.lauf;
+  }
+  function handAus(sag = true) {
+    if (!M || !M.hand) return;
+    const { G, u } = M.hand;
+    M.hand = null;
+    if (sag && G.aus) safe(() => G.aus());
+    if (u.stand !== 'fertig') phase(u, 'hin');
+  }
   // not every time: each kind of work once, then again after some others
   function spielDran(t) {
     const G = window.GGLEBEN;
@@ -994,6 +1049,7 @@ export const GGMIT = (() => {
     pr.start();
   }
   function spielAus() {
+    handAus(); // natur-trupp
     if (!M || !M.probe) return;
     const { pr, u } = M.probe;
     M.probe = null;
@@ -1132,7 +1188,7 @@ export const GGMIT = (() => {
   // where the marker points: over the thing itself → [x, y, z] (building's frame) or null
   function zeichen() {
     const u = M.mein;
-    if (!u || M.probe || M.pause > 0) {
+    if (!u || M.probe || M.hand || M.pause > 0) {
       geist(null);
       return null;
     }
@@ -1339,6 +1395,7 @@ export const GGMIT = (() => {
   // ---------------------------------------------------------------- left to the others ----------------------------------------------------------------
   function lass() {
     if (!M || !M.mein || M.pause > 0) return false;
+    handAus(); // natur-trupp
     if (M.probe) {
       const { pr } = M.probe;
       M.probe = null;
@@ -1475,8 +1532,8 @@ export const GGMIT = (() => {
       }
     wachse(dt);
     // a game of skill ends when one walks off
-    if (M.probe) {
-      const z = M.probe.u.Z[0],
+    if (M.probe || M.hand) {
+      const z = (M.probe || M.hand).u.Z[0],
         w = B.zuOrt(z.x, z.y);
       if (Math.hypot(ICH.x - w[0], ICH.y - w[1]) > 1.2) spielAus();
     }
@@ -1544,6 +1601,7 @@ export const GGMIT = (() => {
       still: null,
       tat: null,
       probe: null,
+      hand: null, // natur-trupp: somebody's own hands are at a grip: { G, u }
       zuletzt: new Map(),
       gelesen: new Set(),
       geist: { id: null, mesh: null },
@@ -1623,6 +1681,8 @@ export const GGMIT = (() => {
     lass,
     lassSchritt,
     leute,
+    handwerk,
+    artVon,
     stand,
     einheiten,
     klapp: () => M && M.ui.klapp(),

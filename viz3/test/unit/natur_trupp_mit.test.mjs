@@ -12,7 +12,8 @@ globalThis.addEventListener ||= () => {};
 globalThis.removeEventListener ||= () => {};
 globalThis.document ||= { body: { dataset: {} }, activeElement: null };
 registerHooks({
-  resolve: (s, c, next) => (/\/gg_mitbau\.js$/.test(c.parentURL || '') && SPIEL.test(s) ? next(ERSATZ, c) : next(s, c)),
+  resolve: (s, c, next) =>
+    /\/gg_(mitbau|schau_trupp)\.js$/.test(c.parentURL || '') && SPIEL.test(s) ? next(ERSATZ, c) : next(s, c),
 });
 const E = await import(ERSATZ),
   THREE = await import('three'),
@@ -21,6 +22,7 @@ const E = await import(ERSATZ),
   { GGSCHREIN: R } = await import(GG + 'gg_schau_rein.js'),
   { GGSCHKERN } = await import(GG + 'gg_schau_kern.js'),
   { GGMIT } = await import(GG + 'gg_mitbau.js'),
+  { GGTRUPP } = await import(GG + 'gg_schau_trupp.js'),
   { laeufer } = await import('./daten/laeufer.mjs');
 globalThis.GGSCHAU = { ende() {}, wechsle() {} };
 const ui = { schritt() {}, geschafft() {}, auf() {}, ziel() {}, klapp() {}, weg() {} };
@@ -137,6 +139,122 @@ test('a frame that was raised already stays up when somebody comes', () => {
   assert.ok(GGMIT.leute([0, 1, 2, 3]));
   assert.ok(oben(), 'it lies on the ground again');
   assert.equal(GGMIT.M.J[0].stand, 'fertig');
+  GGMIT.ende();
+  B.ende();
+});
+
+// ---- the interface for gg/gg_selbst*.js (docs/features/natur-trupp.md) ----
+test('who builds what just now: GGTRUPP.jetzt() while one watches and while one builds along', () => {
+  assert.equal(GGTRUPP.jetzt(), null, 'nobody builds');
+  const B = baustelle('pergola', 3),
+    alt = globalThis.GGSCHAU;
+  globalThis.GGSCHAU = { an: true, B, S: { art: 'zuschauen' } };
+  B.zu(1);
+  B.spiel(true);
+  const tut = new Set();
+  let zuZweit = 0;
+  for (let k = 0; k < 900 && B.i < 6; k++) {
+    B.takt(0.05);
+    const J = GGTRUPP.jetzt();
+    assert.equal(J.leute.length, 3);
+    assert.ok(
+      J.k >= 0 && J.k <= 1 && J.i === B.i && J.titel && /^\S\S \d+:\d\d$/.test(J.uhr),
+      JSON.stringify(J).slice(0, 200)
+    );
+    for (const p of J.leute) {
+      tut.add(p.tut);
+      assert.ok(Number.isFinite(p.x + p.y + p.z + p.az) && p.k >= 0 && p.k <= 1 && !p.ich);
+      if (p.an)
+        assert.ok(Math.hypot(p.an[0] - p.x, p.an[1] - p.y) < 3.5, p.name + ' works far from where he stands: ' + p.tut);
+      for (const w of p.mit) {
+        const q = J.leute.find(e => e.w === w);
+        assert.ok(q, 'with somebody who is not there');
+        if (p.tut === 'tragen' && q.tut === 'tragen') zuZweit++;
+      }
+    }
+  }
+  for (const a of ['geht', 'wartet', 'tragen', 'graben']) assert.ok(tut.has(a), a + ' of ' + [...tut]);
+  B.ende();
+  // building along: one of them is I
+  const B2 = los('pergola', 3, 6);
+  globalThis.GGSCHAU = { an: true, B: B2, S: { art: 'selbst' }, ende() {}, wechsle() {} };
+  for (let k = 0; k < 40; k++) GGMIT.takt(0.05);
+  const J = GGTRUPP.jetzt();
+  assert.deepEqual(
+    J.leute.map(p => p.ich),
+    [true, false, false]
+  );
+  assert.ok(Math.hypot(J.leute[0].x - E.P.x, J.leute[0].y - E.P.y) < 0.01, 'I stand where I stand');
+  assert.equal(J.art, 'selbst');
+  GGMIT.ende();
+  B2.ende();
+  globalThis.GGSCHAU = alt;
+});
+
+test('a grip with one’s own hands: asked at the place, it goes as far as they say, is done, or waits again', () => {
+  const B = los('pergola', 2, 6),
+    A = GGMIT.AKT,
+    P = E.P,
+    gerufen = [];
+  let nimmt = true,
+    G = null;
+  for (const art of ['schrauben', 'messen', 'wasserwaage', 'haemmern', 'stampfen'])
+    GGMIT.handwerk(art, g => {
+      gerufen.push(g.art);
+      G = g;
+      g.aus = () => gerufen.push('aus');
+      return nimmt;
+    });
+  // to the next grip of mine: what is to be carried the others do
+  const bis = () => {
+    for (let k = 0; k < 4000; k++) {
+      GGMIT.takt(0.05);
+      const M = GGMIT.M,
+        u = M.mein;
+      if (!u) continue;
+      if (u.art !== 'griff') GGMIT.lass();
+      else if (M.tat && ['schrauben', 'messen', 'wasserwaage', 'haemmern', 'stampfen'].includes(M.tat.art)) {
+        const w = B.zuOrt(u.Z[0].x, u.Z[0].y);
+        P.x = w[0];
+        P.y = w[1];
+        GGMIT.takt(0.05);
+        return u;
+      } else if (M.tat) GGMIT.lass();
+    }
+    return null;
+  };
+  let u = bis();
+  assert.ok(u, 'a grip of mine');
+  A.pos();
+  assert.equal(A.hold(), 0, 'no bar: one’s own hands');
+  A.run();
+  assert.equal(gerufen.length, 1);
+  assert.equal(u.ph, 'tun');
+  GGMIT.takt(0.05);
+  assert.equal(GGMIT.M.tat, null, 'nothing else to press meanwhile');
+  assert.ok(Math.hypot(G.an[0] - G.ort.x, G.an[1] - G.ort.y) < 1.6 && Math.abs(Math.hypot(...G.n) - 1) < 1e-6);
+  G.weit(0.5);
+  GGMIT.takt(0.05);
+  assert.ok(Math.abs(u.t / u.dauer - 0.5) < 0.01 && u.stand === 'dran', 'half way, and it stays there');
+  G.fertig();
+  assert.equal(u.stand, 'fertig');
+  G.fertig(); // twice: nothing
+  // walking off: it is told and waits
+  u = bis();
+  A.pos();
+  A.run();
+  P.x += 3;
+  GGMIT.takt(0.05);
+  assert.equal(gerufen.at(-1), 'aus');
+  assert.ok(u.stand === 'dran' && u.ph === 'hin' && !GGMIT.M.hand);
+  // declined: the figure does it by itself
+  nimmt = false;
+  u = bis();
+  A.pos();
+  A.run();
+  for (let k = 0; k < 200 && u.stand !== 'fertig'; k++) GGMIT.takt(0.05);
+  assert.equal(u.stand, 'fertig');
+  for (const art of ['schrauben', 'messen', 'wasserwaage', 'haemmern', 'stampfen']) GGMIT.handwerk(art, null);
   GGMIT.ende();
   B.ende();
 });

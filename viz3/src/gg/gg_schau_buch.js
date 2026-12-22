@@ -657,6 +657,7 @@ export const GGSCHBUCH = (() => {
           a,
           b: a + d,
           wer: w,
+          mit: (g.mit || []).filter(v => v !== w), // natur-trupp: who does it with him
         },
         zu = Math.hypot(an[0] - c.x, an[1] - c.y) > 0.15 ? azVon(an[0] - c.x, an[1] - c.y) : c.az;
       warte(w, a, x);
@@ -967,7 +968,7 @@ export const GGSCHBUCH = (() => {
           tb = geh(b, A[1], ab);
         t0 = Math.max(ta, tb);
         for (const [k, w] of Lt.entries())
-          tu(w, { art: 'holen', an, teil: T.id, gerade: true }, t0, auf, { trag: L, rolle: k });
+          tu(w, { art: 'holen', an, teil: T.id, gerade: true, mit: Lt }, t0, auf, { trag: L, rolle: k });
         t1 = gemeinsam(Lt, L, Z, v, f);
       }
       seite(L, Z);
@@ -1118,7 +1119,13 @@ export const GGSCHBUCH = (() => {
       u.crew.forEach((w, r) => {
         tu(
           w,
-          { art: g && g.art === 'legen' ? 'legen' : 'setzen', an: erreichbar(an0, cur[w]), n: null, teil: X.id },
+          {
+            art: g && g.art === 'legen' ? 'legen' : 'setzen',
+            an: erreichbar(an0, cur[w]),
+            n: null,
+            teil: X.id,
+            mit: u.crew,
+          },
           a,
           d,
           { trag: H.karre != null ? [X] : rest, rolle: r, setzt: X }
@@ -1325,6 +1332,7 @@ export const GGSCHBUCH = (() => {
             art: k ? (g.art === 'messen' ? 'messen' : 'halten') : g.art,
             an: k && z && !g.an2 ? [cur[q].x + (z[0] - cur[w].x), cur[q].y + (z[1] - cur[w].y), z[2]] : z,
             teil: g.teil,
+            mit: crew,
           },
           t,
           d
@@ -1418,7 +1426,7 @@ export const GGSCHBUCH = (() => {
       let a = 0;
       for (const q of Z) a = Math.max(a, geh(q.w, { x: q.von.x, y: q.von.y, az: q.von.az }));
       const id = L.teile.find(q => /^r(ä|ae)hm/.test(q)) || L.teile[0];
-      for (const q of Z) tu(q.w, { art: 'holen', an: q.von.an, teil: null, gerade: true }, a, 0.9);
+      for (const q of Z) tu(q.w, { art: 'holen', an: q.von.an, teil: null, gerade: true, mit: leute }, a, 0.9);
       const zwei = n < 3 ? 1 : 0, // (in two goes)
         b = a + 0.9 + HOCH * (zwei ? 1.75 : 1);
       if (zwei) {
