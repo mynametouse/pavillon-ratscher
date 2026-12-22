@@ -1868,6 +1868,7 @@ export const GBLINIE = (() => {
         name,
         gruppe: 'Hecken und Zäune',
         kind: 'klein',
+        fl: true, // as the hedges and fences in straight pieces: no building, no plan for the crew; it lies on the ground as a line
         frei: 'linie',
         text,
         def: Object.assign(

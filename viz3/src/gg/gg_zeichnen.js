@@ -181,7 +181,12 @@ export const GGZEICHNEN = (() => {
         .map(it => {
           const F = freiTyp(it.typ) && GBKAT.typ(it.typ).frei === 'linie' ? fuer(it.id) : null;
           return F
-            ? { id: it.id, gruppe: F.T.gruppe, L: GBFORM.kurve(F.punkte, false, 0.3), b: F.T.fl ? F.b : 0 }
+            ? {
+                id: it.id,
+                gruppe: F.T.gruppe,
+                L: GBFORM.kurve(F.punkte, false, 0.3),
+                b: F.T.gruppe === 'Hecken und Zäune' ? 0 : F.b,
+              }
             : null;
         })
         .filter(Boolean);
