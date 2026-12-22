@@ -11,11 +11,13 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ANISO, loadModel, markDirty, MODELS, patchSV, plain } from '../core/assets.js';
+import { ANISO, loadModel, markDirty, MODELS, patchSV, pbrMat, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { KM, PAL } from '../garden/garten_kit.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GGDATEN } from './gg_dinge_daten.js';
+import { GGBILDER } from './gg_dinge_bilder.js'; // natur-aussen
+import { GGSCHEIN } from './gg_dinge_schein.js'; // natur-aussen: flames that move, halos, pools of light
 
 export const GGDINGE = (() => {
   const D = GGDATEN,
@@ -83,6 +85,7 @@ export const GGDINGE = (() => {
     // a lantern or a candle: a small flame at the wick, there only while it burns
     if (d.docht) {
       const f = new THREE.Mesh(flamme().geo, flamme().mat);
+      GGSCHEIN.richte(f, 'lohe'); // natur-aussen
       f.position.set(d.docht[0], d.docht[2], -d.docht[1]);
       f.userData.flamme = true;
       f.userData.noMerge = true;
@@ -100,28 +103,11 @@ export const GGDINGE = (() => {
     return { g, tris: Math.round(tris), tex: tex.size, meshes: meshes.length, leuchtet };
   }
   const glows = mt => !!mt.emissiveMap || (mt.emissive.getHex() !== 0 && mt.emissiveIntensity > 0);
-  // the flame of a wick: a drop 3 cm high, one geometry and one material for all (a plain glowing material as the garden's bulbs have)
+  // the flame of a wick: a still drop 4 cm high (natur-aussen: gg_dinge_schein.js), one geometry and one material for all
   let FL = null;
   function flamme() {
-    if (!FL) {
-      const pts = [
-        [0, 0],
-        [0.0045, 0.003],
-        [0.0062, 0.009],
-        [0.0048, 0.017],
-        [0.002, 0.025],
-        [0, 0.031],
-      ].map(([r, y]) => new THREE.Vector2(r, y));
-      FL = {
-        geo: new THREE.LatheGeometry(pts, 8),
-        mat: new THREE.MeshStandardMaterial({
-          color: 0x3a1a06,
-          emissive: 0xffb347,
-          emissiveIntensity: 2.4,
-          roughness: 1,
-        }),
-      };
-    }
+    if (!FL)
+      FL = { geo: D.geo(GK, { t: 'lohe', c: [0, 0, -0.002], r: 0.011, h: 0.042, n: 2 }), mat: GGSCHEIN.flamme() };
     return FL;
   }
   // a copy of a material that compiles to the same shader program (as garden/garten_kit.js twin), its glow switched off
@@ -150,7 +136,23 @@ export const GGDINGE = (() => {
     rag: () => KM.rag,
     karo: () => KM.curtainRed,
     glas: () => KM.glassJar,
+    // natur-aussen: silver-grey boards that stood outside for years, quarry stones, clay plaster, cloth of today's bungalow
+    weather: () => heller(MAT.weather, 2.1, 1.98, 1.8),
+    stein_a: () => GB3D.mat('gel_stein1', {}),
+    stein_b: () => GB3D.mat('gel_stein2', {}),
+    lehm: () => pbrMat('clay', { fallback: 0xc49a6a, color: 0xe0bb8d, nrm: 0.6, env: 0.8 }),
+    wollhell: () => MAT.woolLight,
+    salbei: () => MAT.sage,
+    rostrot: () => MAT.rust,
   };
+  // natur-aussen: a photo material in a lighter tone (its picture is darker than the thing) – same program, another colour
+  function heller(m, r, g, b) {
+    const c = m.clone();
+    delete c.userData.svPatched;
+    patchSV(c);
+    if (c.map) c.color.setRGB(r, g, b);
+    return c;
+  }
   // pictures drawn here when first used: dials of the sauna's gauges, striped cloth, a towel
   function bild(name) {
     const c = document.createElement('canvas'),
@@ -220,7 +222,9 @@ export const GGDINGE = (() => {
         q.fillRect(rnd() * w, rnd() * h, quer ? 1 : 3, quer ? 3 : 1);
       }
     };
-    if (name === 'thermo') zifferblatt(0, 140, 20, '°C', 86, [80, 110]);
+    if (GGBILDER[name])
+      rep = GGBILDER[name](q, c, rnd); // natur-aussen
+    else if (name === 'thermo') zifferblatt(0, 140, 20, '°C', 86, [80, 110]);
     else if (name === 'hygro') zifferblatt(0, 100, 20, '%', 18, null);
     else if (name === 'streifen') {
       // the hammock's cloth: stripes along its length (1 m of the picture across it)
@@ -265,8 +269,11 @@ export const GGDINGE = (() => {
     if (SMAT.has(key)) return SMAT.get(key);
     const side = st.zwei ? THREE.DoubleSide : THREE.FrontSide;
     let m;
+    // natur-aussen: living flames, halos and pools of light (gg_dinge_schein.js)
+    if (key.startsWith('an:lohe')) m = GGSCHEIN.flamme();
+    else if (key.startsWith('an:schein')) m = GGSCHEIN.schein(key.endsWith('rot'));
     // flames: plain, seen from both sides, always glowing (the program of the garden's curtains); embers and bulbs: dark until lit
-    if (art === 'an') m = plain({ color: st.c, emissive: st.glow, emissiveIntensity: 2.4, roughness: 1, side });
+    else if (art === 'an') m = plain({ color: st.c, emissive: st.glow, emissiveIntensity: 2.4, roughness: 1, side });
     else if (art === 'gl') m = plain({ color: st.c, roughness: 0.6, emissiveIntensity: 0, side });
     else if (art === 'pal') m = st.zwei ? PAL.M.double : PAL.M.front;
     else if (st.mat) m = (FOTO[st.mat] || (() => MAT.kvh))();
@@ -292,22 +299,45 @@ export const GGDINGE = (() => {
         } else art = 'eigen';
       }
       const key =
-        art === 'pal' ? 'pal' + (st.zwei ? '2' : '1') : art === 'foto' ? st.mat || 'bild:' + st.bild : art + ':' + p.m;
-      if (!by.has(key)) by.set(key, { mat: stoffMat(key, st, art), art, glow: st.glow, geos: [] });
-      by.get(key).geos.push(ge);
+        art === 'pal'
+          ? 'pal' + (st.zwei ? '2' : '1')
+          : art === 'foto'
+            ? st.mat || 'bild:' + st.bild
+            : art + ':' + p.m + (p.rot ? 'rot' : ''); // natur-aussen: the shine of a fire is redder than a lamp's
+      const eimer = p.teil ? key + '@' + p.teil : key; // natur-aussen: a piece that moves is drawn on its own
+      if (!by.has(eimer))
+        by.set(eimer, {
+          mat: stoffMat(key, st, art),
+          art,
+          glow: st.glow,
+          kraft: st.kraft,
+          m: p.m,
+          teil: p.teil,
+          um: p.um,
+          geos: [],
+        });
+      by.get(eimer).geos.push(ge);
     }
     const inner = new THREE.Group();
     for (const b of by.values()) {
       const ge = b.geos.length > 1 ? mergeGeometries(b.geos) : b.geos[0];
       if (b.geos.length > 1) for (const x of b.geos) x.dispose();
+      // natur-aussen: a piece that moves turns about its own point
+      if (b.teil) ge.translate(-b.um[0], -b.um[2], b.um[1]);
       ge.computeBoundingSphere();
       const m = new THREE.Mesh(ge, b.mat);
+      if (b.teil) {
+        m.position.set(b.um[0], b.um[2], -b.um[1]);
+        m.userData.teil = b.teil;
+      }
       if (b.art === 'an') {
         m.userData.flamme = true;
         m.visible = false;
+        if (b.m === 'lohe' || b.m === 'schein') GGSCHEIN.richte(m, b.m); // natur-aussen
       } else if (b.art === 'gl') {
         m.userData.leucht = true;
         m.userData.glow = b.glow;
+        m.userData.kraft = b.kraft; // natur-aussen: wax glows less than a bulb
       }
       inner.add(m);
     }
@@ -383,10 +413,11 @@ export const GGDINGE = (() => {
           m.userData.eigen = true;
         }
         m.material.emissive.setHex(an ? m.userData.glow || (n && n.farbe) || 0xffd9a0 : 0x000000);
-        m.material.emissiveIntensity = an ? 1.4 : 0;
+        m.material.emissiveIntensity = an ? (m.userData.kraft ?? 1.4) : 0;
       }
     });
     g.userData.an = !!an;
+    GGSCHEIN.merke(g, !!an); // natur-aussen: what burns moves
     markDirty();
     return !!an;
   }
@@ -397,6 +428,7 @@ export const GGDINGE = (() => {
       if (m.isMesh && m.userData.eigen) m.material.dispose();
     });
     if (g.parent) g.parent.remove(g);
+    GGSCHEIN.merke(g, false); // natur-aussen
     markDirty(true);
   }
   // where a use of a placed thing is in the garden: pose { x, y, z, az } as a building's (az: compass direction of the local x axis)
@@ -418,6 +450,45 @@ export const GGDINGE = (() => {
       yaw: n.yaw !== undefined ? ((((pose.az || 0) - 90 + n.yaw) % 360) + 360) % 360 : undefined,
     };
   }
+  // natur-aussen: what of a thing stands on or hangs low over the ground, as boxes on a grid (cells of 10 cm; bigger things: 20) – the ground's
+  // soft shade is worked out from it (gbau/gb_echt.js), as a building's from its parts. null before the thing is there
+  const FUSS = new Map();
+  function fuss(id) {
+    if (FUSS.has(id)) return FUSS.get(id);
+    const P = PROTO.get(id);
+    if (!P || !P.g) return null;
+    const m = P.g.userData.mass,
+      c = Math.max(m[0], m[2]) > 2.6 ? 0.2 : 0.1,
+      Z = new Map(),
+      v = new THREE.Vector3();
+    P.g.traverse(o => {
+      if (!o.isMesh || o.userData.flamme) return;
+      const p = o.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(o.matrix);
+        if (v.y > 0.72) continue;
+        const k = Math.floor(v.x / c) + ',' + Math.floor(-v.z / c),
+          q = Z.get(k);
+        if (!q) Z.set(k, [v.y, v.y]);
+        else {
+          if (v.y < q[0]) q[0] = v.y;
+          if (v.y > q[1]) q[1] = v.y;
+        }
+      }
+    });
+    const parts = [];
+    for (const [k, q] of Z) {
+      const [i, j] = k.split(',').map(Number);
+      parts.push({
+        t: 'box',
+        m: 'ding',
+        a: [i * c, (i + 1) * c, j * c, (j + 1) * c, Math.max(0, q[0]), Math.max(q[1], q[0] + 0.05)],
+      });
+    }
+    const B = parts.length ? { parts, facts: { kind: 'klein' }, foot: { hx: m[0] / 2, hy: m[2] / 2 }, o: {} } : null;
+    FUSS.set(id, B);
+    return B;
+  }
   const info = id => {
     const P = PROTO.get(id);
     return P && P.g
@@ -435,6 +506,7 @@ export const GGDINGE = (() => {
     weg,
     platz,
     info,
+    fuss, // natur-aussen
     S,
   };
 })();

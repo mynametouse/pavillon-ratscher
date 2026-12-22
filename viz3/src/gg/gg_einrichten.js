@@ -50,7 +50,15 @@ export const GGEINR = (() => {
   };
   const draussen = d => {
     const t = GBINNEN.ding(d);
-    return !!t && Array.isArray(t.passt) && t.passt.includes('draussen') && !t.wand && !t.decke && !t.klein;
+    // natur-aussen: also what usually leans on a wall but stands on its own (a bench), and small things marked boden (a lantern, a can)
+    return (
+      !!t &&
+      Array.isArray(t.passt) &&
+      t.passt.includes('draussen') &&
+      !(t.wand && (t.hoch || t.lehnt)) &&
+      !t.decke &&
+      (!t.klein || !!t.boden)
+    );
   };
   // where a ray meets the ground: [x, y, z] in the plan's frame, or null
   const bodenHoehe = (x, y) => {
@@ -805,6 +813,7 @@ export const GGEINR = (() => {
     deko: '<path d="M26 40h12M28 40c-6-8-2-22 4-26 6 4 10 18 4 26"/>',
     geraet: '<path d="M32 6v26M26 32h12l-2 10h-8z"/>',
     draussen: '<path d="M14 38V22l18-12 18 12v16M8 38h48"/>',
+    feuer: '<path d="M32 8c8 8 10 13 10 18a10 10 0 0 1-20 0c0-4 2-6 4-8 1 3 3 4 4 4 2-5 0-9 2-14zM14 40h36"/>', // natur-aussen
   };
   const bild = d =>
     (window.GBBILD && window.GBBILD.url && window.GBBILD.url('moebel', d.id)) ||
@@ -975,7 +984,7 @@ export const GGEINR = (() => {
             zeile: GGDINGE.zeile(d),
             text: d.text,
             gruppe: ST.kat ? '' : name[d.kat] || '',
-            such: (name[d.kat] || '') + ' Möbel Einrichtung',
+            such: (name[d.kat] || '') + ' Möbel Einrichtung ' + (d.such || ''), // natur-aussen: such
           }));
       },
     });
