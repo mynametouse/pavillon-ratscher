@@ -11,6 +11,7 @@
 import { GBFORM } from './gb_form.js';
 import { GBWEG } from './gb_weg.js';
 import { LINIENZAEUNE } from './gb_linie_zaeune.js';
+import { LINIENMAUER } from './gb_linie_mauer.js';
 export const GBLINIE = (() => {
   const TAU = Math.PI * 2,
     rnd = GBFORM.rnd,
@@ -1705,6 +1706,28 @@ export const GBLINIE = (() => {
     return B;
   }
 
+  // ---------------------------------------------------------------- walls (gb_linie_mauer.js) ----------------------------------------------------------------
+  const MW = LINIENMAUER({
+      netz,
+      ecke,
+      teil,
+      linie,
+      stuecke,
+      rnd,
+      pm,
+      mix,
+      mix3,
+      mal,
+      clamp,
+      eins,
+      kreuz,
+      minus,
+      TAU,
+      r1,
+      r2,
+    }),
+    MAUERN = MW.MAUERN;
+
   // ---------------------------------------------------------------- the adviser ----------------------------------------------------------------
   // Thüringer Nachbarrechtsgesetz § 45 (1): hedges up to 1 m high 0.25 m from the border, up to 1.5 m 0.50 m, up to 2 m 0.75 m, above that 0.75 m
   // plus what is higher than 2 m – from the middle of the plants (§ 47); beside fields, pasture, allotments twice as much (§ 46)
@@ -1848,9 +1871,15 @@ export const GBLINIE = (() => {
   // gate and gap: o.tor metres along the line (none without it), o.torw its clear width, o.torart 'tor' | 'luecke'
   // (a kind keeps to its own sizes: an edging does not become as high as a man when a tall hedge is changed into one)
   function eigen(o, r) {
-    const Z = r.hecke ? HECKEN[r.hecke] : ZAEUNE[r.zaun],
+    const Z = r.hecke ? HECKEN[r.hecke] : r.mauer ? MAUERN[r.mauer] : ZAEUNE[r.zaun],
       hm = Z && (Z.hm || Z.h);
     if (hm) r.h = Math.round((Number.isFinite(o.h) ? clamp(o.h, hm[0], hm[2]) : hm[1]) * 20) / 20;
+    // a wall is as thick as its height asks for, or thicker
+    if (r.mauer && r.f) {
+      const d = MW.dick(r);
+      r.f = Object.assign({}, r.f, { b: o.f && o.f.b > d ? Math.min(1.6, o.f.b) : d });
+      Object.assign(r, GBFORM.mass(r.f));
+    }
     if (Z && Z.b && r.f) {
       r.f = Object.assign({}, r.f, { b: o.f && Number.isFinite(o.f.b) ? clamp(r.f.b, Z.b[0], Z.b[2]) : Z.b[1] });
       Object.assign(r, GBFORM.mass(r.f));
@@ -1884,12 +1913,12 @@ export const GBLINIE = (() => {
         form: r => ({ p: schwung(r.w), b: m.b }),
         rein: eigen,
         // one card of the library a kind (gb_mehr_formen.js)
-        karten: Object.entries(wahl[0].k === 'hecke' ? HECKEN : ZAEUNE).map(([k, z]) => ({
+        karten: Object.entries({ hecke: HECKEN, zaun: ZAEUNE, mauer: MAUERN }[wahl[0].k]).map(([k, z]) => ({
           id: k,
           name: z.name,
           text: z.text,
-          o: { [wahl[0].k]: k, h: (z.hm || z.h)[1] },
-          f: { p: schwung(8), b: z.b ? z.b[1] : m.b },
+          o: Object.assign({ [wahl[0].k]: k, h: (z.hm || z.h)[1] }, z.stein ? { stein: z.stein } : {}),
+          f: { p: schwung(8), b: z.b ? z.b[1] : z.dick ? MW.dick({ mauer: k, h: z.h[1] }) : m.b },
         })),
       });
       const TOR = {
@@ -1944,9 +1973,27 @@ export const GBLINIE = (() => {
             ['lang', 14, 1.4, 1.05],
           ]
         ),
+        mk(
+          'mauer-frei',
+          'Trockenmauer',
+          'Eine Mauer aus Natursteinen in weichem Schwung, ohne Mörtel geschichtet – hier wohnen Eidechsen, Bienen und Thymian.',
+          { w: 6, d: 1.2, h: 0.9, b: 0.6 },
+          { w: [0.8, 60], d: [0.3, 60], h: [0.35, 1.5] },
+          [0.4, 0.6, 1.6],
+          [
+            { k: 'mauer', name: 'Art', def: 'trocken', opt: wahlVon(MAUERN) },
+            { k: 'stein', name: 'Stein', def: 'sand', opt: wahlVon(MW.STEINE) },
+            { k: 'wuchs', name: 'Bewuchs', def: 'etwas', opt: MW.BEWUCHS },
+          ],
+          [
+            ['kurz', 4, 0.9, 0.9],
+            ['mittel', 7, 1.2, 0.9],
+            ['lang', 12, 1.6, 0.9],
+          ]
+        ),
       ];
     },
-    klein: { 'hecke-frei': hecke, 'zaun-frei': zaun },
+    klein: { 'hecke-frei': hecke, 'zaun-frei': zaun, 'mauer-frei': MW.mauer },
     ganz: {},
   };
 
@@ -1972,6 +2019,9 @@ export const GBLINIE = (() => {
     SORTEN,
     ZAEUNE,
     HECKEN,
+    MAUERN,
+    STEINE: MW.STEINE,
+    stein: MW.stein,
     HOLZ,
     BRETT,
   };

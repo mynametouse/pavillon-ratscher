@@ -7,6 +7,7 @@ import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
+import { GBGRUEN } from '../../src/gbau/gb_gruen.js';
 
 const S = { p: [[-5, -0.9], [-2.6, 0.7], [0.4, -0.2], [3, -1], [5.2, 0.8]] }; // a calm swing
 const ECKE = { p: [[-4, 0], [0, 0, 1], [0, 4]] };
@@ -89,7 +90,7 @@ const drei = p => {
 };
 const linien = B => B.parts.filter(p => p.t === 'netz' && !p.m.startsWith('weg_')).map(drei);
 const tris = B => linien(B).reduce((s, p) => s + p.pos.length / 9, 0);
-const ZIDS = Object.keys(L.ZAEUNE), HIDS = Object.keys(L.HECKEN);
+const ZIDS = Object.keys(L.ZAEUNE), HIDS = Object.keys(L.HECKEN), MIDS = Object.keys(L.MAUERN);
 
 test('every kind of fence: sound nets, the outside outside, within its height, light enough, always the same', () => {
   for (const zaun of ZIDS) {
@@ -127,7 +128,7 @@ test('it stops the walker along the whole line and lets him through at the gap a
     return u > c[0] - 0.12 && u < c[1] + 0.12 && v > c[2] - 0.14 && v < c[3] + 0.14;
   });
   const W = L.linie(S);
-  for (const [typ, o] of [...ZIDS.map(zaun => ['zaun-frei', { zaun }]), ...HIDS.map(hecke => ['hecke-frei', { hecke }])]) {
+  for (const [typ, o] of [...ZIDS.map(zaun => ['zaun-frei', { zaun }]), ...HIDS.map(hecke => ['hecke-frei', { hecke }]), ...MIDS.map(mauer => ['mauer-frei', { mauer }])]) {
     const B = GBBAU.build(typ, { f: { ...S, b: 0.6 }, ...o, tor: 6 }), zu = GBBAU.build(typ, { f: { ...S, b: 0.6 }, ...o });
     for (let s = 0.2; s < W.G - 0.1; s += 0.1) {
       const q = W.at(s);
@@ -180,6 +181,47 @@ test('hedges: a closed dark body under a skin of leaves, as high and wide as ask
     assert.ok(F.inhalt(B.foot.bareForm[0]) + F.inhalt(B.foot.bareForm[1]) < W.G * (b + 0.45));
   }
 });
+
+test('a wall along a curve: every stone sound and turned outwards, as high as asked, thick enough for its height, always the same', () => {
+  for (const mauer of MIDS) {
+    const o = { f: S, mauer, h: 0.8 }, B = GBBAU.build('mauer-frei', o), C = GBBAU.build('mauer-frei', o), N = linien(B);
+    assert.ok(new Set(N.map(p => p.m)).size === 1, mauer + ': one material');
+    for (const p of N) {
+      const r = pruefeNetz(p, mauer + ' ' + p.bt);
+      assert.ok(r.falsch < r.n * 0.02, `${mauer} ${p.bt}: ${r.falsch} of ${r.n} turned the wrong way`);
+      assert.ok(p.a[4] > -0.13 && p.a[5] < B.o.h + 0.12, `${mauer}: ${p.a[4]} … ${p.a[5]}`);
+    }
+    assert.ok(Math.max(...N.map(p => p.a[5])) > B.o.h - 0.05, mauer);
+    assert.ok(tris(B) < 60000, `${mauer}: ${tris(B)} triangles`);
+    // the trade's thickness: about 35 cm and a quarter of the height, a wall to sit on is 40 cm broad
+    assert.ok(B.extra.dick >= 0.34 + 0.24 * B.o.h - 0.05 || mauer === 'sitz', `${mauer}: ${B.extra.dick}`);
+    assert.deepEqual(N.map(p => [...p.pos.slice(0, 60)]), linien(C).map(p => [...p.pos.slice(0, 60)]));
+    assert.deepEqual(Object.keys(B.phasen), ['1', '2', '3']);
+    assert.ok(GBLISTE.summe(B).alles > 300, mauer + ' ' + GBLISTE.summe(B).alles);
+    assert.equal(B.facts.linie, true);
+    // both faces lean in: at the head it is thinner than at the foot
+    const W = L.linie(S), weit = (z0, z1) => { let m = 0; for (const p of N) if (p.bt === 'Mauerstein') for (let i = 0; i < p.pos.length; i += 9) if (p.pos[i + 1] > z0 && p.pos[i + 1] < z1) m = Math.max(m, abstandZug(W, p.pos[i], -p.pos[i + 2])); return m; };
+    assert.ok(weit(0.5, 0.7) < weit(0, 0.2) - 0.005, `${mauer}: ${weit(0.5, 0.7)} at the head, ${weit(0, 0.2)} at the foot`);
+  }
+  // no two stones of one tone, none of the joints runs through two courses in a line (gb_gelaende.js lagen keeps them 9 cm apart)
+  const p = linien(GBBAU.build('mauer-frei', { f: S })).find(q => q.bt === 'Mauerstein'), T = new Set();
+  for (let i = 0; i < p.col.length; i += 90) T.add([p.col[i], p.col[i + 1], p.col[i + 2]].map(v => v.toFixed(2)).join());
+  assert.ok(T.size > 150, String(T.size));
+  // a long wall takes simpler stones
+  const lang = GBBAU.build('mauer-frei', { f: { p: S.p.map(q => [q[0] * 3.4, q[1] * 2]) } });
+  assert.ok(lang.facts.lang > 34 && tris(lang) < 95000, `${lang.facts.lang} m: ${tris(lang)}`);
+});
+test('a wall: thicker as it grows, never thinner than it must be; what grows on it follows the wish; a gap has head stones on both sides', () => {
+  assert.ok(GBKAT.opts('mauer-frei', { h: 1.4 }).f.b > GBKAT.opts('mauer-frei', { h: 0.5 }).f.b + 0.15);
+  assert.equal(GBKAT.opts('mauer-frei', { h: 1.4, f: { ...S, b: 0.2 } }).f.b, GBKAT.opts('mauer-frei', { h: 1.4 }).f.b);
+  assert.equal(GBKAT.opts('mauer-frei', { h: 0.6, f: { ...S, b: 1.1 } }).f.b, 1.1);
+  const n = w => (GBBAU.build('mauer-frei', { f: S, wuchs: w }).parts.find(p => p.t === 'gruen') || { liste: [] }).liste.length;
+  assert.ok(n('ohne') === 0 && n('etwas') > 8 && n('viel') > 1.6 * n('etwas'), [n('ohne'), n('etwas'), n('viel')].join());
+  for (const g of GBBAU.build('mauer-frei', { f: S, wuchs: 'viel' }).parts.find(p => p.t === 'gruen').liste) assert.ok(GBGRUEN.ARTEN[g.art], g.art);
+  const W = L.linie(S), B = GBBAU.build('mauer-frei', { f: S, tor: 6, torw: 1 }), q = W.at(6);
+  assert.equal(B.foot.bareForm.length, 2);
+  for (const p of linien(B)) for (let i = 0; i < p.pos.length; i += 9) assert.ok(Math.hypot(p.pos[i] - q.x, -p.pos[i + 2] - q.y) > 0.3 || p.pos[i + 1] < -0.5, 'free way through');
+});
 test('the options: a gate only as metres along the line, its width within reason, unknown kinds fall back', () => {
   const o = GBKAT.opts('zaun-frei', { zaun: 'gibt-es-nicht', tor: 'x', torw: 9, holz: 'neu' });
   assert.equal(o.zaun, 'kastanie');
@@ -190,7 +232,7 @@ test('the options: a gate only as metres along the line, its width within reason
   // each kind keeps to its own sizes, whatever the one before it had
   assert.deepEqual([GBKAT.opts('hecke-frei', { hecke: 'buchs', h: 1.8, f: { ...S, b: 1 } })].map(q => [q.h, q.f.b]), [[0.6, 0.5]]);
   assert.equal(GBKAT.opts('zaun-frei', { zaun: 'sichtschutz' }).h, 1.8);
-  for (const id of ['hecke-frei', 'zaun-frei']) {
+  for (const id of ['hecke-frei', 'zaun-frei', 'mauer-frei']) {
     const K = GBKAT.typ(id).karten;
     assert.ok(K.length >= 3 && new Set(K.map(k => k.name)).size === K.length);
     for (const k of K) {
