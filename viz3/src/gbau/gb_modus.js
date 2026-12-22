@@ -581,6 +581,17 @@ export const GBAU = (() => {
     changed();
     return true;
   }
+  // natur-ideen: things of the plan replaced by others in one step of „Rückgängig“ (gg/gg_natuerlich.js) → the new ids
+  function ersetze(weg, dazu) {
+    const W = new Set(weg);
+    snap();
+    ST.items = ST.items.filter(it => !W.has(it.id));
+    const neu = dazu.map(e => ({ id: ST.nid++, typ: e.typ, x: e.x, y: e.y, az: e.az, o: Object.assign({}, e.o) }));
+    ST.items.push(...neu);
+    U.sel = 0;
+    changed();
+    return neu.map(it => it.id);
+  }
   function duplicate(id) {
     const it = item(id);
     if (!it) return 0;
@@ -2068,6 +2079,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     setze,
     select,
     duplicate,
+    ersetze, // natur-ideen
     undo,
     arm,
     view,

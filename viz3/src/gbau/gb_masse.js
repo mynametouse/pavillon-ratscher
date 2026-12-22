@@ -150,6 +150,8 @@ export const GBMASSE = (() => {
       // a hedge: the neighbour law measures from the middle of the plants (as the adviser does)
       if (B.facts.linie)
         out.grenze.mitte = GBREGELN.polyDist(GBREGELN.corners(item, [-B.o.w / 2, B.o.w / 2, -0.01, 0.01]), bd);
+      // natur-linien: along a curve – the nearest place of the whole line
+      if (B.facts.linie && B.o.f && !B.o.f.zu) out.grenze.mitte = Math.max(0, n.d + B.o.f.b / 2);
     }
     for (const b of (site && site.buildings) || []) {
       if (!b.foot || b.foot.length < 3) continue;
@@ -180,7 +182,8 @@ export const GBMASSE = (() => {
     if (!B || !g) return '';
     const f = B.facts;
     if (g.aussen) return 'warn';
-    if (f.linie && (item.typ === 'hecke' || item.typ === 'wildhecke')) {
+    if (f.linie && (item.typ === 'hecke' || item.typ === 'wildhecke' || item.typ === 'hecke-frei')) {
+      // natur-linien: hecke-frei
       // a hedge: the neighbour law measures from the middle of the plants, the distance grows with the height (ThürNRG § 45, § 47)
       const h = B.o.h,
         need = h <= 1 ? 0.25 : h <= 1.5 ? 0.5 : h <= 2 ? 0.75 : 0.75 + (h - 2),

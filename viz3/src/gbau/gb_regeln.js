@@ -14,8 +14,10 @@ import { GBKAT } from './gb_katalog.js';
 import { GPSUN } from '../gplan/gplan_sun.js';
 import { GBFORM } from './gb_form.js'; // natur-wege
 import { GBWEG } from './gb_weg.js'; // natur-wege: what it says about a way
+import { GBFLAECHE } from './gb_flaeche.js'; // natur-flaechen: its words on beds, meadows, places … in free forms
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what a wall, a terrace, a mound needs
 import { GBBAU } from './gb_bau.js'; // garten-wasser2: wasserplan – brooks as chains, their spring stones
+import { GBLINIE } from './gb_linie.js'; // natur-linien
 export const GBREGELN = (() => {
   // garten-zaeune (V21e): [the tip, why and how] for the fences and gates of the catalogue's group „Hecken und Zäune“
   const ZAUN_TIPP = {
@@ -440,6 +442,22 @@ export const GBREGELN = (() => {
       // ---- (garten-berater-kleines, V21o) a planned thing stands on the small things of today: the adviser knows them ----
       // a surface under them is right (a terrace under the table); a line grazing them by less than 10 cm and a hanging thing never
       if (x.dinge && x.dinge.length && !f.flaeche && !HANG.has(typeOf(it))) heuteKlein(add, it, foot, x.dinge, false);
+      // ---- natur-linien: a hedge, a fence, a wall along a curve – measured along the whole line, no building ----
+      if (GBLINIE.hat(typeOf(it))) {
+        const dist =
+          site && site.boundary
+            ? L =>
+                Math.min(
+                  ...L.map(p =>
+                    Math.min(
+                      ...site.boundary.map((q, i) => segDist(p, q, site.boundary[(i + 1) % site.boundary.length]))
+                    )
+                  )
+                )
+            : null;
+        for (const r of GBLINIE.rat({ ...it, typ: typeOf(it) }, B, { dist })) add(it.id, ...r);
+        continue;
+      }
       // ---- areas and beds: nothing of building law, the practice of gardening ----
       if (f.flaeche) {
         const A = B.foot.form ? f.grund : o.w * o.d, // natur-wege
@@ -457,6 +475,7 @@ export const GBREGELN = (() => {
               .map(p => p.name),
             ...(((site && site.trees) || []).some(t => inP([t[0], t[1]], foot)) ? ['einem Baum von heute'] : []),
           ];
+        for (const q of GBFLAECHE.rat(ty, B, { schatten: shade, bach: db })) add(it.id, ...q); // natur-flaechen
         if (ty === 'gemuese') {
           if (shade.length)
             add(

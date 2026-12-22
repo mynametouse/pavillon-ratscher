@@ -17,9 +17,11 @@ import { rebuildGrids } from '../game/walkable.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBKARTEN } from './gb_karten.js';
+import { GBGRUEN3D } from './gb_gruen_3d.js'; // natur-flaechen: the plants of free beds and meadows
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
+import { GBLINBILD } from './gb_linie_bild.js'; // natur-linien: hedges, fences, walls along a curve
 import { GBFORM } from './gb_form.js'; // natur-wege
 import { GBWEG3D } from './gb_weg3d.js'; // natur-wege: gravel, mulch, slabs … of free forms
 export const GB3D = (() => {
@@ -163,6 +165,7 @@ export const GB3D = (() => {
     gel_schnur: () => P(0xe8632a, { roughness: 0.6 }),
     gel_folie: () => P(0x1e2124, { roughness: 0.45 }),
     gel_vlies: () => P(0xd9dcd8, { roughness: 1 }),
+    gruen: () => GBGRUEN3D.material(), // natur-flaechen
     pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
     heckekern: () => GBKARTEN.kernMaterial(),
@@ -481,6 +484,7 @@ export const GB3D = (() => {
   FLAT.add('w_gischt'); // garten-wasser2: foam lies on the water
   FLAT.add('gel_tief'); // echt-bauen gelaende: the dark earth of an open pit
   function mat(key, o) {
+    if (key.startsWith('ln_')) return GBLINBILD.mat(key); // natur-linien
     // garten-stile: an aged thing (o.alter 'grau' | 'moos'): the same material's tinted twin, made once (alt below)
     if (o && (o.alter === 'grau' || o.alter === 'moos'))
       return alt(key, mat(key, Object.assign({}, o, { alter: 'neu' })), o);
@@ -574,7 +578,9 @@ export const GB3D = (() => {
   // ---------------- geometry of one part, in the group's frame (three: x = local x, y = up, z = −local y) ----------------
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
   function geoOf(p) {
+    if (p.t === 'gruen') return GBGRUEN3D.geo(p); // natur-flaechen: indexed, with colours and the wind's hold
     let g;
+    if (p.t === 'linie') return GBLINBILD.geo(p); // natur-linien: a net with a colour at every corner
     if (p.t === 'box') {
       const [x0, x1, y0, y1, z0, z1] = p.a,
         w = x1 - x0,
@@ -752,7 +758,7 @@ export const GB3D = (() => {
       if (!g) continue;
       g.computeBoundingSphere();
       G.list.push({ m, g });
-      G.tris += g.attributes.position.count / 3;
+      G.tris += (g.index ? g.index.count : g.attributes.position.count) / 3; // natur-flaechen: indexed ones too
     }
     S.ms = +(performance.now() - t0).toFixed(1);
     S.builds++;
@@ -790,6 +796,7 @@ export const GB3D = (() => {
     if (eben != null && lvl > -1e8) lvl = Math.max(lvl, eben);
     L.lvl = lvl;
     L.relief = lvl > -1e8 ? lvl - lo : 0;
+    const merk = GBGRUEN3D.boden(ground); // natur-flaechen: a plant's many corners ask for the same few places
     for (const e of L.own) {
       const p = e.g.attributes.position,
         b = e.base,
@@ -798,7 +805,7 @@ export const GB3D = (() => {
         if (flat) p.setY(i, b[i * 3 + 1] + lvl - L.gz);
         else {
           const q = toSite(r, b[i * 3], -b[i * 3 + 2]);
-          p.setY(i, b[i * 3 + 1] + ground(q[0], q[1]) - L.gz);
+          p.setY(i, b[i * 3 + 1] + (e.m === 'gruen' ? merk : ground)(q[0], q[1]) - L.gz); // natur-flaechen: merk
         }
       }
       p.needsUpdate = true;
@@ -987,6 +994,9 @@ export const GB3D = (() => {
     // echt-bauen gelaende: planted beds and edges
     'trockenmauer',
     'hangterrasse',
+    // natur-flaechen
+    'beet-frei',
+    'wiese-frei',
   ]);
   const keyOf = it =>
     it.typ +
@@ -1120,13 +1130,16 @@ export const GB3D = (() => {
     for (const d of L.B.doors) {
       const key = 'gbau:' + L.it.id + ':' + d.key,
         h = d.z1 - d.z0,
-        leaf = d.tor
-          ? torLeaf(d.w, h, o, d.dir) // garten-zaeune (V21e): a gate's leaf of pales
-          : d.glass
-            ? glassLeaf(d.w, h)
-            : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
+        leaf = d.ln
+          ? GBLINBILD.torblatt(d) // natur-linien: … in the make of its fence
+          : d.tor
+            ? torLeaf(d.w, h, o, d.dir) // garten-zaeune (V21e): a gate's leaf of pales
+            : d.glass
+              ? glassLeaf(d.w, h)
+              : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
         [hx, hy] = toSite(r, d.x, d.y),
-        a = [d.dir * r.c, d.dir * r.s];
+        rt = d.dreh ? gedreht(r, { x: d.x, y: d.y, w: d.dreh }) : r, // natur-linien: a gate somewhere along a curve
+        a = [d.dir * rt.c, d.dir * rt.s];
       const D = hingeDoor(key, leaf, {
         hx,
         hy,
@@ -1156,6 +1169,7 @@ export const GB3D = (() => {
         m = new THREE.Mesh(e.g, mat(e.m, B.o));
       m.castShadow = !glass && !wire && !(own && FLAT.has(e.m)) && e.m !== 'pflanze' && e.m !== 'heckelaub';
       m.receiveShadow = !glass && !wire;
+      if (e.m.startsWith('ln_laub')) m.castShadow = false; // natur-linien: the leaves' body throws the shadow
       if (e.m.startsWith('weg_')) m.castShadow = GBWEG3D.schatten(e.m); // natur-wege
       if (glass) m.renderOrder = 2;
       else if (wire) m.renderOrder = 1;
