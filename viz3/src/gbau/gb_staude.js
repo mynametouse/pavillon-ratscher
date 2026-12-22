@@ -237,7 +237,8 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
           .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix( 0.95, 0.4, stGl );')
           .replace(
             '#include <normal_fragment_maps>',
-            '{ vec3 mN = vec3( stN.xy * 2.0 - 1.0, 0.0 ); mN.z = sqrt( max( 0.03, 1.0 - dot( mN.xy, mN.xy ) ) ); normal = normalize( tbn * mN ); }'
+            // (a card seen from behind shows the same plant: its light side stays where it is – a leaf's relief turns over)
+            '{ vec3 mN = vec3( stN.xy * 2.0 - 1.0, 0.0 ); mN.z = sqrt( max( 0.03, 1.0 - dot( mN.xy, mN.xy ) ) ); if ( uKarte > 0.5 ) mN.xy *= faceDirection; normal = normalize( tbn * mN ); }'
           )
           .replace(
             '#include <aomap_fragment>',
@@ -612,7 +613,7 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
       for (const L of G.LIVE.values())
         if (L.group.visible && L.group.parent)
           for (const c of L.group.children) if (c.visible && c.geometry && c.geometry.userData.stauden) yield c;
-    const P = window.GP3D && window.GP3D.group;
+    const P = window.GPLAN && GPLAN.G3 && GPLAN.G3.group;
     if (P && P.visible && P.parent)
       for (const c of P.children) if (c.visible && c.geometry && c.geometry.userData.stauden) yield c;
     for (const c of EIGENE) {
@@ -630,15 +631,15 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     Q.P = [];
     for (const r of me.geometry.userData.stauden) {
       const i = r.i0;
-      _v.set(
-        (p.getX(i) + p.getX(i + 1)) / 2,
-        (p.getY(i) + p.getY(i + 1)) / 2,
-        (p.getZ(i) + p.getZ(i + 1)) / 2
-      );
+      _v.set((p.getX(i) + p.getX(i + 1)) / 2, (p.getY(i) + p.getY(i + 1)) / 2, (p.getZ(i) + p.getZ(i + 1)) / 2);
       const lx = _v.x,
         ly = _v.y,
         lz = _v.z,
-        dr = q => [e[0] * q[0] + e[4] * q[1] + e[8] * q[2], e[1] * q[0] + e[5] * q[1] + e[9] * q[2], e[2] * q[0] + e[6] * q[1] + e[10] * q[2]];
+        dr = q => [
+          e[0] * q[0] + e[4] * q[1] + e[8] * q[2],
+          e[1] * q[0] + e[5] * q[1] + e[9] * q[2],
+          e[2] * q[0] + e[6] * q[1] + e[10] * q[2],
+        ];
       _v.applyMatrix4(me.matrixWorld);
       Q.P.push({ x: _v.x, y: _v.y, z: _v.z, X: dr(r.X), Y: dr(r.Y), Z: dr(r.Z), s: r.s, v: r.v, E: r.E, t: r.t });
       const M = r.E.M[r.v] && r.E.M[r.v].f;
@@ -662,12 +663,26 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     const da = new Set();
     for (const me of quellen()) {
       const e = me.matrixWorld.elements,
-        sig = me.geometry.id + '|' + me.geometry.attributes.position.version + '|' + e[12].toFixed(3) + '|' + e[13].toFixed(3) + '|' + e[14].toFixed(3) + '|' + e[0].toFixed(4) + '|' + e[2].toFixed(4);
+        sig =
+          me.geometry.id +
+          '|' +
+          me.geometry.attributes.position.version +
+          '|' +
+          e[12].toFixed(3) +
+          '|' +
+          e[13].toFixed(3) +
+          '|' +
+          e[14].toFixed(3) +
+          '|' +
+          e[0].toFixed(4) +
+          '|' +
+          e[2].toFixed(4);
       let Q = QUELLE.get(me);
       if (!Q) QUELLE.set(me, (Q = { sig: '', uid: 0, P: [] }));
       if (Q.sig !== sig || alles) {
+        // (new models alone: the places stay, only the plants of that kind are written anew – their version is part of their key)
+        if (Q.sig !== sig) Q.uid = uid++;
         Q.sig = sig;
-        Q.uid = uid++;
         lies(me, Q);
         neu = true;
       }
@@ -829,7 +844,12 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
         anders++;
       }
     NETZ.geometry.setDrawRange(0, endeI);
-    U.uNah.value.set(w ? min(w[0], grenze) : 0, w ? min(w[1], grenze) : 0.001, w ? max(0.6, min(w[2], grenze - 1)) : 0, w ? grenze : 0.001);
+    U.uNah.value.set(
+      w ? min(w[0], grenze) : 0,
+      w ? min(w[1], grenze) : 0.001,
+      w ? max(0.6, min(w[2], grenze - 1)) : 0,
+      w ? grenze : 0.001
+    );
     for (const E of ART.values()) U.uBereit.value[E.i] = w && E.bereit ? 1 : 0;
     S.nah = L.length;
     S.tris = tris;
@@ -846,7 +866,8 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
   function buendelTiefe() {
     const B = window.GBBUENDEL;
     if (B && B.ROOT && MAT.karte)
-      for (const c of B.ROOT.children) if (c.material === MAT.karte && !c.customDepthMaterial) c.customDepthMaterial = tiefe(true);
+      for (const c of B.ROOT.children)
+        if (c.material === MAT.karte && !c.customDepthMaterial) c.customDepthMaterial = tiefe(true);
   }
   // before every picture: where the eye is; by steps what is near
   const vor = scene.onBeforeRender;
@@ -921,6 +942,7 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     lade,
     mips,
     bilder,
+    netzBereit: nahNetz,
     get netzNah() {
       return NETZ;
     },

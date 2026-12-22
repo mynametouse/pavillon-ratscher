@@ -9,6 +9,9 @@
 // (lettuce in January: bare soil). One material for every planned plant (the atlas, alpha test, the garden's light patch): one program.
 // The geometry is the thing's own – gbau/gb_3d.js merges a thing's parts by material, so a bed is one draw call more. A thing with
 // plants is built anew when the week of the year changes (gbau/gb_3d.js keyOf) and when the pictures have come.
+// natur-stauden (23.12.2026): kinds with a model of their own (gb_staude_bau.js: all perennials, grasses, roses …) are drawn by GBSTAUDE – small models near,
+// their own pictures far; what has none yet stands on cards with the old drawings. Both in one picture and one material (gb_staude.js, its upper left
+// quarter: the drawings of beete.png), so a bed stays one draw call.
 //   GBKARTEN.lade()            → Promise (once; the pictures and their measures)
 //   GBKARTEN.bereit            the pictures are there (before: no cards)
 //   GBKARTEN.material()        the shared material
@@ -21,12 +24,12 @@ import * as THREE from 'three';
 import { BASE, scene } from '../core/head.js';
 import { markDirty, patchSV, TXL } from '../core/assets.js';
 import { BWARTEN } from '../bewuchs/bw_arten.js';
+import { GBSTAUDE } from './gb_staude.js';
+import { GBSTAUDEBAU } from './gb_staude_bau.js';
 export const GBKARTEN = (() => {
   const S = { bereit: false, laed: null, err: '', karten: 0 };
   // the cells' measures: [oben, breite] by 'col,row' (without the table: the drawing reaches the top, full width)
   const ZELLE = new Map();
-  let TEX = null,
-    MAT = null;
   // a hash of a seed and a salt → [0, 1)
   const h01 = (k, s) => {
     let x = Math.imul((k | 0) ^ Math.imul(s | 0, 0x9e3779b1), 0x85ebca6b);
@@ -68,53 +71,62 @@ export const GBKARTEN = (() => {
         S.err = 'beete.png nicht geladen';
         return false;
       }
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 4;
-      TEX = t;
-      if (MAT) {
-        MAT.map = t;
-        MAT.needsUpdate = true;
-      }
+      altesBild(t.image);
+      t.dispose();
       S.bereit = true;
-      waerme();
       markDirty(true);
       return true;
     });
     return S.laed;
   }
-  // garten-tempo (V20u): the plant pictures' program is compiled with everything else – while the page loads, and with the first frame
-  // of the plan view (no fog there: another variant) – not when the first plant is set (one shader compiled in the middle of
-  // designing; the tests of the plants' planner and of the Vogelblick found it). One triangle under the ground carries the material.
-  let warm = null;
-  function waerme() {
-    if (warm) return;
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute([0, -60, 0, 0.01, -60, 0, 0, -60, 0.01], 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0], 2));
-    warm = new THREE.Mesh(g, material());
-    warm.name = 'pflanzen-karten:warm';
-    warm.frustumCulled = false;
-    warm.receiveShadow = true;
-    warm.userData.noMerge = true;
-    scene.add(warm);
+  // the old drawings into the shared picture: 1024 px at its upper left, and beside them – three more drawn in code (below); their light: leaning up,
+  // as the cards' normals did
+  const ALT = { x: 0, y: 1024 },
+    CODE_X = 1032;
+  function altesBild(img) {
+    GBSTAUDE.netzBereit();
+    const T = GBSTAUDE.bilder(),
+      kippe = (q, b, h) => {
+        // a picture's rows from the bottom up, as the shared one counts them
+        const c = document.createElement('canvas');
+        c.width = b;
+        c.height = h;
+        const g = c.getContext('2d', { willReadFrequently: true });
+        g.translate(0, h);
+        g.scale(1, -1);
+        g.drawImage(q, 0, 0, b, h);
+        return new Uint8Array(g.getImageData(0, 0, b, h).data.buffer);
+      };
+    GBSTAUDE.lade(T.karte, ALT.x, ALT.y, 1024, 1024, kippe(img, 1024, 1024));
+    const n = new Uint8Array(512 * 512 * 4);
+    for (let i = 0; i < n.length; i += 4) {
+      n[i] = 128;
+      n[i + 1] = 222;
+      n[i + 2] = 70;
+      n[i + 3] = 235;
+    }
+    GBSTAUDE.lade(T.karteN, 0, 512, 512, 512, n);
+    const cv = codeBild();
+    GBSTAUDE.lade(T.karte, CODE_X, 1912, cv.width, cv.height, kippe(cv, cv.width, cv.height));
+    GBSTAUDE.lade(
+      T.karteN,
+      CODE_X >> 1,
+      956,
+      cv.width >> 1,
+      cv.height >> 1,
+      n.subarray(0, (cv.width >> 1) * (cv.height >> 1) * 4)
+    );
+    GBSTAUDE.mips();
   }
   function material() {
-    if (MAT) return MAT;
-    MAT = patchSV(
-      new THREE.MeshStandardMaterial({ map: TEX, alphaTest: 0.45, roughness: 0.82, metalness: 0, envMapIntensity: 0.6 })
-    );
-    MAT.name = 'pflanzen-karten';
-    if (!TEX) lade();
-    return MAT;
+    lade();
+    return GBSTAUDE.material();
   }
   // ---------------- Gemuese mit eigener Zeichnung (E4.3: Gruenkohl, Mangold, Liebstoeckel) ----------------
   // The beete atlas is full (64 of 64 cells), so these three are drawn in code on a 3-cell strip (own texture, same alpha test) – no borrowed picture, no new program.
   const CODE = { gruenkohl: 0, mangold: 1, liebstoeckel: 2 };
-  let CMAT = null,
-    CTX = null;
-  // whether a species is drawn in code (its pictures carry code, not an atlas cell)
-  const istCode = art => art in CODE;
+  // (natur-stauden: they lie in the shared picture like all others – nothing needs a material of its own any more)
+  const istCode = () => false;
   function steck(c, x0, y0, x1, y1, w, col) {
     c.strokeStyle = col;
     c.lineWidth = w;
@@ -188,8 +200,7 @@ export const GBKARTEN = (() => {
       }
     }
   }
-  function codeTexture() {
-    if (CTX) return CTX;
+  function codeBild() {
     const n = 128,
       cv = document.createElement('canvas');
     cv.width = n * 3;
@@ -198,29 +209,15 @@ export const GBKARTEN = (() => {
     gruenkohl(c, 0, n);
     mangold(c, n, n);
     liebstoeckel(c, 2 * n, n);
-    CTX = new THREE.CanvasTexture(cv);
-    CTX.colorSpace = THREE.SRGBColorSpace;
-    CTX.anisotropy = 4;
-    return CTX;
-  }
-  function materialCode() {
-    if (CMAT) return CMAT;
-    CMAT = patchSV(
-      new THREE.MeshStandardMaterial({
-        map: codeTexture(),
-        alphaTest: 0.45,
-        roughness: 0.82,
-        metalness: 0,
-        envMapIntensity: 0.6,
-      })
-    );
-    CMAT.name = 'pflanzen-karten-code';
-    return CMAT;
+    return cv;
   }
   // the picture of a plant on day d: its stage from the species' year, a few days earlier or later by its seed; null when the species
   // has nothing in the bed then, or this plant is not among the share of that stage
   function bild(art, d, k = 0) {
     const P = BWARTEN.beet && BWARTEN.beet[art];
+    // natur-stauden: a kind the table of the beds does not know, but which has a model with a year of its own
+    if (!P && GBSTAUDE.kennt(art))
+      return GBSTAUDEBAU.zustand(GBSTAUDEBAU.kennt(art), 1, d) ? { stufe: 'modell', hoehe: 1 } : null;
     if (!P || !Array.isArray(P.jahr) || !P.bilder) return null;
     const sp = P.streuung_tage || 0,
       t = ((((d + (h01(k, 1) - 0.5) * 2 * sp - 1) % 365) + 365) % 365) + 1;
@@ -236,36 +233,51 @@ export const GBKARTEN = (() => {
     }
     return null;
   }
-  // the cards of one plant: two crossed quads, each side with its own triangles (front side only, the normal leaning up – the garden's
-  // light from above, not black from behind); the foot 2 cm in the soil. Upright by default; p.auf: the direction the plant grows (model
-  // [x, y, z], a rose along the bow of an arch), p.quer: the width of the first card (else turned by the seed)
-  const UP = 0.62;
+  // the cards of one plant. With a model: GBSTAUDE (three cards that give way to the small model near the eye). Else two crossed cards with the old
+  // drawing; upright by default; p.auf: the direction the plant grows (model [x, y, z], a rose along the bow of an arch), p.quer: the width of
+  // the first card (else turned by the seed)
   const norm = v => {
     const L = Math.hypot(v[0], v[1], v[2]) || 1;
     return [v[0] / L, v[1] / L, v[2] / L];
   };
   const kreuz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  // how large a plant with a model is: its kind's height in the table of the beds (or the model's own), a little more or less by its seed
+  function groesse(art, k, h = 1) {
+    const A = GBSTAUDEBAU.ARTEN[GBSTAUDEBAU.kennt(art)],
+      P = BWARTEN.beet[art],
+      hm = (P && P.hoehe_m) || [A.hoch * 0.9, A.hoch * 1.1];
+    return ((hm[0] + (hm[1] - hm[0]) * (0.25 + 0.6 * h01(k, 3))) * h) / A.hoch;
+  }
+  // the day the clock shows, or another (the planner's month): its own pictures, so that both can stand side by side
+  const andererTag = d => Math.abs(d - doy()) > 12;
   function karte(p, d = doy()) {
     if (!S.bereit) return null;
-    const P = BWARTEN.beet && BWARTEN.beet[p.art],
-      b = P && bild(p.art, d, p.k);
+    const b = bild(p.art, d, p.k);
     if (!b) return null;
+    S.karten++;
+    if (GBSTAUDE.kennt(p.art))
+      return GBSTAUDE.geo(
+        [{ art: p.art, c: p.c, s: groesse(p.art, p.k, p.h || 1), k: p.k, auf: p.auf }],
+        d,
+        andererTag(d)
+      );
+    const P = BWARTEN.beet[p.art];
     let oben, breite, u0, u1, v0, v1;
     if (b.code) {
       oben = 1;
       breite = 1;
       const i = CODE[p.art] !== undefined ? CODE[p.art] : 0;
-      u0 = i / 3;
-      u1 = (i + 1) / 3;
-      v0 = 0;
-      v1 = 1;
+      u0 = (CODE_X + i * 128 + 1) / 2048;
+      u1 = (CODE_X + i * 128 + 127) / 2048;
+      v0 = 1912 / 2048;
+      v1 = 2040 / 2048;
     } else {
       const [col, row] = b.zelle;
       [oben, breite] = ZELLE.get(col + ',' + row) || [0.97, 1];
-      u0 = (col + 0.5 - breite / 2) / 8;
-      u1 = (col + 0.5 + breite / 2) / 8;
-      v1 = 1 - row / 8;
-      v0 = 1 - (row + 1) / 8;
+      u0 = (col + 0.5 - breite / 2) / 16;
+      u1 = (col + 0.5 + breite / 2) / 16;
+      v1 = 1 - row / 16;
+      v0 = 1 - (row + 1) / 16;
     }
     const hm = P.hoehe_m || [0.3, 0.5],
       hp = (hm[0] + (hm[1] - hm[0]) * h01(p.k, 3)) * b.hoehe * (p.h || 1),
@@ -280,41 +292,70 @@ export const GBKARTEN = (() => {
     w1 = norm([w1[0] - auf[0] * dt, w1[1] - auf[1] * dt, w1[2] - auf[2] * dt]);
     const w2 = norm(kreuz(auf, w1)),
       // model (x, y, z up) → three (x, z, −y)
-      T = v => [v[0], v[2], -v[1]];
-    const pos = [],
+      T = v => [v[0], v[2], -v[1]],
+      pos = [],
       nor = [],
       uv = [];
     for (const w of [w1, w2]) {
-      const n0 = norm(kreuz(w, auf));
-      for (const s of [1, -1]) {
-        // the side's normal leaning towards the sky (model z)
-        const N = T(norm([n0[0] * s * (1 - UP), n0[1] * s * (1 - UP), n0[2] * s * (1 - UP) + UP]));
-        const at = (i, j) => [
-          c[0] + (w[0] * W * i) / 2 + auf[0] * (H * j - 0.02),
-          c[1] + (w[1] * W * i) / 2 + auf[1] * (H * j - 0.02),
-          c[2] + (w[2] * W * i) / 2 + auf[2] * (H * j - 0.02),
+      const N = T(norm(kreuz(w, auf))),
+        at = (i, j) =>
+          T([
+            c[0] + (w[0] * W * i) / 2 + auf[0] * (H * j - 0.02),
+            c[1] + (w[1] * W * i) / 2 + auf[1] * (H * j - 0.02),
+            c[2] + (w[2] * W * i) / 2 + auf[2] * (H * j - 0.02),
+          ]),
+        q = [
+          [...at(-1, 0), u0, v0],
+          [...at(1, 0), u1, v0],
+          [...at(1, 1), u1, v1],
+          [...at(-1, 1), u0, v1],
         ];
-        const q = [
-          [...T(at(-1, 0)), u0, v0],
-          [...T(at(1, 0)), u1, v0],
-          [...T(at(1, 1)), u1, v1],
-          [...T(at(-1, 1)), u0, v1],
-        ];
-        // the winding: (q1 − q0) × (q2 − q0) points along n0 – the side s = 1 is counter-clockwise as given, the other reversed
-        const tri = s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
-        for (const i of tri) {
-          pos.push(q[i][0], q[i][1], q[i][2]);
-          nor.push(N[0], N[1], N[2]);
-          uv.push(q[i][3], q[i][4]);
-        }
+      for (const i of [0, 1, 2, 0, 2, 3]) {
+        pos.push(q[i][0], q[i][1], q[i][2]);
+        nor.push(N[0], N[1], N[2]);
+        uv.push(q[i][3], q[i][4]);
       }
     }
-    const g = new THREE.BufferGeometry();
+    const g = GBSTAUDE.leereGeo(),
+      n = pos.length / 3;
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    S.karten++;
+    g.setAttribute('farbe', new THREE.Float32BufferAttribute(new Float32Array(n * 4).fill(0.5), 4));
+    g.setAttribute('zusatz', new THREE.Float32BufferAttribute(new Float32Array(n * 4), 4));
     return g;
+  }
+  // natur-stauden: the parts of a thing as they are drawn – the plants of a free bed (gb_flaeche.js: { t: 'gruen', liste }) stand on cards and near as
+  // models like all others; a meadow's many stems stay the net of gb_gruen_3d.js
+  function teile(parts) {
+    if (!parts.some(p => p.t === 'gruen' && !p.schnitt)) return parts;
+    const out = [];
+    for (const p of parts) {
+      if (p.t !== 'gruen' || p.schnitt) {
+        out.push(p);
+        continue;
+      }
+      const a = p.liste.filter(e => GBSTAUDE.kennt(e.art)),
+        b = p.liste.filter(e => !GBSTAUDE.kennt(e.art));
+      if (a.length) out.push({ t: 'stauden', m: 'pflanze', ph: p.ph, liste: a });
+      if (b.length) out.push(Object.assign({}, p, { liste: b }));
+    }
+    return out;
+  }
+  // the plants of such a bed on the day of the clock
+  function beet(p, d = doy()) {
+    return GBSTAUDE.geo(
+      p.liste
+        .filter(e => GBSTAUDEBAU.zustand(GBSTAUDEBAU.kennt(e.art), 1, d))
+        .map(e => ({
+          art: e.art,
+          c: [e.x, e.y, (e.z || 0) - 0.005],
+          s: (e.h || 1) * (0.88 + 0.24 * h01(e.k, 3)),
+          k: e.k,
+        })),
+      d,
+      andererTag(d)
+    );
   }
   // ---------------- a cut hedge's skin (garten-pflanzen V20s) ----------------
   // A clipped hornbeam hedge is a wall of leaves: its leaves are drawn once in the page (no picture to fetch) – oval, 5 to 9 cm, a
@@ -582,8 +623,11 @@ export const GBKARTEN = (() => {
     lade,
     hoehe,
     material,
-    materialCode,
+    materialCode: material,
     istCode,
+    teile,
+    beet,
+    leer: GBSTAUDE.leereGeo,
     laubMaterial,
     kernMaterial,
     jahreszeit,

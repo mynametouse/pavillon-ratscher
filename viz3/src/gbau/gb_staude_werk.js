@@ -32,33 +32,39 @@ export const GBSTAUDEWERK = (() => {
     const A = SB.ARTEN[SB.kennt(o.art)],
       r = { nr: o.nr, art: o.art, tag: o.tag, leer: true };
     if (!A) return r;
-    const M = SB.modell(o.art, 1, o, 1);
-    if (!M) return r;
-    r.leer = false;
     r.modelle = [];
     r.zellen = [];
-    const namen = new Set(M.zellen);
-    if (o.nah !== false)
-      for (let v = 0; v < 3; v++)
-        for (const fein of [1, 0.45]) {
-          const m = v === 1 && fein === 1 ? M : SB.modell(o.art, v, o, fein);
-          if (!m) continue;
-          m.zellen.forEach(z => namen.add(z));
-          r.modelle.push({ v, fein, n: m.n, tris: m.tris, pos: m.pos, nor: m.nor, uv: m.uv, far: m.far, zus: m.zus, idx: m.idx, blueten: m.blueten, hoch: m.hoch, breit: m.breit });
-        }
+    const namen = new Set(),
+      M = [];
+    for (let v = 0; v < 3; v++)
+      for (const fein of [1, 0.45]) {
+        const m = SB.modell(o.art, v, o, fein);
+        if (!m) continue;
+        if (fein === 1) M[v] = m;
+        m.zellen.forEach(z => namen.add(z));
+        r.modelle.push(Object.assign({ v, fein }, m));
+      }
+    if (!r.modelle.length) return r;
+    r.leer = false;
     for (const z of namen) {
       ATLAS.male(z);
       if (GAB.has(z)) continue;
       GAB.add(z);
-      if (o.nah !== false) r.zellen.push(stueck(z));
-      else GAB.delete(z);
+      r.zellen.push(stueck(z));
     }
     if (o.w) {
-      const [mx, my] = A.rahmen,
-        b = q => Object.assign({ w: q.w, h: q.h }, SK.bild(M, Object.assign({ mx, my }, q)));
-      r.karten = [b({ w: o.w, h: o.h, az: 0 }), b({ w: o.w, h: o.h, az: Math.PI / 2 }), b({ w: o.ob, h: o.ob, oben: true })];
+      // every variant from the side and from above
+      const [mx, my] = A.rahmen;
+      r.karten = [];
+      for (let v = 0; v < 3; v++)
+        for (const q of [
+          { w: o.w, h: o.h },
+          { w: o.ob, h: o.ob, oben: true },
+        ]) {
+          const m = M[v] || M.find(Boolean);
+          r.karten.push(Object.assign({ w: q.w, h: q.h }, SK.bild(m, Object.assign({ mx, my }, q))));
+        }
     }
-    r.blueten = M.blueten;
     return r;
   }
   function last(r) {

@@ -17,6 +17,7 @@ import { rebuildGrids } from '../game/walkable.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBKARTEN } from './gb_karten.js';
+import { GBSTAUDE } from './gb_staude.js'; // natur-stauden: near as small models, far as their pictures
 import { GBGRUEN3D } from './gb_gruen_3d.js'; // natur-flaechen: the plants of free beds and meadows
 import { GBHUEGEL3D } from './gb_huegel_3d.js'; // natur-flaechen: gentle mounds are ground
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
@@ -582,6 +583,8 @@ export const GB3D = (() => {
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
   function geoOf(p) {
     if (p.t === 'gruen') return GBGRUEN3D.geo(p); // natur-flaechen: indexed, with colours and the wind's hold
+    if (p.t === 'stauden') return GBKARTEN.beet(p); // natur-stauden: the plants of a free bed
+    if (p.t === 'pflanze') return GBKARTEN.karte(p) || GBKARTEN.leer(); // … and a single one (nothing: not in the bed now, no pictures yet)
     if (p.t === 'haut') return GBHUEGEL3D.haut(p); // natur-flaechen
     let g;
     if (p.t === 'linie') return GBLINBILD.geo(p); // natur-linien: a net with a colour at every corner
@@ -693,18 +696,6 @@ export const GB3D = (() => {
       g.setAttribute('uv', new THREE.BufferAttribute(n.uv, 2));
     } else if (p.t === 'huelle') {
       g = GBKARTEN.huelle(p); // garten-pflanzen: a cut hedge's skin of leaf sprays
-    } else if (p.t === 'pflanze') {
-      // garten-pflanzen: two crossed cards in the picture of the day (gbau/gb_karten.js), or nothing (not in the bed now, no pictures yet)
-      g = GBKARTEN.karte(p);
-      if (!g) {
-        g = new THREE.BufferGeometry();
-        for (const [k, n] of [
-          ['position', 3],
-          ['normal', 3],
-          ['uv', 2],
-        ])
-          g.setAttribute(k, new THREE.Float32BufferAttribute([], n));
-      }
     } else {
       g = new THREE.IcosahedronGeometry(p.r, p.det ?? 1);
       if (p.knorrig != null) {
@@ -744,8 +735,8 @@ export const GB3D = (() => {
   function merged(B) {
     const t0 = performance.now(),
       by = new Map();
-    for (const p of B.parts) {
-      const g = geoOf(p);
+    for (const p of GBKARTEN.teile(B.parts)) {
+      const g = geoOf(p); // (teile: natur-stauden)
       // (a plant not in the bed today has no cards)
       if (!g.attributes.position.count) {
         g.dispose();
@@ -756,7 +747,8 @@ export const GB3D = (() => {
     }
     const G = { used: 1, list: [], tris: 0 };
     for (const [m, list] of by) {
-      const g = list.length > 1 ? BufferGeometryUtils.mergeGeometries(list, false) : list[0];
+      const fuege = m === 'pflanze' ? GBSTAUDE.fuege : q => BufferGeometryUtils.mergeGeometries(q, false); // natur-stauden
+      const g = list.length > 1 ? fuege(list) : list[0];
       if (list.length > 1) for (const q of list) q.dispose();
       if (!g) continue;
       g.computeBoundingSphere();
@@ -1186,6 +1178,7 @@ export const GB3D = (() => {
       m.castShadow = !glass && !wire && !(own && FLAT.has(e.m)) && e.m !== 'pflanze' && e.m !== 'heckelaub';
       m.receiveShadow = !glass && !wire;
       if (e.m.startsWith('ln_laub')) m.castShadow = false; // natur-linien: the leaves' body throws the shadow
+      if (e.m === 'pflanze') GBSTAUDE.netz(m); // natur-stauden: plants throw their own shadow
       if (e.m.startsWith('weg_')) m.castShadow = GBWEG3D.schatten(e.m); // natur-wege
       if (glass) m.renderOrder = 2;
       else if (wire) m.renderOrder = 1;

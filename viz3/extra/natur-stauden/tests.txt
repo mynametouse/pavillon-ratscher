@@ -1,0 +1,6 @@
+# natur-stauden (23.12.2026): the plants of the beds near and far, the kinds one by one, the older beds, the year (viz3/test/natur_stauden.py)
+natur_stauden:beet
+natur_stauden:arten
+natur_stauden:alt,jahr
+# neighbours that draw plants of their own beds
+gartenbau

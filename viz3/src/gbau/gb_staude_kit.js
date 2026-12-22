@@ -170,7 +170,8 @@ export const GBSTAUDEKIT = (() => {
               far(tt, hb > 0.2 ? clamp(q / hb, -1, 1) : 0, px, py, e);
               this.tupf(py * W + px, cov, d, g, z);
             } else {
-              const k = clamp(e / weich + 0.5, 0, 1) * clamp((1 - t) * l + 0.5, 0, 1) * clamp(t * l + 0.5, 0, 1) * sch[3];
+              const k =
+                clamp(e / weich + 0.5, 0, 1) * clamp((1 - t) * l + 0.5, 0, 1) * clamp(t * l + 0.5, 0, 1) * sch[3];
               if (k > 0.004 && this.a[py * W + px] > 0) this.dunkel(py * W + px, k);
             }
           }
@@ -521,7 +522,8 @@ export const GBSTAUDEKIT = (() => {
         for (let x = X0 >> l; x < (X0 + W) >> l; x++) {
           const i = (y * 2 * n + x * 2) * 4,
             j = (y * m + x) * 4;
-          for (let k = 0; k < 4; k++) q[j + k] = (o[i + k] + o[i + 4 + k] + o[i + n * 4 + k] + o[i + n * 4 + 4 + k] + 2) >> 2;
+          for (let k = 0; k < 4; k++)
+            q[j + k] = (o[i + k] + o[i + 4 + k] + o[i + n * 4 + k] + o[i + n * 4 + 4 + k] + 2) >> 2;
         }
     }
     // normals from the heights, in half the size
@@ -601,7 +603,23 @@ export const GBSTAUDEKIT = (() => {
     // a leaf: from p in direction d, its upper side towards n; l long, b half broad; bog how much it bends down on its way (rad), seg pieces, falte
     // the fold along the midrib (rad); f its tint [r, g, b, shade]; f1 at the tip; dreh a twist along it (rad)
     blatt(o) {
-      const { p, d, l, b, zelle, f, f1 = f, seg = 1, falte = 0, bog = 0, drall = 0, gl = 1, du = 1, b1 = b, kurve = null } = o,
+      const {
+          p,
+          d,
+          l,
+          b,
+          zelle,
+          f,
+          f1 = f,
+          seg = 1,
+          falte = 0,
+          bog = 0,
+          drall = 0,
+          gl = 1,
+          du = 1,
+          b1 = b,
+          kurve = null,
+        } = o,
         [u0, v0, u1, v1] = this.uv(zelle);
       let t = norm(d),
         s = norm(kreuz(t, o.n || [0, 1, 0])),
@@ -622,12 +640,48 @@ export const GBSTAUDEKIT = (() => {
         if (falte) {
           const L = [0, 1, 2].map(j => q[j] - sd[j] * B * cf + n[j] * B * sf),
             R = [0, 1, 2].map(j => q[j] + sd[j] * B * cf + n[j] * B * sf);
-          this.ecke(L, [0, 1, 2].map(j => n[j] * cf + sd[j] * sf), u0, v, fk, 0, gl, du);
+          this.ecke(
+            L,
+            [0, 1, 2].map(j => n[j] * cf + sd[j] * sf),
+            u0,
+            v,
+            fk,
+            0,
+            gl,
+            du
+          );
           this.ecke(q, n, (u0 + u1) / 2, v, fk, 0, gl, du);
-          this.ecke(R, [0, 1, 2].map(j => n[j] * cf - sd[j] * sf), u1, v, fk, 0, gl, du);
+          this.ecke(
+            R,
+            [0, 1, 2].map(j => n[j] * cf - sd[j] * sf),
+            u1,
+            v,
+            fk,
+            0,
+            gl,
+            du
+          );
         } else {
-          this.ecke([0, 1, 2].map(j => q[j] - sd[j] * B), n, u0, v, fk, 0, gl, du);
-          this.ecke([0, 1, 2].map(j => q[j] + sd[j] * B), n, u1, v, fk, 0, gl, du);
+          this.ecke(
+            [0, 1, 2].map(j => q[j] - sd[j] * B),
+            n,
+            u0,
+            v,
+            fk,
+            0,
+            gl,
+            du
+          );
+          this.ecke(
+            [0, 1, 2].map(j => q[j] + sd[j] * B),
+            n,
+            u1,
+            v,
+            fk,
+            0,
+            gl,
+            du
+          );
         }
         if (i < seg) {
           const w = kurve ? kurve[i] : bog / seg;
@@ -653,7 +707,8 @@ export const GBSTAUDEKIT = (() => {
         I0 = this.n;
       let L = 0;
       const S = [0];
-      for (let i = 1; i < n; i++) S.push((L += hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2])));
+      for (let i = 1; i < n; i++)
+        S.push((L += hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2])));
       for (let i = 0; i < n; i++) {
         const a = P[max(0, i - 1)],
           b = P[min(n - 1, i + 1)],

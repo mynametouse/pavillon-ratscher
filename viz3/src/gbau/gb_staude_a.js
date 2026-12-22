@@ -58,7 +58,12 @@ ATLAS.melde('stiel', 24, 192, Z => {
     b: 11,
     prof: () => 1,
     far: (t, s, x, y) => {
-      const h = 0.86 - 0.34 * s * s - 0.06 * s + 0.09 * (rausch(x * 0.55, y * 0.045) - 0.5) + 0.05 * (rausch(x * 0.9, y * 0.3) - 0.5);
+      const h =
+        0.86 -
+        0.34 * s * s -
+        0.06 * s +
+        0.09 * (rausch(x * 0.55, y * 0.045) - 0.5) +
+        0.05 * (rausch(x * 0.9, y * 0.3) - 0.5);
       Q[0] = h * 0.985;
       Q[1] = h;
       Q[2] = h * 0.965;
@@ -113,8 +118,25 @@ ATLAS.melde('lav_zweig', 128, 256, (Z, R) => {
     const t = i / 11.4,
       y = 8 + t * 214;
     for (const s of [-1, 1]) {
-      L.push([64 + 3 * sin(t * 5.6), y + R() * 5, s * misch(1.02, 0.3, t) * R.v(0.85, 1.12), misch(58, 34, t) * R.v(0.86, 1.1), misch(4.6, 3.3, t), t, s]);
-      if (R() < 0.8) L.push([64 + 3 * sin(t * 5.6), y + 7, s * misch(0.6, 0.16, t) * R.v(0.7, 1.2), misch(30, 24, t) * R.v(0.8, 1.1), 2.9, t - 0.08, s]);
+      L.push([
+        64 + 3 * sin(t * 5.6),
+        y + R() * 5,
+        s * misch(1.02, 0.3, t) * R.v(0.85, 1.12),
+        misch(58, 34, t) * R.v(0.86, 1.1),
+        misch(4.6, 3.3, t),
+        t,
+        s,
+      ]);
+      if (R() < 0.8)
+        L.push([
+          64 + 3 * sin(t * 5.6),
+          y + 7,
+          s * misch(0.6, 0.16, t) * R.v(0.7, 1.2),
+          misch(30, 24, t) * R.v(0.8, 1.1),
+          2.9,
+          t - 0.08,
+          s,
+        ]);
     }
   }
   L.push([64, 214, 0.05, 40, 3.2, 1, 1], [64, 216, -0.12, 34, 3, 1, -1]);
@@ -154,7 +176,14 @@ ATLAS.melde('lav_zweig', 128, 256, (Z, R) => {
 const lavAehre =
   (offen, trocken = false) =>
   (Z, R) => {
-    Z.strich([[32, 0], [32.5, 120], [32, 236]], { b0: 2.5, b1: 1.8, c: trocken ? '#a89a7c' : '#8d9c78', c1: trocken ? '#9b8d74' : '#7c7a90' });
+    Z.strich(
+      [
+        [32, 0],
+        [32.5, 120],
+        [32, 236],
+      ],
+      { b0: 2.5, b1: 1.8, c: trocken ? '#a89a7c' : '#8d9c78', c1: trocken ? '#9b8d74' : '#7c7a90' }
+    );
     const wirbel = [0.13, 0.33, 0.43, 0.53, 0.625, 0.715, 0.8, 0.875, 0.935];
     wirbel.forEach((t, k) => {
       const y = t * 244,
@@ -193,7 +222,17 @@ const lavAehre =
         });
         if (!trocken && R() < offen) {
           const e = l * R.v(0.92, 1.06);
-          lippe(Z, R, 32 + u * 3.5 + sin(w) * e, y - 5 + cos(w) * e, w * 0.8 + R.um(0, 0.5), R.v(6.4, 8.4) * (0.8 + 0.2 * gr), '#8b7bd2', '#b3a7ea', '#5a4796');
+          lippe(
+            Z,
+            R,
+            32 + u * 3.5 + sin(w) * e,
+            y - 5 + cos(w) * e,
+            w * 0.8 + R.um(0, 0.5),
+            R.v(6.4, 8.4) * (0.8 + 0.2 * gr),
+            '#8b7bd2',
+            '#b3a7ea',
+            '#5a4796'
+          );
         }
       }
     });
@@ -267,7 +306,13 @@ function lavendel(B, s) {
 
 // ------------------------------------------------ purple coneflower ------------------------------------------------
 ATLAS.melde('ech_blatt', 112, 256, (Z, R) => {
-  Z.strich([[56, 0], [56, 60]], { b0: 3.4, b1: 3, c: '#7c9058' });
+  Z.strich(
+    [
+      [56, 0],
+      [56, 60],
+    ],
+    { b0: 3.4, b1: 3, c: '#7c9058' }
+  );
   Z.blatt({
     x: 56,
     y: 22,
@@ -276,7 +321,22 @@ ATLAS.melde('ech_blatt', 112, 256, (Z, R) => {
     bieg: 0.03,
     prof: t => pow(sin(PI * pow(t, 0.62)), 0.95),
     zahn: zahn(6, 0.09),
-    far: laub({ c0: '#46612e', c1: '#4f6d35', ader: '#93a873', n: 4.2, auf: 0.72, bog: 0.1, k: 0.62, w: 0.09, rib: 0.07, fleck: 0.3, rand: '#5d7a40', hoch: 1.5, s0: R() * 5, netz: 0.12 }),
+    far: laub({
+      c0: '#46612e',
+      c1: '#4f6d35',
+      ader: '#93a873',
+      n: 4.2,
+      auf: 0.72,
+      bog: 0.1,
+      k: 0.62,
+      w: 0.09,
+      rib: 0.07,
+      fleck: 0.3,
+      rand: '#5d7a40',
+      hoch: 1.5,
+      s0: R() * 5,
+      netz: 0.12,
+    }),
     d: 0.42,
     g: 0.32,
   });
@@ -297,7 +357,8 @@ ATLAS.melde('ech_strahl', 72, 224, (Z, R) => {
         l = (rausch(s * 9 + 3, t * 2.2) - 0.5) * 0.24,
         f = cos(s * 6.6),
         h = 1 + l + 0.09 * f - 0.1 * pow(abs(s), 6) + 0.1 * (rausch(x * 0.05, y * 0.03) - 0.5);
-      for (let j = 0; j < 3; j++) Q[j] = clamp(misch(misch(A[j], C[j], glatt(0, 0.35, t)), E[j], glatt(0.55, 1, t) * 0.75) * h, 0, 1);
+      for (let j = 0; j < 3; j++)
+        Q[j] = clamp(misch(misch(A[j], C[j], glatt(0, 0.35, t)), E[j], glatt(0.55, 1, t) * 0.75) * h, 0, 1);
       Q[3] = f * 2.6 + l * 5;
     },
     d: 0.8,
@@ -329,7 +390,14 @@ const kegelBild = (tief, mitte, spitz, gruen, pollen) => (Z, R) => {
         const A = hex(mitte),
           C = hex(spitz),
           G = hex(gruen);
-        for (let j = 0; j < 3; j++) Q[j] = clamp(misch(misch(A[j], C[j], glatt(0.25, 0.8, t)), G[j], jung * 0.8) * (1 - 0.25 * s * s) * (0.9 + 0.2 * T1[i & 63]), 0, 1);
+        for (let j = 0; j < 3; j++)
+          Q[j] = clamp(
+            misch(misch(A[j], C[j], glatt(0.25, 0.8, t)), G[j], jung * 0.8) *
+              (1 - 0.25 * s * s) *
+              (0.9 + 0.2 * T1[i & 63]),
+            0,
+            1
+          );
         Q[3] = t * 7;
       },
       d: 0.1,
@@ -337,7 +405,8 @@ const kegelBild = (tief, mitte, spitz, gruen, pollen) => (Z, R) => {
       z: 10 * (1 - q),
       sch: [1.5, -1.5, 3, 0.45],
     });
-    if (pollen && q > pollen - 0.09 && q < pollen + 0.05 && R() < 0.75) Z.punkt(x + R.um(0, 3), y + R.um(0, 3), R.v(1.3, 2.2), { c: '#f0cf52', licht: 0.3, z: 12 });
+    if (pollen && q > pollen - 0.09 && q < pollen + 0.05 && R() < 0.75)
+      Z.punkt(x + R.um(0, 3), y + R.um(0, 3), R.v(1.3, 2.2), { c: '#f0cf52', licht: 0.3, z: 12 });
   }
 };
 const T1 = Array.from({ length: 64 }, (_, i) => (sin(i * 127.1) * 43758.5453) % 1).map(v => abs(v));
@@ -351,7 +420,18 @@ const stachel = (c0, c1) => (Z, R) => {
       r = R.v(0.5, 0.78),
       x = m + sin(a) * m * r,
       y = 14 + cos(a) * (Z.h - 26) * r;
-    Z.blatt({ x, y, w: a * 0.85, l: R.v(14, 20), b: 2.4, prof: PROF.lanz, far: blueh({ c0: c0, c1, c2: c1, k: 0.1 }), d: 0.1, g: 0.4, z: 4 });
+    Z.blatt({
+      x,
+      y,
+      w: a * 0.85,
+      l: R.v(14, 20),
+      b: 2.4,
+      prof: PROF.lanz,
+      far: blueh({ c0: c0, c1, c2: c1, k: 0.1 }),
+      d: 0.1,
+      g: 0.4,
+      z: 4,
+    });
   }
 };
 ATLAS.melde('ech_stachel', 128, 112, stachel('#7a3519', '#f0a24c'));
@@ -359,7 +439,26 @@ ATLAS.melde('ech_stachel_sa', 128, 112, stachel('#1c130e', '#4c3a2c'));
 
 function korbblume(B, o) {
   // a composite flower at c facing n: rays (their number, length, breadth, how far they hang), cone
-  const { c, n, R, fein, strahlen, l, b, haengt, zelle, zs, kegel, stachelZ, kr, kh, f, fk = [1, 1, 1, 1], bog = 0.5, jung = 0 } = o,
+  const {
+      c,
+      n,
+      R,
+      fein,
+      strahlen,
+      l,
+      b,
+      haengt,
+      zelle,
+      zs,
+      kegel,
+      stachelZ,
+      kr,
+      kh,
+      f,
+      fk = [1, 1, 1, 1],
+      bog = 0.5,
+      jung = 0,
+    } = o,
     N = norm(n),
     a = norm(abs(N[1]) < 0.95 ? kreuz(N, [0, 1, 0]) : [1, 0, 0]),
     e = kreuz(N, a),
@@ -388,7 +487,18 @@ function korbblume(B, o) {
         gl: 0.8,
       });
     }
-  B.kuppel({ c, n: N, r: kr, h: kh, zelle: kegel, f: fk, seg: fein > 0.7 ? 9 : 6, ringe: fein > 0.7 ? 3 : 2, tief: 0.35, w0: R() * 6 });
+  B.kuppel({
+    c,
+    n: N,
+    r: kr,
+    h: kh,
+    zelle: kegel,
+    f: fk,
+    seg: fein > 0.7 ? 9 : 6,
+    ringe: fein > 0.7 ? 3 : 2,
+    tief: 0.35,
+    w0: R() * 6,
+  });
   if (stachelZ && fein > 0.7)
     for (let i = 0; i < 3; i++) {
       const w = (i / 3) * PI + 0.3,
@@ -412,7 +522,21 @@ function stielblaetter(B, P, o) {
         side = norm(add3([cos(a), 0, sin(a)], ax, -(cos(a) * ax[0] + sin(a) * ax[2]))),
         e2 = el + R.um(0, 0.14),
         d = norm([0, 1, 2].map(k => side[k] * cos(e2) + ax[k] * sin(e2)));
-      B.blatt({ p, d, n: ax, l: l * gr, b: b * gr, zelle, f: typeof f === 'function' ? f() : f, seg, falte, bog: bog * R.v(0.6, 1.4), drall: R.um(0, 0.4), gl: o.gl ?? 1, du: o.du ?? 1 });
+      B.blatt({
+        p,
+        d,
+        n: ax,
+        l: l * gr,
+        b: b * gr,
+        zelle,
+        f: typeof f === 'function' ? f() : f,
+        seg,
+        falte,
+        bog: bog * R.v(0.6, 1.4),
+        drall: R.um(0, 0.4),
+        gl: o.gl ?? 1,
+        du: o.du ?? 1,
+      });
     }
   }
 }
@@ -435,7 +559,19 @@ function sonnenhutRot(B, s) {
       p0 = [cos(a) * 0.03, 0, sin(a) * 0.03],
       P = bogen(p0, richt(a, el), st, 1, 0.1);
     B.band({ P, r: 0.0022, zelle: 'stiel', f: ton('#7d9158') });
-    B.blatt({ p: P[1], d: P.t, n: [0, 1, 0], l, b: l * 0.23, zelle: 'ech_blatt', f: welk(), seg: fein > 0.7 ? 3 : 2, falte: 0.32, bog: R.v(0.6, 1.3), drall: R.um(0, 0.4) });
+    B.blatt({
+      p: P[1],
+      d: P.t,
+      n: [0, 1, 0],
+      l,
+      b: l * 0.23,
+      zelle: 'ech_blatt',
+      f: welk(),
+      seg: fein > 0.7 ? 3 : 2,
+      falte: 0.32,
+      bog: R.v(0.6, 1.3),
+      drall: R.um(0, 0.4),
+    });
   }
   // the stalks, each with a head
   const n = round(8 * misch(1, fein, 0.3));
@@ -448,7 +584,21 @@ function sonnenhutRot(B, s) {
       c = s.tr > 0.5 ? ton('#7b6247') : ton(i % 2 ? '#6c7f45' : '#6f6a46'),
       x = R() * (s.bl + s.kn + s.vb + s.sa || 1);
     B.band({ P, r: [0.0032, 0.0029, 0.0026, 0.0024], zelle: 'stiel', f: [mal(c, 0.7), c, c, c] });
-    if (s.tr < 0.8) stielblaetter(B, P, { R, n: fein > 0.7 ? 5 : 4, von: 0.14, bis: 0.72, l: 0.145 * g, b: 0.03 * g, zelle: 'ech_blatt', f: welk, el: 0.5, bog: 0.9, a0: R() * 6, seg: 2 });
+    if (s.tr < 0.8)
+      stielblaetter(B, P, {
+        R,
+        n: fein > 0.7 ? 5 : 4,
+        von: 0.14,
+        bis: 0.72,
+        l: 0.145 * g,
+        b: 0.03 * g,
+        zelle: 'ech_blatt',
+        f: welk,
+        el: 0.5,
+        bog: 0.9,
+        a0: R() * 6,
+        seg: 2,
+      });
     if (!(s.bl + s.kn + s.vb + s.sa)) continue;
     const kopf = P[3],
       nn = norm(add3(P.t, [R.um(0, 0.3), 0.55, R.um(0, 0.3)]));
@@ -472,60 +622,109 @@ function sonnenhutRot(B, s) {
         f: alt ? [0.8, 0.62, 0.66, 1] : wie(R, 0.1),
       });
       if (!alt) B.offen(add3(kopf, nn, 0.018), nn, 0.017);
-    } else if (x < s.bl + s.vb + s.kn) korbblume(B, { c: kopf, n: nn, R, fein, strahlen: 12, l: 0.02, b: 0.004, haengt: -0.6, bog: -0.3, zelle: 'ech_strahl', kegel: 'ech_kegel', stachelZ: 'ech_stachel', kr: 0.012, kh: 0.011, f: [0.75, 1.05, 0.7, 1], fk: [0.7, 1.05, 0.7, 1] });
-    else korbblume(B, { c: kopf, n: nn, R, fein, strahlen: 0, zelle: null, kegel: 'ech_samen', stachelZ: 'ech_stachel_sa', kr: 0.0155, kh: 0.019, f: [1, 1, 1, 1] });
+    } else if (x < s.bl + s.vb + s.kn)
+      korbblume(B, {
+        c: kopf,
+        n: nn,
+        R,
+        fein,
+        strahlen: 12,
+        l: 0.02,
+        b: 0.004,
+        haengt: -0.6,
+        bog: -0.3,
+        zelle: 'ech_strahl',
+        kegel: 'ech_kegel',
+        stachelZ: 'ech_stachel',
+        kr: 0.012,
+        kh: 0.011,
+        f: [0.75, 1.05, 0.7, 1],
+        fk: [0.7, 1.05, 0.7, 1],
+      });
+    else
+      korbblume(B, {
+        c: kopf,
+        n: nn,
+        R,
+        fein,
+        strahlen: 0,
+        zelle: null,
+        kegel: 'ech_samen',
+        stachelZ: 'ech_stachel_sa',
+        kr: 0.0155,
+        kh: 0.019,
+        f: [1, 1, 1, 1],
+      });
   }
 }
 
 // ------------------------------------------------ lady's mantle ------------------------------------------------
-ATLAS.melde('alc_blatt', 256, 256, (Z, R) => {
-  // a round leaf folded like a fan: nine shallow lobes, fine teeth with a pale rim, soft hairs, a sinus where the stalk comes in
-  const lappen = 9,
-    mitte = 3.0 / lappen; // half the angle of the leaf's fan per lobe (rad)
-  Z.rund({
-    x: 128,
-    y: 112,
-    r: 126,
-    R: f => {
-      const a = abs(f);
-      if (a > 2.98) return 0.1;
-      const q = f / (2 * mitte) + 0.5,
-        u = abs(q - Math.floor(q) - 0.5) * 2, // 0 in the middle of a lobe, 1 between two
-        z = abs((f * 23) % 1);
-      return (0.9 + 0.1 * (1 - u * u) - 0.05 * u * u * u) * (1 - 0.035 * z) * (a > 2.6 ? misch(1, 0.72, (a - 2.6) / 0.38) : 1) * (1 - 0.06 * glatt(1.2, 2.6, a));
-    },
-    far: (q, f, x, y) => {
-      const p = f / (2 * mitte) + 0.5,
-        u = p - Math.floor(p) - 0.5,
-        au = abs(u) * 2,
-        ader = 1 - glatt(0.02, 0.1 - 0.05 * q, au * max(0.12, q)),
-        // side veins of every lobe
-        ph = q * 7 - au * 1.5,
-        n2 = (1 - glatt(0, 0.2, abs(ph - Math.floor(ph) - 0.5))) * glatt(0.25, 0.5, q) * (1 - au * 0.6),
-        A = hex('#5f7c42'),
-        C = hex('#7f9b5b'),
-        V = hex('#b4c68e'),
-        m = rausch(x * 0.04, y * 0.04) - 0.5,
-        falt = 1 - au, // the fold: high on the vein, low between the lobes
-        h = 1 + 0.16 * m + (u > 0 ? 0.07 : -0.07) + 0.1 * (falt - 0.5) + 0.07 * (rausch(x * 0.7, y * 0.7) - 0.5);
-      for (let j = 0; j < 3; j++) {
-        let c = misch(A[j], C[j], q * q) * h;
-        c += (V[j] - c) * max(ader * 0.62, n2 * 0.3);
-        c += (V[j] - c) * glatt(0.955, 1, q) * 0.7;
-        Q[j] = clamp(c, 0, 1);
-      }
-      Q[3] = falt * 16 * min(1, q * 2) - ader * 2.5;
-    },
-    d: 0.5,
-    g: 0.22,
-  });
-  // drops that gather on it
-  for (let i = 0; i < 7; i++) {
-    const a = R.um(0, 2.4),
-      q = R.v(0.1, 0.8) * 110;
-    Z.punkt(128 + sin(a) * q, 112 + cos(a) * q, R.v(1.6, 3.6), { c: '#9db37c', c1: '#6f8a50', licht: 1.1, g: 1, z: 8, hoch: 2 });
-  }
-}, 0.8);
+ATLAS.melde(
+  'alc_blatt',
+  256,
+  256,
+  (Z, R) => {
+    // a round leaf folded like a fan: nine shallow lobes, fine teeth with a pale rim, soft hairs, a sinus where the stalk comes in
+    const lappen = 9,
+      mitte = 3.0 / lappen; // half the angle of the leaf's fan per lobe (rad)
+    Z.rund({
+      x: 128,
+      y: 112,
+      r: 126,
+      R: f => {
+        const a = abs(f);
+        if (a > 2.98) return 0.1;
+        const q = f / (2 * mitte) + 0.5,
+          u = abs(q - Math.floor(q) - 0.5) * 2, // 0 in the middle of a lobe, 1 between two
+          z = abs((f * 23) % 1);
+        return (
+          (0.9 + 0.1 * (1 - u * u) - 0.05 * u * u * u) *
+          (1 - 0.035 * z) *
+          (a > 2.6 ? misch(1, 0.72, (a - 2.6) / 0.38) : 1) *
+          (1 - 0.06 * glatt(1.2, 2.6, a))
+        );
+      },
+      far: (q, f, x, y) => {
+        const p = f / (2 * mitte) + 0.5,
+          u = p - Math.floor(p) - 0.5,
+          au = abs(u) * 2,
+          ader = 1 - glatt(0.02, 0.1 - 0.05 * q, au * max(0.12, q)),
+          // side veins of every lobe
+          ph = q * 7 - au * 1.5,
+          n2 = (1 - glatt(0, 0.2, abs(ph - Math.floor(ph) - 0.5))) * glatt(0.25, 0.5, q) * (1 - au * 0.6),
+          A = hex('#5f7c42'),
+          C = hex('#7f9b5b'),
+          V = hex('#b4c68e'),
+          m = rausch(x * 0.04, y * 0.04) - 0.5,
+          falt = 1 - au, // the fold: high on the vein, low between the lobes
+          h = 1 + 0.16 * m + (u > 0 ? 0.07 : -0.07) + 0.1 * (falt - 0.5) + 0.07 * (rausch(x * 0.7, y * 0.7) - 0.5);
+        for (let j = 0; j < 3; j++) {
+          let c = misch(A[j], C[j], q * q) * h;
+          c += (V[j] - c) * max(ader * 0.62, n2 * 0.3);
+          c += (V[j] - c) * glatt(0.955, 1, q) * 0.7;
+          Q[j] = clamp(c, 0, 1);
+        }
+        Q[3] = falt * 16 * min(1, q * 2) - ader * 2.5;
+      },
+      d: 0.5,
+      g: 0.22,
+    });
+    // drops that gather on it
+    for (let i = 0; i < 7; i++) {
+      const a = R.um(0, 2.4),
+        q = R.v(0.1, 0.8) * 110;
+      Z.punkt(128 + sin(a) * q, 112 + cos(a) * q, R.v(1.6, 3.6), {
+        c: '#9db37c',
+        c1: '#6f8a50',
+        licht: 1.1,
+        g: 1,
+        z: 8,
+        hoch: 2,
+      });
+    }
+  },
+  0.8
+);
 ATLAS.melde('alc_bluete', 224, 224, (Z, R) => {
   // a loose cloud of tiny yellow-green stars on forked stalks
   const enden = [];
@@ -538,7 +737,9 @@ ATLAS.melde('alc_bluete', 224, 224, (Z, R) => {
     }
     Z.strich(P, { b0: 1.1 + n * 0.45, b1: 0.9 + n * 0.3, c: '#93a657', c1: '#a9b85e', sch: [1, -2, 3, 0.25] });
     const e = P[3];
-    if (n > 0) for (const s of n > 1 ? [-0.62, 0, 0.62] : [-0.7, 0.05, 0.75]) zweig(e[0], e[1], a + s + R.um(0, 0.16), l * R.v(0.5, 0.72), n - 1);
+    if (n > 0)
+      for (const s of n > 1 ? [-0.62, 0, 0.62] : [-0.7, 0.05, 0.75])
+        zweig(e[0], e[1], a + s + R.um(0, 0.16), l * R.v(0.5, 0.72), n - 1);
     else enden.push([e[0], e[1], a]);
     if (n > 0 && R() < 0.8) enden.push([P[2][0] + R.um(0, 7), P[2][1] + R.um(0, 7), a]);
   };
@@ -551,7 +752,19 @@ ATLAS.melde('alc_bluete', 224, 224, (Z, R) => {
         r = R.v(4.4, 6.2),
         hell = R();
       for (let i = 0; i < 8; i++)
-        Z.blatt({ x: X, y: Y, w: w0 + (i / 8) * P2, l: i % 2 ? r * 0.66 : r, b: r * 0.24, prof: PROF.lanz, far: blueh({ c0: '#8f9c33', c1: hell > 0.4 ? '#c6cc58' : '#b3bd4b', c2: '#d9dd7c', k: 0.06 }), d: 0.6, g: 0.3, z: 5, sch: i ? null : [1, -2, 4, 0.3] });
+        Z.blatt({
+          x: X,
+          y: Y,
+          w: w0 + (i / 8) * P2,
+          l: i % 2 ? r * 0.66 : r,
+          b: r * 0.24,
+          prof: PROF.lanz,
+          far: blueh({ c0: '#8f9c33', c1: hell > 0.4 ? '#c6cc58' : '#b3bd4b', c2: '#d9dd7c', k: 0.06 }),
+          d: 0.6,
+          g: 0.3,
+          z: 5,
+          sch: i ? null : [1, -2, 4, 0.3],
+        });
       Z.punkt(X, Y, r * 0.24, { c: '#8f9130', licht: 0.6, z: 6 });
     }
 });
@@ -589,7 +802,16 @@ function frauenmantel(B, s) {
         kipp = fein > 0.7 ? (j % 2 ? 0 : 0) : 0,
         p = [0, 1, 2].map(k => P[2][k] + dir[k] * r * rf + nn[k] * r * hh);
       p[1] = max(p[1], 0.012);
-      B.ecke(p, norm([0, 1, 2].map(k => nn[k] - dir[k] * 0.24 + tang[k] * kipp)), misch(u0, u1, 0.5 + (sin(w) * rf * 126) / 256), misch(v0, v1, (112 + cos(w) * rf * 126) / 256), f, 0, 0.7, 1);
+      B.ecke(
+        p,
+        norm([0, 1, 2].map(k => nn[k] - dir[k] * 0.24 + tang[k] * kipp)),
+        misch(u0, u1, 0.5 + (sin(w) * rf * 126) / 256),
+        misch(v0, v1, (112 + cos(w) * rf * 126) / 256),
+        f,
+        0,
+        0.7,
+        1
+      );
     }
     for (let j = 0; j < seg; j++) B.I.push(M, I0 + j + 1, I0 + j);
   }
@@ -602,13 +824,35 @@ function frauenmantel(B, s) {
       l = R.v(0.085, 0.115);
     B.band({ P, r: 0.0011, zelle: 'stiel', f: ton('#9aac5f') });
     for (const q of fein > 0.7 ? [0, 1.57] : [0.4])
-      B.blatt({ p: add3(P[2], P.t, -0.012), d: P.t, n: dreh(norm(kreuz(P.t, [cos(a + 1.6), 0.1, sin(a + 1.6)])), P.t, q), l, b: l * 0.5, zelle: 'alc_bluete', f: w, f1: w, seg: 1, bog: 0.2, gl: 0.6 });
+      B.blatt({
+        p: add3(P[2], P.t, -0.012),
+        d: P.t,
+        n: dreh(norm(kreuz(P.t, [cos(a + 1.6), 0.1, sin(a + 1.6)])), P.t, q),
+        l,
+        b: l * 0.5,
+        zelle: 'alc_bluete',
+        f: w,
+        f1: w,
+        seg: 1,
+        bog: 0.2,
+        gl: 0.6,
+      });
     B.offen(add3(P[2], P.t, 0.05), [0, 1, 0], 0.02);
   }
 }
 
 export const STAUDEN_A = {
-  lavendel: { hoch: 0.52, breit: 0.56, zellen: ['lav_zweig', 'lav_bluete', 'lav_bluete2', 'lav_knospe', 'lav_samen', 'stiel', 'holz'], bau: lavendel },
-  sonnenhut_rot: { hoch: 0.86, breit: 0.45, zellen: ['ech_blatt', 'ech_strahl', 'ech_kegel', 'ech_samen', 'ech_stachel', 'ech_stachel_sa', 'stiel'], bau: sonnenhutRot },
+  lavendel: {
+    hoch: 0.52,
+    breit: 0.56,
+    zellen: ['lav_zweig', 'lav_bluete', 'lav_bluete2', 'lav_knospe', 'lav_samen', 'stiel', 'holz'],
+    bau: lavendel,
+  },
+  sonnenhut_rot: {
+    hoch: 0.86,
+    breit: 0.45,
+    zellen: ['ech_blatt', 'ech_strahl', 'ech_kegel', 'ech_samen', 'ech_stachel', 'ech_stachel_sa', 'stiel'],
+    bau: sonnenhutRot,
+  },
   frauenmantel: { hoch: 0.36, breit: 0.55, zellen: ['alc_blatt', 'alc_bluete', 'stiel'], bau: frauenmantel },
 };

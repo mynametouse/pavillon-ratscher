@@ -18,7 +18,8 @@ export const GBSTAUDEBAU = (() => {
   const ARTEN = {};
   for (const [id, A] of Object.entries(GBGRUEN.ARTEN))
     if (id !== 'w_boden') ARTEN[id] = { hoch: A.h, breit: A.b, gruen: true, zellen: ['gruen'] };
-  for (const [id, A] of Object.entries(STAUDEN_A)) ARTEN[id] = Object.assign({ hoch: 0.5, breit: 0.5 }, ARTEN[id], A, { gruen: false });
+  for (const [id, A] of Object.entries(STAUDEN_A))
+    ARTEN[id] = Object.assign({ hoch: 0.5, breit: 0.5 }, ARTEN[id], A, { gruen: false });
   for (const [id, A] of Object.entries(ARTEN)) A.rahmen = RAHMEN[id] || [A.breit * 0.9, A.hoch * 1.35];
   const kennt = art => (ARTEN[art] ? art : ALIAS[art] || null);
   // the picture of gb_gruen.js as one cell of the big one
@@ -86,7 +87,13 @@ export const GBSTAUDEBAU = (() => {
   function ausGruen(id, A, v, z, fein) {
     const G = GBGRUEN.ARTEN[id],
       bl = (G.zeit.bl && G.zeit.bl[0]) || [G.zeit.auf[1] + 10],
-      tag = z.stufe ? (z.stufe === 'samen' && G.zeit.sa ? G.zeit.sa[0] + 12 : z.stufe === 'blatt' ? bl[0] - 30 : bl[0] + TAGE[z.stufe]) : (z.tag ?? 160) + (v - 1) * 3.5,
+      tag = z.stufe
+        ? z.stufe === 'samen' && G.zeit.sa
+          ? G.zeit.sa[0] + 12
+          : z.stufe === 'blatt'
+            ? bl[0] - 30
+            : bl[0] + TAGE[z.stufe]
+        : (z.tag ?? 160) + (v - 1) * 3.5,
       N = GBGRUEN.netz([{ art: id, x: 0, y: 0, z: 0, h: 1, k: 40 + v * 17 }], { tag, fein: fein > 0.7 ? 1 : 0.5 }),
       n = N.pos.length / 3;
     if (!n) return null;

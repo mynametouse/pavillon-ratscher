@@ -9,7 +9,6 @@
 // Planting in the game (gplan/gplan_game.js): the hole with its heap of soil, the vole basket, the stake, the tree disc or the mulch – simple
 // shapes in that same material with instance colours; plants in containers (the nursery, the stock) stand on pots of it.
 import * as THREE from 'three';
-import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain } from '../core/assets.js';
@@ -433,13 +432,11 @@ export const GP3D = (() => {
       ['kartenCode', code, GK.materialCode()],
     ]) {
       if (!geos.length) continue;
-      const geo = BufferGeometryUtils.mergeGeometries(geos);
-      geos.forEach(g => g.dispose());
+      const geo = window.GBSTAUDE.fuege(geos); // natur-stauden: with what the near models need
+      if (geo !== geos[0]) geos.forEach(g => g.dispose());
       if (!geo) continue;
-      const m = new THREE.Mesh(geo, mat);
+      const m = window.GBSTAUDE.netz(new THREE.Mesh(geo, mat));
       m.name = 'gplan-karten';
-      m.castShadow = false;
-      m.receiveShadow = true;
       m.userData.noMerge = true;
       S.G.add(m);
       S[key] = m;
