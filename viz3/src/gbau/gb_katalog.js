@@ -53,6 +53,7 @@ export const GBKAT = (() => {
     { id: 'schraub', name: 'Schraubfundamente', eur: 28 },
     { id: 'platten', name: 'Gehwegplatten im Kiesbett', eur: 6 },
     { id: 'beton', name: 'Betonplatte (gegossen)', eur: 95 },
+    { id: 'streifen', name: 'Streifenfundament (Beton, 80 cm tief)', eur: 62 }, // natur-budget: € per metre of strip
   ];
   const TUEREN = [
     { id: 'einfach', name: 'Brettertür' },

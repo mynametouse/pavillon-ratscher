@@ -19,6 +19,7 @@ import { GBBAU } from './gb_bau.js';
 import { GBKARTEN } from './gb_karten.js';
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
 import { GBB3D } from './gb_budget_3d.js'; // natur-budget
+import { GBBFEIN } from './gb_budget_fein.js'; // natur-budget
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 export const GB3D = (() => {
@@ -574,7 +575,13 @@ export const GB3D = (() => {
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
   function geoOf(p) {
     let g;
-    if (p.t === 'box') {
+    const fein = p.fein && GBBFEIN.geo(p); // natur-budget: a wall board by board, a roof tile by tile
+    if (fein) {
+      g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(fein.pos, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(fein.nor, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(fein.uv, 2));
+    } else if (p.t === 'box') {
       const [x0, x1, y0, y1, z0, z1] = p.a,
         w = x1 - x0,
         d = y1 - y0,

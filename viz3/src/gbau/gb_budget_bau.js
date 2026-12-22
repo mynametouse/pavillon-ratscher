@@ -129,6 +129,28 @@ export const GBBBAU = (() => {
     }
     return n;
   }
+  // ---------------------------------------------------------------- strips of concrete ----------------------------------------------------------------
+  // Instead of single blocks: 30 cm wide under the outer walls (and the porch's front), one under every inner row of supports; drawn is what stands out
+  // of the ground – under a base of stone nothing does but the inner ones
+  function streifen(K, o, zs, fx, ver) {
+    const hw = o.w / 2,
+      hd = o.d / 2,
+      y1 = hd + ver,
+      b = 0.3,
+      oben = o.qSockel ? 0.012 : zs;
+    let l = 0;
+    const st = (k, x0, x1, y0, y1, z) => {
+      K.teil('Fundament', k);
+      K.box('beton', x0, x1, y0, y1, -0.05, z, x1 - x0 > y1 - y0 ? 'x' : 'y');
+      l += Math.max(x1 - x0, y1 - y0);
+    };
+    st('h', -hw, hw, -hd, -hd + b, oben);
+    st('v', -hw, hw, y1 - b, y1, oben);
+    st('l', -hw, -hw + b, -hd + b, y1 - b, oben);
+    st('r', hw - b, hw, -hd + b, y1 - b, oben);
+    for (const [i, x] of fx.slice(1, -1).entries()) st('m' + i, x - b / 2, x + b / 2, -hd + b, y1 - b, zs);
+    K.fl('Fundament', 'Streifenfundament (Beton, 80 cm tief)', r2(l), 'm');
+  }
   // ---------------------------------------------------------------- anchors ----------------------------------------------------------------
   // a house on loose slabs is held by four straps of steel, from its outer joists down to screws in the ground
   function anker(K, o) {
@@ -487,6 +509,87 @@ export const GBBBAU = (() => {
     K.fl('Dach', 'Geschnitztes Ortgangbrett', r2((4 * be) / cos), 'm');
     K.fl('Dach', 'Giebelspieß aus Lärche', 2, 'Stück');
   }
+  // the sides of a roof as gb_bau.js drew them: the covering's prism, its lower and its upper edge
+  const DECKEN = K => K.P.filter(p => p.bt === 'Deckung' && p.t === 'prism');
+  // roofing felt is held down by battens nailed on it from the eaves to the ridge – what one sees first of a simple roof. Not on a flat one: there
+  // they would hold the water back
+  function pappleisten(K, o) {
+    if (o.deck !== 'pappe' || o.neig < 7) return;
+    K.phase(5);
+    for (const [i, p] of DECKEN(K).entries()) {
+      const [, , o1, o0] = p.poly, // its upper face
+        q = (a, b, k, h) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + h],
+        l = Math.hypot(o1[0] - o0[0], o1[1] - o0[1]),
+        n = Math.max(2, Math.round((p.a1 - p.a0 - 0.5) / 0.85)),
+        // (short of the ridge, where the last strip of felt lies over it, and of the eaves' edge)
+        ab = o0[1] > o1[1] ? [0.17 / l, 1 - 0.03 / l] : [0.03 / l, 1 - 0.03 / l];
+      for (let j = 0; j <= n; j++) {
+        const a = p.a0 + 0.2 + ((p.a1 - p.a0 - 0.4) * j) / n + 0.05 * (zuf(i * 9 + j, 90) - 0.5),
+          b = 0.02 + 0.004 * zuf(i * 9 + j, 91);
+        K.teil('Pappleiste', i + '-' + j);
+        K.prism('holz', p.ax, a - b, a + b, [
+          q(o0, o1, ab[0], 0),
+          q(o0, o1, ab[1], 0),
+          q(o0, o1, ab[1], 0.026),
+          q(o0, o1, ab[0], 0.026),
+        ]);
+      }
+      K.holz('Dach', 'Leiste auf der Dachpappe', [4.8, 2.4], l * (ab[1] - ab[0]), n + 1);
+    }
+  }
+  // plain tiles: the same slope, the row of the list and the ridge by their own names
+  function ziegel(K) {
+    zeilen(K, 'Dachziegel', 'Biberschwanzziegel, doppelt gedeckt');
+    zeilen(K, 'Firstabdeckung', 'Firstziegel in Mörtel');
+  }
+  // a green roof ends in a strip of pebbles, so that rain runs off and no root creeps under the edge
+  const RAND = 0.16;
+  function kiesrand(K, o) {
+    if (o.deck !== 'gruen') return;
+    K.phase(5);
+    for (const [i, p] of DECKEN(K).entries()) {
+      const [, , o1, o0] = p.poly, // its upper face
+        l = Math.hypot(o1[0] - o0[0], o1[1] - o0[1]),
+        P = (k, h) => [o0[0] + (o1[0] - o0[0]) * k, o0[1] + (o1[1] - o0[1]) * k + h],
+        st = (a0, a1, k0, k1, g) => {
+          K.teil('Kiesstreifen', i + g);
+          K.prism('kies', p.ax, a0, a1, [P(k0, -0.03), P(k1, -0.03), P(k1, -0.008), P(k0, -0.008)]);
+        },
+        e = 0.012,
+        r = RAND / l;
+      st(p.a0 + e, p.a1 - e, e / l, r, 'u');
+      st(p.a0 + e, p.a1 - e, 1 - r, 1 - e / l, 'o');
+      st(p.a0 + e, p.a0 + RAND, r, 1 - r, 'l');
+      st(p.a1 - RAND, p.a1 - e, r, 1 - r, 'r');
+      K.fl('Dach', 'Kiesstreifen am Rand des Gründachs', r2(2 * (l + p.a1 - p.a0) * RAND));
+    }
+  }
+  // ---------------------------------------------------------------- how it is drawn ----------------------------------------------------------------
+  // every board, every tile: only the surface of a part changes (gb_budget_fein.js), not the part
+  const WAND = ['v', 'h', 'l', 'r'];
+  function fein(K, T0, o, B) {
+    const tan = Math.tan((o.neig * Math.PI) / 180);
+    if (T0.kind === 'haus' && B.WALLS && o.wand !== 'glas') {
+      const foto = GBBDAT.FOTO[GBBDAT.foto(o)],
+        fuss = (o.qSockel ? GBBDAT.STEIN : 0.12) + 0.02,
+        rau = o.wand === 'deckel' && o.qHolz === 'fichte',
+        art = o.wand === 'block' ? 'block' : o.wand === 'stulp' ? 'stulp' : rau ? 'brett' : null;
+      for (const p of K.P) {
+        const brett = p.bt === 'Schalung' || p.bt === 'Giebelschalung',
+          leiste = p.bt === 'Deckleiste' || p.bt === 'Giebelleiste',
+          Wl = brett || leiste ? B.WALLS[p.bg] : null;
+        if (!Wl || (p.m !== 'fassV' && p.m !== 'fassH') || (leiste && !rau) || (brett && !art)) continue;
+        p.fein = { art: leiste ? 'leiste' : art, run: Wl.run, out: Wl.out, t: Wl.t, w: WAND.indexOf(p.bg), fuss, foto };
+        if (art === 'block') p.fein.h = 0.128;
+      }
+    }
+    const dach = { pappe: 'pappe', blech: 'falz', gruen: 'sedum', ziegel: o.qDeck === 'biber' ? 'biber' : null }[
+        o.deck
+      ],
+      first = { pappe: 'firstpappe', ziegel: o.qDeck === 'biber' ? 'first' : null }[o.deck];
+    if (dach) for (const p of DECKEN(K)) p.fein = { art: dach, rand: dach === 'sedum' ? RAND : 0 };
+    if (first) for (const p of K.P) if (p.bt === 'Firstabdeckung' && p.t === 'box') p.fein = { art: first, tan };
+  }
   // copper instead of zinc, an oak barrel with iron hoops instead of the plastic butt
   function kupfer(K) {
     for (const p of K.P) if (p.bt === 'Dachrinne' || p.bt === 'Fallrohr') p.m = 'kupfer';
@@ -559,7 +662,7 @@ export const GBBBAU = (() => {
   }
   // ---------------------------------------------------------------- the whole ----------------------------------------------------------------
   function dazu(K, T0, o, B) {
-    if (!B || !GBBDAT.KEYS.some(k => o[k])) return;
+    if (!B || !GBBDAT.hat(o)) return;
     if (T0.kind === 'haus' && B.WALLS) {
       if (o.qSockel) sockel(K, o, B);
       if (o.qAnker) anker(K, o);
@@ -580,9 +683,13 @@ export const GBBBAU = (() => {
       }
       if (B.ver > 0) veranda(K, o, B);
     }
+    if (o.qDeck === 'biber') ziegel(K);
+    pappleisten(K, o);
+    kiesrand(K, o);
     if (o.qZier) zier(K, o, B);
     if (o.qRinne === 'kupfer') kupfer(K);
+    fein(K, T0, o, B);
     K.phase(0);
   }
-  return { dazu };
+  return { dazu, streifen };
 })();

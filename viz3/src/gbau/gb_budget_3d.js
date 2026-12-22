@@ -1,11 +1,12 @@
 // ===================== natur-budget 3: the materials and the door furniture of better buildings (GBB3D) =====================
-// Called by gbau/gb_3d.js: GBB3D.mat(key, o, F, MC) gives the materials that depend on what was bought – the cladding by its wood (rough spruce, planed
-// larch), shutters in a colour that suits the walls, copper – or null: then the material is the usual one. All of them are the garden's own kinds (boards
-// from the photo of painted wood, plain colours): no new shader program. GBB3D.tuer(leaf, d, h, o, mat) puts strap hinges, a ring handle and glazing bars
+// Called by gbau/gb_3d.js: GBB3D.mat(key, o, F, MC) gives the materials that depend on what was bought – the cladding by its wood (rough spruce: the photo
+// of weathered boards, planed larch: that of larch with its knots, burnt: the charred one, each in the colour chosen), plain tiles, sanded felt, a green
+// roof (small pictures painted here once), shutters in a colour that suits the walls, copper – or null: then the material is the usual one. All of them
+// are the garden's own kinds (a photo of boards, a plain material with a picture): no new shader program. GBB3D.tuer(leaf, d, h, o, mat) puts strap hinges, a ring handle and glazing bars
 // on a door leaf – they turn with it.
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { plain } from '../core/assets.js';
+import { ANISO, pbrMat, plain, TEXMAN } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { boardMat } from '../garden/site_base.js';
 import { GBBDAT } from './gb_budget_daten.js';
@@ -22,15 +23,179 @@ export const GBB3D = (() => {
     blau: 0xf0ece0,
     weiss: 0x4d6f5e,
   };
+  // ---------------------------------------------------------------- boards ----------------------------------------------------------------
+  // a photo's mean colour (linear) and roughness: divided out, so that the boards get the chosen colour on average; quer: its boards lie along x
+  const PHOTO = {
+    paintwood: { m: [0.457, 0.381, 0.339], r: 0.52 },
+    weatherwood: { m: [0.064, 0.061, 0.053], r: 0.84 },
+    larch: { m: [0.321, 0.186, 0.087], r: 0.6, quer: true },
+    char: { m: [0.012, 0.011, 0.01], r: 0.8 },
+  };
+  function brettMat(hex, stehend, foto, q) {
+    const A = PHOTO[foto];
+    if (!TEXMAN[foto]) return boardMat(hex, 0.14, stehend, { wear: q.wear, rough: q.rauh });
+    const c = new THREE.Color(hex);
+    c.setRGB(c.r / A.m[0], c.g / A.m[1], c.b / A.m[2]);
+    const m = pbrMat(foto, {
+      color: c,
+      rot: stehend === !!A.quer ? Math.PI / 2 : 0,
+      nrm: foto === 'weatherwood' ? 1.25 : 0.9,
+      rough: q.rauh / A.r,
+      env: 0.7,
+      fallback: hex,
+    });
+    m.name = 'boards';
+    return m;
+  }
+  // ---------------------------------------------------------------- pictures painted once ----------------------------------------------------------------
+  // always the same: its own numbers. N: pixels a side, repeating
+  function bild(name, N, male) {
+    const c = document.createElement('canvas');
+    c.width = c.height = N;
+    const q = c.getContext('2d');
+    let seed = 4801 + name.length * 977;
+    const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296,
+      ton = (h, f = 1, a = 1) =>
+        `rgba(${Math.min(255, Math.round(((h >> 16) & 255) * f))},${Math.min(255, Math.round(((h >> 8) & 255) * f))},${Math.min(255, Math.round((h & 255) * f))},${a})`,
+      punkt = (x, y, r) => {
+        // drawn again across the edges, so that the picture repeats without a seam
+        for (const dx of x < r ? [0, N] : x > N - r ? [0, -N] : [0])
+          for (const dy of y < r ? [0, N] : y > N - r ? [0, -N] : [0]) {
+            q.beginPath();
+            q.arc(x + dx, y + dy, r, 0, 6.2832);
+            q.fill();
+          }
+      };
+    male(q, N, rnd, ton, punkt);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = ANISO;
+    t.name = 'budget ' + name;
+    return t;
+  }
+  const MALE = {
+    // sixteen plain tiles (gb_budget_fein.js biber), the tail at the bottom of each: reds of one kiln, grooves of the fingers down the clay, the
+    // darker head that lies under the next row, on some a little lichen
+    biber(q, N, rnd, ton) {
+      const Z = N / 4,
+        ROT = [0xb35a3c, 0xa84f34, 0xbd6644, 0x9d4a34, 0xb86040, 0xa3543c, 0xc26f4c, 0x94452f];
+      for (let i = 0; i < 16; i++) {
+        const x = (i % 4) * Z,
+          y = N - (Math.floor(i / 4) + 1) * Z,
+          h = ROT[Math.floor(rnd() * ROT.length)],
+          f = 0.92 + rnd() * 0.18;
+        q.save();
+        q.beginPath();
+        q.rect(x, y, Z, Z);
+        q.clip();
+        const g = q.createLinearGradient(0, y, 0, y + Z);
+        g.addColorStop(0, ton(h, f * 0.5));
+        g.addColorStop(0.3, ton(h, f * 0.86));
+        g.addColorStop(0.7, ton(h, f));
+        g.addColorStop(1, ton(h, f * 0.9));
+        q.fillStyle = g;
+        q.fillRect(x, y, Z, Z);
+        for (let k = 0; k < 9; k++) {
+          const a = x + ((k + 0.5 + (rnd() - 0.5) * 0.3) * Z) / 9;
+          q.fillStyle = ton(0x3a1a10, 1, 0.1 + rnd() * 0.08);
+          q.fillRect(a, y, Z * 0.022, Z);
+          q.fillStyle = ton(0xffc9a0, 1, 0.07);
+          q.fillRect(a + Z * 0.025, y, Z * 0.02, Z);
+        }
+        for (let k = 0; k < 260; k++) {
+          q.fillStyle = rnd() < 0.6 ? ton(0x4a2216, 1, 0.08 + rnd() * 0.16) : ton(0xe9b18e, 1, 0.06 + rnd() * 0.14);
+          q.fillRect(x + rnd() * Z, y + rnd() * Z, 1 + rnd() * 2, 1 + rnd() * 2.4);
+        }
+        if (rnd() < 0.42)
+          for (let k = 0; k < 5 + rnd() * 9; k++) {
+            q.fillStyle = ton(rnd() < 0.7 ? 0xa7aa8c : 0x5f6b45, 0.9 + rnd() * 0.2, 0.3 + rnd() * 0.35);
+            q.beginPath();
+            q.arc(x + rnd() * Z, y + Z * (0.45 + 0.55 * rnd()), 1 + rnd() * rnd() * Z * 0.07, 0, 6.2832);
+            q.fill();
+          }
+        q.restore();
+      }
+    },
+    // one lane of sanded felt, 1 × 1 m: grains, paler where the sun and the rain worked, the line of tar at its lower edge with drips, nails with a
+    // breath of rust below them
+    pappe(q, N, rnd, ton, punkt) {
+      q.fillStyle = ton(0x434547);
+      q.fillRect(0, 0, N, N);
+      for (let i = 0; i < 26; i++) {
+        q.fillStyle = rnd() < 0.5 ? ton(0x2b2c2e, 1, 0.1) : ton(0x7d7f7c, 1, 0.08);
+        punkt(rnd() * N, rnd() * N, N * (0.05 + rnd() * 0.12));
+      }
+      for (let i = 0; i < 12000; i++) {
+        q.fillStyle = ton(rnd() < 0.5 ? 0x1f2022 : 0x8a8c8a, 0.8 + rnd() * 0.5, 0.35 + rnd() * 0.4);
+        q.fillRect(rnd() * N, rnd() * N, 1 + rnd() * 1.2, 1 + rnd() * 1.2);
+      }
+      for (let i = 0; i < 40; i++) {
+        const x = rnd() * N;
+        q.fillStyle = ton(rnd() < 0.6 ? 0x2a2b2d : 0x8b8d88, 1, 0.05 + rnd() * 0.07);
+        q.fillRect(x, 0, 2 + rnd() * 9, N);
+      }
+      q.fillStyle = ton(0x17171a);
+      q.fillRect(0, N * 0.972, N, N * 0.03);
+      for (let i = 0; i < 70; i++) punkt(rnd() * N, N * (0.965 + rnd() * 0.02), N * (0.004 + rnd() * 0.012));
+      for (let i = 0; i < 12; i++) {
+        const x = ((i + 0.5) * N) / 12 + (rnd() - 0.5) * 6,
+          y = N * (0.945 - rnd() * 0.008);
+        q.fillStyle = ton(0x7a4a2c, 1, 0.3);
+        q.fillRect(x - 1.5, y, 3, N * 0.03);
+        q.fillStyle = ton(0xa9abab);
+        punkt(x, y, N * 0.0062);
+      }
+    },
+    // stonecrop, 1 × 1 m: cushions of leaves like grains of rice, greens and the red of dry summers, some in flower
+    sedum(q, N, rnd, ton, punkt) {
+      q.fillStyle = ton(0x54502f);
+      q.fillRect(0, 0, N, N);
+      const G = [0x6f8c3c, 0x85a048, 0x5c7a35, 0x9caf55, 0x74883f, 0x7d5a3a, 0x94604a, 0x66803a];
+      for (let i = 0; i < 230; i++) {
+        const x = rnd() * N,
+          y = rnd() * N,
+          r = N * (0.02 + rnd() * 0.045),
+          h = G[Math.floor(rnd() * G.length)],
+          bluete = rnd() < 0.16 ? (rnd() < 0.7 ? 0xe2cf52 : 0xe9e2d2) : 0;
+        q.fillStyle = ton(h, 0.62, 0.8);
+        punkt(x, y, r);
+        for (let k = 0; k < 90; k++) {
+          const w = rnd() * 6.2832,
+            l = r * Math.sqrt(rnd());
+          q.fillStyle = ton(h, 0.75 + rnd() * 0.6);
+          punkt((x + Math.cos(w) * l + N) % N, (y + Math.sin(w) * l + N) % N, 1 + rnd() * 1.5);
+        }
+        if (bluete)
+          for (let k = 0; k < 26; k++) {
+            const w = rnd() * 6.2832,
+              l = r * Math.sqrt(rnd());
+            q.fillStyle = ton(bluete, 0.85 + rnd() * 0.25);
+            punkt((x + Math.cos(w) * l + N) % N, (y + Math.sin(w) * l + N) % N, 1.2 + rnd() * 1.3);
+          }
+      }
+    },
+  };
+  const gemalt = (MC, name, N, r) => {
+    const k = 'budget:' + name;
+    if (!MC[k]) {
+      MC[k] = plain({ color: 0xffffff, map: bild(name, N, MALE[name]), roughness: r });
+      MC[k].name = 'dach ' + name;
+    }
+    return MC[k];
+  };
   function mat(key, o, F, MC) {
     if ((key === 'fassV' || key === 'fassH') && o && o.qHolz) {
       const k = key + ':' + F.id + ':' + o.qHolz;
       if (!MC[k]) {
         const q = GBBDAT.brett(F, o.qHolz);
-        MC[k] = boardMat(q.hex, 0.14, key === 'fassV', { wear: q.wear, rough: q.rauh });
+        MC[k] = brettMat(q.hex, key === 'fassV', GBBDAT.foto(o), q);
       }
       return MC[k];
     }
+    if (key === 'dach_ziegel' && o && o.qDeck === 'biber') return gemalt(MC, 'biber', 512, 0.88);
+    if ((key === 'dach_pappe' || key === 'dach_gruen') && o && o.form !== 'giebel' && GBBDAT.hat(o))
+      return key === 'dach_pappe' ? gemalt(MC, 'pappe', 512, 0.94) : gemalt(MC, 'sedum', 512, 1);
     if (key === 'laden') {
       const k = 'laden:' + F.id;
       return MC[k] || (MC[k] = plain({ color: LADEN[F.id] ?? 0x4a6650, roughness: 0.72 }));

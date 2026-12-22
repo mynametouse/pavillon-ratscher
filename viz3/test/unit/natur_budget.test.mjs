@@ -9,6 +9,7 @@ import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBPROJ } from '../../src/gbau/gb_projekte.js';
 import { GBWERK } from '../../src/gbau/gb_werk.js';
 import { GBBDAT } from '../../src/gbau/gb_budget_daten.js';
+import { GBBFEIN } from '../../src/gbau/gb_budget_fein.js';
 import { GBBUDGET as G } from '../../src/gbau/gb_budget.js';
 
 const TYPEN = GBKAT.TYPEN.filter(T => G.geht(T.id)),
@@ -55,7 +56,7 @@ test('a plan from before is untouched: no new option without a wish, the same pr
 test("the ladder of every building: it never gets cheaper on the way up, every rung says what and why, its price is the list's", () => {
   for (const T of TYPEN) {
     const L = G.leiter(T.id, {}).sprossen;
-    assert.ok(L.length >= (T.kind === 'haus' ? 6 : 2), `${T.id}: ${L.length} rungs`);
+    assert.ok(L.length >= (T.kind !== 'haus' ? 2 : T.def.wand === 'glas' ? 5 : 6), `${T.id}: ${L.length} rungs`);
     L.forEach((s, i) => {
       assert.ok(s.was.length > 5 && s.nutzen.length > 5, `${T.id}: ${s.id}`);
       assert.ok(!/undefined|NaN|null/.test(s.was + s.nutzen), `${T.id}: ${s.was} – ${s.nutzen}`);
@@ -241,4 +242,83 @@ test('the sum shared out: everything stands before anything is beautiful, never 
     V.teile.every(t => t.stufe !== 'Besonders'),
     'nobody gets copper while another has a roof of felt'
   );
+});
+
+test('the order of the money: what carries and the roof, then insulation, then beauty; the strips of concrete go under the base of stone', () => {
+  const L = G.leiter('laube', {}).sprossen,
+    wo = id => L.findIndex(s => s.id === id);
+  for (const id of ['frost', 'sparren', 'dach1', 'sockel', 'dach2']) assert.ok(wo(id) > 0 && wo(id) < wo('daemm'), id);
+  for (const id of ['fassade', 'eisen', 'laden', 'zier', 'boden', 'kupfer']) assert.ok(wo(id) > wo('daemm'), id);
+  const o = L[wo('sockel')].o,
+    B = GBBAU.build('laube', o),
+    m = B.list.filter(r => r.bez.startsWith('Streifenfundament'));
+  assert.equal(GBKAT.opts('laube', o).fund, 'streifen');
+  assert.equal(m.length, 1);
+  // the ring of 3 × 2,4 m, 30 cm wide, and one strip under the middle
+  assert.ok(Math.abs(m[0].m2 - (2 * 3 + 2 * 1.8 + 1.8)) < 0.02, String(m[0].m2));
+  assert.ok(!B.list.some(r => r.kat === 'Fundament' && r.bez.startsWith('Punkt')));
+});
+
+test('one sentence for every level: money, years, ten years – and the money adds up', () => {
+  for (const T of TYPEN)
+    for (const s of G.stufen(T.id, {})) {
+      const t = G.satz(T.id, s.o);
+      assert.match(t, /^Kostet [\d.]+ € Material und hält etwa \d+ Jahre/, `${T.id} ${s.id}: ${t}`);
+      assert.match(t, /in zehn Jahren (musst du|ist nichts)/, t);
+      assert.ok(!/undefined|NaN|null| {2}/.test(t), t);
+      assert.equal(t.split('. ').length, 1, 'one sentence: ' + t);
+      const P = G.toepfe(T.id, s.o);
+      assert.ok(Math.abs(P.reduce((q, p) => q + p.teil, 0) - 1) < 0.02, `${T.id} ${s.id}`);
+    }
+  assert.match(G.satz('laube', G.stufen('laube', {})[0].o), /ein neues Dach.*Dachpappe nachkleben.*neu ausrichten/);
+});
+
+test('drawn board by board: every part keeps its place, no broken triangle, only where money was thought about', () => {
+  for (const p of GBBAU.build('laube', {}).parts) assert.ok(!p.fein, 'a plan from before is drawn as ever');
+  const gesehen = new Set();
+  for (const typ of ['laube', 'kubus', 'pulthaus', 'blockhaus', 'schuppen', 'sitzpavillon', 'anbau-vordach']) {
+    for (const s of G.stufen(typ, {})) {
+      const B = GBBAU.build(typ, s.o);
+      let tris = 0;
+      for (const p of B.parts) {
+        if (!p.fein) continue;
+        gesehen.add(p.fein.art);
+        const g = GBBFEIN.geo(p);
+        assert.ok(
+          g && g.pos.length === g.nor.length && g.pos.length / 3 === g.uv.length / 2 && g.pos.length % 9 === 0,
+          `${typ} ${s.id} ${p.bt}`
+        );
+        tris += g.pos.length / 9;
+        // the surface stays with its part: 5 cm at most beside it (the tails hang into the gutter, felt goes over the edge)
+        const h = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
+        for (let i = 0; i < g.pos.length; i += 3) {
+          const q = [g.pos[i], -g.pos[i + 2], g.pos[i + 1]];
+          assert.ok(q.every(Number.isFinite), `${typ} ${s.id} ${p.bt}`);
+          for (let k = 0; k < 3; k++) {
+            h[2 * k] = Math.min(h[2 * k], q[k]);
+            h[2 * k + 1] = Math.max(h[2 * k + 1], q[k]);
+          }
+          const l = Math.hypot(g.nor[i], g.nor[i + 1], g.nor[i + 2]);
+          assert.ok(l > 0.5 && l < 1.3, `${typ} ${s.id} ${p.bt}: normal ${l}`);
+        }
+        const a =
+          p.t === 'box'
+            ? p.a
+            : (() => {
+                const b = p.poly.map(q => q[0]),
+                  z = p.poly.map(q => q[1]),
+                  R = [Math.min(...b), Math.max(...b)];
+                return [...(p.ax === 'x' ? [p.a0, p.a1, ...R] : [...R, p.a0, p.a1]), Math.min(...z), Math.max(...z)];
+              })();
+        const grenze = p.bt === 'Firstabdeckung' ? 0.1 : 0.05;
+        for (let k = 0; k < 6; k++)
+          assert.ok(
+            (k % 2 ? h[k] - a[k] : a[k] - h[k]) < grenze,
+            `${typ} ${s.id} ${p.bt}: side ${k} ${h[k].toFixed(3)} / ${a[k].toFixed(3)}`
+          );
+      }
+      assert.ok(tris < 26000, `${typ} ${s.id}: ${tris} triangles`);
+    }
+  }
+  assert.deepEqual([...gesehen].sort(), [...GBBFEIN.ART].sort(), 'every way of drawing is used');
 });

@@ -115,14 +115,20 @@ export const GGBUDGET = (() => {
         true
       );
   // ---------------------------------------------------------------- the section ----------------------------------------------------------------
+  // under the slider: which level it is, and in one sentence what it costs, how long it lasts, what there is to do on it in ten years
   const zeileStufe = (F, e) => {
     if (F.fehlt)
       return `<p class="gg-budget-t fehlt">Dafür reicht es nicht: Schon ganz einfach gebaut kostet es ${eur(e + F.fehlt)}. Es fehlen ${eur(F.fehlt)}.</p>`;
-    const k = F.kleiner
-      ? `Für ${eur(e)} gibt es das Haus kleiner: <b>${de(F.kleiner.w)} × ${de(F.kleiner.d)} m</b> statt ${de(F.kleiner.statt.w)} × ${de(F.kleiner.statt.d)} m – einfach gebaut, aber fest und dicht.`
-      : `<b>${esc(F.stufe.name)}</b>${F.genau ? ': ' + esc(F.stufe.text) + '.' : ', dazu ' + esc(F.dazu.map(klein).join(', ')) + '.'}`;
-    return `<p class="gg-budget-t">${k}</p>`;
+    const n = F.dazu.length,
+      dazu = n > 2 ? `${n} Dinge mehr` : F.dazu.map(klein).join(' und '),
+      k = F.kleiner
+        ? `Für ${eur(e)} gibt es das Haus kleiner: <b>${de(F.kleiner.w)} × ${de(F.kleiner.d)} m</b> statt ${de(F.kleiner.statt.w)} × ${de(F.kleiner.statt.d)} m – einfach gebaut, aber fest und dicht.`
+        : `<b>${esc(F.stufe.name)}</b>${F.genau ? ': ' + esc(F.stufe.text) : ' und dazu ' + esc(dazu)}.`;
+    return `<p class="gg-budget-t">${k}</p><p class="gg-budget-t satz">${esc(R.satz(F.typ, F.o))}</p>`;
   };
+  // a building as it came from the library or was changed by hand: what it is, without a level
+  const zeileFrei = (it, W) =>
+    `<p class="gg-budget-t">So, wie es dasteht:</p><p class="gg-budget-t satz">${esc(R.satz(it.typ, it.o))}</p><p class="gg-budget-t leise">Wähl eine Stufe oder zieh den Regler, dann baut das Modell für ${eur(W.eur)} oder jede andere Summe das Beste.</p>`;
   const klein = t => t.replace(/^(Eine?|Das|Ein) /, w => w.toLowerCase());
   const zeileNaechste = F =>
     F.fehlt
@@ -130,12 +136,20 @@ export const GGBUDGET = (() => {
       : F.naechste
         ? `<button type="button" class="gg-budget-n" data-bg="dazu" data-e="${F.naechste.eur}" title="Dazunehmen"><b>+ ${eur(F.naechste.plus)}</b><span>${esc(F.naechste.was)}<small>${esc(F.naechste.nutzen)}</small></span></button>`
         : `<p class="gg-budget-t leise">Mehr braucht dieses Haus nicht${F.rest >= 50 ? ` – ${eur(F.rest)} bleiben übrig` : ''}.</p>`;
+  // where the money goes: one bar, the parts in the order a house is built
+  function balken(typ, o) {
+    const L = R.toepfe(typ, o);
+    return L.length
+      ? `<div class="gg-budget-geld"><span class="gg-budget-gw">Wohin das Geld geht</span><div class="gg-budget-b" aria-hidden="true">${L.map(t => `<i class="t-${t.id}" style="flex:${t.teil.toFixed(3)}"></i>`).join('')}</div><p>${L.map(t => `<span><i class="t-${t.id}"></i>${esc(t.name)} ${Math.round(t.teil * 100)} %</span>`).join(' ')}</p></div>`
+      : '';
+  }
   function tabelle(it, St, jetzt) {
     const L = St.map(s => R.wie(it.typ, s.o)),
       z = (name, f, titel) =>
         `<tr${titel ? ` title="${esc(titel)}"` : ''}><th>${name}</th>${L.map((w, i) => `<td${St[i].id === jetzt ? ' class="on"' : ''}>${f(w)}</td>`).join('')}</tr>`,
       Q = [...new Set(L.flatMap(w => Object.values(w.quelle)).filter(Boolean))];
     return (
+      balken(it.typ, it.o) +
       `<table class="gg-budget-tab"><tr><th></th>${St.map(s => `<td${s.id === jetzt ? ' class="on"' : ''}><i>${s.name === 'Hochwertig' ? 'Hochw.' : s.name === 'Besonders' ? 'Besond.' : s.name}</i></td>`).join('')}</tr>` +
       z('Material €', w => eur(w.eur).replace(' €', ''), 'Alles gekauft, ohne Arbeit') +
       z('selbst, Std.', w => w.std, 'Deine Arbeit, geschätzt') +
@@ -165,14 +179,14 @@ export const GGBUDGET = (() => {
         'Streichen, Rinne, Rücklage für Dach und Wände'
       ) +
       '</table>' +
-      `<details class="gg-budget-q"><summary>Woher die Zahlen kommen</summary><p>Preise und Stunden: Richtwerte wie in der Holz- und Materialliste. Jahre: ${esc(Q.join('; '))}. Schnee und Sturm überschlägig gerechnet – das ersetzt keinen Statiker.</p></details>`
+      `<details class="gg-budget-q"><summary>Woher die Zahlen kommen</summary><p>Preise: grobe Richtwerte für Material mit Steuer, Stand ${esc(R.STAND)}. Vor dem Kauf Angebote holen. Stunden geschätzt. Jahre: ${esc(Q.join('; '))}. Schnee und Sturm überschlägig gerechnet – das ersetzt keinen Statiker.</p></details>`
     );
   }
   function html(id) {
     const it = item(id);
     if (!it || !R.geht(it.typ)) return '';
     const { fest, W, b, e, F, St } = stand(it),
-      jetzt = F.genau && !F.kleiner && !F.fehlt ? F.stufe.id : '',
+      jetzt = b && F.genau && !F.kleiner && !F.fehlt ? F.stufe.id : '',
       min = Math.max(100, Math.floor((St[0].eur * 0.45) / 50) * 50),
       max = Math.ceil((St[St.length - 1].eur * 1.06) / 50) * 50,
       pos = v => (100 * (v - min)) / (max - min),
@@ -180,9 +194,9 @@ export const GGBUDGET = (() => {
       mehr = b && W.eur > b.e + 20;
     let h =
       `<div class="gg-budget" data-id="${id}"><div class="gg-budget-k"><span class="gg-mono">Budget</span><label><input type="number" data-bg="zahl" min="0" max="99999" step="10" value="${Math.round(e)}" aria-label="Budget in Euro"> €</label></div>` +
-      `<div class="gg-budget-s" data-n="${St.length}" role="group" aria-label="Budgetstufe">${St.map(s => `<button type="button" data-bg="stufe" data-s="${s.id}" aria-pressed="${s.id === jetzt}" title="${esc(s.name + ': ' + s.text)}"><b>${s.name}</b><small>${eur(s.eur)}</small></button>`).join('')}</div>` +
+      `<div class="gg-budget-s" data-n="${St.length}" role="group" aria-label="Budgetstufe">${St.map(s => `<button type="button" data-bg="stufe" data-s="${s.id}" aria-pressed="${s.id === jetzt}" title="${esc(s.name + ': ' + R.satz(it.typ, s.o))}"><b>${s.name}</b><small>${eur(s.eur)}</small></button>`).join('')}</div>` +
       `<div class="gg-budget-r"><input type="range" data-bg="regler" min="${min}" max="${max}" step="10" value="${Math.round(e)}" aria-label="Budget">${St.map(s => `<i style="left:calc(8px + (100% - 16px) * ${(pos(s.eur) / 100).toFixed(4)})"></i>`).join('')}</div>` +
-      `<div class="gg-budget-w">${zeileStufe(F, e)}${zeileNaechste(F)}</div>`;
+      `<div class="gg-budget-w">${b ? zeileStufe(F, e) + zeileNaechste(F) : zeileFrei(it, W)}</div>`;
     if (mehr)
       h += `<p class="gg-note warn"><span>So, wie es jetzt dasteht, kostet es ${eur(W.eur)} – ${eur(W.eur - b.e)} mehr als das Budget.</span></p><div class="gg-akt"><button type="button" class="gg-btn sm" data-bg="passe">Einfacher bauen</button><button type="button" class="gg-btn sm" data-bg="folge">Budget erhöhen</button></div>`;
     if (fest.size)

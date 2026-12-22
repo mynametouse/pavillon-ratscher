@@ -2,7 +2,7 @@
 # mouse: nothing at the start but the section registered (order 13); an arbour shows four levels with rising prices; „Besonders“ is one step of
 # „Rückgängig“ and builds base, shutters, porch, copper; the slider changes the building while it is drawn and makes one step when let go; what was
 # chosen by hand (a door) stays and shows a lock that opens on a click; a small sum buys a smaller house and says so, never a worse roof; the table of
-# the four levels. Pictures in out/natur_budget/: four levels of one arbour side by side, each from near, other houses, the panel (*.png, optional).
+# the four levels. Pictures of the panel in out/natur_budget/ (*.png, optional); the houses side by side: natur_budget_bilder.py.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9213 --serve natur_budget
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -84,8 +84,9 @@ with lib.browser() as b:
         click(f'{SEC} [data-s=besonders]')
         settle(3)
         o1, u1, p1 = opts(a), J(UI), J(f"GB3D.info({a})")
-        ck('„Besonders“ clicked: base of stone, shutters, porch, copper, tiles, larch – in one step of „Rückgängig“',
-           [o1.get('qSockel'), o1.get('qLaden'), o1.get('qRinne'), o1.get('deck'), o1.get('qHolz')] == ['stein', 'klapp', 'kupfer', 'ziegel', 'laerche'] and o1['veranda'] > 1 and E("__st") - n0 == 1, json.dumps(o1))
+        ck('„Besonders“ clicked: strips of concrete and a base of stone, shutters, porch, copper, plain tiles, larch – in one step of „Rückgängig“',
+           [o1.get('fund'), o1.get('qSockel'), o1.get('qLaden'), o1.get('qRinne'), o1.get('qDeck'), o1.get('qHolz')] == ['streifen', 'stein', 'klapp', 'kupfer', 'biber', 'laerche'] and o1['veranda'] > 1 and E("__st") - n0 == 1, json.dumps(o1))
+        ck('one sentence says what it costs, how long it lasts and what to do in ten years', 'Kostet' in u1['wort'] and 'Jahre' in u1['wort'] and 'in zehn Jahren' in u1['wort'], u1['wort'][:240])
         ck('its chip is on and the sum is its price; the building costs exactly that in the list',
            u1['on'] == ['besonders'] and u1['zahl'] == u1['preise'][3] == E(f"GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === {a}))).alles"), json.dumps(u1, ensure_ascii=False))
         print('note draw calls and triangles', json.dumps({'vorher': [p0['meshes'], p0['tris']], 'besonders': [p1['meshes'], p1['tris']]}), flush=True)
@@ -151,32 +152,6 @@ with lib.browser() as b:
         page_shot('04_tabelle')
         E(f"GBAU.remove({a})")
 
-        # ---- pictures: the four levels of one arbour side by side, each from near; other houses
-        def reihe(typ, ys, x=2, o='{}'):
-            return J(f"""(() => {{ const S = GBBUDGET.stufen('{typ}', {o}); return S.map((s, i) => GBAU.add('{typ}', {x}, {json.dumps(ys)}[i], {{ az: 180, o: Object.assign({{}}, {o}, s.o) }})); }})()""")
-        ids = reihe('laube', [-20, -25.4, -30.8, -36.6])
-        settle(5)
-        E("(() => { const g = KERN.ground(2, -28) || 0; GAME.orbit(90, 9, 21, [2, -28.3, g + 1.2]); })()")
-        steps(4)
-        lib.shot(pg, OUT, 'vier_front')
-        E("(() => { const g = KERN.ground(2, -28) || 0; GAME.orbit(62, 16, 22, [2, -28.3, g + 0.8]); })()")
-        steps(3)
-        lib.shot(pg, OUT, 'vier_schraeg')
-        for n, i in zip(['1_einfach', '2_solide', '3_hochwertig', '4_besonders'], ids):
-            look(i)
-            lib.shot(pg, OUT, 'laube_' + n)
-        look(ids[3], daz=-28, el=6, k=1.35, z=1.5)
-        lib.shot(pg, OUT, 'laube_4_nah')
-        inf = J("[%s].map(i => { const q = GB3D.info(i); return [q.meshes, q.tris]; })" % ','.join(map(str, ids)))
-        print('note meshes and triangles of the four levels', json.dumps(inf), flush=True)
-        for typ in ['pulthaus', 'kubus', 'blockhaus', 'schuppen']:
-            for i in ids:
-                E(f"GBAU.remove({i})")
-            ids = reihe(typ, [-20, -26, -32, -38.4])
-            settle(4)
-            E("(() => { const g = KERN.ground(2, -28) || 0; GAME.orbit(66, 13, 24, [2, -29, g + 1]); })()")
-            steps(3)
-            lib.shot(pg, OUT, 'vier_' + typ)
         ok, r = lib.check_gl(pg)
         ck('no shader with too many textures, none broken', ok, json.dumps({k: r[k] for k in ('programs', 'maxFrag', 'bad', 'broken')}))
     except Exception as ex:

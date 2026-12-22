@@ -374,7 +374,9 @@ export const GBBAU = (() => {
       fy = spread(-hd + 0.15, hd - 0.15 + ver, 1.5);
     K.phase(1); // garten-aufbau: foundation
     K.teil('Fundament'); // echt-bauen werkplan (and the names below)
-    if (o.fund === 'beton') {
+    if (o.fund === 'streifen')
+      GBBBAU.streifen(K, o, zs, fx, ver); // natur-budget
+    else if (o.fund === 'beton') {
       K.box('beton', -hw - 0.05, hw + 0.05, -hd - 0.05, hd + 0.05 + ver, -0.02, zs, 'x');
       K.fl('Fundament', 'Betonplatte 15 cm', (o.w + 0.1) * (o.d + 0.1 + ver));
     } else
@@ -389,7 +391,8 @@ export const GBBAU = (() => {
             K.teil('Fundament');
           } else K.pipe('stahl', 'z', [x, y, zs / 2], zs, 0.045, { cap: true });
         }
-    if (o.fund !== 'beton') K.fl('Fundament', GBKAT.nameOf(GBKAT.FUNDAMENTE, o.fund), fx.length * fy.length, 'Stück');
+    if (o.fund !== 'beton' && o.fund !== 'streifen')
+      K.fl('Fundament', GBKAT.nameOf(GBKAT.FUNDAMENTE, o.fund), fx.length * fy.length, 'Stück');
     // floor frame: bearers along x under the joists' ends and at every row of foundations, joists along y
     K.phase(2); // garten-aufbau: floor
     K.teil('Lagerholz');

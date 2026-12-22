@@ -16,6 +16,7 @@ export const GBBDAT = (() => {
     qBalken: [{ id: 'stark', name: 'Sparren 8 × 16 cm, Pfosten 12 × 12 cm' }],
     qAnker: [{ id: 'erd', name: 'Erdanker an den Ecken' }],
     qSockel: [{ id: 'stein', name: 'Sockel aus Feldsteinen' }],
+    qDeck: [{ id: 'biber', name: 'Biberschwanz, doppelt gedeckt' }],
     qBlech: [{ id: 'zink', name: 'Abdeckbleche über Fenstern und Tür' }],
     qDaemm: [{ id: 'faser', name: '6 cm Holzfaser, innen verkleidet' }],
     qBoden: [{ id: 'eiche', name: 'Dielen aus Eiche' }],
@@ -36,6 +37,7 @@ export const GBBDAT = (() => {
     qBalken: (T, r) => r.deck !== 'glas' && r.dach !== 'pergola',
     qAnker: (T, r) => T.kind === 'haus' && (r.fund === 'platten' || r.fund === 'punkt'), // (screws and a slab hold by themselves)
     qSockel: T => T.kind === 'haus' && !T.anbau,
+    qDeck: (T, r) => r.deck === 'ziegel' && r.form !== 'giebel',
     qBlech: (T, r) => T.kind === 'haus' && !glasig(T, r),
     qDaemm: (T, r) => T.kind === 'haus' && !glasig(T, r) && r.innen !== 'sauna',
     qBoden: (T, r) => T.kind === 'haus' && !['orangerie', 'gewaechshaus'].includes(r.innen),
@@ -90,6 +92,22 @@ export const GBBDAT = (() => {
     laerche: { hell: 1.02, rot: 1.05, wear: 0.05, rauh: 0.74 },
   };
   const NATUR = new Set(['natur', 'honig']); // the wood itself shows: its own colour
+  // is this a building money was thought about – drawn board by board and tile by tile (gb_budget_fein.js)? One without looks as before
+  const hat = o => !!o && (!!o.budget || KEYS.some(k => o[k]));
+  // the photo of boards its walls take (gb_budget_3d.js): rough spruce that of weathered wood, planed larch that of larch with its knots (burnt: the
+  // charred one), everything else the painted boards; [a board's width in it in metres, how many boards it has]
+  const FOTO = { paintwood: [1.8 / 21, 21], weatherwood: [0.3, 5], larch: [1.89 / 13, 13], char: [0.16, 5] },
+    ROH = new Set(['natur', 'honig', 'grau']);
+  const foto = o =>
+    (o.alter === 'grau' || o.alter === 'moos') && ROH.has(o.farbe)
+      ? 'weatherwood'
+      : o.qHolz === 'fichte'
+        ? 'weatherwood'
+        : o.qHolz === 'laerche' && ROH.has(o.farbe)
+          ? 'larch'
+          : o.qHolz === 'laerche' && o.farbe === 'schwarz'
+            ? 'char'
+            : 'paintwood';
   function brett(F, holz) {
     const q = RAU[holz];
     if (!q) return null;
@@ -102,15 +120,22 @@ export const GBBDAT = (() => {
   // ---------------------------------------------------------------- prices ----------------------------------------------------------------
   // Guide values of 2026 for material from a builders' merchant, a saw mill, a tinsmith – ours („Annahme“) where no source is named. Checked against
   // baustoffshop.de „Gartenhaus Dacheindeckung“ (read 22.12.2026): roofing felt 5–10, shingles 10–20, tiles 15–30, sedum 25–35 €/m².
+  // clean-invoice.com „Dachziegel-Arten“ (March 2026, read 23.12.2026): plain tiles 40–80 €/m² (35–40 a square metre laid double), 60–80 years, other clay
+  // tiles 25–50; „Fundament gießen“ (March 2026): strips 50–100 € a metre for one who does it himself, concrete in sacks 100–200 €/m³; sanier.de
+  // „Dachrinnen“ (April 2025): gutters of zinc from 8 €, of copper from 20 € a metre.
   const FASSADE = { fichte: 15, laerche: 37 }, // per m²; without: 26 (gb_liste.js PREIS.fassade_m2, Douglas fir, planed)
     BLOCK = { fichte: 33, laerche: 60 }, // … without: 42
     ROHBAU = { fichte: 1, laerche: 1 }; // the frame stays spruce: it stands dry
   // rows of this file in the list, by the beginning of their name (no other row may begin so – the unit test looks through every type): [€ per unit, is it wood one can saw oneself, hours per unit]
   const ZEILEN = [
     ['Natursteinsockel', 72, false, 2.6],
+    ['Streifenfundament (Beton', 62, false, 1.5],
     ['Blockstufe aus Naturstein', 58, false, 1],
     ['Erdanker 60 cm', 12, false, 0.4],
     ['Bank aus Resten', 0, true, 1.5],
+    ['Biberschwanzziegel, doppelt gedeckt', 52, false, 0.35],
+    ['Firstziegel in Mörtel', 17, false, 0.3],
+    ['Kiesstreifen am Rand', 6, false, 0.2],
     ['Dachrinne (halbrund, Kupfer)', 36, false, 0.1],
     ['Fallrohr (Kupfer)', 32, false, 0],
     ['Regenfass aus Eiche', 135, false, 0.3],
@@ -156,7 +181,7 @@ export const GBBDAT = (() => {
     well: [30, 'an'],
     blech: [40, 'shk'], // zinc roofs 10–40, cladding of zinc 30–60 (fh)
     gruen: [40, 'an'], // the roots shade the sealing
-    ziegel: [80, 'shk'],
+    ziegel: [80, 'shk'], // plain tiles 60–80 (clean-invoice.com, March 2026)
     glas: [30, 'shk'], // glass in its rebate 20–40
   };
   // cladding: softwood in the weather 40–50 years, hardwood 60–80 (fh) – with a roof that shelters it, behind paint or as heartwood
@@ -166,6 +191,7 @@ export const GBBDAT = (() => {
     punkt: [50, 'an'],
     schraub: [50, 'an'],
     beton: [80, 'shk'],
+    streifen: [80, 'shk'],
   };
   const RINNE = { zink: [30, 'shk'], kupfer: [50, 'shk'] };
   // a new coat of paint: every so many years, € and hours per m² of wall (assumed; wood paint outside 3–5 years by shk, thick and rough-sawn longer)
@@ -179,6 +205,28 @@ export const GBBDAT = (() => {
     schwarz: [15, 1, 0.15],
   };
   // ---------------------------------------------------------------- the building plan ----------------------------------------------------------------
+  // the strip foundation in two steps (gbau/gb_werk.js streifen)
+  const zahl = (v, n = 1) => v.toFixed(n).replace('.', ',');
+  const STREIFEN = {
+    graben: c => ({
+      titel: 'Gräben für die Streifen ausheben',
+      was: `Unter den Außenwänden und unter der Mitte 30 cm breite Gräben ziehen, 80 cm tief, zusammen ${zahl(c.l)} m. Das sind ${zahl(c.m3)} m³ Erde oder etwa ${c.karren} Schubkarren. Der gute Boden kommt auf einen eigenen Haufen.`,
+      achten: 'Die Wände der Gräben stehen gerade, und unten liegt keine lockere Erde mehr.',
+      fehler: 'Bei 50 cm aufhören. Der Frost kommt darunter und drückt die Ecke hoch.',
+      sicher: 'Vorher klären, ob dort Leitungen liegen. Offene Gräben über Nacht abdecken.',
+      werkzeug: ['Spaten', 'schmale Schaufel', 'Schubkarre', 'Schnur', 'Meterstab'],
+      material: [],
+    }),
+    giessen: c => ({
+      titel: 'Streifen bewehren und betonieren',
+      was: `Vier Stäbe Baustahl je Streifen auf Abstandhalter legen. Dann ${zahl(c.m3)} m³ Beton in einem Zug einfüllen, mit einer Latte stochern und oben abziehen. So viel fertig gemischt liefern lassen.`,
+      achten: 'Alle Streifen haben oben dieselbe Höhe, gemessen mit Schlauchwaage oder Laser.',
+      fehler: 'An zwei Tagen gießen. An der Naht reißt der Streifen später.',
+      sicher: 'Frischer Beton ätzt. Gummistiefel und Handschuhe tragen.',
+      werkzeug: ['Schaufel', 'Abziehlatte', 'Bolzenschneider', 'Schlauchwaage'],
+      material: [`${zahl(c.m3)} m³ Beton C20/25`, `${Math.ceil(c.l * 4.2)} m Baustahl 10 mm`, 'Folie zum Abdecken'],
+    }),
+  };
   // What is built of this file, step by step (gbau/gb_werk.js rest): bt – the names of the parts, worte – what is said to a beginner
   const SCHRITTE = [
     {
@@ -215,6 +263,31 @@ export const GBBDAT = (() => {
         achten: 'Der Pfosten steht im Lot, bevor der erste Nagel sitzt.',
         fehler: 'Nägel aus feuchtem Holz nehmen. Sie schwinden, und die Verbindung klappert nach dem ersten Sommer.',
         werkzeug: ['Stechbeitel', 'Klopfholz', 'Bohrer 20 mm', 'Japansäge'],
+      },
+    },
+    {
+      id: 'pappleisten',
+      ph: 5,
+      bt: ['Pappleiste'],
+      worte: {
+        titel: 'Leisten auf die Dachpappe',
+        was: 'Alle 85 cm eine Dachlatte von der Traufe zum First auf die Pappe schrauben, durch in die Schalung. Vorher unter jede Schraube einen Tupfen Bitumenkleber.',
+        achten: 'Die Leisten laufen mit dem Wasser, nie quer dazu.',
+        fehler: 'Die Pappe nur am Rand nageln. Der erste Sturm fährt darunter und reißt sie in einem Stück ab.',
+        werkzeug: ['Akkuschrauber', 'Säge', 'Leiter', 'Bitumenkleber'],
+      },
+    },
+    {
+      id: 'kiesrand',
+      ph: 5,
+      bt: ['Kiesstreifen'],
+      worte: {
+        titel: 'Kies an den Rand des Gründachs',
+        was: 'Rundum einen Streifen von 16 cm ohne Erde lassen und mit gewaschenem Kies füllen. Er hält den Rand frei und das Wasser läuft in die Rinne.',
+        achten: 'Der Kies liegt tiefer als die Kante des Dachs.',
+        fehler:
+          'Die Erde bis an die Kante ziehen. Wurzeln kriechen dann unter das Blech, und der Regen spült sie herunter.',
+        werkzeug: ['Eimer', 'Schaufel', 'Leiter'],
       },
     },
     {
@@ -293,6 +366,7 @@ export const GBBDAT = (() => {
   ];
   return {
     SCHRITTE,
+    STREIFEN,
     OPT,
     KEYS,
     PASST,
@@ -307,6 +381,9 @@ export const GBBDAT = (() => {
     opts,
     budgetOk,
     brett,
+    hat,
+    foto,
+    FOTO,
     preis,
     stunden,
     name: (k, id) => ((OPT[k] || []).find(e => e.id === id) || {}).name || '',

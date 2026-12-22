@@ -960,6 +960,17 @@ export const GBREGELN = (() => {
           `Betonplatte unter „${nm}“: ${de(f.grund)} m² versiegelt.`,
           'Große neue Fundamente wolltest du vermeiden. Punkt- oder Schraubfundamente tragen einen leichten Holzbau genauso, lassen den Boden offen und sind rückbaubar.'
         );
+      // natur-budget
+      if (o.fund === 'streifen' && f.geschlossen) {
+        const l = B.list.filter(r => r.bez.startsWith('Streifenfundament')).reduce((s, r) => s + r.m2, 0);
+        add(
+          it.id,
+          'hint',
+          'streifen',
+          `Streifenfundament unter „${nm}“: ${de(l)} m Graben, 80 cm tief, ${de(l * 0.24)} m³ Beton.`,
+          'Es trägt auch einen Sockel aus Stein und hebt sich im Winter nicht. Dafür bleibt es im Boden. Wer den Platz später wieder frei haben will, nimmt Schraubfundamente.'
+        );
+      }
       // ---- fire: the sauna stove ----
       if (f.feuer) {
         add(

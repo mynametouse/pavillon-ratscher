@@ -2,9 +2,9 @@
 // Falko, 22.12.2026, 23:04: „… festlegen können, wie hoch das Budget dann eben ist … pro Gebäude … wenigstens 3 oder mehrere oder vielleicht auch eine freie
 // Budgetangabe … Umso höher das Budget pro Gebäude, desto besser wird es.“
 // How: for every building there is one ladder. It begins with the simplest building that does what it is for, stands and stays dry; every rung is one
-// thing a sensible builder would spend the next money on – first what makes it last (foundation, roof, overhang, gutter, better wood, stronger
-// rafters), then what makes it good to use (windows, a glazed door, base, insulation), then what makes it beautiful (façade, shutters, carving, porch,
-// ironwork, copper). A sum climbs as far as it reaches and never skips a rung: more money never takes anything away. Four rungs have a name.
+// thing a sensible builder would spend the next money on – first what carries it and keeps it dry (foundation, rafters, roof, overhang, gutter, better
+// wood), then what makes it last a lifetime and good to use (strips of concrete and a base of stone, tiles, larch, insulation, windows, a glazed door),
+// then what makes it beautiful (lapped boards, ironwork, shutters, carving, oak, a porch, copper). A sum climbs as far as it reaches and never skips a rung: more money never takes anything away. Four rungs have a name.
 //   leiter(typ, o, { fest })            → { sprossen: [{ id, g, was, nutzen, o, eur, plus, B }], gr, fest }   (0: the simplest)
 //   stufen(typ, o, { fest })            → the four levels with their price and the rung each ends on
 //   fuer(typ, o, eur, { fest })         → { vals: what to set, eur, rest, stufe, naechste, kleiner, fehlt, i, n } – the building for that sum
@@ -25,6 +25,7 @@ export const GBBUDGET = (() => {
     { id: 'hochwertig', name: 'Hochwertig', text: 'heller, wärmer, besser zu benutzen' },
     { id: 'besonders', name: 'Besonders', text: 'schön bis ins Detail' },
   ];
+  const STAND = 'Dezember 2026'; // of the prices
   // what a budget may set; everything else (kind of roof, its pitch, colour, where the door is …) is a matter of taste and stays
   const KEYS = ['fund', 'deck', 'ueb', 'tuer', 'fenster', 'regen', 'wand', 'veranda', ...D.KEYS];
   // the lock's words
@@ -42,6 +43,7 @@ export const GBBUDGET = (() => {
     qBalken: 'Sparren',
     qAnker: 'Erdanker',
     qSockel: 'Sockel',
+    qDeck: 'Ziegel',
     qBlech: 'Abdeckbleche',
     qDaemm: 'Dämmung',
     qBoden: 'Boden',
@@ -79,12 +81,20 @@ export const GBBUDGET = (() => {
   // g: the level a rung belongs to (1 Solide, 2 Hochwertig, 3 Besonders); o(T, o): what it sets on the options so far, or null; was: what one buys;
   // nutzen: why – when nothing is said, the years or the snow the building gains (nutzenVon)
   const SPROSSEN = [
+    // ---- solid: what carries, the roof, dry walls
     {
       id: 'frost',
       g: 1,
       was: 'Punktfundamente statt Gehwegplatten',
       nutzen: 'der Frost hebt das Haus nicht mehr an',
       o: (T, o) => (o.fund === 'platten' ? { fund: 'punkt' } : null),
+    },
+    {
+      id: 'sparren',
+      g: 1,
+      was: 'Stärkere Sparren und Stürze',
+      sonst: 'das Dach biegt sich auch unter schweren Ziegeln nicht',
+      o: () => ({ qBalken: 'stark' }),
     },
     {
       id: 'dach1',
@@ -131,11 +141,54 @@ export const GBBUDGET = (() => {
       was: 'Douglasie statt Fichte an den Wänden',
       o: (T, o) => (o.qHolz === 'fichte' ? { qHolz: null } : null),
     },
+    // ---- better: out of the frost, a roof for life, wood that lasts, then warm, then light
     {
-      id: 'sparren',
-      g: 1,
-      was: 'Stärkere Sparren, 8 × 16 cm',
-      o: () => ({ qBalken: 'stark' }),
+      id: 'sockel',
+      g: 2,
+      was: (a, b) =>
+        b.fund === 'streifen' && a.fund !== 'streifen'
+          ? 'Streifenfundament, darauf ein Sockel aus Feldsteinen'
+          : 'Ein Sockel aus Feldsteinen',
+      nutzen: 'kein Frost darunter, und das Holz steht hoch über dem Spritzwasser',
+      o: (T, o) => (T.anbau ? null : { fund: 'streifen', qSockel: 'stein' }),
+    },
+    {
+      id: 'schraub',
+      g: 2,
+      was: 'Schraubfundamente',
+      nutzen: 'halten auch im Sturm am Boden',
+      o: (T, o) => (o.fund === 'punkt' ? { fund: 'schraub' } : null),
+    },
+    {
+      id: 'dach2',
+      g: 2,
+      was: (a, b) =>
+        `${b.qDeck === 'biber' ? 'Biberschwanzziegel' : GBKAT.nameOf(GBKAT.DECKUNG, b.deck)} statt ${GBKAT.nameOf(GBKAT.DECKUNG, a.deck)}`,
+      o: (T, o) =>
+        o.deck === 'glas'
+          ? null
+          : o.dach === 'sattel' && traegt('ziegel', o)
+            ? { deck: 'ziegel', qDeck: 'biber' }
+            : o.deck === 'blech' || o.deck === 'gruen'
+              ? null
+              : traegt('blech', o)
+                ? { deck: 'blech' }
+                : traegt('gruen', o)
+                  ? { deck: 'gruen' }
+                  : null,
+    },
+    {
+      id: 'holz2',
+      g: 2,
+      was: 'Gehobelte Lärche statt Douglasie an den Wänden',
+      o: (T, o) => (glas(o) || o.qHolz === 'laerche' ? null : { qHolz: 'laerche' }),
+    },
+    {
+      id: 'daemm',
+      g: 2,
+      was: 'Wände und Dach gedämmt und innen verkleidet',
+      nutzen: 'im Sommer kühler, im Winter mit kleinem Ofen warm',
+      o: (T, o) => (o.innen === 'schuppen' ? null : { qDaemm: 'faser' }),
     },
     {
       id: 'fenster',
@@ -156,46 +209,6 @@ export const GBBUDGET = (() => {
       o: (T, o) => (o.tuer !== 'einfach' ? null : { tuer: T.def.tuer === 'doppelglas' ? 'doppelglas' : 'glas' }),
     },
     {
-      id: 'licht',
-      g: 2,
-      was: 'Eine Laterne neben der Tür',
-      nutzen: 'man findet abends das Schloss',
-      o: () => ({ qLicht: 'laterne' }),
-    },
-    {
-      id: 'sockel',
-      g: 2,
-      was: 'Ein Sockel aus Feldsteinen',
-      nutzen: 'der Boden liegt höher, das Holz bleibt aus dem Spritzwasser',
-      o: () => ({ qSockel: 'stein' }),
-    },
-    {
-      id: 'dach2',
-      g: 2,
-      was: (a, b) => `${GBKAT.nameOf(GBKAT.DECKUNG, b.deck)} statt ${GBKAT.nameOf(GBKAT.DECKUNG, a.deck)}`,
-      o: (T, o) =>
-        o.deck === 'glas'
-          ? null
-          : o.dach === 'sattel' && traegt('ziegel', o)
-            ? o.deck === 'ziegel'
-              ? null
-              : { deck: 'ziegel' }
-            : o.deck === 'blech' || o.deck === 'gruen'
-              ? null
-              : traegt('blech', o)
-                ? { deck: 'blech' }
-                : traegt('gruen', o)
-                  ? { deck: 'gruen' }
-                  : null,
-    },
-    {
-      id: 'daemm',
-      g: 2,
-      was: 'Wände und Dach gedämmt und innen verkleidet',
-      nutzen: 'im Sommer kühler, im Winter mit kleinem Ofen warm',
-      o: (T, o) => (o.innen === 'schuppen' ? null : { qDaemm: 'faser' }),
-    },
-    {
       id: 'sprossen',
       g: 2,
       was: 'Fenster mit Sprossen',
@@ -203,24 +216,26 @@ export const GBBUDGET = (() => {
       o: () => ({ qSprossen: 'kreuz' }),
     },
     {
-      id: 'schraub',
+      id: 'licht',
       g: 2,
-      was: 'Schraubfundamente',
-      nutzen: 'halten auch im Sturm am Boden',
-      o: (T, o) => (o.fund === 'punkt' ? { fund: 'schraub' } : null),
+      was: 'Eine Laterne neben der Tür',
+      nutzen: 'man findet abends das Schloss',
+      o: () => ({ qLicht: 'laterne' }),
     },
-    {
-      id: 'holz2',
-      g: 2,
-      was: 'Gehobelte Lärche statt Douglasie an den Wänden',
-      o: (T, o) => (glas(o) || o.qHolz === 'laerche' ? null : { qHolz: 'laerche' }),
-    },
+    // ---- beautiful
     {
       id: 'fassade',
       g: 3,
       was: 'Stülpschalung, Brett über Brett',
       nutzen: 'die feinere Fassade',
       o: (T, o) => (o.wand === 'deckel' ? { wand: 'stulp' } : null),
+    },
+    {
+      id: 'eisen',
+      g: 3,
+      was: 'Bänder, Riegel und Griff vom Schmied',
+      nutzen: 'jeden Tag in der Hand',
+      o: () => ({ qEisen: 'schmied' }),
     },
     {
       id: 'laden',
@@ -235,6 +250,13 @@ export const GBBUDGET = (() => {
       was: 'Geschnitzte Ortgangbretter',
       nutzen: 'Handwerk, das man vom Weg aus sieht',
       o: () => ({ qZier: 'schnitt' }),
+    },
+    {
+      id: 'boden',
+      g: 3,
+      was: 'Ein Boden aus Eiche',
+      nutzen: 'wird mit jedem Jahr schöner',
+      o: () => ({ qBoden: 'eiche' }),
     },
     {
       id: 'veranda',
@@ -252,20 +274,6 @@ export const GBBUDGET = (() => {
       was: 'Kopfbänder, mit Eiche verzapft',
       nutzen: 'hält ohne eine Schraube',
       o: () => ({ qVerb: 'zapfen' }),
-    },
-    {
-      id: 'eisen',
-      g: 3,
-      was: 'Bänder, Riegel und Griff vom Schmied',
-      nutzen: 'jeden Tag in der Hand',
-      o: () => ({ qEisen: 'schmied' }),
-    },
-    {
-      id: 'boden',
-      g: 3,
-      was: 'Ein Boden aus Eiche',
-      nutzen: 'wird mit jedem Jahr schöner',
-      o: () => ({ qBoden: 'eiche' }),
     },
     {
       id: 'kupfer',
@@ -367,6 +375,7 @@ export const GBBUDGET = (() => {
         g: s.g,
         was,
         nutzen: s.nutzen || '',
+        sonst: s.sonst,
         o: neu,
         eur: Math.max(N.eur, E.eur),
         plus: Math.max(0, N.eur - E.eur),
@@ -397,7 +406,7 @@ export const GBBUDGET = (() => {
     const s0 = schnee(typ, a.o),
       s1 = schnee(typ, b.o);
     if (s1 && s0 && s1.fach > s0.fach * 1.15) return `trägt ${de(s1.traegt / s0.traegt, 1)}-mal so viel Schnee`;
-    return 'die bessere Ausführung';
+    return b.sonst || 'die bessere Ausführung';
   }
   // the levels: each ends on the last rung that belongs to it; one that adds nothing is left out (a pergola has two)
   function stufen(typ, o, opt = {}) {
@@ -493,7 +502,10 @@ export const GBBUDGET = (() => {
       ist = voll(typ, o || {});
     if (b && b.v) {
       const soll = voll(typ, o, b.v);
-      for (const k of Object.keys(b.v)) if (KEYS.includes(k) && (ist[k] ?? null) !== (soll[k] ?? null)) L.add(k);
+      // (what does not fit any more – plain tiles under a roof of sheet metal – was not chosen by hand)
+      for (const k of Object.keys(b.v))
+        if (KEYS.includes(k) && (ist[k] ?? null) !== (soll[k] ?? null) && !(D.PASST[k] && !D.PASST[k](T, ist)))
+          L.add(k);
     } else for (const k of KEYS) if (o && k in o && (ist[k] ?? null) !== (T.def[k] ?? null)) L.add(k);
     if (o && o.oeff) {
       // windows and doors set one by one (gbau/gb_oeffnung_rein.js): theirs is the last word
@@ -564,7 +576,7 @@ export const GBBUDGET = (() => {
       quer = q.dach === 'sattel' && q.first === 'giebel',
       l = q.dach === 'sattel' ? (quer ? q.w : q.d) / 2 : q.d + (q.veranda || 0),
       e = 0.64,
-      g = ((GBKAT.DECKUNG.find(x => x.id === q.deck) || { kg: 10 }).kg + 9 + 5) * 0.00981,
+      g = ((GBKAT.DECKUNG.find(x => x.id === q.deck) || { kg: 10 }).kg + (q.qDeck ? 24 : 0) + 9 + 5) * 0.00981,
       W = (b * h * h) / 6,
       I = (b * h * h * h) / 12,
       kann = l => {
@@ -606,14 +618,20 @@ export const GBBUDGET = (() => {
     const q = e.o,
       f = e.B.facts,
       dach = f.dach || 0,
-      deck = q.deck === 'glas' ? 14 : (GBKAT.DECKUNG.find(x => x.id === q.deck) || { kg: 0 }).kg,
+      deck = q.deck === 'glas' ? 14 : (GBKAT.DECKUNG.find(x => x.id === q.deck) || { kg: 0 }).kg + (q.qDeck ? 24 : 0), // (plain tiles laid double: 70 kg)
       kn = e.m3 * 4.7 + (q.dach === 'pergola' ? 0 : dach * deck * 0.00981) + (q.qSockel ? 2 : 0),
       nF = e.B.list.filter(r => r.kat === 'Fundament' && r.einheit === 'Stück').reduce((s, r) => s + r.m2, 0),
+      streifen = e.B.list.filter(r => r.bez.startsWith('Streifenfundament')).reduce((s, r) => s + r.m2, 0),
       // slabs hold nothing down, blocks their weight, screws and a slab much; four anchors come on top
       halt =
         T.kind === 'haus'
-          ? (q.fund === 'beton' ? q.w * q.d * 3.4 : q.fund === 'platten' ? 0 : nF * (HALT[q.fund] || 0.9)) +
-            (q.qAnker ? 4 * HALT.erd : 0)
+          ? (q.fund === 'beton'
+              ? q.w * q.d * 3.4
+              : q.fund === 'streifen'
+                ? 5.6 * streifen // 30 × 80 cm of concrete
+                : q.fund === 'platten'
+                  ? 0
+                  : nF * (HALT[q.fund] || 0.9)) + (q.qAnker ? 4 * HALT.erd : 0)
           : nF * HALT.pfosten,
       lang = Math.max(q.w, q.d + (q.veranda || 0)),
       kurz = Math.min(q.w, q.d + (q.veranda || 0)),
@@ -623,6 +641,8 @@ export const GBBUDGET = (() => {
       qk = (0.9 * (kn + halt) * (kurz / 2)) / kipp;
     return { kmh: Math.round((Math.sqrt((2 * qk) / 0.00125) * 3.6) / 10) * 10, soll: 100, kn };
   }
+  // the paint of a wall: [every so many years, € and hours per m², what it is called]; bare spruce wants oil, larch and Douglas fir may go grey
+  const farbeVon = q => D.ANSTRICH[q.farbe] || (q.qHolz === 'fichte' ? [4, 1.2, 0.2, 'ölen'] : null);
   // ---- upkeep: what falls due over the years, by the year: paint, the roof and the cladding put by for, gutters cleaned
   function pflege(typ, o) {
     const e = bau(typ, voll(typ, o)),
@@ -632,7 +652,7 @@ export const GBBUDGET = (() => {
         .filter(r => r.kat === 'Wände' && r.einheit === 'm²' && /schalung|Block/i.test(r.bez))
         .reduce((s, r) => s + r.m2, 0),
       m2D = e.B.facts.dach || 0,
-      A = D.ANSTRICH[q.farbe],
+      A = farbeVon(q),
       dE = q.dach === 'pergola' ? 0 : (GBKAT.DECKUNG.find(x => x.id === q.deck) || { eur: 15 }).eur,
       wE = glas(q) ? 48 : D.FASSADE[q.qHolz] || GBLISTE.PREIS.fassade_m2;
     let eur = 0,
@@ -645,8 +665,7 @@ export const GBBUDGET = (() => {
       eur += (m2W * wE) / J.wand;
       std += (m2W * 0.8) / J.wand;
     }
-    // bare spruce wants oil every few years; larch and Douglas fir may go grey
-    const anstrich = A || (q.qHolz === 'fichte' ? [4, 1.2, 0.2] : null);
+    const anstrich = A;
     if (anstrich && m2W) {
       eur += (m2W * anstrich[1]) / anstrich[0];
       std += (m2W * anstrich[2]) / anstrich[0];
@@ -666,6 +685,87 @@ export const GBBUDGET = (() => {
       streichen: anstrich ? anstrich[0] : 0,
     };
   }
+  // ---- in words: how long it lasts until the first big repair, and what there is to do on it in ten years. The rhythms are ours („Annahme“), the
+  // years those of the table
+  const MAL = ['', 'einmal', 'zweimal', 'dreimal', 'viermal', 'fünfmal'];
+  function haelt(typ, o) {
+    const J = jahre(typ, o),
+      T = GBKAT.typ(typ),
+      L = [
+        [J.dach, 'ein neues Dach'],
+        [J.wand, T.kind === 'haus' ? 'neue Bretter an den Wänden' : 'neues Holz'],
+      ].filter(e => e[0]);
+    L.sort((a, b) => a[0] - b[0]);
+    return { jahre: L[0][0], was: L[0][1] };
+  }
+  function zehn(typ, o) {
+    const q = voll(typ, o),
+      A = farbeVon(q),
+      out = [];
+    if (A && A[0] <= 10) {
+      const n = Math.max(1, Math.round(10 / A[0]));
+      out.push(`${MAL[Math.min(5, n)]} ${A[3] || 'streichen'}`);
+    }
+    if (q.dach !== 'pergola') {
+      if (q.deck === 'pappe') out.push('zweimal die Dachpappe nachkleben');
+      if (q.deck === 'well') out.push('einmal die Schrauben im Blech nachziehen');
+      if (q.deck === 'gruen') out.push('jeden Frühling das Dach jäten');
+    }
+    if (GBKAT.typ(typ).kind === 'haus' && q.fund === 'platten') out.push('zweimal das Haus neu ausrichten');
+    if (q.regen) out.push('jeden Herbst die Rinne leeren');
+    if (q.qLaden) out.push('jeden Mai neue Blumen pflanzen');
+    return out;
+  }
+  const reihe = L => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1]);
+  // one sentence: what it costs, how long it lasts, what one has to do on it in ten years
+  function satz(typ, o) {
+    const e = bau(typ, voll(typ, o));
+    if (!e) return '';
+    const H = haelt(typ, e.o),
+      Z = zehn(typ, e.o);
+    return (
+      `Kostet ${euro(e.eur)} Material und hält etwa ${H.jahre} Jahre${H.jahre < 60 ? `, dann braucht es ${H.was}` : ''}; ` +
+      (Z.length
+        ? `in zehn Jahren musst du ${Z.length < 2 ? 'nur ' : ''}${reihe(Z)}.`
+        : 'in zehn Jahren ist nichts daran zu tun.')
+    );
+  }
+  // where the money goes: [{ id, name, eur, teil }] – screws and small parts are spread over all
+  const TOPF = [
+    ['fund', 'Fundament'],
+    ['trag', 'Gerüst, Boden'],
+    ['dach', 'Dach'],
+    ['wand', 'Wände'],
+    ['auf', 'Fenster, Türen'],
+    ['warm', 'Dämmung'],
+    ['schoen', 'Schönes'],
+  ];
+  const SCHOEN =
+    /^(Klappläden|Blumenkasten|Bänder, Riegel|Sprossen für|Geschnitztes|Giebelspieß|Laterne|Bank aus|Holznägel|Dielen Eiche|Dachrinne \(halbrund, Kupfer|Fallrohr \(Kupfer|Regenfass)/;
+  function toepfe(typ, o) {
+    const e = bau(typ, voll(typ, o));
+    if (!e) return [];
+    const S = Object.fromEntries(TOPF.map(t => [t[0], 0])),
+      R = GBLISTE.rows(e.B);
+    for (const r of [...R.holz, ...R.fl]) {
+      const k = SCHOEN.test(r.bez)
+        ? 'schoen'
+        : r.kat === 'Fundament'
+          ? 'fund'
+          : /^(Dämmung|Innenverkleidung)/.test(r.bez) || r.kat === 'Sauna'
+            ? 'warm'
+            : r.kat === 'Regen' || r.bez.startsWith('Abdeckblech') || (r.kat === 'Dach' && r.bez !== 'Sparren')
+              ? 'dach'
+              : r.kat === 'Türen und Fenster' || r.kat === 'Glas'
+                ? 'auf'
+                : r.kat === 'Wände' && !r.q
+                  ? 'wand'
+                  : 'trag';
+      S[k] += GBLISTE.preis(r, e.o)[0];
+    }
+    const alles = Object.values(S).reduce((a, b) => a + b, 0) || 1;
+    return TOPF.map(([id, name]) => ({ id, name, eur: S[id], teil: S[id] / alles })).filter(t => t.teil > 0.004);
+  }
   function wie(typ, o) {
     const e = bau(typ, voll(typ, o));
     if (!e) return null;
@@ -675,6 +775,8 @@ export const GBBUDGET = (() => {
       eur: e.eur,
       eigen: e.eigen,
       std,
+      haelt: haelt(typ, e.o),
+      zehn: zehn(typ, e.o),
       firma: Math.round((e.eur * 1.1 + profi * D.HAND.std) / 100) * 100, // the firm buys and brings the material: a tenth on top
       jahre: jahre(typ, e.o),
       quelle: quelle(typ, e.o),
@@ -795,6 +897,7 @@ export const GBBUDGET = (() => {
     euro = v => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, '.') + ' €';
   return {
     STUFEN,
+    STAND,
     KEYS,
     NAME,
     SPROSSEN,
@@ -805,6 +908,10 @@ export const GBBUDGET = (() => {
     vonHand,
     wertText,
     wie,
+    satz,
+    haelt,
+    zehn,
+    toepfe,
     jahre,
     schnee,
     sturm,
