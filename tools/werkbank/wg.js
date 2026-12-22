@@ -90,7 +90,12 @@ function haus(yw) {
 let B, W;
 function baue(o = {}) {
   B = GBBAU.build(o.typ || 'anbau-wintergarten', Object.assign({ an: 'bungalow', traufe: 1.96, form: 'giebel', wirt: WIRT, w: 3.6, d: 3.1 }, o));
-  W = B.werk();
+  W = null;
+  try {
+    W = B.werk();
+  } catch (e) {
+    console.log('Werkplan: ' + e.message);
+  }
   haus(-B.o.d / 2);
   WB.sonne(0, 0, 4.5);
   return B.parts.length;
@@ -124,7 +129,7 @@ window.WG = {
   get W() { return W; },
   fertig(o, blicke = ['suedwest', 'vorn', 'seite', 'oben', 'innen', 'innen2']) {
     const n = baue(o),
-      T = W.teile.filter(t => !t.hilf).flatMap(t => t.p);
+      T = W ? W.teile.filter(t => !t.hilf).flatMap(t => t.p) : B.parts;
     zeig(T);
     WB.tafel(blicke.map(b => ({ von: BL[b][0], nach: BL[b][1], fov: BL[b][2], text: b })), blicke.length > 4 ? 3 : blicke.length > 1 ? 2 : 1);
     return n;
