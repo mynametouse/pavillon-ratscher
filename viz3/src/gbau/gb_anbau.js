@@ -30,36 +30,27 @@ export const GBANBAU = (() => {
   // a lean-to (anbau) or a terrace that lies against a wall (anWand, V20y)
   const istAnbau = it => !!(it && GBKAT.typ(it.typ) && (GBKAT.typ(it.typ).anbau || GBKAT.typ(it.typ).anWand));
   // the options it was wished with: a width taken back to fit (wn: the wished one, wg: the one given for it) counts as wished
-  // too, and so does a depth (dn, dg). wa: a winter garden set down without a width of its own chooses the best one at a gable
+  // too, and so does a depth (dn, dg). wa: a winter garden set down without a width of its own chooses the best one at a gable – and its
+  // depth (da) until one is set by hand
   const wunsch = it => {
-    const o = GBKAT.opts(it.typ, it.o || {});
+    const o = GBKAT.opts(it.typ, it.o || {}),
+      D = GBKAT.typ(it.typ).def;
     if (o.wn) o.w = o.wn;
     if (o.dn) o.d = o.dn;
     if (it.typ === 'anbau-wintergarten' && !it.id && !(it.o && Number.isFinite(it.o.w))) o.wa = true;
-    if (o.wa) o.w = GBKAT.typ(it.typ).def.w;
+    if (o.wa) {
+      o.w = D.w;
+      if (o.dg || o.d === D.d) {
+        o.d = D.d;
+        o.da = true;
+      }
+    }
     return o;
   };
-  // the options that go with a place: how it is built there, what was measured
-  function passend(it, o, q) {
-    const { W, F, H } = q,
-      r = {
-        an: H.key,
-        form: F.form,
-        fuge: F.fuge,
-        traufe: F.traufe || 0,
-        aufz: F.aufz || 0,
-        wirt: GBPASSREIN.wirt(W.R, W, F.s, F.w, F.d),
-        w: F.w,
-        d: F.d,
-      };
-    if (o.wa) Object.assign(r, { wa: true, wg: F.w });
-    else if (F.w < o.w - 0.05) Object.assign(r, { wn: o.w, wg: F.w });
-    if (F.d < o.d - 0.05) Object.assign(r, { dn: o.d, dg: F.d });
-    return r;
-  }
   function suche(it, x, y, items, built) {
     const o = wunsch(it),
-      q = GBPASSREIN.ort(GBKAT.typ(it.typ), o, x, y, hosts(items, it.id, built), GBPASSUNG.tabu(items, it, built));
+      war = { d: GBKAT.opts(it.typ, it.o || {}).d, an: it.o && it.o.an, az: it.az },
+      q = GBPASSREIN.ort(GBKAT.typ(it.typ), o, x, y, hosts(items, it.id, built), GBPASSUNG.tabu(items, it, built), war);
     return q && { q, o };
   }
   function ort(it, x, y, items, built) {
@@ -83,7 +74,7 @@ export const GBANBAU = (() => {
       b: q.W.b,
       n: q.W.n,
       F: q.F,
-      o: passend(it, o, q),
+      o: GBPASSREIN.optionen(q, o),
     };
   }
   function formen(it, items, built) {

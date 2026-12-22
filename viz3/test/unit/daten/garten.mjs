@@ -54,12 +54,11 @@ export function ding(id, typ, x, y, az, o = {}) {
 export function anlegen(typ, x, y, o, haeuser, stehtIm = haeuser) {
   const T = GBKAT.typ(typ),
     voll = GBKAT.opts(typ, o);
-  if (o.wa) voll.wa = true;
-  const q = PR.ort(T, voll, x, y, haeuser, stehtIm.map(h => ({ key: h.key, name: h.name, trifft: P => PR.trifft(P, h.P) })));
+  if (o.wa) Object.assign(voll, { wa: true, da: true });
+  const q = PR.ort(T, voll, x, y, haeuser, stehtIm.map(h => ({ key: h.key, name: h.name, box: PR.kasten(h.P), trifft: P => PR.trifft(P, h.P) })));
   if (!q) return null;
-  const { F, W, H } = q,
-    r2 = v => Math.round(v * 100) / 100,
-    neu = Object.assign({}, o, { an: H.key, form: F.form, fuge: F.fuge, traufe: F.traufe || 0, aufz: F.aufz || 0, wirt: PR.wirt(W.R, W, F.s, F.w, F.d), w: F.w, d: F.d });
+  const r2 = v => Math.round(v * 100) / 100,
+    neu = Object.assign({}, o, PR.optionen(q, voll));
   return Object.assign(ding(1, typ, r2(q.x), r2(q.y), r2(q.az), neu), { q });
 }
 // ---------------------------------------------------------------- how deep solids reach into each other ----------------------------------------------------------------

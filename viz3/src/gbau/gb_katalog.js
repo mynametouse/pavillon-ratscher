@@ -536,7 +536,7 @@ export const GBKAT = (() => {
       gruppe: 'Anbauten',
       kind: 'haus',
       anbau: 'raum',
-      text: 'Glasanbau im Holzrahmen mit Brüstung und Glasdach: heller Sitzplatz von März bis November, Winterquartier für Kübelpflanzen. Am Giebel bekommt er ein Satteldach unter dem Ortgang, First auf First; sonst lehnt er unter der Traufe oder steht frei davor.',
+      text: 'Glasanbau im Holzrahmen mit Brüstung und Glasdach: heller Sitzplatz von März bis November, Winterquartier für Kübelpflanzen. Am Giebel eines Hauses bekommt er ein Satteldach unter dem Dachüberstand, First unter First; sonst lehnt er unter der Traufe oder steht frei davor.',
       def: H({
         w: 3.6,
         d: 2.6,
@@ -1456,6 +1456,8 @@ export const GBKAT = (() => {
       if (r.an && FO.includes(o.form)) r.form = o.form;
       if (FO.includes(o.formw)) r.formw = o.formw; // the form Falko chose himself
       if (r.an && Number.isFinite(o.fuge)) r.fuge = Math.round(clamp(o.fuge, 0, 3) * 100) / 100;
+      if (r.an && ['hoehe', 'weg', 'schmal', 'glas', 'blech', 'offen'].includes(o.warum)) r.warum = o.warum; // why it stands before it
+      if (r.an && o.giebel === true) r.giebel = true; // … the house has a gable where more would fit
       const wi = r.an ? wirtOk(o.wirt) : null;
       if (wi) r.wirt = wi;
       // (passung: taken back to a width that fits – wn: the wished one, wg: the one given for it; another width set by hand is a new wish)
@@ -1471,6 +1473,7 @@ export const GBKAT = (() => {
       if (T.id === 'anbau-wintergarten' && o.wa === true && (!Number.isFinite(o.wg) || Math.abs(o.wg - r.w) < 0.01)) {
         r.wa = true;
         if (Number.isFinite(o.wg)) r.wg = r.w;
+        if (Number.isFinite(o.dg) && Math.abs(o.dg - r.d) < 0.01) r.dg = r.d; // (and its depth)
       }
       if (T.id === 'anbau-wintergarten')
         for (const [k, L] of Object.entries(WG)) if (L.some(e => e.id === o[k])) r[k] = o[k];

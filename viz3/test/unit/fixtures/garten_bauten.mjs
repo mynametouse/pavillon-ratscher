@@ -3,7 +3,7 @@
 // a building's hull is a function of its openings now – with today's openings it must be what it always was, vertex for vertex.
 import { register } from 'node:module';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 const WURZEL = new URL('../../../', import.meta.url);
 // core/head.js opens a WebGL context, garden/env.js paints the ground: both replaced
 const HEAD = `
@@ -23,11 +23,31 @@ export const R = { capabilities: { getMaxAnisotropy: () => 8 }, extensions: { ha
 export const QS = new URLSearchParams('');
 export const cam = new THREE.PerspectiveCamera(60, 1.6, 0.1, 100);
 `;
-const ENV = `export const S0 = window.SITE; export const sky = null; export const sun = { shadow: { camera: {} } };`;
-// the planner of plants and the village stay out: what the garden's buildings ask of them is not asked here
-const GPLAN = `export const GPLAN = { site: null, ready: false };`;
+// modules that only draw or belong to other parts of the page: every name some module asks them for is there and does nothing
+const STUMM = {
+  'garden/env.js': { S0: 'window.SITE', sky: 'null', sun: '{ shadow: { camera: {} } }' },
+  'render/render.js': {},
+  'render/modes.js': {},
+  'garden/grass.js': {},
+  'gplan/gplan.js': { GPLAN: '{ site: null, ready: false }' },
+};
+const ERSATZ = Object.fromEntries(Object.entries(STUMM).map(([f, werte]) => [f, new Set(Object.keys(werte))]));
+for (const d of readdirSync(new URL('src', WURZEL), { withFileTypes: true }))
+  if (d.isDirectory())
+    for (const f of readdirSync(new URL('src/' + d.name, WURZEL)).filter(q => q.endsWith('.js')))
+      for (const m of readFileSync(new URL('src/' + d.name + '/' + f, WURZEL), 'utf8').matchAll(
+        /import \{([^}]*)\} from '([^']*)'/g
+      )) {
+        const z = new URL(m[2], 'x:/' + d.name + '/' + f).pathname.replace(/^\//, '');
+        if (ERSATZ[z]) for (const q of m[1].split(',')) if (q.trim()) ERSATZ[z].add(q.trim().split(' ')[0]);
+      }
+for (const [f, namen] of Object.entries(ERSATZ))
+  ERSATZ[f] =
+    `const leer = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k in t ? t[k] : leer()), set: (t, k, v) => ((t[k] = v), true), apply: () => leer(), construct: () => leer() });
+` + [...namen].map(n => `export const ${n} = ${STUMM[f][n] || 'leer()'};`).join('\n');
+ERSATZ['core/head.js'] = HEAD;
 const HAKEN = `
-const HEAD = ${JSON.stringify(HEAD)}, ENV = ${JSON.stringify(ENV)}, GPLAN = ${JSON.stringify(GPLAN)};
+const ERSATZ = ${JSON.stringify(ERSATZ)};
 export async function resolve(s, c, n) {
   try {
     return await n(s, c);
@@ -37,9 +57,8 @@ export async function resolve(s, c, n) {
   }
 }
 export async function load(u, c, n) {
-  if (u.endsWith('/src/core/head.js')) return { format: 'module', source: HEAD, shortCircuit: true };
-  if (u.endsWith('/src/garden/env.js')) return { format: 'module', source: ENV, shortCircuit: true };
-  if (u.endsWith('/src/gplan/gplan.js')) return { format: 'module', source: GPLAN, shortCircuit: true };
+  const e = Object.keys(ERSATZ).find(f => u.endsWith('/src/' + f));
+  if (e) return { format: 'module', source: ERSATZ[e], shortCircuit: true };
   if (u.includes('/viz3/src/') && u.endsWith('.js')) { const r = await n(u, { ...c, format: 'module' }); return r; }
   return n(u, c);
 }`;
@@ -129,7 +148,9 @@ export function bild(wurzel) {
     out = [];
   wurzel.traverse(o => {
     if (!o.isMesh) return;
-    const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(inv.clone().multiply(o.matrixWorld)),
+    const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(
+        inv.clone().multiply(o.matrixWorld)
+      ),
       m = [].concat(o.material);
     out.push(
       [
@@ -145,6 +166,13 @@ export function bild(wurzel) {
   });
   return out;
 }
-const z = v => (typeof v === 'number' ? Math.round(v * 1e5) / 1e5 || 0 : v === undefined ? null : v && typeof v === 'object' ? [v.cx, v.cy, v.c, v.s].map(z) : v);
+const z = v =>
+  typeof v === 'number'
+    ? Math.round(v * 1e5) / 1e5 || 0
+    : v === undefined
+      ? null
+      : v && typeof v === 'object'
+        ? [v.cx, v.cy, v.c, v.s].map(z)
+        : v;
 export const eintrag = e => JSON.stringify([...e].map(z));
 export const kurzL = L => createHash('sha1').update(L.join('\n')).digest('base64').slice(0, 16);
