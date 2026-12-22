@@ -13,3 +13,12 @@
 .gg-hu-o.zieht .gg-hu-griff{cursor:grabbing}
 .gg-hu-o.alt .gg-hu-griff{cursor:pointer}
 #ggeig section[data-teil="huelle"] .gb-row>label{width:70px}
+/* „So wird es gemacht“: the steps of the building plan (gg/gg_huelle_schau.js) */
+.gg-hu-bau{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.gg-hu-bau>p{margin:2px 0 6px;font-size:12.5px}
+.gg-hu-schritte{margin:6px 0 0;padding-left:20px;font-size:12.5px;line-height:1.45}
+.gg-hu-schritte li{margin:0 0 9px;overflow-wrap:anywhere}
+.gg-hu-schritte i{font-style:normal;color:var(--muted)}
+.gg-hu-schritte p{margin:2px 0 0}
+.gg-hu-schritte .ok{color:var(--gg-ok,#3d6b34)}
+.gg-hu-schritte .warn{color:var(--gg-warn,#8a5a00)}

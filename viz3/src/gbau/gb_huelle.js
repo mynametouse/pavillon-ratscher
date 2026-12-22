@@ -11,12 +11,17 @@
 //   GBHUELLE.setze(u, weg)      apply them (weg(key): the building is taken away – its hull as built) → changed
 //   GBHUELLE.aend(key)          the change applied now, or null       GBHUELLE.stand(key, c?)   the openings with it (default: the applied)
 //   GBHUELLE.liste(u)           what the changes take; kosten(u): euro; listeText(u): their part of the material list
+//   GBHUELLE.plaene(key, c)     how it is made, job by job (gbau/gb_huelle_plan.js): [{ id, titel, art, w, neu, alt, plan() }]
+//   GBHUELLE.zeige(key, P, c)   while such a plan P is played (gg/gg_huelle_schau.js): the wall bare where its pieces stand, the building
+//                               open at the top; null: as the draft has it
 import { BUILD } from '../core/geo.js';
 import { markDirty } from '../core/assets.js';
 import { HAUSWAENDE, worldOf } from '../garden/site_base.js';
 import { HUELLE } from '../garden/huelle.js';
 import { GBPASSUNG } from './gb_passung.js';
+import { rebuildGrids } from '../game/walkable.js';
 import { GBHREIN } from './gb_huelle_rein.js';
+import { GBHPLAN } from './gb_huelle_plan.js';
 import { GBHWERK } from './gb_huelle_werk.js';
 import { GBUMBAU } from './gb_umbau.js';
 export const GBHUELLE = (() => {
@@ -131,6 +136,33 @@ export const GBHUELLE = (() => {
         GBHWERK.bedarf(W, c, HUELLE.stil(k))
       );
     });
+  function plaene(k, c) {
+    const ch = norm({ [k]: c }),
+      W = waende(k);
+    if (!ch) return [];
+    const H = Object.assign({ haus: BUILD[k].short }, HUELLE.stil(k));
+    return GBHPLAN.auftraege(W, ch[k]).map(j =>
+      Object.assign({ titel: GBHPLAN.titel(W, ch[k], j), plan: () => GBHPLAN.plan(W, ch[k], j, H) }, j)
+    );
+  }
+  function zeige(k, P, c) {
+    const ch = P ? (norm({ [k]: c }) || {})[k] || null : (AKT[k] || {}).c || null;
+    HUELLE.offen(k, null);
+    GBUMBAU.huelle(k, () =>
+      P
+        ? HUELLE.baue(
+            k,
+            stand(k, ch).filter(e => !(e.neu && e.id === P.neu)),
+            ch ? ch.dach : null,
+            P.feld
+          )
+        : HUELLE.baue(k, ch ? stand(k, ch) : null, ch ? ch.dach : null)
+    );
+    if (P) HUELLE.offen(k, Math.max(...waende(k).flatMap(W => W.zw.map(p => p[1]))) + 0.04);
+    if (ch) HUELLE.festige(k);
+    rebuildGrids();
+    markDirty(true);
+  }
   const kosten = u => liste(u).reduce((s, e) => s + e.eur, 0);
   // … as a part of the timber and material list
   function listeText(u) {
@@ -158,6 +190,6 @@ export const GBHUELLE = (() => {
     }
     return best;
   }
-  return { S, R, keys, kann, waende, norm, setze, stand, aend, wandBei, liste, kosten, listeText };
+  return { S, R, keys, kann, waende, norm, setze, stand, aend, wandBei, liste, kosten, listeText, plaene, zeige };
 })();
 window.GBHUELLE = GBHUELLE;

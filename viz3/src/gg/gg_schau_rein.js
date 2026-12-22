@@ -919,6 +919,12 @@ export const GGSCHREIN = (() => {
         }
       for (const id of s.nimmt || []) if (P.T.has(id)) P.genommen.set(id, i);
     });
+    // echt-bauen umbau: what stands already (da) is there before the first step; what of it goes finds a place on the stacks
+    for (const T of W.teile)
+      if (T.da && !P.gesetzt.has(T.id)) {
+        P.gesetzt.set(T.id, -1);
+        if (P.genommen.has(T.id)) P.folge.push(T.id);
+      }
     // what the plan never has carried and nobody would carry
     const geholt = new Set(W.schritte.flatMap(s => (s.griffe || []).filter(g => g.teil && /^(holen|tragen|setzen|legen)$/.test(g.art)).map(g => g.teil)));
     P.ohne = new Set([...P.M].filter(([id, m]) => (!geholt.has(id) || verstreut(P.T.get(id), m)) && ohneLager(P.T.get(id), m)).map(([id]) => id));

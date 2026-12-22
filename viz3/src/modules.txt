@@ -259,6 +259,7 @@ gg/gg_bestand.js            # garten-bestand the buildings of today changed in t
 gg/gg_datei.js              # garten-richtig drafts as files: one or all saved as a download, loaded into free drafts (GGDATEI)
 gg/gg_anbau.js              # garten-anbau a lean-to in the properties: where it leans, how it was fitted; the veranda's railings (GGANBAU)
 gg/gg_umbau.js              # garten-umbau a building of today in the properties: paint the façade, cover the roof anew, what it takes (GGUMBAU)
+gg/gg_huelle_schau.js       # echt-bauen umbau watch an opening being made in a wall of today, step by step: the plan of gbau/gb_huelle_plan.js on the stage of gg/gg_schau.js (GGHUSCHAU)
 gg/gg_huelle.js             # echt-bauen umbau „Fenster und Türen“ of a building of today in the properties: a small plan of its walls, tap, drag, close (GGHUELLE)
 # feat/garten-oeffnung: windows, doors and the passage (after the mode whose plan they change; the pure part stands above the catalogue)
 gbau/gb_oeffnung.js         # garten-oeffnung a house's openings read from and written to the plan; the leaves of doors in side walls (GBOEFF)

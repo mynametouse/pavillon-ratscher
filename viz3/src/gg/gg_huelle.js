@@ -15,6 +15,7 @@ import { GBHUELLE } from '../gbau/gb_huelle.js';
 import { GBHREIN } from '../gbau/gb_huelle_rein.js';
 import { GBHWERK } from '../gbau/gb_huelle_werk.js';
 import { GPLAN } from '../gplan/gplan.js';
+import { GGHUSCHAU } from './gg_huelle_schau.js';
 export const GGHUELLE = (() => {
   const R = GBHREIN,
     de = (v, n = 2) => (+v).toFixed(n).replace('.', ','),
@@ -297,7 +298,7 @@ export const GGHUELLE = (() => {
       const W = L.find(q => q.ops.some(o => o.id === S.id));
       if (!W) return '';
       const o = W.ops.find(q => q.id === S.id);
-      return `<p class="gg-oe-wo"><b>${o.art === 'tuer' ? 'Tür' : 'Fenster'} von heute</b> ${de(o.a1 - o.a0)} m · ${blick(W)}seite – im Entwurf geschlossen</p><div class="gg-akt"><button type="button" class="gg-btn sm" data-hu-auf="1">${GGr.ic('undo', 14)}Wieder öffnen</button></div>`;
+      return `<p class="gg-oe-wo"><b>${o.art === 'tuer' ? 'Tür' : 'Fenster'} von heute</b> ${de(o.a1 - o.a0)} m · ${blick(W)}seite – im Entwurf geschlossen</p><div class="gg-akt"><button type="button" class="gg-btn sm" data-hu-auf="1">${GGr.ic('undo', 14)}Wieder öffnen</button></div>${GGHUSCHAU.html(k, S.id)}`;
     }
     const W = L.find(q => q.id === e.w),
       tuer = R.istTuer(e.art),
@@ -334,7 +335,7 @@ export const GGHUELLE = (() => {
     h += `<button type="button" class="gg-btn sm" data-hu-zu="1" title="${e.neu && !e.von ? 'Diese Öffnung doch nicht machen' : 'Öffnung schließen – die Wand wird dort wieder verschalt'}">${GGr.ic('trash', 14)}${e.neu && !e.von ? 'Entfernen' : 'Schließen'}</button>`;
     if (e.von)
       h += `<button type="button" class="gg-btn sm" data-hu-heim="1" title="Wieder an seinen Platz von heute">${GGr.ic('undo', 14)}Wie heute</button>`;
-    return h + '</div>' + rat(W, e);
+    return h + '</div>' + rat(W, e) + (e.neu ? GGHUSCHAU.html(k, e.id) : '');
   }
   // the roof's overhang, wall by wall: as today, half, cut back to the wall
   function reiheDach(L, ch) {
@@ -440,6 +441,7 @@ export const GGHUELLE = (() => {
       const d = b.dataset,
         e = R.stand(c(k), L).find(q => q.id === S.id);
       let id;
+      if (d.huSchau) return void GGHUSCHAU.klick(b, k);
       if (d.huBr) S.br = +d.huBr;
       else if (d.huUe) ueberstand(k, d.huUe, d.v ? +d.v : null);
       else if (d.huNeu && S.neu) {

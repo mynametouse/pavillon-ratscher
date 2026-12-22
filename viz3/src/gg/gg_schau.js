@@ -96,9 +96,9 @@ export const GGSCHAU = (() => {
     return Number.isFinite(z) ? z : 0;
   };
   // where material may lie and people may go: on the own ground, not in houses, water, planned things, walls, trunks
-  function frei(id) {
+  function frei(id, haus) {
     const site = safe(() => GPLAN.site(), null) || { buildings: [], trees: [], boundary: null },
-      H = site.buildings.map(b => b.foot),
+      H = site.buildings.filter(b => !haus || b.key !== haus).map(b => b.foot), // (echt-bauen umbau: haus – a building of today that is worked on)
       D = [];
     for (const it of GBAU.state.items) {
       if (it.id === id) continue;
@@ -134,7 +134,7 @@ export const GGSCHAU = (() => {
     };
   }
   // houses and crowns that may stand between the camera and the site: [x0, x1, y0, y1, z0, z1]
-  function hindernis(id) {
+  function hindernis(id, haus) {
     const O = [],
       site = safe(() => GPLAN.site(), null);
     if (!site) return O;
@@ -144,7 +144,7 @@ export const GGSCHAU = (() => {
         g = boden((Math.min(...x) + Math.max(...x)) / 2, (Math.min(...y) + Math.max(...y)) / 2);
       O.push([Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y), g, g + h]);
     };
-    for (const b of site.buildings) kiste(b.foot, b.h * 0.93);
+    for (const b of site.buildings) if (!haus || b.key !== haus) kiste(b.foot, b.h * 0.93); // (echt-bauen umbau)
     for (const t of site.trees) {
       const g = boden(t[0], t[1]);
       O.push([t[0] - t[2] * 0.75, t[0] + t[2] * 0.75, t[1] - t[2] * 0.75, t[1] + t[2] * 0.75, g + t[3] * 0.35, g + t[3]]);
@@ -195,17 +195,21 @@ export const GGSCHAU = (() => {
     };
   }
   // ---------------------------------------------------------------- start and end ----------------------------------------------------------------
+  // echt-bauen umbau: besides the planned things of the draft, a rebuilding at a building of today (gg/gg_huelle_schau.js: L with its
+  // own hooks haken, its focus fokus and zeig(on), which clears its place in the model and gives it back)
+  const lebt = i => GB3D.LIVE.get(i) || (window.GGHUSCHAU && window.GGHUSCHAU.L(i)) || undefined;
   const sicht = () => ({ mode: P.mode, tgt: P.tgt.slice(), r: P.r, az: P.az, el: P.el, tx: P.tx, ty: P.ty, th: P.th, x: P.x, y: P.y, feet: P.feet, yaw: P.yaw, pitch: P.pitch });
   // the year slider of the projects may hide things too: ours on top of its own
   const jahrWeg = () => new Set((window.GGPROJEKTE && GGPROJEKTE.jahrNun != null && GGPROJEKTE.jahrWeg) || []);
   function verbirg(id) {
+    if (S.L && S.L.zeig) return void S.L.zeig(true); // echt-bauen umbau
     const w = jahrWeg();
     w.add(id);
     GB3D.jahrSicht(w);
   }
   function starte(id, o = {}) {
     if (S.an) ende();
-    const L = GB3D.LIVE.get(id),
+    const L = lebt(id), // echt-bauen umbau
       W = L && plan(L.B);
     if (!W) {
       toast('Für dieses Teil gibt es noch keinen Bauablauf.', 2600);
@@ -218,7 +222,7 @@ export const GGSCHAU = (() => {
       if (r && r.text) toast(r.text, 3600);
     }
     if (window.GGAUFBAU) safe(() => GGAUFBAU.ende());
-    const L2 = GB3D.LIVE.get(id) || L;
+    const L2 = lebt(id) || L; // echt-bauen umbau
     S.an = true;
     S.n++;
     S.art = o.art === 'selbst' ? 'selbst' : 'zuschauen';
@@ -230,12 +234,12 @@ export const GGSCHAU = (() => {
     document.body.dataset.ggschau = S.art === 'selbst' ? 'mit' : 'zu';
     verbirg(id);
     if (S.art === 'zuschauen' && P.mode !== 'orbit') {
-      if (window.GGANSICHT) window.GGANSICHT.geh('vogel', { fokus: { art: 'bau', id } });
+      if (window.GGANSICHT) window.GGANSICHT.geh('vogel', { fokus: L2.fokus || { art: 'bau', id } }); // echt-bauen umbau
       else GBAU.view('3d');
     }
     const it = L2.it,
       host = ($('npcpanel') && $('npcpanel').parentNode) || stage;
-    S.B = GGSCHKERN.buehne(haken(L2, id), W, { x: it.x, y: it.y, az: it.az, z: L2.gz });
+    S.B = GGSCHKERN.buehne(L2.haken ? Object.assign(haken(L2, id), L2.haken) : haken(L2, id), W, { x: it.x, y: it.y, az: it.az, z: L2.gz });
     S.name = L2.B.facts.name || W.name;
     S.host = host;
     if (S.art === 'zuschauen') {
@@ -246,7 +250,7 @@ export const GGSCHAU = (() => {
     // the plan changed under it (undo, another draft): over
     S.aus = [
       KERN.on('gbau:geaendert', () => {
-        const N = GB3D.LIVE.get(S.id);
+        const N = lebt(S.id); // echt-bauen umbau
         if (S.an && N !== S.L) ende();
         else if (S.an) verbirg(S.id);
       }),
@@ -282,6 +286,7 @@ export const GGSCHAU = (() => {
     S.ui = null;
     if (B) safe(() => B.ende());
     S.B = null;
+    if (S.L && S.L.zeig) safe(() => S.L.zeig(false)); // echt-bauen umbau
     S.L = null;
     S.kam = null;
     delete document.body.dataset.ggschau;

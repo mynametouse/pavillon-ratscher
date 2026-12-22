@@ -18,6 +18,8 @@
 //                             opening needs the place, or with its own window (id)
 //   H.dach(u, fn)      the roof from its overhangs u { wall: metres }: fn(group, u) – built again where a draft cuts one back
 //   HUELLE.waende(key) the walls as data, with their place in the garden now       HUELLE.baue(key, stand)   the hull with these openings
+//   HUELLE.stoffe(key, wall)   what it is made of: { aussen, innen: { m, grain }, rahmen, blatt, holz, schwelle } (materials)
+//   HUELLE.offen(key, z)   what reaches higher than z (roof, ceiling) left out – to look in while a wall is worked on; null: all back
 import * as THREE from 'three';
 import { V } from '../core/head.js';
 import { MAT } from '../core/mats.js';
@@ -80,6 +82,7 @@ export const HUELLE = (() => {
       col: [], // own colliders and floors, used again and again
       walk: [],
       stufen: [], // the steps before new doors (boxes in the building's frame)
+      schnitt: [], // what offen() leaves out now
       stand: '', // what is built now
     };
     H.set(key, h);
@@ -376,8 +379,9 @@ export const HUELLE = (() => {
   }
   // ---------------- the hull with other openings ----------------
   // stand: the openings as the draft has them [{ id, w, art, a, b, s, h, neu, sturz?, band? }] (gbau/gb_huelle_rein.js stand) – null: as
-  // built; dach: overhangs cut back { side: metres }. → true when something changed
-  function baue(key, stand, dach) {
+  // built; dach: overhangs cut back { side: metres }; roh: a field { w, a0, a1, s, h } of a wall left open and bare (the building plan's own
+  // pieces stand there, gg/gg_huelle_schau.js). → true when something changed
+  function baue(key, stand, dach, roh = null) {
     const h = H.get(key),
       B = BUILD[key];
     if (!h || !B) return false;
@@ -386,15 +390,17 @@ export const HUELLE = (() => {
       neu = (stand || []).filter(e => e.neu),
       zuIds = alle.filter(id => !da.has(id)),
       ue = h.dach && dach && Object.keys(dach).some(q => q in h.dach.u) ? dach : null,
-      k = JSON.stringify([zuIds, neu, ue]);
+      k = JSON.stringify(roh ? [zuIds, neu, ue, roh] : [zuIds, neu, ue]);
     if ((h.stand || '[[],[],null]') === k) return false;
     h.stand = k;
+    if (h.schnitt.length) offen(key, null);
     const Z = { wand: new Map(), boden: [] },
       weg = new Set(zuIds.map(id => 'o:' + id));
     if (ue) weg.add('r:');
     for (const W of h.waende) {
-      const n = neu.filter(e => e.w === W.id);
-      if (!n.length && !W.ops.some(o => !da.has(o.id))) continue;
+      const n = neu.filter(e => e.w === W.id),
+        feld = roh && roh.w === W.id ? [Object.assign({ id: 'roh', art: 'roh', tuer: true }, roh)] : [];
+      if (!n.length && !feld.length && !W.ops.some(o => !da.has(o.id))) continue;
       weg.add('w:' + W.id);
       Z.wand.set(
         W.id,
@@ -415,13 +421,15 @@ export const HUELLE = (() => {
                     .map(p => p[1])
                 ),
               })
-            )
+            ),
+            feld
           )
       );
     }
     // what hangs where a new opening goes in
     for (const d of h.deko) {
       const n = neu.filter(e => e.w === d.w).map(e => [e.a - e.b / 2 - 0.05, e.a + e.b / 2 + 0.05, e.s, e.h]);
+      if (roh && roh.w === d.w) n.push([roh.a0, roh.a1, roh.s, roh.h]);
       if (
         (d.id && !da.has(d.id)) ||
         n.some(p => d.R.some(q => p[0] < q[1] && p[1] > q[0] && p[2] < q[3] && p[3] > q[2]))
@@ -461,6 +469,59 @@ export const HUELLE = (() => {
       for (const me of mergeGroup(G)) me.userData.hueNeu = true;
     }
     kollision(h, Z);
+    return true;
+  }
+  // ---------------- open at the top ----------------
+  // every mesh of the building without its triangles that reach over z (metres over its ground): an index over the same vertices again
+  function offen(key, z) {
+    const h = H.get(key),
+      B = BUILD[key];
+    if (!h || !B) return false;
+    for (const e of h.schnitt.splice(0)) {
+      if (e.q) {
+        if (e.o.geometry === e.q) e.o.geometry = e.g;
+        for (const a of Object.keys(e.q.attributes)) e.q.deleteAttribute(a);
+        e.q.dispose();
+      } else e.o.layers.mask = e.mask;
+    }
+    if (z == null) return true;
+    B.root.updateWorldMatrix(true, true);
+    const M = h.g.matrixWorld.elements[13] + z,
+      box = new THREE.Box3();
+    B.root.traverse(o => {
+      const g = o.isMesh && o.geometry,
+        p = g && g.attributes.position;
+      if (!p) return;
+      const w = o.matrixWorld.elements,
+        y = i => w[1] * p.getX(i) + w[5] * p.getY(i) + w[9] * p.getZ(i) + w[13];
+      if (!g.boundingBox) g.computeBoundingBox();
+      if (o.isInstancedMesh || Array.isArray(o.material)) {
+        // (several materials or many copies: as a whole, or not at all)
+        if (!o.isInstancedMesh && box.copy(g.boundingBox).applyMatrix4(o.matrixWorld).min.y > M - 0.3) {
+          h.schnitt.push({ o, mask: o.layers.mask });
+          o.layers.mask = 0;
+        }
+        return;
+      }
+      if (box.copy(g.boundingBox).applyMatrix4(o.matrixWorld).max.y <= M) return;
+      const ix = g.index,
+        n = ix ? ix.count : p.count,
+        bleibt = [];
+      for (let i = 0; i + 2 < n; i += 3) {
+        const a = ix ? ix.getX(i) : i,
+          b = ix ? ix.getX(i + 1) : i + 1,
+          c = ix ? ix.getX(i + 2) : i + 2;
+        if (y(a) <= M && y(b) <= M && y(c) <= M) bleibt.push(a, b, c);
+      }
+      if (bleibt.length === n) return;
+      const q = new THREE.BufferGeometry();
+      for (const a of Object.keys(g.attributes)) q.setAttribute(a, g.attributes[a]);
+      q.setIndex(new THREE.BufferAttribute(p.count > 65535 ? new Uint32Array(bleibt) : new Uint16Array(bleibt), 1));
+      q.boundingSphere = g.boundingSphere ? g.boundingSphere.clone() : null;
+      q.boundingBox = g.boundingBox.clone();
+      h.schnitt.push({ o, g, q });
+      o.geometry = q;
+    });
     return true;
   }
   // ---------------- the walls as data ----------------
@@ -520,6 +581,7 @@ export const HUELLE = (() => {
     haus,
     waende,
     baue,
+    offen,
     festige,
     stufen,
     keys: () => [...H.keys()],
@@ -527,6 +589,31 @@ export const HUELLE = (() => {
     stil: key => {
       const s = (H.get(key) || {}).stil || {};
       return { innen: !!s.innen, schalung: s.schalung || 'z' };
+    },
+    // what a wall is made of, outside and inside, and what new things in it are made of
+    stoffe(key, w) {
+      const h = H.get(key),
+        W = h && h.waende.find(q => q.id === w);
+      if (!W) return null;
+      const an = c => {
+          const S = W.schichten.find(
+            q => q.art !== 'trap' && q.m && Math.min(Math.abs(q.t0 - c), Math.abs(q.t1 - c)) < 0.004
+          );
+          return S ? { m: S.m, grain: (S.o || {}).grain || null } : null;
+        },
+        s = h.stil,
+        aussen = an(W.aus);
+      return {
+        aussen,
+        innen: an(W.inn) || aussen,
+        rahmen: s.rahmen || MATS.white,
+        zarge: s.zarge || MAT.frame,
+        blatt: s.blatt || MAT.larchIn,
+        holz: s.staender || MAT.kvh,
+        schwelle: s.schwelle || MAT.oak,
+        // the building's group: its ground and how it is turned
+        g: h.g,
+      };
     },
     // tests: what is built anew now
     stand: key => {

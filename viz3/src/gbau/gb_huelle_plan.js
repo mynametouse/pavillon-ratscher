@@ -5,8 +5,8 @@
 // passage into a room built on, an opening made wider, moved or closed. In the order a carpenter works in a wall that carries: prop the
 // roof, new studs, cut the old ones and put the header in, only then cut the outside open, let the props go, set the window, close up.
 //   GBHPLAN.auftraege(L, c)      the jobs of a building's change: [{ id, art: 'neu' | 'anders' | 'zu', w, neu: e | null, alt: id | null }]
-//   GBHPLAN.plan(L, c, job, H)   the plan of one job, H: { innen: lined inside, schalung: 'a' boards along the wall | 'z' upright, haus,
-//                                gen: „des Bungalows“ } – with ort: { w, a, sg } where its frame lies: x along the wall, +y outwards, z over the
+//   GBHPLAN.plan(L, c, job, H)   the plan of one job, H: { innen: lined inside, schalung: 'a' boards along the wall | 'z' upright, haus:
+//                                its name } – with ort: { w, a, sg } where its frame lies: x along the wall, +y outwards, z over the
 //                                ground, origin on the outer face in the middle of the opening; a = ort.a + sg · x
 // What stands already is part of the plan (da: true): the boards, studs and plates round the opening. What of it goes is hilf (taken in
 // its step), the rest stays. fest: true – there to lean on only (floor, rafters): the model shows it. Where the studs stand nobody has
@@ -111,7 +111,6 @@ export const GBHPLAN = (() => {
       top = a => R.oben(W, a, a),
       st = e ? R.sturz(W, e.b) : null,
       traegt = !!W.traegt,
-      gen = H.gen || 'des Hauses',
       was = nT ? (e.art === 'durch' ? 'Durchgang' : 'Tür') : 'Fenster',
       waren = aT ? 'Tür' : 'Fenster',
       breit = N ? N.a1 - N.a0 : 0,
@@ -169,6 +168,7 @@ export const GBHPLAN = (() => {
           ? Math.PI * p.r * p.r * p.len
           : (p.a[1] - p.a[0]) * (p.a[3] - p.a[2]) * (p.a[5] - p.a[4]);
     const nimm = q => {
+      if (q.fest) for (const k of q.p) k.still = true; // (the model shows it)
       teile.push(q);
       BY.set(q.id, q);
       return q.id;
@@ -176,6 +176,7 @@ export const GBHPLAN = (() => {
     // a timber: cross-section in cm, length along its longest side
     const holz = (id, name, p, mass, x = {}) => {
       const l = [].concat(p);
+      if (x.da) for (const k of l) if (k.m === 'holz') k.m = 'bestand:holz'; // (old timber)
       return nimm(
         Object.assign(
           {
@@ -1561,7 +1562,6 @@ export const GBHPLAN = (() => {
         g(3, 'streichen', [X(q.a1), 0.018, Math.min(1.5, (Math.max(q.s, 0.4) + q.h) / 2)], AUS, { dauer: 7 });
       }
     );
-    const hilfsG = teile.filter(q => !q.da && !q.hilf);
     return {
       v: 1,
       typ: 'umbau',
@@ -1586,13 +1586,16 @@ export const GBHPLAN = (() => {
             ]
           : []),
         {
-          text: `Lage und Maße der Öffnung: aus dem Entwurf${A ? `, die alte Öffnung ${gen} aus dem Modell` : ''}.`,
+          text: `Lage und Maße der Öffnung: aus dem Entwurf${A ? ', die alte Öffnung aus dem Modell' : ''}.`,
           art: 'modell',
         },
       ],
       teile,
       schritte: S,
-      neu: hilfsG.length,
+      // for the model (gbau/gb_huelle.js zeige): the new opening of the draft it makes, the field of the wall its pieces fill
+      neu: e ? e.id : null,
+      was: e ? e.art : aT ? 'tuer' : 'fenster',
+      feld: { w: W.id, a0: F[0], a1: F[1], s: W.zb, h: oben },
     };
   }
   return { auftraege, titel, plan, ohne, rects };
