@@ -595,8 +595,11 @@ export const GBBEST = (() => {
   function neuStellen(idx, t) {
     let R = NEUM.get(idx);
     if (R && R.art !== t.art) {
+      // (a felling in this draft belongs to the draft, not to the kind: it stays across the new kind)
+      const weg = FELL.has(idx);
       neuWeg(idx);
       NEUM.delete(idx);
+      if (weg) FELL.add(idx);
       R = null;
     }
     if (!R) {

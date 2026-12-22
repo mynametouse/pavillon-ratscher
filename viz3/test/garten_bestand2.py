@@ -465,6 +465,16 @@ with lib.browser() as b:
         # ---- felled in the draft: only there
         druck('#ggeig [data-gbaum="weg"]')
         w1 = J(f"({{ i: RI.inst({n1}), c: RI.col({n1}), best: GBAU.state.best, s: RI.site({n1}) }})")
+        # a kind change of a felled added tree: the garden of today gets the new kind, the draft keeps its felling
+        druck('#ggeig [data-gbest-artw="spruce"]')
+        steps(3)
+        fx = J(f"({{ b: RI.baum({n1}), i: RI.inst({n1}), c: RI.col({n1}), best: GBAU.state.best, lager: RI.lager().baum }})")
+        ck('a felled added tree changes its kind in the garden of today and stays felled in this draft: the new kind with a valid crown in the stored list, the felling of the draft untouched, the tree hidden here',
+           w1['i']['leer'] and fx['b'] and fx['b']['name'] == 'Fichte' and fx['b']['weg'] and fx['best'] == {'baeume': [n1]}
+           and fx['c']['aus'] and fx['i']['leer'] and fx['lager'][0] == ['neu', 0, fx['b']['x'], fx['b']['y'], 'spruce', fx['b']['h'], fx['b']['r']],
+           json.dumps([w1, fx], ensure_ascii=False))
+        E(f"GGBEST.artWandeln({n1}, 'alder')")
+        steps(3)
         E("GG.entwurf.zeige('B')")
         steps(6)
         w2 = J(f"({{ i: RI.inst({n1}), c: RI.col({n1}), s: RI.site({n1}) }})")
