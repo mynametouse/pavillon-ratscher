@@ -482,6 +482,12 @@ export const GGSCHAU = (() => {
       '</div></div>'
     );
   }
+  // one of the section's buttons, here and in the phone's window (gbau/gb_modus.js)
+  function klick(k, id) {
+    if (k === 'heft') safe(() => window.GGHEFT.oeffne(id));
+    else if (k === 'selbst') starte(id, { art: 'selbst', schritt: window.GGMIT.stand(GB3D.LIVE.get(id).it) });
+    else starte(id, { art: 'zuschauen' });
+  }
   (window.GGQ = window.GGQ || []).push(GG => {
     GG.eigenschaften.teil({
       id: 'schau',
@@ -490,12 +496,7 @@ export const GGSCHAU = (() => {
       html: sel => html(sel.id),
       klick(t, sel) {
         const b = t.closest('[data-schau]');
-        if (!b) return;
-        const k = b.dataset.schau;
-        if (k === 'heft') safe(() => window.GGHEFT.oeffne(sel.id));
-        else if (k === 'selbst')
-          starte(sel.id, { art: 'selbst', schritt: window.GGMIT.stand(GB3D.LIVE.get(sel.id).it) });
-        else starte(sel.id, { art: 'zuschauen' });
+        if (b) klick(b.dataset.schau, sel.id);
       },
     });
     // the keys while one watches: the workplace's own wait
@@ -594,6 +595,7 @@ export const GGSCHAU = (() => {
     ende: () => ende(),
     wechsle,
     html,
+    klick,
     frei,
     hindernis,
     punkt,

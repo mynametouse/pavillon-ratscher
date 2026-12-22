@@ -4,7 +4,7 @@
 # A window closed while it is being drawn does no harm; on a phone the pictures are half as big and no photographs are taken. Two pages as
 # pictures in out/garten_heft/. What stands in the booklet is tested without a browser: viz3/test/unit/garten_heft.test.mjs.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9172 --serve garten_heft
-import sys, os, time, json
+import sys, os, re, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
@@ -98,8 +98,11 @@ with lib.browser() as b:
         f = os.path.join(OUT, 'heft.html')
         di.value.save_as(f)
         t = open(f, encoding='utf-8').read()
-        ck('one file with everything in it', di.value.suggested_filename.startswith('Bauheft-') and t.count('id="schritt-') == w['n'] and 'data:image/png' in t and 'data-heft' not in t and '<script' not in t and 'http' not in t.replace('http://www.w3.org', ''),
-           f"{di.value.suggested_filename}, {len(t) / 1048576:.1f} MB")
+        # without its pictures (base64 is a run of random letters: any short word turns up in some megabytes of it)
+        text = re.sub(r'data:image/[a-z]+;base64,[A-Za-z0-9+/=]+', 'BILD', t)
+        d = {'name': di.value.suggested_filename.startswith('Bauheft-'), 'schritte': text.count('id="schritt-') == w['n'], 'bilder': text.count('BILD') >= S['bilder'],
+             'keine_knoepfe': 'data-heft' not in text, 'kein_script': '<script' not in text, 'nichts_von_aussen': 'http' not in text and 'url(' not in text.replace('url(#', '')}
+        ck('one file with everything in it, nothing from outside', all(d.values()), f"{di.value.suggested_filename}, {len(t) / 1048576:.1f} MB, " + json.dumps(d))
         os.remove(f)
         h.close()
 

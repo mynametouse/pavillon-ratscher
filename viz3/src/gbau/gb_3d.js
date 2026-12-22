@@ -615,8 +615,14 @@ export const GB3D = (() => {
             : new THREE.Vector3(0, 1, 0),
         side = new THREE.Vector3().crossVectors(dir, up).normalize(),
         hoch = new THREE.Vector3().crossVectors(side, dir);
-      g = new THREE.BoxGeometry(len, p.q[1], p.q[0]);
-      siteUV(g, p.von[0], p.von[2], p.von[1], 'x', [len, p.q[0]]);
+      // (echt-bauen baukasten: rund – a pole or a rope with so many sides instead of a square timber)
+      if (p.rund) {
+        g = new THREE.CylinderGeometry(p.q[0] / 2, p.q[0] / 2, len, p.rund, 1, false);
+        g.rotateZ(-Math.PI / 2);
+      } else {
+        g = new THREE.BoxGeometry(len, p.q[1], p.q[0]);
+        siteUV(g, p.von[0], p.von[2], p.von[1], 'x', [len, p.q[0]]);
+      }
       g.applyMatrix4(new THREE.Matrix4().makeBasis(dir, hoch, side).setPosition(v0.add(v1).multiplyScalar(0.5)));
     } else if (p.t === 'pipe') {
       const seg = p.seg || (p.r > 0.15 ? 20 : p.r > 0.04 ? 12 : 8);
@@ -1147,6 +1153,14 @@ export const GB3D = (() => {
     else release(L.key);
     LIVE.delete(id);
   }
+  // echt-bauen baukasten: the frame of something turned by q.w degrees about the point (q.x, q.y) of a thing's own frame
+  function gedreht(r, q) {
+    const [cx, cy] = toSite(r, q.x, q.y),
+      a = (q.w * Math.PI) / 180,
+      c = Math.cos(a),
+      s = Math.sin(a);
+    return { cx, cy, c: r.c * c - r.s * s, s: r.s * c + r.c * s };
+  }
   // colliders and floors of all buildings into the walker's lists
   const MC_ = [],
     MW_ = [];
@@ -1166,7 +1180,7 @@ export const GB3D = (() => {
         e[3] = c[3];
         e[4] = L.gz + c[4];
         e[5] = L.gz + c[5];
-        e[9] = L.r;
+        e[9] = c[6] ? gedreht(L.r, c[6]) : L.r; // echt-bauen baukasten: a wall standing askew in its thing
       }
       for (const w of L.B.walks) {
         if (nw >= MW_.length) {
@@ -1179,7 +1193,8 @@ export const GB3D = (() => {
         e[2] = w[2];
         e[3] = w[3];
         e[4] = L.gz + w[4];
-        e[9] = L.r;
+        e[5] = w[6] || 'wood'; // echt-bauen baukasten: a ladder's rungs
+        e[9] = w[5] ? gedreht(L.r, w[5]) : L.r;
       }
     }
     // entries no longer needed: a collider with its top below its bottom, a floor far below the ground and of no size
