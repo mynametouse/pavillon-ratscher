@@ -152,7 +152,7 @@ window.LEBEN = {
     start(art);
     B.zu(B.N - 1);
     B.spiel(true);
-    B.vor();
+    for (let i = 0; i < 100 && !B.fertig; i++) lauf(0.5);
     B.springe();
     lauf(s);
     bild();

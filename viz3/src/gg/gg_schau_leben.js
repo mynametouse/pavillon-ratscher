@@ -339,15 +339,15 @@ export const GGLEBEN = (() => {
     const g = new THREE.Group(),
       gruen = [U.mat({ color: 0x2f5a30, roughness: 0.95 }), U.mat({ color: 0x3f6f38, roughness: 0.95 })],
       stange = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.022, 0.026, 1.5, 8),
+        new THREE.CylinderGeometry(0.02, 0.024, 1.06, 8),
         U.mat({ color: 0xb08a58, roughness: 0.8 })
       ),
       rad = 0.34;
     g.name = 'gg-richtkranz';
-    stange.position.y = 0.75;
+    stange.position.y = 0.53;
     g.add(stange);
     const ring = new THREE.Group();
-    ring.position.y = 1.12;
+    ring.position.y = 0.68;
     ring.add(new THREE.Mesh(new THREE.TorusGeometry(rad, 0.05, 8, 28), gruen[0]));
     // fir twigs round the hoop, laid along it and spread a little: slim four-sided cones, two greens, two meshes
     for (let m = 0; m < 2; m++) {
@@ -551,7 +551,7 @@ export const GGLEBEN = (() => {
       S.feier = null;
       S.frei = 0;
       spruch({ moment: 'scherben', nur: 1 });
-      if (S.fertig) spaeter(4, feierabend);
+      if (S.fertig) spaeter(4, () => feierabend());
     }
   }
   // ---------------- a break, the dog, badges ----------------
@@ -678,8 +678,16 @@ export const GGLEBEN = (() => {
     else if (k in K.an) t.setAttribute('aria-pressed', String(einstellung(k, !K.an[k])));
     return true;
   }
-  function feierabend() {
+  // (nurKarte: the show is closed already, nobody stands there any more)
+  function feierabend(nurKarte) {
     const p = S.mitte;
+    K.alt = K.alt.concat([...S.gesagt].filter(i => !K.alt.includes(i))).slice(-90);
+    sichere();
+    if (nurKarte === true) {
+      S.ende = S.t + 1;
+      spaeter(0.3, karte);
+      return;
+    }
     GGTON.spiele('werkzeugkiste', p, { nach: 0.3, laut: 1.2 });
     GGTON.spiele('ukulele', null, { lied: 'feierabend', nach: 1.8, laut: 0.75 });
     if (S.mitte) emit('leben:schauen', { an: [p[0], p[1], p[2] + 1.6], dauer: 12 });
@@ -688,8 +696,6 @@ export const GGLEBEN = (() => {
     spaeter(2.6, karte);
     spaeter(5.4, () => spruch({ moment: 'ende', nur: 3 }, { kurz: true }));
     spaeter(9.2, () => spruch({ moment: 'ende', nur: 2 }, { kurz: true }));
-    K.alt = K.alt.concat([...S.gesagt].filter(i => !K.alt.includes(i))).slice(-90);
-    sichere();
   }
   // ---------------- a game of skill on the screen ----------------
   let PR = null; // { p, el, q: parts, laut, … }
@@ -1015,15 +1021,15 @@ export const GGLEBEN = (() => {
     if (S.feier || S.t < S.frei || Math.random() > (d.kg > 38 ? 0.4 : 0.14)) return;
     spruch({ moment: 'teil', teil: Object.assign({}, teilVon(d.id), d) });
   }
-  function schluss() {
+  function schluss(zuSchon) {
     if (S.fertig) return;
     S.fertig = true;
     if (PR) PR.p.abbrechen();
     if (S.phase) geschafft(S.phase);
     const st = String((S.schritt && S.schritt.titel) || '').toLowerCase();
-    if (/deckstein|abdeck|letzte lage|mauerkrone/.test(st)) spruch({ moment: 'stein!' }, { kurz: true });
+    if (!zuSchon && /deckstein|abdeck|letzte lage|mauerkrone/.test(st)) spruch({ moment: 'stein!' }, { kurz: true });
     // not into the speech of a topping-out that is still going on
-    if (!S.feier) feierabend();
+    if (!S.feier) feierabend(zuSchon);
   }
   // the show is closed: a finished building is celebrated if that has not happened yet, the card may stay
   function ende(d) {
@@ -1031,7 +1037,9 @@ export const GGLEBEN = (() => {
     if (d && d.fertig && !S.fertig) {
       S.feier = null;
       tafelWeg();
-      schluss();
+      kranzWeg();
+      for (const b of BL) zu(b);
+      schluss(true);
       S.zu = true;
       return;
     }
