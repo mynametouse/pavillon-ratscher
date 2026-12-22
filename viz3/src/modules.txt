@@ -260,6 +260,7 @@ gbau/gb_natuerlich.js       # natur-ideen straight ways, rectangles and rows of 
 gbau/gb_ideen_natur.js      # natur-ideen the generator's recipes for gardens that swing by themselves: main path, side paths, beds in the bends, meadows, pond, round seat – pure (GBIDNATUR)
 gbau/gb_ideen.js            # feat/garten-ideen the generator: reads the plot, rooms, pieces by score and rule, paths, plants, the advisers' check – pure (GBIDEEN)
 gg/gg_ideen.js              # feat/garten-ideen the site of today for the generator, an idea into a free draft, the shelf „Ideen“ (GGIDEEN)
+gg/gg_natuerlich.js         # natur-ideen „Natürlicher machen“: the button and the slider for a draft or the chosen thing, one step of „Rückgängig“ (GGNATUR)
 # feat/garten-griff: touching things on foot and in the Vogelblick (after the mode whose things and plants it sets)
 gg/gg_griff_rein.js         # feat/garten-griff rays and the ground, the preview's place and turn, the adviser about one candidate, staking out, picking, the quick bar – pure (GGGRIFFREIN)
 gg/gg_geist.js              # feat/garten-griff the translucent preview of a catalogue thing, a group or a plant, its outline and label over the picture (GGGEIST)

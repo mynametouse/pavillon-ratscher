@@ -864,6 +864,12 @@ export const GBNATUR = (() => {
   const LINIE = new Set(['weg', 'hecke', 'zaun', 'mauer']),
     alsob = new Set(); // (tests: free types taken as if they were there)
   const da = art => alsob.has(art + '-frei') || !!GBKAT.typ(art + '-frei');
+  // does the free type know this choice already (o.pflanzung 'gemuese' …)? One it does not know would silently become its usual one
+  const kennt = (art, k, v) => {
+    const T = GBKAT.typ(art + '-frei'),
+      w = T && (T.wahl || []).find(e => e.k === k);
+    return alsob.has(art + '-frei') || (!!w && w.opt.some(e => e.id === v));
+  };
   const ALT_BELAG = {
     kies: 'kies',
     splitt: 'kies',
@@ -937,7 +943,7 @@ export const GBNATUR = (() => {
       b = o.b,
       wahl = Object.assign({}, o);
     delete wahl.b;
-    if (da(art)) {
+    if (da(art) && !(o.pflanzung === 'gemuese' && !kennt(art, 'pflanzung', 'gemuese'))) {
       const az = linie ? n360(kompass(L[0], L[L.length - 1])) || 90 : 90,
         e = F.legen(L, linie ? { b, az } : { zu: true, az });
       return e ? [{ typ, x: e.x, y: e.y, az: e.az, o: Object.assign({}, wahl, e.o) }] : [];
@@ -1107,6 +1113,17 @@ export const GBNATUR = (() => {
     }
     return { K, E };
   }
+  // the pieces that hang together with this one
+  function zusammen(teile, it) {
+    const P = teile.map(q => {
+        const m = mass(q);
+        return GBREGELN.corners(q, [-m.w / 2, m.w / 2, -m.d / 2, m.d / 2]);
+      }),
+      i0 = teile.indexOf(it),
+      S = new Set(i0 < 0 ? [] : [i0]);
+    for (const i of S) P.forEach((q, j) => void (!S.has(j) && nahe(P[i], q, 0.25) && S.add(j)));
+    return [...S].map(i => teile[i]);
+  }
   // the net as ways: the main one from the gate (the knot nearest to `tor`) to `ziel` or to the furthest end, then the longest that is left, each
   // from where it leaves → [{ P, haupt, von: index, zu: joins at its end, too }]
   function kurse(Nz, tor, ziel) {
@@ -1202,7 +1219,8 @@ export const GBNATUR = (() => {
   // ---- the ways of a plan, natural. items: [{ typ, x, y, az, o, id? }]; o: { site, tor, ziel, tueren: [{ x, y, ax, ay }], pflanzen: [{ x, y, tree }],
   // spiel: 0 … 1, k } → { weg: [items that go], dazu: [new ones], kurse } or null when there are none ----
   function wege(items, o) {
-    const teile = items.filter(istWeg);
+    let teile = items.filter(istWeg);
+    if (o.nur) teile = zusammen(teile, o.nur);
     if (!teile.length) return null;
     const sp = spielraum(o.spiel ?? 0.5),
       k0 = o.k || 1,
@@ -1344,7 +1362,7 @@ export const GBNATUR = (() => {
   function flaechen(items, o, W) {
     const sp = spielraum(o.spiel ?? 0.5),
       k0 = o.k || 1,
-      da_ = it => FLART[it.typ] && da(FLART[it.typ]) && !(it.o && it.o.f) && !istWeg(it),
+      da_ = it => FLART[it.typ] && !istWeg(it) && gerade(it),
       L = items.filter(da_),
       raus = [],
       dazu = [],
@@ -1492,6 +1510,16 @@ export const GBNATUR = (() => {
   }
   // hedges and fences whose pieces stand end to end → one calm line
   const HECKEN = { hecke: 'schnitt', wildhecke: 'wild' };
+  // is this a straight thing that could be a gentle one (and does the catalogue know the free form of it)?
+  const gerade = it =>
+    !(it.o && it.o.f) &&
+    (istWeg(it)
+      ? da('weg')
+      : FLART[it.typ]
+        ? da(FLART[it.typ]) && (it.typ !== 'gemuese' || kennt('beet', 'pflanzung', 'gemuese'))
+        : HECKEN[it.typ]
+          ? da('hecke')
+          : ZAEUNE.has(it.typ) && da('zaun'));
   function linien(items, o) {
     const raus = [],
       dazu = [],
@@ -1515,7 +1543,8 @@ export const GBNATUR = (() => {
       frei = new Set(S.map((_, i) => i)),
       passt = (a, b) => a.it.typ === b.it.typ && Math.abs(a.m.h - b.m.h) < 0.06;
     while (frei.size) {
-      const i0 = frei.values().next().value;
+      const i0 = o.nur ? S.findIndex(q => q.it === o.nur) : frei.values().next().value;
+      if (i0 < 0 || !frei.has(i0)) break;
       frei.delete(i0);
       let P = S[i0].e.slice(),
         T = [S[i0]];
@@ -1598,7 +1627,7 @@ export const GBNATUR = (() => {
         (q, p, w) => flaechen(nur ? [...items.filter(it => it !== nur && !FLART[it.typ]), nur] : q, p, w),
         I
       );
-      n.linien = ueber(linien, I);
+      n.linien = ueber(linien, items);
     }
     // an arch (or a gate) that stood over a path stands over it again: at the nearest point, across the way
     if (W && W.kurse.length)
@@ -1622,6 +1651,7 @@ export const GBNATUR = (() => {
   }
   return {
     entwurf,
+    gerade,
     flaechen,
     linien,
     netz,
@@ -1633,6 +1663,7 @@ export const GBNATUR = (() => {
     umfeld,
     ding,
     da,
+    kennt,
     alsob,
     umriss,
     achse,
