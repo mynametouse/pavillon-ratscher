@@ -55,3 +55,42 @@ heute bis in zehn Jahren“. Zweig `feat/natur-jahre`, Auftrag im Prompt des Hel
 
 Alles mit `// natur-jahre` markiert. Je Bild werden nur Matrizen gesetzt; Beete, Wiese, Sträucher wechseln je Monat, die Hecke je 7 cm. Brennnesseln und
 Gräser sind **ein** Netz, nach dem Zeitpunkt sortiert, zu dem jedes Büschel kommt – die Zeit verschiebt nur, wie viel davon gezeichnet wird.
+
+**Mit den freien Formen der anderen Helfer geprüft** (Probe-Zusammenführung mit `natur-flaechen`, `natur-linien`, `natur-baeume`, 23.12., 00:05):
+Blumenbeet und Blumenwiese in freier Form (`gruen`) werden aus derselben Pflanzenliste in der Größe des Jahres gebaut, die Wiese bekommt die Blumen des
+Jahres; Hecken entlang einer Kurve (`linie:laub`, `linie:kern`) wachsen in die Höhe; Brennnesseln stehen am gezeichneten Umriss. Fehlt ein Modul,
+passiert nichts (`window.GBGRUEN3D`, Materialnamen).
+
+## Kosten (gemessen im Chat-Rechner ohne Grafikkarte, Stufe „mittel“, 1280 × 760)
+
+- Rechenzeit je Schritt des ganzen Spiels beim Abspielen: Mittel 11 ms, 95 % unter 22 ms (sieben Dinge, sechs Pflanzen); mit freiem Beet und freier
+  Wiese 10 ms, 95 % unter 30 ms, höchstens 59 ms. Der erste Klick auf „Jahre“ kostet einmalig 40 ms, mit freien Formen etwa 350 ms.
+- Zeichenaufrufe im selben Blick (mit Schatten): vorher 560, fünftes Jahr 384, zehntes mit wenig Pflege 525. Die Zahl schwankt mit dem, was gerade
+  geladen ist; dazu kommen höchstens zwei neue Netze (Wiese, Wildwuchs) und die Beete und Hecken einzeln statt gebündelt.
+- Kein neues Shader-Programm. Ein neues Bild (640 × 512, im Browser aus der Vegetationsvorlage zusammengesetzt, Brombeere selbst gezeichnet).
+- Auf dem Laptop selbst nicht gemessen.
+
+## Geänderte Tests
+
+- `garten_listen_jahr.py`: ruft den alten Regler mit Namen auf statt über den Knopf „Jahr“ – den gibt es nicht mehr. Alle Prüfungen sonst gleich.
+- `garten_klar.py`: in der Liste der sichtbaren Knöpfe steht „Jahre“ in der Leiste statt „Jahr“ in der Werkzeugreihe.
+
+## Noch offen
+
+- Bäume, Hecken und Rasen von heute altern nicht mit (nur die Jahreszeit).
+- Ein neuer Berater-Hinweis „wird eng“ steht auf der Seite und im Plan, nicht in der Liste „Hinweise“ – dort warnt der Planer schon heute nach Endgröße.
+- Wildwuchs erscheint büschelweise in voller Größe; er wächst nicht einzeln hoch.
+- Rasen ohne Pflege wird nicht höher gezeichnet, es kommen nur Büschel.
+- Neue Pflanzstile (`schatten`, `kraeuter`, `steingarten`) blühen auf der Seite schon mit, sobald es die Beete gibt.
+
+## Tests
+
+`viz3/test/unit/natur_jahre.test.mjs` (13), `viz3/test/natur_jahre.py` (12), Themenliste `viz3/extra/natur-jahre/tests.txt`.
+
+## Für den Lead
+
+- Reihenfolge egal; `git merge` läuft gegen `natur-flaechen`, `natur-linien`, `natur-baeume` ohne Konflikt in meinen Dateien, nur `modules.txt` braucht beide
+  Seiten (`gplan/gp_jahre.js` muss **nach** `gbau/gb_form.js` stehen, `gg/gg_jahre.js` **vor** `gg/gg_projekte.js` – sonst käme der Knopf „Jahr“ wieder).
+- `natur-flaechen` und `natur-linien` stoßen untereinander in `gb_mehr_formen.js` zusammen: `TEILE = [WEGE, FLAECHEN, LINIEN]`, ein `LINIEN`.
+- Wer einen Typ dazubringt, der gepflegt werden will: eine Zeile in `GPJAHRE` `ART` (und wenn nötig `GPJDAT.FLAECHEN`). Ohne sie zählt er nicht mit.
+- Die Blumenwiese aus `natur-flaechen` hat im November und Mai einen fast schwarzgrünen Boden (`w_boden`) – fällt im Zeitraffer auf, gehört dorthin.

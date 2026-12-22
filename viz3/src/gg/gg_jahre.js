@@ -24,6 +24,7 @@ import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { BWARTEN } from '../bewuchs/bw_arten.js';
 import { P } from '../game/walkable.js';
+import { SITEPLAN } from '../world/siteplan.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GPMODEL as M } from '../gplan/gplan_model.js';
 import { GP3D } from '../gplan/gplan_3d.js';
@@ -693,7 +694,7 @@ export const GGJAHRE = (() => {
         let id = e.art;
         if (blume) {
           // the flowers of the year in the places of the list; what the grasses take stays empty
-          let z = h01(e.k || i, 43) * Math.max(11, mix.sum);
+          let z = h01(e.k || i, 43) * (U.stufe === 'wenig' ? Math.max(10, mix.sum) : mix.sum);
           id = null;
           for (const b of mix)
             if ((z -= b.k) <= 0) {
@@ -903,6 +904,22 @@ export const GGJAHRE = (() => {
     X.A = A;
     X.v++;
   }
+  // the plan says where it has become too close by the year shown
+  const HOOK = {
+    draw(pr) {
+      if (!U.an || P.mode !== 'top') return '';
+      let h = '';
+      for (const q of U.paare) {
+        if (q.t > U.t + 0.01) continue;
+        const a = U.pl.P[q.i],
+          b = U.pl.P[q.j],
+          A = pr(a.x, a.y, 0.06),
+          B = pr(b.x, b.y, 0.06);
+        h += `<line class="gj-eng" x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}"/><text class="gj-engt" x="${((A[0] + B[0]) / 2).toFixed(1)}" y="${((A[1] + B[1]) / 2 - 6).toFixed(1)}">zu eng</text>`;
+      }
+      return h;
+    },
+  };
   // ---------------- a time shown ----------------
   const ZR = { alter: alterVon, kraft: kraftVon, bluete: 1, monat: 6, monatF: 6, flott: true };
   function zeige3d() {
@@ -930,6 +947,7 @@ export const GGJAHRE = (() => {
     ZR.monatF = w.monatF;
     ZR.bluete = J.zustand(U.stufe, U.t, 'pflanze').bluete;
     if (GPLAN.ready && GPLAN.state.items.length) safe(() => GPLAN.zeitreise(ZR));
+    if (P.mode === 'top' && SITEPLAN.S.on && (neuMonat || !U.spiel)) safe(() => SITEPLAN.drawOverlay()); // the crowns in the plan
     markDirty(neuMonat || !U.spiel);
     if (neuMonat || !U.spiel) zeile();
     const ms = performance.now() - t0;
@@ -971,6 +989,7 @@ export const GGJAHRE = (() => {
     GBKARTEN.halte(GBKARTEN.doy());
     bar().hidden = false;
     document.body.dataset.ggJahre = '1';
+    if (!SITEPLAN.hooks.includes(HOOK)) SITEPLAN.hooks.push(HOOK);
     neuerPlan();
     if (!GPLAN.ready && GPLAN.loadData) GPLAN.loadData().then(() => U.an && neuerPlan());
     render();
@@ -1001,6 +1020,8 @@ export const GGJAHRE = (() => {
     safe(() => GPLAN.zeitreise(null));
     if (U.el) U.el.hidden = true;
     document.body.dataset.ggJahre = '';
+    if (SITEPLAN.hooks.includes(HOOK)) SITEPLAN.hooks.splice(SITEPLAN.hooks.indexOf(HOOK), 1);
+    if (P.mode === 'top' && SITEPLAN.S.on) safe(() => SITEPLAN.drawOverlay());
     markDirty(true);
     const g = G();
     if (g) {
