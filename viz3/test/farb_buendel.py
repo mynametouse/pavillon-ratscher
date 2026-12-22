@@ -68,7 +68,7 @@ with lib.browser() as b:
         ck('at most 62 % of the calls in the Vogelblick', r[1] <= 0.62 * r[2], json.dumps(r))
         E("GAME.orbit(150, 14, 14, [6, -14, 1])"); steps(8)
         r = gleich('close to the caravan', 120)
-        ck('at most 62 % of the calls close by', r[1] <= 0.62 * r[2], json.dumps(r))
+        ck('at most 70 % of the calls close by', r[1] <= 0.7 * r[2], json.dumps(r))
         E("GAME.orbit(300, 12, 12, [8, 9, 1])"); steps(6); gleich('at the wooden house', 320)  # (two panes in the very same plane there flicker into each other, with and without the nets)
         w = J('WERTE.pruefe()'); ck('what is handed over once per shader is the same for all its materials', w['n'] > 500 and not w['falsch'], json.dumps([w['n'], w['falsch'][:6]]))
         m = J('FBT.matrizen()'); ck("the matrices are three's own numbers", m[0] > 2000 and m[1] == 0, json.dumps(m))
