@@ -25,6 +25,11 @@ Speicherschlüssel `pav-leben-v1`: `{ v: 1, an: { sprueche, ton, probe }, abz: {
 `schau:pause`, `schau:ende` – so, wie `gg_schau_kern.js` sie heute sendet; `takt` ist der Zeitraffer, `dauer` die Länge in Arbeits-Sekunden (von mir
 ergänzt, eine Zeile in `gg_schau_kern.js`). Fehlt `schau:schlag`, hält GGTON den Takt selbst.
 
+Höchstens acht Klänge in einer Sekunde, gezählt nach der Uhr der Welt (`KERN.update`), nicht nach der Wanduhr: Ein Test, der den Film schneller
+spielt, hört dasselbe wie Falko. Zwei der acht bleiben für die Arbeit selbst frei (Säge, Schrauber, Hammer, Spaten); abgelegte Teile bekommen
+sechs. Fehlt ein Klang noch im Vorrat, wird er sofort gerechnet (2 bis 35 ms), nicht ausgelassen. `GGTON.S.gespielt[].da` sagt, ob er wirklich
+erklang. Steht die Kamera weiter als 12 m weg (Handy hochkant), rückt das Ohr näher an den Bau.
+
 ## Geschicklichkeit für `gg_mitbau.js`
 
 ```js

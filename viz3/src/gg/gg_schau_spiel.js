@@ -144,6 +144,11 @@ export const GGSPIEL = (() => {
       OHR.p[0] = e[12];
       OHR.p[1] = -e[14];
       OHR.p[2] = e[13];
+      // watched from further than 12 m – on a phone held upright the camera stands back for the whole building – the ear goes closer to it
+      if (ICH.mode === 'orbit' && ICH.tgt && ICH.r > 12) {
+        const k = (12 + (ICH.r - 12) * 0.35) / ICH.r;
+        for (let i = 0; i < 3; i++) OHR.p[i] = ICH.tgt[i] + (OHR.p[i] - ICH.tgt[i]) * k;
+      }
       const l = Math.hypot(e[0], e[2]) || 1;
       OHR.r[0] = e[0] / l;
       OHR.r[1] = -e[2] / l;

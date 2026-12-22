@@ -14,7 +14,7 @@
 //   GGTON.verbinde(KERN)  listens from now on · GGTON.spiele(art, [x, y, z] | null, { kg, p, laut, nach }) one sound · GGTON.still()
 //   GGTON.dauer(art, an)  a loop that is steered: { vol(0…1), tempo(rate), aus() } · GGTON.schlagen(art, an, n) the blow of a movement
 //   GGTON.probe(art | null)  a game of skill makes the sounds of this movement itself (gg_schau_leben.js)
-//   GGTON.S.gespielt      what was played last (tests)
+//   GGTON.S.gespielt      what was played last (tests); da: a sound card was there and it sounded
 import { GGGRIFFE } from './gg_hand_griffe.js';
 import { GGKLANG } from './gg_schau_klang.js';
 export const GGTON = (() => {
@@ -35,8 +35,12 @@ export const GGTON = (() => {
     teileT = [],
     geplant = 0;
   const zuf = (a, b) => a + Math.random() * (b - a);
-  const jetzt = () =>
-    U.jetzt ? U.jetzt() : (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+  // The clock is the world's own: what the pictures brought. The film runs by it too – a test that plays ten seconds of film in one
+  // second of the clock on the wall must not lose the saw to „never more than eight sounds in a second“. Between two shows the wall's goes on.
+  const wand = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+  let uhr = 0,
+    uhrT = wand();
+  const jetzt = () => (U.jetzt ? U.jetzt() : aus ? uhr : uhr + wand() - uhrT);
   // ---------------- buffers ----------------
   const KLASSEN = [1, 3, 8, 20, 50, 120]; // weights: near enough sounds the same
   const klasse = kg => KLASSEN.reduce((b, k) => (Math.abs(Math.log(k / kg)) < Math.abs(Math.log(b / kg)) ? k : b), 1);
@@ -59,7 +63,7 @@ export const GGTON = (() => {
       r = U.raw();
     let b = BUF.get(k);
     if (b || !r) return b || null;
-    const t0 = jetzt(),
+    const t0 = wand(),
       x = GGKLANG.rechne(art, art === 'ukulele' ? { ...GGKLANG[q.lied](), nr: 0 } : q);
     if (!x) return null;
     b = r.ctx.createBuffer(1, x.length, GGKLANG.SR);
@@ -67,10 +71,11 @@ export const GGTON = (() => {
     else b.getChannelData(0).set(x);
     BUF.set(k, b);
     S.gerechnet++;
-    S.ms = Math.round((S.ms + (jetzt() - t0) * 1000) * 10) / 10;
+    S.ms = Math.round((S.ms + (wand() - t0) * 1000) * 10) / 10;
     return b;
   }
-  // computed ahead, one per idle moment, so that no picture waits for a sound
+  // computed ahead, one per idle moment, so that no picture waits for a sound (what comes too early for that is computed then and there: 2 to
+  // 10 ms, the longest 35 – better a picture a little late than a saw nobody hears)
   function vormerken(art, q, vorn) {
     const k = name(art, q);
     if (BUF.has(k)) return;
@@ -84,18 +89,6 @@ export const GGTON = (() => {
     const n = (GGKLANG.ARTEN[art] || { n: 0 }).n;
     for (let nr = 0; nr < n; nr++) vormerken(art, optionen(art, { ...o, nr }));
   }
-  // the long ones are never computed while a picture waits: not ready yet – then this once without a sound
-  const LANG = {
-    schrauber: 1,
-    bohrer: 1,
-    wasser: 1,
-    beton: 1,
-    einschenken: 1,
-    ukulele: 1,
-    kies: 1,
-    mischen: 1,
-    abziehen: 1,
-  };
   function weiter() {
     if (geplant || !WARTE.length) return;
     const ruf =
@@ -166,7 +159,7 @@ export const GGTON = (() => {
     return { s, g, bis: t + b.duration / s.playbackRate.value };
   }
   // In the time lapse forty boards sit down in ten seconds: the same sound again only after a moment, and never more than eight in a
-  // second – what falls out was not to be told apart anyway
+  // second – what falls out was not to be told apart anyway. Two of the eight are kept for the work itself: saw, drill, hammer, spade
   const ENGER = {
     beton: 0.9,
     wasser: 1.4,
@@ -186,6 +179,7 @@ export const GGTON = (() => {
     pinsel: 0.45,
     abziehen: 0.9,
   };
+  const TEIL = { holz: 1, platte: 1, stein: 1, kies: 1, erdwurf: 1, blech: 1, glas: 1, schrauben: 1, beton: 1 };
   const IMMER = { stab: 1, scherben: 1, becher: 1, ukulele: 1, werkzeugkiste: 1, einschenken: 1 };
   let lastT = {},
     takte = [];
@@ -193,7 +187,7 @@ export const GGTON = (() => {
     if (IMMER[art]) return false;
     if (Math.abs(t - (lastT[art] ?? -9)) < (ENGER[art] || 0)) return true;
     takte = takte.filter(q => t - q < 1);
-    if (takte.length >= 8) return true;
+    if (takte.length >= (TEIL[art] ? 6 : 8)) return true;
     lastT[art] = t;
     takte.push(t);
     return false;
@@ -203,20 +197,27 @@ export const GGTON = (() => {
     if (!S.an || !GGKLANG.ARTEN[art] || zuDicht(art, jetzt() + (o.nach || 0))) return null;
     const w = weg(an),
       laut = (o.laut === undefined ? 1 : o.laut) * w.v;
-    S.gespielt.push({ art, an: an ? an.slice() : null, laut: +laut.toFixed(3), d: +w.d.toFixed(1), kg: o.kg, p: o.p });
+    const e = {
+      art,
+      an: an ? an.slice() : null,
+      laut: +laut.toFixed(3),
+      d: +w.d.toFixed(1),
+      kg: o.kg,
+      p: o.p,
+      da: false,
+    }; // da: it sounded
+    S.gespielt.push(e);
     if (S.gespielt.length > 60) S.gespielt.shift();
     const r = U.raw();
     if (!r || laut < 0.012 || S.stimmen > 14) return null;
     const q = optionen(art, { ...o, nr: variante(art) });
-    if (LANG[art] && !BUF.has(name(art, q))) {
-      vormerken(art, q, true);
-      // another variant of it that is ready will do
+    // another variant of it that is ready will do
+    if (!BUF.has(name(art, q)))
       for (let nr = 0; nr < GGKLANG.ARTEN[art].n; nr++) if (BUF.has(name(art, { ...q, nr }))) q.nr = nr;
-      if (!BUF.has(name(art, q))) return null;
-    }
     const b = puffer(art, q);
     if (!b) return null;
     const k = knoten(r, b, w, laut * zuf(0.86, 1), o.nach || 0, 0, o.rate);
+    e.da = true;
     if (HALL[art] && tempo <= 2 && w.d < 45)
       knoten(r, b, { ...w, pan: -w.pan * 0.6 }, laut * 0.065, (o.nach || 0) + zuf(0.19, 0.25), 1500);
     return k;
@@ -309,13 +310,13 @@ export const GGTON = (() => {
       takt: 3.6,
       treffer: [2.3],
       toene: [
-        [L => 2.3 - (0.8 + 0.75 * laenge(L)) * eile(L), L => spiele('schrauber', L.an, { p: laenge(L), laut: 0.8 })],
+        [L => 2.3 - (0.8 + 0.75 * laenge(L)) * eile(L), L => spiele('schrauber', L.an, { p: laenge(L), laut: 0.9 })],
       ],
     },
     bohren: {
       takt: 3.2,
       treffer: [1.95],
-      toene: [[0.42, L => spiele('bohrer', L.an, { p: eile(L) > 2.2 ? -0.4 : eile(L) > 1.3 ? 0 : 0.5, laut: 0.8 })]],
+      toene: [[0.42, L => spiele('bohrer', L.an, { p: eile(L) > 2.2 ? -0.4 : eile(L) > 1.3 ? 0 : 0.5, laut: 0.9 })]],
     },
     saegen: {
       takt: 1.3,
@@ -486,6 +487,8 @@ export const GGTON = (() => {
     }
   }
   function takt(dt) {
+    uhr += dt;
+    uhrT = wand();
     if (pause) return;
     // the time lapse as it is just now (the stage changes it within a movement)
     const v = U.tempo ? U.tempo() : 0;
@@ -498,6 +501,7 @@ export const GGTON = (() => {
     if (!LAUF.size && !schritt && aus) {
       aus();
       aus = null;
+      uhrT = wand();
     }
   }
   // building by hand the others walk about freely: a step every 0.7 m (somebody put elsewhere makes none)
@@ -510,7 +514,10 @@ export const GGTON = (() => {
     FUSS.set(w, [x, y]);
   }
   function takten() {
-    if (!aus && KERN && KERN.tick) aus = KERN.tick(takt, 'gg/gg_schau_ton');
+    if (aus || !KERN || !KERN.tick) return;
+    uhr = jetzt();
+    uhrT = wand();
+    aus = KERN.tick(takt, 'gg/gg_schau_ton');
   }
   // a part without a place sounds where somebody works
   function ort() {
@@ -538,7 +545,7 @@ export const GGTON = (() => {
       spiele('erdwurf', wo, { laut: 0.5, nach: 0.05 });
       return;
     }
-    spiele(a, wo, { kg: t.kg, laut: Math.min(1, 0.5 + 0.09 * Math.log2(1 + (t.kg || 6))) });
+    spiele(a, wo, { kg: t.kg, laut: Math.min(1.1, 0.62 + 0.09 * Math.log2(1 + (t.kg || 6))) });
   }
   let vorab = null; // the stage stands on its first step before it says that it starts
   function start(d) {
@@ -584,7 +591,10 @@ export const GGTON = (() => {
     // this step's sounds and the next one's; the tunes and the shards in good time
     for (const s of [schritt, folge && folge[(d && d.nr) || 0]]) {
       for (const g of (s && s.griffe) || []) {
-        if (FUER[g.art]) bereite(FUER[g.art], g.art === 'schrauben' ? { p: -0.4 } : undefined);
+        if (g.art === 'schrauben') for (const p of LAENGE) bereite('schrauber', { p });
+        else if (g.art === 'bohren') for (const p of [-0.4, 0, 0.5]) bereite('bohrer', { p });
+        else if (g.art === 'saegen') for (const zug of [false, true]) bereite('saege', { zug });
+        else if (FUER[g.art]) bereite(FUER[g.art]);
         if (g.art === 'giessen') bereite(istBeton() ? 'beton' : 'kies', { kg: 20 });
         if (g.art === 'schaufeln') bereite('kies', { kg: 3 });
       }
