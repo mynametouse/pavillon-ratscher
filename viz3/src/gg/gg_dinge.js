@@ -304,16 +304,32 @@ export const GGDINGE = (() => {
           : art === 'foto'
             ? st.mat || 'bild:' + st.bild
             : art + ':' + p.m + (p.rot ? 'rot' : ''); // natur-aussen: the shine of a fire is redder than a lamp's
-      if (!by.has(key))
-        by.set(key, { mat: stoffMat(key, st, art), art, glow: st.glow, kraft: st.kraft, m: p.m, geos: [] });
-      by.get(key).geos.push(ge);
+      const eimer = p.teil ? key + '@' + p.teil : key; // natur-aussen: a piece that moves is drawn on its own
+      if (!by.has(eimer))
+        by.set(eimer, {
+          mat: stoffMat(key, st, art),
+          art,
+          glow: st.glow,
+          kraft: st.kraft,
+          m: p.m,
+          teil: p.teil,
+          um: p.um,
+          geos: [],
+        });
+      by.get(eimer).geos.push(ge);
     }
     const inner = new THREE.Group();
     for (const b of by.values()) {
       const ge = b.geos.length > 1 ? mergeGeometries(b.geos) : b.geos[0];
       if (b.geos.length > 1) for (const x of b.geos) x.dispose();
+      // natur-aussen: a piece that moves turns about its own point
+      if (b.teil) ge.translate(-b.um[0], -b.um[2], b.um[1]);
       ge.computeBoundingSphere();
       const m = new THREE.Mesh(ge, b.mat);
+      if (b.teil) {
+        m.position.set(b.um[0], b.um[2], -b.um[1]);
+        m.userData.teil = b.teil;
+      }
       if (b.art === 'an') {
         m.userData.flamme = true;
         m.visible = false;

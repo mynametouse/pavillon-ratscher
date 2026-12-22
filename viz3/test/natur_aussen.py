@@ -23,14 +23,13 @@ HELF = """window.NA = {
     return GBAU.add('ding', r1(x), r1(y), { az: (((Math.round(front) + 90) % 360) + 360) % 360, o: { w: r1(Math.max(0.3, m[0] + 0.2)), d: r1(Math.max(0.3, m[2] + 0.2)), h: r1(Math.max(0.2, m[1])), moebel: [{ d, x: 0, y: 0, az: 90 }] } }); },
   zu: (x, y, tx, ty) => (Math.atan2(tx - x, ty - y) * 180) / Math.PI,
   // the freest spot of the lawn: far from buildings, trees, paths, the brook and the boundary
-  frei() { const S = GPLAN.site(), R = GPLAN.RULES, b = S.boundary; let best = null;
-    const P = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
-    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of b) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
-    for (let x = x0; x <= x1; x += 0.5) for (let y = y0; y <= y1; y += 0.5) { if (!R.inPoly([x, y], b)) continue;
-      let d = 1e9; for (let i = 0; i < b.length; i++) { const p = b[i], q = b[(i + 1) % b.length], L = P(p, q) || 1, t = Math.max(0, Math.min(1, ((x - p[0]) * (q[0] - p[0]) + (y - p[1]) * (q[1] - p[1])) / (L * L))); d = Math.min(d, Math.hypot(x - p[0] - t * (q[0] - p[0]), y - p[1] - t * (q[1] - p[1])) - 0.5); }
-      for (const h of S.buildings) for (let i = 0; i < h.foot.length; i++) { const p = h.foot[i], q = h.foot[(i + 1) % h.foot.length], L = P(p, q) || 1, t = Math.max(0, Math.min(1, ((x - p[0]) * (q[0] - p[0]) + (y - p[1]) * (q[1] - p[1])) / (L * L))); d = Math.min(d, Math.hypot(x - p[0] - t * (q[0] - p[0]), y - p[1] - t * (q[1] - p[1]))); if (R.inPoly([x, y], h.foot)) d = -1; }
-      for (const t of S.trees) d = Math.min(d, P([x, y], [t.x ?? t[0], t.y ?? t[1]]) - 0.6);
-      if (S.brook) d = Math.min(d, S.brook(x, y) - 1.5);
+  frei() { const S = GPLAN.site(), R = GPLAN.RULES, b = S.boundary; let best = null, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const p of b) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    for (let x = x0; x <= x1; x += 0.5) for (let y = y0; y <= y1; y += 0.5) { if (!R.inPoly(x, y, b)) continue;
+      let d = R.edgeDist(x, y, b) - 0.5;
+      for (const h of S.buildings) d = Math.min(d, R.inPoly(x, y, h.foot) ? -1 : R.edgeDist(x, y, h.foot));
+      for (const t of S.trees) d = Math.min(d, Math.hypot(x - (t.x ?? t[0]), y - (t.y ?? t[1])) - 0.6);
+      if (S.brook) d = Math.min(d, S.brook(x, y) - 2);
       if (!best || d > best[2]) best = [x, y, +d.toFixed(2)]; }
     return best; },
   // a look at (x, y, z) from the compass direction `von`, `el` degrees above, r metres away

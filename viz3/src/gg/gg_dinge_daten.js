@@ -1450,12 +1450,17 @@ export const GGDATEN = (() => {
   // a list of parts and the calls that add to it
   function sammler() {
     const P = [];
+    let TEIL = null;
     const add = (p, o) => {
       P.push(o ? Object.assign(p, o) : p);
+      if (TEIL) Object.assign(p, TEIL); // natur-aussen
       return p;
     };
     return {
       P,
+      // natur-aussen: what follows is a piece that moves by itself (a pump's handle, a nest that swings): its name and the point it turns about;
+      // K.teil() ends it. gg_dinge.js makes meshes of its own of it (userData.teil), gg_dinge_tun.js moves them
+      teil: (name, um) => (TEIL = name ? { teil: name, um } : null),
       box: (m, x0, x1, y0, y1, z0, z1, o) => add({ t: 'box', m, a: [x0, x1, y0, y1, z0, z1] }, o),
       stab: (m, p, q, w, h, o) => add({ t: 'stab', m, p, q, w, h }, o),
       rund: (m, p, q, r, o) => add({ t: 'stab', m, p, q, w: r }, o),
@@ -2176,9 +2181,9 @@ export const GGDATEN = (() => {
         [r * 0.64, h * 0.1],
         [0, h * 0.1],
       ],
-      Object.assign({ seg: 12 }, o.kipp ? { kipp: o.kipp } : {})
+      Object.assign({ seg: o.seg || 12 }, o.kipp ? { kipp: o.kipp } : {})
     );
-    if (!o.leer) K.scheibe('erde', [x, y, z + h * 0.86], r * 0.85, 'z', { seg: 12 });
+    if (!o.leer) K.scheibe('erde', [x, y, z + h * 0.86], r * 0.85, 'z', { seg: o.seg || 12 });
     return z + h * 0.86;
   }
   // a preserving jar: glass, what is in it, a lid on a red rubber ring
@@ -3344,6 +3349,48 @@ export const GGDATEN = (() => {
           [0, 1, 0.06],
           [-0.012, 0.6, 0.02],
         ],
+        // natur-aussen: a flower of five petals and one of eight round the origin, opening upwards; an ivy's leaf, a feathered one
+        stern: Array.from({ length: 10 }, (_, i) => {
+          const w = (i / 10) * 6.2832,
+            r = i % 2 ? 0.46 : 1;
+          return [Math.cos(w) * r, Math.sin(w) * r, i % 2 ? 0.05 : 0.26];
+        }).concat([[0, 0, 0]]),
+        strahl: Array.from({ length: 18 }, (_, i) => {
+          const w = (i / 18) * 6.2832,
+            r = i % 2 ? 0.6 : 1;
+          return [Math.cos(w) * r, Math.sin(w) * r, i % 2 ? 0.02 : 0.1];
+        }).concat([[0, 0, 0]]),
+        // … a funnel with five round lobes (petunia, hydrangea, hornviolet); a leaf of four triangles for foliage in bulk
+        lappen: Array.from({ length: 10 }, (_, i) => {
+          const w = (i / 10) * 6.2832,
+            r = i % 2 ? 0.78 : 1;
+          return [Math.cos(w) * r, Math.sin(w) * r, i % 2 ? 0.2 : 0.3];
+        }).concat([[0, 0, 0]]),
+        nadel: [
+          [-0.045, 0, 0],
+          [0.045, 0, 0],
+          [0.05, 0.6, 0.03],
+          [0, 1, -0.02],
+          [-0.05, 0.6, 0.03],
+        ],
+        laub: [
+          [0, 0, 0],
+          [0.29, 0.42, 0.05],
+          [0, 1, -0.06],
+          [-0.29, 0.42, 0.05],
+          [0, 0.45, -0.03],
+        ],
+        efeu: [
+          [0, 0, 0],
+          [0.34, 0.02, 0.05],
+          [0.52, 0.34, 0.07],
+          [0.24, 0.5, 0.02],
+          [0, 1, -0.05],
+          [-0.24, 0.5, 0.02],
+          [-0.52, 0.34, 0.07],
+          [-0.34, 0.02, 0.05],
+          [0, 0.38, -0.03],
+        ],
         flamme: [
           [0, 0, 0],
           [0.22, 0.18, 0],
@@ -3355,7 +3402,7 @@ export const GGDATEN = (() => {
         ],
       }[p.f || 'oval'];
       const n = F.length,
-        fan = p.f !== 'halm',
+        fan = p.f !== 'halm' && p.f !== 'nadel',
         tri = fan ? n - 1 : 3,
         pos = new Float32Array(p.l.length * tri * 9),
         uv = new Float32Array(p.l.length * tri * 6),

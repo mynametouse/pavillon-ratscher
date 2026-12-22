@@ -450,7 +450,156 @@ export const GGHILF = (() => {
     }
     K.blatt(m, 'halm', B);
   }
+  // ---------------------------------------------------------------- what grows in it ----------------------------------------------------------------
+  // a mound of leaves and flowers over (c, r): height h; o.blatt: stuffs of the leaves, o.f their form, o.gr [from, to] their size, o.n how many;
+  // o.bluete: [[stuff, form, size, how many], …]; o.haengt: how far its rim hangs over; o.mitte: stuff of the flowers' middles
+  function strauss(K, R, c, r, h, o) {
+    const [rx, ry] = Array.isArray(r) ? r : [r, r],
+      Bl = {},
+      setz = (m, f, l) => (Bl[m + '|' + f] = Bl[m + '|' + f] || []).push(l),
+      ort = (t, a, k = 1) => {
+        // t 0 (top) … 1 (rim): a dome, its rim hanging over
+        const e = sin((t * PI) / 2),
+          ueb = max(0, t - 0.75) * 4 * (o.haengt || 0);
+        return [
+          c[0] + cos(a) * rx * e * k,
+          c[1] + sin(a) * ry * e * k,
+          c[2] + h * pow(max(0, cos((t * PI) / 2)), 0.8) - ueb * R.r(0.5, 1.2),
+        ];
+      };
+    // the dark inside of the foliage: no soil shows between the leaves
+    if (o.kern !== false)
+      K.kugel(o.kern || 'laubkern', [c[0], c[1], c[2] + h * 0.16], 1, {
+        s: [rx * 0.8, ry * 0.8, h * 0.6],
+        seg: [9, 6],
+      });
+    const n = o.n ?? 60;
+    for (let i = 0; i < n; i++) {
+      const t = sqrt((i + 0.5) / n) * 1.02,
+        a = i * 2.39996 + R.r(-0.25, 0.25),
+        p = ort(t, a, i % 3 ? R.r(0.9, 1.1) : R.r(0.7, 0.88));
+      setz(o.blatt[floor(R() * o.blatt.length)], o.f || 'laub', [
+        p[0],
+        p[1],
+        p[2] - R.r(0, 0.1) * h,
+        90 - (a * 180) / PI + R.r(-35, 35),
+        58 - 75 * t + R.r(-18, 18),
+        R.r(o.gr[0], o.gr[1]),
+        R.r(-25, 25),
+      ]);
+    }
+    for (const [m, f, g, z, ab] of o.bluete || [])
+      for (let i = 0; i < z; i++) {
+        const t = (ab ?? 0.05) + (1.0 - (ab ?? 0.05)) * sqrt((i + R()) / z),
+          a = i * 2.39996 * 1.03 + g * 90,
+          p = ort(t, a, 1.04),
+          y = 90 - (a * 180) / PI,
+          gr = g * R.r(0.82, 1.15);
+        setz(m, f, [
+          p[0],
+          p[1],
+          p[2] + 0.012 + (o.stiel || 0) * R.r(0.3, 1),
+          y + 180,
+          78 * t * t + R.r(-14, 14),
+          gr,
+          0,
+        ]);
+        if (o.mitte)
+          K.kugel(o.mitte, [p[0], p[1], p[2] + 0.014 + gr * 0.06 + (o.stiel || 0) * 0.6], gr * 0.24, {
+            seg: [5, 3],
+            s: [1, 1, 0.6],
+          });
+      }
+    for (const k of Object.keys(Bl)) {
+      const [m, f] = k.split('|');
+      K.blatt(m, f, Bl[k]);
+    }
+  }
+  // a head of lettuce: rings of round leaves, the inner ones upright
+  function salat(K, R, c, r, ms) {
+    const L = {};
+    for (const [n, neig, g, k] of [
+      [7, 12, 1, 0.5],
+      [6, 38, 0.86, 0.34],
+      [5, 64, 0.66, 0.16],
+    ])
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * TAU + neig + R.r(-0.2, 0.2),
+          m = ms[floor(R() * ms.length)];
+        (L[m] = L[m] || []).push([
+          c[0] + cos(a) * r * k * 0.4,
+          c[1] + sin(a) * r * k * 0.4,
+          c[2] + 0.01 + (1 - k) * r * 0.16,
+          90 - (a * 180) / PI,
+          neig + R.r(-7, 7),
+          r * g * R.r(0.85, 1.1),
+          R.r(-10, 10),
+        ]);
+      }
+    for (const m of Object.keys(L)) K.blatt(m, 'rund', L[m]);
+  }
+  // upright spikes (lavender, sage in flower): thin stems with a flower at the top
+  function rispen(K, R, c, r, n, h0, h1, stiel, bl, o = {}) {
+    const S = [],
+      B = [];
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.39996,
+        q = r * sqrt((i + 0.5) / n),
+        x = c[0] + cos(a) * q,
+        y = c[1] + sin(a) * q,
+        h = R.r(h0, h1),
+        ne = 88 - 34 * (q / r) + R.r(-6, 6),
+        ya = 90 - (a * 180) / PI,
+        ho = cos(rad(ne)) * h,
+        ex = x + cos(a) * ho,
+        ey = y + sin(a) * ho,
+        ez = c[2] + sin(rad(ne)) * h;
+      S.push([x, y, c[2], ya, ne, h * 1.02, 0]);
+      const l = o.lang ?? 0.055;
+      for (const d of [0, 90])
+        B.push([ex - (ex - x) * 0.05, ey - (ey - y) * 0.05, ez - l * 0.4, ya, ne, l * R.r(0.85, 1.2), d]);
+    }
+    K.blatt(stiel, 'halm', S);
+    K.blatt(bl, o.f || 'lanze', B);
+  }
+  // a small bird sitting at c (its feet), looking to the compass direction yaw of the thing's frame; F: { ruecken, bauch, kopf, wange }
+  function vogel(K, c, yaw, F, o = {}) {
+    const g = o.g ?? 1,
+      a = rad(yaw),
+      v = [sin(a), cos(a)],
+      s = [cos(a), -sin(a)],
+      P = (x, y, z) => [c[0] + (s[0] * x + v[0] * y) * g, c[1] + (s[1] * x + v[1] * y) * g, c[2] + z * g],
+      dr = [['z', -yaw, c]],
+      E = (m, x, y, z, r, sk, ne = 0, seg = [9, 6]) =>
+        K.kugel(m, [c[0] + x * g, c[1] + y * g, c[2] + z * g], r * g, {
+          s: sk,
+          seg,
+          kipp: [['x', ne, [c[0] + x * g, c[1] + y * g, c[2] + z * g]], ...dr],
+        });
+    E(F.ruecken, 0, -0.004, 0.052, 0.026, [0.92, 1.42, 1], 28);
+    E(F.bauch, 0, 0.006, 0.046, 0.0245, [0.9, 1.22, 0.98], 32);
+    E(F.kopf, 0, 0.034, 0.083, 0.0185, [0.98, 1.05, 0.95]);
+    if (F.wange) for (const q of [-1, 1]) E(F.wange, q * 0.0085, 0.038, 0.0795, 0.0115, [0.7, 1, 0.8], 0, [7, 5]);
+    for (const q of [-1, 1]) {
+      E('schnabel', q * 0.0125, 0.0445, 0.0855, 0.0026, [1, 1, 1], 0, [5, 4]);
+      E(F.fluegel || F.ruecken, q * 0.022, -0.012, 0.052, 0.022, [0.28, 1.45, 0.72], 24, [7, 5]);
+      K.rund('schnabel', P(q * 0.009, 0.002, 0), P(q * 0.008, 0.0, 0.03), 0.0014 * g, { seg: 3 });
+    }
+    K.rund('schnabel', P(0, 0.05, 0.0815), P(0, 0.0655, 0.079), 0.0036 * g, { w2: 0.0004, seg: 5 });
+    K.stab(
+      F.fluegel || F.ruecken,
+      P(0, -0.034, 0.04),
+      P(0, -0.083, 0.016 + (o.schwanz ?? 0) * 0.03),
+      0.017 * g,
+      0.004 * g,
+      { u: [0, 0, 1] }
+    );
+  }
   return {
+    strauss,
+    salat,
+    rispen,
+    vogel,
     TAU,
     rad,
     plus,
