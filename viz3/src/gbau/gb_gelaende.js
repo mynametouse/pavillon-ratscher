@@ -1179,7 +1179,7 @@ export const GBGEL = (() => {
           K.box('gel_fuge', x0 + 0.29, x1 - 0.29, y + 0.02, yh + 0.01, Math.max(z0, 0), z1 - 0.01, 'x')
         );
       }
-      K.walk(x0, x1, yv - a, yv, z1);
+      K.walk(x0, x1, j === m ? y - 0.16 : yv - a, yv, z1); // (a leaning wall's top stands back: no gap before the terrace's floor)
     }
   }
   // a hewn block: seen from above (its tread), with broken edges

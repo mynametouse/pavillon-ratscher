@@ -474,6 +474,8 @@ export const GGSCHKERN = (() => {
             ganz: T.tief || (/^loch-h/.test(T.id) ? 0.95 : 0.9),
             fund: P.T.has(f) ? f : null,
           });
+          // echt-bauen gelaende: a basin with a shaped bottom, and the hole this one turns into (dug deeper, lined, filled)
+          Object.assign(LOCH.M.get(T.id), { mulde: T.mulde || null, nach: T.nach && P.T.has(T.nach) ? T.nach : null, von: T.von || 0 });
         }
     const N = W.schritte.length,
       Z = puffer(U, LOCH ? { teile: W.teile.filter(T => !LOCH.M.has(T.id)) } : W, P.folge),
@@ -634,8 +636,13 @@ export const GGSCHKERN = (() => {
       if (!LOCH) return;
       for (const [id, L] of LOCH.M) {
         const o = S.teile.get(id),
-          st = R.zustand(P, id, B.i),
-          s = o ? (o.da ? o.s : 0) : st === 'steht' ? 1 : 0;
+          st = R.zustand(P, id, B.i);
+        let s = o ? (o.da ? o.s : 0) : st === 'steht' ? 1 : 0;
+        // echt-bauen gelaende: such a hole is not closed in between – it stays as it is until the next one is there
+        if (L.nach && st === 'steht') {
+          const q = S.teile.get(L.nach);
+          s = q && q.da && q.s > 0.02 ? 0 : 1;
+        }
         if (s < 0.01) {
           LOCH.F.weg(id);
           continue;
@@ -643,9 +650,9 @@ export const GGSCHKERN = (() => {
         const f = L.fund && S.teile.get(L.fund),
           fs = L.fund ? (f ? (f.da ? f.s : 0) : R.zustand(P, L.fund, B.i) === 'steht' ? 1 : 0) : 0;
         // (a hole is closed at the end by filling it: it does not get shallower)
-        const zu = o && st === 'steht';
-        L.tief = L.ganz * (zu ? 1 : s);
-        L.voll = zu ? L.ganz * (1 - s) : fs > 0 ? 0.1 + (L.ganz - 0.1) * fs : s > 0.98 ? 0.1 : 0;
+        const zu = o && st === 'steht' && !L.nach;
+        L.tief = Math.max(L.von, L.ganz * (zu ? 1 : s));
+        L.voll = zu ? L.ganz * (1 - s) : fs > 0 ? 0.1 + (L.ganz - 0.1) * fs : L.fund && s > 0.98 ? 0.1 : 0; // (gravel only where a footing comes)
         L.stoff = zu && !(fs > 0) ? null : fs > 0 ? 'beton' : L.voll ? 'schotter' : null;
         LOCH.F.setze(id, L);
         // the finished footing shows when the concrete has come up

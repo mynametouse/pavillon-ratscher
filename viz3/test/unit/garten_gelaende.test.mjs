@@ -176,10 +176,13 @@ test('a terrace: level walk surface at its height, steps of at most 18 cm, a ban
       assert.ok(g.s <= 0.18 + 1e-9 && g.a >= 0.3 && near(g.stufen * (B.o.h / g.stufen), B.o.h), tag + 'steps');
       // from the garden up: every surface of the steps at most 18 cm above the one before
       const st = B.walks
-        .filter(w => w[2] >= B.o.d / 2 - 1e-6)
+        .filter(w => w[3] > B.o.d / 2 + 0.05)
         .map(w => w[4])
         .sort((a, b) => a - b);
       assert.equal(st.length, g.stufen - 1, tag);
+      // … and no gap on the way: from the lawn before the steps to the terrace, 2 cm by 2 cm
+      const hoch = y => Math.max(0, ...B.walks.filter(w => g.xT >= w[0] && g.xT <= w[1] && y >= w[2] && y <= w[3]).map(w => w[4]));
+      for (let y = B.o.d / 2 + B.foot.ver + 0.3; y > 0; y -= 0.02) assert.ok(Math.abs(hoch(y - 0.02) - hoch(y)) <= 0.1805, tag + 'a gap at ' + y.toFixed(2));
       [...st, B.o.h].reduce((v, z) => (assert.ok(z - v <= 0.1805, tag + 'a step of ' + (z - v)), z), 0);
       assert.ok(near(B.foot.ver, (g.stufen - 1) * g.a, 0.011), tag);
     } else assert.equal(B.foot.ver, 0, tag);
