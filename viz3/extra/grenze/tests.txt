@@ -1,4 +1,14 @@
-# V22g, second look (22.12.2026): the other 24 topics are green on 284e0951 (run 51171966787), the app is the same. These two were red there with one
-# line each: a shader program compiled late (garten_griff has the same line on src a459f6f1, run 51157719740)
+# V22g/V22h: houses, border and fences of today put right in the plan (gg/gg_luftbild.js, gg/gg_ecken.js, garden/site_lage.js, gbau/gb_lage.js,
+# gbau/gb_rahmen.js, world/siteplan.js), against the photo only today's garden (gg/gg_ansicht.js vorher, gbau/gb_bestand.js probe, gg/gg_bestand.js)
+garten_luftbild
+garten_grenze
+garten_bestand
+garten_bestand2
+garten_richtig
+garten_ansicht
 garten_griff
-handy
+garten_umbau
+garten_klar
+garten_heute
+gartenplaner
+modus
