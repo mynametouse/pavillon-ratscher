@@ -42,7 +42,7 @@ const HEUTE = [
 ];
 // what the increments of the brief have delivered so far (all: every entry must have its picture)
 const FERTIG = {
-  bau: () => true,
+  bau: T => !T.ohneBild, // (natur-versorgung: a line, a plain example of a device)
   vorlage: () => true,
   pflanze: () => true,
   gilde: () => true,
@@ -64,7 +64,7 @@ const WANT = [
   ...HEUTE.filter(FERTIG.heute).map(k => 'heute-' + k),
 ];
 const KNOWN = new Set([
-  ...GBKAT.TYPEN.map(T => 'bau-' + T.id),
+  ...GBKAT.TYPEN.filter(T => !T.ohneBild).map(T => 'bau-' + T.id),
   ...GBKAT.VORLAGEN.map(V => 'vorlage-' + V.id),
   ...ARTEN.map(p => 'pflanze-' + p.id),
   ...GILDEN.map(g => 'gilde-' + g.id),
@@ -158,7 +158,7 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   const alle = GBBILD.alle();
   assert.equal(
     alle.length,
-    GBKAT.TYPEN.length +
+    GBKAT.TYPEN.filter(T => !T.ohneBild).length +
       GBKAT.VORLAGEN.length +
       ARTEN.length +
       GILDEN.length +

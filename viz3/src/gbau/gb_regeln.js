@@ -337,7 +337,12 @@ export const GBREGELN = (() => {
   const dirName = deg => SUN[Math.round(GPSUN.wahr(deg) / 45) % 8];
   const typeOf = it => it.typ || (it.B && it.B.typ);
   function check(items, site, x = {}) {
-    items = items.filter(it => it.typ !== 'leitung'); // natur-versorgung: a cable in the ground – vs/vs_kern.js checks it
+    // natur-versorgung: a cable in the ground, a device in a building – vs/vs_kern.js checks them
+    const imBau = it =>
+      [...((site && site.buildings) || []).map(b => b.foot), ...items.filter(q => q.B.facts.geschlossen).map(q => corners(q, wallRect(q.B)))].some(P =>
+        inP([it.x, it.y], P)
+      );
+    items = items.filter(it => it.typ !== 'leitung' && !((GBKAT.typ(it.typ) || {}).vs && imBau(it)));
     const out = [],
       add = (id, lvl, k, text, grund) => out.push({ id, lvl, k, text, grund: grund || '' });
     const closed = items.filter(it => it.B.facts.geschlossen);

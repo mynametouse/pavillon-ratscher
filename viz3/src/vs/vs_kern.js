@@ -242,7 +242,8 @@ export const VSKERN = (() => {
         if (best) k.im = best.id;
       }
     // insulation standing in a building changes its walls (w.u: { wand, dach, boden, fenster, luft }, W/m²K and air changes an hour)
-    for (const k of knoten.values()) if (k.art === 'daemmung' && k.im && k.w.u && !knoten.get(k.im).u) knoten.get(k.im).u = k.w.u;
+    for (const k of knoten.values())
+      if (k.art === 'daemmung' && k.im && k.w.u && !knoten.get(k.im).u) knoten.get(k.im).u = k.w.u;
     const N = { knoten, kanten, haus, heute, items: items || [], site: site || {}, mangel: [] };
     for (const it of linien) {
       const o = GBKAT.opts('leitung', it.o),
@@ -497,7 +498,7 @@ export const VSKERN = (() => {
             text: `${NETZ[e.netz].name} passt nicht an ${N.knoten.get(wer[0]).name} (${NETZ[s.netz].name}).`,
             warum: 'Jede Leitung verbindet nur gleiche Anschlüsse. Dazwischen gehört ein Gerät, das umwandelt.',
           });
-      if (a && b && a.netz && b.netz && a.ein != null && a.ein === b.ein && STROM.includes(e.netz))
+      if (a && b && a.netz && b.netz && a.ein != null && a.ein === b.ein && STROM.includes(e.netz) && e.netz !== 'pv')
         L.push({
           lv: 2,
           wo: e.id,
@@ -542,11 +543,11 @@ export const VSKERN = (() => {
       // where the line leaves the building: the point of its wall nearest to the other end
       const z = ziel || [k.p[0], k.p[1] - 5];
       let best = null;
-      for (const f of k.teile)
-        for (let i = 0; i < f.length; i++) {
-          const q = GBFORM.fuss(z, f[i], f[(i + 1) % f.length]);
-          if (!best || q.d < best.d) best = q;
-        }
+      const f = k.foot; // (its main part: a workshop's yard has no wall)
+      for (let i = 0; i < f.length; i++) {
+        const q = GBFORM.fuss(z, f[i], f[(i + 1) % f.length]);
+        if (!best || q.d < best.d) best = q;
+      }
       return best ? [best.p[0], best.p[1], 0.3] : [...k.p, 0.3];
     }
     const a = k.anschl.find(q => q.id === v[1]) || k.anschl[0];
@@ -743,7 +744,8 @@ export const VSKERN = (() => {
       b = ort(N, nach, a);
     const kv = N.knoten.get(von[0]),
       kn = N.knoten.get(nach[0]),
-      innen = kv && kn && (kv.im || kv.id) === (kn.im || kn.id);
+      reihe = n === 'pv' && kv.art === 'modul' && kn.art === 'modul' && ab(a, b) < 3, // from module to module along the frame
+      innen = reihe || (kv.im || kv.id) === (kn.im || kn.id);
     const P = innen || ab(a, b) < 1.2 ? [a.slice(0, 2), b.slice(0, 2)] : weg(N, a, b);
     if (ab(P[0], P[P.length - 1]) < 0.12 && P.length < 3) P[P.length - 1] = [P[0][0] + 0.12, P[0][1]];
     const laenge = GBFORM.laenge(P);
@@ -760,9 +762,19 @@ export const VSKERN = (() => {
     return w && ding(w.P, { netz: n, von, nach, q: w.q, weg: w.weg, tief: w.tief });
   }
   function ding(P, o) {
+    // the thing lies along its longest straight part (the show of the trench digs there)
+    let b = { l: -1, az: 90 };
+    for (let i = 0; i < P.length - 1; i++) {
+      const l = ab(P[i], P[i + 1]);
+      if (l > b.l)
+        b = {
+          l,
+          az: Math.round((Math.atan2(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]) * 180) / Math.PI + 360) % 360,
+        };
+    }
     const g = GBFORM.legen(
       P.map(q => [q[0], q[1], 1]),
-      { b: 0.1, az: 90 }
+      { b: 0.1, az: b.az }
     );
     return g && { typ: 'leitung', x: g.x, y: g.y, az: g.az, o: Object.assign({}, g.o, o) };
   }
@@ -786,7 +798,7 @@ export const VSKERN = (() => {
       // a building's end may lie anywhere on its wall, a device's end at its connection
       const da = (v, p, soll) => {
         const k = N.knoten.get(v[0]);
-        return k.haus ? k.teile.some(q => Math.abs(GBFORM.abstand(q, p[0], p[1])) < 0.12) : ab(p, soll) < 0.08;
+        return k.haus ? Math.abs(GBFORM.abstand(k.foot, p[0], p[1])) < 0.12 : ab(p, soll) < 0.08;
       };
       if (da(o.von, P[0], m) && da(o.nach, P[P.length - 1], z)) continue;
       let g;

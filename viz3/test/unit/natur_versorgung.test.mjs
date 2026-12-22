@@ -141,7 +141,11 @@ test('Stufen: von heute bis zum ganzen Jahr – jede bringt, was sie verspricht'
     const M = VSKERN.netz(items, ORT);
     for (const l of P.linien) {
       const ende = a =>
-        a === 'haus' ? ['b:bungalow'] : a === 'werkstatt' ? ['b:werkstatt'] : neu.get(a) || [...M.knoten.values()].filter(k => k.art === a && !k.heute).map(k => k.id);
+        a === 'haus'
+          ? ['b:bungalow']
+          : a === 'werkstatt'
+            ? ['b:werkstatt']
+            : neu.get(a) || [...M.knoten.values()].filter(k => k.art === a && !k.heute).map(k => k.id);
       const V = ende(l.von),
         Z = ende(l.nach);
       assert.ok(V.length && Z.length, s.id + ' ' + l.netz + ' findet beide Enden');
@@ -155,9 +159,30 @@ test('Stufen: von heute bis zum ganzen Jahr – jede bringt, was sie verspricht'
   }
   const N = VSKERN.netz(items, ORT),
     J = VSKERN.jahr(N, nutz);
-  console.log(JSON.stringify(J.antwort), items.length, J.monat.map(e => [e.strom.deckung, e.wasser.deckung, e.waerme.deckung].map(v => Math.round(v * 100)).join('/')).join(' '));
+  console.log(
+    JSON.stringify(J.antwort),
+    items.length,
+    J.monat
+      .map(e => [e.strom.deckung, e.wasser.deckung, e.waerme.deckung].map(v => Math.round(v * 100)).join('/'))
+      .join(' ')
+  );
   for (const g of ['strom', 'wasser', 'waerme']) {
     assert.equal(J.antwort[g].lv, 'gut', g);
     assert.ok(VSSTUFEN.satz(J, g, N).length > 10);
+  }
+});
+
+test('Graben: der Bauablauf einer Leitung hält die Regeln jedes Werkplans', async () => {
+  const { GBWERK } = await import('../../src/gbau/gb_werk.js');
+  const N = VSKERN.netz([], ORT);
+  for (const [netz, von, nach] of [
+    ['ac230', ['b:bungalow', 'x'], ['b:werkstatt', 'x']],
+    ['kalt', ['b:washhouse', 'x'], ['b:bungalow', 'x']],
+  ]) {
+    const d = VSKERN.leitung(N, netz, von, nach),
+      B = GBBAU.build('leitung', d.o),
+      W = GBWERK.planVon(B);
+    assert.ok(W.schritte.length === 6 && W.teile.some(t => t.tief > 0.6));
+    assert.deepEqual(GBWERK.pruefe(B, W, { streng: false }), []);
   }
 });

@@ -1,0 +1,115 @@
+# natur versorgung: the tool „Versorgung“ in the garden mode (gg/gg_versorgung*.js, vs/*.js). Nothing is made before it is opened; two questions
+# change the answers; the steps are installed one after the other (one step of „Rückgängig“ each) until all three lines say „reicht“ for a whole year; the lines follow
+# a device that is moved and go with it; a click on a line in the plan says what flows; the day hour by hour; the adviser stays quiet about devices in a
+# building; no error, no new shader program. Pictures in out/garten_versorgung/ (for the eye only).
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9301 --serve garten_versorgung
+import sys, os, time, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+
+port = sys.argv[1]
+OUT = lib.out('garten_versorgung')
+ck = lib.Checks('garten_versorgung')
+
+with lib.browser() as b:
+    errs = []
+    pg = lib.page(b, 1360, 820, errs, tier='schnell')
+    E = pg.evaluate
+    J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
+
+    def steps(n=4):
+        for _ in range(n):
+            E("GAME.step(0.05)")
+        for _ in range(2):
+            E("new Promise(r => requestAnimationFrame(() => r()))")
+
+    def rest():
+        """the panel has worked everything out"""
+        time.sleep(0.4)
+        pg.wait_for_function("GGVS.stand.S && GGVS.stand.S.every(s => s.steht || s.plan)", timeout=60000)
+        steps(3)
+
+    try:
+        lib.boot(pg, port, '?gg&modus=garten&lage=echt')
+        E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-vs-v1')")
+        steps(10)
+        ck('nothing before it is asked for', J("[!document.getElementById('ggvs'), !document.getElementById('ggvs-ov'), !GGVS.stand.N]") == [True, True, True])
+        # (the plan's own programs are there before the count)
+        E("GG.ansicht('plan')"); steps(20); E("GG.ansicht('vogel')"); steps(30)
+        p0 = E("GAME.R.info.programs.length")
+        pg.click('#ggtop [data-knopf="versorgung"]', timeout=20000)
+        rest()
+        st = J("({ gew: [...document.querySelectorAll('#ggvs .gg-vs-l b')].map(e => e.textContent), m: document.querySelectorAll('#ggvs .gg-vs-m').length, st: document.querySelectorAll('#ggvs .gg-vs-st li').length, bib: getComputedStyle(document.getElementById('ggbib')).display, ms: GGVS.stand.ms })")
+        ck('three lines, twelve months each, ten steps, in the place of the library', st['gew'] == ['Strom', 'Wasser', 'Wärme'] and st['m'] == 36 and st['st'] == 10 and st['bib'] == 'none', json.dumps(st))
+        lib.page_shot(pg, OUT, '1_heute')
+        a0 = J("GGVS.stand.J.antwort")
+        pg.click('#ggvs [data-wie="jahr"]', timeout=20000)
+        rest()
+        a1 = J("GGVS.stand.J.antwort")
+        ck('a whole year asks for more than a weekend', len(a1['strom']['knapp']) >= len(a0['strom']['knapp']) and a1['strom']['lv'] != 'gut', json.dumps([a0, a1]))
+        # step after step
+        n0 = E("GG.sel ? 1 : 0")
+        for i in range(12):
+            s = J("(GGVS.stand.S.find(s => !s.steht && s.frei) || {}).id || null")
+            if not s:
+                break
+            if i == 0:
+                E("document.querySelector('#ggvs [data-ein]').scrollIntoView({ block: 'center' })")
+                pg.click('#ggvs [data-ein]', timeout=20000)
+            else:
+                E(f"GGVS.einbauen('{s}')")
+            rest()
+            ck(f'step {s} stands after it was installed', E(f"GGVS.stand.S.find(q => q.id === '{s}').steht"), J(f"GGVS.stand.S.find(q => q.id === '{s}').teil"))
+        ck('all ten stand, power, water and heat last the whole year', J("[GGVS.stand.S.every(s => s.steht), ...Object.values(GGVS.stand.J.antwort).map(a => a.lv)]") == [True, 'gut', 'gut', 'gut'],
+           json.dumps(J("[GGVS.stand.J.antwort, GGVS.stand.S.map(s => [s.id, s.teil])]")))
+        drin = J("[...GGVS.stand.N.knoten.values()].filter(k => typeof k.id === 'number').map(k => [k.art, k.im])")
+        ck('battery, filter and tank stand in a building', all(x[1] for x in drin if x[0] in ('speicher', 'filter', 'tank')), json.dumps(drin))
+        out = J("GBAU.state.items.filter(i => GBKAT.typ(i.typ).vs).filter(i => !GPLAN.RULES.inPoly(i.x, i.y, GPLAN.site().boundary)).map(i => i.typ)")
+        ck('everything stands on the plot', out == [], json.dumps(out))
+        time.sleep(0.5)
+        steps(4)
+        w = J("GBAU.warnings.filter(w => w.lvl === 'warn').map(w => w.text)")
+        ck('the adviser has nothing against it', w == [], json.dumps(w, ensure_ascii=False))
+        ck('no check of the core says „so it does not work“', J("GGVS.stand.P.filter(p => p.lv === 2).map(p => p.text)") == [], json.dumps(J("GGVS.stand.P.map(p => p.text)"), ensure_ascii=False))
+        # the lines over the plan: a click says what flows
+        E("GG.ansicht('plan')")
+        steps(30)
+        n = J("[document.querySelectorAll('#ggvs-ov g').length, GBAU.state.items.filter(i => i.typ === 'leitung').length]")
+        ck('every line is drawn over the plan', n[0] == n[1] and n[1] >= 6, json.dumps(n))
+        lib.page_shot(pg, OUT, '2_plan')
+        E("""(() => { const g = [...document.querySelectorAll('#ggvs-ov g')].pop(); g.querySelector('.r').dispatchEvent(new MouseEvent('click', { bubbles: true })); })()""")
+        steps(2)
+        t = E("(document.querySelector('.gg-vs-leit') || {}).textContent || ''")
+        ck('a click on a line says what flows there', '→' in t and 'm lang' in t, t)
+        E("GGVS.linie(GGVS.stand.linie)")
+        # a module is moved: its line follows; taken away: the line goes with it
+        r = J("""(() => { const L = GBAU.state.items, l = L.find(i => i.typ === 'leitung' && i.o.netz === 'pv'), m = L.find(i => i.id === l.o.von[0]), k0 = JSON.stringify([l.x, l.y, l.o.f]);
+          GBAU.setze(m.id, { x: m.x + 0.6, y: m.y - 0.8 }); const l1 = GBAU.state.items.find(i => i.id === l.id), neu = JSON.stringify([l1.x, l1.y, l1.o.f]) !== k0;
+          GBAU.remove(m.id); const weg = !GBAU.state.items.some(i => i.id === l.id); GBAU.undo(); const da = GBAU.state.items.some(i => i.id === l.id); GBAU.undo(); return [neu, weg, da]; })()""")
+        ck('a line follows its device and goes with it, undo brings both back', r == [True, True, True], json.dumps(r))
+        # one step of undo for a whole step of the ladder
+        n1 = E("GBAU.state.items.length")
+        E("GBAU.undo()")
+        n2 = E("GBAU.state.items.length")
+        E("GBAU.redo()")
+        ck('a step of the ladder is one step of „Rückgängig“', n2 < n1 and E("GBAU.state.items.length") == n1, json.dumps([n1, n2]))
+        # the day
+        rest()
+        E("document.querySelector('#ggvs [data-tag]').click()")
+        steps(2)
+        s = J("[3, 7, 12, 19].map(h => GGVSTAG.stelle(h))")
+        ck('a dark January day in plain sentences', all(' Uhr, ' in q and 'undefined' not in q and 'NaN' not in q for q in s) and len(set(s)) == 4, json.dumps(s, ensure_ascii=False))
+        lib.page_shot(pg, OUT, '3_tag')
+        # closed: the library is back, nothing runs on
+        pg.keyboard.press('Escape')
+        steps(3)
+        ck('Esc closes it, the library is back', J("[GGVS.an, document.getElementById('ggvs').hidden, getComputedStyle(document.getElementById('ggbib')).display !== 'none']") == [False, True, True])
+        ck('watching: a device brings its steps along', E("(() => { const i = GBAU.state.items.find(q => /speicher|station/.test(q.typ)); return !!i && GGSCHAU.plan(GBAU.built(i)).schritte.length >= 4; })()"))
+        p1 = E("GAME.R.info.programs.length")
+        ck('no new shader program', p1 - p0 <= 0, json.dumps([p0, p1]))
+    except Exception as ex:
+        import traceback
+        traceback.print_exc()
+        ck('the test ran through', False, repr(ex)[:300])
+ck.errors(errs)
+ck.done()
