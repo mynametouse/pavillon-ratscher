@@ -20,6 +20,10 @@ Und um 18:54: der Pavillon „ist nur eine Zukunftsvision und soll in der Standa
   - **Zäune:** Punkte und Linien genauso; „Neuer Zaun“, Holz oder Maschendraht, „Tür hier“ / „Tür weg“, „Zaun weg“. Eine Tür bleibt an ihrem Fleck,
     wenn der Zaun länger wird.
   - Jeder Zug ist ein Schritt von „Rückgängig“ und bleibt in diesem Browser gespeichert.
+- **Nur der Garten von heute (V22h):** Solange das Luftbild an ist, ist der Entwurf ausgeblendet („Vorher“, `GGANSICHT.vorher(true, true)`). Ein Haus, das der
+  Entwurf versetzt hat, steht dann an seinem heutigen Platz und wird genau um das richtiggestellt, was man zieht. Die Eigenschaften zeigen nur, was heute
+  betrifft, `Entf` heißt „steht nicht (mehr)“. Etwas aus der Bibliothek zu wählen, schaltet das Luftbild aus und den Entwurf wieder ein.
+- Der ganze Garten liegt zwischen Leiste und Ansichten (`GGLUFT.hoehe`), solange man ihn nicht selbst verschoben hat.
 - **Jede der beiden Lagen behält ihre eigenen Korrekturen:** Was in der alten Zeichnung verschoben wurde, zieht am echten Platz kein Haus mehr weg.
 - **Alte Lage / Am echten Platz zeigen:** wechselt zwischen dem echten Platz (Normalzustand) und dem Garten, wie er gezeichnet war (`?lage=alt`, [lage.md](lage.md)).
 - **Direkt dorthin:** `?modus=garten&luftbild` (mit `&lage=alt` wie gezeichnet; auf dem Testserver mit `&lage=echt` am echten Platz).
@@ -41,10 +45,10 @@ Und um 18:54: der Pavillon „ist nur eine Zukunftsvision und soll in der Standa
 
 ## Prüfen
 
-`garten_grenze` (17 Prüfungen, echte Maus und Tasten): Ecke, neue Ecke, Pfeiltasten, Entf, Rückgängig; Zaunpunkt, Tür, neuer Zaun, Holz, weg; nach dem Neuladen
+`garten_grenze` (19 Prüfungen, echte Maus und Tasten): Ecke, neue Ecke, Pfeiltasten, Entf, Rückgängig; Zaunpunkt, Tür, neuer Zaun, Holz, weg; nach dem Neuladen
 alles noch da und der Rasen an der neuen Grenze; zurück zur Vorlage. Dazu `gg_ecken.test.mjs`, `gb_rahmen.test.mjs`.
 
-`garten_luftbild` (13 Prüfungen, echte Maus und Tasten): Ecken des Fotos auf 4 cm am Platz, auch nach Verschieben und Zoomen; Regler; Ziehen, Drehen, Schieben,
+`garten_luftbild` (18 Prüfungen, echte Maus und Tasten): Ecken des Fotos auf 4 cm am Platz, auch nach Verschieben und Zoomen; Regler; Ziehen, Drehen, Schieben,
 Rückgängig; ohne Foto wieder der Entwurf; Garage statt Pavillon.
 
 ## Offen

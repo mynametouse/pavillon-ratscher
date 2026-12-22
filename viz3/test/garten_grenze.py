@@ -41,6 +41,8 @@ with lib.browser() as b:
         pg.click('#ggluft [data-luft-was=grenze]'); steps(4)
         P0, g0 = L()[0], G(); z = J("GGLUFT.zustand()"); lib.page_shot(pg, OUT, '1_grenze')
         ck('„Grenze“: its corners are handles, area and girth in the bar', 8 <= len(P0) <= 45 and 'm²' in z['masse'] and E("document.querySelectorAll('#topsvg .gg-luft-e').length") == len(P0) and E("document.querySelectorAll('#topsvg text.gg-luft-l').length") >= 4, json.dumps([len(P0), z]))
+        S = [seite(*p) for p in P0]; r = J("(q => [q('#ggluft').bottom, q('#gghebel').top])(s => document.querySelector(s).getBoundingClientRect())")
+        ck('the whole border lies between the bar and the lever', min(q[1] for q in S) > r[0] - 6 and max(q[1] for q in S) < r[1] + 6, json.dumps([r, [[round(v) for v in q] for q in S]]))
         # a corner in the free part of the picture (not under a panel)
         FREI = """((x, y) => { const e = document.elementFromPoint(x, y); return !!e && e.tagName === 'CANVAS'; })"""
         def freieEcke(P):
@@ -69,8 +71,8 @@ with lib.browser() as b:
         # ---------------- the fences ----------------
         pg.click('#ggluft [data-luft-was=zaun]'); steps(4); F0 = L(); lib.page_shot(pg, OUT, '3_zaun')
         ck("„Zäune“: today's fence with its corners", len(F0) >= 1 and len(F0[0]) >= 3, json.dumps([len(f) for f in F0]))
-        i = freieEcke(F0[0]); a = F0[0][i]; ziehe(a, [a[0] + 0.7, a[1] - 0.5]); F1 = L()
-        ck('a corner of the fence dragged: the fence is built anew there', dist(F1[0][i], [a[0] + 0.7, a[1] - 0.5]) < 0.25 and dist(J("FENCES[0].pts")[i], F1[0][i]) < 0.02 and gespeichert()['fences'], json.dumps([a, F1[0][i]]))
+        i = freieEcke(F0[0]); a = F0[0][i]; ziehe(a, [a[0] + 1.6, a[1] - 1.2]); F1 = L() # (well over the few pixels that still count as a tap)
+        ck('a corner of the fence dragged: the fence is built anew there', dist(F1[0][i], [a[0] + 1.6, a[1] - 1.2]) < 0.25 and dist(J("FENCES[0].pts")[i], F1[0][i]) < 0.02 and gespeichert()['fences'], json.dumps([a, F1[0][i]]))
         tor = J("FENCES[0].gate"); ck('its gate is still there', tor is not None and E("!!DOORS.ronaldgate"), str(tor))
         pg.click('#ggluft [data-luft=zneu]'); steps(4); F2 = L()
         ck('„Neuer Zaun“: 5 m in the middle of the picture', len(F2) == len(F1) + 1 and abs(dist(*F2[-1]) - 5) < 0.02, json.dumps(F2[-1]))
@@ -89,7 +91,10 @@ with lib.browser() as b:
         pg.click('#ggluft [data-luft-was=grenze]'); steps(3); pg.click('#ggluft [data-luft=gzur]'); steps(3)
         ck('„Zurück zur Vorlage“: the given border again', len(G()) == len(g0) and max(dist(p, q) for p, q in zip(G(), g0)) < 0.01 and not (gespeichert().get('heute') or {}).get('grenze'), json.dumps(len(G())))
         pg.click('#ggluft [data-luft-was=dinge]'); steps(3); ck('„Häuser und Dinge“ again: dragging puts houses right', E("GGLUFT.richtig") and E("document.querySelectorAll('#topsvg .gg-luft-e').length") == 0, '')
+        p = seite(*J('LAGE.C')); pg.mouse.move(*p); steps(1); pg.mouse.down(); pg.mouse.up(); steps(2)
+        t = E("[...document.querySelectorAll('.toast')].map(e => e.textContent).join(' ')"); ck('the garage on the slab says why it does not move', 'Garage bleibt stehen' in t, t[:160])
         lib.page_shot(pg, OUT, '5_dinge')
     except Exception as ex:
         import traceback; traceback.print_exc(); ck('ran through', False, repr(ex)[:300])
-    pg.close(); ck.errors(errs); ck.done()
+    pg.close()
+    ck.errors(errs); ck.done()

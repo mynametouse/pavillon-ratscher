@@ -57,6 +57,8 @@ export const GGLUFT = (() => {
     masse: '',
     schritt: null, // the last step of „Rückgängig“ (pushes that follow at once are the same one)
     n: 0, // changes of the border in this session (the lawn follows when the page is loaded anew)
+    wort: 0, // when the word about the garage was last said
+    vor: false, // „Vorher“ was switched on for the photo
   };
   const rahmen = () => (window.GG && window.GG.on ? window.GG : null);
   const modusAn = () => !!(GBAU.on || rahmen());
@@ -479,6 +481,7 @@ export const GGLUFT = (() => {
         else if (a === 'zart') zaunArt();
         else if (a === 'ztor') zaunTor();
         else if (a === 'zweg') zaunWeg();
+        else if (a === 'eweg') entfernen();
         else if (a === 'gzur') schritt('Grenze wie vorgegeben', () => GBLAGE.grenze(null));
         else if (a === 'neu') neuLaden(LAGE.an);
       });
@@ -491,7 +494,7 @@ export const GGLUFT = (() => {
     const W = U.wahl,
       f = U.was === 'zaun' && W ? SITEPLAN.zaeune()[W.l] : null,
       fix = !!SITELAGE.fix[SITELAGE.art],
-      key = [LAGE.an, U.was, f ? f.kind + (f.gate != null) : '', fix, U.n > 0].join('|');
+      key = [LAGE.an, U.was, f ? f.kind + (f.gate != null) : '', fix, U.n > 0, !!W && W.i >= 0].join('|');
     if (U.panKey === key) return;
     U.panKey = key;
     const knopf = (d, text, title = '') =>
@@ -500,12 +503,14 @@ export const GGLUFT = (() => {
         `<button type="button" class="gg-chip sm${U.was === w ? ' on' : ''}" data-luft-was="${w}" aria-pressed="${U.was === w}">${text}</button>`;
     let t = '',
       k = '';
+    const ecke = !!W && W.i >= 0;
     if (U.was === 'dinge')
       t =
-        'Haus, Bank oder Baum an den echten Platz ziehen, <span class="gg-key">R</span> dreht um 1°, Pfeiltasten schieben 10 cm. Gilt überall.';
+        'Haus, Bank oder Baum an den echten Platz ziehen, <span class="gg-key">R</span> dreht um 1°, Pfeiltasten schieben 10 cm. Dein Entwurf ist solange ausgeblendet.';
     else if (U.was === 'zaun') {
-      t = 'Punkte ziehen, an der Linie ziehen setzt einen neuen, <span class="gg-key">Entf</span> löscht.';
+      t = 'Punkte ziehen, an der Linie ziehen setzt einen neuen.';
       k = knopf('zneu', 'Neuer Zaun');
+      if (ecke) k += knopf('eweg', 'Punkt weg', 'Den gewählten Punkt löschen (Entf)');
       if (f)
         k +=
           knopf(
@@ -516,8 +521,9 @@ export const GGLUFT = (() => {
           knopf('ztor', f.gate != null ? 'Tür weg' : 'Tür hier') +
           knopf('zweg', 'Zaun weg');
     } else {
-      t = 'Ecken ziehen, an der Linie ziehen setzt eine neue, <span class="gg-key">Entf</span> löscht.';
+      t = 'Ecken ziehen, an der Linie ziehen setzt eine neue.';
       k = `<b data-luft-mass>${U.masse}</b>`;
+      if (ecke) k += knopf('eweg', 'Ecke weg', 'Die gewählte Ecke löschen (Entf)');
       if (fix) k += knopf('gzur', 'Zur Vorlage', 'Die Grenze, wie sie nach Luftbild und Zeichnung vorgegeben ist');
       if (U.n)
         k += knopf(
@@ -527,13 +533,13 @@ export const GGLUFT = (() => {
         );
     }
     U.pan.innerHTML =
-      `<div class="gg-luft-z"><b>Luftbild</b><label class="gg-luft-regler"><span>Modell</span><input type="range" min="0" max="100" step="5" value="${U.mix}" data-luft-mix aria-label="Wie stark das Luftbild zu sehen ist"><span>Foto</span></label>` +
+      `<div class="gg-luft-z"><b title="Amtliches Luftbild vom 7. April 2024 © GDI-Th, dl-de/by-2-0">Luftbild <small>7. April 2024</small></b><label class="gg-luft-regler"><span>Modell</span><input type="range" min="0" max="100" step="5" value="${U.mix}" data-luft-mix aria-label="Wie stark das Luftbild zu sehen ist"><span>Foto</span></label>` +
       `<div class="gg-luft-was" role="group" aria-label="Was richtiggestellt wird">${wahl('dinge', 'Häuser und Dinge')}${wahl('zaun', 'Zäune')}${wahl('grenze', 'Grenze')}</div>` +
       (LAGE.an
         ? `<button type="button" class="gg-luft-l" data-luft="lage" title="Der Garten wieder so, wie er in deiner Zeichnung lag">Alte Lage</button>`
         : `<button type="button" class="gg-btn sm acc" data-luft="lage" title="Dein Garten liegt hier noch wie in der Zeichnung, um 23° verdreht">Am echten Platz zeigen</button>`) +
       `<button type="button" class="gg-sq sm" data-luft="zu" title="Luftbild ausblenden" aria-label="Luftbild ausblenden">×</button></div>` +
-      `<div class="gg-luft-k"><p>${t}</p>${k}<small>Luftbild 7. April 2024 © GDI-Th, dl-de/by-2-0</small></div>`;
+      `<div class="gg-luft-k"><p>${t}</p>${k}</div>`;
   }
   // the garden at its real place, or as drawn (and after the border was put right): the whole model is built anew, straight back into the plan
   // with the photo
@@ -559,16 +565,34 @@ export const GGLUFT = (() => {
     return U.mix;
   }
   // ---------------- on, off, the mode's beat ----------------
+  // against the photo only the garden of today is shown („Vorher“): what the draft moves, builds or takes away would stand in the way, and a
+  // house the draft has moved would be put right by the wrong length
+  function nurHeute(on) {
+    const A = window.GGANSICHT;
+    if (!A || !A.an) return;
+    if (on && !A.vorherAn) U.vor = !!A.vorher(true, true);
+    else if (!on && U.vor) {
+      U.vor = false;
+      if (A.vorherAn) A.vorher(false);
+    }
+  }
   function zeige(v) {
     v = !!v;
     if (v === U.an) return U.an;
+    const G = rahmen(),
+      // the whole garden is in the picture: it stays so, between the bar and the lever
+      Z = plan() && G && G.planRahmen && G.planRahmen.zuletzt,
+      ganz = !!Z && Math.abs(P.th - Z.th) + Math.abs(P.tx - Z.tx) + Math.abs(P.ty - Z.ty) < 1e-6;
     U.an = v;
     if (v) bild();
     else if (U.bild) U.bild.style.display = 'none';
+    // (something planned was chosen: it is not to be seen now)
+    if (v && G && G.sel && !['bestand', 'heute', 'baum', 'fehlt'].includes(G.sel.art) && G.waehle) G.waehle(null);
+    nurHeute(v && plan());
     panel();
     neuZeichnen();
-    const G = rahmen();
     if (G && G.neu) G.neu();
+    if (ganz) requestAnimationFrame(() => requestAnimationFrame(() => plan() && G.planRahmen()));
     return U.an;
   }
   function weg() {
@@ -578,9 +602,13 @@ export const GGLUFT = (() => {
         U[k].remove();
         U[k] = null;
       }
-    U.da = false;
+    U.da = U.vor = false;
     U.panKey = '';
   }
+  // something from the library is to be set: that is planning again
+  KERN.on('gg:arm', a => {
+    if (U.an && plan() && a && a.art && a.art !== 'heutebaum') zeige(false);
+  });
   let sicht = '';
   function takt() {
     if (!modusAn()) {
@@ -592,8 +620,8 @@ export const GGLUFT = (() => {
     // asked for in the address: into the plan, the photo on (once the mode stands and its first flight is over)
     if (U.auto && rahmen() && !(window.GGANSICHT && window.GGANSICHT.fliegt)) {
       U.auto = false;
-      rahmen().ansicht('plan');
       zeige(true);
+      rahmen().ansicht('plan', { ganz: true });
     }
     // the flight into the plan is over: the picture onto the ground (the overlay was last drawn on the way)
     const t = performance.now();
@@ -604,6 +632,7 @@ export const GGLUFT = (() => {
     if (P.mode !== sicht) {
       sicht = P.mode;
       if (U.an) {
+        nurHeute(plan());
         panel();
         if (U.bild && !plan()) U.bild.style.display = 'none';
       }
@@ -662,6 +691,11 @@ export const GGLUFT = (() => {
     zustand,
     get an() {
       return U.an;
+    },
+    // what the bar takes of the plan's height (px): gg/gg_rahmen.js and gg/gg_ansicht.js frame the garden below it
+    get hoehe() {
+      if (!U.an || !modusAn()) return 0;
+      return ((U.pan && !U.pan.hidden && U.pan.offsetHeight) || 86) + 8;
     },
     // moving something of today now means: it really stands there
     get richtig() {

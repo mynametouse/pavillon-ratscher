@@ -288,7 +288,7 @@ export const GGANSICHT = (() => {
     // the frame's library (left) and properties (right), its bar and lever – as GG.planRahmen measures them
     if (G && G.on && G.el) {
       const w = el => (el && !el.hidden && el.offsetWidth ? el.offsetWidth + 24 : 0);
-      return { l: w(G.el.bib), r: w(G.el.eig), t: 72, b: 78 };
+      return { l: w(G.el.bib), r: w(G.el.eig), t: 72 + ((window.GGLUFT && window.GGLUFT.hoehe) || 0), b: 78 };
     }
     const R = { l: 0, r: 0, t: 12, b: 12 },
       pan = $('gbau'),
@@ -505,9 +505,11 @@ export const GGANSICHT = (() => {
     for (const L of GB3D.LIVE.values()) if (L.group.visible) n++;
     return n;
   };
-  function vorher(on) {
+  // fest (luftbild, gg/gg_luftbild.js): it stays while things of today are chosen and put right – until the one who asked for it, or V, ends it
+  function vorher(on, fest) {
     on = on === undefined ? !S.vor : !!on;
     if (on === !!S.vor || (on && !S.on)) return !!S.vor;
+    S.vorFest = on && !!fest;
     if (on) {
       S.vor = { show: !!(GPLAN.state && GPLAN.state.show) };
       GB3D.sichtbar(false);
@@ -523,7 +525,8 @@ export const GGANSICHT = (() => {
     const G = window.GG;
     if (G && G.on && G.hinweis) {
       try {
-        G.hinweis(on ? 'Vorher – der Garten ohne das Geplante. V oder „Vorher | Nachher“ zeigt es wieder.' : null);
+        if (!S.vorFest)
+          G.hinweis(on ? 'Vorher – der Garten ohne das Geplante. V oder „Vorher | Nachher“ zeigt es wieder.' : null);
       } catch (e) {}
     }
     if (S.schild) S.schild.hidden = !on || rahmenAn();
@@ -866,7 +869,7 @@ export const GGANSICHT = (() => {
     if (!s && S.sel && S.sel.art) S.selWeg = { sel: S.sel, t: performance.now() };
     S.sel = s;
     // something is taken in hand: what is planned is shown again
-    if (s && S.vor) vorher(false);
+    if (s && S.vor && !S.vorFest) vorher(false);
   }
   function takt(dt) {
     const F = S.fl;
@@ -913,7 +916,7 @@ export const GGANSICHT = (() => {
     S.aus.push(
       KERN.on('gbau:geaendert', () => {
         S.ver++;
-        if (S.vor) vorher(false);
+        if (S.vor && !S.vorFest) vorher(false);
       })
     );
     S.aus.push(KERN.on('gbau:auswahl', merkeAuswahl));

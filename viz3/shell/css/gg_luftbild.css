@@ -5,7 +5,8 @@
 .gg-luft-pan[hidden]{display:none}
 body[data-gg="1"] .gg-luft-pan{top:72px;left:324px;max-width:calc(100% - 348px)}
 body[data-gg="1"]:not([data-ggsel=""]) .gg-luft-pan{right:336px;max-width:calc(100% - 672px)}
-#ggbib.zu~.gg-luft-pan{left:12px}
+body[data-gg="1"] #ggbib.zu~.gg-luft-pan{left:144px;max-width:calc(100% - 156px)}
+body[data-gg="1"]:not([data-ggsel=""]) #ggbib.zu~.gg-luft-pan{max-width:calc(100% - 492px)}
 .gg-luft-z{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 .gg-luft-z b{font:700 14px/1.2 var(--f-display)}
 .gg-luft-z>.gg-sq{margin-left:auto}
@@ -13,7 +14,7 @@ body[data-gg="1"]:not([data-ggsel=""]) .gg-luft-pan{right:336px;max-width:calc(1
 .gg-luft-regler input{width:150px;min-width:0;accent-color:var(--ink)}
 .gg-luft-l{padding:2px 0;border:0;background:none;color:var(--ink);font:400 12.5px/1.3 var(--f-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}
 .gg-luft-pan p{margin:0 6px 0 0}
-.gg-luft-pan small{color:var(--muted);font-size:10.5px}
+.gg-luft-pan small{color:var(--muted);font:400 11px/1 var(--f-body);margin-left:3px}
 #topsvg .gg-luft-haus{fill:none;stroke:#fff;stroke-width:2.2;stroke-linejoin:round;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.9))}
 #topsvg .gg-luft-ding{fill:none;stroke:#fff;stroke-width:1;opacity:.85;filter:drop-shadow(0 0 1px rgba(0,0,0,.9))}
 #topsvg .gg-luft-baum{fill:none;stroke:#fff;stroke-width:1.2;stroke-dasharray:2 4;opacity:.8}
@@ -21,7 +22,6 @@ body[data-gg="1"]:not([data-ggsel=""]) .gg-luft-pan{right:336px;max-width:calc(1
 #topsvg .gg-luft-bach{fill:none;stroke:#7fd3ff;stroke-width:1.8;filter:drop-shadow(0 0 1px rgba(0,0,0,.9))}
 #topsvg .gg-luft-weg{fill:none;stroke:#f0d9a8;stroke-width:1.4;stroke-dasharray:8 5;filter:drop-shadow(0 0 1px rgba(0,0,0,.9))}
 .gg-luft-was,.gg-luft-k{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.gg-luft-k small{margin-left:auto}
 .gg-luft-was .gg-chip{cursor:pointer}
 .gg-luft-k b{font:600 13px/1.3 var(--f-body);margin-right:4px}
 #topsvg .gg-luft-gr{fill:none;stroke:#ffd24a;stroke-width:2.6;stroke-linejoin:round;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.95))}
@@ -31,3 +31,5 @@ body[data-gg="1"]:not([data-ggsel=""]) .gg-luft-pan{right:336px;max-width:calc(1
 #topsvg text.gg-luft-l{font-size:11.5px;text-decoration:none}
 #topsvg text.gg-luft-l.an{font-size:13px;fill:#ffd24a}
 @media (max-width:760px){.gg-luft-pan,body[data-gg="1"] .gg-luft-pan,body[data-gg="1"]:not([data-ggsel=""]) .gg-luft-pan,#ggbib.zu~.gg-luft-pan{left:8px;right:8px;top:64px;width:auto;max-width:none}.gg-luft-z{flex-wrap:wrap;gap:6px 10px}.gg-luft-regler input{width:110px}}
+/* a word of the program stands under the bar */
+body[data-gg="1"]:has(.gg-luft-pan:not([hidden])) .toast{top:152px}

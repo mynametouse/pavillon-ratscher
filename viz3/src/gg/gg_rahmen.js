@@ -360,7 +360,7 @@ export const GG = (() => {
       wOf = el => (el && !el.hidden && el.offsetWidth ? el.offsetWidth + 24 : 0),
       L = wOf(G.el.bib),
       R = wOf(G.el.eig),
-      top = 72,
+      top = 72 + ((window.GGLUFT && window.GGLUFT.hoehe) || 0), // (luftbild: its bar lies under the frame's)
       bot = 78,
       bx = [-14, 18],
       by = [-46, 40],
@@ -373,6 +373,7 @@ export const GG = (() => {
       s = SITEPLAN.topWelt(-((L - R) / 2) * mpp, ((top - bot) / 2) * mpp);
     P.tx = m[0] + s[0];
     P.ty = m[1] + s[1];
+    planRahmen.zuletzt = { th: P.th, tx: P.tx, ty: P.ty }; // (gg/gg_luftbild.js: is it still so?)
     markDirty(true);
     if (SITEPLAN.S.on) SITEPLAN.drawOverlay();
   }

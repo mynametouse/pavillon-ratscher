@@ -66,6 +66,23 @@ with lib.browser() as b:
         E("GGLUFT.zeige(false)"); steps(3); E("GG.waehle('bestand', 'greenhouse')"); steps(2); pg.keyboard.press('ArrowRight'); steps(3); x = ort()
         ck('without the photo a push is the draft’s again', bool(x['best']) and x['site'] == a['site'] and not E("GGLUFT.zustand().zeigt"), json.dumps(x))
         E("GG.verlauf.zurueck()"); steps(2)
+        # ---------------- a draft that has moved a house and built something: against the photo only the garden of today counts (V22h) ----------------
+        def ziehe(a, z):
+            p, q = seite(*a), seite(*z); pg.mouse.move(*p); steps(1); pg.mouse.down()
+            for k in range(1, 9): pg.mouse.move(p[0] + (q[0] - p[0]) * k / 8, p[1] + (q[1] - p[1]) * k / 8); steps(1)
+            pg.mouse.up(); steps(4)
+        weg = lambda p, q: ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) ** 0.5
+        E("GBAU.bestand('greenhouse', { dx: -3, dy: 1.2, da: 10 }); GBAU.add('laube', -5, -20, {}); GG.waehle(null)"); steps(4); w0 = ort(); n0 = E("GGANSICHT.gruppen()")
+        E("GGLUFT.zeige(true)"); steps(4); w1 = ort(); n1 = E("GGANSICHT.gruppen()")
+        ck("the photo on: the garden of today – the greenhouse where it stands, not where the draft put it, and nothing planned", weg(w0['c'], a['c']) > 2.5 and weg(w1['c'], a['c']) < 0.01 and n0 >= 1 and n1 == 0 and E("GGANSICHT.vorherAn"), json.dumps([w0['c'], w1['c'], a['c'], n0, n1]))
+        E("GG.waehle('bestand', 'greenhouse')"); steps(3); ziehe(a['c'], [a['c'][0] - 1.2, a['c'][1] + 0.9]); w2 = ort()
+        ck('put right by as much as it was dragged, today still shown', weg(w2['c'], [a['c'][0] - 1.2, a['c'][1] + 0.9]) < 0.25 and E("GGANSICHT.vorherAn") and w2['site'], json.dumps([w2, a['c']]))
+        t = J("({ teile: [...document.querySelectorAll('#ggeig .gg-teil')].map(q => q.dataset.teil), text: document.querySelector('#ggeig').textContent })"); lib.page_shot(pg, OUT, '6_entwurf_weg')
+        ck('its properties: only what is about today', 'bestand-aendern' in t['teile'] and set(t['teile']) <= {'bestand', 'bestand-aendern', 'heute-richtig'} and 'Abreißen' not in t['text'] and 'Richtiggestellt: 1,5' in t['text'], json.dumps(t, ensure_ascii=False)[:600])
+        pg.keyboard.press('Delete'); steps(3); f1 = E("!!GBBEST.fehlt('greenhouse')"); E("GG.verlauf.zurueck()"); steps(3); f2 = E("!!GBBEST.fehlt('greenhouse')")
+        ck('Entf: it does not stand in reality; „Rückgängig“ brings it back', f1 and not f2, json.dumps([f1, f2]))
+        E("GGLUFT.zeige(false)"); steps(4); w3 = ort()
+        ck('the photo off: the draft again, its change counted from the new place', weg(w3['c'], [w0['c'][0] - 1.2, w0['c'][1] + 0.9]) < 0.25 and E("GGANSICHT.gruppen()") == n0 and not E("GGANSICHT.vorherAn"), json.dumps([w3['c'], w0['c']]))
         # how well the model lies on the photo (from the analysis of 22.12.2026, world coordinates)
         E("GGLUFT.zeige(true); GGLUFT.mix(100)"); steps(4); lib.page_shot(pg, OUT, '5_nur_foto')
         E("GG.ansicht('vogel')"); steps(10); time.sleep(0.5); steps(6)
