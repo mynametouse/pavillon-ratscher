@@ -18,6 +18,16 @@ bash tools/browser_lock.sh python3 tools/werkbank/bild.py hand alle="HAND.alle()
 # --js  nur ausführen, kein Bild      --gross 1600x1000      --nach DIR      --port  je Agent ein eigener
 ```
 
+**Ohne Browser, ohne Schloss** (2–4 s, für Haltungen, Teile, Bauzustände völlig ausreichend – Texturen, Sonne, Schatten, keine Spiegelungen):
+
+```bash
+node tools/werkbank/skizze_bild.mjs hand schrauben="HAND.griff('schrauben')"      # dieselbe Seite, dieselben Aufrufe, Bild in /tmp/werkbank/hand/
+WB_GROSS=1800x1200 node tools/werkbank/skizze_bild.mjs <seite> name="…" [--nach DIR] [--js]
+```
+
+`skizze.mjs` ist dieselbe `WB` wie `buehne.js`, nur mit einem kleinen Zeichner in Node. Voraussetzung: Die Seite nutzt `WB.tafel`/`WB.bild` statt
+eigener WebGL-Aufrufe und greift nicht auf `document` zu (`WB.node` ist hier `true`). Zum Schluss einmal mit Chrome gegenprüfen.
+
 Figuren, Clips und Modelle kommen aus einer fertigen Seite: `$WB_SEITE`, sonst `/home/claude/probe/live/seite`, sonst `viz3/dist`.
 `viz3/node_modules` muss da sein (Symlink aus dem Haupt-Worktree genügt).
 
