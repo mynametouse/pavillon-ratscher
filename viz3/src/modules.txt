@@ -5,6 +5,7 @@
 
 core/late.js                # LATE: what a module needs from a module further down (handed over when that one loads)
 core/save.js                # SAVE: every value kept in this browser (registry, safe reads/writes, migrations, test hooks)
+core/matrizen.js             # farb-buendel the matrices of what stands still are not worked out anew in every picture (MATRIZEN; ?nomatrizen)
 core/head.js                # renderer, scene, camera, query flags, small helpers (THREE also on window)
 # feat/fotorealismus: the shader side of the sun's shadow cascades – before core/assets.js, whose patchSV copies three's lights chunk when it loads
 foto/schatten_glsl.js       # feat/fotorealismus sunShadow() in three's shadow chunks, sunLand() for the hills' shadows, the shared uniforms csmM/csmN/csmP/csmQ/csmL/csmH, three's own shadow pass (CSMU)
@@ -224,6 +225,8 @@ gbau/gb_modus.js            # feat/gartenbau the mode: bar, catalogue, propertie
 gbau/gb_platz.js            # echt-bauen clears the small things of today out of a planned building's place, one undo step (GBPLATZ)
 # feat/garten-buendel-plan: the planned things in few draw calls (after the 3D garden whose meshes it draws together)
 gbau/gb_buendel.js          # garten-buendel-plan the planned things' meshes merged per material in site space and drawn in their stead; far furniture of closed houses hidden (GBBUENDEL)
+render/farb_buendel.js       # farb-buendel many small meshes of one kind drawn as one net, their colour and roughness in the vertices (FARBBUENDEL; ?nofarbbuendel)
+render/werte.js              # farb-buendel values all materials share (lamps, sky light, shadows, haze) handed to a shader once per picture; empty instanced meshes skipped (WERTE; ?nowerte)
 # feat/garten-echt: real looks on the laptop's graphics tiers (after the mode; called by gbau/gb_3d.js through window.GBECHT)
 gbau/gb_echt_rein.js        # garten-echt the shade under and round a thing on the ground: cover on a grid, softened, as triangles – pure (GBECHTREIN)
 gbau/gb_echt.js             # garten-echt … drawn: one small mesh per planned thing with the program of the figures' soft shadows (GBECHT)

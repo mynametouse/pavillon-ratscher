@@ -1,0 +1,166 @@
+// ===================== werte (22.12.2026): what all materials share is handed to a shader once per picture (WERTE) =====================
+// Falko, 20.12.2026: „… dass es inzwischen relativ ruckelig ist.“ Measured on his laptop: of the 19 ms a picture took, 17 ms were three's
+// own JavaScript before anything was drawn. Every change of material went through all of a shader's values again – about 105, of which
+// some 85 are the same for every material (the lamps, the sky's light, the shadows' matrices, the haze). Here:
+//   · the shared values are looked at once per shader and picture; every further material with that shader only hands over its own ones
+//     (its uniform list without them – three keeps the list per material, R.properties; the pictures (samplers) always stay in it, their
+//     places are counted out anew each time);
+//   · an instanced mesh with no instance to draw is skipped before anything is set up for it (the vegetation keeps one ready per species
+//     and level: 78 of the 740 calls in the Vogelblick);
+//   · a mesh parked by a bundle (gbau/gb_buendel.js, render/farb_buendel.js: an own sphere no frustum meets) is left out at a glance.
+// The picture is the same. Only the scene itself; other scenes (thumbnails, previews) and the shadow pass go through three as before.
+// ?nowerte: all of it off.   WERTE.pruefe() (tests): the shared values really are the same for all materials of a shader.
+import * as THREE from 'three';
+import { QS, R, scene } from '../core/head.js';
+
+export const WERTE = (() => {
+  const S = { an: !QS.has('nowerte'), ganz: 0, kurz: 0, leer: 0 };
+  // the same for every material of the scene within one picture: three's lights and haze, the baked sky light (core/assets.js SV, GI), the
+  // figures' shadow (FIGSH), the sun's cascades (foto/schatten_glsl.js CSMU), the air (foto/luft.js) – no samplers in here
+  const ALLE = new Set([
+    'ambientLightColor',
+    'lightProbe',
+    'directionalLights',
+    'directionalLightShadows',
+    'directionalShadowMatrix',
+    'spotLights',
+    'spotLightShadows',
+    'spotLightMatrix',
+    'pointLights',
+    'pointLightShadows',
+    'pointShadowMatrix',
+    'hemisphereLights',
+    'rectAreaLights',
+    'fogColor',
+    'fogDensity',
+    'fogNear',
+    'fogFar',
+    'uSVMin',
+    'uSVSize',
+    'uSVOn',
+    'uSVFloor',
+    'uSVGain',
+    'uGIOn',
+    'uGILo',
+    'uGIHi',
+    'uGIK',
+    'uGITint',
+    'uGIMin',
+    'uGISize',
+    'uFSMat',
+    'uFSOn',
+    'uFSTexel',
+    'uFSWTexel',
+    'uFSRange',
+    'uFSBias',
+    'csmM',
+    'csmN',
+    'csmP',
+    'csmQ',
+    'csmL',
+    'csmH',
+    'luftA',
+    'luftS',
+    'luftG',
+  ]);
+  const P = R.properties;
+  let bild = 1, // the number of the picture (a render of the scene with one camera)
+    kam = null;
+  const teile = L => ({ ganz: L, kurz: L.filter(u => !ALLE.has(u.id)) });
+  const vor = scene.onBeforeRender;
+  scene.onBeforeRender = function (r, sc, cam, rt) {
+    bild++;
+    if (vor) vor.call(this, r, sc, cam, rt);
+  };
+  const zeichne = R.renderBufferDirect;
+  R.renderBufferDirect = function (camera, sc, geometry, material, object, group) {
+    if (sc !== scene || !S.an) return zeichne.call(this, camera, sc, geometry, material, object, group);
+    if (object.isInstancedMesh === true && object.count === 0) {
+      S.leer++;
+      return;
+    }
+    if (camera !== kam) {
+      kam = camera;
+      bild++;
+    }
+    const mp = P.get(material),
+      p = mp.currentProgram,
+      L = mp.uniformsList;
+    if (L && p && mp.__version === material.version) {
+      let w = mp._werte;
+      if (w === undefined || (w.ganz !== L && w.kurz !== L)) w = mp._werte = teile(L);
+      if (p._bild === bild) {
+        mp.uniformsList = w.kurz;
+        S.kurz++;
+      } else {
+        mp.uniformsList = w.ganz;
+        p._bild = bild;
+        S.ganz++;
+      }
+    }
+    zeichne.call(this, camera, sc, geometry, material, object, group);
+    const q = mp.currentProgram;
+    if (q !== p && q) q._bild = bild; // a shader chosen in this call: three made its list anew and handed over all of it
+    mp._gemalt = bild;
+  };
+  const F = THREE.Frustum.prototype,
+    trifft = F.intersectsObject;
+  function sieht(object) {
+    const s = object.boundingSphere;
+    if (s !== undefined && s !== null && s.radius === -Infinity) return false;
+    return trifft.call(this, object);
+  }
+  function schalte(an) {
+    S.an = !!an;
+    F.intersectsObject = S.an ? sieht : trifft;
+    if (!S.an)
+      scene.traverse(o => {
+        for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) {
+          const mp = P.get(m);
+          if (mp._werte && mp.uniformsList === mp._werte.kurz) mp.uniformsList = mp._werte.ganz;
+        }
+      });
+    return S.an;
+  }
+  schalte(S.an);
+  // tests: every shared value has the same content for all materials that use a shader → [[shader, value], …] where it has not
+  const gleich = (a, b) => {
+    if (a === b) return true;
+    if (a == null || b == null || typeof a !== 'object' || typeof b !== 'object') return false;
+    if (Array.isArray(a) || ArrayBuffer.isView(a))
+      return a.length === b.length && [...a].every((x, i) => gleich(x, b[i]));
+    if (a.isColor) return b.isColor && a.equals(b);
+    if (a.elements) return !!b.elements && a.elements.every((x, i) => x === b.elements[i]);
+    if (typeof a.equals === 'function') return a.equals(b);
+    return Object.keys(a).every(k => gleich(a[k], b[k]));
+  };
+  function pruefe() {
+    const erst = new Map(),
+      falsch = [];
+    let n = 0;
+    scene.traverse(o => {
+      for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) {
+        const mp = P.get(m),
+          p = mp.currentProgram,
+          w = mp._werte;
+        if (!p || !w || mp._geprueft === p || mp._gemalt !== bild) continue; // (drawn in the last picture: the others get their lamps anew when they are)
+        mp._geprueft = p;
+        for (const u of w.ganz)
+          if (ALLE.has(u.id)) {
+            const k = p.id + ':' + u.id,
+              v = mp.uniforms[u.id] && mp.uniforms[u.id].value;
+            n++;
+            if (!erst.has(k)) erst.set(k, v);
+            else if (!gleich(erst.get(k), v)) falsch.push([p.name + '#' + p.id, u.id]);
+          }
+      }
+    });
+    scene.traverse(o => {
+      for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [])
+        delete P.get(m)._geprueft;
+    });
+    return { n, falsch };
+  }
+  return { S, schalte, pruefe, ALLE };
+})();
+window.WERTE = WERTE;

@@ -11,7 +11,7 @@ import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { N8AOPass } from 'n8ao';
 import { LATE } from '../core/late.js';
 import { SAVE } from '../core/save.js';
-import { BASE, cam, DPR, HQ0, OFFLINE, QS, R, scene, stage, VARIANT } from '../core/head.js';
+import { COARSE, BASE, cam, DPR, HQ0, OFFLINE, QS, R, scene, stage, VARIANT } from '../core/head.js';
 import { CULL, FIGSH, GI, LM, LOAD, LOADLOG, markDirty, SV, VEG } from '../core/assets.js';
 import { PHN } from '../core/geo.js';
 import { GLCHECK } from '../core/detail.js';
@@ -354,14 +354,33 @@ async function compileShown(say) {
         }
       }
   }; // one at a time, a breath after a slow one
-  let i = 0;
+  // farb-buendel (22.12.2026): with the extension the driver compiles on several cores at once – always as many programs under way as it can
+  // work on (three quarters of the cores, 3 to 8), a new one as soon as one is done. Before, three were handed over and all three waited
+  // for: 195 s for 160 programs on a laptop with four cores. (Phones keep three: memory.)
+  const zugleich = COARSE ? 3 : Math.max(3, Math.min(8, Math.round((navigator.hardwareConcurrency || 4) * 0.75)));
+  let i = 0,
+    unterwegs = [];
+  const platz = async i => {
+    const w0 = performance.now();
+    while (unterwegs.length >= zugleich && performance.now() - w0 < 30000) {
+      unterwegs = unterwegs.filter(p => !ready(p));
+      if (unterwegs.length < zugleich) break;
+      tell(i);
+      await sleep(12);
+    }
+    if (unterwegs.length >= zugleich) {
+      console.warn('compile: a program takes > 30 s');
+      unterwegs = [];
+    }
+  };
   while (i < objs.length) {
-    // a portion: objects until 3 new programs were made or 30 ms have passed
+    // a portion: objects until as many new programs were made as there is room for, or 30 ms have passed
     const n0 = progs().length,
+      frei = ext ? Math.max(1, zugleich - unterwegs.length) : 1,
       t0 = performance.now();
     try {
       R.setRenderTarget(rt);
-      while (i < objs.length && progs().length - n0 < (ext ? 3 : 1) && performance.now() - t0 < 30) {
+      while (i < objs.length && progs().length - n0 < frei && performance.now() - t0 < 30) {
         if (!has(objs[i])) R.compile(objs[i], cam, scene);
         i++;
       }
@@ -371,10 +390,14 @@ async function compileShown(say) {
     } finally {
       R.setRenderTarget(null);
     }
-    await settle(progs().slice(n0), i);
+    if (ext) {
+      unterwegs.push(...progs().slice(n0));
+      await platz(i);
+    } else await settle(progs().slice(n0), i);
     tell(i);
     await sleep(0);
   }
+  if (ext) await settle(unterwegs, objs.length);
   {
     const n0 = progs().length;
     try {

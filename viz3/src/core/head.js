@@ -34,6 +34,35 @@ THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begi
   'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
   'if ( directLight.visible ) RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );'
 );
+// farb-buendel (22.12.2026): the lamps as a real loop. three writes the body out once per lamp – nine times the lighting maths in every
+// shader; Direct3D's compiler took a third of its time for them (630 → 430 ms per shader on Falko's laptop, some 160 shaders at the start).
+// Only while no lamp casts a shadow (a shadow map can only be chosen by a constant number: then three's way).
+{
+  const C = THREE.ShaderChunk,
+    k = C.lights_fragment_begin,
+    i = k.indexOf('#pragma unroll_loop_start'),
+    e = '#pragma unroll_loop_end',
+    j = k.indexOf(e, i),
+    kopf = 'for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {',
+    teil = i >= 0 && j > i ? k.slice(i, j + e.length) : '',
+    rein = 'if ( directLight.visible ) RE_Direct(',
+    a = teil.indexOf(rein);
+  if (teil.includes(kopf) && teil.includes('getPointLightInfo(') && a > 0) {
+    const ruf = teil.slice(a, teil.indexOf(';', a) + 1);
+    C.lights_fragment_begin = k.replace(
+      teil,
+      `#if NUM_POINT_LIGHT_SHADOWS > 0
+\t${teil}
+\t#else
+\t${kopf}
+\t\tpointLight = pointLights[ i ];
+\t\tgetPointLightInfo( pointLight, geometryPosition, directLight );
+\t\t${ruf}
+\t}
+\t#endif`
+    );
+  } else console.warn('Lampen als Schleife: three-Shader geändert, aus');
+}
 export const BASE = window.ASSET_BASE || '';
 export const V = (x, y, z) => new THREE.Vector3(x, z, -y);
 let _s = 12345;

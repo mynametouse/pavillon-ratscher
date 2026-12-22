@@ -20,6 +20,7 @@ import { audio, setSound, soundLabel, toast } from '../audio/audio.js';
 import { PHASES } from '../pavilion/phases.js';
 import { setVariant } from '../pavilion/variant.js';
 import { perfTest } from '../render/perf.js';
+import { FARBBUENDEL } from '../render/farb_buendel.js';
 import { PLAY } from '../game/play.js';
 import { VEH } from '../vehicles/vehicle.js';
 import { frame, physics } from '../game/game.js';
@@ -253,6 +254,7 @@ const softHint = () => {
 };
 whenLoaded(() => {
   LOAD.prepStart = performance.now();
+  FARBBUENDEL.start(); // farb-buendel: the many small things drawn together, before the shaders are made
   prepareGPU(sayLoading)
     .catch(e => console.warn('prepare', e))
     .then(() => {

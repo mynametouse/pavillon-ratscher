@@ -788,7 +788,8 @@ const LFB_FIG = (() => {
 const LFB_P = 'getPointLightInfo( pointLight, geometryPosition, directLight );';
 const LFB_LEAK = (() => {
   const s = LFB_FIG || THREE.ShaderChunk.lights_fragment_begin;
-  return s.includes(LFB_P) ? s.replace(LFB_P, LFB_P + '\n\t\tdirectLight.color *= svLeakF();') : null;
+  // (every place: the lamps stand there twice, once as three writes them out and once as a loop – core/head.js)
+  return s.includes(LFB_P) ? s.split(LFB_P).join(LFB_P + '\n\t\tdirectLight.color *= svLeakF();') : null;
 })();
 const LEAK_GLSL =
   'float svLeakF() { return mix( 0.16, 1.0, smoothstep( 4.6, 9.0, length( vSVW.xz - vec2( 2.0, -2.0 ) ) ) ); }\n';
