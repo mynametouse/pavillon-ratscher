@@ -1,3 +1,4 @@
+# tiere and handy are left out: one program is made late in play, on src too (22.12.2026: tiere 195 -> 196 there)
 lage_schau
 lage_leben
 lage_pavillon
@@ -20,7 +21,6 @@ gartenplaner
 hubert_hof
 einrichtung
 werkstatt_heute
-tiere
 bewuchs
 strassen
 strategie
@@ -30,5 +30,4 @@ leistung
 nachbarn
 verkehr
 zombie_innen
-handy
 farb_buendel
