@@ -21,7 +21,7 @@ with lib.browser() as b:
         E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; DN.update(true)")
         if not E("!!(window.GG && GG.on)"): E("KERN.scenario('gartenbau').run()")
         for _ in range(60):
-            steps(3); time.sleep(0.15)
+            steps(3); E("new Promise(r => requestAnimationFrame(() => r()))"); E('GAME.shot()'); time.sleep(0.15) # (the flight into the plan runs with the page's own frames)
             if E("GGLUFT.an && GGLUFT.zustand().zeigt && !(window.GGANSICHT && GGANSICHT.fliegt)"): break
         steps(6); z = J("GGLUFT.zustand()")
         ck('?luftbild: the garden mode in the plan, the photo on, its panel open', z['an'] and z['da'] and z['zeigt'] and z['panel'] and E("GAME.P.mode") == 'top', json.dumps(z))

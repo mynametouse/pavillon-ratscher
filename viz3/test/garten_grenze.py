@@ -22,7 +22,7 @@ with lib.browser() as b:
         E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; DN.update(true)")
         if not E("!!(window.GG && GG.on)"): E("KERN.scenario('gartenbau').run()")
         for _ in range(60):
-            steps(3); time.sleep(0.15)
+            steps(3); E("new Promise(r => requestAnimationFrame(() => r()))"); E('GAME.shot()'); time.sleep(0.15) # (the flight into the plan runs with the page's own frames)
             if E("GGLUFT.an && GGLUFT.zustand().zeigt && !(window.GGANSICHT && GGANSICHT.fliegt)"): break
         steps(6)
     def seite(x, y): return J(f"(() => {{ GAME.cam.updateMatrixWorld(); const p = new THREE.Vector3({x}, 0.05, {-y}).project(GAME.cam), r = document.querySelector('#stage canvas').getBoundingClientRect(); return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height]; }})()")
@@ -78,8 +78,7 @@ with lib.browser() as b:
         f = J("(f => ({ kind: f.kind, gate: f.gate }))(FENCES[FENCES.length - 1])"); ck('of wood, with a gate', f['kind'] == 'wood' and f['gate'] is not None, json.dumps(f))
         lib.page_shot(pg, OUT, '4_neuer_zaun')
         # ---------------- the page loaded anew ----------------
-        want = [G(), L()]; pg.close()
-        pg = lib.page(b, 1280, 760, errs, tier='schnell'); lib.boot(pg, port, Q); E = pg.evaluate; bereit()
+        want = [G(), L()]; lib.boot(pg, port, Q); bereit() # (the same page: what the browser keeps is there)
         g = G(); L2 = J("SITEPLAN.zaeune().map(f => f.pts)"); st = J("STREAM.GARTEN")
         ck('after loading anew: the border and the fences as they were put right; the lawn is laid along the new border',
            len(g) == len(want[0]) and max(dist(p, q) for p, q in zip(g, want[0])) < 0.01 and len(L2) == len(want[1]) and max(dist(p, q) for f, h in zip(L2, want[1]) for p, q in zip(f, h)) < 0.02
