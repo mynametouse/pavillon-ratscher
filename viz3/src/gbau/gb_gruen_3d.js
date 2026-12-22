@@ -8,12 +8,27 @@
 //   GBGRUEN3D.S                   { teile, tris, ms } what was built last
 import * as THREE from 'three';
 import { patchSV } from '../core/assets.js';
-import { WXWIND } from '../wetter/wx_wind.js';
 import { GBGRUEN } from './gb_gruen.js';
 import { GBKARTEN } from './gb_karten.js';
 export const GBGRUEN3D = (() => {
   const S = { teile: 0, tris: 0, ms: 0, atlas: 0 };
   let MAT = null;
+  // the uniforms of the garden's wind. Its module (wetter/wx_wind.js) stands further down in the load order; what it does to the lawn's material –
+  // hand these uniforms to a shader – is asked for here (GRASS.wxSway), so the beds bend with the same gusts as the grass beside them
+  function wind() {
+    const sh = { uniforms: {}, vertexShader: '#include <project_vertex>' },
+      m = {};
+    if (window.GRASS && GRASS.wxSway) {
+      GRASS.wxSway(m);
+      if (m.onBeforeCompile) m.onBeforeCompile(sh);
+    }
+    const U = sh.uniforms;
+    return {
+      wxSw: U.wxSw || { value: [0, 0, 0, 0] },
+      wxSwD: U.wxSwD || { value: [1, 0] },
+      wxGr: U.wxGr || { value: [0, 0] },
+    };
+  }
   function material() {
     if (MAT) return MAT;
     const t0 = performance.now(),
@@ -38,9 +53,7 @@ export const GBGRUEN3D = (() => {
     });
     m.name = 'gruen';
     m.onBeforeCompile = sh => {
-      sh.uniforms.wxSw = WXWIND.U.wxSw;
-      sh.uniforms.wxSwD = WXWIND.U.wxSwD;
-      sh.uniforms.wxGr = WXWIND.UG.wxGr;
+      Object.assign(sh.uniforms, wind());
       sh.vertexShader =
         'uniform vec4 wxSw; uniform vec2 wxSwD; uniform vec2 wxGr;\nattribute float wind;\n' +
         sh.vertexShader.replace(
@@ -75,7 +88,7 @@ export const GBGRUEN3D = (() => {
   }
   function geo(p) {
     const t0 = performance.now(),
-      n = GBGRUEN.netz(p.liste, { tag: p.tag ?? GBKARTEN.doy(), fein: p.fein ?? 1 }),
+      n = GBGRUEN.netz(p.liste, { tag: p.tag ?? GBKARTEN.doy(), fein: p.fein ?? 1, schnitt: p.schnitt }),
       g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(n.pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(n.nor, 3));

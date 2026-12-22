@@ -57,18 +57,18 @@ export const GBPFLANZUNG = (() => {
         w_glockenblume: 0.08,
         w_rotklee: 0.1,
       },
-      je: 9,
+      je: 14,
       gras: 2.6,
     },
     margerite: {
       arten: { w_margerite: 0.62, w_glockenblume: 0.12, w_hahnenfuss: 0.1, w_rotklee: 0.1, w_schafgarbe: 0.06 },
-      je: 10,
+      je: 15,
       gras: 2.2,
     },
-    mohn: { arten: { w_mohn: 0.52, w_kornblume: 0.3, w_margerite: 0.1, w_schafgarbe: 0.08 }, je: 9, gras: 2 },
+    mohn: { arten: { w_mohn: 0.52, w_kornblume: 0.3, w_margerite: 0.1, w_schafgarbe: 0.08 }, je: 14, gras: 2 },
     hoch: {
       arten: { w_schafgarbe: 0.3, w_moehre: 0.26, w_margerite: 0.16, w_rotklee: 0.12, w_glockenblume: 0.16 },
-      je: 5,
+      je: 8,
       gras: 6,
     },
   };
@@ -131,12 +131,9 @@ export const GBPFLANZUNG = (() => {
     if (!O.length) return { pflanzen: [], steine: [], arten: [] };
     const D = max(0.35, ...O.map(q => q.d)),
       // 0 at the edge … 1 in the middle (or at the back)
-      tiefe = q => {
-        const t = clamp(q.d / max(0.55, D * 0.92), 0, 1);
-        if (!hin) return t;
-        const s = ((q.x - (K[0] + K[1]) / 2) * hin[0] + (q.y - (K[2] + K[3]) / 2) * hin[1]) / (span || 1) + 0.5;
-        return clamp(min(1, s * 1.15) * (q.d < 0.12 ? 0.5 : 1), 0, 1);
-      };
+      // … where it is seen from one side only: 0 in front, 1 at the back
+      seite = q => ((q.x - (K[0] + K[1]) / 2) * hin[0] + (q.y - (K[2] + K[3]) / 2) * hin[1]) / (span || 1) + 0.5,
+      tiefe = q => (hin ? clamp(min(1, seite(q) * 1.15), 0, 1) : clamp(q.d / max(0.55, D * 0.92), 0, 1));
     for (const q of O) q.t = tiefe(q);
     const W = wahl(S, F, k),
       out = [],
@@ -224,9 +221,13 @@ export const GBPFLANZUNG = (() => {
         ny = -ny;
       }
       const x = p[0] + nx * ein,
-        y = p[1] + ny * ein;
-      if (GBFORM.drin(P, x, y) && frei(x, y, id, 0.9) && rnd(s * 13, k + 29) > 0.08) setz(id, x, y, gr);
-      rest--;
+        y = p[1] + ny * ein,
+        // seen from one side only: at the back nothing low stands along the edge
+        hint = hin && seite({ x, y }) > 0.72;
+      if (!hint && GBFORM.drin(P, x, y) && frei(x, y, id, 0.9) && rnd(s * 13, k + 29) > 0.06) {
+        setz(id, x, y, gr);
+        rest--;
+      }
       s += a;
     }
     gr++;
@@ -374,7 +375,18 @@ export const GBPFLANZUNG = (() => {
         g: 0,
       });
     });
-    return { pflanzen: out, arten: [...new Set(out.map(p => p.art))] };
+    // the leafy foot of the sward (not counted among the flowers)
+    const ab2 = max(0.4, sqrt(F / 700)),
+      boden = GBFORM.streu(P, ab2, k + 47).map((q, i) => ({
+        art: 'w_boden',
+        x: q[0],
+        y: q[1],
+        d: GBFORM.abstand(P, q[0], q[1]),
+        h: (ab2 / 0.4) * (0.85 + 0.3 * q[2]),
+        k: i * 7 + 1,
+        g: -2,
+      }));
+    return { pflanzen: out, boden, arten: [...new Set(out.map(p => p.art))] };
   }
   return { beet, wiese, STILE, WIESEN, abstand };
 })();

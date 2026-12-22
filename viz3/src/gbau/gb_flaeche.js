@@ -80,6 +80,8 @@ export const GBFLAECHE = (() => {
         t: 'gruen',
         m: 'gruen',
         ph: 0,
+        // a large bed takes fewer leaves to the plant: about 60 000 triangles, whatever its size
+        fein: clamp(Math.sqrt(95 / Q.pflanzen.length), 0.4, 1),
         liste: Q.pflanzen.map(p => ({ art: p.art, x: p.x, y: p.y, z: 0.03 + hoch(p.d), h: p.h, k: p.k })),
       });
       K.fl('Garten', 'Stauden im 9-cm-Topf (6 bis 8 je m²)', Q.pflanzen.length, 'Stück');
@@ -106,8 +108,9 @@ export const GBFLAECHE = (() => {
     { id: 'mohn', name: 'Mohn und Kornblume', text: 'rot und blau wie am Feldrand' },
     { id: 'hoch', name: 'hohes Gras', text: 'Rispen und Dolden, für Falter und Igel' },
   ];
-  // what the vegetation template lets grow there: a hay meadow, for poppies the edge of a field, for tall grass a fallow
-  const KLASSE = { bunt: 4, margerite: 4, mohn: 4, hoch: 4 };
+  // what the vegetation template lets grow there (bewuchs/bw_phaeno.js 31): the sward of a poor hay meadow without the flowers it draws elsewhere
+  const KLASSE = 31,
+    SCHNITT = [196, 268]; // … and is cut on the same days
   function wiese(K, T0, o, B) {
     const P = GBFORM.umriss(o.f),
       k = saat(o.f),
@@ -117,13 +120,13 @@ export const GBFLAECHE = (() => {
       t: 'gruen',
       m: 'gruen',
       ph: 0,
-      wiese: true,
-      liste: Q.pflanzen.map(p => ({ art: p.art, x: p.x, y: p.y, z: 0, h: p.h, k: p.k })),
+      schnitt: SCHNITT,
+      liste: [...Q.boden, ...Q.pflanzen].map(p => ({ art: p.art, x: p.x, y: p.y, z: 0, h: p.h, k: p.k })),
     });
     K.fl('Garten', 'Blumenwiesen-Saatgut aus der Region (4 g je m²)', r1(A));
     B.drape = true;
     B.bare = false;
-    B.klasse = KLASSE[o.wiese] || 4;
+    B.klasse = KLASSE;
     B.top = 0.7;
     B.info = { pflanzen: Q.pflanzen.length, arten: zaehle(Q.pflanzen) };
     return B;
@@ -131,8 +134,10 @@ export const GBFLAECHE = (() => {
 
   const wahl = (k, name, def, opt) => ({ k, name, def, opt });
   const RAENDER = GBWEG.RAENDER;
-  // the outline a type has when nobody drew one: w × d, softly swinging
-  const form = (k, wellig) => r => ({ p: GBFORM.rund(r.w, r.d, k, { wellig }), zu: true });
+  // the outline a type has when nobody drew one: w × d, softly swinging (saat: another one of the same kind)
+  const form =
+    (k, wellig) =>
+    (r, saat = 0) => ({ p: GBFORM.rund(r.w, r.d, k + saat, { wellig }), zu: true });
   const typen = (H, KLEIN) =>
     [
       {
@@ -201,7 +206,47 @@ export const GBFLAECHE = (() => {
       zeichen: T.zeichen,
       form: form(T.k, T.wellig),
     }));
+  // ---------------- the adviser's words (gb_regeln.js asks for them): [level, id, text, more] ----------------
+  const de = v => String(r1(v)).replace('.', ',');
+  function rat(typ, B, { schatten = [] } = {}) {
+    const o = B.o,
+      A = B.facts.grund,
+      I = B.extra || {},
+      out = [];
+    if (typ === 'beet-frei') {
+      const n = I.pflanzen || 0,
+        sonnig = o.pflanzung === 'stauden' || o.pflanzung === 'praerie';
+      if (sonnig && schatten.length)
+        out.push([
+          'hint',
+          'beet-schatten',
+          `Das Beet liegt unter ${schatten[0]} – die meisten dieser Stauden brauchen Sonne.`,
+          'Vier Stunden Sonne am Tag sollten es sein. Unter Bäumen halten sich Storchschnabel, Frauenmantel, Purpurglöckchen, Funkien und Farne; Baumwurzeln nehmen dem Beet viel Wasser.',
+        ]);
+      if (n)
+        out.push([
+          'tipp',
+          'stauden',
+          `${B.facts.name} ${de(A)} m²: ${n} Pflanzen in ${Object.keys(I.arten).length} Arten, zu dreien, fünfen und siebenen gesetzt.`,
+          'Im Oktober oder April pflanzen. Die Töpfe erst auslegen und von allen Seiten ansehen: Hohes in die Mitte, Niedriges an den Rand, nie in Reihen. Im ersten Sommer gießen, danach kommt das Beet allein zurecht; 5 cm Mulch sparen Wasser und Jäten. Die trockenen Stängel über den Winter stehen lassen – darin schlafen Wildbienen, an den Samen picken die Finken – und erst Ende Februar schneiden.',
+        ]);
+      else
+        out.push([
+          'tipp',
+          'beet-leer',
+          `Leeres Beet ${de(A)} m²: Platz für etwa ${round(A * 7)} Stauden.`,
+          'Den Rasen abstechen und kopfüber einbauen, 5 cm Kompost darüber, mulchen. Pflanzen aus der Bibliothek hineinsetzen oder oben eine Bepflanzung wählen.',
+        ]);
+    } else if (typ === 'wiese-frei')
+      out.push([
+        'tipp',
+        'wiese',
+        `Blumenwiese ${de(A)} m²: zweimal im Jahr mähen, Mitte Juli und Ende September, nicht düngen.`,
+        'Das Heu ein paar Tage liegen lassen, damit die Samen ausfallen, dann abräumen – auf magerem Boden blüht es am reichsten. Die Grasnarbe vor der Saat abtragen oder fräsen, mit Sand mischen, im September oder April säen (4 g je m²) und andrücken. Im ersten Jahr kommen Mohn und Kornblume, ab dem zweiten die Margeriten. Ein gemähter Streifen ringsum zeigt: das ist gewollt.',
+      ]);
+    return out;
+  }
   const SORTEN = { typen, klein: { 'beet-frei': beet, 'wiese-frei': wiese }, ganz: {} };
-  return { SORTEN, boden, saat, aussen, woelbe, PFLANZUNG, WIESEN, zaehle, glatt, rnd };
+  return { SORTEN, rat, boden, saat, aussen, woelbe, PFLANZUNG, WIESEN, zaehle, glatt, rnd };
 })();
 if (typeof window !== 'undefined') window.GBFLAECHE = GBFLAECHE;

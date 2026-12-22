@@ -204,7 +204,8 @@ gbau/gb_gelaende.js         # echt-bauen gelaende walls, terraces, steps, a sunk
 gbau/gb_gelaende_werk.js    # echt-bauen gelaende how they and the ponds, beds and terraces are built: digging, ballast, liner, course by course – pure (GBGELWERK)
 gbau/gb_form.js            # natur free forms: smooth lines and outlines, triangles, strokes by hand, drifts – pure (GBFORM)
 gbau/gb_weg.js             # natur-wege ways along a hand-drawn line: gravel, bark, slabs, stepping stones, boards; edgings; coverings for any outline – pure (GBWEG)
-gbau/gb_gruen.js            # natur-flaechen perennials, grasses, meadow flowers built from leaves, stems and heads, through the year – pure, imports nothing (GBGRUEN)
+gbau/gb_gruen_arten.js      # natur-flaechen the kinds of plants: size, colours, build, their year – data (GBARTEN)
+gbau/gb_gruen.js            # natur-flaechen perennials, grasses, meadow flowers built from leaves, stems and heads, through the year – pure (GBGRUEN)
 gbau/gb_pflanzung.js        # natur-flaechen what stands where in a bed: drifts, heights, the edge, light ones sprinkled through – pure (GBPFLANZUNG)
 gbau/gb_flaeche.js          # natur-flaechen beds and meadows with a natural outline – pure (GBFLAECHE)
 gbau/gb_mehr_formen.js     # natur paths, beds, meadows, places, mounds, hedges, fences, walls in free forms – pure
