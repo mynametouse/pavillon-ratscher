@@ -1098,8 +1098,10 @@ export const GGMIT = (() => {
       karte = q('.gg-mit-karte'),
       ziel = q('.gg-mit-ziel'),
       auf = q('.gg-mit-auf'),
-      _o = [0, 0, 0];
-    let offen = true,
+      _o = [0, 0, 0],
+      KLEIN = UI.klein(), // (a phone: the explanation stays folded until one wants it)
+      HOCH = () => host.clientWidth <= 700;
+    let offen = !KLEIN,
       txt = '',
       tz = '';
     function klapp(an) {
@@ -1140,6 +1142,10 @@ export const GGMIT = (() => {
     });
     for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
       karte.addEventListener(k, e => e.stopPropagation(), { passive: true });
+    if (KLEIN)
+      q('header').addEventListener('click', e => {
+        if (!e.target.closest('button')) klapp();
+      });
     return {
       el,
       klapp,
@@ -1155,7 +1161,7 @@ export const GGMIT = (() => {
         q('footer').hidden = !s;
         q('.gg-mit-balken').hidden = !s;
         karte.classList.remove('gut');
-        klapp(true);
+        klapp(!KLEIN || (s ? offen : true));
         this.auf();
       },
       geschafft() {
@@ -1214,22 +1220,24 @@ export const GGMIT = (() => {
           return;
         }
         punkt(welt(p), _o);
-        const W = host.clientWidth - (offen ? karte.offsetWidth + 20 : 0),
+        const hoch = HOCH(),
+          W = host.clientWidth - (offen && !hoch ? karte.offsetWidth + 20 : 0),
           H = host.clientHeight,
+          ob = hoch ? karte.offsetHeight + 62 : 48, // (upright the card lies across the top)
           hin = _o[2] < 0,
           a = M.A[M.ich],
           m = Math.hypot(a.x - p[0], a.y - p[1]);
         let x = hin ? W - _o[0] : _o[0],
           y = hin ? H : _o[1],
           w = 0;
-        const drin = !hin && x > 30 && x < W - 30 && y > 44 && y < H - 190;
+        const drin = !hin && x > 30 && x < W - 30 && y > ob - 4 && y < H - 190;
         if (!drin) {
           const cx = W / 2,
             cy = (H - 150) / 2,
             dx = x - cx,
             dy = y - cy;
           x = clamp(x, 34, W - 34);
-          y = clamp(y, 48, H - 196);
+          y = clamp(y, ob, H - 196);
           w = Math.round((Math.atan2(dy, dx) * 180) / Math.PI - 90);
         }
         const t = `${Math.round(x)},${Math.round(y)},${w},${m > 2 ? Math.round(m) : 0}`;
