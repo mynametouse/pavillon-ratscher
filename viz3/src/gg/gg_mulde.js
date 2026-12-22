@@ -7,8 +7,9 @@ import * as THREE from 'three';
 import { GBMULDE } from '../gbau/gb_mulde.js';
 export const GGMULDE = (() => {
   const R = GBMULDE;
-  function netz(material, M) {
-    const N = R.netz(M.D),
+  function netz(material, M0) {
+    const M = R.bereit(M0),
+      N = R.netz(M.D, 3600),
       n = N.pos.length / 2,
       P = new Float32Array(n * 3),
       U = new Float32Array(n * 3),
@@ -44,7 +45,7 @@ export const GGMULDE = (() => {
       mesh.position.y = z + 0.006;
     }
     function takt(c) {
-      if (!neu && Math.abs(c[0] - alt[0]) + Math.abs(c[1] - alt[1]) + Math.abs(c[2] - alt[2]) < 0.004) return false;
+      if (!neu && Math.abs(c[0] - alt[0]) + Math.abs(c[1] - alt[1]) + Math.abs(c[2] - alt[2]) < 0.015) return false;
       neu = false;
       for (let i = 0; i < 3; i++) alt[i] = c[i];
       const h = c[2] - (mesh.position.y - 0.006);

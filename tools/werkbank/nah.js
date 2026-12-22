@@ -152,4 +152,49 @@ NAH.griffe = (i, o = {}) => {
   WB.tafel(z, o.sp || 4);
   return log;
 };
+// steps played through in numbers: the worst of every grip and every carrying, only what is over a limit
+//   NAH.messe(0, 40)  → „11 Falko setzen firststiel-h  Hand 0.31 m · Gelenk 92° · …“
+// hand: metres from the hand to where it should lie (the median of the grip) · fuss: metres a standing foot slides from one picture to the next
+NAH.messe = (von = 0, bis = von, o = {}) => {
+  if (!window.SCHAU.B) NAH.lade();
+  const B = window.SCHAU.B,
+    aus = [],
+    fps = o.fps || 24,
+    med = L => L.sort((a, b) => a - b)[Math.floor(L.length / 2)] || 0,
+    max = L => Math.max(0, ...L);
+  for (let i = von; i <= bis; i++) {
+    B.zu(i);
+    B.spiel(true);
+    const G = new Map();
+    const N = Math.ceil(B.D.dauer * fps);
+    const alt = [0, 1, 2, 3].map(() => null);
+    for (let k = 0; k < N && B.i === i; k++) {
+      B.takt(1 / fps);
+      B.S.leute.forEach((q, w) => {
+        const f = F(w);
+        if (!f.g.visible) return;
+        const key = q.tut === 'griff' ? `${f.name} ${q.g.art} ${q.g.teil || ''}` : q.trag ? `${f.name} (${q.tut}) trägt` : `${f.name} (${q.tut})`,
+          m = f.mess,
+          e = G.get(key) || G.set(key, { n: 0, hand: [], gelenk: [], spitze: [], fuss: [], bock: 0 }).get(key);
+        e.n++;
+        e.hand.push(m.hand);
+        e.gelenk.push(m.gelenk);
+        e.spitze.push(m.spitze);
+        e.fuss.push(m.fuss);
+        const P = ['LeftFoot', 'RightFoot'].map(b => f.rig.n[b].wp.clone());
+        alt[w] = P;
+        const K = f._.K;
+        if (K && K.bock) e.bock = K.bock;
+      });
+    }
+    for (const [k, e] of G) {
+      const h = med(e.hand),
+        hx = max(e.hand),
+        g = med(e.gelenk);
+      if (h > (o.hand ?? 0.03) || g > (o.gelenk ?? 75) || o.alles)
+        aus.push(`${i + 1} ${k}  Hand ${h.toFixed(3)} (max ${hx.toFixed(2)}) Gelenk ${g.toFixed(0)}° n ${e.n}`);
+    }
+  }
+  return aus;
+};
 window.NAH = NAH;

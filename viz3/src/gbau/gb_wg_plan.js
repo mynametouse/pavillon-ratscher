@@ -233,14 +233,15 @@ export const GBWGPLAN = (() => {
       G.push(Object.assign({ wer, art, an: an.map(r3), n: nn, teil: null, mit: null, dauer: 5, zeit }, x));
     const dann = () => zeit++;
     // one brings a piece (heavy or long: two), sets it
-    const bring = (id, wer, nn, mit = null) => {
-      const an = mitte(id),
-        zwei = mit != null ? { mit } : {};
-      g(wer, 'holen', an, nn, Object.assign({ teil: id, dauer: 3 }, zwei));
+    // (x.stand, x.stand2: where they stand, when the piece cannot be reached from its own side – on a covered roof nobody works from below)
+    const bring = (id, wer, nn, mit = null, x = {}) => {
+      const an = x.an || mitte(id),
+        dazu = Object.assign({}, mit != null ? { mit } : null, x);
+      g(wer, 'holen', an, nn, Object.assign({ teil: id, dauer: 3 }, dazu));
       dann();
-      g(wer, 'tragen', an, nn, Object.assign({ teil: id, dauer: 4 }, zwei));
+      g(wer, 'tragen', an, nn, Object.assign({ teil: id, dauer: 4 }, dazu));
       dann();
-      g(wer, 'setzen', an, nn, Object.assign({ teil: id, dauer: 3 }, zwei));
+      g(wer, 'setzen', an, nn, Object.assign({ teil: id, dauer: 3 }, dazu));
       dann();
     };
     const L = [],
@@ -1235,7 +1236,7 @@ export const GBWGPLAN = (() => {
       () => {
         bring('wind-l', 0, VOR);
         bring('wind-r', 1, VOR);
-        bring('first-haube', 0, VOR, 1);
+        bring('first-haube', 0, VOR, 1, { stand: [0.45, r3(Y(D) + 0.8)], stand2: [-0.45, r3(Y(D) + 0.8)] });
         g(0, 'schrauben', [0.1, Y(D + VORN), ob(0.1) + 0.03], VOR, { dauer: 5 });
       }
     );
@@ -1254,8 +1255,8 @@ export const GBWGPLAN = (() => {
         setzt: ['blech-l', 'blech-r'],
       },
       () => {
-        bring('blech-l', 0, LINKS);
-        bring('blech-r', 1, RECHTS);
+        bring('blech-l', 0, LINKS, null, { stand: [r3(-xE - 0.6), r3(Y(0.4))] });
+        bring('blech-r', 1, RECHTS, null, { stand: [r3(xE + 0.6), r3(Y(0.4))] });
         g(0, 'schrauben', [-hw * 0.6, Y(0.05), ob(hw * 0.6) + 0.1], LINKS, { dauer: 5 });
         g(1, 'schrauben', [hw * 0.6, Y(0.05), ob(hw * 0.6) + 0.1], RECHTS, { dauer: 5 });
       }

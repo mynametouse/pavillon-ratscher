@@ -539,7 +539,11 @@ export const GBREGELN = (() => {
               ? `Teich in freier Form: dieses Stück fasst rund ${B.extra && B.extra.teich} Liter, die tiefste Stelle des Teichs mindestens 80 cm.`
               : ty === 'teich-rund' && o.w < 2.6
                 ? `Tümpel: rund ${B.extra && B.extra.teich} Liter Wasser – für Molche und Libellen genug; er darf im Sommer flach werden.`
-                : `${nm}: rund ${B.extra && B.extra.teich} Liter Wasser, die tiefste Stelle mindestens 80 cm.`,
+                : // echt-bauen gelaende: as deep as its width allows (gb_mulde.js)
+                  `${nm}: rund ${B.extra && B.extra.teich} Liter Wasser, die tiefste Stelle ${Math.round(((B.extra && B.extra.tief) || 0.8) * 100)} cm.` +
+                  (B.extra && B.extra.tief < 0.8
+                    ? ' Für 80 cm müsste er breiter sein, so friert er im strengen Winter durch.'
+                    : ''),
             (ty === 'teichfrei'
               ? 'In sanften Bögen abstecken – an scharfen Ecken wirft die Folie Falten; die Enden bleiben flache Kiesufer. '
               : '') +
@@ -858,7 +862,7 @@ export const GBREGELN = (() => {
             it.id,
             'tipp',
             'anbau-auf',
-            `„${nm}“ sitzt auf dem Dach ${bei}: unter der niedrigen Traufe könnte niemand stehen.${breite ? ` Es ist${breite}, so lang ist die Wand.` : ''}`,
+            `„${nm}“ sitzt auf dem Dach ${bei}: unter der Traufe wäre es zu niedrig.${breite ? ` Breite ${breite.trim().replace(' breit', '')}: so lang ist die Wand.` : ''}`,
             'So werden Terrassendächer an Bungalows gebaut: verzinkte Dachsparrenhalter gehen über der Außenwand durch die Deckung auf die Sparren des Hauses und tragen die Pfette über der Traufe; jede Durchdringung wird abgedichtet. Die Dachrinne des Hauses läuft darunter weiter. Die Sparren des Hauses müssen die Last tragen – vorher einen Zimmermann fragen. Ohne Eingriff ins Dach geht es frei davor.'
           );
         else if (A.flacher || A.tiefer || breite)

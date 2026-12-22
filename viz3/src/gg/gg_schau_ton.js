@@ -9,7 +9,8 @@
 //   schau:teil    a part comes to rest: wood, board, glass, stone, metal, gravel, by its weight
 // Everything goes through the game's effects volume (audio/audio.js) and gets quieter and duller with the distance from the eye.
 //   GGTON.umgebung({ raw: () => { ctx, sfx } | null, ohr: () => { p: [x, y, z], r: [rx, ry] }, schritt(x, y, laut), wo(wer),
-//                    tempo() → how much faster than in nature the film runs now, jetzt() })
+//                    tempo() → how much faster than in nature the film runs now, jetzt(), teilort(id) → where a part of the building sits,
+//                    geher() → [[who, x, y] …] the others while one builds by hand: their steps })
 //   GGTON.verbinde(KERN)  listens from now on · GGTON.spiele(art, [x, y, z] | null, { kg, p, laut, nach }) one sound · GGTON.still()
 //   GGTON.dauer(art, an)  a loop that is steered: { vol(0…1), tempo(rate), aus() } · GGTON.schlagen(art, an, n) the blow of a movement
 //   GGTON.probe(art | null)  a game of skill makes the sounds of this movement itself (gg_schau_leben.js)
@@ -17,7 +18,7 @@
 import { GGGRIFFE } from './gg_hand_griffe.js';
 import { GGKLANG } from './gg_schau_klang.js';
 export const GGTON = (() => {
-  const S = { gespielt: [], gerechnet: 0, ms: 0, an: true, stimmen: 0, probe: null };
+  const S = { gespielt: [], gerechnet: 0, ms: 0, an: true, stimmen: 0, probe: null, selbst: false };
   const LEER = { raw: () => null, ohr: () => null, schritt: null, wo: () => null, leerlauf: null };
   let U = LEER,
     KERN = null,
@@ -454,7 +455,7 @@ export const GGTON = (() => {
       faellig(L, H.takt, H.bei, L.nr < 0 ? -1 : a, b, (i, r) => hieb(L.art, L.an, r * H.bei.length + i));
       return;
     }
-    if ((L.art === 'tragen' || L.art === 'holen') && U.schritt && L.t >= L.naechst) {
+    if ((L.art === 'tragen' || L.art === 'holen') && U.schritt && !S.selbst && L.t >= L.naechst) {
       const p = (U.wo && U.wo(L.wer)) || L.an;
       if (p) U.schritt(p[0], p[1], 0.22);
       L.naechst = L.t + 0.52;
@@ -493,10 +494,20 @@ export const GGTON = (() => {
       laute(L, dt * tempo);
       if (L.t > L.dauer + 0.05) beende(L.wer);
     }
+    if (S.selbst && U.geher && U.schritt) for (const g of U.geher()) geht(g[0], g[1], g[2]);
     if (!LAUF.size && !schritt && aus) {
       aus();
       aus = null;
     }
+  }
+  // building by hand the others walk about freely: a step every 0.7 m (somebody put elsewhere makes none)
+  const FUSS = new Map();
+  function geht(w, x, y) {
+    const f = FUSS.get(w),
+      d = f ? Math.hypot(x - f[0], y - f[1]) : 9;
+    if (d < 0.7) return;
+    if (d < 2) U.schritt(x, y, 0.2);
+    FUSS.set(w, [x, y]);
   }
   function takten() {
     if (!aus && KERN && KERN.tick) aus = KERN.tick(takt, 'gg/gg_schau_ton');
@@ -516,17 +527,18 @@ export const GGTON = (() => {
     const t = Object.assign({}, plan && plan.get(d.id), d),
       a = stoff(t);
     if (!a) return;
+    const wo = d.an || (U.teilort && U.teilort(d.id)) || ort();
     // felt, fleece, foil: unrolled with a swish
     if (a === 'bahn') {
-      spiele('pinsel', d.an || ort(), { laut: 2 });
+      spiele('pinsel', wo, { laut: 2 });
       return;
     }
     if (a === 'topf') {
-      spiele('stein', d.an || ort(), { kg: 30, laut: 0.4 });
-      spiele('erdwurf', d.an || ort(), { laut: 0.5, nach: 0.05 });
+      spiele('stein', wo, { kg: 30, laut: 0.4 });
+      spiele('erdwurf', wo, { laut: 0.5, nach: 0.05 });
       return;
     }
-    spiele(a, d.an || ort(), { kg: t.kg, laut: Math.min(1, 0.5 + 0.09 * Math.log2(1 + (t.kg || 6))) });
+    spiele(a, wo, { kg: t.kg, laut: Math.min(1, 0.5 + 0.09 * Math.log2(1 + (t.kg || 6))) });
   }
   let vorab = null; // the stage stands on its first step before it says that it starts
   function start(d) {
@@ -539,6 +551,8 @@ export const GGTON = (() => {
     zuletzt = {};
     lastT = {};
     takte = [];
+    S.selbst = !!d && d.art === 'selbst';
+    FUSS.clear();
     const W = (d && d.plan) || (U.bau && (U.bau(d && d.id) || {}).plan),
       T = W && W.teile;
     folge = (W && W.schritte) || null;

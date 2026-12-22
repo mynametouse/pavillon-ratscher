@@ -264,7 +264,7 @@ export const GGSCHKERN = (() => {
     for (const s of [-1, 1]) {
       const w = [[0.23, 0.4], [0.245, 0.4], [0.345, 0.65], [0.33, 0.65]].map(([b, z]) => [b * s, z]);
       L.push({ t: 'prism', m: 'zink', ax: 'y', a0: 0.68, a1: 1.45, poly: s > 0 ? w : w.reverse() });
-      L.push({ t: 'stab', m: 'holz', von: [0.27 * s, 0.2, 0.735], bis: [0.075 * s, 1.52, 0.2], q: [0.036, 0.05] });
+      L.push({ t: 'stab', m: 'holz', von: [0.27 * s, 0.2, 0.66], bis: [0.075 * s, 1.52, 0.2], q: [0.036, 0.05] });
       L.push({ t: 'stab', m: 'stahl', von: [0.2 * s, 0.76, 0.5], bis: [0.24 * s, 0.68, 0.01], q: [0.03, 0.03] });
     }
     for (const p of L) {
@@ -284,7 +284,15 @@ export const GGSCHKERN = (() => {
     V.userData.noMerge = true;
     G.add(V);
     G.name = 'schau:karre';
-    return { G, voll: V };
+    // echt-bauen hand: who pushes it lifts it at the shafts – everything turns round the wheel's axle
+    const I = new THREE.Group();
+    I.position.set(0, 0.19, -1.5);
+    for (const e of [...G.children]) {
+      e.position.set(0, -0.19, 1.5);
+      I.add(e);
+    }
+    G.add(I);
+    return { G, voll: V, kipp: I };
   }
   // ---------------------------------------------------------------- a stand-in for a person ----------------------------------------------------------------
   // until the figure of gg/gg_hand.js has loaded (or where there is none): a plain jointed doll with the same calls
@@ -662,6 +670,7 @@ export const GGSCHKERN = (() => {
         k.G.visible = o.da && !B.fertig;
         k.G.position.set(o.x, o.z, -o.y);
         k.G.rotation.y = -o.az * RAD;
+        k.kipp.rotation.x = -(o.hub || 0); // echt-bauen hand
         k.voll.visible = !!o.voll;
         if (o.voll) k.voll.scale.setScalar(0.35 + 0.65 * o.rest);
       });
