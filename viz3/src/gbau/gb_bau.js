@@ -11,6 +11,8 @@
 // m is a material key (gb_3d.js MATS). build(typ, o) → { o, parts, cols, walks, doors, foot, facts, list }.
 import { GBWG } from './gb_wg.js'; // echt-bauen
 import { GBPASSREIN } from './gb_passung_rein.js'; // echt-bauen passung
+import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: walls, terraces, steps, mounds
+import { GBGELWERK } from './gb_gelaende_werk.js'; // echt-bauen gelaende: … and how they are built, step by step
 import { GBKAT } from './gb_katalog.js';
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 export const GBBAU = (() => {
@@ -54,6 +56,12 @@ export const GBBAU = (() => {
       // drawn out, rot: turned about the vertical
       ball(m, c, r, sz = 1, det = 1, x = null) {
         P.push(Object.assign({ t: 'ball', m, c, r, sz, det }, x));
+      },
+      // echt-bauen gelaende: a stone of a wall, a step, a slab – its outline and its two ends (gb_gelaende.js: netz makes its triangles)
+      stein(m, x) {
+        const p = Object.assign({ t: 'stein', m }, x);
+        p.a = GBGEL.huelle(p);
+        P.push(p);
       },
       // garten-pflanzen (V20s): a plant of a bed as the picture of its species – gbau/gb_karten.js draws two crossed cards in the picture
       // of the day; art: an id of the species of the beds (bewuchs/bw_arten.js BWARTEN.beet: salat, kohl, tomate, lavendel …), c: its
@@ -104,7 +112,7 @@ export const GBBAU = (() => {
       bt = n || '';
       bg = g == null ? '' : String(g);
     };
-    for (const f of ['box', 'prism', 'pipe', 'ball', 'plane', 'holz', 'fl', 'pflanze', 'huelle']) {
+    for (const f of ['box', 'prism', 'pipe', 'ball', 'plane', 'stein', 'holz', 'fl', 'pflanze', 'huelle']) {
       const put = K[f],
         A = f === 'holz' || f === 'fl' ? L : P;
       K[f] = (...a) => {
@@ -3327,6 +3335,7 @@ export const GBBAU = (() => {
       h = o.h,
       B = { zf: 0, zE: h, doors: [], RF: null, R: null, ver: 0 };
     if (T0.fl) return flaeche(K, T0, o, B);
+    if (T0.gel) return GBGEL.baue(K, T0, o, B); // echt-bauen gelaende: gb_gelaende.js
     if (T0.id === 'ding') return B; // feat/einrichtung-draussen: a thing on its own – nothing built, the thing is its furnishing (B.innen)
     if (T0.id === 'wassertank') {
       // a caged tank on a stand of squared timbers, high enough for a watering can under the tap (local +y)
@@ -3669,9 +3678,15 @@ export const GBBAU = (() => {
       K.fl('Garten', 'Insektenhotel: Bretter, Hartholzklötze mit Bohrlöchern 2–9 mm, Schilfhalme, Lehm', 1, 'Satz');
     } else if (T0.id === 'holzdeck') {
       // joists 6/12 on point foundations, larch boards 28 mm across them, fascia boards around; level also on a slope
+      // echt-bauen gelaende: every joist lies on something – from 28 cm on bearers 6/12 over the rows of foundations; a lower deck has
+      // no room for two layers of timber: a concrete slab on ballast under every joist
       const nj = Math.max(2, Math.ceil(o.w / 0.5) + 1),
-        fx = spread(-hw + 0.15, hw - 0.15, 1.4),
-        fy = spread(-hd + 0.15, hd - 0.15, 1.4);
+        hoch = h >= 0.28,
+        fx = hoch
+          ? spread(-hw + 0.15, hw - 0.15, 1.4)
+          : Array.from({ length: nj }, (_, i) => Math.max(-0.5, Math.min(0.5, -0.5 + i / (nj - 1))) * (o.w - 0.26)),
+        fy = spread(-hd + 0.15, hd - 0.15, 1.4),
+        zf = Math.max(0.01, h - (hoch ? 0.268 : 0.148));
       K.phase(2, { beton: 1, boden: 3 }); // garten-aufbau: the joists; their footings before, the boards after
       K.teil('Deckbalken');
       for (let i = 0; i < nj; i++) {
@@ -3680,10 +3695,17 @@ export const GBBAU = (() => {
           cast: false,
         });
       }
+      if (hoch) K.teil('Tragbalken');
+      if (hoch)
+        for (const y of fy)
+          K.box('holz', -hw + 0.03, hw - 0.03, y - 0.03, y + 0.03, zf, h - 0.148, 'x', {
+            cast: false,
+            wk: 'tragbalken',
+          });
       K.teil('Fundament');
       for (const x of fx)
         for (const y of fy)
-          K.box('beton', x - 0.12, x + 0.12, y - 0.12, y + 0.12, -0.05, Math.max(0.02, h - 0.148), 'z', {
+          K.box('beton', x - 0.12, x + 0.12, y - 0.12, y + 0.12, -0.05, zf, 'z', {
             cast: false,
           });
       K.teil('Terrassendiele');
@@ -3720,10 +3742,16 @@ export const GBBAU = (() => {
         K.walk(-0.5, 0.5, hd, hd + 0.3, h / 2);
       }
       K.holz('Garten', 'Unterkonstruktion', [6, 12], o.d, nj);
+      if (hoch) K.holz('Garten', 'Tragbalken', [6, 12], o.w, fy.length); // echt-bauen gelaende
       K.phase(3); // garten-aufbau
       K.fl('Garten', 'Dielen Lärche 28 mm', o.w * o.d);
       K.phase(1); // garten-aufbau
-      K.fl('Garten', 'Punktfundamente (Schraubfundament oder Beton im Schalrohr)', fx.length * fy.length, 'Stück');
+      if (hoch)
+        K.fl('Garten', 'Punktfundamente (Schraubfundament oder Beton im Schalrohr)', fx.length * fy.length, 'Stück');
+      else {
+        K.fl('Garten', 'Betonplatten als Auflager auf Schotter', fx.length * fy.length, 'Stück');
+        K.fl('Garten', 'Schotter 0/32, verdichtet', Math.round(o.w * o.d * 0.12 * 100) / 100, 'm³');
+      }
       B.top = h;
       B.terrasse = true;
     } else if (T0.id === 'hochbeet') {
@@ -4055,14 +4083,15 @@ export const GBBAU = (() => {
       funken: typ === 'feuerstelle' || typ === 'badezuber' || typ === 'grill',
       klein: T0.kind === 'klein',
       flaeche: !!T0.fl,
-      linie: T0.gruppe === 'Hecken und Zäune',
+      linie: T0.gruppe === 'Hecken und Zäune' || (!!T0.gel && T0.pflock === 'linie'), // (echt-bauen gelaende: a wall is a line too)
+      gel: (B.info && B.info.gel && B.info.gel.art) || null, // echt-bauen gelaende: 'mauer' | 'stuetz' | 'terrasse' …
       terrasse: !!B.terrasse,
       aufenthalt: ['laube', 'sauna', 'orangerie'].includes(o.innen) || ['pulthaus', 'kubus'].includes(typ),
       geschlossen: T0.kind === 'haus',
       glas: o.wand === 'glas',
       anbau: B.anbau || null, // garten-anbau (V20x): a lean-to { art, an: the wall it leans on, wand, licht, neig, flacher, tiefer }
     };
-    return {
+    const G = {
       typ,
       o: o0,
       parts: K.P,
@@ -4077,6 +4106,7 @@ export const GBBAU = (() => {
         roof: roofRect,
         door: B.door ? [B.door.a0, B.door.a1] : null,
         bare: B.bare !== undefined ? B.bare : T0.kind !== 'offen' || o.dach !== 'pergola',
+        bareL: B.bareL || null, // echt-bauen gelaende: the lawn goes there, rectangle by rectangle [[x0, x1, y0, y1] …]
         bareX: B.bareX || 0, // garten-wasser (V21f): no lawn this far beyond both ends either (the staked water's half discs)
         drape: !!B.drape,
         klasse: B.klasse || 0, // garten-pflanzen: what grows there by the vegetation template (1 lawn, 4 hay meadow; 0: as the map says)
@@ -4085,8 +4115,12 @@ export const GBBAU = (() => {
       facts,
       list: K.L,
       extra: extra || B.info || null,
+      phasen: B.phasen || null, // echt-bauen gelaende: the names and texts of its phases (gbau/gb_aufbau.js)
       innen, // garten-innen: { raum, liste, eigen } of gbau/gb_innen.js, or null
     };
+    // echt-bauen gelaende: how it is built, step by step, from these very parts – asked for only when it is shown (gb_gelaende_werk.js)
+    if (GBGELWERK.hat(typ)) G.werk = () => GBGELWERK.plan(G);
+    return G;
   }
   return {
     build,
