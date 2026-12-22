@@ -40,6 +40,9 @@ export const GB3D = (() => {
     dach_ziegel: () => MAT.roofRed,
     dach_gruen: () => P(0x6f7d46, { roughness: 1 }),
     dach_glas: () => MAT.glass,
+    // echt-bauen: twin-wall panels of polycarbonate – milky, a little of what stands behind them shows
+    wgsteg: () =>
+      P(0xe9f1f2, { roughness: 0.35, transparent: true, opacity: 0.46, side: THREE.DoubleSide, depthWrite: false }),
     moebel: () => MAT.larch,
     liner: () => dimIndoor(boardMat(0xecc98f, 0.09, false, { wear: 0.03 }), 0.6, 0.35),
     ofen: () => MAT.blacksteel,
@@ -532,6 +535,24 @@ export const GB3D = (() => {
         g.rotateY(Math.PI);
         g.translate(0, 0, -p.a0);
       }
+    } else if (p.t === 'stab') {
+      // echt-bauen: a bar of square cross-section at any slant from p.von to p.bis – braces, props, ladders, steel straps; q: [width,
+      // height] in metres, its height upright (or along p.n, e.g. a roof slope's normal for a strap lying on it)
+      const v0 = new THREE.Vector3(p.von[0], p.von[2], -p.von[1]),
+        v1 = new THREE.Vector3(p.bis[0], p.bis[2], -p.bis[1]),
+        dir = v1.clone().sub(v0),
+        len = dir.length() || 1e-3;
+      dir.divideScalar(len);
+      const up = p.n
+          ? new THREE.Vector3(p.n[0], p.n[2], -p.n[1])
+          : Math.abs(dir.y) > 0.98
+            ? new THREE.Vector3(1, 0, 0)
+            : new THREE.Vector3(0, 1, 0),
+        side = new THREE.Vector3().crossVectors(dir, up).normalize(),
+        hoch = new THREE.Vector3().crossVectors(side, dir);
+      g = new THREE.BoxGeometry(len, p.q[1], p.q[0]);
+      siteUV(g, p.von[0], p.von[2], p.von[1], 'x', [len, p.q[0]]);
+      g.applyMatrix4(new THREE.Matrix4().makeBasis(dir, hoch, side).setPosition(v0.add(v1).multiplyScalar(0.5)));
     } else if (p.t === 'pipe') {
       const seg = p.seg || (p.r > 0.15 ? 20 : p.r > 0.04 ? 12 : 8);
       if (p.scheibe) {

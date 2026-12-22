@@ -434,7 +434,9 @@ export const GBAUFBAU = (() => {
       P.zeilen = [...P.liste.holz, ...P.liste.fl].map(zeile);
       P.kurzzeilen = kurzliste(P.liste);
       const fn = v => (typeof v === 'function' ? v(B.o, B, P) : v);
-      if (DEF && DEF[ph]) [P.id, P.name, P.kurz, P.text] = DEF[ph](B.o, P);
+      // echt-bauen: a building may bring the names and texts of its phases along (gbau/gb_wg.js)
+      if (B.phasen && B.phasen[ph]) [P.id, P.name, P.kurz, P.text] = B.phasen[ph];
+      else if (DEF && DEF[ph]) [P.id, P.name, P.kurz, P.text] = DEF[ph](B.o, P);
       else if (!DEF && KLEIN[B.typ] && KLEIN[B.typ][ph - 1]) {
         P.name = KLEIN[B.typ][ph - 1][0];
         P.text = fn(KLEIN[B.typ][ph - 1][1]);
