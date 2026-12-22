@@ -489,6 +489,7 @@ export const HUELLE = (() => {
         kopf: W.kopf,
         traegt: W.traegt,
         last: W.last,
+        first: W.first,
         ops: W.ops,
         innen: W.innen,
         aussen: W.aussen,
@@ -522,8 +523,11 @@ export const HUELLE = (() => {
     festige,
     stufen,
     keys: () => [...H.keys()],
-    // how the building is built, for the lists: lined inside
-    stil: key => ({ innen: !!(H.get(key) && H.get(key).stil.innen) }),
+    // how the building is built, for the lists and the building plan: lined inside; its boards run along the wall ('a') or upright ('z')
+    stil: key => {
+      const s = (H.get(key) || {}).stil || {};
+      return { innen: !!s.innen, schalung: s.schalung || 'z' };
+    },
     // tests: what is built anew now
     stand: key => {
       const h = H.get(key);

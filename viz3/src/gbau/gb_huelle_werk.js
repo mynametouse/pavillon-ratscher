@@ -123,12 +123,7 @@ export const GBHWERK = (() => {
       w = id => L.find(q => q.id === id),
       vonZu = new Set(((c && c.neu) || []).map(e => e.von).filter(Boolean));
     for (const e of (c && c.neu) || [])
-      out.push(
-        `${R.name(e)} im ${seite(w(e.w))}en${e.von ? ' versetzt oder geändert' : ' neu'}`.replace(
-          'im Norden',
-          'im Norden'
-        )
-      );
+      out.push(`${R.name(e)} im ${seite(w(e.w))}en${e.von ? ' versetzt oder geändert' : ' neu'}`);
     for (const id of (c && c.zu) || []) {
       if (vonZu.has(id)) continue;
       const W = L.find(q => q.ops.some(o => o.id === id));

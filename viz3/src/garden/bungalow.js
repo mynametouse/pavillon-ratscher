@@ -160,6 +160,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       r,
       stil: {
         innen: true,
+        schalung: 'a',
         zarge: MATS.white,
         blatt: MATS.white,
         fenster: (G, h, W, o) => fensterKleid(G, W, o, laedenPlatz(W, o)),

@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { bild, eintrag, kurzL, lade } from './fixtures/garten_bauten.mjs';
 import { GBHREIN as R } from '../../src/gbau/gb_huelle_rein.js';
 import { GBHWERK } from '../../src/gbau/gb_huelle_werk.js';
+import { GBHPLAN } from '../../src/gbau/gb_huelle_plan.js';
 
 const M = await lade(
   'core/geo.js',
@@ -268,4 +269,202 @@ test('what it takes: a list, a price, the change in words', () => {
   // moved: the old window is used again and costs nothing
   const m = R.aendere(null, L, 'N0', { a: -0.3 }).c;
   assert.ok(GBHWERK.bedarf(L, m, {}).zeilen.some(z => z.teil === 'Fenster' && z.eur === 0));
+});
+
+test('an overhang cut back: never longer than today, never into the wall, the roof built again and taken back to the last vertex', () => {
+  const L = W('bungalow');
+  assert.deepEqual(L.dach, { W: 0.45, S: 0.5, N: 1.25 });
+  assert.deepEqual(R.ueberstand(null, L, 'W', 0.1).c, { zu: [], neu: [], dach: { W: 0.1 } });
+  assert.deepEqual(R.ueberstand(null, L, 'W', -3).c.dach, { W: R.UEBER });
+  for (const v of [0.45, 0.6, 9]) assert.equal(R.ueberstand(null, L, 'W', v).c, null, String(v));
+  // a wall without an overhang, nonsense: nothing
+  assert.equal(R.ueberstand(null, L, 'AE', 0.1), null);
+  assert.equal(R.norm({ dach: { W: 'x', Z: 0.1 } }, L), null);
+  assert.equal(R.ueberstand(R.ueberstand(null, L, 'W', 0.1).c, L, 'W', null).c, null);
+  for (const k of ['bungalow', 'washhouse']) {
+    const vor = jetztKurz(k),
+      n = drei(k),
+      D = W(k).dach;
+    for (const w of Object.keys(D)) {
+      assert.ok(HUELLE.baue(k, null, { [w]: R.UEBER }), w);
+      assert.notDeepEqual(jetztKurz(k), vor, w);
+      // the old roof does not stand in the new one: about as many triangles as before
+      assert.ok(Math.abs(drei(k) - n) < n * 0.12, `${k} ${w}: ${n} → ${drei(k)}`);
+    }
+    assert.ok(HUELLE.baue(k, null, null));
+    assert.deepEqual(jetztKurz(k), vor, k);
+  }
+  assert.match(GBHWERK.was(L, { zu: [], neu: [], dach: { W: 0.05 } }), /Dachüberstand im Westen auf 5 cm gekürzt/);
+  assert.ok(GBHWERK.bedarf(L, { zu: [], neu: [], dach: { W: 0.05 } }, {}).eur > 30);
+});
+
+// the box round the parts of one piece
+const kiste = parts => {
+  const k = [9e9, -9e9, 9e9, -9e9, 9e9, -9e9],
+    auf = (i, a, b) => {
+      k[2 * i] = Math.min(k[2 * i], a);
+      k[2 * i + 1] = Math.max(k[2 * i + 1], b);
+    };
+  for (const p of parts) {
+    if (p.t === 'prism') {
+      for (const [x, z] of p.poly) (auf(0, x, x), auf(2, z, z));
+      auf(1, p.a0, p.a1);
+    } else if (p.t === 'pipe') [0, 1, 2].forEach(i => auf(i, p.c[i] - ('xyz'[i] === p.ax ? p.len / 2 : p.r), p.c[i] + ('xyz'[i] === p.ax ? p.len / 2 : p.r)));
+    else [0, 1, 2].forEach(i => auf(i, p.a[2 * i], p.a[2 * i + 1]));
+  }
+  return k;
+};
+const abstand = (a, b) => Math.hypot(...[0, 1, 2].map(i => Math.max(0, a[2 * i] - b[2 * i + 1], b[2 * i] - a[2 * i + 1])));
+// the laws of a WERKPLAN (docs/plans/auftraege/echt-bauen.md) with what stands already (da)
+function gesetze(P, tag) {
+  const T = new Map(P.teile.map(t => [t.id, t])),
+    da = new Map(P.teile.filter(t => t.da).map(t => [t.id, t])),
+    oft = new Map();
+  assert.equal(T.size, P.teile.length, tag + 'ids are unique');
+  for (const t of P.teile) {
+    const k = kiste(t.p);
+    assert.ok(t.p.length && [0, 1, 2].every(i => k[2 * i + 1] - k[2 * i] > 1e-4), tag + t.id + ' has a size ' + k);
+    assert.ok(t.kg > 0 && t.name && t.m && t.lager, tag + t.id);
+  }
+  assert.ok(P.annahmen.length >= 3 && P.annahmen.some(a => a.art === 'angenommen'));
+  P.schritte.forEach((s, i) => {
+    const an = tag + s.id + ': ';
+    assert.equal(s.nr, i + 1);
+    for (const k of ['titel', 'was', 'achten', 'fehler']) assert.ok(s[k] && s[k].length > 3, an + k);
+    assert.ok(s.werkzeug.length && s.griffe.length && s.minuten > 0 && s.leute >= 1, an);
+    assert.ok(!/undefined|NaN|null|\[object/.test(JSON.stringify([s.titel, s.was, s.achten, s.fehler, s.sicher, s.werkzeug, s.material])), an + s.was);
+    for (const id of s.nimmt) assert.ok(da.delete(id), an + 'takes ' + id);
+    const neu = s.setzt.map(id => {
+      assert.ok(T.has(id) && !T.get(id).da, an + 'sets ' + id);
+      oft.set(id, (oft.get(id) || 0) + 1);
+      return T.get(id);
+    });
+    for (const t of neu) {
+      const k = kiste(t.p);
+      if (k[4] > 0.03) assert.ok([...da.values(), ...neu.filter(e => e !== t)].some(e => abstand(k, kiste(e.p)) <= 0.03), an + t.id + ' hangs in the air');
+      // (gravel comes in the wheelbarrow)
+      if (t.lager !== 'schuett' && (t.kg > 25 || (t.mass && t.mass[2] > 300))) assert.ok(s.leute >= 2 && s.griffe.some(g => g.teil === t.id && g.mit !== null), an + t.id + ' needs two');
+    }
+    for (const t of neu) da.set(t.id, t);
+    for (const g of s.griffe) {
+      assert.ok(g.wer >= 0 && g.wer <= 3 && g.mit !== g.wer && g.an.length === 3 && g.an.every(Number.isFinite) && g.dauer > 0, an + JSON.stringify(g));
+      assert.ok(!g.teil || T.has(g.teil), an + g.teil);
+    }
+  });
+  for (const t of P.teile) {
+    assert.equal(oft.get(t.id) || 0, t.da ? 0 : 1, tag + t.id + ' is set once');
+    assert.equal(da.has(t.id), !t.hilf, tag + t.id + ' stays or goes');
+  }
+  // what stands in the end stands beside each other, not in each other
+  const E = [...da.values()].filter(t => !t.fest).flatMap(t => t.p.filter(p => p.t === 'box').map(p => [t.id, p.a]));
+  E.forEach(([i, a], x) =>
+    E.slice(x + 1).forEach(([j, b]) => {
+      if (i !== j) assert.ok([0, 1, 2].some(q => Math.min(a[2 * q + 1], b[2 * q + 1]) - Math.max(a[2 * q], b[2 * q]) < 0.006), `${tag}${i} stands in ${j}`);
+    })
+  );
+  return da;
+}
+const STIL = k => Object.assign({ haus: BUILD[k].short, gen: 'des Hauses' }, HUELLE.stil(k));
+
+test('the building plan of an opening: props before the header, the header before the saw outside, the props gone before the window', () => {
+  const L = W('bungalow'),
+    c = R.dazu(null, L, 'W', 'fenster', 1.8, 0.6).c,
+    J = GBHPLAN.auftraege(L, c);
+  assert.deepEqual(J, [{ id: 'n1', art: 'neu', w: 'W', neu: 1, alt: null }]);
+  const P = GBHPLAN.plan(L, c, J[0], STIL('bungalow')),
+    nr = id => P.schritte.findIndex(s => s.id === id);
+  gesetze(P, 'W: ');
+  assert.equal(P.name, 'Fenster im Westen einsetzen');
+  const reihe = ['klaeren', 'anzeichnen', 'zuschneiden', 'stuetzen', 'innen', 'stiele', 'sturz', 'riegel', 'aufschneiden', 'loesen', 'rahmen', 'anschliessen', 'innen-zu', 'fertig'];
+  assert.deepEqual(P.schritte.map(s => s.id), reihe);
+  assert.ok(nr('stuetzen') < nr('sturz') && nr('sturz') < nr('aufschneiden') && nr('aufschneiden') < nr('loesen') && nr('loesen') < nr('rahmen'));
+  // a wall that carries sends to the carpenter, and no sentence promises that it holds
+  assert.match(P.schritte[0].sicher, /vorher einen Zimmermann oder Statiker/);
+  assert.match(P.schritte[nr('sturz')].sicher, /Zimmermann/);
+  // the old boards of the field go one by one, those round it stay
+  assert.ok(P.schritte[nr('aufschneiden')].nimmt.filter(id => /^alt-brett/.test(id)).length >= 4 && P.teile.find(t => t.id === 'da-aussen').da);
+  // a wall that carries nothing: no props
+  const c2 = R.dazu(null, L, 'AS', 'fenster', -3.2, 0.6, 1.25, 1.75).c,
+    P2 = GBHPLAN.plan(L, c2, GBHPLAN.auftraege(L, c2)[0], STIL('bungalow'));
+  gesetze(P2, 'AS: ');
+  assert.ok(!P2.schritte.some(s => s.id === 'stuetzen' || s.id === 'loesen'));
+});
+
+test('one job for a window moved in its wall, two for one that changes the wall; closing goes with the boards: studs behind level ones, rails behind upright ones', () => {
+  const L = W('bungalow'),
+    m = R.aendere(null, L, 'W0', { s: 1.2 }).c;
+  assert.deepEqual(GBHPLAN.auftraege(L, m).map(j => j.art), ['anders']);
+  const zu = R.schliesse(null, L, 'S1').c,
+    P = GBHPLAN.plan(L, zu, GBHPLAN.auftraege(L, zu)[0], STIL('bungalow'));
+  gesetze(P, 'S1: ');
+  assert.ok(P.teile.filter(t => /^gefach/.test(t.id)).every(t => t.p[0].g === 'z') && P.teile.filter(t => /^neu-brett/.test(t.id)).every(t => t.p[0].g === 'x'));
+  const L2 = W('washhouse'),
+    zu2 = R.schliesse(null, L2, 'W0').c,
+    P2 = GBHPLAN.plan(L2, zu2, GBHPLAN.auftraege(L2, zu2)[0], STIL('washhouse'));
+  gesetze(P2, 'W0: ');
+  assert.ok(P2.teile.filter(t => /^gefach/.test(t.id)).every(t => t.p[0].g === 'x') && P2.teile.filter(t => /^neu-brett/.test(t.id)).every(t => t.p[0].g === 'z'));
+  // taken to another wall: closed here, set there
+  const c = { zu: ['S1'], neu: [{ id: 1, von: 'S1', w: 'W', art: 'fenster', a: 1.8, b: 0.6, s: 1.1, h: 1.8 }] };
+  assert.deepEqual(GBHPLAN.auftraege(L, R.norm(c, L)).map(j => j.art + j.w), ['neuW', 'zuS']);
+});
+
+test('the laws hold for some hundred changes at random, in both buildings', () => {
+  let s = 11,
+    n = 0;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647,
+    pick = a => a[Math.floor(rnd() * a.length)],
+    je = {};
+  for (let i = 0; i < 260; i++) {
+    const k = pick(['bungalow', 'washhouse']),
+      L = W(k);
+    let c = null;
+    for (let q = 0; q < 1 + Math.floor(rnd() * 3); q++) {
+      const w = pick(L),
+        e = pick(R.stand(c, L)),
+        art = pick(['fenster', 'fenster', 'tuer', 'durch', 'dtuer']),
+        r = [
+          () => R.dazu(c, L, w.id, art, w.a0 + rnd() * (w.a1 - w.a0), pick(R.ARTEN[art].b)),
+          () => e && R.aendere(c, L, e.id, { a: e.a + (rnd() - 0.5) * 1.5 }),
+          () => e && R.aendere(c, L, e.id, { b: e.b + (rnd() - 0.5) * 0.8 }),
+          () => e && R.aendere(c, L, e.id, { s: e.s + (rnd() - 0.5) * 0.6 }),
+          () => e && R.schliesse(c, L, e.id),
+        ][Math.floor(rnd() * 5)]();
+      if (r) c = r.c;
+    }
+    const J = GBHPLAN.auftraege(L, c);
+    // every change is somebody's job
+    assert.equal(J.length, c ? c.neu.length + c.zu.filter(id => !c.neu.some(e => e.von === id && L.find(q => q.id === e.w).ops.some(o => o.id === id))).length : 0);
+    for (const j of J) {
+      const P = GBHPLAN.plan(L, c, j, STIL(k));
+      n++;
+      je[j.art] = (je[j.art] || 0) + 1;
+      gesetze(P, `${k} ${P.name} ${JSON.stringify(c)}: `);
+    }
+  }
+  assert.ok(n > 200 && Object.keys(je).length === 3 && Object.values(je).every(v => v > 15), n + ' ' + JSON.stringify(je));
+});
+
+// ---------------- the draft's side: gbau/gb_huelle.js, last here – it keeps what it applies ----------------
+test('in a draft: what is built on finds the openings and the roof as they are now, and all goes back', async () => {
+  const { GBHUELLE, HAUSWAENDE } = await lade('garden/site_base.js', 'gbau/gb_huelle.js'),
+    zeig = k => HAUSWAENDE[k].map(e => e.oeff.map(o => [o.a, o.b].map(v => v.toFixed(2)).join('-') + (o.tuer ? 'T' : '')).join(' ')),
+    heute = zeig('bungalow'),
+    vor = jetztKurz('bungalow');
+  // the back gable and the annex's south wall are one line there: a window of the annex shows in it at its place
+  const u = { bungalow: { zu: ['S1'], neu: [{ id: 1, w: 'AS', art: 'fenster', a: -3.2, b: 0.6, s: 1.25, h: 1.75 }], dach: { W: 0.05 } } };
+  assert.ok(GBHUELLE.setze(u));
+  assert.deepEqual(GBHUELLE.aend('bungalow'), u.bungalow);
+  assert.notDeepEqual(zeig('bungalow'), heute);
+  assert.equal(zeig('bungalow')[0], '0.50-1.10 3.60-4.40T');
+  assert.ok(!GBHUELLE.setze(u), 'the same again changes nothing');
+  assert.match(GBHUELLE.listeText(u), /Bungalow: .*Fenster im Süden neu.*geschlossen.*Dachüberstand im Westen/);
+  // the building taken away in the draft: its hull as built
+  assert.ok(GBHUELLE.setze(u, k => k === 'bungalow') && GBHUELLE.aend('bungalow') === null);
+  assert.ok(GBHUELLE.setze(u) && GBHUELLE.setze({}));
+  assert.deepEqual(zeig('bungalow'), heute);
+  assert.deepEqual(jetztKurz('bungalow'), vor);
+  // a gable says where the ridge post stands
+  const S = GBHUELLE.waende('bungalow').find(q => q.id === 'S');
+  assert.equal(S.first, 0);
+  assert.ok(GBHWERK.rat(S, { neu: true, art: 'fenster', a: 0.1, b: 0.6, s: 1, h: 1.8 }, 9).some(z => z.warn && /Pfosten unter dem First/.test(z.text)));
 });

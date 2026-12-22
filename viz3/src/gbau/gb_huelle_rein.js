@@ -332,6 +332,7 @@ export const GBHREIN = (() => {
     ABST,
     KOPF,
     TUERH,
+    UEBER,
     ARTEN,
     istTuer,
     istDurch,
