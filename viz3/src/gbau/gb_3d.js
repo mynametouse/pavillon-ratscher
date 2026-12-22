@@ -18,6 +18,7 @@ import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBKARTEN } from './gb_karten.js';
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
+import { GBB3D } from './gb_budget_3d.js'; // natur-budget
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 export const GB3D = (() => {
@@ -483,6 +484,8 @@ export const GB3D = (() => {
     if (o && (o.alter === 'grau' || o.alter === 'moos'))
       return alt(key, mat(key, Object.assign({}, o, { alter: 'neu' })), o);
     const F = GBKAT.FARBEN.find(f => f.id === o.farbe) || GBKAT.FARBEN[0];
+    const nb = GBB3D.mat(key, o, F, MC); // natur-budget: the cladding by its wood, shutters, copper
+    if (nb) return nb;
     const k = key === 'fassV' || key === 'fassH' || key === 'trim' ? key + ':' + F.id : key;
     if (MC[k]) return MC[k];
     let m;
@@ -504,7 +507,7 @@ export const GB3D = (() => {
     ROHW = new Set(['natur', 'honig', 'grau']);
   const GRIME_ALT = [0.5, 0.55, 0.11, 0.16];
   function alt(key, base, o) {
-    const k = key + ':' + o.farbe + ':' + o.alter;
+    const k = key + ':' + o.farbe + ':' + o.alter + (o.qHolz || ''); // (natur-budget: … and its wood)
     if (ALT[k]) return ALT[k];
     const S = window.GBSTILE,
       c =
@@ -1098,6 +1101,7 @@ export const GB3D = (() => {
             : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
         [hx, hy] = toSite(r, d.x, d.y),
         a = [d.dir * r.c, d.dir * r.s];
+      if (!d.tor && (o.qEisen || o.qSprossen)) GBB3D.tuer(leaf, d, h, o, mat('trim', o)); // natur-budget: smith's ironwork, glazing bars
       const D = hingeDoor(key, leaf, {
         hx,
         hy,

@@ -14,6 +14,7 @@
 // the list like the planned things, with year, state, cost and hours (o.umbau of jahre: gbau/gb_umbau_rein.js jobs).
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
+import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
 export const GBPROJ = (() => {
   const VON = 2026,
     BIS = 2040;
@@ -108,6 +109,7 @@ export const GBPROJ = (() => {
     else if (f.linie) h = o.w * (STD[typ] || 1);
     else if (f.flaeche || typ === 'holzdeck') h = o.w * o.d * (STD[typ] || 0.3);
     else h = STD[typ] || 6;
+    if (B.list) h += GBBDAT.stunden(B.list); // natur-budget: base, shutters, insulation … take their time
     return Math.max(1, Math.round(h));
   }
   // ---------------- plants: a rough price at the nursery with what protects them – an estimate ----------------

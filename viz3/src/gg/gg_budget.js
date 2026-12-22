@@ -1,0 +1,232 @@
+// ===================== natur-budget 5: „Budget“ – what a planned building may cost, and what it gets for it (GGBUDGET) =====================
+// Falko, 22.12.2026, 23:04: „… wie hoch das Budget dann eben ist … pro Gebäude … wenigstens 3 oder mehrere oder vielleicht auch eine freie Budgetangabe …
+// mit der das Gebäude dann gebaut wird.“ A section of the properties (GG.eigenschaften.teil, order 11, through the queue GGQ): four levels with their
+// price, a slider and a field for any sum. While the slider is drawn only this building changes in the 3D garden (GB3D.sync with a stand-in, nothing
+// saved, no adviser); letting go is one GBAU.setze – one step of the one „Rückgängig“. The rules are GBBUDGET's (gbau/gb_budget.js, pure). What was
+// chosen by hand stays, with a small lock that opens on a click. Without the frame: GGBUDGET.setze(id, euro), .stufe(id, 'solide'), .loese(id, key).
+// Nothing runs before the mode starts: the module only registers its section.
+import { GBAU } from '../gbau/gb_modus.js';
+import { GB3D } from '../gbau/gb_3d.js';
+import { GBBUDGET } from '../gbau/gb_budget.js';
+export const GGBUDGET = (() => {
+  const R = GBBUDGET,
+    eur = R.euro,
+    esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
+    de = (v, n = 1) => (+v).toFixed(n).replace('.', ',');
+  const item = id => (GBAU.state ? GBAU.state.items.find(q => q.id === id) : null) || null;
+  const SCHLOSS =
+    '<svg class="gg-ic" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>';
+  const S = { vorschau: 0, ms: 0 };
+  // ---------------------------------------------------------------- the state of a building ----------------------------------------------------------------
+  // what it costs as it stands, what its budget is, what stays as it is
+  function stand(it) {
+    const fest = R.vonHand(it.typ, it.o),
+      W = R.wie(it.typ, it.o),
+      b = it.o.budget || null,
+      e = b ? b.e : W.eur,
+      F = R.fuer(it.typ, it.o, e, { fest });
+    return { fest, W, b, e, F, St: R.stufen(it.typ, it.o, { fest }) };
+  }
+  // the options and the memory of a budget for a sum
+  function werte(it, e, fest) {
+    const F = R.fuer(it.typ, it.o, e, { fest });
+    if (!F) return null;
+    const v = Object.assign({}, F.vals),
+      budget = { e: Math.round(e), v: Object.assign({}, F.vals) };
+    delete budget.v.w;
+    delete budget.v.d;
+    if (fest.size) budget.fest = [...fest];
+    if (F.kleiner) budget.gr = [F.wunsch.w, F.wunsch.d];
+    return { F, vals: Object.assign(v, { budget }) };
+  }
+  // ---------------------------------------------------------------- changes ----------------------------------------------------------------
+  function setze(id, e, opt = {}) {
+    const it = item(id);
+    if (!it || !R.geht(it.typ) || !Number.isFinite(e)) return false;
+    const fest = opt.fest || R.vonHand(it.typ, it.o),
+      X = werte(it, R.klemm(e, 0, 99999), fest);
+    if (!X) return false;
+    VOR = 0;
+    return GBAU.setze(id, X.vals);
+  }
+  function stufe(id, name) {
+    const it = item(id);
+    if (!it) return false;
+    const fest = R.vonHand(it.typ, it.o),
+      s = R.stufen(it.typ, it.o, { fest }).find(q => q.id === name);
+    return !!s && setze(id, s.eur, { fest });
+  }
+  // a lock opened: the budget chooses this again (all: every lock)
+  function loese(id, k) {
+    const it = item(id);
+    if (!it) return false;
+    const fest = R.vonHand(it.typ, it.o);
+    if (k) fest.delete(k);
+    else fest.clear();
+    const e = it.o.budget ? it.o.budget.e : R.wie(it.typ, it.o).eur;
+    return setze(id, e, { fest });
+  }
+  // the budget follows what was built: the sum becomes the price, nothing else changes
+  function folge(id) {
+    const it = item(id);
+    if (!it) return false;
+    const fest = R.vonHand(it.typ, it.o),
+      b = Object.assign({}, it.o.budget, { e: R.wie(it.typ, it.o).eur });
+    if (fest.size) b.fest = [...fest];
+    delete b.gr;
+    return GBAU.setze(id, { budget: b });
+  }
+  // ---------------------------------------------------------------- while the slider is drawn ----------------------------------------------------------------
+  let VOR = 0, // the building shown otherwise than it is planned
+    vorKey = '';
+  function vorschau(it, e) {
+    const X = werte(it, e, R.vonHand(it.typ, it.o));
+    if (!X) return null;
+    const k = it.id + '|' + X.F.i + '|' + X.vals.w + '×' + X.vals.d;
+    if (k !== vorKey || !VOR) {
+      const t0 = performance.now(),
+        // (the sum is left out: only another rung builds anew)
+        o = Object.assign({}, it.o, X.vals);
+      delete o.budget;
+      vorKey = k;
+      VOR = it.id;
+      GB3D.sync(GBAU.state.items.map(q => (q.id === it.id ? Object.assign({}, q, { o }) : q)));
+      S.vorschau++;
+      S.ms = +(performance.now() - t0).toFixed(1);
+    }
+    return X.F;
+  }
+  function zurueck() {
+    if (!VOR) return;
+    VOR = 0;
+    vorKey = '';
+    GB3D.sync(GBAU.state.items);
+  }
+  // let go without a change (drawn back to where it began: the browser says nothing): as it was
+  if (typeof window !== 'undefined')
+    for (const k of ['pointerup', 'pointercancel'])
+      window.addEventListener(
+        k,
+        () => {
+          if (VOR) setTimeout(zurueck, 80);
+        },
+        true
+      );
+  // ---------------------------------------------------------------- the section ----------------------------------------------------------------
+  const zeileStufe = (F, e) => {
+    if (F.fehlt)
+      return `<p class="gg-budget-t fehlt">Dafür reicht es nicht: Schon ganz einfach gebaut kostet es ${eur(e + F.fehlt)}. Es fehlen ${eur(F.fehlt)}.</p>`;
+    const k = F.kleiner
+      ? `Für ${eur(e)} gibt es das Haus kleiner: <b>${de(F.kleiner.w)} × ${de(F.kleiner.d)} m</b> statt ${de(F.kleiner.statt.w)} × ${de(F.kleiner.statt.d)} m – einfach gebaut, aber fest und dicht.`
+      : `<b>${esc(F.stufe.name)}</b>${F.genau ? ': ' + esc(F.stufe.text) + '.' : ', dazu ' + esc(F.dazu.map(klein).join(', ')) + '.'}`;
+    return `<p class="gg-budget-t">${k}</p>`;
+  };
+  const klein = t => t.replace(/^(Eine?|Das|Ein) /, w => w.toLowerCase());
+  const zeileNaechste = F =>
+    F.fehlt
+      ? ''
+      : F.naechste
+        ? `<button type="button" class="gg-budget-n" data-bg="dazu" data-e="${F.naechste.eur}" title="Dazunehmen"><b>+ ${eur(F.naechste.plus)}</b><span>${esc(F.naechste.was)}<small>${esc(F.naechste.nutzen)}</small></span></button>`
+        : `<p class="gg-budget-t leise">Mehr braucht dieses Haus nicht${F.rest >= 50 ? ` – ${eur(F.rest)} bleiben übrig` : ''}.</p>`;
+  function tabelle(it, St, jetzt) {
+    const L = St.map(s => R.wie(it.typ, s.o)),
+      z = (name, f, titel) =>
+        `<tr${titel ? ` title="${esc(titel)}"` : ''}><th>${name}</th>${L.map((w, i) => `<td${St[i].id === jetzt ? ' class="on"' : ''}>${f(w)}</td>`).join('')}</tr>`,
+      Q = [...new Set(L.flatMap(w => Object.values(w.quelle)).filter(Boolean))];
+    return (
+      `<table class="gg-budget-tab"><tr><th></th>${St.map(s => `<td${s.id === jetzt ? ' class="on"' : ''}><i>${s.name === 'Hochwertig' ? 'Hochw.' : s.name === 'Besonders' ? 'Besond.' : s.name}</i></td>`).join('')}</tr>` +
+      z('Material €', w => eur(w.eur).replace(' €', ''), 'Alles gekauft, ohne Arbeit') +
+      z('selbst, Std.', w => w.std, 'Deine Arbeit, geschätzt') +
+      z(
+        'mit Firma €',
+        w => eur(w.firma).replace(' €', ''),
+        'Material und Lohn eines Zimmerers, geschätzt: 70 € die Stunde'
+      ) +
+      z('Dach, Jahre', w => w.jahre.dach || '–', 'Bis es neu gedeckt werden muss') +
+      z('Wände, Jahre', w => w.jahre.wand, 'Bis die Schalung neu muss') +
+      z('Fundament, J.', w => w.jahre.fund, 'Bis es nachgerichtet werden muss') +
+      (L[0].schnee
+        ? z(
+            'Schnee',
+            w => (w.schnee.fach >= 9.95 ? '10×' : de(w.schnee.fach, w.schnee.fach < 3 ? 1 : 0) + '×'),
+            'So viel mal mehr Schnee, als man in Ratscher rechnen muss, trägt das Dach – überschlägig'
+          )
+        : '') +
+      z('Sturm, km/h', w => w.sturm.kmh, 'Bis zu dieser Böe hebt es nicht ab – überschlägig, mit Sicherheit') +
+      z(
+        'Pflege im Jahr',
+        w => `${w.pflege.eur} €<br>${de(w.pflege.std, w.pflege.std % 1 ? 1 : 0)} Std.`,
+        'Streichen, Rinne, Rücklage für Dach und Wände'
+      ) +
+      '</table>' +
+      `<details class="gg-budget-q"><summary>Woher die Zahlen kommen</summary><p>Preise und Stunden: Richtwerte wie in der Holz- und Materialliste. Jahre: ${esc(Q.join('; '))}. Schnee und Sturm überschlägig gerechnet – das ersetzt keinen Statiker.</p></details>`
+    );
+  }
+  function html(id) {
+    const it = item(id);
+    if (!it || !R.geht(it.typ)) return '';
+    const { fest, W, b, e, F, St } = stand(it),
+      jetzt = F.genau && !F.kleiner && !F.fehlt ? F.stufe.id : '',
+      min = Math.max(100, Math.floor((St[0].eur * 0.45) / 50) * 50),
+      max = Math.ceil((St[3].eur * 1.06) / 50) * 50,
+      pos = v => (100 * (v - min)) / (max - min),
+      offen = !!(window.GG && GG.falt && GG.falt.offen('eig:budget-was')),
+      mehr = b && W.eur > b.e + 20;
+    let h =
+      `<div class="gg-budget" data-id="${id}"><div class="gg-budget-k"><span class="gg-mono">Budget</span><label><input type="number" data-bg="zahl" min="0" max="99999" step="10" value="${Math.round(e)}" aria-label="Budget in Euro"> €</label></div>` +
+      `<div class="gg-budget-s" role="group" aria-label="Budgetstufe">${St.map(s => `<button type="button" data-bg="stufe" data-s="${s.id}" aria-pressed="${s.id === jetzt}" title="${esc(s.name + ': ' + s.text)}"><b>${s.name}</b><small>${eur(s.eur)}</small></button>`).join('')}</div>` +
+      `<div class="gg-budget-r"><input type="range" data-bg="regler" min="${min}" max="${max}" step="10" value="${Math.round(e)}" aria-label="Budget">${St.map(s => `<i style="left:calc(8px + (100% - 16px) * ${(pos(s.eur) / 100).toFixed(4)})"></i>`).join('')}</div>` +
+      `<div class="gg-budget-w">${zeileStufe(F, e)}${zeileNaechste(F)}</div>`;
+    if (mehr)
+      h += `<p class="gg-note warn"><span>So, wie es jetzt dasteht, kostet es ${eur(W.eur)} – ${eur(W.eur - b.e)} mehr als das Budget.</span></p><div class="gg-akt"><button type="button" class="gg-btn sm" data-bg="passe">Einfacher bauen</button><button type="button" class="gg-btn sm" data-bg="folge">Budget erhöhen</button></div>`;
+    if (fest.size)
+      h += `<div class="gg-budget-f"><span>Von dir gewählt, bleibt so:</span>${[...fest].map(k => `<button type="button" data-bg="loese" data-k="${k}" title="Lösen – dann wählt wieder das Budget">${SCHLOSS}${esc(R.NAME[k] || k)}: ${esc(R.wertText(it.typ, it.o, k))}</button>`).join('')}</div>`;
+    h += `<details class="gg-falt gg-budget-d" data-falt="eig:budget-was"${offen ? ' open' : ''}><summary><span class="gg-falt-n">Was du dafür bekommst</span><span class="gg-falt-w">${W.jahre.dach ? `Dach ${W.jahre.dach} J. · ` : ''}Sturm ${W.sturm.kmh}</span></summary>${tabelle(it, St, jetzt)}</details></div>`;
+    return h;
+  }
+  // the slider in the hand: the building and the words follow, the panel's elements stay
+  function live(t, id) {
+    const it = item(id);
+    if (!it || t.dataset.bg !== 'regler') return;
+    const e = +t.value,
+      F = vorschau(it, e),
+      box = t.closest('.gg-budget');
+    if (!F || !box) return;
+    const w = box.querySelector('.gg-budget-w'),
+      z = box.querySelector('[data-bg="zahl"]'),
+      jetzt = F.genau && !F.kleiner && !F.fehlt ? F.stufe.id : '';
+    if (w) w.innerHTML = zeileStufe(F, e) + zeileNaechste(F);
+    if (z) z.value = String(e);
+    for (const b of box.querySelectorAll('[data-s]')) b.setAttribute('aria-pressed', String(b.dataset.s === jetzt));
+  }
+  function klick(t, id) {
+    const b = t.closest('[data-bg]');
+    if (!b) return;
+    const k = b.dataset.bg;
+    if (k === 'stufe') stufe(id, b.dataset.s);
+    else if (k === 'dazu') setze(id, +b.dataset.e);
+    else if (k === 'loese') loese(id, b.dataset.k);
+    else if (k === 'passe') setze(id, item(id).o.budget.e);
+    else if (k === 'folge') folge(id);
+    else return;
+    if (window.GG && GG.neu) GG.neu();
+  }
+  function eingabe(t, id) {
+    if (t.dataset.bg !== 'regler' && t.dataset.bg !== 'zahl') return;
+    const v = parseFloat(String(t.value).replace(',', '.'));
+    if (Number.isFinite(v)) setze(id, v);
+  }
+  (window.GGQ = window.GGQ || []).push(GG => {
+    GG.eigenschaften.teil({
+      id: 'budget',
+      order: 11,
+      fuer: s => !!s && s.art === 'bau' && !!item(s.id) && R.geht(item(s.id).typ),
+      html: s => html(s.id),
+      klick: (t, s) => klick(t, s.id),
+      live: (t, s) => live(t, s.id),
+      eingabe: (t, s) => eingabe(t, s.id),
+    });
+  });
+  return { setze, stufe, loese, folge, html, stand: id => (item(id) ? stand(item(id)) : null), S };
+})();
+window.GGBUDGET = GGBUDGET;

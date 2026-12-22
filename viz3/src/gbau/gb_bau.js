@@ -17,6 +17,8 @@ import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: walls, terrace
 import { GBGELWERK } from './gb_gelaende_werk.js'; // echt-bauen gelaende: … and how they are built, step by step
 import { GBKAT } from './gb_katalog.js';
 import { GBMEHR } from './gb_mehr.js'; // natur
+import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
+import { GBBBAU } from './gb_budget_bau.js'; // natur-budget
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 export const GBBAU = (() => {
   const TAN = d => Math.tan((d * Math.PI) / 180),
@@ -172,7 +174,8 @@ export const GBBAU = (() => {
   function roof(K, R, o) {
     const tan = TAN(R.neig),
       cos = COS(R.neig),
-      sh = R.deck === 'gruen' ? 0.16 : 0.12,
+      rb = o.qBalken ? 0.04 : 0.03, // natur-budget: half a rafter's width – 6 × 12, or 8 × 16 cm
+      sh = R.deck === 'gruen' || o.qBalken ? 0.16 : 0.12,
       tv = sh / cos,
       glass = R.deck === 'glas',
       ts = glass ? 0 : 0.02 / cos,
@@ -214,9 +217,9 @@ export const GBBAU = (() => {
     for (const f of faces) {
       K.phase(4); // garten-aufbau: the rafters (and the purlin under a glass roof)
       K.teil('Sparren', faces.indexOf(f)); // echt-bauen werkplan (and the names below)
-      for (const a of raft) K.prism(glass ? 'trim' : 'holz', R.ax, a - 0.03, a + 0.03, quad(f, 0, tv));
+      for (const a of raft) K.prism(glass ? 'trim' : 'holz', R.ax, a - rb, a + rb, quad(f, 0, tv));
       const rl = (f.be - f.b0) / cos;
-      K.holz('Dach', 'Sparren', [6, Math.round(sh * 100)], rl, raft.length);
+      K.holz('Dach', 'Sparren', [rb * 200, Math.round(sh * 100)], rl, raft.length);
       if (!glass) {
         K.phase(5); // garten-aufbau: sheathing
         K.teil('Dachschalung', faces.indexOf(f));
@@ -349,7 +352,7 @@ export const GBBAU = (() => {
   function haus(K, T0, o) {
     const hw = o.w / 2,
       hd = o.d / 2,
-      zs = 0.12,
+      zs = o.qSockel ? GBBDAT.STEIN : 0.12, // natur-budget: a base of stone lifts the floor frame out of the splash water
       zf = zs + 0.1 + 0.027,
       glasW = o.wand === 'glas',
       fass = o.wand === 'deckel' ? 'fassV' : 'fassH',
@@ -4045,6 +4048,7 @@ export const GBBAU = (() => {
             : T0.kind === 'klein'
               ? klein(K, T0, o)
               : offen(K, T0, o);
+    GBBBAU.dazu(K, T0, o, B); // natur-budget: what more money buys
     let extra = null;
     K.phase(8); // garten-aufbau: furnishing
     // garten-innen: X – gbau/gb_innen.js furnishes this type: INNEN builds only what is built in, the loose things are a list (B.innen)

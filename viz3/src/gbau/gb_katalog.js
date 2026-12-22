@@ -13,6 +13,7 @@
 //   veranda   depth of a roofed porch in front (0 = none)            fund     foundation (FUNDAMENTE)
 //   regen     gutter with a rain barrel                              innen    furnishing (the type's own, or 'leer')
 import { GBFORM } from './gb_form.js'; // natur
+import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
 import { GBMEHR } from './gb_mehr.js'; // natur
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 import { GBFREI } from './gb_frei.js'; // echt-bauen baukasten
@@ -1648,6 +1649,7 @@ export const GBKAT = (() => {
       }
       if (du) r.durch = du;
     }
+    GBBDAT.opts(T, o, r); // natur-budget: wood, base, copper, shutters … and the budget itself
     return r;
   }
   const typ = id => BY.get(id) || null;

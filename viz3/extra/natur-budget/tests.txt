@@ -1,0 +1,5 @@
+# natur-budget: what a planned building may cost and what it gets for it – four levels, any sum, locks, pictures of the levels side by side
+# (viz3/test/natur_budget.py); the neighbours it could break: the styles' section and the properties, the building phases; the rules without a
+# browser: viz3/test/unit/natur_budget.test.mjs (in tools/check.sh)
+natur_budget
+garten_stile

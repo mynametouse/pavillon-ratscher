@@ -4,6 +4,7 @@
 // areas of boards, roofing and glass; doors, windows, foundations, the sauna stove. Prices are rough guide values of 2026 (material from a
 // builders' merchant or a saw mill, no labour) – they give the order of magnitude, not an offer.
 import { GBKAT } from './gb_katalog.js';
+import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
 export const GBLISTE = (() => {
   const de = (v, n = 1) => v.toFixed(n).replace('.', ',');
   const eur = v => Math.round(v / 10) * 10;
@@ -72,6 +73,8 @@ export const GBLISTE = (() => {
   // what one row costs (rough): returns [euro, isTimber]
   function preis(r, o) {
     if (r.q) return [r.m3 * PREIS.holz_m3, true];
+    const nb = GBBDAT.preis(r, o); // natur-budget: the cladding by its wood, base, copper, shutters …
+    if (nb) return nb;
     const b = r.bez;
     if (r.kat === 'Fundament') {
       const f = GBKAT.FUNDAMENTE.find(e => b.startsWith(e.name.split(' (')[0]));

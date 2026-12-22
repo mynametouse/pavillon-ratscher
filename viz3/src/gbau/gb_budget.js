@@ -1,0 +1,747 @@
+// ===================== natur-budget 4: a sum of money becomes the best building it can pay for (GBBUDGET, pure) =====================
+// Falko, 22.12.2026, 23:04: „… festlegen können, wie hoch das Budget dann eben ist … pro Gebäude … wenigstens 3 oder mehrere oder vielleicht auch eine freie
+// Budgetangabe … Umso höher das Budget pro Gebäude, desto besser wird es.“
+// How: for every building there is one ladder. It begins with the simplest building that does what it is for, stands and stays dry; every rung is one
+// thing a sensible builder would spend the next money on – first what makes it last (foundation, roof, overhang, gutter, better wood, stronger
+// rafters), then what makes it good to use (windows, a glazed door, base, insulation), then what makes it beautiful (façade, shutters, carving, porch,
+// ironwork, copper). A sum climbs as far as it reaches and never skips a rung: more money never takes anything away. Four rungs have a name.
+//   leiter(typ, o, { fest })            → { sprossen: [{ id, g, was, nutzen, o, eur, plus, B }], gr, fest }   (0: the simplest)
+//   stufen(typ, o, { fest })            → the four levels with their price and the rung each ends on
+//   fuer(typ, o, eur, { fest })         → { vals: what to set, eur, rest, stufe, naechste, kleiner, fehlt, i, n } – the building for that sum
+//   wie(typ, o)                         → what one gets: money, hours, years, snow, storm, upkeep
+//   garten(items, eur)                  → the whole garden: price and share of every building, and how far the money goes in which order
+// The price is always the one of the timber and material list (gb_liste.js) of the building as it would be built: the panel and the list never differ.
+import { GBKAT } from './gb_katalog.js';
+import { GBBAU } from './gb_bau.js';
+import { GBLISTE } from './gb_liste.js';
+import { GBPROJ } from './gb_projekte.js';
+import { GBBDAT } from './gb_budget_daten.js';
+export const GBBUDGET = (() => {
+  const D = GBBDAT,
+    klemm = (v, a, b) => Math.max(a, Math.min(b, v));
+  const STUFEN = [
+    { id: 'einfach', name: 'Einfach', text: 'steht, ist dicht und tut, was es soll' },
+    { id: 'solide', name: 'Solide', text: 'steht fester und hält länger' },
+    { id: 'hochwertig', name: 'Hochwertig', text: 'heller, wärmer, besser zu benutzen' },
+    { id: 'besonders', name: 'Besonders', text: 'schön bis ins Detail' },
+  ];
+  // what a budget may set; everything else (kind of roof, its pitch, colour, where the door is …) is a matter of taste and stays
+  const KEYS = ['fund', 'deck', 'ueb', 'tuer', 'fenster', 'regen', 'wand', 'veranda', ...D.KEYS];
+  // the lock's words
+  const NAME = {
+    gr: 'Größe',
+    fund: 'Fundament',
+    deck: 'Dachdeckung',
+    ueb: 'Dachüberstand',
+    tuer: 'Tür',
+    fenster: 'Fenster',
+    regen: 'Regenrinne',
+    wand: 'Fassade',
+    veranda: 'Veranda',
+    qHolz: 'Holz der Fassade',
+    qBalken: 'Sparren',
+    qSockel: 'Sockel',
+    qBlech: 'Abdeckbleche',
+    qDaemm: 'Dämmung',
+    qBoden: 'Boden',
+    qSprossen: 'Sprossen',
+    qLicht: 'Laterne',
+    qRinne: 'Kupfer',
+    qEisen: 'Beschläge',
+    qLaden: 'Klappläden',
+    qZier: 'Schnitzwerk',
+    qVerb: 'Kopfbänder',
+  };
+  const deckMin = id => (GBKAT.DECKUNG.find(e => e.id === id) || { min: 0, max: 90 }).min,
+    deckMax = id => (GBKAT.DECKUNG.find(e => e.id === id) || { min: 0, max: 90 }).max,
+    traegt = (id, o) => o.neig >= deckMin(id) && o.neig <= deckMax(id),
+    glas = o => o.wand === 'glas';
+  // ---------------------------------------------------------------- the first rung ----------------------------------------------------------------
+  // the simplest honest building of a type: it does what it is for, stands on slabs with ground anchors, has a tight roof of felt and boards of spruce
+  function grund(T, o) {
+    const d = T.def,
+      r = { regen: false, fund: 'platten' };
+    if (o.deck !== 'glas') r.deck = traegt('pappe', o) ? 'pappe' : o.deck;
+    r.ueb = Math.min(d.ueb, 0.2);
+    r.tuer = d.tuer === 'doppel' ? 'doppel' : 'einfach';
+    r.fenster = d.fenster === 'keine' ? 'keine' : 'eins';
+    r.wand = d.wand === 'stulp' ? 'deckel' : d.wand;
+    r.veranda = d.veranda;
+    for (const k of D.KEYS) r[k] = null;
+    if (!glas(o)) r.qHolz = 'fichte';
+    return r;
+  }
+  // ---------------------------------------------------------------- the ladder ----------------------------------------------------------------
+  // g: the level a rung belongs to (1 Solide, 2 Hochwertig, 3 Besonders); o(T, o): what it sets on the options so far, or null; was: what one buys;
+  // nutzen: why – when nothing is said, the years or the snow the building gains (nutzenVon)
+  const SPROSSEN = [
+    {
+      id: 'frost',
+      g: 1,
+      was: 'Punktfundamente statt Gehwegplatten',
+      nutzen: 'der Frost hebt das Haus nicht mehr an',
+      o: (T, o) => (o.fund === 'platten' ? { fund: 'punkt' } : null),
+    },
+    {
+      id: 'dach1',
+      g: 1,
+      was: (a, b) => `${GBKAT.nameOf(GBKAT.DECKUNG, b.deck)} statt ${GBKAT.nameOf(GBKAT.DECKUNG, a.deck)}`,
+      o: (T, o) =>
+        o.deck !== 'pappe'
+          ? null
+          : traegt('schindel', o)
+            ? { deck: 'schindel' }
+            : traegt('well', o)
+              ? { deck: 'well' }
+              : null,
+    },
+    {
+      id: 'ueberstand',
+      g: 1,
+      was: 'Das Dach steht 30 cm über',
+      nutzen: 'die Wände bleiben trocken',
+      o: (T, o) =>
+        o.ueb < 0.3 && T.def.ueb >= 0.2
+          ? { ueb: Math.max(0.3, T.def.ueb) }
+          : o.ueb < T.def.ueb
+            ? { ueb: T.def.ueb }
+            : null,
+    },
+    {
+      id: 'bleche',
+      g: 1,
+      was: 'Bleche über Fenstern und Tür',
+      nutzen: 'kein Wasser läuft in die Rahmen',
+      o: () => ({ qBlech: 'zink' }),
+    },
+    {
+      id: 'rinne',
+      g: 1,
+      was: 'Regenrinne aus Zink und eine Tonne',
+      nutzen: 'trockener Sockel, Gießwasser vom Dach',
+      o: (T, o) => (o.regen ? null : { regen: true }),
+    },
+    {
+      id: 'holz1',
+      g: 1,
+      was: 'Douglasie statt Fichte an den Wänden',
+      o: (T, o) => (o.qHolz === 'fichte' ? { qHolz: null } : null),
+    },
+    {
+      id: 'sparren',
+      g: 1,
+      was: 'Stärkere Sparren, 8 × 16 cm',
+      o: () => ({ qBalken: 'stark' }),
+    },
+    {
+      id: 'fenster',
+      g: 2,
+      was: (a, b) =>
+        ({ band: 'Ein Fensterband', tief: 'Ein Fenster bis zum Boden' })[b.fenster] || 'Ein zweites Fenster',
+      nutzen: 'mehr Licht',
+      o: (T, o) =>
+        T.def.fenster === 'keine' || o.fenster !== 'eins'
+          ? null
+          : { fenster: T.def.fenster === 'eins' ? 'zwei' : T.def.fenster },
+    },
+    {
+      id: 'tuer',
+      g: 2,
+      was: (a, b) => (b.tuer === 'doppelglas' ? 'Doppeltür mit Glas' : 'Tür mit Glas'),
+      nutzen: 'heller, und man sieht in den Garten',
+      o: (T, o) => (o.tuer !== 'einfach' ? null : { tuer: T.def.tuer === 'doppelglas' ? 'doppelglas' : 'glas' }),
+    },
+    {
+      id: 'licht',
+      g: 2,
+      was: 'Eine Laterne neben der Tür',
+      nutzen: 'man findet abends das Schloss',
+      o: () => ({ qLicht: 'laterne' }),
+    },
+    {
+      id: 'sockel',
+      g: 2,
+      was: 'Ein Sockel aus Feldsteinen',
+      nutzen: 'der Boden liegt höher, das Holz bleibt aus dem Spritzwasser',
+      o: () => ({ qSockel: 'stein' }),
+    },
+    {
+      id: 'dach2',
+      g: 2,
+      was: (a, b) => `${GBKAT.nameOf(GBKAT.DECKUNG, b.deck)} statt ${GBKAT.nameOf(GBKAT.DECKUNG, a.deck)}`,
+      o: (T, o) =>
+        o.deck === 'glas'
+          ? null
+          : o.dach === 'sattel' && traegt('ziegel', o)
+            ? o.deck === 'ziegel'
+              ? null
+              : { deck: 'ziegel' }
+            : o.deck === 'blech' || o.deck === 'gruen'
+              ? null
+              : traegt('blech', o)
+                ? { deck: 'blech' }
+                : traegt('gruen', o)
+                  ? { deck: 'gruen' }
+                  : null,
+    },
+    {
+      id: 'daemm',
+      g: 2,
+      was: 'Wände und Dach gedämmt und innen verkleidet',
+      nutzen: 'im Sommer kühler, im Winter mit kleinem Ofen warm',
+      o: (T, o) => (o.innen === 'schuppen' ? null : { qDaemm: 'faser' }),
+    },
+    {
+      id: 'sprossen',
+      g: 2,
+      was: 'Fenster mit Sprossen',
+      nutzen: 'das Gesicht des Hauses',
+      o: () => ({ qSprossen: 'kreuz' }),
+    },
+    {
+      id: 'schraub',
+      g: 2,
+      was: 'Schraubfundamente',
+      nutzen: 'halten auch im Sturm am Boden',
+      o: (T, o) => (o.fund === 'punkt' ? { fund: 'schraub' } : null),
+    },
+    {
+      id: 'holz2',
+      g: 2,
+      was: 'Gehobelte Lärche statt Douglasie an den Wänden',
+      o: (T, o) => (glas(o) || o.qHolz === 'laerche' ? null : { qHolz: 'laerche' }),
+    },
+    {
+      id: 'fassade',
+      g: 3,
+      was: 'Stülpschalung, Brett über Brett',
+      nutzen: 'die feinere Fassade',
+      o: (T, o) => (o.wand === 'deckel' ? { wand: 'stulp' } : null),
+    },
+    {
+      id: 'laden',
+      g: 3,
+      was: 'Klappläden und Blumenkästen',
+      nutzen: 'im Winter zu, im Sommer voller Geranien',
+      o: () => ({ qLaden: 'klapp' }),
+    },
+    {
+      id: 'zier',
+      g: 3,
+      was: 'Geschnitzte Ortgangbretter',
+      nutzen: 'Handwerk, das man vom Weg aus sieht',
+      o: () => ({ qZier: 'schnitt' }),
+    },
+    {
+      id: 'veranda',
+      g: 3,
+      was: 'Eine kleine Veranda, 1,4 m tief',
+      nutzen: 'ein trockener Platz vor der Tür',
+      o: (T, o) =>
+        o.veranda > 0 || T.anbau || o.innen === 'schuppen' || (o.dach === 'sattel' && o.first !== 'giebel')
+          ? null
+          : { veranda: 1.4 },
+    },
+    {
+      id: 'zapfen',
+      g: 3,
+      was: 'Kopfbänder, mit Eiche verzapft',
+      nutzen: 'hält ohne eine Schraube',
+      o: () => ({ qVerb: 'zapfen' }),
+    },
+    {
+      id: 'eisen',
+      g: 3,
+      was: 'Bänder, Riegel und Griff vom Schmied',
+      nutzen: 'jeden Tag in der Hand',
+      o: () => ({ qEisen: 'schmied' }),
+    },
+    {
+      id: 'boden',
+      g: 3,
+      was: 'Ein Boden aus Eiche',
+      nutzen: 'wird mit jedem Jahr schöner',
+      o: () => ({ qBoden: 'eiche' }),
+    },
+    {
+      id: 'kupfer',
+      g: 3,
+      was: 'Rinne aus Kupfer, Regenfass aus Eiche',
+      o: () => ({ qRinne: 'kupfer' }),
+    },
+  ];
+  // ---------------------------------------------------------------- a building and its price ----------------------------------------------------------------
+  const BAU = new Map();
+  function bau(typ, o) {
+    const q = Object.assign({}, o);
+    delete q.budget;
+    delete q.moebel; // (furniture has no price of its own in the list)
+    const k = typ + '|' + JSON.stringify(q);
+    let e = BAU.get(k);
+    if (!e) {
+      const B = GBBAU.build(typ, q);
+      if (!B) return null;
+      if (BAU.size > 400) BAU.clear();
+      const S = GBLISTE.summe(B);
+      BAU.set(k, (e = { B, eur: S.alles, eigen: S.eigen, m3: S.m3, o: B.o }));
+    }
+    return e;
+  }
+  const voll = (typ, o, p) => {
+    const q = Object.assign({}, o, p);
+    delete q.budget;
+    return GBKAT.opts(typ, q);
+  };
+  // does this type have such a thing: a closed or open building with options a budget can work with
+  function geht(typ) {
+    const T = GBKAT.typ(typ);
+    return !!T && (T.kind === 'haus' || T.kind === 'offen') && !!T.def;
+  }
+  const festVon = f => new Set(f instanceof Set ? f : f || []);
+  // the wished size of a building: what its options say, or what was wished before the money made it smaller
+  function wunschGr(typ, o) {
+    const q = voll(typ, o),
+      b = o && o.budget;
+    return b && b.gr ? { w: b.gr[0], d: b.gr[1] } : { w: q.w, d: q.d };
+  }
+  const L_CACHE = new Map();
+  function leiter(typ, o, opt = {}) {
+    if (!geht(typ)) return null;
+    const T = GBKAT.typ(typ),
+      fest = festVon(opt.fest),
+      gr = opt.gr || wunschGr(typ, o),
+      o0 = Object.assign({}, o, gr);
+    delete o0.budget;
+    delete o0.moebel;
+    const key = typ + '|' + [...fest].sort() + '|' + (opt.ohne || []) + '|' + JSON.stringify(o0);
+    const da = L_CACHE.get(key);
+    if (da) return da;
+    const nur = p => Object.fromEntries(Object.entries(p).filter(([k]) => !fest.has(k) && !(T.fest || []).includes(k)));
+    // what is fixed keeps its value; the rest starts at the bottom
+    let cur = voll(typ, o0, nur(grund(T, voll(typ, o0))));
+    // it must stand here, however simple: a high or light one gets the better footing at once, a wide one the stronger rafters
+    for (const p of [{ fund: 'punkt' }, { fund: 'schraub' }])
+      if ((sturm(typ, cur) || { kmh: 999 }).kmh < 90) cur = voll(typ, cur, nur(p));
+    if ((schnee(typ, cur) || { fach: 9 }).fach < 1.2) cur = voll(typ, cur, nur({ qBalken: 'stark' }));
+    let E = bau(typ, cur);
+    if (!E) return null;
+    const S = [
+        {
+          id: 'grund',
+          g: 0,
+          was: 'Das Haus, wie es sein muss',
+          nutzen: 'steht, ist dicht und tut, was es soll',
+          o: cur,
+          eur: E.eur,
+          plus: 0,
+          E,
+        },
+      ],
+      ohne = new Set(opt.ohne || []);
+    for (const s of SPROSSEN) {
+      if (ohne.has(s.id)) continue;
+      const p0 = s.o(T, cur);
+      if (!p0) continue;
+      const p = nur(p0);
+      if (!Object.keys(p).length) continue;
+      const neu = voll(typ, cur, p);
+      if (Object.keys(p).every(k => (neu[k] ?? null) === (cur[k] ?? null))) continue;
+      const N = bau(typ, neu);
+      // (a type that builds itself may not know an option: nothing changes in what is built, nothing is sold)
+      if (
+        !N ||
+        (N.eur === E.eur &&
+          N.B.parts.length === E.B.parts.length &&
+          JSON.stringify(N.B.list) === JSON.stringify(E.B.list))
+      )
+        continue;
+      const was = typeof s.was === 'function' ? s.was(cur, neu) : s.was;
+      S.push({
+        id: s.id,
+        g: s.g,
+        was,
+        nutzen: s.nutzen || '',
+        o: neu,
+        eur: Math.max(N.eur, E.eur),
+        plus: Math.max(0, N.eur - E.eur),
+        E: N,
+        k: Object.keys(p),
+      });
+      cur = neu;
+      E = Object.assign({}, N, { eur: Math.max(N.eur, E.eur) });
+    }
+    for (let i = 1; i < S.length; i++) if (!S[i].nutzen) S[i].nutzen = nutzenVon(typ, S[i - 1], S[i]);
+    const L = { typ, gr, fest, sprossen: S };
+    if (L_CACHE.size > 120) L_CACHE.clear();
+    L_CACHE.set(key, L);
+    return L;
+  }
+  // why a rung is worth it, from what the building gains: years first, then snow
+  function nutzenVon(typ, a, b) {
+    const A = jahre(typ, a.o),
+      B = jahre(typ, b.o),
+      N = [
+        ['dach', 'Dach'],
+        ['wand', 'Wände'],
+        ['fund', 'Fundament'],
+        ['rinne', 'Rinne'],
+      ].map(([k, n]) => [n, (B[k] || 0) - (A[k] || 0)]);
+    N.sort((p, q) => q[1] - p[1]);
+    if (N[0][1] >= 3) return `hält etwa ${N[0][1]} Jahre länger`;
+    const s0 = schnee(typ, a.o),
+      s1 = schnee(typ, b.o);
+    if (s1 && s0 && s1.fach > s0.fach * 1.15) return `trägt ${de(s1.traegt / s0.traegt, 1)}-mal so viel Schnee`;
+    return 'die bessere Ausführung';
+  }
+  // the four levels: each ends on the last rung that belongs to it
+  function stufen(typ, o, opt = {}) {
+    const L = leiter(typ, o, opt);
+    if (!L) return [];
+    return STUFEN.map((s, g) => {
+      let i = 0;
+      L.sprossen.forEach((q, j) => {
+        if (q.g <= g) i = j;
+      });
+      return Object.assign({ g, i, eur: L.sprossen[i].eur, o: L.sprossen[i].o }, s);
+    });
+  }
+  // ---------------------------------------------------------------- the building for a sum ----------------------------------------------------------------
+  const r1 = v => Math.round(v * 10) / 10;
+  // smaller sizes of the same shape, the largest first
+  function kleinere(typ, gr) {
+    const T = GBKAT.typ(typ),
+      [w0, d0] = [T.lim.w[0], T.lim.d[0]],
+      out = [],
+      seen = new Set([gr.w + '×' + gr.d]);
+    for (let i = 1; i <= 12; i++) {
+      const w = Math.max(w0, r1(gr.w - ((gr.w - w0) * i) / 12)),
+        d = Math.max(d0, r1(gr.d - ((gr.d - d0) * i) / 12)),
+        k = w + '×' + d;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push({ w, d });
+    }
+    return out;
+  }
+  // what the ladder set in the finished options (null: „as ever“) – the plan remembers it (o.budget.v)
+  const werte = (T, o, fest) => {
+    const v = {};
+    for (const k of KEYS) if (!(T.fest || []).includes(k) && !fest.has(k)) v[k] = o[k] ?? null;
+    return v;
+  };
+  function fuer(typ, o, eur, opt = {}) {
+    let L = leiter(typ, o, opt);
+    if (!L) return null;
+    const T = GBKAT.typ(typ),
+      fest = L.fest,
+      wunsch = L.gr;
+    let kleiner = null,
+      fehlt = 0;
+    if (eur < L.sprossen[0].eur && !fest.has('gr')) {
+      // the money does not reach for this size: the largest one it reaches for, simply built – never a worse roof
+      let last = null;
+      for (const g of kleinere(typ, wunsch)) {
+        const M = leiter(typ, o, Object.assign({}, opt, { gr: g }));
+        if (!M) break;
+        last = M;
+        if (M.sprossen[0].eur <= eur) break;
+      }
+      if (last) {
+        L = last;
+        kleiner = { w: L.gr.w, d: L.gr.d, statt: wunsch };
+      }
+    }
+    if (eur < L.sprossen[0].eur) fehlt = L.sprossen[0].eur - eur;
+    let i = 0;
+    while (i + 1 < L.sprossen.length && L.sprossen[i + 1].eur <= eur) i++;
+    const s = L.sprossen[i],
+      n = L.sprossen[i + 1] || null,
+      St = stufen(typ, o, Object.assign({}, opt, { gr: L.gr }));
+    let st = St[0];
+    for (const q of St) if (q.i <= i) st = q;
+    return {
+      typ,
+      i,
+      n: L.sprossen.length,
+      o: s.o,
+      eur: s.eur,
+      rest: Math.max(0, eur - s.eur),
+      stufe: st,
+      genau: st.i === i, // exactly this level, or on the way to the next
+      dazu: L.sprossen.slice(st.i + 1, i + 1).map(q => q.was),
+      naechste: n ? { was: n.was, nutzen: n.nutzen, plus: n.eur - s.eur, eur: n.eur, id: n.id } : null,
+      kleiner,
+      fehlt,
+      wunsch,
+      vals: Object.assign(werte(T, s.o, fest), { w: L.gr.w, d: L.gr.d }),
+    };
+  }
+  // ---------------------------------------------------------------- chosen by hand ----------------------------------------------------------------
+  // What Falko set himself stays: the keys whose value is another one than the budget set the last time; in a plan without a budget what differs from
+  // the catalogue. o: the thing's options as saved (it.o)
+  function vonHand(typ, o) {
+    const T = GBKAT.typ(typ);
+    if (!T) return new Set();
+    const b = (o && o.budget) || null,
+      L = new Set((b && b.fest) || []),
+      ist = voll(typ, o || {});
+    if (b && b.v) {
+      const soll = voll(typ, o, b.v);
+      for (const k of Object.keys(b.v)) if (KEYS.includes(k) && (ist[k] ?? null) !== (soll[k] ?? null)) L.add(k);
+    } else for (const k of KEYS) if (o && k in o && (ist[k] ?? null) !== (T.def[k] ?? null)) L.add(k);
+    if (o && o.oeff) {
+      // windows and doors set one by one (gbau/gb_oeffnung_rein.js): theirs is the last word
+      L.add('fenster');
+      L.add('tuer');
+    }
+    return L;
+  }
+  // the value of a fixed thing in words, for its lock
+  function wertText(typ, o, k) {
+    const q = voll(typ, o),
+      N = {
+        fund: GBKAT.FUNDAMENTE,
+        deck: GBKAT.DECKUNG,
+        wand: GBKAT.WAENDE,
+        tuer: GBKAT.TUEREN,
+        fenster: GBKAT.FENSTER,
+      }[k];
+    if (k === 'gr') return `${de(q.w)} × ${de(q.d)} m`;
+    if (k === 'tuer' && o && o.oeff) return 'selbst gesetzt';
+    if (k === 'fenster' && o && o.oeff) return 'selbst gesetzt';
+    if (N) return GBKAT.nameOf(N, q[k]).split(' (')[0];
+    if (k === 'ueb') return Math.round(q.ueb * 100) + ' cm';
+    if (k === 'veranda') return q.veranda > 0 ? de(q.veranda) + ' m tief' : 'keine';
+    if (k === 'regen') return q.regen ? 'ja' : 'keine';
+    return q[k] ? D.name(k, q[k]) : k === 'qHolz' ? 'Douglasie' : 'nein';
+  }
+  // ---------------------------------------------------------------- what one gets ----------------------------------------------------------------
+  // years until a part must be done anew; the table and its sources: gb_budget_daten.js. An overhang, flashings and a base of stone keep the cladding
+  // dry: each adds a tenth to it (assumed)
+  function jahre(typ, o) {
+    const q = voll(typ, o),
+      J = D.JAHRE,
+      T = GBKAT.typ(typ),
+      dach = q.dach === 'pergola' ? null : (J.dach[q.deck] || [25, 'an'])[0],
+      holz = glas(q) ? 45 : (J.wand[q.qHolz || ''] || J.wand[''])[0],
+      plus = 1 + (q.ueb >= 0.3 ? 0.1 : q.ueb < 0.15 ? -0.1 : 0) + (q.qBlech ? 0.1 : 0) + (q.qSockel ? 0.1 : 0);
+    return {
+      dach,
+      wand: T.kind === 'haus' ? Math.round((holz * plus) / 5) * 5 : holz,
+      fund: T.kind === 'haus' ? J.fund[q.fund][0] : 50,
+      rinne: q.regen ? J.rinne[q.qRinne || 'zink'][0] : 0,
+    };
+  }
+  const quelle = (typ, o) => {
+    const q = voll(typ, o),
+      J = D.JAHRE;
+    return {
+      dach: D.QUELLE[(J.dach[q.deck] || [0, 'an'])[1]],
+      wand: D.QUELLE[glas(q) ? 'fh' : (J.wand[q.qHolz || ''] || J.wand[''])[1]],
+      fund: D.QUELLE[(J.fund[q.fund] || [0, 'an'])[1]],
+    };
+  };
+  // ---- snow: the rafters of C24 and the wall plate over the widest opening under the eaves, reckoned like every carpenter's table: bending with the
+  // usual margins (1,35 own weight, 1,5 snow, kmod 0,9) and a sag of a three-hundredth. Here: zone 2, 400 m above the sea: 1,21 kN/m² on the ground,
+  // 0,97 on the roof (as gb_frei_statik.js reckons)
+  const SCHNEE = 0.97,
+    E = 11e6,
+    FMD = (24e3 * 0.9) / 1.3;
+  function schnee(typ, o) {
+    const T = GBKAT.typ(typ),
+      q = voll(typ, o);
+    if (!T || q.dach === 'pergola' || q.deck === 'glas') return null;
+    const stark = q.qBalken === 'stark',
+      b = stark ? 0.08 : 0.06,
+      h = stark || q.deck === 'gruen' ? 0.16 : 0.12,
+      quer = q.dach === 'sattel' && q.first === 'giebel',
+      l = q.dach === 'sattel' ? (quer ? q.w : q.d) / 2 : q.d + (q.veranda || 0),
+      e = 0.64,
+      g = ((GBKAT.DECKUNG.find(x => x.id === q.deck) || { kg: 10 }).kg + 9 + 5) * 0.00981,
+      W = (b * h * h) / 6,
+      I = (b * h * h * h) / 12,
+      kann = l => {
+        const m = ((8 * FMD * W) / (e * l * l) - 1.35 * g) / 1.5,
+          f = (384 * E * I) / (5 * 300 * l * l * l * e) - g;
+        return Math.max(0, Math.min(m, f));
+      };
+    let traegt = kann(l),
+      wo = 'Sparren';
+    // a mono-pitch roof with a porch lies on the front wall too: the longer field counts
+    if (q.dach !== 'sattel' && q.veranda > 0) traegt = kann(Math.max(q.d, q.veranda));
+    if (T.kind === 'haus') {
+      // the plate 7 × 7 over a door in a wall that carries rafters
+      const tb = q.dach !== 'sattel' || q.first !== 'giebel' ? (q.tuer.startsWith('doppel') ? 1.5 : 0.85) : 0.8,
+        feld = (q.dach === 'sattel' ? l : l / 2) + q.ueb,
+        Wp = 2 * (0.07 ** 3 / 6), // the plate and the lintel under it
+        m = ((8 * FMD * Wp) / (tb * tb * feld) - 1.35 * g) / 1.5;
+      if (m < traegt) {
+        traegt = m;
+        wo = 'Rähm über der Öffnung';
+      }
+    }
+    return { traegt, fach: traegt / SCHNEE, wo, soll: SCHNEE };
+  }
+  // ---- storm: at what gust the house would begin to lift on its windward side – the wind on its long wall and the pull on its roof against its
+  // weight and what holds it in the ground, with a margin of one and a half
+  const HALT = { platten: 1.2, punkt: 0.9, schraub: 2.6 }; // kN: slabs with a ground anchor at every corner; a concrete block; a screw
+  function sturm(typ, o) {
+    const T = GBKAT.typ(typ),
+      e = bau(typ, voll(typ, o));
+    if (!T || !e) return null;
+    const q = e.o,
+      f = e.B.facts,
+      dach = f.dach || 0,
+      deck = q.deck === 'glas' ? 14 : (GBKAT.DECKUNG.find(x => x.id === q.deck) || { kg: 0 }).kg,
+      kn = e.m3 * 4.7 + (q.dach === 'pergola' ? 0 : dach * deck * 0.00981) + (q.qSockel ? 2 : 0),
+      nF = e.B.list.filter(r => r.kat === 'Fundament' && r.einheit === 'Stück').reduce((s, r) => s + r.m2, 0),
+      halt =
+        T.kind === 'haus'
+          ? q.fund === 'beton'
+            ? q.w * q.d * 3.4
+            : q.fund === 'platten'
+              ? 4 * HALT.platten
+              : nF * (HALT[q.fund] || 0.9)
+          : nF * 1.1,
+      lang = Math.max(q.w, q.d + (q.veranda || 0)),
+      kurz = Math.min(q.w, q.d + (q.veranda || 0)),
+      hm = T.kind === 'haus' ? (f.wandMittel + f.first) / 2 : (f.first || q.h) * 0.35,
+      auf = q.dach === 'pergola' ? 0.05 : T.kind === 'haus' ? 0.6 : 1,
+      kipp = 1.5 * (1.3 * lang * hm * (hm / 2) + auf * (dach || q.w * q.d) * 0.95 * (kurz / 2)),
+      qk = (0.9 * (kn + halt) * (kurz / 2)) / kipp;
+    return { kmh: Math.round((Math.sqrt((2 * qk) / 0.00125) * 3.6) / 10) * 10, soll: 100, kn };
+  }
+  // ---- upkeep: what falls due over the years, by the year: paint, the roof and the cladding put by for, gutters cleaned
+  function pflege(typ, o) {
+    const e = bau(typ, voll(typ, o)),
+      q = e.o,
+      J = jahre(typ, q),
+      m2W = e.B.list
+        .filter(r => r.kat === 'Wände' && r.einheit === 'm²' && /schalung|Block/i.test(r.bez))
+        .reduce((s, r) => s + r.m2, 0),
+      m2D = e.B.facts.dach || 0,
+      A = D.ANSTRICH[q.farbe],
+      dE = q.dach === 'pergola' ? 0 : (GBKAT.DECKUNG.find(x => x.id === q.deck) || { eur: 15 }).eur,
+      wE = glas(q) ? 48 : D.FASSADE[q.qHolz] || GBLISTE.PREIS.fassade_m2;
+    let eur = 0,
+      std = 0.5;
+    if (J.dach) {
+      eur += (m2D * dE) / J.dach;
+      std += (m2D * 0.6) / J.dach;
+    }
+    if (m2W) {
+      eur += (m2W * wE) / J.wand;
+      std += (m2W * 0.8) / J.wand;
+    }
+    // bare spruce wants oil every few years; larch and Douglas fir may go grey
+    const anstrich = A || (q.qHolz === 'fichte' ? [4, 1.2, 0.2] : null);
+    if (anstrich && m2W) {
+      eur += (m2W * anstrich[1]) / anstrich[0];
+      std += (m2W * anstrich[2]) / anstrich[0];
+    }
+    if (q.regen) {
+      eur += 3;
+      std += 0.5;
+    }
+    if (q.fund === 'platten') std += 0.4;
+    if (q.qLaden) {
+      eur += 18; // new geraniums every spring
+      std += 1.5;
+    }
+    return {
+      eur: Math.round(eur / 5) * 5,
+      std: Math.max(0.5, Math.round(std * 2) / 2),
+      streichen: anstrich ? anstrich[0] : 0,
+    };
+  }
+  function wie(typ, o) {
+    const e = bau(typ, voll(typ, o));
+    if (!e) return null;
+    const std = GBPROJ.arbeit(e.B),
+      profi = Math.max(1, Math.round(std * D.HAND.tempo));
+    return {
+      eur: e.eur,
+      eigen: e.eigen,
+      std,
+      firma: Math.round((e.eur * 1.1 + profi * D.HAND.std) / 100) * 100, // the firm buys and brings the material: a tenth on top
+      jahre: jahre(typ, e.o),
+      quelle: quelle(typ, e.o),
+      schnee: schnee(typ, e.o),
+      sturm: sturm(typ, e.o),
+      pflege: pflege(typ, e.o),
+    };
+  }
+  // ---------------------------------------------------------------- the whole garden ----------------------------------------------------------------
+  // what one builds first: what the others need (tools and wood under a roof), then what feeds and shelters, then what is only for pleasure
+  const RANG = { schuppen: 1, holzlager: 2, 'anbau-vordach': 3, gewaechshaus: 4, 'anbau-raum': 5 };
+  const rang = typ =>
+    RANG[typ] ||
+    { Häuser: 6, Anbauten: 7, 'Offene Bauten': 8, Sauna: 9, Glashäuser: 10 }[(GBKAT.typ(typ) || {}).gruppe] ||
+    8;
+  // items: [{ id, typ, o, stand? }] → { summe, zeilen: [{ id, name, eur, anteil, rang, bis, geht: 'ja' | 'teil' | 'nein', stufe }], rest, reicht }
+  function garten(items, eur) {
+    const Z = [];
+    for (const it of items || []) {
+      const T = GBKAT.typ(it.typ);
+      if (!T) continue;
+      const e = it.B ? { B: it.B, eur: GBLISTE.summe(it.B).alles } : bau(it.typ, it.o || {});
+      if (!e || !e.eur) continue;
+      Z.push({
+        id: it.id,
+        typ: it.typ,
+        name: e.B.facts.name,
+        eur: e.eur,
+        rang: rang(it.typ) + (geht(it.typ) ? 0 : 3),
+        bau: geht(it.typ),
+        o: it.o || {},
+      });
+    }
+    const summe = Z.reduce((s, z) => s + z.eur, 0);
+    Z.sort((a, b) => a.rang - b.rang || a.eur - b.eur || a.id - b.id);
+    let da = eur,
+      n = 0;
+    for (const z of Z) {
+      z.anteil = summe ? z.eur / summe : 0;
+      if (da >= z.eur) {
+        z.geht = 'ja';
+        da -= z.eur;
+        n++;
+      } else {
+        // could it stand simply built?
+        const L = z.bau ? leiter(z.typ, z.o, { fest: vonHand(z.typ, z.o) }) : null;
+        z.einfach = L ? L.sprossen[0].eur : 0;
+        z.geht = L && L.sprossen[0].eur <= da ? 'teil' : 'nein';
+        if (z.geht === 'teil') {
+          const f = fuer(z.typ, z.o, da, { fest: vonHand(z.typ, z.o) });
+          z.stufe = f.stufe.name;
+          z.mit = f.eur;
+          da -= f.eur;
+        }
+      }
+    }
+    return { summe, zeilen: Z, rest: da, ganz: n };
+  }
+  const de = (v, n = 1) => (+v).toFixed(n).replace('.', ','),
+    euro = v => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, '.') + ' €';
+  return {
+    STUFEN,
+    KEYS,
+    NAME,
+    SPROSSEN,
+    geht,
+    leiter,
+    stufen,
+    fuer,
+    vonHand,
+    wertText,
+    wie,
+    jahre,
+    schnee,
+    sturm,
+    pflege,
+    garten,
+    euro,
+    klemm,
+  };
+})();
+if (typeof window !== 'undefined') window.GBBUDGET = GBBUDGET;

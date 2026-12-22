@@ -1,0 +1,283 @@
+// ===================== natur-budget 1: what makes a building better – options, prices, hours, years (GBBDAT, pure, imports nothing) =====================
+// Falko, 22.12.2026, 23:04: „Umso höher das Budget pro Gebäude, desto besser wird es. Bei weniger Budget geht es hauptsächlich um die Funktionen,
+// bei mehr Budget bessere Funktionen, mehr Standhaftigkeit, aber ein besseres Aussehen, Langlebigkeit, höhere Qualität und so weiter.“
+// The catalogue knows the big choices (foundation, roofing, cladding, door, windows, porch, gutter). What a carpenter spends the rest of the money on
+// was missing: the kind of wood, stronger rafters, a stone base, flashings, insulation, an oak floor, glazing bars, a lantern, copper, shutters, smith's
+// ironwork, carved barge boards, knee braces with oak pegs. Each is an option of its own (q…), shows in the model (gb_budget_bau.js, gb_budget_3d.js),
+// stands in the timber and material list with its price, and is what the rules of gb_budget.js buy.
+// Without a value an option is „as ever“: a plan from before looks and costs what it did.
+export const GBBDAT = (() => {
+  // ---------------------------------------------------------------- the options ----------------------------------------------------------------
+  const OPT = {
+    qHolz: [
+      { id: 'fichte', name: 'Fichte, sägerau' },
+      { id: 'laerche', name: 'Lärche, gehobelt' },
+    ],
+    qBalken: [{ id: 'stark', name: 'Sparren 8 × 16 cm, Pfosten 12 × 12 cm' }],
+    qSockel: [{ id: 'stein', name: 'Sockel aus Feldsteinen' }],
+    qBlech: [{ id: 'zink', name: 'Abdeckbleche über Fenstern und Tür' }],
+    qDaemm: [{ id: 'faser', name: '6 cm Holzfaser, innen verkleidet' }],
+    qBoden: [{ id: 'eiche', name: 'Dielen aus Eiche' }],
+    qSprossen: [{ id: 'kreuz', name: 'Fenster mit Sprossen' }],
+    qLicht: [{ id: 'laterne', name: 'Laterne neben der Tür' }],
+    qRinne: [{ id: 'kupfer', name: 'Rinne aus Kupfer, Fass aus Eiche' }],
+    qEisen: [{ id: 'schmied', name: 'Beschläge vom Schmied' }],
+    qLaden: [{ id: 'klapp', name: 'Klappläden und Blumenkästen' }],
+    qZier: [{ id: 'schnitt', name: 'Geschnitzte Ortgangbretter' }],
+    qVerb: [{ id: 'zapfen', name: 'Kopfbänder, mit Eiche verzapft' }],
+  };
+  const KEYS = Object.keys(OPT);
+  const glasig = (T, r) => (r.wand || T.def.wand) === 'glas';
+  // where an option makes sense (T: the type, r: its options so far)
+  const PASST = {
+    qHolz: () => true,
+    qBalken: (T, r) => r.deck !== 'glas' && r.dach !== 'pergola',
+    qSockel: T => T.kind === 'haus' && !T.anbau,
+    qBlech: (T, r) => T.kind === 'haus' && !glasig(T, r),
+    qDaemm: (T, r) => T.kind === 'haus' && !glasig(T, r) && r.innen !== 'sauna',
+    qBoden: (T, r) => T.kind === 'haus' && !['orangerie', 'gewaechshaus'].includes(r.innen),
+    qSprossen: (T, r) => T.kind === 'haus' && !glasig(T, r),
+    qLicht: (T, r) => T.kind === 'haus' && !glasig(T, r),
+    qRinne: (T, r) => !!r.regen,
+    qEisen: (T, r) => T.kind === 'haus' && !glasig(T, r),
+    qLaden: (T, r) => T.kind === 'haus' && !glasig(T, r),
+    qZier: (T, r) => r.dach === 'sattel' && r.deck !== 'glas',
+    qVerb: (T, r) => T.kind === 'haus' && r.veranda > 0,
+  };
+  const klemm = (v, a, b) => Math.max(a, Math.min(b, v));
+  // what the budget itself remembers in a plan: e – the sum in euro, v – what it set the last time (what differs from it now was chosen by hand),
+  // fest – what stays as it is, gr – the size wished when the money only reached for a smaller one
+  function budgetOk(b) {
+    if (!b || typeof b !== 'object' || Array.isArray(b) || !Number.isFinite(b.e)) return null;
+    const r = { e: Math.round(klemm(b.e, 0, 99999)) },
+      name = k => typeof k === 'string' && /^[a-zA-Z]{1,12}$/.test(k);
+    if (b.v && typeof b.v === 'object' && !Array.isArray(b.v)) {
+      const v = {};
+      for (const k of Object.keys(b.v).slice(0, 40)) {
+        const w = b.v[k];
+        if (
+          name(k) &&
+          (w === null || typeof w === 'boolean' || Number.isFinite(w) || (typeof w === 'string' && w.length <= 24))
+        )
+          v[k] = w;
+      }
+      r.v = v;
+    }
+    const L = Array.isArray(b.fest) ? [...new Set(b.fest.filter(name))].slice(0, 30) : [];
+    if (L.length) r.fest = L;
+    if (Array.isArray(b.gr) && b.gr.length === 2 && b.gr.every(q => Number.isFinite(q) && q > 0.3 && q < 40))
+      r.gr = b.gr.slice();
+    return r;
+  }
+  // GBKAT.opts: the options of this file, kept where they are valid and make sense; a choice the type brings itself (T.wahl) of the same name wins
+  function opts(T, o, r) {
+    if (!o || (T.kind !== 'haus' && T.kind !== 'offen')) return r;
+    const nein = new Set([...(T.fest || []), ...(T.wahl || []).map(e => e.k)]);
+    for (const k of KEYS) if (!nein.has(k) && OPT[k].some(e => e.id === o[k]) && PASST[k](T, r)) r[k] = o[k];
+    const b = budgetOk(o.budget);
+    if (b) r.budget = b;
+    return r;
+  }
+  // ---------------------------------------------------------------- how it looks ----------------------------------------------------------------
+  const STEIN = 0.3; // the floor frame's height over the ground on a base of stone (without: 12 cm)
+  // a painted or natural board by its wood: rough spruce takes the paint unevenly and is paler, planed larch is warmer and smoother
+  const RAU = {
+    fichte: { hell: 1.12, rot: 0.98, wear: 0.24, rauh: 0.96 },
+    laerche: { hell: 1.02, rot: 1.05, wear: 0.05, rauh: 0.74 },
+  };
+  const NATUR = new Set(['natur', 'honig']); // the wood itself shows: its own colour
+  function brett(F, holz) {
+    const q = RAU[holz];
+    if (!q) return null;
+    const c = [(F.hex >> 16) & 255, (F.hex >> 8) & 255, F.hex & 255],
+      n = NATUR.has(F.id) ? 1 : 0.35, // under paint only a breath of it
+      f = [1 + (q.hell * q.rot - 1) * n, 1 + (q.hell - 1) * n, 1 + (q.hell * (2 - q.rot) - 1) * n],
+      v = c.map((e, i) => Math.round(klemm(e * f[i], 0, 255)));
+    return { hex: (v[0] << 16) | (v[1] << 8) | v[2], wear: q.wear, rauh: q.rauh };
+  }
+  // ---------------------------------------------------------------- prices ----------------------------------------------------------------
+  // Guide values of 2026 for material from a builders' merchant, a saw mill, a tinsmith – ours („Annahme“) where no source is named. Checked against
+  // baustoffshop.de „Gartenhaus Dacheindeckung“ (read 22.12.2026): roofing felt 5–10, shingles 10–20, tiles 15–30, sedum 25–35 €/m².
+  const FASSADE = { fichte: 15, laerche: 37 }, // per m²; without: 26 (gb_liste.js PREIS.fassade_m2, Douglas fir, planed)
+    BLOCK = { fichte: 33, laerche: 60 }, // … without: 42
+    ROHBAU = { fichte: 1, laerche: 1 }; // the frame stays spruce: it stands dry
+  // rows of this file in the list, by the beginning of their name: [€ per unit, is it wood one can saw oneself, hours per unit]
+  const ZEILEN = [
+    ['Natursteinsockel', 72, false, 2.6],
+    ['Dachrinne (halbrund, Kupfer)', 36, false, 0.1],
+    ['Fallrohr (Kupfer)', 32, false, 0],
+    ['Regenfass aus Eiche', 135, false, 0.3],
+    ['Abdeckblech', 9.5, false, 0.35],
+    ['Dämmung aus Holzfaser', 15, false, 0.35],
+    ['Innenverkleidung', 15, true, 0.55],
+    ['Dielen Eiche', 64, true, 0.25],
+    ['Sprossen', 32, false, 1.2],
+    ['Laterne', 68, false, 0.8],
+    ['Bänder, Riegel und Griff', 92, false, 1],
+    ['Klappläden', 74, true, 3],
+    ['Blumenkasten', 26, true, 0.8],
+    ['Geschnitztes Ortgangbrett', 11, true, 0.9],
+    ['Giebelspieß', 24, true, 1.5],
+    ['Holznägel aus Eiche', 0.9, false, 0.25],
+  ];
+  const zeile = b => ZEILEN.find(e => b.startsWith(e[0])) || null;
+  const SCHALUNG = ['Boden-Deckel-Schalung', 'Stülpschalung', 'Blockbohlen', 'Schalung der Brüstung'];
+  // GBLISTE.preis asks here first: [euro, is it wood] or null
+  function preis(r, o) {
+    if (r.q) return null;
+    if (o && o.qHolz && r.kat === 'Wände' && SCHALUNG.some(s => r.bez.startsWith(s)))
+      return [r.m2 * (o.wand === 'block' ? BLOCK : FASSADE)[o.qHolz] * (o.wand === 'stulp' ? 1.16 : 1), true];
+    const z = zeile(r.bez);
+    return z ? [r.m2 * z[1], z[2]] : null;
+  }
+  // the hours the rows of this file take on top of the building's own (gbau/gb_projekte.js arbeit)
+  const stunden = L => L.reduce((s, r) => (r.q ? s : s + ((zeile(r.bez) || [])[3] || 0) * r.m2), 0);
+  // what a carpenter asks: 65–95 € an hour with tax, 10–20 % less in the east and in the country (clean-invoice.com „Handwerker-Stundenlohn“,
+  // March 2026, read 22.12.2026) – and he is faster than somebody who does it for the first time (assumed)
+  const HAND = { std: 70, tempo: 0.55 };
+  // ---------------------------------------------------------------- years ----------------------------------------------------------------
+  // How long a part does its work before it must be done anew. q: where the number comes from.
+  const QUELLE = {
+    shk: 'HaustechnikDialog, „Technische Lebensdauer“ (gelesen 22.12.2026)',
+    fh: 'fertighaus.de, „Lebensdauer von Bauteilen“ nach BBSR und älteren Tabellen (gelesen 22.12.2026)',
+    bs: 'baustoffshop.de, „Gartenhaus Dacheindeckung“ (gelesen 22.12.2026)',
+    an: 'Annahme',
+  };
+  const DACH = {
+    pappe: [20, 'bs'], // „rund 20 Jahre“; shk: 20–30
+    schindel: [25, 'an'], // „länger als Dachpappe“ (bs)
+    well: [30, 'an'],
+    blech: [40, 'shk'], // zinc roofs 10–40, cladding of zinc 30–60 (fh)
+    gruen: [40, 'an'], // the roots shade the sealing
+    ziegel: [80, 'shk'],
+    glas: [30, 'shk'], // glass in its rebate 20–40
+  };
+  // cladding: softwood in the weather 40–50 years, hardwood 60–80 (fh) – with a roof that shelters it, behind paint or as heartwood
+  const WAND = { fichte: [30, 'an'], '': [45, 'fh'], laerche: [60, 'an'] };
+  const FUND = {
+    platten: [15, 'an'], // frost lifts them: level them anew
+    punkt: [50, 'an'],
+    schraub: [50, 'an'],
+    beton: [80, 'shk'],
+  };
+  const RINNE = { zink: [30, 'shk'], kupfer: [50, 'shk'] };
+  // a new coat of paint: every so many years, € and hours per m² of wall (assumed; wood paint outside 3–5 years by shk, thick and rough-sawn longer)
+  const ANSTRICH = {
+    rot: [9, 1.6, 0.25],
+    ocker: [8, 1.8, 0.25],
+    gruen: [8, 1.8, 0.25],
+    blau: [7, 1.8, 0.25],
+    weiss: [6, 2, 0.28],
+    honig: [5, 1.4, 0.2],
+    schwarz: [15, 1, 0.15],
+  };
+  // ---------------------------------------------------------------- the building plan ----------------------------------------------------------------
+  // What is built of this file, step by step (gbau/gb_werk.js rest): bt – the names of the parts, worte – what is said to a beginner
+  const SCHRITTE = [
+    {
+      id: 'sockel',
+      ph: 1,
+      bt: ['Sockelstein', 'Sockelfuge'],
+      worte: {
+        titel: 'Sockel aus Feldsteinen mauern',
+        was: 'Rundum einen Spaten tief ausheben und Kies hineinstampfen. Darauf zwei Lagen Feldsteine in Trasszementmörtel setzen, die flachste Seite nach außen, die großen Steine an die Ecken.',
+        achten: 'Die Oberkante liegt überall auf gleicher Höhe, und keine Fuge läuft durch beide Lagen.',
+        fehler: 'Rundum dicht mauern. Zwei handgroße Löcher je Seite bleiben offen, sonst fault der Boden von unten.',
+        werkzeug: ['Kelle', 'Fäustel', 'Wasserwaage', 'Schnur'],
+      },
+    },
+    {
+      id: 'verzapfen',
+      ph: 3,
+      bt: ['Verandakopfband', 'Holznagel'],
+      worte: {
+        titel: 'Kopfbänder verzapfen',
+        was: 'Die geschwungenen Kopfbänder zwischen Pfosten und Rähm einpassen, durchbohren und mit Holznägeln aus Eiche festschlagen. Die Bohrung im Zapfen sitzt 2 mm näher am Pfosten, so zieht der Nagel die Fuge zu.',
+        achten: 'Der Pfosten steht im Lot, bevor der erste Nagel sitzt.',
+        fehler: 'Nägel aus feuchtem Holz nehmen. Sie schwinden, und die Verbindung klappert nach dem ersten Sommer.',
+        werkzeug: ['Stechbeitel', 'Klopfholz', 'Bohrer 20 mm', 'Japansäge'],
+      },
+    },
+    {
+      id: 'zierbretter',
+      ph: 5,
+      bt: ['Zierbrett', 'Giebelspieß'],
+      worte: {
+        titel: 'Zierbretter und Giebelspieße',
+        was: 'Die ausgesägten Bretter vor die Ortgangbretter schrauben, von der Traufe zum First. Der Giebelspieß deckt am First die Fuge zwischen beiden.',
+        achten: 'Links und rechts beginnt das Muster gleich, am First treffen sich zwei halbe Bögen.',
+        fehler: 'Erst schrauben, dann streichen. Die Schnittkanten ziehen Wasser und müssen vorher Farbe haben.',
+        werkzeug: ['Stichsäge', 'Schleifpapier', 'Akkuschrauber', 'Leiter'],
+      },
+    },
+    {
+      id: 'daemmen',
+      ph: 6,
+      bt: ['Dämmung', 'Innenverkleidung', 'Innendecke'],
+      worte: {
+        titel: 'Dämmen und innen verkleiden',
+        was: 'Holzfasermatten einen Zentimeter größer zuschneiden und zwischen die Pfosten und Sparren klemmen. Darüber eine Dampfbremse aus Papier, die Stöße verklebt, dann die Profilbretter.',
+        achten: 'Die Matten klemmen ohne Lücke, und auf dem Papier ist kein Loch mehr offen.',
+        fehler: 'Folie statt Papier nehmen. Feuchtes Holz kann dann nach innen nicht mehr trocknen.',
+        werkzeug: ['Dämmstoffmesser', 'Tacker', 'Kappsäge', 'Akkuschrauber'],
+      },
+    },
+    {
+      id: 'bleche',
+      ph: 6,
+      bt: ['Abdeckblech', 'Sprosse'],
+      worte: {
+        titel: 'Bleche und Sprossen',
+        was: 'Über jede Fasche und auf jedes Fensterbrett ein gekantetes Blech setzen, vorn mit einer Tropfkante. Die Sprossen einpassen und mit Stiften sichern.',
+        achten: 'Das Blech fällt nach außen, und ein Tropfen am Rand läuft nicht zurück ans Holz.',
+        fehler:
+          'Das Blech mit Silikon ankleben. Es arbeitet in der Sonne und reißt sich los, zwei Stifte unter der Schalung halten es.',
+        werkzeug: ['Blechschere', 'Hammer', 'Feinsäge'],
+      },
+    },
+    {
+      id: 'laeden',
+      ph: 6,
+      bt: ['Klappladen', 'Blumenkasten'],
+      worte: {
+        titel: 'Klappläden und Blumenkästen',
+        was: 'Die Kloben neben den Fenstern anschrauben, die Läden einhängen und offen feststellen. Unter die Fensterbretter kommen die Kästen auf zwei Konsolen, mit Löchern im Boden und einer Schicht Blähton.',
+        achten: 'Beide Läden schließen über dem Fenster mit 5 mm Fuge.',
+        fehler: 'Die Kästen direkt an die Schalung schrauben. Dahinter bleibt es nass, zwei Finger Luft genügen.',
+        werkzeug: ['Akkuschrauber', 'Wasserwaage', 'Bohrer 8 mm'],
+      },
+    },
+    {
+      id: 'laterne',
+      ph: 6,
+      bt: ['Laterne'],
+      worte: {
+        titel: 'Laterne neben die Tür',
+        was: 'Die Wandplatte auf Augenhöhe neben die Türklinke schrauben. Ohne Strom im Garten bekommt sie eine Kerze oder eine Leuchte mit Akku.',
+        achten: 'Die offene Tür schlägt nicht dagegen.',
+        fehler: 'Eine Kerze in eine Laterne ohne Dach und Glas stellen. Holz und Flamme brauchen Abstand.',
+        werkzeug: ['Akkuschrauber', 'Bleistift'],
+      },
+    },
+  ];
+  return {
+    SCHRITTE,
+    OPT,
+    KEYS,
+    PASST,
+    STEIN,
+    ZEILEN,
+    FASSADE,
+    ROHBAU,
+    HAND,
+    QUELLE,
+    JAHRE: { dach: DACH, wand: WAND, fund: FUND, rinne: RINNE },
+    ANSTRICH,
+    opts,
+    budgetOk,
+    brett,
+    preis,
+    stunden,
+    name: (k, id) => ((OPT[k] || []).find(e => e.id === id) || {}).name || '',
+  };
+})();

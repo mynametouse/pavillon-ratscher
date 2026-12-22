@@ -14,6 +14,7 @@
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
+import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
 import { GBAUFBAU } from './gb_aufbau.js';
 import { GBWTEXT } from './gb_werk_texte.js';
 import { GBWKLEIN } from './gb_werk_klein.js';
@@ -3863,11 +3864,16 @@ export const GBWERK = (() => {
     W.hilf.clear();
   }
   // parts of a phase nobody named or placed: a plain step, from the ground up
+  // natur-budget: what more money buys (base, insulation, shutters …) comes in steps of its own words before it (g: { id, bt, worte })
   function rest(W, ph) {
+    for (const g of GBBDAT.SCHRITTE) if (g.ph === ph) restVon(W, ph, g);
+    restVon(W, ph, null);
+  }
+  function restVon(W, ph, g) {
     const P = [];
     for (const i of [...W.frei]) {
       const p = W.B.parts[i];
-      if (p.ph !== ph) continue;
+      if (p.ph !== ph || (g && !g.bt.includes(p.bt))) continue; // natur-budget
       W.frei.delete(i);
       P.push(Object.assign({}, p, { von_: i }));
     }
@@ -3896,21 +3902,24 @@ export const GBWERK = (() => {
     P.sort((a, b) => huelle(a)[4] - huelle(b)[4]);
     // small things together by their material, at most forty components
     for (const [i, p] of P.entries()) {
-      const k = P.length > 40 ? p.m + '|' + Math.floor(huelle(p)[4] / 0.4) : String(i);
+      // (natur-budget: its parts by their name and place: a shutter, a flower box, a lantern is one thing)
+      const k = g ? p.bt + '|' + (p.bg || '') : P.length > 40 ? p.m + '|' + Math.floor(huelle(p)[4] / 0.4) : String(i);
       M.set(k, [...(M.get(k) || []), p]);
     }
     const nm = p =>
         p.bt ||
         NAME[p.m] ||
         (p.m.startsWith('bl') || p.m.startsWith('dach') ? (p.m.startsWith('dach') ? 'Deckung' : 'Grünes') : 'Zubehör'),
-      L = [...M.values()].map((q, i) => W.teil('teil-' + ph + '-' + (i + 1), nm(q[0]), q)),
+      L = [...M.values()].map((q, i) => W.teil((g ? g.id : 'teil-' + ph) + '-' + (i + 1), nm(q[0]), q)), // natur-budget
       X = film(),
       T = W.leute(3);
     serie(X, L, T, { art: 'setzen', n: [0, 1] });
     W.schritt(
-      'weiteres-' + ph,
+      g ? g.id : 'weiteres-' + ph, // natur-budget
       ph,
-      TX.weiteres({ phase: W.phase(ph) || 'Weiteres', namen: [...new Set(P.map(nm))].slice(0, 6) }),
+      g
+        ? Object.assign({ sicher: '', material: [] }, g.worte)
+        : TX.weiteres({ phase: W.phase(ph) || 'Weiteres', namen: [...new Set(P.map(nm))].slice(0, 6) }),
       { setzt: L, film: X, minuten: 30 + L.length * 5 }
     );
   }
