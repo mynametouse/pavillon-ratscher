@@ -39,6 +39,11 @@ render/schatten_wahl.js     # garten-buendel-schatten the sun's shadow pass leav
 garden/site_base.js         # existing garden buildings: helpers and materials
 garden/garten_kit.js        # feat/garten: furnishing kit for the garden buildings (small things, canvas textures, lamp/seat registries)
 garden/huelle.js            # echt-bauen umbau: the hulls of the buildings of today as a function of their openings – walls as data, built anew when a draft opens or closes something (HUELLE)
+# natur-haus2: the small things at the wooden house, the carport, the old garage and the workshop – before these four, which call it
+garden/details_haus2_netz.js # natur-haus2 a kit for things made by hand: triangles with their colours in one net – pure, imports nothing (satz)
+garden/details_haus2_dinge.js # natur-haus2 the things themselves: firewood, axe, bicycle, cat, tins, nettles … – pure
+garden/details_haus2_flecken.js # natur-haus2 stains of rain, rust, oil, mud and birds painted into one small picture – pure (ZELLE)
+garden/details_haus2.js     # natur-haus2 where they lie, their materials, what one can do with them (DHAUS2)
 garden/carport.js           # 
 garden/holzhaus.js          # 
 garden/greenhouse.js        # 
