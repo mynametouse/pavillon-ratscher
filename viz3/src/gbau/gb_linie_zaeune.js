@@ -247,7 +247,7 @@ export const LINIENZAEUNE = W => {
         for (const p of P) {
           const k = 360 + p.s * 7,
             r = p.art === 'tor' ? 0.062 : 0.048 + 0.01 * rnd(k, 1),
-            H = h + 0.14 + 0.12 * rnd(k, 2);
+            H = h + 0.1 + 0.11 * rnd(k, 2);
           ast(
             pf,
             [p.x - p.nx * 0.07, p.y - p.ny * 0.07, -0.05],

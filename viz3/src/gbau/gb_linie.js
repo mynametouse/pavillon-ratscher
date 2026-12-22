@@ -6,9 +6,8 @@
 //   GBLINIE.linie(f, q)           the line as a way: { L points, S metres at each, G its length, at(s) → { x, y, tx, ty, nx, ny } }
 //   GBLINIE.posten(W, { feld, winkel, stich, tor: [s, w] }) → [{ s, x, y, tx, ty, art }] the posts; art: '' | 'ende' | 'ecke' | 'tor'
 //   GBLINIE.ZAEUNE                the kinds of fence: { id: { name, text, h, feld … } }
-// Its parts are nets of their own: { t: 'linie', m, pos, nor, uv, col, a } – three corners a triangle in three's frame (x, up, −y), a colour at
-// every corner (each pale, each rod, each tuft of leaves its own), merged by material: a fence is one to three draw calls. ln_… are the
-// materials of gb_linie_bild.js. Deterministic: the same line always looks the same.
+// Its parts are nets (gb_bau.js K.netz) with a colour at every corner (each pale, each rod, each tuft of leaves its own), merged by material: a
+// fence is one to three draw calls. ln_… are the materials of gb_linie_bild.js. Deterministic: the same line always looks the same.
 import { GBFORM } from './gb_form.js';
 import { GBWEG } from './gb_weg.js';
 import { LINIENZAEUNE } from './gb_linie_zaeune.js';
@@ -248,26 +247,23 @@ export const GBLINIE = (() => {
   }
   // a net becomes a part of the thing
   function teil(K, m, N, x = {}) {
-    if (!N.p.length) return;
-    const b = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
-    for (let i = 0; i < N.p.length; i += 3) {
-      const q = [N.p[i], -N.p[i + 2], N.p[i + 1]];
-      for (let c = 0; c < 3; c++) {
-        if (q[c] < b[2 * c]) b[2 * c] = q[c];
-        if (q[c] > b[2 * c + 1]) b[2 * c + 1] = q[c];
-      }
+    const n = N.p.length / 3;
+    if (!n) return null;
+    const pos = new Float32Array(n * 3),
+      nor = new Float32Array(n * 3),
+      tri = new Uint32Array(n);
+    for (let i = 0; i < n; i++) {
+      tri[i] = i;
+      pos[i * 3] = N.p[i * 3];
+      pos[i * 3 + 1] = -N.p[i * 3 + 2];
+      pos[i * 3 + 2] = N.p[i * 3 + 1];
+      nor[i * 3] = N.n[i * 3];
+      nor[i * 3 + 1] = -N.n[i * 3 + 2];
+      nor[i * 3 + 2] = N.n[i * 3 + 1];
     }
-    K.P.push({
-      t: 'linie',
-      m,
-      pos: new Float32Array(N.p),
-      nor: new Float32Array(N.n),
-      uv: new Float32Array(N.t),
-      col: new Float32Array(N.c),
-      a: b,
-      ph: 0,
-      ...x,
-    });
+    const p = { pos, tri, nor, uv: new Float32Array(N.t), c: new Float32Array(N.c), ...x };
+    K.netz(m, p);
+    return K.P[K.P.length - 1];
   }
 
   // ---------------------------------------------------------------- wood ----------------------------------------------------------------

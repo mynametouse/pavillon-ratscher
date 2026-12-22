@@ -76,7 +76,18 @@ function pruefeNetz(p, name) {
   }
   return { n: n / 3, falsch };
 }
-const linien = B => B.parts.filter(p => p.t === 'linie');
+// (as three draws them: x, up, −y; with their box)
+const drei = p => {
+  const n = p.tri.length, q = { m: p.m, ph: p.ph, bt: p.bt, pos: new Float32Array(n * 3), nor: new Float32Array(n * 3), uv: p.uv, col: p.c, a: [9, -9, 9, -9, 9, -9] };
+  for (let i = 0; i < n; i++) {
+    const j = p.tri[i] * 3;
+    q.pos.set([p.pos[j], p.pos[j + 2], -p.pos[j + 1]], i * 3);
+    q.nor.set([p.nor[j], p.nor[j + 2], -p.nor[j + 1]], i * 3);
+    for (let c = 0; c < 3; c++) (q.a[2 * c] = Math.min(q.a[2 * c], p.pos[j + c])), (q.a[2 * c + 1] = Math.max(q.a[2 * c + 1], p.pos[j + c]));
+  }
+  return q;
+};
+const linien = B => B.parts.filter(p => p.t === 'netz' && !p.m.startsWith('weg_')).map(drei);
 const tris = B => linien(B).reduce((s, p) => s + p.pos.length / 9, 0);
 const ZIDS = Object.keys(L.ZAEUNE), HIDS = Object.keys(L.HECKEN);
 

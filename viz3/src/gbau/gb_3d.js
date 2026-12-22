@@ -577,7 +577,6 @@ export const GB3D = (() => {
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
   function geoOf(p) {
     let g;
-    if (p.t === 'linie') return GBLINBILD.geo(p); // natur-linien: a net with a colour at every corner
     if (p.t === 'box') {
       const [x0, x1, y0, y1, z0, z1] = p.a,
         w = x1 - x0,
