@@ -201,13 +201,14 @@ export const GGLREIN = (() => {
       wochenenden: wochenenden(plan),
     };
   }
-  // How many weekends would four people need? Two days of six hours; ways, tools and measuring again a quarter on top. What has to
-  // rest a day or longer (concrete) rests during the week. All of it assumed – the card says so
+  // How many weekends would four people need? Two days of six hours; ways, tools and measuring again a quarter on top. A step that takes
+  // one or two leaves hands free for the next one. What has to rest a day or longer (concrete) rests during the week. All of it
+  // assumed – the card says so
   function wochenenden(plan) {
     let n = 1,
       rest = 2 * TAG;
     for (const s of plan.schritte || []) {
-      let m = (s.minuten || 0) * 1.25;
+      let m = (s.minuten || 0) * 1.25 * clamp((s.leute || 3) / 3, 0.5, 1);
       while (m > rest) {
         m -= rest;
         n++;

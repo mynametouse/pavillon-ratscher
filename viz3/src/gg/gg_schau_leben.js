@@ -34,7 +34,7 @@ export const GGLEBEN = (() => {
     kopf: () => null, // where the head of person w is [x, y, z] – the stage's figures
     boden: () => 0,
     hund: () => null, // { name, x, y } if he is about
-    first: () => null, // where the wreath may hang [x, y, z]
+    bau: () => null, // the building shown (id): { plan, typ, name, first: [x, y, z] where the wreath may hang, mitte: [x, y, z] }
   };
   let U = LEER,
     KERN = null,
@@ -97,7 +97,9 @@ export const GGLEBEN = (() => {
     wo: [null, null, null, null], // where each of them works: { an, n }
     hoch: null, // the highest point worked on
     mitte: null,
+    first: null, // where the wreath hangs
     gerichtet: false,
+    geschafft: new Set(), // the phases finished by hand
     feier: null,
     pause: false,
     tempo: 1,
@@ -152,7 +154,7 @@ export const GGLEBEN = (() => {
     S.zahl.sprueche++;
     S.sagt = { w, text, t: S.t };
     // at twice or four times the speed they talk less, not faster
-    S.frei = b.bis + (o.kurz ? 1 : (4.5 + Math.random() * 6) * Math.min(2, 0.7 + 0.3 * S.tempo));
+    S.frei = b.bis + (o.kurz ? 1 : (4.5 + Math.random() * 6) * Math.min(1.8, 0.8 + 0.1 * S.tempo));
     emit('leben:sagt', { wer: w, text });
     return d;
   }
@@ -409,7 +411,7 @@ export const GGLEBEN = (() => {
   function richtfest(ort) {
     if (S.gerichtet) return false;
     S.gerichtet = true;
-    const p = ort || U.first() || (S.hoch && [S.hoch[0], S.hoch[1], S.hoch[2] + 0.12]);
+    const p = ort || S.first || (S.hoch && [S.hoch[0], S.hoch[1], S.hoch[2] + 0.12]);
     if (!p) return false;
     for (const b of BL) zu(b);
     const V = GGTEXTE.RICHTSPRUCH[spruchArt()];
@@ -793,10 +795,12 @@ export const GGLEBEN = (() => {
     S = neuS();
     S.an = true;
     S.art = (d && d.art) || 'zuschauen';
-    S.name = (d && d.name) || '';
-    S.plan = (d && d.plan) || null;
-    S.typ = (d && d.typ) || (S.plan && S.plan.typ) || '';
-    S.mitte = (d && d.an) || null;
+    const Q = U.bau(d && d.id) || {};
+    S.plan = (d && d.plan) || Q.plan || null;
+    S.name = (d && d.name) || Q.name || (S.plan && S.plan.name) || '';
+    S.typ = (d && d.typ) || Q.typ || (S.plan && S.plan.typ) || '';
+    S.mitte = (d && d.an) || (Q.mitte && Q.mitte.slice()) || null;
+    S.first = Q.first || null;
     // what was said in the last buildings is not said again so soon
     S.gesagt = new Set(K.alt);
     ticke();
@@ -839,22 +843,26 @@ export const GGLEBEN = (() => {
       zuP = GGLREIN.phaseVon(d.zu);
     if (zuP) S.phase = zuP;
     if (d.sprung) return;
-    if (von && von !== zuP && S.art === 'selbst') abzeichen(von);
+    if (von && von !== zuP) geschafft(von);
     if (von === 'dachstuhl' && zuP !== 'dachstuhl' && !S.gerichtet && richtfest()) return;
-    if (S.feier) return;
+    if (S.feier || !d.zu) return;
     if (d.von && Math.random() < 0.4) pause();
     else spruch({ moment: 'phase', phase: zuP }, { nach: danach(0.7) });
+  }
+  function geschafft(p) {
+    if (S.art !== 'selbst' || S.geschafft.has(p)) return;
+    S.geschafft.add(p);
+    abzeichen(p);
   }
   function griff(d) {
     if (!S.an || !d) return;
     const w = d.wer || 0;
-    if (d.takt === 1 || d.takt === 2 || d.takt === 4) S.tempo = d.takt;
+    if (d.takt > 0) S.tempo += (Math.min(8, d.takt) - S.tempo) * 0.3;
     if (d.an) {
       const g = S.schritt && (S.schritt.griffe || []).find(q => q.wer === w && q.art === d.art);
       S.wo[w] = { an: d.an, n: g && g.n };
       if (!S.hoch || d.an[2] > S.hoch[2]) S.hoch = d.an;
-      S.mitte = S.mitte ? S.mitte.map((v, i) => v + (d.an[i] - v) * 0.12) : d.an.slice();
-      S.mitte[2] = U.boden(S.mitte[0], S.mitte[1]);
+      if (!S.mitte) S.mitte = [d.an[0], d.an[1], U.boden(d.an[0], d.an[1])];
     }
     if (S.feier || S.t < S.frei || Math.random() > 0.72) return;
     const t = teilVon(d.teil),
@@ -885,7 +893,7 @@ export const GGLEBEN = (() => {
       ruhe();
       return;
     }
-    if (S.art === 'selbst' && S.phase) abzeichen(S.phase);
+    if (S.phase) geschafft(S.phase);
     const st = String((S.schritt && S.schritt.titel) || '').toLowerCase();
     if (/deckstein|abdeck|letzte lage|mauerkrone/.test(st)) spruch({ moment: 'stein!' }, { kurz: true });
     if (S.feier) {

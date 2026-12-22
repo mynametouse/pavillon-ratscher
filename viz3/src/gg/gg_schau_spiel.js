@@ -7,6 +7,7 @@ import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
 import { markDirty, plain } from '../core/assets.js';
 import { audio } from '../audio/audio.js';
+import { GB3D } from '../gbau/gb_3d.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { GGTON } from './gg_schau_ton.js';
@@ -36,14 +37,62 @@ export const GGSPIEL = (() => {
     }
     return wx;
   }
-  const schau = (k, ...a) => {
-    const G = window.GGSCHAU;
+  // the building that is shown: its plan, its name, the end of its ridge (there the wreath is drawn up), its middle – by the id of the
+  // start event, out of the planned things; worked out once
+  let BAU = null;
+  function bau(id) {
+    if (!id || (BAU && BAU.id === id)) return BAU;
+    BAU = null;
     try {
-      return G && typeof G[k] === 'function' ? G[k](...a) || null : null;
+      const L = GB3D.LIVE.get(id);
+      if (!L || !L.B) return null;
+      const W =
+          window.GBWERK && window.GBWERK.planVon
+            ? window.GBWERK.planVon(L.B)
+            : typeof L.B.werk === 'function'
+              ? L.B.werk()
+              : null,
+        F = L.B.facts || {},
+        welt = (x, y, z) => [...GB3D.toSite(L.r, x, y), (L.gz || 0) + z],
+        f = first(L.B.parts || []);
+      BAU = {
+        id,
+        plan: W,
+        typ: (W && W.typ) || L.it.t || '',
+        name: F.name || (W && W.name) || '',
+        mitte: welt(0, 0, 0),
+        first: f ? welt(...f) : null,
+      };
     } catch (e) {
-      return null;
+      console.warn('gg_schau_spiel', e);
     }
-  };
+    return BAU;
+  }
+  // the front end of the highest long timber: the ridge purlin
+  function first(P) {
+    let best = null;
+    for (const p of P) {
+      if (p.t !== 'box' || !/holz|balken/.test(p.m)) continue;
+      const [x0, x1, y0, y1, , z1] = p.a,
+        l = Math.max(x1 - x0, y1 - y0);
+      if (l < 1.2 || (best && (z1 < best.z - 0.02 || (z1 < best.z + 0.02 && l <= best.l)))) continue;
+      best = {
+        z: z1,
+        l,
+        p: y1 - y0 > x1 - x0 ? [(x0 + x1) / 2, y1 - 0.12, z1] : [x1 - 0.12, (y0 + y1) / 2, z1],
+      };
+    }
+    return best && best.p;
+  }
+  // where a person of the stage has the head: its figure (gg/gg_hand.js), as long as it can be seen
+  function kopf(w) {
+    const H = window.GGHAND;
+    if (!H || !BAU) return null;
+    const F = H.figur(w);
+    if (!F || !F.g || !F.g.visible || !(F.da && F.da())) return null;
+    const p = F.g.position;
+    return [p.x, -p.z, p.y + 1.84];
+  }
   GGTON.umgebung({
     raw: () => (audio.ready() ? audio.raw() : null),
     ohr() {
@@ -57,7 +106,8 @@ export const GGSPIEL = (() => {
       return OHR;
     },
     schritt: (x, y, laut) => audio.at('step_grass', x, y, { vol: laut, ref: 7, rate: 0.93 + Math.random() * 0.14 }),
-    wo: w => schau('kopf', w),
+    wo: kopf,
+    bau,
   });
   GGLEBEN.umgebung({
     stage,
@@ -74,9 +124,8 @@ export const GGSPIEL = (() => {
     wetter,
     stunde: () => (tagt() ? (CLOCK.t % 1440) / 60 : null),
     hell: () => (tagt() && DN.state ? DN.state.sunEl > 0 : undefined),
-    // the stage's figures, if it tells where they are (GGSCHAU.kopf(who) → [x, y, z] of the head)
-    kopf: w => schau('kopf', w),
-    first: () => schau('first'),
+    kopf,
+    bau,
     boden: (x, y) => KERN.ground(x, y),
     hund() {
       const H = window.HUND;
@@ -86,6 +135,6 @@ export const GGSPIEL = (() => {
   });
   GGTON.verbinde(KERN);
   GGLEBEN.verbinde(KERN);
-  return { wetter };
+  return { wetter, bau, first };
 })();
 window.GGSPIEL = GGSPIEL;

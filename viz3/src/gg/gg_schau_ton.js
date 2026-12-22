@@ -3,7 +3,8 @@
 // hears what the hands do: it listens to the events of the stage (docs/plans/auftraege/echt-bauen.md, „Ereignisse“) and plays the sound of
 // each stroke at its place. The sounds themselves are computed (gg_schau_klang.js), footsteps are the game's recordings. It changes
 // nothing, holds nothing up and is silent when nobody shows a building.
-//   schau:griff   a long movement starts: the drill, the saw, the tape, the brush … repeat until it ends (its `dauer` in the step)
+//   schau:griff   a long movement starts: the drill, the saw, the tape, the brush … repeat until it ends. `takt`: how much faster than in
+//                 nature the film runs just now, `dauer` (if the stage tells it): how long it takes on the screen, in seconds
 //   schau:schlag  the moment something hits: hammer, mallet, tamper, spade, shovel – no strike told within 1.6 s: it keeps the beat itself
 //   schau:teil    a part comes to rest: wood, board, glass, stone, metal, gravel, by its weight
 // Everything goes through the game's effects volume (audio/audio.js) and gets quieter and duller with the distance from the eye.
@@ -24,8 +25,9 @@ export const GGTON = (() => {
     LAUF = new Map(); // person → the movement that is going on
   let schritt = null,
     plan = null, // Map: part id → { lager, name, kg }
-    tempo = 1,
+    tempo = 1, // seconds of work in one second of film
     pause = false,
+    zuletzt = {}, // when a blow of this kind sounded last
     teileT = [],
     geplant = 0;
   const zuf = (a, b) => a + Math.random() * (b - a);
@@ -210,9 +212,14 @@ export const GGTON = (() => {
     schneiden: { alle: 1.5, an: L => spiele('messer', L.an) },
     holen: { alle: 0, an: L => L.lager === 'klein' && spiele('schrauben', L.an, { laut: 0.8 }) },
   };
-  // the ones that hit: seconds between two strikes if nobody tells them
-  const SCHLAG = { haemmern: 0.62, klopfen: 0.75, stampfen: 1.05, graben: 1.9, schaufeln: 1.7 };
+  // the ones that hit: seconds between two strikes if nobody tells them, and the least time between two on the screen – in the time lapse
+  // the arm is quicker than any arm; the ear gets the blows it can believe
+  const SCHLAG = { haemmern: 0.62, klopfen: 0.75, stampfen: 1.05, graben: 1.9, schaufeln: 1.7 },
+    ENG = { haemmern: 0.24, klopfen: 0.3, stampfen: 0.42, graben: 0.75, schaufeln: 0.7, saegen: 0.34 };
   function schlag(art, an, L) {
+    const j = jetzt();
+    if (j - (zuletzt[art] || -9) < ENG[art]) return null;
+    zuletzt[art] = j;
     const n = L ? L.n++ : 0;
     if (art === 'haemmern') {
       if (!nagelt()) return spiele('schlag', an);
@@ -240,22 +247,34 @@ export const GGTON = (() => {
   // a part that comes to rest: by where it lies in the store, else by its name
   function stoff(t) {
     const l = t.lager,
-      n = (t.name || '').toLowerCase();
-    if (/schnur|markier|folie|vlies|dicht|band\b|abstand/.test(n)) return null;
-    if (l === 'glas' || /glas|scheibe|fenster/.test(n)) return 'glas';
-    if (l === 'schuett' || /schotter|kies|splitt|\bsand\b|erde|aushub/.test(n)) return 'kies';
+      n = (t.name || '').toLowerCase(),
+      kg = t.kg || 0;
+    if (/schnur|markier|folie|vlies|dichtband|pappe|rispenband|trennstreifen|^loch\b|aushub|abgetragen/.test(n))
+      return null;
+    if (l === 'glas') return 'glas';
+    if (l === 'schuett') return /fundament|beton/.test(n) ? 'beton' : 'kies';
+    if (l === 'stein' || l === 'holz' || l === 'blech') return l;
+    if (l === 'platten' || l === 'bretter') return 'platte';
+    if (/baum|strauch|pflanze|topf|kübel/.test(n)) return 'topf';
+    if (/tonne|fass/.test(n)) return 'platte';
+    if (/tisch|bank|stuhl|bock|kiste/.test(n)) return 'holz';
+    if (l === 'klein') return kg <= 3 ? 'schrauben' : 'holz';
+    if (/glas|scheibe|fenster(?!bank)/.test(n)) return 'glas';
+    if (/schotter|kies|splitt|\bsand\b|erde/.test(n)) return 'kies';
     if (/beton/.test(n) && !/platte|stein/.test(n)) return 'beton';
-    if (l === 'stein' || /stein|findling|gabion|pflaster/.test(n)) return 'stein';
-    if (l === 'blech' || /blech|rinne|fallrohr/.test(n)) return 'blech';
-    if (l === 'klein' || /schraube|winkel|schuh|nagel|beschlag/.test(n)) return 'schrauben';
-    if (l === 'platten' || l === 'bretter' || /platte|brett|diele|schalung|schindel/.test(n)) return 'platte';
+    if (/stein|findling|gabion|pflaster/.test(n)) return 'stein';
+    if (/blech|rinne|fallrohr/.test(n)) return 'blech';
+    if (/schraube|winkel|schuh|nagel|beschlag/.test(n)) return 'schrauben';
+    if (/platte|brett|diele|schalung|schindel/.test(n)) return 'platte';
     return 'holz';
   }
   // ---------------- the events ----------------
+  // how long a movement lasts, in seconds of work: told by the stage, else out of the plan
   function dauerVon(d) {
+    if (d.dauer > 0) return d.dauer * tempo;
     const g =
       schritt && (schritt.griffe || []).find(q => q.art === d.art && q.wer === d.wer && (!d.teil || q.teil === d.teil));
-    return (g && g.dauer) || 5;
+    return g && g.dauer ? Math.max(1.4, Math.min(8, g.dauer)) : 4;
   }
   function beende(wer, ruhig) {
     const L = LAUF.get(wer);
@@ -270,7 +289,7 @@ export const GGTON = (() => {
     takten();
     const wer = d.wer || 0;
     beende(wer);
-    if (d.takt === 1 || d.takt === 2 || d.takt === 4) tempo = d.takt;
+    if (d.takt > 0) tempo = Math.max(0.25, Math.min(12, d.takt));
     const t = d.teil && plan && plan.get(d.teil);
     const L = {
       art: d.art,
@@ -332,6 +351,12 @@ export const GGTON = (() => {
   function takten() {
     if (!aus && KERN && KERN.tick) aus = KERN.tick(takt, 'gg/gg_schau_ton');
   }
+  // a part without a place sounds where somebody works
+  function ort() {
+    let an = null;
+    for (const L of LAUF.values()) if (L.an && (L.art === 'setzen' || L.art === 'legen' || !an)) an = L.an;
+    return an || (U.bau && U.bau() && U.bau().mitte) || null;
+  }
   function teil(d) {
     const j = jetzt();
     // a jump to another step sets many parts at once: it stays quiet
@@ -341,16 +366,21 @@ export const GGTON = (() => {
     const t = Object.assign({}, plan && plan.get(d.id), d),
       a = stoff(t);
     if (!a) return;
-    let an = d.an || null;
-    if (!an) for (const L of LAUF.values()) if (L.an && (L.art === 'setzen' || L.art === 'legen' || !an)) an = L.an;
-    spiele(a, an, { kg: t.kg, laut: Math.min(1, 0.5 + 0.09 * Math.log2(1 + (t.kg || 6))) });
+    if (a === 'topf') {
+      spiele('stein', d.an || ort(), { kg: 30, laut: 0.4 });
+      spiele('erdwurf', d.an || ort(), { laut: 0.5, nach: 0.05 });
+      return;
+    }
+    spiele(a, d.an || ort(), { kg: t.kg, laut: Math.min(1, 0.5 + 0.09 * Math.log2(1 + (t.kg || 6))) });
   }
   function start(d) {
     still();
     plan = null;
     tempo = 1;
     pause = false;
-    const T = d && ((d.plan && d.plan.teile) || d.teile);
+    zuletzt = {};
+    const W = (d && d.plan) || (U.bau && (U.bau(d && d.id) || {}).plan),
+      T = W && W.teile;
     if (Array.isArray(T)) plan = new Map(T.map(t => [t.id, t]));
     // what every site needs, then what the first step needs
     for (const a of ['holz', 'spaten', 'stab']) bereite(a);
