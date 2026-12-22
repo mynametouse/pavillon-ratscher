@@ -188,6 +188,7 @@ gplan/gplan_sun.js          # feat/gartenplaner the sun over the garden, shadows
 gplan/gplan_rules.js        # feat/gartenplaner the adviser: warnings with reasons (boundary, buildings, brook, frost, pollinator …), tips – pure (GPRULES)
 gplan/gp_kalender.js       # qwen/gartenkalender the garden calendar: per month what to plant, care for, harvest, protect from frost – pure (GPKALENDER)
 gplan/gp_ranke.js           # qwen/ranke-rechnung the shape of the climbing vine: main shoot winding round the support, arms along the grid, side shoots, places of the leaves – pure (GPRANKE)
+gplan/gp_jahre_daten.js     # natur-jahre rates of growth, care, harvest, bloom with their sources – data (GPJDAT)
 gplan/gplan_3d.js           # feat/gartenplaner the planned plants in the 3D garden: ez-tree kinds (garden trees, fruit tree, bushes, clumps), instanced, made on first use (GP3D)
 gplan/gplan.js              # feat/gartenplaner the planner: data on demand, panel, plan view hooks, on site, the saved plan pav-gplan-v1 (GPLAN)
 gplan/gplan_game.js         # feat/gartenplaner planting step by step, watering, pruning, harvest in the game – KERN.act, events gplan:* (GPGAME)
@@ -203,6 +204,7 @@ gbau/gb_mulde.js            # echt-bauen gelaende a pond's or a brook's basin: i
 gbau/gb_gelaende.js         # echt-bauen gelaende walls, terraces, steps, a sunken seat, mounds, boulders: stones in courses, parts, walk surfaces – pure, imports nothing (GBGEL)
 gbau/gb_gelaende_werk.js    # echt-bauen gelaende how they and the ponds, beds and terraces are built: digging, ballast, liner, course by course – pure (GBGELWERK)
 gbau/gb_form.js            # natur free forms: smooth lines and outlines, triangles, strokes by hand, drifts – pure (GBFORM)
+gplan/gp_jahre.js           # natur-jahre a planned garden over ten years: growth, crowding, care, harvest, bloom, privacy – pure (GPJAHRE)
 gbau/gb_mehr_formen.js     # natur paths, beds, meadows, places, mounds, hedges, fences, walls in free forms – pure
 gbau/gb_mehr_haeuser.js    # natur more buildings for the library – pure
 gbau/gb_mehr_aussen.js     # natur more things for outside – pure
@@ -308,6 +310,7 @@ gbau/gb_werk_klein.js       # echt-bauen werkplan the small things' plans (raise
 gbau/gb_werk.js             # echt-bauen werkplan the plan of a building: components, helper pieces, steps, grips, and the laws that check any plan – pure (GBWERK)
 # feat/garten-listen: the project list with year and state, the year slider, the garden plan to print (after the frame whose queue it uses)
 gbau/gb_projekte.js         # feat/garten-listen year and state of every planned thing, the project list by year with cost, wood and work – pure (GBPROJ)
+gg/gg_jahre.js              # natur-jahre „Jahre“: the draft from today to ten years – slider, play, care, the page (GGJAHRE)
 gg/gg_projekte.js           # feat/garten-listen the window „Projekte“ under the bar, year and state in the properties (GGPROJEKTE)
 gg/gg_gartenplan.js         # feat/garten-listen the garden plan as a page to print: plan with measures, pictures of the views, years, lists, hints (GGGARTENPLAN)
 gg/gg_heft.js               # echt-bauen heft the building booklet from the garden: window with progress, print or PDF, one file; GGHEFT.oeffne(id) (GGHEFT)

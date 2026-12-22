@@ -1,0 +1,6 @@
+# natur-jahre: „Jahre“ – the draft over ten years (gg/gg_jahre.js), the year slider under it, the planner's plants, the bar it stands in
+natur_jahre
+garten_listen_jahr
+garten_klar
+gartenplaner
+garten_sonne
