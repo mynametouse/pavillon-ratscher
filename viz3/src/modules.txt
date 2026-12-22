@@ -202,6 +202,12 @@ gbau/gb_frei_beispiele.js   # echt-bauen baukasten … eight beginnings: lookout
 gbau/gb_mulde.js            # echt-bauen gelaende a pond's or a brook's basin: its terraces, what it holds, how it looks from above – pure, imports nothing (GBMULDE)
 gbau/gb_gelaende.js         # echt-bauen gelaende walls, terraces, steps, a sunken seat, mounds, boulders: stones in courses, parts, walk surfaces – pure, imports nothing (GBGEL)
 gbau/gb_gelaende_werk.js    # echt-bauen gelaende how they and the ponds, beds and terraces are built: digging, ballast, liner, course by course – pure (GBGELWERK)
+gbau/gb_form.js            # natur free forms: smooth lines and outlines, triangles, strokes by hand, drifts – pure (GBFORM)
+gbau/gb_mehr_formen.js     # natur paths, beds, meadows, places, mounds, hedges, fences, walls in free forms – pure
+gbau/gb_mehr_haeuser.js    # natur more buildings for the library – pure
+gbau/gb_mehr_aussen.js     # natur more things for outside – pure
+gbau/gb_mehr_bach.js       # natur what makes the banks of the brook beautiful – pure
+gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
 gbau/gb_katalog.js          # feat/gartenbau the catalogue: types, options, limits – pure (GBKAT)
 gbau/gb_wg_plan.js          # echt-bauen … how it is built: the steps with texts, tools, hands and what is needed only for a time – pure (GBWGPLAN)
 gbau/gb_wg.js               # echt-bauen a winter garden at a gable: a saddle roof under the house's verge, piece by piece, with its own building plan – pure (GBWG)

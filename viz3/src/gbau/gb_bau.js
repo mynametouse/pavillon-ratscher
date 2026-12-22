@@ -16,6 +16,7 @@ import { GBPASSREIN } from './gb_passung_rein.js'; // echt-bauen passung
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: walls, terraces, steps, mounds
 import { GBGELWERK } from './gb_gelaende_werk.js'; // echt-bauen gelaende: … and how they are built, step by step
 import { GBKAT } from './gb_katalog.js';
+import { GBMEHR } from './gb_mehr.js'; // natur
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 export const GBBAU = (() => {
   const TAN = d => Math.tan((d * Math.PI) / 180),
@@ -3337,6 +3338,7 @@ export const GBBAU = (() => {
       B = { zf: 0, zE: h, doors: [], RF: null, R: null, ver: 0 };
     if (T0.fl) return flaeche(K, T0, o, B);
     if (T0.gel) return GBGEL.baue(K, T0, o, B); // echt-bauen gelaende: gb_gelaende.js
+    if (GBMEHR.klein[T0.id]) return GBMEHR.klein[T0.id](K, T0, o, B) || B; // natur: gb_mehr.js
     if (T0.id === 'ding') return B; // feat/einrichtung-draussen: a thing on its own – nothing built, the thing is its furnishing (B.innen)
     if (T0.id === 'wassertank') {
       // a caged tank on a stand of squared timbers, high enough for a watering can under the tap (local +y)
@@ -4015,6 +4017,7 @@ export const GBBAU = (() => {
     if (!T0 || !o0) return null;
     // echt-bauen baukasten: put together from single parts
     if (T0.id === 'frei') return GBFREI.baue(ctx(), T0, o0);
+    if (GBMEHR.ganz[T0.id]) return GBMEHR.ganz[T0.id](ctx(), T0, o0); // natur: gb_mehr.js
     // echt-bauen: a winter garden or a room at a gable – a saddle roof under the house's verge, ridge below ridge (gbau/gb_wg.js: every
     // timber, its own step-by-step plan)
     if (o0.form === 'giebel' && GBWG.TYPEN.has(T0.id)) {

@@ -12,6 +12,8 @@
 //   tuerpos   'links' | 'mitte' | 'rechts'                           fenster  'keine' | 'eins' | 'zwei' | 'band' | 'tief'
 //   veranda   depth of a roofed porch in front (0 = none)            fund     foundation (FUNDAMENTE)
 //   regen     gutter with a rain barrel                              innen    furnishing (the type's own, or 'leer')
+import { GBFORM } from './gb_form.js'; // natur
+import { GBMEHR } from './gb_mehr.js'; // natur
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 import { GBFREI } from './gb_frei.js'; // echt-bauen baukasten
 import { GBFREIBSP } from './gb_frei_beispiele.js'; // echt-bauen baukasten
@@ -1430,6 +1432,7 @@ export const GBKAT = (() => {
     lim: { w: [0.3, 40], d: [0.3, 40], h: [0.05, 14] },
     fest: KLEIN_FEST,
   };
+  TYPEN.push(...GBMEHR.typen(H, KLEIN_FEST)); // natur: types in files of their own (gb_mehr.js)
   const BY = new Map([...TYPEN, DING, FREI].map(t => [t.id, t]));
   // garten-wasser (V21f): 'teich' | 'lauf' | null for a type's id
   const wasser = id => (BY.get(id) || {}).wasser || null;
@@ -1503,6 +1506,11 @@ export const GBKAT = (() => {
     num('w', ...T.lim.w);
     num('d', ...T.lim.d);
     num('h', ...T.lim.h);
+    // natur: a free form (gb_form.js) – the box is the form's, whatever w and d say
+    if (T.frei) {
+      const f = GBFORM.ok(o.f, T.frei) || GBFORM.ok(T.form ? T.form(r) : null, T.frei);
+      if (f) Object.assign(r, { f }, GBFORM.mass(f));
+    }
     r.w = r1(r.w);
     r.d = r1(r.d);
     r.h = Math.round(r.h * 20) / 20;
