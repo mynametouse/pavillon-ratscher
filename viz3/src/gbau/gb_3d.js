@@ -997,6 +997,7 @@ export const GB3D = (() => {
     // natur-flaechen
     'beet-frei',
     'wiese-frei',
+    'weg-frei', // natur-wege: what grows at its edges
   ]);
   const keyOf = it =>
     it.typ +

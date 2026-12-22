@@ -78,6 +78,9 @@ def rezept(e):
         if e['schicht'] in ('strauch', 'kletter'):
             return dict(dreh=0, el=18, fov=30)
         return dict(dreh=0, el=30, fov=30, gruppe=5, frei=True, monat=MONAT.get(e['id'], 0), eng=ENG.get(e['id'], 1))
+    if e.get('typ', e['id']) == 'weg-frei':
+        # natur-wege: along its length from a little above, filling the picture – one wants to see the grain and the hem of grass, not a stripe in a lawn
+        return dict(dreh=58, el=24 if e['id'] != 'weg-frei-gras' else 27, fov=34, voll=(0.94, 0.8))
     if e['gruppe'] == 'Hecken und Zäune':
         return dict(dreh=60, el=18, fov=30)       # along their length, at an angle
     if e['id'] == 'wiese':
@@ -255,6 +258,8 @@ window.BT = (() => {
         S.wand.updateMatrixWorld(true);
       }
     } else if (e.art === 'bau') {
+      // natur-wege: a mown path shows only in a meadow – the tall one round it belongs to the picture, not to the thing
+      if (e.id === 'weg-frei-gras' && GBKAT.typ('wiese-frei')) GBAU.add('wiese-frei', x, y, { az, o: { wiese: 'hoch', w: 10, d: 7, f: { zu: true, p: GBFORM.rund(10, 7, 3, { wellig: 0.08 }) } } });
       const id = GBAU.add(e.typ || e.id, x, y, { az, o: e.o || {} });
       if (!id) throw new Error('kein Typ ' + e.id);
       fromBau([id]);
@@ -724,7 +729,8 @@ def urteil(R, e, rz):
         bad.append(f"etwas steht davor (Kasten nur zu {round(R['kasten'] * 100)} % frei)")
     # framed as asked (the fit and the page's camera agree)
     fw, fh = R['fuell']
-    if max(fw / FUELL[0], fh / FUELL[1]) < 0.9 or fw > FUELL[0] + 0.04 or fh > FUELL[1] + 0.04:
+    fu = rz.get('voll', FUELL)
+    if max(fw / fu[0], fh / fu[1]) < 0.9 or fw > fu[0] + 0.04 or fh > fu[1] + 0.04:
         bad.append(f'Ausschnitt stimmt nicht ({fw} × {fh})')
     return bad
 
@@ -880,7 +886,7 @@ def main(argv):
                     return None, ['Modell nicht geladen'], None
                 for dw in AUSWEICH:
                     bl = (a.blick + dw) % 360
-                    R = J(f"BT.aufnahme({json.dumps({'e': e, 'rz': rz, 'x': platz[0], 'y': platz[1], 'blick': bl, 'fuell': FUELL, 'thr': 30})})")
+                    R = J(f"BT.aufnahme({json.dumps({'e': e, 'rz': rz, 'x': platz[0], 'y': platz[1], 'blick': bl, 'fuell': rz.get('voll', FUELL), 'thr': 30})})")
                     bad, used = urteil(R, e, rz), dw
                     if a.gross or bad:
                         for sl in ('mit', 'ohne', 'kasten'):
