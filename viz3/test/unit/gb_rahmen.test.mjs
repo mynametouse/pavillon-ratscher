@@ -3,6 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GBRAHMEN as R } from '../../src/gbau/gb_rahmen.js';
+import { GBMASSE } from '../../src/gbau/gb_masse.js';
+import { GBREGELN } from '../../src/gbau/gb_regeln.js';
+import { GPSUN } from '../../src/gplan/gplan_sun.js';
+import { GPMODEL } from '../../src/gplan/gplan_model.js';
+import { GGGRIFFREIN as RN } from '../../src/gg/gg_griff_rein.js';
+import { GGAR } from '../../src/gg/gg_ansicht_rein.js';
 
 // the turn as the program has it (the numbers stand in core/gartenrahmen.js only)
 globalThis.location = { search: '?lage=echt' };
@@ -174,4 +180,73 @@ test('broken plans are handed on, not thrown at', () => {
   const m = { rahmen: 2, items: [{ x: 1, y: 2, az: 0 }] };
   assert.equal(R.plan(m, AUS), m);
   assert.equal(R.plan(m, AN), m);
+});
+
+test('steps of 15° and whole degrees run along the garden, a line square to it too', () => {
+  const achse = AN.az(0),
+    a = { id: 1, typ: 'gartenbank', x: 0, y: 0, az: achse, o: {} };
+  near(GBMASSE.rasteWinkel(a, 60, [a], { boundary: [], buildings: [], achse }).az, achse + 30, 1e-4);
+  assert.equal(GBMASSE.rasteWinkel(a, 60, [a], { boundary: [], buildings: [] }).az, 60);
+  assert.deepEqual([RN.azAus([0, 0], [1, 1]), RN.winkelText(90)], [135, 'nach Osten']);
+  RN.achse = achse;
+  try {
+    near(RN.azAus([0, 0], [1, 1]), achse + 105, 1e-4);
+    near(RN.pflockPunkt([0.4, 5], [0, 0], { tolW: 25 }).az, achse, 1e-4);
+    near(RN.linie([0, 0], [0.1, 6], [1, 4])[0].az, achse - 23, 1e-4);
+    assert.equal(RN.winkelText(AN.az(90)), 'nach Osten');
+  } finally {
+    RN.achse = 0;
+  }
+});
+
+test('words for directions and the sun: true ones, in the world’s coordinates and in the drawing’s', () => {
+  const h = az => GBREGELN.dirName(GBREGELN.frontDeg({ az })),
+    s0 = GPSUN.sun(2026, 6, 21, 12);
+  assert.equal(h(90), 'Norden');
+  try {
+    // the world: its axes lie 2.99° beside true north – a wall along the garden still looks „nach Norden“, not „nach Nordosten“
+    GPSUN.nord = 2.99;
+    assert.deepEqual([0, 90, 180, 270].map(a => h(AN.az(a))), ['Westen', 'Norden', 'Osten', 'Süden']);
+    near(GPSUN.sun(2026, 6, 21, 12).az, s0.az + 2.99, 1e-9);
+    // the drawing: north lies 20.5° left of its „up“
+    GPSUN.nord = 2.99 - AN.az(0);
+    assert.deepEqual([0, 90, 180, 270].map(h), ['Westen', 'Norden', 'Osten', 'Süden']);
+    near(AN.az(GPSUN.sun(2026, 6, 21, 12).az), s0.az + 2.99, 1e-9);
+    near(GPSUN.wahr(GPSUN.sun(2026, 6, 21, 12).az), s0.az, 1e-9);
+  } finally {
+    GPSUN.nord = 0;
+  }
+  // a plant keeps its seed (its size) when the garden is turned
+  const p = { id: 'apfel', x: 4.25, y: -3.15 },
+    seed = GPMODEL.seedOf(p),
+    [x, y] = AN.nach(p.x, p.y);
+  GPMODEL.saat = AN.zurueck;
+  try {
+    assert.equal(GPMODEL.seedOf({ id: 'apfel', x: +x.toFixed(6), y: +y.toFixed(6) }), seed);
+  } finally {
+    GPMODEL.saat = null;
+  }
+  assert.equal(GPMODEL.seedOf(p), seed);
+});
+
+test('the garden’s frame for the views: along its own axes, its middle where it lies', () => {
+  const G = [[-10, -40], [14, -40], [14, 20], [-10, 20]],
+    g0 = GGAR.rahmen(G),
+    g = GGAR.rahmen(G.map(p => AN.nach(...p)), AN),
+    p0 = GGAR.planGanz(g0, 1200, 800, { l: 300, r: 100 }),
+    p = GGAR.planGanz(g, 1200, 800, { l: 300, r: 100 }),
+    q = AN.nach(p0.tx, p0.ty);
+  near(g.w, g0.w);
+  near(g.h, g0.h);
+  near(g.cx, AN.nach(g0.cx, g0.cy)[0]);
+  near(p.tx, q[0]);
+  near(p.ty, q[1]);
+  near(p.th, p0.th);
+  const M = GGAR.miniMass(g, 150, 262),
+    M0 = GGAR.miniMass(g0, 150, 262),
+    a = M.zu(...AN.nach(3, 4)),
+    b = M0.zu(3, 4);
+  near(a[0], b[0]);
+  near(a[1], b[1]);
+  near(M.von(...a)[0], AN.nach(3, 4)[0]);
 });

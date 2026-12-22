@@ -752,7 +752,7 @@ export const SITEPLAN = (() => {
     if (sc) sc.hidden = !on;
     {
       const M = MODES[MODE];
-      setSunDir(on ? dirFromAz(205, 52) : dirFromAz(M.az, M.el));
+      setSunDir(on ? dirFromAz(LAGE.az(205), 52) : dirFromAz(M.az, M.el)); // (lage: from the same side of the picture)
       placeSun(V(sunC[0], sunC[1], 3));
       if (window.giApply) giApply();
       sun.color.set(on ? 0xfff4e6 : M.sunC);
