@@ -18,6 +18,7 @@
 // its list, gbau/gb_oeffnung_rein.js): anlegen writes the same opening into the room's own options (durch) – its back wall is then
 // open at the same place – and takes it out again when the house, its wall or the room's place no longer give one. (passung: a door a
 // building of today has there leads into the room the same way.)
+import { KERN } from '../core/kern.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBPASSREIN } from './gb_passung_rein.js';
 import { GBPASSUNG } from './gb_passung.js';
@@ -123,6 +124,10 @@ export const GBANBAU = (() => {
     if (GBKAT.typ(it.typ).anbau) durchSetzen(it, r, items); // garten-oeffnung: the passage into the house, as its wall has it
     return r;
   }
+  KERN.on('gbau:arm', e => {
+    const T = e && e.typ ? GBKAT.typ(e.typ) : null;
+    if (T && T.anbau) GBPASSUNG.vorab();
+  });
   return { REICH, wand, hosts, ort, anlegen, formen, istAnbau, durchLage, umgelegt: GBPASSREIN.umgelegt };
 })();
 window.GBANBAU = GBANBAU;

@@ -33,7 +33,7 @@ export const GBPASSREIN = (() => {
     ZMIN = 1.5, // what is lower is no roof: window boxes and their flowers, steps, benches, barrels – they are cleared away
     RAND = 1.6, // the grid runs on beyond both ends of the wall
     INNEN = 0.6, // … behind its line (the roof over the house)
-    TIEF = 6.6, // … and in front of it
+    TIEF = 4.6, // … and in front of it
     NAH = 0.1, // sills, shutters, linings: what lies this close to the wall is the wall
     LEER = 9, // a cell with nothing above
     LUFT = 0.04, // clear height between a new roof's skin and what juts out of the house

@@ -858,7 +858,7 @@ export const GBREGELN = (() => {
             it.id,
             'tipp',
             'anbau-auf',
-            `„${nm}“ sitzt auf dem Dach ${bei}: unter der niedrigen Traufe könnte niemand stehen.${breite ? ` Es ist${breite}, so lang ist die Wand.` : ''}`,
+            `„${nm}“ sitzt auf dem Dach ${bei}: unter der Traufe wäre es zu niedrig.${breite ? ` Breite ${breite.trim().replace(' breit', '')}: so lang ist die Wand.` : ''}`,
             'So werden Terrassendächer an Bungalows gebaut: verzinkte Dachsparrenhalter gehen über der Außenwand durch die Deckung auf die Sparren des Hauses und tragen die Pfette über der Traufe; jede Durchdringung wird abgedichtet. Die Dachrinne des Hauses läuft darunter weiter. Die Sparren des Hauses müssen die Last tragen – vorher einen Zimmermann fragen. Ohne Eingriff ins Dach geht es frei davor.'
           );
         else if (A.flacher || A.tiefer || breite)
