@@ -151,17 +151,26 @@ uniform float uUW; float uMoos, uNass;
     t.name = 'ufer:kies';
     t.needsUpdate = true;
     KIES = plain({ color: 0xffffff, map: t, roughness: 1 });
+    KIES.color.setRGB(1.42, 1.36, 1.24); // washed gravel dries light
     KIES.name = 'ufer:kies';
     return KIES;
   }
-  // grey, washed-out wood along the grain (the photo of weathered boards – the program of every photo material)
-  let HOLZ = null;
-  const holz = () => {
-    if (!HOLZ) {
-      HOLZ = pbrMat('weatherwood', { fallback: 0x8f8374, color: 0xd9cfc0, nrm: 1.1, rough: 1.05, tile: [0.7, 1.5] });
-      HOLZ.name = 'ufer:holz';
+  // grey, washed-out wood along the grain, two tones (the photo of weathered boards – the program of every photo material; the photo is dark:
+  // 6 % of the light, a board grey from the weather throws back about 20 %)
+  const HOLZ = {};
+  const holz = braun => {
+    const k = braun ? 'braun' : 'grau';
+    if (!HOLZ[k]) {
+      const m = (HOLZ[k] = pbrMat('weatherwood', {
+        fallback: braun ? 0x6f5b45 : 0x8f8374,
+        nrm: 1.1,
+        rough: 1.05,
+        tile: [0.7, 1.5],
+      }));
+      if (m.map) m.color.setRGB(...(braun ? [1.95, 1.55, 1.2] : [3.1, 2.85, 2.6]));
+      m.name = 'ufer:holz:' + k;
     }
-    return HOLZ;
+    return HOLZ[k];
   };
   // ---------------- geometry ----------------
   function geo(p) {

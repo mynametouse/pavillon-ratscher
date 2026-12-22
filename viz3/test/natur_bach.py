@@ -4,20 +4,22 @@
 #   - wherever one of them is set near the brook, it springs to the bank: its middle at its distance from the water, its front towards it, clear of
 #     the piped crossings and of today's steps; set again it stays
 #   - its stones, plants and walls stand on the bank as it is (their lowest points against the ground), what stands keeps out of the water's middle
-#   - two new shader programs, no more; what it costs to draw
-# Pictures out/natur_bach/*.jpg, seen with the eyes of the walker: across, along, from near, from the meadow.
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9209 --serve natur_bach[:zeichnung | :bilder[,ufer-deck,…]]
+#   - two new shader programs and the picture of the lights, no more; what it costs to draw
+#   - „abend“: from dusk on the candles burn (halo, pool of light, their trail on the water: gg/gg_bachlicht.js), by day nothing of it is drawn; one sits
+#     down on the bench; one walks over the bridge and the stepping stones; the wheel turns
+# Pictures out/natur_bach/*.jpg, seen with the eyes of the walker: across, along, from near, from the meadow, by day and by night.
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9209 --serve natur_bach[:zeichnung | :abend | :bilder[,ufer-bank,…]]
 import sys, os, time, json, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
 port = sys.argv[1]
 ARG = [a for q in sys.argv[2:] for a in q.split(',') if a]
-ZEICHNUNG, BILDER = 'zeichnung' in ARG, 'bilder' in ARG
+ZEICHNUNG, BILDER, ABEND = 'zeichnung' in ARG, 'bilder' in ARG, 'abend' in ARG
 NUR = [a for a in ARG if a.startswith('ufer-')]
 OUT = lib.out('natur_bach')
 SUF = '_zeichnung' if ZEICHNUNG else ''
-ck = lib.Checks('natur_bach' + SUF + ('_bilder' if BILDER else ''))
+ck = lib.Checks('natur_bach' + SUF + ('_bilder' if BILDER else '_abend' if ABEND else ''))
 HELP = """window.NB = {
   // the eye at the distance a from the brook's middle (+ the garden's side) at t along it, h above the meadow, looking to (t + dt, a2) at the height z
   blick(t, a, h, dt, a2, z, fov) { const S = STREAM, p = S.wpt(t, S.cOff(t) + a), q = S.wpt(t + dt, S.cOff(t + dt) + a2), dx = q[0] - p[0], dy = q[1] - p[1];
@@ -34,7 +36,7 @@ HELP = """window.NB = {
   stand(id) { const L = GB3D.LIVE.get(id), S = STREAM, R = {};
     for (const e of L.own) { const p = e.g.attributes.position, F = e.fuss; let mitte = 1e9; const teile = new Map();
       for (let i = 0; i < p.count; i++) { const q = GB3D.toSite(L.r, e.base[i * 3], -e.base[i * 3 + 2]), z = p.getY(i) + L.gz, g = KERN.ground(q[0], q[1]);
-        mitte = Math.min(mitte, S.across(q[0], q[1])); const k = F ? F[i * 2].toFixed(2) + ',' + F[i * 2 + 1].toFixed(2) : 'x', t = teile.get(k) || [1e9, -1e9]; t[0] = Math.min(t[0], z - g); t[1] = Math.max(t[1], z - g); teile.set(k, t); }
+        mitte = Math.min(mitte, S.across(q[0], q[1])); if (F && F[i * 2] > 5e5) continue; /* (on the water) */ const k = F ? F[i * 2].toFixed(2) + ',' + F[i * 2 + 1].toFixed(2) : 'x', t = teile.get(k) || [1e9, -1e9]; t[0] = Math.min(t[0], z - g); t[1] = Math.max(t[1], z - g); teile.set(k, t); }
       R[e.m] = { punkte: p.count, teile: teile.size, schweben: [...teile.values()].filter(t => t[0] > 0.08).length, hoch: +Math.max(...[...teile.values()].map(t => t[1])).toFixed(2), mitte: +mitte.toFixed(2) }; }
     return R; },
   kosten() { const I = GAME.R.info; GAME.shot(); I.autoReset = false; I.reset(); const a = performance.now(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles, progs: I.programs.length, ms: Math.round(performance.now() - a) }; I.autoReset = true; return o; },
@@ -53,6 +55,13 @@ with lib.browser() as b:
         E('NB.ruhig(); NB.blick(' + ', '.join('undefined' if v is None else str(v) for v in q) + ')'); steps(4); time.sleep(0.4); steps(2)
     def bild(name, *q): blick(*q); lib.shot(pg, OUT, name + SUF)
     def warte(s=0.6): time.sleep(s); steps(3)
+    def uhr(h):
+        E(f"CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + {h} * 60; DN.update(true)"); lib.settle_light(pg)
+    # the views of a type: T.ufer.karte [dt, a, h, dt2, a2, z, fov], else over the water, low
+    def blick_auf(T, t, name):
+        w, k = T['w'], T['karte']
+        k = k or ([-3.0, 0.9, 0.75, 3.0, 0.2, -0.25, 48] if T['quer'] else [-0.35 * w - 0.9, -1.35, 0.72, 0.42 * w + 0.85, 1.35, -0.28, 40 + min(16, w * 3)])
+        bild(name, t + k[0], *k[1:])
     try:
         E("KERN.scenario('gartenbau').run(); 0"); steps(4); E(HELP + '; 0')
         E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 10.6 * 60; DN.update(true)"); lib.settle_light(pg)
@@ -61,12 +70,35 @@ with lib.browser() as b:
         TYP = J("GBKAT.TYPEN.filter(T => T.ufer).map(T => ({ id: T.id, w: T.def.w, d: T.def.d, quer: T.ufer.quer || '', karte: T.ufer.karte || null }))")
         if BILDER:
             for T in [q for q in TYP if not NUR or q['id'] in NUR]:
-                i = E(f"NB.setze('{T['id']}', {t2}, {{}}, 1.6)"); warte(); q = J(f'NB.lage({i})'); w = T['w']
-                # (the eye over the water, low; a bridge along the brook) – T.ufer.karte: another view [dt, a, h, dt2, a2, z, fov]
-                k = T['karte'] or ([-3.0, 0.9, 0.75, 3.0, 0.2, -0.25, 48] if T['quer'] else [-0.35 * w - 0.9, -1.35, 0.72, 0.42 * w + 0.85, 1.35, -0.28, 40 + min(16, w * 3)])
-                blick(q['t'] + k[0], *k[1:]); d = E('NB.karte()'); open(os.path.join(OUT, 'bau-' + T['id'] + '.jpg'), 'wb').write(base64.b64decode(d.split(',')[1])); print('karte', T['id'], len(d), json.dumps(q), flush=True)
-                lib.shot(pg, OUT, 'gross-' + T['id']); E(f'GBAU.remove({i})'); warte(0.2)
+                i = E(f"NB.setze('{T['id']}', {t2}, {{}}, 1.6)"); warte(); q = J(f'NB.lage({i})')
+                blick_auf(T, q['t'], 'gross-' + T['id']); d = E('NB.karte()'); open(os.path.join(OUT, 'bau-' + T['id'] + '.jpg'), 'wb').write(base64.b64decode(d.split(',')[1])); print('karte', T['id'], len(d), json.dumps(q), flush=True)
+                E(f'GBAU.remove({i})'); warte(0.2)
             ck('a card for every type', all(os.path.getsize(os.path.join(OUT, 'bau-' + T['id'] + '.jpg')) > 6000 for T in TYP if not NUR or T['id'] in NUR), str(len(TYP)))
+        elif ABEND:
+            ID = {T['id']: T for T in TYP}
+            def setz(id, t, o=None): i = E(f"NB.setze('{id}', {t}, {json.dumps(o or {})}, 2)"); warte(); return i
+            # ---------------- by day: nothing of the lights is drawn ----------------
+            ib = setz('ufer-bank', t2); q = J(f'NB.lage({ib})'); il = setz('ufer-lichter', t1); ql = J(f'NB.lage({il})'); steps(12)
+            r = J('({ n: GGBACHLICHT.S.lampen, an: GGBACHLICHT.S.an, da: GAME.scene.getObjectByName("ufer:schein").visible })'); ck('by day the candles are there and nothing of their light is drawn', r['n'] >= 8 and r['an'] < 0.05 and not r['da'], json.dumps(r))
+            # ---------------- a seat at the water ----------------
+            E(f"(() => {{ const L = GB3D.LIVE.get({ib}), n = L.B.extra.ufer.sitze[0], p = GB3D.toSite(L.r, n.x, n.y + 0.55), P = GAME.P; GAME.setView3 && GAME.setView3(false); P.mode = 'walk'; P.x = p[0]; P.y = p[1]; P.feet = KERN.ground(p[0], p[1]); P.yaw = P.body = 0; P.pitch = 0; }})()"); steps(10)
+            a = J("KERN.acts().filter(a => /^ufer:sitz/.test(a.id)).map(a => [a.id, typeof a.label === 'function' ? a.label() : a.label])"); ck('the bench and the seat stone offer a seat', len([q0 for q0 in a if q0[1] and q0[1].startswith('Hinsetzen')]) == 3, json.dumps(a, ensure_ascii=False))
+            E("KERN.acts().find(a => /^ufer:sitz/.test(a.id)).run()"); steps(20); sz = J('({ da: !!PLAY.seat, x: GAME.P.x, y: GAME.P.y, yaw: GAME.P.yaw })'); ck('one sits down, the look goes to the water', sz['da'], json.dumps(sz)); lib.shot(pg, OUT, '5_auf_der_bank'); E("PLAY.stand ? PLAY.stand() : PLAY.leave && PLAY.leave()"); steps(4)
+            # ---------------- over the bridge and the stones ----------------
+            for id, t in (('ufer-bruecke', t2), ('ufer-tritte', t2)):
+                E(f'GBAU.remove({ib})'); ib = setz(id, t); r = J(f"(() => {{ const L = GB3D.LIVE.get({ib}), out = []; let f = KERN.ground(...GB3D.toSite(L.r, 0, -L.B.foot.hy - 0.6)); for (let y = -L.B.foot.hy - 0.6; y <= L.B.foot.hy + 0.6; y += 0.06) {{ const p = GB3D.toSite(L.r, 0.03, y); f = GAME.floorAt(p[0], p[1], f); out.push(+f.toFixed(3)); }} return out; }})()")
+                ck(id + ': one walks over it, dry' if id == 'ufer-bruecke' else id + ': one walks from stone to stone', min(r) > (-0.2 if id == 'ufer-bruecke' else -0.9) and max(abs(r[k + 1] - r[k]) for k in range(len(r) - 1)) < 0.42, json.dumps(r[::3]))
+            # ---------------- the evening ----------------
+            E(f'GBAU.remove({ib}); GBAU.remove({il})'); warte(0.2)
+            for name, h in (('daemmerung', 21.5), ('nacht', 22.6)):
+                uhr(h); E(HELP + '; 0')
+                il = setz('ufer-lichter', t2); steps(14); ql = J(f'NB.lage({il})'); r = J('({ n: GGBACHLICHT.S.lampen, an: GGBACHLICHT.S.an, da: GAME.scene.getObjectByName("ufer:schein").visible, quads: GGBACHLICHT.S.quads })')
+                if name == 'nacht': ck('by night they burn', r['an'] > 0.9 and r['da'], json.dumps(r))
+                bild('6_lichter_' + name, ql['t'] - 2.6, 2.7, 1.35, 1.9, -0.4, -0.5, 52); bild('6_lichter_nah_' + name, ql['t'] - 1.5, 1.7, 0.5, 1.4, -0.35, -0.55, 50); bild('6_lichter_laengs_' + name, ql['t'] - 4.6, 0.25, 0.7, 4.6, 0.0, -0.5, 46); E(f'GBAU.remove({il})'); warte(0.2)
+                for id in ('ufer-bank', 'ufer-bruecke', 'ufer-tritte', 'ufer-stufe', 'ufer-rad', 'ufer-traenke'):
+                    if id not in ID or (name == 'daemmerung' and id != 'ufer-bank'): continue
+                    i = setz(id, t2); steps(12); blick_auf(ID[id], J(f'NB.lage({i})')['t'], '7_' + id[5:] + '_' + name); E(f'GBAU.remove({i})'); warte(0.2)
+            k1 = J('NB.kosten()'); print('KOSTEN nachts', json.dumps(k1), flush=True)
         else:
             E('NB.ruhig()'); k0 = J('NB.kosten()'); bild('0_heute_quer', t1 + 1.6, -1.5, 0.95, -1.6, 1.5, -0.4, 55); bild('0_heute_laengs', t2 - 5.5, 3.6, 1.55, 6, 0.8, -0.6, 52)
             # ---------------- every type set by hand somewhere near: it springs to the bank ----------------
@@ -78,10 +110,12 @@ with lib.browser() as b:
                 ck(f"{T['id']}: its stones and plants stand on the bank as it is", all(v['schweben'] <= max(3, v['teile'] * 0.04) for m, v in r.items() if m in ('u_stein', 'u_gruen')), json.dumps(r))
                 if not T['quer']: ck(f"{T['id']}: no stone over the middle of the water", all(v['mitte'] > 0.02 for m, v in r.items() if m == 'u_stein'), json.dumps({m: v['mitte'] for m, v in r.items()}))
                 inf = J(f"(q => ({{ tris: q.tris, meshes: q.meshes }}))(GB3D.info({i}))"); print('DING', T['id'], json.dumps(inf), flush=True)
-                ck(f"{T['id']}: not too dear to draw", inf['tris'] < 34000 and inf['meshes'] <= 9, json.dumps(inf)); E(f'GBAU.remove({i})'); warte(0.1)
+                ck(f"{T['id']}: not too dear to draw", inf['tris'] < 34000 and inf['meshes'] <= 9, json.dumps(inf))
+                if not ZEICHNUNG or T['quer']: blick_auf(T, q['t'], '3_' + T['id'][5:]); bild('4_' + T['id'][5:] + '_wiese', q['t'] - 1.9, 4.4, 1.62, 1.9, 0.6, -0.5, 52)
+                E(f'GBAU.remove({i})'); warte(0.1)
             ck('the picture of the plants is painted', E('GBUFERMAT.S.fertig'), J('GBUFERMAT.S'))
             i1 = E(f"NB.setze('ufer-steingarten', {t1}, {{}}, 2)"); warte(); i2 = E(f"NB.setze('ufer-kraeuter', {t2}, {{}}, 2)"); warte(); E('NB.ruhig()'); q1, q2 = J(f'NB.lage({i1})')['t'], J(f'NB.lage({i2})')['t']
-            k1 = J('NB.kosten()'); print('KOSTEN', json.dumps({'vorher': k0, 'nachher': k1}), flush=True); ck('two new shader programs, no more', k1['progs'] - k0['progs'] <= 3, json.dumps([k0['progs'], k1['progs']]))
+            k1 = J('NB.kosten()'); print('KOSTEN', json.dumps({'vorher': k0, 'nachher': k1}), flush=True); ck('two new shader programs and the lights, no more', k1['progs'] - k0['progs'] <= 4, json.dumps([k0['progs'], k1['progs']]))
             bild('1_steingarten_quer', q1 + 1.7, -1.5, 0.9, -1.9, 1.5, -0.45, 56); bild('1_steingarten_nah', q1 + 1.2, 0.55, -0.1, -1.4, 1.6, -0.4, 50); bild('1_steingarten_wiese', q1 - 2.4, 4.6, 1.6, 2.4, 1.0, -0.5, 50)
             bild('2_kraeuter_quer', q2 - 1.7, -1.5, 0.9, 1.9, 1.5, -0.3, 56); bild('2_kraeuter_nah', q2 - 1.2, 0.3, 0.1, 1.3, 1.4, -0.25, 50); bild('2_kraeuter_wiese', q2 + 2.2, 4.7, 1.6, -2.2, 1.3, -0.4, 50)
             E(f"GBAU.setOpt({i1}, 'licht', 'schatten'); GBAU.setOpt({i1}, 'stein', 'grau')"); warte(); bild('1_schatten_quer', q1 + 1.7, -1.4, 0.8, -1.9, 1.5, -0.45, 52)

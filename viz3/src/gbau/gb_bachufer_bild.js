@@ -50,7 +50,11 @@ export const GBUFERBILD = (() => {
     schild3: [128, 384, 128, 42],
     schild4: [128, 427, 128, 42],
     schild5: [128, 470, 128, 42],
-    laub: [256, 384, 128, 128],
+    maedesuess: [256, 384, 64, 64],
+    fettblatt: [256, 448, 32, 64],
+    dolde: [288, 448, 32, 32],
+    sternchen: [288, 480, 32, 32],
+    maedesuessblatt: [320, 384, 48, 128],
     holz: [384, 384, 64, 128],
     schaum: [448, 384, 64, 64],
     geflecht: [448, 448, 64, 64],
@@ -726,17 +730,116 @@ export const GBUFERBILD = (() => {
         stein(px, py, r, r * rr(0.62, 0.92), rnd() * 3.14);
       }
     },
-    laub(x, y, w, h) {
-      for (let k = 0; k < 170; k++)
-        blatt(
-          x + rr(6, w - 6),
-          y + rr(6, h - 6),
-          rr(9, 15),
-          rr(5, 8),
-          rnd() * 360,
-          F(rnd() < 0.4 ? '#6f8f3f' : '#577a35', rr(0.75, 1.15)),
-          { form: 'ei', ader: [0.2, 5] }
+    // meadowsweet: loose creamy plumes of tiny flowers on red stalks
+    maedesuess(x, y, w, h) {
+      const cx = x + w / 2;
+      stiel(bogen(cx, y + h, cx + 1, y + 20, 1), 2, 1.2, '#8a5f4a');
+      for (const [bx, by, r] of [
+        [0, 11, 9],
+        [-14, 19, 8],
+        [14, 17, 8.5],
+        [-7, 29, 7.5],
+        [9, 32, 7],
+        [-21, 31, 5.5],
+        [22, 30, 5.5],
+      ]) {
+        stiel(bogen(cx, y + 46, cx + bx, y + by + 4, bx * 0.15), 1, 0.7, '#8f7a4e');
+        for (let k = 0; k < 44; k++) {
+          const a = rnd() * 6.283,
+            q = Math.sqrt(rnd()) * r;
+          perle(
+            cx + bx + Math.cos(a) * q,
+            y + by + Math.sin(a) * q * 0.8,
+            rr(0.9, 1.9),
+            F(rnd() < 0.2 ? '#d5cc98' : '#f1ead2', rr(0.82, 1.04)),
+            0.3
+          );
+        }
+      }
+    },
+    // … its leaves: pairs of toothed leaflets, a bigger one at the end, dark above
+    maedesuessblatt(x, y, w, h) {
+      const cx = x + w / 2;
+      stiel(bogen(cx, y + h, cx + 1, y, 0), 2.6, 1.8, '#8d5a48');
+      for (let i = 0; i < 5; i++) {
+        const yy = y + h - 10 - i * 23.5,
+          sd = i % 2 ? 1 : -1,
+          a = sd * rr(48, 62),
+          ra = (a * Math.PI) / 180,
+          L = 15 - i * 1.2,
+          ex = cx + Math.sin(ra) * L,
+          ey = yy - Math.cos(ra) * L;
+        stiel(
+          [
+            [cx, yy],
+            [ex, ey],
+          ],
+          1.4,
+          0.9,
+          '#7d8a4a'
         );
+        for (const t of [0.42, 0.8])
+          for (const s2 of [-1, 1])
+            blatt(cx + (ex - cx) * t, yy + (ey - yy) * t, 8.5, 5, a + s2 * 60, F('#4c7b3a', rr(0.84, 1.1)), {
+              form: 'ei',
+              zahn: [6, 0.18],
+              ader: [0.22, 5],
+            });
+        blatt(ex, ey, 13, 9.5, a, F('#558743', rr(0.88, 1.08)), { form: 'ei', zahn: [7, 0.2], ader: [0.24, 6] });
+      }
+    },
+    // stonecrop, the tall one: fleshy blue-green leaves up a thick stalk
+    fettblatt(x, y, w, h) {
+      const cx = x + w / 2;
+      stiel(bogen(cx, y + h, cx, y + 3, 0), 3.6, 2.8, '#9db184');
+      for (let i = 0; i < 6; i++)
+        for (const sd of [-1, 1])
+          blatt(
+            cx,
+            y + h - 5 - i * 9.6,
+            14.5 - i * 0.9,
+            8.4 - i * 0.4,
+            sd * (70 - 7 * i),
+            F('#8dac85', rr(0.86, 1.1)),
+            {
+              form: 'oval',
+              zahn: [5, 0.07],
+              ader: [0.12, 0],
+              hell: 0.26,
+              rand: 0.06,
+            }
+          );
+    },
+    // a flat head of many tiny stars, pale: its colour comes with the season (stonecrop: green buds, rose, rust)
+    dolde(x, y, w, h) {
+      const cx = x + w / 2;
+      stiel(bogen(cx, y + h, cx, y + 17, 0), 2.4, 2, '#b9c0a0');
+      for (const q of [-0.8, -0.45, 0.45, 0.8]) stiel(bogen(cx, y + 24, cx + q * 13, y + 14, q), 1.3, 1, '#b9c0a0');
+      for (let k = 0; k < 150; k++) {
+        const q = rr(-1, 1);
+        perle(
+          cx + q * 14,
+          y + 13 - 7 * Math.sqrt(1 - q * q) * rnd() + rr(-1, 4) * (1 - Math.abs(q) * 0.6),
+          rr(0.9, 1.7),
+          F('#e9e4dc', rr(0.7, 1.06)),
+          0.4
+        );
+      }
+    },
+    // small five-petalled flowers close together, white: pinks, aubrieta, bellflowers, ragged robin take their tint
+    sternchen(x, y, w, h) {
+      const cx = x + w / 2;
+      for (const [bx, by] of [
+        [-8, 11],
+        [7, 8],
+        [0, 17],
+        [-3, 5],
+        [11, 18],
+        [-12, 20],
+      ]) {
+        stiel(bogen(cx, y + h, cx + bx, y + by, bx * 0.1), 1, 0.8, '#9fb089');
+        bluete(cx + bx, y + by, 5.1, 5, F('#f4f0f2', rr(0.88, 1.03)), '#e8dfae', { breit: 0.85, mr: 0.2 });
+      }
     },
     // rough oiled wood along the cell
     holz(x, y, w, h) {

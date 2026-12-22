@@ -608,6 +608,33 @@ export const GBUFER = (() => {
       });
     }
   }
+  // small flowers standing close over a cushion of the radius R, h high: n heads, L long, t their colour
+  function sterne(M, x, y, R, h, k, o) {
+    for (let j = 0; j < o.n; j++) {
+      const a = j * 2.399963 + rnd(k, 241),
+        q = Math.sqrt((j + 0.5) / o.n),
+        px = x + Math.cos(a) * q * R,
+        py = y + Math.sin(a) * q * R * 0.9,
+        f = 0.86 + 0.26 * rnd(k + j, 242);
+      M.fuss(px, py);
+      karte(
+        M,
+        [px, py, h * (1 - q * q) * 0.7],
+        a,
+        0.12 + q * 0.6,
+        o.L * (0.8 + 0.4 * rnd(k + j, 243)),
+        o.L * 1.05,
+        'sternchen',
+        {
+          f0: 0.8 * f,
+          f1: 1.1 * f,
+          dreh: (rnd(k + j, 244) - 0.5) * 2.4,
+          t: o.t,
+          auf: 0.8,
+        }
+      );
+    }
+  }
   // two cards crossing (a flower head, a candle)
   function kreuz(M, c, L, b, zelle, k, o = {}) {
     const a = rnd(k, 61) * PI;
@@ -622,6 +649,10 @@ export const GBUFER = (() => {
     zwergiris: { name: 'Zwerg-Iris', h: 0.2, r: 0.11, wo: [1.5, 9], eur: 4.5 },
     schwingel: { name: 'Blau-Schwingel', h: 0.26, r: 0.14, wo: [1.5, 9], eur: 4 },
     lavendel: { name: 'Lavendel', h: 0.45, r: 0.24, wo: [2.1, 9], eur: 5 },
+    nelke: { name: 'Pfingst-Nelke', h: 0.14, r: 0.16, wo: [1.4, 9], eur: 4 },
+    glockenblume: { name: 'Karpaten-Glockenblume', h: 0.18, r: 0.17, wo: [1.2, 9], eur: 4 },
+    blaukissen: { name: 'Blaukissen', h: 0.1, r: 0.2, wo: [1.4, 9], eur: 3.5 },
+    fetthenne: { name: 'Hohe Fetthenne', h: 0.45, r: 0.2, wo: [1.4, 9], eur: 5 },
     farn: { name: 'Wurmfarn', h: 0.6, r: 0.42, wo: [0.9, 2.4], eur: 6 },
     funkie: { name: 'Funkie', h: 0.35, r: 0.3, wo: [1.1, 9], eur: 8 },
     rosmarin: { name: 'Rosmarin', h: 0.55, r: 0.26, wo: [1.8, 9], eur: 6 },
@@ -635,6 +666,8 @@ export const GBUFER = (() => {
     wasserminze: { name: 'Wasserminze', h: 0.32, r: 0.22, wo: [0.5, 1.0], eur: 4 },
     bachbunge: { name: 'Bachbunge', h: 0.18, r: 0.22, wo: [0.44, 0.8], eur: 3.5 },
     vergissmeinnicht: { name: 'Sumpf-Vergissmeinnicht', h: 0.25, r: 0.16, wo: [0.55, 1.2], eur: 3.5 },
+    maedesuess: { name: 'Mädesüß', h: 1.15, r: 0.28, wo: [0.8, 9], eur: 4.5 },
+    lichtnelke: { name: 'Kuckucks-Lichtnelke', h: 0.5, r: 0.16, wo: [0.7, 9], eur: 3.5 },
     gras: { name: 'Ufergras', h: 0.3, r: 0.2, wo: [0.6, 9], eur: 0 },
   };
   const MALT = {
@@ -653,6 +686,60 @@ export const GBUFER = (() => {
         b: 0.035,
         m: Math.round(16 * s + 8),
       });
+    },
+    // cushions with flowers: pinks (grey-green, rose), bellflowers (fresh, violet-blue), aubrieta (violet in April)
+    nelke(M, x, y, s, k, d) {
+      polster(M, x, y, 0.14 * s, 0.05 * s, 'mattethymian', 'thymian', k, { L: 0.055, b: 0.04, t: [0.95, 1.12, 1.25] });
+      if (im(d, 128, 185)) sterne(M, x, y, 0.13 * s, 0.045 * s, k, { n: 15, L: 0.085 * s, t: [1.02, 0.42, 0.62] });
+    },
+    glockenblume(M, x, y, s, k, d) {
+      polster(M, x, y, 0.15 * s, 0.075 * s, 'mattethymian', 'thymian', k, { L: 0.07, b: 0.055, t: [0.95, 1.25, 0.8] });
+      if (im(d, 148, 245)) sterne(M, x, y, 0.14 * s, 0.07 * s, k, { n: 17, L: 0.1 * s, t: [0.42, 0.42, 1.0] });
+    },
+    blaukissen(M, x, y, s, k, d) {
+      const bl = im(d, 92, 142);
+      polster(M, x, y, 0.18 * s, 0.06 * s, 'mattethymian', 'thymian', k, { L: 0.055, b: 0.045, t: [1.0, 1.08, 1.0] });
+      if (bl) sterne(M, x, y, 0.18 * s, 0.055 * s, k, { n: 34, L: 0.05 * s, t: [0.5, 0.34, 0.86] });
+    },
+    // the tall stonecrop: a dozen thick shoots, flat heads – pale green in June, rose in August, rust from October, standing through the winter
+    fetthenne(M, x, y, s, k, d) {
+      const g = Math.max(0.12, d < 75 ? 1 : ss(75, 165, d)),
+        welk = d > 318 || d < 75;
+      M.fuss(x, y);
+      const n = Math.round(10 + 4 * rnd(k, 211));
+      for (let j = 0; j < n; j++) {
+        const q = Math.sqrt((j + 0.4) / n),
+          a = j * 2.399963 + rnd(k, 212),
+          w = 0.05 + 0.34 * q,
+          H = (0.3 + 0.09 * rnd(k + j, 213)) * s * g,
+          f = 0.86 + 0.26 * rnd(k + j, 214),
+          t = karte(
+            M,
+            [x + Math.cos(a) * 0.075 * q * s, y + Math.sin(a) * 0.075 * q * s, 0],
+            a,
+            w,
+            H,
+            0.13 * s,
+            'fettblatt',
+            {
+              n: 2,
+              hang: 0.1,
+              f0: 0.46 * f,
+              f1: 1.02 * f,
+              dreh: rnd(k + j, 215) * 3,
+              t: welk ? [1.05, 0.72, 0.5] : [1, 1, 1],
+            }
+          );
+        if (d > 178 || d < 75)
+          kreuz(M, [t[0], t[1], t[2] - 0.035 * s], 0.1 * s, 0.13 * s, 'dolde', k + j, {
+            t:
+              d < 75 || d > 285
+                ? [0.4, 0.22, 0.13]
+                : d < 218
+                  ? [0.62, 0.78, 0.42]
+                  : [mix(0.92, 0.72, ss(225, 285, d)), 0.36, mix(0.5, 0.32, ss(225, 285, d))],
+          });
+      }
     },
     // rosettes of all sizes, close together, the small ones at the edge
     hauswurz(M, x, y, s, k) {
@@ -1183,6 +1270,80 @@ export const GBUFER = (() => {
         f0: 0.5,
       });
     },
+    // meadowsweet: tall red-brown stalks with dark toothed leaves, cream plumes at the top from mid June
+    maedesuess(M, x, y, s, k, d) {
+      const g = wuchs(d);
+      if (g < 0.1) return;
+      M.fuss(x, y);
+      const n = Math.round(6 + 3 * rnd(k, 221)),
+        bl = im(d, 163, 232),
+        kn = im(d, 140, 162);
+      for (let j = 0; j < n; j++) {
+        const q = Math.sqrt((j + 0.4) / n),
+          a = j * 2.399963 + rnd(k, 222),
+          px = x + Math.cos(a) * 0.13 * q * s,
+          py = y + Math.sin(a) * 0.13 * q * s,
+          H = (0.66 + 0.32 * rnd(k + j, 223)) * s * g,
+          w = 0.03 + 0.2 * q,
+          f = 0.82 + 0.28 * rnd(k + j, 224);
+        let t = null;
+        for (const dr of [0.3, 0.3 + PI / 2]) {
+          let c = [px, py, 0];
+          for (let i = 0; i < 2; i++)
+            c = karte(M, c, a, w, H / 2, 0.21 * s, 'maedesuessblatt', {
+              dreh: dr + i * 0.7,
+              f0: i ? 0.76 * f : 0.4 * f,
+              f1: 0.98 * f,
+              t: d > 262 ? [1.35, 1.05, 0.6] : [1, 1, 1],
+            });
+          t = c;
+        }
+        if (bl || kn || d > 232)
+          kreuz(M, [t[0], t[1], t[2] - 0.05 * s], (bl ? 0.2 : 0.13) * s, (bl ? 0.18 : 0.1) * s, 'maedesuess', k + j, {
+            f0: 0.8,
+            f1: 1.12,
+            w: w * 0.5,
+            t: bl ? [1, 1, 1] : kn ? [0.72, 0.82, 0.48] : [0.55, 0.42, 0.26],
+          });
+      }
+    },
+    // ragged robin: a leafy foot, thin stalks, loose rose stars at the top
+    lichtnelke(M, x, y, s, k, d) {
+      const g = wuchs(d);
+      if (g < 0.1) return;
+      busch(M, x, y, k, {
+        n: 13,
+        L: 0.17 * s * g,
+        b: 0.34,
+        hoch: 0.02,
+        r0: 0.07 * s,
+        w0: 0.2,
+        w1: 1.05,
+        zelle: 'thymian',
+        f0: 0.42,
+      });
+      if (!im(d, 130, 205)) return;
+      for (let j = 0; j < 9; j++) {
+        const a = j * 2.399963 + rnd(k, 231),
+          q = Math.sqrt((j + 0.4) / 9),
+          t = klinge(
+            M,
+            [x + Math.cos(a) * 0.03, y + Math.sin(a) * 0.03, 0],
+            a,
+            0.05 + 0.24 * q,
+            (0.32 + 0.16 * rnd(k + j, 232)) * s,
+            0.006,
+            'halm',
+            0.12,
+            0.86,
+            { spitz: 0.7 }
+          );
+        kreuz(M, [t[0], t[1], t[2] - 0.03 * s], 0.075 * s, 0.085 * s, 'sternchen', k + j, {
+          t: [1.05, 0.5, 0.78],
+          w: 0.2,
+        });
+      }
+    },
     // the grass of the bank, bowing: o.hin (rad): over to that side
     gras(M, x, y, s, k, d, o = {}) {
       M.fuss(x, y);
@@ -1530,7 +1691,112 @@ export const GBUFER = (() => {
       karte(M, [x, y, z], a, w, l, b, zelle, { f0: f, f1: f, dreh, hang, n: hang ? 3 : 1, auf: p.u.auf ?? 0.95 });
     }
   }
-  const FORMEN = { fels, kiesel, pflanze, boden, saum, schild, rohr, loft, wasserband, karten };
+  // ---------------- wickerwork and cloth from the plants' picture: u: { R: [[radius, z, r2?] …] from below, n: sides, zelle, t: tint, innen: true –
+  // seen from inside too, je: cells round it, boden: closed below } – round p.c, oval by p.s ----------------
+  function korb(M, p) {
+    const u = p.u,
+      R = u.R,
+      n = u.n || 14,
+      je = u.je || Math.max(3, Math.round(n / 2)),
+      [cx, cy, cz] = p.c,
+      s = p.s || [1, 1],
+      co = Math.cos(p.rot || 0),
+      si = Math.sin(p.rot || 0),
+      t = u.t || [1, 1, 1],
+      [u0, v0, u1, v1] = B.uv(u.zelle || 'geflecht');
+    M.fuss(cx, cy);
+    const pt = (i, j, uu, vv, sg) => {
+      const a = (j / n) * 2 * PI,
+        x = Math.cos(a) * R[i][0] * s[0],
+        y = Math.sin(a) * (R[i][2] ?? R[i][0]) * s[1],
+        nx = Math.cos(a) * sg,
+        ny = Math.sin(a) * sg,
+        f = (sg < 0 ? 0.5 : 0.78) + 0.3 * (i / (R.length - 1));
+      M.p(
+        cx + x * co - y * si,
+        cy + x * si + y * co,
+        cz + R[i][1],
+        nx * co - ny * si,
+        nx * si + ny * co,
+        0.35,
+        mix(u0, u1, uu),
+        mix(v0, v1, vv),
+        t[0] * f,
+        t[1] * f,
+        t[2] * f
+      );
+    };
+    const w = n / je; // sides per cell
+    for (let i = 0; i < R.length - 1; i++)
+      for (let j = 0; j < n; j++) {
+        const a = (j % w) / w,
+          b = a + 1 / w;
+        for (const sg of u.innen ? [1, -1] : [1])
+          for (const [ii, jj, uu, vv] of [
+            [i, j, a, 0],
+            [i, j + 1, b, 0],
+            [i + 1, j + 1, b, 1],
+            [i, j, a, 0],
+            [i + 1, j + 1, b, 1],
+            [i + 1, j, a, 1],
+          ])
+            pt(ii, jj, uu, vv, sg);
+      }
+  }
+  // a cushion, a folded blanket: a pillow over a rectangle: u: { b, l, h (m), zelle, t, je: [cells across, along] } round p.c, turned by p.rot
+  function kissen(M, p) {
+    const u = p.u,
+      [cx, cy, cz] = p.c,
+      co = Math.cos(p.rot || 0),
+      si = Math.sin(p.rot || 0),
+      je = u.je || [3, 3],
+      n = 2, // points per cell
+      [u0, v0, u1, v1] = B.uv(u.zelle || 'geflecht'),
+      t = u.t || [1, 1, 1],
+      nx = je[0] * n,
+      ny = je[1] * n,
+      kipp = u.kipp || 0;
+    M.fuss(cx, cy);
+    const hoch = (a, b) => Math.pow(Math.max(0, (1 - Math.pow(Math.abs(a), 3)) * (1 - Math.pow(Math.abs(b), 3))), 0.5);
+    const pt = (i, j, uu, vv) => {
+      const a = (i / nx) * 2 - 1,
+        b = (j / ny) * 2 - 1,
+        z = u.h * hoch(a, b),
+        x = (a * u.b) / 2,
+        y = (b * u.l) / 2,
+        N = [a * a * a * 0.9, b * b * b * 0.9 - Math.sin(kipp), 1],
+        l = Math.hypot(...N),
+        y1 = y * Math.cos(kipp) - z * Math.sin(kipp),
+        z1 = y * Math.sin(kipp) + z * Math.cos(kipp),
+        f = 0.7 + 0.35 * hoch(a, b);
+      M.p(
+        cx + x * co - y1 * si,
+        cy + x * si + y1 * co,
+        cz + z1,
+        (N[0] * co - N[1] * si) / l,
+        (N[0] * si + N[1] * co) / l,
+        N[2] / l,
+        mix(u0, u1, uu),
+        mix(v0, v1, vv),
+        t[0] * f,
+        t[1] * f,
+        t[2] * f
+      );
+    };
+    for (let i = 0; i < nx; i++)
+      for (let j = 0; j < ny; j++) {
+        const a = (i % n) / n,
+          b = (j % n) / n,
+          e = 1 / n;
+        pt(i, j, a, b);
+        pt(i + 1, j, a + e, b);
+        pt(i + 1, j + 1, a + e, b + e);
+        pt(i, j, a, b);
+        pt(i + 1, j + 1, a + e, b + e);
+        pt(i, j + 1, a, b + e);
+      }
+  }
+  const FORMEN = { fels, kiesel, pflanze, boden, saum, schild, rohr, loft, wasserband, karten, korb, kissen };
   function netz(p) {
     const M = bauer(p.fuss, p.auf || 0, p.wasser);
     if (p.u.f === 'fels') {
@@ -1662,6 +1928,13 @@ export const GBUFER = (() => {
     ['Kräutererde', 48],
     ['Tontöpfe', 16],
     ['Schiefertafeln', 2.5],
+    ['Trittplatten Naturstein, dick', 34],
+    ['Sitzstein', 90],
+    ['Laterne aus Eisen', 34],
+    ['Windlicht im Glas', 6],
+    ['Schäferhaken', 22],
+    ['Weidenkorb mit Wolldecke', 75],
+    ['Holzbauschrauben Edelstahl', 0.45],
     ...Object.values(ART).map(a => ['Pflanze ' + a.name, a.eur]),
   ];
   const preis = bez => {
@@ -1669,7 +1942,15 @@ export const GBUFER = (() => {
     return p ? p[1] : null;
   };
   // hours of work per m² of the place (two people, by hand)
-  const STUNDEN = { 'ufer-steingarten': 1.3, 'ufer-kraeuter': 2.4 };
+  const STUNDEN = {
+    'ufer-steingarten': 1.3,
+    'ufer-kraeuter': 2.4,
+    'ufer-wild': 0.8,
+    'ufer-tritte': 0.9,
+    'ufer-bruecke': 3.4,
+    'ufer-bank': 1.5,
+    'ufer-lichter': 0.3,
+  };
   // T: the type (nothing when it is none of ours), db: metres from the brook's middle to its nearest corner → [[lvl, k, text, grund] …]
   function rat(T, B, db, quelle) {
     if (!T || !T.ufer) return [];

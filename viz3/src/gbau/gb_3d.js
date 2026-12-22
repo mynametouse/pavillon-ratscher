@@ -169,7 +169,8 @@ export const GB3D = (() => {
     u_gruen: () => GBUFERMAT.gruen(),
     u_kies: () => onGround(GBUFERMAT.kies()),
     u_erde: () => onGround(korn('erde', 0x46362a)),
-    u_holz: () => GBUFERMAT.holz(), // driftwood, slabs with a grown edge
+    u_holz: () => GBUFERMAT.holz(), // silver-grey boards, slabs with a grown edge
+    u_holz2: () => GBUFERMAT.holz(true), // … darker and browner: branches, logs, some of the boards
     u_rad: () => MAT.larch, // the water wheel: a mesh of its own, it turns (gg/gg_bachufer.js)
     u_strahl: () => P(0xe3f0f2, { roughness: 0.12, transparent: true, opacity: 0.5, depthWrite: false }),
     u_licht: () => P(0xffe2a8, { emissive: 0xffb866, emissiveIntensity: 0.55, roughness: 0.5 }),

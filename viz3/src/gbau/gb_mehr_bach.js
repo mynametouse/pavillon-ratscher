@@ -4,6 +4,7 @@
 // stones a third in the ground, terraces level behind their walls, water plants where their feet are wet. Nothing narrows the bed.
 import { GBFORM } from './gb_form.js';
 import { GBUFER } from './gb_bachufer.js';
+import { BACHDINGE } from './gb_bachdinge.js';
 export const BACH2 = (() => {
   const { rnd } = GBFORM,
     { mix } = GBUFER,
@@ -99,7 +100,19 @@ export const BACH2 = (() => {
       );
     }
     // plants in drifts between the stones, each where it grows by itself
-    const sonne = ['thymian', 'mauerpfeffer', 'schwingel', 'zwergiris', 'hauswurz', 'thymian', 'lavendel'],
+    const sonne = [
+        'thymian',
+        'nelke',
+        'mauerpfeffer',
+        'glockenblume',
+        'schwingel',
+        'blaukissen',
+        'hauswurz',
+        'fetthenne',
+        'thymian',
+        'zwergiris',
+        'lavendel',
+      ],
       kuehl = ['farn', 'segge', 'funkie', 'bachbunge', 'farn', 'vergissmeinnicht'],
       art = schatten ? kuehl : sonne,
       gr = GBFORM.gruppen(
@@ -108,13 +121,32 @@ export const BACH2 = (() => {
         k
       ),
       G = [];
-    for (const [x, y, r] of GBFORM.streu(P, 0.25, k + 3, 0.1)) {
+    // first the cushions that lean on the big stones: at their foot, and spilling over from behind
+    S.filter(q => q[2] > 0.15).forEach((q, i) => {
+      for (let j = 0; j < 3; j++) {
+        const w = [1.75, 0.2, -1.9][j] + (rnd(i, k + 80 + j) - 0.5) * 1.1,
+          id = (
+            schatten
+              ? ['vergissmeinnicht', 'farn', 'segge']
+              : ['thymian', 'glockenblume', 'nelke', 'mauerpfeffer', 'blaukissen', 'thymian']
+          )[(i * 2 + j) % (schatten ? 3 : 6)],
+          A0 = U.pflanzen[id],
+          s = (0.72 + 0.42 * rnd(i, k + 84 + j)) * (id === 'farn' ? 0.8 : 1),
+          x = q[0] + Math.cos(w) * (q[2] * 1.16 + A0.r * s * 0.42),
+          y = q[1] + Math.sin(w) * (q[2] * 0.95 + A0.r * s * 0.42);
+        if (!GBFORM.drin(P, x, y) || Z.a(y) < Math.max(0.6, A0.wo[0] - 0.35)) continue;
+        if (!frei(S, x, y, 0.02) || !frei(G, x, y, A0.r * s * 0.45)) continue;
+        G.push([x, y, A0.r * s * 0.55]);
+        Z.pflanze(id, x, y, s, i * 31 + j * 7 + k);
+      }
+    });
+    for (const [x, y, r] of GBFORM.streu(P, 0.21, k + 3, 0.08)) {
       const a = Z.a(y);
       let id = art[gr(x, y)];
       if (a < 0.98) id = r < 0.45 ? (r < 0.22 ? 'dotterblume' : 'bachbunge') : r < 0.62 ? 'segge' : null;
       else if (!schatten && a < 1.5 && r < 0.16) id = 'farn';
       if (id === 'lavendel' && a < 1.9) id = 'thymian';
-      if (!id || r > 0.9) continue;
+      if (!id || r > 0.93) continue;
       const A0 = U.pflanzen[id],
         s = 0.78 + 0.42 * rnd(Math.round(r * 1e4), k);
       if (a < A0.wo[0]) continue;
@@ -394,7 +426,16 @@ export const BACH2 = (() => {
     K.fl('Garten', 'Tontöpfe 28 cm, frostfest', 1, 'Stück');
   }
   // ---------------------------------------------------------------- the catalogue ----------------------------------------------------------------
-  const steinWahl = { k: 'stein', name: 'Stein', def: 'kalk', opt: STEINE };
+  const steinWahl = { k: 'stein', name: 'Stein', def: 'kalk', opt: STEINE },
+    lichtWahl = (sonnig, schattig) => ({
+      k: 'licht',
+      name: 'Platz',
+      def: 'sonne',
+      opt: [
+        { id: 'sonne', name: 'sonnig', text: sonnig },
+        { id: 'schatten', name: 'schattig', text: schattig },
+      ],
+    });
   const DATEN = [
     {
       id: 'ufer-steingarten',
@@ -408,18 +449,7 @@ export const BACH2 = (() => {
         ['groß', 6.5, 2.6],
       ],
       lim: { w: [1.8, 9], d: [1.4, 3] },
-      wahl: [
-        steinWahl,
-        {
-          k: 'licht',
-          name: 'Platz',
-          def: 'sonne',
-          opt: [
-            { id: 'sonne', name: 'sonnig', text: 'Thymian, Mauerpfeffer, Lavendel' },
-            { id: 'schatten', name: 'schattig', text: 'Farn, Funkie, Segge, Moos' },
-          ],
-        },
-      ],
+      wahl: [steinWahl, lichtWahl('Thymian, Fetthenne, Nelken, Lavendel', 'Farn, Funkie, Segge, Moos')],
       bau: steingarten,
       rat: (B, quelle) => [
         [
@@ -466,6 +496,8 @@ export const BACH2 = (() => {
       ],
     },
   ];
+  // the other half of the shelf: wild herbs, stepping stones, a bridge, a bench, lights … (gb_bachdinge.js)
+  DATEN.push(...BACHDINGE({ familie, frei, geroell, topf, punktAuf, VORN, steinWahl, lichtWahl }).DATEN);
   const typen = (H, KLEIN) =>
     DATEN.map(e => ({
       id: e.id,
