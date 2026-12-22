@@ -336,12 +336,19 @@ export const ZKWELT = (() => {
     t.anisotropy = 4;
     return t;
   }
-  // tileable pictures drawn out along u (the current): foam lines and flecks on the water; mud with grass laid flat by the water
+  // tileable pictures drawn out along u (the current): foam lines and flecks on the water; mud with grass laid flat by the water.
+  // Drawn sharp, then softened once as a whole. A blur on every stroke (as before) is a pass of its own each, 14 000 in all, and a browser
+  // that draws canvases on the GPU showed no new frame until they were through: over a minute without a graphics card, no button answered
+  // after „Zukünfte erproben“ had started (found by viz3/test/modus.py on GitHub, 22.12.2026). In memory (willReadFrequently), not on the GPU.
   function streakTex(kind) {
     const N = 256,
-      cv = document.createElement('canvas');
-    cv.width = cv.height = N;
-    const g = cv.getContext('2d');
+      paper = n => {
+        const c = document.createElement('canvas');
+        c.width = c.height = n;
+        return c;
+      },
+      sharp = paper(N),
+      g = sharp.getContext('2d', { willReadFrequently: true });
     let r = kind === 'foam' ? 7 : 3;
     const rnd = () => (r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 4294967296;
     const wrap = f => {
@@ -351,7 +358,6 @@ export const ZKWELT = (() => {
       g.fillStyle = 'rgb(92,78,58)';
       g.fillRect(0, 0, N, N);
       // short, muted blades laid flat (not long light lines)
-      g.filter = 'blur(0.6px)';
       for (let i = 0; i < 1400; i++) {
         const x = rnd() * N,
           y = rnd() * N,
@@ -373,7 +379,6 @@ export const ZKWELT = (() => {
     } else {
       g.clearRect(0, 0, N, N);
       // lines of foam along the current, broken and soft; flecks and small clusters of bubbles (loam-coloured, not white)
-      g.filter = 'blur(1.2px)';
       for (let i = 0; i < 40; i++) {
         const x = rnd() * N,
           y = rnd() * N,
@@ -405,6 +410,15 @@ export const ZKWELT = (() => {
         });
       }
     }
+    // the picture with a rim of its neighbours (it tiles), softened, without the rim
+    const M = 8,
+      wide = paper(N + 2 * M),
+      gw = wide.getContext('2d', { willReadFrequently: true }),
+      cv = paper(N),
+      gc = cv.getContext('2d', { willReadFrequently: true });
+    for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) gw.drawImage(sharp, M + dx, M + dy);
+    gc.filter = kind === 'shore' ? 'blur(0.6px)' : 'blur(1.2px)';
+    gc.drawImage(wide, -M, -M);
     const t = new THREE.CanvasTexture(cv);
     t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
