@@ -64,8 +64,14 @@ export const GGMIT = (() => {
   };
   // ---------------------------------------------------------------- how far one got, per building ----------------------------------------------------------------
   const KEY = 'pav-mitbau-v1';
-  const ok = v => !!v && v.v === 1 && !!v.b && typeof v.b === 'object' && Object.values(v.b).every(i => Number.isInteger(i) && i >= 0 && i < 1000);
-  if (!SAVE.keys().some(k => k.key === KEY)) SAVE.key(KEY, { owner: 'Echt bauen: selbst bauen, bis wohin', kind: 'json', def: { v: 1, b: {} }, check: ok });
+  const ok = v =>
+    !!v &&
+    v.v === 1 &&
+    !!v.b &&
+    typeof v.b === 'object' &&
+    Object.values(v.b).every(i => Number.isInteger(i) && i >= 0 && i < 1000);
+  if (!SAVE.keys().some(k => k.key === KEY))
+    SAVE.key(KEY, { owner: 'Echt bauen: selbst bauen, bis wohin', kind: 'json', def: { v: 1, b: {} }, check: ok });
   const name = it => `${it.typ || it.t}@${it.x.toFixed(1)},${it.y.toFixed(1)}`;
   const stand = it => (it ? SAVE.get(KEY).b[name(it)] | 0 : 0);
   function merke(it, i) {
@@ -82,13 +88,34 @@ export const GGMIT = (() => {
   //   { art: 'teil' | 'griff' | 'guss' | 'nimm', ids, g, zwei, gr, stand: 'offen' | 'dran' | 'fertig', trupp: [w, w2], ph, t, k }
   function einheiten(P, i) {
     const A = Q.aufgaben(P, i),
-      J = [];
+      J = [],
+      s = P.W.schritte[i];
     let gr = -1,
       v = null;
     const neu = (q, mit) => {
       if (!mit) gr++;
-      J.push(Object.assign({ gr, nr: J.length, stand: 'offen', ph: 'hin', t: 0, k: 0, ids: [], trupp: [], zwei: false, Z: null, X: null, g: null }, q));
+      J.push(
+        Object.assign(
+          {
+            gr,
+            nr: J.length,
+            stand: 'offen',
+            ph: 'hin',
+            t: 0,
+            k: 0,
+            ids: [],
+            trupp: [],
+            zwei: false,
+            Z: null,
+            X: null,
+            g: null,
+          },
+          q
+        )
+      );
     };
+    // a frame that lies is raised first, by everybody
+    if (s.richtet && s.richtet.teile.some(id => P.lieg.has(id))) neu({ art: 'richten', L: s.richtet }, false);
     for (const o of A.O) {
       const gleich = !!v && v.art === o.art && !!o.ids && Q.gleichartig(P, v.ids[0], o.ids[0]) && !!v.zwei === !!o.zwei;
       if (o.art === 'teil') neu({ art: 'teil', ids: o.ids.slice(), zwei: !!o.zwei }, gleich);
@@ -100,6 +127,8 @@ export const GGMIT = (() => {
     }
     return { J, zeige: A.zeige, tilge: A.tilge, gezeigt: 0 };
   }
+  // a part as it lies or stands in this step: its measure, its turn
+  const jetztM = id => R.masseJetzt(M.P, id, M.i);
   // ---------------------------------------------------------------- places ----------------------------------------------------------------
   const ohneMich = w => M.A.filter(a => a.w !== w);
   // before the stack, at the part's place; two at its two ends; not where somebody else is at it
@@ -139,7 +168,7 @@ export const GGMIT = (() => {
   function setzPlatz(u) {
     const id = u.ids[u.k],
       o = M.B.D.orte.get('setz:' + id),
-      m = M.P.M.get(id),
+      m = jetztM(id),
       Z = o ? o.Z.map(q => ({ x: q.x, y: q.y, az: q.az })) : ortVon({ art: 'teil', ids: [id] }).Z.slice();
     if (u.zwei && Z.length < 2) {
       // the other end: mirrored at the part's middle
@@ -180,7 +209,8 @@ export const GGMIT = (() => {
     a.x = _p[0];
     a.y = _p[1];
     R.aufWeg(a.weg, Math.min(a.weg.L, a.s + 0.3), _p);
-    if (Math.hypot(_p[0] - a.x, _p[1] - a.y) > 0.04) a.az += dreh(a.az, azVon(_p[0] - a.x, _p[1] - a.y)) * Math.min(1, dt * 8);
+    if (Math.hypot(_p[0] - a.x, _p[1] - a.y) > 0.04)
+      a.az += dreh(a.az, azVon(_p[0] - a.x, _p[1] - a.y)) * Math.min(1, dt * 8);
     a.geht = true;
     return false;
   }
@@ -270,7 +300,22 @@ export const GGMIT = (() => {
   function last(u) {
     const Z = u.Zs || (u.Zs = setzPlatz(u)),
       f = u.zwei ? norm2(Z[0].x - Z[1].x, Z[0].y - Z[1].y) : [Math.sin(Z[0].az * RAD), Math.cos(Z[0].az * RAD)];
-    u.X = Q.buendel(u.ids.map(id => ({ id, m: M.P.M.get(id), leute: u.trupp, art: Q.tragart(M.P.M.get(id), u.zwei), seite: u.seite, i: null, n: 1, sp: 0, zl: 0, q0: EINS, vz: null })));
+    u.X = Q.buendel(
+      u.ids.map(id => ({
+        id,
+        m: M.P.M.get(id),
+        z: jetztM(id),
+        leute: u.trupp,
+        art: Q.tragart(M.P.M.get(id), u.zwei),
+        seite: u.seite,
+        i: null,
+        n: 1,
+        sp: 0,
+        zl: 0,
+        q0: EINS,
+        vz: null,
+      }))
+    );
     for (const X of u.X) Q.vorzeichen(X, f);
   }
   // the parts still in the hands where they are carried
@@ -295,10 +340,10 @@ export const GGMIT = (() => {
         o = M.B.S.teile.get(X.id);
       u.m0 = o.m.slice();
       u.q0 = o.q.slice();
-      u.q1 = Q.wendeNah(X.m.a, EINS, u.q0);
+      u.q1 = Q.wendeNah(X.m.a, X.z.q || EINS, u.q0);
       u.dauer = u.k || u.nr > 8 ? 0.85 : 1.1;
       tausche(u);
-      klang(u, setzArt(u), X.m.c, X.id);
+      klang(u, setzArt(u), X.z.c, X.id);
     }
     if (u.trupp[0] === M.ich) M.ui.auf();
   }
@@ -325,24 +370,35 @@ export const GGMIT = (() => {
     M.B.griffTakt(u.G, 0, 1e-3, 1);
   }
   // does c carry b (boxes): right under it, with a common footprint
-  const traegt = (c, b) => Math.abs(c[5] - b[4]) < 0.035 && Math.min(b[1], c[1]) - Math.max(b[0], c[0]) > 0.012 && Math.min(b[3], c[3]) - Math.max(b[2], c[2]) > 0.012;
+  const traegt = (c, b) =>
+    Math.abs(c[5] - b[4]) < 0.035 &&
+    Math.min(b[1], c[1]) - Math.max(b[0], c[0]) > 0.012 &&
+    Math.min(b[3], c[3]) - Math.max(b[2], c[2]) > 0.012;
   // how many parts that are still on their way must stand before the part id of the unit u
   function fehltNoch(u, id, nurDran) {
-    const b = M.P.M.get(id).box;
+    const b = jetztM(id).box;
     let n = 0;
     for (const v of M.J) {
-      if (v === u || v.gr !== u.gr || v.nr >= u.nr || v.stand === 'fertig' || v.art !== 'teil' || (nurDran && v.stand !== 'dran')) continue;
-      for (let j = v.k; j < v.ids.length; j++) if (traegt(M.P.M.get(v.ids[j]).box, b)) n++;
+      if (
+        v === u ||
+        v.gr !== u.gr ||
+        v.nr >= u.nr ||
+        v.stand === 'fertig' ||
+        v.art !== 'teil' ||
+        (nurDran && v.stand !== 'dran')
+      )
+        continue;
+      for (let j = v.k; j < v.ids.length; j++) if (traegt(jetztM(v.ids[j]).box, b)) n++;
     }
     return n;
   }
   // a part is set when what carries it stands
   const darf = u => fehltNoch(u, u.ids[u.k]) === 0;
   function sitzt(id) {
-    const m = M.P.M.get(id);
-    setzeTeil(id, m.c, EINS);
+    const m = jetztM(id);
+    setzeTeil(id, m.c, m.q || EINS);
     M.gesetzt.add(id);
-    R.dazu(M.P, M.F, id);
+    R.dazu(M.P, M.F, id, M.i);
     M.B.sitzt(id);
     M.wand = true;
     markDirty(true);
@@ -392,7 +448,7 @@ export const GGMIT = (() => {
       if (e.t >= 1) {
         if (e.auf) {
           M.gesetzt.add(e.id);
-          R.dazu(M.P, M.F, e.id);
+          R.dazu(M.P, M.F, e.id, M.i);
         } else M.weg.add(e.id);
         M.wand = true;
         M.wachs.splice(j, 1);
@@ -405,7 +461,16 @@ export const GGMIT = (() => {
     if (u.stand === 'fertig') return;
     if (u.art === 'teil') for (let j = u.k; j < u.ids.length; j++) sitzt(u.ids[j]);
     else if (u.art === 'guss') sitzt(u.ids[0]);
+    else if (u.art === 'richten') hochDamit(u, 1);
     fertig(u);
+  }
+  // the frame of the unit u is up by the share k
+  function hochDamit(u, k) {
+    for (const id of u.L.teile) {
+      const z = M.P.M.has(id) && R.lage(M.P, id, M.i, k);
+      if (z) setzeTeil(id, z.m, z.q);
+    }
+    if (k >= 1) M.wand = M.auf = true;
   }
   // who does what next: I first, then whoever is free; the units of a group side by side
   function verteile() {
@@ -436,11 +501,16 @@ export const GGMIT = (() => {
         if (u.art === 'teil') {
           last(u);
           u.Z = stapelPlatz(u);
+        } else if (u.art === 'richten') {
+          u.dauer = Q.HOCH;
+          u.an = u.Z[0].von.an;
         } else {
           const o = ortVon(u);
           u.Z = o.Z;
           u.an = o.an || u.g.an;
-          u.dauer = clamp((u.g && u.g.dauer ? u.g.dauer : Q.DAUER[artVon(u)] || 2.5) * 0.85, 1.6, 4.6) * (u.art === 'nimm' ? 0.5 : 1);
+          u.dauer =
+            clamp((u.g && u.g.dauer ? u.g.dauer : Q.DAUER[artVon(u)] || 2.5) * 0.85, 1.6, 4.6) *
+            (u.art === 'nimm' ? 0.5 : 1);
         }
         phase(u, 'hin');
       },
@@ -451,7 +521,20 @@ export const GGMIT = (() => {
       };
     if (!M.mein) {
       const u = offen();
-      if (u) {
+      if (u && u.art === 'richten') {
+        // everybody at the upper edge, I where it is nearest for me
+        const o = M.B.D.orte.get('richten'),
+          a = M.A[M.ich],
+          Z = o.Z.slice().sort(
+            (p, q) => Math.hypot(p.von.x - a.x, p.von.y - a.y) - Math.hypot(q.von.x - a.x, q.von.y - a.y)
+          );
+        if (frei().length === M.A.length - 1) {
+          u.R = o.R;
+          u.Z = Z;
+          M.mein = u;
+          nimm(u, [a, ...frei()].slice(0, Z.length));
+        }
+      } else if (u) {
         const a = M.A[M.ich],
           L = [a],
           zu2 = u.zwei || (u.art === 'griff' && u.g.mit != null);
@@ -466,16 +549,34 @@ export const GGMIT = (() => {
     for (;;) {
       const L = frei(),
         u = offen();
-      if (!u || !L.length || (u.zwei && L.length < 2) || (u.zwei && !M.mein)) break;
+      if (!u || !L.length || u.art === 'richten' || (u.zwei && L.length < 2) || (u.zwei && !M.mein)) break;
       // (one fetches while the other sets; a third would only stand and wait)
       if (u.art === 'teil' && fehltNoch(u, u.ids[0], true) > 6) break;
       const a = naechste(L, u);
-      nimm(u, u.zwei ? [a, naechste(L.filter(q => q !== a), u)] : [a]);
+      nimm(
+        u,
+        u.zwei
+          ? [
+              a,
+              naechste(
+                L.filter(q => q !== a),
+                u
+              ),
+            ]
+          : [a]
+      );
     }
     M.verteilt = false;
     M.ui.auf();
   }
-  const artVon = u => (u.art === 'nimm' ? 'holen' : u.art === 'guss' ? (M.B.D.orte.get('guss:' + u.ids[0]) || {}).art || u.g.art || 'schaufeln' : u.g.art);
+  const artVon = u =>
+    u.art === 'richten'
+      ? 'halten'
+      : u.art === 'nimm'
+        ? 'holen'
+        : u.art === 'guss'
+          ? (M.B.D.orte.get('guss:' + u.ids[0]) || {}).art || u.g.art || 'schaufeln'
+          : u.g.art;
   // the work itself at the share k of its time
   function arbeite(u, k) {
     if (u.art === 'guss') {
@@ -492,7 +593,28 @@ export const GGMIT = (() => {
       setzeTeil(u.ids[0], _v, EINS, 1, g < 0.98);
     }
   }
+  const _s = { an: [0, 0, 0], x: 0, y: 0, az: 0 };
+  // everybody raises the frame
+  function takteRichten(u, dt) {
+    if (u.ph === 'hin') {
+      u.bereit = true;
+      u.trupp.forEach((w, k) => {
+        if (k && !gehe(M.A[w], u.Z[k].von, GEHT, dt)) u.bereit = false;
+      });
+      return;
+    }
+    const k = glatt(clamp(u.t / u.dauer, 0, 1));
+    hochDamit(u, Math.min(k, 0.999));
+    u.trupp.forEach((w, j) => rueck(M.A[w], Q.schiebt(u.R, u.Z[j].t, k, _s), dt));
+    // (one is carried along by the work: the place where one began goes with it)
+    const h = window.PLAY && window.PLAY.hold;
+    if (h) {
+      h.x = ICH.x;
+      h.y = ICH.y;
+    }
+  }
   function takteEinheit(u, dt) {
+    if (u.art === 'richten') return takteRichten(u, dt);
     const a = M.A[u.trupp[0]],
       b = u.trupp.length > 1 ? M.A[u.trupp[1]] : null,
       ich = a.ich;
@@ -552,7 +674,7 @@ export const GGMIT = (() => {
     }
     if (u.ph === 'setze') {
       const X = u.X[u.k],
-        m = X.m;
+        m = X.z;
       u.t += dt;
       rueck(a, u.Zs[0], dt);
       if (b) rueck(b, u.Zs[1], dt);
@@ -579,10 +701,12 @@ export const GGMIT = (() => {
   }
   function abschluss(u) {
     if (u.art === 'guss') sitzt(u.ids[0]);
+    if (u.art === 'richten') hochDamit(u, 1);
     fertig(u);
   }
   // beside the first one: for who lends a hand
-  const neben = (u, z) => u.z2 || (u.z2 = { x: z.x + Math.cos(z.az * RAD) * 0.7, y: z.y - Math.sin(z.az * RAD) * 0.7, az: z.az });
+  const neben = (u, z) =>
+    u.z2 || (u.z2 = { x: z.x + Math.cos(z.az * RAD) * 0.7, y: z.y - Math.sin(z.az * RAD) * 0.7, az: z.az });
   // ---------------------------------------------------------------- steps ----------------------------------------------------------------
   function schritt(i, weiter) {
     const B = M.B;
@@ -600,6 +724,7 @@ export const GGMIT = (() => {
     M.J = M.still.J;
     M.gr = 0;
     M.wand = true;
+    M.auf = false;
     merke(M.S.L.it, i);
     M.ui.schritt();
     verteile();
@@ -634,6 +759,15 @@ export const GGMIT = (() => {
   function tat() {
     const u = M.mein;
     if (!u || M.probe || M.pause > 0) return null;
+    if (u.art === 'richten')
+      return {
+        label: u.bereit ? 'Rahmen aufrichten, alle zusammen' : 'Die anderen kommen gleich …',
+        geht: u.bereit,
+        orte: [u.Z[0].von],
+        r: 1.4,
+        hold: u.dauer,
+        art: 'halten',
+      };
     const mit = u.trupp.length > 1 ? LEUTE[u.trupp[1]].name : '';
     if (u.ph === 'hin' && u.art === 'teil') {
       const p = M.P.pose.get(u.ids[0]);
@@ -673,9 +807,15 @@ export const GGMIT = (() => {
       };
     }
     if (u.ph === 'trage') {
-      const m = M.P.M.get(u.ids[u.k]),
+      const m = jetztM(u.ids[u.k]),
         d = darf(u);
-      return { label: d ? `${M.P.T.get(u.ids[u.k]).name} setzen` : 'Gleich: erst muss das Teil darunter sitzen', geht: d, orte: [...u.Zs, { x: m.c[0], y: m.c[1] }], r: 1.5, tu: () => phase(u, 'setze') };
+      return {
+        label: d ? `${M.P.T.get(u.ids[u.k]).name} setzen` : 'Gleich: erst muss das Teil darunter sitzen',
+        geht: d,
+        orte: [...u.Zs, { x: m.c[0], y: m.c[1] }],
+        r: 1.5,
+        tu: () => phase(u, 'setze'),
+      };
     }
     return null;
   }
@@ -723,7 +863,8 @@ export const GGMIT = (() => {
       klang(u, artVon(u), u.an, u.teil || u.ids[0]);
       // the place where one works counts as the place where one began
       const h = window.PLAY && window.PLAY.hold,
-        w = M.B.zuOrt(u.Z[0].x, u.Z[0].y);
+        z0 = u.Z[0].von || u.Z[0],
+        w = M.B.zuOrt(z0.x, z0.y);
       if (h) {
         h.x = w[0];
         h.y = w[1];
@@ -748,7 +889,8 @@ export const GGMIT = (() => {
     cancel() {
       const u = M && M.mein;
       if (u && u.ph === 'tun') {
-        if (u.art !== 'griff') arbeite(u, 0);
+        if (u.art === 'richten') hochDamit(u, 0);
+        else if (u.art !== 'griff') arbeite(u, 0);
         if (u.art === 'nimm') setzeTeil(u.ids[0], M.P.M.get(u.ids[0]).c, EINS);
         phase(u, 'hin');
       }
@@ -833,11 +975,15 @@ export const GGMIT = (() => {
       wand = b => C.push([b[0], b[1], b[2], b[3], B.gz + b[4], B.gz + b[5], 'gbau', null, null, rot]),
       boden = b => W.push([b[0], b[1], b[2], b[3], B.gz + b[5], 'wood', null, null, undefined, rot]);
     for (const T of M.W.teile) {
+      // (a frame on the ground: one steps over it)
+      const e = M.P.lieg.get(T.id);
+      if (e && (M.i < e.bis || (M.i === e.bis && !M.auf))) continue;
       if (!(M.gesetzt.has(T.id) || (R.stehtVor(M.P, T.id, M.i) && !M.weg.has(T.id)))) continue;
       const m = M.P.M.get(T.id);
       if (T.tuer || m.lager === 'klein' || /^loch/.test(T.id)) continue; // doors stand open
       for (const p of T.p) {
-        if (p.t === 'stab' && Math.abs(p.bis[2] - p.von[2]) < Math.hypot(p.bis[0] - p.von[0], p.bis[1] - p.von[1]) * 3) continue; // slanting: one ducks
+        if (p.t === 'stab' && Math.abs(p.bis[2] - p.von[2]) < Math.hypot(p.bis[0] - p.von[0], p.bis[1] - p.von[1]) * 3)
+          continue; // slanting: one ducks
         const b = R.kasten(R.ecken(p)),
           w = b[1] - b[0],
           d = b[3] - b[2];
@@ -845,7 +991,10 @@ export const GGMIT = (() => {
         else if (b[5] > 0.5 && b[4] < 1.85 && !(p.t === 'prism' && Math.min(w, d) > 0.4)) wand(b);
       }
     }
-    if (!B.fertig) for (const q of M.P.stapel) if (q.R && (q.h > 0.3 || q.tisch || q.saege)) wand([q.R[0], q.R[1], q.R[2], q.R[3], 0, Math.max(0.5, Math.min(1.2, q.h || 0.75))]);
+    if (!B.fertig)
+      for (const q of M.P.stapel)
+        if (q.R && (q.h > 0.3 || q.tisch || q.saege))
+          wand([q.R[0], q.R[1], q.R[2], q.R[3], 0, Math.max(0.5, Math.min(1.2, q.h || 0.75))]);
     fuelle(C, COL, KC, () => [0, 0, 0, 0, 0, -1, 'gbau', null, null, null], leerC);
     fuelle(W, WALK, KW, () => [0, 0, 0, 0, -50, 'wood', null, null, undefined, null], leerW);
     rebuildGrids();
@@ -866,14 +1015,27 @@ export const GGMIT = (() => {
       G.id = null;
       return;
     }
-    if (!GMAT) GMAT = plain({ color: 0xffcf5a, roughness: 0.6, transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    if (!GMAT)
+      GMAT = plain({
+        color: 0xffcf5a,
+        roughness: 0.6,
+        transparent: true,
+        opacity: 0.4,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
     if (G.id !== id) {
       if (G.mesh) {
         M.B.G.remove(G.mesh);
         G.mesh.geometry.dispose();
       }
-      const L = M.P.T.get(id).p.map(p => GB3D.geoOf(p)).filter(g => g && g.attributes.position.count);
-      for (const g of L) for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+      const L = M.P.T.get(id)
+        .p.map(p => GB3D.geoOf(p))
+        .filter(g => g && g.attributes.position.count);
+      for (const g of L)
+        for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
       const g = L.length > 1 ? BufferGeometryUtils.mergeGeometries(L, false) || L[0] : L[0];
       if (!g) return;
       const c = M.P.M.get(id).c;
@@ -906,8 +1068,8 @@ export const GGMIT = (() => {
     }
     if (u.ph === 'trage') {
       const id = u.ids[u.k],
-        m = M.P.M.get(id);
-      geist(id, m.c, EINS);
+        m = jetztM(id);
+      geist(id, m.c, m.q || EINS);
       return [m.c[0], m.c[1], Math.min(2.6, m.box[5] + 0.3)];
     }
     geist(null);
@@ -960,7 +1122,9 @@ export const GGMIT = (() => {
     const groesse = id => {
       const T = M.P.T.get(id),
         m = M.P.M.get(id);
-      return [Q.mass(T, m), m.kg >= 1 && m.lager !== 'schuett' ? Math.round(m.kg) + ' kg' : ''].filter(Boolean).join(', ');
+      return [Q.mass(T, m), m.kg >= 1 && m.lager !== 'schuett' ? Math.round(m.kg) + ' kg' : '']
+        .filter(Boolean)
+        .join(', ');
     };
     el.addEventListener('click', e => {
       const b = e.target.closest('[data-m],[data-s]');
@@ -974,7 +1138,8 @@ export const GGMIT = (() => {
       else if (k === 'zu') window.GGSCHAU.wechsle('zuschauen');
       else if (k === 'ende') window.GGSCHAU.ende();
     });
-    for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart']) karte.addEventListener(k, e => e.stopPropagation(), { passive: true });
+    for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
+      karte.addEventListener(k, e => e.stopPropagation(), { passive: true });
     return {
       el,
       klapp,
@@ -996,7 +1161,13 @@ export const GGMIT = (() => {
       geschafft() {
         karte.classList.add('gut');
         const s = M.W.schritte[M.i];
-        schreib('Geschafft', s.titel, s.warten ? `In echt jetzt ${s.warten >= 48 ? Math.round(s.warten / 24) + ' Tage' : s.warten >= 24 ? 'einen Tag' : s.warten + ' Stunden'} warten` : '');
+        schreib(
+          'Geschafft',
+          s.titel,
+          s.warten
+            ? `In echt jetzt ${s.warten >= 48 ? Math.round(s.warten / 24) + ' Tage' : s.warten >= 24 ? 'einen Tag' : s.warten + ' Stunden'} warten`
+            : ''
+        );
       },
       // what is to do now
       auf() {
@@ -1009,14 +1180,30 @@ export const GGMIT = (() => {
         const u = M.mein;
         if (!u) {
           const L = M.A.filter(a => !a.ich && a.u).map(a => a.w);
-          return schreib('Kurz warten', L.length ? `${Q.namen(L)} ${L.length > 1 ? 'sind' : 'ist'} gleich so weit` : 'Gleich geht es weiter', '');
+          return schreib(
+            'Kurz warten',
+            L.length ? `${Q.namen(L)} ${L.length > 1 ? 'sind' : 'ist'} gleich so weit` : 'Gleich geht es weiter',
+            ''
+          );
         }
+        if (u.art === 'richten')
+          return schreib('Aufrichten', 'der liegende Rahmen', 'alle an die Oberkante, dann hoch damit');
         const mit = u.trupp.length > 1 ? `${LEUTE[u.trupp[1]].name} fasst mit an` : '';
-        if (u.art === 'teil' && (u.ph === 'hin' || u.ph === 'heben')) schreib('Holen', teilName(u), [groesse(u.ids[0]), mit].filter(Boolean).join(' · '));
-        else if (u.art === 'teil') schreib('Setzen', M.P.T.get(u.ids[Math.min(u.k, u.ids.length - 1)]).name, u.ids.length - u.k > 1 ? `noch ${u.ids.length - u.k} in der Hand` : 'dort, wo es gelb durchscheint');
+        if (u.art === 'teil' && (u.ph === 'hin' || u.ph === 'heben'))
+          schreib('Holen', teilName(u), [groesse(u.ids[0]), mit].filter(Boolean).join(' · '));
+        else if (u.art === 'teil')
+          schreib(
+            'Setzen',
+            M.P.T.get(u.ids[Math.min(u.k, u.ids.length - 1)]).name,
+            u.ids.length - u.k > 1 ? `noch ${u.ids.length - u.k} in der Hand` : 'dort, wo es gelb durchscheint'
+          );
         else {
           const T = M.P.T.get(u.teil || u.ids[0]);
-          schreib(u.art === 'nimm' ? 'Wegnehmen' : TUN[artVon(u)] || 'Arbeiten', T ? T.name : '', u.g && u.g.text ? u.g.text : mit);
+          schreib(
+            u.art === 'nimm' ? 'Wegnehmen' : TUN[artVon(u)] || 'Arbeiten',
+            T ? T.name : '',
+            u.g && u.g.text ? u.g.text : mit
+          );
         }
       },
       // the marker over the place, at the picture's edge when it is out of sight
@@ -1109,7 +1296,9 @@ export const GGMIT = (() => {
     o.ding = null;
     o.blick = null;
     o.tut = a.geht ? 'geh' : 'steh';
-    if (u && u.X && ['heben', 'trage', 'setze'].includes(u.ph)) {
+    if (u && u.art === 'richten' && u.ph === 'tun') {
+      Q.schieben(o, u.R, u.Z[r].t, glatt(clamp(u.t / u.dauer, 0, 1)), u.L.teile[0]);
+    } else if (u && u.X && ['heben', 'trage', 'setze'].includes(u.ph)) {
       const X = u.X[Math.min(u.k, u.X.length - 1)],
         p = M.B.S.teile.get(X.id);
       o.ding = X;
@@ -1121,12 +1310,15 @@ export const GGMIT = (() => {
       } else if (u.ph === 'setze') {
         o.tut = 'griff';
         o.t = u.t;
-        o.g = griff(u, a.w, u.G.art, X.m.c, X.id, u.dauer);
+        o.g = griff(u, a.w, u.G.art, X.z.c, X.id, u.dauer);
       }
     } else if (u && u.ph === 'tun') {
       o.tut = 'griff';
       o.t = u.t;
-      o.g = r > 0 ? griff(u, a.w, 'halten', [u.an[0], u.an[1], u.an[2]], u.teil, u.dauer) : griff(u, a.w, artVon(u), u.an, u.teil || u.ids[0], u.dauer);
+      o.g =
+        r > 0
+          ? griff(u, a.w, 'halten', [u.an[0], u.an[1], u.an[2]], u.teil, u.dauer)
+          : griff(u, a.w, artVon(u), u.an, u.teil || u.ids[0], u.dauer);
     } else if (!a.ich && !a.geht) {
       // who has nothing to do looks at the work
       const b = M.A[M.ich];
@@ -1276,7 +1468,22 @@ export const GGMIT = (() => {
     const leer = Q.neuerStand();
     M.A = LEUTE.map((l, w) => {
       const h = B.P.heim[w];
-      return { w, ich: w === ich, x: h.x, y: h.y, z: 0, az: h.az, v: 0, s: 0, weg: null, ziel: null, geht: false, u: null, frei: 5, o: leer.leute[w] };
+      return {
+        w,
+        ich: w === ich,
+        x: h.x,
+        y: h.y,
+        z: 0,
+        az: h.az,
+        v: 0,
+        s: 0,
+        weg: null,
+        ziel: null,
+        geht: false,
+        u: null,
+        frei: 5,
+        o: leer.leute[w],
+      };
     });
     M.ui = o.ui || oberflaeche(o.host, o.punkt);
     // on foot to the edge of the site, looking at it

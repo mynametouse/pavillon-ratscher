@@ -1288,12 +1288,12 @@ export const GBWTEXT = (() => {
   T.hilfsstuetzen = c =>
     S(
       'Zwei Hilfsstützen unter den First',
-      `Ein offenes Dach hat keine Giebelwand, an der sich etwas halten könnte. Deshalb stehen für diesen Tag zwei Stützen in der Mitte, ${m(c.l)} hoch, obenauf eine Latte. An ihr finden die Sparren Halt, bis sie verschraubt sind.`,
+      `Ein offenes Dach hat keine Giebelwand, an der sich etwas halten könnte. Deshalb stehen für diesen Tag zwei Stützen in der Mitte, ${m(c.l)} hoch, jede mit zwei schrägen Füßen gegen das Kippen, und obenauf eine Latte. An ihr finden die Sparren Halt, bis sie verschraubt sind.`,
       'Die Latte liegt waagerecht und genau in der Mitte zwischen beiden Traufen.',
       'Die Sparren ohne Hilfe zu zweit gegeneinanderlehnen. Ein Paar steht so nie im Lot.',
       '',
       [SAEGE, WW, AS, BAND],
-      ['2 Kanthölzer als Stützen', '1 Latte']
+      ['2 Kanthölzer als Stützen', '4 Latten für die Füße', '1 Latte']
     );
   // c: { tisch, l, lfm }
   T.tisch = c =>
@@ -1498,7 +1498,9 @@ export const GBWTEXT = (() => {
     S(
       `${Zahl(c.n)} Balken für das Deck`,
       `${Zahl(c.n)} Balken 6 × 12 cm hochkant auflegen, je ${m(c.l)} lang, alle ${cm(c.ab)} einer. Unter jedes Auflager ein Stück Dachpappe. Die beiden äußeren zuerst, mit einer Schnur dazwischen, dann die übrigen.`,
-      'Alle Oberkanten liegen in einer Ebene, mit 1 cm Gefälle je Meter vom Haus weg.',
+      c.frei
+        ? 'Eine lange gerade Latte, quer über alle gelegt, berührt jeden Balken.'
+        : 'Alle Oberkanten liegen in einer Ebene, mit 1 cm Gefälle je Meter vom Haus weg.',
       'Die Balken flach legen, um Höhe zu sparen. Sie federn bei jedem Schritt.',
       '',
       [AS, WW, 'Schnur', 'Latte 2 m'],
@@ -1508,7 +1510,7 @@ export const GBWTEXT = (() => {
   T.deckdielen = c =>
     S(
       `${c.n} Terrassendielen verschrauben`,
-      `Dielen 27 mm dick, ${m(c.l)} lang, mit 5 mm Fuge quer über die Balken. ${c.frei ? 'Mit der ganzen Diele vorn beginnen, dort sieht man sie.' : 'Am Haus beginnen und dort 1 cm Luft lassen.'} Auf jedem Balken zwei Schrauben aus Edelstahl, vorgebohrt, sonst reißt die Lärche.`,
+      `Dielen ${de(c.dick * 1000, 0)} mm dick, ${m(c.l)} lang, mit 5 mm Fuge quer über die Balken. ${c.frei ? 'Mit der ganzen Diele vorn beginnen, dort sieht man sie.' : 'Am Haus beginnen und dort 1 cm Luft lassen.'} Auf jedem Balken zwei Schrauben aus Edelstahl, vorgebohrt, sonst reißt die Lärche.`,
       'Die Schraubenköpfe liegen in einer Linie. Eine Schnur vorspannen, dann stimmt es von allein.',
       'Ohne Fuge verlegen. Beim ersten Regen quellen die Dielen und drücken sich hoch.',
       '',
@@ -1518,7 +1520,7 @@ export const GBWTEXT = (() => {
   T.blenden = c =>
     S(
       'Blenden ringsum',
-      `${Zahl(c.n)} Bretter schließen die offenen Seiten. Unten bleiben gut zwei Finger Luft zum Boden, damit es unter dem Deck trocknet und trotzdem kein Ball darunterrollt.`,
+      `${Zahl(c.n)} Bretter schließen die offenen Seiten. Unten ${c.luft < 0.02 ? 'bleibt ringsum' : 'bleiben ringsum'} ${cm(c.luft)} Luft zum Boden, damit es unter dem Deck trocknet${c.luft >= 0.02 && c.luft < 0.07 ? ' und trotzdem kein Ball darunterrollt' : ''}.`,
       'Die Oberkante liegt bündig mit den Dielen, niemand bleibt mit dem Schuh hängen.',
       'Alles dicht verschließen. Dann steht die Feuchte unter dem Deck.',
       '',

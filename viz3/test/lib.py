@@ -67,6 +67,17 @@ def settle_light(pg, tries=80):
         time.sleep(0.3)
     pg.evaluate("window.DN && DN.active && DN.update(true); GAME.step(0.05)")
 
+def until(pg, cond, sec=90, dt=0.05):
+    """Steps the frozen page until the condition (JS) holds. Never await KERN.until or a scenario's run() in a test: with the frame loop
+    stopped nobody calls KERN.update, and the page waits for ever."""
+    t0 = time.time()
+    while time.time() - t0 < sec:
+        pg.evaluate(f"GAME.step({dt})")
+        if pg.evaluate(f"!!({cond})"): return True
+        time.sleep(0.1)
+    print('note not reached in', sec, 's:', cond[:140], flush=True)
+    return False
+
 # the same count without the app's GLCHECK (older builds, e.g. the published one)
 GLCOUNT = """(R, lim) => { const gl = R.getContext(), ST = new Set([gl.SAMPLER_2D, gl.SAMPLER_CUBE, gl.SAMPLER_3D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_CUBE_SHADOW, gl.SAMPLER_2D_ARRAY_SHADOW]);
   const out = { limit: lim, programs: 0, maxFrag: 0, maxVert: 0, bad: [], broken: [] };

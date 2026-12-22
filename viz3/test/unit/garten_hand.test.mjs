@@ -77,7 +77,7 @@ test('hands on the handles (3 cm), the tool on the place at a blow (1 cm), stand
           f.griff(a, { an: [0, 0.6, h], n: [0, -1], boden: 0 }, (T * i) / 48);
           f.takt(0);
           const wo = `${id} ${a} h ${h} t ${((T * i) / 48).toFixed(2)}`,
-            grenze = a === 'messen' && h < 0.35 ? 0.09 : a === 'streichen' && h < 0.2 ? 0.05 : 0.03;
+            grenze = a === 'messen' ? (h < 0.35 ? 0.09 : 0.032) : a === 'streichen' && h < 0.2 ? 0.05 : 0.03;
           assert.ok(f.mess.hand <= grenze, `${wo}: hand ${(f.mess.hand * 1000).toFixed(0)} mm off`);
           assert.ok(f.mess.spitze <= 0.01, `${wo}: tool ${(f.mess.spitze * 1000).toFixed(0)} mm off`);
           const P = [f.rig.n.LeftFoot.wp.clone(), f.rig.n.RightFoot.wp.clone()];

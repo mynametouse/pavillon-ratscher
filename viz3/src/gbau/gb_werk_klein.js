@@ -270,7 +270,7 @@ export const GBWKLEIN = (() => {
       2,
       S(
         'In Schichten füllen',
-        `Zuerst gut 30 cm Äste und Strauchschnitt, darauf die Grasnarbe mit den Halmen nach unten und Laub. Dann Erde und reifen Kompost gemischt, ${m3(summe(Er))} in drei Lagen. Jede Lage leicht antreten.`,
+        `Zuerst ${hv(Er)[4] > 0.1 ? cm(hv(Er)[4]) + ' Äste und Strauchschnitt, darauf' : 'eine dünne Lage Reisig, darauf'} die Grasnarbe mit den Halmen nach unten und Laub. Dann Erde und reifen Kompost gemischt, ${m3(summe(Er))} in drei Lagen. Jede Lage leicht antreten.`,
         'Die Erde steht eine Handbreit unter dem Rand. Im ersten Jahr sackt sie noch um rund zehn Zentimeter.',
         'Die Soden mit dem Gras nach oben einlegen. Sie wachsen einfach weiter.',
         'Die Schubkarre nur halb voll laden. Nasse Erde wiegt mehr, als sie aussieht.',
@@ -287,7 +287,7 @@ export const GBWKLEIN = (() => {
       3,
       S(
         'Pflanzen und angießen',
-        `Hohes nach hinten, Rankendes an den Rand. ${Pf.length} Pflanzen mit einer Handbreit Abstand setzen, andrücken und kräftig angießen. Zum Schluss die Böcke wegräumen.`,
+        `Hohes auf die Nordseite, sonst steht der Salat im Schatten, und Rankendes an den Rand. ${Pf.length} Pflanzen mit einer Handbreit Abstand setzen, andrücken und kräftig angießen. Zum Schluss die Böcke wegräumen.`,
         'Leicht am Blatt ziehen: Sitzt die Pflanze fest, hat sie Halt in der Erde.',
         'Im ersten Jahr Salat hineinsetzen. Frischer Kompost ist zu kräftig für ihn, Tomaten, Kohl und Kürbis lieben ihn.',
         '',
@@ -318,7 +318,7 @@ export const GBWKLEIN = (() => {
       R,
       S(
         'Platz wählen, Latten zuschneiden',
-        `Der Kompost steht direkt auf der Erde, im Halbschatten und nah am Beet. Auf ${de(o.w)} × ${m(o.d)} die Grasnarbe abstechen und den Boden mit der Grabegabel lockern. Dann ${P.length} Pfosten von ${cm(hp)} und die Latten sägen.`,
+        `Der Kompost steht direkt auf der Erde, im Halbschatten und nah am Beet. Auf ${de(o.w)} × ${m(o.d)} die Grasnarbe abstechen und den Boden mit der Grabegabel lockern. Dann ${zahl(P.length)} Pfosten von ${cm(hp)} und die Latten sägen.`,
         'Nichts trennt den Haufen vom Boden. Von unten kommen die Regenwürmer, und die machen die Arbeit.',
         'Auf Platten oder Folie bauen. Wasser staut sich, und die Würmer bleiben weg.',
         '',
@@ -442,9 +442,9 @@ export const GBWKLEIN = (() => {
       S(
         'Platz wählen, Kreis abstecken',
         `In der Mitte einen Pflock einschlagen, eine Schnur von ${m(r)} daran binden und mit einem Stock am anderen Ende einmal herumgehen. Das gibt einen sauberen Kreis von ${m(2 * r)}.`,
-        'Nach oben ist der Himmel frei. Zu Bäumen, Hütte und Holzstapel bleiben viele Schritte Abstand, mindestens fünf Meter.',
+        'Nach oben ist der Himmel frei. Zu Hütte, Hecke und Holzstapel sind es gut fünf Meter, zum Wald weit mehr.',
         'Die Feuerstelle dorthin legen, wo der Wind den Rauch aufs Haus treibt. Vorher an zwei Abenden darauf achten.',
-        'Vorher bei der Gemeinde fragen, ob ein offenes Feuer erlaubt ist. Bei Waldbrandgefahr bleibt es immer aus.',
+        'Vorher bei der Gemeinde fragen, ob und wo ein offenes Feuer erlaubt ist. Bei Waldbrandgefahr bleibt es immer aus.',
         ['Hammer', 'Schnur', BAND],
         ['1 Pflock', `${m(r)} Schnur`]
       ),
@@ -547,7 +547,7 @@ export const GBWKLEIN = (() => {
         2,
         S(
           'Sitzklötze und Brennholz',
-          `${K.gruppen(Kl).length} Stammabschnitte, 42 cm hoch, im Kreis aufstellen, ein guter Meter Abstand zum Feuer. ${Hs.length ? 'Das Brennholz liegt griffbereit, aber dort, wohin keine Funken fliegen.' : ''}`.trim(),
+          `${Zahl(K.gruppen(Kl).length)} Stammabschnitte, 42 cm hoch, im Kreis aufstellen, ein guter Meter Abstand zum Feuer. ${Hs.length ? 'Das Brennholz liegt griffbereit, aber dort, wohin keine Funken fliegen.' : ''}`.trim(),
           'Hinsetzen und kippeln. Wackelt ein Klotz, etwas Kies darunter.',
           'Frisch gefälltes Holz verbrennen. Es qualmt nur, gute Scheite haben zwei Sommer unter Dach gelegen.',
           'Einen Stamm rollen, nicht tragen. Selbst ein kurzer Abschnitt wiegt so viel wie ein Sack Zement.',
@@ -579,7 +579,7 @@ export const GBWKLEIN = (() => {
       2,
       S(
         'Das erste Feuer',
-        `In der Mitte eine Schicht alte Asche oder Sand verteilen. ${Sc.length} Scheite wie ein Zelt gegeneinanderstellen, darunter Späne und Reisig. Unten auf der Windseite anzünden, dann zieht die Luft hinein.`,
+        `In der Mitte eine Schicht alte Asche oder Sand verteilen. ${Zahl(Sc.length)} Scheite wie ein Zelt gegeneinanderstellen, darunter Späne und Reisig. Unten auf der Windseite anzünden, dann zieht die Luft hinein.`,
         'Nach zehn Minuten brennt es hell und fast ohne Rauch. Die Funken bleiben im Ring.',
         'Mit Spiritus oder Benzin nachhelfen. Die Stichflamme ist schneller als jede Hand.',
         'Zwei volle Eimer Wasser stehen daneben. Erst gehen, wenn die Asche nass und kalt ist.',
@@ -607,7 +607,9 @@ export const GBWKLEIN = (() => {
       },
       { minuten: 30, nimmt: alles(W) }
     );
-    W.annahme('Abstände und Erlaubnis für offenes Feuer regeln Land und Gemeinde. Dort vorher fragen.');
+    W.annahme(
+      'Fünf Meter Abstand sind eine Faustregel. Was wirklich gilt, vor allem nahe am Wald, regeln Land und Gemeinde: dort vorher fragen.'
+    );
   };
   // ---------------------------------------------------------------- hot tub ----------------------------------------------------------------
   BAU.badezuber = W => {
@@ -714,7 +716,7 @@ export const GBWKLEIN = (() => {
       S(
         'Den Ofen anschließen',
         `Der Ofen steht neben dem Fass auf einer Platte und ist mit zwei Rohren verbunden. Unten fließt kaltes Wasser hinein, oben kommt es warm zurück, ganz ohne Pumpe. Die Verschraubungen mit Dichtungen von Hand ansetzen, dann mit der Zange nachziehen.`,
-        'Beide Rohre steigen vom Ofen zum Fass leicht an, sonst bleibt eine Luftblase stehen und das Wasser kreist nicht.',
+        'Das obere Rohr steigt vom Ofen zum Fass stetig an. Sonst bleibt eine Luftblase darin stehen, und das Wasser kreist nicht.',
         'Den Ofen dicht an die Holzwand rücken. Eine Handbreit Luft und ein Blech dazwischen halten die Hitze ab.',
         'Ein Gitter vor Ofen und Rohren schützt Kinder vor dem heißen Blech.',
         ['Rohrzange', WW, AS],
@@ -1073,7 +1075,7 @@ export const GBWKLEIN = (() => {
       S(
         'Das Podest legen',
         `Zuerst die unteren drei Hölzer flach auf den Schotter, obenauf die zwei querliegenden, zusammen ${cm(hk)} hoch. Mit langen Schrauben verbinden. So passt später die Gießkanne unter den Hahn.`,
-        'Über Kreuz mit der Wasserwaage messen, in vier Richtungen. Hier zählt jeder Millimeter doppelt.',
+        'Die Wasserwaage liegt längs, quer und über beide Diagonalen gerade. Was hier schief ist, steht später erst recht schief.',
         'Hohlblocksteine hochkant stapeln. Sie brechen ohne Vorwarnung, massives Holz oder Beton trägt sicher.',
         'Nicht höher bauen als nötig. Ein voller Tank, der kippt, erdrückt einen Menschen.',
         [WW, AS, 'Gummihammer'],
@@ -1308,7 +1310,7 @@ export const GBWKLEIN = (() => {
       sx = k => (k === 'l' ? -1 : 1),
       x0 = k => mv(Qr.filter(p => p.bg === k))[0],
       // the frame lies outside its place, its feet at the line where they will stand
-      L0 = k => ({ um: [K.r3(x0(k)), 0, 0.045], achse: 'y', grad: 90 * sx(k) }),
+      L0 = k => ({ um: [K.r3(x0(k)), 0, 0.045], achse: [0, 1, 0], grad: 90 * sx(k) }),
       bock = k => [
         ...einzeln(
           W,
@@ -1365,16 +1367,16 @@ export const GBWKLEIN = (() => {
         i
           ? S(
               'Der zweite Bock',
-              'Am besten direkt auf dem ersten als Schablone anreißen: gleiche Schräge, gleiche Bohrungen. Dann rechts am Boden zusammenschrauben wie den linken.',
+              'Seine Hölzer sind schon nach dem ersten gesägt und gebohrt. Rechts am Boden auslegen, die Bolzen durchstecken und anziehen, das geht jetzt in der halben Zeit.',
               'Beide Böcke sind gleich hoch und gleich breit. Drei Maße genügen: Spitze, Riegel, Fußabstand.',
-              'Den zweiten nach dem Plan statt nach dem ersten bauen. Kleine Fehler sollen auf beiden Seiten dieselben sein.',
+              'Den Riegel bei diesem Bock auf die andere Seite setzen, ohne nachzudenken. Beide Riegel schauen nach außen, sonst stößt man beim Schwingen daran.',
               '',
               [BAND, 'Akkubohrer', 'Ringschlüssel'],
               ['4 Schlossschrauben M10 × 160 mit Scheiben']
             )
           : S(
               'Der erste Bock, am Boden gebaut',
-              `Zwei Stützen flach auslegen, oben zusammenführen, unten ${m(hv(Ss)[3] - hv(Ss)[2])} auseinander. In ${cm(hv(Qr)[4])} Höhe den Querriegel darüber, bohren und mit Schlossschrauben verbinden. Er macht aus den zwei Beinen ein A, das nicht aufspreizen kann.`,
+              `Zwei Stützen flach auslegen, oben zusammenführen, unten ${m(hv(Ss)[3] - hv(Ss)[2])} auseinander. In ${m(hv(Qr)[4])} Höhe den Querriegel darüber, bohren und mit Schlossschrauben verbinden. Er macht aus den zwei Beinen ein A, das nicht aufspreizen kann. Bevor der Bock steht, die Hölzer des zweiten darauflegen und genauso anreißen und bohren.`,
               'Von der Spitze zu beiden Füßen ist es genau gleich weit.',
               'Nur mit Holzschrauben verbinden. Eine Schaukel rüttelt jeden Tag, durchgehende Bolzen lockern sich nicht.',
               '',
@@ -1385,8 +1387,9 @@ export const GBWKLEIN = (() => {
         (X, T) => {
           K.serie(X, B0, T, {
             fest: 'schrauben',
-            n: [sx(k), 0.3],
-            n2: [sx(k), -0.3],
+            // beside the legs, and inside the A at the rail
+            n: t => (/riegel/.test(t.id) ? [-sx(k), 0] : [0, Math.sign(mv(t)[1]) || 1]),
+            n2: t => (/riegel/.test(t.id) ? [-sx(k), 0] : [0, Math.sign(mv(t)[1]) || 1]),
             an: t => K.halt(t).map(lieg),
             orte: t => K.stoss(t).map(lieg),
           });
@@ -2154,7 +2157,7 @@ export const GBWKLEIN = (() => {
       R,
       S(
         'Sonniger Platz, Bretter sägen',
-        `Die Wildbienen mögen es warm und trocken: volle Sonne, die Front nach Süden bis Südosten, davor blüht etwas. Die Bretter für einen Kasten von ${cm(h[1] - h[0])} × ${cm(h[5] - h[4])} sägen, dazu den Zwischenboden und das Dach.`,
+        `Die Wildbienen mögen es warm und trocken: volle Sonne, die Front nach Süden bis Südosten, davor blüht etwas. Die Bretter für einen Kasten von ${de((h[1] - h[0]) * 100, 0)} × ${cm(h[5] - h[4])} sägen, dazu den Zwischenboden und das Dach.`,
         'Morgens um neun scheint die Sonne auf den Platz. Dann sind die Bienen früh auf den Flügeln.',
         'Das Hotel unter einen Baum hängen. Dort ist es feucht, und die Meisen haben es zu leicht.',
         '',

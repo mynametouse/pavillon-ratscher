@@ -314,6 +314,9 @@ with lib.browser() as b:
         print('cost', json.dumps({'ohne': H0['inf'], 'fenster': H2['inf'], 'tueren': H9['inf'], 'programme': [prog0, prog1, prog2]}), flush=True)
         # ---- the passage: a room built on at the house's east wall (its left side wall, seen from above with the front at the bottom)
         AN = '#ggeig section[data-teil="anbau"]'
+        # (echt-bauen passung: under the eaves of walls of 2,05 m no one could stand in a room – it would stand free before the house)
+        E(f"GBAU.setOpt({h}, 'h', 2.5)")
+        steps(4)
         rm = E(f"GBAU.add('anbau-raum', {X0 + 3.3}, {Y0}, {{ o: {{ w: 2.4, d: 1.8, fenster: 'keine' }} }})")
         steps(6)
         E(f"GG.waehle('bau', {rm})")
@@ -331,8 +334,8 @@ with lib.browser() as b:
         dk = f"gbau:{h}:t{i1}a"
         d1 = R1['durch'] or {}
         ck('„mit Tür“: one step – the house’s wall gets a door into the room (its leaf hangs in the house’s wall, along it), the room’s back wall the same opening without a leaf',
-           e1 is not None and e1['w'] == 'l' and e1['b'] == 0.9 and R1['durch'] is not None and d1.get('b') == 0.9 and nah(d1.get('h', 0), 1.93) and abs(d1.get('a', 9)) <= 1.2 - 0.25 - 0.45 + 0.001
-           and f't{i1}a:y' in R1['hausTueren'] and R1['raumTueren'] == ['a'] and dk in R1['blaetter'] and R1['futter'] == [1, 0] and 'Tür 90 × 193 cm (zum Anbau)' in R1['zeilen']
+           e1 is not None and e1['w'] == 'l' and e1['b'] == 0.9 and R1['durch'] is not None and d1.get('b') == 0.9 and nah(d1.get('h', 0), 1.95) and abs(d1.get('a', 9)) <= 1.2 - 0.25 - 0.45 + 0.001
+           and f't{i1}a:y' in R1['hausTueren'] and R1['raumTueren'] == ['a'] and dk in R1['blaetter'] and R1['futter'] == [1, 0] and 'Tür 90 × 195 cm (zum Anbau)' in R1['zeilen']
            and R1['lage']['jetzt'] == 'tuer' and E("OE.schritte()") == s1 + 1 and J("OE.knoepfe()") == [':false', 'offen:false', 'tuer:true'],
            json.dumps([R1, s1]))
         lib.page_shot(pg, OUT, 'k_raum_am_haus_seite')
