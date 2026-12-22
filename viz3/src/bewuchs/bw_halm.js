@@ -44,6 +44,12 @@ export const BWHALM = (() => {
     tBwF: { value: one },
     uBwF: { value: new THREE.Vector4(0, 0, 0, 0) }, // orthophoto box (as world/ratscher.js: ex − e0, ey − n0, 1/w), w = on
     uBwAB: { value: new THREE.Vector2(1, 0) },
+    // natur-pfade: what feet did to the sward (gg/gg_pfade.js) – a texture over the garden's drawing: r trodden 0–1, gb the way the grass is bent, a dew
+    // swept off; uBwTa, uBwTb: model point → its u, v (xyz), w of a: on, of b: dew lying; uBwTr: cos, sin of the garden's turn
+    tBwT: { value: one },
+    uBwTa: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uBwTb: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uBwTr: { value: new THREE.Vector2(1, 0) },
     uBwP: { value: new THREE.Vector4(150, 1, 0, 0) }, // day of year, density scale, snow lying (0–1), hoarfrost (0–1)
     // stage 5a: the crops a field of each map class may carry (9, 19, 20, 21, 22): per class two vec4 (row, cumulative share) × 4
     uBwCr: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 2, 0, 2)) },
@@ -186,6 +192,16 @@ vec3 bwLight( vec2 q, vec2 kl, float w ) {
     g.boundingBox = new THREE.Box3(new THREE.Vector3(-1e5, -1e5, -1e5), new THREE.Vector3(1e5, 1e5, 1e5));
     return { g, iT, iU, cap, tris: (I.length / 3) * K };
   }
+  // natur-pfade: one text for the blades and the flowers (bw_blume.js) – x trodden 0–1, yz bent to where (model axes), w dew swept
+  const trittGlsl = `uniform sampler2D tBwT; uniform vec4 uBwTa, uBwTb; uniform vec2 uBwTr;
+vec4 bwTritt( vec2 q ) {
+  if ( uBwTa.w < 0.5 ) return vec4( 0.0 );
+  vec2 u = vec2( dot( uBwTa.xyz, vec3( q, 1.0 ) ), dot( uBwTb.xyz, vec3( q, 1.0 ) ) );
+  if ( u.x <= 0.0 || u.y <= 0.0 || u.x >= 1.0 || u.y >= 1.0 ) return vec4( 0.0 );
+  vec4 t = texture( tBwT, u );
+  vec2 b = ( t.gb * 255.0 - 128.0 ) / 127.0;
+  return vec4( t.r, uBwTr.x * b.x - uBwTr.y * b.y, uBwTr.y * b.x + uBwTr.x * b.y, t.a );
+}`;
   // ---------- the blade in the vertex shader ----------
   const VS = `uniform highp sampler2D tBwK, tBwG, tBwS, tBwM, tBwF;
 uniform vec4 uBwG, uBwS, uBwM, uBwF, uBwR, uBwP, uBwQ;
@@ -195,6 +211,7 @@ attribute vec4 aB; attribute vec3 aV; attribute vec4 iT; attribute vec4 iU;
 varying vec3 vBwC; varying vec2 vBwL;
 float bwHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 ${woodGlsl('bwHash')}
+${trittGlsl}
 float bwNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
   return mix( mix( bwHash( i ), bwHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( bwHash( i + vec2( 0.0, 1.0 ) ), bwHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
 // the code (class | vigour << 5) at model point q: the site's (0.25 m) inside the modelled site, else the guide's (0.5 m)
@@ -301,6 +318,12 @@ void bwBlade( out vec3 P, out vec3 N ) {
       stripe = ( mw.g * 2.0 - 1.0 ) * ( 1.0 - mw.r );
     }
   }
+  // natur-pfade: trodden – first lower and paler, then thinner, tuft by tuft, at last bare
+  vec4 tr = bwTritt( q );
+  float tt = tr.x <= 0.004 ? 0.0 : clamp( tr.x + ( bwNoise( q * 7.0 + 3.7 ) - 0.5 ) * 0.34 * smoothstep( 0.05, 0.3, tr.x ), 0.0, 1.0 );
+  dens *= ( 1.0 - 0.45 * smoothstep( 0.1, 0.45, tt ) ) * ( 1.0 - smoothstep( 0.5, 0.86, tt ) );
+  h *= 1.0 - 0.66 * smoothstep( 0.03, 0.45, tt );
+  col = mix( col, vec3( 0.3, 0.27, 0.11 ) * mix( 0.8, 1.15, rH ), 0.62 * smoothstep( 0.06, 0.45, tt ) );
   if ( cls == 0 || rT > dens || h < 0.004 ) { P = vec3( q.x, zr - 0.05, - q.y ); N = vec3( 0.0, 1.0, 0.0 ); vBwC = vec3( 0.0 ); return; }
   float a = rR * 6.2832;
   vec2 dir = vec2( cos( a ), sin( a ) ), sd = vec2( - dir.y, dir.x );
@@ -311,9 +334,10 @@ void bwBlade( out vec3 P, out vec3 N ) {
   float al = dot( q, wd );
   float wave = 0.62 + 0.38 * sin( wxSw.z * 1.9 - al * 0.7 ) * sin( wxSw.z * 0.73 - al * 0.23 + 1.3 );
   float wb = wxGr.x * wave + wxGr.y * sin( wxSw.z * 8.3 + q.x * 3.7 + q.y * 2.9 );
-  vec2 lean = dir * bend * 0.6 + wd * wb * 1.4;
+  float tb = min( 1.0, length( tr.yz ) ); // natur-pfade: pressed down by a foot, away from it
+  vec2 lean = dir * bend * 0.6 + wd * wb * 1.4 * ( 1.0 - tb ) + tr.yz * 0.95;
   float ll = min( dot( lean, lean ), 1.0 );
-  float zt = h * t * ( 1.0 - 0.3 * ll * t );
+  float zt = h * t * ( 1.0 - 0.3 * ll * t ) * ( 1.0 - 0.62 * tb );
   vec2 xy = q + lean * h * t * t + sd * aV.x * w * ( 1.0 - 0.8 * t ) * 0.5;
   P = vec3( xy.x, zr + zt, - xy.y );
   // the blade's face, turned up a little more towards its tip (the light shades it blade by blade)
@@ -328,11 +352,13 @@ void bwBlade( out vec3 P, out vec3 N ) {
   col = mix( col, vec3( 0.34, 0.29, 0.12 ), dry * 0.8 );
   // (a crop's foot: dark close by, where one looks into the stand; in the outer ring, where few blades stand for many, hardly)
   col *= mix( mix( mix( 0.45, 0.2, tall ), mix( 0.4, 0.8, uBwQ.x ), crop ), mix( 1.12, 1.0, tall ), smoothstep( 0.0, 0.85, t ) );
-  col *= 1.0 + 0.14 * stripe;
+  col *= 1.0 + 0.14 * stripe + 0.2 * tb; // (natur-pfade: a bent blade shows its bright side)
   float seed = k3.w * step( 0.72, fract( rT * 5.3 ) ) * smoothstep( 0.72, 1.0, t );
   vBwC = mix( col, vec3( 0.3, 0.24, 0.17 ), seed * 0.7 );
   // hoarfrost on the tips, a little snow caught in tall grass
   vBwC = mix( vBwC, vec3( 0.7, 0.74, 0.79 ), max( uBwP.w, 0.6 * uBwP.z ) * smoothstep( 0.35, 1.0, t ) * 0.75 );
+  // natur-pfade: dew on the tips in the early morning, wiped off where somebody went
+  vBwC = mix( vBwC, vec3( 0.55, 0.62, 0.58 ), uBwTb.w * 0.6 * smoothstep( 0.15, 1.0, t ) * ( 1.0 - tr.w ) );
 }
 `;
   function material(tag, ringU) {
@@ -645,7 +671,21 @@ void bwBlade( out vec3 P, out vec3 N ) {
     };
   }
   heightsNow();
-  Object.assign(S, { build, update, day, stats, U, zAt, crops, cropGlsl, fieldGlsl, woodGlsl, woodLight, WU });
+  Object.assign(S, {
+    build,
+    update,
+    day,
+    stats,
+    U,
+    zAt,
+    crops,
+    cropGlsl,
+    fieldGlsl,
+    woodGlsl,
+    woodLight,
+    WU,
+    trittGlsl,
+  });
   return S;
 })();
 if (typeof window !== 'undefined') window.BWHALM = BWHALM;

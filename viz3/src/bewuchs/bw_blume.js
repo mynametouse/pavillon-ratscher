@@ -663,6 +663,7 @@ varying vec2 vFlUv; varying vec3 vFlL; varying vec4 vFlTint;
 float flHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 ${BWHALM.cropGlsl('flHash')}
 ${BWHALM.woodGlsl('flHash')}
+${BWHALM.trittGlsl}
 // feat/fotorealismus (foto-wald): does a plant of a wood's floor stand at q? pm: its patches (the mix texture's columns ${NMX} …) –
 // the values of its soft field it stands between, which field, their size; s: the size of the class's patches (m); jit: its own
 // small offset (the patches thin out towards their edge)
@@ -724,6 +725,7 @@ void flPlant( out vec3 P ) {
   float fade = 1.0 - smoothstep( uBwFr.x, uBwFr.y, d );
   float rS = fract( aF.z + th * 3.3 ), rZ = fract( aF.w + th * 5.7 );
   float use = k3.z * mix( k6.x, k6.y, vig ) * Sz * Sz / uBwFr.z * fade * uBwP.y;
+  use *= 1.0 - smoothstep( 0.1, 0.4, bwTritt( q ).x ); // natur-pfade: no flower stands where people go
   // the species from the class's mix
   // (a bed class: its template chosen by the place – one bed, one template – then a plant of the template's phase today)
   vec4 m0 = texelFetch( tBwMx, ivec2( 0, cls ), 0 );
