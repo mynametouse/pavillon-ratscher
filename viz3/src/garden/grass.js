@@ -47,6 +47,10 @@ function footHideReg(im, kind = 'plant') {
 }
 // feat/garage: worn patches where nothing grows, switched by their owner (GRASS.bare(id, rect | null), rect { c, az, hx, hy } as above)
 const BARE = new Map();
+// natur-wege: a rect may carry P, an outline [[x, y] …] in site metres (free forms, gbau/gb_form.js): then only what lies inside it counts
+// (PP: several such outlines)
+const imFleck = (r, x, y, m = 0) =>
+  r.PP ? r.PP.some(P => inPoly(x, y, P)) : r.P ? inPoly(x, y, r.P) : inRect(r, x, y, m);
 function footRects() {
   const R = [];
   for (const r of BARE.values()) {
@@ -87,7 +91,7 @@ function footHideOne(e, R) {
       y = e.pos[i * 2 + 1];
     let h = 0;
     for (const q of R)
-      if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && inRect(q.r, x, y, 0.12)) {
+      if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && imFleck(q.r, x, y, 0.12)) {
         h = 1;
         break;
       }
@@ -434,6 +438,7 @@ function bare(id, r) {
   if (r || had) footHideApply();
 }
 Object.assign(GRASS, { cut, grow, cutSave, cutLoad, cutArea, cutCount, bare, MOW, TINT, footRects, bw: BW }); // feat/bewuchs: footRects, bw
+GRASS.imFleck = imFleck; // natur-wege
 window.GRASS = GRASS;
 export function footHideApply() {
   const R = footRects();
