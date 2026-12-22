@@ -600,7 +600,10 @@ export const GGSCHKERN = (() => {
         if (weiter && vor) melde('schau:phase', { von: vor.phase, zu: '' });
       } else melde('schau:schritt', { nr: i + 1, n: N, schritt: neu });
       sag('schritt');
-      zeige(0);
+      if (B.hand) {
+        loecher();
+        Z.schicke();
+      } else zeige(0);
       return true;
     }
     const vor = () => (B.i < N ? zu(B.i + 1) : false),
@@ -619,27 +622,28 @@ export const GGSCHKERN = (() => {
     function ereignisse(a, b) {
       const D = B.D;
       if (b <= a || b - a > 3) return;
-      for (const g of D.griffe) {
-        if (g.a >= a && g.a < b) melde('schau:griff', { wer: g.wer, art: g.art, an: zuWelt(g.an, [0, 0, 0]), teil: g.teil, takt: Q.raffer(D, g.a) * B.tempoK });
-        if (g.b <= a || g.a >= b) continue;
-        const q = U.schlaege && U.schlaege(g.art, g.b - g.a);
-        if (!q || !(q.takt > 0)) continue;
-        const u = a - g.a,
-          v = Math.min(b, g.b) - g.a;
-        for (const e of q.bei) {
-          const n = Math.floor((v - e) / q.takt);
-          if (n >= 0 && n * q.takt + e >= Math.max(0, u)) {
-            melde('schau:schlag', { art: g.art, an: zuWelt(g.an, [0, 0, 0]) });
-            break;
-          }
+      for (const g of D.griffe) griffTakt(g, a, b, Q.raffer(D, g.a) * B.tempoK);
+      for (const e of D.setzt || []) if (e.t >= a && e.t < b) sitzt(e.id);
+    }
+    // the grip g (from g.a to g.b) between the moments a and b: its beginning, its blows
+    function griffTakt(g, a, b, takt = 1) {
+      if (g.a >= a && g.a < b) melde('schau:griff', { wer: g.wer, art: g.art, an: zuWelt(g.an, [0, 0, 0]), teil: g.teil, takt });
+      if (g.b <= a || g.a >= b) return;
+      const q = U.schlaege && U.schlaege(g.art, g.b - g.a);
+      if (!q || !(q.takt > 0)) return;
+      const u = a - g.a,
+        v = Math.min(b, g.b) - g.a;
+      for (const e of q.bei) {
+        const n = Math.floor((v - e) / q.takt);
+        if (n >= 0 && n * q.takt + e >= Math.max(0, u)) {
+          melde('schau:schlag', { art: g.art, an: zuWelt(g.an, [0, 0, 0]) });
+          return;
         }
       }
-      for (const e of D.setzt || [])
-        if (e.t >= a && e.t < b) {
-          const T = P.T.get(e.id);
-          melde('schau:teil', { id: e.id, name: T.name, kg: Math.round(P.M.get(e.id).kg * 10) / 10 });
-          B.schatten = 1;
-        }
+    }
+    function sitzt(id) {
+      melde('schau:teil', { id, name: P.T.get(id).name, kg: Math.round(P.M.get(id).kg * 10) / 10 });
+      B.schatten = 1;
     }
     // ---- the picture of this moment ----
     function zeige(dt) {
@@ -792,6 +796,11 @@ export const GGSCHKERN = (() => {
       figur,
       LEUTE,
       zeigePerson,
+      loecher,
+      griffTakt,
+      sitzt,
+      melde,
+      hind: HIND,
       HOF,
       KARREN,
       tempo(k) {

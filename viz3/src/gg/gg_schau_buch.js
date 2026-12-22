@@ -54,7 +54,7 @@ export const GGSCHBUCH = (() => {
     const [a, b, c] = m.l,
       platte = b > 0.32 && c < 0.22 && a * b > 0.22;
     if (zuZweit) return platte ? 'platte2' : a < 1.5 ? 'kurz2' : 'zwei';
-    if (platte && a > 0.55) return 'platte';
+    if (platte && a > 0.55 && !(a > 1.7 && b < 0.5)) return 'platte';
     return a > 1.35 ? 'schulter' : 'arm';
   }
   const brauchtZwei = m => m.kg > 25 || m.l[0] > 3 || (m.l[1] > 0.32 && m.l[0] * m.l[1] > 1.35);
@@ -107,6 +107,19 @@ export const GGSCHBUCH = (() => {
     o[1] = X.y + fy * vor + ry * quer;
     o[2] = X.z + hoch;
     return o;
+  }
+  // several pieces at once: how they lie side by side and on each other
+  function buendel(L) {
+    if (L.length < 2) return L;
+    const X0 = L[0],
+      sp = X0.art === 'platte' || X0.art === 'platte2' ? 1 : clamp(Math.floor(0.4 / Math.max(0.03, X0.m.l[1])), 1, L.length > 6 ? 3 : 2);
+    L.forEach((X, j) => {
+      X.i = j;
+      X.n = L.length;
+      X.sp = (j % sp) - (Math.min(sp, L.length) - 1) / 2;
+      X.zl = Math.floor((L.length - 1 - j) / sp);
+    });
+    return L;
   }
   // the target axes of a carried part [long, second, thin] for the forward direction f
   function trageAchsen(T, f) {
@@ -342,7 +355,7 @@ export const GGSCHBUCH = (() => {
       heim = s === SCHLUSS ? feierabend(P) : P.heim,
       F = feld(P, i),
       N = LEUTE.length,
-      D = { i, s, F, leute: [], teile: new Map(), griffe: [], texte: [], fokus: [], karren: [], setzt: [], T: 0, film: null, marken: [], warten: null, geister: 0 };
+      D = { i, s, F, leute: [], teile: new Map(), griffe: [], texte: [], fokus: [], karren: [], setzt: [], T: 0, film: null, marken: [], warten: null, geister: 0, orte: new Map() };
     const cur = [];
     for (let w = 0; w < N; w++) {
       const h = (start && start.leute[w]) || heim[w];
@@ -670,15 +683,7 @@ export const GGSCHBUCH = (() => {
         q.geholt = true;
       }
       if (mitKarre(m)) return holeMitKarre(L, freieKarre(), ab);
-      if (L.length > 1) {
-        const sp = X0.art === 'platte' || X0.art === 'platte2' ? 1 : clamp(Math.floor(0.4 / Math.max(0.03, m.l[1])), 1, L.length > 6 ? 3 : 2);
-        L.forEach((X, j) => {
-          X.i = j;
-          X.n = L.length;
-          X.sp = (j % sp) - (Math.min(sp, L.length) - 1) / 2;
-          X.zl = Math.floor((L.length - 1 - j) / sp);
-        });
-      }
+      buendel(L);
       const Z = L.map(amZiel),
         t0 = cur[crew[0]].t,
         b = trage(L, Z[0], ab, L.length > 1 ? 1.5 : HOLEN);
@@ -729,12 +734,6 @@ export const GGSCHBUCH = (() => {
         X.t0 = t0;
       }
       return t1;
-    }
-    // the signs of the axes that bring a part to its place without turning it over stay for the whole way
-    function vorzeichen(X, f) {
-      const Te = trageAchsen(X, f),
-        q = achsenNah(X.m.a, Te, EINS);
-      X.vz = [0, 1, 2].map(k => (dot(dreheQ(q, X.m.a[k], [0, 0, 0]), Te[k]) >= 0 ? 1 : -1));
     }
     // the part on the side of the two where it will be set
     function seite(L, Z) {
@@ -834,6 +833,7 @@ export const GGSCHBUCH = (() => {
         if (paar && u.crew.some((w, r) => Math.hypot(cur[w].x - Z[r].x, cur[w].y - Z[r].y) > 0.12)) t = gemeinsam(u.crew, rest, Z, TRAG, 0);
         else if (!paar) t = geh(u.crew[0], Z[0], 0, TRAG, rest);
       }
+      D.orte.set('setz:' + X.id, { Z, X });
       const viele = u.reihe.length,
         d = u.nr === 0 && viele < 12 ? SETZEN : viele > 14 ? 0.8 : 1.05,
         a = Math.max(t, tor(u.zeit, u.reihe), vorher(u.id));
@@ -888,7 +888,9 @@ export const GGSCHBUCH = (() => {
       let t = 0;
       const holt = !kurz && g.art !== 'graben' && !P.T.get(u.id).hilf && heap && KAR.length;
       if (holt) t = fuelle(w, heap, an, g.n, u.id);
-      t = geh(w, platz(an, g.n, ABSTAND[g.art] || 0.7, w), 0, GEH);
+      const zp = platz(an, g.n, ABSTAND[g.art] || 0.7, w);
+      D.orte.set('guss:' + u.id, { Z: [zp], an, art: g.art || 'giessen' });
+      t = geh(w, zp, 0, GEH);
       const a = Math.max(t, tor(u.zeit, u.reihe)),
         d = kurz ? 1.3 : dauer(g);
       tu(w, { art: g.art || 'giessen', an, n: null, teil: u.id }, a, d);
@@ -951,6 +953,7 @@ export const GGSCHBUCH = (() => {
         return platz(v, n, ABSTAND[g.art] || 0.58, q, { aussen: hoch, ohne: crew });
       });
       let t = 0;
+      D.orte.set(g, { Z, an });
       crew.forEach((q, k) => (t = Math.max(t, geh(q, Z[k], Math.max(0, ab - 3)))));
       t = Math.max(t, ab);
       const d = dauer(g) * (e.nach && P.T.get(e.nach) && (TEILE.find(u => u.id === e.nach) || {}).nr > 0 ? 0.55 : 1);
@@ -990,9 +993,11 @@ export const GGSCHBUCH = (() => {
         const w = leute[k % leute.length],
           m = M(e.id),
           an = e.g && e.g.an ? e.g.an : [m.c[0], m.c[1], clamp(m.c[2], 0.08, 1.7)],
-          t = Math.max(geh(w, platz(an, e.g ? e.g.n : null, 0.52, w), 0), e.g ? tor(e.zeit) : a0),
+          zp = platz(an, e.g ? e.g.n : null, 0.52, w),
+          t = Math.max(geh(w, zp, 0), e.g ? tor(e.zeit) : a0),
           d = k < leute.length ? 1.3 : 0.6;
         tu(w, { art: 'holen', an, teil: e.id }, t, d);
+        D.orte.set('nimm:' + e.id, { Z: [zp], an });
         if (!k) text(t, t + 2.4, satz(P, leute.slice(0, n), 'nehmen', e.id), T.length > 1 ? T.length + ' Teile' : '', leute.slice(0, n));
         teilSeg(e.id, { art: 'fort', a: t + d * 0.35, b: t + d, w });
         fertig.delete(e.id);
@@ -1298,6 +1303,13 @@ export const GGSCHBUCH = (() => {
     }
     return best;
   }
+  // the signs of the axes that bring a part to its place without turning it over, for the forward direction f
+  function vorzeichen(X, f) {
+    const Te = trageAchsen(X, f),
+      q = achsenNah(X.m.a, Te, EINS);
+    X.vz = [0, 1, 2].map(k => (dot(dreheQ(q, X.m.a[k], [0, 0, 0]), Te[k]) >= 0 ? 1 : -1));
+    return X;
+  }
   function neuerStand() {
     const S = { leute: [], teile: new Map(), karren: [], fokus: [0, 0, 0], griffe: [], text: null };
     for (let k = 0; k < 2; k++) S.karren.push({ x: 0, y: 0, z: 0, az: 0, f: [0, 1], h: 1.8, faehrt: false, voll: null, da: false });
@@ -1484,6 +1496,34 @@ export const GGSCHBUCH = (() => {
     }
     return o;
   }
+  // the hands of the person o on the part X at its pose p
+  function haende(o, X, p) {
+    const G = griffe(X, o.rolle);
+    for (const [k, z] of [
+      [0, o.l],
+      [1, o.r],
+    ]) {
+      const e = G[k],
+        vz = X.vz || [1, 1, 1];
+      for (let i = 0; i < 3; i++) _w3[i] = X.m.a[0][i] * e[0] * vz[0] + X.m.a[1][i] * e[1] * vz[1] + X.m.a[2][i] * e[2] * vz[2];
+      dreheQ(p.q, _w3, _v3);
+      z[0] = p.m[0] + _v3[0];
+      z[1] = p.m[1] + _v3[1];
+      z[2] = p.m[2] + _v3[2];
+    }
+    // left is left
+    const rx = Math.cos(o.az * RAD),
+      ry = -Math.sin(o.az * RAD);
+    if ((o.l[0] - o.r[0]) * rx + (o.l[1] - o.r[1]) * ry > 0.02) {
+      for (let i = 0; i < 3; i++) {
+        const h = o.l[i];
+        o.l[i] = o.r[i];
+        o.r[i] = h;
+      }
+    }
+    o.hand = true;
+    o.einhand = X.art === 'schulter';
+  }
   function setzeAuf(o, m, q) {
     o.m[0] = m[0];
     o.m[1] = m[1];
@@ -1547,31 +1587,7 @@ export const GGSCHBUCH = (() => {
       if (!p || (X.art === 'karre' && (!o.setzt || Math.hypot(p.m[0] - o.x, p.m[1] - o.y) > 1.15))) continue;
       o.ding = X;
       if (o.tut === 'griff' && o.g.art === 'holen' && o.t < (o.g.b - o.g.a) * 0.3) continue;
-      const G = griffe(X, o.rolle);
-      for (const [k, z] of [
-        [0, o.l],
-        [1, o.r],
-      ]) {
-        const e = G[k],
-          vz = X.vz || [1, 1, 1];
-        for (let i = 0; i < 3; i++) _w3[i] = X.m.a[0][i] * e[0] * vz[0] + X.m.a[1][i] * e[1] * vz[1] + X.m.a[2][i] * e[2] * vz[2];
-        dreheQ(p.q, _w3, _v3);
-        z[0] = p.m[0] + _v3[0];
-        z[1] = p.m[1] + _v3[1];
-        z[2] = p.m[2] + _v3[2];
-      }
-      // left is left
-      const rx = Math.cos(o.az * RAD),
-        ry = -Math.sin(o.az * RAD);
-      if ((o.l[0] - o.r[0]) * rx + (o.l[1] - o.r[1]) * ry > 0.02) {
-        for (let i = 0; i < 3; i++) {
-          const h = o.l[i];
-          o.l[i] = o.r[i];
-          o.r[i] = h;
-        }
-      }
-      o.hand = true;
-      o.einhand = X.art === 'schulter';
+      haende(o, X, p);
     }
     // what one looks at, what is said
     S.text = null;
@@ -1810,6 +1826,11 @@ export const GGSCHBUCH = (() => {
     posten,
     aufgaben,
     wendeNah,
+    haende,
+    vorzeichen,
+    buendel,
+    gleichartig,
+    DAUER,
     drehbuch,
     natur,
     raffer,
