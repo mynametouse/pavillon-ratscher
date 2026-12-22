@@ -563,6 +563,7 @@ export const GGGRIFF = (() => {
     const T = GBKAT.typ(a.id);
     if (!T) return null;
     if (T.frei) return null; // natur-wege: a free form is drawn (gg/gg_zeichnen.js)
+    if (T.ufer) return null; // natur-bach: it springs to the bank as it is
     if (T.tor) return null; // garten-zaeune (V21e): a gate is set at once
     // (T.pflock, garten-wasser V21f: a pond in any shape and a brook are staked out as lines too)
     if (T.gruppe === 'Hecken und Zäune' || a.id === 'mulchweg' || T.pflock === 'linie') return 'linie';

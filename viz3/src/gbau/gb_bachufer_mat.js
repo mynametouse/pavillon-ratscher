@@ -222,7 +222,10 @@ uniform float uUW; float uMoos, uNass;
     warm = true;
     const g = new THREE.Group(),
       box = new THREE.BoxGeometry(0.1, 0.1, 0.1).toNonIndexed();
-    box.setAttribute('color', new THREE.BufferAttribute(new Float32Array(box.attributes.position.count * 4).fill(0.5), 4));
+    box.setAttribute(
+      'color',
+      new THREE.BufferAttribute(new Float32Array(box.attributes.position.count * 4).fill(0.5), 4)
+    );
     for (const m of [stein(), gruen()]) {
       const x = new THREE.Mesh(box, m);
       x.castShadow = x.receiveShadow = true;

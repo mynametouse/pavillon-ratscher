@@ -4,6 +4,7 @@
 // areas of boards, roofing and glass; doors, windows, foundations, the sauna stove. Prices are rough guide values of 2026 (material from a
 // builders' merchant or a saw mill, no labour) – they give the order of magnitude, not an offer.
 import { GBKAT } from './gb_katalog.js';
+import { GBUFER } from './gb_bachufer.js'; // natur-bach
 export const GBLISTE = (() => {
   const de = (v, n = 1) => v.toFixed(n).replace('.', ',');
   const eur = v => Math.round(v / 10) * 10;
@@ -158,6 +159,7 @@ export const GBLISTE = (() => {
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }
+    if (r.kat === 'Garten' && GBUFER.preis(r.bez) != null) return [r.m2 * GBUFER.preis(r.bez), false]; // natur-bach
     if (r.kat === 'Garten') {
       // small things of the garden: [price per unit, is it wood one can saw oneself]
       const P = [

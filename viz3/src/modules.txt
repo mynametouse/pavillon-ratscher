@@ -295,6 +295,7 @@ gg/gg_ecken.js              # luftbild corners of a line moved, set, taken out; 
 gg/gg_luftbild.js           # luftbild the official aerial photo over the plan, today put right against it (GGLUFT)
 gg/gg_zeichnen_rein.js      # natur-wege the stroke of a hand calmed, points on a line, calmer and livelier, what the pointer takes – pure (GGZREIN)
 gg/gg_zeichnen.js           # natur-wege free forms drawn by hand in the plan and the Vogelblick, their points as handles, the section „Form“ (GGZEICHNEN)
+gg/gg_bachufer.js          # natur-bach „Am Bach“: the shelf of what belongs to the bank of the brook (GGBACH)
 gg/gg_datei.js              # garten-richtig drafts as files: one or all saved as a download, loaded into free drafts (GGDATEI)
 gg/gg_anbau.js              # garten-anbau a lean-to in the properties: where it leans, how it was fitted; the veranda's railings (GGANBAU)
 gg/gg_umbau.js              # garten-umbau a building of today in the properties: paint the façade, cover the roof anew, what it takes (GGUMBAU)

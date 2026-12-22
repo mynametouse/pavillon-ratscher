@@ -192,7 +192,8 @@ export const GBUFERBILD = (() => {
             ey = j + 0.5 - ay - dy * t,
             h = (wa + (wb - wa) * t) / 2,
             d = h - Math.hypot(ex, ey);
-          if (d > -0.55) punkt(i, j, F(farbe, 0.88 + (0.3 * -ex) / Math.max(1, h)), clamp(d + 0.55, 0, 1) * (o.alpha ?? 1));
+          if (d > -0.55)
+            punkt(i, j, F(farbe, 0.88 + (0.3 * -ex) / Math.max(1, h)), clamp(d + 0.55, 0, 1) * (o.alpha ?? 1));
         }
     }
   }
@@ -223,12 +224,20 @@ export const GBUFERBILD = (() => {
       const w = w0 + (360 * k) / n + rr(-7, 7),
         a = (w * Math.PI) / 180,
         l = r * rr(0.9, 1.06) * Math.hypot(Math.sin(a), Math.cos(a) * fl);
-      blatt(x, y, l, r * (o.breit ?? 0.75), (Math.atan2(Math.sin(a), Math.cos(a) * fl) * 180) / Math.PI, F(farbe, rr(0.9, 1.08)), {
-        form: o.form || 'keil',
-        ader: [0.1, 0],
-        hell: 0.12,
-        spitze: o.spitze,
-      });
+      blatt(
+        x,
+        y,
+        l,
+        r * (o.breit ?? 0.75),
+        (Math.atan2(Math.sin(a), Math.cos(a) * fl) * 180) / Math.PI,
+        F(farbe, rr(0.9, 1.08)),
+        {
+          form: o.form || 'keil',
+          ader: [0.1, 0],
+          hell: 0.12,
+          spitze: o.spitze,
+        }
+      );
     }
     if (mitte) perle(x, y, r * (o.mr ?? 0.24), mitte, 0.3);
   }
@@ -258,7 +267,9 @@ export const GBUFERBILD = (() => {
         const t = i / 19,
           yy = y + h - 5 - t * (h - 16),
           sd = i % 2 ? 1 : -1;
-        blatt(cx, yy, 10 - 3 * t, 2.8, sd * (56 - 26 * t) + rr(-10, 10), F('#73905f', rr(0.85, 1.15)), { form: 'nadel' });
+        blatt(cx, yy, 10 - 3 * t, 2.8, sd * (56 - 26 * t) + rr(-10, 10), F('#73905f', rr(0.85, 1.15)), {
+          form: 'nadel',
+        });
         if (i % 3 === 1) bluete(cx + sd * rr(3, 6), yy - 2, 4.2, 5, '#8fa3da', '#e6e9fa', { flach: 0.8 });
       }
     },
@@ -305,12 +316,20 @@ export const GBUFERBILD = (() => {
           yy = y + h - 12 - t * (h - 36),
           l = 27 - 11 * t;
         for (const sd of [-1, 1])
-          blatt(cx + sd, yy, l * rr(0.92, 1.08), 15 - 5 * t, sd * (72 - 30 * t) + rr(-8, 8), F('#5c9446', rr(0.82, 1.1)), {
-            form: 'ei',
-            zahn: [8, 0.16],
-            ader: [0.24, 7],
-            hell: 0.2,
-          });
+          blatt(
+            cx + sd,
+            yy,
+            l * rr(0.92, 1.08),
+            15 - 5 * t,
+            sd * (72 - 30 * t) + rr(-8, 8),
+            F('#5c9446', rr(0.82, 1.1)),
+            {
+              form: 'ei',
+              zahn: [8, 0.16],
+              ader: [0.24, 7],
+              hell: 0.2,
+            }
+          );
         blatt(cx, yy - 4, l * 0.55, 9 - 3 * t, rr(-28, 28), F('#6aa44f', rr(0.85, 1.05)), {
           form: 'ei',
           zahn: [6, 0.14],
@@ -392,7 +411,12 @@ export const GBUFERBILD = (() => {
         for (let k = 0; k < 3; k++) {
           const sd = rr(-1, 1);
           if (t > 0.88) perle(cx + sd * 3, yy, 1.8, '#a3547f');
-          else bluete(cx + sd * 13 * b, yy + rr(-2, 2), 7.4 * (0.6 + 0.4 * b), 6, F('#c4559f', rr(0.8, 1.16)), '#7d2f63', { flach: 0.85, breit: 0.5, mr: 0.16 });
+          else
+            bluete(cx + sd * 13 * b, yy + rr(-2, 2), 7.4 * (0.6 + 0.4 * b), 6, F('#c4559f', rr(0.8, 1.16)), '#7d2f63', {
+              flach: 0.85,
+              breit: 0.5,
+              mr: 0.16,
+            });
         }
         if (i % 3 === 0) blatt(cx, yy + 3, 9 * b, 4, (i % 2 ? 1 : -1) * 70, '#66803f', { form: 'lanz' });
       }
@@ -403,7 +427,11 @@ export const GBUFERBILD = (() => {
       for (let i = 0; i < 10; i++) {
         const yy = y + h - 5 - (i * (h - 12)) / 9.4;
         for (const sd of [-1, 1])
-          blatt(cx, yy, rr(19, 23), 6.2, sd * rr(54, 74), F('#5f8240', rr(0.82, 1.12)), { form: 'lanz', ader: [0.24, 0], krumm: sd * 0.16 });
+          blatt(cx, yy, rr(19, 23), 6.2, sd * rr(54, 74), F('#5f8240', rr(0.82, 1.12)), {
+            form: 'lanz',
+            ader: [0.24, 0],
+            krumm: sd * 0.16,
+          });
       }
     },
     // a frond: feathered twice, the tips paler
@@ -414,7 +442,7 @@ export const GBUFERBILD = (() => {
       for (let i = 0; i < n; i++) {
         const t = i / (n - 1),
           yy = y + h - 12 - t * (h - 17),
-          l = (w * 0.49) * Math.pow(Math.sin(Math.PI * Math.pow(0.1 + 0.9 * t, 0.62)), 0.8) + 2;
+          l = w * 0.49 * Math.pow(Math.sin(Math.PI * Math.pow(0.1 + 0.9 * t, 0.62)), 0.8) + 2;
         for (const sd of [-1, 1]) {
           const a = sd * (76 - 30 * t),
             ra = (a * Math.PI) / 180,
@@ -434,10 +462,18 @@ export const GBUFERBILD = (() => {
               py = yy - Math.cos(ra) * l * q,
               ll = (1 - q * 0.82) * 4.6 + 1.2;
             for (const s2 of [-1, 1])
-              blatt(px, py, ll, 2.7, a + s2 * 62, F(mix(F('#4d7d34'), F('#86ad50'), t * 0.6 + q * 0.3), rr(0.86, 1.1)), {
-                form: 'oval',
-                ader: [0.06, 0],
-              });
+              blatt(
+                px,
+                py,
+                ll,
+                2.7,
+                a + s2 * 62,
+                F(mix(F('#4d7d34'), F('#86ad50'), t * 0.6 + q * 0.3), rr(0.86, 1.1)),
+                {
+                  form: 'oval',
+                  ader: [0.06, 0],
+                }
+              );
           }
         }
       }
@@ -474,7 +510,10 @@ export const GBUFERBILD = (() => {
           punkt(
             i,
             j,
-            F('#4f8a37', 0.86 + 0.2 * ss(-R, R, -dx - dy) + v + (rausch(i * 0.3, j * 0.3) - 0.5) * 0.12 + (d < 1.8 ? 0.08 : 0)),
+            F(
+              '#4f8a37',
+              0.86 + 0.2 * ss(-R, R, -dx - dy) + v + (rausch(i * 0.3, j * 0.3) - 0.5) * 0.12 + (d < 1.8 ? 0.08 : 0)
+            ),
             clamp(d + 0.55, 0, 1)
           );
         }
@@ -502,10 +541,18 @@ export const GBUFERBILD = (() => {
       for (let k = 0; k < 74; k++) {
         const a = rnd() * 360,
           r = Math.sqrt(rnd()) * w * 0.27;
-        blatt(c[0] + Math.sin((a * Math.PI) / 180) * r, c[1] - Math.cos((a * Math.PI) / 180) * r, w * 0.21, 3, a + rr(-20, 20), F('#b57fc6', rr(0.78, 1.2)), {
-          form: 'lanz',
-          ader: [0.14, 0],
-        });
+        blatt(
+          c[0] + Math.sin((a * Math.PI) / 180) * r,
+          c[1] - Math.cos((a * Math.PI) / 180) * r,
+          w * 0.21,
+          3,
+          a + rr(-20, 20),
+          F('#b57fc6', rr(0.78, 1.2)),
+          {
+            form: 'lanz',
+            ader: [0.14, 0],
+          }
+        );
       }
     },
     irisgelb(x, y, w, h) {
@@ -539,7 +586,14 @@ export const GBUFERBILD = (() => {
           punkt(
             i,
             j,
-            F('#5f8f55', 0.82 + 0.17 * r + 0.1 * ss(-0.6, 0.6, s) - (Math.abs(v) < 1.2 ? 0.16 : 0) + (rausch(i * 0.2, j * 0.2) - 0.5) * 0.1),
+            F(
+              '#5f8f55',
+              0.82 +
+                0.17 * r +
+                0.1 * ss(-0.6, 0.6, s) -
+                (Math.abs(v) < 1.2 ? 0.16 : 0) +
+                (rausch(i * 0.2, j * 0.2) - 0.5) * 0.1
+            ),
             clamp(d + 0.55, 0, 1)
           );
         }
@@ -553,11 +607,16 @@ export const GBUFERBILD = (() => {
           yy = y + h - 10 - t * (h - 40),
           bx = cx + 4 * Math.sin(Math.PI * t);
         for (const sd of [-1, 1])
-          blatt(bx, yy, 23 - 9 * t, 14 - 5 * t, sd * (70 - 22 * t) + rr(-7, 7), F('#5c9a45', rr(0.84, 1.1)), { form: 'oval', ader: [0.18, 0], hell: 0.24 });
+          blatt(bx, yy, 23 - 9 * t, 14 - 5 * t, sd * (70 - 22 * t) + rr(-7, 7), F('#5c9a45', rr(0.84, 1.1)), {
+            form: 'oval',
+            ader: [0.18, 0],
+            hell: 0.24,
+          });
       }
       for (const sd of [-1, 1]) {
         stiel(bogen(cx + sd * 3, y + 62, cx + sd * 21, y + 16, sd * 4), 1.4, 0.9, '#7f9a55');
-        for (let k = 0; k < 7; k++) bluete(cx + sd * rr(12, 25), y + rr(8, 38), 4.2, 4, F('#5f86d6', rr(0.9, 1.15)), '#eef3ff', { breit: 0.95 });
+        for (let k = 0; k < 7; k++)
+          bluete(cx + sd * rr(12, 25), y + rr(8, 38), 4.2, 4, F('#5f86d6', rr(0.9, 1.15)), '#eef3ff', { breit: 0.95 });
       }
     },
     seggebl(x, y, w, h) {
@@ -570,15 +629,26 @@ export const GBUFERBILD = (() => {
       ])
         for (let k = 0; k < 58; k++) {
           const t = rnd();
-          perle(cx + rr(-3.4, 3.4) * Math.sin(Math.PI * clamp(t, 0.08, 0.92)), yy + t * l, 1.15, F('#7a5a34', rr(0.7, 1.35)), 0.3);
+          perle(
+            cx + rr(-3.4, 3.4) * Math.sin(Math.PI * clamp(t, 0.08, 0.92)),
+            yy + t * l,
+            1.15,
+            F('#7a5a34', rr(0.7, 1.35)),
+            0.3
+          );
         }
     },
     vergiss(x, y, w, h) {
       const cx = x + w / 2;
       stiel(bogen(cx, y + h, cx, y + 12, 2), 1.8, 1, '#7b9a52');
       for (let i = 0; i < 4; i++)
-        for (const sd of [-1, 1]) blatt(cx, y + h - 6 - i * 9, 12 - i, 4, sd * 55 + rr(-8, 8), F('#6d9a4e', rr(0.88, 1.1)), { form: 'oval' });
-      for (let k = 0; k < 15; k++) bluete(cx + rr(-11, 11), y + rr(4, 20), 3.6, 5, F('#6d9fe6', rr(0.92, 1.12)), '#f7dd55', { breit: 0.95, form: 'oval' });
+        for (const sd of [-1, 1])
+          blatt(cx, y + h - 6 - i * 9, 12 - i, 4, sd * 55 + rr(-8, 8), F('#6d9a4e', rr(0.88, 1.1)), { form: 'oval' });
+      for (let k = 0; k < 15; k++)
+        bluete(cx + rr(-11, 11), y + rr(4, 20), 3.6, 5, F('#6d9fe6', rr(0.92, 1.12)), '#f7dd55', {
+          breit: 0.95,
+          form: 'oval',
+        });
     },
     sedumtrieb(x, y, w, h) {
       sedum(x, y, w, h, false);
@@ -592,26 +662,59 @@ export const GBUFERBILD = (() => {
       for (let k = 0; k < 90; k++) {
         const t = rnd(),
           b = Math.sin(Math.PI * clamp(0.1 + t * 0.85, 0, 1)) * 12;
-        blatt(cx + rr(-1, 1) * b * 0.4, y + 8 + t * 74, rr(8, 14), 2, rr(-46, 46) + (rnd() < 0.5 ? 24 : -24), F('#a38a63', rr(0.75, 1.25)), { form: 'lanz' });
+        blatt(
+          cx + rr(-1, 1) * b * 0.4,
+          y + 8 + t * 74,
+          rr(8, 14),
+          2,
+          rr(-46, 46) + (rnd() < 0.5 ? 24 : -24),
+          F('#a38a63', rr(0.75, 1.25)),
+          { form: 'lanz' }
+        );
       }
     },
     // mats seen from above: thousands of tiny leaves, the edge frayed (the cloth of a cushion)
     mattesedum(x, y, w, h) {
-      matte(x, y, w, h, (px, py, r) => {
-        const f = F(rnd() < 0.16 ? '#a8754e' : rnd() < 0.5 ? '#86a24c' : '#6d8d44', rr(0.78, 1.18));
-        perle(px, py, rr(1.7, 2.9) * r, f, 0.55);
-      }, 1750);
+      matte(
+        x,
+        y,
+        w,
+        h,
+        (px, py, r) => {
+          const f = F(rnd() < 0.16 ? '#a8754e' : rnd() < 0.5 ? '#86a24c' : '#6d8d44', rr(0.78, 1.18));
+          perle(px, py, rr(1.7, 2.9) * r, f, 0.55);
+        },
+        1750
+      );
     },
     mattethymian(x, y, w, h) {
-      matte(x, y, w, h, (px, py, r) =>
-        blatt(px, py, rr(4, 6.4) * r, 3, rnd() * 360, F(rnd() < 0.3 ? '#8aa468' : '#5f7c4c', rr(0.76, 1.16)), { form: 'oval', ader: [0.1, 0] }), 1700);
+      matte(
+        x,
+        y,
+        w,
+        h,
+        (px, py, r) =>
+          blatt(px, py, rr(4, 6.4) * r, 3, rnd() * 360, F(rnd() < 0.3 ? '#8aa468' : '#5f7c4c', rr(0.76, 1.16)), {
+            form: 'oval',
+            ader: [0.1, 0],
+          }),
+        1700
+      );
     },
     mattemoos(x, y, w, h) {
-      matte(x, y, w, h, (px, py, r) => {
-        const a = rnd() * 360,
-          f = F(rnd() < 0.35 ? '#a0a83c' : '#74892f', rr(0.68, 1.2));
-        for (let k = 0; k < 4; k++) blatt(px, py, rr(2.6, 4.2) * r, 1.5, a + k * 90 + rr(-15, 15), f, { form: 'lanz', ader: [0, 0] });
-      }, 1500);
+      matte(
+        x,
+        y,
+        w,
+        h,
+        (px, py, r) => {
+          const a = rnd() * 360,
+            f = F(rnd() < 0.35 ? '#a0a83c' : '#74892f', rr(0.68, 1.2));
+          for (let k = 0; k < 4; k++)
+            blatt(px, py, rr(2.6, 4.2) * r, 1.5, a + k * 90 + rr(-15, 15), f, { form: 'lanz', ader: [0, 0] });
+        },
+        1500
+      );
     },
     // rounded pebbles lying loose on a clear ground: the frayed edge of a gravel bed
     kiesel(x, y, w, h) {
@@ -627,13 +730,24 @@ export const GBUFERBILD = (() => {
     },
     laub(x, y, w, h) {
       for (let k = 0; k < 170; k++)
-        blatt(x + rr(6, w - 6), y + rr(6, h - 6), rr(9, 15), rr(5, 8), rnd() * 360, F(rnd() < 0.4 ? '#6f8f3f' : '#577a35', rr(0.75, 1.15)), { form: 'ei', ader: [0.2, 5] });
+        blatt(
+          x + rr(6, w - 6),
+          y + rr(6, h - 6),
+          rr(9, 15),
+          rr(5, 8),
+          rnd() * 360,
+          F(rnd() < 0.4 ? '#6f8f3f' : '#577a35', rr(0.75, 1.15)),
+          { form: 'ei', ader: [0.2, 5] }
+        );
     },
     // rough oiled wood along the cell
     holz(x, y, w, h) {
       for (let j = y; j < y + h; j++)
         for (let i = x; i < x + w; i++) {
-          const g = rausch(i * 0.5, j * 0.05) * 0.5 + rausch(i * 1.7, j * 0.1 + 40) * 0.3 + rausch(i * 0.12, j * 0.02 + 9) * 0.35;
+          const g =
+            rausch(i * 0.5, j * 0.05) * 0.5 +
+            rausch(i * 1.7, j * 0.1 + 40) * 0.3 +
+            rausch(i * 0.12, j * 0.02 + 9) * 0.35;
           punkt(i, j, F('#9a8061', 0.72 + g * 0.5), 1);
         }
     },
@@ -652,7 +766,19 @@ export const GBUFERBILD = (() => {
           s = ((i + 0.5 - x) / w) * 2 - 1,
           c = mix(mix(F(fuss), F(mitte), ss(0, 0.28, t)), F(spitze), ss(0.62, 1, t)),
           l = 0.5 + 0.5 * Math.cos(s * linien * 3.1416);
-        punkt(i, j, F(c, 0.86 + 0.16 * ss(-0.2, 0.3, s) + 0.07 * l - 0.13 * Math.exp(-s * s * 60) + (rausch(i * 0.9, j * 0.12) - 0.5) * 0.12), 1);
+        punkt(
+          i,
+          j,
+          F(
+            c,
+            0.86 +
+              0.16 * ss(-0.2, 0.3, s) +
+              0.07 * l -
+              0.13 * Math.exp(-s * s * 60) +
+              (rausch(i * 0.9, j * 0.12) - 0.5) * 0.12
+          ),
+          1
+        );
       }
   }
   function iris(x, y, w, h, haenge, dom, mal) {
@@ -660,9 +786,15 @@ export const GBUFERBILD = (() => {
       cy = y + h * 0.5;
     stiel(bogen(cx, y + h, cx, cy, 0), 3, 2.6, '#7d9a55');
     blatt(cx, cy + 13, 17, 7, 6, '#93a565', { form: 'lanz' });
-    for (const a of [-11, 13]) blatt(cx, cy + 2, h * 0.42, 11, a, F(dom, rr(0.95, 1.06)), { form: 'keil', ader: [0.12, 0] });
+    for (const a of [-11, 13])
+      blatt(cx, cy + 2, h * 0.42, 11, a, F(dom, rr(0.95, 1.06)), { form: 'keil', ader: [0.12, 0] });
     for (const a of [-112, 114, 168]) {
-      blatt(cx, cy, h * 0.42, 20, a, F(haenge, rr(0.92, 1.06)), { form: 'keil', ader: [0.12, 6], krumm: a < 0 ? -0.18 : 0.14, hell: 0.2 });
+      blatt(cx, cy, h * 0.42, 20, a, F(haenge, rr(0.92, 1.06)), {
+        form: 'keil',
+        ader: [0.12, 6],
+        krumm: a < 0 ? -0.18 : 0.14,
+        hell: 0.2,
+      });
       blatt(cx, cy, h * 0.19, 6, a, mal, { form: 'keil', ader: [0, 0], alpha: 0.75 });
     }
   }
@@ -674,13 +806,21 @@ export const GBUFERBILD = (() => {
         n = 13 - ring;
       for (let k = 0; k < n; k++) {
         const a = (360 * k) / n + ring * 17 + rr(-4, 4);
-        blatt(cx, cy, R, w * (0.19 - ring * 0.014), a, F(mix(F(f1), F(f2), ring / 5), rr(0.88, 1.08) * (0.74 + 0.062 * ring)), {
-          form: 'keil',
-          spitze: sp,
-          ader: [0.05, 0],
-          hell: 0.26,
-          rand: 0.06,
-        });
+        blatt(
+          cx,
+          cy,
+          R,
+          w * (0.19 - ring * 0.014),
+          a,
+          F(mix(F(f1), F(f2), ring / 5), rr(0.88, 1.08) * (0.74 + 0.062 * ring)),
+          {
+            form: 'keil',
+            spitze: sp,
+            ader: [0.05, 0],
+            hell: 0.26,
+            rand: 0.06,
+          }
+        );
       }
     }
   }
@@ -691,9 +831,22 @@ export const GBUFERBILD = (() => {
     for (let i = 0; i < 30; i++) {
       const t = i / 29,
         yy = y + h - 3 - t * (y + h - 6 - top);
-      blatt(cx, yy, rr(6.5, 9) * (1 - 0.25 * t), 4.2, (i % 2 ? 1 : -1) * rr(38, 78), F(t > 0.8 ? '#a9b95d' : '#7a9848', rr(0.82, 1.14)), { form: 'oval', ader: [0, 0], hell: 0.28 });
+      blatt(
+        cx,
+        yy,
+        rr(6.5, 9) * (1 - 0.25 * t),
+        4.2,
+        (i % 2 ? 1 : -1) * rr(38, 78),
+        F(t > 0.8 ? '#a9b95d' : '#7a9848', rr(0.82, 1.14)),
+        { form: 'oval', ader: [0, 0], hell: 0.28 }
+      );
     }
-    if (bl) for (let k = 0; k < 11; k++) bluete(cx + rr(-10, 10), y + rr(5, 19), 4.6, 5, F('#efcb2c', rr(0.92, 1.08)), '#c79a16', { form: 'lanz', breit: 0.5 });
+    if (bl)
+      for (let k = 0; k < 11; k++)
+        bluete(cx + rr(-10, 10), y + rr(5, 19), 4.6, 5, F('#efcb2c', rr(0.92, 1.08)), '#c79a16', {
+          form: 'lanz',
+          breit: 0.5,
+        });
   }
   function matte(x, y, w, h, was, n) {
     const cx = x + w / 2,
@@ -733,33 +886,78 @@ export const GBUFERBILD = (() => {
           q = Math.hypot(u, v),
           d = (1 - q) * b;
         if (d < -0.55) continue;
-        punkt(i, j, F(c, 0.7 + 0.42 * ss(1.1, -0.6, q + (dx + dy) / (a * 2.2)) + (rausch(i * 0.7 + nk, j * 0.7) - 0.5) * 0.2), clamp(d + 0.55, 0, 1));
+        punkt(
+          i,
+          j,
+          F(c, 0.7 + 0.42 * ss(1.1, -0.6, q + (dx + dy) / (a * 2.2)) + (rausch(i * 0.7 + nk, j * 0.7) - 0.5) * 0.2),
+          clamp(d + 0.55, 0, 1)
+        );
       }
   }
   // ---------------- a small slate with a name in chalk: letters as strokes on a 4 × 7 grid (y up, 0 the line, −2 below it) ----------------
   const SCHRIFT = {
-    R: [[0, 0, 0, 7, 2.6, 7, 3.4, 6, 3.4, 4.6, 2.6, 3.7, 0, 3.7], [1.6, 3.7, 3.5, 0]],
+    R: [
+      [0, 0, 0, 7, 2.6, 7, 3.4, 6, 3.4, 4.6, 2.6, 3.7, 0, 3.7],
+      [1.6, 3.7, 3.5, 0],
+    ],
     S: [[3.4, 6.1, 2.4, 7, 1, 7, 0.1, 6.1, 0.1, 4.9, 1, 4, 2.5, 3.3, 3.5, 2.4, 3.5, 1, 2.5, 0, 1, 0, 0, 0.9]],
     M: [[0, 0, 0.3, 7, 2.2, 2.6, 4.1, 7, 4.4, 0]],
-    T: [[0, 7, 4, 7], [2, 7, 2, 0]],
+    T: [
+      [0, 7, 4, 7],
+      [2, 7, 2, 0],
+    ],
     L: [[0.2, 7, 0.2, 0, 3.2, 0]],
-    a: [[3, 3.6, 2, 4.4, 0.9, 4.2, 0.1, 2.9, 0.1, 1.3, 0.9, 0.1, 2, 0.1, 3, 1.2], [3, 4.4, 3, 0.9, 3.6, 0]],
-    b: [[0.2, 7, 0.2, 0], [0.2, 3, 1.1, 4.3, 2.3, 4.3, 3.2, 3, 3.2, 1.3, 2.3, 0, 1.1, 0, 0.2, 1.1]],
+    a: [
+      [3, 3.6, 2, 4.4, 0.9, 4.2, 0.1, 2.9, 0.1, 1.3, 0.9, 0.1, 2, 0.1, 3, 1.2],
+      [3, 4.4, 3, 0.9, 3.6, 0],
+    ],
+    b: [
+      [0.2, 7, 0.2, 0],
+      [0.2, 3, 1.1, 4.3, 2.3, 4.3, 3.2, 3, 3.2, 1.3, 2.3, 0, 1.1, 0, 0.2, 1.1],
+    ],
     c: [[3, 3.6, 2.1, 4.4, 1, 4.2, 0.1, 2.9, 0.1, 1.3, 1, 0, 2.2, 0, 3.1, 0.8]],
-    d: [[3, 7, 3, 0], [3, 3, 2.1, 4.3, 0.9, 4.2, 0.1, 2.9, 0.1, 1.3, 0.9, 0, 2.1, 0, 3, 1.1]],
+    d: [
+      [3, 7, 3, 0],
+      [3, 3, 2.1, 4.3, 0.9, 4.2, 0.1, 2.9, 0.1, 1.3, 0.9, 0, 2.1, 0, 3, 1.1],
+    ],
     e: [[0.2, 2.3, 3, 2.5, 2.8, 3.8, 1.9, 4.4, 0.9, 4.2, 0.1, 2.9, 0.1, 1.4, 1, 0.1, 2.2, 0, 3.1, 0.7]],
-    h: [[0.2, 7, 0.2, 0], [0.2, 2.8, 1.2, 4.2, 2.3, 4.3, 3, 3.4, 3, 0]],
-    i: [[0.6, 4.3, 0.6, 0.6, 1.1, 0], [0.6, 5.9, 0.65, 6.1]],
+    h: [
+      [0.2, 7, 0.2, 0],
+      [0.2, 2.8, 1.2, 4.2, 2.3, 4.3, 3, 3.4, 3, 0],
+    ],
+    i: [
+      [0.6, 4.3, 0.6, 0.6, 1.1, 0],
+      [0.6, 5.9, 0.65, 6.1],
+    ],
     l: [[0.5, 7, 0.5, 0.7, 1.1, 0]],
-    m: [[0.2, 4.3, 0.2, 0], [0.2, 2.9, 1, 4.2, 1.8, 4.2, 2.3, 3.4, 2.3, 0], [2.3, 2.9, 3.1, 4.2, 3.9, 4.2, 4.4, 3.4, 4.4, 0]],
-    n: [[0.2, 4.3, 0.2, 0], [0.2, 2.9, 1.2, 4.2, 2.3, 4.3, 3, 3.4, 3, 0]],
+    m: [
+      [0.2, 4.3, 0.2, 0],
+      [0.2, 2.9, 1, 4.2, 1.8, 4.2, 2.3, 3.4, 2.3, 0],
+      [2.3, 2.9, 3.1, 4.2, 3.9, 4.2, 4.4, 3.4, 4.4, 0],
+    ],
+    n: [
+      [0.2, 4.3, 0.2, 0],
+      [0.2, 2.9, 1.2, 4.2, 2.3, 4.3, 3, 3.4, 3, 0],
+    ],
     o: [[1.5, 4.4, 0.6, 4, 0.1, 2.9, 0.1, 1.4, 0.7, 0.2, 1.6, 0, 2.6, 0.3, 3.1, 1.4, 3.1, 2.9, 2.5, 4, 1.5, 4.4]],
-    r: [[0.3, 4.3, 0.3, 0], [0.3, 2.7, 1.1, 4, 2.3, 4.3]],
+    r: [
+      [0.3, 4.3, 0.3, 0],
+      [0.3, 2.7, 1.1, 4, 2.3, 4.3],
+    ],
     s: [[2.7, 3.7, 1.8, 4.4, 0.7, 4.2, 0.3, 3.3, 1, 2.5, 2.2, 2, 2.8, 1.2, 2.3, 0.2, 1.1, 0, 0.1, 0.6]],
-    t: [[1.1, 6, 1.1, 0.8, 1.7, 0, 2.4, 0.2], [0, 4.3, 2.3, 4.3]],
-    u: [[0.2, 4.3, 0.2, 1, 0.9, 0, 2, 0, 3, 1.2], [3, 4.3, 3, 0]],
+    t: [
+      [1.1, 6, 1.1, 0.8, 1.7, 0, 2.4, 0.2],
+      [0, 4.3, 2.3, 4.3],
+    ],
+    u: [
+      [0.2, 4.3, 0.2, 1, 0.9, 0, 2, 0, 3, 1.2],
+      [3, 4.3, 3, 0],
+    ],
     v: [[0.1, 4.3, 1.6, 0, 3.1, 4.3]],
-    y: [[0.1, 4.3, 1.6, 0.4], [3.1, 4.3, 1.4, -1.2, 0.4, -2]],
+    y: [
+      [0.1, 4.3, 1.6, 0.4],
+      [3.1, 4.3, 1.4, -1.2, 0.4, -2],
+    ],
     z: [[0.2, 4.2, 2.8, 4.2, 0.1, 0.1, 3, 0.1]],
   };
   const WEIT = { M: 5.4, m: 5.4, i: 1.9, l: 1.9, t: 2.9, r: 2.8, T: 4.6, R: 4.4, S: 4.4, L: 3.9 };
@@ -769,7 +967,12 @@ export const GBUFERBILD = (() => {
         // a broken edge, the slate's grain, chalk dust
         const e = Math.min(i - x, x + w - 1 - i, j - y, y + h - 1 - j) - 2.2 * rausch(i * 0.35, j * 0.35);
         if (e < 0) continue;
-        punkt(i, j, F('#4a4f52', 0.8 + 0.3 * rausch(i * 0.12, j * 0.5) + 0.14 * rausch(i * 1.1, j * 1.3) + (e < 2 ? 0.22 : 0)), clamp(e + 0.4, 0, 1));
+        punkt(
+          i,
+          j,
+          F('#4a4f52', 0.8 + 0.3 * rausch(i * 0.12, j * 0.5) + 0.14 * rausch(i * 1.1, j * 1.3) + (e < 2 ? 0.22 : 0)),
+          clamp(e + 0.4, 0, 1)
+        );
       }
     const breit = [...text].reduce((s, c) => s + (WEIT[c] || 4), 0) - 0.8,
       k = Math.min(3.05, (w - 14) / breit);
@@ -879,7 +1082,10 @@ export const GBUFERBILD = (() => {
           const [q, dx, dy] = maske(0, 0),
             al = clamp((1 - q) * b + 0.5, 0, 1);
           if (al <= 0) continue;
-          const f = F(c, 0.7 + 0.42 * ss(1.15, -0.5, q + (dx + dy) / (a * 2.1)) + (rausch(i * 0.6 + nk, j * 0.6) - 0.5) * 0.18);
+          const f = F(
+            c,
+            0.7 + 0.42 * ss(1.15, -0.5, q + (dx + dy) / (a * 2.1)) + (rausch(i * 0.6 + nk, j * 0.6) - 0.5) * 0.18
+          );
           for (let e = 0; e < 3; e++) D[o + e] = D[o + e] * (1 - al) + f[e] * al;
         }
     }

@@ -804,14 +804,16 @@ export const GB3D = (() => {
       const p = e.g.attributes.position,
         b = e.base,
         flat = e.m.startsWith('w_');
-      if (e.fuss) GBUFERMAT.stelle(e, r, toSite, ground, L.gz); // natur-bach: stones, plants, walls stay in one piece on the slope
-      else for (let i = 0; i < p.count; i++) {
-        if (flat) p.setY(i, b[i * 3 + 1] + lvl - L.gz);
-        else {
-          const q = toSite(r, b[i * 3], -b[i * 3 + 2]);
-          p.setY(i, b[i * 3 + 1] + ground(q[0], q[1]) - L.gz);
+      if (e.fuss)
+        GBUFERMAT.stelle(e, r, toSite, ground, L.gz); // natur-bach: stones, plants, walls stay in one piece on the slope
+      else
+        for (let i = 0; i < p.count; i++) {
+          if (flat) p.setY(i, b[i * 3 + 1] + lvl - L.gz);
+          else {
+            const q = toSite(r, b[i * 3], -b[i * 3 + 2]);
+            p.setY(i, b[i * 3 + 1] + ground(q[0], q[1]) - L.gz);
+          }
         }
-      }
       p.needsUpdate = true;
       if (e.m.startsWith('weg_')) GBWEG3D.lege(L, e, toSite); // natur-wege: grain and tone belong to the place, not to the thing
       e.g.computeBoundingSphere();
@@ -1032,6 +1034,15 @@ export const GB3D = (() => {
       return;
     }
     if (!on || !f.bare) return void G.bare('gbau:' + L.it.id, null);
+    // natur-bach: … and what has an outline without being drawn by hand
+    if (!f.form && f.bareForm)
+      return void G.bare('gbau:' + L.it.id, {
+        c: [L.it.x, L.it.y],
+        az: L.it.az,
+        hx: f.hx,
+        hy: f.hy,
+        P: GBFORM.welt(L.it, f.bareForm),
+      });
     // natur-wege: a free form clears the lawn inside its outline only (P in site metres: garden/grass.js, bewuchs/bw_karte.js)
     if (f.form) {
       const bf = f.bareForm || f.form,

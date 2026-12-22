@@ -96,6 +96,12 @@ export const GBUFER = (() => {
       a = S.across(x, y),
       h = (T.ufer.quer === 'laengs' ? o.d : o.w) / 2;
     let [t] = S.loc(x, y);
+    // the point of the brook's middle straight across from the pointer (it bends: set again, a thing stays where it stands)
+    for (let i = 0; i < 6; i++) {
+      const v = lauf(t),
+        c = S.wpt(t, S.cOff(t));
+      t += ((x - c[0]) * v[0] + (y - c[1]) * v[1]) / (v[0] * S.U[0] + v[1] * S.U[1]);
+    }
     if (T.ufer.weit != null && (Math.abs(a - a0) > T.ufer.weit || t < A.von - 2 || t > A.bis + 2)) return null;
     // the free stretch nearest to the pointer that holds the thing; a bridge may stand anywhere on it
     let best = null,
@@ -117,7 +123,7 @@ export const GBUFER = (() => {
       sg = n[0] * S.N[0] + n[1] * S.N[1] > 0 ? 1 : -1,
       c = S.wpt(t, S.cOff(t)),
       p = [c[0] + n[0] * sg * a0, c[1] + n[1] * sg * a0],
-      az = (((Math.atan2(v[0], v[1]) * 180) / PI) % 360 + 360) % 360,
+      az = ((((Math.atan2(v[0], v[1]) * 180) / PI) % 360) + 360) % 360,
       // the front looks to az − 90°: to the water – where upstream runs the other way round the garden, x runs downstream
       front = ((az - 90) * PI) / 180,
       zumBach = Math.sin(front) * -n[0] * sg + Math.cos(front) * -n[1] * sg;
@@ -201,8 +207,8 @@ export const GBUFER = (() => {
         return v.map(c => c / l);
       }),
       T = [
-        0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3,
-        2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1,
+        0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4,
+        2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1,
       ];
     for (let d = 0; d < det; d++) {
       const M = new Map(),
@@ -350,6 +356,13 @@ export const GBUFER = (() => {
     for (let i = 0; i < T.length; i += 3) {
       const I = [T[i], T[i + 1], T[i + 2]];
       if (I.every(j => Q[j][2] + cz < unter)) continue;
+      if (u.weg) {
+        // u.weg: faces nobody sees – [x, y] into the bank behind, oben / unten between two courses of a wall
+        const nx = NN[I[0]][0] + NN[I[1]][0] + NN[I[2]][0],
+          ny = NN[I[0]][1] + NN[I[1]][1] + NN[I[2]][1],
+          nz = NN[I[0]][2] + NN[I[1]][2] + NN[I[2]][2];
+        if (nx * u.weg.d[0] + ny * u.weg.d[1] > 1.1 || (u.weg.oben && nz > 2.3) || nz < -2.3) continue;
+      }
       // the picture is laid on from the side the face looks to (metres)
       const fx = Math.abs(NN[I[0]][0] + NN[I[1]][0] + NN[I[2]][0]),
         fy = Math.abs(NN[I[0]][1] + NN[I[1]][1] + NN[I[2]][1]),
@@ -389,7 +402,14 @@ export const GBUFER = (() => {
         sz: 0.5 + rnd(k, 23) * 0.26,
         rot: rnd(k, 24) * 6.283,
         det: r > 0.05 ? 1 : 0,
-        u: { k, hart: 4, n: 7, moos: p.u.moos ?? 0.12, ton: ton(p.u.toene[Math.floor(rnd(k, 25) * p.u.toene.length)], k), unter: 0.05 },
+        u: {
+          k,
+          hart: 4,
+          n: 7,
+          moos: p.u.moos ?? 0.12,
+          ton: ton(p.u.toene[Math.floor(rnd(k, 25) * p.u.toene.length)], k),
+          unter: 0.05,
+        },
       });
     }
   }
@@ -468,7 +488,16 @@ export const GBUFER = (() => {
   }
   // a blade: a narrow strip that tapers to a point, bent by its weight
   function klinge(M, c, a, w, L, b, zelle, hang, f, o = {}) {
-    return karte(M, c, a, w, L, b, zelle, Object.assign({ n: 3, spitz: 0.0001, hang, f0: 0.5 * f, f1: 1.08 * f, dreh: o.dreh || 0, auf: 0.8 }, o));
+    return karte(
+      M,
+      c,
+      a,
+      w,
+      L,
+      b,
+      zelle,
+      Object.assign({ n: 3, spitz: 0.0001, hang, f0: 0.5 * f, f1: 1.08 * f, dreh: o.dreh || 0, auf: 0.8 }, o)
+    );
   }
   const tag = () => {
     try {
@@ -540,12 +569,21 @@ export const GBUFER = (() => {
         px = x + Math.cos(a) * q * R,
         py = y + Math.sin(a) * q * R * 0.9;
       M.fuss(px, py);
-      karte(M, [px, py, h * (1 - q * q) * 0.75], a, 0.2 + q * 0.95, (o.L || 0.065) * (0.75 + 0.5 * rnd(k + j, 38)), (o.b || 0.045) * (0.85 + 0.3 * rnd(k + j, 39)), trieb, {
-        f0: 0.62,
-        f1: 1.08,
-        t,
-        dreh: (rnd(k + j, 40) - 0.5) * 1.6,
-      });
+      karte(
+        M,
+        [px, py, h * (1 - q * q) * 0.75],
+        a,
+        0.2 + q * 0.95,
+        (o.L || 0.065) * (0.75 + 0.5 * rnd(k + j, 38)),
+        (o.b || 0.045) * (0.85 + 0.3 * rnd(k + j, 39)),
+        trieb,
+        {
+          f0: 0.62,
+          f1: 1.08,
+          t,
+          dreh: (rnd(k + j, 40) - 0.5) * 1.6,
+        }
+      );
     }
   }
   // a bush of sprigs: n of them from its foot outwards, over each other in tiers; hoch: where they begin above the ground
@@ -601,11 +639,19 @@ export const GBUFER = (() => {
   const MALT = {
     thymian(M, x, y, s, k, d) {
       const bl = im(d, 150, 215);
-      polster(M, x, y, 0.17 * s, 0.055 * s, 'mattethymian', bl ? 'thymianbl' : 'thymian', k, { L: 0.062, b: 0.05, m: Math.round(16 * s + 8) });
+      polster(M, x, y, 0.17 * s, 0.055 * s, 'mattethymian', bl ? 'thymianbl' : 'thymian', k, {
+        L: 0.062,
+        b: 0.05,
+        m: Math.round(16 * s + 8),
+      });
     },
     mauerpfeffer(M, x, y, s, k, d) {
       const bl = im(d, 165, 212);
-      polster(M, x, y, 0.15 * s, 0.05 * s, 'mattesedum', bl ? 'sedumbl' : 'sedumtrieb', k, { L: 0.07, b: 0.035, m: Math.round(16 * s + 8) });
+      polster(M, x, y, 0.15 * s, 0.05 * s, 'mattesedum', bl ? 'sedumbl' : 'sedumtrieb', k, {
+        L: 0.07,
+        b: 0.035,
+        m: Math.round(16 * s + 8),
+      });
     },
     // rosettes of all sizes, close together, the small ones at the edge
     hauswurz(M, x, y, s, k) {
@@ -628,7 +674,11 @@ export const GBUFER = (() => {
             pt = (rr, ww) => {
               const lx = Math.cos(ww) * rr * R,
                 ly = Math.sin(ww) * rr * R,
-                z = 0.012 + R * (0.34 * rr * rr + 0.1) - (rr > 0.9 ? R * 0.12 : 0) + kip * (-(lx * Math.cos(a) + ly * Math.sin(a)) * 0.8);
+                z =
+                  0.012 +
+                  R * (0.34 * rr * rr + 0.1) -
+                  (rr > 0.9 ? R * 0.12 : 0) +
+                  kip * (-(lx * Math.cos(a) + ly * Math.sin(a)) * 0.8);
               M.p(
                 px + lx,
                 py + ly,
@@ -659,7 +709,18 @@ export const GBUFER = (() => {
           sg = q < 0 ? PI : 0,
           px = x + Math.cos(fa) * q * 0.05 * s + (rnd(k + j, 58) - 0.5) * 0.03,
           py = y + Math.sin(fa) * q * 0.05 * s + (rnd(k + j, 59) - 0.5) * 0.03;
-        klinge(M, [px, py, 0], fa + sg, Math.abs(q) * 0.5 + 0.04, (0.15 + 0.06 * rnd(k + j, 60)) * s * g, 0.014, 'schwert', 0.15, 0.95 + 0.2 * rnd(k + j, 61), { t: [0.95, 1.02, 1.05], dreh: PI / 2 });
+        klinge(
+          M,
+          [px, py, 0],
+          fa + sg,
+          Math.abs(q) * 0.5 + 0.04,
+          (0.15 + 0.06 * rnd(k + j, 60)) * s * g,
+          0.014,
+          'schwert',
+          0.15,
+          0.95 + 0.2 * rnd(k + j, 61),
+          { t: [0.95, 1.02, 1.05], dreh: PI / 2 }
+        );
       }
       if (im(d, 95, 140))
         for (let j = 0; j < 4; j++) {
@@ -675,21 +736,53 @@ export const GBUFER = (() => {
       for (let j = 0; j < n; j++) {
         const q = Math.pow((j + 0.5) / n, 0.6),
           a = j * 2.399963;
-        klinge(M, [x + Math.cos(a) * 0.03 * q * s, y + Math.sin(a) * 0.03 * q * s, 0], a, q * 0.72, (0.17 + 0.1 * rnd(k + j, 64)) * s, 0.0055, 'schwert', 0.75, w * (0.95 + 0.3 * rnd(k + j, 65)), { t: [0.82, 1.0, 1.22] });
+        klinge(
+          M,
+          [x + Math.cos(a) * 0.03 * q * s, y + Math.sin(a) * 0.03 * q * s, 0],
+          a,
+          q * 0.72,
+          (0.17 + 0.1 * rnd(k + j, 64)) * s,
+          0.0055,
+          'schwert',
+          0.75,
+          w * (0.95 + 0.3 * rnd(k + j, 65)),
+          { t: [0.82, 1.0, 1.22] }
+        );
       }
       if (im(d, 140, 230))
         for (let j = 0; j < 7; j++) {
           const a = rnd(k + j, 66) * 6.283;
-          karte(M, [x, y, 0.1 * s], a, 0.2 + 0.3 * rnd(k + j, 67), 0.24 * s, 0.045 * s, 'schilfrispe', { t: [1.15, 1.1, 0.95], f0: 0.8 });
+          karte(M, [x, y, 0.1 * s], a, 0.2 + 0.3 * rnd(k + j, 67), 0.24 * s, 0.045 * s, 'schilfrispe', {
+            t: [1.15, 1.1, 0.95],
+            f0: 0.8,
+          });
         }
     },
     lavendel(M, x, y, s, k, d) {
-      busch(M, x, y, k, { n: 18, L: 0.17 * s, b: 0.42, hoch: 0.09 * s, r0: 0.07 * s, w1: 1.15, zelle: 'rosmarin', t: [1.22, 1.18, 1.3] });
+      busch(M, x, y, k, {
+        n: 18,
+        L: 0.17 * s,
+        b: 0.42,
+        hoch: 0.09 * s,
+        r0: 0.07 * s,
+        w1: 1.15,
+        zelle: 'rosmarin',
+        t: [1.22, 1.18, 1.3],
+      });
       if (im(d, 160, 235))
         for (let j = 0; j < 26; j++) {
           const q = (j + 0.5) / 26,
             a = j * 2.399963 + rnd(k, 68);
-          karte(M, [x + Math.cos(a) * 0.06 * q, y + Math.sin(a) * 0.06 * q, 0.1 * s], a, 0.08 + 0.8 * q + (rnd(k + j, 69) - 0.5) * 0.2, (0.27 + 0.07 * rnd(k + j, 70)) * s, 0.085 * s, 'lavendel', { f0: 0.75, f1: 1.1, dreh: rnd(k + j, 71) * 2, hang: 0.1 });
+          karte(
+            M,
+            [x + Math.cos(a) * 0.06 * q, y + Math.sin(a) * 0.06 * q, 0.1 * s],
+            a,
+            0.08 + 0.8 * q + (rnd(k + j, 69) - 0.5) * 0.2,
+            (0.27 + 0.07 * rnd(k + j, 70)) * s,
+            0.085 * s,
+            'lavendel',
+            { f0: 0.75, f1: 1.1, dreh: rnd(k + j, 71) * 2, hang: 0.1 }
+          );
         }
     },
     farn(M, x, y, s, k, d) {
@@ -701,14 +794,23 @@ export const GBUFER = (() => {
         const a = (j / n) * 6.283 + (rnd(k + j, 73) - 0.5) * 0.35,
           L = (0.5 + 0.2 * rnd(k + j, 74)) * s * g,
           f = 0.84 + 0.28 * rnd(k + j, 75);
-        karte(M, [x + Math.cos(a) * 0.035, y + Math.sin(a) * 0.035, 0], a, 0.28 + 0.2 * rnd(k + j, 76), L, L * 0.44, 'farn', {
-          n: 5,
-          hang: 1.0 + 0.35 * rnd(k + j, 77),
-          f0: 0.5 * f,
-          f1: 1.05 * f,
-          dreh: (rnd(k + j, 78) - 0.5) * 0.35,
-          t: d > 270 ? [1.5, 1.05, 0.7] : [1, 1, 1],
-        });
+        karte(
+          M,
+          [x + Math.cos(a) * 0.035, y + Math.sin(a) * 0.035, 0],
+          a,
+          0.28 + 0.2 * rnd(k + j, 76),
+          L,
+          L * 0.44,
+          'farn',
+          {
+            n: 5,
+            hang: 1.0 + 0.35 * rnd(k + j, 77),
+            f0: 0.5 * f,
+            f1: 1.05 * f,
+            dreh: (rnd(k + j, 78) - 0.5) * 0.35,
+            t: d > 270 ? [1.5, 1.05, 0.7] : [1, 1, 1],
+          }
+        );
       }
     },
     funkie(M, x, y, s, k, d) {
@@ -720,22 +822,78 @@ export const GBUFER = (() => {
           a = j * 2.399963 + rnd(k, 79),
           L = (0.21 + 0.1 * rnd(k + j, 80)) * s * g,
           f = 0.84 + 0.26 * rnd(k + j, 81);
-        karte(M, [x + Math.cos(a) * 0.04, y + Math.sin(a) * 0.04, 0.005], a, 0.18 + q * 0.72, L * 1.35, L * 0.66, 'funkie', { n: 4, hang: 0.55 + q * 0.75, f0: 0.42 * f, f1: 1.08 * f, dreh: (rnd(k + j, 82) - 0.5) * 0.4, t: rnd(k, 83) < 0.5 ? [0.9, 1, 1.05] : [1.1, 1.08, 0.8] });
+        karte(
+          M,
+          [x + Math.cos(a) * 0.04, y + Math.sin(a) * 0.04, 0.005],
+          a,
+          0.18 + q * 0.72,
+          L * 1.35,
+          L * 0.66,
+          'funkie',
+          {
+            n: 4,
+            hang: 0.55 + q * 0.75,
+            f0: 0.42 * f,
+            f1: 1.08 * f,
+            dreh: (rnd(k + j, 82) - 0.5) * 0.4,
+            t: rnd(k, 83) < 0.5 ? [0.9, 1, 1.05] : [1.1, 1.08, 0.8],
+          }
+        );
       }
     },
     rosmarin(M, x, y, s, k, d) {
       const bl = im(d, 70, 135);
       // a few bare woody arms, the sprigs in tiers on them
-      busch(M, x, y, k, { n: 34, L: 0.25 * s, b: 0.44, hoch: 0.3 * s, r0: 0.11 * s, w0: 0.04, w1: 0.85, zelle: 'rosmarin', f0: 0.42 });
-      if (bl) busch(M, x, y, k + 5, { n: 12, L: 0.15 * s, b: 0.5, hoch: 0.36 * s, r0: 0.13 * s, w1: 0.8, zelle: 'rosmarinbl', f0: 0.6 });
+      busch(M, x, y, k, {
+        n: 34,
+        L: 0.25 * s,
+        b: 0.44,
+        hoch: 0.3 * s,
+        r0: 0.11 * s,
+        w0: 0.04,
+        w1: 0.85,
+        zelle: 'rosmarin',
+        f0: 0.42,
+      });
+      if (bl)
+        busch(M, x, y, k + 5, {
+          n: 12,
+          L: 0.15 * s,
+          b: 0.5,
+          hoch: 0.36 * s,
+          r0: 0.13 * s,
+          w1: 0.8,
+          zelle: 'rosmarinbl',
+          f0: 0.6,
+        });
     },
     salbei(M, x, y, s, k, d) {
-      busch(M, x, y, k, { n: 27, L: 0.21 * s, b: 0.52, hoch: 0.17 * s, r0: 0.12 * s, w0: 0.05, w1: 1.12, zelle: 'salbei', f0: 0.44, t: d > 310 || d < 80 ? [0.92, 0.88, 0.9] : [1, 1, 1] });
+      busch(M, x, y, k, {
+        n: 27,
+        L: 0.21 * s,
+        b: 0.52,
+        hoch: 0.17 * s,
+        r0: 0.12 * s,
+        w0: 0.05,
+        w1: 1.12,
+        zelle: 'salbei',
+        f0: 0.44,
+        t: d > 310 || d < 80 ? [0.92, 0.88, 0.9] : [1, 1, 1],
+      });
       if (im(d, 150, 195))
         for (let j = 0; j < 8; j++) {
           const a = j * 2.399963 + rnd(k, 84),
             r = 0.1 * Math.sqrt((j + 0.5) / 8) * s;
-          karte(M, [x + Math.cos(a) * r, y + Math.sin(a) * r, 0.18 * s], a, 0.1 + 0.28 * rnd(k + j, 85), (0.24 + 0.08 * rnd(k + j, 86)) * s, 0.06 * s, 'salbeibl', { f0: 0.8, f1: 1.08, dreh: rnd(k + j, 87) * 3 });
+          karte(
+            M,
+            [x + Math.cos(a) * r, y + Math.sin(a) * r, 0.18 * s],
+            a,
+            0.1 + 0.28 * rnd(k + j, 85),
+            (0.24 + 0.08 * rnd(k + j, 86)) * s,
+            0.06 * s,
+            'salbeibl',
+            { f0: 0.8, f1: 1.08, dreh: rnd(k + j, 87) * 3 }
+          );
         }
     },
     schnittlauch(M, x, y, s, k, d) {
@@ -745,21 +903,62 @@ export const GBUFER = (() => {
       for (let j = 0; j < 48; j++) {
         const q = Math.sqrt((j + 0.5) / 48),
           a = j * 2.399963;
-        klinge(M, [x + Math.cos(a) * 0.045 * q * s, y + Math.sin(a) * 0.045 * q * s, 0], a, 0.04 + q * 0.34, (0.2 + 0.09 * rnd(k + j, 88)) * s * g, 0.0062, 'roehre', 0.3, 0.9 + 0.28 * rnd(k + j, 89), { dreh: rnd(k + j, 90) * 2 });
+        klinge(
+          M,
+          [x + Math.cos(a) * 0.045 * q * s, y + Math.sin(a) * 0.045 * q * s, 0],
+          a,
+          0.04 + q * 0.34,
+          (0.2 + 0.09 * rnd(k + j, 88)) * s * g,
+          0.0062,
+          'roehre',
+          0.3,
+          0.9 + 0.28 * rnd(k + j, 89),
+          { dreh: rnd(k + j, 90) * 2 }
+        );
       }
       if (im(d, 128, 185))
         for (let j = 0; j < 9; j++) {
           const a = j * 2.399963 + rnd(k, 91),
             q = Math.sqrt((j + 0.5) / 9),
-            t = klinge(M, [x + Math.cos(a) * 0.03 * q, y + Math.sin(a) * 0.03 * q, 0], a, 0.05 + 0.24 * q, (0.27 + 0.06 * rnd(k + j, 92)) * s, 0.006, 'roehre', 0.12, 0.95);
+            t = klinge(
+              M,
+              [x + Math.cos(a) * 0.03 * q, y + Math.sin(a) * 0.03 * q, 0],
+              a,
+              0.05 + 0.24 * q,
+              (0.27 + 0.06 * rnd(k + j, 92)) * s,
+              0.006,
+              'roehre',
+              0.12,
+              0.95
+            );
           kreuz(M, [t[0], t[1], t[2] - 0.018], 0.036 * s, 0.036 * s, 'kugelbluete', k + j);
         }
     },
     minze(M, x, y, s, k, d) {
       const g = wuchs(d);
       if (g < 0.1) return;
-      busch(M, x, y, k, { n: 24, L: 0.27 * s * g, b: 0.48, hoch: 0.07 * s, r0: 0.09 * s, w0: 0.03, w1: 0.72, zelle: 'minze', f0: 0.36 });
-      if (im(d, 195, 260)) busch(M, x, y, k + 3, { n: 6, L: 0.22 * s, b: 0.34, hoch: 0.16 * s, r0: 0.06 * s, w1: 0.4, zelle: 'minzebl', f0: 0.7 });
+      busch(M, x, y, k, {
+        n: 24,
+        L: 0.27 * s * g,
+        b: 0.48,
+        hoch: 0.07 * s,
+        r0: 0.09 * s,
+        w0: 0.03,
+        w1: 0.72,
+        zelle: 'minze',
+        f0: 0.36,
+      });
+      if (im(d, 195, 260))
+        busch(M, x, y, k + 3, {
+          n: 6,
+          L: 0.22 * s,
+          b: 0.34,
+          hoch: 0.16 * s,
+          r0: 0.06 * s,
+          w1: 0.4,
+          zelle: 'minzebl',
+          f0: 0.7,
+        });
     },
     dotterblume(M, x, y, s, k, d) {
       const g = wuchs(d + 25);
@@ -775,14 +974,34 @@ export const GBUFER = (() => {
           f = 0.84 + 0.28 * rnd(k + j, 94),
           t = klinge(M, [px, py, 0], a, w, L, 0.007, 'halm', 0.2, 0.9, { n: 2, spitz: 0.8 });
         // the leaf lies on its stalk's end, tipped outwards
-        karte(M, [t[0] - Math.cos(a) * 0.03 * s, t[1] - Math.sin(a) * 0.03 * s, t[2] + 0.004], a, 1.12 + 0.3 * rnd(k + j, 95), 0.088 * s, 0.088 * s, 'dotterblatt', { n: 2, hang: 0.45, f0: 0.8 * f, f1: 1.1 * f, auf: 0.9 });
+        karte(
+          M,
+          [t[0] - Math.cos(a) * 0.03 * s, t[1] - Math.sin(a) * 0.03 * s, t[2] + 0.004],
+          a,
+          1.12 + 0.3 * rnd(k + j, 95),
+          0.088 * s,
+          0.088 * s,
+          'dotterblatt',
+          { n: 2, hang: 0.45, f0: 0.8 * f, f1: 1.1 * f, auf: 0.9 }
+        );
       }
       if (im(d, 88, 142))
         for (let j = 0; j < 12; j++) {
           const a = j * 2.399963 + rnd(k, 96),
             q = Math.sqrt((j + 0.5) / 12),
-            t = klinge(M, [x, y, 0], a, 0.1 + 0.6 * q, (0.17 + 0.06 * rnd(k + j, 97)) * s, 0.005, 'halm', 0.1, 0.95, { n: 2 });
-          karte(M, [t[0] - Math.cos(a) * 0.02, t[1] - Math.sin(a) * 0.02, t[2]], a, 1.15, 0.045 * s, 0.045 * s, 'dotterbluete', { f0: 1.1, f1: 1.2, auf: 0.9 });
+            t = klinge(M, [x, y, 0], a, 0.1 + 0.6 * q, (0.17 + 0.06 * rnd(k + j, 97)) * s, 0.005, 'halm', 0.1, 0.95, {
+              n: 2,
+            });
+          karte(
+            M,
+            [t[0] - Math.cos(a) * 0.02, t[1] - Math.sin(a) * 0.02, t[2]],
+            a,
+            1.15,
+            0.045 * s,
+            0.045 * s,
+            'dotterbluete',
+            { f0: 1.1, f1: 1.2, auf: 0.9 }
+          );
         }
     },
     // stands of five to nine stems, square and stiff, the candles at different heights
@@ -806,10 +1025,27 @@ export const GBUFER = (() => {
         let t = null;
         for (const dr of [0, PI / 2]) {
           let c = [px, py, 0];
-          for (let i = 0; i < m; i++) c = karte(M, c, a, w, H / m, 0.17 * s, 'weiderichblatt', Object.assign({}, o, { dreh: dr + i * 0.5, f0: i ? 0.8 * f : 0.42 * f, f1: 0.98 * f }));
+          for (let i = 0; i < m; i++)
+            c = karte(
+              M,
+              c,
+              a,
+              w,
+              H / m,
+              0.17 * s,
+              'weiderichblatt',
+              Object.assign({}, o, { dreh: dr + i * 0.5, f0: i ? 0.8 * f : 0.42 * f, f1: 0.98 * f })
+            );
           t = c;
         }
-        if (bl) for (const dr of [0.4, 0.4 + PI / 2]) karte(M, t, a, w, (0.2 + 0.12 * rnd(k + j, 102)) * s, 0.068 * s, 'weiderich', { f0: 0.85, f1: 1.12, dreh: dr, auf: 0.55 });
+        if (bl)
+          for (const dr of [0.4, 0.4 + PI / 2])
+            karte(M, t, a, w, (0.2 + 0.12 * rnd(k + j, 102)) * s, 0.068 * s, 'weiderich', {
+              f0: 0.85,
+              f1: 1.12,
+              dreh: dr,
+              auf: 0.55,
+            });
       }
     },
     wasseriris(M, x, y, s, k, d) {
@@ -822,12 +1058,34 @@ export const GBUFER = (() => {
           q = ((j % 7) / 6) * 2 - 1,
           sg = q < 0 ? PI : 0,
           c = [Math.cos(j * 2.4) * 0.06 * s, Math.sin(j * 2.4) * 0.06 * s];
-        klinge(M, [x + c[0] + Math.cos(fa) * q * 0.03, y + c[1] + Math.sin(fa) * q * 0.03, -0.02], fa + sg, Math.abs(q) * 0.26 + 0.02, (0.62 + 0.26 * rnd(k + j, 104)) * s * g, 0.027 * s, 'schwert', 0.1 + 0.5 * Math.pow(rnd(k + j, 105), 3), 0.86 + 0.26 * rnd(k + j, 106), { dreh: PI / 2 + (rnd(k + j, 107) - 0.5) * 0.7, n: 4, t: d > 285 ? [1.6, 1.2, 0.7] : [1, 1, 1] });
+        klinge(
+          M,
+          [x + c[0] + Math.cos(fa) * q * 0.03, y + c[1] + Math.sin(fa) * q * 0.03, -0.02],
+          fa + sg,
+          Math.abs(q) * 0.26 + 0.02,
+          (0.62 + 0.26 * rnd(k + j, 104)) * s * g,
+          0.027 * s,
+          'schwert',
+          0.1 + 0.5 * Math.pow(rnd(k + j, 105), 3),
+          0.86 + 0.26 * rnd(k + j, 106),
+          { dreh: PI / 2 + (rnd(k + j, 107) - 0.5) * 0.7, n: 4, t: d > 285 ? [1.6, 1.2, 0.7] : [1, 1, 1] }
+        );
       }
       if (im(d, 138, 172))
         for (let j = 0; j < 4; j++) {
           const a = rnd(k + j, 108) * 6.283,
-            t = klinge(M, [x + Math.cos(a) * 0.05, y + Math.sin(a) * 0.05, 0], a, 0.05 + 0.1 * rnd(k + j, 109), (0.7 + 0.16 * rnd(k + j, 110)) * s, 0.009, 'halm', 0.05, 0.9, { spitz: 0.7 });
+            t = klinge(
+              M,
+              [x + Math.cos(a) * 0.05, y + Math.sin(a) * 0.05, 0],
+              a,
+              0.05 + 0.1 * rnd(k + j, 109),
+              (0.7 + 0.16 * rnd(k + j, 110)) * s,
+              0.009,
+              'halm',
+              0.05,
+              0.9,
+              { spitz: 0.7 }
+            );
           kreuz(M, [t[0], t[1], t[2] - 0.055 * s], 0.115 * s, 0.115 * s, 'irisgelb', k + j);
         }
     },
@@ -839,29 +1097,88 @@ export const GBUFER = (() => {
         const q = Math.pow((j + 0.5) / n, 0.62),
           a = j * 2.399963 + rnd(k, 111),
           alt = rnd(k + j, 112) > 0.1 + 0.9 * w || rnd(k + j, 113) < 0.07;
-        klinge(M, [x + Math.cos(a) * 0.05 * q * s, y + Math.sin(a) * 0.05 * q * s, -0.01], a, 0.06 + q * 0.5, (0.42 + 0.24 * rnd(k + j, 114)) * s, 0.0085 * s, alt ? 'stroh' : 'halm', 0.75 + 0.75 * q, 0.76 + 0.34 * rnd(k + j, 115), { n: 4, t: [0.88, 0.98, 0.9] });
+        klinge(
+          M,
+          [x + Math.cos(a) * 0.05 * q * s, y + Math.sin(a) * 0.05 * q * s, -0.01],
+          a,
+          0.06 + q * 0.5,
+          (0.42 + 0.24 * rnd(k + j, 114)) * s,
+          0.0085 * s,
+          alt ? 'stroh' : 'halm',
+          0.75 + 0.75 * q,
+          0.76 + 0.34 * rnd(k + j, 115),
+          { n: 4, t: [0.88, 0.98, 0.9] }
+        );
       }
       if (im(d, 105, 190))
         for (let j = 0; j < 6; j++) {
           const a = rnd(k + j, 116) * 6.283;
-          karte(M, [x, y, 0.14 * s], a, 0.18 + 0.3 * rnd(k + j, 117), 0.42 * s, 0.05 * s, 'seggebl', { n: 2, hang: 0.4, f0: 0.8 });
+          karte(M, [x, y, 0.14 * s], a, 0.18 + 0.3 * rnd(k + j, 117), 0.42 * s, 0.05 * s, 'seggebl', {
+            n: 2,
+            hang: 0.4,
+            f0: 0.8,
+          });
         }
     },
     wasserminze(M, x, y, s, k, d) {
       const g = wuchs(d);
       if (g < 0.1) return;
-      busch(M, x, y, k, { n: 20, L: 0.24 * s * g, b: 0.5, hoch: 0.03, r0: 0.17 * s, w0: 0.05, w1: 0.8, zelle: 'minze', f0: 0.38, t: [0.95, 0.9, 1.02] });
-      if (im(d, 190, 265)) busch(M, x, y, k + 3, { n: 9, L: 0.27 * s, b: 0.32, hoch: 0.05 * s, r0: 0.13 * s, w1: 0.45, zelle: 'minzebl', f0: 0.6 });
+      busch(M, x, y, k, {
+        n: 20,
+        L: 0.24 * s * g,
+        b: 0.5,
+        hoch: 0.03,
+        r0: 0.17 * s,
+        w0: 0.05,
+        w1: 0.8,
+        zelle: 'minze',
+        f0: 0.38,
+        t: [0.95, 0.9, 1.02],
+      });
+      if (im(d, 190, 265))
+        busch(M, x, y, k + 3, {
+          n: 9,
+          L: 0.27 * s,
+          b: 0.32,
+          hoch: 0.05 * s,
+          r0: 0.13 * s,
+          w1: 0.45,
+          zelle: 'minzebl',
+          f0: 0.6,
+        });
     },
     bachbunge(M, x, y, s, k, d) {
       const g = 0.45 + 0.55 * wuchs(d),
         bl = im(d, 130, 240);
-      busch(M, x, y, k, { n: 19, L: 0.19 * s * g, b: 0.5, hoch: 0.02, r0: 0.2 * s, w0: 0.25, w1: 1.2, hang: -0.5, seg: 2, zelle: bl ? 'bachbunge' : 'minze', f0: 0.45, t: bl ? [1, 1, 1] : [0.95, 1.05, 0.9] });
+      busch(M, x, y, k, {
+        n: 19,
+        L: 0.19 * s * g,
+        b: 0.5,
+        hoch: 0.02,
+        r0: 0.2 * s,
+        w0: 0.25,
+        w1: 1.2,
+        hang: -0.5,
+        seg: 2,
+        zelle: bl ? 'bachbunge' : 'minze',
+        f0: 0.45,
+        t: bl ? [1, 1, 1] : [0.95, 1.05, 0.9],
+      });
     },
     vergissmeinnicht(M, x, y, s, k, d) {
       const g = wuchs(d);
       if (g < 0.1) return;
-      busch(M, x, y, k, { n: 26, L: 0.2 * s * g, b: 0.5, hoch: 0.03, r0: 0.12 * s, w0: 0.05, w1: 0.85, zelle: im(d, 128, 250) ? 'vergiss' : 'thymian', f0: 0.5 });
+      busch(M, x, y, k, {
+        n: 26,
+        L: 0.2 * s * g,
+        b: 0.5,
+        hoch: 0.03,
+        r0: 0.12 * s,
+        w0: 0.05,
+        w1: 0.85,
+        zelle: im(d, 128, 250) ? 'vergiss' : 'thymian',
+        f0: 0.5,
+      });
     },
     // the grass of the bank, bowing: o.hin (rad): over to that side
     gras(M, x, y, s, k, d, o = {}) {
@@ -873,7 +1190,17 @@ export const GBUFER = (() => {
           a0 = j * 2.399963 + rnd(k, 118),
           a = o.hin != null ? o.hin + (rnd(k + j, 119) - 0.5) * 2.3 : a0,
           alt = rnd(k + j, 120) > w;
-        klinge(M, [x + Math.cos(a0) * 0.07 * q * s, y + Math.sin(a0) * 0.07 * q * s, -0.01], a, 0.08 + q * 0.62, (0.18 + 0.2 * rnd(k + j, 121)) * s, 0.0062, alt ? 'stroh' : 'halm', 0.75 + 0.75 * rnd(k + j, 122), 0.78 + 0.36 * rnd(k + j, 123));
+        klinge(
+          M,
+          [x + Math.cos(a0) * 0.07 * q * s, y + Math.sin(a0) * 0.07 * q * s, -0.01],
+          a,
+          0.08 + q * 0.62,
+          (0.18 + 0.2 * rnd(k + j, 121)) * s,
+          0.0062,
+          alt ? 'stroh' : 'halm',
+          0.75 + 0.75 * rnd(k + j, 122),
+          0.78 + 0.36 * rnd(k + j, 123)
+        );
       }
     },
   };
@@ -965,7 +1292,19 @@ export const GBUFER = (() => {
         [u0 + 0.01, v0 - 0.018],
       ];
     // the face, the back (plain slate), the edges between
-    Q([E(-1, -0.7, 0.004), E(1, -0.7, 0.004), E(1, 1, 0.004), E(-1, 1, 0.004)], ca, sa, 0.3, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map((q, i) => (i < 2 ? [q[0], v0] : q)), 1);
+    Q(
+      [E(-1, -0.7, 0.004), E(1, -0.7, 0.004), E(1, 1, 0.004), E(-1, 1, 0.004)],
+      ca,
+      sa,
+      0.3,
+      [
+        [u0, v0],
+        [u1, v0],
+        [u1, v1],
+        [u0, v1],
+      ].map((q, i) => (i < 2 ? [q[0], v0] : q)),
+      1
+    );
     Q([E(1, -0.7, -0.004), E(-1, -0.7, -0.004), E(-1, 1, -0.004), E(1, 1, -0.004)], -ca, -sa, 0.1, R, 0.9);
     Q([E(-1, 1, 0.004), E(1, 1, 0.004), E(1, 1, -0.004), E(-1, 1, -0.004)], 0, 0, 1, R, 1.1);
     void T;
@@ -1020,7 +1359,14 @@ export const GBUFER = (() => {
         const kx = GBFORM.kasten(L);
         const q = Object.assign({ f: 'kiesel', L, toene: ['kalk', 'grau', 'porphyr', 'sand'] }, u),
           x0 = teil(q);
-        K.ball('u_stein', [(kx[0] + kx[1]) / 2, (kx[2] + kx[3]) / 2, 0], Math.max(0.05, (kx[1] - kx[0]) / 2), 0.05, 0, Object.assign({ u: q }, x0));
+        K.ball(
+          'u_stein',
+          [(kx[0] + kx[1]) / 2, (kx[2] + kx[3]) / 2, 0],
+          Math.max(0.05, (kx[1] - kx[0]) / 2),
+          0.05,
+          0,
+          Object.assign({ u: q }, x0)
+        );
       },
       pflanze(art, x, y, s = 1, k = 1, u = {}) {
         const A = ART[art];
@@ -1034,12 +1380,21 @@ export const GBUFER = (() => {
         const kx = GBFORM.kasten(P);
         const q = Object.assign({ f: 'boden', P }, u),
           x0 = teil(q);
-        K.ball(m, [(kx[0] + kx[1]) / 2, (kx[2] + kx[3]) / 2, x0.auf || 0], Math.max(0.1, (kx[1] - kx[0]) / 2), 0.02, 0, Object.assign({ u: q }, x0));
+        K.ball(
+          m,
+          [(kx[0] + kx[1]) / 2, (kx[2] + kx[3]) / 2, x0.auf || 0],
+          Math.max(0.1, (kx[1] - kx[0]) / 2),
+          0.02,
+          0,
+          Object.assign({ u: q }, x0)
+        );
       },
       saum(L) {
         if (!L.length) return;
         const kx = GBFORM.kasten(L);
-        K.ball('u_gruen', [(kx[0] + kx[1]) / 2, (kx[2] + kx[3]) / 2, 0], Math.max(0.05, (kx[1] - kx[0]) / 2), 0.02, 0, { u: { f: 'saum', L } });
+        K.ball('u_gruen', [(kx[0] + kx[1]) / 2, (kx[2] + kx[3]) / 2, 0], Math.max(0.05, (kx[1] - kx[0]) / 2), 0.02, 0, {
+          u: { f: 'saum', L },
+        });
       },
       schild(n, x, y, z, w, fuss) {
         K.ball('u_gruen', [x, y, z], 0.07, 0.6, 0, Object.assign({ u: { f: 'schild', n, w } }, fuss ? { fuss } : {}));
@@ -1051,8 +1406,45 @@ export const GBUFER = (() => {
     };
     return Z;
   }
+  // ---------------------------------------------------------------- list and adviser ----------------------------------------------------------------
+  // rough prices of 2026 (nursery, quarry, builders' merchant), by the row's beginning: euro per unit
+  const PREISE = [
+    ['Uferstein Findlinge', 145],
+    ['Uferstein Muschelkalk, lagerhaft', 190],
+    ['Uferstein Sandstein, lagerhaft', 210],
+    ['Uferstein Muschelkalk', 130],
+    ['Uferstein Sandstein', 150],
+    ['Kies 8/32', 5],
+    ['Kräutererde', 48],
+    ['Tontöpfe', 16],
+    ['Schiefertafeln', 2.5],
+    ...Object.values(ART).map(a => ['Pflanze ' + a.name, a.eur]),
+  ];
+  const preis = bez => {
+    const p = PREISE.find(e => bez.startsWith(e[0]));
+    return p ? p[1] : null;
+  };
+  // hours of work per m² of the place (two people, by hand)
+  const STUNDEN = { 'ufer-steingarten': 1.3, 'ufer-kraeuter': 2.4 };
+  // T: the type (nothing when it is none of ours), db: metres from the brook's middle to its nearest corner → [[lvl, k, text, grund] …]
+  function rat(T, B, db, quelle) {
+    if (!T || !T.ufer) return [];
+    const L = [];
+    if (db > 3)
+      L.push([
+        'hint',
+        'ufer-weg',
+        `${T.name}: steht nicht am Bach – dafür ist er gedacht.`,
+        'Im Plan näher ans Wasser ziehen: er rückt von selbst an das Ufer und dreht sich zum Bach.',
+      ]);
+    if (T.ufer.rat) L.push(...T.ufer.rat(B, quelle));
+    return L;
+  }
   return {
     NORM,
+    preis,
+    STUNDEN,
+    rat,
     mass,
     prof,
     aus,

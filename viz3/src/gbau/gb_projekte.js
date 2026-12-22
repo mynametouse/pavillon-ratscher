@@ -14,6 +14,7 @@
 // the list like the planned things, with year, state, cost and hours (o.umbau of jahre: gbau/gb_umbau_rein.js jobs).
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
+import { GBUFER } from './gb_bachufer.js'; // natur-bach
 export const GBPROJ = (() => {
   const VON = 2026,
     BIS = 2040;
@@ -69,6 +70,7 @@ export const GBPROJ = (() => {
     holzsteg: 6,
     trittsteine: 1.4,
     mulchweg: 0.3,
+    ...GBUFER.STUNDEN, // natur-bach, per m² of their place
     // per metre
     hecke: 0.6,
     wildhecke: 0.8,

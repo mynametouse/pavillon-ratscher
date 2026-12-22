@@ -203,6 +203,7 @@ test('areas and beds: lying on the ground, their list, the practice of gardening
   const ZAEUNE = GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && !/hecke/.test(T.id)).map(T => T.id);
   assert.ok(ZAEUNE.includes('zaun') && ZAEUNE.includes('sichtschutz') && ZAEUNE.length >= 10, ZAEUNE.join());
   for (const T of GBKAT.TYPEN.filter(T => T.fl)) {
+    if (T.ufer) continue; // (natur-bach: what stands at the bank of the brook builds itself – natur_bach.test.mjs)
     const B = GBBAU.build(T.id, {});
     // (garten-wasser2: what belongs to a water – T.amWasser – may stand in the way or carry the walker: a spring stone's boulder)
     assert.ok(B.facts.flaeche && B.facts.klein && (T.amWasser || !B.walks.length) && (B.facts.linie ? B.cols.length === (T.tor ? 2 : 1) : (T.amWasser || !B.cols.length) && B.facts.first <= 1.4), T.id);
