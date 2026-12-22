@@ -395,7 +395,7 @@ test('one job for a window moved in its wall, two for one that changes the wall;
     m = R.aendere(null, L, 'W0', { s: 1.2 }).c;
   assert.deepEqual(GBHPLAN.auftraege(L, m).map(j => j.art), ['anders']);
   const zu = R.schliesse(null, L, 'S1').c,
-    P = GBHPLAN.plan(L, zu, GBHPLAN.auftraege(L, zu)[0], STIL('bungalow'));
+    P = GBHPLAN.plan(L, zu, GBHPLAN.auftraege(L, zu)[0], Object.assign(STIL('bungalow'), { schalung: 'a' }));
   gesetze(P, 'S1: ');
   assert.ok(P.teile.filter(t => /^gefach/.test(t.id)).every(t => t.p[0].g === 'z') && P.teile.filter(t => /^neu-brett/.test(t.id)).every(t => t.p[0].g === 'x'));
   const L2 = W('washhouse'),

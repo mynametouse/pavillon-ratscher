@@ -233,7 +233,7 @@ with lib.browser() as b:
             bild('h_fenster_west', k, (0.6, 7.2, 1.9), (0.9, 2.5, 1.25))
             ck('one closed, the roof’s edge cut back', E(f"GGHUELLE.schliesse('{k}', 'S1') && GGHUELLE.ueberstand('{k}', 'W', 0.05)") and oe()[k]['dach'] == {'W': 0.05}, json.dumps(oe()))
             steps(3)
-            bild('i_ueberstand', k, (-5.2, 5.6, 2.3), (0, 2.5, 1.6))
+            bild('i_ueberstand', k, (4.6, 6.4, 2.2), (0.6, 2.5, 1.9))
             sicht('vogel')
             # a room at the back gable: the door of today leads into it, and can become an open passage
             p = J("(() => { const W = GBHUELLE.waende('bungalow').find(q => q.id === 'S'); return [0, 1].map(i => (W.a[i] + W.b[i]) / 2 + W.n[i] * 1.3); })()")
