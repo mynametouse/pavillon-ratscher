@@ -33,8 +33,9 @@
 .gle-knopf{position:relative}
 .gle-knopf[aria-pressed="false"]{color:var(--muted)}
 .gle-knopf[aria-pressed="false"]::after{content:"";position:absolute;left:7px;right:7px;top:50%;border-top:1.6px solid currentColor;transform:rotate(-45deg)}
-.gle-knopf+.gle-knopf{margin-right:6px}
-@media (max-width:1000px){ .gle-knopf{display:none!important} }
+.gg-schau-tasten .gle-knopf+.gle-knopf{margin-right:6px}
+.gle-knopf.sm::after{left:4px;right:4px}
+@media (max-width:1000px){ .gg-schau-tasten .gle-knopf{display:none!important} }
 
 /* ---- the topping-out's speech: low in the picture – above hangs the wreath ---- */
 .gle-spruch{position:absolute;left:calc((100% - var(--gle-r))/2);bottom:max(158px,20%);transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100% - var(--gle-r) - 40px));padding:12px 26px 12px;border-radius:14px;background:rgba(22,20,16,.66);color:#f6f0e2;text-align:center;pointer-events:auto;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.5)}

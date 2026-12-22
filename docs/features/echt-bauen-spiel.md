@@ -8,9 +8,9 @@ Bau nicht auf und läuft nur, solange ein Bau gezeigt wird.
 
 | Datei | Was |
 |---|---|
-| `gg/gg_schau_klang.js` (GGKLANG, rein) | 33 Klänge, gerechnet statt aufgenommen: angeschlagene Eigenschwingungen (Holz, Stahl, Stein, Glas), Körner (Kies, Erde), Zähne (Säge), Motor mit Kupplung (Akkuschrauber), Blasen (Wasser, Beton), gezupfte Saiten (Ukulele). Kein Download, keine Lizenzfragen |
+| `gg/gg_schau_klang.js` (GGKLANG, rein) | 34 Klänge, gerechnet statt aufgenommen: angeschlagene Eigenschwingungen (Holz, Stahl, Stein, Glas), Körner (Kies, Erde), Zähne (Säge), Motor mit Kupplung (Akkuschrauber), Blasen (Wasser, Beton), gezupfte Saiten (Ukulele). Kein Download, keine Lizenzfragen |
 | `gg/gg_schau_ton.js` (GGTON) | spielt sie am Ort des Handgriffs, im Takt der Figuren (`gg_hand_griffe.js`: `takt`, `bei`), über den Regler „Effekte“; leiser und dumpfer mit der Entfernung |
-| `gg/gg_schau_texte.js` (GGTEXTE, Daten) | über 240 Sprüche der vier, Richtspruch in vier Fassungen (Wintergarten, Haus, Sauna, Dach auf Pfosten), Namen der Bauabzeichen |
+| `gg/gg_schau_texte.js` (GGTEXTE, Daten) | 287 Sprüche der vier, Richtspruch in vier Fassungen (Wintergarten, Haus, Sauna, Dach auf Pfosten), Namen der Bauabzeichen |
 | `gg/gg_leben_rein.js` (GGLREIN, rein) | wer wann was sagt, Zahlen der Feierabendkarte, die Geschicklichkeiten, Abzeichen |
 | `gg/gg_schau_leben.js` (GGLEBEN) | Sprechblasen, Pausen, Richtfest mit Kranz, Feierabend, Abzeichen, Anzeige der Geschicklichkeiten |
 | `gg/gg_schau_spiel.js` (GGSPIEL) | Anschluss an die App: Kamera als Ohr, Tonausgabe, Wetter, Uhr, Hund, Bau aus `GB3D.LIVE` |
@@ -46,6 +46,17 @@ else p.start().fertig(e => geschafft(e));  // e: { guete: 0…1, sitzt, perfekt 
 
 Keine Strafe, kein Zeitdruck; wer lange braucht, bekommt mehr Spielraum. Solange eine Probe läuft, macht sie die Klänge dieses Handgriffs selbst.
 
+Eingebaut in `gg_mitbau.js` (`spielDran`, `beginneSpiel`): jede Art von Handgriff einmal, dann nach fünf anderen wieder. Während des Richtfests gibt
+es keine Probe (`probe` → null), dort wird einfach gehalten.
+
+## Beim Selbstbauen
+
+Die vier gehen frei herum: Ihre Köpfe (Sprechblasen), die Schritte der Helfer (`geher()`, alle 0,7 m einer) und der Ort eines gesetzten Teils
+(`teilort(id)`) kommen aus `GGMIT.M` und der Bühne, die eigenen Schritte macht das Spiel. In der eigenen Sicht (ohne Figur) steht die eigene
+Blase oben in der Mitte. Die Schalter für Sprüche und Klang sitzen auf der Karte des Schritts, die Feierabendkarte in ihr; ist sie
+zugeklappt, weichen die Blasen nach unten aus. Ohne Browser durchgespielt (Spieler, der hingeht und E drückt): 41 Schritte in 21 Minuten,
+20 Geschicklichkeiten, 8 Abzeichen, etwa 70 Sprüche, keiner doppelt.
+
 ## Was andere nutzen können
 
 - `GGLEBEN.blick()` → [x, y, z] des Kranzes während des Richtfests, sonst null: Wer nichts zu tun hat, schaut hoch (eingebaut: je eine markierte
@@ -67,7 +78,8 @@ Keine Strafe, kein Zeitdruck; wer lange braucht, bekommt mehr Spielraum. Solange
 
 `node --test viz3/test/unit/garten_leben.test.mjs` (Texte, Auswahl, Zahlen, Geschicklichkeit, jeder Klang, ein ganzer Film) ·
 `bash tools/browser_lock.sh python3 tools/werkbank/bild.py leben richtfest="LEBEN.richtfest(9)" karte="LEBEN.karte('selbst')"` ·
-App: `viz3/test/garten_leben.py`.
+App: `viz3/test/garten_leben.py` (jedes Warten höchstens fünf Minuten, der ganze Test höchstens 30). In Browser-Tests steht die Bildschleife
+(`lib.boot`: `FREEZE`): `KERN.until` wird dann nie wieder gefragt und läuft auch nicht ab – `warte(js)` treibt die Welt selbst.
 
 ## OFFEN
 

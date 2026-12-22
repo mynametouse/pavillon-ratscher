@@ -30,7 +30,21 @@ import { GGSCHBUCH } from './gg_schau_buch.js';
 import { GGSCHKERN } from './gg_schau_kern.js';
 import { GGSCHUI } from './gg_schau_ui.js';
 export const GGSCHAU = (() => {
-  const S = { an: false, art: '', id: 0, L: null, B: null, ui: null, off: null, vor: null, ebenen: null, kam: null, min: 0, aus: [], n: 0 };
+  const S = {
+    an: false,
+    art: '',
+    id: 0,
+    L: null,
+    B: null,
+    ui: null,
+    off: null,
+    vor: null,
+    ebenen: null,
+    kam: null,
+    min: 0,
+    aus: [],
+    n: 0,
+  };
   const VERS = new Map(); // the figures that throw the soft figure shadow already
   const safe = (f, d) => {
     try {
@@ -49,7 +63,8 @@ export const GGSCHAU = (() => {
     if (window.GBWERK && window.GBWERK.planVon) W = safe(() => window.GBWERK.planVon(B), null);
     if (!W && typeof B.werk === 'function') W = safe(() => B.werk(), null);
     // (houses and small things: their parts by phase – areas, hedges and fences only with a plan of their own)
-    if (!W && !B.facts.flaeche && !B.facts.linie && B.parts.some(p => p.ph > 0)) W = safe(() => GGSCHBUCH.notplan(B), null);
+    if (!W && !B.facts.flaeche && !B.facts.linie && B.parts.some(p => p.ph > 0))
+      W = safe(() => GGSCHBUCH.notplan(B), null);
     if (W && !(W.schritte && W.schritte.length && W.teile && W.teile.length)) W = null;
     PLAENE.set(B, W);
     return W;
@@ -67,7 +82,8 @@ export const GGSCHAU = (() => {
   FL.setResponseType('json');
   const CLIPS = {};
   function lade(art, name) {
-    if (art === 'modell') return new Promise((ok, no) => loadModel(name, o => (o ? ok(o) : no(new Error('kein Modell ' + name)))));
+    if (art === 'modell')
+      return new Promise((ok, no) => loadModel(name, o => (o ? ok(o) : no(new Error('kein Modell ' + name)))));
     const [man, key] = DATEI[name] || [],
       f = man && window[man] && window[man][key];
     if (!f) return Promise.reject(new Error('keine Datei ' + name));
@@ -105,7 +121,13 @@ export const GGSCHAU = (() => {
       const B = safe(() => GBAU.built(it), null);
       if (B && (!B.facts.flaeche || GBKAT.wasser(it.typ))) D.push(GBREGELN.corners(it, GBREGELN.wallRect(B)));
     }
-    const polys = [...H, ...D].map(p => ({ p, x0: Math.min(...p.map(q => q[0])) - 0.4, x1: Math.max(...p.map(q => q[0])) + 0.4, y0: Math.min(...p.map(q => q[1])) - 0.4, y1: Math.max(...p.map(q => q[1])) + 0.4 })),
+    const polys = [...H, ...D].map(p => ({
+        p,
+        x0: Math.min(...p.map(q => q[0])) - 0.4,
+        x1: Math.max(...p.map(q => q[0])) + 0.4,
+        y0: Math.min(...p.map(q => q[1])) - 0.4,
+        y1: Math.max(...p.map(q => q[1])) + 0.4,
+      })),
       inP = GBREGELN.inP,
       grenze = site.boundary;
     return (x, y) => {
@@ -147,11 +169,19 @@ export const GGSCHAU = (() => {
     for (const b of site.buildings) kiste(b.foot, b.h * 0.93);
     for (const t of site.trees) {
       const g = boden(t[0], t[1]);
-      O.push([t[0] - t[2] * 0.75, t[0] + t[2] * 0.75, t[1] - t[2] * 0.75, t[1] + t[2] * 0.75, g + t[3] * 0.35, g + t[3]]);
+      O.push([
+        t[0] - t[2] * 0.75,
+        t[0] + t[2] * 0.75,
+        t[1] - t[2] * 0.75,
+        t[1] + t[2] * 0.75,
+        g + t[3] * 0.35,
+        g + t[3],
+      ]);
     }
     for (const it of GBAU.state.items) {
       const B = it.id !== id && safe(() => GBAU.built(it), null);
-      if (B && !B.facts.flaeche && B.facts.first > 1.3) kiste(GBREGELN.corners(it, GBREGELN.wallRect(B)), B.facts.first);
+      if (B && !B.facts.flaeche && B.facts.first > 1.3)
+        kiste(GBREGELN.corners(it, GBREGELN.wallRect(B)), B.facts.first);
     }
     return O;
   }
@@ -160,7 +190,8 @@ export const GGSCHAU = (() => {
     _pv.set(p[0], p[2], -p[1]).project(cam);
     o[0] = ((_pv.x + 1) / 2) * stage.clientWidth;
     o[1] = ((1 - _pv.y) / 2) * stage.clientHeight;
-    o[2] = _pv.z > 1 || _pv.z < -1 ? -1 : Math.hypot(cam.position.x - p[0], cam.position.y - p[2], cam.position.z + p[1]);
+    o[2] =
+      _pv.z > 1 || _pv.z < -1 ? -1 : Math.hypot(cam.position.x - p[0], cam.position.y - p[2], cam.position.z + p[1]);
     return o;
   }
   function haken(L, id) {
@@ -191,12 +222,30 @@ export const GGSCHAU = (() => {
           P.el = k.el;
           S.kam = { x: k.tgt[0], y: k.tgt[1], r: k.r, az: k.az, el: k.el };
         },
-        rand: () => Object.assign(S.ui ? S.ui.rand() : { l: 0, r: 0, t: 0, b: 0 }, { W: stage.clientWidth, H: stage.clientHeight }),
+        rand: () =>
+          Object.assign(S.ui ? S.ui.rand() : { l: 0, r: 0, t: 0, b: 0 }, {
+            W: stage.clientWidth,
+            H: stage.clientHeight,
+          }),
       },
     };
   }
   // ---------------------------------------------------------------- start and end ----------------------------------------------------------------
-  const sicht = () => ({ mode: P.mode, tgt: P.tgt.slice(), r: P.r, az: P.az, el: P.el, tx: P.tx, ty: P.ty, th: P.th, x: P.x, y: P.y, feet: P.feet, yaw: P.yaw, pitch: P.pitch });
+  const sicht = () => ({
+    mode: P.mode,
+    tgt: P.tgt.slice(),
+    r: P.r,
+    az: P.az,
+    el: P.el,
+    tx: P.tx,
+    ty: P.ty,
+    th: P.th,
+    x: P.x,
+    y: P.y,
+    feet: P.feet,
+    yaw: P.yaw,
+    pitch: P.pitch,
+  });
   // the year slider of the projects may hide things too: ours on top of its own
   const jahrWeg = () => new Set((window.GGPROJEKTE && GGPROJEKTE.jahrNun != null && GGPROJEKTE.jahrWeg) || []);
   // what the workplace draws over the ground and over what is chosen – where it fits, the sun map, handles, measures – is away for the time:
@@ -220,7 +269,8 @@ export const GGSCHAU = (() => {
     if (!E) return;
     const GG = window.GG;
     if (E.sonne) safe(() => window.GGSONNE.zeige(true));
-    if (E.sel && !(E.sel.art === 'bau' && !GB3D.LIVE.get(E.sel.id))) safe(() => (GG && GG.on ? GG.waehle(E.sel.art, E.sel.id) : GBAU.select(E.sel.id)));
+    if (E.sel && !(E.sel.art === 'bau' && !GB3D.LIVE.get(E.sel.id)))
+      safe(() => (GG && GG.on ? GG.waehle(E.sel.art, E.sel.id) : GBAU.select(E.sel.id)));
   }
   function verbirg(id) {
     const w = jahrWeg();
@@ -264,7 +314,12 @@ export const GGSCHAU = (() => {
     S.name = L2.B.facts.name || W.name;
     S.host = host;
     if (S.art === 'zuschauen') {
-      S.ui = GGSCHUI.baue(host, S.B, { name: S.name, punkt, ende: () => ende(), selbst: window.GGMIT ? () => wechsle('selbst') : null });
+      S.ui = GGSCHUI.baue(host, S.B, {
+        name: S.name,
+        punkt,
+        ende: () => ende(),
+        selbst: window.GGMIT ? () => wechsle('selbst') : null,
+      });
       S.B.zu(o.schritt | 0);
     }
     S.off = KERN.tick(takt, 'gg/gg_schau');
@@ -331,7 +386,8 @@ export const GGSCHAU = (() => {
       } else if (window.GG && GG.on && vor.mode !== P.mode) {
         const v = { top: 'plan', orbit: 'vogel', walk: 'fuss' }[vor.mode];
         if (v) safe(() => GG.ansicht(v));
-        if (vor.mode === 'walk' && P.mode === 'walk') Object.assign(P, { x: vor.x, y: vor.y, feet: vor.feet, yaw: vor.yaw, body: vor.yaw, pitch: vor.pitch });
+        if (vor.mode === 'walk' && P.mode === 'walk')
+          Object.assign(P, { x: vor.x, y: vor.y, feet: vor.feet, yaw: vor.yaw, body: vor.yaw, pitch: vor.pitch });
       }
       if (window.GG && GG.on) GG.neu();
     }
@@ -359,7 +415,15 @@ export const GGSCHAU = (() => {
       const B = S.B,
         k = S.kam;
       // the picture turned, moved or zoomed by hand: the view is the user's until he gives it back
-      if (B.folgt && k && !document.body.dataset.ggFlug && (Math.abs(P.az - k.az) > 0.3 || Math.abs(P.el - k.el) > 0.3 || Math.abs(P.r - k.r) > 0.05 || Math.hypot(P.tgt[0] - k.x, P.tgt[1] - k.y) > 0.05)) {
+      if (
+        B.folgt &&
+        k &&
+        !document.body.dataset.ggFlug &&
+        (Math.abs(P.az - k.az) > 0.3 ||
+          Math.abs(P.el - k.el) > 0.3 ||
+          Math.abs(P.r - k.r) > 0.05 ||
+          Math.hypot(P.tgt[0] - k.x, P.tgt[1] - k.y) > 0.05)
+      ) {
         S.kam = null;
         B.folge(false);
       }
@@ -382,7 +446,8 @@ export const GGSCHAU = (() => {
   // ---------------------------------------------------------------- the section in the properties, keys ----------------------------------------------------------------
   const zeit = W => {
     let s = 0;
-    for (const q of W.schritte) s += Math.max(6, Math.min(24, 5 + (q.setzt || []).length * 0.4 + (q.griffe || []).length * 0.35));
+    for (const q of W.schritte)
+      s += Math.max(6, Math.min(24, 5 + (q.setzt || []).length * 0.4 + (q.griffe || []).length * 0.35));
     return Math.max(1, Math.round(s / 60));
   };
   function html(id) {
@@ -394,8 +459,12 @@ export const GGSCHAU = (() => {
     return (
       `<div class="gg-schau-ein"><span class="gg-mono">Echt bauen</span><p>${n} ${n === 1 ? 'Schritt' : 'Schritte'}: Falko, Christoph, Sarah und Ronald bauen es auf, jeder Handgriff mit Material und Maß. Etwa ${zeit(W)} ${zeit(W) === 1 ? 'Minute' : 'Minuten'}.</p>` +
       `<div class="gg-akt"><button type="button" class="gg-btn acc" data-schau="zu">${GGSCHUI.ic('spiel', 14)}Zuschauen</button>` +
-      (window.GGMIT ? `<button type="button" class="gg-btn" data-schau="selbst"${bis ? ` title="Weiter bei Schritt ${bis + 1} von ${n}"` : ''}>${bis ? 'Weiterbauen' : 'Selbst bauen'}</button>` : '') +
-      (window.GGHEFT ? '<button type="button" class="gg-btn" data-schau="heft" title="Alle Schritte mit Bildern, Maßen und Material zum Drucken">Bauheft</button>' : '') +
+      (window.GGMIT
+        ? `<button type="button" class="gg-btn" data-schau="selbst"${bis ? ` title="Weiter bei Schritt ${bis + 1} von ${n}"` : ''}>${bis ? 'Weiterbauen' : 'Selbst bauen'}</button>`
+        : '') +
+      (window.GGHEFT
+        ? '<button type="button" class="gg-btn" data-schau="heft" title="Alle Schritte mit Bildern, Maßen und Material zum Drucken">Bauheft</button>'
+        : '') +
       '</div></div>'
     );
   }
@@ -410,7 +479,8 @@ export const GGSCHAU = (() => {
         if (!b) return;
         const k = b.dataset.schau;
         if (k === 'heft') safe(() => window.GGHEFT.oeffne(sel.id));
-        else if (k === 'selbst') starte(sel.id, { art: 'selbst', schritt: window.GGMIT.stand(GB3D.LIVE.get(sel.id).it) });
+        else if (k === 'selbst')
+          starte(sel.id, { art: 'selbst', schritt: window.GGMIT.stand(GB3D.LIVE.get(sel.id).it) });
         else starte(sel.id, { art: 'zuschauen' });
       },
     });
@@ -436,7 +506,8 @@ export const GGSCHAU = (() => {
       'escape',
       nur(() => ende())
     );
-    for (const k of ['tab', 'delete', 'backspace', 'r', 'b', 'v', '?', 'arrowup', 'arrowdown', 'enter', 'm', 'f1']) GG.taste(k, nur(null));
+    for (const k of ['tab', 'delete', 'backspace', 'r', 'b', 'v', '?', 'arrowup', 'arrowdown', 'enter', 'm', 'f1'])
+      GG.taste(k, nur(null));
     for (const k of ['z', 'y', 'd']) GG.taste(k, nur(null), { strg: true });
     // … and while one builds along: Esc ends it, N leaves something to the others, I folds the explanation; the workplace's own wait
     const mit = f => e => {
@@ -460,7 +531,8 @@ export const GGSCHAU = (() => {
       'q',
       mit(() => window.PLAY && window.PLAY.hold && window.PLAY.secondary())
     );
-    for (const k of ['tab', 'delete', 'backspace', 'r', 'b', 'alt', '?', '1', '2', '3', '4', '5', '6', '7', '8', '9']) GG.taste(k, mit(null));
+    for (const k of ['tab', 'delete', 'backspace', 'r', 'b', 'alt', '?', '1', '2', '3', '4', '5', '6', '7', '8', '9'])
+      GG.taste(k, mit(null));
     for (const k of ['z', 'y', 'd']) GG.taste(k, mit(null), { strg: true });
   });
   // ---------------------------------------------------------------- ?szenario=wintergarten ----------------------------------------------------------------
@@ -476,7 +548,10 @@ export const GGSCHAU = (() => {
       if (GBAU.state.items.length && window.GG && GG.entwurf) GG.entwurf.neu('Wintergarten', { items: [] });
       // the wall that looks south
       let best = null;
-      const c = [b.foot.reduce((s, p) => s + p[0] / b.foot.length, 0), b.foot.reduce((s, p) => s + p[1] / b.foot.length, 0)];
+      const c = [
+        b.foot.reduce((s, p) => s + p[0] / b.foot.length, 0),
+        b.foot.reduce((s, p) => s + p[1] / b.foot.length, 0),
+      ];
       b.foot.forEach((p, i) => {
         const q = b.foot[(i + 1) % b.foot.length],
           m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2],
