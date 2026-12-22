@@ -242,3 +242,62 @@ test('building it oneself: left to the others, broken off and gone on with', () 
   assert.equal(B.hand, null);
   B.ende();
 });
+
+test('building it oneself begins where one sees the building: at the bungalow, between the houses and the walnut of today', async () => {
+  const { HEUTE, anlegen } = await import('./daten/garten.mjs'),
+    { GBREGELN } = await import('../../src/gbau/gb_regeln.js'),
+    haus = HEUTE.find(h => h.key === 'bungalow'),
+    sued = haus.W.reduce((a, b) => (b.n[1] < a.n[1] ? b : a)),
+    m = [(sued.a[0] + sued.b[0]) / 2, (sued.a[1] + sued.b[1]) / 2],
+    it = anlegen('anbau-wintergarten', m[0] + sued.n[0] * 1.7, m[1] + sued.n[1] * 1.7, {}, HEUTE),
+    W = GBWERK.planVon(it.B || GBBAU.build('anbau-wintergarten', it.o)),
+    // trunk and crown beside the place where the four waited before: [x, y, radius, height]
+    BAUM = [[12.11, -0.88, 4.6, 10]],
+    kiste = P => [
+      Math.min(...P.map(q => q[0])),
+      Math.max(...P.map(q => q[0])),
+      Math.min(...P.map(q => q[1])),
+      Math.max(...P.map(q => q[1])),
+    ],
+    hoehe = { holzhaus: 6.5, bungalow: 3 },
+    U = {
+      scene: new THREE.Scene(),
+      geoOf: () => new THREE.BoxGeometry(0.1, 0.1, 0.1),
+      mat: () => new THREE.MeshStandardMaterial(),
+      figur: () => null,
+      schlaege: null,
+      boden: () => 0,
+      frei: (x, y) =>
+        !HEUTE.some(h => GBREGELN.inP([x, y], h.P)) && !BAUM.some(b => Math.hypot(b[0] - x, b[1] - y) < 0.5),
+      hindernis: () => [
+        ...HEUTE.map(h => [...kiste(h.P), 0, hoehe[h.key] || 2.8]),
+        ...BAUM.map(([x, y, r, h]) => [x - r, x + r, y - r, y + r, h * 0.2, h, 1]),
+      ],
+      dirty() {},
+      melde() {},
+      kamera: null,
+    },
+    B = GGSCHKERN.buehne(U, W, { x: it.x, y: it.y, az: it.az, z: 0 }),
+    ui = { schritt() {}, geschafft() {}, auf() {}, ziel() {}, klapp() {}, weg() {} },
+    mitte = [(B.P.bau[0] + B.P.bau[1]) / 2, (B.P.bau[2] + B.P.bau[3]) / 2, 1.2];
+  globalThis.GGSCHAU = { ende() {}, wechsle() {} };
+  for (const i of [0, 4, 10, 15, 24, B.N - 1]) {
+    let geh = null;
+    globalThis.GGANSICHT = { geh: (v, o) => void (geh = o) };
+    GGMIT.starte({ B, L: { it: { typ: 'y', x: 0, y: 0 } }, name: '' }, { schritt: i, ui });
+    const a = GGMIT.M.A[0],
+      f = [Math.sin(a.az * R.RAD), Math.cos(a.az * R.RAD)],
+      K = [a.x - f[0] * 3.5, a.y - f[1] * 3.5, 2.05],
+      tag = `step ${i + 1} at ${a.x.toFixed(1)}, ${a.y.toFixed(1)}: `;
+    assert.ok(R.freiBei(GGMIT.M.F, a.x, a.y), tag + 'something stands there');
+    assert.ok(!Q.steckt(K, B.hind, 0.3), tag + 'the camera is in something');
+    assert.ok(Q.freieSicht(K, [a.x, a.y, 1.6], B.hind), tag + 'something between the camera and him');
+    assert.ok(Q.freieSicht(K, mitte, B.hind), tag + 'the building is hidden');
+    assert.ok(Math.hypot(a.x - mitte[0], a.y - mitte[1]) < 9, tag + 'too far away');
+    const w = B.zuOrt(a.x, a.y);
+    assert.ok(geh && Math.hypot(geh.x - w[0], geh.y - w[1]) < 1e-6 && Math.abs(R.dreh(geh.yaw, B.azOrt(a.az))) < 1e-6);
+    GGMIT.ende();
+  }
+  delete globalThis.GGANSICHT;
+  B.ende();
+});
