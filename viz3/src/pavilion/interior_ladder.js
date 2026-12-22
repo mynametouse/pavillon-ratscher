@@ -1,6 +1,7 @@
 // ############################ VARIANT B: furnishing around the ladder stairs ############################
 import { MAT } from '../core/mats.js';
-import { B, beam, cyl, phase, PHN, varOff, varOn } from '../core/geo.js';
+import { B, beam, bldEnd, bldLage, cyl, phase, PHN, varOff, varOn } from '../core/geo.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { RFB, zDb, zE, zF, zO } from './house_base.js';
 import { amp, armchair, grpItem, IX1B, IY1, lantern, NW, pillowFix, placeGLB, terraceSet } from './interior.js';
 varOn('B');
@@ -59,3 +60,8 @@ beam([3.3, 2.8, zE - 0.065], [3.3, 2.8, zE + 0.24], 0.004, 0.004, MAT.black, { c
 }
 varOff();
 phase(null);
+// lage: the pavilion's block, opened at the end of house_base.js, goes to its real place
+if (LAGE.an) {
+  bldEnd();
+  bldLage('pavillon');
+}

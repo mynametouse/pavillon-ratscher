@@ -3,6 +3,7 @@
 // in a variant is copied into both variants' buckets, so the visible variant still draws each material/phase in one call.
 // Movable buildings (plan view) are merged per building, in the building's own frame, and the merged meshes stay children of its root group.
 import * as THREE from 'three';
+import { LAGE } from '../core/gartenrahmen.js';
 import { scene, VARIANT } from '../core/head.js';
 import { MAT } from '../core/mats.js';
 import { sky } from '../garden/env.js';
@@ -131,6 +132,9 @@ import { WORKS } from '../garden/workshop.js';
   }
   window.MERGED = { removed: kill.length, buckets: buckets.size };
 })();
+// lage: the baked volumes lie in the pavilion's own axes (core/assets.js looks them up there), so the bakes get the turned garden turned back
+const HEIM = LAGE.an ? LAGE.M.clone().invert() : null;
+const heim = v => (HEIM ? v.applyMatrix4(HEIM) : v);
 // occluder export for the sky-visibility bake (opaque static geometry near the house, only what is visible: active variant)
 window.exportOccluders = function (bounds = [-2, 6.2, -2, 6.2, -0.1, 9]) {
   const out = [];
@@ -168,7 +172,7 @@ window.exportOccluders = function (bounds = [-2, 6.2, -2, 6.2, -0.1, 9]) {
     const n = idx ? idx.count : p.count;
     if (n > 600000) return;
     for (let i = 0; i < n; i++) {
-      v.fromBufferAttribute(p, idx ? idx.getX(i) : i).applyMatrix4(o.matrixWorld);
+      heim(v.fromBufferAttribute(p, idx ? idx.getX(i) : i).applyMatrix4(o.matrixWorld));
       out.push(v.x, v.y, v.z);
     }
   });
@@ -259,7 +263,7 @@ window.exportGI = function (bounds) {
       t.length = 0;
       let ins = false;
       for (let k = 0; k < 3; k++) {
-        v.fromBufferAttribute(p, idx ? idx.getX(i + k) : i + k).applyMatrix4(o.matrixWorld);
+        heim(v.fromBufferAttribute(p, idx ? idx.getX(i + k) : i + k).applyMatrix4(o.matrixWorld));
         t.push(v.x, v.y, v.z);
         if (inB(v.x, -v.z, v.y)) ins = true;
       }

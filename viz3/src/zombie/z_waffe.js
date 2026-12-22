@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { R as REN } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
 import { KERN } from '../core/kern.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { blocked, floorAt, P } from '../game/walkable.js';
 import { CAM3 } from '../game/player.js';
 import { AVATAR } from '../game/avatar.js';
@@ -130,8 +131,10 @@ export const ZWAFFE = (() => {
       }
       const s = KERN.spot(p.spot);
       if (!s || !s.pos) continue;
-      let x = s.pos[0] + p.off[0],
-        y = s.pos[1] + p.off[1];
+      // lage: the step beside the place turns with it (game/player.js dreh; the old garage's place turns with the garden)
+      const w = ((s.dreh ?? (p.spot === 'garage' ? LAGE.PHI : 0)) * Math.PI) / 180;
+      let x = s.pos[0] + p.off[0] * Math.cos(w) - p.off[1] * Math.sin(w),
+        y = s.pos[1] + p.off[0] * Math.sin(w) + p.off[1] * Math.cos(w);
       const z0 = s.z || 0;
       for (let k = 0; k < 12 && blocked(x, y, floorAt(x, y, z0 + 0.3)); k++) {
         x += Math.cos(k * 2.1) * 0.5;

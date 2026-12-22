@@ -16,6 +16,7 @@ import { scene, V } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { BUILD, COL } from '../core/geo.js';
+import { ORT } from '../game/walkable.js';
 import { PLAY } from '../game/play.js';
 import { QUESTS } from '../game/quests.js';
 import { CLOCK } from '../time/clock.js';
@@ -963,13 +964,17 @@ export const HOLZDRY = (() => {
         if (o) o.run();
       },
     });
+    // d metres along the stack (lage: turned with the workshop – game/walkable.js ORT)
+    const daneben = (p, d) => {
+      const w = (ORT.dreh('werkstatt') * Math.PI) / 180;
+      return [p[0] + d * Math.cos(w), p[1] + d * Math.sin(w), p[2]];
+    };
     PLAY.act({
       id: 'hd:meter',
       r: 2.8,
       prio: 0.6,
       pos: () => {
-        const p = pos();
-        return [p[0] + 0.6, p[1], p[2]];
+        return daneben(pos(), 0.6);
       },
       label: () => (S.stack && S.stack.layers.length ? 'Holzfeuchte messen' : null),
       run: openMeter,
@@ -993,8 +998,7 @@ export const HOLZDRY = (() => {
       r: 2.8,
       prio: 0.5,
       pos: () => {
-        const p = pos();
-        return [p[0] - 0.6, p[1], p[2]];
+        return daneben(pos(), -0.6);
       },
       label: () => (S.stack && S.stack.layers.length ? 'Trocknen beobachten (Zeitraffer)' : null),
       run: openLapse,

@@ -10,6 +10,8 @@ import { STREAM } from '../garden/stream_geo.js';
 import { FENCES } from '../garden/fences.js';
 import { setPhase } from '../game/walkable.js';
 import { toast } from '../audio/audio.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { GBLAGE } from '../gbau/gb_lage.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
@@ -52,7 +54,7 @@ export const GGIDEEN = (() => {
     [-5.0, -10.5, 0.45],
   ];
   //   the burnt-out fire place south-east of the caravan (garden/garten_heute.js)
-  const FEUER = [-1.25, 10.0];
+  const FEUER = LAGE.an ? [-4.1, 10.4] : [-1.25, 10.0]; // lage: (in the drawing's coordinates) beside the real caravan
   //   today's workshop is an open lean-to (garden/workshop.js WORKS.T0): one steps in from the garden side
   const WERK_TUER = { x: -4.3, y: -37.9, ax: -4.3, ay: -36.2 };
   const TUER_NAME = {
@@ -87,8 +89,33 @@ export const GGIDEEN = (() => {
       GBBEST.setze(gb);
     }
   }
+  // lage: the ideas are drawn in the coordinates of Falko's drawing – the garden upright, its facts above as they are written there –, whatever
+  // way the garden lies: everything read from the world is brought there (Z), and what an idea sets is handed out turned (zeige)
+  const Z = p => LAGE.zurueck(p[0], p[1]);
+  const inZeichnung = S =>
+    LAGE.an
+      ? Object.assign({}, S, {
+          achse: 0,
+          boundary: S.boundary.map(Z),
+          buildings: S.buildings.map(b => Object.assign({}, b, { foot: b.foot.map(Z) })),
+          paths: S.paths.map(L => L.map(Z)),
+          bridge: S.bridge.map(Z),
+        })
+      : S;
+  // the young trees where they stand now (they went along with the hut they stand by), the workshop's door with the workshop
+  const jung = () => {
+    const L = LAGE.an && window.HEUTE ? [...window.HEUTE.values()].filter(h => h.art === 'jung') : [];
+    return L.length ? L.map(h => [...Z(h.c).map(r2), 0.5]) : JUNG;
+  };
+  const werkTuer = () => {
+    const B = BUILD.werkstatt;
+    if (!LAGE.an || !B || !B.tf) return WERK_TUER;
+    const a = Z(B.tf(WERK_TUER.x, WERK_TUER.y)),
+      b = Z(B.tf(WERK_TUER.ax, WERK_TUER.ay));
+    return { x: r2(a[0]), y: r2(a[1]), ax: r2(b[0]), ay: r2(b[1]) };
+  };
   function lies0(key) {
-    const S = GPLAN.site();
+    const S = inZeichnung(GPLAN.site());
     const SI = window.SITE || {},
       bd = S.boundary,
       xs = bd.map(p => p[0]),
@@ -116,7 +143,7 @@ export const GGIDEEN = (() => {
     // the brook's axis, a point every metre
     const line = [];
     for (let t = STREAM.tLim[0]; t <= STREAM.tLim[1]; t += 1) {
-      const p = STREAM.wpt(t, STREAM.cOff(t)).map(r2);
+      const p = Z(STREAM.wpt(t, STREAM.cOff(t))).map(r2);
       if (near(p, 25)) line.push(p);
     }
     const trees = (SI.trees || [])
@@ -136,7 +163,7 @@ export const GGIDEEN = (() => {
           [e[1], e[2]],
           [e[1], e[3]],
           [e[0], e[3]],
-        ].map(([x, y]) => (r ? [r.cx + x * r.c - y * r.s, r.cy + x * r.s + y * r.c] : [x, y])),
+        ].map(([x, y]) => Z(r ? [r.cx + x * r.c - y * r.s, r.cy + x * r.s + y * r.c] : [x, y])),
         x = cs.map(c => r2(c[0])),
         y = cs.map(c => r2(c[1])),
         c = [(Math.min(...x) + Math.max(...x)) / 2, (Math.min(...y) + Math.max(...y)) / 2];
@@ -153,8 +180,9 @@ export const GGIDEEN = (() => {
     const doors = [];
     for (const k of Object.keys(BUILD))
       for (const d0 of BUILD[k].doors || []) {
-        const d = DOORS[d0.key];
-        if (!d || d.kind !== 'hinge' || !d.pos || !(d.z < 0.45) || !TUER_NAME[d0.key]) continue;
+        const d1 = DOORS[d0.key];
+        if (!d1 || d1.kind !== 'hinge' || !d1.pos || !(d1.z < 0.45) || !TUER_NAME[d0.key]) continue;
+        const d = LAGE.an ? { pos: Z(d1.pos) } : d1;
         let best = null;
         for (const b of buildings.filter(q => q.key === k)) {
           const e = edgeD(d.pos, b.foot);
@@ -187,13 +215,13 @@ export const GGIDEEN = (() => {
         });
       }
     doors.push({ key: 'garage', name: 'Garage', x: 2, y: PLATTE[3], ax: 2, ay: PLATTE[3] + 1.4 });
-    doors.push(Object.assign({ key: 'werkstatt', name: 'Werkstatt' }, WERK_TUER));
+    doors.push(Object.assign({ key: 'werkstatt', name: 'Werkstatt' }, werkTuer()));
     const lane = [];
     for (let t = -20; t <= 60; t += 10) {
-      const p = STREAM.pathPt(t).map(r2);
+      const p = Z(STREAM.pathPt(t)).map(r2);
       if (near(p, 40)) lane.push(p);
     }
-    const terr = STREAM.wpt(STREAM.TERR.t, STREAM.TERR.o);
+    const terr = Z(STREAM.wpt(STREAM.TERR.t, STREAM.TERR.o));
     S0K = key;
     S0 = {
       v: 1,
@@ -206,13 +234,13 @@ export const GGIDEEN = (() => {
       bridge: S.bridge.map(p => p.map(r2)),
       bach: { line, w: 2 * STREAM.WT, ditch: S.ditch, wet: S.wet },
       trees,
-      young: JUNG,
+      young: jung(),
       things,
       doors,
-      gate: STREAM.bridgeGardenEnd.map(r2),
+      gate: Z(STREAM.bridgeGardenEnd).map(r2),
       lane,
-      neigh: SI.neigh || [],
-      fences: FENCES.filter(f => Array.isArray(f.pts)).map(f => f.pts.map(p => p.map(r2))),
+      neigh: LAGE.an ? (SI.neigh || []).map(L => L.map(p => Z(p).map(r2))) : SI.neigh || [],
+      fences: FENCES.filter(f => Array.isArray(f.pts)).map(f => f.pts.map(p => (LAGE.an ? Z(p) : p).map(r2))),
       orte: [
         { k: 'bachplatz', name: 'Sitzplatz am Bach', x: r2(terr[0]), y: r2(terr[1]), r: 1.8 },
         { k: 'feuer', name: 'alte Feuerstelle', x: FEUER[0], y: FEUER[1], r: 0.9 },
@@ -222,6 +250,7 @@ export const GGIDEEN = (() => {
   }
   // the generator asks here when a caller gives it no site: the garden of today, the planner's plants (once they are loaded)
   GBIDEEN.quelle = () => ({ site: GPLAN.site ? site0() : null, db: GPLAN.ready ? GPLAN.data.db : null });
+  if (LAGE.an) GBIDEEN.rahmen = GBLAGE.inZeichnung;
   // ---------------- garten-bestand (V20s): ideas that may take buildings of today away ----------------
   // Falko, 9.12.2026: „… wenn wirklich komplett anders aussehen können. Wenn man neue Gartenideen generiert.“ With the switch „Bestand
   // darf weichen“ an idea starts from the garden of today without one or two of its smaller buildings (seeded – the same seed, the same
@@ -346,7 +375,8 @@ export const GGIDEEN = (() => {
       tuer = d ? [d.x, d.y] : null;
     // the garage that a draft puts up elsewhere is the one of the later phases (gbau/gb_bestand.js) – longer than the slab the old one
     // stands on: its own footprint, laid on the slab's middle, the door at the end where it has it
-    const g = k === 'garage' && rects.length ? GBBEST.rechtecke(k, null)[0] : null;
+    const g0 = k === 'garage' && rects.length ? GBBEST.rechtecke(k, null)[0] : null,
+      g = g0 ? GBLAGE.rectZ(g0) : null;
     if (g) {
       const c = [0, 1].map(i => rects[0].reduce((a, p) => a + p[i], 0) / rects[0].length),
         a = (g.az * Math.PI) / 180;
@@ -402,7 +432,8 @@ export const GGIDEEN = (() => {
     if (!R1.length) return null;
     const cx = R1.reduce((a, r) => a + r.c[0], 0) / R1.length,
       cy = R1.reduce((a, r) => a + r.c[1], 0) / R1.length;
-    return { dx: Math.round((v.cx + v.dx - cx) * 100) / 100, dy: Math.round((v.cy + v.dy - cy) * 100) / 100, da: v.da };
+    const [x, y] = LAGE.nach(v.cx + v.dx, v.cy + v.dy); // lage: the idea's own coordinates → where it really is
+    return { dx: Math.round((x - cx) * 100) / 100, dy: Math.round((y - cy) * 100) / 100, da: v.da };
   }
   // the style's paint and roofing for the buildings of today that stand in this variant and may wear it (gbau/gb_umbau_rein.js stil)
   function farbenVon(gestalt, va) {
@@ -492,7 +523,10 @@ export const GGIDEEN = (() => {
     const W = new Set(weg),
       fort = s.buildings.filter(b => W.has(b.key)),
       nah = p => fort.some(b => inP(p, b.foot) || edgeD(p, b.foot) < 1.2),
-      R = dinge.map(d => GBBEST.rechtecke(d.key, null)[0]).filter(Boolean),
+      R = dinge
+        .map(d => GBBEST.rechtecke(d.key, null)[0])
+        .filter(Boolean)
+        .map(GBLAGE.rectZ),
       klein = p => R.some(r => inRect(r, p[0], p[1], 0.3));
     return Object.assign({}, s, {
       buildings: s.buildings.filter(b => !W.has(b.key)),
@@ -515,8 +549,9 @@ export const GGIDEEN = (() => {
       if (B && B.foot) F.push(GBREGELN.corners(it, [-B.foot.hx, B.foot.hx, -B.foot.hy, B.foot.hy]));
     }
     return dinge.filter(d => {
-      const r = GBBEST.rechtecke(d.key, null)[0];
-      if (!r) return false;
+      const r0 = GBBEST.rechtecke(d.key, null)[0];
+      if (!r0) return false;
+      const r = GBLAGE.rectZ(r0);
       const P = rectCorners(r);
       return F.some(f => GBREGELN.overlap(f, P)) || (idee.pflanzen || []).some(p => inRect(r, p.x, p.y, 0.5));
     });
@@ -584,8 +619,18 @@ export const GGIDEEN = (() => {
   // → { ok, entwurf, items, pflanzen } or { ok: false, warum }
   function zeige(idee, o = {}) {
     if (!idee || !Array.isArray(idee.items)) return { ok: false, warum: 'keine Idee' };
-    const items = idee.items.map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: Object.assign({}, it.o) })),
-      pflanzen = (idee.pflanzen || []).map(p => ({ id: p.id, x: p.x, y: p.y }));
+    // (lage: from the drawing's coordinates to where the garden lies)
+    const hin = e => {
+      const [x, y] = LAGE.nach(e.x, e.y);
+      return { x, y };
+    };
+    const items = idee.items.map(it => ({
+        typ: it.typ,
+        ...hin(it),
+        az: LAGE.az(it.az),
+        o: Object.assign({}, it.o),
+      })),
+      pflanzen = (idee.pflanzen || []).map(p => ({ id: p.id, ...hin(p) }));
     let entwurf = null;
     const GG = window.GG;
     if (GG && GG.entwurf && GG.entwurf.neu) {
@@ -773,7 +818,8 @@ export const GGIDEEN = (() => {
         const xs = its.map(i => i.x).sort((a, b) => a - b),
           ys = its.map(i => i.y).sort((a, b) => a - b),
           m = v => v[Math.floor(v.length / 2)];
-        requestAnimationFrame(() => GG.ansicht('vogel', { x: m(xs), y: m(ys), r: 46 }));
+        const [x, y] = LAGE.nach(m(xs), m(ys));
+        requestAnimationFrame(() => GG.ansicht('vogel', { x, y, r: 46 }));
       }
     } catch (e) {}
   };

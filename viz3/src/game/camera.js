@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { LATE } from '../core/late.js';
 import { cam, R, stage, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { markDirty } from '../core/assets.js';
 import { COL } from '../core/geo.js';
 import { RENDER, sizeMotion } from '../render/render.js';
@@ -15,6 +16,18 @@ export function setBob(b) {
   bob = b;
 }
 const TOP_FOV = 30;
+// lage (22.12.2026): what points up in the plan view, as a compass heading. North – but with the garden at its real place (?lage=echt) the
+// garden's own „up“, so that it stands upright in the picture as in Falko's drawing. Seen from high above the plan is a map of the valley: from
+// 250 m to 900 m it comes round to north; the strategy mode over the valley has north up at every height. Off: always north.
+//   topWelt(r, u)   a step on the screen (metres to the right, up) → the step on the ground (east, north)      topBild(x, y)   … and back
+export function topAz() {
+  if (!LAGE.an || document.body.dataset.strat) return 0;
+  const k = THREE.MathUtils.clamp(Math.log(900 / Math.max(1, P.th)) / Math.log(900 / 250), 0, 1);
+  return LAGE.az(0) * k * k * (3 - 2 * k);
+}
+const drehe = (x, y, a) => (a ? [x * Math.cos(a) + y * Math.sin(a), y * Math.cos(a) - x * Math.sin(a)] : [x, y]);
+export const topWelt = (r, u) => drehe(r, u, (topAz() * Math.PI) / 180);
+export const topBild = (x, y) => drehe(x, y, (-topAz() * Math.PI) / 180);
 function topH() {
   return P.th / (2 * Math.tan((TOP_FOV * Math.PI) / 360));
 } // camera height for a picture P.th metres tall
@@ -39,7 +52,10 @@ export function applyCam() {
     cam.near = Math.max(0.5, h * 0.04);
     cam.far = Math.max(FAR0(), h * 1.6);
     cam.updateProjectionMatrix();
-    cam.up.set(0, 0, -1);
+    {
+      const a = (topAz() * Math.PI) / 180; // lage
+      cam.up.set(Math.sin(a), 0, -Math.cos(a));
+    }
     // feat/strategie: over the Klinge (or the valley) the camera stands above the ground there, not above the garden's level – zoomed in
     // it sat in the forest's crowns (the garden is the modelled flat site at 0: unchanged there)
     const gz = window.RATSCHER && LATE.RATSCHER.ready ? KERN.ground(P.tx, P.ty) || 0 : 0;

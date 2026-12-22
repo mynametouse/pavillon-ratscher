@@ -9,7 +9,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { scene, V } from '../core/head.js';
 import { markDirty, patchSV } from '../core/assets.js';
 import { COL } from '../core/geo.js';
-import { HOF, RAMP } from './hof_hubert.js';
+import { colTurned, HOF, RAMP } from './hof_hubert.js';
 export const HOFCAR = (() => {
   const std = o => patchSV(new THREE.MeshStandardMaterial(o));
   const M = {
@@ -246,26 +246,33 @@ export const HOFCAR = (() => {
   root.rotation.y = (-HOF.car.az * Math.PI) / 180;
   scene.add(root);
   root.updateMatrixWorld(true);
-  COL.push([
-    HOF.car.x - 0.95,
-    HOF.car.x + 0.95,
-    HOF.car.y + YR - 0.05,
-    HOF.car.y + YF + 0.05,
-    0,
-    1.6,
-    'car',
-    null,
-    null,
-  ]);
+  // a point of the car's frame (x right, y forward) in site coordinates, wherever it heads (lage: along the workshop)
+  const ca = Math.cos((HOF.car.az * Math.PI) / 180),
+    sa = Math.sin((HOF.car.az * Math.PI) / 180),
+    on = (x, y) => [HOF.car.x + x * ca + y * sa, HOF.car.y - x * sa + y * ca];
+  if (HOF.car.az) colTurned(HOF.car.x, HOF.car.y, ca, -sa, -0.95, 0.95, YR - 0.05, YF + 0.05, 0, 1.6, 'car');
+  else
+    COL.push([
+      HOF.car.x - 0.95,
+      HOF.car.x + 0.95,
+      HOF.car.y + YR - 0.05,
+      HOF.car.y + YF + 0.05,
+      0,
+      1.6,
+      'car',
+      null,
+      null,
+    ]);
   hinge.traverse(o => (o.userData.noMerge = true));
   // where Hubert stands to work at the engine (in front of the car), at a wheel, at the boot – site coordinates
   const S = {
     root,
     hinge,
     open: 0,
-    front: [HOF.car.x, HOF.car.y + YF + 0.55],
-    side: [HOF.car.x - 1.25, HOF.car.y + AF],
-    rear: [HOF.car.x + 0.2, HOF.car.y + YR - 0.6],
+    front: HOF.car.az ? on(0, YF + 0.55) : [HOF.car.x, HOF.car.y + YF + 0.55],
+    side: HOF.car.az ? on(-1.25, AF) : [HOF.car.x - 1.25, HOF.car.y + AF],
+    rear: HOF.car.az ? on(0.2, YR - 0.6) : [HOF.car.x + 0.2, HOF.car.y + YR - 0.6],
+    guest: on(1.6, AF + 0.5), // beside the bonnet on the garden side: where Ronald stands and talks (npc/life.js, lage)
     // k: 0 shut … 1 open (about 62°)
     bonnet(k) {
       k = Math.max(0, Math.min(1, k));

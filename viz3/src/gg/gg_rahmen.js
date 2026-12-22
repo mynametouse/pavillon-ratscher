@@ -17,6 +17,8 @@ import { P } from '../game/walkable.js';
 import { HUD } from '../game/hud.js';
 import { toast } from '../audio/audio.js';
 import { SITEPLAN } from '../world/siteplan.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { GBLAGE } from '../gbau/gb_lage.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GPKALENDER } from '../gplan/gp_kalender.js';
 import { GBAU } from '../gbau/gb_modus.js';
@@ -365,9 +367,12 @@ export const GG = (() => {
       vw = Math.max(160, W - L - R),
       vh = Math.max(160, H - top - bot);
     P.th = Math.min(Math.max(((by[1] - by[0]) * H) / vh, ((bx[1] - bx[0]) * H) / vw) * 1.04, 168);
-    const mpp = P.th / H;
-    P.tx = (bx[0] + bx[1]) / 2 - ((L - R) / 2) * mpp;
-    P.ty = (by[0] + by[1]) / 2 + ((top - bot) / 2) * mpp;
+    const mpp = P.th / H,
+      // lage: the garden's middle where it lies, the free part of the picture right and up on the screen
+      m = LAGE.nach((bx[0] + bx[1]) / 2, (by[0] + by[1]) / 2),
+      s = SITEPLAN.topWelt(-((L - R) / 2) * mpp, ((top - bot) / 2) * mpp);
+    P.tx = m[0] + s[0];
+    P.ty = m[1] + s[1];
     markDirty(true);
     if (SITEPLAN.S.on) SITEPLAN.drawOverlay();
   }
@@ -381,7 +386,7 @@ export const GG = (() => {
     markDirty(true);
   }
   // the whole garden from above: x, y, z of the middle, distance, elevation, direction
-  const GANZ = [2, -4, 1, 68, 38, 250];
+  const GANZ = [...LAGE.nach(2, -4), 1, 68, 38, LAGE.az(250)];
   const mitte = pts => pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length], [0, 0]);
   // a building of today: { key, name, h, c: its middle }
   function bestand(key) {
@@ -434,7 +439,7 @@ export const GG = (() => {
       else if (xy) schau(o.x, o.y, 1, o.r || 22, 26);
       else if (pf) schau(pf.x, pf.y, 1, 16, 24);
       else if (b) schau(b.c[0], b.c[1], 1.4, 26, 22);
-      else if (s && s.art === 'pavillon') schau(3.4, 2.4, 3.2, 24, 14, 225);
+      else if (s && s.art === 'pavillon') schau(...LAGE.nach(3.4, 2.4), 3.2, 24, 14, LAGE.az(225));
     } else {
       const stell = (x, y, yaw) => {
         P.x = x;
@@ -1095,12 +1100,13 @@ export const GG = (() => {
     if (G.on && performance.now() - ziehT < 400) MOTION.lastMove = performance.now();
   });
   // an arrow key as a way on the ground: the plan has east to the right and north up; the Vogelblick the site's axis nearest to the look
+  // (lage: the garden's own axes, as the plan shows them)
   let pfeilLetzter = { wer: '', t: 0 };
   function pfeilWeg(k, m) {
     let ux = 0,
       uy = 1;
     if (P.mode === 'orbit') {
-      const a = (P.az * Math.PI) / 180,
+      const a = ((P.az - GBLAGE.achse) * Math.PI) / 180,
         fx = -Math.sin(a),
         fy = -Math.cos(a);
       if (Math.abs(fx) > Math.abs(fy)) {
@@ -1114,7 +1120,7 @@ export const GG = (() => {
     const rx = uy,
       ry = -ux,
       w = k === 'arrowleft' ? [-rx, -ry] : k === 'arrowright' ? [rx, ry] : k === 'arrowup' ? [ux, uy] : [-ux, -uy];
-    return [w[0] * m, w[1] * m];
+    return GBLAGE.vek(w[0] * m, w[1] * m);
   }
   // ---------------- keys: the mode's own first, only walking and acting reach the game ----------------
   const GAME_KEYS = new Set([
@@ -1226,10 +1232,10 @@ export const GG = (() => {
         if (G.sel.art === 'bau') {
           const it = GBAU.state.items.find(q => q.id === G.sel.id);
           if (it)
-            ok = GBAU.setze(it.id, {
-              x: Math.round((it.x + d[0]) * 100) / 100,
-              y: Math.round((it.y + d[1]) * 100) / 100,
-            });
+            ok = GBAU.setze(
+              it.id,
+              (([x, y]) => ({ x, y }))(GBLAGE.rund(it.x + d[0], it.y + d[1], v => Math.round(v * 100) / 100))
+            );
         } else if (window.GGBEST && window.GGBEST.schiebe) ok = safe(() => window.GGBEST.schiebe(G.sel, d), false);
         if (ok) {
           // the push before this one (the same thing, a moment ago) and this one are one step

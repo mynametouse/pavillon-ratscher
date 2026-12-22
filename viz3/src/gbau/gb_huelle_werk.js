@@ -8,12 +8,14 @@
 //   GBHWERK.was(L, c)             the change in words: „Fenster im Süden neu, Tür im Westen zu“
 // Prices as gbau/gb_liste.js (rough guide values of 2026, material only), hours for two people with hand tools – both assumed.
 import { GBHREIN } from './gb_huelle_rein.js';
+import { GPSUN } from '../gplan/gplan_sun.js';
 export const GBHWERK = (() => {
   const R = GBHREIN,
     de = (v, n = 2) => (+v).toFixed(n).replace('.', ','),
     r2 = v => Math.round(v * 100) / 100;
   const RICHT = ['Nord', 'Nordost', 'Ost', 'Südost', 'Süd', 'Südwest', 'West', 'Nordwest'];
-  const seite = W => (W.n ? RICHT[Math.round(((Math.atan2(W.n[0], W.n[1]) * 180) / Math.PI + 360) / 45) % 8] : W.id);
+  const seite = W =>
+    W.n ? RICHT[Math.round((GPSUN.wahr((Math.atan2(W.n[0], W.n[1]) * 180) / Math.PI) + 360) / 45) % 8] : W.id;
   const mass = q => `${q.b} × ${q.h} cm`;
   function rat(W, e, grenze) {
     const out = [],

@@ -12,6 +12,7 @@
 //   GBPASSUNG.S                            { ms, n }: the time the measuring took so far, the walls measured (tests)
 import * as THREE from 'three';
 import { BUILD, PHN } from '../core/geo.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { HAUSWAENDE } from '../garden/site_base.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBPASSREIN as PR } from './gb_passung_rein.js';
@@ -123,12 +124,29 @@ export const GBPASSUNG = (() => {
     ],
     ruhe: {},
   };
+  // lage: the drawing's walls and triangles where the pavilion really stands
+  const hierW = w => {
+    if (!LAGE.an) return w;
+    const a = LAGE.nach(w.a[0], w.a[1]),
+      n = LAGE.nach(w.a[0] + w.n[0], w.a[1] + w.n[1]);
+    return { a, b: LAGE.nach(w.b[0], w.b[1]), n: [n[0] - a[0], n[1] - a[1]] };
+  };
+  const hierT = T => {
+    if (LAGE.an)
+      for (let i = 0; i + 2 < T.length; i += 3) {
+        const p = LAGE.nach(T[i], T[i + 1]);
+        T[i] = p[0];
+        T[i + 1] = p[1];
+      }
+    return T;
+  };
   function waendePavillon() {
     const A = window.VARIANT === 'A',
       k = A ? 'A' : 'B',
-      T = () => PAV['T' + k] || (PAV['T' + k] = PR.dreiecke(A ? PAV.parts.concat(PAV.turm) : PAV.parts));
-    return PAV.W.map((w, i) => {
-      const r = (PAV.ruhe[k + i] = PAV.ruhe[k + i] || Object.assign({}, w));
+      T = () => PAV['T' + k] || (PAV['T' + k] = hierT(PR.dreiecke(A ? PAV.parts.concat(PAV.turm) : PAV.parts)));
+    return PAV.W.map((w0, i) => {
+      const w = hierW(w0),
+        r = (PAV.ruhe[k + i] = PAV.ruhe[k + i] || Object.assign({}, w));
       return PR.mitGitter({ a: w.a, b: w.b, n: w.n, art: 'wand', oeff: [] }, r, T);
     });
   }

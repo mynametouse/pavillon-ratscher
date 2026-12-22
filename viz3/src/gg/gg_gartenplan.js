@@ -13,6 +13,7 @@ import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { P } from '../game/walkable.js';
 import { toast } from '../audio/audio.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GBAU } from '../gbau/gb_modus.js';
@@ -58,14 +59,16 @@ export const GGGARTENPLAN = (() => {
   // ---------------- pictures of the views ----------------
   // the middle of the garden and a distance that shows it whole
   function garten() {
-    const b = safe(() => GPLAN.site().boundary, null) || [];
-    if (b.length < 3) return { cx: 0, cy: -20, r: 60 };
+    // (lage: measured along the garden's own axes)
+    const b = (safe(() => GPLAN.site().boundary, null) || []).map(p => LAGE.zurueck(p[0], p[1]));
+    if (b.length < 3) return (([cx, cy]) => ({ cx, cy, r: 60 }))(LAGE.nach(0, -20));
     const xs = b.map(p => p[0]),
       ys = b.map(p => p[1]),
       cx = (Math.min(...xs) + Math.max(...xs)) / 2,
       cy = (Math.min(...ys) + Math.max(...ys)) / 2,
       d = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-    return { cx, cy, r: clamp(d * 0.85, 30, 90) };
+    const m = LAGE.nach(cx, cy);
+    return { cx: m[0], cy: m[1], r: clamp(d * 0.85, 30, 90) };
   }
   // the things to show: the chosen one, then the biggest buildings (closed or open), at most n
   function dinge(n) {
@@ -90,7 +93,7 @@ export const GGGARTENPLAN = (() => {
           titel: 'Vogelblick über den ganzen Garten',
           tgt: [g.cx, g.cy, boden(g.cx, g.cy) + 1],
           r: g.r,
-          az: 205,
+          az: LAGE.az(205),
           el: 36,
         },
       ];

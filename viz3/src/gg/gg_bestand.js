@@ -58,6 +58,7 @@ import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBBESTREIN } from '../gbau/gb_bestand_rein.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GBLAGE } from '../gbau/gb_lage.js';
 export const GGBEST = (() => {
   let GGr = null;
   // garten-tempo (V20u): „Verschieben“ is on for what is chosen (S.an: its key) unless its button switched it off (S.aus) – Falko,
@@ -126,7 +127,7 @@ export const GGBEST = (() => {
   // ---------------- the trees of today in the garden (garden/trees.js BAUMREG; site.js [x, y, crown radius, height, kind]) ----------------
   function baeume() {
     const T = (window.SITE && window.SITE.trees) || [],
-      bd = window.SITE && window.SITE.garden,
+      bd = GBLAGE.garten, // (lage: where it lies)
       R = window.GPLAN && window.GPLAN.RULES,
       out = [];
     if (!window.BAUMREG || !bd || !R) return out;
@@ -280,7 +281,10 @@ export const GGBEST = (() => {
     if (!c || c.weg || !(c.dx || c.dy || c.da) || istBaum(k) || !gibt(k) || GBBEST.fest(k)) return false;
     const neu = SITEPLAN.siteState(),
       g = GBBEST.basis(k),
-      ziel = { dx: r2(g.dx + c.dx), dy: r2(g.dy + c.dy), da: r2(g.da + c.da) };
+      // (lage: a building's offsets count from where it stands today – its module may have put it there turned)
+      h = !istDing(k) && SITEPLAN.heim ? SITEPLAN.heim(k) : { dx: 0, dy: 0, da: 0 },
+      rV = GBLAGE.an ? v => Math.round(v * 1e6) / 1e6 : r2,
+      ziel = { dx: rV(g.dx - h.dx + c.dx), dy: rV(g.dy - h.dy + c.dy), da: r2(g.da - h.da + c.da) };
     if (istDing(k)) {
       neu.heute = neu.heute || {};
       neu.heute.ding = Object.assign({}, neu.heute.ding, { [k.slice(2)]: ziel });
@@ -357,8 +361,7 @@ export const GGBEST = (() => {
     const k = keyVon(s);
     if (!k || !gibt(k) || GBBEST.weg(k) || GBBEST.fest(k) || GBBEST.fehlt(k)) return false;
     const c = aendOf(k);
-    c.dx = Math.round((c.dx + d[0]) * 20) / 20;
-    c.dy = Math.round((c.dy + d[1]) * 20) / 20;
+    [c.dx, c.dy] = GBLAGE.schub(c.dx + d[0], c.dy + d[1], v => Math.round(v * 20) / 20);
     return setze(k, c);
   }
   function abreissen(k, aus = true) {
@@ -396,7 +399,9 @@ export const GGBEST = (() => {
     // the long side of the new thing along the long side of the old one
     const lang = U.w >= U.d,
       o = GBKAT.opts(typ, { w: lang ? U.w : U.d, d: lang ? U.d : U.w }),
-      az = (((Math.round(lang ? U.az : U.az + 90) % 360) + 360) % 360) | 0;
+      az = GBLAGE.an
+        ? GBLAGE.azRund(lang ? U.az : U.az + 90)
+        : (((Math.round(lang ? U.az : U.az + 90) % 360) + 360) % 360) | 0;
     let id = 0;
     const tu = () => {
       abreissen(k, true);
@@ -460,10 +465,8 @@ export const GGBEST = (() => {
   function lauf(gp) {
     const Z = S.zieht;
     if (!Z || !gp) return;
-    const c = Object.assign({}, Z.c0, {
-      dx: Math.round((Z.c0.dx + gp[0] - Z.x0) * 20) / 20,
-      dy: Math.round((Z.c0.dy + gp[1] - Z.y0) * 20) / 20,
-    });
+    const s5 = GBLAGE.schub(Z.c0.dx + gp[0] - Z.x0, Z.c0.dy + gp[1] - Z.y0, v => Math.round(v * 20) / 20),
+      c = Object.assign({}, Z.c0, { dx: s5[0], dy: s5[1] });
     if (Z.c && Z.c.dx === c.dx && Z.c.dy === c.dy) return;
     Z.c = c;
     // garten-tempo (V20u): the shadow map (as costly as a frame of everything) follows four times a second, and when it is let go
@@ -1031,9 +1034,8 @@ export const GGBEST = (() => {
   function setzeBaum(gp) {
     const art = armB();
     if (!art || !gp) return false;
-    const x = Math.round(gp[0] * 10) / 10,
-      y = Math.round(gp[1] * 10) / 10,
-      bd = window.SITE && window.SITE.garden,
+    const [x, y] = GBLAGE.rund(gp[0], gp[1], v => Math.round(v * 10) / 10),
+      bd = GBLAGE.garten,
       R = window.GPLAN && window.GPLAN.RULES,
       St = window.GPLAN && window.GPLAN.site ? window.GPLAN.site() : null;
     // the garden's own trees stand in it or right at its boundary (baeume above)

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { LATE } from '../core/late.js';
 import { SAVE } from '../core/save.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { $, cam, scene, V, varOk } from '../core/head.js';
 import { loadModel, markDirty, MODELS, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
@@ -537,8 +538,8 @@ function duplicateSel() {
 function addItem(type) {
   const a = (P.yaw * Math.PI) / 180;
   const d = 1.8;
-  const x = P.mode === 'walk' ? P.x + Math.sin(a) * d : 2,
-    y = P.mode === 'walk' ? P.y + Math.cos(a) * d : 2;
+  const x = P.mode === 'walk' ? P.x + Math.sin(a) * d : LAGE.C[0],
+    y = P.mode === 'walk' ? P.y + Math.cos(a) * d : LAGE.C[1];
   const z0 = P.mode === 'walk' ? P.feet : 0;
   const it = spawnItem(type, x, y, z0, (P.yaw + 180) % 360, n => {
     n.z =
@@ -562,22 +563,44 @@ function itemHome(it) {
   const B = it.bld && window.BUILD && BUILD[it.bld];
   if (!B || (!B.dx && !B.dy && !B.da)) return o;
   const [x, y] = B.tf(o.x, o.y);
-  return { x, y, z: o.z, rot: (((o.rot + (it.kind === 'proc' ? -B.da : B.da)) % 360) + 360) % 360 };
+  return { x, y, z: o.z, rot: (((o.rot + (it.kind === 'glb' ? B.da : -B.da)) % 360) + 360) % 360 };
 }
 const angDiff = (a, b) => Math.abs(((((a - b) % 360) + 540) % 360) - 180);
+// lage (22.12.2026): a stored layout keeps the coordinates of the garden's drawing, turned garden or not – so what was arranged before ?lage=echt fits,
+// and nothing has to be converted. zuLage: a place { x, y, z, rot } of the drawing → where it is now; vonLage: … and back. Furniture in a building of
+// today goes with that building (ORT.lies / ORT.merke, game/walkable.js: [x, y, turn in degrees counter-clockwise]), anything else with the garden.
+// (rot: models count counter-clockwise, built pieces clockwise)
+const lies = (x, y) => (window.ORT && window.ORT.lies ? window.ORT.lies(x, y) : [...LAGE.nach(x, y), LAGE.PHI]);
+const merke = (x, y) => (window.ORT && window.ORT.merke ? window.ORT.merke(x, y) : [...LAGE.zurueck(x, y), -LAGE.PHI]);
+const istGlb = type => !PROC[type] && !type.startsWith('grp');
+const versetzt = (o, glb, f) => {
+  const [x, y, w] = f(o.x, o.y);
+  return Object.assign({}, o, {
+    x: +x.toFixed(3),
+    y: +y.toFixed(3),
+    rot: +((((o.rot + (glb ? w : -w)) % 360) + 360) % 360).toFixed(2),
+  });
+};
+const zuLage = (o, glb) => (LAGE.an ? versetzt(o, glb, lies) : o);
+const vonLage = (o, glb) => (LAGE.an ? versetzt(o, glb, merke) : o);
 function layoutState() {
   const moved = {},
     removed = [],
     added = [];
   for (const it of ITEMS)
     if (it.added && !it.removed)
-      added.push({
-        type: it.type,
-        x: +it.x.toFixed(3),
-        y: +it.y.toFixed(3),
-        z: +it.z.toFixed(3),
-        rot: +(+it.rot).toFixed(2),
-      });
+      added.push(
+        vonLage(
+          {
+            type: it.type,
+            x: +it.x.toFixed(3),
+            y: +it.y.toFixed(3),
+            z: +it.z.toFixed(3),
+            rot: +(+it.rot).toFixed(2),
+          },
+          it.kind === 'glb'
+        )
+      );
   for (const it0 of window.GLB_PLACED || []) {
     const it = !it0.registered && it0.pending ? Object.assign({}, it0, it0.pending) : it0,
       h = itemHome(it0);
@@ -589,7 +612,10 @@ function layoutState() {
       Math.abs(it.z - h.z) > 1e-3 ||
       angDiff(it.rot, h.rot) > 0.01
     )
-      moved[it0.key] = { x: +it.x.toFixed(3), y: +it.y.toFixed(3), z: +it.z.toFixed(3), rot: +(+it.rot).toFixed(2) };
+      moved[it0.key] = vonLage(
+        { x: +it.x.toFixed(3), y: +it.y.toFixed(3), z: +it.z.toFixed(3), rot: +(+it.rot).toFixed(2) },
+        it0.kind === 'glb'
+      );
   }
   return { v: 1, moved, removed, added };
 }
@@ -623,7 +649,8 @@ function applyLayout(L) {
   for (const it of window.GLB_PLACED || []) {
     const h = itemHome(it);
     if (!h) continue;
-    const st = Object.assign({ removed: false }, h, L.moved[it.key] || {});
+    const mv0 = L.moved[it.key],
+      st = Object.assign({ removed: false }, h, mv0 ? zuLage(mv0, it.kind === 'glb') : {});
     if (L.removed.includes(it.key)) st.removed = true;
     if (it.registered && it.root) {
       Object.assign(it, st);
@@ -631,7 +658,10 @@ function applyLayout(L) {
       applyItem(it);
     } else it.pending = st;
   }
-  for (const a of L.added) spawnItem(a.type, a.x, a.y, a.z, a.rot, () => rebuildGrids());
+  for (const a0 of L.added) {
+    const a = zuLage(a0, istGlb(a0.type));
+    spawnItem(a.type, a.x, a.y, a.z, a.rot, () => rebuildGrids());
+  }
   select(null);
   rebuildGrids();
   setTimeout(rebuildGrids, 1500);

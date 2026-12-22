@@ -6,12 +6,16 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { LATE } from '../core/late.js';
 import { $, cam, scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { ANISO, FIGSH, markDirty, patchSV, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { B, beam, COL, hingeDoor, PH, PH_END, phase, tagPh } from '../core/geo.js';
 import { placeGLB } from '../pavilion/interior.js';
 import { S0, sun, sunDir } from '../garden/env.js';
 import { gB, MATS } from '../garden/site_base.js';
+import { NACHBARN } from '../garden/nachbarn_echt.js';
+import { colTurned, colWall, setDown } from '../garden/hof_hubert.js';
+import { RONALD } from '../garden/ronald.js';
 import { RENDER } from '../render/render.js';
 import { nearDoor, P, poseDoor, rebuildGrids } from '../game/walkable.js';
 import { audio } from '../audio/audio.js';
@@ -356,13 +360,23 @@ function makeTractor() {
 // ---- paddock on the east neighbour's land: since 23.10.2026 further south, at the height of the garden's southern boundary (Falko:
 // "Seine Ziegen sind weiter südlich: etwa auf der Höhe der Südgrenze von Falkos Grundstück, dort eingezäunt"); the gate on the west side
 // (gy0 … gy1) faces the garden's south-east corner. Everything in the paddock (shelter, hay, trough, salt lick) is placed relative to it.
-export const PAD = { x0: 19.5, x1: 34, y0: -52, y1: -33.5, gy0: -41.6, gy1: -39.2 };
+// lage (22.12.2026, ?lage=echt): the pasture lies round the two roofs on Ronald's meadow (garden/ronald.js, garden/nachbarn_echt.js); its fence runs
+// along the roofs, PAD stays the upright box inside it the tasks reckon with, the shelter – under the yellow roof – in its north-east corner
+export const PAD = RONALD
+  ? Object.assign({}, RONALD.pad)
+  : { x0: 19.5, x1: 34, y0: -52, y1: -33.5, gy0: -41.6, gy1: -39.2 };
 PAD.gy = (PAD.gy0 + PAD.gy1) / 2;
 PAD.hay = [PAD.x1 - 2.4, PAD.y1 - 1.25]; // the hay in the shelter (north-east corner, open to the west)
 PAD.rack = [PAD.x1 - 4.6, PAD.y1 - 2.2]; // in front of the shelter: where the hay goes for the goats
 PAD.trough = [PAD.x0 + 4.6, PAD.y0 + 5.9];
+if (RONALD) {
+  const h = RONALD.hay;
+  PAD.hay = RONALD.W((h.a0 + h.a1) / 2, (h.b0 + h.b1) / 2);
+  PAD.rack = RONALD.W(...RONALD.rack);
+}
 window.NPC_PAD = PAD;
-{
+if (RONALD) weideEcht();
+else {
   const post = (x, y) => B(x - 0.06, x + 0.06, y - 0.06, y + 0.06, 0, 1.25, MAT.plank, { col: false, grain: 'z' });
   const rail = (x0, y0, x1, y1) => {
     for (const z of [0.5, 1.0]) beam([x0, y0, z], [x1, y1, z], 0.04, 0.1, MAT.plank);
@@ -475,29 +489,179 @@ window.NPC_PAD = PAD;
   B(tx - 0.55, tx + 0.55, ty - 0.35, ty + 0.35, 0.38, 0.4, NM.water, { col: false, cast: false });
   B(PAD.x0 + 1.0, PAD.x0 + 1.9, PAD.y0 + 4.0, PAD.y0 + 4.5, 0, 0.9, MAT.plank, { col: true }); // Pfahl für den Salzleckstein
 }
+// ---- lage: the pasture at its real place: post and rail along the roofs, the gate to Falko's garden, hay, rack, trough under and by the roof ----
+function weideEcht() {
+  const { W, AZ, fence: F, gate: G, canopy: C, white, grey } = RONALD,
+    az = (AZ * Math.PI) / 180,
+    ea = [Math.cos(az), -Math.sin(az)], // across (east-south-east)
+    eb = [Math.sin(az), Math.cos(az)]; // along the roofs (north-north-east)
+  const side = (p, q) => {
+    const n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 2.5));
+    for (let k = 0; k <= n; k++) {
+      const x = p[0] + ((q[0] - p[0]) * k) / n,
+        y = p[1] + ((q[1] - p[1]) * k) / n;
+      B(x - 0.06, x + 0.06, y - 0.06, y + 0.06, 0, 1.25, MAT.plank, { col: false, grain: 'z' });
+    }
+    for (const z of [0.5, 1.0]) beam([...p, z], [...q, z], 0.04, 0.1, MAT.plank);
+    colWall(p, q, 0.16, 0, 1.2, 'fence');
+  };
+  const gn = [G.c[0] + (eb[0] * G.w) / 2, G.c[1] + (eb[1] * G.w) / 2],
+    gs = [G.c[0] - (eb[0] * G.w) / 2, G.c[1] - (eb[1] * G.w) / 2];
+  side(W(F.a0, F.b0), gs);
+  side(gn, W(F.a0, F.b1));
+  side(W(F.a0, F.b1), W(white.a0, F.b1)); // to the white roof's west wall …
+  side(W(grey.a1, F.b1), W(F.a1, F.b1)); // … and on from the grey shed's east wall
+  side(W(F.a1, F.b1), W(F.a1, F.b0));
+  side(W(F.a1, F.b0), W(F.a0, F.b0));
+  // the farm gate as of old: hinged at the north post, swings into the pasture, stands open until Ronald shuts it
+  {
+    const gl = new THREE.Group(),
+      gw = 2.34,
+      gh = 1.12;
+    for (const x of [0.04, gw - 0.05]) gB(gl, x - 0.04, x + 0.04, -0.03, 0.03, 0.04, gh, MAT.plank, { grain: 'z' });
+    for (const z of [0.16, 0.58, 1.0]) gB(gl, 0.0, gw, -0.025, 0.025, z, z + 0.1, MAT.plank, { grain: 'x' });
+    const m = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(gw - 0.14, 0.84), 0.09, 0.035), MAT.plank);
+    m.position.set(gw / 2, 0.68, 0);
+    m.rotation.z = Math.atan2(0.84, gw - 0.14);
+    m.castShadow = m.receiveShadow = true;
+    gl.add(m);
+    const d = hingeDoor('paddockgate', gl, {
+      hx: gn[0] - eb[0] * 0.02,
+      hy: gn[1] - eb[1] * 0.02,
+      a: [-eb[0], -eb[1]],
+      w: gw,
+      sign: 1,
+      z0: 0,
+      z1: gh,
+      thick: 0.06,
+    });
+    d.label = 'Gatter';
+    d.r = 1.9;
+    d.t = d.target = 1;
+    poseDoor(d);
+  }
+  // hay along the roof's north wall, the rack, the trough: built upright about (0, 0), set down in the roofs' frame
+  const at = (a, b, build) => {
+    const n0 = scene.children.length,
+      c0 = COL.length;
+    build();
+    setDown(n0, c0, [0, 0], W(a, b), AZ);
+  };
+  const h = RONALD.hay,
+    hw = (h.a1 - h.a0) / 2,
+    hd = (h.b1 - h.b0) / 2;
+  at((h.a0 + h.a1) / 2, (h.b0 + h.b1) / 2, () => {
+    B(-hw, hw, -hd, hd, 0, 0.55, NM.hay, { col: true });
+    B(-hw + 0.05, hw - 0.1, -hd - 0.12, hd, 0.55, 0.68, NM.hay, { col: false, cast: false });
+  });
+  at(...RONALD.rack, () => {
+    for (const x of [-0.75, 0.75])
+      for (const y of [-0.3, 0.3])
+        B(x - 0.04, x + 0.04, y - 0.04, y + 0.04, 0, 1.1, MAT.kvh, { col: false, grain: 'z' });
+    B(-0.8, 0.8, -0.32, 0.32, 0.38, 0.44, MAT.plank, { col: false, grain: 'x' });
+    for (let k = 0; k < 8; k++)
+      for (const s of [-1, 1])
+        beam([-0.7 + k * 0.2, s * 0.3, 0.45], [-0.7 + k * 0.2, s * 0.42, 1.08], 0.025, 0.025, MAT.plank);
+    for (const s of [-1, 1]) B(-0.8, 0.8, s * 0.42 - 0.03, s * 0.42 + 0.03, 1.04, 1.1, MAT.plank, { col: false });
+    COL.push([-0.8, 0.8, -0.45, 0.45, 0, 1.1, 'furn', null, null]);
+  });
+  const [tx, ty] = PAD.trough;
+  B(tx - 0.6, tx + 0.6, ty - 0.4, ty + 0.4, 0, 0.45, NM.trough, { col: true });
+  B(tx - 0.55, tx + 0.55, ty - 0.35, ty + 0.35, 0.38, 0.4, NM.water, { col: false, cast: false });
+  const lick = W(C.a0 - 3.2, 1.6); // the post with the salt lick
+  B(lick[0] - 0.09, lick[0] + 0.09, lick[1] - 0.09, lick[1] + 0.09, 0, 0.9, MAT.plank, { col: true, grain: 'z' });
+  B(
+    lick[0] - 0.12,
+    lick[0] + 0.12,
+    lick[1] - 0.1,
+    lick[1] + 0.1,
+    0.9,
+    1.1,
+    plain({ color: 0xd9d2c6, roughness: 0.6 }),
+    {
+      col: false,
+    }
+  );
+  // whether one can walk straight from p to q in the pasture: not through the sheds nor the walls under the roof
+  PAD.free = (p, q) => {
+    const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.4);
+    for (let k = 1; k <= n; k++) {
+      const x = p[0] + ((q[0] - p[0]) * k) / n,
+        y = p[1] + ((q[1] - p[1]) * k) / n,
+        [a, b] = RONALD.AB(x, y);
+      if (
+        RONALD.inSheds(x, y, 0.45) ||
+        (Math.abs(a - C.a1) < 0.4 && b > C.b0 - 0.3 && b < C.b1 + 0.4) ||
+        (Math.abs(x - tx) < 0.85 && Math.abs(y - ty) < 0.65) ||
+        (Math.abs(a - RONALD.rack[0]) < 1.0 && Math.abs(b - RONALD.rack[1]) < 0.6) ||
+        RONALD.posts.some(q => Math.hypot(a - q[0], b - q[1]) < 0.35)
+      )
+        return false;
+    }
+    return true;
+  };
+  // a place in the pasture (a goat's next one), m metres from the fence
+  PAD.spot = m => {
+    for (let k = 0; k < 20; k++) {
+      const [x, y] = W(
+        F.a0 + m + Math.random() * (F.a1 - F.a0 - 2 * m),
+        F.b0 + m + Math.random() * (F.b1 - F.b0 - 2 * m)
+      );
+      if (!RONALD.inSheds(x, y, 0.8)) return [x, y];
+    }
+    return W(-6, -6);
+  };
+  // where one goes round something: by the roof's open south side, or over the open grass
+  PAD.vias = [W(-0.5, C.b0 - 1.6), W(-5.2, 0.6), W(-6, -6.5), W(-10, -9), W(-9, 2.5), W(5.5, -6)];
+  PAD.via = PAD.vias[0];
+  PAD.round = (p, q) => PAD.vias.find(v => PAD.free(p, v) && PAD.free(v, q)) || PAD.via;
+  PAD.dir = { ea, eb, az };
+  PAD.mend = W(F.a0, RONALD.AB(...G.c)[1] + 3.6); // the rotten piece of fence north of the gate (amt/amt_world.js)
+}
 // ---- Hubert's side: tractor parked by the northern shed, a woodpile, a bench ----
+const HE = LAGE.an ? NACHBARN.HUBERT : null; // lage: his yard at its real place
+const THOME = HE ? HE.tractor : { x: -15.1, y: 27.2, az: 20 };
 export const TRACTOR = makeTractor();
-TRACTOR.g.position.copy(V(-15.1, 27.2, 0));
-TRACTOR.g.rotation.y = -((20 * Math.PI) / 180);
+TRACTOR.g.position.copy(V(THOME.x, THOME.y, 0));
+TRACTOR.g.rotation.y = -((THOME.az * Math.PI) / 180);
 scene.add(TRACTOR.g);
-COL.push([-16.5, -13.7, 25.3, 29.1, 0, 1.8, 'tractor', null, null]);
+if (HE) {
+  const a = (THOME.az * Math.PI) / 180;
+  colTurned(THOME.x, THOME.y, Math.cos(a), -Math.sin(a), -1.05, 1.05, -1.3, 1.75, 0, 1.8, 'tractor');
+} else COL.push([-16.5, -13.7, 25.3, 29.1, 0, 1.8, 'tractor', null, null]);
 // its collider at home is lowered out of reach while it is away (the grid keeps the entry; only its height changes)
 const TRACTOR_COL = COL[COL.length - 1];
 export function tractorCol(home) {
   TRACTOR_COL[4] = home ? 0 : -20;
   TRACTOR_COL[5] = home ? 1.8 : -19;
 }
-B(-16, -13, 15.7, 16.9, 0, 1.3, MAT.logs, { col: true });
-B(-15.9, -13.1, 15.8, 16.8, 1.3, 1.45, MAT.plank, { col: false });
-placeGLB('tyre_old', { x: -17.35, y: 28.6, z: 0, face: 35 });
-placeGLB('jerrycan', { x: -17.0, y: 29.45, z: 0, face: 70 });
-B(-13.45, -13.05, -0.85, 0.65, 0.42, 0.47, MAT.plank, { col: true, grain: 'y' });
-for (const y of [-0.75, 0.55]) B(-13.4, -13.1, y - 0.04, y + 0.04, 0, 0.42, MAT.plank, { col: false, grain: 'z' }); // V15: runs north–south, so who sits on it looks east into the garden
+// (what stands by Falko's boundary keeps its place to his garden: with the garden at its real place it is set down turned with it)
+const amGarten = (x, y, build) => {
+  const n0 = scene.children.length,
+    c0 = COL.length;
+  build();
+  if (LAGE.an) setDown(n0, c0, [x, y], LAGE.nach(x, y), LAGE.az(0));
+};
+amGarten(-14.5, 16.3, () => {
+  B(-16, -13, 15.7, 16.9, 0, 1.3, MAT.logs, { col: true });
+  B(-15.9, -13.1, 15.8, 16.8, 1.3, 1.45, MAT.plank, { col: false });
+});
+placeGLB('tyre_old', HE ? { x: -9.3, y: 33.4, z: 0, face: 35 } : { x: -17.35, y: 28.6, z: 0, face: 35 });
+placeGLB('jerrycan', HE ? { x: -8.5, y: 33.3, z: 0, face: 70 } : { x: -17.0, y: 29.45, z: 0, face: 70 });
+amGarten(-13.25, -0.1, () => {
+  B(-13.45, -13.05, -0.85, 0.65, 0.42, 0.47, MAT.plank, { col: true, grain: 'y' });
+  for (const y of [-0.75, 0.55]) B(-13.4, -13.1, y - 0.04, y + 0.04, 0, 0.42, MAT.plank, { col: false, grain: 'z' }); // V15: runs north–south, so who sits on it looks east into the garden
+});
 // ---- Ronald's tractor with a side mower (23.10.2026, Falko: "Er fährt oft mit einem Traktor hin und her und mäht z. B. die Wiese"):
 // the same old tractor (npc/npc_real.js gives it the real model too), a cutter bar on the right between the axles; it stands north of
 // the paddock. Local frame as makeTractor: x right, y forward, z up. ----
 export const MOWER = makeTractor();
 MOWER.home = { x: PAD.x0 + 6.5, y: PAD.y1 + 3.0, az: 0 };
+if (RONALD) {
+  const M = RONALD.mower,
+    [x, y] = RONALD.W(...M.ab);
+  MOWER.home = { x, y, az: M.az, pre: RONALD.W(...M.pre) }; // (compass degrees; pre: the point he comes from)
+}
 MOWER.bar = (() => {
   const g = new THREE.Group(),
     parts = new THREE.Group();
@@ -523,7 +687,7 @@ MOWER.bar = (() => {
 })();
 MOWER.g.add(MOWER.bar);
 MOWER.g.position.copy(V(MOWER.home.x, MOWER.home.y, 0));
-MOWER.g.rotation.y = -MOWER.home.az;
+MOWER.g.rotation.y = -(MOWER.home.az * Math.PI) / 180;
 scene.add(MOWER.g);
 // ---- controllers ----
 export const NPCS = {};
@@ -666,16 +830,18 @@ const hubertFig = makePerson({
   h: 1.72,
 });
 scene.add(hubertFig.g);
-const HUB_WPS = [
-  [-13.5, 21.2],
-  [-15.7, 11.7],
-  [-12.7, 3.7],
-  [-15, -6.8],
-  [-16.8, -17.3],
-  [-13.1, -25.3],
-  [-14.5, 17.2],
-  [-14.1, -1.3],
-];
+const HUB_WPS = HE
+  ? HE.walk
+  : [
+      [-13.5, 21.2],
+      [-15.7, 11.7],
+      [-12.7, 3.7],
+      [-15, -6.8],
+      [-16.8, -17.3],
+      [-13.1, -25.3],
+      [-14.5, 17.2],
+      [-14.1, -1.3],
+    ];
 NPCS.hubert = new Walker('hubert', hubertFig, {
   x: -14.1,
   y: 7.7,
@@ -725,9 +891,9 @@ NPCS.ronald.greeted = false;
 export const GOATS = [];
 export const GOATLURE = { x: 0, y: 0, r: 1, until: 0 }; // where the goats go for a while (until: performance.now() seconds)
 for (const [name, m, big, x, y] of [
-  ['Lotte', NM.goatW, false, PAD.x1 - 5, PAD.y1 - 3.2],
-  ['Frieda', NM.goatB, false, PAD.x1 - 2, PAD.y0 + 11],
-  ['Egon', NM.goatK, true, PAD.x1 - 1.5, PAD.y1 - 5.5],
+  ['Lotte', NM.goatW, false, ...(RONALD ? RONALD.W(-5.4, -1) : [PAD.x1 - 5, PAD.y1 - 3.2])],
+  ['Frieda', NM.goatB, false, ...(RONALD ? RONALD.W(-8, -7) : [PAD.x1 - 2, PAD.y0 + 11])],
+  ['Egon', NM.goatK, true, ...(RONALD ? RONALD.W(1.5, -6.5) : [PAD.x1 - 1.5, PAD.y1 - 5.5])],
 ]) {
   const f = makeGoat(m, big);
   scene.add(f.g);
@@ -746,6 +912,16 @@ for (const [name, m, big, x, y] of [
       const a = Math.random() * Math.PI * 2,
         r = Math.random() * L.r;
       this.target = [L.x + Math.cos(a) * r, L.y + Math.sin(a) * r * 0.7];
+      if (PAD.free && !PAD.free([this.x, this.y], this.target)) this.target = PAD.round([this.x, this.y], this.target); // (lage) round what stands there first
+      return;
+    }
+    if (PAD.free) {
+      // lage: anywhere in the pasture one gets to without going through a wall
+      for (let k = 0; k < 12; k++) {
+        this.target = PAD.spot(1.3);
+        if (PAD.free([this.x, this.y], this.target)) return;
+      }
+      this.target = PAD.via;
       return;
     }
     this.target = [
@@ -963,21 +1139,23 @@ const TRK = (() => {
   return { P1, u: [dx / L, dy / L], L };
 })();
 export const trkPt = t => [TRK.P1[0] + TRK.u[0] * t, TRK.P1[1] + TRK.u[1] * t];
-export const TRACTOR_HOME = { x: -15.1, y: 27.2, az: (20 * Math.PI) / 180 };
-const DRIVE_ROUTE = [
-  [-14.7, 32.2],
-  [-13.5, 37.2],
-  trkPt(7),
-  trkPt(20),
-  trkPt(34),
-  trkPt(47),
-  trkPt(34),
-  trkPt(20),
-  trkPt(7),
-  [-13.9, 37.2],
-  [-14.9, 31.7],
-  [TRACTOR_HOME.x, TRACTOR_HOME.y],
-];
+export const TRACTOR_HOME = { x: THOME.x, y: THOME.y, az: (THOME.az * Math.PI) / 180 };
+export const DRIVE_ROUTE = HE
+  ? [...HE.route.map(q => (q.length > 1 ? q : trkPt(q[0]))), [TRACTOR_HOME.x, TRACTOR_HOME.y]]
+  : [
+      [-14.7, 32.2],
+      [-13.5, 37.2],
+      trkPt(7),
+      trkPt(20),
+      trkPt(34),
+      trkPt(47),
+      trkPt(34),
+      trkPt(20),
+      trkPt(7),
+      [-13.9, 37.2],
+      [-14.9, 31.7],
+      [TRACTOR_HOME.x, TRACTOR_HOME.y],
+    ];
 // o.route: waypoints (default: the round on the field track that ends at home), o.sp: speed (m/s), o.onEnd(w): called at the last
 // waypoint instead of parking at home (Hubert's trip to the village stops there and gets off: npc/life.js)
 export function startDrive(w, o = {}) {

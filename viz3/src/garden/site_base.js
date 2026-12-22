@@ -8,8 +8,32 @@ import { MAT } from '../core/mats.js';
 import { B, COL, hingeDoor, PH, PH_END, phase, siteUV, tagPh, WALK } from '../core/geo.js';
 import { cutOps } from '../pavilion/house_base.js';
 import { S0 } from './env.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { SITELAGE } from './site_lage.js';
 phase(null);
-export const BLD = S0.bld;
+// lage: with ?lage=echt the buildings where they really stand (site.json `echt`), else as drawn
+export const BLD = LAGE.an ? SITELAGE.bld : S0.bld;
+// lage: a small thing of today keeps its place by the building it belongs to (Falko's photos show it beside that one): the motion of a
+// building of today from its place in the drawing to its real one → { c0, c, da } (da degrees, counter-clockwise); a thing with a motion
+// of its own gives one itself. null without ?lage=echt. ORT.f(x, y): a point the drawing had by it → where it is
+export function ortBei(key) {
+  if (!LAGE.an) return null;
+  const a = SITELAGE.alt.bld[key],
+    b = SITELAGE.bld[key];
+  return ortVon(a.c, b.c, a.az - b.az);
+}
+export function ortVon(c0, c, da) {
+  if (!LAGE.an) return null;
+  const t = (da * Math.PI) / 180,
+    cs = Math.cos(t),
+    sn = Math.sin(t);
+  return {
+    c0,
+    c,
+    da,
+    f: (x, y) => [c[0] + (x - c0[0]) * cs - (y - c0[1]) * sn, c[1] + (x - c0[0]) * sn + (y - c0[1]) * cs],
+  };
+}
 // ---- construction phase 0 shows the garden as it is today (Falko's photos of 26.10.2026); the planned look comes with phase 1 ----
 // planned(g, fn): everything fn adds to g (shutters, window boxes, panels …) is shown from phase 1 on only (userData.ph, as tagPh)
 export function planned(g, fn, from = 1) {

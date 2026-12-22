@@ -60,14 +60,15 @@ export const GBZONEN = (() => {
     return e;
   }
   // spec → the candidate: one thing, or the parts of a ready-made group around its middle
-  function kandidat(spec, dreh) {
+  // (lage: achse – the heading of the garden's own „up“: a thing's usual heading and the steps run from there)
+  function kandidat(spec, dreh, achse = 0) {
     if (typeof spec === 'string') spec = { typ: spec };
     if (!spec || typeof spec.typ !== 'string') return null;
     const V = spec.typ.startsWith('v:') ? GBKAT.vorlage(spec.typ.slice(2)) : null,
       T = V ? null : GBKAT.typ(spec.typ);
     if (!V && !T) return null;
-    let az = norm(Number.isFinite(spec.az) ? spec.az : V ? V.az : T.def.veranda > 0 ? 0 : 270);
-    if (dreh > 0) az = norm(Math.round(az / dreh) * dreh);
+    let az = norm(Number.isFinite(spec.az) ? spec.az : (V ? V.az : T.def.veranda > 0 ? 0 : 270) + achse);
+    if (dreh > 0) az = norm(Math.round((az - achse) / dreh) * dreh + achse);
     const teile = [];
     let R = 0,
       key = '';
@@ -645,7 +646,7 @@ export const GBZONEN = (() => {
   // ---------------- the field ----------------
   function auftrag(spec, items, site, x, opt = {}) {
     const st = opt.st > 0 ? opt.st : 0.5,
-      K = kandidat(spec, opt.dreh === undefined ? 15 : opt.dreh);
+      K = kandidat(spec, opt.dreh === undefined ? 15 : opt.dreh, (site && site.achse) || 0);
     if (!K || !site || !Array.isArray(site.boundary) || site.boundary.length < 3) return null;
     const G = gitter(site, st),
       S = statisch(K, site, G, !!opt.ganz),
@@ -781,7 +782,7 @@ export const GBZONEN = (() => {
   }
   // ---------------- one place, exactly (the thing's own turn, no grid) ----------------
   function punkt(spec, items, site, x, px, py, opt = {}) {
-    const K = kandidat(spec, 0);
+    const K = kandidat(spec, 0, (site && site.achse) || 0);
     if (!K) return { lv: 0, text: '', k: '', satz: '', alle: [], aussen: false };
     const A = eigen(K),
       L = lage(items, x, opt.ohne, site),

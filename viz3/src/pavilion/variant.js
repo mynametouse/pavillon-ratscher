@@ -3,6 +3,7 @@
 // building phases with costs, viewpoints and labels. The player stays where he is if that place exists in the other variant.
 import { LATE } from '../core/late.js';
 import { SAVE } from '../core/save.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { setVariantId, VARIANT } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
 import { GEO_A, GEO_B } from './house_ladder.js';
@@ -43,16 +44,18 @@ export function setVariant(v, { save = true } = {}) {
     if (P.mode === 'walk') {
       const fl = floorAt(P.x, P.y, P.feet + 0.3);
       if (Math.abs(fl - P.feet) < 0.35) P.feet = fl;
-      else
+      else {
+        const [px, py] = LAGE.zurueck(P.x, P.y); // lage: in the pavilion's own coordinates
         go(
           P.feet > GEO.zC
             ? 'dach'
             : P.feet > GEO.zE - 0.3
               ? 'arbeitsraum'
-              : P.x > -1 && P.x < 7 && P.y > -1 && P.y < 5
+              : px > -1 && px < 7 && py > -1 && py < 5
                 ? 'bibliothek'
                 : 'eingang'
         );
+      }
     }
     resetLastPlace();
     markDirty(true);

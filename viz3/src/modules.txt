@@ -25,7 +25,10 @@ pavilion/house_tower.js     # variant A: stair tower
 pavilion/house_ladder.js    # variant B: ladder stairs, trapdoor, roof hatch
 pavilion/interior.js        # furniture, lamps (LIGHTS) – shared and variant A
 pavilion/interior_ladder.js # variant B furnishing
+garden/site_lage.js         # lage the site's data as they really lie: border, trees, buildings of today, fence (SITELAGE; ?lage=echt)
 garden/stream_geo.js        # the stream: shared geometry (STREAM)
+gbau/gb_rahmen.js           # lage saved plans in the garden's two frames (the drawing, the real place): converted there and back – pure, imports nothing (GBRAHMEN)
+gbau/gb_lage.js             # lage what the planner's modules share with the garden at its real place: rounding and headings along the garden, the border, computing in the drawing, stored plans (GBLAGE)
 gbau/gb_bestand_rein.js     # feat/garten-bestand2 the garden of today put right: the format in the plan of the site (trees, small things, buildings), sizes – pure (GBBESTREIN)
 garden/heute_frueh.js       # garten-richtig the trees of today put right, read from this browser's plan before the ground is painted (HEUTEFIX)
 garden/rasen_echt.js        # garten-echt the lawn seen from above: drier and lusher places, shade under crowns and by the brook, trodden tracks – painted once (RASENECHT)
@@ -53,8 +56,10 @@ garden/fences.js            # fences (FENCES)
 # feat/garage: the old tin garage below this line (static, before render/zmerge.js)
 garden/garage.js            # feat/garage the old tin garage of phase 0: sliding leaves to the north, shelves with tools, the mower's and cans' models and places (GARAGE)
 # feat/nachbarn: Hubert's and Ronald's yards below this line
+garden/nachbarn_echt.js     # lage the neighbours at their real place (?lage=echt): outlines, yard, pasture, ways – data, pure, imports nothing (NACHBARN)
 garden/hof_hubert.js        # Hubert's yard: workshops open to the east, drying huts, wood yard, table and chairs, the car's ramp (HOF)
 garden/hof_auto.js          # Hubert's estate car (about 2005, generic) on its ramp, the bonnet opens (HOFCAR)
+garden/ronald.js            # lage Ronald's long barn, the two roofs on his meadow and the second crossing over the brook – only with ?lage=echt (RONALD)
 garden/trees.js             # 
 garden/grass.js             # 
 garden/heute_reg.js         # garten-bestand (V20t) the small things of today as things of their own: group, colliders, seats (HEUTE)

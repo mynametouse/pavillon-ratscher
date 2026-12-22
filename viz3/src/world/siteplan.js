@@ -15,14 +15,25 @@ import { giApply } from '../render/render.js';
 import { MODE, MODES } from '../render/modes.js';
 import { P, rebuildGrids } from '../game/walkable.js';
 import { go } from '../game/player.js';
-import { applyCam, TOPMAX } from '../game/camera.js';
+import { applyCam, topAz, topBild, TOPMAX, topWelt } from '../game/camera.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { GBLAGE } from '../gbau/gb_lage.js';
+import { GBRAHMEN } from '../gbau/gb_rahmen.js';
 import { cv } from '../game/input.js';
 import { toast } from '../audio/audio.js';
 import { FACADE } from '../pavilion/facade.js';
 import { STYLE } from '../pavilion/style.js';
 import { setVariant } from '../pavilion/variant.js';
+const BAUTEN = ['garage', 'werkstatt', 'holzhaus', 'bungalow', 'greenhouse', 'washhouse', 'carport'];
 export const SITEPLAN = (() => {
-  const BKEYS = Object.keys(BUILD);
+  // (lage: only the buildings of today – the pavilion and its slab may be blocks of core/geo.js too, they are nobody's to drag)
+  const BKEYS = Object.keys(BUILD).filter(k => !LAGE.an || BAUTEN.includes(k));
+  // lage: where a building already stands turned when the plan of the site comes (its own module put it at its real place with bldSet): this
+  // is the place of today – a plan's moves count from there
+  const HEIM = Object.fromEntries(BKEYS.map(k => [k, { dx: BUILD[k].dx, dy: BUILD[k].dy, da: BUILD[k].da }]));
+  const heim = k => HEIM[k] || { dx: 0, dy: 0, da: 0 };
+  // lage: the garden's border where it lies (S0.garden is the drawing's)
+  const GARTEN = GBLAGE.an ? GBLAGE.garten : S0.garden;
   const S = {
     on: false,
     sel: null,
@@ -95,8 +106,10 @@ export const SITEPLAN = (() => {
     const bld = {};
     for (const k of BKEYS) {
       // garten-bestand: where the plan of the site puts it, never where a draft moved it (gbau/gb_bestand.js)
-      const B = window.GBBEST ? GBBEST.basis(k) : BUILD[k];
-      if (B.dx || B.dy || B.da) bld[k] = { dx: r2(B.dx), dy: r2(B.dy), da: r2(B.da) };
+      const B0 = window.GBBEST ? GBBEST.basis(k) : BUILD[k],
+        h = heim(k),
+        B = { dx: B0.dx - h.dx, dy: B0.dy - h.dy, da: B0.da - h.da };
+      if (r2(B.dx) || r2(B.dy) || r2(B.da)) bld[k] = { dx: r2(B.dx), dy: r2(B.dy), da: r2(B.da) };
     }
     const isDef = FENCES.length === 1 && FENCES[0].builtin && sameSpec(fenceSpec(FENCES[0]), FENCE_DEFAULT);
     const st = { v: 1, bld, fences: isDef ? null : FENCES.map(fenceSpec) };
@@ -110,7 +123,7 @@ export const SITEPLAN = (() => {
       ding = GBBEST.grundDingState ? GBBEST.grundDingState() : null;
     } else
       try {
-        const alt = JSON.parse(LS.get('pav-site') || 'null'),
+        const alt = GBLAGE.site(),
           h = alt && alt.heute && typeof alt.heute === 'object' ? alt.heute : null;
         baum = h && Array.isArray(h.baum) ? h.baum : null;
         ding = h && h.ding && typeof h.ding === 'object' && !Array.isArray(h.ding) ? h.ding : null;
@@ -124,12 +137,37 @@ export const SITEPLAN = (() => {
       if (ding && Object.keys(ding).length) st.heute.ding = ding;
       if (umbau) st.heute.umbau = umbau;
     }
-    return st;
+    return Object.assign(st, GBLAGE.marke()); // lage: in which frame its numbers are (gbau/gb_rahmen.js)
   }
   // garten-richtig (V20v): the plan of the site kept in this browser as it is now (a tree put right in the garden mode)
   function sichere() {
     LS.set('pav-site', JSON.stringify(siteState()));
     changed();
+  }
+  // lage: an offset along the garden's axes → on the ground (dir 1) and back (−1); a move in steps of 5 cm along them; the footprints of a
+  // building where it stands today
+  const drehV = (x, y, dir) => {
+    if (!LAGE.an) return [x, y];
+    const a = (LAGE.az(0) * Math.PI * dir) / 180;
+    return [x * Math.cos(a) + y * Math.sin(a), y * Math.cos(a) - x * Math.sin(a)];
+  };
+  const stufe5 = (dx, dy, h) => {
+    const f = v => Math.round(v * 20) / 20;
+    if (!LAGE.an) return [f(dx), f(dy)];
+    const v = drehV(dx - h.dx, dy - h.dy, -1),
+      w = drehV(f(v[0]), f(v[1]), 1);
+    return [h.dx + w[0], h.dy + w[1]];
+  };
+  function heimRects(k) {
+    const B = BUILD[k],
+      h = heim(k),
+      th = (h.da * Math.PI) / 180,
+      [px, py] = B.pivot,
+      f = (x, y) => [
+        px + (x - px) * Math.cos(th) - (y - py) * Math.sin(th) + h.dx,
+        py + (x - px) * Math.sin(th) + (y - py) * Math.cos(th) + h.dy,
+      ];
+    return B.rects.map(q => ({ c: f(q.c0[0], q.c0[1]), az: q.az0 - h.da, hx: q.hx, hy: q.hy }));
   }
   // move a building; furniture added by hand that stands inside it moves along
   function moveBld(k, dx, dy, da) {
@@ -141,7 +179,7 @@ export const SITEPLAN = (() => {
   }
   // heuteBleibt (garten-richtig, V20v): a plan from before trees could be put right says nothing about them – they stay
   function applySite(st, { save = true, heuteBleibt = false } = {}) {
-    st = st && st.v === 1 ? st : { v: 1, bld: {}, fences: null };
+    st = st && st.v === 1 ? GBRAHMEN.lageplan(st, LAGE) : { v: 1, bld: {}, fences: null };
     // broken stored plans (test/savefuzz.py: "fences": 3 stopped the start) – only entries of the right shape count
     const bld = st.bld && typeof st.bld === 'object' && !Array.isArray(st.bld) ? st.bld : {};
     const okPt = p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]);
@@ -156,8 +194,10 @@ export const SITEPLAN = (() => {
       const q0 = bld[k],
         q = q0 && typeof q0 === 'object' ? q0 : { dx: 0, dy: 0, da: 0 },
         B = BUILD[k];
-      const n = v => (Number.isFinite(v) ? v : 0);
-      if (B.dx !== n(q.dx) || B.dy !== n(q.dy) || B.da !== n(q.da)) moveBld(k, n(q.dx), n(q.dy), n(q.da));
+      const n = v => (Number.isFinite(v) ? v : 0),
+        h = heim(k),
+        z = [h.dx + n(q.dx), h.dy + n(q.dy), h.da + n(q.da)];
+      if (B.dx !== z[0] || B.dy !== z[1] || B.da !== z[2]) moveBld(k, z[0], z[1], z[2]);
     }
     const want = fences || [FENCE_DEFAULT], // an empty list is a plan without fences
       have = FENCES.map(fenceSpec);
@@ -207,6 +247,7 @@ export const SITEPLAN = (() => {
   function fullState() {
     return {
       v: 1,
+      ...GBLAGE.marke(), // lage
       // garten-richtig (V20v): this plan knows the trees put right (site.heute; none: all stand where the site has them)
       hv: 1,
       ts: Date.now(),
@@ -219,6 +260,7 @@ export const SITEPLAN = (() => {
   }
   function applyFull(pl) {
     if (!pl || pl.v !== 1) return false;
+    pl = GBLAGE.ganz(pl); // lage: a plan saved with the garden in its other place
     if (pl.variant && pl.variant !== VARIANT) setVariant(pl.variant);
     if (pl.facade)
       for (const t of ['house', 'tower', 'frame'])
@@ -318,7 +360,7 @@ export const SITEPLAN = (() => {
   };
   const wpp = () => P.th / Math.max(1, sz().h); // metres per screen pixel on the ground
   // ---------- selection, checks ----------
-  const PAV = { c: [2.95, 2], az: 90, hx: 3.95, hy: 3.05 }; // pavilion with cantilevers (and tower)
+  const PAV = GBLAGE.rect({ c: [2.95, 2], az: 90, hx: 3.95, hy: 3.05 }); // pavilion with cantilevers (and tower)
   function rectsOverlap(a, b) {
     const A = rectCorners(a),
       Bc = rectCorners(b);
@@ -347,7 +389,7 @@ export const SITEPLAN = (() => {
       out.push('überschneidet ' + hit.join(', '));
       warn = true;
     }
-    const G = S0.garden;
+    const G = GARTEN;
     let dmin = 1e9,
       outside = false;
     for (const r of R)
@@ -374,9 +416,9 @@ export const SITEPLAN = (() => {
       warn = true;
     }
     // garten-bestand2: not the trees that do not stand in reality or are felled in the draft (gbau/gb_bestand.js)
-    const trees = S0.trees.filter(
-      (t, i) => !(window.GBBEST && GBBEST.baumWeg(i)) && R.some(r => inRect(r, t[0], t[1], 0.3))
-    ).length;
+    const trees = S0.trees
+      .map(GBLAGE.baum)
+      .filter((t, i) => !(window.GBBEST && GBBEST.baumWeg(i)) && R.some(r => inRect(r, t[0], t[1], 0.3))).length;
     if (trees) {
       out.push(trees === 1 ? '1 Baum im Weg' : trees + ' Bäume im Weg');
       warn = true;
@@ -420,9 +462,12 @@ export const SITEPLAN = (() => {
         const el = $(id);
         if (el && document.activeElement !== el) el.value = v;
       };
-      set('sb-dx', r2(B.dx));
-      set('sb-dy', r2(B.dy));
-      set('sb-da', r2(-B.da || 0));
+      // (lage: the numbers count along the garden's own axes, as the plan shows it)
+      const h = heim(S.sel),
+        v = drehV(B.dx - h.dx, B.dy - h.dy, -1);
+      set('sb-dx', r2(v[0]));
+      set('sb-dy', r2(v[1]));
+      set('sb-da', r2(-(B.da - h.da) || 0));
       wn.hidden = false;
       wn.textContent = c.text;
       wn.classList.toggle('bad', c.warn);
@@ -462,9 +507,11 @@ export const SITEPLAN = (() => {
         const v = parseFloat(String($(id).value).replace(',', '.'));
         return isFinite(v) ? v : 0;
       };
-    const dx = THREE.MathUtils.clamp(n('sb-dx'), -80, 80),
-      dy = THREE.MathUtils.clamp(n('sb-dy'), -80, 80),
-      da = -n('sb-da');
+    const h = heim(S.sel),
+      v = drehV(THREE.MathUtils.clamp(n('sb-dx'), -80, 80), THREE.MathUtils.clamp(n('sb-dy'), -80, 80), 1),
+      dx = h.dx + v[0],
+      dy = h.dy + v[1],
+      da = h.da - n('sb-da');
     if (dx === B.dx && dy === B.dy && da === B.da) return;
     pushUndo();
     moveBld(S.sel, dx, dy, da);
@@ -522,7 +569,7 @@ export const SITEPLAN = (() => {
     for (const f of FENCES) {
       cands.push(f.pts[0], f.pts[f.pts.length - 1]);
     }
-    for (const g of S0.garden) cands.push(g);
+    for (const g of GARTEN) cands.push(g);
     if (S.draw && S.draw.pts.length > 2) cands.push(S.draw.pts[0]);
     for (const c of cands) {
       const d = Math.hypot(c[0] - p[0], c[1] - p[1]);
@@ -531,7 +578,7 @@ export const SITEPLAN = (() => {
         best = c;
       }
     }
-    return best ? [best[0], best[1]] : [Math.round(p[0] * 20) / 20, Math.round(p[1] * 20) / 20];
+    return best ? [best[0], best[1]] : GBLAGE.rund(p[0], p[1], v => Math.round(v * 20) / 20);
   }
   function finishDraw() {
     const D = S.draw;
@@ -564,6 +611,18 @@ export const SITEPLAN = (() => {
   const pline = (pts, cls) =>
     `<polyline class="${cls}" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
   const txt = (p, s, cls) => `<text class="${cls}" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}">${s}</text>`;
+  // lage: the north arrow beside the scale points where north is in the picture (upright as long as north is up)
+  let nordA = 0;
+  function nordpfeil() {
+    const a = Math.round((-topAz() + GBLAGE.NORD) * 10) / 10,
+      b = sc.querySelector('b');
+    if (!b || a === nordA) return;
+    nordA = a;
+    b.innerHTML = a
+      ? `N <svg width="13" height="13" viewBox="-6.5 -6.5 13 13" style="vertical-align:-2px;transform:rotate(${a}deg)" aria-hidden="true"><path d="M0 6V-5M-3.4 -1.6L0 -5.4L3.4 -1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+      : 'N ↑';
+    b.title = a ? 'Der Plan steht am Garten ausgerichtet; Norden liegt, wohin der Pfeil zeigt' : '';
+  }
   function drawOverlay() {
     if (!svg) return;
     if (!S.on) {
@@ -577,16 +636,17 @@ export const SITEPLAN = (() => {
     cam.updateMatrixWorld();
     let h = '';
     h += poly(
-      S0.garden.map(p => pr(p[0], p[1], 0.05)),
+      GARTEN.map(p => pr(p[0], p[1], 0.05)),
       'bound'
     );
     for (const k of HOOKS) if (k.draw) h += k.draw(pr, W, H) || '';
     if (S.sel) {
       const B = BUILD[S.sel];
-      if (B.dx || B.dy || B.da)
-        for (const q of B.rects)
+      const H0 = heim(S.sel);
+      if (B.dx !== H0.dx || B.dy !== H0.dy || B.da !== H0.da)
+        for (const q of heimRects(S.sel))
           h += poly(
-            rectCorners({ c: q.c0, az: q.az0, hx: q.hx, hy: q.hy }).map(p => pr(p[0], p[1])),
+            rectCorners(q).map(p => pr(p[0], p[1])),
             'ghost'
           );
       for (const r of bldRects(B))
@@ -650,15 +710,15 @@ export const SITEPLAN = (() => {
     };
     for (const [k, cls] of L) {
       if (k === '_pav') {
-        put(pr(2.2, 2, 7.5), 'Pavillon', cls);
+        put(pr(...LAGE.nach(2.2, 2), 7.5), 'Pavillon', cls);
         continue;
       }
       const B = BUILD[k],
         R = B.weg ? [] : bldRects(B); // garten-bestand: one taken away in the draft has no label
       if (R.length) put(pr(R[0].c[0], R[0].c[1], 2.6), B.short, cls);
     }
-    put(pr(-20, 2), 'Hubert', 'nb');
-    put(pr(24, -6), 'Ronald', 'nb');
+    put(pr(...LAGE.nach(-20, 2)), 'Hubert', 'nb');
+    put(pr(...LAGE.nach(24, -6)), 'Ronald', 'nb');
     {
       const t = STREAM.TB + 16,
         q = STREAM.wpt(t, STREAM.cOff(t));
@@ -678,6 +738,7 @@ export const SITEPLAN = (() => {
       }
       sc.querySelector('i').style.width = (L / m).toFixed(0) + 'px';
       sc.querySelector('span').textContent = L >= 1000 ? L / 1000 + ' km' : L + ' m';
+      nordpfeil();
     }
   }
   // ---------- enter / leave ----------
@@ -691,7 +752,7 @@ export const SITEPLAN = (() => {
     if (sc) sc.hidden = !on;
     {
       const M = MODES[MODE];
-      setSunDir(on ? dirFromAz(205, 52) : dirFromAz(M.az, M.el));
+      setSunDir(on ? dirFromAz(LAGE.az(205), 52) : dirFromAz(M.az, M.el)); // (lage: from the same side of the picture)
       placeSun(V(sunC[0], sunC[1], 3));
       if (window.giApply) giApply();
       sun.color.set(on ? 0xfff4e6 : M.sunC);
@@ -805,9 +866,10 @@ export const SITEPLAN = (() => {
           d = Math.hypot(a[0] - b[0], a[1] - b[1]),
           m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
         P.th = THREE.MathUtils.clamp((S.pinch.th * S.pinch.d) / Math.max(20, d), 14, TOPMAX());
-        const k = wpp();
-        P.tx -= (m[0] - S.pinch.m[0]) * k;
-        P.ty += (m[1] - S.pinch.m[1]) * k;
+        const k = wpp(),
+          s = topWelt(-(m[0] - S.pinch.m[0]) * k, (m[1] - S.pinch.m[1]) * k);
+        P.tx += s[0];
+        P.ty += s[1];
         S.pinch.m = m;
         markDirty();
         return;
@@ -831,8 +893,11 @@ export const SITEPLAN = (() => {
           const R = bldRects(B);
           B.extra = PLANNER.ITEMS.filter(it => it.added && !it.removed && R.some(r => inRect(r, it.x, it.y)));
         }
-        const dx = Math.round((S.drag.dx0 + gp[0] - S.drag.gp0[0]) * 20) / 20,
-          dy = Math.round((S.drag.dy0 + gp[1] - S.drag.gp0[1]) * 20) / 20;
+        const [dx, dy] = stufe5(
+          S.drag.dx0 + gp[0] - S.drag.gp0[0],
+          S.drag.dy0 + gp[1] - S.drag.gp0[1],
+          heim(S.drag.key)
+        );
         if (dx !== B.dx || dy !== B.dy) {
           bldSet(S.drag.key, dx, dy, B.da);
           selInfo();
@@ -841,9 +906,10 @@ export const SITEPLAN = (() => {
         return;
       }
       if (D.moved) {
-        const k = wpp();
-        P.tx -= (e.clientX - D.last[0]) * k;
-        P.ty += (e.clientY - D.last[1]) * k;
+        const k = wpp(),
+          s = topWelt(-(e.clientX - D.last[0]) * k, (e.clientY - D.last[1]) * k);
+        P.tx += s[0];
+        P.ty += s[1];
         D.last = [e.clientX, e.clientY];
         markDirty();
       }
@@ -933,12 +999,14 @@ export const SITEPLAN = (() => {
         px = e.clientX - r.left - r.width / 2,
         py = e.clientY - r.top - r.height / 2,
         k0 = wpp();
-      const gx = P.tx + px * k0,
-        gy = P.ty - py * k0;
+      const g0 = topWelt(px * k0, -py * k0),
+        gx = P.tx + g0[0],
+        gy = P.ty + g0[1];
       P.th = THREE.MathUtils.clamp(P.th * Math.exp(e.deltaY * 0.0012), 14, TOPMAX());
-      const k1 = wpp();
-      P.tx = gx - px * k1;
-      P.ty = gy + py * k1;
+      const k1 = wpp(),
+        g1 = topWelt(px * k1, -py * k1);
+      P.tx = gx - g1[0];
+      P.ty = gy - g1[1];
       markDirty();
     },
     { passive: false, capture: true }
@@ -972,7 +1040,7 @@ export const SITEPLAN = (() => {
       else if (a === 'rotr') turnSel(15);
       else if (a === 'home' && S.sel) {
         pushUndo();
-        moveBld(S.sel, 0, 0, 0);
+        moveBld(S.sel, heim(S.sel).dx, heim(S.sel).dy, heim(S.sel).da);
         after();
       } else if (a === 'gate') toggleGate();
       else if (a === 'fdel') deleteFence();
@@ -1027,7 +1095,7 @@ export const SITEPLAN = (() => {
       const r = await fetch('plan.json?t=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) return null;
       const j = await r.json();
-      return j && j.v === 1 && j.ts ? j : null;
+      return j && j.v === 1 && j.ts ? GBLAGE.ganz(j) : null;
     } catch (e) {
       return null;
     }
@@ -1215,10 +1283,7 @@ export const SITEPLAN = (() => {
   }
   // ---------- start: this browser's plan, then the published plan if it is newer than the one this browser last took over ----------
   {
-    let st = null;
-    try {
-      st = JSON.parse(LS.get('pav-site') || 'null');
-    } catch (e) {}
+    const st = GBLAGE.site();
     if (st && st.v === 1) applySite(st, { save: false });
   }
   fetchPlan().then(pl => {
@@ -1255,6 +1320,10 @@ export const SITEPLAN = (() => {
     hooks: HOOKS,
     ground, // feat/gartenbau: the ground point under a pointer event (the ghost of a building being placed)
     wpp, // garten-tempo (V20u): metres per pixel of the plan, from the kept size of the stage (no question to the layout)
+    heim, // lage: { dx, dy, da } a building's place of today against the one it was built at (0 – unless its module turned it)
+    topAz, // lage: the heading that is up in the plan, a screen step on the ground and back (game/camera.js)
+    topWelt,
+    topBild,
   };
 })();
 LATE.SITEPLAN = SITEPLAN;

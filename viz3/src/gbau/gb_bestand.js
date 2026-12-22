@@ -78,7 +78,8 @@ import * as THREE from 'three';
 import { V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, VEG, whenLoaded } from '../core/assets.js';
-import { SAVE } from '../core/save.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { GBLAGE } from './gb_lage.js';
 import { BUILD, bldRects, bldSet, COL, DOORS, inRect, WALK } from '../core/geo.js';
 import { rebuildGrids } from '../game/walkable.js';
 import { TREEG, TREES, treeLeafLevels } from '../garden/trees.js';
@@ -127,10 +128,14 @@ export const GBBEST = (() => {
     const w = ((((fin(a) + 180) % 360) + 360) % 360) - 180;
     return Math.abs(w) < 1e-6 ? 0 : r2(w);
   };
+  // lage: with the garden at its real place offsets lie turned – kept finer, so that turned back they are the round ones again
+  const rV = LAGE.an ? v => Math.round(v * 1e6) / 1e6 || 0 : r2;
+  // lage: where a building already stands turned as today's place (its own module put it there), its plan's offsets count from there
+  const heim = k => (window.SITEPLAN && SITEPLAN.heim ? SITEPLAN.heim(k) : { dx: 0, dy: 0, da: 0 });
   // k (garten-bestand V20t): a key that can only be taken away (GBBEST.fest) keeps only that
   function norm(c, k) {
     if (!c || typeof c !== 'object') return null;
-    const o = { dx: r2(fin(c.dx)), dy: r2(fin(c.dy)), da: winkel(c.da), weg: !!c.weg };
+    const o = { dx: rV(fin(c.dx)), dy: rV(fin(c.dy)), da: winkel(c.da), weg: !!c.weg };
     if (Math.abs(o.dx) > 400 || Math.abs(o.dy) > 400) return null;
     if (k && hDing(k) && hDing(k).fest) return o.weg ? { dx: 0, dy: 0, da: 0, weg: true } : null;
     return o.dx || o.dy || o.da || o.weg ? o : null;
@@ -141,7 +146,7 @@ export const GBBEST = (() => {
       ? c
       : !c
         ? { dx: g.dx, dy: g.dy, da: g.da, weg: false }
-        : { dx: r2(g.dx + c.dx), dy: r2(g.dy + c.dy), da: winkel(g.da + c.da), weg: c.weg };
+        : { dx: rV(g.dx + c.dx), dy: rV(g.dy + c.dy), da: winkel(g.da + c.da), weg: c.weg };
   const gleich = (a, b) =>
     (!a && !b) || (!!a && !!b && a.dx === b.dx && a.dy === b.dy && a.da === b.da && a.weg === b.weg);
   const basis = k => {
@@ -347,6 +352,7 @@ export const GBBEST = (() => {
   // its instances are shifted, its collider too. Both start from the matrix and the collider as they were built (kept at the first touch).
   // garten-bestand2: one that does not stand in reality is away like a felled one – in every draft, in „Vorher“ and in the game; one
   // whose size was put right is drawn larger or smaller from its foot.
+  const rV0 = v => (LAGE.an ? Math.round(v * 1e4) / 1e4 : v); // lage
   const FELL = new Set(),
     RUECK = new Map(), // idx → [dx, dy] it is shown away from where it was built (put right, or a drag on its way)
     GRUND = new Map(), // idx → [dx, dy] put right (kept in the plan of the site)
@@ -359,8 +365,12 @@ export const GBBEST = (() => {
     M4 = new THREE.Matrix4();
   let NR = 0; // garten-bestand2: the number the next added tree gets
   // where the site has each tree and how large (garden/heute_frueh.js kept the places before anything was put right)
+  // (lage: the list and HEUTEFIX are the drawing's; here every place is the real one – what is written back into the list is turned back)
   const ST0 = (window.SITE && window.SITE.trees) || [],
-    BAUM0 = (window.HEUTEFIX && window.HEUTEFIX.ORIG) || ST0.map(t => [t[0], t[1]]),
+    BAUM0 = GBLAGE.poly((window.HEUTEFIX && window.HEUTEFIX.ORIG) || ST0.map(t => [t[0], t[1]])).map(p => [
+      rV0(p[0]),
+      rV0(p[1]),
+    ]),
     N0 = BAUM0.length,
     GR0 = ST0.slice(0, N0).map(t => [t[3], t[2]]),
     FERN = 1e6; // a number given up leaves a place holder out there (the site's list has no gaps)
@@ -709,9 +719,27 @@ export const GBBEST = (() => {
   // L: the stored list (everything of the trees: places, sizes, those that do not stand, those added) – or a Map(index → [dx, dy]):
   // the places of the site's trees alone, the rest stays. o.probe: shown only (a drag on its way – grund(grundState()) or the next
   // real call puts back what is kept)
+  // lage: the site names some trees at other places than the drawing did (garden/site_lage.js: measured on the aerial photo, both lists in
+  // the same order). A tree put right in the other list is named by its place there – it gets the name it has here and stays where it was put.
+  function namen(L) {
+    const S = window.SITE || {},
+      W = window.SITELAGE || {},
+      A = LAGE.an ? W.namen || (W.alt && W.alt.trees) : S.echt && S.echt.trees;
+    if (!Array.isArray(L) || !Array.isArray(A)) return L;
+    const nah = (p, q) => !!p && !!q && Math.hypot(p[0] - q[0], p[1] - q[1]) <= 0.3,
+      alt = GBLAGE.poly(A.map(t => [t[0], t[1]]));
+    return L.map(e => {
+      if (!Array.isArray(e) || e.length < 4 || !e.slice(0, 4).every(Number.isFinite)) return e;
+      if (BAUM0.some(b => nah(b, e))) return e;
+      const i = alt.findIndex(p => nah(p, e)),
+        b = i >= 0 ? BAUM0[i] : null,
+        weg = r2(e[2]) || r2(e[3]); // (one that only got another size or does not stand was not moved)
+      return b ? [b[0], b[1], weg ? r2(e[0] + e[2] - b[0]) : 0, weg ? r2(e[1] + e[3] - b[1]) : 0, ...e.slice(4)] : e;
+    });
+  }
   function grund(L, o = {}) {
     const nurOrte = L instanceof Map,
-      Z = nurOrte ? Object.assign(baumZ(), { M: new Map(L) }) : GBBESTREIN.baumLies(L, BAUM0),
+      Z = nurOrte ? Object.assign(baumZ(), { M: new Map(L) }) : GBBESTREIN.baumLies(namen(L), BAUM0),
       vorher = JSON.stringify(grundState());
     for (const [i, d] of [...Z.M]) if (!steht(i) || !(d[0] || d[1]) || Math.hypot(d[0], d[1]) > 80) Z.M.delete(i);
     const anders = !gleichM(Z.M, RUECK);
@@ -782,8 +810,10 @@ export const GBBEST = (() => {
       const d = GRUND.get(i),
         g = GROSS.get(i),
         g0 = GR0[i];
-      t[0] = d ? r2(BAUM0[i][0] + d[0]) : BAUM0[i][0];
-      t[1] = d ? r2(BAUM0[i][1] + d[1]) : BAUM0[i][1];
+      const q = d ? [r2(BAUM0[i][0] + d[0]), r2(BAUM0[i][1] + d[1])] : BAUM0[i],
+        o = LAGE.an ? LAGE.zurueck(q[0], q[1]).map(rV0) : q; // lage: the list is the drawing's
+      t[0] = o[0];
+      t[1] = o[1];
       if (g0) {
         t[3] = g ? g[0] : g0[0];
         t[2] = g ? g[1] : g0[1];
@@ -792,7 +822,7 @@ export const GBBEST = (() => {
     if (T.length >= N0)
       for (let i = N0; i < hoch; i++) {
         const t = NEUB.get(i);
-        T[i] = t ? [t.x, t.y, t.r, t.h, t.art] : [FERN, FERN, 0, 0, 'leer'];
+        T[i] = t ? [...LAGE.zurueck(t.x, t.y), t.r, t.h, t.art] : [FERN, FERN, 0, 0, 'leer'];
       }
     if (!anders && JSON.stringify(grundState()) === vorher) return false;
     rebuildGrids();
@@ -938,7 +968,7 @@ export const GBBEST = (() => {
       // (as long as nothing moved it here, it is where the plan of the site puts it)
       if (!hadE || !BASE[k] || !(hadE.dx || hadE.dy || hadE.da)) BASE[k] = { dx: B.dx, dy: B.dy, da: B.da };
       const b = BASE[k],
-        t = e ? { dx: r2(b.dx + e.dx), dy: r2(b.dy + e.dy), da: r2(b.da + e.da) } : b;
+        t = e ? { dx: rV(b.dx + e.dx), dy: rV(b.dy + e.dy), da: rV(b.da + e.da) } : b;
       // taken away before it moves back (its parts move hidden), brought back after it stands
       if (!e || !e.weg) wegSetzen(k, false);
       if (t.dx !== B.dx || t.dy !== B.dy || t.da !== B.da) {
@@ -1109,7 +1139,9 @@ export const GBBEST = (() => {
     const out = [];
     for (const k of KEYS) {
       if (!BUILD[k]) continue;
-      const b = basis(k),
+      const b0 = basis(k),
+        h = heim(k),
+        b = { dx: r2(b0.dx - h.dx), dy: r2(b0.dy - h.dy), da: r2(b0.da - h.da) },
         lage = b.dx || b.dy || b.da ? { dx: b.dx, dy: b.dy, da: b.da } : null;
       if (lage || BFEHLT.has(k))
         out.push({ key: k, art: 'bau', name: NAMEN[k], lage, gross: null, fehlt: BFEHLT.has(k), neu: false });
@@ -1146,11 +1178,8 @@ export const GBBEST = (() => {
   // garten-richtig (V20v): what this browser's plan of the site put right, from the start – garten-bestand2: places, sizes, the
   // trees that do not stand and the added ones (garden/heute_frueh.js read the places before the ground was painted)
   {
-    let st = null;
-    try {
-      st = JSON.parse(SAVE.raw('pav-site') || 'null');
-    } catch (e) {}
-    const L = st && st.v === 1 && st.heute && typeof st.heute === 'object' ? st.heute.baum : null;
+    const st = GBLAGE.site(), // (lage: in the frame of now)
+      L = st && st.v === 1 && st.heute && typeof st.heute === 'object' ? st.heute.baum : null;
     try {
       if (Array.isArray(L) && L.length) grund(L);
     } catch (e) {
@@ -1161,7 +1190,7 @@ export const GBBEST = (() => {
   whenLoaded(() => {
     if (Object.keys(GRUNDH).length || HFEHLT.size || BFEHLT.size) return;
     try {
-      const st = JSON.parse(SAVE.raw('pav-site') || 'null');
+      const st = GBLAGE.site();
       if (st && st.v === 1 && st.heute && typeof st.heute === 'object') grundDing(st.heute.ding);
     } catch (e) {}
   });

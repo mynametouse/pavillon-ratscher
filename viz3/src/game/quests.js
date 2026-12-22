@@ -8,11 +8,12 @@ import { $, OFFLINE, QS, scene, V } from '../core/head.js';
 import { LOAD, loadModel, markDirty, plain, whenLoaded } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { B, BUILD, phase, PHN } from '../core/geo.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { mulberry } from '../garden/grass.js';
 import { HOF, SHEDS } from '../garden/hof_hubert.js';
 import { GARAGE, oliveCan } from '../garden/garage.js';
 import { SAW_PH } from '../garden/workshop.js';
-import { DOOR, G, P, PHASE, poseDoor, toggleDoor } from './walkable.js';
+import { DOOR, G, ORT, P, PHASE, poseDoor, toggleDoor } from './walkable.js';
 import { audio, toast } from '../audio/audio.js';
 import {
   bleat,
@@ -408,12 +409,17 @@ export const QUESTS = (() => {
     markDirty(true);
   }
   // ---- the cabbage bed on Hubert's side (Frieda's favourite) ----
-  const BED = { x0: -16.3, x1: -12.7, y0: -11.4, y1: -8.6 };
+  // (lage: it lies on Hubert's side of the garden's west border and turns with the garden; 3.5 m further west and 15 m further south in the
+  // drawing then – the real border runs further west, and where it was his way and his car are now. BED stays in the drawing, CAB.pts are
+  // places of the world.)
+  const [BDX, BDY] = LAGE.an ? [-3.5, -15] : [0, 0],
+    BED = { x0: -16.3 + BDX, x1: -12.7 + BDX, y0: -11.4 + BDY, y1: -8.6 + BDY };
   const CAB = (() => {
-    B(BED.x0, BED.x1, BED.y0, BED.y1, 0, 0.07, MAT.soil, { col: false, cast: false });
+    LAGE.stelle(B(BED.x0, BED.x1, BED.y0, BED.y1, 0, 0.07, MAT.soil, { col: false, cast: false }));
     const pts = [];
     for (let r = 0; r < 3; r++)
-      for (let c = 0; c < 5; c++) pts.push([BED.x0 + 0.45 + c * 0.68 + (r % 2) * 0.15, BED.y0 + 0.5 + r * 0.9]);
+      for (let c = 0; c < 5; c++)
+        pts.push(LAGE.nach(BED.x0 + 0.45 + c * 0.68 + (r % 2) * 0.15, BED.y0 + 0.5 + r * 0.9));
     const head = new THREE.SphereGeometry(0.15, 12, 9);
     {
       const p = head.attributes.position,
@@ -511,15 +517,17 @@ export const QUESTS = (() => {
     saveT = setTimeout(() => {
       const things = {};
       for (const [id, T] of Object.entries(PLAY.things))
-        if (!T.wp && !T.tool)
+        if (!T.wp && !T.tool) {
+          const [kx, ky, w] = ORT.merke(T.pos[0], T.pos[1]); // lage: kept in the drawing's coordinates
           things[id] = {
             state: T.state,
-            pos: T.pos,
-            yaw: T.yaw,
+            pos: [kx, ky, T.pos[2]],
+            yaw: w ? (T.yaw || 0) + (w * Math.PI) / 180 : T.yaw,
             empty: T.empty || false,
             mode: T.mode || null,
             slot: PLAY.slotOf(T),
           };
+        }
       LS.set({ v: 1, q: Q, track, things, sel: PLAY.inv.sel, stove: STOVE.lit });
     }, 300);
   }
@@ -553,7 +561,7 @@ export const QUESTS = (() => {
         }[st];
       case 'fire':
         return {
-          new: ['Der Ofen in der Bibliothek ist kalt. Schau ihn dir an.', () => G.STV],
+          new: ['Der Ofen in der Bibliothek ist kalt. Schau ihn dir an.', () => LAGE.nach(G.STV[0], G.STV[1])],
           axe: [
             'Hol die Axt vom Hackklotz am Holzplatz (westlich der Werkstatt).',
             () => (AXE.state === 'world' ? AXE.pos : blockPos()),
@@ -563,7 +571,7 @@ export const QUESTS = (() => {
             : ['Nimm die Axt, um Holz zu spalten.', () => (AXE.state === 'world' ? AXE.pos : blockPos())],
           gather: ['Sammle das gespaltene Holz auf.', () => pileSpot(2)],
           carry: H_(WOOD)
-            ? ['Bring das Holz zum Ofen in der Bibliothek.', () => [G.STV[0], G.STV[1] - 0.6]]
+            ? ['Bring das Holz zum Ofen in der Bibliothek.', () => LAGE.nach(G.STV[0], G.STV[1] - 0.6)]
             : ['Nimm das Brennholz wieder auf.', () => WOOD.pos],
           done: ['Erledigt. Der Ofen brennt.', null],
         }[st];
@@ -924,7 +932,7 @@ export const QUESTS = (() => {
       f.fig.anim(dt, sp);
       const seen = inView(f.x, f.y, 0.6) && f.dist() < 45;
       if ((t > 3 && !seen) || t > 22) {
-        lost([-14.6 + Math.random() * 1.4, -10.2 + Math.random() * 1.0]);
+        lost(LAGE.nach(-14.6 + BDX + Math.random() * 1.4, -10.2 + BDY + Math.random() * 1.0));
       }
       return true;
     };
@@ -940,7 +948,8 @@ export const QUESTS = (() => {
       tgt = null,
       wait = 0;
     const home = [f.x, f.y],
-      inBed = f.x > BED.x0 - 0.5 && f.x < BED.x1 + 0.5 && f.y > BED.y0 - 0.5 && f.y < BED.y1 + 0.5;
+      [bx, by] = LAGE.zurueck(f.x, f.y),
+      inBed = bx > BED.x0 - 0.5 && bx < BED.x1 + 0.5 && by > BED.y0 - 0.5 && by < BED.y1 + 0.5;
     f.ctl = dt => {
       t += dt;
       bt -= dt;
@@ -950,10 +959,10 @@ export const QUESTS = (() => {
       }
       if (!tgt && (wait -= dt) <= 0)
         tgt = inBed
-          ? [
+          ? LAGE.nach(
               BED.x0 + 0.4 + Math.random() * (BED.x1 - BED.x0 - 0.8),
-              BED.y0 + 0.4 + Math.random() * (BED.y1 - BED.y0 - 0.8),
-            ]
+              BED.y0 + 0.4 + Math.random() * (BED.y1 - BED.y0 - 0.8)
+            )
           : [home[0] + (Math.random() - 0.5) * 3, home[1] + (Math.random() - 0.5) * 3];
       if (tgt) {
         const dx = tgt[0] - f.x,
@@ -1071,7 +1080,7 @@ export const QUESTS = (() => {
     };
   }
   // ---------------- fire ----------------
-  const stoveFront = () => [G.STV[0], G.STV[1] - 0.62, G.zF + 0.5];
+  const stoveFront = () => [...LAGE.nach(G.STV[0], G.STV[1] - 0.62), G.zF + 0.5];
   PLAY.act({
     id: 'fire:stove',
     r: 1.5,
@@ -1884,7 +1893,12 @@ export const QUESTS = (() => {
       if (t.mode) T.mode = t.mode;
       if (t.state === 'world' && t.pos) {
         if (T === AXE && t.mode === 'stuck') axeInBlock();
-        else T.place(t.pos[0], t.pos[1], t.pos[2], t.yaw || 0);
+        // lage: the spanner still on Hubert's bench (0.9 m high) stays on it – his workshop has its own way to its real place
+        else if (T === KEY && LAGE.an && Math.abs(t.pos[2] - 0.9) < 0.02) continue;
+        else {
+          const [x, y, w] = ORT.lies(t.pos[0], t.pos[1]);
+          T.place(x, y, t.pos[2], (t.yaw || 0) + (w * Math.PI) / 180);
+        }
       } else if (t.state === 'gone') T.gone();
       else if (t.state === 'hand' || t.state === 'inv') {
         inv.push([T, t.slot]);
@@ -1901,7 +1915,7 @@ export const QUESTS = (() => {
       }, 50);
     if (Q.fire.st === 'gather') showPile(6);
     else if (Q.fire.st === 'chop') showPile(Q.fire.chopped * 2);
-    if (Q.goat.st === 'search') lost([-14.6, -9.8]);
+    if (Q.goat.st === 'search') lost(LAGE.nach(-14.6 + BDX, -9.8 + BDY));
     if (Q.goat.st === 'done') {
       const d = DOOR.paddockgate;
       if (d) {

@@ -21,10 +21,11 @@ import { COL, PHN } from '../core/geo.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { cellItems, CG, floorAt, P, phOk, toLocal } from '../game/walkable.js';
 import { CAM3, go } from '../game/player.js';
-import { applyCam, GGCAM, ORBMAX, TOPMAX } from '../game/camera.js';
+import { applyCam, GGCAM, ORBMAX, topAz, TOPMAX } from '../game/camera.js';
 import { cv } from '../game/input.js';
 import { SITEPLAN } from '../world/siteplan.js';
 import { GPLAN } from '../gplan/gplan.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GB3D } from '../gbau/gb_3d.js';
@@ -161,15 +162,16 @@ export const GGANSICHT = (() => {
         };
       }
       if (sel.art === 'pavillon') {
-        const sp = KERN.spots().eingang;
+        const sp = KERN.spots().eingang,
+          [px, py] = LAGE.nach(2.95, 2);
         return {
-          x: 2.95,
-          y: 2,
-          z: boden(2.95, 2),
+          x: px,
+          y: py,
+          z: boden(px, py),
           gr: 7.9,
           h: 7.2,
           front: null,
-          fest: { tgt: [3.4, 2.4, 3.2], r: 24, az: 225, el: 14 },
+          fest: { tgt: [...LAGE.nach(3.4, 2.4), 3.2], r: 24, az: LAGE.az(225), el: 14 },
           vor: sp && sp.pos ? { x: sp.pos[0], y: sp.pos[1], pitch: sp.pitch } : null,
         };
       }
@@ -371,7 +373,8 @@ export const GGANSICHT = (() => {
     return !!g && g.mode === z.mode && Math.hypot(g.x - z.x, g.y - z.y) < 1.5 && Math.abs(Math.log(z.k / g.k)) < 0.14;
   }
   function kontext(o) {
-    const g = GGAR.rahmen(GPLAN.site().boundary),
+    const g = GGAR.rahmen(GPLAN.site().boundary, LAGE),
+      ich = LAGE.zurueck(P.x, P.y), // (lage: the garden's frame is measured along its own axes)
       sel = 'fokus' in o ? o.fokus : auswahl() || gruppe(),
       sp = KERN.spots().garten,
       L = stehLage(),
@@ -407,7 +410,7 @@ export const GGANSICHT = (() => {
         planAlt: S.planAlt,
         planZurueck: S.ausPlan && unberuehrt(),
         unberuehrt: unberuehrt(),
-        daheim: P.x > g.x0 - 12 && P.x < g.x1 + 12 && P.y > g.y0 - 12 && P.y < g.y1 + 12,
+        daheim: ich[0] > g.x0 - 12 && ich[0] < g.x1 + 12 && ich[1] > g.y0 - 12 && ich[1] < g.y1 + 12,
         start: sp && sp.pos ? { x: sp.pos[0], y: sp.pos[1], yaw: sp.yaw, pitch: sp.pitch } : null,
       };
     c.weit = c.W / Math.max(200, c.W - c.rand.l - c.rand.r);
@@ -554,9 +557,9 @@ export const GGANSICHT = (() => {
   }
   // the target stays over the ground and near the garden
   function haltZiel(dz) {
-    const g = GGAR.rahmen(GPLAN.site().boundary);
-    P.tgt[0] = GGAR.clamp(P.tgt[0], g.x0 - 90, g.x1 + 90);
-    P.tgt[1] = GGAR.clamp(P.tgt[1], g.y0 - 90, g.y1 + 90);
+    const g = GGAR.rahmen(GPLAN.site().boundary, LAGE),
+      t = LAGE.zurueck(P.tgt[0], P.tgt[1]);
+    [P.tgt[0], P.tgt[1]] = LAGE.nach(GGAR.clamp(t[0], g.x0 - 90, g.x1 + 90), GGAR.clamp(t[1], g.y0 - 90, g.y1 + 90));
     P.tgt[2] = boden(P.tgt[0], P.tgt[1]) + GGAR.clamp(dz, 0.3, 8);
   }
   const imBild = e => e.target === cv && S.on;
@@ -757,7 +760,7 @@ export const GGANSICHT = (() => {
         dinge: [],
         pflanzen: [],
       };
-    m.M = GGAR.miniMass(GGAR.rahmen(site.boundary), MW, MH);
+    m.M = GGAR.miniMass(GGAR.rahmen(site.boundary, LAGE), MW, MH);
     // the brook next to the garden
     const tl = STREAM.tLim;
     L.bach = [];
@@ -848,7 +851,7 @@ export const GGANSICHT = (() => {
   const HOOK = {
     draw(pr) {
       if (!S.on || P.mode !== 'top') return '';
-      const a = (P.yaw * Math.PI) / 180,
+      const a = ((P.yaw - topAz()) * Math.PI) / 180, // (lage: against what is up in the plan)
         c = pr(P.x, P.y, 0.1),
         k = [-0.5, 0.5].map(d => [c[0] + Math.sin(a + d) * 44, c[1] - Math.cos(a + d) * 44]),
         f = p => p[0].toFixed(1) + ',' + p[1].toFixed(1);

@@ -7,10 +7,13 @@ import { MAT } from '../core/mats.js';
 import { phase } from '../core/geo.js';
 import { DETAIL } from '../core/detail.js';
 import { KERN } from '../core/kern.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from './stream_geo.js';
 import { HEUTEFIX } from './heute_frueh.js';
 import { RASENECHT } from './rasen_echt.js'; // garten-echt
 export const S0 = window.SITE;
+// lage: a point of the garden's drawing (its further values kept) where it really lies; without ?lage=echt the point itself
+const echt = q => (LAGE.an ? [...LAGE.nach(q[0], q[1]), ...q.slice(2)] : q);
 // real surroundings (27_ratscher): with the geodata package the made-up far land, forest blobs, lake and village are only a fallback –
 // they are hidden as soon as the real terrain is built (FAKEENV); the made-up far trees are not planted at all
 export const GEO_REAL = !!window.GEOMAN && !QS.get('nogeo');
@@ -248,46 +251,95 @@ export const GSZ = 240,
   GPX = OFFLINE ? 4096 : HQ0 ? 3072 : 2048;
 export const toPxF = p => (x, y) => [((x + GSZ / 2) / GSZ) * p, ((GSZ / 2 - y) / GSZ) * p];
 // garden paths (gravel): bridge over the stream in the north → between carport and bungalow → front door on the east side; branches to the caravan, bungalow, wash house, greenhouse, wooden house
-export const PATHS = [
+// (?lage=echt: from the real gate at the north-east corner, west of the bungalow where it really stands – the points in the drawing's frame)
+const PATHS_ECHT = () => [
   [
     STREAM.bridgeGardenEnd,
-    [STREAM.bridgeGardenEnd[0] + 0.35, STREAM.bridgeGardenEnd[1] - 1.4],
-    [2.35, 21.9],
-    [3.1, 18.6],
-    [3.6, 14.5],
-    [4.2, 10.5],
-    [5.6, 7.2],
-    [7.1, 4.8],
-    [7.45, 3.1],
-  ], // from the bridge (north) straight towards the pavilion
-  [
-    [3.2, 17.8],
-    [1.4, 16.5],
-    [-0.88, 15.95],
+    ...[
+      [2.4, 19.5],
+      [2.1, 16.0],
+      [2.0, 12.0],
+      [2.6, 8.5],
+      [4.6, 6.4],
+      [6.6, 4.9],
+      [7.45, 3.1],
+    ].map(echt),
   ],
   [
-    [3.73, 13.6],
-    [6.3, 13.2],
-    [9.5, 12.55],
-  ], // to the bungalow's porch (where it stands since 30.10.2026)
+    [2.3, 18.2],
+    [-0.6, 17.2],
+    [-3.66, 16.31],
+  ].map(echt), // the caravan
   [
-    [7.15, 3.9],
-    [9.4, 4.1],
-    [11.1, 3.45],
-  ],
+    [2.3, 17.4],
+    [4.6, 17.2],
+    [6.3, 16.7],
+  ].map(echt), // the bungalow's porch
   [
-    [9.4, 4.1],
-    [9.05, 0.4],
-    [8.75, -1.4],
-    [8.58, -2.62],
-  ], // to the greenhouse door (north gable; where the greenhouse stands since 30.10.2026)
+    [7.3, 3.9],
+    [8.0, 3.1],
+  ].map(echt), // the wash house
   [
-    [8.75, -1.4],
-    [7.3, -2.5],
-    [6.75, -4.0],
-    [6.6, -5.55],
-  ], // to the wooden hut's door (north), west of the greenhouse (30.10.2026)
+    [7.5, 3.0],
+    [7.7, 1.6],
+    [9.1, 1.15],
+  ].map(echt), // the greenhouse
+  [
+    [7.6, 1.2],
+    [7.4, -0.4],
+    [7.8, -1.5],
+  ].map(echt), // the wooden hut
 ];
+// … and the trodden way on from the pavilion to the workshop (in the drawing's frame)
+const TRITT = [
+  [2.0, -1.6],
+  [1.2, -7.0],
+  [0.2, -13.0],
+  [-1.6, -18.5],
+  [-4.3, -24.0],
+];
+export const PATHS = LAGE.an
+  ? PATHS_ECHT()
+  : [
+      [
+        STREAM.bridgeGardenEnd,
+        [STREAM.bridgeGardenEnd[0] + 0.35, STREAM.bridgeGardenEnd[1] - 1.4],
+        [2.35, 21.9],
+        [3.1, 18.6],
+        [3.6, 14.5],
+        [4.2, 10.5],
+        [5.6, 7.2],
+        [7.1, 4.8],
+        [7.45, 3.1],
+      ], // from the bridge (north) straight towards the pavilion
+      [
+        [3.2, 17.8],
+        [1.4, 16.5],
+        [-0.88, 15.95],
+      ],
+      [
+        [3.73, 13.6],
+        [6.3, 13.2],
+        [9.5, 12.55],
+      ], // to the bungalow's porch (where it stands since 30.10.2026)
+      [
+        [7.15, 3.9],
+        [9.4, 4.1],
+        [11.1, 3.45],
+      ],
+      [
+        [9.4, 4.1],
+        [9.05, 0.4],
+        [8.75, -1.4],
+        [8.58, -2.62],
+      ], // to the greenhouse door (north gable; where the greenhouse stands since 30.10.2026)
+      [
+        [8.75, -1.4],
+        [7.3, -2.5],
+        [6.75, -4.0],
+        [6.6, -5.55],
+      ], // to the wooden hut's door (north), west of the greenhouse (30.10.2026)
+    ];
 // construction phase 0 – the garden of today – has no gravel paths (Falko's photos of 26.10.2026: lawn up to the doors): the near ground
 // shows lawn where the paths are painted (uniform uNoPath, set while the phase is 0; the ditch keeps its gravel bed). The paths stay in
 // the masks (grass, footsteps), so nothing drawn from the random sequence at load changes.
@@ -306,6 +358,27 @@ function mkCanvasG(px) {
   const c = document.createElement('canvas');
   c.width = c.height = px;
   return c;
+}
+// the gravel around the pavilion's slab (turned with the garden: ?lage=echt)
+function padFill(g, toPx) {
+  if (LAGE.an) {
+    g.beginPath();
+    [
+      [-1.2, 5.1],
+      [7.2, 5.1],
+      [7.2, -1.2],
+      [-1.2, -1.2],
+    ].forEach((q, i) => {
+      const pp = toPx(...LAGE.nach(q[0], q[1]));
+      i ? g.lineTo(...pp) : g.moveTo(...pp);
+    });
+    g.closePath();
+    g.fill();
+    return;
+  }
+  const a = toPx(-1.2, 5.1),
+    b = toPx(7.2, -1.2);
+  g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
 }
 export const gpaint = mkCanvasG(GPX),
   gmask = mkCanvasG(GPX);
@@ -327,6 +400,7 @@ export const gpaint = mkCanvasG(GPX),
     if (Math.hypot(cx, cy) < 75) continue;
     const w = rr(25, 60),
       h = rr(20, 50);
+    if (LAGE.an && cx < 62 && cx + w > -70 && cy > -72 && cy - h < 68) continue; // none with its edge in the ground that shows round the gardens
     const q = toPx(cx, cy);
     g.fillStyle = ['#a99a68', '#7b8f4e', '#8c7f57', '#6f8448', '#b8a674'][k % 5];
     g.globalAlpha = 0.55;
@@ -361,19 +435,20 @@ export const gpaint = mkCanvasG(GPX),
         g.fill();
       } else g.stroke();
     };
+  const TW = LAGE.an ? 1.95 : 1.6; // half the track's width (on the aerial photo its gravel is 4 m wide)
   g.fillStyle = '#cdb98a';
-  poly([...along(2.2), ...along(200, true)], true);
+  poly([...along(TW + 0.6), ...along(200, true)], true);
   g.strokeStyle = 'rgba(120,98,60,0.35)';
   g.lineWidth = 2;
   for (let o = 3; o < 200; o += 0.9) poly(along(o));
   g.fillStyle = '#c9c0ad';
-  poly([...along(-1.6), ...along(1.6, true)], true);
+  poly([...along(-TW), ...along(TW, true)], true);
   g.strokeStyle = 'rgba(110,100,80,0.4)';
   g.lineWidth = 5;
   for (const o of [-0.7, 0.7]) poly(along(o));
   g.fillStyle = '#829a58';
   g.beginPath();
-  S0.garden.forEach((q, i) => {
+  STREAM.GARTEN.forEach((q, i) => {
     const pp = toPx(q[0], q[1]);
     i ? g.lineTo(...pp) : g.moveTo(...pp);
   });
@@ -387,44 +462,53 @@ export const gpaint = mkCanvasG(GPX),
       toPx,
       p / GSZ,
       RASENECHT.plan({
-        garten: S0.garden,
-        baeume: (S0.trees || []).filter(t => t[5] == null),
-        pfade: [
-          PATHS[0],
-          [
-            [2.0, -1.6],
-            [1.2, -8.0],
-            [0.2, -16.0],
-            [-1.3, -24.0],
-            [-3.4, -31.0],
-            [-4.3, -36.0],
-          ],
-        ],
-        tueren: [
-          [6.8, -5.0],
-          [8.84, -1.8],
-          [8.7, 4.55],
-          [9.5, 12.05],
-          [10.53, 3.88],
-          [7.9, 3.1],
-          [-4.3, -36.0],
-          [-0.88, 15.95],
-        ],
+        garten: STREAM.GARTEN,
+        baeume: (S0.trees || []).filter(t => t[5] == null).map(echt),
+        // (?lage=echt: the ways end at the doors where the buildings really stand; the workshop's way 12 m shorter, site.json `echt`)
+        pfade: LAGE.an
+          ? [PATHS[0], TRITT.map(echt)]
+          : [
+              PATHS[0],
+              [
+                [2.0, -1.6],
+                [1.2, -8.0],
+                [0.2, -16.0],
+                [-1.3, -24.0],
+                [-3.4, -31.0],
+                [-4.3, -36.0],
+              ],
+            ],
+        tueren: LAGE.an
+          ? [...PATHS.slice(1).map(P => P[P.length - 1]), echt([7.9, 3.1]), echt(TRITT[TRITT.length - 1])]
+          : [
+              [6.8, -5.0],
+              [8.84, -1.8],
+              [8.7, 4.55],
+              [9.5, 12.05],
+              [10.53, 3.88],
+              [7.9, 3.1],
+              [-4.3, -36.0],
+              [-0.88, 15.95],
+            ],
         bach: true,
       }),
-      S0.garden,
+      STREAM.GARTEN,
       (a, b) => STREAM.band(g, toPx, a + Math.sign(a + b) * STREAM.WT, b + Math.sign(a + b) * STREAM.WT, 0.7)
     );
   STREAM.paint(g, toPx);
   {
-    const c = toPx(26.0, -1.1);
+    // Ronald's goats: the worn ground of their pasture (?lage=echt: round the pale yellow roof, garden/nachbarn_echt.js)
+    const [wx, wy, wr, sx, sy] = LAGE.an
+        ? [22.0, -40.3, (24.3 * Math.PI) / 180, 16.5, -48.5]
+        : [26.0, -1.1, 0, 20.5, -9.3],
+      c = toPx(wx, wy);
     g.fillStyle = 'rgba(150,132,84,0.45)';
     g.beginPath();
-    g.ellipse(c[0], c[1], (7.2 / GSZ) * p, (9.6 / GSZ) * p, 0, 0, 7);
+    g.ellipse(c[0], c[1], (7.2 / GSZ) * p, (9.6 / GSZ) * p, wr, 0, 7);
     g.fill();
     g.fillStyle = 'rgba(120,104,62,0.5)';
     for (let i = 0; i < 14; i++) {
-      const q = toPx(20.5 + Math.random() * 12, -9.3 + Math.random() * 17);
+      const q = toPx(sx + Math.random() * 12, sy + Math.random() * 17);
       g.beginPath();
       g.ellipse(
         q[0],
@@ -440,7 +524,7 @@ export const gpaint = mkCanvasG(GPX),
   }
   // garten-richtig (V20v): a tree put right has its worn disc where it stands (garden/heute_frueh.js)
   // garten-bestand2: none under a tree that does not stand, one under a tree added, as wide as its crown was put right
-  for (const q of HEUTEFIX.gemalt()) {
+  for (const q of HEUTEFIX.gemalt().map(echt)) {
     g.fillStyle = 'rgba(52,60,30,0.28)';
     const c = toPx(q[0], q[1]);
     g.beginPath();
@@ -448,9 +532,7 @@ export const gpaint = mkCanvasG(GPX),
     g.fill();
   }
   g.fillStyle = '#c9c0ae';
-  const a = toPx(-1.2, 5.1),
-    b = toPx(7.2, -1.2);
-  g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+  padFill(g, toPx);
   g.strokeStyle = '#c4baa6';
   g.lineCap = 'round';
   g.lineJoin = 'round';
@@ -471,14 +553,14 @@ export const gpaint = mkCanvasG(GPX),
   g.fillStyle = 'rgb(0,0,0)';
   g.fillRect(0, 0, p, p);
   // G = near-detail weight (garden + 25 m around the house), R = gravel
-  const grd = g.createRadialGradient(...toPx(2, 2), (p / GSZ) * 18, ...toPx(2, 2), (p / GSZ) * 55);
+  const grd = g.createRadialGradient(...toPx(...LAGE.C), (p / GSZ) * 18, ...toPx(...LAGE.C), (p / GSZ) * 55);
   grd.addColorStop(0, 'rgb(0,255,0)');
   grd.addColorStop(1, 'rgb(0,0,0)');
   g.fillStyle = grd;
   g.fillRect(0, 0, p, p);
   g.fillStyle = 'rgb(0,255,0)';
   g.beginPath();
-  S0.garden.forEach((q, i) => {
+  STREAM.GARTEN.forEach((q, i) => {
     const pp = toPx(q[0], q[1]);
     i ? g.lineTo(...pp) : g.moveTo(...pp);
   });
@@ -486,9 +568,7 @@ export const gpaint = mkCanvasG(GPX),
   g.fill();
   g.filter = 'blur(' + Math.max(1, (p / GSZ) * 0.12) + 'px)';
   g.fillStyle = 'rgb(255,255,0)';
-  const a = toPx(-1.2, 5.1),
-    b = toPx(7.2, -1.2);
-  g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+  padFill(g, toPx);
   g.strokeStyle = 'rgb(255,255,0)';
   g.lineCap = 'round';
   g.lineJoin = 'round';
@@ -519,7 +599,7 @@ const litTex = (() => {
   q.fillRect(0, 0, n, n);
   // garten-richtig (V20v): under a tree put right (garden/heute_frueh.js)
   // garten-bestand2: likewise without the trees that do not stand, with those added
-  for (const t of HEUTEFIX.gemalt()) {
+  for (const t of HEUTEFIX.gemalt().map(echt)) {
     const p = toPx(t[0], t[1]),
       r = (((t[2] || 2.5) * 1.05) / GSZ) * n;
     const gr = q.createRadialGradient(p[0], p[1], 0, p[0], p[1], r);
@@ -567,6 +647,14 @@ export function mkGroundMat(cut) {
     GEOGU
   );
   const LY = n => DETAIL.L[n].toFixed(1);
+  // the corridor of track and brook where the painted ground shows instead of the photo (go: towards the gardens, gAlong: along the axis)
+  const BIEGUNG = LAGE.an
+    ? `{ float gb = max( -30.0 - gAlong, 0.0 ); go -= gb * ( 0.1 + 0.0023 * gb ); }   // past Hubert's yard track and brook bend away from the axis (STREAM.cOff)`
+    : `go -= 0.38 * max( gAlong - 30.0, 0.0 );   // east of the gate the corridor turns with the real track and brook (STREAM.pathOff, Karten-Chat 19.11.2026)`;
+  // where the painted ground takes over the photo's colours: away from the garden (lage: also the whole field beyond the track)
+  const TON = LAGE.an
+    ? 'max( 1.0 - smoothstep( 0.0, 0.4, gMsk.g ), 1.0 - smoothstep( -4.0, -2.6, go ) )'
+    : '1.0 - smoothstep( 0.0, 0.4, gMsk.g )';
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     const RD = window.ROADS
@@ -604,14 +692,14 @@ export function mkGroundMat(cut) {
         if ( uGeoOn > 0.5 ) {   // the real land (orthophoto) outside the modelled site
           float gdz = max( max( uGeoZone.x - gW.x, gW.x - uGeoZone.y ), max( uGeoZone.z - gW.y, gW.y - uGeoZone.w ) );
           float go = dot( gW - uGeoPath.xy, uGeoPath.zw ), gAlong = dot( gW - uGeoPath.xy, vec2( -uGeoPath.w, uGeoPath.z ) );
-          go -= 0.38 * max( gAlong - 30.0, 0.0 );   // east of the gate the corridor turns with the real track and brook (STREAM.pathOff, Karten-Chat 19.11.2026)
+          ${BIEGUNG}
           float gKeep = max( 1.0 - smoothstep( 0.0, 18.0, gdz ), ( 1.0 - smoothstep( 8.0, 16.0, abs( go - 3.0 ) ) ) * ( 1.0 - smoothstep( 20.0, 60.0, gdz ) ) * ( 1.0 - smoothstep( 92.0, 104.0, gAlong ) ) );
           vec2 gou = vec2( uGeoAB.x * gW.x - uGeoAB.y * gW.y + uGeoBox.x, uGeoAB.y * gW.x + uGeoAB.x * gW.y + uGeoBox.y ) * uGeoBox.z;
           if ( uGeoMap > 0.5 ) gKeep = gMsk.g;   // map: only the garden itself stays drawn as modelled
           else { vec3 oLow = geoAlbN( textureLod( uGeoTex, gou, 6.0 ).rgb, uGeoGain ), pLow = textureLod( map, vMapUv, 7.0 ).rgb;   // the modelled plots take over the real colours (20 m scale, mostly brightness)
             float lr = dot( oLow, vec3( 0.3, 0.59, 0.11 ) ) / max( dot( pLow, vec3( 0.3, 0.59, 0.11 ) ), 0.012 );
             vec3 tr = clamp( mix( vec3( lr ), oLow / max( pLow, vec3( 0.012 ) ), 0.75 ), 0.5, 1.8 );
-            gCol = mix( gCol, gCol * tr, ( 1.0 - smoothstep( 0.0, 0.4, gMsk.g ) ) * 0.85 ); gCol = mix( gCol, landHi( gCol ), 1.0 - smoothstep( 0.0, 0.4, gMsk.g ) ); }   // V16b: the fields' bright photo colour toned like the land around
+            gCol = mix( gCol, gCol * tr, ( ${TON} ) * 0.85 ); gCol = mix( gCol, landHi( gCol ), ${TON} ); }   // V16b: the fields' bright photo colour toned like the land around
           vec3 gO = geoAlbN( texture2D( uGeoTex, gou ).rgb, uGeoGain ); if ( uGeoFlat < 0.5 && uGeoMap < 0.5 ) gO = landDetail( gW, gO, length( vViewPosition ) ); gGeoEm = gO * ( 1.0 - gKeep ) * uGeoFlat * uGeoFlatK;   // plan view: the photo / map shows its own colours (unlit)
           gCol = mix( gO * ( 1.0 - uGeoFlat ), gCol, gKeep );
           if ( uGeoMap < 0.5 && uGeoFlat < 0.5 ) gCol = roadShade( gW, gCol, length( vViewPosition ) ); }   // V16b: roads and paths, also the modelled field path and its connector

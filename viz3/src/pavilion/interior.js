@@ -9,7 +9,24 @@ import { KERN } from '../core/kern.js';
 import { rnd, rr, scene, V, VARIANT, varOk } from '../core/head.js';
 import { loadModel, markDirty, MODELS, patchSV, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
-import { B, beam, COL, cyl, itemCol, PH, PH_END, phase, PHN, RB, tagPh, VAR, varOff, varOn } from '../core/geo.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import {
+  B,
+  beam,
+  COL,
+  cyl,
+  itemCol,
+  lageBau,
+  PH,
+  PH_END,
+  phase,
+  PHN,
+  RB,
+  tagPh,
+  VAR,
+  varOff,
+  varOn,
+} from '../core/geo.js';
 import { OG, OGB, RF, STV, T, TT, TW, zC, zD, zE, zF, zG, zO } from './house_base.js';
 export const NW = 4 - T,
   IX0 = OG.x0 + T,
@@ -66,7 +83,9 @@ export function placeGLB(id, { x, y, z, face = 0, h = null, w = null, col = true
             p1 = PH_END;
           phase(ph, phEnd);
           if (vv) varOn(vv);
-          fallback();
+          if (it.bld === 'pavillon')
+            lageBau(fallback, it.bld); // lage: into the turned block
+          else fallback();
           if (vv) varOff();
           phase(p0, p1);
           if (window.rebuildGrids) LATE.rebuildGrids();
@@ -561,27 +580,29 @@ placeGLB('stump', { x: -1.75, y: 3.7, z: 0, face: 40, h: 0.5 });
 }
 phase(PHN.builtins);
 // ---------------- interior lights (T1/T2 move with the variant: A = tower lamps, B = entrance pendant + lamp at the roof ladder) ----------------
+// lage: the lamps hang right under the scene (KERN.lights lends them out in the world's coordinates), so their places are turned here
+const LV = (x, y, z) => V(...LAGE.nach(x, y), z);
 const L1 = new THREE.PointLight(0xffc27a, 0, 5.0, 2);
-L1.position.copy(V(1.95, 2.0, zE - 0.4));
+L1.position.copy(LV(1.95, 2.0, zE - 0.4));
 scene.add(L1);
 const L2 = new THREE.PointLight(0xff8a3a, 0, 3.6, 2);
-L2.position.copy(V(STV[0], STV[1] - 0.45, zF + 0.6));
+L2.position.copy(LV(STV[0], STV[1] - 0.45, zF + 0.6));
 scene.add(L2);
 const L3 = new THREE.PointLight(0xffd29a, 0, 3.5, 2);
-L3.position.copy(V(1.62, IY0 + 0.2, zO + 1.05));
+L3.position.copy(LV(1.62, IY0 + 0.2, zO + 1.05));
 scene.add(L3);
 const L4 = new THREE.PointLight(0xffcf90, 0, 7, 2);
-L4.position.copy(V(1.7, 2.1, zG - 0.5));
+L4.position.copy(LV(1.7, 2.1, zG - 0.5));
 scene.add(L4);
 const L5 = new THREE.PointLight(0xffd09a, 0, 4.5, 2);
-L5.position.copy(V(0.15, 2.0, zG - 0.65));
+L5.position.copy(LV(0.15, 2.0, zG - 0.65));
 scene.add(L5);
 // stair tower: wall lamps on the north wall of the passage (under the landing) and on the OG landing – paper shades like the house lamps
 const TLX = 5.75,
   TLY = TW.y1 - TT - 0.13;
 export const TLAMP = {
-  A: [V(TLX, TLY - 0.04, 2.3), V(TLX, TLY - 0.04, zO + 2.25)],
-  B: [V(3.3, 2.8, zE - 0.22), V(IX1B - 0.2, 2.12, zO + 1.95)],
+  A: [LV(TLX, TLY - 0.04, 2.3), LV(TLX, TLY - 0.04, zO + 2.25)],
+  B: [LV(3.3, 2.8, zE - 0.22), LV(IX1B - 0.2, 2.12, zO + 1.95)],
 };
 export const T1 = new THREE.PointLight(0xffd6a0, 0, 3.4, 2);
 T1.position.copy(TLAMP[VARIANT][0]);
@@ -617,7 +638,7 @@ KERN.lights.pool([L1, L4, L5, L3, L2], {
   home: () => {
     if ((window.PHASE ?? 99) < PHN.builtins) return false; // nothing built yet: the lights are free
     const o = KERN.where();
-    return !o || Math.hypot(o[0] - 2, o[1] - 2) < 60;
+    return !o || Math.hypot(o[0] - LAGE.C[0], o[1] - LAGE.C[1]) < 60;
   },
   restore: () => {
     if (window.LIGHTSTATE) LATE.LIGHTSTATE.apply();

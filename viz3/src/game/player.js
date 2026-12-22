@@ -8,6 +8,7 @@ import { cam, VARIANT } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { BUILD, COL, PHN } from '../core/geo.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { GEO_A, GEO_B } from '../pavilion/house_ladder.js';
 import {
   bodyH,
@@ -15,6 +16,7 @@ import {
   CG,
   floorInfo,
   G,
+  ORT,
   P,
   PHASE,
   phOk,
@@ -69,6 +71,28 @@ function dirYaw(x, y, tx, ty) {
   return (Math.atan2(tx - x, ty - y) * 180) / Math.PI;
 }
 // the places to jump to (menu Orte, data-spot) live in KERN's registry (core/kern.js): other modules add theirs with KERN.spot(name, def)
+// lage (?lage=echt): the numbers are the drawing's. A place in the garden turns with it, one at a building of today (bld) goes with the
+// building; „Ziegenweide“ and „Bei Hubert“ lie in the world and stay. Where the real arrangement leaves no room at the old spot (the
+// bungalow stands 4 m further north in the garden, the wash house by the pavilion's door), echt names another one – in the same drawing.
+const WELT = ['ziegen', 'hubert'];
+/** @type {Record<string, any>} */
+const ECHT = {
+  // from the real gate: the bungalow on the left, the garage straight ahead, the carport on the right (Falko's words)
+  garten: { pos: [0.9, 17.4], yaw: dirYaw(0.9, 17.4, 2.2, 2.0) },
+  // in front of the hut's door, clear of the pole of the washing line and the deck chair (it stands 2.7 m from the slab there)
+  holzhaus: { pos: [4.21, -4.78], yaw: 123.7 },
+  // the porch really stands 8.5 m from the crossing: straight in front of it the camera is in the bushes of the bank – from the gate's side
+  bungalow: { pos: [6.28, 14.03], yaw: dirYaw(6.28, 14.03, 9.37, 10.89) },
+};
+function ort(k, v) {
+  if (!LAGE.an || WELT.includes(k)) return v;
+  if (v.mode === 'orbit') return { ...v, az: LAGE.az(v.az) };
+  if (!v.pos) return v;
+  const o = { ...v, ...(ECHT[k] || {}) };
+  if (!o.bld) return { ...o, pos: LAGE.nach(o.pos[0], o.pos[1]), yaw: LAGE.az(o.yaw), dreh: LAGE.PHI };
+  // at a building: where it stands now (also when the plan moves it) – pos and yaw are the world's, go() adds nothing (jetzt)
+  return { ...o, pos0: o.pos, yaw0: o.yaw, jetzt: true };
+}
 for (const [k, v] of Object.entries({
   modell: { mode: 'orbit', az: 225, el: 16, r: 21, label: 'Modellansicht' },
   draufsicht: { mode: 'top', label: 'Draufsicht' },
@@ -118,7 +142,15 @@ for (const [k, v] of Object.entries({
   },
   werkstatt: { mode: 'walk', pos: [0.8, -35.2], z: 0, yaw: 205, pitch: -6, bld: 'werkstatt', label: 'Werkstatt' },
 }))
-  KERN.spot(k, v);
+  KERN.spot(k, ort(k, v));
+if (LAGE.an)
+  for (const s of Object.values(KERN.spots()))
+    if (s.jetzt)
+      Object.defineProperties(s, {
+        pos: { get: () => ORT.haus(s.bld, s.pos0[0], s.pos0[1]), enumerable: true, configurable: true },
+        yaw: { get: () => ORT.hausAz(s.bld, s.yaw0), enumerable: true, configurable: true },
+        dreh: { get: () => ORT.dreh(s.bld), enumerable: true, configurable: true },
+      });
 export const SPOTS = KERN.spots();
 KERN.scenario('garten', { label: 'Garten', order: 10, run: () => go('garten') });
 KERN.scenario('werkstatt', { label: 'Werkstatt Klingenholz', order: 12, run: () => go('werkstatt') });
@@ -135,6 +167,17 @@ const SPOTS_VAR = {
     dach: { z: () => GEO_B.zD },
   },
 };
+if (LAGE.an) {
+  // the wash house really stands 2 m east of the pavilion: in front of its door one comes from the north-east
+  Object.assign(SPOTS_VAR.A.eingang, { pos: [8.0, 5.0], yaw: dirYaw(8.0, 5.0, 5.3, 2.7) });
+  Object.assign(SPOTS_VAR.B.eingang, { pos: [7.3, 4.9], yaw: dirYaw(7.3, 4.9, 4.0, 3.0) });
+  for (const L of Object.values(SPOTS_VAR))
+    for (const o of Object.values(L))
+      if (o.pos) {
+        o.pos = LAGE.nach(o.pos[0], o.pos[1]);
+        o.yaw = LAGE.az(o.yaw);
+      }
+}
 export function applySpots(v) {
   for (const [k, o] of Object.entries(SPOTS_VAR[v])) {
     const s = SPOTS[k];
@@ -173,6 +216,7 @@ KERN.provide(
   'place',
   (x, y, f) => {
     if (!NEAR(x, y) || f === undefined) return undefined;
+    [x, y] = ORT.pav(x, y);
     const inT = x > G.TW.x0 && x < G.TW.x1 && y > G.TW.y0 && y < G.TW.y1,
       inEG = x > 0 && x < 4 && y > 0 && y < 4,
       inOG = x > G.OG.x0 && x < G.OG.x1 && y > G.OG.y0 && y < G.OG.y1;
@@ -209,14 +253,17 @@ KERN.provide(
 // where zones and borrowed lights measure from (KERN.where): the walker, else the camera
 KERN.provide('observer', () => (P.mode === 'walk' ? [P.x, P.y] : [cam.position.x, -cam.position.z]));
 // inside the pavilion (EG or OG, below the roof): fewer far plants are drawn (see VEG)
-window.inHouseNow = () =>
-  P.mode === 'walk' &&
-  P.feet < G.zC &&
-  P.x > G.OG.x0 &&
-  P.x < G.OG.x1 &&
-  P.y > G.OG.y0 &&
-  P.y < G.OG.y1 &&
-  (P.feet >= G.zE - 0.3 || (P.x > 0 && P.x < 4 && P.y > 0 && P.y < 4));
+window.inHouseNow = () => {
+  if (P.mode !== 'walk' || !(P.feet < G.zC)) return false;
+  const [x, y] = ORT.pav();
+  return (
+    x > G.OG.x0 &&
+    x < G.OG.x1 &&
+    y > G.OG.y0 &&
+    y < G.OG.y1 &&
+    (P.feet >= G.zE - 0.3 || (x > 0 && x < 4 && y > 0 && y < 4))
+  );
+};
 export function go(name) {
   const s = SPOTS[name];
   if (window.PLAY && LATE.PLAY.seated()) LATE.PLAY.stand(true);
@@ -230,7 +277,7 @@ export function go(name) {
   } else if (s.mode === 'top') {
     /* plan view: keeps its last centre and zoom */
   } else {
-    const B = s.bld && window.BUILD && BUILD[s.bld],
+    const B = s.bld && !s.jetzt && window.BUILD && BUILD[s.bld],
       p = B ? B.tf(s.pos[0], s.pos[1]) : s.pos;
     P.x = p[0];
     P.y = p[1];

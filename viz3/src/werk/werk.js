@@ -14,7 +14,7 @@ import { ANISO, markDirty, plain, whenLoaded } from '../core/assets.js';
 import { BUILD, phase } from '../core/geo.js';
 import { SAW_PH, WORKS } from '../garden/workshop.js';
 import { mulberry } from '../garden/grass.js';
-import { DOOR, P, toggleDoor } from '../game/walkable.js';
+import { DOOR, ORT, P, toggleDoor } from '../game/walkable.js';
 import { toast } from '../audio/audio.js';
 import { HELD, PLAY, SFX } from '../game/play.js';
 import { QUESTS } from '../game/quests.js';
@@ -3814,13 +3814,13 @@ export const WERK = (() => {
             for (const [k, v] of Object.entries(w)) if (!SKIP.has(k)) o[k] = v;
             if (w.T) {
               o.slot = PLAY.slotOf(w.T);
-              if (w.T.state === 'world') o.pos = [...w.T.pos, w.T.yaw];
+              if (w.T.state === 'world') o.pos = ORT.merkeL([...w.T.pos, w.T.yaw]);
             }
             return o;
           });
         const tools = {};
         for (const T of TOOL_LIST)
-          tools[T.id] = T.state === 'world' ? { pos: [...T.pos, T.yaw] } : { slot: PLAY.slotOf(T) };
+          tools[T.id] = T.state === 'world' ? { pos: ORT.merkeL([...T.pos, T.yaw]) } : { slot: PLAY.slotOf(T) };
         SAVE.setRaw(
           LSK,
           JSON.stringify({
@@ -3864,6 +3864,11 @@ export const WERK = (() => {
       RACK.items.push(p);
     }
   }
+  // a kept thing where it lies (lage: kept in the drawing's coordinates, on the workshop's bench it goes with the workshop – ORT.lies)
+  const legHin = (T, pos) => {
+    const q = ORT.liesL(pos);
+    T.place(q[0], q[1], q[2], q[3] || 0);
+  };
   function load() {
     let s = null;
     try {
@@ -3903,7 +3908,7 @@ export const WERK = (() => {
       const wp = byId(o.id);
       if (!wp || !(wp.where === 'inv' || wp.where === 'world')) continue;
       const T = mkThing(wp);
-      if (o.pos) T.place(o.pos[0], o.pos[1], o.pos[2], o.pos[3] || 0);
+      if (o.pos) legHin(T, o.pos);
       else if (o.slot >= 0) inv.push([T, o.slot]);
       else {
         const [x, y] = WT(RACK.op[0], RACK.op[1]);
@@ -3913,7 +3918,7 @@ export const WERK = (() => {
     for (const T of TOOL_LIST) {
       const q = (s.tools || {})[T.id];
       if (!q) continue;
-      if (q.pos) T.place(q.pos[0], q.pos[1], q.pos[2], q.pos[3] || 0);
+      if (q.pos) legHin(T, q.pos);
       else if (q.slot >= 0) inv.push([T, q.slot]);
     }
     setTimeout(() => {

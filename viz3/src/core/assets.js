@@ -6,6 +6,7 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LATE } from './late.js';
 import { SAVE } from './save.js';
+import { LAGE } from './gartenrahmen.js';
 import { $, BASE, COARSE, R, rnd, scene, V } from './head.js';
 export const LM = new THREE.LoadingManager();
 export const LOAD = { done: 0, total: 0, finished: false, cbs: [] };
@@ -791,8 +792,20 @@ const LFB_LEAK = (() => {
   // (every place: the lamps stand there twice, once as three writes them out and once as a loop – core/head.js)
   return s.includes(LFB_P) ? s.split(LFB_P).join(LFB_P + '\n\t\tdirectLight.color *= svLeakF();') : null;
 })();
-const LEAK_GLSL =
-  'float svLeakF() { return mix( 0.16, 1.0, smoothstep( 4.6, 9.0, length( vSVW.xz - vec2( 2.0, -2.0 ) ) ) ); }\n';
+const LEAK_GLSL = `float svLeakF() { return mix( 0.16, 1.0, smoothstep( 4.6, 9.0, length( vSVW.xz - vec2( ${LAGE.an ? LAGE.C[0].toFixed(3) + ', ' + (-LAGE.C[1]).toFixed(3) : '2.0, -2.0'} ) ) ) ); }\n`;
+// lage (22.12.2026): the volumes (sky visibility, bounced light) were baked in the axes of the garden's drawing. With the garden turned to its real
+// place a point and its normal are turned back before the lookup – as constants (?lage=echt holds for the whole visit); without it LGS is null and
+// the shader's text is what it was.
+const LGS = LAGE.an
+  ? (() => {
+      const e = LAGE.M.clone().invert().elements,
+        n = v => v.toFixed(6),
+        zeile = (a, b, t) => `${n(e[a])} * v.x + ${n(e[b])} * v.z` + (t == null ? '' : ` + ${n(e[t])}`);
+      return `vec3 lagP( vec3 v ) { return vec3( ${zeile(0, 8, 12)}, v.y, ${zeile(2, 10, 14)} ); }
+vec3 lagN( vec3 v ) { return vec3( ${zeile(0, 8)}, v.y, ${zeile(2, 10)} ); }\n`;
+    })()
+  : null;
+const SVP = LGS ? 'lagP( vSVW )' : 'vSVW';
 export function patchSV(m) {
   if (m.userData.svPatched) return m;
   m.userData.svPatched = true;
@@ -839,6 +852,7 @@ export function patchSV(m) {
     const G = m.userData.grime;
     sh.fragmentShader =
       'precision highp sampler3D;\nuniform sampler3D uSV, uGIA, uGIB; uniform vec3 uSVMin, uSVSize, uGIMin, uGISize, uGITint; uniform float uSVOn, uSVFloor, uSVGain, uGIOn, uGILo, uGIHi, uGIK; varying vec3 vSVW;\n' +
+      (LGS || '') +
       (G ? GRIME_GLSL : '') +
       (G && m.svMoos ? 'uniform float uGMoos;\n' : '') +
       (G
@@ -863,13 +877,13 @@ export function patchSV(m) {
         '#include <lights_fragment_maps>',
         `#include <lights_fragment_maps>
        float giHit = 0.0; vec3 giE = vec3( 0.0 );
-       if ( uGIOn > 0.5 ) { vec3 gt = ( vSVW - uGIMin ) / uGISize;
+       if ( uGIOn > 0.5 ) { vec3 gt = ( ${SVP} - uGIMin ) / uGISize;
          if ( all( greaterThan( gt, vec3( 0.0 ) ) ) && all( lessThan( gt, vec3( 1.0 ) ) ) ) {
-           vec3 nW = normalize( inverseTransformDirection( geometryNormal, viewMatrix ) );
+           vec3 nW = ${LGS ? 'lagN( normalize( inverseTransformDirection( geometryNormal, viewMatrix ) ) )' : 'normalize( inverseTransformDirection( geometryNormal, viewMatrix ) )'};
            vec3 gA = exp2( mix( vec3( uGILo ), vec3( uGIHi ), texture( uGIA, gt ).rgb ) ); vec3 gB = ( texture( uGIB, gt ).rgb * 2.0 - 1.0 ) * 1.5;
            vec3 ge = min( gt, 1.0 - gt ) * uGISize;   // V16a: the volume fades out over its last 1.5 m sideways (no rectangle on the lawn)
            giE = gA * max( 0.0, 1.0 + dot( gB, nW ) ) * uGIK * uGITint; giHit = smoothstep( 0.0, 1.5, min( ge.x, ge.z ) ); } }
-       if ( uSVOn > 0.5 ) { vec3 st = ( vSVW - uSVMin ) / uSVSize;
+       if ( uSVOn > 0.5 ) { vec3 st = ( ${SVP} - uSVMin ) / uSVSize;
          if ( all( greaterThan( st, vec3( 0.0 ) ) ) && all( lessThan( st, vec3( 1.0 ) ) ) ) {
            float sv = texture( uSV, st ).r; sv = uSVFloor + ( 1.0 - uSVFloor ) * clamp( sv * uSVGain, 0.0, 1.0 );
            irradiance *= sv;

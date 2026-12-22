@@ -46,7 +46,8 @@ with lib.browser() as b:
 
     def menu_state():
         return J("""(() => { const v = q => { const e = document.querySelector('#menu ' + q); return !!e && getComputedStyle(e).display !== 'none'; };
-          return { open: HUD.open, mode: (document.querySelector('#mmodus b') || {}).textContent, orte: v('[data-go=orte]'), erleben: v('[data-go=erleben]'),
+          const b = document.querySelector('#menu .mbody');
+          return { open: HUD.open, passt: b.scrollHeight <= b.clientHeight + 2, mode: (document.querySelector('#mmodus b') || {}).textContent, orte: v('[data-go=orte]'), erleben: v('[data-go=erleben]'),
             gestalten: v('[data-go=gestalten]'), aufgaben: v('#questbtn'), nachbarn: v('[data-page=orte] .msec[aria-label=Nachbarn]') }; })()""")
 
     try:
@@ -113,8 +114,8 @@ with lib.browser() as b:
         time.sleep(0.4)
         m = menu_state()
         page_shot('c_menu_garten')
-        ck('the menu of the garden mode: on top „Garten & Pavillon planen“; Gestalten and the places in the garden, no tasks, no neighbours',
-           m['open'] and m['mode'] == 'Garten & Pavillon planen' and m['gestalten'] and m['orte'] and not m['aufgaben'] and not m['nachbarn'], json.dumps(m))
+        ck('the menu of the garden mode: on top „Garten & Pavillon planen“; Gestalten and the places in the garden, no tasks, no neighbours; its start page fits',
+           m['open'] and m['passt'] and m['mode'] == 'Garten & Pavillon planen' and m['gestalten'] and m['orte'] and not m['aufgaben'] and not m['nachbarn'], json.dumps(m))
         pg.click('#mmodus .mm-b')
         time.sleep(0.5)
         st = J("({ open: !document.getElementById('modus').hidden, x: !!document.querySelector('#modus .md-x'), back: (document.querySelector('#modus .md-cont b') || {}).textContent, menu: HUD.open, now: !!document.querySelector('#modus .md-tile[data-m=garten] .md-q') })")
@@ -158,8 +159,8 @@ with lib.browser() as b:
         m = menu_state()
         scen = J("[...document.querySelectorAll('#scen-menu [data-scen]')].map(b => b.dataset.scen)")
         pg.keyboard.press('Escape')
-        ck('the menu of the open world: places, neighbours, scenes and tasks, no planning; the modes are not among the scenes',
-           m['mode'] == 'Offene Welt' and m['orte'] and m['nachbarn'] and m['erleben'] and m['aufgaben'] and not m['gestalten']
+        ck('the menu of the open world: places, neighbours, scenes and tasks, no planning; the modes are not among the scenes; its start page fits',
+           m['mode'] == 'Offene Welt' and m['passt'] and m['orte'] and m['nachbarn'] and m['erleben'] and m['aufgaben'] and not m['gestalten']
            and not set(scen) & {'grenzland', 'grenzland2', 'zombie', 'strategie', 'zukunft', 'workshop', 'gartenbau', 'gartenplaner'} and len(scen) > 3, json.dumps([m, scen]))
         alt = E("!!document.querySelector('#modus .md-tile[data-m=zukunft] .md-alt')")
 

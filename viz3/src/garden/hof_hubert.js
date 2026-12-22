@@ -15,11 +15,13 @@
 import * as THREE from 'three';
 import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { ANISO, markDirty, patchSV, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { B, beam, COL, cyl, hingeDoor, siteUV } from '../core/geo.js';
 import { STREAM } from './stream_geo.js';
 import { S0 } from './env.js';
+import { NACHBARN } from './nachbarn_echt.js';
 import { placeGLB } from '../pavilion/interior.js';
 // own seeded random numbers (core/head.js rnd() is one sequence for the whole scene – using it here would move other modules' trees)
 const rand = (
@@ -45,7 +47,7 @@ const PF = (() => {
 // Sources: the DOP 2024 for the buildings, the hut row and the lane (it is older than the photos by two and a half years), the photos for what
 // stands where in front of them. The model's field path runs a few metres south-west of the real one west of Falko's garden (OSM), so the
 // yard keeps its relation to the path: the shed's front stands behind the brook.
-export const LAYOUT = {
+const LAYOUT_ALT = {
   culvert: { t: [-13, 11], pad: [0.45, 0.6] }, // the brook in a concrete pipe under the yard's front: t along the path, beyond the ditch's edges
   // the gravel of the yard: the culvert, the yard to the gate and the track behind the huts down to the work yard
   gravel: [
@@ -164,6 +166,21 @@ export const LAYOUT = {
   },
   boxBody: { x0: -23.6, x1: -21.3, y0: 10.6, y1: 16.8 }, // the long white box body, its writing towards the garden
 };
+// lage (22.12.2026, ?lage=echt): the yard at its real place, after the official outlines and the aerial (garden/nachbarn_echt.js). The low pallet
+// huts stand by Falko's boundary, so they go with his garden. S0.neigh becomes the real footprints: no tree in them (garden/trees.js), and the
+// garden ideas' shadows (gbau/gb_ideen.js) come from where the buildings stand
+const NH = LAGE.an ? NACHBARN.HUBERT : null;
+export const LAYOUT = NH
+  ? Object.assign({}, NH, { lowHuts: LAYOUT_ALT.lowHuts.map(([x, y, az]) => [...LAGE.nach(x - 2.8, y), LAGE.az(az)]) })
+  : LAYOUT_ALT;
+if (NH)
+  S0.neigh = [...NH.sheds, ...NH.long.map(q => q.p), NACHBARN.RONALD.barn.p].concat(
+    ['canopy', 'grey', 'white'].map(k => {
+      const b = NACHBARN.RONALD[k],
+        W = NACHBARN.RONALD.W;
+      return [W(b.a0, b.b1), W(b.a1, b.b1), W(b.a1, b.b0), W(b.a0, b.b0)];
+    })
+  );
 // the four sheds (SITE.neigh): what each one is
 const SHED_KIND = [
   { name: 'Huberts Schuppen', open: true, hf: 2.65, hb: 2.15, roof: 'corr', kind: 'long' },
@@ -171,6 +188,7 @@ const SHED_KIND = [
   { name: 'Huberts Werkstatt', open: true, hf: 2.6, hb: 2.05, roof: 'boxRed', kind: 'workshop' },
   { name: 'Huberts Werkstatt', open: true, hf: 2.35, hb: 1.95, roof: 'corr', kind: 'car' }, // („In der Werkstatt hinter dem Auto …“)
 ];
+if (NH) for (const k in NH.kinds) SHED_KIND[k] = Object.assign({}, SHED_KIND[k], NH.kinds[k]);
 // the culvert's band across the path: the brook's ditch (garden/stream_geo.js: centre line cOff(t), half width WT) between t0 and t1, plus a margin
 const CUL = (() => {
   const C = LAYOUT.culvert;
@@ -184,7 +202,7 @@ const CUL = (() => {
 })();
 const pt = q => (q[0] === 'to' ? PF.xy(q[1], q[2]) : q[0] === 'cul' ? PF.xy(q[1], CUL.o[1]) : q);
 // ---- canvas textures: end grain of stacked split wood, the tool wall, gravel ----
-function canvasTex(w, h, draw, rep) {
+export function canvasTex(w, h, draw, rep) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -197,7 +215,7 @@ function canvasTex(w, h, draw, rep) {
   return t;
 }
 // one metre of stacked split logs seen from the end: quarter and half rounds, light wood, dark gaps, bark rims
-const LOGEND = patchSV(
+export const LOGEND = patchSV(
   new THREE.MeshStandardMaterial({
     map: canvasTex(256, 256, (q, w, h) => {
       q.fillStyle = '#35271c';
@@ -366,7 +384,7 @@ const WHITE = plain({ color: 0xe9e7e1, roughness: 0.7 });
 const TARP = plain({ color: 0x2f5d93, roughness: 0.75 }); // the blue tarpaulin over the thing in the long shed
 const FRAMERED = plain({ color: 0x8a2b20, roughness: 0.6, metalness: 0.3 });
 // ---- local-frame boxes for turned buildings: lx along the building's across axis, ly along its length, z up ----
-function lbox(g, sx, sy, sz, m, x, y, z, o = {}) {
+export function lbox(g, sx, sy, sz, m, x, y, z, o = {}) {
   const geo = new THREE.BoxGeometry(sx, sz, sy);
   siteUV(geo, x, y, z, o.grain || (sz >= sx && sz >= sy ? 'z' : sx >= sy ? 'x' : 'y'), [sx, sy]);
   const me = new THREE.Mesh(geo, m);
@@ -379,17 +397,23 @@ function lbox(g, sx, sy, sz, m, x, y, z, o = {}) {
   return me;
 }
 // a group standing at (x, y) whose local x axis points along the site direction (ux, uy)
-function frame(x, y, ux, uy) {
+export function frame(x, y, ux, uy) {
   const g = new THREE.Group();
   g.position.copy(V(x, y, 0));
   g.rotation.y = Math.atan2(uy, ux);
   scene.add(g);
   return g;
 }
-// colliders of a wall from a to b (site), split into pieces so the axis-aligned boxes stay close to a slanted wall
-function colWall(a, b, t, z0, z1, tag = 'wall') {
+// colliders of a wall from a to b (site), split into pieces so the axis-aligned boxes stay close to a slanted wall; at the real place (lage) one
+// turned box (core/geo.js: the descriptor at [9])
+export function colWall(a, b, t, z0, z1, tag = 'wall') {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]),
     n = Math.max(1, Math.ceil(L / 1.0));
+  if (NH) {
+    const rot = { cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2, c: (b[0] - a[0]) / L, s: (b[1] - a[1]) / L };
+    COL.push([-L / 2, L / 2, -t / 2, t / 2, z0, z1, tag, null, null, rot]);
+    return;
+  }
   for (let i = 0; i < n; i++) {
     const p = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n],
       q = [a[0] + ((b[0] - a[0]) * (i + 1)) / n, a[1] + ((b[1] - a[1]) * (i + 1)) / n];
@@ -406,13 +430,38 @@ function colWall(a, b, t, z0, z1, tag = 'wall') {
     ]);
   }
 }
+// lage: a turned box as collider: centre (x, y), local x axis along the site direction (ux, uy)
+export function colTurned(x, y, ux, uy, x0, x1, y0, y1, z0, z1, tag) {
+  COL.push([x0, x1, y0, y1, z0, z1, tag, null, null, { cx: x, cy: y, c: ux, s: uy }]);
+}
+// lage: what a block built upright about the point `from` since scene child n0 and collider c0 is set down at c, turned to the compass heading az
+export function setDown(n0, c0, from, c, az) {
+  const t = (-az * Math.PI) / 180,
+    g = new THREE.Group();
+  for (const o of scene.children.slice(n0)) {
+    o.position.x -= from[0];
+    o.position.z += from[1];
+    g.add(o);
+  }
+  g.position.copy(V(c[0], c[1], 0));
+  g.rotation.y = t;
+  scene.add(g);
+  for (const e of COL.slice(c0)) {
+    e[0] -= from[0];
+    e[1] -= from[0];
+    e[2] -= from[1];
+    e[3] -= from[1];
+    e[9] = { cx: c[0], cy: c[1], c: Math.cos(t), s: Math.sin(t) };
+  }
+  return g;
+}
 function bboxOf(pts) {
   const xs = pts.map(p => p[0]),
     ys = pts.map(p => p[1]);
   return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
 }
 // a mono-pitch roof over the local box lu −D/2…D/2 (front at +D/2, eave hf; back eave hb), lv −L/2…L/2, overhangs front/back/sides
-function monoRoof(g, D, L, hf, hb, m, ovF = 0.5, ovB = 0.3, ovS = 0.3) {
+export function monoRoof(g, D, L, hf, hb, m, ovF = 0.5, ovB = 0.3, ovS = 0.3) {
   const ang = Math.atan2(hf - hb, D),
     run = D + ovF + ovB,
     sl = run / Math.cos(ang),
@@ -434,7 +483,7 @@ function monoRoof(g, D, L, hf, hb, m, ovF = 0.5, ovB = 0.3, ovS = 0.3) {
   return me;
 }
 // a gable roof over the local box (ridge along the length lv), eave height he, ridge rise hr
-function gableRoof(g, D, L, he, hr, m, ov = 0.4, ridge = MAT.zinc) {
+export function gableRoof(g, D, L, he, hr, m, ov = 0.4, ridge = MAT.zinc) {
   const ang = Math.atan2(hr, D / 2),
     run = D / 2 + ov,
     sl = run / Math.cos(ang);
@@ -456,7 +505,7 @@ function gableRoof(g, D, L, he, hr, m, ov = 0.4, ridge = MAT.zinc) {
   lbox(g, 0.2, L + 2 * ov, 0.08, ridge, 0, 0, he + hr + 0.06, { grain: 'y' });
 }
 // end walls of a building: a polygon (lu, z) extruded through the wall's thickness at lv
-function endWall(g, poly, lv, t, m) {
+export function endWall(g, poly, lv, t, m) {
   const sh = new THREE.Shape();
   poly.forEach(([u, z], i) => (i ? sh.lineTo(u, z) : sh.moveTo(u, z)));
   sh.closePath();
@@ -488,6 +537,11 @@ function shed(r, i) {
     { hf, hb } = K,
     t = 0.12;
   const at = (lu, lv) => [c[0] + lu * ux + lv * vx, c[1] + lu * uy + lv * vy];
+  // the collider of a box in the shed's frame: turned with it at the real place (lage), else the upright box round the given corners
+  const cbox = (u0, u1, v0, v1, z0, z1, tag, pts) =>
+    NH
+      ? colTurned(c[0], c[1], ux, uy, u0, u1, v0, v1, z0, z1, tag)
+      : COL.push([...bboxOf(pts || [at(u0, v0), at(u1, v1)]), z0, z1, tag, null, null]);
   const g = frame(c[0], c[1], ux, uy);
   const wallM = MAT.weather;
   // floor, back wall, end walls (the roof falls to the back)
@@ -524,16 +578,14 @@ function shed(r, i) {
     lbox(g, 0.06, 1.0, 0.06, MAT.kvh, D / 2 + 0.04, L * 0.24, 1.08, { grain: 'y' });
     colWall(at(D / 2 - t / 2, -L / 2), at(D / 2 - t / 2, L / 2), t + 0.1, 0, hf);
   }
-  monoRoof(g, D, L, hf, hb, MAT[K.roof] || MAT.corr);
+  monoRoof(g, D, L, hf, hb, MAT[K.roof] || MAT.corr, 0.5, 0.3, K.ovS ?? 0.3);
   colWall(at(-D / 2 + t / 2, -L / 2), at(-D / 2 + t / 2, L / 2), t + 0.1, 0, hb);
   for (const s of [-1, 1]) colWall(at(-D / 2, s * (L / 2 - t / 2)), at(D / 2, s * (L / 2 - t / 2)), t + 0.1, 0, hb);
-  COL.push([
-    ...bboxOf([at(-D / 2, -L / 2), at(D / 2, -L / 2), at(D / 2, L / 2), at(-D / 2, L / 2)]),
-    hf + 0.1,
-    hf + 0.45,
-    'roof',
-    null,
-    null,
+  cbox(-D / 2, D / 2, -L / 2, L / 2, hf + 0.1, hf + 0.45, 'roof', [
+    at(-D / 2, -L / 2),
+    at(D / 2, -L / 2),
+    at(D / 2, L / 2),
+    at(-D / 2, L / 2),
   ]);
   const S = {
     c,
@@ -551,6 +603,28 @@ function shed(r, i) {
   };
   SHEDS[i] = S;
   if (!K.open) return;
+  if (K.kind === 'lager') {
+    // lage: a store: split wood along the back wall, boards on bearers, crates (what stands in Hubert's other sheds the photos do not show)
+    const wl = Math.min(3.4, L * 0.5),
+      wh = 1.35 + ((i * 7) % 3) * 0.15,
+      st = lbox(g, 0.5, wl, wh, MAT.logs, -D / 2 + t + 0.3, L / 2 - 0.35 - wl / 2, wh / 2);
+    st.material = [LOGEND, LOGEND, MAT.logs, MAT.logs, MAT.logs, MAT.logs];
+    cbox(-D / 2, -D / 2 + t + 0.58, L / 2 - 0.35 - wl, L / 2 - 0.35, 0, wh, 'wood');
+    const bl = Math.min(3.2, L - wl - 0.9);
+    if (bl > 1) {
+      const bv = -L / 2 + 0.4 + bl / 2;
+      for (const k of [-1, 1]) lbox(g, 0.95, 0.1, 0.16, MAT.kvh, -D / 2 + t + 0.6, bv + k * bl * 0.32, 0.12);
+      for (let k = 0; k < 4; k++)
+        lbox(g, 0.9, bl, 0.13, k % 2 ? MAT.plank : MAT.weather, -D / 2 + t + 0.6, bv, 0.27 + k * 0.145, { grain: 'y' });
+      cbox(-D / 2, -D / 2 + t + 1.1, bv - bl / 2, bv + bl / 2, 0, 0.8, 'furn');
+    }
+    for (const [u, v, h] of [
+      [-D / 2 + 1.7, L / 2 - 0.75, 0.34],
+      [-D / 2 + 1.75, L / 2 - 1.25, 0.3],
+    ])
+      lbox(g, 0.42, 0.36, h, CRATE, u, v, 0.06 + h / 2);
+    return;
+  }
   // inside: workbench with the tool wall over it along the back wall
   const benchL = Math.min(3.0, L * 0.34),
     bv = K.kind === 'long' ? L / 2 - 0.6 - benchL / 2 : -L / 2 + 0.6 + benchL / 2,
@@ -569,7 +643,7 @@ function shed(r, i) {
   }
   S.bench = at(bu, bv);
   S.benchV = bv;
-  COL.push([...bboxOf([at(bu - 0.35, bv - benchL / 2), at(bu + 0.35, bv + benchL / 2)]), 0, 0.9, 'furn', null, null]);
+  cbox(bu - 0.35, bu + 0.35, bv - benchL / 2, bv + benchL / 2, 0, 0.9, 'furn');
   const lcyl = (r_, h, m, x, y, z, o = {}) => {
     const me = new THREE.Mesh(new THREE.CylinderGeometry(r_, o.r2 ?? r_, h, o.seg || 14), m);
     me.position.set(x, z, -y);
@@ -595,11 +669,11 @@ function shed(r, i) {
       lcyl(0.33, 0.18, TYRE, tl + s * 0.95, tv, 0.33, { rz: Math.PI / 2, seg: 16 });
     }
     lbox(g, 1.4, 0.08, 0.08, MAT.black, tl + 1.45, tv, 0.45, { grain: 'x' });
-    COL.push([...bboxOf([at(tl - 1.1, tv - 1.4), at(tl + 2.2, tv + 1.4)]), 0, 1.1, 'furn', null, null]);
+    cbox(tl - 1.1, tl + 2.2, tv - 1.4, tv + 1.4, 0, 1.1, 'furn');
     const cv = 0.6;
     lbox(g, 1.9, 4.1, 1.25, TARP, 0.2, cv, 0.66, { grain: 'y' });
     lbox(g, 1.6, 3.2, 0.32, TARP, 0.15, cv - 0.2, 1.42, { grain: 'y' });
-    COL.push([...bboxOf([at(-0.8, cv - 2.1), at(1.2, cv + 2.1)]), 0, 1.6, 'furn', null, null]);
+    cbox(-0.8, 1.2, cv - 2.1, cv + 2.1, 0, 1.6, 'furn');
     for (const k of [-1, 0, 1]) lbox(g, 0.75, 0.1, 0.3, MAT.kvh, -D / 2 + t + 0.45, 0.4 + k * 1.6, 0.15);
     lbox(g, 0.7, 3.8, 0.42, MAT.plank, -D / 2 + t + 0.45, 0.4, 0.5, { grain: 'y' });
     colWall(at(-D / 2 + t + 0.45, -1.5), at(-D / 2 + t + 0.45, 2.3), 0.8, 0, 0.75, 'furn');
@@ -636,10 +710,10 @@ function shed(r, i) {
     // the small shed by the car: oil drums, a stack of tyres
     for (const k of [0, 1]) lcyl(0.29, 0.88, DRUM, D / 2 - 0.9 - k * 0.62, L / 2 - 0.8, 0.44, { seg: 16 });
     for (let k = 0; k < 4; k++) lcyl(0.32, 0.2, TYRE, -0.4, L / 2 - 1.2, 0.1 + k * 0.205, { seg: 16 });
-    COL.push([...bboxOf([at(-0.8, L / 2 - 1.6), at(D / 2 - 0.5, L / 2 - 0.4)]), 0, 0.9, 'furn', null, null]);
+    cbox(-0.8, D / 2 - 0.5, L / 2 - 1.6, L / 2 - 0.4, 0, 0.9, 'furn');
   }
 }
-S0.neigh.forEach((r, i) => shed(r, i));
+(NH ? NH.sheds : S0.neigh).forEach((r, i) => shed(r, i));
 // tools and things in the sheds (glTF, shared with the rest of the scene)
 {
   const az = s => (Math.atan2(s.u[1], s.u[0]) * 180) / Math.PI; // the building's across axis as a turn about the vertical
@@ -652,7 +726,7 @@ S0.neigh.forEach((r, i) => shed(r, i));
   if (s2) {
     put('vice', s2, -s2.D / 2 + 0.5, s2.benchV + 0.9, 0.9, 90, { col: false });
     put('toolchest', s2, -s2.D / 2 + 0.55, s2.benchV + 2.2, 0.06, 90);
-    put('ladder', s2, -s2.D / 2 + 0.25, 4.2, 0.06, 90, { col: false });
+    put('ladder', s2, -s2.D / 2 + 0.25, Math.min(4.2, s2.L / 2 - 1.0), 0.06, 90, { col: false });
     put('rain_barrel', s2, s2.D / 2 + 0.5, s2.L / 2 - 0.6, 0, 0);
   }
   if (s3) {
@@ -664,21 +738,23 @@ S0.neigh.forEach((r, i) => shed(r, i));
 }
 // ---------------- the yard: places used by the neighbours' day (npc/life.js) and the tasks (game/quests.js) ----------------
 export const HOF = {
-  block: [-17.3, 10.3], // chopping block (top 0.5 m)
+  block: NH ? NH.block : [-17.3, 10.3], // chopping block (top 0.5 m)
   rounds: [-18.7, 11.5], // sawn rounds waiting to be split
   heap: [-16.1, 9.2], // split wood
   horse: [-20.0, 13.0], // sawhorse with a log
   toHuts: [[-16.2, 11.4]], // the way from the heap to the huts (round the chopping block)
   huts: [], // drying huts: { x, y, fill, front: [x, y] (where one stands to fill it), look (compass radians into the hut) }
-  table: [-19.4, -5.8],
+  table: NH ? NH.table : [-19.4, -5.8],
   chairs: [], // { x, y, az } (az: the way the sitter looks, compass degrees)
-  car: { x: -17.4, y: -16.2, az: 0 }, // Hubert's estate on its ramp (garden/hof_auto.js), heading north
-  bench: [-13.25, -0.1],
+  car: NH ? NH.car : { x: -17.4, y: -16.2, az: 0 }, // Hubert's estate on its ramp (garden/hof_auto.js), heading north (lage: along the workshop)
+  bench: LAGE.nach(-13.25, -0.1), // (npc/npc.js; it looks into Falko's garden, so it goes with it)
   shed: SHEDS[2] ? SHEDS[2].bench : [-26, 1],
   carShed: SHEDS[3] ? SHEDS[3].bench : [-24, -14],
   layout: LAYOUT,
   path: PF,
   sheds: SHEDS,
+  frei: [], // lage: more places the brook's bushes keep off ((x, y) → true; garden/ronald.js: the second crossing)
+  kahlDazu: [], // … and more bare ground for HOF.kahl (below)
 };
 window.HOF = HOF;
 // ---------------- the brook in a pipe under the yard's front: a concrete block fills the ditch, pipe mouths at both ends ----------------
@@ -691,6 +767,9 @@ HOF.culvert = CUL;
   const g = frame(cx, cy, PF.U[0], PF.U[1]); // local x along the path, local y (−three z) = −N
   lbox(g, t1 - t0, o1 - o0, -zb, MAT.conc, 0, 0, zb / 2, { cast: false, grain: 'x' });
   // the pipe mouths where the brook goes in (east) and comes out (west): a dark hole in a concrete ring at the water
+  // (lage: the real brook is only 0.8 m deep here – a smaller pipe, on its bed)
+  const pr = NH ? 0.3 : 0.42,
+    pz = NH ? 0.32 - STREAM.D : -1.05;
   for (const [t, s] of [
     [t0, -1],
     [t1, 1],
@@ -698,12 +777,12 @@ HOF.culvert = CUL;
     const oc = STREAM.cOff(t),
       lv = -(oc - (o0 + o1) / 2),
       lu = t - (t0 + t1) / 2;
-    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20), MAT.black);
-    hole.position.set(lu + s * 0.012, -1.05, -lv);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(pr, 20), MAT.black);
+    hole.position.set(lu + s * 0.012, pz, -lv);
     hole.rotation.y = (s * Math.PI) / 2;
     g.add(hole);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.07, 6, 20), MAT.conc);
-    ring.position.set(lu + s * 0.03, -1.05, -lv);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(pr + 0.05, 0.07, 6, 20), MAT.conc);
+    ring.position.set(lu + s * 0.03, pz, -lv);
     ring.rotation.y = (s * Math.PI) / 2;
     ring.castShadow = true;
     g.add(ring);
@@ -711,7 +790,7 @@ HOF.culvert = CUL;
     colWall(PF.xy(t, o0), PF.xy(t, o1), 0.3, -1.8, 0.0);
   }
 }
-const onYard = (x, y) => inCulvert(x, y) || inPolyXY(x, y, YARD);
+const onYard = (x, y) => inCulvert(x, y) || inPolyXY(x, y, YARD) || HOF.frei.some(f => f(x, y));
 const inCulvert = (x, y) => {
   const [t, o] = PF.to(x, y);
   return t > CUL.t[0] && t < CUL.t[1] && o > CUL.o[0] && o < CUL.o[1];
@@ -746,7 +825,11 @@ KERN.until(() => window.TREEG && window.TREEG.children.length > 0, 600)
       }
     });
     for (const e of COL)
-      if (e[6] === 'tree' && e[1] - e[0] < 0.2 && inCulvert((e[0] + e[1]) / 2, (e[2] + e[3]) / 2)) {
+      if (
+        e[6] === 'tree' &&
+        e[1] - e[0] < 0.2 &&
+        (inCulvert((e[0] + e[1]) / 2, (e[2] + e[3]) / 2) || HOF.frei.some(f => f((e[0] + e[1]) / 2, (e[2] + e[3]) / 2)))
+      ) {
         e[4] = -20;
         e[5] = -19;
       }
@@ -755,8 +838,8 @@ KERN.until(() => window.TREEG && window.TREEG.children.length > 0, 600)
   })
   .catch(() => {});
 // ---------------- worn ground: the gravel of the yard, wood chips round the chopping block, bare earth under the car ----------------
-const FLAT = { roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
-const GRAVEL = patchSV(
+export const FLAT = { roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+export const GRAVEL = patchSV(
   new THREE.MeshStandardMaterial(
     Object.assign(
       {
@@ -786,7 +869,7 @@ const GRAVEL = patchSV(
     )
   )
 );
-function decal(pts, m, uvScale = 1) {
+export function decal(pts, m, uvScale = 1) {
   const geo = new THREE.ShapeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))));
   geo.rotateX(-Math.PI / 2); // (x, y) in the shape's plane → three (x, 0, −y)
   const p = geo.attributes.position,
@@ -1014,8 +1097,9 @@ LAYOUT.long.forEach(Lb => {
       );
     monoRoof(g, D, L, he, hb, m, 0.4, 0.3, 0.3);
     // a row of barn doors on the front
-    for (let k = -1; k <= 1; k++)
-      lbox(g, 0.05, 2.4, 2.1, MAT.barnDoor, D / 2 + 0.02, k * (L / 3), 1.05, { grain: 'z' });
+    const nd = Lb.doors ?? 3;
+    for (let k = 0; k < nd; k++)
+      lbox(g, 0.05, 2.4, 2.1, MAT.barnDoor, D / 2 + 0.02, (k - (nd - 1) / 2) * (L / nd), 1.05, { grain: 'z' });
   } else {
     const hr = Math.min(1.8, D * 0.32);
     for (const s of [-1, 1]) lbox(g, t, L, he, MAT.weather, s * (D / 2 - t / 2), 0, he / 2);
@@ -1034,9 +1118,17 @@ LAYOUT.long.forEach(Lb => {
         MAT.weather
       );
     gableRoof(g, D, L, he, hr, m, 0.4);
-    for (let k = -1; k <= 1; k += 2)
-      lbox(g, 0.05, 2.6, 2.2, MAT.barnDoor, D / 2 + 0.02, k * (L / 4), 1.1, { grain: 'z' });
+    if (Lb.doors ?? 2)
+      for (let k = -1; k <= 1; k += 2)
+        lbox(g, 0.05, 2.6, 2.2, MAT.barnDoor, D / 2 + 0.02, k * (L / 4), 1.1, { grain: 'z' });
   }
+  if (Lb.tor) {
+    // lage: the red building by the track: its gate and a small window in the gable end towards the yard's entrance
+    lbox(g, 2.8, 0.05, 2.5, MAT.barnDoor, -0.7, Lb.tor * (L / 2 + 0.02), 1.25, { grain: 'z' });
+    lbox(g, 0.9, 0.05, 0.7, MAT.black, 2.1, Lb.tor * (L / 2 + 0.02), 1.6, { cast: false });
+    lbox(g, 1.0, 0.07, 0.06, MAT.kvh, 2.1, Lb.tor * (L / 2 + 0.04), 1.22, { grain: 'x' });
+  }
+  if (Lb.fund) lbox(g, D - 0.06, L - 0.06, Lb.fund, MAT.conc, 0, 0, 0.02 - Lb.fund / 2, { cast: false, grain: 'y' }); // at the brook's bank
   const C = [at(-D / 2, -L / 2), at(D / 2, -L / 2), at(D / 2, L / 2), at(-D / 2, L / 2)];
   for (let k = 0; k < 4; k++) colWall(C[k], C[(k + 1) % 4], 0.3, 0, he);
 });
@@ -1053,7 +1145,8 @@ LAYOUT.long.forEach(Lb => {
       for (const b of [-1.2, 0, 1.2]) lbox(g, 1.24, 0.04, 0.04, MAT.kvh, 0, b, 0.14 + k * 0.2 + 0.18, { cast: false });
     }
     lbox(g, 1.5, 3.3, 0.03, MAT.corr, 0, 0, 1.38, { grain: 'y' });
-    COL.push([x - 0.85, x + 0.85, y - 1.58, y + 1.58, 0, 1.4, 'wood', null, null]);
+    if (NH) colTurned(x, y, ...turn(az), -0.75, 0.75, -1.62, 1.62, 0, 1.4, 'wood');
+    else COL.push([x - 0.85, x + 0.85, y - 1.58, y + 1.58, 0, 1.4, 'wood', null, null]);
   }
   // a white board leaning, the picnic table with its benches
   {
@@ -1072,7 +1165,8 @@ LAYOUT.long.forEach(Lb => {
         lbox(g, 0.07, 0.07, 0.8, MAT.weather, a * 0.32, b, 0.37, { rz: a * 0.42, grain: 'z' });
       }
     }
-    COL.push([x - 0.91, x + 0.91, y - 1.12, y + 1.12, 0, 0.78, 'furn', null, null]);
+    if (NH) colTurned(x, y, ...turn(az), -0.78, 0.78, -1.02, 1.02, 0, 0.78, 'furn');
+    else COL.push([x - 0.91, x + 0.91, y - 1.12, y + 1.12, 0, 0.78, 'furn', null, null]);
   }
   // the galvanised railing, the upright log section, the white lattice gate
   {
@@ -1094,7 +1188,8 @@ LAYOUT.long.forEach(Lb => {
       g = frame(x, y, ...turn(az));
     for (let k = 0; k < 10; k++) lbox(g, 0.03, 0.07, 1.2, WHITE, 0, -0.8 + k * 0.178, 0.65, { grain: 'z' });
     for (const z of [0.25, 1.05]) lbox(g, 0.04, 1.8, 0.08, WHITE, -0.035, 0, z, { grain: 'y' });
-    COL.push([x - 0.2, x + 0.2, y - 0.9, y + 0.9, 0, 1.3, 'fence', null, null]);
+    if (NH) colTurned(x, y, ...turn(az), -0.1, 0.1, -0.9, 0.9, 0, 1.3, 'fence');
+    else COL.push([x - 0.2, x + 0.2, y - 0.9, y + 0.9, 0, 1.3, 'fence', null, null]);
   }
   // the strapped stack of fresh boards in a red steel frame (photo 7191), under the trees by the gate
   {
@@ -1106,7 +1201,8 @@ LAYOUT.long.forEach(Lb => {
     for (const a of [-1, 1])
       for (const b of [-1, 1]) lbox(g, 0.06, 0.06, 1.45, FRAMERED, a * 0.5, b * 1.05, 0.72, { grain: 'z' });
     for (const b of [-0.55, 0.55]) lbox(g, 1.0, 0.03, 0.03, FRAMERED, 0, b, 1.36, { cast: false });
-    COL.push([x - 1.2, x + 1.2, y - 0.82, y + 0.82, 0, 1.45, 'wood', null, null]);
+    if (NH) colTurned(x, y, ...turn(az), -0.56, 0.56, -1.14, 1.14, 0, 1.45, 'wood');
+    else COL.push([x - 1.2, x + 1.2, y - 0.82, y + 0.82, 0, 1.45, 'wood', null, null]);
   }
 }
 // ---- the wood yard: a sawhorse with a log, the chopping block, rounds and split wood ----
@@ -1217,6 +1313,8 @@ RAMP.y0 = RAMP.ax - 0.55;
 RAMP.y1 = RAMP.ax + 0.55;
 {
   const { x } = HOF.car,
+    n0 = scene.children.length,
+    c0 = COL.length,
     track = 1.52;
   for (const s of [-1, 1]) {
     const cx = x + (s * track) / 2;
@@ -1238,6 +1336,7 @@ RAMP.y1 = RAMP.ax + 0.55;
     scene.add(m);
     B(cx - 0.15, cx + 0.15, RAMP.y0 - 0.5, RAMP.y0 - 0.2, 0, 0.14, MAT.conc, { col: false });
   }
+  if (NH) setDown(n0, c0, [HOF.car.x, HOF.car.y], [HOF.car.x, HOF.car.y], HOF.car.az);
 }
 // ---- worn ground of the work yard: wood chips round the chopping block and under the sawhorse, bare earth under the car ----
 {
@@ -1268,22 +1367,28 @@ RAMP.y1 = RAMP.ax + 0.55;
     )
   );
   const EARTH = plain(Object.assign({ color: 0x5c4b3a }, FLAT));
-  const patch = (cx, cy, r, m, seed, sx = 1) => {
-    const pts = [];
+  const patch = (cx, cy, r, m, seed, sx = 1, az = 0) => {
+    const pts = [],
+      c = Math.cos((az * Math.PI) / 180),
+      s = Math.sin((az * Math.PI) / 180);
     for (let i = 0; i < 32; i++) {
       const a = (i / 32) * Math.PI * 2,
         k = r * (0.86 + 0.09 * Math.sin(i * 0.59 + seed) + 0.05 * Math.sin(i * 1.37 + seed * 2)); // a soft, irregular edge
-      pts.push([cx + Math.cos(a) * k * sx, cy + Math.sin(a) * k]);
+      const dx = Math.cos(a) * k * sx,
+        dy = Math.sin(a) * k;
+      pts.push(az ? [cx + dx * c + dy * s, cy - dx * s + dy * c] : [cx + dx, cy + dy]); // (az: turned clockwise)
     }
     decal(pts, m, 1);
   };
   patch(HOF.block[0] - 0.3, HOF.block[1] + 0.3, 2.0, CHIPS, 1);
   patch(HOF.horse[0], HOF.horse[1] + 0.2, 1.4, CHIPS, 2);
-  patch(HOF.car.x, HOF.car.y + 0.4, 3.1, EARTH, 3, 0.55);
+  patch(HOF.car.x, HOF.car.y + 0.4, 3.1, EARTH, 3, 0.55, HOF.car.az);
 }
 // ---- the long white box body beside Hubert's sheds (photos 7208, 7233, 7234: „Zeit zum Entspannen“ on its side facing the garden) ----
 {
   const { x0, x1, y0, y1 } = LAYOUT.boxBody,
+    n0 = scene.children.length,
+    c0 = COL.length,
     z0 = 0.45,
     z1 = 3.0;
   B(x0, x1, y0, y1, z0, z1, WHITE);
@@ -1316,9 +1421,10 @@ RAMP.y1 = RAMP.ax + 0.55;
   sign.position.copy(V(x1 + 0.012, (y0 + y1) / 2 + 0.6, 2.2));
   sign.rotation.y = Math.PI / 2;
   scene.add(sign);
+  if (NH) setDown(n0, c0, [0, 0], LAYOUT.boxBody.c, LAYOUT.boxBody.az);
 }
 // ---- where on Hubert's land a point is (npc/life.js names the places): his yard by the path, the lane, a shed ----
-const inPolyXY = (x, y, P) => {
+export const inPolyXY = (x, y, P) => {
   let c = false;
   for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
     const [xi, yi] = P[i],
@@ -1328,6 +1434,45 @@ const inPolyXY = (x, y, P) => {
   return c;
 };
 const YARD = LAYOUT.gravel.map(pt);
+// lage: where nothing grows at the neighbours' – gravel, the piped brook, inside the buildings, the worn places of the work yard, Ronald's crossing and
+// the trodden ring round his roof (bewuchs/bw_karte.js asks it for the real place; the old vegetation map does not know it). A grid of 0.4 m cells,
+// made when it is first asked
+HOF.kahl = (() => {
+  const x0 = -56,
+    y0 = -58,
+    k = 0.4,
+    w = 270,
+    h = 290;
+  let G = null;
+  const worn = [
+    [...HOF.table, 2.0],
+    [HOF.car.x, HOF.car.y, 2.4],
+    [...HOF.block, 2.0],
+    [...HOF.horse, 1.4],
+  ];
+  const make = () => {
+    G = new Uint8Array(w * h);
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < w; i++) {
+        const x = x0 + (i + 0.5) * k,
+          y = y0 + (j + 0.5) * k;
+        if (
+          onYard(x, y) ||
+          S0.neigh.some(P => inPolyXY(x, y, P)) ||
+          worn.some(q => Math.hypot(x - q[0], y - q[1]) < q[2]) ||
+          HOF.kahlDazu.some(f => f(x, y))
+        )
+          G[j * w + i] = 1;
+      }
+  };
+  return (x, y) => {
+    const i = Math.floor((x - x0) / k),
+      j = Math.floor((y - y0) / k);
+    if (!NH || i < 0 || j < 0 || i >= w || j >= h) return false;
+    if (!G) make();
+    return G[j * w + i] === 1;
+  };
+})();
 HOF.placeAt = (x, y) => {
   for (const S of SHEDS) {
     if (!S) continue;

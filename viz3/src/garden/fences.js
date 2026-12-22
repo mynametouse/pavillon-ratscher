@@ -5,6 +5,8 @@ import { ANISO, grime, markDirty, patchSV, pbrMat, plain } from '../core/assets.
 import { B, COL, DOORS, hingeDoor } from '../core/geo.js';
 import { STREAM } from './stream_geo.js';
 import { S0 } from './env.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { SITELAGE } from './site_lage.js';
 import { WORKS } from './workshop.js';
 export const FENCES = [];
 window.FENCES = FENCES;
@@ -327,11 +329,14 @@ export function rmFence(f) {
   markDirty(true);
 }
 // the fence towards Ronald: along the east boundary from the top of the stream bank down to the south-east corner, garden gate between greenhouse and wash house
+// lage: with ?lage=echt the line one sees on the aerial photo of 07.04.2024 (site.json `echt.zaun`, no parcel data), on between washhouse and
+// alder to the brook; the gate at the same place between greenhouse and washhouse
 export const FENCE_DEFAULT = (() => {
   const G = S0.garden,
-    pts = [];
+    nord = p => LAGE.zurueck(p[0], p[1])[1], // how far north in the garden's own frame
+    pts = SITELAGE.zaun || [];
   const i0 = G.findIndex(p => p[0] > 13 && p[1] < -44);
-  for (let k = 0; k < G.length; k++) {
+  for (let k = 0; k < G.length && !SITELAGE.zaun; k++) {
     const p = G[(i0 + k) % G.length];
     if (p[0] < 11.5 || p[1] > 24) break;
     pts.push(p.slice());
@@ -359,9 +364,11 @@ export const FENCE_DEFAULT = (() => {
   for (let k = 0; k < keep.length - 1; k++) {
     const a = keep[k],
       b = keep[k + 1],
-      L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if ((a[1] - 1.3) * (b[1] - 1.3) <= 0) {
-      gate = s + ((1.3 - a[1]) / (b[1] - a[1])) * L;
+      L = Math.hypot(b[0] - a[0], b[1] - a[1]),
+      ya = nord(a),
+      yb = nord(b);
+    if ((ya - 1.3) * (yb - 1.3) <= 0) {
+      gate = s + ((1.3 - ya) / (yb - ya)) * L;
       break;
     }
     s += L;

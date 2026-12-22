@@ -42,6 +42,7 @@ export const LAGE = (() => {
     const [x, y] = nach((b[0] + b[1]) / 2, (b[2] + b[3]) / 2);
     return { c: [x, y], az: az(90), hx: (b[1] - b[0]) / 2, hy: (b[3] - b[2]) / 2 };
   };
-  return { an, PHI: an ? PHI : 0, D, C: an ? C : D, nach, zurueck, az, winkel, M, stelle, kasten };
+  // nord: the model's north lies this many degrees west of true north (UTM grid and GEOMAN.xf) – a sun's true azimuth + nord is its heading here
+  return { an, PHI: an ? PHI : 0, D, C: an ? C : D, nord: an ? 2.99 : 0, nach, zurueck, az, winkel, M, stelle, kasten };
 })();
 window.LAGE = LAGE;

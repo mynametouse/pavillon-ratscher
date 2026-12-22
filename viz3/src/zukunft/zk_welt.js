@@ -554,16 +554,21 @@ export const ZKWELT = (() => {
     warmUp(g);
     scene.remove(g);
     // the forest's far cards take instance colours only when a crown is first tinted (a program variant each): give every model's
-    // cards their colours now (the same brightness as untinted) and compile what is visible, so the forest's stages compile nothing
+    // cards their colours now (the same brightness as untinted) and compile those that had none, so the forest's stages compile nothing.
+    // Only them, no longer the whole scene: measured after all the other modes that made no new program. The long standstill after this
+    // mode's start without a graphics card (viz3/test/modus.py on GitHub) is not explained by it and still there; suspected, not proven:
+    // streakTex() above, a blur on each of some 14 000 strokes, drawn on the GPU by newer browsers
     const F = G('FOREST');
     if (F && F.list && F.tint) {
       const seen = new Set();
       for (const t of F.list) {
         if (t.gone || !t.fi || seen.has(t.m)) continue;
         seen.add(t.m);
+        const im = t.fi[0],
+          plain = !im.instanceColor;
         F.tint(t, t.tint || null);
+        if (plain) warmUp(im);
       }
-      if (seen.size) warmUp(scene);
     }
     // the Mitfahrbank is the village office's own build (its kit and sign materials): build it once, compile it, take it away again
     try {

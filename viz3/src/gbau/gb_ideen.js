@@ -777,7 +777,7 @@ export const GBIDEEN = (() => {
   const weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const satz = (W, g, t) => W.saetze.push({ g, t });
   const HIMMEL = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'];
-  const himmel = deg => HIMMEL[Math.round(n360(deg) / 45) % 8];
+  const himmel = deg => HIMMEL[Math.round(n360(GPSUN.wahr(deg)) / 45) % 8]; // (lage: the true heading)
   // the rooms a piece would like, best first. p: weights for sun, quiet, evening sun, near the house, near the workshop; platz: the
   // ground it needs (m²). A room that is full is left out; a little chance and what the last ideas did keep the gardens apart.
   function raumFuer(W, id, p) {
@@ -2280,7 +2280,7 @@ export const GBIDEEN = (() => {
         let az;
         if (ring.seite && SEITE[ring.seite] !== undefined) {
           const span = n > 1 ? Math.min(120, (n - 1) * 40) : 0;
-          az = SEITE[ring.seite] - span / 2 + (n > 1 ? (span * k) / (n - 1) : 0);
+          az = SEITE[ring.seite] + GPSUN.nord - span / 2 + (n > 1 ? (span * k) / (n - 1) : 0); // (lage: the true side)
         } else az = (360 * k) / Math.max(1, n) + j * 23 + 15;
         const u = richt(az),
           p = W.db.byId.get(id);
@@ -4117,8 +4117,14 @@ export const GBIDEEN = (() => {
   const WEGNAME = { mulchweg: 'Ein Mulchweg mit Trittplatten', kies: 'Ein Kiesweg', platten: 'Ein Plattenweg' };
   // a provider of site and plants for callers that give none (gg/gg_ideen.js sets it: the live garden of today, the planner's data)
   let quelle = null;
+  // lage: the ideas are drawn in the garden's own frame, as Falko's drawing has it – the site comes in it, the things are handed out turned
+  // (gg/gg_ideen.js). rahmen(f) runs a slice of the work with the sun and the words for directions of that frame (gbau/gb_lage.js inZeichnung).
+  let rahmen = null;
+  const schritt = g => (rahmen ? rahmen(() => g.next()) : g.next());
+  // (the site is read before – outside that frame)
+  const mitQuelle = opt => Object.assign({}, opt, { _q: quelle ? quelle() || {} : {} });
   function* lauf(opt = {}) {
-    const q = quelle ? quelle() || {} : {},
+    const q = opt._q || (quelle ? quelle() || {} : {}),
       site = opt.site || q.site,
       db = opt.db || q.db || null;
     if (!site || !site.boundary) return null;
@@ -4289,18 +4295,18 @@ export const GBIDEEN = (() => {
   }
   // one garden: { site, db, thema | themen: { id: 0…1 }, dichte: 0…1, seed, muss: [types], ohne: [types], stil, zeit (ms), vermeide }
   function erzeuge(opt) {
-    const g = lauf(opt);
-    let r = g.next();
-    while (!r.done) r = g.next();
+    const g = lauf(mitQuelle(opt));
+    let r = schritt(g);
+    while (!r.done) r = schritt(g);
     return r.value;
   }
   // the same garden in slices: pause() is awaited between the steps (the page stays alive)
   async function erzeugeLangsam(opt, pause) {
-    const g = lauf(opt);
-    let r = g.next();
+    const g = lauf(mitQuelle(opt));
+    let r = schritt(g);
     while (!r.done) {
       if (pause) await pause(r.value);
-      r = g.next();
+      r = schritt(g);
     }
     return r.value;
   }
@@ -4581,7 +4587,14 @@ export const GBIDEEN = (() => {
     erzeugeLangsam,
     pruefe,
     wert, // garten-umbau (V21u): how much garden an idea makes (weighing its variants)
-    skizze,
+    skizze: (idee, site, o) => {
+      if (!rahmen) return skizze(idee, site, o);
+      const s = site || (quelle && (quelle() || {}).site);
+      return rahmen(() => skizze(idee, s, o));
+    },
+    set rahmen(f) {
+      rahmen = typeof f === 'function' ? f : null;
+    },
     bau,
     zufall,
     STUECK,
