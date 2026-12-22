@@ -1517,6 +1517,8 @@ export const GBBAU = (() => {
     const sl = Math.min(1.0, (o.d - 2 * T) * 0.5),
       S = sl >= 0.5 && wandFrei(B, o, ['l', 'r', 'h'], sl, 1.05, 1.9, 'hinten');
     if (S) {
+      // echt-bauen werkplan: into the corner, so that its end is screwed to the corner post (it hung between two posts in a small arbour)
+      if (S.a0 + (S.wand === 'h' ? hw : hd) < 0.07) S.a0 -= 0.045;
       // over a bench at the back wall the boards go higher – a seated head reaches about 1,35 m
       const zs = S.wand === 'h' ? [1.45, 1.8] : [1.25, 1.6];
       for (const z of zs) {
@@ -1532,6 +1534,7 @@ export const GBBAU = (() => {
     // the coat rail by the door: 70 cm at 1,60 m with a jacket on it
     const G = wandFrei(B, o, ['r', 'l', 'v'], 0.7, 0.9, 1.75, 'vorn');
     if (G && !(S && S.wand === G.wand && G.a0 < S.a1 && G.a1 > S.a0)) {
+      if (G.a0 + (G.wand === 'v' ? hw : hd) < 0.07) G.a0 -= 0.045; // echt-bauen werkplan: … to the corner post
       K.teil('Garderobe', G.wand);
       wandBox(K, 'moebel', hw, hd, G.wand, G.a0, G.a1, 0, 0.02, zf + 1.6, zf + 1.68);
       K.teil('Jacke', G.wand);
@@ -1566,6 +1569,7 @@ export const GBBAU = (() => {
     for (const k of ['v', 'h', 'l', 'r'])
       for (const op of B.OPS[k] || []) {
         if (op === B.door || W[k].top === undefined) continue;
+        if (op.lw) continue; // echt-bauen werkplan: a further door or a passage has no window handle (it hung in the air there)
         const Wl = W[k],
           at = (a0, a1, p, q, z0, z1, m) => {
             const t0 = Wl.t - Wl.out * q,
@@ -3688,12 +3692,13 @@ export const GBBAU = (() => {
           ? spread(-hw + 0.15, hw - 0.15, 1.4)
           : Array.from({ length: nj }, (_, i) => Math.max(-0.5, Math.min(0.5, -0.5 + i / (nj - 1))) * (o.w - 0.26)),
         fy = spread(-hd + 0.15, hd - 0.15, 1.4),
+        zj = Math.max(0.01, h - 0.148),
         zf = Math.max(0.01, h - (hoch ? 0.268 : 0.148));
       K.phase(2, { beton: 1, boden: 3 }); // garten-aufbau: the joists; their footings before, the boards after
       K.teil('Deckbalken');
       for (let i = 0; i < nj; i++) {
         const x = -hw + 0.05 + (i * (o.w - 0.1)) / (nj - 1);
-        K.box('holz', x - 0.03, x + 0.03, -hd + 0.025, hd - 0.025, Math.max(0.01, h - 0.148), h - 0.028, 'y', {
+        K.box('holz', x - 0.03, x + 0.03, -hd + 0.025, hd - 0.025, zj, h - 0.028, 'y', {
           cast: false,
         });
       }

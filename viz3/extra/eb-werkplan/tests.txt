@@ -1,0 +1,3 @@
+# echt-bauen werkplan: GBWERK is pure arithmetic, checked without a browser (viz3/test/unit/garten_werk.test.mjs, in tools/check.sh).
+# In the browser only what the named parts of gbau/gb_bau.js touch: a planned building phase by phase, small things, the cutting list.
+garten_aufbau
