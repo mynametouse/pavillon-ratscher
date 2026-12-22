@@ -22,6 +22,7 @@ import {
   FLAT,
   frame,
   HOF,
+  inPolyXY,
   lbox,
   LOGEND,
   monoRoof,
@@ -205,6 +206,7 @@ function build() {
       ring.push(W(S.a + Math.cos(a) * S.ra * k, Math.min(C.b1 + 0.1, S.b + Math.sin(a) * S.rb * k)));
     }
     decal(ring, SAND, 0.35);
+    HOF.kahlDazu.push((x, y) => inPolyXY(x, y, ring));
   }
   {
     // ---- the grey shed (closed) and the white roof beside it (open to the north, straw under it), low gables along b ----
@@ -399,6 +401,10 @@ function build() {
       15
     );
     HOF.frei.push((x, y) => inK2(x, y, 0.5));
+    HOF.kahlDazu.push((x, y) => {
+      const [t, o] = PF.to(x, y);
+      return t > t0 && t < t1 && o > 1.6 && o < o1 + 1.5;
+    });
   }
   // where on Ronald's land a point is (npc/life.js names the places)
   const inBox = (b, a, c, m = 0) => a > b.a0 - m && a < b.a1 + m && c > b.b0 - m && c < b.b1 + m;
@@ -417,14 +423,7 @@ function build() {
     inK2,
     posts, // of the yellow roof (a, b)
     // in one of the neighbours' buildings (Hubert's too): nothing of the surroundings grows there (world/ratscher.js)
-    inHouse: (x, y) =>
-      window.SITE.neigh.some(P => {
-        let c = false;
-        for (let i = 0, j = P.length - 1; i < P.length; j = i++)
-          if (P[i][1] > y !== P[j][1] > y && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0])
-            c = !c;
-        return c;
-      }),
+    inHouse: (x, y) => window.SITE.neigh.some(P => inPolyXY(x, y, P)),
     // inside the fence (m: that far inside it), and not in the closed sheds
     inFence: (x, y, m = 0) => inBox(D.fence, ...D.AB(x, y), -m),
     inSheds: (x, y, m = 0) => {
