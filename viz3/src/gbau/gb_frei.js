@@ -10,7 +10,7 @@
 // railing, hanging walkway) run along a line too: see kaesten and koerper below.
 //   norm(L)            the list checked and cleaned (what is stored)            huelle(L)       bounding box
 //   kaesten(p)         the part as oriented boxes: for touching and for picking kontakte(L, o)  who touches whom, where, how wide
-//   koerper(p, N)      the parts of GBBAU (box, prism, pipe – and 'strang' for what lies askew) the 3D model draws
+//   koerper(K, p, N)   the parts of GBBAU the 3D model draws: box, prism, pipe, ball, and the shared 'stab' for whatever lies askew
 //   baue(K, T0, o)     what GBBAU.build returns                                 text helpers: titel(p), mass(p)
 // The calculation (gb_frei_statik.js), snapping (gb_frei_rast.js), the step-by-step plan (gb_frei_werk.js) and the examples
 // (gb_frei_beispiele.js) stand on this module; it imports nothing.
@@ -799,70 +799,74 @@ export const GBFREI = (() => {
       best = { c: -u[2], n: [0, 0, 1], d: N.K.boden.get(p.i).z };
     return best && best.c < 0.9995 ? best : null;
   }
-  // the four corners (or the ring of a round pole) of a bar's end, moved along the bar onto the cutting plane
-  function ring(p, R, ende, E, hb, hh, rund) {
+  // the four corners of a bar's end, moved along the bar onto the cutting plane
+  function ecken(p, R, ende, E, hb, hh) {
     const P = ende ? p.b : p.a,
       out = [],
-      n = rund ? 10 : 4;
-    for (let i = 0; i < n; i++) {
-      const w = rund ? (i / n) * Math.PI * 2 : 0,
-        s = rund ? Math.cos(w) * hb : i === 0 || i === 3 ? -hb : hb,
-        t = rund ? Math.sin(w) * hh : i < 2 ? -hh : hh;
-      let q = add(add(P, mul(R.v, s)), mul(R.w, t));
-      if (E) {
-        const k = (E.d - dot(q, E.n)) / dot(R.u, E.n);
-        q = add(q, mul(R.u, klemm(k, -4 * Math.max(hb, hh), 4 * Math.max(hb, hh))));
-      }
+      m = 4 * Math.max(hb, hh);
+    for (let i = 0; i < 4; i++) {
+      let q = add(add(P, mul(R.v, i === 0 || i === 3 ? -hb : hb)), mul(R.w, i < 2 ? -hh : hh));
+      if (E) q = add(q, mul(R.u, klemm((E.d - dot(q, E.n)) / dot(R.u, E.n), -m, m)));
       out.push(q);
     }
     return out;
   }
-  const gerade = v => Math.abs(v) < 1e-6 || Math.abs(Math.abs(v) - 1) < 1e-6;
-  // one timber: a box where it lies square, a prism where it slopes in a plane x–z or y–z, else the general 'strang' (rings of points)
+  const gerade = v => Math.abs(v) < 1e-6 || Math.abs(Math.abs(v) - 1) < 1e-6,
+    mm4 = v => Math.round(v * 1e4) / 1e4 + 0;
+  // one timber from p.a to p.b: a box where it lies square, a prism (its ends cut to fit) where it slopes in a plane x–z or y–z, else the
+  // shared form for slanting bars, { t: 'stab', von, bis, q, n } (gb_bau.js K.stab) – its ends reach a little into what they meet
   function holz(K, m, p, R, hb, hh, E0, E1, x) {
-    const sq = !E0 && !E1;
-    if (sq && [R.u, R.v, R.w].every(a => a.every(gerade))) {
+    if (!E0 && !E1 && [R.u, R.v, R.w].every(a => a.every(gerade))) {
       const c = mitte(p.a, p.b),
-        r = [EX, EY, EZ].map(n => (Math.abs(dot(R.u, n)) * R.L) / 2 + Math.abs(dot(R.v, n)) * hb + Math.abs(dot(R.w, n)) * hh),
+        r = [EX, EY, EZ].map(
+          n => (Math.abs(dot(R.u, n)) * R.L) / 2 + Math.abs(dot(R.v, n)) * hb + Math.abs(dot(R.w, n)) * hh
+        ),
         g = Math.abs(R.u[0]) > 0.5 ? 'x' : Math.abs(R.u[1]) > 0.5 ? 'y' : 'z';
       return K.box(m, c[0] - r[0], c[0] + r[0], c[1] - r[1], c[1] + r[1], c[2] - r[2], c[2] + r[2], g, x);
     }
-    const A = ring(p, R, 0, E0, hb, hh),
-      B = ring(p, R, 1, E1, hb, hh);
     // across the plane of the slope the bar is level and as wide everywhere: a prism
     const ax = Math.abs(Math.abs(R.v[1]) - 1) < 1e-6 ? 'y' : Math.abs(Math.abs(R.v[0]) - 1) < 1e-6 ? 'x' : null,
       eben = E => !E || Math.abs(dot(E.n, R.v)) < 1e-6;
     if (ax && eben(E0) && eben(E1)) {
-      const m0 = (ax === 'y' ? p.a[1] : p.a[0]) - hb,
+      const A = ecken(p, R, 0, E0, hb, hh),
+        B = ecken(p, R, 1, E1, hb, hh),
+        m0 = (ax === 'y' ? p.a[1] : p.a[0]) - hb,
         b = q => [mm4(ax === 'y' ? q[0] : q[1]), mm4(q[2])];
       return K.prism(m, ax, m0, m0 + 2 * hb, [b(A[0]), b(B[0]), b(B[3]), b(A[3])], x);
     }
-    K.strang(m, [A, B], x);
+    const mehr = E => (E ? Math.min(0.12, (hh * Math.sqrt(Math.max(0, 1 - E.c * E.c))) / Math.max(0.3, E.c)) : 0);
+    K.stab(
+      m,
+      sub(p.a, mul(R.u, mehr(E0))).map(mm4),
+      add(p.b, mul(R.u, mehr(E1))).map(mm4),
+      [2 * hb, 2 * hh],
+      Object.assign({ n: R.w.map(mm4) }, x)
+    );
   }
-  const mm4 = v => Math.round(v * 1e4) / 1e4 + 0;
+  // a round pole: a pipe where it lies square, else the slanting bar with rund: its number of sides (gb_3d.js draws it round)
   function rundholz(K, m, p, R, r, E0, E1, x) {
     const ax = R.u.findIndex(v => Math.abs(Math.abs(v) - 1) < 1e-6);
-    if (ax >= 0 && !E0 && !E1) return K.pipe(m, 'xyz'[ax], mitte(p.a, p.b), R.L, r, Object.assign({ cap: true }, x));
-    K.strang(m, [ring(p, R, 0, E0, r, r, true), ring(p, R, 1, E1, r, r, true)], Object.assign({ rund: true }, x));
+    if (ax >= 0) return K.pipe(m, 'xyz'[ax], mitte(p.a, p.b), R.L, r, Object.assign({ cap: true }, x));
+    const mehr = E => (E ? Math.min(0.12, (r * Math.sqrt(Math.max(0, 1 - E.c * E.c))) / Math.max(0.3, E.c)) : 0);
+    K.stab(
+      m,
+      sub(p.a, mul(R.u, mehr(E0))).map(mm4),
+      add(p.b, mul(R.u, mehr(E1))).map(mm4),
+      [2 * r, 2 * r],
+      Object.assign({ rund: r > 0.03 ? 12 : 6 }, x)
+    );
   }
-  // a rope along points (its rings), or a straight pipe
+  // a rope along points: round pieces, each a little into the next
   function seilzug(K, m, pts, r, x) {
-    const n = r > 0.012 ? 7 : 6,
-      R = [];
-    for (let i = 0; i < pts.length; i++) {
-      const d = eins(sub(pts[Math.min(i + 1, pts.length - 1)], pts[Math.max(i - 1, 0)])),
-        v = Math.abs(d[2]) > 0.98 ? [1, 0, 0] : eins(cross(EZ, d)),
-        w = cross(d, v),
-        ri = [];
-      for (let j = 0; j < n; j++) {
-        const a = (j / n) * Math.PI * 2;
-        ri.push(add(pts[i], add(mul(v, Math.cos(a) * r), mul(w, Math.sin(a) * r))));
-      }
-      R.push(ri);
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1],
+        b = pts[i],
+        u = eins(sub(b, a)),
+        e = pts.length > 2 ? r * 0.5 : 0;
+      rundholz(K, m, { a: sub(a, mul(u, e)), b: add(b, mul(u, e)) }, rahmen({ a, b }), r, null, null, x);
     }
-    K.strang(m, R, Object.assign({ rund: true }, x));
   }
-  // a timber of a thing made of several: from A to B, b × h m, w: which way its height looks (default: up)
+  // a timber of a thing made of several: from A to B, b × h m (r: turned about its line)
   function latte(K, m, A, B, b, h, x, r) {
     const p = { a: A, b: B, r };
     holz(K, m, p, rahmen(p), b / 2, h / 2, null, null, x);
@@ -874,7 +878,8 @@ export const GBFREI = (() => {
       R = rahmen(p),
       hb = p.q[0] / 200,
       hh = p.q[1] / 200,
-      x = { f: p.i }; // f: which part of the free building it belongs to
+      // f: which part of the free building it belongs to; ph: its building phase (K.stab does not set it by itself)
+      x = { f: p.i, ph: A.ph };
     if (A.form === 'stab') {
       const E0 = schnittEbene(p, 0, N),
         E1 = schnittEbene(p, 1, N);
@@ -890,7 +895,7 @@ export const GBFREI = (() => {
           s: [hb / Math.max(hb, hh), hh / Math.max(hb, hh)],
           sz: R.L / 2 / Math.max(hb, hh),
           rot: ((p.r || 0) * Math.PI) / 180,
-          f: p.i,
+          ...x,
         });
       else holz(K, A.m, p, R, hb, hh, null, null, x);
       return;
@@ -921,7 +926,7 @@ export const GBFREI = (() => {
       for (let i = 0; i <= n; i++) pts.push(seilPunkt(p, i / n));
       seilzug(K, m, pts, hb, x);
       // its ends: a thimble round the eye bolt
-      for (const q of [p.a, p.b]) K.ball(m, q, Math.max(0.018, hb * 2), 1, 1, { f: p.i });
+      for (const q of [p.a, p.b]) K.ball(m, q, Math.max(0.018, hb * 2), 1, 1, x);
       return;
     }
     if (p.k === 'haengesteg') return haengesteg(K, p, R, x);
@@ -947,17 +952,15 @@ export const GBFREI = (() => {
   }
   function erde(K, p, R, hb, hh, x) {
     if (p.v === 'kasten') return holz(K, 'erde', p, R, hb, hh, null, null, x);
-    // a heap: its slopes at about 42°
-    const H = R.L,
-      e = Math.min(H / Math.tan((42 * Math.PI) / 180), hb * 0.92, hh * 0.92),
-      rg = (z, i) =>
-        [
-          [-1, -1],
-          [1, -1],
-          [1, 1],
-          [-1, 1],
-        ].map(([s, t]) => add(add([p.a[0], p.a[1], z], mul(R.v, s * (hb - i))), mul(R.w, t * (hh - i))));
-    K.strang('erde', [rg(p.a[2], 0), rg(p.b[2], e)], x);
+    // a heap: a flat dome (its lower half in the ground)
+    const r = Math.max(hb, hh);
+    K.ball('erde', p.a, r, 1, 3, {
+      knorrig: 3 + (p.i % 11),
+      s: [hb / r, hh / r],
+      sz: R.L / r / 1.12,
+      rot: ((p.r || 0) * Math.PI) / 180,
+      ...x,
+    });
   }
   const DACHM = { pappe: 'dach_pappe', blech: 'dach_blech', steg: 'dach_glas' };
   function dach(K, p, R, hb, hh, x) {
@@ -1049,12 +1052,10 @@ export const GBFREI = (() => {
           e0 = p.a[m] + T.v[m] * o0,
           e1 = p.a[m] + T.v[m] * o1;
         K.prism('holz', quer, Math.min(e0, e1), Math.max(e0, e1), P.map(b), x);
-      } else
-        K.strang(
-          'holz',
-          [P.map(q => am(q[0], q[1], o0)), P.map(q => am(q[0], q[1], o1))],
-          Object.assign({ flach: true }, x)
-        );
+      } else {
+        const c = 0.05 - f / 2;
+        latte(K, 'holz', am(0.06, c + 0.06 * k, (o0 + o1) / 2), am(T.lauf, z(T.lauf) - f / 2, (o0 + o1) / 2), 0.05, 0.24, x);
+      }
     }
     for (let i = 1; i < T.n; i++) {
       const l = T.au * i;
@@ -1240,46 +1241,46 @@ export const GBFREI = (() => {
       m = v => Math.ceil(v * 20) / 20;
     switch (p.k) {
       case 'fundament':
-        if (p.v === 'platte') K.fl('Garten', `Gehwegplatten ${de(p.q[0], 0)} × ${de(p.q[1], 0)} cm mit Kiesbett`, 1, 'Stück');
+        if (p.v === 'platte') K.fl('Material', `Gehwegplatten ${de(p.q[0], 0)} × ${de(p.q[1], 0)} cm mit Kiesbett`, 1, 'Stück');
         else {
           const v = volumen(p);
-          K.fl('Garten', `Beton für Fundamente (${de(p.q[0], 0)} × ${de(p.q[1], 0)} × ${Math.round(L * 100)} cm)`, v, 'm³');
-          K.fl('Garten', 'Stützenfüße aus verzinktem Stahl', 1, 'Stück');
+          K.fl('Material', `Beton für Fundamente (${de(p.q[0], 0)} × ${de(p.q[1], 0)} × ${Math.round(L * 100)} cm)`, v, 'm³');
+          K.fl('Material', 'Stützenfüße aus verzinktem Stahl', 1, 'Stück');
         }
         break;
       case 'stein':
-        K.fl('Garten', `Natursteine ${de(p.q[0], 0)} × ${de(p.q[1], 0)} × ${Math.round(L * 100)} cm (${Math.round(kg(p))} kg)`, 1, 'Stück');
+        K.fl('Material', `Natursteine ${de(p.q[0], 0)} × ${de(p.q[1], 0)} × ${Math.round(L * 100)} cm (${Math.round(kg(p))} kg)`, 1, 'Stück');
         break;
       case 'erde':
-        K.fl('Garten', 'Erde, geschüttet und verdichtet', volumen(p), 'm³');
+        K.fl('Material', 'Erde, geschüttet und verdichtet', volumen(p), 'm³');
         break;
       case 'wasser':
         break;
       case 'dielen':
-        K.fl('Garten', `Dielen ${de(p.q[1], 1)} cm stark, Lärche`, F);
-        K.fl('Garten', 'Terrassenschrauben, Edelstahl', Math.round(F * 28), 'Stück');
+        K.fl('Material', `Dielen ${de(p.q[1], 1)} cm stark, Lärche`, F);
+        K.fl('Material', 'Terrassenschrauben, Edelstahl', Math.round(F * 28), 'Stück');
         break;
       case 'platte':
-        K.fl('Garten', `Holzplatte ${Math.round(p.q[1] * 10)} mm, wetterfest`, F);
+        K.fl('Material', `Holzplatte ${Math.round(p.q[1] * 10)} mm, wetterfest`, F);
         break;
       case 'dach':
         K.holz('Dach', 'Sparren', [6, p.q[1]], L, sparrenZahl(p));
-        if (p.v === 'steg') K.fl('Garten', 'Stegplatten 16 mm mit Profilen', F);
+        if (p.v === 'steg') K.fl('Material', 'Stegplatten 16 mm mit Profilen', F);
         else {
           K.fl('Dach', 'Dachschalung (Rauspund 24 mm)', F);
           K.fl('Dach', p.v === 'blech' ? 'Stehfalzblech' : 'Dachpappe', F);
         }
         break;
       case 'glas':
-        K.fl('Garten', p.v === 'vsg' ? `VSG-Scheibe ${Math.round(p.q[1] * 10)} mm` : 'Glasscheibe, alter Fensterflügel', F);
+        K.fl('Material', p.v === 'vsg' ? `VSG-Scheibe ${Math.round(p.q[1] * 10)} mm` : 'Glasscheibe, alter Fensterflügel', F);
         break;
       case 'seil':
-        K.fl('Garten', `${p.v === 'tau' ? 'Tau' : 'Stahlseil'} ${Math.round(p.q[0] * 10)} mm mit Endbeschlägen`, m(L * 1.05 + 0.4), 'm');
+        K.fl('Material', `${p.v === 'tau' ? 'Tau' : 'Stahlseil'} ${Math.round(p.q[0] * 10)} mm mit Endbeschlägen`, m(L * 1.05 + 0.4), 'm');
         break;
       case 'gelaender':
         K.holz('Tragwerk', 'Geländerpfosten', [8, 8], p.q[1] / 100 + 0.15, Math.max(1, Math.ceil(L / 1.25 - 0.01)) + 1);
         K.holz('Tragwerk', 'Handlauf', [12, 4], L, 1);
-        if (p.v === 'seile') K.fl('Garten', 'Stahlseil 6 mm mit Endbeschlägen', m(L * Math.floor((p.q[1] / 100 - 0.18) / 0.115 + 1)), 'm');
+        if (p.v === 'seile') K.fl('Material', 'Stahlseil 6 mm mit Endbeschlägen', m(L * Math.floor((p.q[1] / 100 - 0.18) / 0.115 + 1)), 'm');
         else if (p.v === 'bretter') K.holz('Tragwerk', 'Geländerbretter', [12, 2.4], L, Math.ceil((p.q[1] / 100 - 0.3) / 0.2));
         else {
           K.holz('Tragwerk', 'Geländerriegel', [4, 6], L, 2);
@@ -1294,12 +1295,12 @@ export const GBFREI = (() => {
       }
       case 'leiter':
         K.holz('Tragwerk', 'Leiterholme', [4, p.q[1]], L + 0.9, 2);
-        K.fl('Garten', 'Leitersprossen, Hartholz 35 mm', Math.max(2, Math.round(L / 0.28)), 'Stück');
+        K.fl('Material', 'Leitersprossen, Hartholz 35 mm', Math.max(2, Math.round(L / 0.28)), 'Stück');
         break;
       case 'haengesteg':
         K.holz('Tragwerk', 'Stegbretter', [14, 4], p.q[0] / 100, Math.max(4, Math.round(L / 0.155)));
-        K.fl('Garten', `Stahlseil ${Math.round(p.q[1] * 10)} mm mit Endbeschlägen`, m(2 * L * 1.05 + 4), 'm');
-        K.fl('Garten', 'Tau 22 mm mit Endbeschlägen', m(2 * L * 1.05 + 2 * Math.max(3, Math.round(L / 0.8)) * 1.3), 'm');
+        K.fl('Material', `Stahlseil ${Math.round(p.q[1] * 10)} mm mit Endbeschlägen`, m(2 * L * 1.05 + 4), 'm');
+        K.fl('Material', 'Tau 22 mm mit Endbeschlägen', m(2 * L * 1.05 + 2 * Math.max(3, Math.round(L / 0.8)) * 1.3), 'm');
         break;
       default:
         K.holz('Tragwerk', ARTEN[p.k].name, p.q.slice(), L, 1);
@@ -1349,25 +1350,9 @@ export const GBFREI = (() => {
       d = [mm((H[0] + H[1]) / 2), mm((H[2] + H[3]) / 2)];
     return Math.abs(d[0]) < 0.0005 && Math.abs(d[1]) < 0.0005 ? { L, d: [0, 0] } : { L: schiebe(L, [-d[0], -d[1], 0]), d };
   }
-  // the kit of gb_bau.js with the one kind of part it lacks: 'strang' – rings of points joined to a body (R: [[x, y, z] …] per ring, all of
-  // the same number; rund: smooth sides; flach: the rings are the two broad faces of a thing cut from a plank)
-  function mitStrang(K) {
-    if (K.strang) return K;
-    K.strang = (m, R, x = {}) => {
-      const n = K.P.length;
-      K.box(m, 0, 1, 0, 1, 0, 1, null, {}); // (through the kit's own function: it knows the building phase)
-      if (K.P.length > n) {
-        const ph = K.P[n].ph;
-        K.P[n] = Object.assign({ t: 'strang', m, R: R.map(r => r.map(q => q.map(mm4))) }, x);
-        if (ph != null) K.P[n].ph = ph;
-      }
-    };
-    return K;
-  }
   // EXT.werk: the step-by-step plan (gb_frei_werk.js), EXT.pruefe: the calculation (gb_frei_statik.js) – they register themselves
   const EXT = { werk: null, pruefe: null };
   function baue(K, T0, o) {
-    mitStrang(K);
     const L = o.teile || [],
       N = { K: kontakte(L), by: new Map(L.map(p => [p.i, p])) },
       H = huelle(L);
@@ -1462,7 +1447,6 @@ export const GBFREI = (() => {
     volumen,
     kg,
     koerper,
-    mitStrang,
     gehen,
     stossen,
     liste,

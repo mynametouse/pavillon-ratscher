@@ -1321,9 +1321,9 @@ export const GBFREISTATIK = (() => {
       if (!schlimm) return;
       const v = schlimm.f / schlimm.lim;
       e.durch = { mm: schlimm.f * 1000, erlaubt: schlimm.lim * 1000, l: schlimm.l };
-      if (v > 1) {
+      if (v > 1.05) {
         const q = groesser(p, 1, v * 1.02),
-          mm = n => de(n * 1000, 0);
+          mm = n => de(n * 1000, n < 0.0195 ? 1 : 0);
         melde(
           p.i,
           'durchbiegung',

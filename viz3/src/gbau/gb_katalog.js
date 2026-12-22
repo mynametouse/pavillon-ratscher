@@ -13,6 +13,7 @@
 //   veranda   depth of a roofed porch in front (0 = none)            fund     foundation (FUNDAMENTE)
 //   regen     gutter with a rain barrel                              innen    furnishing (the type's own, or 'leer')
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
+import { GBFREI } from './gb_frei.js'; // echt-bauen baukasten
 export const GBKAT = (() => {
   const FARBEN = [
     { id: 'natur', name: 'Lärche natur', hex: 0xc89e6b, trim: 0xa67c4e },
@@ -1302,7 +1303,21 @@ export const GBKAT = (() => {
     lim: { w: [0.3, 8], d: [0.3, 8], h: [0.1, 5] },
     fest: KLEIN_FEST,
   };
-  const BY = new Map([...TYPEN, DING].map(t => [t.id, t]));
+  // echt-bauen baukasten (Falko, 22.12.2026: „selbst aus Teilen bauen“): a building put together freely from posts, beams, boards, stones,
+  // ropes, glass … – its parts are its options (o.teile: gbau/gb_frei.js checks and builds them), its size is their outline. On its own
+  // shelf „Selbst bauen“ (gg/gg_frei.js), not in the list of all types.
+  const FREI = {
+    id: 'frei',
+    name: 'Eigener Bau',
+    gruppe: 'Selbst gebaut',
+    kind: 'klein',
+    text: 'Aus einzelnen Teilen frei zusammengesetzt: Pfosten, Balken, Bretter, Steine, Seile, Glas – geprüft, ob es hält.',
+    def: H({ w: 1, d: 1, h: 1, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', regen: false, teile: [] }),
+    gr: [],
+    lim: { w: [0.3, 40], d: [0.3, 40], h: [0.05, 14] },
+    fest: KLEIN_FEST,
+  };
+  const BY = new Map([...TYPEN, DING, FREI].map(t => [t.id, t]));
   // garten-wasser (V21f): 'teich' | 'lauf' | null for a type's id
   const wasser = id => (BY.get(id) || {}).wasser || null;
   // garten-wasser2: 'quelle' | 'stufe' | 'steg' | 'tritt' | null – what belongs to a water
@@ -1467,6 +1482,18 @@ export const GBKAT = (() => {
     // inside its wall); without the list the presets tuer, tuerpos and fenster rule as before – and again as soon as another set of
     // windows or place of the door is chosen (oeffv: the presets the list was made under). durch: the passage of a room built on
     // into its house (gbau/gb_anbau.js reads it from the house's wall)
+    // echt-bauen baukasten: the parts of a free building, checked; its size is their outline (the building's middle is their middle –
+    // gg/gg_frei.js keeps it so); nutz: how many people it is worked out for (2 kN/m², or 4 for many)
+    if (T.id === 'frei') {
+      r.teile = GBFREI.norm(o.teile);
+      const h = GBFREI.huelle(r.teile);
+      r.w = Math.ceil(Math.max(0.3, 2 * Math.max(-h[0], h[1])) * 10 - 1e-6) / 10;
+      r.d = Math.ceil(Math.max(0.3, 2 * Math.max(-h[2], h[3])) * 10 - 1e-6) / 10;
+      r.h = Math.max(0.1, Math.round(h[5] * 100) / 100);
+      if (typeof o.name === 'string' && o.name.trim()) r.name = o.name.trim().slice(0, 40);
+      if (o.nutz === 4) r.nutz = 4;
+      if (['neu', 'grau', 'moos'].includes(o.alter)) r.alter = o.alter;
+    }
     if (T.kind === 'haus') {
       const oe = o.oeffv === GBOEFFREIN.stand(r) ? GBOEFFREIN.norm(o.oeff, r, T) : null,
         du = T.anbau === 'raum' ? GBOEFFREIN.durchNorm(o.durch, r) : null;

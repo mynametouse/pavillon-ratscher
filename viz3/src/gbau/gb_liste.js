@@ -41,6 +41,7 @@ export const GBLISTE = (() => {
     'Garten',
     'Ausstattung',
     'Wintergarten',
+    'Material', // echt-bauen baukasten
   ];
   // the list of one building: timber rows summed by (kat, bez, q, len), area rows by (kat, bez)
   function rows(B) {
@@ -109,6 +110,29 @@ export const GBLISTE = (() => {
           : b.startsWith('Hitzeschutz')
             ? [160, false]
             : [r.m2 * PREIS.sauna_m2, false];
+    // echt-bauen baukasten: what a free building is made of beside its timber (gbau/gb_frei.js) – rough prices of 2026, assumed
+    if (r.kat === 'Material') {
+      const P = [
+        ['Beton', 190, false],
+        ['Stützenfüße', 15, false],
+        ['Gehwegplatten', 14, false],
+        ['Natursteine', 28, false],
+        ['Erde', 38, false],
+        ['Dielen', 34, true],
+        ['Terrassenschrauben', 0.12, false],
+        ['Holzbauschrauben', 0.45, false],
+        ['Holzplatte', 24, false],
+        ['Stegplatten', 32, false],
+        ['VSG-Scheibe', 95, false],
+        ['Glasscheibe', 0, false],
+        ['Stahlseil', 5.5, false],
+        ['Tau', 3.5, false],
+        ['Seilbeschläge', 9, false],
+        ['Leitersprossen', 3, false],
+        ['Teichfolie', 11, false],
+      ].find(e => b.startsWith(e[0]));
+      return P ? [r.m2 * P[1], P[2]] : [0, false];
+    }
     // echt-bauen: what a winter garden is made of beside its timber (gbau/gb_wg.js) – rough prices of 2026, assumed
     if (r.kat === 'Wintergarten') {
       const P = [
