@@ -247,6 +247,8 @@ gg/gg_ansicht.js            # feat/garten-ansicht the views of the garden mode: 
 gbau/gb_stile.js            # feat/garten-stile the styles of a planned building as sets of catalogue options: offered, applied, recognised – pure (GBSTILE)
 gg/gg_stile.js              # feat/garten-stile the section „Stil“ of the properties: a click sets a style in one undo step (GGSTILE)
 # Garten gestalten (Falko, 3.12.2026): the workplace of the garden mode – the helpers' modules register through window.GGQ, never by import
+gg/gg_loch_rein.js          # echt-bauen a hole in the ground as one sees it: its inside thrown onto the opening – pure (GGLOCHREIN)
+gg/gg_loch.js               # echt-bauen the holes of a building show, drawn from that (GGLOCH)
 gg/gg_rahmen.js             # Garten gestalten: bar, views, one undo, drafts, keys, the contract for the other modules (GG)
 gg/gg_bibliothek.js         # Garten gestalten: the library – shelves, search, cards; arms what is set next (GG.bibliothek)
 gg/gg_eigenschaften.js      # Garten gestalten: the properties of what is chosen – thing, plant, pavilion, building of today (GG.eigenschaften)
