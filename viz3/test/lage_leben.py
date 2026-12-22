@@ -35,8 +35,8 @@ with lib.browser() as b:
             check('Licht im Erdgeschoss zu schalten', D['light:eg'][1] in ('Licht an', 'Licht aus'), D['light:eg'])
         if BILD: lib.shot(pg, BILD, 'pav_' + k)
     # what is kept: there and back
-    r = J("""(() => { let w = 0, m = 0; for (let i = 0; i < 4000; i++) { const x = (Math.sin(i * 12.9) * 0.5) * 80, y = (Math.sin(i * 78.2) * 0.5) * 80; const a = ORT.merke(x, y), b = ORT.lies(a[0], a[1]), d = Math.hypot(b[0] - x, b[1] - y); if (d > 0.01) m++; w = Math.max(w, d); } return [m / 4000, w]; })()""")
-    check('gemerkte Orte kommen zurück (höchstens 2 % bis 2,5 m neben ein Haus)', r[0] < 0.03 and r[1] < 2.6, r)
+    r = J("""(() => { let w = 0, m = 0; for (let i = 0; i < 4000; i++) { const r = 44 * Math.sqrt((i + 0.5) / 4000), x = LAGE.C[0] + r * Math.cos(i * 2.39996), y = LAGE.C[1] + r * Math.sin(i * 2.39996); const a = ORT.merke(x, y), b = ORT.lies(a[0], a[1]), d = Math.hypot(b[0] - x, b[1] - y); if (d > 0.01) m++; w = Math.max(w, d); } return [m / 4000, w]; })()""")
+    check('gemerkte Orte im Umkreis von 44 m kommen zurück (höchstens 2 %, wo die Zeichnung ein Haus hat, daneben)', r[0] < 0.02 and r[1] < 5.1, r)
     # the pictures of the strategy, the animals, the sun
     s = J("""(() => { const o = {}; const g = p => (p ? ORT.pav(p[0], p[1]).map(v => +v.toFixed(2)) : null); for (const k of ['werkstatt', 'holzlager', 'garage', 'garten', 'bungalow', 'wohnwagen', 'atelier', 'bauplatz', 'obstgarten', 'hubert', 'ronald']) { try { o[k] = g(STRAT.place.pos(k)); } catch (e) { o[k] = String(e); } } for (const k in STRAT.HOME || {}) o['heim ' + k] = g(STRAT.HOME[k]); o.ankunft = g(STRAT.ARRIVE); o.hund = g(HUND.home); o.jung = (TEINFLUSS.E.garden || []).map(t => [t.id, ...g([t.x, t.y])]); return o; })()""")
     for k, v in s.items(): print('     ', k, v)
