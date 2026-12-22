@@ -54,6 +54,7 @@ with lib.browser() as b:
             hoch: GB3D.LIVE.get({R['hoch']}).group.visible, e0: DN.e0, t: CLOCK.t, age: GPLAN.state.age, prog: GAME.R.info.programs.length, z: GGJAHRE.zustand(),
             grau: [...GB3D.LIVE.values()].reduce((n, q) => n + q.group.children.filter(c => c.userData && c.userData.ggGrau0).length, 0) }}; }})()"""
         a = J(SZ)
+        PROG0 = J("GAME.R.info.programs.map(p => p.name + ' ' + p.cacheKey.length)")
         E("window.__geo = [...GB3D.LIVE.values()].map(L => L.group.children.map(c => c.geometry && c.geometry.uuid).join())")
         bild('0_heute')
         pg.click('#ggtop [data-knopf=jahre]', timeout=8000)
@@ -101,8 +102,10 @@ with lib.browser() as b:
         ck('playing builds nothing of the plan anew', E("GB3D.S ? GB3D.S.builds : 0") == n0)
         st(2)
         E("GAME.shot()")
-        prog = E("GAME.R.info.programs.length")
-        ck('no new shader program for the years', prog <= a['prog'] + 1, json.dumps([a['prog'], prog]))
+        # (the view walks round the garden while it plays: what comes into sight for the first time – a tractor in the meadow – brings its own
+        # programs; the years' own materials must not)
+        neu = [x for x in J("GAME.R.info.programs.map(p => p.name + ' ' + p.cacheKey.length)") if x not in PROG0]
+        ck('no new shader program for the years', not [x for x in neu if any(k in x for k in ('jahre', 'pflanzen-karten', 'hecke-', 'grau'))], json.dumps(neu)[:600])
         print('info ms/step', T['med'], T['p95'], 'calls', E("GAME.R.info.render.calls"), 'tris', E("GAME.R.info.render.triangles"), flush=True)
         E("GG.ansicht('plan')")
         st(30)

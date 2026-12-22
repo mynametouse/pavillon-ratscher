@@ -88,6 +88,9 @@ passiert nichts (`window.GBGRUEN3D`, Materialnamen).
 
 `viz3/test/unit/natur_jahre.test.mjs` (13), `viz3/test/natur_jahre.py` (12), Themenliste `viz3/extra/natur-jahre/tests.txt`.
 
+Auf GitHub Actions ist `gartenplaner` rot (49/50: „keine neuen Programme in der Planansicht“, `Tractor_02`/`Tractor_04`) – der Traktor auf der Wiese
+übersetzt dort sein Material erst beim ersten Anblick. Das ist auch auf `feat/ruckler` so (Lauf 51193327203), im Chat-Rechner sind es 50/50. Nicht von hier.
+
 ## Für den Lead
 
 - Reihenfolge egal; `git merge` läuft gegen `natur-flaechen`, `natur-linien`, `natur-baeume` ohne Konflikt in meinen Dateien, nur `modules.txt` braucht beide
