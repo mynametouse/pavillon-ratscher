@@ -39,16 +39,17 @@ COUNT = r"""(() => {
   return JSON.stringify({ img, m: { calls: I.M[0], tris: I.M[1], baumCalls: I.B[0], baumTris: I.B[1], gartenCalls: I.G[0], gartenTris: I.G[1], shCalls: I.S[0], shTris: I.S[1], ms: Math.round(performance.now() - t0),
     programs: R.info.programs.length, textures: R.info.memory.textures, geometries: R.info.memory.geometries } });
 })()"""
-# the kinds in a row on the open field north of the garden, drawn with the page's own light and shadows: each as high as it grows
-REIHE = r"""(([X, Y, ab, stufe]) => {
-  const T = LAUBJAHR.kit(), sc = TREEG.parent, L = Object.keys(T).filter(k => T[k] && T[k].lg), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), out = [];
+# kinds in a row on the open field north of the garden, drawn with the page's own light, shadows and season: each as high as it grows
+REIHE = r"""(([X, Y, stufe, arten]) => {
+  const T = LAUBJAHR.kit(), sc = TREEG.parent, L = arten.split('+').filter(k => T[k] && T[k].lg), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), out = [];
   (window.NBR || []).forEach(o => { sc.remove(o); o.dispose(); }); window.NBR = [];
-  const H = { oakA: 10, oakB: 10, ash: 12, aspen: 12, apple: 5.5, alder: 15, bushA: 3.4, bushB: 3.4, pine: 12 };
-  L.forEach((k, i) => { const K = T[k], h = K.hoch || H[k] || 8, x = X + (i - (L.length - 1) / 2) * ab, f = h / K.H;
+  const h = k => T[k].hoch || 8, r = k => (T[k].R * h(k)) / T[k].H + 0.4; let x = X - L.reduce((s, k) => s + r(k), 0);
+  L.forEach((k, i) => { const K = T[k], f = h(k) / K.H, F = (LAUBJAHR.blatt(k) || {}).faktor || [1, 1, 1], S = LAUBJAHR.jetzt().arten[k]; x += r(k);
     M.compose(new THREE.Vector3(x, KERN.ground(x, Y) - 0.03, -Y), Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.7), new THREE.Vector3(f, f, f));
-    for (const [g, m] of [[[K.bg, K.bgMid, K.bgFar][stufe], K.bark], [[K.lg, K.lgFar || K.lg, K.lgFar2 || K.lg][stufe], K.leaf]]) { const im = new THREE.InstancedMesh(g, m, 1); im.setMatrixAt(0, M); im.setColorAt(0, new THREE.Color(1, 1, 1)); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; if (m === K.leaf) im.customDepthMaterial = K.depth; sc.add(im); window.NBR.push(im); }
-    out.push([k, Math.round(x), h]); });
+    for (const [g, m] of [[[K.bg, K.bgMid, K.bgFar][stufe], K.bark], [[K.lg, K.lgFar || K.lg, K.lgFar2 || K.lg][stufe], K.leaf]]) { if (m === K.leaf && S && !S.sichtbar) continue; const im = new THREE.InstancedMesh(g, m, 1); im.setMatrixAt(0, M); im.setColorAt(0, m === K.leaf ? new THREE.Color(F[0], F[1], F[2]) : new THREE.Color(1, 1, 1)); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; if (m === K.leaf) im.customDepthMaterial = K.depth; sc.add(im); window.NBR.push(im); }
+    out.push([k, Math.round(x), h(k)]); x += r(k); });
   GAME.R.shadowMap.needsUpdate = true; return JSON.stringify(out); })"""
+BAEUME = 'birke+kirsche+weide+pine+ash+oakA'
 # the views: fuss (x, y, yaw, pitch, fov, eye) in the world's metres (x east, y north), vogel (az, el, r, target)
 VIEWS = {
     'norden': ('fuss', (-3.0, 3.0, 28, 9, 62, 1.65)),  # the trees by the brook from the lawn
@@ -59,10 +60,12 @@ VIEWS = {
     'suedwest': ('fuss', (-6.0, -10.0, 214, 5, 62, 1.65)),  # the south end with its hedges
     'hecke': ('fuss', (-15.5, -13.5, 292, 2, 60, 1.65)),  # the hedge belt, 6 m
     'bach': ('fuss', (4.5, 12.5, 18, 9, 62, 1.65)),  # the trees over the brook, near
-    'gegen': ('fuss', (3.0, -14.0, 300, 8, 62, 1.65)),  # against the evening sun
+    'gegen': ('fuss', (4.0, 8.0, 318, 10, 62, 1.65)),  # against the evening sun
     'krone': ('fuss', (8.0, 17.0, 60, 38, 62, 1.65)),  # up into a crown
-    'reihe': ('fuss', (0.0, 48.0, 0, 10, 78, 1.65), (0, 68, 7.5, 0)),  # every kind of the kit beside the next, 20 m away
-    'reihe_fern': ('fuss', (0.0, 8.0, 0, 5, 40, 1.65), (0, 68, 7.5, 1)),  # … 60 m, the middle level
+    'stamm': ('fuss', (9.6, 2.2, 50, -4, 58, 1.65)),  # the alder's foot, 3 m
+    'reihe': ('fuss', (0.0, 42.0, 0, 9, 74, 1.65), (0, 70, 0, BAEUME)),  # the trees of the kit beside each other, 28 m away
+    'reihe_fern': ('fuss', (0.0, 42.0, 0, 5, 40, 1.65), (0, 106, 1, BAEUME)),  # … 64 m, the middle level
+    'straeucher': ('fuss', (0.0, 54.0, 0, 3, 62, 1.65), (0, 64, 0, 'bushA+bushB+bushC+bushD')),  # the hedge's four, 10 m
     'vogel': ('vogel', (250, 38, 68, [0, -6, 1])),
     'vogel_tief': ('vogel', (205, 20, 58, [-4, -8, 3])),
     'vogel_nord': ('vogel', (20, 24, 52, [2, 4, 3])),

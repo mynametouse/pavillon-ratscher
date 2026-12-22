@@ -12,6 +12,7 @@
 //                                     sichtbar, anteil: the share of its leaves on the tree 0…1, farbe: [r, g, b] factors on the
 //                                     summer colour, gelb: 0 green … 1 autumn-coloured }
 //   LAUBREIN.ARTEN                 the kinds' own days { aus, herbst: days later (+) or earlier (−), gruen: drops its leaves green }
+//   LAUBREIN.BILDER, .bild(doy, art)   blossom and fruit: which picture the kind's leaf cards show on that day | null (natur-baeume)
 //   LAUBREIN.gruen(r, g, b)        a yellow autumn leaf's colour as the same leaf in summer (0…255 each) – the aspen twig's summer tint
 //   LAUBREIN.doy(date)             the day of the year of a Date (UTC)
 // garten-jahr: the village's trees follow the year too (garden/dorf_jahr.js applies it to the village's own meshes):
@@ -48,11 +49,18 @@ export const LAUBREIN = (() => {
     oakB: { aus: 10, herbst: 10, gold: [3.6, 1.3, 0.4], braun: [3.0, 1.0, 0.4] },
     ash: { aus: 14, herbst: -8, gruen: true },
     aspen: { aus: 3, herbst: 0 },
-    apple: { aus: 0, herbst: 2 },
+    // (natur-baeume: the kinds with green pictures of their own – a yellow leaf throws back several times the red of a green one)
+    apple: { aus: 0, herbst: 2, gold: [3.6, 1.6, 0.55], braun: [3.0, 1.0, 0.42] },
+    birke: { aus: -3, herbst: -4, gold: [4.6, 1.75, 0.5], braun: [3.2, 1.1, 0.42] },
+    kirsche: { aus: 2, herbst: 0, gold: [5.4, 1.1, 0.5], braun: [3.4, 0.7, 0.4] },
+    weide: { aus: -4, herbst: 10, gold: [2.4, 1.4, 0.6], braun: [2.0, 1.1, 0.5] },
     // (garten-jahr: the alder's catkins are early, its leaves not – and its crown is dense: a tenth of its cards on the first day)
     alder: { aus: -2, herbst: 12, gruen: true, start: 0.1 },
-    bushA: { aus: -7, herbst: 0 },
-    bushB: { aus: -3, herbst: -3 },
+    // (natur-baeume: hazel, elder, hawthorn, dog rose)
+    bushA: { aus: -7, herbst: 0, gold: [4.6, 1.75, 0.5], braun: [3.2, 1.05, 0.42] },
+    bushB: { aus: -3, herbst: -3, gold: [5.0, 1.8, 0.6], braun: [3.2, 1.1, 0.5] },
+    bushC: { aus: -2, herbst: 4, gold: [5.0, 1.0, 0.5], braun: [3.4, 0.66, 0.4] },
+    bushD: { aus: -1, herbst: 6, gold: [4.6, 1.35, 0.45], braun: [3.2, 0.9, 0.4] },
   };
   // garten-jahr: the village's looks – lime, maple and chestnut turn first and stand bare first; ash, alder and willow come late and
   // drop their leaves almost green; oak and beech are the last in both; birch, aspen and the fruit trees are the first green of April
@@ -64,6 +72,30 @@ export const LAUBREIN = (() => {
     ash: { aus: 8, herbst: -8, gruen: true },
     oakB: { aus: 8, herbst: 6, gold: [3.6, 1.3, 0.4], braun: [3.0, 1.0, 0.4] },
     aspen: { aus: -4, herbst: -4 },
+  };
+  // natur-baeume: what a kind's twigs wear besides leaves – blossom and fruit, days of the year (Ratscher, 375 m: a good week after the Rhine)
+  // and the picture the garden's leaf cards show then (garden/laub_jahr.js; tools/garten/baum_blatt.mjs)
+  const BILDER = {
+    kirsche: [
+      { was: 'bluete', von: 110, bis: 125, bild: 'laub_bluete' },
+      { was: 'frucht', von: 168, bis: 203, bild: 'laub_kirsche' },
+    ],
+    apple: [
+      { was: 'bluete', von: 120, bis: 135, bild: 'laub_bluete' },
+      { was: 'frucht', von: 230, bis: 292, bild: 'laub_apfel' },
+    ],
+    bushB: [
+      { was: 'bluete', von: 148, bis: 176, bild: 'laub_hecke_bluete' },
+      { was: 'frucht', von: 232, bis: 284, bild: 'laub_hecke_beeren' },
+    ],
+    bushC: [
+      { was: 'bluete', von: 132, bis: 150, bild: 'laub_hecke_bluete' },
+      { was: 'frucht', von: 246, bis: 330, bild: 'laub_hecke_beeren' },
+    ],
+    bushD: [
+      { was: 'bluete', von: 154, bis: 186, bild: 'laub_hecke_bluete' },
+      { was: 'frucht', von: 250, bis: 330, bild: 'laub_hecke_beeren' },
+    ],
   };
   const REISIG = { anteil: 0.2, farbe: [0.12, 0.108, 0.1] };
   const lerp = (a, b, t) => a + (b - a) * t,
@@ -113,6 +145,15 @@ export const LAUBREIN = (() => {
     }
     // (the last tenth hangs on until the tree is bare)
     return { phase: 'herbst', f, sichtbar: true, anteil: 1 - 0.9 * fall, farbe, gelb };
+  }
+  // what the kind's twigs wear on that day → { was, bild, voll, farbe } | null: fruit trees bloom while their leaves are only coming (voll: this
+  // share of the cards at least; farbe: white stays white on cards that are tinted for leaves)
+  function bild(doy, art) {
+    const d = ((Math.round(doy) - 1 + 366) % 366) + 1,
+      B = (BILDER[art] || []).find(b => d >= b.von && d < b.bis);
+    if (!B) return null;
+    const obst = B.bild === 'laub_bluete';
+    return { was: B.was, bild: B.bild, voll: obst ? 0.92 : 0, farbe: obst ? [1.02, 0.98, 1.34] : null };
   }
   // garten-jahr: one tree of a kind, `tage` days ahead or behind – its colours on that day, kept within the kind's time in leaf
   function eigen(doy, art, tage) {
@@ -238,6 +279,8 @@ export const LAUBREIN = (() => {
     DORF,
     REISIG,
     BODEN,
+    BILDER,
+    bild,
     zustand,
     eigen,
     faktor,

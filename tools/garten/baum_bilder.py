@@ -11,7 +11,7 @@ H = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.j
 OUT = os.path.join(ROOT, 'viz3', 'extra', 'natur-baeume', 'dist', 'tree'); os.makedirs(OUT, exist_ok=True)
 # name of the file ← recipe (laub_aspen_color: the season modules know the yellow aspen twig by that name)
 DATEI = {'espe': 'laub_aspen_color'}
-EINZELN = ['eiche', 'esche', 'rund', 'espe', 'weide', 'bluete', 'apfel', 'kirsche']   # a picture each; the hedge's: BAUMBLATT.HECKE
+EINZELN = ['eiche', 'esche', 'rund', 'espe', 'weide', 'birke', 'bluete', 'apfel', 'kirsche']   # a picture each; the hedge's: BAUMBLATT.HECKE
 nur = sys.argv[1:]
 with tempfile.TemporaryDirectory() as T:
     for f in glob.glob(os.path.join(ROOT, 'viz3', 'dist', 'tree', '*_color.png')):

@@ -14,7 +14,7 @@ export const BAUMBLATT = (() => {
   const ARTEN = {
     // oak: lobed leaves, tufts at the ends of short twigs
     eiche: {
-      von: "oak",
+      von: 'oak',
       n: 9,
       s: 0.46,
       oeffnen: 78,
@@ -24,7 +24,7 @@ export const BAUMBLATT = (() => {
     },
     // ash (and elder): feathered leaves, airy
     esche: {
-      von: "ash",
+      von: 'ash',
       n: 9,
       s: 0.52,
       oeffnen: 72,
@@ -34,7 +34,7 @@ export const BAUMBLATT = (() => {
     },
     // round and oval leaves: apple, cherry, hazel, alder, birch – the aspen's twig turned green
     rund: {
-      von: "aspen",
+      von: 'aspen',
       gruen: true,
       n: 11,
       s: 0.5,
@@ -45,7 +45,7 @@ export const BAUMBLATT = (() => {
     },
     // the aspen in its yellow (garden/laub_jahr.js and the village tint it through the year)
     espe: {
-      von: "aspen",
+      von: 'aspen',
       n: 11,
       s: 0.5,
       oeffnen: 76,
@@ -55,7 +55,7 @@ export const BAUMBLATT = (() => {
     },
     // fruit trees through the year: blossom (few leaves yet), apples, cherries
     bluete: {
-      von: "aspen",
+      von: 'aspen',
       gruen: true,
       n: 12,
       s: 0.36,
@@ -63,13 +63,13 @@ export const BAUMBLATT = (() => {
       bend: 0.05,
       ein: 0.16,
       farbe: [1.12, 1.08, 0.9],
-      deko: "bluete",
+      deko: 'bluete',
     },
-    apfel: { wie: "rund", deko: "apfel" },
-    kirsche: { wie: "rund", deko: "kirsche" },
+    apfel: { wie: 'rund', deko: 'apfel' },
+    kirsche: { wie: 'rund', deko: 'kirsche' },
     // the hedge's shrubs: hazel, elder, dog rose, hawthorn – four to a picture (HECKE), as in summer, in bloom, with berries
     h_hasel: {
-      von: "aspen",
+      von: 'aspen',
       gruen: true,
       n: 8,
       s: 0.66,
@@ -79,7 +79,7 @@ export const BAUMBLATT = (() => {
       farbe: [1.02, 1.0, 0.95],
     },
     h_holunder: {
-      von: "ash",
+      von: 'ash',
       n: 7,
       s: 0.72,
       oeffnen: 66,
@@ -88,7 +88,7 @@ export const BAUMBLATT = (() => {
       farbe: [0.98, 1.0, 0.86],
     },
     h_rose: {
-      von: "ash",
+      von: 'ash',
       n: 12,
       s: 0.42,
       oeffnen: 78,
@@ -97,7 +97,7 @@ export const BAUMBLATT = (() => {
       farbe: [1.12, 1.06, 0.95],
     },
     h_weissdorn: {
-      von: "oak",
+      von: 'oak',
       n: 13,
       s: 0.34,
       oeffnen: 80,
@@ -105,20 +105,41 @@ export const BAUMBLATT = (() => {
       ein: 0.12,
       farbe: [0.95, 0.98, 0.9],
     },
-    h_holunder_b: { wie: "h_holunder", deko: "dolden" },
-    h_rose_b: { wie: "h_rose", deko: "rosen" },
-    h_weissdorn_b: { wie: "h_weissdorn", deko: "schnee" },
-    h_holunder_f: { wie: "h_holunder", deko: "beeren" },
-    h_rose_f: { wie: "h_rose", deko: "hagebutten" },
-    h_weissdorn_f: { wie: "h_weissdorn", deko: "mehlbeeren" },
+    h_holunder_b: { wie: 'h_holunder', deko: 'dolden' },
+    h_rose_b: { wie: 'h_rose', deko: 'rosen' },
+    h_weissdorn_b: { wie: 'h_weissdorn', deko: 'schnee' },
+    h_holunder_f: { wie: 'h_holunder', deko: 'beeren' },
+    h_rose_f: { wie: 'h_rose', deko: 'hagebutten' },
+    h_weissdorn_f: { wie: 'h_weissdorn', deko: 'mehlbeeren' },
     // willow: long narrow leaves on a hanging rod (drawn, there is no such picture)
-    weide: { rute: true, von: "ash", farbe: [1, 1, 1] },
+    // … and birch, drawn too: leaves on long thin rods that hang – n leaves a rod, l long and b wide (shares of the card), ab: how far they
+    // stand off the rod (rad), seite: twigs at the rods' sides, form: 0 narrow, 1 a rhombic egg
+    weide: {
+      von: 'ash',
+      rute: { stangen: 6, n: 36, l: 0.125, b: 0.0165, ab: 0.52, breit: 0.7, seite: 3, form: 0 },
+      farben: [
+        [98, 122, 60],
+        [120, 145, 70],
+        [142, 164, 90],
+        [156, 172, 118],
+      ],
+    },
+    birke: {
+      von: 'ash',
+      rute: { stangen: 7, n: 30, l: 0.05, b: 0.038, ab: 0.95, breit: 0.86, seite: 7, form: 1 },
+      farben: [
+        [84, 112, 42],
+        [110, 142, 52],
+        [130, 160, 62],
+        [152, 176, 80],
+      ],
+    },
   };
   // the hedge's pictures: four quarters each
   const HECKE = {
-    hecke: ["h_hasel", "h_holunder", "h_rose", "h_weissdorn"],
-    hecke_bluete: ["h_hasel", "h_holunder_b", "h_rose_b", "h_weissdorn_b"],
-    hecke_beeren: ["h_hasel", "h_holunder_f", "h_rose_f", "h_weissdorn_f"],
+    hecke: ['h_hasel', 'h_holunder', 'h_rose', 'h_weissdorn'],
+    hecke_bluete: ['h_hasel', 'h_holunder_b', 'h_rose_b', 'h_weissdorn_b'],
+    hecke_beeren: ['h_hasel', 'h_holunder_f', 'h_rose_f', 'h_weissdorn_f'],
   };
   const klemm = (v, a, b) => (v < a ? a : v > b ? b : v);
   function zufall(s) {
@@ -210,14 +231,7 @@ export const BAUMBLATT = (() => {
         r = (b + (b2 - b) * t) / 2;
       for (let py = Math.floor(cy - r); py <= cy + r; py++)
         for (let px = Math.floor(cx - r); px <= cx + r; px++) {
-          if (
-            px < 0 ||
-            py < 0 ||
-            px >= PX ||
-            py >= PX ||
-            Math.hypot(px + 0.5 - cx, py + 0.5 - cy) > r
-          )
-            continue;
+          if (px < 0 || py < 0 || px >= PX || py >= PX || Math.hypot(px + 0.5 - cx, py + 0.5 - cy) > r) continue;
           const o = (py * PX + px) * 4,
             h = 0.75 + (0.5 * (px + 0.5 - cx + r)) / (2 * r + 0.01);
           D[o] = 88 * f[0] * h;
@@ -228,27 +242,25 @@ export const BAUMBLATT = (() => {
     }
   }
   // a narrow leaf, l long and b wide, from (x, y) at the angle a (0 up, clockwise), its colour with a light midrib
-  function blatt(D, x, y, a, l, b, f) {
+  function blatt(D, x, y, a, l, b, f, form = 0) {
     const c = Math.cos(a),
       s = Math.sin(a),
       R = l * 1.05;
-    for (
-      let py = Math.max(0, Math.floor(y - R));
-      py <= Math.min(PX - 1, y + R);
-      py++
-    )
-      for (
-        let px = Math.max(0, Math.floor(x - R));
-        px <= Math.min(PX - 1, x + R);
-        px++
-      ) {
+    for (let py = Math.max(0, Math.floor(y - R)); py <= Math.min(PX - 1, y + R); py++)
+      for (let px = Math.max(0, Math.floor(x - R)); px <= Math.min(PX - 1, x + R); px++) {
         const dx = px + 0.5 - x,
           dy = y - py - 0.5,
           v = (dx * s + dy * c) / l;
         if (v < 0 || v > 1) continue;
         // (a little bent)
         const u = dx * c - dy * s - 0.09 * l * v * v,
-          w = (b / 2) * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.8)), 0.8);
+          w =
+            (b / 2) *
+            (form
+              ? v < 0.36
+                ? Math.pow(v / 0.36, 0.6)
+                : Math.pow((1 - v) / 0.64, 1.1)
+              : Math.pow(Math.sin(Math.PI * Math.pow(v, 0.8)), 0.8));
         if (Math.abs(u) > w) continue;
         const rippe = Math.abs(u) < 0.7 ? 1.18 : u > 0 ? 1 : 0.86,
           o = (py * PX + px) * 4;
@@ -283,7 +295,7 @@ export const BAUMBLATT = (() => {
           D,
           px,
           py,
-          [0, 1, 2].map((i) => g[i] + (f[i] - g[i]) * l + gl),
+          [0, 1, 2].map(i => g[i] + (f[i] - g[i]) * l + gl)
         );
       }
   }
@@ -300,14 +312,7 @@ export const BAUMBLATT = (() => {
         if (q > rand) continue;
         const rinne = 0.82 + 0.18 * Math.abs(Math.cos(2.5 * w)),
           t = q / rand;
-        punkt(
-          D,
-          px,
-          py,
-          q < 0.2
-            ? herz
-            : f.map((c, i) => c * rinne * (i === 0 ? 1 : 1 - f.zart * t)),
-        );
+        punkt(D, px, py, q < 0.2 ? herz : f.map((c, i) => c * rinne * (i === 0 ? 1 : 1 - f.zart * t)));
       }
   }
   // places on the leaves: n of them, no two nearer than ab, between the heights v0 and v1 of the card (0 foot, 1 tip)
@@ -317,7 +322,7 @@ export const BAUMBLATT = (() => {
       const x = 14 + z() * (PX - 28),
         y = PX * (1 - v0 - (v1 - v0) * z());
       if (D[(Math.round(y) * PX + Math.round(x)) * 4 + 3] < 0.9) continue;
-      if (L.some((q) => Math.hypot(q[0] - x, q[1] - y) < ab)) continue;
+      if (L.some(q => Math.hypot(q[0] - x, q[1] - y) < ab)) continue;
       L.push([x, y]);
     }
     return L;
@@ -336,22 +341,14 @@ export const BAUMBLATT = (() => {
             z() * 6,
             0.7 + 0.3 * z(),
             z() < 0.4 ? rosa : weiss,
-            [214, 190, 92],
+            [214, 190, 92]
           );
     },
     apfel(D, z) {
       for (const [x, y] of orte(D, z, 2, 150, 0.25, 0.7)) {
         holz(D, x, y - 30, x + 2, y - 16, 2.4, 2, [0.9, 0.9, 0.7]);
         const rot = z();
-        kugel(
-          D,
-          x,
-          y,
-          21,
-          [226, 176 - 90 * rot, 84 - 26 * rot],
-          [118, 40, 30],
-          19.5,
-        );
+        kugel(D, x, y, 21, [226, 176 - 90 * rot, 84 - 26 * rot], [118, 40, 30], 19.5);
       }
     },
     kirsche(D, z) {
@@ -375,7 +372,7 @@ export const BAUMBLATT = (() => {
             y + Math.sin(a) * q * R * 0.5,
             2.3 + z(),
             [252 * h, 248 * h, 226 * h],
-            [206 * h, 206 * h, 168 * h],
+            [206 * h, 206 * h, 168 * h]
           );
         }
       }
@@ -388,79 +385,37 @@ export const BAUMBLATT = (() => {
         Object.assign([252, 224, 228], { zart: 0.02 }),
       ];
       for (const [x, y] of orte(D, z, 17, 56, 0.12, 0.98))
-        blume(
-          D,
-          x,
-          y,
-          17 + 5 * z(),
-          z() * 6,
-          0.72 + 0.28 * z(),
-          f[Math.floor(z() * 3)],
-          [232, 196, 74],
-        );
+        blume(D, x, y, 17 + 5 * z(), z() * 6, 0.72 + 0.28 * z(), f[Math.floor(z() * 3)], [232, 196, 74]);
     },
     // hawthorn: bunches of small white blossoms along the twigs
     schnee(D, z) {
       const w = Object.assign([252, 250, 242], { zart: 0.03 });
       for (const [x, y] of orte(D, z, 36, 40, 0.1, 0.98))
         for (let i = 0; i < 9; i++)
-          blume(
-            D,
-            x + (z() - 0.5) * 34,
-            y + (z() - 0.5) * 22,
-            5.5 + 2 * z(),
-            z() * 6,
-            0.9,
-            w,
-            [214, 176, 150],
-          );
+          blume(D, x + (z() - 0.5) * 34, y + (z() - 0.5) * 22, 5.5 + 2 * z(), z() * 6, 0.9, w, [214, 176, 150]);
     },
     beeren(D, z) {
       for (const [x, y] of orte(D, z, 7, 90, 0.25, 0.85)) {
         const R = 30 + 12 * z();
         for (let i = 0; i < 9; i++)
-          holz(
-            D,
-            x,
-            y - 20,
-            x + (z() - 0.5) * 2 * R,
-            y + (z() - 0.4) * R,
-            1.6,
-            1.2,
-            [1.7, 0.6, 0.8],
-          );
+          holz(D, x, y - 20, x + (z() - 0.5) * 2 * R, y + (z() - 0.4) * R, 1.6, 1.2, [1.7, 0.6, 0.8]);
         for (let i = 0; i < 95; i++) {
           const a = z() * 6.283,
             q = Math.sqrt(z());
-          kugel(
-            D,
-            x + Math.cos(a) * q * R,
-            y + Math.sin(a) * q * R * 0.55,
-            3.1,
-            [70, 58, 88],
-            [18, 12, 26],
-          );
+          kugel(D, x + Math.cos(a) * q * R, y + Math.sin(a) * q * R * 0.55, 3.1, [70, 58, 88], [18, 12, 26]);
         }
       }
     },
     hagebutten(D, z) {
-      for (const [x, y] of orte(D, z, 24, 42, 0.12, 0.95))
-        kugel(D, x, y, 5, [236, 84, 34], [140, 24, 14], 8);
+      for (const [x, y] of orte(D, z, 24, 42, 0.12, 0.95)) kugel(D, x, y, 5, [236, 84, 34], [140, 24, 14], 8);
     },
     mehlbeeren(D, z) {
       for (const [x, y] of orte(D, z, 24, 44, 0.12, 0.95))
         for (let i = 0; i < 5; i++)
-          kugel(
-            D,
-            x + (z() - 0.5) * 26,
-            y + (z() - 0.5) * 18,
-            4.2,
-            [206, 44, 34],
-            [112, 14, 16],
-          );
+          kugel(D, x + (z() - 0.5) * 26, y + (z() - 0.5) * 18, 4.2, [206, 44, 34], [112, 14, 16]);
     },
   };
-  const fertig = (D) => {
+  const fertig = D => {
     const d = new Uint8ClampedArray(PX * PX * 4);
     for (let i = 0; i < D.length; i += 4) {
       const a = D[i + 3];
@@ -482,47 +437,63 @@ export const BAUMBLATT = (() => {
       z = zufall(saat.length * 7 + saat.charCodeAt(0)),
       D = new Float32Array(PX * PX * 4);
     if (A.rute) {
-      // hanging rods: three beside each other, leaves alternating along each, tips down the rod
-      const F = [
-        [104, 128, 62],
-        [122, 147, 70],
-        [140, 164, 84],
-      ];
-      for (let r = 0; r < 5; r++) {
-        const lag = Math.min(2, r >> 1),
-          x0 = PX * (0.5 + (z() - 0.5) * 0.1),
-          x1 = PX * (0.18 + 0.16 * r + (z() - 0.5) * 0.06),
-          at = (t) => [x0 + (x1 - x0) * Math.pow(t, 0.7), PX * (1 - 0.975 * t)],
-          n = 24;
-        for (let i = 0; i < n; i++) {
-          const [a, b] = at(i / n),
-            [c, d] = at((i + 1) / n);
-          holz(
-            D,
-            a,
-            b,
-            c,
-            d,
-            3.4 - (2.2 * i) / n,
-            3.4 - (2.2 * (i + 1)) / n,
-            [1.15, 1.2, 0.8],
-          );
-        }
-        for (let i = 1; i < 34; i++) {
-          const t = i / 34,
+      // rods from the card's foot, spreading and drooping to their tips, each a little different; leaves by turns at both sides, some of them
+      // paler (their backs), short twigs in between; the rods behind darker, laid first
+      const U = A.rute,
+        F = A.farben,
+        stange = (x0, y0, x1, y1, krumm, dick, n, l, lag) => {
+          const at = t => {
+            const q = Math.pow(t, 0.8),
+              w = Math.sin(t * 3.1416) * krumm;
+            return [x0 + (x1 - x0) * q + w * (y1 - y0) * -0.6, y0 + (y1 - y0) * t + w * (x1 - x0) * 0.6];
+          };
+          for (let i = 0; i < 26; i++) {
+            const [a, b] = at(i / 26),
+              [c, d] = at((i + 1) / 26),
+              h = [lag, 0.86 * lag, 0.7 * lag];
+            holz(D, a, b, c, d, dick * (1 - (0.65 * i) / 26), dick * (1 - (0.65 * (i + 1)) / 26), h);
+          }
+          let s = z() < 0.5 ? 1 : -1;
+          for (let i = 1; i <= n; i++) {
+            const t = Math.min(1, (i + 0.7 * (z() - 0.5)) / n),
+              [a, b] = at(t),
+              [c, d] = at(Math.min(1, t + 0.03)),
+              [e, g] = at(Math.max(0, t - 0.03)),
+              r = Math.atan2(c - e, g - d);
+            s = z() < 0.86 ? -s : s;
+            const f = F[Math.min(F.length - 1, Math.floor((z() * 0.62 + 0.38 * z()) * F.length))],
+              v = lag * (0.8 + 0.34 * z()) * (0.86 + 0.2 * t),
+              k = PX * U.l * l * (0.62 + 0.55 * z()) * (1 - 0.3 * t * t),
+              w = r + s * U.ab * (0.45 + 0.95 * z()),
+              br = PX * U.b * l * (0.72 + 0.5 * z());
+            blatt(
+              D,
+              a,
+              b,
+              w,
+              k,
+              br,
+              f.map(q => q * v),
+              U.form
+            );
+          }
+          return at;
+        };
+      for (let r = 0; r < U.stangen; r++) {
+        const lag = 0.68 + (0.36 * r) / (U.stangen - 1),
+          x0 = PX * (0.5 + (z() - 0.5) * 0.07),
+          // (from left to right in a mixed order)
+          o = ((r * 5 + 1) % U.stangen) / (U.stangen - 1) - 0.5,
+          x1 = PX * (0.5 + o * U.breit + (z() - 0.5) * 0.08),
+          y1 = PX * (0.03 + 0.3 * z() * z() + 0.18 * Math.abs(o)),
+          at = stange(x0, PX - 1, x1, y1, (z() - 0.5) * 0.24, 3.6, U.n, 1, lag);
+        for (let i = 0; i < U.seite; i++) {
+          const t = 0.16 + (0.68 * (i + z())) / U.seite,
             [a, b] = at(t),
-            s = i % 2 ? 1 : -1,
-            f = F[Math.min(2, lag + (z() < 0.3 ? 1 : 0))],
-            v = 0.88 + 0.24 * z();
-          blatt(
-            D,
-            a,
-            b,
-            s * (0.42 + 0.3 * z()),
-            PX * (0.115 + 0.035 * z()),
-            PX * 0.017,
-            [f[0] * v, f[1] * v, f[2] * v],
-          );
+            w = (z() < 0.5 ? -1 : 1) * (0.5 + 0.5 * z()),
+            k = PX * (0.13 + 0.1 * z()) * (1.1 - 0.5 * t),
+            m = Math.round(U.n * 0.24);
+          stange(a, b, a + Math.sin(w) * k, b - Math.cos(w) * k, (z() - 0.5) * 0.3, 2, m, 0.92, lag * 0.96);
         }
       }
       return fertig(D);
@@ -531,9 +502,7 @@ export const BAUMBLATT = (() => {
     if (A.gruen) {
       const d = new Uint8ClampedArray(Q0.d.length);
       for (let i = 0; i < d.length; i += 4) {
-        const g = Q0.d[i + 3]
-          ? gruen(Q0.d[i], Q0.d[i + 1], Q0.d[i + 2])
-          : [0, 0, 0];
+        const g = Q0.d[i + 3] ? gruen(Q0.d[i], Q0.d[i + 1], Q0.d[i + 2]) : [0, 0, 0];
         d[i] = g[0];
         d[i + 1] = g[1];
         d[i + 2] = g[2];
@@ -543,10 +512,7 @@ export const BAUMBLATT = (() => {
     }
     // the stem: from the middle of the card's foot upwards, bent a little; at its sides twigs, each standing free of the next – so the spray
     // stays feathered when it is only two dozen pixels large (a full mass of leaves became a cabbage at 20 m)
-    const stiel = (t) => [
-        PX * (0.5 + A.bend * Math.sin(t * 4.4 + 0.4) - A.bend * 0.39),
-        PX * (1 - 0.9 * t),
-      ],
+    const stiel = t => [PX * (0.5 + A.bend * Math.sin(t * 4.4 + 0.4) - A.bend * 0.39), PX * (1 - 0.9 * t)],
       n = A.n,
       L = [];
     for (let i = 0; i < 24; i++) {
@@ -584,14 +550,10 @@ export const BAUMBLATT = (() => {
         k,
         [v * A.farbe[0] * (1 + g), v * A.farbe[1], v * A.farbe[2] * (1 - g)],
         z() < 0.5,
-        i > 0,
+        i > 0
       );
     });
-    if (A.deko)
-      DEKO[A.deko](
-        D,
-        zufall(name.length * 31 + name.charCodeAt(name.length - 1)),
-      );
+    if (A.deko) DEKO[A.deko](D, zufall(name.length * 31 + name.charCodeAt(name.length - 1)));
     return fertig(D);
   }
   // four sprays in one picture (each half as large): column and row of quarter i: i % 2, i >> 1 (from the top)
@@ -614,8 +576,7 @@ export const BAUMBLATT = (() => {
             a += al;
           }
           // (an empty rim of two pixels between the quarters)
-          if (!a || x < 2 || y < 2 || x > h - 3 || (i < 2 && y > h - 1))
-            continue;
+          if (!a || x < 2 || y < 2 || x > h - 3 || (i < 2 && y > h - 1)) continue;
           const o = ((y + (i >> 1) * h) * PX + x + (i & 1) * h) * 4;
           d[o] = r / a;
           d[o + 1] = g / a;

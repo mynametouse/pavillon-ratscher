@@ -13,8 +13,9 @@ import lib
 port = sys.argv[1]
 OUT = lib.out('natur_baeume')
 ck = lib.Checks('natur_baeume')
-# before (22.12.2026, tier mittel, the Vogelblick below, 1 June 13:00): draw calls and triangles of the whole picture, of the trees in it
-VORHER = {'calls': 523, 'tris': 1217243, 'baumCalls': 79, 'baumTris': 404864}
+# before: the published page (V22h, without this branch) in the same Vogelblick on 1 June 13:00, tier mittel, measured on GitHub beside this build
+# (natur_baeume_blick:seite=live, run 51197999367) – draw calls and triangles of the whole picture, of all trees in it, of the garden's own
+VORHER = {'calls': 552, 'tris': 1427555, 'baumCalls': 91, 'baumTris': 430518, 'gartenCalls': 79, 'gartenTris': 404864}
 GPU = """(() => { const pat = P => { if (!P) return; const g = P.prototype.getParameter; P.prototype.getParameter = function (p) {
   return p === 37446 ? 'ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)' : g.call(this, p); }; };
   pat(window.WebGL2RenderingContext); pat(window.WebGLRenderingContext); })()"""
@@ -69,6 +70,18 @@ with lib.browser() as b:
         ck('in a crown light and shade: the lightest leaves at least twice as light as the darkest; the levels have the same mean green (within 12 %)',
            all(A[k]['stufen'][0]['hell'] > 2 * A[k]['stufen'][0]['dunkel'] and all(abs(s['farbe'][1] / A[k]['stufen'][0]['farbe'][1] - 1) < 0.12 for s in A[k]['stufen']) for k in LAUB),
            json.dumps({k: [A[k]['stufen'][0]['dunkel'], A[k]['stufen'][0]['hell'], [s['farbe'][1] for s in A[k]['stufen']]] for k in LAUB}))
+        # kinds of their own: each its own shape and leaves, four shrubs in the hedge
+        G = J("""(() => { const T = LAUBJAHR.kit(), n = {};
+          for (const [k, K] of Object.entries(T)) n[k] = [K.items.length, +(K.R / K.H).toFixed(2), (K.leaf.map.image.src || '').split('/').pop()]; return n; })()""")
+        ck('birch, cherry, willow and four shrubs of the hedge stand in the garden, each with a shape and leaves of its own',
+           all(G[k][0] > 0 for k in ['birke', 'kirsche', 'weide', 'ash', 'alder', 'bushA', 'bushB', 'bushC', 'bushD']) and G['birke'][1] < 0.3 < G['kirsche'][1] and G['birke'][2] == 'laub_birke.webp' and G['weide'][2] == 'laub_weide.webp', json.dumps(G))
+        # from level to level: the cards that go and those that stay know it
+        ck('no level of a crown jumps into the next: every near and middle leaf card carries what becomes of it on the way',
+           J("""Object.entries(LAUBJAHR.kit()).filter(([k, K]) => K.items.length).every(([k, K]) => [K.lg, K.lgFar].every((g, i) => { const a = g.attributes.karte; if (!a) return false; let auf = 0, weg = 0; for (let q = 0; q < a.count; q += 4) a.getW(q) > 0 ? auf++ : weg++; return auf > 0 && weg > 0 && Math.abs(a.getW(0)) === i + 1; }))"""), '')
+        # the old apple trees: a crown of sprays on the model's own boughs, the model's large single leaves are gone
+        AP = J("""(() => { let k = null, blatt = [], holz = 0; TREEG.traverse(o => { if (!o.isMesh) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (o.name === 'apple crowns') k = { baeume: o.count, karten: o.geometry.index.count / 6 }; if (/island_tree_02_leaves/i.test(m.name || '')) blatt.push([m.visible, o.geometry.index.count]); if (/^island_tree_02$/i.test(m.name || '')) holz += o.count; });
+          return { k, blatt, holz }; })()""")
+        ck('each old apple tree wears a crown of leaf sprays on its own boughs; the model’s large loose leaves are not drawn', AP['k'] and AP['k']['baeume'] == AP['holz'] > 0 and 600 < AP['k']['karten'] < 1400 and all(not v[0] for v in AP['blatt']), json.dumps(AP))
         # a crown in the picture: the sun from the left – the left side light, the right side in the shade; green, not grey
         B = {k: J(f"NB.bild('{k}', 0, [-0.8, 0.55, 0.35])") for k in ['oakA', 'ash', 'alder']}
         hell = lambda c: 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]
@@ -88,8 +101,25 @@ with lib.browser() as b:
         lib.settle_light(pg, 20)
         K = J("NB.kosten()")
         lib.shot(pg, OUT, 'vogel')
-        ck('the Vogelblick is not dearer: no more draw calls and fewer triangles for the trees than before', K['baumCalls'] <= VORHER['baumCalls'] and K['baumTris'] <= VORHER['baumTris'], json.dumps([VORHER, K]))
+        ck('the Vogelblick is not dearer: no more draw calls and fewer triangles for the trees than before',
+           K['baumCalls'] <= VORHER['baumCalls'] and K['baumTris'] <= VORHER['baumTris'] and K['gartenCalls'] <= VORHER['gartenCalls'] and K['gartenTris'] <= VORHER['gartenTris'], json.dumps([VORHER, K]))
         ck('the leaves draw with few programs (the garden’s light, with and without the weather’s sway)', 1 <= K['laub'] <= 4, json.dumps(K))
+        # through the year: blossom, fruit, each tree with its own days
+        def tag(d):
+            E(f"LAUBJAHR.setze({d}); 0")
+            steps(2)
+            time.sleep(1.5)  # (the picture of blossom or fruit is loaded when it is needed)
+            steps(2)
+            return J("""({ t: LAUBJAHR.jetzt().traegt, b: Object.fromEntries(Object.entries(LAUBJAHR.kit()).map(([k, K]) => [k, (K.leaf.map.image.src || '').split('/').pop()])), q: Object.fromEntries(Object.entries(LAUBJAHR.jetzt().arten).map(([k, a]) => [k, a.anteil])) })""")
+        Y = {n: tag(d) for n, d in (('kirschbluete', 116), ('apfelbluete', 126), ('juni', 172), ('september', 262))}
+        ck('blossom and fruit in their weeks: the cherry blooms in April, the apple trees in May, cherries in June, apples and berries in September',
+           Y['kirschbluete']['b']['kirsche'] == 'laub_bluete.webp' and Y['kirschbluete']['q']['kirsche'] > 0.9 and Y['apfelbluete']['b']['apple'] == 'laub_bluete.webp' and Y['juni']['b']['kirsche'] == 'laub_kirsche.webp'
+           and Y['juni']['b']['bushD'] == 'laub_hecke_bluete.webp' and Y['september']['b']['apple'] == 'laub_apfel.webp' and Y['september']['b']['bushB'] == 'laub_hecke_beeren.webp' and Y['september']['b']['kirsche'] == 'laub_rund.webp', json.dumps(Y))
+        tag(291)
+        F = J("NB.toene()")
+        g = [round(t[0] / max(t[1], 1e-3), 2) for t in F]
+        ck('in October every tree has its own day: some are still green, others gold', max(g) > 2.0 and min(g) < 1.2, json.dumps([len(g), min(g), max(g)]))
+        tag(152)
         E("GGANSICHT.geh('fuss', { sofort: true, x: -1.5, y: -7.5 }); 0")
         steps(3)
         E("GAME.setView3 && GAME.setView3(false); GAME.view(-1.5, -7.5, KERN.ground(-1.5, -7.5) + 1.65, 66, 17, 62); 0")

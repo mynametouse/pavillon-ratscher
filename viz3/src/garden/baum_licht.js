@@ -1,6 +1,6 @@
 // ===================== natur-baeume (22.12.2026): how leaves take the light (BAUMLICHT) =====================
 // The leaf material of the tree kit (garden/trees.js buildTreeKind), a few lines in its fragment shader before anything else patches it. It
-// takes the place of the material as it was – the same number of shader programs, no texture, no uniform more:
+// takes the place of the material as it was – the same number of shader programs, no texture more, two numbers as uniforms:
 //   the picture   the leaf pictures come premultiplied (eztree/textures.js): divided by how much leaf there is in a texel they keep their colour
 //                 from afar – before, the small mip levels mixed the clear ground in as black and a crown 50 m away was half as bright as near by
 //   the grain     a card is a spray of some hundred leaves. At 20 m it is two dozen pixels large and a leaf less than one: the mip levels average
@@ -8,6 +8,9 @@
 //                 a grain about a pixel and a half large takes their place: here a leaf, there a gap, one in the light, one not. It is fixed to
 //                 the card (it moves with the twig, it does not flicker) and changes its size with the distance by blending two octaves
 //   edge-on       a card seen from its edge is a bright streak: it dissolves before it gets there (its twin of the cross stands broadside)
+//   from afar     a crown has three sets of cards (garden/trees.js treeLeafLevels: all near, not half of them but larger from 30 m, a fifth from
+//                 110 m). The cards that go shrink away and those that stay grow before the change comes (attribute karte: how far a corner lies
+//                 from its card's middle, and what becomes of the card), so nobody sees one crown turn into another
 //   the normal    a card is seen from both sides, but the normal of a leaf is the crown's there (garden/baum_krone.js): three turned it round on
 //                 every card seen from behind – half of the leaves on the sunny side were dark, half of those in the shade bright, and the
 //                 crown was a flat grey
@@ -16,11 +19,21 @@
 //   sheen         the sky's reflection on thousands of small leaves is a grey veil: a third of it is left, and what comes from around is a
 //                 little greener (light that has been in other leaves before)
 // The numbers were set by eye on pictures of the same trees from near and far, with and against the sun (docs/features/natur-baeume.md).
-//   BAUMLICHT.blatt(mat)   patches a MeshStandardMaterial with map, alphaTest and vertexColors, returns it
+//   BAUMLICHT.blatt(mat, { px, weit })   patches a MeshStandardMaterial with map, alphaTest and vertexColors, returns it. px: how many pixels of the
+//                 picture a card shows (512; 256 when it is a quarter of one), weit: { value } the factor on the levels' distances (VEG.lodK)
 export const BAUMLICHT = (() => {
-  const HASH = `float lbHash( vec2 p ) { p = p * vec2( 0.731, 0.917 ) + vec2( 3.1, 0.0 ); return fract( 1.0e4 * sin( 17.0 * p.x + 0.1 * p.y ) * ( 0.1 + abs( sin( 13.0 * p.y + p.x ) ) ) ); }
+  const FERN = `#include <begin_vertex>
+#ifdef USE_INSTANCING
+  {
+    float lbS = abs( karte.w ) < 1.5 ? 30.0 : 110.0;
+    lbS = smoothstep( 0.62 * lbS * lbWeit, 0.98 * lbS * lbWeit, distance( cameraPosition, ( modelMatrix * vec4( instanceMatrix[ 3 ].xyz, 1.0 ) ).xyz ) );
+    transformed += karte.xyz * ( karte.w > 0.0 ? 0.4 * lbS : - lbS );
+  }
+#endif`;
+  const HASH = `uniform float lbPx;
+float lbHash( vec2 p ) { p = p * vec2( 0.731, 0.917 ) + vec2( 3.1, 0.0 ); return fract( 1.0e4 * sin( 17.0 * p.x + 0.1 * p.y ) * ( 0.1 + abs( sin( 13.0 * p.y + p.x ) ) ) ); }
 `;
-  // lbL: how many texels of a 512 px picture one pixel covers (log2) – the size of the leaves on the screen, whatever the picture's own size
+  // lbL: how many texels of the card's picture one pixel covers (log2) – the size of the leaves on the screen, whatever the picture's own size
   const BILD = `float lbG = 0.0, lbT = 0.5, lbE = 1.0;
 #ifdef USE_MAP
   vec4 sampledDiffuseColor = texture2D( map, vMapUv, - 0.6 );
@@ -28,10 +41,10 @@ export const BAUMLICHT = (() => {
   diffuseColor.rgb /= max( diffuseColor.a, 0.12 );
   {
     vec2 lbX = dFdx( vMapUv ), lbY = dFdy( vMapUv );
-    float lbL = 0.5 * log2( 262144.0 * max( dot( lbX, lbX ), dot( lbY, lbY ) ) + 1e-6 );
+    float lbL = 0.5 * log2( lbPx * lbPx * max( dot( lbX, lbX ), dot( lbY, lbY ) ) + 1e-6 );
     lbG = smoothstep( 2.2, 4.0, lbL );
     float lbK = max( lbL, 0.0 ) + 0.585, lbF = fract( lbK );
-    vec2 lbS = vMapUv * 512.0 * exp2( - floor( lbK ) ), lbA = floor( lbS ), lbB = floor( lbS * 0.5 );
+    vec2 lbS = vMapUv * lbPx * exp2( - floor( lbK ) ), lbA = floor( lbS ), lbB = floor( lbS * 0.5 );
     lbT = clamp( ( mix( lbHash( lbA ), lbHash( lbB ), lbF ) - 0.5 ) / sqrt( 1.0 - 2.0 * lbF + 2.0 * lbF * lbF ) + 0.5, 0.0, 1.0 );
     float lbH = mix( lbHash( lbA + 71.0 ), lbHash( lbB + 71.0 ), lbF );
     diffuseColor.rgb *= 1.0 + 0.7 * lbG * ( lbH - 0.5 );
@@ -59,11 +72,17 @@ export const BAUMLICHT = (() => {
   reflectedLight.indirectDiffuse *= vec3( 1.08, 1.14, 0.92 );
   reflectedLight.indirectSpecular *= 0.34;
   reflectedLight.directSpecular *= 0.5;`;
-  function blatt(m) {
+  const EINS = { value: 1 };
+  function blatt(m, { px = 512, weit = EINS } = {}) {
     const prev = m.onBeforeCompile,
       key = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null;
     m.onBeforeCompile = (sh, r) => {
       if (prev) prev.call(m, sh, r);
+      sh.uniforms.lbPx = { value: px };
+      sh.uniforms.lbWeit = weit;
+      sh.vertexShader = sh.vertexShader
+        .replace('void main() {', 'attribute vec4 karte;\nuniform float lbWeit;\nvoid main() {')
+        .replace('#include <begin_vertex>', FERN);
       sh.fragmentShader = sh.fragmentShader
         .replace('void main() {', HASH + 'void main() {')
         .replace('#include <map_fragment>', BILD)
@@ -74,5 +93,5 @@ export const BAUMLICHT = (() => {
     m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|laub';
     return m;
   }
-  return { blatt, HASH, BILD, TEST, NORMAL, DURCH };
+  return { blatt, FERN, HASH, BILD, TEST, NORMAL, DURCH };
 })();

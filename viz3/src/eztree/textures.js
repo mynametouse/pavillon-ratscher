@@ -54,3 +54,18 @@ const textures = {
   // natur-baeume: 'laub_…' are the garden's own leaf sprays (viz3/extra/natur-baeume, painted by tools/garten/baum_bilder.py)
   leaves: new Proxy({}, { get:(o,t)=>T(String(t).startsWith('laub_')?t+'.webp':t+'_color.png') })
 };
+// natur-baeume: a leaf picture needed later in the year (blossom, fruit) – not through the page's loading manager (the loading screen is over);
+// fn is called when it is there
+const spaeter = {};
+export function leafTextureLater(type, fn) {
+  const L = spaeter[type] || (spaeter[type] = { t: null, da: false, fns: [] });
+  if (L.da) return fn(L.t);
+  L.fns.push(fn);
+  if (L.t) return;
+  L.t = new THREE.TextureLoader().load(BASE + type + '.webp', t => {
+    L.da = true;
+    for (const f of L.fns.splice(0)) f(t);
+  });
+  L.t.premultiplyAlpha = true;
+  L.t.colorSpace = THREE.SRGBColorSpace;
+}

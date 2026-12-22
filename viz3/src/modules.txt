@@ -61,6 +61,7 @@ garden/hof_hubert.js        # Hubert's yard: workshops open to the east, drying 
 garden/hof_auto.js          # Hubert's estate car (about 2005, generic) on its ramp, the bonnet opens (HOFCAR)
 garden/ronald.js            # lage Ronald's long barn, the two roofs on his meadow and the second crossing over the brook – only with ?lage=echt (RONALD)
 garden/baum_arten.js        # natur-baeume the garden's kinds of trees and shrubs: what the tree kit builds them from – data, pure (BAUMARTEN)
+garden/baum_apfel.js        # natur-baeume where the old apple trees' crown grows on the model's boughs – data, pure (BAUMAPFEL)
 garden/baum_krone.js        # natur-baeume a crown's light worked out once: normals, greens, moss, roots – pure (BAUMKRONE)
 garden/baum_licht.js        # natur-baeume how leaves take the light: a few lines in the kit's leaf material (BAUMLICHT)
 garden/trees.js             # 
