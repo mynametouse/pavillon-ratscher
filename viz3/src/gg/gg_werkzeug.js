@@ -24,6 +24,10 @@ export const GGWERKZEUG = (() => {
     wasser: { color: 0x9fc3cf, roughness: 0.15, transparent: true, opacity: 0.55 },
   };
   let U = null;
+  // The app draws the figures' shadow in a pass of its own: everything under F.g, with the meshes a figure had when it appeared turned to depth
+  // (npc/npc_real.js fsAdd). A tool in there would be drawn in colour, with a program of its own. So tools show to the eye's camera only.
+  const NURAUGE = new THREE.Layers();
+  NURAUGE.test = l => !U || !U.cam || l === U.cam.layers;
   const stoffe = {};
   const stoff = c => stoffe[JSON.stringify(c)] || (stoffe[JSON.stringify(c)] = U.mat(c)); // one material per colour, shared by all tools
   const geo = {}; // shared geometry by key
@@ -35,13 +39,15 @@ export const GGWERKZEUG = (() => {
     const me = new THREE.Mesh(ge, stoff(C[c] || c));
     me.position.set(x, y, z);
     me.rotation.set(rx, ry, rz);
-    me.castShadow = true;
+    me.castShadow = !!(U && U.schatten);
     me.receiveShadow = true;
+    me.layers = NURAUGE;
     me.userData.noMerge = true;
     gr.add(me);
     return me;
   }
-  // a model of the stock: turned and shifted into the tool's frame; what stands in for it until it is there (or if it fails)
+  // a model of the stock, by the name the app knows it under (viz3/model_alias.json): turned and shifted into the tool's frame; what stands in for it
+  // until it is there (or if it fails)
   function modell(gr, name, s, dreh, schub, ersatz) {
     const h = new THREE.Group();
     gr.add(h);
@@ -57,7 +63,8 @@ export const GGWERKZEUG = (() => {
         k.position.set(schub[0], schub[1], schub[2]);
         o.traverse(x => {
           if (x.isMesh) {
-            x.castShadow = true;
+            x.castShadow = !!U.schatten;
+            x.layers = NURAUGE;
             x.userData.noMerge = true;
           }
         });
@@ -72,7 +79,7 @@ export const GGWERKZEUG = (() => {
   const BAU = {
     // the cordless driver (Drill_01, scaled to a real 21 cm) with a magnetic holder and a bit; the left hand steadies it at the battery's foot
     akkuschrauber(g) {
-      modell(g, 'Drill_01', 1.15, [0, H2, 0], [0.003, -0.18, -0.212], h => {
+      modell(g, 'drill', 1.15, [0, H2, 0], [0.003, -0.18, -0.212], h => {
         m(h, rohr(0.028, 0.024, 0.15), 'dunkel', 0, 0, -0.15);
         m(h, quader(0.03, 0.1, 0.04), 'dunkel', 0, -0.08, -0.23, -0.3);
       });
@@ -86,7 +93,7 @@ export const GGWERKZEUG = (() => {
     },
     // the same with a wood drill of 12 mm
     bohrer(g) {
-      modell(g, 'Drill_01', 1.15, [0, H2, 0], [0.003, -0.18, -0.147 - 0.13], h =>
+      modell(g, 'drill', 1.15, [0, H2, 0], [0.003, -0.18, -0.147 - 0.13], h =>
         m(h, rohr(0.028, 0.024, 0.15), 'dunkel', 0, 0, -0.21)
       );
       m(g, rohr(0.0045, 0.006, 0.1, 8), 'stahl', 0, 0, -0.06);
@@ -99,7 +106,7 @@ export const GGWERKZEUG = (() => {
     },
     // a claw hammer, 32 cm
     hammer(g) {
-      modell(g, 'wooden_hammer_01', 1.15, [0, H2, 0], [0, -0.162, -0.062], h => {
+      modell(g, 'mallet', 1.15, [0, H2, 0], [0, -0.162, -0.062], h => {
         m(h, rohr(0.014, 0.014, 0.1), 'stahl', 0, 0, -0.05);
         m(h, quader(0.022, 0.3, 0.03), 'holz', 0, -0.14, -0.062);
       });
@@ -138,7 +145,7 @@ export const GGWERKZEUG = (() => {
         b = m(g, quader(1, 0.0012, 0.019), 'gelb', 0.5, 0, 0);
       m(g, quader(0.003, 0.014, 0.019), 'stahl', 0, -0.006, 0);
       g.add(k);
-      modell(k, 'measuring_tape_01', 1, [0, -H2, 0], [0.043, -0.004, 0.0], h =>
+      modell(k, 'tape', 1, [0, -H2, 0], [0.043, -0.004, 0.0], h =>
         m(h, quader(0.08, 0.07, 0.04), 'dunkel', 0.04, 0.033, 0)
       );
       const W = {
@@ -155,7 +162,7 @@ export const GGWERKZEUG = (() => {
     },
     // a spade with a T-handle, 1.10 m: the edge at the origin, the shaft back along −z, the side that carries the soil +y
     spaten(g) {
-      modell(g, 'rusted_spade_01', 1, [-H2, 0, 0], [0, -0.012, -0.503], h => {
+      modell(g, 'spade', 1, [-H2, 0, 0], [0, -0.012, -0.503], h => {
         m(h, quader(0.17, 0.006, 0.28), 'stahl', 0, 0, -0.14);
         m(h, rohr(0.016, 0.016, 0.85), 'holz', 0, -0.02, -0.68);
       });
@@ -211,7 +218,7 @@ export const GGWERKZEUG = (() => {
     },
     // a hand saw, 63 cm: the origin on the teeth 34 cm from the grip, +z the way of the push, −y the teeth
     saege(g) {
-      modell(g, 'handsaw_wood', 1, [0.148, 0, 0], [0, -0.0075 + 0.027, -0.342], h => {
+      modell(g, 'handsaw', 1, [0.148, 0, 0], [0, -0.0075 + 0.027, -0.342], h => {
         m(h, quader(0.002, 0.1, 0.46), 'stahl', 0, 0.05, 0);
         m(h, quader(0.03, 0.12, 0.1), 'holz', 0, 0.05, -0.34);
       });
@@ -414,7 +421,9 @@ export const GGWERKZEUG = (() => {
       })());
     const g = new THREE.Group();
     g.name = 'arbeitsbock';
-    m(g, ge, 'holz');
+    const me = m(g, ge, 'holz'); // stands beside the figure, not under it: an ordinary thing with a shadow in the sun's map
+    me.castShadow = true;
+    me.layers = new THREE.Layers();
     return g;
   }
   // name → { g, L, R } with vectors; a copy per call

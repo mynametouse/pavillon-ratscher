@@ -1223,40 +1223,48 @@ export const GGGRIFFE = (() => {
       stand(K) {
         K.werk = 'massband';
         K.kniet = K.u < 0.62;
-        K.ab = 0.48;
+        K.ab = K.kniet ? 0.4 : 0.42;
       },
       zug: [
         [0, 0.12],
         [0.5, 0.12, 0],
-        [1.8, 0.78, 0],
-        [3.7, 0.78, 0],
+        [1.8, 0.74, 0],
+        [3.7, 0.74, 0],
         [4.7, 0.12, 0],
         [5, 0.12],
       ],
       bewege(K, t, H) {
         const p = t % 5,
-          l = lauf(this.zug, p) * K.sk * misch(0.7, 1, clamp((K.u - 0.1) / 0.6, 0, 1)),
+          l = lauf(this.zug, p) * K.sk * misch(0.6, 1, clamp((K.u - 0.1) / 0.7, 0, 1)),
           W = K.W,
           A = K.A;
         haltung(K, H, 0.1);
-        const h = clamp(0.39 - l, 0, 0.27) * 0.9, // before it is drawn out both hands are at the left end
-          eng = K.sk * misch(0.7, 1, clamp((K.u - 0.1) / 0.6, 0, 1)); // low down the arms do not spread as far
-        H.ty = 0.12 * (h / 0.24) - 0.05 * glatt((l - 0.4) / 0.4);
+        const h = clamp(0.37 - l, 0, 0.25) * 0.9, // before it is drawn out both hands are at the left end
+          eng = K.sk * misch(0.6, 1, clamp((K.u - 0.1) / 0.7, 0, 1)); // low down the arms do not spread as far
+        H.ty = 0.12 * (h / 0.225) - 0.05 * glatt((l - 0.4) / 0.4);
         H.tp += 0.05 * glatt((p - 1.6) / 0.6) * (1 - glatt((p - 3.6) / 0.6));
         if (!W) return;
         W.zug(l);
-        _p.set(A.x + 0.39 * eng, A.y, A.z - 0.012);
+        _p.set(A.x + 0.37 * eng, A.y, A.z - 0.012);
         W.g.quaternion.setFromAxisAngle(Y, Math.PI);
         W.g.position.copy(_p);
         amWerk(W, H.L, 'L');
-        hand(H.L, H.L.P, _f.set(-0.35, 0.1, 0.92), _t.set(0.12, 1, 0), 'spitz', 0);
+        const ab = 0.95 * clamp((1.3 - K.u) / 0.95, 0, 1); // low down the hands come from above
+        hand(H.L, H.L.P, _f.set(-0.25, 0.1 - ab, 0.92), _t.set(0.12, 1, 0), 'spitz', 0);
         H.L.kneif = true;
         W.R.t.set(0, 1, 0);
         amWerk(W, H.R, 'R');
-        hand(H.R, H.R.P, _f.set(0.45, 0.05, 0.88), _t.set(0, 1, 0), 'rund', 0.022);
+        hand(
+          H.R,
+          H.R.P,
+          _f.set(misch(0.45, -0.05, clamp(l / 0.7, 0, 1)), 0.05 - ab, 0.88),
+          _t.set(0, 1, 0),
+          'rund',
+          0.022
+        );
         // the eyes go with the case, then along the tape to its hook and back to the number
         const s = lauf(WEG.augen, p);
-        blick(H, _v.set(A.x + misch(0.39 * eng - l, s, glatt((p - 1.5) / 0.4)), A.y, A.z), 0.95);
+        blick(H, _v.set(A.x + misch(0.37 * eng - l, s, glatt((p - 1.5) / 0.4)), A.y, A.z), 0.95);
       },
       tiefe: p => clamp(p / 1.8, 0, 1),
     },

@@ -2,9 +2,11 @@
 // Falko, 22.12.2026: „… zeigen wie die Spielfigur oder Helfer samt Material und Vorbereitung das ganze Stück für Stück … umsetzen.“
 // Everything in site coordinates: x east, y north, z up (metres, absolute), directions in compass degrees (0 north, 90 east), times in seconds.
 //
-//   GGHAND.umgebung({ scene, lade, boden, dirty, mat, cam })   once: where the figures live, how files load, the ground, materials, camera
-//       lade(art, name) → Promise: ('figur', 'player_m') → { scene } · ('clips', 'pclips_m') → JSON · ('modell', 'rusted_spade_01') → Object3D
-//       boden(x, y) → z · dirty() → draw again · mat({ color, roughness, metalness }) → material (app: core/assets.js plain) · cam: camera | null
+//   GGHAND.umgebung({ scene, lade, boden, dirty, mat, cam, schatten })   once: where the figures live, how files load, the ground, materials, camera
+//       lade(art, name) → Promise: ('figur', 'player_m') → { scene } · ('clips', 'pclips_m') → JSON · ('modell', 'spade') → Object3D (names of
+//       viz3/model_alias.json) · boden(x, y) → z · dirty(shadow) → draw again (shadow: the platform came or went, the sun's map too) ·
+//       mat({ color, roughness, metalness }) → material (app: core/assets.js plain) · cam: camera | null · schatten: figures and tools in the
+//       sun's shadow map (the workbench; the app has a pass of its own for figures, npc/npc_real.js fsAdd)
 //   F = GGHAND.figur('falko' | 'christoph' | 'sarah' | 'ronald')   loads on first call; F.da() → true when it can be seen
 //   F.g                       the figure as a group in the scene; F.g.visible belongs to the caller; hidden or far away nothing is worked out
 //   per picture, in this order:
@@ -194,6 +196,15 @@ export const GGHAND = (() => {
     const erg = { treffer: 0, tief: 0, rel: [0, 0, 0] };
     const BK = { g: null, h: 0, x: 0, y: 0, z: 0, az: 0, an: false }; // the working platform under one's feet
     let schr = null; // the screw or nail that is being driven
+    // whoever hides the figure hides the platform too, even if no picture is worked out any more
+    let zuSehen = true;
+    Object.defineProperty(g, 'visible', {
+      get: () => zuSehen,
+      set: an => {
+        zuSehen = !!an;
+        if (!zuSehen) bockWeg();
+      },
+    });
 
     // ---- frames: site ↔ figure ----
     const qF = (az, out) => out.setFromAxisAngle(Y, Math.PI - az * D2R);
@@ -1100,22 +1111,6 @@ export const GGHAND = (() => {
           }
           const d = [H.hx, H.hy, H.hz, H.pp, H.tp, H.ty].map((x, j) => x - v[j]),
             l = Math.abs(d[1]) * 1.5 + Math.abs(d[2]) + (Math.abs(d[3]) + Math.abs(d[4])) * 0.6;
-          if (F.prot)
-            F.prot.push(
-              [
-                k.art,
-                i,
-                d.map(x => +x.toFixed(2)).join(' '),
-                'L',
-                H.L.P.toArray()
-                  .map(x => +x.toFixed(2))
-                  .join(' '),
-                'R',
-                H.R.P.toArray()
-                  .map(x => +x.toFixed(2))
-                  .join(' '),
-              ].join(' ')
-            );
           if (l > best) {
             best = l;
             m = d;
@@ -1171,6 +1166,12 @@ export const GGHAND = (() => {
       BK.sx = S.x;
       BK.sy = S.y;
       BK.g.visible = true;
+      U.dirty(true);
+    }
+    function bockWeg() {
+      if (!BK.g || !BK.g.visible) return;
+      BK.g.visible = false;
+      U.dirty(true);
     }
     function griffBild(t) {
       const o = K.o;
@@ -1358,7 +1359,8 @@ export const GGHAND = (() => {
           K = null;
           for (const k in wz) wz[k].g.visible = false;
           if (schr) schr.visible = false;
-          if (BK.g) BK.g.visible = BK.an = false;
+          BK.an = false;
+          bockWeg();
           return;
         }
         const Tda = T ? T.obj : null;
@@ -1411,7 +1413,7 @@ export const GGHAND = (() => {
         }
         uebergang(dt);
         if (T && UE.w >= 1) T.fest = true;
-        if (BK.g && !BK.an && UE.w >= 1) BK.g.visible = false;
+        if (!BK.an && UE.w >= 1) bockWeg();
         UE.neu = false;
         R.bildEnde();
         g.position.set(FR.x, FR.z, -FR.y);

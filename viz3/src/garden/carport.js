@@ -8,6 +8,7 @@ import {
   faceOf,
   FOOT,
   gB,
+  hauswaende, // echt-bauen passung
   inLocal,
   INSIDE,
   lcol,
@@ -48,6 +49,13 @@ bldBegin('carport', 'Carport mit Wohnwagen', BLD.carport.c, { short: 'Carport', 
     py = hy - 0.2;
   const xs = [-hx + 0.25, 0, hx - 0.25],
     hasPost = (x, sy) => !(x === 0 && sy > 0); // the front (north, the door side) has two posts only, no middle one (Falko 30.10.2026)
+  // echt-bauen passung: four open sides, the posts under their plates (at the ends 5 cm out: the caravan's tail reaches past the posts)
+  hauswaende('carport', b, [
+    ['x', py + 0.06, -hx + 0.19, hx - 0.19, 1, 'pfosten'],
+    ['x', -py - 0.06, -hx + 0.19, hx - 0.19, -1, 'pfosten'],
+    ['y', -hx + 0.14, -py - 0.06, py + 0.06, -1, 'pfosten'],
+    ['y', hx - 0.14, -py - 0.06, py + 0.06, 1, 'pfosten'],
+  ]);
   for (const x of xs)
     for (const sy of [-1, 1]) {
       if (!hasPost(x, sy)) continue;
