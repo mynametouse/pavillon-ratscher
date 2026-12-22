@@ -328,6 +328,30 @@ const HAND = {
     }
     return o;
   },
+  // how long one figure takes to work out one picture (ms), per art, and what it leaves for the garbage collector (bytes per picture)
+  dauer(arten = ['ruhe', 'geh', ...GGHAND.ARTEN], n = 400) {
+    const f = FIG[0],
+      o = [];
+    nurEine(f);
+    for (const art of arten) {
+      const eins = i => {
+        const t = i / 60;
+        if (art === 'geh') f.geh([0, t * 1.1, 0, 0], 1 / 60);
+        else f.stelle(0, 0, 0, 0);
+        if (art === 'ruhe') f.ruhe([1, 2, 1]);
+        else if (art !== 'geh') f.griff(art, { an: [0, 0.62, 0.4], n: [0, -1], boden: 0 }, t);
+        f.takt(1 / 60);
+      };
+      for (let i = 0; i < 120; i++) eins(i);
+      if (globalThis.gc) globalThis.gc();
+      const m0 = globalThis.process ? process.memoryUsage().heapUsed : 0,
+        t0 = performance.now();
+      for (let i = 120; i < 120 + n; i++) eins(i);
+      const t1 = performance.now();
+      o.push(art + ' ' + ((t1 - t0) / n).toFixed(3) + ' ms ' + (globalThis.process ? Math.round((process.memoryUsage().heapUsed - m0) / n) + ' B' : ''));
+    }
+    return o;
+  },
   // one grip as a sheet: the phases (seconds) in columns, seen from the right front and from the left; o: { h: height of the place, wer, seite, … }
   async griff(art, o = {}) {
     const f = FIG[o.wer || 0],
