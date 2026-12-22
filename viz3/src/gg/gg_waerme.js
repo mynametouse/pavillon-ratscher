@@ -25,19 +25,11 @@ export const GGWAERME = (() => {
     de = (v, n = 0) =>
       (+v).toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n }).replace('-', '−'),
     GRUND = { stoff: 'holzfaser', cm: '10', glas: 'zwei' };
-  // how often one is there: the tool „Versorgung“ knows (gg/gg_versorgung.js), else weekends for two
-  const nutzung = () => {
-    const V = window.GGVERSORGUNG || window.GGVERS,
-      n = V && (typeof V.nutzung === 'function' ? V.nutzung() : V.nutzung);
-    return VSNUTZ.ok(n || { wie: 'wochenende', leute: 2 });
-  };
+  // how often one is there, and what stands today: the tool „Versorgung“ knows (gg/gg_versorgung.js), else weekends for two
+  const nutzung = () => VSNUTZ.ok((window.GGVS && window.GGVS.stand.nutz) || { wie: 'wochenende', leute: 2 });
   const item = id => GBAU.state.items.find(q => q.id === id) || null;
-  const netz = () => {
-    const V = window.GGVERSORGUNG || window.GGVERS;
-    return VSKERN.netz(GBAU.state.items, GPLAN.site(), {
-      heute: V && V.heute ? (typeof V.heute === 'function' ? V.heute() : V.heute) : undefined,
-    });
-  };
+  const netz = () =>
+    VSKERN.netz(GBAU.state.items, GPLAN.site(), { heute: (window.GGVS && window.GGVS.stand.heute) || undefined });
   // the node of what is chosen: a planned house or a building of today
   const knotenId = s => (s.art === 'bestand' ? 'b:' + s.id : s.id);
   const istHaus = s => {

@@ -444,6 +444,18 @@ export const GBAU = (() => {
     changed();
     return it.id;
   }
+  // natur-versorgung: several things and lines in one step of „Rückgängig“: fn(add) – add({ typ, x, y, az, o }) → id
+  function mehrere(fn) {
+    snap();
+    const ids = [];
+    fn(e => {
+      ST.items.push({ id: ST.nid, typ: e.typ, x: e.x, y: e.y, az: e.az, o: Object.assign({}, e.o) });
+      ids.push(ST.nid);
+      return ST.nid++;
+    });
+    changed();
+    return ids;
+  }
   // ---------------- ready-made groups (GBKAT.VORLAGEN): set with one tap, every part its own afterwards ----------------
   const vorOf = a => (typeof a === 'string' && a.startsWith('v:') ? GBKAT.vorlage(a.slice(2)) : null);
   // the parts of a group standing at (x, y) with its front towards az − 90°
@@ -2068,6 +2080,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     listText,
     massplan,
     addGroup,
+    mehrere, // natur-versorgung
     draft,
     draftCopy,
     built,

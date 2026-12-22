@@ -15,7 +15,19 @@ import { VSNUTZ } from './vs_nutzung.js';
 export const VSSTUFEN = (() => {
   // what the garden has, in a few numbers
   function stand(N) {
-    const Q = { wp: 0, steil: 0, kwh: 0, fest: 0, ac: 0, filter: 0, pumpe: false, frost: false, arten: new Set(), rohr: false, werkstatt: false };
+    const Q = {
+      wp: 0,
+      steil: 0,
+      kwh: 0,
+      fest: 0,
+      ac: 0,
+      filter: 0,
+      pumpe: false,
+      frost: false,
+      arten: new Set(),
+      rohr: false,
+      werkstatt: false,
+    };
     for (const k of N.knoten.values()) {
       const w = k.w || {};
       if (k.haus) continue;
@@ -65,7 +77,10 @@ export const VSSTUFEN = (() => {
       vorher: [],
       ab: 0,
       da: Q => anteil(ja(Q.arten.has('ofen')), ja(Q.arten.has('melder'))),
-      dinge: Q => [!Q.arten.has('ofen') && ['waerme', 'ofen', 'haus', 1], !Q.arten.has('melder') && ['waerme', 'melder', 'haus', 1]],
+      dinge: Q => [
+        !Q.arten.has('ofen') && ['waerme', 'ofen', 'haus', 1],
+        !Q.arten.has('melder') && ['waerme', 'melder', 'haus', 1],
+      ],
     },
     {
       id: 'trinken',
@@ -76,7 +91,11 @@ export const VSSTUFEN = (() => {
       vorher: ['licht'],
       ab: 0,
       da: (Q, G) => anteil(ja(Q.pumpe), Q.filter / G.trink, ja(Q.arten.has('tank'))),
-      dinge: (Q, G) => [!Q.pumpe && ['wasser', 'pumpe', 'brunnen', 1], Q.filter < G.trink && ['wasser', 'filter', 'haus', 1], !Q.arten.has('tank') && ['wasser', 'tank', 'haus', 1]],
+      dinge: (Q, G) => [
+        !Q.pumpe && ['wasser', 'pumpe', 'brunnen', 1],
+        Q.filter < G.trink && ['wasser', 'filter', 'haus', 1],
+        !Q.arten.has('tank') && ['wasser', 'tank', 'haus', 1],
+      ],
     },
     {
       id: 'sommer',
@@ -91,7 +110,7 @@ export const VSSTUFEN = (() => {
         Q.wp < G.sommer.wp && ['strom', 'modul', 'sonne', 0, { ziel: G.sommer.wp - Q.wp }],
         Q.kwh < G.sommer.kwh && ['strom', 'speicher', 'haus', 0, { ziel: G.sommer.kwh - Q.kwh }],
       ],
-      linien: () => [['pv', 'modul', 'speicher']],
+      linien: (Q, G) => (Q.wp < G.sommer.wp || Q.kwh < G.sommer.kwh ? [['pv', 'modul', 'speicher']] : []),
     },
     {
       id: 'dusche',
@@ -102,7 +121,10 @@ export const VSSTUFEN = (() => {
       vorher: ['trinken'],
       ab: 1,
       da: Q => anteil(ja(Q.arten.has('dusche')), ja(Q.arten.has('boiler') || Q.arten.has('kessel'))),
-      dinge: Q => [!Q.arten.has('boiler') && !Q.arten.has('kessel') && ['wasser', 'boiler', 'haus', 1], !Q.arten.has('dusche') && ['wasser', 'dusche', 'haus', 1]],
+      dinge: Q => [
+        !Q.arten.has('boiler') && !Q.arten.has('kessel') && ['wasser', 'boiler', 'haus', 1],
+        !Q.arten.has('dusche') && ['wasser', 'dusche', 'haus', 1],
+      ],
     },
     {
       id: 'klo',
@@ -113,7 +135,10 @@ export const VSSTUFEN = (() => {
       vorher: [],
       ab: 1,
       da: Q => anteil(ja(Q.arten.has('toilette')), ja(Q.arten.has('klaer'))),
-      dinge: Q => [!Q.arten.has('toilette') && ['wasser', 'toilette', 'garten', 1], !Q.arten.has('klaer') && ['wasser', 'klaer', 'garten', 1]],
+      dinge: Q => [
+        !Q.arten.has('toilette') && ['wasser', 'toilette', 'garten', 1],
+        !Q.arten.has('klaer') && ['wasser', 'klaer', 'garten', 1],
+      ],
       linien: Q => (Q.arten.has('klaer') ? [] : [['ab', 'haus', 'klaer']]),
     },
     {
@@ -138,7 +163,13 @@ export const VSSTUFEN = (() => {
       ab: 1,
       da: Q => anteil(ja(Q.frost), ja(Q.rohr)),
       dinge: Q => [!Q.frost && ['wasser', 'pumpe', 'brunnen', 1, { frost: true }]],
-      linien: Q => (Q.rohr ? [] : [['kalt', 'pumpe', 'haus'], ['ac230', 'haus', 'pumpe']]),
+      linien: Q =>
+        Q.rohr
+          ? []
+          : [
+              ['kalt', 'pumpe', 'haus'],
+              ['ac230', 'haus', 'pumpe'],
+            ],
     },
     {
       id: 'daemmen',
@@ -164,7 +195,7 @@ export const VSSTUFEN = (() => {
         Q.wp < G.winter.wp && ['strom', 'modul', 'sonne', 0, { ziel: G.winter.wp - Q.wp, steil: true }],
         Q.kwh < G.winter.kwh && ['strom', 'speicher', 'haus', 0, { ziel: G.winter.kwh - Q.kwh }],
       ],
-      linien: () => [['pv', 'modul', 'speicher']],
+      linien: (Q, G) => (Q.wp < G.winter.wp || Q.kwh < G.winter.kwh ? [['pv', 'modul', 'speicher']] : []),
     },
   ];
   // sizes for a use: the smallest pair of modules and battery that carries April to September, and the darkest month
@@ -202,7 +233,17 @@ export const VSSTUFEN = (() => {
       M.knoten.get('h:station').w = { kwh, dod: 0.9, eta: 0.87, pv: 1e9, ac: 4000, tragbar: true, leer: 10 };
       return VSKERN.jahr(M, nu).monat.map(e => e.strom.deckung);
     };
-    const finde = (neig, gut) => PAARE.find(p => gut(probe(p[0], p[1], neig))) || PAARE[PAARE.length - 1];
+    // (the pairs grow: halving the list finds the smallest that carries)
+    const finde = (neig, gut) => {
+      let a = 0,
+        b = PAARE.length - 1;
+      while (a < b) {
+        const c = (a + b) >> 1;
+        if (gut(probe(PAARE[c][0], PAARE[c][1], neig))) b = c;
+        else a = c + 1;
+      }
+      return PAARE[a];
+    };
     const s = finde(35, D => D.slice(3, 9).every(v => v > 0.965)),
       w = finde(65, D => D.every(v => v > 0.965)),
       G = {
@@ -220,7 +261,17 @@ export const VSSTUFEN = (() => {
       G = groesse(N, nu),
       out = L.map((s, i) => {
         const teil = s.da(Q, G);
-        return { id: s.id, nr: i + 1, name: s.name, dann: s.dann, warum: s.warum, vorher: s.vorher, teil, steht: teil > 0.97, fuer: VSNUTZ.RANG[nu.wie] >= s.ab };
+        return {
+          id: s.id,
+          nr: i + 1,
+          name: s.name,
+          dann: s.dann,
+          warum: s.warum,
+          vorher: s.vorher,
+          teil,
+          steht: teil > 0.97,
+          fuer: VSNUTZ.RANG[nu.wie] >= s.ab,
+        };
       }),
       by = new Map(out.map(s => [s.id, s]));
     for (const s of out) {
@@ -244,8 +295,14 @@ export const VSSTUFEN = (() => {
       W = T => (typeof T.vs.w === 'function' ? T.vs.w(GBKAT.opts(T.id, {})) : T.vs.w) || {};
     if (!C.length) return null;
     if (x.frost) return C.find(T => W(T).frost) || C[0];
-    if (x.ziel && art === 'speicher') return C.slice().sort((a, b) => Math.abs((W(a).kwh || 0) - x.ziel) - Math.abs((W(b).kwh || 0) - x.ziel))[0];
-    if (art === 'modul') return C.slice().sort((a, b) => (b.id.includes('boden') || b.id.includes('gestell') ? 1 : 0) - (a.id.includes('boden') || a.id.includes('gestell') ? 1 : 0))[0];
+    if (x.ziel && art === 'speicher')
+      return C.slice().sort((a, b) => Math.abs((W(a).kwh || 0) - x.ziel) - Math.abs((W(b).kwh || 0) - x.ziel))[0];
+    if (art === 'modul')
+      return C.slice().sort(
+        (a, b) =>
+          (b.id.includes('boden') || b.id.includes('gestell') ? 1 : 0) -
+          (a.id.includes('boden') || a.id.includes('gestell') ? 1 : 0)
+      )[0];
     return C[0];
   }
   function plan(N, id, nutzung) {
@@ -279,7 +336,8 @@ export const VSSTUFEN = (() => {
       schl = M.reduce((b, e, m) => (e[g].deckung < M[b][g].deckung ? m : b), 0),
       mo = VSWETTER.NAME[schl];
     if (g === 'strom') {
-      if (!N.inseln(['pv', 'dc12', 'dc48', 'ac230']).some(i => i.knoten.some(k => k.w && (k.w.kwh || k.w.wp)))) return 'Es gibt noch keine Quelle für Strom.';
+      if (!N.inseln(['pv', 'dc12', 'dc48', 'ac230']).some(i => i.knoten.some(k => k.w && (k.w.kwh || k.w.wp))))
+        return 'Es gibt noch keine Quelle für Strom.';
       if (A.lv === 'gut') return 'Alle Monate gedeckt, auch der dunkelste.';
       return `Am knappsten im ${mo}: ${proz(M[schl].strom.deckung)} von dem, was du brauchst.`;
     }
@@ -292,11 +350,19 @@ export const VSSTUFEN = (() => {
       if (M[6].wasser.trink > 0 && trink < 0.97) L_.push('genug Trinkwasser');
       if (M[6].wasser.warm > 0 && warm < 0.97) L_.push('warmes Wasser');
       const frost = M[0].wasser.deckung < 0.1 && M[6].wasser.deckung > 0.1;
-      if (!L_.length && !frost) return A.lv === 'gut' ? 'Genug zum Trinken, Waschen und Duschen, das ganze Jahr.' : `Am knappsten im ${mo}: ${proz(M[schl].wasser.deckung)}.`;
-      return [L_.length ? `Es fehlt ${L_.join(' und ')}.` : '', frost ? 'Bei Frost steht die Pumpe.' : ''].filter(Boolean).join(' ');
+      if (!L_.length && !frost)
+        return A.lv === 'gut'
+          ? 'Genug zum Trinken, Waschen und Duschen, das ganze Jahr.'
+          : `Am knappsten im ${mo}: ${proz(M[schl].wasser.deckung)}.`;
+      return [L_.length ? `Es fehlt ${L_.join(' und ')}.` : '', frost ? 'Bei Frost steht die Pumpe.' : '']
+        .filter(Boolean)
+        .join(' ');
     }
     const rm = M.reduce((s, e) => s + e.waerme.holzRm, 0),
-      holz = rm < 0.1 ? '' : ` Holz im Jahr: etwa ${rm < 10 ? String(Math.round(rm * 2) / 2).replace('.', ',') : Math.round(rm)} Raummeter.`;
+      holz =
+        rm < 0.1
+          ? ''
+          : ` Holz im Jahr: etwa ${rm < 10 ? String(Math.round(rm * 2) / 2).replace('.', ',') : Math.round(rm)} Raummeter.`;
     if (A.lv === 'gut') return `Der Ofen schafft es.${holz}`;
     if (!rm) return 'Es gibt noch keinen Ofen, wo du wohnst.';
     return `Bei Kälte reicht der Ofen nicht, am knappsten im ${mo}: ${proz(M[schl].waerme.deckung)}.${holz}`;

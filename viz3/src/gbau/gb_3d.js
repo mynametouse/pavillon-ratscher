@@ -13,7 +13,7 @@ import { warmUp } from '../render/render.js';
 import { boardLeaf, COL, DOORS, glassLeaf, hingeDoor, rectCorners, siteUV, WALK } from '../core/geo.js';
 import { boardMat, MATS as SM } from '../garden/site_base.js';
 import { FENCE_MAT } from '../garden/fences.js';
-import { rebuildGrids } from '../game/walkable.js';
+import { floorAt, rebuildGrids } from '../game/walkable.js'; // (floorAt: natur-versorgung)
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBKARTEN } from './gb_karten.js';
@@ -1015,6 +1015,12 @@ export const GB3D = (() => {
     const z = KERN.ground ? KERN.ground(x, y) : 0;
     return Number.isFinite(z) ? z : 0;
   };
+  // natur-versorgung: a device stands on the floor of the building it is in
+  const boden = it => {
+    const z = ground(it.x, it.y),
+      T = GBKAT.typ(it.typ);
+    return T && T.vs ? Math.max(z, Math.min(z + 0.9, floorAt(it.x, it.y, z + 0.5))) : z;
+  };
   // no lawn under a building: garden/grass.js GRASS.bare(id, rect | null) – the vegetation template follows
   function bare(L, on) {
     klasse(L, on);
@@ -1085,7 +1091,7 @@ export const GB3D = (() => {
   function pose(L, quick) {
     const it = L.it;
     L.r = rotOf(it);
-    L.gz = ground(it.x, it.y);
+    L.gz = boden(it);
     L.group.position.copy(V(it.x, it.y, L.gz));
     L.group.rotation.y = (-(it.az - 90) * Math.PI) / 180;
     L.group.updateMatrixWorld(true);
@@ -1262,6 +1268,8 @@ export const GB3D = (() => {
     if (changed) {
       teichEbene(); // garten-wasser (V21f): the pieces of one pond at one level
       setCols();
+      // natur-versorgung: (the floors of planned buildings are there only now)
+      for (const L of LIVE.values()) if (Math.abs(boden(L.it) - L.gz) > 0.01 && GBKAT.typ(L.it.typ).vs) pose(L);
       S.n = LIVE.size;
       S.tris = 0;
       for (const L of LIVE.values()) S.tris += L.tris;

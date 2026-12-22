@@ -67,7 +67,8 @@ export const GBBILD = (() => {
   // every plant and guild; the buildings of today as the planner's site knows them; the things of the furnishing (gg/gg_dinge.js)
   function alle() {
     const L = [];
-    for (const T of GBKAT.TYPEN) L.push({ art: 'bau', id: T.id, name: T.name });
+    // (ohneBild: natur-versorgung)
+    for (const T of GBKAT.TYPEN) if (!T.ohneBild) L.push({ art: 'bau', id: T.id, name: T.name });
     for (const V of GBKAT.VORLAGEN) L.push({ art: 'vorlage', id: V.id, name: V.name });
     const GP = window.GPLAN,
       db = GP && GP.data && GP.data.db;
