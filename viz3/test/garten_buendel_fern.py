@@ -59,15 +59,16 @@ HELP = r"""window.FBF = {
       const x = x0 + dx, y = y0 + dy; ndc.set((x - cv.left) / cv.width * 2 - 1, -(y - cv.top) / cv.height * 2 + 1); rc.setFromCamera(ndc, GAME.cam);
       const h = rc.intersectObjects(roots, true).filter(q => q.object.visible)[0]; if (h && test(h.object)) return [x, y]; }
     return null; },
-  // the thing of today (visible) whose largest piece is smallest on screen, with some pieces culled: its key and where to click it
+  // the thing of today (visible) whose largest piece is smallest on screen, with some pieces culled: its key and where to click it: on that
+  // largest piece (it stays; a smaller one may be culled at the next decision, and the click then meets the lawn – two of four runs, 22.12.2026)
   ziel() { const C = GAME.cam, sk = GAME.R.domElement.height / 2 / Math.tan(C.fov * Math.PI / 360), roots = [], best = [];
     for (const H of HEUTE.values()) if (H.root.visible) roots.push(H.root);
     for (const H of HEUTE.values()) { if (!H.root.visible) continue; const E = CULL.list.filter(e => { for (let a = e.o; a; a = a.parent) if (a === H.root) return true; return false; });
       const big = E.find(e => e.big); if (!big || !E.some(e => e.far) || !big.o.visible) continue;
       const c = big.c.clone().applyMatrix4(big.o.matrixWorld);
-      best.push({ key: H.key, px: big.r * sk / c.distanceTo(C.position), c, n: E.length, far: E.filter(e => e.far).length }); }
+      best.push({ key: H.key, o: big.o, px: big.r * sk / c.distanceTo(C.position), c, n: E.length, far: E.filter(e => e.far).length }); }
     best.sort((a, b) => a.px - b.px);
-    for (const b of best) { const at = FBF.such(b.c, roots, o => { for (let a = o; a; a = a.parent) if (a.userData && a.userData.heute != null) return a.userData.heute === b.key; return false; });
+    for (const b of best) { const at = FBF.such(b.c, roots, o => o === b.o);
       if (at) return { key: b.key, px: +b.px.toFixed(2), n: b.n, far: b.far, at }; }
     return null; },
   // where on the page a click meets door k first (within 4 m, as game/input.js)
@@ -268,19 +269,18 @@ with lib.browser() as b:
             E("GAME.step(0.05)"); k += 1
         E("GAME.orbit(205, 40, 74, [2, -5, 1])"); steps(6)
         E("FBF.fern(true)"); steps(2); E("GAME.shot()")
-        z = J("FBF.ziel()")
+        # (once the thing keeps its place on the page: the picture's middle may still move after the panels opened)
+        z = None
+        for _ in range(30):
+            z, z0 = J("FBF.ziel()"), z
+            if z and z0 and z['key'] == z0['key'] and max(abs(z['at'][0] - z0['at'][0]), abs(z['at'][1] - z0['at'][1])) < 0.3: break
+            steps(6); time.sleep(0.2)
         sel = None
         if z:
-            # a press of over 600 ms is no click for the page (gg/gg_bestand.js) – software rendering on a busy machine takes that long now and
-            # then between press and release: only then once more
-            for _ in range(5):
-                pg.mouse.move(z['at'][0], z['at'][1]); steps(1)
-                E("window.__tipp = [0, 0]; for (const [n, i] of [['pointerdown', 0], ['pointerup', 1], ['click', 1]]) addEventListener(n, () => { __tipp[i] = performance.now(); }, { capture: true, once: true }); 0")
-                pg.mouse.click(z['at'][0], z['at'][1]); steps(3)
-                E("new Promise(r => requestAnimationFrame(() => r()))"); steps(2)
-                sel, ms = J("GG.sel"), E("__tipp[1] - __tipp[0]")
-                print('TIPP', round(ms), 'ms', json.dumps(sel), flush=True)
-                if sel or ms <= 550: break
+            pg.mouse.move(z['at'][0], z['at'][1]); steps(1)
+            pg.mouse.click(z['at'][0], z['at'][1]); steps(3)
+            E("new Promise(r => requestAnimationFrame(() => r()))"); steps(2)
+            sel = J("GG.sel")
         ck('a thing of today is chosen by a click in the Vogelblick at 74 m – the one whose largest piece is smallest on screen, some of its pieces culled (its largest piece stays)',
            z and sel == {'art': 'heute', 'id': z['key']}, json.dumps([z, sel]))
         lib.page_shot(pg, OUT, 'klick_heute_74')
