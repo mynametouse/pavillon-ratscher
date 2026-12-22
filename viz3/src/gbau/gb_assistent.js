@@ -9,6 +9,7 @@
 //   the answers („A“): { wofuer, wo: wall id | null, haus: key | null, da: [ids], gross, mittel } – a missing one: „schlag vor“
 //   GBASSI.fragen(A)              the questions with their choices as they are now (the sizes' words follow the purpose)
 //   GBASSI.waende(ort, o)         every wall as a card: { id, key, haus, name, sommer, winter, tiefe, bis, hoch, geht, grund … }
+//                                 (waendeNach: the same as a generator, a wall per step)
 //   GBASSI.eignung(w, zweck)      0 … 1: how well a wall suits a purpose · GBASSI.wort(w, zweck) says it in two or three words
 //   GBASSI.suche(A, ort, W)       a generator: looks at one building at one wall per step → every proposal that fits (a pool)
 //   GBASSI.drei(pool, A, schon)   the three best that differ in thought, without those shown before → { L, neu: begins anew }
@@ -26,7 +27,10 @@ export const GBASSI = (() => {
   const { MASS } = PR;
   const de = (v, n = 1) => (+v).toFixed(n).replace('.', ','),
     // a length in metres as one says it: 2,1 m · 2,46 m
-    m = (v, n = 2) => de(v, n).replace(/(,\d*?)0+$/, '$1').replace(/,$/, '') + ' m',
+    m = (v, n = 2) =>
+      de(v, n)
+        .replace(/(,\d*?)0+$/, '$1')
+        .replace(/,$/, '') + ' m',
     eur = v => (Math.round(v / 10) * 10).toLocaleString('de-DE') + ' €',
     halb = v => Math.round(v * 2) / 2,
     std = v => (halb(v) === 1 ? '1 Stunde' : de(halb(v)).replace(',0', '') + ' Stunden'),
@@ -51,13 +55,48 @@ export const GBASSI = (() => {
   ];
   // the sizes in the words of the purpose: small, middle, large
   const GROSS = {
-    sitzen: ['Für wie viele?', ['Zu zweit', 'Bank und Tischchen'], ['Zu viert', 'Tisch und Stühle'], ['Zu acht', 'die lange Tafel']],
-    pflanzen: ['Wie viel soll hinein?', ['Ein paar Töpfe', 'bis fünf Kübel'], ['Zehn Kübel', 'und ein Stuhl dazwischen'], ['Ein Glashaus voll', 'Kübel, Beet und Sitzplatz']],
-    regen: ['Wie viel soll trocken sein?', ['Nur die Tür', 'ein paar Schritte'], ['Tür und Bank', 'dazu ein Fahrrad'], ['Die ganze Wand', 'Holz, Räder, Tisch']],
-    lager: ['Was kommt hinein?', ['Gartengeräte', 'Spaten, Rechen, Kanne'], ['Geräte und Mäher', 'dazu Räder und Regale'], ['Eine Werkstatt', 'mit Werkbank']],
-    schlafen: ['Für wie viele?', ['Ein Bett', 'schmal und gemütlich'], ['Zwei Betten', 'und ein Schrank'], ['Eine Familie', 'mit Tisch und Ofenecke']],
-    schwitzen: ['Für wie viele?', ['Zu zweit', 'kleine Kabine'], ['Zu viert', 'zwei Bänke'], ['Zu sechst', 'mit Platz zum Ruhen']],
-    treff: ['Für wie viele?', ['Bis vier', 'ein runder Tisch'], ['Bis acht', 'eine Tafel'], ['Mehr als acht', 'alle auf einmal']],
+    sitzen: [
+      'Für wie viele?',
+      ['Zu zweit', 'Bank und Tischchen'],
+      ['Zu viert', 'Tisch und Stühle'],
+      ['Zu acht', 'die lange Tafel'],
+    ],
+    pflanzen: [
+      'Wie viel soll hinein?',
+      ['Ein paar Töpfe', 'bis fünf Kübel'],
+      ['Zehn Kübel', 'und ein Stuhl dazwischen'],
+      ['Ein Glashaus voll', 'Kübel, Beet und Sitzplatz'],
+    ],
+    regen: [
+      'Wie viel soll trocken sein?',
+      ['Nur die Tür', 'ein paar Schritte'],
+      ['Tür und Bank', 'dazu ein Fahrrad'],
+      ['Die ganze Wand', 'Holz, Räder, Tisch'],
+    ],
+    lager: [
+      'Was kommt hinein?',
+      ['Gartengeräte', 'Spaten, Rechen, Kanne'],
+      ['Geräte und Mäher', 'dazu Räder und Regale'],
+      ['Eine Werkstatt', 'mit Werkbank'],
+    ],
+    schlafen: [
+      'Für wie viele?',
+      ['Ein Bett', 'schmal und gemütlich'],
+      ['Zwei Betten', 'und ein Schrank'],
+      ['Eine Familie', 'mit Tisch und Ofenecke'],
+    ],
+    schwitzen: [
+      'Für wie viele?',
+      ['Zu zweit', 'kleine Kabine'],
+      ['Zu viert', 'zwei Bänke'],
+      ['Zu sechst', 'mit Platz zum Ruhen'],
+    ],
+    treff: [
+      'Für wie viele?',
+      ['Bis vier', 'ein runder Tisch'],
+      ['Bis acht', 'eine Tafel'],
+      ['Mehr als acht', 'alle auf einmal'],
+    ],
   };
   // time and money together: how large the project may be – what it may cost, how many days four people work on it
   const MITTEL = [
@@ -67,16 +106,34 @@ export const GBASSI = (() => {
   ];
   const STUFE = { klein: 0, mittel: 1, gross: 2 };
   function fragen(A = {}) {
-    const g = GROSS[A.wofuer] || ['Wie groß?', ['Klein', 'für ein, zwei Leute'], ['Mittel', 'für vier'], ['Groß', 'für alle zusammen']];
+    const g = GROSS[A.wofuer] || [
+      'Wie groß?',
+      ['Klein', 'für ein, zwei Leute'],
+      ['Mittel', 'für vier'],
+      ['Groß', 'für alle zusammen'],
+    ];
     return [
-      { id: 'wofuer', kurz: 'Wofür', titel: 'Was soll es werden?', hilfe: 'Ein Tipp genügt. Alles lässt sich später ändern.', wahl: ZWECK },
+      {
+        id: 'wofuer',
+        kurz: 'Wofür',
+        titel: 'Was soll es werden?',
+        hilfe: 'Ein Tipp genügt. Alles lässt sich später ändern.',
+        wahl: ZWECK,
+      },
       {
         id: 'wo',
         kurz: 'Wo',
         titel: A.haus ? 'An welcher Seite?' : 'An welcher Wand?',
         hilfe: 'Die Nummern stehen auch im Garten. Dort antippen geht genauso.',
       },
-      { id: 'da', kurz: 'Material', titel: 'Was hast du schon?', hilfe: 'Mehreres geht. Es macht den Bau günstiger.', mehrere: true, wahl: DA },
+      {
+        id: 'da',
+        kurz: 'Material',
+        titel: 'Was hast du schon?',
+        hilfe: 'Mehreres geht. Es macht den Bau günstiger.',
+        mehrere: true,
+        wahl: DA,
+      },
       {
         id: 'gross',
         kurz: 'Größe',
@@ -84,7 +141,13 @@ export const GBASSI = (() => {
         hilfe: 'Danach richtet sich die Größe. Was nicht passt, wird kleiner.',
         wahl: ['klein', 'mittel', 'gross'].map((id, i) => ({ id, name: g[i + 1][0], text: g[i + 1][1] })),
       },
-      { id: 'mittel', kurz: 'Aufwand', titel: 'Wie viel Zeit und Geld?', hilfe: 'Gerechnet zu viert, das Material grob nach Preisen von 2026.', wahl: MITTEL },
+      {
+        id: 'mittel',
+        kurz: 'Aufwand',
+        titel: 'Wie viel Zeit und Geld?',
+        hilfe: 'Gerechnet zu viert, das Material grob nach Preisen von 2026.',
+        wahl: MITTEL,
+      },
     ];
   }
   // the first question without an answer | null (an answer „schlag vor“ is null, an open one undefined)
@@ -100,14 +163,12 @@ export const GBASSI = (() => {
     werkstatt: ['f', 'der Werkstatt'],
     pavillon: ['m', 'des Pavillons'],
   };
-  const vom = (key, name) =>
-    HAUS[key] ? (HAUS[key][0] === 'f' ? 'von der ' : 'vom ') + name : 'von „' + name + '“';
+  const vom = (key, name) => (HAUS[key] ? (HAUS[key][0] === 'f' ? 'von der ' : 'vom ') + name : 'von „' + name + '“');
   const des = (key, name) => (HAUS[key] ? HAUS[key][1] : 'von „' + name + '“');
   const RICHT = ['Nord', 'Nordost', 'Ost', 'Südost', 'Süd', 'Südwest', 'West', 'Nordwest'];
   const grad = n => ((Math.atan2(n[0], n[1]) * 180) / Math.PI + 360) % 360,
     richtung = g => RICHT[Math.round(g / 45) % 8];
   // ---------------------------------------------------------------- the walls ----------------------------------------------------------------
-  const mitte = P => P.reduce((s, p) => [s[0] + p[0] / P.length, s[1] + p[1] / P.length], [0, 0]);
   const segD = (p, a, b) => {
     const ux = b[0] - a[0],
       uy = b[1] - a[1],
@@ -124,10 +185,11 @@ export const GBASSI = (() => {
       e = [(W.b[0] - W.a[0]) / L, (W.b[1] - W.a[1]) / L],
       nah = p => Math.hypot(p[0] - W.a[0] - (e[0] * L) / 2, p[1] - W.a[1] - (e[1] * L) / 2) < L / 2 + WEIT + 6,
       bauten = (S.buildings || []).filter(b => b.key !== h.key && b.foot && b.foot.some(nah)),
-      geplant = (ort.items || []).filter(it => it.B && !it.B.facts.flaeche && 'p:' + it.id !== h.key && nah([it.x, it.y])),
+      geplant = (ort.items || []).filter(
+        it => it.B && !it.B.facts.flaeche && 'p:' + it.id !== h.key && nah([it.x, it.y])
+      ),
       P2 = geplant.map(it => ({ name: it.B.facts.name, foot: GBREGELN.corners(it, GBREGELN.wallRect(it.B)) })),
       baeume = (S.trees || []).filter(nah),
-      wege = (S.paths || []).map(p => p.pts || p).filter(p => Array.isArray(p[0]) && p.some(nah)),
       out = [];
     for (let s = SCHRITT / 2; s < L; s += SCHRITT) {
       let t = 0.3,
@@ -139,7 +201,6 @@ export const GBASSI = (() => {
         else if (S.boundary && !GBREGELN.inP(p, S.boundary)) bis = 'Grenze';
         else if (S.brook && S.brook(p[0], p[1]) < 5) bis = 'Bach';
         else if (baeume.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.45)) bis = 'Baum';
-        else if (wege.some(w => w.some((q, i) => i && segD(p, w[i - 1], q) < (S.pathW || 0.6) / 2))) bis = 'Weg';
       }
       out.push({ s, t: bis ? Math.max(0, t - 0.1) : WEIT, bis });
     }
@@ -154,22 +215,39 @@ export const GBASSI = (() => {
       const j = ort.jahr || 2026,
         key = k + j;
       if (!LAUF.has(key)) LAUF.set(key, GPSONNE.lauf({ y: j, m: mo, d }, { schritt: 20 }));
-      const q = GPSONNE.punkt(x, y, { y: j, m: mo, d }, (ort.sonne && ort.sonne[k]) || [], { lauf: LAUF.get(key), z0: 1 });
+      const q = GPSONNE.punkt(x, y, { y: j, m: mo, d }, (ort.sonne && ort.sonne[k]) || [], {
+        lauf: LAUF.get(key),
+        z0: 1,
+      });
       out[k] = halb(q.h);
       if (k === 'sommer') out.abend = q.zeiten.some(z => z[1] >= 19 && z[1] - Math.max(z[0], 17) > 0.9);
     }
     return out;
   }
+  const DAVOR = { Grenze: 'davor liegt die Grenze', Bach: 'davor liegt der Bach', Baum: 'davor steht ein Baum' };
+  // how far along c → d the line a – b is met (metres, 9: not at all)
+  function segX(a, b, c, d) {
+    const r = [b[0] - a[0], b[1] - a[1]],
+      s = [d[0] - c[0], d[1] - c[1]],
+      k = r[0] * s[1] - r[1] * s[0];
+    if (Math.abs(k) < 1e-9) return 9;
+    const u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / k,
+      t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / k;
+    return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? u * Math.hypot(s[0], s[1]) : 9;
+  }
   const NIE = { glas: 'an Glas und dünnen Profilen hält nichts', blech: 'eine Blechwand trägt nichts' };
   // o: { haus: only the walls of this house, nurZahl: without sun (tests) }
-  function waende(ort, o = {}) {
-    const L = [];
+  function* waendeNach(ort, o = {}) {
+    const L = [],
+      von = (ort.haeuser || []).filter(h => !o.haus || h.key === o.haus).reduce((n, h) => n + (h.W || []).length, 0);
+    let nr = 0;
     for (const h of ort.haeuser || []) {
       if (o.haus && h.key !== o.haus) continue;
-      (h.W || []).forEach((W, i) => {
+      for (const [i, W] of (h.W || []).entries()) {
+        yield { n: ++nr, von };
         const l = Math.hypot(W.b[0] - W.a[0], W.b[1] - W.a[1]),
           R = W.R;
-        if (!R || l < 0.8) return;
+        if (!R || l < 0.8) continue;
         const e = [(W.b[0] - W.a[0]) / l, (W.b[1] - W.a[1]) / l],
           g = grad(W.n),
           f = PR.first(R),
@@ -216,16 +294,29 @@ export const GBASSI = (() => {
             grund: '',
             nur: '', // what is possible here only: 'frei'
           };
+        // the garden path before it: what is built there gives it a bend
+        w.weg = Math.min(
+          9,
+          ...((ort.site && ort.site.paths) || [])
+            .map(q => q.pts || q)
+            .flatMap(q => q.slice(1).map((z, k) => segX(q[k], z, w.m, [w.m[0] + w.n[0] * 6, w.m[1] + w.n[1] * 6])))
+        );
         if (l < 1.6) w.grund = 'zu schmal: ' + m(l, 1);
-        else if (best.t < 1.9) w.grund = `davor ${best.bis === 'Grenze' ? 'liegt die Grenze' : best.bis === 'Bach' ? 'liegt der Bach' : best.bis === 'Weg' ? 'läuft der Weg' : best.bis === 'Baum' ? 'steht ein Baum' : 'steht ' + best.bis} (${m(best.t, 1)})`;
+        else if (best.t < 1.9) w.grund = `${DAVOR[best.bis] || 'davor steht ' + best.bis} (${m(best.t, 1)})`;
         w.geht = !w.grund;
         if (NIE[W.art]) w.nur = NIE[W.art];
         Object.assign(w, w.geht && !o.nurZahl ? sonne(ort, p[0], p[1]) : { sommer: 0, winter: 0, abend: false });
         L.push(w);
-      });
+      }
     }
     return L;
   }
+  const fertig = g => {
+    let r = g.next();
+    while (!r.done) r = g.next();
+    return r.value;
+  };
+  const waende = (ort, o) => fertig(waendeNach(ort, o));
   // how well a wall suits a purpose, 0 … 1 – and why, in a few words
   function eignung(w, zweck) {
     if (!w.geht) return 0;
@@ -242,7 +333,7 @@ export const GBASSI = (() => {
         schwitzen: 0.45 + 0.25 * (w.abend ? 1 : 0) + 0.3 * kl((w.tiefe - 3) / 3),
       },
       v = E[zweck] === undefined ? 0.5 * sommer + 0.25 * winter + (w.tuer ? 0.25 : 0) : E[zweck];
-    return kl(v * (0.35 + 0.65 * platz) * (w.nur ? 0.55 : 1) * (w.L < 2.2 ? 0.75 : 1));
+    return kl(v * (0.35 + 0.65 * platz) * (w.nur ? 0.55 : w.wand === 'pfosten' ? 0.6 : 1) * (w.L < 2.2 ? 0.75 : 1));
   }
   function wort(w, zweck) {
     if (!w.geht) return w.grund;
@@ -261,10 +352,10 @@ export const GBASSI = (() => {
   // there, o(c) – its options, warum(c), aber(c): why it is good here, what is honestly bad about it.
   // c: { A, w (the wall's card), B, F (how passung built it), S (its price), T (its days), an, vom, des, ab (the way to the house) … }
   const hat = (A, k) => (A.da || []).includes(k);
-  const FROST = 'Ohne Heizung bleibt es nachts nur 3 bis 5 Grad wärmer als draußen. Bei strengem Frost brauchen Oliven und Zitronen einen Frostwächter.',
+  const FROST =
+      'Ohne Heizung bleibt es nachts nur 3 bis 5 Grad wärmer als draußen. Bei strengem Frost brauchen Oliven und Zitronen einen Frostwächter.',
     HEISS = 'Unter dem hellen Dach wird es im Juli heiß. Lüftungsklappen und ein Sonnentuch gehören dazu.',
-    wintersonne = c =>
-      c.w.winter >= 2 ? ` Selbst im Dezember scheint hier ${std(c.w.winter)} die Sonne.` : '';
+    wintersonne = c => (c.w.winter >= 2 ? ` Selbst im Dezember scheint hier ${std(c.w.winter)} die Sonne.` : '');
   const wgo = c => ({
     wgwand: hat(c.A, 'fenster') ? 'fluegel' : hat(c.A, 'glas') ? 'glas' : hat(c.A, 'steg') ? 'steg' : 'glas',
     wgdach: hat(c.A, 'glas') && !hat(c.A, 'steg') && !c.krone && c.A.mittel === 'gross' ? 'vsg' : 'steg',
@@ -297,8 +388,15 @@ export const GBASSI = (() => {
       fuer: { pflanzen: 0.95, sitzen: 0.8, treff: 0.4 },
       mag: ['holz', 'glas', 'stein'],
       o: () => ({}),
-      warum: c => `Es lehnt ${c.an}, das Dach endet unter dem Dachrand. Rückwand und Haus halten den kalten Wind ab.` + wintersonne(c),
-      aber: c => (c.B.facts.anbau.licht < 2.05 ? `Vorn ist es nur ${m(c.B.facts.anbau.licht)} hoch. Große Pflanzen stehen besser hinten.` : c.zweck === 'pflanzen' ? FROST : HEISS),
+      warum: c =>
+        `Es lehnt ${c.an}, das Dach endet unter dem Dachrand. Rückwand und Haus halten den kalten Wind ab.` +
+        wintersonne(c),
+      aber: c =>
+        c.B.facts.anbau.licht < 2.05
+          ? `Vorn ist es nur ${m(c.B.facts.anbau.licht)} hoch. Große Pflanzen stehen besser hinten.`
+          : c.zweck === 'pflanzen'
+            ? FROST
+            : HEISS,
     },
     {
       id: 'wg-frei',
@@ -311,11 +409,13 @@ export const GBASSI = (() => {
       mag: ['holz', 'glas', 'stein'],
       o: () => ({}),
       warum: c =>
-        `Es steht ${m(c.F.fuge, 1)} vor der Wand und berührt das Haus nirgends. An Wand und Dachrinne kommst du weiter heran.` + wintersonne(c),
+        `Es steht ${m(c.F.fuge, 1)} vor der Wand und berührt das Haus nirgends. An Wand und Dachrinne kommst du weiter heran.` +
+        wintersonne(c),
       aber: () => 'Vom Haus hinüber geht es durch den Regen, und zum Windschutz fehlt die Hauswand.',
     },
     {
       id: 'gewaechshaus',
+      weit: 2.5,
       gr: 'glas-garten',
       typ: 'gewaechshaus',
       form: 'garten',
@@ -324,11 +424,13 @@ export const GBASSI = (() => {
       fuer: { pflanzen: 0.88 },
       mag: ['holz', 'glas'],
       o: () => ({}),
-      warum: c => `Es steht ${c.ab} für sich und bekommt im Juni ${std(c.so.sommer)}, im Dezember ${std(c.so.winter)} Sonne. Jede Seite ist Glas.`,
+      warum: c =>
+        `Es steht ${c.ab} für sich und bekommt im Juni ${std(c.so.sommer)}, im Dezember ${std(c.so.winter)} Sonne. Jede Seite ist Glas.`,
       aber: () => 'Zum Sitzen ist es zu schwül und zu eng. Und ohne Heizung schützt es nur vor leichtem Frost.',
     },
     {
       id: 'orangerie',
+      weit: 2.5,
       gr: 'orangerie',
       typ: 'orangerie',
       form: 'garten',
@@ -338,8 +440,9 @@ export const GBASSI = (() => {
       mag: ['holz', 'glas', 'stein'],
       gross: true,
       o: () => ({}),
-      warum: c => `Hohe Fenster, ${m(c.B.facts.first, 1)} bis zum First, Platz für große Kübel und einen Tisch. Sie steht ${c.ab} in der Sonne.`,
-      aber: c => `Das größte Vorhaben von allen: etwa ${eur(c.S.v)} und ${tageWort(c.T)} Arbeit.`,
+      warum: c =>
+        `Hohe Fenster, ${m(c.B.facts.first, 1)} bis zum First, Platz für große Kübel und einen Tisch. Sie steht ${c.ab} in der Sonne.`,
+      aber: c => `Das größte Vorhaben von allen: etwa ${eur(c.S.v)} und ${tage(c.T)} Arbeit.`,
     },
     {
       id: 'quartier',
@@ -351,7 +454,8 @@ export const GBASSI = (() => {
       fuer: { pflanzen: 0.62 },
       mag: ['holz', 'fenster', 'ziegel'],
       o: () => ({ fenster: 'zwei', tuer: 'glas' }),
-      warum: c => `Ein Raum aus Holz mit zwei Fenstern und Glastür${c.F.form === 'frei' ? `, ${m(c.F.fuge, 1)} vor der Wand` : ''}. Seine Wände lassen sich dämmen, das hält den Frost länger ab als Glas.`,
+      warum: c =>
+        `Ein Raum aus Holz mit zwei Fenstern und Glastür${c.F.form === 'frei' ? `, ${m(c.F.fuge, 1)} vor der Wand` : ''}. Seine Wände lassen sich dämmen, das hält den Frost länger ab als Glas.`,
       aber: () => 'Weniger Licht: Oliven und Oleander kommen damit durch den Winter, Zitronen werfen eher Blätter ab.',
     },
     {
@@ -365,9 +469,14 @@ export const GBASSI = (() => {
       mag: ['holz'],
       o: () => ({}),
       warum: c =>
-        (c.tuer ? 'Aus der Tür direkt aufs Holzdeck: trocken sitzen, den Garten vor dir.' : 'Holzdeck und Dach in einem: ein fester Platz im Trockenen, vorn der Garten.') +
+        (c.tuer
+          ? 'Aus der Tür direkt aufs Holzdeck: trocken sitzen, den Garten vor dir.'
+          : 'Holzdeck und Dach in einem: ein fester Platz im Trockenen, vorn der Garten.') +
         (c.w.sommer >= 4 ? ` Im Juni ${std(c.w.sommer)} Sonne${c.w.abend ? ', auch am Abend' : ''}.` : ''),
-      aber: c => (c.fenster ? 'Das Dach nimmt den Fenstern dahinter Licht.' : 'Sie ist an drei Seiten offen. Bei Wind und Schlagregen wird es ungemütlich.'),
+      aber: c =>
+        c.fenster
+          ? 'Das Dach nimmt den Fenstern dahinter Licht.'
+          : 'Sie ist an drei Seiten offen. Bei Wind und Schlagregen wird es ungemütlich.',
     },
     {
       id: 'veranda-auf',
@@ -380,9 +489,10 @@ export const GBASSI = (() => {
       mag: ['holz'],
       o: () => ({}),
       warum: c =>
-        `Unter dem Dachrand sind nur ${m(c.w.hoch)} Platz. Deshalb sitzt das neue Dach auf Haltern darüber, und du stehst mit ${m(c.B.facts.anbau.licht)} aufrecht.` +
+        `${c.zuTief} Deshalb sitzt das neue Dach auf Haltern darüber, und du stehst mit ${m(c.B.facts.anbau.licht)} aufrecht.` +
         (c.w.sommer >= 4 ? ` Im Juni ${std(c.w.sommer)} Sonne${c.w.abend ? ', auch am Abend' : ''}.` : ''),
-      aber: () => 'Die Halter gehen durch die Deckung des Hauses. Jede Stelle muss dicht werden, und die Sparren sieht sich vorher ein Zimmermann an.',
+      aber: () =>
+        'Die Halter gehen durch die Deckung des Hauses. Jede Stelle muss dicht werden, und die Sparren sieht sich vorher ein Zimmermann an.',
     },
     {
       id: 'veranda-frei',
@@ -394,7 +504,8 @@ export const GBASSI = (() => {
       fuer: { sitzen: 0.8, treff: 0.8, regen: 0.45 },
       mag: ['holz'],
       o: () => ({}),
-      warum: c => `Holzdeck mit Dach auf eigenen Pfosten, ${m(c.F.fuge, 1)} vor der Wand. Am Haus wird nichts angeschraubt, und die Fenster behalten ihr Licht.`,
+      warum: c =>
+        `Holzdeck mit Dach auf eigenen Pfosten, ${m(c.F.fuge, 1)} vor der Wand. Am Haus wird nichts angeschraubt, und die Fenster behalten ihr Licht.`,
       aber: () => 'Zwischen Haus und Deck tropft es, und hinten fehlt die Wand zum Anlehnen.',
     },
     {
@@ -407,7 +518,10 @@ export const GBASSI = (() => {
       fuer: { regen: 1, lager: 0.5, sitzen: 0.55 },
       mag: ['holz'],
       o: () => ({}),
-      warum: c => (c.tuer ? 'Trocken bis zur Tür: Schlüssel suchen, Schuhe ausziehen, Holz holen, ohne nass zu werden.' : 'Ein Balken an der Wand, vorn Pfosten, darüber das Dach: trockener Platz für Bank, Räder oder Brennholz.'),
+      warum: c =>
+        c.tuer
+          ? 'Trocken bis zur Tür: Schlüssel suchen, Schuhe ausziehen, Holz holen, ohne nass zu werden.'
+          : 'Ein Balken an der Wand, vorn Pfosten, darüber das Dach: trockener Platz für Bank, Räder oder Brennholz.',
       aber: () => 'Es ist nur ein Dach. Der Boden bleibt Wiese, bis du Platten legst.',
     },
     {
@@ -420,8 +534,9 @@ export const GBASSI = (() => {
       fuer: { regen: 0.96, lager: 0.45, sitzen: 0.5 },
       mag: ['holz'],
       o: () => ({}),
-      warum: c => `Der Dachrand liegt bei ${m(c.w.hoch)}, zu niedrig für ein Dach darunter. Auf Haltern darüber bleiben ${m(c.B.facts.anbau.licht)} zum Durchgehen.`,
-      aber: () => 'Die Halter gehen durch die Deckung des Hauses. Jede Stelle muss dicht werden, und die Sparren sieht sich vorher ein Zimmermann an.',
+      warum: c => `${c.zuTief} Auf Haltern über dem Dachrand bleiben ${m(c.B.facts.anbau.licht)} zum Durchgehen.`,
+      aber: () =>
+        'Die Halter gehen durch die Deckung des Hauses. Jede Stelle muss dicht werden, und die Sparren sieht sich vorher ein Zimmermann an.',
     },
     {
       id: 'vordach-frei',
@@ -438,6 +553,7 @@ export const GBASSI = (() => {
     },
     {
       id: 'pavillon',
+      weit: 3.5,
       gr: 'pavillon',
       typ: 'sitzpavillon',
       form: 'garten',
@@ -446,11 +562,14 @@ export const GBASSI = (() => {
       fuer: { treff: 1, sitzen: 0.82, regen: 0.4 },
       mag: ['holz', 'ziegel'],
       o: c => ({ deck: DECK(c) }),
-      warum: c => `Ein festes Dach auf vier Pfosten, ${c.ab}: Platz für den Tisch und Blick nach allen Seiten.` + (c.so.sommer >= 4 ? ` Ringsum im Juni ${std(c.so.sommer)} Sonne.` : ''),
+      warum: c =>
+        `Ein festes Dach auf vier Pfosten, ${c.ab}: Platz für den Tisch und Blick nach allen Seiten.` +
+        (c.so.sommer >= 4 ? ` Ringsum im Juni ${std(c.so.sommer)} Sonne.` : ''),
       aber: () => 'Vom Haus sind es ein paar Schritte durch den Regen, und bei Schlagregen wird der Rand nass.',
     },
     {
       id: 'pergola',
+      weit: 2.5,
       gr: 'pergola',
       typ: 'pergola',
       form: 'garten',
@@ -459,7 +578,8 @@ export const GBASSI = (() => {
       fuer: { sitzen: 0.78, treff: 0.75 },
       mag: ['holz'],
       o: () => ({}),
-      warum: c => `Pfosten, Balken und Wein darüber: im Sommer Schatten, im Winter Licht. Mit ${eur(c.S.v)} der günstigste feste Platz.`,
+      warum: c =>
+        `Pfosten, Balken und Wein darüber: im Sommer Schatten, im Winter Licht. Mit ${eur(c.S.v)} der günstigste feste Platz.`,
       aber: () => 'Regen kommt durch. Und bis der Wein das Dach schließt, vergehen etwa drei Sommer.',
     },
     {
@@ -473,7 +593,8 @@ export const GBASSI = (() => {
       mag: ['holz', 'stein'],
       nah: true,
       o: () => ({}),
-      warum: c => `Ein Holzdeck, ${c.ab}: für ${eur(c.S.v)} sitzt du schon diesen Sommer draußen. Ein Dach kann später darüber.`,
+      warum: c =>
+        `Ein Holzdeck, ${c.ab}: für ${eur(c.S.v)} sitzt du schon diesen Sommer draußen. Ein Dach kann später darüber.`,
       aber: () => 'Ohne Dach bleibt bei Regen nur das Haus, und nasses Holz ist rutschig.',
     },
     {
@@ -485,9 +606,18 @@ export const GBASSI = (() => {
       gedanke: 'Ein Zimmer mehr',
       fuer: { lager: 0.95, schlafen: 0.95 },
       mag: ['holz', 'fenster', 'stein'],
-      o: c => ({ fenster: c.zweck === 'schlafen' ? 'zwei' : 'eins', tuer: c.zweck === 'schlafen' ? 'glas' : c.stufe > 0 ? 'doppel' : 'einfach' }),
-      warum: c => `Vier eigene Wände unter dem Dachrand, ${de(c.B.facts.innen)} m² innen, mit eigener Tür. Zum Haus bleibt keine Lücke, in der Laub fault.`,
-      aber: c => (c.zweck === 'schlafen' ? 'Ungedämmt nur etwas für warme Nächte. Und ein Aufenthaltsraum braucht 3 m Abstand zur Grenze.' : c.B.facts.anbau.licht < 2.05 ? `Vorn ist er nur ${m(c.B.facts.anbau.licht)} hoch: Ein hohes Regal passt nur hinten hinein.` : 'Du gehst außen herum, eine Tür ins Haus gehört nicht dazu.'),
+      o: c => ({
+        fenster: c.zweck === 'schlafen' ? 'zwei' : 'eins',
+        tuer: c.zweck === 'schlafen' ? 'glas' : c.stufe > 0 ? 'doppel' : 'einfach',
+      }),
+      warum: c =>
+        `Vier eigene Wände unter dem Dachrand, ${de(c.B.facts.innen)} m² innen, mit eigener Tür. Zum Haus bleibt keine Lücke, in der Laub fault.`,
+      aber: c =>
+        c.zweck === 'schlafen'
+          ? 'Ungedämmt nur etwas für warme Nächte. Und ein Aufenthaltsraum braucht 3 m Abstand zur Grenze.'
+          : c.B.facts.anbau.licht < 2.05
+            ? `Vorn ist er nur ${m(c.B.facts.anbau.licht)} hoch: Ein hohes Regal passt nur hinten hinein.`
+            : 'Du gehst außen herum, eine Tür ins Haus gehört nicht dazu.',
     },
     {
       id: 'raum-frei',
@@ -498,8 +628,12 @@ export const GBASSI = (() => {
       gedanke: 'Auf eigenen Füßen',
       fuer: { lager: 0.8, schlafen: 0.82 },
       mag: ['holz', 'fenster', 'stein'],
-      o: c => ({ fenster: c.zweck === 'schlafen' ? 'zwei' : 'eins', tuer: c.zweck === 'schlafen' ? 'glas' : c.stufe > 0 ? 'doppel' : 'einfach' }),
-      warum: c => `Eigene Wände, eigenes Dach, ${m(c.F.fuge, 1)} vor dem Haus: volle Höhe innen, und am Haus wird nichts angefasst.`,
+      o: c => ({
+        fenster: c.zweck === 'schlafen' ? 'zwei' : 'eins',
+        tuer: c.zweck === 'schlafen' ? 'glas' : c.stufe > 0 ? 'doppel' : 'einfach',
+      }),
+      warum: c =>
+        `Eigene Wände, eigenes Dach, ${m(c.F.fuge, 1)} vor dem Haus: volle Höhe innen, und am Haus wird nichts angefasst.`,
       aber: () => 'Der Gang zwischen Haus und Raum will jeden Herbst vom Laub befreit werden.',
     },
     {
@@ -512,7 +646,8 @@ export const GBASSI = (() => {
       fuer: { lager: 0.9 },
       mag: ['holz', 'stein'],
       o: c => ({ fund: hat(c.A, 'stein') ? 'platten' : 'punkt' }),
-      warum: c => `In ${tageWort(c.T)} aufgestellt, ${c.ab}. Alles hat seinen Platz, und abschließen lässt er sich auch.`,
+      warum: c =>
+        `In ${inTagen(c.T)} aufgestellt, ${c.ab}. Alles hat seinen Platz, und abschließen lässt er sich auch.`,
       aber: c => `Zum Arbeiten zu klein: Auf ${m(c.B.o.w, 1)} × ${m(c.B.o.d, 1)} passt keine Werkbank.`,
     },
     {
@@ -525,7 +660,8 @@ export const GBASSI = (() => {
       fuer: { lager: 0.72 },
       mag: ['holz'],
       o: () => ({}),
-      warum: c => `Latten statt Bretterwände: Der Wind trocknet das Holz, das Dach hält den Regen ab. Mit ${eur(c.S.v)} und ${tageWort(c.T)} ist es getan.`,
+      warum: c =>
+        `Latten statt Bretterwände: Der Wind trocknet das Holz, das Dach hält den Regen ab. Mit ${eur(c.S.v)} und ${inTagen(c.T)} ist es getan.`,
       aber: () => 'Es ist offen: Werkzeug und Mäher sind hier nicht sicher.',
     },
     {
@@ -539,11 +675,13 @@ export const GBASSI = (() => {
       mag: ['holz', 'fenster'],
       gross: true,
       o: () => ({ tuer: 'doppel', fenster: 'zwei', innen: 'leer' }),
-      warum: c => `${de(c.B.facts.innen)} m² mit Doppeltür: Lange Bretter kommen hinein, und die Werkbank steht am Fenster.`,
-      aber: c => `Ein ganzes Haus: etwa ${tageWort(c.T)} Arbeit, und ohne Stromanschluss brauchst du Akkuwerkzeug.`,
+      warum: c =>
+        `${de(c.B.facts.innen)} m² mit Doppeltür: Lange Bretter kommen hinein, und die Werkbank steht am Fenster.`,
+      aber: c => `Ein ganzes Haus: etwa ${tage(c.T)} Arbeit, und ohne Stromanschluss brauchst du Akkuwerkzeug.`,
     },
     {
       id: 'gaestehaus',
+      weit: 4,
       gr: 'haus',
       typ: 'pulthaus',
       form: 'garten',
@@ -552,11 +690,13 @@ export const GBASSI = (() => {
       fuer: { schlafen: 0.92, sitzen: 0.35 },
       mag: ['holz', 'fenster'],
       o: () => ({ fenster: 'zwei', tuer: 'glas' }),
-      warum: c => `${de(c.B.facts.innen)} m² mit eigener Tür, ${c.ab}: Gäste haben ihre Ruhe und die Morgensonne für sich.`,
+      warum: c =>
+        `${de(c.B.facts.innen)} m² mit eigener Tür, ${c.ab}: Gäste haben ihre Ruhe und die Morgensonne für sich.`,
       aber: () => 'Ungedämmt nur etwas für warme Nächte. Zum Waschen gehen Gäste hinüber.',
     },
     {
       id: 'laube-veranda',
+      weit: 4,
       gr: 'laube',
       typ: 'laube-veranda',
       form: 'garten',
@@ -566,11 +706,13 @@ export const GBASSI = (() => {
       mag: ['holz', 'fenster', 'ziegel'],
       gross: true,
       o: c => ({ deck: DECK(c) }),
-      warum: c => `Ein Zimmer und ein überdachter Platz davor unter einem Dach, ${c.ab}. Bei Regen rückst du einfach zurück.`,
-      aber: c => `Zwei Bauten in einem: etwa ${tageWort(c.T)} Arbeit statt der Hälfte.`,
+      warum: c =>
+        `Ein Zimmer und ein überdachter Platz davor unter einem Dach, ${c.ab}. Bei Regen rückst du einfach zurück.`,
+      aber: c => `Zwei Bauten in einem: etwa ${tage(c.T)} Arbeit.`,
     },
     {
       id: 'blockhaus',
+      weit: 4,
       gr: 'block',
       typ: 'blockhaus',
       form: 'garten',
@@ -579,11 +721,13 @@ export const GBASSI = (() => {
       fuer: { schlafen: 0.8, lager: 0.5 },
       mag: ['holz', 'ziegel'],
       o: c => ({ deck: DECK(c), innen: c.zweck === 'schlafen' ? 'laube' : 'leer' }),
-      warum: () => 'Die Bohlen greifen ineinander und sind Wand und Verkleidung zugleich. Kein Rahmen, kein Zuschnitt auf Gehrung.',
+      warum: () =>
+        'Die Bohlen greifen ineinander und sind Wand und Verkleidung zugleich. Kein Rahmen, kein Zuschnitt auf Gehrung.',
       aber: () => 'Das Holz setzt sich im ersten Jahr um einige Zentimeter: Türen und Fenster brauchen oben Luft.',
     },
     {
       id: 'kubus',
+      weit: 4,
       gr: 'kubus',
       typ: 'kubus',
       form: 'garten',
@@ -593,7 +737,8 @@ export const GBASSI = (() => {
       mag: ['holz'],
       o: () => ({}),
       warum: () => 'Flach und ruhig, oben blüht es. Das Gründach hält Regen zurück und den Raum im Sommer kühl.',
-      aber: c => `Nass wiegt das Dach rund ${de(c.B.facts.dach * 0.095)} t. Die Balken rechnet vorher ein Zimmermann nach.`,
+      aber: c =>
+        `Nass wiegt das Dach rund ${de(c.B.facts.dach * 0.095)} t. Die Balken rechnet vorher ein Zimmermann nach.`,
     },
     {
       id: 'sauna',
@@ -619,10 +764,12 @@ export const GBASSI = (() => {
       mag: ['holz', 'ziegel'],
       o: c => ({ deck: DECK(c) }),
       warum: () => 'Vor der Tür gleich die überdachte Bank: abkühlen, ausruhen, in den Garten schauen.',
-      aber: c => `Das Dach über der Bank macht sie größer: etwa ${eur(c.S.v)} und ${tageWort(c.T)} Arbeit. Der Schornsteinfeger nimmt den Ofen ab.`,
+      aber: c =>
+        `Das Dach über der Bank macht sie größer: etwa ${eur(c.S.v)} und ${tage(c.T)} Arbeit. Den Ofen nimmt der Schornsteinfeger ab.`,
     },
     {
       id: 'zuber',
+      weit: 2.5,
       gr: 'zuber',
       typ: 'badezuber',
       form: 'garten',
@@ -632,8 +779,9 @@ export const GBASSI = (() => {
       mag: [],
       fest: true,
       o: () => ({}),
-      warum: c => `Fass aufstellen, Ofen anschließen, fertig: ${tageWort(c.T)} Arbeit statt Wochen. Baden mit Blick in die Sterne.`,
-      aber: c => `Eine Füllung braucht rund ${(Math.round((c.B.extra.liter || 1400) / 100) * 100).toLocaleString('de-DE')} Liter, und einen Wasseranschluss gibt es hier nicht.`,
+      warum: c => `Fass aufstellen, Ofen anschließen, fertig nach ${inTagen(c.T)}. Baden mit Blick in die Sterne.`,
+      aber: c =>
+        `Eine Füllung braucht rund ${(Math.round((c.B.extra.liter || 1400) / 100) * 100).toLocaleString('de-DE')} Liter, und einen Wasseranschluss gibt es hier nicht.`,
     },
     {
       id: 'sauna-gruen',
@@ -646,7 +794,8 @@ export const GBASSI = (() => {
       mag: ['holz'],
       o: () => ({ dach: 'flach', deck: 'gruen', farbe: 'schwarz' }),
       warum: () => 'Schwarz geflämmtes Holz, oben Sedum: Sie duckt sich in den Garten, und das Dach hält die Wärme.',
-      aber: c => `Das Dach wiegt nass rund ${de(c.B.facts.dach * 0.095)} t. Die Balken rechnet vorher ein Zimmermann nach.`,
+      aber: c =>
+        `Das Dach wiegt nass rund ${de(c.B.facts.dach * 0.095)} t. Die Balken rechnet vorher ein Zimmermann nach.`,
     },
   ];
   // ---------------------------------------------------------------- price, days, difficulty ----------------------------------------------------------------
@@ -668,11 +817,11 @@ export const GBASSI = (() => {
       };
     return { tage: Math.max(0.5, halb(GBPROJ.arbeit(B) / 14)), warten: 0, schritte: 0, quelle: 'faustwert' };
   }
-  const tageWort = T =>
-    T.tage <= 1 ? (T.tage < 1 ? 'einem halben Tag' : 'einem Tag') : (T.tage >= 6 ? String(Math.round(T.tage)) : de(T.tage).replace(',0', '')) + ' Tagen';
-  // … as a fact on the card („8 Tage zu viert“)
-  const tageZeile = T =>
-    (T.tage < 1 ? '½ Tag' : T.tage === 1 ? '1 Tag' : (T.tage >= 6 ? Math.round(T.tage) : de(T.tage).replace(',0', '')) + ' Tage') + ' zu viert';
+  const zahl = T => (T.tage >= 6 ? String(Math.round(T.tage)) : de(T.tage).replace(',0', '')),
+    inTagen = T => (T.tage < 1 ? 'einem halben Tag' : T.tage === 1 ? 'einem Tag' : zahl(T) + ' Tagen'),
+    tage = T => (T.tage < 1 ? 'einen halben Tag' : T.tage === 1 ? 'einen Tag' : zahl(T) + ' Tage'),
+    // … as a fact on the card („8 Tage zu viert“)
+    tageZeile = T => (T.tage < 1 ? '½ Tag' : T.tage === 1 ? '1 Tag' : zahl(T) + ' Tage') + ' zu viert';
   function schwer(B, F, T) {
     const o = B.o,
       f = B.facts,
@@ -689,7 +838,11 @@ export const GBASSI = (() => {
     if (f.feuer) wegen(1, 'Ofen und Rohr');
     if (o.deck === 'gruen') wegen(0.8, 'schweres Dach');
     if (T.tage > 8) wegen(0.5, 'viele Schritte');
-    return { stufe: p < 0.9 ? 0 : p < 2.2 ? 1 : 2, name: p < 0.9 ? 'leicht' : p < 2.2 ? 'mittel' : 'anspruchsvoll', gruende: gr };
+    return {
+      stufe: p < 0.9 ? 0 : p < 2.2 ? 1 : 2,
+      name: p < 0.9 ? 'leicht' : p < 2.2 ? 'mittel' : 'anspruchsvoll',
+      gruende: gr,
+    };
   }
   // whether a carpenter or structural engineer looks at it before: glass overhead, brackets on the house's rafters, a heavy roof
   const fachmann = (B, F) =>
@@ -697,7 +850,10 @@ export const GBASSI = (() => {
   // ---------------------------------------------------------------- one idea at one wall ----------------------------------------------------------------
   const ID = -1; // the candidate's number for the adviser: below every planned one, so that it is told of every clash
   function rat(ort, it) {
-    return GBREGELN.check([...(ort.items || []), it], ort.site, { plants: ort.plants || [], dinge: ort.dinge || [] }).filter(w => w.id === ID);
+    return GBREGELN.check([...(ort.items || []), it], ort.site, {
+      plants: ort.plants || [],
+      dinge: ort.dinge || [],
+    }).filter(w => w.id === ID);
   }
   // everything planned that stands counts as in the way too (the planned things of the plan: an open veranda is no closed house)
   function hindernis(ort, h) {
@@ -736,7 +892,16 @@ export const GBASSI = (() => {
         d: F.d,
       }),
       r2 = v => Math.round(v * 100) / 100;
-    return { wunsch, voll, x: r2(q.x), y: r2(q.y), az: r2(q.az), F };
+    const P = (q.L || []).find(e => e.form === 'pult' && !e.geht);
+    return {
+      wunsch,
+      voll,
+      x: r2(q.x),
+      y: r2(q.y),
+      az: r2(q.az),
+      F,
+      zuTief: P && P.grund ? P.grund.charAt(0).toUpperCase() + P.grund.slice(1) + '.' : '',
+    };
   }
   // on its own in the garden, near the wall: the nearest place the adviser has nothing against (and the fewest hints)
   function imGarten(idee, T, o, w, ort) {
@@ -750,8 +915,12 @@ export const GBASSI = (() => {
       az0 = ((Math.atan2(w.n[1], -w.n[0]) * 180) / Math.PI + 360) % 360,
       tabu = hindernis(ort, ''),
       haus = (ort.haeuser || []).find(h => h.key === w.key),
-      hausF = [...((S.buildings || []).filter(b => b.key === w.key).map(b => b.foot) || []), ...(haus && haus.P && w.key.startsWith('p:') ? [haus.P] : [])],
+      hausF = [
+        ...((S.buildings || []).filter(b => b.key === w.key).map(b => b.foot) || []),
+        ...(haus && haus.P && w.key.startsWith('p:') ? [haus.P] : []),
+      ],
       gap = idee.nah ? 0.15 : 1.05,
+      weit = Math.max(gap, idee.weit || (feuer ? 5 : gap)),
       L = [];
     for (const [dreh, malus] of [
       [0, 0],
@@ -768,7 +937,13 @@ export const GBASSI = (() => {
             x = Math.round((w.W.a[0] + w.e[0] * s + w.n[0] * tt) * 10) / 10,
             y = Math.round((w.W.a[1] + w.e[1] * s + w.n[1] * tt) * 10) / 10,
             vorbei = Math.max(0, halbS - s, s + halbS - w.L);
-          L.push({ x, y, az: (az0 + dreh) % 360, k: malus + (t - gap) * (feuer ? 0.05 : 0.3) + Math.abs(s - w.s) * 0.12 + vorbei * 0.1, t });
+          L.push({
+            x,
+            y,
+            az: (az0 + dreh) % 360,
+            k: malus + Math.abs(t - weit) * (feuer ? 0.1 : 0.3) + Math.abs(s - w.s) * 0.12 + vorbei * 0.1,
+            t,
+          });
         }
     }
     L.sort((a, b) => a.k - b.k);
@@ -784,8 +959,11 @@ export const GBASSI = (() => {
       if ((S.trees || []).some(q => GBREGELN.inP([q[0], q[1]], P))) continue;
       if (++n > 90) break;
       const W = rat(ort, it);
-      if (W.some(q => q.lvl === 'warn')) continue;
-      const k = c.k + W.filter(q => q.lvl === 'hint' && !/^(ofen|gruendach|ziegel|frost|feuer-regel)$/.test(q.k)).length * 0.9 - W.filter(q => q.lvl === 'gut' && /sonne|abend/.test(q.k)).length * 0.5;
+      if (W.some(q => q.lvl === 'warn')) continue; // (what stands on its own keeps clear of the path too)
+      const k =
+        c.k +
+        W.filter(q => q.lvl === 'hint' && !/^(ofen|gruendach|ziegel|frost|feuer-regel)$/.test(q.k)).length * 0.9 -
+        W.filter(q => q.lvl === 'gut' && /sonne|abend/.test(q.k)).length * 0.5;
       if (!best || k < best.k) best = { x: c.x, y: c.y, az: c.az, k, W };
     }
     if (!best) return null;
@@ -807,19 +985,28 @@ export const GBASSI = (() => {
         [, bw, bd] = T.gr[Math.min(stufe, T.gr.length - 1)],
         o = Object.assign({ w: bw, d: bd }, idee.o(c));
       if (o.wa) delete o.w;
-      const q = idee.form === 'garten' ? imGarten(idee, T, Object.assign({ w: bw, d: bd }, o), w, ort) : idee.form.split('|').reduce((r, form) => r || anWand(form, T, Object.assign({ w: bw, d: bd }, o), w, ort), null);
+      const q =
+        idee.form === 'garten'
+          ? imGarten(idee, T, Object.assign({ w: bw, d: bd }, o), w, ort)
+          : idee.form
+              .split('|')
+              .reduce((r, form) => r || anWand(form, T, Object.assign({ w: bw, d: bd }, o), w, ort), null);
       if (!q) continue;
       const B = q.B || GBBAU.build(T.id, q.voll);
       if (!B) continue;
       const W = rat(ort, { id: ID, typ: T.id, x: q.x, y: q.y, az: q.az, B });
-      if (W.some(e => e.lvl === 'warn')) continue;
+      // (built on to a house right at the door, a room stands on the path that leads there: the path gets a bend – the adviser says so)
+      const bogen = W.some(e => e.lvl === 'warn' && e.k === 'weg');
+      if (W.some(e => e.lvl === 'warn' && e.k !== 'weg')) continue;
       const S0 = GBLISTE.summe(B),
         S = { v: hat(A, 'holz') ? S0.eigen : S0.alles, alles: S0.alles, eigen: S0.eigen, holz: hat(A, 'holz') };
       const TG = arbeit(B, ort.werk),
         teuer = mittel ? Math.max(S.v / mittel.eur, TG.tage / mittel.tage) : 0;
       if (teuer > 1.25 && stufe > 0 && !A.gross) continue;
       // the openings of the house behind what is built on
-      const hinter = (w.W.oeff || []).filter(e => q.F.s !== undefined && e.b > q.F.s - q.F.w / 2 && e.a < q.F.s + q.F.w / 2),
+      const hinter = (w.W.oeff || []).filter(
+          e => q.F.s !== undefined && e.b > q.F.s - q.F.w / 2 && e.a < q.F.s + q.F.w / 2
+        ),
         so = idee.form === 'garten' ? sonne(ort, q.x, q.y) : { sommer: w.sommer, winter: w.winter, abend: w.abend };
       Object.assign(c, {
         B,
@@ -830,12 +1017,18 @@ export const GBASSI = (() => {
         tuer: hinter.some(e => e.tuer),
         fenster: hinter.filter(e => !e.tuer).length,
         an: (w.weiblich ? 'an der ' : 'am ') + w.name,
+        zuTief: q.zuTief || 'Unter dem Dachrand ist es zu niedrig.',
         des: des(w.key, w.haus),
         ab: `${m(Math.max(0.1, q.ab || 0), 1)} ${vom(w.key, w.haus)} entfernt`,
       });
       const wunschM2 = T.gr[Math.min(A.gross ? STUFE[A.gross] : 1, T.gr.length - 1)],
         klein = Math.max(0, 1 - (B.o.w * B.o.d) / (wunschM2[1] * wunschM2[2])),
-        fuer = idee.fuer[A.wofuer] === undefined ? (A.wofuer ? 0 : Math.max(...Object.values(idee.fuer)) * 0.9) : idee.fuer[A.wofuer],
+        fuer =
+          idee.fuer[A.wofuer] === undefined
+            ? A.wofuer
+              ? 0
+              : Math.max(...Object.values(idee.fuer)) * 0.9
+            : idee.fuer[A.wofuer],
         E = eignung(w, zweck),
         mag = (A.da || []).filter(k => (idee.mag || []).includes(k)).length,
         hint = W.filter(e => e.lvl === 'hint' && !/^(ofen|heute-klein|ziegel|gruendach|frost)$/.test(e.k)).length,
@@ -845,6 +1038,7 @@ export const GBASSI = (() => {
           Math.min(3, mag) * 0.35 -
           klein * 3 -
           hint * 0.35 -
+          (bogen ? 0.8 : 0) -
           (teuer > 1 ? Math.min(6, (teuer - 1) * 5) : 0) -
           (idee.gross && (A.mittel === 'klein' || (!A.mittel && !A.gross)) ? 1.2 : 0);
       best = {
@@ -855,10 +1049,12 @@ export const GBASSI = (() => {
         name: idee.name,
         gedanke: idee.gedanke,
         warum: idee.warum(c),
-        aber: idee.aber(c),
+        aber: idee.aber(c) + (bogen ? ' Der Weg davor macht dann einen Bogen.' : ''),
+        bogen,
         zweck,
         wand: w.id,
-        ort: idee.form === 'garten' ? `${m(Math.max(0.1, q.ab || 0), 1)} ${vom(w.key, w.haus)}` : `${w.haus}, ${w.name}`,
+        ort:
+          idee.form === 'garten' ? `${m(Math.max(0.1, q.ab || 0), 1)} ${vom(w.key, w.haus)}` : `${w.haus}, ${w.name}`,
         x: q.x,
         y: q.y,
         az: q.az,
@@ -872,7 +1068,7 @@ export const GBASSI = (() => {
         schwer: schwer(B, q.F, TG),
         fachmann: fachmann(B, q.F),
         teuer,
-        hinweise: W.filter(e => e.lvl === 'hint').map(e => ({ k: e.k, text: e.text })),
+        hinweise: W.filter(e => e.lvl === 'hint' || e.lvl === 'warn').map(e => ({ k: e.k, text: e.text })),
         wert,
       };
     }
@@ -914,20 +1110,28 @@ export const GBASSI = (() => {
     return P;
   }
   function pool(A, ort, W) {
-    const g = suche(A, ort, W);
-    let r = g.next();
-    while (!r.done) r = g.next();
-    return r.value;
+    return fertig(suche(A, ort, W));
   }
   // three that differ in thought: the best, then the best of another thought (a little rather at another wall when that is open)
   function drei(P, A, schon = []) {
-    const nimm = L => {
+    const war = new Map();
+    for (const id of schon) {
+      const p = P.find(q => q.id === id);
+      if (p) war.set(p.gr, (war.get(p.gr) || 0) + 1);
+    }
+    const nimm = (L, frisch) => {
       const out = [];
       while (out.length < 3) {
         let best = null;
         for (const p of L) {
           if (out.some(q => q.gr === p.gr)) continue;
-          const w = p.wert - (out.some(q => q.B.facts.name === p.B.facts.name) ? 1.4 : 0) - (!A.wo && out.some(q => q.wand === p.wand) ? 0.5 : 0) - (out.some(q => q.form === p.form && p.form !== 'garten') ? 0.6 : 0);
+          const w =
+            p.wert -
+            (out.some(q => q.B.facts.name === p.B.facts.name) ? 1.4 : 0) -
+            (!A.wo && out.some(q => q.wand === p.wand) ? 0.5 : 0) -
+            (out.some(q => q.form === p.form && p.form !== 'garten') ? 0.6 : 0) -
+            (!A.wofuer && out.some(q => q.zweck === p.zweck) ? 2.5 : 0) -
+            (frisch ? (war.get(p.gr) || 0) * 2.4 : 0);
           if (!best || w > best.w) best = { w, p };
         }
         if (!best) break;
@@ -936,14 +1140,14 @@ export const GBASSI = (() => {
       return out;
     };
     let rest = P.filter(p => !schon.includes(p.id)),
-      L = nimm(rest),
+      L = nimm(rest, true),
       neu = false;
     // fewer than three thoughts left: fill up with other places of the same thought, then begin anew
     for (const p of rest) if (L.length < 3 && !L.includes(p) && !L.some(q => q.idee === p.idee)) L.push(p);
     if (L.length < 3 && schon.length && P.length > L.length) {
       neu = true;
       rest = P;
-      L = nimm(rest);
+      L = nimm(rest, false);
       for (const p of rest) if (L.length < 3 && !L.includes(p)) L.push(p);
     }
     return { L, neu, rest: Math.max(0, rest.length - L.length) };
@@ -960,16 +1164,96 @@ export const GBASSI = (() => {
   // key words of this assistant; what they leave open the ideas' own words answer (gbau/gb_ideen_daten.js WORTE: a type that must be in)
   const WORTE = {
     wofuer: [
-      ['pflanzen', ['überwinter', 'ueberwinter', 'oliv', 'zitron', 'zitrus', 'orange', 'kübel', 'kuebel', 'oleander', 'feige', 'jungpflanz', 'anzucht', 'pflanz', 'tomate', 'palme']],
+      [
+        'pflanzen',
+        [
+          'überwinter',
+          'ueberwinter',
+          'oliv',
+          'zitron',
+          'zitrus',
+          'orange',
+          'kübel',
+          'kuebel',
+          'oleander',
+          'feige',
+          'jungpflanz',
+          'anzucht',
+          'pflanz',
+          'tomate',
+          'palme',
+        ],
+      ],
       ['schwitzen', ['sauna', 'schwitz', 'aufguss', 'badezuber', 'badefass', 'zuber', 'hot tub']],
-      ['schlafen', ['schlaf', 'übernacht', 'uebernacht', 'gästezimmer', 'gaestezimmer', 'gästehaus', 'gaestehaus', 'bett', 'zimmer', 'enkel']],
-      ['lager', ['lager', 'werkstatt', 'werkbank', 'schuppen', 'gerät', 'geraet', 'abstell', 'mäher', 'maeher', 'werkzeug', 'brennholz', 'stauraum', 'räder', 'raeder', 'fahrrad']],
+      [
+        'schlafen',
+        [
+          'schlaf',
+          'übernacht',
+          'uebernacht',
+          'gästezimmer',
+          'gaestezimmer',
+          'gästehaus',
+          'gaestehaus',
+          'bett',
+          'zimmer',
+          'enkel',
+        ],
+      ],
+      [
+        'lager',
+        [
+          'lager',
+          'werkstatt',
+          'werkbank',
+          'schuppen',
+          'gerät',
+          'geraet',
+          'abstell',
+          'mäher',
+          'maeher',
+          'werkzeug',
+          'brennholz',
+          'stauraum',
+          'räder',
+          'raeder',
+          'fahrrad',
+        ],
+      ],
       ['treff', ['treff', 'feier', 'fest', 'freunde', 'familie', 'tafel', 'gäste', 'gaeste', 'grillen', 'zusammen']],
       ['regen', ['regen', 'vordach', 'trocken', 'nass', 'unterstell']],
-      ['sitzen', ['sitz', 'kaffee', 'lesen', 'veranda', 'terrasse', 'frühstück', 'fruehstueck', 'feierabend', 'liege', 'wintergarten', 'pergola', 'ausruh', 'sonnen']],
+      [
+        'sitzen',
+        [
+          'sitz',
+          'kaffee',
+          'lesen',
+          'veranda',
+          'terrasse',
+          'frühstück',
+          'fruehstueck',
+          'feierabend',
+          'liege',
+          'wintergarten',
+          'pergola',
+          'ausruh',
+          'sonnen',
+        ],
+      ],
     ],
     da: [
-      ['fenster', ['alte fenster', 'alten fenster', 'fensterflügel', 'fensterfluegel', 'gebrauchte fenster', 'gebrauchten fenster', 'altes fenster']],
+      [
+        'fenster',
+        [
+          'alte fenster',
+          'alten fenster',
+          'fensterflügel',
+          'fensterfluegel',
+          'gebrauchte fenster',
+          'gebrauchten fenster',
+          'altes fenster',
+        ],
+      ],
       ['holz', ['eigenes holz', 'eigenem holz', 'eigene bretter', 'säge', 'saege', 'holz ist da', 'balken']],
       ['steg', ['stegplatte', 'doppelsteg', 'polycarbonat', 'kunststoffplatte']],
       ['glas', ['neues glas', 'neuem glas', 'glasscheibe', 'sicherheitsglas']],
@@ -978,12 +1262,50 @@ export const GBASSI = (() => {
     ],
     gross: [
       ['klein', ['klein', 'winzig', 'für mich', 'fuer mich', 'zu zweit', 'zwei leute', 'schmal']],
-      ['gross', ['groß', 'gross', 'riesig', 'zu acht', 'zu zehnt', 'für alle', 'fuer alle', 'viele leute', 'geräumig', 'geraeumig']],
+      [
+        'gross',
+        [
+          'groß',
+          'gross',
+          'riesig',
+          'zu acht',
+          'zu zehnt',
+          'für alle',
+          'fuer alle',
+          'viele leute',
+          'geräumig',
+          'geraeumig',
+        ],
+      ],
       ['mittel', ['zu viert', 'für vier', 'fuer vier', 'zu dritt', 'mittelgroß', 'mittelgross']],
     ],
     mittel: [
-      ['klein', ['billig', 'günstig', 'guenstig', 'wenig geld', 'schnell', 'ein wochenende', 'einem wochenende', 'einfach', 'sparsam']],
-      ['gross', ['ganzer sommer', 'ganzen sommer', 'geld spielt', 'egal was es kostet', 'darf kosten', 'aufwendig', 'aufwändig']],
+      [
+        'klein',
+        [
+          'billig',
+          'günstig',
+          'guenstig',
+          'wenig geld',
+          'schnell',
+          'ein wochenende',
+          'einem wochenende',
+          'einfach',
+          'sparsam',
+        ],
+      ],
+      [
+        'gross',
+        [
+          'ganzer sommer',
+          'ganzen sommer',
+          'geld spielt',
+          'egal was es kostet',
+          'darf kosten',
+          'aufwendig',
+          'aufwändig',
+        ],
+      ],
       ['mittel', ['ein paar wochenenden']],
     ],
     // the thing named itself: its idea first
@@ -1052,10 +1374,8 @@ export const GBASSI = (() => {
       },
       nennt = (id, n) => A.erkannt.push(n || id);
     if (t.length < 4) return A;
-    for (const [typ, L] of WORTE.typ)
-      if (!A.typ && find(L) >= 0) A.typ = typ;
-    for (const [z, L] of WORTE.wofuer)
-      if (!A.wofuer && find(L) >= 0) A.wofuer = z;
+    for (const [typ, L] of WORTE.typ) if (!A.typ && find(L) >= 0) A.typ = typ;
+    for (const [z, L] of WORTE.wofuer) if (!A.wofuer && find(L) >= 0) A.wofuer = z;
     // the ideas' own words
     if (!A.wofuer)
       for (const e of GBIDAT.WORTE) {
@@ -1075,7 +1395,12 @@ export const GBASSI = (() => {
       for (const [v, L] of WORTE[k])
         if (!A[k] && find(L) >= 0) {
           A[k] = v;
-          nennt('', k === 'gross' ? { klein: 'klein', mittel: 'mittelgroß', gross: 'groß' }[v] : 'Aufwand ' + MITTEL.find(q => q.id === v).name.toLowerCase());
+          nennt(
+            '',
+            k === 'gross'
+              ? { klein: 'klein', mittel: 'mittelgroß', gross: 'groß' }[v]
+              : 'Aufwand ' + MITTEL.find(q => q.id === v).name.toLowerCase()
+          );
         }
     // an amount of money: „unter 1.500 Euro“
     const g = String(text || '').match(/(\d{1,3}(?:[. ]\d{3})+|\d{3,6})\s*(?:€|euro)/i);
@@ -1089,9 +1414,13 @@ export const GBASSI = (() => {
     const seite = KOMP.find(([, L]) => find(L) >= 0),
       giebel = find(['giebel']) >= 0 || /giebel/.test(t);
     if (A.haus || seite || giebel) {
-      const L = W.filter(w => w.geht && (!A.haus || w.key === A.haus) && (!seite || w.richtung.includes(seite[0]) || w.richtung.includes(seite[0].toLowerCase())) && (!giebel || w.art === 'giebel')).sort(
-        (a, b) => eignung(b, A.wofuer) - eignung(a, A.wofuer)
-      );
+      const L = W.filter(
+        w =>
+          w.geht &&
+          (!A.haus || w.key === A.haus) &&
+          (!seite || w.richtung.includes(seite[0]) || w.richtung.includes(seite[0].toLowerCase())) &&
+          (!giebel || w.art === 'giebel')
+      ).sort((a, b) => eignung(b, A.wofuer) - eignung(a, A.wofuer));
       if (L.length && (seite || giebel)) {
         A.wo = L[0].id;
         nennt('', L[0].haus + ', ' + L[0].name);
@@ -1131,7 +1460,10 @@ export const GBASSI = (() => {
       }
     if (!a || typeof a !== 'object' || Array.isArray(a)) return null;
     const aus = (v, L) => (v === 'offen' ? undefined : L.includes(v) ? v : null),
-      wofuer = aus(a.wofuer, ZWECK.map(q => q.id)),
+      wofuer = aus(
+        a.wofuer,
+        ZWECK.map(q => q.id)
+      ),
       gross = aus(a.gross, ['klein', 'mittel', 'gross']),
       mittel = aus(a.mittel, ['klein', 'mittel', 'gross']);
     if (wofuer === null || gross === null || mittel === null) return null;
@@ -1152,6 +1484,7 @@ export const GBASSI = (() => {
     fragen,
     offen,
     waende,
+    waendeNach,
     eignung,
     wort,
     sonne,
@@ -1168,7 +1501,6 @@ export const GBASSI = (() => {
     KI_SCHEMA,
     des,
     vom,
-    mitte,
     _: { strahlen, imGarten, anWand, m, de, eur, std },
   };
 })();
