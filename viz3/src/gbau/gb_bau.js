@@ -9,6 +9,7 @@
 //   { t: 'pipe',  m, ax: 'x' | 'y' | 'z', c: [x, y, z], len, r, half, r2 }   a round bar, pipe or pot (half: an open gutter)
 //   { t: 'ball',  m, c: [x, y, z], r, sz }                      foliage, stones, fruit (sz: flattening in z)
 // m is a material key (gb_3d.js MATS). build(typ, o) → { o, parts, cols, walks, doors, foot, facts, list }.
+import { GBWG } from './gb_wg.js'; // echt-bauen
 import { GBKAT } from './gb_katalog.js';
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 export const GBBAU = (() => {
@@ -3790,6 +3791,12 @@ export const GBBAU = (() => {
     const T0 = GBKAT.typ(typ),
       o0 = GBKAT.opts(typ, opts);
     if (!T0 || !o0) return null;
+    // echt-bauen: a winter garden at a gable – a saddle roof under the house's verge, ridge below ridge (gbau/gb_wg.js: every timber,
+    // its own step-by-step plan)
+    if (T0.id === 'anbau-wintergarten' && o0.form === 'giebel') {
+      const G = GBWG.baue(ctx(), T0, o0);
+      if (G) return G;
+    }
     // garten-anbau (V20y): a room at a house is built as it fits at the wall (the options stay as they were wished)
     const o = T0.anbau === 'raum' ? Object.assign({}, o0, raumFit(o0)) : o0;
     const K = ctx(),

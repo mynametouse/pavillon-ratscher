@@ -187,6 +187,7 @@ gplan/gplan_shop.js         # feat/gartenplaner buying at the Baumschule Kammbac
 # feat/gartenbau: „Garten & Bau planen“ – the mode with the catalogue of garden buildings (after the garden planner, whose plan view and panel it shares)
 gbau/gb_oeffnung_rein.js    # garten-oeffnung the windows and doors of a planned house one by one: the frame's rules, the presets as a list, the passage – pure, imports nothing; the catalogue checks with it (GBOEFFREIN)
 gbau/gb_katalog.js          # feat/gartenbau the catalogue: types, options, limits – pure (GBKAT)
+gbau/gb_wg.js               # echt-bauen a winter garden at a gable: a saddle roof under the house's verge, piece by piece, with its own building plan – pure (GBWG)
 gbau/gb_bau.js              # feat/gartenbau the construction of a building from its options: parts, colliders, doors, timber – pure (GBBAU)
 gbau/gb_liste.js            # feat/gartenbau timber and material list, rough cost – pure (GBLISTE)
 gbau/gb_regeln.js           # feat/gartenbau the adviser for buildings: building law and practice – pure (GBREGELN)

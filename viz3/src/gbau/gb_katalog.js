@@ -1319,6 +1319,50 @@ export const GBKAT = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const r1 = v => Math.round(v * 10) / 10;
   // the complete options of a building: the type's defaults, the given ones where valid, sizes inside the type's limits (10 cm steps)
+  // echt-bauen: what a winter garden is filled with – the roof, the walls, the parapet, the floor (gbau/gb_wg.js builds them)
+  const WG = {
+    wgdach: [
+      { id: 'steg', name: 'Stegplatten', text: 'leicht und bruchfest – richtig unter Bäumen' },
+      { id: 'vsg', name: 'Sicherheitsglas (VSG)', text: 'klar, aber schwer und teuer' },
+    ],
+    wgwand: [
+      { id: 'fluegel', name: 'Alte Fensterflügel', text: 'jeder wird vermessen, die Felder richten sich danach' },
+      { id: 'glas', name: 'Neues Glas', text: 'große klare Scheiben' },
+      { id: 'steg', name: 'Stegplatten', text: 'günstig, hell, nicht klar' },
+    ],
+    wgbruest: [
+      { id: 'holz', name: 'Bretter', text: 'aus eigenem Holz' },
+      { id: 'stein', name: 'Klinker', text: 'speichert Wärme, braucht ein Streifenfundament' },
+      { id: 'ohne', name: 'keine', text: 'bis zum Boden offen verglast' },
+    ],
+    wgboden: [
+      { id: 'platten', name: 'Platten in Splitt', text: 'trocken, wasserfest, speichert Wärme' },
+      { id: 'dielen', name: 'Holzdielen', text: 'warm am Fuß, braucht Luft darunter' },
+      { id: 'kies', name: 'Kies', text: 'einfach, gut für Pflanzen' },
+    ],
+  };
+  // … and the shape of the house at a wall as gbau/gb_passung.js measured it: plain numbers, nothing else gets into a plan
+  const n2 = (v, a, b) => (Number.isFinite(v) ? Math.round(clamp(v, a, b) * 1000) / 1000 : null);
+  function wirtOk(q) {
+    if (!q || !['giebel', 'traufe', 'flach'].includes(q.art) || !Array.isArray(q.uk)) return null;
+    const uk = q.uk
+      .filter(e => Array.isArray(e) && Number.isFinite(e[0]) && Number.isFinite(e[1]))
+      .slice(0, 120)
+      .map(e => [n2(e[0], -9, 9), n2(e[1], 0, 9)]);
+    if (uk.length < 2) return null;
+    const f = q.first && [q.first.x, q.first.z, q.first.tan].every(Number.isFinite) ? q.first : null;
+    return {
+      art: q.art,
+      vor: n2(q.vor, 0, 3) || 0,
+      uk,
+      first: f ? { x: n2(f.x, -9, 9), z: n2(f.z, 0, 9), tan: n2(f.tan, 0, 3) } : null,
+      wandOk: n2(q.wandOk, 0, 9) || 0,
+      oeff: (Array.isArray(q.oeff) ? q.oeff : [])
+        .filter(e => e && [e.a, e.b, e.s, e.h].every(Number.isFinite))
+        .slice(0, 12)
+        .map(e => ({ a: n2(e.a, -9, 9), b: n2(e.b, -9, 9), s: n2(e.s, 0, 5), h: n2(e.h, 0, 5), tuer: !!e.tuer })),
+    };
+  }
   function opts(typ, o = {}) {
     const T = BY.get(typ);
     if (!T) return null;
@@ -1405,6 +1449,15 @@ export const GBKAT = (() => {
       r.frei = o.frei === true;
       if (r.frei) r.an = '';
       r.neig = clamp(Math.round(r.neig), 5, 20);
+      // echt-bauen: how a room meets its house (form: 'pult' under the eaves, 'giebel' a saddle roof under the house's verge, 'frei' a joint
+      // before the roof's overhang; '' not chosen yet), the joint's width, the house's shape there as measured (gbau/gb_passung.js)
+      if (['pult', 'giebel', 'frei'].includes(o.form)) r.form = o.form;
+      if (['pult', 'giebel', 'frei'].includes(o.formw)) r.formw = o.formw; // the form Falko chose himself
+      if (Number.isFinite(o.fuge)) r.fuge = Math.round(clamp(o.fuge, 0, 3) * 100) / 100;
+      const wi = wirtOk(o.wirt);
+      if (wi) r.wirt = wi;
+      if (T.id === 'anbau-wintergarten')
+        for (const [k, L] of Object.entries(WG)) if (L.some(e => e.id === o[k])) r[k] = o[k];
     }
     // glass on the roof only over glass walls; a double door needs the width
     if (r.deck === 'glas' && r.wand !== 'glas') r.deck = D.deck === 'glas' ? 'schindel' : D.deck;
@@ -1526,5 +1579,6 @@ export const GBKAT = (() => {
     vorlage,
     wasser,
     amWasser, // garten-wasser2
+    WG, // echt-bauen: the choices of a winter garden (roof, walls, parapet, floor)
   };
 })();
