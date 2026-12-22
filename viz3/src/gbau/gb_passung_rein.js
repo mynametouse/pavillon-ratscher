@@ -41,7 +41,7 @@ export const GBPASSREIN = (() => {
     AUF = 0.08, // a roof set on the house's roof stands on brackets over the wall: its plate this far behind the wall's line
     RINNE = 0.1, // before the house's gutter a hand's breadth stays free
     TAN5 = Math.tan((5 * Math.PI) / 180),
-    REICH = 0.9, // how far from its place a thing may be let go to take hold of a wall
+    REICH = 1.15, // how far from its place a thing may be let go to take hold of a wall (as far as when the plan's wider outline counted)
     RUTSCH = 1.0, // how far it moves along the wall to where it fits
     FIRST = 1.3, // … to the ridge of a gable (a winter garden)
     WEIT = 3.6, // a joint wider than this is none: the thing does not belong to that wall (a porch of 3 m may lie between)

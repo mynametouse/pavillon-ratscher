@@ -38,7 +38,7 @@ with lib.browser() as b:
 
     def schau(i, name, wann):
         E(f"GGSCHAU.starte({i}, {{ art: 'zuschauen' }})")
-        E("KERN.until(() => GGSCHAU.an && GGSCHAU.B && GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da()), 90)")
+        lib.until(pg, "GGSCHAU.an && GGSCHAU.B && GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 90)
         w = J("({ n: GGSCHAU.B.N, teile: GGSCHAU.B.W.teile.length, not: !!GGSCHAU.B.W.not })")
         for k, t in wann:
             s = max(0, min(w['n'] - 1, int(round(k * (w['n'] - 1))) if isinstance(k, float) else k))
