@@ -522,7 +522,9 @@ export const GGSCHKERN = (() => {
         _gr.ziel = (g.art === 'setzen' || g.art === 'legen') && g.teil && P.M.has(g.teil) ? zuWelt(P.M.get(g.teil).c, _zi) : null;
         f.griff(g.art, _gr, o.t);
       } else if (o.tut !== 'geh') {
-        if (o.blick) f.ruhe(zuWelt(o.blick, _bl));
+        const hoch = U.blick && U.blick(); // echt-bauen spiel: at the topping-out who has nothing to do looks up to the wreath
+        if (hoch) f.ruhe(hoch);
+        else if (o.blick) f.ruhe(zuWelt(o.blick, _bl));
         else f.ruhe();
       }
       f.takt(dt);

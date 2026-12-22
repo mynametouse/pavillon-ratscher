@@ -10,7 +10,7 @@
 //   GGLEBEN.umgebung({ stage, cam, scene, V, mat, dirty, save, heute, … })   GGLEBEN.verbinde(KERN)
 //   GGLEBEN.probe(art, { an, mass, taste }) → { start(), taste(down), fertig(cb), schlag(cb), abbrechen(), … } | null   for gg_mitbau.js:
 //       null – there is no game for this movement, or „Nur bauen“ is on: go on as if it did not exist. cb({ guete 0…1, sitzt, perfekt })
-//   GGLEBEN.feiert()         true during the topping-out – a stage that likes may wait for it
+//   GGLEBEN.feiert()         true during the topping-out – a stage that likes may wait for it; GGLEBEN.blick() → [x, y, z] of the wreath then
 //   GGLEBEN.einstellung(k, v)   'sprueche' | 'ton' | 'probe' – switches, kept in pav-leben-v1
 // Tells (KERN.emit), for whoever wants to use it – figures may look or wave: 'leben:schauen' { an, dauer }, 'leben:zeichen' { wer, art },
 //   'leben:richtfest' { an, dauer }, 'leben:pause' { dauer }, 'leben:abzeichen' { phase, name, stern }, 'leben:probe' { art, guete, sitzt }
@@ -157,6 +157,35 @@ export const GGLEBEN = (() => {
     FREI.n = q('#ggschau .gg-schau-namen') ? 25 : 0; // the name tags sit where the bubble's tip would
     if (kiste && kiste.style.setProperty) kiste.style.setProperty('--gle-r', FREI.r + 'px');
     if (kiste) kiste.classList.toggle('namen', FREI.n > 0);
+  }
+  // two small switches in the stage's bar, before „Kamera folgt“: the talk, the sounds
+  const KN = {
+    sprueche: ['M2.5 3.5h11v7h-6l-3 2.6v-2.6h-2z', 'Sprüche der vier'],
+    ton: [
+      'M3 6.2h2.4L8.5 3.6v8.8L5.4 9.8H3zM10.6 5.8a3 3 0 0 1 0 4.4M12.3 4.2a5.4 5.4 0 0 1 0 7.6',
+      'Klang der Baustelle',
+    ],
+  };
+  function leiste() {
+    const L = document.querySelector && document.querySelector('#ggschau .gg-schau-tasten');
+    if (!L || L.querySelector('.gle-knopf')) return;
+    const vor = L.querySelector('[data-s="kamera"]');
+    for (const k of Object.keys(KN)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'gg-sq gle-knopf';
+      b.dataset.gle = k;
+      b.title = KN[k][1] + ' an oder aus';
+      b.setAttribute('aria-label', KN[k][1]);
+      b.setAttribute('aria-pressed', String(K.an[k]));
+      b.innerHTML = `<svg class="gg-ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${KN[k][0]}"/></svg>`;
+      b.addEventListener('click', e => {
+        e.stopPropagation();
+        klick(e);
+        b.blur();
+      });
+      L.insertBefore(b, vor);
+    }
   }
   function blase(w) {
     if (BL[w]) return BL[w];
@@ -675,7 +704,12 @@ export const GGLEBEN = (() => {
     if (!t) return false;
     const k = t.dataset.gle;
     if (k === 'zu') karteWeg();
-    else if (k in K.an) t.setAttribute('aria-pressed', String(einstellung(k, !K.an[k])));
+    else if (k in K.an) {
+      const an = String(einstellung(k, !K.an[k]));
+      // the same switch may stand in the bar and on the card
+      const alle = document.querySelectorAll ? document.querySelectorAll(`[data-gle="${k}"]`) : [t];
+      for (const e2 of alle) e2.setAttribute('aria-pressed', an);
+    }
     return true;
   }
   // (nurKarte: the show is closed already, nobody stands there any more)
@@ -914,6 +948,7 @@ export const GGLEBEN = (() => {
     // what was said in the last buildings is not said again so soon
     S.gesagt = new Set(K.alt);
     ticke();
+    leiste();
     if (vorab && Date.now() - vorab.t < 1500) schritt(vorab.d);
     vorab = null;
     S.frei = 6;
@@ -1174,6 +1209,8 @@ export const GGLEBEN = (() => {
     sage,
     richtfest,
     feiert: () => !!S.feier,
+    // where to look just now: up to the wreath, else null (the stage turns the heads of those who have nothing to do)
+    blick: () => (S.feier && KR ? [KR.g.position.x, -KR.g.position.z, KR.g.position.y + 0.7] : null),
     einstellung,
     schalter,
     klick,

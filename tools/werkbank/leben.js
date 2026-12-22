@@ -85,6 +85,7 @@ const B = GGSCHKERN.buehne(
     schlaege: a => GGHAND.schlaege(a),
     boden: () => 0,
     dirty: () => {},
+    blick: () => GGLEBEN.blick(),
     melde: (n, d) => KERN.emit(n, d),
     kamera: { fov: 40, lies: () => KAM, setze: k => Object.assign(KAM, k), rand: () => ({ l: 0, r: 0, t: 60, b: 90, W: innerWidth, H: innerHeight }) },
   },
@@ -111,6 +112,7 @@ function tafel() {
       },
     });
   document.body.dataset.ggschau = 'zu';
+  start(); // (the switches come into the bar with the start)
 }
 function bild() {
   const a = KAM.az * RAD,

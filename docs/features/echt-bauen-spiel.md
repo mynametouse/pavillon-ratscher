@@ -48,10 +48,11 @@ Keine Strafe, kein Zeitdruck; wer lange braucht, bekommt mehr Spielraum. Solange
 
 ## Was andere nutzen können
 
-- `KERN.on('leben:schauen', { an, dauer })` – beim Richtfest zum Kranz, am Ende zum Bau: untätige Figuren dorthin blicken lassen (`F.ruhe(an)`).
+- `GGLEBEN.blick()` → [x, y, z] des Kranzes während des Richtfests, sonst null: Wer nichts zu tun hat, schaut hoch (eingebaut: je eine markierte
+  Zeile in `gg_schau_kern.js` und `gg_schau.js`). Dasselbe als Ereignis: `leben:schauen` { an, dauer }, auch zum Schluss.
 - `leben:zeichen` { wer, art: 'winken' | 'daumen' | 'prost' | 'reden' } – für Gesten; ohne sie steht das Zeichen in der Blase.
 - `GGLEBEN.feiert()` – true während des Richtfests: Wer mag, hält den Film so lange an.
-- `GGLEBEN.schalter()` (HTML) und `GGLEBEN.klick(e)` – die drei Schalter „Sprüche“, „Baustellenklang“, „Geschicklichkeit“ in einer fremden Tafel.
+- Zwei kleine Schalter (Sprüche, Klang) setzt GGLEBEN selbst in die Leiste der Bühne (vor „Kamera folgt“). `GGLEBEN.schalter()` (HTML) und `GGLEBEN.klick(e)` – die drei Schalter „Sprüche“, „Baustellenklang“, „Geschicklichkeit“ in einer fremden Tafel.
 - `GGLREIN.wochenenden(plan)`, `GGLREIN.statistik(plan)` – Zahlen für andere Karten.
 
 ## Fachliches und Annahmen
