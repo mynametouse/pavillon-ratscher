@@ -20,7 +20,7 @@
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import * as THREE from 'three';
-import { P } from '../game/walkable.js';
+import { ORT, P } from '../game/walkable.js';
 import { VEH } from '../vehicles/vehicle.js';
 import { VPROPS } from '../world/village_props.js';
 import { VFIG } from '../verkehr/verkehr_fig.js';
@@ -512,7 +512,9 @@ export const GLKAP2 = (() => {
           const m = O.moped;
           if (VEH.cur) VEH.exit();
           GLAUTO.mopedAt(m.pos[0], m.pos[1], ((m.az || 0) * Math.PI) / 180);
-          MI.hin(O.garten.pos[0], O.garten.pos[1] - 4, 0);
+          // four metres south of the garden's place (lage: with the bungalow, as that place and the moped, gl_data.js – else one stood on the moped)
+          const h = ORT.haus('bungalow', 4, 11);
+          MI.hin(h[0], h[1], ORT.hausAz('bungalow', 0));
         }
         GL.emit('k2fahrt', { was });
       }

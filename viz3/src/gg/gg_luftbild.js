@@ -8,7 +8,8 @@
 //   · what the model has today in lines over it: the houses, the small things, the crowns, the neighbours' buildings, brook and track.
 //   · while the photo is on, a house, a small thing or a tree that is dragged (or pushed with the arrow keys, turned with R by 1°) is put
 //     right: it says where it really stands, for every draft and the game (gg/gg_bestand.js asks GGLUFT.richtig).
-//   · the garden as drawn is turned against the photo; a button shows it at its real place (?lage=echt, core/gartenrahmen.js) and back.
+//   · the garden as drawn is turned against the photo; a button shows it like that (?lage=alt, core/gartenrahmen.js) and at its real
+//     place again.
 //   · V22g (Falko, 22.12.2026, 21:24: „Ich brauche eine Möglichkeit Gebäude zu verschieben und auch Zäune. Die Grundstücksgrenze selbst allerdings
 //     auch, um sie genau zu korrigieren“): what a drag takes is chosen in the bar – „Häuser und Dinge“, „Zäune“, „Grenze“. Fences and border show
 //     their corners as handles: a corner is dragged (or pushed with the arrow keys), a drag at a side sets a new one, Entf takes the chosen one
@@ -517,8 +518,9 @@ export const GGLUFT = (() => {
   // with the photo
   function neuLaden(echt) {
     const u = new URL(window.location.href);
-    if (echt) u.searchParams.set('lage', 'echt');
-    else u.searchParams.delete('lage');
+    if (!echt) u.searchParams.set('lage', 'alt');
+    else if (LAGE.normal) u.searchParams.delete('lage');
+    else u.searchParams.set('lage', 'echt'); // the test server, where nothing given is the drawing
     u.searchParams.set('modus', 'garten');
     u.searchParams.set('luftbild', '1');
     if (SITEPLAN.sichere) SITEPLAN.sichere();

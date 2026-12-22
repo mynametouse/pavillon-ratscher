@@ -3,12 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const load = async such => {
-  globalThis.location = { search: such };
+const load = async (such, host) => {
+  globalThis.location = host === undefined ? { search: such } : { search: such, hostname: host };
   globalThis.window = globalThis.window || {};
   const src = readFileSync(new URL('../../src/core/gartenrahmen.js', import.meta.url), 'utf8');
   const three = new URL('../../node_modules/three/build/three.module.js', import.meta.url).href;
-  const m = await import('data:text/javascript,' + encodeURIComponent(src.replace("from 'three'", `from '${three}'`) + '\n// ' + such));
+  const m = await import('data:text/javascript,' + encodeURIComponent(src.replace("from 'three'", `from '${three}'`) + '\n// ' + such + ' ' + host));
   return { L: m.LAGE, THREE: await import(three) };
 };
 
@@ -35,4 +35,22 @@ test('on: there and back, distances kept, clockwise, the slab where the tin gara
   assert.ok(Math.abs(v.x - q[0]) < 1e-9 && Math.abs(-v.z - q[1]) < 1e-9 && v.y === 1.5);
   const k = L.kasten([0, 4, 0, 4]);
   assert.ok(Math.abs(k.c[0] - 1.401) < 1e-9 && k.hx === 2 && Math.abs(k.az - 113.457) < 1e-9);
+});
+
+test('the switch: on for everybody, off on the test server and in Node, ?lage=… says it either way', async () => {
+  const an = async (such, host) => (await load(such, host)).L.an;
+  for (const host of ['example.org', '']) { // the site; a page opened from a file
+    assert.equal(await an('', host), true);
+    assert.equal(await an('?modus=garten&luftbild=1', host), true);
+    assert.equal(await an('?lage=echt', host), true);
+    assert.equal(await an('?lage=alt', host), false);
+    assert.equal(await an('?gg&lage=zeichnung', host), false);
+  }
+  for (const host of ['localhost', '127.0.0.1', undefined]) {
+    assert.equal(await an('?gg', host), false);
+    assert.equal(await an('?gg&lage=alt', host), false);
+    assert.equal(await an('?gg&lage=echt', host), true);
+  }
+  assert.equal((await load('?lage=alt', 'example.org')).L.normal, true); // what the button of the aerial photo goes back to
+  assert.equal((await load('?lage=echt', 'localhost')).L.normal, false);
 });

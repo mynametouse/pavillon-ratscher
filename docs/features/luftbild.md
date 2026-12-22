@@ -12,8 +12,8 @@ Und um 18:54: der Pavillon „ist nur eine Zukunftsvision und soll in der Standa
 - **Richtigstellen ohne Umweg:** Solange das Luftbild an ist, sagt Ziehen, wo ein Haus, eine Bank oder ein Baum wirklich steht. Es gilt überall, nicht nur im
   Entwurf. Pfeiltasten schieben 10 cm, `R` dreht um 1°, Umschalt+`R` um 5°. „Rückgängig“ nimmt es zurück, mehrere Tastendrücke hintereinander sind ein Schritt,
   „Zurück zum Grundstand“ steht in den Eigenschaften. Ohne Luftbild ist Ziehen wie bisher eine Änderung des Entwurfs.
-- **Am echten Platz zeigen / Alte Lage:** wechselt zwischen dem Garten, wie er gezeichnet war, und seinem echten Platz (`?lage=echt`, [lage.md](lage.md)).
-- **Direkt dorthin:** `?modus=garten&luftbild` (mit `&lage=echt` am echten Platz).
+- **Alte Lage / Am echten Platz zeigen:** wechselt zwischen dem echten Platz (Normalzustand) und dem Garten, wie er gezeichnet war (`?lage=alt`, [lage.md](lage.md)).
+- **Direkt dorthin:** `?modus=garten&luftbild` (mit `&lage=alt` wie gezeichnet; auf dem Testserver mit `&lage=echt` am echten Platz).
 - **„Garten planen“ beginnt mit dem Garten von heute:** die alte Garage auf der Platte, kein Pavillon. Er wächst weiter in der Bibliothek unter „Bestand“.
   Im Plan heißt der Platz jetzt „Garage“ (bzw. „Platte“, wenn der Entwurf sie versetzt), erst mit dem Bau „Pavillon“.
 
