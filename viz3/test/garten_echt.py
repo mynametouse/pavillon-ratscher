@@ -9,7 +9,7 @@
 #   - the garden of today has the same while the mode is on: one mesh for its buildings (not the pavilion) and trees, built once,
 #     lighter under bare crowns, gone with „Beenden“
 #   - the lawn seen from above is not one colour (garden/rasen_echt.js painted into the ground's overview): patches over open lawn,
-#     darker under the crowns, lighter and yellower on the track to the workshop and in front of its door
+#     darker under the crowns; worn by feet between the doors (garden/boden_echt.js)
 #   - the Vogelblick's shadow box grows with the distance (GBECHT.kasten, game/game.js): its cost counted, no new shadow map while
 #     turning round the target, a few while zooming
 # The page is drawn as on a graphics card (the test browser has none – see garten_echt_blick.py): the tier's own shadow map.
@@ -292,8 +292,14 @@ with lib.browser() as b:
         print('RASEN', json.dumps(ra), flush=True)
         ck('the lawn seen from above: patches over open lawn (it was one fill), darker and a fuller green under the crowns',
            ra and ra['streu'] > 3 and ra['baeume'] >= 3 and sum(ra['baum']) / len(ra['baum']) < -10 and max(ra['baum']) < -4 and sum(ra['baumS']) / len(ra['baumS']) > 0.02, json.dumps(ra))
-        ck('… lighter and yellower on the track from the pavilion to the workshop and in front of the workshop’s door',
-           ra and ra['pfad'][0] > 5 and ra['pfad'][1] > 3 and ra['tuer'][0] > 8 and ra['tuer'][1] > 5, json.dumps(ra and [ra['pfad'], ra['tuer']]))
+        # (natur-boden, 23.12.2026: the trodden ways are no longer painted into the overview but stand in the map of the ground,
+        # garden/boden_echt.js, which follows the doors – test/natur_boden.py looks at them closely)
+        lib.until(pg, "!BODENECHT.jetzt().offen", 60)
+        bo = J("""(() => { const W = (x, y, r) => { let m = 0; for (let i = -r; i <= r; i += 0.2) for (let j = -r; j <= r; j += 0.2) m = Math.max(m, (BODENECHT.an(x + i, y + j) || [0, 0])[1]); return +m.toFixed(2); };
+          const F = GPLAN.site().buildings.filter(b => b.key === 'werkstatt').flatMap(b => b.foot.map((p, i) => [(p[0] + b.foot[(i + 1) % b.foot.length][0]) / 2, (p[1] + b.foot[(i + 1) % b.foot.length][1]) / 2]));
+          return { gaenge: BODENECHT.jetzt().gaenge, werkstatt: F.length ? Math.max(...F.map(p => W(p[0], p[1], 2))) : null, wiese: W(9, -20, 0.4) }; })()""")
+        print('BODEN', json.dumps(bo), flush=True)
+        ck('… worn by feet between the doors and in front of the workshop’s', bo['gaenge'] >= 2 and bo['werkstatt'] > 0.3, json.dumps(bo))
 
         # ---- the Vogelblick's shadow box: as wide as the view, its cost; none anew while turning, a few while zooming ----
         SH = "GAME.scene.children.find(o => o.isDirectionalLight && o.castShadow)"

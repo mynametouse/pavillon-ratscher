@@ -14,7 +14,7 @@
 // Signs in the world (wallows, rooted soil, browsed shoots, bore dust, beetle trees, vole hills, the nest) are found when one comes close
 // and looks: KERN 'tiere:entdeckt' { kind: 'spur', id, title, source }. Saved in pav-tiere-v1 with the sightings.
 import * as THREE from 'three';
-import { scene } from '../core/head.js';
+import { QS, scene } from '../core/head.js';
 import { SAVE } from '../core/save.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
@@ -33,6 +33,7 @@ import { TKOERPER } from './tiere_koerper.js';
 import { TIERE } from './tiere.js';
 export const TEINFLUSS = (() => {
   const LSK = 'pav-tiere-v1';
+  const WUEHLT = QS.has('wuehl'); // the rooted soil is drawn (see below)
   const E = {
     last: null,
     plot: null,
@@ -674,35 +675,120 @@ export const TEINFLUSS = (() => {
     }
     return out;
   }
-  // rooted soil: lumpy turned-over sods – dark earth with clods of grass upside down, ragged at the edge
+  // rooted soil, what a sounder leaves after a night: a ragged patch of loose dark earth whose rim dips under the lawn (the grass draws the border, not
+  // the shape's own corners – it was a star of 22 points, seen on the lawn from afar), clods of all sizes thrown about, sods on edge or upside down
   function geoWuehl() {
     const pos = [],
       col = [],
       idx = [],
-      N = 22,
-      RR = [0, 0.3, 0.6, 0.85, 1.05],
-      soil = lin(0x34271c),
-      soil2 = lin(0x463526),
-      sod = lin(0x4a5230),
-      edge = lin(0x3e4a2a);
-    for (let ri = 0; ri < RR.length; ri++)
+      N = 30,
+      RR = [0, 0.26, 0.5, 0.72, 0.92, 1.12],
+      soil = lin(0x2c2118),
+      soil2 = lin(0x4a3826),
+      gras = lin(0x55652f),
+      wurzel = lin(0x6b5c3a),
+      z01 = (i, k) => rnd(i, 'wu' + k),
+      mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t),
+      erde = (i, k) => mix(soil, soil2, z01(i, k) ** 1.5);
+    // how far it reaches in a direction: bays and tongues, nothing regular
+    const weit = q =>
+      1 +
+      0.17 * Math.sin(q * 2 + 0.7) +
+      0.12 * Math.sin(q * 3 + 2.1) +
+      0.09 * Math.sin(q * 5 + 4.2) +
+      0.06 * Math.sin(q * 9 + 1.3);
+    const R = RR.length - 1;
+    for (let ri = 0; ri <= R; ri++)
       for (let k = 0; k < (ri ? N : 1); k++) {
-        const q = (k / N) * 6.283,
-          h = rnd(ri, 'h' + k),
-          rr = RR[ri] * (1 + (ri === RR.length - 1 ? 0.25 : 0.12) * Math.sin(q * 5 + ri * 1.7)),
-          z = ri === RR.length - 1 ? 0 : 0.02 + h * (ri ? 0.11 : 0.06);
-        pos.push(Math.cos(q) * rr, z, Math.sin(q) * rr);
-        col.push(...(ri === RR.length - 1 ? edge : h > 0.72 ? sod : h > 0.4 ? soil2 : soil));
+        const q = ((k + (ri ? (z01(ri, 'q' + k) - 0.5) * 0.7 : 0)) / N) * 6.283,
+          rr = RR[ri] * weit(q) * (ri ? 0.94 + 0.12 * z01(ri, 'r' + k) : 1),
+          h = z01(ri, 'h' + k);
+        pos.push(
+          Math.cos(q) * rr,
+          ri === R ? -0.07 : (ri === R - 1 ? 0.004 : 0.012) + h * h * (ri === R - 1 ? 0.03 : 0.08),
+          Math.sin(q) * rr
+        );
+        col.push(...erde(ri, 'c' + k));
       }
     for (let k = 0; k < N; k++) idx.push(0, 1 + ((k + 1) % N), 1 + k);
-    for (let ri = 1; ri < RR.length - 1; ri++)
+    for (let ri = 1; ri < R; ri++)
       for (let k = 0; k < N; k++) {
-        const a = 1 + (ri - 1) * N + k,
-          b = 1 + (ri - 1) * N + ((k + 1) % N),
-          c = 1 + ri * N + k,
-          d = 1 + ri * N + ((k + 1) % N);
-        idx.push(a, b, c, b, d, c);
+        const e = (r, j) => 1 + (r - 1) * N + (j % N);
+        idx.push(e(ri, k), e(ri, k + 1), e(ri + 1, k), e(ri, k + 1), e(ri + 1, k + 1), e(ri + 1, k));
       }
+    const teil = (V, F, C) => {
+      const o = pos.length / 3;
+      for (const v of V) pos.push(...v);
+      for (const c of C) col.push(...c);
+      for (const i of F) idx.push(o + i);
+    };
+    // clods: small lumps, half sunk in, more of them towards the rim where they were thrown
+    const ico = new THREE.IcosahedronGeometry(1, 0),
+      ip = ico.attributes.position,
+      ecke = new Map(),
+      Vi = [],
+      Fi = [];
+    for (let i = 0; i < ip.count; i++) {
+      const v = [ip.getX(i), ip.getY(i), ip.getZ(i)],
+        key = v.map(x => x.toFixed(3)).join();
+      if (!ecke.has(key)) ecke.set(key, Vi.push(v) - 1);
+      Fi.push(ecke.get(key));
+    }
+    ico.dispose();
+    for (let j = 0; j < 17; j++) {
+      const q = z01(j, 'a') * 6.283,
+        rr = Math.sqrt(0.08 + 0.92 * z01(j, 'b')) * 1.02 * weit(q),
+        r = 0.022 + 0.062 * z01(j, 'g') ** 2.2,
+        fl = 0.55 + 0.3 * z01(j, 'f'),
+        c = erde(j, 'k');
+      teil(
+        Vi.map(([x, y, z], i) => {
+          const w = r * (0.72 + 0.56 * z01(j * 13 + i, 'v'));
+          return [Math.cos(q) * rr + x * w, 0.02 + r * 0.25 + y * w * fl, Math.sin(q) * rr + z * w];
+        }),
+        Fi,
+        Vi.map(([, y]) => mix(c, soil, y < 0 ? 0.6 : 0))
+      );
+    }
+    // sods: torn-out pieces of lawn, tilted, some upside down with their pale roots showing
+    for (let j = 0; j < 6; j++) {
+      const q = z01(j, 'sa') * 6.283,
+        rr = (0.55 + 0.45 * z01(j, 'sb')) * weit(q),
+        L = 0.09 + 0.09 * z01(j, 'sl'),
+        B = 0.06 + 0.06 * z01(j, 'sw'),
+        H = 0.028 + 0.02 * z01(j, 'sh'),
+        kipp = j % 3 === 0 ? Math.PI + (z01(j, 'sk') - 0.5) * 0.7 : 0.35 + 0.75 * z01(j, 'sk'),
+        e = new THREE.Matrix4()
+          .makeRotationFromEuler(new THREE.Euler(kipp, z01(j, 'sd') * 6.283, (z01(j, 'sz') - 0.5) * 0.5, 'YXZ'))
+          .setPosition(Math.cos(q) * rr, 0.03 + Math.abs(Math.sin(kipp)) * B * 0.8, Math.sin(q) * rr),
+        V = [],
+        C = [];
+      for (const y of [1, -1])
+        for (const [x, z] of [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ]) {
+          const n = V.length,
+            v = new THREE.Vector3(
+              x * L * (0.7 + 0.5 * z01(j * 9 + n, 'sx')),
+              y * H * (0.7 + 0.5 * z01(j * 9 + n, 'sy')),
+              z * B * (0.7 + 0.5 * z01(j * 9 + n, 'st'))
+            ).applyMatrix4(e);
+          V.push([v.x, v.y, v.z]);
+          C.push(
+            y > 0
+              ? mix(gras, soil, 0.15 + 0.35 * z01(j * 9 + n, 'sc'))
+              : mix(wurzel, soil2, 0.3 + 0.5 * z01(j * 9 + n, 'sc'))
+          );
+        }
+      teil(
+        V,
+        [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7],
+        C
+      );
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -821,7 +907,9 @@ export const TEINFLUSS = (() => {
     // rooted soil: dark clods; vole hills: small round brown hills
     const mw = im('wuehl', geoWuehl, 128);
     E.wuehl.slice(-128).forEach((w, i) => putOn(mw, i, w[0], w[1], w[2], w[3]));
-    mw.count = Math.min(128, E.wuehl.length);
+    // (23.12.2026: metres of smooth brown with flat slabs of turf, across beds too – not shown until they look like soil a sounder has
+    // turned; what they do to the garden goes on being counted. ?wuehl shows them)
+    mw.count = WUEHLT ? Math.min(128, E.wuehl.length) : 0;
     mw.instanceMatrix.needsUpdate = true;
     const mm = im('maus', () => geoMound(0.07, lin(0x4a3a2a), lin(0x5a4834), 10), 80);
     E.maus.slice(-80).forEach((h, i) => put(mm, i, h[0], h[1], ground(h[0], h[1]) + 0.004, 0.22, 1, h[2]));
@@ -945,7 +1033,7 @@ export const TEINFLUSS = (() => {
         const w = wallowOf(g);
         S.push({ kind: 'suhle', x: w[0], y: w[1], r: 12 });
       }
-    for (const w of E.wuehl) S.push({ kind: 'wuehlstelle', x: w[0], y: w[1], r: 8 });
+    if (WUEHLT) for (const w of E.wuehl) S.push({ kind: 'wuehlstelle', x: w[0], y: w[1], r: 8 });
     for (const h of E.maus) S.push({ kind: 'wuehlmaushuegel', x: h[0], y: h[1], r: 5 });
     for (const t of targets()) {
       if (t.dmg >= 0.4) S.push({ kind: 'verbiss', x: t.x, y: t.y, r: 5 });

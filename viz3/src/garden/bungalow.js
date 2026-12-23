@@ -62,6 +62,8 @@ export const BW = {
   rug: twin(MAT.rug),
 };
 export const BUNG = {};
+// natur-haus1: what one sees from inside and outside (gutters)
+const DBL = { zinc: plain({ color: 0x9aa1a4, metalness: 0.65, roughness: 0.42, side: THREE.DoubleSide }) };
 // ===== D: grüner Bungalow (5,0 × 5,0 m) wie der Wohnwagen zur Pforte ausgerichtet: Giebel mit Haustür nach Norden, First Nord–Süd, Hintertür im Südgiebel
 // geradeaus gegenüber. Seit 23.10.2026 (Falko) mit Anbau im Osten: eine kleine angebaute Garage, zum Raum ausgebaut – 1 m hinter dem Eingang
 // buchtet die linke (östliche) Wand 1,5 m aus, dort steht das Bett. Innen: rechts in der Ecke die Küche, dahinter das Sofa; links der Hintertür ein
@@ -283,7 +285,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       aussen: [
         steht(-1.92, -0.98, 1.36, 'die alten Fensterflügel'),
         steht(-0.42, 0.62, 1.12, 'die alten Fensterflügel'),
-        steht(0.52, 0.98, 1.62, 'die Bretter'),
+        steht(-2.44, -2.0, 1.72, 'die Bretter'),
       ],
     }),
     WAN = wand({
@@ -318,6 +320,30 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   H.lw(WAE, -hx + T, AX1 - T, AY0 + T - L, AY0 + T, zf, za, KM.wall, { cast: false });
   H.lw(WAN, AY0, -hy, AX1 - T + L, AX1, z0, zaw, wm, { grain: 'y' });
   H.lw(WAN, AY0 + T, -hy + T, AX1 - T, AX1 - T + L, zf, za, KM.wall, { cast: false });
+  // natur-haus1: along the foot a board over the joint between cladding and slab, a little proud: the water drips off before the slab
+  for (const [W, a0, a1, g0] of [
+    [WW, -hx - 0.02, hx + 0.02, 'x'],
+    [WE, AX1, hx + 0.02, 'x'],
+    [WN, -hy - 0.02, hy + 0.02, 'y'],
+    [WS, -hy, hy + 0.02, 'y'],
+    [WAS, AY0 - 0.02, -hy, 'y'],
+    [WAE, -hx - 0.02, AX1 + 0.02, 'x'],
+    [WAN, AY0 - 0.02, -hy, 'y'],
+  ])
+    H.lw(
+      W,
+      a0,
+      a1,
+      Math.min(W.aus, W.aus + W.k * 0.022),
+      Math.max(W.aus, W.aus + W.k * 0.022),
+      z0 - 0.015,
+      z0 + 0.085,
+      MAT.weather,
+      {
+        grain: g0,
+        cast: false,
+      }
+    );
   // floors, ceilings, the header where the old east wall was opened
   gB(g, -hx + T, hx - T, -hy + T, hy - T, z0, zf, KM.floor, { grain: 'x', cast: false });
   gB(g, -hx + T, AX1 - T, AY0 + T, -hy + T, z0, zf, KM.floor, { grain: 'x', cast: false });
@@ -346,7 +372,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
         mull: [(o.a0 + o.a1) / 2],
       })
     );
-    if (laeden) teil('laeden', () => lshut(G, run, o.a0, o.a1, tOut, k, o.s, o.h, MATS.white));
+    if (laeden) teil('laeden', () => laedenOrt(o).forEach(q => laden(G, W, ...q)));
     teil('bank', () => {
       lbox(
         G,
@@ -378,14 +404,55 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       );
     });
   }
-  // where the shutters of a window lie open: a rectangle on either side
-  const laedenOrt = o => {
-    const w = (o.a1 - o.a0) / 2;
-    return [
-      [o.a0 - w - 0.05, o.a0 - 0.05, o.s - 0.02, o.h + 0.02],
-      [o.a1 + 0.05, o.a1 + w + 0.05, o.s - 0.02, o.h + 0.02],
-    ];
-  };
+  // where the shutters of a window lie open: a rectangle on either side, or – beside the back door, whose leaf would hit it – one of the
+  // window's whole width on the far side (natur-haus1); the last value: on which side of the leaf its hinges are
+  const LUFT = 0.03,
+    laedenOrt = o => {
+      const w = (o.a1 - o.a0) / 2,
+        z = [o.s - 0.02, o.h + 0.02];
+      if (o.id === 'S1') return [[o.a1 + LUFT, o.a1 + LUFT + 2 * w, ...z, -1]];
+      return [
+        [o.a0 - w - LUFT, o.a0 - LUFT, ...z, 1],
+        [o.a1 + LUFT, o.a1 + w + LUFT, ...z, -1],
+      ];
+    };
+  // a louvred shutter lying open before the wall: two stiles, three rails, slats that throw the rain off, on two black strap hinges
+  function laden(G, W, p0, p1, q0, q1, band) {
+    const A = { cast: false },
+      t = [0.008, 0.036],
+      st = 0.045,
+      qu = (a0, a1, z0, z1, u = t, m = MATS.white, o = A) => HUELLE.quer(G, W, a0, a1, u[0], u[1], z0, z1, m, o);
+    qu(p0, p0 + st, q0, q1, t, MATS.white, {});
+    qu(p1 - st, p1, q0, q1, t, MATS.white, {});
+    const zm = q0 + (q1 - q0) * 0.52,
+      R0 = [
+        [q0, q0 + 0.055],
+        [zm - 0.02, zm + 0.02],
+        [q1 - 0.05, q1],
+      ];
+    for (const [z0, z1] of R0) qu(p0 + st, p1 - st, z0, z1);
+    for (const [a, b] of [
+      [R0[0][1], R0[1][0]],
+      [R0[1][1], R0[2][0]],
+    ]) {
+      const n = Math.max(1, Math.round((b - a) / 0.043));
+      for (let i = 0; i < n; i++) {
+        const z = a + ((i + 0.5) * (b - a)) / n,
+          me = qu(p0 + st - 0.004, p1 - st + 0.004, z - 0.0035, z + 0.0035, [0.004, 0.036]);
+        if (me) me.rotation[W.run === 'x' ? 'x' : 'z'] = (W.run === 'x' ? -W.k : -W.k) * 0.7;
+      }
+    }
+    const h0 = band > 0 ? p1 : p0;
+    for (const z of [R0[0][0] + 0.03, R0[2][0] + 0.02])
+      qu(
+        Math.min(h0, h0 - band * 0.16),
+        Math.max(h0, h0 - band * 0.16) + 0.0,
+        z - 0.012,
+        z + 0.012,
+        [0.036, 0.04],
+        MAT.blacksteel
+      );
+  }
   // a new window gets shutters where they have room beside it: within the wall, clear of the other openings
   function laedenPlatz(W, o) {
     if (o.h - o.s < 0.4) return false;
@@ -431,12 +498,15 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     const geo = new THREE.ExtrudeGeometry(sh, { depth: b.L, bevelEnabled: false });
     geo.translate(0, 0, -b.L / 2);
     {
-      // (garten-umbau2: the sloping sides lie under the shingle slabs – v in metres up the slope like theirs; the gables as before)
+      // (garten-umbau2: the sloping sides lie under the shingle slabs – v in metres up the slope like theirs; natur-haus1: the gables' boards
+      // run along like those of the walls below them and go on at the same joints – u the height, v along the wall)
       const uv = geo.attributes.uv,
         p = geo.attributes.position,
         seite = geo.groups[1].start,
         jeHoehe = Math.hypot(hy, zr - zw) / (zr - zw);
-      for (let i = 0; i < p.count; i++) uv.setXY(i, p.getZ(i), p.getY(i) * (i >= seite ? jeHoehe : 1));
+      for (let i = 0; i < p.count; i++)
+        if (i >= seite) uv.setXY(i, p.getZ(i), p.getY(i) * jeHoehe);
+        else uv.setXY(i, zw + p.getY(i), p.getX(i));
     }
     const me = new THREE.Mesh(geo, [MATS.greenBoards, ROOF]);
     me.rotation.y = Math.PI / 2;
@@ -449,88 +519,178 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   const xCut = AX1 + 0.2; // the east eave keeps its overhang only north of the annex
   // echt-bauen umbau: the slabs with their white boards from the overhangs u – as built, and again where a draft cuts one back. The
   // front (north) gable's roof runs on as a porch over the door (photos 7210, 7222, 7223)
-  const ovo = 0.45; // … of the short east eave
+  // natur-haus1 (Falko, 22.12.2026: „Dieser Querbalken von einem Giebelende zum anderen unterhalb, den gibt es nicht“): nothing runs across
+  // under the front gable. What carries the porch runs out of the house: the ridge purlin and the plates of the two long walls go on
+  // through the gable to its verge, two pairs of rafters lie on them, boards along the ridge on those, the shingles on the boards.
+  const ovo = 0.45, // … of the short east eave
+    ZR = y => zw + (hy - Math.abs(y)) * pitch, // the roof's plane: the shingle slabs lie on it, all timber hangs below it
+    LOT = Math.hypot(1, pitch); // what is d thick square to the slope is d · LOT high
+  // a flat board along the ridge under (or over) the roof's plane: from y0 to y1 on one side of it, its middle `tief` below the plane
+  const lage = (G, x0, x1, y0, y1, dick, tief, m) =>
+    slopeSlab(
+      G,
+      (x0 + x1) / 2,
+      (y0 + y1) / 2,
+      ZR((y0 + y1) / 2) - tief,
+      x1 - x0,
+      Math.abs(y1 - y0),
+      dick,
+      (y0 + y1 < 0 ? 1 : -1) * Math.abs(y1 - y0) * pitch,
+      m
+    );
+  // a timber down the slope at x: from y0 to y1, w wide, h high, its upper side `ob` below the plane
+  const sparren = (G, x, y0, y1, w, h, ob, m) =>
+    beam([x, y0, ZR(y0) - ob - (h / 2) * LOT], [x, y1, ZR(y1) - ob - (h / 2) * LOT], w, h, m, { parent: G });
   H.dach({ W: 0.45, S: 0.5, N: 1.25 }, (G, u) => {
     const ovx = u.S,
       OVF = u.N,
       ze = zw - u.W * pitch,
-      zo = zw - ovo * pitch;
+      zo = zw - ovo * pitch,
+      TR = 0.03, // the shingles reach so far over the boards at the eaves: the water drips off clear of them
+      X0 = -hx - ovx,
+      X1 = hx + OVF;
     // west slope
     roofSlab(
       G,
       (OVF - ovx) / 2,
-      (hy + u.W) / 2,
-      ze + ((hy + u.W) * pitch) / 2 + 0.035,
+      (hy + u.W + TR) / 2,
+      ze - TR * pitch + ((hy + u.W + TR) * pitch) / 2 + 0.035,
       b.L + ovx + OVF,
-      hy + u.W,
+      hy + u.W + TR,
       0.06,
-      -(hy + u.W) * pitch,
+      -(hy + u.W + TR) * pitch,
       ROOF
     );
-    gB(G, -hx - ovx, hx + OVF, hy + u.W - 0.015, hy + u.W + 0.015, ze - 0.19, ze + 0.02, MATS.white, {
+    gB(G, X0, X1, hy + u.W - 0.015, hy + u.W + 0.015, ze - 0.19, ze + 0.02, MATS.white, {
       grain: 'x',
       cast: false,
     });
     // east slope: north of the annex with overhang, over the annex down to the wall
     {
       const x0 = xCut,
-        x1 = hx + OVF;
+        yo = hy + ovo + TR;
       roofSlab(
         G,
-        (x0 + x1) / 2,
-        -(hy + ovo) / 2,
-        zo + ((hy + ovo) * pitch) / 2 + 0.035,
-        x1 - x0,
-        hy + ovo,
+        (x0 + X1) / 2,
+        -yo / 2,
+        zw + ((hy - ovo - TR) * pitch) / 2 + 0.035,
+        X1 - x0,
+        yo,
         0.06,
-        (hy + ovo) * pitch,
+        yo * pitch,
         ROOF
       );
-      gB(G, x0, x1, -hy - ovo - 0.015, -hy - ovo + 0.015, zo - 0.19, zo + 0.02, MATS.white, {
+      gB(G, x0, X1, -hy - ovo - 0.015, -hy - ovo + 0.015, zo - 0.19, zo + 0.02, MATS.white, {
         grain: 'x',
         cast: false,
       });
-      gB(G, x0 - 0.015, x0 + 0.015, -hy - ovo, -hy, zo - 0.19, zw, MATS.white, { cast: false });
-      const y0 = -hy,
-        xs = -hx - ovx;
-      roofSlab(G, (xs + x0) / 2, y0 / 2, zw + (hy * pitch) / 2 + 0.035, x0 - xs, hy, 0.06, hy * pitch, ROOF);
+      beam([x0, -hy - ovo, zo - 0.09], [x0, -hy + 0.01, zw - 0.09], 0.03, 0.2, MATS.white, { parent: G, cast: false });
+      const y0 = -hy;
+      roofSlab(G, (X0 + x0) / 2, y0 / 2, zw + (hy * pitch) / 2 + 0.035, x0 - X0, hy, 0.06, hy * pitch, ROOF);
     }
+    // the verges: a board under the shingles' edge, a narrow one before it that covers the edge, a strip of zinc over both; at the back the
+    // east verge ends at the annex's roof
     for (const sy of [-1, 1])
       for (const sx of [-1, 1]) {
         const ov = sy > 0 ? u.W : ovo,
-          yo = hy + ov,
-          bx = sx > 0 ? hx + OVF : -hx - ovx;
+          yo = hy + (sy < 0 && sx < 0 ? 0.05 : ov),
+          bx = sx > 0 ? X1 : X0,
+          z = d => zw - (yo - hy) * pitch - d;
+        beam([bx, sy * yo, z(0.09)], [bx, 0, ZR(0) - 0.09], 0.03, 0.2, MATS.white, { parent: G });
         beam(
-          [bx, sy * yo, zw - (yo - hy) * pitch - 0.09],
-          [bx, 0, zw - ov * pitch + (hy + ov) * pitch - 0.09],
-          0.03,
-          0.2,
+          [bx + sx * 0.026, sy * (yo + 0.02), z(-0.022) - 0.02 * pitch],
+          [bx + sx * 0.026, 0, ZR(0) + 0.022],
+          0.022,
+          0.08,
           MATS.white,
-          { parent: G }
+          {
+            parent: G,
+            cast: false,
+          }
+        );
+        beam(
+          [bx + sx * 0.005, sy * (yo + 0.035), z(-0.071) - 0.035 * pitch],
+          [bx + sx * 0.005, 0, ZR(0) + 0.071],
+          0.075,
+          0.004,
+          MAT.zinc,
+          {
+            parent: G,
+            cast: false,
+          }
         );
       }
-    // the porch: a white tie beam across the front under the roof's end, and the plate on each side
-    if (OVF > 0.6)
-      gB(
-        G,
-        hx + OVF - 0.14,
-        hx + OVF - 0.04,
-        -hy - ovo + 0.12,
-        hy + u.W - 0.12,
-        Math.min(ze, zo) - 0.24,
-        Math.min(ze, zo) - 0.08,
-        MATS.white,
-        {
-          grain: 'y',
-          cast: false,
+    // boards under the shingles wherever one can look up at them: the porch, the back verge, the eaves
+    const BR = 0.02,
+      bt = (BR / 2) * LOT, // its middle under the plane
+      us = BR * LOT, // … and its underside: here the rafters begin
+      SW = 0.06,
+      SH = 0.1;
+    for (const sy of [-1, 1]) {
+      const ya = sy * (hy + (sy > 0 ? u.W : ovo) - 0.016);
+      lage(G, hx, X1 - 0.015, ya, 0, BR, bt, MAT.larch);
+      lage(G, X0 + 0.015, -hx, sy > 0 ? ya : -hy, 0, BR, bt, MAT.larch);
+      lage(G, sy > 0 ? -hx : xCut + 0.015, hx, ya, sy * (hy - 0.02), BR, bt, MAT.larch);
+      // the rafters: a pair behind each verge board, one in the middle of the porch, the tails of the others under the eaves
+      const xs = [X1 - 0.047];
+      if (OVF > 0.9) xs.push(hx + OVF * 0.48);
+      for (const x of xs) sparren(G, x, ya - sy * 0.012, -sy * 0.02, SW, SH, us, MAT.frame);
+      if (ovx > 0.12) sparren(G, X0 + 0.047, sy > 0 ? ya - 0.012 : -hy + 0.02, -sy * 0.02, SW, SH, us, MAT.frame);
+      for (let x = hx - 0.12; x > (sy > 0 ? -hx : xCut + 0.05); x -= 0.62)
+        sparren(G, x, ya - sy * 0.012, sy * (hy - 0.04), SW, SH, us, MAT.frame);
+      // a strip where the boards meet the gables
+      if (OVF > 0.12) sparren(G, hx + 0.012, sy * (hy + 0.02), 0, 0.024, 0.05, us, MATS.white);
+      if (ovx > 0.12) sparren(G, -hx - 0.012, sy * (hy + (sy > 0 ? 0.02 : -0.02)), 0, 0.024, 0.05, us, MATS.white);
+      // the plate of the long wall runs on under the porch and carries the rafters there
+      const zp = ZR(hy - 0.05) - us - SH * LOT + 0.008;
+      if (OVF > 0.3)
+        gB(
+          G,
+          hx - 0.02,
+          X1 - 0.03,
+          sy * hy - (sy > 0 ? 0.1 : 0),
+          sy * hy + (sy > 0 ? 0 : 0.1),
+          zp - 0.12,
+          zp,
+          MAT.frame,
+          { grain: 'x', bevel: 0.008 }
+        );
+    }
+    // the ridge purlin: out of the gable to the verge
+    const zf1 = ZR(0) - us - SH * LOT + 0.004;
+    if (OVF > 0.3) gB(G, hx - 0.02, X1 - 0.03, -0.05, 0.05, zf1 - 0.16, zf1, MAT.frame, { grain: 'x', bevel: 0.01 });
+    // the ridge: caps of shingle laid over it one after the other from the weather side, each a little over the last
+    {
+      const n = Math.round((X1 - X0) / 0.15),
+        k = (X1 - X0 + 0.03) / n;
+      for (let i = 0; i < n; i++)
+        for (const sy of [-1, 1]) {
+          // (roofSlab: the caps' shingles run up the slope as those of the roof do – test/garten_umbau.py)
+          const x0 = X0 - 0.015 + i * k,
+            me = roofSlab(
+              G,
+              x0 + k / 2 + 0.012,
+              (sy * 0.13) / 2,
+              ZR(0.065) + 0.035 + 0.036 * LOT,
+              k + 0.024,
+              0.132,
+              0.007,
+              -sy * 0.132 * pitch,
+              ROOF
+            );
+          me.rotation.order = 'YXZ';
+          me.rotation.z = 0.02;
         }
-      );
+    }
   });
   // the open lean-to beyond the annex (east): the shingle roof on three posts, falling away from the annex; under it what is kept dry – old
   // window sashes leaning against the annex, boards, a blue tarpaulin bundle (photos 7222, 7223)
   {
     const yo = LT.y0 - LT.w,
-      post = MAT.kvh;
+      post = MAT.kvh,
+      RT = 0.06, // the rafters' height
+      ZL = y => LT.z0 + ((y - LT.y0) * (LT.z0 - LT.z1)) / LT.w, // the roof's plane, on it the shingles
+      zp = ZL(yo + 0.07) - RT * 0.98 + 0.012; // the plate on the posts: the rafters are notched over it
     roofSlab(
       g,
       (LT.x0 + LT.x1) / 2,
@@ -542,40 +702,83 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       LT.z0 - LT.z1,
       ROOF
     );
-    gB(g, LT.x0 - 0.1, LT.x1 + 0.1, yo - 0.13, yo - 0.1, LT.z1 - 0.12, LT.z1 + 0.04, MAT.plank, {
+    gB(g, LT.x0 - 0.1, LT.x1 + 0.1, yo - 0.13, yo - 0.105, LT.z1 - 0.1, LT.z1 + 0.035, MAT.plank, {
       grain: 'x',
       cast: false,
     }); // the fascia board
-    for (const x of [LT.x0 + 0.12, (LT.x0 + LT.x1) / 2, LT.x1 - 0.12]) {
-      gB(g, x - 0.05, x + 0.05, yo + 0.02, yo + 0.12, 0, LT.z1 - 0.02, post, { grain: 'z' });
+    // natur-haus1: the roof rests on something at both ends – seven rafters from a rail screwed to the annex's wall over the plate on the
+    // posts; boards under the shingles; every post on a flat stone, a brace at each corner post along the plate
+    slopeSlab(
+      g,
+      (LT.x0 + LT.x1) / 2,
+      (LT.y0 + yo) / 2 - 0.05,
+      ZL((LT.y0 + yo) / 2 - 0.05) - 0.008,
+      LT.x1 - LT.x0 + 0.19,
+      LT.w + 0.09,
+      0.016,
+      LT.z0 - LT.z1,
+      MAT.weather,
+      { cast: false }
+    );
+    gB(
+      g,
+      LT.x0 + 0.12,
+      LT.x1 - 0.02,
+      AY0 - 0.05,
+      AY0,
+      ZL(AY0) - 0.016 - RT - 0.075,
+      ZL(AY0) - 0.016 - RT + 0.01,
+      post,
+      { grain: 'x', cast: false }
+    );
+    for (let i = 0; i < 7; i++) {
+      const x = LT.x0 + 0.04 + (i * (LT.x1 - LT.x0 - 0.08)) / 6,
+        f = y => [x, y, ZL(y) - 0.016 - (RT / 2) * 1.02];
+      beam(f(yo - 0.1), f(i === 0 ? LT.y0 + 0.02 : AY0 - 0.004), 0.045, RT, post, { parent: g, cast: false });
+    }
+    beam([LT.x0 + 0.02, yo + 0.07, zp - 0.05], [LT.x1 - 0.02, yo + 0.07, zp - 0.05], 0.08, 0.1, post, { parent: g }); // the plate on the posts
+    const POST = [LT.x0 + 0.12, (LT.x0 + LT.x1) / 2, LT.x1 - 0.12];
+    for (const x of POST) {
+      gB(g, x - 0.05, x + 0.05, yo + 0.02, yo + 0.12, 0.05, zp - 0.1, post, { grain: 'z' });
+      gB(g, x - 0.11, x + 0.1, yo - 0.03, yo + 0.17, -0.02, 0.05, MAT.conc, { cast: false, bevel: 0.012 });
       lcol(r, x - 0.07, x + 0.07, yo, yo + 0.14, 0, LT.z1, 'post');
     }
-    beam([LT.x0, yo + 0.07, LT.z1 - 0.06], [LT.x1, yo + 0.07, LT.z1 - 0.06], 0.08, 0.1, post, { parent: g }); // the plate on the posts
-    // a sash leaning against the annex's east wall: white frame, glass (x0..x0 + w along the wall, its foot `off` out from the wall)
-    const sash = (x0, w, h, off) => {
-      const ya = AY0 - off - 0.04,
-        yb = AY0 - off;
-      for (const [a, b2, c, d] of [
-        [x0, x0 + 0.055, 0.02, h],
-        [x0 + w - 0.055, x0 + w, 0.02, h],
-        [x0, x0 + w, 0.02, 0.08],
-        [x0, x0 + w, h - 0.06, h],
-      ])
-        gB(g, a, b2, ya, yb, c, d, MATS.white, { cast: false });
-      gB(g, x0 + 0.05, x0 + w - 0.05, ya + 0.015, yb - 0.015, 0.08, h - 0.06, MAT.glass, { cast: false });
+    for (const [x, q] of [
+      [POST[0], 1],
+      [POST[2], -1],
+    ])
+      beam([x + q * 0.04, yo + 0.07, zp - 0.46], [x + q * 0.38, yo + 0.07, zp - 0.12], 0.05, 0.06, post, {
+        parent: g,
+        cast: false,
+      });
+    // old window sashes leaning against what stands proud of the annex's wall, glass and all: x0 … x0 + w along the wall, h long, its foot
+    // `fuss` out from the wall, its top `oben` (both to the sash's middle)
+    const sash = (x0, w, h, fuss, oben) => {
+      const f = z => AY0 - fuss + ((fuss - oben) * z) / h,
+        S = (xa, za, xb, zb, sw, sh, m) =>
+          beam([xa, f(za), za], [xb, f(zb), zb], sw, sh, m, { parent: g, cast: false });
+      for (const x of [x0 + 0.0275, x0 + w - 0.0275]) S(x, 0.0, x, h, 0.055, 0.036, MATS.white);
+      for (const z of [0.03, h - 0.03]) S(x0 + 0.05, z, x0 + w - 0.05, z, 0.036, 0.06, MATS.white);
+      S(x0 + 0.05, h * 0.62, x0 + w - 0.05, h * 0.62, 0.026, 0.024, MATS.white);
+      S(x0 + w / 2, 0.055, x0 + w / 2, h - 0.055, w - 0.1, 0.006, MAT.glass).renderOrder = 2;
     };
-    sash(-1.9, 0.9, 1.35, 0.12);
-    sash(-1.75, 0.75, 1.2, 0.22);
-    sash(-0.4, 1.0, 1.1, 0.14);
-    for (let i = 0; i < 4; i++)
+    sash(-1.9, 0.9, 1.35, 0.3, 0.06);
+    sash(-1.75, 0.75, 1.2, 0.42, 0.128);
+    sash(-0.4, 1.0, 1.1, 0.27, 0.062);
+    // boards kept dry beside them, on edge against the wall where no window is
+    for (let i = 0; i < 5; i++) {
+      const x = -2.36 + (i % 3) * 0.115 + (i > 2 ? 0.05 : 0),
+        n = i > 2 ? 0.03 : 0,
+        h = [1.62, 1.48, 1.7, 1.36, 1.55][i];
       beam(
-        [0.62 + i * 0.1, AY0 - 0.42 - i * 0.05, 0.02],
-        [0.66 + i * 0.1, AY0 - 0.14 - i * 0.04, 1.6 - i * 0.1],
-        0.18,
+        [x, AY0 - 0.36 - n - (i % 2) * 0.03, 0.0],
+        [x + 0.02 * (i - 2), AY0 - 0.018 - n, h],
+        0.105,
         0.022,
-        MAT.plank,
+        i % 2 ? MAT.plank : MAT.weather,
         { parent: g }
-      ); // boards leaning against the annex
+      );
+    }
     gB(g, -1.1, -0.5, yo + 0.25, yo + 0.85, 0, 0.32, plain({ color: 0xcfd2cc, roughness: 0.8 }), { bevel: 0.08 }); // the bundled tarpaulin (7224: white-grey)
   }
   // annex roof: shingles, falling 7 cm to the east, white fascia, gutter and downpipe into a rain barrel at the north-east corner
@@ -588,23 +791,62 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       zt1 = 2.1;
     roofSlab(g, (xs + xe) / 2, (ys + ye) / 2, (zt0 + zt1) / 2 - 0.04, xe - xs, ys - ye, 0.08, zt0 - zt1, ROOF); // the main roof's shingles go on over it (7224)
     gB(g, xs - 0.02, xe + 0.02, ye - 0.025, ye, zt1 - 0.15, zt1 + 0.01, MATS.white, { grain: 'x', cast: false });
-    for (const x of [xs, xe]) gB(g, x - 0.012, x + 0.012, ye, ys, zt1 - 0.15, zt0 + 0.01, MATS.white, { cast: false });
+    for (const x of [xs, xe])
+      beam([x, ye, zt1 - 0.07], [x, ys, zt0 - 0.07], 0.024, 0.16, MATS.white, { parent: g, cast: false });
     gB(g, xs, xe, ys - 0.03, ys + 0.03, zt0 - 0.005, zt0 + 0.03, MAT.zinc, { cast: false }); // flashing under the main eave
     const gy = ye - 0.07;
     put(
       g,
       new THREE.CylinderGeometry(0.06, 0.06, xe - xs, 10, 1, true, 0, Math.PI),
-      MAT.zinc,
+      DBL.zinc,
       (xs + xe) / 2,
       gy,
       zt1 - 0.06,
       {
-        rz: -Math.PI / 2,
+        rz: -Math.PI / 2 - 0.0047,
         cast: false,
       }
     );
-    cyl(xe - 0.08, gy, 0.98, zt1 - 0.06, 0.04, MAT.zinc, 10, undefined, { parent: g, col: false });
-    beam([xe - 0.08, gy, 1.0], [xe + 0.18, gy + 0.18, 0.92], 0.07, 0.07, MAT.zinc, { parent: g });
+    // (natur-haus1: the gutter's ends are closed, it falls 2 cm to the pipe; the pipe swings back to the wall and is held there. Today there is no
+    // barrel – photos 26.10.2026: it runs down to a shoe over a stone. Planned: into the barrel as before)
+    const px = xe - 0.08,
+      py = AY0 - 0.055,
+      rohr = (z0, z1) => cyl(px, py, z0, z1, 0.036, MAT.zinc, 10, undefined, { parent: g, col: false }),
+      stueck = (p, q, w = 0.068) => {
+        const me = beam(p, q, w, w, MAT.zinc, { parent: g, cast: false });
+        me.geometry.dispose();
+        me.geometry = new THREE.CylinderGeometry(
+          w / 2,
+          w / 2,
+          Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) + 0.03,
+          10
+        );
+        me.geometry.rotateX(Math.PI / 2);
+        return me;
+      };
+    for (const x of [xs, xe])
+      put(g, new THREE.CylinderGeometry(0.061, 0.061, 0.004, 10, 1, false, 0, Math.PI), MAT.zinc, x, gy, zt1 - 0.06, {
+        rz: -Math.PI / 2,
+        cast: false,
+      });
+    stueck([px, gy, zt1 - 0.1], [px, gy, zt1 - 0.16], 0.075);
+    stueck([px, gy, zt1 - 0.16], [px, py, zt1 - 0.3]);
+    for (const z of [0.55, 1.45]) {
+      gB(g, px - 0.045, px + 0.045, py - 0.042, py + 0.042, z, z + 0.022, MAT.zinc, { cast: false });
+      gB(g, px - 0.008, px + 0.008, py + 0.03, AY0, z + 0.003, z + 0.019, MAT.zinc, { cast: false });
+    }
+    {
+      const P0 = PH,
+        E0 = PH_END;
+      phase(0, 1);
+      rohr(0.16, zt1 - 0.29);
+      stueck([px, py, 0.17], [px + 0.02, py - 0.13, 0.08]);
+      gB(g, px - 0.14, px + 0.16, py - 0.42, py - 0.08, -0.02, 0.035, MAT.conc, { cast: false, bevel: 0.012 });
+      phase(1);
+      rohr(1.0, zt1 - 0.29);
+      stueck([px, py, 1.01], [xe + 0.18, gy + 0.18, 0.92]);
+      phase(P0, E0);
+    }
   }
   // ---- outside: front terrace (north) with doormat, chair and bench; back step (south); window boxes with geraniums ----
   gB(g, hx + 0.05, hx + 1.6, -1.3, 1.3, 0, 0.08, MAT.conc, { cast: false });
@@ -886,7 +1128,9 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     gB(g, sx + 0.06, sx + 0.1, sy - 0.225, sy - 0.205, zf + 0.31, zf + 0.33, MAT.brass, { cast: false });
     cyl(sx, sy, zf + 0.8, zr0 + 0.62, 0.06, MAT.blacksteel, 14, undefined, { parent: g, col: false });
     put(g, new THREE.ConeGeometry(0.12, 0.08, 14), MAT.blacksteel, sx, sy, zr0 + 0.68);
-    gB(g, sx - 0.1, sx + 0.1, sy - 0.1, sy + 0.1, zr0 + 0.04, zr0 + 0.1, MAT.zinc, { cast: false });
+    // (natur-haus1: the sheet lies on the slope, a cone closes the gap round the pipe)
+    slopeSlab(g, sx, sy, zr0 + 0.074, 0.36, 0.36, 0.004, -0.36 * pitch, MAT.zinc, { cast: false });
+    put(g, new THREE.CylinderGeometry(0.063, 0.115, 0.13, 14, 1, true), MAT.zinc, sx, sy, zr0 + 0.13, { cast: false });
     // a basket of firewood beside it
     GL('basket', sx + 0.28, sy - 0.43, zf, 30, { h: 0.22, col: false });
     for (let i = 0; i < 4; i++)
@@ -1489,6 +1733,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       y1 = -hy - 0.15,
       logGeo = (rr, len) => new THREE.CylinderGeometry(rr, rr * 1.03, len, 9);
     gB(g, x0, x1, y0 - 0.04, y1 + 0.04, 0, 0.06, MAT.weather, { cast: false });
+    const n0 = g.children.length;
     for (let row = 0, z = 0.06; row < 9; row++) {
       let y = y0 + (row % 2) * 0.04;
       let top = 0;
@@ -1511,7 +1756,23 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       }
       z += top * 0.88;
     }
-    gB(g, x0 - 0.05, x1 + 0.02, y0 - 0.08, y1 + 0.08, 1.02, 1.045, MAT.weather);
+    // (natur-haus1: on the highest logs, not among them; two stones hold it)
+    let zo = 0;
+    for (const me of g.children.slice(n0)) {
+      me.geometry.computeBoundingSphere();
+      zo = Math.max(zo, me.position.y + (me.geometry.parameters.radiusBottom || 0));
+    }
+    gB(g, x0 - 0.05, x1 + 0.02, y0 - 0.08, y1 + 0.08, zo, zo + 0.025, MAT.weather);
+    for (const [y, m] of [
+      [y0 + 0.2, 0.1],
+      [y1 - 0.25, -0.05],
+    ]) {
+      const me = put(g, new THREE.IcosahedronGeometry(0.075, 1), MAT.stone, (x0 + x1) / 2 + m, y, zo + 0.065, {
+        s: [1.2, 0.62, 0.9],
+        ry: y * 3,
+      });
+      me.castShadow = true;
+    }
     lcol(r, x0, x1, y0 - 0.04, y1 + 0.04, 0, 1.05, 'wood');
     H.kleid('S0', () => gB(g, -hx - 0.5, -hx - 0.1, -0.35, 0.35, 0.08, 0.095, MATS.felt, { cast: false }));
   }

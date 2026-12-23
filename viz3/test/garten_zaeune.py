@@ -58,10 +58,25 @@ with lib.browser() as b:
         pg.click('#ggbib [data-regal=hecken]', timeout=120000)
         raf()
         time.sleep(1.5)
+        # (natur-linien: in a long shelf only the first group is open – opened all)
+        E("[...document.querySelectorAll('#ggbib h5[data-gruppe]')].map(h => h.dataset.gruppe).forEach(g => GG.falt.setze('bib:hecken:' + g, true)); GG.neu()")
+        raf()
+        time.sleep(1.5)
         cards = J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, c.querySelector('small').textContent, !!c.querySelector('.gg-bild img'), (c.querySelector('.gg-bild img') || {}).naturalWidth || 0])")
-        soll = J("GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune').map(T => T.name)")
-        ck('the shelf „Hecken & Zäune“: twelve cards – two hedges, the pale fence, the screen and the eight new ones –, each with its picture from the model and a price',
-           len(soll) == 12 and [c[0] for c in cards] == soll and all(c[2] and c[3] >= 300 and '€' in c[1] for c in cards), json.dumps(cards))
+        # (natur-linien, 23.12.2026: before them stand the hedges, fences and walls one draws as a line, a card per kind; only the pictures of the cards in view are loaded)
+        frei = J("GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && T.frei).flatMap(T => T.karten.map(k => k.name))")
+        soll = J("GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && !T.frei).map(T => T.name)")
+        E("document.querySelectorAll('#ggbib .gg-card')[document.querySelectorAll('#ggbib .gg-card').length - 1].scrollIntoView()")
+        # (a slow runner needs its time to load them – up to a minute)
+        for _ in range(40):
+            time.sleep(1.5)
+            if E("[...document.querySelectorAll('#ggbib .gg-card')].slice(-4).every(c => { const i = c.querySelector('.gg-bild img'); return i && i.naturalWidth; })"): break
+        cards += J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, c.querySelector('small').textContent, !!c.querySelector('.gg-bild img'), (c.querySelector('.gg-bild img') || {}).naturalWidth || 0])")
+        erst, zuletzt = cards[:len(cards) // 2], cards[len(cards) // 2:]
+        ck('the shelf „Hecken & Zäune“: the lines one draws, then twelve cards – two hedges, the pale fence, the screen and the eight new ones –, each with its picture from the model and a price',
+           len(soll) == 12 and len(frei) >= 20 and sorted(c[0] for c in erst[:len(frei)]) == sorted(frei) and [c[0] for c in erst[len(frei):]] == soll and all(c[2] and '€' in c[1] for c in erst)
+           and all(c[3] >= 300 for c in erst[:4]) and all(c[3] >= 300 for c in zuletzt[-4:]), json.dumps(cards))
+        E("document.querySelector('#ggbib .gg-card').scrollIntoView()")
         lib.page_shot(pg, OUT, 'a_regal')
         # ---- set one of each on the lawn
         E("GAME.orbit(250, 30, 9, [-9, 7, 0.3])")
@@ -87,7 +102,11 @@ with lib.browser() as b:
         neu = [p for p in p1 if p not in p0]
         alle = {q['prog'] for t in NEU for q in T[t]['teile'].values()}
         ck('no new shader program for the eight: the wire sheets draw with the program of the garden’s chain-link fence of today',
-           not (alle & set(neu)) and None not in alle and M['prog'] == S['prog'] and (bach is None or bach['prog'] is None or bach['prog'] == M['prog']), json.dumps([sorted(alle), neu, bach]))
+           not (alle & set(neu)) and None not in alle and M['prog'] == S['prog'] and (bach is None or bach['prog'] is None or bach['prog'] == M['prog']), json.dumps([sorted(alle), neu, bach]) +
+           # what is different about it: the places of the two keys that are not the same (three: getProgramCacheKey)
+           (E("((a, b) => { const k = i => { const p = GAME.R.info.programs.find(q => q.id === i); return p ? String(p.cacheKey).split(',') : [] }, x = k(a), y = k(b);"
+              " return ' key ' + x.length + '/' + y.length + ': ' + x.map((v, i) => v === y[i] ? '' : i + ':' + String(v).slice(0, 80) + '|' + String(y[i]).slice(0, 80)).filter(Boolean).join(' ') })"
+              f"({json.dumps(M['prog'])}, {json.dumps(bach and bach['prog'])})") if M and bach else ''))
         ck('built of their parts: the lattice of the Jägerzaun, the boards of the Lattenzaun, the rails of the Koppelzaun, the rods of the Flechtzaun (two browns) round hazel stakes',
            T['jaegerzaun']['teile']['moebel']['tris'] > 600 and T['lattenzaun']['teile']['fassV']['tris'] > 250 and T['koppelzaun']['teile']['moebel']['tris'] > 200
            and T['weidenzaun']['teile']['weide1']['tris'] > 1000 and T['weidenzaun']['teile']['weide2']['tris'] > 500 and T['weidenzaun']['teile']['stamm']['tris'] > 100,
