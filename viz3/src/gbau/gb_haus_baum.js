@@ -458,9 +458,17 @@ export const HBAUM = (() => {
         q.z - q.q - 0.03,
         q.z + q.q + 0.03,
         q,
-        (a, z) => P(a, z, 0.012),
+        (a, z) => P(a, z, 0.05),
         N
       );
+      // its rim: the board stands proud of the slanting boards round it
+      for (const [a0, a1, z0, z1] of [
+        [q.x - q.q - 0.032, q.x + q.q + 0.032, q.z - q.q - 0.032, q.z - q.q - 0.014],
+        [q.x - q.q - 0.032, q.x + q.q + 0.032, q.z + q.q + 0.014, q.z + q.q + 0.032],
+        [q.x - q.q - 0.032, q.x - q.q - 0.014, q.z - q.q - 0.014, q.z + q.q + 0.014],
+        [q.x + q.q + 0.014, q.x + q.q + 0.032, q.z - q.q - 0.014, q.z + q.q + 0.014],
+      ])
+        kasten(w, a0, a1, -0.052, 0.01, z0, z1, null, 'rahmenholz', { cast: false });
       H.lochwand(
         'rahmenholz',
         q.x - q.q - 0.03,
@@ -478,7 +486,7 @@ export const HBAUM = (() => {
           w === 'l'
             ? [0, Math.cos((i / 28) * TAU), Math.sin((i / 28) * TAU)]
             : [Math.cos((i / 28) * TAU), 0, Math.sin((i / 28) * TAU)];
-      H.leiste('rahmenholz', kr, [0.09, 0.045], nach, { zu: true });
+      H.leiste('rahmenholz', kr, [0.12, 0.045], nach, { zu: true });
       // the tunnel between both boards
       H.leiste(
         'rahmenholz',
@@ -506,7 +514,7 @@ export const HBAUM = (() => {
       ['v', FV],
     ]) {
       const c = { cast: false },
-        fr = (a, b, z0, z1, p = -0.02, t = 0.05, m = 'rahmenholz') => kasten(w, a, b, p, t, z0, z1, null, m, c);
+        fr = (a, b, z0, z1, p = -0.052, t = 0.05, m = 'rahmenholz') => kasten(w, a, b, p, t, z0, z1, null, m, c);
       K.teil('Fensterrahmen', w);
       fr(q.a0 - 0.05, q.a1 + 0.05, q.s - 0.05, q.s + 0.02);
       fr(q.a0 - 0.05, q.a1 + 0.05, q.h - 0.02, q.h + 0.05);
@@ -536,7 +544,7 @@ export const HBAUM = (() => {
       [door.a1, door.a1 + 0.08, ZP, door.h + 0.08],
       [door.a0, door.a1, door.h, door.h + 0.08],
     ])
-      kasten('v', a, b, -0.022, CLD + F + 0.02, z0, z1, null, 'rahmenholz', { cast: false });
+      kasten('v', a, b, -0.052, CLD + F + 0.02, z0, z1, null, 'rahmenholz', { cast: false });
     K.fl('Türen und Fenster', `Brettertür ${Math.round(dW * 100)} × ${Math.round(dH * 100)} cm mit Herz`, 1, 'Stück');
     const doors = [
       {
