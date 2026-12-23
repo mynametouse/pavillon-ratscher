@@ -32,16 +32,19 @@ Nicht doppelt: Was gerade reif ist, steht in „Gartenjahr: Ernte“, was wann b
 | `gg/gg_waldgarten.js` (GGWALD) | das Fenster: sammelt Pflanzen (`p:<Nr>`), Bäume von heute (`b:<Nr>`), Gebautes (`g:<Nr>`), fragt `GPWALD.rechne`, zeichnet die Seiten, setzt |
 | `gg/gg_waldgarten_rein.js` (GGWALDREIN) | rein: welche Linien, wie sie sich biegen, Teller, Zahlen in Worten |
 | `gg/gg_waldgarten_schnitt.js` (GGWALDSCHNITT) | rein: der Schnitt durch den Garten |
-| `gg/gg_waldgarten_bild.js` (GGWALDBILD) | kleine Bilder: Pflanzen von ihren Karten, Ernte aus ihren Modellen, 16 Tiere aus den Körpern, die durch den Garten laufen, 22 kleine gezeichnet |
+| `gg/gg_waldgarten_bild.js` (GGWALDBILD) | kleine Bilder: Pflanzen von ihren Karten, Ernte aus ihren Modellen, 16 Tiere aus den Körpern, die durch den Garten laufen, 27 kleine gezeichnet |
 | `gg/gg_waldgarten_netz.js` (GGWALDNETZ) | die Linien über dem Bild (SVG), in allen drei Ansichten; rechnet nur, wenn sich Blick oder Linien ändern |
 | `shell/css/gg_waldgarten.css` | Aussehen |
 
+- **Beete zählen mit** (`beetPaare`): `GPWALD` kennt einzelne Pflanzen, ein Beet ist ein Ding mit vielen Arten. Für „Miteinander“ werden ihm bis zu vier Arten je Beet als Pflanzen gezeigt, an der Stelle
+  des Beets, die dem nächsten Baum oder Strauch am nächsten liegt; was es über sie sagt, gilt für das Beet. Über ihr Licht sagt es dort nichts, das wäre ungerecht.
+- **Lücken in einem Satz** (`GGWALDREIN.kurzSatz`, `knapp`): zugeklappt steht nur, was los ist, immer als ganzer Satz; der volle Text kommt beim Überfahren und beim Aufklappen.
 - **Vor dem ersten Öffnen passiert nichts:** keine Datei geladen, nichts gerechnet, kein Zeichenaufruf mehr. Zu ist zu: keine Linie, kein Takt.
 - **Von außen:** `GG.tue('waldgarten')` (letzter Reiter), `GG.tue('miteinander' | 'essen' | 'tiere' | 'aufbau')`, `GGWALD.setze({ id, o, n })`.
 - **Solange „Miteinander“ über eine gewählte Pflanze spricht,** sind ihre Eigenschaften rechts bis auf den Namen eingeklappt (`GG.melde({ spricht })`, ein Klick klappt sie auf).
 
 ## Tests
 
-- `test/unit/v27_waldgarten.test.mjs`: Linien, Gruppen, Teller, Zahlen in Worten, Schnitt, jedes Tier hat sein Bild.
+- `test/unit/v27_waldgarten.test.mjs`: Linien, Gruppen, Teller, Zahlen in Worten, Schnitt, jedes Tier aus `waldgarten.json` hat sein Bild.
 - `test/unit/v26_werkzeuge.test.mjs`, `test/v26_werkzeuge.py`: zehn Werkzeuge, alte Namen führen weiter hin.
-- `test/v27_waldgarten.py`: das Fenster mit der echten Maus bei 1280 × 631, leerer Garten und kleiner Waldgarten, alle Seiten mit Bildern.
+- `test/v27_waldgarten.py`: das Fenster mit der echten Maus bei 1280 × 631, leerer Garten, kleiner Waldgarten und der fertige Garten „Waldgarten“, alle Seiten mit Bildern.
