@@ -25,7 +25,7 @@ export const GBGAERTEN = [
     beste: [30, 18, 22],
     zeig: ['waldlichtung', 'tafelrund'],
     sicht: 'vorn',
-    etwa: [12800, 15],
+    etwa: [12500, 15],
     name: 'Waldgarten',
     such: 'Permakultur Selbstversorger Selbstversorgung essbar ernähren Ökosystem Gilde Mischkultur Obst Beeren Nüsse Kräuter Insekten Tiere wenig Arbeit',
     idee: 'Eine Lichtung in der Sonne, ringsum Inseln aus Obst, Beeren und Kräutern, die einander helfen.',
@@ -288,7 +288,7 @@ export const GBGAERTEN = [
     zeig: ['teichplatz', 'tafelrund'], // (v25-stimmig: the deck by the pond’s path; at the brook there is no room for a bench of one’s own)
     bild: true,
     sicht: 'hinten',
-    etwa: [7100, 16],
+    etwa: [7200, 16],
     name: 'Bachgarten',
     idee: 'Vorn der Bach, hinten der Teich, dazwischen ein Weg: In diesem Garten kommt man immer ans Wasser.',
     kurz: 'Uferwiese, Teich, Plätze am Wasser',

@@ -63,6 +63,7 @@ if (k > 0) {
     site = lies('test/unit/fixtures/garten_site_echt.json'),
     db = GPMODEL.index({ pflanzen: P('pflanzen.json'), regeln: P('regeln.json'), gilden: P('gilden.json') });
   await M('gbau/gb_innen.js');
+  await M('gg/gg_szenen_dinge.js'); // (the corners' own things too, as in the page: without them another garden comes out)
   G.dinge = GGDATEN;
   for (const g of GBGAERTEN) {
     const i = G.erzeuge({ site, db, gestalt: g.id, seed: g.beste[0], zeit: 1e9 }),
