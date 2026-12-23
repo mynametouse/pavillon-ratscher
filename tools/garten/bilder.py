@@ -35,6 +35,7 @@ MAX_ALLE = 16 * 1024 * 1024     # all together – about 600 pictures (3 MB in t
 PLATZ = (30.0, -19.0)           # site metres: the meadow east of the garden, between its fence, the brook and the paddock
 BLICK = 50.0                    # compass direction the camera looks to: meadow, the brook's bank, the track, the field – no tree, no building
 ZEIT = 15 + 20 / 60             # game clock (1 June): the sun (232°, 52° high) stands behind the camera – fronts lit, the side a little less
+ZEIT_ART = {'heutebaum': 12.0}  # v27-arten: trees at noon (sun 147°, 58° high): lit from the side a crown has depth and its own green, lit from the front it is pale and flat
 WIESE_TAG = 174                 # day of the year for the vegetation only (23 June): this meadow is cut for hay between day 166 and 172,
                                 # then it is short and calm – on 1 June it stands 0.7 m high, in flower, and hides a bench
 WIESE_FREI = 0.75               # … checked at the start of every run: a box 40 cm high must stand this free at the place
@@ -670,7 +671,8 @@ window.BT = (() => {
   }
   // v27-arten: the thing sharp, what lies behind it soft, as a lens shows a tree in a meadow – read more easily as small as a card, and half the bytes.
   // What differs between the picture with it and the one without stays (its shadow, too)
-  function weich(r) {
+  // (box: the share of the frame the tree fills – beside it, above the grass, what differs is a car on the road or a crow: that goes soft with the meadow)
+  function weich(r, box) {
     const neu = () => Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true });
     const g = neu(), A = S.pic.mit.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H), O = S.pic.ohne.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data, a = A.data;
     g.filter = `blur(${r}px)`;
@@ -679,7 +681,8 @@ window.BT = (() => {
     const b = g.getImageData(0, 0, W, H).data, m = neu(), M = m.createImageData(W, H);
     for (let i = 0; i < a.length; i += 4) {
       const d = Math.max(Math.abs(a[i] - O[i]), Math.abs(a[i + 1] - O[i + 1]), Math.abs(a[i + 2] - O[i + 2]));
-      M.data[i + 3] = Math.max(0, Math.min(255, (d - 12) * 9));
+      const k = i / 4, neben = box && Math.abs((k % W) - W / 2) > (box[0] / 2 + 0.04) * W && k < W * H * 0.62;
+      M.data[i + 3] = neben ? 0 : Math.max(0, Math.min(255, (d - 12) * 9));
     }
     // (the mask a pixel wider and soft: no edge of the old meadow round the leaves, no holes between them)
     m.putImageData(M, 0, 0);
@@ -1028,6 +1031,9 @@ def main(argv):
                     E("(async () => { BT.tag0 = DN.e0; DN.e0 = Date.UTC(2026, 7, 20) / 864e5 - Math.floor(CLOCK.t / 1440); DN.update(true); const id = GBAU.add('pf-erntearm', 0, 60, { az: 0, o: {} }); BT.step(2); await GBSTAUDE.fertig(); BT.step(2); await GBSTAUDE.fertig(); GBAU.remove(id); BT.step(2); return true; })()")
                 elif E("BT.tag0 !== undefined"):
                     E("DN.e0 = BT.tag0; BT.tag0 = undefined; DN.update(true); BT.step(2)")
+                stunde = a.zeit if a.zeit != ZEIT else ZEIT_ART.get(e['art'], ZEIT)
+                if E('BT.stunde') != stunde and (E('BT.stunde') is not None or stunde != ZEIT):
+                    E(f"BT.stunde = {stunde}; CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + {stunde} * 60; DN.update(true); BT.step(40)")
                 if e['art'] == 'moebel' and not pg.evaluate(f"BT.hole({json.dumps(e['id'])})"):
                     return None, ['Modell nicht geladen'], None
                 for dw in AUSWEICH:
@@ -1104,7 +1110,7 @@ def main(argv):
                     continue
                 grenze = MAX_BYTES
                 if e['art'] == 'heutebaum':
-                    E('BT.weich(5)')
+                    E(f"BT.weich(5, {json.dumps(R['fuell'])})")
                     slot, grenze = 'weich', 13000
                 j = J(f"BT.jpeg('{slot}', {BREIT}, {HOCH}, {grenze})")
                 data = base64.b64decode(j['url'].split(',')[1])
