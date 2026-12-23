@@ -27,6 +27,7 @@ import { FSPAENE } from '../fert/fert_spaene.js';
 import { FTON } from '../fert/fert_ton.js';
 import { FABLAUF } from '../fert/fert_ablauf.js';
 import { GGFARM } from './gg_fertigung_arm.js';
+import { GGFHAND } from './gg_fertigung_haende.js';
 // one picture dissolves into the next where the page can do that (natur-erleben), else the change is at once
 export const FBLENDE = fn =>
   window.BLENDE && window.BLENDE.ueber
@@ -107,6 +108,8 @@ export const GGFRAESE = (() => {
     const p = FBAHN.platz(B)[0];
     ort(p[0], p[1], Z0, o.position);
     G.add(o);
+    // the cams one turns with the key: right, then behind
+    g.nocken = q.nocken && [q.nocken.x[0], q.nocken.y[0]].map(e => [p[0] + e[0], p[1] + e[1], Z0 + 0.012]);
     // hoses and cables hang in bows that follow every move (fert/fert_leitung.js)
     g.leitung = FLEIT.neu();
     g.leit = FSTOFF.gruppe(g.leitung.netze, 'leit');
@@ -169,6 +172,7 @@ export const GGFRAESE = (() => {
     if (key === Q.was) return;
     Q.was = key;
     Q.t = S.uhr;
+    if (tipp < 1 && S.lauf) FTON.klang('taste', 0.5);
     const x = Q.x,
       text = (t, a, b, g, c, fett = 500, r = 'left') => {
         x.font = `${fett} ${g}px ui-monospace, Menlo, Consolas, monospace`;
@@ -395,12 +399,8 @@ export const GGFRAESE = (() => {
     for (const m of R.leit.children)
       m.geometry.attributes.position.needsUpdate = m.geometry.attributes.normal.needsUpdate = true;
   }
-  const _t = v3(),
-    _n1 = v3(),
-    _n2 = v3(),
-    _c = v3(),
-    _d = v3(),
-    _q = new THREE.Quaternion();
+  const _c = v3(),
+    _d = v3();
   // ---------------------------------------------------------------- everything to its place ----------------------------------------------------------------
   const PV = v3(),
     PN = v3();
@@ -429,10 +429,9 @@ export const GGFRAESE = (() => {
       }
     }
     biege(w);
-    // the side clamps: the right one closes to the left (+x), the rear one to the front (+y)
-    const auf = W.HUB * (1 - klemmt());
-    ort(-auf, 0, 0, R.spann.spannX.position);
-    ort(0, -auf, 0, R.spann.spannY.position);
+    // the side clamps: the right ones close to the left (+x), the rear ones to the front (+y)
+    ort(-W.HUB * (1 - klemmt(0)), 0, 0, R.spann.spannX.position);
+    ort(0, -W.HUB * (1 - klemmt(1)), 0, R.spann.spannY.position);
     brettOrt(P, w);
     return w;
   }
@@ -440,12 +439,18 @@ export const GGFRAESE = (() => {
     const s = S.prog.schritte.find(q => q.id === id);
     return s ? clamp((S.t - s.t0) / s.t, 0, 1) : 0;
   };
-  // 1: the clamps hold the board (first the right one – both share one hand)
-  const klemmt = () =>
-    glatt(nach('spannen-A') * 1.3) -
-    glatt(nach('loesen-A') * 1.3) +
-    glatt(nach('spannen-B') * 1.3) -
-    glatt(nach('loesen-B') * 1.3);
+  // 1: the clamps hold the board. Hands turn the right ones first (i 0), then the rear ones (1), compressed air moves all of them at once
+  const klemmt = i => {
+    const t = n => (S.arm ? glatt(n * 1.3) : glatt((n * 2 - i - 0.22) / 0.6));
+    return t(nach('spannen-A')) - t(nach('loesen-A')) + t(nach('spannen-B')) - t(nach('loesen-B'));
+  };
+  // which cam is turned just now: its place, how far this one is through
+  function griff() {
+    const s = WO.s;
+    if (!s || !s.hand || !R.nocken || (s.art !== 'spannen' && s.art !== 'loesen')) return null;
+    const i = WO.anteil < 0.5 ? 0 : 1;
+    return { i, p: R.nocken[i], t: WO.anteil * 2 - i };
+  }
   // the board: from the little table into the corner; out, over, into the same corner again; back to the little table, groove up. On the table its length lies
   // along x, in the machine along y (a quarter turn, th). It comes down a finger's breadth beside the stop and is pushed against it
   const VIERTEL = PI / 2;
@@ -569,7 +574,13 @@ export const GGFRAESE = (() => {
     }
     if (art === 'auto' || S.fertig) art = FBLICK.art(w.s, { arm: S.arm, fertig: S.fertig });
     S.blick = art;
-    const q = FBLICK.auge(art, w, S.prog, { uhr: S.uhr, brett: [b.x, -b.z, b.y], tisch: [WAG.x, WAG.y, WAG.z] });
+    const g = griff(),
+      q = FBLICK.auge(art, w, S.prog, {
+        uhr: S.uhr,
+        brett: [b.x, -b.z, b.y],
+        tisch: [WAG.x, WAG.y, WAG.z],
+        nocke: g && g.p,
+      });
     ort(...q.p, K.sp);
     ort(...q.z, K.sz);
     K.fov = q.fov;
@@ -657,74 +668,25 @@ export const GGFRAESE = (() => {
       K.da = true;
       return;
     }
-    const k = 1 - Math.exp(-dt * (S.kam === 'hand' ? 14 : S.blick === 'traegt' || S.blick === 'person' ? 3.4 : 2.4));
+    const k = 1 - Math.exp(-dt * (S.kam === 'hand' ? 14 : S.blick === 'traegt' || S.blick === 'griff' ? 3.6 : 2.4));
     K.pos.lerp(K.sp, k);
     K.ziel.lerp(K.sz, k);
     if (S.kam !== 'hand') K.fj += abs(K.fov - K.fj) < 0.05 ? K.fov - K.fj : (K.fov - K.fj) * k;
   }
   // ---------------------------------------------------------------- hands ----------------------------------------------------------------
-  // while a board is carried and the view is that of the one who stands there: both hands under its edges left and right, open, the thumbs up along the edge
-  // (gg/gg_ernte_hand.js). As long as an arm would not reach, there is none
-  const HR = { p: v3(), z: v3(), y: v3(), pose: 'cradle' },
-    HL = { p: v3(), z: v3(), y: v3(), pose: 'cradle' };
-  let haendeAn = false;
+  // (gg/gg_fertigung_haende.js) only while the view is that of the one who works there
   function haende(dt) {
-    const HD = window.GGERNTEHAND,
-      s = WO.s,
-      u = S.traegt && s && s.t ? (S.t - s.t0) / s.t : 0,
-      da = HD && S.haende !== false && S.traegt && S.kam === 'auto' && s.art === 'mensch' && u > 0.05 && u < 0.95;
-    if (!da) {
-      if (haendeAn) {
-        haendeAn = false;
-        HD.aus();
-      }
-      return;
+    const s = WO.s,
+      u = WO.anteil,
+      da = S.haende !== false && S.kam === 'auto' && !S.fertig && s && s.hand && !S.arm;
+    if (da && S.traegt && s.art === 'mensch' && u > 0.05 && u < 0.95) {
+      R.G.updateMatrixWorld(true);
+      return GGFHAND.tragen(N.o, { l: S.prog.R.l / 2000, b: S.prog.R.b / 2000, m: S.feld.T / 2000, u }, dt);
     }
-    R.G.updateMatrixWorld(true);
-    const l = S.prog.R.l / 2000,
-      b = S.prog.R.b / 2000,
-      m = S.feld.T / 2000;
-    // before it is lifted and after it is laid down the hands come and go from the side
-    const weg = 0.16 * (1 - glatt((u - 0.03) / 0.05)) + 0.16 * glatt((u - 0.93) / 0.05);
-    N.o.getWorldQuaternion(_q);
-    // the board as it lies before the eyes: its long and its short direction, to the right and away from the one who looks. One holds it at its left and right
-    // edge, nearer to oneself than its middle
-    const re = _n2.set(1, 0, 0).applyQuaternion(cam.quaternion).setY(0).normalize(),
-      zu = _t.set(0, 0, 1).applyQuaternion(cam.quaternion).setY(0).normalize(),
-      a1 = _n1.set(1, 0, 0).applyQuaternion(_q),
-      a2 = _d.set(0, 0, 1).applyQuaternion(_q),
-      d1 = a1.dot(re),
-      d2 = a2.dot(re),
-      vor = 0.42 * (l * abs(a1.dot(zu)) + b * abs(a2.dot(zu))),
-      c1 = vor * a1.dot(zu),
-      c2 = vor * a2.dot(zu),
-      rand = sd =>
-        min(
-          abs(d1) > 0.08 ? (l * sd * Math.sign(d1) - c1) / (sd * d1) : 9,
-          abs(d2) > 0.08 ? (b * sd * Math.sign(d2) - c2) / (sd * d2) : 9
-        );
-    for (const [h, sd] of [
-      [HR, 1],
-      [HL, -1],
-    ]) {
-      const w = min(0.4, rand(sd)) * sd,
-        u = c1 + w * d1,
-        v = c2 + w * d2;
-      N.o.getWorldPosition(h.p);
-      h.p.addScaledVector(a1, u).addScaledVector(a2, v);
-      h.p.addScaledVector(re, sd * (0.004 + weg));
-      // under its lower edge, whichever face looks down just now
-      h.p.y -= m * 0.6;
-      // the wrist: outside, behind and below
-      h.z.copy(re).multiplyScalar(sd * 0.62);
-      h.z.y -= 0.34;
-      h.z.addScaledVector(_t, 0.72).normalize();
-      // the index side looks forward
-      h.y.copy(_t).multiplyScalar(-1);
-      h.y.y += 0.25;
-      h.y.normalize();
-    }
-    haendeAn = HD.zeig({ R: HR, L: HL }, dt) || haendeAn;
+    const g = da && griff();
+    if (g) return GGFHAND.drehen(R.G, g.p, g.t, dt);
+    if (da && s.art === 'eingeben') return GGFHAND.tippen(R.G, u, dt);
+    GGFHAND.aus();
   }
   // ---------------------------------------------------------------- light ----------------------------------------------------------------
   // two of the lamps the game has anyway: the band under the beam and one over one's shoulder while it works, both over the finished board at the end
@@ -949,11 +911,13 @@ export const GGFRAESE = (() => {
     }
     return '';
   }
+  // the small line below: with what it works
   const technik = s => {
     const q = FBAHN.WZ[s.wz];
-    return s.art === 'bahn' && !s.messen
-      ? `${wer(s.wz)} ${s.wz === 'kehl' ? 'R ' + S.B.rr : s.wz === 'fase' ? FBRETT.schraeg(S.B) + '°' : q.mass}, ${q.rpm.toLocaleString('de-DE')} je min, ${(q.vf / 1000).toFixed(1).replace('.', ',')} m/min`
-      : '';
+    if (s.messen) return 'Dafür braucht es ein eigenes Messprogramm';
+    if (s.art !== 'bahn') return '';
+    const mass = s.wz === 'kehl' ? 'R ' + S.B.rr : s.wz === 'fase' ? FBRETT.schraeg(S.B) + '°' : q.mass;
+    return `${wer(s.wz)} ${mass}, ${q.rpm.toLocaleString('de-DE')} je min, ${(q.vf / 1000).toFixed(1).replace('.', ',')} m/min`;
   };
   // ---------------------------------------------------------------- the strip ----------------------------------------------------------------
   let EL = null;
@@ -1055,7 +1019,9 @@ export const GGFRAESE = (() => {
       zahl = (v, n) => v.toLocaleString('de-DE', { maximumFractionDigits: n }),
       std = z =>
         z.w >= 1440 ? `${zahl(z.w / 1440, 0)} ${z.w >= 2880 ? 'Tage' : 'Tag'}` : `${zahl(z.w / 60, 1)} Stunden`;
-    return `<div><b>${zahl(P.maschine / 60, 0)}</b><span>Minuten<br>Maschine</span></div><div><b>${zahl(P.mensch / 60, 1)}</b><span>Minuten<br>${S.arm ? 'Greifarm' : 'Hand'}</span></div><div><b>${zahl(J.warten / 1440, 0)}</b><span>Tage warten: Leim ${std(J.S.leimen)},<br>ruhen ${std(J.S.trocknen)}, Öl ${std(J.S.oelen)}</span></div>`;
+    // (where the arm serves it nobody has a hand in it: its own minutes stand there)
+    const arm = P.schritte.reduce((n, s) => n + (s.arm ? s.t : 0), 0);
+    return `<div><b>${zahl((P.maschine - arm) / 60, 0)}</b><span>Minuten<br>Maschine</span></div><div><b>${zahl((P.mensch + arm) / 60, 1)}</b><span>Minuten<br>${S.arm ? 'Greifarm' : 'Hand'}</span></div><div><b>${zahl(J.warten / 1440, 0)}</b><span>Tage warten: Leim ${std(J.S.leimen)},<br>ruhen ${std(J.S.trocknen)}, Öl ${std(J.S.oelen)}</span></div>`;
   }
   const FARB = { bahn: 'b', wechsel: 'w' };
   function leiste(alles) {
@@ -1223,8 +1189,8 @@ export const GGFRAESE = (() => {
     S.an = false;
     S.lauf = false;
     FTON.still();
-    if (haendeAn && window.GGERNTEHAND) window.GGERNTEHAND.aus();
-    haendeAn = false;
+    GGFHAND.aus();
+    GGFHAND.loese();
     CAMSET.fn = MAG.vor;
     CAMSET.schatten = MAG.schatten;
     cam.fov = MAG.cam.fov;

@@ -4,7 +4,7 @@
 //   FTEILE.werkzeug(id, { r, winkel, rund })   { netze, L }  id: plan kehl fase rund taster – part „wz“: the nose at z = L, the tip at z = 0, cone and stud above
 //                                the nose. The edges are ground for a spindle that turns clockwise seen from above. r: the groove’s radius (mm), winkel: of the
 //                                bevel (45 or 30°), rund: radius of the quarter-round (6 mm, as the program cuts it) – the shapes FFELD.WERK takes out of the wood
-//   FTEILE.klemmen(l, b)         { netze, HUB }  stop and clamps round a blank of l × b mm (l along y, b along x; its middle at 0/0, z = 0 the table): parts spann
+//   FTEILE.klemmen(l, b)         { netze, HUB, nocken }  stop and clamps round a blank of l × b mm (l along y, b along x; its middle at 0/0, z = 0 the table): parts spann
 //                                (stays), spannX (right, closes towards +x) and spannY (at the back, closes towards +y) – drawn closed, open they stand HUB away
 //   FTEILE.beistell(n), .TISCH   the little table beside it with n blanks that wait
 //   FTEILE.gestell(), .SAUGER, .SCHIRM, .GESTELL   the stand (part „fest“), the upper end of its hose, the face of its screen, the boxes it takes up
@@ -523,9 +523,14 @@ export const FTEILE = (() => {
     }
     // from behind: against the front stop, their feet reach to the next slot
     const s = -Y - max(...nut.filter(y => y < -Y - 0.066), -Y - 0.166);
-    for (const x of 2 * X < 0.26 ? [X - min(X, 0.09)] : [X - 0.065, X - 0.2])
-      wo(li * x, -Y, PI / 2, () => spanner(N, 'spannY', s, false));
-    return { netze: N.fertig(), HUB };
+    const quere = 2 * X < 0.26 ? [X - min(X, 0.09)] : [X - 0.065, X - 0.2];
+    for (const x of quere) wo(li * x, -Y, PI / 2, () => spanner(N, 'spannY', s, false));
+    // nocken: the middles of the cams one turns, on the table: the right ones, then the rear ones
+    return {
+      netze: N.fertig(),
+      HUB,
+      nocken: { x: paar.map(y => [-li * (X + 0.0385), y]), y: quere.map(x => [li * x, -Y - 0.0385]) },
+    };
   }
   // ---------------------------------------------------------------- the little table beside it ----------------------------------------------------------------
   // castors, two shelves of birch board; below lie blanks that wait. Its top is where one puts a board down: TISCH.h

@@ -1,7 +1,7 @@
 // ===================== V27c: from where one watches the router (FBLICK, pure) =====================
 // The eye for what happens just now, in the machine's frame (metres; +x the left of the one who stands before it, +y the front). Front left stands the screen, right of the
 // tool hangs the hose: one looks from the front, from the middle or a little from the right, never through the screen, never with the nose at it.
-//   FBLICK.art(s, { arm, fertig })     the kind of view for a step        .auge(kind, w, prog, { uhr, brett, tisch })   → { p: [x, y, z], z: [x, y, z], fov }
+//   FBLICK.art(s, { arm, fertig })     the kind of view for a step        .auge(kind, w, prog, { uhr, brett, tisch, nocke })   → { p: [x, y, z], z: [x, y, z], fov }
 //   FBLICK.frei(p, z, box, nah)        true: the line of sight does not go through the box, the eye is not nearer than `nah`
 import { FMASS } from './fert_mass.js';
 import { FTEILE } from './fert_mod_fraese_teile.js';
@@ -30,8 +30,10 @@ export const FBLICK = (() => {
                 ? 'traegt'
                 : s.art === 'eingeben'
                   ? 'schirm'
-                  : 'person';
-  function auge(kind, w, prog, { uhr = 0, brett = [0, 0, Z0], tisch = [0, 0, 0.7] } = {}) {
+                  : s.art === 'spannen' || s.art === 'loesen'
+                    ? 'griff'
+                    : 'person';
+  function auge(kind, w, prog, { uhr = 0, brett = [0, 0, Z0], tisch = [0, 0, 0.7], nocke = null } = {}) {
     const p = prog.platz[0],
       s = w.s;
     if (kind === 'schluss')
@@ -54,11 +56,17 @@ export const FBLICK = (() => {
     if (kind === 'zelle') return { z: [-0.66, 0.1, 0.96], p: [-0.42 + 0.14 * sin(uhr * 0.13), 2.35, 1.95], fov: 46 };
     // the whole machine while its axes look for their zero
     if (kind === 'start') return { z: [0.06, -0.02, 0.98], p: [-0.6 + 0.12 * sin(uhr * 0.2), 1.24, 1.52], fov: 46 };
-    if (kind === 'person') return { z: [p[0] * 0.6, p[1] + 0.02, Z0 + 0.03], p: [-0.12, 0.98, 1.5], fov: 48 };
+    if (kind === 'griff' && nocke) {
+      // over the clamp one turns: near enough for the hand with the key
+      const [x, y] = nocke;
+      return { z: [x, y + 0.02, Z0 + 0.035], p: [min(LINKS, x + 0.03), y + 0.36, Z0 + 0.4], fov: 50 };
+    }
+    if (kind === 'person' || kind === 'griff')
+      return { z: [p[0] * 0.6, p[1] + 0.02, Z0 + 0.03], p: [-0.12, 0.98, 1.5], fov: 48 };
     if (kind === 'schirm') {
       // before the screen: what one types in stands there
       const q = FTEILE.SCHIRM.p;
-      return { z: [q[0] - 0.02, q[1] - 0.05, q[2] - 0.05], p: [q[0] - 0.33, q[1] + 0.5, q[2] + 0.17], fov: 42 };
+      return { z: [q[0] - 0.02, q[1] - 0.05, q[2] - 0.05], p: [q[0] - 0.27, q[1] + 0.41, q[2] + 0.13], fov: 50 };
     }
     if (kind === 'rechen') {
       // over the board to the magazine: the changer comes down on its block, the sensor stands at the right
