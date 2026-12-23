@@ -89,7 +89,8 @@ export const GGVSORT = (() => {
     // inside a building: along its walls, clear of furniture and doors, the back to the wall
     function imHaus(typ, o, haus) {
       if (!haus) return null;
-      const q = GBKAT.opts(typ, o);
+      const q = GBKAT.opts(typ, o),
+        luft = GBKAT.typ(typ).vs.abstand || 0.12; // natur-waerme: a stove keeps its distance from the boards
       let best = null;
       for (const foot of haus.teile) {
         const az0 = achse(foot),
@@ -98,13 +99,13 @@ export const GGVSORT = (() => {
         for (let x = B[0]; x <= B[1]; x += 0.15)
           for (let y = B[2]; y <= B[3]; y += 0.15) {
             const tief = GBFORM.abstand(foot, x, y);
-            if (tief < q.d / 2 + 0.12 || tief > q.d / 2 + 0.45) continue;
+            if (tief < q.d / 2 + luft || tief > q.d / 2 + luft + 0.33) continue;
             for (let k = 0; k < 4; k++) {
               const az = (az0 + k * 90) % 360,
                 P = rechteck(x, y, az, q.w, q.d, 0.02),
-                hinten = GBFORM.welt({ x, y, az }, [[0, -q.d / 2 - 0.35]])[0];
+                hinten = GBFORM.welt({ x, y, az }, [[0, -q.d / 2 - luft - 0.23]])[0];
               if (GBFORM.drin(foot, hinten[0], hinten[1])) continue; // the back is not at the wall
-              if (P.some(p => GBFORM.abstand(foot, p[0], p[1]) < 0.09)) continue;
+              if (P.some(p => GBFORM.abstand(foot, p[0], p[1]) < Math.max(0.09, luft - 0.05))) continue;
               if (belegt.some(b => kreuzt(P, b)) || stehen.some(s => !s.haus && kreuzt(P, s.P)) || stoesst(P, K))
                 continue;
               const tuer = Math.min(9, ...tueren.map(t => Math.hypot(t[0] - x, t[1] - y)));
@@ -163,7 +164,45 @@ export const GGVSORT = (() => {
         b = BAUM.length ? GPSUN.shadeShare(x, y, 0.8, BAUM, 2026, mon, tag, 60).share : 0;
       return (1 - h) * (1 - b * laub);
     };
+    // the trade's own search knows roofs, walls and the shade of every month (vs/vs_strom_orte.js): the best place – a roof before the lawn when it brings
+    // nearly as much; the lawn stays free that way
+    function platzStrom({ typ, o }) {
+      if (typ !== 'vs-modul' || !window.VSORTE || !window.VSORTE.suche) return null;
+      let L = [];
+      try {
+        const q = GBKAT.opts(typ, o);
+        L = window.VSORTE.suche({ zahl: +q.anz, produkt: q.produkt, nach: 'winter' }) || [];
+      } catch (e) {
+        console.warn('gg_versorgung_ort', e);
+      }
+      // the lawn near the house as this search finds it, judged by the trade's own sum
+      const n0 = belegt.length,
+        eig = reiheRasen({ typ, o, n: 1 })[0];
+      belegt.length = n0;
+      if (eig) {
+        const e = window.VSORTE.ertrag({ typ, x: eig.x, y: eig.y, az: eig.az, o });
+        if (e) L.push({ art: 'boden', x: eig.x, y: eig.y, az: eig.az, o: {}, monat: e.monat });
+      }
+      const frei = L.filter(p => {
+        const q = GBKAT.opts(typ, Object.assign({}, o, p.o)),
+          P = rechteck(p.x, p.y, p.az, q.w, q.d, -0.05);
+        return !belegt.some(b => kreuzt(P, b)) && !stehen.some(s => !s.flach && !s.haus && kreuzt(P, s.P));
+      });
+      if (!frei.length) return null;
+      // what comes from November to February, less for a long cable
+      const h = N.wohnen ? N.wohnen.p : [0, 0],
+        w = p =>
+          (p.monat[10] + p.monat[11] + p.monat[0] + p.monat[1]) *
+          (p.art === 'dach' ? 1.18 : 1) *
+          (1 - 0.012 * Math.max(0, Math.hypot(p.x - h[0], p.y - h[1]) - 8)),
+        p = frei.sort((x, y) => w(y) - w(x))[0];
+      return merke({ typ, o: Object.assign({}, o, p.o), x: p.x, y: p.y, az: p.az });
+    }
     function reihe({ typ, o, n }) {
+      const S1 = Array.from({ length: n }, () => platzStrom({ typ, o }));
+      return S1.every(Boolean) ? S1 : reiheRasen({ typ, o, n });
+    }
+    function reiheRasen({ typ, o, n }) {
       const q = GBKAT.opts(typ, o),
         neig = q.neig ?? 35,
         az = (((270 + GPSUN.nord) % 360) + 360) % 360, // its face to true south
@@ -194,7 +233,7 @@ export const GGVSORT = (() => {
         if (n > 1) {
           // no room for all in one field: two smaller ones
           const a = Math.ceil(n / 2);
-          return reihe({ typ, o, n: a }).concat(reihe({ typ, o, n: n - a }));
+          return reiheRasen({ typ, o, n: a }).concat(reiheRasen({ typ, o, n: n - a }));
         }
         const e = draussen(typ, o, haus, 3, 25, { az });
         return e ? [e] : [];
@@ -216,9 +255,13 @@ export const GGVSORT = (() => {
       let q = null;
       if (wo === 'haus' || wo === 'werkstatt') {
         q = imHaus(typ, o, H);
-        // no room beside the furniture: the washhouse, at last close outside at the wall
-        const w2 = N.knoten.get('b:washhouse');
-        if (!q && w2) q = imHaus(typ, o, w2);
+        // no room beside the furniture: another building that is dry – a store rather where tools stand, water rather in the washhouse
+        const T = GBKAT.typ(typ),
+          weiter = (T.vs && T.vs.gewerk) === 'strom' ? ['holzhaus', 'garage', 'werkstatt', 'washhouse'] : ['washhouse'];
+        for (const k of weiter) {
+          const h = N.knoten.get('b:' + k);
+          if (!q && h && h !== H) q = imHaus(typ, o, h);
+        }
         if (!q && H) q = draussen(typ, o, H.p, 2, 9, { az: achse(H.foot) });
       } else if (wo === 'brunnen') {
         const p = N.knoten.get('h:pumpe');

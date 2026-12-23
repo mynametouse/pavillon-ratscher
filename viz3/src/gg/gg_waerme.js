@@ -25,19 +25,11 @@ export const GGWAERME = (() => {
     de = (v, n = 0) =>
       (+v).toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n }).replace('-', '−'),
     GRUND = { stoff: 'holzfaser', cm: '10', glas: 'zwei' };
-  // how often one is there: the tool „Versorgung“ knows (gg/gg_versorgung.js), else weekends for two
-  const nutzung = () => {
-    const V = window.GGVERSORGUNG || window.GGVERS,
-      n = V && (typeof V.nutzung === 'function' ? V.nutzung() : V.nutzung);
-    return VSNUTZ.ok(n || { wie: 'wochenende', leute: 2 });
-  };
+  // how often one is there, and what stands today: the tool „Versorgung“ knows (gg/gg_versorgung.js), else weekends for two
+  const nutzung = () => VSNUTZ.ok((window.GGVS && window.GGVS.stand.nutz) || { wie: 'wochenende', leute: 2 });
   const item = id => GBAU.state.items.find(q => q.id === id) || null;
-  const netz = () => {
-    const V = window.GGVERSORGUNG || window.GGVERS;
-    return VSKERN.netz(GBAU.state.items, GPLAN.site(), {
-      heute: V && V.heute ? (typeof V.heute === 'function' ? V.heute() : V.heute) : undefined,
-    });
-  };
+  const netz = () =>
+    VSKERN.netz(GBAU.state.items, GPLAN.site(), { heute: (window.GGVS && window.GGVS.stand.heute) || undefined });
   // the node of what is chosen: a planned house or a building of today
   const knotenId = s => (s.art === 'bestand' ? 'b:' + s.id : s.id);
   const istHaus = s => {
@@ -241,6 +233,11 @@ export const GGWAERME = (() => {
     // --- the year ---
     const wald = VSWHOLZ.wald();
     h += `<div class="gg-mono">Holz im Jahr</div><p class="gg-wa-satz"><b>${rm < 0.05 ? 'fast keins' : de(rm, 1) + ' Raummeter Fichte'}</b> · ${esc(wer)}${rm > 0.2 ? `, rund ${de(Math.max(2, VSWHOLZ.arbeit(rm).h))} Stunden Arbeit` : ''}. Die Klinge gibt jedes Jahr etwa ${de(wald.rm)} Raummeter Brennholz her, ohne weniger zu werden.</p>`;
+    if (S.glashaus) {
+      const J0 = jahrVon(Object.assign({}, S, { glas: 0, name: S.name + ' ohne Sonne' }), Q.length ? Q : [gedacht], nu);
+      if (J0.kwh > 50)
+        h += `<p class="gg-wa-satz">Die Sonne durchs Glas deckt <b>${de((1 - J.kwh / J0.kwh) * 100)} %</b> der Wärme im Jahr. Nachts geht sie wieder hinaus: Ein Steinboden und volle Wasserfässer heben sie bis zum Abend auf.</p>`;
+    }
     if (Q.length && J.deckung < 0.96)
       h += `<p class="gg-note warn"><span>An den kältesten Tagen reicht der Ofen nicht: ${de(J.deckung * 100)} % der Wärme kommen an.</span></p>`;
     // --- frost ---
@@ -460,6 +457,28 @@ export const GGWAERME = (() => {
     return h;
   }
 
+  // the wood shed of the library: what it holds and how far that goes
+  const istLager = s => s.art === 'bau' && (item(s.id) || {}).typ === 'holzlager';
+  function lagerHtml(s) {
+    const it = item(s.id);
+    if (!it) return '';
+    const o = GBKAT.opts(it.typ, it.o),
+      rm = VSWHOLZ.lager(o),
+      N = netz(),
+      nu = nutzung();
+    let braucht = 0;
+    for (const k of N.knoten.values()) {
+      if (!k.haus) continue;
+      const Q = VSWAERME.quellen(N, k.id),
+        S = Q.length ? VSWAERME.haus(N, k.id) : null;
+      if (S) braucht += jahrVon(S, Q, nu).rm;
+    }
+    let h = `<p class="gg-wa-satz">Fasst etwa <b>${de(rm, 1)} Raummeter</b> Scheite von 33 cm.</p>`;
+    if (braucht > 0.1)
+      h += `<p class="gg-wa-satz">Die Öfen im Entwurf brauchen <b>${de(braucht, 1)} Raummeter</b> im Jahr. ${rm >= braucht * 2 ? 'Es passen zwei Winter hinein: einer trocknet, einer brennt. So soll es sein.' : rm >= braucht ? 'Ein Winter passt hinein. Für das Holz, das noch trocknet, braucht es einen zweiten Platz, zum Beispiel einen Holzhausen.' : 'Das reicht nicht für einen Winter.'}</p>`;
+    return h;
+  }
+
   // ---------------- fire in the stoves of the plan ----------------
   const FEUER = new Map(); // item id → { sig, aid, key }
   const denke = (t, ms) => {
@@ -554,13 +573,21 @@ export const GGWAERME = (() => {
       ? 'Das Feuer brennt. An einem Januartag wird es hier trotzdem nicht 18 Grad: Es zieht durch die dünnen Wände.'
       : `Das Feuer brennt. An einem kalten Januarmorgen dauert es ${zeit(A)}, bis es warm ist.`;
   }
-  let acc = 0;
+  const S = { brennt: false, o: {} };
+  let acc = 0,
+    tt = 0;
   KERN.tick(dt => {
     const L = GBAU.state && GBAU.state.items;
     if (!L || (!FEUER.size && !L.some(it => /^vs-/.test(it.typ)))) return;
     acc += dt;
+    // the flames flicker with the frames that are drawn anyway
+    if (S.brennt) {
+      tt += dt;
+      GB3D.mat('vsw_flamme', S.o).emissiveIntensity = 1.6 + 0.35 * Math.sin(tt * 11.3) * Math.sin(tt * 6.1 + 1);
+    }
     if (acc < 0.3) return;
     acc = 0;
+    S.brennt = false;
     const da = new Set();
     for (const it of L) {
       const l = GB3D.LIVE.get(it.id);
@@ -569,6 +596,10 @@ export const GGWAERME = (() => {
       melde(it, l);
       const z = GGFEUER.zustand('vsw:' + it.id);
       flammen(it.id, !!z && z.brennt);
+      if (z && z.brennt) {
+        S.brennt = true;
+        S.o = l.B.o;
+      }
     }
     for (const id of [...FEUER.keys()]) if (!da.has(id)) weg(id);
   }, 'gg/gg_waerme');
@@ -598,6 +629,7 @@ export const GGWAERME = (() => {
       html: sicher(hausHtml),
       klick,
     });
+    G.eigenschaften.teil({ id: 'waerme-lager', order: 13, fuer: istLager, html: sicher(lagerHtml), klick });
     G.eigenschaften.teil({ id: 'waerme-geraet', order: 13, fuer: s => !!geraet(s), html: sicher(geraetHtml), klick });
   });
   return { hausHtml, geraetHtml, lage, nutzung, FEUER, morgen, flammen };

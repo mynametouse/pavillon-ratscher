@@ -3,3 +3,6 @@ garten_versorgung
 gartenbau
 garten_listen
 garten_griff
+natur_wasser
+natur_waerme
+natur_strom

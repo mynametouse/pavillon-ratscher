@@ -62,6 +62,7 @@ export const GB3D = (() => {
     // natur-waerme (to the end mark): plain colours, no new programs
     vsw_stein: () => P(0x8f8a80, { roughness: 0.75 }), // soapstone
     vsw_putz: () => P(0xe6dcc6, { roughness: 0.95 }), // lime plaster
+    vsw_klinker2: () => P(0x86473a, { roughness: 0.9 }),
     vsw_kachel: () => P(0x2f6d63, { roughness: 0.28 }),
     vsw_kachel2: () => P(0x3f8476, { roughness: 0.28 }),
     vsw_schiefer: () => MAT.slate,

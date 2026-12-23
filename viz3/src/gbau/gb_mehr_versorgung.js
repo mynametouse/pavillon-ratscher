@@ -171,8 +171,8 @@ export const VERSORGUNG = (() => {
     L.push(...VSGRUND.typen(H, FEST).filter(T => !da.has(T.vs.gewerk + ':' + T.vs.art)));
     for (const T of L) {
       if (T.vs && !T.ok) T.ok = geraetOk(T);
-      // a plain example without a product to buy needs no picture of its own in the library (gb_bilder.js)
-      if (T.vs && !T.vs.produkte && !T.vs.bild) T.ohneBild = true; // natur-wasser: bild – it has one all the same
+      // a plain stand-in needs no picture of its own in the library (gb_bilder.js)
+      if (T.vs && T.vs.grund) T.ohneBild = true;
     }
     L.push({
       id: 'leitung',
