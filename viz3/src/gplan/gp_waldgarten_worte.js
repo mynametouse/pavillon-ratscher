@@ -5,6 +5,7 @@
 //   GPWALDWORT.er(n) .ihm(n) .ihn(n)    „er“, „ihr“, „es“
 //   GPWALDWORT.art(n)                   'm' | 'f' | 'n' · .kennt(n) is it in the table (else taken for 'f': most plants are)
 //   GPWALDWORT.des(n)                   „des Apfels“, „der Haselnuss“ · .im([3, 6, 7, 8])  „im März und von Juni bis August“ · .anzahl(3) „drei“
+//   GPWALDWORT.viele(3, n, fall)        „drei Haselnüsse“, fall 'dem': „drei Haselnüssen“, „drei Pflanzen Bärlauch“; 1: with its article
 //   GPWALDWORT.liste(L)                 „Apfel, Birne und Quitte“ · .zahl(v, d) „3,5“ · .kg(v) „3,5 kg“ · .stunden(h) „6 Stunden“ · .prozent(v) „7 %“
 //   GPWALDWORT.monate([3, 4, 5, 10])    „März bis Mai und Oktober“
 export const GPWALDWORT = (() => {
@@ -114,6 +115,47 @@ export const GPWALDWORT = (() => {
       })
     );
   }
+  // more than one of them: [end of the noun, what stands there instead]. What is not here comes in „Pflanzen“: „drei Pflanzen Bärlauch“
+  const MEHR = [
+    ['wildapfel', 'wildäpfel'],
+    ['holzapfel', 'holzäpfel'],
+    ['apfel', 'apfelbäume'],
+    ['felsenbirne', 'felsenbirnen'],
+    ['birne', 'birnbäume'],
+    ['nuss', 'nüsse'],
+    ['baum', 'bäume'],
+    ['strauch', 'sträucher'],
+    ['busch', 'büsche'],
+    ['schneeball', 'schneebälle'],
+    ['hütchen', 'hütchen'],
+    ['holunder', 'holunder'],
+    ['liguster', 'liguster'],
+    ['speierling', 'speierlinge'],
+    ['ahorn', 'ahorne'],
+    ['dorn', 'dorne'],
+    ['pfirsich', 'pfirsiche'],
+    ['aronia', 'aronien'],
+    ['goumi', 'goumis'],
+    ['kohl', 'kohlköpfe'],
+    ...'tomate bohne erbse möhre kartoffel zwiebel blume beere kirsche linde eiche buche erle esche weide schlehe eibe kiefer lärche tanne fichte birke pappel ulme robinie kastanie hasel quitte mispel rose zwetsche mirabelle reneklode nektarine aprikose rebe traube pflaume narzisse ölweide'
+      .split(' ')
+      .map(w => [w, w + 'n']),
+  ].sort((a, b) => b[0].length - a[0].length);
+  // „zwei Haselnüsse“, after „mit“: fall 'dem' „zwei Haselnüssen“, „drei Rote Johannisbeeren“, „vier Pflanzen Bärlauch“
+  function viele(n, name, fall) {
+    if (n === 1) return fall === 'dem' ? dem(name) : fall === 'den' ? den(name) : der(name);
+    const t = teile(name),
+      k = t.nomen.toLowerCase(),
+      e = MEHR.find(q => k.endsWith(q[0])),
+      z = anzahl(n);
+    if (!e || (k.endsWith('kohl') && k !== 'kohl'))
+      return `${z} Pflanzen ${t.adj ? t.adj + { m: 'er', f: 'e', n: 'es' }[t.g] + ' ' : ''}${t.nomen}`;
+    let w = t.nomen.slice(0, t.nomen.length - e[0].length),
+      m = e[1];
+    if (!w || w.endsWith('-')) m = gross(m);
+    if (fall === 'dem' && !/[ns]$/.test(m)) m += 'n';
+    return `${z} ${t.adj ? t.adj + (fall === 'dem' ? 'en ' : 'e ') : ''}${w}${m}`;
+  }
   const WORT = [
       'kein',
       'ein',
@@ -138,6 +180,7 @@ export const GPWALDWORT = (() => {
     des,
     im,
     anzahl,
+    viele,
     er: wort('er', 'sie', 'es'),
     ihm: wort('ihm', 'ihr', 'ihm'),
     ihn: wort('ihn', 'sie', 'es'),

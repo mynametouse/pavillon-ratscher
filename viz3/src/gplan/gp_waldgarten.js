@@ -11,8 +11,10 @@
 //           site:     GPLAN.site() (boundary, buildings, brook or bach.line, trees, paths, nord),   jahr: 0 … 20 years from today,
 //           heute?, wer?, geraete?, gewohnt?: as pflege/pf_aufwand.js takes them,   schatten?: [{ foot, h, k }] further houses }
 //   GPWALD.rechne(ein) → {
-//     paare:     [{ a, b, wirkung: 'hilft' | 'stoert' | 'neutral', wodurch, staerke: 0 … 1, abstand_m, beide?, satz, grund?, beleg, zaehlt }]
+//     paare:     [{ a, b, wirkung: 'hilft' | 'stoert' | 'neutral', wodurch, staerke: 0 … 1, abstand_m, beide?, satz, grund?, beleg, zaehlt, menge?, klein?, gruppe }]
 //                a acts on b; the strongest first; zaehlt false: disputed, it is said and counts in no balance
+//                klein: true – too little for a sentence; gruppe: its place in
+//     gruppen:   [{ a: [keys], b: [keys], wirkung, wodurch, staerke, satz, beleg, zaehlt, beide?, klein? }]   the same many times, said once
 //     je:        { key: { name, stockwerk, alter, naehr: 'satt' | 'knapp' | 'hungert', licht: 'gut' | 'knapp' | 'dunkel', zuhell?, sonne_h (hours on 21 June),
 //                  sonne_h_10 (in ten years), n: { braucht, bekommt } (g nitrogen a year for each m² it covers), traegt: 0 … 1, kg, heute?, saetze: […] } }
 //     schichten: [{ id, name, stand: 'da' | 'duenn' | 'fehlt', keys, m2, satz }]        eight, from above down
@@ -21,7 +23,7 @@
 //                  verlauf: [{ jahr, kg, energie, eiweiss, vitc }] 1 … 20, mehr: [{ satz, id }], satz, ohne: [names whose food values are not known] }
 //     tiere:     [{ id, name, stand: 'wohnt' | 'kommt' | 'fehlt', satz, nuetzt, hat: […], fehlt: [{ satz, id }] }]
 //     bluete:    { monate: [12 × { wert, wer: [names] }], luecken: [months] }
-//     boden:     { satz, bedeckt: 0 … 1 | null, offen_m2, kompost_l }        arbeit: { std_jahr, std_woche, erst, mon: [12], groesste: [{ name, h }], satz }
+//     boden:     { satz, bedeckt: 0 … 1 | null, offen_m2, kompost_l }        arbeit: { std_jahr, std_woche, erst, pflanzen?: { jung, reif } (hours), mon: [12], groesste: [{ name, h }], satz }
 //     saetze:    { gut: [{ satz, keys }], fehlt: [{ satz, keys, luecke }], kurz } }
 //   GPWALD.essen(ein, jahr)          → essen of another year, without the pairs again (the slider)
 //   GPWALD.luecken(ein)              → as in rechne, each with a place already
@@ -32,11 +34,13 @@ import { GPMODEL as M } from './gplan_model.js';
 import { GPJAHRE as J } from './gp_jahre.js';
 import { GPJDAT } from './gp_jahre_daten.js';
 import { GPEDAT } from './gp_ernte_daten.js';
+import { GBBESTREIN } from '../gbau/gb_bestand_rein.js';
 import { PFAUF } from '../pflege/pf_aufwand.js';
 import { GPWALDSCHEMA as SCH } from './gp_waldgarten_schema.js';
 import { GPWALDWORT as T } from './gp_waldgarten_worte.js';
 import { GPWALDLICHT as L } from './gp_waldgarten_licht.js';
 import { GPWALDESSEN as EB } from './gp_waldgarten_essen.js';
+import { GPWALDGRUPPEN as GR } from './gp_waldgarten_gruppen.js';
 import { GPWALDTIERE as TI } from './gp_waldgarten_tiere.js';
 import { GPWALDLUECKEN as LU } from './gp_waldgarten_luecken.js';
 export const GPWALD = (() => {
@@ -187,7 +191,7 @@ export const GPWALD = (() => {
       tree: 'Laubbaum',
     };
   const kurz = n => String(n).replace(/\s*\((?!männ|weib).*?\)/, '');
-  let ARTEN = null; // GBBESTREIN.ARTEN, handed in by whoever has it (no import: this file is read in the worker too)
+  const ARTEN = GBBESTREIN.ARTEN || {};
   let LETZT = null;
   function stand(ein) {
     const D = daten(ein.daten),
@@ -218,14 +222,13 @@ export const GPWALD = (() => {
       B = [];
     roh.forEach((e, i) => {
       if (!Number.isFinite(e.x) || !Number.isFinite(e.y) || !(e.h > 0)) return;
-      const A = (ARTEN && ARTEN[e.art]) || {},
+      const A = ARTEN[e.art] || {},
+        buch = (D.wald && D.wald.arten) || {},
         id = e.id || A.pflanze || HEUTEART[e.art] || null,
         p = id && (db.byId.get(id) || db.list.find(q => q.id.startsWith(id + '-')) || null),
-        w = p
-          ? D.W(p.id)
-          : D.wald && D.wald.arten && D.wald.arten[id]
-            ? Object.assign(ausPflanze(null), D.wald.arten[id])
-            : ausPflanze(null);
+        // (a birch or a spruce is in no plant list, but waldgarten.json may know what it gives)
+        k = [id, e.art].find(q => q && Object.prototype.hasOwnProperty.call(buch, q)),
+        w = p ? D.W(p.id) : k ? Object.assign(ausPflanze(null), buch[k]) : ausPflanze(null);
       B.push({
         key: String(e.key ?? 'b:' + i),
         p,
@@ -248,6 +251,7 @@ export const GPWALD = (() => {
         name: e.name || e.typ,
         x: e.x,
         y: e.y,
+        az: e.az,
         o: e.o || {},
         P: e.P || null,
         arten: e.arten || null,
@@ -260,6 +264,7 @@ export const GPWALD = (() => {
       sig.push(e.key, e.typ, r2(e.x || 0), r2(e.y || 0), r2(e.m2 || 0), e.arten ? JSON.stringify(e.arten) : '');
     const kisten = [
       ...(S.buildings || []).map(b => ({ foot: b.foot, h: b.h || 2.5, k: 1, name: b.name, g: b.g })),
+      ...X.map(schatten).filter(Boolean),
       ...(ein.schatten || []),
     ];
     const key =
@@ -270,6 +275,32 @@ export const GPWALD = (() => {
       (S.nord ?? '');
     if (LETZT && LETZT.key === key && LETZT.D === D) return Object.assign(LETZT, { ein, S });
     return (LETZT = { key, D, S, P, B, X, kisten, ein, lauf: L.lauf(S.nord), J: new Map(), E: new Map() });
+  }
+  // a planned house, a hedge, a wall as a box of its height (the exact roofs: gp_sonnenkarte.js)
+  const HAUS =
+      /^(laube|pulthaus|kubus|blockhaus|schuppen|sauna|orangerie|anbau-raum|schaeferwagen|jurte|rundhaus|teehaus|fass-sauna|werkschuppen)/,
+    WAND = { hecke: 1.8, wildhecke: 2.5, 'hecke-frei': 1.8, sichtschutz: 1.8 };
+  function schatten(e) {
+    const haus = HAUS.test(e.typ),
+      h = haus ? 2.9 : WAND[e.typ] ? +e.o.h || WAND[e.typ] : 0;
+    if (!h || !Number.isFinite(e.x)) return null;
+    let P = e.P;
+    if (!P) {
+      const a = (((e.az ?? 90) || 0) * PI) / 180,
+        c = Math.sin(a),
+        s = Math.cos(a),
+        w = (+e.o.w || 3) / 2,
+        d = (+e.o.d || 1) / 2;
+      P = [
+        [-w, -d],
+        [w, -d],
+        [w, d],
+        [-w, d],
+      ].map(([lx, ly]) => [e.x + lx * c - ly * s, e.y + lx * s + ly * c]);
+    }
+    // (a long curved hedge: every third point does)
+    if (P.length > 40) P = P.filter((_, i) => i % 3 === 0);
+    return { foot: P, h, k: haus ? 1 : 0.85, name: e.name, g: T.art(e.name) };
   }
   // the share two circles have in common, as m²
   function linse(a, b, d) {
@@ -502,7 +533,10 @@ export const GPWALD = (() => {
             ? 0.5 + (0.5 * (k.sonne - mind)) / max(0.1, gut - mind)
             : max(0.1, (0.5 * k.sonne) / max(0.1, mind));
       k.partner = befruchtet(K, k);
-      k.traegt = fl * { satt: 1, knapp: 0.85, hungert: 0.6 }[k.naehr] * (k.partner ? k.partner.k : 1);
+      // (in this valley the blossom of the early ones freezes in some springs: reckoned with seven years out of ten)
+      k.frost = !!(k.holz && k.p.bluete && k.p.bluete.spaetfrost === 'hoch');
+      k.traegt =
+        fl * { satt: 1, knapp: 0.85, hungert: 0.6 }[k.naehr] * (k.partner ? k.partner.k : 1) * (k.frost ? 0.7 : 1);
     }
     const R = { t, K, nP, kron, bed, kompost: topf0, rest: topf };
     if (Z.J.size > 24) Z.J.clear();
@@ -575,8 +609,10 @@ export const GPWALD = (() => {
             b,
             'hilft',
             'stickstoff',
-            q * 3,
-            `${T.gross(T.der(name(a, b)))} gibt ${T.dem(name(b, a))} Stickstoff: ${viel(g)} g im Jahr, ${T.prozent(q)} dessen, was ${T.er(b.e.name)} braucht.`
+            max(0.04, q * 3),
+            `${T.gross(T.der(name(a, b)))} gibt ${T.dem(name(b, a))} Stickstoff: ${g >= 0.1 ? viel(g) + ' g im Jahr, ' : ''}${T.prozent(min(1, q))} dessen, was ${T.er(b.e.name)} braucht.`,
+            // (under three per cent: a thin line, no sentence of its own)
+            Object.assign({ art: 'stickstoff', menge: r2(g) }, q < 0.03 ? { klein: true } : {})
           );
         else if (was === 'mulch')
           dazu(
@@ -587,7 +623,8 @@ export const GPWALD = (() => {
             min(a.holz ? 0.4 : 0.8, q * 3),
             a.holz
               ? `Was man ${T.dem(name(a, b))} abschneidet, unter ${T.den(name(b, a))} gelegt, hält den Boden feucht und gibt ${viel(g)} g Stickstoff im Jahr.`
-              : `Zwei- bis dreimal im Jahr geschnitten und unter ${T.den(name(b, a))} gelegt, hält ${T.der(name(a, b))} den Boden feucht und gibt ${viel(g)} g Stickstoff im Jahr.`
+              : `Zwei- bis dreimal im Jahr geschnitten und unter ${T.den(name(b, a))} gelegt, hält ${T.der(name(a, b))} den Boden feucht und gibt ${viel(g)} g Stickstoff im Jahr.`,
+            { art: 'mulch', menge: r2(g) }
           );
         else if (was === 'boden' && q >= 0.04 && !b.sammelt)
           dazu(
@@ -596,7 +633,8 @@ export const GPWALD = (() => {
             'hilft',
             'boden',
             0.15 + min(0.5, q),
-            `Das Laub ${T.des(name(a, b))} bleibt liegen: Es hält den Boden feucht und düngt ${T.den(name(b, a))}.`
+            `Das Laub ${T.des(name(a, b))} bleibt liegen: Es hält den Boden feucht und düngt ${T.den(name(b, a))}.`,
+            { art: 'boden' }
           );
       }
       // light: who takes at least three quarters of an hour from one that has too little; who gives the shade one likes
@@ -604,7 +642,7 @@ export const GPWALD = (() => {
       for (const a of K) {
         if (a === b || a.kr < 0) continue;
         const h = b.nimmt(a.kr);
-        if (h < 0.75) continue;
+        if (h < 0.75 || normal(a, b)) continue;
         if (b.licht !== 'gut')
           dazu(
             a,
@@ -612,7 +650,8 @@ export const GPWALD = (() => {
             'stoert',
             'licht',
             h / 4,
-            `${T.gross(wer(a, b))} nimmt ${T.dem(name(b, a))} im Juni rund ${T.stunden(h)} Sonne am Tag. ${T.gross(T.ihm(b.e.name))} bleiben ${T.stunden(b.sonne)}, gut wären ${T.zahl(gut)}.`
+            `${T.gross(wer(a, b))} nimmt ${T.dem(name(b, a))} im Juni rund ${T.stunden(h)} Sonne am Tag. ${T.gross(T.ihm(b.e.name))} bleiben ${T.stunden(b.sonne)}, gut wären ${T.zahl(gut)}.`,
+            { art: 'licht', menge: r1(h) }
           );
         else if (mag)
           dazu(
@@ -621,21 +660,34 @@ export const GPWALD = (() => {
             'hilft',
             'schatten',
             h / 6,
-            `${T.gross(T.der(name(a, b)))} gibt ${T.dem(name(b, a))} den Schatten, den ${T.er(b.e.name)} mag.`
+            `${T.gross(T.der(name(a, b)))} gibt ${T.dem(name(b, a))} den Schatten, den ${T.er(b.e.name)} mag.`,
+            { art: 'schatten', menge: r1(h) }
           );
       }
-      // the same soil: said where it is short
+      // the same soil: said where it is short, and not of the neighbour in the same bed – unless they stand closer than their kind wants
       if (b.naehr !== 'satt')
         for (const [a, u] of b.weg) {
           const q = u / b.teilt;
-          if (q >= 0.1)
+          if (q < 0.1 || normal(a, b)) continue;
+          if (a.p && b.p && a.p.id === b.p.id)
             dazu(
               a,
               b,
               'stoert',
               'wurzelraum',
               q * 1.8,
-              `${T.gross(wer(a, b))} wurzelt gleich tief im selben Boden und nimmt ${T.dem(b.e.name)} ${q > 0.35 ? 'viel von seinen'.replace('seinen', T.art(b.e.name) === 'f' ? 'ihren' : 'seinen') : 'einen Teil der'} Nährstoffe${q > 0.35 ? 'n' : ''}.`
+              `Zu eng: ${T.gross(wer(a, b))} steht nur ${T.zahl(hypot(a.x - b.x, a.y - b.y), 1)} m entfernt, ausgewachsen braucht jede Pflanze etwa ${T.zahl(M.finalSize(b.p).w, 1)} m.`,
+              { art: 'eng', menge: r1(M.finalSize(b.p).w) }
+            );
+          else
+            dazu(
+              a,
+              b,
+              'stoert',
+              'wurzelraum',
+              q * 1.8,
+              `${T.gross(wer(a, b))} wurzelt gleich tief im selben Boden und nimmt ${T.dem(b.e.name)} ${q > 0.35 ? 'viele' : 'einen Teil der'} Nährstoffe.`,
+              { art: 'wurzelraum' }
             );
         }
       // pollen
@@ -658,7 +710,7 @@ export const GPWALD = (() => {
                 : beide
                   ? `${T.gross(T.der(voll(a)))} und ${T.der(voll(b))} befruchten sich gegenseitig, die Bienen fliegen die ${d} m.`
                   : `${T.gross(T.der(voll(a)))} befruchtet ${T.den(voll(b))}, die Bienen fliegen die ${d} m.`,
-            beide ? { beide: true } : {}
+            Object.assign({ art: 'befruchter', muss: !!f.muss }, beide ? { beide: true } : {})
           );
       }
       // the west wind: a grown shrub or tree on that side, for one that suffers from it
@@ -675,7 +727,8 @@ export const GPWALD = (() => {
             'hilft',
             'wind',
             0.45,
-            `${T.gross(T.der(name(a, b)))} steht im Westen und nimmt ${T.dem(name(b, a))} den Wind.`
+            `${T.gross(T.der(name(a, b)))} steht im Westen und nimmt ${T.dem(name(b, a))} den Wind.`,
+            { art: 'wind' }
           );
         }
     }
@@ -752,7 +805,7 @@ export const GPWALD = (() => {
             'hemmstoff',
             0.9 * (1 - (0.4 * d) / weit),
             `${T.gross(T.der(name(a, b)))} bremst ${T.den(name(b, a))}: ${erster(u.grund)}`,
-            { grund: u.grund }
+            { art: 'hemmstoff', weil: erster(u.grund), grund: u.grund }
           );
           b.gehemmt = max(b.gehemmt || 0, 1 - d / (weit * 1.5));
         }
@@ -776,9 +829,23 @@ export const GPWALD = (() => {
         }
       }
     }
-    out.sort((p, q) => q.zaehlt - p.zaehlt || q.staerke - p.staerke);
-    return out;
+    const N = new Map(K.map(k => [k.key, { kurz: k.e.name, voll: voll(k) }]));
+    let L2 = out.sort((p, q) => q.zaehlt - p.zaehlt || q.staerke - p.staerke);
+    // not more lines than one can look at: the strongest eight of each plant, and whatever harms it
+    const zahl = new Map();
+    L2 = L2.filter(p => {
+      const n = (zahl.get(p.b) || 0) + 1;
+      zahl.set(p.b, n);
+      return n <= 8 || p.wirkung === 'stoert';
+    });
+    const gruppen = GR.bilde(L2, N);
+    // (what only the groups need does not go out)
+    for (const p of L2) for (const k of ['art', 'weil', 'muss']) delete p[k];
+    return { paare: L2, gruppen, N };
   }
+  // two of a kind at the distance their kind wants: a bed, no quarrel
+  const normal = (a, b) =>
+    !!(a.p && b.p && a.p.id === b.p.id && !a.heute) && hypot(a.x - b.x, a.y - b.y) >= M.finalSize(b.p).w * 0.6;
   const voll = a => (a.p && a.p.sorte && !a.heute ? kurz(M.fullName(a.p)) : a.e.name),
     // the one that acts, where both are of a kind: „der nächste Apfel“
     wer = (a, b) =>
@@ -799,7 +866,7 @@ export const GPWALD = (() => {
     return Math.cos((d * PI) / 180);
   }
   // ---------------- one plant in words ----------------
-  function einzeln(Z, G, G10, Pa, kgs) {
+  function einzeln(Z, G, G10, Pa, Pn, kgs) {
     const je = {},
       { K, nP } = G,
       zehn = new Map(G10.K.slice(0, G10.nP).map(k => [k.key, k.sonne])),
@@ -865,25 +932,29 @@ export const GPWALD = (() => {
             ? `Ohne zweite ${k.p.sorte ? 'Sorte' : 'Pflanze'} in der Nähe trägt ${T.der(n)} fast nichts – es sei denn, im Nachbargarten steht eine.`
             : `Mit einer zweiten ${k.p.sorte ? 'Sorte' : 'Pflanze'} in der Nähe trüge ${T.der(n)} mehr.`
         );
-      const N2 = k.von.filter(q => q[1] === 'stickstoff'),
-        n2 = N2.reduce((s, q) => s + q[2], 0),
-        hilfe = (hin.get(k.key) || []).filter(
-          e => e.wirkung === 'hilft' && e.wodurch !== 'stickstoff' && !(k.zuhell && e.wodurch === 'schatten')
+      if (k.frost)
+        S.push(
+          `${S.length ? T.gross(T.er(n)) : T.gross(T.der(n))} blüht früh, und im Tal gibt es Spätfrost: Gerechnet ist mit einer Ernte in sieben von zehn Jahren.`
         );
       if (!S.length) S.push(gutSatz(k, n, gut));
-      if (n2 / k.bedarf >= 0.02) {
-        const W = [...new Set(N2.sort((a, b) => b[2] - a[2]).map(q => q[0].e.name))].slice(0, 3);
+      // its helpers, many of a kind in one sentence, nitrogen of all legumes together
+      const N2 = k.von.filter(q => q[1] === 'stickstoff'),
+        n2 = N2.reduce((s, q) => s + q[2], 0);
+      if (n2 / k.bedarf >= 0.03) {
+        const Z2 = new Map();
+        for (const q of N2) Z2.set(q[0].e.name, (Z2.get(q[0].e.name) || 0) + 1);
+        const W = [...Z2.entries()].sort((a, b) => b[1] - a[1]),
+          A = W.length > 3 ? `${T.anzahl(N2.length)} Nachbarn` : T.liste(W.map(q => T.viele(q[1], q[0])));
         S.push(
-          `${T.gross(T.liste(W.map(T.der)))} ${W.length > 1 || N2.length > 1 ? 'geben' : 'gibt'} ${T.ihm(n)} Stickstoff: ${viel(n2)} g im Jahr, ${T.prozent(min(1, n2 / k.bedarf))} dessen, was ${T.er(n)} braucht.`.replace(
-            /^(Der|Die|Das) ([^,]+) geben /,
-            (z, d, w) => (W.length > 1 ? z : `${T.gross(T.anzahl(N2.length))} Pflanzen ${w} geben `)
-          )
+          `${T.gross(A)} ${N2.length > 1 ? 'geben' : 'gibt'} ${T.ihm(n)} Stickstoff: ${n2 >= 0.1 ? viel(n2) + ' g im Jahr, ' : ''}${T.prozent(min(1, n2 / k.bedarf))} dessen, was ${T.er(n)} braucht.`
         );
       }
-      for (const e of hilfe) {
-        // (one sentence for each kind of help: six strawberries need not say six times that the leaves stay)
+      const hilfe = (hin.get(k.key) || []).filter(
+        e => e.wirkung === 'hilft' && e.wodurch !== 'stickstoff' && !(k.zuhell && e.wodurch === 'schatten')
+      );
+      for (const g of GR.fuer(hilfe, k.key, Pn)) {
         if (S.length > 3) break;
-        if (!S.includes(e.satz)) S.push(e.satz);
+        if (!S.includes(g)) S.push(g);
       }
       je[k.key] = {
         name: voll(k),
@@ -968,7 +1039,7 @@ export const GPWALD = (() => {
         bau = [...q.bau.values()].reduce((s, v) => s + v, 0),
         da = q.n >= genug || bau > 4 || (m2genug && q.m2 >= m2genug && q.n > 2),
         st = da ? 'da' : q.n || bau ? 'duenn' : 'fehlt',
-        L3 = [...q.wer.entries()].sort((a, b) => b[1] - a[1]).map(e => (e[1] > 1 ? e[1] + ' × ' : '') + e[0]);
+        L3 = [...q.wer.entries()].sort((a, b) => b[1] - a[1]).map(e => (e[1] > 1 ? T.viele(e[1], e[0]) : e[0]));
       return {
         id,
         name: nm,
@@ -1283,11 +1354,17 @@ export const GPWALD = (() => {
         wer: e.wer || 'wochenende',
         jahr: t,
       }),
-      gr = R.A.slice(0, 3).map(q => ({ name: q.name, h: r1(q.h) }));
+      gr = R.A.slice(0, 3).map(q => ({ name: q.name, h: r1(q.h) })),
+      // what the plants themselves ask for in their first and in their grown years (waldgarten.json arbeit_min_jahr)
+      M2 = Z.P.map(q => q.w.arbeit_min_jahr).filter(Boolean),
+      jung = M2.reduce((s, q) => s + q[0], 0) / 60,
+      reif = M2.reduce((s, q) => s + q[1], 0) / 60,
+      ruhig = M2.length > 4 && M2.length > Z.P.length * 0.7 && jung > reif * 1.3 && jung > 2;
     return {
       std_jahr: r1(R.h),
       std_woche: r1(R.woche),
       erst: r1(R.erst),
+      ...(M2.length ? { pflanzen: { jung: r1(jung), reif: r1(reif) } } : {}),
       mon: R.mon.map(r1),
       groesste: gr,
       satz:
@@ -1295,12 +1372,16 @@ export const GPWALD = (() => {
           ? 'Diese Pflanzen machen kaum Arbeit.'
           : `Das macht etwa ${PFAUF.wort(R.h)} Arbeit im Jahr, von Mai bis September ${PFAUF.wort(R.woche)} in der Woche${
               gr.length
-                ? `; am meisten kosten „${gr
+                ? `; am meisten ${gr.length > 1 ? 'kosten' : 'kostet'} „${gr
                     .slice(0, 2)
                     .map(q => q.name)
                     .join('“ und „')}“`
                 : ''
-            }.${R.erst >= 1.5 ? ` Im ersten Sommer kommen ${PFAUF.wort(R.erst)} Gießen dazu.` : ''}`,
+            }.${R.erst >= 1.5 ? ` Im ersten Sommer kommen ${PFAUF.wort(R.erst)} Gießen dazu.` : ''}${
+              ruhig
+                ? ` Die Pflanzen selbst wollen im ersten Jahr ${PFAUF.wort(jung)}, ausgewachsen noch ${PFAUF.wort(reif)}.`
+                : ''
+            }`,
     };
   }
   // ---------------- the whole ----------------
@@ -1309,10 +1390,10 @@ export const GPWALD = (() => {
       Z = stand(ein),
       t = clamp(ein.jahr ?? 10, 0, 30),
       G = jahrgang(Z, t),
-      Pa = paare(Z, G),
+      { paare: Pa, gruppen, N: Pn } = paare(Z, G),
       E = essenVon(Z, round(t)),
       B = bodenSatz(Z, G),
-      je = einzeln(Z, G, jahrgang(Z, t >= 10 ? 20 : 10), Pa, E.je),
+      je = einzeln(Z, G, jahrgang(Z, t >= 10 ? 20 : 10), Pa, Pn, E.je),
       sch = schichten(Z, G),
       bl = bluete(Z, G),
       ti = TI.rechne(Z, G, bl),
@@ -1321,6 +1402,7 @@ export const GPWALD = (() => {
       R = {
         jahr: t,
         paare: Pa,
+        gruppen,
         je,
         schichten: sch,
         luecken: null,
@@ -1469,11 +1551,6 @@ export const GPWALD = (() => {
     platz: (ein, id, o) => LU.platz(stand(ein), id, inn, o),
     vergleiche,
     pruefe: SCH.pruefe,
-    // the kinds of today's trees (gbau/gb_bestand_rein.js), so that „Birke“ is known by its name and its plant
-    set arten(A) {
-      ARTEN = A;
-      LETZT = null;
-    },
     N,
     _: inn,
   };

@@ -190,7 +190,8 @@
     "satz": "Der Apfel ‚Rewena‘ und der Apfel ‚Rebella‘ befruchten sich gegenseitig, die Bienen fliegen die 6 m.",
     "beleg": "gut",
     "zaehlt": true,
-    "beide": true
+    "beide": true,
+    "gruppe": 0
    },
    {
     "a": "hasel1",
@@ -201,7 +202,9 @@
     "abstand_m": 1.1,
     "satz": "Die Haselnuss gibt dem Bärlauch den Schatten, den er mag.",
     "beleg": "gut",
-    "zaehlt": true
+    "zaehlt": true,
+    "menge": 4.1,
+    "gruppe": 1
    },
    {
     "a": "hasel1",
@@ -212,7 +215,9 @@
     "abstand_m": 1,
     "satz": "Die Haselnuss gibt dem Bärlauch den Schatten, den er mag.",
     "beleg": "gut",
-    "zaehlt": true
+    "zaehlt": true,
+    "menge": 4.1,
+    "gruppe": 1
    },
    {
     "a": "hasel1",
@@ -223,7 +228,8 @@
     "abstand_m": 1.1,
     "satz": "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt den Bärlauch.",
     "beleg": "gut",
-    "zaehlt": true
+    "zaehlt": true,
+    "gruppe": 2
    },
    {
     "a": "hasel1",
@@ -234,7 +240,8 @@
     "abstand_m": 1,
     "satz": "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt den Bärlauch.",
     "beleg": "gut",
-    "zaehlt": true
+    "zaehlt": true,
+    "gruppe": 2
    },
    {
     "a": "apfel1",
@@ -245,7 +252,8 @@
     "abstand_m": 1.2,
     "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
     "beleg": "gut",
-    "zaehlt": true
+    "zaehlt": true,
+    "gruppe": 3
    },
    {
     "a": "apfel1",
@@ -256,7 +264,8 @@
     "abstand_m": 1.2,
     "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
     "beleg": "gut",
-    "zaehlt": true
+    "zaehlt": true,
+    "gruppe": 3
    },
    {
     "a": "apfel1",
@@ -267,7 +276,8 @@
     "abstand_m": 1,
     "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
     "beleg": "gut",
-    "zaehlt": true
+    "zaehlt": true,
+    "gruppe": 3
    },
    {
     "a": "beinwell1",
@@ -278,18 +288,9 @@
     "abstand_m": 2.3,
     "satz": "Zwei- bis dreimal im Jahr geschnitten und unter den Apfel gelegt, hält der Beinwell den Boden feucht und gibt rund 4 g Stickstoff im Jahr.",
     "beleg": "gut",
-    "zaehlt": true
-   },
-   {
-    "a": "kohl1",
-    "b": "kohl2",
-    "wirkung": "stoert",
-    "wodurch": "wurzelraum",
-    "staerke": 0.2,
-    "abstand_m": 0.6,
-    "satz": "Der nächste Grünkohl wurzelt gleich tief im selben Boden und nimmt dem Grünkohl einen Teil der Nährstoffe.",
-    "beleg": "gut",
-    "zaehlt": true
+    "zaehlt": true,
+    "menge": 4,
+    "gruppe": 4
    },
    {
     "a": "erbse1",
@@ -298,9 +299,11 @@
     "wodurch": "stickstoff",
     "staerke": 0.18,
     "abstand_m": 3,
-    "satz": "Der Erbsenstrauch gibt dem Bärlauch Stickstoff: unter 0,1 g im Jahr, 6 % dessen, was er braucht.",
+    "satz": "Der Erbsenstrauch gibt dem Bärlauch Stickstoff: 6 % dessen, was er braucht.",
     "beleg": "gut",
-    "zaehlt": true
+    "zaehlt": true,
+    "menge": 0.02,
+    "gruppe": 5
    },
    {
     "a": "erbse1",
@@ -311,7 +314,9 @@
     "abstand_m": 3.5,
     "satz": "Der Erbsenstrauch gibt dem Bärlauch den Schatten, den er mag.",
     "beleg": "gut",
-    "zaehlt": true
+    "zaehlt": true,
+    "menge": 0.8,
+    "gruppe": 6
    },
    {
     "a": "erbse1",
@@ -322,7 +327,24 @@
     "abstand_m": 3.9,
     "satz": "Der Erbsenstrauch gibt dem Apfel Stickstoff: rund 0,7 g im Jahr, 1 % dessen, was er braucht.",
     "beleg": "gut",
-    "zaehlt": true
+    "zaehlt": true,
+    "menge": 0.69,
+    "klein": true,
+    "gruppe": 7
+   },
+   {
+    "a": "goumi1",
+    "b": "apfel1",
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.04,
+    "abstand_m": 3.9,
+    "satz": "Der Goumi gibt dem Apfel Stickstoff: rund 0,3 g im Jahr, unter 1 % dessen, was er braucht.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 0.3,
+    "klein": true,
+    "gruppe": 8
    },
    {
     "a": "klee1",
@@ -333,7 +355,10 @@
     "abstand_m": 1.1,
     "satz": "Der Weißklee gibt dem Apfel Stickstoff: rund 0,8 g im Jahr, 1 % dessen, was er braucht.",
     "beleg": "gut",
-    "zaehlt": true
+    "zaehlt": true,
+    "menge": 0.76,
+    "klein": true,
+    "gruppe": 9
    },
    {
     "a": "klee2",
@@ -344,7 +369,24 @@
     "abstand_m": 1,
     "satz": "Der Weißklee gibt dem Apfel Stickstoff: rund 0,6 g im Jahr, 1 % dessen, was er braucht.",
     "beleg": "gut",
-    "zaehlt": true
+    "zaehlt": true,
+    "menge": 0.63,
+    "klein": true,
+    "gruppe": 9
+   },
+   {
+    "a": "erbse1",
+    "b": "hasel1",
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.04,
+    "abstand_m": 4,
+    "satz": "Der Erbsenstrauch gibt der Haselnuss Stickstoff: rund 0,1 g im Jahr, 1 % dessen, was sie braucht.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 0.15,
+    "klein": true,
+    "gruppe": 10
    },
    {
     "a": "erbse1",
@@ -353,20 +395,193 @@
     "wodurch": "stickstoff",
     "staerke": 0.04,
     "abstand_m": 2.9,
-    "satz": "Der Erbsenstrauch gibt der Walderdbeere Stickstoff: unter 0,1 g im Jahr, 1 % dessen, was sie braucht.",
+    "satz": "Der Erbsenstrauch gibt der Walderdbeere Stickstoff: 1 % dessen, was sie braucht.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 0.01,
+    "klein": true,
+    "gruppe": 11
+   }
+  ],
+  "gruppen": [
+   {
+    "a": [
+     "apfel2"
+    ],
+    "b": [
+     "apfel1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "befruchter",
+    "staerke": 1,
+    "satz": "Der Apfel ‚Rewena‘ und der Apfel ‚Rebella‘ befruchten sich gegenseitig.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "beide": true
+   },
+   {
+    "a": [
+     "hasel1"
+    ],
+    "b": [
+     "baerlauch1",
+     "baerlauch2"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "schatten",
+    "staerke": 0.73,
+    "satz": "Die Haselnuss gibt zwei Pflanzen Bärlauch den Schatten, den sie mögen.",
     "beleg": "gut",
     "zaehlt": true
    },
    {
-    "a": "erbse1",
-    "b": "hasel1",
+    "a": [
+     "hasel1"
+    ],
+    "b": [
+     "baerlauch1",
+     "baerlauch2"
+    ],
     "wirkung": "hilft",
-    "wodurch": "stickstoff",
-    "staerke": 0.03,
-    "abstand_m": 4,
-    "satz": "Der Erbsenstrauch gibt der Haselnuss Stickstoff: rund 0,1 g im Jahr, 1 % dessen, was sie braucht.",
+    "wodurch": "boden",
+    "staerke": 0.7,
+    "satz": "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt zwei Pflanzen Bärlauch.",
     "beleg": "gut",
     "zaehlt": true
+   },
+   {
+    "a": [
+     "apfel1"
+    ],
+    "b": [
+     "erdbeere1",
+     "erdbeere2",
+     "erdbeere3"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "boden",
+    "staerke": 0.28,
+    "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt drei Walderdbeeren.",
+    "beleg": "gut",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "beinwell1"
+    ],
+    "b": [
+     "apfel1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "mulch",
+    "staerke": 0.23,
+    "satz": "Der Schnitt des Beinwells, unter den Apfel gelegt, hält den Boden feucht und gibt rund 4 g Stickstoff im Jahr.",
+    "beleg": "gut",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "erbse1"
+    ],
+    "b": [
+     "baerlauch1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.18,
+    "satz": "Der Erbsenstrauch gibt dem Bärlauch Stickstoff.",
+    "beleg": "gut",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "erbse1"
+    ],
+    "b": [
+     "baerlauch2"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "schatten",
+    "staerke": 0.14,
+    "satz": "Der Erbsenstrauch gibt dem Bärlauch den Schatten, den er mag.",
+    "beleg": "gut",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "erbse1"
+    ],
+    "b": [
+     "apfel1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.04,
+    "satz": "Der Erbsenstrauch gibt dem Apfel Stickstoff: rund 0,7 g im Jahr.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "klein": true
+   },
+   {
+    "a": [
+     "goumi1"
+    ],
+    "b": [
+     "apfel1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.04,
+    "satz": "Der Goumi gibt dem Apfel Stickstoff: rund 0,3 g im Jahr.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "klein": true
+   },
+   {
+    "a": [
+     "klee1",
+     "klee2"
+    ],
+    "b": [
+     "apfel2"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.04,
+    "satz": "Zwei Pflanzen Weißklee geben dem Apfel Stickstoff: rund 1,4 g im Jahr.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "klein": true
+   },
+   {
+    "a": [
+     "erbse1"
+    ],
+    "b": [
+     "hasel1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.04,
+    "satz": "Der Erbsenstrauch gibt der Haselnuss Stickstoff: rund 0,1 g im Jahr.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "klein": true
+   },
+   {
+    "a": [
+     "erbse1"
+    ],
+    "b": [
+     "erdbeere3"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.04,
+    "satz": "Der Erbsenstrauch gibt der Walderdbeere Stickstoff.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "klein": true
    }
   ],
   "je": {
@@ -410,7 +625,6 @@
     "kg": 5.96,
     "saetze": [
      "Der Apfel steht richtig: 15 Stunden Sonne am Tag im Juni, und der Boden reicht ihm.",
-     "Zwei Pflanzen Weißklee geben ihm Stickstoff: rund 1,4 g im Jahr, 3 % dessen, was er braucht.",
      "Der Apfel ‚Rewena‘ und der Apfel ‚Rebella‘ befruchten sich gegenseitig, die Bienen fliegen die 6 m."
     ]
    },
@@ -468,10 +682,11 @@
      "braucht": 6,
      "bekommt": 4.7
     },
-    "traegt": 0.85,
-    "kg": 2.28,
+    "traegt": 0.6,
+    "kg": 1.59,
     "saetze": [
-     "Etwas knapp versorgt (78 %). Das Gras ringsum nimmt am meisten: Boden frei halten und mit Laub oder Rasenschnitt abdecken."
+     "Etwas knapp versorgt (78 %). Das Gras ringsum nimmt am meisten: Boden frei halten und mit Laub oder Rasenschnitt abdecken.",
+     "Sie blüht früh, und im Tal gibt es Spätfrost: Gerechnet ist mit einer Ernte in sieben von zehn Jahren."
     ]
    },
    "johannis2": {
@@ -488,10 +703,11 @@
      "braucht": 6,
      "bekommt": 4.7
     },
-    "traegt": 0.85,
-    "kg": 2.42,
+    "traegt": 0.6,
+    "kg": 1.69,
     "saetze": [
-     "Etwas knapp versorgt (78 %). Das Gras ringsum nimmt am meisten: Boden frei halten und mit Laub oder Rasenschnitt abdecken."
+     "Etwas knapp versorgt (78 %). Das Gras ringsum nimmt am meisten: Boden frei halten und mit Laub oder Rasenschnitt abdecken.",
+     "Sie blüht früh, und im Tal gibt es Spätfrost: Gerechnet ist mit einer Ernte in sieben von zehn Jahren."
     ]
    },
    "beinwell1": {
@@ -553,7 +769,7 @@
     "kg": 0.1,
     "saetze": [
      "Der Bärlauch mag es schattig, hier scheint die Sonne 10 Stunden am Tag. Unter einem Baum oder Strauch fühlt er sich wohler.",
-     "Der Erbsenstrauch gibt ihm Stickstoff: unter 0,1 g im Jahr, 6 % dessen, was er braucht.",
+     "Der Erbsenstrauch gibt ihm Stickstoff: 6 % dessen, was er braucht.",
      "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt den Bärlauch."
     ]
    },
@@ -723,7 +939,7 @@
     ]
    },
    "b:0": {
-    "name": "Sal-Weide",
+    "name": "Weide",
     "stockwerk": "unterkrone",
     "heute": true,
     "naehr": "satt",
@@ -732,11 +948,11 @@
     "h": 8.1,
     "kg": 0,
     "saetze": [
-     "Die Sal-Weide steht heute schon da, 8 m hoch."
+     "Die Weide steht heute schon da, 8 m hoch."
     ]
    },
    "b:1": {
-    "name": "Apfel",
+    "name": "Apfelbaum",
     "stockwerk": "unterkrone",
     "heute": true,
     "naehr": "satt",
@@ -745,7 +961,7 @@
     "h": 5.4,
     "kg": 41.05,
     "saetze": [
-     "Der Apfel steht heute schon da, 5 m hoch."
+     "Der Apfelbaum steht heute schon da, 5 m hoch."
     ]
    },
    "b:2": {
@@ -784,7 +1000,7 @@
      "b:1"
     ],
     "m2": 74.3,
-    "satz": "2 × Apfel, dazu zwei Bäume von heute."
+    "satz": "Zwei Apfelbäume, dazu zwei Bäume von heute."
    },
    {
     "id": "strauch",
@@ -798,7 +1014,7 @@
      "hasel1"
     ],
     "m2": 14.8,
-    "satz": "2 × Schwarze Johannisbeere, Erbsenstrauch, Goumi und eine weitere Art."
+    "satz": "Zwei Schwarze Johannisbeeren, Erbsenstrauch, Goumi und eine weitere Art."
    },
    {
     "id": "staude",
@@ -810,7 +1026,7 @@
      "kohl2"
     ],
     "m2": 0.9,
-    "satz": "2 × Grünkohl, Beinwell – noch dünn."
+    "satz": "Zwei Pflanzen Grünkohl, Beinwell – noch dünn."
    },
    {
     "id": "boden",
@@ -826,7 +1042,7 @@
      "klee2"
     ],
     "m2": 1.1,
-    "satz": "3 × Walderdbeere, 2 × Bärlauch, 2 × Weißklee – noch dünn."
+    "satz": "Drei Walderdbeeren, zwei Pflanzen Bärlauch, zwei Pflanzen Weißklee – noch dünn."
    },
    {
     "id": "wurzel",
@@ -1081,13 +1297,13 @@
   ],
   "essen": {
    "jahr": 5,
-   "kg": 85.95,
-   "gegessen": 85.95,
+   "kg": 84.54,
+   "gegessen": 84.54,
    "uebrig": 0,
    "anteil": {
-    "energie": 0.0278,
-    "eiweiss": 0.0297,
-    "vitc": 0.2026
+    "energie": 0.0273,
+    "eiweiss": 0.0292,
+    "vitc": 0.1849
    },
    "tage": 10,
    "monate": [
@@ -1113,7 +1329,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.43
+       "kg": 0.3
       },
       {
        "id": "erbsenstrauch",
@@ -1126,12 +1342,12 @@
        "kg": 0.08
       }
      ],
-     "kg": 13.65,
+     "kg": 13.52,
      "teller": 58,
      "anteil": {
-      "energie": 0.0468,
-      "eiweiss": 0.046,
-      "vitc": 0.3607
+      "energie": 0.0464,
+      "eiweiss": 0.0455,
+      "vitc": 0.3434
      }
     },
     {
@@ -1156,7 +1372,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.43
+       "kg": 0.3
       },
       {
        "id": "erbsenstrauch",
@@ -1169,12 +1385,12 @@
        "kg": 0.08
       }
      ],
-     "kg": 13.65,
+     "kg": 13.52,
      "teller": 58,
      "anteil": {
-      "energie": 0.0514,
-      "eiweiss": 0.0505,
-      "vitc": 0.3958
+      "energie": 0.0509,
+      "eiweiss": 0.0499,
+      "vitc": 0.3768
      }
     },
     {
@@ -1199,7 +1415,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.43
+       "kg": 0.3
       },
       {
        "id": "erbsenstrauch",
@@ -1212,12 +1428,12 @@
        "kg": 0.08
       }
      ],
-     "kg": 6.18,
-     "teller": 32,
+     "kg": 6.05,
+     "teller": 31,
      "anteil": {
-      "energie": 0.0249,
-      "eiweiss": 0.0221,
-      "vitc": 0.122
+      "energie": 0.0244,
+      "eiweiss": 0.0216,
+      "vitc": 0.1047
      }
     },
     {
@@ -1232,7 +1448,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.43
+       "kg": 0.3
       },
       {
        "id": "erbsenstrauch",
@@ -1245,12 +1461,12 @@
        "kg": 0.08
       }
      ],
-     "kg": 0.71,
-     "teller": 8,
+     "kg": 0.58,
+     "teller": 7,
      "anteil": {
-      "energie": 0.0063,
-      "eiweiss": 0.0137,
-      "vitc": 0.0751
+      "energie": 0.0058,
+      "eiweiss": 0.0132,
+      "vitc": 0.0572
      }
     },
     {
@@ -1265,7 +1481,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.43
+       "kg": 0.3
       },
       {
        "id": "erbsenstrauch",
@@ -1278,12 +1494,12 @@
        "kg": 0.08
       }
      ],
-     "kg": 0.71,
-     "teller": 8,
+     "kg": 0.58,
+     "teller": 7,
      "anteil": {
-      "energie": 0.0061,
-      "eiweiss": 0.0133,
-      "vitc": 0.0727
+      "energie": 0.0056,
+      "eiweiss": 0.0128,
+      "vitc": 0.0554
      }
     },
     {
@@ -1324,7 +1540,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.43
+       "kg": 0.3
       },
       {
        "id": "walderdbeere",
@@ -1344,12 +1560,12 @@
        "kg": 0.08
       }
      ],
-     "kg": 3.07,
+     "kg": 2.94,
      "teller": 15,
      "anteil": {
-      "energie": 0.0142,
-      "eiweiss": 0.0206,
-      "vitc": 0.1732
+      "energie": 0.0137,
+      "eiweiss": 0.0201,
+      "vitc": 0.1386
      }
     },
     {
@@ -1369,15 +1585,15 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.43
+       "kg": 0.3
       }
      ],
-     "kg": 1.67,
-     "teller": 9,
+     "kg": 1.54,
+     "teller": 8,
      "anteil": {
-      "energie": 0.0115,
-      "eiweiss": 0.0269,
-      "vitc": 0.0799
+      "energie": 0.011,
+      "eiweiss": 0.0264,
+      "vitc": 0.0627
      }
     },
     {
@@ -1402,7 +1618,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.43
+       "kg": 0.3
       },
       {
        "id": "erbsenstrauch",
@@ -1410,12 +1626,12 @@
        "kg": 0.13
       }
      ],
-     "kg": 7.1,
-     "teller": 32,
+     "kg": 6.97,
+     "teller": 31,
      "anteil": {
-      "energie": 0.0298,
-      "eiweiss": 0.028,
-      "vitc": 0.1848
+      "energie": 0.0293,
+      "eiweiss": 0.0275,
+      "vitc": 0.1669
      }
     },
     {
@@ -1435,7 +1651,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.43
+       "kg": 0.3
       },
       {
        "id": "erbsenstrauch",
@@ -1448,55 +1664,12 @@
        "kg": 0.08
       }
      ],
-     "kg": 11.59,
-     "teller": 52,
+     "kg": 11.46,
+     "teller": 51,
      "anteil": {
-      "energie": 0.0435,
-      "eiweiss": 0.0308,
-      "vitc": 0.2327
-     }
-    },
-    {
-     "frisch": [
-      {
-       "id": "gruenkohl",
-       "name": "Grünkohl",
-       "kg": 2.06
-      }
-     ],
-     "lager": [
-      {
-       "id": "apfel-rebella",
-       "name": "Apfel",
-       "kg": 8.98
-      },
-      {
-       "id": "kartoffel",
-       "name": "Kartoffel",
-       "kg": 1.96
-      },
-      {
-       "id": "johannisbeere-schwarz",
-       "name": "Schwarze Johannisbeere",
-       "kg": 0.43
-      },
-      {
-       "id": "erbsenstrauch",
-       "name": "Erbsenstrauch",
-       "kg": 0.13
-      },
-      {
-       "id": "hasel",
-       "name": "Haselnuss",
-       "kg": 0.08
-      }
-     ],
-     "kg": 13.65,
-     "teller": 58,
-     "anteil": {
-      "energie": 0.0484,
-      "eiweiss": 0.0475,
-      "vitc": 0.3727
+      "energie": 0.043,
+      "eiweiss": 0.0303,
+      "vitc": 0.2155
      }
     },
     {
@@ -1521,7 +1694,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.43
+       "kg": 0.3
       },
       {
        "id": "erbsenstrauch",
@@ -1534,12 +1707,55 @@
        "kg": 0.08
       }
      ],
-     "kg": 13.65,
+     "kg": 13.52,
      "teller": 58,
      "anteil": {
-      "energie": 0.0468,
-      "eiweiss": 0.046,
-      "vitc": 0.3607
+      "energie": 0.0479,
+      "eiweiss": 0.047,
+      "vitc": 0.3548
+     }
+    },
+    {
+     "frisch": [
+      {
+       "id": "gruenkohl",
+       "name": "Grünkohl",
+       "kg": 2.06
+      }
+     ],
+     "lager": [
+      {
+       "id": "apfel-rebella",
+       "name": "Apfel",
+       "kg": 8.98
+      },
+      {
+       "id": "kartoffel",
+       "name": "Kartoffel",
+       "kg": 1.96
+      },
+      {
+       "id": "johannisbeere-schwarz",
+       "name": "Schwarze Johannisbeere",
+       "kg": 0.3
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.13
+      },
+      {
+       "id": "hasel",
+       "name": "Haselnuss",
+       "kg": 0.08
+      }
+     ],
+     "kg": 13.52,
+     "teller": 58,
+     "anteil": {
+      "energie": 0.0464,
+      "eiweiss": 0.0455,
+      "vitc": 0.3434
      }
     }
    ],
@@ -1556,135 +1772,135 @@
     {
      "jahr": 2,
      "kg": 66,
-     "energie": 0.0198,
-     "eiweiss": 0.0193,
-     "vitc": 0.1466
+     "energie": 0.0196,
+     "eiweiss": 0.0192,
+     "vitc": 0.1414
     },
     {
      "jahr": 3,
-     "kg": 69,
-     "energie": 0.0209,
-     "eiweiss": 0.0214,
-     "vitc": 0.1664
+     "kg": 68,
+     "energie": 0.0206,
+     "eiweiss": 0.0211,
+     "vitc": 0.1556
     },
     {
      "jahr": 4,
-     "kg": 84,
-     "energie": 0.0263,
-     "eiweiss": 0.0259,
-     "vitc": 0.1993
+     "kg": 83,
+     "energie": 0.0259,
+     "eiweiss": 0.0255,
+     "vitc": 0.1824
     },
     {
      "jahr": 5,
-     "kg": 86,
-     "energie": 0.0278,
-     "eiweiss": 0.0297,
-     "vitc": 0.2026
+     "kg": 85,
+     "energie": 0.0273,
+     "eiweiss": 0.0292,
+     "vitc": 0.1849
     },
     {
      "jahr": 6,
-     "kg": 88,
-     "energie": 0.0292,
-     "eiweiss": 0.0329,
-     "vitc": 0.206
+     "kg": 86,
+     "energie": 0.0287,
+     "eiweiss": 0.0324,
+     "vitc": 0.1877
     },
     {
      "jahr": 7,
-     "kg": 91,
-     "energie": 0.0309,
-     "eiweiss": 0.036,
-     "vitc": 0.2104
+     "kg": 89,
+     "energie": 0.0305,
+     "eiweiss": 0.0355,
+     "vitc": 0.1914
     },
     {
      "jahr": 8,
-     "kg": 95,
-     "energie": 0.0332,
-     "eiweiss": 0.0393,
-     "vitc": 0.2163
+     "kg": 94,
+     "energie": 0.0328,
+     "eiweiss": 0.0388,
+     "vitc": 0.1967
     },
     {
      "jahr": 9,
-     "kg": 100,
-     "energie": 0.0347,
-     "eiweiss": 0.0399,
-     "vitc": 0.2224
+     "kg": 98,
+     "energie": 0.0342,
+     "eiweiss": 0.0394,
+     "vitc": 0.202
     },
     {
      "jahr": 10,
-     "kg": 105,
-     "energie": 0.0364,
-     "eiweiss": 0.0406,
-     "vitc": 0.2285
+     "kg": 103,
+     "energie": 0.0358,
+     "eiweiss": 0.0401,
+     "vitc": 0.2074
     },
     {
      "jahr": 11,
-     "kg": 108,
-     "energie": 0.0374,
-     "eiweiss": 0.0409,
-     "vitc": 0.2318
+     "kg": 107,
+     "energie": 0.0369,
+     "eiweiss": 0.0404,
+     "vitc": 0.2107
     },
     {
      "jahr": 12,
-     "kg": 112,
-     "energie": 0.0385,
-     "eiweiss": 0.0412,
-     "vitc": 0.2351
+     "kg": 111,
+     "energie": 0.038,
+     "eiweiss": 0.0406,
+     "vitc": 0.2141
     },
     {
      "jahr": 13,
-     "kg": 116,
-     "energie": 0.0396,
-     "eiweiss": 0.0415,
-     "vitc": 0.2385
+     "kg": 115,
+     "energie": 0.0391,
+     "eiweiss": 0.0409,
+     "vitc": 0.2175
     },
     {
      "jahr": 14,
-     "kg": 120,
-     "energie": 0.0407,
-     "eiweiss": 0.0417,
-     "vitc": 0.2419
+     "kg": 119,
+     "energie": 0.0402,
+     "eiweiss": 0.0411,
+     "vitc": 0.2208
     },
     {
      "jahr": 15,
-     "kg": 124,
-     "energie": 0.0418,
-     "eiweiss": 0.042,
-     "vitc": 0.2452
+     "kg": 122,
+     "energie": 0.0412,
+     "eiweiss": 0.0414,
+     "vitc": 0.2242
     },
     {
      "jahr": 16,
-     "kg": 128,
-     "energie": 0.0429,
-     "eiweiss": 0.0422,
-     "vitc": 0.2485
+     "kg": 126,
+     "energie": 0.0423,
+     "eiweiss": 0.0417,
+     "vitc": 0.2275
     },
     {
      "jahr": 17,
-     "kg": 132,
-     "energie": 0.044,
-     "eiweiss": 0.0425,
-     "vitc": 0.2519
+     "kg": 130,
+     "energie": 0.0434,
+     "eiweiss": 0.0419,
+     "vitc": 0.2309
     },
     {
      "jahr": 18,
-     "kg": 136,
-     "energie": 0.045,
-     "eiweiss": 0.0428,
-     "vitc": 0.2553
+     "kg": 134,
+     "energie": 0.0445,
+     "eiweiss": 0.0422,
+     "vitc": 0.2342
     },
     {
      "jahr": 19,
-     "kg": 140,
-     "energie": 0.0461,
-     "eiweiss": 0.043,
-     "vitc": 0.2586
+     "kg": 138,
+     "energie": 0.0456,
+     "eiweiss": 0.0425,
+     "vitc": 0.2376
     },
     {
      "jahr": 20,
-     "kg": 144,
-     "energie": 0.0472,
-     "eiweiss": 0.0433,
-     "vitc": 0.2619
+     "kg": 142,
+     "energie": 0.0467,
+     "eiweiss": 0.0427,
+     "vitc": 0.2409
     }
    ],
    "mehr": [
@@ -1709,7 +1925,7 @@
      "satz": "Vitamin C im Winter: die Schwarze Johannisbeere, 177 mg in 100 g, eingemacht oder getrocknet."
     }
    ],
-   "satz": "Nach fünf Jahren kommen rund 86 kg im Jahr zusammen, davon 41 kg von den alten Obstbäumen. Für zwei Menschen sind das 3 % der Energie (10 Tage satt), 3 % des Eiweißes und 20 % des Vitamin C."
+   "satz": "Nach fünf Jahren kommen rund 85 kg im Jahr zusammen, davon 41 kg von den alten Obstbäumen. Für zwei Menschen sind das 3 % der Energie (10 Tage satt), 3 % des Eiweißes und 18 % des Vitamin C."
   },
   "tiere": [
    {
@@ -1824,15 +2040,16 @@
     {
      "wert": 23.5,
      "wer": [
-      "Sal-Weide",
+      "Weide",
       "Haselnuss"
      ]
     },
     {
      "wert": 61,
      "wer": [
+      "Apfelbaum",
+      "Weide",
       "Apfel",
-      "Sal-Weide",
       "Goumi",
       "Schwarze Johannisbeere",
       "Walderdbeere"
@@ -1841,12 +2058,12 @@
     {
      "wert": 54.9,
      "wer": [
+      "Apfelbaum",
       "Apfel",
       "Erbsenstrauch",
       "Goumi",
       "Schwarze Johannisbeere",
-      "Beinwell",
-      "Walderdbeere"
+      "Beinwell"
      ]
     },
     {
@@ -1909,6 +2126,10 @@
    "std_jahr": 16.3,
    "std_woche": 0.6,
    "erst": 5.5,
+   "pflanzen": {
+    "jung": 3.1,
+    "reif": 4.3
+   },
    "mon": [
     0.4,
     0.9,
@@ -1986,11 +2207,11 @@
   }
  },
  "vergleich": {
-  "satz": "2,8 kg mehr Ernte im Jahr, neu zu Hause: Hummeln und 1½ Stunden mehr Arbeit im Jahr.",
+  "satz": "2,2 kg mehr Ernte im Jahr, neu zu Hause: Hummeln und 1½ Stunden mehr Arbeit im Jahr.",
   "teile": [
    {
     "was": "essen",
-    "satz": "2,8 kg mehr Ernte im Jahr.",
+    "satz": "2,2 kg mehr Ernte im Jahr.",
     "gut": true
    },
    {

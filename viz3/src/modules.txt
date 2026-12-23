@@ -980,6 +980,7 @@ gplan/gp_waldgarten_worte.js    # v27-netz the forest garden in words: articles,
 gplan/gp_waldgarten_schema.js   # v27-netz the contract of waldgarten.json and its check – pure, imports nothing (GPWALDSCHEMA)
 gplan/gp_waldgarten_licht.js    # v27-netz hours of sun at a plant, and who takes them – pure (GPWALDLICHT)
 gplan/gp_waldgarten_essen.js    # v27-netz what two people eat of the garden, month by month, fresh and from the cellar – pure (GPWALDESSEN)
+gplan/gp_waldgarten_gruppen.js  # v27-netz many of the same said once: „düngt sechs Walderdbeeren“ – pure (GPWALDGRUPPEN)
 gplan/gp_waldgarten_tiere.js    # v27-netz who lives in this garden, who only comes to eat, what is missing – pure (GPWALDTIERE)
 gplan/gp_waldgarten_luecken.js  # v27-netz what is missing, what fills it, and where that goes best – pure (GPWALDLUECKEN)
 gplan/gp_waldgarten.js          # v27-netz who helps whom, light and nutrients of every plant, storeys, soil, work, before and after – pure (GPWALD)

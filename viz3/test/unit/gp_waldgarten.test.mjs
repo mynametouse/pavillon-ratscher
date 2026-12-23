@@ -155,7 +155,13 @@ test('Nährstoffe: Kohl im Gras hungert oder ist knapp, Kompost macht ihn satt, 
   // nobody gets more out of a square metre than it holds: ten in one spot share it
   const eng = garten(Array.from({ length: 10 }, (_, i) => pf('gruenkohl', (i % 5) * 0.2, Math.floor(i / 5) * 0.2)));
   assert.equal(je(eng, 'gruenkohl').naehr, 'hungert');
-  assert.ok(paar(eng, 'gruenkohl', 'gruenkohl', 'wurzelraum').satz.startsWith('Der nächste Grünkohl'));
+  assert.match(
+    paar(eng, 'gruenkohl', 'gruenkohl', 'wurzelraum').satz,
+    /^Zu eng: Der nächste Grünkohl steht nur 0,2 m entfernt/
+  );
+  // … but at the distance its kind wants the next one in the bed is no nuisance
+  const beet = garten(Array.from({ length: 6 }, (_, i) => pf('gruenkohl', (i % 3) * 0.5, Math.floor(i / 3) * 0.5)));
+  assert.ok(!beet.paare.some(p => p.wirkung === 'stoert'), JSON.stringify(beet.paare[0]));
 });
 test('Befruchter: zwei Sorten finden sich, eine allein trägt fast nichts, ein alter Baum von heute hilft', () => {
   const zwei = garten([pf('apfel-rebella', 0, 0), pf('apfel-rewena', 9, 0)]),
@@ -187,6 +193,35 @@ test('Walnuss: bremst den Apfel und sagt warum; Johannisbeeren neben ihr nicht; 
   assert.ok(q && !q.zaehlt && q.beleg === 'umstritten' && /umstritten/.test(q.satz), JSON.stringify(q));
   assert.ok(S.paare.indexOf(q) === S.paare.length - 1);
   assert.ok(!je(S, 'apfel').saetze.includes(q.satz));
+});
+test('Viele Gleiche: ein Satz mit Zahl, winzige Wirkungen sind als klein vermerkt und stehen bei keiner Pflanze', () => {
+  const R = garten([
+      pf('hasel', 0, 0),
+      pf('baerlauch', 0.6, 0.8),
+      pf('baerlauch', -0.6, 0.8),
+      pf('baerlauch', 0, 1),
+      pf('apfel-rebella', 9, 0),
+      pf('erbsenstrauch', 14.5, 0),
+    ]),
+    g = R.gruppen.find(q => q.wodurch === 'schatten');
+  assert.equal(g.satz, 'Die Haselnuss gibt drei Pflanzen Bärlauch den Schatten, den sie mögen.');
+  assert.deepEqual([g.a.length, g.b.length], [1, 3]);
+  for (const p of R.paare)
+    assert.ok(R.gruppen[p.gruppe].b.includes(p.b) || R.gruppen[p.gruppe].b.includes(p.a), p.satz);
+  assert.equal(new Set(R.gruppen.map(q => q.satz)).size, R.gruppen.length, 'no sentence twice');
+  const winzig = R.paare.filter(p => p.wodurch === 'stickstoff' && p.klein);
+  assert.ok(winzig.length && winzig.every(p => !Object.values(R.je).some(k => k.saetze.includes(p.satz))));
+  assert.ok(R.gruppen.findIndex(q => q.klein) > R.gruppen.findIndex(q => !q.klein));
+  assert.deepEqual(
+    [
+      T.viele(2, 'Haselnuss'),
+      T.viele(3, 'Haselnuss', 'dem'),
+      T.viele(2, 'Rote Johannisbeere', 'dem'),
+      T.viele(4, 'Bärlauch'),
+      T.viele(1, 'Apfel', 'dem'),
+    ],
+    ['zwei Haselnüsse', 'drei Haselnüssen', 'zwei Roten Johannisbeeren', 'vier Pflanzen Bärlauch', 'dem Apfel']
+  );
 });
 test('Schatten: im alten Hain ist es dem Erbsenstrauch zu dunkel, der Bärlauch ist dort richtig', () => {
   // twenty-five trees of fourteen metres, their crowns touching: under a single one the low sun still comes in from beside
@@ -359,6 +394,7 @@ test('Sätze: nirgends ein leeres Wort, jeder endet, keiner zweimal bei einer Pf
   ]) {
     const A = [
       ...R.paare.map(p => p.satz),
+      ...R.gruppen.map(g => g.satz),
       ...Object.values(R.je).flatMap(k => k.saetze),
       ...R.schichten.map(s => s.satz),
       ...R.luecken.map(l => l.satz),
