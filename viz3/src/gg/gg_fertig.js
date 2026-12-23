@@ -1,79 +1,58 @@
 // ===================== natur-ideen 7: ready-made gardens to feel at home in, by day and in the evening (GGFERTIG) =====================
 // Falko, 23.12.2026: „ich finde noch mehr vorgefertigte Designs und auch schöne Dekorationen in der Nacht, also auch Beleuchtung … alles was sozusagen gemütlich
-// macht“. Ten whole gardens on this plot, drawn beforehand (tools/garten/fertige.mjs → gaerten/gaerten.json): a card with a photo of the garden by day and one in
-// the evening; a click lays it into a new draft. They stand first on the shelf „Ideen“ (gg/gg_ideen.js asks for karten(), kopf(), klick()).
-//   GGFERTIG.lade()          the data, fetched when the shelf is first opened → the list
-//   GGFERTIG.idee(id)        such a garden as GGIDEEN.zeige() takes it – only with things the library has today (another branch's things: as soon as they are there)
-//   GGFERTIG.zeige(id)       lays it into a draft and shows it
+// macht“. Ten whole gardens (gbau/gb_ideen_gaerten.js): a card with a photo of the garden by day and one in the evening; a click lays it out on the plot as it
+// is today – the generator draws it anew each time (always the same one, about a second), so it fits wherever the buildings stand – and puts it into a free
+// draft. They stand first on the shelf „Ideen“ (gg/gg_ideen.js asks for karten(), kopf(), klick()).
+//   GGFERTIG.liste           the gardens                    GGFERTIG.idee(id)   → the garden drawn for the plot of now (a promise)
+//   GGFERTIG.zeige(id)       draws it, lays it into a draft and shows it → { ok, … } (a promise)
 //   GGFERTIG.abend(v)        evening (half an hour after sunset, the lights on) or back to the clock as it was
 //   GGFERTIG.hin(n)          to the most beautiful place, on foot, looking at it     n: 0 the garden's own, 1 the second one
+// The photos: gaerten/<id>-tag.jpg and -abend.jpg beside the page (viz3/extra/natur-ideen/dist/gaerten/, taken by viz3/test/natur_gaerten.py).
 // Nothing runs before the shelf is opened; nothing per frame.
 import { LAGE } from '../core/gartenrahmen.js';
 import { KERN } from '../core/kern.js';
+import { BASE } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { GPSONNE } from '../gplan/gp_sonnenkarte.js';
-import { GBKAT } from '../gbau/gb_katalog.js';
+import { GPLAN } from '../gplan/gplan.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
+import { GBIDBLICK } from '../gbau/gb_ideen_blick.js';
 import { GGIDEEN } from './gg_ideen.js';
 import { GGDATEN } from './gg_dinge_daten.js';
 export const GGFERTIG = (() => {
   GBIDEEN.dinge = GGDATEN; // (the generator's loose things: lanterns, chairs, the hammock)
-  const D = { liste: null, laeuft: null, fehler: '' },
-    R = { abend: false, gezeigt: null, vorher: null };
+  const LISTE = GBIDEEN.D.GAERTEN || [],
+    DA = new Map(), // id → { site, idee, blick } the gardens drawn, each for the site it was drawn for
+    R = { abend: false, gezeigt: null, vorher: null, laeuft: null, fehler: '' };
   const esc = s =>
     String(s == null ? '' : s).replace(
       /[&<>"']/g,
       c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
     );
-  const BASE = 'gaerten/';
+  const DIR = BASE + 'gaerten/'; // (beside the page, for the artifact on the website)
   const neu = () => {
     if (window.GG && window.GG.neu) window.GG.neu();
   };
-  function lade() {
-    if (D.liste) return Promise.resolve(D.liste);
-    if (D.laeuft) return D.laeuft;
-    D.laeuft = fetch(BASE + 'gaerten.json', { cache: 'no-cache' })
-      .then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-      .then(j => {
-        D.liste = Array.isArray(j.gaerten) ? j.gaerten : [];
-        return D.liste;
-      })
-      .catch(e => {
-        D.fehler = String((e && e.message) || e);
-        D.liste = [];
-        console.warn('GGFERTIG', D.fehler);
-        return D.liste;
-      })
-      .finally(() => {
-        D.laeuft = null;
-        neu();
-      });
-    return D.laeuft;
-  }
-  const finde = id => (D.liste || []).find(g => g.id === id) || null;
-  // is this thing in the library today? A loose thing keeps what of it is there
-  function gibtEs([typ, x, y, az, o, st]) {
-    if (typ !== 'ding') return GBKAT.typ(typ) ? { typ, x, y, az, o, st } : null;
-    const m = (o.moebel || []).filter(e => GGDATEN.byId.get(e.d));
-    return m.length && m[0].d === o.moebel[0].d ? { typ, x, y, az, o: Object.assign({}, o, { moebel: m }), st } : null;
-  }
-  const FERTIG = new Map();
-  function idee(id) {
+  const finde = id => LISTE.find(g => g.id === id) || null,
+    pause = () => new Promise(r => setTimeout(r, 0));
+  // the garden on the plot as it is now: drawn in slices, kept until the plot changes
+  async function idee(id) {
     const g = finde(id);
     if (!g) return null;
-    if (!FERTIG.has(id))
-      FERTIG.set(id, {
-        v: 1,
-        fertig: g.id,
-        name: g.name,
-        text: g.hier + ' ' + g.text,
-        items: g.items.map(gibtEs).filter(Boolean),
-        pflanzen: (g.pflanzen || []).map(p => ({ id: p[0], x: p[1], y: p[2] })),
-        kosten: g.kosten,
-      });
-    return FERTIG.get(id);
+    try {
+      await GPLAN.loadData();
+    } catch (e) {}
+    const site = GGIDEEN.site0(),
+      da = DA.get(id);
+    if (da && da.site === site) return da.idee;
+    const i = await GBIDEEN.erzeugeLangsam({ gestalt: id, seed: g.beste[0] }, pause);
+    if (!i) return null;
+    i.fertig = id;
+    i.text = g.hier + ' ' + i.text;
+    DA.set(id, { site, idee: i, blick: {} });
+    return i;
   }
 
   // ---------------- day and evening ----------------
@@ -132,21 +111,44 @@ export const GGFERTIG = (() => {
   }
 
   // ---------------- showing one ----------------
-  function zeige(id) {
-    const i = idee(id);
-    if (!i) return { ok: false };
-    const r = GGIDEEN.zeigeKarte(i);
-    R.gezeigt = r && r.ok ? id : R.gezeigt;
-    if (r && r.ok && R.abend) feuerBald();
-    return r;
+  async function zeige(id) {
+    if (R.laeuft) return { ok: false, warum: 'Es wird gerade schon ein Garten angelegt.' };
+    R.laeuft = id;
+    R.fehler = '';
+    neu();
+    try {
+      const i = await idee(id),
+        r = i ? GGIDEEN.zeigeKarte(i) : { ok: false };
+      if (r && r.ok) {
+        R.gezeigt = id;
+        if (R.abend) feuerBald();
+      }
+      return r || { ok: false };
+    } catch (e) {
+      console.error('GGFERTIG', e);
+      R.fehler = 'Der Garten ist nicht gelungen – bitte noch einmal antippen.';
+      return { ok: false, warum: R.fehler };
+    } finally {
+      R.laeuft = null;
+      neu();
+    }
   }
-  // the place to stand: [x, y, yaw] of the drawing → the garden as it lies
+  // the place to stand, in the garden as it lies: n 0 before the piece that carries it (by day or in the evening), 1 before the second one
   function platz(n = 0) {
     const g = finde(R.gezeigt),
-      b = g && g.blick && (n ? g.blick.zwei : R.abend ? g.blick.abend : g.blick.tag);
-    if (!b) return null;
-    const [x, y] = LAGE.nach(b[0], b[1]);
-    return { x, y, yaw: LAGE.az(b[2]) };
+      da = g && DA.get(g.id);
+    if (!da) return null;
+    const k = n ? 'zwei' : R.abend ? 'abend' : 'tag';
+    if (da.blick[k] === undefined) {
+      const o = { site: da.site, db: GPLAN.data.db, abend: !!n || R.abend },
+        [a, b] = g.zeig,
+        auf = zeig => GBIDBLICK.platz(da.idee, Object.assign({ zeig }, o));
+      da.blick[k] = n ? auf(b) : auf(a) || auf(b);
+    }
+    const p = da.blick[k];
+    if (!p) return null;
+    const [x, y] = LAGE.nach(p.x, p.y);
+    return { x, y, yaw: LAGE.az(p.yaw) };
   }
   function hin(n = 0) {
     const p = platz(n),
@@ -159,25 +161,28 @@ export const GGFERTIG = (() => {
 
   // ---------------- on the shelf „Ideen“ ----------------
   const bild = g => {
-    if (!g.bilder) {
-      const i = idee(g.id);
-      return GBIDEEN.skizze(i, null, { b: 300, quer: true });
+    if (!g.bild) {
+      const da = DA.get(g.id);
+      return da ? GBIDEEN.skizze(da.idee, da.site, { b: 300, quer: true }) : '';
     }
     const b = (z, k) =>
-      `<img class="gg-fertig-${k}" src="${BASE}${esc(g.id)}-${z}.jpg" alt="" loading="lazy" decoding="async">`;
+      `<img class="gg-fertig-${k}" src="${DIR}${esc(g.id)}-${z}.jpg" alt="" loading="lazy" decoding="async">`;
     return `<span class="gg-fertig-bild${R.abend ? ' abend' : ''}">${b('tag', 't')}${b('abend', 'a')}</span>`;
   };
   const eur = v => (Math.round(v / 100) * 100).toLocaleString('de-DE') + ' €';
-  function karten() {
-    if (!D.liste) {
-      lade();
-      return [];
-    }
-    return D.liste.map(g => ({
+  // what it costs and how many lights: as drawn, before that about (as on the plot of today)
+  const zahlen = g => {
+    const da = DA.get(g.id);
+    return da
+      ? `${eur(da.idee.kosten.alles)} · ${GBIDBLICK.lichter(da.idee)} Lichter`
+      : `etwa ${eur(g.etwa[0])} · ${g.etwa[1]} Lichter`;
+  };
+  const karten = () =>
+    LISTE.map(g => ({
       id: 'fertig-' + g.id,
       name: g.name,
       bild: bild(g),
-      zeile: `${g.charakter} · ${eur(g.kosten.alles)}${g.lichter ? ' · ' + g.lichter + ' Lichter' : ''}`,
+      zeile: R.laeuft === g.id ? 'wird angelegt …' : `${g.charakter} · ${zahlen(g)}`,
       text: `${g.kurz}. ${g.hier} ${g.text}`,
       gruppe: 'Zum Wohlfühlen – bei Tag und am Abend',
       such:
@@ -188,29 +193,25 @@ export const GGFERTIG = (() => {
         ' ' +
         g.charakter,
       an: () => R.gezeigt === g.id && GGIDEEN.regal.gezeigt === g.name,
-      klick: () => {
-        zeige(g.id);
-        neu();
-      },
+      klick: () => zeige(g.id),
     }));
-  }
   function kopf() {
-    if (!D.liste || !D.liste.length) return '';
+    if (!LISTE.length) return '';
     const g = finde(R.gezeigt),
       da = g && GGIDEEN.regal.gezeigt === g.name;
     const chip = (v, t) =>
       `<button type="button" class="gg-chip sm${R.abend === v ? ' on' : ''}" data-fertig="${v ? 'abend' : 'tag'}" aria-pressed="${R.abend === v}">${t}</button>`;
+    const wird = R.laeuft && finde(R.laeuft);
     return (
       '<div class="gg-fertig">' +
       `<div class="gg-row gg-fertig-zeit" role="group" aria-label="Gärten bei Tag oder am Abend">${chip(false, 'Bei Tag')}${chip(true, 'Am Abend')}</div>` +
-      (da
-        ? `<p class="gg-fertig-hier"><b>${esc(g.name)}</b> ${esc(g.hier)}</p>` +
-          '<div class="gg-row"><button type="button" class="gg-btn pri sm" data-fertig="hin">Hineingehen</button>' +
-          (g.blick && g.blick.zwei
-            ? '<button type="button" class="gg-btn sm" data-fertig="hin2">Zum zweiten Platz</button>'
-            : '') +
-          '</div>'
-        : '') +
+      (wird || R.fehler
+        ? `<p class="gg-fertig-hier" role="status">${wird ? `„${esc(wird.name)}“ wird angelegt …` : esc(R.fehler)}</p>`
+        : da
+          ? `<p class="gg-fertig-hier"><b>${esc(g.name)}</b> ${esc(g.hier)}</p>` +
+            '<div class="gg-row"><button type="button" class="gg-btn pri sm" data-fertig="hin">Hineingehen</button>' +
+            '<button type="button" class="gg-btn sm" data-fertig="hin2">Zum zweiten Platz</button></div>'
+          : '') +
       '</div>'
     );
   }
@@ -224,7 +225,7 @@ export const GGFERTIG = (() => {
     return true;
   }
   return {
-    lade,
+    liste: LISTE,
     idee,
     zeige,
     abend,
@@ -234,11 +235,8 @@ export const GGFERTIG = (() => {
     karten,
     kopf,
     klick,
-    get liste() {
-      return D.liste;
-    },
     get stand() {
-      return { abend: R.abend, gezeigt: R.gezeigt, fehler: D.fehler, n: D.liste ? D.liste.length : -1 };
+      return { abend: R.abend, gezeigt: R.gezeigt, laeuft: R.laeuft, fehler: R.fehler, n: LISTE.length };
     },
   };
 })();

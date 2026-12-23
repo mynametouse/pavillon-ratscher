@@ -226,12 +226,16 @@ export const GBIDNATUR = X => {
       }
     }
     via.sort((a, c) => N.lot(g0, a).s - N.lot(g0, c).s);
-    // through them, as long as it stays a way and no detour
-    let roh = null;
-    for (let m = via.length; m >= 0 && !roh; m--) {
-      const P = [tor, ...via.slice(0, m), ende];
-      let R = null;
-      for (let i = 0; i + 1 < P.length; i++) {
+    // through them, as long as it stays a way and no detour – and wide enough for two side by side: where a wall or a trunk makes it narrow it swings
+    // less, and if that does not help it leaves out a bend
+    const nr = Math.floor(W.R() * 1000),
+      breit = Math.min(b, 1.1) / 2 + 0.008; // (weg() keeps 3 cm to the narrowest spot and rounds to 10 cm)
+    let k = null,
+      luft = -1;
+    for (let m = via.length; m >= -1 && luft < breit; m--) {
+      const P = [tor, ...via.slice(0, Math.max(0, m)), ende];
+      let R = m < 0 ? g0 : null;
+      for (let i = 0; m >= 0 && i + 1 < P.length; i++) {
         const t = s({ von: [P[i]], nach: P[i + 1] });
         if (!t) {
           R = null;
@@ -239,16 +243,24 @@ export const GBIDNATUR = X => {
         }
         R = R ? mehr(R, t) : t;
       }
-      if (R && F.laenge(R) < l0 * 1.22 + 2) roh = R;
+      if (!R || (m >= 0 && F.laenge(R) >= l0 * 1.22 + 2)) continue;
+      for (const f of [1, 0.5, 0]) {
+        const t = N.kurs(E, R, {
+            b,
+            weit: (O.schwung ?? 0.7) * f,
+            welle: O.welle ?? 9,
+            ruhe: 46,
+            k: nr,
+            ende: richtung,
+          }),
+          q = t ? N.platz(E, t.L) : -1;
+        if (q > luft + 0.004) {
+          luft = q;
+          k = t;
+        }
+        if (luft >= breit) break;
+      }
     }
-    const k = N.kurs(E, roh || g0, {
-      b,
-      weit: O.schwung ?? 0.7,
-      welle: O.welle ?? 9,
-      ruhe: 46,
-      k: Math.floor(W.R() * 1000),
-      ende: richtung,
-    });
     if (!k) return false;
     weg(W, k, 'haupt', 'haupt');
     return true;

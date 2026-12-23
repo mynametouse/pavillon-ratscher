@@ -4111,10 +4111,10 @@ export const GBIDEEN = (() => {
     'duftrund',
     'waldrand',
     'sternplatz',
-    'spielwiese',
     'bienenhuegel',
     'bachufer',
-    'feuerrund',
+    'feuerrund', // (natur-ideen: before the lawn to play on – it needs five metres to everything)
+    'spielwiese',
     'tafelrund',
     'haengeplatz',
     'sitzplatz',

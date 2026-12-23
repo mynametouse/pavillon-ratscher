@@ -422,7 +422,15 @@ export const GBIDNATUR3 = X => {
     const L = W.L,
       O = W.organ,
       st = 'duftrund';
-    for (const R of [4.3, 3.9, 3.5]) {
+    // near the kitchen if there is room for it, even a smaller one; else wherever it is sunny
+    for (const [R, nah] of [
+      [4.3, 1],
+      [3.9, 1],
+      [3.5, 1],
+      [4.3, 0],
+      [3.9, 0],
+      [3.5, 0],
+    ]) {
       const p = mitteFuer(
         W,
         R + 0.75,
@@ -431,7 +439,7 @@ export const GBIDNATUR3 = X => {
           0.09 * Math.abs(hausWeit(W, x, y) - 12) +
           0.05 * Math.min(6, feld(W, 'krD', x, y)) +
           0.2 * feld(W, 'ruhe', x, y),
-        { typ: 'stauden', rand: 0.9, luft: 0.6, klar: 0.2 }
+        { typ: 'stauden', rand: 0.9, luft: 0.6, klar: 0.2, wo: nah ? (x, y) => hausWeit(W, x, y) < 26 : undefined }
       );
       if (!p) continue;
       const m = [p.x, p.y],
@@ -500,12 +508,11 @@ export const GBIDNATUR3 = X => {
         st
       );
       const R0 = merk(W, 'duftrund', hof, Math.PI * R * R);
-      ziel(W, ring(m, her, R + 0.6), 2, 1.4);
-      ziel(W, ring(m, her + 120, R + 0.6), 1, 1.4);
+      ziel(W, m, 2, 1.4); // (through the opening on the side one comes from, up to the bench)
       satz(
         W,
         9,
-        `Mitten im Duft: ${bank ? 'eine Bank' : 'ein runder Platz'} ${R0 ? R0.name : 'im Garten'}, ringsum drei Beete mit Kräutern und Stauden${lav ? ', dahinter Lavendel in zwei Bögen' : ''} – ${de(L.at(L.s6, m[0], m[1]), 0)} Stunden Sonne im Juni, ${de(hausWeit(W, m[0], m[1]), 0)} m bis zur Küche im Bungalow` +
+        `Mitten im Duft: ${bank ? 'eine Bank' : 'ein runder Platz'} ${R0 ? R0.name : 'im Garten'}, ringsum drei Beete mit Kräutern und Stauden${lav ? ', dahinter Lavendel in zwei Bögen' : ''} – ${de(L.at(L.s6, m[0], m[1]), 0)} Stunden Sonne im Juni${hausWeit(W, m[0], m[1]) < 30 ? `, ${de(hausWeit(W, m[0], m[1]), 0)} m bis zur Küche im Bungalow` : ''}` +
           (kr.length ? `; dazwischen ${[...new Set(kr.map(t => t.p.name))].slice(0, 4).join(', ')}.` : '.')
       );
       return true;
@@ -647,19 +654,33 @@ export const GBIDNATUR3 = X => {
     // places just outside the ten metres, in the sun, apart from each other: from there one looks over the tall grass onto the water
     const gut = [];
     for (let i = 0; i < 2; i++) {
-      const p = mitteFuer(
-        W,
-        i ? 1.9 : 1.5,
-        (x, y) => {
-          let v =
-            0.1 * feld(W, 's6', x, y) -
-            0.7 * Math.abs(feld(W, 'dB', x, y) - 12.2) +
-            0.05 * Math.min(6, feld(W, 'dG', x, y));
-          for (const g of gut) if (weit(g, [x, y]) < 9) v -= 5;
-          return v;
-        },
-        { rand: 1.2, luft: 0.5, bach: 10.4, nimm: 1, schritt: 0.5, max: 3000, wo: (x, y) => feld(W, 'dB', x, y) < 18 }
-      );
+      let p = null;
+      for (const [r, rand, luft] of i
+        ? [
+            [1.9, 1.2, 0.5],
+            [1.6, 0.8, 0.35],
+          ]
+        : [
+            [1.5, 1.2, 0.5],
+            [1.1, 0.7, 0.3],
+          ]) {
+        p =
+          p ||
+          mitteFuer(
+            W,
+            r,
+            (x, y) => {
+              let v =
+                0.1 * feld(W, 's6', x, y) -
+                0.7 * Math.abs(feld(W, 'dB', x, y) - 12.2) +
+                0.05 * Math.min(6, feld(W, 'dG', x, y));
+              for (const g of gut) if (weit(g, [x, y]) < 9) v -= 5;
+              return v;
+            },
+            // (farther off, houses stand between: nobody sees the water from there)
+            { rand, luft, bach: 10.4, nimm: 1, schritt: 0.5, max: 3000, wo: (x, y) => feld(W, 'dB', x, y) < 15 }
+          );
+      }
       if (!p) continue;
       const m = [p.x, p.y],
         l = N.lot(line, m),

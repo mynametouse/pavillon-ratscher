@@ -1,7 +1,8 @@
 # natur-ideen: the ready-made gardens to feel at home in (Falko, 23.12.2026: „noch mehr vorgefertigte Designs und auch schöne Dekorationen in der Nacht“), at the
 # garden's real place (?gg&lage=echt&modus=garten): the cards on the shelf „Ideen“, a click with the real mouse, every garden by day and in the evening – the
 # advisers content, the lamps on, the fire burning; the photos for the cards.
-# Pictures: out/natur_gaerten/ (…/karten/<id>-tag.jpg, <id>-abend.jpg: copy them to viz3/extra/natur-ideen/dist/gaerten/ and run tools/garten/fertige.mjs again)
+# Pictures: out/natur_gaerten/ (…/karten/<id>-tag.jpg, <id>-abend.jpg: copy them to viz3/extra/natur-ideen/dist/gaerten/ – they are the photos of the cards;
+# `bild: true` in gbau/gb_ideen_gaerten.js says that a garden has its two)
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9204 --serve natur_gaerten            all      natur_gaerten:abendgarten,duftgarten   these
 import sys, os, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -55,7 +56,7 @@ with lib.browser() as b:
         if karte:
             try:
                 from PIL import Image
-                im = Image.open(os.path.join(OUT, name + '.png')).convert('RGB')
+                im = Image.open(os.path.join(OUT, name + '.jpg')).convert('RGB')
                 w, h = im.size
                 im.resize((600, round(600 * h / w)), Image.LANCZOS).save(os.path.join(KARTEN, karte + '.jpg'), quality=80, progressive=True)
             except Exception as ex:
@@ -68,6 +69,21 @@ with lib.browser() as b:
         bad = [w for w in st['warn'] if w.split(' ')[0] == 'warn' or w.split(' ')[1].rstrip(':') not in MIT_DEM_DING]
         return bad + [w for w in st['pw'] if w.split(' ')[0] == 'warn' or w.split(' ')[1].rstrip(':') not in PFL_MIT]
 
+    # the plot as the browser reads it is the one the gardens were looked at on (fixtures/garten_site_echt.json, tools/garten/lage_echt.mjs)
+    def lage():
+        S, X = J('GGIDEEN.site0()'), json.load(open(os.path.join(lib.ROOT, 'viz3', 'test', 'unit', 'fixtures', 'garten_site_echt.json')))
+        mitte = lambda b: [sum(p[i] for p in b['foot']) / len(b['foot']) for i in (0, 1)]
+        weit = lambda a, c: ((a[0] - c[0]) ** 2 + (a[1] - c[1]) ** 2) ** 0.5
+        ab = {b['key'] + str(i): round(min([weit(mitte(b), mitte(c)) for c in S['buildings'] if c['key'] == b['key']] or [99]), 2) for i, b in enumerate(X['buildings'])}
+        ab.update({'Tür ' + d['key']: round(min([weit([d['ax'], d['ay']], [c['ax'], c['ay']]) for c in S['doors'] if c['key'] == d['key']] or [99]), 2) for d in X['doors']})
+        ab['Tor'] = round(weit(S['gate'], X['gate']), 2)
+        ab['Grenze'] = round(max(min(weit(p, q) for q in S['boundary']) for p in X['boundary']), 2)
+        ab['Bach'] = round(max([min(weit(p, q) for q in S['bach']['line']) for p in X['bach']['line']] or [0]), 2)
+        ab['Bäume'] = [len(X['trees']), len(S['trees']), round(max(min(weit(p, q) for q in S['trees']) for p in X['trees']), 2)]
+        ab['Dinge'] = [len(X['things']), len(S['things'])]
+        json.dump(S, open(os.path.join(OUT, 'lage_im_browser.json'), 'w'))
+        ck('the plot of today is the one the gardens were chosen on', all(v < 0.6 for v in ab.values() if not isinstance(v, list)) and ab['Bäume'][2] < 0.6, json.dumps(ab, ensure_ascii=False))
+
     def zu_fuss(p):
         E(f"GGANSICHT.geh('fuss', {{ sofort: true, x: {p['x']}, y: {p['y']}, yaw: {p['yaw']} }}); 0"); steps(4)
         return f"GAME.view({p['x']}, {p['y']}, KERN.ground({p['x']}, {p['y']}) + 1.62, {p['yaw']}, -7, 58)"
@@ -75,29 +91,34 @@ with lib.browser() as b:
     try:
         E(HELP)
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gplan-v1'); 0")
+        E('GAME.setView3(false); 0')  # (through one's own eyes: no figure in the picture)
         E("GGSONNE.jahreszeit('sommer'); NG.uhr(17.6); document.querySelectorAll('#toast').forEach(e => e.style.visibility = 'hidden'); 0")
         steps(8); lib.settle_light(pg)
         leer = J('NG.zaehle()')
         print('empty garden', json.dumps(leer), flush=True)
         E("GG.bibliothek.zeige('ideen')"); raf(3)
-        warte('GGFERTIG.stand.n >= 0', 60); warte('GPLAN.ready', 90); raf(3)
+        warte('GPLAN.ready', 90); raf(3)
+        lage()
         n = E('GGFERTIG.stand.n')
         K = E("document.querySelectorAll('#ggbib .gg-card[data-e]').length")
         ck('the shelf „Ideen“ begins with the ready-made gardens, by day or in the evening', n >= 8 and K >= n and E("document.querySelectorAll('#ggbib [data-fertig]').length") >= 2, f'{n} gardens, {K} cards, {J("GGFERTIG.stand")}')
+        ck('nothing is drawn before one is chosen', not J('GGFERTIG.stand')['gezeigt'] and not J('GGFERTIG.stand')['laeuft'])
         lib.page_shot(pg, OUT, '0_regal')
         ids = J('GGFERTIG.liste.map(g => g.id)')
         # the first one with the real mouse
         erst = E("document.querySelector('#ggbib .gg-card[data-e] b').textContent")
-        pg.click('#ggbib .gg-card[data-e]'); steps(10); raf(3); time.sleep(0.5); steps(6)
-        ck('a click on the first card lays it into a draft', J('GGFERTIG.stand')['gezeigt'] == ids[0] and E('GBAU.state.items.length') > 20, erst)
+        pg.click('#ggbib .gg-card[data-e]')
+        dt = warte("GGFERTIG.stand.gezeigt && !GGFERTIG.stand.laeuft", 120); steps(10); raf(3)
+        ck('a click on the first card draws it on the plot of today and lays it into a draft', J('GGFERTIG.stand')['gezeigt'] == ids[0] and E('GBAU.state.items.length') > 20, f'{erst} after {dt} s')
         lib.page_shot(pg, OUT, '0_regal_gezeigt')
         for gid in [i for i in ids if not NUR or i in NUR]:
             n0 = len(errs)
             E("GGFERTIG.abend(false); NG.uhr(17.6); 0"); steps(4)
-            r = J(f"GGFERTIG.zeige('{gid}')"); steps(10); raf(3); time.sleep(0.8); steps(12)
-            g = J(f"(() => {{ const g = GGFERTIG.liste.find(q => q.id === '{gid}'); return {{ n: g.items.length, l: g.lichter, name: g.name, da: GGFERTIG.idee('{gid}').items.length }}; }})()")
+            t0 = time.time(); r = json.loads(E(f"GGFERTIG.zeige('{gid}').then(r => JSON.stringify(r))")); dt = round(time.time() - t0, 1)
+            steps(10); raf(3); time.sleep(0.8); steps(12)
+            g = json.loads(E(f"GGFERTIG.idee('{gid}').then(i => JSON.stringify({{ n: i.items.length, p: i.pflanzen.length, l: GBIDBLICK.lichter(i), name: i.name, eur: i.kosten.alles, offen: i.wegOffen }}))"))
             hier, bad = E('GBAU.state.items.length'), berater()
-            ck(f"{gid}: laid, everything the library knows is there, the advisers content", bool(r and r.get('ok')) and hier == g['da'] and hier >= g['n'] * 0.9 and not bad, json.dumps({'im Entwurf': hier, 'Garten': g, 'Berater': bad[:4]}, ensure_ascii=False))
+            ck(f"{gid}: drawn and laid, all of it is there, every place has its path, the advisers content", bool(r and r.get('ok')) and hier == g['n'] and hier > 25 and not g['offen'] and not bad, json.dumps({'s': dt, 'im Entwurf': hier, 'Garten': g, 'Berater': bad[:4]}, ensure_ascii=False))
             m = J('NG.mitte()')
             E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
             bild(gid + '_1_vogel', f'GAME.orbit(203, 58, 56, [{m[0]}, {m[1]}, 0])')
