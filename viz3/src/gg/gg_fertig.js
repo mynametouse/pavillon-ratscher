@@ -302,7 +302,7 @@ export const GGFERTIG = (() => {
     tafelrund: 'Zum Tisch',
     feuerrund: 'Zum Feuer',
     rueckzug: 'Zum Wagen',
-    bachufer: 'Zur Bank am Bach',
+    bachufer: 'Zum Bach',
     ruhebaum: 'Zur Rundbank',
     teichplatz: 'Zum Teich',
   };

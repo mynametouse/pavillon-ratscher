@@ -557,9 +557,11 @@ export const GBIDNATUR2 = X => {
       W,
       8,
       (fl.length === 1
-        ? `Eine Kiesfläche von ${de(m2, 0)} m² liegt${teich ? ' am Teich' : r ? ' ' + r.name : ' frei im Garten'}, mit Steinen gefasst${beete.length ? ' und an den Seiten bepflanzt' : ''}${mitFeuer ? '; in ihrer Mitte ein Feuerkorb mit zwei Liegestühlen' : ''}`
+        ? `Eine Kiesfläche von ${de(m2, 0)} m² liegt${teich ? ' am Teich' : r ? ' ' + r.name : ' frei im Garten'}, mit Steinen gefasst${beete.length ? ' und an den Seiten bepflanzt' : ''}${mitFeuer ? ', darauf ein Feuerkorb und zwei Liegestühle' : ''}`
         : `${fl.length} Kiesflächen liegen in weichen Formen${teich ? ' am Teich' : r ? ' ' + r.name : ''} (zusammen ${de(m2, 0)} m²), mit Steinen gefasst${beete.length ? ' und an den Ufern bepflanzt' : ''}`) +
-        (pfl.length ? `; dazwischen ${[...new Set(pfl.map(t => t.p.name))].join(', ')}.` : '.')
+        (pfl.length
+          ? `; ${fl.length > 1 ? 'dazwischen' : 'daneben'} ${[...new Set(pfl.map(t => t.p.name))].join(', ')}.`
+          : '.')
     );
     return true;
   };

@@ -77,6 +77,30 @@ export const GGPROJEKTE = (() => {
     return GBPROJ.jahre(items, plants, { heute: heute(), umbau });
   }
   const umbauNun = () => (GBAU.state.best || {}).umbau || null;
+  // v25-stimmig: the garden over three years, one step of „Rückgängig“ (gbau/gb_projekte.js etappen); what is built keeps its year
+  function etappen() {
+    const E = GBPROJ.etappen(GBAU.state.items.map(it => ({ it, B: safe(() => GBAU.built(it), null) }))),
+      H = Math.min(BIS - 2, heute());
+    GBAU.mehrere(() =>
+      E.forEach((L, i) => {
+        for (const id of L) {
+          const it = item(id);
+          if (it && GBPROJ.standOf(it) !== 'gebaut') it.o.jahr = H + i;
+        }
+      })
+    );
+    toast(
+      `Auf drei Jahre verteilt: ${H} Hecken, Wasser, Hauptweg und der erste Platz, ${H + 1} die übrigen Wege, Plätze und Häuser, ${H + 2} Beete, Wiesen und Lichter. Bäume zuerst pflanzen, sie brauchen am längsten.`,
+      6400
+    );
+    neu();
+    return E.map(L => L.length);
+  }
+  // (worth offering while a whole garden stands in one single year)
+  const einJahr = () => {
+    const L = GBAU.state.items.filter(it => GBPROJ.standOf(it) !== 'gebaut');
+    return L.length >= 8 && new Set(L.map(it => GBPROJ.jahrOf(it, heute()))).size === 1;
+  };
   // garten-umbau2: year or state of one job of the rebuilding (was: 'farbe' | 'dach') – one step of „Rückgängig“ through GBAU
   function umbauSetze(key, was, w = {}) {
     const job = GBUMBAUREIN.jobs(umbauNun(), null, { heute: heute() }).find(j => j.key === key && j.was === was);
@@ -191,7 +215,7 @@ export const GGPROJEKTE = (() => {
       h += '</section>';
     }
     h += `<p class="gg-projekte-ges"><b>Zusammen</b> ${GBPROJ.summeText(G.summe)}${nP ? ` · ${nP} ${nP === 1 ? 'Pflanze' : 'Pflanzen'} ≈ ${eur(G.pflanzEur)}` : ''}</p>`;
-    h += `<div class="gg-akt"><button type="button" class="gg-btn pri" data-proj="plan" title="Plan mit Maßen, Bilder der Ansichten, Projekte nach Jahren, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button><button type="button" class="gg-btn" data-proj="text" title="Die Liste als Text – zum Kopieren oder Drucken">Als Text</button></div>`;
+    h += `<div class="gg-akt"><button type="button" class="gg-btn pri" data-proj="plan" title="Plan mit Maßen, Bilder der Ansichten, Projekte nach Jahren, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button><button type="button" class="gg-btn" data-proj="text" title="Die Liste als Text – zum Kopieren oder Drucken">Als Text</button>${einJahr() ? '<button type="button" class="gg-btn" data-proj="etappen" title="Erst Hecken, Wasser, Hauptweg und ein Platz zum Sitzen, dann Wege, Plätze und Häuser, zuletzt Beete, Wiesen und Lichter">Auf drei Jahre verteilen</button>' : ''}</div>`;
     h +=
       '<p class="gg-fein">Kosten: grobe Richtwerte 2026 für Material ohne Arbeit, wie in der Holz- und Materialliste; Pflanzen mit Schutz geschätzt. Arbeitsstunden: geschätzte Faustwerte für den Selbstbau – kein Zeitplan.</p>';
     return h;
@@ -305,6 +329,7 @@ export const GGPROJEKTE = (() => {
     }
     if (k === 'zu') zu();
     else if (k === 'text') textFenster();
+    else if (k === 'etappen') etappen();
     else if (k === 'plan') {
       if (window.GGGARTENPLAN && window.GGGARTENPLAN.drucke) window.GGGARTENPLAN.drucke();
     } else if (k === 'stand' && id) weiter(id);

@@ -11,6 +11,7 @@
 //   GBPROJ.jahre(items, plants, { heute, von, bis })        the project list by year with sums (shape at the function)
 //   GBPROJ.text(L, o)                                       the project list as text (copy, print)
 //   GBPROJ.raeumen(best)                                    { min, satz } what is to be cleared away first (v25-stimmig), or null
+//   GBPROJ.etappen(items)                                   [[ids], [ids], [ids]] a good order over three years (v25-stimmig)
 // garten-umbau2 (night of 15./16.12.2026): the jobs of a draft's rebuilding of buildings of today – „Bungalow neu decken“ – stand in
 // the list like the planned things, with year, state, cost and hours (o.umbau of jahre: gbau/gb_umbau_rein.js jobs).
 import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
@@ -18,6 +19,7 @@ import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
 import { GBUFER } from './gb_bachufer.js'; // natur-bach
+import { GBFORM } from './gb_form.js'; // v25-stimmig
 export const GBPROJ = (() => {
   const VON = 2026,
     BIS = 2040;
@@ -147,6 +149,44 @@ export const GBPROJ = (() => {
       min,
       satz: `Zuerst aufräumen: ${was}, etwa ${min < 50 ? min + ' Minuten' : std === 1 ? 'eine Stunde' : de(std, std % 1 ? 1 : 0) + ' Stunden'}.`,
     };
+  }
+  // v25-stimmig: nobody builds a garden in one summer. A good order: first what needs time and what moves earth – hedges, water, mounds, walls – with the main path
+  // and one place to sit, so that there is something to enjoy; then the other ways, places and houses; at last beds, meadows and lights, when no barrow rolls over
+  // them any more. (Trees are planted in the first year anyway, they need the longest.)   items: [{ it, B }] as jahre() takes them
+  const ZUERST = /^(hecke|wildhecke|teich|huegel|mauer|trockenmauer|hangterrasse|wasserlauf|staustufe|quellstein)/,
+    ZULETZT = /^(beet|stauden|wiese|rasen|gemuese|rosenbogen|insektenhotel|ding$)/;
+  function etappen(items) {
+    const L = items.filter(e => e && e.it && e.B),
+      um = e => GBFORM.welt(e.it, e.B.foot.form),
+      platz = L.filter(e => /^platz/.test(e.it.typ) && e.B.foot && e.B.foot.form).map(e => ({ e, U: um(e), auf: [] })),
+      wo = new Map(platz.map(p => [p.e.it.id, p]));
+    for (const e of L) {
+      if (e.B.foot && e.B.foot.form) continue;
+      const p = platz.find(q => GBFORM.abstand(q.U, e.it.x, e.it.y) > -0.8);
+      if (p) {
+        p.auf.push(e);
+        wo.set(e.it.id, p);
+      }
+    }
+    // (the generator puts the piece that carries a garden first)
+    let erster = platz.find(p => p.auf.length > 1) || platz[0] || null;
+    if (!erster) {
+      // (a hammock between two trees needs no paving: the first loose thing and what stands beside it)
+      const d = L.find(e => e.it.typ === 'ding');
+      erster = { auf: d ? L.filter(e => e.it.typ === 'ding' && Math.hypot(e.it.x - d.it.x, e.it.y - d.it.y) < 3) : [] };
+      for (const e of erster.auf) wo.set(e.it.id, erster);
+    }
+    const weg = L.filter(e => e.it.typ === 'weg-frei' && e.it.o.f).sort(
+        (a, b) => (b.it.o.f.b || 0) - (a.it.o.f.b || 0) || b.B.facts.grund - a.B.facts.grund
+      )[0],
+      J = [[], [], []];
+    for (const e of L) {
+      const p = wo.get(e.it.id);
+      J[ZUERST.test(e.it.typ) || e === weg || (p && p === erster) ? 0 : !p && ZULETZT.test(e.it.typ) ? 2 : 1].push(
+        e.it.id
+      );
+    }
+    return J;
   }
   // ---------------- plants: a rough price at the nursery with what protects them – an estimate ----------------
   // Guide values 2026 (our estimate from nursery price lists): fruit tree half or full standard about 45 €, small tree 30 €, shrub and
@@ -365,6 +405,7 @@ export const GBPROJ = (() => {
     fachName,
     text,
     raeumen,
+    etappen,
   };
 })();
 if (typeof window !== 'undefined') window.GBPROJ = GBPROJ;

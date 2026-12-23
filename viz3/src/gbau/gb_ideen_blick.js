@@ -43,7 +43,7 @@ export const GBIDBLICK = (() => {
       duftrund: /bank/,
       sternplatz: /liege|liegestuhl/,
       waldrand: /bank/,
-      bachufer: /bank/,
+      bachufer: /ufer-bank|ufer-tritte|bank/, // (a seat at the water, else the stones across it, else the bench above the bank)
       teichplatz: /^teich/,
       ruhebaum: /bank/,
       rueckzug: /wagen|baumhaus/,
@@ -75,10 +75,12 @@ export const GBIDBLICK = (() => {
     }
     return t;
   }
-  // what stands upright in a garden: the outlines of the houses (of today, and the planned ones – a tree house with its tree), trunks and posts as [x, y, r]
+  // what stands upright in a garden: the outlines of the houses (of today, and the planned ones – a tree house with its tree), trunks and posts as [x, y, r,
+  // its own distance]
   function aufrecht(g, site, db) {
     const wand = site.buildings.map(b => ({ P: b.foot, it: null })),
-      stab = site.trees.map(t => [t[0], t[1], 0.35]);
+      // (a young tree of today has few twigs: one may stand nearer to it)
+      stab = [...site.trees.map(t => [t[0], t[1], 0.35]), ...(site.young || []).map(t => [t[0], t[1], 0.4, 1.5])];
     for (const q of g.pflanzen) {
       const p = db && db.byId.get(q.id);
       if (p && GPMODEL.isTree(p)) stab.push([q.x, q.y, 0.15]);
@@ -92,18 +94,25 @@ export const GBIDBLICK = (() => {
       if (it.typ === 'ding') {
         if (/lichterkette/.test(d)) for (const x of [-2.05, 2.05]) stab.push([...ort(x, 0), 0.06]);
         else if (PFOSTEN.test(d)) stab.push([it.x, it.y, 0.05]);
-      } else if (it.typ === 'rosenbogen')
+        // (an oven, a hanging chair, a tall pot: as wide as they are)
+        else if ((it.o.h || 0) > 1.15) stab.push([it.x, it.y, Math.max(it.o.w || 0, it.o.d || 0) / 2, undefined, it]);
+      } else if (/insektenhotel|grill|ofen|dusche|kompost/.test(it.typ)) stab.push([it.x, it.y, 0.6, undefined, it]);
+      else if (it.typ === 'rosenbogen')
         for (const x of [-0.5, 0.5]) stab.push([...ort(x * (it.o.w || 1.8), 0), 0.25]); // (with its rose)
       else if (T && (T.kind === 'haus' || T.kind === 'offen' || it.typ === 'schaukel')) {
         const B = GBBAU.build(it.typ, it.o),
           { hx, hy, ver = 0 } = (B && B.foot) || {};
         if (!hx) continue;
-        const E = [
-          [-hx, -hy],
-          [hx, -hy],
-          [hx, hy + ver],
-          [-hx, hy + ver],
-        ].map(e => ort(...e));
+        // (with eaves, steps and railings)
+        const x1 = hx + 0.5,
+          y0 = -hy - 0.5,
+          y1 = hy + ver + 0.9,
+          E = [
+            [-x1, y0],
+            [x1, y0],
+            [x1, y1],
+            [-x1, y1],
+          ].map(e => ort(...e));
         if (T.kind === 'haus') wand.push({ P: E, it });
         else for (const e of E) stab.push([...e, 0.1]);
       }
@@ -135,10 +144,14 @@ export const GBIDBLICK = (() => {
   const laubAnteil = (L, p, yaw) =>
     STRAHLEN.filter(a => L.some(q => insLaub(q, p, yaw + a) < 4)).length / STRAHLEN.length;
   // stands anything of it nearer than `vor` in the picture one has from p?
-  const davor = (A, p, yaw, vor = VOR) =>
+  const davor = (A, p, yaw, vor = VOR, H = []) =>
     A.stab.some(q => {
+      if (q[4] && H.includes(q[4])) return false;
       const d = weit(q, p);
-      return d - q[2] < vor && neben360(kompass(p, q), yaw) < FELD + Math.asin(Math.min(1, q[2] / d)) / RAD;
+      return (
+        d - q[2] < Math.min(vor, q[3] ?? vor) &&
+        neben360(kompass(p, q), yaw) < FELD + Math.asin(Math.min(1, q[2] / d)) / RAD
+      );
     }) || A.wand.some(e => STRAHLEN.some(a => trifft(e.P, p, yaw + a) < vor));
   // 0 … 1: how much of the picture a wall closes that stands before or beside what one looks at (r: how far off that is)
   // (H: the things the picture is of – a caravan one looks at closes nothing)
@@ -158,7 +171,8 @@ export const GBIDBLICK = (() => {
     return v;
   };
   // The same place by day and in the evening (`abend` is not asked any more): one picture at two hours tells more than two pictures.
-  function platz(g, { site, db, zeig, ausser = null, sicht = '' }) {
+  // (liste: an array that takes every place that was weighed – to look at the choice)
+  function platz(g, { site, db, zeig, ausser = null, sicht = '', liste = null }) {
     const haupt = g.items.filter(it => it.st === zeig);
     if (!haupt.length) return null;
     // sicht 'vorn': the seat itself from where it looks to; 'hinten': over the seat onto what it looks at (a pond)
@@ -167,7 +181,7 @@ export const GBIDBLICK = (() => {
       seite = p => Math.abs(((kompass([sitz.x, sitz.y], p) - front + 540) % 360) - 180),
       alle = HELD[zeig] ? haupt.filter(it => HELD[zeig].test(was(it))) : [],
       // (of several the one at the water; two that stand apart make no middle)
-      erst = alle.find(it => /^ufer/.test(it.typ)) || alle[0],
+      erst = alle.find(it => it.typ === 'ufer-bank') || alle.find(it => /^ufer/.test(it.typ)) || alle[0],
       held = alle.filter(it => weit([it.x, it.y], [erst.x, erst.y]) < 3.5),
       H = sitz && sicht === 'vorn' ? [sitz] : held.length ? held : haupt;
     const m = H.reduce((s, it) => [s[0] + it.x / H.length, s[1] + it.y / H.length], [0, 0]),
@@ -210,8 +224,9 @@ export const GBIDBLICK = (() => {
       B = laub(g, site, db),
       // (a bench under the old apple tree stands in its leaves: that tree hides nothing)
       dicht = B.filter(q => weit(q, m) > q[2] + 0.2),
+      tafel = H.find(it => was(it) === 'tafel'),
       // the seats and the main thing itself: nothing slender right before them either
-      ziele = [...new Set([...H, ...haupt.filter(it => /bank|sessel|liege|stuhl/.test(was(it)))])];
+      ziele = [...new Set([...(held.length ? H : []), ...haupt.filter(it => /bank|sessel|liege|stuhl/.test(was(it)))])];
     // (a house or an arch needs more distance than a table)
     const suche = vor => {
       let best = null;
@@ -235,7 +250,7 @@ export const GBIDBLICK = (() => {
           if (waende.some(it => N.randD([p, m], it.x, it.y, true) < 2.2 || weit([it.x, it.y], p) < 3)) continue;
           if (baeume.some(t => N.randD([p, m], t[0], t[1], true) < t[2] || weit(t, p) < 1.6)) continue;
           if (ausser && weit(ausser, p) < 2.5) continue;
-          if (davor(A, p, yaw, vor)) continue;
+          if (davor(A, p, yaw, vor, H)) continue;
           if (dicht.some(q => insLaub([q[0], q[1], q[2] * 0.75], p, yaw) < r - 0.5)) continue;
           const imBild = (x, y, von = 1.5, bis = 17) => {
             const d = weit([x, y], p);
@@ -257,15 +272,26 @@ export const GBIDBLICK = (() => {
           // a post or a young tree between here and there, right in the line of sight
           for (const q of [...pfosten, ...jung]) {
             const d = weit(q, p);
-            if (d < r - 0.6 && neben(q) < 11) w -= 3.2 - 0.2 * neben(q);
+            if (d < r - 0.6 && neben(q) < 26) w -= 4 * (1 - neben(q) / 26);
           }
-          for (const q of jung)
+          // the few twigs of a young tree of today, near the eye, are a whole bush
+          for (const q of jung) {
+            const d = weit(q, p);
+            if (d < 4.5 && neben(q) < 50) w -= 1.6 * (4.5 - d);
+          }
+          for (const q of [...jung, ...pfosten])
             if (
               ziele.some(z => weit(q, p) < weit([z.x, z.y], p) && neben360(kompass(p, q), kompass(p, [z.x, z.y])) < 7)
             )
-              w -= 2.5;
-          w -= 8 * laubAnteil(B, p, yaw);
+              w -= 4.5;
+          // (a twig in the corner is welcome, a quarter of the picture in dark leaves is not)
+          w -= 22 * Math.max(0, laubAnteil(B, p, yaw) - 0.08);
           w -= 4.5 * hof(site, p, yaw);
+          // a long table is looked at along its length, the lights on both sides
+          if (tafel && Math.min(neben360(yaw, tafel.az), neben360(yaw, tafel.az + 180)) < 25) w += 2.2;
+          // arches are for walking through: they stand one behind the other
+          if (zeig === 'bogenweg')
+            w += 2.5 * dinge.filter(it => it.typ === 'rosenbogen' && neben([it.x, it.y]) < 14).length;
           w -= 12 * wandAnteil(A, p, yaw, r, H);
           if (wege.some(e => F.drin(e.U, p[0], p[1]))) w += 2;
           // tall beds between here and there hide it
@@ -273,9 +299,11 @@ export const GBIDBLICK = (() => {
           if (hoch.some(e => F.drin(e.U, p[0], p[1]))) w -= 2.5;
           // (true headings: the garden's own „up“ points 23.5° east of north) – towards the last glow, not into the low sun of the afternoon
           const echt = n360(yaw + 23.5);
-          if (echt > 275 && echt < 350) w += 0.8;
-          if (echt > 200 && echt < 265) w -= 0.8;
+          if (echt > 285 && echt < 350) w += 0.8;
+          // (v25-stimmig: the planner opens in the light of ten past four in June – the sun stands at 250°, 45° high)
+          w -= 1.6 * Math.max(0, 1 - neben360(echt, 250) / 48);
           w -= 0.12 * Math.abs(r - 6);
+          if (liste) liste.push({ w: r2(w), x: r2(p[0]), y: r2(p[1]), yaw: Math.round(yaw), r });
           if (!best || w > best.w) best = { w, p, yaw };
         }
       return best;
@@ -299,18 +327,17 @@ export const GBIDBLICK = (() => {
           .filter(it => !(it.o && it.o.f) && /bank|stuhl|sessel|liege|haengematte/.test(was(it)))
           .map(it => ({ p: [it.x, it.y], a: it.az - 90, halb: 32, bis: 11 })),
       ],
-      sieht = (e, m) => {
-        const d = weit(e.p, m),
+      sieht = (e, P) => {
+        const m = F.mitte(P),
+          d = weit(e.p, m),
           a = kompass(e.p, m);
         return (
           d < e.bis &&
-          neben360(a, e.a) < e.halb &&
+          (neben360(a, e.a) < e.halb || P.some(q => neben360(kompass(e.p, q), e.a) < e.halb)) &&
           !site.buildings.some(b => !F.drin(b.foot, e.p[0], e.p[1]) && trifft(b.foot, e.p, a) < d - 0.4)
         );
       };
-    return klein
-      .filter(k => k.key === LOCH || (LOSE.has(k.key) && augen.some(e => sieht(e, F.mitte(k.P)))))
-      .map(k => k.key);
+    return klein.filter(k => k.key === LOCH || (LOSE.has(k.key) && augen.some(e => sieht(e, k.P)))).map(k => k.key);
   }
   return { platz, lichter, reste, davor: (g, site, db, p) => davor(aufrecht(g, site, db), [p.x, p.y], p.yaw) };
 })();
