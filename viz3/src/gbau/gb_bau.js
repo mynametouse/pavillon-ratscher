@@ -2029,7 +2029,7 @@ export const GBBAU = (() => {
       for (let i = 0; i < 3; i++) {
         const x = sx + Math.cos(i * 2.094) * 0.056,
           y = fy + Math.sin(i * 2.094) * 0.056;
-        K.box('ofen', x - 0.007, x + 0.007, y - 0.007, y + 0.007, zo - 0.04, zo + 0.05, 'z', { cast: false });
+        K.pipe('ofen', 'z', [x, y, zo + 0.005], 0.09, 0.008, { seg: 5, cast: false });
       }
       K.col(sx - 0.26, sx + 0.26, sy - 0.3, sy + 0.3, zf, zf + 0.85);
       // garten-innen: the bucket with its ladle is a loose thing when gbau/gb_innen.js furnishes
@@ -4229,8 +4229,7 @@ export const GBBAU = (() => {
       K.pipe('ofen', 'z', [sx, cy, 1.45], 1.5, 0.06);
       K.pipe('ofen', 'z', [sx, cy, 2.23], 0.03, 0.04, { r2: 0.12, cap: true });
       // (v25-sinn: the straps of the cap)
-      for (const d of [-0.05, 0.05])
-        K.box('ofen', sx + d - 0.007, sx + d + 0.007, cy - 0.007, cy + 0.007, 2.16, 2.222, 'z', { cast: false });
+      for (const d of [-0.05, 0.05]) K.pipe('ofen', 'z', [sx + d, cy, 2.19], 0.062, 0.008, { seg: 5, cast: false });
       // two steps in front
       const y0 = cy + r + 0.02;
       K.teil('Stufe');

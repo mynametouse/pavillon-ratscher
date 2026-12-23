@@ -1,0 +1,131 @@
+// natur-sinn: kann das so stehen, laufen, wachsen? The checking tool (tools/pruef/sinn.mjs) over the whole catalogue as a fixed test: nothing of severity 1 may
+// come back – a part that hangs in the air, a hot pipe on wood, a gutter without a way for the water, a door that hits something. And the other way round: a
+// building and a garden made wrong on purpose must be found, or the tool itself has gone blind.
+//   node --test viz3/test/unit/v25_sinn.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bauten, dinge, ecken, garten, module, ordne } from '../../../tools/pruef/sinn.mjs';
+import { pruefeBau } from '../../../tools/pruef/stueck.mjs';
+import { pruefeGarten } from '../../../tools/pruef/garten.mjs';
+import { koerperDing, oben } from '../../../tools/pruef/ding.mjs';
+const m = await module(),
+  zeig = L => L.map(f => `${f.was}: ${f.text} [${f.wo.join(' ')}]`).join('\n'),
+  offen = L => ordne(L).filter(f => !f.ok),
+  kopie = x => JSON.parse(JSON.stringify(x));
+
+test('no planned building has a fault that disturbs at once', () => {
+  const L = offen(bauten(m));
+  assert.equal(zeig(L.filter(f => f.lv === 1)), '');
+  // gutters, steps, chimneys: solved everywhere, whatever their severity
+  assert.equal(zeig(L.filter(f => ['rinne', 'stufe', 'schornstein', 'tuer', 'durchgang'].includes(f.k))), '');
+});
+test('no loose thing hangs in the air', () => {
+  assert.equal(zeig(offen(dinge(m)).filter(f => f.lv === 1)), '');
+});
+test('the ready-made corners: nothing in anything, fire away from what burns, ways and paving free', () => {
+  assert.equal(zeig(offen(ecken(m)).filter(f => f.lv < 3)), '');
+});
+test('three gardens: one gets everywhere from the gate, every way leads somewhere', () => {
+  for (const id of ['abendgarten', 'landhaus', 'selbstversorger'])
+    assert.equal(
+      zeig(
+        pruefeGarten(garten(m, id), m.site, m)
+          .filter(f => f.lv < 3)
+          .map(f => ({ was: id, ...f }))
+      ),
+      ''
+    );
+});
+
+// ---------------------------------------------------------------- what is wrong is found ----------------------------------------------------------------
+const falsch = (typ, tu) => {
+  const B = m.GBBAU.build(typ, {}),
+    C = { ...B, parts: B.parts.map(p => ({ ...p })) };
+  tu(C);
+  return pruefeBau(C, m.GB3D.geoOf).map(f => f.k);
+};
+test('the tool sees a floating part, a missing downpipe, a pipe in the wood, something before the door', () => {
+  assert.ok(
+    falsch('laube', B => B.parts.push({ t: 'box', m: 'holz', a: [-0.4, 0.4, 0, 0.2, 1.2, 1.3], bt: 'Brett' })).includes(
+      'schwebt'
+    )
+  );
+  assert.ok(falsch('laube', B => (B.parts = B.parts.filter(p => p.bt !== 'Fallrohr'))).includes('rinne'));
+  assert.ok(falsch('sauna', B => (B.parts = B.parts.filter(p => p.bt !== 'Dachdurchführung'))).includes('heiss'));
+  const vor = falsch('laube', B => {
+    const d = B.doors[0],
+      x = d.x + (d.dir * d.w) / 2;
+    B.parts.push({ t: 'box', m: 'moebel', a: [x - 0.4, x + 0.4, d.y + 0.3, d.y + 0.7, 0, 0.9], bt: 'Kiste' });
+  });
+  assert.ok(vor.includes('tuer') && vor.includes('durchgang'));
+});
+test('the tool sees what is wrong in a garden', () => {
+  const g = kopie(garten(m, 'abendgarten')),
+    k = (tu, was) => {
+      const h = kopie(g);
+      tu(h);
+      const L = pruefeGarten({ items: h.items, pflanzen: h.pflanzen }, m.site, m).map(f => f.k);
+      assert.ok(L.includes(was), was + ' fehlt: ' + L);
+    },
+    ding = (d, x, y, az = 90) => ({ typ: 'ding', x, y, az, o: { w: 1, d: 1, moebel: [{ d, x: 0, y: 0, az: 90 }] } }),
+    // the garage of today stands at 0 … 4,2 m
+    weg = p => ({ typ: 'weg-frei', x: 0, y: 0, az: 90, o: { belag: 'kies', f: { p, b: 1 } } });
+  k(h => h.items.push(ding('lagerfeuer', 6, 2)), 'feuer');
+  k(h => h.items.push(ding('bauernstuhl', 2, 2)), 'ineinander');
+  k(h => h.items.push(ding('stammbank', 2, 5.7)), 'tuer');
+  k(h => h.items.push(ding('steinbank', 5.2, 2, 0)), 'blick');
+  k(
+    h =>
+      h.items.push(
+        weg([
+          [-2, 2],
+          [2, 2],
+          [6, 2],
+        ])
+      ),
+    'weg-wand'
+  );
+  k(
+    h =>
+      h.items.push(
+        weg([
+          [-9, -20],
+          [-9, -16],
+          [-8, -12],
+        ])
+      ),
+    'weg-ende'
+  );
+  k(
+    h =>
+      h.pflanzen.push({ id: 'apfel-rebella', x: h.items.find(i => i.typ === 'weg-frei').x, y: 1e9 }) &&
+      Object.assign(h.pflanzen.at(-1), mitte(h)),
+    'im-weg'
+  );
+});
+// a point on the longest way
+function mitte(h) {
+  const it = h.items.filter(i => i.typ === 'weg-frei').sort((a, b) => b.o.w - a.o.w)[0],
+    L = m.GBFORM.welt(it, m.GBFORM.kurve(it.o.f.p, false, 0.3)),
+    p = L[L.length >> 1];
+  return { x: p[0], y: p[1] };
+}
+
+// ---------------------------------------------------------------- the repairs, each by itself ----------------------------------------------------------------
+test('the insect house has a roof one could not see through from above', () => {
+  const K = koerperDing(m.GGDATEN, m.K3, m.GGDATEN.byId.get('insektenhaus'));
+  for (const x of [-0.35, -0.2, 0, 0.2, 0.35])
+    for (const y of [-0.1, 0, 0.1]) assert.ok(oben(K, x, y) > 1.3, `offen bei ${x} ${y}`);
+});
+test('every saddle roof with gutters leads its water down on both sides, and the lists know it', () => {
+  for (const typ of ['laube', 'blockhaus', 'gewaechshaus', 'orangerie', 'sitzpavillon']) {
+    const B = m.GBBAU.build(typ, {}),
+      n = bt => B.parts.filter(p => p.bt === bt).length;
+    assert.equal(n('Dachrinne'), 2, typ);
+    assert.equal(n('Spritzstein'), 1, typ);
+    assert.ok(
+      B.list.some(r => r.bez.startsWith('Spritzstein')),
+      typ
+    );
+  }
+});

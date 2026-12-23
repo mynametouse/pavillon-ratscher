@@ -351,6 +351,102 @@ export function pruefeBau(B, geoOf) {
     ...rinnen(K),
     ...heiss(K, B.facts),
     ...stufen(B, K),
+    ...gelaender(B, K),
   ];
 }
 export { abstand, kasten, quader, weich, nameVon, mitte, cm, de };
+// ---------------------------------------------------------------- high places ----------------------------------------------------------------
+// where one stands a metre and more above the ground something must hold one: a rail, a net, a rope, a wall at the height of the hip – or the next step.
+// A stair needs that on one side at least.
+export function gelaender(B, K) {
+  const W = (B.walks || []).filter(w => w[4] >= 0.95),
+    out = [];
+  // (what lies at the brook counts its walks from the bed, not from the bank: gb_bachdinge.js)
+  if (!W.length || /^(ufer|bach|quell)/.test(B.typ || '')) return out;
+  const auf = (x, y, z) =>
+      (B.walks || []).some(w => x > w[0] && x < w[1] && y > w[2] && y < w[3] && Math.abs(w[4] - z) < 0.42),
+    haelt = (x, y, z) => {
+      const T = quader(x - 0.24, x + 0.24, y - 0.24, y + 0.24, z + 0.5, z + 1.02);
+      return K.some(k => !weich(k) && kreuzt(k.box, T.box, 0) && nah(k, T, 0));
+    };
+  let deck = 0,
+    treppe = [],
+    wo = null,
+    hoch = 0;
+  for (const w of W) {
+    const [x0, x1, y0, y1, z] = w,
+      stufe = Math.min(x1 - x0, y1 - y0) < 0.45,
+      S = [
+        [
+          [x0, y0],
+          [x1, y0],
+          [0, -1],
+        ],
+        [
+          [x1, y0],
+          [x1, y1],
+          [1, 0],
+        ],
+        [
+          [x1, y1],
+          [x0, y1],
+          [0, 1],
+        ],
+        [
+          [x0, y1],
+          [x0, y0],
+          [-1, 0],
+        ],
+      ],
+      offen = S.map(([a, b, n]) => {
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+          m = Math.max(1, Math.round(l / 0.2));
+        let frei = 0,
+          lauf = 0;
+        for (let i = 0; i < m; i++) {
+          const t = (i + 0.5) / m,
+            x = a[0] + (b[0] - a[0]) * t,
+            y = a[1] + (b[1] - a[1]) * t;
+          if (
+            [0.12, 0.24, 0.36].some(d => auf(x + n[0] * d, y + n[1] * d, z)) ||
+            haelt(x + n[0] * 0.05, y + n[1] * 0.05, z)
+          ) {
+            if (lauf < 0.5 && !stufe) frei -= lauf; // (a hand's breadth beside a stair is no gap to fall through)
+            lauf = 0;
+            continue;
+          }
+          lauf += l / m;
+          frei += l / m;
+          if (!stufe && z > hoch) {
+            hoch = z;
+            wo = [x, y, z];
+          }
+        }
+        return lauf < 0.5 && !stufe ? frei - lauf : frei;
+      });
+    if (stufe) {
+      // the two short sides of the tread
+      const q = x1 - x0 > y1 - y0 ? [offen[1], offen[3]] : [offen[0], offen[2]];
+      if (q[0] > 0.1 && q[1] > 0.1) treppe.push(w);
+    } else deck += offen.reduce((s, v) => s + v, 0);
+  }
+  if (deck > 0.75)
+    out.push({
+      k: 'gelaender',
+      lv: hoch >= 1.4 ? 1 : 2,
+      text: `${de(hoch, 2)} m hoch und auf ${de(deck)} m ohne Geländer`,
+      wo: wo.map(v => Math.round(v * 100) / 100),
+      mass: deck,
+    });
+  if (treppe.length > 3) {
+    const w = treppe[treppe.length - 1];
+    out.push({
+      k: 'gelaender',
+      lv: 2,
+      text: `Eine Treppe mit ${treppe.length} Stufen über einem Meter Höhe hat auf keiner Seite einen Handlauf`,
+      wo: [(w[0] + w[1]) / 2, (w[2] + w[3]) / 2, w[4]].map(v => Math.round(v * 100) / 100),
+      mass: treppe.length,
+    });
+  }
+  return out;
+}

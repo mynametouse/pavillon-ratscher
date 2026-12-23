@@ -979,7 +979,7 @@ export const HTEE = (() => {
         zu: [r2(kx), r2(hd + 0.5)],
       });
       for (const s of [-1, 1])
-        D.bei([0.3 + s * 0.055, yv + 0.36, 0.232], 176 + s * 4, () => {
+        D.bei([0.3 + s * 0.055, yv + 0.36, 0.312], 176 + s * 4, () => {
           D.kasten('bunt', 'eiche', -0.04, 0.04, -0.12, 0.12, 0.03, 0.045);
           for (const y of [-0.06, 0.05]) D.kasten('bunt', 'eiche', -0.036, 0.036, y - 0.012, y + 0.012, 0, 0.03);
           for (const e of [-1, 1])

@@ -1336,6 +1336,8 @@ export const GGD_DEKO = {
           [0, z1 + 0.19],
         ]);
       }
+      // (v25-sinn: a board over the ridge, the two slopes left a gap there)
+      K.box('schindel', -0.034, 0.034, -0.158, 0.158, z1 + 0.222, z1 + 0.232, { g: 'y' });
       // reeds and bamboo, cut ends to the front: dark holes of every size
       const rohre = (xa, xb, za, zb, r0, r1, mat) => {
         let z = za;
