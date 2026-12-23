@@ -93,7 +93,7 @@ export const VSWWERK = (() => {
     Object.assign(
       {
         ph: 2,
-        titel: `${name} aufstellen`,
+        titel: `${name.replace(/^Der /, 'Den ')} aufstellen`,
         was: `${name} wiegt rund ${kg} kg. Steine, Rost und Tür vorher herausnehmen, dann zu zweit mit der Sackkarre auf die Platte fahren.`,
         achten: 'Zum Holz bleibt der Abstand vom Typenschild, sonst 40 cm. Die Wasserwaage liegt oben gerade.',
         fehler: 'Ihn dicht an die Wand rücken, weil es schöner aussieht.',

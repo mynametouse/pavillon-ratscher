@@ -12,6 +12,7 @@ import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBWERK } from '../../src/gbau/gb_werk.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
+import { GGSCHREIN as SR } from '../../src/gg/gg_schau_rein.js';
 
 const R = (x0, x1, y0, y1) => [
     [x0, y0],
@@ -195,12 +196,41 @@ test('Ein gedämmtes Haus ist innen verschalt: jede Bauart, die Öffnungen bleib
       for (const p of L) {
         const z = p.t === 'box' ? p.a : [p.a0, p.a1, ...p.poly.flat()];
         assert.ok(z.every(Number.isFinite), T.id);
-        if (p.t === 'box') assert.ok(p.a[0] >= -hw && p.a[1] <= hw && p.a[2] >= -hd && p.a[3] <= hd && p.a[5] > p.a[4], T.id);
-        else assert.ok(p.poly.every(q => q[1] < A.facts.first), T.id + ' unter dem Dach');
+        if (p.t === 'box')
+          assert.ok(p.a[0] >= -hw && p.a[1] <= hw && p.a[2] >= -hd && p.a[3] <= hd && p.a[5] > p.a[4], T.id);
+        else
+          assert.ok(
+            p.poly.every(q => q[1] < A.facts.first),
+            T.id + ' unter dem Dach'
+          );
       }
       // the door stays open
       const [d0, d1] = B.foot.door,
         m = (d0 + d1) / 2;
-      assert.ok(!L.some(p => p.t === 'box' && p.a[3] > hd - 0.12 && p.a[0] < m && p.a[1] > m && p.a[4] < 1.2 && p.a[5] > 0.5), T.id + ' Tür zu');
+      assert.ok(
+        !L.some(p => p.t === 'box' && p.a[3] > hd - 0.12 && p.a[0] < m && p.a[1] > m && p.a[4] < 1.2 && p.a[5] > 0.5),
+        T.id + ' Tür zu'
+      );
     }
+});
+
+test('watching a stove go into a house: people walk on its floor and round its furniture, nothing is stored in there', () => {
+  const W0 = GBWERK.planVon(GBBAU.build('vs-ofen', { zb: 0.25 })),
+    // the house: 4 × 3 m with 0.6 m round it, a table in one corner
+    innen = (x, y) => {
+      const t = Math.min(2 - Math.abs(x), 1.5 - Math.abs(y));
+      return t < -0.6 ? null : x > 1 && y > 0.6 ? -1 : t > 0 ? 0.25 : 0;
+    },
+    zu = (x, y) => innen(x, y) === null, // for the material the whole house is closed
+    P = SR.plane(W0, { frei: zu, innen }),
+    F = SR.feld(P, 0);
+  assert.ok(Math.abs(SR.hoeheWeich(F, -1, -0.8) - 0.25) < 1e-6);
+  assert.equal(SR.hoehe(F, 0, -2.8), 0);
+  assert.ok(SR.freiBei(F, -1, -0.8) && SR.freiBei(F, -2.2, 0) && !SR.freiBei(F, 1.4, 1));
+  for (const s of P.stapel) {
+    const [x, y] = s.stell0(0, 0);
+    assert.ok(Number.isFinite(x) && innen(x, y) === null, JSON.stringify([s.art, x, y]));
+  }
+  // without a house nothing changes
+  assert.equal(SR.plane(W0, { frei: zu }).G.innen, undefined);
 });

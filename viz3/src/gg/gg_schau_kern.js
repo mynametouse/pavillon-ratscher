@@ -455,7 +455,14 @@ export const GGSCHKERN = (() => {
     };
     // the trestles, the heap, the tub of the plan: not where something stands
     if (U.frei) W = R.stelleUm(W, frei);
-    const P = R.plane(W, { frei });
+    // (natur waerme: the inside of the house the device stands in)
+    const innen =
+      U.innen &&
+      ((x, y) => {
+        const q = zuOrt(x, y);
+        return U.innen(q[0], q[1]);
+      });
+    const P = R.plane(W, { frei, innen });
     // holes with depth (gg/gg_loch.js) instead of the plan's dark plates; the footing with the same name fills its hole
     const LOCH = U.loch && W.teile.some(T => /^loch/.test(T.id)) ? { F: U.loch(), M: new Map() } : null;
     if (LOCH)

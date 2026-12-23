@@ -14,6 +14,7 @@ Auftrag: `docs/plans/auftraege/versorgung-gemeinsam.md`, Teil `waerme`. Branch `
 - **Gedämmte Häuser sind innen verschalt** (Wände, Giebel, Dachschräge) statt mit offenen Ständern.
 - **Die Öfen brennen:** Holz einlegen, anzünden, nachlegen; Feuer hinter der Scheibe, warmes Licht, Knistern, Rauch aus dem Schornstein.
 - **Bauanleitung** für jedes Gerät („Zuschauen“, „Selbst bauen“). Steht das Gerät in einem geplanten Haus, zeigt das Haus beim Zuschauen nur seinen Boden, danach ist alles wieder da.
+  Die Leute gehen über diesen Boden und um die Möbel herum; was an Wand und Decke hängt, ist so lange weg.
 - **Holzlager:** Der Holzhausen sagt, wie viele Raummeter er fasst und wie lange sie trocknen müssen.
 - **Sonne durchs Glas** zählt als Wärme mit, warmes Wasser aus dem Feuer kostet Holz.
 
@@ -50,18 +51,17 @@ Ein Ofen: 8–14 Zeichenaufrufe, 1 100–3 700 Dreiecke. Holzhausen: 6 Aufrufe, 
 
 ## Noch offen
 
-- Beim Zuschauen in einem Haus stehen die Leute neben dem Boden oder im Rand davon.
 - `GBWERK.pruefe` meldet bei Öfen auf einem erhöhten Hausboden „hängt in der Luft“: Die Prüfung kennt nur den Erdboden (`ruht` in `gb_werk.js`). Der Film läuft trotzdem.
 - Die Thüringer Feuerungsverordnung im Wortlaut gegen die Muster-Fassung prüfen.
 
 ## Für den Lead
 
 Kleine Stellen in Dateien anderer: `gb_3d.js` (Materialien `vsw_*`), `gb_bau.js` und `gb_katalog.js` (`innenhaut`), `gb_modus.js` (`VSWORT.passe` in `changed`), `gb_mehr_versorgung.js`
-(Kartenbild je Gerät), `gg_feuer.js` (`raum`), `gg_versorgung_ort.js` (Abstand zur Wand aus `vs.abstand`), `modules.txt`, `shell/parts.txt`.
+(Kartenbild je Gerät), `gg_feuer.js` (`raum`), `gg_schau_rein.js`, `gg_schau_kern.js`, `gg_schau.js` (`innen`: der Boden des Hauses, in dem das Gerät steht), `gg_versorgung_ort.js` (Abstand zur Wand aus `vs.abstand`), `modules.txt`, `shell/parts.txt`.
 Reihenfolge in `modules.txt`: `vs/`-Dateien vor dem Katalog, nur `vs_waerme_ort.js` nach `gb_bau`.
 
 ## Tests
 
 `viz3/test/unit/natur_waerme.test.mjs`, `viz3/test/natur_waerme.py`.
 
-Stand 23.12.2026, 01:42, nach dem Zusammenführen mit Strom und Wasser: Einzeltests 970 von 970, `natur_waerme` 10 von 10, `garten_versorgung` 27 von 27 (eigener Rechner).
+Stand 23.12.2026, 01:55, nach dem Zusammenführen mit Strom und Wasser: Einzeltests 971 von 971, `natur_waerme` 10 von 10, `garten_schau` 20 von 20, `garten_versorgung` 27 von 27 (eigener Rechner).
