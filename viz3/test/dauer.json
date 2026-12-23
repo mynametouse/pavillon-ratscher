@@ -184,5 +184,9 @@
 "v25_stimmig:tafelgarten,mediterran,japanisch,modern": 1022,
 "v25_teilen": 226,
 "v26_werkzeuge": 250,
-"werkstatt_heute:nogeo=1": 106
+"werkstatt_heute:nogeo=1": 106,
+"natur_bestand:vogel": 170,
+"natur_bestand:setzen,plan,fuss": 270,
+"v25_haerte:nachbau=bestand": 240,
+"v27_menue": 300
 }

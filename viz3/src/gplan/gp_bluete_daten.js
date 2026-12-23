@@ -6,7 +6,7 @@
 // BEETE: the kinds of the planner's own beds and meadows (gbau/gb_gruen_arten.js, bewuchs/bw_arten.js beet) by their name in the garden.
 /* prettier-ignore */
 export const GPBLDATEN = {
-  ERST: ['pfluecksalat', 'mangold', 'gruenkohl', 'lauch', 'moehre', 'zwiebel', 'petersilie', 'rhabarber', 'knoblauch'],
+  ERST: ['pfluecksalat', 'mangold', 'gruenkohl', 'lauch', 'moehre', 'zwiebel', 'petersilie', 'rhabarber', 'knoblauch', 'pastinake'], // (pastinake: v27-wissen)
   ART: {
     'apfel-rebella': ['schale', '#e6c65a', 2, 1, 2], 'apfel-rewena': ['schale', '#e6c65a', 2, 1, 2], 'apfel-remo': ['schale', '#e6c65a', 2, 1, 2], 'apfel-topaz': ['schale', '#e6c65a', 2, 1, 2],
     wildapfel: ['schale', '#e6c65a', 2, 1, 2], quitte: ['schale', '#e0b84a', 2, 1, 2],
@@ -38,6 +38,15 @@ export const GPBLDATEN = {
     'wein-venus': ['traube', '#a8b45a', 0, 1, 0], 'wein-regent': ['traube', '#a8b45a', 0, 1, 0], 'kiwibeere-weiki': ['schale', '#5a4a3a', 1, 1, 1], 'kiwibeere-maennlich': ['schale', '#5a4a3a', 1, 1, 1],
     pfluecksalat: ['korb', '#c89a1a', 0, 0, 0], mangold: ['traube', '#8aa05a', 0, 0, 0], gruenkohl: ['kreuz', '#c8a42a', 0, 0, 0], lauch: ['kugel', '#a88ab8', 0, 0, 0], moehre: ['dolde', '#d8d8c0', 0, 0, 0],
     zwiebel: ['kugel', '#c0a0c0', 0, 0, 0], petersilie: ['dolde', '#c8c870', 0, 0, 0], rhabarber: ['rispe', '#d8c890', 0, 0, 0], knoblauch: ['kugel', '#b898b8', 0, 0, 0],
+    // v27-wissen: the new plants of the forest garden
+    'ewiger-kohl': ['kreuz', '#e0cc4a', 0, 0, 0], 'guter-heinrich': ['kaetzchen', '#9aa86a', 0, 0, 0], topinambur: ['korb', '#b8881a', 2, 0, 1], meerrettich: ['kreuz', '#e8e0b0', 1, 0, 1],
+    pastinake: ['dolde', '#c8b83a', 0, 0, 0], 'dicke-bohne': ['falter', '#3a2a34', 1, 2, 2], feuerbohne: ['falter', '#b82a18', 2, 0, 2], winterheckenzwiebel: ['kugel', '#d8d8b8', 1, 0, 2],
+    etagenzwiebel: ['kugel', '#8a4a5a', 0, 0, 0], sauerampfer: ['rispe', '#a04a30', 0, 0, 0], suessdolde: ['dolde', '#e0e4c8', 2, 1, 2], knoblauchsrauke: ['kreuz', '#e8e8c8', 1, 0, 1],
+    brennnessel: ['kaetzchen', '#9aa86a', 0, 0, 0], giersch: ['dolde', '#e4e6d0', 1, 0, 1], pimpinelle: ['kopf', '#8a3a3a', 0, 0, 0], kuemmel: ['dolde', '#e6e2d0', 1, 0, 2],
+    maedesuess: ['rispe', '#efe6c4', 2, 2, 1], rotklee: ['kugel', '#e0a8c0', 2, 1, 2], zaunwicke: ['falter', '#6a4a80', 1, 0, 2], suesslupine: ['aehre', '#3f4f96', 2, 0, 1],
+    gundermann: ['glocke', '#5a4aa8', 1, 0, 2], taubnessel: ['glocke', '#e8e0a8', 1, 0, 2], taglilie: ['lilie', '#e6c85a', 2, 1, 1], funkie: ['glocke', '#e8e0f0', 2, 0, 1],
+    fetthenne: ['dolde', '#a04a5a', 2, 0, 2], lungenkraut: ['glocke', '#b06a9a', 2, 0, 2], schluesselblume: ['glocke', '#d8a82a', 2, 1, 1],
+    straussenfarn: ['kaetzchen', '#6a5a3a', 0, 0, 0],
   },
   // the garden's trees of today (site.js: their kind) – what everyone sees blooming on the plot already; days for about 400 m
   HEUTE: {
@@ -45,6 +54,32 @@ export const GPBLDATEN = {
     cherry: { name: 'Kirschbaum', farbe: '#fbf8f4', tage: [[109, 127]], m: ['schale', '#e0c86a', 2, 1, 2], ernte: [182, 206], frucht: '#6a1020' },
     willow: { name: 'Weide am Bach', farbe: '#dccb52', tage: [[78, 105]], m: ['katze', '#e6cf4a', 2, 1, 2] },
     alder: { name: 'Erle am Bach', farbe: '#8a5a4a', tage: [[62, 88]], m: ['kaetzchen', '#7a4a3a', 0, 0, 1] },
+    // v27-arten: what else may stand there already (gbau/gb_bestand_rein.js ARTEN; the days are those of gbau/gb_baumart_rein.js LOOK)
+    birne: { name: 'Birnbaum', farbe: '#fbf9f2', tage: [[112, 126]], m: ['schale', '#8c3a4c', 2, 0, 1], ernte: [246, 282], frucht: '#b3a546' },
+    pflaume: { name: 'Pflaumenbaum', farbe: '#f8f7f0', tage: [[108, 122]], m: ['schale', '#dcb84e', 2, 1, 2], ernte: [232, 266], frucht: '#3b2d58' },
+    vogelkirsche: { name: 'Vogelkirsche', farbe: '#fbfaf6', tage: [[108, 123]], m: ['schale', '#e0c86a', 2, 1, 2] },
+    walnuss: { name: 'Walnussbaum', farbe: '#a8b060', tage: [[128, 142]], m: ['kaetzchen', '#8a9050', 0, 0, 0], ernte: [262, 290], frucht: '#8a6a40' },
+    linde: { name: 'Winterlinde', farbe: '#e4dc9a', tage: [[176, 198]], m: ['dolde', '#e6d27a', 1, 2, 2] },
+    spitzahorn: { name: 'Spitzahorn', farbe: '#c8d24e', tage: [[104, 118]], m: ['dolde', '#b8c040', 2, 0, 2] },
+    bergahorn: { name: 'Bergahorn', farbe: '#b8c070', tage: [[122, 138]], m: ['traube', '#a8b03a', 1, 0, 2] },
+    feldahorn: { name: 'Feldahorn', farbe: '#b8c070', tage: [[126, 140]], m: ['traube', '#a8b03a', 0, 0, 2] },
+    kastanie: { name: 'Rosskastanie', farbe: '#f6efe2', tage: [[128, 150]], m: ['rispe', '#d8708a', 2, 0, 2] },
+    robinie: { name: 'Robinie', farbe: '#f8f5ea', tage: [[152, 168]], m: ['falter', '#d8d8a0', 2, 2, 2] },
+    eberesche: { name: 'Eberesche', farbe: '#f4f1e4', tage: [[136, 156]], m: ['dolde', '#d8c890', 2, 0, 2] },
+    silberweide: { name: 'Silberweide', farbe: '#d8cc70', tage: [[96, 116]], m: ['katze', '#d2c03a', 1, 0, 2] },
+    kopfweide: { name: 'Kopfweide', farbe: '#d8cc70', tage: [[96, 116]], m: ['katze', '#d2c03a', 1, 0, 2] },
+    trauerweide: { name: 'Trauerweide', farbe: '#d8cc70', tage: [[96, 116]], m: ['katze', '#d2c03a', 1, 0, 2] },
+    salweide: { name: 'Salweide', farbe: '#dccb58', tage: [[74, 104]], m: ['katze', '#e6cf4a', 2, 1, 2] },
+    hasel: { name: 'Hasel', farbe: '#d2c062', tage: [[42, 84]], m: ['kaetzchen', '#c8b050', 1, 0, 1], ernte: [250, 275], frucht: '#9a7040' },
+    holunder: { name: 'Holunder', farbe: '#f4f0dc', tage: [[150, 177]], m: ['dolde', '#efe6b4', 2, 2, 1], ernte: [234, 275], frucht: '#231326' },
+    weissdorn: { name: 'Weißdorn', farbe: '#f8f5ee', tage: [[134, 154]], m: ['schale', '#c06a7c', 2, 1, 2] },
+    schlehe: { name: 'Schlehe', farbe: '#faf9f3', tage: [[98, 118]], m: ['schale', '#e0b45a', 2, 1, 2], ernte: [290, 335], frucht: '#2d3652' },
+    flieder: { name: 'Flieder', farbe: '#a583c6', tage: [[128, 150]], m: ['rispe', '#8a62b0', 2, 2, 0] },
+    forsythie: { name: 'Forsythie', farbe: '#f0cc18', tage: [[90, 116]], m: ['glocke', '#d8a818', 2, 0, 0] },
+    hundsrose: { name: 'Hundsrose', farbe: '#f4c8d0', tage: [[154, 184]], m: ['rose5', '#e2b93a', 2, 1, 1], ernte: [262, 320], frucht: '#b9281b' },
+    hartriegel: { name: 'Roter Hartriegel', farbe: '#f2efe2', tage: [[140, 164]], m: ['dolde', '#e6e0b8', 1, 0, 1] },
+    liguster: { name: 'Liguster', farbe: '#f6f3e6', tage: [[166, 190]], m: ['rispe', '#e8d890', 1, 2, 2] },
+    brombeere: { name: 'Brombeere', farbe: '#f6eef0', tage: [[154, 198]], m: ['schale', '#b8ae7a', 1, 0, 2], ernte: [210, 262], frucht: '#24182a' },
   },
   BEETE: {
     tulpe: ['Tulpe', 'tulpe', '#3a2a1a', 2, 0, 0], narzisse: ['Narzisse', 'narzisse', '#e89a1e', 2, 1, 1], stiefmuetterchen: ['Stiefmütterchen', 'schale', '#e6b820', 2, 0, 0],

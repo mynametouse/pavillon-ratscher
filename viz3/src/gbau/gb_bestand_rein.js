@@ -20,7 +20,8 @@
 //   }
 // An older version of the page reads the first four numbers of a tree's entry and a small thing's dx, dy, da and leaves the rest –
 // it shows such a plan without what it does not know. Every value is checked on reading; what is no entry is left out.
-//   GBBESTREIN.ARTEN                        the kinds a tree can be added as: { name, kit: the tree kit's kind, h, r: its usual size }
+//   GBBESTREIN.ARTEN                        the kinds a tree can be added as: { name, gruppe, h, r: its usual size, alt, pflanze, kit, satz } (v27-arten)
+//   GBBESTREIN.GROESSEN, .groesse(art, i)   small, medium, grown, old → [h, r] of that kind
 //   GBBESTREIN.baumLies(L, orig)            a stored list → { M: Map(i → [dx, dy]), G: Map(i → [h, r]), F: Set(i), N: Map(i → { id, x,
 //                                           y, art, h, r }), nr } – orig: [[x, y] …] where the site has each tree (its index i)
 //   GBBESTREIN.baumListe(Z, orig)           … and back: the list to store
@@ -31,15 +32,457 @@
 //                                           o: { dinge: the small things' keys, fest: those only taken away, bauten: the buildings }
 //   GBBESTREIN.dingListe(Z)                 … and back: the object to store
 export const GBBESTREIN = (() => {
+  // v27-arten (Falko, 23.12.2026: „Bäume aller Couleur möchte ich setzen können, um erstmal den heutigen Stand hinzubekommen“): what already stands – some
+  // forty-five kinds of trees and shrubs of a Thuringian village, each as large as it usually is there on open ground:
+  //   { name, gruppe: 'laub' | 'nadel' | 'obst' | 'strauch', h, r: as a grown one mostly stands (m), alt: [h, r] an old one, pflanze?: the plant of
+  //     the planner's database it is (blossom, harvest, bees, the advisers), kit: the garden's tree kind it borrows until its own is built, satz: how one
+  //     knows it }          (how a kind looks: gbau/gb_baumart_rein.js)
+  // The first seven names are older than this list and stay (stored plans).
   const ARTEN = {
-    apple: { name: 'Apfelbaum', kit: 'apple', h: 5, r: 2.6 },
-    cherry: { name: 'Kirschbaum', kit: 'oakA', h: 8, r: 3.2 },
-    alder: { name: 'Erle', kit: 'alder', h: 14, r: 4 },
-    willow: { name: 'Weide', kit: 'bushB', h: 5, r: 2.6 },
-    birch: { name: 'Birke', kit: 'aspen', h: 12, r: 2.6 },
-    spruce: { name: 'Fichte', kit: 'pine', h: 14, r: 2.6 },
-    tree: { name: 'Laubbaum', kit: 'ash', h: 10, r: 3.4 },
+    // broadleaf trees
+    tree: {
+      name: 'Laubbaum',
+      gruppe: 'laub',
+      h: 10,
+      r: 3.4,
+      alt: [18, 6],
+      kit: 'ash',
+      satz: 'wenn du die Art nicht weißt',
+    },
+    eiche: {
+      name: 'Stieleiche',
+      gruppe: 'laub',
+      h: 15,
+      r: 6,
+      alt: [22, 9.5],
+      kit: 'oakA',
+      pflanze: 'stieleiche',
+      satz: 'knorrige Äste, gelapptes Laub',
+    },
+    buche: {
+      name: 'Rotbuche',
+      gruppe: 'laub',
+      h: 17,
+      r: 5.8,
+      alt: [26, 9],
+      kit: 'oakB',
+      pflanze: 'rotbuche',
+      satz: 'glatter grauer Stamm, dichte Krone',
+    },
+    linde: {
+      name: 'Winterlinde',
+      gruppe: 'laub',
+      h: 16,
+      r: 5.2,
+      alt: [24, 8],
+      kit: 'alder',
+      pflanze: 'winterlinde',
+      satz: 'dichte, hohe Kuppel, duftet im Juli',
+    },
+    bergahorn: {
+      name: 'Bergahorn',
+      gruppe: 'laub',
+      h: 16,
+      r: 5.4,
+      alt: [24, 8.5],
+      kit: 'oakB',
+      pflanze: 'bergahorn',
+      satz: 'breite Kuppel, große gelappte Blätter',
+    },
+    spitzahorn: {
+      name: 'Spitzahorn',
+      gruppe: 'laub',
+      h: 13,
+      r: 4.8,
+      alt: [20, 7],
+      kit: 'oakB',
+      satz: 'im Oktober leuchtend gelb',
+    },
+    feldahorn: {
+      name: 'Feldahorn',
+      gruppe: 'laub',
+      h: 8,
+      r: 3.2,
+      alt: [13, 5],
+      kit: 'oakB',
+      pflanze: 'feldahorn',
+      satz: 'klein und rund, oft in Hecken',
+    },
+    esche: {
+      name: 'Esche',
+      gruppe: 'laub',
+      h: 18,
+      r: 5,
+      alt: [26, 7.5],
+      kit: 'ash',
+      satz: 'hoch und licht, gefiederte Blätter',
+    },
+    hainbuche: {
+      name: 'Hainbuche',
+      gruppe: 'laub',
+      h: 10,
+      r: 3.6,
+      alt: [17, 6],
+      kit: 'oakB',
+      pflanze: 'hainbuche',
+      satz: 'dicht, Stamm mit Wülsten',
+    },
+    birch: {
+      name: 'Birke',
+      gruppe: 'laub',
+      h: 12,
+      r: 2.6,
+      alt: [20, 4.2],
+      kit: 'birke',
+      satz: 'weißer Stamm, hängende Zweige',
+    },
+    alder: {
+      name: 'Erle',
+      gruppe: 'laub',
+      h: 14,
+      r: 4,
+      alt: [22, 5.5],
+      kit: 'alder',
+      pflanze: 'schwarzerle',
+      satz: 'gerade und dunkel, am Wasser',
+    },
+    willow: {
+      name: 'Weide',
+      gruppe: 'laub',
+      h: 5,
+      r: 2.6,
+      alt: [9, 4.5],
+      kit: 'weide',
+      pflanze: 'korbweide',
+      satz: 'mehrere Stämme, schmale Blätter',
+    },
+    silberweide: {
+      name: 'Silberweide',
+      gruppe: 'laub',
+      h: 14,
+      r: 5.2,
+      alt: [22, 8],
+      kit: 'weide',
+      satz: 'groß, silbrig grün, am Wasser',
+    },
+    kopfweide: {
+      name: 'Kopfweide',
+      gruppe: 'laub',
+      h: 5,
+      r: 2.2,
+      alt: [6.5, 3],
+      kit: 'weide',
+      satz: 'dicker Kopf, daraus gerade Ruten',
+    },
+    trauerweide: {
+      name: 'Trauerweide',
+      gruppe: 'laub',
+      h: 10,
+      r: 5,
+      alt: [16, 8],
+      kit: 'weide',
+      satz: 'Zweige hängen bis fast auf den Boden',
+    },
+    salweide: {
+      name: 'Salweide',
+      gruppe: 'laub',
+      h: 6,
+      r: 2.8,
+      alt: [10, 4.5],
+      kit: 'weide',
+      pflanze: 'salweide',
+      satz: 'Kätzchen im März, rundes Laub',
+    },
+    espe: {
+      name: 'Zitterpappel',
+      gruppe: 'laub',
+      h: 14,
+      r: 3.2,
+      alt: [22, 5],
+      kit: 'aspen',
+      satz: 'schlank, das Laub zittert',
+    },
+    pappel: {
+      name: 'Schwarzpappel',
+      gruppe: 'laub',
+      h: 20,
+      r: 5.5,
+      alt: [28, 9],
+      kit: 'aspen',
+      satz: 'sehr hoch, breite lockere Krone',
+    },
+    saeulenpappel: {
+      name: 'Säulenpappel',
+      gruppe: 'laub',
+      h: 20,
+      r: 1.8,
+      alt: [30, 2.6],
+      kit: 'aspen',
+      satz: 'schmal wie eine Säule',
+    },
+    kastanie: {
+      name: 'Rosskastanie',
+      gruppe: 'laub',
+      h: 14,
+      r: 5.4,
+      alt: [22, 8],
+      kit: 'oakB',
+      satz: 'weiße Kerzen im Mai, große Blätter',
+    },
+    robinie: {
+      name: 'Robinie',
+      gruppe: 'laub',
+      h: 14,
+      r: 3.8,
+      alt: [22, 6],
+      kit: 'ash',
+      satz: 'lichte Krone, weiße Trauben im Juni',
+    },
+    eberesche: {
+      name: 'Eberesche',
+      gruppe: 'laub',
+      h: 8,
+      r: 2.4,
+      alt: [13, 3.6],
+      kit: 'ash',
+      pflanze: 'eberesche',
+      satz: 'rote Beeren ab August',
+    },
+    vogelkirsche: {
+      name: 'Vogelkirsche',
+      gruppe: 'laub',
+      h: 13,
+      r: 4,
+      alt: [20, 6],
+      kit: 'kirsche',
+      pflanze: 'vogelkirsche',
+      satz: 'weiß im April, im Herbst rot',
+    },
+    walnuss: {
+      name: 'Walnuss',
+      gruppe: 'laub',
+      h: 11,
+      r: 5,
+      alt: [18, 8],
+      kit: 'ash',
+      pflanze: 'walnuss-nr26',
+      satz: 'breite Krone, darunter wächst wenig',
+    },
+    // conifers
+    spruce: {
+      name: 'Fichte',
+      gruppe: 'nadel',
+      h: 14,
+      r: 2.6,
+      alt: [28, 4],
+      kit: 'pine',
+      satz: 'spitz, Äste bis unten',
+    },
+    blaufichte: {
+      name: 'Blaufichte',
+      gruppe: 'nadel',
+      h: 10,
+      r: 2.3,
+      alt: [20, 3.6],
+      kit: 'pine',
+      satz: 'bläulich, steht in vielen Gärten',
+    },
+    tanne: { name: 'Tanne', gruppe: 'nadel', h: 13, r: 3, alt: [28, 4.6], kit: 'pine', satz: 'dunkel, Äste in Etagen' },
+    kiefer: {
+      name: 'Waldkiefer',
+      gruppe: 'nadel',
+      h: 14,
+      r: 3.4,
+      alt: [22, 5],
+      kit: 'pine',
+      pflanze: 'waldkiefer',
+      satz: 'rötlicher Stamm, Krone erst oben',
+    },
+    laerche: {
+      name: 'Lärche',
+      gruppe: 'nadel',
+      h: 15,
+      r: 3,
+      alt: [28, 4.6],
+      kit: 'pine',
+      pflanze: 'laerche',
+      satz: 'licht, im November golden, im Winter kahl',
+    },
+    thuja: {
+      name: 'Lebensbaum',
+      gruppe: 'nadel',
+      h: 5,
+      r: 0.9,
+      alt: [11, 1.8],
+      kit: 'pine',
+      satz: 'dichte Säule, oft als Hecke',
+    },
+    eibe: {
+      name: 'Eibe',
+      gruppe: 'nadel',
+      h: 4.5,
+      r: 1.9,
+      alt: [9, 4],
+      kit: 'pine',
+      pflanze: 'eibe',
+      satz: 'dunkel und dicht bis zum Boden',
+    },
+    // fruit trees, as old standards
+    apple: {
+      name: 'Apfelbaum',
+      gruppe: 'obst',
+      h: 5,
+      r: 2.6,
+      alt: [7.5, 4.2],
+      kit: 'apple',
+      pflanze: 'apfel-rebella',
+      satz: 'breite, knorrige Krone',
+    },
+    birne: {
+      name: 'Birnbaum',
+      gruppe: 'obst',
+      h: 8,
+      r: 2.6,
+      alt: [14, 4],
+      kit: 'kirsche',
+      pflanze: 'birne-vereinsdechant',
+      satz: 'hoch und schmal',
+    },
+    cherry: {
+      name: 'Kirschbaum',
+      gruppe: 'obst',
+      h: 8,
+      r: 3.2,
+      alt: [13, 5],
+      kit: 'kirsche',
+      pflanze: 'suesskirsche-regina',
+      satz: 'Rinde mit Ringen, Kirschen im Juli',
+    },
+    pflaume: {
+      name: 'Pflaumenbaum',
+      gruppe: 'obst',
+      h: 5,
+      r: 2.2,
+      alt: [7.5, 3.2],
+      kit: 'apple',
+      pflanze: 'zwetsche-wangenheim',
+      satz: 'auch Zwetsche; sperrige Krone',
+    },
+    // shrubs
+    busch: {
+      name: 'Strauch',
+      gruppe: 'strauch',
+      h: 2.5,
+      r: 1.5,
+      alt: [4, 2.4],
+      kit: 'bushA',
+      satz: 'wenn du die Art nicht weißt',
+    },
+    hasel: {
+      name: 'Hasel',
+      gruppe: 'strauch',
+      h: 4,
+      r: 2.2,
+      alt: [6, 3.4],
+      kit: 'bushA',
+      pflanze: 'hasel',
+      satz: 'viele Ruten aus dem Boden',
+    },
+    holunder: {
+      name: 'Holunder',
+      gruppe: 'strauch',
+      h: 4,
+      r: 2.1,
+      alt: [6.5, 3.2],
+      kit: 'bushB',
+      pflanze: 'holunder',
+      satz: 'weiße Teller im Juni, schwarze Beeren',
+    },
+    weissdorn: {
+      name: 'Weißdorn',
+      gruppe: 'strauch',
+      h: 4,
+      r: 1.9,
+      alt: [7, 3.2],
+      kit: 'bushC',
+      pflanze: 'weissdorn',
+      satz: 'weiß im Mai, rote Früchte',
+    },
+    schlehe: {
+      name: 'Schlehe',
+      gruppe: 'strauch',
+      h: 2.8,
+      r: 1.6,
+      alt: [4.5, 2.4],
+      kit: 'bushC',
+      pflanze: 'schlehe',
+      satz: 'blüht weiß vor dem Laub',
+    },
+    flieder: { name: 'Flieder', gruppe: 'strauch', h: 3.5, r: 1.6, alt: [5.5, 2.6], kit: 'bushA', satz: 'lila im Mai' },
+    forsythie: {
+      name: 'Forsythie',
+      gruppe: 'strauch',
+      h: 2.4,
+      r: 1.4,
+      alt: [3.5, 2.1],
+      kit: 'bushD',
+      satz: 'im April ganz gelb',
+    },
+    hundsrose: {
+      name: 'Hundsrose',
+      gruppe: 'strauch',
+      h: 2.2,
+      r: 1.4,
+      alt: [3.2, 2.2],
+      kit: 'bushD',
+      pflanze: 'hundsrose',
+      satz: 'rosa im Juni, Hagebutten',
+    },
+    hartriegel: {
+      name: 'Hartriegel',
+      gruppe: 'strauch',
+      h: 2.8,
+      r: 1.6,
+      alt: [4.5, 2.6],
+      kit: 'bushB',
+      satz: 'im Winter rote Zweige',
+    },
+    liguster: {
+      name: 'Liguster',
+      gruppe: 'strauch',
+      h: 2.2,
+      r: 1.1,
+      alt: [4, 2],
+      kit: 'bushC',
+      pflanze: 'liguster',
+      satz: 'dicht, oft als Hecke',
+    },
+    brombeere: {
+      name: 'Brombeere',
+      gruppe: 'strauch',
+      h: 1.8,
+      r: 1.5,
+      alt: [2.4, 2.6],
+      kit: 'bushD',
+      pflanze: 'brombeere-dornenlos',
+      satz: 'lange Bögen, dichtes Gestrüpp',
+    },
   };
+  // how large one is set: small, medium, grown, old
+  const GROESSEN = ['klein', 'mittel', 'groß', 'alt'];
+  // → [h, r] of kind art in size i (0 … 3); a young tree is slimmer than a grown one, a shrub keeps its shape
+  function groesse(art, i) {
+    const A = ARTEN[art];
+    if (!A) return null;
+    const k = Math.max(0, Math.min(3, Math.round(Number.isFinite(i) ? i : 2)));
+    if (k === 2) return [A.h, A.r];
+    if (k === 3) return A.alt.slice();
+    const f = k === 0 ? 0.42 : 0.7,
+      s = A.gruppe === 'strauch' || A.r / A.h < 0.24 ? 1 : k === 0 ? 0.84 : 0.93,
+      // (no shrub below a metre and a half: the medium one of a low kind then stands halfway to the grown one)
+      h = Math.max(1.5, Math.round(A.h * f * 2) / 2, k === 1 ? Math.round((1.5 + A.h) * 5) / 10 : 0);
+    return [h, Math.max(0.4, Math.round((A.r * h * s * 20) / A.h) / 20)];
+  }
   const H_MIN = 1.5,
     H_MAX = 35,
     // a crown between three quarters and a third more of the tree's shape (as garden/trees.js keeps a kit tree in shape)
@@ -48,7 +491,8 @@ export const GBBESTREIN = (() => {
     WEIT = 80, // a tree is put right by this many metres at most
     RAND = 400, // nothing of the garden lies further out
     NAH = 0.3, // a stored entry names the tree the site has within this distance
-    MAX_NEU = 200;
+    MAX_NEU = 400, // so many added trees may stand (v27-arten: 200) …
+    MAX_NR = 5000; // … and so many numbers are given: none twice, also after taking some out again
   const fin = v => (Number.isFinite(+v) ? +v : 0);
   const r2 = v => Math.round(v * 100) / 100;
   const klemm = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -86,12 +530,12 @@ export const GBBESTREIN = (() => {
     for (const e of L) {
       if (!Array.isArray(e)) continue;
       if (e[0] === 'nr') {
-        if (Number.isInteger(e[1]) && e[1] >= 0 && e[1] <= MAX_NEU) Z.nr = Math.max(Z.nr, e[1]);
+        if (Number.isInteger(e[1]) && e[1] >= 0 && e[1] <= MAX_NR) Z.nr = Math.max(Z.nr, e[1]);
         continue;
       }
       if (e[0] === 'neu') {
         const [, id, x, y, art, h, r] = e;
-        if (!Number.isInteger(id) || id < 0 || id >= MAX_NEU || Z.N.has(n0 + id)) continue;
+        if (!Number.isInteger(id) || id < 0 || id >= MAX_NR || Z.N.has(n0 + id) || Z.N.size >= MAX_NEU) continue;
         if (typeof art !== 'string' || !Object.prototype.hasOwnProperty.call(ARTEN, art)) continue;
         if (![x, y, h, r].every(Number.isFinite) || Math.abs(x) > RAND || Math.abs(y) > RAND || !(h > 0) || !(r > 0))
           continue;
@@ -192,8 +636,13 @@ export const GBBESTREIN = (() => {
   }
   return {
     ARTEN,
+    GROESSEN,
+    groesse,
     H_MIN,
     H_MAX,
+    MAX_NEU,
+    MAX_NR,
+    RAND,
     baumLies,
     baumListe,
     hoehe,
