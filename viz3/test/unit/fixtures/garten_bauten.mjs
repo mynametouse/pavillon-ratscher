@@ -116,7 +116,8 @@ export async function lade(...module) {
       getElementById: () => null,
       hidden: false,
     });
-    G.location = { search: '', hash: '', pathname: '/', hostname: 'localhost', href: 'http://localhost/' };
+    // (natur-haus2: SUCHE – the address's parameters, set before the first call: '?lage=echt' the garden at its real place)
+    G.location = { search: G.SUCHE || '', hash: '', pathname: '/', hostname: 'localhost', href: 'http://localhost/' };
     G.addEventListener = G.removeEventListener = () => {};
     G.dispatchEvent = () => true;
     G.matchMedia = () => ({ matches: false, addEventListener() {} });
