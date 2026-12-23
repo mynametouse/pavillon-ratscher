@@ -4,9 +4,14 @@
 // areas of boards, roofing and glass; doors, windows, foundations, the sauna stove. Prices are rough guide values of 2026 (material from a
 // builders' merchant or a saw mill, no labour) – they give the order of magnitude, not an offer.
 import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { GBKAT } from './gb_katalog.js';
 import { VSPROD } from '../vs/vs_produkte.js'; // natur-versorgung
 import { GBKETTE } from './gb_kette.js'; // natur-aussen
+import { GBUFER } from './gb_bachufer.js'; // natur-bach
+import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
+import { GBSPASS } from './gb_spass.js'; // natur-spass
+import { hausPreis } from './gb_mehr_haeuser.js'; // natur-haeuser
 export const GBLISTE = (() => {
   const de = (v, n = 1) => v.toFixed(n).replace('.', ',');
   const eur = v => Math.round(v / 10) * 10;
@@ -45,6 +50,7 @@ export const GBLISTE = (() => {
     'Ausstattung',
     'Wintergarten',
     'Material', // echt-bauen baukasten
+    'Spiel', // natur-spass
     'Versorgung', // natur-versorgung
   ];
   // the list of one building: timber rows summed by (kat, bez, q, len), area rows by (kat, bez)
@@ -56,11 +62,13 @@ export const GBLISTE = (() => {
         const k = [e.kat, e.bez, e.q.join('×'), e.len].join('|'),
           r = T.get(k) || { kat: e.kat, bez: e.bez, q: e.q, len: e.len, n: 0 };
         r.n += e.n;
+        if (e.hs) r.hs = 1; // natur-haeuser: a row of its round houses
         T.set(k, r);
       } else {
         const k = e.kat + '|' + e.bez + '|' + e.einheit,
           r = A.get(k) || { kat: e.kat, bez: e.bez, einheit: e.einheit, m2: 0 };
         r.m2 += e.m2;
+        if (e.hs) r.hs = 1;
         A.set(k, r);
       }
     }
@@ -79,7 +87,11 @@ export const GBLISTE = (() => {
     const nb = GBBDAT.preis(r, o); // natur-budget: the cladding by its wood, base, copper, shutters …
     if (nb) return nb;
     const b = r.bez;
+    const hp = r.hs && hausPreis(b); // natur-haeuser: wheels, felt, stoves … of its own houses only
+    if (hp) return [r.m2 * hp[0], hp[1]];
     if (r.kat === 'Fundament') {
+      const nl = GBLASTBAU.preis(r); // natur-last
+      if (nl) return nl;
       const f = GBKAT.FUNDAMENTE.find(e => b.startsWith(e.name.split(' (')[0]));
       // (echt-bauen assistent: the small slabs under a veranda's joists are pieces, not a poured slab by the square metre)
       if (b.startsWith('Betonplatten 30')) return [r.m2 * 3.5, false];
@@ -118,6 +130,7 @@ export const GBLISTE = (() => {
           : b.startsWith('Hitzeschutz')
             ? [160, false]
             : [r.m2 * PREIS.sauna_m2, false];
+    if (r.kat === 'Spiel') return [GBSPASS.preis(r), false]; // natur-spass
     // echt-bauen baukasten: what a free building is made of beside its timber (gbau/gb_frei.js) – rough prices of 2026, assumed
     if (r.kat === 'Material') {
       const P = [
@@ -165,6 +178,7 @@ export const GBLISTE = (() => {
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }
     if (r.kat === 'Versorgung') return [r.m2 * VSPROD.preis(b), false]; // natur-versorgung
+    if (r.kat === 'Garten' && GBUFER.preis(r.bez) != null) return [r.m2 * GBUFER.preis(r.bez), false]; // natur-bach
     if (r.kat === 'Garten') {
       // small things of the garden: [price per unit, is it wood one can saw oneself]
       const P = [
@@ -202,6 +216,7 @@ export const GBLISTE = (() => {
         ['Grillrost', 90, false],
         ['Streifenfundament', 160, false],
         ['Insektenhotel', 25, false],
+        ...TIERE2.PREISE, // natur-tierchen
         ['Teichfolie', 11, false],
         ['Wasserpflanzen', 70, false],
         ['Heckenpflanzen', 3.2, false],
@@ -284,6 +299,27 @@ export const GBLISTE = (() => {
         ['Randholz Robinie', 9, true],
         ['Pflöcke Robinie', 1.6, true],
         ['Mähen', 0, false],
+        // natur-hirnholz: from one's own trunk (a trunk of furniture quality at the forest road; cut oneself it costs nothing)
+        ['Stammholz', 180, true],
+        ['Holzpflaster', 620, true],
+        ['Fugensand', 45, false],
+        ['Holzbauschrauben', 0.6, false],
+        ['Hartwachsöl', 5, false],
+        ['Leinöl', 8, false],
+        ['Wasserfester Holzleim', 14, false],
+        ['Tau, 22 mm', 4, false],
+        ['Bodenhülsen', 18, false],
+        ['Leuchtband', 16, false],
+        ['Gewindestange', 12, false],
+        ['Baustahl 20 mm', 6, false],
+        ['Pflanzerde', 75, false],
+        ['Kräuter und Stauden', 3.5, false],
+        ['Stehfalzblech für', 38, false],
+        ['Klinker und Schamotte', 260, false],
+        ['Herdplatte aus Guss', 320, false],
+        ['Gaskochfeld', 120, false],
+        ['Spülbecken', 140, false],
+        ['Stirnholzbrett', 90, true],
         ['Hügelerde', 22, false], // natur-flaechen
         // natur-aussen: strings of lights by the metre, their posts
         ...Object.values(GBKETTE.ARTEN).map(k => ['Seil und Licht: ' + k.name, k.eur, false]),
@@ -314,11 +350,13 @@ export const GBLISTE = (() => {
             r.m2 *
             (r.bez.startsWith('Lärchenbohlen')
               ? 0.04
-              : r.bez.startsWith('Rindenmulch')
-                ? 0
-                : /^(Terrassend|D)ielen/.test(r.bez) || r.kat === 'Veranda'
-                  ? 0.027
-                  : 0.02);
+              : /^(Dauben|Stirnwände)/.test(r.bez) // natur-haeuser: the barrel's staves and ends
+                ? 0.043
+                : r.bez.startsWith('Rindenmulch')
+                  ? 0
+                  : /^(Terrassend|D)ielen/.test(r.bez) || r.kat === 'Veranda'
+                    ? 0.027
+                    : 0.02);
       } else restEur += e;
     }
     const klein = (holzEur + restEur) * PREIS.kleinteile,

@@ -17,7 +17,8 @@
 //   decke   it hangs from the ceiling: the origin is at its top, the thing below it
 //   klein   it stands on a table, bench or shelf rather than on the floor
 //   leucht  a lamp's model: part of the name of the material that glows when it is on (a material that glows by itself is found
-//           without it);  flamme: … of the material that is only there while it burns;  docht: [x, y, z] where a small flame burns
+//           without it);  schirm: which of its meshes is the milky glass round the bulb (0: the first);
+//           flamme: … of the material that is only there while it burns;  docht: [x, y, z] where a small flame burns
 //           while the lamp is on (lanterns, candles – models without a flame of their own)
 //   passt   where it belongs: 'laube' | 'sauna' | 'schuppen' | 'glas' | 'draussen'
 //   nutzen  what one does with it: [{ art, at, … }] – art 'sitzen' | 'liegen': at [x, y] the seat, eye the eyes above the thing's
@@ -39,6 +40,7 @@ import { GGD_DEKO } from './gg_dinge_deko.js';
 import { GGD_TOPF } from './gg_dinge_topf.js';
 import { GGD_MUSIK } from './gg_dinge_musik.js'; // natur-verweilen
 const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ, GGD_WASSER, GGD_DEKO, GGD_TOPF, GGD_MUSIK];
+import { INNEN2 } from './gg_dinge_innen.js'; // natur-innen
 export const GGDATEN = (() => {
   const KAT = [
     ['sitzen', 'Sitzen'],
@@ -94,6 +96,13 @@ export const GGDATEN = (() => {
     terrasse: 'draussen',
     garten: 'draussen',
     ding: 'draussen', // feat/einrichtung-draussen: a thing for outdoors on its own (gbau/gb_katalog.js)
+    // natur-haeuser: the round and the small houses (gbau/gb_mehr_haeuser.js)
+    schaeferwagen: 'laube',
+    jurte: 'laube',
+    rundhaus: 'laube',
+    teehaus: 'laube',
+    baumhaus: 'laube',
+    'fass-sauna': 'sauna',
   };
   const L = 'laube',
     S = 'sauna',
@@ -366,6 +375,7 @@ export const GGDATEN = (() => {
       mass: [0.43, 0.95, 0.43],
       decke: true,
       leucht: 'globe',
+      schirm: 0,
       passt: [L, G, U],
       nutzen: [{ art: 'licht', at: [0, 0, -0.75], farbe: 0xffe2b8, weite: 6, staerke: 1.6 }],
       preis: 70,
@@ -1276,6 +1286,8 @@ export const GGDATEN = (() => {
     },
   ];
   for (const M of MEHR) DINGE.push(...M.dinge.map(d => Object.assign({ neu: true }, d))); // natur-aussen
+  const I2 = INNEN2({ sitz, zufall }); // natur-innen: more furniture and small things for inside (gg_dinge_innen*.js)
+  DINGE.push(...I2.DINGE);
   const byId = new Map(DINGE.map(d => [d.id, d]));
   const gruppe = bautyp => (ORTE.includes(bautyp) ? bautyp : GRUPPE[bautyp] || null);
   // the things of a kind that belong into a building (a catalogue type, a building of today, or one of the groups); null = no filter
@@ -3021,6 +3033,8 @@ export const GGDATEN = (() => {
     becher1,
     einmachglas,
   });
+  Object.assign(STOFF, I2.STOFF); // natur-innen
+  Object.assign(BAU, I2.BAU); // natur-innen
   // the parts of a built thing (made once per thing)
   const TEILE = new Map();
   function teile(id) {
@@ -3244,8 +3258,8 @@ export const GGDATEN = (() => {
           pos[k * 3] = p.p[k * 3];
           pos[k * 3 + 1] = p.p[k * 3 + 2];
           pos[k * 3 + 2] = -p.p[k * 3 + 1];
-          uv[k * 2] = (i / (nu - 1)) * su;
-          uv[k * 2 + 1] = (j / (nv - 1)) * sv;
+          uv[k * 2] = p.w ? p.w[k * 2] : (i / (nu - 1)) * su; // natur-innen: w – given point by point
+          uv[k * 2 + 1] = p.w ? p.w[k * 2 + 1] : (j / (nv - 1)) * sv;
           if (i < nu - 1 && j < nv - 1) idx.push(k, k + nu, k + 1, k + 1, k + nu, k + nu + 1);
         }
       g = new T.BufferGeometry();

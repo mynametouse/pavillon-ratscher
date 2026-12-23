@@ -14,6 +14,7 @@ import { LINIENZAEUNE } from './gb_linie_zaeune.js';
 import { LINIENMAUER } from './gb_linie_mauer.js';
 import { LINIENBUSCH } from './gb_linie_busch.js';
 import { LINIENFARN } from './gb_linie_farn.js';
+import { LINIENLAVENDEL } from './gb_linie_lavendel.js';
 export const GBLINIE = (() => {
   const TAU = Math.PI * 2,
     rnd = GBFORM.rnd,
@@ -26,8 +27,44 @@ export const GBLINIE = (() => {
     pm = (i, k) => rnd(i, k) * 2 - 1; // −1 … 1
 
   // ---------------------------------------------------------------- the line ----------------------------------------------------------------
-  function linie(f, q = 0.1) {
-    const L = GBFORM.kurve(f.p, false, q),
+  // an: how its ends meet others (gb_linie_stoss.js): cut back by s metres, led on to the point q; vorn: how much longer it is at its beginning
+  function gestutzt(L, an) {
+    let P = L.map(p => [p[0], p[1]]),
+      vorn = 0;
+    for (const k of ['a', 'e']) {
+      const z = an[k];
+      if (!z) continue;
+      if (k === 'e') P.reverse();
+      let r = z.s || 0;
+      while (r > 0 && P.length > 1) {
+        const d = Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]);
+        if (d > r || P.length === 2) {
+          const t = Math.min(0.98, r / (d || 1));
+          P[0] = [mix(P[0][0], P[1][0], t), mix(P[0][1], P[1][1], t)];
+          r = 0;
+        } else {
+          P.shift();
+          r -= d;
+        }
+      }
+      let l = 0;
+      if (z.q) {
+        l = Math.hypot(z.q[0] - P[0][0], z.q[1] - P[0][1]);
+        if (l > 0.02) {
+          // (a long piece in steps: the ground is asked at every point)
+          const A = P[0],
+            n = Math.max(1, Math.round(l / 0.1));
+          for (let i = 1; i <= n; i++) P.unshift([mix(A[0], z.q[0], i / n), mix(A[1], z.q[1], i / n)]);
+        }
+      }
+      if (k === 'a') vorn = l - (z.s || 0);
+      if (k === 'e') P.reverse();
+    }
+    return { P, vorn };
+  }
+  function linie(f, q = 0.1, an = null) {
+    const Z = an && (an.a || an.e) ? gestutzt(GBFORM.kurve(f.p, false, q), an) : null,
+      L = Z ? Z.P : GBFORM.kurve(f.p, false, q),
       S = [0];
     for (let i = 1; i < L.length; i++) S.push(S[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]));
     const G = S[S.length - 1],
@@ -56,15 +93,27 @@ export const GBLINIE = (() => {
       tx /= l;
       ty /= l;
       // beyond its ends the line runs on straight
-      const u = s - v;
-      return {
-        x: mix(L[i][0], L[i + 1][0], t) + tx * u,
-        y: mix(L[i][1], L[i + 1][1], t) + ty * u,
-        tx,
-        ty,
-        nx: -ty,
-        ny: tx,
-      };
+      const u = s - v,
+        q = {
+          x: mix(L[i][0], L[i + 1][0], t) + tx * u,
+          y: mix(L[i][1], L[i + 1][1], t) + ty * u,
+          tx,
+          ty,
+          nx: -ty,
+          ny: tx,
+        };
+      // (cut askew where it ends at a wall: its left turns into the wall's direction over the last piece)
+      for (const [k, w] of [
+        ['a', v],
+        ['e', G - v],
+      ]) {
+        const n = an && an[k] && an[k].n;
+        if (!n || w > 0.6) continue;
+        const f = (1 - w / 0.6) ** 2 * (1 + (2 * w) / 0.6);
+        q.nx = mix(q.nx, n[0], f);
+        q.ny = mix(q.ny, n[1], f);
+      }
+      return q;
     }
     // how much it bends (radians a metre), over a window of 60 cm
     const kr = s => {
@@ -103,7 +152,7 @@ export const GBLINIE = (() => {
       });
       return S[b];
     };
-    return { L, S, G, at, kr, ecken, nah };
+    return { L, S, G, at, kr, ecken, nah, vorn: Z ? Z.vorn : 0 };
   }
   // the posts: no field longer than `feld`, none turning by more than `winkel` (radians) or leaving the line by more than `stich`; the fields
   // of a stretch grow shorter smoothly where it bends. A post at both ends, at every sharp corner, one at each side of the gate.
@@ -131,6 +180,15 @@ export const GBLINIE = (() => {
     for (const e of W.ecken)
       if (e > 0.3 && e < G - 0.3 && !(tor && e > tor[0] - 0.3 && e < tor[1] + 0.3)) F.set(e, 'ecke');
     if (tor) for (const e of tor) F.set(e, 'tor');
+    // … and where another fence begins at it
+    for (const e of o.fest || [])
+      if (
+        e > 0.25 &&
+        e < G - 0.25 &&
+        ![...F.keys()].some(v => Math.abs(v - e) < 0.12) &&
+        !(tor && e > tor[0] && e < tor[1])
+      )
+        F.set(e, 'ecke');
     const fest = [...F.keys()].sort((a, b) => a - b),
       dicht = s => {
         const k = W.kr(s);
@@ -752,7 +810,8 @@ export const GBLINIE = (() => {
           pf = X.N('ln_rinde', 1),
           n = P.length,
           r0 = P.map(p => (p.art === 'tor' ? 0.034 : (hasel ? 0.02 : 0.015) + 0.006 * rnd(p.s, 2)));
-        P.forEach((p, i) =>
+        P.forEach((p, i) => {
+          if (p.ohne) return;
           rundpfosten(pf, p, h + 0.05 + 0.09 * rnd(p.s * 5, 1) + (p.art === 'tor' ? 0.1 : 0), r0[i], 500 + p.s * 11, {
             n: 7,
             ton: mix3([0.5, 0.38, 0.4], [0.75, 0.62, 0.6], rnd(p.s, 3)),
@@ -761,8 +820,8 @@ export const GBLINIE = (() => {
             schief: 0.035,
             schraeg: 1.3,
             stirn: [1.6, 1.5, 1.35],
-          })
-        );
+          });
+        });
         // rows of rods as long as they grow, thick at the butt, thin at the tip, turn and turn about; a long high fence of thicker rods
         const dick = hasel ? clamp(Math.sqrt((lang * h) / 9), 1.42, 2.1) : clamp(Math.sqrt((lang * h) / 6), 1, 1.75),
           eck = lang * h > (hasel ? 12 : 5) ? 3 : 4, // … and of simpler ones
@@ -848,7 +907,12 @@ export const GBLINIE = (() => {
           rr++;
         }
         K.phase(1);
-        K.fl('Garten', hasel ? 'Haselpfähle Ø 5 cm, gespitzt' : 'Haselpfähle Ø 4 cm, gespitzt', n, 'Stück');
+        K.fl(
+          'Garten',
+          hasel ? 'Haselpfähle Ø 5 cm, gespitzt' : 'Haselpfähle Ø 4 cm, gespitzt',
+          P.filter(p => !p.ohne).length,
+          'Stück'
+        );
         K.phase(3);
         if (hasel)
           K.fl(
@@ -914,8 +978,8 @@ export const GBLINIE = (() => {
               z = 0.24 + ((h - 0.34) * j) / Math.max(1, nr - 1),
               // the ends lie beside each other in the post's slot, one a little over the next
               s = (F.i + j) % 2 ? 1 : -1,
-              A = F.at(-0.11 - 0.06 * rnd(k, 1)),
-              B = F.at(F.L + 0.11 + 0.06 * rnd(k, 2)),
+              A = F.at(-X.ueber(F, 0, 0.11 + 0.06 * rnd(k, 1))),
+              B = F.at(F.L + X.ueber(F, 1, 0.11 + 0.06 * rnd(k, 2))),
               r = 0.05 + 0.016 * rnd(k, 3),
               dreh = rnd(k, 9) * TAU,
               m = 5 + Math.floor(rnd(k, 4) * 2);
@@ -1116,11 +1180,25 @@ export const GBLINIE = (() => {
   // the whole fence: the way, its posts and fields, the nets into the list of parts, what stops the walker, the gate
   function zaun(K, T0, o, B) {
     const Z = ZAEUNE[o.zaun] || ZAEUNE.kastanie,
-      W = linie(o.f),
+      an = o.skizze ? null : o.stoss,
+      W = linie(o.f, 0.1, an),
       hatTor = Number.isFinite(o.tor) && W.G > 2.2,
       tw = o.torw || 1,
-      P = posten(W, { feld: Z.feld, winkel: Z.winkel, stich: Z.stich, tor: hatTor ? [o.tor, tw + 0.1] : null }),
+      P = posten(W, {
+        feld: Z.feld,
+        winkel: Z.winkel,
+        stich: Z.stich,
+        tor: hatTor ? [o.tor + W.vorn, tw + 0.1] : null,
+        fest: an && an.m ? an.m.map(m => m + W.vorn) : null,
+      }),
       FE = [];
+    // (the other fence's post stands there already)
+    if (an && an.a && an.a.ohne) P[0].ohne = true;
+    if (an && an.e && an.e.ohne) P[P.length - 1].ohne = true;
+    const PO = Object.assign(
+      P.filter(p => !p.ohne),
+      { tor: P.tor }
+    );
     for (let i = 0; i < P.length - 1; i++) {
       const a = P[i],
         b = P[i + 1],
@@ -1140,13 +1218,18 @@ export const GBLINIE = (() => {
     const NN = new Map(),
       X = {
         W,
-        P,
+        P: Z.flecht ? P : PO, // (rods are woven round every stake, the shared one too)
         FE: FE.filter(e => !e.tor),
         o,
         h: o.h,
         alter: o.holz || 'grau',
         tor: P.tor,
         lang: W.G - (P.tor ? P.tor[1] - P.tor[0] : 0),
+        // how far rails may stand out over the post at the beginning (0) or end (1) of a field: at a wall no further than the post itself
+        ueber: (F, e, v) => {
+          const z = an && (e ? F.b === P[P.length - 1] && an.e : F.a === P[0] && an.a);
+          return z && (z.k === 'haus' || z.k === 'mauer') ? Math.min(v, 0.045) : v;
+        },
         N(m, ph) {
           const k = m + '|' + ph;
           if (!NN.has(k)) NN.set(k, netz());
@@ -1185,7 +1268,7 @@ export const GBLINIE = (() => {
       K.fl('Garten', `${BW.RANKEN[o.ranke].name} im Container`, ranken, 'Stück');
     }
     if (o.saum !== 'kahl') {
-      const L = saum(W, P);
+      const L = saum(W, PO);
       if (L.length)
         K.P.push({
           t: 'gruen',
@@ -1250,18 +1333,18 @@ export const GBLINIE = (() => {
         const q = F.at(u);
         S.push([q.x, q.y, 0.14, Z.flecht ? 0.75 : 0.4]);
       }
-    if (!Z.flecht) for (const p of P) S.push([p.x, p.y, 0.13, 0.75]);
+    if (!Z.flecht) for (const p of PO) S.push([p.x, p.y, 0.13, 0.75]);
     if (K.P.length) Object.assign(K.P[0], { boden: S });
     B.top = o.h;
     B.bare = false;
     B.drape = true;
     B.name = Z.name;
-    B.phasen = PHASEN.zaun(o.zaun, Z, P, X, x);
+    B.phasen = PHASEN.zaun(o.zaun, Z, PO, X, x);
     // (a fence of two steps: what grows on it and round its feet belongs to the last)
     const letzte = Math.max(...Object.keys(B.phasen).map(Number));
     for (const q of [...K.P, ...K.L]) if (q.ph > letzte) q.ph = letzte;
     B.info = Object.assign(
-      { lang: r2(W.G), pfosten: P.length, felder: X.FE.length, std: r1(X.lang * (Z.std || 1) + (x.licht ? 6 : 0)) },
+      { lang: r2(W.G), pfosten: PO.length, felder: X.FE.length, std: r1(X.lang * (Z.std || 1) + (x.licht ? 6 : 0)) },
       x
     );
     return B;
@@ -1638,20 +1721,23 @@ export const GBLINIE = (() => {
   // the body: G[i][j] = { p [x, y, z], n, d: how deep it lies (0 the skin … 1 a deep crease), h: 0 foot … 1 top }; strahl(s, w) → metres from the
   // heart (at height herz(s)) in the direction w (0 the left, π/2 up, π the right). At both ends it closes within `rund` metres: round seen from
   // above, steep seen from the side, and always standing on the ground (steil: 1 as round there as from above, small: a wall of leaves)
+  // … of a stretch a … e of a hedge: not where it grows on into another one
+  const enden = (X, a, e, r) => [a < 0.01 && X.stumpf[0] ? 0.03 : r, X.W.G - e < 0.01 && X.stumpf[1] ? 0.03 : r];
+  // rund: how far its ends are rounded – one number, or one for each end
   function koerper(W, s0, s1, schritt, herz, strahl, rund, steil = 0.4) {
     const G = [],
-      re = Math.min(rund, (s1 - s0) / 2.2),
-      a = s0 + re,
-      n = Math.max(2, Math.ceil((s1 - s0 - 2 * re) / schritt)),
-      ANF = [0, 0.05, 0.16, 0.34, 0.62].map(t => t * re),
+      [ra, rb] = (Array.isArray(rund) ? rund : [rund, rund]).map(r => Math.min(r, (s1 - s0) / 2.2)),
+      n = Math.max(2, Math.ceil((s1 - s0 - ra - rb) / schritt)),
+      ANF = [0, 0.05, 0.16, 0.34, 0.62],
       ORT = [
-        ...ANF.map(t => s0 + t),
-        ...Array.from({ length: n + 1 }, (_, i) => a + ((s1 - s0 - 2 * re) * i) / n),
-        ...ANF.map(t => s1 - t).reverse(),
+        ...ANF.map(t => s0 + t * ra),
+        ...Array.from({ length: n + 1 }, (_, i) => s0 + ra + ((s1 - s0 - ra - rb) * i) / n),
+        ...ANF.map(t => s1 - t * rb).reverse(),
       ];
     ORT.forEach((s, i) => {
       const q = W.at(s),
         t = Math.min(s - s0, s1 - s),
+        re = s - s0 < s1 - s ? ra : rb,
         E = t < re ? Math.sqrt(Math.max(0.004, 1 - (1 - t / re) ** 2)) : 1,
         Eh = Math.pow(E, steil),
         z0 = herz(s),
@@ -1716,8 +1802,11 @@ export const GBLINIE = (() => {
       nn = G.length,
       hoch = Math.max(...G.map(r => Math.max(...r.map(g => g.h)))) || 1,
       // light: dark at the foot and in the creases
+      // (a hedge of half a metre and more: its lower half stands in its own shade and the neighbours')
+      fuss = hoch > 0.5 ? 0.3 : 0.45,
       hell = g =>
-        (0.5 + 0.5 * Math.pow(clamp(g.h / (hoch * 0.62), 0, 1), 0.7)) * (1 - 0.45 * Math.min(1, g.d * (o.falten || 1))),
+        (fuss + (1 - fuss) * Math.pow(clamp(g.h / (hoch * 0.86), 0, 1), 0.8)) *
+        (1 - 0.45 * Math.min(1, g.d * (o.falten || 1))),
       flach = o.flach ?? 1,
       D = L.dicht,
       mu = (D[0] + D[2]) / 2,
@@ -1864,7 +1953,7 @@ export const GBLINIE = (() => {
                 0.035 * GBFORM.welle(s * 1.4 + j * 0.35, k + 2) +
                 0.018 * pm(i * 3.7 + j * 1.3, k + 3) +
                 (Math.sin(w) > 0.5 ? 0.022 * GBFORM.welle(s * 0.8, k + 4) : 0)),
-            b * 0.46,
+            enden(X, a, e, b * 0.46),
             0.16
           );
         return belaubt(X, G, LAUB.hainbuche, { k: k * 1000, dichte: 72, triebe: 7, trieb: 0.17 });
@@ -2068,23 +2157,7 @@ export const GBLINIE = (() => {
       std: 0.4,
       text: 'Duftet und summt von Juni bis August – am Weg, am Beet, vor der Mauer.',
       bau(K, X, a, e, k) {
-        const L = [];
-        for (let u = a + 0.14, i = 0; u < e - 0.08; i++) {
-          const kk = k * 53 + i * 3,
-            q = X.W.at(u),
-            c = X.b > 0.55 ? (i % 2 ? 1 : -1) * X.b * 0.2 : 0,
-            y = c + pm(kk, 1) * 0.04;
-          L.push({
-            art: 'lavendel',
-            x: q.x + q.nx * y,
-            y: q.y + q.ny * y,
-            z: 0,
-            h: (X.h / 0.45) * (0.86 + 0.26 * rnd(kk, 2)),
-            k: kk + 11,
-          });
-          u += (X.b > 0.55 ? 0.17 : 0.27) * (0.88 + 0.26 * rnd(kk, 3));
-        }
-        // a long band takes fewer sprigs to the plant
+        const L = LINIENLAVENDEL.band({ rnd, pm }, X, a, e, k);
         X.gruen = [...(X.gruen || []), ...L];
         X.stueck = (X.stueck || 0) + L.length;
         return 0;
@@ -2096,10 +2169,11 @@ export const GBLINIE = (() => {
   });
   function hecke(K, T0, o, B) {
     const H = HECKEN[o.hecke] || HECKEN.schnitt,
-      W = linie(o.f),
+      an = o.skizze ? null : o.stoss,
+      W = linie(o.f, 0.1, an),
       hatTor = Number.isFinite(o.tor) && W.G > 2.2,
       tw = (o.torw || 1) + 0.1,
-      ti = hatTor ? [clamp(o.tor - tw / 2, 0, W.G - tw), 0] : null;
+      ti = hatTor ? [clamp(o.tor + W.vorn - tw / 2, 0, W.G - tw), 0] : null;
     if (ti) ti[1] = ti[0] + tw;
     const NN = new Map(),
       X = {
@@ -2108,6 +2182,8 @@ export const GBLINIE = (() => {
         h: o.h,
         b: o.f.b,
         lang: W.G - (ti ? tw : 0),
+        // (where it grows into another hedge its end is not rounded)
+        stumpf: [!!(an && an.a && an.a.stumpf), !!(an && an.e && an.e.stumpf)],
         N(m, ph) {
           const k = m + '|' + ph;
           if (!NN.has(k)) NN.set(k, netz());
@@ -2394,6 +2470,27 @@ export const GBLINIE = (() => {
   const tw = { k: 'torw', def: 1 };
   // gate and gap: o.tor metres along the line (none without it), o.torw its clear width, o.torart 'tor' | 'luecke'
   // (a kind keeps to its own sizes: an edging does not become as high as a man when a tall hedge is changed into one)
+  function anRein(an) {
+    if (!an || typeof an !== 'object') return null;
+    const zahl = (v, m) => Number.isFinite(v) && Math.abs(v) <= m,
+      r = {};
+    for (const k of ['a', 'e']) {
+      const z = an[k];
+      if (!z || typeof z !== 'object') continue;
+      const y = {};
+      if (zahl(z.s, 100) && z.s > 0) y.s = z.s;
+      if (Array.isArray(z.q) && zahl(z.q[0], 100) && zahl(z.q[1], 100)) y.q = [z.q[0], z.q[1]];
+      if (Array.isArray(z.n) && zahl(z.n[0], 2.1) && zahl(z.n[1], 2.1)) y.n = [z.n[0], z.n[1]];
+      for (const w of ['ohne', 'stumpf']) if (z[w] === true) y[w] = true;
+      if (typeof z.k === 'string') y.k = z.k.slice(0, 8);
+      r[k] = y;
+    }
+    if (Array.isArray(an.m)) {
+      const m = an.m.filter(v => zahl(v, 100) && v > 0).slice(0, 40);
+      if (m.length) r.m = m;
+    }
+    return Object.keys(r).length ? r : null;
+  }
   function eigen(o, r) {
     const Z = r.hecke ? HECKEN[r.hecke] : r.mauer ? MAUERN[r.mauer] : ZAEUNE[r.zaun],
       hm = Z && (Z.hm || Z.h);
@@ -2411,6 +2508,10 @@ export const GBLINIE = (() => {
     if (Number.isFinite(o.tor) && o.tor >= 0 && o.tor < 200) r.tor = r2(o.tor);
     else delete r.tor;
     r.torw = Number.isFinite(o.torw) ? r2(clamp(o.torw, 0.8, 1.6)) : tw.def;
+    // how its ends meet others: worked out (gb_linie_stoss.js), never chosen
+    const an = anRein(o.stoss);
+    if (an) r.stoss = an;
+    else delete r.stoss;
   }
   const wahlVon = (L, o = {}) =>
     Object.entries(L).map(([id, z]) => Object.assign({ id, name: z.name, text: z.text }, o));
@@ -2611,6 +2712,7 @@ export const GBLINIE = (() => {
     MAUERN,
     STEINE: MW.STEINE,
     stein: MW.stein,
+    halb: MW.halb,
     HOLZ,
     BRETT,
   };

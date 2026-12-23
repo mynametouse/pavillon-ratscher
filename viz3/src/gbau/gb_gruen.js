@@ -1449,7 +1449,7 @@ export const GBGRUEN = (() => {
       );
     }
   }
-  const BAU = { staude, busch, gras, rosette, polster, teppich, strauch };
+  const BAU = { staude, busch, gras, rosette, polster, teppich, strauch, eigen: () => {} }; // (eigen: built by gb_staude_*.js alone)
 
   // the kinds and their year: gb_gruen_arten.js
   const ARTEN = GBARTEN;
@@ -1501,7 +1501,7 @@ export const GBGRUEN = (() => {
           dicht: A.dicht,
           jahr,
         };
-      BAU[A.bau](G, Q, R, s, A, clamp(o.fein ?? 1, 0.25, 1));
+      (A.baue || BAU[A.bau])(G, Q, R, s, A, clamp(o.fein ?? 1, 0.25, 1)); // natur-linien: a kind may bring its own builder
     }
     return o.G ? G : fertig(G);
   }

@@ -10,6 +10,7 @@
 // A line is final as soon as it is drawn; what comes later keeps clear of it. Everything is checked against the outlines, nothing overlaps.
 import { GBFORM } from './gb_form.js';
 import { GBNATUR } from './gb_natuerlich.js';
+import { GBHUEGEL } from './gb_huegel.js';
 import { GBIDNATUR2 } from './gb_ideen_natur2.js';
 import { GBIDNATUR3 } from './gb_ideen_natur3.js';
 export const GBIDNATUR = X => {
@@ -34,7 +35,12 @@ export const GBIDNATUR = X => {
     }
     for (; E.ba < W.baeume.length; E.ba++) {
       const t = W.baeume[E.ba];
-      E.dazu({ x: t.x, y: t.y, r: t.tree ? 0.45 : t.woody ? 0.6 : 0.3 });
+      // (a way keeps off the lowest boughs too, as far as there is room: gb_ideen.js passtPfl asks the same of a tree beside a way)
+      E.dazu({
+        x: t.x,
+        y: t.y,
+        r: t.tree ? clamp(0.42 * t.r, 0.45, 1.2) : t.woody ? clamp(0.8 * t.r, 0.6, 1.2) : 0.3,
+      });
     }
     return E;
   }
@@ -71,8 +77,16 @@ export const GBIDNATUR = X => {
   const belege = (W, e, pad) => polyZellen(W.L, e.poly, pad, k => void (W.bel[k] = 1));
   // an area (or a line) given by its few points. extra: { typ: what it is to the rules of the generator, hof, fest, weg, pad }
   function legForm(W, art, P, o, st, extra = {}) {
-    const its = N.ding(art, P, o),
-      U = N.umriss(art, P, o.b, o.muend),
+    const its = N.ding(art, P, o);
+    // a mound as high as its width carries, not as high as one would like it (gb_huegel.js: earth lies still at one in two)
+    if (art === 'huegel')
+      for (const it of its)
+        if (it.typ === 'huegel-frei') {
+          const h = GBHUEGEL.feld(it.o.f, it.o.h ?? it.o.hoch ?? 0.4).hoch;
+          it.o = Object.assign({}, it.o, { h: Math.max(0.2, Math.floor(h * 20 + 0.2) / 20) });
+          delete it.o.hoch;
+        }
+    const U = N.umriss(art, P, o.b, o.muend),
       m = F.mitte(U),
       typ = extra.typ || (art === 'beet' && o.pflanzung === 'gemuese' ? 'gemuese' : ALT[art]) || art,
       e = {
@@ -232,18 +246,7 @@ export const GBIDNATUR = X => {
       breit = Math.min(b, 1.1) / 2 + 0.008; // (weg() keeps 3 cm to the narrowest spot and rounds to 10 cm)
     let k = null,
       luft = -1;
-    for (let m = via.length; m >= -1 && luft < breit; m--) {
-      const P = [tor, ...via.slice(0, Math.max(0, m)), ende];
-      let R = m < 0 ? g0 : null;
-      for (let i = 0; m >= 0 && i + 1 < P.length; i++) {
-        const t = s({ von: [P[i]], nach: P[i + 1] });
-        if (!t) {
-          R = null;
-          break;
-        }
-        R = R ? mehr(R, t) : t;
-      }
-      if (!R || (m >= 0 && F.laenge(R) >= l0 * 1.22 + 2)) continue;
+    const schwinge = R => {
       for (const f of [1, 0.5, 0]) {
         const t = N.kurs(E, R, {
             b,
@@ -260,6 +263,39 @@ export const GBIDNATUR = X => {
         }
         if (luft >= breit) break;
       }
+    };
+    for (let m = via.length; m >= -1 && luft < breit; m--) {
+      const P = [tor, ...via.slice(0, Math.max(0, m)), ende];
+      let R = m < 0 ? g0 : null;
+      for (let i = 0; m >= 0 && i + 1 < P.length; i++) {
+        const t = s({ von: [P[i]], nach: P[i + 1] });
+        if (!t) {
+          R = null;
+          break;
+        }
+        R = R ? mehr(R, t) : t;
+      }
+      if (R && (m < 0 || F.laenge(R) < l0 * 1.22 + 2)) schwinge(R);
+    }
+    // … and round the other side of the house where nothing helps: past the garage in the west when a chair stands in the gap to the hut
+    const eng = [];
+    for (let v = 0; v < 2 && k && luft < breit; v++) {
+      const G = F.laenge(k.L);
+      let l = 0,
+        e = null;
+      k.L.forEach((p, i) => {
+        if (i) l += weit(p, k.L[i - 1]);
+        const q = l > 1 && l < G - 1 ? E.klar(p[0], p[1]) : 9;
+        if (!e || q < e.q) e = { p, q };
+      });
+      eng.push(e.p);
+      const R = N.suche(E, [tor], ende, {
+        b,
+        pfad: 0.5,
+        kost: (x, y) => (eng.some(p => weit(p, [x, y]) < 1.8) ? 60 : 0),
+      });
+      if (!R || F.laenge(R) > l0 * 1.4 + 4) break;
+      schwinge(R);
     }
     if (!k) return false;
     weg(W, k, 'haupt', 'haupt');
@@ -429,7 +465,17 @@ export const GBIDNATUR = X => {
         r = N.suche(E, [p], z, { b: w.b, pfad: 0, max: c.d * 1.5 });
       if (!r) continue;
       const g = N.gabel(E, c.h, r, { b: w.b, weit: 0.8, welle: 7, k: Math.floor(W.R() * 999), ruhe: 22 });
-      if (!g || F.laenge(g.L) < 5) continue;
+      if (!g) continue;
+      // it ends where it meets the path it leads to and does not run on beside or over it
+      const L = N.gleich(g.L, 0.25),
+        i = L.findIndex(
+          (q, j) => j > 10 && W.wege.some(k => k !== c.h && N.randD(k.L, q[0], q[1], true) < k.b / 2 + 0.1)
+        );
+      if (i > 0 && i < L.length - 1) {
+        g.L = L.slice(0, i + 1);
+        g.p = N.gleich(g.L, 1.7);
+      }
+      if (F.laenge(g.L) < 5) continue;
       g.b = w.b;
       g.belag = w.belag;
       g.rand = w.rand || 'weich';
@@ -974,6 +1020,12 @@ export const GBIDNATUR = X => {
           {},
           'teichplatz'
         );
+      // the pond's own front is where its beach lies, the reeds stand at its back (gb_teich.js): the front to the bay with the bench
+      for (const it of e.its)
+        if (it.typ === 'teich-frei') {
+          const q = F.legen(e.form, { zu: true, az: n360(kompass([e.cx, e.cy], ort(T, 0, gr.d)) - 90) });
+          if (q) Object.assign(it, { x: q.x, y: q.y, az: q.az, o: Object.assign({}, it.o, q.o) });
+        }
       r.last += 70;
       platz(W, 'teichplatz', e, r);
       W.ankerE = W.ankerE || e;
@@ -1018,6 +1070,7 @@ export const GBIDNATUR = X => {
       let hg = null;
       if (N.da('huegel'))
         for (const [w, d] of [
+          [gr.w + 1.4, 3.3],
           [gr.w + 1.4, 2.6],
           [gr.w - 0.4, 2.1],
         ]) {

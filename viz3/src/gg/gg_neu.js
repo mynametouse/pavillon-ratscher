@@ -1,7 +1,8 @@
 // ===================== natur-ordnung: „Was ist neu?“ (GGNEU) =====================
 // Six pictures at the first start of the garden after a new version: what it is, one sentence, and a click leads there. Closed with a click, „Los geht’s“ or
 // Esc it does not come again for this version; it stays at hand in „Werkzeuge“ and in the search. Who has never planned anything here sees the same six things
-// as a welcome. For the next version: VERSION and NEU below – nothing else.
+// as a welcome. For the next version: one more entry in LISTEN below – nothing else. Who has missed a version sees its six first and gets on to the newer
+// ones with „Noch mehr Neues“ (or at the next start).
 //   GGNEU.zeige()   open it      GGNEU.zu()   close it
 // Not in tests (webdriver) unless the address says ?neu. Nothing runs, no picture is loaded before it opens.
 import { $, BASE, QS, stage } from '../core/head.js';
@@ -9,10 +10,10 @@ import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
 import { GGSZBILD } from './gg_szenen_bild.js';
 export const GGNEU = (() => {
-  const VERSION = 'V23b';
-  const regal = (id, gruppe) => GG => GG.bibliothek.zeige(id, gruppe);
+  const karte = (art, id) => (window.GBBILD && window.GBBILD.url && window.GBBILD.url(art, id)) || '',
+    regal = (id, gruppe) => GG => GG.bibliothek.zeige(id, gruppe);
   // name, one sentence, a picture that is there anyway (of a card or a corner), where a click leads
-  const NEU = [
+  const V23B = [
     {
       name: 'Fertige Gärten',
       satz: 'Ein ganzer Garten mit einem Klick, bei Tag und am Abend',
@@ -32,7 +33,7 @@ export const GGNEU = (() => {
       name: 'Wege und Beete zeichnen',
       satz: 'Mit gedrückter Maus ziehen, die Bögen kommen von selbst',
       bild: () => GGSZBILD.url('laternenweg', 'tag'),
-      hin: regal('wege', 'Wege'),
+      hin: regal('wege'), // (all its groups: ways, beds, lawns, water, fences – the shelf and its first group have the same name)
     },
     {
       name: 'Licht am Abend',
@@ -53,6 +54,50 @@ export const GGNEU = (() => {
       hin: regal('bauten', 'Häuser'),
     },
   ];
+  const V23C = [
+    {
+      name: 'Häuser mit Charakter',
+      satz: 'Jurte, Baumhaus, Teehaus, Rundhaus, Schäferwagen, Fass-Sauna',
+      bild: () => karte('bau', 'jurte'),
+      hin: regal('bauten', 'Häuser'),
+    },
+    {
+      name: 'Am Bach',
+      satz: 'Stufenufer, Trittsteine, Bank und Lichter am Wasser',
+      bild: () => karte('vorlage', 'bach-abend'),
+      hin: regal('ecken', 'Am Bach'),
+    },
+    {
+      name: 'Vom Beet auf den Teller',
+      satz: 'Küchengarten anlegen, ernten, am Feuer kochen',
+      bild: () => karte('bau', 'beet-frei-gemuese'),
+      hin: GG => GG.tue('ernte'),
+    },
+    {
+      name: 'Spiel und Spaß',
+      satz: 'Seilbahn, Riesenschaukel, Murmelbahn, Kino im Freien',
+      bild: () => karte('bau', 'riesenschaukel'),
+      hin: regal('dinge', 'Spiel und Spaß'),
+    },
+    {
+      name: 'Schnee und Sturm',
+      satz: 'Bau setzen und anklicken: Der Härtetest zeigt, was hält',
+      bild: () => karte('bau', 'blockhaus'),
+      hin: regal('bauten', 'Häuser'),
+    },
+    {
+      name: 'Bautagebuch',
+      satz: 'Echte Fotos neben den Entwurf legen, Stunden notieren',
+      bild: () => karte('bestand', 'holzhaus'),
+      hin: GG => GG.tue('tagebuch'),
+    },
+  ];
+  const LISTEN = [
+      { v: 'V23b', L: V23B },
+      { v: 'V23c', L: V23C },
+    ],
+    NEUESTE = LISTEN.length - 1;
+  let nr = NEUESTE; // the list shown
   const KEY = 'pav-gg-neu-v1',
     ok = v => v === null || (!!v && v.v === 1 && typeof v.n === 'string' && v.n.length <= 12);
   if (!SAVE.keys().some(k => k.key === KEY))
@@ -65,6 +110,9 @@ export const GGNEU = (() => {
       return null;
     }
   };
+  const gesehen = () => (lies(KEY) || {}).n || '',
+    // the first list this browser has not shown yet, else the newest
+    dran = () => Math.min(NEUESTE, LISTEN.findIndex(l => l.v === gesehen()) + 1);
   let el = null,
     offen = false;
   function zu() {
@@ -88,8 +136,9 @@ export const GGNEU = (() => {
       el.addEventListener('click', e => {
         const b = e.target.closest('[data-neu]');
         if (!b && e.target !== el) return;
+        if (b && b.dataset.neu === 'w') return male(nr + 1);
         zu();
-        const n = b && NEU[+b.dataset.neu],
+        const n = b && LISTEN[nr].L[+b.dataset.neu],
           GG = window.GG;
         if (!n || !GG || !GG.on) return;
         try {
@@ -99,7 +148,12 @@ export const GGNEU = (() => {
         }
       });
     }
-    const da = !!(lies('pav-gbau-v1') || lies('pav-gplan-v1'));
+    return male(dran());
+  }
+  function male(k) {
+    nr = k;
+    const da = !!(lies('pav-gbau-v1') || lies('pav-gplan-v1')),
+      NEU = LISTEN[nr].L;
     el.innerHTML =
       `<div class="gg-neu-k"><header><h3 id="ggneu-t">${da ? 'Was ist neu?' : 'Willkommen im Garten'}</h3><span class="gg-leise">${da ? 'Ein Klick führt hin.' : 'So kannst du anfangen – ein Klick führt hin.'}</span></header><div class="gg-neu-g">` +
       NEU.map((n, i) => {
@@ -109,11 +163,11 @@ export const GGNEU = (() => {
         } catch (e) {}
         return `<button type="button" class="gg-neu-e" data-neu="${i}">${u ? `<img src="${esc(u)}" alt="">` : ''}<b>${esc(n.name)}</b><small>${esc(n.satz)}</small></button>`;
       }).join('') +
-      '</div><footer><span class="gg-leise">Später unter „Werkzeuge“.</span><button type="button" class="gg-btn pri" data-neu="x">Los geht’s</button></footer></div>';
+      `</div><footer><span class="gg-leise">Später unter „Werkzeuge“.</span>${nr < NEUESTE ? '<button type="button" class="gg-btn" data-neu="w">Noch mehr Neues</button>' : ''}<button type="button" class="gg-btn pri" data-neu="x">Los geht’s</button></footer></div>`;
     el.hidden = false;
     offen = true;
     try {
-      SAVE.set(KEY, { v: 1, n: VERSION });
+      SAVE.set(KEY, { v: 1, n: LISTEN[nr].v });
     } catch (e) {}
     const b = el.querySelector('[data-neu="x"]');
     if (b) b.focus({ preventScroll: true });
@@ -121,16 +175,16 @@ export const GGNEU = (() => {
   }
   (window.GGQ = window.GGQ || []).push(GG => {
     GG.taste('escape', () => zu(), { wenn: () => offen });
-    const gesehen = () => ((lies(KEY) || {}).n || '') === VERSION;
+    const alles = () => gesehen() === LISTEN[NEUESTE].v;
     const los = () => {
-      if (gesehen() || (navigator.webdriver && !QS.has('neu'))) return;
+      if (alles() || (navigator.webdriver && !QS.has('neu'))) return;
       // when the opening flight is over and the pictures of the library are known
       let n = 0;
       const t = setInterval(() => {
         if (!GG.on || ++n > 60) return clearInterval(t);
         if (document.body.dataset.ggFlug || !(window.GBBILD && window.GBBILD.url('bau', 'laube'))) return;
         clearInterval(t);
-        if (!gesehen()) zeige();
+        if (!alles()) zeige();
       }, 400);
     };
     KERN.on('gg:modus', d => (d && d.on ? los() : zu()));
@@ -139,8 +193,13 @@ export const GGNEU = (() => {
   return {
     zeige,
     zu,
-    VERSION,
-    NEU,
+    // … of the list shown last
+    get VERSION() {
+      return LISTEN[nr].v;
+    },
+    get NEU() {
+      return LISTEN[nr].L;
+    },
     get offen() {
       return offen;
     },

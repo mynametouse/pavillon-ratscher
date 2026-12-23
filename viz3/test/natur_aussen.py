@@ -46,8 +46,11 @@ HELF = """window.NA = {
   // the place nearest to (lx, ly) in a building's frame where a round of r metres is free: no bush or low tree of today in it, no wall, not the slab at the
   // gate, not the brook, nothing put there by this before → [lx, ly, how far it had to go] or null
   belegt: [],
+  // the things of today that stand on the lawn, as rounds [x, y, r]
+  heute: () => [...(window.HEUTE ? HEUTE.values() : [])].flatMap(h => { if (!h.root || !h.root.visible) return []; const b = new THREE.Box3().setFromObject(h.root); if (b.isEmpty()) return [];
+    const r = Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) / 2; return r < 2.5 && b.max.y - b.min.y > 0.5 ? [[(b.min.x + b.max.x) / 2, -(b.min.z + b.max.z) / 2, r]] : []; }),
   busch: () => (window.BAUMLISTE || (GPLAN.site().trees || []).map(t => ({ x: t[0], y: t[1], r: t[2], h: t[3] }))).filter(t => t.phEnd == null || (window.PHASE | 0) < t.phEnd).map(t => [t.x, t.y, t.h > 5 ? 0.8 : Math.max(0.6, t.r || 1)]),
-  platz(k, lx, ly, r) { const S = GPLAN.site(), R = GPLAN.RULES, B = NA.busch(); let best = null;
+  platz(k, lx, ly, r) { const S = GPLAN.site(), R = GPLAN.RULES, B = [...NA.busch(), ...NA.heute()]; let best = null;
     for (let dx = -8; dx <= 8; dx += 0.5) for (let dy = -8; dy <= 8; dy += 0.5) { const w = Math.hypot(dx, dy); if (best && w >= best[2]) continue; const [x, y] = NA.am(k, lx + dx, ly + dy);
       if (!R.inPoly(x, y, S.boundary) || R.edgeDist(x, y, S.boundary) < r * 0.7) continue;
       if (S.buildings.some(h => R.inPoly(x, y, h.foot) || R.edgeDist(x, y, h.foot) < r + 0.3)) continue;
@@ -57,7 +60,7 @@ HELF = """window.NA = {
       best = [lx + dx, ly + dy, +w.toFixed(1)]; }
     if (best) NA.belegt.push([...NA.am(k, best[0], best[1]), r]); return best; },
   // where to stand d metres from (lx, ly) so that no bush is in the way, the house behind it if possible → [lx, ly]
-  stand(k, lx, ly, d) { const S = GPLAN.site(), R = GPLAN.RULES, B = NA.busch(); let best = null;
+  stand(k, lx, ly, d) { const S = GPLAN.site(), R = GPLAN.RULES, z = NA.am(k, lx, ly), B = [...NA.busch(), ...NA.heute(), ...NA.belegt.filter(q => Math.hypot(q[0] - z[0], q[1] - z[1]) > 0.3)]; let best = null;
     for (let i = 0; i < 24; i++) { const a = (i * Math.PI) / 12; let gut = Math.cos(a - 0.5);
       for (const q of [0.35, 0.55, 0.75, 1]) { const [x, y] = NA.am(k, lx + Math.cos(a) * d * q, ly + Math.sin(a) * d * q);
         if (B.some(t => Math.hypot(x - t[0], y - t[1]) < t[2] + 0.2) || S.buildings.some(h => R.inPoly(x, y, h.foot))) gut -= 3; }
@@ -298,6 +301,23 @@ def main():
             if SEC == 'haus':
                 # ---- the bungalow and the wooden house on a summer evening: lamps at their walls, a wreath, a laid table, an arch of roses ----
                 G = lambda k, x, y: J(f"(() => {{ const p = NA.am('{k}', {x}, {y}); return [p[0], p[1], KERN.ground(p[0], p[1]) || 0]; }})()")
+                # held to a window, to a slat of its shutter, into the open door: a lamp goes to the bare wall beside it, a flower box under the window – never „geht nicht“
+                fe = J("(() => { const W = GBHUELLE.waende('bungalow').find(w => w.ops.some(o => o.s > 0.5) && w.ops.some(o => o.s < 0.3)), o = W.ops.find(q => q.s > 0.5), t = W.ops.find(q => q.s < 0.3), l = Math.hypot(W.b[0] - W.a[0], W.b[1] - W.a[1]), e = [(W.b[0] - W.a[0]) / l, (W.b[1] - W.a[1]) / l], m = (o.a0 + o.a1) / 2 - W.a0; return { p: [W.a[0] + e[0] * m, W.a[1] + e[1] * m], e, n: W.n, b: o.a1 - o.a0, s: o.s, h: o.h, tuer: [t.a0 - (o.a0 + o.a1) / 2, t.a1 - (o.a0 + o.a1) / 2] }; })()")
+                zb = E(f"KERN.ground({fe['p'][0]} + {fe['n'][0]}, {fe['p'][1]} + {fe['n'][1]}) || 0")
+                nebenan = {}
+                for name, d, u_, hoch in (('fenster', 'wandlaterne', 0.0, 1.5), ('leuchte', 'wandleuchte', 0.0, 1.4), ('kasten', 'blumenkasten', 0.0, 1.35), ('laden', 'wandlaterne', fe['b'] / 2 + 0.23, 1.42), ('tuer', 'wandlaterne', sum(fe['tuer']) / 2, 1.5), ('offen', 'wandlaterne', sum(fe['tuer']) / 2, 1.5)):
+                    if name == 'offen':
+                        E("GAME.setDoorNow('bungalowN', true)")
+                        steps(4)
+                    q = [fe['p'][k] + fe['e'][k] * u_ for k in (0, 1)]
+                    h_ = J(f"NA.hang('{d}', [{q[0]} + {fe['n'][0]} * 3, {q[1]} + {fe['n'][1]} * 3, {zb + hoch}], [{q[0]}, {q[1]}, {zb + hoch}])")
+                    nebenan[name] = h_ and {'u': round((h_['p'][0] - fe['p'][0]) * fe['e'][0] + (h_['p'][1] - fe['p'][1]) * fe['e'][1], 2), 'z': h_['z'], 'id': h_['id']}
+                    if h_:
+                        E(f"GBAU.remove({h_['id']})")
+                E("GAME.setDoorNow('bungalowN', false)")
+                steps(4)
+                print('AT THE WINDOW', json.dumps(nebenan), json.dumps(fe), flush=True)
+                ck('held to a window, a shutter, a door open or shut: the lamps hang beside it, the flower box under the window', all(nebenan.values()) and all(abs(nebenan[k]['u']) > fe['b'] / 2 + 0.07 or nebenan[k]['z'] > fe['h'] - 0.1 for k in ('fenster', 'leuchte', 'laden')) and all(not (fe['tuer'][0] - 0.05 < nebenan[k]['u'] < fe['tuer'][1] + 0.05) for k in ('tuer', 'offen')) and abs(nebenan['kasten']['u']) < 0.25 and nebenan['kasten']['z'] + 0.34 < fe['s'] + 0.2, json.dumps(nebenan))
                 haengt = {}
                 for name, k, ding, a, b_ in (
                     ('links', 'bungalow', 'wandlaterne', (8.5, 0.5, 1.7), (2.0, 0.5, 1.9)),
@@ -319,18 +339,6 @@ def main():
                     haengt[f'garage{i}'] = J(f"NA.hang('wandlaterne', [{a[0]}, {a[1]}, (KERN.ground({a[0]}, {a[1]}) || 0) + 1.7], [{q[0]}, {q[1]}, (KERN.ground({a[0]}, {a[1]}) || 0) + 1.7])")
                 print('HANG', json.dumps(haengt), flush=True)
                 ck('lamps and a wreath take hold of the walls of the houses, at the height one points to', all(haengt[k] and haengt[k]['id'] and 0.4 < haengt[k]['z'] < 2.4 for k in ('links', 'rechts', 'kranz', 'kasten1', 'kasten2', 'ampel', 'garage0', 'garage1')), json.dumps(haengt))
-                # held to the middle of a window: a lamp goes to the bare wall beside it (and its shutters), a flower box under it
-                fe = J("(() => { const W = GBHUELLE.waende('bungalow').find(w => w.ops.some(o => o.s > 0.5) && w.ops.some(o => o.s < 0.3)), o = W.ops.find(q => q.s > 0.5), l = Math.hypot(W.b[0] - W.a[0], W.b[1] - W.a[1]), e = [(W.b[0] - W.a[0]) / l, (W.b[1] - W.a[1]) / l], t = (o.a0 + o.a1) / 2 - W.a0; return { p: [W.a[0] + e[0] * t, W.a[1] + e[1] * t], e, n: W.n, b: o.a1 - o.a0, s: o.s, h: o.h }; })()")
-                nebenan = {}
-                for d, hoch in (('wandlaterne', 1.5), ('wandleuchte', 1.4), ('blumenkasten', 1.35)):
-                    zb = E(f"KERN.ground({fe['p'][0]} + {fe['n'][0]}, {fe['p'][1]} + {fe['n'][1]}) || 0")
-                    h_ = J(f"NA.hang('{d}', [{fe['p'][0]} + {fe['n'][0]} * 3, {fe['p'][1]} + {fe['n'][1]} * 3, {zb + hoch}], [{fe['p'][0]}, {fe['p'][1]}, {zb + hoch}])")
-                    nebenan[d] = h_ and {'u': round((h_['p'][0] - fe['p'][0]) * fe['e'][0] + (h_['p'][1] - fe['p'][1]) * fe['e'][1], 2), 'z': h_['z'], 'id': h_['id']}
-                print('AT THE WINDOW', json.dumps(nebenan), json.dumps(fe), flush=True)
-                ck('held to a window: the lamps hang beside it, the flower box under it', all(nebenan.values()) and all(abs(nebenan[d]['u']) > fe['b'] / 2 + 0.07 for d in ('wandlaterne', 'wandleuchte')) and abs(nebenan['blumenkasten']['u']) < 0.25 and nebenan['blumenkasten']['z'] + 0.34 < fe['s'] + 0.2, json.dumps(nebenan))
-                for h_ in nebenan.values():
-                    if h_:
-                        E(f"GBAU.remove({h_['id']})")
                 # the wreath hangs on the front door: it goes with the leaf when that opens, and back with it
                 wo = f"GB3D.LIVE.get({(haengt['kranz'] or {}).get('id') or -1})"
                 w0 = J(f"{wo} ? {wo}.group.position.toArray() : null")

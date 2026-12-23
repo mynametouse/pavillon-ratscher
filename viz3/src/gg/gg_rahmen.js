@@ -782,7 +782,7 @@ export const GG = (() => {
         'listen',
         'Plan & Listen',
         'Kosten, Holzliste, Einkauf, Drucken',
-        'summe preis geld material pdf einkaufsliste kalender',
+        'summe preis geld material pdf drucken ausdrucken einkaufsliste kalender',
         'list',
       ],
       ['hinweise', 'Hinweise', 'Was der Berater zum Plan sagt', 'warnung fehler regel grenze bauamt', 'warn'],
@@ -824,12 +824,16 @@ export const GG = (() => {
         bild: zeichen(w),
         tu: () => tue(w.id),
       })),
-      ...fest,
+      ...fest.map(f => Object.assign({ text: f.satz }, f)),
     ];
   }
   // under the picture stands only what is on – to switch it off again
   function renderWerk() {
-    const L = werkzeuge().filter(w => w.an && (w.art === 'w' || w.zeig) && (w.mit !== 'arm' || G.armiert));
+    const W = werkzeuge(),
+      an = id => W.some(w => w.id === id && w.an),
+      L = W.filter(
+        w => w.an && (w.art === 'w' || w.zeig) && (w.mit !== 'arm' || G.armiert) && !(w.durch && an(w.durch))
+      );
     G.el.werk.hidden = !G.on || !L.length;
     fill(
       G.el.werk,
@@ -1308,6 +1312,7 @@ export const GG = (() => {
     'keydown',
     e => {
       if (!G.on || HUD.open || HUD.invOpen) return;
+      if (document.body.dataset.ggtb) return; // natur-tagebuch: the open diary has the keys (gg/gg_tagebuch.js)
       const k = String(e.key || '').toLowerCase(),
         v = ansichtNow(),
         stop = () => {

@@ -1,0 +1,100 @@
+# Zweite Welle zusammengeführt: V23c (`natur-zusammen`)
+
+Zweig `feat/natur-zusammen`, Grundlage `feat/natur-v23b` (3aeca53, zum Veröffentlichen) mit der neuen Ordnung (`docs/features/natur-ordnung.md`). Hier steht, was drin ist, was an den Nahtstellen entschieden wurde, was es jetzt
+doppelt gibt und was offen ist. Was ein Thema selbst kann, steht in seiner eigenen Beschreibung `docs/features/natur-<name>.md`.
+
+## Was drin ist
+
+| Thema | Stand | Thema | Stand | Thema | Stand |
+|---|---|---|---|---|---|
+| bach | dc67b20 | ernte | 50c2460 | boden | e27c11b |
+| stauden | 15e052d | hand | 0ee1669 | jahre | 5e6c5b8 |
+| haeuser | a427611 | tagebuch | 694c7f4 | tierchen | 668fe11 |
+| spass | dd45296 | last | 0ecc653 | gaeste | a2246e1 |
+| nah | 977e0be | stimmung | 01e2b2b | pfade | f927d7c |
+| klang | 758b12b | innen | 79ca6e1 | hirnholz | b23e436 |
+
+Dazu neuere Stände von Themen aus V23b: linien d45c391, szenen 2d82c25, ideen 017beb5.
+
+## Wo man es findet
+
+| Thema | im Garten |
+|---|---|
+| haeuser | Bauten → Häuser, die Fass-Sauna unter „Sauna und Baden“ |
+| bach | Wege → Am Bach; die fertigen Ecken unter Ecken → Am Bach |
+| spass | Dinge → Spiel und Spaß |
+| hirnholz | Dinge → Aus dem eigenen Stamm (darüber „Was wird aus diesem Stamm?“); Baumscheiben und Holzpflaster unter Wege → Wege |
+| innen | Dinge → Drinnen, und in den Eigenschaften eines Hauses unter „Einrichtung“ |
+| ernte | Werkzeuge → Blühkalender, Ernten |
+| gaeste, tagebuch, pfade, jahre | Werkzeuge → Gäste, Tagebuch, Laufwege, Jahre |
+| last, tierchen, tagebuch | Eigenschaften: „Schnee und Sturm“ (offen, solange etwas nicht hält), „Wen das anlockt“, „Bautagebuch“ |
+| hand | beim Zuschauen eines Baus: selbst anzeichnen, sägen, bohren |
+| stimmung | Leiste → Jahreszeit und Uhr |
+| stauden, boden, nah, klang | ohne Schalter; der Klang hat Regler im Menü |
+
+Alle 436 Karten haben ein Fach und eine Gruppe. Die Suche kennt auch „Seilrutsche“, „Kino“, „Outdoorküche“, „Bauwagen“, „Mühlrad“. „Was ist neu?“ zeigt wieder sechs Dinge; wer V23b
+noch nicht gesehen hat, sieht zuerst dessen sechs und kommt mit „Noch mehr Neues“ weiter.
+
+## Was an den Nahtstellen entschieden wurde
+
+- **Ein Küchengarten statt zwei.** `flaechen` hatte ein Gemüsebeet im freien Beet, `ernte` einen Küchengarten zum Ernten. Jetzt gibt es eine Bepflanzung
+  „Küchengarten“ (`gemuese`): Ein fast gerades Beet bekommt gerade Reihen (`GPKUECHE.garten`), ein geschwungenes die Anordnung von `flaechen` mit den Sorten von `ernte`
+  (`GPKUECHE.sorten`). Beides lässt sich ernten, auch mit den feinen Modellen von `stauden`: Was geerntet ist, fehlt. Die Früchte hängt `ernte` auf, die Modelle lassen ihre eigenen
+  weg (`GBSTAUDE.fruechte(false)`), jetzt auch bei Zucchini, Buschbohne und Erbse; sonst hingen sie doppelt und blieben nach dem Pflücken hängen.
+- **Eine Innenverkleidung.** Ein gedämmtes Haus (`budget`) ist innen schon verbrettert. `innen` legt dort keine zweite Schicht davor, sondern gibt der
+  vorhandenen die gewählte Oberfläche; ein Eichenboden bleibt, solange man keinen anderen wählt.
+- **Regen klingt einmal.** `klang` rechnet den Regen nach Dach und Boden; `stimmung` hat seinen eigenen Ton abgegeben und lässt die Tropfen dort fallen, wo `klang` sie hören lässt.
+- **Preise der runden Häuser** (Schäferwagen, Jurte, Rundhaus, Teehaus, Baumhaus, Fass-Sauna) gelten nur in deren eigenen Listen (`hs` an der Zeile). Vorher traf der Preis für
+  „Feldsteine“ (38 € das Stück, gemeint sind die großen im Fundament) auch die kleinen an Teich, Bachlauf, Quellstein, Staustufe und Feuerstelle: Ein Teich stand mit 1.310 € statt 440 € da, eine
+  Feuerstelle mit 600 € statt 110 €, das Kürbis-Katapult mit 4.450 € statt 270 €. Ebenso Terrassendielen (Veranda) und Segeltuch (Freiluftkino), dort nur wenig.
+- **Schnee und Sturm** (`last`) rechnet nur Dächer mit Sparren in Reihen. Die runden Häuser bekommen keine Antwort statt einer falschen.
+- **Der Garten von heute im Tagebuch:** `GPLAN.site()` nennt in Bauphase 0 selbst die Garage auf der Platte; das Tagebuch hatte sie deshalb herausgefiltert.
+- **Bewuchs:** `stauden` rechnet in zwei Schichten, was wächst (der Boden) und was steht (Dinge räumen ihren Platz im selben Bild). Die überwachsenen Bachufer aus `boden` und die wachsende
+  Wiese aus `jahre` sind in diese Karte übernommen; das Ufer behält seinen Bewuchs, auch wenn eine Wiese darüber geplant ist. Wenige Grasköpfe im Rasen wollten beide Themen; gezählt wird nur einmal.
+- **Blühkalender:** 35 Arten mehr mit Namen und Farbe, die Küchenkräuter zählen unter ihrem Gartennamen.
+- **Büschel vor den Füßen** (`nah`) weichen dem Trampelpfad von `boden` und den selbst gelaufenen Pfaden von `pfade`.
+- **Pfützen** (`stimmung`) stehen in Bauphase 0 auf den blanken Stellen der Trampelpfade (Karte von `boden`), längs des Pfads. `stimmung` nahm dafür die Linien der Kieswege, die es
+  heute noch nicht gibt; dort ist Rasen.
+- **Die weißen Scheiben auf dem Rasen** (Befund von `auge`) waren die betauten Spinnennetze. `stimmung` hat sie selbst behoben (kaum Milch, nur im Morgenlicht), dieser Stand gilt.
+- **Feuer:** Rauch und Dampf aus V23b, dazu das durchgehende Knistern aus `klang`.
+- **Jurte:** Die Tragbalken reichen bis unter die äußeren Bodenbalken (bei 4,2 m Durchmesser hingen zwei in der Luft).
+- **Kleines:** Kohlblätter stecken im Spätherbst nicht mehr im Boden; Kräuter auf dem Dach des Rundhauses lassen sich nicht vom Boden aus ernten; die Schritte der
+  Helfer klingen nach dem Boden (`KLANG.schrittBei`), Summen und Zirpen hängen am Regler „Natur“; der Hängesitz aus Tuch und der Hängesessel für draußen hatten
+  denselben Bauplan-Namen, einer überschrieb den anderen.
+
+### Geänderte Erwartungen in Tests
+
+- `natur_last`: die runden Häuser sind aus der Reihe „jedes Haus mit Dach bekommt eine Antwort“ heraus, dafür prüft ein eigener Test, dass sie keine bekommen und niemand
+  darüber stolpert.
+- `natur_hand`: der Anteil der Schritte ohne waagerechtes Bauteil gilt für die Häuser mit Balken; für die runden gilt „mindestens zwei Schritte je Haus“.
+- `natur_ernte`, `natur_ernte_bluete`, `natur_innen`, `natur_nah`, `gbau`: ergänzt um das, was durch das Nachbarthema dazukam (gerade und geschwungene Beete, feine Modelle,
+  neue Arten, eine Verkleidung, Trampelpfad, Stäbe als Bauteil).
+
+## Was es jetzt mehrfach gibt (für `ordnung`)
+
+- **Licht am Abend:** `GGABEND`/`GGSCHEIN` von `aussen` (Feuer und Gartenlicht), Fensterlicht von `haus1` und `haus2` (heute), `STIMLAMPEN` von `stimmung` (Hauslampen in der Dämmerung,
+  Scheiben geplanter Häuser), `HSCHEIN` von `haeuser`, `GGBACHLICHT` von `bach`. Jedes für sich begrenzt, zusammen nie gemessen.
+- **Lichterketten:** gerade, mit Pfosten, frei gezogen, im Glas und die der Gäste.
+- **Tau und Spinnennetze:** nah am Auge (`nah`) und über die Wiese (`stimmung`).
+- **Was gerade blüht:** Blühkalender (`ernte`), Band in „Jahre“ (öffnet den Kalender), Monatsblatt im Gartenbuch (`verweilen`).
+- **Musik:** Musikbox von `verweilen` und kleines Radio von `gaeste`.
+- **Vögel und Frösche:** hörbar (`klang`) und sichtbar (`tierchen`) – ergänzen sich, wissen aber nichts voneinander.
+- **Sitze zum Hängen:** Hängesessel, Hängesitz aus Tuch, der fest eingebaute im Rundhaus, Hängematte.
+- **Blumen in der Vase:** Wiesenstrauß im Krug (drinnen), in der Kanne (draußen). **Windlichter** drinnen und draußen. **Vogeltränke** draußen und am Bach.
+- **Steingarten und Kräuter:** als freies Beet und am Ufer, Kräuter dazu in Kisten und auf dem Rundhaus.
+- **Über den Bach:** Trittsteine und Brücken aus `weg-frei`, `ufer-tritte`, Holzsteg, `ufer-bruecke`, Wackelbrücke. **Wasserrad** am Bach und als Spielzeug.
+- **Bänke aus dem Stamm** (`hirnholz`) neben den Bänken aus `aussen`, `bach` und `szenen`; zwei Outdoorküchen (`hirnholz`, Grillplatz).
+- **Trampelpfade:** geschätzt (`boden`) und gelaufen (`pfade`) – mit Absicht übereinander.
+
+## Offen
+
+- **Bilder:** Kartenbilder für Rundhaus, Teehaus, Baumhaus und Fass-Sauna fehlen (`garten_bilder` ist deshalb rot); sie entstehen im Lauf
+  `natur_haeuser_bilder`. `nah` hat die Schalungen verändert, einige ältere Kartenbilder zeigen noch die alten Bretter.
+- **Wetter:** In `wetter.js` fallen Schneedecke, Nässe und Reif über etwa 33 Bildern je Sekunde immer auf 0 zurück. Vorschlag von `last`: nur beim Abnehmen auf 0 setzen, etwa
+  `if (S.snowC < 0.005 && !S.snowWant) S.snowC = 0`.
+- **Jahre:** große Wiesen (`halme`, Material `wiese`) wachsen in der Vorschau nicht mit.
+- **Schrauben im Nahbild** folgen den aufgemalten Brettern. Wo `budget` echte Bretter baut, liegen sie womöglich daneben – ansehen.
+- **Ernte:** Das Kräuterbeet lässt sich noch nicht ernten; die gezogene Möhre in der Hand ist noch das ältere Modell.
+- **Gäste** laufen keine Pfade aus (`GGPFADE.tritt`).
+- **Schnee und Sturm** für runde Dächer: noch keine Rechnung.
+- **Im Browser** ist das Ganze noch nicht gelaufen. Liste: `viz3/extra/natur-zusammen/tests.txt`.

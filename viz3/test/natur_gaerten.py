@@ -4,7 +4,7 @@
 # Pictures: out/natur_gaerten/ (…/karten/<id>-tag.jpg, <id>-abend.jpg: copy them to viz3/extra/natur-ideen/dist/gaerten/ – they are the photos of the cards;
 # `bild: true` in gbau/gb_ideen_gaerten.js says that a garden has its two)
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9204 --serve natur_gaerten            all      natur_gaerten:abendgarten,duftgarten   these
-import sys, os, json, time
+import sys, os, json, time, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
@@ -53,14 +53,11 @@ with lib.browser() as b:
     def bild(name, v, karte=None):
         E(v + '; 0'); steps(4); E(v + '; 0'); lib.shot(pg, OUT, name)
         print('shot', name, round(time.time() - T0), 's', flush=True)
-        if karte:
-            try:
-                from PIL import Image
-                im = Image.open(os.path.join(OUT, name + '.jpg')).convert('RGB')
-                w, h = im.size
-                im.resize((600, round(600 * h / w)), Image.LANCZOS).save(os.path.join(KARTEN, karte + '.jpg'), quality=80, progressive=True)
-            except Exception as ex:
-                print('karte', karte, repr(ex)[:200], flush=True)
+        if karte:  # the photo of the card, made small by the browser itself
+            d = E("""(() => { GAME.shot(); const c = document.querySelector('#stage canvas'), k = document.createElement('canvas');
+              k.width = 600; k.height = Math.round((600 * c.height) / c.width); const g = k.getContext('2d'); g.imageSmoothingQuality = 'high';
+              g.fillRect(0, 0, k.width, k.height); g.drawImage(c, 0, 0, k.width, k.height); return k.toDataURL('image/jpeg', 0.82); })()""")
+            open(os.path.join(KARTEN, karte + '.jpg'), 'wb').write(base64.b64decode(d.split(',')[1]))
 
     def berater():
         E('GBAU.recheck(); 0'); steps(4); time.sleep(0.3); raf(2)
@@ -85,7 +82,7 @@ with lib.browser() as b:
         ck('the plot of today is the one the gardens were chosen on', all(v < 0.6 for v in ab.values() if not isinstance(v, list)) and ab['Bäume'][2] < 0.6, json.dumps(ab, ensure_ascii=False))
 
     def zu_fuss(p):
-        E(f"GGANSICHT.geh('fuss', {{ sofort: true, x: {p['x']}, y: {p['y']}, yaw: {p['yaw']} }}); 0"); steps(4)
+        E(f"GGANSICHT.geh('fuss', {{ sofort: true, x: {p['x']}, y: {p['y']}, yaw: {p['yaw']} }}); 0"); steps(30); raf(2); time.sleep(0.5); steps(10)  # (the lawn's blades leave the new places)
         return f"GAME.view({p['x']}, {p['y']}, KERN.ground({p['x']}, {p['y']}) + 1.62, {p['yaw']}, -7, 58)"
 
     try:

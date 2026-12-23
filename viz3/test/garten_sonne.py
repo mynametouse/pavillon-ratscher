@@ -106,7 +106,8 @@ with lib.browser() as b:
         warte(PLAN_DA, 80)
         settle(4)
         # natur-ordnung (23.12.2026): the tools stand in one window, „Werkzeuge“, each with its sentence
-        pg.click('#ggtop [data-gg=werkzeuge]'); settle()
+        # (the first click after the start: on a slow runner the page was still busy after 30 s, run 51236177020 – as in garten_wasser)
+        pg.click('#ggtop [data-gg=werkzeuge]', timeout=120000); settle()
         w = J("(() => { const b = document.querySelector('#ggpop [data-w=sonne] b') && document.querySelector('#ggpop [data-w=sonne]'); const z = GGSONNE.zustand(); return { on: GG.on, view: GG.ansichtNow(), b: !!b, text: b ? b.querySelector('b').textContent : '', pressed: b ? b.getAttribute('aria-pressed') : null, an: z.an, rech: z.stat.rechnungen, bild: document.querySelectorAll('.gg-sonne-bild').length, pan: document.querySelectorAll('.gg-sonne-pan').length }; })()")
         pg.keyboard.press('Escape'); settle()
         ck('the frame is on (plan); the tool „Sonnenkarte“ stands in the window „Werkzeuge“, off; nothing worked out, nothing drawn',

@@ -1335,6 +1335,8 @@ export const GGHAND = (() => {
           return;
         }
         S.weg += l;
+        if (dt > 0 && l > 0.002 && typeof window !== 'undefined' && window.GGPFADE)
+          window.GGPFADE.tritt(S.x, S.y, p[0], p[1]); // natur-pfade: the helpers wear the lawn too
         const v = dt > 1e-4 ? l / dt : 0;
         S.v = v;
         let ziel = p[3];

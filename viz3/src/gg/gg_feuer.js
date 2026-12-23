@@ -459,7 +459,7 @@ export const GGFEUER = (() => {
     const o = KERN.where ? KERN.where() : null;
     for (const q of Q.values()) {
       if (!L(q.id)) {
-        Q.delete(q.key);
+        weg(q.key); // natur-innen: with its light – the lamp stayed on where the building had stood
         continue;
       }
       // the sauna's heat follows its fire: up to about 85 °C in 45 minutes (here quicker), down again when it is out; moisture fades
@@ -503,7 +503,9 @@ export const GGFEUER = (() => {
         const w = welt(q, q.x, q.y, q.z),
           d = o && w ? Math.hypot(o[0] - w[0], o[1] - w[1]) : 99;
         if (w) [q.wx, q.wy] = w;
-        if (d < 9) klang('knistern', w);
+        // natur-klang: a fire that goes on, with its cracks (audio/klang.js); without it the short bursts as before
+        if (d < 14 && !(window.KLANG && window.KLANG.feuer(w, q.art === 'feuer' ? 'lagerfeuer' : 'ofen')) && d < 9)
+          klang('knistern', w);
         glut(q);
       }
     }

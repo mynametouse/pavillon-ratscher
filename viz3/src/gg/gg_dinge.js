@@ -18,6 +18,7 @@ import { GB3D } from '../gbau/gb_3d.js';
 import { GGDATEN } from './gg_dinge_daten.js';
 import { GGBILDER } from './gg_dinge_bilder.js'; // natur-aussen
 import { GGSCHEIN } from './gg_dinge_schein.js'; // natur-aussen: flames that move, halos, sparks – and the lamps that light what is near
+import { INNENBILD, INNENMAT } from './gg_dinge_innen_bild.js'; // natur-innen
 
 export const GGDINGE = (() => {
   const D = GGDATEN,
@@ -74,6 +75,13 @@ export const GGDINGE = (() => {
         // material that glows by itself). The glowing part gets a material of its own, dark until the lamp is switched on
         // (a built thing's flames and glowing parts are marked already)
         if (m.userData.flamme || m.userData.leucht) continue;
+        // (data: schirm – which of the model's meshes is the milky glass round the bulb: it shines too, softly)
+        if (d.schirm === meshes.indexOf(m) && !Array.isArray(m.material) && mt.emissive) {
+          m.userData.leucht = true;
+          m.userData.kraft = 0.42;
+          m.material = dunkel(mt);
+          continue;
+        }
         if (d.flamme && nm.includes(d.flamme)) {
           m.userData.flamme = true;
           m.visible = false;
@@ -326,6 +334,7 @@ export const GGDINGE = (() => {
   }
   // pictures drawn here when first used: dials of the sauna's gauges, striped cloth, a towel
   function bild(name) {
+    if (INNENBILD[name]) return INNENBILD[name](); // natur-innen
     const c = document.createElement('canvas'),
       q = c.getContext('2d'),
       rnd = D.zufall(name.length * 7 + 3);
@@ -442,9 +451,14 @@ export const GGDINGE = (() => {
     let m;
     // flames: plain, seen from both sides, always glowing (the program of the garden's curtains); embers and bulbs: dark until lit
     if (art === 'an') m = plain({ color: st.c, emissive: st.glow, emissiveIntensity: 2.4, roughness: 1, side });
-    else if (art === 'gl') m = plain({ color: st.c, roughness: 0.6, emissiveIntensity: 0, side });
+    else if (art === 'gl' && st.bildglut) {
+      // natur-innen: paper or a cloth shade – its picture, and the same picture for the light that comes through
+      const t = INNENBILD[st.bildglut]();
+      m = plain({ map: t, emissiveMap: t, roughness: 0.95, emissiveIntensity: 0, side });
+    } else if (art === 'gl') m = plain({ color: st.c, roughness: 0.6, emissiveIntensity: 0, side });
     else if (art === 'pal') m = st.zwei ? PAL.M.double : PAL.M.front;
-    else if (st.mat) m = (FOTO[st.mat] || (() => MAT.kvh))();
+    else if (st.mat)
+      m = (FOTO[st.mat] || INNENMAT[st.mat] || (() => MAT.kvh))(); // natur-innen: INNENMAT
     else if (st.bild)
       m = plain(
         Object.assign(

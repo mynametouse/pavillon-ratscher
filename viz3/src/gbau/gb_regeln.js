@@ -10,14 +10,19 @@
 //     there (§ 29 (3)), nothing stored that floods carry away (Umweltbundesamt, overview of the Länder, October 2022).
 // check(items, site, x) → [{ id, lvl: 'warn' | 'hint' | 'gut', k, text, grund }] – id: the building (or null for the whole plan).
 //   items: [{ id, typ, x, y, az, B }] with B = GBBAU.build(...); site: GPLAN.site(); x: { inPoly, edgeDist, plants: [{ x, y, r, tree, name }] }
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { GBKAT } from './gb_katalog.js';
 import { GPSUN } from '../gplan/gplan_sun.js';
 import { GBFORM } from './gb_form.js'; // natur-wege
 import { GBWEG } from './gb_weg.js'; // natur-wege: what it says about a way
 import { GBFLAECHE } from './gb_flaeche.js'; // natur-flaechen: its words on beds, meadows, places … in free forms
+import { GBUFER } from './gb_bachufer.js'; // natur-bach
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what a wall, a terrace, a mound needs
+import { GBSPASS } from './gb_spass.js'; // natur-spass: what a zip line, a trebuchet … asks for
 import { GBBAU } from './gb_bau.js'; // garten-wasser2: wasserplan – brooks as chains, their spring stones
 import { GBLINIE } from './gb_linie.js'; // natur-linien
+import { GBLAST } from './gb_last.js'; // natur-last
+import { GBLASTHILF } from './gb_last_hilf.js'; // natur-last
 export const GBREGELN = (() => {
   // garten-zaeune (V21e): [the tip, why and how] for the fences and gates of the catalogue's group „Hecken und Zäune“
   const ZAUN_TIPP = {
@@ -375,7 +380,8 @@ export const GBREGELN = (() => {
     items = items.filter(it => !drinnen(it));
     const out = [],
       add = (id, lvl, k, text, grund) => out.push({ id, lvl, k, text, grund: grund || '' });
-    const closed = items.filter(it => it.B.facts.geschlossen);
+    const closed = items.filter(it => it.B.facts.geschlossen),
+      lose = []; // natur-szenen: [id, metres to the brook] of the loose things there
     let atBoundary = 0;
     // garten-wasser2: brooks as chains with their spring stones – worked out once per check, when a water asks
     let WP = null;
@@ -459,7 +465,9 @@ export const GBREGELN = (() => {
       // ---- the brook ----
       if (site && site.brook && !f.flaeche) {
         const db = Math.min(...foot.map(p => site.brook(p[0], p[1])));
-        if (db < 10)
+        // natur-szenen: a bench, a lantern, a tray is no building – one word for all the loose things there (below), not one each
+        if (db < 10 && typeOf(it) === 'ding') lose.push([it.id, db]);
+        else if (db < 10)
           add(
             it.id,
             db < 5 ? 'warn' : 'hint',
@@ -694,6 +702,8 @@ export const GBREGELN = (() => {
             licht = B.extra && B.extra.licht;
           add(it.id, 'tipp', 'zaun', z[0].replace('{licht}', (licht || 0).toFixed(2).replace('.', ',')), z[1]);
         }
+        // natur-bach: what is built for the bank of the brook
+        for (const w of GBUFER.rat(GBKAT.typ(ty), B, db, QUELLE.bach)) add(it.id, ...w);
         if (db < 10 && (ty === 'gemuese' || ty === 'stauden' || ty === 'rasen'))
           add(
             it.id,
@@ -972,7 +982,8 @@ export const GBREGELN = (() => {
             );
         }
       }
-      if (dk && B.facts.dach > 0) {
+      // (natur-haeuser: a round or bent roof has no one pitch; those houses say themselves what theirs needs)
+      if (dk && B.facts.dach > 0 && !(GBKAT.typ(it.typ) || {}).ganz) {
         // (echt-bauen passung: a winter garden's roof may be of translucent panels – those are tight from 5° on)
         if (it.typ === 'anbau-wintergarten' && o.wgdach !== 'vsg' && neigIst >= 5 && neigIst < dk.min)
           add(
@@ -1016,6 +1027,9 @@ export const GBREGELN = (() => {
             'Für leichte Gartenbauten sind Schindeln, Blech oder Pappe üblich.'
           );
       }
+      // ---- natur-last: snow and storm – one sentence when it does not hold (only where the planner itself asks: x.last) ----
+      const nl = x.last ? GBLASTHILF.satz(GBLAST.von(B), nm) : null;
+      if (nl) add(it.id, 'hint', 'last', nl.text, nl.grund);
       // ---- foundation ----
       if (o.fund === 'beton' && f.geschlossen)
         add(
@@ -1093,6 +1107,10 @@ export const GBREGELN = (() => {
             'Zum Wald muss offenes Feuer Abstand halten – wie viel hier gilt, sagt das Forstamt. Bei hoher Waldbrandgefahr ganz darauf verzichten. Gartenabfälle gehören auf den Kompost, nicht ins Feuer.'
           );
       }
+      // natur-hirnholz: a ground of end grain, what wood of one's own wants
+      if (B.extra && B.extra.hirn && typeOf(it) === 'hirnplatz') GBWEG.ratHirn(add, it);
+      else if (B.extra && B.extra.stamm && B.extra.rat && !f.flaeche)
+        add(it.id, 'tipp', 'stamm', `${nm}: ${B.extra.rat.split(/(?<=[.:!]) /)[0]}`, B.extra.rat);
       // ---- the raised bed: both long sides in the sun, the middle within reach ----
       if (typeOf(it) === 'hochbeet') {
         const ax = ((GPSUN.wahr(o.w >= o.d ? it.az : it.az + 90) % 180) + 180) % 180, // compass direction of the long axis, 0…180
@@ -1132,6 +1150,10 @@ export const GBREGELN = (() => {
           site && site.boundary ? polyDist(foot, site.boundary) : null
         ))
           add(it.id, lvl, k, text, grund);
+      // ---- natur-spass: free ways, flight paths ----
+      if (f.spass)
+        for (const [lvl, k, text, grund] of GBSPASS.rat(it, site, x, dirName(frontDeg(it))))
+          add(it.id, lvl, k, text, grund);
       // ---- more small things: the practice ----
       if (B.extra && B.extra.tank)
         add(
@@ -1157,6 +1179,7 @@ export const GBREGELN = (() => {
           'Sandkasten: halbschattig stellen und abdecken.',
           'Eine Plane oder ein Deckel hält Katzen und Laub fern; den Sand alle ein bis zwei Jahre wechseln. Unter den Sand ein Vlies, damit er sich nicht mit der Erde mischt.'
         );
+      for (const q of TIERE2.rat(typeOf(it), B.o, GPSUN.wahr(frontDeg(it)))) add(it.id, ...q); // natur-tierchen: nest box, feeder, leaves, stones
       if (typeOf(it) === 'rosenbogen')
         add(
           it.id,
@@ -1192,6 +1215,8 @@ export const GBREGELN = (() => {
               : 'Die offene Seite nach Südost bis Süd drehen; im Schatten und bei Wetterseite bleibt es leer.'
           );
       }
+      // natur-haeuser: what a building of a file of its own has to say (B.rat: [[lvl, k, text, grund] …])
+      if (B.rat) for (const [lvl, k, text, grund] of B.rat(it)) add(it.id, lvl, k, text, grund);
       // ---- the tub: water, heating, emptying ----
       if (B.extra && B.extra.liter)
         add(
@@ -1285,6 +1310,15 @@ export const GBREGELN = (() => {
           );
       }
     }
+    // ---- natur-szenen: loose things by the brook, all together ----
+    if (lose.length)
+      add(
+        lose.reduce((a, b) => (b[1] < a[1] ? b : a))[0],
+        'hint',
+        'bach',
+        `${lose.length === 1 ? 'Ein loses Ding steht' : lose.length + ' lose Dinge stehen'} nah am Bach (${de(Math.min(...lose.map(q => q[1])))} m) – vor Hochwasser wegräumen.`,
+        `Im Gewässerrandstreifen (im Außenbereich 10 m, im Ort 5 m) darf nichts auf Dauer liegen, was Hochwasser forttragen kann. Bank, Laterne und Kissen für die Zeit, in der man dort sitzt, sind kein Bauwerk (${QUELLE.bach}).`
+      );
     // ---- the whole plan: building law in the Außenbereich ----
     if (closed.length) {
       const sum = closed.reduce((s, it) => s + it.B.facts.grund, 0);

@@ -7,7 +7,7 @@ import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 
 const near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
-const HAUS = GBKAT.TYPEN.filter(T => T.kind === 'haus'),
+const HAUS = GBKAT.TYPEN.filter(T => T.kind === 'haus' && !T.ganz), // (natur-haeuser: the framed house only)
   OFFEN = GBKAT.TYPEN.filter(T => T.kind === 'offen');
 // every roof, wall and porch a house can have, at its smallest and largest
 const hausVar = T => {

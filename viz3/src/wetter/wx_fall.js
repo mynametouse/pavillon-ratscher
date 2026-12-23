@@ -135,8 +135,9 @@ export const WXFALL = (() => {
           vec3 ax = L > 1e-4 ? vv / L : vec3(0.0, -1.0, 0.0), sd = cross(ax, normalize(vp.xyz)); float sl = length(sd);
           sd = sl > 1e-4 ? sd / sl : vec3(1.0, 0.0, 0.0);
           // far streaks thinner than a pixel are drawn one pixel wide and fainter, but never vanish (the rain's depth)
-          float w = max(uRain.z, px * 1.0);
-          a *= clamp(uRain.z / w * 2.5, 0.4, 1.0);
+          // (natur-zusammen: and one right before the eye no more than three – it stood there like a white stick – and fainter, it is out of focus)
+          float w = clamp(uRain.z, px * 1.0, px * 3.0);
+          a *= clamp(uRain.z / w * 2.5, 0.4, 1.0) * (0.25 + 0.75 * smoothstep(0.8, 3.2, dc));
           q = vp.xyz - ax * (L * uRain.y) * aC.y + sd * w * aC.x;
         }
         vC = aC; vA = a; vS = snow;

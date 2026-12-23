@@ -1,0 +1,5 @@
+# natur-hirnholz: things of end grain and of one's own trunk (gbau/gb_hirn*.js, gb_mehr_hirnholz.js, gg/gg_hirnholz.js) and the neighbours that could break
+natur_hirnholz
+natur_wege
+garten_masse
+garten_tempo
