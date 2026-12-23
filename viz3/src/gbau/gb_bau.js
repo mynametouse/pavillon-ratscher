@@ -3841,7 +3841,18 @@ export const GBBAU = (() => {
     } else if (T0.id === 'kompost') {
       const n = Math.max(1, Math.round(o.w)),
         cw = o.w / n;
-      K.phase(1, { moebel: 2, erde: 3, laub: 3, blatthell: 3 }); // garten-aufbau: posts; slats; first filling
+      K.phase(1, {
+        moebel: 2,
+        erde: 3,
+        laub: 3,
+        blatthell: 3,
+        halm: 3,
+        halmgras: 3,
+        tomate: 3,
+        zitrone: 3,
+        orange: 3,
+        bl_weiss: 3,
+      }); // garten-aufbau: posts; slats; first filling
       for (let i = 0; i <= n; i++) {
         const x = -hw + i * cw;
         K.teil('Pfosten');
@@ -3862,9 +3873,49 @@ export const GBBAU = (() => {
         K.teil('Füllung', i);
         if (i === n - 1 && n > 1) K.box('erde', x0, x1, -hd + 0.05, hd - 0.05, 0, h * 0.45, 'x', { cast: false });
         else {
-          K.box('erde', x0, x1, -hd + 0.05, hd - 0.05, 0, h * 0.5, 'x', { cast: false });
-          K.ball('laub', [(x0 + x1) / 2, 0, h * 0.5], Math.min(cw, o.d) * 0.36, 0.55);
-          K.pflanze('kuerbis', [(x0 + x1) / 2 + 0.15, 0.12, h * 0.75], 0.8, 5); // garten-pflanzen: a pumpkin grows on the compost
+          // natur-szenen: a heap as it lies there – lumps of leaves, soil and grass cuttings, higher in the middle, kitchen scraps on it;
+          // the pumpkin (garten-pflanzen) creeps along its rim instead of standing on top like a figure
+          K.box('erde', x0, x1, -hd + 0.05, hd - 0.05, 0, h * 0.34, 'x', { cast: false });
+          const cx = (x0 + x1) / 2,
+            lx = (x1 - x0) / 2,
+            ly = hd - 0.05,
+            hoch = e => h * (0.64 - 0.36 * e * e);
+          for (let q = 0; q < 34; q++) {
+            const a = q * 2.4 + i,
+              e = Math.sqrt((q + 0.2) / 34),
+              r = 0.1 + rnd(q, 71 + i) * 0.055;
+            K.ball(
+              ['laub', 'erde', 'laub', 'halm', 'erde', 'laub', 'erde', 'halmgras'][(q * 5) % 8],
+              [cx + Math.cos(a) * e * (lx - r), Math.sin(a) * e * (ly - r), hoch(e) - r * 0.4],
+              r,
+              0.55 + rnd(q, 72) * 0.25,
+              1,
+              { knorrig: 300 + i * 40 + q, s: [1 + rnd(q, 73) * 0.45, 0.9 + rnd(q, 74) * 0.3], rot: a }
+            );
+          }
+          ['tomate', 'zitrone', 'bl_weiss', 'orange', 'blatthell', 'bl_weiss', 'tomate'].forEach((m, q) => {
+            const a = q * 2.1 + 0.6,
+              e = 0.25 + 0.4 * rnd(q, 75);
+            K.ball(
+              m,
+              [cx + Math.cos(a) * e * lx, Math.sin(a) * e * ly, hoch(e) + 0.015],
+              0.03 + rnd(q, 76) * 0.012,
+              0.55,
+              1,
+              {
+                knorrig: 480 + q,
+                s: [1.3, 0.9],
+                rot: a * 3,
+                cast: false,
+              }
+            );
+          });
+          for (const [px, py, k] of [
+            [0.78, 0.62, 5],
+            [0.35, 0.8, 6],
+            [0.86, 0.05, 8],
+          ])
+            K.pflanze('kuerbis', [cx + px * lx, py * ly, hoch(0.9) - 0.02], 0.42, k);
         }
       }
       K.col(-hw, hw, -hd, hd, 0, h);
