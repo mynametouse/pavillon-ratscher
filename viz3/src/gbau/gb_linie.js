@@ -11,6 +11,8 @@
 import { GBFORM } from './gb_form.js';
 import { GBWEG } from './gb_weg.js';
 import { LINIENZAEUNE } from './gb_linie_zaeune.js';
+import { LINIENMAUER } from './gb_linie_mauer.js';
+import { LINIENBUSCH } from './gb_linie_busch.js';
 export const GBLINIE = (() => {
   const TAU = Math.PI * 2,
     rnd = GBFORM.rnd,
@@ -1067,7 +1069,13 @@ export const GBLINIE = (() => {
           return NN.get(k);
         },
       },
-      x = Z.bau(K, X) || {};
+      x = Z.bau(K, X) || {},
+      ranken = BW.ranke(X, o.ranke, 0.055);
+    if (ranken) {
+      x.ranken = ranken;
+      K.phase(3);
+      K.fl('Garten', `${BW.RANKEN[o.ranke].name} im Container`, ranken, 'Stück');
+    }
     for (const [k, N] of NN) {
       const [m, ph] = k.split('|');
       teil(K, m, N, {
@@ -1637,6 +1645,111 @@ export const GBLINIE = (() => {
       },
     },
   };
+  // shrubs that grow as they like, a hedge of cut wood, a band of lavender (gb_linie_busch.js)
+  const BW = LINIENBUSCH({
+    ecke,
+    karte,
+    zelle,
+    rohr,
+    rundpfosten,
+    rnd,
+    pm,
+    mix,
+    mix3,
+    mal,
+    clamp,
+    eins,
+    kreuz,
+    minus,
+    TAU,
+  });
+  Object.assign(HECKEN, {
+    wild: {
+      name: 'Blütenhecke',
+      streifen: 0.6, // … under the crowns the lawn grows up to the stems
+      h: [1, 1.8, 3.5],
+      b: [1, 1.6, 2.4],
+      std: 0.5,
+      text: 'Holunder, Wildrose, Flieder, Hasel und Spierstrauch, jeder Strauch für sich: blüht von März bis Juli.',
+      bau: (K, X, a, e, k) => BW.wild(Object.assign(X, { dicht: clamp(1.25 - X.lang / 45, 0.6, 1) }), a, e, k),
+      liste(K, X) {
+        K.fl('Garten', 'Wildsträucher und Blütensträucher, 60 bis 100 cm', X.stueck, 'Stück');
+      },
+      phasen: X => ({
+        1: [
+          'graben',
+          'Pflanzlöcher',
+          'Löcher ausheben',
+          `Den Bogen mit einem Gartenschlauch auslegen und für jeden der ${X.stueck} Sträucher ein Loch graben, doppelt so breit wie der Ballen: alle 1 bis 1,5 m, leicht versetzt, nie in einer geraden Reihe. Den Grund lockern, Kompost untermischen.`,
+        ],
+        2: [
+          'pflanzen',
+          'Pflanzen und mulchen',
+          'Sträucher setzen',
+          'Zwischen Oktober und März setzen, so tief wie zuvor, antreten, kräftig gießen und eine Handbreit Mulch darauf. Kein Schnitt nötig – alle paar Jahre die ältesten Triebe am Boden herausnehmen. So, wie sie hier steht, sieht sie nach etwa sechs Jahren aus.',
+        ],
+      }),
+    },
+    benjes: {
+      name: 'Benjeshecke',
+      h: [0.6, 1.05, 1.6],
+      b: [0.6, 0.9, 1.4],
+      std: 0.8,
+      text: 'Schnittgut zwischen zwei Reihen Pfähle gelegt: Unterschlupf für Igel und Zaunkönig, bald grünt es.',
+      bau: (K, X, a, e, k) => BW.benjes(X, a, e, k),
+      liste(K, X) {
+        K.fl('Garten', 'Haselpfähle Ø 5 cm, gespitzt', X.stueck, 'Stück');
+        K.fl('Garten', 'Äste und Reisig aus eigenem Schnitt', r1(X.lang * X.b * X.h * 1.6), 'm³');
+      },
+      phasen: X => ({
+        1: [
+          'pfosten',
+          'Pfähle',
+          'Pfähle rammen',
+          `Zwei Reihen Pfähle im Abstand von ${Math.round(X.b * 100)} cm entlang der Linie 40 cm tief rammen, alle 1,2 bis 1,5 m einen, die Reihen gegeneinander versetzt.`,
+        ],
+        2: [
+          'schichten',
+          'Äste schichten',
+          'Äste einlegen',
+          'Dicke Äste zuunterst, dünnes Reisig darüber, alles längs legen und kräftig festtreten. Kein Grünschnitt, der heizt sich auf. Es sackt jedes Jahr zusammen: im Herbst nachlegen. Was Vögel eintragen, wächst von selbst hindurch.',
+        ],
+      }),
+    },
+    lavendel: {
+      name: 'Lavendelband',
+      h: [0.3, 0.45, 0.6],
+      b: [0.3, 0.45, 0.8],
+      klein: true,
+      std: 0.4,
+      text: 'Duftet und summt von Juni bis August – am Weg, am Beet, vor der Mauer.',
+      bau(K, X, a, e, k) {
+        const L = [];
+        for (let u = a + 0.14, i = 0; u < e - 0.08; i++) {
+          const kk = k * 53 + i * 3,
+            q = X.W.at(u),
+            c = X.b > 0.55 ? (i % 2 ? 1 : -1) * X.b * 0.2 : 0,
+            y = c + pm(kk, 1) * 0.04;
+          L.push({
+            art: 'lavendel',
+            x: q.x + q.nx * y,
+            y: q.y + q.ny * y,
+            z: 0,
+            h: (X.h / 0.45) * (0.86 + 0.26 * rnd(kk, 2)),
+            k: kk + 11,
+          });
+          u += (X.b > 0.55 ? 0.17 : 0.27) * (0.88 + 0.26 * rnd(kk, 3));
+        }
+        // a long band takes fewer sprigs to the plant
+        X.gruen = [...(X.gruen || []), ...L];
+        X.stueck = (X.stueck || 0) + L.length;
+        return 0;
+      },
+      liste(K, X) {
+        K.fl('Garten', 'Lavendel im 9-cm-Topf (3 bis 4 je Meter)', X.stueck, 'Stück');
+      },
+    },
+  });
   function hecke(K, T0, o, B) {
     const H = HECKEN[o.hecke] || HECKEN.schnitt,
       W = linie(o.f),
@@ -1678,7 +1791,7 @@ export const GBLINIE = (() => {
       const L = [];
       for (let s = a; s < e; s += 0.2) L.push([W.at(s).x, W.at(s).y]);
       L.push([W.at(e).x, W.at(e).y]);
-      const P = GBFORM.band(L, o.f.b + 0.12, { natur: 1, k: 31 + i, kappe: 0.8 }).P;
+      const P = GBFORM.band(L, o.f.b * (H.streifen || 1) + 0.12, { natur: 1, k: 31 + i, kappe: 0.8 }).P;
       B.bareForm.push(P);
       const n0 = K.P.length;
       GBWEG.belag(K, P, 'mulch', { rand: 'weich', k: 7 + i, lose: 0.6, gras: 0.8, hoch: 0.02 });
@@ -1693,17 +1806,48 @@ export const GBLINIE = (() => {
         const q = W.at(s);
         S.push([q.x, q.y, o.f.b * 0.5, 0.95]);
       }
+    if (X.gruen)
+      K.P.push({
+        t: 'gruen',
+        m: 'gruen',
+        ph: 2,
+        fein: clamp(Math.sqrt(38 / X.gruen.length), 0.35, 1),
+        liste: X.gruen,
+        bt: 'Hecke',
+      });
     if (K.P.length) Object.assign(K.P[0], { boden: S, hoch: o.h });
     K.phase(2);
     if (H.liste) H.liste(K, X);
     K.fl('Garten', 'Rindenmulch oder Häcksel, 5 cm', X.lang * (o.f.b + 0.12));
-    B.phasen = PHASEN.hecke(H, X);
+    B.phasen = H.phasen ? H.phasen(X) : PHASEN.hecke(H, X);
     B.top = o.h;
     B.drape = true;
     B.name = H.name;
-    B.info = { lang: r2(W.G), haut: r1(A), std: r1(X.lang * (H.std || 0.6)) };
+    B.info = { lang: r2(W.G), haut: r1(A), std: r1(X.lang * (H.std || 0.6)), arten: X.arten, pflanzen: X.stueck };
     return B;
   }
+
+  // ---------------------------------------------------------------- walls (gb_linie_mauer.js) ----------------------------------------------------------------
+  const MW = LINIENMAUER({
+      netz,
+      ecke,
+      teil,
+      linie,
+      stuecke,
+      rnd,
+      pm,
+      mix,
+      mix3,
+      mal,
+      clamp,
+      eins,
+      kreuz,
+      minus,
+      TAU,
+      r1,
+      r2,
+    }),
+    MAUERN = MW.MAUERN;
 
   // ---------------------------------------------------------------- the adviser ----------------------------------------------------------------
   // Thüringer Nachbarrechtsgesetz § 45 (1): hedges up to 1 m high 0.25 m from the border, up to 1.5 m 0.50 m, up to 2 m 0.75 m, above that 0.75 m
@@ -1761,6 +1905,18 @@ export const GBLINIE = (() => {
     wolke: L => [
       `Wolkenhecke ${komma(r1(L))} m: jedes Jahr mit der Handschere nachformen, nie auf eine Schnur schneiden.`,
       'Eibe oder Berg-Ilex wachsen langsam und bleiben dicht; Buchs braucht wegen des Zünslers Aufmerksamkeit. Eibe ist giftig – nicht neben Weide und Ziegen. Bis die Kissen stehen, vergehen fünf bis acht Jahre.',
+    ],
+    wild: L => [
+      `Blütenhecke ${komma(r1(L))} m: nicht in Form schneiden – alle paar Jahre die ältesten Triebe am Boden herausnehmen.`,
+      'Heimische Sträucher ernähren die meisten Vögel und Wildbienen: Holunder, Hundsrose, Hasel, Kornelkirsche, Schneeball. Sie braucht 1,5 bis 2,5 m Breite – nicht zu nah an den Weg setzen. Schneeball und unreifer Holunder sind für Kinder und Ziegen nicht bekömmlich.',
+    ],
+    benjes: L => [
+      `Benjeshecke ${komma(r1(L))} m: Platz für den Schnitt eines ganzen Winters, jedes Jahr etwas nachlegen.`,
+      'Reisig und Äste längs einlegen, dicke unten. Ab März nicht mehr umschichten – dann wird darin gebrütet. Neben dem Haus oder der Feuerstelle ist trockenes Reisig eine Brandlast: mindestens 5 m Abstand.',
+    ],
+    lavendel: L => [
+      `Lavendelband ${komma(r1(L))} m: volle Sonne, magerer Boden, im August nach der Blüte um ein Drittel einkürzen.`,
+      'In schwerem Boden vorher eine Schaufel Splitt je Pflanze untermischen – er stirbt an nassen Füßen, nicht an Frost. Nie bis ins alte Holz schneiden.',
     ],
     buchs: L => [
       `Niedrige Einfassung ${komma(r1(L))} m: etwa ${Math.round(L * 7.5)} junge Pflanzen, Schnitt im Juni an einem trüben Tag.`,
@@ -1848,9 +2004,15 @@ export const GBLINIE = (() => {
   // gate and gap: o.tor metres along the line (none without it), o.torw its clear width, o.torart 'tor' | 'luecke'
   // (a kind keeps to its own sizes: an edging does not become as high as a man when a tall hedge is changed into one)
   function eigen(o, r) {
-    const Z = r.hecke ? HECKEN[r.hecke] : ZAEUNE[r.zaun],
+    const Z = r.hecke ? HECKEN[r.hecke] : r.mauer ? MAUERN[r.mauer] : ZAEUNE[r.zaun],
       hm = Z && (Z.hm || Z.h);
     if (hm) r.h = Math.round((Number.isFinite(o.h) ? clamp(o.h, hm[0], hm[2]) : hm[1]) * 20) / 20;
+    // a wall is as thick as its height asks for, or thicker
+    if (r.mauer && r.f) {
+      const d = MW.dick(r);
+      r.f = Object.assign({}, r.f, { b: o.f && o.f.b > d ? Math.min(1.6, o.f.b) : d });
+      Object.assign(r, GBFORM.mass(r.f));
+    }
     if (Z && Z.b && r.f) {
       r.f = Object.assign({}, r.f, { b: o.f && Number.isFinite(o.f.b) ? clamp(r.f.b, Z.b[0], Z.b[2]) : Z.b[1] });
       Object.assign(r, GBFORM.mass(r.f));
@@ -1861,6 +2023,15 @@ export const GBLINIE = (() => {
   }
   const wahlVon = (L, o = {}) =>
     Object.entries(L).map(([id, z]) => Object.assign({ id, name: z.name, text: z.text }, o));
+  const ROSENZAUN = b => [
+    {
+      id: 'rosen',
+      name: 'Zaun mit Kletterrosen',
+      text: 'Lattenzaun, vergraut, und Rosen, die sich darüberlegen – der Bauerngarten im Juni.',
+      o: { zaun: 'lattenzaun', ranke: 'rosen', h: 1.1 },
+      f: { p: schwung(8), b },
+    },
+  ];
   const SORTEN = {
     typen: (H, FEST) => {
       const mk = (id, name, text, m, lim, breit, wahl, gr) => ({
@@ -1884,13 +2055,15 @@ export const GBLINIE = (() => {
         form: r => ({ p: schwung(r.w), b: m.b }),
         rein: eigen,
         // one card of the library a kind (gb_mehr_formen.js)
-        karten: Object.entries(wahl[0].k === 'hecke' ? HECKEN : ZAEUNE).map(([k, z]) => ({
-          id: k,
-          name: z.name,
-          text: z.text,
-          o: { [wahl[0].k]: k, h: (z.hm || z.h)[1] },
-          f: { p: schwung(8), b: z.b ? z.b[1] : m.b },
-        })),
+        karten: Object.entries({ hecke: HECKEN, zaun: ZAEUNE, mauer: MAUERN }[wahl[0].k])
+          .map(([k, z]) => ({
+            id: k,
+            name: z.name,
+            text: z.text,
+            o: Object.assign({ [wahl[0].k]: k, h: (z.hm || z.h)[1] }, z.stein ? { stein: z.stein } : {}),
+            f: { p: schwung(8), b: z.b ? z.b[1] : z.dick ? MW.dick({ mauer: k, h: z.h[1] }) : m.b },
+          }))
+          .concat(id === 'zaun-frei' ? ROSENZAUN(m.b) : []),
       });
       const TOR = {
         k: 'torart',
@@ -1906,10 +2079,10 @@ export const GBLINIE = (() => {
         mk(
           'hecke-frei',
           'Hecke',
-          'Eine Hecke in weichem Schwung: glatt geschnitten, in Wolken oder als niedrige Einfassung – der Grenzabstand hängt von der Höhe ab.',
+          'Eine Hecke in weichem Schwung: glatt geschnitten, in Wolken, blühend und frei wachsend oder als niedriges Band – der Grenzabstand hängt von der Höhe ab.',
           { w: 8, d: 1.6, h: 1.5, b: 0.7 },
           { w: [0.5, 80], d: [0.2, 80], h: [0.2, 3.5] },
-          [0.25, 0.7, 1.6],
+          [0.25, 0.7, 2.4],
           [{ k: 'hecke', name: 'Art', def: 'schnitt', opt: wahlVon(HECKEN) }],
           [
             ['kurz', 5, 1.4, 1.5],
@@ -1937,6 +2110,16 @@ export const GBLINIE = (() => {
               ],
             },
             TOR,
+            {
+              k: 'ranke',
+              name: 'Am Zaun',
+              def: 'ohne',
+              opt: [
+                { id: 'ohne', name: 'nichts', text: 'nur der Zaun' },
+                { id: 'rosen', name: 'Kletterrosen', text: 'blühen von Juni bis in den Herbst' },
+                { id: 'waldrebe', name: 'Clematis', text: 'große Blüten in Blau und Rosa' },
+              ],
+            },
           ],
           [
             ['kurz', 4, 0.8, 1.05],
@@ -1944,9 +2127,27 @@ export const GBLINIE = (() => {
             ['lang', 14, 1.4, 1.05],
           ]
         ),
+        mk(
+          'mauer-frei',
+          'Trockenmauer',
+          'Eine Mauer aus Natursteinen in weichem Schwung, ohne Mörtel geschichtet – hier wohnen Eidechsen, Bienen und Thymian.',
+          { w: 6, d: 1.2, h: 0.9, b: 0.6 },
+          { w: [0.8, 60], d: [0.3, 60], h: [0.35, 1.5] },
+          [0.4, 0.6, 1.6],
+          [
+            { k: 'mauer', name: 'Art', def: 'trocken', opt: wahlVon(MAUERN) },
+            { k: 'stein', name: 'Stein', def: 'sand', opt: wahlVon(MW.STEINE) },
+            { k: 'wuchs', name: 'Bewuchs', def: 'etwas', opt: MW.BEWUCHS },
+          ],
+          [
+            ['kurz', 4, 0.9, 0.9],
+            ['mittel', 7, 1.2, 0.9],
+            ['lang', 12, 1.6, 0.9],
+          ]
+        ),
       ];
     },
-    klein: { 'hecke-frei': hecke, 'zaun-frei': zaun },
+    klein: { 'hecke-frei': hecke, 'zaun-frei': zaun, 'mauer-frei': MW.mauer },
     ganz: {},
   };
 
@@ -1972,6 +2173,9 @@ export const GBLINIE = (() => {
     SORTEN,
     ZAEUNE,
     HECKEN,
+    MAUERN,
+    STEINE: MW.STEINE,
+    stein: MW.stein,
     HOLZ,
     BRETT,
   };
