@@ -303,6 +303,7 @@ export const VSWBAU = (() => {
   // ---------------------------------------------------------------- the well ----------------------------------------------------------------
   const pumpeArt = o => (o.produkt === 'pumpe-hand' ? 'hand' : o.produkt === 'pumpe-hww' ? 'hww' : 'solar');
   function brunnen(K, T0, o, B) {
+    let strahl = null; // where the water leaves it
     const F = VSWFORM.kit(K),
       art = pumpeArt(o);
     K.phase(1);
@@ -462,6 +463,7 @@ export const VSWBAU = (() => {
       mat(K, 'Rückflussverhinderer mit Saugkorb', 1);
       mat(K, 'Zinkeimer 12 l', 1);
       K.col(-0.17, 0.17, -0.45, 0.24, 0, 1.1);
+      strahl = { p: [0, 0.225, zb + 0.41], bis: 0.33, art: 'pumpe' };
       B.top = 1.1;
     } else if (art === 'solar') {
       K.phase(2);
@@ -742,7 +744,7 @@ export const VSWBAU = (() => {
     }
     mat(K, 'Brunnenabdeckung aus Beton mit Loch', 1);
     mat(K, 'Kies 8/16 um den Brunnen', 0.1, 't');
-    B.info = { wasser: { art: 'pumpe', pumpe: art } };
+    B.info = { wasser: { art: 'pumpe', pumpe: art, strahl } };
   }
 
   // ---------------------------------------------------------------- the pressure station ----------------------------------------------------------------
@@ -2016,7 +2018,8 @@ export const VSWBAU = (() => {
     K.holz('Garten', 'Regenspeicher: Bohlen', [18, 4.5], o.w, 3);
     K.col(-hw, hw, -hd - 0.05, hd, 0, h);
     B.top = 2.0;
-    B.info = { wasser: { art: 'regen', l } };
+    const strahl = { p: [0, hd + 0.09, z0 + 0.015], bis: 0.04, art: 'regen' };
+    B.info = { wasser: { art: 'regen', l, strahl } };
   }
 
   // ---------------------------------------------------------------- hot water ----------------------------------------------------------------
@@ -2743,7 +2746,12 @@ export const VSWBAU = (() => {
     }
     K.fl('Garten', 'Kies 16/32 unter dem Rost', o.w * o.d);
     K.holz('Garten', 'Dusche: Rost', [8, 2.4], o.w - 2 * x0, n);
-    B.info = { wasser: { art: 'dusche', bauart: kab ? 'kabine' : 'sonne' } };
+    const strahl = {
+      p: kab ? [0, -hd + 0.394, 1.98] : [0, -hd + 0.47, 1.895],
+      bis: 0.1,
+      art: kab ? 'kabine' : 'sonne',
+    };
+    B.info = { wasser: { art: 'dusche', bauart: kab ? 'kabine' : 'sonne', strahl } };
   }
 
   // ---------------------------------------------------------------- the sink ----------------------------------------------------------------
@@ -3082,7 +3090,8 @@ export const VSWBAU = (() => {
     K.fl('Garten', 'Lärchenbohlen für Rückwand und Ablage', o.w * (0.5 + o.d));
     K.col(-hw, hw, -hd, hd, 0, zt);
     B.top = 1.42;
-    B.info = { wasser: { art: 'spuele' } };
+    const strahl = { p: [xb, 0.045, zt + 0.215], bis: zt - g + 0.004, art: 'spuele' };
+    B.info = { wasser: { art: 'spuele', strahl } };
   }
 
   // ---------------------------------------------------------------- the dry toilet in its little house ----------------------------------------------------------------
@@ -3780,7 +3789,11 @@ export const VSWBAU = (() => {
       B.top = 1.04;
     }
     mat(K, 'Kies 16/32 als Sickerbett', 0.1, 't');
-    B.info = { wasser: { art: 'hahn', bauart: art } };
+    const strahl =
+      art === 'frost'
+        ? { p: [0, 0.031, 0.735], bis: 0.03, art: 'hahn' }
+        : { p: [0, 0.048, 0.685], bis: art === 'uhr' ? 0.672 : 0.3, art: art === 'uhr' ? 'uhr' : 'hahn' };
+    B.info = { wasser: { art: 'hahn', bauart: art, strahl } };
   }
 
   // ---------------------------------------------------------------- the sprinkler ----------------------------------------------------------------
@@ -3909,7 +3922,73 @@ export const VSWBAU = (() => {
     mat(K, 'Erdspieß für Regner', 1);
     K.col(-0.03, 0.03, -0.03, 0.03, 0, 0.22);
     B.top = 0.3;
-    B.info = { wasser: { art: 'sprenger', r: +o.weite || 8 } };
+    const strahl = { p: [0, 0.089, 0.194], bis: 0, r: +o.weite || 8, art: 'sprenger' };
+    B.info = { wasser: { art: 'sprenger', r: +o.weite || 8, strahl } };
+  }
+
+  // ---------------------------------------------------------------- drip pipes on a bed ----------------------------------------------------------------
+  // rows along x, one every 40 cm, a dripper every 30 cm; the header at the +x end, there the reducer and the fine filter; the far ends are folded over
+  const TROPF = { reihe: 0.4, abstand: 0.3 };
+  const tropfReihen = o => Math.max(1, Math.round(o.d / TROPF.reihe));
+  function tropf(K, T0, o, B) {
+    const F = VSWFORM.kit(K),
+      n = tropfReihen(o),
+      hw = o.w / 2,
+      xv = hw - 0.12,
+      z = 0.014,
+      ys = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * (o.d / n));
+    K.phase(1);
+    K.teil('Verteiler');
+    F.rohr('schwarz', [[xv, ys[0] - 0.02, z], [xv, ys[n - 1] + 0.1, z]], 0.0105, { seg: 8 }); // prettier-ignore
+    // where the hose comes: fine filter and pressure reducer, two small bodies one behind the other
+    const yk = ys[n - 1] + 0.1;
+    F.dreh('schwarz', [xv, yk, z + 0.004], [[0, 0], [0.016, 0], [0.024, 0.012], [0.024, 0.06], [0.016, 0.07], [0, 0.07]], { ax: 'y', seg: 14 }); // prettier-ignore
+    F.dreh('gruen', [xv, yk + 0.07, z + 0.004], [[0, 0], [0.013, 0], [0.013, 0.012], [0.02, 0.016], [0.02, 0.044], [0.013, 0.05], [0, 0.05]], { ax: 'y', seg: 14 }); // prettier-ignore
+    F.dreh('orange', [xv, yk + 0.12, z + 0.004], [[0, 0], [0.013, 0], [0.013, 0.035], [0, 0.035]], { ax: 'y', seg: 12 }); // prettier-ignore
+    K.phase(2);
+    ys.forEach((y, i) => {
+      K.teil('Tropfrohr', String(i + 1));
+      const P_ = [],
+        m = Math.max(2, Math.round((o.w - 0.24) / 0.9));
+      // it never lies quite straight
+      for (let j = 0; j <= m; j++)
+        P_.push([xv - ((o.w - 0.24) * j) / m, y + (j && j < m ? 0.014 * Math.sin(j * 2.3 + i * 1.7) : 0), z - 0.004]);
+      F.rohr('braun', P_, 0.0072, { biege: 0.2, seg: 6 });
+      const x1 = P_[m][0];
+      F.rohr('braun', [[x1, y, z - 0.004], [x1 - 0.035, y, z - 0.002], [x1 - 0.03, y + 0.016, z], [x1 + 0.05, y + 0.016, z]], 0.007, { biege: 0.012, seg: 6 }); // prettier-ignore
+      F.kasten('schwarz', x1 + 0.012, x1 + 0.028, y - 0.012, y + 0.028, z - 0.013, z + 0.013, 0.002);
+      F.dreh('schwarz', [xv - 0.02, y, z - 0.004], [[0, 0], [0.012, 0], [0.012, 0.03], [0, 0.03]], { ax: [-1, 0, 0], seg: 8 }); // prettier-ignore
+    });
+    K.phase(3);
+    ys.forEach((y, i) => {
+      const L = o.w - 0.24;
+      // the drippers: a darker ring in the pipe, the earth under it wet
+      K.teil('Tropfer');
+      const nT = Math.floor(L / TROPF.abstand);
+      for (let j = 0; j < nT; j++) {
+        const x = xv - 0.18 - j * TROPF.abstand;
+        if (x < -hw + 0.13) break;
+        F.dreh('schwarz', [x, y, z - 0.004], [[0, 0], [0.0088, 0], [0.0088, 0.022], [0, 0.022]], { ax: 'x', seg: 6 }); // prettier-ignore
+      }
+      K.teil('Haken');
+      const nH = Math.max(2, Math.round(L / 0.9));
+      for (let j = 0; j < nH; j++) {
+        const x = xv - 0.3 - ((L - 0.45) * j) / (nH - 1);
+        F.rohr('stahl', [[x, y - 0.014, -0.05], [x, y - 0.014, 0.024], [x, y + 0.014, 0.024], [x, y + 0.014, -0.05]], 0.0022, { biege: 0.012, seg: 5 }); // prettier-ignore
+      }
+    });
+    K.teil('Fühler');
+    const yf = n > 1 ? (ys[0] + ys[1]) / 2 : ys[0] + 0.12;
+    F.dreh('orange', [0.1, yf, -0.05], [[0, 0], [0.01, 0.004], [0.012, 0.05], [0.036, 0.056], [0.036, 0.072], [0.022, 0.08], [0.02, 0.1], [0, 0.104]], { seg: 16 }); // prettier-ignore
+    F.bild('feuchte', [0.1, yf, 0.0546], 0.026, 0.026, { n: 'o' });
+    const m = Math.ceil(n * o.w);
+    K.fl('Versorgung', `${P.tropfrohr.name}: für ${m} m`, Math.ceil(m / 50), 'Stück');
+    mat(K, 'Druckminderer mit Feinfilter', 1);
+    mat(K, 'Verteilrohr und Verbinder', 1);
+    mat(K, 'Rohrhaken', n * Math.max(2, Math.round(o.w / 0.9)), 'Stück');
+    kauf(K, 'bodenfeuchte');
+    B.top = 0.12;
+    B.info = { wasser: { art: 'tropf', m } };
   }
 
   // ---------------------------------------------------------------- where the pipes meet them ----------------------------------------------------------------
@@ -4003,6 +4082,7 @@ export const VSWBAU = (() => {
     'vs-schilfbeet': o => [an('zu', 'ab', -o.w / 2 - 0.3, 0, 0, true), an('ab', 'ab', o.w / 2 + 0.22, 0, 0, false)],
     'vs-zapfstelle': o => [an('zu', 'kalt', 0, o.bauart === 'frost' ? -0.12 : -0.19, 0, true)],
     'vs-regner': () => [an('zu', 'kalt', 0.46, -0.3, 0, true)],
+    'vs-tropf': o => [an('zu', 'kalt', o.w / 2 - 0.12, o.d / 2 - o.d / tropfReihen(o) / 2 + 0.26, 0, true, 400)],
   };
   const klein = {
     'vs-brunnen': brunnen,
@@ -4019,6 +4099,7 @@ export const VSWBAU = (() => {
     'vs-schilfbeet': klaerbeet,
     'vs-zapfstelle': zapfstelle,
     'vs-regner': regner,
+    'vs-tropf': tropf,
   };
-  return { klein, anschl, FILTER, BREIT, breite, pumpeArt, warmArt };
+  return { klein, anschl, FILTER, BREIT, breite, pumpeArt, warmArt, tropfReihen };
 })();
