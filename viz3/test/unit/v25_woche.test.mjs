@@ -198,6 +198,22 @@ test('shopping: the boards of a table come along, even those that are paid with 
   assert.ok(D.fracht.kg > 1500, D.fracht.text);
 });
 
+test('shopping: where the first step cuts everything, all the wood lies ready on that day – and is not bought again a week later', () => {
+  for (const typ of ['gartenbank', 'hochbeet']) {
+    const v = vorhaben(typ),
+      nr = v.W.schritte.map(s => s.nr),
+      alles = v.E.gruppen.find(g => g.id === 'holz').zeilen.map(z => z.was),
+      sa = R.einkauf([{ E: v.E, W: v.W, nrn: [nr[0]], erster: nr[0], anfang: true }], { eigen: true }),
+      dann = R.einkauf([{ E: v.E, W: v.W, nrn: nr.slice(1), erster: nr[1] }], { eigen: false });
+    for (const w of alles) assert.ok(sa.holz.some(z => z.was === w), `${typ}: ${w} for the cutting`);
+    for (const w of alles) assert.ok(!dann.kaufen.some(z => z.was === w) && dann.nochDa.includes(w), `${typ}: ${w} is there already`);
+  }
+  // a shed is sorted, not cut, on its first day: no roof boards yet
+  const s = vorhaben('schuppen'),
+    e = R.einkauf([{ E: s.E, W: s.W, nrn: [1], erster: 1, anfang: true }], { eigen: true });
+  assert.ok(!e.holz.some(z => /Dachschalung/.test(z.was)));
+});
+
 test('gravel by the ton: ordered two working days ahead, or fetched when it is too late', () => {
   const D = blatt([vorhaben('schuppen')], '2027-04-12', { n: 4 }),
     S = blatt([vorhaben('schuppen')], '2027-04-16', { n: 4 }),
