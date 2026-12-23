@@ -788,6 +788,8 @@ export const INSEKTEN = (() => {
       Z = ZEILE[id] || ['biene'];
     a.zeile = INSBILD.KIND[Z[Math.floor(R() * R() * Z.length)]];
     if (gleich) a.blueten = Math.floor(R() * 8);
+    // (a female glow-worm sits in the grass; where none stands – over the brook, on the path – it is a male on the wing)
+    if (id === 'leucht' && a.muster < 0.28 && !INSORTE.gras(x, y)) a.muster = 0.3 + R() * 0.7;
     S.tiere.push(a);
     return a;
   }
