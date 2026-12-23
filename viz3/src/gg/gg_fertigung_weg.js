@@ -22,7 +22,7 @@ export const GGFWEG = (() => {
     esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
     de = (v, n = 0) => (+v).toLocaleString('de-DE', { maximumFractionDigits: n }),
     glatt = t => t * t * (3 - 2 * t),
-    JETZT = ['Leisten', 'Verleimt', 'Gefräst', 'Geölt', 'Mit Zeichen', 'Im Karton'];
+    JETZT = ['Platten', 'Rohling', 'Gefräst', 'Geölt', 'Mit Zeichen', 'Im Karton'];
   const S = {
     an: false,
     i: 0,
@@ -87,12 +87,14 @@ export const GGFWEG = (() => {
     x.shadowBlur = 9;
     x.shadowOffsetY = 4;
     if (stand === 0) {
-      // strips, side by side, not yet one piece
-      const n = max(8, round(B.l / B.leiste)),
-        b = w / n;
+      // the panels of the block seen from their ends, upon one another, not yet one piece
+      const G = FBRETT.lagen(B),
+        n = G.L.length;
       for (let i = 0; i < n; i++) {
-        const v = ((i * 37) % 11) - 5;
-        x.drawImage(Q, (Q.width * i) / n, 0, Q.width / n, Q.height, l + i * b, o + v * 0.9 + 3, b - 2.6, h - 6);
+        const v = (((i * 37) % 11) - 5) * 0.9 + 3;
+        if (G.quer)
+          x.drawImage(Q, (Q.width * i) / n, 0, Q.width / n, Q.height, l + (i * w) / n, o + v, w / n - 1.8, h - 6);
+        else x.drawImage(Q, 0, (Q.height * i) / n, Q.width, Q.height / n, l + v, o + (i * h) / n, w - 6, h / n - 1.8);
       }
       x.restore();
       return;
@@ -121,11 +123,11 @@ export const GGFWEG = (() => {
     x.clip();
     x.drawImage(Q, l, o, w, h);
     if (stand < 2) {
-      // rough: a skin of glue and saw marks over it
-      x.fillStyle = 'rgba(222,200,160,.38)';
+      // rough: the marks of the band across it
+      x.fillStyle = 'rgba(222,200,160,.34)';
       x.fillRect(l, o, w, h);
-      x.fillStyle = 'rgba(240,226,190,.5)';
-      for (let i = 1, n = round(B.l / B.leiste); i < n; i++) x.fillRect(l + (w * i) / n - 0.6, o, 1.2, h);
+      x.fillStyle = 'rgba(90,62,34,.16)';
+      for (let i = 4; i < w; i += 7) x.fillRect(l + i, o, 1.4, h);
     } else {
       if (stand >= 3) {
         x.globalCompositeOperation = 'multiply';

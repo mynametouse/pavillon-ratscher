@@ -255,6 +255,33 @@ export const FTEILE = (() => {
         q = max(3, min(10, o.rund || 6)) / 1000,
         P = [0, 20, 40, 60, 78, 90].map(w => [a + q - q * cos((w * PI) / 180), q * sin((w * PI) / 180)]);
       schaft(N, fluegel(N, [...P, [a + q, q + 0.0028]], 0.0036, 0.0046), oben);
+    } else if (id === 'kontur') {
+      // V28, the one that trims the sides: solid carbide, 8 mm, two flutes that wind up it once
+      const rr = FTMASS.kontur / 2,
+        lang = 0.05,
+        n = N.grob ? 5 : 15,
+        schnitt = (k, f = 1) => {
+          const U = [];
+          for (let e = 0; e < 2; e++)
+            for (const [q, w] of [
+              [1, 0],
+              [0.985, 0.32],
+              [0.93, 0.95],
+              [0.56, 1.35],
+              [0.46, 1.95],
+              [0.52, 2.6],
+            ])
+              // prettier-ignore
+              U.push([rr * f * q * cos(e * PI + w + k * 1.1 * TAU), rr * f * q * sin(e * PI + w + k * 1.1 * TAU)]);
+          return U;
+        },
+        R = [
+          [0, schnitt(0, 0.93)],
+          ...Array.from({ length: n + 1 }, (_, i) => [0.0004 + (lang * i) / n, schnitt(i / n)]),
+        ],
+        F = [S.blank, '#aeb4b8', S.hart, '#5a6064', '#4c5155', '#6b7175'];
+      huelle(N, R, (i, j) => (i < 0 ? S.hart : F[i % 6]));
+      schaft(N, lang - 0.0006, oben);
     } else if (id === 'taster') taster(N, L, oben);
     return { netze: N.fertig(), L };
   }
@@ -604,7 +631,7 @@ export const FTEILE = (() => {
     return N.fertig();
   }
   // what the cutters measure, for the program and for the sheet that is cut: the facing cutter and the cone over all, half the foot of the quarter-round
-  const FTMASS = { plan: 0.03, fase: 0.028, fuss: 0.004 };
+  const FTMASS = { plan: 0.03, fase: 0.028, fuss: 0.004, kontur: 0.008 };
   return {
     werkzeug,
     klemmen,

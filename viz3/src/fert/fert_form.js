@@ -159,12 +159,12 @@ export const FFORM = (() => {
       U = umriss(B)
         .map(q => f1(x0 + q[0] * k) + ' ' + f1(y0 - q[1] * k))
         .join('L'),
-      // the strips: joints upright through the thickness
-      n = Math.round(l / 25),
-      fugen = Array.from({ length: n - 1 }, (_, i) => {
-        const x = x0 + ((i + 1) * l * k) / n;
-        return `M${f1(x)} ${f1(y0 - B.h * k)}V${f1(y0)}`;
-      }).join(''),
+      // the joints stand upright through the thickness: between the panels, on the small board between the staves of the one that is cut
+      G = FBRETT.lagen(B),
+      fugen = (G.quer ? G.L[G.L.length >> 1].stuecke.map(q => q.u0) : G.L.map(q => q.v0))
+        .filter(v => Math.abs(v) < l / 2 - 1)
+        .map(v => `M${f1(x0 + (l / 2 - v) * k)} ${f1(y0 - B.h * k)}V${f1(y0)}`)
+        .join(''),
       xr = x0 + l * k + 9,
       id = 'ffq' + B.h + B.b;
     return `<svg class="ff-schnitt" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Querschnitt: ${cm(B.b)} breit, ${cm(B.h)} dick"><defs><clipPath id="${id}"><path d="M${U}Z"/></clipPath></defs><path d="M${U}Z" class="holz"/><path d="${fugen}" class="fuge" clip-path="url(#${id})"/><path d="M${U}Z" class="rand"/>${

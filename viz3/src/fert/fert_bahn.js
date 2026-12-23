@@ -52,7 +52,7 @@ export const FBAHN = (() => {
       nr: M.NR.fase,
       name: 'Fasenfräser',
       mass: '45°',
-      r: 15,
+      r: 14,
       schaft: 8,
       schneiden: 2,
       rpm: 15000,
@@ -74,6 +74,20 @@ export const FBAHN = (() => {
       schnitt: 8,
       wofuer: 'rundet die Kante',
     },
+    // V28: „soll künftig die Fräse machen“ – the sides, which the table saw trims today
+    kontur: {
+      nr: M.NR.kontur,
+      name: 'Schaftfräser',
+      mass: 'Ø 8',
+      r: 4,
+      schaft: 8,
+      schneiden: 2,
+      rpm: 18000,
+      vf: 1500,
+      ap: 24,
+      schnitt: 72,
+      wofuer: 'macht die Seiten gerade',
+    },
     taster: {
       nr: M.NR.taster,
       name: 'Funk-Taster',
@@ -88,28 +102,28 @@ export const FBAHN = (() => {
       wofuer: 'tastet Kanten und Oberfläche an',
     },
   };
-  const SLOT = ['plan', 'kehl', 'fase', 'rund', 'taster'];
+  const SLOT = ['plan', 'kehl', 'fase', 'rund', 'kontur', 'taster'];
   // what a cut asks of the spindle in watts: the section of wood times the way it goes in a minute times the force it takes
   const leistung = (w, A = WZ[w].schnitt, vf = WZ[w].vf) => (A * vf * KC) / 6e4;
-  // the middle of the board, metres in the machine's frame: both sides lie in the same corner
-  const platz = B => {
-    const p = M.platz(B.l, B.b);
-    return [p, p];
-  };
+  // the middle of the board, metres in the machine's frame: both sides lie in the same corner – first with the rough edges of the block, turned over with the
+  // trimmed ones (V28: what still stands over is higher than the stop then)
+  const platz = (B, R = FBRETT.roh(B)) => [M.platz(R.l, R.b), M.platz(B.l, B.b)];
+  const UNTEN = 12.8; // so high over the table the one that trims stops: stop and clamps are 12 mm high
   // in front and at the left, where the stop is, the axes have hardly any way left beyond the wood: so far every path may go there
   const VORN = 10,
     HINTEN = 18;
   // travelling: the tip stays so far above the table that the bristles hang free over the blank
-  const hoch = B => FBRETT.roh(B).h + 24;
+  // (a long cutter not higher than the box goes: with the thickest board it still passes a finger's breadth over it)
+  const hoch = (B, w) => min(FBRETT.roh(B).h + 24, mm(M.WEG.z[1] - M.Z0) - 3 - (w ? mm(M.LAENGE[w]) : 0));
   // ---- paths: [x, y, z, feed, cutting, mark, height of the wood under the bristles] ----
   // lanes along the board, from the right to the left (there stands the length sensor one comes from), the next pass the same way back
-  function planen(B, z0, zs, wz) {
+  function planen(B, R, z0, zs, wz) {
     const P = [],
       L = [],
-      yb = B.b / 2 + 2 - wz.r,
+      yb = R.b / 2 + 2 - wz.r,
       n = max(2, ceil((2 * yb) / wz.ae - 1e-6) + 1),
-      xh = -B.l / 2 - HINTEN,
-      xv = B.l / 2 + VORN,
+      xh = -R.l / 2 - HINTEN,
+      xv = R.l / 2 + VORN,
       H = hoch(B);
     let hinten = true,
       holz = z0;
@@ -159,10 +173,10 @@ export const FBAHN = (() => {
   }
   // round the outside, clockwise seen from above: the cutter runs with the feed, the edge stays clean. It comes and goes at the right, where there is room.
   // Z: [[how far the axis stands outside the outline (negative: over the board), height of the tip] …]
-  function aussen(B, Z, v) {
+  function aussen(B, Z, v, w) {
     const P = [],
       L = [],
-      H = hoch(B),
+      H = hoch(B, w),
       an = B.b / 2 + 32;
     Z.forEach(([e, z], k) => {
       const U = FBRETT.umriss(B.l, B.b, B.ecke, e, 7).reverse();
@@ -175,6 +189,15 @@ export const FBAHN = (() => {
     const q = P[P.length - 1];
     P.push([q[0], q[1], H, EIL, 0]);
     return Object.assign(P, { runden: L });
+  }
+  // V28, trimming: down the side in as many rounds as the wood asks for, then once more all the way down, a shaving, so that the side is smooth
+  function besaeumen(h, unten, breit, wz) {
+    const tief = h - unten,
+      n = max(1, ceil((tief * breit) / wz.schnitt - 1e-6)),
+      Z = [];
+    for (let k = 1; k <= n; k++) Z.push([wz.r + 0.3, h - (tief * k) / n]);
+    Z.push([wz.r, unten]);
+    return Z;
   }
   // a bevel of the height `tief` at the upper edge of what lies at h: rounds that take about the same amount of wood each (it grows with the square of the depth),
   // the last one a shaving. Where the bevel is wider than the cutter's edge it is cut in two tracks along the same slope, the upper one first
@@ -304,10 +327,12 @@ export const FBAHN = (() => {
       'loesen-B': AUF,
       entnehmen: [20, 'Der Arm nimmt das Brett heraus', 'Fertig gefräst. Danach schleifen und ölen.'],
     };
+  // o.rand === false: the board was trimmed on the table saw before, the router leaves the sides alone
   function programm(B, o = {}) {
-    const R = FBRETT.roh(B),
+    const R0 = FBRETT.roh(B),
+      R = o.rand === false ? Object.assign({}, R0, { l: B.l, b: B.b, rl: 0, rb: 0 }) : R0,
       T = R.dicke,
-      PL = platz(B),
+      PL = platz(B, R),
       taster = o.mass === 'taster',
       winkel = FBRETT.schraeg(B),
       S = [];
@@ -394,7 +419,7 @@ export const FBAHN = (() => {
         'eingeben',
         14,
         'Maße eintippen',
-        `Länge ${komma(B.l)}, Breite ${komma(B.b)}, Dicke ${komma(R.h)} Millimeter. Dann Start.`
+        `Länge ${komma(R.l)}, Breite ${komma(R.b)}, Dicke ${komma(R.h)} Millimeter. Dann Start.`
       );
     // off with a millimetre or two: roughly first, then half a millimetre fine
     const zug = d => (d > FEIN + 0.2 ? [d - FEIN, d] : [d]);
@@ -404,12 +429,28 @@ export const FBAHN = (() => {
       'plan',
       planen(
         B,
+        R,
         R.h,
         zug(R.oben).map(d => R.h - d),
         WZ.plan
       ),
       'Oberseite planen'
     );
+    // round the outside, down to just over the stop; the rest when it lies the other way up
+    // (of a very thick board it leaves more for the second side: its nut stays over the wood)
+    const breit = max(R.rl, R.rb),
+      tiefst = max(UNTEN, T - 47);
+    if (breit)
+      bahn(
+        'kontur-A',
+        'A',
+        'kontur',
+        aussen(B, besaeumen(T, tiefst, breit, WZ.kontur), WZ.kontur.vf, 'kontur'),
+        'Seiten besäumen',
+        {
+          holz: T,
+        }
+      );
     if (B.rille) bahn('rille', 'A', 'kehl', rille(B, T, WZ.kehl), 'Saftrille fräsen', { holz: T });
     const kante = (id, seite, z, art, text) => {
       if (art === 'rund')
@@ -446,12 +487,22 @@ export const FBAHN = (() => {
       'plan',
       planen(
         B,
+        R,
         T,
         zug(R.unter).map(d => T - d),
         WZ.plan
       ),
       'Unterseite auf Maß planen'
     );
+    if (breit)
+      bahn(
+        'kontur-B',
+        'B',
+        'kontur',
+        aussen(B, besaeumen(B.h, max(UNTEN, T - tiefst - 1.2), breit, WZ.kontur), WZ.kontur.vf, 'kontur'),
+        'Seiten fertig besäumen',
+        { holz: B.h }
+      );
     if (B.unten === 'schweizer')
       bahn(
         'schweizer',
@@ -489,6 +540,7 @@ export const FBAHN = (() => {
       maschine: t - mensch - einmal,
       mass: taster ? 'taster' : 'tippen',
       arm: !!o.arm,
+      rand: breit > 0,
     };
   }
   // ---- where everything is at a second ----
@@ -658,5 +710,22 @@ export const FBAHN = (() => {
           if (s.P[i][4]) m += hypot(s.P[i][0] - s.P[i - 1][0], s.P[i][1] - s.P[i - 1][1]);
     return m / 1000;
   };
-  return { WZ, SLOT, EIL, KC, HEIM, platz, hoch, programm, stelle, zeiten, werkzeuge, meter, leistung, dauer, reise };
+  return {
+    WZ,
+    SLOT,
+    EIL,
+    KC,
+    UNTEN,
+    HEIM,
+    platz,
+    hoch,
+    programm,
+    stelle,
+    zeiten,
+    werkzeuge,
+    meter,
+    leistung,
+    dauer,
+    reise,
+  };
 })();

@@ -6,6 +6,7 @@ import { FMASS } from './fert_mass.js';
 import { FFRAESE } from './fert_mod_fraese.js';
 import { FLEIT } from './fert_leitung.js';
 import { FZELLE } from './fert_mod_zelle.js';
+import { FMBLOCK } from './fert_mod_block.js';
 import { VSWERK } from '../vs/vs_werk.js';
 import { WSMASCH } from '../gbau/gb_mehr_werkstatt.js';
 export const FERTIGUNG = (() => {
@@ -395,6 +396,67 @@ export const FERTIGUNG = (() => {
           f3: 'Ölige Tücher zusammengeknüllt liegen lassen.',
           z3: ['Trichter'],
           s3: 'Tücher mit Leinöl können sich selbst entzünden: ausbreiten oder in die geschlossene Blechdose.',
+        }
+      ),
+    }
+  );
+  // V28 (Falko, 23.12.2026, 22:08): „Das Räuchern, das machen wir mit Ammoniaklösung bzw. Salmiakgeist in einer Box.“
+  const kisteN = o => (o && o.gross === 'ja' ? 24 : 12);
+  mach(
+    'fert-raeucherkiste',
+    'Räucherkiste',
+    'oel',
+    'Fertig geschliffene Eichenbretter stehen über Nacht darin, unten eine Schale Salmiakgeist: Sie werden dunkelbraun, tief ins Holz hinein.',
+    {
+      wahl: [
+        {
+          k: 'gross',
+          name: 'Platz für',
+          def: 'nein',
+          opt: [
+            { id: 'nein', name: '12 Bretter' },
+            { id: 'ja', name: '24 Bretter', text: 'mit Einschub' },
+          ],
+        },
+      ],
+      masse: o => ({ w: r2(FMBLOCK.KISTE(kisteN(o)).w + 0.06), d: 0.7, h: 0.75 }),
+      frei: o => {
+        const w = FMBLOCK.KISTE(kisteN(o)).w;
+        return { flaechen: vorn(w, 0.7), op: [0, 0.8], ein: [0, 0.3], aus: [0, 0.3], lang: 0.6 };
+      },
+      technik: o => tech({ kg: kisteN(o) > 12 ? 48 : 28, preis: kisteN(o) > 12 ? [120, 240] : [60, 130] }),
+      netze: o =>
+        ruhe('kiste' + kisteN(o), () => {
+          const n = kisteN(o),
+            K = FMBLOCK.KISTE(n),
+            N = FMBLOCK.kiste({ n });
+          return lege([
+            [N, 'fest'],
+            [N, 'front'],
+            [N, 'klappe', [0, K.d / 2, K.z0 + K.wand + 0.12]],
+            [N, 'deckel', [0, -K.d / 2 - 0.008, K.z0 + K.h]],
+          ]);
+        }),
+      cols: [[-0.62, 0.62, -0.33, 0.33, 0, 0.74]],
+      auf: kurz(
+        0.3,
+        'Kasten',
+        'Deckel und Klappe',
+        'Ein Kasten aus Sperrholz, innen geleimt, damit kein Gas hinausgeht. Ein Rost hält die Bretter auf der Kante, mit Abstand.',
+        'Der Deckel liegt auf einer Gummidichtung. Unten vorn ist eine Klappe, durch sie schiebt man die Schale erst hinein, wenn der Deckel zu ist.',
+        {
+          w1: 'Den Kasten aus Sperrholz leimen und schrauben, den Rost einhängen.',
+          a1: 'Gegen das Licht halten: Durch keine Fuge darf es hell scheinen.',
+          f1: 'Beschläge aus Messing oder Kupfer nehmen. Ammoniak frisst sie an.',
+          w2: 'Dichtung ringsum kleben, Deckel mit Scharnieren und zwei Spannverschlüssen anbringen, Klappe einsetzen.',
+          a2: 'Der Deckel drückt die Dichtung überall ein wenig zusammen.',
+          f2: 'Die Kiste ins Haus stellen.',
+          t3: 'Draußen aufstellen, räuchern',
+          w3: 'Bretter auf die Kante stellen, Deckel zu, dann die Schale mit Salmiakgeist durch die Klappe schieben. Am nächsten Tag öffnen und zurücktreten.',
+          a3: 'Atemschutz mit Filter K, dichte Brille, Handschuhe. Der Wind trägt das Gas weg von Haus und Nachbarn.',
+          f3: 'Hineingreifen, bevor das Gas abgezogen ist.',
+          m3: 30,
+          s3: 'Salmiakgeist und seine Dämpfe verätzen Augen und Lunge. Nur draußen, nie allein, Kinder und Tiere fern.',
         }
       ),
     }

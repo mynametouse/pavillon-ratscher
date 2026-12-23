@@ -3,6 +3,7 @@
 // measures. The arms are those of gg/gg_ernte_hand.js; without a loaded figure there are none and the things go by themselves.
 //   GGFHAND.tragen(o, { l, b, m, u }, dt)   both hands under the left and right edge of the board o (its own x: half the length l, z: half the breadth b, m: half as thick)
 //   GGFHAND.drehen(G, p, t, dt)             the right hand turns the key in the cam at p (frame of the rig G) back and forth; t: 0 … 1 through this clamp
+//   GGFHAND.greifen(G, p, dt, flach)       the right hand round something at p (frame of G): a handle, or flat on a cloth
 //   GGFHAND.tippen(G, t, dt)                the right hand at the keyboard under the screen          .aus()    .S (tests)
 import * as THREE from 'three';
 import { cam } from '../core/head.js';
@@ -115,6 +116,19 @@ export const GGFHAND = (() => {
     HR.z.applyAxisAngle(_b.set(0, 1, 0), w * 0.45).normalize();
     return zeig({ R: HR }, dt, 'drehen');
   }
+  function greifen(G, p, dt, flach) {
+    blick();
+    if (KEY) KEY.visible = false;
+    HR.p.copy(p);
+    G.localToWorld(HR.p);
+    HR.pose = flach ? 'offen' : 'grip';
+    HR.z.copy(zu).multiplyScalar(0.86);
+    HR.z.y += flach ? 0.3 : 0.55;
+    HR.z.addScaledVector(re, 0.16).normalize();
+    HR.y.copy(re).multiplyScalar(-1);
+    if (flach) HR.y.y += 0.15;
+    return zeig({ R: HR }, dt, 'greifen');
+  }
   // over the keys: a tap for every figure
   function tippen(G, t, dt) {
     blick();
@@ -143,6 +157,6 @@ export const GGFHAND = (() => {
   }
   // (the rig is thrown away: the key stays for the next one)
   const loese = () => KEY && KEY.removeFromParent();
-  return { S, tragen, drehen, tippen, aus, loese };
+  return { S, tragen, drehen, greifen, tippen, aus, loese };
 })();
 window.GGFHAND = GGFHAND;

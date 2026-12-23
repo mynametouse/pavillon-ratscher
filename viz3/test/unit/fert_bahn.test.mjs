@@ -49,14 +49,17 @@ const fraes = (P, bis) => {
 test('any wish becomes a board the machine can take, to the millimetre', () => {
   assert.deepEqual(FBRETT.ok({}), FBRETT.ok(FBRETT.VOR));
   const B = FBRETT.ok({ l: 9000, b: -3, h: 'x', rt: 40, tief: 90, rr: 7, muster: 'nix', gravur: 'a'.repeat(99) });
-  assert.deepEqual([B.l, B.b, B.h], [M.BRETT.l, 120, 35]);
+  // (from a panel 60 cm wide 59.8 are left: a millimetre is trimmed off all round)
+  assert.deepEqual([B.l, B.b, B.h], [M.BRETT.l - 2, 120, 35]);
   assert.ok(B.rt <= B.rr && B.tief <= B.h - B.rt - 9);
   assert.equal(B.gravur.length, 24);
   assert.equal(FBRETT.ok({ l: 487.4 }).l, 487);
-  // sawn to length and width: no rim any more, only thicker
+  // V28: a slice of the block, as long as the panels are wide, as broad as seventeen of them are thick, 3 mm thicker than the board
   const R = FBRETT.roh(FBRETT.ok({}));
-  assert.deepEqual([R.l, R.b, R.h], [500, 300, 38]);
-  assert.equal(FBRETT.leisten(FBRETT.ok({})).length, 20); // twenty strips to half a metre
+  assert.deepEqual([R.l, R.b, R.h, R.rl, R.rb], [500, 306, 38, 1, 3]);
+  const L = FBRETT.lagen(FBRETT.ok({}));
+  assert.deepEqual([L.L.length, L.quer], [17, false]);
+  assert.equal(FBRETT.lagen(FBRETT.ok({ l: 300, b: 200, h: 25 })).quer, true); // the small board: its panels are 20 cm wide
 });
 
 test('the steps of a board: hands and machine take turns, with typed measures or with the probe', () => {
@@ -68,6 +71,8 @@ test('the steps of a board: hands and machine take turns, with typed measures or
     'eingeben',
     'wechsel-plan',
     'planen-A',
+    'wechsel-kontur',
+    'kontur-A',
     'wechsel-kehl',
     'rille',
     'wechsel-fase',
@@ -78,6 +83,8 @@ test('the steps of a board: hands and machine take turns, with typed measures or
     'spannen-B',
     'wechsel-plan',
     'planen-B',
+    'wechsel-kontur',
+    'kontur-B',
     'wechsel-fase',
     'schweizer',
     'heim',
@@ -93,15 +100,19 @@ test('the steps of a board: hands and machine take turns, with typed measures or
       if (s.hand) assert.ok(/[.]$/.test(s.tun) && !s.P, s.id + ' ' + s.tun);
       else assert.ok(s.P.length === s.T.length, s.id);
     }
-    // both sides lie in the same corner of the stop
-    assert.deepEqual(P.platz[0], M.platz(P.B.l, P.B.b));
-    assert.deepEqual(P.platz[0], P.platz[1]);
+    // both sides lie in the same corner of the stop: first with the rough edges, turned over with the trimmed ones
+    assert.deepEqual(P.platz[0], M.platz(P.R.l, P.R.b));
+    assert.deepEqual(P.platz[1], M.platz(P.B.l, P.B.b));
     assert.ok(Math.abs(P.mensch + P.maschine + P.einmal - P.t) < 1e-6);
   }
-  // „Planfräsen, Saftrille, Schweizer Kante und Anfasen“: three tools; no juice groove, no bevel: fewer
-  assert.deepEqual(FBAHN.werkzeuge(programme[0].P), ['plan', 'kehl', 'fase']);
+  // „Planfräsen, Saftrille, Schweizer Kante und Anfasen“, and the sides: four tools; no juice groove, no bevel: fewer
+  assert.deepEqual(FBAHN.werkzeuge(programme[0].P), ['plan', 'kontur', 'kehl', 'fase']);
+  // trimmed on the table saw before: it leaves the sides alone
+  const O = FBAHN.programm(FBRETT.ok({}), { rand: false });
+  assert.deepEqual([FBAHN.werkzeuge(O), O.R.l, O.R.b], [['plan', 'kehl', 'fase'], 498, 300]);
   assert.deepEqual(FBAHN.werkzeuge(FBAHN.programm(FBRETT.ok({ rille: false, kante: 'rund', unten: 'rund' }))), [
     'plan',
+    'kontur',
     'rund',
   ]);
   // where an arm serves it nobody has to do anything, and nothing is typed in
@@ -113,7 +124,7 @@ test('the steps of a board: hands and machine take turns, with typed measures or
   );
   assert.match(
     FBAHN.programm(FBRETT.ok({})).schritte.find(s => s.id === 'eingeben').tun,
-    /Länge 500, Breite 300, Dicke 38 /
+    /Länge 500, Breite 306, Dicke 38 /
   );
 });
 
@@ -213,7 +224,7 @@ test('a change of tools: the motor stands, the shoe is lifted, the collar sits i
       da.delete(M.NR[s.wz]);
       hat = s.wz;
       // (from place 10 with the probe back to place 1 it is a long way)
-      assert.ok(s.t > (s.alt ? 18 : 7) && s.t < (s.alt === 'taster' ? 36 : 29), wo + ' takes ' + s.t + ' s');
+      assert.ok(s.t > (s.alt ? 18 : 7) && s.t < (s.alt === 'taster' ? 36 : 33), wo + ' takes ' + s.t + ' s');
       const w = {};
       let gefuehlt = 0,
         vor = false;
@@ -253,7 +264,7 @@ test('the probe touches all four sides and the top with its ball', () => {
 });
 
 test('the motor of 750 watts is strong enough for end-grain oak, with a good reserve', () => {
-  for (const w of ['plan', 'kehl', 'fase', 'rund'])
+  for (const w of ['plan', 'kehl', 'fase', 'rund', 'kontur'])
     assert.ok(FBAHN.leistung(w) > 10 && FBAHN.leistung(w) < M.LEISTUNG * 0.3, w + ' ' + FBAHN.leistung(w));
   for (const k of [0, 2, 8]) {
     const { je } = fraes(programme[k].P);
@@ -391,7 +402,7 @@ test('the strip: at any moment one short German sentence, and it tells the chang
         [
           'Der Motor läuft aus',
           'Druckluft hebt die Absaugung',
-          'Planfräser zurück auf Platz 1',
+          'Schaftfräser zurück auf Platz 5',
           'Druckluft öffnet: Der Halter ist frei',
           'Weiter zu Platz 2: Hohlkehlfräser',
           'Druckluft weg: Der Halter sitzt fest',

@@ -20,6 +20,7 @@ import { FBAHN } from '../fert/fert_bahn.js';
 import { FBLICK } from '../fert/fert_blick.js';
 import { FWORT } from '../fert/fert_wort.js';
 import { FFELD } from '../fert/fert_feld.js';
+import { FRAND } from '../fert/fert_rand.js';
 import { FFRAESE } from '../fert/fert_mod_fraese.js';
 import { FTEILE } from '../fert/fert_mod_fraese_teile.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
@@ -53,6 +54,7 @@ export const GGFRAESE = (() => {
     feld: null,
     B: null,
     mass: 'tippen',
+    rand: true, // V28: it trims the sides itself; false: that was done on the table saw before
     kam: 'auto',
     schnitte: 0,
     ms: 0,
@@ -102,12 +104,12 @@ export const GGFRAESE = (() => {
       WZG[w] = o;
     }
     // the fixed stop front left, the side clamps right and behind
-    const r = FBRETT.roh(B),
+    const r = S.rand ? FBRETT.roh(B) : B,
       q = M.klemmen(r.l, r.b),
       o = new THREE.Group();
     g.spann = {};
     for (const t of ['spann', 'spannX', 'spannY']) o.add((g.spann[t] = FSTOFF.gruppe(q.netze, t)));
-    const p = FBAHN.platz(B)[0];
+    const p = FBAHN.platz(B, r)[0];
     ort(p[0], p[1], Z0, o.position);
     G.add(o);
     // the cams one turns with the key: right, then behind
@@ -144,8 +146,9 @@ export const GGFRAESE = (() => {
   // ---- the workpiece ----
   function brett(B) {
     S.B = B;
-    S.prog = FBAHN.programm(B, { mass: S.mass, arm: !!S.arm });
+    S.prog = FBAHN.programm(B, { mass: S.mass, arm: !!S.arm, rand: S.rand });
     S.feld = FFELD.neu(B);
+    S.saum = FRAND.neu(B, S.prog.R); // what stands over all round until it is trimmed
     S.t = 0;
     S.fertig = false;
     S.schnitte = 0;
@@ -167,9 +170,18 @@ export const GGFRAESE = (() => {
     const o = new THREE.Group();
     o.add(m);
     R.G.add(o);
-    N = { m, g, o, bild, werk: {} };
+    N = { m, g, o, bild, werk: {}, saum: null };
+    if (S.saum) {
+      const q = (N.saum = new THREE.Mesh(FSTOFF.geo(S.saum.netz()), m.material));
+      for (const k of ['position', 'normal', 'color']) q.geometry.attributes[k].setUsage(THREE.DynamicDrawUsage);
+      q.name = 'fert:saum';
+      q.castShadow = q.receiveShadow = true;
+      q.userData.noMerge = true;
+      m.add(q);
+    }
   }
-  const cutter = s => N.werk[s.wz] || (N.werk[s.wz] = Object.assign({ art: s.wz }, FFELD.WERK[s.wz](S.B)));
+  const cutter = s =>
+    s.wz === 'kontur' ? null : N.werk[s.wz] || (N.werk[s.wz] = Object.assign({ art: s.wz }, FFELD.WERK[s.wz](S.B)));
   // ---------------------------------------------------------------- cutting from one second to the next ----------------------------------------------------------------
   const _a = [0, 0, 0],
     _b = [0, 0, 0];
@@ -195,7 +207,9 @@ export const GGFRAESE = (() => {
           _a[k] = P[k] + (Q[k] - P[k]) * a;
           _b[k] = P[k] + (Q[k] - P[k]) * b;
         }
-        vol += S.feld.schnitt(s.seite, Wz, _a, _b);
+        if (S.saum && (s.wz === 'plan' || s.wz === 'kontur'))
+          vol += S.saum.schnitt(s.seite, s.wz, _a, _b, FBAHN.WZ[s.wz].r);
+        if (s.wz !== 'kontur') vol += S.feld.schnitt(s.seite, Wz, _a, _b);
         S.schnitte++;
       }
     }
@@ -209,8 +223,12 @@ export const GGFRAESE = (() => {
       for (const a of A) a.addUpdateRange(i * 3, k * 3);
     });
     if (n) for (const a of A) a.needsUpdate = true;
+    saumNeu(S.saum && S.saum.frisch());
     return n;
   }
+  const saumNeu = ja => {
+    if (ja) for (const k of ['position', 'normal', 'color']) N.saum.geometry.attributes[k].needsUpdate = true;
+  };
   function springe(t) {
     t = clamp(t, 0, S.prog.t);
     if (t < S.t - 1e-6) {
@@ -223,6 +241,13 @@ export const GGFRAESE = (() => {
       for (const k of ['position', 'normal', 'color']) {
         N.g.attributes[k].clearUpdateRanges();
         N.g.attributes[k].needsUpdate = true;
+      }
+      if (S.saum) {
+        const w = FRAND.neu(S.B, S.prog.R),
+          a = N.saum.geometry.attributes;
+        w.weiter({ pos: a.position.array, nor: a.normal.array, col: a.color.array });
+        S.saum = w;
+        saumNeu(true);
       }
       S.t = 0;
       SP.weg();
@@ -241,7 +266,7 @@ export const GGFRAESE = (() => {
     const s = WO.s,
       y = -z;
     if (s && s.seite && N && N.liegt !== null) {
-      const p = S.prog.platz[0],
+      const p = S.prog.platz[s.platz || 0],
         a = (y - p[1]) * 1000,
         b = (p[0] - x) * 1000,
         r = S.feld.R;
@@ -298,8 +323,10 @@ export const GGFRAESE = (() => {
       for (const m of R.leit.children) m.visible = !ohne || /matt$/.test(m.name);
     }
     // the side clamps: the right ones close to the left (+x), the rear ones to the front (+y)
-    ort(-W.HUB * (1 - klemmt(0)), 0, 0, R.spann.spannX.position);
-    ort(0, -W.HUB * (1 - klemmt(1)), 0, R.spann.spannY.position);
+    // (turned over it is trimmed where they hold it: they close a hair further)
+    const zwei = (i, v) => (nach('wenden') > 0.5 ? klemmt(i) * v * 0.002 : 0);
+    ort(-W.HUB * (1 - klemmt(0)) + zwei(0, P.R.rb), 0, 0, R.spann.spannX.position);
+    ort(0, -W.HUB * (1 - klemmt(1)) + zwei(1, P.R.rl), 0, R.spann.spannY.position);
     brettOrt(P, w);
     return w;
   }
@@ -327,6 +354,7 @@ export const GGFRAESE = (() => {
       m = S.feld.T / 2000,
       W0 = [WAG.x, WAG.y, WAG.z],
       A = [P.platz[0][0], P.platz[0][1], Z0],
+      A2 = [P.platz[1][0], P.platz[1][1], Z0],
       e = nach('einlegen'),
       d = nach('wenden'),
       f = nach('entnehmen');
@@ -358,12 +386,12 @@ export const GGFRAESE = (() => {
       k = kipp * h; // (the one who looks stands at −z: + turns the upper face to him, − lifts the front edge)
       th = h * 0.3 * sin(max(0, u - 1.4) * 0.32);
     } else if (f > 0) {
-      p = bogen(A, W0, f, 0.22, 0.3);
+      p = bogen(A2, W0, f, 0.22, 0.3);
       th = VIERTEL * (1 - teil(f, 0.16, 0.6));
       k = PI * (1 + teil(f, 0.24, 0.66));
     } else if (d > 0) {
       // out to the front, across before one's chest, over, back into the corner
-      p = bogen(A, A, d, 0.27, 0.34);
+      p = bogen(A, A2, d, 0.27, 0.34);
       p[0] -= 0.2 * sin(PI * clamp((d - 0.02) / 0.74, 0, 1)); // (left stands the screen)
       p[0] -= schub(d) * (d > 0.5 ? 1 : 0);
       p[1] -= schub(d) * (d > 0.5 ? 1 : 0);
@@ -761,7 +789,14 @@ export const GGFRAESE = (() => {
       if (!b) return;
       if (b.dataset.f === 'lauf') knopf();
       else if (b.dataset.f === 'zu') zu();
-      else if (b.dataset.t) tempo(+b.dataset.t);
+      else if (b.dataset.f === 'weiter' && o0.danach) {
+        const f = o0.danach;
+        FBLENDE(() => {
+          schliesse();
+          f();
+        });
+        return;
+      } else if (b.dataset.t) tempo(+b.dataset.t);
       else if (b.dataset.k) kameraWahl(b.dataset.k);
       b.blur();
     });
@@ -835,8 +870,9 @@ export const GGFRAESE = (() => {
         z.w >= 1440 ? `${zahl(z.w / 1440, 0)} ${z.w >= 2880 ? 'Tage' : 'Tag'}` : `${zahl(z.w / 60, 1)} Stunden`;
     // (where the arm serves it nobody has a hand in it: its own minutes stand there)
     const arm = P.schritte.reduce((n, s) => n + (s.arm ? s.t : 0), 0);
-    return `<div><b>${zahl((P.maschine - arm) / 60, 0)}</b><span>Minuten<br>Maschine</span></div><div><b>${zahl((P.mensch + arm) / 60, 1)}</b><span>Minuten<br>${S.arm ? 'Greifarm' : 'Hand'}</span></div><div><b>${zahl(J.warten / 1440, 0)}</b><span>Tage warten: Leim ${std(J.S.leimen)},<br>ruhen ${std(J.S.trocknen)}, Öl ${std(J.S.oelen)}</span></div>`;
+    return `<div><b>${zahl((P.maschine - arm) / 60, 0)}</b><span>Minuten<br>Maschine</span></div><div><b>${zahl((P.mensch + arm) / 60, 1)}</b><span>Minuten<br>${S.arm ? 'Greifarm' : 'Hand'}</span></div><div><b>${zahl(J.warten / 1440, 0)}</b><span>Tage warten: ${S.B.holz === 'raeucher' ? `Räuchern ${std(J.S.raeuchern)},` : `Block ${std(J.S.leimen)},`}<br>Öl ${std(J.S.oelen)}</span></div>${o0.weiter ? `<button type="button" class="gg-btn acc" data-f="weiter">${o0.weiter}</button>` : ''}`;
   }
+  let o0 = {}; // what follows when it is done: { weiter: the button's words, danach: fn } (gg/gg_fertigung_block.js)
   const FARB = { bahn: 'b', wechsel: 'w' };
   function leiste(alles) {
     if (!S.an || !EL) return;
@@ -864,7 +900,11 @@ export const GGFRAESE = (() => {
     setz(EL.querySelector('.ggf-was b'), S.fertig ? 'Fertig gefräst' : s.text);
     setz(
       EL.querySelector('.ggf-was small'),
-      S.fertig ? 'Danach schleifen, wässern, ölen' : FWORT.tut(WO.s ? WO : { s, k: 0, rpm: 0 }, S.B)
+      S.fertig
+        ? S.B.holz === 'raeucher'
+          ? 'Danach schleifen, räuchern, ölen'
+          : 'Danach schleifen, wässern, ölen'
+        : FWORT.tut(WO.s ? WO : { s, k: 0, rpm: 0 }, S.B)
     );
     setz(EL.querySelector('.ggf-was i'), S.fertig ? '' : FWORT.technik(s, S.B));
     EL.querySelector('.ggf-was').classList.toggle('hand', !S.fertig && !!s.hand);
@@ -913,6 +953,7 @@ export const GGFRAESE = (() => {
     abraeumen();
     const B = FBRETT.ok(o.B || {});
     S.mass = o.mass === 'taster' ? 'taster' : 'tippen';
+    S.rand = o.rand !== false;
     S.druck = 1;
     S.pumpt = false;
     if (R) FSTOFF.frei(R.G);
@@ -929,10 +970,10 @@ export const GGFRAESE = (() => {
     G.updateMatrixWorld(true);
     if (wer) {
       const m = S.feld.T / 2000,
-        [a] = S.prog.platz;
+        [a, a2] = S.prog.platz;
       GGFARM.baue(G, wer, {
         A: [a[0], a[1], Z0 + m],
-        B: [a[0], a[1], Z0 + m],
+        B: [a2[0], a2[1], Z0 + m],
         T: [WAG.x, WAG.y, WAG.z + m],
         m,
         l: S.prog.R.l / 1000,
@@ -949,6 +990,7 @@ export const GGFRAESE = (() => {
     });
     S.an = true;
     S.id = id;
+    o0 = { weiter: o.weiter || '', danach: o.danach || null };
     S.tempo = o.tempo || S.tempo;
     S.kam = 'auto';
     S.uhr = 0;

@@ -1,27 +1,31 @@
-// ===================== natur-fertigung 11: the chain from the strip to the parcel (FABLAUF, pure) =====================
-// Falko, 23.12.2026, 5:44: „… wie können Stirnholzbretter möglichst automatisiert hergestellt werden“. Seventeen steps, for each of them three or four ways – by
+// ===================== natur-fertigung 11: the chain from the panel to the parcel (FABLAUF, pure) =====================
+// Falko, 23.12.2026, 5:44: „… wie können Stirnholzbretter möglichst automatisiert hergestellt werden“. Sixteen steps, for each of them three or four ways – by
 // hand, with a jig, with a machine, by itself – and what they cost: minutes of work, minutes of the machine, waiting, power, room, money. The answer to the
-// question is not „the router“ but where it jams: gluing, drying and oiling take days, sanding takes hands, the router is waiting most of the time.
-// V27c (Falko, 23.12.2026, 20:33): the router faces, cuts the groove, chamfers and bevels, and changes its tools itself. It does not cut the outline: the board is
-// sawn to length and width before (step „format“), lies in the corner of a fixed stop, its measures are typed in, and hands turn it over once.
+// question is not „the router“ but where it jams.
+// V28 (Falko, 23.12.2026, 22:08): the chain as it really is. Glued panels from the store become one block, the band sawmill cuts it into blanks – what is done
+// at the block is shared by all its boards –, the sides are trimmed on the table saw today and by the router tomorrow, the sanded board is smoked over night.
 //   FABLAUF.SCHRITTE          the steps with their ways            FABLAUF.STUFEN  four ready ways through all of them
 //   FABLAUF.rechne(E)         E = { B, mass, wege, stunden, satz, strom, magazin, zahlen } → { m, proTag, klemmt, schritte, gruppen, tage, kwh, dazu, … }
 //   FABLAUF.stufe(id, E)      … for a ready stage       .lohnt(a, b)  from how many boards on b pays against a       .rat(E)  what would help most now
+//   FABLAUF.je(s, W, B)       what a way costs for one board: { m, a, w, p }
 //   FABLAUF.maschinen(wege)   what has to stand there: [{ typ, o, n }]        .allein(E)  the router alone against today's shop: price, minutes, boards
-// Every number of a way is ASSUMED for the usual board (50 × 30 × 3,5 cm, 20 strips) by one person with some practice; the router's minutes are not: they come
-// from its program (FBAHN). Prices and sizes of the machines: WSMASCH, FERTIGUNG. One's own numbers go over all of them (E.zahlen, 'schleifen.hand.m': 18).
+// Every number of a way is ASSUMED – for the block of the middle board (14 panels, 40 × 80 cm), for a board of 50 × 30 × 3,5 cm in everything after it –, for
+// one person with some practice; four hours in the clamps and a night in the box are Falko's; the router's minutes come from its program (FBAHN). Prices and
+// sizes of the machines: WSMASCH, FERTIGUNG. One's own numbers go over all of them (E.zahlen, 'schleifen.hand.m': 18).
 import { FBRETT } from './fert_brett.js';
 import { FBAHN } from './fert_bahn.js';
+import { FBLOCK } from './fert_block.js';
 import { FERTIGUNG } from './fert_typen.js';
 import { FZELLE } from './fert_mod_zelle.js';
 import { WSMASCH } from '../gbau/gb_mehr_werkstatt.js';
 export const FABLAUF = (() => {
   const { max, min, floor, ceil, round } = Math;
   const TAG = 1440;
-  // je: what the minutes grow with – strips, area, outline, or one board like the other
+  // je: what the minutes grow with – panels, glued area, cuts through the block, area, outline, or one board like the other
   // way: k, n (name), art: hand | hilfe | maschine | auto, m work, a machine, r setting up once a day, w waiting, p places at once, kw while it runs,
   //      mit: machines [type, options], eur: other things to buy, vb: used up per board (€), cnc: done in the router's one program, allein: nobody has to be
   //      there, neu: 'Versuch' | 'Zukunft' (nothing to buy ready-made for a small shop), f: what goes wrong
+  //      block: minutes once for a whole block, by all who lend a hand; ganz: its places hold blocks, not boards
   const w = (k, art, n, x) =>
     Object.assign({ k, art, n, m: 0, a: 0, r: 0, w: 0, p: 0, kw: 0, mit: [], eur: [0, 0], vb: 0 }, x);
   const CNC = (n, f, r = 0) => w('cnc', 'maschine', n, { cnc: true, r, mit: [['fert-fraese', {}]], f });
@@ -34,7 +38,7 @@ export const FABLAUF = (() => {
       vb: 0.4,
       f: 'Rattermarken, viel Staub',
     }),
-    w('trommel', 'maschine', 'Trommelschleifer', {
+    w('trommel', 'maschine', 'Zylinderschleifer', {
       m: 11,
       a: 11,
       r: 4,
@@ -57,175 +61,123 @@ export const FABLAUF = (() => {
   ];
   const SCHRITTE = [
     {
-      id: 'zuschnitt',
-      g: 'holz',
-      name: 'Zuschnitt',
-      satz: 'Leisten sägen, 31 cm lang, 2,5 breit, 3,8 hoch: rundum etwas mehr als das fertige Brett',
-      je: 'leiste',
+      id: 'platten',
+      g: 'block',
+      name: 'Platten bereitlegen',
+      satz: 'Leimholz aus Eiche, 1,8 cm dick, 80 cm lang: abwischen, krumme aussortieren, gleiche Kante nach vorn',
+      je: 'platte',
       wege: [
-        w('schiene', 'hand', 'Handkreissäge an der Schiene', {
+        w('einzeln', 'hand', 'Fertig zugeschnitten auf 80 cm', {
+          m: 10,
+          f: 'eine krumme Platte, und die Fuge klafft',
+        }),
+        w('lang', 'hilfe', 'Zwei-Meter-Platten selbst ablängen', {
           m: 24,
-          a: 12,
+          a: 8,
           kw: 1.4,
-          f: 'Maße schwanken, Fugen klaffen',
+          f: 'aus zwei Metern werden zwei Stücke, 40 cm bleiben übrig',
         }),
-        w('tisch', 'hilfe', 'Tischkreissäge mit Anschlag', {
-          m: 12,
-          a: 10,
-          r: 6,
-          kw: 2.2,
-          mit: [['ws-tischkreissaege', {}]],
-          f: 'Brandspuren am Hirnholz',
-        }),
-        w('stopp', 'maschine', 'Kappsäge mit Längenstopp, vier Leisten zugleich', {
-          m: 7,
-          a: 6,
-          r: 8,
-          kw: 2,
-          mit: [
-            ['ws-tischkreissaege', {}],
-            ['ws-kappsaege', {}],
-          ],
-          f: 'Späne am Stopp machen Leisten zu kurz',
-        }),
-        w('schub', 'auto', 'Kappsäge mit Vorschub, längt von selbst ab', {
-          m: 1.5,
-          a: 6,
-          r: 12,
-          kw: 2,
-          eur: [6000, 14000],
-          allein: true,
-          neu: 'Zukunft',
-          mit: [['ws-kappsaege', {}]],
-          f: 'krummes Holz klemmt',
-        }),
-      ],
-    },
-    {
-      id: 'hobeln',
-      g: 'holz',
-      name: 'Leisten hobeln',
-      satz: 'gerade und gleich dick, sonst schließt keine Fuge',
-      je: 'leiste',
-      wege: [
-        w('hand', 'hand', 'Handhobel und Stoßlade', { m: 45, f: 'dauert, und keine gleicht der anderen' }),
-        w('klein', 'hilfe', 'Kleiner Dickenhobel', {
-          m: 14,
-          a: 11,
-          kw: 1.6,
-          eur: [350, 700],
-          f: 'Hobelschlag an den Enden',
-        }),
-        w('hobel', 'maschine', 'Abricht- und Dickenhobel', {
-          m: 9,
-          a: 7,
-          r: 5,
-          kw: 3.4,
-          mit: [['ws-hobel', {}]],
-          f: 'Ausrisse bei wechselnder Faser',
-        }),
-        w('vier', 'auto', 'Vierseitenhobel mit Einzug', {
-          m: 1.6,
-          a: 1.5,
-          r: 15,
-          kw: 9,
-          eur: [9000, 18000],
-          neu: 'Zukunft',
-          f: 'lohnt nur mit vielen Metern',
+        w('wagen', 'maschine', 'Plattenwagen am Leimtisch', {
+          m: 6,
+          mit: [['ws-plattenwagen', {}]],
+          f: 'nicht lange stehen lassen: flach lagern, sonst werden sie krumm',
         }),
       ],
     },
     {
       id: 'leimen',
-      g: 'leim',
-      name: 'Leim und Pressen',
-      satz: 'wasserfester Leim (D3) in 19 Fugen, dann unter Druck',
-      je: 'leiste',
+      g: 'block',
+      name: 'Block verleimen',
+      satz: 'Leim in jede Fuge, Platte auf Platte, Zwingen von der Mitte nach außen, dann vier Stunden Ruhe',
+      je: 'fuge',
       wege: [
-        w('drei', 'hand', 'Pinsel und drei Zwingen', {
-          m: 18,
+        w('zwingen', 'hand', 'Leimrolle und zehn Zwingen, zu zweit', {
+          m: 44,
           r: 4,
-          w: 180,
+          w: FBLOCK.TROCKEN,
           p: 1,
-          vb: 0.6,
-          mit: [['ws-leimtisch', { zwingen: 3 }]],
-          f: 'Leisten verrutschen, Leim quillt',
-        }),
-        w('neun', 'hilfe', 'Leimroller und neun Zwingen', {
-          m: 11,
-          r: 5,
-          w: 180,
-          p: 3,
-          vb: 0.6,
+          ganz: true,
           mit: [['ws-leimtisch', { zwingen: 9 }]],
-          eur: [30, 60],
-          f: 'offene Zeit läuft: höchstens zehn Minuten je Brett',
+          f: 'der Leim bleibt nur rund zehn Minuten offen',
         }),
-        w('presse', 'maschine', 'Leimroller und Verleimpresse', {
-          m: 7,
+        w('geraet', 'hilfe', 'Leimgerät mit Walze, zehn Zwingen', {
+          m: 30,
+          r: 5,
+          w: FBLOCK.TROCKEN,
+          p: 1,
+          ganz: true,
+          mit: [['ws-leimtisch', { zwingen: 9 }]],
+          eur: [60, 140],
+          f: 'nach jedem Block auswaschen, sonst klebt die Walze fest',
+        }),
+        w('presse', 'maschine', 'Leimgerät und Rahmenpresse', {
+          m: 22,
           r: 6,
-          w: 180,
-          p: 8,
-          vb: 0.6,
+          w: FBLOCK.TROCKEN,
+          p: 2,
+          ganz: true,
           mit: [['ws-presse', { l: 2.5 }]],
-          eur: [30, 60],
-          f: 'zu viel Druck presst den Leim heraus',
+          eur: [60, 140],
+          f: 'ohne Kanthölzer drückt sie Dellen in die äußere Platte',
         }),
-        w('warm', 'auto', 'Leimstation: Walze und warme Presse', {
-          m: 0.8,
-          a: 5,
+        w('warm', 'auto', 'Leimstation: Walze und Presse', {
+          m: 9,
+          a: 12,
           r: 15,
-          w: 25,
-          p: 4,
-          kw: 3.5,
-          vb: 0.8,
-          allein: true,
+          w: FBLOCK.TROCKEN,
+          p: 3,
+          ganz: true,
+          kw: 2,
           neu: 'Zukunft',
           mit: [['fert-leimstation', {}]],
-          f: 'Wärme reißt Stirnholz, wenn sie zu schnell kommt',
+          f: 'sie nimmt schwere Blöcke nur mit einem Rollentisch dahinter',
         }),
       ],
     },
     {
-      id: 'trocknen',
-      g: 'leim',
-      name: 'Trocknen',
-      satz: 'das Wasser aus dem Leim muss heraus, sonst fallen die Fugen später ein',
-      je: 'stueck',
+      id: 'saegen',
+      g: 'block',
+      name: 'Rohlinge sägen',
+      satz: 'den Block hochkant in die Blockbandsäge, oben gerade schneiden, dann Scheibe für Scheibe, 3 mm dicker als das Brett',
+      je: 'schnitt',
       wege: [
-        w('bank', 'hand', 'Auf Leisten auf der Bank', { m: 0.6, w: TAG, p: 4, f: 'einseitig trocken heißt krumm' }),
-        w('regal', 'hilfe', 'Trockenregal', {
-          m: 0.5,
-          w: TAG,
-          p: 24,
-          mit: [['ws-trockenregal', {}]],
-          f: 'Luft muss an beide Seiten',
+        w('zwei', 'hand', 'Blockbandsäge, Block zu zweit hineinheben', {
+          m: 1.3,
+          a: 1.1,
+          block: 24,
+          vb: 0.2,
+          mit: [['ws-blockbandsaege', { l: 4, durch: 70 }]],
+          f: 'ein stumpfes Band verläuft, und alle Rohlinge werden schief',
         }),
-        w('wagen', 'maschine', 'Trockenwagen, rollt zur Fräse', {
-          m: 0.3,
-          w: TAG,
-          p: 40,
-          mit: [['fert-wagen', {}]],
-          f: 'braucht ebenen Boden',
+        w('hub', 'hilfe', 'Mit dem Hubtisch hinein, einer allein', {
+          m: 1.3,
+          a: 1.1,
+          block: 12,
+          vb: 0.2,
+          eur: [180, 420],
+          mit: [['ws-blockbandsaege', { l: 4, durch: 70 }]],
+          f: 'Bremse am Hubtisch fest, ehe der Block hinüberrutscht',
         }),
-        w('kammer', 'auto', 'Trockenkammer, 40 Grad', {
-          m: 0.6,
-          w: 480,
-          p: 24,
-          kwT: 6,
-          mit: [['ws-trockenkammer', {}]],
-          f: 'zu warm: Risse',
+        w('mass', 'maschine', 'Säge mit elektrischer Höhe, senkt sich auf Maß', {
+          m: 0.7,
+          a: 1,
+          block: 12,
+          vb: 0.2,
+          eur: [900, 2600],
+          neu: 'Versuch',
+          mit: [['ws-blockbandsaege', { l: 4, durch: 70 }]],
+          f: 'nach jedem Bandwechsel neu einmessen',
         }),
       ],
     },
     {
       id: 'format',
       g: 'fraes',
-      name: 'Auf Maß sägen',
-      satz: 'Länge, Breite, rechte Winkel: Die Fräse schneidet den Rand nicht, sie verlässt sich auf das Maß',
+      name: 'Seiten besäumen',
+      satz: 'rundum ein bis drei Millimeter ab, dann stehen keine Platten mehr über und der Leim ist weg',
       je: 'umfang',
-      // round corners are ground on a disc sander before the board goes on the router; broken ones (3 mm) are done while sanding
-      plus: B => (B.ecke > 3 ? 2.5 : 0),
+      // round corners are ground on a disc sander when the saw does it; broken ones (3 mm) are done while sanding. The router drives round them
+      plus: (B, W) => (B.ecke > 3 && !W.cnc ? 2.5 : 0),
       wege: [
         w('schiene', 'hand', 'Handkreissäge an der Schiene', {
           m: 8,
@@ -233,14 +185,14 @@ export const FABLAUF = (() => {
           kw: 1.4,
           f: 'der rechte Winkel stimmt nur, wenn man ihn jedes Mal misst',
         }),
-        w('schlitten', 'hilfe', 'Tischkreissäge mit Schiebeschlitten', {
+        w('schlitten', 'hilfe', 'Jedes Brett auf der Tischkreissäge', {
           m: 5,
           a: 1.5,
           r: 3,
           kw: 2.2,
           eur: [40, 120],
           mit: [['ws-tischkreissaege', {}]],
-          f: 'ein Millimeter daneben, und die Fase wird an zwei Seiten breiter',
+          f: 'Stirnholz bricht an der letzten Ecke aus',
         }),
         w('format', 'maschine', 'Formatkreissäge mit Anschlag', {
           m: 3,
@@ -250,16 +202,10 @@ export const FABLAUF = (() => {
           mit: [['ws-formatsaege', { schlitten: 1.6 }]],
           f: 'braucht viel Platz und meist 400 Volt',
         }),
-        w('doppel', 'auto', 'Doppelsäge, beide Seiten in einem Zug', {
-          m: 0.8,
-          a: 1,
-          r: 8,
-          kw: 5,
-          eur: [8000, 20000],
-          allein: true,
-          neu: 'Zukunft',
-          f: 'lohnt nur mit wenigen Größen',
-        }),
+        CNC(
+          'Portalfräse, Schaftfräser rundum',
+          'der Rohling muss größer sein als das Brett, sonst bleibt eine Stelle rau'
+        ),
       ],
     },
     {
@@ -328,7 +274,7 @@ export const FABLAUF = (() => {
       id: 'wenden',
       g: 'fraes',
       name: 'Einlegen und wenden',
-      satz: 'das Brett liegt zweimal in derselben Ecke, erst die Oberseite, dann die Unterseite',
+      satz: 'der Rohling liegt zweimal in derselben Ecke, erst die Oberseite, dann die Unterseite',
       je: 'stueck',
       wege: [
         w('hand', 'hand', 'Ohne Anschlag, jedes Brett neu ausrichten', {
@@ -456,10 +402,47 @@ export const FABLAUF = (() => {
       ],
     },
     {
+      id: 'raeuchern',
+      g: 'rauch',
+      name: 'Räuchern',
+      satz: 'fertig geschliffen über Nacht in die Kiste mit Salmiakgeist: Das Ammoniak färbt die Gerbsäure der Eiche dunkel',
+      je: 'stueck',
+      wenn: B => B.holz === 'raeucher',
+      wege: [
+        w('kiste', 'hand', 'Kiste mit Schale, über Nacht', {
+          m: 2.5,
+          w: FBLOCK.RAUCH * 60,
+          p: 12,
+          vb: 0.4,
+          mit: [['fert-raeucherkiste', {}]],
+          f: 'nur draußen, mit Atemschutz, dichter Brille und Handschuhen',
+        }),
+        w('gross', 'hilfe', 'Große Kiste mit Einschub', {
+          m: 1.4,
+          w: FBLOCK.RAUCH * 60,
+          p: 24,
+          vb: 0.3,
+          mit: [['fert-raeucherkiste', { gross: 'ja' }]],
+          f: 'zu eng gestellt bleiben helle Streifen',
+        }),
+        w('schrank', 'auto', 'Dichter Schrank mit kleinem Lüfter', {
+          m: 1,
+          w: 600,
+          p: 40,
+          kw: 0,
+          vb: 0.3,
+          eur: [300, 900],
+          neu: 'Versuch',
+          mit: [],
+          f: 'Ammoniak frisst Kupfer und Messing, auch im Lüfter',
+        }),
+      ],
+    },
+    {
       id: 'oelen',
       g: 'oel',
       name: 'Ölen',
-      satz: 'zwei Tage, bis man es anfassen kann, Wochen, bis es ganz hart ist',
+      satz: 'Leinölfirnis: zwei Tage, bis man es anfassen kann, Wochen, bis es ganz hart ist',
       je: 'flaeche',
       wege: [
         w('lappen', 'hand', 'Lappen, zwei Gänge', {
@@ -597,11 +580,10 @@ export const FABLAUF = (() => {
   ];
   // (for sentences)
   const BEI = {
-    zuschnitt: 'beim Zuschnitt',
-    hobeln: 'beim Hobeln',
+    platten: 'beim Bereitlegen',
     leimen: 'beim Verleimen',
-    trocknen: 'beim Trocknen',
-    format: 'beim Sägen auf Maß',
+    saegen: 'an der Blockbandsäge',
+    format: 'beim Besäumen',
     'planen-o': 'beim Planen',
     rille: 'bei der Saftrille',
     kante: 'bei der Kante',
@@ -610,32 +592,32 @@ export const FABLAUF = (() => {
     schweizer: 'bei der Schweizer Kante',
     schleifen: 'beim Schleifen',
     waessern: 'beim Wässern',
+    raeuchern: 'beim Räuchern',
     oelen: 'beim Ölen',
     gravur: 'beim Gravieren',
     kontrolle: 'bei der Kontrolle',
     verpacken: 'beim Verpacken',
   };
   const GRUPPEN = [
-    { id: 'holz', name: 'Leisten sägen und hobeln', kurz: 'Sägen und Hobeln' },
-    { id: 'leim', name: 'Verleimen und trocknen', kurz: 'Verleimen' },
-    { id: 'fraes', name: 'Maß, Flächen, Kanten', kurz: 'Maß, Flächen und Kanten' },
+    { id: 'block', name: 'Block leimen und sägen', kurz: 'Leimen und Sägen' },
+    { id: 'fraes', name: 'Seiten, Flächen, Kanten', kurz: 'Seiten, Flächen und Kanten' },
     { id: 'schleif', name: 'Schleifen und wässern', kurz: 'Schleifen' },
+    { id: 'rauch', name: 'Räuchern', kurz: 'Räuchern' },
     { id: 'oel', name: 'Ölen', kurz: 'Ölen' },
     { id: 'ende', name: 'Gravur und Verpacken', kurz: 'Gravur und Verpacken' },
   ];
   const NACH = new Map(SCHRITTE.map(s => [s.id, s]));
   const FRAES = SCHRITTE.filter(s => s.wege.some(q => q.cnc)).map(s => s.id); // what the router's one program does
-  const mitCnc = { 'planen-o': 'cnc', rille: 'cnc', kante: 'cnc', 'planen-u': 'cnc', schweizer: 'cnc' };
+  const mitCnc = { format: 'cnc', 'planen-o': 'cnc', rille: 'cnc', kante: 'cnc', 'planen-u': 'cnc', schweizer: 'cnc' };
   const STUFEN = [
     {
       id: 'heute',
       name: 'Wie heute',
-      satz: 'Trommelschleifer, Oberfräse mit Schablone, drei Zwingen.',
+      satz: 'Block leimen, Rohlinge sägen, jedes Brett auf der Kreissäge besäumen, Zylinderschleifer, Oberfräse mit Schablone.',
       wege: {
-        zuschnitt: 'tisch',
-        hobeln: 'hobel',
-        leimen: 'drei',
-        trocknen: 'bank',
+        platten: 'einzeln',
+        leimen: 'zwingen',
+        saegen: 'zwei',
         format: 'schlitten',
         'planen-o': 'trommel',
         rille: 'schablone',
@@ -645,6 +627,7 @@ export const FABLAUF = (() => {
         schweizer: 'blatt',
         schleifen: 'hand',
         waessern: 'schwamm',
+        raeuchern: 'kiste',
         oelen: 'lappen',
         gravur: 'laser',
         kontrolle: 'auge',
@@ -654,16 +637,15 @@ export const FABLAUF = (() => {
     {
       id: 'halb',
       name: 'Halb automatisch',
-      satz: 'Die Fräse macht Flächen, Rille und Kanten und wechselt ihre Werkzeuge selbst. Du sägst auf Maß, legst ein und wendest einmal.',
+      satz: 'Der Rohling kommt von der Säge in die Fräse: Sie besäumt, plant, zieht Rille und Kanten und wechselt ihre Werkzeuge selbst. Du legst ein und wendest einmal.',
       wege: Object.assign({}, mitCnc, {
-        zuschnitt: 'stopp',
-        hobeln: 'hobel',
-        leimen: 'neun',
-        trocknen: 'regal',
-        format: 'schlitten',
+        platten: 'wagen',
+        leimen: 'geraet',
+        saegen: 'hub',
         wenden: 'anschlag',
         schleifen: 'zwei',
         waessern: 'spruehen',
+        raeuchern: 'gross',
         oelen: 'regal',
         gravur: 'laser',
         kontrolle: 'lehre',
@@ -675,14 +657,13 @@ export const FABLAUF = (() => {
       name: 'Zelle',
       satz: 'Magazin und Greifarm bedienen die Fräse, auch nach Feierabend. Tauchbad und Trockenwagen statt Lappen.',
       wege: Object.assign({}, mitCnc, {
-        zuschnitt: 'stopp',
-        hobeln: 'hobel',
+        platten: 'wagen',
         leimen: 'presse',
-        trocknen: 'wagen',
-        format: 'schlitten',
+        saegen: 'hub',
         wenden: 'arm',
         schleifen: 'zwei',
         waessern: 'spruehen',
+        raeuchern: 'gross',
         oelen: 'tauch',
         gravur: 'vier',
         kontrolle: 'lehre',
@@ -693,16 +674,15 @@ export const FABLAUF = (() => {
       id: 'linie',
       name: 'Linie',
       zukunft: true,
-      satz: 'Zukunft: Leimstation mit warmer Presse, der Arm schleift, ölt und graviert, eine Kamera prüft.',
+      satz: 'Zukunft: Leimstation, die Säge senkt sich von selbst auf Maß, der Arm schleift, ölt und graviert, eine Kamera prüft.',
       wege: Object.assign({}, mitCnc, {
-        zuschnitt: 'schub',
-        hobeln: 'vier',
+        platten: 'wagen',
         leimen: 'warm',
-        trocknen: 'kammer',
-        format: 'doppel',
+        saegen: 'mass',
         wenden: 'arm',
         schleifen: 'arm',
         waessern: 'nebel',
+        raeuchern: 'schrank',
         oelen: 'arm',
         gravur: 'arm',
         kontrolle: 'kamera',
@@ -716,20 +696,47 @@ export const FABLAUF = (() => {
   const masch = typ => FERTIGUNG.masch[typ] || WSMASCH.masch[typ] || null;
   const weg = (s, k) => s.wege.find(q => q.k === k) || s.wege[0];
   const merk = { s: '', p: null };
-  function programm(B, mass) {
-    const s = JSON.stringify([B, mass]);
+  function programm(B, mass, rand) {
+    const s = JSON.stringify([B, mass, rand]);
     if (merk.s !== s) {
       merk.s = s;
-      merk.p = FBAHN.programm(B, { mass });
+      merk.p = FBAHN.programm(B, { mass, rand });
     }
     return merk.p;
   }
+  // which of the program's paths belong to which step
+  const PFAD = {
+    format: /^kontur-/,
+    'planen-o': /^planen-A/,
+    rille: /^rille/,
+    kante: /^kante-/,
+    'planen-u': /^planen-B/,
+    schweizer: /^schweizer/,
+  };
+  // what is done at the block is shared by the boards that come out of it
   function mass(B) {
+    const P = FBLOCK.plan(B),
+      n = max(1, P.n);
     return {
-      leiste: max(0.2, FBRETT.leisten(B).length / 20),
+      P,
+      n,
+      platte: P.platten / 14 / n,
+      fuge: (P.fugen * P.fuge) / 4.16 / n,
+      schnitt: P.schnitte / n,
       flaeche: (B.l * B.b) / 150000,
       umfang: (B.l + B.b) / 800,
       stueck: 1,
+    };
+  }
+  const JE_KG = 8; // € for a kilo of glue from the big bucket (assumed)
+  function je(s, W, B, M = mass(B)) {
+    const f = M[s.je];
+    return {
+      m: W.m * f + (W.block || 0) / M.n + (s.plus ? s.plus(B, W) : 0),
+      a: W.a * (s.je === 'stueck' ? 1 : f),
+      w: W.w,
+      p: W.p * (W.ganz ? M.n : 1),
+      vb: W.vb + (s.id === 'leimen' ? ((M.P.leim / 1000) * JE_KG) / M.n : 0),
     };
   }
   const schluessel = (s, k, f) => `${s}.${k}.${f}`;
@@ -751,7 +758,7 @@ export const FABLAUF = (() => {
     for (const s of SCHRITTE) {
       const W = weg(s, wege[s.id]),
         da = !s.wenn || s.wenn(B),
-        f = da ? M[s.je] : 0,
+        q = je(s, W, B, M),
         z = {
           id: s.id,
           g: s.g,
@@ -760,11 +767,12 @@ export const FABLAUF = (() => {
           weg: W.k,
           W,
           da,
-          m: da ? eigen(s.id, W.k, 'm', W.m * f + (s.plus ? s.plus(B) : 0)) : 0,
-          a: da ? eigen(s.id, W.k, 'a', W.a * (s.je === 'stueck' ? 1 : f)) : 0,
+          m: da ? eigen(s.id, W.k, 'm', q.m) : 0,
+          a: da ? eigen(s.id, W.k, 'a', q.a) : 0,
           r: da ? W.r : 0,
-          w: da ? eigen(s.id, W.k, 'w', W.w) : 0,
-          p: eigen(s.id, W.k, 'p', W.p),
+          w: da ? eigen(s.id, W.k, 'w', q.w) : 0,
+          p: eigen(s.id, W.k, 'p', q.p),
+          vb: da ? q.vb : 0,
         };
       if (W.cnc && da) cncSchritte++;
       schritte.push(z);
@@ -779,21 +787,10 @@ export const FABLAUF = (() => {
     if (cncSchritte) {
       // (the radio probe spares the typing and costs its own way round the board)
       if (E.mass === 'taster' && (nein || S.wenden.weg !== 'arm')) S.wenden.m = max(0, S.wenden.m - 0.3);
-      const P = programm(B, E.mass === 'taster' ? 'taster' : 'tippen'),
-        nach = {
-          'planen-o': 'planen-A',
-          rille: 'rille',
-          kante: 'kontur-A',
-          'planen-u': 'planen-B',
-          schweizer: 'schweizer',
-        };
+      const P = programm(B, E.mass === 'taster' ? 'taster' : 'tippen', S.format.W.cnc);
       let sek = P.maschine;
-      const ganz = FRAES.every(id => S[id].W.cnc || !S[id].da);
-      if (!ganz)
-        for (const id of FRAES)
-          if (!S[id].W.cnc)
-            for (const q of P.schritte)
-              if (q.id === nach[id] || (id === 'kante' && /^(kontur|kante)-/.test(q.id))) sek -= q.t;
+      for (const id of FRAES)
+        if (id !== 'format' && !S[id].W.cnc) for (const q of P.schritte) if (PFAD[id].test(q.id)) sek -= q.t;
       const min1 = eigen('fraese', 'cnc', 'a', max(3, sek / 60)) + S.wenden.a,
         arm = S.wenden.weg === 'arm' && !nein;
       // there is one place on its table: while hands lay in, turn over and take out, it stands still
@@ -801,9 +798,7 @@ export const FABLAUF = (() => {
       // shown at the steps: the program's minutes where they are spent
       for (const id of FRAES)
         if (S[id].W.cnc && S[id].da) {
-          const t = P.schritte
-            .filter(q => (id === 'kante' ? /^(kontur|kante)-/.test(q.id) : q.id === nach[id]))
-            .reduce((n, q) => n + q.t, 0);
+          const t = P.schritte.filter(q => PFAD[id].test(q.id)).reduce((n, q) => n + q.t, 0);
           S[id].a = t / 60;
           S[id].m = 0;
         }
@@ -889,7 +884,7 @@ export const FABLAUF = (() => {
     const kwh =
       schritte.reduce((n, z) => n + (z.W.cnc ? 0 : (z.a / 60) * z.W.kw) + (z.W.kwT ? z.W.kwT / max(1, z.p) : 0), 0) +
       (cnc ? (cnc.min / 60) * 1.9 : 0); // router 0.6, vacuum 1.1, compressor and control 0.2 kW on an average, assumed
-    const vb = schritte.reduce((n, z) => n + (z.da ? z.W.vb : 0), 0) + (cnc ? 0.9 : 0);
+    const vb = schritte.reduce((n, z) => n + z.vb, 0) + (cnc ? 0.9 : 0);
     const L = maschinen(wege, B),
       eur = [0, 0];
     for (const q of L) if (regale[q.typ]) q.n = regale[q.typ];
@@ -923,11 +918,12 @@ export const FABLAUF = (() => {
     };
     const gruppen = GRUPPEN.map(g => {
       const ids = schritte.filter(z => z.g === g.id && z.da).map(z => z.id);
-      return Object.assign({ id: g.id, name: g.name, kurz: g.kurz, ids }, engste(ids));
-    });
+      return Object.assign({ id: g.id, name: g.name, kurz: g.kurz, ids }, ids.length ? engste(ids) : {});
+    }).filter(g => g.ids.length);
     const warten = schritte.reduce((n, z) => n + z.w, 0);
     return {
       B,
+      block: M.P,
       wege,
       T,
       schritte,
@@ -1002,7 +998,7 @@ export const FABLAUF = (() => {
       ab: jeBrett > 0.05 ? [ceil(d.eur[0] / jeBrett), ceil(d.eur[1] / jeBrett)] : null,
     };
   }
-  // The router alone against today's shop: it takes over its five steps, after it two grits are enough for sanding, everything else stays as it is.
+  // The router alone against today's shop: it takes over its six steps, after it two grits are enough for sanding, everything else stays as it is.
   function allein(E = {}) {
     const von = stufe('heute', E),
       wege = Object.assign({}, STUFEN[0].wege, mitCnc, { wenden: 'anschlag', schleifen: 'zwei' }),
@@ -1068,6 +1064,7 @@ export const FABLAUF = (() => {
     allein,
     rat,
     schluessel,
+    je,
     weg,
     masch,
     round,

@@ -206,7 +206,7 @@ export const FPLATZ = (() => {
       stark: { q: 1, s: [8, 18] },
       fraese: [-0.9, -1.45],
       L: [
-        ['ws-kappsaege', 2.55, -1.92, 0, {}],
+        ['ws-plattenwagen', 2.55, -1.92, 0, {}],
         ['ws-leimtisch', 2.9, 0.85, 0, { zwingen: 9 }],
         ['fert-fraese', -0.9, -1.45, 0, {}],
         ['ws-trockenregal', -4.25, -1.55, 90, {}],
@@ -221,7 +221,7 @@ export const FPLATZ = (() => {
       stark: { q: 1, s: [8, 20] },
       fraese: [-0.35, -1.65],
       L: [
-        ['ws-kappsaege', 3.35, -2.1, 0, {}],
+        ['ws-plattenwagen', 3.35, -2.1, 0, {}],
         ['ws-presse', 3.55, 0.75, 0, { l: 2.5 }],
         ['fert-fraese', -0.35, -1.65, 0, {}],
         ['fert-magazin', -0.35 + ZELLE.magazin[0], -1.65 + ZELLE.magazin[1], 0, {}],
@@ -239,7 +239,7 @@ export const FPLATZ = (() => {
       stark: { q: 1, s: [8, 20] },
       fraese: [0.75, -1.7],
       L: [
-        ['ws-kappsaege', 3.95, -2.15, 0, {}],
+        ['ws-plattenwagen', 3.95, -2.15, 0, {}],
         ['fert-leimstation', 4.1, 0.55, 0, {}],
         ['fert-fraese', 0.75, -1.7, 0, {}],
         ['fert-magazin', 0.75 + ZELLE.magazin[0], -1.7 + ZELLE.magazin[1], 0, {}],
@@ -252,6 +252,8 @@ export const FPLATZ = (() => {
         ['ws-packtisch', -4.75, 1.9, 0, {}],
       ],
     },
+    // V28: the yard where one watches the block become blanks (gg/gg_fertigung_block.js): nothing of it stays
+    block: { w: 7.4, d: 3.7, L: [] },
     // the router alone, a roof of its own over it
     fraese: {
       w: 3.6,
@@ -276,8 +278,7 @@ export const FPLATZ = (() => {
   }
   // the way of the wood: from where each machine takes it to where it gives it on
   const REIHE = [
-    'ws-kappsaege',
-    'ws-hobel',
+    'ws-plattenwagen',
     'ws-leimtisch',
     'ws-presse',
     'fert-leimstation',
