@@ -548,15 +548,53 @@ export const GGWAERME = (() => {
   const denke = (t, ms) => {
     if (PLAY.think) PLAY.think(t, ms);
   };
+  // the soft flames all fires of the garden share (gg/gg_dinge_schein.js, chat `aussen`), when they are there: three tongues in the firebox
+  const SCHEIN = new Map(); // item id → where they stand
+  const weich = l => {
+    const f = l.B.extra && l.B.extra.feuer;
+    return (f && window.GGSCHEIN && window.GGSCHEIN.frei && f.brenn) || null;
+  };
+  function schein(id, l) {
+    const f = l && weich(l),
+      sig = f ? [l.it.x, l.it.y, l.it.az, l.gz, f].join('|') : '';
+    if ((SCHEIN.get(id) || '') === sig) return;
+    if (!f) {
+      SCHEIN.delete(id);
+      return void window.GGSCHEIN.frei('vsw:' + id, null);
+    }
+    SCHEIN.set(id, sig);
+    const [x, y, z, w, h] = f;
+    window.GGSCHEIN.frei(
+      'vsw:' + id,
+      [
+        [-0.25, 0.012, 0.6, 0.78],
+        [0.02, -0.015, 0.82, 1],
+        [0.27, 0.01, 0.55, 0.68],
+      ].map(([a, t, b, c], i) => {
+        const q = GB3D.toSite(l.r, x + a * w, y + t);
+        return {
+          a: 'feuer',
+          p: [q[0], q[1], l.gz + z],
+          w: b * w,
+          h: c * h,
+          k: 0.9,
+          fl: 0.18,
+          s: (id * 0.37 + i * 0.618) % 1,
+        };
+      })
+    );
+  }
   function flammen(id, an) {
     const l = GB3D.LIVE.get(id);
-    if (!l) return;
-    const m = GB3D.mat('vsw_flamme', l.B.o);
+    if (!l) return void (SCHEIN.has(id) && schein(id, null));
+    const m = GB3D.mat('vsw_flamme', l.B.o),
+      v = an && !weich(l); // else the stove's own simple tongues
     for (const c of l.group.children)
-      if (c.isMesh && c.material === m && c.visible !== an) {
-        c.visible = an;
+      if (c.isMesh && c.material === m && c.visible !== v) {
+        c.visible = v;
         markDirty();
       }
+    if (weich(l)) schein(id, an ? l : null);
   }
   function weg(id) {
     const E = FEUER.get(id);
@@ -564,6 +602,7 @@ export const GGWAERME = (() => {
     KERN.unact(E.aid);
     GGFEUER.weg(E.key);
     FEUER.delete(id);
+    if (SCHEIN.has(id)) schein(id, null);
   }
   function melde(it, l) {
     const f = l.B.extra && l.B.extra.feuer,
@@ -839,16 +878,21 @@ export const GGWAERME = (() => {
     // in the show the fire comes with the last step, after the chimney sweep has been there
     const H = window.GGSCHAU,
       B = H && H.an ? H.B : null;
+    const zeigt = !!B && B.i >= B.N - 1,
+      gebaut = B && H.S ? GB3D.LIVE.get(H.S.id) : null,
+      ofen = gebaut && gebaut.B.extra && gebaut.B.extra.feuer && FEUER.has(H.S.id) ? gebaut : null;
     if (S.buehne !== B) {
       S.buehne = B;
       S.glut = [];
       if (B && B.G) B.G.traverse(m => /^schau:(vsw_flamme|glut)$/.test(m.name) && S.glut.push(m));
     }
-    for (const m of S.glut)
-      if (m.visible !== B.i >= B.N - 1) {
-        m.visible = B.i >= B.N - 1;
+    for (const m of S.glut) {
+      const v = zeigt && !(ofen && weich(ofen) && m.name === 'schau:vsw_flamme');
+      if (m.visible !== v) {
+        m.visible = v;
         markDirty();
       }
+    }
     const da = new Set();
     for (const it of L) {
       const l = GB3D.LIVE.get(it.id);
@@ -856,7 +900,7 @@ export const GGWAERME = (() => {
       da.add(it.id);
       melde(it, l);
       const z = GGFEUER.zustand('vsw:' + it.id);
-      flammen(it.id, !!z && z.brennt);
+      flammen(it.id, l === ofen ? zeigt : !!z && z.brennt);
       if (z && z.brennt) {
         S.brennt = true;
         S.o = l.B.o;

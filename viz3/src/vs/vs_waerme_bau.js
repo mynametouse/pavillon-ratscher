@@ -319,6 +319,7 @@ export const VSWBAU = (() => {
   }
   // the fire behind the glass: bricks, logs, embers (the embers' mesh shows only while it burns – gg/gg_feuer.js)
   function feuer(K, x0, x1, y0, y1, z0, z1, k = 3) {
+    K.brenn = [(x0 + x1) / 2, (y0 + y1) / 2 - 0.005, z0 + 0.045, x1 - x0, z1 - z0]; // where it burns: middle, foot, width, height (gg/gg_waerme.js)
     K.teil('Feuerraum');
     K.box('ofenstein', x0 + 0.004, x1 - 0.004, y0 + 0.002, y0 + 0.02, z0, z1, 'z', N);
     K.box('ofenstein', x0 + 0.004, x1 - 0.004, y0, y1 - 0.02, z0, z0 + 0.025, 'x', N);
@@ -602,7 +603,9 @@ export const VSWBAU = (() => {
     beiwerk(K, o, -hw, -hd);
     K.col(-hw, hw, -hd, hd, zb, zb + top);
     B.top = z1 + 0.15;
-    B.info = { feuer: { x: 0, y: hd - 0.1, z: fz, flue: [0, yr, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' } };
+    B.info = {
+      feuer: { brenn: K.brenn, x: 0, y: hd - 0.1, z: fz, flue: [0, yr, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' },
+    };
   }
   // the kitchen range: enamel, a steel plate with rings, oven door, warming rail, towel
   function herd(K, T0, o, B) {
@@ -717,7 +720,16 @@ export const VSWBAU = (() => {
     K.col(-hw, hw, -hd, hd, zb, zb + 0.86);
     B.top = z1 + 0.15;
     B.info = {
-      feuer: { x: -0.19, y: hd - 0.08, z: F[2] + 0.08, flue: [0.22, -0.2, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' },
+      feuer: {
+        brenn: K.brenn,
+        x: -0.19,
+        y: hd - 0.08,
+        z: F[2] + 0.08,
+        flue: [0.22, -0.2, z1 + 0.08],
+        hw: 3,
+        hd: 3,
+        art: 'ofen',
+      },
     };
   }
   // the bath stove: a slim boiler of 100 litres on a small fire box, tap and hand shower
@@ -826,7 +838,9 @@ export const VSWBAU = (() => {
     beiwerk(K, o, -r, -r);
     K.col(-r, r, -r, r, zb, zb + 1.55);
     B.top = z1 + 0.15;
-    B.info = { feuer: { x: 0, y: r, z: z0 + 0.32, flue: [0, 0, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' } };
+    B.info = {
+      feuer: { brenn: K.brenn, x: 0, y: r, z: z0 + 0.32, flue: [0, 0, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' },
+    };
   }
   // copper pipes at the back of what heats water: supply (up) and return
   function wasserrohre(K, xs, y, zb, zl) {
@@ -884,7 +898,18 @@ export const VSWBAU = (() => {
     beiwerk(K, o, -hw, -hd);
     K.col(-hw - 0.03, hw + 0.03, -hd, hd, zb, zb + 1.12);
     B.top = z1 + 0.15;
-    B.info = { feuer: { x: 0, y: hd - 0.1, z: F[2] + 0.12, flue: [0, -0.08, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' } };
+    B.info = {
+      feuer: {
+        brenn: K.brenn,
+        x: 0,
+        y: hd - 0.1,
+        z: F[2] + 0.12,
+        flue: [0, -0.08, z1 + 0.08],
+        hw: 3,
+        hd: 3,
+        art: 'ofen',
+      },
+    };
   }
   // the bench stove: a small storage stove in lime plaster, its warm flue runs through a tiled bench beside it before it rises
   function bank(K, T0, o, B) {
@@ -998,7 +1023,16 @@ export const VSWBAU = (() => {
     K.walk(xo, xe, -hd, hd - 0.04, zb + 0.41);
     B.top = z1 + 0.15;
     B.info = {
-      feuer: { x: cx, y: hd - 0.1, z: F[2] + 0.1, flue: [xe - 0.16, -hd + 0.2, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' },
+      feuer: {
+        brenn: K.brenn,
+        x: cx,
+        y: hd - 0.1,
+        z: F[2] + 0.1,
+        flue: [xe - 0.16, -hd + 0.2, z1 + 0.08],
+        hw: 3,
+        hd: 3,
+        art: 'ofen',
+      },
     };
   }
   // the smallest log boiler there is: a steel box with two doors, a fan, a control panel
@@ -1058,7 +1092,9 @@ export const VSWBAU = (() => {
     beiwerk(K, o, -hw, -hd);
     K.col(-hw, hw, -hd, hd, zb, z0 + 1.12);
     B.top = z1 + 0.15;
-    B.info = { feuer: { x: 0, y: hd, z: z0 + 0.35, flue: [0, -hd - 0.2, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' } };
+    B.info = {
+      feuer: { brenn: K.brenn, x: 0, y: hd, z: z0 + 0.35, flue: [0, -hd - 0.2, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' },
+    };
   }
   // the buffer: a cylinder in a silver-grey jacket with a zip, thermometers one above the other – hot stays on top
   function puffer(K, T0, o, B) {
@@ -1238,7 +1274,9 @@ export const VSWBAU = (() => {
     K.fl('Versorgung', p.name, 1, 'Stück');
     K.col(-0.25, 0.25, -0.25, 0.25, 0, zs + 0.32);
     B.top = 0.85;
-    B.info = { feuer: { x: 0, y: 0.15, z: zs + 0.12, flue: [0, 0, zs + 0.45], hw: 2, hd: 2, art: 'ofen' } };
+    B.info = {
+      feuer: { brenn: K.brenn, x: 0, y: 0.15, z: zs + 0.12, flue: [0, 0, zs + 0.45], hw: 2, hd: 2, art: 'ofen' },
+    };
   }
   // ---------------- wood ----------------
   // a round stack (Holzhausen): rings of logs lying towards the middle, slightly falling outwards, bark up; a roof of logs like shingles; it stands on pallets
