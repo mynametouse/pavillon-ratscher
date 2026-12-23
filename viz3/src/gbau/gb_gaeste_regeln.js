@@ -222,7 +222,7 @@ export const GBGAREGELN = (() => {
         'leer',
         'hinweis',
         'Hier war niemand',
-        `„${q.name}“ blieb den ganzen ${F.D.von >= 17 * 60 ? 'Abend' : 'Nachmittag'} leer${d > 8 ? `, ${Math.round(d)} m von den anderen entfernt` : ''}. ${d > 8 ? 'Ein Ort für ruhige Stunden zu zweit – oder näher heranholen.' : 'Vielleicht fehlt ein Tisch, Schatten oder ein Weg dorthin.'}`,
+        `„${q.name}“ blieb ${F.D.von >= 17 * 60 ? 'den ganzen Abend' : F.D.bis > 19 * 60 ? 'das ganze Fest über' : 'den ganzen Nachmittag'} leer${d > 8 ? `, ${Math.round(d)} m von den anderen entfernt` : ''}. ${d > 8 ? 'Ein Ort für ruhige Stunden zu zweit – oder näher heranholen.' : 'Vielleicht fehlt ein Tisch, Schatten oder ein Weg dorthin.'}`,
         q.ort,
         1.8
       );
