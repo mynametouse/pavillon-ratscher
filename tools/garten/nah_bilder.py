@@ -29,7 +29,8 @@ CELLS = {
     'eichel': [896, 704, 64, 64, 0.036], 'klecks': [960, 704, 64, 64, 0.045],
     'kiesel1': [0, 768, 64, 64, 0.03], 'kiesel2': [64, 768, 64, 64, 0.03], 'kiesel3': [128, 768, 64, 64, 0.03], 'kiesel4': [192, 768, 64, 64, 0.03],
     'zweig1': [0, 832, 256, 64, 0.22], 'zweig2': [0, 896, 256, 64, 0.2], 'heu': [0, 960, 256, 64, 0.2],
-    'krumen': [256, 768, 128, 128, 0.12], 'ameise': [384, 768, 64, 64, 0.0085], 'spinne': [448, 768, 64, 64, 0.032], 'schatten': [384, 832, 64, 64, 0.1], 'staub': [256, 896, 256, 128, 0.35],
+    'krumen': [256, 768, 128, 128, 0.12], 'ameise': [384, 768, 64, 64, 0.0085], 'spinne': [448, 768, 64, 64, 0.032], 'schatten': [384, 832, 64, 64, 0.1], 'loewe': [448, 832, 64, 64, 0.09],
+    'gras1': [256, 896, 128, 128, 0.075], 'gras2': [384, 896, 128, 128, 0.085],
     'kante': [512, 768, 512, 32, 0.5], 'dichtung': [512, 800, 512, 16, 0.5], 'fuge': [512, 816, 512, 16, 0.5],
     'klee2': [512, 832, 128, 128, 0.06], 'wegerich': [640, 832, 128, 128, 0.11], 'moos3': [768, 832, 192, 192, 0.09], 'puenktchen': [960, 832, 64, 64, 0.05], 'rinde': [512, 960, 256, 64, 0.16],
     'halm': [960, 896, 64, 128, 0.012],
@@ -234,7 +235,6 @@ def schmutz():
         A = np.zeros((h, w))
         for cx, b, l, k in ((0, 5.5, 0.95, 0.75), (-5, 2.2, 0.6, 0.5), (6, 1.8, 0.75, 0.5), (1, 2.0, 1.0, 0.6)): A = np.maximum(A, np.exp(-((x - c - cx * st(0, 0.2, t)) / (b * (0.75 + 0.5 * t)))**2) * st(l, 0.02, t) * k)
         A = A * (0.8 + 0.2 * rau(h, w, 1.6, False)); leg(name, ton((84, 38, 16), (150, 84, 38), t * 0.6 + 0.3 + 0.12 * rau(h, w, 2, False)), A * rand(h, w, 2), None, np.full((h, w), 0.95))
-    h, w = groesse('staub'); y, x = raster(h, w); r = np.maximum(abs(x / w - 0.5), abs(y / h - 0.5)) * 2; leg('staub', ton((150, 138, 116), (190, 178, 152), 0.5 + 0.3 * rau(h, w, 0.8)), st(-0.9, 1.9, fbm(h, w, 14, 4)) * st(1, 0.5, r) * 0.5, None, np.full((h, w), 0.98))
     h, w = groesse('klecks'); y, x = raster(h, w); a = np.arctan2(y - 30, x - 30); r = np.hypot(x - 30, y - 30); R = 12 + 2.6 * np.cos(5 * a + 1) + 1.8 * np.cos(9 * a); A = st(R + 1, R - 1, r); d2 = np.hypot((x - 34) / 2.4, (y - 50) / 7); A = np.maximum(A, st(1.1, 0.8, d2)); kern = st(6.5, 3, np.hypot(x - 28, y - 29)); leg('klecks', ton((224, 222, 208), (76, 72, 52), kern * 0.9 + 0.06 * rau(h, w, 1)), A * 0.93, 1.6 * A, np.full((h, w), 0.7))
 
 
@@ -300,10 +300,10 @@ def blaetter():
     apfel = lambda t: 31 * np.sin(np.pi * t ** 0.78) ** 0.72 * (1 - 0.035 * ((t * 30) % 1)) + 0.4
     blatt('blatt3', achse(apfel, 160), adern(8, lambda t: apfel(t) * 0.8, hoch=0.8), [(66, 103, 63, 121, 1.8, 1.5)])
     # maple: five lobes round the stalk's foot
-    lob = [(-2.25, 30, 0.42), (-1.12, 47, 0.40), (0, 55, 0.42), (1.12, 47, 0.40), (2.25, 30, 0.42)]; P = []
+    lob = [(-2.2, 31, 0.62), (-1.1, 48, 0.6), (0, 56, 0.6), (1.1, 48, 0.6), (2.2, 31, 0.62)]; P = []
     for i in range(361):
-        a = np.pi * (-0.86 + 1.72 * i / 360); r = 13.0
-        for c, l, b in lob: q = (a - c) / b; r = max(r, l * max(0, 1 - abs(q) ** 1.15) * (1 - 0.07 * (0.5 + 0.5 * np.cos(q * 13))))
+        a = np.pi * (-0.86 + 1.72 * i / 360); r = 17.0
+        for c, l, b in lob: q = (a - c) / b; r = max(r, l * max(0, 1 - abs(q) ** 1.5) * (1 - 0.13 * (0.5 + 0.5 * np.cos(q * 9.4)) * (abs(q) > 0.12)))
         P.append((mx + r * np.sin(a), 74 - r * np.cos(a)))
     L = [(mx, 74, mx + 0.9 * l * np.sin(c), 74 - 0.9 * l * np.cos(c), 1.3, 0.4) for c, l, b in lob] + [(mx + 0.5 * l * np.sin(c), 74 - 0.5 * l * np.cos(c), mx + 0.72 * l * np.sin(c + s * 0.24), 74 - 0.72 * l * np.cos(c + s * 0.24), 0.6, 0.3) for c, l, b in lob for s in (-1, 1)]; blatt('blatt4', P, L, [(64, 74, 61, 119, 1.7, 1.4)])
 
@@ -379,8 +379,24 @@ def kleines():
     A = st(0.15, 0.9, H); C = ton((26, 28, 30), (150, 158, 164), st(0.1, 0.9, H / 6.5) * 0.5); leg('tropfen', C, A * (0.34 + 0.2 * st(3, 0, H)), H * 1.7, np.full((h, w), 0.05))
 
 
+def graeser():
+    # a tuft seen from the side: blades from one foot, each bent its own way, the back ones darker
+    for name, n, seed in (('gras1', 15, 1), ('gras2', 12, 2)):
+        h, w = groesse(name); y, x = raster(h, w); C = np.zeros((h, w, 3)); A = np.zeros((h, w)); H = np.zeros((h, w)); q = np.random.default_rng(seed)
+        for k in range(n):
+            f = 64 + q.normal(0, 7); nei = q.normal(0, 0.42) + (f - 64) * 0.03; l = q.uniform(52, 122) * (0.72 + 0.28 * k / n); bi = q.uniform(-0.5, 0.9) * np.sign(nei or 1); br = q.uniform(2.0, 3.7)
+            t = clip((h - 1 - y) / l, 0, 1.001); mitte = f + l * (nei * t + 0.42 * bi * t * t); b = br * (1 - t ** 1.7) * st(0, 0.05, t + 0.05) * (1 / np.sqrt(1 + 0.0)); d = (x - mitte) / np.sqrt(1 + (nei + 0.84 * bi * t) ** 2); a = st(b + 0.75, b - 0.65, abs(d)) * (t < 1) * (b > 0.25)
+            g = 0.36 + 0.5 * t + 0.3 * k / n + 0.2 * (d / br) * np.sign(nei or 1); c = ton((30, 48, 16), (134, 164, 70), g); sp = st(0.82, 1.0, t) * q.uniform(0, 0.8); c = c * (1 - sp[..., None]) + np.array([168, 156, 88]) / 255 * sp[..., None]; rippe = st(0.7, 0.1, abs(d)) * 0.16; c = c * (1 + rippe)[..., None]
+            m = a > 0.35; C = np.where(m[..., None], c, C); H = np.where(m, 2.6 * abs(d) / br + 0.5 * k / n, H); A = np.maximum(A, a)
+        A[:, :2] = A[:, -2:] = 0; A[:2] = 0; leg(name, C, A, H, np.full((h, w), 0.6))
+    h, w = groesse('loewe'); y, x = raster(h, w); C = np.zeros((h, w, 3)); A = np.zeros((h, w)); H = np.zeros((h, w))
+    for k in range(11):
+        b = k * 2.4 + rng.uniform(-0.2, 0.2); l = rng.uniform(20, 29); u = (x - 32) * np.cos(b) + (y - 32) * np.sin(b); v = -(x - 32) * np.sin(b) + (y - 32) * np.cos(b); t = clip(u / l, 0, 1); br = (1.0 + 5.2 * t ** 0.9 * st(1.02, 0.8, t)) * (0.62 + 0.38 * (((t * 5.2) % 1) ** 0.8)); a = st(br + 0.7, br - 0.7, abs(v)) * (u > 0) * (u < l); c = ton((46, 72, 24), (112, 146, 56), 0.5 + 0.25 * v / 5 + 0.25 * st(0.8, 0.2, abs(v))) * (0.72 + 0.28 * k / 10); m = a > 0.4; C = np.where(m[..., None], c, C); A = np.maximum(A, a); H = np.where(m, 1.6 * abs(v) / 4 + 0.3 * k, H)
+    C, A = mit_schatten(A, C, 0.55, 1.4, 2, 1.8); leg('loewe', C, A * rand(h, w, 2), H, np.full((h, w), 0.64))
+
+
 def alles():
-    moose(); algen(); flechten(); hirn(); risse(); ast(); harz(); kanten(); schmutz(); verbinder(); blaetter(); kleines()
+    moose(); algen(); flechten(); hirn(); risse(); ast(); harz(); kanten(); schmutz(); verbinder(); blaetter(); kleines(); graeser()
 
 
 def packen():

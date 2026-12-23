@@ -26,7 +26,7 @@ test('a screw only where wood lies on wood: a board under its head, a timber thi
     ['sitzpavillon', {}],
   ]) {
     const { A, K } = bau(typ, o),
-      S = A.D.filter(d => SCHRAUBE.has(d.z)),
+      S = A.D.filter(d => SCHRAUBE.has(d.z) && !d.be), // (be: on a plate of metal, tested below)
       holz = K.filter(k => k.a === 'holz' || k.a === 'lack');
     assert.ok(S.length > 12, `${typ}: some at all (${S.length})`);
     for (const d of S) {
@@ -140,4 +140,34 @@ test('dew: a clear still June morning until about nine, none under cloud, in win
   assert.equal(w({ monat: 0 }).tau, 0);
   assert.ok(w({ regen: 1 }).tau === 0 && w({ regen: 1 }).nass === 1);
   assert.ok(w({ h: 8 }).morgen > 0.5 && w({ h: 13 }).morgen === 0);
+});
+
+test('the boards of a sheet where its picture has them, also when the picture runs the other way', () => {
+  const a = GBNAH.bretter('fassV', -0.3, 0.3),
+    w = 1.8 / 21;
+  assert.ok(a.length >= 7 && a.every(([p, q]) => q - p < w + 1e-9));
+  assert.ok(
+    a.some(([p]) => Math.abs(p) < 1e-9),
+    'a seam at the picture’s zero'
+  );
+  const b = GBNAH.bretter('fassV', -0.3, 0.3, { o: 0.02, s: -1 });
+  assert.ok(
+    b.some(([p, q]) => Math.abs(p - 0.02) < 1e-9 || Math.abs(q - 0.02) < 1e-9),
+    'mirrored: the zero lies 2 cm to the other side'
+  );
+});
+
+test('brackets below the beam, shoes on the footing, pegs in the braces – on open structures, not on the studs of a wall', () => {
+  const { A, K } = bau('sitzpavillon', {});
+  assert.ok(A.W.length >= 12, 'plates ' + A.W.length);
+  assert.ok(A.D.filter(d => d.z === 'bolzen').length >= 8 && A.D.filter(d => d.z === 'dollen').length >= 4);
+  // every plate lies against wood or concrete: a point just behind one of its broad sides is inside a body
+  for (const w of A.W) {
+    const i = w.h.indexOf(Math.min(...w.h));
+    assert.ok(
+      [1, -1].some(s => K.some(k => k.drin(add(w.c, w.e[i], s * (w.h[i] + 0.006))))) || w.h[i] < 0.0013,
+      'a plate in the air ' + w.c.map(v => v.toFixed(2))
+    );
+  }
+  assert.equal(bau('laube', {}).A.W.length, 0, 'none in the walls of a house');
 });

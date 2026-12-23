@@ -27,6 +27,7 @@ export const GBNAH = (() => {
       'w_balken',
       'kiste',
       'gel_pflock',
+      'grauholz', // (render/nah_heute.js: weathered boards of today)
     ]),
     LACK = new Set(['fassV', 'fassH', 'trim', 'trimw', 'weiss']),
     STEIN = new Set([
@@ -40,8 +41,9 @@ export const GBNAH = (() => {
       'w_stein2',
       'w_stein3',
       'ofenstein',
+      'putz',
     ]),
-    METALL = new Set(['stahl', 'zink', 'anthrazit', 'zaunpf', 'ofen']);
+    METALL = new Set(['stahl', 'zink', 'anthrazit', 'zaunpf', 'ofen', 'blechwand']);
   const art = m =>
     HOLZ.has(m)
       ? 'holz'
@@ -119,6 +121,12 @@ export const GBNAH = (() => {
         s = norm(cross(e, up)),
         o = cross(s, e);
       quader(K, mal(add(p.von, p.bis), 0.5), [e, s, o], [l / 2, p.q[0] / 2, p.q[1] / 2], 'x');
+    } else if (p.t === 'kiste') {
+      // a box read back from a merged mesh (render/nah_heute.js): its own axes, how its picture lies
+      quader(K, p.c, p.e, p.h, p.g);
+      K.nut = p.nut;
+      K.farbe = p.farbe;
+      if (p.g != null && /^fass/.test(p.m) && K.B > 0.2 && K.L > 0.2) K.tafel = true;
     } else if (p.t === 'prism') prisma(K, p);
     else return null;
     return K;
@@ -132,10 +140,10 @@ export const GBNAH = (() => {
       dick = min(h[0], h[1], h[2]),
       kd = h.indexOf(dick),
       mitt = 3 - lang - kd;
-    let gr = g === 'x' ? 0 : g === 'y' ? 1 : g === 'z' ? 2 : lang;
+    let gr = g === 'x' ? 0 : g === 'y' ? 1 : g === 'z' ? 2 : typeof g === 'number' ? g : lang;
     // (a sheet of boards says which way they run; a single timber's grain runs along it whatever its picture)
     const tafel = h[mitt] > 0.17 && dick < 0.03;
-    if (!tafel) gr = lang;
+    if (!tafel && typeof g !== 'number') gr = lang;
     K.lang = gr;
     K.dick = kd;
     K.tafel = tafel;
@@ -305,7 +313,15 @@ export const GBNAH = (() => {
     boden: [0.001, 0.122, 0.241, 0.35, 0.458, 0.56, 0.662, 0.774, 0.883, 1.001],
   };
   // the boards of a sheet between a and b (across the grain): [[from, to] …]
-  function bretter(m, a, b) {
+  // nut: { o: the picture's coordinate at the middle of a..b, s: which way it grows } when it is not the thing's own
+  function bretter(m, a, b, nut = null) {
+    if (nut) {
+      const h = (b - a) / 2,
+        c = (a + b) / 2;
+      return bretter(m, nut.o - h, nut.o + h).map(([p, q]) =>
+        nut.s > 0 ? [c + p - nut.o, c + q - nut.o] : [c - (q - nut.o), c - (p - nut.o)]
+      );
+    }
     const N = NUTEN[m],
       out = [];
     if (!N) return [[a, b]];
@@ -434,8 +450,9 @@ export const GBNAH = (() => {
   // B: what GBBAU.build gives (parts, doors, foot, o); o: { az, alter: 0 … 1 (0 new, 1 thirty years), monat 0 … 11, key }
   function* erzeuge(B, o = {}) {
     const az = o.az || 0,
-      alter = o.alter == null ? { neu: 0.32, grau: 0.72, moos: 1 }[(B.o && B.o.alter) || 'neu'] || 0.32 : o.alter,
-      rnd = zufall(o.key || B.typ || 'nah'),
+      alter = o.alter == null ? { neu: 0.4, grau: 0.75, moos: 1 }[(B.o && B.o.alter) || 'neu'] || 0.4 : o.alter,
+      key = o.key || B.typ || 'nah',
+      rnd = zufall(key),
       D = [],
       F = [],
       W = [], // brackets, hangers, hinges: { t: 'winkel' …, p, n, u, w, h }
@@ -456,7 +473,7 @@ export const GBNAH = (() => {
       // outside or in a room: a point under a roof with walls round it counts as inside (houses only)
       foot = B.foot || {},
       haus = B.facts && B.facts.geschlossen,
-      drinnen = q => haus && abs(q[0]) < foot.hx - 0.03 && abs(q[1]) < foot.hy - 0.03 && q[2] > 0.12,
+      drinnen = o.drinnen || (q => haus && abs(q[0]) < foot.hx - 0.03 && abs(q[1]) < foot.hy - 0.03 && q[2] > 0.12),
       tueren = (B.doors || []).map(d => ({
         d,
         x: d.ay ? d.x : d.x + (d.dir * d.w) / 2,
@@ -533,7 +550,7 @@ export const GBNAH = (() => {
             t: innen ? [0.8, 0.8, 0.8] : null,
             r: 3.8,
             l: 3,
-            me: z === 'nagelalt' ? 0.25 : 0.8,
+            me: z === 'nagelalt' ? 0.1 : 0.3,
           });
           aus.n.schrauben++;
           // rust runs from old nails, on a wall and outside
@@ -554,13 +571,15 @@ export const GBNAH = (() => {
         }
       }
     }
+    yield* beschlaege(L, G, D, W, aus, zufall(key + ':b'), { frei, haus });
+    if (o.heute) yield* wandnaegel(L, D, aus, zufall(key + ':n'), { platz, drinnen, alter });
     yield aus;
     // ---- sawn ends, cracks, worn edges, resin ----
     k = 0;
     for (const K of L) {
       if (++k % 16 === 0) yield aus;
       if (K.a !== 'holz' || (K.tafel && K.m !== 'boden')) continue;
-      const grau = K.m === 'boden' || K.m === 'gel_palisade';
+      const grau = K.m === 'boden' || K.m === 'gel_palisade' || K.m === 'grauholz';
       for (const f of K.F) {
         if (f.stirn && !K.tafel && !f.kappe) {
           const w = f.hu * 2,
@@ -652,8 +671,17 @@ export const GBNAH = (() => {
       if (K.e && !K.tafel && K.D > 0.018 && K.L > 0.25 && K.L < 6) kante(K, D, rnd, weg, alter, grau);
     }
     yield aus;
-    yield* wetter(L, G, D, aus, rnd, { az, alter, nord, weg, frei, drinnen, B });
-    yield* weben(L, G, F, D, aus, rnd, {
+    yield* wetter(L, G, D, aus, zufall(key + ':w'), {
+      az,
+      alter,
+      nord,
+      weg,
+      frei,
+      drinnen,
+      B,
+      monat: o.monat == null ? 5 : o.monat,
+    });
+    yield* weben(L, G, F, D, aus, zufall(key + ':s'), {
       az,
       alter,
       nord,
@@ -665,6 +693,211 @@ export const GBNAH = (() => {
       monat: o.monat == null ? 5 : o.monat,
     });
     return aus;
+  }
+  // ---------------- what a carpenter screws on: post shoes, angle brackets, joist hangers, pegs in the braces ----------------
+  // a plate of metal: { c, e: [three axes], h: [half sizes] } into W (render/nah.js makes one small mesh of them), its screws into D
+  function* beschlaege(L, G, D, W, aus, rnd, { frei, haus }) {
+    const waag = K => {
+        const a = K.achse || (K.e && K.e[K.lang]);
+        return a && abs(a[2]) < 0.35 ? a : null;
+      },
+      kopf = (z, p, n, u, g, t = null) => {
+        const w = rnd() * 2 * PI;
+        D.push({
+          z,
+          p,
+          n,
+          u: add(mal(u, Math.cos(w)), cross(n, u), Math.sin(w)),
+          w: g,
+          h: g,
+          a: 1,
+          t,
+          r: 4.6,
+          l: 3,
+          me: 0.3,
+          be: 1, // on a plate
+        });
+      },
+      platte = (c, e, h) => W.push({ c, e, h }),
+      // a post one can walk round: open on three sides at least at half its height
+      freistehend = K =>
+        K.F.filter(f => !f.stirn && frei(add(f.c, Z, -0.05), f.n, K, 0.05) && frei(add(f.c, Z, 0.25), f.n, K, 0.05))
+          .length > 2;
+    let k = 0;
+    for (const K of L) {
+      if (++k % 14 === 0) yield aus;
+      if ((K.a !== 'holz' && K.a !== 'lack') || K.tafel) continue;
+      // ---- upright posts that stand free (not the studs in a house's wall) ----
+      if (
+        K.e &&
+        abs(K.e[K.lang][2]) > 0.99 &&
+        K.D > 0.064 &&
+        K.D < 0.24 &&
+        K.L > 0.9 &&
+        !(haus && !/Veranda/.test(K.bt)) &&
+        freistehend(K)
+      ) {
+        const oben = K.e[K.lang][2] > 0 ? K.e[K.lang] : mal(K.e[K.lang], -1),
+          a = (K.lang + 1) % 3,
+          b = (K.lang + 2) % 3,
+          kopfp = add(K.c, oben, K.h[K.lang]),
+          fuss = add(K.c, oben, -K.h[K.lang]),
+          B = G.in(add(kopfp, oben, 0.012), K),
+          F = G.in(add(fuss, oben, -0.012), K);
+        // on concrete: a steel shoe, two cheeks with a bolt through each
+        if (F && F.a === 'stein') {
+          const q = rnd.oft(0.5) ? a : b,
+            o = q === a ? b : a;
+          platte(add(fuss, oben, 0.0025), [K.e[q], K.e[o], oben], [K.h[q] + 0.012, K.h[o] + 0.006, 0.0025]);
+          for (const s of [-1, 1]) {
+            const n = mal(K.e[q], s),
+              m = add(add(fuss, oben, 0.062), n, K.h[q] + 0.002);
+            if (!frei(add(m, n, 0.004), n, K, 0.004)) continue;
+            platte(m, [n, K.e[o], oben], [0.002, min(0.03, K.h[o] * 0.7), 0.058]);
+            for (const z of [-0.022, 0.03]) kopf('bolzen', add(add(m, oben, z), n, 0.0045), n, K.e[o], 0.03);
+          }
+        }
+        // a beam lies on it: brackets in the two corners below the beam, where no brace is in the way
+        const r = B && (B.a === 'holz' || B.a === 'lack') ? waag(B) : null;
+        if (r) {
+          const q = abs(dot(r, K.e[a])) > 0.98 ? a : abs(dot(r, K.e[b])) > 0.98 ? b : -1;
+          if (q >= 0) {
+            const o = q === a ? b : a;
+            for (const s of [-1, 1]) {
+              const n = mal(K.e[q], s),
+                w = K.e[o],
+                ecke = add(kopfp, n, K.h[q]);
+              // (the beam goes on over the corner; nothing in it)
+              if (
+                !B.drin(add(add(ecke, n, 0.07), oben, 0.01)) ||
+                G.in(add(add(ecke, n, 0.03), oben, -0.03), null) ||
+                G.in(add(add(ecke, n, 0.012), oben, -0.07), null)
+              )
+                continue;
+              const br = min(0.02, K.h[o] * 0.62);
+              platte(add(add(ecke, oben, -0.045), n, 0.00125), [n, w, oben], [0.00125, br, 0.045]);
+              platte(add(add(ecke, oben, -0.00125), n, 0.045), [n, w, oben], [0.045, br, 0.00125]);
+              // its rib
+              const d1 = norm(add(n, oben, 1));
+              platte(
+                add(add(ecke, oben, -0.012), n, 0.012),
+                [d1, w, norm(add(n, oben, -1))],
+                [0.0012, br * 0.3, 0.016]
+              );
+              [
+                [-0.024, 0.5],
+                [-0.05, -0.5],
+                [-0.077, 0.45],
+              ].forEach(([z, y]) => {
+                kopf('torx', add(add(add(ecke, oben, z), w, y * br), n, 0.0032), n, w, 0.0105);
+                kopf('torx', add(add(add(ecke, n, -z), w, -y * br), oben, -0.0032), mal(oben, -1), w, 0.0105);
+              });
+            }
+          }
+        }
+      }
+      // ---- a level timber whose end meets the side of another one: a hanger (floors and roofs only, not the rails of a wall) ----
+      if (K.e && waag(K) && abs(K.e[K.lang][2]) < 0.02 && K.D > 0.035 && !haus) {
+        const e = K.e[K.lang],
+          hoch = K.e.findIndex((q, i) => i !== K.lang && abs(q[2]) > 0.98);
+        if (hoch >= 0 && K.h[hoch] > 0.042) {
+          const quer = 3 - K.lang - hoch;
+          for (const s of [-1, 1]) {
+            const n = mal(e, s),
+              ende = add(K.c, n, K.h[K.lang]),
+              T = G.in(add(ende, n, 0.012), K);
+            if (!T || T.a !== 'holz' || T.D < 0.035 || !waag(T) || abs(dot(waag(T), e)) > 0.2) continue;
+            const hh = K.h[hoch] * 0.72,
+              m = add(ende, Z, -K.h[hoch] + hh);
+            for (const t of [-1, 1]) {
+              const w = mal(K.e[quer], t),
+                c1 = add(add(m, w, K.h[quer] + 0.001), n, -0.026);
+              if (!frei(c1, w, K, 0.004)) continue;
+              platte(c1, [n, w, Z], [0.026, 0.001, hh]);
+              const c2 = add(add(m, w, K.h[quer] + 0.018), n, -0.001);
+              if (T.drin(add(c2, n, 0.006))) platte(c2, [n, w, Z], [0.001, 0.018, hh]);
+              for (const z of [-0.6, 0, 0.6]) {
+                kopf('nagel', add(add(c1, Z, z * hh), w, 0.0018), w, Z, 0.008);
+                if (T.drin(add(c2, n, 0.006)))
+                  kopf('nagel', add(add(c2, Z, z * hh + 0.008), n, -0.0018), mal(n, -1), Z, 0.008);
+              }
+            }
+          }
+        }
+      }
+      // ---- a brace: tenon and mortise, held by a peg through the post and one through the beam ----
+      if (K.balken && /Kopfband|Strebe/.test(K.bt)) {
+        for (const s of [-1, 1]) {
+          const r = mal(K.achse, s),
+            E = add(K.c, r, K.L * 0.5 - 0.02),
+            T = G.in(add(E, r, 0.05), K);
+          if (!T || !T.e) continue;
+          const A = K.p.ax === 'x' ? X : Y,
+            i = T.e.findIndex(q => abs(dot(q, A)) > 0.98);
+          if (i < 0) continue;
+          for (const t of [-1, 1]) {
+            const n = mal(A, t),
+              q0 = add(E, r, 0.052),
+              q = add(q0, n, dot(T.c, n) + T.h[i] - dot(q0, n));
+            if (!T.drin(add(q, n, -0.004)) || !frei(q, n, T, 0.005)) continue;
+            D.push({
+              z: 'dollen',
+              p: q,
+              n,
+              u: norm(cross(Z, n)),
+              w: 0.0215,
+              h: 0.0215,
+              a: 1,
+              t: [rnd.r(0.8, 1), rnd.r(0.74, 0.95), rnd.r(0.7, 0.9)],
+              r: 5,
+              l: 3,
+            });
+          }
+        }
+      }
+    }
+    yield aus;
+  }
+  // the cladding of a house of today is one box a wall, its frame is not modelled: studs stand every 62 cm (counted along the wall, so that the row
+  // goes on over the openings), rails every 80 cm of height, both at the edges of each piece – painted over with the boards, some bleeding rust
+  function* wandnaegel(L, D, aus, rnd, { platz, drinnen, alter }) {
+    for (const K of L) {
+      if (!K.tafel || (K.m !== 'fassV' && K.m !== 'fassH') || !K.e) continue;
+      yield;
+      for (const f of K.F) {
+        if (!f.breit || abs(f.n[2]) > 0.3) continue;
+        const senk = abs(f.u[2]) > 0.5; // the boards stand upright: rails hold them
+        if (drinnen(add(f.c, f.n, 0.05))) continue;
+        const o = dot(f.c, f.u),
+          st = senk ? 0.8 : 0.62,
+          R = [-f.hu + 0.045, f.hu - 0.045];
+        for (let k = ceil((o - f.hu + 0.2) / st); k * st < o + f.hu - 0.2; k++) R.push(k * st - o);
+        const BR = bretter(K.m, -f.hv, f.hv, K.nut),
+          t = K.farbe ? K.farbe.map(v => clamp(v * 1.05, 0.05, 1.6)) : [1, 1, 1];
+        for (const r of R)
+          for (const [a, b] of BR) {
+            if (b - a < 0.05 || abs(r) > f.hu) continue;
+            const q = add(add(f.c, f.u, r + rnd.r(-0.004, 0.004)), f.v, (a + b) / 2 + rnd.r(-0.004, 0.004));
+            if (!platz(q, f, K)) continue;
+            D.push({ z: 'nagel', p: q, n: f.n, u: f.u, w: 0.0092, h: 0.0092, a: 0.92, t, r: 3.6, l: 3, me: 0.05 });
+            aus.n.schrauben++;
+            if (rnd.oft(0.16 * alter)) {
+              const h = rnd.r(0.03, 0.12);
+              D.push({
+                z: rnd.oft(0.5) ? 'rost1' : 'rost2',
+                p: add(q, Z, -h / 2 - 0.002),
+                n: f.n,
+                u: norm(cross(Z, f.n)),
+                w: 0.013 + rnd() * 0.01,
+                h,
+                a: rnd.r(0.3, 0.75),
+                r: 3.8,
+                l: 2,
+              });
+            }
+          }
+      }
+    }
   }
   function kante(K, D, rnd, weg, alter, grau) {
     const g = K.lang,
@@ -710,13 +943,125 @@ export const GBNAH = (() => {
   function* wetter(L, G, D, aus, rnd, o) {
     const { alter, nord, weg, drinnen, B } = o;
     let k = 0;
+    // the seal round a pane: a dark bead of rubber where the glass meets its frame, on both sides
+    function dichtung(K) {
+      if (!K.e || K.D > 0.03 || K.B < 0.12) return;
+      for (const f of K.F)
+        if (f.breit)
+          for (const [r, hr, q, hq] of [
+            [f.u, f.hu, f.v, f.hv],
+            [f.v, f.hv, f.u, f.hu],
+          ])
+            for (const s of [-1, 1])
+              D.push({
+                z: 'dichtung',
+                p: add(f.c, q, s * (hq - 0.0032)),
+                n: f.n,
+                u: mal(r, s),
+                w: hr * 2,
+                h: 0.0072,
+                a: 1,
+                r: 4.4,
+                l: 1,
+              });
+    }
+    // what lies on a level top under the open sky or a roof: dew and drops, a leaf on the table, a snail's trail across a slab, a bird's greeting
+    function liegt(K) {
+      const f = K.F.find(q => q.n[2] > 0.97 && !q.stirn) || K.F.find(q => q.n[2] > 0.97);
+      if (!f || f.c[2] > 2.6 || f.hu < 0.02 || f.hv < 0.012 || drinnen(add(f.c, Z, 0.05))) return;
+      const A = f.hu * f.hv * 4,
+        ort = m => add(add(f.c, f.u, rnd.r(-1, 1) * max(0, f.hu - m)), f.v, rnd.r(-1, 1) * max(0, f.hv - m)),
+        dreh = () => {
+          const d = rnd() * 2 * PI;
+          return add(mal(f.u, Math.cos(d)), f.v, Math.sin(d));
+        };
+      for (const [sw, dichte] of [
+        [2, 38],
+        [3, 60],
+      ])
+        for (let i = min(70, A * dichte + rnd()) | 0; i > 0; i--) {
+          const g = min(rnd.r(0.018, 0.036), f.hv * 2),
+            q = ort(g / 2);
+          if (weg(q, Z, K))
+            D.push({ z: 'tropfen', p: q, n: f.n, u: dreh(), w: g, h: g, a: rnd.r(0.7, 1), r: 2.7, l: 4, s: sw });
+        }
+      if (K.a === 'metall' || K.a === 'dach') return;
+      const tisch = /Möbel|Sitz|Tisch|Platte/.test(K.bt) || K.m === 'moebel',
+        m = o.monat;
+      // leaves: a few in summer, many in October – as many as a hand has not wiped off
+      const laub = [0.5, 0.4, 0.3, 0.3, 0.35, 0.45, 0.45, 0.6, 1.6, 4.5, 4, 1.2][m];
+      for (let i = (A * laub * (tisch ? 0.8 : 1) + rnd()) | 0; i > 0; i--) {
+        const g = rnd.r(0.045, 0.095),
+          q = ort(0.02);
+        if (!weg(q, Z, K)) continue;
+        const h =
+          m > 7 && m < 11
+            ? rnd.oft(0.5)
+              ? [1, 0.8, 0.32]
+              : [0.85, 0.45, 0.2]
+            : m > 3 && m < 8
+              ? rnd.oft(0.5)
+                ? [0.5, 0.62, 0.26]
+                : [0.8, 0.66, 0.34]
+              : [0.6, 0.42, 0.27];
+        D.push({
+          z: 'blatt' + (1 + floor(rnd() * 3.4)),
+          p: q,
+          n: norm([rnd.r(-0.12, 0.12), rnd.r(-0.12, 0.12), 1]),
+          u: dreh(),
+          w: g,
+          h: g,
+          a: 1,
+          t: h,
+          r: 6,
+          l: 4,
+          hoch: 0.003,
+        });
+      }
+      if (rnd.oft(min(0.3, A * 0.12)))
+        D.push({ z: 'klecks', p: ort(0.03), n: f.n, u: dreh(), w: 0.032, h: 0.032, a: 0.95, r: 4, l: 2 });
+      if (rnd.oft(min(0.1, A * 0.03)))
+        D.push({
+          z: 'feder',
+          p: ort(0.03),
+          n: f.n,
+          u: dreh(),
+          w: 0.075,
+          h: 0.037,
+          a: 1,
+          t: [0.9, 0.9, 0.92],
+          r: 4.5,
+          l: 4,
+          hoch: 0.003,
+        });
+      // the trail of a snail that went over it by night
+      if (f.c[2] < 0.5 && A > 0.05 && rnd.oft(min(0.5, A * 0.5))) {
+        const w = min(0.6, f.hu * 1.8);
+        D.push({
+          z: 'schnecke',
+          p: ort(0.1),
+          n: f.n,
+          u: norm(add(f.u, f.v, rnd.r(-0.5, 0.5))),
+          w,
+          h: w / 8,
+          a: 1,
+          r: 5,
+          l: 4,
+          s: 4,
+        });
+      }
+    }
     const gruen = (hell = 1) => {
       const t = rnd.r(0.72, 1.12) * hell;
       return [t * rnd.r(0.92, 1.1), t, t * rnd.r(0.8, 1.05)];
     };
     for (const K of L) {
       if (++k % 10 === 0) yield aus;
-      if (K.a === 'glas' || K.a === 'metall') continue;
+      if (K.a !== 'glas') liegt(K);
+      if (K.a === 'glas' || K.a === 'metall') {
+        if (K.a === 'glas') dichtung(K);
+        continue;
+      }
       const stein = K.a === 'stein',
         dach = K.a === 'dach';
       for (const f of K.F) {
@@ -736,7 +1081,7 @@ export const GBNAH = (() => {
           hh = abs(dot(f.u, hoch)) * f.hu + abs(dot(f.v, hoch)) * f.hv,
           unten = z - hh;
         // ---- the foot of a wall: splashes of soil all round, moss and algae only where it stays damp ----
-        if (senk && unten < 0.34 && hw > 0.05 && (stein || K.a === 'lack' || K.a === 'holz') && hh > 0.03) {
+        if (senk && unten < 0.42 && hw > 0.05 && (stein || K.a === 'lack' || K.a === 'holz') && hh > 0.03) {
           const top = min(hh * 2, 0.24 - max(0, unten) * 0.35);
           if (top > 0.05 && hw * 2 > 0.12)
             for (let a = -hw; a < hw - 0.02; a += 0.6) {
@@ -914,11 +1259,8 @@ export const GBNAH = (() => {
           });
         }
       }
-      // ---- the seal round a pane ----
-      if (K.a === 'glas' && /Scheibe|scheibe/.test(K.bt) && K.e) {
-        /* drawn by the frame */
-      }
     }
+    yield aus;
     // stones of a wall: their triangles tell where they face
     k = 0;
     for (const p of B.parts) {
@@ -1103,38 +1445,34 @@ export const GBNAH = (() => {
     const setze = (q, r) => !tuer(q, r);
     // a) the angle between a brace, its post and the beam: the garden spider's favourite place
     const streben = L.filter(K => /Kopfband|Strebe/.test(K.bt) && K.balken);
-    for (const K of streben) {
-      yield aus;
-      if (!rnd.oft(0.42 * viel) || n > 7) continue;
+    const strebennetz = K => {
       // the brace runs from low at the post to high at the beam: the web hangs in the triangle above it, inside the corner
       const d = K.achse[2] < 0 ? mal(K.achse, -1) : K.achse, // up along the brace
         quer = [d[0], d[1], 0],
         l = hypot(quer[0], quer[1]) || 1,
         hin = mal(quer, 1 / l), // level, away from the post
-        ecke = add(add(K.c, hin, -K.L * 0.5 * l), Z, K.L * 0.5 * d[2]); // post meets beam
-      const R = min(0.17, K.L * 0.24),
-        c = add(add(ecke, hin, R * 1.12), Z, -R * 1.12);
-      if (!setze(c, R) || G.in(c, null)) continue;
-      aus.netze.push({ c, n: norm(cross(hin, Z)), R });
+        ecke = add(add(K.c, hin, -K.L * 0.5 * l), Z, K.L * 0.5 * d[2]), // post meets beam
+        R = min(0.17, K.L * 0.24),
+        c = add(add(ecke, hin, R * 1.12), Z, -R * 1.12),
+        nn = norm(cross(hin, Z));
+      if (!setze(c, R) || G.in(c, null)) return false;
+      aus.netze.push({ c, n: nn, R });
       rad(F, c, hin, Z, R, rnd, a => {
         // cut by the brace: the lower right half ends at its line
         const q = (Math.cos(a) - Math.sin(a)) * Math.SQRT1_2;
         return q > 0.12 ? min(1, 0.62 / q) * 0.98 : 1.04;
       });
+      // the spider sits head down on the hub
       if (rnd.oft(0.5))
-        D.push({
-          z: 'spinne',
-          p: add(c, cross(hin, Z), 0.002),
-          n: norm(cross(hin, Z)),
-          u: [0, 0, -1],
-          w: 0.022,
-          h: 0.022,
-          a: 1,
-          r: 3,
-          l: 4,
-        });
-      n++;
+        D.push({ z: 'spinne', p: add(c, nn, 0.002), n: nn, u: [0, 0, -1], w: 0.022, h: 0.022, a: 1, r: 3, l: 4 });
+      return true;
+    };
+    for (const K of streben) {
+      yield aus;
+      if (n < 7 && rnd.oft(0.42 * viel) && strebennetz(K)) n++;
     }
+    // (one at least where there are such corners)
+    if (!n && viel === 1) for (const K of streben) if (strebennetz(K) && ++n) break;
     // b) between pales or slats of a fence
     const latten = L.filter(
       K =>

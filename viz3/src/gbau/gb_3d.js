@@ -492,8 +492,9 @@ export const GB3D = (() => {
     const k = key === 'fassV' || key === 'fassH' || key === 'trim' ? key + ':' + F.id : key;
     if (MC[k]) return MC[k];
     let m;
-    if (key === 'fassV') m = boardMat(F.hex, 0.14, true, { wear: 0.08 });
-    else if (key === 'fassH') m = boardMat(F.hex, 0.14, false, { wear: 0.08 });
+    // natur-nah: weathered like the garden's larch (core/mats.js: the same numbers, so its program): soil at the foot, the fine grain close up
+    if (key === 'fassV') m = grime(boardMat(F.hex, 0.14, true, { wear: 0.08 }), 0.42, 0.45, 0.07);
+    else if (key === 'fassH') m = grime(boardMat(F.hex, 0.14, false, { wear: 0.08 }), 0.42, 0.45, 0.07);
     else if (key === 'trim') m = P(F.trim, { roughness: 0.7 });
     else if (key.startsWith('weg_'))
       m = GBWEG3D.mat(key, k => mat(k, {})); // natur-wege
@@ -532,6 +533,7 @@ export const GB3D = (() => {
       m.onBeforeCompile = base.svPrev || THREE.Material.prototype.onBeforeCompile;
       m.customProgramCacheKey = base.svKeyPrev || THREE.Material.prototype.customProgramCacheKey;
       m.color.setRGB(c[0], c[1], c[2]);
+      m.nahK = base.nahK; // natur-nah
     }
     grime(m, ...GRIME_ALT, MOOS[o.alter]);
     m.name = (base.name || key) + ':' + o.alter;
