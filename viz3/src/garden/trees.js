@@ -288,6 +288,7 @@ const GLBT = { fir: [], smalltree: [] };
 export const BAUMLISTE = [];
 // v25-sinn: the shrubs of today, the ones that make room for what is planned (gbau/gb_strauch.js): { kind, x, y, h, r, inst: [[InstancedMesh, i] …], col }
 export const STRAUCHREG = [];
+window.STRAUCHREG = STRAUCHREG;
 window.BAUMLISTE = BAUMLISTE; // (natur-insekten: bees in the fruit trees of today while they are in blossom, tiere/insekten_orte.js)
 // phEnd: the tree is there until that construction phase only (a tree of today where the plan builds) – own group, collider until then
 // idx: the index of a tree of today in S0.trees (garten-bestand: BAUMREG)

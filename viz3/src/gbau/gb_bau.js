@@ -329,51 +329,23 @@ export const GBBAU = (() => {
         K.teil('Dachrinne', i);
         K.pipe('zink', R.ax, c, len + 0.04, 0.06, { half: true });
         K.fl('Regen', 'Dachrinne (halbrund, Zink)', len + 0.04, 'm');
-        if (i === 0) {
-          // downpipe at the rear end of this gutter, the barrel below it
+        {
+          // downpipe at the rear end of this gutter, the barrel below it (v25-sinn: one on each side – the water of the other half ran over its gutter's end,
+          // and without a water main every litre counts)
           const ae = R.a0 + 0.12,
             p = R.ax === 'y' ? [bg, ae] : [ae, bg],
             zb = 0.95;
-          K.teil('Fallrohr');
+          K.teil('Fallrohr', i ? '2' : '');
           K.pipe('zink', 'z', [p[0], p[1], (zg + zb) / 2], zg - zb, 0.035);
           // (v25-sinn: with a narrow eave the butt stood with its rim in the footing – it keeps clear of the wall)
           const weg = Math.max(0.12, R.kind === 'sattel' ? R.half + 0.36 - Math.abs(bg) : 0) * side,
             q = R.ax === 'y' ? [bg + weg, ae] : [ae, bg + weg];
-          K.teil('Regentonne');
+          K.teil('Regentonne', i ? '2' : '');
           K.pipe('tonne', 'z', [q[0], q[1], 0.47], 0.9, 0.3, { r2: 0.27, cap: true });
           K.pipe('tonne', 'z', [q[0], q[1], 0.93], 0.03, 0.31, { cap: true });
           K.col(q[0] - 0.3, q[0] + 0.3, q[1] - 0.3, q[1] + 0.3, 0, 0.95);
           K.fl('Regen', 'Fallrohr', r2(zg - zb), 'm');
           K.fl('Regen', 'Regentonne 200 l', 1, 'Stück');
-        } else {
-          // v25-sinn: the water of the other side needs a way down as well – back to the wall, down along it in two clips, out over a stone into the grass
-          const ae = 0.1 - (R.ax === 'y' ? o.d : o.w) / 2,
-            bw = side * (R.half + 0.058),
-            p = (b, z) => (R.ax === 'y' ? [b, ae, z] : [ae, b, z]),
-            zk = zg - 0.18 - Math.abs(bg - bw) * 0.6,
-            rohr = (a, b, d = 0.07) => K.stab('zink', a, b, [d, d], { rund: 10 });
-          K.teil('Fallrohr', '2');
-          rohr(p(bg, zg - 0.03), p(bg, zg - 0.16));
-          rohr(p(bg, zg - 0.14), p(bw, zk));
-          rohr(p(bw, zk + 0.02), p(bw, 0.21));
-          rohr(p(bw, 0.23), p(bw + side * 0.15, 0.1));
-          for (const z of [zk - 0.12, 0.62]) {
-            rohr(p(bw, z - 0.012), p(bw, z + 0.012), 0.084);
-            rohr(p(bw, z), p(bw - side * 0.06, z), 0.014);
-          }
-          K.teil('Spritzstein');
-          const s0 = bw + side * 0.08,
-            s1 = bw + side * 0.42;
-          // (a flat stone, a little hollow where the water strikes)
-          K.prism('platte', R.ax, ae - 0.13, ae + 0.13, [
-            [s0, -0.02],
-            [s1, -0.02],
-            [s1, 0.026],
-            [bw + side * 0.24, 0.018],
-            [s0, 0.036],
-          ]);
-          K.fl('Regen', 'Fallrohr', r2(zg), 'm');
-          K.fl('Regen', 'Spritzstein unter dem Auslauf', 1, 'Stück');
         }
       });
     }

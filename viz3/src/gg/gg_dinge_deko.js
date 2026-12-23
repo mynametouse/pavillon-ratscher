@@ -303,7 +303,7 @@ export const GGD_DEKO = {
       kat: 'deko',
       bau: 'insektenhaus',
       gross: true,
-      mass: [1.02, 1.73, 0.26],
+      mass: [0.87, 1.61, 0.33],
       passt: [D],
       such: 'Insekten Bienen Wildbienen Hotel Nisthilfe Nützlinge Schilf Bambus',
       preis: 120,

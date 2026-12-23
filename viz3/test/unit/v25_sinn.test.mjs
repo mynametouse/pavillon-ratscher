@@ -4,7 +4,7 @@
 //   node --test viz3/test/unit/v25_sinn.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bauten, dinge, ecken, garten, module, ordne } from '../../../tools/pruef/sinn.mjs';
+import { bauten, dinge, ecken, garten, module, ordne, raeume } from '../../../tools/pruef/sinn.mjs';
 import { pruefeBau } from '../../../tools/pruef/stueck.mjs';
 import { pruefeGarten } from '../../../tools/pruef/garten.mjs';
 import { koerperDing, oben } from '../../../tools/pruef/ding.mjs';
@@ -24,6 +24,19 @@ test('no loose thing hangs in the air', () => {
 });
 test('the ready-made corners: nothing in anything, fire away from what burns, ways and paving free', () => {
   assert.equal(zeig(offen(ecken(m)).filter(f => f.lv < 3)), '');
+});
+test('no furnished room has what its own adviser warns of, and no fleece under a stove', () => {
+  assert.equal(zeig(offen(raeume(m))), '');
+  const B = m.GBBAU.build('laube', { einr: 'winterabend' }),
+    L = B.innen.liste.map(e => ({ ...e })),
+    fell = L.find(e => e.d === 'schaffell'),
+    ofen = L.find(e => e.d === 'kaminofen');
+  assert.ok(fell && ofen);
+  Object.assign(fell, { x: ofen.x + 0.2, y: ofen.y });
+  assert.ok(
+    m.GBINNEN.pruefe('laube', { einr: 'winterabend' }, L).some(w => w.k === 'ofen' && w.lvl === 'warn'),
+    'under the stove it is said'
+  );
 });
 test('three gardens: one gets everywhere from the gate, every way leads somewhere', () => {
   for (const id of ['abendgarten', 'landhaus', 'selbstversorger'])
@@ -195,10 +208,10 @@ test('every saddle roof with gutters leads its water down on both sides, and the
   for (const typ of ['laube', 'blockhaus', 'gewaechshaus', 'orangerie', 'sitzpavillon']) {
     const B = m.GBBAU.build(typ, {}),
       n = bt => B.parts.filter(p => p.bt === bt).length;
-    assert.equal(n('Dachrinne'), 2, typ);
-    assert.equal(n('Spritzstein'), 1, typ);
-    assert.ok(
-      B.list.some(r => r.bez.startsWith('Spritzstein')),
+    assert.deepEqual([n('Dachrinne'), n('Fallrohr'), n('Regentonne')], [2, 2, 4], typ);
+    assert.equal(
+      B.list.filter(r => r.bez.startsWith('Regentonne')).reduce((s, r) => s + r.m2, 0),
+      2,
       typ
     );
   }

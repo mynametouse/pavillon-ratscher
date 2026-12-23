@@ -1,7 +1,7 @@
 // Kann das so stehen, laufen, wachsen? Goes through every planned thing of the catalogue, every loose thing, the ready-made corners, the ten gardens and eight
 // styles without a browser and lists what cannot be: parts that float, hot pipes on wood, gutters without a downpipe, doors that hit something, ways into walls …
 //   node tools/pruef/sinn.mjs                       everything (about a minute)
-//   node tools/pruef/sinn.mjs --nur bau,ding        only: bau | ding | ecke | garten
+//   node tools/pruef/sinn.mjs --nur bau,ding        only: bau | ding | raum | ecke | garten
 //   node tools/pruef/sinn.mjs --typ sauna,hecke     only these things
 //   node tools/pruef/sinn.mjs --bis 2               down to this severity (1 disturbs at once, 2 one notices, 3 a trifle; default 3)
 //   node tools/pruef/sinn.mjs --json liste.json     the findings as a file as well
@@ -32,7 +32,7 @@ export async function module() {
     { GBIDEEN } = await W.hol('gbau/gb_ideen.js'),
     { GPMODEL } = await W.hol('gplan/gplan_model.js'),
     { GPSUN } = await W.hol('gplan/gplan_sun.js');
-  await W.hol('gbau/gb_innen.js');
+  const { GBINNEN } = await W.hol('gbau/gb_innen.js');
   GBIDEEN.dinge = GGDATEN;
   const P = 'extra/pflanzen/dist/gartenplaner/',
     DB = GPMODEL.index({
@@ -51,6 +51,7 @@ export async function module() {
     GBIDEEN,
     GPMODEL,
     GPSUN,
+    GBINNEN,
     DB,
     K3: await drei(),
     site: lies('test/unit/fixtures/garten_site_echt.json'),
@@ -95,6 +96,30 @@ export const gaerten = (m, nur, n = 1) =>
           pruefeGarten(garten(m, s.id, seed), m.site, m).map(f => ({ art: 'garten', was: `${s.id}/${seed}`, ...f }))
         )
     );
+// the furnished rooms: every building with every set of furniture, by the room adviser's own rules (gbau/gb_innen.js) – what he warns of must not be set
+export const raeume = (m, nur) =>
+  m.GBKAT.TYPEN.filter(T => !nur || nur.includes(T.id)).flatMap(T => {
+    const R = (m.GBBAU.build(T.id, {}).innen || {}).raum;
+    if (!R || !R.kind) return [];
+    const S = new Set([
+      ...Object.keys(m.GBINNEN.SAETZE[R.kind] || {}),
+      ...(m.GBINNEN.raeume(T.id) || []).map(r => r.id),
+    ]);
+    return [...S].flatMap(einr => {
+      const L = m.GBBAU.build(T.id, { einr }).innen.liste || [];
+      return m.GBINNEN.pruefe(T.id, { einr }, L)
+        .filter(w => w.lvl === 'warn')
+        .map(w => ({
+          art: 'raum',
+          was: `${T.id}/${einr}`,
+          k: 'raum',
+          lv: 1,
+          text: w.text,
+          wo: w.i != null && L[w.i] ? [L[w.i].x, L[w.i].y] : [0, 0],
+          mass: 1,
+        }));
+    });
+  });
 export const ordne = L =>
   L.map(f => ({ ...f, ok: (bekannt(f) || [])[3] })).sort(
     (a, b) =>
@@ -107,12 +132,18 @@ export const ordne = L =>
 async function start() {
   const A = process.argv.slice(2),
     w = n => (A.includes(n) ? A[A.indexOf(n) + 1] : null),
-    nur = (w('--nur') || 'bau,ding,ecke,garten').split(','),
+    nur = (w('--nur') || 'bau,ding,raum,ecke,garten').split(','),
     typ = w('--typ') ? w('--typ').split(',') : null,
     bis = +(w('--bis') || 3),
     m = await module(),
     t0 = performance.now(),
-    T = { bau: 'Bauten', ding: 'Dinge', ecke: 'Fertige Ecken', garten: 'Gärten und Stile' },
+    T = {
+      bau: 'Bauten',
+      ding: 'Dinge',
+      raum: 'Eingerichtete Räume',
+      ecke: 'Fertige Ecken',
+      garten: 'Gärten und Stile',
+    },
     L = [];
   for (const a of nur) {
     const t = performance.now(),
@@ -121,9 +152,11 @@ async function start() {
           ? bauten(m, typ)
           : a === 'ding'
             ? dinge(m, typ)
-            : a === 'ecke'
-              ? ecken(m, typ)
-              : gaerten(m, typ, +(w('--seeds') || 1));
+            : a === 'raum'
+              ? raeume(m, typ)
+              : a === 'ecke'
+                ? ecken(m, typ)
+                : gaerten(m, typ, +(w('--seeds') || 1));
     L.push(...R);
     console.log(
       `${T[a]}: ${R.length} Funde, davon ${R.filter(f => f.lv === 1).length} schwer (${((performance.now() - t) / 1000).toFixed(0)} s)`

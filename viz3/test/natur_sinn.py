@@ -83,7 +83,7 @@ with lib.browser() as b:
         steps(10)
         time.sleep(1.0)
         uhr(14.2)
-        E("document.querySelectorAll('#toast').forEach(e => (e.style.visibility = 'hidden'))")
+        E("document.querySelectorAll('#toast').forEach(e => (e.style.visibility = 'hidden')); window.GGZONEN && GGZONEN.zeige(null); 0")
 
     DING = lambda d, w=1.6, t=1.2: {'w': w, 'd': t, 'moebel': [{'d': d, 'x': 0, 'y': 0, 'az': 90}]}
 
@@ -167,7 +167,7 @@ with lib.browser() as b:
             foto(f'garten_{name}_oben')
             E("GAME.orbit(188, 9, 17, [0.5, 2, 1.4]); 0")
             foto(f'garten_{name}_weg')
-            E("GAME.orbit(20, 12, 15, [-4, 5, 1.0]); 0")
+            E("GAME.orbit(250, 13, 17, [-4, 4, 1.0]); 0")
             foto(f'garten_{name}_platz')
             for art in ('abend', 'winter'):
                 E(f"GGSZENEN.anblick('{art}'); 0")

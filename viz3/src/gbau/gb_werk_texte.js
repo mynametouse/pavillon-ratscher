@@ -1085,21 +1085,18 @@ export const GBWTEXT = (() => {
       [AS, 'Schnur', LEITER],
       [`${m(c.l * c.n)} Dachrinne`, `${Math.ceil(c.l / 0.6 + 1) * c.n} Rinnenhalter`, `${c.n * 2} Endstücke`]
     );
-  // c: { l, zwei }
+  // c: { l, n: how many sides have one }
   T.fallrohr = c =>
     S(
-      'Fallrohr und Regentonne',
-      `Den Ablauf in die Rinne setzen, das Fallrohr, ${m(c.l)}, darunterstecken und mit zwei Schellen halten. Die Tonne steht auf einer Gehwegplatte in Kies, voll wiegt sie über 200 kg. Das Regenwasser ist hier euer Wasseranschluss.${c.zwei ? ' Auf der anderen Seite führt ein zweites Rohr an der Wand hinunter, sein Bogen gießt auf einen Stein, und das Wasser läuft in die Wiese.' : ''}`,
+      c.n > 1 ? 'Fallrohre und Regentonnen' : 'Fallrohr und Regentonne',
+      `${c.n > 1 ? 'An jeder Seite den' : 'Den'} Ablauf in die Rinne setzen, das Fallrohr, ${m(c.l)}, darunterstecken und mit zwei Schellen halten. Die Tonne steht auf einer Gehwegplatte in Kies, voll wiegt sie über 200 kg. Das Regenwasser ist hier euer Wasseranschluss.`,
       'Die Tonne kippelt nicht, und das Rohr endet eine Handbreit über dem Rand, damit der Deckel aufgeht.',
       'Den Überlauf vergessen. Beim nächsten Gewitter läuft das Wasser genau ans Fundament.',
       'Den Deckel geschlossen halten, wenn Kinder im Garten sind.',
       [AS, 'Metallsäge', WW, 'Spaten'],
-      [
-        `${m(c.l)} Fallrohr mit Schellen`,
-        'Regentonne 200 l',
-        'Gehwegplatte 50 × 50',
-        ...(c.zwei ? ['zweites Fallrohr mit zwei Bögen und Auslauf', 'Spritzstein 35 × 25'] : []),
-      ]
+      c.n > 1
+        ? [`${m(c.l * c.n)} Fallrohr mit Schellen`, `${c.n} Regentonnen 200 l`, `${c.n} Gehwegplatten 50 × 50`]
+        : [`${m(c.l)} Fallrohr mit Schellen`, 'Regentonne 200 l', 'Gehwegplatte 50 × 50']
     );
   // ---------------------------------------------------------------- inside ----------------------------------------------------------------
   // c: { regal, garderobe, wo („an die linke Wand“), l }
