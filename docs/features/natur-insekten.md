@@ -88,7 +88,7 @@ Außerdem gilt für alles der Regler „Umgebung“.
 
 ## Tests
 
-- `viz3/test/unit/natur_insekten.test.mjs`, `natur_insekten_abend.test.mjs` (33 Prüfungen, ohne Browser).
+- `viz3/test/unit/natur_insekten.test.mjs`, `natur_insekten_abend.test.mjs` (34 Prüfungen, ohne Browser).
 - `viz3/test/natur_insekten.py` (Tag, Beet, Rasen, Töne, Buch), `viz3/test/natur_insekten_abend.py` (Bach, Abend, Lampe, Glühwürmchen, Grillen, Schalter).
 - Themenliste: `viz3/extra/natur-insekten/tests.txt`.
 
