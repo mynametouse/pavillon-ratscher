@@ -373,6 +373,7 @@ gbau/gb_innen_mat.js        # natur-innen the materials of walls, ceilings and f
 gbau/gb_spaten_rein.js      # natur-sinn does a planned footing, post or tree sit on a cable or pipe in the ground? – pure (GBSPATEN)
 gbau/gb_strauch_rein.js     # natur-sinn which shrubs of today go for a planned thing, and what the adviser says about it – pure (GBSTRAUCHREIN)
 gbau/gb_strauch.js          # natur-sinn … they are not drawn while it stands there (GBSTRAUCH)
+gbau/gb_krone.js            # v25-blick the garden's own oak as the crown of the tree house: the kit's boughs and leaves, in their season (GBKRONE)
 gbau/gb_3d.js               # feat/gartenbau the planned buildings in the 3D garden: merged by material, colliders, floors, doors (GB3D)
 gbau/gb_pavillon.js         # feat/modus the pavilion's tab in the garden mode: phase, variant, façade, furnishing, rooms (GBPAV)
 gbau/gb_passung.js          # echt-bauen passung … read from the model: walls and openings of the buildings of today, planned houses from their construction, the grids kept (GBPASSUNG)

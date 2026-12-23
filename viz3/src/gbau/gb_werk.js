@@ -314,6 +314,7 @@ export const GBWERK = (() => {
     erde: 1300,
     asche: 500,
     stamm: 650,
+    eichenrinde: 650, // v25-blick
     scheit: 420,
     scheitend: 0,
     stroh: 120,
@@ -351,6 +352,7 @@ export const GBWERK = (() => {
     scheit: 'holz',
     scheitend: 'holz',
     stamm: 'holz',
+    eichenrinde: 'holz', // v25-blick
     tonne: 'klein',
     tank: 'klein',
     pflanze: 'klein',

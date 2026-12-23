@@ -10,7 +10,8 @@
 // tiles in view of each ring (nearest first) and their corner heights (KERN.ground, cached on a lattice) when the camera has moved or turned.
 // One draw call per ring, one program per ring compiled at load (MeshStandardMaterial with patchSV like the other plants: sky
 // visibility, baked light, the figures' shadows), receives the sun's shadow and casts none.
-//   BWHALM.build(spec)   (re)make the rings for a tier: { near: { r, k }, mid: { r, k } } (bewuchs.js picks it)
+//   BWHALM.build(spec)   (re)make the rings for a tier: { near: { r, k }, mid: { r, k }, turf: { r, k } } (bewuchs.js picks it; turf: v25-blick,
+//                        the short leaves that close the sward at one's feet)
 //   BWHALM.update(force, dt) list the tiles for the camera now (cheap when nothing moved); dt the frame's seconds (the camera's speed)
 //   BWHALM.U             the shared uniforms (class table, mowing, orthophoto, day, density)
 //   BWHALM.stats()       { rings: [{ tiles, blades, tris }], blades, tris, z }
@@ -133,25 +134,26 @@ vec3 bwLight( vec2 q, vec2 kl, float w ) {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  function patch(K, near, cap) {
-    const V = near
-        ? [
-            [-1, 0],
-            [1, 0],
-            [-1, 0.45],
-            [1, 0.45],
-            [0, 1],
-          ]
-        : [
-            [-1, 0],
-            [1, 0],
-            [0, 1],
-          ],
-      I = near ? [0, 1, 2, 1, 3, 2, 2, 3, 4] : [0, 1, 2],
+  function patch(K, near, cap, turf) {
+    const V =
+        near && !turf
+          ? [
+              [-1, 0],
+              [1, 0],
+              [-1, 0.45],
+              [1, 0.45],
+              [0, 1],
+            ]
+          : [
+              [-1, 0],
+              [1, 0],
+              [0, 1],
+            ],
+      I = near && !turf ? [0, 1, 2, 1, 3, 2, 2, 3, 4] : [0, 1, 2],
       nv = V.length,
       R = mulberry(near ? 7331 + K : 9173 + K),
       // tufts: grass grows in clumps – C centres on a jittered grid, the blades of each around it, leaning out from it
-      C = Math.max(1, Math.round(K / (near ? 6 : 3))),
+      C = Math.max(1, Math.round(K / (near ? (turf ? 4 : 6) : 3))),
       m = Math.ceil(Math.sqrt(C)),
       cen = [];
     for (let c = 0; c < C; c++) cen.push([((c % m) + R()) / m, ((Math.floor(c / m) % m) + R()) / m]);
@@ -263,6 +265,12 @@ void bwBlade( out vec3 P, out vec3 N ) {
   vec2 q = t0 + b * Sz;
   float zr = mix( mix( iT.z, iT.w, b.x ), mix( iU.x, iU.y, b.x ), b.y );
   float rT = fract( aB.z + th * 7.31 ), rH = fract( aB.w + th * 3.17 ), rR = fract( aV.z + th * 5.13 );
+  vec2 cm = vec2( cameraPosition.x, - cameraPosition.z );
+  float d = distance( q, cm );
+  // a ring comes and goes by thinning (blades drop out evenly), the outermost also by shrinking into the ground
+  float fade = smoothstep( uBwR.x, uBwR.y, d ) * ( 1.0 - smoothstep( uBwR.z, uBwR.w, d ) ) * uBwQ.z;
+  // v25-blick: what has thinned out here is done with at once, before the maps are asked (the outer half of a ring holds most of its blades; no density is over 1.6)
+  if ( rT > 1.6 * fade ) { P = vec3( q.x, zr - 0.05, - q.y ); N = vec3( 0.0, 1.0, 0.0 ); vBwC = vec3( 0.0 ); vBwL = vec2( 1.0 ); return; }
   float site;
   float code = bwCode( q, site );
   int cls = int( mod( code, 32.0 ) );
@@ -312,15 +320,16 @@ void bwBlade( out vec3 P, out vec3 N ) {
       col = mix( col, pc * ( dot( col, vec3( 0.3, 0.59, 0.11 ) ) / max( lp, 0.01 ) ), 0.3 );
     }
   }
-  vec2 cm = vec2( cameraPosition.x, - cameraPosition.z );
-  float d = distance( q, cm );
-  // a ring comes and goes by thinning (blades drop out evenly), the outermost also by shrinking into the ground
-  float fade = smoothstep( uBwR.x, uBwR.y, d ) * ( 1.0 - smoothstep( uBwR.z, uBwR.w, d ) );
   dens *= fade;
   float h = bwHeight( cls, q ) * mix( 0.55, 1.35, rH ) * mix( 0.72, 1.22, bwNoise( q * 0.37 + 5.3 ) ) * mix( k5.z, k5.w, vig );
   h *= ( 1.0 - 0.62 * smoothstep( 0.05, 0.6, bM.g ) ) * ( 1.0 + 0.8 * bM.b ) * ( 1.0 - 0.4 * bZ.x ) + ( h > 0.004 ? bM.b * mix( 0.04, 0.36, rH * rH ) * ( 1.0 - 0.5 * uBoJ.w ) : 0.0 ); // natur-boden
   if ( bwDing > 0.75 ) h = min( h, mix( 0.025, 0.07, rH ) ); // natur-stauden: trodden short
   if ( uBwQ.x > 0.5 ) h *= smoothstep( 0.0, 0.5, fade );
+  // v25-blick: the turf – the low leaves the sward is closed with (uBwQ.y: this ring draws them). The few long blades above stood on a flat picture of grass
+  // like hairs on felt; now thousands of short ones lie over each other every way, dark at the foot, light at the tip. Thinner over clover
+  float turf = uBwQ.y, rL = fract( rH * 5.71 + rT * 3.3 );
+  if ( turf > 0.5 ) { h = clamp( 0.5 * h + 0.012, 0.022, 0.13 ) * mix( 0.62, 1.3, rL ); dens *= 1.0 - 0.45 * bZ.x; }
+  else if ( cls == 18 || cls == 1 || ( cls >= 15 && cls <= 17 ) ) dens *= mix( 0.42, 1.0, smoothstep( 0.02, 0.3, bM.b ) );
   // snow lying (wetter/wetter.js): the short grass under it, the tall sticks out of it, bowed
   h = max( 0.0, h - 0.07 * uBwP.z ) * ( 1.0 - 0.3 * uBwP.z );
   float stripe = 0.0;
@@ -344,6 +353,14 @@ void bwBlade( out vec3 P, out vec3 N ) {
   float t = aV.y;
   float w = k3.x * mix( 0.75, 1.35, fract( rH * 7.3 ) ) * ( Sz > 1.5 ? 1.7 : 1.0 ) * ( 1.0 + 0.5 * bM.b );
   float bend = k3.y * ( 0.45 + fract( rT * 13.1 ) ) * ( 1.0 + 0.5 * bM.b );
+  float kurz = 1.0 - smoothstep( 0.1, 0.32, h );
+  if ( turf > 0.5 ) { bend = mix( 0.5, 2.6, fract( rT * 13.1 ) ); w = mix( 0.0042, 0.0074, fract( rH * 7.3 ) ) * mix( 1.5, 1.0, kurz ); }
+  else {
+    bend *= 1.0 + 1.5 * kurz;   // (and the few that stand above it bow, none a needle)
+    // tall grass: finer the nearer one looks (a blade a centimetre wide was a bamboo stick), one in four hangs over in a wide arc
+    bend *= mix( 1.0, mix( 0.75, 2.7, smoothstep( 0.6, 1.0, fract( rT * 29.7 ) ) ), ( 1.0 - kurz ) * ( 1.0 - crop ) );
+    w *= mix( 1.0, mix( 0.55, 1.0, smoothstep( 1.2, 7.0, d ) ), 1.0 - uBwQ.x );
+  }
   vec2 wd = vec2( wxSwD.x, - wxSwD.y );
   float al = dot( q, wd );
   float wave = 0.62 + 0.38 * sin( wxSw.z * 1.9 - al * 0.7 ) * sin( wxSw.z * 0.73 - al * 0.23 + 1.3 );
@@ -353,13 +370,15 @@ void bwBlade( out vec3 P, out vec3 N ) {
   float ll = min( dot( lean, lean ), 1.0 );
   float zt = h * t * ( 1.0 - 0.3 * ll * t ) * ( 1.0 - 0.62 * tb );
   vec2 xy = q + lean * h * t * t + sd * aV.x * w * ( 1.0 - 0.8 * t ) * 0.5;
+  if ( turf > 0.5 ) zt = max( zt, 0.004 * t );
   P = vec3( xy.x, zr + zt, - xy.y );
   // the blade's face, turned up a little more towards its tip (the light shades it blade by blade)
   // (a short sward faces the sky like the ground under it; tall grass stands, its sides shade it)
   float tall = smoothstep( 0.1, 0.5, h );
   // (feat/fotorealismus: a crop is a closed stand lit from above – its blades face the sky like the surface the ground shows of it
   // further away, or they would stand as dark hairs on it)
-  N = normalize( mix( vec3( dir.x, 0.0, - dir.y ), vec3( 0.0, 1.0, 0.0 ), mix( mix( 0.55, 0.22, tall ), 0.66, crop ) + 0.28 * t ) );
+  // (v25-blick: a short blade is lit as the ground it closes, or it stands there dark; the turf's leaves a little each their own way)
+  N = normalize( mix( vec3( dir.x, 0.0, - dir.y ), vec3( 0.0, 1.0, 0.0 ), turf > 0.5 ? 0.76 : mix( mix( mix( 0.55, 0.86, kurz ), 0.22, tall ), 0.66, crop ) + ( 0.28 - 0.18 * kurz ) * t ) );
   // a little variety, a few dry blades in tall grass, darker at the foot (the sward shades itself), the mower's stripe, seed heads
   col *= mix( 0.78, 1.14, fract( rH * 3.7 + th ) );
   float dry = step( 1.0 - ( k0h( cls ) > 0.2 ? 0.1 : 0.025 ), fract( rH * 11.3 + th * 2.1 ) );
@@ -367,7 +386,11 @@ void bwBlade( out vec3 P, out vec3 N ) {
   // (a crop's foot: dark close by, where one looks into the stand; in the outer ring, where few blades stand for many, hardly)
   // (natur-boden: the garden's sward is short and thin, the light reaches its foot – dark feet made hairs of it)
   float bw18 = cls == 18 ? 1.0 : 0.0;
-  col *= mix( mix( mix( mix( 0.45, 0.72, bw18 ), mix( 0.2, 0.42, bw18 ), tall ), mix( 0.4, 0.8, uBwQ.x ), crop ), mix( 1.12, 1.0, tall ), smoothstep( 0.0, 0.85, t ) );
+  // v25-blick: no blade like the next – some yellower, some bluer; the turf from the shade between its leaves to their tips; tall grass has light at its foot, too,
+  // where one looks into the stand from its edge
+  vec3 art = mix( vec3( 1.12, 1.03, 0.7 ), vec3( 0.86, 0.99, 1.16 ), fract( rL * 9.7 + th ) );
+  if ( turf > 0.5 ) col *= mix( 0.62, 1.34, t ) * art;
+  else col *= mix( mix( mix( mix( 0.55, 0.72, bw18 ), 0.42, tall ), mix( 0.4, 0.8, uBwQ.x ), crop ), mix( 1.12, 1.0, tall ), smoothstep( 0.0, 0.85, t ) ) * mix( vec3( 1.0 ), art, 0.8 * ( 1.0 - crop ) );
   col *= 1.0 + 0.14 * stripe + 0.2 * tb; // (natur-pfade: a bent blade shows its bright side)
   float seed = k3.w * step( 0.72, fract( rT * 5.3 ) ) * smoothstep( 0.72, 1.0, t );
   vBwC = mix( col, vec3( 0.3, 0.24, 0.17 ), seed * 0.7 );
@@ -415,15 +438,15 @@ void bwBlade( out vec3 P, out vec3 N ) {
             'float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;\n  vec3 normal = normalize( vNormal );\n  vec3 nonPerturbedNormal = normal;'
           );
     };
-    m.customProgramCacheKey = () => 'bwhalm-' + tag;
+    m.customProgramCacheKey = () => 'bwhalm'; // (v25-blick: the same text for every ring – one program instead of three)
     return patchSV(m);
   }
   // ---------- the rings ----------
-  function makeRing(tag, near, K, r, rIn, size, cap) {
-    const P = patch(K, near, cap),
+  function makeRing(tag, near, K, r, rIn, size, cap, turf) {
+    const P = patch(K, near, cap, turf),
       ringU = {
         uBwR: { value: new THREE.Vector4(0, 0, 0, 0) },
-        uBwQ: { value: new THREE.Vector4(near ? 0 : 1, 0, 0, 0) },
+        uBwQ: { value: new THREE.Vector4(near ? 0 : 1, turf ? 1 : 0, 1, 0) }, // x the outer ring, y the turf, z how much of it stands
       },
       mat = material(tag, ringU),
       mesh = new THREE.Mesh(P.g, mat);
@@ -435,7 +458,7 @@ void bwBlade( out vec3 P, out vec3 N ) {
     mesh.renderOrder = -1; // drawn early: the ground behind the blades is hidden sooner
     // fades: the dense ring and the near ring thin out over their last quarter; the ring beyond thins in where the near one thins out
     // and shrinks into the ground at its end (w: shrink as well)
-    if (near) ringU.uBwR.value.set(-2, -1, r * 0.72, r);
+    if (near) ringU.uBwR.value.set(-2, -1, r * (turf ? 0.45 : 0.72), r);
     else ringU.uBwR.value.set(rIn * 0.72, rIn, r * 0.78, r);
     scene.add(mesh);
     const R = {
@@ -484,6 +507,10 @@ void bwBlade( out vec3 P, out vec3 N ) {
     S.rings.push(
       makeRing('mittel', false, spec.mid.k, spec.mid.r, spec.near.r, spec.mid.s, cap(spec.mid.r, spec.mid.s))
     );
+    // v25-blick: the turf at one's feet; the ground between its leaves lies in their shade (garden/boden_glsl.js: uBoR)
+    const T = spec.turf;
+    if (T) S.rings.push(makeRing('rasen', true, T.k, T.r, 0, 1, cap(T.r, 1), true));
+    BODENGLSL.U.uBoR.value.set(T ? T.r * 0.45 : 0, T ? T.r : 1, 0, 0);
     update(true);
     if (S.onBuild) S.onBuild(); // the flowers on the same tiles (bw_blume.js)
     markDirty();
@@ -637,7 +664,7 @@ void bwBlade( out vec3 P, out vec3 N ) {
       let dy = Math.abs(yaw - R.yaw);
       if (dy > Math.PI) dy = 2 * Math.PI - dy;
       // with a little hysteresis (no flicker of the ring at the edge)
-      const fast = R.tag === 'dicht' && SP.v > (R.fast ? 7 : 9);
+      const fast = (R.tag === 'dicht' || R.tag === 'rasen') && SP.v > (R.fast ? 7 : 9);
       if (
         !force &&
         fast === !!R.fast &&
@@ -664,6 +691,21 @@ void bwBlade( out vec3 P, out vec3 N ) {
         if (Math.hypot(i * s - cx, j * s - cy) > 90) S.z.delete(k);
       }
     }
+    // v25-blick: from higher up single blades are finer than a pixel: the turf goes first (3 to 6 m), then the near rings (10 to 18 m; their tiles stay listed –
+    // the flowers stand on them); in a moving car the turf thins out before its ring is left out. The ground gets its light back as the turf goes
+    for (const R of S.rings) {
+      if (!R.near) continue;
+      const turf = R.tag === 'rasen',
+        z =
+          1 -
+          THREE.MathUtils.smoothstep(camH, turf ? 3 : 10, turf ? 6 : 18) -
+          (turf ? THREE.MathUtils.smoothstep(SP.v, 5, 8.5) : 0);
+      R.ringU.uBwQ.value.z = Math.max(0, z);
+      R.P.g.instanceCount = z > 0.01 ? R.n : 0;
+      if (turf)
+        BODENGLSL.U.uBoR.value.z =
+          R.mesh.visible && !R.fast ? Math.max(0, z) * Math.min(1, U.uBwP.value.y) * (1 - U.uBwP.value.z) : 0;
+    }
     if (ch) markDirty();
   }
   // the class table for a day (BWPHAENO) → the texture; the heights for the tile test
@@ -676,7 +718,8 @@ void bwBlade( out vec3 P, out vec3 N ) {
     markDirty();
   }
   function stats() {
-    const rings = S.rings.map(R => ({ tag: R.tag, tiles: R.n, blades: R.n * R.K, tris: R.n * R.P.tris, r: R.r }));
+    const drawn = R => R.P.g.instanceCount, // (v25-blick: from high up the near rings are listed, not drawn)
+      rings = S.rings.map(R => ({ tag: R.tag, tiles: R.n, blades: drawn(R) * R.K, tris: drawn(R) * R.P.tris, r: R.r }));
     return {
       rings,
       blades: rings.reduce((a, r) => a + r.blades, 0),

@@ -287,7 +287,7 @@ export const BAUMJUNG = (() => {
     0.035 * Math.sin(a * 11 + s) +
     0.02 * Math.sin(a * 17 + s * 3);
   // clods on a surface hoehe(rho, a), rho 0 … about 1.3 of the outline w(a)
-  function klumpen(A, R, n, w, hoehe, gross) {
+  function klumpen(A, R, n, w, hoehe, gross, ton = 1) {
     const KLUMP = new THREE.IcosahedronGeometry(1, 0).attributes.position,
       KRUME = new THREE.OctahedronGeometry(1, 0).attributes.position,
       nrm = V(0, 0, 0);
@@ -296,16 +296,16 @@ export const BAUMJUNG = (() => {
         rand = R(),
         // (most of them towards the rim, one in three beyond it: that is how the earth runs out into the grass)
         rho = 0.25 + 0.75 * Math.sqrt(rand) + (rand > 0.45 ? 0.5 * R() * R() : 0),
-        g = (0.006 + gross * Math.pow(R(), 3)) * (rho > 1.05 ? 0.7 : 1),
-        Q = g > 0.013 ? KLUMP : KRUME,
+        g = (0.004 + gross * Math.pow(R(), 3)) * (rho > 1.05 ? 0.7 : 1),
+        Q = g > 0.012 ? KLUMP : KRUME,
         x = Math.cos(a) * w(a) * rho,
         z = Math.sin(a) * w(a) * rho,
-        y = Math.max(0.002, hoehe(rho, a)) + g * 0.25,
+        y = Math.max(0.002, hoehe(rho, a)) + g * 0.12, // (v25-blick: sunk in, not laid on)
         dreh = R() * 6.28,
         c = Math.cos(dreh),
         s = Math.sin(dreh),
         fl = 0.55 + 0.35 * R(),
-        hell = 0.74 + 0.5 * R(),
+        hell = (0.8 + 0.4 * R()) * ton,
         b0 = A.pos.length / 3;
       // (every clod its own shape: the corners of a ball of twenty faces pushed in and out)
       const stoss = new Map();
@@ -332,7 +332,8 @@ export const BAUMJUNG = (() => {
       for (let i = 0; i < (k ? n : 1); i++) {
         const a = (i / n) * 6.28319,
           rho = (1.16 * k) / ringe;
-        P.push([Math.cos(a) * w(a) * rho, hoehe(rho, a), Math.sin(a) * w(a) * rho, farbe(rho, a)]);
+        const y = hoehe(rho, a);
+        P.push([Math.cos(a) * w(a) * rho, y, Math.sin(a) * w(a) * rho, farbe(rho, a, y)]);
       }
     const ix = (k, i) => (k ? 1 + (k - 1) * n + (((i % n) + n) % n) : 0),
       idx = [];
@@ -360,20 +361,36 @@ export const BAUMJUNG = (() => {
     });
     for (const i of idx) A.idx.push(b0 + i);
   }
+  // v25-blick: dug earth lies as it fell – more on the side the spade threw it to, crumbling out level with the grass, pale where it has dried, dark in
+  // the hole. (It was a moulded bowl with a wall all round, chocolate brown, a string of black beads on its rim.)
   function erde(r, { loch = false, saat = 1 } = {}) {
     const R = wuerfel(saat * 97 + 5),
       A = { pos: [], nor: [], uv: [], idx: [], col: [] },
       w = a => r * welle(a, saat),
+      a0 = saat * 2.1,
       // the rim round the foot; a hole falls away inside it, as far as a net on the lawn can
       hoehe = (rho, a) => {
-        const buckel = 0.009 * Math.sin(a * 7 + rho * 9 + saat) + 0.007 * Math.sin(a * 13 - rho * 17),
-          wall = (loch ? 0.085 : 0.05) * Math.exp(-(((rho - 0.8) / 0.17) ** 2)),
-          innen = loch ? 0.02 : 0.034;
-        return rho > 1 ? 0.012 - (rho - 1) * 0.2 : innen + wall + buckel * (loch && rho < 0.5 ? 0.3 : 1);
+        const wurf = 0.5 + 0.5 * Math.cos(a - a0 + 0.6 * Math.sin(2 * a + saat)),
+          buckel =
+            0.0065 * Math.sin(a * 7 + rho * 9 + saat) +
+            0.0055 * Math.sin(a * 13 - rho * 17) +
+            0.004 * Math.sin(a * 23 + rho * 31 + saat * 3),
+          wall =
+            (loch ? 0.012 + 0.052 * wurf : 0.008 + 0.024 * wurf) *
+            Math.exp(-(((rho - 0.7 - 0.07 * Math.sin(a * 3 + saat)) / 0.21) ** 2)),
+          innen = loch ? 0.005 : 0.024,
+          t = Math.min(1, Math.max(0, (1.06 - rho) / 0.3)),
+          aus = t * t * (3 - 2 * t); // (it runs out level with the lawn, ragged by its lumps)
+        return (innen + wall + buckel * (loch && rho < 0.5 ? 0.3 : 1)) * aus - 0.005 - Math.max(0, rho - 1) * 0.1;
       },
-      farbe = rho => (loch ? 0.24 + 0.86 * Math.min(1, Math.max(0, (rho - 0.38) / 0.4)) ** 1.5 : 0.86 + 0.2 * rho);
-    flaeche(A, w, hoehe, farbe, 9, 34);
-    klumpen(A, R, loch ? 130 : 110, w, hoehe, 0.032);
+      farbe = (rho, a, y) => {
+        const korn = 0.88 + 0.24 * Math.abs(Math.sin(a * 41.3 + rho * 57.7 + saat)),
+          trocken = Math.min(1, Math.max(0, (y - 0.008) / 0.05)),
+          tief = loch ? Math.min(1, Math.max(0, (rho - 0.22) / 0.42)) ** 1.4 : 1;
+        return korn * (0.42 + 0.68 * tief) * (1 + 0.55 * trocken * tief);
+      };
+    flaeche(A, w, hoehe, farbe, 11, 52);
+    klumpen(A, R, 150, w, hoehe, 0.021, 1.22);
     return geometrie(A);
   }
   function haufen(r, saat = 3) {
@@ -382,8 +399,15 @@ export const BAUMJUNG = (() => {
       w = a => r * (1 + 0.6 * (welle(a, saat) - 1)),
       hoehe = (rho, a) =>
         0.62 * r * Math.max(0, 1 - rho) ** 1.25 + 0.01 * Math.sin(a * 6 + rho * 11) - (rho > 1 ? (rho - 1) * 0.2 : 0);
-    flaeche(A, w, hoehe, () => 1.02, 7, 24);
-    klumpen(A, R, 100, w, hoehe, 0.036);
+    flaeche(
+      A,
+      w,
+      hoehe,
+      (rho, a, y) => (0.92 + 0.2 * Math.abs(Math.sin(a * 37.1 + rho * 43.7))) * (1 + 1.6 * Math.max(0, y)),
+      8,
+      30
+    );
+    klumpen(A, R, 110, w, hoehe, 0.024, 1.2);
     return geometrie(A);
   }
   // they keep their colour all year; bare from the end of November to mid-April (the days of the garden's other trees: garden/laub_jahr_rein.js)

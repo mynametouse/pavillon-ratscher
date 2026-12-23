@@ -249,6 +249,8 @@ export const GB3D = (() => {
     pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
     heckekern: () => GBKARTEN.kernMaterial(),
+    eichenlaub: () => GBKRONE.stoff('eichenlaub') || GBKARTEN.laubMaterial(), // v25-blick (gb_krone.js)
+    eichenrinde: () => GBKRONE.stoff('eichenrinde') || MAT.logs,
     // natur-wasser
     vsw: () => VSWBILD.fest(),
     vsw_klar: () => VSWBILD.klar(),
@@ -736,6 +738,7 @@ export const GB3D = (() => {
     if (p.t === 'gruen') return GBGRUEN3D.geo(p); // natur-flaechen: indexed, with colours and the wind's hold
     if (p.t === 'stauden') return GBKARTEN.beet(p); // natur-stauden: the plants of a free bed
     if (p.t === 'pflanze') return GBKARTEN.karte(p) || GBKARTEN.leer(); // … and a single one (nothing: not in the bed now, no pictures yet)
+    if (p.krone !== undefined) return GBKRONE.geo(p); // v25-blick: the garden's own oak
     if (p.t === 'haut') return GBHUEGEL3D.haut(p); // natur-flaechen
     if (p.t === 'seerosen') return GBTEICH3D.geo(p); // natur-flaechen
     let g;
@@ -921,6 +924,7 @@ export const GB3D = (() => {
     if (n !== g) g.dispose();
     for (const k of Object.keys(n.attributes))
       if (k !== 'position' && k !== 'normal' && k !== 'uv' && !(k === 'color' && p.t === 'netz')) n.deleteAttribute(k); // natur-wege: a free surface keeps its colours
+    if (p.m === 'eichenrinde') GBKRONE.borke(n); // v25-blick
     return n;
   }
   // merged geometries of a building's options: kept while a building of that kind stands (moving and turning do not build anew)
@@ -1498,7 +1502,7 @@ export const GB3D = (() => {
     for (const e of G.list) {
       const glass = e.m === 'glas' || e.m === 'dach_glas',
         wire = e.m === 'maschen' || e.m === 'stabmatte' || e.m === 'gel_draht', // garten-zaeune (V21e): a sheet of wire throws no shadow of a sheet
-        m = new THREE.Mesh(e.g, mat(e.m, B.o));
+        m = (e.m.startsWith('eichen') && GBKRONE.netz(e.g, e.m)) || new THREE.Mesh(e.g, mat(e.m, B.o)); // (v25-blick)
       m.castShadow = !glass && !wire && !(own && FLAT.has(e.m)) && e.m !== 'pflanze' && e.m !== 'heckelaub';
       m.receiveShadow = !glass && !wire;
       if (/^ln_(laub|bluet|beere)/.test(e.m)) m.castShadow = false; // natur-linien: the leaves' body throws the shadow

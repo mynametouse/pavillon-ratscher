@@ -27,7 +27,17 @@ export const HSCHEIN = (() => {
   const KANTE = 0.3; // no edge of a lit triangle longer than this
   const NAH = 17; // by day the light from the windows is drawn for who is nearer than this (metres)
   const SCHEIBE = 7; // milliseconds of work in one frame
-  const AUS = new Set(['glas', 'leucht', 'papierwand', 'glut', 'dach_glas', 'pflanze', 'heckelaub', 'maschen']);
+  const AUS = new Set([
+    'glas',
+    'leucht',
+    'papierwand',
+    'glut',
+    'dach_glas',
+    'pflanze',
+    'heckelaub',
+    'eichenlaub',
+    'maschen',
+  ]);
   // cloth lets a part of the light through: a tent glows from inside
   const DURCH = { tuch_natur: 0.3, tuch_sand: 0.22, tuch_oliv: 0.14 };
   // the skin of a roof looks at the sky: the lanterns under the eaves do not reach it
