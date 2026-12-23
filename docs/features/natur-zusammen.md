@@ -12,7 +12,7 @@ doppelt gibt und was offen ist. Was ein Thema selbst kann, steht in seiner eigen
 | haeuser | a427611 | tagebuch | 694c7f4 | tierchen | 668fe11 |
 | spass | dd45296 | last | 0ecc653 | gaeste | a2246e1 |
 | nah | 977e0be | stimmung | 01e2b2b | pfade | f927d7c |
-| klang | 758b12b | innen | 79ca6e1 | hirnholz | b23e436 |
+| klang | 758b12b | innen | 8f4d2d7 | hirnholz | b23e436 |
 
 Dazu neuere Stände von Themen aus V23b: linien d45c391, szenen 2d82c25, ideen 017beb5.
 
@@ -42,7 +42,9 @@ noch nicht gesehen hat, sieht zuerst dessen sechs und kommt mit „Noch mehr Neu
   (`GPKUECHE.sorten`). Beides lässt sich ernten, auch mit den feinen Modellen von `stauden`: Was geerntet ist, fehlt. Die Früchte hängt `ernte` auf, die Modelle lassen ihre eigenen
   weg (`GBSTAUDE.fruechte(false)`), jetzt auch bei Zucchini, Buschbohne und Erbse; sonst hingen sie doppelt und blieben nach dem Pflücken hängen.
 - **Eine Innenverkleidung.** Ein gedämmtes Haus (`budget`) ist innen schon verbrettert. `innen` legt dort keine zweite Schicht davor, sondern gibt der
-  vorhandenen die gewählte Oberfläche; ein Eichenboden bleibt, solange man keinen anderen wählt.
+  vorhandenen die gewählte Oberfläche; ein Eichenboden bleibt, solange man keinen anderen wählt. Eine flache Decke hängt auch dort unter dem verkleideten Dach.
+- **Fenster geplanter Häuser am Abend** leuchten je Haus nur aus einer Quelle: Ein eingerichtetes Haus scheint so hell, wie darin Lampen brennen (`GGINNENFENSTER`, `innen`), Schäferwagen,
+  Jurte und die anderen runden nach ihren eigenen Lampen (`HSCHEIN`, `haeuser`), ein leeres Haus bekommt die warmen Scheiben aus `stimmung` (`STIMLAMPEN`).
 - **Regen klingt einmal.** `klang` rechnet den Regen nach Dach und Boden; `stimmung` hat seinen eigenen Ton abgegeben und lässt die Tropfen dort fallen, wo `klang` sie hören lässt.
 - **Preise der runden Häuser** (Schäferwagen, Jurte, Rundhaus, Teehaus, Baumhaus, Fass-Sauna) gelten nur in deren eigenen Listen (`hs` an der Zeile). Vorher traf der Preis für
   „Feldsteine“ (38 € das Stück, gemeint sind die großen im Fundament) auch die kleinen an Teich, Bachlauf, Quellstein, Staustufe und Feuerstelle: Ein Teich stand mit 1.310 € statt 440 € da, eine
@@ -66,14 +68,15 @@ noch nicht gesehen hat, sieht zuerst dessen sechs und kommt mit „Noch mehr Neu
 
 - `natur_last`: die runden Häuser sind aus der Reihe „jedes Haus mit Dach bekommt eine Antwort“ heraus, dafür prüft ein eigener Test, dass sie keine bekommen und niemand
   darüber stolpert.
+- `natur_stimmung` (Browser): Beim „Lampenabend“ zählt auch das Fensterlicht von `innen`; das Haus im Test ist eingerichtet, seine Scheiben gehören nicht mehr `STIMLAMPEN`.
 - `natur_hand`: der Anteil der Schritte ohne waagerechtes Bauteil gilt für die Häuser mit Balken; für die runden gilt „mindestens zwei Schritte je Haus“.
 - `natur_ernte`, `natur_ernte_bluete`, `natur_innen`, `natur_nah`, `gbau`: ergänzt um das, was durch das Nachbarthema dazukam (gerade und geschwungene Beete, feine Modelle,
   neue Arten, eine Verkleidung, Trampelpfad, Stäbe als Bauteil).
 
 ## Was es jetzt mehrfach gibt (für `ordnung`)
 
-- **Licht am Abend:** `GGABEND`/`GGSCHEIN` von `aussen` (Feuer und Gartenlicht), Fensterlicht von `haus1` und `haus2` (heute), `STIMLAMPEN` von `stimmung` (Hauslampen in der Dämmerung,
-  Scheiben geplanter Häuser), `HSCHEIN` von `haeuser`, `GGBACHLICHT` von `bach`. Jedes für sich begrenzt, zusammen nie gemessen.
+- **Licht am Abend:** `GGABEND`/`GGSCHEIN` von `aussen` (Feuer und Gartenlicht), Fensterlicht von `haus1` und `haus2` (heute), `GGINNENFENSTER` von `innen` (eingerichtete Häuser),
+  `STIMLAMPEN` von `stimmung` (Hauslampen in der Dämmerung, leere Häuser), `HSCHEIN` von `haeuser`, `GGBACHLICHT` von `bach`. Jedes für sich begrenzt, zusammen nie gemessen.
 - **Lichterketten:** gerade, mit Pfosten, frei gezogen, im Glas und die der Gäste.
 - **Tau und Spinnennetze:** nah am Auge (`nah`) und über die Wiese (`stimmung`).
 - **Was gerade blüht:** Blühkalender (`ernte`), Band in „Jahre“ (öffnet den Kalender), Monatsblatt im Gartenbuch (`verweilen`).

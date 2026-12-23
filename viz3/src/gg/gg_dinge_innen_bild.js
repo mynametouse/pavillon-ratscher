@@ -1276,3 +1276,136 @@ export const INNENBILD = (() => {
     };
   return out;
 })();
+// ===================== natur-innen: the cloths of a room in other colours (INNENWELT) =====================
+// Falko, 23.12.2026: „eine wunderschöne Stimmung, aber auch Funktionalität …, die im Planer gestaltbar ist“. One choice per building (o.is) dyes everything
+// woven in it to go together: cushions, blankets, rugs, the cover of a chair. The painted cloths are dyed picture by picture when a room first wants
+// them: every colour keeps its lightness and moves to the nearest hue of the world – warm colours to one, cold ones to another, greens to a third –,
+// undyed linen stays undyed. The dyed linens and wools of the photographs are exchanged for others.
+//   INNENWELT.LISTE              [{ id, name, farben: three swatches }]
+//   INNENWELT.mat(welt, key, base) → the material that stands for `base` (its key in gg/gg_dinge.js) in this world, or null: it stays
+export const INNENWELT = (() => {
+  const LISTE = [
+    { id: 'natur', name: 'Wie entworfen', farben: [0xc9983f, 0xa8593a, 0x5a7288] },
+    { id: 'blau', name: 'Meerblau', farben: [0x4f6d8c, 0x8fa9bb, 0xe9e2d2] },
+    { id: 'gruen', name: 'Waldgrün', farben: [0x5d7350, 0x9aa67f, 0xe6ddc4] },
+    { id: 'herbst', name: 'Herbst', farben: [0xb0552f, 0xd19a3c, 0x7c4a34] },
+    { id: 'beere', name: 'Beere', farben: [0x8a3f55, 0xc9929b, 0xe8dcd4] },
+  ];
+  // hue (degrees) for warm (−40 … 65), green (65 … 165), cold (165 … 320) colours; s, l: factors for strength and lightness
+  const W = {
+    blau: { warm: 212, gruen: 192, kalt: 216, s: 0.62, l: 1 },
+    gruen: { warm: 78, gruen: 108, kalt: 146, s: 0.6, l: 0.98 },
+    herbst: { warm: 24, gruen: 44, kalt: 14, s: 0.98, l: 1 },
+    beere: { warm: 346, gruen: 14, kalt: 334, s: 0.62, l: 1 },
+  };
+  // the dyed linens and wools: [red, green, blue] of the twin (as INNENMAT)
+  const LEINEN = {
+    blau: {
+      'i-senf': [0.33, 0.42, 0.52],
+      'i-rost': [0.09, 0.17, 0.3],
+      'i-salbei': [0.52, 0.6, 0.66],
+      'i-blau': [0.125, 0.2, 0.29],
+    },
+    gruen: {
+      'i-senf': [0.4, 0.44, 0.2],
+      'i-rost': [0.12, 0.2, 0.1],
+      'i-salbei': [0.31, 0.37, 0.25],
+      'i-blau': [0.1, 0.19, 0.15],
+    },
+    herbst: {
+      'i-senf': [0.72, 0.4, 0.075],
+      'i-rost': [0.5, 0.135, 0.06],
+      'i-salbei': [0.6, 0.28, 0.1],
+      'i-blau': [0.27, 0.1, 0.06],
+    },
+    beere: {
+      'i-senf': [0.62, 0.32, 0.36],
+      'i-rost': [0.27, 0.055, 0.1],
+      'i-salbei': [0.66, 0.5, 0.48],
+      'i-blau': [0.34, 0.12, 0.2],
+    },
+  };
+  const TUCH = new Set([
+    'quilt',
+    'wollplaid',
+    'karotuch',
+    'kelim',
+    'rundgeflecht',
+    'webtuch',
+    'bettzeugblau',
+    'strick',
+  ]);
+  const C = new Map();
+  function gefaerbt(t, w) {
+    const a = t.image,
+      c = document.createElement('canvas');
+    c.width = a.width;
+    c.height = a.height;
+    const q = c.getContext('2d', { willReadFrequently: true });
+    q.drawImage(a, 0, 0);
+    const im = q.getImageData(0, 0, c.width, c.height),
+      d = im.data;
+    // (a cloth has few colours: the dyed ones are remembered, 5 bits a channel)
+    const M = new Map();
+    for (let i = 0; i < d.length; i += 4) {
+      const k = ((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3);
+      let v = M.get(k);
+      if (!v) {
+        const r = d[i] / 255,
+          g = d[i + 1] / 255,
+          b = d[i + 2] / 255,
+          mx = Math.max(r, g, b),
+          mn = Math.min(r, g, b),
+          D = mx - mn,
+          l = (mx + mn) / 2,
+          s = D < 1e-4 ? 0 : D / (1 - Math.abs(2 * l - 1) + 1e-6);
+        let h = D < 1e-4 ? 0 : mx === r ? ((g - b) / D) % 6 : mx === g ? (b - r) / D + 2 : (r - g) / D + 4;
+        h = (h * 60 + 360) % 360;
+        // how much dye the colour holds: undyed yarn none
+        const f = Math.max(0, Math.min(1, (s - 0.22) / 0.2)),
+          art = h < 65 || h > 320 ? 'warm' : h < 165 ? 'gruen' : 'kalt',
+          mitte = art === 'warm' ? 22 : art === 'gruen' ? 110 : 212,
+          dh = ((((h - mitte + 180) % 360) + 360) % 360) - 180,
+          H = (w[art] + dh * 0.22 + 360) % 360,
+          S = Math.min(0.9, s * w.s),
+          L = Math.min(0.96, l * w.l),
+          A = S * Math.min(L, 1 - L),
+          fn = n => {
+            const z = (n + H / 30) % 12;
+            return L - A * Math.max(-1, Math.min(z - 3, 9 - z, 1));
+          };
+        v = [fn(0) * 255 - d[i], fn(8) * 255 - d[i + 1], fn(4) * 255 - d[i + 2]].map(x => x * f);
+        M.set(k, v);
+      }
+      d[i] += v[0];
+      d[i + 1] += v[1];
+      d[i + 2] += v[2];
+    }
+    q.putImageData(im, 0, 0);
+    const n = new THREE.CanvasTexture(c);
+    n.colorSpace = t.colorSpace;
+    n.wrapS = t.wrapS;
+    n.wrapT = t.wrapT;
+    n.repeat.copy(t.repeat);
+    n.anisotropy = t.anisotropy;
+    return n;
+  }
+  function mat(welt, key, base) {
+    const w = W[welt];
+    if (!w || !base) return null;
+    const k = welt + '|' + key;
+    if (C.has(k)) return C.get(k);
+    let m = null;
+    const bild = key.startsWith('bild:') ? key.slice(5) : '';
+    if (LEINEN[welt][key]) {
+      m = twin(base);
+      m.color.setRGB(...LEINEN[welt][key]);
+    } else if (TUCH.has(bild) && base.map && base.map.image) {
+      m = twin(base);
+      m.map = gefaerbt(base.map, w);
+    }
+    C.set(k, m);
+    return m;
+  }
+  return { LISTE, mat };
+})();

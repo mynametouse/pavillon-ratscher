@@ -1580,7 +1580,9 @@ export const GBKAT = (() => {
         });
     }
     if (typeof o.einr === 'string' && /^[a-z]{2,16}(-[2-9])?$/.test(o.einr)) r.einr = o.einr; // natur-innen: '-2': another variant
-    for (const k of ['iw', 'ik', 'ib']) if (typeof o[k] === 'string' && /^[a-z]{2,12}$/.test(o[k])) r[k] = o[k]; // natur-innen: walls, ceiling, floor inside
+    // natur-innen: walls, ceiling, floor inside, the colours of the cloths, the light of the evening
+    for (const k of ['iw', 'ik', 'ib', 'is', 'il'])
+      if (typeof o[k] === 'string' && /^[a-z]{2,12}$/.test(o[k])) r[k] = o[k];
     // garten-innen end
     // garten-anbau (V20x): the wall a lean-to leans on and the height its roof may reach there (gbau/gb_anbau.js sets both); the
     // veranda's railings

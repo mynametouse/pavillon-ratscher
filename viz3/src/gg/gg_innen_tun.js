@@ -244,29 +244,33 @@ export const GGINNENTUN = (() => {
     blick = { t, h: best };
     return best;
   }
-  KERN.act({
-    id: 'gginnen:tun',
-    r: 2.2,
-    get prio() {
-      return -0.02 + (window.GGGRIFF && GGGRIFF.an ? 3 : 0);
-    },
-    label: () => {
-      if (!GGINNEN.ALL.size || PLAY.seat) return null;
-      const h = naechstes();
-      if (!h) return null;
-      const l = TUN[h.q.e.d][0];
-      return typeof l === 'function' ? l() : l;
-    },
-    pos: () => (blick.h ? blick.h.pos : [P.x, P.y, P.feet - 50]),
-    run: () => {
-      const h = naechstes();
-      if (!h) return;
-      const satz = TUN[h.q.e.d][1](h.id, h.q);
-      S.getan++;
-      S.zuletzt = h.q.e.d;
-      KERN.emit('gginnen:tun', { id: h.id, d: h.q.e.d, i: h.q.i });
-      if (satz && PLAY.think) PLAY.think(satz);
-    },
+  // the one action for all of them – there is none before the first furnished room
+  const ab = KERN.on('gginnen:ding', () => {
+    ab();
+    KERN.act({
+      id: 'gginnen:tun',
+      r: 2.2,
+      get prio() {
+        return -0.02 + (window.GGGRIFF && GGGRIFF.an ? 3 : 0);
+      },
+      label: () => {
+        if (!GGINNEN.ALL.size || PLAY.seat) return null;
+        const h = naechstes();
+        if (!h) return null;
+        const l = TUN[h.q.e.d][0];
+        return typeof l === 'function' ? l() : l;
+      },
+      pos: () => (blick.h ? blick.h.pos : [P.x, P.y, P.feet - 50]),
+      run: () => {
+        const h = naechstes();
+        if (!h) return;
+        const satz = TUN[h.q.e.d][1](h.id, h.q);
+        S.getan++;
+        S.zuletzt = h.q.e.d;
+        KERN.emit('gginnen:tun', { id: h.id, d: h.q.e.d, i: h.q.i });
+        if (satz && PLAY.think) PLAY.think(satz);
+      },
+    });
   });
   // the record falls silent when one walks off or the player is taken away; softer outside the room
   let acc = 0;

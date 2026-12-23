@@ -16,9 +16,12 @@ export const GBINNENRAUM = (() => {
     { id: 'lehm', name: 'Lehmputz', hex: 0xd2b48c, leiste: 'il_natur' },
   ];
   const DECKE = [
-    { id: 'roh', name: 'Rohe Schalung', hex: 0xc9a878 },
-    { id: 'weiss', name: 'Weiß gestrichen', hex: 0xf1ede3 },
-    { id: 'hell', name: 'Helle Fichte', hex: 0xe2c398 },
+    { id: 'roh', name: 'Offen, rohe Schalung', hex: 0xc9a878 },
+    { id: 'weiss', name: 'Offen, weiß gestrichen', hex: 0xf1ede3, mat: 'ic_weiss' },
+    { id: 'hell', name: 'Offen, helle Fichte', hex: 0xe2c398, mat: 'ic_hell' },
+    // flat: boards from wall to wall at the height of the eaves, the rafters out of sight
+    { id: 'flachweiss', name: 'Flach, weiß', hex: 0xf1ede3, mat: 'ic_weiss', flach: true },
+    { id: 'flach', name: 'Flach, helle Fichte', hex: 0xe2c398, mat: 'ic_hell', flach: true },
   ];
   const BODEN = [
     { id: 'roh', name: 'Rohe Dielen', hex: 0x8c7a66 },
@@ -56,10 +59,12 @@ export const GBINNENRAUM = (() => {
     if (!kann(T0, o) || !B.WALLS || !B.OPS) return 0;
     // natur-budget: an insulated house is lined already, under its rafters too (gb_budget_bau.js daemmung) – those boards get the finish, no second skin
     // before them; and a floor one paid more for stays unless another is asked for
-    const zu = !!o.qDaemm && K.P.some(p => p.bt === 'Innenverkleidung');
+    const zu = !!o.qDaemm && K.P.some(p => p.bt === 'Innenverkleidung'),
+      Dk = hat(DECKE, L.decke) || DECKE[0],
+      flach = !!Dk.flach; // (then it hangs below the lined roof, that stays as it is)
     if (zu)
       for (const p of K.P) {
-        if (p.bt === 'Innendecke' && L.decke !== 'roh') p.m = 'ic_' + L.decke;
+        if (p.bt === 'Innendecke' && Dk.mat && !flach) p.m = Dk.mat;
         if (p.bt === 'Innenverkleidung' && L.wand !== 'roh')
           p.m = p.m === 'schal' ? 'iw_' + L.wand : hat(WAND, L.wand).leiste;
       }
@@ -80,8 +85,19 @@ export const GBINNENRAUM = (() => {
       K.fl('Innenausbau', hat(BODEN, L.boden).name, 4 * hw * hd);
     }
     // ---- ceiling: boards between the rafters, just under the sheathing ----
-    if (L.decke !== 'roh' && o.deck !== 'glas' && !zu) {
-      const m = 'ic_' + L.decke,
+    if (flach) {
+      K.teil('Deckenbretter');
+      const zd = Math.min(TOP('v'), TOP('h'), TOP('l'), TOP('r')) - 0.004;
+      K.box(Dk.mat, -hw, hw, -hd, hd, zd, zd + 0.016, 'x', still);
+      // a cove where it meets the walls
+      const mk = (hat(WAND, L.wand) || {}).leiste || 'il_natur';
+      for (const s of [-1, 1]) {
+        K.box(mk, -hw, hw, s > 0 ? hd - D - 0.018 : -hd, s > 0 ? hd : -hd + D + 0.018, zd - 0.018, zd, 'x', still);
+        K.box(mk, s > 0 ? hw - D - 0.018 : -hw, s > 0 ? hw : -hw + D + 0.018, -hd, hd, zd - 0.018, zd, 'y', still);
+      }
+      K.fl('Innenausbau', 'Decke: ' + Dk.name, 4 * hw * hd);
+    } else if (L.decke !== 'roh' && o.deck !== 'glas' && !zu) {
+      const m = Dk.mat,
         tv = (o.deck === 'gruen' ? 0.16 : 0.12) / Math.cos((o.neig * Math.PI) / 180) - 0.004,
         t = 0.004;
       K.teil('Deckenbretter');
@@ -161,7 +177,7 @@ export const GBINNENRAUM = (() => {
         putze(a, b, q.h, zt);
       }
       // under a mono-pitch or flat roof: the open strip between plate and sheathing, the rafters run through it
-      if (!zu && !sattel && (k === 'v' || k === 'h'))
+      if (!zu && !flach && !sattel && (k === 'v' || k === 'h'))
         wb(
           m,
           k,
@@ -176,7 +192,7 @@ export const GBINNENRAUM = (() => {
           'z'
         );
       // the triangle of the gable, the wedge under a mono-pitch roof
-      if (zu); // (lined up to the ridge)
+      if (zu || flach); // (lined up to the ridge; nobody sees the gable over a flat ceiling)
       else if (sattel && (giebel ? k === 'v' || k === 'h' : k === 'l' || k === 'r')) {
         const half = giebel ? o.w / 2 : o.d / 2,
           t = half - T,
@@ -251,6 +267,27 @@ export const GBINNENRAUM = (() => {
         wb(ml, k, a, b, 0, D + 0.008, zf + 0.058, zf + 0.066, k === 'v' || k === 'h' ? 'x' : 'y');
       }
     }
+    // the switch beside the entrance, at the side of the lock, its cable in a tube up the wall; a socket at the back
+    if (B.door) {
+      const a = Math.min(hw - 0.1, B.door.a1 + CASE + 0.12),
+        zt = TOP('v') - 0.01;
+      if (
+        a > B.door.a1 + CASE + 0.045 &&
+        !(B.OPS.v || []).some(q => q.a0 - CASE < a + 0.05 && q.a1 + CASE > a - 0.05)
+      ) {
+        K.teil('Schalter', 'v');
+        wb('il_weiss', 'v', a - 0.041, a + 0.041, D, D + 0.011, zf + 1.01, zf + 1.092, 'z');
+        wb('il_weiss', 'v', a - 0.028, a + 0.028, D, D + 0.0155, zf + 1.023, zf + 1.079, 'z');
+        wb('il_weiss', 'v', a - 0.008, a + 0.008, D, D + 0.016, zf + 1.092, zt, 'z');
+      }
+      K.teil('Steckdose', 'r');
+      const y = -hd + 0.32;
+      if (!(B.OPS.r || []).some(q => q.s < zf + 0.4 && q.a0 < y + 0.1 && q.a1 > y - 0.1)) {
+        wb('il_weiss', 'r', y - 0.076, y + 0.076, D, D + 0.01, zf + 0.26, zf + 0.341, 'z');
+        for (const s of [-1, 1])
+          wb('il_natur', 'r', y + s * 0.036 - 0.021, y + s * 0.036 + 0.021, D, D + 0.0105, zf + 0.28, zf + 0.321, 'z');
+      }
+    }
     // a bead in every corner
     K.teil('Eckleiste');
     for (const sx of [-1, 1])
@@ -272,5 +309,6 @@ export const GBINNENRAUM = (() => {
     if (!zu) K.fl('Innenausbau', 'Wände innen: ' + hat(WAND, L.wand).name, flaeche);
     return D;
   }
-  return { WAND, DECKE, BODEN, look, kann, baue, D };
+  const istFlach = id => !!(hat(DECKE, id) || {}).flach;
+  return { WAND, DECKE, BODEN, look, kann, baue, istFlach, D };
 })();

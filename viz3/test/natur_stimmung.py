@@ -53,7 +53,7 @@ with lib.browser() as b:
         try: lib.shot(pg, OUT, name)
         except Exception as e: print('note no picture', name, repr(e)[:120], flush=True)
 
-    Z = lambda: J("({ mood: GGSTIMMUNG.cur, e0: DN.e0, t: Math.round(CLOCK.t), uhr: CLOCK.hm(), tag: DN.dateStr(), el: DN.state.sunEl, wx: WETTER.S.preset, s: STIMMUNG.state(), d: STIMDINGE.state(), l: STIMLAMPEN.state(), bow: WXBOW(), snow: WETTER.S.snowC })".replace('WXBOW()', "WETTER.state().shower.u"))
+    Z = lambda: J("({ mood: GGSTIMMUNG.cur, e0: DN.e0, t: Math.round(CLOCK.t), uhr: CLOCK.hm(), tag: DN.dateStr(), el: DN.state.sunEl, wx: WETTER.S.preset, s: STIMMUNG.state(), d: STIMDINGE.state(), l: STIMLAMPEN.state(), f: GGINNENFENSTER.S.an, bow: WXBOW(), snow: WETTER.S.snowC })".replace('WXBOW()', "WETTER.state().shower.u"))
     try:
         # (Falko, 23.12.2026: the garden of today with the old garage – the pavilion is only an idea: phase 0)
         lib.boot(pg, port, '?gg&lage=echt&modus=garten&bauphase=0' + ('&' + extra if extra else ''))
@@ -79,7 +79,8 @@ with lib.browser() as b:
             'mittag': lambda z: z['el'] > 55 and z['s']['nebel'] == 0 and z['s']['tau'] == 0,
             'regen': lambda z: z['s']['nass'] > 0.9 and z['d']['pfuetzen'] > 0 and z['d']['tropfen'] > 50 and z['bow'] > 0.2 and z['s']['lage']['frisch'] > 0.8,
             'abend': lambda z: 3 < z['el'] < 12 and z['s']['lage']['tief'] > 0.8,
-            'lampen': lambda z: z['el'] < -4 and z['l']['an'] and z['l']['scheiben'] > 0 and 'bungalow' in z['l']['meine'] and z['l']['feuer'] == 1,
+            # (the windows of a planned house: a furnished one shines by the lamps in it since natur-innen, gg/gg_innen_fenster.js; a bare one by STIMLAMPEN)
+            'lampen': lambda z: z['el'] < -4 and z['l']['an'] and (z['l']['scheiben'] > 0 or z['f'] > 0) and 'bungalow' in z['l']['meine'] and z['l']['feuer'] == 1,
             'herbst': lambda z: 'Oktober' in z['tag'] and not z['l']['an'],
             'schnee': lambda z: z['snow'] > 0.9 and z['s']['N'][1] > 0.9,
         }

@@ -21,6 +21,7 @@ import { GGDINGE } from './gg_dinge.js';
 import { GGINNEN } from './gg_innen.js';
 import { GGSCHEIN } from './gg_dinge_schein.js'; // natur-aussen
 import { GGABEND } from './gg_dinge_abend.js'; // natur-aussen
+import { GGINNENRAUM } from './gg_innen_raum.js'; // natur-innen
 import { GGRAUCH } from './gg_feuer_rauch.js'; // natur-verweilen
 export const GGFEUER = (() => {
   const S = { feuer: 0, aufguss: 0, puffs: 0, flammen: 0 };
@@ -479,6 +480,23 @@ export const GGFEUER = (() => {
           if (q.brennt) aus(q);
         }
         if (q.selbst) q.rest = Math.max(q.rest, 30);
+      }
+      // natur-innen: so does the stove of a room whose evenings are meant to be cosy (o.il, gg/gg_innen_raum.js) – lit once an evening, one may let it go out
+      if (q.art === 'ofen' && q.i >= 0 && !q.sauna && !q.zuber) {
+        const w = GGINNENRAUM.ofen(L(q.id));
+        if (w && !q.zimmer) {
+          q.zimmer = true;
+          if (!q.brennt) {
+            q.holz = 1;
+            anzuenden(q.key);
+          }
+          q.selbst = true;
+        } else if (!w && q.zimmer) {
+          q.zimmer = false;
+          if (q.selbst && q.brennt) aus(q);
+          q.selbst = false;
+        }
+        if (q.selbst && q.brennt) q.rest = Math.max(q.rest, 30);
       }
       if (!q.brennt) continue;
       q.rest -= dt;

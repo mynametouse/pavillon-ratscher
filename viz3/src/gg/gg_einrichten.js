@@ -669,7 +669,7 @@ export const GGEINR = (() => {
       ST.drag = null;
       ST.down = null;
       if (D) {
-        e.stopImmediatePropagation();
+        los(e);
         if (D.moved && D.p) {
           const p = D.p;
           aendere(D.id, L => {

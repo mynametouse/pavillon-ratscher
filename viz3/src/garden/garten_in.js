@@ -57,6 +57,7 @@ const GARTEN = (() => {
       const p = pos(l);
       light.position.copy(V(p[0], p[1], p[2] - 0.06));
       light.distance = inRoom ? l.dist : l.dist * 0.68;
+      light.decay = l.decay || 2; // natur-innen: a lamp that stands for the light of a whole room falls off more slowly
       light.color.set(l.color);
       light.intensity = l.inten;
     } else light.intensity = 0;
