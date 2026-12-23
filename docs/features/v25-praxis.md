@@ -48,6 +48,7 @@ Ist ein Entwurf zu groß für einen Link (über 8.000 Zeichen), sagt es das Fens
 | „Edelstahlschrauben“, „Nägel“, „Winkel“ ohne Zahl und Größe in rund 30 Schritten | 2 | Zahl und Größe stehen da (Rest siehe „Noch offen“) |
 | Bauabschnitte rechneten die Kleinteile noch mit 8 %, ihre Summe passte nicht zur Liste | 2 | dieselbe Rechnung (`gb_aufbau.js`) |
 | Wer hilft, muss versichert sein. Stand nirgends | 2 | „Vorher klären“ beim ersten Wochenende eines größeren Baus |
+| Die Stufen der Versorgung rechneten jede Leitung mit 90 €, ob zwei Meter Kabel oder zwanzig Meter Rohr | 2 | nach Art und Länge (`vs/vs_stufen.js`) |
 | Brunnenrohr, Filterrohr, Unterwasserkabel, Leitungsrohr und Wasserprobe ohne Preis: Der Brunnen war 220 € zu billig | 2 | Preise da, Brunnen 980 → 1.200 €, Zapfstelle 90 → 140 € |
 
 ## Technik
@@ -97,7 +98,6 @@ Ist ein Entwurf zu groß für einen Link (über 8.000 Zeichen), sagt es das Fens
 ## Noch offen
 
 - Preise gegen echte Läden prüfen, am besten mit Falkos Händlern vor Ort.
-- `VSSTUFEN.plan` rechnet jede Leitung pauschal mit 90 €.
 - „Fertig am“ kennt keine verregneten Wochenenden.
 - Tisch und zwei Bänke sind mit 190 € Lärche angenommen, gleich wie groß der Tisch ist.
 - Bei Schäferwagen, Rundhaus, Teehaus, Baumhaus, Fass-Sauna und Außenküche stehen einige Schrauben und Winkel noch ohne Zahl.
