@@ -50,8 +50,9 @@ export const GGFWEG = (() => {
   };
   // ---------------------------------------------------------------- the piece as it is now ----------------------------------------------------------------
   let BILD = null;
-  function maserung() {
-    const B = K.Z.B,
+  // (smoked it is only after the sanding: up to the router the oak is light)
+  function maserung(hell) {
+    const B = hell && K.Z.B.holz === 'raeucher' ? Object.assign({}, K.Z.B, { holz: 'eiche' }) : K.Z.B,
       key = JSON.stringify(B);
     if (BILD && BILD.key === key) return BILD.c;
     const Q = FBRETT.bild(B, 0.62),
@@ -70,7 +71,7 @@ export const GGFWEG = (() => {
     const x = e.getContext('2d'),
       W = e.width,
       H = e.height,
-      Q = maserung(),
+      Q = maserung(stand < 3),
       B = K.Z.B,
       k = min((W - 28) / B.l, (H - 28) / B.b),
       w = B.l * k,

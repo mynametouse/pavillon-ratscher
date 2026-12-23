@@ -630,14 +630,20 @@ export const GGFBLOCK = (() => {
     }
     if (SL.visible) {
       ort(XB, YS, zS, p1);
-      ort(XP, YP, 0.09 + (kS - 0.5) * (P.dicke / 1000), p2);
+      SL.quaternion.copy(AUFRECHT).slerp(aufStapel(kS - 1, p2), weg);
+      p2.y = 0.09 + (kS - 0.5) * (P.dicke / 1000);
       bogen(p1, p2, weg, 0.14 + 0.1 * (kS / P.n), SL.position);
       if (weg > 0.01 && weg < 0.99 && kS < 3) {
         S.traegt = SL;
         S.mass = { l: w / 2000, b: halb, m: P.dicke / 2000, u: weg };
       }
     }
-    for (let i = 0; i < P.n; i++) r.stapel.setz(i, ort(XP, YP, (90 + i * P.dicke - 400) / 1000, p1));
+    // (laid down by hand: none exactly over the other)
+    for (let i = 0; i < P.n; i++) {
+      const q = aufStapel(i, p1);
+      p1.y = (90 + i * P.dicke - 400) / 1000;
+      r.stapel.setz(i, p1, q);
+    }
     r.stapel.zahl(kS < 0 ? 0 : clamp(kS > P.n ? P.n : kS - 1, 0, P.n));
     const offen = kS >= 0 && kS <= P.n && weg < 0.02;
     r.fuge.visible = r.voll.visible = offen;
@@ -657,6 +663,17 @@ export const GGFBLOCK = (() => {
     r.dose.visible = r.lappen.visible = s.kap === 'oel' && s.id !== 'fertig';
     r.schale.visible = r.kanister.visible = S.A.rauch;
     r.kiste.visible = S.A.rauch;
+  }
+  // where slice i comes to lie on the pile: put down by hand, none exactly over the other, so that one can count them
+  const QST = new THREE.Quaternion(),
+    HOCH = v3(0, 1, 0);
+  function aufStapel(i, p) {
+    const z = k => {
+      const q = sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
+      return q - floor(q) - 0.5;
+    };
+    ort(XP + 0.014 * z(1), YP + 0.012 * z(2), 0, p);
+    return QST.setFromAxisAngle(HOCH, 0.05 * z(3));
   }
   const DREH = new THREE.Quaternion();
   function kisteStelle() {
@@ -721,7 +738,7 @@ export const GGFBLOCK = (() => {
     for (const m of r.dunst) {
       const t = (auf * 1.5 - (m.userData.a % 1) * 0.5) * (auf > 0 && auf < 1 ? 1 : 0),
         a = m.userData.a;
-      m.material.opacity = t > 0 ? 0.5 * sin(PI * clamp(t, 0, 1)) : 0;
+      m.material.opacity = t > 0 ? 0.17 * sin(PI * clamp(t, 0, 1)) : 0;
       m.visible = m.material.opacity > 0.01;
       const g = 0.35 + 0.7 * max(0, t);
       m.scale.set(g, g, 1);
@@ -734,7 +751,7 @@ export const GGFBLOCK = (() => {
     }
   }
   // the one board: out of the box into the light, on the table under the cloth, at last held up again
-  const TISCHZ = () => FMBLOCK.TISCH.h + FMBLOCK.TISCH.lauf;
+  const TISCHZ = () => R.auflage; // (on the beams: air under it)
   function brettStelle() {
     const r = R,
       s = W.s,

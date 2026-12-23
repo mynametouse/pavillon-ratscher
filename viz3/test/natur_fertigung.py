@@ -69,7 +69,7 @@ with lib.browser() as b:
         zu('wechsel-kehl', 0.47, 12); seite('wechsel_greift'); zu('wechsel-kehl', 0.84, 12); seite('laengensensor'); q = wo(); ck('its length is felt at the sensor', abs(q['x'] + 0.235) < 0.001 and q['wz'] == 'kehl', json.dumps(q))
         zu('rille', 0.45, 24); seite('rille'); g = J("GGFRAESE.S.feld.hoehe('A', 0, 150 - GGFRAESE.S.B.ra)"); print('      groove', g, flush=True)
         zu('kante-A', 0.6, 24); seite('kante'); zu('loesen-A', 0.5, 10); seite('loesen')
-        zu('wenden', 0.42, 14); seite('wenden'); zu('planen-B', 0.3, 22); seite('planen_unten'); zu('schweizer', 0.62, 40); seite('schweizer'); bild('schweizer_nah')
+        zu('wenden', 0.42, 14); seite('wenden'); zu('planen-B', 0.3, 22); seite('planen_unten'); zu('schweizer', 0.4, 30); zu('schweizer', 0.62, 30); seite('schweizer'); bild('schweizer_nah')
         s = J("({ da: GGFRAESE.SP.da, liegt: GGFRAESE.SP.z.reduce((n, v) => n + (v === 2), 0) })"); ck('at the edge, where the bristles hang half in the air, a few chips slip out and lie', s['liegt'] > 0, json.dumps(s))
         E("GGFRAESE.kamera('schnitt'); 0"); zu('planen-B', 0.7, 34); seite('schnitt_planen'); zu('schweizer', 0.4, 34); seite('schnitt_kante'); ck('right at the cutter: the shoe and its hose are taken away for it', J("GGFRAESE.S.blick") == 'schnitt' and not E("GGFRAESE.rig.absaug.visible"), str(J("GGFRAESE.S.blick")))
         E("GGFRAESE.kamera('ganz'); 0"); steps(50); seite('ganz'); ck('… and back again', E("GGFRAESE.rig.absaug.visible")); ck('the whole machine: nothing stands between', J("GGFRAESE.S.verdeckt") == 0, str(J("GGFRAESE.S.verdeckt"))); E("GGFRAESE.kamera('auto'); 0")

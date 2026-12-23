@@ -130,7 +130,7 @@ export const GGFRAESE = (() => {
     lage = '';
     brett(B);
     if (SP) SP.m.dispose();
-    SP = FSPAENE.neu(B);
+    SP = FSPAENE.neu(hell(B));
     G.add(SP.m);
     S.msBau = Math.round(performance.now() - t0);
     return G;
@@ -144,6 +144,8 @@ export const GGFRAESE = (() => {
     return o;
   }
   // ---- the workpiece ----
+  // (smoked it is only after the sanding: here the oak is still light)
+  const hell = B => (B.holz === 'raeucher' ? Object.assign({}, B, { holz: 'eiche' }) : B);
   function brett(B) {
     S.B = B;
     S.prog = FBAHN.programm(B, { mass: S.mass, arm: !!S.arm, rand: S.rand });
@@ -160,7 +162,7 @@ export const GGFRAESE = (() => {
     }
     const n = S.feld.netz(),
       g = FSTOFF.geo(n),
-      bild = FSTOFF.maserung(B),
+      bild = FSTOFF.maserung(hell(B)),
       m = new THREE.Mesh(g, FSTOFF.holz(bild.tex));
     for (const k of ['position', 'normal', 'color']) g.attributes[k].setUsage(THREE.DynamicDrawUsage);
     m.name = 'fert:brett';
@@ -663,10 +665,10 @@ export const GGFRAESE = (() => {
     zeichne();
     const w = stelle(dt),
       s = w.s;
-    // chips: as many as wood goes, never more than the eye can follow
+    // chips: the more wood goes the more of them, but a light cut at an edge throws some too; never more than the eye can follow
     volRate += (vol / max(1e-3, dt) - volRate) * min(1, dt * 10);
     if (vol > 0) {
-      spanRest += min(9, vol / 26);
+      spanRest += min(9, max(vol / 26, 1.15 * Math.sqrt(vol * dt)));
       const n = floor(spanRest);
       spanRest -= n;
       // (over the face the bristles hold nearly all of them; at an edge they hang half in the air)

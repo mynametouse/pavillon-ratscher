@@ -143,15 +143,15 @@ export const FBLOCK = (() => {
     // ---- smoked, oiled ----
     if (o.rauch) {
       dazu('rauch', 'kiste', 5.5, 10, 'Fertig geschliffen in die Kiste', 'Auf die Kante, mit Abstand: Das Gas muss an beide Seiten.', { hand: true }); // prettier-ignore
-      dazu('rauch', 'schale', 5, 4, 'Salmiakgeist in die Schale', 'Draußen, mit Atemschutz (Filter K), dichter Brille und Handschuhen. Durch die Klappe unten hineinschieben.', { hand: true }); // prettier-ignore
+      dazu('rauch', 'schale', 5, 4, 'Salmiakgeist in die Schale', 'Draußen, mit Atemschutz (Filter K), dichter Brille und Handschuhen.', { hand: true }); // prettier-ignore
       dazu('rauch', 'zu', 2, 1, 'Deckel und Klappe zu', 'Die Dichtung hält das Gas in der Kiste.', { hand: true });
-      dazu('rauch', 'nacht', 9, stunden * 60, 'Über Nacht räuchern', 'Das Ammoniak färbt die Gerbsäure der Eiche dunkel. Kein Anstrich, das Holz selbst wird braun.', { warten: true, stunden }); // prettier-ignore
+      dazu('rauch', 'nacht', 9, stunden * 60, 'Über Nacht räuchern', 'Das Ammoniak färbt die Gerbsäure im Holz dunkel.', { warten: true, stunden }); // prettier-ignore
       dazu('rauch', 'auf', 4, 45, 'Öffnen und auslüften', 'Zurücktreten, erst lüften lassen, dann hineingreifen.', {
         hand: true,
       });
       dazu('rauch', 'heraus', 6, 4, 'Dunkel bis tief ins Holz', `Nach ${stunden} Stunden rund ${komma(min(B.h / 2, tief(stunden)) / 10)} cm von jeder Seite${tief(stunden) >= B.h / 2 ? ', also ganz durch' : ''}.`, { schau: 'brett' }); // prettier-ignore
     }
-    dazu('oel', 'oelen', 8, 10, 'Mit Leinölfirnis einölen', 'Satt auftragen, nach zwanzig Minuten den Überstand abnehmen. Ölige Lappen ausbreiten oder in die Blechdose.', { hand: true }); // prettier-ignore
+    dazu('oel', 'oelen', 8, 10, 'Mit Leinölfirnis einölen', 'Nach 20 Minuten abnehmen. Ölige Lappen ausbreiten, sie können sich entzünden.', { hand: true }); // prettier-ignore
     dazu('oel', 'fertig', 7, 0, 'Fertig', 'Noch zwei Tage, bis man es anfassen kann.', { schau: 'brett' });
     let t = 0,
       m = 0;
