@@ -309,55 +309,70 @@ export const GBIDINSEL = X => {
         if (sitz) break;
       }
       ziel(W, sitz ? [sitz.D.cx, sitz.D.cy] : m, 2, 2);
-      // small fruit trees behind it and along its sides, never to the south: their shade falls outwards
-      const ids = (pal.gehoelz || []).filter(id => W.db.byId.has(id)),
-        n = O.randbaeume ?? 5,
-        B = [];
-      for (let i = 0; i < ids.length * 2 && B.length < n; i++) {
-        const id = ids[i % ids.length],
-          R0 = X.endBreite(W.db.byId.get(id)) / 2,
-          c = suchePfl(W, id, {
-            box: [m[0] - 13, m[0] + 13, m[1] - 7, m[1] + 15],
-            max: 700,
-            wert: (x, y) => {
-              if (inP([x, y], e.poly)) return -Infinity;
-              const a = (Math.atan2(x - m[0], y - m[1]) / RAD + 360) % 360,
-                nord = min(a, 360 - a);
-              if (nord > 112) return -Infinity;
-              if (sitz && weit([sitz.D.cx, sitz.D.cy], [x, y]) < R0 + 1.6) return -Infinity;
-              let v = -abs(edgeDist(x, y, e.poly) - (0.6 * R0 + 1 + 1.4 * F.rnd(i, W.seed))) - 0.008 * nord;
-              for (const t of B) if (hypot(t.x - x, t.y - y) < 0.92 * (R0 + t.r)) v -= 3;
-              return v;
-            },
-          });
-        if (c) B.push(pflanz(W, id, c.x, c.y, st));
-      }
-      // at the foot of each what is eaten and covers the ground – grass there takes a young tree's water and nitrogen –, and beside two of them a shrub that
-      // brings nitrogen from the air
-      const sammler = (pal.sammler || []).filter(id => W.db.byId.has(id));
-      for (const [i, t] of B.entries()) {
-        if (i < sammler.length) {
-          // (near enough that their roots meet)
-          const c = suchePfl(W, sammler[i], {
-            box: [t.x - 3.5, t.x + 3.5, t.y - 3.5, t.y + 3.5],
-            schritt: 0.5,
-            max: 200,
-            wert: (x, y) => -abs(weit([t.x, t.y], [x, y]) - 1.9) - 0.05 * (y - t.y),
-          });
-          if (c) pflanz(W, sammler[i], c.x, c.y, st);
-        }
-        fussbeet(W, t, i, (O.beet || ['essbar'])[0], st);
-      }
+      W.lichtung = { e, sitz, baeume: [] };
       platz(W, st, e, null);
       W.stuecke.includes(st) || W.stuecke.push(st);
       satz(
         W,
         10,
-        `In der Mitte liegt eine Lichtung (${Math.round(F.inhalt(e.poly))} m²), dort, wo die Sonne am längsten scheint${B.length ? '; nach Norden hin wird es höher: ' + [...new Set(B.map(t => t.p.name.replace(/ \(.*/, '')))].slice(0, 4).join(', ') : ''}. Nach Süden bleibt sie offen, so bekommt jede Insel ringsum ihr Licht${sitz && sitz.b ? ', und die Bank an ihrem Nordrand hat es den ganzen Tag im Gesicht' : ''}.`
+        () =>
+          `In der Mitte liegt eine Lichtung (${Math.round(F.inhalt(e.poly))} m²), dort, wo die Sonne am längsten scheint${W.lichtung.baeume.length ? '; nach Norden hin wird es höher: ' + [...new Set(W.lichtung.baeume.map(t => t.p.name.replace(/ \(.*/, '')))].slice(0, 4).join(', ') : ''}. Nach Süden bleibt sie offen, so bekommt jede Insel ringsum ihr Licht${sitz && sitz.b ? ', und die Bank an ihrem Nordrand hat es den ganzen Tag im Gesicht' : ''}.`
       );
       return true;
     }
     return false;
+  };
+  // … and its trees, once the main way is drawn: they stand off it
+  STUECK.lichtungsbaeume = W => {
+    if (!W.db || !W.lichtung) return false;
+    const st = 'lichtungsbaeume',
+      O = W.organ,
+      pal = W.pal || {},
+      { e, sitz } = W.lichtung,
+      m = [e.cx, e.cy];
+    // small fruit trees behind it and along its sides, never to the south: their shade falls outwards
+    const ids = (pal.gehoelz || []).filter(id => W.db.byId.has(id)),
+      n = O.randbaeume ?? 5,
+      B = [];
+    for (let i = 0; i < ids.length * 2 && B.length < n; i++) {
+      const id = ids[i % ids.length],
+        R0 = X.endBreite(W.db.byId.get(id)) / 2,
+        c = suchePfl(W, id, {
+          box: [m[0] - 13, m[0] + 13, m[1] - 7, m[1] + 15],
+          max: 700,
+          wert: (x, y) => {
+            if (inP([x, y], e.poly)) return -Infinity;
+            const a = (Math.atan2(x - m[0], y - m[1]) / RAD + 360) % 360,
+              nord = min(a, 360 - a);
+            if (nord > 112) return -Infinity;
+            if (sitz && weit([sitz.D.cx, sitz.D.cy], [x, y]) < R0 + 1.6) return -Infinity;
+            let v = -abs(edgeDist(x, y, e.poly) - (0.6 * R0 + 1 + 1.4 * F.rnd(i, W.seed))) - 0.008 * nord;
+            for (const t of B) if (hypot(t.x - x, t.y - y) < 0.92 * (R0 + t.r)) v -= 3;
+            return v;
+          },
+        });
+      if (c) B.push(pflanz(W, id, c.x, c.y, st));
+    }
+    // at the foot of each what is eaten and covers the ground – grass there takes a young tree's water and nitrogen –, and beside two of them a shrub that
+    // brings nitrogen from the air
+    const sammler = (pal.sammler || []).filter(id => W.db.byId.has(id));
+    for (const [i, t] of B.entries()) {
+      if (i < sammler.length) {
+        // (near enough that their roots meet)
+        const c = suchePfl(W, sammler[i], {
+          box: [t.x - 3.5, t.x + 3.5, t.y - 3.5, t.y + 3.5],
+          schritt: 0.5,
+          max: 200,
+          wert: (x, y) => -abs(weit([t.x, t.y], [x, y]) - 1.9) - 0.05 * (y - t.y),
+        });
+        if (c) pflanz(W, sammler[i], c.x, c.y, st);
+      }
+      fussbeet(W, t, i, (O.beet || ['essbar'])[0], st);
+    }
+    if (!B.length) return false;
+    W.lichtung.baeume = B;
+    W.stuecke.push(st);
+    return true;
   };
   const at = (it, x, y) => {
     const u = richt(it.az - 90),
@@ -688,7 +703,7 @@ export const GBIDINSEL = X => {
       if (e) pflanz(W, id, e.x, e.y, st);
     }
     // nesting boxes where the fruit is: tits feed a brood with caterpillars from these very trees
-    const T = W.baeume.filter(t => t.tree && ['insel-apfel', 'waldlichtung'].includes(t.st));
+    const T = W.baeume.filter(t => t.tree && ['insel-apfel', 'lichtungsbaeume'].includes(t.st));
     let nk = 0;
     for (const t of T) {
       if (nk >= 2) break;

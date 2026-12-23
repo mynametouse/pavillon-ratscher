@@ -193,7 +193,7 @@ body[data-gg="1"]:not([data-ggsel=""]) #ggpop[data-k="hilfe"]{width:min(680px,ca
 #ggneu .gg-neu-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 #ggneu .gg-neu-e{display:flex;flex-direction:column;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--gg-feld);color:inherit;font:inherit;text-align:left;overflow:hidden;cursor:pointer}
 #ggneu .gg-neu-e:hover{border-color:var(--larch)}
-#ggneu .gg-neu-e img{display:block;width:100%;aspect-ratio:5/3;object-fit:cover;background:var(--plate)}
+#ggneu .gg-neu-e img,#ggneu .gg-neu-e>svg{display:block;width:100%;aspect-ratio:5/3;object-fit:cover;background:var(--plate)}
 #ggneu .gg-neu-e b{padding:8px 11px 0;font:600 13.5px/1.25 var(--f-body)}
 #ggneu .gg-neu-e small{padding:2px 11px 10px;font-size:12px;line-height:1.35;color:var(--muted)}
 #ggneu footer{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:14px}

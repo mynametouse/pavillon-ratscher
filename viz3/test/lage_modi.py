@@ -129,8 +129,11 @@ with lib.browser() as b:
         # v16d:bridge: from the lawn over the deck, swinging out onto the field's edge, 20 m along the track; back in straight from the
         # field (the turn from the track into the 3 m gate is tighter than either can steer). The own
         # car stands beside the gate at home (as ever): out of the way for the tractor
-        HIN = [[0, 11], [0, 7], [0, 3], [0, -2], [0, -4.6], [1.5, -6.8], [5, -7.6], [10, -6.8], [15, -6.1], [22, -6.06]]
-        HER = [[0, -13], [0, -8], [0, -3], [0, 1.2], [0, 5], [0, 8.5]]
+        # (altlasten, 23.12.2026: the caravan under its carport reaches with a corner over the gate's middle line. The way out began inside that corner – the
+        # tractor came free by luck, and not at all when a bicycle leaned at the post, garden/details_haus2.js; it stands at the other post now. The way runs
+        # beside the caravan, over the free three metres of lawn, and neither of the two may touch anything)
+        HIN = [[1.9, 12.5], [1.8, 9.5], [0.9, 6], [0, 3], [0, -2], [0, -4.6], [1.5, -6.8], [5, -7.6], [10, -6.8], [15, -6.1], [22, -6.06]]
+        HER = [[0, -13], [0, -8], [0, -3], [0, 1.2], [0.5, 5], [1.7, 9], [1.9, 12.5]]
         E("""window.__fahr = (id, R, v) => { const c = STREAM.BR.c, U = STREAM.U, N = STREAM.N, W = R.map(([a, b]) => [c[0] + U[0] * a + N[0] * b, c[1] + U[1] * a + N[1] * b]), sp = VEH.by[id].spec, psi = Math.atan2(W[1][0] - W[0][0], W[1][1] - W[0][1]);
           VEH.place(id, W[0][0] + Math.sin(psi) * sp.b, W[0][1] + Math.cos(psi) * sp.b, psi); for (let i = 0; i < 10; i++) GAME.step(0.05);
           const f = VEH.follow(W, v, { look: 2.5 }), e = W[W.length - 1], hit = []; let t = 0, m = 0, z = 9; while (t < 60 && !f.done) { GAME.step(0.05); t += 0.05; const s = VEH.cur.st, B = { c: [s.x + Math.sin(s.psi) * sp.box.cy, s.y + Math.cos(s.psi) * sp.box.cy], ax: VEH.rgt(s.psi), ay: VEH.fwd(s.psi), ex: sp.box.hw, ey: sp.box.hl }; m = Math.max(m, f.stuck); z = Math.min(z, s.z); const H = VEH.boxHits(B, s.z + 0.25, s.z + 2.4, VEH.by[id]); if (H.length && hit.length < 3) hit.push([s.x, s.y].map(__M.R).concat(JSON.stringify(H[0]).slice(0, 160))); }
@@ -140,11 +143,8 @@ with lib.browser() as b:
             E(f"VEH.enter('{v}')"); steps(0.3); r = {'raus': J(f"__fahr('{v}', {json.dumps(HIN)}, 2.0)")}; steps(0.4); shot(f'auto_{v}_draussen')
             r['rein'] = J(f"__fahr('{v}', {json.dumps(HER)}, 1.8)"); steps(0.4); shot(f'auto_{v}_drinnen')
             E("VEH.exit()"); steps(0.4); x = J("({ p: [GAME.P.x, GAME.P.y].map(__M.R), haus: __M.haus(GAME.P.x, GAME.P.y), wasser: __M.wasser(GAME.P.x, GAME.P.y), boden: __M.boden(), sitzt: !!VEH.cur })")
-            # the tractor is 2.28 m wide: on this straight lane it brushes something beside the bridge and the carport's post – noted, not failed (the
-            # lane of v16d:bridge goes round them)
             streift = [q['hit'] for q in r.values() if q['hit']]
-            if v == 'tractor' and streift: print('note the tractor brushes something on the straight lane', json.dumps(streift)[:600], flush=True)
-            ck(f'{v}: out of the garden through the gate and back in, no wheel in the brook; one gets out onto free ground' + ('' if v == 'tractor' else '; nothing hit'), all(q['da'] and q['tief'] > -0.2 for q in r.values()) and (v == 'tractor' or not streift) and not x['haus'] and not x['wasser'] and abs(x['boden']) < 0.2 and not x['sitzt'], json.dumps([r, x]))
+            ck(f'{v}: out of the garden through the gate and back in, no wheel in the brook, nothing hit; one gets out onto free ground', all(q['da'] and q['tief'] > -0.2 for q in r.values()) and not streift and not x['haus'] and not x['wasser'] and abs(x['boden']) < 0.2 and not x['sitzt'], json.dumps([r, x]))
         E("VEH.reset()"); steps(0.2)
         # what is kept is the drawing's (as before 22.12.2026): the car at home beside the gate, left in the garden, far away – there and back
         q = J("(() => { const o = {}, w = (n, x, y, p) => { const a = VEH.orts(ORT.merke, x, y, p), b = VEH.orts(ORT.lies, a[0], a[1], a[2]); o[n] = [a.map(__M.R), __M.R(Math.hypot(b[0] - x, b[1] - y)), +Math.abs(b[2] - p).toFixed(4)]; }; const h = VEH.by.car.spec.home(); w('daheim', ...h); const g = LAGE.nach(-2, 6); w('garten', g[0], g[1], 1); w('dorf', 230, -110, 2); const a = VEH.orts(ORT.lies, 8.6, 33.4, 2.04), t = STREAM.loc(a[0], a[1]); o.altesZuhause = [a.map(__M.R), t.map(__M.R), __M.R(((a[2] - Math.atan2(STREAM.U[0], STREAM.U[1])) * 180) / Math.PI)]; return o; })()"); print('     kept', json.dumps(q), flush=True)

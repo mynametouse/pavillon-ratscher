@@ -94,8 +94,8 @@ with lib.browser() as b:
             lib.regal(pg, 'heute'); settle(3); time.sleep(0.8); raf()
             s = J(SEHEN); bild('01_heute')
             g = [k[0] for k in s['kacheln']]
-            ck('„Heute“: trees first, then buildings, small things, the neighbours – as tiles in sight, each with its picture, nothing to scroll',
-               g[:3] == ['Bäume von heute', 'Gebäude', 'Kleines von heute'] and set(g[3:]) <= {'Nachbarn', 'Richtiggestellt'} and all(k[1] >= 1 and k[2] and k[3] for k in s['kacheln']) and s['rollt'] <= 2, json.dumps(s['kacheln'], ensure_ascii=False) + ' ' + str(s['rollt']))
+            ck('„Heute“: trees first, then buildings, border and fences, small things, the neighbours – as tiles in sight, each with its picture, nothing to scroll',
+               g[:4] == ['Bäume von heute', 'Gebäude', 'Grenze und Zäune', 'Kleines von heute'] and set(g[4:]) <= {'Nachbarn', 'Richtiggestellt'} and all(k[1] >= 1 and k[2] and k[3] for k in s['kacheln']) and s['rollt'] <= 2, json.dumps(s['kacheln'], ensure_ascii=False) + ' ' + str(s['rollt']))
             f = J("(e => { const i = e && e.querySelector('img'), r = e && e.getBoundingClientRect(); return e && { text: e.textContent, w: i.naturalWidth, h: Math.round(r.height), oben: Math.round(r.top) }; })(document.querySelector('#ggbib .gg-heute-luft'))")
             ck('above them the way to the aerial photo, with its picture', bool(f) and f['w'] > 200 and 60 <= f['h'] <= 130 and 'Luftbild' in f['text'], json.dumps(f, ensure_ascii=False))
             n = E("GGBEST.baeume().filter(b => !b.weg && !b.fehlt).length")
@@ -217,9 +217,9 @@ with lib.browser() as b:
             E("GGNEU.zeige()"); settle(3)
             if E("document.querySelector('#ggneu-t').textContent") != 'Was ist neu?': pg.click('#ggneu [data-neu=w]'); settle(3)
             lib.until(pg, "[...document.querySelectorAll('#ggneu img')].every(i => i.complete)", 60)
-            n = J("({ v: GGNEU.VERSION, k: [...document.querySelectorAll('#ggneu .gg-neu-e')].map(c => [c.querySelector('b').textContent, (c.querySelector('img') || {}).naturalWidth || 0]) })"); bild('09_was_ist_neu')
-            ck('„Was ist neu?“ names it first, every card has its picture', n['v'] == 'V27a' and n['k'][0][0] == 'Bäume an ihren Platz' and len(n['k']) == 6 and all(k[1] >= 200 for k in n['k']), json.dumps(n, ensure_ascii=False))
-            pg.click('#ggneu [data-neu="0"]'); ck('and its card leads to the photo with „Bäume“', foto_an(), json.dumps(J("GGLUFT.zustand()"))[:300])
+            n = J("({ v: GGNEU.VERSION, k: [...document.querySelectorAll('#ggneu .gg-neu-e')].map(c => [c.querySelector('b').textContent, (c.querySelector('img') || {}).naturalWidth || (c.querySelector('svg image') ? 999 : 0)]) })"); bild('09_was_ist_neu')
+            ck('„Was ist neu?“ names it first, every card has its picture', n['v'] == 'V27b' and n['k'][0][0] == 'Grenze verschieben' and len(n['k']) == 6 and all(k[1] >= 200 for k in n['k']), json.dumps(n, ensure_ascii=False))
+            pg.click('#ggneu [data-neu="0"]'); ck('and its card leads to the photo with „Grenze“, its corners ready to be pulled', foto_an("GGLUFT.an && GGLUFT.zustand().was === 'grenze'") and E("document.querySelectorAll('#topsvg .gg-luft-e').length") >= 3, json.dumps(J("GGLUFT.zustand()"))[:300])
 
         import traceback
         for name, f in TEILE:

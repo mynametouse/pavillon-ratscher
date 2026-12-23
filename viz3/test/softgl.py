@@ -31,8 +31,13 @@ with lib.browser() as b:
     par = pg.evaluate("!!GAME.R.getContext().getExtension('KHR_parallel_shader_compile')")   # without it the count cannot be asked without waiting
     check('shaders counted on the loading screen', any(re.search(r'Shader \d+ von \d+', d['t']) for t, d in texts), f"parallel compile: {par}")
     check('page responsive while preparing (longest wait ≤ 20 s: the first picture – minutes froze it before V16b3)', waits and max(waits) <= 20, f"longest {max(waits or [0]):.1f} s over {len(waits)} looks")
-    time.sleep(4)
-    toast = pg.evaluate("(() => { const t = document.getElementById('toast'); return t && !t.hidden ? t.textContent : ''; })()")
+    # (altlasten, 23.12.2026: asked until it is there. The hint comes 2.5 s after the loading screen has gone, and between „GPU ready“ and that lies the world's
+    # first steps, up to 6 s on software graphics (boot/boot.js vorlauf) – a fixed wait of 4 s saw it on a quick machine and missed it on a slow one)
+    toast, t1 = '', time.time()
+    while time.time() - t1 < 40 and 'ohne Grafikkarte' not in toast:
+        time.sleep(0.5)
+        toast = pg.evaluate("(() => { const t = document.getElementById('toast'); return t && !t.hidden ? t.textContent : ''; })()")
+    print(f'     hint {time.time() - t1:.1f} s after the preparation')
     check('hint about software rendering', 'ohne Grafikkarte' in toast, toast[:90])
     g = json.loads(pg.evaluate("JSON.stringify((() => { const g = GLCHECK.run(16); return { maxFrag: g.maxFrag, broken: g.broken.slice(0, 5), bad: g.bad.slice(0, 3) }; })())"))
     check('no broken shader programs, ≤ 16 textures', not g['broken'] and not g['bad'], str(g))

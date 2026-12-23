@@ -131,6 +131,14 @@ test('what would bring more, in two short lines: the amount and the days stay', 
   assert.equal(R.knapp('Vier Hühner legen rund 950 Eier im Jahr: 16 % des Eiweißes für zwei Menschen. Rund 180 kg Futter muss man zukaufen.'), 'Vier Hühner legen rund 950 Eier im Jahr: 16 % des Eiweißes für zwei Menschen.'); // prettier-ignore
 });
 
+test('a gap in two whole lines: nothing ends in dots, and the point is not cut away', () => {
+  assert.equal(R.kurzSatz('Ein beimpfter Stamm im Schatten trägt drei bis fünf Jahre Pilze, danach leben Käfer darin.'), 'Ein beimpfter Stamm im Schatten trägt drei bis fünf Jahre Pilze.'); // prettier-ignore
+  assert.equal(R.kurzSatz('An Wänden, Zäunen und alten Bäumen ist noch Platz nach oben: Trauben oder Kiwibeeren brauchen dort kaum Boden.'), 'An Wänden, Zäunen und alten Bäumen ist noch Platz nach oben.'); // prettier-ignore
+  assert.match(R.kurzSatz('Meisen holen im Mai viele tausend Raupen aus den Obstbäumen, finden hier aber keine Höhle.'), /keine Höhle\.$/); // prettier-ignore
+  assert.equal(R.kurzSatz('Es fehlt altes Holz: Käfer leben darin. Und noch etwas.'), 'Es fehlt altes Holz: Käfer leben darin.');
+  assert.equal(R.erster('Ab dem 5. Mai blüht der Apfel. Dann die Quitte.'), 'Ab dem 5. Mai blüht der Apfel.');
+});
+
 test('every animal of the plant data has a picture of its own', async () => {
   const W = JSON.parse(fs.readFileSync(new URL('../../extra/waldgarten/dist/gartenplaner/waldgarten.json', import.meta.url), 'utf8')), // prettier-ignore
     q = fs.readFileSync(new URL('../../src/gg/gg_waldgarten_bild.js', import.meta.url), 'utf8').replace(/^import .*$/gm, '').replace(/^window\..*$/gm, ''), // prettier-ignore

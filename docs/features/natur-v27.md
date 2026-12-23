@@ -71,6 +71,19 @@ Was rot war, und warum:
 - **Traktor und Carport, Weg im Unterstand:** siehe Läufe, beides älter als V27.
 - **Bäume, die andere Teile der Welt selbst zeichnen,** haben keine Nummer: der Wald an der Klinge, die Linden im Dorfkern, Stadtgrün. Ein Baum, der von weit draußen näher als 100 m rückt, bleibt eine gezeichnete Karte.
 
+## Online
+
+**Seit 23.12.2026, 19:41** (a95cc5d84): Prüfpaket 51401592713 und Prüfen 51401592802 grün. Im Feature-Lauf 51401600342 waren vier Themen in einzelnen Prüfungen rot; Falko hat um 19:33 trotzdem Ja gesagt („Ja dann bitte jetzt online nehmen“):
+
+| Rot | Woran es lag |
+|---|---|
+| `v27_menue` „nachbarn“ | Test am alten Platz des Gartens; berichtigt, grün in 51405020189 |
+| `v27_arten:setzen` „zweihundert Bäume“ | Test maß, während die 46 Netze noch entstanden (danach kostet ein Schritt dasselbe wie vorher); ein Shader-Programm kommt beim allerersten Baum dazu, das wird mit V27b beim Laden gewärmt |
+| `natur_nachbarn` „Zurück zum Grundstand“ | Programm, klein: Der Rasen vor einer zurückgestellten Scheune sah abgetreten aus, weil ihr alter Platz als kahle Stelle gemerkt blieb; behoben in 37dd93d64, kommt mit V27b |
+| `v25_haerte:nachbau=bestand` | Test: „Was ist neu?“ ging mitten im Test auf und nahm das erste Esc; Kollider von vier Modellen wurden als Kasten verglichen |
+
+Nachprüfung mit berichtigten Tests: Prüfpaket 51407722654, Prüfen 51407722507, Feature 51407730053 (bfdb841c7) – rot blieb nur der Rasen.
+
 # V27b: Waldgarten
 
 Falko, im selben Atemzug: „… dass du nochmal aus Waldgartenperspektive drüber schaust und aus Ökosystemperspektive, wie die Pflanzen untereinander interagieren, ein Ökosystem bilden können, sich nicht gegenseitig irgendwie

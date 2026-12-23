@@ -264,24 +264,28 @@ const sayLoading = t => {
 }
 // show the model only when every shader is compiled and every texture is on the GPU – otherwise the first minute stutters
 // V16b2: without a graphics card (software rendering) say once per visit why it is slow and what helps
+// altlasten (23.12.2026): … where it can be read. It came 2.5 s after the load and was gone 15 s later – on the website behind the start screen, which lies over
+// the page until a mode is chosen (modus/modus.js), or behind „Was ist neu?“ (gg/gg_neu.js). Now it comes when neither has been there for 2.5 s
 const softHint = () => {
   if (!window.GLINFO || !GLINFO.soft || OFFLINE) return;
-  let seen = false;
   try {
-    seen = sessionStorage.getItem('pav-soft') === '1';
-    sessionStorage.setItem('pav-soft', '1');
+    if (sessionStorage.getItem('pav-soft') === '1') return;
   } catch (e) {}
-  if (seen) return;
-  setTimeout(
-    () =>
-      toast(
-        'Dieser Browser zeichnet ohne Grafikkarte (Software-Grafik' +
-          (/basic render/i.test(GLINFO.renderer) ? ': „Microsoft Basic Render Driver“' : '') +
-          '), deshalb läuft das Modell auf „schnell“ und eher ruckelig. Abhilfe: in Chrome unter Einstellungen → System „Grafikbeschleunigung verwenden, wenn verfügbar“ einschalten und den Browser neu starten – oder den Grafiktreiber aktualisieren.',
-        15000
-      ),
-    2500
-  );
+  let frei = 0;
+  const iv = setInterval(() => {
+    frei = document.body.dataset.modwahl === '1' || document.querySelector('#ggneu:not([hidden])') ? 0 : frei + 1;
+    if (frei < 5) return;
+    clearInterval(iv);
+    try {
+      sessionStorage.setItem('pav-soft', '1');
+    } catch (e) {}
+    toast(
+      'Dieser Browser zeichnet ohne Grafikkarte (Software-Grafik' +
+        (/basic render/i.test(GLINFO.renderer) ? ': „Microsoft Basic Render Driver“' : '') +
+        '), deshalb läuft das Modell auf „schnell“ und eher ruckelig. Abhilfe: in Chrome unter Einstellungen → System „Grafikbeschleunigung verwenden, wenn verfügbar“ einschalten und den Browser neu starten – oder den Grafiktreiber aktualisieren.',
+      15000
+    );
+  }, 500);
 };
 // laden: the world's first steps behind the loading screen. What is worked out in small steps beside the game – the map of the lawn, of the blades,
 // the houses' plans, the streets' things – waited while the page loaded (game/game.js); it is done now, at most two and a half seconds, until a step

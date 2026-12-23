@@ -19,6 +19,8 @@ import { P } from '../game/walkable.js';
 import { toast } from '../audio/audio.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GPMODEL as M } from '../gplan/gplan_model.js';
+import { GPRULES } from '../gplan/gplan_rules.js';
+import { GPEDAT } from '../gplan/gp_ernte_daten.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
@@ -207,11 +209,67 @@ export const GGWALD = (() => {
     U.orte = O;
     return { daten: U.dat, pflanzen, bestand, bauten, site: S, jahr: U.jahr };
   }
+  // A bed is one thing with many herbs in it, and the calculator knows single plants. So that the comfrey and the strawberries in the bed at the foot of an apple
+  // tree count as well, up to four kinds of a bed are shown to it as plants, at the place in the bed nearest to the tree; what it says of them is said of the bed.
+  const IM_BEET = {
+    erdbeere: 'walderdbeere',
+    kuechensalbei: 'salbei',
+    beinwell: 'beinwell-bocking-14',
+    t_minze: 'minze',
+  };
+  function beetPaare(ein) {
+    const d = db(),
+      holz = [...U.orte].filter(([, o]) => o.art === 'baum' || (o.p && (M.isTree(o.p) || o.p.schicht === 'strauch'))),
+      fern = (o, P2) => (GPRULES.inPoly(o.x, o.y, P2) ? 0 : GPRULES.edgeDist(o.x, o.y, P2)),
+      L = [];
+    for (const b of ein.bauten) {
+      const P2 = b.P,
+        n = Object.keys(b.arten || {}).length;
+      if (!n || !P2 || P2.length < 3 || !/beet|huegel/.test(b.typ)) continue;
+      const o = holz
+        .map(q => [fern(q[1], P2), q[1]])
+        .filter(q => q[0] < Math.min(3, q[1].r) + 1)
+        .sort((x, y) => x[0] - y[0])[0];
+      if (!o) continue;
+      // the corners of the bed drawn in a little, and its middle: the one nearest to the trunk that is not in it
+      const m = [0, 1].map(k => P2.reduce((s, p) => s + p[k], 0) / P2.length),
+        [x, y] =
+          P2.map(p => [p[0] * 0.75 + m[0] * 0.25, p[1] * 0.75 + m[1] * 0.25])
+            .concat([m])
+            .filter(p => Math.hypot(p[0] - o[1].x, p[1] - o[1].y) > 0.7)
+            .sort((p, q) => Math.hypot(p[0] - o[1].x, p[1] - o[1].y) - Math.hypot(q[0] - o[1].x, q[1] - o[1].y))[0] ||
+          m,
+        wert = ([p, z]) => {
+          const f = p.funktionen || [];
+          return (f.some(k => /stickstoff|mulch|bodendecker/.test(k)) ? 2 : 0) + (f.includes('insekten') ? 1 : 0) + Math.log(z) / 4; // prettier-ignore
+        },
+        da = new Set();
+      Object.entries(b.arten)
+        .map(([k, z]) => [d.byId.get(((b.o || {}).pflanzung === 'gemuese' ? GPEDAT.BEET[k] : IM_BEET[k]) || k), z])
+        .filter(([p]) => p && !da.has(p.id) && da.add(p.id))
+        .sort((p, q) => wert(q) - wert(p))
+        .slice(0, 4)
+        .forEach(([p], i) => L.push({ key: b.key + '/' + p.id, id: p.id, x: x + (i % 2) * 0.4 - 0.2, y: y + (i >> 1) * 0.4 - 0.2, alter: 2 })); // prettier-ignore
+    }
+    if (!L.length) return [];
+    // (they stand in the darkest corner of their bed, nearest to the tree: what they say of their light would be unfair)
+    const zahl = new Map();
+    return window.GPWALD.rechne(Object.assign({}, ein, { pflanzen: ein.pflanzen.concat(L.slice(0, 40)) }))
+      .paare.filter(p => p.a.includes('/') !== p.b.includes('/') && !p.klein && p.wodurch !== 'licht')
+      .map(p => Object.assign({}, p, { a: p.a.split('/')[0], b: p.b.split('/')[0] }))
+      .filter(p => {
+        const k = p.a + p.b;
+        zahl.set(k, (zahl.get(k) || 0) + 1);
+        return zahl.get(k) <= 2;
+      });
+  }
   function rechne() {
     if (U.st !== 'da') return false;
     const t0 = performance.now();
     U.ein = sammle();
     U.D = U.ein ? safe(() => window.GPWALD.rechne(U.ein), null) : null;
+    if (U.D && U.seite === 'miteinander')
+      U.D = Object.assign({}, U.D, { paare: (U.D.paare || []).concat(safe(() => beetPaare(U.ein), [])) });
     U.n.gerechnet++;
     U.n.ms = performance.now() - t0;
     return !!U.D;
@@ -345,7 +403,7 @@ export const GGWALD = (() => {
   const knopfSetzen = q =>
     `<button type="button" class="gg-btn acc sm" data-setz="${esc(q.id)}" data-n="${q.n}"${q.o ? ` data-o="${esc(JSON.stringify(q.o))}"` : ''} title="${esc(mal(q))} an einen guten Platz">${q.tu}</button>`;
   // the first sentence says what is the matter, the others come when one asks
-  const erster = t => (/^(.+?[^\d\s][.!?])\s+(?=[A-ZÄÖÜ„])/.exec(t || '') || [, t || ''])[1];
+  const erster = R.erster;
   // what fills a gap – where blossoms are missing rather a kind that is not here yet
   function fuellt(L) {
     const F = ((L && L.fuellt) || []).map(sache).filter(Boolean),
@@ -365,7 +423,7 @@ export const GGWALD = (() => {
     const F = fuellt(L),
       auf = U.offen === L.id,
       mehr = F.length > 1 ? `${F[0].name} oder ${F.length === 2 ? F[1].name : 'anderes'}` : F.length ? F[0].name : '';
-    let h = `<li class="gg-wald-z fehlt${auf ? ' auf' : ''}" data-luecke="${esc(L.id)}"><span class="gg-wald-bb">${kreis(F.length ? F[0].bild : '', ' leer')}</span><p>${L.titel ? `<b>${esc(L.titel)}</b>` : ''}${auf ? esc(L.satz) : `<span class="kurz" title="${esc(L.satz)}">${esc(erster(L.satz))}</span>`}${mehr ? `<button type="button" class="gg-wald-mehr" data-mehr="${esc(L.id)}" aria-expanded="${auf}">${auf ? 'Weniger' : esc(mehr)}</button>` : ''}</p>${auf || !F.length ? '' : knopfSetzen(F[0])}</li>`;
+    let h = `<li class="gg-wald-z fehlt${auf ? ' auf' : ''}" data-luecke="${esc(L.id)}"><span class="gg-wald-bb">${kreis(F.length ? F[0].bild : '', ' leer')}</span><p>${L.titel ? `<b>${esc(L.titel)}</b>` : ''}${auf ? esc(L.satz) : `<span title="${esc(L.satz)}">${esc(R.kurzSatz(L.satz))}</span>`}${mehr ? `<button type="button" class="gg-wald-mehr" data-mehr="${esc(L.id)}" aria-expanded="${auf}">${auf ? 'Weniger' : esc(mehr)}</button>` : ''}</p>${auf || !F.length ? '' : knopfSetzen(F[0])}</li>`;
     if (auf)
       h += `<li class="gg-wald-w"><ul>${F.slice(0, 3)
         .map(

@@ -11,19 +11,27 @@ opts = dict(a.split('=', 1) if '=' in a else (a, '1') for a in arg.split(',') if
 OUT = lib.out('leistung')
 ck = lib.Checks('leistung')
 errs = []
+# altlasten (23.12.2026): counted as three.js draws it (WebGLRenderer.renderBufferDirect) – only the stretch of the index that geometry.drawRange and the
+# group leave, and instances only where they are drawn. Before, a net that keeps room for more (the perennials near the eye: 90 k triangles in its
+# buffer, one of them drawn) or draws only its large parts (render/farb_buendel.js) counted whole, in the shadow pass as well.
+# top: what costs most, by name – so a red line says at once where to look.
 COUNT = r"""
 (() => {
-  const R = GAME.R, I = { M: [0, 0], S: [0, 0] }, rbd = R.renderBufferDirect;
+  const R = GAME.R, I = { M: [0, 0], S: [0, 0] }, rbd = R.renderBufferDirect, L = new Map();
+  const name = (o, m) => { const t = []; for (let a = o; a && a !== GAME.scene; a = a.parent) if (a.name) t.push(a.name); return t.reverse().slice(0, 3).join('/') + ' · ' + (m.name || m.type) + (m.map && m.map.name ? ' ' + m.map.name : ''); };
   R.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
-    const n = geometry.index ? geometry.index.count : geometry.attributes.position ? geometry.attributes.position.count : 0,
-      r = I[scene ? 'M' : 'S'];
+    const n = geometry.index ? geometry.index.count : geometry.attributes.position ? geometry.attributes.position.count : 0, d = geometry.drawRange,
+      von = Math.max(0, d.start, group ? group.start : 0), bis = Math.min(n, d.start + d.count, group ? group.start + group.count : Infinity),
+      t = object.isMesh ? Math.round(Math.max(0, bis - von) / 3) * (object.isInstancedMesh ? object.count : 1) : 0, r = I[scene ? 'M' : 'S'];
     r[0]++;
-    r[1] += Math.round((group ? group.count : n) / 3) * (object.isInstancedMesh ? object.count : 1);
+    r[1] += t;
+    if (scene) { const k = name(object, material), q = L.get(k); if (q) { q[0] += t; q[1]++; } else L.set(k, [t, 1]); }
     return rbd.call(this, camera, scene, geometry, material, object, group);
   };
   try { R.shadowMap.needsUpdate = true; GAME.film(0, true); } finally { R.renderBufferDirect = rbd; }
   return { calls: I.M[0], tris: I.M[1], shCalls: I.S[0], shTris: I.S[1], culled: window.CULL ? CULL.n : -1,
-           lod: VEG.lod.filter(L => L.ms && L.cur > 0).length, lodSets: VEG.lod.filter(L => L.ms).length };
+           lod: VEG.lod.filter(L => L.ms && L.cur > 0).length, lodSets: VEG.lod.filter(L => L.ms).length,
+           top: [...L].sort((a, b) => b[1][0] - a[1][0]).slice(0, 24).map(([k, q]) => [k, q[0], q[1]]) };
 })()
 """
 SPOTS = [
@@ -46,6 +54,7 @@ with lib.browser() as b:
         # their budgets – here the frame's own shadow map is counted)
         E("window.SCHATTEN && SCHATTEN.settle(); 0")
         r = E(COUNT); res['spots'][name] = r
+        print(f"     {name}, most triangles: " + '; '.join(f'{k} {t / 1e3:.0f} k in {n}' for k, t, n in r['top']), flush=True)
         ck(f'{name}: draw calls', r['calls'] <= lc, f"{r['calls']} (≤ {lc}), {r['tris'] / 1e6:.2f} M triangles, {r['culled']} far small meshes not drawn, {r['lod']} of {r['lodSets']} tree sets coarser")
         ck(f'{name}: triangles', r['tris'] <= lt, f"{r['tris'] / 1e6:.2f} M (≤ {lt / 1e6:.1f} M)")
         ck(f'{name}: shadow map', r['shTris'] <= ls, f"{r['shCalls']} calls, {r['shTris'] / 1e3:.0f} k triangles (≤ {ls / 1e3:.0f} k)")

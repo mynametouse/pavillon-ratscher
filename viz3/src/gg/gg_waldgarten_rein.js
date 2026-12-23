@@ -219,12 +219,22 @@ export const GGWALDREIN = (() => {
       viel = genau && kg >= 0.1 ? `, ${kilo(kg)}${m.teller > 1 ? ` für ${rund(m.teller)} Portionen` : ''}` : '';
     return `${MON[i]}${viel}: ${F.length ? liste(F) + (V.length ? ', ' : ' frisch') : ''}${V.length ? 'aus dem Vorrat ' + liste(V) : ''}.`;
   }
+  // the first sentence of several (a date „5. Mai“ is no end)
+  const erster = t => (/^(.+?[^\d\s][.!?])\s+(?=[A-ZÄÖÜ„])/.exec(t || '') || [, t || ''])[1];
+  // … so short that it stands whole in two lines beside a button: what follows a comma or a colon goes, unless it is the point („… aber keine Höhle“)
+  function kurzSatz(t, n = 82) {
+    const s = erster(t);
+    if (s.length <= n) return s;
+    const T = [...s.matchAll(/(?:, (?!und |oder )|: | – )/g)].map(m => m.index).filter(i => i >= 34 && i <= n),
+      i = T[T.length - 1];
+    return i && !/\b(aber|fehl|kein|nicht)/.test(s.slice(i)) ? s.slice(0, i) + '.' : s;
+  }
   // the calculator's sentence about what would bring more, as short as it can be seen in two lines
   // („Drei Sträucher Haselnuss bringen ausgewachsen rund 9 kg Haselnüsse im Jahr: Energie für zwei Menschen für 5 Tage, bei wenig Arbeit.“)
   function knapp(s) {
     const m = /^(.+?) (?:bringen|bringt|geben|gibt|tragen|trägt)(?: ausgewachsen)? rund ([\d,.]+ k?g)\b[^:]*: ([\s\S]+?)(?:, |\. |\.$| – )/.exec(s || ''); // prettier-ignore
     if (m) return `${m[1]}: ${m[2]} im Jahr, ${m[3].replace(/ für zwei Menschen (für .+)$/, ' $1 zu zweit')}.`;
-    return (/^(.+?[^\d\s][.!?])\s+(?=[A-ZÄÖÜ„])/.exec(s || '') || [, s || ''])[1];
+    return erster(s);
   }
   const rund = n => (n < 12 ? Math.round(n) : n < 60 ? Math.round(n / 5) * 5 : Math.round(n / 10) * 10);
   // how long two people live on it
@@ -256,6 +266,8 @@ export const GGWALDREIN = (() => {
     belegt,
     monatSatz,
     knapp,
+    erster,
+    kurzSatz,
     satt,
     satz1,
     klemm,

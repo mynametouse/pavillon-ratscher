@@ -226,6 +226,8 @@ export const GPRULES = (() => {
       /spaetfrost|frost|kaltluft/,
       'Im Tal am Bach sammelt sich in klaren Nächten kalte Luft – Spätfröste bis in den Mai sind wahrscheinlich.'
     );
+    // (early blossom with a medium risk: one note for all of them, further down – a forest garden read the same sentence nine times)
+    const frueh = [];
     for (const { p, items } of byPlant.values()) {
       const bl = p.bluete;
       if (bl && bl.monate && bl.monate[0] <= 4 && bl.monate[0] >= 2) {
@@ -237,14 +239,7 @@ export const GPRULES = (() => {
             frostWhy + ' Nur an einer geschützten, warmen Stelle (Südwand) oder eine spät blühende Art wählen.',
             'frost'
           );
-        else if (bl.spaetfrost === 'mittel')
-          add(
-            'hint',
-            items,
-            name(p) + ' blüht ab ' + M.monthName(bl.monate[0]) + ' – in manchen Jahren erfriert die Blüte.',
-            frostWhy,
-            'frost'
-          );
+        else if (bl.spaetfrost === 'mittel') frueh.push({ p, items });
       }
       // soil (estimated): kind, pH, moisture
       const b = p.boden || {},
@@ -261,6 +256,19 @@ export const GPRULES = (() => {
           'Boden im Garten: ' + SOIL + '.',
           'boden'
         );
+    }
+    if (frueh.length) {
+      const N = [...new Set(frueh.map(f => f.p.name))];
+      add(
+        'hint',
+        frueh.flatMap(f => f.items),
+        (N.length > 1
+          ? N.slice(0, -1).join(', ') + ' und ' + N[N.length - 1] + ' blühen früh'
+          : name(frueh[0].p) + ' blüht ab ' + M.monthName(frueh[0].p.bluete.monate[0])) +
+          ' – in manchen Jahren erfriert die Blüte.',
+        frostWhy,
+        'frost'
+      );
     }
     // protection at planting, one note per kind of protection
     const prot = new Map();
