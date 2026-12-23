@@ -6,9 +6,9 @@ haben beim Bauen.“ Auftrag: `docs/plans/auftraege/natur-gemeinsam.md`, Thema `
 ## Was neu ist
 
 - **Eine Reihe kleiner Köpfe** (Falko, Christoph, Sarah, Ronald, dazu ein Helfer und eine Helferin ohne Vorbild): ein Klick auf den dritten Kopf,
-  und drei bauen. Sie steht im Abschnitt „Echt bauen“ der Eigenschaften, auf der Karte beim Zuschauen und beim Selbstbauen. Unter jedem Kopf
-  stehen die Tage (oder Stunden), daneben, was das für genau diesen Bau heißt: „Zu zweit in 12 Tagen fertig. Am Samstagvormittag steht das
-  Gerippe.“
+  und drei bauen. Sie steht im Abschnitt „Echt bauen“ der Eigenschaften, auf der Karte beim Zuschauen und beim Selbstbauen. Darunter genau eine
+  Zeile, was das für diesen Bau heißt: „Zu zweit etwa 12 Tage“. Zeigt man auf einen anderen Kopf, steht dort, was der hieße; der ganze Satz („Am
+  Samstagvormittag steht das Gerippe“) ist der Hinweis an der Zeile.
 - **Die Zahl ändert, was man sieht**, auch mitten im Film und beim Selbstbauen:
   - *Allein*: eins nach dem anderen. Große Platten trägt man hochkant an der Seite, lange schwere Hölzer zieht man mit einem Ende auf dem Boden,
     Klobiges schiebt man auf Rundhölzern. Eine Pfette kommt mit einem Ende auf den Pfosten, in eine Gabel aus zwei angeschraubten Brettchen, dann
@@ -28,6 +28,8 @@ haben beim Bauen.“ Auftrag: `docs/plans/auftraege/natur-gemeinsam.md`, Thema `
   am Boden rutscht man auf den Knien weiter, statt für jede Schraube aufzustehen.
 - **Pausen**: ein paarmal im Bau stehen alle am Tisch, trinken aus Bechern und sehen einander an; zwischendurch ein Schluck aus der Flasche oder
   der Ärmel über die Stirn.
+- **Die Baustelle ist gemäht**: Solange gebaut wird, ist die Wiese zwei Meter um den Bau und um die Stapel kurz (3 bis 5 cm statt bis zu einem
+  Meter), auch auf den Wegen dazwischen. Danach steht sie wieder wie vorher; Falkos eigener Rasen wird nicht wirklich gemäht.
 - **Die Karte des Schritts** sagt, wann er dran ist (Do 9:55), wie lange er mit diesen Leuten dauert, und was zu tun ist, wo Hände fehlen – oder
   wer im Weg steht, wenn es zu viele sind. In der Leiste läuft die Uhr der Baustelle mit („Tag 4 · Do 10:45“).
 - **Das Bauheft** rechnet mit den gewählten Leuten: auf dem Titel „Zu viert etwa 9 Tage, allein 21, zu zweit 12“, ein Blatt „Mit wie vielen?“ mit
@@ -38,13 +40,14 @@ haben beim Bauen.“ Auftrag: `docs/plans/auftraege/natur-gemeinsam.md`, Thema `
 | Datei | Was |
 |---|---|
 | `gbau/gb_trupp.js` (GBTRUPP, rein) | Arbeit je Schritt in Personenminuten, wie viele zugleich Platz haben, wie viele Hände das schwerste Teil braucht, Ratschlag (`rat`), Zeitplan mit Pausen, Sonntag, Wartezeit; `vergleich(W)` (1–6 Leute), `alsText(W)` („Allein etwa 21 Tage, zu zweit 12 …“), `hilfe(W)` (was allein nicht geht) |
-| `gg/gg_schau_trupp.js` (GGTRUPP) | die Wahl (Speicher `pav-trupp-v1`), der Zeitplan eines Plans, Reihe und Satz, `jetzt()`, Ereignis `trupp:neu` |
+| `gg/gg_schau_trupp.js` (GGTRUPP) | die Wahl (Speicher `pav-trupp-v1`), der Zeitplan eines Plans, die Reihe mit ihrer Zeile (`zeile(W)`), nur die Zeile (`kurz(W)`), `jetzt()`, Ereignis `trupp:neu` |
 | `gg/gg_schau_rein.js` | sechs Leute (`LEUTE`), `P.da` = wer da ist, `trupp(n, ich)`, `besetze(P, da)`, `P.rast` = vor welchen Schritten Pause ist |
 | `gg/gg_schau_buch.js` | das Drehbuch mit jeder Zahl: Tragarten `seite`, `zieh`, `schieb`; `setzeInZwei` und `gabel`; `hub` (Wand in zwei Anläufen), `hefte` (Stützen am liegenden Rahmen), `lassLos`/`HALTER` (jemand hält); `nebenher`; `nacheinander`, `platz` und `freiAb` (ein Platz, eine Zeit); `reibung`/`gleich` (den anderen vorlassen); `paarWege`; `leben` (Zeichen), `rast`, `inDerHand` (Werkzeug bleibt, Rutschen); `entzerrer` (tritt rechtzeitig beiseite); `stosse` (Bündel ablegen), `klobig` |
 | `gg/gg_schau_kern.js` | nur wer da ist, wird geladen und gezeigt; `B.besetze(da)`; Böcke, Latten, Zwingen, Gabeln (`D.hilfen`) |
 | `gg/gg_hand.js` | `behalte(an)` (Werkzeug bleibt in der Hand), `senkt()` (wie weit Schulter und Brust unten sind: das Bündel geht mit), `o.film` (im Zeitraffer ist der Körper rechtzeitig da) |
 | `gg/gg_hand_gesten.js` | trinken (Flasche, Becher), einweisen, halt, Daumen, Stirn – als Griffe neben denen in `gg_hand_griffe.js` |
 | `gg/gg_hand_dabei.js` (GGDABEI) | das Werkzeug geht mit der Hand, wenn der Körper noch unterwegs ist, und bleibt zwischen zwei Stellen darin |
+| `gg/gg_schau_mahd.js` (GGMAHD) | die gemähte Fläche: Umriss um Bau (2 m) und Stapel (0,8 m), an der Grundstücksgrenze abgeschnitten; trägt sich für die Dauer in `window.SITE_KLASSE` ein (Art 17, „Sportrasen“), `bewuchs/bw_karte.js` zeichnet danach |
 | `gg/gg_mitbau.js` | `GGMIT.leute(da)`: jemand kommt oder geht, Fertiges bleibt fertig; `GGMIT.handwerk` (unten) |
 | `gbau/gb_heft.js`, `gb_heft_seiten.js`, `gg/gg_heft.js` | Titel, Blatt „Mit wie vielen?“, Zeiten für die gewählten Leute |
 
@@ -99,6 +102,7 @@ Mehr braucht es nicht: Wege, Tragen, Setzen, Leute, die mithelfen oder das Näch
   für den nächsten Schritt.
 - Zeichnen: keine neuen Lichter, keine neuen Schattenkarten. Je Helfer eine Figur wie die vier bisherigen, geladen erst, wenn man ihn wählt. Werkzeug,
   Flasche und Becher sind nur zu sehen, solange sie in der Hand sind; Böcke, Zwinge und Gabel je ein Zeichenaufruf, nur in ihrem Schritt.
+- Mähen: nichts Neues zu zeichnen; die Karte des Bewuchses wird beim Start und am Ende ohnehin neu gerechnet (3 ms je Bild).
 - Laden: keine neuen Dateien (die zwei Helfer sind Figuren, die es auf der Straße schon gibt).
 
 ## Noch offen
@@ -115,7 +119,8 @@ Mehr braucht es nicht: Wege, Tragen, Setzen, Leute, die mithelfen oder das Näch
 - `viz3/test/unit/natur_trupp_helfen.test.mjs`: Wand halten, Gabel, Werkzeug in der Hand, Dielen ablegen, Fass und Wasser, Pause und Zeichen, der
   Satz mit den Tagen.
 - `viz3/test/unit/natur_trupp_mit.test.mjs`: Selbstbauen mit jeder Zahl, `GGTRUPP.jetzt()`, `GGMIT.handwerk`.
-- `viz3/test/natur_trupp.py` (Bedienung), `viz3/test/natur_trupp_bilder.py` (Bildfolgen zum Ansehen, Hände am Werkzeug auch zwischen den Bildern, das
+- `viz3/test/unit/natur_trupp_baustelle.test.mjs`: gemäht um Bau und Stapel, nicht über die Grenze, die Liste des Bewuchses danach wie vorher.
+- `viz3/test/natur_trupp.py` (Bedienung, eine Zeile unter den Köpfen, Zeigen auf einen Kopf, Wiese gemäht und wieder da), `viz3/test/natur_trupp_bilder.py` (Bildfolgen zum Ansehen, Hände am Werkzeug auch zwischen den Bildern, das
   Heftblatt). Beide im Garten von heute: `?gg=1&lage=echt&bauphase=0`.
 - Geändert: `garten_hand.test.mjs` erwartete genau die Griffe des Vertrags; dazu kommen jetzt trinken, winken, halt, daumen und stirn.
 - Ansehen ohne Browser: `node tools/werkbank/skizze_bild.mjs schau x="(SCHAU.leute(1), SCHAU.lade('laube', {}), SCHAU.reihe(9, 8, 4))"`; nah an
@@ -123,6 +128,10 @@ Mehr braucht es nicht: Wege, Tragen, Setzen, Leute, die mithelfen oder das Näch
 
 ## Für den Lead
 
+- `gg_schau_spiel.js`: die Schritte der Leute klingen nach dem Boden, sobald `klang` dabei ist (`window.KLANG.schrittBei`), sonst wie bisher nach Gras.
+  Dieselben Zeilen stehen schon in `feat/natur-zusammen`.
+- `nur` (nur Rasen und Wiese werden gemäht, keine Beete) wirkt erst mit der Zeile von `natur-jahre` in `bw_karte.js`; bis dahin schützt die
+  Grundstücksgrenze Straße und Nachbarn, Wege und Häuser lässt der Bewuchs ohnehin frei.
 - Kleine Haken außerhalb der eigenen Dateien, mit `// natur-trupp` markiert: `gg/gg_werkzeug.js` (Flasche, Becher), `gg/gg_heft.js`, `gbau/gb_heft.js`,
   `gbau/gb_heft_seiten.js`, `gg/gg_schau_ton.js`, `gg/gg_schau_ui.js`, `gg/gg_schau_rein.js`, `shell/css/gg_schau.css`, `src/modules.txt`,
   `tools/werkbank/schau.js`, `tools/werkbank/hand.js`.
