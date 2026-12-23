@@ -450,11 +450,12 @@ export const HSCHEIN = (() => {
       if (!E.mesh) continue;
       const raum = !!window.RAUMLICHT && window.RAUMLICHT.in === id, // v25-drinnen: the room has its own light now
         nachts = an_ && !raum,
-        tags = hell > 0 && weit(E) < NAH && !raum;
-      if (E.mesh.visible !== nachts || E.tag.visible !== tags || E.aussen.visible !== an_) markDirty();
+        tags = hell > 0 && weit(E) < NAH && !raum,
+        aussen = an_ && E.aussen.geometry.attributes.position.count > 0; // (a house without lanterns: else every look in the evening drew a new picture)
+      if (E.mesh.visible !== nachts || E.tag.visible !== tags || E.aussen.visible !== aussen) markDirty();
       E.mesh.visible = nachts;
       E.tag.visible = tags;
-      E.aussen.visible = an_ && E.aussen.geometry.attributes.position.count > 0;
+      E.aussen.visible = aussen;
       da = da || an_ || tags;
     }
     if (!da && !neu) return;
