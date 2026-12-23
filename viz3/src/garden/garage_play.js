@@ -51,6 +51,8 @@ export const GPLAY = (() => {
     ph: null,
     gn: 0, // garten-umbau V21u: GARAGE.n and the homes where the things were put last
     home: null,
+    gz: 0, // natur-haus2: GARAGE.z and the frame of the old garage the things in it stand by
+    lage: null,
     px: 0,
     py: 0,
     cutAcc: 0,
@@ -62,7 +64,8 @@ export const GPLAY = (() => {
     tPrev: null,
     dirty: false,
   };
-  const rnd2 = v => Math.round(v * 100) / 100;
+  const rnd2 = v => Math.round(v * 100) / 100,
+    RAD1 = Math.PI / 180;
   const fwdOf = az => [Math.sin((az * Math.PI) / 180), Math.cos((az * Math.PI) / 180)];
   const rgtOf = az => [Math.cos((az * Math.PI) / 180), -Math.sin((az * Math.PI) / 180)];
   const angDiff = (a, b) => {
@@ -73,8 +76,9 @@ export const GPLAY = (() => {
   };
   const litres = v => (Math.round(v * 10) / 10).toLocaleString('de-DE') + ' l';
   const pct = (v, cap) => Math.round((100 * Math.max(0, v)) / cap) + ' %';
-  // (garten-umbau V21u: a draft may have moved the old garage or taken it down – GARAGE.entwurf)
-  const on0 = () => PHASE <= PHN.bestand && !GARAGE.off;
+  // (garten-umbau V21u: a draft may have taken the old garage down – GARAGE.entwurf; natur-haus2: moved it is the old garage still)
+  const on0 = () => PHASE <= PHN.bestand && !GARAGE.off,
+    ALT = GARAGE.GAR.alt;
   // ======================= sounds (synthesised, positional through audio.spatial) =======================
   let nbuf = null;
   const ctxOf = () => (audio.ready && audio.ready() ? audio.raw() : null);
@@ -191,10 +195,7 @@ export const GPLAY = (() => {
     return L.side * L.travel * k;
   };
   // a leaf is there in the phases of its garage (the old one in phase 0, the one at the south end from phase 1)
-  const leafOn = L => {
-    const ph = GARAGE.ph(PHASE); // garten-umbau V21u
-    return ph >= L.gar.ph[0] && ph < L.gar.ph[1] && !(GARAGE.off && L.gar.id === 'alt');
-  };
+  const leafOn = L => PHASE >= L.gar.ph[0] && PHASE < L.gar.ph[1] && !(GARAGE.off && L.gar === ALT);
   const unit = v => {
     const n = Math.hypot(v[0], v[1]) || 1;
     return [v[0] / n, v[1] / n];
@@ -694,35 +695,96 @@ export const GPLAY = (() => {
   function canHome(T, h) {
     T.place(h[0], h[1], floorAt(h[0], h[1], h[2] + 0.1), (-h[3] * Math.PI) / 180);
   }
-  // on the slab of the old garage once it is gone, or still at the home of the phase before: to the home of this phase
-  const inOld = p => {
-    const [x, y] = LAGE.zurueck(p[0], p[1]); // lage: the slab in the drawing's coordinates
-    return x > -0.6 && x < 4.6 && y > -0.6 && y < 4.7;
-  };
+  // on the slab of the old garage once it is gone (natur-haus2: or where a draft has it), or still at the home of the phase before: to the home of this phase
+  const inOld = p =>
+    [LAGE.zurueck, ALT.toL].some(f => {
+      const [x, y] = f(p[0], p[1]); // lage: the slab in the drawing's coordinates
+      return x > -0.6 && x < 4.6 && y > -0.6 && y < 4.7;
+    });
   // in front of the door of the old garage the ground is worn (no ferns, no tall grass) – only while it stands there
   const bareDoor = () =>
     GRASS.bare('garage', GARAGE.stand === 'weg' && PHASE <= PHN.bestand ? null : GARAGE.bare(PHASE)); // garten-umbau V21u
+  // natur-haus2: a draft moves the old garage as one body – what stands in it goes along with every step (a drag's too): mower and cans keep their place on
+  // its floor. Taken down they stay where they stood, on the slab or on the lawn
+  function mitziehen() {
+    const A = S.lage,
+      B = GARAGE.lage(),
+      th = Math.atan2(B.s, B.c) - Math.atan2(A.s, A.c),
+      um = p => {
+        const x = p[0] - A.cx,
+          y = p[1] - A.cy,
+          lx = x * A.c + y * A.s,
+          ly = -x * A.s + y * A.c;
+        return ALT.inside(lx, ly) ? [B.cx + lx * B.c - ly * B.s, B.cy + lx * B.s + ly * B.c] : null;
+      };
+    S.gz = GARAGE.z;
+    S.lage = B;
+    if (PHASE > PHN.bestand) return;
+    const m = M.mode === 'push' ? null : um([M.x, M.y]);
+    if (m) {
+      M.x = m[0];
+      M.y = m[1];
+      M.az -= th / RAD1;
+      pose();
+    }
+    for (const T of kannen()) {
+      const p = um(T.pos);
+      if (p) T.place(p[0], p[1], T.pos[2], (T.yaw || 0) + th);
+    }
+    // (a new phase in the same picture: onPhase brings the things home, from where they were)
+    if (PHASE === S.ph) S.home = GARAGE.home(PHASE);
+    S.dirty = true;
+  }
+  // the two cans where they stand in the world
+  const kannen = () => [CANT, QUESTS.things && QUESTS.things.CAN].filter(T => T && T.state === 'world');
+  // … its base comes and goes with it: once the floors are the new ones (GARAGE.n) what stood on them is set down
+  function absetzen() {
+    const da = (x, y, z) => z < Z0 + 0.1 && ALT.inside(...ALT.toL(x, y));
+    if (PHASE > PHN.bestand) return;
+    if (M.mode !== 'push' && da(M.x, M.y, M.z)) {
+      M.z = floorUnder(M.x, M.y, Z0 + 0.05);
+      settle();
+      pose();
+    }
+    for (const T of kannen())
+      if (da(...T.pos)) T.place(T.pos[0], T.pos[1], floorAt(T.pos[0], T.pos[1], Z0 + 0.1), T.yaw || 0);
+  }
+  // the place to jump to stands before its door
+  const sprung = () =>
+    KERN.spot('garage', { pos: ALT.toW(2.0, 7.4), yaw: (((GARAGE.headOf(ALT) + 180) % 360) + 360) % 360 });
   function onPhase(old, ph) {
     bareDoor();
+    sprung();
     if (M.mode === 'push') release('phase');
     // (garten-umbau V21u: S.home – where the things were put last: the garage may have moved since)
     const H0 = old == null ? null : S.home || GARAGE.home(old),
       H1 = (S.home = GARAGE.home(ph)),
-      moveIt = p => GARAGE.ph(ph) > PHN.bestand && inOld(p);
+      moveIt = p => ph > PHN.bestand && inOld(p);
     if ((H0 && dist2([M.x, M.y], H0.mower) < 0.4) || moveIt([M.x, M.y])) mowerHome(ph);
     if (CANT.state === 'world' && ((H0 && dist2(CANT.pos, H0.petrol) < 0.4) || moveIt(CANT.pos)))
       canHome(CANT, H1.petrol);
     const D = QUESTS.things && QUESTS.things.CAN;
     if (D && D.state === 'world' && ((H0 && dist2(D.pos, H0.diesel) < 0.4) || moveIt(D.pos))) canHome(D, H1.diesel);
+    absetzen();
     S.dirty = true;
   }
   // ======================= saving =======================
   // lage (22.12.2026): places are kept in the coordinates of the garden's drawing, turned garden or not – ?lage=echt finds the mower where it was
   // left (ORT, game/walkable.js: [x, y, turn in degrees counter-clockwise]; at a building of today with that building, far away as in the world)
+  // natur-haus2: what stands in the old garage is kept by its place in there (g: 1; the same numbers as long as that stands on its slab)
+  const drin = (x, y) => PHASE <= PHN.bestand && !GARAGE.off && GARAGE.inside(x, y);
   const merke = (x, y) =>
-    window.ORT && window.ORT.merke ? window.ORT.merke(x, y) : [...LAGE.zurueck(x, y), -LAGE.PHI];
-  const lies = (x, y) => (window.ORT && window.ORT.lies ? window.ORT.lies(x, y) : [...LAGE.nach(x, y), LAGE.PHI]);
-  const RAD1 = Math.PI / 180;
+    drin(x, y)
+      ? [...ALT.toL(x, y), GARAGE.headOf(ALT)]
+      : window.ORT && window.ORT.merke
+        ? window.ORT.merke(x, y)
+        : [...LAGE.zurueck(x, y), -LAGE.PHI];
+  const lies = (x, y, g) =>
+    g && PHASE <= PHN.bestand
+      ? [...ALT.toW(x, y), -GARAGE.headOf(ALT)]
+      : window.ORT && window.ORT.lies
+        ? window.ORT.lies(x, y)
+        : [...LAGE.nach(x, y), LAGE.PHI];
   function save() {
     if (!S.loaded) return;
     S.dirty = false;
@@ -736,6 +798,7 @@ export const GPLAY = (() => {
         y: rnd2(mp[1]),
         z: rnd2(M.z),
         az: Math.round((M.az - mp[2]) * 10) / 10,
+        g: drin(M.x, M.y) ? 1 : 0,
         fuel: Math.round(M.fuel * 1000) / 1000,
       },
       can: {
@@ -744,6 +807,7 @@ export const GPLAY = (() => {
         st: CANT.state === 'world' ? 'world' : PLAY.has(CANT) ? 'inv' : 'world',
         pos: [cp[0], cp[1], CANT.pos[2]].map(rnd2),
         yaw: rnd2((CANT.yaw || 0) + cp[2] * RAD1),
+        g: drin(CANT.pos[0], CANT.pos[1]) ? 1 : 0,
         slot: PLAY.slotOf(CANT),
       },
       gen: rnd2(GEN.fuel),
@@ -757,9 +821,16 @@ export const GPLAY = (() => {
     const s = SAVE.get(KEY);
     S.ph = PHASE;
     S.gn = GARAGE.n;
+    S.gz = GARAGE.z;
+    S.lage = GARAGE.lage();
     S.home = GARAGE.home(PHASE);
+    sprung();
     mowerHome(PHASE);
     canHome(CANT, GARAGE.home(PHASE).petrol);
+    // (the start's phase may come between the quests' loading and this one: then the diesel can stands where the other garage would be)
+    const D = QUESTS.things && QUESTS.things.CAN,
+      dort = GARAGE.home(PHASE <= PHN.bestand ? PHN.bestand + 1 : PHN.bestand).diesel;
+    if (D && D.state === 'world' && dist2(D.pos, dort) < 0.4) canHome(D, S.home.diesel);
     if (s && s.v === 1) {
       if (Array.isArray(s.doors))
         GARAGE.leaves.forEach((L, i) => {
@@ -768,7 +839,7 @@ export const GPLAY = (() => {
         });
       const m = s.mower;
       if (m && num(m.x, -300, 300) && num(m.y, -300, 300) && num(m.z, -20, 20) && num(m.az, -720, 720)) {
-        const q = lies(m.x, m.y);
+        const q = lies(m.x, m.y, m.g);
         M.x = q[0];
         M.y = q[1];
         M.z = m.z;
@@ -782,7 +853,7 @@ export const GPLAY = (() => {
       if (c && num(c.refill, -1e9, 1e12)) C.refillAt = c.refill;
       if (c && c.st === 'inv') setTimeout(() => PLAY.give(CANT, num(c.slot, 0, 30) ? c.slot : undefined), 80);
       else if (c && Array.isArray(c.pos) && c.pos.length === 3 && c.pos.every(v => num(v, -300, 300))) {
-        const q = lies(c.pos[0], c.pos[1]);
+        const q = lies(c.pos[0], c.pos[1], c.g);
         CANT.place(q[0], q[1], c.pos[2], (num(c.yaw, -10, 10) ? c.yaw : 0) + q[2] * RAD1);
       }
       if (num(s.gen, 0, GEN_L)) GEN.fuel = s.gen;
@@ -799,10 +870,15 @@ export const GPLAY = (() => {
   }
   // ======================= every frame (KERN.tick: after the walk physics, before the figure is posed) =======================
   let growAcc = 0;
-  const TOR = LAGE.nach(2, 4.6); // in front of the old garage's door
+  // near the old garage's door
+  const amTor = () => {
+    const [x, y] = ALT.toL(P.x, P.y);
+    return Math.hypot(x - 2, y - 4.6) < 6.5;
+  };
   function tick(dt) {
     if (!S.loaded) return;
     GARAGE.on = on0();
+    if (GARAGE.z !== S.gz) mitziehen();
     // garten-umbau (V21u): or a draft moved the garage, took it down, brought it back
     if (PHASE !== S.ph || GARAGE.n !== S.gn) {
       const old = S.ph;
@@ -826,7 +902,7 @@ export const GPLAY = (() => {
     }
     dimTick();
     // a word the first time one comes to the old garage
-    if (!S.hint && on0() && P.mode === 'walk' && Math.hypot(P.x - TOR[0], P.y - TOR[1]) < 6.5) {
+    if (!S.hint && on0() && P.mode === 'walk' && amTor()) {
       S.hint = true;
       S.dirty = true;
       // a thought, not a news line (one news per visit is shared by all features)
@@ -860,7 +936,7 @@ export const GPLAY = (() => {
     want: () => {
       if (!LAMP.on || !on0()) return false;
       const o = KERN.where();
-      return !!o && Math.hypot(o[0] - LAGE.C[0], o[1] - LAGE.C[1]) < 40;
+      return !!o && Math.hypot(o[0] - GARAGE.light[0], o[1] - GARAGE.light[1]) < 40;
     },
     on: ls => {
       LAMP.ls = ls;
@@ -904,8 +980,7 @@ export const GPLAY = (() => {
   // the garage at the south end has its name (the old one: 'Alte Garage', game/player.js)
   KERN.provide(
     'place',
-    (x, y, z) =>
-      GARAGE.ph(PHASE) >= PHN.garage && z !== undefined && z < 3 && inGarage(x, y) ? 'Garage (Holzlager)' : undefined,
+    (x, y, z) => (PHASE >= PHN.garage && z !== undefined && z < 3 && inGarage(x, y) ? 'Garage (Holzlager)' : undefined),
     55
   );
   // ---- a place to jump to and a start situation: in front of the old garage (phase 0) ----

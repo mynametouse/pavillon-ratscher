@@ -10,14 +10,19 @@
 //     there (§ 29 (3)), nothing stored that floods carry away (Umweltbundesamt, overview of the Länder, October 2022).
 // check(items, site, x) → [{ id, lvl: 'warn' | 'hint' | 'gut', k, text, grund }] – id: the building (or null for the whole plan).
 //   items: [{ id, typ, x, y, az, B }] with B = GBBAU.build(...); site: GPLAN.site(); x: { inPoly, edgeDist, plants: [{ x, y, r, tree, name }] }
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { GBKAT } from './gb_katalog.js';
 import { GPSUN } from '../gplan/gplan_sun.js';
 import { GBFORM } from './gb_form.js'; // natur-wege
 import { GBWEG } from './gb_weg.js'; // natur-wege: what it says about a way
 import { GBFLAECHE } from './gb_flaeche.js'; // natur-flaechen: its words on beds, meadows, places … in free forms
+import { GBUFER } from './gb_bachufer.js'; // natur-bach
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what a wall, a terrace, a mound needs
+import { GBSPASS } from './gb_spass.js'; // natur-spass: what a zip line, a trebuchet … asks for
 import { GBBAU } from './gb_bau.js'; // garten-wasser2: wasserplan – brooks as chains, their spring stones
 import { GBLINIE } from './gb_linie.js'; // natur-linien
+import { GBLAST } from './gb_last.js'; // natur-last
+import { GBLASTHILF } from './gb_last_hilf.js'; // natur-last
 export const GBREGELN = (() => {
   // garten-zaeune (V21e): [the tip, why and how] for the fences and gates of the catalogue's group „Hecken und Zäune“
   const ZAUN_TIPP = {
@@ -185,6 +190,20 @@ export const GBREGELN = (() => {
     }
     return tre;
   }
+  // natur-szenen: what has a roof or beams on posts and an open floor – loose things stand under it on purpose
+  const DACH = new Set(['pergola', 'sitzpavillon', 'anbau-vordach']);
+  const darunter = (a, b) =>
+    (DACH.has(typeOf(a)) && typeOf(b) === 'ding') ||
+    (DACH.has(typeOf(b)) && typeOf(a) === 'ding') ||
+    offen(a, b) ||
+    offen(b, a);
+  // … and an arch, a string of lights between two posts: another thing may stand between what is solid of it (gb_innen.js offen)
+  const offen = (a, b) => {
+    const F = a.B && a.B.innen && a.B.innen.offen;
+    if (!F || !b.B) return false;
+    const P = grundriss(b, b.B);
+    return !F.some(f => overlap(corners(a, f), P));
+  };
   const HANG = new Set(['lichterkette', 'sonnensegel']); // (V21o) things that hang over the small things of today
   const GRUND_KLEIN = 'Im Entwurf anklicken und verschieben oder entfernen. In echt vorher umräumen.';
   // (garten-berater-kleines, V21o) one hint per planned thing, naming all the small things of today it stands on, and what to do
@@ -346,7 +365,8 @@ export const GBREGELN = (() => {
   function check(items, site, x = {}) {
     const out = [],
       add = (id, lvl, k, text, grund) => out.push({ id, lvl, k, text, grund: grund || '' });
-    const closed = items.filter(it => it.B.facts.geschlossen);
+    const closed = items.filter(it => it.B.facts.geschlossen),
+      lose = []; // natur-szenen: [id, metres to the brook] of the loose things there
     let atBoundary = 0;
     // garten-wasser2: brooks as chains with their spring stones – worked out once per check, when a water asks
     let WP = null;
@@ -430,7 +450,9 @@ export const GBREGELN = (() => {
       // ---- the brook ----
       if (site && site.brook && !f.flaeche) {
         const db = Math.min(...foot.map(p => site.brook(p[0], p[1])));
-        if (db < 10)
+        // natur-szenen: a bench, a lantern, a tray is no building – one word for all the loose things there (below), not one each
+        if (db < 10 && typeOf(it) === 'ding') lose.push([it.id, db]);
+        else if (db < 10)
           add(
             it.id,
             db < 5 ? 'warn' : 'hint',
@@ -455,7 +477,9 @@ export const GBREGELN = (() => {
                   )
                 )
             : null;
-        for (const r of GBLINIE.rat({ ...it, typ: typeOf(it) }, B, { dist })) add(it.id, ...r);
+        const bach = site && site.brook ? L => Math.min(...L.map(p => site.brook(p[0], p[1]))) : null;
+        for (const r of GBLINIE.rat({ ...it, typ: typeOf(it) }, B, { dist, bach, quelle: QUELLE.bach }))
+          add(it.id, ...r);
         continue;
       }
       // ---- areas and beds: nothing of building law, the practice of gardening ----
@@ -537,7 +561,7 @@ export const GBREGELN = (() => {
             'Als Treppe aus flachen Becken bauen, jedes waagerecht mit 5 bis 15 cm Fall zum nächsten – so bleibt Wasser stehen, wenn die Pumpe aus ist, und Vögel können trinken. Die Folie an den Rändern hochziehen (Kapillarsperre), sonst saugt der Rasen den Lauf leer. Pumpe: je 10 cm Bachbreite rund 1000 bis 1500 Liter in der Stunde; ein Solarmodul reicht für ein Rinnsal. Das Becken am Ende muss das Wasser fassen, das im Lauf unterwegs ist. ' +
               (hatQ
                 ? 'Pumpe, Schlauch und Becken stehen beim Quellstein dieses Laufs in der Materialliste – einmal je Lauf.'
-                : 'Pumpe, Schlauch und Becken kommen mit einem Quellstein in die Materialliste (Regal „Flächen & Wege“): ihn an den Anfang des Laufs setzen – einmal je Lauf.')
+                : 'Pumpe, Schlauch und Becken kommen mit einem Quellstein in die Materialliste (Regal „Wege“): ihn an den Anfang des Laufs setzen – einmal je Lauf.')
           );
           // garten-wasser2: this piece ends in a pond
           if (wplan().muendet.has(it.id))
@@ -663,6 +687,8 @@ export const GBREGELN = (() => {
             licht = B.extra && B.extra.licht;
           add(it.id, 'tipp', 'zaun', z[0].replace('{licht}', (licht || 0).toFixed(2).replace('.', ',')), z[1]);
         }
+        // natur-bach: what is built for the bank of the brook
+        for (const w of GBUFER.rat(GBKAT.typ(ty), B, db, QUELLE.bach)) add(it.id, ...w);
         if (db < 10 && (ty === 'gemuese' || ty === 'stauden' || ty === 'rasen'))
           add(
             it.id,
@@ -684,6 +710,9 @@ export const GBREGELN = (() => {
         continue;
       }
       // ---- other buildings ----
+      // natur-aussen: a lamp on a wall, a wreath on a door touch their house on purpose
+      const anWand = q => !!(q.B && q.B.innen && q.B.innen.haengt) || !!(GBKAT.typ(typeOf(q)) || {}).luft; // … a string of lights hangs over everything
+      if (anWand(it)) continue;
       for (const b of (site && site.buildings) || []) {
         // garten-anbau (V20x): a lean-to stands at its house on purpose
         if (o.an && o.an === b.key) continue;
@@ -717,10 +746,12 @@ export const GBREGELN = (() => {
       }
       for (const other of items) {
         if (other === it || other.id < it.id || other.B.facts.flaeche) continue;
+        if (anWand(other)) continue; // natur-aussen
         const of = grundriss(other, other.B); // natur-wege
         // garten-anbau (V20x): a lean-to and the planned house it leans on
         if (o.an === 'p:' + other.id || other.B.o.an === 'p:' + it.id) continue;
         if (GBGEL.vertraegt(it, other)) continue; // echt-bauen gelaende: walls meet, steps lead up to a terrace
+        if (darunter(it, other)) continue; // natur-szenen: a bench under a canopy, a table in a pergola
         if (overlap(foot, of))
           add(
             it.id,
@@ -766,7 +797,8 @@ export const GBREGELN = (() => {
       }
       // ---- trees standing in the garden today ----
       const inTree = ((site && site.trees) || []).filter(t => inP([t[0], t[1]], foot)).length;
-      if (inTree)
+      // (natur-szenen: a bench round a trunk has its tree in the middle on purpose)
+      if (inTree && !(o.moebel && o.moebel[0] && o.moebel[0].d === 'baumbank'))
         add(
           it.id,
           'warn',
@@ -933,7 +965,8 @@ export const GBREGELN = (() => {
             );
         }
       }
-      if (dk && B.facts.dach > 0) {
+      // (natur-haeuser: a round or bent roof has no one pitch; those houses say themselves what theirs needs)
+      if (dk && B.facts.dach > 0 && !(GBKAT.typ(it.typ) || {}).ganz) {
         // (echt-bauen passung: a winter garden's roof may be of translucent panels – those are tight from 5° on)
         if (it.typ === 'anbau-wintergarten' && o.wgdach !== 'vsg' && neigIst >= 5 && neigIst < dk.min)
           add(
@@ -965,9 +998,10 @@ export const GBREGELN = (() => {
             'hint',
             'gruendach',
             `Gründach auf „${nm}“: nass etwa 100 kg je m² – ${de(B.facts.dach * 0.095)} t auf dem Dach.`,
-            'Dafür sind hier Sparren 6/16 statt 6/12 gerechnet. Es hält Regen zurück, kühlt im Sommer und schützt die Dachhaut.'
+            `Dafür sind hier Sparren ${o.qBalken ? '8/16' : '6/16'} statt 6/12 gerechnet. Es hält Regen zurück, kühlt im Sommer und schützt die Dachhaut.` // natur-budget
           );
-        if (o.deck === 'ziegel')
+        if (o.deck === 'ziegel' && !o.qBalken)
+          // (natur-budget: strong rafters bought: nothing to say)
           add(
             it.id,
             'hint',
@@ -976,6 +1010,9 @@ export const GBREGELN = (() => {
             'Für leichte Gartenbauten sind Schindeln, Blech oder Pappe üblich.'
           );
       }
+      // ---- natur-last: snow and storm – one sentence when it does not hold (only where the planner itself asks: x.last) ----
+      const nl = x.last ? GBLASTHILF.satz(GBLAST.von(B), nm) : null;
+      if (nl) add(it.id, 'hint', 'last', nl.text, nl.grund);
       // ---- foundation ----
       if (o.fund === 'beton' && f.geschlossen)
         add(
@@ -985,6 +1022,17 @@ export const GBREGELN = (() => {
           `Betonplatte unter „${nm}“: ${de(f.grund)} m² versiegelt.`,
           'Große neue Fundamente wolltest du vermeiden. Punkt- oder Schraubfundamente tragen einen leichten Holzbau genauso, lassen den Boden offen und sind rückbaubar.'
         );
+      // natur-budget
+      if (o.fund === 'streifen' && f.geschlossen) {
+        const l = B.list.filter(r => r.bez.startsWith('Streifenfundament')).reduce((s, r) => s + r.m2, 0);
+        add(
+          it.id,
+          'hint',
+          'streifen',
+          `Streifenfundament unter „${nm}“: ${de(l)} m Graben, 80 cm tief, ${de(l * 0.24)} m³ Beton.`,
+          'Es trägt auch einen Sockel aus Stein und hebt sich im Winter nicht. Dafür bleibt es im Boden. Wer den Platz später wieder frei haben will, nimmt Schraubfundamente.'
+        );
+      }
       // ---- fire: the sauna stove ----
       if (f.feuer) {
         add(
@@ -1042,6 +1090,10 @@ export const GBREGELN = (() => {
             'Zum Wald muss offenes Feuer Abstand halten – wie viel hier gilt, sagt das Forstamt. Bei hoher Waldbrandgefahr ganz darauf verzichten. Gartenabfälle gehören auf den Kompost, nicht ins Feuer.'
           );
       }
+      // natur-hirnholz: a ground of end grain, what wood of one's own wants
+      if (B.extra && B.extra.hirn && typeOf(it) === 'hirnplatz') GBWEG.ratHirn(add, it);
+      else if (B.extra && B.extra.stamm && B.extra.rat && !f.flaeche)
+        add(it.id, 'tipp', 'stamm', `${nm}: ${B.extra.rat.split(/(?<=[.:!]) /)[0]}`, B.extra.rat);
       // ---- the raised bed: both long sides in the sun, the middle within reach ----
       if (typeOf(it) === 'hochbeet') {
         const ax = ((GPSUN.wahr(o.w >= o.d ? it.az : it.az + 90) % 180) + 180) % 180, // compass direction of the long axis, 0…180
@@ -1081,6 +1133,10 @@ export const GBREGELN = (() => {
           site && site.boundary ? polyDist(foot, site.boundary) : null
         ))
           add(it.id, lvl, k, text, grund);
+      // ---- natur-spass: free ways, flight paths ----
+      if (f.spass)
+        for (const [lvl, k, text, grund] of GBSPASS.rat(it, site, x, dirName(frontDeg(it))))
+          add(it.id, lvl, k, text, grund);
       // ---- more small things: the practice ----
       if (B.extra && B.extra.tank)
         add(
@@ -1106,6 +1162,7 @@ export const GBREGELN = (() => {
           'Sandkasten: halbschattig stellen und abdecken.',
           'Eine Plane oder ein Deckel hält Katzen und Laub fern; den Sand alle ein bis zwei Jahre wechseln. Unter den Sand ein Vlies, damit er sich nicht mit der Erde mischt.'
         );
+      for (const q of TIERE2.rat(typeOf(it), B.o, GPSUN.wahr(frontDeg(it)))) add(it.id, ...q); // natur-tierchen: nest box, feeder, leaves, stones
       if (typeOf(it) === 'rosenbogen')
         add(
           it.id,
@@ -1141,6 +1198,8 @@ export const GBREGELN = (() => {
               : 'Die offene Seite nach Südost bis Süd drehen; im Schatten und bei Wetterseite bleibt es leer.'
           );
       }
+      // natur-haeuser: what a building of a file of its own has to say (B.rat: [[lvl, k, text, grund] …])
+      if (B.rat) for (const [lvl, k, text, grund] of B.rat(it)) add(it.id, lvl, k, text, grund);
       // ---- the tub: water, heating, emptying ----
       if (B.extra && B.extra.liter)
         add(
@@ -1234,6 +1293,15 @@ export const GBREGELN = (() => {
           );
       }
     }
+    // ---- natur-szenen: loose things by the brook, all together ----
+    if (lose.length)
+      add(
+        lose.reduce((a, b) => (b[1] < a[1] ? b : a))[0],
+        'hint',
+        'bach',
+        `${lose.length === 1 ? 'Ein loses Ding steht' : lose.length + ' lose Dinge stehen'} nah am Bach (${de(Math.min(...lose.map(q => q[1])))} m) – vor Hochwasser wegräumen.`,
+        `Im Gewässerrandstreifen (im Außenbereich 10 m, im Ort 5 m) darf nichts auf Dauer liegen, was Hochwasser forttragen kann. Bank, Laterne und Kissen für die Zeit, in der man dort sitzt, sind kein Bauwerk (${QUELLE.bach}).`
+      );
     // ---- the whole plan: building law in the Außenbereich ----
     if (closed.length) {
       const sum = closed.reduce((s, it) => s + it.B.facts.grund, 0);

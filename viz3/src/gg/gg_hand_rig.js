@@ -92,6 +92,14 @@ export const GGRIG = (() => {
       [4, 6, 3],
       [6, 8, 4],
     ],
+    // natur-trupp: thumb up, the others closed
+    daumen: [
+      [-18, -8, -6],
+      [62, 74, 42],
+      [66, 76, 44],
+      [70, 76, 42],
+      [72, 74, 40],
+    ],
     haken: [
       [14, 10, 6],
       [30, 62, 34],

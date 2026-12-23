@@ -143,6 +143,7 @@ export const GGLREIN = (() => {
       if (z.moment !== m) continue;
       if (l.gesagt && l.gesagt.has(z.i)) continue;
       if (l.nur !== undefined && l.nur !== null && z.w !== l.nur) continue;
+      if (l.dort && !l.dort.includes(z.w)) continue; // natur-trupp: who is not there says nothing
       if (!m) {
         if (z.a ? !z.a.includes(l.griff) : !l.frei) continue;
         if (z.a || z.zu) {
@@ -152,6 +153,9 @@ export const GGLREIN = (() => {
       if (!z.k.every(k => W.has(k))) continue;
       const t = einsetzen(z.t, l);
       if (t.length > 60) continue;
+      // … and nobody talks to him
+      if (l.dort && l.dort.length < 4 && GGTEXTE.LEUTE.some((p, w) => !l.dort.includes(w) && t.includes(p.name)))
+        continue;
       let v = R() * 2 + z.k.length * 1.1;
       if (z.a && z.k.length) v += 0.6;
       if (z.w === l.zuletzt) v -= 1.4;

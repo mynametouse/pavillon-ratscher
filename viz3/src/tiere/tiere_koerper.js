@@ -216,7 +216,8 @@ export const TKOERPER = (() => {
       for (let s = 0; s < sides; s++) {
         const a = row[s],
           b = row[(s + 1) % sides];
-        if (flip) B.t(ci, b, a);
+        if (flip !== !!o.zu)
+          B.t(ci, b, a); // (natur-tierchen: o.zu – the caps face outwards)
         else B.t(ci, a, b);
       }
     };
@@ -2140,6 +2141,7 @@ export const TKOERPER = (() => {
     },
   };
   S.PLANS = PLANS;
+  S.kit = { Builder, loft, ball, skel, W, V3, mix, sst, hash }; // natur-tierchen: the small animals of the garden are built with it (garten_tierchen_koerper.js)
   S.make = make;
   S.lin = lin;
   S.GAITS = GAITS;

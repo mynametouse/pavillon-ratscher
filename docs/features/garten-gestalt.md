@@ -46,16 +46,17 @@ Bungalow und Carport anbauen, die Häuser streichen und neu decken. Holzhaus, Bu
 - **Anbauen** (`opt.anbau`, `anbaue()`): überdachte Terrasse, Vordach oder Schuppen als `anbau-*`-Stück; wie es ans Haus passt, rechnet der
   Planer (`gbau/gb_passung*.js`). Mindestens 3 m zur Grenze, 10 m zum Bach.
 - **Die Garage auf der Platte:** In Bauphase 0 – von dort gehen die Ideen aus – steht die alte Blechgarage auf der Platte, und die ist keins
-  der Gebäude in `BUILD` (dort steht die Garage der späteren Phasen). `GARAGE.entwurf(stand)` in `garden/garage.js` nimmt sie mit: `'weg'`
-  – die Platte ist leer, Rasenmäher und Kanister stehen darauf; `'neu'` – die versetzte Garage steht auch in Phase 0 an ihrem neuen Platz,
-  Tore, Mäher und Berater wissen es. `gbau/gb_bestand.js` ruft es nach jeder Änderung auf.
+  der Gebäude in `BUILD` (dort steht die Garage der späteren Phasen). `GARAGE.entwurf(stand, ort)` in `garden/garage.js` nimmt sie mit: `'weg'`
+  – die Platte ist leer, Rasenmäher und Kanister stehen darauf; `'neu'` – sie steht selbst an ihrem neuen Platz (seit 23.12.2026, vorher kam
+  dort die der späteren Phasen): `docs/features/garage.md`, „Die Garage in einem Entwurf“. `gbau/gb_bestand.js` ruft es nach jeder Änderung auf.
 - **Farbe und Dach (Teil 3, V22b):** Jeder Stil hat eine Farbe für die Häuser von heute und Dachdeckungen in Reihenfolge (`GESTALT[].haus` in
   `gb_ideen_daten.js`; nur deckende Farben, die Häuser sind heute gestrichen). `GBUMBAUREIN.stil` entscheidet je Gebäude: gestrichen wird, was
   die Einstellung erlaubt und die Farbe nicht schon trägt; gedeckt nur, was zu **jeder** Dachfläche passt (Ziegel ab 22°, Gründach bis 15° –
   der fast flache Anbau des Bungalows lässt nichts davon zu, sein Dach bleibt). „Dach neu decken“ ist anfangs aus, „streichen“ an. Es landet
   in `best.umbau` wie ein Umbau von Hand, also auch in Liste und Kosten. Die alte Garage auf der Platte trägt die Farbe mit
   (`GARAGE.anstrich`). Die Werkstatt hat kein „Dach“: eine spätere Bauphase baut es ohnehin neu.
-- **Die versetzte Garage** ist die der späteren Phasen und länger als die Platte: der Zeichner plant mit ihrem echten Grundriss (`versatz`).
+- **Die versetzte Garage** ist die von heute, 4 × 4 m mit dem Tor nach Norden: der Zeichner nimmt sie, wie sie steht (`versatz`), `aendVon` rechnet
+  ihren neuen Platz mit `GBBEST.garVon` in die Zahlen des Entwurfs um.
 - **Karte:** gestrichene Gebäude in ihrer Farbe, versetzte an ihrem neuen Platz mit orangem Rand.
 - **Regal:** Schalter, dann „Was darf sich ändern?“ und „Eigene Idee zeichnen“ zum Aufklappen (`GG.falt`), dann gleich die Karten – vorher
   lagen die fertigen Gärten unter dem Bildrand (Falko, 20.12.: „Wo finde ich im Menü die vorgefertigten Gärten?“).

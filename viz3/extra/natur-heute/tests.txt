@@ -1,0 +1,7 @@
+# feat/natur-heute: the planner starts from the garden of today with its garage; the large house is an idea only (Falko, 23.12.2026 01:27)
+heute_garage
+garten_bestand
+garten_bestand2
+garten_ideen
+stil_umbau
+garten_anbau

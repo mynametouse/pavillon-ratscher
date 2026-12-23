@@ -5,16 +5,18 @@
 // of the kind the garden has (no new shader programs); colliders where one would bump into them.
 import * as THREE from 'three';
 import { rnd, rr, scene } from '../core/head.js';
-import { plain } from '../core/assets.js';
+import { plain, whenLoaded } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { B, beam, COL, cyl, phase, tagPh } from '../core/geo.js';
 import { S0 } from './env.js';
 import { STREAM } from './stream_geo.js';
-import { GSEATS, leaf, rng } from './garten_kit.js';
+import { GSEATS, rng } from './garten_kit.js';
 import { FENCE_MAT } from './fences.js';
 import { ortBei, ortVon, worldOf } from './site_base.js';
 import { LAGE } from '../core/gartenrahmen.js';
+import { krume } from './boden_alt.js'; // natur-aussen
 import { heuteAn, heuteAus } from './heute_reg.js'; // garten-bestand (V20t): each thing below its own group (HEUTE)
+import { BAUMJUNG } from './baum_jung.js'; // natur-baeume
 phase(null);
 // lage (22.12.2026): with ?lage=echt each thing of today goes with the building it stands beside on the photos (ORT: the motion of that
 // building from the drawing to its real place; all null without the flag). Around the washhouse this alone does not do: it really stands 4 m
@@ -620,43 +622,19 @@ heuteAus(); // garten-bestand (V20t)
 // leaves (7254–7258), one with dark berries (7248, 7249), a young apple tree (7250); two more patches dug for planting (7251–7253); one with
 // yellow leaves north of the bungalow (7212–7214). Own
 // random numbers (rng), no colliders (thin stems; a vehicle would bend them) ----
+// natur-baeume (23.12.2026): real young trees – fine twigs with hundreds of small leaves –, earth in clods and crumbs that runs out into the grass, holes
+// one can look into and what came out of them in a heap (garden/baum_jung.js; before: four spokes with single leaves as large as a hand, a disc)
 {
-  const R = rng(2610),
-    bark = plain({ color: 0x6b5a4a, roughness: 0.9 }),
-    soil = plain({ color: 0x4a3a2c, roughness: 1 }),
-    berry = plain({ color: 0x24161c, roughness: 0.4 });
-  const LEAF = {
-    red: [0xa8422e, 0xc0603a, 0x8c3a3a].map(c => plain({ color: c, roughness: 0.8, side: THREE.DoubleSide })),
-    berry: [0x7a3b2c, 0x6f7a3a].map(c => plain({ color: c, roughness: 0.8, side: THREE.DoubleSide })),
-    apple: [0x8a9a3a, 0xa2a63e].map(c => plain({ color: c, roughness: 0.8, side: THREE.DoubleSide })),
-    yellow: [0xc9a43a, 0xd8b84a, 0x9aa246].map(c => plain({ color: c, roughness: 0.8, side: THREE.DoubleSide })),
-  };
-  // natur-boden: dug with a spade, not turned on a lathe – a ragged low heap that runs out into the grass (no random numbers drawn)
-  const patch = (x, y, r) => {
-    const n = 26,
-      P = [x, 0.035, -y],
-      I = [];
-    for (let k = 0; k < 3; k++)
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * 6.2832,
-          w = r * (1 + 0.16 * Math.sin(a * 2 + x * 7) + 0.1 * Math.sin(a * 5 + y * 5) + 0.05 * Math.sin(a * 11 + x)),
-          f = [0.45, 0.82, 1.08][k];
-        P.push(
-          x + Math.cos(a) * w * f,
-          [0.045, 0.03, -0.012][k] + (k < 2 ? 0.014 * Math.sin(a * 7 + k * 2 + x * 3) : 0),
-          -(y + Math.sin(a) * w * f)
-        );
-        const j = (i + 1) % n,
-          v = 1 + (k - 1) * n;
-        if (!k) I.push(0, 1 + i, 1 + j);
-        else I.push(v + i, v + n + i, v + n + j, v + i, v + n + j, v + j);
-      }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2));
-    g.setIndex(I);
-    g.computeVertexNormals();
-    const me = new THREE.Mesh(g, soil);
+  const bark = plain({ color: 0x6b5a4a, roughness: 0.9 }),
+    soil = plain({ color: 0xffffff, roughness: 1, map: krume(), vertexColors: true }), // (the picture: natur-aussen)
+    laub = plain({ color: 0xffffff, roughness: 0.75, vertexColors: true, side: THREE.DoubleSide }),
+    berry = plain({ color: 0x24161c, roughness: 0.4 }),
+    LAUB = [];
+  soil.name = 'erde_jung'; // (under snow it is white like the lawn round it: wetter/wx_boden.js)
+  const stelle = (g, m, x, y, wirft) => {
+    const me = new THREE.Mesh(g, m);
+    me.position.set(x, 0, -y);
+    me.castShadow = wirft;
     me.receiveShadow = true;
     scene.add(tagPh(me));
     return me;
@@ -668,11 +646,11 @@ heuteAus(); // garten-bestand (V20t)
     apple: 'Junger Apfelbaum',
     yellow: 'Junger Baum mit gelbem Laub',
   };
-  for (const [x, y, h, kind, nLeaves] of [
-    [-0.3, -10.9, 1.9, 'red', 80],
-    [-4.0, -7.2, 1.5, 'berry', 16],
-    [-4.4, -9.6, 2.0, 'apple', 22],
-    [9.1, 19.9, 1.7, 'yellow', 18], // north of the bungalow, by the east fence (7212–7214)
+  for (const [x, y, h, kind] of [
+    [-0.3, -10.9, 1.9, 'red'],
+    [-4.0, -7.2, 1.5, 'berry'],
+    [-4.4, -9.6, 2.0, 'apple'],
+    [9.1, 19.9, 1.7, 'yellow'], // north of the bungalow, by the east fence (7212–7214)
   ]) {
     // garten-bestand (V20t): each young tree a thing of its own
     // (lage: the three in the meadow with the hut they stand west of; the one by the east fence between it and the brook's bank)
@@ -681,36 +659,60 @@ heuteAus(); // garten-bestand (V20t)
       c: [x, y],
       ort: kind === 'yellow' ? bei([x, y], [9.9, 17.8]) : ORT.holzhaus,
     });
-    patch(x, y, 0.45);
-    cyl(x, y, 0, h, 0.018, bark, 6, 0.01, { col: false });
-    const nb = 4;
-    for (let i = 0; i < nb; i++) {
-      const a = (i / nb) * 6.283 + R() * 0.8,
-        z = h * (0.45 + 0.13 * i),
-        L = 0.25 + R() * 0.2;
-      beam([x, y, z], [x + Math.cos(a) * L, y + Math.sin(a) * L, z + L * 0.8], 0.012, 0.012, bark, { cast: false });
-    }
-    for (let i = 0; i < nLeaves; i++) {
-      const a = R() * 6.283,
-        z = h * (0.4 + 0.6 * R()),
-        rr2 = 0.05 + R() * 0.22 * (1.1 - (z / h) * 0.6),
-        M = LEAF[kind][i % LEAF[kind].length];
-      leaf(scene, x + Math.cos(a) * rr2, y + Math.sin(a) * rr2, z, 0.08 + R() * 0.05, a, 0.6 + R() * 0.6, M);
-    }
-    if (kind === 'berry')
-      for (let i = 0; i < 9; i++) {
-        const a = R() * 6.283,
-          z = h * (0.5 + 0.4 * R());
-        const me = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), berry);
-        me.position.set(x + Math.cos(a) * 0.12, z, -(y + Math.sin(a) * 0.12));
-        scene.add(tagPh(me));
-      }
+    const B = BAUMJUNG.baum(kind, h);
+    stelle(BAUMJUNG.erde(0.45, { saat: kind.length }), soil, x, y, false);
+    stelle(B.holz, bark, x, y, true);
+    if (B.beeren) stelle(B.beeren, berry, x, y, false);
+    // (the leaves stay a net of their own: the season draws a share of them)
+    const l = stelle(B.laub, laub, x, y, true);
+    l.userData.noMerge = true;
+    LAUB.push(l);
     heuteAus(); // garten-bestand (V20t)
   }
   heuteAn('pflanzloecher', 'Zwei Pflanzlöcher', { art: 'jung', ort: ORT.holzhaus }); // garten-bestand (V20t)
-  patch(-5.4, -9.3, 0.42);
-  patch(-5.0, -10.5, 0.4);
+  stelle(BAUMJUNG.erde(0.42, { loch: true, saat: 7 }), soil, -5.4, -9.3, false);
+  stelle(BAUMJUNG.erde(0.4, { loch: true, saat: 9 }), soil, -5.0, -10.5, false);
+  stelle(BAUMJUNG.haufen(0.22), soil, -5.19, -9.92, false);
   heuteAus(); // garten-bestand (V20t)
+  // no blade grows up through the dug earth (a draft that moves one leaves its place bare: it was dug there)
+  whenLoaded(() => {
+    if (!window.GRASS || !GRASS.bare) return;
+    const kreis = (x, y, r = 0.5) =>
+      Array.from({ length: 12 }, (_, i) => [x + r * Math.cos((i * Math.PI) / 6), y + r * Math.sin((i * Math.PI) / 6)]);
+    GRASS.bare('heute:jung', {
+      // (the rect that holds them all: hx north, hy east)
+      c: [-2.85, -9.1],
+      az: 0,
+      hx: 2.5,
+      hy: 3.2,
+      PP: [
+        kreis(-0.3, -10.9),
+        kreis(-4.0, -7.2),
+        kreis(-4.4, -9.6),
+        kreis(-5.4, -9.3),
+        kreis(-5.0, -10.5),
+        kreis(-5.19, -9.92, 0.24),
+      ],
+    });
+    GRASS.bare('heute:jung-yellow', { c: [9.1, 19.9], az: 0, hx: 0.6, hy: 0.6, P: kreis(9.1, 19.9) });
+  });
+  // bare in winter, like the garden's other trees (garden/laub_jahr.js calls this whenever it applies a day)
+  whenLoaded(() => {
+    const LJ = window.LAUBJAHR;
+    if (!LJ || !LJ.folge) return;
+    LJ.folge(doy => {
+      const k = BAUMJUNG.anteil(doy);
+      let neu = false;
+      for (const l of LAUB) {
+        const n = k >= 1 ? Infinity : Math.round((l.geometry.index.count / 12) * k) * 12;
+        if (l.geometry.drawRange.count === n) continue;
+        l.geometry.setDrawRange(0, n);
+        l.visible = n > 0;
+        neu = true;
+      }
+      return neu;
+    });
+  });
 }
 // ---- phase 0: round concrete stepping stones in the lawn from the slab at the gate southwards (7197, 7201) – where the plan has its gravel
 // path ----

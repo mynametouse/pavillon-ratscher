@@ -105,6 +105,29 @@ body[data-ggschau="mit"] #actrow{left:12px!important;right:12px!important;margin
 .gg-mit-ziel b{padding:1px 7px;border-radius:999px;background:rgba(24,24,22,.78);color:#fff;font:500 11.5px/1.45 var(--f-body);font-variant-numeric:tabular-nums}
 .gg-mit-ziel b:empty{display:none}
 
+/* ---- natur-trupp: who builds along (gg/gg_schau_ui.js koepfe): six small heads in a row, as many in colour as are there, one line under them ---- */
+.gg-trupp{position:relative;display:grid;justify-items:start;gap:2px;min-width:0}
+.gg-trupp p,.gg-schau-ein .gg-trupp p{max-width:100%;margin:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;line-height:17px;color:var(--ink)}
+.gg-koepfe{display:flex;padding:2px;border:1px solid var(--line);border-radius:999px;background:var(--plate)}
+.gg-koepfe button{width:25px;height:25px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.gg-koepfe button+button{margin-left:-3px}
+.gg-koepfe svg{display:block;width:25px;height:25px;border-radius:50%;opacity:.34;filter:grayscale(1);transition:opacity .15s,filter .15s}
+.gg-koepfe:hover button:not(.da) svg{opacity:.55}
+.gg-koepfe button.da svg{opacity:1;filter:none;background:var(--paper);box-shadow:0 0 0 1px rgba(0,0,0,.16)}
+.gg-koepfe button:hover svg{opacity:1!important;filter:none}
+.gg-koepfe button:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
+/* what this many would mean: in the place of the line, while one points at the head (or has come to it with the keyboard) */
+.gg-koepfe i{display:none;position:absolute;left:0;bottom:0;font:400 12.5px/17px var(--f-body);white-space:nowrap;color:var(--ink);pointer-events:none}
+.gg-koepfe button:hover i,.gg-koepfe:not(:hover) button:focus-visible i{display:block}
+.gg-trupp:has(.gg-koepfe button:hover) p,.gg-trupp:has(.gg-koepfe:not(:hover) button:focus-visible) p{visibility:hidden}
+.gg-schau-trupp{padding:9px 16px 0}
+.gg-schau-trupp:empty{display:none}
+#ggschau.schmal .gg-schau-trupp,.gg-mit-karte.zu .gg-schau-trupp{padding-bottom:9px}
+#ggschau.schmal .gg-schau-trupp :is(p,i),.gg-mit-karte.zu .gg-schau-trupp :is(p,i){display:none!important}
+.gg-schau-uhr{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+.gg-schau-uhr b{color:var(--ink);font-weight:600}
+.gg-schau-note.trupp>.gg-ic{color:var(--larch)}
+
 /* ---- the section in the properties ---- */
 .gg-schau-ein{display:flex;flex-direction:column;gap:7px}
 .gg-schau-ein .gg-akt{margin:0}
@@ -114,6 +137,7 @@ body[data-ggschau="mit"] #actrow{left:12px!important;right:12px!important;margin
 .gg-schau-ein p b{margin-right:5px;font-weight:500;color:var(--ink)}
 
 @media (max-width:1180px){
+.gg-schau-uhr{display:none}
 .gg-schau-karte{width:290px}
 .gg-schau-leiste,.gg-schau-zeile{right:326px}
 .gg-schau-tasten [data-s="kamera"] span{display:none}

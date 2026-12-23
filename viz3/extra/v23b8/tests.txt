@@ -1,0 +1,2 @@
+# V23b: the reading lantern beside the hammock in its stand (branch feat/v23b8)
+natur_verweilen

@@ -26,6 +26,7 @@ import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBUMBAU } from '../gbau/gb_umbau.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
+import { GGORD } from './gg_ordnung.js';
 
 export const GG = (() => {
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -40,6 +41,7 @@ export const GG = (() => {
     fuss: '<circle cx="8" cy="3" r="1.6"/><path d="M8 5v5M8 6.5 5 8.5M8 6.5l3 1.5M8 10l-2.5 4M8 10l2.5 4"/>',
     warn: '<path d="M8 2l6.5 11.5h-13z"/><path d="M8 6.5V10M8 11.8v.2"/>',
     check: '<path d="M3 8.5 6.5 12 13 4.5"/>',
+    werk: '<rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1.2"/><rect x="9" y="2.2" width="4.8" height="4.8" rx="1.2"/><rect x="2.2" y="9" width="4.8" height="4.8" rx="1.2"/><path d="M11.4 9v4.8M9 11.4h4.8"/>',
     list: '<path d="M5.5 4h8M5.5 8h8M5.5 12h8"/><circle cx="2.8" cy="4" r=".6"/><circle cx="2.8" cy="8" r=".6"/><circle cx="2.8" cy="12" r=".6"/>',
     clock: '<circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/>',
     plus: '<path d="M8 3v10M3 8h10"/>',
@@ -158,21 +160,26 @@ export const GG = (() => {
     HILFE.sort(byOrder);
     if (G.pop === 'hilfe') neu();
   }
-  const hilfeZeilen = v => HILFE.filter(z => !z.ansicht || z.ansicht.includes(v));
+  // (natur-ordnung: at most twelve lines, so that nothing scrolls – what is a tool has its sentence in the window „Werkzeuge“ and gives way first)
+  const hilfeZeilen = v => {
+    const L = HILFE.filter(z => !z.ansicht || z.ansicht.includes(v));
+    for (let i = L.length - 1; i >= 0 && L.length > 12; i--) if (GGORD.WERKZEUG[L[i].id]) L.splice(i, 1);
+    return L;
+  };
   for (const z of [
     {
       id: 'setzen',
       order: 10,
       ansicht: ['plan'],
       was: 'Setzen',
-      wie: 'Eine Karte links anklicken, dann in den Plan klicken.',
+      wie: 'Eine Karte links anklicken, dann in den Plan klicken. Fertige Ecken kommen als Ganzes.',
     },
     {
       id: 'setzen-vogel',
       order: 10,
       ansicht: ['vogel'],
       was: 'Setzen',
-      wie: `Eine Karte links anklicken, dann in den Garten klicken. ${T('R')} dreht vorher.`,
+      wie: `Eine Karte links anklicken, dann in den Garten klicken. ${T('R')} dreht vorher. Fertige Ecken kommen als Ganzes.`,
     },
     {
       id: 'setzen-fuss',
@@ -250,6 +257,12 @@ export const GG = (() => {
       wie: `${T('Tab')} wechselt Plan · Vogelblick · Zu Fuß. Ist etwas gewählt, zeigt die Ansicht es.`,
     },
     // (the search has its key on it in the library: no line of its own here, the window stays short – V23a)
+    {
+      id: 'werkzeuge',
+      order: 88,
+      was: 'Werkzeuge',
+      wie: 'Oben: messen, Sonne, Projekte, Gäste … – oder den Namen links in die Suche tippen.',
+    },
     {
       id: 'kosten',
       order: 90,
@@ -614,11 +627,8 @@ export const GG = (() => {
       if (b) ansicht(b.dataset.v, { ganz: b.dataset.v === ansichtNow() });
     });
     G.el.werk.addEventListener('click', e => {
-      const b = e.target.closest('[data-w]'),
-        w = b && G.werkzeuge.find(q => q.id === b.dataset.w);
-      if (!w) return;
-      safe(() => w.schalte(!w.an()));
-      neu();
+      const b = e.target.closest('[data-w], [data-knopf]');
+      if (b) tue(b.dataset.w || b.dataset.knopf, b.dataset.w ? 'w' : 'knopf');
     });
     G.el.hin.addEventListener('click', e => {
       if (e.target.closest('[data-hier]')) hierSetzen();
@@ -649,7 +659,8 @@ export const GG = (() => {
       S = summe(),
       H = hinweise(),
       nw = H.filter(h => h.lv === 'warn').length,
-      used = GBAU.ALLE.filter(k => GBAU.draftUsed(k) || 'ABC'.includes(k));
+      // natur-ordnung: only the drafts that hold something, and the one shown
+      used = GBAU.ALLE.filter(k => GBAU.draftUsed(k) || k === e.cur);
     let h = `<button type="button" class="gg-sq" data-gg="menu" title="Menü: Modus wechseln, Einstellungen, Hilfe (Esc)" aria-label="Menü">${ic('menu')}</button><b class="gg-ttl">Garten gestalten</b><span class="gg-sep"></span><span class="gg-mono gg-nh">Entwurf</span><span class="gg-entw" role="group" aria-label="Entwurf">`;
     for (const k of used) {
       const nm = GBAU.draftName(k),
@@ -658,25 +669,28 @@ export const GG = (() => {
     }
     h += `<button type="button" class="gg-chip sm" data-gg="entwplus" title="Entwurf: neu, kopieren, benennen, leeren" aria-label="Entwürfe verwalten">${ic('plus', 12)}</button></span>`;
     h += `<span class="gg-sp"></span><button type="button" class="gg-sq" data-gg="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"${G.hist.length ? '' : ' disabled'}>${ic('undo')}</button><button type="button" class="gg-sq" data-gg="redo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen"${G.redo.length ? '' : ' disabled'}>${ic('redo')}</button><span class="gg-sep"></span>`;
-    for (const k of G.knoepfe) {
-      const inner = safe(() => k.html(), '');
-      if (inner)
-        h += `<button type="button" class="gg-chip${safe(() => k.an && k.an(), false) ? ' on' : ''}" data-knopf="${esc(k.id)}">${inner}</button>`;
-    }
+    // natur-ordnung: in the bar itself only the season with the clock (one place for time and light); every other button of a module stands in the window
+    // „Werkzeuge“, with a sign and a sentence
     const cb = $('clockbtn'),
       ct = cb && cb.querySelector('.hbt') ? cb.querySelector('.hbt').textContent.trim() : '';
-    if (ct)
-      h += `<button type="button" class="gg-chip" data-gg="uhr" title="Tag und Uhrzeit im Garten – Licht und Schatten folgen">${ic('clock')}<span>${esc(ct)}</span></button>`;
+    for (const k of G.knoepfe) {
+      const inner = GGORD.LEISTE.has(k.id) ? safe(() => k.html(), '') : '';
+      if (inner)
+        h += `<button type="button" class="gg-chip${safe(() => k.an && k.an(), false) ? ' on' : ''}" data-knopf="${esc(k.id)}" title="Jahreszeit, Tageszeit, Uhr und Lichter im Garten">${inner}${ct ? `<span class="gg-zeit">${esc(ct)}</span>` : ''}</button>`;
+    }
+    h += `<button type="button" class="gg-chip${G.pop === 'werkzeuge' ? ' on' : ''}" data-gg="werkzeuge" aria-pressed="${G.pop === 'werkzeuge'}" title="Messen, Sonne, Vorher und Nachher, Projekte, Gäste, Musik …">${ic('werk')}<span>Werkzeuge</span></button><span class="gg-sep"></span>`;
     h += `<button type="button" class="gg-chip" data-gg="kosten" title="${S.n ? `Kosten aller geplanten Dinge, grob: ${eur(S.alles)} gekauft · ${eur(S.eigen)} mit eigenem Holz` : 'Noch nichts geplant – hier steht, was der ganze Plan grob kostet'}">${S.n ? `<b>${eur(S.alles)}</b><span class="gg-leise gg-nh2">· ${eur(S.eigen)} mit eigenem Holz</span>` : '<span class="gg-leise">0 €</span>'}</button>`;
-    h += `<button type="button" class="gg-chip ${H.length ? (nw ? 'bad' : 'warn') : 'ok'}" data-gg="hinweise" title="Was der Berater zum ganzen Plan sagt">${ic(H.length ? 'warn' : 'check', 13)}${H.length ? H.length + (H.length === 1 ? ' Hinweis' : ' Hinweise') : 'keine Hinweise'}</button>`;
+    h += H.length
+      ? `<button type="button" class="gg-chip ${nw ? 'bad' : 'warn'}" data-gg="hinweise" title="Was der Berater zum ganzen Plan sagt">${ic('warn', 13)}${H.length + (H.length === 1 ? ' Hinweis' : ' Hinweise')}</button>`
+      : `<button type="button" class="gg-chip ok gg-nur" data-gg="hinweise" title="keine Hinweise – der Berater hat nichts einzuwenden" aria-label="keine Hinweise">${ic('check', 13)}</button>`;
     h += `<button type="button" class="gg-btn pri" data-gg="listen">${ic('list')}Plan &amp; Listen</button><button type="button" class="gg-btn" data-gg="ende" title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>`;
     fill(G.el.top, 'top', h);
     engen();
   }
   // garten-klar: the bar never cuts off its right end („Beenden“ was out of sight at 1280 px). When it does not fit, the least needed
-  // goes first: the keys' badges, the second cost, the title, the word „Entwurf“, the names on the modules' buttons (their signs
-  // stay), the clock (the season's menu sets the time too). Measured only when the bar's content or width changed.
-  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6'];
+  // goes first: the second cost, the title, the word „Entwurf“, the word „Werkzeuge“, the clock (their signs stay). Measured only when the
+  // bar's content or width changed.
+  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5'];
   let engH = null,
     engW = -1;
   function engen() {
@@ -707,17 +721,127 @@ export const GG = (() => {
         `<button type="button" class="gg-sq sm gg-frage${G.pop === 'hilfe' ? ' on' : ''}" data-hilfe aria-pressed="${G.pop === 'hilfe'}" title="So geht es in dieser Ansicht: Setzen, Verschieben, Drehen, Tasten (?)" aria-label="Hilfe zu dieser Ansicht">?</button>`
     );
   }
+  // ---------------- natur-ordnung: the tools and windows of the modules, in one place ----------------
+  // every tool (GG.werkzeug) and every button of a module (GG.leiste.knopf) as it stands in the window „Werkzeuge“ and in the search; a button whose
+  // module gives no text just now is not there
+  function werkzeuge() {
+    const L = [];
+    for (const k of G.knoepfe) {
+      const inner = GGORD.LEISTE.has(k.id) ? '' : safe(() => k.html(), '');
+      if (inner)
+        L.push(
+          Object.assign(
+            GGORD.werkzeug(
+              k.id,
+              inner
+                .replace(/<[^>]*>/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+            ),
+            {
+              art: 'knopf',
+              an: safe(() => !!(k.an && k.an()), false),
+            }
+          )
+        );
+    }
+    for (const w of G.werkzeuge)
+      L.push(
+        Object.assign(GGORD.werkzeug(w.id, w.name), { art: 'w', an: safe(() => !!w.an(), false), wo: w.ansichten })
+      );
+    return L.sort((a, b) => a.r - b.r);
+  }
+  const zeichen = (w, s = 18) =>
+    `<svg class="gg-ic" width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${w.bild || IC.werk}</svg>`;
+  // a tool on or off, a window open or closed; one that needs another view goes there first
+  function tue(id, art) {
+    const w = art !== 'knopf' && G.werkzeuge.find(q => q.id === id),
+      k = art !== 'w' && G.knoepfe.find(q => q.id === id);
+    if (G.pop === 'werkzeuge') G.pop = null;
+    if (w) {
+      const an = safe(() => !!w.an(), false);
+      if (!an && w.ansichten && !w.ansichten.includes(ansichtNow())) {
+        const v = w.ansichten[0];
+        let n = 0;
+        ansicht(v);
+        const t = setInterval(() => {
+          if (!G.on || ++n > 60) return clearInterval(t);
+          if (ansichtNow() !== v || document.body.dataset.ggFlug) return;
+          clearInterval(t);
+          safe(() => w.schalte(true));
+          neu();
+        }, 80);
+      } else safe(() => w.schalte(!an));
+    } else if (k) safe(() => k.klick());
+    neu();
+  }
+  // what the search finds besides the cards
+  function funktionen() {
+    const fest = [
+      [
+        'listen',
+        'Plan & Listen',
+        'Kosten, Holzliste, Einkauf, Drucken',
+        'summe preis geld material pdf drucken ausdrucken einkaufsliste kalender',
+        'list',
+      ],
+      ['hinweise', 'Hinweise', 'Was der Berater zum Plan sagt', 'warnung fehler regel grenze bauamt', 'warn'],
+      [
+        'entwplus',
+        'Entwürfe',
+        'Neu, kopieren, benennen, als Datei sichern',
+        'speichern laden datei leeren alles loeschen',
+        'copy',
+      ],
+      ['hilfe', 'So geht es', 'Gesten und Tasten dieser Ansicht', 'hilfe steuerung taste anleitung', 'eye'],
+    ].map(([k, name, satz, such, i]) => ({ id: k, name, satz, such, bild: ic(i, 18), tu: () => api.zeigeFenster(k) }));
+    const zeit = G.knoepfe.find(k => k.id === 'jahreszeit');
+    if (zeit)
+      fest.push({
+        id: 'jahreszeit',
+        name: 'Jahreszeit und Uhr',
+        satz: 'Sommer oder Winter, Mittag oder Abend',
+        such: 'tag nacht abend fruehling herbst schnee licht wetter uhrzeit',
+        bild: ic('clock', 18),
+        tu: () => safe(() => zeit.klick()),
+      });
+    if (window.GGNEU)
+      fest.push({
+        id: 'neu',
+        name: 'Was ist neu?',
+        satz: 'Die letzten Neuerungen mit Bild',
+        such: 'version neuerung update',
+        bild: ic('check', 18),
+        tu: () => window.GGNEU.zeige(),
+      });
+    return [
+      ...werkzeuge().map(w => ({
+        id: w.id,
+        name: w.name,
+        satz: w.satz,
+        text: w.satz,
+        such: w.such,
+        bild: zeichen(w),
+        tu: () => tue(w.id),
+      })),
+      ...fest.map(f => Object.assign({ text: f.satz }, f)),
+    ];
+  }
+  // under the picture stands only what is on – to switch it off again
   function renderWerk() {
-    const v = ansichtNow(),
-      L = G.werkzeuge.filter(w => !w.ansichten || w.ansichten.includes(v));
+    const W = werkzeuge(),
+      an = id => W.some(w => w.id === id && w.an),
+      L = W.filter(
+        w => w.an && (w.art === 'w' || w.zeig) && (w.mit !== 'arm' || G.armiert) && !(w.durch && an(w.durch))
+      );
     G.el.werk.hidden = !G.on || !L.length;
     fill(
       G.el.werk,
       'werk',
-      L.map(w => {
-        const on = safe(() => !!w.an(), false);
-        return `<button type="button" class="gg-chip sm${on ? ' on' : ''}" data-w="${esc(w.id)}" aria-pressed="${on}">${esc(w.name)}</button>`;
-      }).join('')
+      L.map(
+        w =>
+          `<button type="button" class="gg-chip sm on" data-${w.art}="${esc(w.id)}" aria-pressed="true" title="${esc(w.name)} ausschalten">${esc(w.name)}${ic('x', 11)}</button>`
+      ).join('')
     );
   }
   function renderHin() {
@@ -870,6 +994,7 @@ export const GG = (() => {
       h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan"${S.n ? '' : ' disabled'} title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np ? '' : ' disabled'}>Einkaufsliste Baumschule</button>${window.GGJAHRE ? `<button type="button" class="gg-btn" data-akt="jahre"${S.n || np ? '' : ' disabled'} title="Wie viel Pflege, was geerntet wird, was wann blüht – über zehn Jahre">Pflege, Ernte und Blüte</button>` : ''}</div>`; // (natur-jahre: the last button)
       // qwen/gartenkalender: what to do in the chosen month – computed from the plant data of the plan
       if (np) h += kalender();
+      if (window.GGBUDGET) h += safe(() => window.GGBUDGET.gartenHtml(), ''); // natur-budget: how far the money goes
       if (its.length) {
         h += '<h4>Im Plan</h4><ul class="gg-imp">';
         for (const it of its) {
@@ -903,6 +1028,21 @@ export const GG = (() => {
       }
     } else if (G.pop === 'jahre' && window.GGJAHRE) {
       h = safe(() => window.GGJAHRE.seite(), ''); // natur-jahre
+    } else if (G.pop === 'werkzeuge') {
+      const W = werkzeuge(),
+        v = ansichtNow();
+      h =
+        '<div class="gg-wz">' +
+        GGORD.SPALTEN.map(([k, name]) => {
+          const L = W.filter(w => w.s === k);
+          return L.length
+            ? `<div role="group" aria-label="${name}"><h5 class="gg-mono">${name}</h5>${L.map(
+                w =>
+                  `<button type="button" class="gg-fk${w.an ? ' on' : ''}" data-${w.art}="${esc(w.id)}" aria-pressed="${w.an}">${zeichen(w)}<span><b>${esc(w.name)}</b><small>${esc(w.satz)}${w.wo && !w.wo.includes(v) ? ` – im ${VNAME[w.wo[0]]}` : ''}</small></span></button>`
+              ).join('')}</div>`
+            : '';
+        }).join('') +
+        `</div><p class="gg-wz-fuss">${window.GGNEU ? '<button type="button" class="gg-btn sm" data-akt="neu">Was ist neu?</button>' : ''}<button type="button" class="gg-btn sm" data-akt="hilfe">Gesten und Tasten</button><span class="gg-leise">Alles hier findet auch die Suche.</span></p>`;
     } else if (G.pop === 'hilfe') {
       const v = ansichtNow();
       h =
@@ -937,6 +1077,17 @@ export const GG = (() => {
       'pop',
       `<button type="button" class="gg-sq sm gg-popx" data-akt="zu" aria-label="Schließen">${ic('x', 13)}</button>` + h
     );
+    // the tools' window hangs under its button, clear of the properties
+    let x = '';
+    if (G.pop === 'werkzeuge') {
+      const b = G.el.top.querySelector('[data-gg="werkzeuge"]').getBoundingClientRect(),
+        q = el.parentNode.getBoundingClientRect(),
+        w = el.offsetWidth;
+      x =
+        Math.round(Math.max(12, Math.min(q.width - w - (G.sel ? 336 : 12), b.left - q.left + b.width / 2 - w / 2))) +
+        'px';
+    }
+    if (el.style.left !== x) el.style.left = x;
   }
   function fenster(html) {
     const w = window.open('', '_blank');
@@ -981,6 +1132,8 @@ export const GG = (() => {
       }
       return;
     }
+    const wz = G.pop === 'werkzeuge' && e.target.closest('[data-w], [data-knopf]');
+    if (wz) return tue(wz.dataset.w || wz.dataset.knopf, wz.dataset.w ? 'w' : 'knopf');
     const z = e.target.closest('[data-zeig]');
     if (z) {
       const [art, id] = z.dataset.zeig.split(':');
@@ -993,7 +1146,11 @@ export const GG = (() => {
     if (a === 'zu') pop(G.pop);
     else if (a === 'jahre' || a === 'listen')
       pop(a); // natur-jahre
-    else if (b.dataset.akt.startsWith('jahre:')) safe(() => window.GGJAHRE.klick(b.dataset.akt.slice(6)));
+    else if (a === 'hilfe') pop(a);
+    else if (a === 'neu') {
+      pop(G.pop);
+      window.GGNEU.zeige();
+    } else if (b.dataset.akt.startsWith('jahre:')) safe(() => window.GGJAHRE.klick(b.dataset.akt.slice(6)));
     else if (a === 'massplan') fenster(GBAU.massplan());
     else if (a === 'gartenplan')
       window.GGGARTENPLAN && window.GGGARTENPLAN.drucke(); // garten-listen
@@ -1056,10 +1213,7 @@ export const GG = (() => {
     if (a === 'menu') HUD.setMenu(true);
     else if (a === 'undo') zurueck();
     else if (a === 'redo') vor();
-    else if (a === 'uhr') {
-      const cb = $('clockbtn');
-      if (cb) cb.click();
-    } else if (a === 'hinweise' || a === 'listen' || a === 'entwplus') pop(a);
+    else if (a === 'hinweise' || a === 'listen' || a === 'entwplus' || a === 'werkzeuge') pop(a);
     else if (a === 'kosten') pop('listen');
     else if (a === 'ende') GBAU.exit();
   }
@@ -1158,6 +1312,7 @@ export const GG = (() => {
     'keydown',
     e => {
       if (!G.on || HUD.open || HUD.invOpen) return;
+      if (document.body.dataset.ggtb) return; // natur-tagebuch: the open diary has the keys (gg/gg_tagebuch.js)
       const k = String(e.key || '').toLowerCase(),
         v = ansichtNow(),
         stop = () => {
@@ -1426,6 +1581,10 @@ export const GG = (() => {
     eigenschaften: { teil: o => put(G.teile, o) },
     leiste: { knopf: o => put(G.knoepfe, o) },
     werkzeug: o => put(G.werkzeuge, o),
+    // natur-ordnung: a tool or window by its id, as a click in „Werkzeuge“ does it; all of them for the search
+    tue,
+    werkzeugAn: id => werkzeuge().some(w => w.id === id && w.an),
+    funktionen,
     taste(key, fn, o) {
       G.tasten.push({ key: String(key).toLowerCase(), fn, o: o || {} });
     },

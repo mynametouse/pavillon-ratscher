@@ -84,7 +84,7 @@ with lib.browser() as b:
         # the properties draw their sections on the next frame: wait for the sets
         warte("!!document.querySelector('#ggeig [data-teil=innen] [data-satz]')", 30)
         sec = J("""(() => { const s = document.querySelector('#ggeig [data-teil="innen"]'); return s ? { chips: [...s.querySelectorAll('[data-satz]')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')),
-          kosten: (s.querySelector('.gb-facts') || {}).textContent || '', ein: !!s.querySelector('[data-in="ein"]'), ok: !!s.querySelector('.gg-note.ok') } : null; })()""")
+          kosten: [...s.querySelectorAll('.gb-facts')].map(e => e.textContent).filter(t => /Ding/.test(t)).join(' | '), ein: !!s.querySelector('[data-in="ein"]'), ok: !!s.querySelector('.gg-note.ok') } : null; })()""")
         lib.page_shot(pg, OUT, 'a0_abschnitt')
         ck('the arbour\'s section „Einrichtung“: the three sets (Gemütlich chosen), things and cost beside the building\'s, all fits, „Einrichten“',
            sec and sec['chips'] == ['Schlicht', 'Gemütlich*', 'Leer'] and 'Dinge' in sec['kosten'] and '€' in sec['kosten'] and sec['ein'] and sec['ok'], json.dumps(sec, ensure_ascii=False))
@@ -120,8 +120,13 @@ with lib.browser() as b:
         # ---- a card arms a thing; clicks into the room set it; it stays armed; Esc ends
         cards = J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => c.querySelector('b').textContent)")
         ck('the shelf lists things that fit (chairs, tables, lamps …)', 'Holzhocker' in cards and 'Holztisch' in cards and len(cards) >= 15, json.dumps(cards, ensure_ascii=False))
-        idx = cards.index('Holzhocker')
-        click(f'#ggbib .gg-card[data-e="{idx}"]')
+        # (natur-ordnung: a long shelf shows its groups as tiles; the stools are among „Sitzen“)
+        zu = E("(h => !!h && h.classList.contains('zu') && +h.dataset.n >= 3)(document.querySelector('#ggbib h5[data-gruppe=\"Sitzen\"]'))")
+        click('#ggbib h5[data-gruppe="Sitzen"]')
+        steps(2)
+        ck('the kinds of things are tiles, a click on „Sitzen“ opens it', zu and E("!document.querySelector('#ggbib h5[data-gruppe=\"Sitzen\"]').classList.contains('zu')"))
+        idx = E("[...document.querySelectorAll('#ggbib .gg-card')].findIndex(c => c.querySelector('b').textContent === 'Holzhocker')")
+        click(f'#ggbib .gg-card >> nth={idx}')
         arm = J("GG.armiert")
         hin = E("(document.getElementById('gghin') || {}).textContent || ''")
         R = J(f"GI.L({a}).B.innen.raum")
@@ -129,12 +134,17 @@ with lib.browser() as b:
         # two free spots on the floor: in front of the door way's side, away from the table
         spots = [(R['hw'] - 0.4, 0.05), (-R['hw'] + 0.45, 0.25)]
         put = []
+        az0 = E("GAME.P.az")
         for (x, y) in spots:
             E("GI.cam()")
             sx, sy = J(f"GI.scr({a}, {x}, {y}, 0)")
             pg.mouse.click(sx, sy)
             steps(4)
             put.append(J(f"GI.liste({a})"))
+        # (natur-ordnung, 23.12.2026: the view was not told that the pointer is up again – the room turned with the mouse on its way to the second spot, and
+        # the second stool stood a metre off its click whenever a frame came in between, run 51233548944)
+        az1 = E("GAME.P.az")
+        ck('the room stands still while the mouse goes from one spot to the next', abs(az1 - az0) < 0.01, json.dumps([az0, az1]))
         lib.shot(pg, OUT, 'a2_hocker_gesetzt')
         last = put[-1]
         new = [e for e in last if e['d'] == 'hocker' and e not in L0]

@@ -43,12 +43,16 @@ export const GGSCHKERN = (() => {
       const pos = new Float32Array(n * 3),
         nor = new Float32Array(n * 3),
         uv = new Float32Array(n * 2);
+      // natur-hirnholz: pieces with a tone per point keep it
+      const fk = (L.find(e => e.g.attributes.color) || { g: { attributes: {} } }).g.attributes.color,
+        col = fk ? new Float32Array(n * fk.itemSize).fill(1) : null;
       const N = { m, lo: 1e9, hi: -1, voll: false, pos: null, nor: null, mesh: null };
       let v = 0;
       for (const { E, g } of L) {
         const c = g.attributes.position.count;
         pos.set(g.attributes.position.array.subarray(0, c * 3), v * 3);
         nor.set(g.attributes.normal.array.subarray(0, c * 3), v * 3);
+        if (col && g.attributes.color) col.set(g.attributes.color.array.subarray(0, c * fk.itemSize), v * fk.itemSize);
         if (g.attributes.uv) uv.set(g.attributes.uv.array.subarray(0, c * 2), v * 2);
         E.stuecke.push({ N, v, n: c, bp: pos.slice(v * 3, (v + c) * 3), bn: nor.slice(v * 3, (v + c) * 3) });
         v += c;
@@ -61,6 +65,7 @@ export const GGSCHKERN = (() => {
       geo.setAttribute('position', N.pos);
       geo.setAttribute('normal', N.nor);
       geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, fk.itemSize));
       geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 40);
       const mesh = (N.mesh = new THREE.Mesh(geo, U.mat(m))),
         glas = GLAS.has(m);
@@ -277,6 +282,62 @@ export const GGSCHKERN = (() => {
     }
     return G;
   }
+  // natur-trupp: what helps where hands are missing, in its own frame (x to the right, y ahead, z up): a trestle of the height h across the
+  // way, a batten of the length l along it
+  function hilfsding(U, e) {
+    const L = [];
+    if (e.art === 'bock') {
+      const h = e.h;
+      L.push({ t: 'box', m: 'holz', a: [-0.42, 0.42, -0.045, 0.045, h - 0.09, h] });
+      for (const x of [-0.32, 0.32]) {
+        for (const s of [-1, 1])
+          L.push({ t: 'stab', m: 'holz', von: [x, s * h * 0.28, 0], bis: [x, s * 0.03, h - 0.06], q: [0.045, 0.045] });
+        L.push({ t: 'stab', m: 'holz', von: [x, -h * 0.17, h * 0.4], bis: [x, h * 0.17, h * 0.4], q: [0.025, 0.06] });
+      }
+    } else if (e.art === 'latte')
+      L.push({ t: 'box', m: 'schal', a: [-0.03, 0.03, -e.l / 2 + 0.1, e.l / 2 - 0.1, 0, e.h] });
+    else if (e.art === 'gabel') {
+      // on both sides of the post and a hand higher than its top
+      for (const s of [-1, 1])
+        L.push({
+          t: 'box',
+          m: 'schal',
+          a: [
+            s > 0 ? e.l + 0.004 : -e.l - 0.028,
+            s > 0 ? e.l + 0.028 : -e.l - 0.004,
+            -0.05,
+            0.05,
+            -0.24,
+            Math.min(0.12, e.h * 0.8),
+          ],
+        });
+    } else if (e.art === 'zwinge') {
+      // a screw clamp: the bar upright beside the timbers, two jaws across, the spindle with its wooden grip
+      L.push({ t: 'box', m: 'stahl', a: [0.052, 0.062, -0.012, 0.012, -0.13, 0.16] });
+      L.push({ t: 'box', m: 'stahl', a: [-0.05, 0.062, -0.011, 0.011, 0.078, 0.1] });
+      L.push({ t: 'box', m: 'stahl', a: [-0.05, 0.062, -0.011, 0.011, -0.1, -0.078] });
+      L.push({ t: 'stab', m: 'stahl', von: [-0.04, 0, -0.2], bis: [-0.04, 0, -0.05], q: [0.011, 0.011] });
+      L.push({ t: 'stab', m: 'holz', von: [-0.04, 0, -0.31], bis: [-0.04, 0, -0.2], q: [0.028, 0.028] });
+    }
+    const G = new THREE.Group(),
+      by = new Map();
+    for (const p of L) {
+      if (!by.has(p.m)) by.set(p.m, []);
+      by.get(p.m).push(U.geoOf(p));
+    }
+    for (const [m, l] of by) {
+      const g = l.length > 1 ? BufferGeometryUtils.mergeGeometries(l, false) : l[0];
+      if (l.length > 1) for (const q of l) q.dispose();
+      const me = new THREE.Mesh(g, U.mat(m));
+      me.castShadow = me.receiveShadow = true;
+      me.userData.noMerge = true;
+      G.add(me);
+    }
+    G.name = 'schau-hilfe:' + e.art;
+    G.position.set(e.x, e.z || 0, -e.y);
+    G.rotation.y = -e.az * RAD;
+    return G;
+  }
   // a wheelbarrow, in the frame of who pushes it (x to his right, y ahead, z up)
   function karre(U) {
     const G = new THREE.Group(),
@@ -355,10 +416,12 @@ export const GGSCHKERN = (() => {
   }
   // ---------------------------------------------------------------- a stand-in for a person ----------------------------------------------------------------
   // until the figure of gg/gg_hand.js has loaded (or where there is none): a plain jointed doll with the same calls
-  const FARBE = [0x4a6b8a, 0x8a5a3a, 0x7a4a6b, 0x4f7048];
+  const FARBE = [0x4a6b8a, 0x8a5a3a, 0x7a4a6b, 0x4f7048, 0x5a7fa8, 0x4a4f55];
   function puppe(U, w) {
     const g = new THREE.Group(),
-      M = [FARBE[w % 4], 0xd9b28f, 0x3a3f45].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 })),
+      M = [FARBE[w % FARBE.length], 0xd9b28f, 0x3a3f45].map(
+        c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 })
+      ),
       h = R.LEUTE[w].h,
       teil = (geo, m) => {
         const e = new THREE.Mesh(geo, M[m]);
@@ -455,7 +518,7 @@ export const GGSCHKERN = (() => {
     };
     // the trestles, the heap, the tub of the plan: not where something stands
     if (U.frei) W = R.stelleUm(W, frei);
-    const P = R.plane(W, { frei });
+    const P = R.plane(W, { frei, da: U.leute }); // natur-trupp: who is there (persons of R.LEUTE)
     // holes with depth (gg/gg_loch.js) instead of the plan's dark plates; the footing with the same name fills its hole
     const LOCH = U.loch && W.teile.some(T => /^loch/.test(T.id)) ? { F: U.loch(), M: new Map() } : null;
     if (LOCH)
@@ -536,7 +599,14 @@ export const GGSCHKERN = (() => {
       schatten: 0,
     };
     // ---- the people ----
-    const LEUTE = R.LEUTE.map((q, w) => ({ w, fig: null, pup: null, traeger: new THREE.Object3D(), sichtbar: true }));
+    // (by person; the four of the plan always, the helpers when they come)
+    const LEUTE = [],
+      kennt = () => {
+        while (LEUTE.length < Math.max(4, ...P.da.map(w => w + 1)))
+          LEUTE.push({ w: LEUTE.length, fig: null, pup: null, traeger: new THREE.Object3D(), sichtbar: false });
+        for (const e of LEUTE) e.sichtbar = P.da.includes(e.w);
+      };
+    kennt();
     function figur(w) {
       const e = LEUTE[w];
       if (!e.fig && U.figur) e.fig = U.figur(w);
@@ -560,7 +630,10 @@ export const GGSCHKERN = (() => {
       _pos = [0, 0, 0, 0],
       _n = [0, 0],
       _zi = [0, 0, 0],
-      _gr = { an: _an, n: _n, teil: null, dauer: 0, boden: 0, ziel: null },
+      _ort = [0, 0],
+      _zu = [0, 0, 0],
+      // ort: where he stands, zu: the head of the one he does it with (natur-trupp)
+      _gr = { an: _an, n: _n, teil: null, dauer: 0, boden: 0, ziel: null, ort: _ort, zu: null, becher: false, film: 0 },
       _hd = { l: _l, r: _r };
     const zuWelt = (p, o) => {
       o[0] = ort.x + p[0] * c - p[1] * s;
@@ -574,8 +647,12 @@ export const GGSCHKERN = (() => {
         g = U.boden(q[0], q[1]);
       return z > 0.03 ? Math.max(gz + z, Math.abs(g - gz) < 0.3 ? g : -1e9) : g;
     };
+    // natur-trupp: on to the next screw close by on one's knees: the hands are there already, body and feet follow (gg/gg_hand.js uebergang)
+    const _ru = { tut: 'griff', t: 0, hand: false, ding: null, einhand: false, blick: null };
+    const rutscht = (o, q) => Object.assign(_ru, { x: q.x, y: q.y, z: o.z, az: q.az1, g: q.g, seg: q });
     // one person of the state o put into the picture
     function zeigePerson(w, o, dt, rang) {
+      if (!rang && !o.g && o.seg && o.seg.rutsch) o = rutscht(o, o.seg.rutsch);
       const f = figur(w),
         q = zuOrt(o.x, o.y),
         z = fuss(o.x, o.y, o.z),
@@ -611,20 +688,32 @@ export const GGSCHKERN = (() => {
         // (looking and checking: from the ground, however high it is)
         if (g.art === 'schauen') _an[2] = Math.min(_an[2], z + 1.55);
         _gr.teil = g.teil;
-        _gr.dauer = g.b - g.a;
+        _gr.dauer = g.film || g.b - g.a; // (natur-trupp: a sign takes the film's seconds, not those of the time lapse)
+        _gr.film = g.film || (B.D ? (g.b - g.a) / Math.max(0.5, Q.raffer(B.D, B.tn)) : 0);
         _gr.boden = z;
+        _ort[0] = q[0];
+        _ort[1] = q[1];
+        _gr.becher = !!g.becher;
+        const p2 = g.mit && g.mit.length ? S.leute[g.mit[0]] : null;
+        _gr.zu = null;
+        if (p2 && !rang) {
+          zuWelt([p2.x, p2.y, 0], _zu);
+          _zu[2] = fuss(p2.x, p2.y, p2.z) + R.LEUTE[g.mit[0]].h * 0.93;
+          _gr.zu = _zu;
+        }
         // where the middle of a part being set will be: how near and how high its people stand
         _gr.ziel =
-          (g.art === 'setzen' || g.art === 'legen') && g.teil && P.M.has(g.teil)
+          (g.art === 'setzen' || g.art === 'legen') && !g.ab && g.teil && P.M.has(g.teil)
             ? zuWelt(R.masseJetzt(P, g.teil, B.i).c, _zi)
             : null;
-        f.griff(g.art, _gr, o.t);
+        f.griff(g.art, _gr, g.film ? (o.t / Math.max(0.1, g.b - g.a)) * g.film : o.t);
       } else if (o.tut !== 'geh') {
         const hoch = U.blick && U.blick(); // echt-bauen spiel: at the topping-out who has nothing to do looks up to the wreath
         if (hoch) f.ruhe(hoch);
         else if (o.blick) f.ruhe(zuWelt(o.blick, _bl));
         else f.ruhe();
       }
+      if (f.behalte) f.behalte(!!(o.seg && o.seg.werk)); // natur-trupp: the hammer stays in the hand from nail to nail
       f.takt(dt);
     }
     // ---- the parts as they are before step i ----
@@ -689,8 +778,13 @@ export const GGSCHKERN = (() => {
         start = weiter ? B.D.ende : null,
         vor = B.D && W.schritte[B.D.i],
         neu = W.schritte[i];
-      if (B.naechstes && B.naechstes.i === i && B.naechstes.von === (weiter ? B.D : null)) B.D = B.naechstes.D;
-      else B.D = Q.drehbuch(P, i, start);
+      if (B.naechstes && B.naechstes.i === i && B.naechstes.von === (weiter ? B.D : null)) {
+        B.naechstes.E.weiter(); // (natur-trupp: the rest of it, if there is any)
+        B.D = B.naechstes.D;
+      } else {
+        B.D = Q.drehbuch(P, i, start);
+        if (!B.hand) Q.entzerrer(P, B.D).weiter();
+      }
       B.naechstes = null;
       B.i = i;
       B.fertig = i >= N;
@@ -701,7 +795,8 @@ export const GGSCHKERN = (() => {
       bau(i);
       if (HOF.visible !== !B.fertig) HOF.visible = !B.fertig;
       U.dirty(true);
-      if (vor && neu && vor.phase !== neu.phase && weiter) melde('schau:phase', { von: vor.phase, zu: neu.phase });
+      if (vor && neu && vor.phase !== neu.phase && weiter)
+        melde('schau:phase', { von: vor.phase, zu: neu.phase, rast: !!(B.D && B.D.rast) }); // natur-trupp: rast
       if (B.fertig) {
         if (weiter && vor) melde('schau:phase', { von: vor.phase, zu: '' });
       } else melde('schau:schritt', { nr: i + 1, n: N, schritt: neu, sprung: !weiter });
@@ -734,7 +829,7 @@ export const GGSCHKERN = (() => {
     // the grip g (from g.a to g.b) between the moments a and b: its beginning, its blows
     function griffTakt(g, a, b, takt = 1) {
       if (g.a >= a && g.a < b)
-        melde('schau:griff', {
+        melde(g.neben ? 'schau:neben' : 'schau:griff', {
           wer: g.wer,
           art: g.art,
           an: zuWelt(g.an, [0, 0, 0]),
@@ -742,7 +837,7 @@ export const GGSCHKERN = (() => {
           takt,
           dauer: g.b - g.a,
         }); // echt-bauen spiel: dauer
-      if (g.b <= a || g.a >= b) return;
+      if (g.neben || g.b <= a || g.a >= b) return;
       const q = U.schlaege && U.schlaege(g.art, g.b - g.a);
       if (!q || !(q.takt > 0)) return;
       const u = a - g.a,
@@ -759,13 +854,49 @@ export const GGSCHKERN = (() => {
       melde('schau:teil', { id, name: P.T.get(id).name, kg: Math.round(P.M.get(id).kg * 10) / 10 });
       B.schatten = 1;
     }
+    // natur-trupp: trestles and battens of this step, there from a to b
+    const HILF = { D: null, L: [] };
+    function hilfen(t) {
+      if (HILF.D !== B.D) {
+        for (const e of HILF.L) {
+          G.remove(e.g);
+          e.g.traverse(o => o.isMesh && o.geometry.dispose());
+        }
+        HILF.D = B.D;
+        HILF.L = ((B.D && B.D.hilfen) || []).map(q => {
+          const g = hilfsding(U, q);
+          g.visible = false;
+          G.add(g);
+          return { q, g };
+        });
+      }
+      for (const { q, g } of HILF.L) {
+        const da = t >= q.a && t < q.b;
+        if (g.visible !== da) {
+          g.visible = da;
+          B.schatten = 1;
+        }
+      }
+    }
+    // natur-trupp: the boards still on his shoulder while he kneels down with one of them – with the body as it is drawn, not as he stands
+    const _mi = [0, 0, 0];
+    function mitIhm(o) {
+      const e = LEUTE[o.bei],
+        v = e && e.fig && e.fig.senkt && e.sichtbar ? e.fig.senkt(o.art === 'schulter') : null;
+      if (!v) return o.m;
+      _mi[0] = o.m[0] + v[0] * c + v[1] * s;
+      _mi[1] = o.m[1] - v[0] * s + v[1] * c;
+      _mi[2] = o.m[2] + v[2];
+      return _mi;
+    }
     // ---- the picture of this moment ----
     function zeige(dt) {
       const D = B.D;
       B.tn = Q.natur(D, B.tf);
       Q.stand(P, D, B.tn, S);
-      for (const o of S.teile.values()) Z.setze(o.id, o.m, o.q, o.s, o.da);
+      for (const o of S.teile.values()) Z.setze(o.id, o.bei < 0 ? o.m : mitIhm(o), o.q, o.s, o.da);
       loecher();
+      hilfen(B.tn);
       Z.schicke();
       KARREN.forEach((k, j) => {
         const o = S.karren[j];
@@ -776,7 +907,26 @@ export const GGSCHKERN = (() => {
         k.voll.visible = !!o.voll;
         if (o.voll) k.voll.scale.setScalar(0.35 + 0.65 * o.rest);
       });
-      for (let w = 0; w < LEUTE.length; w++) zeigePerson(w, S.leute[w], dt);
+      for (const w of P.da) zeigePerson(w, S.leute[w], dt);
+    }
+    // natur-trupp: other people on the site, from now on: the step they are in begins anew
+    function besetze(da) {
+      if (!da.length || (da.length === P.da.length && da.every((w, k) => w === P.da[k]))) return false;
+      R.besetze(P, da);
+      kennt();
+      for (const e of LEUTE) {
+        if (e.sichtbar) continue;
+        if (e.fig) {
+          e.fig.traegt(null);
+          e.fig.g.visible = false;
+        }
+        if (e.pup) e.pup.weg();
+        e.pup = null;
+      }
+      B.D = B.naechstes = null;
+      if (!B.hand) zu(B.i);
+      sag('leute');
+      return true;
     }
     function takt(dt) {
       if (!B.D || B.hand) return;
@@ -799,11 +949,12 @@ export const GGSCHKERN = (() => {
           } else zu(B.i + 1, { weiter: true });
         } else if (!B.naechstes && B.i < N && B.tf > B.D.dauer * 0.55) {
           // the next step's screenplay in good time, so that nothing stops between two steps
-          B.naechstes = { i: B.i + 1, von: B.D, D: Q.drehbuch(P, B.i + 1, B.D.ende) };
-        }
+          const D = Q.drehbuch(P, B.i + 1, B.D.ende);
+          B.naechstes = { i: B.i + 1, von: B.D, D, E: Q.entzerrer(P, D) };
+        } else if (B.naechstes) B.naechstes.E.weiter(3); // natur-trupp: who steps aside where – a little with every picture
       } else {
         // people breathe while the film rests; drawn only when somebody else asks for a picture
-        for (let w = 0; w < LEUTE.length; w++) zeigePerson(w, S.leute[w], 0, 1);
+        for (const w of P.da) zeigePerson(w, S.leute[w], 0, 1);
       }
       kamera(dt);
       if (LOCH && !B.laeuft) loecher();
@@ -900,6 +1051,8 @@ export const GGSCHKERN = (() => {
       return B.folgt;
     }
     function ende() {
+      B.D = null;
+      hilfen(0);
       U.scene.remove(G);
       for (const N2 of Z.netze) N2.mesh.geometry.dispose();
       for (const g of [HOF, ...KARREN.map(k => k.G)]) g.traverse(o => o.isMesh && o.geometry.dispose());
@@ -934,6 +1087,8 @@ export const GGSCHKERN = (() => {
       fuss,
       figur,
       LEUTE,
+      besetze,
+      hilfen,
       zeigePerson,
       loecher,
       griffTakt,

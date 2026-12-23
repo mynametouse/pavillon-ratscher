@@ -36,7 +36,7 @@ export const GBOEFFREIN = (() => {
   const istDurch = art => art === 'durch' || art === 'dtuer';
   const lang = (o, w) => (w === 'v' || w === 'h' ? o.w : o.d);
   // which types take openings one by one: closed houses; a sauna keeps its own (stove, benches and lining are built round them)
-  const kann = T => !!T && T.kind === 'haus' && !!T.def && T.def.innen !== 'sauna';
+  const kann = T => !!T && T.kind === 'haus' && !T.ganz && !!T.def && T.def.innen !== 'sauna'; // (natur-haeuser: !T.ganz – round and rolling houses set their own)
   // the presets a list was made under: with another set of windows or another place of the door chosen there (the old rows, a
   // style), the list gives way and the presets rule again – GBKAT.opts keeps a list only while its mark (option oeffv) says this
   const stand = o => o.fenster + '|' + o.tuerpos;

@@ -116,6 +116,9 @@ export const GGSCHNELL = (() => {
     if (P.mode === 'walk') return !PLAY.seated();
     return P.mode === 'orbit';
   }
+  // natur-ordnung (23.12.2026): in the Vogelblick the library beside it holds the same things and more – the bar is drawn on foot and while the
+  // library is folded away; the keys 1–8 work in both
+  const zeigbar = () => sichtbar() && (P.mode === 'walk' || !(window.GG && window.GG.on && window.GG.bibliothek.offen));
   function bar() {
     if (S.el && S.el.isConnected) return S.el;
     const root = GGGEIST.seite().root,
@@ -135,7 +138,7 @@ export const GGSCHNELL = (() => {
     return el;
   }
   function male() {
-    const zeig = sichtbar(),
+    const zeig = zeigbar(),
       a = zeig ? armiert() : null,
       L = zeig ? plaetze() : [],
       k = zeig ? JSON.stringify([L, a, GPLAN.ready ? 1 : 0, window.GBBILD ? 1 : 0]) : '';

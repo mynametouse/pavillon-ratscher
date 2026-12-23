@@ -5,7 +5,7 @@
 //   GBHEFT.positionen(W)      equal pieces share one number: the same in the cutting list, in the pictures and in the steps
 //   GBHEFT.saege(P)           from which 4, 5 and 6 m timbers every piece is cut – each piece exactly once, 4 mm for the blade
 //   GBHEFT.werkzeug(W)        the tools of all steps put together        GBHEFT.einkauf(B, W, P, SP)   what to buy, by trade
-//   GBHEFT.ablauf(W)          the phases with their hours and waiting    GBHEFT.messen(B, W)           what to measure first
+//   GBHEFT.ablauf(W, E)       the phases with their hours and waiting (E: with this crew, GBTRUPP.plan)   GBHEFT.messen(B, W)   what to measure first
 //   GBHEFT.pflege(B, W)       the care through the year                  GBHEFT.haus(B)                the house behind, as parts to draw
 //   GBHEFT.stand(W, nr)       what stands after step nr, what is new, what goes
 // Works with every plan that keeps the contract, whatever its building. Nothing here is a structural calculation.
@@ -27,7 +27,8 @@ export const GBHEFT = (() => {
           k[2 * i + 1] = Math.max(k[2 * i + 1], v + r);
         });
     for (const p of parts || []) {
-      if (p.t === 'box') {
+      // (natur-hirnholz: a piece of a trunk brings its box along)
+      if (p.t === 'box' || (p.t === 'netz' && p.a)) {
         auf(p.a[0], p.a[2], p.a[4]);
         auf(p.a[1], p.a[3], p.a[5]);
       } else if (p.t === 'prism') {
@@ -828,9 +829,11 @@ export const GBHEFT = (() => {
   }
   // ---------------------------------------------------------------- the course of the work ----------------------------------------------------------------
   const TAG = 7; // hours of work in one day out there
-  function ablauf(W) {
+  function ablauf(W, E) {
     const L = [];
-    for (const s of W.schritte) {
+    // natur-trupp: the minutes with the crew that was chosen, where there is a timetable for it
+    for (const [i, s0] of W.schritte.entries()) {
+      const s = E ? { ...s0, minuten: E.schritte[i].min, leute: E.n } : s0;
       let q = L[L.length - 1];
       if (!q || q.name !== s.phase)
         L.push((q = { name: s.phase, von: s.nr, bis: s.nr, min: 0, leute: 1, warten: 0, schritte: [] }));
@@ -844,7 +847,7 @@ export const GBHEFT = (() => {
     return {
       phasen: L,
       min,
-      tage: Math.max(1, Math.round(min / 60 / TAG)),
+      tage: E ? E.tage : Math.max(1, Math.round(min / 60 / TAG)),
       warten: L.reduce((s, q) => s + q.warten, 0),
       leute: Math.max(1, ...L.map(q => q.leute)),
       tag: TAG,

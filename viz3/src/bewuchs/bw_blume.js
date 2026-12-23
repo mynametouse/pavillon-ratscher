@@ -494,12 +494,16 @@ export const BWBLUME = (() => {
     const M = {};
     const ids = new Set(L.slice(0, NS).map(s => s.id));
     for (const [c, id] of crops) if (ids.has(id)) M[c] = { [id]: 1 };
+    const RASEN = new Set([1, 2, 15, 16, 17]); // natur-stauden: lawns – a third of the heads
     for (const [c, e] of Object.entries(A.flaechen || {})) {
       const heads = Object.entries((e && e.gras) || {})
         .map(([gid, sh]) => {
           const s = L.find(q => q.id === 'gras:' + gid);
           return s && sh > 0
-            ? ['gras:' + gid, sh * s.anteil * HEADS * (Number.isFinite(e.dichte) ? e.dichte : 1)]
+            ? [
+                'gras:' + gid,
+                sh * s.anteil * HEADS * (Number.isFinite(e.dichte) ? e.dichte : 1) * (RASEN.has(+c) ? 0.35 : 1),
+              ]
             : null;
         })
         .filter(Boolean);
@@ -536,7 +540,7 @@ export const BWBLUME = (() => {
     }
     // species and atlas together (the stand-in's cells are elsewhere): once the picture is there
     const apply = (tex, cells, rows) => {
-      if (rows) U.uFlRows.value = rows;
+      if (Number.isFinite(rows)) U.uFlRows.value = rows; // (0: the fine sheet, see flBlatt)
       SP.length = 0;
       SP.push(...L.slice(0, NS));
       IDX = Object.fromEntries(SP.map((s, i) => [s.id, i]));
@@ -597,20 +601,22 @@ export const BWBLUME = (() => {
         return;
       }
       const L2 = (typeof window !== 'undefined' && window.TEXHALF && window.TEXHALF.level) || 0,
+        // natur-stauden: the wild flowers at 256 px a cell (the fine sheet), the bed plants and the crops at 128 px beside each other below them
+        fein = a.width > 1024,
         w = Math.max(64, a.width >> L2),
         h = Math.max(64, a.height >> L2),
         cv = document.createElement('canvas');
       cv.width = w;
-      cv.height = h * 3;
+      cv.height = fein ? h * 1.5 : h * 3;
       const g = cv.getContext('2d');
       g.drawImage(a, 0, 0, w, h);
-      if (b) g.drawImage(b, 0, h, w, h);
-      if (c) g.drawImage(c, 0, h * 2, w, h);
+      if (b) g.drawImage(b, 0, h, fein ? w / 2 : w, fein ? h / 2 : h);
+      if (c) g.drawImage(c, fein ? w / 2 : 0, fein ? h : h * 2, fein ? w / 2 : w, fein ? h / 2 : h);
       const t = new THREE.CanvasTexture(cv);
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 4;
       S.atlasPx = [cv.width, cv.height];
-      apply(t, C, NCR);
+      apply(t, C, fein ? 0 : NCR);
     });
     return L.length;
   }
@@ -664,6 +670,7 @@ varying vec2 vFlUv; varying vec3 vFlL; varying vec4 vFlTint;
 float flHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 ${BWHALM.cropGlsl('flHash')}
 ${BWHALM.woodGlsl('flHash')}
+${BWHALM.trittGlsl}
 ${BODENGLSL.TEXT}
 // feat/fotorealismus (foto-wald): does a plant of a wood's floor stand at q? pm: its patches (the mix texture's columns ${NMX} …) –
 // the values of its soft field it stands between, which field, their size; s: the size of the class's patches (m); jit: its own
@@ -672,9 +679,10 @@ bool flIn( vec2 q, float s, vec4 pm, float jit ) {
   float f = bwField( q, s * pm.w, vec2( 23.7, 7.1 ) + pm.z * vec2( 17.3, 5.9 ) ) + jit;
   return f > pm.x && f < pm.y;
 }
+float flDing = 0.0; // natur-stauden: a thing stands, lies or opens here or a hand's breadth beside (bw_frei.js): nothing wild
 float flCode( vec2 q ) {
   vec2 s = ( q - uBwS.xy ) * uBwS.zw;
-  if ( s.x > 0.0 && s.y > 0.0 && s.x < 1.0 && s.y < 1.0 ) return floor( texture( tBwS, s ).r * 255.0 + 0.5 );
+  if ( s.x > 0.0 && s.y > 0.0 && s.x < 1.0 && s.y < 1.0 ) { vec4 t = texture( tBwS, s ); flDing = t.g; return floor( t.r * 255.0 + 0.5 ); }
   vec2 g = ( q - uBwG.xy ) * uBwG.zw;
   if ( g.x <= 0.0 || g.y <= 0.0 || g.x >= 1.0 || g.y >= 1.0 ) return 0.0;
   return floor( texture( tBwG, g ).r * 255.0 + 0.5 );
@@ -701,6 +709,14 @@ float flLast( int c, vec2 q, out float h ) {
   }
   return last;
 }
+// where a cell lies on the sheet; c: place in cells from the top left. natur-stauden: uFlRows 0 – the fine sheet of 8 × 12 cells of 256 px: the wild flowers
+// in its upper eight rows, below them at half that size the bed plants (left) and the crops (right)
+vec2 flBlatt( float cell, vec2 c ) {
+  if ( uFlRows > 0.5 ) return vec2( c.x / 8.0, 1.0 - c.y / uFlRows );
+  if ( cell < 64.0 ) return vec2( c.x / 8.0, 1.0 - c.y / 12.0 );
+  float ac = step( 128.0, cell );
+  return vec2( c.x / 16.0 + 0.5 * ac, 1.0 - ( 8.0 + ( c.y - 8.0 - 8.0 * ac ) * 0.5 ) / 12.0 );
+}
 void flPlant( out vec3 P ) {
   float Sz = iU.z;
   vec2 t0 = iT.xy;
@@ -714,7 +730,7 @@ void flPlant( out vec3 P ) {
   vFlL = vec3( 1.0, 1.0, 0.0 );
   float code = flCode( q );
   int cls = int( mod( code, 32.0 ) );
-  if ( cls == 0 || uBwP.z > 0.3 ) return;   // no flowers under snow
+  if ( cls == 0 || flDing > 0.25 || uBwP.z > 0.3 ) return;   // no flowers under snow
   // a field: its crop (the blades' choice) – a crop sown in rows has its plants on them
   if ( cls == 9 || ( cls >= 19 && cls <= 22 ) ) cls = bwCrop( cls, q );
   float vig = floor( code / 32.0 ) / 7.0;
@@ -726,6 +742,7 @@ void flPlant( out vec3 P ) {
   float fade = 1.0 - smoothstep( uBwFr.x, uBwFr.y, d );
   float rS = fract( aF.z + th * 3.3 ), rZ = fract( aF.w + th * 5.7 );
   float use = k3.z * mix( k6.x, k6.y, vig ) * Sz * Sz / uBwFr.z * fade * uBwP.y;
+  use *= 1.0 - smoothstep( 0.1, 0.4, bwTritt( q ).x ); // natur-pfade: no flower stands where people go
   // the species from the class's mix
   // (a bed class: its template chosen by the place – one bed, one template – then a plant of the template's phase today)
   vec4 m0 = texelFetch( tBwMx, ivec2( 0, cls ), 0 );
@@ -784,9 +801,14 @@ void flPlant( out vec3 P ) {
   // (by the crowns over it, not by wl.x: that changes where the sun's shadow box ends, which follows the walker)
   float hf = mix( s2.x, s2.y, mix( rh, rh * rh, wood ) ) * hk * mix( 0.62, 1.0, min( 1.0, ( iU.w > 0.5 ? 1.0 - 0.86 * wl.z : k7.x ) * 1.5 ) ), zb = 0.0;
   // a grass head: the card's upper part (the head, ~45 % of the drawing) over the sward, its stem down into it
+  // natur-boden: in the garden's lawn they are slender – as broad as they are drawn they stood there like little red trees (how few: RASEN, above)
+  bool fein = s2.z > 0.5 && ( cls == 18 || cls == 1 );
+  if ( s2.z > 0.5 && ( cls == 18 || cls == 1 || cls == 2 || ( cls >= 15 && cls <= 17 ) ) ) hf *= 0.45; // natur-stauden: in a lawn they stand a hand high
   if ( s2.z > 0.5 ) { zb = max( 0.0, hc - 0.5 * hf ); hf = hc + hf - zb; }
   else if ( hc > 0.02 ) hf = min( hf, max( hc * 2.2, 0.08 ) );
-  if ( hf < 0.012 ) return;
+  // (natur-stauden: nothing before the lens. natur-insekten: the taller, the further off – who kneels down sees the daisies and the clover from close by;
+  // the insects reckon with this very line, tiere/insekten_rein.js linse)
+  if ( hf < 0.012 || ( wood < 0.5 && distance( cameraPosition, vec3( q.x, zr + 0.5 * hf, - q.y ) ) < 0.7 * smoothstep( 0.2, 0.6, hf ) ) ) return;
   // the colour of a grass head (drawn neutral): the bloom's or the ripe one's
   vFlTint.rgb = texelFetch( tBwSp, ivec2( seed > 0.5 ? 8 : 7, sp ), 0 ).rgb;
   // feat/fotorealismus (foto-wald): no two plants one green – each a little lighter or darker; in a wood more: dark and light
@@ -795,12 +817,18 @@ void flPlant( out vec3 P ) {
   // (a wood's plants darker and less green than the drawings: leaves grown in the shade, and small in the picture each is a tuft
   // of one colour – the drawing's mean, without its own dark between the leaves)
   vFlTint.rgb *= mix( vec3( mix( 0.9, 1.08, rc ) ), mix( 0.4, 0.74, rc ) * vec3( 1.05, 0.9, 1.08 ) * mix( vec3( 0.9, 1.0, 0.84 ), vec3( 1.13, 1.0, 0.72 ), ry * ry ), wood );
+  // natur-stauden: the grey ghosts. A card is lit like the ground under it, evenly from foot to head: without its own shade a plant looked like milk
+  // glass. Its foot stands in the shade of the grass, only its head in the sun, and the light on it is warm; a grass head is green at its foot
+  if ( wood < 0.5 && cls < ${BWPHAENO.CROP0} ) {
+    if ( s2.z > 0.5 ) vFlTint.rgb = mix( vec3( 0.26, 0.4, 0.1 ), vFlTint.rgb * vec3( 1.0, 0.97, 0.8 ), aQ.y );
+    else vFlTint.rgb *= mix( vec3( 0.4, 0.45, 0.3 ), vec3( 1.0, 0.98, 0.82 ), aQ.y );
+  }
   vFlTint.a = wood * step( fract( rS * 517.3 + th * 2.3 ), 0.05 ) * mix( 0.5, 0.85, ry );
   // (z: a wood's plant keeps its cover when it is small in the picture – the fragment shader's lines before the alpha test)
   vFlL = vec3( wl.xy, wood * uFlMip );
   // the card: as tall as the plant over how high the drawing reaches in its cell, as wide as the drawing (the cell's middle only)
   vec4 cd = texelFetch( tBwSp, ivec2( int( mod( cell, 8.0 ) ), ${NS} + int( cell / 8.0 ) ), 0 );
-  float H = hf / max( cd.x, 0.3 ), hw = 0.5 * cd.y * H;
+  float H = hf / max( cd.x, 0.3 ), hw = 0.5 * cd.y * H * ( fein ? 0.55 : 1.0 );
   // the two quads, turned; the head sways with the wind
   float a = ( aQ.z + th ) * 3.1416;
   vec2 dir = vec2( cos( a ), sin( a ) );
@@ -810,8 +838,7 @@ void flPlant( out vec3 P ) {
   float wb = wxGr.x * ( 0.7 + 0.3 * sin( wxSw.z * 1.9 - dot( q, wd ) * 0.7 ) ) + wxGr.y * sin( wxSw.z * 7.3 + q.x * 3.1 + q.y * 2.3 );
   vec2 xy = q + dir * aQ.x * hw + wd * wb * H * t * t;
   P = vec3( xy.x, zr + zb + H * t, - xy.y );
-  float col = mod( cell, 8.0 ), row = floor( cell / 8.0 );
-  vFlUv = vec2( ( col + 0.5 + aQ.x * 0.5 * cd.y ) / 8.0, 1.0 - ( row + 1.0 - t ) / uFlRows );
+  vFlUv = flBlatt( cell, vec2( mod( cell, 8.0 ) + 0.5 + aQ.x * 0.5 * cd.y, floor( cell / 8.0 ) + 1.0 - t ) );
 }
 `;
   const U = {
@@ -854,7 +881,8 @@ void flPlant( out vec3 P ) {
         // (feat/fotorealismus, foto-wald: and each plant's own shade of green; an old frond brown)
         .replace(
           '#include <map_fragment>',
-          '#include <map_fragment>\n  diffuseColor.rgb *= vFlTint.rgb;\n  diffuseColor.rgb = mix( diffuseColor.rgb, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * vec3( 1.5, 0.95, 0.42 ), vFlTint.a );'
+          // (natur-stauden: no whiter than petals are, or their drawing burns out)
+          '#include <map_fragment>\n  diffuseColor.rgb *= vFlTint.rgb;\n  diffuseColor.rgb *= min( 1.0, 0.62 / max( 0.001, max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ) ) );\n  diffuseColor.rgb = mix( diffuseColor.rgb, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * vec3( 1.5, 0.95, 0.42 ), vFlTint.a );'
         )
         // feat/fotorealismus (foto-wald): a wood's small plants keep their cover far away. The drawings are open (a sprig of bilberry
         // covers a fifth of its cell): drawn small, the alpha of the smaller pictures of the atlas falls under the alpha test and the

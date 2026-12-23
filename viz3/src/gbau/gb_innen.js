@@ -19,6 +19,9 @@
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GGDATEN } from '../gg/gg_dinge_daten.js';
+import { HKIT } from './gb_haus_kit.js'; // natur-haeuser
+import { GBRAEUME } from './gb_innen_saetze.js'; // natur-innen: ready rooms
+import { GBINNENRAUM } from './gb_innen_raum.js'; // natur-innen: walls, ceiling, floor inside
 
 export const GBINNEN = (() => {
   const rad = d => (d * Math.PI) / 180,
@@ -47,6 +50,7 @@ export const GBINNEN = (() => {
   ];
   const EIGEN_BY = new Map(EIGEN.map(d => [d.id, d]));
   const ding = id => GGDATEN.byId.get(id) || EIGEN_BY.get(id) || null;
+  HKIT.DINGE.finde = ding; // natur-haeuser: the houses with a file of their own load earlier
   // the parts of an own thing in its frame (origin at the base centre, front +y, z up) – the part format of gbau/gb_bau.js
   function teile(id) {
     const P = [],
@@ -216,9 +220,12 @@ export const GBINNEN = (() => {
   // the side a wall thing looks to (its back to the wall): az in the building's frame
   const WANDAZ = { h: 90, v: 270, l: 180, r: 0 };
   // the kind of room of a type: 'laube' | 'sauna' | null
+  // natur-innen: a room built on to a house is furnished like an arbour, a winter garden like an orangery (they say innen: 'leer')
+  const ANBAU = { 'anbau-raum': 'laube', 'anbau-wintergarten': 'orangerie' };
+  const artVon = T0 => ANBAU[T0.id] || ART[T0.def.innen] || null;
   const art = typ => {
     const T0 = GBKAT.typ(typ);
-    return T0 ? ART[T0.def.innen] || null : null;
+    return T0 ? artVon(T0) : null;
   };
   // ------------------------------------------------------------- geometry of a thing -------------------------------------------------------------
   // a thing's frame in the building's: x axis (sin az, cos az), y axis (−cos az, sin az) – its front looks along the y axis
@@ -235,6 +242,11 @@ export const GBINNEN = (() => {
     const a = D.first === 'giebel' ? D.w / 2 - Math.abs(x) : D.d / 2 - Math.abs(y);
     return cm(Math.max(R.zh, Math.min(R.zh + 1.2, R.zh + Math.max(0, a) * D.tan - 0.08)));
   }
+  // natur-innen: the top of a hanging thing on a cord (d.seil) whose lower end shall be h m above the floor – never above the ceiling
+  const hangSeil = (R, d, x, y, h) => {
+    const zo = hangZ(R, x, y);
+    return d.seil && h !== undefined ? cm(Math.min(zo, h + d.mass[1])) : zo;
+  };
   // the box a thing fills in the building's frame: [x0, x1, y0, y1, z0, z1], z above the floor
   function huelle(e, raum) {
     const d = ding(e.d);
@@ -260,7 +272,7 @@ export const GBINNEN = (() => {
   // the sauna's benches, the arbour's shelf boards and what else is built in
   function raumVon(T0, o, B, extra) {
     const T = T0.kind === 'haus' ? GBBAU.T : 0,
-      kind = T0.kind === 'haus' ? ART[T0.def.innen] || null : null,
+      kind = T0.kind === 'haus' ? artVon(T0) : null,
       hw = o.w / 2 - T,
       hd = o.d / 2 - T,
       X = extra || {},
@@ -289,8 +301,30 @@ export const GBINNEN = (() => {
       ofen: null,
       baenke: null,
       regal: (X.regal || []).map(r => ({ r: r.slice(0, 4), z: r[4], wand: r[5] })),
+      sims: [], // natur-innen: the window sills, small things stand on them
+      inS: 0, // natur-innen: how far a lining stands before the studs
       fest: (X.fest || []).map(f => f.slice()),
     };
+    // natur-innen: the sills inside (gbau/gb_bau.js ausbau: from the window's frame 6 cm into the room)
+    if (T0.kind === 'haus' && o.wand !== 'glas')
+      for (const f of fenster) {
+        if (f.s < 0.2 || kind === 'sauna') continue;
+        const a = [f.a0 + 0.02, f.a1 - 0.02],
+          p = -0.05,
+          q = 0.06;
+        R.sims.push({
+          wand: f.wand,
+          z: f.s,
+          r:
+            f.wand === 'h'
+              ? [...a, -hd + p, -hd + q]
+              : f.wand === 'v'
+                ? [...a, hd - q, hd - p]
+                : f.wand === 'l'
+                  ? [-hw + p, -hw + q, ...a]
+                  : [hw - q, hw - p, ...a],
+        });
+      }
     if (X.stove) {
       const [sx, sy] = X.stove;
       // the stove's body (the guard and the stones on it), its door to the room side (−y)
@@ -627,6 +661,7 @@ export const GBINNEN = (() => {
           }
         }
         if (n.art === 'wasser') p.liter = n.liter || 0;
+        if (n.art === 'tun') Object.assign(p, { was: n.was, label: n.label }); // natur-aussen: something of its own (gg/gg_dinge_tun.js)
         out.push(p);
       });
     });
@@ -661,6 +696,20 @@ export const GBINNEN = (() => {
       drin = r => h[0] >= r[0] - 0.005 && h[1] <= r[1] + 0.005 && h[2] >= r[2] - 0.005 && h[3] <= r[3] + 0.005,
       teils = r => flaecheSchn(h, r);
     const aufVer = R.veranda && teils(R.veranda) && !teils(innen);
+    // natur-innen: a small thing on a window sill stands partly in the window's niche
+    const aufSims =
+      d.klein &&
+      (R.sims || []).some(
+        q => Math.abs(q.z - h[4]) < 0.04 && drin([q.r[0] - 0.05, q.r[1] + 0.05, q.r[2] - 0.05, q.r[3] + 0.05])
+      );
+    if (aufSims) {
+      liste.forEach((q, j) => {
+        const dq = ding(q.d);
+        if (j !== i && dq && !flach(dq) && schneidet(h, huelle(q, R), 0.015))
+          add('warn', 'ueber', `${name} steckt in ${dq.name}`, 'Zwei Dinge können nicht am selben Platz stehen.');
+      });
+      return out;
+    }
     if (!drin(innen) && !(R.veranda && drin(R.veranda))) {
       if (teils(innen) || (R.veranda && teils(R.veranda)))
         add(
@@ -717,6 +766,18 @@ export const GBINNEN = (() => {
           `${name} steckt in dem, was eingebaut ist`,
           'Bänke, Ofen, Regal und Garderobe sind fest eingebaut.'
         );
+    // natur-innen: what hangs on the wall keeps clear of the built-in shelf boards and of what stands on them
+    if (
+      d.wand &&
+      d.hoch &&
+      R.tuer &&
+      schneidet(h, [R.tuer.a0 - 0.06, R.tuer.a1 + 0.06, R.hd - 0.15, R.hd + 0.3, 0, 2.0], 0.005)
+    )
+      add('warn', 'tuer', `${name} hängt vor der Tür`, 'Neben die Tür hängen, nicht darüber oder davor.');
+    if (d.wand && d.hoch)
+      for (const r of R.regal)
+        if (schneidet(h, [...r.r, r.z - 0.18, r.z + 0.28], 0.015))
+          add('warn', 'fest', `${name} hängt vor dem Wandregal`, 'Regalbretter brauchen Platz über und unter sich.');
     if (nurHart && out.some(q => q.lvl === 'warn')) return out;
     // the ways: inside the door, on the porch the door's swing and the step
     if (amBoden(d, h) && !flach(d))
@@ -738,7 +799,8 @@ export const GBINNEN = (() => {
             );
         }
     // windows: nothing higher than the sill right in front of one
-    if (!aufVer && !flach(d) && !d.klein)
+    if (!aufVer && !flach(d) && !d.klein && !d.fenster)
+      // natur-innen: fenster – a curtain hangs there
       for (const f of R.fenster) {
         const wr =
           f.wand === 'h'
@@ -760,7 +822,10 @@ export const GBINNEN = (() => {
     if (R.ofen && !aufVer) {
       const o = R.ofen.r,
         a = rectDist(h, o),
-        vorn = [o[0] - 0.3, o[1] + 0.3, o[2] - OFEN_VORN, o[2]];
+        A = R.ofen.auf || [0, -1], // natur-haeuser: the way its door looks (a sauna's to the back)
+        vorn = A[0]
+          ? [A[0] > 0 ? o[1] : o[0] - OFEN_VORN, A[0] > 0 ? o[1] + OFEN_VORN : o[0], o[2] - 0.3, o[3] + 0.3]
+          : [o[0] - 0.3, o[1] + 0.3, A[1] > 0 ? o[3] : o[2] - OFEN_VORN, A[1] > 0 ? o[3] + OFEN_VORN : o[2]];
       if (a < OFEN_ABSTAND - 0.005)
         add(
           'warn',
@@ -785,7 +850,9 @@ export const GBINNEN = (() => {
       if (!(n.art === 'sitzen' || n.art === 'liegen') || !n.zu) continue;
       const k = n.d ? 'i' + n.i : 'f' + n.fest,
         g = G.get(k) || { n, ok: false };
-      if (!g.ok && W.ok(n.zu[0], n.zu[1], n.fest ? 0.45 : 0.65)) g.ok = true;
+      // (natur-innen: a wide bed is reached from its edge, not from its middle)
+      const breit = n.d && n.art === 'liegen' ? Math.min(ding(n.d).mass[0], ding(n.d).mass[2]) / 2 + 0.3 : 0;
+      if (!g.ok && W.ok(n.zu[0], n.zu[1], n.fest ? 0.45 : Math.max(0.65, breit))) g.ok = true;
       G.set(k, g);
     }
     for (const g of G.values()) if (!g.ok) return g.n;
@@ -868,8 +935,182 @@ export const GBINNEN = (() => {
     return out;
   }
   // --------------------------------------------------------------- laying out a set ---------------------------------------------------------------
+  // natur-innen (to the end mark): the poses for the requests only the ready rooms have (gbau/gb_innen_saetze.js), or null
+  const wand1 = (R, d, w, a) => {
+    const hy = d.mass[2] / 2 + 0.01 + (R.kind === 'sauna' ? 0.012 : R.inS || 0),
+      az = WANDAZ[w];
+    return w === 'h'
+      ? { x: a, y: -R.hd + hy, az }
+      : w === 'v'
+        ? { x: a, y: R.hd - hy, az }
+        : w === 'l'
+          ? { x: -R.hw + hy, y: a, az }
+          : { x: R.hw - hy, y: a, az };
+  };
+  // small turns and shifts, the same every time: from the request's number and the variant
+  const zufallK = (rq, k) => {
+    const v = Math.sin((rq.nr || 0) * 12.9898 + (rq.v || 0) * 78.233 + k * 37.719) * 43758.5453;
+    return (v - Math.floor(v)) * 2 - 1;
+  };
+  function kandidatenRaum(R, rq, d, platz) {
+    const hx = d.mass[0] / 2,
+      hy = d.mass[2] / 2,
+      C = [],
+      fertig = () =>
+        C.map(q =>
+          Object.assign({ d: d.id }, q, {
+            x: cm(q.x),
+            y: cm(q.y),
+            z: cm(q.z || 0),
+            az: ((Math.round(q.az) % 360) + 360) % 360,
+          })
+        ),
+      vorn = p => {
+        const [s, c] = achse(p.az);
+        return [-c, s, s, c]; // its front and its side
+      };
+    // a lamp stands beside the chair, hangs on the wall behind it when it is a wall lamp
+    if (rq.bei && platz[rq.bei] && !(d.wand && d.hoch)) {
+      const p = platz[rq.bei],
+        dp = ding(p.d),
+        [fx, fy, sx, sy] = vorn(p),
+        tief = Math.max(-dp.mass[2] / 2 + hy, -0.1);
+      for (const t of [tief, 0, 0.2, -dp.mass[2] / 2 + hy, 0.35])
+        for (const sg of (rq.v || 0) % 2 ? [-1, 1] : [1, -1])
+          for (const g of [0.04, 0.12, 0.22]) {
+            const a = sg * (dp.mass[0] / 2 + hx + g);
+            C.push({ x: p.x + sx * a + fx * t, y: p.y + sy * a + fy * t, az: Math.round(p.az / 90) * 90 });
+          }
+      return fertig();
+    }
+    if (rq.ueber) {
+      const p = platz[rq.ueber];
+      if (!p || !d.hoch) return [];
+      const w = Object.keys(WANDAZ).find(k => WANDAZ[k] === p.az);
+      if (!w) return [];
+      const a = w === 'h' || w === 'v' ? p.x : p.y,
+        top = huelle(p, R)[5],
+        z = Math.max(rq.hoch || d.hoch, top < 1.3 ? top + 0.08 : 0);
+      for (const t of [0, 0.1, -0.1, 0.25, -0.25, 0.45, -0.45, 0.7, -0.7])
+        C.push(Object.assign(wand1(R, d, w, a + t), { z }));
+      return fertig();
+    }
+    if (rq.fenster) {
+      for (const f of R.fenster) {
+        if (f.s < 0.2 || f.a1 - f.a0 > d.mass[0] - 0.1) continue;
+        const z = f.h - d.mass[1] + 0.09;
+        C.push(Object.assign(wand1(R, d, f.wand, (f.a0 + f.a1) / 2), { z }));
+      }
+      return fertig();
+    }
+    if (rq.sims) {
+      for (const q of R.sims || []) {
+        const lang = q.wand === 'l' || q.wand === 'r',
+          [a0, a1] = lang ? [q.r[2], q.r[3]] : [q.r[0], q.r[1]],
+          m = lang ? (q.r[0] + q.r[1]) / 2 : (q.r[2] + q.r[3]) / 2;
+        for (const t of [0.62, 0.4, 0.75, 0.25]) {
+          const a = a0 + (a1 - a0) * t;
+          if (a - hx < a0 || a + hx > a1) continue;
+          C.push(Object.assign(lang ? { x: m, y: a } : { x: a, y: m }, { az: WANDAZ[q.wand], z: q.z }));
+        }
+      }
+      return fertig();
+    }
+    if (rq.auf && rq.p && platz[rq.auf]) {
+      const p = platz[rq.auf],
+        dp = ding(p.d),
+        [fx, fy, sx, sy] = vorn(p),
+        rund = Math.abs(dp.mass[0] - dp.mass[2]) < 0.05 && dp.mass[0] > 0.5 ? 0.8 : 1;
+      rq.p.concat([[0, 0]]).forEach(([u, v], k) => {
+        const a = u * (dp.mass[0] / 2) * rund,
+          b = v * (dp.mass[2] / 2) * rund;
+        if (Math.abs(a) + hx > dp.mass[0] / 2 + 0.02 || Math.abs(b) + hy > dp.mass[2] / 2 + 0.02) return;
+        C.push({
+          x: p.x + sx * a + fx * b,
+          y: p.y + sy * a + fy * b,
+          az: p.az + (rq.dreh || 0) + (rq.wirr || 0) * zufallK(rq, k),
+          z: (p.z || 0) + dp.mass[1],
+        });
+      });
+      return fertig();
+    }
+    if (rq.auf0 && platz[rq.auf0]) {
+      const p = platz[rq.auf0];
+      for (const [a, b] of [
+        [0.1, 0.05],
+        [0, 0],
+        [-0.1, 0.1],
+      ])
+        C.push({ x: p.x + a, y: p.y + b, az: 90 + 24 * zufallK(rq, 1), z: 0 });
+      return fertig();
+    }
+    // a small rug before a bed or a chair
+    if (rq.vor0 && platz[rq.vor0] && flach(d)) {
+      const p = platz[rq.vor0],
+        dp = ding(p.d),
+        [fx, fy, sx, sy] = vorn(p);
+      for (const g of [0.06, -0.12, 0.2, -0.3])
+        for (const a of [0, 0.25, -0.25, 0.5, -0.5])
+          C.push({
+            x: p.x + fx * (dp.mass[2] / 2 + hy + g) + sx * a,
+            y: p.y + fy * (dp.mass[2] / 2 + hy + g) + sy * a,
+            az: p.az + 5 * zufallK(rq, 2),
+          });
+      if (!rq.mitte) return fertig();
+    }
+    if (rq.ecke && rq.schraeg) {
+      for (const k of rq.ecke) {
+        const sx = k[1] === 'l' ? -1 : 1,
+          sy = k[0] === 'h' ? -1 : 1,
+          // the front looks to the middle: its front is the y axis (−cos az, sin az)
+          az = (Math.atan2(-sy, sx) * 180) / Math.PI,
+          [s, c] = achse(az),
+          ex = Math.abs(hx * s) + Math.abs(hy * c) + 0.02 + (rq.wandweg || 0),
+          ey = Math.abs(hx * c) + Math.abs(hy * s) + 0.02 + (rq.wandweg || 0);
+        // the back corners may stand close: the box of a turned thing is larger than the thing – 6 cm nearer the corner
+        for (const g of [0, 0.12]) C.push({ x: sx * (R.hw - ex - g), y: sy * (R.hd - ey - g), az });
+        for (const a of sy < 0 ? [90, sx < 0 ? 180 : 0] : [sx < 0 ? 180 : 0]) {
+          const [s2, c2] = achse(a),
+            e2 = Math.abs(hx * s2) + Math.abs(hy * c2) + 0.02 + (rq.wandweg || 0) * 0.6,
+            f2 = Math.abs(hx * c2) + Math.abs(hy * s2) + 0.02 + (rq.wandweg || 0) * 0.6;
+          C.push({ x: sx * (R.hw - e2), y: sy * (R.hd - f2), az: a });
+        }
+      }
+      return fertig();
+    }
+    if (rq.decke && d.decke && rq.h !== undefined) {
+      const p = platz[rq.decke],
+        P = p
+          ? [[p.x, p.y]]
+          : rq.decke === 'ecke'
+            ? [
+                [-1, -1],
+                [1, -1],
+                [1, 1],
+                [-1, 1],
+              ].map(([a, b]) => [a * ((rq.v || 0) % 2 ? -1 : 1) * (R.hw - hx - 0.12), b * (R.hd - hy - 0.12)])
+            : [
+                [0, 0],
+                [0, -0.3],
+                [0, 0.3],
+                [0.3, 0],
+                [-0.3, 0],
+              ];
+      for (const [x, y] of P) {
+        const z = hangSeil(R, d, x, y, rq.h);
+        // over the heads, or over a table or in a corner where nobody walks
+        if (!p && rq.decke !== 'ecke' && z - d.mass[1] < 1.84) continue;
+        C.push({ x, y, az: 90, z });
+      }
+      return fertig();
+    }
+    return null;
+  }
+  // natur-innen end
   // the poses to try for one request, best first
   function kandidaten(R, rq, d, platz) {
+    const E = kandidatenRaum(R, rq, d, platz); // natur-innen
+    if (E) return E;
     const C = [],
       hx = d.mass[0] / 2,
       hy = d.mass[2] / 2,
@@ -888,7 +1129,7 @@ export const GBINNEN = (() => {
       const z = d.wand && d.hoch ? rq.hoch || d.hoch : 0;
       for (const w of rq.wand) {
         const az = WANDAZ[w],
-          inS = R.kind === 'sauna' ? 0.012 : 0;
+          inS = R.kind === 'sauna' ? 0.012 : R.inS || 0;
         if (w === 'h' || w === 'v') {
           const y = w === 'h' ? -R.hd + inS + hy + 0.01 : R.hd - inS - hy - 0.01;
           for (const x of steps(
@@ -1015,11 +1256,14 @@ export const GBINNEN = (() => {
         for (const x of steps(B.x0 + hx + 0.03, B.x1 - hx - 0.03, R.ofen && R.ofen.x > 0 ? 'ende' : 'anfang'))
           C.push({ d: d.id, x, y, az: 90, z });
     }
+    // natur-innen: a chair pushed back a little, not quite straight (rq.wirr: degrees)
+    if (rq.wirr)
+      C.forEach((q, k) => (q.az = (((Math.round(q.az + rq.wirr * zufallK(rq, k + 3)) % 360) + 360) % 360) | 0));
     return C.map(q => Object.assign(q, { x: cm(q.x), y: cm(q.y), z: cm(q.z || 0) }));
   }
   // a set laid out for the room: the requests in order, each at the first pose that disturbs nothing and keeps every seat reachable
   function lege(R, satz) {
-    const rqs = (SAETZE[R.kind] || {})[satz] || [],
+    const rqs = (SAETZE[R.kind] || {})[satz] || GBRAEUME.satz(R.kind, satz) || [], // natur-innen: the ready rooms
       liste = [],
       platz = {};
     for (const rq of rqs) {
@@ -1063,35 +1307,69 @@ export const GBINNEN = (() => {
     MEMO.set(k, v);
     return v;
   };
-  const satzVon = (kind, o) => (o.einr && SAETZE[kind] && SAETZE[kind][o.einr] ? o.einr : STANDARD[kind]);
+  const satzVon = (kind, o) =>
+    o.einr && ((SAETZE[kind] && SAETZE[kind][o.einr]) || GBRAEUME.raum(kind, o.einr)) ? o.einr : STANDARD[kind]; // natur-innen: ready rooms
+  // natur-innen: the finish of walls, ceiling and floor in effect
+  const lookVon = (kind, o) => {
+    const r = GBRAEUME.raum(kind, o.einr);
+    return GBINNENRAUM.look(o, r && r.look);
+  };
   // the hook GBBAU.build calls: the room, the list in effect, the loose things' colliders
   const HOOK = {
     fuer: (T0, o) =>
-      !!o && ((T0.kind === 'haus' && !!ART[T0.def.innen]) || NUTZ_TYP.has(T0.id) || NUTZ_INNEN.has(T0.def.innen)),
+      !!o && ((T0.kind === 'haus' && !!artVon(T0)) || NUTZ_TYP.has(T0.id) || NUTZ_INNEN.has(T0.def.innen)),
     bau(T0, o, B, K, extra) {
-      const R = raumVon(T0, o, B, extra),
-        satz = satzVon(R.kind, o),
+      const R = raumVon(T0, o, B, extra);
+      // natur-innen: a ready room brings its own things to hang coats on – without the plain built-in rail and its jacket
+      if (R.kind === 'laube' && GBRAEUME.raum(R.kind, o.einr)) {
+        const n = K.P.length;
+        for (let i = n - 1; i >= 0; i--) if (K.P[i].bt === 'Garderobe' || K.P[i].bt === 'Jacke') K.P.splice(i, 1);
+        if (K.P.length < n)
+          R.fest = R.fest.filter(f => !(Math.abs(f[4] - 0.95) < 0.001 && Math.abs(f[5] - 1.68) < 0.001));
+      }
+      // natur-innen: the finish of the room; under a flat ceiling nothing reaches up to the rafters
+      if (R.kind && T0.kind === 'haus') {
+        const LK = lookVon(R.kind, o);
+        R.inS = GBINNENRAUM.baue(K, T0, o, B, GBBAU.T, LK);
+        if (GBINNENRAUM.istFlach(LK.decke) && GBINNENRAUM.kann(T0, o)) R.dach = null;
+      }
+      const satz = satzVon(R.kind, o),
         key = T0.id + '|' + JSON.stringify(Object.assign({}, o, { moebel: 0, einr: 0 })) + '|' + satz,
         eigen = Array.isArray(o.moebel),
         liste = eigen
           ? o.moebel.filter(e => !!ding(e.d))
-          : o.innen === 'leer'
+          : o.innen === 'leer' && !(ANBAU[T0.id] && o.einr) // natur-innen: a room at a house is empty until one furnishes it
             ? []
             : merke(key, () => lege(R, satz)).map(e => Object.assign({}, e));
+      // natur-aussen: torches, a lamp on a hook, an arch stand in the lawn; what hangs on a wall has no foot
+      if (T0.id === 'ding' && liste.length && liste.every(e => ding(e.d).rasen || (ding(e.d).wand && ding(e.d).hoch)))
+        B.bare = false;
       // colliders: what stands on the floor and is more than a hand high (a chair, not a rug; nothing on a table or high on a wall)
       for (const e of liste) {
         const d = ding(e.d),
           h = huelle(e, R);
-        if (h && amBoden(d, h) && h[5] - h[4] > 0.12) K.col(h[0], h[1], h[2], h[3], B.zf + h[4], B.zf + h[5]);
+        // natur-szenen: an arch, a string of lights between two posts is solid only where it says so (d.fest, in its own frame)
+        if (h && d.fest && e.az === 90)
+          for (const f of d.fest) K.col(e.x + f[0], e.x + f[1], e.y + f[2], e.y + f[3], B.zf + h[4], B.zf + f[4]);
+        else if (h && amBoden(d, h) && h[5] - h[4] > 0.12) K.col(h[0], h[1], h[2], h[3], B.zf + h[4], B.zf + h[5]);
       }
       return {
         raum: R,
         liste,
         eigen,
-        satz: eigen ? 'eigen' : o.innen === 'leer' || !R.kind ? 'leer' : satz,
+        satz: eigen ? 'eigen' : (o.innen === 'leer' && !(ANBAU[T0.id] && o.einr)) || !R.kind ? 'leer' : satz,
         // feat/einrichtung-draussen: a thing on its own is called by its name
         name: T0.id === 'ding' && liste[0] && ding(liste[0].d) ? ding(liste[0].d).name : undefined,
-        preis: T0.id === 'ding' && liste[0] && ding(liste[0].d) ? ding(liste[0].d).preis || 0 : undefined, // … and costs what it costs
+        // … and costs what it costs (natur-szenen: with everything that stands on it – a set table)
+        preis: T0.id === 'ding' && liste[0] ? liste.reduce((s, e) => s + ((ding(e.d) || {}).preis || 0), 0) : undefined,
+        // natur-aussen: … and hangs on the wall of a house (a lamp, a wreath)
+        offen: (T0.id === 'ding' && !!liste[0] && !!ding(liste[0].d) && ding(liste[0].d).fest) || undefined, // natur-szenen
+        haengt:
+          T0.id === 'ding' && !!liste[0] && !!ding(liste[0].d) && !!(ding(liste[0].d).wand && ding(liste[0].d).hoch),
+        // natur-aussen: … was put on the lawn: the grass is short below it, not trodden to the ground – that only round a fire (gb_3d.js bare)
+        frisch:
+          T0.id === 'ding' &&
+          !liste.some(e => ((ding(e.d) || {}).nutzen || []).some(n => n.art === 'feuer' && n.at[2] < 0.3)),
       };
     },
   };
@@ -1110,7 +1388,7 @@ export const GBINNEN = (() => {
   function vorschlag(typ, o = {}, satz) {
     const R = raum(typ, o);
     if (!R) return [];
-    const s = satz && SAETZE[R.kind][satz] ? satz : satzVon(R.kind, o);
+    const s = satz && (SAETZE[R.kind][satz] || GBRAEUME.raum(R.kind, satz)) ? satz : satzVon(R.kind, o); // natur-innen
     return lege(R, s).map(e => Object.assign({}, e));
   }
   const listeVon = (typ, o, liste) => {
@@ -1137,7 +1415,7 @@ export const GBINNEN = (() => {
       hy = d.mass[2] / 2,
       wd = { h: y + R.hd, v: R.hd - y, l: x + R.hw, r: R.hw - x },
       near = Object.keys(wd).sort((a, b) => wd[a] - wd[b])[0],
-      inS = R.kind === 'sauna' ? 0.012 : 0;
+      inS = R.kind === 'sauna' ? 0.012 : R.inS || 0;
     const anWand = w => {
       const a = WANDAZ[w];
       if (w === 'h') return { x, y: -R.hd + inS + hy + 0.01, az: a };
@@ -1147,13 +1425,22 @@ export const GBINNEN = (() => {
     };
     let p;
     if (d.wand && d.hoch) p = Object.assign(anWand(near), { z: d.hoch });
-    else if (d.decke) p = { x, y, az: Number.isFinite(az) ? az : 90, z: hangZ(R, x, y) };
+    else if (d.decke)
+      p = { x, y, az: Number.isFinite(az) ? az : 90, z: hangSeil(R, d, x, y, d.unten ?? 1.95) }; // natur-innen: on its cord
     else if (d.klein) {
       // the highest surface under the point: a table, a shelf board, a sauna bench – else the floor
       let z = 0,
         a = Number.isFinite(az) ? az : 90;
       for (const r of R.regal)
         if (x >= r.r[0] - 0.05 && x <= r.r[1] + 0.05 && y >= r.r[2] - 0.05 && y <= r.r[3] + 0.05 && r.z > z) {
+          z = r.z;
+          a = WANDAZ[r.wand];
+          if (r.wand === 'l' || r.wand === 'r') x = (r.r[0] + r.r[1]) / 2;
+          else y = (r.r[2] + r.r[3]) / 2;
+        }
+      // natur-innen: a window sill
+      for (const r of R.sims || [])
+        if (x >= r.r[0] - 0.05 && x <= r.r[1] + 0.05 && y >= r.r[2] - 0.12 && y <= r.r[3] + 0.12 && r.z > z) {
           z = r.z;
           a = WANDAZ[r.wand];
           if (r.wand === 'l' || r.wand === 'r') x = (r.r[0] + r.r[1]) / 2;
@@ -1181,10 +1468,16 @@ export const GBINNEN = (() => {
     const k = art(typ);
     return k ? Object.keys(SAETZE[k]).map(id => ({ id, name: (SATZNAME_ART[k] || {})[id] || SATZNAME[id] || id })) : [];
   };
+  // natur-innen: the ready rooms of a type: [{ id, name, text }]
+  const raeume = typ => {
+    const k = art(typ),
+      r = (k && GBRAEUME.RAEUME[k]) || {};
+    return Object.keys(r).map(id => ({ id, name: r[id].name, text: r[id].text }));
+  };
   function satz(typ, o = {}) {
     const k = art(typ);
     if (!k) return null;
-    return Array.isArray(o.moebel) ? 'eigen' : o.innen === 'leer' ? 'leer' : satzVon(k, o);
+    return Array.isArray(o.moebel) ? 'eigen' : o.innen === 'leer' && !(ANBAU[typ] && o.einr) ? 'leer' : satzVon(k, o);
   }
   // how many things and what they cost roughly (prices of 2026, bought new)
   function kosten(liste) {
@@ -1226,6 +1519,8 @@ export const GBINNEN = (() => {
     nutzenR: nutzenVon, // the use points of a room and a list (gg/gg_nutzen.js: from B.innen without building again)
     pruefeR, // the notes of a room and a list
     saetze,
+    raeume, // natur-innen
+    look: (typ, o) => lookVon(art(typ), o || {}), // natur-innen
     satz,
     kosten,
     passend,

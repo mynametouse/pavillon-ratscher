@@ -2,7 +2,9 @@
 // A raised bed, a compost, a fire place, a swing … : three to eight steps each, every one with its own order, texts and helpers. The parts
 // are taken by their names (gbau/gb_bau.js: K.teil); the tools – components, grips, helper pieces – come from gbau/gb_werk.js, which
 // calls GBWKLEIN.plan(W, K). What the model does not draw (ground sleeves, fleece, a foundation) is said in the text („nicht gezeichnet“).
+import { TIERWERK } from './gb_werk_tierchen.js'; // natur-tierchen
 import { GBWTEXT } from './gb_werk_texte.js';
+import { GBHIRNWERK } from './gb_hirn_werk.js'; // natur-hirnholz
 export const GBWKLEIN = (() => {
   const { S, de, m, cm, zahl, Zahl, kg, m3 } = GBWTEXT;
   const BAND = 'Maßband',
@@ -428,7 +430,7 @@ export const GBWKLEIN = (() => {
       Ki = W.nimm('Kiesbett'),
       St = W.nimm('Stein'),
       As = W.nimm('Asche'),
-      Sc = W.nimm('Scheit'),
+      Sc = K.gruppen(W.nimm('Scheit')), // natur-aussen: a log is wood, bark and its charred head
       Gl = W.nimm('Glut'),
       Kl = W.nimm('Sitzklotz'),
       Hs = W.nimm('Holzstapel'),
@@ -590,7 +592,7 @@ export const GBWKLEIN = (() => {
       (X, T) => {
         const L = [
           W.teil('asche', 'Aschebett', As, { kg: 8, mass: null, lager: 'schuett' }),
-          ...einzeln(W, Sc, 'scheit', 'Scheit'),
+          ...Sc.map(([, p], i) => W.teil('scheit-' + (i + 1), 'Scheit ' + (i + 1), p)),
           W.teil('glut', 'Feuer', Gl, { kg: 0.5, mass: null, lager: 'klein' }),
         ];
         L.forEach((t, i) =>
@@ -2277,14 +2279,17 @@ export const GBWKLEIN = (() => {
     K.gelaender(W, 3);
     K.schluss(W, R, false);
   };
+  // natur-tierchen: nest box, feeder, heaps of leaves and of stones, hedgehog's hut
+  Object.assign(BAU, TIERWERK({ S, de, m, cm, zahl, platz, schritt, alles, hv, mv, rahmen, BAND, WW, AS, K: () => K }));
   // true: planned. The rest of the parts (none, when everything has its name) falls to the general step of its phase
   function plan(W, werkzeug) {
     const f = BAU[W.B.typ];
-    if (!f) return false;
     K = werkzeug;
+    if (GBHIRNWERK.typen.includes(W.B.typ)) return GBHIRNWERK.plan(W, K, { platz, schritt, alles }); // natur-hirnholz
+    if (!f) return false;
     f(W);
     return true;
   }
-  return { plan, typen: Object.keys(BAU) };
+  return { plan, typen: [...Object.keys(BAU), ...GBHIRNWERK.typen] };
 })();
 if (typeof window !== 'undefined') window.GBWKLEIN = GBWKLEIN;

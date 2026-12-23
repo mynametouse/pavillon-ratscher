@@ -54,7 +54,7 @@ with lib.browser() as b:
         settle(10)
         # natur-jahre (22.12.2026): the tool „Jahr“ gave way to „Jahre“ in the bar (gg/gg_jahre.js, own test natur_jahre); this slider stays for the
         # list and for „Jahre“, which moves the things of a year through it – so the test calls it by name
-        ck('the year slider is there, nothing made before it is used', E("!document.querySelector('#ggwerk [data-w=jahr]') && !!document.querySelector('#ggtop [data-knopf=jahre]') && !document.getElementById('ggjahr') && GGPROJEKTE.jahrNun === null"))
+        ck('the year slider is there, nothing made before it is used', E("!document.querySelector('#ggwerk [data-w=jahr]') && GG.funktionen().some(f => f.id === 'jahre') && !document.getElementById('ggjahr') && GGPROJEKTE.jahrNun === null"))
         E("GBAU.clear(); GPLAN.plannedClear && GPLAN.plannedClear()")
         settle()
         H = E("GGPROJEKTE.heute()")

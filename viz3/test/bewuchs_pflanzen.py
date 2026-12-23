@@ -170,7 +170,8 @@ with lib.browser() as b:
     info = J("window.BWARTEN ? { v: BWARTEN.v, gras: Object.keys(BWARTEN.gras).length, blumen: Object.keys(BWARTEN.blumen).length, flaechen: Object.keys(BWARTEN.flaechen).length } : null")
     ck('BWARTEN in the page (v 1, 18 kinds of area)', info and info['v'] == 1 and info['flaechen'] == 18, info)
     ld = pg.evaluate("__BP.load()")
-    ck('the atlas loads (1024 x 1024, 64 cells)', ld.get('ok') and ld.get('w') == 1024 and ld.get('cells') == 64, ld)
+    # natur-stauden: drawn again at 256 px a cell (the grass heads were grey ghosts at 128 px), so the sheet is 2048 px wide – the same 64 cells
+    ck('the atlas loads (2048 x 2048, 64 cells)', ld.get('ok') and ld.get('w') == 2048 and ld.get('h') == 2048 and ld.get('cells') == 64, ld)
     E("__BP.hide(); if (window.DN && !DN.active) GAME.setMode('auto'); CAM3.want = false; GAME.step(0.1)")
     sp = J("__BP.spot()")
     ck('an open square of lawn found', sp and sp['mn'] > 0, sp)

@@ -10,11 +10,14 @@
 //   INSREIN.klima(doy, min)  a usual temperature at Ratscher (450 m) for that day and minute, in fair weather – when no weather is known
 //   INSREIN.lockt(art, id)   0–1: how much a kind of plant in bloom draws this insect
 //   INSREIN.neu(id, x, y, z, R)      an insect in the air; R: () => 0…1
-//   INSREIN.schritt(a, dt, W)        one step. W: { R, boden(x, y), wahl(a, weit) → place | null, beob: [x, y, z], beobV (m/s), wind: [x, y],
-//                                    sonne: [x, y, z] towards the sun, weg: [x, y, z] where it goes home }
+//   INSREIN.schritt(a, dt, W)        one step. W: { R, boden(x, y), wahl(a, weit) → place | null, beob: [x, y, z], v (m/s), blick: [x, y, z] where
+//                                    one looks, wind: [x, y], sonne: [x, y, z] towards the sun, weg: [x, y, z] where it goes home, stoert(a, r),
+//                                    vorn(o): is the plant of this place right before the eye (then it is not drawn: vorLinse);
+//                                    wasser(a, weit), halm(a), dung(a), lampe(a), rast(a, lamp), gras(a) → place | null (tiere/insekten_orte.js) }
 //   a: { id, x, y, z, vx, vy, vz, f: [forward], u: [up], st, laut (0–1 the buzz), ton (factor on its pitch), fl (wing angle, rad),
 //        blur (0–1: wings a blur), weg: true when it has left }
-//   a place: { x, y, z, n: [outward normal of what one lands on], r: how far it may crawl (m), frei: how many sit there }
+//   a place: { x, y, z, n: [outward normal of what one lands on], r: how far it may crawl (m), e: [the one direction in which there is room – a flat
+//            picture of a flower], frei: how many sit there }
 export const INSREIN = (() => {
   const hyp = Math.hypot,
     clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
@@ -63,6 +66,38 @@ export const INSREIN = (() => {
         text: 'Hummeln fliegen schon bei 5 °C: Sie wärmen sich mit zitternden Flugmuskeln auf.',
         wo: 'An Taubnesseln, Klee, Katzenminze und Beinwell; das Nest liegt oft in einem alten Mauseloch.',
         wann: 'Von den ersten warmen Märztagen bis in den Oktober, auch wenn es Bienen zu kühl ist.',
+      },
+      mauerbiene: {
+        name: 'Rote Mauerbiene',
+        latin: 'Osmia bicornis',
+        jahr: [[80, 98, 152, 172, 1]],
+        el: [6, 14, 91, 92],
+        T: [9.5, 13],
+        wind: [5, 9],
+        sonne: 0.4,
+        lang: 0.011,
+        spann: 0.019,
+        v: 3,
+        hz: 245,
+        text: 'Mauerbienen leben allein: Jede füllt ihr eigenes Bohrloch mit Pollen und verschließt es mit Lehm.',
+        wo: 'Am Insektenhotel und an der Obstblüte, die sie besser bestäubt als die Honigbiene.',
+        wann: 'Ende März bis Anfang Juni, wenn die Sonne auf ihr Haus scheint.',
+      },
+      wespe: {
+        name: 'Gemeine Wespe',
+        latin: 'Vespula vulgaris',
+        jahr: [[204, 222, 262, 284, 1]],
+        el: [6, 14, 91, 92],
+        T: [13, 17],
+        wind: [5, 9],
+        sonne: 0.2,
+        lang: 0.014,
+        spann: 0.025,
+        v: 2.4,
+        hz: 215,
+        text: 'Im Spätsommer hat die Wespe keine Larven mehr zu füttern und sucht Süßes. Nicht pusten: Atem macht sie wild.',
+        wo: 'Am gedeckten Tisch und am Fallobst.',
+        wann: 'August und September.',
       },
       schwebfliege: {
         name: 'Schwebfliege',
@@ -271,6 +306,26 @@ export const INSREIN = (() => {
         text: 'Zuckmücken stechen nicht: Im Schwarm tanzen die Männchen in der Dämmerung und warten auf ein Weibchen.',
         wo: 'Als Säule über dem Bach, einem Weg oder einem Busch.',
         wann: 'An milden, windstillen Abenden von April bis Oktober.',
+      },
+      // the only ones of the cold half: a small column in the low sun of a mild, still winter day (they would dance at zero degrees too; here it
+      // takes a few more, so that a cold day stays a still one)
+      wintermuecke: {
+        name: 'Wintermücken',
+        latin: 'Trichoceridae',
+        jahr: [
+          [303, 325, 367, 368, 1],
+          [-1, 0, 50, 72, 1],
+        ],
+        el: [2, 5, 35, 45],
+        T: [3.5, 6],
+        wind: [1.2, 3],
+        sonne: 1,
+        lang: 0.007,
+        spann: 0.013,
+        v: 0.6,
+        text: 'Wintermücken tanzen, wenn sonst nichts mehr fliegt: Etwas Sonne und milde Luft genügen ihnen. Sie stechen nicht.',
+        wo: 'Als kleine Säule in der Sonne, vor einer Hecke oder über dem Weg.',
+        wann: 'An milden, sonnigen Wintertagen von November bis Februar.',
       },
       stechmuecke: {
         name: 'Stechmücke',
@@ -508,6 +563,14 @@ export const INSREIN = (() => {
   const OBST =
     /^(apfel|birne|zwetsche|pflaume|kirsche|suesskirsche|sauerkirsche|mirabelle|reneklode|quitte|pfirsich|nektarine|aprikose|mispel|felsenbirne|vogelkirsche|wildapfel|johannisbeere|stachelbeere|jostabeere|aronia|kulturheidelbeere|eberesche|elsbeere|speierling|faulbaum)/;
   function lockt(art, id) {
+    // the holes of an insect hotel, the front of a hive: only for those who live there
+    if (art === 'nest') return id === 'mauerbiene' ? 1 : 0;
+    if (art === 'stock') return id === 'biene' ? 1 : 0;
+    // the bird bath: bees carry water home
+    if (art === 'traenke') return id === 'biene' ? 0.7 : 0;
+    // the laid table: only for the wasp, and she comes for nothing else
+    if (art === 'tisch' || id === 'wespe') return art === 'tisch' && id === 'wespe' ? 1 : 0;
+    if (id === 'mauerbiene') return OBST.test(art) ? 0.6 : 0.12 * lockt(art, 'biene');
     const i = istFalter(id) ? 1 : id === 'schwebfliege' ? 2 : 0,
       L = LOCKT[art] || LOCKT[String(art).split('-')[0]];
     if (L) return L[i];
@@ -643,6 +706,7 @@ export const INSREIN = (() => {
     };
   }
   function frei(a) {
+    a.tanz = null;
     if (a.site) {
       a.site.frei = Math.max(0, (a.site.frei || 0) - 1);
       a.site = null;
@@ -656,6 +720,14 @@ export const INSREIN = (() => {
     const r = s.r || 0.004,
       w = R() * TAU,
       q = Math.sqrt(R()) * r;
+    if (s.e) {
+      // a flat picture of a flower: along it only
+      const k = Math.cos(w) * q;
+      a.sx = s.x + s.e[0] * k;
+      a.sy = s.y + s.e[1] * k;
+      a.sz = s.z + s.e[2] * k;
+      return;
+    }
     // two directions in the face
     const n = s.n || [0, 0, 1],
       e1 = Math.abs(n[2]) > 0.9 ? [1, 0, 0] : norm([-n[1], n[0], 0]),
@@ -855,10 +927,12 @@ export const INSREIN = (() => {
           q = n[0] * k[0] + n[1] * k[1] + n[2] * k[2],
           kr = [n[1] * k[2] - n[2] * k[1], n[2] * k[0] - n[0] * k[2], n[0] * k[1] - n[1] * k[0]];
         for (let i = 0; i < 3; i++) b[i] = k[i] * c + kr[i] * si + n[i] * q * (1 - c);
-        const g = Math.min(s.r || 0.004, 0.02) * (0.3 + R() * 0.7);
-        const nx = a.kx + a.f[0] * g,
-          ny = a.ky + a.f[1] * g,
-          nz = a.kz + a.f[2] * g;
+        let g = Math.min(s.r || 0.004, 0.02) * (0.3 + R() * 0.7);
+        const e = s.e || a.f;
+        if (s.e && a.f[0] * e[0] + a.f[1] * e[1] + a.f[2] * e[2] < 0) g = -g;
+        const nx = a.kx + e[0] * g,
+          ny = a.ky + e[1] * g,
+          nz = a.kz + e[2] * g;
         if (Math.hypot(nx - s.x, ny - s.y, nz - s.z) <= (s.r || 0.004) * 1.15) {
           a.kx = nx;
           a.ky = ny;
@@ -1032,10 +1106,95 @@ export const INSREIN = (() => {
   // ---------------- butterflies ----------------
   // flug: every wing beat throws it another way – up, down, aside –, now and then a glide with open wings · sitz: it drinks; the wings
   // stand closed over its back or lie open in the sun, opening and closing slowly
+  // two of a kind meet on the wing: they make for each other, whirl round one another and climb, for a few seconds; then each goes its way
+  function wirbeln(a, b, R) {
+    const q = {
+      a,
+      b,
+      x: (a.x + b.x) / 2,
+      y: (a.y + b.y) / 2,
+      z: (a.z + b.z) / 2,
+      w: Math.atan2(a.y - b.y, a.x - b.x),
+      r: Math.max(0.1, hyp(a.x - b.x, a.y - b.y) / 2),
+      s: R() < 0.5 ? -1 : 1,
+      n: [0, 0, 0],
+      eng: 0.085 + R() * 0.05,
+    };
+    a.tanz = b.tanz = q;
+    a.st = b.st = 'wirbel';
+    a.t = b.t = 5 + R() * 5;
+    a.gl = b.gl = 0;
+  }
   function falter(a, dt, W) {
     const A = ARTEN[a.id],
       R = W.R;
     a.t -= dt;
+    if (a.st === 'flug' && W.paar) {
+      a.pt = (a.pt === undefined ? R() * 3 : a.pt) - dt;
+      if (a.pt <= 0) {
+        a.pt = 0.8;
+        const b = W.paar(a);
+        if (b && b.st === 'flug') wirbeln(a, b, R);
+      }
+    }
+    if (a.st === 'wirbel') {
+      const q = a.tanz,
+        b = q && (q.a === a ? q.b : q.a);
+      if (!q || a.t <= 0 || b.weg || b.tanz !== q) {
+        // apart: away from the middle, on to where each was going
+        const w = q ? Math.atan2(a.x - q.x, a.y - q.y) : R() * TAU;
+        a.tanz = null;
+        a.st = a.site ? 'flug' : 'frei';
+        a.t = 14;
+        a.umweg = 1.2 + R() * 2.5;
+        a.uw = w;
+        a.imp = a.jz = a.js = a.jh = 0;
+        a.pt = 25 + R() * 40;
+      } else {
+        if (q.a === a) {
+          // (one of the two moves the middle)
+          drift(q.n, dt, 0.8, 0.3, R);
+          q.r += (q.eng * (1 + 0.4 * Math.sin(q.w * 0.7)) - q.r) * Math.min(1, dt * 1.5);
+          q.w += q.s * dt * Math.min(9.5, 1.15 / q.r);
+          const hoch = q.r < 0.4 ? 0.42 : 0.1;
+          q.x += q.n[0] * dt;
+          q.y += q.n[1] * dt;
+          q.z += (q.z - W.boden(q.x, q.y) > 3.6 ? 0 : hoch + q.n[2]) * dt;
+        }
+        const w = q.w + (q.a === a ? 0 : Math.PI),
+          v = q.s * q.r * Math.min(9.5, 1.15 / q.r),
+          zu = (e, m) => clamp(e * 7, -m, m);
+        steuer(
+          a,
+          zu(q.x + Math.cos(w) * q.r - a.x, 1.5) - Math.sin(w) * v,
+          zu(q.y + Math.sin(w) * q.r - a.y, 1.5) + Math.cos(w) * v,
+          zu(q.z + 0.035 * Math.sin(w * 1.7) - a.z, 1.1) + 0.3,
+          16,
+          30,
+          dt
+        );
+        const hd = Math.atan2(a.vx, a.vy),
+          dr = winkel(hd, a.hd);
+        a.hd += dr * Math.min(1, dt * 14);
+        lage(a, a.hd, clamp(0.35 + a.vz * 0.4, -0.3, 0.9), clamp(dr * 1.1 - q.s * 0.35, -0.9, 0.9), dt * 14);
+        a.ph += dt * TAU * A.fs * 1.35;
+        a.fl = 0.42 + 0.98 * Math.cos(a.ph);
+        a.laut = 0;
+        a.blur = 0;
+        return;
+      }
+    }
+    if (a.site && a.site.lebt) {
+      // (a place that moves – a foot in the hammock: it goes along; gone: up and away)
+      if (a.site.lebt(a.site)) {
+        a.sx = a.site.x;
+        a.sy = a.site.y;
+        a.sz = a.site.z;
+      } else {
+        frei(a);
+        a.st = 'frei';
+      }
+    }
     if (a.st === 'frei') {
       const s = W.wahl(a, R() < 0.45);
       if (!s || a.blueten > 6 + a.muster * 6) a.st = 'weg';
@@ -1138,13 +1297,15 @@ export const INSREIN = (() => {
       if (!zuW && Math.hypot(a.x - W.beob[0], a.y - W.beob[1]) > 15) a.weg = true;
     } else if (a.st === 'sitz') {
       const n = a.site ? a.site.n || [0, 0, 1] : [0, 0, 1],
-        // (it stands on its legs on top of the head, whatever way the blossom looks)
+        // (on top of a head it stands upright on its legs; at the side of a spike it clings to it, the head up)
+        steil = n[2] < 0.5,
         nn = _nn;
-      nn[0] = n[0] * 0.45;
-      nn[1] = n[1] * 0.45;
-      nn[2] = 0.75 + n[2] * 0.25;
+      nn[0] = n[0] * (steil ? 1 : 0.6);
+      nn[1] = n[1] * (steil ? 1 : 0.6);
+      nn[2] = steil ? n[2] + 0.15 : 0.7 + n[2] * 0.3;
       norm(nn);
-      const h = A.lang * 0.2,
+      if (steil && !(a.blick[2] > 0.5)) a.blick = [a.blick[0] * 0.3, a.blick[1] * 0.3, 1];
+      const h = A.lang * a.gr * 0.232,
         kk = Math.min(1, dt * 12);
       a.x += (a.sx + nn[0] * h - a.x) * kk;
       a.y += (a.sy + nn[1] * h - a.y) * kk;
@@ -1535,7 +1696,7 @@ export const INSREIN = (() => {
         a.st = 'kreist';
         a.t = 5 + R() * 14;
         a.dreh = R() < 0.5 ? -1 : 1;
-        a.ring = 0.16 + R() * 0.45;
+        a.ring = 0.22 + R() * 0.42;
         a.imp = 0;
       }
     }
@@ -1554,13 +1715,14 @@ export const INSREIN = (() => {
         a.jz = (R() - 0.45) * 1.5;
         a.js = (R() - 0.5) * 1.3;
         if (R() < 0.12) a.dreh = -a.dreh;
-        if (R() < 0.3) a.ring = 0.12 + R() * 0.55;
+        if (R() < 0.3) a.ring = 0.17 + R() * 0.52;
       }
       const ab = Math.exp(-dt * 4);
       a.jz *= ab;
       a.js *= ab;
-      const v = d > 1.2 ? A.v * 1.2 : A.v * (0.7 + 0.3 * R()),
-        ra = clamp((d - a.ring) * 3.2, -1, 1);
+      const ring = a.ring + (L.feuer ? 0.55 : 0),
+        v = d > 1.2 + ring ? A.v * 1.2 : A.v * (0.7 + 0.3 * R()),
+        ra = clamp((d - ring) * 3.2, -1, 1);
       steuer(
         a,
         (dx * ra + dy * a.dreh * (1 - Math.abs(ra) * 0.6)) * v + dy * a.js,
@@ -1570,11 +1732,13 @@ export const INSREIN = (() => {
         16,
         dt
       );
+      // (rather beside and below the lamp than above it: there is a roof, often – but a candle stands on a table: beside and above it)
+      if (L.tief ? a.z < L.z - 0.05 && a.vz < 0 && d < 1.1 : a.z > L.z + 0.26 && a.vz > 0) a.vz *= -0.4;
       if (d < 0.07) {
         // it hits the glass and drops
         a.vx = -dx * 0.6;
         a.vy = -dy * 0.6;
-        a.vz = -0.9;
+        a.vz = L.tief ? 0.7 : -0.9;
         a.stoss = (a.stoss || 0) + 1;
       }
       const g = W.boden(a.x, a.y) + 0.05;
@@ -1583,15 +1747,43 @@ export const INSREIN = (() => {
         a.vz = 0.6;
       }
       if (a.t <= 0) {
-        if (R() < 0.4) {
-          a.st = 'ruht';
-          a.t = 4 + R() * 12;
+        const r = R() < 0.45 && W.rast ? W.rast(a, L) : null;
+        if (r) {
+          a.rast = r;
+          a.st = 'zurRast';
+          a.t = 4;
         } else a.st = R() < 0.8 ? 'frei' : 'weg';
       }
+    } else if (a.st === 'zurRast') {
+      // to the wall beside the lamp, or down onto the ground
+      const r = a.rast,
+        h = A.lang * 0.2,
+        dx = r.x + r.n[0] * h - a.x,
+        dy = r.y + r.n[1] * h - a.y,
+        dz = r.z + r.n[2] * h - a.z,
+        d = hyp(dx, dy, dz) || 1e-6,
+        v = Math.min(A.v, 0.06 + d * 2.4);
+      drift(a.n, dt, 0.2, 0.5 * Math.min(1, d), R);
+      steuer(a, (dx / d) * v + a.n[0], (dy / d) * v + a.n[1], (dz / d) * v + a.n[2], 9, 16, dt);
+      if (d < 0.012) {
+        a.st = 'ruht';
+        a.t = 6 + R() * 22;
+        a.blick = [(R() - 0.5) * 0.9, (R() - 0.5) * 0.9, r.n[2] > 0.7 ? 0 : 1];
+      } else if (a.t <= 0) a.st = 'frei';
     } else if (a.st === 'ruht') {
-      // beside the lamp, wings flat
+      // beside the lamp, the wings laid back
+      const r = a.rast,
+        h = A.lang * 0.2;
       a.vx = a.vy = a.vz = 0;
-      if (a.t <= 0 || W.stoert(a, 0.5)) a.st = 'frei';
+      a.x = r.x + r.n[0] * h;
+      a.y = r.y + r.n[1] * h;
+      a.z = r.z + r.n[2] * h;
+      sitzt(a, r.n, a.blick, dt * 9);
+      if (a.t <= 0 || W.stoert(a, 0.5)) {
+        a.st = 'frei';
+        a.hd = Math.atan2(a.f[0], a.f[1]);
+        a.vz = 0.5;
+      }
     } else if (a.st === 'weg') heimwaerts(a, dt, W, A.v, 4);
     if (a.st !== 'ruht') {
       const hd = Math.atan2(a.vx, a.vy),
@@ -1617,7 +1809,7 @@ export const INSREIN = (() => {
       a.hx = a.x;
       a.hy = a.y;
       a.st = weib ? 'sitzt' : 'schwebt';
-      a.hoch = weib ? 0.03 + R() * 0.12 : 0.35 + R() * 1.2;
+      a.hoch = weib ? 0.02 + R() * 0.07 : 0.35 + R() * 1.2;
       a.an = R() < 0.7;
       a.t = 2 + R() * 9;
       a.glut = a.an ? 0.6 : 0;
@@ -1723,6 +1915,56 @@ export const INSREIN = (() => {
       }
     }
     a.blur += ((a.st === 'flug' ? 1 : 0) - a.blur) * Math.min(1, dt * 18);
+  }
+
+  // ---------------- a grasshopper ----------------
+  // it sits on a stalk or in the grass, turns a little, rubs its legs now and then; whoever comes near makes it leap – a flat bow of half a metre
+  // to a metre, away from one, the legs stretched – and it sits again
+  function huepfer(a, dt, W) {
+    const A = ARTEN[a.id],
+      R = W.R;
+    a.t -= dt;
+    a.laut = 0;
+    a.blur = 0;
+    if (a.st === 'frei') {
+      a.st = 'sitz';
+      a.t = 5 + R() * 25;
+      a.hoch = a.hoch === undefined ? 0.05 + R() * 0.16 : a.hoch;
+      a.z = W.boden(a.x, a.y) + a.hoch;
+      a.vx = a.vy = a.vz = 0;
+      a.auf = 0;
+    }
+    if (a.st === 'sitz') {
+      lage(a, a.hd, 0.18, 0, dt * 9);
+      if (R() < dt * 0.12) a.hd += (R() - 0.5) * 1.4;
+      const nah = W.stoert(a, 0.75 + a.muster * 0.45);
+      if (nah || a.t <= 0) {
+        // away from whoever comes, else just on
+        const w = nah ? Math.atan2(a.x - W.beob[0], a.y - W.beob[1]) + (R() - 0.5) * 1.5 : R() * TAU,
+          v = nah ? 1.5 + R() * 0.8 : 0.8 + R() * 0.7;
+        a.hd = w;
+        a.vx = Math.sin(w) * v;
+        a.vy = Math.cos(w) * v;
+        a.vz = nah ? 1.7 + R() * 0.9 : 1.1 + R() * 0.6;
+        a.st = 'sprung';
+        a.auf = 1;
+        a.spruenge = (a.spruenge || 0) + 1;
+      }
+    } else if (a.st === 'sprung') {
+      a.vz -= 9.81 * dt;
+      a.x += a.vx * dt;
+      a.y += a.vy * dt;
+      a.z += a.vz * dt;
+      lage(a, a.hd, clamp(a.vz * 0.25, -0.7, 0.8), 0, dt * 30);
+      const g = W.boden(a.x, a.y) + a.hoch;
+      if (a.z <= g && a.vz < 0) {
+        a.z = g;
+        a.hoch = 0.04 + R() * 0.17;
+        a.st = 'frei';
+      }
+    }
+    a.fl = 0;
+    a.v0 = A.v;
   }
 
   // ---------------- a dancing column of midges ----------------
@@ -1857,6 +2099,8 @@ export const INSREIN = (() => {
   const FLUG = {
     biene: immen,
     hummel: immen,
+    mauerbiene: immen,
+    wespe: immen,
     schwebfliege: schweb,
     mosaik: libelle,
     pracht: jungfer,
@@ -1866,8 +2110,285 @@ export const INSREIN = (() => {
     motte: nachtfalter,
     leucht: leuchten,
     marienkaefer: siebenpunkt,
+    heuschrecke: huepfer,
   };
+  // it touches something: no wings, the legs carry it
+  // a place on the outside of a crown, where one can still see who flies there: t { x, y, h, r } a tree (over 2.5 m high) or a shrub, i its number →
+  // [x, y, z over the ground, the way out]
+  function krone(t, i) {
+    const h01 = (a, b, c = 0) => {
+        const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+        return s - Math.floor(s);
+      },
+      a = h01(i, t.x) * TAU,
+      v = h01(i, t.y, 1),
+      z = t.h > 2.5 ? Math.min(t.h * 0.75, 1.5 + v * 2.6) : t.h * (0.35 + 0.55 * v),
+      q =
+        t.r *
+        (0.7 + 0.24 * h01(i, t.x, 2)) *
+        Math.sqrt(Math.max(0.15, 1 - Math.pow(Math.abs(z / t.h - 0.55) * 1.5, 2)));
+    return [t.x + Math.cos(a) * q, t.y + Math.sin(a) * q, z, [Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0.5]];
+  }
+
+  // the upright panes in a net of quads, two triangles each: P (three's attribute), X its index or null, m the 16 numbers of the mesh's matrix →
+  // [{ x, y, z (the middle, garden axes), n (outwards, by the way the triangles run), b, h (width, height) }]; what lies flat (light on the ground) is none
+  function scheiben(P, X, m) {
+    const L = [],
+      N = X ? X.count : P.count,
+      p = [0, 0, 0].map(() => [0, 0, 0]);
+    for (let i = 0; i + 5 < N; i += 6) {
+      const lo = [1e9, 1e9, 1e9],
+        hi = [-1e9, -1e9, -1e9];
+      for (let k = 0; k < 6; k++) {
+        const j = X ? X.getX(i + k) : i + k,
+          a = P.getX(j),
+          b = P.getY(j),
+          c = P.getZ(j),
+          q = [
+            m[0] * a + m[4] * b + m[8] * c + m[12],
+            -(m[2] * a + m[6] * b + m[10] * c + m[14]),
+            m[1] * a + m[5] * b + m[9] * c + m[13],
+          ];
+        if (k < 3) p[k] = q;
+        for (let e = 0; e < 3; e++) {
+          lo[e] = Math.min(lo[e], q[e]);
+          hi[e] = Math.max(hi[e], q[e]);
+        }
+      }
+      const u = [0, 1, 2].map(e => p[1][e] - p[0][e]),
+        v = [0, 1, 2].map(e => p[2][e] - p[0][e]),
+        n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
+        l = hyp(n[0], n[1], n[2]);
+      if (!(l > 1e-6) || Math.abs(n[2]) > 0.5 * l) continue;
+      const q = hyp(n[0], n[1]),
+        b = hyp(hi[0] - lo[0], hi[1] - lo[1]),
+        h = hi[2] - lo[2];
+      // (a pane closed in a draft is as small as nothing)
+      if (b < 0.15 || h < 0.15) continue;
+      L.push({
+        x: (lo[0] + hi[0]) / 2,
+        y: (lo[1] + hi[1]) / 2,
+        z: (lo[2] + hi[2]) / 2,
+        n: [n[0] / q, n[1] / q, 0],
+        b,
+        h,
+      });
+    }
+    return L;
+  }
+
+  // a flower of lawn and meadow is two cards that stand square to each other (bewuchs/bw_blume.js flPlant: the second turned by half a turn, then by a
+  // quarter): which way the picture runs on the first (s 0) or the second (s 1), from the first one's direction
+  const karte = (ux, uy, s) => (s ? [uy, -ux] : [ux, uy]);
+
+  // ---------------- where a plant's picture lies on the flowers' sheet ----------------
+  // bewuchs/bw_blume.js flBlatt: rows > 0 – all cells of one size, eight a row; 0 – the fine sheet of 8 × 12 cells: the wild flowers (0–63) in its upper
+  // eight rows, below them at half that size the bed plants (64–127, left) and the crops (128–191, right). [cells across, cells down, column, row]
+  const zelle = (c, rows) => {
+    const s = c % 8,
+      z = c >> 3;
+    if (rows > 0) return [8, rows, s, z];
+    return c < 64 ? [8, 12, s, z] : c < 128 ? [16, 24, s, z + 8] : [16, 24, s + 8, z];
+  };
+
+  // ---------------- the tips of what is cut out of a picture ----------------
+  // a tuft of grass is some strips with a picture of blades on them, clear in between: its highest corners hang in the air. The picture's opacity says what is
+  // to be seen: P, U, X three's attributes (corners, their places in the picture, the triangles or null), D = { n, A } the opacity, n × n numbers 0…255,
+  // the first row at v = 0. The highest place to be seen of each strip, apart from each other: [[x, y, z] …] in the mesh's own frame (y up)
+  function spitzen(P, U, X, D, zahl = 6) {
+    const N = X ? X.count : P.count,
+      K = [],
+      platz = w => Math.min(D.n - 1, Math.floor((w - Math.floor(w)) * D.n)),
+      zu = (u, v) => D.A[platz(v) * D.n + platz(u)] > 127;
+    let top = -1e9,
+      unten = 1e9,
+      ecke = -1e9;
+    for (let i = 0; i < P.count; i++) {
+      const y = P.getY(i);
+      if (y < unten) unten = y;
+      if (y > ecke) ecke = y;
+    }
+    for (let t = 0; t + 2 < N; t += 3) {
+      const a = X ? X.getX(t) : t,
+        b = X ? X.getX(t + 1) : t + 1,
+        c = X ? X.getX(t + 2) : t + 2,
+        ya = P.getY(a),
+        yb = P.getY(b),
+        yc = P.getY(c);
+      // (nothing down there would be taken)
+      if (Math.max(ya, yb, yc) < unten + (ecke - unten) * 0.4) continue;
+      const ua = U.getX(a),
+        ub = U.getX(b),
+        uc = U.getX(c),
+        va = U.getY(a),
+        vb = U.getY(b),
+        vc = U.getY(c),
+        kante = Math.max(Math.hypot(ub - ua, vb - va), Math.hypot(uc - ua, vc - va), Math.hypot(uc - ub, vc - vb)),
+        // as fine as the picture is there, sixteen steps at the most
+        m = Math.max(1, Math.min(16, Math.ceil((kante * D.n) / 1.5)));
+      let y = -1e9,
+        q0 = 0,
+        r0 = 0;
+      for (let i = 0; i <= m; i++)
+        for (let j = 0; j <= m - i; j++) {
+          const q = i / m,
+            r = j / m,
+            e = 1 - q - r,
+            h = e * ya + q * yb + r * yc;
+          if (h > y && zu(e * ua + q * ub + r * uc, e * va + q * vb + r * vc)) {
+            y = h;
+            q0 = q;
+            r0 = r;
+          }
+        }
+      if (y < -1e8) continue;
+      const e0 = 1 - q0 - r0;
+      K.push([e0 * P.getX(a) + q0 * P.getX(b) + r0 * P.getX(c), y, e0 * P.getZ(a) + q0 * P.getZ(b) + r0 * P.getZ(c)]);
+      top = Math.max(top, y);
+    }
+    K.sort((p, q) => q[1] - p[1]);
+    const L = [],
+      weit = (top - unten) * 0.12;
+    for (const q of K) {
+      if (L.length >= zahl || q[1] < unten + (top - unten) * 0.5) break;
+      if (L.every(o => Math.hypot(o[0] - q[0], o[2] - q[2]) > weit)) L.push(q);
+    }
+    return L;
+  }
+  // who visits somebody that rests (insekten.js besuche) comes for him, not for flowers: it is none of those that belong here, as long as it is on its way to
+  // him or sits there and the weather lets it
+  const gast = (a, L) => !!(a.besuch && a.site && a.site.art === 'besuch' && aktiv(a.id, L) > 0.1);
+
+  // ---------------- a ray against what is drawn ----------------
+  // the triangles round a point, cut out of the drawn meshes in slices of a millisecond (a house is one mesh of a hundred thousand of them: a ray against the
+  // whole would be felt). L: [{ P, X, m, c, r, von, bis, beide }] – P, X three's attributes, m the 16 numbers of the mesh's matrix, c and r the ball in
+  // the mesh's own frame, beide: it shows both its faces. weiter(ms) → true once all is cut out; strahl(…) then asks, in the garden's axes (z up)
+  function schnitt(L, uhr = () => performance.now()) {
+    const D = [],
+      B = [];
+    let i = 0,
+      j = -1;
+    function weiter(ms) {
+      const t1 = uhr() + ms;
+      for (; i < L.length && B.length < 60000; i++, j = -1) {
+        const q = L[i],
+          { P, X, m, c, r } = q,
+          x0 = c[0] - r,
+          x1 = c[0] + r,
+          y0 = c[1] - r,
+          y1 = c[1] + r,
+          z0 = c[2] - r,
+          z1 = c[2] + r,
+          det =
+            m[0] * (m[5] * m[10] - m[9] * m[6]) -
+            m[4] * (m[1] * m[10] - m[9] * m[2]) +
+            m[8] * (m[1] * m[6] - m[5] * m[2]);
+        for (j = j < 0 ? q.von : j; j + 2 < q.bis; j += 3) {
+          if ((j & 511) < 3 && uhr() > t1) return false;
+          const a = X ? X.getX(j) : j,
+            b = X ? X.getX(j + 1) : j + 1,
+            e = X ? X.getX(j + 2) : j + 2,
+            ax = P.getX(a),
+            bx = P.getX(b),
+            ex = P.getX(e);
+          if ((ax < x0 && bx < x0 && ex < x0) || (ax > x1 && bx > x1 && ex > x1)) continue;
+          const ay = P.getY(a),
+            by = P.getY(b),
+            ey = P.getY(e);
+          if ((ay < y0 && by < y0 && ey < y0) || (ay > y1 && by > y1 && ey > y1)) continue;
+          const az = P.getZ(a),
+            bz = P.getZ(b),
+            ez = P.getZ(e);
+          if ((az < z0 && bz < z0 && ez < z0) || (az > z1 && bz > z1 && ez > z1)) continue;
+          // into the garden: x, −Z, Y; a mirrored mesh has its triangles the other way round
+          const V = (x, y, z) =>
+            D.push(
+              m[0] * x + m[4] * y + m[8] * z + m[12],
+              -(m[2] * x + m[6] * y + m[10] * z + m[14]),
+              m[1] * x + m[5] * y + m[9] * z + m[13]
+            );
+          V(ax, ay, az);
+          if (det < 0) {
+            V(ex, ey, ez);
+            V(bx, by, bz);
+          } else {
+            V(bx, by, bz);
+            V(ex, ey, ez);
+          }
+          B.push(q.beide ? 1 : 0);
+        }
+      }
+      return true;
+    }
+    // from (x, y, z) towards (dx, dy, dz), at most weit metres, nothing nearer than ab: the first face turned to us { x, y, z, n, d } or null
+    function strahl(x, y, z, dx, dy, dz, weit, ab = 0) {
+      const l = hyp(dx, dy, dz) || 1;
+      dx /= l;
+      dy /= l;
+      dz /= l;
+      let best = weit,
+        n = null;
+      for (let k = 0, o = 0; k < B.length; k++, o += 9) {
+        const e1x = D[o + 3] - D[o],
+          e1y = D[o + 4] - D[o + 1],
+          e1z = D[o + 5] - D[o + 2],
+          e2x = D[o + 6] - D[o],
+          e2y = D[o + 7] - D[o + 1],
+          e2z = D[o + 8] - D[o + 2],
+          px = dy * e2z - dz * e2y,
+          py = dz * e2x - dx * e2z,
+          pz = dx * e2y - dy * e2x,
+          det = e1x * px + e1y * py + e1z * pz;
+        // (det > 0: its face to us)
+        if (B[k] ? Math.abs(det) < 1e-12 : det < 1e-12) continue;
+        const tx = x - D[o],
+          ty = y - D[o + 1],
+          tz = z - D[o + 2],
+          u = (tx * px + ty * py + tz * pz) / det;
+        if (u < 0 || u > 1) continue;
+        const qx = ty * e1z - tz * e1y,
+          qy = tz * e1x - tx * e1z,
+          qz = tx * e1y - ty * e1x,
+          v = (dx * qx + dy * qy + dz * qz) / det;
+        if (v < 0 || u + v > 1) continue;
+        const t = (e2x * qx + e2y * qy + e2z * qz) / det;
+        if (t < ab || t >= best) continue;
+        best = t;
+        const g = det < 0 ? -1 : 1;
+        n = [(e1y * e2z - e1z * e2y) * g, (e1z * e2x - e1x * e2z) * g, (e1x * e2y - e1y * e2x) * g];
+      }
+      if (!n) return null;
+      const h = hyp(n[0], n[1], n[2]) || 1;
+      return { x: x + dx * best, y: y + dy * best, z: z + dz * best, n: n.map(q => q / h), d: best };
+    }
+    // (ganz: nothing was left out – more than sixty thousand triangles are too many to ask)
+    return { weiter, strahl, zahl: () => B.length, ganz: () => i >= L.length };
+  }
+
+  const RUHT = new Set(['sitz', 'sitzt', 'ruht', 'zurRast', 'steigt', 'oben', 'land']);
+  // tall plants of lawn and meadow are not drawn right before the eye (bewuchs/bw_blume.js flPlant „nothing before the lens“): how near, by the height of the
+  // plant – a daisy or a clover never goes, one of 60 cm and more within 70 cm of its middle
+  const linse = h => 0.7 * sst(0.2, 0.6, h);
+  // b the eye, o a place on such a plant: fx, fy, fz its middle, fh its height; mehr: so much earlier than the program (m). Places without these (beds,
+  // shrubs, trees, tables) are always drawn
+  function vorLinse(b, o, mehr = 0.05) {
+    const r = o.fh > 0 ? linse(o.fh) : 0;
+    return r > 0 && hyp(b[0] - o.fx, b[1] - o.fy, b[2] - o.fz) < r + mehr;
+  }
+  // whoever is on the way to a flower that goes out of sight looks for another; who sits there flies on (a ladybird opens its wing cases first)
+  const UNTERWEGS = new Set(['zu', 'pruef', 'land', 'flug']);
+  function weiter(a) {
+    if (UNTERWEGS.has(a.st)) {
+      frei(a);
+      a.st = 'frei';
+    } else if (a.st === 'sitz') a.t = 0;
+    else if (a.st === 'steigt' || a.st === 'oben') {
+      a.t = a.st === 'oben' ? Math.min(a.t, 0.5) : 0.5;
+      a.st = 'oben';
+    }
+  }
   function schritt(a, dt, W) {
+    if (a.site && a.site.fh && W.vorn && W.vorn(a.site)) weiter(a);
     // long frames in small steps: a flight has corners a coarse step would cut
     let rest = Math.min(dt, 0.12);
     a.alter += rest;
@@ -1875,7 +2396,7 @@ export const INSREIN = (() => {
     while (rest > 1e-5 && !a.weg) {
       const h = Math.min(rest, 0.02);
       f(a, h, W);
-      if (W.haus && a.st !== 'sitz' && a.st !== 'ruht') wand(a, W.haus);
+      if (W.haus && !RUHT.has(a.st)) wand(a, W.haus);
       rest -= h;
     }
     return a;
@@ -1897,6 +2418,8 @@ export const INSREIN = (() => {
       zittern: 0.016,
       takt: 5,
     },
+    mauerbiene: { o: [1, 0.8, 0.5, 0.34, 0.2, 0.15, 0.09, 0.06], laut: 0.7, zittern: 0.014, takt: 8 },
+    wespe: { o: [1, 0.9, 0.7, 0.4, 0.3, 0.18, 0.12, 0.08, 0.05, 0.03], laut: 0.9, zittern: 0.02, takt: 8 },
     schwebfliege: { o: [0.9, 1, 0.34, 0.3, 0.12, 0.09, 0.05, 0.03], laut: 0.5, zittern: 0.006, takt: 9 },
     fliege: {
       o: [0.75, 1, 0.7, 0.52, 0.4, 0.28, 0.22, 0.14, 0.1, 0.08, 0.05, 0.04],
@@ -1911,7 +2434,7 @@ export const INSREIN = (() => {
       takt: 14,
     },
     marienkaefer: { o: [1, 0.6, 0.4, 0.3, 0.2, 0.1], laut: 0.2, zittern: 0.02, takt: 6 },
-    stechmuecke: { o: [1, 0.42, 0.2, 0.12, 0.05, 0.03], laut: 0.34, zittern: 0.02, takt: 6 },
+    stechmuecke: { o: [1, 0.42, 0.2, 0.12, 0.05, 0.03], laut: 0.2, zittern: 0.02, takt: 6 },
   };
   // loudness by distance (m) from the ear: a hand's breadth away full, at two metres a tenth, beyond four nothing
   const laut = d => (d > 5 ? 0 : (0.062 / (0.3 + d * d * 0.85)) * (1 - sst(3.2, 5, d)));
@@ -1926,6 +2449,11 @@ export const INSREIN = (() => {
     klima,
     lockt,
     neu,
+    zelle,
+    spitzen,
+    gast,
+    linse,
+    vorLinse,
     schritt,
     frei,
     trapez,
@@ -1941,6 +2469,11 @@ export const INSREIN = (() => {
     strasse,
     strasseSchritt,
     strasseOrt,
+    schnitt,
+    krone,
+    scheiben,
+    karte,
+    RUHT,
   };
 })();
 if (typeof window !== 'undefined') window.INSREIN = INSREIN;

@@ -127,7 +127,7 @@ with lib.browser() as b:
             waehle(k)
             E("GAME.shot()")
             vor = J(f"HU.alles('{k}')")
-            prog0 = E("GAME.R.info.programs.length")
+            prog0 = lib.progs_liste(pg)
             t0 = E("HU.text()")
             ck('the wash house has „Fenster und Türen“ with a small plan of its four walls, north up',
                bool(t0) and '1 Tür · 1 Fenster' in t0 and J("[...HU.svg().querySelectorAll('.gg-oe-txt')].map(t => t.textContent).sort()") == ['N', 'O', 'S', 'W'], json.dumps(t0, ensure_ascii=False)[:300])
@@ -199,7 +199,8 @@ with lib.browser() as b:
             bild('e_fenster_sued', k, (-2.4, -4.0, 1.8), (0, 0, 1.1))
             bild('f_innen', k, (-0.55, 0.85, 1.6), (0.6, -1.2, 1.25), 75)
             sicht('fuss')
-            ck('no new shader program', E("GAME.R.info.programs.length") <= prog0 + 0, f'{prog0} → {E("GAME.R.info.programs.length")}')
+            neu = lib.progs_neu(prog0, lib.progs_liste(pg))
+            ck('no new shader program', not neu, json.dumps([len(prog0), neu]))
             # another draft, and back
             E("GBAU.draft('B')")
             steps(3)

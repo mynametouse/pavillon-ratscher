@@ -52,7 +52,7 @@ HELP = """window.TST = {
   steh(x, y, yaw, pitch) { const P = GAME.P; if (P.mode !== 'walk') GBAU.view('walk'); P.x = x; P.y = y; P.feet = KERN.ground(x, y) || 0; P.yaw = yaw; P.body = yaw; P.pitch = pitch; P.vz = 0; GAME.setView3(false); },
   west(y) { const b = GPLAN.site().boundary; let best = 1e9; for (let i = 0; i < b.length; i++) { const p = b[i], q = b[(i + 1) % b.length]; if ((p[1] > y) !== (q[1] > y)) best = Math.min(best, p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1])); } return best; },
   frei(x, y) { const s = GPLAN.site(); return GBREGELN.inP([x, y], s.boundary) && !s.buildings.some(b => GBREGELN.inP([x, y], b.foot)); },
-  progs: () => (GAME.R.info.programs || []).length,
+  progs: () => (GAME.R.info.programs || []).filter(p => !p.pavAnkunft).length, // (without what comes later on purpose, as lib.progs_liste counts)
   akte: () => KERN.events().filter(e => e.name === 'act').length,
   geist() { const S = GGGEIST.S, z = GGGRIFF.S.ziel; return { an: S.an, art: S.art, id: S.id, x: S.x, y: S.y, az: S.az, lv: S.lv, text: S.text, zeile: S.zeile, name: S.name, mass: S.mass, preis: S.preis,
     tris: S.tris, ms: S.ms, baut: S.baut, legt: S.legt, prueft: S.prueft, ziel: z, sichtbar: !!(GGGEIST.gruppe && GGGEIST.gruppe.visible), fehler: [GGGEIST.S.fehler, GGGRIFF.S.fehler].filter(Boolean) }; },
