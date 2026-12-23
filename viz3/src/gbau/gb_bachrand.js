@@ -64,7 +64,6 @@ export const GBBACHRAND = (() => {
         else if (w < 0.11) setz('dotterblume', t2, q + 0.1, 0.7 + 0.3 * rnd(k, 24), k);
         else if (w < 0.135) setz('vergissmeinnicht', t2, q + 0.18, 0.55 + 0.25 * rnd(k, 25), k);
         else if (w < 0.15) setz('farn', t2, q + 0.5, 0.55 + 0.25 * rnd(k, 26), k);
-        else if (w < 0.17) setz('moos', t2, q + 0.1 + 0.3 * rnd(k, 27), 0.45 + 0.5 * rnd(k, 28), k);
       }
       Z.kiesel(kl, { moos: 0.35 });
       // the slope above: long grass nobody mows – dense in drifts, thinner and lower towards the lawn (on the garden's side sooner than over there)
@@ -113,7 +112,7 @@ export const GBBACHRAND = (() => {
             b = Math.min(a, 1.45);
           setz(art, t2, b, 0.6 + 0.3 * rnd(k, 11), k);
           setz(art, t2 + 0.24, b + 0.1, 0.5 + 0.25 * rnd(k, 12), k + 1);
-        } else if (w < 0.24 && sh) setz('moos', t2, a, 0.5 + 0.5 * rnd(k, 13), k);
+        }
       }
     }
     // roots: where a tree stands near, the water has washed some of its roots free – they run along the edge, dip into the soil and come out again
