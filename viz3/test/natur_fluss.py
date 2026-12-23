@@ -39,7 +39,7 @@ MEHR = r"""(() => {
     stil_vogel: { name: 'Stil-Garten im Planer', hin: () => { idee({ gestalt: 'bauerngarten', seed: 2, organ: false, zeit: 60000 }); GG.ansicht('vogel', { ganz: true }); }, ruhe: 4000, bewege: dreh(50) },
     stil_fuss: { name: 'Stil-Garten zu Fuß', hin: () => { planer(false); fuss(); }, ruhe: 1500, bewege: dreh(60) },
     stil_abend: { name: 'Stil-Garten am Abend, 21:40', hin: () => { uhr(1300); fuss(); }, ruhe: 1500, bewege: dreh(60), weg: () => { uhr(840); leeren(); } },
-    fertig_vogel: { name: 'fertiger Garten im Planer', hin: () => { planer(true); if (window.GGFERTIG) GGFERTIG.zeige('familiengarten'); else idee({ themen: { familie: 1, natur: 0.6 }, seed: 3, zeit: 60000 }); }, ruhe: 7000, bewege: dreh(50) },
+    fertig_vogel: { name: 'fertiger Garten im Planer', hin: () => { planer(true); if (window.GGFERTIG) GGFERTIG.zeige('familiengarten'); else idee({ themen: { familie: 1, natur: 0.6 }, seed: 3, zeit: 60000 }); }, ruhe: 7000, bis: () => !(window.GGFERTIG && GGFERTIG.stand.laeuft), bewege: dreh(50) },
     fertig_fuss: { name: 'fertiger Garten zu Fuß', hin: () => { planer(false); fuss(); }, ruhe: 1500, bewege: dreh(60) },
     fertig_abend: { name: 'fertiger Garten am Abend mit Lichtern', hin: () => { uhr(1300); fuss(); }, ruhe: 2000, bewege: dreh(60), weg: () => { uhr(840); leeren(); } },
     regen: { name: 'Regen im Garten', hin: () => { WETTER.preset('regen'); WETTER.snap && WETTER.snap(); garten(); }, ruhe: 2000, bewege: dreh(60), weg: () => WETTER.preset(null) },
