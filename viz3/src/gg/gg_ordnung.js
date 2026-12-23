@@ -210,6 +210,11 @@ export const GGORD = (() => {
     'lichterkette-frei': 'dinge/licht',
     'lichterkette-frei:wimpel': 'dinge/deko',
     insektenhotel: 'dinge/tiere',
+    nistkasten: 'dinge/tiere', // natur-tierchen
+    futterhaus: 'dinge/tiere',
+    laubhaufen: 'dinge/tiere',
+    steinhaufen: 'dinge/tiere',
+    igelhaus: 'dinge/tiere',
     // the loose things
     regentonne: 'dinge/wasser',
     sonnenschirm: 'dinge/sitzen',
@@ -397,6 +402,22 @@ export const GGORD = (() => {
     ['zelt', 'zelt tipi jurte'],
     ['bett schlafen uebernachten', 'bett schlaf'],
     ['haengematte liegen', 'haengematte liege'],
+    // the second wave (V23c)
+    ['zipline seilrutsche', 'seilbahn'],
+    ['kino leinwand beamer film', 'freiluftkino'],
+    ['boccia petanque', 'boule'],
+    ['kugelbahn murmeln', 'murmelbahn'],
+    ['schleuder', 'katapult'],
+    ['outdoorkueche sommerkueche gartenkueche', 'aussenkueche kuechenmodul'],
+    ['baumstamm holzscheibe stirnholz', 'stamm hirnholz baumscheibe'],
+    ['bauwagen zirkuswagen wohnwagen', 'schaeferwagen'],
+    ['fasssauna saunafass', 'fass sauna'],
+    ['wassermuehle muehlrad', 'wasserrad'],
+    ['bachufer ufer', 'bach ufer wasser'],
+    ['wegzeichen schild', 'wegweiser'],
+    ['vogelhaus vogelhaeuschen meisenkasten brutkasten', 'nistkasten vogelfutterhaus'],
+    ['igel', 'igelhaus laubhaufen'],
+    ['eidechse blindschleiche', 'lesesteinhaufen trockenmauer'],
   ];
   const norm = t =>
     String(t || '')
@@ -683,7 +704,7 @@ export const GGORD = (() => {
   const LEISTE = new Set(['jahreszeit']);
   // the picture on the tile of a group: a card one recognizes it by at 86 px width (else the first card that has a picture)
   const TITEL = {
-    Obstbäume: 'walnuss-nr26',
+    Obstbäume: 'apfel-rebella', // natur-baeume: its card shows the fruit now
     'Beeren und Nüsse': 'gartenerdbeere',
     Kräuter: 'salbei',
     Blumen: 'phlox',
@@ -696,7 +717,6 @@ export const GGORD = (() => {
   // ---------------------------------------------------------------- the properties ----------------------------------------------------------------
   // sections of other modules that bring no line of their own (`falt`) and are not what one looks for first: one line until it is clicked
   const TEIL = {
-    'last-gut': { name: 'Schnee und Sturm', wert: 'hält' }, // (what does not hold has its own section, high up and open)
     tierchen: { name: 'Wen das anlockt' },
     tagebuch: { name: 'Bautagebuch' },
   };

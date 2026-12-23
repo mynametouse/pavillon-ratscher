@@ -52,7 +52,9 @@ export const GBECHT = (() => {
     if (f === bild || !MATERIAL) return;
     bild = f;
     const w = Math.min(1, Math.max(0, sun.intensity / 2.6));
-    MATERIAL.uniforms.s.value = S.s = (TIEF + (SONNE - TIEF) * w) / A0;
+    const ST = window.STIMMUNG; // natur-stimmung: under the ground mist the shade on the ground pales
+    MATERIAL.uniforms.s.value = S.s =
+      ((TIEF + (SONNE - TIEF) * w) / A0) * (ST ? 1 - 0.75 * Math.min(1, ST.S.nebel * 1.4) : 1);
     // another day (the season's leaves): the garden of today's shade anew, after this frame
     if (HEUTE.mesh && tag() !== HEUTE.tag) setTimeout(heute, 0);
     // the planner's plants hidden („Vorher“, the planner's switch): their shade with them

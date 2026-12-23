@@ -62,8 +62,20 @@ export const GPJDAT = {
       q: 'eigen',
     },
   },
-  // lawns and meadows: a large one takes less per m² (the mower is out anyway) – up to this size the full time, then to the power (own estimate)
-  GROSS: { m2: 60, hoch: 0.6 },
+  // lawns and meadows: a large one takes less per m² (the mower is out anyway) – up to m2 the full time, beyond it these minutes per m² and year in
+  // normal care: ten cuts at 0.08 min, twice what a push mower needs on an open field (anker.com: about 37 minutes for 1000 m²), two cuts of a meadow
+  // with raking at 0.2 (own estimate)
+  GROSS: { m2: 30, rasen: 0.8, wiese: 0.4 },
+  // the trees that stand today: how high their kind gets here and how much a young one grows a year (m; own estimates after the usual tree books;
+  // fruit trees are kept in shape with normal care); hecke: the bushes along the border when nobody cuts them
+  HEUTE: {
+    tree: { h: 24, je: 0.4 },
+    alder: { h: 24, je: 0.4 },
+    willow: { h: 12, je: 0.5 },
+    cherry: { h: 13, je: 0.3, obst: true },
+    apple: { h: 8, je: 0.15, obst: true },
+    hecke: { h: 6, je: 0.35 },
+  },
   // hours of single plants a year (own estimates but the fruit tree's)
   EINZELN: {
     obstbaum: { name: 'Obstbäume schneiden', h: [0.4, 1], mon: [2, 4, 3, 0, 0, 0, 1, 1, 0, 0, 0, 0], q: 'lwgS' },

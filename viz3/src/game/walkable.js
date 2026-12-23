@@ -355,7 +355,7 @@ export function doorCols() {
     if (!doorOn(d)) continue;
     if (d.kind === 'machine') continue;
     if (d.kind === 'slide') {
-      if (d.t < 0.5) C.push([...d.box, 'door']);
+      if (d.t < 0.5) C.push([...d.box, 'door', null, null, d.fr || null]); // natur-haeuser: fr – a sliding leaf in a turned house
       continue;
     }
     if (d.kind === 'flap') {

@@ -18,6 +18,7 @@ import { GB3D } from '../gbau/gb_3d.js';
 import { GGDATEN } from './gg_dinge_daten.js';
 import { GGBILDER } from './gg_dinge_bilder.js'; // natur-aussen
 import { GGSCHEIN } from './gg_dinge_schein.js'; // natur-aussen: flames that move, halos, sparks – and the lamps that light what is near
+import { INNENBILD, INNENMAT, INNENWELT } from './gg_dinge_innen_bild.js'; // natur-innen
 
 export const GGDINGE = (() => {
   const D = GGDATEN,
@@ -174,7 +175,8 @@ export const GGDINGE = (() => {
           k: p.k ?? 1,
           c: p.farbe ?? (p.rot ? 0xff7a30 : 0xffb468),
           fl: p.fl ?? (p.rot ? 0.3 : 0),
-          b: Math.max(0, o[2]),
+          b: p.b ?? Math.max(0, o[2]), // natur-innen: b – what hangs from the rafters or on a wall has no ground under it
+
           s: s(),
           vor: p.vor,
         });
@@ -333,6 +335,7 @@ export const GGDINGE = (() => {
   }
   // pictures drawn here when first used: dials of the sauna's gauges, striped cloth, a towel
   function bild(name) {
+    if (INNENBILD[name]) return INNENBILD[name](); // natur-innen
     const c = document.createElement('canvas'),
       q = c.getContext('2d'),
       rnd = D.zufall(name.length * 7 + 3);
@@ -449,9 +452,14 @@ export const GGDINGE = (() => {
     let m;
     // flames: plain, seen from both sides, always glowing (the program of the garden's curtains); embers and bulbs: dark until lit
     if (art === 'an') m = plain({ color: st.c, emissive: st.glow, emissiveIntensity: 2.4, roughness: 1, side });
-    else if (art === 'gl') m = plain({ color: st.c, roughness: 0.6, emissiveIntensity: 0, side });
+    else if (art === 'gl' && st.bildglut) {
+      // natur-innen: paper or a cloth shade – its picture, and the same picture for the light that comes through
+      const t = INNENBILD[st.bildglut]();
+      m = plain({ map: t, emissiveMap: t, roughness: 0.95, emissiveIntensity: 0, side });
+    } else if (art === 'gl') m = plain({ color: st.c, roughness: 0.6, emissiveIntensity: 0, side });
     else if (art === 'pal') m = st.zwei ? PAL.M.double : PAL.M.front;
-    else if (st.mat) m = (FOTO[st.mat] || (() => MAT.kvh))();
+    else if (st.mat)
+      m = (FOTO[st.mat] || INNENMAT[st.mat] || (() => MAT.kvh))(); // natur-innen: INNENMAT
     else if (st.bild)
       m = plain(
         Object.assign(
@@ -462,6 +470,26 @@ export const GGDINGE = (() => {
     else m = plain({ color: st.c, roughness: st.r ?? 0.85, metalness: st.me || 0, side });
     SMAT.set(key, m);
     return m;
+  }
+  // natur-innen: the cloths of a thing in the colours of a room's world (INNENWELT) – its materials exchanged, the geometry shared as ever; '' or
+  // 'natur': as they were
+  function farbwelt(g, welt) {
+    g.traverse(m => {
+      if (!m.isMesh || Array.isArray(m.material) || m.userData.flamme || m.userData.leucht) return;
+      let k = m.userData.stoff;
+      if (k === undefined) {
+        k = '';
+        for (const [q, v] of SMAT) if (v === m.material) k = q;
+        m.userData.stoff = k;
+      }
+      if (!k) return;
+      const b = SMAT.get(k),
+        n = INNENWELT.mat(welt, k, b) || b;
+      if (m.material !== n) {
+        m.material = n;
+        markDirty();
+      }
+    });
   }
   function baue(d, T = D.teile(d.id)) {
     const by = new Map(),
@@ -718,6 +746,7 @@ export const GGDINGE = (() => {
     platz,
     info,
     fuss, // natur-aussen
+    farbwelt, // natur-innen
     lichter: id => (PROTO.get(id) && PROTO.get(id).LI) || null, // natur-aussen: its flames, halos and lamps (tests)
     ausTeilen, // natur-aussen (and the two below)
     freigeben,

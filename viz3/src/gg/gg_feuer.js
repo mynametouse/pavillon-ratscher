@@ -21,6 +21,7 @@ import { GGDINGE } from './gg_dinge.js';
 import { GGINNEN } from './gg_innen.js';
 import { GGSCHEIN } from './gg_dinge_schein.js'; // natur-aussen
 import { GGABEND } from './gg_dinge_abend.js'; // natur-aussen
+import { GGINNENRAUM } from './gg_innen_raum.js'; // natur-innen
 import { GGRAUCH } from './gg_feuer_rauch.js'; // natur-verweilen
 export const GGFEUER = (() => {
   const S = { feuer: 0, aufguss: 0, puffs: 0, flammen: 0 };
@@ -457,7 +458,7 @@ export const GGFEUER = (() => {
     const o = KERN.where ? KERN.where() : null;
     for (const q of Q.values()) {
       if (!L(q.id)) {
-        Q.delete(q.key);
+        weg(q.key); // natur-innen: with its light – the lamp stayed on where the building had stood
         continue;
       }
       // the sauna's heat follows its fire: up to about 85 °C in 45 minutes (here quicker), down again when it is out; moisture fades
@@ -480,6 +481,23 @@ export const GGFEUER = (() => {
         }
         if (q.selbst) q.rest = Math.max(q.rest, 30);
       }
+      // natur-innen: so does the stove of a room whose evenings are meant to be cosy (o.il, gg/gg_innen_raum.js) – lit once an evening, one may let it go out
+      if (q.art === 'ofen' && q.i >= 0 && !q.sauna && !q.zuber) {
+        const w = GGINNENRAUM.ofen(L(q.id));
+        if (w && !q.zimmer) {
+          q.zimmer = true;
+          if (!q.brennt) {
+            q.holz = 1;
+            anzuenden(q.key);
+          }
+          q.selbst = true;
+        } else if (!w && q.zimmer) {
+          q.zimmer = false;
+          if (q.selbst && q.brennt) aus(q);
+          q.selbst = false;
+        }
+        if (q.selbst && q.brennt) q.rest = Math.max(q.rest, 30);
+      }
       if (!q.brennt) continue;
       q.rest -= dt;
       if (q.rest <= 0) {
@@ -501,7 +519,9 @@ export const GGFEUER = (() => {
         const w = welt(q, q.x, q.y, q.z),
           d = o && w ? Math.hypot(o[0] - w[0], o[1] - w[1]) : 99;
         if (w) [q.wx, q.wy] = w;
-        if (d < 9) klang('knistern', w);
+        // natur-klang: a fire that goes on, with its cracks (audio/klang.js); without it the short bursts as before
+        if (d < 14 && !(window.KLANG && window.KLANG.feuer(w, q.art === 'feuer' ? 'lagerfeuer' : 'ofen')) && d < 9)
+          klang('knistern', w);
         glut(q);
       }
     }

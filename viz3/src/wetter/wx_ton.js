@@ -5,6 +5,7 @@
 // low-pass that opens with the gusts, thunder as a crack and a long rolling rumble after the flash (distance by the delay). Built on the
 // first rain or wind, through the game's audio graph (audio/audio.js: surroundings and effects buses, the player's volumes); the engine
 // suspends everything while the page is hidden.
+import { LATE } from '../core/late.js';
 import { BASE } from '../core/head.js';
 import { audio } from '../audio/audio.js';
 export const WXTON = (() => {
@@ -98,12 +99,12 @@ export const WXTON = (() => {
     const windF = filt(ctx, 'lowpass', 500, 0.6);
     S.N = {
       ctx,
-      hiss: loop(ctx, nb, r.amb, [filt(ctx, 'highpass', 450), filt(ctx, 'lowpass', 6500, 0.5)]),
-      patter: loop(ctx, drops(ctx, 4, 650, 2600, 0.0011), r.amb, [filt(ctx, 'highpass', 700)]),
+      hiss: loop(ctx, nb, r.nat || r.amb, [filt(ctx, 'highpass', 450), filt(ctx, 'lowpass', 6500, 0.5)]),
+      patter: loop(ctx, drops(ctx, 4, 650, 2600, 0.0011), r.nat || r.amb, [filt(ctx, 'highpass', 700)]),
       roof: loop(ctx, drops(ctx, 4, 260, 900, 0.004), r.sfx, [filt(ctx, 'bandpass', 1100, 0.6)]),
-      wind: loop(ctx, bb, r.amb, [windF]),
+      wind: loop(ctx, bb, r.nat || r.amb, [windF]),
       windF,
-      whistle: loop(ctx, nb, r.amb, [filt(ctx, 'bandpass', 880, 9)]),
+      whistle: loop(ctx, nb, r.nat || r.amb, [filt(ctx, 'bandpass', 880, 9)]),
     };
     S.built = true;
   }
@@ -152,7 +153,7 @@ export const WXTON = (() => {
       N[name].rec = true;
     };
     if (kind === 'regen') {
-      swap('hiss', r.amb);
+      swap('hiss', r.nat || r.amb);
       if (N.patter) {
         try {
           N.patter.s.stop();
@@ -162,13 +163,13 @@ export const WXTON = (() => {
       }
     } else if (kind === 'starkregen') {
       // a downpour of its own, faded in over the steady rain as it gets heavier
-      N.heavy = loop(N.ctx, b, r.amb, []);
+      N.heavy = loop(N.ctx, b, r.nat || r.amb, []);
       N.heavy.rec = true;
     } else if (kind === 'dach') swap('roof', r.sfx);
     else if (kind === 'wind') {
       // the recorded storm through a low-pass that opens with the wind: a breeze is its distant murmur, a gale the full roar
       const f = filt(N.ctx, 'lowpass', 600, 0.5);
-      swap('wind', r.amb, [f]);
+      swap('wind', r.nat || r.amb, [f]);
       N.windF = f;
     }
     return true;
@@ -182,7 +183,7 @@ export const WXTON = (() => {
     // drumming on the roof and the open rain muffled; wind from a fresh breeze up, the gusts open the filter and raise it
     const lr = rain > 0.03 ? clamp(0.22 + 0.24 * Math.log2(1 + rain), 0, 1) * (p.drizzle ? 0.45 : 1) : 0;
     S.lv.rain = lr;
-    S.lv.roof = p.inside ? lr : 0;
+    S.lv.roof = p.inside && !(LATE.KLANG && LATE.KLANG.dachRegen()) ? lr : 0; // natur-klang: the garden's roofs by what covers them
     S.gust += ((p.gustK || 0) - S.gust) * Math.min(1, dt * 1.5);
     const w = wind + (Math.max(p.gust || 0, wind) - wind) * S.gust,
       lw = clamp((w - 4) / 14, 0, 1.4);
@@ -243,7 +244,7 @@ export const WXTON = (() => {
       g.gain.value = clamp(1.4 - d / 6000, 0.25, 1.2) * vol('donner');
       s.connect(f);
       f.connect(g);
-      g.connect(r.amb);
+      g.connect(r.nat || r.amb);
       s.start(t0);
       return true;
     }
@@ -254,7 +255,7 @@ export const WXTON = (() => {
     s.buffer = nb;
     s.connect(lp);
     lp.connect(g);
-    g.connect(r.amb);
+    g.connect(r.nat || r.amb);
     const L = clamp(1.3 - d / 7000, 0.3, 1.1),
       gg = g.gain;
     gg.setValueAtTime(0.0001, t0);

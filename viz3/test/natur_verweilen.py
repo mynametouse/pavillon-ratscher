@@ -54,14 +54,14 @@ HELF = """window.NV = {
       const w = Math.min(a[2], b[2]) * 2 - Math.abs(l - 5.5); if (!best || w > best.w) best = { x, y, l: +l.toFixed(2), w: +w.toFixed(2), az: NV.zu(a[0], a[1], b[0], b[1]), arten: [a[4], b[4]] }; }
     return best; },
   zeit(h) { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60; DN.update(true); },
-  progs: () => (GAME.R.info.programs || []).length,
+  progs: () => (GAME.R.info.programs || []).filter(p => !p.pavAnkunft).length, // (without what comes later on purpose, as lib.progs_liste counts)
   // the shader programs that came since merk(), each with the meshes drawn with it: wer() looks who uses which one now (called at every stop, for what one
   // rests with is put away again); the depth picture for a shadow belongs to nobody
   WER: new Map(), merk() { NV.P0 = new Set((GAME.R.info.programs || []).map(p => p.cacheKey)); },
   wer() { for (const S of [GAME.scene, GGBUCH.T && GGBUCH.T.g]) if (S) S.traverse(o => { for (const m of [].concat(o.material || [])) { const q = GAME.R.properties.get(m).programs; if (!q) continue;
       let n = o, name = ''; while (n && !name) { name = n.name; n = n.parent; }
       for (const k of q.keys()) { if (!NV.WER.has(k)) NV.WER.set(k, new Set()); NV.WER.get(k).add(name || m.name || m.type); } } }); },
-  neu() { NV.wer(); return (GAME.R.info.programs || []).filter(p => !NV.P0.has(p.cacheKey)).map(p => [p.name, ...[...(NV.WER.get(p.cacheKey) || [])].slice(0, 5)]); },
+  neu() { NV.wer(); return (GAME.R.info.programs || []).filter(p => !p.pavAnkunft && !NV.P0.has(p.cacheKey)).map(p => [p.name, ...[...(NV.WER.get(p.cacheKey) || [])].slice(0, 5)]); },
   // which controls can still be seen: children of the 3D panel with any opacity and size
   sichtbar: () => [...document.querySelectorAll('#p-3d > *')].filter(e => { const s = getComputedStyle(e), r = e.getBoundingClientRect(); return e.id !== 'stage' && !e.hidden && s.display !== 'none' && +s.opacity > 0.02 && s.visibility !== 'hidden' && r.width > 2 && r.height > 2; }).map(e => e.id || e.className),
   geh(x, y, tx, ty, pitch) { const P = GAME.P; P.x = x; P.y = y; P.feet = KERN.ground(x, y) || 0; P.yaw = NV.zu(x, y, tx, ty); P.body = P.yaw; P.pitch = pitch ?? -12; },

@@ -188,6 +188,45 @@ with lib.browser() as b:
            a['n'] == 2 and wort == 'Auf die Mauer setzen' and sitzt and sitzt['art'] == 'sit' and abs((sitzt['yaw'] - a['yaw'] + 180) % 360 - 180) < 3 and 1.1 < sitzt['hoch'] < 1.45 and not J("!!PLAY.seat"), json.dumps([a, wort, sitzt]))
         E(f"GBAU.remove({i})")
         steps(4)
+        # ---- where lines meet: two fences share a post, a hedge begins at the first one, a fence ends at the wall of the garage of today
+        def zieh(typ, P, o, b=0.12):
+            i = E(f"GGZEICHNEN.neu('{typ}', {json.dumps(P)}, {json.dumps(o)}, {{ b: {b} }})")
+            steps(4)
+            return i
+        EX = ZX + 3.2  # (further from the open workshop: its outline reached over the first fence, which then rightly ended there)
+        stoss = lambda i: J(f"(GBAU.state.items.find(q => q.id === {i}).o.stoss || null)")
+        a = zieh('zaun-frei', [[EX - 4, ZY], [EX, ZY + 0.2]], {'zaun': 'lattenzaun', 'h': 1.1})
+        c = zieh('zaun-frei', [[EX + 0.16, ZY + 0.3], [EX + 0.7, ZY + 4]], {'zaun': 'lattenzaun', 'h': 1.1})
+        d = zieh('hecke-frei', [[EX - 4, ZY], [EX - 4.4, ZY + 4]], {'hecke': 'schnitt', 'h': 1.2}, 0.6)
+        E("GG.waehle(null)")
+        steps(6)
+        # against the corner, from outside inwards
+        ecke = E(f"LT.geh({EX + 1.3}, {ZY - 0.9}, {EX - 1.1}, {ZY + 1.4})")
+        # (he slides along the pales then: what counts is that he is still outside)
+        wo = J('[GAME.P.x, GAME.P.y]')
+        durch = wo[0] < EX + 0.1 and wo[1] > ZY + 0.2
+        S1, S2 = stoss(c), stoss(a)
+        bild('stoss_ecke', EX + 1.9, ZY - 2.6, EX - 0.4, ZY + 0.4, zh=0.6, fov=52)
+        ck('two fences that meet share one post, the hedge takes the end of the fence into its leaves; nobody slips through at the corner',
+           bool(S1) and bool((S1.get('a') or {}).get('ohne')) and bool(S2) and (S2.get('a') or {}).get('k') == 'hecke' and not durch, json.dumps([S1, S2, ecke, wo]))
+        for i in (a, c, d):
+            E(f"GBAU.remove({i})")
+        steps(4)
+        # the side of the garage with the most room before it
+        G = J("""(() => { const S = GPLAN.site(), B = S.buildings.find(b => b.key === 'garage'); if (!B) return null; const P = B.foot, M = [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length]; let best = null;
+            P.forEach((p, i) => { const q = P[(i + 1) % P.length], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], l = Math.hypot(m[0] - M[0], m[1] - M[1]), n = [(m[0] - M[0]) / l, (m[1] - M[1]) / l], z = [m[0] + n[0] * 4, m[1] + n[1] * 4];
+              const frei = Math.min(...S.buildings.filter(b => b !== B).flatMap(b => b.foot.map(f => Math.hypot(f[0] - z[0], f[1] - z[1]))), GBREGELN.inP(z, S.boundary) ? 99 : 0); if (!best || frei > best.frei) best = { frei, m, n }; }); return best; })()""")
+        if G:
+            (mx, my), (nx, ny) = G['m'], G['n']
+            i = zieh('zaun-frei', [[mx + nx * 0.3, my + ny * 0.3], [mx + nx * 3.6, my + ny * 3.6]], {'zaun': 'lattenzaun', 'h': 1.1})
+            E("GG.waehle(null)")
+            steps(4)
+            # how far the fence's line ends before the wall
+            vor = E(f"(() => {{ const it = GBAU.state.items.find(q => q.id === {i}), W = GBLINIE.linie(GBKAT.opts(it.typ, it.o).f, 0.1, it.o.stoss), q = W.at(0), [x, y] = GB3D.toSite(GB3D.rotOf(it), q.x, q.y); return (x - {mx}) * {nx} + (y - {my}) * {ny}; }})()")
+            bild('stoss_garage', mx + nx * 2.4 - ny * 2.6, my + ny * 2.4 + nx * 2.6, mx + nx * 0.5, my + ny * 0.5, zh=0.7, fov=55)
+            ck('a fence that ends before the garage of today runs on to its wall and has its last post there', (stoss(i) or {}).get('a', {}).get('k') == 'haus' and 0.03 < vor < 0.2, json.dumps([stoss(i), round(vor, 3), G['frei']]))
+            E(f"GBAU.remove({i})")
+            steps(4)
         # ---- the adviser: along the whole curve
         i = E(f"GBAU.add('hecke-frei', {ZX}, {ZY}, {{ az: 90, o: {{ hecke: 'schnitt', h: 1.4, f: {f(0.7)} }} }})")
         steps(4)

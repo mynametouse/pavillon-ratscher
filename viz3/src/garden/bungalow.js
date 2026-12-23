@@ -30,6 +30,7 @@ import { HD } from './details_haus1_dinge.js'; // natur-haus1
 import { HS } from './details_haus1_stoff.js'; // natur-haus1
 import { WOHNEN } from './details_haus1_bungalow.js'; // natur-haus1
 import { FENSTERLICHT } from './details_haus1_licht.js'; // natur-haus1
+import { BDACH } from './bungalow_dach.js'; // natur-innen
 import {
   armchair,
   bareBulb,
@@ -365,7 +366,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   // floors, ceilings, the header where the old east wall was opened
   gB(g, -hx + T, hx - T, -hy + T, hy - T, z0, zf, KM.floor, { grain: 'x', cast: false });
   gB(g, -hx + T, AX1 - T, AY0 + T, -hy + T, z0, zf, KM.floor, { grain: 'x', cast: false });
-  gB(g, -hx + T, hx - T, -hy, hy - T, zw - 0.02, zw, KM.ceil, { grain: 'x', cast: false });
+  // natur-innen (Falko, 23.12.2026: „innen Schrägen haben müsste“): no flat ceiling here – the room is open up to the roof (garden/bungalow_dach.js)
   gB(g, -hx + T, AX1 - T, AY0 + T, -hy, za - 0.02, za, KM.ceil, { grain: 'x', cast: false });
   gB(g, -hx + T, AX1 - T, -hy - 0.06, -hy + 0.06, za - 0.07, zw - 0.02, KM.wall, { cast: false });
   // white trim: corner boards, windows with shutters, door linings
@@ -593,6 +594,22 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
         if (i >= seite) uv.setXY(i, p.getZ(i), p.getY(i) * jeHoehe);
         else uv.setXY(i, zw + p.getY(i), p.getX(i));
     }
+    // natur-innen: the body has no underside any more – that was the dark lid under which the room had its flat ceiling
+    {
+      const p = geo.attributes.position,
+        seite = geo.groups[1].start,
+        bleibt = [];
+      for (let i = 0; i < p.count; i += 3)
+        if (i < seite || [0, 1, 2].some(k => p.getY(i + k) > 1e-6)) bleibt.push(i, i + 1, i + 2);
+      for (const [k, q] of Object.entries(geo.attributes)) {
+        const A = new Float32Array(bleibt.length * q.itemSize);
+        bleibt.forEach((i, j) => {
+          for (let c = 0; c < q.itemSize; c++) A[j * q.itemSize + c] = q.array[i * q.itemSize + c];
+        });
+        geo.setAttribute(k, new THREE.BufferAttribute(A, q.itemSize));
+      }
+      geo.groups[1].count = bleibt.length - seite;
+    }
     const me = new THREE.Mesh(geo, [MATS.greenBoards, ROOF]);
     me.rotation.y = Math.PI / 2;
     me.position.copy(V(0, 0, zw));
@@ -768,6 +785,8 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
         }
     }
   });
+  // natur-innen: the same roof from inside – purlin, rafters, boards, ties, the gables up to the ridge
+  const DACH = BDACH.bauen({ g, r, hx, hy, T, L, zw, pitch, AX1 });
   // the open lean-to beyond the annex (east): the shingle roof on three posts, falling away from the annex; under it what is kept dry – old
   // window sashes leaning against the annex, boards, a blue tarpaulin bundle (photos 7222, 7223)
   {
@@ -1491,7 +1510,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     [xi0 + 0.1, 0.97, 1.45, 1.6]
   );
   // ---- the bare bulb in the middle of the room ----
-  const bulb = bareBulb(g, 0.1, -0.15, zw - 0.02, 1.9);
+  const bulb = bareBulb(g, 0.1, 0, DACH.z, 1.9); // natur-innen: it hangs from the ridge purlin
   // ---- lamps and places for the interactive part (garden/garten_in.js) ----
   const porchMat = bulbMat(0xfff2d6); // the porch lantern (built further down)
   const inLoc = (x, y, ox, oy, ex, ey2) => {
@@ -1579,7 +1598,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       key: 'bungalow',
       b,
       lx: 0.1,
-      ly: -0.15,
+      ly: 0,
       z: 1.86,
       mat: bulb,
       glow: 2.6,
@@ -1690,7 +1709,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   H.lwc(WAE, -hx, AX1, AY0 - 0.02, AY0 + T, 0, zaw + 0.3);
   H.lwc(WAN, AY0, -hy + T, AX1 - T, AX1 + 0.02, 0, zaw + 0.3);
   // ceilings as surfaces (like an upper floor): the shoulder camera stays below them, the walker never reaches them
-  lwalk(r, -hx + T, hx - T, -hy, hy - T, zw);
+  // (natur-innen: under the slopes of the room itself: garden/bungalow_dach.js)
   lwalk(r, -hx + T, AX1 - T, AY0 + T, -hy, za);
   lcol(r, KX - 0.02, xi1, 0.62, yi1, zf, kz + wt, 'kitchen');
   lcol(r, 0.53, KX, KY - 0.02, yi1, zf, kz + wt, 'kitchen');
@@ -2312,6 +2331,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     AY: AY0 + T,
     zw,
     za,
+    dach: DACH, // natur-innen
     KX,
     KY,
     kz,
@@ -2373,8 +2393,21 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   FENSTERLICHT.wache(b);
   // feat/einrichtung: the style layer hangs here (it moves with the building in the plan view)
   BUNG.anchor = siteGroup(b);
-  Object.assign(BUNG, { inside, xi0, xi1, yi0: -hy + T, yi1, zw, AX1, AY0, T, bulb: [0.1, -0.15, 1.9], R });
-  INSIDE.push({ b, hx, hy, ox: 0, oy: 0, z0: 0, z1: zw + 0.8, name: 'Bungalow' });
+  Object.assign(BUNG, {
+    inside,
+    xi0,
+    xi1,
+    yi0: -hy + T,
+    yi1,
+    zw,
+    AX1,
+    AY0,
+    T,
+    bulb: [0.1, 0, 1.9],
+    decke: DACH.hoehe,
+    R,
+  });
+  INSIDE.push({ b, hx, hy, ox: 0, oy: 0, z0: 0, z1: zr, name: 'Bungalow' });
   INSIDE.push({ b, hx: ANX.hx, hy: ANX.hy, ox: ANX.ox, oy: ANX.oy, z0: 0, z1: zaw + 0.6, name: 'Bungalow – Anbau' });
   FOOT.push({ b, hx: hx + 0.1, hy: hy + 0.1, ox: 0, oy: 0 });
   FOOT.push({ b, hx: ANX.hx + 0.1, hy: ANX.hy + 0.1, ox: ANX.ox, oy: ANX.oy });

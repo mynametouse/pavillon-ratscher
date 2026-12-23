@@ -67,11 +67,12 @@ with lib.browser() as b:
             if (!RASENECHT_IN(x, y) && Math.hypot(x - STREAM.bridgeGardenEnd[0], y - STREAM.bridgeGardenEnd[1]) > 3.5) n++; } return n; })()""".replace(
             'RASENECHT_IN(x, y)', "((x, y) => { let c = false; const G = STREAM.GARTEN; for (let i = 0, j = G.length - 1; i < G.length; j = i++) { const a = G[i], b = G[j]; if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; })(x, y)"))
         ck('no way leads through the fence (a hand’s breadth at the border at most)', aus < 12, str(aus))
-        # a wall: long grass beside it, and the grass grows up to it
+        # a wall: long grass beside it, and the grass grows up to it – where nothing stands or lies against it (natur-stauden clears the place of a thing:
+        # BWKARTE.dingAt 3; at the wooden house of today that is a good third of the walls)
         W = J("""(() => { const r = GRASS.footRects().find(q => q.pad && Math.abs(q.r.c[0] - BUILD.holzhaus.tf(...BUILD.holzhaus.rects[0].c0)[0]) < 0.01).r, a = (r.az * Math.PI) / 180; let hoch = 0, gras = 0, n = 0;
-            for (const s of [-1, 1]) for (let t = -r.hx; t < r.hx; t += 0.25) { const d = r.hy + 0.12, x = r.c[0] + Math.sin(a) * t - Math.cos(a) * s * d, y = r.c[1] + Math.cos(a) * t + Math.sin(a) * s * d; n++; hoch += BODENECHT.an(x, y)[2]; if (BWKARTE.codeAt(x, y) & 31) gras++; }
-            return { hoch: hoch / n, gras: gras / n }; })()""")
-        ck('along a wall the grass stands long, and it grows up to it', W['hoch'] > 0.3 and W['gras'] > 0.8, json.dumps(W))
+            for (const s of [-1, 1]) for (let t = -r.hx; t < r.hx; t += 0.25) { const d = r.hy + 0.12, x = r.c[0] + Math.sin(a) * t - Math.cos(a) * s * d, y = r.c[1] + Math.cos(a) * t + Math.sin(a) * s * d; if (BWKARTE.dingAt(x, y) > 2) continue; n++; hoch += BODENECHT.an(x, y)[2]; if (BWKARTE.codeAt(x, y) & 31) gras++; }
+            return { hoch: hoch / n, gras: gras / n, n }; })()""")
+        ck('along a wall the grass stands long, and it grows up to it', W['n'] >= 12 and W['hoch'] > 0.3 and W['gras'] > 0.8, json.dumps(W))
         # ---- June: a trodden place looks trodden
         zeit('sommer')
         E("GGANSICHT.geh('vogel', { sofort: true, ganz: true })")
@@ -104,6 +105,29 @@ with lib.browser() as b:
         w1 = [E(f"{WEAR}({p[0]}, {p[1]}, 0.6)") for p in (alt, neu)]
         ck('the greenhouse moved: a new worn doorstep, the map worked out again', J("BODENECHT.jetzt().n") > n0 and w1[1] > 0.6, json.dumps([w1, J("BODENECHT.jetzt()")]))
         E("GBAU.bestand('greenhouse', null)")
+        steps(12)
+        fertig()
+        # ---- planned things: a first faint track to a new house, none through a bed of a free form
+        n1 = J("BODENECHT.jetzt().n")
+        ids = J("""(() => { const add = (t, x, y, az) => { const p = LAGE.nach(x, y); return GBAU.add(t, p[0], p[1], { az: LAGE.az(az) }); };
+            const a = [add('laube', -6, -3, 90), add('beet-frei', 1, -11, 90)]; GG.waehle && GG.waehle(null); return a; })()""")
+        steps(30)
+        fertig()
+        G = J("""(() => { const L = GB3D.LIVE.get(IDS[0]), f = L.B.foot, a = (L.it.az * Math.PI) / 180, y = f.hy + (f.ver || 0) + 0.7, x = (f.door[0] + f.door[1]) / 2;
+            const tuer = [L.it.x + x * Math.sin(a) - y * Math.cos(a), L.it.y + x * Math.cos(a) + y * Math.sin(a)];
+            const P = GRASS.kahl().find(q => q.id === 'gbau:' + IDS[1]).P, m = P.reduce((s, p) => [s[0] + p[0] / P.length, s[1] + p[1] / P.length], [0, 0]);
+            let imBeet = 0; for (const p of P) for (const t of [0, 0.3, 0.6]) imBeet = Math.max(imBeet, BODENECHT.an(m[0] + (p[0] - m[0]) * t, m[1] + (p[1] - m[1]) * t)[1]);
+            return { tuer, imBeet, n: BODENECHT.jetzt().n }; })()""".replace('IDS', json.dumps(ids)))
+        w2 = E(f"{WEAR}({G['tuer'][0]}, {G['tuer'][1]}, 0.6)")
+        ck('a planned house gets a first faint track to its door, nobody walks through the planned bed', G['n'] > n1 and 0.08 < w2 < 0.6 and G['imBeet'] < 0.1, json.dumps([w2, G]))
+        E("GGANSICHT.geh('vogel', { sofort: true, ganz: true })")
+        steps(3)
+        mi = J("LAGE.nach(-1, -5)")
+        E(f"GAME.orbit(215, 42, 28, [{mi[0]}, {mi[1]}, 0])")
+        steps(5)
+        lib.shot(pg, OUT, 'juni_geplant')
+        for i in ids:
+            E(f"GBAU.remove({json.dumps(i)})")
         steps(12)
         fertig()
         # ---- October: fallen leaves

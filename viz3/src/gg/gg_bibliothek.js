@@ -19,6 +19,7 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBBAU } from '../gbau/gb_bau.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
+import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
 
 (() => {
   const { esc, eur, de, ic } = GG;
@@ -80,7 +81,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     if (!PREIS.has(k)) {
       let v = 0;
       try {
-        v = GBLISTE.summe(GBBAU.build(typ, o || {})).alles;
+        v = GBLISTE.summe(GBBAU.build(typ, GBBUDGET.solide(typ, o))).alles; // natur-budget: as it will stand
       } catch (e) {}
       PREIS.set(k, v);
     }

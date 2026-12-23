@@ -56,12 +56,18 @@ export const GGABEND = (() => {
       neu = true;
     }
   }
+  // natur-innen: this light knows no walls – what burns in a closed room nobody is in lights nothing (gg/gg_innen_fenster.js says which: f(p) → true)
+  let wand = null;
+  function hinterWand(f) {
+    wand = f;
+    neu = true;
+  }
   // which lamps the array holds: what is lit, taken together from afar until there is room
   function waehle() {
     neu = false;
     const c = [cam.position.x, cam.position.y, cam.position.z],
       G = REIN.gruppen(
-        [...L.values()].filter(l => l.an),
+        [...L.values()].filter(l => l.an && !(wand && wand(l.p))), // natur-innen: wand
         c,
         platz()
       );
@@ -243,6 +249,7 @@ export const GGABEND = (() => {
     V,
     melde,
     weg,
+    hinterWand, // natur-innen
     alle,
     sofort,
     istNacht,

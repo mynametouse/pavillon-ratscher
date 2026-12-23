@@ -58,6 +58,8 @@ ENG = {'zucchini': 0.6, 'kuerbis': 0.5}      # set closer in the picture: they a
 def rezept(e):
     """How an entry is set and seen: dreh – the camera stands so many degrees right of the thing's front; el – its elevation;
     fov – vertical field of view; gruppe – so many plants in a loose group; frei – the lawn's grass is taken away round it."""
+    if e['id'] in ('nistkasten', 'futterhaus'):
+        return dict(dreh=30, el=12 if e['id'] == 'nistkasten' else 14, fov=30, oben=0.7)   # natur-tierchen: what matters stands on a post
     if e['art'] == 'bestand':
         return dict(el=20, fov=30)
     if e['art'] == 'heute':
@@ -92,12 +94,17 @@ def rezept(e):
         return dict(dreh=18, el=7, fov=30)        # natur-aussen: one looks up to them
     if e['id'].startswith(('beet-frei', 'wiese-frei', 'huegel-frei')):
         return dict(dreh=30, el=25, fov=30)       # natur-flaechen: what grows and rises, seen from lower
+    if e['gruppe'] == 'Verrücktes':               # natur-spass: what is long is seen from its beginning, along its length
+        return {'seilbahn': dict(dreh=-66, el=12, fov=34), 'wackelbruecke': dict(dreh=48, el=16, fov=32), 'boulebahn': dict(dreh=205, el=27, fov=34),
+                'freiluftkino': dict(dreh=30, el=19, fov=34), 'katapult': dict(dreh=146, el=14, fov=32)}.get(e['id'], dict(dreh=30, el=15, fov=30))
     if e['id'] == 'wiese':
         return dict(dreh=35, el=24, fov=30)       # the flower meadow: its flowers seen from lower, else they are dots
     if e['id'].startswith('teich-frei'):
         return dict(dreh=30, el=30, fov=30)       # natur-flaechen: one looks over its plants into the water
     if e['fl']:
         return dict(dreh=35, el=40, fov=30)       # areas, pond, paths: from above
+    if e['gruppe'] == 'Aus dem eigenen Stamm' and not e['fl']:
+        return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 18, fov=30, frei=True)   # natur-hirnholz: low seats and tables would drown in the meadow
     if e['kind'] == 'klein':
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 20, fov=30)
     return dict(dreh=28, el=20, fov=30)           # buildings: from the front right, slightly above
@@ -133,7 +140,7 @@ window.BT = (() => {
     }
     for (const v of GBKAT.VORLAGEN) L.push({ art: 'vorlage', id: v.id, name: v.name });
     const db = GPLAN.data.db;
-    for (const p of db.list) L.push({ art: 'pflanze', id: p.id, name: M().fullName(p), schicht: p.schicht, form: p.form });
+    for (const p of db.list) L.push({ art: 'pflanze', id: p.id, name: M().fullName(p), schicht: p.schicht, form: p.form, obst: !!p.darstellung && p.darstellung.typ === 'obstbaum' }); // natur-baeume: obst
     for (const g of db.guilds) L.push({ art: 'gilde', id: g.id, name: g.name });
     const seen = new Set();
     for (const b of GPLAN.site().buildings) if (!seen.has(b.key)) { seen.add(b.key); L.push({ art: 'bestand', id: b.key, name: b.name, h: b.h }); }
@@ -510,6 +517,14 @@ window.BT = (() => {
     const front = o.blick + 180 - (rz.dreh || 0);
     let pts = setze(e, o.x, o.y, front, rz, o.blick);
     if (pts.length < 6) throw new Error('nichts zu sehen: ' + R.key);
+    if (rz.oben) {
+      // (natur-tierchen: only the upper part – from this share of its height – fills the picture)
+      let a = 1e9, b = -1e9;
+      for (let i = 2; i < pts.length; i += 3) { a = Math.min(a, pts[i]); b = Math.max(b, pts[i]); }
+      const q = [];
+      for (let i = 0; i < pts.length; i += 3) if (pts[i + 2] > a + (b - a) * rz.oben) q.push(pts[i], pts[i + 1], pts[i + 2]);
+      pts = q;
+    }
     // a first fit, then the thing's own middle is moved onto the place (porches, groups, guilds are not centred on their origin)
     let K = passe(pts, o.blick, rz.el, rz.fov, o.fuell[0], o.fuell[1]);
     if (rz.frei) {
@@ -540,7 +555,8 @@ window.BT = (() => {
     try {
       // on the floor of the furniture the box starts at the floor (no grass there); a small thing's box is at least 15 cm high
       // (a thing 2 cm deep on the wall keeps its own depth: a box of at least 30 cm would reach into the wall)
-      const cs = e.art === 'moebel' ? kasten(pts, K, true, BODEN_HOCH + 0.005, BODEN_HOCH + 0.15, front, 0.02) : kasten(pts, K, true);
+      const cs = e.art === 'moebel' ? kasten(pts, K, true, BODEN_HOCH + 0.005, BODEN_HOCH + 0.15, front, 0.02) : e.art === 'bau' && rz.frei ? kasten(pts, K, true, 0.02, 0.12) : kasten(pts, K, true); // (natur-hirnholz: a low thing on cleared lawn – its own box)
+      if (K.C[2] < 2.4) step(10); // (natur-hirnholz: the camera stands lower than the walker's eyes – without a step the second picture in a row comes from higher up)
       bild('kasten', K);
       const hull = huelle(cs), mk = maske('kasten', 'ohne', 60);
       let n = 0;
@@ -764,8 +780,9 @@ def urteil(R, e, rz):
     if R['mitte'] < 0.3 and R['imRahmen'] < (0.02 if duenn else 0.07):
         bad.append(f"nichts zu sehen (Mitte {R['mitte']}, im Rahmen {R['imRahmen']})")
     # nothing in front of the box that stands in its place
-    # (natur-aussen: a thing on the lawn stage stands clear by itself; its frame is laid tight round what is low, so the box reaches out of the picture)
-    if R.get('kasten') is not None and R['kasten'] < 0.965 and not e.get('rasen'):
+    # (natur-aussen: a thing on the lawn stage stands clear by itself; its frame is laid tight round what is low, so the box reaches out of the picture;
+    #  natur-hirnholz: on cleared lawn nothing can stand before it – only that the box is there)
+    if R.get('kasten') is not None and R['kasten'] < (0.4 if rz.get('frei') and e['art'] == 'bau' else 0.965) and not e.get('rasen'):
         bad.append(f"etwas steht davor (Kasten nur zu {round(R['kasten'] * 100)} % frei)")
     # framed as asked (the fit and the page's camera agree)
     fw, fh = R['fuell']
@@ -914,6 +931,8 @@ def main(argv):
                 todo = [e for e in todo if e['art'] + '-' + e['id'] in nur or e['id'] in nur]
             elif not a.neu:
                 todo = [e for e in todo if not os.path.exists(os.path.join(ziel, e['art'] + '-' + e['id'] + '.jpg'))]
+            if not nur:  # natur-baeume: a fruit tree's card shows its fruit and habit – drawn by tools/garten/obst_karten.mjs, here only when asked for by name
+                todo = [e for e in todo if not e.get('obst')]
             if a.erkunden and not nur and not a.gruppe and not a.art:
                 todo = []
             log(f'{len(todo)} Bilder zu rechnen' + (' (erkunden: nichts wird gespeichert)' if a.erkunden else ''))
@@ -923,6 +942,8 @@ def main(argv):
             # natur-aussen: so is the photo of the lawn on the stage – the first things for outside stood on black
             if any(e.get('rasen') for e in todo):
                 E("(async () => { const m = GB3D.mat('gel_rasen', {}); for (let i = 0; i < 250 && !(m.map && m.map.image && m.map.image.width); i++) await new Promise(r => setTimeout(r, 100)); BT.step(4); return !!(m.map && m.map.image); })()")
+            # natur-hirnholz: the pictures of cut wood are painted between frames – all of them before the first picture is taken
+            E('''(async L => { if (!window.GBHIRN3D) return false; for (const [t, o] of L) { const B = GBBAU.build(t, o); if (B) for (const p of B.parts) if (p.m.startsWith('hirn_')) GB3D.mat(p.m, {}); } await GBHIRN3D.bereit; return true; })(''' + json.dumps([[e.get('typ') or e['id'], e.get('o') or {}] for e in todo if e['art'] == 'bau']) + ')')
             def versuche_ding(e, rz, key):
                 # a catalogue thing, a group, a plant, a guild: set on the meadow; turned to other azimuths until nothing hides it
                 R, bad, used = None, ['nicht versucht'], None

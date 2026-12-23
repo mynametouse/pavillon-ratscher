@@ -1,8 +1,8 @@
 # natur-szenen: ready-made corners (gbau/gb_szenen*.js, gg/gg_szenen*.js) – shelf, preview, one click, one undo, every corner in every size;
-# :1 and :2 the pictures by day and in the evening, :karten the cards of the shelf; natur_aussen_bilder renders the library's pictures of four single
+# :1 and :2 the pictures by day and in the evening, :karten the cards of the shelf; natur_aussen_bilder renders the library's pictures of the single
 # things anew that have changed since (then: copy them to extra/garten-bilder, and this line goes)
 natur_szenen
 natur_szenen:1
 natur_szenen:2
 natur_szenen:karten
-natur_aussen_bilder:--nur+moebel-sz-tipi,moebel-sz-buch,moebel-sz-wiesendecke,moebel-sz-hackklotz
+natur_aussen_bilder:--nur+moebel-sz-tipi,moebel-sz-buch,moebel-sz-wiesendecke,moebel-sz-hackklotz,moebel-sz-kraeuterspirale,moebel-sz-brotzeit,bau-kompost
