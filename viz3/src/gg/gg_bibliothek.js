@@ -26,6 +26,7 @@ import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBBAU } from '../gbau/gb_bau.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
+import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
 
 (() => {
   const { esc, eur, de, ic } = GG;
@@ -142,9 +143,10 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
     }
   };
   // the rough price of a catalogue type as it comes (built once)
-  const PREIS = new Map();
+  const PREIS = new Map(),
+    wort = (typ, o) => typ + (o && Object.keys(o).length ? JSON.stringify(o) : '');
   function preis(typ, o) {
-    const k = typ + (o && Object.keys(o).length ? JSON.stringify(o) : '');
+    const k = wort(typ, o);
     if (!PREIS.has(k)) {
       let v = 0;
       try {
@@ -154,6 +156,41 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
     }
     return PREIS.get(k);
   }
+  // v26-zusammen: a card says what its thing costs, and for that the thing is built – all of a long shelf at its first opening, a second on a slow machine. The
+  // worker that draws the gardens works it out ahead, one after the other, once the start is through (not on a phone: it has no memory to spare). What it has not
+  // said yet when a shelf is opened is worked out there, as before.   GG.bibliothek.vorab: who has prices → [{ typ, o, solide, nimm(answer) }]
+  GG.bibliothek.vorab = [
+    () =>
+      GBKAT.TYPEN.filter(T => !T.ohneKarte)
+        .map(T => [T.id])
+        .concat(GBKAT.VORLAGEN.flatMap(V => V.items.map(([typ, , , , o]) => [typ, o])))
+        .map(([typ, o]) => ({
+          typ,
+          o,
+          solide: true,
+          nimm: r => PREIS.has(wort(typ, o)) || PREIS.set(wort(typ, o), r[0]),
+        })),
+  ];
+  let gefragt = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  function vorab() {
+    if (gefragt) return;
+    gefragt = true;
+    let n = 0;
+    const t = setInterval(() => {
+      const D = document.body.dataset,
+        P = window.PROGRAMME && window.PROGRAMME.S;
+      // (half a minute at the most: where the processor makes the pictures the start has no end)
+      if (++n < 60 && (D.ggFlug || D.ankommen || (P && (P.rest > 0 || P.offen > 0)))) return;
+      clearInterval(t);
+      const L = GG.bibliothek.vorab.flatMap(f => f());
+      GBENTWURF.preise(
+        L.map(({ typ, o, solide }) => ({ typ, o, solide })),
+        (i, r) => L[i].nimm(r)
+      );
+    }, 500);
+  }
+  KERN.on('gg:modus', d => d && d.on && vorab());
+  if (GG.on) vorab();
   const bauE = (T, gruppe) => ({
     id: T.id,
     art: 'bau',

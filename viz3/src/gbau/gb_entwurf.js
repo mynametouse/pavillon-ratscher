@@ -8,14 +8,16 @@
 //   GBENTWURF.bauten(items, tag)   the things of a garden built there too → hole(i, k): the build of thing i (k 0 for the garden, 1 for the plan) or null: build
 //                            it here (a promise); null: no worker. A long path, a house with all that is in it takes up to half a second, unpacking a few ms.
 //                            hole.halt(): the garden is not wanted any more
-//   GBENTWURF.stand          { faden, n, ms, vorab, bauten, fehler } for the tests
+//   GBENTWURF.preise(L, nimm)   v26-zusammen: what the things of L ({ typ, o, solide }) cost, worked out there: nimm(i, [eur, length, width, area]) one after the
+//                            other; what stays out is worked out on the page. false: no worker
+//   GBENTWURF.stand          { faden, n, ms, vorab, bauten, preise, fehler } for the tests
 import { BASE } from '../core/head.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBIDEEN } from './gb_ideen.js';
 import { GBGRUEN } from './gb_gruen.js';
 import { GBWIESENBILD } from './gb_wiesenbild.js';
 export const GBENTWURF = (() => {
-  const S = { n: 0, ms: 0, vorab: 0, bauten: 0, fehler: '' };
+  const S = { n: 0, ms: 0, vorab: 0, bauten: 0, preise: 0, fehler: '' };
   let W = null, // the worker; false: none here
     nr = 0,
     daten = null, // what it has: the plants …
@@ -201,11 +203,22 @@ export const GBENTWURF = (() => {
     hole.halt = () => W && !zu && frag({ halt: L.nr });
     return hole;
   }
+  function preise(L, nimm) {
+    if (!werk()) return false;
+    frag({ preise: L }, m => {
+      if (!m.mehr || !m.r) return;
+      S.preise++;
+      nimm(m.i, m.r);
+    });
+    bald();
+    return true;
+  }
   GBIDEEN.neben = zeichne;
   return {
     warm,
     ahne,
     bauten,
+    preise,
     get stand() {
       return Object.assign({ faden: !!W, offen: OFFEN.size }, S);
     },
