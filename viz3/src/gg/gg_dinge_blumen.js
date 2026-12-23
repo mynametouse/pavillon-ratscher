@@ -267,6 +267,26 @@ export const GGBLUMEN = (() => {
           R.r(-25, 25),
         ]);
       }
+    // a collar of foliage where the stems leave the vase: [picture (GGHILF.LAUB), how many, size from, to]
+    if (o.kragen) {
+      const [z, n, g0, g1] = o.kragen,
+        C = [];
+      for (let i = 0; i < n; i++) {
+        const a = i * 2.39996,
+          t = R.r(0.5, 1.2);
+        C.push([
+          mund[0] + cos(a) * rm * t,
+          mund[1] + sin(a) * rm * t,
+          mund[2] + R.r(0.0, 0.03),
+          90 - (a * 180) / Math.PI + R.r(-30, 30),
+          R.r(-14, 50),
+          R.r(g0, g1),
+          R.r(-45, 45),
+          R.r(0, 360),
+        ]);
+      }
+      K.karte('laubkarte', H.LAUB[z], C, { mitte: [mund[0], mund[1], mund[2] - 0.04] });
+    }
     for (const k of Object.keys(Bl)) K.blatt(...k.split('|'), Bl[k]);
   }
   // a sprig with leaves in pairs (eucalyptus, olive) from a to b, bending down by `haengt`
