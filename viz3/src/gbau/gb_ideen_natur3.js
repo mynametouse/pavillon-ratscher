@@ -1344,6 +1344,8 @@ export const GBIDNATUR3 = X => {
           if (!nahe(p) || W.flaechen.some(a => a.hof && inP(p, a.poly))) continue;
           // (v26-stimmig: nor in the hazel and elder of today)
           if ((W.L.site.busch || []).some(b => weit(b, p) < 0.55 * b[2])) continue;
+          // (v27-insel: nor where the main way passes the compost or the shed)
+          if (W.items.some(it => /^(kompost|schuppen)$/.test(it.typ) && weit([it.x, it.y], p) < 4.3)) continue;
           e = ding(W, ids, p[0], p[1], q.p, { st, spiel: 0.25, imBeet: true, klar: 0.1 });
           if (e) break;
         }
