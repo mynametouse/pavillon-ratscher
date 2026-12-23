@@ -11,7 +11,7 @@ doppelt gibt und was offen ist. Was ein Thema selbst kann, steht in seiner eigen
 | stauden | 15e052d | hand | 0ee1669 | jahre | 5e6c5b8 |
 | haeuser | a427611 | tagebuch | 694c7f4 | tierchen | 7c3f194 |
 | spass | dd45296 | last | 0ecc653 | gaeste | a2246e1 |
-| nah | 977e0be | stimmung | 86e84b6 | pfade | f927d7c |
+| nah | 977e0be | stimmung | 01e2b2b | pfade | f927d7c |
 | klang | 758b12b | innen | 79ca6e1 | hirnholz | b23e436 |
 
 Dazu neuere Stände von Themen aus V23b: linien d45c391, szenen 2d82c25, ideen 017beb5.
@@ -43,7 +43,7 @@ noch nicht gesehen hat, sieht zuerst dessen sechs und kommt mit „Noch mehr Neu
   weg (`GBSTAUDE.fruechte(false)`), jetzt auch bei Zucchini, Buschbohne und Erbse; sonst hingen sie doppelt und blieben nach dem Pflücken hängen.
 - **Eine Innenverkleidung.** Ein gedämmtes Haus (`budget`) ist innen schon verbrettert. `innen` legt dort keine zweite Schicht davor, sondern gibt der
   vorhandenen die gewählte Oberfläche; ein Eichenboden bleibt, solange man keinen anderen wählt.
-- **Regen klingt einmal.** `klang` rechnet den Regen nach Dach und Boden, der Ton aus `stimmung` schweigt dann.
+- **Regen klingt einmal.** `klang` rechnet den Regen nach Dach und Boden; `stimmung` hat seinen eigenen Ton abgegeben und lässt die Tropfen dort fallen, wo `klang` sie hören lässt.
 - **Preise der runden Häuser** (Schäferwagen, Jurte, Rundhaus, Teehaus, Baumhaus, Fass-Sauna) gelten nur in deren eigenen Listen (`hs` an der Zeile). Vorher traf der Preis für
   „Feldsteine“ (38 € das Stück, gemeint sind die großen im Fundament) auch die kleinen an Teich, Bachlauf, Quellstein, Staustufe und Feuerstelle: Ein Teich stand mit 1.310 € statt 440 € da, eine
   Feuerstelle mit 600 € statt 110 €, das Kürbis-Katapult mit 4.450 € statt 270 €. Ebenso Terrassendielen (Veranda) und Segeltuch (Freiluftkino), dort nur wenig.
@@ -53,9 +53,9 @@ noch nicht gesehen hat, sieht zuerst dessen sechs und kommt mit „Noch mehr Neu
   Wiese aus `jahre` sind in diese Karte übernommen; das Ufer behält seinen Bewuchs, auch wenn eine Wiese darüber geplant ist. Wenige Grasköpfe im Rasen wollten beide Themen; gezählt wird nur einmal.
 - **Blühkalender:** 35 Arten mehr mit Namen und Farbe, die Küchenkräuter zählen unter ihrem Gartennamen.
 - **Büschel vor den Füßen** (`nah`) weichen dem Trampelpfad von `boden` und den selbst gelaufenen Pfaden von `pfade`.
-- **Pfützen** (`stimmung`) stehen in Bauphase 0 auf den blanken Stellen der Trampelpfade statt auf Kieswegen, die es noch nicht gibt.
-- **Die weißen Scheiben auf dem Rasen** bei „Morgennebel“ und „Lampenabend“ (Befund von `auge`) sind die betauten Spinnennetze von `stimmung`: bis 60 cm groß, milchig, unbeleuchtet, und der
-  Tau kommt auch am späten Abend. Jetzt eine bis zwei Handbreit groß, zart, in der Dämmerung keine. Aus Bild und Code geschlossen, im Browser noch nicht nachgesehen.
+- **Pfützen** (`stimmung`) stehen in Bauphase 0 auf den blanken Stellen der Trampelpfade (Karte von `boden`), längs des Pfads. `stimmung` nahm dafür die Linien der Kieswege, die es
+  heute noch nicht gibt; dort ist Rasen.
+- **Die weißen Scheiben auf dem Rasen** (Befund von `auge`) waren die betauten Spinnennetze. `stimmung` hat sie selbst behoben (kaum Milch, nur im Morgenlicht), dieser Stand gilt.
 - **Feuer:** Rauch und Dampf aus V23b, dazu das durchgehende Knistern aus `klang`.
 - **Jurte:** Die Tragbalken reichen bis unter die äußeren Bodenbalken (bei 4,2 m Durchmesser hingen zwei in der Luft).
 - **Kleines:** Kohlblätter stecken im Spätherbst nicht mehr im Boden; Kräuter auf dem Dach des Rundhauses lassen sich nicht vom Boden aus ernten; die Schritte der
@@ -72,8 +72,8 @@ noch nicht gesehen hat, sieht zuerst dessen sechs und kommt mit „Noch mehr Neu
 
 ## Was es jetzt mehrfach gibt (für `ordnung`)
 
-- **Licht am Abend:** Fenster und Lampen von `stimmung` (`STIMLAMPEN`), Fensterlicht von `haus1`, `GGABEND`/`GGSCHEIN` von `aussen`, `HSCHEIN` von `haeuser`, `GGBACHLICHT` von
-  `bach`. Jedes für sich begrenzt, zusammen nie gemessen.
+- **Licht am Abend:** `GGABEND`/`GGSCHEIN` von `aussen` (Feuer und Gartenlicht), Fensterlicht von `haus1` und `haus2` (heute), `STIMLAMPEN` von `stimmung` (Hauslampen in der Dämmerung,
+  Scheiben geplanter Häuser), `HSCHEIN` von `haeuser`, `GGBACHLICHT` von `bach`. Jedes für sich begrenzt, zusammen nie gemessen.
 - **Lichterketten:** gerade, mit Pfosten, frei gezogen, im Glas und die der Gäste.
 - **Tau und Spinnennetze:** nah am Auge (`nah`) und über die Wiese (`stimmung`).
 - **Was gerade blüht:** Blühkalender (`ernte`), Band in „Jahre“ (öffnet den Kalender), Monatsblatt im Gartenbuch (`verweilen`).

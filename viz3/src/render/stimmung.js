@@ -23,8 +23,10 @@ import { STIMREIN } from './stimmung_rein.js';
 import { sky } from '../garden/env.js';
 export const STIMMUNG = (() => {
   const AUS = QS.has('nostimmung');
-  // M: the ground mist – x density per metre at its floor (0: none), y the floor's height (world y), z 1 / its thickness, w a slow drift (m)
-  // N: x how wet what lies open is (0–1), y how much snow lies, z the world height roofs begin at (above it whatever faces the sky is white)
+  // M: the ground mist – x its density per metre at the eye's height (0: none), y the height of its floor (world y), z 1 / its thickness,
+  //    w how high the eye stands above the floor, in thicknesses (x and w for each camera, below)
+  // N: x how wet what lies open is (0–1), y how much snow lies, z the world height roofs begin at (above it whatever faces the sky is
+  //    white), w a slow drift of the mist
   const M = new Float32Array([0, 0, 0.62, 0]),
     N = new Float32Array([0, 0, 0, 0]);
   const S = {
@@ -37,7 +39,9 @@ export const STIMMUNG = (() => {
     nebelMal: 1,
     sig: '',
     nebel: 0,
+    dichte: 0,
     tau: 0,
+    frisch: 0,
     nass: 0,
     boden: NaN,
   };
@@ -61,31 +65,34 @@ export const STIMMUNG = (() => {
     C.fog_fragment = C.fog_fragment.replace(
       'vec3 luftC =',
       `if ( stimM.x > 0.0 ) {
-		float stA = max( cameraPosition.y - stimM.y, 0.0 ) * stimM.z, stB = max( cameraPosition.y + vLuft.y - stimM.y, 0.0 ) * stimM.z, stD = stB - stA;
-		vec2 stP = cameraPosition.xz + vLuft.xz + stimM.w;
-		float stN = 0.62 + 0.38 * sin( stP.x * 0.13 + 1.7 * sin( stP.y * 0.071 ) ) * sin( stP.y * 0.17 + 1.3 * sin( stP.x * 0.053 ) );
-		float stT = stimM.x * stN * min( luD, 420.0 ) * exp( - stA ) * ( abs( stD ) > 0.02 ? ( 1.0 - exp( - stD ) ) / stD : 1.0 - 0.5 * stD );
+		float stD = max( cameraPosition.y + vLuft.y - stimM.y, 0.0 ) * stimM.z - stimM.w;
+		vec2 stP = ( cameraPosition.xz + vLuft.xz ) * vec2( 0.13, 0.17 ) + stimN.w;
+		float stW = sin( stP.y * 0.42 ), stN = 0.62 + 0.38 * sin( stP.x + 1.7 * stW ) * sin( stP.y + 1.3 * stW + 0.4 * stP.x );
+		float stT = stimM.x * stN * min( luD, 420.0 ) * ( abs( stD ) > 0.02 ? ( 1.0 - exp( - stD ) ) / stD : 1.0 - 0.5 * stD );
 		fogFactor = 1.0 - ( 1.0 - fogFactor ) * exp( - stT );
 	}
 	vec3 luftC =`
     );
-    // wet: what faces the sky most, walls a little – darker, glossier
+    // wet: what faces the sky most, walls a little – glossier, and darker as far as it soaks up water: gravel, soil and wood (rough, not
+    // green) by almost a half, leaves and paint hardly
     C[WET] += `
 #ifdef USE_FOG
-	if ( stimN.x > 0.003 ) {
-		float stU = stimN.x * ( 0.25 + 0.75 * smoothstep( 0.05, 0.75, dot( normal, viewMatrix[ 1 ].xyz ) ) );
-		diffuseColor.rgb *= 1.0 - 0.3 * stU;
-		roughnessFactor = mix( roughnessFactor, min( roughnessFactor, 0.34 ), 0.72 * stU );
-	}
-	// snow: wetter/wx_boden.js whitens the ground by letting it glow (an almost even grey) – flat, no shadow on
-	// it. Here that glow becomes the snow's own colour in the light there is; and above the eaves all that faces the sky carries some
-	if ( stimN.y > 0.003 ) {
-		float stE = emissive.r > 0.02 && emissive.r < 0.99 && abs( emissive.r - emissive.b ) < 0.07 && abs( emissive.r - emissive.g ) < 0.035 ? 1.0 : 0.0;
-		float stO = smoothstep( 0.35, 0.7, dot( normal, viewMatrix[ 1 ].xyz ) );
-		float stS = stimN.y * max( stE * ( 0.35 + 0.65 * stO ), stO * step( stimN.z, cameraPosition.y + vLuft.y ) );
-		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.8, 0.83, 0.88 ), stS );
-		roughnessFactor = mix( roughnessFactor, 0.72, stS );
-		totalEmissiveRadiance *= 1.0 - 0.94 * stE * stimN.y;
+	if ( stimN.x + stimN.y > 0.003 ) {
+		float stO = dot( normal, viewMatrix[ 1 ].xyz );
+		float stU = stimN.x * ( 0.25 + 0.75 * smoothstep( 0.05, 0.75, stO ) );
+		float stG = clamp( 4.0 * ( diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) ) / ( diffuseColor.g + 0.001 ), 0.0, 1.0 );
+		diffuseColor.rgb *= 1.0 - stU * ( 0.12 + 0.34 * smoothstep( 0.5, 0.85, roughnessFactor ) * ( 1.0 - stG ) );
+		roughnessFactor = mix( roughnessFactor, min( roughnessFactor, 0.3 ), 0.8 * stU );
+		// snow: wetter/wx_boden.js whitens the ground by letting it glow (an almost even grey) – flat, no shadow on it. Here that glow
+		// becomes the snow's own colour in the light there is; and above the eaves all that faces the sky carries some
+		if ( stimN.y > 0.003 ) {
+			float stE = emissive.r > 0.02 && emissive.r < 0.99 && abs( emissive.r - emissive.b ) < 0.07 && abs( emissive.r - emissive.g ) < 0.035 ? 1.0 : 0.0;
+			stO = smoothstep( 0.35, 0.7, stO );
+			float stS = stimN.y * max( stE * ( 0.35 + 0.65 * stO ), stO * step( stimN.z, cameraPosition.y + vLuft.y ) );
+			diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.8, 0.83, 0.88 ), stS );
+			roughnessFactor = mix( roughnessFactor, 0.72, stS );
+			totalEmissiveRadiance *= 1.0 - 0.94 * stE * stimN.y;
+		}
 	}
 #endif
 `;
@@ -109,6 +116,8 @@ export const STIMMUNG = (() => {
     stS: { value: new Float32Array([0, 0, 0]) },
     stN: { value: 0 },
     stF: { value: new Float32Array([0.6, 0.6, 0.6]) },
+    // the shower that has just passed: how dark it stands opposite the sun
+    stR: { value: 0 },
   };
   {
     const m = DN.skyMat,
@@ -118,11 +127,12 @@ export const STIMMUNG = (() => {
       m.fragmentShader = m.fragmentShader
         .replace(
           'void main(){',
-          `uniform float stK, stN; uniform vec3 stH, stG, stZ, stS, stF;
+          `uniform float stK, stN, stR; uniform vec3 stH, stG, stZ, stS, stF;
      vec3 stHimmel(vec3 c, vec3 d, vec3 sd){
        float u = max(d.y, 0.0), a = 0.5 + 0.5 * dot(normalize(d.xz + vec2(1e-5)), normalize(sd.xz + vec2(1e-5))), s = max(dot(d, sd), 0.0);
        if (stK > 0.002) { vec3 t = mix(mix(stG, stH, a * a * a), stZ, smoothstep(0.02, 0.6, u)); c *= mix(vec3(1.0), t, stK);
          c += stS * (0.5 * pow(s, 9.0) + 1.1 * pow(s, 70.0)) * (1.0 - 0.6 * u); }
+       if (stR > 0.0) c *= mix(vec3(1.0), vec3(0.32, 0.38, 0.47), stR * (1.0 - smoothstep(0.03, 0.42, a)) * (1.0 - smoothstep(0.35, 0.95, u)));
        if (stN > 0.0) c = mix(c, stF, 1.0 - exp(-stN / max(d.y, 0.012)));
        return c; }
      void main(){`
@@ -162,21 +172,29 @@ export const STIMMUNG = (() => {
     setze(STIMFARBE.l, [1, 1, 1]);
     HU.stK.value = 0;
     HU.stN.value = 0;
+    HU.stR.value = 0;
     setze(HU.stS.value, [0, 0, 0]);
-    M[0] = 0;
+    M[0] = S.dichte = 0;
     N[0] = N[1] = 0;
     ecken(0);
     S.L = null;
-    S.nebel = S.tau = S.nass = 0;
+    S.nebel = S.tau = S.nass = S.frisch = 0;
   }
   // ---- the light of the moment (DN.hook.look, after the weather's): L the look, s the sky's state, before they are applied ----
   const vorher = DN.hook.look;
   function blick(L, s) {
     if (vorher) vorher(L, s);
-    if (!aktiv()) {
+    // (an error here must not take the weather with it: time/daynight.js lets go of a hook that throws)
+    try {
+      if (aktiv()) stimme(L, s);
+      else neutral();
+    } catch (e) {
+      console.warn('Stimmung', e);
+      S.an = false;
       neutral();
-      return;
     }
+  }
+  function stimme(L, s) {
     const q = STIMREIN.lage(frage(s));
     S.L = q;
     L.sunC.r *= q.sonne[0];
@@ -190,6 +208,9 @@ export const STIMMUNG = (() => {
     L.tint[0] *= 1 - 0.09 * q.tief;
     L.tint[1] *= 1 - 0.02 * q.tief;
     L.tint[2] *= 1 + 0.1 * q.tief;
+    // … and in the blue hour the photographed dusk is violet: towards the blue
+    L.tint[0] *= 1 - 0.27 * q.blau;
+    L.tint[1] *= 1 - 0.02 * q.blau;
     // moonlight one can find one's way by
     s.moonI *= 1 + 1.6 * q.nacht;
     s.env *= 1 + 0.5 * q.nacht;
@@ -221,8 +242,10 @@ export const STIMMUNG = (() => {
       if (Number.isFinite(z)) S.boden = z;
     }
     M[1] = (Number.isFinite(S.boden) ? S.boden : 0) - 0.25;
-    M[0] = S.nebel < 0.01 ? 0 : 0.045 * S.nebel;
+    S.dichte = S.nebel < 0.01 ? 0 : 0.045 * S.nebel;
     S.tau = q.tau;
+    S.frisch = q.frisch;
+    HU.stR.value = WETTER.S.preset && WETTER.S.rec && WETTER.S.rec.BOGEN ? q.frisch : 0;
     ecken(S.nebel);
   }
   // the darkened corners (N8AO) are laid over the finished picture, mist and all: in the mist they fade with it
@@ -235,12 +258,15 @@ export const STIMMUNG = (() => {
     if (Math.abs(c.intensity - v) > 0.02) c.intensity = v;
   }
   if (!AUS) DN.hook.look = blick;
-  // the mist in front of the sky: what of it lies above the eye (the sky is the first thing drawn, for each camera)
+  // for each camera (the sky is the first thing it draws): how deep its eye stands in the mist – worked out once here instead of for every
+  // point of the picture –, and what of the mist lies above it, in front of the sky
   if (S.himmel && sky) {
     const prev = sky.onBeforeRender;
     sky.onBeforeRender = function (r, sc, c, ...rest) {
       prev.call(this, r, sc, c, ...rest);
-      HU.stN.value = M[0] ? (M[0] / M[2]) * Math.exp(-Math.max(0, c.matrixWorld.elements[13] - M[1]) * M[2]) : 0;
+      M[3] = Math.max(0, c.matrixWorld.elements[13] - M[1]) * M[2];
+      M[0] = S.dichte * Math.exp(-M[3]);
+      HU.stN.value = M[0] / M[2];
     };
   }
   const bump = () => {
@@ -260,15 +286,16 @@ export const STIMMUNG = (() => {
     }
     if (!an) return;
     // the mist drifts a hand's breadth a second with the air – seen in the pictures drawn anyway, it never asks for one
-    if (M[0]) M[3] = (M[3] + Math.min(vt, 1) * 0.12) % 3600;
-    // wet: not indoors (what one stands in is dry), not under snow
-    const n = (audio.inside && audio.inside()) || P.mode === 'top' ? 0 : WETTER.S.wet * (1 - WETTER.S.snowC);
-    const sn = P.mode === 'top' ? 0 : WETTER.S.snowC;
+    if (S.dichte) N[3] = (N[3] + Math.min(vt, 1) * 0.016) % 628.3;
+    // wet: not indoors (what one stands in is dry), not under snow; snow on what is high up: not indoors either (an upper floor stays bare)
+    const drin = !!(audio.inside && audio.inside()),
+      n = drin ? 0 : WETTER.S.wet * (1 - WETTER.S.snowC),
+      sn = WETTER.S.snowC;
     if (Math.abs(sn - N[1]) > 0.015 || (sn === 0 && N[1] > 0)) {
       N[1] = sn;
       markDirty();
     }
-    N[2] = (Number.isFinite(S.boden) ? S.boden : 0) + 2.35;
+    N[2] = drin ? 1e5 : (Number.isFinite(S.boden) ? S.boden : 0) + 2.35;
     if (Math.abs(n - N[0]) > 0.015 || (n === 0 && N[0] > 0)) {
       N[0] = n;
       S.nass = n;

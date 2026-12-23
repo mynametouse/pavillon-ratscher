@@ -1,6 +1,6 @@
 # natur-stimmung: the moods of the garden (`?gg&lage=echt`): the seven tiles at the top of „Jahreszeit und Licht“ clicked with the mouse –
 # each sets day, hour and weather and shows what belongs to it (mist and dew in the morning, wet ground, puddles, drips and a rainbow after
-# the rain, lamps and lit panes at dusk, snow that takes the light), a second click and „Zurück zu heute“ bring everything back; no page
+# the rain, lamps, a fire and the panes of a planned house at dusk, snow that takes the light), a second click and „Zurück zu heute“ bring everything back; no page
 # errors, no broken shader, at most two new programs, the cost against ?nostimmung's switch; „Beenden“ leaves nothing behind.
 # Pictures: out/natur_stimmung/<mood>_{vogel,fuss}.jpg
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9311 --serve natur_stimmung      argument: tex=half (less memory)
@@ -55,10 +55,14 @@ with lib.browser() as b:
 
     Z = lambda: J("({ mood: GGSTIMMUNG.cur, e0: DN.e0, t: Math.round(CLOCK.t), uhr: CLOCK.hm(), tag: DN.dateStr(), el: DN.state.sunEl, wx: WETTER.S.preset, s: STIMMUNG.state(), d: STIMDINGE.state(), l: STIMLAMPEN.state(), bow: WXBOW(), snow: WETTER.S.snowC })".replace('WXBOW()', "WETTER.state().shower.u"))
     try:
-        lib.boot(pg, port, '?gg&lage=echt&modus=garten' + ('&' + extra if extra else ''))
+        # (Falko, 23.12.2026: the garden of today with the old garage – the pavilion is only an idea: phase 0)
+        lib.boot(pg, port, '?gg&lage=echt&modus=garten&bauphase=0' + ('&' + extra if extra else ''))
         steps(10)
         pg.wait_for_function("window.GPLAN && GPLAN.ready", timeout=120000)
-        E("GBAU.addGroup('feierabend', -4.5, -26, 90); GBAU.add('badezuber', -6, -14, {}); GG.waehle(null); GG.arm && GG.arm(null)")
+        E("GBAU.addGroup('feierabend', -4.5, -26, 90); GBAU.add('badezuber', -6, -14, {})")
+        # a winding gravel way drawn by hand (gg/gg_zeichnen.js): the puddles must follow it
+        E("GGZEICHNEN.neu('weg-frei', [[-2, -24], [1, -21.5], [0, -18], [3, -15], [6.5, -13.5]], { belag: 'kies' }, { b: 1.4 }); 0")
+        E("GG.waehle(null); GG.arm && GG.arm(null)")
         steps(10); time.sleep(1); steps(5)
         ck('the shared pieces took the lines: haze, wet, sky', J("[STIMMUNG.S.ok, STIMMUNG.S.himmel, STIMMUNG.aktiv()]") == [True, True, True])
         P0 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
@@ -73,9 +77,9 @@ with lib.browser() as b:
         SOLL = {
             'nebel': lambda z: z['s']['nebel'] > 0.7 and z['s']['tau'] > 0.8 and 2 < z['el'] < 12,
             'mittag': lambda z: z['el'] > 55 and z['s']['nebel'] == 0 and z['s']['tau'] == 0,
-            'regen': lambda z: z['s']['nass'] > 0.9 and z['d']['pfuetzen'] > 0 and z['d']['tropfen'] > 50 and z['bow'] > 0.2,
+            'regen': lambda z: z['s']['nass'] > 0.9 and z['d']['pfuetzen'] > 0 and z['d']['tropfen'] > 50 and z['bow'] > 0.2 and z['s']['lage']['frisch'] > 0.8,
             'abend': lambda z: 3 < z['el'] < 12 and z['s']['lage']['tief'] > 0.8,
-            'lampen': lambda z: z['el'] < -4 and z['l']['an'] and z['l']['scheiben'] > 3 and 'bungalow' in z['l']['meine'] and any(f.startswith('f:') for f in z['l']['flecken']),
+            'lampen': lambda z: z['el'] < -4 and z['l']['an'] and z['l']['scheiben'] > 0 and 'bungalow' in z['l']['meine'] and z['l']['feuer'] == 1,
             'herbst': lambda z: 'Oktober' in z['tag'] and not z['l']['an'],
             'schnee': lambda z: z['snow'] > 0.9 and z['s']['N'][1] > 0.9,
         }
@@ -89,6 +93,18 @@ with lib.browser() as b:
             z = Z()
             ck(f'„{k}“: day, hour, weather and what belongs to it', z['mood'] == k and soll(z), json.dumps([z['uhr'], z['tag'], z['el'], z['wx'], z['s']['nebel'], z['s']['tau'], z['s']['nass'], z['d'].get('pfuetzen'), z['d'].get('tropfen'), z['bow'], z['l'], z['snow']], ensure_ascii=False))
             bild(k + '_fuss')
+            if k == 'regen':
+                LACHEN = "(() => { const L = STIMDINGE.S.lachen, W = GBAU.state.items.find(i => i.typ === 'weg-frei'), U = GBFORM.welt(W, GBFORM.umriss(W.o.f)), Q = L.filter(l => l.plan === W.id); return { alle: L.length, weg: Q.length, daneben: Q.filter(l => GBFORM.abstand(U, l.x, l.y) < l.r * 0.5).length, hoch: Q.map(l => +(l.z - KERN.ground(l.x, l.y)).toFixed(3)), geplant: L.filter(l => l.plan).length, tropfen: STIMDINGE.S.tropfen }; })()"
+                q = J(LACHEN)
+                ck('puddles lie on the winding gravel way, none beside it, none in the air', q['weg'] > 0 and q['daneben'] == 0 and all(-0.05 < h < 0.2 for h in q['hoch']), json.dumps(q))
+                E("GGANSICHT.vorher(true); 0"); steps(14)
+                q1 = J(LACHEN)
+                E("GGANSICHT.vorher(false); 0"); steps(14)
+                q2 = J(LACHEN)
+                ck('„Vorher“: nothing planned drips or stands in puddles, and it all comes back', q1['geplant'] == 0 and q1['tropfen'] < q['tropfen'] and q2['weg'] == q['weg'] and q2['tropfen'] == q['tropfen'], json.dumps([q['tropfen'], q1, q2]))
+            if k == 'schnee':
+                q = J("(() => { for (const l of GB3D.LIVE.values()) { let m = null; l.group.traverse(o => { if (o.material && o.material.name === 'weg_kies') m = o.material; }); if (m) return [+m.emissive.r.toFixed(3), +m.emissive.b.toFixed(3)]; } return null; })()")
+                ck('the snow lies on the planned gravel way as on the lawn', bool(q) and q[0] > 0.05, json.dumps(q))
             if k in ('nebel', 'regen', 'abend'):
                 mit = J(COUNT)
                 E("STIMMUNG.schalte(false); STIMDINGE.G.visible = false; 0"); steps(6)
@@ -103,6 +119,14 @@ with lib.browser() as b:
         ok, gl = lib.check_gl(pg)
         ck('no broken shader, at most 16 textures', ok, json.dumps([gl['maxFrag'], gl['maxVert'], gl['bad'], gl['broken']]))
         print('programme', P0, '→', P1, flush=True)
+        # the shader programs only this work uses: those of its own things that nothing else in the scene draws with
+        eigen = J("""(() => { const Q = m => { const q = GAME.R.properties.get(m); return q.programs ? [...q.programs.values()] : q.currentProgram ? [q.currentProgram] : []; },
+          M = new Set(), A = new Set(), N = new Map();
+          STIMDINGE.G.traverse(o => o.material && M.add(o.material)); for (const p of STIMLAMPEN.PANES) M.add(p.material);
+          GAME.scene.traverse(o => { for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) if (!M.has(m)) for (const p of Q(m)) A.add(p.cacheKey); });
+          for (const m of M) for (const p of Q(m)) if (!A.has(p.cacheKey)) N.set(p.cacheKey, m.type + ' ' + (m.name || ''));
+          return [...N.values()]; })()""")
+        ck('at most two shader programs of its own', len(eigen) <= 2, json.dumps(eigen))
 
         # ---- the same tile again: back; the season chips take the mood away
         klick('#ggtop [data-knopf=jahreszeit]')
@@ -113,6 +137,25 @@ with lib.browser() as b:
         E("GGSONNE.jahreszeit('winter')"); steps(4)
         z = Z()
         ck('a season chosen after a mood takes its weather away', z['mood'] == '' and z['wx'] == v0['wx'] and 'Januar' in z['tag'], json.dumps([z['mood'], z['wx'], z['tag']]))
+        # ---- a light set fast (Menü → Erleben) makes way for a mood and comes back
+        E("GAME.setMode('dusk')"); steps(4)
+        E("GGSTIMMUNG.waehle('abend')"); steps(8)
+        a = J("[window.MODE_NOW, STIMMUNG.aktiv()]")
+        E("GGSTIMMUNG.zurueck()"); steps(4)
+        b2 = E("window.MODE_NOW")
+        ck('a light set fast makes way for a mood and comes back after it', a == ['auto', True] and b2 == 'dusk', json.dumps([a, b2]))
+        E("GAME.setMode('auto')"); steps(4)
+        # ---- while the years are shown (gg/gg_jahre.js) the day is theirs: the mood's season and hour in the year one looks at
+        if E("!!window.GGJAHRE"):
+            E("GGJAHRE.zeige(true); GGJAHRE.zeit(10); 0"); steps(6)
+            h0 = E("Math.round(CLOCK.t % 1440)")
+            E("GGSTIMMUNG.waehle('abend')"); steps(8)
+            j = J("({ an: GGJAHRE.an, mood: GGSTIMMUNG.cur, m: new Date((DN.e0 + Math.floor(CLOCK.t / 1440)) * 864e5).getUTCMonth() + 1, h: (CLOCK.t % 1440) / 60 })")
+            E("GGSTIMMUNG.waehle('abend')"); steps(4)
+            j2 = J("({ an: GGJAHRE.an, h: Math.round(CLOCK.t % 1440), wx: WETTER.S.preset })")
+            ck('while the years are shown: the mood in the year one looks at, the years stay', j['an'] and j['mood'] == 'abend' and j['m'] == 7 and 19 < j['h'] < 21.5
+               and j2['an'] and abs(j2['h'] - h0) < 30 and j2['wx'] == v0['wx'], json.dumps([h0, j, j2]))
+            E("GGJAHRE.zeige(false); 0"); steps(6)
         E("GGSTIMMUNG.waehle('lampen')"); steps(12)
         # ---- the end of the mode: nothing left
         E("GBAU.exit(); 0")

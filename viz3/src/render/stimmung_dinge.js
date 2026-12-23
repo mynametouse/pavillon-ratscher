@@ -4,7 +4,7 @@
 //             stands still, a step makes the meadow glitter; most against the sun, gone by about nine
 //   webs      sheet webs in the meadow, seen only while the dew is on them
 //   wisps     soft banks of mist along the brook, where the cold air gathers
-//   puddles   on the trodden ways and on planned gravel after rain, dark water that shows the sky
+//   puddles   on the trodden ways and on planned gravel after rain, still water that shows the sky
 //   drips     from the eaves in the rain and a while after it, only near the walker
 //   steam     over a planned tub and the compost on a cold or misty morning
 // One new shader program (the grains and the drips share it, warmed up when the mode first opens); everything else is drawn with kinds of
@@ -17,10 +17,12 @@ import { markDirty, plain } from '../core/assets.js';
 import { NOPATH, sun, sunDir } from '../garden/env.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { GB3D } from '../gbau/gb_3d.js';
+import { GBKAT } from '../gbau/gb_katalog.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { P } from '../game/walkable.js';
+import { DN } from '../time/daynight.js';
 import { WETTER } from '../wetter/wetter.js';
-import { warmUp } from './render.js';
+import { RENDER, warmUp } from './render.js';
 import { STIMMUNG } from './stimmung.js';
 import { STIMREIN } from './stimmung_rein.js';
 export const STIMDINGE = (() => {
@@ -53,6 +55,9 @@ export const STIMDINGE = (() => {
     uPx: { value: 600 },
     uBox: { value: 24 },
     uZ: { value: 0 },
+    // nearer than this no grain: up close render/nah.js lays real drops on the blades (when it is there)
+    uN: { value: 0.9 },
+    uM: { value: 1 },
     uS: { value: new THREE.Vector3(0, 1, 0) },
     uC: { value: new THREE.Color(1, 1, 1) },
   });
@@ -62,28 +67,29 @@ export const STIMDINGE = (() => {
       transparent: true,
       depthWrite: false,
       fog: false,
-      vertexShader: `attribute vec4 aS; uniform float uK, uT, uPx, uBox, uZ; uniform vec3 uS; varying float vA, vF;
-        void main(){ vec3 p; float px; vF = 0.0; vA = 0.0;
+      vertexShader: `attribute vec4 aS; uniform float uK, uT, uPx, uBox, uZ, uN, uM; uniform vec3 uS; varying float vA, vF;
+        void main(){ vec3 p; float px; vF = 1.0; vA = 0.0;
           if (uBox > 0.0) {
             // a grain of dew: its place wraps round the eye; it flashes where its own little mirror meets the eye
             vec2 c = cameraPosition.xz, q = aS.xy * uBox; q = c + mod(q - c + 0.5 * uBox, uBox) - 0.5 * uBox;
-            p = vec3(q.x, uZ + 0.02 + 0.17 * aS.z * aS.z, q.y);
+            p = vec3(q.x, uZ + 0.05 + 0.2 * aS.z, q.y);
             vec3 v = cameraPosition - p; float d = length(v); v /= d;
             float f = fract(dot(v, vec3(37.0, 23.0, 31.0) * (0.4 + aS.w)) + aS.z * 17.0);
-            float g = smoothstep(0.86, 1.0, f), b = 0.45 + 1.1 * pow(max(dot(-v, uS), 0.0), 2.0);
-            vA = uK * b * (0.1 + 0.9 * g) * (1.0 - smoothstep(0.32 * uBox, 0.5 * uBox, d)) * smoothstep(0.5, 1.2, d);
-            px = clamp(uPx * 0.006 / d, 1.2, 4.0) * (0.75 + 0.7 * g);
+            float g = smoothstep(0.7, 0.97, f), b = 0.45 + 1.1 * pow(max(dot(-v, uS), 0.0), 2.0);
+            vA = uK * b * (0.3 + 1.6 * g) * (1.0 - smoothstep(0.32 * uBox, 0.5 * uBox, d)) * smoothstep(0.55 * uN, 1.35 * uN, d);
+            px = clamp(uPx * 0.009 / d, 1.5, 5.5) * (0.6 + 0.9 * g);
           } else {
-            // a drip: it gathers at the eaves, hangs, falls (aS: a phase, the height it falls, how often, a size)
-            float T = sqrt(aS.y / 4.9), u = fract(uT * aS.z + aS.x) / aS.z - 0.9; p = position;
-            if (u > 0.0) { p.y -= 4.9 * u * u; vF = 1.0; if (u > T) p.y = -1e4; }
-            float d = distance(cameraPosition, p); vA = uK * (1.0 - smoothstep(9.0, 15.0, d)) * (u > 0.0 ? 0.8 : smoothstep(-0.9, 0.0, u));
-            px = clamp(uPx * (0.007 + 0.004 * aS.w) / d, 1.5, 9.0) * (1.0 + 1.4 * vF);
+            // a drip from the eaves, seen while it falls: a streak as long as a fortieth of a second of its way (aS: a phase, the height it
+            // falls, how often a second, a size; uM: more often while it rains)
+            float f = aS.z * uM, u = fract(uT * f + aS.x) / f, len = 0.012 + 0.22 * u; p = position; p.y -= 4.9 * u * u;
+            if (u * u * 4.9 > aS.y) p.y = -1e4;
+            float d = distance(cameraPosition, p); vA = uK * (1.0 - smoothstep(9.0, 15.0, d)) * 0.7 * smoothstep(0.03, 0.16, u);
+            px = clamp(uPx * len / d, 1.5, 40.0); vF = max(1.0, len / (0.007 + 0.004 * aS.w));
           }
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); gl_PointSize = px;
           if (vA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
       fragmentShader: `uniform vec3 uC; varying float vA, vF;
-        void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; q.x *= 1.0 + 3.2 * vF; float a = vA * (1.0 - smoothstep(0.15, 1.0, dot(q, q)));
+        void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; q.x *= vF; float a = vA * (1.0 - smoothstep(0.15, 1.0, dot(q, q)));
           if (a < 0.004) discard; gl_FragColor = vec4(uC, a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -128,9 +134,8 @@ export const STIMDINGE = (() => {
         c.stroke();
       }
       const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, 60);
-      // (hardly any milk between the threads: with more they lay on the lawn as white discs – seen in the test pictures, auge 23.12.2026)
-      g.addColorStop(0, 'rgba(255,255,255,.12)');
-      g.addColorStop(0.55, 'rgba(255,255,255,.06)');
+      g.addColorStop(0, 'rgba(255,255,255,.1)');
+      g.addColorStop(0.55, 'rgba(255,255,255,.07)');
       g.addColorStop(1, 'rgba(255,255,255,0)');
       c.fillStyle = g;
       c.fillRect(0, 0, w, w);
@@ -164,6 +169,37 @@ export const STIMDINGE = (() => {
       c.fillStyle = v;
       c.fillRect(0, 0, w, h);
     });
+  // four puddles in one picture: noise cut at a water level – bays, a stone that stands out, a shallow rim
+  const lachenBild = () => {
+    const n = 128,
+      Q = Array.from({ length: 1024 }, rnd),
+      f = x => x * x * (3 - 2 * x),
+      rau = (x, y) => {
+        const i = Math.floor(x),
+          j = Math.floor(y),
+          u = f(x - i),
+          v = f(y - j),
+          q = (a, b) => Q[(((j + b) & 31) << 5) | ((i + a) & 31)];
+        return (q(0, 0) * (1 - u) + q(1, 0) * u) * (1 - v) + (q(0, 1) * (1 - u) + q(1, 1) * u) * v;
+      };
+    return bild(2 * n, 2 * n, (c, w, h) => {
+      const D = c.createImageData(w, h);
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          const u = ((x % n) + 0.5) / (n / 2) - 1,
+            v = ((y % n) + 0.5) / (n / 2) - 1,
+            t = 0.6 * rau(x / 29, y / 29) + 0.33 * rau(x / 12, y / 12) + 0.07 * rau(x / 4, y / 4),
+            z = 0.62 - Math.hypot(u, v / 0.72) + 1.1 * (t - 0.5),
+            a =
+              (0.62 * sst(0, 0.05, z) + 0.38 * sst(0.05, 0.3, z)) *
+              (1 - sst(0.88, 0.98, Math.max(Math.abs(u), Math.abs(v)))),
+            k = 4 * (y * w + x);
+          D.data[k] = D.data[k + 1] = D.data[k + 2] = 255;
+          D.data[k + 3] = 255 * a;
+        }
+      c.putImageData(D, 0, 0);
+    });
+  };
   const wolkeBild = () =>
     bild(64, 64, (c, w) => {
       for (let i = 0; i < 12; i++) {
@@ -180,6 +216,8 @@ export const STIMDINGE = (() => {
     });
   const flach = t => new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0, depthWrite: false });
   // ---------------- built on first need ----------------
+  // what the plan has changed since it was built (each thing is built anew when its weather needs it)
+  const ALT = { netze: true, pf: true, traufe: true, dampf: true };
   let TAU = null,
     TROPF = null,
     NETZ = null,
@@ -188,16 +226,29 @@ export const STIMDINGE = (() => {
     DAMPF = null;
   function tau() {
     if (TAU) return TAU;
-    const n = 3600,
+    const n = 5200,
       s = [];
     for (let i = 0; i < n * 4; i++) s.push(rnd());
     return (TAU = punkte(new Array(n * 3).fill(0), s, punktMat(), 'stimmung-tau'));
   }
-  // where a web or a grain may lie: open grass, no building, no trodden way
-  function frei(x, y) {
+  // what is planned and shown (hidden by „Vorher“ it drips, steams and wets nothing)
+  const geplant = () =>
+    [...GB3D.LIVE.values()].filter(l => l.it && l.group && l.group.visible && l.group.parent?.visible !== false);
+  // where a web may lie: open grass, no building, no trodden way, nothing planned
+  function frei(x, y, L) {
     const st = GPLAN.site();
     if (!st) return false;
     for (const b of st.buildings || []) if (b.foot && innen(x, y, b.foot, 0.6)) return false;
+    for (const l of L) {
+      const o = l.it.o || {},
+        dx = x - l.r.cx,
+        dy = y - l.r.cy;
+      if (
+        Math.abs(dx * l.r.c + dy * l.r.s) < (o.w || 1) / 2 + 0.3 &&
+        Math.abs(-dx * l.r.s + dy * l.r.c) < (o.d || 1) / 2 + 0.3
+      )
+        return false;
+    }
     return !weg(x, y, 0.7);
   }
   function innen(x, y, F, rand) {
@@ -223,14 +274,16 @@ export const STIMDINGE = (() => {
       p.some((q, i) => i && strecke(x, y, p[i - 1][0], p[i - 1][1], q[0], q[1]) < r)
     );
   function netze() {
-    if (NETZ) return NETZ;
-    const L = [];
+    ALT.netze = false;
+    const L = [],
+      da = geplant();
+    seed = 5501;
     for (let i = 0; i < 260 && L.length < 46; i++) {
       const x = -15 + rnd() * 30,
         y = -34 + rnd() * 56;
-      if (!frei(x, y)) continue;
+      if (!frei(x, y, da)) continue;
       const g = new THREE.PlaneGeometry(1, 1),
-        d = 0.07 + 0.08 * rnd(); // a hand or two across
+        d = 0.14 + 0.16 * rnd();
       g.rotateX(-Math.PI / 2);
       g.scale(d * 2, 1, d * 1.6);
       g.rotateX((rnd() - 0.5) * 0.3);
@@ -240,11 +293,17 @@ export const STIMDINGE = (() => {
       g.translate(p.x, p.y, p.z);
       L.push(g);
     }
+    const m = NETZ && NETZ.material;
+    if (NETZ) {
+      G.remove(NETZ);
+      NETZ.geometry.dispose();
+      NETZ = null;
+    }
+    S.netze = L.length;
     if (!L.length) return null;
-    NETZ = still(new THREE.Mesh(BufferGeometryUtils.mergeGeometries(L), flach(netzBild())));
+    NETZ = still(new THREE.Mesh(BufferGeometryUtils.mergeGeometries(L), m || flach(netzBild())));
     NETZ.name = 'stimmung-netze';
     NETZ.renderOrder = 5;
-    S.netze = L.length;
     G.add(NETZ);
     return NETZ;
   }
@@ -269,46 +328,63 @@ export const STIMDINGE = (() => {
     G.add(SCHW.g);
     return SCHW;
   }
-  // puddles: an uneven round outline, its water level a hair above the way
+  // puddles: one of the four pictures, turned along the way, its water level a hair above it
   function pfuetzen() {
+    ALT.pf = false;
+    seed = 7717;
     const L = [],
-      lache = (x, y, z, r) => {
-        const s = new THREE.Shape(),
-          n = 22,
-          a0 = rnd() * 6.28,
-          w1 = 0.16 + 0.14 * rnd(),
-          w2 = 0.1 * rnd(),
-          st = 0.5 + 0.35 * rnd();
-        for (let i = 0; i <= n; i++) {
-          const a = (i / n) * 6.2832,
-            q = r * (1 + w1 * Math.sin(2 * a + a0) + w2 * Math.sin(3 * a + 2 * a0) + 0.05 * Math.sin(7 * a + a0));
-          s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q * st);
-        }
-        const g = new THREE.ShapeGeometry(s, 4);
+      lachen = [],
+      lache = (x, y, z, r, az, plan = 0) => {
+        lachen.push({ x, y, z, r, plan });
+        const g = new THREE.PlaneGeometry(1, 1),
+          uv = g.attributes.uv,
+          i = Math.floor(rnd() * 4);
+        for (let k = 0; k < 4; k++) uv.setXY(k, (uv.getX(k) + (i & 1)) / 2, (uv.getY(k) + (i >> 1)) / 2);
+        // (the water fills about two thirds of its picture: as wide as r says)
+        g.scale(r * 3, r * 3, 1);
         g.rotateX(-Math.PI / 2);
-        g.rotateY(rnd() * 6.28);
+        g.rotateY(az + (rnd() - 0.5) * 0.6);
         const p = V(x, y, z);
         g.translate(p.x, p.y, p.z);
         L.push(g);
       };
     const st = GPLAN.site() || {},
       haus = (x, y) => (st.buildings || []).some(b => b.foot && innen(x, y, b.foot, 0.5));
-    // today the garden has no gravel ways, only the ones people have trodden in the lawn (natur-boden): water stands where the earth is bare
+    // today (phase 0) the garden has no gravel ways: the ones people have trodden in the lawn are worked out from the gate to the doors by
+    // garden/boden_echt.js (natur-boden; with a net of ways in the draft they have grown over). Water stands where its map says the earth is
+    // bare, along the track
     const E = NOPATH.value ? window.BODENECHT : null,
       R = E && st.boundary && st.boundary.length > 2 ? st.boundary : null;
+    S.bodenN = E ? E.jetzt().n : 0;
     if (R) {
       const xs = R.map(q => q[0]),
         ys = R.map(q => q[1]),
         x0 = Math.min(...xs),
         y0 = Math.min(...ys),
+        b = Math.max(...xs) - x0,
+        h = Math.max(...ys) - y0,
+        kahl = (x, y) => (E.an(x, y) || [0, 0])[1],
         da = [];
-      for (let i = 0; i < 3000 && da.length < 9; i++) {
-        const x = x0 + rnd() * (Math.max(...xs) - x0),
-          y = y0 + rnd() * (Math.max(...ys) - y0),
-          k = innen(x, y, R, 0) && E.an(x, y);
-        if (!k || !(k[1] > 0.6) || haus(x, y) || da.some(q => Math.hypot(q[0] - x, q[1] - y) < 2.6)) continue;
+      for (let i = 0; i < 3000 && da.length < 11; i++) {
+        const x = x0 + rnd() * b,
+          y = y0 + rnd() * h;
+        if (!innen(x, y, R, 0) || !(kahl(x, y) > 0.6) || haus(x, y)) continue;
+        if (da.some(q => Math.hypot(q[0] - x, q[1] - y) < 2.6)) continue;
         da.push([x, y]);
-        lache(x, y, boden(x, y) + 0.018, 0.12 + 0.14 * rnd());
+        // the way the track runs: where a step either side is as bare
+        let az = 0,
+          top = -1;
+        for (let k = 0; k < 8; k++) {
+          const w = (k * Math.PI) / 8,
+            c = 0.5 * Math.cos(w),
+            q = 0.5 * Math.sin(w),
+            v = kahl(x + c, y + q) + kahl(x - c, y - q);
+          if (v > top) {
+            top = v;
+            az = w;
+          }
+        }
+        lache(x, y, boden(x, y) + 0.018, 0.16 + 0.2 * rnd() * rnd(), az);
       }
     }
     for (const p of NOPATH.value ? [] : st.paths || [])
@@ -320,102 +396,183 @@ export const STIMDINGE = (() => {
             x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t + (rnd() - 0.5) * 0.3,
             y = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t + (rnd() - 0.5) * 0.3;
           if (haus(x, y)) continue;
-          lache(x, y, boden(x, y) + 0.018, 0.16 + 0.22 * rnd());
+          lache(
+            x,
+            y,
+            boden(x, y) + 0.018,
+            0.2 + 0.3 * rnd() * rnd(),
+            Math.atan2(p[i][1] - p[i - 1][1], p[i][0] - p[i - 1][0])
+          );
         }
       }
-    // planned gravel and stone
-    const bx = new THREE.Box3();
-    for (const l of GB3D.LIVE.values()) {
-      const it = l.it;
-      if (!it || !/kies|splitt|platz|weg|hof/.test(it.typ + ' ' + ((it.o && it.o.belag) || '')) || !l.group) continue;
-      if (/mulch|gras|rasen|holz|bohlen/.test((it.o && it.o.belag) || it.typ)) continue;
+    // planned gravel and stone: where a ray from above meets the thing itself, near the ground and level, all round the puddle – so it lies
+    // on a drawn way however it winds, and at its height
+    const bx = new THREE.Box3(),
+      ray = new THREE.Raycaster(),
+      runter = new THREE.Vector3(0, -1, 0);
+    ray.camera = cam;
+    let versuche = 160;
+    for (const l of geplant()) {
+      const o = l.it.o || {},
+        was = l.it.typ + ' ' + (o.belag || '');
+      if (!/kies|splitt|platz|weg|hof/.test(was) || /mulch|gras|rasen|holz|bohlen/.test(was)) continue;
       bx.setFromObject(l.group);
-      if (bx.isEmpty() || bx.max.y - l.gz > 0.4) continue; // (a seat with its table: no level to trust)
-      const w = (it.o && it.o.w) || 2,
-        d = (it.o && it.o.d) || 2,
-        n = Math.min(9, Math.max(1, Math.round((w * d) / 5)));
-      for (let k = 0; k < n; k++) {
-        const q = GB3D.toSite(l.r, (rnd() - 0.5) * w * 0.7, (rnd() - 0.5) * d * 0.7);
-        lache(q[0], q[1], bx.max.y + 0.004, Math.min(0.16 + 0.34 * rnd(), Math.min(w, d) * 0.28));
+      if (bx.isEmpty()) continue;
+      const w = o.w || 2,
+        d = o.d || 2,
+        hoehe = (lx, ly) => {
+          const q = GB3D.toSite(l.r, lx, ly);
+          ray.set(V(q[0], q[1], 0).setY(bx.max.y + 1), runter);
+          const h = ray.intersectObject(l.group, true)[0];
+          return h && h.point.y - bx.min.y < 0.35 && h.face && h.face.normal.y > 0.9 ? h.point.y : null;
+        };
+      for (
+        let k = Math.min(6, Math.max(1, Math.round((w * d) / 6))), n = 5 * k;
+        k > 0 && n > 0 && versuche > 0;
+        n--, versuche--
+      ) {
+        const lx = (rnd() - 0.5) * w,
+          ly = (rnd() - 0.5) * d,
+          z = hoehe(lx, ly);
+        if (z === null) continue;
+        // as wide as the way lets it: all round there is the thing itself, and level
+        let zz = z;
+        const passt = r => {
+          zz = z;
+          for (let i = 0; i < 8; i++) {
+            const v = hoehe(lx + 1.2 * r * Math.cos(i * 0.785), ly + 1.2 * r * Math.sin(i * 0.785));
+            if (v === null || Math.abs(v - z) > 0.03) return false;
+            zz = Math.max(zz, v);
+          }
+          return true;
+        };
+        let r = 0.26 + 0.3 * rnd();
+        if (!passt(r) && !passt((r *= 0.6))) continue;
+        const q = GB3D.toSite(l.r, lx, ly);
+        lache(q[0], q[1], zz + 0.004, r, rnd() * 3.14, l.it.id);
+        k--;
       }
     }
     if (PF) {
       G.remove(PF);
       PF.geometry.dispose();
     }
+    S.pfuetzen = L.length;
+    S.lachen = lachen; // (tests: where they lie, plan: the id of the planned thing or 0)
     if (!L.length) return (PF = null);
     PF = still(
       new THREE.Mesh(
         BufferGeometryUtils.mergeGeometries(L),
-        PFM || (PFM = plain({ color: 0x24251f, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.8 }))
+        PFM ||
+          (PFM = plain({
+            map: lachenBild(),
+            // (nearly a mirror: the sky's own light in the picture is dim against the sunlit gravel – true water would look like a stain)
+            color: 0x9c988f,
+            metalness: 0.8,
+            roughness: 0.04,
+            transparent: true,
+            opacity: 0.88,
+            depthWrite: false,
+            // (gbau/gb_weg3d.js draws its gravel by -2, -4 towards the eye: the water lies on it, not under it)
+            polygonOffset: true,
+            polygonOffsetFactor: -4,
+            polygonOffsetUnits: -8,
+          }))
       )
     );
     PF.receiveShadow = true;
     PF.name = 'stimmung-pfuetzen';
     PF.renderOrder = 2;
-    S.pfuetzen = L.length;
     G.add(PF);
     return PF;
   }
   let PFM = null;
-  // drips: along the two long eaves of every building of today and of the planned houses
-  function traufen() {
-    const pos = [],
-      s = [],
-      kante = (a, b, c, z) => {
-        // a little outside the wall, away from the middle c
+  // where water drips: [[ax, ay, bx, by, height above the ground], …]. The sound of the drops has the eaves of every roof (audio/klang_haus.js,
+  // KLANGHAUS): where it is there, one sees them fall where one hears them. Else worked out here: the long sides of the buildings of today,
+  // the old tin garage on the slab (phase 0: its ridge runs north–south), the eaves of what is planned by its roof
+  function kanten() {
+    const L = [],
+      K = window.KLANGHAUS,
+      // a little outside the wall, away from the middle c
+      seite = (a, b, c, z, aus) => {
         const mx = (a[0] + b[0]) / 2 - c[0],
           my = (a[1] + b[1]) / 2 - c[1],
           ml = Math.hypot(mx, my) || 1,
-          L = Math.hypot(b[0] - a[0], b[1] - a[1]),
-          n = Math.round(L * 5),
-          g = boden((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-        for (let i = 0; i < n; i++) {
-          const t = rnd(),
-            p = V(a[0] + (b[0] - a[0]) * t + (mx / ml) * 0.32, a[1] + (b[1] - a[1]) * t + (my / ml) * 0.32, g + z);
-          pos.push(p.x, p.y, p.z);
-          s.push(rnd(), z, 0.12 + 0.3 * rnd() * rnd(), rnd());
-        }
-      },
-      haus = (F, z) => {
-        if (F.length < 4) return;
-        const c = [F.reduce((q, p) => q + p[0], 0) / F.length, F.reduce((q, p) => q + p[1], 0) / F.length],
-          K = F.map((p, i) => [p, F[(i + 1) % F.length]]).sort(
-            (p, q) =>
-              Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]) - Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1])
-          );
-        kante(K[0][0], K[0][1], c, z);
-        kante(K[1][0], K[1][1], c, z);
+          x = (mx / ml) * aus,
+          y = (my / ml) * aus;
+        L.push([a[0] + x, a[1] + y, b[0] + x, b[1] + y, z]);
       };
-    for (const b of (GPLAN.site() || {}).buildings || [])
-      if (b.foot && b.h < 5) haus(b.foot, Math.max(1.9, Math.min(2.3, b.h - 0.75)));
-    for (const l of GB3D.LIVE.values()) {
-      const R = l.B && l.B.innen && l.B.innen.raum;
-      if (!R || !(R.hw > 0.8 && R.hd > 0.8)) continue;
-      haus(
-        [
-          [-R.hw, -R.hd],
-          [R.hw, -R.hd],
-          [R.hw, R.hd],
-          [-R.hw, R.hd],
-        ].map(q => GB3D.toSite(l.r, q[0], q[1])),
-        2
-      );
+    if (K && K.daecher) {
+      // (its lines run along the walls for the buildings of today, along the roof's edge for what is planned)
+      for (const r of K.daecher())
+        for (const t of r.traufen || [])
+          seite(
+            [t[0], t[1]],
+            [t[2], t[3]],
+            r.c,
+            r.plan ? r.h - boden(r.c[0], r.c[1]) : r.h,
+            r.plan ? 0.02 : r.id === 'altegarage' ? 0.14 : 0.32
+          );
+      return L;
+    }
+    for (const b of (GPLAN.site() || {}).buildings || []) {
+      // the old garage of phase 0: site() names it „garage“ on its slab, before V23b there was only the slab, under „pavillon“
+      const alt = window.PHASE <= 0 && (b.key === 'garage' || b.key === 'pavillon'),
+        F = b.key === 'pavillon' ? (alt ? b.platte : null) : b.foot;
+      if (!F || F.length < 4) continue;
+      const c = [F.reduce((q, p) => q + p[0], 0) / F.length, F.reduce((q, p) => q + p[1], 0) / F.length],
+        lang = i => Math.hypot(F[i][0] - F[(i + 1) % 4][0], F[i][1] - F[(i + 1) % 4][1]),
+        i = alt || lang(1) > lang(0) ? 1 : 0;
+      for (const j of [i, i + 2])
+        seite(F[j % 4], F[(j + 1) % 4], c, alt ? 2.2 : Math.max(1.9, Math.min(2.3, b.h - 0.75)), alt ? 0.13 : 0.32);
+    }
+    for (const l of geplant()) {
+      const o = l.it.o || {},
+        T = GBKAT.typ(l.it.typ);
+      if (!T || (T.kind !== 'haus' && T.kind !== 'offen') || o.dach === 'pergola') continue;
+      const u = o.ueb || 0.2,
+        x = (o.w || 3) / 2 + u,
+        y = (o.d || 3) / 2 + u,
+        w = (p, q) => GB3D.toSite(l.r, p, q),
+        z = o.h || 2.2;
+      if (o.dach === 'sattel' && o.first !== 'traufe')
+        L.push([...w(-x, -y), ...w(-x, y), z], [...w(x, -y), ...w(x, y), z]);
+      else {
+        L.push([...w(-x, -y), ...w(x, -y), z]);
+        if (o.dach === 'sattel') L.push([...w(-x, y), ...w(x, y), z]);
+      }
+    }
+    return L;
+  }
+  function traufen() {
+    ALT.traufe = false;
+    const pos = [],
+      s = [];
+    for (const [ax, ay, bx, by, z] of kanten()) {
+      const n = Math.round(Math.hypot(bx - ax, by - ay) * 8),
+        g = boden((ax + bx) / 2, (ay + by) / 2);
+      for (let i = 0; i < n; i++) {
+        const t = rnd(),
+          p = V(ax + (bx - ax) * t, ay + (by - ay) * t, g + z);
+        pos.push(p.x, p.y, p.z);
+        s.push(rnd(), z, 0.12 + 0.3 * rnd() * rnd(), rnd());
+      }
     }
     if (TROPF) {
       G.remove(TROPF);
       TROPF.geometry.dispose();
     }
+    S.tropfen = pos.length / 3;
+    S.traufe = pos;
     if (!pos.length) return (TROPF = null);
     TROPF = punkte(pos, s, (TM = TM || punktMat()), 'stimmung-tropfen');
     TM.uniforms.uBox.value = 0;
-    S.tropfen = pos.length / 3;
-    S.traufe = pos;
     return TROPF;
   }
   let TM = null;
   // steam: three clouds one over the other above each warm thing
   function dampf() {
+    ALT.dampf = false;
     const alt = DAMPF;
     if (alt) G.remove(alt.g);
     DAMPF = {
@@ -433,8 +590,8 @@ export const STIMDINGE = (() => {
           DAMPF.L.push({ m, x, y, z, r, k: k / 4 });
         }
       };
-    for (const l of GB3D.LIVE.values()) {
-      const t = l.it && l.it.typ;
+    for (const l of geplant()) {
+      const t = l.it.typ;
       if (t !== 'badezuber' && t !== 'kompost') continue;
       bx.setFromObject(l.group);
       if (!bx.isEmpty())
@@ -458,9 +615,12 @@ export const STIMDINGE = (() => {
     }
   }
   // ---------------- a few times a second: what of it is there now ----------------
-  let neu = true,
-    t = 0;
-  for (const e of ['gbau:geaendert', 'gplan:geaendert', 'phase']) KERN.on(e, () => (neu = true));
+  let t = 0,
+    zt = 0;
+  for (const e of ['gbau:geaendert', 'gplan:geaendert', 'phase', 'gg:vorher'])
+    KERN.on(e, () => {
+      for (const k of Object.keys(ALT)) ALT[k] = true;
+    });
   function schau(m, an) {
     if (m && m.visible !== an) {
       m.visible = an;
@@ -476,7 +636,6 @@ export const STIMDINGE = (() => {
       S.an = an;
       G.visible = an;
       S.acc = 1;
-      neu = true;
     }
     if (!an) return;
     const walk = P.mode === 'walk',
@@ -490,30 +649,34 @@ export const STIMDINGE = (() => {
         warmUp(G);
       }
       const innenraum = !!(window.inHouseNow && window.inHouseNow()),
-        nah = walk || P.r < 26,
+        nah = walk || P.r < 10,
         rain = WETTER.S.cur.rain,
         nass = WETTER.S.wet * (1 - WETTER.S.snowC);
       // dew and webs
-      const td = nah && !innenraum && Q.tau > 0.04;
+      // … and after a shower the same grains are its last drops, flashing in the sun
+      const glanz = Math.max(Q.tau, 0.9 * Q.frisch * sst(0.4, 0.8, nass)),
+        td = nah && !innenraum && glanz > 0.04;
       schau(TAU, td);
       if (td) {
         const u = TAU.material.uniforms,
           x = walk ? P.x : P.tgt[0],
           y = walk ? P.y : P.tgt[1];
         u.uZ.value = walk ? P.feet : boden(x, y);
-        u.uK.value = 0.95 * Q.tau * hell();
+        u.uN.value = window.NAH && RENDER.tier !== 'schnell' ? 2.6 : 0.9;
+        u.uK.value = 0.95 * glanz * hell();
         u.uS.value.copy(sunDir).normalize();
         const c = sun.color,
-          h = 1.1 + 0.5 * sun.intensity;
+          h = 0.3 + 1.3 * hell() + 0.8 * sun.intensity;
         u.uC.value.setRGB(0.5 * h + 0.5 * h * c.r, 0.5 * h + 0.5 * h * c.g, 0.55 * h + 0.45 * h * c.b);
       }
-      // (the webs glint in the low light of the morning; in the dusk, when the dew falls again, nobody sees one)
-      const tn = Q.tau * sst(0.3, 0.6, hell());
-      if (td && tn > 0.2) netze();
-      schau(NETZ, td && tn > 0.2);
-      if (NETZ && NETZ.visible) {
-        NETZ.material.opacity = 0.4 * tn;
-        NETZ.material.color.setScalar(0.35 + 0.85 * hell());
+      // webs: only with the dew, and only once the morning lights them
+      const licht = Q.tau * sst(-5, 3, DN.state ? DN.state.sunEl : -90) * (DN.state && DN.state.sunAz < 180 ? 1 : 0),
+        tn = td && licht > 0.15;
+      if (tn && ALT.netze) netze();
+      schau(NETZ, tn);
+      if (tn && NETZ) {
+        NETZ.material.opacity = 0.5 * licht;
+        NETZ.material.color.setScalar(0.3 + 0.7 * hell());
       }
       // mist over the brook
       const nb = Q.nebel > 0.12;
@@ -525,12 +688,13 @@ export const STIMDINGE = (() => {
       }
       // puddles
       const pn = nass > 0.45;
-      if (pn && (neu || !PF)) pfuetzen();
+      // (the map of the ground is worked out in small steps: built again when it has changed)
+      if (pn && (ALT.pf || (NOPATH.value && window.BODENECHT && window.BODENECHT.jetzt().n !== S.bodenN))) pfuetzen();
       schau(PF, pn);
-      if (PF && pn) PFM.opacity = 0.82 * sst(0.45, 0.8, nass);
+      if (PF && pn) PFM.opacity = 0.88 * sst(0.45, 0.8, nass);
       // drips
       const tr = walk && nass > 0.35 && (rain > 0.1 || nass > 0.5);
-      if (tr && (neu || !TROPF)) traufen();
+      if (tr && ALT.traufe) traufen();
       let nahT = false;
       if (tr && TROPF)
         for (let i = 0; i < S.traufe.length && !nahT; i += 15)
@@ -540,29 +704,33 @@ export const STIMDINGE = (() => {
       if (nahT) {
         const u = TM.uniforms;
         u.uK.value = 0.85 * Math.min(1, nass * 1.2);
+        u.uM.value = rain > 0.1 ? 1.4 + 1.6 * Math.min(1, rain / 3) : 0.5 + 0.5 * nass;
         u.uC.value.copy(scene.fog.color).multiplyScalar(1.5);
       }
       // steam
       const w = WETTER.S.w,
         kalt = (w && Number.isFinite(w.temp) && w.temp < 9) || Q.nebel > 0.25,
         da = kalt && rain < 0.1;
-      if (da && (neu || !DAMPF)) dampf();
+      if (da && ALT.dampf) dampf();
       if (DAMPF) schau(DAMPF.g, da && DAMPF.L.length > 0);
       if (DAMPF && da) {
         DAMPF.m.opacity = 0.42;
         DAMPF.m.color.setScalar(0.3 + 0.8 * hell());
       }
-      neu = false;
     }
-    // what moves: only near the walker; the mist banks and the steam seen from afar turn with the eye
+    // what moves: only near the walker, fifteen pictures a second are enough for it (while it rains every one is drawn anyway); the mist
+    // banks and the steam seen from afar turn with the eye
+    zt += dt;
+    const nun = zt > 1 / 15;
+    if (nun) zt = 0;
     if (S.nahT && TROPF && TROPF.visible) {
-      TM.uniforms.uT.value = t % 3600;
-      markDirty();
+      if (nun || WETTER.S.cur.rain > 0.1) TM.uniforms.uT.value = t % 3600;
+      if (nun) markDirty();
     }
     if (DAMPF && DAMPF.g.visible && DAMPF.L.length) {
       const nahD = walk && DAMPF.L.some(q => Math.hypot(q.x - P.x, q.y - P.y) < 14);
       dampfen(nahD ? t : 3.7);
-      if (nahD) markDirty();
+      if (nahD && nun) markDirty();
     }
     if (SCHW && SCHW.g.visible)
       for (const m of SCHW.L) m.rotation.y = Math.atan2(cam.position.x - m.position.x, cam.position.z - m.position.z);
@@ -575,6 +743,10 @@ export const STIMDINGE = (() => {
     if (TM) TM.uniforms.uPx.value = f;
     takt(dt);
   }, 'render/stimmung_dinge');
-  return { S, G, state: () => ({ ...S, traufe: undefined, sicht: G.children.map(c => [c.name, c.visible]) }) };
+  return {
+    S,
+    G,
+    state: () => ({ ...S, traufe: undefined, lachen: undefined, sicht: G.children.map(c => [c.name, c.visible]) }),
+  };
 })();
 window.STIMDINGE = STIMDINGE;

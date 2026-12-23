@@ -31,7 +31,8 @@ export const STIMREIN = (() => {
     // ground mist: after a clear still night, thickest round sunrise, burnt off by the time the sun stands ~16° high; a breath of it
     // in the evening when the meadow cools; after rain a thin steam over warm ground
     const frueh = q.steigt ? sst(-9, -2, el) * sst(17, 7, el) : 0.22 * sst(4, -3, el) * sst(-14, -8, el),
-      dampf = 0.16 * clamp(q.nass || 0, 0, 1) * sst(4, 20, el) * (1 - 0.6 * c),
+      nass = clamp(q.nass || 0, 0, 1) * (1 - schnee),
+      dampf = 0.05 * nass * sst(4, 20, el) * (1 - 0.6 * c),
       nebel = clamp(
         frueh * m * still * klar * trocken * (1 - 0.6 * schnee) + dampf * trocken * still * (1 - schnee),
         0,
@@ -47,32 +48,39 @@ export const STIMREIN = (() => {
       (1 - schnee) *
       (1 - sst(0.5, 1, q.nass || 0));
     // haze over the valley (exponential density per metre): it turns woods and hills into planes one behind the other
-    const dunst =
-      (0.00009 + 0.00022 * tief + 0.00012 * (q.steigt ? sst(30, 10, el) : 0)) * (1 - nacht) * (1 - 0.35 * schnee) +
-      0.00004 * nacht;
+    const dunst0 =
+        (0.00009 + 0.00022 * tief + 0.00012 * (q.steigt ? sst(30, 10, el) : 0)) * (1 - nacht) * (1 - 0.35 * schnee) +
+        0.00004 * nacht,
+      // just after rain the air is washed clean and the sun comes strong: everything crisp and full of colour
+      frisch = nass * trocken * offen * (1 - nacht),
+      // on snow the low sun stays nearly white (its shade is blue enough)
+      gelb = tief * (1 - 0.55 * schnee),
+      dunst = dunst0 * (1 - 0.5 * frisch);
     // the light: the sun's colour is multiplied, the shade gets the sky's blue
-    const sonne = mix3([1, 1, 1], [1.12, 0.84, 0.56], tief),
-      sonneK = 1 + 0.55 * tief * sst(9, 2, el) + 0.12 * tag,
+    const sonne = mix3([1, 1, 1], [1.12, 0.84, 0.56], gelb),
+      sonneK = 1 + 0.55 * tief * sst(9, 2, el) + 0.12 * tag + 0.25 * frisch,
       himmelK = 1 - 0.2 * tief - 0.06 * tag * offen;
     // the finish of the picture: shade and light tinted apart, a little more colour, softer corners; the night blue instead of brown
     let schatten = mix3([1, 1, 1], [0.93, 0.97, 1.1], tief),
-      licht = mix3([1, 1, 1], [1.07, 1.005, 0.9], tief);
+      licht = mix3([1, 1, 1], [1.07, 1.005, 0.9], gelb);
     licht = mix3(licht, [1.03, 1.015, 0.975], tag * offen);
     schatten = mix3(schatten, [0.8, 0.97, 1.2], blau);
     schatten = mix3(schatten, [0.8, 0.97, 1.24], nacht);
     licht = mix3(licht, [0.98, 1.0, 1.04], blau);
-    const satt = 1 + 0.13 * tief + 0.1 * tag * offen + 0.05 * blau - 0.22 * nacht - 0.04 * sst(0.7, 1, c),
-      kontrast = 1 + 0.05 * tief + 0.07 * tag * offen + 0.05 * sst(0.7, 1, c) * (1 - nacht),
-      heller = 1 + 0.03 * tag + 0.15 * tief + 0.02 * blau + 0.12 * nacht;
+    const satt =
+        1 + 0.13 * tief + 0.1 * tag * offen + 0.05 * blau - 0.22 * nacht - 0.04 * sst(0.7, 1, c) + 0.1 * frisch,
+      kontrast = 1 + 0.05 * tief + 0.07 * tag * offen + 0.05 * sst(0.7, 1, c) * (1 - nacht) + 0.06 * frisch,
+      heller = 1 + 0.03 * tag + 0.15 * tief + 0.12 * nacht - 0.16 * blau + 0.06 * frisch;
     // the sky: tint at the horizon towards the sun, away from it, at the zenith; how much
     const abends = clamp(blau + nacht, 0, 1),
-      hH = mix3(mix3([1.02, 1.01, 0.98], [1.3, 0.86, 0.55], tief), [1.12, 0.92, 0.82], blau),
-      hG = mix3(mix3([1, 1, 1], [1.06, 0.9, 0.95], tief), [0.72, 0.88, 1.18], blau),
-      hZ = mix3(mix3([0.78, 0.89, 1.06], [0.74, 0.85, 1.05], tief), [0.6, 0.86, 1.3], abends),
+      hH = mix3(mix3([1.02, 1.01, 0.98], [1.3, 0.86, 0.55], tief), [1.34, 0.92, 0.66], blau),
+      hG = mix3(mix3([1, 1, 1], [1.06, 0.9, 0.95], tief), [0.54, 0.82, 1.14], blau),
+      hZ = mix3(mix3([0.78, 0.89, 1.06], [0.74, 0.85, 1.05], tief), [0.4, 0.74, 1.26], abends),
       himmel = clamp(Math.max(tief, 0.85 * tag * offen, 0.95 * abends), 0, 1);
     return {
       tief,
       tag,
+      frisch,
       blau,
       nacht,
       nebel,
@@ -108,7 +116,7 @@ export const STIMREIN = (() => {
       tipp: 'Juni, der Schauer zieht ab, alles tropft und glänzt',
       m: 6,
       d: 21,
-      h: 18.8,
+      h: 19.4,
       w: 'nachregen',
     },
     abend: {
@@ -124,7 +132,7 @@ export const STIMREIN = (() => {
       tipp: 'Nach Sonnenuntergang im August: Lampen, Fenster, Glut',
       m: 8,
       d: 20,
-      unter: 0.75,
+      unter: 0.95,
       w: 'still',
       lampen: true,
     },

@@ -4,25 +4,35 @@
 // or „Zurück zu heute“ brings back the day, the hour and the weather there were. The weather is only tried (WETTER.preset), never saved.
 // What the moods are: render/stimmung_rein.js MOODS.
 import { KERN } from '../core/kern.js';
+import { P } from '../game/walkable.js';
+import { toast } from '../audio/audio.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { WETTER } from '../wetter/wetter.js';
 import { WXSKY } from '../wetter/wx_sky.js';
+import { setMode } from '../render/modes.js';
 import { STIMMUNG } from '../render/stimmung.js';
 import { STIMREIN } from '../render/stimmung_rein.js';
 import { GGSONNE } from './gg_sonne.js';
 export const GGSTIMMUNG = (() => {
   const MOODS = STIMREIN.MOODS;
-  // cur: the mood shown; vor: the weather tried before the first mood ({ preset }), null: nothing to bring back
+  // cur: the mood shown; vor: what there was before the first mood ({ preset: the weather tried, mode: the light, t: the clock, only while the
+  // years are shown }), null: nothing to bring back
   const S = { cur: '', vor: null, wetter: '' };
   function waehle(k) {
     const M = MOODS[k];
     if (!M) return false;
     if (S.cur === k) return zurueck();
-    if (!S.vor) S.vor = { preset: WETTER.S.preset };
-    const e = GGSONNE.nachher(M.m, M.d),
+    if (!S.vor) S.vor = { preset: WETTER.S.preset, mode: window.MODE_NOW, t: null };
+    // the moods live in the light of the day's course: a light set fast (Menü → Erleben) makes way for it
+    if (!DN.active || DN.mode !== 'auto') setMode('auto');
+    // while the years are shown (gg/gg_jahre.js) the day is theirs: the mood's season in the year one looks at
+    const J = window.GGJAHRE,
+      jahre = !!(J && J.an);
+    if (jahre) J.tag(M.m, M.d);
+    const n = Math.floor(CLOCK.t / 1440),
+      e = jahre ? DN.e0 + n : GGSONNE.nachher(M.m, M.d),
       // the sun's times of that day (minutes of the local day)
-      n = Math.floor(CLOCK.t / 1440),
       alt = DN.e0;
     let rs = { up: null, down: null };
     try {
@@ -34,7 +44,11 @@ export const GGSTIMMUNG = (() => {
     const h = STIMREIN.uhrzeit(k, rs.up == null ? null : rs.up / 60, rs.down == null ? null : rs.down / 60);
     S.cur = k;
     S.wetter = M.w;
-    GGSONNE.stelle(e, h);
+    if (jahre) {
+      if (S.vor.t === null) S.vor.t = CLOCK.t;
+      CLOCK.t = n * 1440 + Math.round(h * 60);
+      CLOCK.ui();
+    } else GGSONNE.stelle(e, h);
     WETTER.preset(M.w);
     WETTER.snap();
     if (DN.active) DN.update(true);
@@ -43,6 +57,7 @@ export const GGSTIMMUNG = (() => {
     KERN.emit('stimmung', { mood: k });
     const G = window.GG;
     if (G && G.neu) G.neu();
+    if (P.mode === 'top') toast('Das Licht siehst du im Vogelblick und zu Fuß – der Plan bleibt hell.', 5000);
     return true;
   }
   // a mood shows its light: the clouds are pushed on until none stands before the sun
@@ -76,6 +91,11 @@ export const GGSTIMMUNG = (() => {
         WETTER.preset(S.vor.preset);
         WETTER.snap();
       }
+      if (S.vor.t !== null) {
+        CLOCK.t = S.vor.t;
+        CLOCK.ui();
+      }
+      if (S.vor.mode && S.vor.mode !== 'auto' && window.MODE_NOW === 'auto') setMode(S.vor.mode);
       S.vor = null;
     }
     KERN.emit('stimmung', { mood: '' });
@@ -84,6 +104,8 @@ export const GGSTIMMUNG = (() => {
     GGSONNE.heute();
     return true;
   }
+  // the mode ends: nothing of a mood stays (gg/gg_sonne.js brings back day and hour)
+  KERN.on('gg:modus', d => d && !d.on && weg());
   const html = () =>
     `<div class="gg-stim" role="group" aria-label="Stimmung">${Object.entries(MOODS)
       .map(
