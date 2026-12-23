@@ -364,9 +364,14 @@ export const GBBAU = (() => {
           K.teil('Spritzstein');
           const s0 = bw + side * 0.08,
             s1 = bw + side * 0.42;
-          if (R.ax === 'y')
-            K.box('platte', Math.min(s0, s1), Math.max(s0, s1), ae - 0.13, ae + 0.13, -0.02, 0.035, 'x');
-          else K.box('platte', ae - 0.13, ae + 0.13, Math.min(s0, s1), Math.max(s0, s1), -0.02, 0.035, 'y');
+          // (a flat stone, a little hollow where the water strikes)
+          K.prism('platte', R.ax, ae - 0.13, ae + 0.13, [
+            [s0, -0.02],
+            [s1, -0.02],
+            [s1, 0.026],
+            [bw + side * 0.24, 0.018],
+            [s0, 0.036],
+          ]);
           K.fl('Regen', 'Fallrohr', r2(zg), 'm');
           K.fl('Regen', 'Spritzstein unter dem Auslauf', 1, 'Stück');
         }
