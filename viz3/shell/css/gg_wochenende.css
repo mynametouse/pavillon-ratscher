@@ -1,0 +1,61 @@
+/* v25-praxis: the window „Dieses Wochenende“ (#ggwochenende, viz3/src/gg/gg_wochenende.js). Place and frame come from .gg-fenster (css/gg_menue.css); the first
+   lines stand in for it where that sheet is not there. */
+#ggwochenende{position:absolute;z-index:6;left:12px;top:72px;bottom:14px;width:392px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;background:var(--paper);color:var(--ink);border:1px solid rgba(0,0,0,.10);border-radius:14px;box-shadow:var(--gg-schatten);font:400 13px/1.45 var(--f-body)}
+#ggwochenende[hidden]{display:none}
+#ggwochenende>header{display:flex;align-items:center;gap:8px;flex:none;padding:11px 12px 9px 16px}
+#ggwochenende>header>b{flex:1;font:700 16px/1.2 var(--f-display)}
+#ggwochenende>.gg-inhalt{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px 16px 14px}
+#ggwochenende>footer{flex:none;display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
+#ggwochenende>footer .gg-btn{padding:0 11px}
+#ggwochenende button:focus-visible,#ggwochenende select:focus-visible,#ggwochenende summary:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+/* which weekend, who, what */
+.gg-wo-wann{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.gg-wo-wann div{flex:1;text-align:center;line-height:1.25}
+.gg-wo-wann b{font:600 14px/1.2 var(--f-body)}
+.gg-wo-wann small{display:block;font-size:11.5px;color:var(--muted)}
+.gg-wo-wann small:empty{display:none}
+.gg-wo-wer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+.gg-wo-wer .gg-koepfe{margin:0}
+.gg-wo-was{display:flex;align-items:center;gap:6px;margin:0 0 5px}
+.gg-wo-was>i{flex:none;width:17px;height:17px;border-radius:50%;background:var(--plate);font:600 10.5px/17px var(--f-body);text-align:center}
+.gg-wo-was>b{flex:0 1 auto;min-width:64px;max-width:150px;font:600 13px/1.2 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ggwochenende select{flex:1;min-width:0;height:28px;padding:0 6px;border:1px solid var(--line);border-radius:8px;background:var(--gg-feld);color:var(--ink);font:400 12.5px/1 var(--f-body);text-overflow:ellipsis}
+#ggwochenende .gg-wo-dazu{width:auto;max-width:100%;height:26px;border-style:dashed;background:none;color:var(--muted)}
+.gg-wo-was>button{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:7px;background:none;color:var(--muted);cursor:pointer}
+.gg-wo-was>button:hover{background:var(--plate);color:var(--ink)}
+/* what is reached */
+.gg-wo-ziel{margin:12px 0 10px;font:700 17px/1.25 var(--f-display)}
+.gg-wo-ziel small{display:block;margin-top:4px;font:400 12.5px/1.4 var(--f-body);color:var(--muted)}
+.gg-wo-eilt{display:block;margin:0 0 10px}
+/* the days */
+.gg-wo-tag{margin:0 0 12px}
+.gg-wo-tag header{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px;margin:0 0 3px;padding:5px 9px;border-radius:8px;background:var(--plate)}
+.gg-wo-tag header b{font:700 13.5px/1.3 var(--f-display)}
+.gg-wo-tag header span{font-size:12px}
+.gg-wo-tag header em{margin-left:auto;font-style:normal;font-size:12px;color:var(--muted)}
+.gg-wo-tag ol,.gg-wo-tag ul,.gg-wo-liste{list-style:none;margin:0;padding:0}
+.gg-wo-tag ol>li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:9px;padding:4px 0;border-bottom:1px solid var(--line)}
+.gg-wo-tag ol>li:last-child{border-bottom:0}
+.gg-wo-tag time{font-size:12px;line-height:1.55;font-variant-numeric:tabular-nums;text-align:right;color:var(--muted)}
+.gg-wo-tag li span b{display:inline-block;min-width:17px;height:17px;margin-right:6px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--ink);color:var(--paper);font:600 10.5px/17px var(--f-body);text-align:center;vertical-align:1px}
+.gg-wo-tag li small{display:block;font-size:11.5px;line-height:1.35;color:var(--muted)}
+.gg-wo-tag li li{position:relative;padding-left:12px;font-size:12.5px}
+.gg-wo-tag li li::before{content:"";position:absolute;left:2px;top:.6em;width:4px;height:4px;border-radius:50%;background:var(--muted)}
+.gg-wo-tag .ende,.gg-wo-tag .frei{color:var(--muted)}
+/* the rest, folded */
+.gg-wo-falt{border-top:1px solid var(--line)}
+.gg-wo-falt>summary{display:flex;align-items:center;gap:8px;min-height:32px;font:600 13px/1.25 var(--f-body);cursor:pointer;list-style:none}
+.gg-wo-falt>summary::-webkit-details-marker{display:none}
+.gg-wo-falt>summary span{flex:1}
+.gg-wo-falt>summary i{font-style:normal;font-weight:400;color:var(--muted)}
+.gg-wo-falt>summary::after{content:"";flex:none;margin:0 4px 0 2px;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg)}
+.gg-wo-falt[open]>summary::after{transform:rotate(45deg);margin-top:-3px}
+.gg-wo-liste li{display:flex;justify-content:space-between;gap:10px;padding:2px 0;font-size:12.5px}
+.gg-wo-liste li i{flex:none;font-style:normal;color:var(--muted)}
+.gg-wo-liste li b{font-weight:600}
+.gg-wo-falt>p{margin:5px 0 9px;font-size:12px;line-height:1.4;color:var(--muted)}
+.gg-wo-falt>.gg-wo-liste{margin-bottom:8px}
+.gg-wo-liste li.haken span{position:relative;padding-left:12px}
+.gg-wo-liste li.haken span::before{content:"";position:absolute;left:1px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--muted)}
+/* v25-praxis: the link of a draft to copy by hand where there is no clipboard (gg/gg_teilen.js) */
+#ggpop .gg-teil-link{flex:1 1 100%;min-width:0;height:30px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:var(--gg-feld);color:var(--ink);font:400 12px/1 var(--f-mono)}

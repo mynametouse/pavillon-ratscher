@@ -1,4 +1,5 @@
-# natur-strom: modules on the real roofs, the best places, wiring, the check, the properties, what it costs; built by oneself; the neighbour it could break
+# natur-strom: modules on the real roofs, the best places, wiring, the check, the properties; what „Versorgung“ builds in, the cupboard, the meter, what it costs
+# (natur_strom_bauen – every device built by oneself – when the steps in vs/vs_strom_werk.js or gg/gg_mitbau.js change)
 natur_strom
-natur_strom_bauen
+natur_strom_anlage
 garten_versorgung

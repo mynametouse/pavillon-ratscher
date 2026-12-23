@@ -1,0 +1,17 @@
+# V25a, the follow-up: only what was red in run 51274110663 (forty-three topics, thirty-two of them green), what the repairs touch, and two windows at once.
+# In this order every one of the five machines has about thirteen minutes (rest[i::k] in feat.yml).
+natur_erleben:wechsel,licht,weg
+natur_drinnen:geplant
+natur_menue:fenster
+natur_menue:einstieg,schau,schmal
+natur_menue:nur,weg,fuss
+modus
+natur_pflege:arbeit
+natur_werkstatt
+natur_budget
+natur_pflege:urlaub
+werkstatt_heute:nogeo=1
+garten_ansicht_gg
+garten_listen
+v25_maschinen:werkstatt
+v25_haerte:nachbau=speichern+zwei+alt+laden

@@ -144,7 +144,7 @@ with lib.browser() as b:
         # (the garden's own boards – program „boards“ – are compiled once more under other lights: that is no new one)
         # (a flight may bring a far thing with a program of its own into the picture: only the devices' own materials count)
         pr = J("""(() => { const out = []; for (const L of GB3D.LIVE.values()) if (GBKAT.typ(L.it.typ).vs || L.it.typ === 'leitung') L.group.traverse(o => { if (!o.isMesh) return;
-          const p = GAME.R.properties.get(o.material).currentProgram; if (p && !K0.has(p.id) && !(p.name && K1.has(p.name))) out.push([L.it.typ, p.name, o.material.color.getHexString()]); }); return out; })()""")
+          const p = GAME.R.properties.get(o.material).currentProgram; if (p && !K0.has(p.id) && !(p.name && K1.has(p.name))) out.push([L.it.typ, p.name, o.material.color ? o.material.color.getHexString() : o.material.type]); }); return out; })()""")
         ck('the devices bring no new shader program', pr == [], json.dumps(pr))
     except Exception as ex:
         import traceback

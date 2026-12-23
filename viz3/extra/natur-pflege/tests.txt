@@ -1,0 +1,4 @@
+# v25-pflege: how much work the garden is, how it gets less, weeks without anybody, what works by itself (viz3/test/natur_pflege.py). Without a browser:
+# viz3/test/unit/natur_pflege*.test.mjs
+natur_pflege:arbeit
+natur_pflege:urlaub

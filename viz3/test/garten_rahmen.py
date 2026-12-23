@@ -70,10 +70,10 @@ with lib.browser() as b:
         OWN = ['ecken', 'bauten', 'ausstattung', 'flaechen', 'hecken', 'pflanzen', 'bestand']
         ck('the shelves: corners, buildings, equipment, areas, hedges, plants, what stands today (other modules may add theirs, e.g. the ideas first)',
            [x for x in sh if x in OWN] == OWN, str(sh))
-        # seven shelves in one row, each with a sign and a word; every shelf handed in feeds one of them
+        # eight shelves in one row, each with a sign and a word (V24: „Technik“ – power, water, heat); every shelf handed in feeds one of them
         r7 = J("[...document.querySelectorAll('#ggbib .gg-regale [data-fach]')].map(b => [b.dataset.fach, b.textContent.trim(), !!b.querySelector('svg'), Math.round(b.getBoundingClientRect().top)])")
-        ck('one sees seven shelves in one row: Gärten, Ecken, Bauten, Wege, Pflanzen, Dinge, Heute; it opens on the ready-made gardens',
-           [q[1] for q in r7] == ['Gärten', 'Ecken', 'Bauten', 'Wege', 'Pflanzen', 'Dinge', 'Heute'] and all(q[2] for q in r7) and len(set(q[3] for q in r7)) == 1
+        ck('one sees eight shelves in one row: Gärten, Ecken, Bauten, Wege, Pflanzen, Dinge, Technik, Heute; it opens on the ready-made gardens',
+           [q[1] for q in r7] == ['Gärten', 'Ecken', 'Bauten', 'Wege', 'Pflanzen', 'Dinge', 'Technik', 'Heute'] and all(q[2] for q in r7) and len(set(q[3] for q in r7)) == 1
            and E("GG.bibliothek.fachId") == 'gaerten' and all(E(f"!!GGORD.fach(GGORD.fachVon('{x}'))") for x in sh), json.dumps(r7, ensure_ascii=False))
         lib.regal(pg, 'bauten'); raf()
         cards = J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, c.querySelector('small').textContent, !!c.querySelector('.gg-bild svg, .gg-bild img')])")
@@ -212,7 +212,8 @@ with lib.browser() as b:
         pg.keyboard.press('Tab'); settle(); v1 = E("GG.ansichtNow()")
         pg.keyboard.press('Tab'); settle(); v2 = E("GG.ansichtNow()")
         ck('Tab goes through the views', [v0, v1, v2] == ['fuss', 'plan', 'vogel'], str([v0, v1, v2]))
-        for k in ('j', 'i', 'k', 'g', 't', 'h', 'n', 'p', '1', '5'):
+        # (natur-menue, 23.12.2026: G is the frame's own key now – „Nur der Garten“, test/natur_menue.py)
+        for k in ('j', 'i', 'k', 't', 'h', 'n', 'p', '1', '5'):
             pg.keyboard.press(k)
         settle()
         ck('keys of the game (journal, inventory, book …) do nothing in the mode',

@@ -1,0 +1,6 @@
+# menus that are not in the way (natur-menue): the fourth state, on feat/natur-v25 – windows, dragging, narrow windows, what opens from the properties
+natur_menue:fenster
+natur_menue:nur,weg,ding
+natur_menue:einstieg,schmal,eig
+garten_zonen_gg
+garten_ansicht_gg

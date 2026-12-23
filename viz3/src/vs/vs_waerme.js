@@ -16,7 +16,16 @@ export const VSWAERME = (() => {
   const P = VSPROD_WAERME.produkte,
     de = (v, n = 0) => v.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n }),
     clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const ORT = { zb: [0, 3, 0.01], zd: [0.5, 9, 0.01], zk: [1, 12, 0.01] }; // set by vs_waerme_ort.js
+  // set by vs_waerme_ort.js
+  const ORT = {
+    zb: [0, 3, 0.01],
+    zd: [0.5, 9, 0.01],
+    zk: [1, 12, 0.01],
+    zx: [-2, 2, 0.01],
+    zy: [-2, 2, 0.01],
+    zi: [0.5, 9, 0.01],
+    zf: [0, 1, 1],
+  };
   const rauch = p => ({ id: 'rauch', netz: 'rauch', p, ein: false, max: 0 });
   // the choice of a product as chips: [key, short name]
   const produktWahl = L => ({

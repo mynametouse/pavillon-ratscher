@@ -613,10 +613,9 @@ export const GPLAY = (() => {
     C.refillAt = Math.round(CLOCK.t + CLOCK.until(7, 0));
   }
   // ======================= the generator at the workshop (petrol) =======================
-  const genM = WORKS.machines.find(m => m.key === 'gen');
   const genW = () => {
     const B0 = window.BUILD && window.BUILD.werkstatt,
-      p = genM ? [genM.pos[0], genM.pos[1] - 0.8] : [4.35, -38.6];
+      p = WORKS.GEN && WORKS.GEN.at ? WORKS.GEN.at(WORKS.GEN.x, WORKS.GEN.y) : [4.35, -38.6]; // (v25-werkstatt: a draft may have moved and turned it)
     return B0 ? B0.tf(p[0], p[1]) : p;
   };
   KERN.act({
@@ -626,13 +625,15 @@ export const GPLAY = (() => {
     pos: () => [...genW(), 0.5],
     need: () => (PLAY.carry === CANT ? CANT : null),
     label: () =>
-      PLAY.carry === CANT
-        ? WORKS.genOn
-          ? 'Aggregat läuft – nicht tanken'
-          : GEN.fuel >= GEN_L - 0.05
-            ? 'Aggregat: Tank voll'
-            : 'Aggregat tanken · Tank ' + pct(GEN.fuel, GEN_L)
-        : 'Stromaggregat (Benzin) · Tank ' + pct(GEN.fuel, GEN_L),
+      WORKS.fehlt && WORKS.fehlt('gen')
+        ? null // v25-werkstatt: taken away in the draft
+        : PLAY.carry === CANT
+          ? WORKS.genOn
+            ? 'Aggregat läuft – nicht tanken'
+            : GEN.fuel >= GEN_L - 0.05
+              ? 'Aggregat: Tank voll'
+              : 'Aggregat tanken · Tank ' + pct(GEN.fuel, GEN_L)
+          : 'Stromaggregat (Benzin) · Tank ' + pct(GEN.fuel, GEN_L),
     hold: () => (PLAY.carry === CANT && !WORKS.genOn && C.fuel > 0.01 && GEN.fuel < GEN_L - 0.05 ? 3.2 : 0),
     holdLabel: 'Tanken …',
     anim3: 'pour',
@@ -662,15 +663,17 @@ export const GPLAY = (() => {
   });
   let genWarn = -1e9;
   function genTick(dmin) {
-    if (WORKS.genOn) {
+    const ohne = !!(WORKS.fehlt && WORKS.fehlt('gen')); // v25-werkstatt: a draft has taken the generator away – the band mill has an engine of its own
+    if (WORKS.genOn && !ohne) {
       GEN.fuel = Math.max(0, GEN.fuel - (dmin / 60) * GEN_BURN);
       S.dirty = true;
     }
-    if (GEN.fuel > 0) return;
+    if (GEN.fuel > 0 && !ohne) return;
     // empty: the machines stop (and do not start)
     let off = 0;
     for (const m of WORKS.machines) {
       const d = DOORS[m.key];
+      if (ohne && m.key === 'saw') continue;
       if (d && d.kind === 'machine' && d.target > 0.5) {
         d.target = 0;
         off++;
@@ -678,7 +681,12 @@ export const GPLAY = (() => {
     }
     if (off && performance.now() - genWarn > 15000) {
       genWarn = performance.now();
-      PLAY.think('Kein Strom – das Aggregat hat kein Benzin mehr. Mit dem Benzinkanister aus der Garage tanken.', 4500);
+      PLAY.think(
+        ohne
+          ? 'Kein Strom – das Aggregat ist in diesem Entwurf weggestellt.'
+          : 'Kein Strom – das Aggregat hat kein Benzin mehr. Mit dem Benzinkanister aus der Garage tanken.',
+        4500
+      );
     }
   }
   // ======================= where things stand =======================

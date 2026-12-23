@@ -223,11 +223,11 @@ float bwNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0
 float bwDing = 0.0; // natur-stauden: 1 before a door, round a step, under a table (bw_frei.js): short lawn
 float bwCode( vec2 q, out float site ) {
   vec2 s = ( q - uBwS.xy ) * uBwS.zw;
+  float c = 0.0; // (v25-fluss: one way out – Direct3D cannot follow several, X4000)
   site = 0.0;
-  if ( s.x > 0.0 && s.y > 0.0 && s.x < 1.0 && s.y < 1.0 ) { site = 1.0; vec4 t = texture( tBwS, s ); bwDing = t.g; return floor( t.r * 255.0 + 0.5 ); }
-  vec2 g = ( q - uBwG.xy ) * uBwG.zw;
-  if ( g.x <= 0.0 || g.y <= 0.0 || g.x >= 1.0 || g.y >= 1.0 ) return 0.0;
-  return floor( texture( tBwG, g ).r * 255.0 + 0.5 );
+  if ( s.x > 0.0 && s.y > 0.0 && s.x < 1.0 && s.y < 1.0 ) { site = 1.0; vec4 t = texture( tBwS, s ); bwDing = t.g; c = t.r; }
+  else { vec2 g = ( q - uBwG.xy ) * uBwG.zw; if ( g.x > 0.0 && g.y > 0.0 && g.x < 1.0 && g.y < 1.0 ) c = texture( tBwG, g ).r; }
+  return floor( c * 255.0 + 0.5 );
 }
 ${BODENGLSL.TEXT}
 float k0h( int c ) { return texelFetch( tBwK, ivec2( 0, c ), 0 ).y; }
@@ -335,12 +335,20 @@ void bwBlade( out vec3 P, out vec3 N ) {
   // snow lying (wetter/wetter.js): the short grass under it, the tall sticks out of it, bowed
   h = max( 0.0, h - 0.07 * uBwP.z ) * ( 1.0 - 0.3 * uBwP.z );
   float stripe = 0.0;
+  vec2 robLean = vec2( 0.0 ); // v25-roboter: pressed the way it drove
   if ( uBwM.z > 0.0 ) {
     vec2 mu = ( q - uBwM.xy ) * uBwM.zw;
     if ( mu.x > 0.0 && mu.y > 0.0 && mu.x < 1.0 && mu.y < 1.0 ) {
       vec4 mw = texture( tBwM, mu );
       h *= mix( 0.3, 1.0, max( mw.r, bM.b ) ); // natur-boden: the mower does not get to the wall
       stripe = ( mw.g * 2.0 - 1.0 ) * ( 1.0 - mw.r );
+      // v25-roboter: the lanes of the robot mower, three to a stripe, straight whatever the grid; without lanes: here and there a track
+      if ( mw.b > 0.99 ) stripe = 1.5 * ( bwNoise( q * vec2( 0.9, 2.3 ) + 11.7 ) - 0.5 ) * ( 1.0 - mw.r );
+      else if ( mw.b > 0.0 ) {
+        float ra = ( mw.b * 255.0 - 1.0 ) * 0.0174533, ru = q.x * cos( ra ) - q.y * sin( ra );
+        stripe = clamp( 9.0 * sin( ru * 4.18879 ), - 1.0, 1.0 ) * ( 1.0 - mw.r );
+        robLean = vec2( sin( ra ), cos( ra ) ) * stripe;
+      }
     }
   }
   // natur-pfade: trodden – first lower and paler, then thinner, tuft by tuft, at last bare
@@ -368,7 +376,7 @@ void bwBlade( out vec3 P, out vec3 N ) {
   float wave = 0.62 + 0.38 * sin( wxSw.z * 1.9 - al * 0.7 ) * sin( wxSw.z * 0.73 - al * 0.23 + 1.3 );
   float wb = wxGr.x * wave + wxGr.y * sin( wxSw.z * 8.3 + q.x * 3.7 + q.y * 2.9 );
   float tb = min( 1.0, length( tr.yz ) ); // natur-pfade: pressed down by a foot, away from it
-  vec2 lean = dir * bend * 0.6 + wd * wb * 1.4 * ( 1.0 - tb ) + tr.yz * 0.95;
+  vec2 lean = dir * bend * 0.6 + wd * wb * 1.4 * ( 1.0 - tb ) + tr.yz * 0.95 + robLean * 0.55;
   float ll = min( dot( lean, lean ), 1.0 );
   float zt = h * t * ( 1.0 - 0.3 * ll * t ) * ( 1.0 - 0.62 * tb );
   vec2 xy = q + lean * h * t * t + sd * aV.x * w * ( 1.0 - 0.8 * t ) * 0.5;

@@ -10,6 +10,7 @@
 //   GGABEND.weg(key)         it is gone
 //   GGABEND.alle(v)          the switch: true all lights on, false all off, null by themselves (on at dusk) → what holds now
 //   GGABEND.an               should the garden's lights burn now
+//   GGABEND.dran(x, y)       … and has the turn come to the one at (x, y)? They do not all come on at once: the near ones first, in four seconds the last
 import { cam } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, NAHLICHT } from '../core/assets.js';
@@ -160,6 +161,7 @@ export const GGABEND = (() => {
 
   // without the slow coming on: for a picture taken at once (tools/garten/bilder.py, tests)
   function sofort() {
+    seit = 99;
     waehle();
     for (let i = FELD.length - 1; i >= 0; i--) {
       const f = FELD[i];
@@ -186,6 +188,16 @@ export const GGABEND = (() => {
       return false;
     }
   };
+  // v25-erleben: at dusk the lights come on one after the other, outwards from where one stands (by hand: quicker). seit: s since the switch, von: the eye then
+  let seit = 99,
+    von = null,
+    eile = 1;
+  const dran = (x, y) => {
+    if (seit > 6 || !von) return true;
+    // (a number of its own for every place, so that two side by side do not come on in the same moment)
+    const z = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
+    return seit * eile > Math.min(3.4, Math.hypot(x - von[0], y - von[1]) * 0.17) + z * 0.6;
+  };
   function schalte() {
     const n = istNacht();
     if (n !== nacht) {
@@ -197,6 +209,9 @@ export const GGABEND = (() => {
     if (v === an) return;
     an = v;
     if (an) S.nr++;
+    seit = an && !(window.FREEZE && !S.immer) ? 0 : 99; // v25-erleben
+    von = [cam.position.x, -cam.position.z];
+    eile = hand ? 2.4 : 1;
     KERN.emit('ggabend', { an, hand: !!hand });
   }
   function alle(v) {
@@ -210,6 +225,7 @@ export const GGABEND = (() => {
 
   let ck = '';
   KERN.tick(dt => {
+    if (seit < 90) seit += dt;
     acc += dt;
     if (acc > 0.35) {
       acc = 0;
@@ -251,6 +267,7 @@ export const GGABEND = (() => {
     weg,
     hinterWand, // natur-innen
     alle,
+    dran,
     sofort,
     istNacht,
     get an() {

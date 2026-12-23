@@ -682,10 +682,10 @@ bool flIn( vec2 q, float s, vec4 pm, float jit ) {
 float flDing = 0.0; // natur-stauden: a thing stands, lies or opens here or a hand's breadth beside (bw_frei.js): nothing wild
 float flCode( vec2 q ) {
   vec2 s = ( q - uBwS.xy ) * uBwS.zw;
-  if ( s.x > 0.0 && s.y > 0.0 && s.x < 1.0 && s.y < 1.0 ) { vec4 t = texture( tBwS, s ); flDing = t.g; return floor( t.r * 255.0 + 0.5 ); }
-  vec2 g = ( q - uBwG.xy ) * uBwG.zw;
-  if ( g.x <= 0.0 || g.y <= 0.0 || g.x >= 1.0 || g.y >= 1.0 ) return 0.0;
-  return floor( texture( tBwG, g ).r * 255.0 + 0.5 );
+  float c = 0.0; // (v25-fluss: one way out, X4000)
+  if ( s.x > 0.0 && s.y > 0.0 && s.x < 1.0 && s.y < 1.0 ) { vec4 t = texture( tBwS, s ); flDing = t.g; c = t.r; }
+  else { vec2 g = ( q - uBwG.xy ) * uBwG.zw; if ( g.x > 0.0 && g.y > 0.0 && g.x < 1.0 && g.y < 1.0 ) c = texture( tBwG, g ).r; }
+  return floor( c * 255.0 + 0.5 );
 }
 // this field's last cut before today (−1: none this year) and the grass's height now – the same fields as the blades' (bw_halm.js bwHeight)
 float flLast( int c, vec2 q, out float h ) {
@@ -808,6 +808,15 @@ void flPlant( out vec3 P ) {
   // (v25-blick: in a lawn that is mown they stay low and small – plantains stood there like agaves, knee-high and nearly black)
   else if ( cls == 18 || cls == 1 || ( cls >= 15 && cls <= 17 ) ) hf = min( hf * 0.72, max( hc * 1.3, 0.07 ) );
   else if ( hc > 0.02 ) hf = min( hf, max( hc * 2.2, 0.08 ) );
+  // v25-roboter: in the garden's own lawn the mower takes them too – a few stay, small and low, until it has grown again (garden/grass.js MOW)
+  if ( cls == 18 && uBwM.z > 0.0 ) {
+    vec2 mu = ( q - uBwM.xy ) * uBwM.zw;
+    if ( mu.x > 0.0 && mu.y > 0.0 && mu.x < 1.0 && mu.y < 1.0 ) {
+      float mr = texture( tBwM, mu ).r;
+      if ( mr < 0.7 && ( s2.z > 0.5 || fract( rS * 91.7 + th ) > 0.16 + mr ) ) return;
+      hf = min( hf, mix( 0.045, 0.3, mr ) );
+    }
+  }
   // (natur-stauden: nothing before the lens. natur-insekten: the taller, the further off – who kneels down sees the daisies and the clover from close by;
   // the insects reckon with this very line, tiere/insekten_rein.js linse)
   if ( hf < 0.012 || ( wood < 0.5 && distance( cameraPosition, vec3( q.x, zr + 0.5 * hf, - q.y ) ) < 0.7 * smoothstep( 0.2, 0.6, hf ) ) ) return;

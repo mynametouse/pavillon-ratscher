@@ -700,6 +700,24 @@ export const VSWASSER = (() => {
       if (lh < k.w.lh)
         sag(1, k.id, `Der Sprenger braucht ${k.w.lh} Liter in der Stunde, die Pumpe gibt ${Math.round(lh)}.`, 'Kleinere Wurfweite wählen, aus dem Tank mit Druckpumpe sprengen oder Tropfrohr legen, das braucht ein Zehntel.'); // prettier-ignore
     }
+    // v25-praxis: a drip line or a sprinkler that hangs on a butt or a tank with no pump between: a metre of water is a tenth of a bar, they ask for fifteen to
+    // twenty times as much – on paper the pipe is laid, in the bed nothing arrives
+    for (const k of neu('tropf').concat(neu('sprenger'))) {
+      const I = N.inseln(['kalt', 'trink']).find(i => i.knoten.some(q => q.id === k.id)),
+        L_ = I ? I.knoten.filter(q => q !== k) : [];
+      if (
+        !L_.some(q => q.art === 'regen' || q.art === 'tank') ||
+        L_.some(q => q.art === 'druck' || (q.art === 'pumpe' && !q.w.hand))
+      )
+        continue;
+      const t = k.art === 'tropf';
+      sag(
+        2,
+        k.id,
+        t ? 'Das Tropfrohr hängt nur am Regenspeicher: Es kommt fast nichts an.' : 'Der Sprenger hängt nur am Regenspeicher: Er dreht sich nicht.',
+        `Ein Meter Höhe gibt 0,1 bar, ${t ? 'das Rohr' : 'der Regner'} braucht ${de(k.w.bar || 1.5)} bar. ${t ? 'Einen Perlschlauch für Regentonnen nehmen und den Speicher einen Meter hoch stellen, oder eine kleine 12-Volt-Pumpe dazwischensetzen.' : 'An die Brunnenpumpe anschließen; das Regenwasser bleibt für die Gießkanne.'}`
+      ); // prettier-ignore
+    }
     for (const k of neu('tropf'))
       if (k.w.m > 60)
         sag(1, k.id, `${Math.round(k.w.m)} m Tropfrohr an einem Hahn sind viel.`, 'Am Ende kommt weniger an als am Anfang. Zwei Hälften nacheinander wässern, die Gießuhr hat zwei Ausgänge.'); // prettier-ignore

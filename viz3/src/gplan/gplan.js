@@ -288,6 +288,21 @@ export const GPLAN = (() => {
     clearTimeout(saveT);
     saveT = setTimeout(() => SAVE.set(KEY, ST), 250);
   }
+  // v25-haerte: planted on in another window of the page – the same plants here (core/save.js folge)
+  SAVE.folge(KEY, () => {
+    const j = year();
+    ST = Object.assign(
+      M.sanitize(GBLAGE.aus(KEY, SAVE.get(KEY), GBRAHMEN.pflanzen), D.db ? new Set(D.db.byId.keys()) : null, j),
+      GBLAGE.marke()
+    );
+    U.sel = -1;
+    U.drag = null;
+    UNDO.length = REDO.length = 0;
+    changed();
+    renderSel();
+    renderUndo();
+    clearTimeout(saveT); // (read, not changed: nothing to keep)
+  });
   const viewYear = () => year() + ST.age;
   const gameMonth = () => M.monthOfDay(gday());
   // (Garten gestalten, U.still: the planner works in every view without its window – the plants follow the garden's own month)
@@ -405,12 +420,25 @@ export const GPLAN = (() => {
     if (P.mode === 'top' && SITEPLAN.S.on) SITEPLAN.drawOverlay();
     markDirty();
   };
-  // undo: the plan's items before each change (setting, moving, deleting, a guild, the planting year), at most 40
+  // undo: the plan's items before each change (setting, moving, deleting, a guild, the planting year), at most 80
   const UNDO = [],
     REDO = [];
+  // v25-haerte: several changes as one step, as GBAU.alsEins
+  let eins = null;
+  function alsEins(fn) {
+    if (eins) return fn();
+    eins = { da: false };
+    try {
+      return fn();
+    } finally {
+      eins = null;
+    }
+  }
   function snap() {
+    if (eins && eins.da) return;
+    if (eins) eins.da = true;
     UNDO.push(JSON.stringify(ST.items));
-    if (UNDO.length > 40) UNDO.shift();
+    if (UNDO.length > 80) UNDO.shift();
     REDO.length = 0;
     renderUndo();
     KERN.emit('gplan:schritt', {});
@@ -439,9 +467,13 @@ export const GPLAN = (() => {
   }
   // Garten gestalten: the planned plants (not those in the ground or being planted) belong to a draft – gbau/gb_modus.js swaps them
   const fest = it => planted(it) || !!it.sch;
+  // (v25-haerte: ST.fremd – kinds only a newer version knows, GPMODEL.sanitize; those of the draft go with it, too)
   const plannedGet = () =>
-    ST.items.filter(it => !fest(it)).map(it => ({ id: it.id, x: it.x, y: it.y, jahr: it.jahr | 0 }));
+    [...ST.items, ...(ST.fremd || [])]
+      .filter(it => !fest(it))
+      .map(it => ({ id: it.id, x: it.x, y: it.y, jahr: it.jahr | 0 }));
   function plannedSet(list) {
+    if (ST.fremd) ST.fremd = ST.fremd.filter(fest);
     ST.items = ST.items.filter(fest).concat(
       (list || [])
         .filter(e => e && typeof e.id === 'string' && Number.isFinite(e.x) && Number.isFinite(e.y))
@@ -450,6 +482,7 @@ export const GPLAN = (() => {
           return { id: e.id, x, y, jahr: e.jahr || year(), st: 'geplant' };
         })
     );
+    if (D.db && ST.items.some(it => !D.db.byId.has(it.id))) ST = M.sanitize(ST, new Set(D.db.byId.keys()), year()); // v25-haerte
     U.sel = -1;
     U.drag = null;
     UNDO.length = 0;
@@ -1571,6 +1604,7 @@ export const GPLAN = (() => {
     probe,
     undo,
     redo,
+    alsEins, // v25-haerte
     plannedGet,
     plannedSet,
     plannedClear,

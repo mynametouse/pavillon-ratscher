@@ -96,6 +96,12 @@ import { LADENETZE } from '../boot/laden_netze.js'; // laden
     kill.push(o);
   }
   for (const o of kill) o.parent.remove(o);
+  // v25-fluss: the groups the bungalow's small things came in (garden/details_haus1.js nah) are empty now – 440 objects every walk through the
+  // scene still went through, several times a picture
+  const leer = o => !o.isMesh && !o.isLight && !o.isLine && !o.isPoints && !o.isSprite && o.children.every(leer);
+  scene.traverse(o => {
+    if (o.name === 'haus1' && leer(o)) o.visible = false;
+  });
   for (const b of buckets.values()) {
     const g = new THREE.BufferGeometry(),
       N = LADENETZE.fuege(b.s);

@@ -271,12 +271,12 @@ export const GBHEFTBILD = (() => {
   }
   // natur-haeuser: a shape that brings its triangles along (gbau/gb_haus_kit.js) – its corners welded, its edges found as of any other body
   function ausNetz(p) {
-    const { pos, n } = p.netz,
+    const { pos, n } = p.netz || { pos: p.mw.pos, n: p.mw.pos.length / 9 }, // v25-maschinen: a machine's piece too (werk/mod_form.js), z up already
       M = new Map(),
       V = [],
       F = [],
       ecke = i => {
-        const q = [pos[i], -pos[i + 2], pos[i + 1]],
+        const q = p.netz ? [pos[i], -pos[i + 2], pos[i + 1]] : [pos[i], pos[i + 1], pos[i + 2]],
           k = q.map(v => Math.round(v * 2000)).join();
         if (!M.has(k)) {
           M.set(k, V.length);
@@ -317,7 +317,7 @@ export const GBHEFTBILD = (() => {
     let K = KOERPER.get(p);
     if (K !== undefined) return K;
     K = null;
-    if (p.netz) {
+    if (p.netz || p.mw) {
       KOERPER.set(p, (K = ausNetz(p)));
       return K;
     }

@@ -189,7 +189,10 @@ export const HSCHEIN = (() => {
         ),
       pos = [],
       col = [],
-      tag = [];
+      tag = [],
+      // v25-drinnen: what the lanterns light outside, apart: the room's own part steps back while drinnen/raumlicht.js lights the room
+      posA = [],
+      colA = [];
     const frei = (p, l) => {
       // the stretch from the face to the lamp against every box, a finger off both ends
       const d = [l[0] - p[0], l[1] - p[1], l[2] - p[2]];
@@ -292,9 +295,10 @@ export const HSCHEIN = (() => {
       const g = tuch === null ? null : A.map(p => tageslicht(p, n) + tuch);
       if (!g && e[0] + e[1] + e[2] < 0.02) return;
       for (let i = 0; i < 3; i++) {
-        pos.push(A[i][0], A[i][2], -A[i][1]);
+        (g ? pos : posA).push(A[i][0], A[i][2], -A[i][1]);
         // warm: a flame's red goes farther than its blue
-        col.push(e[i], e[i] * 0.56 + e[i] * e[i] * 0.004, e[i] * 0.2);
+        (g ? col : colA).push(e[i], e[i] * 0.56 + e[i] * e[i] * 0.004, e[i] * 0.2);
+        if (!g) continue;
         const h = g ? g[i] / (1 + 0.8 * g[i]) : 0;
         tag.push(h, h * 0.97, h * 0.9);
       }
@@ -326,17 +330,22 @@ export const HSCHEIN = (() => {
       g.dispose();
     }
     // two heaps of colours over the same corners
-    const ort = new THREE.BufferAttribute(new Float32Array(pos), 3);
-    return [col, tag].map(c => {
+    const ort = new THREE.BufferAttribute(new Float32Array(pos), 3),
+      ortA = new THREE.BufferAttribute(new Float32Array(posA), 3);
+    return [
+      [ort, col],
+      [ort, tag],
+      [ortA, colA],
+    ].map(([q, c]) => {
       const G = new THREE.BufferGeometry();
-      G.setAttribute('position', ort);
+      G.setAttribute('position', q);
       G.setAttribute('color', new THREE.BufferAttribute(new Float32Array(c), 3));
       G.computeBoundingSphere();
       return G;
     });
   }
   // both meshes of a house, out of sight until their hour
-  function haenge(E, [nacht, tag]) {
+  function haenge(E, [nacht, tag, aussen]) {
     const neu = (g, m, name) => {
       const q = new THREE.Mesh(g, m);
       q.name = name;
@@ -351,6 +360,7 @@ export const HSCHEIN = (() => {
     };
     E.mesh = neu(nacht, OHNE, 'haus-schein');
     E.tag = neu(tag, TAG, 'haus-tag');
+    E.aussen = neu(aussen, OHNE, 'haus-schein-aussen');
     S.tris = nacht.attributes.position.count / 3;
   }
   // liste: the materials of the group's meshes in their order (gb_3d.js) – what is small and indoors is not drawn from afar
@@ -376,6 +386,7 @@ export const HSCHEIN = (() => {
       if (E.group === group) {
         if (E.mesh) E.mesh.geometry.dispose();
         if (E.tag) E.tag.geometry.dispose();
+        if (E.aussen) E.aussen.geometry.dispose();
         ALL.delete(id);
       }
     S.n = ALL.size;
@@ -435,14 +446,17 @@ export const HSCHEIN = (() => {
       warmUp(new THREE.Mesh(g, OHNE));
     }
     let da = false; // is any house's light on now
-    for (const E of ALL.values()) {
+    for (const [id, E] of ALL) {
       if (!E.mesh) continue;
-      const nachts = an_,
-        tags = hell > 0 && weit(E) < NAH;
-      if (E.mesh.visible !== nachts || E.tag.visible !== tags) markDirty();
+      const raum = !!window.RAUMLICHT && window.RAUMLICHT.in === id, // v25-drinnen: the room has its own light now
+        nachts = an_ && !raum,
+        tags = hell > 0 && weit(E) < NAH && !raum,
+        aussen = an_ && E.aussen.geometry.attributes.position.count > 0; // (a house without lanterns: else every look in the evening drew a new picture)
+      if (E.mesh.visible !== nachts || E.tag.visible !== tags || E.aussen.visible !== aussen) markDirty();
       E.mesh.visible = nachts;
       E.tag.visible = tags;
-      da = da || nachts || tags;
+      E.aussen.visible = aussen;
+      da = da || an_ || tags;
     }
     if (!da && !neu) return;
     letzte = d;
