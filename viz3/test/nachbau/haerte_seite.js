@@ -67,14 +67,22 @@ window.HAERTE = (() => {
   const EGAL =
     /Datei fehlt|village materials missing|Failed to load resource|Figur|fetch for|pointer lock|Pointer Lock|play\(\) request|AudioContext|GPU stall|kein Ton/i;
   // ---------------------------------------------------------------- the state ----------------------------------------------------------------
+  // (by what is in it: the same options written down in another order are the same thing)
+  const sortiert = (k, v) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort((a, b) => (a[0] < b[0] ? -1 : 1)))
+      : v;
   const stand = () =>
-    JSON.stringify([
-      GBAU.state.items,
-      GBAU.state.best || {},
-      (GPLAN.plannedGet ? GPLAN.plannedGet() : []).map(e => [e.id, +e.x.toFixed(3), +e.y.toFixed(3), e.jahr]),
-      // the garden of today put right (a tree added, felled, a shed moved): saved by itself, on the same „Rückgängig“
-      SITEPLAN.siteState(),
-    ]);
+    JSON.stringify(
+      [
+        GBAU.state.items,
+        GBAU.state.best || {},
+        (GPLAN.plannedGet ? GPLAN.plannedGet() : []).map(e => [e.id, +e.x.toFixed(3), +e.y.toFixed(3), e.jahr]),
+        // the garden of today put right (a tree added, felled, a shed moved): saved by itself, on the same „Rückgängig“
+        SITEPLAN.siteState(),
+      ],
+      sortiert
+    );
   const erst = (a, b) => {
     let i = 0;
     while (i < a.length && a[i] === b[i]) i++;
@@ -207,6 +215,18 @@ window.HAERTE = (() => {
           ...o,
         })
       );
+  }
+  // Esc as a person presses it: with nothing in the hand and nothing chosen it opens the game's menu, and Esc closes that again
+  async function escTaste() {
+    taste('Escape');
+    await ruhe(1);
+    if (!HUD.open) return;
+    taste('Escape');
+    await ruhe(1);
+    if (HUD.open) {
+      fund('Menü geht mit Esc nicht zu', 'nach Esc');
+      HUD.setMenu(false);
+    }
   }
   const klick = e => {
     if (typeof e === 'string') e = q(e);
@@ -642,8 +662,7 @@ window.HAERTE = (() => {
       return void fund('lässt sich auch im Haus nicht setzen', wo, n0 + ' → ' + liste().length);
     K.haus = 1;
     await rund(v0, 'ins Haus setzen: ' + wo);
-    taste('Escape');
-    await ruhe(1);
+    await escTaste();
     const i = liste().findIndex((e, j) => j === liste().length - 1 && e.d === d);
     if (i < 0) return void fund('steht nicht als Letztes in der Liste', wo);
     const wahl = async () => {
@@ -710,12 +729,8 @@ window.HAERTE = (() => {
         if (!K.gesagt) fund('lässt sich nicht setzen, und niemand sagt warum', wo, K.art);
         if (GG.armiert && GG.armiert.art === 'moebel') await imHaus(ort, wo, opt, K);
       }
-      taste('Escape');
-      await ruhe(1);
-      if (GG.armiert) {
-        taste('Escape');
-        await ruhe(1);
-      }
+      await escTaste();
+      if (GG.armiert) await escTaste();
       if (GG.armiert) fund('bleibt nach zweimal Esc in der Hand', wo);
     } else if (stand() !== leer) {
       await lande();

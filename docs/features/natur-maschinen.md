@@ -22,7 +22,7 @@ Im Regal **Technik → Werkstatt** stehen zwanzig Maschinen und Möbel zum Aufst
 - Gebrauchsspuren: durchgescheuerte Kanten, blanke Tische, Staub auf allem, was nach oben zeigt, Zwingen mit Leimspuren, Kabel mit Stecker, Not-Aus. Keine Marken, das Typenschild ist ohne Namen.
 - Unter einem Dach liegen Späne am Boden, auf dem Rasen nicht.
 - Im Fenster steht eine Zeile mit Leistung, Anschluss, Luftbedarf, Lautstärke, Gewicht und Preisspanne. Woher die Zahlen sind und was angenommen ist, steht im Hinweis dazu.
-- Zu Fuß lässt sich eine Maschine **einschalten** (Taste E davor): Blatt, Trommel, Welle oder Band laufen an und nach dem Ausschalten aus, man hört sie. Eine Absaugung im Umkreis von neun Metern geht mit an.
+- Zu Fuß lassen sich dreizehn Maschinen **einschalten** (Taste E davor): Blatt, Trommel, Welle oder Band laufen an und nach dem Ausschalten aus, man hört sie. Eine Absaugung im Umkreis von neun Metern geht mit an.
 - „Zuschauen“ und Bauheft gibt es für jede Maschine: ablegen, ausrichten, anschließen, einstellen, Probelauf, mit dem, worauf es ankommt, und dem häufigsten Fehler.
 
 ## Technik
@@ -55,12 +55,13 @@ Im Regal **Technik → Werkstatt** stehen zwanzig Maschinen und Möbel zum Aufst
 
 - `viz3/test/unit/v25_maschinen.test.mjs`: Maße, freier Platz, technische Daten, Preise, Dreiecke, Lacke, Späne, Aufbauplan, Rohr – jede Stufe.
 - `viz3/test/v25_maschinen.py` (Browser): jede Maschine nah und fern (`t_`, `n_`), `:werkstatt` dreizehn zusammen mit Zahl der Zeichenaufrufe (`w_`), `:halle` in der umgebauten Werkstatt (`h_`),
-  `:fenster` Regal, Eigenschaften, Lack, Rohr zeichnen, Zuschauen (`u_`), `:saege` die Blockbandsäge in fünf Formen.
+  `:fenster` Regal, Eigenschaften, Lack, Rohr zeichnen, zu Fuß einschalten, Zuschauen (`u_`), `:saege` die Blockbandsäge in fünf Formen (`t_saege_…`, `n_saege_…`).
 - `viz3/test/v25_maschinen_bilder.py` rendert fehlende Kartenbilder.
 - Geänderte Erwartungen anderer Tests: `gbau.test` (eine Maschine ist eine Zeile der Liste und wenige Netze mit vielen Flächen, beim Rohr zählen seine Flächen mit), `garten_masse.test` (eine Maschine hat keine Griffe, ihre Größe folgt der Wahl),
   `garten_werk.test` (sie bringt ihren Plan selbst mit).
 
-## Für den Lead
+## Beim Mischen
 
 - `vs/vs_werk.js` und `garten_werk.test.mjs` sind wortgleich mit `fertigung`; in `gb_3d.js` treffen sich beide Zweige in der Zeile `const glass = …` (beide Bedingungen behalten).
-- Vorschlag für „Was ist neu?“: Name „Holzmaschinen“, Satz „Zwanzig Maschinen in allen Größen, vom Sägewerk bis zum Packtisch“, Bild `karte('bau', 'ws-bandsaege')`, Weg `regal('technik', 'Werkstatt')`.
+- `werk/mod_moebel.js`, `mod_neben.js`, `mod_schleif.js`: `sinn` und `maschinen` haben dieselben losen Teile behoben, es gilt die Fassung von `maschinen`.
+- Die Karte „Zwanzig Holzmaschinen“ in „Was ist neu?“ steht schon in V25a (`gg/gg_neu.js`).

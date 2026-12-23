@@ -18,7 +18,7 @@ individuell einstellen können, so wie alle anderen Geräte. Und letztendlich di
 - **Gebäude.** „Unterstand umbauen“ macht aus dem Unterstand ein Bauwerk des Entwurfs in den Maßen von heute, „Neue Halle“ setzt eine geschlossene Werkstatt 8 × 5 m an
   seine Stelle; die Maschinen bleiben stehen. Der neue Typ „Werkstatt“ (auch in der Bibliothek unter Bauten) hat Länge 2,5 bis 12 m, Tiefe 2 bis 5,5 m, Pult- oder
   Satteldach, Lichtplatten, vier Seiten (offen, Bretter, Platten, Fensterband, Schiebetor) und Boden aus Kies, Platten oder Beton. Schnee und Sturm, vier Budgetstufen,
-  „Zuschauen“ und Bauheft gelten wie bei jedem anderen Bau. Beim Einrichten ist auch hier das Dach ab. Zwei Werkstätten Wand an Wand gelten als ein Raum (Halle mit Anbau).
+  „Zuschauen“ und Bauheft gelten wie bei jedem anderen Bau. Beim Einrichten ist auch hier das Dach ab. Wird die Halle verschoben oder gedreht, gehen die Maschinen darin mit (ein Schritt Rückgängig). Zwei Werkstätten Wand an Wand gelten als ein Raum (Halle mit Anbau).
 - **Wege dorthin.** Garten gestalten → Werkstatt anklicken; im Werkstattbuch (B) „Werkstatt umstellen und einrichten …“; im Fenster der Blockbandsäge, der Tischkreissäge und des
   Trommelschleifers „Maschine umstellen oder andere Größe …“.
 - **„Alles wie heute“** stellt Unterstand, Maschinen und Bänke zurück. Alles ist mit dem Entwurf gespeichert.
@@ -72,6 +72,7 @@ Geänderte Dateien anderer Themen, jede Stelle mit `v25-werkstatt` markiert:
 | `garden/workshop_lamp.js`, `render/nah_heute.js`, `gg/gg_fertigung_platz.js` | Lampe zieht mit; Nägel und Fugen der Nahansicht folgen verschobenen Stücken; das Hallendach öffnet ein gemeinsamer Weg (`GGWERK.oeffneDach`) |
 | `gg/gg_zonen.js`, `gbau/gb_regeln.js` | Maschinen (Typen mit `masch`) stehen in einem Gebäude, ohne dass zwei Bauten sich „überschneiden“; Halle und Anbau dürfen Wand an Wand stehen |
 | `gbau/gb_budget.js`, `gbau/gb_last.js`, `gbau/gb_last_bau.js` | Schneelast rechnet mit den gewählten Sparren (`stark.s`) statt immer mit 8 × 16 cm; Werkstattpfosten stehen auf Betonfundamenten; Lichtplatten heben sich mit |
+| `gbau/gb_modus.js` | `GBAU.dazu(fn)`: eine Folge der letzten Änderung (Maschinen einer verschobenen Halle) gehört zu deren Schritt |
 | `gbau/gb_bau.js`, `gb_katalog.js`, `gb_mehr.js`, `gb_werk.js`, `gb_3d.js`, `gb_bilder.js`, `gb_liste.js`, `gb_budget_solide.js` | Haken, Anmeldung und Preise für den Typ `werkschuppen` |
 
 - Wer Netze kopiert (`render/farb_buendel.js`, `render/schatten_wahl.js`), merkt Änderungen an der Version des Index. `werk/platz_loesen.js` zählt sie hoch; ohne das stand eine verschobene Maschine doppelt da.

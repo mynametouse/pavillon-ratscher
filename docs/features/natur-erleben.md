@@ -10,6 +10,8 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
   kommt im selben Bild das Geplante dazu –, die tiefe Sonne, die Lichter, die angehen, und die Nacht darüber – ein Tag in
   rund einer Minute, mit den Geräuschen der Stunde und der leisen Gitarre. Er geht für jeden Entwurf und ohne Entwurf für den Garten von heute. Alle Bedienteile sind weg; eine kleine Leiste kommt mit
   der Maus. Leertaste hält an, Pfeile gehen vor und zurück, Esc beendet ihn: Ansicht, Uhr, Wetter und Musik sind wieder wie vorher.
+- **Auch die acht Stile und eigene Ideen** kommen jetzt weich ins Bild wie die zehn fertigen Gärten (vorher stand die Seite kurz still, dann sprang der Garten hinein), und auch unter ihnen steht
+  „Rundgang“. Wer schnell zwei Karten antippt, bekommt die zuletzt gewählte.
 - Am Ende steht das letzte Bild und fragt: **Hier bleiben** (man sitzt abends am schönsten Platz, die Bedienteile bleiben weg) · **Ein Jahr ansehen** · **Noch einmal** · **Zurück**.
 - **„Ein Jahr ansehen“:** derselbe Platz an acht Tagen von der Kirschblüte bis in den Januarschnee, die Kamera steht fast, nur das Jahr geht weiter; am letzten Abend gehen Feuer und Laternen im
   Schnee an – eine halbe Minute.
@@ -51,7 +53,8 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
   `wetter/wx_data.js`. Die Stunde rechnet `GGRUNDREIN.schoenste`: Sonne um 42° hoch und um 38° neben dem Betrachter. Verglichen mit 07:30, 10:15, 17:15, 18:15 (Lauf 51264942852).
 - Geänderte gemeinsame Dateien, je wenige Zeilen, markiert `v25-erleben`: `audio/audio.js` und `audio/klang.js` (Ohr mit der Kamera, `audio.ohr()`), `game/camera.js` (`CAMSET.schatten`), `game/game.js`
   (Sonnenschatten folgt der Filmkamera), `time/clock.js` (`leihe`), `wetter/wx_data.js` (`planer`), `gg/gg_ansicht.js` (`vor`, `steht()`, `eigeneKamera`, `steil`), `gg/gg_ansicht_rein.js` (`flug`: fünfter Wert), `gg/gg_rahmen.js`
-  (eine Zeile im Start), `gg/gg_sonne.js`, `gg/gg_fertig.js`, `gg/gg_ordnung.js` (Zeile „Rundgang“), `gg/gg_dinge_abend.js` (`dran`), `gg/gg_nutzen.js`, `gg/gg_dinge_kette.js`.
+  (eine Zeile im Start), `gg/gg_sonne.js`, `gg/gg_fertig.js`, `gg/gg_ordnung.js` (Zeile „Rundgang“), `gg/gg_dinge_abend.js` (`dran`), `gg/gg_nutzen.js`, `gg/gg_dinge_kette.js`,
+  `gg/gg_ideen.js` (`karteKommt`, Knopf „Rundgang“), `gbau/gb_3d.js` (`steige`: hinter einem gehaltenen Bild in größeren Schritten).
 - Auf einer angehaltenen Seite (`window.FREEZE`, alle Browser-Tests) sind Übergänge, Landung und Ankommen aus, damit andere Tests messen wie bisher; der eigene Test schaltet sie ein
   (`BLENDE.S.immer`, `GGHINEIN.S.immer`).
 
@@ -80,7 +83,7 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
 - `viz3/test/unit/natur_erleben.test.mjs`: der Tag und das Jahr für alle zehn fertigen Gärten und den Garten von heute – keine Kamera in Haus oder Krone, nie über den Zaun, höchstens 1,7 m je Sekunde
   zu Fuß, die Stunden in ihrer Reihenfolge; der steilere Weg hinunter; das Licht, in dem man plant.
 - `viz3/test/unit/natur_erleben_film.test.mjs`: die MP4-Datei wird Kasten für Kasten zurückgelesen (einmal auch mit echtem H.264 gegen ffprobe und ffmpeg geprüft).
-- `viz3/test/natur_erleben.py`: `rundgang` (echte Klicks, Bild von jedem Platz, Ende, Zurück, Hierbleiben, Jahr), `mehr` (ein zweiter fertiger Garten, ein Stil-Garten), `film` (schreibt und spielt die
+- `viz3/test/natur_erleben.py`: `rundgang` (echte Klicks, Bild von jedem Platz, Ende, Zurück, Hierbleiben, Jahr), `mehr` (ein zweiter fertiger Garten, ein Stil-Garten, aus dem Plan heraus gewählt), `film` (schreibt und spielt die
   Datei ab; der Browser der Tests kann nur VP9, H.264 ist erst auf einem echten Rechner zu sehen), `heute`, `wechsel`, `licht`, `ton` (Pegel an Plan, Vogelblick, Wiese, auf dem Weg
   hinunter), `tag` (Tor am Morgen, Mittag, Abend, Nacht, Regen, Schnee, acht Gäste – Bild und Pegel), `weg` (vom Tor über jeden Weg, bleibt jemand hängen?).
 - Geänderte Erwartungen, weil der Planer jetzt eigenes Licht und Wetter hat: `viz3/test/garten_sonne.py` und `viz3/test/natur_stimmung.py`, jeweils nach „Beenden“ – zurück kommen Stunde und Wetter des

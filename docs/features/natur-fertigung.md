@@ -23,7 +23,8 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 - **Einrichten:** stellt eine Stufe in einem Schritt in den Garten: eine Halle, die Schnee und Sturm am Ort trägt, die Maschinen in der Reihenfolge des Holzes, Pfeile am Boden für seinen Weg. Das Dach ist offen,
   solange das Blatt offen ist, und der Blick kommt von dort, wo keine Baumkrone davorsteht. Eine andere Stufe ersetzt die vorige, „Rückgängig“ nimmt alles zurück.
 - **Dem Holz folgen:** Steht eine Stufe, geht man mit einem Klick auf Augenhöhe durch die Halle, von der Säge bis zum Packtisch. An jeder Maschine steht, was dort geschieht, wie viele Minuten Arbeit, wie viele die Maschine
-  allein, wie lange das Brett wartet und worauf es ankommt; ein kleines Bild zeigt, wie das Stück jetzt aussieht (Leisten, verleimt, gefräst, geölt, mit Zeichen, im Karton). Am Ende steht die Zahl des Blatts.
+  allein, wie lange das Brett wartet und worauf es ankommt; ein kleines Bild zeigt, wie das Stück jetzt aussieht (Leisten, verleimt, gefräst, geölt, mit Zeichen, im Karton). Kappsäge und
+  Trockenkammer laufen, solange man davorsteht, an der Fräse geht es mit einem Klick zum Zusehen und danach hier weiter. Ziehen schaut sich um. Am Ende steht die Zahl des Blatts.
 - **Acht neue Typen** in „Technik“ → Werkstatt: Tisch-CNC mit Werkzeugwechsler, Magazin, Greifarm auf Säule, Tauchbad, Trockenwagen, Laser (ein Brett oder vier), Leimstation (Zukunft), Prüfplatz mit
   Kamera (Zukunft). Jeder mit Kartenbild, Preis, Strom, freier Fläche und Aufbau in Schritten.
 

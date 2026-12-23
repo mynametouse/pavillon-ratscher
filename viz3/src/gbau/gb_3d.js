@@ -1726,7 +1726,8 @@ export const GB3D = (() => {
   function langsam(mitte) {
     NACH = { mitte, reihe: [] };
   }
-  async function steige(sagt) {
+  // (ms: how much of a picture's time it may take – more while a held picture covers it, render/blende.js)
+  async function steige(sagt, ms = 8) {
     const N = NACH,
       bild = () =>
         new Promise(r => {
@@ -1740,7 +1741,7 @@ export const GB3D = (() => {
       const t0 = performance.now();
       const einige = () => {
         do add(N.reihe.shift());
-        while (N.reihe.length && performance.now() - t0 < 8);
+        while (N.reihe.length && performance.now() - t0 < ms);
       };
       if (window.GRASS && GRASS.bareBuendel) GRASS.bareBuendel(einige);
       else einige();

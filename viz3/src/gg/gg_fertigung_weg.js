@@ -13,6 +13,7 @@ import { GB3D } from '../gbau/gb_3d.js';
 import { FBRETT } from '../fert/fert_brett.js';
 import { FABLAUF } from '../fert/fert_ablauf.js';
 import { FWEG } from '../fert/fert_weg.js';
+import { MODLAUF } from '../werk/mod_lauf.js';
 import { GGFKETTE as K } from './gg_fertigung_kette.js';
 import { GGFPLATZ } from './gg_fertigung_platz.js';
 import { FBLENDE, GGFRAESE } from './gg_fertigung_fraese.js';
@@ -34,6 +35,7 @@ export const GGFWEG = (() => {
     halt: 6,
     J: null,
     y0: 0,
+    am: 0, // the machine that runs
     ende: false,
   };
   let EL = null,
@@ -230,7 +232,7 @@ export const GGFWEG = (() => {
       return T.join('');
     }
     if (h.m >= 0.05) q(de(h.m, h.m < 3 ? 1 : 0), h.m >= 0.95 && h.m < 1.05 ? 'Minute' : 'Minuten', 'Arbeit');
-    if (h.cnc || (h.allein && h.a >= 0.5)) q(de(h.a, h.a < 3 ? 1 : 0), 'Minuten Maschine,', 'allein');
+    if (h.cnc || (h.allein && h.a >= 0.5)) q(de(h.a, h.a < 3 ? 1 : 0), 'Minuten Maschine,', 'nebenher');
     if (h.w) q(...zeit(h.w), 'warten');
     const dazu = h.wie.slice(1).map(t => t.split(',')[0]);
     if (h.f || dazu.length)
@@ -267,8 +269,16 @@ export const GGFWEG = (() => {
     const j = S.M.findIndex(q => q.typ === S.L[i].typ);
     return (S.O[i] = FWEG.stand(S.M, j, S.H));
   }
+  // the machine one stands at runs while one is there, where its kind can (werk/mod_lauf.js)
+  function laeuft(an) {
+    if (S.am) MODLAUF.schalte(S.am, false);
+    S.am = 0;
+    const q = an && S.M.find(e => e.typ === S.L[S.i].typ);
+    if (q && MODLAUF.ART[q.typ] && MODLAUF.schalte(q.id, true)) S.am = q.id;
+  }
   function geh(i, sofort) {
     if (!S.an) return;
+    laeuft(false);
     i = max(0, min(S.L.length - 1, i));
     const o = ort(i),
       weit = hypot(o.p[0] - C.p[0], o.p[1] - C.p[1]);
@@ -282,6 +292,7 @@ export const GGFWEG = (() => {
     if (sofort) {
       C.p = o.p.slice();
       C.z = o.z.slice();
+      laeuft(true);
     }
     leiste();
     markDirty(true);
@@ -297,6 +308,7 @@ export const GGFWEG = (() => {
       C.z = o.z.map((v, i) => S.von.z[i] + (v - S.von.z[i]) * b);
       C.um = C.um.map(v => v * max(0, 1 - dt * 4));
       markDirty();
+      if (S.t >= S.dauer) laeuft(true);
       return;
     }
     if (!S.lauf) return;
@@ -341,7 +353,7 @@ export const GGFWEG = (() => {
       Z = K.Z;
     S.M = D.filter(q => (GBKAT.typ(q.typ) || {}).masch).map(q => {
       const m = GBKAT.typ(q.typ).masch.masse(GBKAT.opts(q.typ, q.o));
-      return { typ: q.typ, x: q.x, y: q.y, az: q.az, w: m.w, d: m.d, h: m.h };
+      return { id: q.id, typ: q.typ, x: q.x, y: q.y, az: q.az, w: m.w, d: m.d, h: m.h };
     });
     if (S.M.length < 2) return false;
     S.H = halle ? { x: halle.x, y: halle.y, az: halle.az, w: o.w, d: o.d } : null;
@@ -370,6 +382,7 @@ export const GGFWEG = (() => {
   const zu = (blatt = true) => S.an && FBLENDE(() => schliesse(blatt));
   function schliesse(blatt) {
     if (!S.an) return;
+    laeuft(false);
     S.an = S.lauf = false;
     CAMSET.fn = ALT.fn;
     CAMSET.schatten = ALT.schatten;

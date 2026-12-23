@@ -11,6 +11,7 @@ import { ROBERNTE } from '../pflege/rob_ernte.js';
 import { ROBHUEHNER } from '../pflege/rob_huehner.js';
 import { ROBARM } from '../pflege/rob_arm.js';
 import { ROBKARRE } from '../pflege/rob_karre.js';
+import { ROBTROMMEL } from '../pflege/rob_trommel.js';
 import { ROBWERK } from '../pflege/rob_werk.js';
 export const PFLEGEDING = (() => {
   const stueck = (K, bez, n = 1, e = 'Stück') => K.fl('Versorgung', bez, n, e);
@@ -217,6 +218,15 @@ export const PFLEGEDING = (() => {
           vs: { art: 'karre', anschl: [], w: () => ({}), bedarf: () => [] },
         }
       ),
+      T(
+        'pf-trommel',
+        'Trommelkomposter',
+        'Kein Umsetzen mit der Gabel: Oben kommen Küchenabfälle und Laub hinein, zwei-, dreimal in der Woche einmal an der Kurbel drehen, unten steht die Kiste für die fertige Erde. Ratten kommen nicht heran.',
+        [1.2, 0.8, 1.16],
+        {
+          vs: { art: 'trommel', anschl: [], w: () => ({}), bedarf: () => [] },
+        }
+      ),
     ];
   };
   const klein = {
@@ -312,6 +322,16 @@ export const PFLEGEDING = (() => {
       stueck(K, 'Futterautomat und Tränke für eine Woche', 1, 'Satz');
       stueck(K, 'Geflügeldraht mit Pfosten und Tor', 13, 'm');
       stueck(K, 'Huhn, legereif', 4);
+      B.phasen = phasen(T0);
+      return Object.assign(fertig(B, q), { bare: false });
+    },
+    'pf-trommel': (K, T0, o, B) => {
+      const q = ROBTROMMEL.bau(K);
+      K.phase(1);
+      stueck(K, 'Kanthölzer und Beschläge für den Trommelbock', 1, 'Satz');
+      K.phase(2);
+      stueck(K, 'Komposttrommel 190 l mit Achse und Kurbel');
+      stueck(K, 'Lärchenbretter für die Erdkiste', 1, 'Satz');
       B.phasen = phasen(T0);
       return Object.assign(fertig(B, q), { bare: false });
     },

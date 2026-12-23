@@ -38,6 +38,8 @@ with lib.browser() as b:
         return False
 
     shot = lambda n: lib.page_shot(pg, OUT, n)
+    # does the camera stand in the garden, not behind the trees along its border?
+    INNEN = "(() => { const P = GAME.P, R = Math.PI / 180; return GBREGELN.inP([P.tgt[0] + Math.sin(P.az * R) * Math.cos(P.el * R) * P.r, P.tgt[1] + Math.cos(P.az * R) * Math.cos(P.el * R) * P.r], GPLAN.site().boundary); })()"
     PAN = """(() => { const p = document.getElementById('ggpflege'); if (!p || p.hidden) return null; const r = p.getBoundingClientRect(), t = q => (p.querySelector(q) || {}).textContent || '';
       return { zahl: t('.gg-pf-z b'), satz: t('.gg-pf-z small'), m: p.querySelectorAll('.gg-pf-m').length, a: [...p.querySelectorAll('.gg-pf-k b')].map(e => e.textContent),
         std: [...p.querySelectorAll('.gg-pf-k i')].map(e => e.textContent), box: [r.left, r.top, r.right, r.bottom].map(Math.round), roll: p.querySelector('.gg-pf-b').scrollWidth - p.querySelector('.gg-pf-b').clientWidth }; })()"""
@@ -78,7 +80,7 @@ with lib.browser() as b:
                 KAM = "({ m: GAME.P.mode, r: +GAME.P.r.toFixed(1), d: +Math.min(...GBAU.state.items.filter(i => i.typ !== 'leitung').map(i => Math.hypot(i.x - GAME.P.tgt[0], i.y - GAME.P.tgt[1]))).toFixed(1) })"
                 warte("GGPFBILD.stand.wuchs[0] === 0", 40); steps(10)
                 k = J(KAM); w = J("GGPFBILD.stand.wuchs"); y = J("GBAU.state.items.filter(i => i.typ === 'wiese-frei').map(i => (GB3D.LIVE.get(i.id) || { group: { children: [] } }).group.children.map(m => [+m.scale.y.toFixed(3), +m.position.y.toFixed(3)]))")
-                ck('the camera looks at the new meadow from near, it has grown in', k['m'] == 'orbit' and k['d'] < 2 and k['r'] < 40 and w[1] >= m and all(abs(a - 1) < 0.01 and abs(b) < 0.02 for L in y for a, b in L), json.dumps([k, w, y]))
+                ck('the camera looks at the new meadow from near and from inside the garden, it has grown in', E(INNEN) and k['m'] == 'orbit' and k['d'] < 2 and k['r'] < 40 and w[1] >= m and all(abs(a - 1) < 0.01 and abs(b) < 0.02 for L in y for a, b in L), json.dumps([k, w, y]))
                 shot('5_wiese')
                 pg.click('#ggpflege [data-zurueck="wiese"]', timeout=20000); warte("!!GGPFLEGE.stand.L", 90); steps(4)
                 ck('„Zurücknehmen“: as before', E('GBAU.state.items.length') == n0 and abs(J("GGPFLEGE.stand.R.h") - h0) < 0.01, json.dumps([E('GBAU.state.items.length'), J("GGPFLEGE.stand.R.h"), h0]))
@@ -140,7 +142,7 @@ with lib.browser() as b:
                 shot('8_alles_laeuft')
             with Teil('Urlaub'):
                 # nobody is there for four weeks in a hot July: once without and once with helpers, day by day in the garden, and everything back afterwards
-                ZU = "({ t: Math.round(CLOCK.t), e0: DN.e0, nah: GBSTAUDE.S.an, kl: (window.SITE_KLASSE || []).filter(k => k.id === 'pflege:gras').length })"
+                ZU = "({ t: Math.round(CLOCK.t), e0: DN.e0, nah: GBSTAUDE.S.an, kl: (window.SITE_KLASSE || []).filter(k => k.id === 'pflege:gras').length, h: +BWHALM.U.tBwK.value.image.data[18 * 32 + 1].toFixed(3), mahd: BWHALM.U.uBwM.value.z > 0 })"
                 vor = J(ZU)
                 pg.click('#ggpflege [data-seite="urlaub"]', timeout=20000); warte("!!GGPFLEGE.stand.V", 30); steps(1)
                 pg.click('#ggpflege [data-wochen="4"]', timeout=20000); steps(1)
@@ -148,14 +150,14 @@ with lib.browser() as b:
                 K = J("[...document.querySelectorAll('#ggpflege .gg-pf-karte')].map(k => k.innerText.replace(/\\n+/g, ' | '))")
                 G = J("[...document.querySelectorAll('#ggpflege .gg-pf-gesch p')].map(p => p.textContent)")
                 ck('„Urlaub“: without and with helpers side by side, a story in whole sentences', len(K) == 2 and 'Ohne Helfer' in K[0] and 'welk' in K[0] and all(g.endswith('.') for g in G) and len(G) >= 2, json.dumps([K, G], ensure_ascii=False))
-                gleich = lambda a, b: abs(a['t'] - b['t']) <= 20 and all(a[k] == b[k] for k in ('e0', 'nah', 'kl'))
+                gleich = lambda a, b: abs(a['t'] - b['t']) <= 20 and all(a[k] == b[k] for k in ('e0', 'nah', 'kl', 'h', 'mahd'))
                 ck('nothing changes in the garden before one asks for it', gleich(J(ZU), vor))
-                E("GGPFLEGE.hin(); 0"); steps(30); print('note camera', J("({ r: +GAME.P.r.toFixed(1), az: GAME.P.az, el: GAME.P.el, tgt: GAME.P.tgt.map(v => +v.toFixed(1)), beete: GBAU.state.items.filter(i => /beet|gemuese/.test(i.typ)).map(i => [i.typ, +i.x.toFixed(1), +i.y.toFixed(1)]) })"), flush=True)
+                E("GGPFLEGE.hin(); 0"); steps(30); ck('it goes to the bed, and stands in the garden', E(INNEN) and J("Math.min(...GBAU.state.items.filter(i => /beet|gemuese/.test(i.typ)).map(i => Math.hypot(i.x - GAME.P.tgt[0], i.y - GAME.P.tgt[1])))") < 2, ''); print('note camera', J("({ r: +GAME.P.r.toFixed(1), az: GAME.P.az, el: GAME.P.el, tgt: GAME.P.tgt.map(v => +v.toFixed(1)), beete: GBAU.state.items.filter(i => /beet|gemuese/.test(i.typ)).map(i => [i.typ, +i.x.toFixed(1), +i.y.toFixed(1)]) })"), flush=True)
                 TAG = "(d => { const t = document.querySelector('#ggpflege [data-tag]'); t.value = d; for (const k of ['input', 'change']) t.dispatchEvent(new Event(k, { bubbles: true })); })(%d)"
                 E(TAG % 1); steps(6); shot('9_tag1')
                 E(TAG % 28); steps(20)
-                S = J("({ s: GGPFBILD.stand, kl: (window.SITE_KLASSE || []).filter(k => k.id === 'pflege:gras').map(k => [k.k, k.rang]), m: new Date((DN.e0 + Math.floor(CLOCK.t / 1440)) * 864e5).getUTCMonth() + 1, wort: document.querySelector('#ggpflege [data-tagwort]').textContent })")
-                ck('the garden shows it: the grass of that day, the raised bed hangs, the calendar stands in July', S['m'] == 7 and any(r == -1 for _, r in S['kl']) and len(S['s']['welk']) >= 1, json.dumps(S, ensure_ascii=False))
+                S = J("({ s: GGPFBILD.stand, kl: (window.SITE_KLASSE || []).filter(k => k.id === 'pflege:gras').map(k => [k.k, k.rang]), m: new Date((DN.e0 + Math.floor(CLOCK.t / 1440)) * 864e5).getUTCMonth() + 1, wort: document.querySelector('#ggpflege [data-tagwort]').textContent, h: +BWHALM.U.tBwK.value.image.data[18 * 32 + 1].toFixed(3) })")
+                ck('the garden shows it: the grass of that day, the raised bed hangs, the calendar stands in July', S['m'] == 7 and any(r == -1 for _, r in S['kl']) and len(S['s']['welk']) >= 2 and abs(S['h'] - S['s']['cm'] / 100) < 0.002, json.dumps(S, ensure_ascii=False))
                 shot('9_urlaub_ohne')
                 pg.click('#ggpflege [data-wer="mit"]', timeout=20000); steps(20)
                 S = J("({ kl: (window.SITE_KLASSE || []).filter(k => k.id === 'pflege:gras').map(k => [k.k, k.rang]) })")

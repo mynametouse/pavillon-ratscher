@@ -245,7 +245,7 @@ def main():
             lib.settle_light(pg)
             E("for (const it of GBAU.state.items.slice()) GBAU.remove(it.id); GAME.setView3 && GAME.setView3(false)")
             steps(4)
-            T = J("GBKAT.TYPEN.filter(t => t.gruppe === 'Werkstatt').map(t => ({ id: t.id, name: t.name, w: t.def.w, d: t.def.d, h: t.def.h, karte: !t.ohneKarte }))")
+            T = J("GBKAT.TYPEN.filter(t => t.gruppe === 'Werkstatt' && t.id.startsWith('ws-')).map(t => ({ id: t.id, name: t.name, w: t.def.w, d: t.def.d, h: t.def.h, karte: !t.ohneKarte }))")
             C = J("MA.frei()")
             X, Y = C[0], C[1]
             GZ = E(f"KERN.ground({X}, {Y}) || 0")

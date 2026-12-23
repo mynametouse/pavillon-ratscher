@@ -366,7 +366,7 @@ export const GBAUFBAU = (() => {
     grill: [
       [
         'Fundament und Mauern',
-        'Das Streifenfundament reicht 80 cm tief, damit der Frost die Mauern nicht hebt. Darauf die Klinker im Verband mauern, an drei Seiten um die Feuerstelle.',
+        'Das Fundament reicht 80 cm tief, damit der Frost die Mauern nicht hebt. Darauf die Klinker im Verband mauern, an drei Seiten um die Feuerstelle.',
       ],
       [
         'Feuerwanne und Rost',

@@ -17,6 +17,7 @@ Eingang: Regal **„Technik“ → Gruppe „Pflege“**. Jedes Ding hat Karte, 
 | Hühnerstall | `pf-huehner` | die Klappe geht mit der Sonne; vier Hühner scharren, trinken, baden im Sand, kommen an den Zaun, rennen zu gestreuten Körnern, gehen abends die Rampe hinauf; Eier nach Jahreszeit |
 | Erntearm (Versuch) | `pf-erntearm` | fährt vor fünf Tomatenpflanzen hin und her, schaut, greift, dreht die Frucht ab und legt sie in die Kiste, die mitfährt; roter Knopf, Tomaten mitnehmen; ruht nachts und im Winter |
 | Schubkarre, die mitkommt (Versuch) | `pf-karre` | „Karre mitnehmen“: Sie fährt den Weg nach, den man gegangen ist, einen guten Meter dahinter, neigt sich mit dem Boden; im Plan steht sie wieder an ihrem Platz |
+| Trommelkomposter | `pf-trommel` | „Trommel drehen“: einmal herum, die Füllung poltert, sie pendelt aus; darunter die Kiste für die fertige Erde |
 
 Was es für den Garten nicht zu kaufen gibt, heißt im Namen und in `PFGERAET.stand` „Versuch“.
 
@@ -25,7 +26,7 @@ Was es für den Garten nicht zu kaufen gibt, heißt im Namen und in `PFGERAET.st
 - `viz3/src/pflege/rob_form.js` (`ROBFORM`): die Formen (Hauben, gezogene Profile, Reifenstollen, Grasspitzen, Fetthenne, Erdbett, Ketten, Netz, Tuch …). `ROBFORM.kit(K, name)` baut in den Bausatz `K`; mit `name` entsteht ein eigenes Mesh
   (`userData.vsb`), das die Laufzeit bewegt. `huelle(v)` gibt die Maße einer Form ohne ihre Dreiecke, sonst dauert das Bauen zehnmal so lang.
 - `rob_bild_rein.js`, `rob_bild.js`, `lazy/roboter.js` (`ROBBILD`): **ein** Stoff `rob` für alle Geräte, ein gerechnetes Bild von 1024² Punkten, gemalt in einem Arbeiter neben der Seite (im Browser 1,3 s); `ROBBILD.bereit` wartet darauf.
-- Körper: `rob_maeher.js`, `rob_beet.js`, `rob_wasser.js`, `rob_glas.js`, `rob_ernte.js`, `rob_huehner.js`, `rob_arm.js`, `rob_karre.js` – rein, ohne Browser prüfbar. Laufzeit: `rob_leben*.js`, je Gerät ein Modul; `rob_plan.js` rechnet Rasen, Bahnen und Tagwerk des Mähers.
+- Körper: `rob_maeher.js`, `rob_beet.js`, `rob_wasser.js`, `rob_glas.js`, `rob_ernte.js`, `rob_huehner.js`, `rob_arm.js`, `rob_karre.js`, `rob_trommel.js` – rein, ohne Browser prüfbar. Laufzeit: `rob_leben*.js`, je Gerät ein Modul; `rob_plan.js` rechnet Rasen, Bahnen und Tagwerk des Mähers.
 - `gbau/gb_mehr_pflege.js` (`PFLEGEDING`): Katalog und Listen. `rob_werk.js`: Worte für Bauheft und Aufbau. `rob_produkte.js`: Preise. Zeilen im Vertrag mit `pflege`: `pf_geraete.js` (mit `// v25-roboter`).
 - `rob_schatten.js` (`ROBSCHATTEN`): Was sich bewegt, wirft seinen Schatten über die kleine Karte der Figuren (`npc/npc_real.js` `fsAdd`, neu `fsWeg`). Die Karte der Sonne wird nur alle zwei Sekunden neu gezeichnet, ein Mäher fuhr sonst
   seinem Schatten davon.
@@ -42,7 +43,7 @@ Was es für den Garten nicht zu kaufen gibt, heißt im Namen und in `PFGERAET.st
 ## Tests
 
 - `node --test viz3/test/unit/natur_roboter.test.mjs`: Rasen und Bahnen, ganzer Tag ohne Sprung, Formen (Dreiecke, Normalen, Maße), Preis und Bauschritt zu jedem Teil, Runden des Beetroboters, Weg der Äpfel, Dachfenster in jeder Größe, Tropfer an jeder Tomate, Wege der Hühner, der Arm erreicht jede Frucht ohne Sprung, die Karre hält Abstand.
-- `natur_roboter:maeher|beet|wasser|ernte|glas|huehner|arm|karre` im Browser (Garten von heute, Bauphase 0), Bilder in `out/natur_roboter/`. `natur_roboter_bilder` rechnet die Karten (`tools/garten/bilder.py`, Regeln mit `v25-roboter`).
+- `natur_roboter:maeher|beet|wasser|ernte|glas|huehner|arm|karre|trommel` im Browser (Garten von heute, Bauphase 0), Bilder in `out/natur_roboter/`. `natur_roboter_bilder` rechnet die Karten (`tools/garten/bilder.py`, Regeln mit `v25-roboter`).
 
 ## Angenommen
 
@@ -51,5 +52,5 @@ Eier: im Mai fast eins je Huhn und Tag, im Dezember selten eins.
 
 ## Offen
 
-- Trommelkompost und Laufenten sind nicht gebaut (für Enten gibt es keinen Körper in `tiere_koerper.js`).
+- Laufenten sind nicht gebaut (für Enten gibt es keinen Körper in `tiere_koerper.js`).
 - Die Karre weicht nichts aus: Sie folgt genau dem gegangenen Weg und wartet vor Stufen, Decks und Türen.
