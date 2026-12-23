@@ -162,6 +162,25 @@ export const GBIDBLICK = (() => {
     const W = A.wand.filter(e => !H.includes(e.it));
     return STRAHLEN.filter(a => W.some(e => trifft(e.P, p, yaw + a) < Math.max(6, r + 1))).length / STRAHLEN.length;
   };
+  // 0 … 1: how much of what the picture is of stands behind an oven, a compost bin, a tall pot (its middle and both its ends)
+  const punkte = H =>
+      H.slice(0, 3).flatMap(it => {
+        const a = it.az * RAD,
+          b = ((it.o && it.o.w) || 0) / 2 - 0.1;
+        return (b > 0.5 ? [0, -b, b] : [0]).map(x => [it.x + x * Math.sin(a), it.y + x * Math.cos(a)]);
+      }),
+    verdeckt = (A, p, Z, H) =>
+      Z.filter(z =>
+        A.stab.some(q => {
+          const d = weit(q, p);
+          return (
+            q[4] &&
+            !H.includes(q[4]) &&
+            d < weit(z, p) - 0.3 &&
+            neben360(kompass(p, q), kompass(p, z)) < Math.asin(Math.min(1, (q[2] + 0.15) / d)) / RAD
+          );
+        })
+      ).length / Z.length;
   // 0 … 1: how much of the neighbours' yard stands behind m as seen from p
   const hof = (site, p, yaw) => {
     let v = 0;
@@ -228,6 +247,7 @@ export const GBIDBLICK = (() => {
       // (a bench under the old apple tree stands in its leaves: that tree hides nothing)
       dicht = B.filter(q => weit(q, m) > q[2] + 0.2),
       tafel = H.find(it => was(it) === 'tafel'),
+      Z = punkte(H),
       // the seats and the main thing itself: nothing slender right before them either
       ziele = [...new Set([...(held.length ? H : []), ...haupt.filter(it => /bank|sessel|liege|stuhl/.test(was(it)))])];
     const suche = vor => {
@@ -295,6 +315,7 @@ export const GBIDBLICK = (() => {
           if (zeig === 'bogenweg')
             w += 2.5 * dinge.filter(it => it.typ === 'rosenbogen' && neben([it.x, it.y]) < 14).length;
           w -= 12 * wandAnteil(A, p, yaw, r, H);
+          w -= 14 * verdeckt(A, p, Z, H);
           if (wege.some(e => F.drin(e.U, p[0], p[1]))) w += 2;
           // tall beds between here and there hide it
           for (const e of fest) if (e.it.typ === 'beet-frei' && quer(p, m, e.U)) w -= 2.4;
