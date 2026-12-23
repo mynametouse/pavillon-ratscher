@@ -75,7 +75,7 @@ with lib.browser() as b:
         it = J(f"GBAU.state.items.find(q => q.id === {i})"); B = J(f"(() => {{ const L = GB3D.LIVE.get({i}); return {{ n: L.B.foot.form && L.B.foot.form.length, info: L.B.extra, grund: L.B.facts.grund, w: L.B.o.w, d: L.B.o.d }}; }})()")
         c = J("NF.zaehle()"); print('     ', json.dumps([a, c, J("NF.dinge()"), J("GBGRUEN3D.S"), J("GB3D.S")]), flush=True)
         ck('one add sets a finished bed: an outline of its own, planted', it and B['n'] and B['n'] > 20 and B['info']['pflanzen'] > 30 and len(B['info']['arten']) >= 8, json.dumps(B))
-        ck('few new programs (the soil of the ways, the plants and their shadow), a handful of draw calls', c['programs'] - a['programs'] <= 5 and c['calls'] - a['calls'] <= 8, json.dumps([a, c]))
+        ck('few new programs (the soil of the ways, the plants and their shadow), a handful of draw calls', c['programs'] - a['programs'] <= 5 and c['calls'] - a['calls'] <= 10, json.dumps([a, c]))  # (V23b: 9 – soil, mulch, rim and plants, the lawn's photo behind them drawn anew)
         # (the vegetation's map follows in slices: waited for, and said how long it took)
         for k in range(40):
             inn, aus = J(f"NF.rand({i}, 0.3)"), J(f"NF.rand({i}, -0.35)")
