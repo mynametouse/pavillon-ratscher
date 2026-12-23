@@ -625,7 +625,8 @@ export const GGWALD = (() => {
       const z = e.key === 'Enter' && e.target.closest('[data-zu],[data-keys]');
       if (z && e.target === z) klick(e);
     });
-    const zeigt = e => zeile(e.target.closest ? e.target.closest('[data-paar],[data-keys],[data-s]') : null);
+    const zeigt = e =>
+      zeile(e.target.closest ? e.target.closest('[data-paar],[data-keys],[data-s],[data-luecke]') : null);
     el.addEventListener('pointerover', zeigt);
     el.addEventListener('focusin', zeigt);
     el.addEventListener('pointerleave', () => zeile(null));
@@ -729,14 +730,16 @@ export const GGWALD = (() => {
   // … and the other way round: a sentence under the mouse lights its lines, a storey its plants
   let zeileK = '';
   function zeile(z) {
-    const k = z ? z.dataset.paar || z.dataset.keys || 's' + (z.dataset.s || '') : '';
+    const k = z ? z.dataset.paar || z.dataset.keys || z.dataset.luecke || 's' + (z.dataset.s || '') : '';
     if (k === zeileK) return;
     zeileK = k;
     if (z && z.dataset.s) return void (U.el.dataset.stock = z.dataset.s);
     delete U.el.dataset.stock;
     if (U.seite !== 'miteinander' || !U.D) return;
-    let H = [];
-    if (z && z.dataset.paar) {
+    let H = [],
+      M2 = null;
+    if (z && z.dataset.luecke) M2 = { keys: (lueckeVon(z.dataset.luecke) || {}).keys || [], gut: false };
+    else if (z && z.dataset.paar) {
       const [a, b, w] = z.dataset.paar.split(' ');
       H = NETZ.S.a
         ? NETZ.S.a.linien
@@ -746,8 +749,9 @@ export const GGWALD = (() => {
     } else if (z && z.dataset.keys) {
       const K = new Set(z.dataset.keys.split(' '));
       H = NETZ.S.a ? NETZ.S.a.linien.filter(l => K.has(l.a) && K.has(l.b)).map(l => l.k) : [];
+      M2 = { keys: [...K].filter(Boolean), gut: true };
     }
-    NETZ.hell(H);
+    NETZ.hell(H, M2);
   }
   function neu(gleich) {
     if (!U.an) return;

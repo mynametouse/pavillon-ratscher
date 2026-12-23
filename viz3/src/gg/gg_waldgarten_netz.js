@@ -4,7 +4,7 @@
 // one that gets. The mouse on a line says the sentence; a click goes on to the other plant.
 // One SVG over the stage (as gg/gg_versorgung_plan.js does it for the pipes), drawn again only when the camera or the lines have changed; the beads are the
 // browser's own animation – no picture of the garden is drawn for any of it, nothing runs while it is closed.
-//   GGWALDNETZ.zeig({ linien, orte, wahl, hell, zeige, klick } | null)
+//   GGWALDNETZ.zeig({ linien, orte, wahl, hell, zeige, klick } | null)     .hell(keys of lines, { keys of plants, gut })
 //     linien: GGWALDREIN.linien(…)   orte: key → { x, y, z (height of the line's end over the site's zero), name }   hell: keys of lines („a|b|hilft“) that are lit
 //     zeige(line | null) the mouse is on it, klick(key) another plant is wanted
 import { cam, stage } from '../core/head.js';
@@ -92,7 +92,8 @@ export const GGWALDNETZ = (() => {
     S.n.gemalt++;
     S.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     const A = S.a,
-      hell = A.hell && A.hell.length ? new Set(A.hell) : null;
+      M2 = (A.marken && A.marken.keys) || [],
+      hell = (A.hell && A.hell.length) || M2.length ? new Set(A.hell) : null;
     let h = '',
       enden = new Map();
     for (const q of S.B) {
@@ -116,6 +117,14 @@ export const GGWALDNETZ = (() => {
       rang = ([k, [, an]]) => (k === A.wahl ? 0 : an ? 1 : 2);
     let punkte = '',
       namen = '';
+    // whom a sentence of the window is about: a ring, also round those that have no line
+    for (const k of M2.slice(0, 40)) {
+      const o = A.orte.get(k),
+        z = o && RN.insBild([RN.szene(o.x, o.y, o.z)], V, M, W, H, { zu: false })[0];
+      if (!z) continue;
+      punkte += `<circle class="m ${A.marken.gut ? 'gut' : 'schlecht'}" cx="${z[0].toFixed(1)}" cy="${z[1].toFixed(1)}" r="11"/>`;
+      enden.set(k, [z, 'marke', false]);
+    }
     for (const [k, [z, an, matt]] of [...enden].sort((x, y) => rang(x) - rang(y))) {
       const o = A.orte.get(k);
       if (!o) continue;
@@ -128,7 +137,7 @@ export const GGWALDNETZ = (() => {
         // above it, below it, at its sides
         T = [[0, haupt ? -13 : -10], [0, haupt ? 22 : 19], [b + 9, 4], [-b - 9, 4]].map(([dx, dy]) => [dx, dy, [x + dx - b, y + dy - 13, x + dx + b, y + dy + 4]]), // prettier-ignore
         t = T.find(q => !stoesst(q[2])) || (haupt ? T[0] : null);
-      if (!t || (!haupt && !an && namen.includes(`>${esc(o.name)}<`) && box.some(q => q[4] === o.name && Math.hypot(q[5] - x, q[6] - y) < 90))) continue; // prettier-ignore
+      if (!t || (!haupt && an !== true && namen.includes(`>${esc(o.name)}<`) && box.some(q => q[4] === o.name && Math.hypot(q[5] - x, q[6] - y) < 90))) continue; // prettier-ignore
       box.push([...t[2], o.name, x, y]);
       namen += `<text class="n${kl}" x="${(x + t[0]).toFixed(1)}" y="${(y + t[1]).toFixed(1)}">${esc(o.name)}</text>`;
     }
@@ -136,7 +145,7 @@ export const GGWALDNETZ = (() => {
     S.svg.innerHTML = h;
   }
   function zeig(a) {
-    S.a = a && a.linien && a.linien.length ? a : null;
+    S.a = a && a.linien ? a : null;
     S.nr++;
     S.B = [];
     if (S.a)
@@ -153,10 +162,11 @@ export const GGWALDNETZ = (() => {
       S.off = null;
     }
   }
-  // which lines are lit (a row of the window under the mouse); [] all as they are
-  function hell(L) {
+  // which lines are lit (a row of the window under the mouse); [] all as they are; marken: { keys, gut } the plants it is about
+  function hell(L, marken) {
     if (!S.a) return;
     S.a.hell = L || [];
+    S.a.marken = marken || null;
     S.nr++;
   }
   return { zeig, hell, takt, S };

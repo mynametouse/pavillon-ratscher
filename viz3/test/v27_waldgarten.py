@@ -103,6 +103,10 @@ with lib.browser() as b:
         if l:
             pg.mouse.move(l['x'], l['y']); ruhe(2); t = J("(e => e && !e.hidden ? { t: e.textContent, r: (r => [r.left, r.top, r.right, r.bottom].map(Math.round))(e.getBoundingClientRect()) } : null)(document.getElementById('ggwaldtip'))"); bild('1b_linie')
         ck('the mouse on a line says its sentence, inside the picture', bool(l) and bool(t) and len(t['t']) > 12 and t['r'][2] <= W and t['r'][3] <= H, json.dumps([l, t if l else None], ensure_ascii=False)[:400])
+        # the mouse on a sentence: the plants it is about have a ring and their names
+        pg.hover('#ggwaldgarten .gg-wald-z.gut[data-keys]:not([data-keys=""])'); ruhe(2); k1 = J("[...document.querySelectorAll('#ggwaldnetz .m')].map(c => c.getAttribute('class'))"); bild('1c_satz')
+        ck('the mouse on a sentence marks the plants it is about', len(k1) >= 1 and all('gut' in c for c in k1), json.dumps(k1))
+        pg.mouse.move(900, 330); ruhe(2)
         # a plant chosen by a click on it in the picture
         E("GG.waehle('pflanze', 0)"); lande(); m = J(MASS); z = J("GGWALD.zustand()"); eig = J("(e => { const r = e.getBoundingClientRect(); return e.hidden ? null : [r.left, r.top, r.right, r.bottom].map(Math.round); })(document.getElementById('ggeig'))"); bild('2_apfel')
         ck('a plant chosen: its own lines, who helps it and whom it helps; of the properties only the name', z['wahl'] == 'p:0' and z['linien'] >= 2 and 'Das hilft' in m['text'] and not m['raus'] and eig and eig[3] - eig[1] < 100, json.dumps([z, eig, m], ensure_ascii=False)[:900])
