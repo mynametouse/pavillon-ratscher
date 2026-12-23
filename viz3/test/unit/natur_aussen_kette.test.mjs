@@ -7,6 +7,7 @@ import { GBKETTE as KT } from '../../src/gbau/gb_kette.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
+import { GBMASSE } from '../../src/gbau/gb_masse.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GGDATEN as D } from '../../src/gg/gg_dinge_daten.js';
 import { GGKETTEREIN as R } from '../../src/gg/gg_dinge_kette_rein.js';
@@ -37,7 +38,14 @@ test('a point at a tree is tied to it, one at a house hangs on its wall, everywh
 });
 
 test('a cord longer than 7 m gets posts in between; points close together do not make a forest of posts', () => {
-  const lang = KT.stuetzen([[0, 20], [20, 20]], {}, { h: 2.4 });
+  const lang = KT.stuetzen(
+    [
+      [0, 20],
+      [20, 20],
+    ],
+    {},
+    { h: 2.4 }
+  );
   assert.equal(lang.length, 4);
   for (let i = 1; i < lang.length; i++) assert.ok(Math.hypot(lang[i].x - lang[i - 1].x, 0) <= 7.2);
   const eng = KT.stuetzen(
@@ -47,6 +55,48 @@ test('a cord longer than 7 m gets posts in between; points close together do not
   );
   assert.ok(eng.length <= 4 && eng.length >= 3, 'posts ' + eng.length);
   assert.ok(Math.abs(eng[eng.length - 1].x - 8) < 1e-9, 'it ends where it was drawn');
+});
+
+test('strings that meet hang on one post: the second is tied to the first one’s', () => {
+  const O = [0, 0, 0],
+    eins = KT.stuetzen(
+      [
+        [0, 0],
+        [5, 0],
+      ],
+      {},
+      { h: 2.4 }
+    );
+  R.teile(eins, { kette: 'birnen' }, O);
+  const k = eins[1].kopf;
+  assert.ok(Math.hypot(k[0] - 5, k[1]) < 0.06 && k[2] > 2.2 && k[2] < 2.5, 'its head ' + k);
+  const zwei = KT.stuetzen(
+      [
+        [5.2, 0.2],
+        [5, 4],
+      ],
+      { posten: [k] },
+      { h: 2.4 }
+    ),
+    P = R.teile(zwei, { kette: 'lampions' }, O);
+  assert.deepEqual(
+    zwei.map(s => s.art),
+    ['mast', 'pfosten']
+  );
+  assert.deepEqual([zwei[0].x, zwei[0].y, zwei[0].z], [k[0], k[1], k[2]]);
+  assert.equal(P.filter(p => p.m === 'stirn').length, 1, 'one post of its own');
+  // … and none near: a post of its own
+  assert.equal(
+    KT.stuetzen(
+      [
+        [6, 0],
+        [6, 4],
+      ],
+      { posten: [k] },
+      { h: 2.4 }
+    )[0].art,
+    'pfosten'
+  );
 });
 
 test('the cord begins and ends at its hooks and sags as one with weight does', () => {
@@ -86,7 +136,14 @@ test('every kind in parts: known stuffs, finite, not too many triangles, light w
       assert.ok(q.array.every(Number.isFinite), id + ': ' + p.t + ' of ' + p.m);
       for (let i = 0; i < q.count; i++) box.expandByPoint(v.fromBufferAttribute(q, i));
     }
-    if (process.env.V) console.log(id, Math.round(tris), box.min.toArray().map(q => +q.toFixed(2)), box.max.toArray().map(q => +q.toFixed(2)), P.length);
+    if (process.env.V)
+      console.log(
+        id,
+        Math.round(tris),
+        box.min.toArray().map(q => +q.toFixed(2)),
+        box.max.toArray().map(q => +q.toFixed(2)),
+        P.length
+      );
     assert.ok(tris < 9500 && tris > 900, id + ': triangles ' + tris);
     // it reaches from the trunk to the wall, its feet stand on the ground there
     assert.ok(box.min.x < 0 && box.max.x > 8.9 && box.max.x < 9.05, id + ': ' + box.min.x + ' … ' + box.max.x);
@@ -102,8 +159,16 @@ test('every kind in parts: known stuffs, finite, not too many triangles, light w
 
 test('lanterns in a tree: on boughs well apart, none lower than a head; without boughs they hang out of the crown', () => {
   const s = { art: 'baum', x: 5, y: 5, z: 2.5, zb: 0.4, r: 0.12 },
-    A = Array.from({ length: 30 }, (_, i) => ({ x: 5 + Math.cos(i) * (0.6 + (i % 5) * 0.3), y: 5 + Math.sin(i) * (0.6 + (i % 5) * 0.3), z: 2.2 + (i % 6) * 0.3, r: 0.02 + (i % 3) * 0.01 }));
-  for (const [name, L] of [['boughs', A], ['none', []]]) {
+    A = Array.from({ length: 30 }, (_, i) => ({
+      x: 5 + Math.cos(i) * (0.6 + (i % 5) * 0.3),
+      y: 5 + Math.sin(i) * (0.6 + (i % 5) * 0.3),
+      z: 2.2 + (i % 6) * 0.3,
+      r: 0.02 + (i % 3) * 0.01,
+    }));
+  for (const [name, L] of [
+    ['boughs', A],
+    ['none', []],
+  ]) {
     const P = R.imBaum([s], [L], [5, 5, 0.4]),
       F = P.filter(p => p.t === 'lohe');
     assert.equal(F.length, 6, name);
@@ -135,7 +200,16 @@ test('a cut through a tree: the trunk is found among boughs, the rope lies round
 test('in the catalogue: built, listed with its price, nothing the adviser minds when it hangs at a house', () => {
   const T = GBKAT.typ(KT.ID);
   assert.ok(T && T.frei === 'linie' && T.karten.length === Object.keys(KT.ARTEN).length);
-  const o = GBKAT.opts(KT.ID, { kette: 'lampions', f: { p: [[-3, 0], [3, 0]], b: 0.2 } }),
+  const o = GBKAT.opts(KT.ID, {
+      kette: 'lampions',
+      f: {
+        p: [
+          [-3, 0],
+          [3, 0],
+        ],
+        b: 0.2,
+      },
+    }),
     B = GBBAU.build(KT.ID, o),
     s = GBLISTE.summe(B);
   assert.equal(B.facts.name.length > 3, true);
@@ -154,10 +228,48 @@ test('in the catalogue: built, listed with its price, nothing the adviser minds 
         [-30, 30],
       ],
       buildings: [{ key: 'haus', name: 'Haus', g: 'n', h: 3, foot: haus }],
-      paths: [[[-5, -1], [5, 1]]],
+      paths: [
+        [
+          [-5, -1],
+          [5, 1],
+        ],
+      ],
     });
   assert.deepEqual(
     M.filter(m => m.lvl !== 'gut').map(m => m.k),
     []
   );
+});
+
+test('no neighbour to measure to: a string overhead neither counts for a distance nor snaps', () => {
+  const bank = { id: 1, typ: 'gartenbank', x: 0, y: 0, az: 90, o: {} },
+    kette = {
+      id: 2,
+      typ: KT.ID,
+      x: 0,
+      y: 1.5,
+      az: 90,
+      o: {
+        kette: 'birnen',
+        f: {
+          p: [
+            [-3, 0],
+            [3, 0],
+          ],
+          b: 0.2,
+        },
+      },
+    },
+    site = {
+      boundary: [
+        [-30, -30],
+        [30, -30],
+        [30, 30],
+        [-30, 30],
+      ],
+      buildings: [],
+    };
+  assert.equal(GBMASSE.abstaende(bank, [bank, kette], site).teil, null);
+  assert.ok(GBMASSE.abstaende(kette, [bank, kette], site).teil, 'the string itself may tell how far it is');
+  assert.deepEqual(GBMASSE.raste(kette, 0.1, 1.4, [bank, kette], site).art, []);
 });

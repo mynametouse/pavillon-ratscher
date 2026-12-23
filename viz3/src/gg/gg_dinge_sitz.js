@@ -190,7 +190,7 @@ export const GGD_SITZ = {
       text: 'Fünf Ballen, eine Decke, drei Kissen. Für ein Fest – und danach Mulch für die Beete.',
       kat: 'sitzen',
       bau: 'strohsofa',
-      mass: [2.0, 0.79, 1.24],
+      mass: [1.98, 0.78, 1.24],
       passt: [D],
       nutzen: [sitz(-0.45, 0.12, 0.44), sitz(0.35, 0.12, 0.44)],
       such: 'Stroh Heuballen Fest Hochzeit Ernte Sofa Lounge',
