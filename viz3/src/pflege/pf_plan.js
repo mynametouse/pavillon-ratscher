@@ -13,7 +13,7 @@
 //   PFPLAN.quelle                   what the pure part cannot know: { geraete(), jetzt(), wetter(), wer() } – pflege/pf_spiel.js sets it, a test its own
 import { PFGERAET } from './pf_geraete.js';
 export const PFPLAN = (() => {
-  const { sin, cos, tan, acos, asin, PI, max, min, round, floor } = Math,
+  const { sin, cos, acos, asin, PI, max, min, round, floor } = Math,
     R = PI / 180,
     BR = 50.5,
     LO = 10.77;

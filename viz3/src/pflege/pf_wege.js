@@ -387,7 +387,11 @@ export const PFWEGE = (() => {
     const beete = E.items.filter(it => /^(gemuese|hochbeet)$/.test(it.typ)),
       glas = E.items.filter(it => it.typ === 'gewaechshaus' || it.typ === 'orangerie');
     if (ort === 'beet') return beete.map(b => ({ x: b.x, y: b.y, az: b.az, o: { w: b.o.w, d: b.o.d } }));
-    if (ort === 'glashaus') return glas.map(b => ({ x: b.x, y: b.y, az: b.az, o: {} }));
+    if (ort === 'glashaus') {
+      // (today's greenhouse too)
+      const g = E.heute && E.heute.glas ? E.heute.glasOrt : null;
+      return glas.concat(g ? [g] : []).map(b => ({ x: b.x, y: b.y, az: b.az, o: {} }));
+    }
     if (ort === 'baum') {
       const T = (E.plants || [])
           .filter(e => e.p.darstellung && e.p.darstellung.typ === 'obstbaum')

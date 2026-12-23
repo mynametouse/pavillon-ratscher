@@ -13,6 +13,11 @@
 //   grenze   one sentence: what it cannot do                               stand   'kaufbar' | 'selbst bauen' | 'versuch' | 'zukunft'
 //   quelle   [[what, page, day] …], or 'angenommen'
 //   zeit     its own hours over the rule of its first work (pf_plan.js REGELN), e.g. { von: 11, bis: 15, tage: [0, 2, 4] } (0 Monday)
+//   … and for the suggestion „Weniger Arbeit“ (pf_wege.js), all of them optional:
+//   satz     one short sentence (else grenze stands there)                 zu      the work it is offered at: rasen, kanten, giessen, gemuese, beet, ernten, laub, lueften
+//   art      'technik' (when it needs power) | 'klein'                      o       the options it is built with
+//   ort      where it goes: 'beet' (at every vegetable bed) | 'glashaus' | 'baum' (under the largest fruit tree) | 'ecke' (a quiet place)
+//   anbieten false: it is not offered by itself (it still counts once it stands)
 // Rules of the house: no brands, prices and performance as a range with a page and a day or „angenommen“; what one cannot buy is a „Versuch“.
 export const PFGERAET = (() => {
   // the share of a work that a device takes over: fl of the m² there are, and of these the part it really does
