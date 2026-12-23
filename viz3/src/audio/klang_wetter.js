@@ -265,9 +265,29 @@ export const KLANGWETTER = (() => {
     // needles: no leaf that slaps – the air itself hums, now higher, now lower, like a far sea
     *nadel(x, R, len) {
       const w = welle(R, len, 0.42, 1, 6);
-      yield* bett(x, R, 0.9, [['bp', welle2(R, len, 640, 0.3), 0.9]], w, len);
-      yield* bett(x, R, 0.34, [['bp', welle2(R, len, 1500, 0.24), 0.7]], w, len);
-      yield* bett(x, R, 0.1, [['bp', welle2(R, len, 3600, 0.2), 0.6]], w, len);
+      yield* bett(
+        x,
+        R,
+        0.9,
+        [
+          ['bp', welle2(R, len, 640, 0.3), 0.9],
+          ['lp', 2100, 0.6],
+        ],
+        w,
+        len
+      );
+      yield* bett(
+        x,
+        R,
+        0.32,
+        [
+          ['bp', welle2(R, len, 1500, 0.24), 0.7],
+          ['lp', 3000, 0.6],
+        ],
+        w,
+        len
+      );
+      yield* bett(x, R, 0.045, [['bp', welle2(R, len, 3600, 0.2), 0.6]], w, len);
     },
     // dry leaves that stay on the oak: rattle and scratch
     *trocken(x, R, len) {
