@@ -4,6 +4,7 @@
 //   VSJETZT.tag(N, nutzung, m, art)     the day it is: m 0 … 11, art 'sonne' | 'misch' | 'trueb'
 //   VSJETZT.jetzt(D, id, h)             what the island round a device does at the hour h (solar): { da, nimmt, braucht, gibt, laedt (W), voll 0 … 1, kwh, kalt, T, tief: hours it still lasts }
 //   VSJETZT.punkt(D, k, pid, h)         what the meter shows at a point (VSTROM.punkte): { zahl, einheit, art, titel, satz }
+//   VSJETZT.fluss(D, id, h)            what runs through the wires of a switchboard: { pv, pv2, pvs, akku (− out of it), wr, ac } in watts
 //   VSJETZT.zelle(voll, c)              volts of one lithium iron phosphate cell, c: current in shares of its capacity an hour (+ charging)
 import { VSELEK } from './vs_strom_rein.js';
 import { VSTROM } from './vs_strom.js';
@@ -114,20 +115,29 @@ export const VSJETZT = (() => {
           ? 'noch eine Stunde'
           : `noch ${n} Stunden`;
   const watt = w => (w >= 995 ? `${de(w / 1000, 1)} Kilowatt` : `${de(w)} Watt`);
+  // the fields that end at one input of a controller
+  const felder = (D, k, ein) =>
+    D.N.kanten
+      .filter(
+        e => e.netz === 'pv' && [e.von, e.nach].some(v => v[0] === k.id && (v[1] === 'pv2' ? 'pv2' : 'pv') === ein)
+      )
+      .map(e => D.N.knoten.get(e.von[0] === k.id ? e.nach[0] : e.von[0]))
+      .filter(q => q && q.w && q.w.produkt);
+  // what runs through the wires of a switchboard, in watts: from its two fields, into the battery (out of it: below nothing), to the inverter
+  function fluss(D, id, h) {
+    const J = jetzt(D, id, h),
+      k = D.N.knoten.get(id);
+    if (!J || !k) return null;
+    const an = ein => felder(D, k, ein).reduce((s, q) => s + ((feld(D, q, h) || {}).w || 0), 0),
+      pv = an('pv'),
+      pv2 = an('pv2');
+    return { pv, pv2, pvs: pv + pv2, akku: J.laedt, wr: J.gibt, ac: J.gibt };
+  }
   function punkt(D, k, pid, h) {
     if (pid === 'module' || pid === 'module2') {
       const ein = pid === 'module2' ? 'pv2' : 'pv';
       // at the switchboard: all fields that end at this controller, else the field itself
-      const L =
-        k.art === 'modul'
-          ? [k]
-          : D.N.kanten
-              .filter(
-                e =>
-                  e.netz === 'pv' && [e.von, e.nach].some(v => v[0] === k.id && (v[1] === 'pv2' ? 'pv2' : 'pv') === ein)
-              )
-              .map(e => D.N.knoten.get(e.von[0] === k.id ? e.nach[0] : e.von[0]))
-              .filter(q => q && q.w && q.w.produkt);
+      const L = k.art === 'modul' ? [k] : felder(D, k, ein);
       if (!L.length)
         return {
           zahl: 0,
@@ -249,6 +259,6 @@ export const VSJETZT = (() => {
             : `Nur noch ${pr} Prozent. Jetzt lieber nichts Großes einschalten.`,
     };
   }
-  return { tag, jetzt, punkt, feld, zelle, speicher };
+  return { tag, jetzt, punkt, fluss, feld, zelle, speicher };
 })();
 if (typeof window !== 'undefined') window.VSJETZT = VSJETZT;

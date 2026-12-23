@@ -21,8 +21,9 @@ import { VSTROM } from './vs_strom.js';
 import { VSJETZT } from './vs_strom_jetzt.js';
 import { VSELEK } from './vs_strom_rein.js';
 import { VSLEBEN } from './vs_strom_leben.js';
+import { VSFLUSS } from './vs_strom_fluss.js';
 export const VSMESSEN = (() => {
-  const S = { id: 0, sel: -1, wert: null, sicht3: false },
+  const S = { id: 0, sel: -1, wert: null, sicht3: false, fluss: null, neu: 0, gezeigt: false },
     de = VSELEK.de,
     ACTS = new Map(); // id → its typ, its entry stands in KERN.acts()
   let U = null,
@@ -102,7 +103,7 @@ export const VSMESSEN = (() => {
     e.innerHTML =
       `<svg class="vsm-l" aria-hidden="true"><g class="ringe"></g><g class="stifte"><path class="k s"/><path class="k r"/><path class="k z"/>` +
       `<g class="st s"><path class="g"/><path class="m"/></g><g class="st r"><path class="g"/><path class="m"/></g><g class="za"><path class="gr" d="M14 13L62 52"/><path d="M-3 -21A21 21 0 1 0 3 -21"/><path class="i" d="M-3 -21A21 21 0 1 0 3 -21"/></g></g></svg>` +
-      `<div class="vsm-karte" role="status"><b></b><p></p><dl><div><dt>Sonne</dt><dd></dd></div><div><dt>Akku</dt><dd></dd></div><div><dt>Verbrauch</dt><dd></dd></div></dl></div>` +
+      `<div class="vsm-karte" role="status"><b></b><p></p><dl><div><dt class="so">Sonne</dt><dd></dd></div><div><dt>Akku</dt><dd></dd></div><div><dt class="ha">Verbrauch</dt><dd></dd></div></dl></div>` +
       `<svg class="vsm-g" viewBox="0 0 180 300" role="img" aria-label="Messgerät">` +
       `<rect class="h" x="4" y="4" width="172" height="292" rx="24"/><rect class="b" x="14" y="13" width="152" height="274" rx="16"/>` +
       `<rect class="d" x="24" y="24" width="132" height="66" rx="7"/><text class="zahl" x="128" y="74">0,0</text><text class="ein" x="142" y="74">V</text><text class="mod" x="33" y="41"></text>` +
@@ -199,6 +200,9 @@ export const VSMESSEN = (() => {
       })
     );
     U.R = [...U.ringe.children];
+    S.fluss = null;
+    S.neu = S.gezeigt ? 0 : 12;
+    U.e.toggleAttribute('data-fluss', VSFLUSS.an(L)); // (at a switchboard: the current one can see, its two colours named in the card)
     D = null;
     t = td = 0;
     U.e.hidden = false;
@@ -209,9 +213,11 @@ export const VSMESSEN = (() => {
   }
   function aus() {
     if (!S.id) return;
+    if (S.neu <= 0) S.gezeigt = true;
     const id = S.id;
     S.id = 0;
     S.blick = null;
+    VSFLUSS.aus();
     if (U) U.e.hidden = true;
     delete document.body.dataset.vsmess;
     if (S.sicht3) setView3(true, true);
@@ -244,6 +250,7 @@ export const VSMESSEN = (() => {
   function schritt(dt) {
     if (P.mode !== 'walk' || !PLAY.seat || GB3D.LIVE.get(S.id) !== S.L) return aus();
     t += dt;
+    VSFLUSS.takt(dt, S.fluss);
     if (S.blick) {
       // (the head turns there)
       const b = S.blick,
@@ -276,7 +283,9 @@ export const VSMESSEN = (() => {
       setz(c, 'cy', o ? o[1].toFixed(1) : '-99');
       setz(c, 'class', i === best ? 'an' : '');
     });
+    if (S.neu > 0) S.neu -= dt;
     if (best !== S.sel) {
+      if (S.sel >= 0 && S.neu < 9) S.neu = 0; // (the first moments the head still turns there by itself)
       S.sel = best;
       td = 0;
       const a = best < 0 ? 'aus' : PK[best].art;
@@ -306,6 +315,7 @@ export const VSMESSEN = (() => {
       td = t + 0.5;
       const h = tag(),
         k = D.N.knoten.get(S.id);
+      S.fluss = VSFLUSS.stand() ? VSJETZT.fluss(D, S.id, h) : null;
       if (!q || !k) {
         S.wert = null;
         sag(U.zahl, '– –');
@@ -324,8 +334,15 @@ export const VSMESSEN = (() => {
         sag(U.zahl, (w.einheit === 'A' && v > 0.05 ? '+' : '') + de(v, 1).replace('-', '−'));
         sag(U.ein, w.einheit);
         sag(U.mod, w.art === 'V~' ? 'Wechselstrom' : w.art === 'A' ? 'Stromzange' : 'Gleichstrom');
-        sag(U.titel, q.name + (w.neben ? `: ${w.neben}` : ''));
-        sag(U.satz, w.satz);
+        // the first time one opens it: what the beads on the wires are, until one looks somewhere else
+        const erst = S.neu > 0 && S.fluss && S.fluss.pvs + S.fluss.wr > 3;
+        sag(U.titel, erst ? 'So läuft der Strom' : q.name + (w.neben ? `: ${w.neben}` : ''));
+        sag(
+          U.satz,
+          erst
+            ? 'Gelb kommt er von der Sonne, blau geht er ins Haus, auf dem schwarzen Kabel zurück: immer im Kreis. Je schneller, desto mehr.'
+            : w.satz
+        );
         U.drei.hidden = !J;
         if (J) {
           sag(U.dd[0], de(J.nimmt) + ' W');

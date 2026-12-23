@@ -494,7 +494,7 @@ export const HJURTE = (() => {
     let O = null;
     if (eing) {
       K.phase(8);
-      O = H.ofen(0, 0.02, ZF, zK + 0.5, [0, 1], { b: 0.42, t: 0.38, h: 0.62, rosette: false, ueber: 0.42 });
+      O = H.ofen(0, 0.02, ZF, zK + 0.5, [0, 1], { b: 0.42, t: 0.38, h: 0.62, rosette: false, ueber: 0.66 }); // (natur-waerme: 80 cm over a roof of cloth – ThürFeuVO § 9)
       K.fl('Ausstattung', 'Kleiner Holzofen 5 kW mit Ofenrohr und Durchführung im Kranz', 1, 'Satz');
       fest.push([-0.24, 0.24, -0.22, 0.24, 0, 0.9]);
       if (stuetzen) for (const s of [-1, 1]) fest.push([s * rK - 0.05, s * rK + 0.05, -0.05, 0.05, 0, 1.9]);

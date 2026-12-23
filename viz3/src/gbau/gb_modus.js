@@ -486,7 +486,7 @@ export const GBAU = (() => {
     anbauten();
     GBSTOSS.setze(ST.items, built); // natur-linien: fences, hedges, walls that meet share a post and leave no gap
     if (window.VSORTE) VSORTE.anlegen(ST.items); // natur-strom: modules drawn over a roof lie down on it, at a wall they hang on it
-    VSWORT.passe(ST.items, GPLAN.site ? GPLAN.site() : null); // natur-waerme: a stove takes floor, roof and chimney from its building
+    VSWORT.passe(ST.items, GPLAN.site ? GPLAN.site() : null, built); // natur-waerme: a stove takes floor, roof and chimney from its building
     // natur-versorgung: cables and pipes follow their devices, those without an end go
     if (ST.items.some(it => it.typ === 'leitung')) {
       const w = VSKERN.folge(ST.items, GPLAN.site ? GPLAN.site() : null).weg;

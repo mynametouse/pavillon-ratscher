@@ -76,12 +76,20 @@ export const VSLEBEN = (() => {
     markDirty();
   }
   const offen = id => !!(TUER.get(id) || {}).soll;
-  // … a small light under its roof comes on with the doors when it is dark: the garden's one shared lamp again
+  // … a small light under its roof comes on with the doors when it is dark: one of the lamps of the evening (else the garden's one shared lamp)
   function schranklicht(Z, id, an) {
     if (!!Z.licht === an) return;
     const L = Z.T.L,
+      G = window.GGABEND,
       key = 'vsschrank:' + id;
-    if (an) {
+    if (an && G) {
+      const w = GB3D.toSite(L.r, 0, 0.2);
+      G.melde(key, { x: w[0], y: w[1], z: L.gz + 1.8, farbe: 0xffe9c8, cd: 1.5, weite: 3, gr: 0.12 });
+      Z.licht = { abend: true };
+    } else if (Z.licht && Z.licht.abend) {
+      G.weg(key);
+      Z.licht = null;
+    } else if (an) {
       Z.licht = {
         key,
         b: { c: [L.it.x, L.it.y], az: L.it.az },
@@ -204,18 +212,34 @@ export const VSLEBEN = (() => {
         room: () => false,
         r: 1.3,
       },
-      H = hof();
+      H = hof(),
+      // the lamps of the evening light up what stands round them (natur-aussen, gg/gg_dinge_abend.js): one of the supply does the same and hears the same
+      // switch; the pool of light on the ground is then only a breath of it, and the garden's one large lamp stays with the houses
+      G = window.GGABEND || null,
+      w = GB3D.toSite(L.r, 0, st ? 0.45 : 0),
+      licht = G && {
+        x: w[0],
+        y: w[1],
+        z: L.gz + z - (st ? 0.1 : 0.05),
+        farbe: 0xffcf94,
+        cd: st ? 7 : 4.6,
+        weite: st ? 6 : 5,
+        gr: 0.08,
+        an: false,
+      };
     H.scale.set(st ? 1.8 : 3.4, 1, st ? 1.8 : 3.4);
     H.position.copy(V(0, st ? 0.7 : 0, 0.05));
-    L.group.add(H);
-    GLAMPS.push(rec);
-    LAMPE.set(id, { L, rec, hof: H, an: false });
+    if (!G) L.group.add(H);
+    if (!G) GLAMPS.push(rec);
+    if (licht) G.melde(key, licht);
+    LAMPE.set(id, { L, rec, hof: H, an: false, licht });
     pruef = 0;
   }
   function aus(id) {
     const l = LAMPE.get(id);
     if (!l) return;
-    if (l.an) GARTEN.set(l.rec.key, false, true);
+    if (l.licht) window.GGABEND.weg(l.rec.key);
+    else if (l.an) GARTEN.set(l.rec.key, false, true);
     const j = GLAMPS.indexOf(l.rec);
     if (j >= 0) GLAMPS.splice(j, 1);
     if (l.hof.parent) l.hof.parent.remove(l.hof);
@@ -224,11 +248,14 @@ export const VSLEBEN = (() => {
   function daemmern() {
     if (!LAMPE.size) return;
     const h = (CLOCK.t / 60) % 24,
-      soll = nacht() && (h > 12 || h >= 5); // (the time switch: off from midnight till five)
+      G = window.GGABEND,
+      // (the time switch: off from midnight till five – but the switch for all lights goes before it)
+      soll = G && G.hand !== null ? G.hand : nacht() && (h > 12 || h >= 5);
     for (const l of LAMPE.values())
       if (l.an !== soll) {
         l.an = l.hof.visible = soll;
-        GARTEN.set(l.rec.key, soll, true);
+        if (l.licht) G.melde(l.rec.key, Object.assign(l.licht, { an: soll }));
+        else GARTEN.set(l.rec.key, soll, true);
         markDirty();
       }
   }
