@@ -283,9 +283,8 @@ def main():
                     if not weg:
                         break
                     print('CLEARED', weg['text'], flush=True)
-                # (they went a few steps before its open side, there they would stand in the picture)
-                E("GBAU.bestand(Object.fromEntries(['h:jung-berry', 'h:jung-apple', 'h:jung-red', 'h:pflanzloecher'].map(k => [k, { weg: true }])))")
-                steps(4)
+                davor = J(f"(() => {{ const L = GB3D.LIVE.get({h}), f = L.B.foot, R = L.r; return GBBEST.dinge().filter(d => {{ if (!d || d.weg || d.fehlt || !d.r || d.r.hx > 4 || d.r.hy > 4) return false; const x = d.r.c[0] - R.cx, y = d.r.c[1] - R.cy, u = x * R.c + y * R.s, v = y * R.c - x * R.s; return Math.abs(u) < f.hx && v > f.hy + f.ver && v < f.hy + f.ver + 3; }}).map(d => d.name); }})()")
+                ck('what stood in the way is not put before the open side of the hall', not davor, json.dumps(davor, ensure_ascii=False))
                 ids = []
                 for typ, dx, dy, fr, o in (HALLE if neu else HAUS):
                     x = X + dx * math.cos(a) + dy * math.sin(a)
