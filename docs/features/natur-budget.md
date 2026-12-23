@@ -6,8 +6,8 @@ aber ein besseres Aussehen, Langlebigkeit, höhere Qualität …“ Auftrag: `do
 
 ## Was neu ist
 
-- **Abschnitt „Budget“** in den Eigenschaften jedes geplanten Hauses und offenen Baus (nach „Stil“, vor den Maßen), zugeklappt eine Zeile („Budget 2.670 € · vier Stufen“, mit Stufe
-  „2.690 € · Solide“, dazwischen „3.100 € · mehr als Solide“): vier Stufen mit Preis (Einfach · Solide ·
+- **Abschnitt „Budget“** in den Eigenschaften jedes geplanten Hauses und offenen Baus (nach „Stil“, vor den Maßen), zugeklappt eine Zeile („Budget 2.670 € · 4 Stufen“, mit Stufe
+  „2.690 € · Solide“, dazwischen „3.100 € · Solide +“): vier Stufen mit Preis (Einfach · Solide ·
   Hochwertig · Besonders), ein Regler, eine freie Zahl. Beim Ziehen baut sich das Haus im Garten mit; Loslassen ist ein Schritt von „Rückgängig“.
 - **Ein Satz je Stand:** was es kostet, wie lange es hält, was in zehn Jahren daran zu tun ist („Kostet 1.980 € Material und hält etwa 20 Jahre, dann braucht es ein
   neues Dach; in zehn Jahren musst du einmal streichen, zweimal die Dachpappe nachkleben und zweimal das Haus neu ausrichten.“). Beim Zeigen auf eine Stufe steht der
@@ -99,5 +99,6 @@ Zeile `note meshes and triangles` im Protokoll von `natur_budget_bilder`.
 ## Für den Lead
 
 - Kleine markierte Haken (`// natur-budget`) in `gb_3d.js`, `gb_bau.js`, `gb_werk.js`, `gb_aufbau.js`, `gb_regeln.js`, `gb_katalog.js`, `gb_liste.js`, `gb_projekte.js`,
-  `gb_heft_bild.js`, `gg_rahmen.js`; neue Zeilen in `modules.txt` und `parts.txt`.
+  `gb_heft_bild.js`, `gg_rahmen.js`, `gestalten.css` (die Meldung steht neben einem offenen Fenster rechts); neue Zeilen in `modules.txt` und `parts.txt`.
+- In `gb_bau.js` für alle Häuser: Jacke und Hut an der Garderobe, das Türfutter deckt die Pfosten 3 mm (lag mit ihnen in einer Ebene und flimmerte).
 - Kein neuer Katalogtyp, keine neuen Kartenbilder nötig.

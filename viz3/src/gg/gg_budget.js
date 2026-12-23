@@ -189,14 +189,13 @@ export const GGBUDGET = (() => {
       `<details class="gg-budget-q"><summary>Preise: Stand ${esc(R.STAND)} – woher die Zahlen kommen</summary><p>Preise: grobe Richtwerte für Material mit Steuer. Vor dem Kauf Angebote holen. Stunden geschätzt. Jahre: ${esc(Q.join('; '))}. ${wt ? 'Schnee und Sturm überschlägig gerechnet, das ersetzt keinen Statiker.' : 'Für Schnee und Sturm braucht es bei großen Bauten einen Statiker.'}</p></details>`
     );
   }
-  // the folded section's line: the sum, and the level that stands – or how many there are to choose from
-  const WIEVIEL = ['', 'eine Stufe', 'zwei Stufen', 'drei Stufen', 'vier Stufen'];
+  // the folded section's line, short enough for half the panel's width: the sum, and the level that stands or how many there are to choose from
   const zeileZu = (e, F) =>
-    `${eur(e)} · ${F.fehlt ? 'reicht nicht' : F.kleiner ? 'kleiner gebaut' : (F.genau ? '' : 'mehr als ') + F.stufe.name}`;
+    `${eur(e)} · ${F.fehlt ? 'zu wenig' : F.kleiner ? 'kleiner' : F.stufe.name + (F.genau ? '' : ' +')}`;
   function kurz(it) {
     if (!R.geht(it.typ)) return '';
     const { b, e, F, St } = stand(it);
-    return b ? zeileZu(e, F) : `${eur(e)} · ${WIEVIEL[St.length]}`;
+    return b ? zeileZu(e, F) : `${eur(e)} · ${St.length} ${St.length === 1 ? 'Stufe' : 'Stufen'}`;
   }
   function html(id) {
     const it = item(id);

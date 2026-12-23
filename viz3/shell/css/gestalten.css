@@ -233,7 +233,7 @@ body[data-gg="1"]:not([data-ggsel=""]) #ggpop[data-k="hilfe"]{right:336px;width:
 body[data-gg="1"] .toast{top:72px;left:324px;right:12px;margin-inline:auto;width:fit-content;max-width:min(440px,calc(100% - 700px))}
 body[data-gg="1"]:not([data-ggsel=""]) .toast{right:336px}
 /* natur-budget: a window of the bar is open on the right (Plan & Listen …): the message beside it, not under it */
-body[data-gg="1"]:has(#ggpop:not([hidden])) .toast{right:464px;max-width:min(440px,calc(100% - 800px))}
+body[data-gg="1"]:has(#ggpop:not([hidden],[data-k="entwplus"],[data-k="hilfe"],[data-k="werkzeuge"])) .toast{right:464px;max-width:min(440px,calc(100% - 800px))}
 body[data-gg="1"] #actrow{left:324px;right:12px;margin-inline:auto;transform:none;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 106px)}
 body[data-gg="1"]:not([data-ggsel=""]) #actrow{right:336px}
 /* something armed on foot: the hint's own „Hier setzen“ stands for the game's action button */

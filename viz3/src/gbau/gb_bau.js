@@ -714,10 +714,11 @@ export const GBBAU = (() => {
         bW = Math.round((D.a1 - D.a0) * 100),
         bH = Math.round((D.h - zf) * 100);
       K.teil('Türfutter', D.wall + D.nr);
+      // (natur-budget: it covers the posts by 3 mm – in one plane with them the two flickered)
       for (const [a0, a1, z0, z1] of [
-        [D.a0 - 0.07, D.a0, zf, D.h + 0.07],
-        [D.a1, D.a1 + 0.07, zf, D.h + 0.07],
-        [D.a0, D.a1, D.h, D.h + 0.07],
+        [D.a0 - 0.07, D.a0 + 0.003, zf, D.h + 0.07],
+        [D.a1 - 0.003, D.a1 + 0.07, zf, D.h + 0.07],
+        [D.a0 + 0.003, D.a1 - 0.003, D.h - 0.003, D.h + 0.07],
       ])
         // (a passage: the lining ends flush with the wall that stands against it)
         wb('trim', Wl, a0, a1, D.offen || D.durch ? 0 : -0.016, T + 0.004, z0, z1, null, { cast: false });
