@@ -169,7 +169,7 @@ export const PFGERAET = (() => {
       typ: 'pf-huehner',
       name: 'Hühnerstall mit Sonnenklappe',
       tut: ['tiere'],
-      spart: c => ({ tiere: -26, beet: Math.min(3, ((c.h && c.h.beet) || 0) * 0.06) }),
+      spart: c => ({ tiere: -26, stauden: Math.min(3, ((c.h && c.h.stauden) || 0) * 0.06) }), // v25-stimmig: „beet“ is no kind of work (PFWERT.ARBEIT)
       wh: 0, // (its own small module)
       liter: 1,
       preis: [650, 1400],
@@ -187,7 +187,10 @@ export const PFGERAET = (() => {
       typ: 'pf-karre',
       name: 'Schubkarre, die mitkommt',
       tut: ['tragen'],
-      spart: c => ({ laub: ((c.h && c.h.laub) || 0) * 0.15, beet: Math.min(2, ((c.h && c.h.beet) || 0) * 0.05) }),
+      spart: c => ({
+        laub: ((c.h && c.h.laub) || 0) * 0.15,
+        stauden: Math.min(2, ((c.h && c.h.stauden) || 0) * 0.05), // v25-stimmig: as with the hens
+      }),
       wh: 40,
       liter: 0,
       preis: [850, 1900],
