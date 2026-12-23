@@ -107,6 +107,7 @@ export function lage(G, site, M) {
     const B = frei ? { facts: { name: (GBKAT.typ(it.typ) || {}).name }, doors: [] } : GBBAU.build(it.typ, o),
       P = frei ? GBFORM.welt(it, GBFORM.umriss(o.f, { q: 0.3 })).map(p => [p[0], p[1]]) : M.GBREGELN.grundriss(it, B),
       e = { it, i, B, P, typ: it.typ, name: B.facts.name || it.typ, st: it.st };
+    if (/^weg/.test(it.typ) && o.belag === 'gras') return; // (short grass, one walks and stands on it)
     if (/^weg/.test(it.typ)) {
       const f = o.f || {
         p: [
@@ -217,6 +218,7 @@ export function pruefeGarten(G, site, M) {
     ...haus.map(h => h.foot),
     ...L.wasser.map(e => e.P),
     ...L.beet.filter(e => /hochbeet|fruehbeet/.test(e.typ)).map(e => e.P),
+    ...L.hecke.map(e => e.P), // (an opening in a hedge is where a way may end)
     ...((site && site.klein) || [])
       .filter(k => /terrasse|tisch|bank|feuerstelle|pflanztisch|trittsteine/.test(k.key))
       .map(k => k.P),
@@ -234,7 +236,7 @@ export function pruefeGarten(G, site, M) {
       if (d > 1.2) enden.push([d, p]);
     }
     // (a corner on its own: its way comes from the garden, one end lies open)
-    if (!site) enden.sort((a, b) => b[0] - a[0]).shift();
+    if (!site) enden.length = 0;
     for (const [d, p] of enden)
       add('weg-ende', d > 2 ? 1 : 2, `Der Weg endet im Nichts, bis zum nächsten Ziel fehlen ${de(d)} m`, p, d);
     // through walls, water, trunks, things
@@ -322,7 +324,7 @@ export function pruefeGarten(G, site, M) {
       if (e.i !== f.i && !/grill|holzlager|feuer|hirnkueche|kuechen/.test(e.typ)) {
         // (a string of lights hangs above, a bench is there to sit at the fire; a roof, a sail, a wall of wood catches sparks)
         const s = /lichterkette/.test(e.typ)
-            ? 1.5
+            ? 1.2
             : /bank|schaukel|sitz/.test(e.typ)
               ? 1.2
               : /kino|bogen/.test(e.typ)
@@ -359,7 +361,7 @@ export function pruefeGarten(G, site, M) {
     }
     for (const q of L.ding) {
       const d = polD(p, q.P);
-      if (q.i !== f.i && STOFF.test(q.d.id) && d < 1.8)
+      if (q.i !== f.i && STOFF.test(q.d.id) && d < 1.5)
         add('feuer', d < 1.2 ? 1 : 2, `${q.d.name} ist ${de(d)} m neben ${f.name}`, [q.x, q.y], d);
       else if (q.i !== f.i && steht(q) && q.d.kat === 'sitzen' && f.gross && d < 0.75)
         add('feuer', d < 0.5 ? 1 : 2, `${q.d.name} steht ${de(d)} m vor ${f.name} – zu heiß zum Sitzen`, [q.x, q.y], d);

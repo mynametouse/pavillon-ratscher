@@ -211,10 +211,12 @@ export const HTEE = (() => {
         z1 - z0,
         { mitte: [cx, cy] }
       );
-    flach(0, yv + 0.34, 0.62, 0.24, -0.05, 0.23, 3);
-    flach(0.12, yv + 0.86, 0.3, 0.24, -0.05, 0.045, 6);
+    // (v25-sinn: three steps of 15 to 20 cm – from the stone to the walk it was 27)
+    flach(0, yv + 0.34, 0.62, 0.24, -0.05, 0.31, 3);
+    flach(0.12, yv + 0.86, 0.3, 0.24, -0.05, 0.15, 6);
     flach(-0.16, yv + 1.26, 0.27, 0.22, -0.05, 0.04, 9);
-    K.walk(-0.6, 0.6, yv + 0.04, yv + 0.58, 0.23);
+    K.walk(-0.6, 0.6, yv + 0.04, yv + 0.58, 0.31);
+    K.walk(-0.15, 0.39, yv + 0.64, yv + 1.08, 0.15); // v25-sinn
     K.fl('Fundament', 'Trittsteine, groß und flach', 3, 'Stück');
     // ---------------- 3: posts and plates ----------------
     K.phase(3);

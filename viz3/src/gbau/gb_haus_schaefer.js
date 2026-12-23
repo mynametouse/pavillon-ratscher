@@ -1059,7 +1059,7 @@ export const HSCHAEFER = (() => {
       const bx = [-0.92, -0.5, 0, 0.5, 0.92].map(q => q * (xi - 0.06));
       D.lichterkette(
         bx.map(x => [x, yi0 + 0.05, hoehe(Ru - 0.03, x)]),
-        { je: 0.22, k: 0.22, durchhang: 0.12 }
+        { je: 0.22, k: 0.22, durchhang: 0.12, haken: 0.13 }
       );
       D.fertig('Lichter');
       eingebaut.push({
@@ -1124,7 +1124,7 @@ export const HSCHAEFER = (() => {
           yb - 0.05,
           zc + Math.cos(a) * (Ru - 0.012),
         ]),
-        { je: 0.24, k: 0.3, durchhang: 0.04 }
+        { je: 0.24, k: 0.3, durchhang: 0.04, haken: 0.13 }
       );
       D.fertig('Außenschmuck', { aussen: true });
       K.fl('Ausstattung', 'Textilien, Geschirr, Lampen, Kleines', 1, 'Satz');
@@ -1132,7 +1132,7 @@ export const HSCHAEFER = (() => {
     if (ofenDa) {
       K.phase(8);
       const ox = -xi + 0.34,
-        oy = yi1 - 0.46;
+        oy = yi1 - 0.41; // (v25-sinn: 5 cm further on – the pipe went through the edge of a rib)
       K.teil('Hitzeschutz');
       K.box('zink', -xi + 0.035, -xi + 0.039, oy - 0.42, oy + 0.42, zf + 0.06, zf + 1.35, null, { cast: false });
       for (const dy of [-0.36, 0.36])

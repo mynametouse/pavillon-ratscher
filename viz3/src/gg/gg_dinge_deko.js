@@ -1315,9 +1315,10 @@ export const GGD_DEKO = {
       steg(0.14, 1.1, z1 - 0.02);
       // the roof: two slopes of shingles, grey and mossy
       for (const s of [-1, 1]) {
-        const a = [s * 0.02, 0, z1 + 0.215],
-          b = [s * 0.43, 0, z1 - 0.03];
-        K.stab(m, a, b, 0.31, 0.016, { u: [0, 1, 0], r: 0 });
+        const a = [s * 0.02, 0, z1 + 0.199],
+          b = [s * 0.43, 0, z1 - 0.046],
+          auf = [s * 0.513, 0, 0.858]; // (v25-sinn: the slope's normal – boards and shingles stood on edge, the house had no roof)
+        K.stab(m, a, b, 0.31, 0.016, { u: auf, r: 0 });
         for (let r = 0; r < 4; r++)
           for (let i = 0; i < 4; i++) {
             const t = 0.99 - r * 0.24,
@@ -1325,7 +1326,7 @@ export const GGD_DEKO = {
               q = H.mix(a, b, t - 0.3),
               y = -0.12 + i * 0.079 + (r % 2 ? 0.012 : -0.004);
             K.stab('schindel', [p[0], y, p[2] + 0.016 + R.r(0, 0.003)], [q[0], y, q[2] + 0.021], 0.073, 0.007, {
-              u: [0, 1, 0],
+              u: auf,
             });
           }
         // the gable boards

@@ -961,7 +961,7 @@ export const HRUNDHAUS = (() => {
         for (const x of [-0.06, 0, 0.06]) D.holz('ofen', x - 0.004, x + 0.004, y + 0.036, y + 0.045, 0.29, 0.55, 'z');
       });
       K.teil('Ofenrohr');
-      const zm2 = zU(rO) + 0.95;
+      const zm2 = Math.max(zU(rO) + 0.95, zU(0) + 0.56); // (v25-sinn: 40 cm over the top of the roof)
       H.dreh(
         'lehm',
         [ox, oy, zo - 0.03],
@@ -971,6 +971,7 @@ export const HRUNDHAUS = (() => {
           [0.21, 0.56],
           [0.21, 0.62],
           [0.17, 0.64],
+          [0.084, 0.655], // v25-sinn: closed up to the pipe, which stood free in it
         ],
         { seg: 18, glatt: true }
       );
@@ -1224,7 +1225,7 @@ export const HRUNDHAUS = (() => {
       if (gross) {
         const rh = Ri - (eng ? 0.88 : 1.0),
           [hx, hy] = pol(132, rh, 0);
-        D.haengesessel([hx, hy, ZF + 0.42], zSp(rh) - 0.05, 132 + 90);
+        D.haengesessel([hx, hy, ZF + 0.42], zSp(rh) - 0.03, 132 + 90);
         D.fertig('Hängesessel');
         K.fl('Ausstattung', 'Hängesessel aus Weide', 1, 'Stück');
         fest.push([r2(hx - 0.44), r2(hx + 0.44), r2(hy - 0.44), r2(hy + 0.44), 0.4, 1.7]);
@@ -1366,7 +1367,7 @@ export const HRUNDHAUS = (() => {
         'bunt',
         'eisen',
         [
-          [lx, ly, zSp(R + 0.2) - 0.07],
+          [lx, ly, zU(R + 0.2) + 0.01], // (v25-sinn: up to the boards – it hung on nothing)
           [lx, ly, ZF + 1.86],
         ],
         0.003,

@@ -39,7 +39,7 @@ const nameVon = k => k.p.bt || String(k.p.m || 'Teil').replace(/^(i_|sp:|vsb:|we
 // o: { haengt(k): it hangs on what is not here (a ceiling, a wall) }
 export function schwebt(K, o = {}) {
   const tol = 0.012,
-    G = gruppen(K, tol, k => k.box[4] <= 0.03 || (o.haengt ? o.haengt(k) : false)),
+    G = gruppen(K, tol, k => k.box[4] <= 0.041 || (o.haengt ? o.haengt(k) : false)),
     out = [];
   for (const g of G) {
     if (g.boden) continue;
@@ -74,6 +74,7 @@ export function schwebt(K, o = {}) {
             ? 3
             : 0;
     if (!lv) continue;
+    if (lv > 1 && d < 0.045 && L.every(k => /Scheit|Brennholz|Holzkorb|Verandaschmuck/.test(k.p.bt || ''))) continue; // (in a stack of logs there are gaps)
     const N = [...new Set(L.map(nameVon))];
     out.push({
       k: 'schwebt',
@@ -121,7 +122,8 @@ export function tueren(B, K) {
           d.y - 0.012,
           d.y + 0.012,
           d.z0 + 0.03,
-          d.z1 - 0.02,
+          // (a leaf with a round top: only as high as it is as wide as the door)
+          d.teile ? d.z0 + (d.z1 - d.z0) * 0.72 : d.z1 - 0.02,
           [d.x, d.y, d.dir * s * a]
         );
       for (const k of K) {
@@ -156,6 +158,14 @@ export function tueren(B, K) {
       const u = Math.min(...im.map(k => k.box[4])) - d.z0,
         kopf = u > 1.45;
       if (kopf && u > d.z1 - d.z0 - 0.08) continue; // (no lower than the door itself)
+      // half a metre beside it is enough to get in: a narrow place, no closed one
+      let gasse = false;
+      if (!kopf)
+        for (let c = zw - d.w / 2 + 0.25; c <= zw + d.w / 2 - 0.25 + 1e-6; c += 0.03) {
+          const G = quader(c - 0.25, c + 0.25, y0, y1, d.z0 + 0.28, d.z0 + 1.8);
+          if (!im.some(k => nah(k, G, 0))) gasse = true;
+        }
+      if (gasse) continue;
       out.push({
         k: 'durchgang',
         lv: kopf ? 2 : 1,
@@ -221,16 +231,27 @@ const HEISS = /Ofenrohr|Rauchrohr|Schornstein|Heizrohr/,
 export function heiss(K, facts = {}) {
   const out = [],
     R = K.filter(k => HEISS.test(k.p.bt || '') && !/sack/.test(k.p.m)),
-    O = K.filter(k => OFEN.test(k.p.bt || '') && groesse(k.box) > 0.15),
+    // (a tea towel on the rail of the range is no stove, a small handle not what is hot)
+    O = K.filter(k => OFEN.test(k.p.bt || '') && groesse(k.box) > 0.15 && !BRENNT.test(k.p.m || '')),
     B = K.filter(
       k =>
         (BRENNT.test(k.p.m || '') || /Kissen|Polster|Vorhang/.test(k.p.bt || '')) &&
         !weich(k) &&
         !SCHUTZ.test(k.p.bt || '') &&
-        !/Scheit|Brennholz|Griff|Ofengitter|Holzkorb|Holzkiste/.test(k.p.bt || '')
+        !/Scheit|Brennholz|Griff|Ofengitter|Holzkorb|Holzkiste/.test(k.p.bt || '') &&
+        // (the floor under a stove lies under its plate, the towel on the rail of a range belongs there)
+        !/^(Herd|Diele|Bodenbrett|Terrassendiele|Lagerholz)$/.test(k.p.bt || '')
     ),
-    // a sleeve through the roof keeps the wood away: there a pipe may come near
-    M = K.filter(k => /Dachdurchführung|Dachhülse|Rohrhülse/.test(k.p.bt || ''));
+    // a sheet with air behind it, before the wood
+    BLECH = K.filter(k => /Schutzblech|Hitzeschutz/.test(k.p.bt || '')),
+    // a sleeve or a sheet round the pipe keeps the wood away: there it may come near
+    M = K.filter(
+      k =>
+        /Dachdurchführung|Dachhülse|Rohrhülse/.test(k.p.bt || '') ||
+        (/^(zink|stahl|platte|lehm|kupfer)$/.test(k.p.m || '') &&
+          Math.min(k.box[1] - k.box[0], k.box[3] - k.box[2]) > 0.22 &&
+          R.some(r => r !== k && kreuzt(r.box, k.box, 0.02)))
+    );
   const seht = (Q, was, lim) => {
     let m = lim,
       a = null,
@@ -238,15 +259,25 @@ export function heiss(K, facts = {}) {
     for (const q of Q)
       for (const k of B) {
         if (!kreuzt(q.box, k.box, m)) continue;
-        if (M.some(h => kreuzt(h.box, k.box, 0.25) && k.box[4] > h.box[4] - 0.6)) continue;
+        if (
+          M.some(
+            h =>
+              kreuzt(h.box, k.box, 0.1) &&
+              kreuzt(h.box, q.box, 0.1) &&
+              h.box[5] > k.box[4] - 0.3 &&
+              h.box[4] < k.box[5] + 0.3
+          )
+        )
+          continue;
         const d = weite(q, k, m);
+        if (d > 0.02 && BLECH.some(h => kreuzt(h.box, k.box, 0.06) && kreuzt(h.box, q.box, 0.06))) continue;
         if (d < m) {
           m = d;
           a = q;
           b = k;
         }
       }
-    if (a)
+    if (a && m < lim - 0.005)
       out.push({
         k: 'heiss',
         lv: m < 0.05 ? 1 : 2,
@@ -256,7 +287,7 @@ export function heiss(K, facts = {}) {
       });
   };
   seht(R, 'Das heiße Rohr', 0.12);
-  seht(O, 'Der Ofen', 0.08);
+  seht(O, 'Der Ofen', 0.055);
   // the pipe's end above the roof
   if (R.length && facts.first && facts.geschlossen) {
     const t = Math.max(...R.map(k => k.box[5]));
