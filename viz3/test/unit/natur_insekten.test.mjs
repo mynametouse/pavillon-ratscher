@@ -1,6 +1,8 @@
 // natur-insekten: who hums when, and how each kind flies (tiere/insekten_rein.js). Pure, no browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { INSREIN } from '../../src/tiere/insekten_rein.js';
 
 const { ARTEN, aktiv, klima, lockt, neu, schritt, istFalter, laut, doppler, WELLEN, drin, verstellt } = INSREIN;
@@ -239,4 +241,50 @@ test("the two cards of a lawn flower: the picture runs on each of them as the fl
         ist = INSREIN.karte(u[0], u[1], s);
       assert.ok(Math.hypot(soll[0] - ist[0], soll[1] - ist[1]) < 1e-9, 'card ' + s + ': ' + ist + ' for ' + soll);
     }
+});
+
+test("bees in today's trees: on the outside of the crown, where the blossom is, high enough and not above it", () => {
+  for (const t of [
+    { x: 3, y: -8, h: 5.5, r: 2.4 },
+    { x: -11, y: 2, h: 3.2, r: 1.3 },
+    { x: 7, y: 7, h: 1.6, r: 0.8 },
+  ]) {
+    const richtung = new Set();
+    for (let i = 0; i < 42; i++) {
+      const [x, y, z, n] = INSREIN.krone(t, i),
+        d = Math.hypot(x - t.x, y - t.y);
+      assert.ok(d < t.r && d > t.r * 0.25, 'tree ' + t.h + ' m, ' + d.toFixed(2) + ' of ' + t.r);
+      assert.ok(z < t.h && z > Math.min(1.4, t.h * 0.3), 'at ' + z.toFixed(2) + ' of ' + t.h);
+      assert.ok((x - t.x) * n[0] + (y - t.y) * n[1] > 0 && n[2] > 0, 'it looks outwards');
+      richtung.add(Math.floor(((Math.atan2(y - t.y, x - t.x) + Math.PI) / (2 * Math.PI)) * 4) % 4);
+    }
+    assert.equal(richtung.size, 4, 'all round the crown');
+  }
+  // the garden's list of trees is handed over (garden/trees.js), under the name asked for (tiere/insekten_orte.js)
+  const lies = f => fs.readFileSync(new URL('../../src/' + f, import.meta.url), 'utf8');
+  assert.match(lies('garden/trees.js'), /export const BAUMLISTE = \[\];\s*window\.BAUMLISTE = BAUMLISTE;/);
+  assert.match(lies('tiere/insekten_orte.js'), /window\.BAUMLISTE/);
+});
+
+test('the insect hotel one builds: reeds and holes inside their fields, on its open side, no new material, not too many', () => {
+  for (const w of [0.5, 0.7, 1]) {
+    const B = GBBAU.build('insektenhotel', { w }),
+      L = B.parts.filter(p => p.bt === 'Löcher'),
+      rest = new Set(B.parts.filter(p => p.bt !== 'Löcher').map(p => p.m)),
+      innen = B.foot.hx - 0.06;
+    assert.ok(L.length > 120 && L.length < 520, w + ' m: ' + L.length + ' parts');
+    assert.deepEqual(
+      [...new Set(L.map(p => p.m))].filter(m => !rest.has(m)),
+      [],
+      'materials the hotel has anyway'
+    );
+    const f = B.parts.filter(p => p.bt === 'Füllung').map(p => p.a),
+      z0 = Math.min(...f.map(a => a[4])),
+      z1 = Math.max(...f.map(a => a[5]));
+    for (const p of L) {
+      assert.ok(Math.abs(p.c[0]) + p.r < innen + 1e-6, 'beside the box: ' + p.c + ' at ' + w);
+      assert.ok(p.c[2] - p.r > z0 - 1e-3 && p.c[2] + p.r < z1 + 1e-3, 'above or below its field: ' + p.c);
+      assert.ok(p.c[1] - p.len / 2 >= 0.129 && p.c[1] + p.len / 2 < 0.16, 'on the open side, under the roof: ' + p.c);
+    }
+  }
 });

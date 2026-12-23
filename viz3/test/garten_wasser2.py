@@ -136,14 +136,20 @@ with lib.browser() as b:
            len(got) == 1 and got[0][1] and got[0][2] == 400 and '€' in got[0][3] and 'Bachlauf' in namen and namen.index('Quellstein') > namen.index('Bachlauf'),
            json.dumps(got, ensure_ascii=False) + ' ' + json.dumps(namen, ensure_ascii=False)[:300])
         lib.page_shot(pg, OUT, 'a_regal')
+        # (natur-ordnung: stepping stones are a way – the card of the ones drawn by hand, on it the button „gerade“ that stakes them out; a picture is loaded
+        # when its group is open)
+        lib.regal(pg, 'wege', 'Wege')
+        raf()
+        time.sleep(1.5)
+        cards = [c for c in cards if c[0] != 'Trittsteine'] + J("[...document.querySelectorAll('#ggbib .gg-card')].filter(c => c.querySelector('b').textContent === 'Trittsteine').map(c => [c.querySelector('b').textContent, !!c.querySelector('.gg-bild img'), (c.querySelector('.gg-bild img') || {}).naturalWidth || 0, c.innerText.replace(/\\s+/g, ' ').slice(0, 90)])")
         pa = J("['quellstein', 'wasserlauf', 'teich-rund'].map(id => GGGRIFF.pflockArt({ art: 'bau', id }))")
         ck('the spring stone is staked out as an area (two corners: its size is its class), a brook as a line', pa == ['flaeche', 'linie', 'flaeche'], json.dumps(pa))
         # ---- a brook of two lines on the lawn (inside the plot: the adviser has nothing else to say there)
         P = [(-8, -9), (-4.5, -8), (-2, -5.5)]
         pts = lambda Q: json.dumps([list(q) for q in Q])
         blick(215, 34, 12, -5, -7.5)
-        p0 = E("GAME.R.info.programs.length")
-        ids0 = J("GAME.R.info.programs.map(p => p.id)")
+        p0 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
+        ids0 = J("GAME.R.info.programs.filter(p => !p.pavAnkunft).map(p => p.id)")
         E("W2.wache()")
         lauf = J(f"W2.stecke('wasserlauf', {pts(P)}, {{}})")
         steps(6)
@@ -175,7 +181,7 @@ with lib.browser() as b:
            0.3 < T['w_nass']['hi'] - D['lvl'] < 0.5 and T['w_nass']['lo'] < D['lvl'] + 0.03 and abs(T['w_bach']['hi'] - T['w_nass']['hi']) < 0.03 and T['w_bach']['lo'] < D['lvl'] + 0.06
            and T['w_bach']['name'] == 'bachwasser' and bool(bp) and T['w_bach']['prog'] == bp['prog'] and not T['w_bach']['cast'] and T['w_nass']['cast'],
            json.dumps([T.get('w_nass'), T.get('w_bach'), bp, D['first']]))
-        p1 = E("GAME.R.info.programs.length")
+        p1 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
         ck('no new shader program; every part is drawn', p1 == p0 and all(t['prog'] is not None for t in D['teile']), json.dumps([p0, p1, [[t['m'], t['prog']] for t in D['teile']]]))
         ck('what it costs: seven draw calls of its own (one per material), under 5000 triangles', D['meshes'] <= 7 and D['tris'] < 5000 and k1['calls'] - k0['calls'] <= 16,
            json.dumps({'meshes': D['meshes'], 'tris': D['tris'], 'vorher': k0, 'nachher': k1}))
@@ -237,10 +243,11 @@ with lib.browser() as b:
         E(f"GBAU.remove({allein})")
         steps(4)
         # (the cards as read from the shelf at the start)
-        neu = [c for c in cards if c[0] in ('Staustufe', 'Holzsteg', 'Trittsteine')]
+        # (natur-ordnung: the straight stepping stones are a choice on the card of the path of stepping stones, in the shelf of the ways)
+        neu = [c for c in cards if c[0] in ('Staustufe', 'Holzsteg')]
         pa = J("['staustufe', 'holzsteg', 'trittsteine'].map(id => GGGRIFF.pflockArt({ art: 'bau', id }))")
         ck('the shelf shows weir step, footbridge and stepping stones with their pictures; all three are staked out as lines',
-           len(neu) == 3 and all(c[1] and c[2] == 400 for c in neu) and pa == ['linie', 'linie', 'linie'], json.dumps([neu, pa], ensure_ascii=False))
+           len(neu) == 2 and all(c[1] and c[2] == 400 for c in neu) and pa == ['linie', 'linie', 'linie'], json.dumps([neu, pa], ensure_ascii=False))
         hoch = lambda H, z: sum(n for h, n in H if abs(h - z) <= 2)                 # vertices at a height (mm)
         teil = lambda H, z: hoch(H, z) / max(1, sum(n for h, n in H))
         # ---- before any step: the brook's water lies 5 cm over the lawn, one height per piece
@@ -369,7 +376,7 @@ with lib.browser() as b:
         V = [J(f"W2.imWasserVon({eck[0]}, {eck[1]})"), J(f"W2.imWasserVon({eck[1]}, {eck[0]})"), J(f"W2.imWasserVon({lauf3[0]}, {teich})"), J(f"W2.imWasserVon({teich}, {lauf3[0]})")]
         ck('a bend of 90°: the bank stones of each piece that lie in the other’s water are under it (none stands out) – and at the brook’s mouth the pond’s stones do not lie across it',
            len(eck) == 2 and V[0]['drin'] + V[1]['drin'] > 60 and V[2]['drin'] + V[3]['drin'] > 60 and all(v['ueber'] == 0 for v in V), json.dumps(V))
-        p2 = E("GAME.R.info.programs.length")
+        p2 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
         ck('still no new shader program after all of them', p2 == p0, json.dumps([p0, p2, J("window.W2W ? W2W.neu : []")]))
         # ---- never below the pond: a brook staked from the bottom of the garden's ditch up to a pond on the lawn
         # (the picture there shows parts of the world not drawn before – their programs are new; ours must not be)

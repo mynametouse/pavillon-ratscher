@@ -1,1 +1,3 @@
-d8dbda6811687eb3909db41f9be22330f39ed8d7
+# what natur_laden:vergleich builds beside this state: name commit; the first is held against it, the others are only timed
+vorher b9addb6d7a5ed9d2a3da47b988c5efa1fd2b97a3
+V23a 64d54c743375b75892144d632303f0e00ccab71b

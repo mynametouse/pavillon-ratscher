@@ -258,16 +258,19 @@ if 'profil' in WAS:
     finally: q.terminate()
 
 if 'vergleich' in WAS:
-    sha = open(os.path.join(V3, 'extra', 'natur-laden', 'basis.txt')).read().split()[0]; W = '/tmp/laden_basis'
-    if not os.path.isdir(os.path.join(W, 'viz3')):
-        subprocess.run(['git', '-C', ROOT, 'fetch', '-q', '--depth', '1', 'origin', sha], check=False)
-        subprocess.run(['git', '-C', ROOT, 'worktree', 'add', '-q', '--detach', W, sha], check=True)
-    if not os.path.exists(os.path.join(W, 'viz3', 'node_modules')): os.symlink(os.path.realpath(os.path.join(V3, 'node_modules')), os.path.join(W, 'viz3', 'node_modules'))
-    dist_daneben(os.path.join(W, 'viz3', 'dist'))
-    b = subprocess.run([sys.executable, 'build.py', '--fast', '--min'], cwd=os.path.join(W, 'viz3'), capture_output=True, text=True)
-    print((b.stdout or b.stderr).strip()[-200:]); ck('the build before', b.returncode == 0, sha[:9])
-    q = server(port + 2, os.path.join(W, 'viz3', 'dist'))
-    ZU = {'vorher': port + 2, 'nachher': port}; LAGEN = [('schnell', None, 2), ('wie zu Hause', {'ms': 30, 'mbit': 50, 'cpu': 2.5}, 2)]
+    # basis.txt: „name commit“ a line, the first is the state this one is held against („vorher“), more only for their times
+    BASIS = [z.split()[:2] for z in open(os.path.join(V3, 'extra', 'natur-laden', 'basis.txt')) if z.strip() and not z.startswith('#')]; Q = []; ZU = {}
+    for nr, (name, sha) in enumerate(BASIS):
+        W = '/tmp/laden_basis_' + sha[:9]
+        if not os.path.isdir(os.path.join(W, 'viz3')):
+            subprocess.run(['git', '-C', ROOT, 'fetch', '-q', '--depth', '1', 'origin', sha], check=False)
+            subprocess.run(['git', '-C', ROOT, 'worktree', 'add', '-q', '--detach', W, sha], check=True)
+        if not os.path.exists(os.path.join(W, 'viz3', 'node_modules')): os.symlink(os.path.realpath(os.path.join(V3, 'node_modules')), os.path.join(W, 'viz3', 'node_modules'))
+        dist_daneben(os.path.join(W, 'viz3', 'dist'))
+        b = subprocess.run([sys.executable, 'build.py', '--fast', '--min'], cwd=os.path.join(W, 'viz3'), capture_output=True, text=True)
+        print((b.stdout or b.stderr).strip()[-200:]); ck(f'the build {name}', b.returncode == 0, sha[:9])
+        Q.append(server(port + 2 + nr, os.path.join(W, 'viz3', 'dist'))); ZU[name] = port + 2 + nr
+    ZU['nachher'] = port; LAGEN = [('schnell', None, 2), ('wie zu Hause', {'ms': 30, 'mbit': 50, 'cpu': 2.5}, 2)]
     try:
         lade(ZU['vorher'])   # the first browser of a machine is several seconds slower, whatever it loads
         for lage, bremse, n in LAGEN:
@@ -285,15 +288,16 @@ if 'vergleich' in WAS:
             print(f'\n== {lage}: median of {n} loads each, seconds')
             for x in names:
                 v = {k: statistics.median([a.get(x, 0) for a, _ in R[k]]) for k in ZU}
-                print(f"   {x:22s} vorher {v['vorher']:6.1f}   nachher {v['nachher']:6.1f}   {v['nachher'] - v['vorher']:+6.1f}")
+                print(f"   {x:22s} " + '   '.join(f'{k} {v[k]:6.1f}' for k in ZU) + f"   {v['nachher'] - v['vorher']:+6.1f}")
             for x in ('n', 'ms', 'max'):
-                v = {k: statistics.median([r['danach'][x] for _, r in R[k]]) for k in ZU}; print(f"   the 12 s after it opened, long tasks {x:4s} vorher {v['vorher']:6.0f}   nachher {v['nachher']:6.0f}")
+                v = {k: statistics.median([r['danach'][x] for _, r in R[k]]) for k in ZU}; print(f"   the 12 s after it opened, long tasks {x:4s} " + '   '.join(f'{k} {v[k]:6.0f}' for k in ZU))
             # (the numbers must say it too: on 23.12. a run passed every check and its start was 22 seconds longer)
             g = {k: statistics.median([a['Bild steht'] for a, _ in R[k]]) for k in ZU}   # until the garden is on the screen, not only until the page says so
-            ck(f'{lage}: the start is not slower than before', g['nachher'] <= g['vorher'] * 1.03 + 0.3, f"{g['vorher']:.1f} s before, {g['nachher']:.1f} s now")
+            ck(f'{lage}: the start is not slower than before', all(g['nachher'] <= g[k] * 1.03 + 0.3 for k in ZU), ', '.join(f'{k} {g[k]:.1f} s' for k in ZU) + ' until the picture stands')
             ck(f'{lage}: no longer stall when the garden is open', v['nachher'] <= v['vorher'] * 1.5 + 300, f"longest {v['vorher']:.0f} ms before, {v['nachher']:.0f} ms now")
             mb = {k: sum(f[3] for f in R[k][0][1]['files'] if f[1] < R[k][0][0]['gesamt'] * 1000) / 1e6 for k in ZU}
-            print(f"   files until the end: vorher {mb['vorher']:.1f} MB, nachher {mb['nachher']:.1f} MB")
+            print('   files until the end: ' + ', '.join(f'{k} {mb[k]:.1f} MB' for k in ZU))
             json.dump({k: [(a, {q: w for q, w in r.items() if q != 'profil'}) for a, r in v] for k, v in R.items()}, open(os.path.join(OUT, 'vergleich_' + lage.replace(' ', '_') + '.json'), 'w'))
-    finally: q.terminate()
+    finally:
+        for q in Q: q.terminate()
 ck.done()

@@ -61,6 +61,12 @@ Außerdem gilt für alles der Regler „Umgebung“.
   sichtbaren Netze in `GB3D.LIVE` und `GP3D.group` werden gelesen, auch InstancedMesh.
 - **Dinge im Garten:** Nisthilfen, Bienenstock, Vogeltränke und Tische werden am Namen erkannt – als Bautyp oder als frei aufgestelltes Ding der
   Einrichtung (`typ: 'ding'`, Name in `o.moebel[0].d`): `insektenh…`, `nisthilf…`, `bienen…`, `beute`, `vogelbad`, `vogeltraenke`, `tisch…`, `picknick…`.
+- **Heutige Obstbäume:** `garden/trees.js` zeigt seine Liste (`window.BAUMLISTE`), `LAUBJAHR.jetzt().traegt` sagt, was heute blüht (Kirsche ab etwa 20.4.,
+  Apfel ab etwa 30.4.); die Bienen fliegen außen an der Krone.
+- **Fenster:** die leuchtenden Scheiben von `garden/details_haus1_licht.js` (`fensterlicht`) und `garden/details_haus2.js` (`haus2:schein`) sind der Ort,
+  an dem Falter flattern; Häuser ohne solche Scheiben werden mit Strahlen gefragt.
+- **Insektenhotel:** Im Regal steht das feine Haus auf Pfosten (`insektenhaus`); das zum Selberbauen (`insektenhotel`, mit Holzliste und Anleitung) ist ein
+  kleiner Knopf auf dessen Karte und hat jetzt Halme und Bohrlöcher statt vier glatter Felder.
 - **Weitere Orte:** `INSEKTEN.quelle(fn)`, `INSEKTEN.besuch(fn)` (wo sich ein Falter auf jemanden setzen darf, der ruht).
 - **Wo ein Falter ruht, wie hoch die Ameisen laufen:** Um eine Lampe wird einmal ausgeschnitten, was dort wirklich gezeichnet ist (in Stücken von einer
   Millisekunde je Bild), dann fragen Strahlen nur noch diese paar hundert Dreiecke. So sitzt der Falter auf der Wand, dem Türblatt oder dem Tisch und
@@ -82,13 +88,12 @@ Außerdem gilt für alles der Regler „Umgebung“.
 
 ## Tests
 
-- `viz3/test/unit/natur_insekten.test.mjs`, `natur_insekten_abend.test.mjs` (28 Prüfungen, ohne Browser).
+- `viz3/test/unit/natur_insekten.test.mjs`, `natur_insekten_abend.test.mjs` (31 Prüfungen, ohne Browser).
 - `viz3/test/natur_insekten.py` (Tag, Beet, Rasen, Töne, Buch), `viz3/test/natur_insekten_abend.py` (Bach, Abend, Lampe, Glühwürmchen, Grillen, Schalter).
 - Themenliste: `viz3/extra/natur-insekten/tests.txt`.
 
 ## Noch offen
 
-- Heutige Obstbäume: Damit die Bienen in deren Blüten summen, muss `garden/trees.js` seine Liste zeigen (`window.BAUMLISTE = BAUMLISTE;`, eine Zeile).
 - Falter auf dem Zeh: greift, sobald `verweilen` (Hängematte) im selben Stand ist; andere Liegeplätze melden sich mit `INSEKTEN.besuch(fn)`.
 - Spinnennetze mit Tau macht `nah`, Vögel, Schritte, Regen und Wind macht `klang`.
 

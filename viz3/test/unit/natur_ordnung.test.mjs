@@ -141,6 +141,16 @@ test('the same thing once: a straight fence is a button on the card of the drawn
   );
 });
 
+// natur-insekten
+test('one insect hotel on the shelf: the finely made one; the one to build oneself is a small button on it', () => {
+  const alle = GGORD.ordne(karten().filter(e => e.platz.fach === 'dinge')).flatMap(g => g.karten),
+    haus = alle.find(e => String(e.id) === 'insektenhaus');
+  assert.ok(haus, 'the new one stands there');
+  assert.ok(!alle.some(e => String(e.id) === 'insektenhotel'), 'the plain one has no card of its own');
+  assert.equal(String(haus.auch.e.id), 'insektenhotel');
+  assert.equal(haus.auch.wort, 'selbst bauen');
+});
+
 test('outside a garden bench stands once, inside both kinds may come', () => {
   const D = karten().filter(e => e.platz.fach === 'dinge' && (!e.ding || e.ding.passt.includes('draussen')));
   const sitz = GGORD.ordne(D, 'draussen').find(g => g.name === 'Sitzen');
@@ -182,6 +192,21 @@ test('plants by what they are for', t => {
     Object.values(n).every(v => v >= 3 && v <= 40),
     JSON.stringify(n)
   );
+});
+
+test('the picture on a tile is a card of that very group', () => {
+  const L = karten(),
+    P = pflanzen(),
+    G = GGORD.GRUPPE.pflanzen;
+  for (const [g, id] of Object.entries(GGORD.TITEL)) {
+    const p = P.find(q => q.id === id);
+    if (Object.values(G).includes(g)) assert.ok(!P.length || (p && G[GGORD.pflanze(p)] === g), g + ' ' + id);
+    else
+      assert.ok(
+        L.some(e => e.id === id && e.platz.gruppe === g),
+        g + ' ' + id
+      );
+  }
 });
 
 test('the search: everyday words, plurals, umlauts typed without, a slip of the finger', () => {

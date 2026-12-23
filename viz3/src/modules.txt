@@ -45,6 +45,7 @@ render/schatten_wahl_netz.js # garten-buendel-schatten the parts of one thing as
 render/schatten_wahl.js     # garten-buendel-schatten the sun's shadow pass leaves out calls that put nothing into the map one could see: empty instanced meshes, shadows under two texels (SCHATTENWAHL)
 garden/site_base.js         # existing garden buildings: helpers and materials
 garden/garten_kit.js        # feat/garten: furnishing kit for the garden buildings (small things, canvas textures, lamp/seat registries)
+garden/boden_alt.js         # natur-aussen old ground: the picture of dug earth, the weathered concrete slab at the gate with its overgrown edges (BODENALT)
 garden/huelle.js            # echt-bauen umbau: the hulls of the buildings of today as a function of their openings – walls as data, built anew when a draft opens or closes something (HUELLE)
 # natur-haus1: used by the bungalow, the greenhouse and the washhouse below while they build
 garden/details_haus1.js     # natur-haus1 small things and traces of weather at the three buildings: one mesh per material, drawn from near, one picture each (HAUS1)
@@ -91,6 +92,7 @@ garden/baum_krone.js        # natur-baeume a crown's light worked out once: norm
 garden/baum_licht.js        # natur-baeume how leaves take the light: a few lines in the kit's leaf material (BAUMLICHT)
 garden/trees.js             # 
 garden/grass.js             # 
+garden/baum_jung.js         # natur-baeume the young trees of today: stem, twigs, small leaves; the earth they were set into – pure (BAUMJUNG)
 garden/heute_reg.js         # garten-bestand (V20t) the small things of today as things of their own: group, colliders, seats (HEUTE)
 garden/garten_heute.js      # the garden of today: small things on Falko's photos of 26.10.2026 (brush pile, table, parasol, board, stack, logs)
 boot/laden_shader.js        # natur-laden the programs of the sun's shadow and of the passes over the picture made with the others, not in the first picture (LADESHADER)
