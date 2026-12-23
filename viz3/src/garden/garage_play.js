@@ -731,7 +731,8 @@ export const GPLAY = (() => {
       const p = um(T.pos);
       if (p) T.place(p[0], p[1], T.pos[2], (T.yaw || 0) + th);
     }
-    S.home = GARAGE.home(PHASE);
+    // (a new phase in the same picture: onPhase brings the things home, from where they were)
+    if (PHASE === S.ph) S.home = GARAGE.home(PHASE);
     S.dirty = true;
   }
   // the two cans where they stand in the world
