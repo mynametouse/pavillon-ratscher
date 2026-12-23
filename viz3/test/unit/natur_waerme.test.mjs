@@ -56,7 +56,7 @@ test('Gebäude: Flächen und Verlust passen zur Größe; Dämmung halbiert minde
     assert.ok(Math.abs(v.teile.reduce((s, t) => s + t.anteil, 0) - 1) < 1e-9);
     assert.ok(H.last(S) > 0.5 && H.last(S) < 16, T.id + ' ' + H.last(S));
     const g = H.vonO(T, o, GUT);
-    if (o.innen !== 'sauna') assert.ok(H.verlust(g).h < v.h * 0.55, T.id);
+    if (o.innen !== 'sauna' && !T.ganz) assert.ok(H.verlust(g).h < v.h * 0.55, T.id); // (ganz: a yurt takes no boards of insulation)
   }
   assert.ok(H.verlust(haus('laube', { w: 4, d: 3 })).h > H.verlust(haus('laube', { w: 2.4, d: 2 })).h);
   for (const k of H.HEUTE) {
@@ -123,6 +123,16 @@ test('Geräte: jedes baut, kostet etwas, nennt seine Quelle, hat einen sauberen 
       for (const r of B.list) assert.ok(VSPROD.preis(r.bez) > 0, T.id + ': ' + r.bez);
       const P = GBWERK.planVon(B);
       assert.deepEqual(GBWERK.pruefe(B, P), [], T.id + ' ' + p);
+      // … and in a house: on its floor, through its roof – no step leaves anything hanging in the air
+      if (!T.vs.zahl || !T.vs.zahl.zb) continue;
+      for (const im of [
+        { zb: 0.25, zd: 2.9, zk: 3.9 },
+        { zb: 0.35, zd: 2.75, zk: 3.6 },
+        { zb: 0.82, zd: 3.3, zk: 3.8 },
+      ]) {
+        const D = GBBAU.build(T.id, Object.assign(p ? { produkt: p } : {}, im));
+        assert.deepEqual(GBWERK.pruefe(D, GBWERK.planVon(D)), [], T.id + ' ' + p + ' ' + JSON.stringify(im));
+      }
     }
 });
 
@@ -187,7 +197,7 @@ test('Ein gedämmtes Haus ist innen verschalt: jede Bauart, die Öffnungen bleib
       const A = GBBAU.build(T.id, o),
         B = GBBAU.build(T.id, Object.assign({ innenhaut: true }, o)),
         L = B.parts.filter(p => p.bt === 'Innenschalung');
-      if (B.o.wand === 'glas' || B.o.innen === 'sauna') {
+      if (B.o.wand === 'glas' || B.o.innen === 'sauna' || T.ganz) {
         assert.equal(B.parts.length, A.parts.length, T.id);
         continue;
       }

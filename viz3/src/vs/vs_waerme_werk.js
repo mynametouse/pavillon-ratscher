@@ -70,7 +70,7 @@ export const VSWWERK = (() => {
       werkzeug: ['Stichsäge', 'Akkuschrauber', 'Leiter', 'Dichtband'],
       material: ['Schornstein doppelwandig', 'Dachdurchführung'],
       minuten: 240,
-      teile: ['Deckenblende', 'Schornstein', 'Dachdurchführung', 'Regenhaube'],
+      teile: ['Schornstein', 'Dachdurchführung', 'Regenhaube', 'Deckenblende'], // (the plate last, pushed up along the pipe)
     },
     feuer = (teile, x = {}) =>
       Object.assign(
