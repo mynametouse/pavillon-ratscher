@@ -415,3 +415,13 @@ test('a seat of oak lies on the sitting wall, inside its breadth, level, one eve
   assert.ok(!GBBAU.build('mauer-frei', { f, mauer: 'sitz', sitz: 'stein' }).parts.some(p => p.m === 'ln_holz'));
   assert.ok(!GBBAU.build('mauer-frei', { f, mauer: 'trocken' }).parts.some(p => p.m === 'ln_holz'));
 });
+
+test('every part and every row of the list belongs to a step that is there, whatever is chosen', () => {
+  const da = (B, tag) => {
+    const P = new Set(Object.keys(B.phasen).map(Number));
+    for (const p of B.parts) assert.ok(P.has(p.ph), `${tag}: part ${p.m} in step ${p.ph} of ${[...P]}`);
+    for (const e of B.list) assert.ok(P.has(e.ph), `${tag}: ${e.bez} in step ${e.ph} of ${[...P]}`);
+  };
+  for (const zaun of ZIDS) for (const x of [{}, { tor: 6 }, { ranke: 'rosen' }, { ranke: 'efeu', saum: 'kahl' }]) da(GBBAU.build('zaun-frei', { f: S, zaun, ...x }), zaun + JSON.stringify(x));
+  for (const mauer of MIDS) for (const wuchs of ['ohne', 'viel', 'efeu']) da(GBBAU.build('mauer-frei', { f: { p: [[-2, 0], [2, 0]], b: 0.5 }, mauer, wuchs }), mauer + wuchs);
+});
