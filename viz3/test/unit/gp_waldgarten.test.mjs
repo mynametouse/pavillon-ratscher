@@ -201,7 +201,7 @@ test('Viele Gleiche: ein Satz mit Zahl, winzige Wirkungen sind als klein vermerk
       pf('baerlauch', -0.6, 0.8),
       pf('baerlauch', 0, 1),
       pf('apfel-rebella', 9, 0),
-      pf('erbsenstrauch', 14.5, 0),
+      pf('erbsenstrauch', 13.5, 0),
     ]),
     g = R.gruppen.find(q => q.wodurch === 'schatten');
   assert.equal(g.satz, 'Die Haselnuss gibt drei Pflanzen Bärlauch den Schatten, den sie mögen.');
