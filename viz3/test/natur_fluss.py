@@ -328,7 +328,7 @@ if 'zahlen' in WAS or 'wer' in WAS:
             # the same picture with the kinds drawn cell by cell (render/instanzen.js)
             T = "(() => { const R = GAME.R, f = R.renderBufferDirect, Z = [0, 0]; R.renderBufferDirect = function (c, s, g, m, o, gr) { if (s === GAME.scene && !(o.isInstancedMesh && (!o.count || o._zusammen))) { Z[0]++; Z[1] += Math.round(Math.min(gr ? gr.count : 1e9, g.drawRange.count, g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1)); } return f.call(this, c, s, g, m, o, gr); }; try { GAME.shot(); } finally { R.renderBufferDirect = f; } return Z; })()"
             pg.evaluate('window.FREEZE = true; 0'); pg.wait_for_timeout(400); a = json.loads(pg.evaluate(f'JSON.stringify({T})')); pg.evaluate('INSTANZEN.schalte(false); GAME.shot(); 0'); z = json.loads(pg.evaluate(f'JSON.stringify({T})')); pg.evaluate('INSTANZEN.schalte(true); window.FREEZE = false; 0')
-            ck('trees of a kind in one call: the same triangles, fewer calls', a[1] == z[1] and a[0] < z[0] - 30, f'{a} together, {z} cell by cell'); pg.evaluate('GBAU.exit(); 0')
+            ck('trees of a kind in one call: every one of them drawn once, in fewer calls (the forests far away also behind one\'s back: at most 24 000 triangles a kind)', 0 <= a[1] - z[1] < 60000 and a[0] < z[0] - 30, f'{a} together, {z} cell by cell'); pg.evaluate('GBAU.exit(); 0')
         if 'zahlen' in WAS:
             e = messen(pg, ALLE, 4, 1.5, True); json.dump(e, open(os.path.join(OUT, 'zahlen.json'), 'w'), indent=1); tafel('this state', e); O = {o['ort']: o for o in e['orte'] if 'bewegt' in o}
             for k in ('tor', 'garten', 'wiese', 'planer'):

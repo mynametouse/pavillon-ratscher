@@ -13,11 +13,13 @@ import { GBIDBLICK } from '../gbau/gb_ideen_blick.js';
 import { GBBAU } from '../gbau/gb_bau.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBGRUEN } from '../gbau/gb_gruen.js';
+import { GBWEGGRUEN } from '../gbau/gb_weg_gruen.js';
 import { GBBAUSATZ } from '../gbau/gb_bausatz.js';
 import { GBWIESENBILD } from '../gbau/gb_wiesenbild.js';
 import { GGDATEN } from '../gg/gg_dinge_daten.js';
 import '../gbau/gb_innen.js';
 GBIDEEN.dinge = GGDATEN;
+Object.assign(GBGRUEN.ARTEN, GBWEGGRUEN.ARTEN); // the plants of the ways, as gbau/gb_weg3d.js enters them on the page
 let db = null,
   site = null;
 const LAUF = new Map(), // nr → rank: 3 a click waits for it, 2 drawn ahead (the pointer is on its card), 1 a picture for the shelf
@@ -34,16 +36,21 @@ const geht = typ => {
   const T = GBKAT.typ(typ);
   return T && !T.ufer && typ !== 'ding' && !/^ufer/.test(typ);
 };
-// the triangles of a meadow's stalks, of the tufts along a way as gb_wiese_3d.js makes them (sent as copies: gb_bausatz.js keeps its arrays for the next thing)
+// the triangles of a meadow's stalks, of the tufts along a way as gb_wiese_3d.js makes them, → what can be handed over without a copy
 function halme(B, tag) {
+  const weg = [];
   for (const p of B.parts) {
     if (p.t !== 'halme' && p.t !== 'bausatz' && p.t !== 'gruen') continue;
+    // (a kind only the page knows: it makes them itself)
+    if (p.t !== 'halme' && p.liste.some(e => !GBGRUEN.ARTEN[e.art])) continue;
     const n =
       p.t === 'halme'
         ? GBWIESENBILD.netz(p, { tag: p.tag ?? tag, schnitt: p.schnitt })
         : GBBAUSATZ.netz(p.liste, { tag: p.tag ?? tag, fein: p.fein ?? 1, schnitt: p.schnitt });
     p.vorab = { tag: p.tag ?? tag, n };
+    for (const a of Object.values(n)) if (ArrayBuffer.isView(a) && !weg.includes(a.buffer)) weg.push(a.buffer);
   }
+  return weg;
 }
 async function bauten(o, sende) {
   LAUF.set(o.nr, 3);
@@ -58,8 +65,8 @@ async function bauten(o, sende) {
       }
       if (!B) sende({ nr: o.nr, mehr: true, i, k: 1, B: null });
       try {
-        if (B) halme(B, o.tag);
-        sende({ nr: o.nr, mehr: true, i, k: 0, B });
+        const weg = B ? halme(B, o.tag) : [];
+        sende({ nr: o.nr, mehr: true, i, k: 0, B }, weg);
       } catch (e) {
         sende({ nr: o.nr, mehr: true, i, k: 0, B: null });
       }
@@ -115,7 +122,7 @@ if (typeof document === 'undefined' && typeof self !== 'undefined' && typeof sel
   self.onmessage = async e => {
     let r;
     try {
-      r = await mach(e.data, m => self.postMessage(m));
+      r = await mach(e.data, (m, weg) => self.postMessage(m, weg || []));
     } catch (x) {
       r = { nr: e.data.nr, fehler: String((x && x.stack) || x) };
     }

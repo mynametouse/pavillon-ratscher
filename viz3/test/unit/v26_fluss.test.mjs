@@ -42,8 +42,9 @@ test('a garden drawn beside the page is the page’s own, down to the last shrub
   // … and its things: each comes twice, the plan's copy as built, the garden's with the stalks of its meadows
   const da = [];
   let gruen = 0;
-  const ende = await mach(drueben({ nr: 4, bauten: I.items.map(it => ({ typ: it.typ, o: it.o })), tag: 170 }), m =>
-    da.push(drueben(m))
+  const ende = await mach(
+    drueben({ nr: 4, bauten: I.items.map(it => ({ typ: it.typ, o: it.o })), tag: 170 }),
+    (m, weg) => da.push(structuredClone(m, { transfer: weg || [] }))
   );
   assert.ok(ende.ende && da.length === 2 * I.items.length);
   for (const m of da) {
@@ -53,14 +54,17 @@ test('a garden drawn beside the page is the page’s own, down to the last shrub
     else {
       const n = m.B.parts.filter(p => p.vorab).length;
       assert.equal(n, m.k ? 0 : m.B.parts.filter(p => ['halme', 'bausatz', 'gruen'].includes(p.t)).length);
-      // (each with its own triangles: the arrays of the first way were once handed over and empty for every one after it)
+      // (each with all its triangles: the worker once did not know the kinds that grow along the ways, and their edges stayed bare)
       for (const p of m.B.parts) {
         if (!p.vorab) continue;
         const h =
           p.t === 'halme'
             ? GBWIESENBILD.netz(p, { tag: 170, schnitt: p.schnitt })
             : GBBAUSATZ.netz(p.liste, { tag: 170, fein: p.fein ?? 1, schnitt: p.schnitt });
-        assert.ok(p.vorab.n.idx.length === h.idx.length && p.vorab.n.pos.length === h.pos.length, it.typ + ' ' + p.t);
+        assert.ok(
+          h.idx.length && p.vorab.n.idx.length === h.idx.length && p.vorab.n.pos.length === h.pos.length,
+          it.typ + ' ' + p.t
+        );
         gruen += h.idx.length / 3;
         delete p.vorab;
       }
