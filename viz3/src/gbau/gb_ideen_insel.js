@@ -480,8 +480,8 @@ export const GBIDINSEL = X => {
           return d < r + 1.4 || (d < 16 && w < 24 + (55 * r) / max(1, d));
         }),
       gruppen = [
-        ['holunder', 'maibeere', 'maibeere', 'beinwell-bocking-14', 'minze', 'minze'],
-        ['korbweide', 'faulbaum', 'maibeere', 'maibeere', 'beinwell-bocking-14', 'minze'], // (the brimstone lays its eggs on nothing but alder buckthorn)
+        ['holunder', 'faulbaum', 'maibeere', 'maibeere', 'beinwell-bocking-14', 'minze', 'maedesuess'], // (the brimstone lays its eggs on nothing but alder buckthorn)
+        ['korbweide', 'maibeere', 'maibeere', 'beinwell-bocking-14', 'minze'],
       ],
       out = [];
     for (const [g, ids] of gruppen.entries()) {
@@ -663,6 +663,18 @@ export const GBIDINSEL = X => {
         max: 220,
         wert: (x, y) => -abs(weit(m, [x, y]) - 3.4) - 0.3 * abs(feld(W, 'dG', x, y) - 2),
       });
+      if (e) pflanz(W, id, e.x, e.y, st);
+    }
+    // … and what peacock and small tortoiseshell, orange tip and blues need: their caterpillars eat nothing else (nobody has to walk through the nettles)
+    for (const [i, id] of ['brennnessel', 'brennnessel', 'knoblauchsrauke', 'rotklee', 'weissklee'].entries()) {
+      const e =
+        W.db.byId.has(id) &&
+        suchePfl(W, id, {
+          box: [m[0] - 5, m[0] + 5, m[1] - 5, m[1] + 5],
+          schritt: 0.5,
+          max: 260,
+          wert: (x, y) => -abs(weit(m, [x, y]) - (i < 3 ? 2.1 : 3)) + 0.4 * F.rnd(x * 3 + y, W.seed + i),
+        });
       if (e) pflanz(W, id, e.x, e.y, st);
     }
     // nesting boxes where the fruit is: tits feed a brood with caterpillars from these very trees

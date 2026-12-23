@@ -24,7 +24,7 @@ export const GBGAERTEN = [
     beste: [17, 12, 5],
     zeig: ['waldlichtung', 'tafelrund'],
     sicht: 'vorn',
-    etwa: [12000, 14],
+    etwa: [10400, 13],
     name: 'Waldgarten',
     such: 'Permakultur Selbstversorger Selbstversorgung essbar ernähren Ökosystem Gilde Mischkultur Obst Beeren Nüsse Kräuter Insekten Tiere wenig Arbeit',
     idee: 'Eine Lichtung in der Sonne, ringsum Inseln aus Obst, Beeren und Kräutern, die einander helfen.',
