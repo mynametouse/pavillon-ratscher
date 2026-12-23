@@ -533,7 +533,7 @@ export const GB3D = (() => {
     ROHW = new Set(['natur', 'honig', 'grau']);
   const GRIME_ALT = [0.5, 0.55, 0.11, 0.16];
   function alt(key, base, o) {
-    const k = key + ':' + o.farbe + ':' + o.alter + (o.qHolz || ''); // (natur-budget: … and its wood)
+    const k = [key, o.farbe, o.alter, o.qHolz || '', o.qDaemm || '', o.qGeruest || ''].join(':'); // (natur-budget: … its wood, lining, frame)
     if (ALT[k]) return ALT[k];
     const S = window.GBSTILE,
       c =
