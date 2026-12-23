@@ -956,7 +956,8 @@ export const PLAY = (() => {
   });
   // ---- tapping a thing or a person in the picture does the same as the button ----
   const _v = new THREE.Vector3();
-  function tap(e, ray) {
+  // (vor, v26: how far away the door is that lies under the pointer, 0: none – then only what is in front of it counts)
+  function tap(e, ray, vor = 0) {
     if (P.mode !== 'walk' || S.hold || (S.seat && S.seat.drive) || (typeof PLAN !== 'undefined' && PLAN.on))
       return false;
     const r = cv.getBoundingClientRect(),
@@ -989,13 +990,13 @@ export const PLAY = (() => {
     let hit = null;
     if (objs.length) {
       const hs = ray.intersectObjects(objs, true);
-      if (hs.length && hs[0].distance < 6) {
+      if (hs.length && hs[0].distance < (vor || 6)) {
         let o = hs[0].object;
         while (o && !o.userData.pact) o = o.parent;
         if (o) hit = o.userData.pact;
       }
     }
-    if (!hit) {
+    if (!hit && !vor) {
       let bd = 1e9;
       for (const c of list) {
         _v.copy(V(c.p[0], c.p[1], c.p[2])).project(cam);

@@ -76,16 +76,25 @@ Auf GitHub, im Browser, jeweils auf dem gemeinsamen Stand aller sieben. „Geseh
 | 51331370458 | 3e1b3771 | Abendlicht und Musik: natur_stimmung 23, natur_strom_anlage 27, natur_bach:abend 10, natur_gaeste 32, natur_verweilen:musik 14, natur_haeuser 17, natur_haus1 10 – alle grün, gesehen |
 | 51337233934 | d76a5cbd | der erste gemeinsame: garten_klar 48, garten_wasser 16, garten_wasser2 36, garten_zaeune 12, garten_kalender 7, natur_menue:nur,weg,ding 25, natur_jahre 14, natur_aussen:abend 12, natur_gaeste 32, natur_hirnholz 37, natur_innen:kurz 39, natur_ernte:ernte 17 |
 | 51346087395 | 38363562 | der große, 60 Themen auf 17 Rechnern: 45 ganz grün, darunter alle zehn fertigen Gärten und acht Stile (140 Punkte), natur_ordnung 43, natur_wege 51, garten_griff 75, garten_griff3 68, garten_frei 55, garten_ansicht 50, gartenplaner 50, v25_haerte:speichern+wechsel 41 (alte Entwürfe im Browser), v25_haerte:nachbau=zufall 6 und karten:um 6 (jede Karte, jeder Knopf) |
+| 51356620703 | 7dc04cd1 (das Programm von V26) | Folgelauf mit allem, was rot war, und dem, was die letzten Änderungen berühren: 18 von 23 Themen ganz grün, darunter natur_fluss:oben 5 (Wände, gesehen), v25_blick:bluete 3 (Oktober ocker und rot, gesehen), garten_rahmen 64, garten_oeffnung 27, v25_haerte:nachbau=schutz 5 |
+| 51363120864, 51367011401, 51367981229 | dasselbe Programm | die fünf übrigen, nachdem die Tests berichtigt waren: garten_ideen_regal, natur_fluss:stehen, natur_tagebuch, natur_fluss:entsteht, garten_buendel_fern |
+| Prüfpaket 51355043605, Prüfen 51355043936 | 3cfe7642 | alles grün; danach kam nur noch der Klick auf Türen dazu |
 
 Was im großen Lauf rot war, und warum:
 
 - **Fehler im Programm, behoben:** Zwei Häusern fehlten von oben die Wände (`fluss`, gefunden im Bildvergleich, neuer Test `natur_fluss:oben`). Der große „Regenplatz“ bekam am Bungalow einen Platz, an den er nicht passt: Die Platzsuche kannte
   das Vordach nicht, das dort vor der niedrigen Traufe frei steht; jetzt wägt sie die Ecke da ab, wo sie stehen wird. Beim ersten Öffnen eines langen Regals stand die Seite bis zu einer Sekunde, weil für den Preis auf jeder Karte
   das Ding gebaut wird; das rechnet jetzt der Rechenfaden im Voraus (`GBENTWURF.preise`, 277 Preise, alle gleich).
+- **Im letzten Test gefunden, behoben:** Ein Klick auf die Tür des Wohnwagens, des Gewächshauses oder den offenen Kleiderschrank tat nichts oder etwas anderes: Ein Ding dahinter oder daneben nahm ihn weg (seit die Räume eingerichtet
+  sind, V23). Jetzt meint der Klick die Tür, die unter dem Zeiger ist (`game/input.js`, `game/play.js` tap). Neuer Test ohne Browser: neun Türen, von beiden Seiten, auf und zu (`v25_haerte:nachbau=tueren`).
 - **Test, nachgezogen:** `farb_buendel` schaltete die zusammengelegten Bäume nicht mit ab und verglich ein doppelt gezeichnetes Bild. Acht alte Gartentests prüften die Werkstatt, die Garage oder die Säcke eines anderen Bauzustands (`haerte`).
+- **Test, im Folgelauf nachgezogen:** drei Zeitgrenzen für den geteilten Rechner auf GitHub (ein Schritt 103 statt 90 ms, erster Klick 279 statt 250 ms, erstes Regal 345 ms); `natur_tagebuch` tastete das Foto zu grob nach Ecken ab;
+  `garten_buendel_fern` war seit V22e nicht mehr gelaufen und kannte weder die Säge als Ding von heute (V25) noch die neue Schwelle von 1,9 Bildpunkten.
 
 ## Offen
 
+- **Erster Klick auf einen fertigen Garten:** Ein Stück von etwa 0,15 bis 0,3 s bleibt (GitHub-Rechner): der neue Entwurf und das Wegräumen der kleinen Dinge von heute (`werk/platz_loesen.js` heraus). Vorher waren es zweimal 1,75 s.
+- **Erstes Öffnen von „Bauten“** kostet auf GitHub noch 0,34 s (vorher 0,98 s), alle anderen Regale unter 0,1 s; an den Karten selbst liegt es nicht.
 - **Regale in den ersten Sekunden:** Der Rechenfaden beginnt mit den Preisen, wenn der Start durch ist, und braucht einige Sekunden. Wer vorher ein langes Regal öffnet (oder am Telefon, dort läuft er nicht), wartet wie bisher.
 - **Kartenbilder der Gehölze** zeigen noch das alte Blaugrün (`garten_bilder_rechnen:--art+pflanze`).
 - **Pflanztisch und Terrasse** am Bach bestehen aus bis zu neun Netzen mit wenigen Materialien; zusammengelegt wären es etwa elf Aufrufe weniger.

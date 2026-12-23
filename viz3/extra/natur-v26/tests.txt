@@ -1,3 +1,9 @@
-# feat/natur-v26: der Rest des Folgelaufs (51356620703) – garten_buendel_fern ist seit V22e nicht mehr gelaufen; seine Erwartungen waren von damals
-# (die Säge gehört seit V25 zu den Dingen von heute, FERN lässt seit V26 weg, was unter 1,9 Bildpunkten liegt)
+# feat/natur-v26: der letzte Lauf vor V26 – seit dem Folgelauf (51356620703, 51363120864, 51367011401) ist nur dazugekommen, dass ein Klick auf eine Tür die Tür meint
 garten_buendel_fern
+v25_haerte:nachbau=tueren
+# wo zu Fuß geklickt wird: sitzen, Räume, Häuser mit Türen, ernten, Gäste
+natur_verweilen
+natur_innen:kurz
+natur_haeuser:teehaus
+natur_ernte:ernte
+natur_gaeste

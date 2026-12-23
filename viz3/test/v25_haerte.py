@@ -7,7 +7,7 @@
 #   nachbau=…   the whole model in node, without a browser and without a picture – a click takes milliseconds, so everything is tried, several at a time
 #   the others  a real browser: fewer steps, but real pointers, real CSS, real shaders, every thing drawn
 #   python3 viz3/test/v25_haerte.py 8951 karten,1          one part (the number: which slice)
-# Parts: nachbau=karten · nachbau=zufall · nachbau=wechsel · nachbau=speichern+alt+laden+lecks+fremd+zwei · nachbau=rein (the catalogue alone, without the page) ·
+# Parts: nachbau=karten · nachbau=zufall · nachbau=wechsel · nachbau=speichern+alt+laden+lecks+fremd+zwei · nachbau=tueren · nachbau=rein (the catalogue alone, without the page) ·
 #   nachbau=karten:um – the last cards first: what the time did not reach
 #   karten,1 … karten,4 · speichern · wechsel · zufall · laden – several browser parts one after the other: laden+speichern+wechsel
 import sys, os, json, time, subprocess, re
@@ -38,6 +38,8 @@ def nachbau(was):
         teil, _, w = t.partition(':')
         if teil == 'rein': L += [('rein', 'grenzen', '1/1'), ('rein', 'wahl', '1/2'), ('rein', 'wahl', '2/2'), ('rein', 'zufall', '1'), ('rein', 'zufall', '2')]
         elif teil == 'karten' and w == 'um': L += [('haerte', teil, f'{i + 1}/{N}:um') for i in range(N)]
+        # (v26: every door of the garden of today opened and closed by a click, over the figure's shoulder and from its eyes)
+        elif teil == 'tueren': L += [('tueren', 'klick', 'figur'), ('tueren', 'klick', 'augen')]
         elif w: L.append(('haerte', teil, w))
         elif teil == 'zufall': L += [('haerte', teil, str(s + 1)) for s in range(N)]
         elif teil in ('karten', 'wechsel'): L += [('haerte', teil, f'{i + 1}/{N}') for i in range(N)]

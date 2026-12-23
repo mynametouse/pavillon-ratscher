@@ -3,5 +3,5 @@
 v25_haerte:nachbau=schutz
 v25_haerte:nachbau=zufall
 v25_haerte:nachbau=karten:um
-v25_haerte:nachbau=heil+gross+wechsel+speichern+fremd+zwei
+v25_haerte:nachbau=heil+gross+wechsel+speichern+fremd+zwei+tueren
 v25_haerte:heil+speichern+wechsel
