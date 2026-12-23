@@ -673,8 +673,8 @@ export const INSEKTEN = (() => {
     wind: [0, 0],
     sonne: [0, 0, 1],
     weg: [-0.7, 0.7, 0],
-    // a flower of lawn or meadow right before the eye is not drawn: nobody goes there, and who is there leaves – a little earlier when one walks towards it
-    vorn: o => I.vorLinse(W.beob, o, I.LINSE + Math.min(0.3, W.v * 0.2)),
+    // a tall flower of the meadow right before the eye is not drawn: nobody goes there, and who is there leaves – a little earlier when one walks towards it
+    vorn: o => I.vorLinse(W.beob, o, 0.05 + Math.min(0.3, W.v * 0.2)),
     // somebody comes near: only who moves is noticed
     stoert(a, r) {
       if (P.mode !== 'walk') return false;
