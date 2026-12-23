@@ -90,6 +90,23 @@ test('every family: a name, a place on the shelves, a variant to begin with that
   assert.equal(new Set(GGFAM.FAMILIEN.map(f => f.id)).size, GGFAM.FAMILIEN.length);
 });
 
+test('a short name under every picture: its own in the family, at most fifteen letters, no word too long for a third of the strip', () => {
+  const M = new Set(GGFAM.FAMILIEN.flatMap(f => f.karten));
+  for (const [k, n] of GGFAM.KURZ) {
+    assert.ok(M.has(k), k + ' is in no family');
+    assert.ok(n && n.length <= 15 && n.split(' ').every(w => w.length <= 14), `${k}: ${n}`);
+  }
+  for (const f of GGFAM.FAMILIEN.filter(f => !f.karten[0].startsWith('p/'))) {
+    const N = f.karten.map(k => GGFAM.kurz(k, nach.get(k).name));
+    assert.deepEqual(
+      N.filter((n, i) => N.indexOf(n) !== i),
+      [],
+      f.id
+    );
+    for (const n of N) assert.ok(n.length <= 15 && n.split(' ').every(w => w.length <= 14), `${f.id}: ${n}`);
+  }
+});
+
 test('every kind of the catalogue has its card, or – the straight ones of the first time – one that took its place; a plan that holds one still loads', () => {
   const da = new Set(
     GGORD.FACH.flatMap(f => sicht(f, ''))

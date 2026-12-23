@@ -1,6 +1,6 @@
-# one card per kind of thing, its variants on it and in the properties (natur-menue, V26)
+# one card per kind of thing (natur-menue, V26) – three columns and short names under the pictures, seen after the joint run 51337233934
 natur_ordnung:familie,suche
 natur_ordnung:regale,eig
+garten_zaeune
 garten_klar
-garten_rahmen
-natur_wege
+natur_wege:form
