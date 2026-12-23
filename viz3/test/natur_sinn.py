@@ -2,6 +2,7 @@
 # stove fitter and a gardener would walk to first, one picture each, and whole gardens by day, in the evening and in the snow.
 #   bauten     the repaired places of the buildings and things, from near
 #   ecken      ready-made corners whose fire, pots and plants moved
+#   strauch    a shed set into today's hedge: the shrubs in its way go, the adviser says when one may dig them out; they are back when it goes
 #   gaerten    today's garden, two ready-made ones and one of a style: from above, along the way, at dusk, in winter
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9241 --serve natur_sinn:bauten
 import sys, os, json, time
@@ -110,6 +111,35 @@ with lib.browser() as b:
         bau('s_rundhaus_kamin', 'rundhaus', {}, 30, 20, 11, (0, 0, 2.6), h=14.2)
         leer()
 
+    def strauch():
+        anfang()
+        leer()
+        n = J("STRAUCHREG.length")
+        ck('the shrubs of today are known one by one, each with its picture in the scene', n > 20 and J("STRAUCHREG.every(s => s.inst.length === 1 && s.col != null)"), n)
+        # the place in the hedge with the most shrubs round it, inside the garden, away from the houses and the brook
+        q = J("""(() => { const S = GPLAN.site(), N = (x, y, r) => STRAUCHREG.filter(s => Math.hypot(s.x - x, s.y - y) < r).length;
+          const L = STRAUCHREG.filter(s => GBREGELN.inP([s.x, s.y], S.boundary) && s.y < 10 && !S.buildings.some(b => b.foot.some(p => Math.hypot(p[0] - s.x, p[1] - s.y) < 5)));
+          L.sort((a, b) => N(b.x, b.y, 2.6) - N(a.x, a.y, 2.6)); return L.length ? { x: Math.round(L[0].x * 2) / 2, y: Math.round(L[0].y * 2) / 2, n: L.length } : null; })()""")
+        ck('there is a place in the hedge', bool(q), q)
+        if not q:
+            return
+        blick = f"(() => {{ const g = KERN.ground({q['x']}, {q['y']}) || 0; GAME.orbit(%d, 24, 11, [{q['x']}, {q['y']}, g + 1.2]); }})(); 0"
+        az = J(f"(() => {{ const a = Math.atan2(-10 - {q['y']} , 0 - {q['x']}) * 180 / Math.PI; return Math.round(a); }})()")
+        E(blick % (90 - az))
+        foto('strauch_1_heute')
+        i = E(f"GBAU.add('schuppen', {q['x']}, {q['y']}, {{ az: 0 }})")
+        steps(6)
+        weg = J(f"GBSTRAUCH.weg({i}).map(s => s.kind)")
+        w = J(f"GBAU.warnings.filter(w => w.id === {i} && w.k === 'strauch-heute')")
+        foto('strauch_2_schuppen')
+        ck('the shrubs in its way go, those beside it stay', 1 <= len(weg) < n, json.dumps(weg))
+        ck('the adviser says so in one sentence, and when one may dig them out', len(w) == 1 and 'von heute' in w[0]['text'] and 'Oktober' in w[0]['grund'], json.dumps(w, ensure_ascii=False)[:400])
+        null = "STRAUCHREG.filter(s => s.inst.some(([m, k]) => Math.abs(m.instanceMatrix.array[k * 16 + 5]) < 1e-6)).length"
+        ck('… none of them is drawn', J(null) == len(weg), J(null))
+        E(f"GBAU.remove({i}); 0")
+        steps(4)
+        ck('the shed gone, they are back', J(null) == 0 and J("GBSTRAUCH.AUS.size") == 0)
+
     def ecken():
         anfang()
         for id_, g in (('abendbank', 2), ('winter', 1), ('regenplatz', 1), ('schaeferwagen', 1), ('kinderecke', 1), ('rosenbogen', 1)):
@@ -150,6 +180,7 @@ with lib.browser() as b:
     try:
         lib.boot(pg, port, '?gg&lage=echt&bauphase=0&wetter=heiter')
         teil('bauten', bauten)
+        teil('strauch', strauch)
         teil('ecken', ecken)
         teil('gaerten', gaerten)
         ok, r = lib.check_gl(pg)

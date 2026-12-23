@@ -117,6 +117,26 @@ test('the insect house has a roof one could not see through from above', () => {
   for (const x of [-0.35, -0.2, 0, 0.2, 0.35])
     for (const y of [-0.1, 0, 0.1]) assert.ok(oben(K, x, y) > 1.3, `offen bei ${x} ${y}`);
 });
+test('a shrub of today makes room for walls and paving, not for a meadow or a cable', async () => {
+  const { GBSTRAUCHREIN: R } = await import('../../src/gbau/gb_strauch_rein.js'),
+    P = [
+      [0, 0],
+      [3, 0],
+      [3, 2],
+      [0, 2],
+    ],
+    T = id => m.GBKAT.typ(id),
+    geht = (typ, x, y, r = 1.6, o = {}) => R.weicht(R.art(typ, T(typ), o), P, { x, y, r });
+  assert.ok(geht('laube', 1, 1) && geht('laube', 3.9, 1) && !geht('laube', 4.4, 1), 'a wall keeps the crown off');
+  assert.ok(geht('platz-frei', 1, 1) && !geht('platz-frei', 3.7, 1), 'beside a seat it may stand');
+  assert.ok(geht('weg-frei', 1, 1, 1.6, { belag: 'kies' }) && !geht('weg-frei', 1, 1, 1.6, { belag: 'gras' }));
+  assert.ok(!geht('wiese-frei', 1, 1) && !geht('leitung', 1, 1) && !geht('insektenhotel', 1, 1));
+  assert.ok(geht('hecke', 1, 1) && !geht('hecke', 3.6, 1));
+  const H = R.hinweis([{ kind: 'bushA' }, { kind: 'bushA' }, { kind: 'bushC' }], 'Laube');
+  assert.equal(H.text, 'Für „Laube“ weichen drei Sträucher von heute (Haselsträucher, Weißdorn).');
+  assert.match(H.grund, /Oktober bis Ende Februar/);
+  assert.match(R.hinweis([{ kind: 'bushD' }], 'Sauna').text, /weicht ein Strauch von heute \(Hundsrose\)/);
+});
 test('every saddle roof with gutters leads its water down on both sides, and the lists know it', () => {
   for (const typ of ['laube', 'blockhaus', 'gewaechshaus', 'orangerie', 'sitzpavillon']) {
     const B = m.GBBAU.build(typ, {}),
