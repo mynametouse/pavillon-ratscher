@@ -261,6 +261,12 @@ export const GGBUDGET = (() => {
       } catch (e) {}
       return { id: it.id, typ: it.typ, o: it.o, B };
     });
+  // „Einfach, “ … the level a building was given (nothing for one without a budget)
+  function stufeVon(z) {
+    const b = z.o && z.o.budget,
+      F = b && R.fuer(z.typ, z.o, b.e, { fest: R.vonHand(z.typ, z.o) });
+    return F && !F.fehlt ? F.stufe.name + ', ' : '';
+  }
   function gartenHtml() {
     const items = plan();
     if (!items.length) return '';
@@ -275,7 +281,7 @@ export const GGBUDGET = (() => {
     for (const z of G1.zeilen)
       h += `<li class="${z.geht}"><button type="button" data-zeig="bau:${z.id}" title="Zeigen"><b>${esc(z.name)}</b><span>${eur(z.eur)} · ${Math.round(z.anteil * 100)} %</span><small>${
         z.geht === 'ja'
-          ? 'geht, wie geplant'
+          ? `${stufeVon(z)}geht wie geplant`
           : z.geht === 'teil'
             ? `es fehlen ${eur(z.fehlt)} – einfacher gebaut geht es ab ${eur(z.einfach)}`
             : z.idee
@@ -283,7 +289,7 @@ export const GGBUDGET = (() => {
               : 'kommt später'
       }</small></button></li>`;
     if (G1.klein.n)
-      h += `<li class="${G1.klein.geht ? 'ja' : 'nein'}"><span class="gg-geld-z"><b>Wege, Beete, Zäune und Kleines</b><span>${eur(G1.klein.eur)} · ${Math.round(G1.klein.anteil * 100)} %</span><small>${G1.klein.geht ? 'geht, wie geplant' : 'kommt später'} – zuletzt, wenn keine Karre mehr darüberfährt</small></span></li>`;
+      h += `<li class="${G1.klein.geht ? 'ja' : 'nein'}"><span class="gg-geld-z"><b>Wege, Beete, Zäune und Kleines</b><span>${eur(G1.klein.eur)} · ${Math.round(G1.klein.anteil * 100)} %</span><small>${G1.klein.geht ? 'geht wie geplant' : 'kommt später'} – zuletzt, wenn keine Karre mehr darüberfährt</small></span></li>`;
     h += '</ol>';
     const n = G1.zeilen.length,
       alles = G1.ganz === n && (!G1.klein.n || G1.klein.geht);
@@ -312,7 +318,7 @@ export const GGBUDGET = (() => {
       V.teile.length
         ? V.teile.map(t => `${t.name}: ${t.stufe}`).join(' · ') +
             (V.spaeter.length
-              ? ` · ${V.spaeter.length === 1 ? 'ein Bau kommt' : V.spaeter.length + ' Bauten kommen'} später`
+              ? ` · ${V.spaeter.length === 1 ? 'ein Bau kommt' : V.spaeter.length + ' Bauten kommen'} später${V.rest >= 50 ? `, ${eur(V.rest)} bleiben dafür` : ''}`
               : '')
         : 'Dafür reicht es noch für keinen Bau.',
       4200

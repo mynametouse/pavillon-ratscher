@@ -162,6 +162,18 @@ test('with „Schnee und Sturm“ in the planner: the simplest stands in the sto
         assert.equal(Math.abs(preis(T.id, s.o) - s.eur) <= 40, true, `${T.id} ${s.id}: the list and the ladder`);
       }
     }
+    // bigger ones too: more timber, and where the walls cannot bear tiles a roof of sheet metal
+    for (const [typ, gr] of [
+      ['laube', { w: 5, d: 4 }],
+      ['blockhaus', { w: 5, d: 4 }],
+      ['pulthaus', { w: 6, d: 4 }],
+      ['kubus', { w: 5, d: 4 }],
+      ['sitzpavillon', { w: 5, d: 4 }],
+    ])
+      for (const s of G.stufen(typ, gr).slice(1)) {
+        const w = G.wetter(typ, s.o);
+        assert.ok(w.stufe < 2, `${typ} ${gr.w} × ${gr.d} ${s.id}: ${JSON.stringify([w, s.o.stark, s.o.deck])}`);
+      }
     // what the budget made stronger is not taken for a choice by hand; what one strengthened oneself stays in every level
     const F = G.fuer('laube', {}, G.stufen('laube', {})[1].eur),
       { w, d, ...v } = F.vals,
@@ -285,6 +297,11 @@ test('the sum shared out: everything stands before anything is beautiful, never 
   // no building runs ahead: the shed is not solid while the arbour still stands on slabs
   const F = G.verteile(L, 3600);
   for (const t of F.teile) if (t.id !== 3) assert.notEqual(G.fuer(L[t.id - 1].typ, {}, t.e).o.fund, 'platten', t.name);
+  // a little short of the arbour: the shed is built to last, not to shine, and the rest is kept
+  const K = G.verteile(L.slice(0, 2), G.stufen('schuppen', {})[0].eur + G.stufen('laube', {})[0].eur - 80);
+  assert.deepEqual(K.spaeter, [1]);
+  assert.equal(K.teile[0].stufe, 'Solide');
+  assert.ok(K.rest > 1000, String(K.rest));
   const V = G.verteile(L, 6000);
   assert.deepEqual(V.spaeter, []);
   assert.ok(

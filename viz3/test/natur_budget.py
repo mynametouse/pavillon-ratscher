@@ -16,7 +16,7 @@ SEC = '#ggeig section[data-teil=budget]'
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='mittel')
-    lib.boot(pg, port, '?gg=1')
+    lib.boot(pg, port, '?gg=1&bauphase=0')  # today's garden with the old garage: the large house on its slab is only an idea (Falko, 23.12.2026)
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -148,7 +148,11 @@ with lib.browser() as b:
         settle(2)
         E(f"GGBUDGET.stufe({a}, 'solide')")
         settle(3)
-        ck('„Was du dafür bekommst“: the four levels side by side', J(UI)['zeilen'] >= 9, json.dumps(J(UI)['zeilen']))
+        # (snow and storm are rows only where „Schnee und Sturm“, gbau/gb_last.js, works them out)
+        last = E("!!(window.GBLAST && window.GBLASTHILF)")
+        t4 = E(f"document.querySelector('{SEC} .gg-budget-tab').textContent")
+        ck('„Was du dafür bekommst“: the four levels side by side, no number for snow and storm that nobody worked out',
+           J(UI)['zeilen'] == (10 if last else 8) and ('Schnee' in t4) == last and ('Sturm' in t4) == last, json.dumps([J(UI)['zeilen'], last]))
         page_shot('04_tabelle')
 
         # ---- the whole garden's money in „Plan & Listen“: how far it goes, shared out in one step
@@ -162,17 +166,19 @@ with lib.browser() as b:
         g1 = J(GELD)
         ck('„Dein Geld“: the shed before the arbour, the sum is what both cost, it is enough for all',
            g1 and [z[1] for z in g1['zeilen']][:2] == ['Geräteschuppen', 'Gartenlaube'] and all(z[0] == 'ja' for z in g1['zeilen']) and 'reicht für alles' in g1['text'], json.dumps(g1, ensure_ascii=False))
+        ck('only what one planned costs money: no pavilion, nothing that stands today', E("window.PHASE | 0") == 0 and len(g1['zeilen']) == 2
+           and not any(w in z[1] for z in g1['zeilen'] for w in ('Pavillon', 'Dachterrasse', 'Garage', 'Bungalow')), json.dumps([E("window.PHASE | 0"), g1['zeilen']], ensure_ascii=False))
         page_shot('05_geld')
-        E("(() => { const t = document.querySelector('#ggpop [data-bgg=summe]'); t.value = 3300; t.dispatchEvent(new Event('change', { bubbles: true })); })()")
+        E("(() => { const t = document.querySelector('#ggpop [data-bgg=summe]'); t.value = 3600; t.dispatchEvent(new Event('change', { bubbles: true })); })()")
         settle(2)
         g2 = J(GELD)
-        ck('3.300 €: it says how far that goes and what is missing', g2 and g2['summe'] == 3300 and g2['zeilen'][0][0] == 'ja' and g2['zeilen'][1][0] != 'ja' and 'fehlen' in g2['text'], json.dumps(g2, ensure_ascii=False))
+        ck('3.600 €: it says how far that goes and what is missing', g2 and g2['summe'] == 3600 and g2['zeilen'][0][0] == 'ja' and g2['zeilen'][1][0] != 'ja' and 'fehlen' in g2['text'], json.dumps(g2, ensure_ascii=False))
         v0, n5 = [opts(a), opts(s2)], E("__st")
         click('#ggpop [data-bgg=verteile]')
         settle(4)
         v1 = [opts(a), opts(s2)]
         both = E(f"[{a}, {s2}].reduce((s, i) => s + GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === i))).alles, 0)")
-        ck('„Geld verteilen“: both buildings get their share, together no more than there is', all(o.get('budget') for o in v1) and both <= 3300, json.dumps([both, [o.get('budget', {}).get('e') for o in v1]]))
+        ck('„Geld verteilen“: both buildings get their share, together no more than there is', all(o.get('budget') for o in v1) and both <= 3600, json.dumps([both, [o.get('budget', {}).get('e') for o in v1]]))
         page_shot('06_verteilt')
         pg.keyboard.press('Control+z')
         settle(4)

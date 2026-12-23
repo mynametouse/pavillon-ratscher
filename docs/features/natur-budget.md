@@ -23,7 +23,8 @@ aber ein besseres Aussehen, Langlebigkeit, höhere Qualität …“ Auftrag: `do
 - **„Was du dafür bekommst“** (aufklappen): wohin das Geld geht (ein Balken), die vier Stufen nebeneinander (Material, Stunden, mit Firma, Jahre je Bauteil, Pflege, mit
   `natur-last` auch Schnee und Sturm), woher die Zahlen kommen, Stand der Preise.
 - **„Dein Geld“** in „Plan & Listen“: eine Summe für den ganzen Garten – wie weit sie in der Reihenfolge des Bauens reicht, und „Geld verteilen“: Sprosse für Sprosse
-  über alle Bauten, keiner bekommt Kupfer, solange ein anderer auf Platten steht.
+  über alle Bauten, keiner bekommt Kupfer, solange ein anderer auf Platten steht. Reicht es für einen Bau noch gar nicht, werden die anderen nur bis Solide gebaut und der Rest bleibt
+  für ihn. Hinter jedem Bau steht seine Stufe. Gezählt wird nur, was im Entwurf geplant ist: Der große Pavillon ist eine Idee und kein Posten, was heute steht auch nicht.
 - **Neues Fundament „Streifenfundament“** im Katalog, auch einzeln wählbar, mit Bauschritten, Hinweis des Beraters und Preis je Meter.
 
 ## Schnee und Sturm: eine Rechnung im ganzen Planer
@@ -33,7 +34,8 @@ Ob ein Bau den Schnee und den Sturm von Ratscher aushält, sagt allein „Schnee
 
 - **Zusammen:** Einfach bekommt so viele Windanker und Querstreben, dass der Sturm es nicht umwirft; trägt sein Dach den Schnee nicht, steht es im Satz („ab 25 cm Schnee
   das Dach abkehren“) und in der Tabelle. Ab Solide hält jeder Bau alles: Die Sprosse der Sparren kauft gleich das Tragwerk für das schwerste Dach, das später kommen kann
-  (Firstbalken, dickere Hölzer unter dem Boden …), gesucht von `GBLASTHILF.plan`. Auf dem Streifenfundament fallen die Anker weg, dort halten Gewindestangen im Beton.
+  (Firstbalken, dickere Hölzer unter dem Boden …), gesucht von `GBLASTHILF.plan`. Was die Wände auch verstärkt nicht tragen, wird nicht verkauft: statt der
+  Ziegel das leichte Stehfalzblech, bei sehr großen Lauben keine Veranda (ihr First stünde sonst auf dem Türsturz). Auf dem Streifenfundament fallen die Anker weg, dort halten Gewindestangen im Beton.
   Gerechnet für alle 17 Bauten mit Stufen in Kataloggröße: Laube Einfach 25 cm und 105 km/h, Solide über 97 cm und 125 km/h, Hochwertig über 97 cm und 170 km/h. Gefordert sind
   49 cm und 100 km/h.
 - **Allein:** kein Wort über Zentimeter und km/h. Die einfachen Formeln in `gb_budget.js` (`schnee`, `sturm`) wählen nur Fundament und Sparren; sie sehen den Schub des Dachs auf
@@ -74,11 +76,14 @@ Zeile `note meshes and triangles` im Protokoll von `natur_budget_bilder`.
 ## Tests
 
 - `viz3/test/unit/natur_budget.test.mjs` – alte Pläne unverändert, Leiter, Reihenfolge, freie Summe, Statik je Stufe, Satz, Oberflächen bleiben bei ihrem Teil, Bauplan-Gesetze.
-- Der Test „with ‚Schnee und Sturm‘ in the planner“ prüft erst nach dem Zusammenführen mit `feat/natur-last` etwas: Ab Solide hält jeder Bau, Einfach hält den Sturm. Ohne den
-  Zweig prüft er, dass nichts über Schnee behauptet wird. Am Probe-Zusammenschluss (`git merge-tree`, Stand c98dc6f) gelaufen.
+- Der Test „with ‚Schnee und Sturm‘ in the planner“ prüft erst nach dem Zusammenführen mit `feat/natur-last` etwas: Ab Solide hält jeder Bau (alle Typen in
+  Kataloggröße, fünf auch 5 × 4 und 6 × 4 m), Einfach hält den Sturm. Ohne den
+  Zweig prüft er, dass nichts über Schnee behauptet wird. Am Probe-Zusammenschluss (`git merge-tree`, Stand 474402f) gelaufen.
 - `viz3/test/natur_budget.py` – die Bedienung mit echter Maus. `viz3/test/natur_budget_bilder.py` – dieselben Häuser in allen Stufen nebeneinander und von nah
   (`?gg&lage=echt&modus=garten`), für das Auge.
-- Geänderte Erwartungen: ein Glashaus hat eine Sprosse weniger, weil Sockel und Streifenfundament zusammen gekauft werden; ein Schraubfundament darf die Stunden senken.
+- Beide Browser-Tests beginnen im Garten von heute (`?bauphase=0`).
+- Geänderte Erwartungen: die Tabelle hat allein 8 statt 10 Zeilen (Schnee und Sturm nur mit `natur-last`); „Geld verteilen“ rechnet mit 3.600 statt 3.300 €, weil vier Windanker
+  112 statt 48 € kosten; ein Glashaus hat eine Sprosse weniger, weil Sockel und Streifenfundament zusammen gekauft werden; ein Schraubfundament darf die Stunden senken.
 
 ## Noch offen
 

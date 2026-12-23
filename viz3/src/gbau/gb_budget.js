@@ -101,13 +101,31 @@ export const GBBUDGET = (() => {
     };
   // what it lacks to hold, over what it has: { f: [8, 16], a: 4 … } – {} when it holds as it is
   function fehltIhm(typ, o) {
+    const plan = s => {
+      const q = Object.assign({}, o, { moebel: [] });
+      if (s) q.stark = Object.assign({}, o.stark, s);
+      const P = haerte().GBLASTHILF.plan(typ, q);
+      return { s: Object.assign({}, s, P && P.patch && P.patch.stark), rest: ((P && P.rest) || []).map(e => e.id) };
+    };
     try {
-      const P = haerte().GBLASTHILF.plan(typ, Object.assign({}, o, { moebel: [] }));
-      return (P && P.patch && P.patch.stark) || {};
+      const A = plan();
+      // (a lintel filled up to the plate carries the plate too; the adviser offers it for the lintel only)
+      if (A.rest.includes('raehm')) {
+        const B = plan({ z: 1 });
+        if (B.rest.length < A.rest.length) return B.s;
+      }
+      return A.s;
     } catch (e) {
       return {};
     }
   }
+  const traegts = B => {
+    try {
+      return haerte().GBLAST.von(B).stufe < 2;
+    } catch (e) {
+      return true;
+    }
+  };
   // the verdict for a building: { stufe 0 holds | 1 just about | 2 does not, cm, mehr, cmSoll, boe, boeSoll, ort }, null without natur-last
   function wetter(typ, o) {
     const w = haerte(),
@@ -237,18 +255,19 @@ export const GBBUDGET = (() => {
     {
       id: 'dach2',
       g: 2,
-      was: (a, b) =>
-        `${b.qDeck === 'biber' ? 'Biberschwanzziegel' : GBKAT.nameOf(GBKAT.DECKUNG, b.deck)} statt ${GBKAT.nameOf(GBKAT.DECKUNG, a.deck)}`,
-      o: (T, o) =>
+      leicht: true, // (knows a light roof instead)
+      was: (a, b, leicht) =>
+        `${b.qDeck === 'biber' ? 'Biberschwanzziegel' : GBKAT.nameOf(GBKAT.DECKUNG, b.deck)} statt ${GBKAT.nameOf(GBKAT.DECKUNG, a.deck)}${leicht && b.dach === 'sattel' ? ', Ziegel wären bei dieser Größe zu schwer' : ''}`,
+      o: (T, o, leicht) =>
         o.deck === 'glas'
           ? null
-          : o.dach === 'sattel' && traegt('ziegel', o)
+          : o.dach === 'sattel' && traegt('ziegel', o) && !leicht
             ? { deck: 'ziegel', qDeck: 'biber' }
             : o.deck === 'blech' || o.deck === 'gruen'
               ? null
               : traegt('blech', o)
                 ? { deck: 'blech' }
-                : traegt('gruen', o)
+                : traegt('gruen', o) && !leicht
                   ? { deck: 'gruen' }
                   : null,
     },
@@ -432,7 +451,7 @@ export const GBBUDGET = (() => {
       // the storm: even the simplest one stands (anchors, braces across)
       const w = fehltIhm(typ, cur);
       cur = mit(cur, cur.stark, w.a && { a: w.a }, w.q && { q: w.q });
-      // where the rungs lead, without building them: at the end of „Solide“, and at the very end – one frames a house only once
+      // where the rungs lead, without building them: at the end of „Solide“, of „Hochwertig“ and at the very end – one frames a house only once
       const ziel = g =>
           SPROSSEN.reduce((q, s) => {
             const p = s.g > g || ohne.has(s.id) ? null : s.o(T, q);
@@ -440,9 +459,12 @@ export const GBBUDGET = (() => {
           }, cur),
         z3 = ziel(3),
         q3 = sitzt(z3) ? mit(z3, ohneAnker(z3.stark)) : z3,
-        s3 = Object.assign({}, q3.stark, fehltIhm(typ, q3)),
-        q1 = mit(ziel(1), cur.stark, ohneAnker(s3)),
+        s3 = Object.assign({}, q3.stark, fehltIhm(typ, q3));
+      // („Hochwertig“ may ask for more: the porch of „Besonders“ takes a part of the ridge beam's load)
+      Object.assign(s3, fehltIhm(typ, mit(ziel(2), s3)));
+      const q1 = mit(ziel(1), cur.stark, ohneAnker(s3)),
         s1 = Object.assign({}, q1.stark, fehltIhm(typ, q1));
+      Object.assign(s3, ohneAnker(s1));
       if (!sitzt(z3)) s1.a = s3.a = Math.max(s1.a || 0, s3.a || 0);
       trag = { s1, s3 };
     }
@@ -460,30 +482,39 @@ export const GBBUDGET = (() => {
         E,
       },
     ];
-    for (const s of SPROSSEN) {
-      if (ohne.has(s.id)) continue;
-      const p0 = s.o(T, cur);
-      if (!p0) continue;
+    // one rung tried: { p what it sets, neu the options, N the building }, or null when it changes nothing
+    const probe = (s, leicht) => {
+      const p0 = s.o(T, cur, leicht);
+      if (!p0) return null;
       const p = nur(p0);
       if (trag && s.id === 'sparren') p.stark = trag.s1;
-      if (!Object.keys(p).length) continue;
+      if (!Object.keys(p).length) return null;
       if (trag && cur.stark && !sitzt(cur) && sitzt(voll(typ, cur, p))) p.stark = trag.s3; // (bolts in the concrete, no anchors)
       const neu = voll(typ, cur, p);
-      if (Object.keys(p).every(k => gleich(neu[k], cur[k]))) continue;
+      if (Object.keys(p).every(k => gleich(neu[k], cur[k]))) return null;
       const N = bau(typ, neu);
       // (a type that builds itself may not know an option: nothing changes in what is built, nothing is sold)
-      if (
-        !N ||
+      return !N ||
         (N.eur === E.eur &&
           N.B.parts.length === E.B.parts.length &&
           JSON.stringify(N.B.list) === JSON.stringify(E.B.list))
-      )
-        continue;
-      const was = typeof s.was === 'function' ? s.was(cur, neu) : s.was;
+        ? null
+        : { p, neu, N, leicht };
+    };
+    for (const s of SPROSSEN) {
+      if (ohne.has(s.id)) continue;
+      let X = probe(s, false);
+      // what the walls cannot be made to bear is not sold: tiles too heavy (then sheet metal), a porch too much for the door's lintel
+      if (X && H && s.g > 1 && traegts(E.B) && !traegts(X.N.B)) {
+        X = s.leicht ? probe(s, true) : null;
+        if (X && !traegts(X.N.B)) X = null;
+      }
+      if (!X) continue;
+      const { p, neu, N } = X;
       S.push({
         id: s.id,
         g: s.g,
-        was,
+        was: typeof s.was === 'function' ? s.was(cur, neu, X.leicht) : s.was,
         nutzen: s.nutzen || (s.id === 'sparren' && trag && haeltAus(typ, neu)) || '',
         sonst: s.sonst,
         o: neu,
@@ -710,14 +741,14 @@ export const GBBUDGET = (() => {
     if (q.dach !== 'sattel' && q.veranda > 0) traegt = kann(Math.max(q.d, q.veranda));
     if (T.kind === 'haus') {
       // the plate and the lintel over the widest opening in a wall that carries rafters: a door in the front (a mono-pitch roof, or the eaves in
-      // front), else a window under the eaves; a porch leans on the front wall too. Strong rafters come with a lintel 14 cm high where the wall
-      // is high enough for it (gb_bau.js, 'Sturz')
+      // front), else a window under the eaves; a porch leans on the front wall too. Strong rafters come with a lintel up to 14 cm high, as far as the
+      // wall leaves room for it (gb_bau.js, 'Sturz')
       const vorn = q.dach !== 'sattel' || q.first !== 'giebel',
         tb = vorn ? (q.tuer.startsWith('doppel') ? Math.min(1.5, q.w - 0.7) : 0.85) : 0.8,
         feld = q.dach === 'sattel' ? l + q.ueb : (q.d + (q.veranda || 0)) / 2 + (q.veranda > 0 ? 0 : q.ueb),
         oben = q.h + (vorn && q.dach !== 'sattel' ? q.d * Math.tan((q.neig * Math.PI) / 180) : 0),
         kopf = vorn ? Math.min(1.95, q.h - 0.12) : Math.min(1.85, q.h - 0.2),
-        hoch = stark && oben - 0.07 - kopf > 0.14 ? 0.14 : 0.07,
+        hoch = stark ? klemm(oben - 0.07 - kopf, 0.07, 0.14) : 0.07,
         Wp = (0.07 ** 3 + 0.07 * hoch ** 2) / 6,
         m = ((8 * FMD * Wp) / (tb * tb * feld) - 1.35 * g) / 1.5;
       if (m < traegt) {
@@ -999,8 +1030,9 @@ export const GBBUDGET = (() => {
         dabei.push(b);
       } else spaeter.push(b.z.id);
     }
-    // rung by rung over all of them: first every building gets its footing, then every one its rafters …; a level ends before the next begins
-    for (let g = 1; g <= 3; g++)
+    // rung by rung over all of them: first every building gets its footing, then every one its rafters …; a level ends before the next begins.
+    // While one cannot stand yet, the others get what makes them last and nothing finer: the rest is kept for it
+    for (let g = 1; g <= (spaeter.length ? 1 : 3); g++)
       for (;;) {
         let w = null;
         for (const b of dabei) {
