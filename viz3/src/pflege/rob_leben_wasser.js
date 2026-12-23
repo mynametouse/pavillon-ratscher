@@ -198,7 +198,7 @@ export const ROBWASSERLEBEN = (() => {
     KERN.act({
       id: 'rob:' + T.id,
       r: 1.7,
-      prio: 0.05,
+      prio: 2.3, // (before „anfassen“: gg/gg_griff.js)
       label: () => {
         if (PLAY.seat || P.mode !== 'walk' || (window.GGSCHAU && window.GGSCHAU.an)) return null;
         return !T.soll ? 'Ventilkasten öffnen' : S.probe > 0 ? 'Wasser zu' : 'Alle Kreise kurz laufen lassen';

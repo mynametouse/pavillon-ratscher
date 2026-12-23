@@ -40,7 +40,7 @@ HELP = """window.TS = {
     TS.alt = { x: P.x, y: P.y, feet: P.feet, yaw: P.yaw, pitch: P.pitch, cam: P.cam };
     P.cam = null; const v = window.CAM3 && CAM3.want; CAM3.want = CAM3.on = false; // (no step in between: the figure's camera is switched off by hand)
     GAME.view(p[0], p[1], L.gz + a[2], Math.atan2(dx, dy) * 180 / Math.PI, Math.atan2(b[2] - a[2], d) * 180 / Math.PI, fov || 55);
-    TS.alt.v = v; },
+    TS.alt.v = v; const F = window.AVATAR && AVATAR.fig; if (F && F.g) F.g.visible = false; }, // (the walker himself is not in the picture)
   zurueck() { Object.assign(GAME.P, TS.alt); CAM3.want = TS.alt.v; },
   // the best of several places for the camera round a thing: l metres off, h high, looking at z – the one from which most of the points q are seen
   rund(id, z, l, h, azs, q) { const L = GB3D.LIVE.get(id), T = THREE, ray = new T.Raycaster(); ray.camera = GAME.cam; let b = null;
@@ -69,7 +69,7 @@ HELP = """window.TS = {
   bei(x, y, w, l, h, fov) { const a = w * Math.PI / 180, px = x + Math.sin(a) * l, py = y + Math.cos(a) * l, P = GAME.P, z = KERN.ground(x, y);
     P.x = px; P.y = py; P.feet = KERN.ground(px, py); P.vz = 0; P.air = false; P.cam = null; if (window.CAM3) CAM3.want = false;
     GAME.view(px, py, KERN.ground(px, py) + h, Math.atan2(x - px, y - py) * 180 / Math.PI, Math.atan2(z + 0.15 - KERN.ground(px, py) - h, l) * 180 / Math.PI, fov || 55); },
-  leer() { GBAU.state.items.slice().forEach(i => GBAU.remove(i.id)); GG.waehle(null); },
+  leer() { GBAU.state.items.slice().forEach(i => GBAU.remove(i.id)); while (GPLAN.state.items.length) GPLAN.remove(GPLAN.state.items.length - 1); GG.waehle(null); },
 };"""
 
 with lib.browser() as b:
@@ -96,7 +96,7 @@ with lib.browser() as b:
 
     def fuss(x, y):
         E(f"GG.ansicht('fuss', {{ x: {x}, y: {y} }})")
-        steps(6)
+        steps(50)  # (it flies there)
 
     def teil(name):
         return not only or name in only
@@ -187,7 +187,6 @@ with lib.browser() as b:
             ck('the bed robot stands on free ground', q and q['n'] == 0, q)
             ck('… its bed is planted', E(f"(P => P.filter(p => p.t === 'pflanze').length + P.filter(p => p.t === 'gruen').reduce((s, p) => s + p.liste.length, 0))(GB3D.LIVE.get({i}).B.parts)") > 20)
             E("(async () => { if (window.GBSTAUDE) await GBSTAUDE.fertig(); return 0; })()")
-            print('Pflanzen', json.dumps(J(f"(L => ({{ teile: [...new Set(L.B.parts.map(p => p.t))], netze: L.group.children.map(m => [m.userData.vsb || '', (m.material.name || m.material.type), m.visible, m.geometry.attributes.position.count]), doy: GBKARTEN.doy(), bereit: GBKARTEN.bereit, key: L.key }}))(GB3D.LIVE.get({i}))"), ensure_ascii=False), flush=True)
             fuss(q['x'] + 2.5, q['y'] + 2.5)
             E(f"TS.hin({i}, 0.6, 2.4, 0.6, 0)")
             steps(4)
@@ -306,6 +305,7 @@ with lib.browser() as b:
             ck('in the heat its sashes are open, the cloth drawn', g and g['offen'] > 0.8, g)
             von(i, [3.6, 3.6, 3.1], [0, 0, 1.9], '55_glas_offen', 45)
             von(i, [0.25, 0.9, 1.9], [0.35, -0.6, 2.5], '56_glas_innen', 70)
+            von(i, [0.1, 1.0, 1.75], [-0.7, -0.4, 0.45], '58_glas_tropf', 60)
             E("PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 9, hell: 0.2 }); CLOCK.t += 9 * 60; DN.update(true)")
             E("(() => { for (let k = 0; k < 900; k++) ROBGLASLEBEN.schritt(0.05); return 0; })()")
             g = J(f"(T => T && ({{ offen: T.offen, tuch: T.tuch }}))(ROBGLASLEBEN.DA.get({i}))")
@@ -354,7 +354,7 @@ with lib.browser() as b:
             n = H()['eier']
             E(f"ROBHUEHNERLEBEN.sammle({i})")
             lauf(1.2)
-            von(i, [-1.7, 1.5, 1.45], [-1.79, 0.62, 0.7], '64_nest', 45)
+            von(i, [-1.7, 1.42, 1.62], [-1.79, 0.66, 0.66], '64_nest', 45)
             lauf(6)
             ck('… taken out', n > 0 and H()['eier'] == 0, n)
             # dusk: one after the other up the ramp, then the hatch comes down
