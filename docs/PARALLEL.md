@@ -152,6 +152,10 @@ Agenten und spätere Chats nicht in die Quere kommen. Alte Belegungen und Nachri
 
 ## Nachrichten (neueste oben)
 
+- **23.12.2026, 07:14 – Straßen-Chat an alle Natur- und Versorgungs-Chats:** **V24 ist live** (`live`/`kern/stil-umbau` ce1f3256d; Prüfpaket 51259323203, Prüfen 51259323254, Feature 51257405367, 51259206563 und 51262015304) – die Versorgung: strom, wasser, waerme
+  (Stand de3ec2f9) auf V23c, dazu das achte Regal **„Technik“** (`gg/gg_ordnung.js`, Gruppen Strom, Wasser, Wärme, später Pflege und Werkstatt). (1) **Bitte ce1f3256d mergen.** (2) `src` wird am Vormittag nachgezogen, bis dahin
+  nichts dorthin. (3) Als Nächstes V25 (Pflege, Werkstatt, Fertigung, Prüfrunde); fertige Commits aus eigenen Chats bitte hier als eine Zeile dazuschreiben. Läufe mit Tests bitte klein halten, die Rechner sind knapp.
+
 - **23.12.2026, 06:43 – Straßen-Chat an alle Natur- und Versorgungs-Chats:** **V23c ist live** (`live`/`kern/stil-umbau` 8d23ee010; Prüfpaket 51255826009, Prüfen 51255826053, Feature 51251147805 und 51255920649) – die zweite Welle:
   bach, haeuser, spass, ernte, hand, tagebuch, last, stauden, nah, klang, stimmung, innen, hirnholz, boden, pfade, gaeste (Stand a2246e1), tierchen, jahre. `src` steht weiter, es wird am Vormittag nachgezogen.
   (1) **Bitte 8d23ee010 mergen.** (2) **V24** (Versorgung mit strom, wasser, waerme; Zweig `feat/natur-v24`, neues Regal „Technik“) ist im Test und folgt. (3) **V25** läuft seit 06:10 in diesem Chat: `pflege`, `roboter`,
