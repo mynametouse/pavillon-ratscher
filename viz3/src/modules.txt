@@ -1034,6 +1034,8 @@ gg/gg_stimmung.js           # natur-stimmung the seven moods in the menu „Jahr
 render/blende.js            # natur-erleben one picture dissolves into the next: held over the view while light and place change under it (BLENDE)
 gg/gg_rundgang_rein.js      # natur-erleben „Rundgang“: what of a garden belongs together, where one stands to see it, how the camera moves, the hours – pure (GGRUNDREIN)
 gg/gg_rundgang.js           # natur-erleben … the finished garden shows itself: from the gate through a whole day into the night, then stay or go back (GGRUNDGANG)
+gg/gg_film_rein.js          # natur-erleben „Als Film sichern“: encoded pictures become an MP4 file, pure (GGFILMREIN)
+gg/gg_film.js               # natur-erleben … the walk played once more and written picture by picture in the browser (GGFILM)
 gg/gg_hinein.js             # natur-erleben going in: coming down on foot takes its time and ends in a few steps one hears, plan and garden dissolve into each other, the first time in by the gate (GGHINEIN)
 gg/gg_tageslicht.js         # natur-erleben the planner opens in the finest light of its day, lent from the game's clock; it is given back on leaving (GGTAGLICHT)
 # v25-drinnen: the light in the rooms (after the houses of today, what is planned and its furniture, the day's light; before the start screen)

@@ -6,11 +6,13 @@
 //   which places, from where, how the camera goes, at which hour: gg/gg_rundgang_rein.js (GGRUNDREIN); how one picture dissolves into the next: render/blende.js
 //   staying: gg/gg_verweilen.js; the quiet guitar: gg/gg_musik.js; what stands in the garden: the same sources as the guests' (gg/gg_gaeste.js)
 // And once one stands at its finest place in the last picture: „Ein Jahr ansehen“ – the same place from April to the snow in half a minute.
+// „Als Film sichern“ writes either of them into a file: gg/gg_film.js.
 //   GGRUNDGANG.an  .start()  .jahr()  .ende(bleiben)  .weiter(±1)  .pause(v)  .lies()  .stand()
 // The hour is only lent: clock, weather, view, figure, music are as before when it is over. Nothing runs before it starts.
 import * as THREE from 'three';
 import { $, cam, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { COL } from '../core/geo.js';
 import { markDirty } from '../core/assets.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from '../garden/stream_geo.js';
@@ -20,7 +22,7 @@ import { setMode } from '../render/modes.js';
 import { BLENDE } from '../render/blende.js';
 import { CAMSET, FAR0, GGCAM } from '../game/camera.js';
 import { CAM3, go, opt } from '../game/player.js';
-import { floorAt, P } from '../game/walkable.js';
+import { floorAt, P, phOk, toWorld } from '../game/walkable.js';
 import { HUD } from '../game/hud.js';
 import { PLAY } from '../game/play.js';
 import { CLOCK } from '../time/clock.js';
@@ -77,6 +79,14 @@ export const GGRUNDGANG = (() => {
         nass: (x, y) => safe(() => STREAM.inDitch(x, y, 0.35) && !STREAM.onBridge(x, y), false),
         steht: safe(() => GGANSICHT.steht(), null),
       };
+    // what stands up thin and tall: posts, poles, lamps – never across the picture
+    W.pfosten = [];
+    const M = schwer(T.boundary);
+    for (const c of COL) {
+      if (!(c[5] - c[4] > 1.3) || c[1] - c[0] > 0.45 || c[3] - c[2] > 0.45 || !phOk(c)) continue;
+      const q = toWorld(c, (c[0] + c[1]) / 2, (c[2] + c[3]) / 2);
+      if (Math.abs(q[0] - M[0]) < 45 && Math.abs(q[1] - M[1]) < 45) W.pfosten.push(q);
+    }
     // where today's houses have their doors: that side is their face
     const tueren = (safe(() => window.GGIDEEN.site0().doors, []) || []).map(d => LAGE.nach(d.ax, d.ay));
     // the houses of today, each once
@@ -238,7 +248,9 @@ export const GGRUNDGANG = (() => {
       '<button type="button" class="gr-haupt" data-gr="bleiben">Hier bleiben</button>' +
       '<button type="button" data-gr="jahr" title="Derselbe Platz von April bis in den Schnee">Ein Jahr ansehen</button>' +
       '<button type="button" data-gr="noch">Noch einmal</button>' +
-      '<button type="button" data-gr="zurueck">Zurück</button></div></div>';
+      '<button type="button" data-gr="zurueck">Zurück</button></div>' +
+      '<button type="button" class="gr-leise" data-gr="film" title="Eine Datei zum Verschicken, sie entsteht in deinem Browser">Als Film sichern</button></div>' +
+      '<div class="gr-film" role="status" hidden><span></span><i aria-hidden="true"><u></u></i><button type="button" data-gr="filmaus">Abbrechen</button></div>';
     $('p-3d').appendChild(wand);
     Object.assign(el, {
       wand,
@@ -246,6 +258,7 @@ export const GGRUNDGANG = (() => {
       leiste: wand.querySelector('.gr-leiste'),
       weg: wand.querySelector('.gr-weg'),
       schluss: wand.querySelector('.gr-schluss'),
+      film: wand.querySelector('.gr-film'),
       pause: wand.querySelector('[data-gr="pause"]'),
     });
     wand.addEventListener('click', e => {
@@ -271,6 +284,8 @@ export const GGRUNDGANG = (() => {
     else if (k === 'vor') weiter(1);
     else if (k === 'noch') vonVorn();
     else if (k === 'jahr') jahr();
+    else if (k === 'film') safe(() => window.GGFILM.start());
+    else if (k === 'filmaus') safe(() => window.GGFILM.halt());
     else if (k === 'bleiben') ende(true);
     else ende(false);
   }
@@ -281,7 +296,7 @@ export const GGRUNDGANG = (() => {
   function zeigeOrt(q) {
     const [a, b] = [el.ort.querySelector('b'), el.ort.querySelector('span')];
     a.textContent = q.name;
-    b.textContent = q.tag ? '' : hm(q.min) + ' Uhr';
+    b.textContent = q.tag || q.vorher || q.steht ? '' : hm(q.min) + ' Uhr';
     el.ort.classList.toggle('da', !!q.name);
     el.weg.innerHTML = S.film
       .map((_, i) => `<i class="${i < S.i ? 'war' : i === S.i ? 'ist' : ''}"><u></u></i>`)
@@ -352,7 +367,7 @@ export const GGRUNDGANG = (() => {
     const L = FEIN.dt.sort((a, b) => a - b),
       m = L[L.length >> 1];
     FEIN.dt = [];
-    if (!FEIN.frei || L.length < 40) return;
+    if (!FEIN.frei || S.filmt || L.length < 40) return;
     const l = m > 41 ? MOTION.level + 1 : m < 27 ? MOTION.level - 1 : MOTION.level;
     if (l !== MOTION.level && l >= 0 && l < MLEVELS.length) setMotionUser(l);
   }
@@ -469,8 +484,8 @@ export const GGRUNDGANG = (() => {
     const q = S.film[i];
     if (!q) return;
     if (S.i >= 0) {
-      // (through the year the camera stands where it stood: nothing may move but the seasons)
-      BLENDE.halte('motion', q.tag && i ? 'steht' : '');
+      // (through the year, and where today turns into the draft, the camera stands where it stood: nothing may move but what changes)
+      BLENDE.halte('motion', (q.tag && i) || q.steht ? 'steht' : '');
       feinNeu();
     }
     S.i = i;
@@ -490,6 +505,7 @@ export const GGRUNDGANG = (() => {
     }
     S.lichtAus = q.art === 'licht';
     el.ort.classList.remove('da');
+    if (GGANSICHT.vorherAn !== !!q.vorher) safe(() => GGANSICHT.vorher(!!q.vorher, true));
     if (q.wetter && WETTER.S.preset !== q.wetter) {
       WETTER.preset(q.wetter);
       safe(() => WETTER.snap());
@@ -548,15 +564,16 @@ export const GGRUNDGANG = (() => {
     wach();
   }
   // the last picture stands: stay, once more, back
-  function schluss() {
+  function schluss(satz) {
     if (S.schluss) return;
     S.schluss = true;
-    const e = S.vor && S.vor.planer ? safe(() => entwurfName(), '') : '';
-    el.schluss.querySelector('h2').textContent = e || 'Unser Garten';
+    // (the film's last picture is still being written: gg/gg_film.js calls filmen(false) when it is done)
+    if (S.filmt) return;
+    el.schluss.querySelector('h2').textContent = name();
     const J = S.film !== S.tag;
-    el.schluss.querySelector('p').textContent = J
-      ? 'Ein Jahr, von einem Platz aus.'
-      : 'Ein Tag, vom Tor bis in die Nacht.';
+    el.schluss.querySelector('p').textContent =
+      satz || (J ? 'Ein Jahr, von einem Platz aus.' : 'Ein Tag, vom Tor bis in die Nacht.');
+    el.schluss.querySelector('[data-gr="film"]').hidden = !safe(() => window.GGFILM.kann(), false);
     el.schluss.querySelector('[data-gr="jahr"]').hidden = J;
     el.schluss.hidden = false;
     el.wand.classList.add('ende');
@@ -565,6 +582,40 @@ export const GGRUNDGANG = (() => {
     b.hidden = !safe(() => GGVERWEILEN.platz(), null);
     safe(() => (b.hidden ? el.schluss.querySelector('[data-gr="zurueck"]') : b).focus({ preventScroll: true }));
   }
+  // „Als Film sichern“ (gg/gg_film.js): the walk plays once more, as finely as it can be drawn; at its end – or stopped – one is asked again
+  function filmen(an, satz) {
+    if (!S.an || an === !!S.filmt) return;
+    S.filmt = an;
+    el.wand.classList.toggle('filmt', an);
+    el.film.hidden = !an;
+    if (FEIN.frei) {
+      if (an) FEIN.sonst = MOTION.level;
+      setMotionUser(an ? 0 : FEIN.sonst);
+    }
+    if (an) {
+      S.filmAb = performance.now();
+      filmStand(0);
+      vonVorn();
+    } else {
+      S.schluss = false;
+      schluss(satz);
+    }
+  }
+  function filmStand(k) {
+    const s = (performance.now() - S.filmAb) / 1000,
+      rest = k > 0.04 ? (s / k) * (1 - k) : 0,
+      t =
+        'Der Film wird gesichert' +
+        (rest > 90
+          ? ` – noch etwa ${Math.round(rest / 60)} Minuten`
+          : rest > 0
+            ? ` – noch ${Math.max(5, Math.round(rest / 5) * 5)} Sekunden`
+            : ' …');
+    const w = el.film.querySelector('span');
+    if (w.textContent !== t) w.textContent = t;
+    el.film.querySelector('u').style.transform = `scaleX(${k.toFixed(3)})`;
+  }
+  const name = () => (S.vor && S.vor.planer ? safe(() => entwurfName(), '') : '') || 'Unser Garten';
   function entwurfName() {
     const st = GBAU.state,
       n = st.entw && st.entw.namen && st.entw.namen[st.entw.cur];
@@ -572,6 +623,12 @@ export const GGRUNDGANG = (() => {
   }
   function ende(bleiben) {
     if (!S.an) return;
+    if (S.filmt) {
+      S.filmt = false;
+      el.wand.classList.remove('filmt');
+      el.film.hidden = true;
+      safe(() => window.GGFILM.halt());
+    }
     S.plan = null;
     const V = S.vor;
     BLENDE.halte('motion');
@@ -584,6 +641,7 @@ export const GGRUNDGANG = (() => {
     el.wand.hidden = true;
     el.wand.classList.remove('ende', 'wach');
     safe(() => GGABEND.alle(null));
+    if (GGANSICHT.vorherAn) safe(() => GGANSICHT.vorher(false));
     // the day of before: the clock first, then – for whoever stays – the evening as a mood of the planner („Zurück zu heute“ brings the day back)
     CLOCK.t = V.t;
     safe(() => CLOCK.ui());
@@ -627,7 +685,9 @@ export const GGRUNDGANG = (() => {
     if (HUD.open) return;
     const k = e.key;
     if (e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(k)) return;
-    if (k === 'Escape' || k === 'q' || k === 'Q') ende(false);
+    if (S.filmt) {
+      if (k === 'Escape') safe(() => window.GGFILM.halt());
+    } else if (k === 'Escape' || k === 'q' || k === 'Q') ende(false);
     else if (S.schluss) {
       if (k === 'Tab' || k === 'Enter' || k === ' ') return; // (the three buttons)
     } else if (k === ' ') pause();
@@ -648,9 +708,10 @@ export const GGRUNDGANG = (() => {
     if (!S.an) return;
     if (S.plan) return planen();
     if (HUD.open) return;
+    if (S.filmt && window.GGFILM.staut()) return void markDirty();
     if (wachT > 0 && (wachT -= dt) <= 0) el.wand.classList.remove('wach');
     // (standing – the end, a pause – the view is drawn as finely as any standing one)
-    if (!S.pause && !S.schluss) {
+    if (!S.pause && (!S.schluss || S.filmt)) {
       MOTION.lastMove = performance.now();
       if (!S.halt) feinMass();
       else FEIN.t = performance.now();
@@ -664,7 +725,7 @@ export const GGRUNDGANG = (() => {
       // (another season: beds, trees and lawn follow a moment after the light)
       if (S.haltT < 2.6 && (S.haltT < (q.tag ? 0.55 : 0.15) || S.bilder < (q.tag ? 6 : 3) || !BLENDE.bereit())) return;
       S.halt = false;
-      BLENDE.los(q.tag && S.i ? 1500 : S.i ? 1100 : 900);
+      BLENDE.los((q.tag && S.i) || q.steht ? 1500 : S.i ? 1100 : 900);
       return;
     }
     if (S.pause) return;
@@ -718,6 +779,11 @@ export const GGRUNDGANG = (() => {
     pause,
     lies,
     kamera,
+    // gg/gg_film.js
+    filmen,
+    filmStand,
+    name,
+    uhr: m => hm(m) + ' Uhr',
     get an() {
       return S.an;
     },
