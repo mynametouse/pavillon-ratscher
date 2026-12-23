@@ -1342,7 +1342,10 @@ export const GBINNEN = (() => {
       for (const e of liste) {
         const d = ding(e.d),
           h = huelle(e, R);
-        if (h && amBoden(d, h) && h[5] - h[4] > 0.12) K.col(h[0], h[1], h[2], h[3], B.zf + h[4], B.zf + h[5]);
+        // natur-szenen: an arch, a string of lights between two posts is solid only where it says so (d.fest, in its own frame)
+        if (h && d.fest && e.az === 90)
+          for (const f of d.fest) K.col(e.x + f[0], e.x + f[1], e.y + f[2], e.y + f[3], B.zf + h[4], B.zf + f[4]);
+        else if (h && amBoden(d, h) && h[5] - h[4] > 0.12) K.col(h[0], h[1], h[2], h[3], B.zf + h[4], B.zf + h[5]);
       }
       return {
         raum: R,
@@ -1351,8 +1354,10 @@ export const GBINNEN = (() => {
         satz: eigen ? 'eigen' : (o.innen === 'leer' && !(ANBAU[T0.id] && o.einr)) || !R.kind ? 'leer' : satz,
         // feat/einrichtung-draussen: a thing on its own is called by its name
         name: T0.id === 'ding' && liste[0] && ding(liste[0].d) ? ding(liste[0].d).name : undefined,
-        preis: T0.id === 'ding' && liste[0] && ding(liste[0].d) ? ding(liste[0].d).preis || 0 : undefined, // … and costs what it costs
+        // … and costs what it costs (natur-szenen: with everything that stands on it – a set table)
+        preis: T0.id === 'ding' && liste[0] ? liste.reduce((s, e) => s + ((ding(e.d) || {}).preis || 0), 0) : undefined,
         // natur-aussen: … and hangs on the wall of a house (a lamp, a wreath)
+        offen: (T0.id === 'ding' && !!liste[0] && !!ding(liste[0].d) && ding(liste[0].d).fest) || undefined, // natur-szenen
         haengt:
           T0.id === 'ding' && !!liste[0] && !!ding(liste[0].d) && !!(ding(liste[0].d).wand && ding(liste[0].d).hoch),
         // natur-aussen: … was put on the lawn: the grass is short below it, not trodden to the ground – that only round a fire (gb_3d.js bare)

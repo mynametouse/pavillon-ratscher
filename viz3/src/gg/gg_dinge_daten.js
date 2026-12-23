@@ -38,7 +38,8 @@ import { GGD_SITZ } from './gg_dinge_sitz.js';
 import { GGD_WASSER } from './gg_dinge_wasser.js';
 import { GGD_DEKO } from './gg_dinge_deko.js';
 import { GGD_TOPF } from './gg_dinge_topf.js';
-const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ, GGD_WASSER, GGD_DEKO, GGD_TOPF];
+import { GGD_MUSIK } from './gg_dinge_musik.js'; // natur-verweilen
+const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ, GGD_WASSER, GGD_DEKO, GGD_TOPF, GGD_MUSIK];
 export const GGDATEN = (() => {
   const KAT = [
     ['sitzen', 'Sitzen'],
@@ -1117,7 +1118,7 @@ export const GGDATEN = (() => {
     {
       id: 'haengematte',
       name: 'Hängematte im Gestell',
-      text: 'Gestreifte Hängematte in einem Bogen aus Lärche – steht frei, braucht keine Bäume.',
+      text: 'Gestreifte Hängematte in einem Bogen aus Lärche. Zwischen zwei Bäumen hängt sie an den Stämmen, ohne Gestell.', // natur-verweilen
       kat: 'draussen',
       bau: 'haengematte',
       mass: [3.32, 1.23, 1.0],
@@ -1471,7 +1472,8 @@ export const GGDATEN = (() => {
       P,
       // natur-aussen: what follows is a piece that moves by itself (a pump's handle, a nest that swings): its name and the point it turns about;
       // K.teil() ends it. gg_dinge.js makes meshes of its own of it (userData.teil), gg_dinge_tun.js moves them
-      teil: (name, um) => (TEIL = name ? { teil: name, um } : null),
+      // (achse: it swings about that direction, not about its own upright)
+      teil: (name, um, achse) => (TEIL = name ? (achse ? { teil: name, um, achse } : { teil: name, um }) : null),
       box: (m, x0, x1, y0, y1, z0, z1, o) => add({ t: 'box', m, a: [x0, x1, y0, y1, z0, z1] }, o),
       stab: (m, p, q, w, h, o) => add({ t: 'stab', m, p, q, w, h }, o),
       rund: (m, p, q, r, o) => add({ t: 'stab', m, p, q, w: r }, o),
@@ -3484,19 +3486,20 @@ export const GGDATEN = (() => {
         g.setAttribute('uv', new T.BufferAttribute(uv, 2));
       }
     } else if (p.t === 'karte') {
-      // natur-aussen: each card two quads, hollow like a hand (flach: one quad)
+      // natur-aussen: each card two quads, hollow like a hand (flach: one quad), each with its back
       const pos = [],
         uv = [],
         nor = [],
         e = 0.005,
         U = [p.z[0] / 4 + e, (p.z[0] + 1) / 4 - e],
         W = [1 - (p.z[1] + 1) / 4 + e, 1 - p.z[1] / 4 - e],
-        sp = p.flach ? [-0.5, 0.5] : [-0.5, 0, 0.5],
         tief = p.tief ?? 0.16,
         kr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
         mal = (a, k, b, l) => [a[0] * k + b[0] * l, a[1] * k + b[1] * l, a[2] * k + b[2] * l];
       for (const [x, y, z, yaw, neig, gr, roll = 0, spin = 0] of p.l) {
-        const a = yaw * RAD,
+        // (what is smaller than a palm looks the same flat)
+        const sp = p.flach || gr < 0.09 ? [-0.5, 0.5] : [-0.5, 0, 0.5],
+          a = yaw * RAD,
           b = neig * RAD,
           r = roll * RAD,
           s = spin * RAD;
@@ -3512,16 +3515,21 @@ export const GGDATEN = (() => {
         }
         if (s) [u, v] = [mal(u, Math.cos(s), v, Math.sin(s)), mal(v, Math.cos(s), u, -Math.sin(s))];
         const P = (i, t) => {
-            const h = p.flach ? 0 : -tief * gr * (4 * i * i - 0.5) * 0.5;
+            const h = sp.length < 3 ? 0 : -tief * gr * (4 * i * i - 0.5) * 0.5;
             return [0, 1, 2].map(k => (p.fuss ? [x, y, z][k] : m[k]) + u[k] * i * gr + v[k] * t * gr + n[k] * h);
           },
+          // (leaves lie turned to the sky, also below the middle of their bush: a normal that looks at the ground would leave them black)
           N = q => {
-            if (!p.mitte) return n;
-            const d = [q[0] - p.mitte[0], q[1] - p.mitte[1], q[2] - p.mitte[2]],
-              l = Math.hypot(...d) || 1,
-              o = mal(d, 0.75 / l, n, 0.35),
-              lo = Math.hypot(...o) || 1;
-            return o.map(w => w / lo);
+            let o = n[2] < 0 ? n.map(w => -w) : n.slice();
+            if (p.mitte) {
+              const d = [q[0] - p.mitte[0], q[1] - p.mitte[1], q[2] - p.mitte[2]];
+              o = mal(d, 0.75 / (Math.hypot(...d) || 1), n, 0.35);
+            }
+            const lo = Math.hypot(...o) || 1;
+            o = o.map(w => w / lo);
+            o[2] = o[2] < 0 ? 0.2 + 0.2 * o[2] : 0.2 + 0.8 * o[2];
+            const l1 = Math.hypot(...o);
+            return o.map(w => w / l1);
           },
           [t0, t1] = p.fuss ? [0, 1] : [-0.5, 0.5];
         for (let i = 0; i + 1 < sp.length; i++) {
@@ -3531,13 +3539,19 @@ export const GGDATEN = (() => {
             [sp[i + 1], t1],
             [sp[i], t1],
           ];
-          for (const j of [0, 1, 2, 0, 2, 3]) {
-            const q = P(...Q[j]),
-              nn = N(q);
-            pos.push(q[0], q[2], -q[1]);
-            nor.push(nn[0], nn[2], -nn[1]);
-            uv.push(U[0] + (U[1] - U[0]) * (Q[j][0] + 0.5), Q[j][1] === t0 ? W[0] : W[1]);
-          }
+          // … and a second skin a millimetre behind it, facing back with the same normals: a leaf seen from behind has the light of its plant's outside,
+          // not that of its underside (three turns the normal of a back face round: black leaves all along the far rim)
+          for (const [L, h] of [
+            [[0, 1, 2, 0, 2, 3], 0],
+            [[2, 1, 0, 3, 2, 0], -0.001],
+          ])
+            for (const j of L) {
+              const q = P(...Q[j]),
+                nn = N(q);
+              pos.push(q[0] + n[0] * h, q[2] + n[2] * h, -q[1] - n[1] * h);
+              nor.push(nn[0], nn[2], -nn[1]);
+              uv.push(U[0] + (U[1] - U[0]) * (Q[j][0] + 0.5), Q[j][1] === t0 ? W[0] : W[1]);
+            }
         }
       }
       g = new T.BufferGeometry();

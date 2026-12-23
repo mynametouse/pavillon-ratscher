@@ -10,7 +10,7 @@ import { GBLISTE } from '../../src/gbau/gb_liste.js';
 // natur-wege: the parts of the neighbours' free forms – 'gruen' (natur-flaechen: a list of plants), 'linie' (natur-linien: nets of their own): every number in them
 const alle = v => (typeof v === 'number' ? [v] : ArrayBuffer.isView(v) ? Array.from(v) : Array.isArray(v) ? v.flatMap(alle) : v && typeof v === 'object' ? Object.values(v).flatMap(alle) : []);
 const nums = p =>
-  p.t === 'gruen' || p.t === 'linie' ? alle(p) : p.t === 'netz' ? [...p.pos, ...(p.nor || []), ...(p.uv || []), ...(p.c || []), ...(p.f || []), ...p.tri] : p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : p.t === 'pflanze' ? [...p.c, p.h, p.k] : p.t === 'huelle' ? [...p.a, p.dichte ?? 64, p.k ?? 0] : p.t === 'stein' ? [...p.P.flat(), p.a0, p.a1, ...p.a] : [...p.c, p.r, p.len ?? 1]; // (echt-bauen gelaende: 'stein')
+  p.t === 'gruen' || p.t === 'linie' ? alle(p) : p.t === 'netz' ? [...p.pos, ...(p.nor || []), ...(p.uv || []), ...(p.c || []), ...(p.f || []), ...p.tri] : p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : p.t === 'pflanze' ? [...p.c, p.h, p.k] : p.t === 'huelle' ? [...p.a, p.dichte ?? 64, p.k ?? 0] : p.t === 'stein' ? [...p.P.flat(), p.a0, p.a1, ...p.a] : p.t === 'stab' ? [...p.von, ...p.bis, ...p.q] : [...p.c, p.r, p.len ?? 1]; // (echt-bauen gelaende: 'stein'; natur-aussen: 'stab', the logs of the fire place)
 // lawn and meadow are the vegetation template's (the class under them, gbau/gb_3d.js) – no parts of their own
 const VORLAGE = ['rasen', 'wiese'];
 // natur-wege: a free form (T.frei) packs what it is made of into a few parts with many triangles (gb_bau.js K.netz). Counted are its triangles, not
@@ -40,8 +40,9 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
       assert.ok(B.foot.form && B.foot.form.length > 8 && (B.foot.klasse > 0 || dreiecke(B) > 300), T.id + ' triangles ' + dreiecke(B));
       for (const p of B.parts.filter(q => q.t === 'netz')) {
         const L = Math.max(o.w, o.d) / 2 + 1.2;
+        // (natur-flaechen: a pond is dug – deep enough for frogs and newts to winter in it, 80 cm and more)
         for (let i = 0; i < p.pos.length; i += 3)
-          assert.ok(Math.abs(p.pos[i]) <= L && Math.abs(p.pos[i + 1]) <= L && p.pos[i + 2] > -0.7 && p.pos[i + 2] <= f.first + 0.25, T.id + ' inside ' + p.m);
+          assert.ok(Math.abs(p.pos[i]) <= L && Math.abs(p.pos[i + 1]) <= L && p.pos[i + 2] > (T.wasser ? -1.6 : -0.7) && p.pos[i + 2] <= f.first + 0.25, T.id + ' inside ' + p.m);
       }
     } else assert.ok(VORLAGE.includes(T.id) ? B.foot.klasse > 0 : T.id === 'wildhecke' ? B.foot.straeucher.length > 2 : B.parts.length > (T.fl ? 7 : klein ? 9 : 30), T.id + ' parts');
     for (const p of B.parts) assert.ok(nums(p).length && nums(p).every(Number.isFinite), T.id + ' finite ' + JSON.stringify(p).slice(0, 120));

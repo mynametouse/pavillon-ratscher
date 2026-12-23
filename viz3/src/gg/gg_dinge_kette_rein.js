@@ -108,7 +108,7 @@ export const GGKETTEREIN = (() => {
     const q = a(0.044, -0.024);
     return [q, q];
   }
-  function pfosten(K, s, t, e, R, mitte) {
+  function pfosten(K, s, t, e, R, mitte, O) {
     // a post of robinia as it grew, a hook at its head, stones and grass at its foot
     const zb = t[2] - s.z,
       A = H.stamm(
@@ -121,7 +121,10 @@ export const GGKETTEREIN = (() => {
         R,
         { krumm: 0.022, ende: 'stirn', enden: [1], ast: 0.07, n: 8, seg: 9 }
       ),
-      k = A(0.965);
+      k = A(0.965),
+      q = A(0.93);
+    // where another string may be tied to it (a post leans a little as it grew): its middle there, in site metres
+    s.kopf = [q[0] + O[0], q[1] + O[1], q[2] + O[2], 0.036];
     for (let i = 0; i < 3; i++) {
       const a = i * 2.1 + R();
       K.fels(
@@ -191,6 +194,8 @@ export const GGKETTEREIN = (() => {
         for (const s of [-1, 1])
           K.ring('bambusring', [c[0], c[1], c[2] + pr[s < 0 ? 0 : 14][1]], pr[0][0], 0.0036, 'z', { seg: 10, rad: 3 });
         K.hof(c, r * 4.2, { farbe: SCHEIN[f], k: 0.5, stumm: true });
+        // the candle behind the paper
+        K.hof([c[0], c[1], c[2] - r * 0.12], r * 2.9, { vor: r * 1.04, k: 0.9, farbe: SCHEIN[f], stumm: true });
         K.lampe(c, { cd: 14 * r, weite: 3.2 + 6 * r, gr: r * 1.5, farbe: SCHEIN[f] });
       }
     },
@@ -287,13 +292,13 @@ export const GGKETTEREIN = (() => {
         l = hypot(nach[0] - T[i][0], nach[1] - T[i][1]) || 1,
         e = [(nach[0] - T[i][0]) / l, (nach[1] - T[i][1]) / l],
         mitte = i > 0 && i < St.length - 1;
-      if (s.art === 'baum') {
+      if (s.art === 'baum' || s.art === 'mast') {
         // in the middle of the string it is tied on both sides
         const h = baum(K, s, T[i], e, O);
         return mitte ? [baum(K, s, [T[i][0], T[i][1], T[i][2] + 0.03], zurueck(T, i), O)[0], h[1]] : h;
       }
       if (s.art === 'wand') return wand(K, s, T[i]);
-      return pfosten(K, s, T[i], e, R, mitte);
+      return pfosten(K, s, T[i], e, R, mitte, O);
     });
     const [stoff, r] = SCHNUR[art] || ['seil', 0.0034];
     for (let i = 0; i < St.length - 1; i++) {
@@ -305,6 +310,8 @@ export const GGKETTEREIN = (() => {
         m = max(6, Math.ceil(l / 0.35)),
         pts = [];
       for (let k = 0; k <= m; k++) pts.push(B(k / m));
+      // a span and all that hangs on it swings about the line between its two hooks (gg_dinge_kette.js moves it in the wind)
+      K.teil('schwingt' + i, a, H.norm(H.minus(b, a)));
       K.rohr(stoff, pts, r, { seg: max(10, Math.ceil(l * 6)), rad: 4 });
       // n places along it about `ab` metres apart, each a little off its place
       const reihe = (ab, wild) => {
@@ -312,6 +319,7 @@ export const GGKETTEREIN = (() => {
         return Array.from({ length: n }, (_, k) => (k + 0.5 + R.r(-wild, wild)) / n);
       };
       HAENGT[art](K, B, l, R, reihe, N, (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / PI);
+      K.teil(null);
     }
     return K.P;
   }

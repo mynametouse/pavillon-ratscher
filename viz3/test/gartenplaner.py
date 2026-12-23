@@ -106,7 +106,8 @@ with lib.browser() as b:
         # the guild far enough (> 30 m) from the lonely apple that a cultivar in its middle cannot pollinate it
         n = E(f"GPLAN.placeGuild('{gid[0]}', 10, -38)") if gid else 0
         E("GAME.step(0.3)"); time.sleep(0.5); E("GAME.step(0.3); GAME.shot()")
-        pB = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length"); G['pB'] = pB
+        # (Hubert's tractor arrives when it likes: what is new because of it is not the planner's)
+        pB = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length") - E("(GAME.R.info.programs || []).filter(p => !p.pavAnkunft && !PA0.has(p.cacheKey) && /^Tractor/.test(p.name)).length"); G['pB'] = pB
         ck('no new shader programs for the planned plants (trees, mounds; plan view)', pB <= pA,
            f'{pA} -> {pB} ' + E("(GAME.R.info.programs || []).filter(p => !PA0.has(p.cacheKey)).map(p => p.name + ' ' + String(p.cacheKey).slice(0, 900)).join(' || ')"))
         W = J("GPLAN.warnings.map(w => [w.level, w.key, w.items, w.text])")

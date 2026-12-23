@@ -4,9 +4,10 @@
 // together from CC0 photos of single leaves, viz3/extra/natur-linien/QUELLE.md, with a colour at every corner). Nothing is loaded and nothing
 // compiled before the first line stands; then both programs are warmed up at once.
 //   GBLINBILD.mat(key)       the material of a part of gb_linie*.js: ln_holz, ln_rinde, ln_stein, ln_laub:<art>, ln_kern:<art>, ln_bluet:<time>, ln_beere:<time>
-//                            art: how its leaves go through the year – hb hornbeam (keeps its dry leaves), ig evergreen, so and sk bare in winter
-//   GBLINBILD.torblatt(d)    a gate's leaf (gb_linie.js torblatt) as a group for core/geo.js hingeDoor
+//                            art: how its leaves go through the year – hb hornbeam (keeps its dry leaves), ig evergreen, so and sk bare in winter, ef ivy and ferns
+//   GBLINBILD.torblatt(d, holen)   a gate's leaf (gb_linie.js torblatt) as a group for core/geo.js hingeDoor
 //   GBLINBILD.jahr(doy)      the leaves in the colours of that day
+//   GBLINBILD.lade()         a promise: the leaf pictures are there
 import * as THREE from 'three';
 import { BASE } from '../core/head.js';
 import { grime, markDirty, patchSV, pbrMat, TXL } from '../core/assets.js';
@@ -16,6 +17,7 @@ import { GBLINIE } from './gb_linie.js';
 export const GBLINBILD = (() => {
   const M = new Map(),
     BILD = new Map(),
+    DA = new Set(), // the pictures that are loaded
     MOOS = { value: 0.75 };
   let warm = false;
   const holzig = (tex, o) => {
@@ -26,13 +28,29 @@ export const GBLINBILD = (() => {
   };
   function bild(name) {
     if (BILD.has(name)) return BILD.get(name);
-    const t = TXL.load(BASE + 'gbau/linie/' + name + '.webp', () => markDirty(true));
+    const t = TXL.load(BASE + 'gbau/linie/' + name + '.webp', () => {
+      DA.add(name);
+      jahr();
+      markDirty(true);
+      for (const f of WARTET.splice(0)) f();
+    });
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     BILD.set(name, t);
     return t;
   }
-  const BILDER = { hb: 'hecke', ig: 'hecke', sk: 'hecke' }, // (else 'wild')
+  // both pictures loaded (tools/garten/bilder.py asks for them before it takes the cards' pictures)
+  const WARTET = [];
+  function lade() {
+    const N = ['hecke', 'wild', 'mauer'];
+    N.forEach(bild);
+    return new Promise(ok => {
+      const pruefe = () => (N.every(n => DA.has(n)) ? ok(true) : WARTET.push(pruefe));
+      pruefe();
+      setTimeout(() => ok(false), 20000);
+    });
+  }
+  const BILDER = { hb: 'hecke', ig: 'hecke', sk: 'hecke', ef: 'mauer' }, // (else 'wild')
     // from which day to which flowers and berries are seen: March/April, May, June, roses, autumn
     ZEIT = { fr: [96, 128], ma: [122, 158], ju: [146, 188], ro: [150, 288], he: [232, 345] };
   function blattwerk(art, dicht) {
@@ -41,12 +59,13 @@ export const GBLINBILD = (() => {
         map: bild(BILDER[art] || 'wild'),
         alphaTest: 0.42,
         vertexColors: true,
-        roughness: 0.78,
+        roughness: 0.92, // (a sheen of the sky would turn the greens grey)
         metalness: 0,
         envMapIntensity: 0.55,
       })
     );
     m.userData.art = art;
+    m.userData.bild = BILDER[art] || 'wild';
     m.userData.dicht = dicht;
     if (ZEIT[art]) m.roughness = 0.62;
     return m;
@@ -121,9 +140,11 @@ export const GBLINBILD = (() => {
   };
   JAHR.sk = JAHR.so;
   function faerbe(m, d) {
-    const F = ZEIT[m.userData.art];
+    // (nothing of a hedge is seen before its picture has come: without it a shrub would be a bunch of dark balls)
+    const da = DA.has(m.userData.bild),
+      F = ZEIT[m.userData.art];
     if (F) {
-      m.visible = d >= F[0] && d <= F[1];
+      m.visible = da && d >= F[0] && d <= F[1];
       return;
     }
     const J = JAHR[m.userData.art] || JAHR.ig;
@@ -134,9 +155,9 @@ export const GBLINBILD = (() => {
     m.color.setRGB(f[0], f[1], f[2]);
     if (J[i].length > 2) {
       const a = J[i][2] + (J[i + 1][2] - J[i][2]) * t;
-      m.visible = a < 1;
+      m.visible = da && a < 1;
       m.alphaTest = Math.min(a, 0.98);
-    }
+    } else m.visible = da;
   }
   function jahr(d) {
     let n = 0;
@@ -157,10 +178,10 @@ export const GBLINBILD = (() => {
     g.setAttribute('color', new THREE.BufferAttribute(p.col, 3));
     return g;
   }
-  function torblatt(d) {
+  // (holen: the planner's own materials – a wire gate has the steel and the mesh of its fence)
+  function torblatt(d, holen) {
     const G = new THREE.Group();
     for (const { m, N } of GBLINIE.torblatt(d, d.dir < 0 ? -1 : 1)) {
-      if (!N.p.length) continue;
       const me = new THREE.Mesh(
         geoVon({
           pos: new Float32Array(N.p),
@@ -168,13 +189,14 @@ export const GBLINBILD = (() => {
           uv: new Float32Array(N.t),
           col: new Float32Array(N.c),
         }),
-        mat(m)
+        m.startsWith('ln_') || !holen ? mat(m) : holen(m)
       );
-      me.castShadow = me.receiveShadow = true;
+      me.castShadow = m !== 'maschen';
+      me.receiveShadow = true;
       G.add(me);
     }
     return G;
   }
-  return { mat, torblatt, jahr, bild, M };
+  return { mat, torblatt, jahr, bild, lade, M };
 })();
 window.GBLINBILD = GBLINBILD;
