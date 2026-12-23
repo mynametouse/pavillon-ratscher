@@ -1,6 +1,7 @@
 /* natur-gaeste: the window „Gäste einladen“ (#gggaeste, viz3/src/gg/gg_gaeste_fenster.js), the marks in the plan, the bubbles over the guests' heads, the group picture. The .gg-* pieces come from gestalten.css. */
 #gggaeste{position:absolute;z-index:8;top:68px;right:12px;width:min(372px,calc(100% - 24px));max-height:calc(100% - 196px);overflow-y:auto;overscroll-behavior:contain;padding:14px;scrollbar-width:thin}
 #gggaeste[hidden]{display:none}
+body[data-gg="1"]:has(#gggaeste:not([hidden])) .toast{right:396px;max-width:min(440px,calc(100% - 744px))}
 #gggaeste button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
 #gggaeste .gg-gaeste-x{position:absolute;top:10px;right:10px}
 #gggaeste h4{display:flex;align-items:center;gap:7px;margin:0 30px 8px 0;font:700 14px/1.2 var(--f-display)}
@@ -65,3 +66,14 @@
 #gggaestebild .gg-akt{justify-content:center}
 #gggaestebild .gg-btn{color:#2b2a26;text-decoration:none}
 body[data-gggaeste] #ggwerk{display:none}
+/* a low window (a laptop at 150 %): all nine occasions, the numbers and „Einladen“ without scrolling, the lever at the bottom stays free */
+@media (max-height:720px){
+#gggaeste{max-height:calc(100% - 138px);padding-top:12px}
+#gggaeste h4{margin-bottom:0}
+#gggaeste h5{margin:8px 0 5px}
+#gggaeste .gg-gaeste-k{gap:5px}
+#gggaeste .gg-gaeste-f{grid-template-columns:18px 1fr;justify-items:start;align-content:center;align-items:center;gap:6px;min-height:40px;padding:4px 6px;text-align:left}
+#gggaeste .gg-gaeste-b{width:18px;height:18px}
+#gggaeste .gg-gaeste-kurz{margin:8px 0 0;font-size:12.5px;line-height:1.38}
+#gggaeste .gg-akt.fest{margin-top:4px;padding-top:12px}
+}

@@ -13,7 +13,19 @@ import { GBWERK } from '../../src/gbau/gb_werk.js';
 import { GBHEFT } from '../../src/gbau/gb_heft.js';
 import { VSKERN } from '../../src/vs/vs_kern.js';
 
-const PROBE = ['hochbeet', 'gartenbank', 'schuppen', 'laube', 'pergola', 'holzdeck', 'kompost', 'kies', 'grill'];
+const PROBE = [
+  'hochbeet',
+  'gartenbank',
+  'schuppen',
+  'laube',
+  'pergola',
+  'holzdeck',
+  'kompost',
+  'kies',
+  'grill',
+  'sitzplatz',
+  'sandkasten',
+];
 const FALL = new Map();
 function fall(typ, o = {}) {
   const k = typ + JSON.stringify(o);
@@ -69,6 +81,36 @@ test('the shopping list: the sum is the list’s, no timber twice, no door as a 
   assert.ok(parseFloat(pappe.menge.replace(',', '.')) >= 6.5, pappe.menge);
   // the narrow wedges under the roof come out of the boards, not out of a board of 4 m each
   assert.ok(!fall('schuppen').SP.gruppen.some(g => g.brett && g.lfm < 700), 'a board of 4 m for two pieces of 16 cm');
+});
+
+test('everything once: a table the plan builds itself, the gravel of a place, the concrete of a foundation; no board without a price', () => {
+  for (const typ of PROBE)
+    for (const z of zeilen(fall(typ).E).filter(q => q.g === 'holz'))
+      assert.ok(z.eur > 0.5 || /im Preis von/.test(z.genau), `${typ}: ${z.menge} ${z.was} – ${z.eur} €`);
+  for (const typ of ['sitzplatz', 'pergola']) {
+    const Z = zeilen(fall(typ).E);
+    assert.ok(!Z.some(z => /^Tisch und zwei Bänke/.test(z.was)), typ + ': a finished set besides its timber');
+    const tisch = Z.filter(z => /^(Balken 5 × [58]|Bretter 2,8 × 9) cm/.test(z.was));
+    assert.equal(tisch.length, 3, typ + ': ' + tisch.map(z => z.was).join(' | '));
+    assert.ok(Math.abs(tisch.reduce((s, z) => s + z.eur, 0) - 190) < 1, typ);
+  }
+  const mal = (typ, re) => zeilen(fall(typ).E).filter(z => re.test(z.was));
+  for (const typ of ['sitzplatz', 'kies']) assert.equal(mal(typ, /^Kies/).length, 1, typ);
+  assert.equal(mal('sitzplatz', /einfassung/i).length, 1);
+  for (const typ of ['holzdeck', 'grill']) assert.equal(mal(typ, /^(Zement|Schotter|Kies)/).length, 0, typ);
+  // … and what stands in the row of the foundation still has to be carried
+  assert.ok(fall('holzdeck').E.fracht.kg > 1900 && /^Kies/.test(fall('holzdeck').E.fracht.loses));
+  // as many bricks as the steps lay, bolts for every post and not only for the first
+  const K = mal('grill', /^Klinker/)[0],
+    S = fall('grill').W.schritte.find(q => q.material.some(m => /Klinker/.test(m)));
+  assert.equal(
+    parseInt(K.menge, 10),
+    parseInt(
+      S.material.find(m => /Klinker/.test(m)),
+      10
+    )
+  );
+  assert.equal(mal('pergola', /^Schlossschrauben/)[0].menge, '12');
 });
 
 test('how it gets here: weight, trips with the trailer, what is delivered', () => {
@@ -134,4 +176,24 @@ test('a drip line on a rain butt with no pump: said before it is bought', () => 
   const M = items.slice(1, 2);
   M.push({ id: 3, ...VSKERN.leitung(VSKERN.netz(M, ort), 'kalt', ['h:pumpe', 'ab'], [2, 'zu']) });
   assert.ok(!VSKERN.pruefe(VSKERN.netz(M, ort)).some(w => /hängt nur am Regenspeicher/.test(w.text)));
+});
+
+test('paths and places: stone takes longer than bark, and gravel for a garden path is tons', () => {
+  const h = (typ, belag) => {
+    const B = GBBAU.build(typ, { belag });
+    return GBPROJ.arbeit(B) / B.facts.grund;
+  };
+  assert.ok(
+    h('weg-frei', 'gras') < h('weg-frei', 'mulch') &&
+      h('weg-frei', 'mulch') < h('weg-frei', 'splitt') &&
+      h('weg-frei', 'splitt') < h('weg-frei', 'platten')
+  );
+  assert.ok(h('platz-frei', 'platten') > 2 * h('platz-frei', 'kies') - 0.2);
+  const f = { p: Array.from({ length: 11 }, (_, i) => [i * 4 - 20, Math.sin(i) * 1.5]), b: 1.3 },
+    B = GBBAU.build('weg-frei', { belag: 'splitt', f }),
+    kg = GBLISTE.rows(B).fl.reduce((s, r) => s + GBKAUF.gewicht({ was: r.bez, menge: r.m2, einheit: r.einheit }), 0);
+  assert.ok(kg > 12000 && kg < 18000, Math.round(kg) + ' kg');
+  assert.ok(GBPROJ.arbeit(B) > 30 && GBPROJ.arbeit(B) < 50, GBPROJ.arbeit(B) + ' h for forty metres');
+  // sandstone is no sand
+  assert.ok(GBKAUF.gewicht({ was: 'Decksteine Naturstein (Sandstein), 7 cm stark', menge: 6, einheit: 'm' }) > 200);
 });

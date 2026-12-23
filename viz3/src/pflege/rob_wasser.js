@@ -4,7 +4,7 @@
 // tells the clock when it may stay in bed. Micro sprinklers: small rotors on stakes that lay a fine rain over a bed.
 //   ROBWASSER.ventile(K, o)   o.kreise '4' | '6'        ROBWASSER.mast(K, o)        ROBWASSER.mikro(K, o)   o.w, o.d
 //   → { top, b, t, dreh }     what moves: 'deckel' (dreh.deckel { um, zu (degrees from open to closed) }), 'lampe' (dreh.lampe { n, ab }), 'schalen', 'fahne'
-//                             ({ um }), 'rotor', 'spruh' (dreh.koepfe [[x, y, z] …])
+//                             ({ um }), 'rotor', 'spruh' (dreh.koepfe [[x, y, z] …])      ROBWASSER.regen(koepfe, r, k) → { pos, uv }  their fine rain
 import { ROBFORM } from './rob_form.js';
 export const ROBWASSER = (() => {
   const { sin, cos, PI, max, round, floor, ceil } = Math;
@@ -516,7 +516,7 @@ export const ROBWASSER = (() => {
   }
 
   // ---------------- micro sprinklers over a bed ----------------
-  const MIKRO = { r: 0.95, h: 0.27 }; // how far they throw, how high they stand
+  const MIKRO = { r: 0.95, h: 0.58 }; // how far they throw, how high they stand: over the salad, or its leaves keep the rain to themselves
   function koepfe(o) {
     const nx = max(1, round((o.w - 0.5) / 1.15) + 1),
       ny = max(1, round((o.d - 0.7) / 1.1) + 1),
@@ -573,6 +573,70 @@ export const ROBWASSER = (() => {
       dreh: { koepfe: L.map(([x, y, h]) => [x, y + 0.045, h]), r: MIKRO.r },
     };
   }
-  return { ventile, mast, mikro, koepfe, KREISE, MIKRO, floor };
+  // The fine rain below the heads [[x, y, z] …], picture k of three that change: soft veils of mist along the arc and in them the drops. pos in the frame of
+  // the picture (y up), uv into a soft round spot (rob_leben_wasser.js fleck): solid in its middle, clear at the rim. Seen from both sides.
+  function regen(K, r, k) {
+    const pos = [],
+      uv = [],
+      wurf = (i, j) => {
+        const v = sin(i * 127.1 + j * 311.7) * 43758.5453;
+        return v - floor(v);
+      },
+      bogen = (z, f) => max(0.004, z + 0.012 + 0.64 * f * (1 - f) - (z + 0.01) * f * f),
+      // how dense → where in the spot
+      dicht = a => 0.5 + (3 + 28 * (a < 0.36 ? 1 - (0.25 * a) / 0.36 : 0.75 - 0.6 * (a - 0.36))) / 64,
+      drei = (A, B, C, a, b, c) => {
+        // prettier-ignore
+        for (const [p, u] of [[A, a], [B, b], [C, c], [A, a], [C, c], [B, b]]) {
+          pos.push(p[0], p[2], -p[1]);
+          uv.push(u, 0.5);
+        }
+      },
+      N = 11, // veils round a head
+      F = [[0.02, 0.4], [0.2, 0.34], [0.46, 0.25], [0.76, 0.13], [1, 0]], // prettier-ignore
+      klar = dicht(0);
+    K.forEach(([x, y, z], q) => {
+      for (let j = 0; j < N; j++) {
+        const n = j + q * N,
+          a = (2 * PI * (j + 0.8 * wurf(n, 31) + 0.12 * wurf(n, 51 + k))) / N, // (the veils stay, they only waver)
+          w = r * (0.7 + 0.26 * wurf(n, 37) + 0.04 * wurf(n, 57 + k)),
+          m = (0.45 + 0.55 * wurf(n, 41)) * (0.78 + 0.22 * wurf(n, 61 + k)),
+          // upright and level: from its line it grows clear to both sides
+          L = F.map(([f, d]) => {
+            const c = [x + cos(a) * w * f, y + sin(a) * w * f, bogen(z, f)],
+              h = 0.012 + 0.12 * f,
+              b = 0.012 + 0.34 * w * f;
+            return {
+              c,
+              d: dicht(d * m),
+              r: [[0, 0, h], [0, 0, -h], [-sin(a) * b, cos(a) * b, 0], [sin(a) * b, -cos(a) * b, 0]].map(e => [c[0] + e[0], c[1] + e[1], max(0.004, c[2] + e[2])]), // prettier-ignore
+            };
+          });
+        for (let i = 0; i + 1 < L.length; i++)
+          for (let e = 0; e < 4; e++) {
+            drei(L[i].c, L[i + 1].c, L[i + 1].r[e], L[i].d, L[i + 1].d, klar);
+            drei(L[i].c, L[i + 1].r[e], L[i].r[e], L[i].d, klar, klar);
+          }
+      }
+      for (let i = 0; i < 110; i++) {
+        const n = i + q * 110,
+          a = 2 * PI * wurf(n, 3 + k),
+          w = r * (0.35 + 0.65 * Math.sqrt(wurf(n, 11 + k))),
+          f = 0.04 + 0.94 * wurf(n, 23 + k),
+          l = 0.013 + 0.017 * f, // half as long as the drop is drawn: it falls while one looks
+          b = 0.0011 + 0.0011 * f,
+          P = g => [x + cos(a) * w * g, y + sin(a) * w * g, bogen(z, g)],
+          A = P(max(0, f - l / w)),
+          B = P(f + l / w),
+          d = B.map((t, i) => t - A[i]),
+          m = Math.hypot(...d) || 1,
+          s = [-sin(a) * b, cos(a) * b, 0], // across, level …
+          h = [(-cos(a) * d[2] * b) / m, (-sin(a) * d[2] * b) / m, (Math.hypot(d[0], d[1]) * b) / m]; // … and upright
+        for (const e of [s, h]) drei(A, B.map((t, i) => t + e[i]), B.map((t, i) => t - e[i]), 0.5, 0.5, 0.5); // prettier-ignore
+      }
+    });
+    return { pos, uv };
+  }
+  return { ventile, mast, mikro, regen, koepfe, KREISE, MIKRO, floor };
 })();
 if (typeof window !== 'undefined') window.ROBWASSER = ROBWASSER;

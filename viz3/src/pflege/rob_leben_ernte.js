@@ -1,7 +1,7 @@
 // ===================== v25-roboter 17: the harvest net at work (ROBERNTELEBEN) =====================
 // From July to October something falls now and then: an apple drops into the net, jumps, rolls round the trunk down the valley, along the chute and lands with a dull
 // blow among its like. Who shakes the tree gets a whole rain of them. The crate fills; full it is carried away. Only on foot and near.
-//   ROBERNTELEBEN.DA   id → { voll: 0 … 1, F: apples on their way }       .falle(id, n)   n apples at once       .schritt(dt)
+//   ROBERNTELEBEN.DA   id → { voll: 0 … 1, F: apples on their way }   .falle(id, n)  n apples at once   .schritt(dt)   .bild(id)  as on its card
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
@@ -58,7 +58,7 @@ export const ROBERNTELEBEN = (() => {
     KERN.act({
       id: 'rob:' + id,
       r: 1.9,
-      prio: 0.04,
+      prio: 2.3, // (before „anfassen“: gg/gg_griff.js)
       label: () => {
         if (PLAY.seat || P.mode !== 'walk' || (window.GGSCHAU && window.GGSCHAU.an) || !reif(T)) return null;
         if (amBaum(T)) return T.F.length + T.warte.length < 3 ? 'Am Ast rütteln' : null;
@@ -82,6 +82,7 @@ export const ROBERNTELEBEN = (() => {
   };
   const reif = T => {
     const e = PFPLAN.fuer(T.id);
+    if (T.immer) return true;
     return !!e && (e.an || !/Winterpause/.test(e.warum));
   };
   function fuellen(T) {
@@ -96,6 +97,20 @@ export const ROBERNTELEBEN = (() => {
     const T = DA.get(+id) || DA.get(id);
     if (!T) return;
     for (let i = 0; i < n; i++) T.warte.push(t + (n > 1 ? 0.15 + 2.4 * h01(nr + i, 5) : 0));
+  }
+  // for its card (tools/garten/bilder.py): the crate full, four apples on their way
+  function bild(id) {
+    const T = DA.get(+id) || DA.get(id);
+    if (!T) return;
+    T.voll = 0.9;
+    T.immer = true;
+    fuellen(T);
+    for (const [i, s] of [1.1, 1.9, 2.4, 3.2].entries()) {
+      if (!los(T)) break;
+      const f = T.F[T.F.length - 1];
+      f.t = Math.min(s + 0.2 * i, f.L[f.L.length - 1][0] - 0.3);
+    }
+    weiter(T, 0.001);
   }
   function los(T) {
     const q = T.topf.find(e => !e.visible);
@@ -162,6 +177,14 @@ export const ROBERNTELEBEN = (() => {
   }
   let takt = 0;
   function schritt(dt) {
+    for (const T of DA.values()) {
+      // (a thing with plants is built anew every week, without a word: gbau/gb_3d.js)
+      const L = GB3D.LIVE.get(T.id);
+      if (L && L !== T.L) {
+        sammeln();
+        break;
+      }
+    }
     t += dt;
     const zuFuss = P.mode === 'walk',
       neu = t > takt;
@@ -191,6 +214,6 @@ export const ROBERNTELEBEN = (() => {
   KERN.tick(dt => {
     if (DA.size) schritt(dt);
   }, 'pflege/rob_leben_ernte');
-  return { DA, schritt, sammeln, falle };
+  return { DA, schritt, sammeln, falle, bild };
 })();
 window.ROBERNTELEBEN = ROBERNTELEBEN;

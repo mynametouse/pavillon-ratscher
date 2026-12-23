@@ -22,7 +22,8 @@ test('a plan from before is untouched: no new option without a wish, the same pr
     for (const k of [...GBBDAT.KEYS, 'budget']) assert.ok(!(k in GBKAT.opts(T.id, {})), T.id + ' ' + k);
   // the prices without a budget (v25-praxis, 23.12.2026: 11 to 47 % higher than the day before – gravel, screws, underlay and paint of the steps are counted
   // now instead of 8 % for all of them: gbau/gb_kauf.js; v25-sinn: a roof with two gutters has two downpipes and two rain butts, the flue of a sauna with a
-  // saddle roof ends 40 cm above the ridge)
+  // saddle roof ends 40 cm above the ridge; v25-praxis, 09:15: the table the plan of a pergola builds has its timber in the price, every post its bolts, the
+  // stone floor of a glass house the boards under it)
   const VOR = {
     laube: 3340,
     'laube-veranda': 4760,
@@ -34,14 +35,14 @@ test('a plan from before is untouched: no new option without a wish, the same pr
     'sauna-veranda': 6410,
   };
   Object.assign(VOR, {
-    gewaechshaus: 3500,
-    orangerie: 5210,
-    pergola: 560,
-    sitzpavillon: 1660,
-    'anbau-vordach': 990,
-    'anbau-veranda': 2330,
+    gewaechshaus: 3650,
+    orangerie: 5440,
+    pergola: 800,
+    sitzpavillon: 1850,
+    'anbau-vordach': 1020,
+    'anbau-veranda': 2430,
   });
-  Object.assign(VOR, { 'anbau-raum': 2900, 'anbau-wintergarten': 3750, holzlager: 700 });
+  Object.assign(VOR, { 'anbau-raum': 2900, 'anbau-wintergarten': 3750, holzlager: 740 });
   for (const [typ, e] of Object.entries(VOR)) assert.equal(preis(typ, {}), e, typ);
   // and no row of theirs is taken for one of the new ones
   for (const T of GBKAT.TYPEN)

@@ -780,7 +780,7 @@ export const GBWKLEIN = (() => {
           'Glatt gehobelte Bretter nehmen. Nass sind sie wie Eis, geriffelte oder sägeraue geben Halt.',
           'Einen festen Haltegriff daneben anbringen.',
           [AS, WW, 'Schleifklotz'],
-          ['Terrassendielen und Kantholz', 'Edelstahlschrauben']
+          ['Terrassendielen und Kantholz', 'rund 40 Edelstahlschrauben 5 × 60']
         ),
         2,
         (X, T) =>
@@ -1081,12 +1081,12 @@ export const GBWKLEIN = (() => {
       1,
       S(
         'Das Podest legen',
-        `Zuerst die unteren drei Hölzer flach auf den Schotter, obenauf die zwei querliegenden, zusammen ${cm(hk)} hoch. Mit langen Schrauben verbinden. So passt später die Gießkanne unter den Hahn.`,
+        `Zuerst die unteren drei Hölzer flach auf den Schotter, obenauf die zwei querliegenden, zusammen ${cm(hk)} hoch. An jeder Kreuzung mit zwei langen Schrauben verbinden. So passt später die Gießkanne unter den Hahn.`,
         'Die Wasserwaage liegt längs, quer und über beide Diagonalen gerade. Was hier schief ist, steht später erst recht schief.',
         'Hohlblocksteine hochkant stapeln. Sie brechen ohne Vorwarnung, massives Holz oder Beton trägt sicher.',
         'Nicht höher bauen als nötig. Ein voller Tank, der kippt, erdrückt einen Menschen.',
         [WW, AS, 'Gummihammer'],
-        [`${Kh.length} Kanthölzer`, 'Holzbauschrauben 8 × 240']
+        [`${Kh.length} Kanthölzer`, '12 Holzbauschrauben 8 × 240'] // v25-praxis: two at each of the six crossings
       ),
       2,
       (X, T) => {
@@ -2132,7 +2132,10 @@ export const GBWKLEIN = (() => {
         'Gleich zum Fest kräftig einheizen. Das Wasser in den Fugen wird zu Dampf und sprengt sie.',
         'Ein Eimer Sand oder Wasser steht daneben. Glut nie in die Mülltonne, sie glimmt noch am nächsten Tag.',
         ['Feuerzange', 'Eimer Wasser'],
-        [...(Ab.length ? [`1 Lärchenplatte 4 cm dick, ${cm(hv(Ab)[1] - hv(Ab)[0])}`] : []), 'trockenes Buchenholz']
+        [
+          ...(Ab.length ? [`Bohlen 4 cm aus Lärche, ${cm(hv(Ab)[1] - hv(Ab)[0])}`, '2 Leisten 4 × 4 cm'] : []),
+          'trockenes Buchenholz',
+        ] // v25-praxis
       ),
       2,
       (X, T) => {

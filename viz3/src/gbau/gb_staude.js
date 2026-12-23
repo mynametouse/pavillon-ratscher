@@ -190,6 +190,7 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
   RE_Direct_Physical( l, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
   reflectedLight.directDiffuse += saturate( - dot( geometryNormal, l.direction ) ) * l.color * BRDF_Lambert( stDurch );
 }
+#define PAV_DURCH
 #undef RE_Direct
 #define RE_Direct RE_Direct_Staude
 `;

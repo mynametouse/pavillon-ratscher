@@ -898,7 +898,9 @@ export const HTEE = (() => {
       D.buchOffen([tx + tl / 2 + 0.3, ty - 0.56, ZF + 0.008], -24, 'tanne');
       D.fertig('Sitzkissen');
       // light: a globe of paper over the table, a floor lamp of paper beside the niche
-      D.pendel([tx, ty, zW - 0.036], 0.34, 'papier', 0.2, 'ball');
+      // (v25-sinn: on a batten where one runs over the table, else on the boards)
+      const zL = stellen(-hw + 0.3, hw - 0.3, 0.46).some(x => Math.abs(x - tx) < 0.05) ? zW - 0.036 : zW - 0.01;
+      D.pendel([tx, ty, zL], 0.34 + zL - zW + 0.036, 'papier', 0.2, 'ball');
       D.bei([nx + 0.36, -yi + 0.17, ZF + 0.006], 8, () => {
         const a = 0.1,
           h = 0.46;
@@ -1308,7 +1310,7 @@ export const HTEE = (() => {
           achten: 'Beide Diagonalen im Raum sind gleich lang.',
           fehler: 'Die Holznägel zu früh setzen. Danach lässt sich nichts mehr ausrichten.',
           werkzeug: ['Lot', 'Holzhammer', WW, 'Latten'],
-          material: ['Stützen 12 × 12 cm', 'Stützen 10 × 10 cm', 'Holznägel'],
+          material: ['Stützen 12 × 12 cm', 'Stützen 10 × 10 cm', 'Holznägel, zwei je Zapfen'],
           min: 420,
           leute: 3,
           aus: [['Stütze', 'Stütze']],
@@ -1372,7 +1374,7 @@ export const HTEE = (() => {
           fehler: 'Verzinkte Nägel nehmen. Lärche wird davon schwarz; Edelstahl ist richtig.',
           sicher: 'Nasse Schindeln sind glatt: Dachleiter einhängen und sichern.',
           werkzeug: ['Schindelhammer', 'Dachleiter', 'Schnur'],
-          material: ['Lärchenschindeln', 'Edelstahlnägel', 'Gratbretter'],
+          material: ['Lärchenschindeln', 'Edelstahlnägel, zwei je Schindel', 'Gratbretter'],
           min: 1440,
           art: 'legen',
           aus: [

@@ -67,14 +67,22 @@ window.HAERTE = (() => {
   const EGAL =
     /Datei fehlt|village materials missing|Failed to load resource|Figur|fetch for|pointer lock|Pointer Lock|play\(\) request|AudioContext|GPU stall|kein Ton/i;
   // ---------------------------------------------------------------- the state ----------------------------------------------------------------
+  // (by what is in it: the same options written down in another order are the same thing)
+  const sortiert = (k, v) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort((a, b) => (a[0] < b[0] ? -1 : 1)))
+      : v;
   const stand = () =>
-    JSON.stringify([
-      GBAU.state.items,
-      GBAU.state.best || {},
-      (GPLAN.plannedGet ? GPLAN.plannedGet() : []).map(e => [e.id, +e.x.toFixed(3), +e.y.toFixed(3), e.jahr]),
-      // the garden of today put right (a tree added, felled, a shed moved): saved by itself, on the same „Rückgängig“
-      SITEPLAN.siteState(),
-    ]);
+    JSON.stringify(
+      [
+        GBAU.state.items,
+        GBAU.state.best || {},
+        (GPLAN.plannedGet ? GPLAN.plannedGet() : []).map(e => [e.id, +e.x.toFixed(3), +e.y.toFixed(3), e.jahr]),
+        // the garden of today put right (a tree added, felled, a shed moved): saved by itself, on the same „Rückgängig“
+        SITEPLAN.siteState(),
+      ],
+      sortiert
+    );
   const erst = (a, b) => {
     let i = 0;
     while (i < a.length && a[i] === b[i]) i++;
@@ -208,6 +216,18 @@ window.HAERTE = (() => {
         })
       );
   }
+  // Esc as a person presses it: with nothing in the hand and nothing chosen it opens the game's menu, and Esc closes that again
+  async function escTaste() {
+    taste('Escape');
+    await ruhe(1);
+    if (!HUD.open) return;
+    taste('Escape');
+    await ruhe(1);
+    if (HUD.open) {
+      fund('Menü geht mit Esc nicht zu', 'nach Esc');
+      HUD.setMenu(false);
+    }
+  }
   const klick = e => {
     if (typeof e === 'string') e = q(e);
     if (e) e.click();
@@ -240,7 +260,7 @@ window.HAERTE = (() => {
   let RUHIG = null;
   // what belongs to a view (the small map on foot, the plan's scale) and hints that go by themselves: no windows
   const NEBENHER =
-    /toast|hint|npcsub|winote|ggeig|gghin|ggwerk|gggriff|qtrack|ortinfo|gg-ansicht-mini|topsvg|topscale|sitebar|widaten|stancetag|ggleben/i;
+    /toast|hint|npcsub|winote|ggeig|gghin|ggwerk|gggriff|qtrack|ortinfo|gg-ansicht-mini|topsvg|topscale|sitebar|widaten|geoattr|stancetag|ggleben/i;
   // back to the plain workplace: nothing in the hand, nothing chosen, no window – with Esc alone, as a person would do it
   async function esc(wo, max = 7) {
     const fertig = () =>
@@ -403,12 +423,19 @@ window.HAERTE = (() => {
     return L;
   }
   async function regal(fach, ort) {
-    const k = q(`#ggbib .gg-regale [data-fach="${fach}"]`);
+    const k = q(`#ggbib .gg-regale [data-fach="${fach}"]`),
+      // (a slow browser writes the shelf a few pictures later: nothing is read before it stands there)
+      steht = async f => {
+        for (let i = 0; i < 60 && !f(); i++) await bildDa();
+      };
     if (!k) return fund('Regal fehlt', fach);
     klick(k);
     await ruhe(1);
+    await steht(() => q('#ggbib').dataset.fach === fach);
+    await ruhe(1);
     if (ort && GG.bibliothek.fachId === 'dinge') {
       klick(`#ggbib .gg-ort [data-ort="${ort}"]`);
+      await steht(() => !!q(`#ggbib .gg-ort [data-ort="${ort}"].on`));
       await ruhe(1);
     }
     if (GG.bibliothek.gruppe) {
@@ -425,7 +452,19 @@ window.HAERTE = (() => {
     if (!g) return;
     const h = () => qa('#ggbib .gg-liste h5[data-gruppe]').find(e => e.dataset.gruppe === g);
     if (!h()) await regal(fach, ort);
-    if (!h()) return fund('Gruppe fehlt', fach + ' / ' + g);
+    for (let i = 0; i < 60 && !h(); i++) await bildDa();
+    if (!h())
+      return fund(
+        'Gruppe fehlt',
+        fach + ' / ' + g,
+        JSON.stringify([
+          ort,
+          GG.bibliothek.fachId,
+          (q('#ggbib .gg-ort .on') || {}).textContent,
+          (q('#ggbib input') || {}).value,
+          qa('#ggbib .gg-liste h5[data-gruppe]').map(e => e.dataset.gruppe),
+        ])
+      );
     if (h().classList.contains('zu')) {
       klick(h());
       await ruhe(1);
@@ -435,6 +474,7 @@ window.HAERTE = (() => {
     if (GG.bibliothek.fachId !== e.fach || (e.ort && !q(`#ggbib .gg-ort [data-ort="${e.ort}"].on`)))
       await regal(e.fach, e.ort);
     await gruppe(e.fach, e.ort, e.gruppe);
+    for (let i = 0; i < 60 && !karten(e.gruppe)[e.i]; i++) await bildDa();
     const c = karten(e.gruppe)[e.i];
     return c && e.auch ? q('.gg-auch', c) : c;
   }
@@ -531,8 +571,8 @@ window.HAERTE = (() => {
           await ruhe(1);
           pruefe(wo + ' ' + name(e) + ' = ' + w);
           // (what was not a number is written over two pictures later: gg/gg_rahmen.js)
-          for (let i = 0; i < 12 && !(parseFloat((finde(q('#ggeig'), k) || {}).value) >= lo - 1e-6); i++)
-            await bildDa();
+          const gilt = v => v >= lo - 1e-6 && v <= hi + 1e-6;
+          for (let i = 0; i < 12 && !gilt(parseFloat((finde(q('#ggeig'), k) || {}).value)); i++) await bildDa();
           const g = finde(q('#ggeig'), k);
           // (the field shows a number inside its limits again; one with a word in it, „eigene Summe“, may be empty)
           if (g && Number.isFinite(lo) && Number.isFinite(hi) && !(g.value === '' && g.placeholder)) {
@@ -548,14 +588,24 @@ window.HAERTE = (() => {
         }
       } else if (e.localName === 'select') {
         for (const o of qa('option', e).slice(0, 4)) {
-          const f = finde(q('#ggeig'), k);
+          const f = finde(q('#ggeig'), k),
+            v0 = stand();
           if (!f) break;
           f.value = o.value;
           f.dispatchEvent(new Event('change', { bubbles: true }));
           await ruhe(1);
           pruefe(wo + ' ' + name(e) + ' = ' + o.value);
+          if (stand() !== v0) await rund(v0, wo + ' ' + name(e) + ' = ' + o.value, true); // (each choice is a step)
         }
       } else e.click();
+      // (worked out for a moment, then every machine stands elsewhere: a person sees that and waits)
+      if (e.dataset.gw === 'gut')
+        for (
+          let i = 0;
+          i < 150 && stand() === vor && !H.gesagt().some(t => /Reihenfolge der Arbeit|schon gut/.test(t));
+          i++
+        )
+          await warte(100);
       await ruhe(1);
       const ms = performance.now() - t0;
       if (ms > 1500) H.teuer.push([Math.round(ms), wo + ' ' + name(e)]);
@@ -633,8 +683,7 @@ window.HAERTE = (() => {
       return void fund('lässt sich auch im Haus nicht setzen', wo, n0 + ' → ' + liste().length);
     K.haus = 1;
     await rund(v0, 'ins Haus setzen: ' + wo);
-    taste('Escape');
-    await ruhe(1);
+    await escTaste();
     const i = liste().findIndex((e, j) => j === liste().length - 1 && e.d === d);
     if (i < 0) return void fund('steht nicht als Letztes in der Liste', wo);
     const wahl = async () => {
@@ -701,12 +750,8 @@ window.HAERTE = (() => {
         if (!K.gesagt) fund('lässt sich nicht setzen, und niemand sagt warum', wo, K.art);
         if (GG.armiert && GG.armiert.art === 'moebel') await imHaus(ort, wo, opt, K);
       }
-      taste('Escape');
-      await ruhe(1);
-      if (GG.armiert) {
-        taste('Escape');
-        await ruhe(1);
-      }
+      await escTaste();
+      if (GG.armiert) await escTaste();
       if (GG.armiert) fund('bleibt nach zweimal Esc in der Hand', wo);
     } else if (stand() !== leer) {
       await lande();
@@ -865,6 +910,18 @@ window.HAERTE = (() => {
     return { wo, war, n, geaendert: stand() !== vor };
   }
   // what is alive: scene objects, geometries, textures, programs, listeners
+  // … and where it hangs: the things of the scene by the first two names above them (what has grown tells who keeps it)
+  function wovon() {
+    const M = {};
+    for (const a of GAME.scene.children)
+      for (const b of a.children.length > 3 ? a.children : [a]) {
+        let n = 0;
+        b.traverse(() => n++);
+        const k = ((a.name || a.type) + ' / ' + (b === a ? '' : b.name || b.type)).replace(/\d+/g, '#');
+        M[k] = (M[k] || 0) + n;
+      }
+    return M;
+  }
   function zaehl() {
     let n = 0,
       netze = 0;
@@ -935,6 +992,7 @@ window.HAERTE = (() => {
     erst,
     offen,
     zaehl,
+    wovon,
     fund,
     tu,
     item,
@@ -948,5 +1006,7 @@ window.HAERTE = (() => {
     sichtbar,
   });
   Object.defineProperty(H, 'ruhig', { get: () => RUHIG });
+  // what stands open and is a window
+  H.rest = () => [...offen()].filter(k => !(RUHIG && RUHIG.has(k)) && !NEBENHER.test(k));
   return H;
 })();

@@ -85,10 +85,10 @@ export const FFORM = (() => {
   }
   // oiled: the colour the grain is laid over
   const FARBE = {
-    oben: [0.94, 0.86, 0.75],
-    rille: [0.84, 0.76, 0.65],
-    rand: [0.86, 0.78, 0.67],
-    unten: [0.88, 0.8, 0.69],
+    oben: [0.86, 0.75, 0.61],
+    rille: [0.77, 0.66, 0.53],
+    rand: [0.8, 0.69, 0.56],
+    unten: [0.84, 0.73, 0.6],
   };
   function netz(B) {
     const L = profil(B),

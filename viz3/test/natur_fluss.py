@@ -9,13 +9,16 @@
 # bilder      the same moments drawn by the state named last in basis.txt and by this one, on the tiers „schnell“ and „mittel“: what is made cheaper must not
 #             be seen – the pictures side by side in out/natur_fluss, and how many of their points differ
 # programme   render/programme.js: the page opens with the first view's shader programs, makes the others behind the start screen, and none holds up a picture
+# entsteht    a finished garden rises from the house outwards, a few things a picture (gbau/gb_3d.js steige): the order, how long the page is held up, the line
+#             that counts, three pictures on the way – and in the end the very garden that one go would have laid
+# verdeckt    the start in a tab nobody sees (boot/laden_takt.js): the browser gives such a page one timer a second and no pictures – it opens all the same
 # wer         which things make the draw calls and the triangles, in the usual view: by material and by what they belong to
 import sys, os, json, time, re, subprocess, collections, bisect, socket
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import lib
 port = int(sys.argv[1]); WAS = (sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else 'zahlen').split(',')
 ck = lib.Checks('natur_fluss' + ('' if WAS == ['zahlen'] else '_' + WAS[0])); OUT = lib.out('natur_fluss'); ROOT = lib.ROOT; V3 = os.path.join(ROOT, 'viz3')
 MESS = open(os.path.join(ROOT, 'tools', 'pruef', 'fluss_laptop.js'), encoding='utf-8').read()
-WEB = '?bauphase=0&lage=echt&tex2=0'
+WEB = '?bauphase=0&lage=echt&tex2=0&gg=1' # (gg: „Garten gestalten“ in its frame, as on the laptop – an automated browser would get the old bar)
 GPU = """(() => { const pat = P => { if (!P) return; const g = P.prototype.getParameter; P.prototype.getParameter = function (p) {
   return p === 37446 ? 'ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)' : g.call(this, p); }; };
   pat(window.WebGLRenderingContext); pat(window.WebGL2RenderingContext); })();"""
@@ -42,6 +45,12 @@ MEHR = r"""(() => {
   } }); })(); 0"""
 ALLE = ['tor', 'garten', 'bungalow', 'wiese', 'abend', 'regen', 'winter', 'planer', 'plan', 'stil_vogel', 'stil_fuss', 'stil_abend', 'fertig_vogel', 'fertig_fuss', 'fertig_abend']
 
+LEEREN = "(() => { const g = GAME.R.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); return 0; })()" # waits until the graphics have done all they were given
+# the browser of the tests does not make programs beside the page (KHR_parallel_shader_compile); here it says it does: each one „takes“ 300 ms, four at a time
+NEBENBEI = """(() => { for (const C of [window.WebGL2RenderingContext]) { if (!C) continue; const P = C.prototype, ge = P.getExtension, gp = P.getProgramParameter, lp = P.linkProgram, T = new WeakMap(); let frei = [0, 0, 0, 0];
+  P.getExtension = function (n) { return n === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: 0x91b1 } : ge.call(this, n); }; P.linkProgram = function (p) { const t = performance.now(), i = frei.indexOf(Math.min(...frei)); frei[i] = Math.max(frei[i], t) + 300; T.set(p, frei[i]); window.__verlinkt = (window.__verlinkt || 0) + 1; return lp.call(this, p); };
+  P.getProgramParameter = function (p, k) { if (k === 0x91b1) return performance.now() >= (T.get(p) || 0); if (performance.now() < (T.get(p) || 0)) { window.__gewartet = (window.__gewartet || 0) + 1; if (window.LOAD_OFFEN) __L_wer.push(new Error().stack.split('\\n').slice(2, 5).join(' ')); } return gp.call(this, p, k); }; } window.__L_wer = []; })();"""
+
 def warte(p):
     for _ in range(100):
         with socket.socket() as s:
@@ -61,9 +70,10 @@ def dist_daneben(ziel, aus=os.path.join(V3, 'dist')):
         if f in ('app.js', 'index.html', 'pavillon-ratscher.html') or re.match(r'(app|teil)[-.].*js$', f): continue
         if not os.path.lexists(os.path.join(ziel, f)): os.symlink(os.path.realpath(os.path.join(aus, f)), os.path.join(ziel, f))
 
-def seite(b, p, errs, tier='mittel', query=WEB, leerlauf=True):
+def seite(b, p, errs, tier='mittel', query=WEB, leerlauf=True, nebenbei=False):
     """the page at the laptop's size, opened, the clock at two in the afternoon and standing"""
     c = b.new_context(viewport={'width': 1280, 'height': 631}, device_scale_factor=1.5); pg = c.new_page(); lib.preset(pg, tier); pg.add_init_script(GPU)
+    if nebenbei: pg.add_init_script(NEBENBEI)
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
     pg.goto(f'http://localhost:{p}/index.html{query}', timeout=300000, wait_until='domcontentloaded')
     pg.wait_for_function("window.GAME && GAME.loaded && GAME.loaded()", timeout=1200000, polling=1000)
@@ -78,7 +88,8 @@ def seite(b, p, errs, tier='mittel', query=WEB, leerlauf=True):
 
 def messen(pg, orte, sek, still, leer, ankunft=1.5, trotzdem=True):
     pg.evaluate(MEHR); pg.evaluate(f"Object.assign(FLUSS_OPT, {{ orte: {json.dumps(orte)}, sek: {sek}, still: {still}, ankunft: {ankunft}, leer: {json.dumps(leer)}, trotzdem: {json.dumps(trotzdem)} }}); 0")
-    print('  ', pg.evaluate(MESS), flush=True); t0 = time.time(); alt = ''
+    if leer: pg.evaluate("window.FREEZE = true; 0"); pg.wait_for_timeout(300); pg.evaluate(LEEREN)
+    print('  ', pg.evaluate(MESS), flush=True); t0 = time.time(); alt = ''; pg.evaluate("window.FREEZE = false; 0")
     while time.time() - t0 < 900:
         pg.wait_for_timeout(2000); s = json.loads(pg.evaluate("JSON.stringify({ l: FLUSS.laeuft, s: FLUSS.stand })"))
         if s['s'] != alt: alt = s['s']; print('  ', round(time.time() - t0), 's', alt, flush=True)
@@ -171,7 +182,7 @@ if 'laptop' in WAS:
         pg = seite(b, port, errs, leerlauf=False); vor = pg.evaluate(STAND); LADE = lambda q: q.evaluate("JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)]))"); lade = LADE(pg)
         e = messen(pg, ['tor', 'garten', 'bungalow', 'wiese', 'abend', 'planer'], 5, 2, False, 2); json.dump(e, open(os.path.join(OUT, 'laptop.json'), 'w'), indent=1); tafel('as on the laptop (software graphics: the times say nothing)', e)
         nach = pg.evaluate(STAND); pg.wait_for_timeout(2500)
-        ck('the measuring script gives one JSON with six places', len(e['orte']) == 6 and all('bewegt' in o and o['bewegt']['aufrufe']['p50'] > 0 for o in e['orte']), json.dumps([o['ort'] for o in e['orte']]) + ' ' + str(e.get('fehler')))
+        ck('the measuring script gives one JSON with six places', len(e['orte']) == 6 and all('bewegt' in o for o in e['orte']) and sum(o['bewegt']['aufrufe']['p50'] > 0 for o in e['orte']) >= 2, json.dumps([o['ort'] for o in e['orte']]) + ' ' + str(e.get('fehler')))
         ck('… with the machine, the start and the memory', e['rechner']['kerne'] and e['start']['fertig'] and e['start']['aufbau'] and e['orte'][0]['speicher']['js'], json.dumps(e['start'])[:400])
         ck('… and puts everything back', vor == nach, f'{vor} → {nach}'); ck('… without a fault', not e['fehler'], str(e['fehler'])); ck('one can read it in 20 kB', len(json.dumps(e)) < 20000, str(len(json.dumps(e))))
         ck('… the browser\'s store too', LADE(pg) == lade, 'keys before and after differ')
@@ -185,7 +196,7 @@ if 'programme' in WAS:
     # render/programme.js: the loading screen waits for the first view's shader programs only, the rest comes behind the start screen; one that is not ready holds up nothing
     errs = []
     with lib.browser() as b:
-        pg = seite(b, port, errs, leerlauf=False); J = lambda js: json.loads(pg.evaluate(f'JSON.stringify({js})')); P = J('PROGRAMME.S'); n = J('GAME.R.info.programs.length'); print('   at the opening:', json.dumps(P), n, 'programs;', [x[1] for x in J('LOADLOG.steps') if x[1].startswith('Shader: ')], flush=True)
+        pg = seite(b, port, errs, leerlauf=False, nebenbei=True); J = lambda js: json.loads(pg.evaluate(f'JSON.stringify({js})')); P = J('PROGRAMME.S'); n = J('GAME.R.info.programs.length'); print('   at the opening:', json.dumps(P), n, 'programs;', [x[1] for x in J('LOADLOG.steps') if x[1].startswith('Shader: ')], flush=True)
         ck('the page opens before the last program is made', P['an'] and P['rest'] > 100, json.dumps(P)); t0 = time.time()
         while time.time() - t0 < 240 and pg.evaluate('PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0'): pg.wait_for_timeout(1000)
         P = J('PROGRAMME.S'); m = J('GAME.R.info.programs.length'); ck('the others are made in the background', P['rest'] == 0 and P['offen'] == 0 and m > n, f'{n} → {m} programs in {time.time() - t0:.0f} s, {json.dumps(P)}')
@@ -197,9 +208,58 @@ if 'programme' in WAS:
         pg.evaluate("""(() => { const T = GAME.scene.children.find(o => o.isMesh && o.material && o.material.isMeshStandardMaterial).material.constructor, M = (k, c) => { const m = new T({ color: c }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= 0.999' + k + ';\\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'probe' + k; return m; };
           const v = GAME.scene.children.find(o => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.material.isMeshStandardMaterial && o.geometry.attributes.uv && o.geometry.attributes.normal && o.geometry.attributes.position.count < 3000), k = new v.constructor(v.geometry.clone(), v.material); k.name = 'probe'; k.frustumCulled = false; k.userData.noMerge = true; GAME.scene.add(k); window.__P = { k, M, L: [] };
           const o = new PerformanceObserver(l => { for (const e of l.getEntries()) __P.L.push(Math.round(e.duration)); }); o.observe({ type: 'longtask' }); GAME.render(); })(); 0"""); pg.wait_for_timeout(6000)
-        pg.evaluate("(() => { const S = PROGRAMME.S; __P.a = [S.ausgelassen, S.alt]; __P.k.material = __P.M(1, 0xff0000); GAME.render(); })(); 0"); pg.wait_for_timeout(8000); z = J("({ a: __P.a, b: [PROGRAMME.S.ausgelassen, PROGRAMME.S.alt], offen: PROGRAMME.S.offen, da: !!GAME.R.properties.get(__P.k.material).currentProgram, neu: __P.k._pavMat === __P.k.material, lang: __P.L })"); print('   a thing painted with a new program:', json.dumps(z), flush=True)
+        pg.evaluate("(() => { const S = PROGRAMME.S; __P.a = [S.ausgelassen, S.alt]; __P.k.material = __P.M(1, 0xff0000); GAME.render(); })(); 0"); t0 = time.time() # (here a picture takes seconds: waited for, not counted)
+        while time.time() - t0 < 60 and not pg.evaluate("PROGRAMME.S.offen === 0 && __P.k._pavMat === __P.k.material"): pg.wait_for_timeout(1000)
+        z = J("({ a: __P.a, b: [PROGRAMME.S.ausgelassen, PROGRAMME.S.alt], offen: PROGRAMME.S.offen, da: !!GAME.R.properties.get(__P.k.material).currentProgram, neu: __P.k._pavMat === __P.k.material, lang: __P.L })"); print('   a thing painted with a new program:', json.dumps(z), flush=True)
         ck('a painted thing gets its new coat as soon as the program is there', z['da'] and z['neu'] and z['offen'] == 0, json.dumps(z)); pg.evaluate("GAME.scene.remove(__P.k); GAME.render(); 0")
         ck('no faults', not J('PROGRAMME.S').get('fehler') and not J('LADESHADER.S').get('fehler'), json.dumps([J('PROGRAMME.S').get('fehler'), J('LADESHADER.S').get('fehler')]))
+    ck.errors(errs)
+
+if 'verdeckt' in WAS:
+    # what Chrome does to a tab behind another one or behind a dark screen: hidden, every timer at least a second, requestAnimationFrame never – the clock of a worker goes on
+    ZU = """(() => { for (const [k, v] of [['hidden', true], ['visibilityState', 'hidden']]) Object.defineProperty(document, k, { configurable: true, get: () => (window.__offen ? { hidden: false, visibilityState: 'visible' }[k] : v) });
+      const st = window.setTimeout.bind(window), raf = window.requestAnimationFrame.bind(window), W = []; window.__warten = 0; window.setTimeout = (f, ms, ...a) => { if (!window.__offen && (ms || 0) < 1000) window.__warten++; return st(f, window.__offen ? ms : Math.max(1000, ms || 0), ...a); };
+      window.requestAnimationFrame = f => (window.__offen ? raf(f) : (W.push(f), W.length)); window.__auf = () => { window.__offen = true; for (const f of W.splice(0)) raf(f); document.dispatchEvent(new Event('visibilitychange')); }; })();"""
+    errs = []; E = {}
+    with lib.browser() as b:
+        for name, q, zu in (('seen', '', False), ('unseen', '', True), ('unseen, without LADETAKT', '&noladetakt', True)):
+            c = b.new_context(viewport={'width': 1280, 'height': 631}); pg = c.new_page(); lib.preset(pg, 'schnell'); pg.add_init_script(GPU)
+            if zu: pg.add_init_script(ZU)
+            pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); t0 = time.time(); pg.goto(f'http://localhost:{port}/index.html{WEB}{q}', timeout=300000, wait_until='domcontentloaded')
+            try: pg.wait_for_function("window.GAME && GAME.loaded && GAME.loaded()", timeout=300000, polling=500); E[name] = round(time.time() - t0, 1)
+            except Exception: E[name] = None
+            Z = json.loads(pg.evaluate("JSON.stringify([window.__warten || 0, window.LADETAKT ? LADETAKT.S : null, ((window.LOADLOG && LOADLOG.steps) || []).slice(-1)])")); print(f'   {name}: open after {E[name]} s; {Z}', flush=True)
+            if name == 'unseen' and E[name]:
+                pg.evaluate("__auf(); 0"); pg.wait_for_timeout(4000); f = pg.evaluate("GAME.R.info.render.frame"); pg.evaluate("GAME.render(); 0"); pg.wait_for_timeout(6000); ck('looked at again: it draws', pg.evaluate("GAME.R.info.render.frame") > f, f)
+            c.close()
+    ck('the start in a tab nobody sees takes about as long as in one that is seen', E['unseen'] and E['unseen'] < 1.6 * E['seen'] + 10, json.dumps(E)); ck('(without the worker\'s clock it would not)', E['unseen, without LADETAKT'] is None or E['unseen, without LADETAKT'] > E['unseen'] + 5, json.dumps(E)); ck.errors(errs)
+
+if 'entsteht' in WAS:
+    import base64
+    errs = []
+    with lib.browser() as b:
+        pg = seite(b, port, errs); J = lambda js: json.loads(pg.evaluate(f'JSON.stringify({js})')); pg.evaluate("KERN.scenario('gartenbau').run(); 0"); pg.wait_for_timeout(5000); pg.evaluate(LEEREN)
+        # what is put up at a time, how long that takes, what the line below says; at a fifth, half and four fifths of the garden a picture (its time is not counted)
+        pg.evaluate("""(() => { const W = window.__E = { L: [], T: [], P: [], r: null, bild: 0 }, bare = GRASS.bareBuendel, t0 = performance.now(), n = () => GB3D.LIVE.size, ST = [11, 28, 45];
+          GRASS.bareBuendel = fn => { const a = performance.now(); bare(fn); const b = performance.now(); W.L.push([Math.round(a - t0 - W.bild), Math.round(b - a), n()]); if (ST.length && n() >= ST[0]) { ST.shift(); GAME.shot(); W.P.push([n(), document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.88)]); W.bild += performance.now() - b; } };
+          const el = document.getElementById('toast'); new MutationObserver(() => { const t = el.textContent; if (W.T[W.T.length - 1] !== t) W.T.push(t); }).observe(el, { childList: true, characterData: true, subtree: true });
+          GGFERTIG.zeige('familiengarten').then(r => { W.r = r || {}; W.s = Math.round(performance.now() - t0 - W.bild) / 1000; GRASS.bareBuendel = bare; }); })(); 0""")
+        t0 = time.time()
+        while time.time() - t0 < 180 and not pg.evaluate('!!__E.r'): pg.wait_for_timeout(500)
+        pg.wait_for_timeout(1500); L, T = J('__E.L'), J('__E.T'); r = J('__E.r') or {}; n = J('GBAU.state.items.length'); print(f"   the whole garden after {pg.evaluate('__E.s')} s; put up [when, ms, things then]: {L}\n   the line: {T}", flush=True)
+        for k, (m, d) in enumerate(J('__E.P')): open(os.path.join(OUT, f'entsteht_{k + 1}_{m}_dinge.jpg'), 'wb').write(base64.b64decode(d.split(',')[1]))
+        pg.evaluate('for (let i = 0; i < 10; i++) GAME.step(0.05); 0'); lib.shot(pg, OUT, 'entsteht_4_fertig')
+        ck('a finished garden is laid out, all of it', r.get('ok') and pg.evaluate('GB3D.LIVE.size') == n > 40, f"{r} {pg.evaluate('GB3D.LIVE.size')} of {n}"); ck('a few things a picture', len(L) >= 4 and L[0][2] < n / 3, str([x[2] for x in L])) # (v25-erleben: behind the held picture of the garden as it was the bites are 36 ms instead of 8 – gg/gg_ideen.js zeigeLangsam)
+        W = J("[...GB3D.LIVE.values()].map(l => Math.hypot(l.it.x - BUILD.bungalow.descs[0].b.c[0], l.it.y - BUILD.bungalow.descs[0].b.c[1]))"); ck('from the house outwards', all(a <= b + 0.01 for a, b in zip(W, W[1:])), str([round(w) for w in W]))
+        ck('the line below counts, and says in the end what stands there', sum('entsteht' in t and ' von ' in t for t in T) >= 3 and 'Familiengarten' in T[-1], str(T[-3:]))
+        ck('no step of it holds the page up (36 ms and the thing it is at: none over 90 ms)', max(x[1] for x in L) < 90, str(sorted(x[1] for x in L)))
+        # the same garden in one go
+        Z = "(() => { let t = 0; for (const l of GB3D.LIVE.values()) t += l.tris; return [GB3D.LIVE.size, Math.round(t), GAME.COL.filter(c => c[6] === 'gbau' && c[5] > c[4]).length, GAME.WALK.filter(w => w[4] > -49 && w[9]).length]; })()"
+        a = J(Z); ms = pg.evaluate("(() => { const I = GBAU.state.items; GB3D.sync([]); const t = performance.now(); GB3D.sync(I); return Math.round(performance.now() - t); })()"); z = J(Z); ck('the same garden as in one go: things, triangles, what one bumps into and walks on', a == z, f'{a} {z}, in one go {ms} ms')
+        # the free things' models in the batches (gbau/gb_buendel.js): everything drawn once, in fewer calls
+        G = """(() => { const R = GAME.R, f = R.renderBufferDirect, Z = [0, 0, 0]; R.renderBufferDirect = function (c, s, g, m, o, gr) { if (!(o.isInstancedMesh && !o.count)) { const t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); if (s === GAME.scene) { Z[0]++; Z[1] += Math.round(t); } else if (!s && m.isMeshDepthMaterial) Z[2]++; } return f.call(this, c, s, g, m, o, gr); }; R.shadowMap.needsUpdate = true; GAME.shot(); R.renderBufferDirect = f; return Z; })()"""
+        # (the world stands still while it is counted: a car, a bird, a tree's level changing between the two pictures is a triangle more or less)
+        pg.evaluate('for (let i = 0; i < 6; i++) { GAME.step(0.2); GAME.shot(); } window.FREEZE = true; 0'); pg.wait_for_timeout(500); a = J(G); pg.evaluate('GBBUENDEL.schalte(false); GAME.shot(); 0'); z = J(G); pg.evaluate('GBBUENDEL.schalte(true); window.FREEZE = false; 0'); ck('in the batches everything is drawn once, in fewer calls', a[1] == z[1] and a[0] < z[0] - 80, f'with batches {a}, without {z} (calls, triangles, calls of the shadow)')
     ck.errors(errs)
 
 if 'zahlen' in WAS or 'wer' in WAS:

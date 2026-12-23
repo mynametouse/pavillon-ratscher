@@ -208,6 +208,7 @@ export const RAEUME = (() => {
       zf = 0.5,
       Z1 = 2.545;
     RAUMLICHT.an('wohnwagen', {
+      trocken: true, // (no rain on its panes: scheiben.js)
       rahmen: rahmen(b, CV.cvx, CV.cvy),
       da: da(b),
       r: 2.2,
@@ -308,6 +309,7 @@ export const RAEUME = (() => {
       yf = t.LYF - py,
       zf = 0.013;
     RAUMLICHT.an('werkstatt', {
+      offen: true, // (the wind blows leaves in)
       rahmen() {
         const o = W.tf(px, py),
           a = W.tf(px + 1, py);

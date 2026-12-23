@@ -17,6 +17,7 @@ import { ROBFORM } from './rob_form.js';
 import { ROBBEET } from './rob_beet.js';
 import { ROBBILD } from './rob_bild.js';
 import { ROBKLANG } from './rob_klang.js';
+import { ROBSCHATTEN } from './rob_schatten.js';
 export const ROBBEETLEBEN = (() => {
   const DA = new Map(),
     FOLGE = ['messen', 'giessen', 'bilder', 'hacken', 'saeen'],
@@ -54,6 +55,17 @@ export const ROBBEETLEBEN = (() => {
     // each weed has its own age: the day it came up
     T.kraut = alt && alt.kraut && alt.kraut.length === T.unkraut.length ? alt.kraut : T.unkraut.map((_, i) => CLOCK.t - 1440 * (0.4 + 4.5 * h01(i, id, 7))); // prettier-ignore
     for (const q of m.strahl || []) q.visible = false;
+    T.S = ROBSCHATTEN.neu(
+      L,
+      ['portal', 'schlitten', 'achse', 'ketteX', 'ketteY', 'wz0', 'wz1', 'wz2', 'wz3'].flatMap(n => m[n] || []),
+      1.15,
+      1,
+      () => {
+        // prettier-ignore
+        const [x, y] = GB3D.toSite(L.r, T.q ? T.q.x : 0, 0);
+        return [x, L.gz, -y];
+      }
+    );
     T.lampe = null;
     for (const q of m.portal || [])
       if (q.material.emissive && q.material.emissive.getHex()) {
@@ -77,6 +89,7 @@ export const ROBBEETLEBEN = (() => {
   };
   const weg = T => {
     stumm(T);
+    ROBSCHATTEN.weg(T.S);
     for (const g of T.eigen) g.dispose();
     if (T.lampe) T.lampe.dispose();
   };
@@ -330,6 +343,14 @@ export const ROBBEETLEBEN = (() => {
   }
   let takt = 0;
   function schritt(dt) {
+    for (const T of DA.values()) {
+      // (a thing with plants is built anew every week, without a word: gbau/gb_3d.js)
+      const L = GB3D.LIVE.get(T.id);
+      if (L && L !== T.L) {
+        sammeln();
+        break;
+      }
+    }
     t += dt;
     const zuFuss = P.mode === 'walk',
       neu = t > takt;
@@ -350,10 +371,12 @@ export const ROBBEETLEBEN = (() => {
       }
       if (!zuFuss || d > NAH || !T.L.group.visible) {
         if (T.laut) stumm(T);
+        ROBSCHATTEN.an(T.S, false);
         continue;
       }
       T.laut = true;
       arbeiten(T, Math.min(dt, 0.1));
+      ROBSCHATTEN.an(T.S, !!T.F);
     }
   }
   KERN.on('gbau:geaendert', () => {

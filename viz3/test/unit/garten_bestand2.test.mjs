@@ -191,3 +191,13 @@ test('small things and buildings: put right, not standing, both – only known k
   assert.deepEqual(dingListe({ lage: { bank: { dx: 1.5, dy: -0.5, da: 30 } } }), { bank: { dx: 1.5, dy: -0.5, da: 30 } });
   assert.deepEqual(dingListe({ lage: {}, fehlt: [], bau: [] }), {});
 });
+
+test('an added tree changes its kind (G-022): place and height are kept, the crown into the band of the new kind', () => {
+  const h = hoehe(15),
+    q = ARTEN.spruce.r / ARTEN.spruce.h,
+    r = krone(4, h, q),
+    band = kroneBand(h, q);
+  assert.equal(r, 3.62, 'the wider crown of the alder does not fit the spruce');
+  assert.ok(r >= band[0] - 1e-9 && r <= band[1] + 1e-9, 'the crown is in the band of the new kind');
+  assert.deepEqual(rund([['neu', 7, 20.2, -14.8, 'spruce', h, r]]), [['neu', 7, 20.2, -14.8, 'spruce', 15, 3.62]]);
+});

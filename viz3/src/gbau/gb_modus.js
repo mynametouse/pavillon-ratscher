@@ -29,6 +29,7 @@ import { GBFREMD } from './gb_fremd.js'; // v25-haerte
 import { GBREGELN } from './gb_regeln.js';
 import { GBFORM } from './gb_form.js';
 import { GBSPATEN } from './gb_spaten_rein.js'; // v25-sinn
+import { GBTRAUFE } from './gb_traufe_rein.js'; // v25-sinn
 import { GBSTRAUCHREIN } from './gb_strauch_rein.js'; // v25-sinn
 import { VSKERN } from '../vs/vs_kern.js'; // natur-versorgung
 import { VSWORT } from '../vs/vs_waerme_ort.js'; // natur-waerme
@@ -99,6 +100,7 @@ export const GBAU = (() => {
     bar: null,
     warns: [],
     fremdN: 0, // v25-haerte: things of the drafts only a newer version knows
+    sagte: false, // v25-haerte: said that nothing is kept
     undo: [],
     redo: [],
     view: 'plan',
@@ -137,8 +139,7 @@ export const GBAU = (() => {
     }
   }
   let liest = false; // v25-haerte: the plan is being read again – nothing to keep
-  const save = () =>
-    !liest &&
+  const schreib = () =>
     SAVE.set(KS, {
       v: 1,
       ...GBLAGE.marke(),
@@ -148,6 +149,18 @@ export const GBAU = (() => {
       ...(ST.fremd ? { fremd: ST.fremd } : {}),
       entw: ST.entw,
     });
+  function save() {
+    if (liest || schreib()) return;
+    // v25-haerte: the browser keeps nothing – its store is full, or this is a private window. First the earlier states give way (gg/gg_staende.js), and if
+    // that does not help it is said, once: an hour of planning would be gone with the window
+    if (window.GGSTAENDE && window.GGSTAENDE.weniger() && schreib()) return;
+    if (U.sagte || (SAVE.persistent() && !SAVE.problems.some(q => q.key === KS && q.what === 'write'))) return;
+    U.sagte = true;
+    toast(
+      'Dieser Browser hebt den Plan gerade nicht auf (privates Fenster oder Speicher voll). Bitte als Datei sichern: „+“ neben den Entwürfen.',
+      9000
+    );
+  }
   // lage: 10 cm along the garden's own axes, whole degrees from its „up“ (without ?lage=echt: along the site's, as ever)
   const ort1 = (x, y) => GBLAGE.rund(x, y, r1);
   const azVor = T => GBLAGE.lies(T.def.veranda > 0 ? 0 : 270); // a thing's usual heading
@@ -259,7 +272,7 @@ export const GBAU = (() => {
   function built(it) {
     const k = it.typ + '|' + JSON.stringify(it.o);
     let e = U.built.get(it.id);
-    if (!e || e.k !== k) U.built.set(it.id, (e = { k, B: GBBAU.build(it.typ, it.o) }));
+    if (!e || e.k !== k) U.built.set(it.id, (e = { k, B: GB3D.vorB(k) || GBBAU.build(it.typ, it.o) })); // v25-fluss: vorB
     return e.B;
   }
   // the openings as lines on the outer wall (GBOEFFREIN.striche), cached while built(it) stands - the same key as built's
@@ -279,6 +292,16 @@ export const GBAU = (() => {
   function alsEins(fn) {
     if (eins) return fn();
     eins = { da: false };
+    try {
+      return fn();
+    } finally {
+      eins = null;
+    }
+  }
+  // v25-werkstatt: what follows from the change before (the machines of a hall that was moved) belongs to its step: taken back with it
+  function dazu(fn) {
+    if (eins) return fn();
+    eins = { da: true };
     try {
       return fn();
     } finally {
@@ -411,6 +434,27 @@ export const GBAU = (() => {
           plants
         )
       );
+    // v25-sinn: what the snow slides onto from a smooth roof
+    U.warns.push(
+      ...GBTRAUFE.pruefe(
+        ST.items.flatMap(it => {
+          const B = it.typ === 'leitung' ? null : built(it),
+            m = it.o && it.o.moebel && it.o.moebel[0],
+            d = m && window.GGDATEN ? window.GGDATEN.byId.get(m.d) : null;
+          if (!B || !B.facts || !B.foot) return [];
+          const sitz = (d && d.kat === 'sitzen') || /bank|sitzpav|platz|terrasse/.test(it.typ);
+          return [
+            {
+              ...it,
+              B,
+              name: d ? d.name : B.facts.name,
+              P: GBREGELN.grundriss(it, B),
+              art: sitz ? 'sitz' : /^weg/.test(it.typ) ? 'weg' : null,
+            },
+          ];
+        })
+      )
+    );
     // v25-sinn: the shrubs of today that go for it, and when one may dig them out
     for (const it of ST.items) {
       const L = window.GBSTRAUCH ? window.GBSTRAUCH.weg(it.id) : [];
@@ -627,8 +671,12 @@ export const GBAU = (() => {
   }
   // v25-haerte: a thing as one text, whatever the order of its options. The same choice once more, a width beyond the limit it already has: nothing changes,
   // so it is no step of „Rückgängig“ either (one pressed Strg+Z and nothing happened)
-  const wieEs = it =>
-    JSON.stringify([it.x, it.y, it.az, ...Object.entries(it.o).sort((a, b) => (a[0] < b[0] ? -1 : 1))]);
+  // (sorted all the way down: what „Solide“ has chosen, o.budget.v, is worked out anew each time and in another order)
+  const geordnet = (k, v) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort((a, b) => (a[0] < b[0] ? -1 : 1)))
+      : v;
+  const wieEs = it => JSON.stringify([it.x, it.y, it.az, it.o], geordnet);
   const merke = it => ({ t: wieEs(it), o: JSON.parse(JSON.stringify(it.o)) });
   // (a lean-to takes measures from its wall, what belongs to the brook its turn from the bank: only after that it is clear whether anything changed)
   function anders(it, war) {
@@ -1613,7 +1661,9 @@ export const GBAU = (() => {
           ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(f.first, 2)} m hoch</p>`
           : `<p class="gb-facts" title="Grundfläche${f.innen ? ', Fläche innen' : ''}, Höhe des Firsts${f.raum ? ', umbauter Raum' : ''}">${de(f.grund)} m²${f.innen ? ' · innen ' + de(f.innen) + ' m²' : ''} · First ${de(f.first, 2)} m${f.raum ? ' · ' + de(f.raum, 0) + ' m³' : ''}</p>`;
     // v25-maschinen: what it draws, blows, weighs, costs – where the numbers are from stands in the tip
-    if (T.masch) h += `<p class="gb-facts" title="${esc(T.masch.zeile(o).quelle)}">${esc(T.masch.zeile(o).text)}</p>`;
+    // (v25-haerte: a machine without such a line must not keep the properties from opening)
+    if (T.masch && T.masch.zeile)
+      h += `<p class="gb-facts" title="${esc(T.masch.zeile(o).quelle)}">${esc(T.masch.zeile(o).text)}</p>`;
     cut('fakten');
     h += `<p class="gb-pos">${pos(it, dB)}</p>`;
     cut('lage');
@@ -1629,9 +1679,17 @@ export const GBAU = (() => {
     // natur-wege: a free form (a hedge, a fence, a wall): only its height
     if (T.frei && T.lim.h[0] !== T.lim.h[1])
       h += `<div class="gb-row gb-num"><label>Höhe</label><span><input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="Höhe in Metern"> m</span></div>`;
+    // v25-haerte: a measure that is fixed is written there instead of asked for (some fifty kinds showed fields in which nothing one typed held), and the
+    // limits lie on the grid of the value: 0,86 m at most, 0,9 m shown was „too large“
+    const mass = (k, n, name) => {
+      const [a, b] = T.lim[k].map(v => Math.round(v * n) / n);
+      return a === b
+        ? de(o[k], n > 10 ? 2 : 1)
+        : `<input type="number" data-num="${k}" min="${a}" max="${b}" step="${1 / n}" value="${o[k]}" aria-label="${name} in Metern">`;
+    };
     if (T.id !== 'frei' && !T.frei && !T.masch)
       // (v25-maschinen: a machine is as large as its choices make it)
-      h += `<div class="gb-row gb-num"><label>Maße</label><span><input type="number" data-num="w" min="${T.lim.w[0]}" max="${T.lim.w[1]}" step="0.1" value="${o.w}" aria-label="Breite in Metern"> × <input type="number" data-num="d" min="${T.lim.d[0]}" max="${T.lim.d[1]}" step="0.1" value="${o.d}" aria-label="Tiefe in Metern"> m${T.lim.h[0] === T.lim.h[1] ? '' : `, ${f.klein ? 'Höhe' : 'Wand'} <input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="${f.klein ? 'Höhe' : 'Wandhöhe'} in Metern"> m`}</span></div>`;
+      h += `<div class="gb-row gb-num"><label>Maße</label><span>${mass('w', 10, 'Breite')} × ${mass('d', 10, 'Tiefe')} m${T.lim.h[0] === T.lim.h[1] ? '' : `, ${f.klein ? 'Höhe' : 'Wand'} ${mass('h', 20, f.klein ? 'Höhe' : 'Wandhöhe')} m`}</span></div>`;
     cut('masse');
     h += `<div class="gb-row"><label>Drehen</label><div class="gb-chips"><button type="button" data-rot="-15" title="15° nach links">↺</button><button type="button" data-rot="15" title="15° nach rechts (R)">↻</button><button type="button" data-rot="90">90°</button><span class="gb-az">${f.flaeche ? '' : (T.kind === 'haus' ? 'Tür' : 'Front') + ' nach ' + GBREGELN.dirName(GBREGELN.frontDeg(it))}</span></div></div>`;
     cut('drehen');
@@ -1749,6 +1807,9 @@ export const GBAU = (() => {
       return;
     }
     if (U.tab === 'bau' && !sel()) U.tab = 'katalog';
+    // v25-fluss: under the frame of „Garten gestalten“ (gg/gg_rahmen.js) nobody sees this panel (shell/css/gestalten.css): it was written anew at every
+    // change all the same, and three times over when the mode opened
+    if (window.GG && window.GG.kommt && window.GG.kommt()) return;
     q$('.gb-entw').innerHTML =
       '<i>Entwurf</i>' +
       SLOTS.map(
@@ -2326,6 +2387,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     ersetze, // natur-ideen
     undo,
     alsEins, // v25-haerte
+    dazu, // v25-werkstatt
     arm,
     view,
     setKat,

@@ -44,6 +44,8 @@
 .gg-card .gg-fertig-bild img{position:absolute;inset:0;transition:opacity .35s}
 .gg-card .gg-fertig-a,.gg-card .gg-fertig-bild.abend .gg-fertig-t{opacity:0}
 .gg-card .gg-fertig-bild.abend .gg-fertig-a{opacity:1}
+.gg-card .gg-stil-bild svg{position:absolute;inset:0;width:100%;height:100%}
+.gg-card:hover .gg-stil-bild .gg-fertig-t,.gg-card:focus-visible .gg-stil-bild .gg-fertig-t{opacity:0}
 .gg-card:hover .gg-fertig-a,.gg-card:focus-visible .gg-fertig-a,.gg-card:hover .gg-fertig-bild.abend .gg-fertig-t,.gg-card:focus-visible .gg-fertig-bild.abend .gg-fertig-t{opacity:1}
 .gg-card:hover .gg-fertig-bild.abend .gg-fertig-a,.gg-card:focus-visible .gg-fertig-bild.abend .gg-fertig-a{opacity:0}
 @media (prefers-reduced-motion:reduce){.gg-card .gg-fertig-bild img{transition:none}}

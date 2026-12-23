@@ -218,16 +218,24 @@ export const NAHHEUTE = (() => {
     carport: 0.6,
     werkstatt: 0.6,
   };
-  function* baue(h, monat) {
-    const P = yield* teile(h.B.root);
-    // (its own frame has no turn: the walls stand askew in it, so the compass is the site's)
+  // is a place of a house, in its own frame, indoors? By its outline – and by its rooms (v25-drinnen): the floors of bungalow and washhouse lie low, leaves,
+  // raindrops and a snail's trail lay on them, and moss grew on the inner side of the washhouse's boards
+  function innen(h) {
     const R = h.B.rects.map(q => ({
         c: [q.c0[0] - h.B.pivot[0], q.c0[1] - h.B.pivot[1]],
         az: q.az0,
         hx: q.hx - 0.36,
         hy: q.hy - 0.36,
       })),
-      drinnen = p => p[2] > 0.3 && R.some(q => inRect(q, p[0], p[1])),
+      raum = window.RAUMLICHT && window.RAUMLICHT.boden(h.x, h.y, h.r);
+    return p =>
+      (p[2] > 0.3 && R.some(q => inRect(q, p[0], p[1]))) ||
+      !!(raum && raum(...h.B.tf(p[0] + h.B.pivot[0], p[1] + h.B.pivot[1]), p[2]));
+  }
+  function* baue(h, monat) {
+    const P = yield* teile(h.B.root);
+    // (its own frame has no turn: the walls stand askew in it, so the compass is the site's)
+    const drinnen = innen(h),
       g = GBNAH.erzeuge(
         { typ: h.key, o: {}, parts: P, doors: [], foot: { hx: 0, hy: 0 }, facts: {} },
         { az: 90 - h.B.da, alter: ALTER[h.key] || 0.7, key: 'heute:' + h.key, monat, heute: true, drinnen }
@@ -246,5 +254,5 @@ export const NAHHEUTE = (() => {
       netze: r.value.netze,
     };
   }
-  return { kisten, teil, teile, haeuser, baue, STOFF, ALTER, AUS };
+  return { kisten, teil, teile, haeuser, innen, baue, STOFF, ALTER, AUS };
 })();

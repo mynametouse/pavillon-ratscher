@@ -1445,6 +1445,9 @@ export const GBIDEEN = (() => {
   // ------------------------------------------------------------- plants -------------------------------------------------------------
   // the grown crown as the advisers take it (gplan/gplan_model.js: the size varies a little with the plant's place)
   const kroneVon = (p, x, y) => GPMODEL.sizeAt(p, 999, GPMODEL.seedOf({ id: p.id, x, y })).w / 2;
+  // v25-stimmig: what one sits, lies or eats at – no shrub grows into it (a hazel had swallowed half of a hanging chair)
+  const SITZT = /stuhl|sessel|liege|bank|haengematte|tisch|tafel|garnitur/,
+    zumSitzen = it => SITZT.test(it.o && it.o.moebel && it.o.moebel[0] ? it.o.moebel[0].d : it.typ);
   // ---- may a plant stand here? the plant adviser's rules that depend on the place (boundary, buildings, paths, brook, crowns, light)
   // and the building adviser's (no crown over a roof, a bed, a pond, a fire) ----
   function passtPfl(W, p, x, y, q = {}) {
@@ -1482,6 +1485,7 @@ export const GBIDEEN = (() => {
       if (inP([x, y], s.poly)) return false;
       const d = edgeDist(x, y, s.poly);
       if (d < (woody ? 0.7 : 0.4)) return false;
+      if (woody && !tree && d < 0.85 * R && zumSitzen(s.it)) return false; // (v25-stimmig)
       if (s.vor && inP([x, y], s.vor)) return false;
       if (!tree) continue;
       if ((!s.klein || s.typ === 'hochbeet') && d < R + 0.35) return false;

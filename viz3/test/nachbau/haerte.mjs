@@ -1,10 +1,11 @@
 // v25-haerte: everything once, on the model without a browser (lauf.mjs, seite.mjs) – what haerte_seite.js and haerte_teile.js do inside the page.
 //   node viz3/test/nachbau/haerte.mjs karten 1/4              every card of every shelf, the first of four slices (1/4:kurz – without every button)
+//   node viz3/test/nachbau/haerte.mjs karten 1/4:um           the same slice, the last cards first
 //   node viz3/test/nachbau/haerte.mjs karten typ=laube,bank   only cards whose name, group or shelf has one of these words in it
 //   node viz3/test/nachbau/haerte.mjs zufall 7                chance, beginning 7
 //   node viz3/test/nachbau/haerte.mjs wechsel 1/3             every tool and window, in every view
 //   node viz3/test/nachbau/haerte.mjs speichern               a plan with one of everything, saved, the page started anew with that store, the same again
-//   node viz3/test/nachbau/haerte.mjs alt V21q                a plan as V21q, V22h, V23a, V23b saved it
+//   node viz3/test/nachbau/haerte.mjs alt V21q                a plan as V21q, V22h, V23a, V23b, V24 saved it
 //   node viz3/test/nachbau/haerte.mjs fremd                   a plan with things only a newer version knows
 //   node viz3/test/nachbau/haerte.mjs zwei                    two windows of the page at once
 //   node viz3/test/nachbau/haerte.mjs laden                   the window at the till closes

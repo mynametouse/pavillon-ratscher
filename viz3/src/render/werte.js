@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { QS, R, scene } from '../core/head.js';
 import { PROGRAMME } from './programme.js'; // natur-fluss
+import { CSMU } from '../foto/schatten_glsl.js'; // v25-fluss
 
 export const WERTE = (() => {
   const S = { an: !QS.has('nowerte'), ganz: 0, kurz: 0, leer: 0 };
@@ -97,8 +98,22 @@ export const WERTE = (() => {
     if (vor) vor.call(this, r, sc, cam, rt);
   };
   const zeichne = R.renderBufferDirect;
+  // v25-fluss: by day none of the nine lamps is lit, and every pixel went through all of them. The first one that is, looked up once a picture in the list
+  // three has just gathered (one array for all the scene's pictures), goes to the shaders in csmQ.w (core/head.js); other scenes go through all of theirs
+  let lampen = null,
+    lampenBild = -1,
+    listeBild = -1;
+  function ersteLampe() {
+    if (!lampen) return 0;
+    const i = lampen.findIndex(l => !l || !l.color || l.color.r > 0 || l.color.g > 0 || l.color.b > 0);
+    return i < 0 ? lampen.length : i;
+  }
   R.renderBufferDirect = function (camera, sc, geometry, material, object, group) {
-    if (sc !== scene || !S.an) return zeichne.call(this, camera, sc, geometry, material, object, group);
+    if (sc !== scene || !S.an) {
+      CSMU.Q[3] = 0;
+      lampenBild = -1;
+      return zeichne.call(this, camera, sc, geometry, material, object, group);
+    }
     if (object.isInstancedMesh === true && object.count === 0) {
       S.leer++;
       return;
@@ -106,6 +121,10 @@ export const WERTE = (() => {
     if (camera !== kam) {
       kam = camera;
       bild++;
+    }
+    if (lampenBild !== bild) {
+      lampenBild = bild;
+      CSMU.Q[3] = ersteLampe();
     }
     const mp = P.get(material),
       p = mp.currentProgram,
@@ -124,6 +143,13 @@ export const WERTE = (() => {
     }
     PS.aus = false;
     zeichne.call(this, camera, sc, geometry, material, object, group);
+    if (listeBild !== bild && mp.uniforms && mp.uniforms.pointLights) {
+      listeBild = bild;
+      if (mp.uniforms.pointLights.value !== lampen) {
+        lampen = mp.uniforms.pointLights.value;
+        CSMU.Q[3] = 0; // (not known yet for this picture: all of them)
+      }
+    }
     const q = mp.currentProgram;
     if (PS.aus) {
       // natur-fluss: its program is still being made (render/programme.js) – nothing was handed over; what wore another material before wears it a little longer

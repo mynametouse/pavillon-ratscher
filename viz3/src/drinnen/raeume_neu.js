@@ -4,7 +4,7 @@
 // is moved takes it along, what is rebuilt or furnished anew is worked out again.
 import { DOORS } from '../core/geo.js';
 import { KERN } from '../core/kern.js';
-import { GLAMPS } from '../garden/garten_kit.js';
+import { GLAMPS, GROOMS } from '../garden/garten_kit.js';
 import { GARTEN } from '../garden/garten_in.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBINNEN } from '../gbau/gb_innen.js';
@@ -25,7 +25,7 @@ export const RAEUMENEU = (() => {
     rundhaus: { boden: [0.36, 0.22, 0.13], wand: [0.5, 0.38, 0.25], decke: [0.52, 0.42, 0.28] },
     teehaus: { boden: [0.56, 0.51, 0.33], wand: [0.5, 0.39, 0.26], decke: [0.5, 0.41, 0.27] },
     baumhaus: { boden: [0.48, 0.36, 0.22], wand: [0.6, 0.48, 0.32], decke: [0.52, 0.4, 0.26] },
-    'fass-sauna': { boden: [0.34, 0.22, 0.12], wand: [0.4, 0.26, 0.14], decke: [0.4, 0.26, 0.14] },
+    'fass-sauna': { boden: [0.46, 0.33, 0.19], wand: [0.52, 0.37, 0.21], decke: [0.52, 0.37, 0.21] },
   };
   const rahmen = L => () => ({ cx: L.r.cx, cy: L.r.cy, c: L.r.c, s: L.r.s, z: L.gz || 0 });
   // ---------------- the six houses ----------------
@@ -148,14 +148,14 @@ export const RAEUMENEU = (() => {
         teile: [T],
         oeff: [
           ...scheiben(B),
-          ...(L.it.typ === 'jurte' ? tuch(R, 0.075) : []),
+          ...(L.it.typ === 'jurte' ? tuch(R, 0.11) : []),
           ...tuerOeffnung(L, R.box ? R.box[4] : R.rund ? R.rund[3] : R.tonne[1] - 0.6).filter(
             q => RR.tiefe({ teile: [T] }, q.c[0], q.c[1], q.c[2]) > -0.4
           ),
         ],
         moebel: dinge(B, T),
         farbe: FARBE[L.it.typ] || { boden: DIELE, wand: HOLZ, decke: HOLZ },
-        hell: { 'fass-sauna': 0.58, teehaus: 0.84 }[L.it.typ] || 1,
+        hell: { 'fass-sauna': 0.8, teehaus: 1.35 }[L.it.typ] || 1,
         lampen: [
           ...(gross ? [{ g: 'gross', c: gross.c }] : []),
           ...(klein.length ? [{ g: 'klein', orte: klein.map(l => [...l.c, l.k]) }] : []),
@@ -168,7 +168,7 @@ export const RAEUMENEU = (() => {
         const e = echt(id),
           rec = gross && e && GLAMPS.find(l => l.key === e),
           // (cosy, not lit up: the dusk itself brings the rest, raum_rein.js; the sauna's one lamp is small and shaded)
-          st = L.it.typ === 'fass-sauna' ? 0.5 : 0.92,
+          st = { 'fass-sauna': 0.8, teehaus: 2, rundhaus: 1.3, schaeferwagen: 1.25 }[L.it.typ] || 1.1,
           warm = k => [1, 0.56, 0.22].map(v => v * k * st * d);
         return [
           ...(gross
@@ -307,6 +307,21 @@ export const RAEUMENEU = (() => {
       [L.it.o.iw, L.it.o.ik, L.it.o.ib].join()
     );
   };
+  // by day the eye opens in them too, as in the bungalow and the wooden house (render/modes.js; how far: 1 as in the pavilion), less at an open front
+  GROOMS.push((x, y, z) => {
+    for (const [id, L] of GB3D.LIVE) {
+      const E = DA.has(id) && RAUMLICHT.ALL.get(id);
+      // (after dark that closes it a little, for the lamp's sake; where none burns it stays wide open)
+      if (!E || !E.sol || (E.nacht > 0.3 && !E.brennt)) continue;
+      const F = E.rahmen(),
+        dx = x - F.cx,
+        dy = y - F.cy;
+      if (Math.abs(dx) + Math.abs(dy) > 12) continue;
+      const d = RR.tiefe(E.sol.R, dx * F.c + dy * F.s, -dx * F.s + dy * F.c, z + 0.3 - F.z);
+      if (d > 0) return Math.min(1, d / 0.4) * (E.nacht > 0.3 ? 0.45 : 0.8);
+    }
+    return 0;
+  });
   let acc = 0;
   KERN.tick(dt => {
     acc += dt;

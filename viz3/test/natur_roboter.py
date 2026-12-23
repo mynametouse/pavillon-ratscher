@@ -3,7 +3,10 @@
 # rains and at dusk, waiting for feet.
 # beet: the bed robot – planted, one picture out of each of its rounds, dark earth where it watered, home in the rain.
 # wasser: the valve box shut and open, its valves, the mast in the wind, micro sprinklers over a vegetable bed, the wet earth under them.
-# ernte: the net under a real tree of today, apples that roll into the crate. glas: the greenhouse that opens its sashes in the heat and shuts them at night.
+# ernte: the net under a real tree of today, then under a planned apple tree in September, apples that roll into the crate. glas: the greenhouse that opens its sashes in the heat and shuts them at night.
+# arm: the trial arm – reaches for a tomato, turns it off, lays it into its crate; the red button, the crate; folded at night.
+# karre: the wheelbarrow comes along, stays where it is told to. trommel: a push at the crank, it swings out.
+# huehner: hens in their run, a handful of grain, eggs, up the ramp at dusk, the hatch shut.
 #   python3 viz3/test/run.py --port 9331 --serve natur_roboter:maeher
 # Pictures in out/natur_roboter/.
 import sys, os, json, time
@@ -36,9 +39,9 @@ HELP = """window.TS = {
   // a camera of our own: from a point of the thing's frame (x, y, height) to another
   kam(id, a, b, fov) { const L = GB3D.LIVE.get(id), p = GB3D.toSite(L.r, a[0], a[1]), q = GB3D.toSite(L.r, b[0], b[1]), dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy), P = GAME.P;
     TS.alt = { x: P.x, y: P.y, feet: P.feet, yaw: P.yaw, pitch: P.pitch, cam: P.cam };
-    P.cam = null; const v = window.CAM3 && CAM3.want; CAM3.want = false;
+    P.cam = null; const v = window.CAM3 && CAM3.want; CAM3.want = CAM3.on = false; // (no step in between: the figure's camera is switched off by hand)
     GAME.view(p[0], p[1], L.gz + a[2], Math.atan2(dx, dy) * 180 / Math.PI, Math.atan2(b[2] - a[2], d) * 180 / Math.PI, fov || 55);
-    TS.alt.v = v; },
+    TS.alt.v = v; const F = window.AVATAR && AVATAR.fig; if (F && F.g) F.g.visible = false; }, // (the walker himself is not in the picture)
   zurueck() { Object.assign(GAME.P, TS.alt); CAM3.want = TS.alt.v; },
   // the best of several places for the camera round a thing: l metres off, h high, looking at z – the one from which most of the points q are seen
   rund(id, z, l, h, azs, q) { const L = GB3D.LIVE.get(id), T = THREE, ray = new T.Raycaster(); ray.camera = GAME.cam; let b = null;
@@ -67,7 +70,7 @@ HELP = """window.TS = {
   bei(x, y, w, l, h, fov) { const a = w * Math.PI / 180, px = x + Math.sin(a) * l, py = y + Math.cos(a) * l, P = GAME.P, z = KERN.ground(x, y);
     P.x = px; P.y = py; P.feet = KERN.ground(px, py); P.vz = 0; P.air = false; P.cam = null; if (window.CAM3) CAM3.want = false;
     GAME.view(px, py, KERN.ground(px, py) + h, Math.atan2(x - px, y - py) * 180 / Math.PI, Math.atan2(z + 0.15 - KERN.ground(px, py) - h, l) * 180 / Math.PI, fov || 55); },
-  leer() { GBAU.state.items.slice().forEach(i => GBAU.remove(i.id)); GG.waehle(null); },
+  leer() { GBAU.state.items.slice().forEach(i => GBAU.remove(i.id)); while (GPLAN.state.items.length) GPLAN.remove(GPLAN.state.items.length - 1); GG.waehle(null); },
 };"""
 
 with lib.browser() as b:
@@ -94,7 +97,7 @@ with lib.browser() as b:
 
     def fuss(x, y):
         E(f"GG.ansicht('fuss', {{ x: {x}, y: {y} }})")
-        steps(6)
+        steps(50)  # (it flies there)
 
     def teil(name):
         return not only or name in only
@@ -185,13 +188,13 @@ with lib.browser() as b:
             ck('the bed robot stands on free ground', q and q['n'] == 0, q)
             ck('… its bed is planted', E(f"(P => P.filter(p => p.t === 'pflanze').length + P.filter(p => p.t === 'gruen').reduce((s, p) => s + p.liste.length, 0))(GB3D.LIVE.get({i}).B.parts)") > 20)
             E("(async () => { if (window.GBSTAUDE) await GBSTAUDE.fertig(); return 0; })()")
-            print('Pflanzen', json.dumps(J(f"(L => ({{ teile: [...new Set(L.B.parts.map(p => p.t))], netze: L.group.children.map(m => [m.userData.vsb || '', (m.material.name || m.material.type), m.visible, m.geometry.attributes.position.count]), doy: GBKARTEN.doy(), bereit: GBKARTEN.bereit, key: L.key }}))(GB3D.LIVE.get({i}))"), ensure_ascii=False), flush=True)
             fuss(q['x'] + 2.5, q['y'] + 2.5)
             E(f"TS.hin({i}, 0.6, 2.4, 0.6, 0)")
             steps(4)
             von(i, [2.3, 2.5, 1.75], [0.1, 0, 0.55], '30_beet', 45)
             kosten(i, 'beet')
             # its rounds: a picture in the middle of each
+            sicht = []
             for was, sek, name, a, z, fov in (
                 ('giessen', 24, '31_giesst', None, None, 45), ('hacken', 21, '32_hackt', None, None, 45),
                 ('messen', 24.5, '33_misst', None, None, 45), ('saeen', 14, '34_saat', None, None, 45), ('giessen', 3.3, '35_regal', [-0.75, 0.75, 1.2], [-1.5, 0.05, 0.62], 45)):
@@ -210,6 +213,9 @@ with lib.browser() as b:
                     E(f"(() => {{ for (let k = 0; k < 16; k++) ROBBEETLEBEN.schritt(0.05); return 0; }})()")
                     von(i, [p['x'] + 0.55, p['y'] + 0.95, 1.2], [p['x'], p['y'], 0.5], name, fov)
                 print('Runde', was, json.dumps(p), flush=True)
+                # (what stands in the garden, not what the runtime holds: gb_3d.js builds a thing with plants anew without a word)
+                sicht.append(J(f"(g => {{ const L = []; g.traverse(m => L.push(m)); const p = L.find(m => m.userData.vsb === 'portal'); return {{ x: p ? p.position.x : 0, nass: L.some(m => m.userData.vsb === 'strahl' && m.visible) }}; }})(GB3D.LIVE.get({i}).group)"))
+            ck('the portal that one sees drives along the bed, and water falls when it waters', max(e['x'] for e in sicht) - min(e['x'] for e in sicht) > 0.2 and sicht[0]['nass'] and not sicht[1]['nass'], sicht)
             E(f"(() => {{ for (let k = 0; k < 2400; k++) ROBBEETLEBEN.schritt(0.05); return 0; }})()")
             von(i, [0.9, 1.7, 1.65], [0.2, -0.1, 0.45], '36_nass', 50)
             n = J(f"(T => ({{ nass: T.nass.reduce((a, b) => a + (b > 0.4 ? 1 : 0), 0) / T.nass.length, was: T.was }}))(ROBBEETLEBEN.DA.get({i}))")
@@ -251,14 +257,15 @@ with lib.browser() as b:
             for name, a, z, fov in (('43_mast', [1.1, 1.9, 1.62], [0, 0, 1.0], 55), ('44_mast_nah', [0.6, 0.9, 1.65], [0, 0.02, 1.5], 45)):
                 von(i, a, z, name, fov)
             i, q = P['pf-mikro']
-            E(f"TS.hin({i}, 0.3, 2.0, 0, 0)")
+            E(f"TS.hin({i}, 0.3, -2.0, 0, 0)")
             steps(4)
-            von(i, [1.3, 1.9, 1.4], [0.2, 0, 0.1], '45_mikro_trocken', 50)
+            von(i, [1.3, -1.9, 1.4], [0.2, 0, 0.3], '45_mikro_trocken', 50)
             E("ROBWASSERLEBEN.probe(20)")
             E("(() => { for (let k = 0; k < 500; k++) ROBWASSERLEBEN.schritt(0.05); return 0; })()")
-            von(i, [1.3, 1.9, 1.4], [0.2, 0, 0.1], '46_mikro', 50)
-            von(i, [0.7, 1.0, 0.7], [0.2, 0, 0.15], '47_mikro_nah', 50)
+            von(i, [1.3, -1.9, 1.4], [0.2, 0, 0.3], '46_mikro', 50)
+            von(i, [0.75, -1.25, 0.95], [0.2, 0, 0.45], '47_mikro_nah', 50)
             ck('the earth under them is wet', E(f"ROBWASSERLEBEN.DA.get({i}).feucht") > 0.4)
+            ck('… and their fine rain is seen', E(f"GB3D.LIVE.get({i}).group.children.filter(m => m.name === 'rob regen' && m.visible).length") == 1)
         # ---------------------------------------------------------------- the harvest net under the old apple tree ----------------------------------------------------------------
         if teil('ernte'):
             E("TS.leer(); TS.tag(9, 17, 14)")
@@ -269,7 +276,11 @@ with lib.browser() as b:
                 x = t[0] - d[0], y = t[1] - d[1], n = GBREGELN.check([{ id: 9999, typ: 'pf-netz', x, y, az, B: GBBAU.build('pf-netz', o) }], S, { plants: [] }).filter(w => w.lvl === 'warn').length;
                 if (!b || n < b.n) b = { x, y, az, n, baum: [t[0], t[1], t[2]] }; } return b; })()""")
             ck('a tree of today takes the net without a warning', q and q['n'] == 0, q)
+            # the pictures: under an apple tree of the plan, ten years old, on free ground (the branches of today's trees hang down to the grass)
+            q = J(f"TS.platz('pf-netz', {json.dumps(o)}, [90, 0, 60, 120, 270], -9, 6, -16, 12, 1, 2)")
             i = E(f"TS.setz('pf-netz', {json.dumps(o)}, {json.dumps(q)})")
+            steps(4)
+            E(f"(M => {{ const L = GB3D.LIVE.get({i}), p = GB3D.toSite(L.r, M.stamm[0], M.stamm[1]); GPLAN.setShow(true); GPLAN.setAge(10); GPLAN.add('apfel-rebella', p[0], p[1], {{ quiet: true }}); GPLAN.changed && GPLAN.changed({{ now: true }}); }})(ROBERNTE.masse(GBKAT.opts('pf-netz', {json.dumps(o)})))")
             steps(8)
             E("(async () => { await ROBBILD.bereit; return 0; })()")
             fuss(q['x'] + 3, q['y'] + 3)
@@ -300,6 +311,7 @@ with lib.browser() as b:
             ck('in the heat its sashes are open, the cloth drawn', g and g['offen'] > 0.8, g)
             von(i, [3.6, 3.6, 3.1], [0, 0, 1.9], '55_glas_offen', 45)
             von(i, [0.25, 0.9, 1.9], [0.35, -0.6, 2.5], '56_glas_innen', 70)
+            von(i, [0.1, 1.0, 1.75], [-0.7, -0.4, 0.45], '58_glas_tropf', 60)
             E("PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 9, hell: 0.2 }); CLOCK.t += 9 * 60; DN.update(true)")
             E("(() => { for (let k = 0; k < 900; k++) ROBGLASLEBEN.schritt(0.05); return 0; })()")
             g = J(f"(T => T && ({{ offen: T.offen, tuch: T.tuch }}))(ROBGLASLEBEN.DA.get({i}))")
@@ -307,6 +319,170 @@ with lib.browser() as b:
             E("CLOCK.t -= 9 * 60; DN.update(true); PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 9, hell: 0.9 })")
             steps(3)
             von(i, [3.6, 3.6, 3.1], [0, 0, 1.9], '57_glas_zu', 45)
+        # ---------------------------------------------------------------- the hens ----------------------------------------------------------------
+        if teil('huehner'):
+            E("TS.leer(); TS.tag(5, 14, 10.5); PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 17, hell: 0.9 })")
+            q = J("TS.platz('pf-huehner', {}, [90, 0, 60, 120, 180, 270], -9, 6, -16, 12, 1, 2)")
+            i = E(f"TS.setz('pf-huehner', {{}}, {json.dumps(q)})")
+            steps(8)
+            E("(async () => { await ROBBILD.bereit; return 0; })()")
+            fuss(q['x'] + 5, q['y'] + 5)
+            E(f"TS.hin({i}, 0.3, 3.6, 0.2, 0)")
+            steps(20)
+            H = lambda: J(f"(T => T && ({{ auf: T.auf, hell: T.hell, eier: T.eier, H: T.H.map(h => ({{ x: +h.x.toFixed(2), y: +h.y.toFixed(2), z: +h.z.toFixed(2), az: Math.round(h.az), tut: h.tut, auf: h.auf }})) }}))(ROBHUEHNERLEBEN.DA.get({i}))")
+            lauf = lambda s: E(f"(() => {{ for (let k = 0; k < {int(s * 20)}; k++) ROBHUEHNERLEBEN.schritt(0.05); return 0; }})()")
+            z = H()
+            ck('by day the hatch is up and four hens are out', z and z['auf'] == 1 and len(z['H']) == 4 and not any(h['auf'] for h in z['H']), z)
+            von(i, [3.3, 4.3, 1.75], [-0.1, 0, 0.55], '60_huehner', 48)
+            von(i, [1.6, 2.1, 1.5], [-0.8, 0.0, 0.75], '61_huehner_klappe', 50)
+            # two minutes of their life: nobody through the wire, nobody through a post or the bucket
+            r = J(f"""(() => {{ const T = ROBHUEHNERLEBEN.DA.get({i}), R = ROBHUEHNER, b = {{ aus: 0, drin: 0, weg: 0, sprung: 0, tut: {{}} }}; let p = T.H.map(h => [h.x, h.y]); const t0 = performance.now();
+              for (let k = 0; k < 2400; k++) {{ ROBHUEHNERLEBEN.schritt(0.05); T.H.forEach((h, j) => {{ const l = Math.hypot(h.x - p[j][0], h.y - p[j][1]); b.weg += l; if (l > 0.12) b.sprung++; p[j] = [h.x, h.y]; b.tut[h.tut] = (b.tut[h.tut] || 0) + 1;
+                if (h.auf) return; if (h.x < R.RAND.x0 - 0.02 || h.x > R.RAND.x1 + 0.02 || h.y < R.RAND.y0 - 0.02 || h.y > R.RAND.y1 + 0.02) b.aus++; if (R.HIND.some(q => Math.hypot(h.x - q[0], h.y - q[1]) < q[2] - 0.05)) b.drin++; }}); }}
+              b.ms = (performance.now() - t0) / 2400; return b; }})()""")
+            ck('two minutes: they walk about, inside the run, round what stands there', r['weg'] > 6 and not r['aus'] and not r['drin'] and not r['sprung'], r)
+            h = H()['H'][0]
+            von(i, [h['x'] + 0.75, h['y'] + 0.75, 0.6], [h['x'], h['y'], 0.2], '62_huhn_nah', 45)
+            kosten(i, 'huehner')
+            # a handful of grain
+            E(f"TS.hin({i}, 0.3, 1.75, 0.3, 0)")
+            steps(12)
+            ck('… at the fence: a handful of grain', 'Körner' in (E("TS.taste()") or ''), E("TS.taste()"))
+            E(f"ROBHUEHNERLEBEN.streuen({i}, [0.45, 1.75])")
+            lauf(5)
+            z = H()
+            ck('they come running', sum(1 for h in z['H'] if h['tut'] == 'frisst') >= 3, z)
+            von(i, [0.6, 2.0, 1.45], [0.4, 0.7, 0.12], '63_koerner', 50)
+            # the nest
+            E(f"TS.hin({i}, -1.78, 1.55, -1.78, 0)")
+            steps(12)
+            ck('… at the nest: the eggs', 'Eier' in (E("TS.taste()") or '') or H()['eier'] == 0, E("TS.taste()"))
+            n = H()['eier']
+            E(f"ROBHUEHNERLEBEN.sammle({i})")
+            lauf(1.2)
+            von(i, [-1.7, 1.42, 1.62], [-1.79, 0.66, 0.66], '64_nest', 45)
+            lauf(6)
+            ck('… taken out', n > 0 and H()['eier'] == 0, n)
+            # dusk: one after the other up the ramp, then the hatch comes down
+            E("TS.uhr(20.95)")
+            E(f"TS.hin({i}, 0.9, 3.0, 0, 0)")
+            steps(14)
+            z = H()
+            E("CLOCK.t += 35; DN.update(true)")
+            lauf(8.5)
+            lib.settle_light(pg)
+            von(i, [1.5, 1.9, 1.35], [-0.5, 0.0, 0.5], '65_abend', 50)
+            y = H()
+            lauf(70)
+            w = H()
+            ck('at dusk they go in, one after the other, then the hatch comes down', z['auf'] == 1 and any(h['auf'] for h in y['H']) and y['auf'] == 1 and all(h['auf'] == 'stange' for h in w['H']) and w['auf'] == 0, [z, y, w])
+            von(i, [1.5, 1.9, 1.35], [-0.6, 0.0, 0.6], '66_zu', 50)
+            E("TS.uhr(11)")
+            lauf(2)
+            ck('in the morning they are out again', H()['auf'] == 1, H())
+        # ---------------------------------------------------------------- the picking arm ----------------------------------------------------------------
+        if teil('arm'):
+            E("TS.leer(); TS.tag(8, 20, 11); PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 23, hell: 0.9 })")
+            q = J("TS.platz('pf-erntearm', {}, [90, 0, 60, 120, 180, 270], -9, 6, -16, 12, 1, 2)")
+            i = E(f"TS.setz('pf-erntearm', {{}}, {json.dumps(q)})")
+            steps(8)
+            E("(async () => { await ROBBILD.bereit; if (window.GBSTAUDE) await GBSTAUDE.fertig(); return 0; })()")
+            fuss(q['x'] + 4, q['y'] + 4)
+            E(f"TS.hin({i}, 0.2, 2.6, 0.2, 0)")
+            steps(10)
+            H = lambda: J(f"(T => T && ({{ x: +T.q.x.toFixed(3), r: +T.q.r.toFixed(3), z: +T.q.z.toFixed(3), tut: T.tut, i: T.i, hat: T.hat, korb: T.korb, reif: T.reif.reduce((a, b) => a + b, 0), halt: T.halt }}))(ROBARMLEBEN.DA.get({i}))")
+            lauf = lambda s: E(f"(() => {{ for (let k = 0; k < {int(s * 20)}; k++) ROBARMLEBEN.schritt(0.05); return 0; }})()")
+            # on until the moment asked for: its fingers round a tomato, the tomato over the crate
+            bis = lambda was: E(f"(() => {{ const T = ROBARMLEBEN.DA.get({i}); for (let k = 0; k < 900; k++) {{ if ({was}) return k; ROBARMLEBEN.schritt(0.025); }} return -1; }})()")
+            z = H()
+            ck('in August it is at work, tomatoes hang there', z and z['tut'] == 'erntet' and z['reif'] > 5, z)
+            von(i, [2.3, 2.9, 1.65], [0.05, 0, 0.8], '70_arm', 45)
+            ck('it closes its fingers round one', bis("T.hat && T.weg && T.t > T.weg.find(e => e[2] === 'greift')[0] + 0.05") >= 0, H())
+            z = H()
+            von(i, [z['x'] + 1.05, 1.2, 1.4], [z['x'] + 0.05, 0, 0.95], '71_greift', 45)
+            von(i, [z['x'] + 0.5, 0.42, z['z'] + 0.22], [z['x'], -0.02, z['z']], '72_hand', 45)
+            ck('… and carries it over the crate', bis("T.hat && T.weg && T.t > T.weg.find(e => e[2] === 'legt')[0] - 0.42") >= 0, H())
+            z = H()
+            von(i, [z['x'] + 0.95, 1.25, 1.35], [z['x'] + 0.22, 0.15, 0.7], '73_legt', 45)
+            n = z['korb']
+            lauf(30)
+            z = H()
+            ck('half a minute later three more lie in it', z['korb'] >= n + 2, [n, z])
+            kosten(i, 'arm')
+            E(f"TS.hin({i}, 1.12, 1.35, 1.12, 0)")
+            steps(12)
+            t1 = E("TS.taste()")
+            E(f"ROBARMLEBEN.halt({i}, true)")
+            a = H()
+            lauf(2)
+            ck('the red button stops it', 'Knopf' in (t1 or '') and H()['x'] == a['x'] and H()['z'] == a['z'], [t1, a, H()])
+            E(f"ROBARMLEBEN.halt({i}, false); TS.uhr(22.5)")
+            lauf(25)
+            z = H()
+            ck('at night it is folded', z['tut'] == 'ruht' and abs(z['r'] - 0.3) < 0.01, z)
+            E("TS.tag(1, 14, 12)")
+            lauf(2)
+            # (its plants change with the week: the thing is built anew when their models are there – then one more step of the page, as in every picture)
+            E("GBSTAUDE.fertig().then(() => 1, () => 1)")
+            steps(6)
+            w = J(f"(T => {{ const a = T.m.reif[0].geometry.attributes.position.array; return {{ neu: T.L === GB3D.LIVE.get({i}), drin: T.L.group.children.includes(T.m.reif[0]), zeit: T.zeit, warum: PFPLAN.fuer({i}).warum, zu: a[0] === a[3] && a[1] === a[4] && a[2] === a[5] }}; }})(ROBARMLEBEN.DA.get({i}))")
+            ck('in January no tomato hangs in the air', w['neu'] and w['drin'] and w['zu'], w)
+            von(i, [2.3, 2.9, 1.65], [0.05, 0, 0.8], '74_winter', 45)
+            w = J(f"(T => {{ const L = GB3D.LIVE.get({i}), m = L.group.children.find(q => q.userData.vsb === 'reif'), a = m.geometry.attributes.position.array; return {{ neu: T.L === L, zu: a[0] === a[3] && a[1] === a[4] && a[2] === a[5] }}; }})(ROBARMLEBEN.DA.get({i}))")
+            ck('… and so it is in the picture', w['zu'], w)
+        # ---------------------------------------------------------------- the barrow that comes along ----------------------------------------------------------------
+        if teil('karre'):
+            E("TS.leer(); TS.tag(7, 2, 16); PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 21, hell: 0.9 })")
+            q = J("TS.platz('pf-karre', {}, [90, 0, 45], -7, 5, -14, 4, 1, 2)")
+            i = E(f"TS.setz('pf-karre', {{}}, {json.dumps(q)})")
+            steps(6)
+            E("(async () => { await ROBBILD.bereit; return 0; })()")
+            fuss(q['x'] + 2, q['y'] + 2)
+            K = lambda: J(f"(T => T && ({{ x: +T.Z.x.toFixed(2), y: +T.Z.y.toFixed(2), az: Math.round(T.Z.az), v: +T.Z.v.toFixed(2), folgt: T.folgt, d: +Math.hypot(GAME.P.x - T.Z.x, GAME.P.y - T.Z.y).toFixed(2), heim: +Math.hypot(T.heim[0] - T.Z.x, T.heim[1] - T.Z.y).toFixed(2) }}))(ROBKARRELEBEN.DA.get({i}))")
+            von(i, [1.25, 1.5, 1.2], [0, 0, 0.4], '80_karre', 45)
+            von(i, [-0.95, -1.35, 1.2], [0, -0.1, 0.4], '81_karre_hinten', 45)
+            E(f"TS.hin({i}, 0.9, 0.9, 0, 0)")
+            steps(8)
+            ck('beside the barrow: it can come along', 'Karre mitnehmen' in (E("TS.taste()") or ''), E("TS.taste()"))
+            E(f"ROBKARRELEBEN.komm({i}, true)")
+            # a walk: towards the middle of the garden, then round a bend
+            E("(() => { const m = LAGE.nach(0, -5), P = GAME.P; P.yaw = Math.atan2(m[0] - P.x, m[1] - P.y) * 180 / Math.PI; P.body = P.yaw; return 0; })()")
+            weg = []
+            for turn in (0, 0, 0, 0.35, 0.35, 0):
+                E(f"GAME.step(1, 1, {turn})")
+                weg.append(K())
+            ck('it comes along, a good metre behind', weg[-1]['heim'] > 2.5 and all(0.9 < w['d'] < 4.5 for w in weg), weg)
+            a = K()
+            z = J("[GAME.P.x, GAME.P.y]")
+            E(f"(() => {{ const T = ROBKARRELEBEN.DA.get({i}), P = GAME.P, w = Math.atan2(P.x - T.Z.x, P.y - T.Z.y), c = Math.cos(w), s = Math.sin(w), p = [T.Z.x + s * 1.9 + c * 1.5, T.Z.y + c * 1.9 - s * 1.5]; if (window.AVATAR && AVATAR.fig) AVATAR.fig.g.visible = false; CAM3.want = false; GAME.view(p[0], p[1], KERN.ground(p[0], p[1]) + 1.3, Math.atan2(T.Z.x - p[0], T.Z.y - p[1]) * 180 / Math.PI, -20, 50); P.x = p[0]; }})()")
+            bild('82_karre_folgt')
+            E(f"GAME.P.x = {z[0]}; GAME.P.y = {z[1]}")
+            steps(90)
+            b_ = K()
+            ck('who stands still has it standing behind him', b_['v'] < 0.05 and 1.0 < b_['d'] < 2.4, b_)
+            E(f"ROBKARRELEBEN.komm({i}, false)")
+            E("GAME.step(2, 1)")
+            c = K()
+            ck('left behind it stays', abs(c['x'] - b_['x']) < 0.15 and abs(c['y'] - b_['y']) < 0.15 and c['d'] > b_['d'] + 1, c)
+        # ---------------------------------------------------------------- the compost drum ----------------------------------------------------------------
+        if teil('trommel'):
+            E("TS.leer(); TS.tag(7, 2, 16); PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 21, hell: 0.9 })")
+            q = J("TS.platz('pf-trommel', {}, [90, 0, 45], -7, 5, -14, 4, 1, 2)")
+            i = E(f"TS.setz('pf-trommel', {{}}, {json.dumps(q)})")
+            steps(6)
+            E("(async () => { await ROBBILD.bereit; return 0; })()")
+            fuss(q['x'] + 2, q['y'] + 2)
+            von(i, [1.25, 1.75, 1.5], [0, 0, 0.55], '85_trommel', 45)
+            E(f"TS.hin({i}, 0.35, 1.1, 0.3, 0)")
+            steps(8)
+            ck('at the crank: turn it', E("TS.taste()") == 'Trommel drehen', E("TS.taste()"))
+            E(f"ROBTROMMELLEBEN.stoss({i})")
+            Z = lambda: J(f"ROBTROMMELLEBEN.DA.get({i}).Z")
+            E("(() => { for (let k = 0; k < 14; k++) ROBTROMMELLEBEN.schritt(0.05); return 0; })()")
+            a = Z()
+            von(i, [1.25, 1.75, 1.5], [0, 0, 0.55], '86_trommel_dreht', 45)
+            E("(() => { for (let k = 0; k < 500; k++) ROBTROMMELLEBEN.schritt(0.05); return 0; })()")
+            ck('it goes round and swings out with the hatch on top', a['a'] > 1.5 and Z()['a'] == 0 and Z()['w'] == 0, [a, Z()])
         ck('no errors on the page', not errs, errs[:4])
     except Exception as e:  # noqa: BLE001 – the pictures so far are worth having
         import traceback

@@ -50,6 +50,8 @@ export const GGGASPIEL = (() => {
     }
     b.w = w;
     b.bis = t + 1.7 + text.length * 0.048;
+    const f = O.figs()[i];
+    if (f) f.spricht = F.s + Math.min(3.4, 0.4 + text.length * 0.05); // (the mouth goes with it)
     b.el.textContent = text;
     S.gesagt++;
     S.letzte = text;

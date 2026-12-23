@@ -1027,7 +1027,7 @@ export const HBAUM = (() => {
       D.bei([(FV.a0 + FV.a1) / 2, yF, ZP + 0.6], 180, () => D.bild([0, 0, 0], 0.3, 0.24, 'tafel', 'kiefer'));
       D.haken([Math.min(Q - 0.2, door.a1 + 0.24), yF, ZP + 1.5], ['hut', 'tasche'], 180, 0.17);
       D.bei([cx - xi * 0.36, -yi, ZP + 1.32], 0, () => D.bild([0, 0, 0], 0.36, 0.36, 'landkarte', 'nuss'));
-      D.wimpel([L + 0.05, ky + 0.12, zE + 0.02], [Q - 0.05, ky + 0.12, zE + 0.02], 10, undefined, 0.1);
+      D.wimpel([L + 0.012, ky + 0.12, zE + 0.02], [Q - 0.012, ky + 0.12, zE + 0.02], 10, undefined, 0.1); // (v25-sinn: from wall to wall)
       D.fertig('Wandschmuck');
       D.rundteppich([cx + 0.06, (ky + yi) / 2 - 0.02, ZP], Math.min(0.62, (yi - ky) / 2 - 0.06));
       D.fertig('Teppich');
@@ -1633,7 +1633,7 @@ export const HBAUM = (() => {
           fehler: 'An der Traufe nur eine Lage. Dort läuft das meiste Wasser, deshalb unten doppelt beginnen.',
           sicher: 'Wer auf dem Dach arbeitet, ist mit einem Gurt am First gesichert.',
           werkzeug: ['Hammer', 'Akku-Kreissäge', 'Sicherungsgurt', 'Dachleiter'],
-          material: ['Bretter 20 mm', 'Lärchenschindeln', 'Edelstahlnägel'],
+          material: ['Bretter 20 mm', 'Lärchenschindeln', 'Edelstahlnägel, zwei je Schindel'],
           min: 1080,
           art: 'legen',
           aus: [
@@ -1650,7 +1650,7 @@ export const HBAUM = (() => {
           achten: 'Keine zwei Kanten laufen gleich, trotzdem bleibt nirgends eine Lücke.',
           fehler: 'Die Rinde dranlassen. Darunter leben Käfer, und nach zwei Jahren fällt sie ab.',
           werkzeug: ['Akku-Kreissäge', AS, 'Schäleisen'],
-          material: ['Bretter mit Baumkante', 'Edelstahlschrauben', '4 gerade Äste'],
+          material: ['Bretter mit Baumkante', 'rund 80 Edelstahlschrauben 5 × 60', '4 gerade Äste'],
           min: 720,
           aus: [
             ['Schwartenbrett', 'Schwartenbretter', { je: 4 }],

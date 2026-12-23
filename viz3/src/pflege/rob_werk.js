@@ -323,12 +323,262 @@ export const ROBWERK = (() => {
       ),
     ],
   };
+  const erntearm = {
+    phasen: [
+      [
+        'Trog und Tomaten',
+        'Trog',
+        'Ein langer Trog aus Lärche, innen mit Folie, unten mit Löchern. Fünf Tomaten stehen in einer Reihe an Stäben. So hängen die Früchte alle auf einer Seite, und der Arm muss nicht suchen, wo er hindurchgreift.',
+      ],
+      [
+        'Schiene',
+        'Schiene',
+        'Vor dem Trog liegt eine Schiene aus Aluminium auf drei Stützen. Ein Zahnriemen zieht den Wagen hin und her. Sie muss genau waagerecht liegen, sonst greift die Hand am Ende daneben.',
+      ],
+      [
+        'Wagen, Arm, Kamera',
+        'Arm',
+        'Auf dem Wagen steht ein leichter Arm mit drei Gelenken und einer Hand aus drei weichen Fingern. Die Kamera darüber vergleicht das Rot. Die Kiste fährt mit. Für eine Tomate braucht er etwa zehn Sekunden.',
+      ],
+    ],
+    schritte: () => [
+      s(
+        1,
+        'Trog bauen und bepflanzen',
+        'Bretter zu einem Kasten schrauben, Folie hinein, unten Löcher bohren. Erde mit Kompost füllen, Mitte Mai die Pflanzen an ihre Stäbe setzen.',
+        'Zwischen zwei Pflanzen passt ein Unterarm.',
+        'Dichter pflanzen. Dann verdecken Blätter die Früchte, und die Kamera sieht nichts.',
+        { minuten: 210, leute: 2, werkzeug: ['Akkuschrauber', 'Säge', 'Bohrer'], teile: ['Pflanztrog', 'Erde'] }
+      ),
+      s(
+        2,
+        'Schiene ausrichten',
+        'Drei Platten legen, Stützen aufschrauben, Schiene darauf. Mit der Wasserwaage prüfen und mit dünnen Blechen ausgleichen.',
+        'Der Wagen bleibt an jeder Stelle stehen, wenn man ihn loslässt.',
+        'Die Schiene am Trog festschrauben, ohne sie abzustützen. Der Trog arbeitet mit jedem Gießen.',
+        { minuten: 90, leute: 2, werkzeug: ['Innensechskant', 'Wasserwaage'], teile: ['Schiene'] }
+      ),
+      s(
+        3,
+        'Wagen und Arm aufsetzen',
+        'Wagen einschieben, Riemen einhängen und spannen. Den Arm auf den Wagen schrauben, Kiste einhängen.',
+        'Ohne Strom lässt sich der Arm mit zwei Fingern bewegen.',
+        'Einen starken Arm nehmen. Er soll nachgeben, wenn jemand davorsteht.',
+        {
+          minuten: 120,
+          leute: 2,
+          werkzeug: ['Innensechskant', 'Drehmomentschlüssel'],
+          teile: ['Wagen', 'Arm', 'Hand'],
+          sicher: 'Der rote Knopf hält alles an. Kinder und Haare bleiben aus seiner Reichweite, solange er arbeitet.',
+        }
+      ),
+      s(
+        3,
+        'Anlernen',
+        'Die Kamera vor eine reife und eine grüne Tomate halten. Dann langsam die erste Reihe ernten lassen und danebenstehen.',
+        'Er dreht die Frucht ab, statt an ihr zu ziehen.',
+        'Ihn gleich allein lassen. Es ist ein Versuch und bleibt eine Weile einer.',
+        { minuten: 240, leute: 1, werkzeug: ['Rechner'], teile: ['Steuerkasten', 'Tomaten'] }
+      ),
+    ],
+  };
+  const trommel = {
+    phasen: [
+      [
+        'Bock',
+        'Bock',
+        'Zwei gespreizte Beinpaare, unten verbunden, oben je ein Klotz aus Eiche als Lager. Er steht auf vier Platten. Die Achse liegt so hoch, dass unter der Trommel eine Kiste Platz hat.',
+      ],
+      [
+        'Trommel und Kiste',
+        'Trommel',
+        'Die Trommel hängt an einer durchgehenden Achse und dreht sich mit einer Kurbel. Die Klappe gleitet in zwei Schienen. An beiden Enden sind Löcher, denn was darin arbeitet, braucht Luft. Darunter steht die Kiste für die Erde.',
+      ],
+    ],
+    schritte: () => [
+      s(
+        1,
+        'Beine zuschneiden',
+        'Vier gleiche Hölzer, unten und oben im gleichen Winkel gesägt. Je zwei mit einer Querlatte verschrauben.',
+        'Beide Böcke stehen von selbst und sind gleich hoch.',
+        'Den Winkel nach Augenmaß sägen. Dann läuft die Trommel zur Seite.',
+        { minuten: 70, leute: 1, werkzeug: ['Säge', 'Schmiege', 'Akkuschrauber'], teile: ['Bock'] }
+      ),
+      s(
+        2,
+        'Achse durch die Trommel',
+        'Genau in der Mitte beider Deckel bohren, das Rohr hindurchschieben und innen mit zwei Flanschen festschrauben.',
+        'Frei gedreht eiert sie nicht.',
+        'Die Achse nur durchstecken. Voll wiegt sie so viel wie ein Mensch, dann dreht sich das Rohr und nicht die Trommel.',
+        { minuten: 60, leute: 1, werkzeug: ['Bohrmaschine', 'Lochsäge', 'Ringschlüssel'], teile: ['Trommel'] }
+      ),
+      s(
+        2,
+        'Einhängen',
+        'Zu zweit in die Lager heben, die Bügel darüberschrauben, einen Tropfen Öl hinein. Zuletzt die Kurbel.',
+        'Sie bleibt mit der Klappe nach oben stehen, wenn man loslässt.',
+        'Die Finger zwischen Trommel und Bock lassen.',
+        { minuten: 20, leute: 2, werkzeug: ['Akkuschrauber', 'Öl'] }
+      ),
+      s(
+        2,
+        'Füllen und drehen',
+        'Zwei Teile Trockenes auf einen Teil Küchenabfälle, halb voll genügt. Nach jedem Füllen drei Umdrehungen.',
+        'Es riecht nach Waldboden und ist feucht wie ein ausgedrückter Schwamm.',
+        'Gekochtes und Fleisch hineinwerfen. Das zieht an, was man nicht haben will.',
+        { minuten: 10, leute: 1, werkzeug: ['Eimer'], teile: ['Kiste'] }
+      ),
+    ],
+  };
+  const karre = {
+    phasen: [
+      [
+        'Gestell und Motoren',
+        'Gestell',
+        'Zwei Rohre tragen alles. In den großen Rädern sitzt je ein Motor in der Nabe, dahinter hängt der Akku tief zwischen den Rohren, damit nichts kippt. Der Bügel bleibt dran: Ohne Strom schiebt man sie wie jede andere.',
+      ],
+      [
+        'Mulde',
+        'Mulde',
+        'Neunzig Liter aus Stahlblech, vorn flacher, damit man sie auskippen kann. Vier Schrauben mit großen Scheiben halten sie. Zwischen Blech und Rohr liegt ein Streifen Gummi, sonst klappert es.',
+      ],
+      [
+        'Auge und Lenkung',
+        'Auge',
+        'Zwei Kameras nebeneinander schätzen, wie weit jemand weg ist. Der Rechner merkt sich den gegangenen Weg und lenkt, indem ein Rad schneller dreht als das andere. Kommt sie einem zu nah, bleibt sie stehen.',
+      ],
+    ],
+    schritte: () => [
+      s(
+        1,
+        'Rohre biegen und verschrauben',
+        'Zwei gleiche Rohre biegen, mit den Querstreben verschrauben, die kleinen Räder hinten ansetzen. Dann den Bügel.',
+        'Auf ebenem Boden stehen alle vier Räder auf.',
+        'Schweißen, bevor alles einmal zusammengesteckt war.',
+        { minuten: 150, leute: 1, werkzeug: ['Rohrbieger', 'Bohrmaschine', 'Ringschlüssel'], teile: ['Gestell'] }
+      ),
+      s(
+        1,
+        'Räder und Akku',
+        'Die Räder mit ihren Motoren in die Halter schieben und sichern. Den Akku in seinen Kasten legen, Stecker noch offen lassen.',
+        'Von Hand geschoben laufen beide Räder gleich leicht.',
+        'Die Kabel offen am Rad entlangführen. Ein Ast reißt sie ab.',
+        {
+          minuten: 90,
+          leute: 1,
+          werkzeug: ['Ringschlüssel', 'Kabelbinder'],
+          teile: ['Räder', 'Akku'],
+          sicher: 'Den Akku zuletzt anschließen und nie im Regen laden.',
+        }
+      ),
+      s(
+        2,
+        'Mulde aufsetzen',
+        'Vier Löcher anzeichnen, bohren, entgraten. Gummistreifen auflegen, Mulde anschrauben.',
+        'Voll beladen bleibt sie stehen, wenn man vorn einen Finger auflegt.',
+        'Die Löcher blank lassen. Dort beginnt der Rost.',
+        { minuten: 45, leute: 1, werkzeug: ['Bohrmaschine', 'Feile', 'Schraubendreher'], teile: ['Mulde'] }
+      ),
+      s(
+        3,
+        'Auge anbauen und einlernen',
+        'Die Kamera vorn unter den Rand schrauben. Dann langsam vorausgehen, stehen bleiben, um eine Ecke gehen.',
+        'Sie hält einen guten Meter Abstand und fährt nie weiter als man selbst.',
+        'Am Hang anfangen. Erst auf dem Rasen üben, mit leerer Mulde.',
+        { minuten: 180, leute: 1, werkzeug: ['Rechner', 'Schraubendreher'], teile: ['Auge'] }
+      ),
+    ],
+  };
+  const huehner = {
+    phasen: [
+      [
+        'Stall auf Beinen',
+        'Stall',
+        'Ein kleines Haus aus Lärche auf vier Pfosten. Unter ihm ist es trocken, und keine Ratte wohnt gern dort. Zinkkragen an den Beinen halten Marder und Mäuse unten. Innen zwei Stangen zum Schlafen und ein Nest, das man von außen öffnet.',
+      ],
+      [
+        'Klappe und Rampe',
+        'Klappe',
+        'Ein Fühler merkt, ob es hell ist, ein kleiner Motor zieht die Klappe an einer Schnur hoch und lässt sie abends wieder hinunter. Den Strom liefert das Modul auf dem Dach. Vorher gehen die Hühner von selbst hinein, das tun sie jeden Abend.',
+      ],
+      [
+        'Futter, Wasser, Auslauf',
+        'Auslauf',
+        'Unter dem Haus hängt der Futterautomat, trocken und ohne Spatzen. Aus dem Eimer trinken sie an kleinen Nippeln. Beides reicht vier Hühnern eine Woche. Sandbad, Sitzast und ein Zaun aus Pfosten und Draht gehören dazu.',
+      ],
+    ],
+    schritte: () => [
+      s(
+        1,
+        'Beine setzen, Boden bauen',
+        'Vier Platten ins Kiesbett legen, Pfosten darauf, die drei Balken anschrauben. Dann die Bodenbretter mit einem Hauch Abstand.',
+        'Der Boden liegt eine gute Kniehöhe über dem Gras und ist waagerecht.',
+        'Den Stall gleich auf die Erde stellen. Dann zieht bald jemand darunter ein.',
+        { minuten: 180, leute: 2, werkzeug: ['Akkuschrauber', 'Wasserwaage', 'Säge'], teile: ['Beine', 'Boden'] }
+      ),
+      s(
+        1,
+        'Wände, Fenster und Nest',
+        'Die Bretter übereinander anschrauben, die Öffnung für die Klappe frei lassen. Das Fenster bekommt Draht statt Glas, außen kommt der Nestkasten daran.',
+        'Es zieht nicht, wo die Stangen sind, und oben kann die feuchte Luft hinaus.',
+        'Alles dicht machen. Feuchte Luft schadet Hühnern mehr als Kälte.',
+        {
+          minuten: 420,
+          leute: 2,
+          werkzeug: ['Säge', 'Akkuschrauber', 'Stichsäge'],
+          teile: ['Wand', 'Fenster', 'Legenest'],
+        }
+      ),
+      s(
+        1,
+        'Dach auflegen und begrünen',
+        'Bretter auf die Schräge schrauben, Randleisten daran, Folie hineinlegen. Substrat zwei Finger hoch, die Fetthenne darauf.',
+        'Wasser läuft nach hinten ab und steht nirgends.',
+        'Dachpappe ohne Schatten nehmen. Unter ihr wird es im Sommer heiß wie im Backofen.',
+        { minuten: 180, leute: 2, werkzeug: ['Akkuschrauber', 'Schere'], teile: ['Dach', 'Dachbegrünung'] }
+      ),
+      s(
+        2,
+        'Klappe, Motor und Rampe',
+        'Schienen neben die Öffnung schrauben, Blech einschieben, Schnur an den Motor. Die Rampe bekommt alle zehn Zentimeter eine Leiste.',
+        'Die Klappe fällt nicht, sie gleitet. Unter ihr bleibt ein Huhn unverletzt, das zu spät kommt.',
+        'Die Schnur zu kurz lassen. Dann schließt die Klappe nicht ganz, und dem Marder reicht ein Spalt.',
+        { minuten: 120, leute: 1, werkzeug: ['Akkuschrauber', 'Metallsäge'], teile: ['Klappe', 'Türöffner', 'Rampe'] }
+      ),
+      s(
+        3,
+        'Pfosten und Draht',
+        'Pfosten einschlagen, Draht außen anheften und unten eine Handbreit nach außen in die Erde legen. Zuletzt das Tor.',
+        'Der Draht liegt unten fest auf. Kein Fuchs gräbt an einer Stelle, an der er auf Draht steht.',
+        'Weiten Maschendraht nehmen. Ein Marder kommt durch jedes Loch, durch das ein Ei passt.',
+        { minuten: 300, leute: 2, werkzeug: ['Vorschlaghammer', 'Drahtschere', 'Akkuschrauber'], teile: ['Auslauf'] }
+      ),
+      s(
+        3,
+        'Einrichten und einziehen',
+        'Stroh hinein, Futter und Wasser auffüllen, Sand ins Bad. Die Hühner abends hineinsetzen und zwei Tage im Stall lassen, dann wissen sie, wo sie wohnen.',
+        'Am dritten Abend gehen alle von selbst die Rampe hinauf.',
+        'Ein Huhn allein halten. Es braucht die anderen.',
+        {
+          minuten: 90,
+          leute: 1,
+          werkzeug: ['Eimer', 'Schaufel'],
+          teile: ['Futterautomat', 'Tränke', 'Sandbad', 'Sitzast'],
+          sicher: 'Hühner meldet man beim Veterinäramt und bei der Tierseuchenkasse an, auch vier. Sie werden geimpft.',
+        }
+      ),
+    ],
+  };
   return {
     'pf-beetroboter': beetroboter,
     'pf-ventile': ventile,
     'pf-fuehler': fuehler,
     'pf-mikro': mikro,
     'pf-netz': netz,
+    'pf-erntearm': erntearm,
+    'pf-huehner': huehner,
+    'pf-karre': karre,
+    'pf-trommel': trommel,
   };
 })();
 if (typeof window !== 'undefined') window.ROBWERK = ROBWERK;

@@ -62,10 +62,10 @@ export const GGWOBLATT = (() => {
       if (E.kaufen.length || E.nochDa.length)
         L.push({
           id: 'kaufen',
-          titel: `Einkaufen bis ${D.we.einkauf.text}`,
+          titel: D.kaufTitel,
           wert: E.eur ? 'etwa ' + fuenf(E.eur) : '',
           zeilen: E.kaufen.map(z => ({
-            text: `${z.menge} ${z.was}`.trim(),
+            text: R.kaufZeile(z),
             wert: z.eur ? GBHEFT.eur(Math.max(1, Math.round(z.eur))) : '',
             haken: true,
           })),

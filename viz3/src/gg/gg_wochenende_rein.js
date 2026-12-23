@@ -14,7 +14,7 @@
 //   GGWOREIN.blatt({ we, H, n, tempo, werkzeug, eigen, kalender, heute, vor: [{ W, B, E, ab, name }] })   all of it for the window and the sheet of paper
 //   GGWOREIN.kette({ vor, n, tempo, werkzeug, H }, weekends)   one weekend after the other, each begins where the last one ended      GGWOREIN.fertigAm(kette)   when it stands
 //   GGWOREIN.text(D)   the same as plain text      GGWOREIN.helfer(D)   a short message to those who come along      GGWOREIN.zeileText(zeile, TAG)   one line of a day in words
-//   GGWOREIN.garten(tage, { kalender })     what the garden asks for in these days, the urgent first      GGWOREIN.ohnePlan(typ, name, std)   steps for what has no work plan
+//   GGWOREIN.garten(tage, { kalender })     what the garden asks for in these days, the urgent first      GGWOREIN.ohnePlan(typ, name, std, B)   steps for what has no work plan
 //   GGWOREIN.abNach(W, stunden)             the step to go on with after so many hours in the diary
 // Every number is an estimate and is called so where it is shown.
 import { GBTRUPP } from '../gbau/gb_trupp.js';
@@ -138,16 +138,18 @@ export const GGWOREIN = (() => {
       kurz = (t.m === 12 && (t.d === 24 || t.d === 31)) || false; // (Christmas Eve, New Year's Eve: till two)
     return { tag: t, kurz, text: `${t.name}, ${t.d}. ${MO[t.m - 1]}${kurz ? ', 14 Uhr' : ''}` };
   }
-  // Saturday and Sunday from a day on; holidays that touch them make them longer
-  function wochenenden(heute, k = 4) {
+  // Saturday and Sunday from a day on; holidays that touch them make them longer. bis: the days up to this one (since 1970) are done with
+  function wochenenden(heute, k = 4, bis = 0) {
     const n0 = zahl(heute),
       w0 = new Date(n0 * TAG).getUTCDay(),
       L = [];
     let sa = w0 === 0 ? n0 - 1 : n0 + 6 - w0;
-    for (let i = 0; i < k; i++, sa += 7) {
-      const T = [sa, sa + 1];
+    for (let i = 0; L.length < k; i++, sa += 7) {
+      let T = [sa, sa + 1];
       while (T.length < 5 && feiertag(T[0] - 1)) T.unshift(T[0] - 1);
       while (T.length < 5 && feiertag(T[T.length - 1] + 1)) T.push(T[T.length - 1] + 1);
+      T = T.filter(n => n > bis);
+      if (!T.length) continue;
       const tage = T.map(tagVon),
         a = tage[0],
         b = tage[tage.length - 1],
@@ -163,12 +165,21 @@ export const GGWOREIN = (() => {
         id: a.iso,
         tage,
         name: i === 0 ? 'Dieses Wochenende' : i === 1 ? 'Nächstes Wochenende' : `Wochenende ab ${a.d}. ${MO[a.m - 1]}`,
-        text: `${a.kurz} ${a.d}.${a.m !== b.m ? ' ' + MO[a.m - 1] : ''} bis ${b.kurz} ${b.d}. ${MO[b.m - 1]}`,
+        text:
+          a === b
+            ? `${a.name}, ${a.d}. ${MO[a.m - 1]}`
+            : `${a.kurz} ${a.d}.${a.m !== b.m ? ' ' + MO[a.m - 1] : ''} bis ${b.kurz} ${b.d}. ${MO[b.m - 1]}`,
         fest,
         einkauf: einkaufsTag(a.n),
       });
     }
     return L;
+  }
+  // over the shopping list: till when the shops are open – on the Saturday itself they still are, on Sunday it is too late
+  function kaufTitel(we, heute) {
+    if (!heute || heute <= we.einkauf.tag.n) return `Einkaufen bis ${we.einkauf.text}`;
+    const t = tagVon(heute);
+    return t.ruhe ? 'Das braucht ihr, die Läden sind heute zu' : 'Heute noch einkaufen';
   }
   // ---------------------------------------------------------------- the weather ----------------------------------------------------------------
   // H: Map of unix hours → { T, P (mm in the hour before), SN (cm), G (gusts km/h), WC, H (%), C (%) } as wetter/wx_data.js reads them
@@ -516,6 +527,7 @@ export const GGWOREIN = (() => {
             a = h,
             // (ahead of its turn only as long as the bad weather lasts: till noon, then one looks again)
             stopp = vorab && h < 12.4 ? min(bis, 12.5) : bis;
+          const std0 = q.std;
           let l = m / 60;
           while (l > 1e-6 && h < stopp - 1e-6) {
             h = nachPause(h);
@@ -540,6 +552,8 @@ export const GGWOREIN = (() => {
           if (vz && vz.art === 'schritt' && vz.p === p && vz.i === j && a - vz.bis < 1.05) {
             vz.bis = h;
             vz.offen = l > 1e-3;
+            vz.rest = l * 60;
+            vz.std += q.std - std0;
           } else
             Z.push({
               art: 'schritt',
@@ -553,6 +567,8 @@ export const GGWOREIN = (() => {
               vorab,
               weiter: r0 != null,
               offen: l > 1e-3,
+              rest: l * 60, // minutes of it left
+              std: q.std - std0, // hours worked on it, without the breaks
               min: m,
               leise: t.ruhe && sg(p, j) > 0.06 && !leise.has(key),
             });
@@ -636,6 +652,37 @@ export const GGWOREIN = (() => {
       }),
     };
   }
+  // the same plan as it stands after a day (n: days since 1970): on Saturday evening only Saturday is done. vor: what plane was given → as plane().vor
+  function bisTag(P, vor, n) {
+    const Z = P.tage
+      .filter(t => t.tag.n <= n)
+      .flatMap(t => t.zeilen.filter(z => z.art === 'schritt').map(z => ({ z, tag: t.tag })));
+    return P.vor.map((v, p) => {
+      const S = v.W.schritte,
+        L = Z.filter(e => e.z.p === p),
+        // (the last word on a step counts: begun on one day, finished on the next)
+        M = new Map(L.map(e => [e.z.i, e])),
+        fertig = new Set([
+          ...((vor[p] && vor[p].vorab) || []),
+          ...[...M].filter(([, e]) => !e.z.offen).map(([i]) => i),
+        ]);
+      let i = v.ab;
+      while (fertig.has(i)) i++;
+      const e = M.get(i - 1),
+        offen = M.get(i);
+      return {
+        ...v,
+        nrn: [...M.keys()].map(k => S[k].nr).sort((a, b) => a - b),
+        bis: i,
+        rest: offen && offen.z.offen && !offen.z.vorab ? offen.z.rest : null,
+        vorab: [...fertig].filter(k => k > i),
+        bereit: e && S[i - 1].warten >= 1 ? e.tag.n * 24 + e.z.bis + S[i - 1].warten : 0,
+        std: L.reduce((s, q) => s + q.z.std, 0),
+        geschafft: i - v.ab,
+        fertig: i >= S.length,
+      };
+    });
+  }
   // one weekend after the other, as if each went as planned: [{ we, P (plane), vor: what each begins with }], till everything stands or the weekends are at an end.
   // The first ones with the forecast H, the later ones as these weeks usually are
   const mitWetter = (we, H) => we.tage.map(t => ({ ...t, wetter: wetter(H, t) || ueblich(t) }));
@@ -686,7 +733,18 @@ export const GGWOREIN = (() => {
     // what got done in these days, those pulled ahead too
     const G = [...P.wann.keys()].sort((x, y) => x - y),
       getan = `Schritt ${reihe(G.map(i => S[i].nr))} von ${S.length} sind getan.`,
-      zuletzt = P.wann.get(P.bis - 1) || P.wann.get(G[G.length - 1]);
+      zuletzt = P.wann.get(P.bis - 1) || P.wann.get(G[G.length - 1]),
+      // … and what waits under a roof for its turn
+      k = G.filter(i => i >= P.bis && /liegend/i.test(S[i].titel)).length,
+      voraus = [
+        k
+          ? `${k === 1 ? 'Eine Wand liegt' : `${['', '', 'Zwei', 'Drei', 'Vier'][k] || k} Wände liegen`} fertig unter Dach`
+          : '',
+        G.some(i => i >= P.bis && /vorstreich/i.test(S[i].titel)) ? 'die Fassadenbretter sind gestrichen' : '',
+      ]
+        .filter(Boolean)
+        .join(', ')
+        .replace(/^d/, 'D');
     if (P.fertig && zuletzt) return `${wannText(zuletzt)} ist „${P.name}“ fertig.`;
     if (S.length > 8 && !P.W.ohne)
       for (const p of [7, 6, 5, 4, 3, 2, 1]) {
@@ -698,6 +756,7 @@ export const GGWOREIN = (() => {
       const s = S.find(q => q.nr === P.nrn[0]);
       return `Schritt ${s.nr}, „${s.titel}“, wird angefangen.`;
     }
+    if (voraus) return `${voraus}. ${getan}`;
     return G.length === 1 ? `Schritt ${S[G[0]].nr} von ${S.length} ist getan: „${S[G[0]].titel}“.` : getan;
   }
   // 1, 2, 3, 4, 9, 11 → „1 bis 4, 9 und 11“
@@ -724,8 +783,14 @@ export const GGWOREIN = (() => {
     ];
   }
   // ---------------------------------------------------------------- what to bring ----------------------------------------------------------------
-  // vor: [{ E: GBHEFT.einkauf(…), nrn: the steps of these days, erster: the number of the first step still open, anfang: the work begins now }], eigen: the timber comes from one's own saw. The same thing
+  // vor: [{ E: GBHEFT.einkauf(…), W: its plan, nrn: the steps of these days, erster: the number of the first step still open, anfang: the work begins now }], eigen: the timber comes from one's own saw. The same thing
   // for two buildings is one line. What a step before these days needed too was bought then: nochDa, to look for and not to pay again
+  // one line for the shop, with what belongs to it: a foundation is no thing one can buy, its cement and gravel are
+  const kaufZeile = z => {
+    const dabei = (z.dabei || []).slice(0, 6).join(', '),
+      L = [z.sind, dabei && (/fundament/i.test(z.was) ? 'aus ' : 'dazu ') + dabei].filter(Boolean);
+    return `${z.menge} ${z.was}`.trim() + (L.length ? ` (${L.join(', ')})` : '');
+  };
   function einkauf(vor, o = {}) {
     const holz = [],
       L = [],
@@ -733,7 +798,19 @@ export const GGWOREIN = (() => {
       dazu = (A, z, g) => {
         const m = /^(rund )?(\d+(?:,\d+)?)(?: (Sack|t|m³|m²|m|l|kg))?$/.exec(z.menge || ''),
           da = A.find(q => q.was === z.was);
-        if (!da) A.push({ was: z.was, menge: z.menge, eur: z.eur, g, kg: z.kg || z.kgHolz || 0, lose: !!z.lose, m });
+        if (!da)
+          A.push({
+            was: z.was,
+            menge: z.menge,
+            eur: z.eur,
+            g,
+            kg: z.kg || z.kgHolz || 0,
+            lose: !!z.lose,
+            m,
+            last: z.last || [],
+            dabei: z.dabei || [],
+            sind: z.sind || '',
+          });
         else {
           if (da.m && m && (da.m[3] || '') === (m[3] || '')) {
             const v = parseFloat(da.m[2].replace(',', '.')) + parseFloat(m[2].replace(',', '.'));
@@ -742,20 +819,27 @@ export const GGWOREIN = (() => {
           } else if (z.menge && z.menge !== da.menge) da.menge = da.menge ? da.menge + ' + ' + z.menge : z.menge;
           da.eur = (da.eur || 0) + (z.eur || 0) || da.eur;
           da.kg += z.kg || z.kgHolz || 0;
+          da.last = [...da.last, ...(z.last || [])];
+          da.dabei = [...new Set([...da.dabei, ...(z.dabei || [])])];
+          da.sind = '';
         }
       };
     for (const v of vor) {
-      const S = new Set(v.nrn);
+      const S = new Set(v.nrn),
+        // where the first step cuts all pieces at once, all the wood lies ready for it, not only when its piece is set
+        s1 = v.W && v.W.schritte[0],
+        schnitt = s1 && /zuschneiden|sägen/i.test(s1.titel) ? [s1.nr] : [],
+        wann = (g, z) => (g.id === 'holz' ? [...schnitt, ...z.schritte] : z.schritte);
       for (const g of (v.E && v.E.gruppen) || [])
         for (const z of g.zeilen)
           // (what no step names, a solar panel, the pump itself, is bought before the work on it begins)
           if (
             g.id !== 'da' &&
-            z.eur !== 0 &&
+            (z.eur !== 0 || g.id === 'holz') &&
             !/^Reserve/.test(z.was) &&
-            (z.schritte.length ? z.schritte.some(n => S.has(n)) : v.anfang)
+            (wann(g, z).length ? wann(g, z).some(n => S.has(n)) : v.anfang)
           ) {
-            if (v.erster && z.schritte.some(n => n < v.erster)) nochDa.push(z.was);
+            if (v.erster && wann(g, z).some(n => n < v.erster)) nochDa.push(z.was);
             // (slats and pegs for a time come from the same saw)
             else dazu(g.id === 'holz' || /^(Latten?|Montagelatte|Pflöcke)\b/.test(z.was) ? holz : L, z, g.id);
           }
@@ -778,7 +862,9 @@ export const GGWOREIN = (() => {
                 ),
               },
             ]),
-        ...L.filter(q => q.kg > 0).map(q => ({ was: q.was.replace(/ \d.*$/, ''), kg: q.kg, lose: q.lose })),
+        ...L.flatMap(q => [q, ...q.last])
+          .filter(q => q.kg > 0)
+          .map(q => ({ was: q.was.replace(/ \d.*$/, ''), kg: q.kg, lose: q.lose })),
       ]);
     return {
       kaufen,
@@ -832,6 +918,11 @@ export const GGWOREIN = (() => {
         L.push('230 Volt schließt nur die Elektrofachkraft an: Termin ausmachen.');
       if (S.some(s => /schornsteinfeger/i.test(`${s.was} ${s.sicher} ${s.achten}`)))
         L.push('Schornsteinfeger anrufen, bevor der Ofen steht.');
+      // (a garden path of forty metres is nine cubic metres of earth: twelve tons nobody thought of)
+      if (W.aushub > 1.5 && S[0].nr === 1)
+        L.push(
+          `Aushub: rund ${de(W.aushub, 0)} m³ Erde fallen an. Vorher überlegen, wohin damit: ein Hügel, das Hochbeet, eine Senke.`
+        );
       for (const s of S) if (/^Vorher /.test(s.sicher || '') && !/leitung/i.test(s.sicher)) L.push(s.sicher);
       // (who helps with more than a small favour is insured by law, and the owner has to register him: Sozialgesetzbuch VII § 2, § 129, § 192 – from memory, the
       // bound of some 40 hours of work is assumed: more than a favour, a week of work)
@@ -853,7 +944,7 @@ export const GGWOREIN = (() => {
         EK.fracht.text = `Zusammen etwa ${GBKAUF.kgText(EK.fracht.kg)}, das sind ${n} Fahrten mit dem Autoanhänger (rund ${GBKAUF.LADUNG} kg Ladung).`;
       } else L.push(`${was} bis ${vor2.name} bestellen, für ${da.name} liefern lassen.`);
     }
-    if (we.einkauf.kurz || we.tage[0].feiertag)
+    if ((we.einkauf.kurz || we.tage[0].feiertag) && !(o.heute > we.einkauf.tag.n))
       L.push(`Läden: Vor diesen Tagen ist zuletzt am ${we.einkauf.text.replace(', 14 Uhr', ' bis 14 Uhr')} offen.`);
     return [...new Set(L)];
   }
@@ -1072,15 +1163,28 @@ export const GGWOREIN = (() => {
       wz: ['Schnur', 'Spaten', 'Schubkarre', 'Wasserwaage', 'Rechen'],
     },
   ];
-  function ohnePlan(typ, name, std) {
+  // B: the thing itself – its surface says how deep one digs, its area how much earth that is (aushub, m³)
+  function ohnePlan(typ, name, std, B) {
     const e = OHNE.find(q => q.re.test(typ)) || {},
-      L = e.S || [[`${name} bauen`, 1]];
+      belag = (B && B.o && B.o.belag) || '',
+      tief = /^(weg|platz)/.test(typ)
+        ? ({ mulch: 0.06, tritt: 0.02, gras: 0, bohlen: 0.1, holz: 0.1 }[belag] ?? 0.18)
+        : /^teich/.test(typ)
+          ? 0.6
+          : 0,
+      L = (e.S || [[`${name} bauen`, 1]]).map(q => q.slice());
+    if (/^weg|^platz/.test(typ) && tief < 0.15) {
+      L[0][0] = belag === 'gras' ? 'Abstecken, eben machen' : 'Abstecken, Grasnarbe abstechen';
+      L[1][0] =
+        belag === 'mulch' ? 'Vlies legen' : belag === 'gras' ? 'Kurz mähen' : 'Unterbau aus Splitt und Schotter';
+    }
     return {
       typ,
       name,
       ohne: true,
       monate: e.monate,
       wann: e.wann,
+      aushub: tief * ((B && B.facts && B.facts.grund) || 0),
       teile: [],
       annahmen: [],
       schritte: L.map(([titel, k, mat, warten], i) => ({
@@ -1141,6 +1245,7 @@ export const GGWOREIN = (() => {
         dran.map(q => ({
           E: q.E,
           nrn: q.P.nrn,
+          W: q.P.W,
           erster: (q.P.W.schritte[q.P.ab] || {}).nr + (q.P.mitten ? 1 : 0),
           anfang: !q.P.ab && !q.P.mitten,
         })),
@@ -1153,6 +1258,7 @@ export const GGWOREIN = (() => {
     D.saetze = saetze(P);
     D.schritte = dran.flatMap(q => q.P.W.schritte.filter(s => q.P.nrn.includes(s.nr)));
     D.einkauf = EK;
+    D.kaufTitel = kaufTitel(o.we, o.heute);
     D.werkzeug = GBHEFT.werkzeug({ schritte: D.schritte });
     D.daheim = [...new Set(dran.flatMap(q => daheim(q.E, q.P.nrn)))];
     D.strom = dran.map(q => strom(q.P.W, q.P.nrn)).reduce((a, b) => ({ wh: a.wh + b.wh }), { wh: 0 });
@@ -1256,8 +1362,8 @@ export const GGWOREIN = (() => {
       if (D.klaeren.length) L.push('Vorher klären', ...D.klaeren.map(t => '  [ ] ' + t), '');
       if (D.einkauf.kaufen.length)
         L.push(
-          `Einkaufen bis ${D.we.einkauf.text}, etwa ${GBHEFT.eur(round(D.einkauf.eur / 5) * 5)}`,
-          ...D.einkauf.kaufen.map(z => `  [ ] ${`${z.menge} ${z.was}`.trim()}`),
+          `${D.kaufTitel}, etwa ${GBHEFT.eur(round(D.einkauf.eur / 5) * 5)}`,
+          ...D.einkauf.kaufen.map(z => '  [ ] ' + kaufZeile(z)),
           ...(D.einkauf.fracht.text ? ['  ' + D.einkauf.fracht.text] : []),
           ''
         );
@@ -1329,12 +1435,14 @@ export const GGWOREIN = (() => {
     plane,
     marke,
     einkauf,
+    kaufZeile,
     strom,
     klaeren,
     garten,
     GARTEN,
     ohnePlan,
     abNach,
+    bisTag,
     kette,
     fertigAm,
     blatt,

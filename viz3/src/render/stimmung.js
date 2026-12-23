@@ -89,8 +89,15 @@ export const STIMMUNG = (() => {
     );
     // wet: what faces the sky most, walls a little – glossier, and darker as far as it soaks up water: gravel, soil and wood (rough, not
     // green) by almost a half, leaves and paint hardly
+    // (v25-drinnen: under a roof it stays dry and free of snow – core/assets.js RAUM_DRIN: in the room that has its own light; the bed of a tree house stands
+    // higher than an eaves. Asked only while it is wet or white; the block between works with what is left)
     C[WET] += `
 #ifdef USE_FOG
+	#ifdef RAUM_DRIN
+		vec4 stDrin = stimN;
+		if ( stimN.x + stimN.y > 0.003 ) stDrin.xy *= 1.0 - RAUM_DRIN;
+		#define stimN stDrin
+	#endif
 	if ( stimN.x + stimN.y > 0.003 ) {
 		float stO = dot( normal, viewMatrix[ 1 ].xyz );
 		float stU = stimN.x * ( 0.25 + 0.75 * smoothstep( 0.05, 0.75, stO ) );
@@ -129,6 +136,9 @@ export const STIMMUNG = (() => {
 			totalEmissiveRadiance *= 1.0 - 0.94 * stE * stimN.y;
 		}
 	}
+	#ifdef RAUM_DRIN
+		#undef stimN
+	#endif
 #endif
 `;
     for (const k of Object.keys(THREE.ShaderLib)) {
@@ -354,7 +364,16 @@ export const STIMMUNG = (() => {
         ey = -cam.position.z,
         weit = r => Math.hypot(r.c[0] - ex, r.c[1] - ey) - Math.max(r.hx, r.hy);
       V.set([Math.min(...X), -Math.max(...Y), Math.max(...X), -Math.min(...Y)]);
-      [...K.daecher()]
+      // v25-sinn: round a burning fire the snow has melted, a good metre far – it is kept bare like a small roof (its place as it stands in GGABEND's list)
+      const feuer = !window.GGABEND
+        ? []
+        : [...window.GGABEND.L.values()]
+            .filter(l => l.an && l.fl > 0.2 && l.cd >= 14)
+            .map(l => {
+              const h = 0.9 + 0.02 * Math.min(l.cd, 60);
+              return { c: [l.p[0], -l.p[2]], hx: h, hy: h, az: 45, plan: true, h: l.p[1] + 2.2 };
+            });
+      [...K.daecher(), ...feuer]
         .sort((a, b) => weit(a) - weit(b))
         .slice(0, NR)
         .forEach((r, i) => {

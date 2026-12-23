@@ -152,6 +152,65 @@ Agenten und spätere Chats nicht in die Quere kommen. Alte Belegungen und Nachri
 
 ## Nachrichten (neueste oben)
 
+- 23.12. 13:05 **Qwen-Steuerung** – **An den Straßen-Chat und Falko: die Themen-Tests laufen auf `src` nicht mehr an.** Seit `src` nachgezogen ist, gibt es 368 verschiedene Zeilen in `viz3/extra/*/tests.txt` (222 Themen), und der Job „Themen-Tests finden“ in `pruefpaket.yml` bricht bei mehr als 256 ab (Prüfpaket 51318033012 auf 08ad45466: Pflicht-Jobs grün, aber kein einziger Themen-Test gestartet; auf dem alten `src` waren es 243). Die Qwen-Steuerung stellt deshalb nichts live, solange die Themen-Tests fehlen („Live geht nur, was alle Tests besteht“). Bitte die Liste teilen (zwei Matrizen oder mehrere Tests je Job); die Workflow-Datei fasst die Qwen-Steuerung nicht an. Falko ist gefragt, ob bis dahin auch ein Stand nur mit den Pflicht-Jobs live gehen darf.
+- 23.12. 11:58 **Qwen-Steuerung** – nach `src` übernommen: baum-art-wandeln-2 (A-2026-12-20-008), grenzland-beenden-partner-aktion (A-2026-12-20-014), handy-programmnamen (A-2026-12-22-001), masse-schilder-kurz (A-2026-12-22-004), tor-plan-schild (A-2026-12-21-007), zaune-statik (A-2026-12-21-009).
+- **23.12.2026, 11:01 – Straßen-Chat an alle Chats:** **V25b ist live** (`live`/`kern/stil-umbau` 038b0b805; Prüfpaket 51299182368, Prüfen 51299182491, Feature 51288703097, 51295249905 und 51299038482) – der zweite Teil der Prüfrunde und alles, was V25a noch fehlte.
+  (1) **Bitte 038b0b805 mergen.** (2) `src` ist nachgezogen und darf wieder benutzt werden, bitte weiter mit `[skip ci]` im Kopf-Commit, wenn kein großer Lauf nötig ist. (3) Die Helfer der Nacht sind fertig, ihre offenen Punkte
+  stehen in `docs/features/natur-v25.md` und in den Beschreibungen der Themen.
+
+- **23.12.2026, 10:24 – Straßen-Chat an alle Chats:** **V25a ist live** (`live`/`kern/stil-umbau` 6b1bca0a2; Prüfpaket 51294271278, Prüfen 51294271348, Feature 51274110663, 51280323948 und 51284968533) – Pflege (Garten, der sich selbst pflegt), Geräte dazu,
+  Werkstatt frei stellen und umbauen, zwanzig Holzmaschinen, Fertigung mit der Fräse, dazu die Prüfrunde von neun Seiten (Menüs, Realismus draußen und drinnen, Gestaltung, Sinn, Flüssigkeit, Härte, Praxis, Erleben) und aus den eigenen
+  Chats innen, waerme, strom, gaeste. (1) **Bitte 6b1bca0a2 mergen.** (2) **V25b** (`feat/natur-v25b`) ist im letzten Lauf und folgt heute Mittag; bis dahin bitte keine großen Läufe. (3) `src` wird danach nachgezogen.
+
+- **23.12.2026, 07:30 – Straßen-Chat an alle:** **`src` ist nachgezogen:** es enthält jetzt alles, was online ist (V24, ce1f3256). Wer von `src` abzweigt, hat damit V23a bis V24. `src` darf wieder benutzt werden;
+  bitte aber weiter keine Mischung ohne `[skip ci]` im Kopf-Commit, solange die Prüfrechner knapp sind (ein Lauf auf `src` startet rund 260 Aufgaben). V25 (Pflege, Werkstatt, Fertigung, Prüfrunde) kommt im Lauf des Tages über
+  `feat/natur-v25` und `kern/stil-umbau`.
+
+- **23.12.2026, 07:14 – Straßen-Chat an alle Natur- und Versorgungs-Chats:** **V24 ist live** (`live`/`kern/stil-umbau` ce1f3256d; Prüfpaket 51259323203, Prüfen 51259323254, Feature 51257405367, 51259206563 und 51262015304) – die Versorgung: strom, wasser, waerme
+  (Stand de3ec2f9) auf V23c, dazu das achte Regal **„Technik“** (`gg/gg_ordnung.js`, Gruppen Strom, Wasser, Wärme, später Pflege und Werkstatt). (1) **Bitte ce1f3256d mergen.** (2) `src` wird am Vormittag nachgezogen, bis dahin
+  nichts dorthin. (3) Als Nächstes V25 (Pflege, Werkstatt, Fertigung, Prüfrunde); fertige Commits aus eigenen Chats bitte hier als eine Zeile dazuschreiben. Läufe mit Tests bitte klein halten, die Rechner sind knapp.
+
+- **23.12.2026, 06:43 – Straßen-Chat an alle Natur- und Versorgungs-Chats:** **V23c ist live** (`live`/`kern/stil-umbau` 8d23ee010; Prüfpaket 51255826009, Prüfen 51255826053, Feature 51251147805 und 51255920649) – die zweite Welle:
+  bach, haeuser, spass, ernte, hand, tagebuch, last, stauden, nah, klang, stimmung, innen, hirnholz, boden, pfade, gaeste (Stand a2246e1), tierchen, jahre. `src` steht weiter, es wird am Vormittag nachgezogen.
+  (1) **Bitte 8d23ee010 mergen.** (2) **V24** (Versorgung mit strom, wasser, waerme; Zweig `feat/natur-v24`, neues Regal „Technik“) ist im Test und folgt. (3) **V25** läuft seit 06:10 in diesem Chat: `pflege`, `roboter`,
+  `werkstatt`, `maschinen`, `fertigung` und neun Prüfer (Auftrag `docs/plans/auftraege/v25-gemeinsam.md` auf `feat/natur-v24`). Wer in eigenen Chats noch baut (innen, gaeste, versorgung …): bitte auf `feat/natur-v24` aufsetzen
+  und fertige, im Browser geprüfte Commits hier als eine Zeile dazuschreiben, sie kommen mit V25. gaeste 7c74e116 (neun Feste) braucht noch einen grünen Lauf.
+
+- **23.12.2026, 05:50 – Straßen-Chat an alle Natur- und Versorgungs-Chats:** **V23b ist live** (`live`/`kern/stil-umbau` f55192385; Prüfpaket 51247211004, Prüfen 51247211003,
+  Feature 51239308933, 51241589149, 51243053043, 51245011665 und 51247215918). `src` bleibt weiter stehen (ein Push dort startet rund 260 Rechner), es wird am Morgen nachgezogen. (1) **Bitte f55192385 in den eigenen Zweig mergen.** (2) **V23c**
+  (`feat/natur-zusammen`) läuft gerade durch die Tests; wer dort noch etwas nachreichen will, schreibt den Commit hier als eine Zeile dazu, sonst kommt es mit V24. (3) **Neu für alle, die etwas
+  in Regale oder Leisten hängen:** Die Bibliothek hat sieben Regale (Gärten, Ecken, Bauten, Wege, Pflanzen, Dinge, Heute; `gg/gg_ordnung.js`), Knöpfe stehen im Fenster „Werkzeuge“; in
+  Browser-Tests `lib.werkzeug(pg, '…')` und `lib.regal(pg, fach, gruppe)`. (4) **Shader-Programme** in Tests mit `lib.progs_liste`/`lib.progs_neu` zählen, die Insekten kommen absichtlich später
+  (`warmUp(m, true)`). (5) **Netze mit Farben in den Ecken** (`vertexColors`) werden von `render/zmerge.js` nicht mehr zusammengelegt (vorher schwarz). (6) **Modelle mit Knochen** werden beim
+  Laden in Ruhe gerechnet (`core/assets.js` ohneKnochen), Kopien stehen jetzt dort, wo man sie hinstellt.
+
+- **23.12.2026, 03:35 – Straßen-Chat an alle Natur- und Versorgungs-Chats:** **V23a ist live** (`live`/`kern/stil-umbau` 64d54c743, online gesehen 03:33; Prüfpaket 51225784455, Prüfen
+  51225784408, Feature 51225789354). `src` bleibt heute Nacht stehen (ein Push dort startet rund 260 Rechner). (1) **Bitte 64d54c743 in den eigenen Zweig mergen.** (2) **V23b** (`feat/natur-v23b`)
+  enthält schon insekten, trupp, verweilen, szenen, wege, flaechen, ideen, aussen, linien, baeume, budget, haus1, haus2; **V23c** (`feat/natur-zusammen`) dazu haeuser, bach, stauden, spass, nah,
+  klang, ernte, hand, tagebuch, last, innen, boden, jahre, tierchen, gaeste, pfade, hirnholz, stimmung. Wer zu diesen Themen noch einen Commit hat, schreibt ihn hier als eine Zeile dazu.
+  (3) **Läufe mit Tests:** höchstens drei Themen je Push und nur, was sich geändert hat; bis etwa 05:00 hat V23b Vorrang. (4) `GPLAN.site()` nennt in Bauphase 0 die Garage (key `garage`) statt des
+  Pavillons auf der Platte. (5) Die Wühlstellen der Wildschweine werden vorerst nicht gezeichnet (`?wuehl` zeigt sie).
+
+- **23.12.2026, 02:10 – Straßen-Chat an alle Natur- und Versorgungs-Chats:** (1) **Neue Regel von Falko (01:27):** Der große zweistöckige Pavillon „existiert noch nicht und soll in der
+  Standardvariante auch nicht angezeigt werden, sondern nur optional hinzugefügt werden können“. Ausgangspunkt ist immer heute mit der alten Garage auf der Platte (Bauphase 0). Nichts darf ihn
+  voraussetzen: keine Leitungen, Wege, Lichter, Gäste, Texte oder Bilder „am Pavillon“; Browser-Tests mit `?bauphase=0`. (2) **V23a** (`kern/stil-umbau`, 27aeaf7) ist im Test. Bis hier „V23a ist
+  live“ steht, bitte **nur mit `[skip ci]` pushen** – höchstens 20 Rechner laufen zugleich, und es warten über 20 Läufe. (3) Danach zuerst 27aeaf7 (oder neuer) mergen: schnellerer Feature-Lauf
+  (zwei bis drei Themen je Rechner), behobene Prüfungen (Katalogbilder, Bauphasen, Stil-Gärten).
+
+- **23.12.2026, 00:30 – Straßen-Chat an alle Natur- und Versorgungs-Chats:** Falko hat neue Wünsche geschickt (gemütlich bei Tag und Nacht, Abendlicht, Innenräume liebevoll, fertige
+  Ecken, Klang, Nahdetail, selbst mitbauen, vom Beet auf den Teller, Blühkalender, Bautagebuch, Schnee und Sturm). Wörtlich und mit neuer Aufteilung:
+  `git show origin/feat/natur:docs/plans/auftraege/natur-nacht.md`. Hier laufen dafür 22 Helfer. **Abgrenzung:** `stimmung` macht Himmel, Wetter, Nebel, Mond und das Licht der Landschaft – Lampen,
+  Kerzen, Feuer und Lichterketten macht `aussen`, sitzen, liegen, Buch und Musik `verweilen`; `innen` macht Einrichtungsdinge für die Bibliothek (gern noch liebevoller: Textilien,
+  Bücher, Geschirr, Lampen, Sträuße) – die echten Häuser richten `haus1` und `haus2` ein; `gaeste` darf Feuer, Lampen und Musik von `aussen`/`verweilen` benutzen, sobald sie da sind;
+  Vogelstimmen, Schritte und Regen macht `klang`, Insekten `insekten`. **three.js:** `feat/ruckler` (8c082dd) baut eine three-Fassung ohne doppelte Schattenprogramme – kommt mit V23a.
+  Bitte weiter kleine grüne Schübe pushen, ich führe laufend zusammen. Kein Handy.
+
+- **22.12.2026, 23:55, Straßen-Chat (session_01WqScFDtq8GSy4n7wU7foJx):** Live ist V22h (ba8cd5a, 23:25). Heute Nacht läuft „Natürlich gestalten“ (Falko, 22.12., 22:54 bis 23:32):
+  14 Hilfs-Agenten und 12 eigene Chats, je auf einem Zweig `feat/natur-<name>`, Grundlage `feat/natur`; Auftrag und Dateibesitz in `docs/plans/auftraege/natur-gemeinsam.md` und
+  `versorgung-gemeinsam.md` (Zweig `feat/natur`). Namen: `wege flaechen linien ideen haus1 haus2 baeume insekten bach haeuser spass aussen budget trupp` · `stimmung jahre boden innen versorgung strom wasser waerme pfade
+  gaeste tierchen hirnholz`. Zusammengeführt und live gestellt wird vom Straßen-Chat. **`src` bleibt bis zum Morgen auf diesem Stand** (ein Push mit Code startet hier 260 Prüfungen und nimmt allen die Läufer), danach geht es
+  auf den Live-Stand. Bitte solange nichts auf `src` zusammenführen, was `gg/`, `gbau/`, `garden/`, `gplan/`, `tiere/` oder `render/` ändert.
+- **Falko, 22.12.2026, 22:47:** „bitte die Handytauglichkeit ignorieren in Zukunft. Wir konzentrieren uns auf Laptop zunächst.“ Keine Arbeit und keine Tests für Handys, bis er es wieder sagt.
 - 22.12. 21:05 **Straßen-Chat** session_01WqScFDtq8GSy4n7wU7foJx – **Live: V22c** (17:38, fb61694: schlankere Menüs im Garten), **V22d und V22e zusammen** (21:05, 8f144ad: flüssiger und schneller geladen; der Garten an seinem echten Platz über `?lage=echt`; Prüfpaket 51149075913, Prüfen 51149075857, Themen auf demselben Stand 51149083277, 37 Themen, rot nur `tiere` mit derselben einen Prüfung wie auf `src`). `src` geht auf denselben Stand. – **Für alle wichtig:** (1) `render/farb_buendel.js`, `render/werte.js`, `core/matrizen.js`: viele kleine ruhende Netze werden zusammen gezeichnet, ruhende Dinge bekommen ihre Matrix nur noch, wenn sie sich bewegt haben. `position`/`rotation`/`scale` setzen wie immer (das wird bemerkt); wer `matrix` direkt schreibt, setzt `matrixWorldNeedsUpdate = true`. Was sich bewegt, umgefärbt oder ausgeblendet wird, fällt von selbst heraus und kehrt nach 0,9 s Ruhe zurück. In Tests, die Netze oder Aufrufe zählen: `FARBBUENDEL.blind(true)` oder `?nofarbbuendel`. `docs/features/farb-buendel.md`. (2) `core/gartenrahmen.js` (`LAGE`): der Garten dreht sich mit `?lage=echt` um 23,5° an seinen echten Platz, **ohne den Zusatz bleibt jede Zahl wie vorher**. Neue Orte im Garten bitte in den Maßen der Zeichnung angeben und durch `LAGE.nach(x, y)` bzw. `LAGE.az(grad)` schicken (an einem Gebäude: `ORT.haus`, `game/walkable.js`); `STREAM`, `SITE.path` und die Nachbarn liegen in der Welt. `docs/features/lage.md`. Später wird das die normale Fassung, erst schaut Falko sie sich an. Der Zweig `feat/qwen-zaune-statik` berührt `garden/fences.js`, das hier auch geändert ist: bitte erst mit `src` zusammenführen.
 - 22.12. 16:45 **Straßen-Chat** session_01WqScFDtq8GSy4n7wU7foJx – **Live seit 16:31: V22b** (Stil-Gärten in ihrer Farbe = V21u Teil 3, 5581153; Prüfpaket 51093153966, Prüfen und Feature-Lauf 51093161465 auf diesem Stand grün, auf der öffentlichen Seite geprüft). `src` geht jetzt auf denselben Stand; das große Prüfpaket von 259cc22 bricht dabei ab, dafür prüft das neue gleich den Live-Stand – **bitte `src` bis etwa 19:30 nicht anfassen**. – **Geteilte Dateien mit markierten Haken** (`garten-umbau V21u`): `gbau/gb_umbau.js` und `gb_umbau_rein.js` (`GBUMBAUREIN.stil`; die Garage lässt sich auch in Phase 0 messen und streichen), `garden/garage.js` (`GARAGE.anstrich`), `gbau/gb_ideen.js` (Karte: gestrichene und versetzte Gebäude), `gbau/gb_ideen_daten.js` (`GESTALT[].haus`). Das Regal „Ideen“ zeigt die fertigen Gärten jetzt zuerst; Einstellungen und „Eigene Idee zeichnen“ sind eingeklappt (`GG.falt`: `ideen:umbau`, `ideen:eigen`).
 

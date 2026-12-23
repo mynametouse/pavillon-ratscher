@@ -190,15 +190,17 @@ export const RAUMLICHT = (() => {
       grund = H.map((v, i) => lawn[i] * (v + 0.6 * el * so.e[i])),
       st = E.stand ? E.stand() : {},
       la = E.lampen ? E.lampen() : [],
-      na = nacht(),
-      sig = [
-        ...[...H, ...grund].map(v => Math.round(Math.log2(Math.max(v, 1e-4)) * 14)),
-        ...Object.values(st).map(v => Math.round(v * 24)),
-        ...la.map(l => l.g + (l.direkt ? 'd' : '') + l.farbe.map(v => Math.round(v * 12)).join('_')),
-        F.c.toFixed(3),
-        E.so ? E.so.n : 0,
-        Math.round(na * 20),
-      ].join();
+      na = nacht();
+    E.nacht = na;
+    E.brennt = la.length > 0;
+    const sig = [
+      ...[...H, ...grund].map(v => Math.round(Math.log2(Math.max(v, 1e-4)) * 14)),
+      ...Object.values(st).map(v => Math.round(v * 24)),
+      ...la.map(l => l.g + (l.direkt ? 'd' : '') + l.farbe.map(v => Math.round(v * 12)).join('_')),
+      F.c.toFixed(3),
+      E.so ? E.so.n : 0,
+      Math.round(na * 20),
+    ].join();
     return {
       F,
       sig,
@@ -361,12 +363,6 @@ export const RAUMLICHT = (() => {
     }
     return q.done;
   }
-  // (the lead, 23.12.2026, for V25a: „das Raumlicht für diese Fälle aus“) in the evening, while no lamp burns in it, a room looks as it did before
-  const vorher = E => nacht() > 0.3 && !(E.lampen ? E.lampen() : []).length;
-  const wahl = () => {
-    const E = waehle();
-    return E && !vorher(E) ? E : null;
-  };
   let acc = 1,
     wer = null;
   function takt(dt) {
@@ -374,7 +370,7 @@ export const RAUMLICHT = (() => {
     acc += dt;
     if (acc > 0.2) {
       acc = 0;
-      wer = wahl();
+      wer = waehle();
       if (!wer) aus();
       else if (werk()) {
         wer.job = null;
@@ -396,7 +392,7 @@ export const RAUMLICHT = (() => {
   // at once (tests, pictures): the room for the camera as it stands now
   function jetzt() {
     if (!S.an) return '';
-    wer = wahl();
+    wer = waehle();
     if (!wer) {
       aus();
       return '';
@@ -426,6 +422,35 @@ export const RAUMLICHT = (() => {
           -(n[0] * F.s + n[1] * F.c),
         ]);
       return e && +Y(e).toFixed(3);
+    },
+    // the way to the sun in a room's own frame and how strong it is, how open its groups are: { w, hell, an }
+    sonne(E) {
+      const so = sonne(E.rahmen()),
+        st = E.stand ? E.stand() : {};
+      return { w: so.w, hell: Y(so.e), an: g => (st[g] === undefined ? 1 : st[g]) };
+    },
+    // the closed rooms near a place (metres, y north; r: how far round it): (x, y) => is that on the floor of one of them? (x, y, z) => … in its air?
+    // null: none near. Nothing of the lawn lies there (render/nah.js, nah_heute.js)
+    boden(x, y, r) {
+      const L = [];
+      for (const E of ALL.values()) {
+        if (E.offen || (E.da && !E.da())) continue;
+        const F = E.rahmen();
+        if (Math.hypot(x - F.cx, y - F.cy) > (E.r || 2.5) * 1.5 + r) continue;
+        L.push([F, { teile: E.sol ? E.sol.R.teile : E.plan || (E.plan = E.raum().teile) }]);
+      }
+      return L.length
+        ? (a, b, z) =>
+            L.some(([F, R]) => {
+              const dx = a - F.cx,
+                dy = b - F.cy,
+                u = dx * F.c + dy * F.s,
+                v = -dx * F.s + dy * F.c;
+              return z === undefined
+                ? R.teile.some(({ box: B }) => u > B[0] - 0.12 && u < B[1] + 0.12 && v > B[2] - 0.12 && v < B[3] + 0.12)
+                : RR.tiefe(R, u, v, z - (F.z || 0)) > 0;
+            })
+        : null;
     },
     // the room the eye itself is in, once its light is there: { E, F: its frame, R, w: the way to the sun in it, hell: the sun's light, an: how open a group is }
     auge() {

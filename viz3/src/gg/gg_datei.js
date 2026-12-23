@@ -11,15 +11,29 @@
 //   GGDATEI.sichere(alle)  download the draft shown, or all that are used → the file's name
 //   GGDATEI.lies(text)     → { ok, n, voll, namen, grund }     GGDATEI.waehleDatei()   the browser's file dialog, then lies
 import { toast } from '../audio/audio.js';
+import { SAVE } from '../core/save.js'; // v25-haerte
 import { GPLAN } from '../gplan/gplan.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from '../gbau/gb_lage.js';
 import { GBRAHMEN } from '../gbau/gb_rahmen.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GGSTAENDEREIN } from './gg_staende_rein.js'; // v25-haerte
 export const GGDATEI = (() => {
   const ART = 'pavillon-ratscher-entwurf';
   let GGr = null;
+  // v25-haerte: when a draft was last put away as a file – the plan is in this browser only, and the drafts' menu says so
+  const KT = SAVE.key('pav-gbau-datei-v1', {
+      owner: 'Garten gestalten: wann zuletzt als Datei gesichert',
+      kind: 'num',
+      def: 0,
+    }),
+    gesichert = () => {
+      const t = SAVE.get(KT);
+      return t > 0
+        ? `Zuletzt gesichert: ${GGSTAENDEREIN.wann(t, Date.now())}.`
+        : 'Noch nie gesichert: Der Plan liegt nur in diesem Browser.';
+    };
   const kopie = v => JSON.parse(JSON.stringify(v));
   // one draft as the file has it: the one shown from the live state, the others as they wait
   function einer(k) {
@@ -73,6 +87,7 @@ export const GGDATEI = (() => {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
+    SAVE.set(KT, Date.now()); // v25-haerte
     toast(
       (keys.length === 1 ? 'Entwurf ' + keys[0] : keys.length + ' Entwürfe') +
         ' als Datei gesichert: ' +
@@ -194,6 +209,6 @@ export const GGDATEI = (() => {
   (window.GGQ = window.GGQ || []).push(GG => {
     GGr = GG;
   });
-  return { ART, paket, text, sichere, lies, lese, sage, waehleDatei };
+  return { ART, paket, text, sichere, gesichert, lies, lese, sage, waehleDatei };
 })();
 window.GGDATEI = GGDATEI;

@@ -144,6 +144,14 @@ test('the line for a panel: metres with a comma, the right article, nothing abou
   assert.equal(M.zu('Kleines Sofa', 'n'), 'zum Kleinen Sofa');
   assert.equal(M.zu('Reihe Bücher', 'f'), 'zur Reihe Bücher');
   assert.equal(M.zu('Garage', 'f'), 'zur Garage');
+  for (const [name, soll] of [
+    ['Bank aus einem halben Stamm', 'zur Bank aus einem halben Stamm'],
+    ['Rundbank um den Baum', 'zur Rundbank um den Baum'],
+    ['Sofa aus Strohballen', 'zum Sofa aus Strohballen'],
+    ['Sonnenuhr', 'zur Sonnenuhr'],
+    ['Feuerkorb', 'zum Feuerkorb'],
+  ])
+    assert.equal(M.zu(name, M.genus('ding', name)), soll);
   // (garten-wasser2: p – a plural, the stepping stones: „zu den Trittsteinen“)
   for (const T of GBKAT.TYPEN) assert.match(M.genus(T.id, T.name), /^[fmnp]$/, T.id);
   assert.equal(M.zu(M.kurz('Trittsteine'), M.genus('trittsteine', 'Trittsteine')), 'zu den Trittsteinen');
@@ -498,4 +506,17 @@ test('the tape: legs and their sum, where a look meets the ground, corners catch
   );
   assert.equal(M.fangAn([2, -6], N, 0.3, [2, 5]), null);
   assert.equal(M.fangAn([2, -6], {}, 0.3, null), null);
+});
+
+test('a plant, a building of today, the pavilion, as a pseudo thing, measure like a planned thing', () => {
+  // the plant: its trunk as a 0.3 m square where it stands – to the boundary 20 − 0.15 m, the nearest building of today is the garage
+  const pfl = { id: 'p:1', x: 0, y: 0, az: 0, B: { foot: { hx: 0.15, hy: 0.15, ver: 0 }, facts: { klein: true } } };
+  const Ap = M.abstaende(pfl, [], site);
+  near(Ap.grenze.d, 20 - 0.15, 1e-9, 'plant to the boundary');
+  assert.equal(Ap.bau.key, 'garage', 'the nearest building of today');
+  // the pavilion as a 4 × 3 m rectangle: the nearest other building (itself dropped from the site's list)
+  const pav = { id: 'b:pav', x: 2, y: 1.5, az: 90, key: 'pav', B: { foot: { hx: 2, hy: 1.5, ver: 0 }, facts: { name: 'Pavillon', klein: false } } };
+  const A2 = M.abstaende(pav, [], { boundary: site.boundary, buildings: site.buildings.filter(b => b.key !== 'pav') });
+  assert.ok(A2.bau.d > 0, 'another building, not itself');
+  assert.equal(A2.bau.key, 'bungalow', 'the nearest other building');
 });

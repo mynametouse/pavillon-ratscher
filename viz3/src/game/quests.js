@@ -1754,7 +1754,9 @@ export const QUESTS = (() => {
   }
   function updateTracker(dt) {
     if (!ON || !tk) return;
-    const show = P.mode === 'walk' && !(typeof PLAN !== 'undefined' && PLAN.on);
+    // (v25-erleben: nor while one plans the garden – its yellow sign hung over the neighbour there, and asked for four pictures a second)
+    const show =
+      P.mode === 'walk' && !(typeof PLAN !== 'undefined' && PLAN.on) && document.body.dataset.gbmodus !== '1';
     const e = show ? trackedEntry(dt) : null;
     let txt = '',
       arrow = null,

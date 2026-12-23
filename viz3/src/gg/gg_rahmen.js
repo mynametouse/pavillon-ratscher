@@ -1091,10 +1091,12 @@ export const GG = (() => {
         `<h4>Entwurf ${cur}</h4><label class="gg-name">Name<input type="text" maxlength="40" data-entwname value="${esc(GBAU.draftName(cur))}" placeholder="z. B. Laube am Teich"></label>` +
         `<div class="gg-akt"><button type="button" class="gg-btn" data-akt="entwkopie"${voll || leer ? ' disabled' : ''} title="Dieselben Dinge noch einmal, zum Verändern">Als neuen Entwurf kopieren</button><button type="button" class="gg-btn" data-akt="entwleer"${voll ? ' disabled' : ''}>Neuer leerer Entwurf</button><button type="button" class="gg-btn" data-akt="entwweg"${leer ? ' disabled' : ''} title="Alles Geplante dieses Entwurfs entfernen (Rückgängig holt es zurück)">Diesen Entwurf leeren</button></div>` +
         '<p class="gg-fein">Bis zu acht Entwürfe (A–H), jeder mit seinen Bauten und geplanten Pflanzen. Was schon in der Erde steht, bleibt in jedem Entwurf.</p>' +
+        // v25-haerte: earlier states – near the top, one line while folded: who needs them has just lost something
+        (window.GGSTAENDE ? safe(() => window.GGSTAENDE.html(), '') : '') +
         (window.GGTEILEN ? safe(() => window.GGTEILEN.html(leer), '') : '') + // v25-praxis: the draft as a link
         // garten-richtig (V20v): drafts as files (gg/gg_datei.js)
         (window.GGDATEI
-          ? `<h4>Als Datei</h4><div class="gg-akt"><button type="button" class="gg-btn" data-akt="dateieiner"${leer ? ' disabled' : ''} title="Diesen Entwurf als Datei herunterladen">Diesen Entwurf sichern</button><button type="button" class="gg-btn" data-akt="dateialle" title="Alle belegten Entwürfe in einer Datei herunterladen">Alle sichern</button><button type="button" class="gg-btn" data-akt="dateiladen"${voll ? ' disabled' : ''} title="Eine gesicherte Datei in einen freien Entwurf laden">Aus Datei laden …</button></div><p class="gg-fein">Die Datei enthält Bauten, geplante Pflanzen und was der Entwurf am Bestand ändert – zum Aufheben oder für ein anderes Gerät. Geladen wird in einen freien Entwurf, nichts wird ersetzt.</p>`
+          ? `<h4>Als Datei</h4><div class="gg-akt"><button type="button" class="gg-btn" data-akt="dateieiner"${leer ? ' disabled' : ''} title="Diesen Entwurf als Datei herunterladen">Diesen Entwurf sichern</button><button type="button" class="gg-btn" data-akt="dateialle" title="Alle belegten Entwürfe in einer Datei herunterladen">Alle sichern</button><button type="button" class="gg-btn" data-akt="dateiladen"${voll ? ' disabled' : ''} title="Eine gesicherte Datei in einen freien Entwurf laden">Aus Datei laden …</button></div><p class="gg-fein">${safe(() => window.GGDATEI.gesichert(), '')} Die Datei enthält Bauten, geplante Pflanzen und was der Entwurf am Bestand ändert – zum Aufheben oder für ein anderes Gerät. Geladen wird in einen freien Entwurf, nichts wird ersetzt.</p>`
           : '');
     }
     el.dataset.k = G.pop;
@@ -1177,6 +1179,8 @@ export const GG = (() => {
       pop(G.pop);
       window.GGNEU.zeige();
     } else if (b.dataset.akt.startsWith('jahre:')) safe(() => window.GGJAHRE.klick(b.dataset.akt.slice(6)));
+    else if (b.dataset.akt.startsWith('stand:'))
+      safe(() => window.GGSTAENDE.hole(+b.dataset.akt.slice(6))); // v25-haerte
     else if (a === 'massplan') fenster(GBAU.massplan());
     else if (a === 'gartenplan')
       window.GGGARTENPLAN && window.GGGARTENPLAN.drucke(); // garten-listen
@@ -1197,6 +1201,7 @@ export const GG = (() => {
         });
       if (k) toast(`Entwurf ${k} ist eine Kopie von ${von} – hier weiter verändern.`, 3200);
     } else if (a === 'entwweg') {
+      safe(() => window.GGSTAENDE && window.GGSTAENDE.merke()); // v25-haerte
       if (
         gruppe('Entwurf leeren', () => {
           GBAU.clear();
@@ -1575,6 +1580,7 @@ export const GG = (() => {
     }
   }, 'gg/gg_rahmen');
   const api = {
+    kommt: () => G.on || enabled(), // the mode opens (or is open) under this frame: modus/modus.js (v25-menue) and gbau/gb_modus.js (v25-fluss) ask
     get on() {
       return G.on;
     },
@@ -1620,7 +1626,6 @@ export const GG = (() => {
     get fenster() {
       return G.pop;
     },
-    kommt: enabled, // v25-menue: will the workplace open with the mode (modus/modus.js asks before it starts)
     zeigeFenster: k => (G.pop === k ? undefined : pop(k)),
     zuFenster: k => !!G.pop && (!k || G.pop === k) && (pop(G.pop), true), // natur-menue
     bibliothek: { regal: o => put(G.regale, o) },
@@ -1654,7 +1659,8 @@ export const GG = (() => {
     get bewegtSeit() {
       return performance.now() - MOTION.lastMove;
     },
-    verlauf: { schritt, zurueck, vor, gruppe },
+    // (oben: is this step the one „Rückgängig“ takes back next – v25-haerte)
+    verlauf: { schritt, zurueck, vor, gruppe, oben: s => G.hist[G.hist.length - 1] === s },
     entwurf: { neu: entwurfNeu, zeige: entwurf },
     start,
     stop,

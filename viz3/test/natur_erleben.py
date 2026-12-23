@@ -1,6 +1,7 @@
 # natur-erleben (23.12.2026): a day in the garden, from the gate into the night. Falko: „… für ein absolut großartiges Erlebnis aus allen erdenklichen
 # Perspektiven“, „… der aber insgesamt immer noch stimmig, harmonisch und funktional ist“. As a person at a laptop (1280 × 631) meets it, with today's garage:
 #   rundgang   the finished garden shows itself: a real click under „Abendgarten“, a picture of every place, cameras free, the end, back as before, staying
+#   film       „Als Film sichern“: the walk as an MP4 file, played back
 #   heute      the same without a draft, from the window „Werkzeuge“
 #   mehr       … and for a second finished garden and one of the styles
 #   wechsel    plan · bird's-eye view · on foot: no jump, coming down is an arrival
@@ -80,7 +81,7 @@ with lib.browser() as b:
     E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gplan-v1'); document.querySelectorAll('#toast').forEach(e => e.style.visibility = 'hidden'); 0")
     E('GAME.setView3(false); 0')
     # (a frozen page skips dissolves and ways in – here they are what is looked at)
-    E('BLENDE.S.immer = true; window.GGHINEIN && (GGHINEIN.S.immer = true); 0')
+    E('BLENDE.S.immer = GGABEND.S.immer = true; window.GGHINEIN && (GGHINEIN.S.immer = true); 0')
     steps(20); lib.settle_light(pg)
     print('modules', E("[!!window.GGRUNDGANG, !!window.BLENDE, !!window.GGVERWEILEN]"), flush=True)
 
@@ -100,6 +101,11 @@ with lib.browser() as b:
             if s['art'] != q[0]: ck(f'{prefix}: picture {i} is {q[0]}', False, json.dumps(s)); break
             zeit.append(J('[CLOCK.t % 1440, DN.state ? DN.state.sunEl : null]'))
             letzte = 0
+            if q[0] == 'licht' and prefix == 'r':
+                # the lights come on one after the other
+                Li = []
+                for _ in range(22): Li.append(E('GGABEND.S.lampen')); steps(5)
+                letzte = 5.5; print('      lamps, four times a second', Li, flush=True); ck('the lights come on one after the other, not all at once', Li[0] <= 1 and max(Li) >= 5 and len(set(Li)) >= 4, json.dumps(Li))
             for a in bilder:
                 k = max(0, int((a * q[2] - letzte) / 0.05)); letzte = a * q[2]; steps(k)
                 soll = J(f"(() => {{ const S = GGRUNDGANG.S, c = S.film[S.i].kam(S.u); return {{ c, k: EL.kam(), innen: PLAY.indoors ? !!PLAY.indoors() : null, mode: GAME.P.mode, xy: [GAME.P.x, GAME.P.y] }}; }})()")
@@ -132,7 +138,7 @@ with lib.browser() as b:
         n = 0
         while not E('GGRUNDGANG.S.schluss') and n < 300: steps(1); n += 1
         time.sleep(1.6); raf(2); lib.page_shot(pg, OUT, 'r_y_schluss')
-        s = J("({ schluss: GGRUNDGANG.S.schluss, h: document.querySelector('#ggrund h2').textContent, k: [...document.querySelectorAll('#ggrund .gr-schluss button')].filter(b => b.getClientRects().length).map(b => b.textContent) })")
+        s = J("({ schluss: GGRUNDGANG.S.schluss, h: document.querySelector('#ggrund h2').textContent, k: [...document.querySelectorAll('#ggrund .gr-schluss>div button')].filter(b => b.getClientRects().length).map(b => b.textContent) })")
         ck('at the end the last picture stands and one is asked', s['schluss'] and s['k'] == ['Hier bleiben', 'Ein Jahr ansehen', 'Noch einmal', 'Zurück'], json.dumps(s, ensure_ascii=False))
         neu = E('GAME.R.info.programs.length') - prog
         ck('the walk costs little: hardly more shader programs than the garden itself', neu <= 14, f'{neu} more programs; before it {ruf} (calls, triangles, programs)')
@@ -166,7 +172,49 @@ with lib.browser() as b:
             E(leg); warte('window.__f', 150); steps(20); raf(3); time.sleep(0.8); steps(20); E("GGRUNDGANG.start(); 0"); gang(None, [0.5], name); E("GGRUNDGANG.ende(false); 0"); steps(8)
         zeig('g', "window.__f = null; GGFERTIG.zeige('haengematte').then(() => { window.__f = 1; }); 0")
         warte('GGIDEEN.regal.stile >= 2', 200)
-        zeig('s', "window.__f = null; GGIDEEN.stilKarte(1); window.__f = 1; 0"); print('      style garden', E('GGIDEEN.regal.gezeigt'), flush=True)
+        # a garden in a style comes up as the finished ones do, behind the picture of the garden before it, and offers its walk
+        # (chosen from the plan: the change to the view from above must not let the held picture go while the garden still rises)
+        E("GGANSICHT.geh('plan', { ganz: true, sofort: true }); 0"); steps(4)
+        E('window.__f = null; window.__luecke = 0; (function f() { if (GB3D.steigt() && !(BLENDE.haelt && !BLENDE.S.wartet)) window.__luecke++; if (!window.__f) requestAnimationFrame(f); })(); GGIDEEN.stilKarte(1, true).then(() => { window.__f = 1; }); 0'); warte('BLENDE.an || window.__f', 120); deck = J('({ an: BLENDE.an, steigt: GB3D.steigt(), da: GB3D.LIVE.size })'); warte('window.__f', 180)
+        st = J('({ da: GB3D.LIVE.size, soll: GBAU.state.items.length, steigt: GB3D.steigt(), name: GGIDEEN.regal.gezeigt })'); print('      style garden', json.dumps([deck, st], ensure_ascii=False), flush=True)
+        ck('a garden in a style comes up behind the picture of the one before it, and all of it stands', deck['an'] and st['da'] == st['soll'] and st['soll'] > 10 and not st['steigt'] and E('window.__luecke') == 0 and E('GAME.P.mode') == 'orbit', json.dumps([deck, st, E('window.__luecke')], ensure_ascii=False))
+        for _ in range(6):
+            steps(12)
+            if not E('BLENDE.S.wartet'): break
+        time.sleep(1.6); steps(8); raf(3); ck('… and the picture of before is gone', not E('BLENDE.an'), json.dumps(J('BLENDE.S'))); lib.page_shot(pg, OUT, 's_regal')
+        kn = J("[...document.querySelectorAll('#ggbib [data-ideen-rundgang], #ggbib [data-fertig=rundgang]')].filter(b => b.getClientRects().length).map(b => b.textContent)"); ck('under it stands „Rundgang“ too, once', kn == ['Rundgang'], json.dumps(kn))
+        pg.click('#ggbib [data-ideen-rundgang]', timeout=60000); ck('a real click starts the walk of the style garden', E('GGRUNDGANG.an'), ''); gang(None, [0.5], 's'); E('GGRUNDGANG.ende(false); 0'); steps(8)
+
+    # „Als Film sichern“: the walk written into a file. (A picture every second and a half of the film instead of thirty a second – a picture takes seconds here)
+    def film():
+        E("GGSONNE.jahreszeit('sommer'); GG.bibliothek.zeige('ideen'); 0"); raf(3); warte('GPLAN.ready', 90)
+        E("GGFERTIG.stand.gezeigt === 'abendgarten' ? (window.__f = 1) : (window.__f = null, GGFERTIG.zeige('abendgarten').then(() => { window.__f = 1; })); 0"); warte('window.__f', 120); steps(20); raf(3); steps(10)
+        E("GGRUNDGANG.start(); 0"); steps(4)
+        for _ in range(12):
+            if E('GGRUNDGANG.S.schluss'): break
+            pg.keyboard.press('ArrowRight'); steps(2)
+        kn = J("(b => ({ da: !!b && b.getClientRects().length > 0, t: b && b.textContent }))(document.querySelector('#ggrund [data-gr=film]'))")
+        if not E('GGFILM.kann()'): # (V25b: switched off until a browser has been seen to write it to the end – gg/gg_film.js)
+            ck('the film is switched off: the walk ends without a button for it, and start() does nothing', bool(E('GGRUNDGANG.S.schluss')) and not kn['da'] and E('GGFILM.start().then(r => r === false && !GGFILM.an)'), json.dumps(kn, ensure_ascii=False)); lib.page_shot(pg, OUT, 'f_a_schluss'); return
+        ck('at the end of the walk stands „Als Film sichern“', kn['da'] and kn['t'] == 'Als Film sichern', json.dumps([kn, E('GGFILM.kann()')], ensure_ascii=False)); lib.page_shot(pg, OUT, 'f_a_schluss')
+        pg.click('#ggrund [data-gr=film]', timeout=60000); t0 = time.time()
+        while time.time() - t0 < 20 and not E('GGFILM.an'): time.sleep(0.2)
+        ck('a click begins to write it', E('GGFILM.an') and E("document.querySelector('#ggrund .gr-film').getClientRects().length > 0"), E("document.querySelector('#ggrund .gr-film').textContent"))
+        lib.page_shot(pg, OUT, 'f_b_schreibt')
+        # the page's own loop writes it, as on a real computer – only nearly two seconds of the film a picture instead of a thirtieth, because a picture takes that long here
+        E('window.__eile = 1; KERN.tick(() => { const S = GGRUNDGANG.S; if (window.__eile && GGFILM.an && !S.halt && !S.schluss) S.t += 1.9; }, "test/film"); window.FREEZE = false; 0'); t0 = time.time(); st = []
+        while time.time() - t0 < 420 and E('GGFILM.an'): time.sleep(3); st.append(round(E('GGFILM.anteil'), 2))
+        E('window.__eile = 0; window.FREEZE = true; 0'); print('      how far, every three seconds', st, flush=True)
+        f = J("GGFILM.letzter && { name: GGFILM.letzter.name, mb: GGFILM.letzter.mb, s: GGFILM.letzter.s, codec: GGFILM.letzter.codec, bilder: GGFILM.letzter.bilder }"); print('      film', json.dumps(f, ensure_ascii=False), round(time.time() - t0), 's', flush=True)
+        ck('the film is written: a minute, named after the garden', bool(f) and f['name'] == 'Abendgarten.mp4' and 50 < f['s'] < 70 and f['bilder'] > 25, json.dumps(f, ensure_ascii=False))
+        if not f: E('GGRUNDGANG.ende(false); 0'); steps(6); return
+        v = json.loads(E('''(async () => { const v = document.createElement('video'), c = document.createElement('canvas'); v.muted = true; v.src = URL.createObjectURL(GGFILM.letzter.blob); await new Promise((r, x) => { v.onloadedmetadata = r; v.onerror = () => x(new Error('video ' + (v.error && v.error.message))); });
+          const o = { s: v.duration, w: v.videoWidth, h: v.videoHeight, hell: [] }; c.width = 64; c.height = 32; for (const t of [5, 20, 50]) { v.currentTime = t; await new Promise(r => { v.onseeked = r; }); const q = c.getContext('2d'); q.drawImage(v, 0, 0, 64, 32); const d = q.getImageData(0, 0, 64, 32).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; o.hell.push(Math.round(s / 64 / 32 / 3)); }
+          return JSON.stringify(o); })().catch(e => JSON.stringify({ fehler: String(e) }))''')); print('      played back', json.dumps(v), flush=True)
+        ck('a player opens it: its length, its size, pictures in it', not v.get('fehler') and abs(v['s'] - f['s']) < 1.6 and v['w'] == 1280 and min(v['hell']) > 12, json.dumps(v))
+        d = E("(async () => { const b = new Uint8Array(await GGFILM.letzter.blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); })()"); import base64; open(os.path.join(OUT, 'f_abendgarten.mp4'), 'wb').write(base64.b64decode(d))
+        ck('afterwards one is asked again, and told where the film lies', E('GGRUNDGANG.S.schluss') and 'Abendgarten.mp4' in E("document.querySelector('#ggrund .gr-schluss p').textContent"), E("document.querySelector('#ggrund .gr-schluss p').textContent")); lib.page_shot(pg, OUT, 'f_c_gesichert')
+        E("GGRUNDGANG.ende(false); 0"); steps(6)
 
     # „Ein Jahr ansehen“: the same place from April to the snow
     def jahr(vor):
@@ -182,14 +230,15 @@ with lib.browser() as b:
             while E('GGRUNDGANG.S.halt') and n < 200:
                 steps(1); n += 1
                 if n % 6 == 0: raf(1)
-            K.append(J('EL.kam()')['p']); T.append([n, J("[new Date((DN.e0 + Math.floor(CLOCK.t / 1440)) * 864e5).getUTCMonth() + 1, WETTER.S.preset, +WETTER.S.snowC.toFixed(2)]")]); steps(30); raf(2); bild(f'j_{i}_{L[i][1].lower()}')
+            letzt = i == len(L) - 1; K.append(J('EL.kam()')['p']); T.append([n, J("[new Date((DN.e0 + Math.floor(CLOCK.t / 1440)) * 864e5).getUTCMonth() + 1, WETTER.S.preset, +WETTER.S.snowC.toFixed(2)]")]); steps(110 if letzt else 30); raf(2); bild(f'j_{i}_{L[i][1].lower()}')
             m = 0
             while E(f'GGRUNDGANG.S.i === {i} && !GGRUNDGANG.S.schluss') and m < 200: steps(1); m += 1
             K.append(J('EL.kam()')['p']) if i == len(L) - 1 else None
         print('      steps waited, month, weather, snow', json.dumps(T), flush=True)
         ck('the months follow each other, the last lies in snow', [t[1][0] for t in T] == [4, 5, 6, 8, 9, 10, 12, 1] and T[-1][1][2] > 0.5, json.dumps(T))
+        ck('the last evening in the snow: the lights are on', E('GGABEND.an') and E('DN.state.sunEl') < -1.5, json.dumps([E('DN.state.sunEl'), E('GGABEND.S.lampen')]))
         D = [math.dist(K[i], K[i + 1]) for i in range(len(K) - 1)]; ck('the camera hardly moves from month to month, and never jumps', max(D) < 1.1, json.dumps([round(d, 2) for d in D]))
-        ck('at its end one may stay, see it again or go back', J("[...document.querySelectorAll('#ggrund .gr-schluss button')].filter(b => b.getClientRects().length).map(b => b.textContent)") == ['Hier bleiben', 'Noch einmal', 'Zurück'])
+        ck('at its end one may stay, see it again or go back', J("[...document.querySelectorAll('#ggrund .gr-schluss>div button')].filter(b => b.getClientRects().length).map(b => b.textContent)") == ['Hier bleiben', 'Noch einmal', 'Zurück'])
         pg.click('#ggrund [data-gr="zurueck"]', timeout=60000); steps(6); raf(2); nach = J('EL.vorher()')
         ab = {k: [vor[k], nach[k]] for k in vor if (abs(vor[k] - nach[k]) > (3 if k == 't' else 1e-6) if isinstance(vor[k], (int, float)) and not isinstance(vor[k], bool) else vor[k] != nach[k])}
         ck('… and the day, the weather, the view are as before', not ab, json.dumps(ab)); lib.settle_light(pg)
@@ -199,7 +248,7 @@ with lib.browser() as b:
         E("(() => { const S = GBAU.state; for (const it of S.items.slice()) GBAU.remove ? GBAU.remove(it.id) : 0; })(); 0"); steps(6)
         E("GGANSICHT.geh('fuss', { sofort: true, ganz: true }); 0"); steps(10)
         print('      items', E('GBAU.state.items.length'), flush=True)
-        lib.werkzeug(pg, 'rundgang'); steps(1)
+        pg.click('#ggtop [data-gg=werkzeuge]', timeout=60000); steps(2); raf(2); lib.page_shot(pg, OUT, 'h_werkzeuge'); lib.werkzeug(pg, 'rundgang'); steps(1)
         ck('it stands in the window „Werkzeuge“ and works without a draft too', E('GGRUNDGANG.an'))
         gang(None, [0.5], 'h')
         E('GGRUNDGANG.ende(false); 0'); steps(6)
@@ -232,6 +281,9 @@ with lib.browser() as b:
         E('GAME.setView3(false); 0'); steps(4)
         n0 = E('BLENDE.S.n'); E("GGANSICHT.geh('plan'); 0"); n1 = E('BLENDE.S.n'); steps(30); time.sleep(0.8); steps(4)
         ck('into the plan its noon light dissolves in, and nothing stays over it', n1 == n0 + 1 and not E('BLENDE.an'), json.dumps(J('BLENDE.S')))
+        # (what is left out of the picture while its shader program is being made would jump in after the dissolve: render/programme.js, off on this browser's graphics)
+        E('PROGRAMME.S.offen = 1; BLENDE.ueber(() => 0, { min: 0.1, max: 2 }); 0'); steps(12); da = E('!!BLENDE.S.wartet'); E('PROGRAMME.S.offen = 0; 0'); steps(2); weg = E('!!BLENDE.S.wartet'); time.sleep(1); steps(2)
+        ck('a picture in which something is still missing stays covered until it is there', da and not weg and not E('BLENDE.an'), json.dumps([da, weg]))
         # another season with a real click dissolves too
         E("GGANSICHT.geh('vogel', { ganz: true, sofort: true }); GG.waehle(null); 0"); steps(6); pg.click('#ggtop [data-knopf=jahreszeit]', timeout=60000); steps(2); raf(2); n0 = E('BLENDE.S.n'); pg.click('#ggzeit [data-stim]', timeout=60000); da = E('BLENDE.an')
         warte('!BLENDE.S.wartet', 60); time.sleep(1.2); steps(2); ck('a mood dissolves into the picture', da and E('BLENDE.S.n') == n0 + 1 and not E('BLENDE.an'), json.dumps(J('BLENDE.S')))
@@ -247,6 +299,7 @@ with lib.browser() as b:
         # (3.8 s since the way leads over the bridge – 76 steps of 0.05 s, and one or two more while the light of the planner comes in)
         ck('the first time one comes in by the gate at eye height, a few steps, then the garden from above dissolves in', E('window.__a') is True and all(k['p'][2] < 2.5 for k in K) and 70 < n < 90 and max(D) < 0.12 and da and math.dist(end['p'], ref['p']) < 0.05, json.dumps([n * 0.05, K[0]['p'], round(max(D), 3), da, end['p'], ref['p']]))
         ck('… the tools come to hand only up there', bool(zu) and zu['anteil'] == 0 and J('EL.drueber()')['anteil'] > 0.05 and not E('document.body.dataset.ankommen'), json.dumps([zu, J('EL.drueber()')]))
+        E("GGHINEIN.S.zuletzt = -99; GGANSICHT.geh('fuss'); 0"); steps(44); bild('w_erster_schritt'); E("GGANSICHT.geh('vogel', { ganz: true, sofort: true }); 0"); steps(4)
         # a click ends it at once
         E("GGHINEIN.S.da = false; GGANSICHT.geh('vogel', { ganz: true }); GGHINEIN.ankommen(true); 0"); steps(8); pg.keyboard.press('Shift'); steps(1)
         ck('a key or a click ends it at once', not E('!!GGHINEIN.S.tor') and not E('!!GGHINEIN.S.sinkt') and math.dist(J('EL.kam()')['p'], ref['p']) < 0.05, json.dumps(J('EL.kam()')['p'])); steps(4); time.sleep(1.2)
@@ -271,6 +324,18 @@ with lib.browser() as b:
         E("GBAU.enter(); 0"); warte('window.GG && GG.on', 60); steps(6); c = J("({ t: CLOCK.t % 1440, vor: GGTAGLICHT.S.vor })")
         ck('… and coming again it is light again', abs(c['t'] - a['schoen']) < 3 and bool(c['vor']), json.dumps(c))
         E('BLENDE.S.immer = true; GGHINEIN.S.immer = true; 0')
+
+    # ---------------- the pace of whoever walks through the garden he plans ----------------
+    def tempo():
+        # the pace, with the real key and the page's own loop: a stroll at first, the usual pace only on a longer way
+        a = J("(() => { const L = EL.punkte(GGRUNDGANG.lies().weg, 1), k = L.findIndex(p => Math.hypot(p[0] - STREAM.bridgeGardenEnd[0], p[1] - STREAM.bridgeGardenEnd[1]) < 1.2) + 1, p = L[k], z = L[Math.min(L.length - 1, k + 11)]; return { p, yaw: Math.atan2(z[0] - p[0], z[1] - p[1]) * 180 / Math.PI }; })()")
+        E(f"GGANSICHT.geh('fuss', {{ sofort: true, x: {a['p'][0]}, y: {a['p'][1]}, yaw: {a['yaw']} }}); 0"); steps(6); E("document.activeElement && document.activeElement.blur(); window.FREEZE = false; 0"); pg.keyboard.down('w'); t0 = time.time(); V = []
+        while time.time() - t0 < 40 and len([v for v in V if 1.45 < v < 1.75]) < 4: V.append(round(E('GAME.P.speed'), 2)); time.sleep(0.25)
+        pg.keyboard.up('w'); time.sleep(0.5); E('window.FREEZE = true; 0'); steps(4)
+        # (the rest step by step: this browser draws so slowly that the page's own three seconds take more than a minute)
+        E(f"GGANSICHT.geh('fuss', {{ sofort: true, x: {a['p'][0]}, y: {a['p'][1]}, yaw: {a['yaw']} }}); 0"); steps(4)
+        G = J('(() => { const o = []; GAME.gangart(1, 0, 0); for (let i = 0; i < 120; i++) { GAME.step(0.05, 1, 0, 0, GAME.gangart(0.05, 1, 0)); if (i % 10 === 9) o.push(+GAME.P.speed.toFixed(2)); } return o; })()')
+        ck('one sets off at a stroll and gets into the usual pace only on a longer way', len([v for v in V if 1.45 < v < 1.75]) >= 2 and max(V) < 1.8 and all(v < 1.75 for v in G[:6]) and max(G) > 2.3, json.dumps([V[:40], G]))
 
     # ---------------- walking in from the gate: does the figure get through? ----------------
     def weg():
@@ -344,6 +409,6 @@ with lib.browser() as b:
         print('      with eight guests', json.dumps([q(M, 0.5), q(M, 0.9), max(m[1] for m in M)]), J('GGGAESTE.S.F ? { min: GGGAESTE.S.F.min, z: GGGAESTE.S.F.G.map(a => a.zust) } : 0'), flush=True)
         E("GGGAESTE.schalte(false); 0"); steps(6)
     GAERTEN = ['abendgarten', 'haengematte', 'familiengarten']
-    teil('rundgang', rundgang); teil('wechsel', wechsel); teil('ton', ton); teil('tag', tag); teil('heute', heute); teil('weg', weg); teil('licht', licht); teil('mehr', mehr)
+    teil('rundgang', rundgang); teil('wechsel', wechsel); teil('ton', ton); teil('tag', tag); teil('heute', heute); teil('tempo', tempo); teil('weg', weg); teil('licht', licht); teil('mehr', mehr); teil('film', film)
     ck.errors([e for e in errs if '404' not in e and 'marked for update' not in e])
     ck.done()

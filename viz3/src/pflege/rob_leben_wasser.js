@@ -6,7 +6,7 @@
 //   ROBWASSERLEBEN.DA   id → { feucht: 0 … 1, laeuft, … }      .probe(s)  every circle runs for so many seconds      .deckel(id, on)      .schritt(dt)
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
-import { markDirty } from '../core/assets.js';
+import { markDirty, plain } from '../core/assets.js';
 import { P } from '../game/walkable.js';
 import { PLAY } from '../game/play.js';
 import { audio } from '../audio/audio.js';
@@ -109,38 +109,27 @@ export const ROBWASSERLEBEN = (() => {
       for (let x = o.w / 2 - 0.3; x > -o.w / 2 + 0.13; x -= 0.3) L.push([x - 0.011, (i - (n - 1) / 2) * (o.d / n), 0.13 + 0.05 * wurf(L.length, 2)]); // prettier-ignore
     return L;
   }
-  // ---------------- fine rain: slim drops on their arc out of every head, three pictures that change ----------------
+  // ---------------- fine rain: mist and slim drops out of every head, three pictures that change ----------------
+  // (pale and lit like the ground below it: white in the sun, grey at dawn. The program is the one of clear plastic, vs/vs_wasser_bild.js klar)
+  let regenM = null;
   function sprueh(T, K, r) {
+    regenM =
+      regenM ||
+      plain({ color: 0xf3f8fb, map: fleck(), roughness: 0.5, transparent: true, opacity: 0.72, depthWrite: false });
     T.regen = [0, 1, 2].map(k => {
-      const pos = [];
-      K.forEach(([x, y, z], q) => {
-        for (let i = 0; i < 64; i++) {
-          const a = 6.2832 * wurf(i + q * 64, 3 + k),
-            w = r * (0.35 + 0.65 * Math.sqrt(wurf(i + q * 64, 11 + k))),
-            f = wurf(i + q * 64, 23 + k),
-            s = w * f,
-            h = z + 0.012 + 4 * 0.16 * f * (1 - f) - (z + 0.01) * f * f,
-            l = 0.016 + 0.02 * f,
-            dz = (4 * 0.16 * (1 - 2 * f) - 2 * (z + 0.01) * f) / w,
-            n = Math.hypot(1, dz),
-            d = [Math.cos(a) / n, Math.sin(a) / n, dz / n],
-            p = [x + Math.cos(a) * s, y + Math.sin(a) * s, h],
-            b = 0.0011 + 0.0008 * f,
-            u = [-Math.sin(a) * b, Math.cos(a) * b, 0];
-          const A = [p[0] - d[0] * l, p[1] - d[1] * l, p[2] - d[2] * l],
-            E = [p[0] + d[0] * l, p[1] + d[1] * l, p[2] + d[2] * l];
-          for (const v of [[A[0], A[1], A[2]], [E[0] + u[0], E[1] + u[1], E[2]], [E[0] - u[0], E[1] - u[1], E[2]], [A[0], A[1], A[2]], [E[0] - u[0], E[1] - u[1], E[2]], [E[0], E[1], E[2] + b * 1.6]]) pos.push(v[0], Math.max(0.004, v[2]), -v[1]); // prettier-ignore
-        }
-      });
-      const g = new THREE.BufferGeometry();
+      const { pos, uv } = ROBWASSER.regen(K, r, k),
+        g = new THREE.BufferGeometry(),
+        n = new Float32Array(pos.length);
+      for (let i = 1; i < n.length; i += 3) n[i] = 1;
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
-      g.computeVertexNormals();
-      const m = new THREE.Mesh(g, GB3D.mat('vsw_nass', {}));
+      g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      const m = new THREE.Mesh(g, regenM);
       m.visible = false;
-      m.castShadow = m.receiveShadow = false;
+      m.receiveShadow = true;
       m.renderOrder = 4;
       m.name = 'rob regen';
+      m.userData.noMerge = true;
       m.raycast = () => {};
       T.L.group.add(m);
       return m;
@@ -198,7 +187,7 @@ export const ROBWASSERLEBEN = (() => {
     KERN.act({
       id: 'rob:' + T.id,
       r: 1.7,
-      prio: 0.05,
+      prio: 2.3, // (before „anfassen“: gg/gg_griff.js)
       label: () => {
         if (PLAY.seat || P.mode !== 'walk' || (window.GGSCHAU && window.GGSCHAU.an)) return null;
         return !T.soll ? 'Ventilkasten öffnen' : S.probe > 0 ? 'Wasser zu' : 'Alle Kreise kurz laufen lassen';
@@ -298,6 +287,14 @@ export const ROBWASSERLEBEN = (() => {
   // ---------------- the frame ----------------
   let takt = 0;
   function schritt(dt) {
+    for (const T of DA.values()) {
+      // (a thing with plants is built anew every week, without a word: gbau/gb_3d.js)
+      const L = GB3D.LIVE.get(T.id);
+      if (L && L !== T.L) {
+        sammeln();
+        break;
+      }
+    }
     t += dt;
     const zuFuss = P.mode === 'walk';
     if (S.probe > 0) S.probe = Math.max(0, S.probe - dt);
@@ -327,7 +324,7 @@ export const ROBWASSERLEBEN = (() => {
         if (T.laeuft) T.feucht = Math.min(1, T.feucht + 0.5 / 26);
         zeigeNass(T);
       }
-      const an = T.laeuft && zuFuss && d < NAH;
+      const an = T.immer || (T.laeuft && zuFuss && d < NAH);
       if (T.regen) {
         const k = an ? Math.floor(t * 13) % 3 : -1;
         if (k !== T.bild) {
@@ -340,12 +337,21 @@ export const ROBWASSERLEBEN = (() => {
       else ROBKLANG.still('rob:' + T.id);
     }
   }
+  // for its card (tools/garten/bilder.py): the fine rain falls, whoever looks
+  function bild(id) {
+    const T = DA.get(+id) || DA.get(id);
+    if (!T || !T.regen) return;
+    T.immer = true;
+    T.feucht = 1;
+    zeigeNass(T);
+    schritt(0.05); // (its first picture is there at once)
+  }
   KERN.on('gbau:geaendert', () => {
     if (DA.size || [...GB3D.LIVE.values()].some(L => TYP.test(L.it.typ))) sammeln();
   });
   KERN.tick(dt => {
     if (DA.size) schritt(dt);
   }, 'pflege/rob_leben_wasser');
-  return { DA, S, schritt, sammeln, probe, deckel };
+  return { DA, S, schritt, sammeln, probe, deckel, bild };
 })();
 window.ROBWASSERLEBEN = ROBWASSERLEBEN;

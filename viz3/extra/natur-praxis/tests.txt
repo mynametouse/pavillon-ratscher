@@ -1,4 +1,4 @@
-# v25-praxis: das Fenster „Dieses Wochenende“, ein Entwurf als Link, dazu das Fenster der Entwürfe, in dem der Link steht
+# v25-praxis: das Fenster „Dieses Wochenende“ und die Listen, deren Zeilen und Preise sich geändert haben (Bauheft, Einkaufszettel)
 v25_praxis
-v25_teilen
-garten_richtig
+garten_listen
+garten_heft

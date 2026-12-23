@@ -1,3 +1,13 @@
-# V25a, last small round: a machine that was moved stood there twice (werkstatt 28272eac). Everything else is green in run 51280323948.
-natur_werkstatt
-werkstatt_heute:nogeo=1
+# V25b, the last small round on the final state: what came in after 51295249905 (haerte's three repairs, the tour's cameras, the news card, the film switched off),
+# the arm in winter, and the two topics that round had not finished. Two on a machine (rest[i::6] in feat.yml), the tour alone.
+v25_haerte:laden+speichern
+natur_ideen:stile
+v25_stimmig:tafelgarten,mediterran,japanisch,modern
+natur_roboter:arm
+natur_erleben:film,tempo
+natur_erleben:rundgang
+natur_strom_anlage
+garten_heft
+v25_haerte:nachbau=speichern+zwei+alt+fremd
+natur_ordnung
+menu

@@ -39,6 +39,9 @@ live (V21h): `efa6b54e6`.
   und Ideen, hält den Spaziergänger auf, trägt das Laub der Jahreszeit, lässt sich ziehen, mit den Pfeiltasten schieben, in Höhe und
   Krone einstellen und im Entwurf fällen. **Wieder entfernen** nimmt ihn heraus. Gesetzt wird im Garten und bis an seine Grenze,
   nicht auf ein Gebäude.
+- **Art wandeln** – ein ergänzter Baum: in seinen Eigenschaften „Andere Art?“ die übrigen Arten; ein Klick macht ihn zu der
+  gewählten Art – Höhe und Krone bleiben, die Krone in die Bandbreite der neuen Art (dieselbe Gestalt wie bei Höhe und Krone).
+  Ein Schritt von „Rückgängig“.
 - **Die Liste** – dasselbe Regal zeigt in der Gruppe „Richtiggestellt“ jede Korrektur als Karte: „Wassertank – steht nicht (mehr)“, „Erle –
   21 m hoch, Krone 13 m“, „Birke – ergänzt · 12 m hoch …“, „Weiße Bank – 1,6 m verschoben · 30° gedreht“. Ein Klick wählt, was die
   Karte nennt; von dort geht es zurück („Steht doch“, „Zurück zum Grundstand“, „Wieder entfernen“).
@@ -57,7 +60,7 @@ live (V21h): `efa6b54e6`.
 | Datei | Änderung |
 |---|---|
 | `gbau/gb_bestand_rein.js` (neu, rein) | `GBBESTREIN`: das Format (`baumLies`, `baumListe`, `dingLies`, `dingListe`), die Arten (`ARTEN`), Höhe und Krone in ihren Grenzen (`hoehe`, `hoeheSchritt`, `kroneBand`, `krone`, `kroneSchritt`) |
-| `gbau/gb_bestand.js` | Bäume: `GROSS`, `GFEHLT`, `NEUB` neben `GRUND`; `baumZeigen` skaliert vom Fuß aus (Welt-Skalierung der Instanzmatrix: alle Meshes des Baums, auch Modellbäume und die Apfelkronen), versteckt, was nicht steht; `grund(L)` liest die ganze Liste (eine Map: wie bisher nur die Plätze); `baumOrt`, `baumGroesse`, `baumFehlt`, `baumNeu`, `baumEntf`, `baumProbe`, `baumBand`. Ergänzte Bäume: je sechs InstancedMeshes (Rinde und Laub in drei Stufen, eine Instanz) mit den Materialien des Baukastens in `TREEG`, zwei Einträge in `VEG.lod`, ein Kollisionskasten, Eintrag in `BAUMREG` und `SITE.trees`; eigenes Laub-Zwillingsgitter (dieselben Punkte, eigener gemischter Index) und Farbe nach `LAUBJAHR.jetzt()`/`blatt()`. Kleines: `HFEHLT`; Gebäude: `BFEHLT`, `EFFB` (was angewandt ist: Änderung des Entwurfs, weg wenn es nicht steht); `fehlt`, `fehltOk`, `korrekturen` |
+| `gbau/gb_bestand.js` | Bäume: `GROSS`, `GFEHLT`, `NEUB` neben `GRUND`; `baumZeigen` skaliert vom Fuß aus (Welt-Skalierung der Instanzmatrix: alle Meshes des Baums, auch Modellbäume und die Apfelkronen), versteckt, was nicht steht; `grund(L)` liest die ganze Liste (eine Map: wie bisher nur die Plätze); `baumOrt`, `baumGroesse`, `baumFehlt`, `baumNeu`, `baumEntf`, `baumArt`, `baumProbe`, `baumBand`. Ergänzte Bäume: je sechs InstancedMeshes (Rinde und Laub in drei Stufen, eine Instanz) mit den Materialien des Baukastens in `TREEG`, zwei Einträge in `VEG.lod`, ein Kollisionskasten, Eintrag in `BAUMREG` und `SITE.trees`; eigenes Laub-Zwillingsgitter (dieselben Punkte, eigener gemischter Index) und Farbe nach `LAUBJAHR.jetzt()`/`blatt()`. Kleines: `HFEHLT`; Gebäude: `BFEHLT`, `EFFB` (was angewandt ist: Änderung des Entwurfs, weg wenn es nicht steht); `fehlt`, `fehltOk`, `korrekturen` |
 | `gg/gg_bestand.js` | Knopf „Steht nicht (mehr)“ in den drei Abschnitten, Abschnitt für Art `fehlt`, Zeilen Höhe/Krone, Regal „Richtigstellen“ (`GG.bibliothek.regal`), Setzen eines Baums (Art `heutebaum`: Haken der Draufsicht, eigene Zeiger im Vogelblick), `baumSchritt` (ein Schritt von „Rückgängig“ aus der Liste vorher/nachher), `wahlPruefen` (die Auswahl folgt dem, was richtiggestellt wurde) |
 | `shell/css/gg_bestand.css` | Zeilen Höhe/Krone, gelber Umriss im Plan |
 | `modules.txt` | eine Zeile `gbau/gb_bestand_rein.js` direkt über `gbau/gb_bestand.js` (es wird von dort importiert) |
@@ -109,10 +112,11 @@ pro Bild (nur das halbsekündliche Nachsehen, das es für gefällte Bäume schon
 ## Noch offen
 
 - **Größe der alten Garage und der Hütte** – untersucht, nicht gebaut; siehe nächster Abschnitt.
-- Der Boden unter den Bäumen (abgetretene Scheibe, Laub) wird beim Laden gemalt: nach „Steht nicht (mehr)“, einer neuen Größe oder
-  einem ergänzten Baum stimmt er erst nach dem Neuladen (`HEUTEFIX.gemalt()`). Die Grasbüschel am Stamm bleiben bei den Bäumen des
+- Der Boden unter den Bäumen (abgetretene Scheibe, Laub) wird beim Laden gemalt: nach „Steht nicht (mehr)“,
+  einer neuen Größe, einer gewandelten Art oder einem ergänzten Baum stimmt er erst nach dem Neuladen (`HEUTEFIX.gemalt()`).
+  Die Grasbüschel am Stamm bleiben bei den Bäumen des
   Grundstücks (dort zieht jeder Baum Zufallszahlen – eine andere Zahl von Bäumen verschöbe alles, was danach gebaut wird).
-- Ein ergänzter Baum lässt sich nicht in eine andere Art umwandeln (entfernen und neu setzen).
+
 - Im Regal „Bestand“ fehlt, was nicht steht (so gewollt); man findet es in der Gruppe „Richtiggestellt“ (Diff 1).
 - Setzen eines Baums zu Fuß gibt es nicht (wer zu Fuß eine Art wählt, landet im Plan).
 - Die alte Draufsicht (außerhalb des Gartenmodus) zeigt für ein Gebäude, das nicht steht, keinen Umriss und lässt es nicht greifen.
@@ -154,7 +158,7 @@ man es sieht; wenn nicht, nichts vortäuschen. **Ergebnis: nein – nicht ohne s
 
 ## Tests
 
-- `viz3/test/unit/garten_bestand2.test.mjs` (8 Tests): das Format hin und zurück, alte Pläne, kaputte Werte, Nummern, Höhen, Kronen.
+- `viz3/test/unit/garten_bestand2.test.mjs` (9 Tests): das Format hin und zurück, alte Pläne, kaputte Werte, Nummern, Höhen, Kronen.
 - `viz3/test/garten_bestand2.py` (echte Maus und Tasten, Stufe „mittel“): siehe Kopf der Datei.
 - Themenliste `viz3/extra/garten-bestand2/tests.txt`: `garten_bestand2 garten_richtig garten_bestand garten_heute garten_laub garten_klar
   savefuzz`.

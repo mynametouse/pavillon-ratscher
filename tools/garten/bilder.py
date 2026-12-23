@@ -113,8 +113,8 @@ def rezept(e):
     if e['id'].startswith('vs-') and e['h'] < 1.5 or e['id'] == 'vs-puffer':
         # natur-versorgung: devices are small and slim – the meadow's flowers stood before them
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24, fov=(9 if e['h'] < 0.6 else 14) if e['h'] < 0.8 else 30, frei=True)  # (far away with a narrow lens: closer than 3 m the box check moves the camera)
-    if e['id'] in ('pf-beetroboter', 'pf-netz', 'pf-ventile', 'pf-karre', 'pf-huehner'):      # v25-roboter: one looks into them
-        return dict(dreh={'pf-beetroboter': 34, 'pf-netz': 38, 'pf-ventile': 16}.get(e['id'], 30), el=30 if e['id'] != 'pf-ventile' else 36, fov=26, frei=True)
+    if e['id'] in ('pf-beetroboter', 'pf-netz', 'pf-ventile', 'pf-erntearm', 'pf-huehner', 'pf-karre', 'pf-trommel'):      # v25-roboter: one looks into them
+        return dict(dreh={'pf-beetroboter': 34, 'pf-netz': 24, 'pf-ventile': 16, 'pf-huehner': 36}.get(e['id'], 30), el={'pf-ventile': 36, 'pf-netz': 27, 'pf-huehner': 22, 'pf-erntearm': 18, 'pf-karre': 24, 'pf-trommel': 20}.get(e['id'], 30), fov=26, frei=True)
     if e['kind'] == 'klein':
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 20, fov=30)
     return dict(dreh=28, el=20, fov=30)           # buildings: from the front right, slightly above
@@ -312,6 +312,14 @@ window.BT = (() => {
       if (weg) { const K = GBFORM.kasten(GBFORM.umriss(oB.f)); oB.w = K[1] - K[0]; oB.d = K[3] - K[2]; }
       const id = GBAU.add(e.typ || e.id, x, y, { az, o: oB });
       if (!id) throw new Error('kein Typ ' + e.id);
+      // v25-roboter: what works is shown at work – fine rain, apples on their way, hens in their run
+      for (const [typ, m] of [['pf-mikro', 'ROBWASSERLEBEN'], ['pf-netz', 'ROBERNTELEBEN'], ['pf-huehner', 'ROBHUEHNERLEBEN'], ['pf-erntearm', 'ROBARMLEBEN']])
+        if ((e.typ || e.id) === typ && window[m]) { step(1); window[m].bild(id); step(1); }
+      // … the harvest net round a young apple tree: without one nobody sees what it is for
+      if ((e.typ || e.id) === 'pf-netz' && window.ROBERNTE) {
+        const M = ROBERNTE.masse(GBKAT.opts('pf-netz', oB)), p = GB3D.toSite(GB3D.rotOf({ x, y, az }), M.stamm[0], M.stamm[1]);
+        GPLAN.setShow(true); GPLAN.setAge(5); GPLAN.add('apfel-rebella', p[0], p[1], { quiet: true }); GPLAN.changed({ now: true }); step(3);
+      }
       fromBau([id]);
     } else if (e.art === 'vorlage') {
       // the group's middle (not its first part) at the place
@@ -964,6 +972,10 @@ def main(argv):
             def versuche_ding(e, rz, key):
                 # a catalogue thing, a group, a plant, a guild: set on the meadow; turned to other azimuths until nothing hides it
                 R, bad, used = None, ['nicht versucht'], None
+                if e['id'] == 'pf-erntearm':     # v25-roboter: tomatoes are red in August, not on the first of June (its plants come from a worker: loaded first)
+                    E("(async () => { BT.tag0 = DN.e0; DN.e0 = Date.UTC(2026, 7, 20) / 864e5 - Math.floor(CLOCK.t / 1440); DN.update(true); const id = GBAU.add('pf-erntearm', 0, 60, { az: 0, o: {} }); BT.step(2); await GBSTAUDE.fertig(); BT.step(2); await GBSTAUDE.fertig(); GBAU.remove(id); BT.step(2); return true; })()")
+                elif E("BT.tag0 !== undefined"):
+                    E("DN.e0 = BT.tag0; BT.tag0 = undefined; DN.update(true); BT.step(2)")
                 if e['art'] == 'moebel' and not pg.evaluate(f"BT.hole({json.dumps(e['id'])})"):
                     return None, ['Modell nicht geladen'], None
                 for dw in AUSWEICH:

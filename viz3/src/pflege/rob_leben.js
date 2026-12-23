@@ -21,6 +21,7 @@ import { PFPLAN } from './pf_plan.js';
 import { ROBMAEHER } from './rob_maeher.js';
 import { ROBPLAN } from './rob_plan.js';
 import { ROBKLANG } from './rob_klang.js';
+import { ROBSCHATTEN } from './rob_schatten.js';
 export const ROBLEBEN = (() => {
   const S = { maeher: {}, ms: 0, schritte: 0 },
     NAH = 45, // m: farther away nothing moves
@@ -187,7 +188,9 @@ export const ROBLEBEN = (() => {
     const v = L.B.extra.vs.dreh,
       M = { maeher: [], radL: [], radR: [] };
     for (const m of L.group.children) if (M[m.userData.vsb]) M[m.userData.vsb].push(m);
+    ROBSCHATTEN.weg(T.S);
     Object.assign(T, { L, M, v, licht: null });
+    T.S = ROBSCHATTEN.neu(L, [...M.maeher, ...M.radL, ...M.radR], 0.5, 0.12, () => [T.Z.x, L.gz + (T.lage ? T.lage[0] : 0), -T.Z.y]); // prettier-ignore
     // its light is its own: it breathes while it charges
     for (const m of M.maeher)
       if (m.material.emissive && m.material.emissive.getHex()) {
@@ -307,6 +310,14 @@ export const ROBLEBEN = (() => {
   // ---------------- the frame ----------------
   let pruef = 0;
   function schritt(dt) {
+    for (const T of DA.values()) {
+      // (a thing with plants is built anew every week, without a word: gbau/gb_3d.js)
+      const L = GB3D.LIVE.get(T.id);
+      if (L && L !== T.L) {
+        sammeln();
+        break;
+      }
+    }
     t += dt;
     if (neuAb && t > neuAb) {
       neuAb = 0;
@@ -359,6 +370,7 @@ export const ROBLEBEN = (() => {
         }
       }
       const weit = Math.hypot(P.x - T.Z.x, P.y - T.Z.y);
+      ROBSCHATTEN.an(T.S, zuFuss && weit < NAH && T.Z.tut !== 'laden' && !T.steht);
       if (!zuFuss || weit > 14 || T.steht || T.Z.tut === 'laden' || T.Z.wartet > 0.5) ROBKLANG.still('rob:' + T.id);
       else ROBKLANG.lauf('rob:' + T.id, 'maeher', T.Z.x, T.Z.y, T.Z.wendet ? 0.13 : 0.16, T.Z.wendet ? 0.86 : 1);
       if (!zuFuss || weit > NAH || !T.L.group.visible) continue;
