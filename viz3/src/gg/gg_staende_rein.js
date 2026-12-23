@@ -4,6 +4,7 @@
 //   GGSTAENDEREIN.bleiben(L, o)       which states stay: the youngest few, of every earlier day the last one, not more text than fits → oldest first
 //   GGSTAENDEREIN.schon(L, p)         is this very plan kept already (whatever its name and when it was)
 //   GGSTAENDEREIN.leer(p)             nothing planned in it
+//   GGSTAENDEREIN.verlust(a, b)       how much of the draft a is not in b: things and plants at their places, changes to the garden of today
 //   GGSTAENDEREIN.wann(t, jetzt)      „heute, 21:14“, „gestern, 21:14“, „Montag, 21:14“, „3.12., 21:14“
 //   GGSTAENDEREIN.inhalt(p)           „43 Dinge, 12 Pflanzen“
 export const GGSTAENDEREIN = (() => {
@@ -43,6 +44,26 @@ export const GGSTAENDEREIN = (() => {
     const k = kern(p);
     return L.some(q => kern(q.p) === k);
   };
+  function fehlt(a, b) {
+    const M = new Map(),
+      name = q => `${q.typ || q.id}|${Math.round(q.x * 10)}|${Math.round(q.y * 10)}`;
+    for (const q of liste(b)) M.set(name(q), (M.get(name(q)) || 0) + 1);
+    let n = 0;
+    for (const q of liste(a)) {
+      const m = M.get(name(q)) || 0;
+      if (m) M.set(name(q), m - 1);
+      else n++;
+    }
+    return n;
+  }
+  const verlust = (a, b) => {
+    const best = (obj(b) && b.best) || {};
+    return (
+      fehlt(a.items, obj(b) && b.items) +
+      fehlt(a.pflanzen, obj(b) && b.pflanzen) +
+      Object.entries(a.best || {}).filter(([k, v]) => JSON.stringify(best[k]) !== JSON.stringify(v)).length
+    );
+  };
   function leer(p) {
     const e = erster(p);
     return !e || !(liste(e.items).length || liste(e.pflanzen).length || Object.keys(e.best || {}).length || e.fremd);
@@ -72,5 +93,5 @@ export const GGSTAENDEREIN = (() => {
     if (b && !T.length) T.push('Änderungen am Garten von heute');
     return T.join(', ');
   }
-  return { ok, bleiben, schon, leer, wann, inhalt };
+  return { ok, bleiben, schon, leer, verlust, wann, inhalt };
 })();

@@ -8,22 +8,42 @@ const JETZT = new Date(2026, 11, 23, 9, 30).getTime(),
     art: 'pavillon-ratscher-entwurf',
     v: 1,
     ts: n,
-    entwuerfe: [{ k: 'A', name, items: Array.from({ length: n }, (_, i) => ({ id: i + 1, typ: 'gartenbank', x: i, y: n, az: 0, o: {} })), pflanzen: [], best: {} }],
+    entwuerfe: [
+      {
+        k: 'A',
+        name,
+        items: Array.from({ length: n }, (_, i) => ({ id: i + 1, typ: 'gartenbank', x: i, y: n, az: 0, o: {} })),
+        pflanzen: [],
+        best: {},
+      },
+    ],
   }),
   q = (std, n) => ({ t: JETZT - std * H, p: p(n) });
 test('the youngest five stay, of every earlier day the last one, ten days at most', () => {
   const L = [];
   for (let d = 0; d < 20; d++) for (const s of [1, 3, 5]) L.push(q(d * 24 + s, 1 + d * 3 + s));
   const B = R.bleiben(L.sort(() => 0.5 - Math.random()));
-  assert.deepEqual(B.map(e => (JETZT - e.t) / H).sort((a, b) => a - b), [1, 3, 5, 25, 27, 49, 73, 97, 121, 145, 169, 193, 217]);
-  assert.ok(B.every((e, i) => !i || e.t > B[i - 1].t), 'oldest first');
+  assert.deepEqual(
+    B.map(e => (JETZT - e.t) / H).sort((a, b) => a - b),
+    [1, 3, 5, 25, 27, 49, 73, 97, 121, 145, 169, 193, 217]
+  );
+  assert.ok(
+    B.every((e, i) => !i || e.t > B[i - 1].t),
+    'oldest first'
+  );
   assert.equal(R.bleiben([]).length, 0);
 });
 test('never more text than fits, and the youngest always stays', () => {
   const L = Array.from({ length: 5 }, (_, i) => q(5 - i, 40 + i)),
     eins = JSON.stringify(L[4]).length;
-  assert.deepEqual(R.bleiben(L, { zeichen: eins * 2.5 }).map(e => e.t), [L[3].t, L[4].t]);
-  assert.deepEqual(R.bleiben(L, { zeichen: 10 }).map(e => e.t), [L[4].t]);
+  assert.deepEqual(
+    R.bleiben(L, { zeichen: eins * 2.5 }).map(e => e.t),
+    [L[3].t, L[4].t]
+  );
+  assert.deepEqual(
+    R.bleiben(L, { zeichen: 10 }).map(e => e.t),
+    [L[4].t]
+  );
 });
 test('the same plan is not kept twice, an empty one not at all', () => {
   const L = [q(3, 4)];
@@ -45,6 +65,27 @@ test('the same plan is not kept twice, an empty one not at all', () => {
   assert.ok(!R.leer(nurHeute));
   assert.equal(R.inhalt(nurHeute), 'Änderungen am Garten von heute');
 });
+test('how much of a draft another plan lacks: things and plants at their places, what was changed about today', () => {
+  const a = {
+      items: p(4).entwuerfe[0].items,
+      pflanzen: [{ id: 'apfel', x: 1, y: 2 }],
+      best: { garage: { weg: true } },
+    },
+    b = JSON.parse(JSON.stringify(a));
+  assert.equal(R.verlust(a, b), 0);
+  b.items.push({ id: 9, typ: 'laube', x: 0, y: 0, az: 0, o: {} });
+  b.items.forEach(it => (it.id += 5));
+  assert.equal(R.verlust(a, b), 0, 'one step on, other numbers: nothing is gone');
+  b.items[0].x += 1;
+  assert.equal(R.verlust(a, b), 1, 'a bench somewhere else');
+  b.items = b.items.filter(it => it.typ === 'laube');
+  assert.equal(R.verlust(a, b), 4);
+  assert.equal(R.verlust(a, {}), 6);
+  assert.equal(R.verlust(a, null), 6);
+  // two of a kind at one place are two
+  const zwei = { items: [a.items[0], a.items[0]] };
+  assert.equal(R.verlust(zwei, { items: [a.items[0]] }), 1);
+});
 test('when it was and what is in it, as one says it', () => {
   const w = (...a) => R.wann(new Date(...a).getTime(), JETZT);
   assert.equal(w(2026, 11, 23, 0, 5), 'heute, 0:05');
@@ -59,5 +100,15 @@ test('when it was and what is in it, as one says it', () => {
 });
 test('what is stored is checked as a whole: anything else counts as nothing kept', () => {
   assert.ok(R.ok(null) && R.ok({ v: 1, L: [] }) && R.ok({ v: 1, L: [q(1, 1)] }));
-  for (const v of [undefined, 3, [], {}, { v: 2, L: [] }, { v: 1, L: [null] }, { v: 1, L: [{ t: 1 }] }, { v: 1, L: [{ t: 'x', p: p(1) }] }]) assert.ok(!R.ok(v), JSON.stringify(v));
+  for (const v of [
+    undefined,
+    3,
+    [],
+    {},
+    { v: 2, L: [] },
+    { v: 1, L: [null] },
+    { v: 1, L: [{ t: 1 }] },
+    { v: 1, L: [{ t: 'x', p: p(1) }] },
+  ])
+    assert.ok(!R.ok(v), JSON.stringify(v));
 });

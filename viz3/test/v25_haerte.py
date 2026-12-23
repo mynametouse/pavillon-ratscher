@@ -41,7 +41,7 @@ def nachbau(was):
         elif w: L.append(('haerte', teil, w))
         elif teil == 'zufall': L += [('haerte', teil, str(s + 1)) for s in range(N)]
         elif teil in ('karten', 'wechsel'): L += [('haerte', teil, f'{i + 1}/{N}') for i in range(N)]
-        elif teil == 'alt': L += [('haerte', teil, v) for v in ('V21q', 'V22h', 'V23a', 'V23b')]
+        elif teil == 'alt': L += [('haerte', teil, v) for v in ('V21q', 'V22h', 'V23a', 'V23b', 'V24')]
         else: L.append(('haerte', teil, '1/1'))
     P = []
     for skript, teil, w in L:
