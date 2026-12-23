@@ -38,6 +38,7 @@ export const GGWALD = (() => {
     el: null,
     html: '',
     st: '', // the data: '' not asked for, 'laedt', 'da', 'fehlt'
+    dat: null, // … as the reckoning keeps them
     ein: null, // what goes into the reckoning
     D: null, // what came out
     orte: new Map(), // key → { x, y, z, name, id, art }
@@ -80,7 +81,8 @@ export const GGWALD = (() => {
     ]).then(([roh, wald]) => {
       const W = window.GPWALD;
       U.st = W && roh.pflanzen ? 'da' : 'fehlt';
-      if (U.st === 'da' && W.daten) safe(() => W.daten({ pflanzen: roh.pflanzen, regeln: roh.regeln, wald }));
+      if (U.st === 'da' && W.daten)
+        U.dat = safe(() => W.daten({ pflanzen: roh.pflanzen, regeln: roh.regeln, gilden: roh.gilden, wald }), null);
       neu(true);
     });
   }
@@ -196,7 +198,7 @@ export const GGWALD = (() => {
       });
     }
     U.orte = O;
-    return { pflanzen, bestand, bauten, site: S, jahr: U.jahr };
+    return { daten: U.dat, pflanzen, bestand, bauten, site: S, jahr: U.jahr };
   }
   function rechne() {
     if (U.st !== 'da') return false;
