@@ -1,5 +1,7 @@
-# v26-stimmig: the eight styles and ten ready-made gardens (viz3/test/v25_stimmig.py; kurz: without winter and paint; suche: which thing a thin black line in the picture is). Skandinavisch right after
-# Mediterran: of the one its details of the arbour hung in the air of the other; Bauerngarten: the lantern in the round bed. One photo for the corner at the brook
-v25_stimmig:kurz,suche,mediterran,wald
-v25_stimmig:kurz,japanisch,bauerngarten,tafelgarten
-natur_szenen:karten=bachspiel
+# v27-insel: the finished garden „Waldgarten“ (June in its 1st, 5th and 10th year, October, April, evening; what it costs the graphics card) and the eight plant islands (viz3/test/v27_insel.py),
+# the two photos of every island's card, the pictures of two new things (logs with mushrooms, dead wood)
+v27_insel:garten
+v27_insel:inseln
+natur_szenen:karten=insel-apfel,insel-nuss,insel-beeren,insel-bach
+natur_szenen:karten=insel-sonne,insel-schatten,insel-hummel,insel-pilz
+garten_bilder_rechnen:--nur+moebel-sz-pilzstaemme,moebel-sz-totholz
