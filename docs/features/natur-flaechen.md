@@ -59,13 +59,14 @@ Bauen im Rechner, ein Aufruf mit Geometrie (überlasteter Chat-Rechner; auf dem 
 | Beet 5,2 × 2,8 m | – | 45 ms | 20 ms |
 | Beet 12 × 8 m | 2 548 ms | 143 bis 267 ms | 22 ms |
 | Beet 40 × 40 m | 28 000 ms | 291 bis 556 ms | 77 ms |
-| Wiese 12 × 8 m | 299 ms | 52 ms | 33 ms |
+| Wiese 12 × 8 m (vor dem Blütenbogen) | 299 ms | 52 ms | 33 ms |
+| Wiese 24 × 11 m | – | 173 ms | – |
 | Teich 12 × 7 m | – | 132 ms | 101 ms |
 
 Gemessen auf GitHub (Lauf 51211004840): Beet 5,2 × 2,8 m 11 ms, 12 × 8 m **62 ms**, 40 × 40 m 339 ms, beim Ziehen 4, 15 und 73 ms.
 
-Beim Zeichnen: ein Beet hat etwa 60 000 Dreiecke in vier bis sechs Aufrufen, der Naturteich 52 000 in zwölf. Eine Wiese von 24 × 11 m hat 50 000 statt 108 000 Dreiecke und
-doppelt so viele Blüten, in zwei Aufrufen und ohne Schatten; nah am Rand stehen höchstens 260 Pflanzen Blatt für Blatt gebaut, weiter innen leichte. Kein neues Shader-Programm:
+Beim Zeichnen: ein Beet hat etwa 60 000 Dreiecke in vier bis sechs Aufrufen, der Naturteich 52 000 in zwölf. Große Wiesen haben 37 000 bis 55 000 statt
+108 000 Dreiecke und doppelt so viele Pflanzen (2 300), in zwei Aufrufen und ohne Schatten; nah am Rand stehen etwa 260 Pflanzen Blatt für Blatt gebaut, weiter innen leichte. Kein neues Shader-Programm:
 der Blütenbogen nutzt das der Stauden mit einem anderen Bild.
 
 ## Tests
@@ -75,6 +76,16 @@ der Blütenbogen nutzt das der Stauden mit einem anderen Bild.
 - Neu im Browser-Test: eine große Wiese von oben muss mindestens 86 % so hell sein wie der Rasen um sie herum, und man muss ihre Blüten sehen.
 - **Geändert:** `gbau.test.mjs` – ein gegrabener Teich darf tiefer als 0,7 m sein (80 cm und mehr, damit Frösche und Molche überwintern). `garten_listen.test.mjs` – „Jahr und
   Zustand bleiben“ vergleicht dasselbe `f`, weil eine freie Form ihre Größe aus dem Umriss nimmt. `garten_bilder.test.mjs` – zählt die Karten der freien Sorten mit.
+
+## Noch offen
+
+- **Vorläufige Kartenbilder:** Rosen-, Mond-, Schmetterlings-, Bauerngarten-, Gräserbeet und Blumenrasen sind mit einem eigenen kleinen Maler ohne Browser gerechnet und im Ton den
+  echten angeglichen. `natur_flaechen_bilder` rechnet sie auf GitHub neu; danach aus `out-natur_flaechen_bilder` übernehmen und `bilder.py --index`. „Rasen mit Stahlkante“ hat
+  noch keins (die Bibliothek zeigt eine Zeichnung). Die Bilder der Blumenwiesen zeigen noch die Fassung vor dem 23.12., 2 Uhr.
+- Die neuen großen Wiesen, der Blumenrasen und die fünf neuen Beete sind im eigenen Maler angesehen, in der App noch nicht (Test `natur_flaechen`, Bilder `wiese_gross_*`,
+  `neue_*`, `rasen_*`).
+- Stockrose und Dahlie sind einfache Fassungen, bis die Modelle von `stauden` da sind.
+- Die Teichpflanzen könnten nah die Modelle von `stauden` nehmen; sie müssten dann vor dem Boden gezeichnet werden.
 
 ## Für den Lead
 
