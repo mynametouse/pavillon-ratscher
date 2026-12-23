@@ -97,11 +97,11 @@ export const VSSTUFEN = (() => {
       warum:
         'Klares Wasser kann trotzdem Keime, Nitrat oder Eisen haben. Darum kommt zuerst eine Probe ins Labor, sie entscheidet über den Filter. Aktivkohle allein hält keine Keime auf, dafür braucht es eine feine Membran oder UV-Licht. Ein eigener Trinkwasserbrunnen wird dem Gesundheitsamt gemeldet.',
       vorher: ['licht'],
-      ab: 0,
+      ab: 1, // (five litres for a day fit into a can: a filter for thousands is not worth it)
       da: (Q, G) => anteil(ja(Q.pumpe), Q.filter / G.trink, ja(Q.arten.has('tank'))),
       dinge: (Q, G) => [
         !Q.pumpe && ['wasser', 'pumpe', 'brunnen', 1],
-        Q.filter < G.trink && ['wasser', 'filter', 'haus', 1],
+        Q.filter < G.trink && ['wasser', 'filter', 'haus', 1, { o: { platz: 'haus' } }],
         !Q.arten.has('tank') && ['wasser', 'tank', 'haus', 1],
       ],
     },
@@ -225,7 +225,7 @@ export const VSSTUFEN = (() => {
       dann: 'Regen vom Dach für die Gießkanne, ein Sprenger für den Rasen im Juli.',
       warum:
         'Ein Rasensprenger braucht im Juli so viel Wasser wie zwei Menschen. Regenwasser kostet keinen Strom und ist weich, darum steht der Speicher am Dach. Der Sprenger hängt an der Pumpe, lieber einmal in der Woche lange als jeden Abend kurz. Der Kreis im Plan zeigt, wie weit er reicht.',
-      vorher: ['trinken'],
+      vorher: [],
       ab: 0,
       da: Q => anteil(ja(Q.arten.has('regen')), ja(Q.arten.has('sprenger') || Q.arten.has('tropf'))),
       dinge: Q => [
