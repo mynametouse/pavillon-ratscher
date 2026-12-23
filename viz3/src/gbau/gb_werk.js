@@ -15,6 +15,7 @@ import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
 import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
+import { GBINNENRAUM } from './gb_innen_raum.js'; // natur-innen
 import { GBAUFBAU } from './gb_aufbau.js';
 import { GBWTEXT } from './gb_werk_texte.js';
 import { GBWKLEIN } from './gb_werk_klein.js';
@@ -3519,6 +3520,8 @@ export const GBWERK = (() => {
     const { B, o } = W,
       art = o.innen;
     if (art === 'sauna') sauna(W);
+    // natur-innen: ceiling, walls, floor, strips, switches, a stove's flue – before anything hangs on the walls
+    for (const g of GBINNENRAUM.SCHRITTE) restVon(W, g.ph, g);
     // ---- what is screwed to the walls
     const Rb = W.nimm('Regalbrett'),
       Ko = W.nimm('Konsole'),
@@ -3957,6 +3960,21 @@ export const GBWERK = (() => {
       P.push(Object.assign({}, p, { von_: i }));
     }
     if (!P.length) return;
+    // natur-innen: a ceiling, a wall, a floor in strips of 60 cm two people carry through the door (g.bahn: along which axis a part is cut)
+    if (g && g.bahn) {
+      const A = new Map();
+      for (const p of P.splice(0)) {
+        const k = g.bahn(p) + (p.bg || '');
+        A.set(k, [...(A.get(k) || []), p]);
+      }
+      for (const [k, Q] of A) {
+        const h = huelleVon(Q),
+          i = { x: 0, y: 2, z: 4 }[k[0]];
+        bahnen(Q, k[0], raster(h[i], h[i + 1], 0.6)).forEach((q, n) =>
+          P.push(...q.map(p => Object.assign({}, p, { bahn_: n + 1 })))
+        );
+      }
+    }
     const NAME = {
         holz: 'Holz',
         trim: 'Leisten',
@@ -3982,7 +4000,11 @@ export const GBWERK = (() => {
     // small things together by their material, at most forty components
     for (const [i, p] of P.entries()) {
       // (natur-budget: its parts by their name and place: a shutter, a flower box, a lantern is one thing)
-      const k = g ? p.bt + '|' + (p.bg || '') : P.length > 40 ? p.m + '|' + Math.floor(huelle(p)[4] / 0.4) : String(i);
+      const k = g
+        ? p.bt + '|' + (p.bg || '') + '|' + (p.bahn_ || '')
+        : P.length > 40
+          ? p.m + '|' + Math.floor(huelle(p)[4] / 0.4)
+          : String(i);
       M.set(k, [...(M.get(k) || []), p]);
     }
     const nm = p =>
@@ -3992,7 +4014,8 @@ export const GBWERK = (() => {
       L = [...M.values()].map((q, i) => W.teil((g ? g.id : 'teil-' + ph) + '-' + (i + 1), nm(q[0]), q)), // natur-budget
       X = film(),
       T = W.leute(3);
-    serie(X, L, T, { art: 'setzen', n: [0, 1] });
+    // (natur-innen: facing the wall it belongs to)
+    serie(X, L, T, { art: 'setzen', n: g && g.bahn ? e => (WAND[e.p[0].bg] ? hinein(e.p[0].bg) : [0, 1]) : [0, 1] });
     // natur-budget
     if (g) {
       const worte = Object.assign({ sicher: '', material: [] }, g.worte);

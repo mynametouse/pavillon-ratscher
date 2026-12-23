@@ -169,7 +169,11 @@ export const GGNUTZEN = (() => {
       d = n.d ? GBINNEN.ding(n.d) : null,
       // a thing (stove, fire bowl) or what is built in (the sauna's stove, the tub's stove, the fire place)
       ofen = n.art === 'ofen' || (d && d.kat === 'ofen'),
-      flue = n.flue || (d && ofen ? [n.x, n.y, GBINNEN.huelle(L.B.innen.liste[n.i], R)[5]] : null);
+      // natur-innen: rohre – the mouth of its flue over the roof
+      flue =
+        n.flue ||
+        (n.d && L.B.innen.rohre && L.B.innen.rohre[n.i]) ||
+        (d && ofen ? [n.x, n.y, GBINNEN.huelle(L.B.innen.liste[n.i], R)[5]] : null);
     GGFEUER.quelle(key, {
       id,
       art: ofen ? 'ofen' : 'feuer',

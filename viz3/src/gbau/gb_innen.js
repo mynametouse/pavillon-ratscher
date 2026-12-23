@@ -1353,10 +1353,28 @@ export const GBINNEN = (() => {
           for (const f of d.fest) K.col(e.x + f[0], e.x + f[1], e.y + f[2], e.y + f[3], B.zf + h[4], B.zf + f[4]);
         else if (h && amBoden(d, h) && h[5] - h[4] > 0.12) K.col(h[0], h[1], h[2], h[3], B.zf + h[4], B.zf + h[5]);
       }
+      // natur-innen: a stove's flue goes on from its pipe through ceiling and roof → where the smoke comes out
+      const rohre = {};
+      if (T0.kind === 'haus')
+        liste.forEach((e, i) => {
+          const q = ding(e.d).rohr;
+          if (!q) return;
+          const flach =
+              !!(extra && extra.zc) || (GBINNENRAUM.kann(T0, o) && GBINNENRAUM.istFlach(lookVon(R.kind, o).decke)),
+            m = GBINNENRAUM.rohr(
+              K,
+              B,
+              ...lokal(e, ...q.at),
+              { r: q.r, z: q.z + (e.z || 0) },
+              flach ? B.zf + R.zh : null
+            );
+          if (m) rohre[i] = m;
+        });
       return {
         raum: R,
         liste,
         eigen,
+        rohre, // natur-innen
         satz: eigen ? 'eigen' : (o.innen === 'leer' && !(ANBAU[T0.id] && o.einr)) || !R.kind ? 'leer' : satz,
         // feat/einrichtung-draussen: a thing on its own is called by its name
         name: T0.id === 'ding' && liste[0] && ding(liste[0].d) ? ding(liste[0].d).name : undefined,

@@ -189,20 +189,38 @@ export const GGEINR = (() => {
         !(p.t === 'pipe' && p.ax === 'z' && p.c[2] + p.len / 2 > zE + 0.3)
     );
   }
-  function schnittWeg(restore = true) {
+  // natur-innen: crowns that hang over the room, or stand between it and the eye, would hide it like the roof does: not drawn for as long
+  function kronen(L) {
+    const B = window.GBBEST;
+    if (!B || !B.luft) return;
+    const R = L && L.B.innen.raum,
+      nah = R ? Math.hypot(R.w, R.d) / 2 + 2.5 : 0;
+    B.luft(
+      L
+        ? [...(window.BAUMREG || new Map()).keys()].filter(idx => {
+            const t = B.baum(idx);
+            return t && Math.hypot(t.x - L.it.x, t.y - L.it.y) < nah + t.r;
+          })
+        : null
+    );
+  }
+  function schnittWeg(restore = true, weiter = false) {
     const C = ST.cut;
     if (!C) return;
     if (restore) for (const [c, v] of C.seen) c.visible = v;
     if (C.group.parent) C.group.parent.remove(C.group);
     for (const m of C.group.children) m.geometry.dispose();
     ST.cut = null;
+    if (!weiter) kronen(null); // natur-innen
     markDirty(true);
   }
   function schnitt(id) {
     const L = LIVE(id);
     if (ST.cut && ST.cut.L === L) return;
-    schnittWeg(!!(ST.cut && ST.cut.L && ST.cut.L.group.parent));
-    if (!L || L.own || !L.B.innen) return;
+    const da = !!L && !L.own && !!L.B.innen;
+    schnittWeg(!!(ST.cut && ST.cut.L && ST.cut.L.group.parent), da);
+    if (!da) return;
+    kronen(L); // natur-innen
     const t0 = performance.now(),
       by = new Map(),
       group = new THREE.Group();
