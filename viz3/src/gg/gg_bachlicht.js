@@ -255,7 +255,7 @@ export const GGBACHLICHT = (() => {
         c = [x, z, -y],
         R = q => [RE.x * q, RE.y * q, RE.z * q],
         A = q => [AUF.x * q, AUF.y * q, AUF.z * q];
-      quad(o, c, R(0.12), A(0.12), 0.13 * f, 0.3 * f, 0.045 * f);
+      quad(o, c, R(0.1), A(0.1), 0.1 * f, 0.24 * f, 0.035 * f);
       quad(o + 1, c, R(0.017), A(0.017), 1.5 * f, 3.2 * f, 0.5 * f);
     });
     POS.needsUpdate = COL.needsUpdate = true;

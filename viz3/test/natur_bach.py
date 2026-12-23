@@ -56,7 +56,7 @@ with lib.browser() as b:
         E('NB.ruhig(); NB.blick(' + ', '.join('undefined' if v is None else str(v) for v in q[:7]) + ')'); steps(4); time.sleep(0.4); steps(2)
         if len(q) > 7 and q[7]: E(f'GAME.P.feet = {q[2]} - 1.62')
     def bild(name, *q): blick(*q); lib.shot(pg, OUT, name + SUF)
-    def warte(s=0.6): time.sleep(s); steps(3)
+    def warte(s=0.6): time.sleep(s); steps(14)   # (0.7 s of the game: the long grass waits until a thing lies still)
     def uhr(h):
         E(f"CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + {h} * 60; DN.update(true)"); lib.settle_light(pg)
     # the views of a type: T.ufer.karte [dt, a, h, dt2, a2, z, fov], else over the water, low

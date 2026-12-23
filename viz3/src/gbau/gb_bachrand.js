@@ -50,7 +50,7 @@ export const GBBACHRAND = (() => {
             const [u, v] = ort(t2 + (rnd(k + j, 11) - 0.5) * 0.34, sd * (q + (rnd(k + j, 12) - 0.4) * 0.26));
             kl.push([u, v, 0.014 + 0.028 * Math.pow(rnd(k + j, 13), 2), k + j]);
           }
-          if (rnd(k, 14) < 0.3) setz('moos', t2 + 0.1, q + 0.16, 0.45 + 0.45 * rnd(k, 15), k);
+          if (rnd(k, 14) < 0.2) setz('moos', t2 + 0.1, q + 0.16, 0.45 + 0.45 * rnd(k, 15), k);
         } else {
           // blades hanging over the water, behind them full tufts
           if (rnd(k, 15) < 0.55) setz('randgras', t2, q + 0.02 + 0.08 * rnd(k, 16), 0.8 + 0.6 * rnd(k, 17), k);
@@ -64,7 +64,7 @@ export const GBBACHRAND = (() => {
         else if (w < 0.11) setz('dotterblume', t2, q + 0.1, 0.7 + 0.3 * rnd(k, 24), k);
         else if (w < 0.135) setz('vergissmeinnicht', t2, q + 0.18, 0.55 + 0.25 * rnd(k, 25), k);
         else if (w < 0.15) setz('farn', t2, q + 0.5, 0.55 + 0.25 * rnd(k, 26), k);
-        else if (w < 0.19) setz('moos', t2, q + 0.1 + 0.3 * rnd(k, 27), 0.45 + 0.5 * rnd(k, 28), k);
+        else if (w < 0.17) setz('moos', t2, q + 0.1 + 0.3 * rnd(k, 27), 0.45 + 0.5 * rnd(k, 28), k);
       }
       Z.kiesel(kl, { moos: 0.35 });
       // the slope above: long grass nobody mows – dense in drifts, thinner and lower towards the lawn (on the garden's side sooner than over there)

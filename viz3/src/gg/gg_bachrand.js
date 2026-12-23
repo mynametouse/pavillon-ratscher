@@ -195,7 +195,16 @@ export const GGBACHRAND = (() => {
       if (Math.hypot(cam.position.x - c[0], cam.position.z + c[1]) > NAH && !ST.has(i)) continue;
       const Q = zu.filter(q => q[1] > t0 && q[0] < t1),
         key = woche + '|' + Q.map(q => q[4].key).join('|');
-      if (ST.has(i) && ST.get(i).key === key) continue;
+      // (while something is drawn along the brook the grass waits: anew only when all has lain still from one look to the next)
+      const s = ST.get(i);
+      if (s && s.key === key) {
+        s.neu = '';
+        continue;
+      }
+      if (s && s.neu !== key) {
+        s.neu = key;
+        continue;
+      }
       baue(i, t0, t1, Q, key);
       return;
     }
