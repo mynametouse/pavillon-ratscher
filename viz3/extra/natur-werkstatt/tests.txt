@@ -1,0 +1,8 @@
+# feat/natur-werkstatt: today's workshop set up in the garden mode – every machine and bench chosen, moved, turned, put away, the band mill shorter (docs/features/natur-werkstatt.md)
+natur_werkstatt
+# the workshop's game in the lean-to of today: tarpaulins, machines, one step at each station
+werkstatt_heute:nogeo=1
+# the small things and buildings of today in a draft (gbau/gb_bestand.js, gg/gg_bestand.js were extended)
+garten_bestand
+# a log on the fork, on the mill, clamped, planned, cut
+v16d:fork,saw
