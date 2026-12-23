@@ -1013,7 +1013,8 @@ export const GBIDNATUR3 = X => {
         ]) {
           const q = N.bei(k.L, clamp(s + ds, 0.5, G - 0.5)),
             p = [q.p[0] - q.v[1] * vz * (k.b / 2 + 0.42), q.p[1] + q.v[0] * vz * (k.b / 2 + 0.42)];
-          if (!nahe(p)) continue;
+          // (beside the ways, not on the round places they lead to)
+          if (!nahe(p) || W.flaechen.some(a => a.hof && inP(p, a.poly))) continue;
           e = ding(W, ids, p[0], p[1], q.p, { st, spiel: 0.25, imBeet: true, klar: 0.1 });
           if (e) break;
         }

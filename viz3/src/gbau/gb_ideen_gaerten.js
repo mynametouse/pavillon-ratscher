@@ -15,7 +15,7 @@ export const GBGAERTEN = [
     id: 'abendgarten',
     beste: [2, 1, 4],
     zeig: ['feuerrund', 'tafelrund'],
-    etwa: [6200, 16],
+    etwa: [6100, 15],
     name: 'Abendgarten',
     kurz: 'Feuer, Laternenweg, Tisch unter Lichtern',
     charakter: 'Naturgarten',
