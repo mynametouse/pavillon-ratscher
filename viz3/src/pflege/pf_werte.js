@@ -72,7 +72,7 @@ export const PFWERT = (() => {
       name: 'Gießen',
       mon: GL,
       woher: [
-        'Einmal in der Woche von Mai bis September, eine halbe Minute je m² Gemüse. Stauden, Hecken und Bäume nur in den ersten beiden Sommern, danach holen sie sich ihr Wasser selbst.',
+        'Eine halbe Minute je m² Gemüse, am Wochenendgarten einmal in der Woche, sonst zwei- bis dreimal, Mai bis September. Stauden, Hecken und Bäume nur in den ersten beiden Sommern, danach holen sie sich ihr Wasser selbst.',
         AN,
       ],
     },
@@ -185,6 +185,27 @@ export const PFWERT = (() => {
     bauern: 1.2,
     kraeuter: 0.9,
   };
-  return { W, ARBEIT, DICHT, LWG };
+  // what one does differently from now on: no thing in the plan, but less work. f: what is left of a work, dazu: minutes a year that come with it
+  // ([at least, at most], from the hours before it), preis: euros once. All of it assumed (docs/features/natur-pflege.md)
+  const GEWOHNT = {
+    seltener: { f: { rasen: 0.7 } },
+    saum: { f: { kanten: 0.6 } },
+    mulch: {
+      f: { stauden: 0.6, gemuese: 0.75, giessen: 0.7 },
+      dazu: { mulchen: c => mal2([1, 2], (c.m2.stauden || 0) + (c.m2.gemuese || 0)) },
+    },
+    laub: { f: { laub: 0.4 } },
+    einmal: { f: { hecke: 0.65 } },
+    drittel: { f: { wildhecke: 0.6 } },
+    zweijahr: { f: { obstbaum: 0.55 } },
+    gitter: { f: { rinne: 0.4 } },
+    ziegen: { f: { wiese: 0.25 }, dazu: { tiere: () => [90, 210] } },
+    oeffner: { f: { lueften: 0.1 } },
+    haufen: { f: { kompost: 0.5 } },
+  };
+  function mal2(r, k) {
+    return [r[0] * k, r[1] * k];
+  }
+  return { W, ARBEIT, DICHT, GEWOHNT, LWG };
 })();
 if (typeof window !== 'undefined') window.PFWERT = PFWERT;

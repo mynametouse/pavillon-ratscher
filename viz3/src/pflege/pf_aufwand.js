@@ -7,7 +7,7 @@
 //     work = { id, name, h, von, bis, mon: [12], teile: [{ id, was, h, heute }], woher: [sentence, source] }
 //     ein  = { items: [{ id, typ, name, o, ab?, wand: m² painted boards, rinne: m, streicht }], plants: [{ p, seed, x, y, ab, alt }],
 //              heute: { gras, kante, obst, hecke, laub, wand, rinne, glas (m² beds), glashaus, moebel, kies, stauden } or null,
-//              geraete: PFPLAN.team(…), wer: how often one is there (VSNUTZ), jahr: 2 }
+//              geraete: PFPLAN.team(…), wer: how often one is there (VSNUTZ), gewohnt: [habits of pf_werte.js GEWOHNT], jahr: 2 }
 //   PFAUF.haus(B) → { wand, rinne } of a planned building · PFAUF.wort(4.4) „4½ Stunden“
 import { GPJDAT as D } from '../gplan/gp_jahre_daten.js';
 import { GPJAHRE as J } from '../gplan/gp_jahre.js';
@@ -52,7 +52,8 @@ export const PFAUF = (() => {
       H = ein.heute || {},
       jahr = ein.jahr ?? 2,
       m2 = {},
-      n = {};
+      n = {},
+      wieviele = {};
     let erst = 0;
     // minutes a year: [at least, at most]
     function dazu(id, r, teil, mon) {
@@ -86,10 +87,12 @@ export const PFAUF = (() => {
     let kante = H.kante || 0;
     if (H.gras > 1) gross.rasen.push({ m: H.gras, k: 1, was: 'Rasen von heute', heute: true });
     if (H.wiese > 1) gross.wiese.push({ m: H.wiese, k: 1, was: 'Wiese von heute', heute: true });
-    const giess = (m, k, teil) => {
-      mehr('giessen', m);
-      dazu('giessen', mal([22, 22], m * k), teil);
-    };
+    // (at the weekend house once a week, as „Jahre“ has it; who is there every day waters two or three times)
+    const oft = { wochenende: 1, tag: 1.5, sommer: 2.5, jahr: 2.5 }[ein.wer] || 1,
+      giess = (m, k, teil) => {
+        mehr('giessen', m);
+        dazu('giessen', mal([16 * oft, 28 * oft], m * k), teil);
+      };
     for (const it of ein.items || []) {
       const o = it.o || {},
         name = it.name || it.typ,
@@ -141,9 +144,12 @@ export const PFAUF = (() => {
         dazu('winter', W.glas, T);
         glashaus(T);
       }
-      if (LEEREN.has(it.typ) && o.bauart !== 'frost') dazu('winter', W.wintergeraet, T);
+      // (several of a kind are one system: the next one takes a fifth)
+      const k1 = wieviele[it.typ] ? 0.2 : 1;
+      if (LEEREN.has(it.typ) && o.bauart !== 'frost') dazu('winter', mal(W.wintergeraet, k1), T);
       if (it.typ === 'vs-maeher') dazu('technik', W.maeher, T);
-      else if (SEHEN.has(it.typ) || o.bauart === 'uhr') dazu('technik', W.technik, T);
+      else if (SEHEN.has(it.typ) || o.bauart === 'uhr') dazu('technik', mal(W.technik, k1), T);
+      wieviele[it.typ] = (wieviele[it.typ] || 0) + 1;
     }
     function glashaus(T) {
       let t = 0;
@@ -238,6 +244,21 @@ export const PFAUF = (() => {
       dazu('kanten', mal(W.kanten, kante), { was: `rund ${Math.round(kante / 5) * 5} m Rand` });
     }
 
+    // ---------------- what one does differently (pf_werte.js GEWOHNT) ----------------
+    const gewohnt = [...(ein.gewohnt || [])].filter(g => P.GEWOHNT[g]);
+    for (const g of gewohnt) {
+      const X = P.GEWOHNT[g];
+      for (const [k, d] of Object.entries(X.dazu || {})) dazu(k, d({ m2, n }), { was: 'gehört dazu' });
+      for (const [k, f] of Object.entries(X.f)) {
+        const q = A.get(k);
+        if (!q) continue;
+        q.ohne = q.ohne || q.h;
+        for (const e of ['h', 'von', 'bis']) q[e] *= f;
+        q.mon = q.mon.map(x => x * f);
+        for (const t of q.teile) t.h *= f;
+      }
+    }
+
     // ---------------- the devices of the draft take their share ----------------
     const roh = {};
     for (const q of A.values()) roh[q.id] = q.h;
@@ -255,9 +276,10 @@ export const PFAUF = (() => {
       if (v > 0 && q) {
         const r = Math.max(0.05, 1 - v / q.h); // (a twentieth of any work stays with people)
         spart[k] = q.h * (1 - r);
-        q.ohne = q.h;
+        q.ohne = q.ohne || q.h;
         for (const f of ['h', 'von', 'bis']) q[f] *= r;
         q.mon = q.mon.map(x => x * r);
+        for (const t of q.teile) t.h *= r;
       } else if (v < 0 && P.ARBEIT[k]) dazu(k, mal([-0.8, -1.2], v * 60), { was: 'durch die Helfer dazugekommen' });
       else spart[k] = 0;
     }

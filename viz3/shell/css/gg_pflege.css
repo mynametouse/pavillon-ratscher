@@ -57,3 +57,37 @@ body[data-ggpf="1"] #ggbib,body[data-ggpf="1"] .gg-griff-schnell{display:none!im
 #ggpf .gg-pf-mehr{align-self:flex-start;padding:3px 0;border:0;background:none;color:var(--muted);font-size:12.5px;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer}
 #ggpf .gg-pf-mehr:hover{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.gg-pf-m i,.gg-pf-k u{transition:none}}
+/* its pages */
+.gg-pf-n{flex:none;display:flex;gap:2px;padding:6px 10px 0;border-bottom:1px solid var(--line)}
+#ggpf .gg-pf-t{border-bottom:0;padding-bottom:2px}
+#ggpf .gg-pf-n button{flex:0 1 auto;padding:7px 9px 8px;border:0;border-bottom:2.5px solid transparent;background:none;color:var(--muted);font-size:13px;cursor:pointer}
+#ggpf .gg-pf-n button:hover{color:var(--ink)}
+#ggpf .gg-pf-n button[aria-selected="true"]{color:var(--ink);font-weight:600;border-color:var(--pf)}
+/* ways to less */
+#ggpf h6{margin:0;font:600 12.5px/1.3 var(--f-body)}
+.gg-pf-wege{display:flex;flex-direction:column;gap:0}
+.gg-pf-wege>li{padding:8px 0;border-top:1px solid var(--line)}
+.gg-pf-wege>li:last-child{padding-bottom:4px;border-bottom:1px solid var(--line)}
+.gg-pf-wege p:first-child{display:flex;align-items:flex-start;gap:7px;font-size:13px}
+.gg-pf-wege p:first-child b{flex:1;font-weight:600;line-height:1.3}
+.gg-pf-wege p:first-child i{flex:none;font-style:normal;font-weight:600;color:var(--pf)}
+.gg-pf-i{flex:none;margin-top:1px;color:var(--pf)}
+.gg-pf-wege .s,.gg-pf-wege .b{margin:2px 0 0 22px!important}
+.gg-pf-wege .b{color:var(--muted)}
+.gg-pf-r{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+.gg-pf-wege .gg-pf-r{margin-left:22px}
+.gg-pf-r>span{color:var(--muted);line-height:1.3}
+#ggpf .gg-pf-r .gg-btn{flex:none}
+.gg-pf-wege .an b{color:var(--gg-okfg)}
+/* so much time we have */
+.gg-pf-regler{display:grid;grid-template-columns:1fr 1fr;font-size:11.5px;color:var(--muted)}
+.gg-pf-regler input{grid-column:1/-1;width:100%;margin:2px 0 4px;accent-color:var(--pf);cursor:pointer}
+.gg-pf-regler span:last-child{text-align:right}
+[data-reicht]{display:flex;flex-direction:column;gap:10px}
+.gg-pf-satz{line-height:1.45}
+.gg-pf-bund{border-top:1px solid var(--line)}
+.gg-pf-bund li{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.gg-pf-bund span{flex:1;font-weight:500}
+.gg-pf-bund i{flex:none;font-style:normal;color:var(--muted)}
+[data-reicht] .gg-pf-r{margin-top:0}
+[data-reicht] .gg-pf-r b{font-size:14.5px}

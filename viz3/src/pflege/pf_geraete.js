@@ -7,7 +7,7 @@
 //   tut      what it does: 'rasen' | 'giessen' | 'jaeten' | 'ernten' | 'laub' | 'lueften' | 'tiere' – the first one gives the hours in the week's plan
 //   spart(c) → { <work>: hours a year } less than without it, by the works of pf_aufwand.js (rasen, kanten, giessen, beet, gemuese, ernten, laub, lueften,
 //            tiere …); a minus is work that comes with it.   c = { h: { rasen: 24 … } hours a year as the garden stands, m2: { rasen, beet, gemuese, laub … },
-//            n: { obst … }, o: the device's options, fl: the m² it looks after when the plan knows them, zahl: how many of them there are }
+//            n: { obst … }, hat('giessuhr'): is there such a device too, o: the device's options, fl: the m² it looks after when the plan knows them, zahl: how many of them there are }
 //   wh       watt hours on a day it works, a number or o => number         liter   litres on such a day, the same way
 //   preis    [from, to] euros, with what belongs to it, day in quelle      braucht ['strom' | 'wasser']  (what has to reach it)
 //   grenze   one sentence: what it cannot do                               stand   'kaufbar' | 'selbst bauen' | 'versuch' | 'zukunft'
@@ -41,7 +41,8 @@ export const PFGERAET = (() => {
       wenn: o => o.bauart === 'uhr',
       name: 'Gießuhr mit Bodenfühler',
       tut: ['giessen'],
-      spart: c => ({ giessen: teil(c, 'giessen', c.fl ?? 30, 0.55) }),
+      // (it opens and closes: without a drip line or a sprinkler somebody still carries the hose)
+      spart: c => ({ giessen: c.hat && c.hat('tropfrohr') ? 0 : teil(c, 'giessen', c.fl ?? 30, 0.2) }),
       wh: 0, // (batteries)
       liter: 60,
       preis: [120, 260],
@@ -54,7 +55,10 @@ export const PFGERAET = (() => {
       typ: 'vs-tropf',
       name: 'Tropfrohr im Beet',
       tut: ['giessen'],
-      spart: c => ({ giessen: teil(c, 'giessen', c.fl ?? (c.o ? c.o.w * c.o.d : 4), 0.9) }),
+      // (with a clock at the tap nobody is needed any more)
+      spart: c => ({
+        giessen: teil(c, 'giessen', c.fl ?? (c.o ? c.o.w * c.o.d : 4), c.hat && c.hat('giessuhr') ? 0.95 : 0.6),
+      }),
       wh: 0,
       liter: o => Math.round(((o && o.w) || 3) * ((o && o.d) || 1.2) * 2),
       preis: [30, 90],
