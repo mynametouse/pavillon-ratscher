@@ -84,6 +84,7 @@ Takt).
 
 - `gbau/gb_innen.js`: Auf dem „Sitzplatz“ (Tisch und zwei Bänke auf Kies) konnte sich niemand setzen. Eine Zeile.
 - `gg/gg_schnell.js`: Während eines Fests gehören die Zifferntasten dem Fest, die Leiste mit den acht Dingen macht Platz. Eine Zeile.
+- `time/daynight.js`: Der Hinweis zur ersten Dämmerung („… Im Pavillon gehen die Lampen an …“) kommt nicht mitten im Fest. Eine Zeile.
 - `modules.txt`, `shell/parts.txt`: eigene Zeilen.
 
 ## Für den Lead
@@ -101,7 +102,7 @@ Takt).
 - Zwei Leute kommen sich selten zu nah: in 2 von 504 durchgerechneten Festen einmal unter 25 cm (Polonaise, Topfschlagen).
 - Auf- und Absteigen vom Rad sieht man nicht; die Kurbel dreht sich nicht mit.
 - Kein Handy: Das Fest braucht den Gartenplaner ab 900 × 500 Bildpunkten.
-- Beim Sonnenuntergang erscheint ein alter Hinweis des Spiels, in dem „der Pavillon“ vorkommt (nicht aus diesem Thema).
+- Außerhalb des Fests steht in dem Hinweis zur ersten Dämmerung weiter „Im Pavillon gehen die Lampen an“ (`time/daynight.js`, nicht aus diesem Thema).
 
 ## Tests
 
