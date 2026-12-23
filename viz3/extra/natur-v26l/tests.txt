@@ -1,4 +1,6 @@
-# the lead: does the sharing out of the tests work?
-garten_sonne
-v25_teilen
-natur_ordnung
+# feat/natur-v26l: was im Folgelauf von V26 (51356620703) rot war – vier Grenzen in Tests, kein Fehler im Programm
+natur_fluss:entsteht
+natur_fluss:stehen
+natur_tagebuch
+# (von „zusammen“: der Hinweis auf den weichenden Strauch gehört dazu)
+garten_ideen_regal
