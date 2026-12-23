@@ -1501,6 +1501,7 @@ export const GBIDEEN = (() => {
       const weich = a.typ === 'wiese' || a.typ === 'rasen',
         inn = inP([x, y], a.poly);
       if (inn && !(a.typ === 'wiese' && woody && q.inWiese !== false)) return false;
+      if (inn && a.art === 'huegel') return false; // (v25-stimmig: a mound is for flowers, no shrub on it)
       if (a.typ === 'rasen' && !inn && edgeDist(x, y, a.poly) < 0.8) return false;
       const d = inn ? 0 : edgeDist(x, y, a.poly);
       if (!weich && d < (woody ? 0.7 : 0.3)) return false;
@@ -4144,12 +4145,12 @@ export const GBIDEEN = (() => {
     'bachufer',
     'feuerrund', // (natur-ideen: before the lawn to play on – it needs five metres to everything)
     'spielwiese',
+    'teichplatz', // (v25-stimmig: before the table, which may stand beside it)
     'tafelrund',
     'haengeplatz',
     'rueckzug',
     'sitzplatz',
     'spielrasen',
-    'teichplatz',
     'kiesgarten',
     'pausenplatz',
     'feuerplatz',
@@ -4161,6 +4162,7 @@ export const GBIDEEN = (() => {
     'obstwiese',
     'waldgarten',
     'beeren',
+    'ruhebaum', // (v25-stimmig, gb_ideen_raum.js)
     'gehoelz',
   ];
   // (natur-ideen: the bed round the seat and those in the bends come first – hedges and meadows answer them)
@@ -4172,6 +4174,7 @@ export const GBIDEEN = (() => {
     'wegbeete',
     'sichthecke',
     'wildhecke',
+    'jungwuchs', // (v25-stimmig: before the meadows – the island round the young trees of today)
     'bachwiese',
     'wiesen',
     'bienen',
@@ -4505,10 +4508,12 @@ export const GBIDEEN = (() => {
           ? `${WEGNAME_N[W.organ.weg.belag] || 'Der Weg'} schwingt vom Tor durch den ganzen Garten zur Werkstatt, schmalere Wege zweigen zu den Türen und Plätzen ab (${W.wegLang} m).`
           : `${WEGNAME[W.wegArt] || 'Ein Weg'} führt vom Tor zu den Türen und Plätzen (${W.wegLang} m).`
       );
+    if (W.organ) saetze.push(NAT.jahrSatz(W)); // v25-stimmig: when it begins, how long it blooms, what stands in winter
     return {
       v: 1,
       name: nameVon(W, thema),
-      text: (G ? G.text + ' ' : '') + saetze.join(' '),
+      text: (G ? G.text + ' ' : '') + saetze.filter(Boolean).join(' '),
+      idee: (G && G.idee) || undefined, // v25-stimmig: the garden in one sentence
       thema,
       gestalt: G ? G.id : undefined,
       hier: (G && G.hier) || undefined, // natur-ideen: why it suits this plot
@@ -4815,6 +4820,13 @@ export const GBIDEEN = (() => {
       gemuese: '#9a7a4c',
       steingarten: '#b9b3a2',
       leer: '#8a6a48',
+      // (v25-stimmig: each planting in the colour it has when it blooms)
+      rosen: '#d8909c',
+      weiss: '#b9c4ae',
+      falter: '#b48cc0',
+      graeser: '#cdb878',
+      bauern: '#d99a68',
+      feucht: '#7f9fb5',
     },
     'wiese-frei': { bunt: '#d5e39c', margerite: '#dfe8b8', mohn: '#e3dba0', hoch: '#cbd48a' },
   };
@@ -4826,6 +4838,12 @@ export const GBIDEEN = (() => {
     gemuese: ['#7fa24a', '#b5cc6d', '#c65a3a'],
     steingarten: ['#d9d4c6', '#8d8778', '#b78fb0'],
     leer: [],
+    rosen: ['#c2405e', '#f0c3cb', '#7d6bb0', '#e9e2ec'],
+    weiss: ['#ffffff', '#f4f3e4', '#dfe6e6', '#8fa394'],
+    falter: ['#8d57a8', '#e0a9d0', '#f0cf72', '#6d6fb8'],
+    graeser: ['#e6d8a4', '#a98f4e', '#f0e8c8', '#8f9a5a'],
+    bauern: ['#e0653a', '#f2c14b', '#d9558a', '#f6ead2'],
+    feucht: ['#5a6fc0', '#b45fa8', '#f0c83c', '#6f9a5a'],
   };
   function skizzeFrei(it) {
     const f = it.o.f,
