@@ -876,8 +876,11 @@ export const INSEKTEN = (() => {
     // the front of an insect hotel, the rim of a bird bath, the top of a table
     *nest(w, o) {
       w.L = yield* INSORTE.front(o, yield* ausschneiden(o.x, o.y, o.g + 0.9, 1.4));
-      w.da = true;
-      S.neu = true;
+      // (nothing there: its model is still on the way – again in a while, a few times)
+      w.mal = (w.mal || 0) + 1;
+      w.ab = S.zeit + 3 * w.mal;
+      w.da = w.L.length > 0 || w.mal > 6;
+      if (w.L.length) S.neu = true;
     },
     *lampe(w, l) {
       const q = yield* ausschneiden(l.x, l.y, l.z, l.feuer ? 2.25 : 1.4),
@@ -928,7 +931,7 @@ export const INSEKTEN = (() => {
     }
     for (const o of S.um.nist) {
       const w = zu(S.nest, o.key);
-      if (!w.da) return ARBEIT.nest(w, o);
+      if (!w.da && !(S.zeit < w.ab)) return ARBEIT.nest(w, o);
     }
     // (the nearest six: a garden full of candles is no work for the whole evening)
     for (const l of S.um.lampe.slice(0, 6)) {

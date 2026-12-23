@@ -43,7 +43,12 @@ export const INSORTE = (() => {
       return s - Math.floor(s);
     },
     live = () =>
-      window.GB3D && window.GB3D.LIVE ? [...window.GB3D.LIVE.values()].filter(e => e.group && e.group.visible) : [];
+      window.GB3D && window.GB3D.LIVE ? [...window.GB3D.LIVE.values()].filter(e => e.group && e.group.visible) : [],
+    // what it is: a planned thing by its type, a thing of the furnishing that stands in the garden on its own ('ding') by its own name
+    was = e =>
+      e.it.typ === 'ding'
+        ? String((((e.it.o && e.it.o.moebel) || (e.B && e.B.innen && e.B.innen.liste) || [])[0] || {}).d || '')
+        : String(e.it.typ);
 
   // ---------------- water ----------------
   const TEICH = /^(teich|tuempel|wasserlauf|bachlauf|schwimmteich|badeteich)/,
@@ -227,7 +232,7 @@ export const INSORTE = (() => {
         if (hyp(px - x, py - y) < r) L.push({ x: px, y: py, z, n: n || [0, 0, 1], r: rr, art, g, frei: 0 });
       };
     for (const e of live()) {
-      const t = e.it.typ,
+      const t = was(e),
         a = (e.it.az * Math.PI) / 180,
         c = Math.sin(a),
         s = Math.cos(a),
@@ -522,13 +527,13 @@ export const INSORTE = (() => {
   function nisthilfen(x, y, r) {
     const L = [];
     for (const e of live()) {
-      const t = String(e.it.typ),
+      const t = was(e),
         art = /insektenh|nisthilf|wildbienen/.test(t)
           ? 'nest'
-          : /bienen|beute/.test(t)
-            ? 'stock'
-            : /vogel(bad|tr)|traenke/.test(t)
-              ? 'traenke'
+          : /vogel(bad|tr)|traenke/.test(t)
+            ? 'traenke'
+            : /bienen|beute/.test(t)
+              ? 'stock'
               : '';
       if (!art || hyp(e.it.x - x, e.it.y - y) > r) continue;
       const a = (e.it.az * Math.PI) / 180,
