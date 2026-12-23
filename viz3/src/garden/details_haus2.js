@@ -77,7 +77,7 @@ export const dunkel = () => {
   }, 'garden/details_haus2:glut');
 }
 // panes that shine outwards in the evening, seen only from outside: L = [[run, a0, a1, place across the wall, z0, z1, which way is out], …] in the
-// building's frame → fn(k): how strongly (0: not drawn)
+// building's frame → fn(k): how strongly (0: not drawn; k = scheinK: hardly, while the garden's one light really is in the room)
 export function scheinfenster(g, L) {
   const m = plain({
       color: 0x000000,
@@ -112,13 +112,20 @@ export function scheinfenster(g, L) {
   me.userData.noMerge = true;
   me.name = 'haus2:schein';
   g.add(tagPh(me));
-  return staerke(m, 1.15);
+  m.emissiveIntensity = 1.15;
+  return staerke(m, 'opacity', 0.42);
 }
-const staerke = (m, voll) => k => {
+// how strongly the panes shine: the lamp key's light on or off (aus: what still glows without it); from near one looks into the lit room
+export const scheinK = (d, key, aus) => {
+  const G = window.GARTEN;
+  if (d <= 0.02 || !G) return 0;
+  return d * (G.isOn(key) ? (G.cur() === key ? 0.22 : 1) : aus);
+};
+const staerke = (m, was, voll) => k => {
   const da = k > 0.01;
-  if (m.visible === da && Math.abs(m.emissiveIntensity - k * voll) < 0.02) return;
+  if (m.visible === da && Math.abs(m[was] - k * voll) < 0.01) return;
   m.visible = da;
-  m.emissiveIntensity = k * voll;
+  m[was] = k * voll;
   markDirty();
 };
 // the light that falls through windows onto the ground: from the lamp [x, y, z] over each pane's sill to where it meets the grass, and on, fainter;
@@ -152,6 +159,7 @@ export function lichtfeld(g, [lx, ly, lz], L) {
       emissiveIntensity: 0,
       roughness: 1,
       transparent: true,
+      blending: THREE.AdditiveBlending, // light comes on top of the grass, it does not paint it over
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -2,
@@ -191,7 +199,7 @@ export function lichtfeld(g, [lx, ly, lz], L) {
   me.userData.noMerge = true;
   me.name = 'haus2:lichtfeld';
   g.add(tagPh(me));
-  return staerke(m, 0.55);
+  return staerke(m, 'emissiveIntensity', 0.42);
 }
 // the stains: the picture is painted after the load, a field at a time (until then they are clear)
 const PUNKTE = new Uint8Array(FLECKEN_N * FLECKEN_N * 4),
@@ -235,6 +243,7 @@ export function fertig(g, S, o = {}) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(N[k].p, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(N[k].n, 3));
+    geo.setIndex(new THREE.BufferAttribute(N[k].i, 1));
     if (N[k].u) geo.setAttribute('uv', new THREE.BufferAttribute(N[k].u, 2));
     if (N[k].c && !'wlk'.includes(k)) geo.setAttribute('color', new THREE.BufferAttribute(N[k].c, 3));
     geo.computeBoundingSphere();

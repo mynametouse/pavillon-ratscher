@@ -85,14 +85,16 @@ function pruefe(S) {
     const K = N[k];
     if (!K) continue;
     for (const A of [K.p, K.n, K.c]) for (const v of A) if (!Number.isFinite(v)) nan++;
-    for (let i = 0; i < K.p.length; i += 9) {
-      const a = K.p.subarray(i, i + 9),
+    for (const v of K.i) if (v >= K.p.length / 3) nan++;
+    const ecken = (A, i) => [0, 1, 2].flatMap(q => Array.from(A.subarray(K.i[i + q] * 3, K.i[i + q] * 3 + 3)));
+    for (let i = 0; i < K.i.length; i += 3) {
+      const a = ecken(K.p, i),
         u = [a[3] - a[0], a[4] - a[1], a[5] - a[2]],
         v = [a[6] - a[0], a[7] - a[1], a[8] - a[2]],
         g = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
       if (Math.hypot(...g) < 1e-10) continue;
       n++;
-      const m = K.n.subarray(i, i + 9);
+      const m = ecken(K.n, i);
       if (g[0] * (m[0] + m[3] + m[6]) + g[1] * (m[1] + m[4] + m[7]) + g[2] * (m[2] + m[5] + m[8]) > 0) gut++;
     }
   }
@@ -173,7 +175,7 @@ test('the strip no mower reaches: left free where one walks', () => {
   );
   const P = S.netze().m.p;
   let drin = 0;
-  for (let i = 0; i < P.length; i += 9) if (P[i] > 1.45 && P[i] < 1.55 && P[i + 1] < 0.03) drin++;
+  for (let i = 0; i < P.length; i += 3) if (P[i] > 1.45 && P[i] < 1.55 && P[i + 1] < 0.03) drin++;
   assert.equal(drin, 0);
   const b = S.kiste();
   assert.ok(b[3] < 0.25 && b[2] > -0.7, 'on the right of the way');

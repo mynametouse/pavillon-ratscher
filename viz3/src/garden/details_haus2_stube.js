@@ -198,7 +198,7 @@ export function polster(S, w, d, h, o = {}) {
       j: 0,
     });
 }
-// a blanket thrown over something: P its way [y, z, how freely it hangs 0 … 1], b wide along x (its middle at 0); fringes at both ends.
+// a blanket thrown over something: P its way [y, z, how freely it hangs 0 … 1], b wide along x (its middle at 0); fringes at both ends (o.fransen 1: at the last only, false: none).
 // f(x, s) → colour, s the length along the cloth
 export function ueberwurf(S, P, b, f, o = {}) {
   const LS = [0];
@@ -246,7 +246,7 @@ export function ueberwurf(S, P, b, f, o = {}) {
   });
   if (o.fransen !== false) {
     const m = Math.round(nu * 1.4);
-    for (const v of [0, 1])
+    for (const v of o.fransen === 1 ? [1] : [0, 1])
       for (let i = 0; i <= m; i++) {
         const u = i / m,
           p = punkt(u, v),
@@ -1414,9 +1414,9 @@ export function korb(S, r = 0.17, h = 0.22, o = {}) {
   ].forEach(([x, y, q, f], i) => {
     const z = h * 0.5 + q + (i === 3 ? 0.075 : 0);
     S.kugel([x, y, z], q * 0.96, f, { k: 'y', n: 14, m: 9 });
-    for (let k = 0; k < 9; k++)
+    for (let k = 0; k < 7; k++)
       S.an({ x, y, z, dreh: k * 47 + i * 20, kipp: k * 31 }, () =>
-        S.rohr(ring(16, q * 0.97, ((k % 5) - 2) * 0.005), 0.0022, f, { k: 'y', seg: 3, zu: true, j: 0.14 })
+        S.rohr(ring(13, q * 0.97, ((k % 5) - 2) * 0.005), 0.0022, f, { k: 'y', seg: 3, zu: true, j: 0.14 })
       );
   });
   for (const [a, b] of [
@@ -1714,8 +1714,8 @@ export function vorhang(S, b, l, f = 0xeee6d3, o = {}) {
     A = lin(f),
     B = o.streifen && lin(o.streifen);
   S.tuch(
-    n * 6,
-    18,
+    n * 5,
+    o.band ? 14 : 5,
     (u, v) => {
       const eng = o.band ? 1 - 0.62 * Math.exp(-(((v - o.band) / 0.16) ** 2)) - 0.18 * glatt(o.band, 1, v) : 1,
         w = u * TAU * n + ph;
@@ -1733,10 +1733,10 @@ export function vorhang(S, b, l, f = 0xeee6d3, o = {}) {
   );
   for (let i = 0; i < n; i++)
     S.rohr(
-      ring(10, 0.0135, 0).map(p => [((i + 0.5) / n - 0.5) * b, p[0], p[1] - 0.0015]),
+      ring(7, 0.0135, 0).map(p => [((i + 0.5) / n - 0.5) * b, p[0], p[1] - 0.0015]),
       0.0016,
       0xb08d4a,
-      { k: 'b', seg: 4, zu: true }
+      { k: 'b', seg: 3, zu: true }
     );
   if (o.band) {
     const m = 1 - 0.62;
@@ -1994,5 +1994,133 @@ export function kochloeffel(S, f = 0x8f6a42) {
       l = S.z(0.21, 0.27);
     S.rohr([q(0), q(l * 0.5), q(l)], 0.0045, [0xc9a26c, 0xb5854f][i % 2], { seg: 7 });
     S.kugel(q(l + 0.02), [0.019, 0.007, 0.027], [0xc9a26c, 0xb5854f][i % 2], { n: 10, m: 7 });
+  }
+}
+// a rubber plant: a pot of colour f on its saucer, a stem or two, n leathery leaves with their light rib, about h high; r the pot's rim
+export function gummibaum(S, h = 0.6, r = 0.1, f = 0xb4653f, n = 15) {
+  const ht = r * 1.65,
+    erde = ht * 0.88;
+  S.drehe(
+    [
+      [0, 0.002],
+      [r * 0.98, 0],
+      [r * 1.06, 0.014],
+      [r * 1.02, 0.014],
+      [r * 0.92, 0.006],
+      [0, 0.006],
+    ],
+    f,
+    { k: 'g', seg: 24 }
+  );
+  S.drehe(
+    [
+      [r * 0.72, 0.006],
+      [r * 0.92, ht * 0.8],
+      [r * 1.0, ht * 0.81],
+      [r * 1.01, ht],
+      [r * 0.92, ht],
+      [r * 0.88, erde],
+    ],
+    (x, y, z) => L(f, 0xd9b9a0, rausch(x * 40 + 2, y * 40 + z * 24) * (z < ht * 0.35 ? 0.7 : 0.25)),
+    { seg: 24 }
+  );
+  S.drehe(
+    [
+      [r * 0.9, erde],
+      [0, erde + 0.004],
+    ],
+    (x, y) => L(0x3a2d22, 0x5f4a38, rausch(x * 170, y * 170)),
+    { seg: 18 }
+  );
+  const st = [
+    [
+      [0.01, 0, erde],
+      [0.02, 0.01, erde + h * 0.3],
+      [-0.005, 0.02, erde + h * 0.62],
+      [0.01, 0.01, h * 0.96],
+    ],
+    [
+      [-0.02, -0.01, erde],
+      [-0.05, -0.03, erde + h * 0.22],
+      [-0.075, -0.035, erde + h * 0.44],
+    ],
+  ];
+  st.forEach((P, i) => S.rohr(P, t => 0.0075 - 0.003 * t - i * 0.0012, [0x6b4a34, 0x5f7a45], { seg: 7 }));
+  for (let i = 0; i < n; i++) {
+    const zwei = i % 4 === 3,
+      P = st[zwei ? 1 : 0],
+      t = zwei ? 0.45 + 0.55 * ((i * 0.37) % 1) : 0.22 + 0.78 * (i / (n - 1)),
+      q = t * (P.length - 1),
+      k = Math.min(P.length - 2, Math.floor(q)),
+      p = [0, 1, 2].map(j => P[k][j] + (P[k + 1][j] - P[k][j]) * (q - k)),
+      a = i * 2.4 + S.z(-0.25, 0.25),
+      auf = 0.25 + 0.75 * t + S.z(-0.12, 0.12), // the young leaves on top stand steeper
+      l = h * S.z(0.26, 0.34) * (1 - 0.28 * t),
+      b = l * 0.5,
+      stiel = 0.035,
+      d = [Math.cos(a), Math.sin(a)],
+      hang = S.z(0.35, 0.75) * (1.25 - t);
+    S.rohr([p, [p[0] + d[0] * stiel, p[1] + d[1] * stiel, p[2] + stiel * auf]], 0.0027, 0x7a8f4a, { seg: 5 });
+    const ort = (u, v) => {
+      // v along the leaf, u across it; it folds up a little along its rib and bends down towards its tip
+      const w = b * Math.sin(Math.pow(v, 0.72) * Math.PI) * (1 - 0.12 * v),
+        q2 = (u - 0.5) * w,
+        s2 = stiel + l * v,
+        z =
+          p[2] +
+          stiel * auf +
+          l * v * auf * 0.8 -
+          l * hang * v * v * 0.75 +
+          Math.abs(q2) * 0.3 +
+          0.004 * Math.sin(v * 15 + i) * Math.abs(u - 0.5);
+      return [p[0] + d[0] * s2 * 0.92 - d[1] * q2, p[1] + d[1] * s2 * 0.92 + d[0] * q2, z];
+    };
+    S.tuch(
+      6,
+      9,
+      ort,
+      (x, y, z, m, v, u) =>
+        Math.abs(u - 0.5) < 0.06
+          ? lin(0x9fb56a)
+          : L([0x2f5a34, 0x3b6b3a, 0x27502f][i % 3], 0x5a8a4a, 0.35 * t + 0.25 * Math.abs(Math.sin(v * 21))),
+      { k: 'g', j: 0.08 }
+    );
+  }
+}
+// an enamelled lamp shade hanging over its bulb (the bulb's middle at the origin): the cone with its rolled dark rim, the neck over the socket. The outside
+// goes into the kind 'g'; `innen` true: only what the bulb lights from below (a set of its own, its material glows with the lamp)
+export function schirm2(S, innen = false) {
+  const P = [
+    [0.021, 0.115],
+    [0.03, 0.108],
+    [0.05, 0.088],
+    [0.12, 0.038],
+    [0.185, 0.0],
+    [0.198, -0.012],
+  ];
+  if (innen)
+    S.drehe(
+      P.map(q => [q[0] - 0.0015, q[1] - 0.003]),
+      0xffffff,
+      { k: 'l', seg: 34 }
+    );
+  else {
+    S.drehe(
+      P.map(q => q.slice()).reverse(),
+      (x, y, z) =>
+        rausch(x * 60 + 5, y * 60) > 0.93 ? lin(0x3a3632) : L(0xf0ede4, 0xe0dccf, rausch(x * 9, y * 9 + z * 20)),
+      { k: 'g', seg: 34 }
+    );
+    S.rohr(ring(34, 0.198, -0.012), 0.0032, 0x2f3a4a, { k: 'g', seg: 6, zu: true });
+    S.drehe(
+      [
+        [0.0225, 0.1],
+        [0.0225, 0.128],
+        [0.012, 0.142],
+        [0.006, 0.146],
+      ],
+      0x2f3a4a,
+      { k: 'g', seg: 16 }
+    );
   }
 }

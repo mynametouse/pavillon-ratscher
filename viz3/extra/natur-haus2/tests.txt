@@ -3,3 +3,6 @@ natur_haus2:bilder
 # neighbours: the hut's door, floor and lamp, the caravan's inside, the drive through the garden
 garten:nogeo=1
 einrichtung:nogeo=1
+# the workshop's game in the lean-to of today, the old garage with its doors, lamp and mower
+werkstatt_heute:nogeo=1
+garage

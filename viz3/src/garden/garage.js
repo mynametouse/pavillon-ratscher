@@ -20,6 +20,7 @@ import { S0 } from './env.js';
 import { gB, hauswaende, lcol, lwalk, rotDesc, siteGroup, worldOf } from './site_base.js'; // hauswaende: echt-bauen passung
 import { garageDinge, regalding } from './details_haus2.js'; // natur-haus2
 import { rausch } from './details_haus2_netz.js'; // natur-haus2
+import { GROOMS } from './garten_kit.js'; // natur-haus2
 // own seeded random numbers (core/head.js rnd() is one sequence for the whole scene – using it here would move the trees and the grass)
 const rand = (
   s => () =>
@@ -629,7 +630,7 @@ const WB = { x0: 1.2, x1: 2.9, y0: 0.12, y1: 0.72, z: Z0 + 0.9 };
 }
 // (natur-haus2: the garden tools at the south wall, the sacks and tyres in the south-east corner, the wheelbarrow along the west wall, the bow saw and the
 // hose at the east wall: garden/details_haus2.js garageDinge)
-col(2.95, 3.89, 0.12, 0.78, Z0, Z0 + 0.6);
+col(2.98, 3.88, 0.12, 0.8, Z0, Z0 + 0.6);
 col(0.13, 0.78, 2.06, 3.88, Z0, Z0 + 0.66);
 // natur-haus2: the small things in and round it, the traces of the years (garden/details_haus2.js); they stand and go with this garage
 garageDinge({ Z0, HW, WB, col });
@@ -1061,3 +1062,4 @@ export const GARAGE = {
   },
 };
 window.GARAGE = GARAGE;
+GROOMS.push((x, y) => GARAGE.ph(window.PHASE ?? 99) <= PHN.bestand && GARAGE.inside(x, y)); // natur-haus2: the eye opens in the dark tin garage

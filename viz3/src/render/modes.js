@@ -6,6 +6,7 @@ import { markDirty, SV } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { glowMat } from '../pavilion/interior.js';
 import { dirFromAz, FIELDU, hemi, placeSun, setSkyFor, setSunDir, skyU, sun, sunDir } from '../garden/env.js';
+import { GROOMS } from '../garden/garten_kit.js'; // natur-haus2
 import { giApply, setEnvFor } from './render.js';
 export let MODE = 'gold';
 export function setModeId(m) {
@@ -96,12 +97,14 @@ export function houseAt(x0, y0, feet) {
     (feet >= g.zE - 0.3 || (x > 0 && x < 4 && y > 0 && y < 4))
   );
 }
+// natur-haus2: the garden's rooms that asked for it (the wooden house, the caravan, the old tin garage)
+const raum = (x, y, feet) => houseAt(x, y, feet) || GROOMS.some(f => f(x, y, feet + 1));
 export function adaptExposure(dt, snap, pos) {
   const M = MODES[MODE];
   if (!M) return;
   const ins = pos
-    ? houseAt(pos[0], pos[1], pos[2])
-    : typeof LATE.P !== 'undefined' && LATE.P.mode === 'walk' && houseAt(LATE.P.x, LATE.P.y, LATE.P.feet);
+    ? raum(pos[0], pos[1], pos[2])
+    : typeof LATE.P !== 'undefined' && LATE.P.mode === 'walk' && raum(LATE.P.x, LATE.P.y, LATE.P.feet);
   const want = ins ? M.expIn || 1 : 1;
   if (snap || Math.abs(ADAPT.k - want) < 0.004) ADAPT.k = want;
   else {

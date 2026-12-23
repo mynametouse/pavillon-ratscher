@@ -11,9 +11,9 @@ import { markDirty, whenLoaded } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { tagPh } from '../core/geo.js';
 import { KERN } from '../core/kern.js';
-import { GLAMPS, KM, twin } from './garten_kit.js';
+import { bulbMat, GLAMPS, GROOMS, KM, twin } from './garten_kit.js';
 import { gB, lcol } from './site_base.js';
-import { dunkel, fertig, LEINEN, lichtfeld, scheinfenster } from './details_haus2.js';
+import { dunkel, fertig, LEINEN, lichtfeld, scheinfenster, scheinK } from './details_haus2.js';
 import { satz } from './details_haus2_netz.js';
 import * as D from './details_haus2_dinge.js';
 import * as T from './details_haus2_stube.js';
@@ -74,6 +74,41 @@ const CREME = T.karo(0xe6dcc4, 0.15, [
   [0.3, 0.38, 0xb0643e, 0.6],
   [0.6, 0.72, 0x9a8a70, 0.4],
 ]);
+// ---- the guest bed's things (shown while the sofa is a bed): two pillows of linen, the plaid folded at its foot ----
+export function bettzeug(bett, SB) {
+  const S = satz(509),
+    z = SB.zs + 0.214;
+  S.an({ x: 0.52, y: SB.y1 - 0.25, z, dreh: 3 }, () =>
+    T.kissen(S, 0.5, 0.4, 0.13, 0xf3eee2, { knick: 0.25, paspel: 0x9fb0b8 })
+  );
+  S.an({ x: 1.06, y: SB.y1 - 0.26, z, dreh: -5 }, () =>
+    T.kissen(S, 0.5, 0.4, 0.13, 0xf3eee2, { knick: 0.25, paspel: 0x9fb0b8 })
+  );
+  S.an({ x: 0.8, y: SB.y0 + 0.24, z: z + 0.058, dreh: 92 }, () => T.faltdecke(S, 0.3, 0.62, 4, PLAID));
+  fertig(bett, S, { name: 'sofa:bett', schatten: false });
+}
+// ---- a rubber plant, its pot in the style's colour (into the style's layer L) ----
+export function zimmerpflanze(L, x, y, z, h, f) {
+  const S = satz(516),
+    n = L.children.length;
+  S.an({ x, y, z, dreh: 40 }, () => T.gummibaum(S, h, h * 0.19, f));
+  fertig(L, S, { name: 'atelier:pflanze', schatten: false });
+  for (const o of L.children.slice(n)) o.userData.keep = true;
+}
+// ---- the enamelled shade round the pendant's bulb; its inside shines while the lamp is on (abend below) ----
+const SCHIRM = bulbMat(0xf0ede4);
+SCHIRM.name = 'haus2:schirm';
+SCHIRM.userData.own = true;
+export function emailschirm(L, LP) {
+  const A = satz(517),
+    B = satz(518),
+    n = L.children.length;
+  A.an({ x: LP.x, y: LP.y, z: LP.z }, () => T.schirm2(A));
+  B.an({ x: LP.x, y: LP.y, z: LP.z }, () => T.schirm2(B, true));
+  fertig(L, A, { name: 'atelier:schirm', schatten: false });
+  fertig(L, B, { name: 'atelier:schirm:innen', schatten: false, mat: { l: SCHIRM } });
+  for (const o of L.children.slice(n)) o.userData.keep = true;
+}
 // ---- the cushions on it, the plaid over its south end, a book somebody has just put down (hidden with the group `deco` while it is a bed) ----
 export function sofaDeko(deco, SB) {
   const sitz = SB.zs + 0.208,
@@ -115,7 +150,7 @@ export function sofaDeko(deco, SB) {
       ],
       0.6,
       PLAID,
-      { schief: 0.07 }
+      { schief: 0.07, fransen: 1 }
     )
   );
   P.an({ x: 0.79, y: SB.yc + 0.1, z: sitz + 0.013, dreh: -72 }, () => {
@@ -470,6 +505,7 @@ export function atelierDinge(C) {
 // switch – the pendant with the switch by the door is brighter and wins). Seen from outside the panes shine and a warm field lies on the grass before them.
 function abend({ b, g, FZ, zf, yi0, LP }, innen) {
   const KEY = 'huette-laterne';
+  GROOMS.push(innen); // by day the eye opens in here
   GLAMPS.push({
     key: KEY,
     b,
@@ -518,7 +554,11 @@ function abend({ b, g, FZ, zf, yi0, LP }, innen) {
       G.set(KEY, laterne, true);
     }
     const lampe = G.isOn('holzhaus');
-    F(d > 0.02 ? d * (lampe ? 1 : 0.4) : 0);
+    if (SCHIRM.emissiveIntensity > 0 !== lampe) {
+      SCHIRM.emissiveIntensity = lampe ? 0.75 : 0;
+      markDirty();
+    }
+    F(scheinK(d, 'holzhaus', G.cur() === KEY ? 0.12 : 0.4));
     L(d > 0.02 && lampe ? d : 0);
   }, 'garden/details_haus2_innen:abend');
 }
@@ -692,6 +732,7 @@ export function wohnwagenDinge(CV) {
   E.an({ x: 1.58, y: -0.27, z: zf + 0.72, dreh: 160 }, () => T.brille(E));
   fertig(CV.deko, E, { name: 'wohnwagen:tisch', fern: 0.12, schatten: false });
   CV.table.add(CV.deko);
+  GROOMS.push((x, y, z) => CV.inside(x, y, z));
   // ---- in the evening its windows shine too: somebody is there ----
   const F = scheinfenster(
     g,
@@ -702,9 +743,7 @@ export function wohnwagenDinge(CV) {
     t += dt;
     if (t < 0.5) return;
     t = 0;
-    const d = dunkel(),
-      G2 = window.GARTEN;
-    F(d > 0.02 ? d * (G2 && G2.isOn('wohnwagen') ? 1 : 0.5) : 0);
+    F(scheinK(dunkel(), 'wohnwagen', 0.5));
   }, 'garden/details_haus2_innen:wagen');
 }
 // „Wie heute“, the eighties: curtains with a brown and orange band at every window, crocheted and corduroy cushions, a runner of rags (L the style's layer)

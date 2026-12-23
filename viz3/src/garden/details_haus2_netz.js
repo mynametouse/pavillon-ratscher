@@ -13,7 +13,7 @@
 // f a colour (0xrrggbb) or fn(x, y, z, n) → [r, g, b] (linear) or [f0, f1] (from the start to the end, from below to above); o.k the kind of material:
 // 'm' dull (default), 'g' glazed or plastic, 'b' sheet metal, 's' linen and cotton, 'y' wool (both with the photo of their weave: coordinates in metres),
 // 'w' a flame and 'l' a bulb (their colour comes from the material; a flame is there only in the evening), 'k' clear glass; o.j how much the brightness of a piece varies (default 0.05).
-//   S.netze()  → { m, g, b, s, y, w, l, k, f }: { p, n, c | u, t } Float32Arrays, t the number of triangles   S.r() a random number of the set, S.z(a, b) one between
+//   S.netze()  → { m, g, b, s, y, w, l, k, f }: { p, n, c | u, i, t } typed arrays, i the triangles' corners, t their number   S.r() a random number of the set, S.z(a, b) one between
 export const TAU = Math.PI * 2;
 export function zufall(seed = 1) {
   let s = seed % 2147483647 || 1;
@@ -63,15 +63,15 @@ export function satz(seed = 1) {
   const r = zufall(seed),
     z = (a, b) => a + (b - a) * r(),
     N = {
-      m: { p: [], n: [], c: [] },
-      g: { p: [], n: [], c: [] },
-      b: { p: [], n: [], c: [] },
-      s: { p: [], n: [], c: [], u: [] },
-      y: { p: [], n: [], c: [], u: [] },
-      w: { p: [], n: [], c: [] },
-      l: { p: [], n: [], c: [] },
-      k: { p: [], n: [], c: [] },
-      f: { p: [], n: [], u: [] },
+      m: { p: [], n: [], i: [], c: [] },
+      g: { p: [], n: [], i: [], c: [] },
+      b: { p: [], n: [], i: [], c: [] },
+      s: { p: [], n: [], i: [], c: [], u: [] },
+      y: { p: [], n: [], i: [], c: [], u: [] },
+      w: { p: [], n: [], i: [], c: [] },
+      l: { p: [], n: [], i: [], c: [] },
+      k: { p: [], n: [], i: [], c: [] },
+      f: { p: [], n: [], i: [], u: [] },
     };
   // the frame: three rows of four (a turn, a scale the same in all directions, a shift)
   let M = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0],
@@ -134,6 +134,7 @@ export function satz(seed = 1) {
       c = [a[0] * k, a[1] * k, a[2] * k];
     return () => c;
   }
+  // a corner – its place, where it looks, its colour, its place in the weave – and its number in the net: triangles that share it name the number
   const ecke = (K, p, n, c, u) => {
     const q = pt(p),
       m = ri(n);
@@ -141,15 +142,15 @@ export function satz(seed = 1) {
     K.n.push(m[0], m[2], -m[1]);
     K.c.push(c[0], c[1], c[2]);
     if (K.u) K.u.push(u ? u[0] : p[0] + p[2] * 0.5, u ? u[1] : p[1] + p[2]);
+    return K.p.length / 3 - 1;
   };
   // a flat piece through the points P (convex, in turn), facing n
   function flach(K, P, n, F, T) {
     const g = kreuz(sub(P[1], P[0]), sub(P[2], P[0])),
-      um = punkt(g, n) < 0;
-    for (let i = 1; i + 1 < P.length; i++) {
-      const I = um ? [0, i + 1, i] : [0, i, i + 1];
-      for (const q of I) ecke(K, P[q], n, F(P[q], n, T ? T[q] : 0));
-    }
+      um = punkt(g, n) < 0,
+      a = K.p.length / 3;
+    P.forEach((q, i) => ecke(K, q, n, F(q, n, T ? T[i] : 0)));
+    for (let i = 1; i + 1 < P.length; i++) um ? K.i.push(a, a + i + 1, a + i) : K.i.push(a, a + i, a + i + 1);
   }
   function hexa(K, C, F, T) {
     // corners: 0–3 the lower face (x0y0, x1y0, x1y1, x0y1), 4–7 the upper one
@@ -227,25 +228,15 @@ export function satz(seed = 1) {
         const a = (i / seg) * TAU + (o.a0 || 0);
         return norm(add(add([d[0] * st, d[1] * st, d[2] * st], s, Math.cos(a)), u, Math.sin(a)));
       };
+    const a = K.p.length / 3;
+    A.forEach((p0, i) => ecke(K, p0, nr(i), F(p0, nr(i), 0)));
+    B.forEach((p1, i) => ecke(K, p1, nr(i), F(p1, nr(i), 1)));
     for (let i = 0; i < seg; i++) {
       const j = (i + 1) % seg,
-        n0 = nr(i),
-        n1 = nr(i + 1),
-        a = F(A[i], n0, 0),
-        b = F(A[j], n1, 0),
-        c = F(B[j], n1, 1),
-        e = F(B[i], n0, 1);
+        b = a + seg;
       // (s to u turns against d: the corners in this order look outwards)
-      if (r0 > 1e-5) {
-        ecke(K, A[i], n0, a);
-        ecke(K, B[j], n1, c);
-        ecke(K, A[j], n1, b);
-      }
-      if (r1 > 1e-5) {
-        ecke(K, A[i], n0, a);
-        ecke(K, B[i], n0, e);
-        ecke(K, B[j], n1, c);
-      }
+      if (r0 > 1e-5) K.i.push(a + i, b + j, a + j);
+      if (r1 > 1e-5) K.i.push(a + i, b + i, b + j);
     }
     if (o.kappe !== false) {
       if (r0 > 1e-4 && o.kappe !== 1) flach(K, A, [-d[0], -d[1], -d[2]], FK);
@@ -285,18 +276,15 @@ export function satz(seed = 1) {
         })
       );
     }
+    const a0 = K.p.length / 3;
+    for (const G of ringe) for (const q of G) ecke(K, q.p, q.m, F(q.p, q.m, q.t), q.u);
     for (let i = 0; i < (zu ? n : n - 1); i++) {
-      const A = ringe[i],
-        B = ringe[(i + 1) % n];
+      const A = a0 + i * seg,
+        B = a0 + ((i + 1) % n) * seg;
+      // (a tube's rings turn the other way round: outside stays outside)
       for (let k = 0; k < seg; k++) {
-        const l = (k + 1) % seg,
-          // (a tube's rings turn the other way round: outside stays outside)
-          Q = [A[k], B[k], B[l], A[l]];
-        for (const I of [
-          [0, 1, 2],
-          [0, 2, 3],
-        ])
-          for (const q of I) ecke(K, Q[q].p, Q[q].m, F(Q[q].p, Q[q].m, Q[q].t), Q[q].u);
+        const l = (k + 1) % seg;
+        K.i.push(A + k, B + k, B + l, A + k, B + l, A + l);
       }
     }
     if (!zu && o.kappe !== false) {
@@ -343,18 +331,19 @@ export function satz(seed = 1) {
     for (let i = 0; i + 1 < n; i++) {
       const a0 = an2(i, i - 1),
         a1 = an2(i, i + 1);
+      const e = (w, q, m) => {
+          const kf = o.form ? o.form(w, q[1]) : 1,
+            p = [Math.cos(w) * q[0] * kf, Math.sin(w) * q[0] * kf, q[1]],
+            no = [Math.cos(w) * m[0], Math.sin(w) * m[0], m[1]];
+          ecke(K, p, no, F(p, no, (q[1] - z0) / (z1 - z0 || 1)));
+        },
+        a = K.p.length / 3,
+        b = a + seg + 1;
+      for (let k = 0; k <= seg; k++) e((k / seg) * bogen + (o.a0 || 0), P[i], a0);
+      for (let k = 0; k <= seg; k++) e((k / seg) * bogen + (o.a0 || 0), P[i + 1], a1);
       for (let k = 0; k < seg; k++) {
-        const w0 = (k / seg) * bogen + (o.a0 || 0),
-          w1 = ((k + 1) / seg) * bogen + (o.a0 || 0),
-          e = (w, q, m) => {
-            const kf = o.form ? o.form(w, q[1]) : 1,
-              p = [Math.cos(w) * q[0] * kf, Math.sin(w) * q[0] * kf, q[1]],
-              no = [Math.cos(w) * m[0], Math.sin(w) * m[0], m[1]];
-            return [p, no, F(p, no, (q[1] - z0) / (z1 - z0 || 1))];
-          },
-          Q = [e(w0, P[i], a0), e(w1, P[i], a0), e(w1, P[i + 1], a1), e(w0, P[i + 1], a1)];
-        if (P[i][0] > 1e-5) for (const q of [0, 1, 2]) ecke(K, ...Q[q]);
-        if (P[i + 1][0] > 1e-5) for (const q of [0, 2, 3]) ecke(K, ...Q[q]);
+        if (P[i][0] > 1e-5) K.i.push(a + k, a + k + 1, b + k + 1);
+        if (P[i + 1][0] > 1e-5) K.i.push(a + k, b + k + 1, b + k);
       }
     }
   }
@@ -372,13 +361,17 @@ export function satz(seed = 1) {
           q = form(d),
           p = [c[0] + d[0] * R3[0] * q, c[1] + d[1] * R3[1] * q, c[2] + d[2] * R3[2] * q],
           no = norm([d[0] / R3[0], d[1] / R3[1], d[2] / R3[2]]);
-        return [p, no, F(p, no, k / m)];
-      };
+        ecke(K, p, no, F(p, no, k / m));
+      },
+      a = K.p.length / 3;
+    for (let k = 0; k <= m; k++) for (let i = 0; i < n; i++) e(i, k);
     for (let k = 0; k < m; k++)
       for (let i = 0; i < n; i++) {
-        const Q = [e(i, k), e(i + 1, k), e(i + 1, k + 1), e(i, k + 1)];
-        if (k > 0) for (const q of [0, 1, 2]) ecke(K, ...Q[q]);
-        if (k < m - 1) for (const q of [0, 2, 3]) ecke(K, ...Q[q]);
+        const j = (i + 1) % n,
+          u = a + k * n,
+          v = u + n;
+        if (k > 0) K.i.push(u + i, u + j, v + j);
+        if (k < m - 1) K.i.push(u + i, v + j, v + i);
       }
   }
   function tuch(nu, nv, fn, f, o = {}) {
@@ -407,31 +400,23 @@ export function satz(seed = 1) {
       },
       seiten = o.beide === false ? [1] : [1, -1],
       d = o.dicke || 0;
-    for (const s of seiten)
+    for (const s of seiten) {
+      const a = K.p.length / 3;
+      for (let i = 0; i <= nu; i++)
+        for (let k = 0; k <= nv; k++) {
+          const m = nn(i, k),
+            n2 = s > 0 ? m : [-m[0], -m[1], -m[2]],
+            p = d && s < 0 ? add(G[i][k], n2, d) : G[i][k];
+          ecke(K, p, n2, F(p, n2, k / nv, i / nu), K.u ? [lu[i], lv[k]] : null);
+        }
       for (let i = 0; i < nu; i++)
         for (let k = 0; k < nv; k++) {
-          const Q = [
-            [i, k],
-            [i + 1, k],
-            [i + 1, k + 1],
-            [i, k + 1],
-          ].map(([a, b]) => {
-            const m = nn(a, b),
-              n2 = s > 0 ? m : [-m[0], -m[1], -m[2]],
-              p = d && s < 0 ? add(G[a][b], n2, d) : G[a][b];
-            return [p, n2, F(p, n2, b / nv, a / nu), K.u ? [lu[a], lv[b]] : null];
-          });
-          for (const I of s > 0
-            ? [
-                [0, 1, 2],
-                [0, 2, 3],
-              ]
-            : [
-                [0, 2, 1],
-                [0, 3, 2],
-              ])
-            for (const q of I) ecke(K, ...Q[q]);
+          const q = a + i * (nv + 1) + k,
+            r1 = q + nv + 1;
+          if (s > 0) K.i.push(q, r1, r1 + 1, q, r1 + 1, q + 1);
+          else K.i.push(q, r1 + 1, r1, q, q + 1, r1 + 1);
         }
+    }
   }
   // a leaf from p along d, folded a little along its rib, seen from both sides (o.hang: how far its tip bends down)
   function blatt(p, d, L, B, f, o = {}) {
@@ -453,9 +438,9 @@ export function satz(seed = 1) {
       [2, 4, 3],
     ]) {
       const n = norm(kreuz(sub(P[I[1]], P[I[0]]), sub(P[I[2]], P[I[0]])));
-      for (const e of I) ecke(K, P[e], n, F(P[e], n, 0));
+      for (const e of I) K.i.push(ecke(K, P[e], n, F(P[e], n, 0)));
       const m = [-n[0], -n[1], -n[2]];
-      for (const e of [I[0], I[2], I[1]]) ecke(K, P[e], m, F(P[e], m, 0));
+      for (const e of [I[0], I[2], I[1]]) K.i.push(ecke(K, P[e], m, F(P[e], m, 0)));
     }
   }
   function vieleck(P, z0, z1, f, o = {}) {
@@ -512,7 +497,9 @@ export function satz(seed = 1) {
         [u1, v1],
         [u0, v1],
       ];
-    for (const i of [0, 1, 2, 0, 2, 3]) {
+    const a = K.p.length / 3;
+    K.i.push(a, a + 1, a + 2, a, a + 2, a + 3);
+    for (let i = 0; i < 4; i++) {
       const q = pt(C[i]),
         m = ri(n);
       K.p.push(q[0], q[2], -q[1]);
@@ -525,7 +512,12 @@ export function satz(seed = 1) {
     for (const k of ARTEN) {
       const K = N[k];
       if (!K.p.length) continue;
-      o[k] = { p: new Float32Array(K.p), n: new Float32Array(K.n), t: K.p.length / 9 };
+      o[k] = {
+        p: new Float32Array(K.p),
+        n: new Float32Array(K.n),
+        i: K.p.length / 3 > 65535 ? new Uint32Array(K.i) : new Uint16Array(K.i),
+        t: K.i.length / 3,
+      };
       if (K.u) o[k].u = new Float32Array(K.u);
       if (K.c) o[k].c = new Float32Array(K.c);
     }

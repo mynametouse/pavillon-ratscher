@@ -509,6 +509,7 @@ export function interiorNoShadow(g, inside) {
 export const GLAMPS = []; // {key, b, lx, ly, z, mat, dist, inten, color, sw: [lx, ly, z], label, room: (x, y, z) => bool}
 export const GSEATS = []; // {key, b, lx, ly, eye, yaw (local compass deg), pitch, kind: 'sit'|'lie', label, r, at: [lx, ly]}
 export const GACTS = []; // {key, b, lx, ly, z, r, label: () => text|null, run: ctx => …}
+export const GROOMS = []; // natur-haus2: rooms to which the eye adapts as in the closed pavilion (render/modes.js), each (x, y, z) => bool
 // ---- placing meshes in a building group (local frame) ----
 export function put(g, geo, m, lx, ly, z, o = {}) {
   const me = new THREE.Mesh(geo, m);

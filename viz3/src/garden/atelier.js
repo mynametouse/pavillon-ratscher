@@ -35,7 +35,17 @@ import {
 } from './garten_kit.js';
 import { ATF } from './holzhaus.js';
 import { framed, macrame, paint, paintArt, pottedPlant, pouf, shadeAround, sheepskin, STIL, vessel } from './stil.js';
-import { atelierDinge, sofaBezug, sofaDeko, stoffFarben, stuhlDeko, teppich } from './details_haus2_innen.js'; // natur-haus2
+import {
+  atelierDinge,
+  bettzeug,
+  emailschirm,
+  sofaBezug,
+  sofaDeko,
+  stoffFarben,
+  stuhlDeko,
+  teppich,
+  zimmerpflanze,
+} from './details_haus2_innen.js'; // natur-haus2
 bldBegin('holzhaus', 'Holzhaus', BLD.holzhaus.c, { short: 'Holzhaus', pad: 0.25 });
 const b = BLD.holzhaus,
   g = siteGroup(b),
@@ -552,7 +562,7 @@ GLAMPS.push({
   glow: 2.4,
   dist: 4.0,
   inten: 4.6,
-  color: 0xffdcae,
+  color: 0xffcf92, // natur-haus2: a warm bulb
   sw: SW,
   label: 'Lampe',
   room: atelierIn,
@@ -592,7 +602,7 @@ body.position.copy(V(0, 0, -RC.R));
       p1 = [-0.36, y * 0.95, 1.08],
       len = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]);
     put(body, new THREE.BoxGeometry(0.036, len, 0.036), W, (p0[0] + p1[0]) / 2, y, (p0[2] + p1[2]) / 2, {
-      rz: Math.atan2(p1[0] - p0[0], p1[2] - p0[2]),
+      rz: Math.atan2(p0[0] - p1[0], p1[2] - p0[2]), // natur-haus2: leaning back to the rails (they leaned forward, away from them)
       cast: false,
     });
   }
@@ -607,7 +617,7 @@ body.position.copy(V(0, 0, -RC.R));
       [x1, z1] = back(0.98, 1.07),
       len = Math.hypot(x1 - x0, z1 - z0);
     put(body, new THREE.CylinderGeometry(0.009, 0.009, len, 6), W, (x0 + x1) / 2, y, (z0 + z1) / 2, {
-      rz: Math.atan2(x1 - x0, z1 - z0),
+      rz: Math.atan2(x0 - x1, z1 - z0),
       cast: false,
     });
   }
@@ -657,17 +667,10 @@ const sofa = { seat: new THREE.Group(), back: new THREE.Group(), bed: new THREE.
   const bd = sofa.bed;
   g.add(bd);
   soft(bd, 0.2, 1.38, y0 + 0.02, y1 - 0.02, SB.zs + 0.2, SB.zs + 0.215, 0.006, KM.cream, { cast: false });
-  soft(bd, 0.3, 0.76, y1 - 0.42, y1 - 0.08, SB.zs + 0.21, SB.zs + 0.33, 0.05, MAT.woolLight, {
-    puff: 0.03,
-    cast: false,
-  });
-  soft(bd, 0.86, 1.3, y1 - 0.44, y1 - 0.06, SB.zs + 0.21, SB.zs + 0.3, 0.05, MAT.woolLight, {
-    puff: 0.03,
-    cast: false,
-  });
   soft(bd, 0.24, 1.36, y0 + 0.06, y0 + 1.15, SB.zs + 0.21, SB.zs + 0.27, 0.03, AM.fab2, { puff: 0.02, cast: false });
   for (const gg of [sg, bd]) mergeGroup(gg, { cast: false });
   sofaBezug(sofa, SB); // natur-haus2: pads with seams, folds and buttons
+  bettzeug(sofa.bed, SB); // natur-haus2: two pillows, a folded plaid at the foot
 }
 // the sofa's collider: deeper and lower when it is a bed
 const sofaCol = [0.56, xi1, SB.y0, SB.y1, FZ, FZ + 0.9, 'sofabed', null, null, r];
@@ -811,7 +814,9 @@ function build(L, h) {
   const s = STYLES.find(q => q.id === h.cur),
     Rr = h.R,
     pal = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 });
-  shadeAround(L, s.shade[0], LP.x, LP.y, LP.z, s.shade[0] === 'globe' ? AM.paper : pal(s.shade[1] ?? 0x2b2b2b));
+  if (s.shade[0] === 'cone')
+    emailschirm(L, LP); // natur-haus2: an enamel shade with its rim, the light of the bulb in it
+  else shadeAround(L, s.shade[0], LP.x, LP.y, LP.z, s.shade[0] === 'globe' ? AM.paper : pal(s.shade[1] ?? 0x2b2b2b));
   const fm = s.id === 'loft' ? MAT.black : s.id === 'skandi' ? pal(0xf2f0ea) : AM.wood;
   // pictures: two over the sofa, one over the rocking chair, one over the door; canvases leaning on the south wall
   framed(L, AM.art, 'y', 0.42, xi1, FZ + 1.42, 0.56, 0.42, 0, '-x', fm);
@@ -836,6 +841,11 @@ function build(L, h) {
   // plants
   for (const [kind, x, y, size, zf2] of s.plants) {
     const z = zf2 ? zf2(SH) : FZ;
+    // natur-haus2: the big one in the middle of the view has real leaves
+    if (kind === 'leafy') {
+      zimmerpflanze(L, x, y, z, size, s.id === 'skandi' ? 0xf4f2ee : 0xb4653f);
+      continue;
+    }
     pottedPlant(
       L,
       x,
