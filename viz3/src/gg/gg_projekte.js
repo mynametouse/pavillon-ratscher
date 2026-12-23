@@ -316,15 +316,18 @@ export const GGPROJEKTE = (() => {
     const j = GBPROJ.jahrOf(it, heute()),
       s = GBPROJ.standOf(it);
     // (menues-schlank, 22.12.2026: one line – „2026 · geplant“ – until it is clicked, like „Stil“ and „Einrichtung“)
-    const auf = !!(window.GG && GG.falt && GG.falt.offen('eig:projekt'));
+    const auf = !!(window.GG && GG.falt && GG.falt.offen('eig:projekt')),
+      // natur-tagebuch: what was noted of it stands with it – one tile less, a house fits the window without scrolling (natur-ordnung)
+      buch = window.GGTAGEBUCH && window.GG && window.GG.on ? window.GGTAGEBUCH.teil.html({ art: 'bau', id }) : '';
     return (
-      `<details class="gg-falt" data-falt="eig:projekt"${auf ? ' open' : ''}><summary><span class="gg-falt-n">Wann</span><span class="gg-falt-w">${j} · ${esc(NAME[s])}</span></summary>` +
+      `<details class="gg-falt" data-falt="eig:projekt"${auf ? ' open' : ''}><summary><span class="gg-falt-n">${buch ? 'Wann · Tagebuch' : 'Wann'}</span><span class="gg-falt-w">${j} · ${esc(NAME[s])}</span></summary>` +
       `<div class="gg-projekte-teil" data-id="${id}">` +
       `<div class="gb-row"><label>Jahr</label><div class="gb-chips"><button type="button" data-proj="j-" aria-label="ein Jahr früher" title="ein Jahr früher"${j <= VON ? ' disabled' : ''}>−</button><span class="gb-az"><b>${j}</b></span><button type="button" data-proj="j+" aria-label="ein Jahr später" title="ein Jahr später"${j >= BIS ? ' disabled' : ''}>+</button></div></div>` +
-      `<div class="gb-row"><label>Stand</label><div class="gb-chips">${STAND.map(q => `<button type="button" data-proj="s" data-stand="${q}" aria-pressed="${q === s}">${NAME[q]}</button>`).join('')}</div></div></div></details>`
+      `<div class="gb-row"><label>Stand</label><div class="gb-chips">${STAND.map(q => `<button type="button" data-proj="s" data-stand="${q}" aria-pressed="${q === s}">${NAME[q]}</button>`).join('')}</div></div>${buch}</div></details>`
     );
   }
   function teilKlick(t, id) {
+    if (t && t.closest && t.closest('[data-tb-teil]')) return window.GGTAGEBUCH.teil.klick(t, { art: 'bau', id });
     const b = t && t.closest ? t.closest('[data-proj]') : null;
     if (!b || b.disabled) return false;
     const k = b.dataset.proj;

@@ -203,16 +203,33 @@ with lib.browser() as b:
         wb = E(f"!!GI.L({d}).group.children.find(c => c.name === 'gginnen-wasser')")
         ck('the shower: E lets the water run from the rose, E stops it', dl == 'Duschen' and wa and dl2 == 'Wasser aus' and not wb, json.dumps([dl, wa, dl2, wb]))
         # ---- beds, cold frame, glass house, the tank's tap
+        # (natur-ernte: what is ripe in a bed comes first on E – but not through the lids of a closed cold frame: first they come off, then one harvests)
+        fb = ids['fruehbeet']
+        GLAS = f"(() => {{ const L = GI.L({fb}), m = GB3D.mat('glas', L.B.o); return L.group.children.filter(c => c.material === m).map(c => c.visible); }})()"
+        g0 = J(GLAS)
+        ff = benutze(fb, 'Fenster öffnen', 'fruehbeet')
+        steps(3)
+        g1 = J(GLAS)
+        lib.shot(pg, OUT, 'f1_fruehbeet_offen')
+        E(f"GI.vor({fb}, 'Schließen')")
+        steps(3)
+        e1 = E("GI.best()")
+        ne = E("(() => { let n = 0; if (window.GGERNTE) for (let k = 0; k < 60; k++) { const o = GGERNTE.orte(true).find(q => q.st.reif); if (!o || !GGERNTE.ernte(o.key, true)) break; n++; } return n; })()")
+        steps(6)
+        # (a bed without its lettuce is built anew: its uses are registered again a moment later, the lids stay off)
+        for typ in ('gewaechshaus', 'wassertank', 'hochbeet', 'fruehbeet'):
+            E(f"GI.raus({ids[typ]})")
+            warte(f"GGINNEN.ALL.has({ids[typ]}) && GI.acts({ids[typ]}).length > 0", 30)
+        steps(16)
+        g2 = J(GLAS)
+        print('E at the open cold frame', e1, 'harvested', ne, flush=True)
+        ck('the cold frame: closed, E takes its lids off (no harvest through the glass); open, what is ripe in it comes first; harvested, they are still off',
+           ff == 'Fenster öffnen' and g0 and all(g0) and g1 and not any(g1) and g2 and not any(g2) and bool(e1) and (ne == 0 or not e1.startswith('Fenster')), json.dumps([ff, g0, g1, e1, ne, g2], ensure_ascii=False))
         r = []
         for typ, p in [('hochbeet', 'Hochbeet gießen'), ('wassertank', 'Gießkanne füllen'), ('gewaechshaus', 'Beete gießen'), ('gewaechshaus', 'Lüften')]:
             r.append(benutze(ids[typ], p, typ))
-        g0 = J(f"(() => {{ const L = GI.L({ids['fruehbeet']}), m = GB3D.mat('glas', L.B.o); return L.group.children.filter(c => c.material === m).map(c => c.visible); }})()")
-        ff = benutze(ids['fruehbeet'], 'Fenster öffnen', 'fruehbeet')
-        steps(3)
-        g1 = J(f"(() => {{ const L = GI.L({ids['fruehbeet']}), m = GB3D.mat('glas', L.B.o); return L.group.children.filter(c => c.material === m).map(c => c.visible); }})()")
-        lib.shot(pg, OUT, 'f1_fruehbeet_offen')
-        ck('raised bed, the tank\'s tap, the glass house (water, vent): E does it; the cold frame\'s lids come off and back',
-           all(r) and ff == 'Fenster öffnen' and g0 and all(g0) and not any(g1) and any(a['l'] == 'Schließen' for a in J(f"GI.acts({ids['fruehbeet']})")), json.dumps([r, ff, g0, g1]))
+        ck('raised bed, the tank\'s tap, the glass house (water, vent): E does it once what was ripe lies in the basket; the cold frame can be closed again',
+           all(r) and any(a['l'] == 'Schließen' for a in J(f"GI.acts({fb})")), json.dumps(r, ensure_ascii=False))
         # ---- outside the mode
         E("GBAU.exit()")
         steps(6)

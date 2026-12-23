@@ -566,6 +566,8 @@ export const GGERNTE = (() => {
       }
       d -= o.baum ? o.w / 2 : o.holz ? min(0.6, o.w / 2) : 0;
       if (d > (o.baum ? 0.5 : 1.45)) continue;
+      // (natur-innen: not through the lids of a closed cold frame, nor from outside through the panes of a glass house)
+      if (o.it !== undefined && window.GGNUTZEN && !window.GGNUTZEN.erreicht(o.it, t.x, t.y)) continue;
       // what one looks at comes first, then the nearer one; ripe things before those that are not
       const dx = t.x - P.x,
         dy = t.y - P.y,
