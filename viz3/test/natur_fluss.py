@@ -11,6 +11,7 @@
 # programme   render/programme.js: the page opens with the first view's shader programs, makes the others behind the start screen, and none holds up a picture
 # entsteht    a finished garden rises from the house outwards, a few things a picture (gbau/gb_3d.js steige): the order, how long the page is held up, the line
 #             that counts, three pictures on the way – and in the end the very garden that one go would have laid
+# verdeckt    the start in a tab nobody sees (boot/laden_takt.js): the browser gives such a page one timer a second and no pictures – it opens all the same
 # wer         which things make the draw calls and the triangles, in the usual view: by material and by what they belong to
 import sys, os, json, time, re, subprocess, collections, bisect, socket
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import lib
@@ -213,6 +214,25 @@ if 'programme' in WAS:
         ck('a painted thing gets its new coat as soon as the program is there', z['da'] and z['neu'] and z['offen'] == 0, json.dumps(z)); pg.evaluate("GAME.scene.remove(__P.k); GAME.render(); 0")
         ck('no faults', not J('PROGRAMME.S').get('fehler') and not J('LADESHADER.S').get('fehler'), json.dumps([J('PROGRAMME.S').get('fehler'), J('LADESHADER.S').get('fehler')]))
     ck.errors(errs)
+
+if 'verdeckt' in WAS:
+    # what Chrome does to a tab behind another one or behind a dark screen: hidden, every timer at least a second, requestAnimationFrame never – the clock of a worker goes on
+    ZU = """(() => { for (const [k, v] of [['hidden', true], ['visibilityState', 'hidden']]) Object.defineProperty(document, k, { configurable: true, get: () => (window.__offen ? { hidden: false, visibilityState: 'visible' }[k] : v) });
+      const st = window.setTimeout.bind(window), raf = window.requestAnimationFrame.bind(window), W = []; window.__warten = 0; window.setTimeout = (f, ms, ...a) => { if (!window.__offen && (ms || 0) < 1000) window.__warten++; return st(f, window.__offen ? ms : Math.max(1000, ms || 0), ...a); };
+      window.requestAnimationFrame = f => (window.__offen ? raf(f) : (W.push(f), W.length)); window.__auf = () => { window.__offen = true; for (const f of W.splice(0)) raf(f); document.dispatchEvent(new Event('visibilitychange')); }; })();"""
+    errs = []; E = {}
+    with lib.browser() as b:
+        for name, q, zu in (('seen', '', False), ('unseen', '', True), ('unseen, without LADETAKT', '&noladetakt', True)):
+            c = b.new_context(viewport={'width': 1280, 'height': 631}); pg = c.new_page(); lib.preset(pg, 'schnell'); pg.add_init_script(GPU)
+            if zu: pg.add_init_script(ZU)
+            pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); t0 = time.time(); pg.goto(f'http://localhost:{port}/index.html{WEB}{q}', timeout=300000, wait_until='domcontentloaded')
+            try: pg.wait_for_function("window.GAME && GAME.loaded && GAME.loaded()", timeout=300000, polling=500); E[name] = round(time.time() - t0, 1)
+            except Exception: E[name] = None
+            Z = json.loads(pg.evaluate("JSON.stringify([window.__warten || 0, window.LADETAKT ? LADETAKT.S : null, ((window.LOADLOG && LOADLOG.steps) || []).slice(-1)])")); print(f'   {name}: open after {E[name]} s; {Z}', flush=True)
+            if name == 'unseen' and E[name]:
+                pg.evaluate("__auf(); 0"); pg.wait_for_timeout(4000); f = pg.evaluate("GAME.R.info.render.frame"); pg.evaluate("GAME.render(); 0"); pg.wait_for_timeout(6000); ck('looked at again: it draws', pg.evaluate("GAME.R.info.render.frame") > f, f)
+            c.close()
+    ck('the start in a tab nobody sees takes about as long as in one that is seen', E['unseen'] and E['unseen'] < 1.6 * E['seen'] + 10, json.dumps(E)); ck('(without the worker\'s clock it would not)', E['unseen, without LADETAKT'] is None or E['unseen, without LADETAKT'] > E['unseen'] + 5, json.dumps(E)); ck.errors(errs)
 
 if 'entsteht' in WAS:
     import base64

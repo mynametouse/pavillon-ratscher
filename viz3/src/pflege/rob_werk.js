@@ -382,6 +382,65 @@ export const ROBWERK = (() => {
       ),
     ],
   };
+  const karre = {
+    phasen: [
+      [
+        'Gestell und Motoren',
+        'Gestell',
+        'Zwei Rohre tragen alles. In den großen Rädern sitzt je ein Motor in der Nabe, dahinter hängt der Akku tief zwischen den Rohren, damit nichts kippt. Der Bügel bleibt dran: Ohne Strom schiebt man sie wie jede andere.',
+      ],
+      [
+        'Mulde',
+        'Mulde',
+        'Neunzig Liter aus Stahlblech, vorn flacher, damit man sie auskippen kann. Vier Schrauben mit großen Scheiben halten sie. Zwischen Blech und Rohr liegt ein Streifen Gummi, sonst klappert es.',
+      ],
+      [
+        'Auge und Lenkung',
+        'Auge',
+        'Zwei Kameras nebeneinander schätzen, wie weit jemand weg ist. Der Rechner merkt sich den gegangenen Weg und lenkt, indem ein Rad schneller dreht als das andere. Kommt sie einem zu nah, bleibt sie stehen.',
+      ],
+    ],
+    schritte: () => [
+      s(
+        1,
+        'Rohre biegen und verschrauben',
+        'Zwei gleiche Rohre biegen, mit den Querstreben verschrauben, die kleinen Räder hinten ansetzen. Dann den Bügel.',
+        'Auf ebenem Boden stehen alle vier Räder auf.',
+        'Schweißen, bevor alles einmal zusammengesteckt war.',
+        { minuten: 150, leute: 1, werkzeug: ['Rohrbieger', 'Bohrmaschine', 'Ringschlüssel'], teile: ['Gestell'] }
+      ),
+      s(
+        1,
+        'Räder und Akku',
+        'Die Räder mit ihren Motoren in die Halter schieben und sichern. Den Akku in seinen Kasten legen, Stecker noch offen lassen.',
+        'Von Hand geschoben laufen beide Räder gleich leicht.',
+        'Die Kabel offen am Rad entlangführen. Ein Ast reißt sie ab.',
+        {
+          minuten: 90,
+          leute: 1,
+          werkzeug: ['Ringschlüssel', 'Kabelbinder'],
+          teile: ['Räder', 'Akku'],
+          sicher: 'Den Akku zuletzt anschließen und nie im Regen laden.',
+        }
+      ),
+      s(
+        2,
+        'Mulde aufsetzen',
+        'Vier Löcher anzeichnen, bohren, entgraten. Gummistreifen auflegen, Mulde anschrauben.',
+        'Voll beladen bleibt sie stehen, wenn man vorn einen Finger auflegt.',
+        'Die Löcher blank lassen. Dort beginnt der Rost.',
+        { minuten: 45, leute: 1, werkzeug: ['Bohrmaschine', 'Feile', 'Schraubendreher'], teile: ['Mulde'] }
+      ),
+      s(
+        3,
+        'Auge anbauen und einlernen',
+        'Die Kamera vorn unter den Rand schrauben. Dann langsam vorausgehen, stehen bleiben, um eine Ecke gehen.',
+        'Sie hält einen guten Meter Abstand und fährt nie weiter als man selbst.',
+        'Am Hang anfangen. Erst auf dem Rasen üben, mit leerer Mulde.',
+        { minuten: 180, leute: 1, werkzeug: ['Rechner', 'Schraubendreher'], teile: ['Auge'] }
+      ),
+    ],
+  };
   const huehner = {
     phasen: [
       [
@@ -470,6 +529,7 @@ export const ROBWERK = (() => {
     'pf-netz': netz,
     'pf-erntearm': erntearm,
     'pf-huehner': huehner,
+    'pf-karre': karre,
   };
 })();
 if (typeof window !== 'undefined') window.ROBWERK = ROBWERK;

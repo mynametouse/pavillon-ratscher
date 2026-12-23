@@ -295,6 +295,17 @@ with lib.browser() as b:
             ck('Esc closes one window at a time, the one opened last first', [len(r) for r in R] in ([2, 1, 0, 0], [1, 0, 0, 0]) and not (len(R[0]) == 2 and R[1] != R[0][:1]), json.dumps(R))
             E("HUD.setMenu(false)")
 
+            # two windows at once, one at the top and one at a side: they stand beside each other
+            rot, paare = [], 0
+            for o_ in ('sonne', 'pfade', 'jahre', 'luftbild'):
+                for s_ in ('versorgung', 'pflege', 'gaeste', 'projekte', 'listen'):
+                    frei()
+                    for i_ in (o_, s_): E(f"GG.funktionen().find(f => f.id === '{i_}').tu(); 0"); settle(5); lande()
+                    settle(4); time.sleep(0.2); m = J("({ ...MN.mass(), offen: MN.offen() })"); paare += len(m['offen']) == 2
+                    if schlecht(m): rot.append([o_, s_, schlecht(m)])
+                    if (o_, s_) in (('luftbild', 'gaeste'), ('sonne', 'versorgung')): bild(f'32_{o_}_{s_}')
+            frei(); E("GG.ansicht('vogel', { ganz: true })"); lande()
+            ck('a window at the top and one at a side stand beside each other', not rot and paare >= 16, json.dumps([paare, rot])[:900])
             # the plan with the whole garden slides beside the window and back; one moved by hand stays where it is
             GR = """(() => { const P = GAME.P, st = document.getElementById('stage'), H = st.clientHeight, W = st.clientWidth, m = P.th / H, h = MN.host().getBoundingClientRect(), r = st.getBoundingClientRect(), o = [r.left - h.left, r.top - h.top];
               const L = GPLAN.site().boundary.map(q => SITEPLAN.topBild(q[0] - P.tx, q[1] - P.ty)).map(q => [o[0] + W / 2 + q[0] / m, o[1] + H / 2 - q[1] / m]), X = L.map(q => q[0]), Y = L.map(q => q[1]); return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)].map(Math.round); })()"""

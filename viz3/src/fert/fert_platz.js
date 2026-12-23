@@ -69,8 +69,8 @@ export const FPLATZ = (() => {
       if (S.brook && K.some(p => S.brook(p[0], p[1]) < 5)) return;
       if (bau.some(B => abstand(K, B) < 0.8 || abstand(V, B) < 0.2)) return;
       if (items.some(B => abstand(K, B) < 0.4 || abstand(V, B) < 0.1)) return;
-      // (a young tree, a planting hole, a bench of today: it could be moved, but it is better left where it is)
-      for (const B of klein) wert += abstand(K, B) < 0.3 ? 9 : abstand(V, B) < 0.1 ? 2 : 0;
+      // (a young tree, a planting hole, a bench of today never under the roof while there is another place at all; before it they may stand)
+      for (const B of klein) wert += abstand(K, B) < 0.3 ? 40 : abstand(V, B) < 0.1 ? 2 : 0;
       if (best && wert >= best.wert) return;
       for (const L of S.paths || [])
         for (let e = 0; e + 1 < L.length; e++)
@@ -157,7 +157,8 @@ export const FPLATZ = (() => {
     let best = null;
     const front = P.az - 90;
     for (const [i, k] of [1, 0.86, 1.12].entries())
-      for (const [j, el] of [26, 19, 13, 34].entries())
+      for (const [j, el] of [17, 22, 13, 28].entries())
+        // (flat enough to look in under the front beam)
         for (const [m, da] of [24, -24, 8, -8, 40, -40].entries()) {
           const az = WPREIN.n360(front + da),
             R = r * k,

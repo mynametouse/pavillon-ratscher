@@ -21,6 +21,11 @@ import { FSTOFF } from '../fert/fert_stoff.js';
 import { FTON } from '../fert/fert_ton.js';
 import { FABLAUF } from '../fert/fert_ablauf.js';
 import { GGFARM } from './gg_fertigung_arm.js';
+// one picture dissolves into the next where the page can do that (natur-erleben), else the change is at once
+export const FBLENDE = fn =>
+  window.BLENDE && window.BLENDE.ueber
+    ? window.BLENDE.ueber(fn, { kind: 'motion', min: 0.05, max: 0.6, ms: 650 })
+    : fn();
 export const GGFRAESE = (() => {
   const { min, max, sin, cos, PI, hypot, abs, floor, random, atan2 } = Math,
     clamp = (v, a, b) => max(a, min(b, v)),
@@ -1122,7 +1127,7 @@ export const GGFRAESE = (() => {
   function zeig(id, o = {}) {
     const L = GB3D.LIVE.get(id);
     if (!L) return false;
-    if (S.an) zu();
+    if (S.an) schliesse();
     abraeumen();
     const B = FBRETT.ok(o.B || {});
     if (R) FSTOFF.frei(R.G);
@@ -1205,7 +1210,9 @@ export const GGFRAESE = (() => {
     LIEGT.removeFromParent();
     LIEGT = null;
   }
-  function zu() {
+  // the picture at the machine dissolves into the garden again (render/blende.js)
+  const zu = () => S.an && FBLENDE(schliesse);
+  function schliesse() {
     if (!S.an) return;
     S.an = false;
     S.lauf = false;

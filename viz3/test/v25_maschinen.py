@@ -245,7 +245,7 @@ def main():
             lib.settle_light(pg)
             E("for (const it of GBAU.state.items.slice()) GBAU.remove(it.id); GAME.setView3 && GAME.setView3(false)")
             steps(4)
-            T = J("GBKAT.TYPEN.filter(t => t.gruppe === 'Werkstatt').map(t => ({ id: t.id, name: t.name, w: t.def.w, d: t.def.d, h: t.def.h, karte: !t.ohneKarte }))")
+            T = J("GBKAT.TYPEN.filter(t => t.gruppe === 'Werkstatt' && t.id.startsWith('ws-')).map(t => ({ id: t.id, name: t.name, w: t.def.w, d: t.def.d, h: t.def.h, karte: !t.ohneKarte }))")
             C = J("MA.frei()")
             X, Y = C[0], C[1]
             GZ = E(f"KERN.ground({X}, {Y}) || 0")
@@ -268,7 +268,7 @@ def main():
                 for name, o in (('kurz', {'l': 2.5, 'durch': 50}), ('vier', {'l': 4}), ('heute', {'l': 7}), ('fuesse', {'l': 5.5, 'stand': 'fuesse', 'antrieb': 'strom'}), ('wagen', {'l': 5, 'stand': 'fahrgestell', 'durch': 90})):
                     iid, r = nah(t, 'saege_' + name, 200, o)
                     print('SAEGE', name, json.dumps(r, ensure_ascii=False), flush=True)
-                    ck('the sawmill ' + name + ' stands with few triangles', r['tris'] <= 15000, r['tris'])
+                    ck('the sawmill ' + name + ' stands with few triangles', r['tris'] <= 12200, r['tris'])
                     E(f"GBAU.remove({iid})")
             elif ARG == 'halle':
                 A = 200
@@ -306,7 +306,8 @@ def main():
                 bild('h_aussen', X, Y, GZ + 0.7, A - 6, 22, 13, 44)
                 bild('h_saege', X - 1.9 * math.cos(a) + 0.55 * math.sin(a), Y + 1.9 * math.sin(a) + 0.55 * math.cos(a), GZ + 0.8, A - 22, 20, 2.6, 50)
                 # the sheets off, as while one furnishes it (gg/gg_werkstatt.js)
-                E(f"GB3D.LIVE.get({h}).group.traverse(m => {{ if (m.isMesh && (m.userData.dachhaut || {json.dumps(not neu)})) m.layers.mask = 0; }})")
+                E(f"GB3D.LIVE.get({h}).group.traverse(m => {{ if (m.isMesh && (m.userData.dachhaut || {json.dumps(not neu)})) {{ m.visible = false; m.layers.mask = 0; }} }}); 0")
+                steps(4)
                 bild('h_ohne_dach', X, Y, GZ + 0.8, A + 12, 46, 9.5, 52)
             elif ARG != 'werkstatt':
                 nur = ARG[4:].split('+') if ARG.startswith('nur=') else None

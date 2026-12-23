@@ -115,7 +115,7 @@ with lib.browser() as b:
                 E(f"GGANSICHT.geh('fuss', {{ sofort: true, x: {p[0]}, y: {p[1]} }}); 0")
                 js = f'VB.blick({json.dumps(p)}, {json.dumps(z)}, {f})'
             E('GAME.setView3 && GAME.setView3(false); 0')
-        if v.get('js'): ck(v['n'] + ': ' + v['js'][:90], bool(E(v['js'])), E("JSON.stringify([window.LAUBFALL && LAUBFALL.S, WXWIND.S.a, WXWIND.S.g])"))
+        if v.get('js'): ck(v['n'] + ': ' + v['js'][:90], bool(E(v['js'])), E("JSON.stringify(window.LAUBFALL && LAUBFALL.S)"))
         E(js + '; 0'); steps(22); time.sleep(0.4); E(js + '; 0'); steps(6); E(js + '; 0')  # (the maps of the lawn, the leaves of trees come within a second)
         E("document.querySelectorAll('#toast').forEach(e => e.style.visibility = 'hidden'); 0")
         KOSTEN[v['n']] = k = J('VB.zaehle()')

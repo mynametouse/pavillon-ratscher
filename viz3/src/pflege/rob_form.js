@@ -782,6 +782,51 @@ export const ROBFORM = (() => {
         }
       }
   };
+  // a tub: v { c [x, y], unten [a, b], oben [a, b] half sizes, z0, z1, vor: how far its upper rim leans forward, n its outline, d its wall, f outside, fi inside }
+  ART.mulde = (B, v) => {
+    const N0 = 40,
+      H = 5,
+      P = (i, j, s) => {
+        const w = (i / N0) * TAU,
+          t = j / H,
+          k = pow(t, 0.8),
+          a = v.unten[0] + (v.oben[0] - v.unten[0]) * k - (s < 0 ? v.d : 0),
+          b = v.unten[1] + (v.oben[1] - v.unten[1]) * k - (s < 0 ? v.d : 0);
+        return [v.c[0] + a * hoch(cos(w), 2 / v.n), v.c[1] + v.vor * t + b * hoch(sin(w), 2 / v.n), v.z0 + (v.z1 - v.z0) * t + (s < 0 ? v.d : 0) * (1 - t)]; // prettier-ignore
+      };
+    for (const s of [1, -1]) {
+      const u = zelle(s > 0 ? v.f : v.fi || v.f),
+        no = (i, j) => {
+          const g = kreuz(
+            minus(P(i + 0.5, j, s), P(i - 0.5, j, s)),
+            minus(P(i, min(H, j + 0.5), s), P(i, max(0, j - 0.5), s))
+          );
+          return eins(g.map(c => c * s));
+        };
+      for (let i = 0; i < N0; i++)
+        for (let j = 0; j < H; j++)
+          vier(B, P(i, j, s), P(i + 1, j, s), P(i + 1, j + 1, s), P(i, j + 1, s), no(i, j), no(i + 1, j), no(i + 1, j + 1), no(i, j + 1), u, u, u, u); // prettier-ignore
+      // its floor
+      const n = [0, 0, -s],
+        m = [v.c[0], v.c[1], v.z0 + (s < 0 ? v.d : 0)];
+      for (let i = 0; i < N0; i++) drei(B, m, P(i, 0, s), P(i + 1, 0, s), n, n, n, u, u, u);
+    }
+    // the rim: a bead all round
+    const u = zelle(v.f),
+      R = (i, k) => {
+        const p = P(i, H, 1),
+          m = [v.c[0], v.c[1] + v.vor, v.z1],
+          e = eins(minus(p, m)),
+          a = (k / 6) * TAU,
+          q = [e[0] * cos(a), e[1] * cos(a), sin(a)];
+        return [plus(p, q, 0.0075), q];
+      };
+    for (let i = 0; i < N0; i++)
+      for (let k = 0; k < 6; k++) {
+        const [a, b, c, d] = [R(i, k), R(i + 1, k), R(i + 1, k + 1), R(i, k + 1)];
+        vier(B, a[0], b[0], c[0], d[0], a[1], b[1], c[1], d[1], u, u, u, u);
+      }
+  };
   // ripe tomatoes: v { orte: [[x, y, z, r, k] …], lose } – five soft ribs, a green star, a stalk upwards (lose: none) – always the same number of corners (TOMATE)
   const TN = 12,
     TM = 7,
@@ -964,6 +1009,8 @@ export const ROBFORM = (() => {
         const w = achsen(v.ax);
         return weit([v.c], w.map(q => v.R * sqrt(max(0, 1 - q * q)) + v.r)); // prettier-ignore
       }
+      case 'mulde':
+        return [v.c[0] - v.oben[0] - 0.008, v.c[0] + v.oben[0] + 0.008, v.c[1] + min(-v.unten[1], v.vor - v.oben[1] - 0.008), v.c[1] + v.vor + v.oben[1] + 0.008, v.z0, v.z1 + 0.008]; // prettier-ignore
       case 'tomate':
         return v.orte.reduce((e, [x, y, z, r]) => [min(e[0], x - r * 1.15), max(e[1], x + r * 1.15), min(e[2], y - r * 1.15), max(e[3], y + r * 1.15), min(e[4], z - r * 1.1), max(e[5], z + r * 1.2 + (v.lose ? 0 : 0.03))], [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]); // prettier-ignore
       case 'scheibe':

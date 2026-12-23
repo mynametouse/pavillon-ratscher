@@ -41,14 +41,14 @@ export const GGFPLATZ = (() => {
     window.GBBEST && GBBEST.dinge
       ? GBBEST.dinge()
           .filter(d => !d.weg && !d.fehlt && d.r)
-          .map(d =>
-            WPREIN.viereck({ x: d.r.c[0], y: d.r.c[1], az: d.r.az }, [-d.r.hx, d.r.hx, -d.r.hy, d.r.hy])
-          )
+          .map(d => WPREIN.viereck({ x: d.r.c[0], y: d.r.c[1], az: d.r.az }, [-d.r.hx, d.r.hx, -d.r.hy, d.r.hy]))
       : [];
   function nahe() {
-    const G = WPLATZ.gebaeude();
-    if (G) return [G.x, G.y];
-    const e = WPLATZ.liste().find(q => !q.weg);
+    // (near the workshop as it is, not near the hall that was set here before and goes away now)
+    const G = WPLATZ.gebaeude(),
+      mein = (da() || { keys: [] }).keys;
+    if (G && !mein.includes(G.key)) return [G.x, G.y];
+    const e = WPLATZ.liste().find(q => !q.weg && !mein.includes(q.key));
     if (e) return [e.x, e.y];
     const B = BUILD && BUILD.werkstatt;
     return B && B.tf ? B.tf(-2.2, -38) : [0, -10];

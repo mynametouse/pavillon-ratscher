@@ -242,7 +242,7 @@ export const PFURLAUB = (() => {
       );
     if (helfer && V.beete.some(b => b.rohr))
       S.push(
-        `Die Uhr gibt den Beeten zusammen ${round(V.liter / 10) * 10} Liter${V.leer ? `, am ${V.leer}. Tag ist der Speicher leer` : o.wasser.druck === false ? '. Dafür muss die Pumpe unter Druck bleiben' : ', das Wasser reicht'}.`
+        `Die Uhr gibt den Beeten zusammen ${PFAUF.zahl(round(V.liter / 10) * 10)} Liter${V.leer ? `, am ${V.leer}. Tag ist der Speicher leer` : o.wasser.druck === false ? '. Dafür muss die Pumpe unter Druck bleiben' : ', das Wasser reicht'}.`
       );
     else if (helfer && o.wasser.trocken && !ruht)
       S.push('An der Gießuhr kommt kein Wasser an, die Beete bleiben sich selbst überlassen.');

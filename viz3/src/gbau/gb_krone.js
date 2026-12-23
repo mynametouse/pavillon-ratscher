@@ -93,6 +93,7 @@ export const GBKRONE = (() => {
       me.customDepthMaterial = K.depth;
       LEBT.add(me);
       jahr();
+      setTimeout(jahr, 0); // (whoever asked for it settles its shadow first)
     }
     return me;
   }
@@ -108,12 +109,16 @@ export const GBKRONE = (() => {
     const Z = J && !J.aus && J.arten && J.arten[ART],
       zweige = !!(Z && !Z.sichtbar && B && B.reisig),
       f = (B && (zweige ? B.zeigt : B.faktor)) || [1, 1, 1],
+      // the material the garden's own oaks wear: it changes its picture with the season, the kit's never does (in January the crown stood there in summer leaves)
+      M = kit(ART) && ((LAUBJAHR.stoff && LAUBJAHR.stoff(ART)) || kit(ART).leaf),
       anteil = !Z ? 1 : zweige ? LAUBREIN.KAHLREIS.anteil : Z.sichtbar ? Z.anteil : 0;
     for (const me of LEBT) {
       if (me.parent && !me.parent.parent) {
         LEBT.delete(me); // (its building was taken down)
         continue;
       }
+      if (M && me.material !== M) me.material = M;
+      me.castShadow = !zweige; // (bare twigs throw none worth drawing, as in the garden)
       const n = me.geometry.userData.karten | 0;
       if (Z && n)
         me.geometry.setDrawRange(0, !anteil ? 0 : anteil >= 1 ? Infinity : Math.max(1, Math.round(n * anteil)) * 6);

@@ -13,22 +13,38 @@ import { GB3D } from '../gbau/gb_3d.js';
 import { FBRETT } from '../fert/fert_brett.js';
 import { FABLAUF } from '../fert/fert_ablauf.js';
 import { FWEG } from '../fert/fert_weg.js';
+import { MODLAUF } from '../werk/mod_lauf.js';
 import { GGFKETTE as K } from './gg_fertigung_kette.js';
 import { GGFPLATZ } from './gg_fertigung_platz.js';
-import { GGFRAESE } from './gg_fertigung_fraese.js';
+import { FBLENDE, GGFRAESE } from './gg_fertigung_fraese.js';
 export const GGFWEG = (() => {
   const { min, max, round, hypot } = Math,
     esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
     de = (v, n = 0) => (+v).toLocaleString('de-DE', { maximumFractionDigits: n }),
     glatt = t => t * t * (3 - 2 * t),
     JETZT = ['Leisten', 'Verleimt', 'Gefräst', 'Geölt', 'Mit Zeichen', 'Im Karton'];
-  const S = { an: false, i: 0, lauf: false, t: 0, L: [], O: [], bahn: null, dauer: 1, halt: 6, J: null, y0: 0, ende: false };
+  const S = {
+    an: false,
+    i: 0,
+    lauf: false,
+    t: 0,
+    L: [],
+    O: [],
+    bahn: null,
+    dauer: 1,
+    halt: 6,
+    J: null,
+    y0: 0,
+    am: 0, // the machine that runs
+    ende: false,
+  };
   let EL = null,
     ALT = null,
     ZURUECK = -1; // the stop from which one went to watch the router: closed, one goes on from there
   // a time in two short words: [3, 'Stunden']
   const zeit = w => {
-    const [t, eins, viele] = w >= 1440 ? [1440, 'Tag', 'Tage'] : w >= 60 ? [60, 'Stunde', 'Stunden'] : [1, 'Minute', 'Minuten'],
+    const [t, eins, viele] =
+        w >= 1440 ? [1440, 'Tag', 'Tage'] : w >= 60 ? [60, 'Stunde', 'Stunden'] : [1, 'Minute', 'Minuten'],
       v = de(w / t, t > 1 && w % t > t * 0.07 ? 1 : 0);
     return [v, v === '1' ? eins : viele];
   };
@@ -186,6 +202,19 @@ export const GGFWEG = (() => {
       }
       b.blur();
     });
+    // drag the picture: one looks around where one stands (and it waits)
+    const F = e.querySelector('.ggf-buehne');
+    F.addEventListener('pointerdown', ev => {
+      F.setPointerCapture(ev.pointerId);
+      const [a, b] = C.um,
+        zieh = q => {
+          if (S.lauf) knopf();
+          C.um = [a + (q.clientX - ev.clientX) * 0.0035, max(-0.8, min(0.8, b + (q.clientY - ev.clientY) * 0.003))];
+          markDirty();
+        };
+      F.addEventListener('pointermove', zieh);
+      F.addEventListener('pointerup', () => F.removeEventListener('pointermove', zieh), { once: true });
+    });
   }
   const knopf = () => {
     if (S.ende) return geh(0);
@@ -203,9 +232,13 @@ export const GGFWEG = (() => {
       return T.join('');
     }
     if (h.m >= 0.05) q(de(h.m, h.m < 3 ? 1 : 0), h.m >= 0.95 && h.m < 1.05 ? 'Minute' : 'Minuten', 'Arbeit');
-    if (h.cnc || (h.allein && h.a >= 0.5)) q(de(h.a, h.a < 3 ? 1 : 0), 'Minuten Maschine,', 'allein');
+    if (h.cnc || (h.allein && h.a >= 0.5)) q(de(h.a, h.a < 3 ? 1 : 0), 'Minuten Maschine,', 'nebenher');
     if (h.w) q(...zeit(h.w), 'warten');
-    if (h.f) T.push(`<p>${esc(h.f.charAt(0).toUpperCase() + h.f.slice(1))}.</p>`);
+    const dazu = h.wie.slice(1).map(t => t.split(',')[0]);
+    if (h.f || dazu.length)
+      T.push(
+        `<p>${dazu.length ? `Dazu: ${esc(dazu.join(', '))}. ` : ''}${h.f ? esc(h.f.charAt(0).toUpperCase() + h.f.slice(1)) + '.' : ''}</p>`
+      );
     return T.join('');
   }
   function leiste() {
@@ -215,28 +248,37 @@ export const GGFWEG = (() => {
     EL.querySelector('[data-w="lauf"]').innerHTML = S.lauf ? ICH.an : ICH.aus;
     EL.querySelector('.ggf-was b').textContent = S.ende ? 'Fertig zum Versand' : `${S.i + 1}. ${h.name}`;
     EL.querySelector('.ggf-was small').textContent = S.ende
-      ? 'Rüsten der Maschinen eingerechnet'
+      ? 'Zeiten angenommen, Fräse gerechnet'
       : (h.neu ? h.neu + ': ' : '') + (h.cnc ? 'fünf Werkzeuge, beide Seiten' : wie);
     EL.querySelector('.ggw-halte').innerHTML = S.L.map(
       (q, i) =>
         `<button type="button" data-h="${i}" class="${i === S.i ? 'an' : i < S.i ? 'war' : ''}" title="${esc(q.name)}" aria-label="${esc(q.name)}"${i === S.i ? ' aria-current="step"' : ''}></button>`
     ).join('');
     const w = zeit(h.bisW);
-    EL.querySelector('.ggf-uhr').textContent = `Bis hier ${de(h.bisM)} min Arbeit${h.bisW ? `, ${w[0]} ${w[1]} gewartet` : ''}`;
+    EL.querySelector('.ggf-uhr').textContent =
+      `Bis hier ${de(h.bisM)} min Arbeit${h.bisW ? `, ${w[0]} ${w[1]} gewartet` : ''}`;
     EL.querySelector('.ggf-schluss').innerHTML = karte(h);
     EL.querySelector('[data-w="fraese"]').hidden = !h.cnc;
     stueck(EL.querySelector('canvas'), h.stand);
     EL.querySelector('figcaption').textContent = JETZT[h.stand];
   }
   // ---------------------------------------------------------------- walking ----------------------------------------------------------------
-  const C = { p: [0, 0, 1.6], z: [0, 0, 1], fov: 50 };
+  const C = { p: [0, 0, 1.6], z: [0, 0, 1], um: [0, 0], fov: 50 }; // um: looked aside by dragging (to the left, up)
   function ort(i) {
     if (S.O[i]) return S.O[i];
     const j = S.M.findIndex(q => q.typ === S.L[i].typ);
     return (S.O[i] = FWEG.stand(S.M, j, S.H));
   }
+  // the machine one stands at runs while one is there, where its kind can (werk/mod_lauf.js)
+  function laeuft(an) {
+    if (S.am) MODLAUF.schalte(S.am, false);
+    S.am = 0;
+    const q = an && S.M.find(e => e.typ === S.L[S.i].typ);
+    if (q && MODLAUF.ART[q.typ] && MODLAUF.schalte(q.id, true)) S.am = q.id;
+  }
   function geh(i, sofort) {
     if (!S.an) return;
+    laeuft(false);
     i = max(0, min(S.L.length - 1, i));
     const o = ort(i),
       weit = hypot(o.p[0] - C.p[0], o.p[1] - C.p[1]);
@@ -250,6 +292,7 @@ export const GGFWEG = (() => {
     if (sofort) {
       C.p = o.p.slice();
       C.z = o.z.slice();
+      laeuft(true);
     }
     leiste();
     markDirty(true);
@@ -263,7 +306,9 @@ export const GGFWEG = (() => {
         b = glatt(min(1, (S.t / S.dauer) * 1.25));
       C.p = S.bahn(k);
       C.z = o.z.map((v, i) => S.von.z[i] + (v - S.von.z[i]) * b);
+      C.um = C.um.map(v => v * max(0, 1 - dt * 4));
       markDirty();
+      if (S.t >= S.dauer) laeuft(true);
       return;
     }
     if (!S.lauf) return;
@@ -284,7 +329,12 @@ export const GGFWEG = (() => {
     if (!S.an) return false;
     cam.position.copy(V(C.p[0], C.p[1], S.y0 + C.p[2]));
     cam.up.set(0, 1, 0);
-    cam.lookAt(V(C.z[0], C.z[1], S.y0 + C.z[2]));
+    const [l, h] = C.um,
+      dx = C.z[0] - C.p[0],
+      dy = C.z[1] - C.p[1],
+      c = Math.cos(l),
+      s = Math.sin(l);
+    cam.lookAt(V(C.p[0] + dx * c - dy * s, C.p[1] + dx * s + dy * c, S.y0 + C.z[2] + Math.tan(h) * hypot(dx, dy)));
     if (cam.fov !== C.fov || cam.near !== 0.06) {
       cam.fov = C.fov;
       cam.near = 0.06;
@@ -295,7 +345,7 @@ export const GGFWEG = (() => {
   function zeig(i = 0) {
     const s = GGFPLATZ.steht();
     if (!s) return false;
-    if (S.an) zu(false);
+    if (S.an) schliesse(false);
     const st = FABLAUF.STUFEN.find(q => q.id === s.stufe) || FABLAUF.STUFEN[1],
       D = s.keys.map(k => GBAU.state.items.find(q => 'g:' + q.id === k)).filter(Boolean),
       halle = D.find(q => q.typ === 'werkschuppen'),
@@ -303,7 +353,7 @@ export const GGFWEG = (() => {
       Z = K.Z;
     S.M = D.filter(q => (GBKAT.typ(q.typ) || {}).masch).map(q => {
       const m = GBKAT.typ(q.typ).masch.masse(GBKAT.opts(q.typ, q.o));
-      return { typ: q.typ, x: q.x, y: q.y, az: q.az, w: m.w, d: m.d, h: m.h };
+      return { id: q.id, typ: q.typ, x: q.x, y: q.y, az: q.az, w: m.w, d: m.d, h: m.h };
     });
     if (S.M.length < 2) return false;
     S.H = halle ? { x: halle.x, y: halle.y, az: halle.az, w: o.w, d: o.d } : null;
@@ -329,8 +379,10 @@ export const GGFWEG = (() => {
     return true;
   }
   // back: the sheet it was started from
-  function zu(blatt = true) {
+  const zu = (blatt = true) => S.an && FBLENDE(() => schliesse(blatt));
+  function schliesse(blatt) {
     if (!S.an) return;
+    laeuft(false);
     S.an = S.lauf = false;
     CAMSET.fn = ALT.fn;
     CAMSET.schatten = ALT.schatten;

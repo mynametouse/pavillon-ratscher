@@ -75,6 +75,7 @@ export const FWEG = (() => {
       h.w += z.w;
       h.stand = max(h.stand, STAND[s.id]);
       if (W.neu) h.neu = W.neu;
+      if (W.allein) h.allein = true;
       if (!W.cnc) h.wie.push(W.n);
       if (!h.f && W.f) h.f = W.f;
     }
@@ -84,7 +85,7 @@ export const FWEG = (() => {
       const cnc = h.ids.filter(k => !NAME[k]);
       h.cnc = cnc.length > 1;
       h.name = h.cnc ? 'Fräsen: Flächen, Rille, Kanten' : worte(h.ids.map(k => NAME[k] || k));
-      h.allein = h.a > 0 && h.m < h.a * 0.25;
+      h.allein = h.a > 0 && (h.allein || h.m < h.a * 0.25);
       if (h.cnc) h.a = J.cnc ? J.cnc.min : h.a;
       m += h.m;
       w += h.w;
@@ -93,7 +94,8 @@ export const FWEG = (() => {
     }
     return L;
   }
-  const rang = s => (s.id === 'wenden' ? FABLAUF.SCHRITTE.findIndex(q => q.id === 'planen-o') - 0.5 : FABLAUF.SCHRITTE.indexOf(s));
+  const rang = s =>
+    s.id === 'wenden' ? FABLAUF.SCHRITTE.findIndex(q => q.id === 'planen-o') - 0.5 : FABLAUF.SCHRITTE.indexOf(s);
   const worte = L => (L.length < 2 ? L[0] || '' : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1]);
   // ---------------------------------------------------------------- where one stands ----------------------------------------------------------------
   const AUGE = 1.62;
@@ -144,8 +146,9 @@ export const FWEG = (() => {
     const E = L[i],
       W = waende(H),
       andere = L.filter((q, j) => j !== i),
-      R = clamp(0.95 + max(E.w * 0.95, E.h * 0.9), 1.9, 3.3),
-      mitte = E.h > 1.5 ? 1.0 : clamp(E.h * 0.72, 0.62, 1.0),
+      R = clamp(0.8 + max(E.w * 0.78, E.h * 0.85), 1.7, 2.9),
+      // (a little low: the strip and the numbers cover the lower fifth of the picture)
+      mitte = E.h > 1.5 ? 0.9 : clamp(E.h * 0.62, 0.55, 0.9),
       z = [...WPREIN.welt(E, 0, 0), mitte],
       Z = [
         [0, 0.5, 0.9],
@@ -168,7 +171,10 @@ export const FWEG = (() => {
           if (l[1] < H.d / 2 + 0.1 && (abs(l[0]) > H.w / 2 - 0.35 || l[1] < -H.d / 2 + 0.35)) continue;
         }
         // one does not stand in something, nor with the nose at it
-        if ([...andere, ...W, E].some(B => trifft([p[0], p[1], 0.3], [p[0], p[1], AUGE + 0.1], B, B === E ? 0.5 : 0.24))) continue;
+        if (
+          [...andere, ...W, E].some(B => trifft([p[0], p[1], 0.3], [p[0], p[1], AUGE + 0.1], B, B === E ? 0.5 : 0.24))
+        )
+          continue;
         const zu = Z.filter(c => [...andere, ...W].some(B => trifft(p, c, B, -0.02))).length / Z.length,
           wert = zu * 12 + j * 0.55 + m * 0.22;
         if (!best || wert < best.wert) best = { p, z, zu, wert };

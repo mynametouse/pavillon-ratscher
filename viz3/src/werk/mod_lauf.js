@@ -183,11 +183,14 @@ export const MODLAUF = (() => {
       if (S.da.size || GB3D.LIVE.size) sammle();
     }
     if (!S.an) return;
-    const fuss = P.mode === 'walk';
+    // (v25-fertigung: „Dem Holz folgen“ goes through a hall with eyes of its own, gg/gg_fertigung_weg.js)
+    const gang = window.GGFWEG && window.GGFWEG.S.an ? window.GGFWEG.C.p : null,
+      [ox, oy] = gang || [P.x, P.y],
+      fuss = P.mode === 'walk' || !!gang;
     let lebt = false;
     for (const Z of S.da.values()) {
       if (!Z.an && !(Z.w > 0)) continue;
-      const weit = Math.hypot(P.x - Z.L.it.x, P.y - Z.L.it.y);
+      const weit = Math.hypot(ox - Z.L.it.x, oy - Z.L.it.y);
       if (Z.an && (!fuss || weit > NAH || (Z.A.bis && (Z.t += dt) > Z.A.bis))) schalte(Z.id, false);
       Z.w = Z.an ? Math.min(1, Z.w + dt / 1.4) : Math.max(0, Z.w - dt / Z.A.aus);
       if (!Z.w) {

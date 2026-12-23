@@ -679,45 +679,84 @@ export const GGPFLEGE = (() => {
     rechne();
     return true;
   }
-  // the camera goes where something has changed, in the middle of the picture beside the window: one thing or a few close together as they are chosen,
-  // a piece of ground from near, things all over the garden the way one always looks at it; what is planted grows in before one's eyes
-  function zeigDinge(ids) {
+  // where to look at a place from. The camera stands in the garden – along the border grow bushes no list knows –, as low as it can with a free line to as
+  // much of the place as possible: P points of it [[x, y]], r metres away, id: the thing itself (it does not stand in its own light)
+  function blickAuf(P, r, id = 0) {
+    const A = window.GGANSICHT;
+    if (!A || !A.hindernisse || !P.length) return null;
+    const R = A.rein,
+      S = GPLAN.site(),
+      H = A.hindernisse(id ? { art: 'bau', id } : null),
+      x = P.reduce((s, p) => s + p[0], 0) / P.length,
+      y = P.reduce((s, p) => s + p[1], 0) / P.length,
+      z = A.boden(x, y) + 0.5,
+      W = stage.clientWidth || 1280,
+      links = U.an && U.el ? U.el.offsetLeft + U.el.offsetWidth : 0,
+      // (farther when a window covers a part of the picture, as the view itself does it)
+      weg = r * Math.max(1, Math.min(1.7, W / Math.max(200, W - links))),
+      Q = P.map(p => [p[0], p[1], A.boden(p[0], p[1]) + 0.35]),
+      RAD = Math.PI / 180;
+    let best = null;
+    for (const el of [24, 34, 46, 60])
+      for (let az = 0; az < 360; az += 18) {
+        const c = [
+          x + Math.sin(az * RAD) * Math.cos(el * RAD) * weg,
+          y + Math.cos(az * RAD) * Math.cos(el * RAD) * weg,
+          z + Math.sin(el * RAD) * weg,
+        ];
+        if (c[2] < A.boden(c[0], c[1]) + 1.2) continue;
+        if (H.koerper.some(b => c[2] < b.z1 + 0.6 && R.inPoly(c[0], c[1], b.poly))) continue;
+        const frei = Q.filter(
+          q => !H.kronen.some(k => R.durchKrone(c, q, k)) && !H.koerper.some(b => R.durchKoerper(c, q, b))
+        ).length;
+        // (all else being equal from the side one always looks from: there the sun is behind one)
+        const quer = Math.abs(((az - R.AZ_GANZ + 540) % 360) - 180) / 180,
+          wert = frei / Q.length + (R.inPoly(c[0], c[1], S.boundary) ? 0.45 : 0) - (el - 24) * 0.008 - quer * 0.12;
+        if (!best || wert > best.wert + 1e-9) best = { az, el, wert };
+      }
+    return best && { x, y, h: 1, fest: { tgt: [x, y, z], r: weg, az: best.az, el: best.el } };
+  }
+  // the camera goes where something has changed, in the middle of the picture beside the window: a thing or a few close together from near, a piece of
+  // ground from a little farther (a meadow in several pieces: the largest), things all over the garden the way one always looks at it. What is planted
+  // grows in before one's eyes
+  function zeigDinge(ids, neu = true) {
     if (!G || !G.on || !window.GGANSICHT || G.ansichtNow() === 'fuss') return;
     const L = (ids || [])
         .map(i => GBAU.state.items.find(q => q.id === i))
         .filter(q => q && q.typ !== 'leitung')
-        .map(q => ({ q, F: safe(() => GBAU.built(q).foot, null) }))
-        .filter(e => e.F)
-        .map(e => Object.assign(e, { gr: 2 * Math.max(e.F.hx || 1, e.F.hy || 1) })),
+        .map(q => ({ q, B: safe(() => GBAU.built(q), null) }))
+        .filter(e => e.B && e.B.foot)
+        .map(e => Object.assign(e, { gr: 2 * Math.max(e.B.foot.hx || 1, e.B.foot.hy || 1) })),
       ganz = () => safe(() => G.ansicht('vogel', { fokus: null, ganz: true }));
     if (G.ansichtNow() === 'vogel') {
       const x = L.reduce((s, e) => s + e.q.x, 0) / (L.length || 1),
         y = L.reduce((s, e) => s + e.q.y, 0) / (L.length || 1),
         weit = Math.max(0, ...L.map(e => Math.hypot(e.q.x - x, e.q.y - y) + e.gr / 2)),
-        gross = L.slice().sort((a, b) => b.gr - a.gr)[0];
-      if (!L.length) ganz();
-      else if (L.length === 1 && gross.gr < 5)
-        safe(() => G.ansicht('vogel', { fokus: { art: 'bau', id: gross.q.id } }));
-      else if (weit < 7 && gross.gr < 9)
-        safe(() => G.ansicht('vogel', { fokus: { x, y, gr: Math.max(3, 2 * weit), h: 1 } }));
-      // (a meadow in several pieces: the largest)
-      else if (gross.gr >= 5 && /^(wiese|beet|hecke|rasen)/.test(gross.q.typ))
-        safe(() =>
-          G.ansicht('vogel', {
-            fokus: {
-              x: gross.q.x,
-              y: gross.q.y,
-              gr: gross.gr,
-              h: 1,
-              flach: true,
-              r: Math.max(9, Math.min(22, 0.6 * gross.gr + 5)),
-              el0: 26,
-            },
-          })
-        );
+        gross = L.slice().sort((a, b) => b.gr - a.gr)[0],
+        boden = gross && gross.gr >= 5 && /^(wiese|beet|hecke|rasen|stauden|gemuese)/.test(gross.q.typ),
+        nah = L.length && weit < 7 ? L : boden ? [gross] : [];
+      // (points all over them: corners or outline, no more than a dozen each)
+      const P = nah.flatMap(e => {
+          const F = safe(() => GBREGELN.grundriss(e.q, e.B), []) || [],
+            n = Math.max(1, Math.ceil(F.length / 12));
+          return F.filter((p, i) => i % n === 0).concat([[e.q.x, e.q.y]]);
+        }),
+        gr = nah === L ? 2 * weit : gross ? gross.gr : 0,
+        F = P.length
+          ? safe(
+              () =>
+                blickAuf(
+                  P,
+                  gr < 5 ? Math.max(5.5, gr * 2.2) : Math.min(22, 0.6 * gr + 6),
+                  nah.length === 1 ? nah[0].q.id : 0
+                ),
+              null
+            )
+          : null;
+      if (F) safe(() => G.ansicht('vogel', { fokus: F }));
       else ganz();
     }
-    safe(() => GGPFBILD.wachse(L.map(e => e.q.id)));
+    if (neu) safe(() => GGPFBILD.wachse(L.map(e => e.q.id)));
   }
   // ---------------- the pages ----------------
   const SEITEN = [
@@ -761,6 +800,8 @@ export const GGPFLEGE = (() => {
     getan,
     fix,
     finde: findeWeg,
+    blickAuf,
+    zeig: ids => zeigDinge(ids, false),
     druckPreis: () => Math.round((PFKIT.preis('vs-druck', {}) + 90) / 10) * 10,
     neu: () => {
       U.html = '';
@@ -955,6 +996,7 @@ export const GGPFLEGE = (() => {
       return WEITER.probe();
     },
     zeigTag: WEITER.zeigTag,
+    hin: WEITER.hin,
     spiele: WEITER.spiele,
     ziel(z) {
       U.ziel = z;
