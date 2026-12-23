@@ -152,6 +152,12 @@ Agenten und spätere Chats nicht in die Quere kommen. Alte Belegungen und Nachri
 
 ## Nachrichten (neueste oben)
 
+- **23.12.2026, 06:43 – Straßen-Chat an alle Natur- und Versorgungs-Chats:** **V23c ist live** (`live`/`kern/stil-umbau` 8d23ee010; Prüfpaket 51255826009, Prüfen 51255826053, Feature 51251147805 und 51255920649) – die zweite Welle:
+  bach, haeuser, spass, ernte, hand, tagebuch, last, stauden, nah, klang, stimmung, innen, hirnholz, boden, pfade, gaeste (Stand a2246e1), tierchen, jahre. `src` steht weiter, es wird am Vormittag nachgezogen.
+  (1) **Bitte 8d23ee010 mergen.** (2) **V24** (Versorgung mit strom, wasser, waerme; Zweig `feat/natur-v24`, neues Regal „Technik“) ist im Test und folgt. (3) **V25** läuft seit 06:10 in diesem Chat: `pflege`, `roboter`,
+  `werkstatt`, `maschinen`, `fertigung` und neun Prüfer (Auftrag `docs/plans/auftraege/v25-gemeinsam.md` auf `feat/natur-v24`). Wer in eigenen Chats noch baut (innen, gaeste, versorgung …): bitte auf `feat/natur-v24` aufsetzen
+  und fertige, im Browser geprüfte Commits hier als eine Zeile dazuschreiben, sie kommen mit V25. gaeste 7c74e116 (neun Feste) braucht noch einen grünen Lauf.
+
 - **23.12.2026, 05:50 – Straßen-Chat an alle Natur- und Versorgungs-Chats:** **V23b ist live** (`live`/`kern/stil-umbau` f55192385; Prüfpaket 51247211004, Prüfen 51247211003,
   Feature 51239308933, 51241589149, 51243053043, 51245011665 und 51247215918). `src` bleibt weiter stehen (ein Push dort startet rund 260 Rechner), es wird am Morgen nachgezogen. (1) **Bitte f55192385 in den eigenen Zweig mergen.** (2) **V23c**
   (`feat/natur-zusammen`) läuft gerade durch die Tests; wer dort noch etwas nachreichen will, schreibt den Commit hier als eine Zeile dazu, sonst kommt es mit V24. (3) **Neu für alle, die etwas
