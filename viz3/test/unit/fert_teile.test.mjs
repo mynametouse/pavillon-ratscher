@@ -7,6 +7,7 @@ import { FKLEIN } from '../../src/fert/fert_kleinteile.js';
 import { FNETZ } from '../../src/fert/fert_netz.js';
 import { FBRETT } from '../../src/fert/fert_brett.js';
 import { FFELD } from '../../src/fert/fert_feld.js';
+import { ohneHalt } from './hilfe_halt.mjs';
 const MM = 1000,
   // every corner in the machine's frame (z up), with its part and surface
   ecken = (netze, f = () => true) =>
@@ -263,6 +264,24 @@ test('the stand keeps to its boxes: under the machine, nothing over the right ed
     E = P.filter(p => Math.hypot(p[0] - sx, p[1] - sy) < 0.03 && p[2] > sz - 0.02);
   nah(Math.max(...E.map(p => p[2])), sz, 1e-6, 'end of the hose');
   assert.ok(sz < M.Z0 + M.DURCHLASS - 0.08, 'below the beam when the gantry is at the back');
+});
+test('nothing floats: every body stands or hangs on one that does', () => {
+  assert.deepEqual(
+    ohneHalt(FTEILE.gestell(), p => p[2] < 0.0045),
+    [],
+    'the stand and what is under it'
+  );
+  for (const id of IDS)
+    assert.deepEqual(
+      ohneHalt(FTEILE.werkzeug(id, { r: 6 }).netze, p => p[2] > M.LAENGE[id] + 0.04),
+      [],
+      id + ' hangs in its holder'
+    );
+  // on the table or, the nuts, in its slots
+  assert.deepEqual(
+    ohneHalt(FTEILE.klemmen(500, 300).netze, p => p[2] < 0.0005),
+    []
+  );
 });
 test('a bend keeps its radius, and a cable is closed at both ends', () => {
   const W = FKLEIN.bogen(
