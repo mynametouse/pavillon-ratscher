@@ -43,7 +43,8 @@ def nachbau(was):
         elif teil in ('karten', 'wechsel'): L += [('haerte', teil, f'{i + 1}/{N}') for i in range(N)]
         elif teil == 'alt': L += [('haerte', teil, v) for v in ('V21q', 'V22h', 'V23a', 'V23b', 'V24', 'V25b')]
         # (v26-haerte: the guard for whoever tidies up – every old plan loaded as V25b showed it, every thing of it touched, exchanged, taken back, saved)
-        elif teil == 'schutz': L += [('haerte', teil, v) for v in ('V21q,V22h,V23a', 'V23b', 'V24', 'V25b')]
+        # (the plan of V25b holds every kind the older ones hold)
+        elif teil == 'schutz': L += [('haerte', teil, v) for v in ('V21q:nur,V22h:nur,V23a:nur', 'V23b:nur,V24:nur,V25b:nur', 'V25b:1/3', 'V25b:2/3', 'V25b:3/3')]
         else: L.append(('haerte', teil, '1/1'))
     P = []
     for skript, teil, w in L:
@@ -198,6 +199,13 @@ with lib.browser() as b:
                 r = J("(e => ({ offen: !!e && e.open, zeilen: [...document.querySelectorAll('#ggpop .gg-stand')].map(l => l.textContent) }))(document.querySelector('#ggpop .gg-staende'))")
                 ck('the drafts’ menu lists the earlier states', r['offen'] and len(r['zeilen']) >= 1 and all('Zurückholen' in z for z in r['zeilen']), json.dumps(r, ensure_ascii=False)[:300])
                 bild('staende')
+
+            elif TEIL == 'heil':
+                # (v26: with the worker that draws the gardens, which the replica does not have)
+                lauf('heil', '1', 9)
+                bild('heil')
+                funde('what was broken once')
+                gl('what was broken once')
 
             elif TEIL == 'zufall':
                 E("HAERTE.bild = 12; 0")

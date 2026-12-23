@@ -7,6 +7,7 @@
 //   node viz3/test/nachbau/haerte.mjs speichern               a plan with one of everything, saved, the page started anew with that store, the same again
 //   node viz3/test/nachbau/haerte.mjs alt V21q                a plan as V21q, V22h, V23a, V23b, V24 saved it
 //   node viz3/test/nachbau/haerte.mjs schutz V23b,V24         … and every thing of it touched, exchanged, taken back, saved, loaded again (V21q … V25b);
+//                                                             V25b:1/3 – every kind of thing once, the first of three slices; V21q:nur – compared only
 //                                                             SCHREIB=1: writes down how this version shows it (schutz_v25b.json)
 //   node viz3/test/nachbau/haerte.mjs gross                   one change in a plan of 403 things builds what has changed, not everything
 //   node viz3/test/nachbau/haerte.mjs fremd                   a plan with things only a newer version knows
@@ -35,7 +36,10 @@ if (teil === 'istDa') {
 if (teil === 'schutz') {
   const A = JSON.parse(fs.readFileSync(new URL('../unit/fixtures/entwuerfe_alt.json', import.meta.url), 'utf8')),
     ref = fs.existsSync(REF) ? JSON.parse(fs.readFileSync(REF, 'utf8')) : {},
-    plaene = wahl.split(',').map(name => ({ name, plan: A[name].plan, ref: process.env.SCHREIB ? null : ref[name] }));
+    plaene = wahl.split(',').map(w => {
+      const [name, wieviel = ''] = w.split(':');
+      return { name, teil: wieviel, plan: A[name].plan, ref: process.env.SCHREIB ? null : ref[name] };
+    });
   speicher = { 'pav-gbau-v1': JSON.stringify(plaene[0].plan) };
   wahl = JSON.stringify({ plaene, nurMarken: !!process.env.SCHREIB });
 }

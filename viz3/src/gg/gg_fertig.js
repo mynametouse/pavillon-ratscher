@@ -186,6 +186,7 @@ export const GGFERTIG = (() => {
               min: 0.7,
               max: 2.6,
               fertig: () => window.GGHINEIN && window.GGHINEIN.senken(),
+              halt: frei, // v26-haerte
             })
           : { ok: false };
       if (r && r.ok) {
