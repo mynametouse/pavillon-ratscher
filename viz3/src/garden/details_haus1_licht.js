@@ -252,13 +252,14 @@ export const FENSTERLICHT = (() => {
     if (!D || !D.active || !D.state) return 0;
     return glatt(1, -9, D.state.sunEl);
   };
-  // the eye in a room (render/modes.js): by day it opens as in the pavilion, a little less – the windows are near; at night, by the lamp, it closes a
-  // little. e: what the hour gives for the pavilion's rooms → for a place in the bungalow or the washhouse
+  // the eye in a room (render/modes.js): by day it opens as in the pavilion, at night, by the lamp, it closes a little. e: what the hour gives for the pavilion's rooms → for one who stands at x, y with the feet at z, in the bungalow or the washhouse
   const RAEUME = [BLD.bungalow, BLD.washhouse];
   const auge = (x, y, z, e) =>
     e !== 1 &&
-    INSIDE.some(i => RAEUME.includes(i.b) && z >= i.z0 - 0.2 && z <= i.z1 && inLocal(i.b, x, y, i.hx, i.hy, i.ox, i.oy))
-      ? 1 + (e - 1) * 0.65
+    INSIDE.some(
+      i => RAEUME.includes(i.b) && z + 0.9 > i.z0 && z + 0.9 < i.z1 && inLocal(i.b, x, y, i.hx, i.hy, i.ox, i.oy)
+    )
+      ? e
       : 1;
   // how strongly the lamps of e burn, behind its curtain, 0 … 1
   function staerke(e, G) {
