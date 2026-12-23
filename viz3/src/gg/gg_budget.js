@@ -20,14 +20,22 @@ export const GGBUDGET = (() => {
     '<svg class="gg-ic" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>';
   const S = { vorschau: 0, ms: 0 };
   // ---------------------------------------------------------------- the state of a building ----------------------------------------------------------------
+  // the sum: what was set; a building from the library has none yet – then its level's price; else what it costs
+  function summeVon(it, St) {
+    const b = it.o.budget;
+    if (b && Number.isFinite(b.e)) return b.e;
+    const s = b && St.find(q => q.id === b.s);
+    return s ? s.eur : R.kosten(it.typ, it.o);
+  }
   // what it costs as it stands, what its budget is, what stays as it is
   function stand(it) {
     const fest = R.vonHand(it.typ, it.o),
       W = R.wie(it.typ, it.o),
       b = it.o.budget || null,
-      e = b ? b.e : W.eur,
+      St = R.stufen(it.typ, it.o, { fest }),
+      e = summeVon(it, St),
       F = R.fuer(it.typ, it.o, e, { fest });
-    return { fest, W, b, e, F, St: R.stufen(it.typ, it.o, { fest }) };
+    return { fest, W, b, e, F, St };
   }
   // the options and the memory of a budget for a sum
   function werte(it, e, fest) {
@@ -66,7 +74,7 @@ export const GGBUDGET = (() => {
     const fest = R.vonHand(it.typ, it.o);
     if (k) fest.delete(k);
     else fest.clear();
-    const e = it.o.budget ? it.o.budget.e : R.wie(it.typ, it.o).eur;
+    const e = summeVon(it, R.stufen(it.typ, it.o, { fest: R.vonHand(it.typ, it.o) }));
     return setze(id, e, { fest });
   }
   // the budget follows what was built: the sum becomes the price, nothing else changes
@@ -202,9 +210,9 @@ export const GGBUDGET = (() => {
   function kurz(it) {
     if (!R.geht(it.typ)) return '';
     const b = it.o.budget;
-    if (b && b.s && WORT(b.s)) return `${eur(b.e)} · ${WORT(b.s)}`;
+    if (b && b.s && WORT(b.s)) return `${eur(b.e ?? R.kosten(it.typ, it.o))} · ${WORT(b.s)}`;
     const fest = R.vonHand(it.typ, it.o);
-    if (b) return zeileZu(b.e, R.fuer(it.typ, it.o, b.e, { fest }));
+    if (b && Number.isFinite(b.e)) return zeileZu(b.e, R.fuer(it.typ, it.o, b.e, { fest }));
     const n = R.anzahl(it.typ, it.o, { fest });
     return `${eur(R.kosten(it.typ, it.o))} · ${n} ${n === 1 ? 'Stufe' : 'Stufen'}`;
   }
@@ -219,7 +227,7 @@ export const GGBUDGET = (() => {
       max = Math.ceil((St[St.length - 1].eur * 1.06) / 50) * 50,
       pos = v => (100 * (v - min)) / (max - min),
       offen = !!(window.GG && GG.falt && GG.falt.offen('eig:budget-was')),
-      mehr = b && W.eur > b.e + 20;
+      mehr = b && Number.isFinite(b.e) && W.eur > b.e + 20;
     let h =
       `<div class="gg-budget" data-id="${id}"><div class="gg-budget-k"><span class="gg-mono">Summe</span><label><input type="number" data-bg="zahl" min="0" max="99999" step="10" value="${Math.round(e)}" aria-label="Budget in Euro"> €</label></div>` +
       `<div class="gg-budget-s" data-n="${St.length}" role="group" aria-label="Budgetstufe">${St.map(s => `<button type="button" data-bg="stufe" data-s="${s.id}" aria-pressed="${s.id === jetzt}" title="${esc(s.name + ': ' + R.satz(it.typ, s.o))}"><b>${s.name}</b><small>${eur(s.eur)}</small></button>`).join('')}</div>` +

@@ -16,13 +16,16 @@ import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
 import { GBPROJ } from './gb_projekte.js';
 import { GBBDAT } from './gb_budget_daten.js';
+import { GBLAST } from './gb_last.js';
+import { GBLASTHILF } from './gb_last_hilf.js';
+import { GBBSOLIDE } from './gb_budget_solide.js';
 export const GBBUDGET = (() => {
   const D = GBBDAT,
     klemm = (v, a, b) => Math.max(a, Math.min(b, v));
   const STUFEN = [
     { id: 'einfach', name: 'Einfach', text: 'steht, ist dicht und tut, was es soll' },
-    { id: 'solide', name: 'Solide', text: 'steht fester und hält länger' },
-    { id: 'hochwertig', name: 'Hochwertig', text: 'heller, wärmer, besser zu benutzen' },
+    { id: 'solide', name: 'Solide', text: 'sieht aus wie auf der Karte, hält Schnee und Sturm' },
+    { id: 'hochwertig', name: 'Hochwertig', text: 'hält viel länger und ist besser zu benutzen' },
     { id: 'besonders', name: 'Besonders', text: 'schön bis ins Detail' },
   ];
   const STAND = 'Dezember 2026'; // of the prices
@@ -70,31 +73,26 @@ export const GBBUDGET = (() => {
       r = { regen: false, fund: 'platten' };
     if (o.deck !== 'glas') r.deck = ['pappe', 'schindel', 'well', 'blech'].find(k => traegt(k, o)) || d.deck;
     r.ueb = Math.min(d.ueb, 0.2);
-    r.tuer = d.tuer === 'doppel' ? 'doppel' : 'einfach';
+    r.tuer = glas(o) ? 'glas' : d.tuer === 'doppel' ? 'doppel' : 'einfach';
+    if (T.kind === 'offen') r.fund = d.fund; // (its posts stand on footings anyway)
     r.fenster = d.fenster === 'keine' ? 'keine' : 'eins';
     r.wand = d.wand === 'stulp' ? 'deckel' : d.wand;
     r.veranda = d.veranda;
     for (const k of D.KEYS) r[k] = null;
     if (!glas(o)) r.qHolz = 'fichte';
     r.qAnker = 'erd';
-    if (haerte()) r.stark = null;
+    r.stark = null;
     r.qBank = 'rest'; // costs nothing, and the simplest house is a place to sit at once
     return r;
   }
   // ---------------------------------------------------------------- snow and storm ----------------------------------------------------------------
   // Whether a building bears the snow and the gusts of the place is said by one sum in the whole planner: natur-last's (gbau/gb_last.js – every timber,
-  // the thrust of the roof, tipping, lifting, sliding), asked at run time. Its adviser (gb_last_hilf.js) finds the smallest strengthening, the option
-  // `stark`: here the simplest level gets what holds it down in a storm (its snow has to be swept off), „Solide“ the timbers for everything that may
-  // come on the roof later. Without it no word is said about centimetres and km/h; the rough sums further down only choose footing and rafters.
-  function haerte() {
-    const w = typeof window === 'undefined' ? null : window;
-    if (!w || !w.GBLAST || !w.GBLASTHILF || !w.GBLAST.FUND || !w.GBLASTHILF.plan) return null;
-    // strips of concrete, 30 × 80 cm, the floor bolted to them: at least 5 kN under every wall
-    if (!w.GBLAST.FUND.streifen)
-      w.GBLAST.FUND.streifen = { name: 'Streifenfundament', g: 5, zug: 0, reib: 0.001, quer: 5 };
-    return w;
-  }
-  const keys = () => (haerte() ? [...KEYS, 'stark'] : KEYS),
+  // the thrust of the roof, tipping, lifting, sliding). Its adviser (gb_last_hilf.js) finds the smallest strengthening, the option `stark`: here the
+  // simplest level gets what holds it down in a storm (its snow has to be swept off), „Solide“ the timbers for everything that may come on the roof
+  // later. The rough sums further down only choose footing and rafters.
+  // strips of concrete, 30 × 80 cm, the floor bolted to them: at least 5 kN under every wall
+  if (!GBLAST.FUND.streifen) GBLAST.FUND.streifen = { name: 'Streifenfundament', g: 5, zug: 0, reib: 0.001, quer: 5 };
+  const keys = () => [...KEYS, 'stark'],
     gleich = (a, b) => a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null),
     ohneAnker = s => {
       const { a, ...r } = s || {};
@@ -105,7 +103,7 @@ export const GBBUDGET = (() => {
     const plan = s => {
       const q = Object.assign({}, o, { moebel: [] });
       if (s) q.stark = Object.assign({}, o.stark, s);
-      const P = haerte().GBLASTHILF.plan(typ, q);
+      const P = GBLASTHILF.plan(typ, q);
       return { s: Object.assign({}, s, P && P.patch && P.patch.stark), rest: ((P && P.rest) || []).map(e => e.id) };
     };
     try {
@@ -122,18 +120,17 @@ export const GBBUDGET = (() => {
   }
   const traegts = B => {
     try {
-      return haerte().GBLAST.von(B).stufe < 2;
+      return GBLAST.von(B).stufe < 2;
     } catch (e) {
       return true;
     }
   };
   // the verdict for a building: { stufe 0 holds | 1 just about | 2 does not, cm, mehr, cmSoll, boe, boeSoll, ort }, null without natur-last
   function wetter(typ, o) {
-    const w = haerte(),
-      e = w && bau(typ, o || {});
+    const e = bau(typ, o || {});
     if (!e) return null;
     try {
-      const R = w.GBLAST.von(e.B),
+      const R = GBLAST.von(e.B),
         r = R.reserve,
         h = R.last.hoch * 100,
         kmh = v => Math.floor(v / 5) * 5;
@@ -144,7 +141,7 @@ export const GBBUDGET = (() => {
         cmSoll: Math.round(h),
         boe: r.boe == null ? null : kmh(r.boe),
         boeSoll: kmh(R.last.boe),
-        ort: w.GBLAST.ORT.name,
+        ort: GBLAST.ORT.name,
       };
     } catch (e2) {
       return null;
@@ -193,27 +190,25 @@ export const GBBUDGET = (() => {
       id: 'dach1',
       g: 1,
       was: (a, b) => `${GBKAT.nameOf(GBKAT.DECKUNG, b.deck)} statt ${GBKAT.nameOf(GBKAT.DECKUNG, a.deck)}`,
+      // (what the building has on its card; felt stays felt)
       o: (T, o) =>
-        o.deck !== 'pappe'
+        o.deck !== 'pappe' || T.def.deck === 'pappe'
           ? null
-          : // (an open building has no boarded walls: with the better roof its boards along the roof are planed and painted)
-            traegt('schindel', o)
-            ? Object.assign({ deck: 'schindel' }, T.kind === 'offen' ? { qHolz: null } : null)
-            : traegt('well', o)
-              ? Object.assign({ deck: 'well' }, T.kind === 'offen' ? { qHolz: null } : null)
-              : null,
+          : traegt(T.def.deck, o)
+            ? Object.assign({ deck: T.def.deck }, T.kind === 'offen' ? { qHolz: null } : null)
+            : // (an open building has no boarded walls: with the better roof its boards along the roof are planed and painted)
+              traegt('schindel', o)
+              ? Object.assign({ deck: 'schindel' }, T.kind === 'offen' ? { qHolz: null } : null)
+              : traegt('well', o)
+                ? Object.assign({ deck: 'well' }, T.kind === 'offen' ? { qHolz: null } : null)
+                : null,
     },
     {
       id: 'ueberstand',
       g: 1,
-      was: 'Das Dach steht 30 cm über',
+      was: (a, b) => `Das Dach steht ${Math.round(b.ueb * 100)} cm über`,
       nutzen: 'die Wände bleiben trocken',
-      o: (T, o) =>
-        o.ueb < 0.3 && T.def.ueb >= 0.2
-          ? { ueb: Math.max(0.3, T.def.ueb) }
-          : o.ueb < T.def.ueb
-            ? { ueb: T.def.ueb }
-            : null,
+      o: (T, o) => (o.ueb < T.def.ueb - 1e-6 ? { ueb: null } : null), // (null: as in the catalogue)
     },
     {
       id: 'bleche',
@@ -227,13 +222,43 @@ export const GBBUDGET = (() => {
       g: 1,
       was: 'Regenrinne aus Zink und eine Tonne',
       nutzen: 'trockener Sockel, Gießwasser vom Dach',
-      o: (T, o) => (o.regen ? null : { regen: true }),
+      o: (T, o) => (o.regen || !T.def.regen ? null : { regen: true }),
     },
     {
       id: 'holz1',
       g: 1,
       was: 'Douglasie statt Fichte an den Wänden',
       o: (T, o) => (o.qHolz === 'fichte' ? { qHolz: null } : null),
+    },
+    // … and the face it has on its card: the library sets it so (solide below)
+    {
+      id: 'tuer1',
+      g: 1,
+      was: (a, b) => (b.tuer === 'doppelglas' ? 'Doppeltür mit Glas' : 'Tür mit Glas'),
+      nutzen: 'heller, und man sieht in den Garten',
+      o: (T, o) =>
+        (o.tuer === 'einfach' && T.def.tuer === 'glas') ||
+        (['einfach', 'glas'].includes(o.tuer) && T.def.tuer === 'doppelglas')
+          ? { tuer: T.def.tuer }
+          : null,
+    },
+    {
+      id: 'fenster1',
+      g: 1,
+      was: (a, b) =>
+        ({ band: 'Ein Fensterband', tief: 'Ein Fenster bis zum Boden' })[b.fenster] || 'Ein zweites Fenster',
+      nutzen: 'mehr Licht',
+      o: (T, o) =>
+        o.fenster === 'eins' && T.kind === 'haus' && !['eins', 'keine'].includes(T.def.fenster)
+          ? { fenster: T.def.fenster }
+          : null,
+    },
+    {
+      id: 'wand1',
+      g: 1,
+      was: 'Stülpschalung, Brett über Brett',
+      nutzen: 'der Regen läuft außen ab',
+      o: (T, o) => (o.wand === 'deckel' && T.def.wand === 'stulp' ? { wand: 'stulp' } : null),
     },
     // ---- better: out of the frost, a roof for life, wood that lasts, then warm, then light
     {
@@ -273,6 +298,20 @@ export const GBBUDGET = (() => {
                   : null,
     },
     {
+      id: 'ueberstand2',
+      g: 2,
+      was: 'Das Dach steht 30 cm über',
+      nutzen: 'die Wände bleiben trocken',
+      o: (T, o) => (o.ueb < 0.3 && T.def.ueb >= 0.2 ? { ueb: 0.3 } : null),
+    },
+    {
+      id: 'rinne2',
+      g: 2,
+      was: 'Regenrinne aus Zink und eine Tonne',
+      nutzen: 'trockener Sockel, Gießwasser vom Dach',
+      o: (T, o) => (o.regen ? null : { regen: true }),
+    },
+    {
       id: 'holz2',
       g: 2,
       was: 'Gehobelte Lärche statt Douglasie an den Wänden',
@@ -298,17 +337,14 @@ export const GBBUDGET = (() => {
       was: (a, b) =>
         ({ band: 'Ein Fensterband', tief: 'Ein Fenster bis zum Boden' })[b.fenster] || 'Ein zweites Fenster',
       nutzen: 'mehr Licht',
-      o: (T, o) =>
-        T.def.fenster === 'keine' || o.fenster !== 'eins'
-          ? null
-          : { fenster: T.def.fenster === 'eins' ? 'zwei' : T.def.fenster },
+      o: (T, o) => (T.def.fenster === 'keine' || o.fenster !== 'eins' ? null : { fenster: 'zwei' }),
     },
     {
       id: 'tuer',
       g: 2,
       was: (a, b) => (b.tuer === 'doppelglas' ? 'Doppeltür mit Glas' : 'Tür mit Glas'),
       nutzen: 'heller, und man sieht in den Garten',
-      o: (T, o) => (o.tuer !== 'einfach' ? null : { tuer: T.def.tuer === 'doppelglas' ? 'doppelglas' : 'glas' }),
+      o: (T, o) => (o.tuer !== 'einfach' ? null : { tuer: 'glas' }),
     },
     {
       id: 'sprossen',
@@ -392,10 +428,14 @@ export const GBBUDGET = (() => {
     },
   ];
   // ---------------------------------------------------------------- a building and its price ----------------------------------------------------------------
-  // (the options as they are in the plan: gone through GBKAT.opts twice, an overhang of 15 cm became 20 and the cube cost 50 € more than in the list)
+  // (an overhang of 15 cm is the catalogue's own; set as an option it would be rounded to 20, and the cube cost 50 € more than in the list)
+  const wieKatalog = (typ, q) => {
+    if (q.ueb != null && gleich(q.ueb, (GBKAT.typ(typ) || { def: {} }).def.ueb)) delete q.ueb;
+    return q;
+  };
   const BAU = new Map();
   function bau(typ, o) {
-    const q = Object.assign({}, o);
+    const q = wieKatalog(typ, Object.assign({}, o));
     delete q.budget;
     if (q.innen !== 'leer')
       q.moebel = []; // (loose furniture has no price in the list: nothing is laid out for the sum)
@@ -412,7 +452,7 @@ export const GBBUDGET = (() => {
     return e;
   }
   const voll = (typ, o, p) => {
-    const q = Object.assign({}, o, p);
+    const q = wieKatalog(typ, Object.assign({}, o, p));
     delete q.budget;
     return GBKAT.opts(typ, q);
   };
@@ -443,7 +483,7 @@ export const GBBUDGET = (() => {
     // what is fixed keeps its value; the rest starts at the bottom
     let cur = voll(typ, o0, nur(grund(T, voll(typ, o0))));
     // (whatever level it stands on now, the ladder is the same one)
-    const H = !!haerte() && !fest.has('stark'),
+    const H = !fest.has('stark'),
       key = [typ, [...fest].sort(), opt.ohne || [], H, JSON.stringify(cur)].join('|'),
       da = L_CACHE.get(key);
     if (da) return da;
@@ -485,7 +525,7 @@ export const GBBUDGET = (() => {
         g: 0,
         was: 'Das Haus, wie es sein muss',
         nutzen: 'steht, ist dicht und tut, was es soll',
-        o: cur,
+        o: wieKatalog(typ, Object.assign({}, cur)),
         eur: E.eur,
         plus: 0,
         E,
@@ -510,14 +550,16 @@ export const GBBUDGET = (() => {
         ? null
         : { p, neu, N, leicht };
     };
+    let steht = false; // its timbers are in
     for (const s of SPROSSEN) {
       if (ohne.has(s.id)) continue;
       let X = probe(s, false);
-      // what the walls cannot be made to bear is not sold: tiles too heavy (then sheet metal), a porch too much for the door's lintel
-      if (X && H && s.g > 1 && traegts(E.B) && !traegts(X.N.B)) {
+      // what the walls cannot be made to bear is not sold: tiles too heavy (then sheet metal), a double door too wide under the ridge, a porch
+      if (X && H && steht && traegts(E.B) && !traegts(X.N.B)) {
         X = s.leicht ? probe(s, true) : null;
         if (X && !traegts(X.N.B)) X = null;
       }
+      if (s.id === 'sparren') steht = true;
       if (!X) continue;
       const { p, neu, N } = X;
       S.push({
@@ -526,7 +568,7 @@ export const GBBUDGET = (() => {
         was: typeof s.was === 'function' ? s.was(cur, neu, X.leicht) : s.was,
         nutzen: s.nutzen || (s.id === 'sparren' && trag && haeltAus(typ, neu)) || '',
         sonst: s.sonst,
-        o: neu,
+        o: wieKatalog(typ, Object.assign({}, neu)),
         eur: Math.max(N.eur, E.eur),
         plus: Math.max(0, N.eur - E.eur),
         E: N,
@@ -617,7 +659,9 @@ export const GBBUDGET = (() => {
   // what the ladder set in the finished options (null: „as ever“) – the plan remembers it (o.budget.v)
   const werte = (T, o, fest) => {
     const v = {};
-    for (const k of keys()) if (!(T.fest || []).includes(k) && !fest.has(k)) v[k] = o[k] ?? null;
+    for (const k of keys())
+      if (!(T.fest || []).includes(k) && !fest.has(k))
+        v[k] = k === 'ueb' && gleich(o[k], T.def[k]) ? null : (o[k] ?? null);
     return v;
   };
   function fuer(typ, o, eur, opt = {}) {
@@ -666,6 +710,45 @@ export const GBBUDGET = (() => {
       wunsch,
       vals: Object.assign(werte(T, s.o, fest), { w: L.gr.w, d: L.gr.d }),
     };
+  }
+  // ---------------------------------------------------------------- set from the library ----------------------------------------------------------------
+  // Falko, 23.12.2026: what one sets has to make sense – a building from the library stands in „Solide“: it looks as on its card and bears the snow and
+  // the storm of the place from the start. → its options, with the level it has (budget { s, v }, no sum: it costs what it costs). What the caller
+  // chose otherwise than the catalogue (a style's roof, a door) stays. The ladder takes a moment, so the shapes of the catalogue are ready in
+  // gb_budget_solide.js (tools/garten/solide.mjs writes it, the unit test compares it with the ladder); looks (colour, age) do not matter there.
+  const AUSSEHEN = new Set(['farbe', 'alter', 'moebel', 'jahr', 'stand', 'notiz', 'stil', 'name']),
+    FORM = new Map();
+  function solideV(typ, o) {
+    const T = GBKAT.typ(typ),
+      form = Object.fromEntries(
+        Object.entries(o).filter(([k, x]) => !AUSSEHEN.has(k) && x != null && !gleich(x, T.def[k]))
+      );
+    if (!Object.keys(form).length && GBBSOLIDE[typ]) return GBBSOLIDE[typ];
+    const key = typ + '|' + JSON.stringify(Object.entries(form).sort());
+    if (!FORM.has(key)) {
+      const fest = vonHand(typ, form),
+        St = stufen(typ, form, { fest }),
+        s = St[Math.min(1, St.length - 1)];
+      if (FORM.size > 200) FORM.clear();
+      const v = werte(T, voll(typ, s.o), fest);
+      // (the bench of leftovers beside the door is not on the card: it comes when one thinks about the money)
+      if ('qBank' in v) v.qBank = null;
+      FORM.set(key, { s: s.id, v, fest: [...fest] });
+    }
+    return FORM.get(key);
+  }
+  function solide(typ, o) {
+    if (!geht(typ) || (o && o.budget)) return o || {};
+    const T = GBKAT.typ(typ),
+      { s, v, fest = [] } = solideV(typ, o || {}),
+      q = Object.assign({}, o),
+      budget = { s, v: JSON.parse(JSON.stringify(v)) };
+    for (const [k, x] of Object.entries(budget.v))
+      if (x == null || gleich(x, T.def[k])) delete q[k];
+      else q[k] = x;
+    if (fest.length) budget.fest = fest.slice();
+    q.budget = budget;
+    return q;
   }
   // ---------------------------------------------------------------- chosen by hand ----------------------------------------------------------------
   // What Falko set himself stays: the keys whose value is another one than the budget set the last time; in a plan without a budget what differs from
@@ -1108,6 +1191,8 @@ export const GBBUDGET = (() => {
     leiter,
     kosten,
     anzahl,
+    solide,
+    solideV,
     stufen,
     fuer,
     vonHand,

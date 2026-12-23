@@ -286,7 +286,7 @@ export const GGASSI = (() => {
       U.zeile = `Mehr passt an dieser Wand nicht. Das hier geht nebenan.`;
       return andere();
     }
-    U.drei = D.L;
+    U.drei = D.L.map(p => GBASSI.solide(p)); // natur-budget: as they will stand
     U.neu = D.neu;
     if (D.neu) {
       U.schon = [];
@@ -341,7 +341,7 @@ export const GGASSI = (() => {
     const p = U.drei[U.wahl];
     if (!p) return 0;
     geistWeg();
-    const id = GBAU.add(p.typ, p.x, p.y, { az: p.az, o: Object.assign({}, p.o), genau: true });
+    const id = GBAU.add(p.typ, p.x, p.y, { az: p.az, o: Object.assign({}, p.o), genau: true, stufe: true });
     U.steht = id;
     U.schritt = 'steht';
     U.zeile = '';

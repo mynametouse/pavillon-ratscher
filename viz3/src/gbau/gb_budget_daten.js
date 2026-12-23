@@ -58,8 +58,10 @@ export const GBBDAT = (() => {
   // what the budget itself remembers in a plan: e – the sum in euro, v – what it set the last time (what differs from it now was chosen by hand),
   // fest – what stays as it is, gr – the size wished when the money only reached for a smaller one
   function budgetOk(b) {
-    if (!b || typeof b !== 'object' || Array.isArray(b) || !Number.isFinite(b.e)) return null;
-    const r = { e: Math.round(klemm(b.e, 0, 99999)) },
+    // (no sum: a building as the library set it – it has its level, and costs what it costs)
+    if (!b || typeof b !== 'object' || Array.isArray(b) || (!Number.isFinite(b.e) && typeof b.s !== 'string'))
+      return null;
+    const r = Number.isFinite(b.e) ? { e: Math.round(klemm(b.e, 0, 99999)) } : {},
       name = k => typeof k === 'string' && /^[a-zA-Z]{1,12}$/.test(k);
     if (b.v && typeof b.v === 'object' && !Array.isArray(b.v)) {
       const v = {};
