@@ -322,7 +322,7 @@ void bwBlade( out vec3 P, out vec3 N ) {
   }
   dens *= fade;
   float h = bwHeight( cls, q ) * mix( 0.55, 1.35, rH ) * mix( 0.72, 1.22, bwNoise( q * 0.37 + 5.3 ) ) * mix( k5.z, k5.w, vig );
-  h *= ( 1.0 - 0.62 * smoothstep( 0.05, 0.6, bM.g ) ) * ( 1.0 + 0.8 * bM.b ) * ( 1.0 - 0.4 * bZ.x ) + ( h > 0.004 ? bM.b * mix( 0.04, 0.36, rH * rH ) * ( 1.0 - 0.5 * uBoJ.w ) : 0.0 ); // natur-boden
+  h *= ( 1.0 - 0.62 * smoothstep( 0.05, 0.6, bM.g ) ) * ( 1.0 + 0.8 * bM.b ) * ( 1.0 - 0.4 * bZ.x ) + ( h > 0.004 ? bM.b * mix( 0.05, 0.42, rH * ( 0.5 + 0.5 * rH ) ) * ( 1.0 - 0.5 * uBoJ.w ) : 0.0 ); // natur-boden
   if ( bwDing > 0.75 ) h = min( h, mix( 0.025, 0.07, rH ) ); // natur-stauden: trodden short
   if ( uBwQ.x > 0.5 ) h *= smoothstep( 0.0, 0.5, fade );
   // v25-blick: the turf – the low leaves the sward is closed with (uBwQ.y: this ring draws them). The few long blades above stood on a flat picture of grass
@@ -397,7 +397,8 @@ void bwBlade( out vec3 P, out vec3 N ) {
   // v25-blick: no blade like the next – some yellower, some bluer; the turf from the shade between its leaves to their tips; tall grass has light at its foot, too,
   // where one looks into the stand from its edge
   vec3 art = mix( vec3( 1.12, 1.03, 0.7 ), vec3( 0.86, 0.99, 1.16 ), fract( rL * 9.7 + th ) );
-  if ( turf > 0.5 ) col *= mix( 0.62, 1.34, t ) * art;
+  // (as bright, taken together, as the lawn beyond their ring: they lay round one's feet as a darker disc that walked along)
+  if ( turf > 0.5 ) col *= mix( 0.95, 1.78, t ) * art;
   else col *= mix( mix( mix( mix( 0.55, 0.72, bw18 ), 0.42, tall ), mix( 0.4, 0.8, uBwQ.x ), crop ), mix( 1.12, 1.0, tall ), smoothstep( 0.0, 0.85, t ) ) * mix( vec3( 1.0 ), art, 0.8 * ( 1.0 - crop ) );
   col *= 1.0 + 0.14 * stripe + 0.2 * tb; // (natur-pfade: a bent blade shows its bright side)
   float seed = k3.w * step( 0.72, fract( rT * 5.3 ) ) * smoothstep( 0.72, 1.0, t );
@@ -701,12 +702,12 @@ void bwBlade( out vec3 P, out vec3 N ) {
     }
     // v25-blick: from higher up single blades are finer than a pixel: the turf goes first (3 to 6 m), then the near rings (10 to 18 m; their tiles stay listed –
     // the flowers stand on them); in a moving car the turf thins out before its ring is left out. The ground gets its light back as the turf goes
-    // (the outer ring from 18 to 32 m: from the garden mode's height its blades were strings of black dots on the neighbour's meadow)
+    // (the outer ring from 12 to 22 m: from the garden mode's height its blades were strings of black dots on the neighbour's meadow)
     for (const R of S.rings) {
       const turf = R.tag === 'rasen',
         z =
           1 -
-          THREE.MathUtils.smoothstep(camH, turf ? 3 : R.near ? 10 : 18, turf ? 6 : R.near ? 18 : 32) -
+          THREE.MathUtils.smoothstep(camH, turf ? 3 : R.near ? 10 : 12, turf ? 6 : R.near ? 18 : 22) -
           (turf ? THREE.MathUtils.smoothstep(SP.v, 5, 8.5) : 0);
       R.hoch = camH;
       R.ringU.uBwQ.value.z = Math.max(0, z);

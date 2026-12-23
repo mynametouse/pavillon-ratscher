@@ -818,6 +818,7 @@ wetter/wx_fall.js           # feat/wetter rain, drizzle, sleet and snow around t
 wetter/wx_ton.js            # feat/wetter the sound of the weather: rain outside and on the roof, wind, thunder (WXTON)
 wetter/wx_boden.js          # feat/wetter wet ground and roofs: darker and glossier while it rains and for hours after (WXBODEN)
 wetter/wx_wind.js           # feat/wetter the garden's trees sway with the real wind: a few lines in their leaf shader at load (WXWIND)
+garden/laubfall.js          # v25-blick in October and November a leaf comes down now and then where one walks: one draw call with the litter's material (LAUBFALL)
 wetter/wetter.js            # feat/wetter live as the default, switchable to the calendar's: the game's moment, easing, clock window, menu (WETTER)
 # feat/bewuchs: the vegetation template below this line (after the world, the garden's lawn and the wind it reads; docs/plans/plan_bewuchs.md)
 bewuchs/bw_phaeno.js        # feat/bewuchs the year of the vegetation: heights, cuts, colours per kind of area – pure (BWPHAENO)
