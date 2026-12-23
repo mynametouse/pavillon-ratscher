@@ -32,7 +32,7 @@ export const RAUMSTRAHL = (() => {
           v = (y + 0.5) / n;
         let a;
         if (x < n) a = Math.pow(Math.max(0, 1 - Math.hypot(u, v * 2 - 1)), 1.5) * 1.3;
-        else a = Math.pow(1 - Math.pow(Math.abs(u), 3), 1.5) * Math.min(1, v / 0.04) * Math.pow(1 - v, 0.6);
+        else a = Math.pow(1 - Math.pow(Math.abs(u), 3), 1.5) * Math.min(1, v / 0.04) * Math.pow(1 - v, 1.7); // (gone well before the floor: there its cut edges would show)
         d[(y * 2 * n + x) * 4 + 3] = Math.round(255 * Math.max(0, Math.min(1, a)));
       }
     const t = new THREE.DataTexture(d, 2 * n, n, THREE.RGBAFormat);
@@ -188,7 +188,7 @@ export const RAUMSTRAHL = (() => {
       }
     }
     bp.position.needsUpdate = bp.normal.needsUpdate = true;
-    M.strahl.material.opacity = 0.062 * k0 * J.k;
+    M.strahl.material.opacity = 0.066 * k0 * J.k;
     M.staub.material.opacity = 0.9 * Math.min(1, 0.55 + 0.45 * k0) * J.k;
   }
   function takt(dt) {

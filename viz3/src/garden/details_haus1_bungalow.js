@@ -195,10 +195,42 @@ export const WOHNEN = (() => {
     const S = MATS.white,
       o = { cast: false, bevel: 0.004 },
       fuss = (run, c, dir, a0, a1) => {
-        const c0 = Math.min(c, c + dir * 0.014),
-          c1 = Math.max(c, c + dir * 0.014);
-        if (run === 'x') gB(g, a0, a1, c0, c1, zf, zf + 0.062, S, Object.assign({ grain: 'x' }, o));
-        else gB(g, c0, c1, a0, a1, zf, zf + 0.062, S, Object.assign({ grain: 'y' }, o));
+        // v25-drinnen: planed to a slope on top, as such boards are – and a slope that looks into the room catches no sun through the foot of the wall behind it
+        // (a level edge lay so close to the wall's inner face that its shadow missed it: short white dashes along the floor)
+        const P = [
+            [0.014, 0],
+            [0.014, 0.04],
+            [0.0005, 0.062],
+          ],
+          pos = [],
+          nor = [],
+          uv = [],
+          ort = (a, t, z) => (run === 'x' ? [a, zf + z, -(c + dir * t)] : [c + dir * t, zf + z, -a]);
+        for (let i = 0; i < 2; i++) {
+          const [p, q] = [P[i], P[i + 1]],
+            l = Math.hypot(q[0] - p[0], q[1] - p[1]),
+            nt = (q[1] - p[1]) / l, // (into the room) and up
+            nz = (p[0] - q[0]) / l,
+            n = run === 'x' ? [0, nz, -dir * nt] : [dir * nt, nz, 0],
+            E = [
+              [a0, ...p],
+              [a1, ...p],
+              [a1, ...q],
+              [a0, ...q],
+            ],
+            // seen from the room its corners go round to the left
+            D = (run === 'x') === dir < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
+          for (const k of D) {
+            pos.push(...ort(...E[k]));
+            nor.push(...n);
+            uv.push(E[k][2], E[k][0]);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        put(g, geo, S, 0, 0, 0, { cast: false });
       };
     const e = -2.4; // the east stub's inner face
     fuss('x', yi1, -1, xi0, -0.27);
