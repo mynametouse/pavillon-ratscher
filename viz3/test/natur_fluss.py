@@ -272,8 +272,10 @@ if 'entsteht' in WAS:
         # v26-fluss: the next garden in its three steps, a picture of each (on a slow machine it is one dissolve: the steps are asked for here)
         pg.evaluate("""(() => { const W = window.__W = { P: [], r: null }, B = BLENDE, los = B.los; GGIDEEN.wellen.immer = true; B.S.immer = true; const f = GB3D.sync; const el = () => document.getElementById('blende');
           const o = new MutationObserver(() => { const e = el(); if (e && e.classList.contains('weg') && !o.da) { o.da = 1; GAME.shot(); W.P.push([GB3D.LIVE.size, document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.88)]); } else if (!e || !e.classList.contains('weg')) o.da = 0; }); setTimeout(function w() { if (el()) o.observe(el(), { attributes: true, attributeFilter: ['class'] }); else setTimeout(w, 50); }, 10);
-          GGFERTIG.zeige('rosenbogen').then(r => { setTimeout(() => { W.r = r || {}; o.disconnect(); GGIDEEN.wellen.immer = false; }, 4000); }); })(); 0"""); t0 = time.time()
-        while time.time() - t0 < 200 and not pg.evaluate('!!__W.r'): pg.wait_for_timeout(500)
+          GGFERTIG.zeige('rosenbogen').then(r => { W.r = r || {}; }); W.zu = () => { o.disconnect(); GGIDEEN.wellen.immer = false; }; })(); 0"""); t0 = time.time()
+        # (the last one dissolves by itself once what is under it is ready, counted in pictures: here one or two a second)
+        while time.time() - t0 < 240 and not pg.evaluate('__W.r && __W.P.length > 2'): pg.wait_for_timeout(500)
+        pg.wait_for_timeout(1500); pg.evaluate('__W.zu(); 0')
         P = J('__W.P'); print('   the steps of the next garden, things at each:', [x[0] for x in P], round(time.time() - t0), 's', flush=True)
         for k, (m, d) in enumerate(P): open(os.path.join(OUT, f'wellen_{k + 1}_{m}_dinge.jpg'), 'wb').write(base64.b64decode(d.split(',')[1]))
         ck('the next garden comes up in three steps: its ground, what is built, what grows', len(P) == 3 and P[0][0] < P[1][0] < P[2][0], str([x[0] for x in P])); pg.evaluate("GGFERTIG.zeige('familiengarten'); 0"); pg.wait_for_timeout(1000)
