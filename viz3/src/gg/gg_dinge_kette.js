@@ -276,7 +276,7 @@ export const GGKETTE = (() => {
           name: k.name,
           gruppe: 'Licht',
           bild: (window.GBBILD && GBBILD.url && GBBILD.url('bau', T.id + '-' + k.id)) || skizze(k.id),
-          zeile: `von Punkt zu Punkt · ${String(GBKETTE.ARTEN[k.id].eur).replace('.', ',')} € je m`,
+          zeile: preis(GBKETTE.ARTEN[k.id]),
           text: k.text,
           such: 'Lichterkette Girlande Lampion Laterne Wimpel Fest Party Abend Baum Seil',
           klick: () => Z.starte(T.id, k.o, { b: 0.2, karte: { id: k.id, name: k.name } }),
@@ -286,6 +286,10 @@ export const GGKETTE = (() => {
       return i < 0 ? [...E, ...K] : [...E.slice(0, i), ...K, ...E.slice(i)];
     };
   });
+  const preis = A =>
+    A.stueck
+      ? `${A.stueck} Stück · etwa ${A.stueck * A.eur} €`
+      : `von Punkt zu Punkt · ${String(A.eur).replace('.', ',')} € je m`;
   // until its picture is there: a line of lights over a dusky lawn
   function skizze(art) {
     const F =

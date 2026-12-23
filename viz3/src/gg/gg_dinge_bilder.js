@@ -116,6 +116,10 @@ export const GGBILDER = (() => {
       if (!MAL[k]) continue;
       q.save();
       q.translate(x * 128, y * 128);
+      // nothing of a spray reaches over into its neighbour's cell
+      q.beginPath();
+      q.rect(0.5, 0, 127, 128);
+      q.clip();
       MAL[k](q, rnd);
       q.restore();
     }
@@ -129,7 +133,7 @@ export const GGBILDER = (() => {
     silber: (q, R) => {
       for (let i = 0; i < 46; i++) {
         const a = (R() - 0.5) * 2.5,
-          l = 52 + R() * 56 * Math.cos(a * 0.55);
+          l = 44 + R() * 60 * Math.cos(a * 0.8);
         blatt(
           q,
           64 + (R() - 0.5) * 22,
@@ -219,7 +223,7 @@ export const GGBILDER = (() => {
     petersilie: (q, R) => {
       for (let i = 0; i < 9; i++) {
         const a = (i - 4) * 0.27 + (R() - 0.5) * 0.12,
-          l = 66 + R() * 22 * Math.cos(a),
+          l = 50 + R() * 20 + 22 * Math.cos(a) * R(),
           x = 64 + Math.sin(a) * l,
           y = 122 - Math.cos(a) * l;
         strich(q, 64 + (i - 4) * 1.4, 126, x, y, 1.7, hsl(92, 38, 38), a * 6);

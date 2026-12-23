@@ -163,7 +163,7 @@ export const GGD_DEKO = {
       text: 'Aus Weide gewunden, mit Eukalyptus, Lavendel und kleinen Rosen, am Leinenband.',
       kat: 'deko',
       bau: 'tuerkranz',
-      mass: [0.48, 0.57, 0.09],
+      mass: [0.54, 0.61, 0.14],
       wand: true,
       hoch: 1.35,
       passt: [D, L],
@@ -177,7 +177,7 @@ export const GGD_DEKO = {
       text: 'Vier dicke Kerzen in einem Kranz aus Tanne, Zapfen und roten Beeren.',
       kat: 'deko',
       bau: 'kerzenkranz',
-      mass: [0.4, 0.18, 0.41],
+      mass: [0.57, 0.18, 0.55],
       klein: true,
       boden: true,
       passt: [D, L, G],
@@ -640,7 +640,7 @@ export const GGD_DEKO = {
     // a ring of willow, bound with leaves on one side only: the bare rods show opposite
     tuerkranz: (K, par, { zufall }) => {
       const R = zufall(741),
-        M = [0, 0.03, 0.222],
+        M = [0, 0.03, 0.258],
         P = (a, r, y) => [M[0] + Math.sin(a) * r, M[1] + y, M[2] + Math.cos(a) * r];
       for (let k = 0; k < 5; k++) {
         const pts = [],
@@ -669,6 +669,14 @@ export const GGD_DEKO = {
         l[6] = R.r(-40, 40);
         (i % 3 === 0 ? Eu : i % 3 === 1 ? Lb : E).push(l);
       }
+      // … over a bed of small leaves
+      const Bu = [];
+      for (let i = 0; i < 38; i++) {
+        const w = 3.9 + Math.pow(R(), 1.25) * 2.7 * (i % 2 ? 1 : -1),
+          p = P(w, 0.19 + R.r(-0.018, 0.022), R.r(0.004, 0.02));
+        Bu.push([...p, (w * 180) / Math.PI + 90, R.r(60, 100), R.r(0.07, 0.105), R.r(-25, 25), R.r(0, 360)]);
+      }
+      K.karte('laubkarte', H.LAUB.busch, Bu, { mitte: [0, -0.25, 0.258] });
       K.blatt('eukalyptus', 'rund', Eu);
       K.blatt('blattdunkel', 'laub', Lb);
       K.blatt('blattgrau', 'lanze', E);
@@ -705,23 +713,28 @@ export const GGD_DEKO = {
     kerzenkranz: (K, par, { zufall }) => {
       const R = zufall(751),
         r0 = 0.15,
-        N = [],
         Nd = [];
-      K.ring('zweigbraun', [0, 0, 0.022], r0, 0.02, 'z', { seg: 20, rad: 5 });
-      for (let i = 0; i < 330; i++) {
-        const a = R() * TAU,
-          w = R() * TAU,
-          q = 0.021,
-          p = [
-            Math.cos(a) * (r0 + Math.cos(w) * q),
-            Math.sin(a) * (r0 + Math.cos(w) * q),
-            Math.max(0.006, 0.032 + Math.sin(w) * q),
-          ],
-          y = 90 - (a * 180) / Math.PI + 90 + R.r(-55, 55);
-        (i % 2 ? N : Nd).push([...p, y, Math.max(-4, Math.sin(w) * 38 + R.r(-8, 22)), R.r(0.032, 0.052), 0]);
+      K.ring('zweigbraun', [0, 0, 0.022], r0, 0.017, 'z', { seg: 20, rad: 5 });
+      // twigs of fir, bound on one over the other all the way round
+      for (let i = 0; i < 64; i++) {
+        const a = (i / 64) * TAU + R.r(-0.05, 0.05),
+          w = i * 2.1,
+          r = r0 + Math.cos(w) * 0.015;
+        // (two cards across each other: full from every side; the upright one keeps its lower edge on the ground)
+        for (const e of [0, 90]) {
+          const l = e ? R.r(0.07, 0.09) : R.r(0.085, 0.125);
+          Nd.push([
+            Math.cos(a) * r,
+            Math.sin(a) * r,
+            Math.max(e ? l * 0.5 : 0.02, 0.02 + Math.sin(w) * 0.018),
+            -(a * 180) / Math.PI + Math.cos(w) * 42 + R.r(-12, 12),
+            Math.max(6, Math.sin(w) * 26) + R.r(0, 10),
+            l,
+            e + (e ? R.r(-14, 14) : R.r(-8, 8)),
+          ]);
+        }
       }
-      K.blatt('blattdunkel', 'nadel', Nd);
-      K.blatt('blatt', 'nadel', N);
+      K.karte('laubkarte', H.LAUB.rosmarin, Nd, { fuss: true });
       [0.4, 1.95, 3.55, 5.1].forEach((a, i) =>
         kerze(K, 'wachs', [Math.cos(a) * r0, Math.sin(a) * r0, 0.036], 0.0245, [0.12, 0.095, 0.135, 0.105][i])
       );
@@ -1434,7 +1447,7 @@ export const GGD_DEKO = {
         const aus = H.norm([d[0] + R.r(-0.35, 0.35), d[1], d[2] + 0.25]),
           p = H.plus(c, aus, 0.06);
         if (i % 7 === 5) B.kopf(K, R, 'knospe', p, aus, R.r(0.013, 0.018), ['rosa3', 'rosa2'], { gruen: 'blatt' });
-        else B.kopf(K, R, 'roeschen', p, aus, R.r(0.038, 0.054), i % 3 ? ROSA : CREME);
+        else B.kopf(K, R, 'roeschen', p, aus, R.r(0.046, 0.064), i % 3 ? ROSA : CREME);
       });
       for (const s of [-1, 1]) {
         H.fleck(K, 'erde', [s * w, 0, 0.002], 0.3, 0.04, R, { n: 20, oval: 1.25, wild: 0.3 });

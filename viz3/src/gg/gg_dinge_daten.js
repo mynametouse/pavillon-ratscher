@@ -2903,63 +2903,7 @@ export const GGDATEN = (() => {
       { uv: [2.1, 1.2] }
     );
   };
-  // a fire bowl of rusty steel on three flat legs: ash, logs leaning together, embers – and flames while it burns
-  BAU.feuerschale = K => {
-    const R = zufall(13);
-    K.dreh(
-      'rost',
-      [0, 0, 0.24],
-      [
-        [0, 0],
-        [0.13, 0.008],
-        [0.26, 0.05],
-        [0.345, 0.115],
-        [0.38, 0.17],
-        [0.372, 0.173],
-        [0.338, 0.121],
-        [0.255, 0.058],
-        [0.128, 0.016],
-        [0, 0.008],
-      ],
-      { seg: 28 }
-    );
-    for (const a of [90, 210, 330]) {
-      const c = Math.cos((a * Math.PI) / 180),
-        s = Math.sin((a * Math.PI) / 180);
-      K.stab('rost', [0.21 * c, 0.21 * s, 0.275], [0.3 * c, 0.3 * s, 0], 0.04, 0.006, { u: [c, s, 0.35] });
-    }
-    K.kugel('asche', [0, 0, 0.275], 0.2, { s: [1, 1, 0.1], seg: [14, 5] });
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * 6.283 + 0.3,
-        c = Math.cos(a),
-        s = Math.sin(a);
-      K.rund('rinde', [0.2 * c, 0.2 * s, 0.325], [-0.04 * c, -0.04 * s, 0.51], R.r(0.034, 0.045), { seg: 8 });
-    }
-    for (let i = 0; i < 10; i++) {
-      const a = i * 2.39996,
-        rr = 0.03 + 0.1 * Math.sqrt(i / 10);
-      K.kugel('glut', [Math.cos(a) * rr, Math.sin(a) * rr, 0.3 + R.r(0, 0.02)], R.r(0.018, 0.03), {
-        s: [1, 1, 0.7],
-        seg: [6, 4],
-        gl: true,
-      });
-    }
-    const fl = [];
-    for (let i = 0; i < 9; i++) {
-      const a = i * 2.39996,
-        rr = 0.02 + 0.09 * Math.sqrt(i / 9);
-      fl.push([
-        Math.cos(a) * rr,
-        Math.sin(a) * rr,
-        0.33 + R.r(0, 0.08),
-        i * 47,
-        R.r(78, 90),
-        R.r(0.22, 0.4),
-        R.r(-20, 20),
-      ]);
-    }
-    K.blatt('flamme', 'flamme', fl, { an: true });
-  };
+  // (the fire bowl: gg_dinge_feuer.js, natur-aussen)
   // a kettle grill: bowl and lid of black enamel with a bright rim, the lid's handle and vent, grips at the sides, three legs – two on
   // wheels –, the ash dish below
   BAU.grill = K => {

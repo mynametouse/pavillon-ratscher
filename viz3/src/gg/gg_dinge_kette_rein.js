@@ -223,37 +223,44 @@ export const GGKETTEREIN = (() => {
       }
     },
     laub(K, B, l, R, reihe, N, dir) {
-      // leaves all round the cord, small roses among them, tiny lights
+      // sprays of leaves all round the cord, here and there a tendril, small roses among them, tiny lights
       const E = [],
-        Eu = [];
-      for (const t of reihe(0.026, 0.5)) {
-        const p = B(t);
-        (N.n++ % 3 ? E : Eu).push([
-          ...p,
-          dir + (N.n % 2 ? 0 : 180) + R.r(-75, 75),
-          -28 + 50 * sin(R() * 6.283),
-          R.r(0.052, 0.085),
-          R.r(-60, 60),
+        Ra = [];
+      for (const t of reihe(0.042, 0.5)) {
+        const p = B(t),
+          w = R() * 6.283,
+          quer = [cos((dir * PI) / 180), -sin((dir * PI) / 180)],
+          a = R.r(0.01, 0.035);
+        E.push([
+          p[0] + quer[0] * cos(w) * a,
+          p[1] + quer[1] * cos(w) * a,
+          p[2] + sin(w) * a - 0.006,
+          dir + R.r(-90, 90),
+          R.r(-70, 60),
+          R.r(0.1, 0.155),
+          R.r(-90, 90),
+          R.r(0, 360),
         ]);
+        if (N.n++ % 9 === 4) Ra.push([p[0], p[1], p[2] - 0.17, dir + 90 * (N.n % 2 ? 1 : -1), 84, 0.18, R.r(-30, 30)]);
       }
-      K.blatt('blattdunkel', 'laub', E);
-      K.blatt('eukalyptus', 'rund', Eu);
-      for (const t of reihe(0.62, 0.2)) {
+      K.karte('laubkarte', H.LAUB.busch, E);
+      if (Ra.length) K.karte('laubkarte', H.LAUB.ranke, Ra, { fuss: true });
+      for (const t of reihe(0.45, 0.25)) {
         const p = B(t),
           w = R() * 6.283;
         BL.kopf(
           K,
           R,
           'roeschen',
-          [p[0] + cos(w) * 0.02, p[1] + sin(w) * 0.02, p[2] - 0.012],
-          [cos(w), sin(w), -0.25],
-          R.r(0.032, 0.044),
+          [p[0] + cos(w) * 0.045, p[1] + sin(w) * 0.045, p[2] - 0.01],
+          [cos(w), sin(w), -0.15],
+          R.r(0.036, 0.05),
           N.n++ % 2 ? ['rosa3', 'rosa2', 'rosa1'] : ['creme2', 'creme1', 'bluetenweiss']
         );
       }
       for (const t of reihe(0.2, 0.25)) {
         const p = B(t),
-          e = [p[0] + R.r(-0.04, 0.04), p[1] + R.r(-0.04, 0.04), p[2] + R.r(-0.04, 0.035)];
+          e = [p[0] + R.r(-0.06, 0.06), p[1] + R.r(-0.06, 0.06), p[2] + R.r(-0.07, 0.05)];
         K.kugel('gluehbirne', e, 0.0064, { s: [1, 1, 1.4], gl: true, seg: [5, 3] });
         K.hof(e, 0.11, { stumm: true });
       }

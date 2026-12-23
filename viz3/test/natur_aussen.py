@@ -318,11 +318,16 @@ def main():
                     a, b_ = G('holzhaus', 8.0, 1.2), G('holzhaus', 0.0, 0.0)
                     auge(f'h_{zeit}_holzhaus', a[0], a[1], b_[0], b_[1], 1.4, 60)
                 ck('at night the lamps at the wall burn and light it', E("[...GGNUTZEN.LAMPEN.values()].filter(l => l.an).length") >= 8, E("[...GGNUTZEN.LAMPEN.values()].filter(l => l.an).length"))
-                c0 = J("(() => { const I = GAME.R.info; I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true; return o; })()")
+                # what the evening costs: the same still picture with the things and without them (hidden), each drawn twice – the second one counts
+                zaehl = "(() => { const I = GAME.R.info; I.autoReset = false; GAME.shot(); I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true; return o; })()"
+                c0 = J(zaehl)
+                E("(() => { window.NAZU = []; for (const l of GB3D.LIVE.values()) if (l.group.visible) { l.group.visible = false; NAZU.push(l.group); } GAME.scene.traverse(o => { if (o.name === 'gg-schein' && o.visible) { o.visible = false; NAZU.push(o); } }); })()")
+                c1 = J(zaehl)
+                E("for (const g of NAZU) g.visible = true")
+                c2 = J(zaehl)
+                print('COST of the evening at the house', json.dumps({'with': c0, 'without': c1, 'again': c2, 'things': E('GBAU.state.items.length'), 'lamps': E('GGABEND.S.lampen')}), flush=True)
                 E("for (const it of GBAU.state.items.slice()) GBAU.remove(it.id)")
                 steps(8)
-                c1 = J("(() => { const I = GAME.R.info; I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true; return o; })()")
-                print('COST of the evening at the house', json.dumps([c0, c1]), flush=True)
 
             if SEC == 'kette':
                 # ---- strings of lights from point to point (gbau/gb_kette.js, gg/gg_dinge_kette.js) ----

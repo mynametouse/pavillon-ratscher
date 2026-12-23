@@ -523,8 +523,8 @@ export const GGHILF = (() => {
       L = [];
     // the dark inside of the foliage: no soil shows between the leaves
     if (o.kern !== false)
-      K.kugel(o.kern || 'laubdunkel', [c[0], c[1], c[2] + h * 0.12], 1, {
-        s: [rx * 0.74, ry * 0.74, h * 0.6],
+      K.kugel(o.kern || 'laubdunkel', [c[0], c[1], c[2] + h * (lang ? 0.12 : 0.02)], 1, {
+        s: lang ? [rx * 0.74, ry * 0.74, h * 0.6] : [rx * 0.55, ry * 0.55, h * 0.26],
         seg: [9, 6],
       });
     if (lang) {
@@ -571,7 +571,7 @@ export const GGHILF = (() => {
       for (let i = 0; i < zahl; i++) {
         const t = (ab ?? 0.05) + (1.0 - (ab ?? 0.05)) * sqrt((i + R()) / zahl),
           a = i * 2.39996 * 1.03 + g * 90,
-          p = ort(t, a, 1.1),
+          p = ort(t, a, 1.17),
           y = 90 - (a * 180) / PI,
           s = 2.1 * g * R.r(0.82, 1.15);
         if (o.stiel) K.rund('stiel', ort(t, a, 0.7), [p[0], p[1], p[2] + o.stiel * 0.8], 0.0013, { seg: 3 });
@@ -579,7 +579,7 @@ export const GGHILF = (() => {
         B.push([
           p[0],
           p[1],
-          p[2] + 0.012 + (o.stiel || 0) * R.r(0.75, 1),
+          p[2] + h * 0.1 + 0.012 + (o.stiel || 0) * R.r(0.75, 1),
           y + 180,
           82 * t + R.r(-16, 16),
           s,

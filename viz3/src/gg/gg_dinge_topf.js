@@ -190,7 +190,7 @@ export const GGD_TOPF = {
       text: 'Sieben Haselstangen, oben gebunden; Feuerbohnen klettern hinauf. Innen ist Platz für ein Kind.',
       kat: 'pflanze',
       bau: 'bohnentipi',
-      mass: [1.78, 2.35, 1.83],
+      mass: [1.89, 2.36, 1.76],
       passt: [D],
       such: 'Bohnen Feuerbohne Kinder Zelt Rankhilfe Gemüse Haselstangen',
       preis: 12,
@@ -212,7 +212,7 @@ export const GGD_TOPF = {
       text: 'Hat fünfzig Jahre Mist gefahren, jetzt Margeriten, Petunien und Lobelien.',
       kat: 'pflanze',
       bau: 'blumenkarre',
-      mass: [0.83, 0.91, 1.76],
+      mass: [0.8, 0.92, 1.76],
       passt: [D],
       such: 'Schubkarre Blumen Deko Landhaus Bauerngarten Margerite',
       preis: 90,
@@ -406,8 +406,8 @@ export const GGD_TOPF = {
         gr: [0.038, 0.055],
         haengt: 0.13,
         bluete: [
-          ['petunie', 'lappen', 0.034, 24, 0.0],
-          ['petunieweiss', 'lappen', 0.031, 9, 0.1],
+          ['petunie', 'lappen', 0.039, 34, 0.0],
+          ['petunieweiss', 'lappen', 0.036, 13, 0.1],
           ['lobelie', 'lappen', 0.014, 40, 0.72],
         ],
       });
@@ -548,25 +548,25 @@ export const GGD_TOPF = {
           v.push([p[0] + Math.cos(w) * 0.02, p[1] + Math.sin(w) * 0.02, p[2] + 0.01]);
         }
         K.rohr('stiel', v, 0.0036, { seg: 20, rad: 3 });
-        for (let k = 0; k < 21; k++) {
-          const t = (0.02 + (k + R()) / 21.5) * hoch,
+        for (let k = 0; k < 36; k++) {
+          const t = (0.02 + (k + R()) / 36.5) * hoch,
             p = P(t),
             // (outside more than inside: there is room for a child)
             w = k % 3 ? a + R.r(-1.3, 1.3) : k * 2.4 + i,
-            aus = R.r(0.0, 0.05),
+            aus = R.r(0.0, 0.07),
             q = [p[0] + Math.cos(w) * aus, p[1] + Math.sin(w) * aus, p[2] - 0.01],
             y = 90 - (w * 180) / Math.PI;
           BL.push([
             ...q,
             y,
             q[2] < 0.28 ? R.r(12, 50) : R.r(-34, 26),
-            R.r(0.18, 0.26) * (1.1 - t * 0.35),
+            R.r(0.19, 0.29) * (1.1 - t * 0.35),
             R.r(-30, 30),
           ]);
-          if (k % 5 === 2 && t > 0.25)
+          if (k % 7 === 2 && t > 0.25)
             for (const e of [0, 90])
               F.push([q[0] + Math.cos(w) * 0.07, q[1] + Math.sin(w) * 0.07, q[2] - 0.02, y, 74, R.r(0.13, 0.17), e]);
-          if (k % 6 === 4 && t > 0.2) hu.push([q[0] + Math.cos(w) * 0.06, q[1] + Math.sin(w) * 0.06, q[2] - 0.02, w]);
+          if (k % 9 === 4 && t > 0.2) hu.push([q[0] + Math.cos(w) * 0.06, q[1] + Math.sin(w) * 0.06, q[2] - 0.02, w]);
         }
       }
       K.karte('laubkarte', H.LAUB.bohne, BL, { fuss: true, mitte: [0, 0, 0.7] });
@@ -651,10 +651,10 @@ export const GGD_TOPF = {
         ];
         K.rund('seil', [x0, 0.015, 0.1], [x0, 0.015, 1.84], 0.0016, { seg: 3 });
         K.rohr('stiel', [0, 0.2, 0.4, 0.6, 0.8, 1].map(S), 0.0075, { seg: 14, rad: 5 });
-        for (let i = 0; i < 11; i++) {
-          const t = 0.16 + i * 0.076,
+        for (let i = 0; i < 18; i++) {
+          const t = 0.1 + i * 0.0515,
             a = i * 2.4 + k,
-            l = R.r(0.17, 0.27) * (i > 8 ? 0.65 : 1),
+            l = R.r(0.18, 0.28) * (i > 14 ? 0.65 : 1),
             p = S(Math.min(1, t)),
             e = [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l * 0.8, p[2] - R.r(0.02, 0.08)];
           if (i % 2) K.rund('stiel', p, e, 0.003, { w2: 0.0015, seg: 4 });
@@ -804,15 +804,15 @@ export const GGD_TOPF = {
         gr: [0.045, 0.07],
         haengt: 0.08,
         bluete: [
-          ['petunie', 'lappen', 0.036, 20],
-          ['petunieweiss', 'lappen', 0.034, 7],
+          ['petunie', 'lappen', 0.038, 28],
+          ['petunieweiss', 'lappen', 0.036, 11],
         ],
       });
       H.strauss(K, R, [-0.05, -0.17, 0.585], [0.27, 0.24], 0.23, {
         gr: [0.02, 0.03],
         bild: 'fein',
         stiel: 0.05,
-        bluete: [['margerite', 'strahl', 0.032, 24]],
+        bluete: [['margerite', 'strahl', 0.032, 32]],
       });
       H.strauss(K, R, [0.16, -0.42, 0.585], [0.19, 0.15], 0.1, {
         gr: [0.012, 0.02],
@@ -824,7 +824,7 @@ export const GGD_TOPF = {
         gr: [0.03, 0.05],
         f: 'feige',
         haengt: 0.06,
-        bluete: [['studenten', 'strahl', 0.028, 10]],
+        bluete: [['studenten', 'strahl', 0.03, 15]],
       });
       for (const [x, y] of [
         [-0.3, -0.42],
@@ -1048,14 +1048,14 @@ export const GGD_TOPF = {
         bild: 'gross',
         haengt: 0.05,
       });
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 13; i++) {
         const a = i * 2.39996 + 0.4,
-          t = Math.sqrt((i + 0.35) / 8),
-          c = [Math.cos(a) * 0.36 * t, Math.sin(a) * 0.35 * t, z0 + 0.12 + 0.42 * Math.cos(t * 1.25)],
-          r = R.r(0.075, 0.1),
+          t = Math.sqrt((i + 0.35) / 13),
+          c = [Math.cos(a) * 0.43 * t, Math.sin(a) * 0.42 * t, z0 + 0.15 + 0.42 * Math.cos(t * 1.2)],
+          r = R.r(0.085, 0.115),
           m = i % 3 === 1 ? 'hortensierosa' : 'hortensie',
           S = [];
-        K.kugel('hortensiekern', c, r * 0.8, { s: [1, 1, 0.78], seg: [8, 5] });
+        K.kugel('hortensiekern', c, r * 0.8, { s: [1, 1, 0.78], seg: [6, 4] });
         for (let k = 0; k < 9; k++) {
           const u = 1 - (1.35 * (k + 0.3)) / 9,
             b = k * 2.39996 + i,
