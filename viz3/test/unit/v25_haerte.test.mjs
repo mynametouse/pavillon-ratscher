@@ -127,3 +127,16 @@ test('what the test found by chance stays mended', () => {
     for (const p of GBBAU.build('schaeferwagen', { w, ueb: 0.6 }).parts)
       assert.ok(!(p.P || []).flat().some(v => typeof v === 'number' && !Number.isFinite(v)), 'the wagon, ' + w + ' m');
 });
+
+test('every machine of the catalogue has its line of numbers, whatever is chosen (the properties ask for it)', () => {
+  let n = 0;
+  for (const T of GBKAT.TYPEN) {
+    if (!T.masch) continue;
+    n++;
+    for (const o of [{}, ...(T.wahl || []).flatMap(e => e.opt.map(q => ({ [e.k]: q.id })))]) {
+      const z = T.masch.zeile(GBKAT.opts(T.id, o));
+      assert.ok(z.text.length > 8 && z.quelle && !/NaN|undefined|null|Infinity/.test(z.text + z.quelle), T.id + ' ' + JSON.stringify([o, z]));
+    }
+  }
+  assert.ok(n >= 25, n + ' machines');
+});

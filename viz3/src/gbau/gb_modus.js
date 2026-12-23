@@ -1625,7 +1625,9 @@ export const GBAU = (() => {
           ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(f.first, 2)} m hoch</p>`
           : `<p class="gb-facts" title="Grundfläche${f.innen ? ', Fläche innen' : ''}, Höhe des Firsts${f.raum ? ', umbauter Raum' : ''}">${de(f.grund)} m²${f.innen ? ' · innen ' + de(f.innen) + ' m²' : ''} · First ${de(f.first, 2)} m${f.raum ? ' · ' + de(f.raum, 0) + ' m³' : ''}</p>`;
     // v25-maschinen: what it draws, blows, weighs, costs – where the numbers are from stands in the tip
-    if (T.masch) h += `<p class="gb-facts" title="${esc(T.masch.zeile(o).quelle)}">${esc(T.masch.zeile(o).text)}</p>`;
+    // (v25-haerte: a machine without such a line must not keep the properties from opening)
+    if (T.masch && T.masch.zeile)
+      h += `<p class="gb-facts" title="${esc(T.masch.zeile(o).quelle)}">${esc(T.masch.zeile(o).text)}</p>`;
     cut('fakten');
     h += `<p class="gb-pos">${pos(it, dB)}</p>`;
     cut('lage');
