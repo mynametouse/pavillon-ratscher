@@ -110,7 +110,6 @@ export const GGFENSTER = (() => {
     }
   }
   function esc(e) {
-    if (window.GGNUR && window.GGNUR.an) return (window.GGNUR.setze(false), true);
     merke();
     for (const id of S.reihe.slice().reverse()) {
       const w = S.da.get(id);
@@ -146,15 +145,17 @@ export const GGFENSTER = (() => {
     const links = W.some(w => w.platz === 'links'),
       fl = links && W.some(w => w.platz === 'links' && w.zu) ? '1' : '';
     if ((document.body.dataset.ggfl || '') !== fl) document.body.dataset.ggfl = fl;
-    const e = !links && F.eng(H.width, S.bib, eig ? [...B, eig] : B);
+    const neben = eig && S.seite === 'links', // (the properties stand at the left, beside the library)
+      e = !links && F.eng(H.width, S.bib, eig && !neben ? [...B, eig] : B, neben ? eig[2] - eig[0] + 12 : 0);
     if (e !== S.eng) {
       S.eng = e;
       GG.bibliothek.eng(e);
+      return; // (it draws the library anew and comes back here)
     }
     // the free part of the picture: from the last panel at the left to the first one at the right
     let l = 12,
       r = 12;
-    for (const q of [b && !zu && !e ? b : null, eig, ...B]) {
+    for (const q of [b && !zu ? b : null, eig, ...B]) {
       if (!q || q[3] - q[1] < 150 || q[2] - q[0] > H.width * 0.6) continue;
       if ((q[0] + q[2]) / 2 < H.width / 2) l = Math.max(l, q[2] + 12);
       else r = Math.max(r, H.width - q[0] + 12);

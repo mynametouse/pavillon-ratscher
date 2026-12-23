@@ -39,6 +39,10 @@ test('the library folds when a window lies over it or the garden between the win
   assert.equal(F.eng(1280, bib, [[828, 68, 1268, 560]]), true, '„Plan & Listen“');
   assert.equal(F.eng(1920, bib, [[1468, 68, 1908, 700]]), false, 'a wide screen has room for both');
   assert.equal(F.eng(1280, bib, [[12, 420, 1268, 619]]), true, 'a strip over the whole width lies on it');
+  // the properties have changed to the left: alone they leave half of the picture, together with „Gäste“ at the right they do not
+  assert.equal(F.eng(1280, bib, [], 324), false);
+  assert.equal(F.eng(1280, bib, [[896, 72, 1268, 617]], 324), true);
+  assert.equal(F.eng(1000, bib, [], 324), true);
   assert.equal(F.eng(1280, bib, [[372, 72, 1220, 142]]), false, 'a low bar on top is no wall');
   assert.equal(F.eng(1280, null, [[828, 68, 1268, 560]]), false);
 });

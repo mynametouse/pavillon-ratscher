@@ -689,7 +689,7 @@ export const GG = (() => {
     h += H.length
       ? `<button type="button" class="gg-chip ${nw ? 'bad' : 'warn'}" data-gg="hinweise" title="Was der Berater zum ganzen Plan sagt">${ic('warn', 13)}${H.length}<span class="gg-nh3"> ${H.length === 1 ? 'Hinweis' : 'Hinweise'}</span></button>`
       : `<button type="button" class="gg-chip ok gg-nur" data-gg="hinweise" title="keine Hinweise – der Berater hat nichts einzuwenden" aria-label="keine Hinweise">${ic('check', 13)}</button>`;
-    h += `<button type="button" class="gg-btn pri" data-gg="listen">${ic('list')}<span class="gg-nh4">Plan &amp; Listen</span></button><button type="button" class="gg-btn" data-gg="ende" title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>`;
+    h += `<button type="button" class="gg-btn pri" data-gg="listen" title="Plan zum Drucken, Material, Kosten, Kalender" aria-label="Plan und Listen">${ic('list')}<span class="gg-nh4">Plan &amp; Listen</span></button><button type="button" class="gg-btn" data-gg="ende" title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>`;
     fill(G.el.top, 'top', h);
     engen();
   }
@@ -1337,6 +1337,7 @@ export const GG = (() => {
         return;
       }
       const mod = e.ctrlKey || e.metaKey;
+      if (k === 'escape' && window.GGNUR && window.GGNUR.an) return (window.GGNUR.setze(false), stop()); // natur-menue: the menus first
       for (const t of G.tasten) {
         if (t.key !== k || (t.o.ansicht && t.o.ansicht !== v) || !!t.o.strg !== mod) continue;
         if (k === 'escape' && t.o.fenster) continue; // natur-menue: the windows after what is in the hand, the one opened last first

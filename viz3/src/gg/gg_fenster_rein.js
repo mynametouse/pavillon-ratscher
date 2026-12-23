@@ -22,14 +22,15 @@ export const GGFREIN = (() => {
     return s[2] > s[0] && s[3] > s[1] ? flaeche(s) / Math.max(1, flaeche(a)) : 0;
   };
   // Has the library to fold for now? Yes when a window lies over it, and when what is left of the garden between the windows at both sides is less than
-  // `min` of the width. bib: where the library is or would be; fenster: the boxes of what else is open
-  function eng(breite, bib, fenster, min = 0.42) {
+  // `min` of the width. bib: where the library is or would be; fenster: the boxes of what else is open; dazu: the width of what stands beside the library at
+  // the left (the properties, when they have changed sides)
+  function eng(breite, bib, fenster, dazu = 0, min = 0.42) {
     if (!bib) return false;
     if (fenster.some(f => deckt(bib, f) > 0.04)) return true;
     const mitte = breite / 2;
     let r = breite;
     for (const f of fenster) if (f[0] > bib[2] && (f[0] + f[2]) / 2 > mitte && f[3] - f[1] > 160) r = Math.min(r, f[0]);
-    return r < breite && r - bib[2] < min * breite;
+    return (r < breite || dazu > 0) && r - bib[2] - dazu < min * breite;
   }
   // The side the properties stand on: they give way to the thing that is worked on, and stay where they are as long as it can be seen.
   // ding: the thing's box or null; rechts, links: where the properties would be
