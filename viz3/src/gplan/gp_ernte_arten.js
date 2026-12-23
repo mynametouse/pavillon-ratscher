@@ -75,6 +75,8 @@ export const GPKUECHE = (() => {
   // the finer models of the perennials (gbau/gb_staude.js, a sister's work) win where they draw the very same plant
   const feiner = a =>
     !!(typeof window !== 'undefined' && window.GBSTAUDE && window.GBSTAUDE.kennt && window.GBSTAUDE.kennt(a));
+  // … and bring their own stake
+  const stab = a => (own(STAB, a) && !feiner(a) ? STAB[a] : 0);
   const fuer = (id, karte) => own(ART, id) && !(karte && (karte === id || karte === ART[id]) && feiner(karte));
   // is anything of the kind above the ground on that day?
   function da(art, doy) {
@@ -113,7 +115,7 @@ export const GPKUECHE = (() => {
           k: (k0 + j * 7919) >>> 0,
         });
       }
-      if (STAB[art] && da(art, doy)) staebe.push([e.x + 0.035, e.y + 0.02, z0, STAB[art]]);
+      if (stab(art) && da(art, doy)) staebe.push([e.x + 0.035, e.y + 0.02, z0, stab(art)]);
     }
     return { liste: out, staebe };
   }
@@ -165,7 +167,7 @@ export const GPKUECHE = (() => {
   }
   // the stakes of a list of plants in a thing's own frame: parts for gbau/gb_3d.js
   function stangen(L, ph = 0) {
-    return L.filter(q => STAB[q.art]).map(({ art, x, y, z, h = 1 }) => ({
+    return L.filter(q => stab(q.art)).map(({ art, x, y, z, h = 1 }) => ({
       t: 'stab',
       m: 'holz',
       ph,

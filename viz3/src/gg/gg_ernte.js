@@ -982,6 +982,8 @@ export const GGERNTE = (() => {
         if (K.wo) korbWeg();
       } else {
         const j = jahre();
+        // the finer models of tomato, bean, pumpkin and strawberry (gbau/gb_staude.js) come without their own fruit while the real one hangs there
+        if (window.GBSTAUDE && window.GBSTAUDE.fruechte) window.GBSTAUDE.fruechte(j);
         if (G && G.visible === j) {
           G.visible = !j;
           markDirty(true);

@@ -99,7 +99,7 @@ with lib.browser() as b:
         try: pg.wait_for_function("window.AVATAR && AVATAR.ready", timeout=60000)
         except Exception: print('note: the figure is not loaded yet', flush=True)
         klick('#ggwerk [data-w="ernte"]'); warte(0.8, 6); z = J("GGERNTE.zustand()")
-        ck('„Ernten“ opens the sheet; in winter it says that nothing is ripe', z['an'] and not z['reif'] and 'nichts reif' in E("document.querySelector('#ggernte .gg-er-satz').textContent"), json.dumps(z)[:300]); seite('ernte_winter')
+        ck('„Ernten“ opens the sheet; before anything is planted it says that nothing is ripe', z['an'] and not z['reif'] and 'nichts reif' in E("document.querySelector('#ggernte .gg-er-satz').textContent"), json.dumps(z)[:300]); seite('ernte_winter')
         n0 = J("GBAU.state.items.length"); klick('#ggernte [data-akt="anlegen"]'); warte(1.5, 12); warte(0.6, 6); lib.settle_light(pg)
         z = J("GGERNTE.zustand()"); arten = sorted({q['s'] for q in z['reif']}); print('     ', json.dumps(z, ensure_ascii=False)[:1200], flush=True)
         ck('one click lays out a kitchen garden, it is the middle of August, tomatoes, beans, carrots and herbs are ripe', J("GBAU.state.items.length") == n0 + 1 and 220 <= z['tag'] <= 235 and {'tomate', 'moehre', 'thymian'} <= set(arten), json.dumps([z['tag'], arten]))
