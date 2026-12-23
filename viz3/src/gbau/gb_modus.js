@@ -763,7 +763,8 @@ export const GBAU = (() => {
           Math.hypot(fp[1][0] - fp[0][0], fp[1][1] - fp[0][1]),
           Math.hypot(fp[2][0] - fp[1][0], fp[2][1] - fp[1][1])
         );
-      if (!B.facts.klein || (!on && span > B.facts.name.length * 6.2))
+      // (v25-menue: a chosen house likewise – over a small picture of it lay its name, its two sizes and the signs of the distances)
+      if (on ? !B.facts.klein && span > B.facts.name.length * 7 : !B.facts.klein || span > B.facts.name.length * 6.2)
         h += `<text class="gb-lb${on ? ' on' : ''}" x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}">${esc(B.facts.name)}</text>`;
       if (on) {
         // sizes along two sides, the handle that turns it (natur-wege: a free form shows its own measures – gg/gg_zeichnen.js)
@@ -775,8 +776,9 @@ export const GBAU = (() => {
           ph = pr(hp[0], hp[1], 0.06),
           fr = GB3D.toSite(r, 0, f.hy + f.ver),
           pf = pr(fr[0], fr[1], 0.06);
-        if (!f.form) h += `<text class="gb-dim" x="${p1[0].toFixed(1)}" y="${p1[1].toFixed(1)}">${de(B.o.w)} m</text>`;
-        if (!f.form)
+        const gross = !f.form && span > 44; // (v25-menue: smaller than its own numbers – they stand in the properties)
+        if (gross) h += `<text class="gb-dim" x="${p1[0].toFixed(1)}" y="${p1[1].toFixed(1)}">${de(B.o.w)} m</text>`;
+        if (gross)
           h += `<text class="gb-dim" x="${p2[0].toFixed(1)}" y="${p2[1].toFixed(1)}">${de(B.o.d + f.ver)} m</text>`;
         h += `<line class="gb-hl" x1="${pf[0].toFixed(1)}" y1="${pf[1].toFixed(1)}" x2="${ph[0].toFixed(1)}" y2="${ph[1].toFixed(1)}"/>`;
         h += `<circle class="gb-h" cx="${ph[0].toFixed(1)}" cy="${ph[1].toFixed(1)}" r="9"/><text class="gb-ht" x="${ph[0].toFixed(1)}" y="${(ph[1] + 4).toFixed(1)}">↻</text>`;

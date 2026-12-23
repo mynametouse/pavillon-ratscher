@@ -165,6 +165,11 @@ with lib.browser() as b:
             k1 = J(KN); bild('15_leiste_am_ding'); pg.click('#ggamding [data-ad=mehr]'); settle(5); time.sleep(0.3)
             me = J("({ an: GGNUR.an, sel: GG.sel && GG.sel.id, eig: (MN.teile().ggeig || [0, 0, 0, 0]), leiste: " + KN + " })")
             ck('without the menus „Mehr“ at the thing brings its properties, and the small bar goes', 'mehr' in k1 and not me['an'] and me['sel'] == E("GBAU.state.items[0].id") and me['eig'][3] - me['eig'][1] > 200 and me['leiste'] == [], json.dumps([k1, me]))
+            # the plan with a house chosen: no name of the site under or over the sign of a distance
+            E("GG.waehle('bau', GBAU.state.items[0].id); GG.ansicht('plan', { ganz: true })"); lande(); settle(5); bild('16_plan_haus')
+            v = J("""(() => { const r = e => e.getBoundingClientRect(), S = [...document.querySelectorAll('#topsvg .gg-masse-p rect')].map(r), T = [...document.querySelectorAll('#topsvg text.bl, #topsvg text.nb, #topsvg text.gb-lb')].map(e => [e.textContent, r(e)]);
+              return { schilder: S.length, namen: T.length, auf: T.filter(([t, a]) => S.some(b => a.left < b.right - 2 && a.right > b.left + 2 && a.top < b.bottom - 3 && a.bottom > b.top + 3)).map(q => q[0]) }; })()""")
+            ck('the plan with a house chosen: its distances stand free, the names of the site keep clear of them', v['schilder'] >= 2 and v['namen'] >= 3 and v['auf'] == [], json.dumps(v, ensure_ascii=False))
             # in the plan: the plan as a drawing, with its scale and its sources
             E("GG.waehle(null); GG.ansicht('plan', { ganz: true })"); lande()
             pg.keyboard.press('g'); settle(4); time.sleep(0.3); pl = J("Object.keys(MN.teile())"); bild('13_plan_nur')
