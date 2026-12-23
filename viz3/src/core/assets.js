@@ -868,19 +868,26 @@ float raumE( vec3 b, vec3 n ) { float l = min( 0.999, length( b ) + 1e-4 ), e = 
   return a + ( 1.0 - a ) * ( e + 1.0 ) * pow( max( 1e-4, 0.5 + 0.5 * dot( b, n ) / l ), e ); }\n`;
 const RAUM_GLSL = `
        float rlH = 0.0;
-       if ( uRLK.x > 0.5 ) { vec3 rt = ( uRL * vec4( vSVW, 1.0 ) ).xyz;
+       if ( uRLK.x > 0.5 ) {
+         // (read 7 cm before the face: a wall's inner side gets the room's light, its outer side the garden's, however thin it is; RAUMREIN.VOR)
+         vec3 rN = normalize( inverseTransformDirection( geometryNormal, viewMatrix ) ), rt = ( uRL * vec4( vSVW + rN * 0.07, 1.0 ) ).xyz;
          if ( all( greaterThan( rt, vec3( 0.0 ) ) ) && all( lessThan( rt, vec3( 1.0 ) ) ) ) {
-           vec4 rA = textureLod( uGIA, rt, 0.0 ); rlH = smoothstep( 0.5, 0.53, rA.a );
+           vec4 rA = textureLod( uGIA, rt, 0.0 ); rlH = smoothstep( 0.494, 0.512, rA.a );
            if ( rlH > 0.0 ) {
              vec3 rB = textureLod( uGIB, rt, 0.0 ).rgb * 2.0 - 1.0, rE = exp2( mix( vec3( uRLK.y ), vec3( uRLK.z ), rA.rgb ) );
-             vec3 rN = normalize( inverseTransformDirection( geometryNormal, viewMatrix ) );
+             // (curtains, leaves, shades: what is thin and seen from both sides shines when the light stands behind it)
+             #ifdef DOUBLE_SIDED
+               vec3 rF = rE * mix( raumE( rB, rN ), raumE( rB, - rN ), 0.36 );
+             #else
+               vec3 rF = rE * raumE( rB, rN );
+             #endif
              irradiance *= 1.0 - rlH;
              #if defined( RE_IndirectSpecular )
-               iblIrradiance = mix( iblIrradiance, rE * raumE( rB, rN ), rlH );
+               iblIrradiance = mix( iblIrradiance, rF, rlH );
                vec3 rR = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
                radiance *= mix( 1.0, min( 1.0, dot( rE, vec3( 0.2126, 0.7152, 0.0722 ) ) * uRLK.w * raumE( rB, rR ) ), rlH );
              #else
-               irradiance += rE * raumE( rB, rN ) * rlH;
+               irradiance += rF * rlH;
              #endif
            } } }`;
 export function patchSV(m) {

@@ -1,25 +1,60 @@
-# Drinnen: jeder Raum hat sein eigenes Licht (`feat/natur-drinnen`, 23.12.2026)
+# Räume von innen (natur-drinnen, V25)
 
-Falko, 23.12.2026, 05:44: „auch wirklich auf Details und Realismus. Detailverliebtheit ist wirklich enorm wichtig. Natürlich muss es immer noch flüssig laufen.“ – 00:06: „dass man sich
-einfach grundsätzlich wohlfühlen kann“.
+Falko, 23.12.2026: „wesentlich detaillierter … realistisch … dass man sich einfach grundsätzlich wohlfühlen kann“.
 
 ## Was neu ist
 
-- **Tageslicht kommt durch die Fenster.** Bisher beleuchtete der ganze Himmel jedes Ding im Zimmer gleich, nur abgedunkelt. Jetzt ist es vor dem Fenster hell und wird zur Ecke hin dunkler,
-  unter Tisch und Bett ist Schatten, die Fensterwand ist dunkler als die gegenüber, der Rasen draußen hellt die Decke auf, der Holzboden wirft warmes Licht zurück.
-- **Türen und Vorhänge zählen:** Geht eine Tür auf, wird es im Raum heller; zugezogene Vorhänge machen ihn dunkler.
-- **Abends** erhellt jede Lampe den ganzen Raum, nicht nur ihren Lichtkreis: Wände und Decke geben ihr Licht zurück, auch die kleinen Lampen und Kerzen tragen bei.
-- Gilt für Bungalow, Holzhaus, Waschhaus, Wohnwagen, die sechs neuen Häuser und **jeden Raum, den jemand plant und einrichtet** (mit seinen Fenstern, Möbeln, Wand- und Bodenfarben).
+- **Jeder Raum hat sein eigenes Licht.** Es kommt durch Fenster, Türen und Tore herein, wird von Boden, Wänden und Decke zurückgeworfen und nimmt zu den Ecken hin ab.
+  Die Wand mit dem Fenster ist dunkler als die gegenüber, unter Tisch und Sofa liegt Schatten, ein Holzboden färbt die Wand darüber leicht. Gilt für Bungalow, Holzhaus,
+  Waschhaus, Wohnwagen, Garage, Werkstatt, die sechs neuen Häuser und jeden geplanten Raum, den man einrichtet.
+- **Es geht mit:** Tür auf, Vorhang zu, Tor auf, Lampe an, Dämmerung, Schnee auf der Wiese – alles ändert das Licht im Raum.
+- **Abends nie dunkler als vorher.** Ohne Lampe bleiben die Dämmerung der Fenster und ein gleichmäßiges Grundlicht; Lampen kommen obendrauf.
+- **Sonne im Raum:** Fensterrahmen und Sprossen werfen Schatten, das Fensterkreuz liegt auf dem Boden. Scheint die Sonne herein, sieht man ihren Strahl und Staub, der darin tanzt.
+- **Dünner Stoff leuchtet,** wenn Licht dahinter steht (Vorhänge, Blätter).
+- **Böden innen** sind honigfarben statt verwittert grau (Jurte, Schäferwagen, Rundhaus, Baumhaus, Sauna, „Rohe Dielen“): Grau wird Holz nur draußen.
+- **Spuren vom Wohnen** im Bungalow: Stoßkante am Türblatt, Fingerspuren an Griff und Schalter, Ruß über dem Ofen; Wände mit Rollenanstrich. Wohnwagen: leinenartige
+  Platten mit Stoßleisten. Sauna: dunkleres, honigfarbenes Holz.
 
 ## Technik
 
-(erste Fassung, wird ergänzt)
-
-| Datei | Inhalt |
+| Datei | Aufgabe |
 |---|---|
-| `drinnen/raum_rein.js` `RAUMREIN` | rechnet, wie sich Licht in einem Raum verteilt (rein, getestet) |
-| `drinnen/raumlicht.js` `RAUMLICHT` | wählt den Raum, in dem man steht oder in den man sieht, rechnet ihn in Portionen von 4,5 ms je Bild, mischt Himmel, Sonne, Türen, Vorhänge und Lampen |
-| `drinnen/raeume_heute.js`, `raeume_neu.js` | die Räume: Form, Fenster, Möbel, Farben, Lampen |
-| `core/assets.js` `RAUMU` | alle Materialien lesen das Ergebnis; es benutzt die zwei Texturplätze des gebackenen Pavillonlichts, solange man in einem Raum des Gartens ist |
+| `drinnen/raum_rein.js` (`RAUMREIN`, rein) | Raum aus Körpern, Öffnungen und Möbeln → wie viel Licht an jedem Rasterpunkt ankommt und woher; mischt die Quellen zu zwei kleinen 3D-Bildern |
+| `lazy/raumlicht.js` | rechnet das in einem Worker neben der Seite |
+| `drinnen/raumlicht.js` (`RAUMLICHT`) | wählt den Raum, in dem man steht oder in den man hineinsieht (bis 16 m), fragt den Worker, gibt die Bilder an alle Stoffe |
+| `drinnen/raeume_heute.js`, `raeume_neu.js` | die Räume von heute, die neuen Häuser, geplante Räume |
+| `drinnen/sonnenstrahl.js` (`RAUMSTRAHL`) | Sonnenstrahl und Staub |
+| `core/assets.js` (`RAUMU`, `RAUM_GLSL`) | liest die beiden Bilder in jedem Stoff der Seite |
 
-Keine neue Lampe, kein neues Programm, kein Zeichenaufruf. `?noraumlicht` schaltet es zum Vergleich ab.
+- Die beiden Bilder liegen auf den Plätzen des gebackenen Lichts vom Pavillon (`uGIA`, `uGIB`), die im Garten von heute frei sind: **keine neue Textureinheit, keine Lampe, kein
+  Zeichenaufruf, kein neues Shader-Programm** für das Licht.
+- Gelesen wird 7 cm **vor** der Fläche. So gehören Raumecken, Fußleisten, Türblätter und Bilderrahmen zum Raum und die Außenhaut einer dünnen Wand zum Garten.
+- Alles ist linear in den Quellen: Eine Tür, ein Vorhang oder die Dämmerung ändern nur die Mischung, nicht die Lösung.
+- Strahl und Staub sind Flächen, die das echte Sonnenlicht mit seinem Schatten empfangen. Fensterkreuz, Baum und Vorhang formen den Strahl von selbst.
+- Fällt der Worker aus, rechnet die Seite selbst in Scheiben von 4,5 ms. Vergleichen: `?noraumlicht`, `?nostrahl`, `?raumlichthier`.
+
+## Kosten
+
+Gemessen im Prüflauf (Rechner ohne Grafikkarte), Lauf 51266336781:
+
+- Lösen eines Raums im Worker: 7 bis 276 ms, je nach Größe; die Seite wartet nicht darauf.
+- Auf der Seite: mischen entfällt, übertragen werden zweimal 5 bis 25 KB, nur wenn sich am Licht etwas ändert (höchstens fünfmal je Sekunde).
+- Zeichenaufrufe für das Licht: 0. Strahl und Staub: 2, nur solange man im Raum ist und die Sonne hereinscheint.
+
+## Noch offen
+
+- Garage und Halle ab Phase 1 (nicht der Garten von heute) haben kein eigenes Raumlicht.
+- Gewächshäuser und Glasanbauten bewusst ohne: Dort ist der Himmel selbst das Licht.
+- Fass-Sauna: Zwischen den Dauben fallen schmale Sonnenstreifen herein (Schatten der dünnen Hölzer).
+
+## Tests
+
+- `test/unit/natur_drinnen.test.mjs`: Rechenteil, alle Räume von heute, die neuen Häuser, Worker gleich Seite, Sonnenstrahl, Grundlicht am Abend an jeder Wand jedes Raums.
+- `natur_drinnen:heute`, `:neu`, `:geplant`: Bilder mit und ohne (`_ohne`), dazu mittlere Helligkeit und Anteil fast schwarzer Bildpunkte.
+- Geändert in fremden Tests: `test/natur_haeuser.py` – zwei Erwartungen nehmen statt der Lichtauflage auch das Raumlicht an, weil es sie im Raum ersetzt.
+- `fixtures/garten_bauten.json` neu: Fensterrahmen werfen Schatten (Bungalow, Holzhaus, Waschhaus), zwei Spuren im Bungalow, Spuren auf den Türblättern.
+
+## Für den Lead
+
+- `core/assets.js` ist geteilt: Die Stellen sind mit `// v25-drinnen` markiert.
+- Beim Mischen mit anderen Zweigen, die Gebäude ändern: `garten_bauten.json` neu schreiben.
