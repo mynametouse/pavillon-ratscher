@@ -6,7 +6,7 @@
 // BEETE: the kinds of the planner's own beds and meadows (gbau/gb_gruen_arten.js, bewuchs/bw_arten.js beet) by their name in the garden.
 /* prettier-ignore */
 export const GPBLDATEN = {
-  ERST: ['pfluecksalat', 'mangold', 'gruenkohl', 'lauch', 'moehre', 'zwiebel', 'petersilie', 'rhabarber', 'knoblauch'],
+  ERST: ['pfluecksalat', 'mangold', 'gruenkohl', 'lauch', 'moehre', 'zwiebel', 'petersilie', 'rhabarber', 'knoblauch', 'pastinake'], // (pastinake: v27-wissen)
   ART: {
     'apfel-rebella': ['schale', '#e6c65a', 2, 1, 2], 'apfel-rewena': ['schale', '#e6c65a', 2, 1, 2], 'apfel-remo': ['schale', '#e6c65a', 2, 1, 2], 'apfel-topaz': ['schale', '#e6c65a', 2, 1, 2],
     wildapfel: ['schale', '#e6c65a', 2, 1, 2], quitte: ['schale', '#e0b84a', 2, 1, 2],
@@ -38,6 +38,15 @@ export const GPBLDATEN = {
     'wein-venus': ['traube', '#a8b45a', 0, 1, 0], 'wein-regent': ['traube', '#a8b45a', 0, 1, 0], 'kiwibeere-weiki': ['schale', '#5a4a3a', 1, 1, 1], 'kiwibeere-maennlich': ['schale', '#5a4a3a', 1, 1, 1],
     pfluecksalat: ['korb', '#c89a1a', 0, 0, 0], mangold: ['traube', '#8aa05a', 0, 0, 0], gruenkohl: ['kreuz', '#c8a42a', 0, 0, 0], lauch: ['kugel', '#a88ab8', 0, 0, 0], moehre: ['dolde', '#d8d8c0', 0, 0, 0],
     zwiebel: ['kugel', '#c0a0c0', 0, 0, 0], petersilie: ['dolde', '#c8c870', 0, 0, 0], rhabarber: ['rispe', '#d8c890', 0, 0, 0], knoblauch: ['kugel', '#b898b8', 0, 0, 0],
+    // v27-wissen: the new plants of the forest garden
+    'ewiger-kohl': ['kreuz', '#e0cc4a', 0, 0, 0], 'guter-heinrich': ['kaetzchen', '#9aa86a', 0, 0, 0], topinambur: ['korb', '#b8881a', 2, 0, 1], meerrettich: ['kreuz', '#e8e0b0', 1, 0, 1],
+    pastinake: ['dolde', '#c8b83a', 0, 0, 0], 'dicke-bohne': ['falter', '#3a2a34', 1, 2, 2], feuerbohne: ['falter', '#b82a18', 2, 0, 2], winterheckenzwiebel: ['kugel', '#d8d8b8', 1, 0, 2],
+    etagenzwiebel: ['kugel', '#8a4a5a', 0, 0, 0], sauerampfer: ['rispe', '#a04a30', 0, 0, 0], suessdolde: ['dolde', '#e0e4c8', 2, 1, 2], knoblauchsrauke: ['kreuz', '#e8e8c8', 1, 0, 1],
+    brennnessel: ['kaetzchen', '#9aa86a', 0, 0, 0], giersch: ['dolde', '#e4e6d0', 1, 0, 1], pimpinelle: ['kopf', '#8a3a3a', 0, 0, 0], kuemmel: ['dolde', '#e6e2d0', 1, 0, 2],
+    maedesuess: ['rispe', '#efe6c4', 2, 2, 1], rotklee: ['kugel', '#e0a8c0', 2, 1, 2], zaunwicke: ['falter', '#6a4a80', 1, 0, 2], suesslupine: ['aehre', '#3f4f96', 2, 0, 1],
+    gundermann: ['glocke', '#5a4aa8', 1, 0, 2], taubnessel: ['glocke', '#e8e0a8', 1, 0, 2], taglilie: ['lilie', '#e6c85a', 2, 1, 1], funkie: ['glocke', '#e8e0f0', 2, 0, 1],
+    fetthenne: ['dolde', '#a04a5a', 2, 0, 2], lungenkraut: ['glocke', '#b06a9a', 2, 0, 2], schluesselblume: ['glocke', '#d8a82a', 2, 1, 1],
+    straussenfarn: ['kaetzchen', '#6a5a3a', 0, 0, 0],
   },
   // the garden's trees of today (site.js: their kind) – what everyone sees blooming on the plot already; days for about 400 m
   HEUTE: {

@@ -31,8 +31,43 @@ stellt den gemessenen Platz wieder her, „Teilen“ veröffentlicht es für all
 
 - **Ein ergänzter Baum meldete den falschen Platz:** Seit der Garten an seinem echten Platz liegt (V22g), stand der Baum richtig im Bild, aber Ring, Griff und Treffen suchten ihn bis zu zehn Meter daneben (in der alten Zeichnung).
 
+- **Vier Einheitentests** hingen beim Mischen an der ganzen Welt, weil der Bestand sie importierte. `gbau/gb_fernbaum.js` und `gb_fernhaus.js` fragen RATSCHER, WCOL und TREEHIT über `window`, erst beim Aufruf.
+
+## Zahlen
+
+| | V26 | V27a |
+|---|---|---|
+| Aufrufe je Bild im Garten von heute (Garten · Hof · Wiese · Vogelblick · Vogelblick Hof; Lauf 51395078975, derselbe Rechner) | 545 · 326 · 531 · 564 · 598 | 543 · 327 · 530 · 553 · 593 |
+| Netze, die man im Garten von heute sieht (node) | 1.491 bis 1.497 | 1.492 bis 1.497 |
+| Was unter dem Zeiger liegt (node, 18.256 Bäume und alle Häuser, im Mittel) | – | 1 bis 2 ms |
+| 200 Birken setzen | – | 21 ms je Klick, zusammen 32 Netze mehr |
+
+## Läufe
+
+„Gesehen“ heißt: Bilder angesehen, nicht nur grün.
+
+| Lauf | Stand | Was |
+|---|---|---|
+| 51392607454 | 570880736 | Probelauf ohne `arten`: natur_bestand:vogel 33 von 34, gesehen (Baum bei Hubert, am Weg, Strauch, Huberts Werkstatt und Scheune, eine Halle 110 m weit; nach Strg+Z das alte Bild) |
+| 51395078975 | 05820657a (`nachbarn`) | natur_nachbarn 23 von 24, Aufrufe gegen V26, garten_bestand 28 |
+| 51395717688 | 7f2d54f4d | der gemeinsame, 15 Themen: natur_bestand:vogel 34 und :setzen,plan,fuss 35, natur_ordnung 43, garten_bestand 28, garten_grenze 19, garten_griff 75, garten_luftbild 18, garten_richtig 25, natur_fluss:oben 5, v25_haerte:nachbau=schutz 5 (alte Entwürfe Ding für Ding), nachbau=heil+gross+wechsel+speichern+fremd+zwei+tueren 10; v27_menue 26 von 28, garten_bestand2 20 von 22, lage_modi 46 von 48; gesehen |
+| ohne Browser | 81b2b463a (**der Stand von V27a**) | bestand baeume+plan+fuss 125, setzen+arten 37, haeuser 263 von 264, je mit Neustart; tueren; V26 liest einen V27-Plan |
+
+Was rot war, und warum:
+
+- **Programm, behoben:** Esc legte mit der Art in der Hand auch das Luftbild weg; der nächste Zug an einer Krone ging deshalb ins Leere (`menue` 1985da46d: erst die Art, dann die Auswahl, dann das Luftbild).
+- **Test, nachgezogen:** `garten_bestand2` kannte sieben Baumarten statt 46. Vier Modelle in Huberts Werkstatt (Werkzeugkisten, Regenfass, Kanister) haben nach dem ersten Verschieben einen genaueren, gedrehten Kollider statt des
+  umschließenden; der Vergleich verlangte dieselben Zahlen.
+- **Schon in V26 so, noch offen** (`lage_modi` lief zuletzt mit V22g): Der Traktor bleibt auf der geraden Spur durchs Tor am Pfosten des Carports hängen. Ein Weg des Bauerngartens endet auf einem langsamen Rechner im Unterstand der Werkstatt.
+
 ## Prüfen
 
 - **Ohne Browser:** `viz3/test/nachbau/bestand.mjs` (Verträge mit echten Mausdrücken, danach die Seite neu gestartet mit dem Gespeicherten), `fernbaum.mjs`, `nachbarn.mjs`, `arten.mjs`. Auf einem Rechner ohne die Geodaten `PAV_MEHR=<Ordner mit geo/>` davor,
   sonst stehen dort weder Bäume noch Häuser.
 - **Im Browser:** `natur_bestand` (vogel, setzen, plan, fuss; Bilder vorher und nachher), dazu `natur_ferne`, `natur_nachbarn`, `v27_menue` der Themen.
+
+## Offen
+
+- **Traktor und Carport, Weg im Unterstand:** siehe Läufe, beides älter als V27.
+- **Bäume, die andere Teile der Welt selbst zeichnen,** haben keine Nummer: der Wald an der Klinge, die Linden im Dorfkern, Stadtgrün. Ein Baum, der von weit draußen näher als 100 m rückt, bleibt eine gezeichnete Karte.
+- **Blüten und Früchte der gesetzten Bäume** (`arten` 12bb4166a) kommen mit V27b.

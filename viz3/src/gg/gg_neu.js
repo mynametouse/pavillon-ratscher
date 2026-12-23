@@ -65,13 +65,13 @@ export const GGNEU = (() => {
     {
       name: 'Bäume, die schon dastehen',
       satz: 'Birke, Kopfweide, alter Apfel: Art wählen und hinklicken',
-      bild: () => karte('pflanze', 'winterlinde'),
+      bild: () => BASE + 'natur/neu_baeume.jpg',
       hin: GG => GG.bibliothek.zeige('bestand', 'Bäume von heute', 'bestandsbaum'),
     },
     {
       name: 'Auch bei den Nachbarn',
       satz: 'Werkstatt, Schuppen, Haus: anklicken und zurechtrücken',
-      bild: () => karte('bestand', 'werkstatt'),
+      bild: () => BASE + 'natur/neu_nachbarn.jpg',
       hin: regal('bestand', 'Nachbarn'),
     },
     {
