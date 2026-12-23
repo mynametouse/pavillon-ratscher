@@ -961,7 +961,8 @@ export const GBREGELN = (() => {
             );
         }
       }
-      if (dk && B.facts.dach > 0) {
+      // (natur-haeuser: a round or bent roof has no one pitch; those houses say themselves what theirs needs)
+      if (dk && B.facts.dach > 0 && !(GBKAT.typ(it.typ) || {}).ganz) {
         // (echt-bauen passung: a winter garden's roof may be of translucent panels – those are tight from 5° on)
         if (it.typ === 'anbau-wintergarten' && o.wgdach !== 'vsg' && neigIst >= 5 && neigIst < dk.min)
           add(
@@ -1188,6 +1189,8 @@ export const GBREGELN = (() => {
               : 'Die offene Seite nach Südost bis Süd drehen; im Schatten und bei Wetterseite bleibt es leer.'
           );
       }
+      // natur-haeuser: what a building of a file of its own has to say (B.rat: [[lvl, k, text, grund] …])
+      if (B.rat) for (const [lvl, k, text, grund] of B.rat(it)) add(it.id, lvl, k, text, grund);
       // ---- the tub: water, heating, emptying ----
       if (B.extra && B.extra.liter)
         add(

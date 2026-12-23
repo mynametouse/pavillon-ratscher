@@ -29,6 +29,7 @@ import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles 
 import { GBSPASS } from './gb_spass.js'; // natur-spass: shapes of its own (a pumpkin, a sail)
 import { GBSPFORM } from './gb_spass_form.js'; // natur-spass: timber with broken edges, peeled trunks
 import { GBSPSTOFF } from './gb_spass_stoff.js'; // natur-spass
+import { HSTOFF } from './gb_haus_stoff.js'; // natur-haeuser
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 import { GBLINBILD } from './gb_linie_bild.js'; // natur-linien: hedges, fences, walls along a curve
@@ -529,6 +530,9 @@ export const GB3D = (() => {
     const nb = GBB3D.mat(key, o, GBKAT.FARBEN.find(f => f.id === o.farbe) || GBKAT.FARBEN[0], MC); // natur-budget: cladding by its wood, copper …
     if (nb) return nb;
     const F = GBKAT.FARBEN.find(f => f.id === o.farbe) || GBKAT.FARBEN[0];
+    // natur-haeuser: shutters, wheels, cloth … – the garden's own materials in other tints (gbau/gb_haus_stoff.js)
+    const hs = HSTOFF.von(key, F);
+    if (hs) return MC[hs.k] || (MC[hs.k] = hs.mach({ THREE, MAT, SM, P, boardMat, pbrMat, korn, dimIndoor, onGround }));
     const k = key === 'fassV' || key === 'fassH' || key === 'trim' ? key + ':' + F.id : key;
     if (MC[k]) return MC[k];
     let m;
@@ -740,7 +744,7 @@ export const GB3D = (() => {
       g = GBWEG3D.netz(p); // natur-wege: a free surface (gb_bau.js K.netz)
     } else if (p.t === 'stein') {
       // echt-bauen gelaende: a stone of a wall, a step, a slab – its triangles come from gb_gelaende.js
-      const n = GBGEL.netz(p);
+      const n = p.netz || GBGEL.netz(p); // natur-haeuser: a shape that brings its triangles along (gbau/gb_haus_kit.js)
       g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(n.pos, 3));
       g.setAttribute('normal', new THREE.BufferAttribute(n.nor, 3));
@@ -1072,6 +1076,7 @@ export const GB3D = (() => {
     'teich-frei',
   ]);
   for (const T of GBKAT.TYPEN) if (T.flora) PFL.add(T.id); // natur-bach
+  PFL.add('rundhaus'); // natur-haeuser: herbs on its roof
   const keyOf = it =>
     it.typ +
     (it.o && it.o.qLaden ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') + // natur-budget: a house with flower boxes
@@ -1219,7 +1224,7 @@ export const GB3D = (() => {
     for (const k of L.doors) {
       const d = DOORS[k];
       if (d) {
-        scene.remove(d.group);
+        scene.remove(d.halter || d.group); // natur-haeuser: a sliding leaf hangs in its holder
         d.group.traverse(o => {
           if (o.isMesh && o.geometry) o.geometry.dispose();
         });
@@ -1228,6 +1233,48 @@ export const GB3D = (() => {
     }
     L.doors = [];
   }
+  // natur-haeuser: a leaf from parts (d.teile, in the leaf's own frame: x from the hinge, y across, z up) – a wagon's door, a round one
+  function ausTeilen(teile, o) {
+    const by = new Map(),
+      G = new THREE.Group();
+    for (const p of teile) {
+      if (!by.has(p.m)) by.set(p.m, []);
+      by.get(p.m).push(geoOf(p));
+    }
+    for (const [m, L] of by) {
+      const g = L.length > 1 ? BufferGeometryUtils.mergeGeometries(L, false) : L[0];
+      if (L.length > 1) for (const q of L) q.dispose();
+      const me = new THREE.Mesh(g, mat(m, o));
+      me.castShadow = me.receiveShadow = m !== 'glas';
+      if (m === 'glas') me.renderOrder = 2;
+      G.add(me);
+    }
+    return G;
+  }
+  // … a leaf that slides along its wall by d.schiebt metres: it moves along the x axis of a holder of its own (game/walkable.js poseDoor), offen:
+  // it stands open at first
+  function schieben(D, d, r, hx, hy, a, gz) {
+    const O = new THREE.Group(),
+      g = D.group;
+    O.position.copy(V(hx, hy, gz + d.z0));
+    O.rotation.y = Math.atan2(a[1], a[0]);
+    scene.remove(g);
+    g.position.set(d.offen ? d.schiebt : 0, 0, 0);
+    g.rotation.y = 0;
+    O.add(g);
+    scene.add(O);
+    Object.assign(D, {
+      kind: 'slide',
+      halter: O,
+      x0: 0,
+      x1: d.schiebt,
+      t: d.offen ? 1 : 0,
+      target: d.offen ? 1 : 0,
+      box: [0, d.w, -0.03, 0.03, gz + d.z0, gz + d.z1],
+      fr: { cx: hx, cy: hy, c: a[0], s: a[1] },
+    });
+  }
+  // natur-haeuser end
   function makeDoors(L) {
     dropDoors(L);
     const o = L.B.o,
@@ -1235,13 +1282,15 @@ export const GB3D = (() => {
     for (const d of L.B.doors) {
       const key = 'gbau:' + L.it.id + ':' + d.key,
         h = d.z1 - d.z0,
-        leaf = d.ln
-          ? GBLINBILD.torblatt(d, m => mat(m, o)) // natur-linien: … in the make of its fence
-          : d.tor
-            ? torLeaf(d.w, h, o, d.dir) // garten-zaeune (V21e): a gate's leaf of pales
-            : d.glass
-              ? glassLeaf(d.w, h)
-              : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
+        leaf = d.teile // natur-haeuser
+          ? ausTeilen(d.teile, o)
+          : d.ln
+            ? GBLINBILD.torblatt(d, m => mat(m, o)) // natur-linien: … in the make of its fence
+            : d.tor
+              ? torLeaf(d.w, h, o, d.dir) // garten-zaeune (V21e): a gate's leaf of pales
+              : d.glass
+                ? glassLeaf(d.w, h)
+                : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
         [hx, hy] = toSite(r, d.x, d.y),
         rt = d.dreh ? gedreht(r, { x: d.x, y: d.y, w: d.dreh }) : r, // natur-linien: a gate somewhere along a curve
         a = [d.dir * rt.c, d.dir * rt.s],
@@ -1257,7 +1306,8 @@ export const GB3D = (() => {
         z1: gz + d.z1,
         thick: 0.06,
       });
-      D.label = d.tor ? 'Tor' : 'Tür';
+      if (d.schiebt) schieben(D, d, r, hx, hy, a, L.gz); // natur-haeuser
+      D.label = d.tor ? 'Tor' : d.name || 'Tür'; // natur-haeuser: d.name
       D.gbau = L.it.id;
       if (!d.tor && (o.qEisen || o.qSprossen || o.qHolz || o.budget)) GBB3D.tuer(leaf, d, h, o, k => mat(k, o)); // natur-budget: ledges, smith's ironwork, glazing bars
       L.doors.push(key);
@@ -1292,6 +1342,7 @@ export const GB3D = (() => {
       group.add(m);
     }
     if (window.GBECHT && window.GBECHT.sitz) window.GBECHT.sitz(group, B); // garten-echt: the thing's soft shade on the ground
+    if (B.licht && window.HSCHEIN) window.HSCHEIN.an(group, B, it.id, G.list); // natur-haeuser: its lamps light its rooms in the evening
     scene.add(group);
     const L = { it: Object.assign({}, it, { o: Object.assign({}, it.o) }), key, B, group, doors: [], tris: G.tris };
     if (own) L.own = G.list.map(e => ({ g: e.g, m: e.m, base: e.g.attributes.position.array.slice() }));
@@ -1310,6 +1361,7 @@ export const GB3D = (() => {
     bare(L, false);
     scene.remove(L.group);
     if (window.GBECHT && window.GBECHT.weg) window.GBECHT.weg(L.group); // garten-echt: … and its geometry given back
+    if (window.HSCHEIN) window.HSCHEIN.weg(L.group); // natur-haeuser
     if (L.own) for (const e of L.own) e.g.dispose();
     else release(L.key);
     LIVE.delete(id);

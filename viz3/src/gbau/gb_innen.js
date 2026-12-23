@@ -19,6 +19,7 @@
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GGDATEN } from '../gg/gg_dinge_daten.js';
+import { HKIT } from './gb_haus_kit.js'; // natur-haeuser
 
 export const GBINNEN = (() => {
   const rad = d => (d * Math.PI) / 180,
@@ -47,6 +48,7 @@ export const GBINNEN = (() => {
   ];
   const EIGEN_BY = new Map(EIGEN.map(d => [d.id, d]));
   const ding = id => GGDATEN.byId.get(id) || EIGEN_BY.get(id) || null;
+  HKIT.DINGE.finde = ding; // natur-haeuser: the houses with a file of their own load earlier
   // the parts of an own thing in its frame (origin at the base centre, front +y, z up) – the part format of gbau/gb_bau.js
   function teile(id) {
     const P = [],
@@ -760,7 +762,10 @@ export const GBINNEN = (() => {
     if (R.ofen && !aufVer) {
       const o = R.ofen.r,
         a = rectDist(h, o),
-        vorn = [o[0] - 0.3, o[1] + 0.3, o[2] - OFEN_VORN, o[2]];
+        A = R.ofen.auf || [0, -1], // natur-haeuser: the way its door looks (a sauna's to the back)
+        vorn = A[0]
+          ? [A[0] > 0 ? o[1] : o[0] - OFEN_VORN, A[0] > 0 ? o[1] + OFEN_VORN : o[0], o[2] - 0.3, o[3] + 0.3]
+          : [o[0] - 0.3, o[1] + 0.3, A[1] > 0 ? o[3] : o[2] - OFEN_VORN, A[1] > 0 ? o[3] + OFEN_VORN : o[2]];
       if (a < OFEN_ABSTAND - 0.005)
         add(
           'warn',

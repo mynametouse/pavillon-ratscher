@@ -48,6 +48,7 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
       }
     } else assert.ok(VORLAGE.includes(T.id) ? B.foot.klasse > 0 : T.id === 'wildhecke' ? B.foot.straeucher.length > 2 : B.parts.length > (T.fl ? 7 : klein ? 9 : 30), T.id + ' parts');
     for (const p of B.parts) assert.ok(nums(p).length && nums(p).every(Number.isFinite), T.id + ' finite ' + JSON.stringify(p).slice(0, 120));
+    if (T.ganz) continue; // (natur-haeuser: a wagon, a yurt, a tree house have an envelope of their own – natur_haeuser.test.mjs holds it)
     // nothing far outside: footprint plus overhang, porch and the rain barrel; nothing above the ridge but the sauna's flue
     const lim = Math.max(o.w, o.d) / 2 + (o.veranda || 0) + o.ueb + 1.2;
     for (const p of B.parts)

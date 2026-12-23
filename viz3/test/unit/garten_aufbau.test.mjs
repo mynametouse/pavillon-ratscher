@@ -106,7 +106,8 @@ test('houses and open buildings: the phases a carpenter builds in, small things 
 });
 
 test('what carries stands before what it carries: foundations, floor, frame with the porch posts, rafters, roofing, façade, furnishing', () => {
-  for (const T of GBKAT.TYPEN.filter(T => T.kind === 'haus'))
+  // (natur-haeuser: !T.ganz – a wagon, a yurt, a round house have no such frame; natur_haeuser.test.mjs holds their rules)
+  for (const T of GBKAT.TYPEN.filter(T => T.kind === 'haus' && !T.ganz))
     for (const o of variants(T)) {
       const B = GBBAU.build(T.id, o),
         tag = T.id + ' ' + JSON.stringify(o) + ': ',

@@ -9,6 +9,7 @@ import { GBKETTE } from './gb_kette.js'; // natur-aussen
 import { GBUFER } from './gb_bachufer.js'; // natur-bach
 import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
 import { GBSPASS } from './gb_spass.js'; // natur-spass
+import { hausPreis } from './gb_mehr_haeuser.js'; // natur-haeuser
 export const GBLISTE = (() => {
   const de = (v, n = 1) => v.toFixed(n).replace('.', ',');
   const eur = v => Math.round(v / 10) * 10;
@@ -81,6 +82,8 @@ export const GBLISTE = (() => {
     const nb = GBBDAT.preis(r, o); // natur-budget: the cladding by its wood, base, copper, shutters …
     if (nb) return nb;
     const b = r.bez;
+    const hp = hausPreis(b); // natur-haeuser: wheels, felt, stoves …
+    if (hp) return [r.m2 * hp[0], hp[1]];
     if (r.kat === 'Fundament') {
       const nl = GBLASTBAU.preis(r); // natur-last
       if (nl) return nl;
@@ -317,11 +320,13 @@ export const GBLISTE = (() => {
             r.m2 *
             (r.bez.startsWith('Lärchenbohlen')
               ? 0.04
-              : r.bez.startsWith('Rindenmulch')
-                ? 0
-                : /^(Terrassend|D)ielen/.test(r.bez) || r.kat === 'Veranda'
-                  ? 0.027
-                  : 0.02);
+              : /^(Dauben|Stirnwände)/.test(r.bez) // natur-haeuser: the barrel's staves and ends
+                ? 0.043
+                : r.bez.startsWith('Rindenmulch')
+                  ? 0
+                  : /^(Terrassend|D)ielen/.test(r.bez) || r.kat === 'Veranda'
+                    ? 0.027
+                    : 0.02);
       } else restEur += e;
     }
     const klein = (holzEur + restEur) * PREIS.kleinteile,

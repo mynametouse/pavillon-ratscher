@@ -527,11 +527,13 @@ export const GBAUFBAU = (() => {
               : b.startsWith('Dielen')
                 ? 0.027
                 : 0
-            : r.kat === 'Veranda' || (/^(Boden|Material)$/.test(r.kat) && /^(Terrassend|D)ielen/.test(b)) // (natur-spass: the kit's decks too)
-              ? 0.027
-              : r.kat === 'Wände' || (r.kat === 'Dach' && b.startsWith('Dachschalung'))
-                ? 0.02
-                : 0;
+            : /^(Dauben|Stirnwände)/.test(b) // natur-haeuser: the barrel's staves and ends
+              ? 0.043
+              : r.kat === 'Veranda' || (/^(Boden|Material)$/.test(r.kat) && /^(Terrassend|D)ielen/.test(b)) // (natur-spass: the kit's decks too)
+                ? 0.027
+                : r.kat === 'Wände' || (r.kat === 'Dach' && b.startsWith('Dachschalung'))
+                  ? 0.02
+                  : 0;
       if (dicke) out.push({ kat: r.kat, bez: b, m2: r.m2, dicke, m3: r.m2 * dicke });
     }
     return out;
