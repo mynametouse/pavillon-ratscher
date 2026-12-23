@@ -472,7 +472,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           id: d.key,
           sel: ['heute', id],
           name: d.name,
-          ...(nb && { such: 'nachbar nachbarn nebenan bestand haus gebaeude grundstueck' }),
+          ...(nb && { such: 'nebenan bestand haus gebaeude grundstueck', frage: ['nachbar', 'nebenan'] }),
           bild:
             bild('heute', id) ||
             `<svg viewBox="0 0 64 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7"${d.weg ? ' stroke-dasharray="3 3"' : ''}>${HEUTE_SVG[d.art] || HEUTE_SVG.ding}<line x1="6" y1="39.6" x2="58" y2="39.6" stroke-width="1.2"/></svg>`,
@@ -498,19 +498,6 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
       }
       // garten-bestand: the trees of today in the garden – chosen, one can be felled in the draft (v27-menue: every tree one sees can be taken hold of where it
       // stands; nineteen cards „Laubbaum“ do not say which is which – only what this draft has felled stays here, to stand again)
-      if (window.GGLUFT)
-        out.push({
-          id: 'baum-luft',
-          art: 'weg',
-          name: 'Bäume umsetzen',
-          bild: BASE + 'luftbild/garten.jpg',
-          zeile: 'mit dem Luftbild daneben',
-          text: 'Das Luftbild unter den Plan legen: Jede Krone lässt sich an ihren echten Platz ziehen, auch bei den Nachbarn.',
-          such: 'baum umsetzen verschieben versetzen richtigstellen bestand bestehend luftbild krone',
-          gruppe: 'Bäume von heute',
-          an: () => !!window.GGLUFT.nurBaeume,
-          klick: () => window.GGLUFT.oeffne('baum'),
-        });
       for (const b of window.GGBEST ? GGBEST.baeume().filter(q => q.weg) : [])
         out.push({
           id: 'baum' + b.idx,
@@ -525,18 +512,24 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
       // garten-bestand2: „Hier steht ein Baum“ (the kinds of a tree the model lacks, to set) and what was put right (gg/gg_bestand.js)
       if (window.GGBEST && GGBEST.regal) {
         const L = GGBEST.regal(),
+          stehen = GGBEST.baeume().filter(b => !b.weg && !b.fehlt).length,
           richtig = L.filter(e => e.art === 'richtig');
         // v27-menue: the kinds of a tree that stands already are one card with parts; of a long list of corrections the last ones, and how many more there are
         for (const e of L)
           if (e.art === 'heutebaum') {
-            const A = GBBESTREIN.ARTEN[e.id] || {};
+            const A = GBBESTREIN.ARTEN[e.id] || {},
+              pf = A.pflanze && GPLAN.data && GPLAN.data.db && GPLAN.data.db.byId.get(A.pflanze); // („Hasel“ is „Haselnuss“ among the plants)
             out.push(
               Object.assign({}, e, {
                 teil: GGFAM.TEILE[A.gruppe] ? A.gruppe : 'laub',
                 kurz: A.kurz || '',
-                such: [e.such, A.such, 'baum setzen ergaenzen fehlt steht schon da vorhanden bestehend bestand heute']
-                  .filter(Boolean)
-                  .join(' '),
+                zaehlt: stehen,
+                auch: (pf && pf.name) || '',
+                such: [e.such, A.such, pf && pf.name, 'steht schon da vorhanden heute'].filter(Boolean).join(' '),
+                // (asked for as a whole: the card, not one kind of it)
+                ...(e === L[0] && {
+                  frage: ['baum setz', 'baume setz', 'baum fehlt', 'baum erganz', 'baum hinzu', 'bestand', 'bestehend'],
+                }),
               })
             );
           } else if (e.art !== 'richtig') out.push(e);
@@ -545,6 +538,28 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           zeig[zeig.length - 1] = Object.assign({}, zeig[zeig.length - 1], { rest: richtig.length - zeig.length });
         out.push(...zeig);
       }
+      if (window.GGLUFT)
+        out.push({
+          id: 'baum-luft',
+          art: 'weg',
+          name: 'Bäume umsetzen',
+          bild: BASE + 'luftbild/garten.jpg',
+          zeile: 'mit dem Luftbild daneben',
+          text: 'Das Luftbild unter den Plan legen: Jede Krone lässt sich an ihren echten Platz ziehen, auch bei den Nachbarn.',
+          such: 'versetzen richtigstellen bestand bestehend luftbild krone nachbar',
+          frage: [
+            'bestand',
+            'baum umsetz',
+            'baume umsetz',
+            'baum verschieb',
+            'baume verschieb',
+            'baum versetz',
+            'baume versetz',
+          ],
+          gruppe: 'Bäume von heute',
+          an: () => !!window.GGLUFT.nurBaeume,
+          klick: () => window.GGLUFT.oeffne('baum'),
+        });
       return out;
     },
   });
@@ -681,7 +696,11 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
       )
       .join('')}</div>`;
   // how many there are in a group: its cards, and those of a long list that are not drawn; a family that is a group of its own counts by its kinds
-  const zahl = g => g.karten.reduce((s, e) => s + 1 + (e.rest || 0), 0);
+  // (v27-menue: „Bäume von heute“ counts the trees that stand there, not its cards)
+  const zahl = g => {
+    const z = g.karten.find(e => Number.isFinite(e.zaehlt));
+    return z ? z.zaehlt : g.karten.reduce((s, e) => s + 1 + (e.rest || 0), 0);
+  };
   // the heading of a group; with a picture it is a tile of the table of contents
   const ueber = (g, auf, kachel, zurueck) => {
     const t = GGORD.TITEL[g.name],
@@ -765,8 +784,13 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
       if (da.has(f)) continue;
       da.add(f);
       const A = L.filter(k => GGFAM.von(k) === f),
-        // (v27-menue: a tree that stands already is meant as a kind only when a kind was named – „Birke“, not „Baum setzen“, „Bestand“)
-        genannt = !f.alle || w.split(/[^a-z0-9]+/).some(x => x.length > 2 && GGORD.norm(e.name).includes(x)),
+        // (v27-menue: a tree that stands already is meant as a kind only when a kind was named – „Birke“, „Haselnuss“, not „Baum setzen“, „Bestand“)
+        allgemein = GGORD.norm(f.name),
+        genannt =
+          !f.alle ||
+          w
+            .split(/[^a-z0-9]+/)
+            .some(x => x.length > 2 && !allgemein.includes(x) && GGORD.norm([e.name, e.auch].join(' ')).includes(x)),
         art = GGORD.norm(f.name).startsWith(w) || !genannt,
         k = GGFAM.karte(f, A, art ? wahl(f) : GGFAM.key(e));
       if (k.fam) k.gesucht = !art;
@@ -777,21 +801,25 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
   }
   function gefunden(q) {
     const T = (GG.funktionen ? GG.funktionen() : []).filter(f => f.name),
-      tt = GGORD.finde(q, T),
+      tt = GGORD.finde(q, T, { werk: true }),
       L = vorrat(),
       r = GGORD.finde(q, L),
       // a tool only when it is really meant: one found by a slip of the finger gives way to cards
-      tun = tt.statt && r.treffer.length && !r.statt ? [] : tt.treffer.slice(0, 4).map(i => T[i]);
+      tun = (tt.statt && r.treffer.length && !r.statt) || r.genau ? [] : tt.treffer.slice(0, 4).map(i => T[i]);
     // (what is made of one's own trunk stands with its kind; asked for as a whole it comes with its question „Was wird aus diesem Stamm?“)
     let h = q === GGORD.ZIEL.stamm.suche ? kopfVon(regal('stamm')) : '';
     if (r.statt || (!r.treffer.length && tt.statt))
       h += `<p class="gg-leise">Gemeint ist wohl „${esc(r.statt || tt.statt)}“:</p>`;
+    let w = '';
     if (tun.length) {
-      h += '<h5 class="gg-mono">Werkzeuge</h5><div class="gg-fund">';
+      w += '<h5 class="gg-mono">Werkzeuge</h5><div class="gg-fund">';
       for (const t of tun)
-        h += `<button type="button" class="gg-fk" data-fund="${B.tun.push(t) - 1}">${t.bild || ''}<span><b>${esc(t.name)}</b><small>${esc(t.satz || '')}</small></span></button>`;
-      h += '</div>';
+        w += `<button type="button" class="gg-fk" data-fund="${B.tun.push(t) - 1}">${t.bild || ''}<span><b>${esc(t.name)}</b><small>${esc(t.satz || '')}</small></span></button>`;
+      w += '</div>';
     }
+    // (v27-menue: a tool that only knows the word stands below the cards that have it in their name – „Eiche“ is a tree first, then a wood of the workshop)
+    const hinten = !!w && r.guete < 3 && tt.guete >= 3;
+    if (!hinten) h += w;
     const M = new Map();
     for (const e of zusammen(q, L, r.treffer)) {
       const f = e.platz.fach;
@@ -814,6 +842,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
     }
     for (const [f, K] of M)
       h += `<h5 class="gg-mono">${esc(GGORD.fach(f).titel)}</h5><div class="gg-grid">${gitter(K)}</div>`;
+    if (hinten) h += w;
     if (!h) h = `<p class="gg-leise">Nichts gefunden für „${esc(q)}“.</p>`;
     return { html: h, art: '', n: 0 };
   }

@@ -45,3 +45,27 @@ test('the shelf „Heute“: trees first, then the buildings, small things, the 
   // the name of before still opens the right one (stored places, links in texts)
   assert.equal(GGORD.gruppe('heute', 'Hier steht ein Baum'), 'Bäume von heute');
 });
+
+test('the search: asked for in so many words the card itself comes first; a tool is meant by a word that begins or ends one of its own', () => {
+  const L = [
+      { name: 'Apfel ‚Topaz‘', such: 'baum obst', text: 'zum Setzen im Herbst' },
+      { name: 'Baum, der schon da steht', such: 'laubbaum birke', frage: ['baum setz', 'bestand'] },
+      { name: 'Huberts Werkstatt', frage: ['nachbar', 'nebenan'] },
+      { name: 'Nachbarschaftsbank' },
+    ],
+    f = q => GGORD.finde(q, L).treffer.map(i => L[i].name);
+  assert.equal(f('Baum setzen')[0], 'Baum, der schon da steht');
+  assert.equal(f('Bestandsbaum')[0], 'Baum, der schon da steht');
+  assert.equal(GGORD.finde('Baum setzen', L).genau, true);
+  assert.equal(f('Nachbarn')[0], 'Huberts Werkstatt');
+  assert.equal(f('Hubert')[0], 'Huberts Werkstatt');
+  // (half a word is not yet a question)
+  assert.equal(GGORD.finde('Bau', L).genau, undefined);
+  const T = Object.entries(GGORD.REITER)
+      .concat(Object.entries(GGORD.WERKZEUG))
+      .map(([id, w]) => ({ id, name: w.name, such: w.such, text: w.satz })),
+    t = q => GGORD.finde(q, T, { werk: true }).treffer.map(i => T[i].name);
+  // (oak is a wood of the workshop as well, but no word inside „Vergleichen“)
+  assert.ok(!t('Eiche').some(n => /vergleich/i.test(n)));
+  assert.ok(t('Luftbild').length >= 1 && t('Messen').length >= 1);
+});

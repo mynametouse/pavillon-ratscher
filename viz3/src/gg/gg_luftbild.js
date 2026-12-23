@@ -186,7 +186,13 @@ export const GGLUFT = (() => {
     if (Q.length < 4) return null;
     const X = Q.map(q => q[0]),
       Y = Q.map(q => q[1]);
-    return [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)];
+    // (at most the picture: beyond it the wood has thousands)
+    return [
+      Math.max(X0, Math.min(...X)),
+      Math.min(X1, Math.max(...X)),
+      Math.max(Y0, Math.min(...Y)),
+      Math.min(Y1, Math.max(...Y)),
+    ];
   }
   function kronen(pr) {
     const nur = U.was === 'baum',
