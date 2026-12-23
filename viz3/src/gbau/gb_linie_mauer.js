@@ -1087,7 +1087,7 @@ export const LINIENMAUER = W => {
       S = STEINE[o.stein] || STEINE[M.stein],
       wall = o.mauer === 'friesen',
       F = wall || S.rund ? STEINE.feld : S,
-      Wg = linie(o.f, 0.1, o.skizze ? null : o.an),
+      Wg = linie(o.f, 0.1, o.skizze ? null : o.stoss),
       T = Math.max(dick(o), Math.min(o.f.b, 1.6)),
       an = Math.min(M.an, (T * 0.36) / o.h),
       H = o.h - M.deck,

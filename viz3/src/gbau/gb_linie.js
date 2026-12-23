@@ -1180,7 +1180,7 @@ export const GBLINIE = (() => {
   // the whole fence: the way, its posts and fields, the nets into the list of parts, what stops the walker, the gate
   function zaun(K, T0, o, B) {
     const Z = ZAEUNE[o.zaun] || ZAEUNE.kastanie,
-      an = o.skizze ? null : o.an,
+      an = o.skizze ? null : o.stoss,
       W = linie(o.f, 0.1, an),
       hatTor = Number.isFinite(o.tor) && W.G > 2.2,
       tw = o.torw || 1,
@@ -2169,7 +2169,7 @@ export const GBLINIE = (() => {
   });
   function hecke(K, T0, o, B) {
     const H = HECKEN[o.hecke] || HECKEN.schnitt,
-      an = o.skizze ? null : o.an,
+      an = o.skizze ? null : o.stoss,
       W = linie(o.f, 0.1, an),
       hatTor = Number.isFinite(o.tor) && W.G > 2.2,
       tw = (o.torw || 1) + 0.1,
@@ -2509,9 +2509,9 @@ export const GBLINIE = (() => {
     else delete r.tor;
     r.torw = Number.isFinite(o.torw) ? r2(clamp(o.torw, 0.8, 1.6)) : tw.def;
     // how its ends meet others: worked out (gb_linie_stoss.js), never chosen
-    const an = anRein(o.an);
-    if (an) r.an = an;
-    else delete r.an;
+    const an = anRein(o.stoss);
+    if (an) r.stoss = an;
+    else delete r.stoss;
   }
   const wahlVon = (L, o = {}) =>
     Object.entries(L).map(([id, z]) => Object.assign({ id, name: z.name, text: z.text }, o));
