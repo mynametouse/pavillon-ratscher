@@ -52,7 +52,7 @@ export const FBAHN = (() => {
       nr: M.NR.fase,
       name: 'Fasenfräser',
       mass: '45°',
-      r: 14,
+      r: 15,
       schaft: 8,
       schneiden: 2,
       rpm: 15000,
@@ -384,7 +384,7 @@ export const FBAHN = (() => {
     }
     // ---- the first side
     hand('mensch', 'einlegen', 16, 'Rohling in die Ecke legen', 'Links und vorn fest an den Anschlag schieben.');
-    hand('spannen', 'spannen-A', 12, 'Spanner anziehen', 'Einer rechts, einer hinten. Sie drücken nur von der Seite.', {
+    hand('spannen', 'spannen-A', 12, 'Spanner anziehen', 'Erst rechts, dann hinten. Sie drücken nur von der Seite.', {
       platz: 0,
     });
     if (taster) bahn('tasten', 'A', 'taster', tasten(B), 'Taster misst das Brett', { messen: true });
