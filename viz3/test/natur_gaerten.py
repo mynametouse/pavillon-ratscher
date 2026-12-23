@@ -12,7 +12,7 @@ NUR = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a]
 OUT = lib.out('natur_gaerten')
 KARTEN = os.path.join(OUT, 'karten'); os.makedirs(KARTEN, exist_ok=True)
 ck = lib.Checks('natur_gaerten')
-MIT_DEM_DING = {'aussenbereich', 'ofen', 'feuer-regel', 'frost'}
+MIT_DEM_DING = {'aussenbereich', 'ofen', 'feuer-regel', 'frost', 'ufer-frei', 'wagen-recht', 'baumhaus-fall'}  # (notes that come with a thing itself, as in gb_ideen.js ERLAUBT)
 PFL_MIT = {'frost', 'boden', 'schutz'}
 T0 = time.time()
 HELP = r"""window.NG = {

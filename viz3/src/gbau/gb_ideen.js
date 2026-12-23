@@ -3955,7 +3955,7 @@ export const GBIDEEN = (() => {
   // ------------------------------------------------------------- checking -------------------------------------------------------------
   // what the advisers may still say about a generated garden: notes that come with the thing itself, not with its place
   const ERLAUBT = {
-    bau: new Set(['aussenbereich', 'ofen', 'feuer-regel', 'frost']),
+    bau: new Set(['aussenbereich', 'ofen', 'feuer-regel', 'frost', 'ufer-frei', 'wagen-recht', 'baumhaus-fall']),
     pflanze: new Set(['frost', 'boden', 'schutz']),
   };
   // ---- the advisers of the app look at an idea: [{ art: 'bau' | 'pflanze', i: index or indices, lvl, k, text, ok }] – ok: a tip, a

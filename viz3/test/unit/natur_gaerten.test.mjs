@@ -170,3 +170,14 @@ test('an idea by theme swings too: the same things, no straight path left, nothi
     assert.deepEqual(rest(g, ECHT), [], thema + ', swinging');
   }
 });
+test('what other modules bring is taken up as soon as the catalogue has it: the bank of the brook, a shepherd’s wagon, a tree house', () => {
+  for (const [id, typen, zahl] of [
+    ['bachgarten', ['ufer-bank', 'ufer-lichter', 'ufer-wild', 'ufer-steingarten', 'ufer-tritte'], 2],
+    ['haengematte', ['schaeferwagen'], 1],
+    ['familiengarten', ['baumhaus'], 1],
+  ]) {
+    if (!typen.every(t => GBKAT.typ(t))) continue;
+    const n = DA.get(id).items.filter(it => typen.includes(it.typ)).length;
+    assert.ok(n >= zahl, `${id}: ${n} of ${typen.join(', ')}`);
+  }
+});

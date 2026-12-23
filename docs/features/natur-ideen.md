@@ -80,12 +80,22 @@ gemütlich macht“. Im Regal „Ideen“ stehen sie zuerst, Gruppe „Zum Wohlf
 | `gbau/gb_ideen_natur3.js` (`GBIDNATUR3`, rein) | ihre Stücke: Feuerrund, Tafel, Hängeplatz, Duftrund, Waldrand, Saum, Bachufer, Bogenweg, Bienenhügel, Spielwiese, Sternplatz, Lichterweg, gemütliche Ecken |
 | `gbau/gb_ideen_blick.js` (`GBIDBLICK`, rein) | von wo ein Garten zu Fuß am schönsten aussieht, bei Tag und am Abend; zählt die Lichter |
 | `gg/gg_fertig.js` (`GGFERTIG`) | Karten, Tag und Abend, hineingehen |
-| `tools/garten/lage_echt.mjs` | die echte Lage des Gartens (`?lage=echt`) für Node, aus den Modulen der App → `viz3/test/unit/fixtures/garten_site_echt.json` |
+| `tools/garten/lage_echt.mjs` | die echte Lage des Gartens (`?lage=echt`) für Node → `viz3/test/unit/fixtures/garten_site_echt.json`; `--aus DATEI` übernimmt, was die Seite selbst gelesen hat (`out/natur_gaerten/lage_im_browser.json`), `--pruefe` vergleicht mit den Modulen |
 | `tools/garten/gaerten_karten.mjs` | Pläne der Karten und `etwa`; mit `--fotos ORDNER` übernimmt es die Fotos aus dem Browsertest |
 
 - Lose Dinge (Laternen, Sessel, Hängematte) kommen aus der Bibliothek `GGDATEN`; fehlt eines, steht das nächste aus der Liste oder nichts.
 - Am Bach steht nichts näher als zehn Meter an seiner Achse, Feuer hat fünf Meter zu Gebäuden und Abstand zu Kronen; der Berater hat an keinem Garten etwas auszusetzen.
 - **Die Pläne aller Seeds wurden am echten Ort angesehen.** Die Lage der alten Zeichnung (`garten_site0.json`) ist eine andere: dort ist der Garten 17 m länger.
+- **Das Kleine von heute** (Tisch mit Schirm, Bänke, junge Bäume, Pflanzlöcher): Der Generator bekommt in `site.klein` dieselbe Liste wie der Berater (`GBBEST.dinge()`, Umrisse
+  ohne Entwurf) und stellt nichts darauf. Wege, Beete und Plätze dürfen darunter liegen, wie beim Berater.
+- **Bäume und Wege:** Ein neuer Baum steht 0,9 bis 2,3 m neben dem Wegrand (je nach Krone), ein Strauch mit seiner ganzen Breite; Wege weichen vorhandenen aus.
+- **Der Hauptweg umgeht Engstellen:** Hilft weniger Schwung nicht, geht er auf der anderen Seite des Hauses vorbei.
+- **Hügel** werden so hoch, wie ihre Breite trägt (`GBHUEGEL.feld`), höchstens 40 cm.
+- **Teich:** Seine flache Seite liegt vor der Bank, das Schilf dahinter (der Teich hat dafür ein eigenes Achsenkreuz, `az`).
+- **Standpunkte** (`gb_ideen_blick.js`): nichts dicht vor der Nase, keine hohen Beete dazwischen; `sicht: 'vorn'` schaut auf eine Bank, `'hinten'` über sie hinweg aufs Wasser.
+- **Was andere Themen mitbringen**, steht schon in den Daten und erscheint, sobald der Katalog es kennt: Uferplätze im Bachgarten (`organ.ufer`, natur-bach), Schäferwagen im
+  Hängemattengarten und Baumhaus im Familiengarten (`organ.haus`, natur-haeuser). Danach `node tools/garten/gaerten_karten.mjs` laufen lassen: Die Häuser kosten je rund 9 000 €, die
+  Preise auf den Karten stimmen sonst nicht (und `natur_gaerten.test.mjs` wird rot).
 
 ## Kosten
 
