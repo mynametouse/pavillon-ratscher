@@ -848,7 +848,13 @@ export const GBWERK = (() => {
     W.schritt(
       'platz',
       0,
-      TX.vorbereiten({ das: DAS[W.B.typ] || (W.B.bau && W.B.bau.das) || W.B.facts.name, w: R[1] - R[0], d: R[3] - R[2], lfm: H.lfm, liste: H.L }),
+      TX.vorbereiten({
+        das: DAS[W.B.typ] || (W.B.bau && W.B.bau.das) || W.B.facts.name,
+        w: R[1] - R[0],
+        d: R[3] - R[2],
+        lfm: H.lfm,
+        liste: H.L,
+      }),
       {
         setzt: [b],
         film: X,
