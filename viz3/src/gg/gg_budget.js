@@ -189,11 +189,13 @@ export const GGBUDGET = (() => {
       `<details class="gg-budget-q"><summary>Preise: Stand ${esc(R.STAND)} – woher die Zahlen kommen</summary><p>Preise: grobe Richtwerte für Material mit Steuer. Vor dem Kauf Angebote holen. Stunden geschätzt. Jahre: ${esc(Q.join('; '))}. ${wt ? 'Schnee und Sturm überschlägig gerechnet, das ersetzt keinen Statiker.' : 'Für Schnee und Sturm braucht es bei großen Bauten einen Statiker.'}</p></details>`
     );
   }
-  // the folded section's line: the sum and the level that stands
+  // the folded section's line, short enough for half the panel's width: the sum, and the level that stands or how many there are to choose from
+  const zeileZu = (e, F) =>
+    `${eur(e)} · ${F.fehlt ? 'zu wenig' : F.kleiner ? 'kleiner' : F.stufe.name + (F.genau ? '' : ' +')}`;
   function kurz(it) {
     if (!R.geht(it.typ)) return '';
-    const { b, e, F } = stand(it);
-    return eur(Math.round(e)) + (b && F.genau && !F.kleiner && !F.fehlt ? ' · ' + F.stufe.name : ' · 4 Stufen');
+    const { b, e, F, St } = stand(it);
+    return b ? zeileZu(e, F) : `${eur(e)} · ${St.length} ${St.length === 1 ? 'Stufe' : 'Stufen'}`;
   }
   function html(id) {
     const it = item(id);
@@ -230,6 +232,9 @@ export const GGBUDGET = (() => {
       jetzt = F.genau && !F.kleiner && !F.fehlt ? F.stufe.id : '';
     if (w) w.innerHTML = zeileStufe(F, e) + zeileNaechste(F);
     if (z) z.value = String(e);
+    // (the section's own line says the same)
+    const zu = t.closest('section') && t.closest('section').querySelector('details > summary .gg-falt-w');
+    if (zu) zu.textContent = zeileZu(e, F);
     for (const b of box.querySelectorAll('[data-s]')) b.setAttribute('aria-pressed', String(b.dataset.s === jetzt));
   }
   function klick(t, id) {
