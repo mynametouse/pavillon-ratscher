@@ -136,6 +136,8 @@ def main():
             E("for (const it of GBAU.state.items.slice()) GBAU.remove(it.id); GAME.setView3 && GAME.setView3(false)")
             steps(4)
             alle = J("NA.dinge().map(d => ({ id: d.id, name: d.name, kat: d.kat, mass: d.mass, klein: !!d.klein, daemmer: !!d.daemmer, wand: !!d.wand, hoch: d.hoch || 0, nutzen: (d.nutzen || []).map(n => n.art) }))")
+            # (the things of the ready-made corners, sz-…, are natur-szenen's: their own test places them)
+            alle = [d for d in alle if not d['id'].startswith('sz-')]
             if ARG.startswith('neu='):
                 k = ARG[4:].split('+')
                 nur = [d for d in alle if d['kat'] in k]
@@ -169,7 +171,7 @@ def main():
                     bild('t_' + d['id'], X, Y, GZ + m[1] * 0.48, 200 + 32, 14 if m[1] > 0.5 else 26, rad / math.sin(math.radians(17)) * 0.98 + 0.05, 34)
                     if d['id'] == 'blumenampel':
                         # the two sheets of leaves and flowers the plants wear
-                        for i, u in enumerate(E("(() => { const o = new Map(); GAME.scene.traverse(m => { const c = m.isMesh && m.material && m.material.alphaTest > 0.3 && m.material.map && m.material.map.image; if (c && c.width === 512 && c.toDataURL && !o.has(c)) o.set(c, c.toDataURL('image/png')); }); return [...o.values()].slice(0, 4); })()")):
+                        for i, u in enumerate(E("(() => { const o = new Map(); GAME.scene.traverse(m => { const c = m.isMesh && m.material && m.material.alphaTest > 0.3 && m.material.map && m.material.map.image; if (c && c.width >= 512 && c.width === c.height && c.toDataURL && !o.has(c)) o.set(c, c.toDataURL('image/png')); }); return [...o.values()].slice(0, 4); })()")):
                             open(os.path.join(OUT, f'bogen_{i}.png'), 'wb').write(base64.b64decode(u.split(',')[1]))
                     E(f"GBAU.remove({iid})")
                     steps(2)
