@@ -496,6 +496,7 @@ with lib.browser() as b:
             roll.sort(reverse=True)
             print('properties to scroll', len(roll), 'of', len(alle), json.dumps(roll[:60], ensure_ascii=False), flush=True); print('not set', json.dumps(fehlt), flush=True)
             ck('the properties of every thing in the library stand inside the picture, no word in them is cut off', not rot, json.dumps(rot, ensure_ascii=False)[:1200])
+            E("GBAU.draft('B')"); settle(5)  # (back to the draft with its three things, for what comes after)
 
         if teil('ding'):
             # what opens from the properties takes the picture for itself: nothing lies on anything, G does nothing meanwhile, one Esc leads back to where one was
