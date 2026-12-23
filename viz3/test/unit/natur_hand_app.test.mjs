@@ -215,3 +215,48 @@ test('on foot: E gives the grip into one’s own hands once per step, afterwards
   GGMIT.ende();
   B.ende();
 });
+
+test('what one hears: saw, drill, driver and pencil are made without a jump where the loop closes, and steered by the hand', () => {
+  const PUFFER = [],
+    regler = () => ({ value: 0, setTargetAtTime: v => assert.ok(Number.isFinite(v)) }),
+    knoten = () => ({
+      connect() {},
+      start() {},
+      stop() {},
+      gain: regler(),
+      playbackRate: regler(),
+      frequency: regler(),
+    }),
+    ctx = {
+      currentTime: 0,
+      createBuffer: (n, l) => {
+        const d = new Float32Array(l);
+        PUFFER.push(d);
+        return { getChannelData: () => d };
+      },
+      createBufferSource: knoten,
+      createBiquadFilter: knoten,
+      createGain: knoten,
+    };
+  A.audio.raw = () => ({ ctx, sfx: {} });
+  for (const art of ['saege', 'bohrer', 'schrauber']) {
+    const n = PUFFER.length,
+      L = GGSELBST.U.lauf(art, [0, 0, 0]);
+    L.vol(1);
+    L.tempo(1.1);
+    L.aus();
+    assert.equal(PUFFER.length, n + 1, art + ' is made');
+    const d = PUFFER.at(-1),
+      laut = Math.sqrt(d.reduce((s, x) => s + x * x, 0) / d.length);
+    let schritt = 0;
+    for (let i = 1; i < d.length; i++) schritt = Math.max(schritt, Math.abs(d[i] - d[i - 1]));
+    assert.ok(d.length > 20000 && laut > 0.03 && laut < 0.45, `${art}: ${laut.toFixed(3)}`);
+    assert.ok(
+      Math.abs(d[0] - d.at(-1)) <= schritt,
+      `${art}: a jump of ${Math.abs(d[0] - d.at(-1)).toFixed(3)} at the seam`
+    );
+  }
+  GGSELBST.U.ton('stift', [0, 0, 0], { lang: 0.4 });
+  assert.equal(PUFFER.length, 4);
+  A.audio.raw = () => null;
+});

@@ -394,24 +394,31 @@ export const GGSREIN = (() => {
       'Das Abfallstück muss frei fallen können. Wer zwischen den Böcken sägt, klemmt sich das Blatt ein.',
       'Lange Züge mit wenig Druck: Die Säge schneidet durch ihr Gewicht, nicht durch Kraft.',
       'Auf den letzten zwei Zentimetern das Stück stützen und sachte sägen, sonst reißt unten ein Span aus.',
+      'Sobald das Blatt seine Spur hat, bleibt die haltende Hand eine Handbreit daneben.',
     ],
     waage: [
       'Umschlagprobe: Wasserwaage umdrehen. Zeigt sie dasselbe, stimmt sie. Wenn nicht, liegt es an ihr.',
       'Die Blase braucht einen Augenblick. Erst loslassen, dann ablesen.',
       'Die Blase läuft immer zum höheren Ende.',
       'Ein Keil hebt fein: Einen Zentimeter weiter hinein sind es ein bis zwei Millimeter in der Höhe.',
-      'Je länger die Waage, desto genauer. Für kurze Waagen eine gerade Latte unterlegen.',
+      'Je länger die Waage, desto genauer. Unter eine kurze legt man eine gerade Latte.',
     ],
     pfosten: [
       'Ein Pfosten steht erst, wenn zwei Streben ihn in zwei Richtungen halten.',
       'Zwei benachbarte Seiten prüfen, nie zwei gegenüberliegende.',
       'Erst die eine Richtung stellen und die Strebe festschrauben, dann die andere.',
     ],
+    wand: [
+      'Eine Wand steht erst, wenn die Streben sie halten. Vorher lässt keiner los.',
+      'An beiden Enden prüfen: Eine Wand kann in sich verdreht stehen.',
+      'Zum Aufrichten steht niemand auf der Seite, auf die sie fallen könnte.',
+    ],
     bohren: [
       'Vorgebohrt wird mit dem Kern der Schraube: für eine 5er Schraube ein 3-mm-Bohrer.',
-      'Näher als fünf Schraubendicken am Ende reißt das Holz. Dort immer vorbohren.',
+      'Näher als zehn Schraubendicken am Ende spaltet das Holz leicht. Dort immer vorbohren.',
       'Ein Winkel neben dem Bohrer zeigt sofort, ob er senkrecht steht.',
       'Zwischendurch herausziehen: Dann fallen die Späne aus dem Loch und der Bohrer bleibt kühl.',
+      'Schutzbrille auf, auch für ein einziges Loch. Handschuhe aus: Der Bohrer kann sie erfassen und aufwickeln.',
     ],
     schrauben: [
       'Das Loch im oberen Brett etwas weiter bohren: Dann zieht der Kopf das Brett heran, statt es auf Abstand zu halten.',
@@ -432,8 +439,11 @@ export const GGSREIN = (() => {
   };
   const mm = v => `${de(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)} mm`;
   const NEU = { id: 'neu', text: 'Neu anzeichnen' };
+  // upright: a post and a wall have their own sentences
+  const woher = (art, e) =>
+    !e || !e.pfosten ? art : !e.was || e.was === 'Der Pfosten' ? 'pfosten' : e.was === 'Die Wand' ? 'wand' : art;
   function urteil(art, e, nr = 0) {
-    const U = { stufe: 2, titel: '', text: '', wissen: wissen(e && e.pfosten ? 'pfosten' : art, nr), reparatur: null };
+    const U = { stufe: 2, titel: '', text: '', wissen: wissen(woher(art, e), nr), reparatur: null };
     const setz = (stufe, text, reparatur) => {
       U.stufe = stufe;
       U.titel = STUFE[stufe];
