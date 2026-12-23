@@ -74,6 +74,11 @@ Schattenkarte. Höhe, Breite, Wuchs und Laubfarbe kommen aus der Pflanzendatenba
 ihrer Art, und die Einzelprüfung meldet sie). Die jungen Bäume zeichnet es aus derselben Geometrie, die im Garten steht. `tools/garten/bilder.py` lässt die Obstbäume seitdem aus, außer
 man nennt sie mit `--nur`. Ansehen beim Ändern: `--grob --nach ORDNER`.
 
+**Seit V27 auch Beerensträucher, Kletterpflanzen und Wildobst** (35 Karten: Johannisbeeren, Stachelbeere, Himbeeren, Brombeere, Aronia, Heidelbeere, Maibeere, Sanddorn, Goumi, Kornelkirsche, Felsenbirne, Hasel, Walnuss, Holunder,
+Hagebutte, Wein, Kiwibeere …): vorn, was man erntet, dahinter der Strauch in seiner Höhe und Breite, Wein und Kiwi am Spalier. Früchte hängen als Rispe, Traube, Dolde, Sammelfrucht oder am alten Holz (`BUENDEL`), Blätter sind gelappt
+(`lappen`) oder gefiedert (`fieder`). Vorher zeigten sie alle denselben dunklen Busch. `--kb 21` hält sie klein. Elf Waldbäume (Linde, Eiche, Erle …) bekommen das Foto derselben Art aus dem Regal „Heute“: `WIE_HEUTE` in
+`tools/garten/bilder.py`, kopiert von `--index`.
+
 ## Kosten
 
 Gemessen auf GitHub mit demselben Dorf, Wald und Licht: **vorher** die veröffentlichte Seite (V22h), **nachher** dieser Zweig (Lauf 51207853295, Stand ecf915a).
