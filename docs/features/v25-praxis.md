@@ -21,12 +21,13 @@ was muss ins Auto?
 - Eingeklappt darunter: Vorher klären · Einkaufen bis zum letzten offenen Ladentag, mit Preis, Gewicht und Fahrten · Eigenes Holz bereitlegen ·
   Einpacken · Wenn es regnet · Im Garten.
 - **Drucken:** immer genau eine Seite A4, die Schrift passt sich an. **Nachricht an Helfer:** wann, was, Wetter, was mitbringen, fertig zum
-  Verschicken. **Geschafft** (ab Samstag): schreibt Schritte, Stunden und Wetter auf eine Seite im Tagebuch, und das nächste Wochenende fängt dort
-  an, wo dieses aufgehört hat.
+  Verschicken. **Geschafft** (ab Samstag): schreibt Schritte, Stunden und Wetter auf eine Seite im Tagebuch, und es geht dort weiter, wo ihr
+  aufgehört habt. Am Samstagabend zählt nur der Samstag, am Sonntagabend steht das nächste Wochenende da.
 
 **Entwurf teilen** (Klick auf den Buchstaben des Entwurfs → „Teilen“). Der ganze Entwurf steckt verkleinert im Link hinter dem `#`. Diesen Teil
 schickt ein Browser an keinen Server. Wer den Link öffnet, landet im Garten und bekommt den Entwurf als „Geteilt: …“ dazu, die eigenen bleiben,
-wie sie sind. Ist er zu groß für einen Link (über 8.000 Zeichen), sagt es das Fenster und verweist auf die Datei.
+wie sie sind. Eine kleine Karte sagt, was gekommen ist, mit einem Knopf zum Hindurchgehen. Derselbe Link ein zweites Mal legt nichts doppelt an.
+Ist ein Entwurf zu groß für einen Link (über 8.000 Zeichen), sagt es das Fenster und verweist auf die Datei.
 
 ## Was behoben ist
 
@@ -42,6 +43,7 @@ wie sie sind. Ist er zu groß für einen Link (über 8.000 Zeichen), sagt es das
 | „Edelstahlschrauben“, „Nägel“, „Winkel“ ohne Zahl und Größe in rund 30 Schritten | 2 | Zahl und Größe stehen da (Rest siehe „Noch offen“) |
 | Bauabschnitte rechneten die Kleinteile noch mit 8 %, ihre Summe passte nicht zur Liste | 2 | dieselbe Rechnung (`gb_aufbau.js`) |
 | Wer hilft, muss versichert sein. Stand nirgends | 2 | „Vorher klären“ beim ersten Wochenende eines größeren Baus |
+| Brunnenrohr, Filterrohr, Unterwasserkabel, Leitungsrohr und Wasserprobe ohne Preis: Der Brunnen war 220 € zu billig | 2 | Preise da, Brunnen 980 → 1.200 €, Zapfstelle 90 → 140 € |
 
 ## Technik
 
@@ -90,14 +92,13 @@ wie sie sind. Ist er zu groß für einen Link (über 8.000 Zeichen), sagt es das
 ## Noch offen
 
 - Preise gegen echte Läden prüfen, am besten mit Falkos Händlern vor Ort.
-- Die Wasserprobe vor dem Filter (10 Tage Wartezeit) hat in der Liste des Filters keinen Preis.
 - `VSSTUFEN.plan` rechnet jede Leitung pauschal mit 90 €.
 - „Fertig am“ kennt keine verregneten Wochenenden.
 - Bei Schäferwagen, Rundhaus, Teehaus, Baumhaus, Fass-Sauna und Außenküche stehen einige Schrauben und Winkel noch ohne Zahl.
 
 ## Tests
 
-- `test/unit/v25_woche.test.mjs` (21, darunter 24 zufällige Wetterlagen: kein Schritt steht je in einer Stunde, die ihn verbietet),
+- `test/unit/v25_woche.test.mjs` (22, darunter 24 zufällige Wetterlagen: kein Schritt steht je in einer Stunde, die ihn verbietet),
   `v25_praxis.test.mjs` (6), `v25_teilen.test.mjs` (7: alle zehn fertigen Gärten und jede Bauart hin und zurück, abgeschnittene und böse Links).
 - `test/v25_praxis.py`: das Fenster mit der Maus bei 1280 × 631, Druckseite als PDF (eine Seite), Nachricht, Tagebuch.
 - `test/v25_teilen.py`: zwei Browser, die nichts voneinander wissen; der zweite bekommt genau den Garten des ersten.
