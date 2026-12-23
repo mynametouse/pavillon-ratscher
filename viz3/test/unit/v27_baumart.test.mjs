@@ -154,3 +154,18 @@ test('the bloom calendar knows every kind that blooms so that one sees it, on th
   }
   assert.ok(GPERNTEDATEN);
 });
+
+test('„Jahre“: every kind grows as its kind does – a forsythia stays a shrub, a young lime becomes a tree', async () => {
+  const D = Object.values(await import('../../src/gplan/gp_jahre_daten.js'))[0],
+    J = Object.values(await import('../../src/gplan/gp_jahre.js'))[0];
+  for (const [id, A] of ARTEN) {
+    const q = D.HEUTE[id];
+    assert.ok(q && q.h >= A.h * 0.95 && q.je > 0, id);
+    for (const h of [GBBESTREIN.groesse(id, 0)[0], A.h, A.alt[0]]) {
+      const z = J.baumHeute(id, h, 10, 'normal');
+      assert.ok(z.h >= 1 && z.b >= 1 && h * z.h <= Math.max(q.h, h * 1.04) + 1e-6, `${id} ${h}: ${z.h}`);
+    }
+  }
+  assert.ok(2.4 * J.baumHeute('forsythie', 2.4, 10, 'normal').h < 3.3);
+  assert.ok(4 * J.baumHeute('linde', 4, 10, 'normal').h > 6.5);
+});
