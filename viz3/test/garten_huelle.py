@@ -99,6 +99,29 @@ with lib.browser() as b:
         steps(3)
         raf(2)
 
+    def ruhig(key, sec=40):
+        # the shape of a building at rest: what loads late, nets that are made anew and the levels of detail come over the next pictures – two shapes are
+        # compared once each has stayed the same for three seconds
+        t0 = seit = time.time()
+        alt = None
+        while time.time() - t0 < sec:
+            steps(3)
+            f = J(f"HU.form('{key}')")
+            if f != alt:
+                alt, seit = f, time.time()
+            elif time.time() - seit > 3:
+                break
+            time.sleep(0.2)
+        return alt
+
+    def anders(a, b):
+        # what differs between two shapes: by part (meshes, doors, colliders), at most six of each side
+        L = []
+        for p, q in zip(a.split('#'), b.split('#')):
+            A, B = p.split('|'), q.split('|')
+            L.append([[x for x in A if x not in B][:6], [x for x in B if x not in A][:6]])
+        return L
+
     def geh(key, x0, y0, ux, uy, n=40):
         # the walker set down, then forward
         E(f"HU.stell('{key}', {x0}, {y0}, {ux}, {uy})")
@@ -259,7 +282,7 @@ with lib.browser() as b:
             E(f"GGHUELLE.waehle({i1})")
             steps(3)
             raf(2)
-            nach = J(f"HU.form('{k}')")
+            nach = ruhig(k)
             n0 = E("GAME.R.info.memory.geometries")
             druck('#ggeig [data-hu-schau]')
             z = J("({ an: GGSCHAU.an, N: GGSCHAU.B ? GGSCHAU.B.N : 0, name: GGSCHAU.S.name || '' })")
@@ -281,7 +304,8 @@ with lib.browser() as b:
             E("GGSCHAU.ende()")
             steps(5)
             raf(2)
-            ck('afterwards the model has the window as the draft has it', not E("GGSCHAU.an") and J(f"HU.form('{k}')") == nach)
+            dann = ruhig(k)
+            ck('afterwards the model has the window as the draft has it', not E("GGSCHAU.an") and dann == nach, json.dumps(anders(nach, dann))[:900])
             n1 = E("GAME.R.info.memory.geometries")
             # (people, their tools and what one sees inside stay on the graphics chip: what a second show leaves behind is counted)
             E(f"GGSCHAU.starte(GGHUSCHAU.id('{k}', 'n{i1}'), {{ schritt: 6 }})")

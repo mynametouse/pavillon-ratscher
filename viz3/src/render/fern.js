@@ -195,8 +195,11 @@ export const FERN = (() => {
     if (!H) return null;
     const x = p.x,
       y = -p.z,
+      cam = window.GAME && GAME.cam,
+      // (through the field glasses, or with a long lens, a window is as near as it looks: 1 at the walker's view of 60° and wider)
+      weit = GEH_D * Math.max(1, 0.577 / Math.tan((((cam && cam.fov) || 60) * Math.PI) / 360)),
       zu = new Set();
-    for (const h of H.values()) if (FERNREIN.abstand(x, y, h.rects) > GEH_D && !auf(h)) zu.add(h.k);
+    for (const h of H.values()) if (FERNREIN.abstand(x, y, h.rects) > weit && !auf(h)) zu.add(h.k);
     if (!zu.size) return null;
     if (CULL.list !== S.list) markAll(CULL.list);
     const key = selKey();
