@@ -128,20 +128,36 @@ test('a lit room from outside: the light lies before its windows, never in the h
       hy = R.d / 2,
       drin = (x, y) => Math.abs(x) < hx - 0.001 && Math.abs(y) < hy - 0.001;
     for (const f of [...R.fenster, GBINNENLICHT.tuer(R)]) {
-      const N = GBINNENLICHT.fleck(R, f),
-        L = N.flat(2);
-      assert.ok(L.length >= 20 && L.every(q => Number.isFinite(q.x + q.y + q.u + q.v)), T.id);
-      assert.ok(!L.some(q => drin(q.x, q.y)), T.id + ': light in the house');
-      assert.ok(
-        L.every(q => q.v >= -1e-9 && q.v <= 1 + 1e-9 && q.u >= 0 && q.u <= 1),
-        T.id
-      );
-      const w = GBINNENLICHT.weite(f);
+      const hell = (u, v) => (u > 0 && u < 1 ? 1 - v : NaN),
+        q = GBINNENLICHT.licht(R, f, hell),
+        w = GBINNENLICHT.weite(f),
+        E = GBINNENLICHT.feld([q]);
       assert.ok(w >= 1.7 && w <= 4.2);
-      // on the porch's boards as far as they go, then on the ground
-      if (f.wand === 'v' && R.veranda)
-        assert.ok(L.some(q => q.dielen) && L.every(q => !q.dielen || q.y <= R.veranda[3] + 1e-6), T.id);
-      else assert.ok(!L.some(q => q.dielen), T.id);
+      let da = 0;
+      for (let x = E[0] - 0.5; x <= E[1] + 0.5; x += 0.13)
+        for (let y = E[2] - 0.5; y <= E[3] + 0.5; y += 0.13) {
+          const k = q.p(x, y);
+          assert.ok(k >= 0 && k <= 1, `${T.id}: ${k}`);
+          if (drin(x, y)) assert.equal(k, 0, T.id + ': light in the house');
+          if (k > 0.3) da++;
+          if (k > 0) assert.ok(x > E[0] && x < E[1] && y > E[2] && y < E[3], T.id + ': outside its field');
+        }
+      assert.ok(da > 20, `${T.id}: hardly any light (${da})`);
+      // the net that carries it lies on the porch's boards and on the step where they are, on the lawn everywhere else
+      const B0 = GBBAU.build(T.id, {}),
+        N = GBINNENLICHT.netz(R, E, B0.walks);
+      assert.ok(
+        N.length > 2 && N.every(r => r.length === N[0].length && r.every(p => Number.isFinite(p.x + p.y + p.u + p.v)))
+      );
+      for (const p of N.flat()) {
+        const auf = B0.walks.filter(s => p.x > s[0] && p.x < s[1] && p.y > s[2] && p.y < s[3]);
+        if (p.z !== null)
+          assert.ok(
+            auf.some(s => s[4] === p.z),
+            T.id
+          );
+        else if (!drin(p.x, p.y)) assert.ok(!auf.some(s => s[3] > hy + 0.05), T.id + ': the porch is passed over');
+      }
       // seen from outside the corners go round against the clock: its front looks away from the house
       const [a, b, c] = GBINNENLICHT.scheibe(R, f),
         u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],

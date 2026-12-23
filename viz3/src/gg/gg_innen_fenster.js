@@ -2,8 +2,9 @@
 // Falko, 23.12.2026: „eine wunderschöne Stimmung aber auch Funktionalität zu kombinieren“. What one sees of a lit room from the lawn: its windows shine, their
 // light falls onto the grass, out of an open door too; a glass house glows all round. No light is made for it: as natur-haus1 did for the bungalow of today
 // (garden/details_haus1_licht.js FENSTERLICHT) a picture multiplies what is drawn behind it, colour × (1 + light) – grass stays grass, only brighter and
-// warmer. One mesh a house for ground and panes (gbau/gb_innen_licht.js says where), laid on the ground as it is there; a second one veils the panes with
-// warm light, strongly from afar, where the things and lamps in the room are not loaded, a little from near. Nothing of it by day.
+// warmer. Three meshes a house (gbau/gb_innen_licht.js says where): the ground with one painted picture of all the light that falls on it, laid on lawn, steps
+// and porch as they are; the panes; and a warm veil over the panes, strong from afar, where the things and lamps in the room are not loaded, hardly
+// there from near. A fourth for the doorway, through glass or once the door stands open. Nothing of it by day.
 // The garden's one shared lamp (garden/garten_in.js GARTEN) knows no walls: from outside it lit the lawn through them, the eaves, the tree beside the house.
 // While nobody is in the lit room it stands in its middle and reaches just to the walls (a lamp of its own in GLAMPS, as gg/gg_innen_raum.js does it by day).
 import * as THREE from 'three';
@@ -12,6 +13,7 @@ import { scene } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
 import { DOORS } from '../core/geo.js';
 import { P } from '../game/walkable.js';
+import { DN } from '../time/daynight.js';
 import { GLAMPS } from '../garden/garten_kit.js';
 import { GARTEN } from '../garden/garten_in.js';
 import { worldOf } from '../garden/site_base.js';
@@ -25,7 +27,7 @@ import { GGINNEN } from './gg_innen.js';
 import { GGINNENRAUM } from './gg_innen_raum.js';
 import { GGNUTZEN } from './gg_nutzen.js';
 export const GGINNENFENSTER = (() => {
-  const S = { gebaut: 0, ms: 0, an: 0 };
+  const S = { gebaut: 0, ms: 0, malen: 0, an: 0 };
   const ground = (x, y) => KERN.ground(x, y);
   const WEIT = 160, // m: further away nothing shines
     NAH = 36, // m: nearer, what really burns counts (its lamps are loaded, gg/gg_innen.js); further, what would burn by itself
@@ -35,33 +37,31 @@ export const GGINNENFENSTER = (() => {
   ROOT.userData.noMerge = true;
   scene.add(ROOT);
   const H = new Map(); // id → { L, sig, boden, glanz, tuer, … }
-  // ---------------- the picture: [0] the patch before a window, [1] a pane, [2] round a glass house (v: away from its wall) ----------------
-  const FELD = 64;
+  // ---------------- the picture: [0] a pane, [1] round a glass house (v: away from its wall) ----------------
+  const FELD = 64,
+    KN = 128; // texels of a house's ground
+  const bildAus = (d, w, h) => {
+    const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat);
+    t.magFilter = t.minFilter = THREE.LinearFilter;
+    t.needsUpdate = true;
+    return t;
+  };
   let T = null;
   function bild() {
     if (T) return T;
-    const d = new Uint8Array(3 * FELD * FELD * 4);
+    const d = new Uint8Array(2 * FELD * FELD * 4);
     for (let y = 0; y < FELD; y++)
-      for (let x = 0; x < 3 * FELD; x++) {
-        const f = Math.floor(x / FELD),
-          u = ((x % FELD) + 0.5) / FELD,
+      for (let x = 0; x < 2 * FELD; x++) {
+        const u = ((x % FELD) + 0.5) / FELD,
           v = (y + 0.5) / FELD,
-          k =
-            f === 0
-              ? FENSTERLICHT.hell(0, u, v)
-              : f === 1
-                ? 0.3 * FENSTERLICHT.hell(1, u, v)
-                : 0.9 * Math.pow(1 - v, 1.5),
-          i = (y * 3 * FELD + x) * 4;
+          k = x < FELD ? 0.3 * FENSTERLICHT.hell(1, u, v) : 0.9 * Math.pow(1 - v, 1.5),
+          i = (y * 2 * FELD + x) * 4;
         d[i] = d[i + 1] = d[i + 2] = Math.round(255 * Math.max(0, Math.min(1, k)));
         d[i + 3] = 255;
       }
-    T = new THREE.DataTexture(d, 3 * FELD, FELD, THREE.RGBAFormat);
-    T.magFilter = T.minFilter = THREE.LinearFilter;
-    T.needsUpdate = true;
-    return T;
+    return (T = bildAus(d, 2 * FELD, FELD));
   }
-  const uv = (f, u, v) => [(f * FELD + 0.8 + u * (FELD - 1.6)) / (3 * FELD), (0.8 + v * (FELD - 1.6)) / FELD];
+  const uv = (f, u, v) => [(f * FELD + 0.8 + u * (FELD - 1.6)) / (2 * FELD), (0.8 + v * (FELD - 1.6)) / FELD];
   const schleier = () =>
     new THREE.MeshBasicMaterial({
       map: bild(),
@@ -76,8 +76,8 @@ export const GGINNENFENSTER = (() => {
     });
   // ---------------- the nets ----------------
   const leer = () => ({ p: [], t: [], ix: [] });
-  // rows of points [x, y, z, u, v] as triangles whose front looks up
-  function gitter(G, N) {
+  // rows of points [x, y, z, u, v] as triangles whose front looks up; ohne(A, D): the square between these corners is left out
+  function gitter(G, N, ohne) {
     const n = N[0].length;
     N.forEach((r, j) => {
       const i0 = G.p.length / 3;
@@ -94,6 +94,7 @@ export const GGINNENFENSTER = (() => {
           B = N[j][i + 1],
           C = N[j + 1][i],
           hoch = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]) > 0;
+        if (ohne && ohne(A, N[j + 1][i + 1])) continue;
         if (hoch) G.ix.push(a, b, c, b, c + 1, c);
         else G.ix.push(a, c, b, b, c, c + 1);
       }
@@ -103,7 +104,7 @@ export const GGINNENFENSTER = (() => {
     const i = G.p.length / 3;
     E.forEach((e, j) => {
       G.p.push(e[0], zf + e[2], -e[1]);
-      G.t.push(...uv(1, j === 1 || j === 2 ? 1 : 0, j > 1 ? 1 : 0));
+      G.t.push(...uv(0, j === 1 || j === 2 ? 1 : 0, j > 1 ? 1 : 0));
     });
     G.ix.push(i, i + 1, i + 2, i, i + 2, i + 3);
   }
@@ -126,85 +127,96 @@ export const GGINNENFENSTER = (() => {
     ROOT.add(me);
     return me;
   }
+  const TEILE = ['boden', 'scheiben', 'glanz', 'tuer'];
   function weg(h) {
-    for (const k of ['boden', 'glanz', 'tuer'])
+    for (const k of TEILE)
       if (h[k]) {
         ROOT.remove(h[k]);
         h[k].geometry.dispose();
         h[k].material.dispose();
         h[k] = null;
       }
-  }
-  // the opening f's light laid on the ground (or on the porch's boards) of the building L
-  function lege(G, L, f) {
-    const R = L.B.innen.raum;
-    for (const N of GBINNENLICHT.fleck(R, f))
-      gitter(
-        G,
-        N.map(r =>
-          r.map(q => [
-            q.x,
-            q.y,
-            q.dielen ? R.zf + 0.012 : ground(...GB3D.toSite(L.r, q.x, q.y)) - L.gz + HOCH,
-            ...uv(0, q.u, q.v),
-          ])
-        )
-      );
+    if (h.bild) h.bild.dispose();
+    h.bild = null;
   }
   const glas = L => !!(L.B.facts && L.B.facts.glas);
   const glasTuer = L => !!(L.B.doors && L.B.doors[0] && L.B.doors[0].glass);
   function baue(id, L) {
     const t0 = performance.now(),
       R = L.B.innen.raum,
+      hoehe = (x, y) => ground(...GB3D.toSite(L.r, x, y)) - L.gz + HOCH,
       B = leer(),
+      W = leer(),
       F = leer(),
       D = leer(),
-      T1 = GBINNENLICHT.tuer(R),
-      h = {
-        id,
-        L,
-        sig: sig(L),
-        boden: null,
-        glanz: null,
-        tuer: null,
-        k: 0,
-        f: 0,
-        d: 0,
-        zk: 0,
-        zf: 0,
-        zd: 0,
-        hand: null,
-      };
+      h = { id, L, sig: sig(L), Q: [], tuerK: -1, bild: null, k: 0, f: 0, d: 0, zk: 0, zf: 0, zd: 0, hand: null };
     if (glas(L)) {
       gitter(
         B,
-        GBINNENLICHT.ring(R).map(r =>
-          r.map(q => [q.x, q.y, ground(...GB3D.toSite(L.r, q.x, q.y)) - L.gz + HOCH, ...uv(2, 0.5, q.v)])
-        )
+        GBINNENLICHT.ring(R).map(r => r.map(q => [q.x, q.y, hoehe(q.x, q.y), ...uv(1, 0.5, q.v)]))
       );
       for (const w of GBINNENLICHT.waende(R)) scheibe(F, GBINNENLICHT.scheibe(R, w, 0), R.zf);
+      h.boden = netz(B, FENSTERLICHT.stoff(bild()), L, 'gginnen-fensterlicht');
     } else {
+      const hell = (u, v) => FENSTERLICHT.hell(0, u, v),
+        tuer = GBINNENLICHT.tuer(R);
       for (const f of R.fenster) {
         if (f.a1 - f.a0 < 0.2 || f.h - f.s < 0.2) continue;
-        lege(B, L, f);
+        h.Q.push(GBINNENLICHT.licht(R, f, hell));
         const E = GBINNENLICHT.scheibe(R, f);
-        scheibe(B, E, R.zf);
+        scheibe(W, E, R.zf);
         scheibe(F, E, R.zf);
       }
-      if (T1) {
+      if (tuer) {
+        h.Q.push(Object.assign(GBINNENLICHT.licht(R, tuer, hell), { tuer: true }));
         // (in the doorway, behind the leaf: through its glass, or once it stands open, one looks into the lit room)
-        const E = GBINNENLICHT.scheibe(R, T1, 0.03, 0.105);
-        lege(D, L, T1);
+        const E = GBINNENLICHT.scheibe(R, tuer, 0.03, 0.105);
         scheibe(D, E, R.zf);
         if (glasTuer(L)) scheibe(F, E, R.zf);
       }
+      if (h.Q.length) {
+        h.E = GBINNENLICHT.feld(h.Q);
+        h.bild = bildAus(new Uint8Array(KN * KN * 4), KN, KN);
+        const hx = R.w / 2,
+          hy = R.d / 2;
+        gitter(
+          B,
+          GBINNENLICHT.netz(R, h.E, L.B.walks).map(r =>
+            r.map(q => [q.x, q.y, Math.max(hoehe(q.x, q.y), q.z === null ? -9 : q.z + 0.012), q.u, q.v])
+          ),
+          (a, d) => a[0] >= -hx && d[0] <= hx && a[1] >= -hy && d[1] <= hy
+        );
+        h.boden = netz(B, FENSTERLICHT.stoff(h.bild), L, 'gginnen-fensterlicht');
+      }
+      h.scheiben = netz(W, FENSTERLICHT.stoff(bild()), L, 'gginnen-fensterscheiben');
+      h.tuer = netz(D, FENSTERLICHT.stoff(bild()), L, 'gginnen-tuerlicht');
     }
-    h.boden = netz(B, FENSTERLICHT.stoff(bild()), L, 'gginnen-fensterlicht');
     h.glanz = netz(F, schleier(), L, 'gginnen-fensterglanz');
-    h.tuer = netz(D, FENSTERLICHT.stoff(bild()), L, 'gginnen-tuerlicht');
     S.gebaut++;
     S.ms = +(performance.now() - t0).toFixed(1);
     return h;
+  }
+  // the ground's picture: the sum of what falls out of the windows and, as far as it stands open (or is of glass), out of the door
+  function male(h, tuer) {
+    if (!h.bild || Math.abs(tuer - h.tuerK) < 0.06) return;
+    const t0 = performance.now(),
+      R = h.L.B.innen.raum,
+      A = FENSTERLICHT.summe(
+        h.E,
+        [[-R.w / 2, R.w / 2, -R.d / 2, R.d / 2]],
+        h.Q,
+        h.Q.map(q => (q.tuer ? tuer : 1)),
+        KN
+      ),
+      d = h.bild.image.data;
+    h.tuerK = tuer;
+    for (let i = 0; i < A.length; i++) {
+      d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = Math.round(255 * A[i]);
+      d[i * 4 + 3] = 255;
+    }
+    h.bild.needsUpdate = true;
+    S.malen = +(performance.now() - t0).toFixed(1);
+    markDirty(true);
   }
   const sig = L => [L.it.x, L.it.y, L.it.az, L.gz].join('|');
   // ---------------- how strongly a room shines, 0 … 1 ----------------
@@ -363,7 +375,7 @@ export const GGINNENFENSTER = (() => {
         H.delete(id);
         markDirty(true);
       }
-    const n = GB3D.LIVE.size ? FENSTERLICHT.dunkel() : 0,
+    const n = !GB3D.LIVE.size ? 0 : DN.mode === 'night' ? 1 : FENSTERLICHT.dunkel(),
       o = KERN.where ? KERN.where() : null;
     if (n <= 0.02 || !o) {
       for (const h of H.values()) h.zk = h.zf = h.zd = 0;
@@ -386,7 +398,7 @@ export const GGINNENFENSTER = (() => {
         weg(h);
         h = Object.assign(baue(id, L), { k: alt.k, f: alt.f, d: alt.d, hand: alt.hand });
         H.set(id, h);
-        for (const m of ['boden', 'glanz', 'tuer']) zeige(h, m);
+        for (const m of TEILE) zeige(h, m);
       }
       const k =
         weit > WEIT || !L.group.visible
@@ -402,14 +414,16 @@ export const GGINNENFENSTER = (() => {
       h.staerke = k;
       h.zk = k * n;
       h.zf = k * n * (glas(L) ? (weit < NAH ? 0.06 : 0.5) : aussen.id === id ? 0.06 : 1); // (from near one looks into the room itself)
-      h.zd = k * n * (glasTuer(L) ? 0.7 : offen(L));
+      const auf = glasTuer(L) ? 0.7 : offen(L);
+      h.zd = k * n * auf;
+      if (h.zk > 0.01) male(h, auf);
     }
     // (from above or beside the model: what matters is where one looks at)
     lampe(P.mode === 'walk' || !P.tgt ? o : P.tgt, o);
     waende(o);
     laeuft = true;
   }
-  const WERT = { boden: 'k', glanz: 'f', tuer: 'd' };
+  const WERT = { boden: 'k', scheiben: 'k', glanz: 'f', tuer: 'd' };
   function zeige(h, was) {
     const me = h[was],
       k = h[WERT[was]];
@@ -422,20 +436,23 @@ export const GGINNENFENSTER = (() => {
   function gleite(dt) {
     let rest = false,
       an = 0;
-    for (const h of H.values())
-      for (const was of ['boden', 'glanz', 'tuer']) {
-        const w = WERT[was],
-          z = h['z' + w],
+    for (const h of H.values()) {
+      let neu = false;
+      for (const w of ['k', 'f', 'd']) {
+        const z = h['z' + w],
           d = z - h[w];
-        if (d) {
-          const s = Math.max(0.004, Math.min(1, dt * 5) * Math.abs(d));
-          h[w] = Math.abs(d) <= s ? z : h[w] + Math.sign(d) * s;
-          if (h[w] !== z) rest = true;
-          zeige(h, was);
-          markDirty(true);
-        }
+        if (!d) continue;
+        const s = Math.max(0.004, Math.min(1, dt * 5) * Math.abs(d));
+        h[w] = Math.abs(d) <= s ? z : h[w] + Math.sign(d) * s;
+        if (h[w] !== z) rest = true;
+        neu = true;
+      }
+      for (const was of TEILE) {
+        if (neu) zeige(h, was);
         if (h[was] && h[was].visible) an++;
       }
+      if (neu) markDirty(true);
+    }
     S.an = an;
     laeuft = rest;
   }

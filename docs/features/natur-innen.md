@@ -79,7 +79,7 @@ ein Anbau ließ sich gar nicht einrichten.
 | `gg/gg_innen_schatten.js` | weiche Schatten, ein Netz je Raum (Bild und Material von natur-haus1) |
 | `gg/gg_innen_tun.js` | was man mit den Dingen tut |
 | `gbau/gb_innen_licht.js` `GBINNENLICHT` | wohin das Licht eines Raums draußen fällt: vor Fenstern und Türen, rund um ein Glashaus, wo die Lampe steht (rein) |
-| `gg/gg_innen_fenster.js` `GGINNENFENSTER` | das Haus am Abend von außen: je Haus ein Netz für Boden und Scheiben (wie `FENSTERLICHT` von natur-haus1: Farbe × (1 + Licht)), eines als Schleier über den Scheiben |
+| `gg/gg_innen_fenster.js` `GGINNENFENSTER` | das Haus am Abend von außen: der Boden rundum mit einem gemalten Bild aller Lichter (Rasen, Stufe, Veranda), die Scheiben, die Türöffnung, ein Schleier für die Ferne – wie `FENSTERLICHT` von natur-haus1: Farbe × (1 + Licht) |
 
 - Optionen je Gebäude: `einr` (Raum, `leseecke-2` = zweite Fassung), `iw`, `ik`, `ib` (Wände, Decke, Boden), `is` (Stoffe), `il` (Abendlicht). Unbekannte Werte gelten als nicht gewählt.
 - Keine neuen Lichter: bei Tag und für die hellste Lampe die eine gemeinsame Gartenlampe (`GARTEN`), für alle anderen die Zahlenliste `NAHLICHT` von natur-aussen, nur für den Raum, in dem man
@@ -101,7 +101,7 @@ Gemessen im Test (`out/natur_innen/kosten.json`), Stufe „mittel“:
 | Schuppen, Sauna, Gewächshaus | 2 … 15 | 5.000 … 46.000 | 7 … 18 |
 
 - Zusammenlegen eines Raums einmalig etwa 25 ms, seine Schatten etwa 5 ms. Von hinten, durch geschlossene Wände, wird nichts gezeichnet.
-- Licht von außen: 2 Zeichenaufrufe je beleuchtetem Haus (mit offener oder gläserner Tür 3), 48 Dreiecke je Fenster, 1 ms einmalig, am Tag nichts.
+- Licht von außen: 3 Zeichenaufrufe je beleuchtetem Haus (mit offener oder gläserner Tür 4), einmalig etwa 4 ms und 3–10 ms für das Bild des Bodens, am Tag nichts.
 - Erster Klick auf „Leseecke“ mit 19 neuen Dingen: längstes Bild vorher 216 ms, jetzt 50 ms.
 - Der Bungalow bekommt durch das Dach 750 kleine Teile dazu, zusammengefasst auf seine vorhandenen Materialien.
 
