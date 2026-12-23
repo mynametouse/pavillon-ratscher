@@ -288,7 +288,27 @@ export const VSORTE = (() => {
     // one form per number, the one the stand and the hooks are built in (vs/vs_strom_bau.js lage)
     const passt = F => SO.legen(F, M.mass, zahl, F.rand).some(l => l.quer === lage.quer && l.re === lage.re);
     const FL = daecher().concat(waende()).filter(passt);
-    for (const p of SO.plaetze(FL, M.mass, zahl, L, { nach, lage })) {
+    // (modules that lie there already)
+    const andere = dinge()
+      .filter(it => it.typ === 'vs-modul' && it.id !== q.ohne && it.o && it.o.ort && it.o.ort !== 'boden')
+      .map(it => ({ it, o: GBKAT.opts(it.typ, it.o) }));
+    const zu = (F, s, t, l) => {
+      const A = SO.achsen(F),
+        c = Math.cos((F.neig * Math.PI) / 180) || 1;
+      return andere.some(({ it, o }) => {
+        const dx = it.x - F.o[0],
+          dy = it.y - F.o[1],
+          u = dx * A.u[0] + dy * A.u[1],
+          v =
+            F.art === 'wand'
+              ? t + l.h / 2
+              : -(dx * Math.sin((F.az * Math.PI) / 180) + dy * Math.cos((F.az * Math.PI) / 180)) / c,
+          f = VSSBAU.feld(VSPSTROM.MODUL[o.produkt], VSSBAU.lage(+o.anz));
+        if (o.ort !== F.art || Math.hypot(dx, dy) > 14) return false;
+        return Math.abs(u - s - l.b / 2) < (f.b + l.b) / 2 + 0.1 && Math.abs(v - t - l.h / 2) < (f.h + l.h) / 2 + 0.1;
+      });
+    };
+    for (const p of SO.plaetze(FL, M.mass, zahl, L, { nach, lage, zu })) {
       const F = p.F,
         m = SO.punkt(F, p.s + p.lage.b / 2, p.t + p.lage.h / 2),
         u = SO.punkt(F, p.s, p.t);
@@ -349,6 +369,17 @@ export const VSORTE = (() => {
     S.ms = Math.round(performance.now() - t0);
     S.n = out.length;
     return out;
+  }
+  // where a new field goes: the best place for the winter; a roof or a wall may bring a tenth less – it leaves the meadow free. passt(P): may this outline of
+  // ground be used; ziel: where its cable goes – every metre costs copper and volts
+  function neu(o, passt, ziel) {
+    const L = suche({ zahl: +o.anz || 2, produkt: o.produkt }),
+      w = p =>
+        p.winter *
+        (p.art === 'boden' ? 1 : 1.1) *
+        (1 - 0.008 * Math.max(0, ziel ? Math.hypot(p.x - ziel[0], p.y - ziel[1]) - 8 : 0));
+    L.sort((a, b) => w(b) - w(a));
+    return L.find(p => p.art !== 'boden' || !passt || passt(p)) || null;
   }
   // ---------------------------------------------------------------- the harvest where they stand ----------------------------------------------------------------
   // the middles of the modules of a field in the world
@@ -502,7 +533,7 @@ export const VSORTE = (() => {
       }
     }
   }
-  return { suche, ertrag, ernte, anlegen, daecher, waende, S };
+  return { suche, neu, ertrag, ernte, anlegen, daecher, waende, S };
 })();
 window.VSORTE = VSORTE;
 window.VSSONNE = SO;

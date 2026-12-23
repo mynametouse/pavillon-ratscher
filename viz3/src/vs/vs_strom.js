@@ -561,7 +561,7 @@ export const VSTROM = (() => {
         if (w.kwh) {
           i.kwh += w.kwh * (w.dod ?? 0.9);
           i.eta = w.eta ?? i.eta;
-          i.leer += w.leer ?? 5; // W the inverter takes while something runs
+          i.leer = Math.max(i.leer, w.leer ?? 5); // W the inverter takes while something runs (of several one is on)
           i.ruhe += w.ruhe ?? 1.5; // … and the electronics alone
           if (!w.heizt && (!w.laden || w.laden[0] >= 0)) i.frost = true;
           if (k.im || k.heute) i.im = true;

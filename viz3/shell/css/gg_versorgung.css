@@ -62,6 +62,8 @@ body[data-ggvs="1"] #ggbib,body[data-ggvs="1"] .gg-griff-schnell{display:none!im
 .gg-vs-st li.spaeter .nr{border-color:var(--line);color:var(--muted)}
 .gg-vs-st li.spaeter .gg-vs-sk b,.gg-vs-st li.kaum .gg-vs-sk b{color:var(--muted)}
 .gg-vs-st li.auf .gg-vs-sk b{font-weight:700}
+.gg-vs-st.gg-vs-dazu li::before{display:none}
+.gg-vs-dazu li:not(.steht) .nr{border-style:dashed;font-size:15px}
 .gg-vs-sd{margin:0 0 8px 36px;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
 .gg-vs-heute{border-top:1px solid var(--line);padding-top:8px}
 .gg-vs-heute>summary{cursor:pointer;font-weight:500}

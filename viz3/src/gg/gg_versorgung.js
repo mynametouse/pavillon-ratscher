@@ -217,34 +217,39 @@ export const GGVS = (() => {
       .join('');
   function stufen() {
     if (!U.S) return '<p class="gg-leise gg-vs-w">Ich rechne aus, wie groß alles sein muss …</p>';
-    const N = U.S.length,
-      fertig = U.S.filter(s => s.steht).length,
-      naechste = (U.S.find(s => !s.steht && s.frei && s.fuer) || U.S.find(s => !s.steht && s.frei) || {}).id;
+    const leiter = U.S.filter(s => !s.dazu),
+      N = leiter.length,
+      fertig = leiter.filter(s => s.steht).length,
+      naechste = (leiter.find(s => !s.steht && s.frei && s.fuer) || leiter.find(s => !s.steht && s.frei) || {}).id;
+    const zeile = s => {
+      const auf = U.stufe ? U.stufe === s.id : s.id === naechste,
+        P = s.plan,
+        was = P
+          ? P.dinge
+              .map(d => (d.n > 1 ? d.n + ' × ' : '') + d.name)
+              .concat(P.linien.length ? [P.linien.length > 1 ? 'Leitungen' : 'eine Leitung'] : [])
+          : [];
+      return (
+        `<li class="${s.steht ? 'steht' : s.frei ? 'frei' : 'spaeter'}${s.fuer ? '' : ' kaum'}${auf ? ' auf' : ''}">` +
+        `<button type="button" class="gg-vs-sk" data-stufe="${s.id}" aria-expanded="${auf}"><span class="nr">${s.steht ? '✓' : s.nr}</span><b>${esc(s.name)}</b><small>${s.steht ? 'steht' : P ? eur(P.eur) : ''}</small></button>` +
+        (auf
+          ? `<div class="gg-vs-sd"><p>${esc(s.dann)}</p>` +
+            (s.steht ? '' : was.length ? `<p class="gg-leise">${esc(was.join(' · '))}</p>` : '') +
+            (!s.steht && !s.frei ? `<p class="gg-leise">Davor kommt Stufe ${s.fehltVorher.join(' und ')}.</p>` : '') +
+            (!s.steht && !s.fuer ? '<p class="gg-leise">Für Tagesbesuche brauchst du das nicht.</p>' : '') +
+            `<div class="gg-row">${s.steht ? '' : `<button type="button" class="gg-btn sm ${s.frei ? 'acc' : ''}" data-ein="${s.id}">Einbauen</button>`}${schaubar(s) ? `<button type="button" class="gg-btn sm" data-schau="${s.id}">Zuschauen</button>` : ''}${s.steht && schaubar(s) ? `<button type="button" class="gg-btn sm" data-zeig="${s.id}">Zeigen</button>` : ''}</div>` +
+            `<details class="gg-vs-h"><summary>Warum?</summary><p>${esc(s.warum)}</p></details></div>`
+          : '') +
+        '</li>'
+      );
+    };
     return (
-      `<div class="gg-vs-kopf"><h5 class="gg-mono">Ausbauen, Stufe für Stufe</h5><span class="gg-leise">${fertig} von ${N} stehen</span></div><ol class="gg-vs-st">` +
-      U.S.map(s => {
-        const auf = U.stufe ? U.stufe === s.id : s.id === naechste,
-          P = s.plan,
-          was = P
-            ? P.dinge
-                .map(d => (d.n > 1 ? d.n + ' × ' : '') + d.name)
-                .concat(P.linien.length ? [P.linien.length > 1 ? 'Leitungen' : 'eine Leitung'] : [])
-            : [];
-        return (
-          `<li class="${s.steht ? 'steht' : s.frei ? 'frei' : 'spaeter'}${s.fuer ? '' : ' kaum'}${auf ? ' auf' : ''}">` +
-          `<button type="button" class="gg-vs-sk" data-stufe="${s.id}" aria-expanded="${auf}"><span class="nr">${s.steht ? '✓' : s.nr}</span><b>${esc(s.name)}</b><small>${s.steht ? 'steht' : P ? eur(P.eur) : ''}</small></button>` +
-          (auf
-            ? `<div class="gg-vs-sd"><p>${esc(s.dann)}</p>` +
-              (s.steht ? '' : was.length ? `<p class="gg-leise">${esc(was.join(' · '))}</p>` : '') +
-              (!s.steht && !s.frei ? `<p class="gg-leise">Davor kommt Stufe ${s.fehltVorher.join(' und ')}.</p>` : '') +
-              (!s.steht && !s.fuer ? '<p class="gg-leise">Für Tagesbesuche brauchst du das nicht.</p>' : '') +
-              `<div class="gg-row">${s.steht ? '' : `<button type="button" class="gg-btn sm ${s.frei ? 'acc' : ''}" data-ein="${s.id}">Einbauen</button>`}${schaubar(s) ? `<button type="button" class="gg-btn sm" data-schau="${s.id}">Zuschauen</button>` : ''}${s.steht && schaubar(s) ? `<button type="button" class="gg-btn sm" data-zeig="${s.id}">Zeigen</button>` : ''}</div>` +
-              `<details class="gg-vs-h"><summary>Warum?</summary><p>${esc(s.warum)}</p></details></div>`
-            : '') +
-          '</li>'
-        );
-      }).join('') +
-      '</ol>'
+      `<div class="gg-vs-kopf"><h5 class="gg-mono">Ausbauen, Stufe für Stufe</h5><span class="gg-leise">${fertig} von ${N} stehen</span></div>` +
+      `<ol class="gg-vs-st">${leiter.map(zeile).join('')}</ol>` +
+      `<div class="gg-vs-kopf"><h5 class="gg-mono">Und wenn du magst</h5></div>` +
+      `<ul class="gg-vs-st gg-vs-dazu">${U.S.filter(s => s.dazu)
+        .map(zeile)
+        .join('')}</ul>`
     );
   }
   // the planned devices of a step that stand in the draft
@@ -259,11 +264,14 @@ export const GGVS = (() => {
     frost: ['pumpe'],
     daemmen: ['daemmung'],
     winter: ['modul', 'speicher'],
+    giessen: ['regen', 'sprenger'],
+    maeher: ['maehroboter'],
+    sauna: ['sauna'],
   };
   const geraete = s => {
     const L = STUFENART[s.id] || [];
     return [...U.N.knoten.values()]
-      .filter(k => typeof k.id === 'number' && L.includes(k.art))
+      .filter(k => typeof k.id === 'number' && L.includes(k.haus ? k.typ : k.art))
       .sort((a, b) => L.indexOf(a.art) - L.indexOf(b.art));
   };
   const schaubar = s => !!window.GGSCHAU && geraete(s).length > 0;

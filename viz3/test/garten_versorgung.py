@@ -42,7 +42,7 @@ with lib.browser() as b:
         E("window.K0 = new Set(GAME.R.info.programs.map(p => p.id)); window.K1 = new Set(GAME.R.info.programs.map(p => p.name).filter(Boolean))")
         pg.click('#ggtop [data-knopf="versorgung"]', timeout=20000)
         rest()
-        st = J("({ gew: [...document.querySelectorAll('#ggvs .gg-vs-l b')].map(e => e.textContent), m: document.querySelectorAll('#ggvs .gg-vs-m').length, st: document.querySelectorAll('#ggvs .gg-vs-st li').length, bib: getComputedStyle(document.getElementById('ggbib')).display, ms: GGVS.stand.ms })")
+        st = J("({ gew: [...document.querySelectorAll('#ggvs .gg-vs-l b')].map(e => e.textContent), m: document.querySelectorAll('#ggvs .gg-vs-m').length, st: document.querySelectorAll('#ggvs ol.gg-vs-st li').length, bib: getComputedStyle(document.getElementById('ggbib')).display, ms: GGVS.stand.ms })")
         ck('three lines, twelve months each, ten steps, in the place of the library', st['gew'] == ['Strom', 'Wasser', 'Wärme'] and st['m'] == 36 and st['st'] == 10 and st['bib'] == 'none', json.dumps(st))
         lib.page_shot(pg, OUT, '1_heute')
         a0 = J("GGVS.stand.J.antwort")
@@ -53,7 +53,7 @@ with lib.browser() as b:
         # step after step
         n0 = E("GG.sel ? 1 : 0")
         for i in range(12):
-            s = J("(GGVS.stand.S.find(s => !s.steht && s.frei) || {}).id || null")
+            s = J("(GGVS.stand.S.find(s => !s.dazu && !s.steht && s.frei) || {}).id || null")
             if not s:
                 break
             if i == 0:
@@ -63,7 +63,7 @@ with lib.browser() as b:
                 E(f"GGVS.einbauen('{s}')")
             rest()
             ck(f'step {s} stands after it was installed', E(f"GGVS.stand.S.find(q => q.id === '{s}').steht"), J(f"GGVS.stand.S.find(q => q.id === '{s}').teil"))
-        ck('all ten stand, power, water and heat last the whole year', J("[GGVS.stand.S.every(s => s.steht), ...Object.values(GGVS.stand.J.antwort).map(a => a.lv)]") == [True, 'gut', 'gut', 'gut'],
+        ck('all ten stand, power, water and heat last the whole year', J("[GGVS.stand.S.every(s => s.dazu || s.steht), ...Object.values(GGVS.stand.J.antwort).map(a => a.lv)]") == [True, 'gut', 'gut', 'gut'],
            json.dumps(J("[GGVS.stand.J.antwort, GGVS.stand.S.map(s => [s.id, s.teil])]")))
         drin = J("[...GGVS.stand.N.knoten.values()].filter(k => typeof k.id === 'number').map(k => [k.art, k.im])")
         ck('battery, filter and tank stand in a building', all(x[1] for x in drin if x[0] in ('speicher', 'filter', 'tank')), json.dumps(drin))
@@ -107,6 +107,17 @@ with lib.browser() as b:
         d = J("""(() => { const L = JSON.parse(JSON.stringify(GBAU.state.items)), n = L.filter(i => i.typ === 'leitung').length, k0 = GBAU.state.entw.cur, k = GBAU.draftNew('Kopie', { items: L.slice().reverse() }),
           N = GGVS.graph(), m = N.kanten.length, frei = N.mangel.length; GBAU.draft(k0); GBAU.draftClear(k); return [n, m, frei]; })()""")
         ck('a draft given on keeps its lines at their devices', d[0] == d[1] and d[0] > 5 and d[2] == 0, json.dumps(d))
+        # nice to have: rain and sprinkler, the mower, the sauna – where nothing speaks against it
+        x = J("(() => { const s = GGVS.stand.S.find(q => q.id === 'daemmen'), D = VSSTUFEN.plan(GGVS.graph(), 'daemmen', GGVS.stand.nutz); return [GGVS.stand.S.filter(q => q.dazu).length, s.steht, D.eur]; })()")
+        ck('three things „wenn du magst“ below the ladder', x[0] == 3, json.dumps(x))
+        for s in ['giessen', 'maeher', 'sauna']:
+            ck(f'{s}: set in one click', len(J(f"GGVS.einbauen('{s}')")) >= 1)
+            steps(2)
+        rest()
+        ck('all three stand', J("GGVS.stand.S.filter(q => q.dazu).every(q => q.steht)"))
+        w = J("GBAU.warnings.filter(w => /Weg|Grenze|Bach|Apfel|heute/.test(w.text) && ['vs-regentank', 'vs-regner', 'vs-maeher', 'sauna'].includes((GBAU.state.items.find(i => i.id === w.id) || {}).typ)).map(w => w.text)")
+        ck('the adviser has nothing against their places', w == [], json.dumps(w, ensure_ascii=False))
+        lib.page_shot(pg, OUT, '4_dazu')
         # closed: the library is back, nothing runs on
         pg.keyboard.press('Escape')
         steps(3)
