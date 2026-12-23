@@ -518,11 +518,11 @@ export const GGWALD = (() => {
         bunt = Array.from({ length: da.length }, (_, i) => [gross[i], klein[i]])
           .flat()
           .filter(Boolean),
-        L = U.alleT || da.length <= 11 ? bunt : bunt.slice(0, 10),
+        L = U.alleT || da.length <= 10 ? bunt : bunt.slice(0, 10),
         w = da.find(t => t.id === U.tier);
       h += `<h5>Wohnen hier</h5><div class="gg-wald-tiere">${L.map(t => `<button type="button" data-tier="${esc(t.id)}" aria-pressed="${t === w}" title="${esc(satz(t))}">${B.tier(t.id, t.name)}<span>${esc(t.name)}</span></button>`).join('')}</div>`;
-      if (da.length > 11)
-        h += `<button type="button" class="gg-wald-mehr weiter" data-alletiere="1" aria-expanded="${U.alleT}">${U.alleT ? 'Weniger' : `… und ${R.zahl(da.length - 10)} weitere`}</button>`;
+      if (da.length > 10)
+        h += `<button type="button" class="gg-wald-mehr weiter" data-alletiere="1" aria-expanded="${U.alleT}">${U.alleT ? 'Weniger' : da.length === 11 ? '… und noch eines' : `… und ${R.zahl(da.length - 10)} weitere`}</button>`;
       if (w) h += `<p class="gg-wald-monat"><b>${esc(w.name)}.</b> ${esc(satz(w))}</p>`;
     } else
       h += '<p class="gg-wald-tipp">Noch wohnt hier kaum jemand. Fang mit etwas an, das blüht oder Schutz gibt.</p>';

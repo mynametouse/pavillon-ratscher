@@ -223,7 +223,7 @@ export const GGWALDREIN = (() => {
   // („Drei Sträucher Haselnuss bringen ausgewachsen rund 9 kg Haselnüsse im Jahr: Energie für zwei Menschen für 5 Tage, bei wenig Arbeit.“)
   function knapp(s) {
     const m = /^(.+?) (?:bringen|bringt|geben|gibt|tragen|trägt)(?: ausgewachsen)? rund ([\d,.]+ k?g)\b[^:]*: ([\s\S]+?)(?:, |\. |\.$| – )/.exec(s || ''); // prettier-ignore
-    if (m) return `${m[1]}: ${m[2]} im Jahr, ${m[3].replace(' für zwei Menschen', ' für zwei')}.`;
+    if (m) return `${m[1]}: ${m[2]} im Jahr, ${m[3].replace(/ für zwei Menschen (für .+)$/, ' $1 zu zweit')}.`;
     return (/^(.+?[^\d\s][.!?])\s+(?=[A-ZÄÖÜ„])/.exec(s || '') || [, s || ''])[1];
   }
   const rund = n => (n < 12 ? Math.round(n) : n < 60 ? Math.round(n / 5) * 5 : Math.round(n / 10) * 10);
