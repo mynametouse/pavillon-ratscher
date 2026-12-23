@@ -11,15 +11,16 @@ import { FTEILE } from './fert_mod_fraese_teile.js';
 import { FFRAESE } from './fert_mod_fraese.js';
 export const FLEIT = (() => {
   const { sin, cos, PI, hypot, abs } = Math,
-    { VOR, HB } = FMASS,
+    { VOR, HB, WEG } = FMASS,
     M = FFRAESE,
     LI = M.LI;
-  // lengths of the four pieces, their radius
-  const LANG = { schuh: 0.72, sauger: 1.04, kasten: 0.75, steuerung: 0.8 },
+  const SAUGER = FTEILE.SAUGER || [-LI * 0.28, -0.555, 0.6], // the upper end of the fixed hose behind the stand
+    DOSE = [LI * 0.17, -0.462, HB + 0.066]; // where the sleeve goes into the electronics
+  // the lengths of the four pieces, a little more than each needs where its ends are farthest apart; the radii of hose and sleeve
+  const weit = hypot(M.BOGEN.p[0] - SAUGER[0], WEG.y[1] - VOR + M.BOGEN.p[1] - SAUGER[1], M.BOGEN.p[2] - SAUGER[2]),
+    LANG = { schuh: 0.7, sauger: weit * 1.01, kasten: 0.84, steuerung: 0.8 },
     RS = 0.0232,
     RK = 0.0088;
-  const SAUGER = () => FTEILE.SAUGER || [-LI * 0.3, -0.56, 0.62], // the upper end of the fixed hose behind the stand
-    DOSE = [LI * 0.17, -0.462, HB + 0.066]; // where the sleeve goes into the electronics
   // a bow from A (direction a) to B (direction b) of the length L: n + 1 points at even distances
   const FEIN = 40;
   function bogen(A, a, B, b, L, n, um = 1) {
@@ -70,10 +71,10 @@ export const FLEIT = (() => {
     const gy = w.y - VOR,
       { STUTZEN: s, BOGEN: g, KABEL: k, AB: o } = M,
       ring = B => [B.p[0], gy + B.p[1], B.p[2]];
-    const A = bogen([w.x + s.p[0], w.y + s.p[1], w.b + s.p[2]], s.d, ring(g), g.d, LANG.schuh, NS[0]),
-      B = bogen(ring(g), g.d, SAUGER(), [0, 0, -1], LANG.sauger, NS[1], 0.2),
+    const A = bogen([w.x + s.p[0], w.y + s.p[1], w.b + s.p[2]], s.d, ring(g), g.d, LANG.schuh, NS[0], 1),
+      B = bogen(ring(g), g.d, SAUGER, [0, 0, -1], LANG.sauger, NS[1], 0.2),
       C = bogen([w.x + o.p[0], gy + o.p[1], w.n + o.p[2]], o.d, ring(k), k.d, LANG.kasten, NK[0], 1.5),
-      D = bogen(ring(k), k.d, DOSE, [0, 0, -1], LANG.steuerung, NK[1], 0.3);
+      D = bogen(ring(k), k.d, DOSE, [0, 0, -1], LANG.steuerung, NK[1], 0.2);
     return { saug: A.concat(B.slice(1)), kabel: C.concat(D.slice(1)) };
   }
   // a frame that goes along a line without turning: tangent, two directions across
@@ -190,9 +191,11 @@ export const FLEIT = (() => {
           p = [0, 1, 2].map(q => S[i][q] + (S[i + 1][q] - S[i][q]) * e),
           l = hypot(S[i + 1][0] - S[i][0], S[i + 1][1] - S[i][1], S[i + 1][2] - S[i][2]) || 1,
           T = [0, 1, 2].map(q => (S[i + 1][q] - S[i][q]) / l),
-          q = [0, 1, 2].map(
+          q0 = [0, 1, 2].map(
             k => (F[i][0][k] * (1 - e) + F[i + 1][0][k] * e) * u + (F[i][1][k] * (1 - e) + F[i + 1][1][k] * e) * v
           ),
+          lq = hypot(...q0) || 1,
+          q = q0.map(k => k / lq),
           m = q.map(k => -k),
           o = s => [p[0] + T[0] * br * s, p[1] + T[1] * br * s, p[2] + T[2] * br * s];
         setz(metall, j * 4, o(-1), q, RS + 0.0003);
