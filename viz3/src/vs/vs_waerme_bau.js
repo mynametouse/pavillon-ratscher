@@ -47,7 +47,7 @@ export const VSWBAU = (() => {
     K.box(m, u0, u1, y0, y1 - t, v0, v1, 'z', x);
   }
   // a split log lying along ax: a wedge of light wood with its bark on the round side
-  function scheit(K, c, ax, len, r, k) {
+  function scheit(K, c, ax, len, r, k, holz = 'scheitend', rinde = 'scheit') {
     const w0 = rnd(k) * 6.283,
       n = 3 + (rnd(k + 0.3) > 0.6 ? 1 : 0),
       poly = [];
@@ -58,7 +58,7 @@ export const VSWBAU = (() => {
     }
     const m = ax === 'x' ? c[0] : c[1],
       l = len * (0.94 + rnd(k + 0.9) * 0.1);
-    K.prism('scheitend', ax, m - l / 2, m + l / 2, poly);
+    K.prism(holz, ax, m - l / 2, m + l / 2, poly);
     // the bark: a thin strip over one side
     const [p, q] = [poly[0], poly[1]],
       dx = p[0] - q[0],
@@ -70,7 +70,7 @@ export const VSWBAU = (() => {
       f = (-dz * mx + dx * mz > 0 ? 1 : -1) * s;
     const nx = (-dz / L) * f,
       nz = (dx / L) * f;
-    K.prism('scheit', ax, m - l / 2 - 0.001, m + l / 2 + 0.001, [
+    K.prism(rinde, ax, m - l / 2 - 0.001, m + l / 2 + 0.001, [
       [p[0], p[1]],
       [p[0] - dx * 0.2 + nx, p[1] - dz * 0.2 + nz],
       [q[0] + dx * 0.2 + nx, q[1] + dz * 0.2 + nz],
@@ -321,9 +321,9 @@ export const VSWBAU = (() => {
   function feuer(K, x0, x1, y0, y1, z0, z1, k = 3) {
     K.brenn = [(x0 + x1) / 2, (y0 + y1) / 2 - 0.005, z0 + 0.045, x1 - x0, z1 - z0]; // where it burns: middle, foot, width, height (gg/gg_waerme.js)
     K.teil('Feuerraum');
-    K.box('ofenstein', x0 + 0.004, x1 - 0.004, y0 + 0.002, y0 + 0.02, z0, z1, 'z', N);
-    K.box('ofenstein', x0 + 0.004, x1 - 0.004, y0, y1 - 0.02, z0, z0 + 0.025, 'x', N);
-    for (const s of [x0 + 0.004, x1 - 0.02]) K.box('ofenstein', s, s + 0.016, y0, y1 - 0.02, z0, z1, 'z', N);
+    K.box('vsw_russ', x0 + 0.004, x1 - 0.004, y0 + 0.002, y0 + 0.02, z0, z1, 'z', N);
+    K.box('vsw_russ', x0 + 0.004, x1 - 0.004, y0, y1 - 0.02, z0, z0 + 0.025, 'x', N);
+    for (const s of [x0 + 0.004, x1 - 0.02]) K.box('vsw_russ', s, s + 0.016, y0, y1 - 0.02, z0, z1, 'z', N);
     const b = x1 - x0,
       yc = (y0 + y1) / 2 - 0.005;
     K.box('asche', x0 + 0.03, x1 - 0.03, y0 + 0.03, y1 - 0.03, z0 + 0.025, z0 + 0.034, 'x', N);
@@ -355,7 +355,9 @@ export const VSWBAU = (() => {
         'x',
         b * 0.66,
         0.03,
-        k + i * 3
+        k + i * 3,
+        'vsw_kohle',
+        'vsw_kohle'
       );
   }
   // a door of steel round the glass, hinge left, handle right
@@ -604,7 +606,7 @@ export const VSWBAU = (() => {
     K.col(-hw, hw, -hd, hd, zb, zb + top);
     B.top = z1 + 0.15;
     B.info = {
-      feuer: { brenn: K.brenn, x: 0, y: hd - 0.1, z: fz, flue: [0, yr, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' },
+      feuer: { brenn: K.brenn, x: 0, y: hd - 0.045, z: fz, flue: [0, yr, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' },
     };
   }
   // the kitchen range: enamel, a steel plate with rings, oven door, warming rail, towel
@@ -723,7 +725,7 @@ export const VSWBAU = (() => {
       feuer: {
         brenn: K.brenn,
         x: -0.19,
-        y: hd - 0.08,
+        y: hd - 0.045,
         z: F[2] + 0.08,
         flue: [0.22, -0.2, z1 + 0.08],
         hw: 3,
@@ -902,7 +904,7 @@ export const VSWBAU = (() => {
       feuer: {
         brenn: K.brenn,
         x: 0,
-        y: hd - 0.1,
+        y: hd - 0.045,
         z: F[2] + 0.12,
         flue: [0, -0.08, z1 + 0.08],
         hw: 3,
@@ -1026,7 +1028,7 @@ export const VSWBAU = (() => {
       feuer: {
         brenn: K.brenn,
         x: cx,
-        y: hd - 0.1,
+        y: hd - 0.045,
         z: F[2] + 0.1,
         flue: [xe - 0.16, -hd + 0.2, z1 + 0.08],
         hw: 3,

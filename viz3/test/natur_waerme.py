@@ -12,7 +12,7 @@ OUT = lib.out('natur-waerme')
 ck = lib.Checks('natur_waerme')
 with lib.browser() as b:
     errs = []
-    pg = lib.page(b, 1280, 800, errs, tier='mittel')
+    pg = lib.page(b, 1280, 800, errs)
     lib.boot(pg, port, '?gg=1&lage=echt&bauphase=0')
     E = pg.evaluate
     J = lambda js: json.loads(E('JSON.stringify(' + js + ')'))
@@ -103,7 +103,9 @@ with lib.browser() as b:
         # the fire
         E('setView3(false, true)')
         E("GBAU.view('walk')"); steps(4)
-        sicht = f"(() => {{ const l = GB3D.LIVE.get({o}), m = GB3D.mat('vsw_flamme', l.B.o); return l.group.children.filter(c => c.material === m).map(c => c.visible); }})()"
+        # the stove's own tongues, or the soft flames all fires of the garden share (gg/gg_dinge_schein.js) – one of them, never both
+        weich = lambda i: f"!!(window.GGSCHEIN && GGSCHEIN.WELT && GGSCHEIN.WELT.has('vsw:{i}'))"
+        sicht = f"(() => {{ const l = GB3D.LIVE.get({o}), m = GB3D.mat('vsw_flamme', l.B.o); return [l.group.children.some(c => c.material === m && c.visible), {weich(o)}]; }})()"
         time.sleep(.3); steps(10)
         kalt = J(sicht)
         p = J(f"(() => {{ const l = GB3D.LIVE.get({o}), h = GB3D.LIVE.get({a}), q = GB3D.toSite(l.r, 0.35, 1.3), t = GB3D.toSite(l.r, 0, 0); return [q, t]; }})()")
@@ -113,7 +115,7 @@ with lib.browser() as b:
         E(f"(KERN.acts().find(a => a.id === 'gg-waerme:{o}') || {{ run() {{}} }}).run()"); steps(4)
         klick(f"(KERN.acts().find(a => a.id === 'gg-waerme:{o}') || {{ run() {{}} }}).run()"); steps(20)
         warm = J(sicht)
-        ck('the stove: lay wood, light it – the flames show only while it burns', akt and 'Holz einlegen' in (akt[0] or '') and kalt == [False] and warm == [True], json.dumps([akt, kalt, warm]))
+        ck('the stove: lay wood, light it – the flames show only while it burns', akt and 'Holz einlegen' in (akt[0] or '') and kalt == [False, False] and sum(warm) == 1, json.dumps([akt, kalt, warm]))
         E(f'GAME.view({x}, {y}, 1.98, {math.degrees(math.atan2(tx - x, ty - y))}, -20, 65)'); steps(1)
         lib.shot(pg, OUT, 'b_feuer')
         ck('stove, insulation and fire bring at most one new shader program', PROG['n'] <= 1, str(PROG['n']))
@@ -130,7 +132,8 @@ with lib.browser() as b:
         S = J(f"(() => {{ const P = GGSCHAU.B.P, G = P.G; let hoch = 0; for (const h of G.innen || []) if (h > 0.2) hoch++; return {{ an: GGSCHAU.an, offen: GB3D.LIVE.get({a}).group.children.filter(c => !c.visible).length, hoch }}; }})()")
         ck('watching: the house shows its floor only, and one walks on it', S['an'] and S['offen'] >= 3 and S['hoch'] > 100, json.dumps(S))
         glut = J("(L => (GGSCHAU.B.G.traverse(m => /^schau:(vsw_flamme|glut)$/.test(m.name) && L.push(m.visible)), L))([])")
-        ck('… no fire before the chimney stands', len(glut) == 2 and not any(glut), json.dumps(glut))
+        glut += [E(weich(o))]
+        ck('… no fire before the chimney stands', len(glut) == 3 and not any(glut), json.dumps(glut))
         lib.shot(pg, OUT, 'c_zuschauen')
         E('GGSCHAU.ende()'); steps(8); time.sleep(.6); steps(4)
         ck('… afterwards the house is whole again', J(ganz) == vorher, json.dumps([vorher, J(ganz)]))
@@ -153,7 +156,7 @@ with lib.browser() as b:
         for i in J('GBAU.state.items.map(i => i.id)'):
             E(f'GBAU.remove({i})')
         steps(10)
-        ck('all gone: no fire is left', E("GGWAERME.FEUER.size === 0 && ![...GGFEUER.Q.keys()].some(k => k.startsWith('vsw:'))"))
+        ck('all gone: no fire is left', E("GGWAERME.FEUER.size === 0 && ![...GGFEUER.Q.keys(), ...((window.GGSCHEIN && GGSCHEIN.WELT) || new Map()).keys()].some(k => k.startsWith('vsw:'))"))
     except Exception as e:
         ck('ran to the end', False, repr(e)[:400])
     bad = [e for e in errs if '404' not in e]
