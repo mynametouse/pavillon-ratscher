@@ -72,8 +72,12 @@ with lib.browser() as b:
         E(f"GG.waehle('bau', {a})")
         settle(3)
         u = J(UI)
+        # natur-ordnung (23.12.2026): size and turning come first now; „Budget“ is one line that says the step and the sum until it is clicked
+        zu = J(f"(d => [d.open, d.querySelector('summary').textContent])(document.querySelector('{SEC} > details'))")
+        ck('„Budget“ is one line with the sum until it is clicked', zu[0] is False and zu[1].startswith('Budget') and '€' in zu[1], json.dumps(zu, ensure_ascii=False))
+        click(f'{SEC} > details > summary')
         ck('an arbour chosen: „Budget“ right after „Stil“, four prices that rise, no level on yet, the sum is what it costs now',
-           u and [q for q in u['order'] if not q.startswith('assi')][:3] == ['bau', 'stile', 'budget'] and len(u['preise']) == 4 and u['preise'] == sorted(u['preise']) and u['preise'][3] > 2.5 * u['preise'][0]
+           u and [q for q in u['order'] if not q.startswith('assi')][:4] == ['bau', 'bau-rest', 'stile', 'budget'] and len(u['preise']) == 4 and u['preise'] == sorted(u['preise']) and u['preise'][3] > 2.5 * u['preise'][0]
            and u['zahl'] == E(f"GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === {a}))).alles"), json.dumps(u, ensure_ascii=False))
         E("GBAU.view('3d')")
         settle(4)

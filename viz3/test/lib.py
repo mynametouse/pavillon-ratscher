@@ -59,6 +59,22 @@ def page_shot(pg, d, name, timeout=40000):
     except Exception as e:
         _missed.append(name); print('note no picture', name, repr(e)[:120], flush=True); return False
 
+def werkzeug(pg, wid, timeout=60000):
+    """„Garten planen“ (natur-ordnung, 23.12.2026): a tool or window of a module switched with real clicks, as a user does it – what is on has a chip under the
+    picture (#ggwerk), everything else stands in the window „Werkzeuge“ of the bar."""
+    sel = lambda wo: f'{wo} [data-w="{wid}"], {wo} [data-knopf="{wid}"]'
+    if pg.evaluate("s => (e => !!e && e.getClientRects().length > 0)(document.querySelector(s))", sel('#ggwerk')):
+        return pg.click(sel('#ggwerk'), timeout=timeout)
+    if pg.evaluate("GG.fenster !== 'werkzeuge'"): pg.click('#ggtop [data-gg=werkzeuge]', timeout=timeout)
+    pg.click(sel('#ggpop'), timeout=timeout)
+
+def regal(pg, fach, gruppe=None, timeout=60000):
+    """… one of the seven shelves by a real click on its sign, and one of its groups by a click on its tile (a long shelf shows its groups first)."""
+    pg.click(f'#ggbib .gg-regale [data-fach={fach}]', timeout=timeout)
+    if gruppe:
+        pg.wait_for_selector(f'#ggbib h5[data-gruppe="{gruppe}"]', timeout=timeout)
+        if pg.evaluate("s => document.querySelector(s).classList.contains('zu')", f'#ggbib h5[data-gruppe="{gruppe}"]'): pg.click(f'#ggbib h5[data-gruppe="{gruppe}"]', timeout=timeout)
+
 def settle_light(pg, tries=80):
     """After changing the clock or the light mode: wait until the day/night textures (sky, image light, baked GI mix) are there."""
     for i in range(tries):

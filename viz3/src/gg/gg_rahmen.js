@@ -1571,6 +1571,7 @@ export const GG = (() => {
     werkzeug: o => put(G.werkzeuge, o),
     // natur-ordnung: a tool or window by its id, as a click in „Werkzeuge“ does it; all of them for the search
     tue,
+    werkzeugAn: id => werkzeuge().some(w => w.id === id && w.an),
     funktionen,
     taste(key, fn, o) {
       G.tasten.push({ key: String(key).toLowerCase(), fn, o: o || {} });
