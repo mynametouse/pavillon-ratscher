@@ -26,7 +26,7 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { WPREIN } from './platz_rein.js';
 import { WSTUECK } from './platz_stueck.js';
 export const WPLATZ = (() => {
-  const { n360, viereck, welt } = WPREIN;
+  const { n360, r2, viereck, welt } = WPREIN;
   const masch = typ => {
     const T = GBKAT.typ(typ);
     return (T && T.masch) || WPREIN.TYP[typ] || null;
@@ -51,6 +51,7 @@ export const WPLATZ = (() => {
     return mach(d.key, S.typ, d.name, { x: d.r.c[0], y: d.r.c[1], az: d.r.az }, S.o, S.eigen || T, {
       heute: true,
       weg: d.weg,
+      huelle: S.huelle || 0,
     });
   }
   function liste() {
@@ -163,10 +164,14 @@ export const WPLATZ = (() => {
     return out;
   }
   // where the machines are: the building most of them stand in (a planned one goes before today's lean-to once that is taken down)
-  function gebaeude() {
+  function bauten() {
     const L = geplante(),
       H = heuteBau();
     if (H && !GBBEST.weg('werkstatt')) L.push(H);
+    return L;
+  }
+  function gebaeude() {
+    const L = bauten();
     if (!L.length) return null;
     const S = liste().filter(E => !E.weg);
     let best = null;
@@ -178,9 +183,9 @@ export const WPLATZ = (() => {
     return best.G;
   }
   // ---------------- what is wrong, a free place ----------------
-  function pruefe(key) {
-    const L = liste();
-    return WPREIN.eng(L).filter(w => !key || w.key === key);
+  // (L: the list, when the caller has it already)
+  function pruefe(key, L = liste()) {
+    return WPREIN.eng(L, bauten().flatMap(WPREIN.waende)).filter(w => !key || w.key === key);
   }
   function platz(typ, o, nahe) {
     const M = masch(typ),
@@ -222,15 +227,24 @@ export const WPLATZ = (() => {
       los();
     }));
   }
-  // a machine of today put away while another of its kind stands in the draft: the game works there (garden/workshop.js S.ers)
+  // a machine of today put away while one that does the same work stands in the draft: the game works there (garden/workshop.js S.ers)
+  const DAFUER = {
+    'ws-tischkreissaege': ['ws-formatsaege'],
+    'ws-trommelschleifer': ['ws-breitband'],
+  };
   function ersatz() {
     if (!WSTUECK.da()) return;
     let neu = false;
     const L = GBAU.state.items;
     for (const S of WORKS.stk.values()) {
       if (!S.masch) continue;
-      const it = S.weg ? L.find(q => q.typ === S.typ) : null,
-        e = it ? WSTUECK.imBau(WSTUECK.aenderung('h:ws-' + S.key, { x: it.x, y: it.y, az: it.az })) : null;
+      const it = S.weg
+          ? [S.typ, ...(DAFUER[S.typ] || [])].map(t => L.find(q => q.typ === t)).find(Boolean) || null
+          : null,
+        e = it ? WSTUECK.imBau(WSTUECK.aenderung('h:ws-' + S.key, { x: it.x, y: it.y, az: it.az }, true)) : null,
+        E = it && it.typ !== S.typ ? eintrag('g:' + it.id) : null;
+      if (E && E.op) e.op = WSTUECK.zurueck(E.op[0], E.op[1]).map(r2); // (a larger one: one stands where its own kind says)
+      S.ersId = it ? it.id : 0;
       if (JSON.stringify(e) === JSON.stringify(S.ers || null)) continue;
       S.ers = e;
       neu = true;

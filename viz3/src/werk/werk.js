@@ -3576,10 +3576,11 @@ export const WERK = (() => {
   function applyPhase(ph, platz) {
     for (const S of Object.values(ST)) {
       const k = ph === 0 ? STUECK[S.key] : null,
-        fort = !!k && !!WORKS.stk.get(k)?.weg;
+        P = k ? WORKS.stk.get(k) : null,
+        fort = !!P && P.weg && !P.ers; // (put away, and no other of its kind in the draft)
       S.at = beim(S.AT[ph], k);
       if (k) S.at[2] += WORKS.ort(0, 0, k).dz; // (a bench of another height)
-      S.op = fort ? null : beim(S.OP[ph], k);
+      S.op = fort ? null : P && P.ers && P.ers.op ? [...P.ers.op, S.OP[ph][2]] : beim(S.OP[ph], k);
       S.name = S.NAME[ph];
       S.hold.position.copy(V(S.at[0], S.at[1], S.at[2]));
       S.base = S.hold.position.clone();

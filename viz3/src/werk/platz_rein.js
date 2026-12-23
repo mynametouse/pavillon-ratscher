@@ -9,8 +9,9 @@
 //   WPREIN.SAEGE            the band mill: rails in the pieces one can buy, the longest log on them, where the log lies
 //   WPREIN.TYP[typ]         the machines and the furniture of today: { name, rang, o, masse(o), frei(o), technik(o), wahl } – the same shape as the field `masch`
 //                           of a catalogue type (gbau/gb_mehr_werkstatt.js brings its own; what is there comes first)
-//   WPREIN.optNorm(typ, o)  only what differs from today, only values there are → {} for none
-//   WPREIN.eng(L)           what stands in the way of what: one plain sentence each        WPREIN.suche(E, L, H, nahe)   the nearest free place
+//   WPREIN.optNorm(typ, o, g)  only what differs from today (g: its real size, when it is not the model's), only values there are → {} for none
+//   WPREIN.eng(L, W)        what stands in the way of what: one plain sentence each; W: walls (WPREIN.waende(G), the closed sides of a building)
+//   WPREIN.suche(E, L, H, nahe)   the nearest free place
 //   WPREIN.strom(L)         what the generator carries at once, what needs three phases, whether the extraction draws enough: plain sentences
 //   WPREIN.ordne(L, G)      „Gute Aufstellung“: a generator, one piece per step, its return value the new places
 //   WPREIN.RANG             the order of the work: storing, cutting, planing, gluing … (for „Gute Aufstellung“)
@@ -261,11 +262,13 @@ export const WPREIN = (() => {
   };
   // o cleaned up: only the choices the type has, only values there are, nothing that is as today
   // (typ: a kind, or a piece of its own { wahl, o } – a bench has the measures it was built with)
-  function optNorm(typ, o) {
+  // (g: the size it really has, when that is not the model's)
+  function optNorm(typ, o, g) {
     const T = typeof typ === 'string' ? TYP[typ] : typ,
       out = {};
     if (!T || !T.wahl || !o || typeof o !== 'object') return out;
-    for (const [k, W] of Object.entries(T.wahl)) if (W.werte.includes(o[k]) && o[k] !== T.o[k]) out[k] = o[k];
+    const ist = Object.assign({}, T.o, g);
+    for (const [k, W] of Object.entries(T.wahl)) if (W.werte.includes(o[k]) && o[k] !== ist[k]) out[k] = o[k];
     return out;
   }
   const voll = (typ, o) => Object.assign({}, (typeof typ === 'string' ? TYP[typ] : typ)?.o, o);
@@ -326,7 +329,7 @@ export const WPREIN = (() => {
       saetze.push(
         `Die Absaugung ist für ${staub.name} zu klein: Es kommen etwa ${Math.round((saug.technik.foerdert * 0.5) / 50) * 50} von ${Math.round(staub.technik.luft / 50) * 50} m³ Luft je Stunde an.`
       );
-    else if (!saug && staub) saetze.push(`Keine Absaugung: Bei ${staub.name} Maske tragen und nach der Arbeit fegen.`);
+    else if (!saug && staub) saetze.push(`Keine Absaugung. ${staub.name}: Maske tragen und nach der Arbeit fegen.`);
     return { gibt, saetze };
   }
   // ---------------- what stands in the way ----------------
@@ -363,16 +366,43 @@ export const WPREIN = (() => {
   const cm = v => Math.round((v * 100) / 5) * 5 + ' cm';
   const DAVOR = { vorn: 'davor', hinten: 'dahinter', rechts: 'daneben', links: 'daneben' };
   // L: everything that stands there → [{ key, mit, art: 'eng', was, text }], the worst first for each piece
-  function eng(L) {
+  // the closed sides of a building G { x, y, az, l, d (inside), offen: ['n' front, 's' back, 'o', 'w'] } as thin slabs just outside its inner faces
+  function waende(G) {
+    const W = [],
+      t = 0.12,
+      hu = G.l / 2 + 0.02 + t / 2,
+      hv = G.d / 2 + 0.02 + t / 2;
+    for (const [s, u, v, w, d] of [
+      ['n', 0, hv, G.l, t],
+      ['s', 0, -hv, G.l, t],
+      ['o', hu, 0, t, G.d],
+      ['w', -hu, 0, t, G.d],
+    ])
+      if (!(G.offen || []).includes(s)) {
+        const p = welt(G, u, v);
+        W.push({ key: 'wand', name: 'Wand', wand: true, x: p[0], y: p[1], az: G.az, w, d });
+      }
+    return W;
+  }
+  // W: the walls round them (waende), which stand in the way but are asked nothing themselves
+  function eng(L, W = []) {
     const out = [],
-      S = L.filter(E => !E.weg).map(E => ({ E, P: koerper(E) }));
+      S = L.filter(E => !E.weg).map(E => ({ E, P: koerper(E) })),
+      M = W.map(E => ({ E, P: koerper(E) }));
     for (const a of S) {
       const T = [];
-      for (const b of S) {
+      for (const b of [...S, ...M]) {
         if (a === b) continue;
-        const f = schnitt(a.P, b.P);
+        const f = schnitt(a.P, b.P),
+          wand = !!b.E.wand,
+          weg = wand ? '' : ` Im Weg: ${b.E.name}.`;
         if (f > 0.03) {
-          T.push({ mit: b.E.key, was: 'koerper', n: 10 + f, text: `${a.E.name} und ${b.E.name} stehen ineinander.` });
+          T.push({
+            mit: b.E.key,
+            was: 'koerper',
+            n: 10 + f,
+            text: wand ? `${a.E.name} steht in der Wand.` : `${a.E.name} und ${b.E.name} stehen ineinander.`,
+          });
           continue;
         }
         for (const q of a.E.freiR || []) {
@@ -384,21 +414,21 @@ export const WPREIN = (() => {
               mit: b.E.key,
               was: 'person',
               n: 5 + fehlt,
-              text: `${a.E.name}: ${DAVOR[R.s]} bleiben nur ${cm(R.frei)} zum Stehen – ${b.E.name} steht im Weg.`,
+              text: `${a.E.name}: ${DAVOR[R.s]} bleiben nur ${cm(R.frei)} zum Stehen${wand ? ', dann kommt die Wand' : ''}.${weg}`,
             });
           else if ((q.art === 'ein' || q.art === 'aus') && fehlt > 0.25)
             T.push({
               mit: b.E.key,
               was: q.art,
               n: 1 + fehlt,
-              text: `${a.E.name}: Langes Holz stößt ${q.art === 'ein' ? 'beim Zuführen' : 'am Auslauf'} nach ${cm(R.frei)} an ${b.E.name}.`,
+              text: `${a.E.name}: Langes Holz stößt ${q.art === 'ein' ? 'beim Zuführen' : 'am Auslauf'} nach ${cm(R.frei)} an${wand ? ' die Wand' : ''}.${weg}`,
             });
           else if (q.art === 'tuer' && fehlt > 0.1)
             T.push({
               mit: b.E.key,
               was: 'tuer',
               n: 3 + fehlt,
-              text: `${a.E.name}: Die Tür geht nicht auf – ${b.E.name} steht davor.`,
+              text: `${a.E.name}: Die Tür geht nicht auf${wand ? ', die Wand ist im Weg' : ''}.${weg}`,
             });
         }
       }
@@ -482,7 +512,8 @@ export const WPREIN = (() => {
           E,
           fest,
           wand: WAND.has(E.rang) || (E.rang === 'leim' && E.typ === 'ws-werkbank'),
-          k: [-E.w / 2, E.w / 2, -E.d / 2, E.d / 2],
+          // (huelle: what hangs over its body, a tarpaulin)
+          k: ((h = E.huelle || 0) => [-E.w / 2 - h, E.w / 2 + h, -E.d / 2 - h, E.d / 2 + h])(),
           fl: (E.freiR || []).map(f => ({ art: f.art, r: f.r })),
           u: p[0],
           v: p[1],
@@ -680,6 +711,7 @@ export const WPREIN = (() => {
     voll,
     bankWahl,
     strom,
+    waende,
     seite,
     koerper,
     rest,
