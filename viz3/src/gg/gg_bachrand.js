@@ -95,10 +95,14 @@ export const GGBACHRAND = (() => {
           dy = p[1] - c[1];
         return [dx * r.c + dy * r.s, -dx * r.s + dy * r.c];
       },
+      quer = B.QUER && B.QUER.length ? B.QUER : [[B.TB - 1.25, B.TB + 1.25]],
       // y runs to the left of upstream: is that away from the garden?
       links = ort(tm, 1)[1] < 0,
       frei = (t, sd, a) =>
-        A.frei.some(q => t > q[0] + 0.1 && t < q[1] - 0.1) &&
+        // up to the walls of the pipes and the cheeks of today's steps; beyond the garden's ends it thins out
+        !quer.some(q => t > q[0] - 0.15 && t < q[1] + 0.15) &&
+        !(sd > 0 && (B.STAIRS || []).some(q => Math.abs(t - q.t) < 0.72)) &&
+        GBFORM.rnd(Math.round(t * 40), 77) * 3 >= Math.max(A.von - t, t - A.bis) &&
         !zu.some(q => t > q[0] && t < q[1] && (!q[2] || q[2] === sd) && drin(q, B.wpt(t, B.cOff(t) + sd * a), a));
     const P = GBBACHRAND.stueck({ S: B, t0, t1, frei, baeume: baeume(), ort, sparsam: lite() });
     if (!links) for (const p of P) if (p.u && p.u.hin != null) p.u.hin = -p.u.hin;

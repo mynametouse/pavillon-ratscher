@@ -26,11 +26,13 @@ Abstand zum Wasser, frei von den Überfahrten und den Stufen von heute.
 | Vogeltränke und Kräuterkorb | ausgehöhlter Stein mit Wasser, Landestein, bepflanzter Weidenkorb |
 
 **Am Abend** gehen alle Kerzen in der Dämmerung von selbst an: Flamme, weicher Schein, Lichthof auf dem Boden und ihre zitternde Spur auf dem Wasser. Tagsüber
-wird davon nichts gezeichnet. Das eine gemeinsame Licht des Gartens geht zur nächsten Gruppe – Steine und Blätter daneben sind wirklich beleuchtet.
+wird davon nichts gezeichnet. Das eine gemeinsame Licht des Gartens geht zur nächsten Gruppe – Steine und Blätter daneben sind wirklich beleuchtet. In den
+warmen Nächten von Mitte Juni bis Ende Juli leuchten sechzehn Glühwürmchen: einige sitzen im Gras, andere treiben langsam über die Böschung.
 
-**Der Bach selbst** lief zwischen zwei schnurgeraden Linien. Am echten Platz schwingt sein Rand jetzt um bis zu 16 cm (Buchten, kleine Kiesbänke), und solange der Garten
-geplant wird, wächst dort, was an einem Bach wächst: überhängendes Gras, Steine, Moos, Segge, Farn, dazu die Wurzeln der Bäume, die nah am Wasser stehen. Wo etwas
-geplant ist, macht der Rand Platz.
+**Der Bach selbst** lief zwischen zwei schnurgeraden Linien durch kurzen Rasen. Am echten Platz schwingt sein Rand jetzt um bis zu 16 cm (Buchten, kleine Kiesbänke), der Boden
+der Böschung ist dunkler und fleckig, und solange der Garten geplant wird, ist die Böschung eine ungemähte Wiese: Grasbüschel in dichten und dünnen Schwüngen, jeder mit
+eigenem Grün, überhängende Halme, Steine, Moos, Segge, Farn, Lichtnelken, Mädesüß und Blutweiderich, dazu die Wurzeln der Bäume, die nah am Wasser stehen. Was geplant ist, sitzt
+mitten darin: Das Gras reicht bis an seinen Umriss und lässt Steine, Bohlen und Lichter frei.
 
 **Der Berater** sagt zu jedem Ding, wie man es baut, und in einem Satz, was am Gewässer gilt: nichts fest im Bachbett, der Randstreifen bleibt frei von Bauten; Steg, Mauer und
 Stufe vorher mit der unteren Wasserbehörde klären.
@@ -44,13 +46,14 @@ Stufe vorher mit der unteren Wasserbehörde klären.
 | `gbau/gb_bachufer_mat.js` (`GBUFERMAT`) | zwei Materialien: Stein (Flechte, Moos, nass bis eine Handbreit über dem Wasser) und Grün; Füße auf der Böschung; die Vorschau am Zeiger |
 | `gbau/gb_mehr_bach.js`, `gb_bachdinge.js`, `gb_bachspiel.js` (rein) | die elf Sorten, die fertigen Ecken, Worte des Beraters |
 | `gbau/gb_bachrand.js` (`GBBACHRAND`, rein), `gg/gg_bachrand.js` | der Rand des Bachs, Stück für Stück gebaut (`?nobachrand`, `GGBACHRAND.schalte(false)`: wie vorher) |
-| `gg/gg_bachlicht.js` (`GGBACHLICHT`) | Schein, Lichthof, Spur auf dem Wasser: ein Netz, ein Zeichenaufruf für alle Lichter am Bach |
+| `gg/gg_bachlicht.js` (`GGBACHLICHT`) | Schein, Lichthof, Spur auf dem Wasser, Glühwürmchen: ein Netz, ein Zeichenaufruf für alles Licht am Bach |
 | `gg/gg_bachleben.js` (`GGBACHLEBEN`) | Sitzplätze, Wasserrad, Plätschern |
 | `gg/gg_bachufer.js` (`GGBACH`) | das Regal |
 | `garden/stream_geo.js`, `garden/stream.js` | `bucht`, `ufer`: der schwingende Rand, nur mit `LAGE.an` (sonst ist jede Zahl wie vorher); Steine im Bach rund und grau |
 
 Ein Ding sagt mit `T.ufer`, wo es hingehört: `vorn` (Abstand seiner Vorderkante von der Bachmitte) oder `quer: true` (es liegt über dem Bach, `versatz` neben der Mitte), `rand`
-(welcher Teil des natürlichen Ufers ihm weicht), `karte` (Blick des Kartenbilds). `B.info.ufer` trägt `lampen`, `sitze`, `rad`, `klang`.
+(welcher Teil des natürlichen Ufers ihm weicht), `karte` (Blick des Kartenbilds). `B.info.ufer` trägt `lampen`, `sitze`, `rad`, `klang`, `umriss` (bis dahin reicht das lange
+Gras, sonst `bareForm`) und `frei` (Kreise, in denen keines wächst).
 
 ## Kosten
 
