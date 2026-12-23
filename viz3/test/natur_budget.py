@@ -141,10 +141,12 @@ with lib.browser() as b:
         ck('the lock clicked: the budget chooses the door again', J(UI)['fest'] == [] and opts(a)['tuer'] == 'glas', json.dumps(opts(a)['tuer']))
 
         # ---- a small sum: a smaller house, tight and firm, and it says so; far too little says what is missing
-        E(f"GGBUDGET.setze({a}, 1400)")
+        # (v25-praxis: the sum comes from the prices instead of standing here as 1400 – midway between the smallest arbour there is and the simplest of this size)
+        klein = E("(() => { const o = { w: 3, d: 2.4 }; return Math.round((GBBUDGET.fuer('laube', o, 1).eur + GBBUDGET.stufen('laube', o)[0].eur) / 100) * 50; })()")
+        E(f"GGBUDGET.setze({a}, {klein})")
         settle(3)
         u5, o5 = J(UI), opts(a)
-        ck('1.400 €: the house gets smaller, says so, and its roof is tight', o5['w'] < 3 and 'kleiner' in u5['wort'] and o5['deck'] == 'pappe' and o5['budget']['gr'] == [3, 2.4], json.dumps([o5['w'], o5['d'], u5['wort']], ensure_ascii=False))
+        ck(f'{klein} €: the house gets smaller, says so, and its roof is tight', o5['w'] < 3 and 'kleiner' in u5['wort'] and o5['deck'] == 'pappe' and o5['budget']['gr'] == [3, 2.4], json.dumps([o5['w'], o5['d'], u5['wort']], ensure_ascii=False))
         E(f"GGBUDGET.setze({a}, 5000)")
         settle(2)
         o6 = opts(a)
@@ -174,16 +176,18 @@ with lib.browser() as b:
         ck('only what one planned costs money: no pavilion, nothing that stands today', E("window.PHASE | 0") == 0 and len(g1['zeilen']) == 2
            and not any(w in z[1] for z in g1['zeilen'] for w in ('Pavillon', 'Dachterrasse', 'Garage', 'Bungalow')), json.dumps([E("window.PHASE | 0"), g1['zeilen']], ensure_ascii=False))
         page_shot('05_geld')
-        E("(() => { const t = document.querySelector('#ggpop [data-bgg=summe]'); t.value = 3600; t.dispatchEvent(new Event('change', { bubbles: true })); })()")
+        # (v25-praxis: from the prices too, not 3600 – a little more than the simplest shed and the simplest arbour cost together)
+        knapp = E("Math.ceil(['schuppen', 'laube'].reduce((s, t) => s + GBBUDGET.stufen(t, {})[0].eur, 0) * 1.05 / 100) * 100")
+        E("(s => { const t = document.querySelector('#ggpop [data-bgg=summe]'); t.value = s; t.dispatchEvent(new Event('change', { bubbles: true })); })(%d)" % knapp)
         settle(2)
         g2 = J(GELD)
-        ck('3.600 €: it says how far that goes and what is missing', g2 and g2['summe'] == 3600 and g2['zeilen'][0][0] == 'ja' and g2['zeilen'][1][0] != 'ja' and 'fehlen' in g2['text'], json.dumps(g2, ensure_ascii=False))
+        ck(f'{knapp} €: it says how far that goes and what is missing', g2 and g2['summe'] == knapp and g2['zeilen'][0][0] == 'ja' and g2['zeilen'][1][0] != 'ja' and 'fehlen' in g2['text'], json.dumps(g2, ensure_ascii=False))
         v0, n5 = [opts(a), opts(s2)], E("__st")
         click('#ggpop [data-bgg=verteile]')
         settle(4)
         v1 = [opts(a), opts(s2)]
         both = E(f"[{a}, {s2}].reduce((s, i) => s + GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === i))).alles, 0)")
-        ck('„Geld verteilen“: both buildings get their share, together no more than there is', all(o.get('budget') for o in v1) and both <= 3600, json.dumps([both, [o.get('budget', {}).get('e') for o in v1]]))
+        ck('„Geld verteilen“: both buildings get their share, together no more than there is', all(o.get('budget') for o in v1) and both <= knapp, json.dumps([both, [o.get('budget', {}).get('e') for o in v1]]))
         # (its place, whether or not its four seconds are over on a slow machine)
         t6 = J("""(() => { const t = document.getElementById('toast'), z = t.hidden; t.hidden = false;
           const a = t.getBoundingClientRect(), b = document.getElementById('ggpop').getBoundingClientRect(); t.hidden = z; return [a.left, a.right, b.left, t.textContent]; })()""")

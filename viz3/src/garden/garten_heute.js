@@ -677,24 +677,30 @@ heuteAus(); // garten-bestand (V20t)
   // no blade grows up through the dug earth (a draft that moves one leaves its place bare: it was dug there)
   whenLoaded(() => {
     if (!window.GRASS || !GRASS.bare) return;
-    const kreis = (x, y, r = 0.5) =>
-      Array.from({ length: 12 }, (_, i) => [x + r * Math.cos((i * Math.PI) / 6), y + r * Math.sin((i * Math.PI) / 6)]);
+    // v25-blick: at the garden's real place the patches went along with the wooden house – the bare ground did not, and grass and daisies stood in the earth
+    const an = (O, x, y) => (O ? O.f(x, y) : [x, y]),
+      kreis = (O, x, y, r = 0.5) =>
+        Array.from({ length: 12 }, (_, i) =>
+          an(O, x + r * Math.cos((i * Math.PI) / 6), y + r * Math.sin((i * Math.PI) / 6))
+        ),
+      H = ORT.holzhaus,
+      G = bei([9.1, 19.9], [9.9, 17.8]);
     GRASS.bare('heute:jung', {
       // (the rect that holds them all: hx north, hy east)
-      c: [-2.85, -9.1],
-      az: 0,
+      c: an(H, -2.85, -9.1),
+      az: H ? -H.da : 0,
       hx: 2.5,
       hy: 3.2,
       PP: [
-        kreis(-0.3, -10.9),
-        kreis(-4.0, -7.2),
-        kreis(-4.4, -9.6),
-        kreis(-5.4, -9.3),
-        kreis(-5.0, -10.5),
-        kreis(-5.19, -9.92, 0.24),
+        kreis(H, -0.3, -10.9),
+        kreis(H, -4.0, -7.2),
+        kreis(H, -4.4, -9.6),
+        kreis(H, -5.4, -9.3),
+        kreis(H, -5.0, -10.5),
+        kreis(H, -5.19, -9.92, 0.24),
       ],
     });
-    GRASS.bare('heute:jung-yellow', { c: [9.1, 19.9], az: 0, hx: 0.6, hy: 0.6, P: kreis(9.1, 19.9) });
+    GRASS.bare('heute:jung-yellow', { c: an(G, 9.1, 19.9), az: 0, hx: 0.6, hy: 0.6, P: kreis(G, 9.1, 19.9) });
   });
   // bare in winter, like the garden's other trees (garden/laub_jahr.js calls this whenever it applies a day)
   whenLoaded(() => {

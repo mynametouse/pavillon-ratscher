@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { VSKERN } from '../../src/vs/vs_kern.js';
 import { VSJETZT } from '../../src/vs/vs_strom_jetzt.js';
 import { VSTROM } from '../../src/vs/vs_strom.js';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
 
 const FOOT = [
   [7, -2],
@@ -121,4 +122,40 @@ test('draußen im Schrank: der Akku lädt auch im Januar, die Heizmatte kostet e
   assert.equal(J.kalt, false);
   const nacht = D => VSJETZT.jetzt(D, 1, 4).laedt;
   assert.ok(nacht(frost) < nacht(warm) - 1 && nacht(frost) > nacht(warm) - 25, `${nacht(frost)} ${nacht(warm)}`);
+});
+
+test('der Strom, den man sieht: mittags von den Modulen in Akku und Haus, abends aus dem Akku, und was hineinfließt, fließt auch heraus', () => {
+  for (const art of ['sonne', 'misch', 'trueb'])
+    for (const m of [0, 3, 6, 11]) {
+      const D = VSJETZT.tag(garten({ regler: '2' }), NUTZ, m, art);
+      for (let h = 0.25; h < 24; h += 0.5) {
+        const F = VSJETZT.fluss(D, 1, h);
+        assert.equal(F.pvs, F.pv + F.pv2);
+        assert.equal(F.pv2, 0); // (nothing hangs at the second controller)
+        assert.ok(F.pv >= 0 && F.wr >= 0);
+        const rest = F.pvs - F.akku - F.wr; // what the devices use up themselves
+        assert.ok(rest > -25 - 0.12 * F.pvs && rest < 60 + 0.25 * F.pvs, `${art} ${m} ${h}: ${JSON.stringify(F)}`);
+      }
+    }
+  const D = VSJETZT.tag(garten(), NUTZ, 3, 'sonne'),
+    nacht = VSJETZT.fluss(D, 1, 22);
+  assert.ok(VSJETZT.fluss(D, 1, 12).pv > 20);
+  assert.ok(nacht.pv < 1 && nacht.akku < -1);
+});
+
+test('die Wege des Stroms auf der Tafel: jeder Fluss kommt hin und zurück, kein Weg hängt in der Luft', () => {
+  const enden = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  for (const o of [{ sys: '12' }, { sys: '48' }, { sys: '48x2', regler: '2', schrank: true }]) {
+    const W = GBBAU.build('vs-zentrale', o).extra.vs.wege,
+      von = f => W.filter(w => w.f === f);
+    for (const f of ['pv', 'pvs', 'akku', 'wr', ...(o.regler ? ['pv2'] : [])]) assert.equal(von(f).length % 2, 0, f); // plus and minus
+    assert.equal(von('ac').length, 3);
+    // beginning and end of every way lie at another one or at a housing: the rails join what comes and goes
+    const L = W.filter(w => w.f === 'pvs' || (w.f === 'wr' && w.P.length === 2));
+    for (const w of W.filter(w => w.P.length > 3 && w.f !== 'ac')) {
+      const d = Math.min(...L.flatMap(l => [w.P[0], w.P.at(-1)].flatMap(e => l.P.map(p => enden(e, p)))));
+      assert.ok(d < 0.03, `${JSON.stringify(o)} ${w.f}: ${d.toFixed(3)}`);
+    }
+    for (const w of W) for (const p of w.P) assert.ok(Math.abs(p[0]) < 0.66 && p[2] > 0.05 && p[2] < 2, `${w.f} ${p}`);
+  }
 });

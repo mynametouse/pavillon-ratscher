@@ -270,7 +270,8 @@ with lib.browser() as b:
         # ---- „Beenden“ in the bar: nothing left
         lib.werkzeug(pg, 'sonne'); settle()
         chip('#ggwerk [data-w=sonne]', 'true')
-        vor = J("({ t: CLOCK.t, e: DN.e0 })")
+        # (v25-erleben: the planner has an hour of its own to plan by – leaving it, the game's own comes back: gg/gg_tageslicht.js)
+        vor = J("({ t: window.GGTAGLICHT && GGTAGLICHT.S.vor ? GGTAGLICHT.S.vor.t : CLOCK.t, e: DN.e0 })")
         E("GGSONNE.jahreszeit('winter')"); settle()
         E("document.querySelector('#ggtop [data-gg=ende]').click()"); settle(6)
         nach = J("({ t: CLOCK.t, e: DN.e0 })")

@@ -167,6 +167,8 @@ const T = {
   places: { sitePlace: () => null },
   site_base: { INSIDE: [], worldOf: () => [0, 0] },
   garage: { GARAGE: { off: false, leaves: [] } },
+  // (v25-blick: klang_haus.js asks the workshop for its roofs – its outlines are the ground it takes up)
+  workshop: { WORKS: { daecher: () => (HAUS.werkstatt ? [HAUS.werkstatt] : []) } },
   ratscher: {
     RATSCHER: {
       treeRecs: Array.from({ length: 400 }, (_, i) => ({

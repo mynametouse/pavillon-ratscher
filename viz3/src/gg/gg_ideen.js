@@ -15,6 +15,7 @@ import { GBLAGE } from '../gbau/gb_lage.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
+import { GBIDBLICK } from '../gbau/gb_ideen_blick.js'; // v25-stimmig
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBUMBAU } from '../gbau/gb_umbau.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
@@ -253,6 +254,11 @@ export const GGIDEEN = (() => {
       bridge: S.bridge.map(p => p.map(r2)),
       bach: { line, w: 2 * STREAM.WT, ditch: S.ditch, wet: S.wet },
       trees,
+      // v25-stimmig: the hedge and the bushes of today (garden/trees.js), [x, y, crown radius, height] – no bench stands in them, and one looks past them
+      busch: (window.BAUMLISTE || [])
+        .filter(t => /^bush/.test(t.kind))
+        .map(t => [...Z([t.x, t.y]).map(r2), r2(t.r), r2(t.h)])
+        .filter(p => near(p, 3)),
       young: jung(),
       klein: kleines(), // natur-ideen
       things,
@@ -622,6 +628,19 @@ export const GGIDEEN = (() => {
     });
   }
   const undListe = L => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1]);
+  // v25-stimmig: a garden that is finished leaves no planting hole open and nothing lying about where one looks (gbau/gb_ideen_blick.js reste) – in the draft
+  // only, as the other small things that give way; idee.blicke: the places to stand of a ready-made garden
+  function raeumeAuf(idee) {
+    try {
+      const da = new Set(weichtDinge().map(d => (d.fehlt ? '' : d.key))),
+        fort = GBIDBLICK.reste(idee, idee.site0 || site0(), idee.blicke).filter(k => da.has(k));
+      if (fort.length)
+        idee.best = Object.assign(Object.fromEntries(fort.map(k => [k, { weg: true }])), idee.best || {});
+    } catch (e) {
+      console.warn('gg_ideen: Aufräumen', e);
+    }
+    return idee;
+  }
   // ---------------- an idea in the garden ----------------
   const U = { idee: null, seed: 0, zuletzt: [], laeuft: false };
   const pause = () => new Promise(r => setTimeout(r, 0));
@@ -689,6 +708,7 @@ export const GGIDEEN = (() => {
   // → { ok, entwurf, items, pflanzen } or { ok: false, warum }
   function zeige(idee, o = {}) {
     if (!idee || !Array.isArray(idee.items)) return { ok: false, warum: 'keine Idee' };
+    raeumeAuf(idee); // v25-stimmig
     // (lage: from the drawing's coordinates to where the garden lies)
     const hin = e => {
       const [x, y] = LAGE.nach(e.x, e.y);
@@ -921,7 +941,7 @@ export const GGIDEEN = (() => {
         0,
         6
       );
-      R.status = `${nm}: „${idee.name}“, Pflanzen nach 10 Jahren.`;
+      R.status = `${nm}: „${idee.name}“. So sieht der Garten in zehn Jahren aus.`; // (v25-stimmig)
       zeigeImRahmen(idee);
       gewachsen(idee);
     } catch (e) {
@@ -1042,7 +1062,7 @@ export const GGIDEEN = (() => {
     name: c.G.name,
     bild: c.svg,
     zeile: zeile(c.idee),
-    text: `${c.G.kurz}. ${c.idee.name}: ${(c.idee.umbau || []).length ? undListe(c.idee.umbau) + '. ' : ''}${c.G.text}`,
+    text: `${c.G.idee || c.G.kurz + '.'} ${(c.idee.umbau || []).length ? undListe(c.idee.umbau) + '. ' : ''}${c.G.text}`, // (v25-stimmig)
     gruppe: R.bestand ? 'Acht Stile – mit Umbau' : 'Acht Stile – ganze Gärten',
     such: 'stil gestaltung ganzer garten vorschlag ' + c.G.name + ' ' + c.G.kurz,
     an: () => R.gezeigt === c.idee,
@@ -1050,7 +1070,7 @@ export const GGIDEEN = (() => {
       zeigeImRahmen(c.idee);
       gewachsen(c.idee);
       R.letzte = { gestalt: c.G.id, seed: c.idee.seed };
-      R.status = `${c.G.name}: „${c.idee.name}“, Pflanzen nach 10 Jahren.`;
+      R.status = `${c.G.idee || c.G.name + '.'} So sieht der Garten in zehn Jahren aus.`; // (v25-stimmig)
       neuZeichnen();
     },
   });
@@ -1230,7 +1250,7 @@ export const GGIDEEN = (() => {
       if (r && r.ok) {
         gewachsen(idee);
         R.letzte = null;
-        R.status = `„${idee.name}“ liegt in Entwurf ${r.entwurf}, Pflanzen nach 10 Jahren.`;
+        R.status = `„${idee.name}“ liegt in Entwurf ${r.entwurf}. So sieht der Garten in zehn Jahren aus.`; // (v25-stimmig)
       }
       return r;
     },

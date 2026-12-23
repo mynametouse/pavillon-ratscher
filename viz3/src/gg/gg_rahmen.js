@@ -450,7 +450,7 @@ export const GG = (() => {
         s && s.art === 'bestand'
           ? bestand(s.id)
           : s && s.art === 'heute' && window.GBBEST && window.GBBEST.dinge
-            ? (d => (d ? { c: d.r.c } : null))(window.GBBEST.dinge().find(q => q.key === 'h:' + s.id))
+            ? (d => (d ? { c: d.r.c } : null))(window.GBBEST.ding('h:' + s.id)) // (v25-werkstatt: a machine too)
             : // garten-richtig (V20v): a tree of today, where the draft has it
               s && s.art === 'baum' && window.GBBEST && window.GBBEST.baum
               ? (t => (t ? { c: [t.x, t.y] } : null))(window.GBBEST.baum(s.id))
@@ -493,30 +493,30 @@ export const GG = (() => {
     G.redo.length = 0;
     neu();
   }
-  function zurueck() {
-    const s = G.hist.pop();
-    if (!s) return void toast('Nichts zum Zurücknehmen.', 1600);
+  // v25-haerte: a step a planner no longer has (GBAU, GPLAN: false) is passed over – it was a click without effect, and it mixed up the order of what
+  // „Wiederholen“ brought back
+  function geh(von, nach, tu) {
+    let s;
     G.busy = true;
-    safe(() => un(s));
+    while ((s = von.pop())) if (safe(() => tu(s), null) !== false || typeof s !== 'string') break;
     G.busy = false;
-    G.redo.push(s);
+    if (s) nach.push(s);
     syncSel();
+    return !!s;
+  }
+  function zurueck() {
+    if (!geh(G.hist, G.redo, un)) toast('Nichts zum Zurücknehmen.', 1600);
   }
   function vor() {
-    const s = G.redo.pop();
-    if (!s) return;
-    G.busy = true;
-    safe(() => re(s));
-    G.busy = false;
-    G.hist.push(s);
-    syncSel();
+    geh(G.redo, G.hist, re);
   }
   // several changes as one step (fn changes through GBAU and GPLAN; undone in reverse order)
   function gruppe(name, fn) {
     const main = G.hist,
       got = [];
     G.hist = got;
-    safe(fn);
+    // (v25-haerte: each planner keeps one state for the whole of it – taking twenty things back is one rebuilding, not twenty)
+    safe(() => GBAU.alsEins(() => GPLAN.alsEins(fn)));
     G.hist = main;
     if (!got.length) return false;
     schritt({ name, zurueck: () => got.slice().reverse().forEach(un), vor: () => got.forEach(re) });
@@ -657,6 +657,18 @@ export const GG = (() => {
         // (garten-klar: the line of a fold-out likewise)
         const b = ev.detail > 0 && ev.target.closest ? ev.target.closest('button, summary') : null;
         if (b && document.activeElement === b) b.blur();
+      });
+    // v25-haerte: a number that was not taken as it was typed (an empty field, beyond the limits): what holds stands there again. The panels are
+    // written anew only when something changed – 99 m typed for a hut that had its largest size of 6 m already left the 99 standing.
+    for (const e of [G.el.eig, G.el.pop])
+      e.addEventListener('change', ev => {
+        const t = ev.target;
+        if (!t || t.type !== 'number') return;
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (t.isConnected && t.value !== t.defaultValue) t.value = t.defaultValue;
+          })
+        );
       });
     if (api.bibliothek.bind) api.bibliothek.bind(G.el.bib);
     if (api.eigenschaften.bind) api.eigenschaften.bind(G.el.eig);
@@ -1079,6 +1091,7 @@ export const GG = (() => {
         `<h4>Entwurf ${cur}</h4><label class="gg-name">Name<input type="text" maxlength="40" data-entwname value="${esc(GBAU.draftName(cur))}" placeholder="z. B. Laube am Teich"></label>` +
         `<div class="gg-akt"><button type="button" class="gg-btn" data-akt="entwkopie"${voll || leer ? ' disabled' : ''} title="Dieselben Dinge noch einmal, zum Verändern">Als neuen Entwurf kopieren</button><button type="button" class="gg-btn" data-akt="entwleer"${voll ? ' disabled' : ''}>Neuer leerer Entwurf</button><button type="button" class="gg-btn" data-akt="entwweg"${leer ? ' disabled' : ''} title="Alles Geplante dieses Entwurfs entfernen (Rückgängig holt es zurück)">Diesen Entwurf leeren</button></div>` +
         '<p class="gg-fein">Bis zu acht Entwürfe (A–H), jeder mit seinen Bauten und geplanten Pflanzen. Was schon in der Erde steht, bleibt in jedem Entwurf.</p>' +
+        (window.GGTEILEN ? safe(() => window.GGTEILEN.html(leer), '') : '') + // v25-praxis: the draft as a link
         // garten-richtig (V20v): drafts as files (gg/gg_datei.js)
         (window.GGDATEI
           ? `<h4>Als Datei</h4><div class="gg-akt"><button type="button" class="gg-btn" data-akt="dateieiner"${leer ? ' disabled' : ''} title="Diesen Entwurf als Datei herunterladen">Diesen Entwurf sichern</button><button type="button" class="gg-btn" data-akt="dateialle" title="Alle belegten Entwürfe in einer Datei herunterladen">Alle sichern</button><button type="button" class="gg-btn" data-akt="dateiladen"${voll ? ' disabled' : ''} title="Eine gesicherte Datei in einen freien Entwurf laden">Aus Datei laden …</button></div><p class="gg-fein">Die Datei enthält Bauten, geplante Pflanzen und was der Entwurf am Bestand ändert – zum Aufheben oder für ein anderes Gerät. Geladen wird in einen freien Entwurf, nichts wird ersetzt.</p>`
@@ -1175,10 +1188,12 @@ export const GG = (() => {
     } else if (a === 'entwkopie') {
       const von = GBAU.state.entw.cur,
         k = entwurfNeu(GBAU.draftName(von), {
-          items: GBAU.state.items.map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o })),
+          // (v25-haerte: id – a cable or a pipe names the things at its two ends; without it the copy lost all of them)
+          items: GBAU.state.items.map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o })),
           pflanzen: GPLAN.plannedGet ? GPLAN.plannedGet() : [],
           // garten-richtig (V20v): with what the draft changes of the garden of today (a copy had left it out)
           best: JSON.parse(JSON.stringify(GBAU.state.best || {})),
+          fremd: GBAU.state.fremd, // v25-haerte: what waits for a newer version too
         });
       if (k) toast(`Entwurf ${k} ist eine Kopie von ${von} – hier weiter verändern.`, 3200);
     } else if (a === 'entwweg') {
@@ -1190,7 +1205,9 @@ export const GG = (() => {
       )
         toast('Entwurf geleert – Strg+Z holt alles zurück.', 3200);
       syncSel();
-    } else if (a === 'dateieiner' || a === 'dateialle') safe(() => window.GGDATEI.sichere(a === 'dateialle'));
+    } else if (a === 'teilen')
+      safe(() => window.GGTEILEN.klick(b)); // v25-praxis
+    else if (a === 'dateieiner' || a === 'dateialle') safe(() => window.GGDATEI.sichere(a === 'dateialle'));
     else if (a === 'dateiladen')
       safe(() =>
         window.GGDATEI.waehleDatei().then(r => {
@@ -1236,9 +1253,11 @@ export const GG = (() => {
     tap(e, gp) {
       if (!G.on) return false;
       const S = safe(() => (GPLAN.site ? GPLAN.site() : null), null),
-        b = S && S.buildings.find(q => GPLAN.RULES.inPoly(gp[0], gp[1], q.foot)),
+        // v25-werkstatt: a machine of the workshop (gg/gg_bestand.js)
+        w = window.GGBEST && window.GGBEST.werkBei ? window.GGBEST.werkBei(gp[0], gp[1]) : null,
+        b = w == null && S && S.buildings.find(q => GPLAN.RULES.inPoly(gp[0], gp[1], q.foot)),
         // garten-bestand (V20t): a small thing of today (gg/gg_bestand.js)
-        d = !b && window.GGBEST && window.GGBEST.dingBei ? window.GGBEST.dingBei(gp[0], gp[1]) : null,
+        d = w ?? (!b && window.GGBEST && window.GGBEST.dingBei ? window.GGBEST.dingBei(gp[0], gp[1]) : null),
         // garten-bestand: a tree of today – its trunk within reach (gg/gg_bestand.js)
         t = !b && d == null && window.GGBEST ? window.GGBEST.baumBei(gp[0], gp[1]) : null;
       if (b) waehle(b.key === 'pavillon' ? 'pavillon' : 'bestand', b.key);
@@ -1483,8 +1502,9 @@ export const GG = (() => {
     G.armiert = null;
     KERN.emit('gg:modus', { on: true });
     render();
-    // the whole garden from above at first
+    // the whole garden from above at first – v25-erleben: chosen on the start page, one comes in by the gate and rises over it (gg/gg_hinein.js)
     if (P.mode !== 'walk') safe(() => ansicht('vogel', { ganz: true }));
+    safe(() => window.GGHINEIN && window.GGHINEIN.ankommen());
     markDirty(true);
   }
   function stop() {

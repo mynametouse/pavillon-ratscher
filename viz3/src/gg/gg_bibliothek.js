@@ -119,10 +119,12 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
     bild: bild('bau', T.id) || GBAU.pic(T),
     zeile: `${de(T.def.w)} × ${de(T.def.d)} m · ${eur(preis(T.id))}`,
     text: T.text,
+    such: T.such, // v25-maschinen: other words for it
   });
   const typen = (gruppen, mitKopf) => {
     const out = [];
-    for (const g of gruppen) for (const T of GBKAT.TYPEN) if (T.gruppe === g) out.push(bauE(T, mitKopf ? g : ''));
+    for (const g of gruppen)
+      for (const T of GBKAT.TYPEN) if (T.gruppe === g && !T.ohneKarte) out.push(bauE(T, mitKopf ? g : '')); // v25-maschinen: ohneKarte
     return out;
   };
   // ---------------- plants: a silhouette per layer until real pictures are there ----------------
@@ -291,7 +293,7 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
     kurz: 'Technik',
     order: 55,
     art: 'bau',
-    eintraege: () => typen(['Strom', 'Wasser', 'Wärme'], true),
+    eintraege: () => typen(['Strom', 'Wasser', 'Wärme', 'Pflege', 'Werkstatt'], true), // v25: Pflege, Werkstatt
   });
   GG.bibliothek.regal({
     id: 'pflanzen',

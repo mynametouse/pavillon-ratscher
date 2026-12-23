@@ -41,6 +41,7 @@ import { RENDER } from '../render/render.js';
 import { P } from '../game/walkable.js';
 import { news } from '../audio/audio.js';
 import { RATSCHER } from './ratscher.js';
+import { BAUMKARTE } from '../garden/baum_karte.js'; // v25-blick
 import { ROADS } from './roads.js';
 export const FOREST = (() => {
   const S = {
@@ -727,13 +728,7 @@ export const FOREST = (() => {
   function atlas(models, mats, rt0) {
     const C = 256,
       n = models.length,
-      rt =
-        rt0 ||
-        new THREE.WebGLRenderTarget(C * n, C * 3, {
-          generateMipmaps: true,
-          minFilter: THREE.LinearMipmapLinearFilter,
-          magFilter: THREE.LinearFilter,
-        });
+      rt = rt0 || BAUMKARTE.ziel(C * n, C * 3); // v25-blick: no dark rim round the crowns (garden/baum_karte.js)
     const pt = R.getRenderTarget(),
       pc = R.getClearColor(new THREE.Color()),
       pa = R.getClearAlpha(),
@@ -742,7 +737,7 @@ export const FOREST = (() => {
     SV.on.value = 0;
     GI.on.value = 0;
     R.setRenderTarget(rt);
-    R.setClearColor(0x2c3626, 0);
+    R.setClearColor(BAUMKARTE.GRUND, 0);
     R.clear();
     const info = [];
     models.forEach((Md, i) => {
@@ -973,16 +968,21 @@ export const FOREST = (() => {
     const fmc = fm.onBeforeCompile;
     fm.onBeforeCompile = sh => {
       fmc(sh);
+      // v25-blick: one card a tree, turned to the viewer, lit like a ball, leaves instead of smears (garden/baum_karte.js) – seen from the garden the stand
+      // was grey-brown stripes
       sh.vertexShader =
         'attribute float aKind;\n' +
-        sh.vertexShader.replace(
-          '#include <uv_vertex>',
-          `#include <uv_vertex>\n vMapUv.x = ( aKind + vMapUv.x ) / ${A2.n.toFixed(1)};`
-        );
-      sh.fragmentShader = sh.fragmentShader.replace(
-        '#include <normal_fragment_begin>',
-        '#include <normal_fragment_begin>\n normal = normalize( vNormal ); nonPerturbedNormal = normal;'
-      );
+        BAUMKARTE.VKOPF +
+        sh.vertexShader
+          .replace('#include <uv_vertex>', BAUMKARTE.uv(A2.n))
+          .replace('#include <begin_vertex>', BAUMKARTE.STELLE);
+      sh.fragmentShader =
+        BAUMKARTE.FKOPF +
+        sh.fragmentShader
+          .replace('#include <map_fragment>', BAUMKARTE.BILD)
+          .replace('#include <alphatest_fragment>', BAUMKARTE.TEST)
+          .replace('#include <normal_fragment_begin>', BAUMKARTE.NORMAL)
+          .replace('#include <lights_fragment_end>', BAUMKARTE.LICHT);
     };
     // two upright planes (side view, lower two thirds of the atlas) and one level plane in the crown (top view, upper third: from above the stand closes)
     const crossG = (() => {
@@ -1020,7 +1020,10 @@ export const FOREST = (() => {
         im.setMatrixAt(i, farMatrix(t, m4));
         kk[i] = t.m;
         t.fi = [im, i];
-        im.setColorAt(i, colT.setRGB(1, 1, 1).multiplyScalar(0.88 + (t.id % 7) * 0.035));
+        // (v25-blick: from tree to tree lighter, darker, yellower, bluer)
+        const va = 0.84 + 0.34 * ((t.id * 0.618) % 1),
+          vw = (((t.id * 0.371) % 1) - 0.4) * 0.18;
+        im.setColorAt(i, colT.setRGB(va * (1 + vw), va * (1 + 0.3 * vw), va * (1 - 0.5 * vw)));
         // feat/tiere: the far card of a tinted crown
         if (t.tint)
           im.setColorAt(i, colT.setRGB(t.tint[0], t.tint[1], t.tint[2]).multiplyScalar(0.88 + (t.id % 7) * 0.035));

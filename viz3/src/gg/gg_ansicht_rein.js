@@ -59,7 +59,8 @@ export const GGAR = (() => {
   // off, it rises over the walker like a lift instead of swinging out backwards. No roll: the horizon stays level. The heading turns
   // most where the view is steep (looking straight down, a turn only spins the picture): lifting off, the plan turns north at the end –
   // landing, at the start. boden(x, y) (optional) keeps the camera above the ground on the way. s ≤ 0 is A, s ≥ 1 is B – exactly.
-  function flug(A, B, s, boden) {
+  // steil (v25-erleben, 0: evenly) keeps it up longer, then it comes down more steeply – over the crowns instead of through them.
+  function flug(A, B, s, boden, steil = 0) {
     const ende = Q => ({
       p: Q.p.slice(),
       h: norm(Q.h),
@@ -99,11 +100,13 @@ export const GGAR = (() => {
       e = clamp((Math.abs(B.n) - Math.abs(A.n)) / 60, -1, 1),
       w = e >= 0 ? Math.pow(s, 1 + e) : 1 - Math.pow(1 - s, 1 - e),
       h = A.h + wrap(B.h - A.h) * w,
-      L = [lerp(LA[0], LB[0], s), lerp(LA[1], LB[1], s), lerp(LA[2], LB[2], s) + 0.6 * hop * k],
+      // (the height goes by its own share of the way: evenly, or late)
+      sz = steil ? Math.pow(s, 1 + steil) : s,
+      L = [lerp(LA[0], LB[0], s), lerp(LA[1], LB[1], s), lerp(LA[2], LB[2], sz) + 0.6 * hop * k],
       p = [
         L[0] - Math.sin(h * RAD) * rho,
         L[1] - Math.cos(h * RAD) * rho,
-        L[2] + KZ * Math.sinh(lerp(Math.asinh(zA / KZ), Math.asinh(zB / KZ), s)) + 0.4 * hop * k,
+        L[2] + KZ * Math.sinh(lerp(Math.asinh(zA / KZ), Math.asinh(zB / KZ), sz)) + 0.4 * hop * k,
       ];
     if (boden) {
       // never under the ground on the way; at both ends the cameras are what they are
