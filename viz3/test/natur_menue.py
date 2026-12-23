@@ -139,6 +139,9 @@ with lib.browser() as b:
         settle(8)
         pg.wait_for_function("GPLAN.ready", timeout=120000)
         lande()
+        # (natur-erleben: the first time one comes in by the gate and walks up the way for eight seconds; a key ends it, as here)
+        if E("!!(window.GGHINEIN && GGHINEIN.S.tor)"):
+            steps(6); pg.keyboard.press('Shift'); steps(2); time.sleep(1.4); settle(4); lande()
         a = J("({ an: GG.on, k: GBAU.state.entw.cur, n: GBAU.state.items.length, kat: GBAU.ui.kat, v: GG.ansichtNow(), phase: window.PHASE | 0, alt: ['gbau', 'gbbar', 'gplan'].filter(i => { const e = document.getElementById(i); return e && e.getClientRects().length; }), modus: document.getElementById('modus').hidden })")
         bild('01_weiter')
         ck('one click leads into it: the draft with its three things, the Vogelblick of today\'s garden (phase 0), no old window, not the pavilion',
