@@ -124,8 +124,9 @@ with lib.browser() as b:
         PT[0] = E("JA.progTag(null)")
         E("GAME.shot()")
         GM = J("DORFJAHR.jetzt()")
+        # (v25-blick: four days, four pictures – and once more when the picture of the bare twigs, loaded on the first winter's day, arrives on that day)
         ck('no new shader program when the village’s trees change with the day (10 October, 6 November, 15 January, 15 April, back to June): the far cards’ pictures are drawn with programs that exist',
-           all(v == 0 for v in PT.values()) and GM['fern']['gemalt'] == 4 and GM['fern']['gebaut'] and GM['doy'] == 152, json.dumps([PT, GM['fern']]))
+           all(v == 0 for v in PT.values()) and GM['fern']['gemalt'] in (4, 5) and GM['fern']['gebaut'] and GM['doy'] == 152, json.dumps([PT, GM['fern']]))
         GM = GM['fern']['gemalt']
         # ---- the first of June: as built
         DJ = {'juni': J("JA.dinge()")}

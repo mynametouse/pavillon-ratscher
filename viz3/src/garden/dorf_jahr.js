@@ -461,16 +461,21 @@ export const DORFJAHR = (() => {
     const rt = FERN.rt,
       C = rt.height,
       buf = new Uint8Array(C * C * 4),
-      out = {};
+      out = {},
+      // (v25-blick: the atlas is stored as sRGB – garden/baum_karte.js ziel; the mean is taken in linear light as before)
+      lin = Float32Array.from(
+        { length: 256 },
+        (_, v) => (v <= 10 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4) * 255
+      );
     TK.forEach((k, i) => {
       R.readRenderTargetPixels(rt, i * C, 0, C, C, buf);
       const s = [0, 0, 0];
       let n = 0;
       for (let p = 0; p < buf.length; p += 4) {
         if (buf[p + 3] < 128) continue;
-        s[0] += buf[p];
-        s[1] += buf[p + 1];
-        s[2] += buf[p + 2];
+        s[0] += lin[buf[p]];
+        s[1] += lin[buf[p + 1]];
+        s[2] += lin[buf[p + 2]];
         n++;
       }
       CLR.setRGB(
