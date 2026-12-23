@@ -522,6 +522,7 @@ export const VSWFORM = (() => {
       const p = K.P[n0];
       return p ? F.neu(Object.assign(p, { t: 'stein', ax: 'z', vsw: v })) : null;
     };
+    F.put = put; // v25-roboter
     F.kasten = (f, x0, x1, y0, y1, z0, z1, r = 0.004) => put({ art: 'kasten', f, q: [x0, x1, y0, y1, z0, z1], r });
     F.dreh = (f, c, p, x = {}) => {
       const rm = Math.max(...p.map(q => q[0]));
@@ -555,5 +556,7 @@ export const VSWFORM = (() => {
     };
     return F;
   }
-  return { FARBE, KEYS, BILD, N, zelle, netz, dreiecke, grob, weg, kit };
+  // v25-roboter: further shapes join here (pflege/rob_form.js): ART[name] = (bag, v) => triangles; H: the tools to write them with
+  const H = { tri, viereck, plus, minus, punkt, kreuz, eins, quer };
+  return { FARBE, KEYS, BILD, N, zelle, netz, dreiecke, grob, weg, kit, ART, H };
 })();

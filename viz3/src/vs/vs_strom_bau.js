@@ -1243,90 +1243,6 @@ export const VSSBAU = (() => {
     K.col(-0.5, 0.5, -w / 2 - 0.1, w / 2 + 0.42, -0.3, za + r);
     return { dreh: { rad: { um: [0, 0, za], achse: [0, 1, 0] } }, top: Math.max(za + r, 1.16), b: d, t: 1.6 };
   }
-  // ---------------------------------------------------------------- the mower at its station ----------------------------------------------------------------
-  function maeher(K, o) {
-    const D = beweglich(K, 'maeher');
-    K.phase(1);
-    K.teil('Ladestation');
-    // a flat plate pegged to the lawn, the charging tower behind, a small roof
-    K.prism('vs_dunkel', 'x', -0.24, 0.24, [
-      [-0.36, 0],
-      [0.42, 0],
-      [0.4, 0.012],
-      [-0.36, 0.03],
-    ]);
-    for (const sx of [-1, 1])
-      for (const yy of [-0.28, 0.32]) K.pipe('stahl', 'z', [sx * 0.2, yy, 0.028], 0.012, 0.011, { cap: true, seg: 6 });
-    gehaeuse(K, 'vs_dunkel', -0.13, 0.13, -0.36, -0.24, 0.02, 0.27, 0.02);
-    K.pipe('vs_gruen', 'y', [0, -0.238, 0.225], 0.003, 0.006, { cap: true, cast: false });
-    for (const s of [-1, 1])
-      K.box('messing', s * 0.035 - 0.006, s * 0.035 + 0.006, -0.24, -0.2, 0.13, 0.142, 'y', { cast: false });
-    if (o.produkt === 'frei') {
-      // without a wire in the lawn: the small mast that listens to the satellites
-      K.teil('Empfänger');
-      K.stab('stahl', [0.34, -0.3, -0.05], [0.34, -0.3, 0.95], [0.022, 0.022], { rund: 10 });
-      K.pipe('vs_weiss', 'z', [0.34, -0.3, 0.97], 0.045, 0.065, { cap: true, r2: 0.05 });
-      kabel(
-        K,
-        [
-          [0.34, -0.3, 0.3],
-          [0.3, -0.33, 0.02],
-          [0.13, -0.34, 0.03],
-        ],
-        0.004,
-        'sack'
-      );
-    }
-    K.phase(2);
-    K.teil('Mäher');
-    // body: low, rounded nose, two big wheels behind with tread, a small one in front, a red stop button
-    const S = [
-      [-0.17, 0.075],
-      [-0.185, 0.16],
-      [-0.12, 0.225],
-      [0.05, 0.245],
-      [0.2, 0.215],
-      [0.31, 0.15],
-      [0.325, 0.085],
-      [0.27, 0.06],
-      [-0.13, 0.055],
-    ];
-    D.prism('vs_grau', 'x', -0.15, 0.15, S);
-    for (const s of [-1, 1])
-      D.prism(
-        'vs_dunkel',
-        'x',
-        s > 0 ? 0.15 : -0.185,
-        s > 0 ? 0.185 : -0.15,
-        S.map(([y, z]) => [y * 0.93, 0.06 + (z - 0.06) * 0.84])
-      );
-    D.prism('vs_dunkel', 'x', -0.1, 0.1, [
-      [-0.1, 0.236],
-      [0.05, 0.249],
-      [0.17, 0.228],
-      [0.17, 0.233],
-      [0.05, 0.256],
-      [-0.1, 0.243],
-    ]);
-    D.pipe('tomate', 'z', [0, -0.03, 0.258], 0.02, 0.026, { cap: true });
-    for (const s of [-1, 1]) {
-      D.pipe('reifen', 'x', [s * 0.205, -0.07, 0.105], 0.045, 0.1, { cap: true, seg: 22 });
-      D.pipe('vs_grau', 'x', [s * 0.23, -0.07, 0.105], 0.004, 0.055, { cap: true, seg: 16 });
-      for (let i = 0; i < 14; i++) {
-        const a = (i / 14) * 2 * Math.PI;
-        D.stab(
-          'reifen',
-          [s * 0.183, -0.07 + cos(a) * 0.1, 0.105 + sin(a) * 0.1],
-          [s * 0.227, -0.07 + cos(a + 0.12) * 0.1, 0.105 + sin(a + 0.12) * 0.1],
-          [0.012, 0.01],
-          { n: [0, cos(a), sin(a)], cast: false }
-        );
-      }
-    }
-    D.pipe('reifen', 'x', [0, 0.24, 0.045], 0.03, 0.04, { cap: true, seg: 14 });
-    K.col(-0.25, 0.25, -0.38, 0.34, 0, 0.28);
-    return { top: 0.31, b: 0.6, t: 0.8 };
-  }
   return {
     SPALT,
     UNTEN,
@@ -1343,6 +1259,5 @@ export const VSSBAU = (() => {
     leuchte,
     windrad,
     wasserrad,
-    maeher,
   };
 })();

@@ -13,8 +13,9 @@ import { AUSSEN2 } from './gb_mehr_aussen.js';
 import { BACH2 } from './gb_mehr_bach.js';
 import { HIRNHOLZ } from './gb_mehr_hirnholz.js'; // natur-hirnholz
 import { VERSORGUNG } from './gb_mehr_versorgung.js'; // natur-versorgung
+import { PFLEGEDING } from './gb_mehr_pflege.js'; // v25-roboter
 export const GBMEHR = (() => {
-  const L = [FORMEN, HAEUSER2, AUSSEN2, BACH2, HIRNHOLZ, VERSORGUNG],
+  const L = [FORMEN, HAEUSER2, AUSSEN2, BACH2, HIRNHOLZ, VERSORGUNG, PFLEGEDING],
     alle = k => Object.assign({}, ...L.map(m => m[k] || {}));
   L.push(TIERE2); // natur-tierchen
   return {

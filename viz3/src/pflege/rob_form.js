@@ -1,0 +1,569 @@
+// ===================== v25-roboter 1: shapes for the garden's helpers (ROBFORM, pure) =====================
+// A mower's hood is no box: domes with a soft outline, tyres with cleats, swept profiles, clippings that stick where the blade throws them, stonecrop on
+// a small roof. They join the shapes of the water devices (vs/vs_wasser_form.js: a part { t: 'stein', vsw: { art, … } }), so plan, booklet and 3D
+// garden know them already. Colours: a cell of the water devices' picture (material 'vsw'), or a field of our own picture (material 'rob',
+// pflege/rob_bild_rein.js FELD) with dirt, seams and wear.
+//   const R = ROBFORM.kit(K, name)     name: what it moves with ('' stands still): its material keys become 'vsb:<name>:…'
+//   R.kuppel({ c, a, b, n, z0, top: [[y, z] …], p, q, feld, … })   a hood: outline |x/a|ⁿ + |y/b|ⁿ = 1, its crown along y, falling off to the rim
+//   R.zug(f, weg, profil, x)           a profile [[side, up] …] swept along points          R.scheibe({ c, r, ax, feld })   a round face with a picture
+//   R.stollen({ … }) cleats of a tyre · R.schnipsel({ … }) grass that sticks · R.sedum({ … }) stonecrop · R.tafel({ c, w, h, n, auf, feld }) a label
+//   R.stelle = { x, y, z, w }          everything after it is turned by w degrees and moved there (null: as it is)
+//   R.F                                the kit of the water devices (kasten, dreh, rohr, ring …), moved along the same way
+import { VSWFORM } from '../vs/vs_wasser_form.js';
+export const ROBFORM = (() => {
+  const { ART, H, zelle } = VSWFORM,
+    { tri, plus, minus, punkt, kreuz, eins, quer } = H,
+    { sin, cos, abs, sign, pow, PI, hypot, min, max, floor } = Math,
+    TAU = 2 * PI;
+  // the fields of our own picture: [x, y, w, h] in px of N × N from the top left (painted by pflege/rob_bild_rein.js)
+  const N = 1024,
+    FELD = {
+      haube: [0, 0, 384, 384],
+      haube2: [384, 0, 384, 384],
+      platte: [768, 0, 256, 256],
+      sedum: [0, 384, 320, 320],
+      gehaeuse: [768, 256, 256, 192],
+      nabe: [320, 384, 160, 160],
+      deckel: [480, 384, 224, 224],
+      zelle: [320, 544, 160, 160],
+      erde: [0, 704, 256, 256],
+      nass: [256, 704, 256, 256],
+      warn: [704, 448, 96, 96],
+      stop: [800, 448, 96, 96],
+      anzeige: [896, 448, 128, 64],
+      typ: [896, 512, 128, 48],
+      kreise: [704, 560, 320, 64],
+      alu: [704, 624, 128, 128],
+      holz: [512, 704, 192, 256],
+      netz: [832, 624, 192, 128],
+      stoff: [704, 752, 320, 208],
+      boden: [0, 960, 1024, 64],
+    };
+  // a point of a field, s, t in 0 … 1 from its left and lower edge
+  const uvIn = (feld, s, t) => {
+    const [x, y, w, h] = FELD[feld] || FELD.gehaeuse,
+      e = 0.75;
+    return [(x + e + (w - 2 * e) * min(1, max(0, s))) / N, 1 - (y + h - e - (h - 2 * e) * min(1, max(0, t))) / N];
+  };
+  // the same number for the same place, 0 … 1
+  const wurf = (...v) => {
+    let h = 2166136261;
+    for (const x of v) h = Math.imul(h ^ (Math.round(x * 997) | 0), 16777619);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  // a triangle whose front looks where its normals do
+  const drei = (B, a, b, c, na, nb, nc, ua, ub, uc) => {
+    const g = kreuz(minus(b, a), minus(c, a));
+    if (punkt(g, na) + punkt(g, nb) + punkt(g, nc) >= 0) tri(B, a, b, c, na, nb, nc, [ua, ub, uc]);
+    else tri(B, a, c, b, na, nc, nb, [ua, uc, ub]);
+  };
+  const vier = (B, a, b, c, d, na, nb, nc, nd, ua, ub, uc, ud) => {
+    drei(B, a, b, c, na, nb, nc, ua, ub, uc);
+    drei(B, a, c, d, na, nc, nd, ua, uc, ud);
+  };
+  const flach = (B, P, n, u) => {
+    for (let i = 1; i + 1 < P.length; i++) drei(B, P[0], P[i], P[i + 1], n, n, n, u, u, u);
+  };
+  // a smooth line through [[s, v] …]
+  const kurve = (L, s) => {
+    if (s <= L[0][0]) return L[0][1];
+    for (let i = 1; i < L.length; i++)
+      if (s <= L[i][0]) {
+        const [a, va] = L[i - 1],
+          [b, vb] = L[i],
+          m = k => {
+            const o = L[max(0, k - 1)],
+              q = L[min(L.length - 1, k + 1)];
+            return (q[1] - o[1]) / max(1e-6, q[0] - o[0]);
+          },
+          t = (s - a) / (b - a),
+          h = b - a;
+        return (
+          va * (2 * t * t * t - 3 * t * t + 1) +
+          m(i - 1) * h * (t * t * t - 2 * t * t + t) +
+          vb * (-2 * t * t * t + 3 * t * t) +
+          m(i) * h * (t * t * t - t * t)
+        );
+      }
+    return L[L.length - 1][1];
+  };
+  const hoch = (v, e) => sign(v) * pow(abs(v), e);
+
+  // ---------------- a hood ----------------
+  // v: c [x, y], a, b half width and half length, n its outline (2 round … 5 nearly a box), z0 its rim, top [[y, z] …] the crown along it, p, q how it
+  // falls off (2 a ball … 6 a flat top with steep sides), feld or f, mantel: its picture runs round it instead of over it; innen: how far the rim is turned in; ein: [s0, s1] only this part of the way out
+  function kuppelPunkt(v, s, w) {
+    const f = (s * PI) / 2,
+      r = pow(max(0, sin(f)), 2 / v.p),
+      h = pow(max(0, cos(f)), 2 / v.q),
+      ox = v.a * hoch(cos(w), 2 / v.n),
+      oy = v.b * hoch(sin(w), 2 / v.n),
+      y = r * oy,
+      zt = kurve(v.top, y);
+    return [v.c[0] + r * ox * (v.taille ? kurve(v.taille, y) : 1), v.c[1] + y, v.z0 + (zt - v.z0) * h];
+  }
+  ART.kuppel = (B, v) => {
+    const K = v.ringe || 12,
+      M = v.seg || 40,
+      s0 = v.ein ? v.ein[0] : 0,
+      s1 = v.ein ? v.ein[1] : 1,
+      e = 2e-3,
+      G = [],
+      z = v.f ? zelle(v.f) : null;
+    // (more points where the outline bends)
+    const wk = k => {
+      const q = (k / M) * 4,
+        i = floor(q),
+        t = q - i;
+      return ((i + 0.5 + (t < 0.5 ? -0.5 * pow(1 - 2 * t, 1.35) : 0.5 * pow(2 * t - 1, 1.35))) * PI) / 2;
+    };
+    for (let i = 0; i <= K; i++) {
+      const s = s0 + ((s1 - s0) * i) / K,
+        R = [];
+      for (let k = 0; k <= M; k++) {
+        const w = wk(k),
+          P = kuppelPunkt(v, s, w);
+        let n;
+        if (s < 1e-6) n = [0, 0, 1];
+        else {
+          const a = minus(kuppelPunkt(v, min(1, s + e), w), kuppelPunkt(v, max(0, s - e), w)),
+            b = minus(kuppelPunkt(v, s, w + e), kuppelPunkt(v, s, w - e));
+          n = eins(kreuz(a, b));
+          if (s > 0.995) n = eins([n[0], n[1], max(0, n[2])]);
+          if (n[2] < -0.02 || punkt(n, [P[0] - v.c[0], P[1] - v.c[1], 0.1]) < 0) n = n.map(q => -q);
+        }
+        const m = v.mantel; // [how often round it, m from its rim to the top of the picture]
+        R.push([
+          P,
+          n,
+          z ||
+            (m
+              ? uvIn(v.feld, abs((((k / M) * m[0] * 2 + 1) % 2) - 1), (P[2] - v.z0) / m[1])
+              : uvIn(v.feld, 0.5 + 0.495 * s * cos(w), 0.5 + 0.495 * s * sin(w))),
+        ]);
+      }
+      G.push(R);
+    }
+    for (let i = 0; i < K; i++)
+      for (let k = 0; k < M; k++) {
+        const a = G[i][k],
+          b = G[i][k + 1],
+          c = G[i + 1][k + 1],
+          d = G[i + 1][k];
+        vier(B, a[0], b[0], c[0], d[0], a[1], b[1], c[1], d[1], a[2], b[2], c[2], d[2]);
+      }
+    // the rim turned in: one sees that the hood is a shell
+    const rein = v.innen === undefined ? 0.012 : v.innen;
+    if (rein > 0 && s1 > 0.99)
+      for (let k = 0; k < M; k++) {
+        const a = G[K][k],
+          b = G[K][k + 1],
+          i = q => [
+            v.c[0] + (q[0][0] - v.c[0]) * (1 - rein / v.a),
+            v.c[1] + (q[0][1] - v.c[1]) * (1 - rein / v.b),
+            q[0][2] + 0.002,
+          ],
+          u = [0, 0, -1];
+        vier(B, a[0], b[0], i(b), i(a), u, u, u, u, a[2], b[2], b[2], a[2]);
+      }
+  };
+  // the flat bottom (or lid) of such an outline
+  ART.boden = (B, v) => {
+    const M = v.seg || 32,
+      n = [0, 0, v.auf ? 1 : -1],
+      at = k => {
+        const w = (k / M) * TAU;
+        return [
+          [v.c[0] + v.a * hoch(cos(w), 2 / v.n), v.c[1] + v.b * hoch(sin(w), 2 / v.n), v.z0],
+          v.feld ? uvIn(v.feld, 0.5 + 0.495 * cos(w), 0.5 + 0.495 * sin(w)) : zelle(v.f),
+        ];
+      },
+      m = [[v.c[0], v.c[1], v.z0], v.feld ? uvIn(v.feld, 0.5, 0.5) : zelle(v.f)];
+    for (let k = 0; k < M; k++) {
+      const a = at(k),
+        b = at(k + 1);
+      drei(B, m[0], a[0], b[0], n, n, n, m[1], a[1], b[1]);
+    }
+  };
+
+  // ---------------- a profile along a way ----------------
+  // v: p the points, q the profile [[side, up] …] closed, auf what is up, biege the radius of its corners, zu both ends closed, gross: [from, to] the profile
+  // grows; feld with lang: the picture runs along it once every so many metres
+  ART.zug = (B, v) => {
+    const L = v.biege === 0 ? v.p : VSWFORM.weg(v.p, v.biege || 0.02),
+      Q = v.q,
+      m = Q.length,
+      u0 = v.f ? zelle(v.f) : null,
+      auf = v.auf || [0, 0, 1],
+      T = L.map((p, i) => eins(minus(L[min(L.length - 1, i + 1)], L[max(0, i - 1)])));
+    let fl = 0;
+    for (let i = 0; i < m; i++) fl += Q[i][0] * Q[(i + 1) % m][1] - Q[(i + 1) % m][0] * Q[i][1];
+    const dir = fl > 0 ? 1 : -1,
+      kn = Q.map((q, i) => {
+        const w = Q[(i + 1) % m],
+          l = hypot(w[0] - q[0], w[1] - q[1]) || 1;
+        return [(dir * (w[1] - q[1])) / l, (-dir * (w[0] - q[0])) / l];
+      }),
+      // the normal at the corner i as seen from its edge k: soft corners share it
+      en = (i, k) => {
+        const a = kn[(i + m - 1) % m],
+          b = kn[i % m];
+        if (a[0] * b[0] + a[1] * b[1] < 0.72) return kn[k];
+        const l = hypot(a[0] + b[0], a[1] + b[1]);
+        return [(a[0] + b[0]) / l, (a[1] + b[1]) / l];
+      };
+    let weg = 0;
+    const R = L.map((p, i) => {
+      if (i) weg += hypot(...minus(p, L[i - 1]));
+      const x = kreuz(T[i], auf),
+        s = hypot(...x) < 1e-4 ? quer(T[i])[0] : eins(x),
+        g = v.gross ? v.gross[0] + ((v.gross[1] - v.gross[0]) * i) / (L.length - 1) : 1;
+      return { p, s, o: kreuz(s, T[i]), g, weg };
+    });
+    const ort = (r, q) => plus(plus(r.p, r.s, q[0] * r.g), r.o, q[1] * r.g),
+      nor = (r, n) =>
+        eins(
+          plus(
+            r.s.map(x => x * n[0]),
+            r.o,
+            n[1]
+          )
+        ),
+      um = [0];
+    for (let i = 0; i < m; i++) um.push(um[i] + hypot(Q[(i + 1) % m][0] - Q[i][0], Q[(i + 1) % m][1] - Q[i][1]));
+    const uv = (r, i) => u0 || uvIn(v.feld, v.lang ? (r.weg / v.lang) % 1 : r.weg / max(weg, 1e-6), um[i] / um[m]);
+    for (let i = 0; i + 1 < R.length; i++)
+      for (let k = 0; k < m; k++) {
+        const j = (k + 1) % m,
+          a = R[i],
+          b = R[i + 1],
+          n0 = en(k, k),
+          n1 = en(j, k);
+        vier(
+          B,
+          ort(a, Q[k]),
+          ort(a, Q[j]),
+          ort(b, Q[j]),
+          ort(b, Q[k]),
+          nor(a, n0),
+          nor(a, n1),
+          nor(b, n1),
+          nor(b, n0),
+          uv(a, k),
+          uv(a, k + 1),
+          uv(b, k + 1),
+          uv(b, k)
+        );
+      }
+    if (v.zu !== false)
+      for (const s of [-1, 1]) {
+        const i = s < 0 ? 0 : L.length - 1,
+          r = R[i],
+          n = T[i].map(x => x * s),
+          c = Q.reduce((e, q) => [e[0] + q[0] / m, e[1] + q[1] / m], [0, 0]),
+          u = u0 || uvIn(v.feld, 0.5, 0.5);
+        for (let k = 0; k < m; k++) drei(B, ort(r, c), ort(r, Q[k]), ort(r, Q[(k + 1) % m]), n, n, n, u, u, u);
+      }
+  };
+  // profiles: a rectangle with broken corners, a round one, aluminium with its slots
+  const eckig = (b, h, k = 0) =>
+    k > 0
+      ? [
+          [-b / 2 + k, -h / 2],
+          [b / 2 - k, -h / 2],
+          [b / 2, -h / 2 + k],
+          [b / 2, h / 2 - k],
+          [b / 2 - k, h / 2],
+          [-b / 2 + k, h / 2],
+          [-b / 2, h / 2 - k],
+          [-b / 2, -h / 2 + k],
+        ]
+      : [
+          [-b / 2, -h / 2],
+          [b / 2, -h / 2],
+          [b / 2, h / 2],
+          [-b / 2, h / 2],
+        ];
+  const rund = (r, n = 10) => Array.from({ length: n }, (_, i) => [r * cos((i / n) * TAU), r * sin((i / n) * TAU)]);
+  function nut(b, h, t = 0.005, w = 0.007) {
+    // one slot in the middle of every side, two on a side twice as long
+    const P = [],
+      seite = (x0, y0, x1, y1) => {
+        const l = hypot(x1 - x0, y1 - y0),
+          n = l > 0.05 ? 2 : 1,
+          e = [(x1 - x0) / l, (y1 - y0) / l],
+          i = [-e[1], e[0]];
+        P.push([x0, y0]);
+        for (let k = 0; k < n; k++) {
+          const m = (l * (k + 0.5)) / n,
+            a = s => [x0 + e[0] * s, y0 + e[1] * s],
+            p = a(m - w / 2),
+            q = a(m + w / 2);
+          P.push(p, [p[0] + i[0] * t, p[1] + i[1] * t], [q[0] + i[0] * t, q[1] + i[1] * t], q);
+        }
+      };
+    seite(-b / 2, -h / 2, b / 2, -h / 2);
+    seite(b / 2, -h / 2, b / 2, h / 2);
+    seite(b / 2, h / 2, -b / 2, h / 2);
+    seite(-b / 2, h / 2, -b / 2, -h / 2);
+    return P;
+  }
+
+  // ---------------- a round face with a picture, a little domed ----------------
+  ART.scheibe = (B, v) => {
+    const w = Array.isArray(v.ax) ? eins(v.ax) : v.ax === 'x' ? [1, 0, 0] : v.ax === 'y' ? [0, 1, 0] : [0, 0, 1],
+      n = w.map(q => q * (v.s || 1)),
+      [e1, e2] = quer(n),
+      M = v.seg || 28,
+      K = 3,
+      bau = v.woelb || 0;
+    const at = (k, i) => {
+      const a = (i / M) * TAU,
+        r = (v.r * k) / K,
+        d = plus(
+          e1.map(q => q * cos(a)),
+          e2,
+          sin(a)
+        );
+      return [
+        plus(plus(v.c, d, r), n, bau * (1 - (k / K) ** 2)),
+        eins(plus(n, d, (2 * bau * k) / K / v.r)),
+        v.feld ? uvIn(v.feld, 0.5 + 0.49 * (k / K) * cos(a), 0.5 + 0.49 * (k / K) * sin(a)) : zelle(v.f),
+      ];
+    };
+    for (let k = 0; k < K; k++)
+      for (let i = 0; i < M; i++) {
+        const a = at(k, i),
+          b = at(k, i + 1),
+          c = at(k + 1, i + 1),
+          d = at(k + 1, i);
+        if (k) vier(B, a[0], b[0], c[0], d[0], a[1], b[1], c[1], d[1], a[2], b[2], c[2], d[2]);
+        else drei(B, a[0], c[0], d[0], a[1], c[1], d[1], a[2], c[2], d[2]);
+      }
+  };
+  // a label: a flat rectangle, n out of it, auf its top; teil: [s0, s1] only a part of the field
+  ART.tafel = (B, v) => {
+    const n = eins(v.n),
+      a0 = v.auf || [0, 0, 1],
+      auf = eins(plus(a0, n, -punkt(a0, n))),
+      re = kreuz(auf, n),
+      p = (s, t) => plus(plus(v.c, re, (s * v.w) / 2), auf, (t * v.h) / 2),
+      T = v.teil || [0, 1],
+      u = (s, t) => uvIn(v.feld, T[0] + (T[1] - T[0]) * s, t);
+    vier(B, p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), n, n, n, n, u(0, 0), u(1, 0), u(1, 1), u(0, 1));
+  };
+
+  // ---------------- cleats of a tyre with its axle along x: v { c, r, b, n, h, w, schraeg } – pairs of bars set like an arrow ----------------
+  ART.stollen = (B, v) => {
+    const u = zelle(v.f || 'gummi');
+    for (let i = 0; i < v.n; i++)
+      for (const s of [-1, 1]) {
+        const a = ((i + (s > 0 ? 0.5 : 0)) / v.n) * TAU,
+          P = [];
+        for (const [x, da] of [
+          [0.04 * v.b, 0],
+          [0.5 * v.b, v.schraeg],
+        ])
+          for (const q of [-1, 1])
+            for (const [rr, k] of [
+              [v.r - 0.002, 1],
+              [v.r + v.h, 0.72],
+            ]) {
+              const w = a + da + (q * v.w * k) / 2 / v.r;
+              P.push([v.c[0] + s * x, v.c[1] + rr * cos(w), v.c[2] + rr * sin(w)]);
+            }
+        const m = P.reduce((e, p) => plus(e, p, 1 / 8), [0, 0, 0]);
+        for (const E of [
+          [1, 3, 7, 5],
+          [0, 1, 5, 4],
+          [2, 3, 7, 6],
+          [0, 1, 3, 2],
+          [4, 5, 7, 6],
+        ].map(L => L.map(k => P[k]))) {
+          let n = eins(kreuz(minus(E[1], E[0]), minus(E[2], E[0])));
+          if (punkt(n, minus(E[0], m)) < 0) n = n.map(q => -q);
+          flach(B, E, n, u);
+        }
+      }
+  };
+
+  // ---------------- clippings: v { n, k (seed), orte: [[x, y, z, nx, ny, nz, spread] …], l } – slivers that stick, some green, some dry ----------------
+  const beidseitig = (B, a, b, c, n, u) => {
+    const g = punkt(kreuz(minus(b, a), minus(c, a)), n),
+      m = n.map(x => -x);
+    if (g > 0) {
+      tri(B, a, b, c, n, n, n, [u, u, u]);
+      tri(B, a, c, b, m, m, m, [u, u, u]);
+    } else {
+      tri(B, a, c, b, n, n, n, [u, u, u]);
+      tri(B, a, b, c, m, m, m, [u, u, u]);
+    }
+  };
+  ART.schnipsel = (B, v) => {
+    for (let i = 0; i < v.n; i++) {
+      const z = j => wurf(v.k * 7.1 + i * 3.7, j * 11.3),
+        O = v.orte[min(v.orte.length - 1, floor(z(1) * v.orte.length))],
+        n = eins([O[3], O[4], O[5]]),
+        [e1, e2] = quer(n),
+        s = O[6] === undefined ? 0.02 : O[6],
+        p = plus(plus(plus(O, e1, (z(2) - 0.5) * 2 * s), e2, (z(3) - 0.5) * 2 * s), n, 0.0015 + 0.002 * z(9)),
+        a = z(4) * TAU,
+        d = plus(
+          e1.map(q => q * cos(a)),
+          e2,
+          sin(a)
+        ),
+        q = kreuz(n, d),
+        l = (v.l || 0.022) * (0.5 + z(5)),
+        b = 0.0011 + 0.0011 * z(6),
+        u = zelle(z(7) < 0.62 ? 'halmgruen' : z(7) < 0.85 ? 'schilf' : 'schilfalt'),
+        kr = 0.12 + 0.3 * z(8),
+        A = plus(p, q, -b),
+        C = plus(p, q, b),
+        E = plus(plus(p, d, l), n, l * kr),
+        M = plus(plus(p, d, l * 0.5), n, l * kr * 0.25),
+        M1 = plus(M, q, -b),
+        M2 = plus(M, q, b);
+      beidseitig(B, A, C, M2, n, u);
+      beidseitig(B, A, M2, M1, n, u);
+      beidseitig(B, M1, M2, E, n, u);
+    }
+  };
+
+  // ---------------- stonecrop: v { x0, x1, y0, y1, z: [[y, z] …], k, hoch } – cushions with small sprigs and here and there a flower ----------------
+  ART.sedum = (B, v) => {
+    const nx = max(4, Math.round((v.x1 - v.x0) / 0.045)),
+      ny = max(4, Math.round((v.y1 - v.y0) / 0.045)),
+      h = (x, y) => {
+        const e = min(1, min(x - v.x0, v.x1 - x, y - v.y0, v.y1 - y) / 0.05 + 0.12),
+          k =
+            0.5 +
+            0.5 * sin(x * 23 + 1.7 * sin(y * 17 + v.k)) * cos(y * 21 + 1.4 * sin(x * 13)) +
+            0.3 * sin((x * 1.3 + y) * 47 + v.k);
+        return kurve(v.z, y) + e * (0.012 + v.hoch * max(0, k));
+      },
+      P = (i, j) => {
+        const x = v.x0 + ((v.x1 - v.x0) * i) / nx + (i > 0 && i < nx ? 0.016 * (wurf(i, j, 1) - 0.5) : 0),
+          y = v.y0 + ((v.y1 - v.y0) * j) / ny + (j > 0 && j < ny ? 0.016 * (wurf(i, j, 2) - 0.5) : 0),
+          e = 0.008,
+          n = eins([h(x - e, y) - h(x + e, y), h(x, y - e) - h(x, y + e), 2 * e]);
+        return [[x, y, h(x, y)], n, uvIn('sedum', (x - v.x0) / (v.x1 - v.x0), (y - v.y0) / (v.y1 - v.y0))];
+      };
+    for (let i = 0; i < nx; i++)
+      for (let j = 0; j < ny; j++) {
+        const a = P(i, j),
+          b = P(i + 1, j),
+          c = P(i + 1, j + 1),
+          d = P(i, j + 1);
+        vier(B, a[0], b[0], c[0], d[0], a[1], b[1], c[1], d[1], a[2], b[2], c[2], d[2]);
+      }
+    // sprigs: short stalks with fleshy leaves in whorls, a few in flower
+    const n = Math.round((v.x1 - v.x0) * (v.y1 - v.y0) * (v.dicht || 420));
+    for (let i = 0; i < n; i++) {
+      const z = j => wurf(v.k + i * 1.37, j * 5.9),
+        x = v.x0 + 0.02 + (v.x1 - v.x0 - 0.04) * z(1),
+        y = v.y0 + 0.02 + (v.y1 - v.y0 - 0.04) * z(2),
+        fuss = [x, y, h(x, y) - 0.004],
+        bl = z(3) < 0.16,
+        l = (bl ? 0.05 : 0.02) * (0.7 + 0.7 * z(4)),
+        nei = 0.5 * (z(5) - 0.5),
+        w0 = z(6) * TAU,
+        ax = eins([nei * cos(w0), nei * sin(w0), 1]),
+        fl = zelle(z(7) < 0.25 ? 'schilf' : z(7) < 0.7 ? 'halmgruen' : 'gruen'),
+        [e1, e2] = quer(ax),
+        strahl = a =>
+          plus(
+            e1.map(e => e * cos(a)),
+            e2,
+            sin(a)
+          ),
+        m = bl ? 5 : 4;
+      for (let k = 0; k < m; k++) {
+        const t = (k + 0.6) / m,
+          p = plus(fuss, ax, l * t);
+        for (let q = 0; q < 3; q++) {
+          const d = strahl(w0 + k * 2.4 + (q * TAU) / 3),
+            r = 0.0095 * (1.15 - 0.55 * t),
+            s = kreuz(ax, d);
+          beidseitig(
+            B,
+            plus(p, s, -0.0028),
+            plus(p, s, 0.0028),
+            plus(plus(p, d, r), ax, r * 0.55),
+            eins(plus(ax, d, 0.5)),
+            fl
+          );
+        }
+      }
+      if (bl) {
+        const p = plus(fuss, ax, l),
+          g = zelle(z(8) < 0.7 ? 'gelb' : 'weiss');
+        for (let q = 0; q < 5; q++) {
+          const d = strahl((q / 5) * TAU + w0),
+            s = kreuz(ax, d);
+          beidseitig(B, plus(p, s, -0.0022), plus(p, s, 0.0022), plus(p, d, 0.0085), ax, g);
+        }
+      }
+    }
+  };
+
+  // ---------------- a shape at its place: tipped about its own x axis by k degrees, turned about z by w, then moved ----------------
+  ART.an = (B, q) => {
+    const i0 = B.pos.length,
+      { x = 0, y = 0, z = 0, w = 0, k = 0 } = q.s,
+      g = PI / 180,
+      [c, s, ck, sk] = [cos(w * g), sin(w * g), cos(k * g), sin(k * g)];
+    ART[q.v.art](B, q.v);
+    const stelle = (A, i, o) => {
+      const a = A[i],
+        b = A[i + 1] * ck - A[i + 2] * sk,
+        d = A[i + 1] * sk + A[i + 2] * ck;
+      A[i] = a * c - b * s + o[0];
+      A[i + 1] = a * s + b * c + o[1];
+      A[i + 2] = d + o[2];
+    };
+    for (let i = i0; i < B.pos.length; i += 3) {
+      stelle(B.pos, i, [x, y, z]);
+      stelle(B.nor, i, [0, 0, 0]);
+    }
+  };
+
+  // ---------------- the kit ----------------
+  function kit(K, name = '') {
+    const F0 = VSWFORM.kit(K),
+      R = { stelle: null, F: {}, name };
+    const put = (stoff, v) => {
+      F0.m = R.name ? `vsb:${R.name}:${stoff}` : stoff;
+      return F0.put(R.stelle ? { art: 'an', v, s: R.stelle } : v);
+    };
+    R.put = put;
+    R.kuppel = v => put(v.f ? 'vsw' : 'rob', Object.assign({ art: 'kuppel', n: 3, p: 2.4, q: 2.2, z0: 0, c: [0, 0] }, v)); // prettier-ignore
+    R.boden = v => put(v.feld ? 'rob' : 'vsw', Object.assign({ art: 'boden', n: 3, f: 'schwarz' }, v));
+    R.zug = (f, p, q, x = {}) =>
+      put(FELD[f] ? 'rob' : 'vsw', Object.assign({ art: 'zug', p, q }, FELD[f] ? { feld: f } : { f }, x));
+    R.scheibe = v => put(v.feld ? 'rob' : 'vsw', Object.assign({ art: 'scheibe', ax: 'z' }, v));
+    R.tafel = v => put('rob', Object.assign({ art: 'tafel' }, v));
+    R.stollen = v => put('vsw', Object.assign({ art: 'stollen', h: 0.008, w: 0.013, schraeg: 0.2, n: 16 }, v));
+    R.schnipsel = v => put('vsw', Object.assign({ art: 'schnipsel', k: 1 }, v));
+    R.sedum = v => put('rob', Object.assign({ art: 'sedum', k: 1, hoch: 0.022 }, v));
+    // the shapes of the water devices, moved along
+    const teile = {
+      kasten: (f, x0, x1, y0, y1, z0, z1, r = 0.004) => ({ art: 'kasten', f, q: [x0, x1, y0, y1, z0, z1], r }),
+      dreh: (f, c, p, x = {}) => {
+        const rm = max(...p.map(q => q[0]));
+        return { art: 'dreh', f, c, p, ax: x.ax || 'z', seg: x.seg || (rm > 0.2 ? 28 : rm > 0.07 ? 24 : rm > 0.025 ? 16 : 10) }; // prettier-ignore
+      },
+      rohr: (f, p, r, x = {}) => ({ art: 'rohr', f, p, r, biege: x.biege ?? 3 * r, seg: x.seg || (r > 0.03 ? 14 : r > 0.012 ? 10 : 6), zu: x.zu !== false }), // prettier-ignore
+      ring: (f, c, r0, r, x = {}) => ({ art: 'ring', f, c, R: r0, r, ax: x.ax || 'z', seg: x.seg || 24 }),
+    };
+    for (const [k, f] of Object.entries(teile)) R.F[k] = (...a) => put('vsw', f(...a));
+    R.F.zyl = (f, c, r, h, x = {}) => {
+      const k = min(x.k ?? 0.004, r * 0.45, h * 0.45);
+      return R.F.dreh(f, c, [[0, 0], [r - k, 0], [r, k], [r, h - k], [r - k, h], [0, h]], x); // prettier-ignore
+    };
+    return R;
+  }
+  return { N, FELD, uvIn, kit, eckig, rund, nut, kurve, wurf, kuppelPunkt };
+})();
+if (typeof window !== 'undefined') window.ROBFORM = ROBFORM;
