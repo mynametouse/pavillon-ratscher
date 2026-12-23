@@ -4,7 +4,9 @@
 //   GGSZBILD.url(id, 'tag' | 'abend') → address | ''        GGSZBILD.skizze(layout, abend) → SVG
 import { GBFORM } from '../gbau/gb_form.js';
 export const GGSZBILD = (() => {
-  const DA = new Set([]);
+  const DA = new Set(
+    'winter laternenweg leseecke abendbank regenplatz kaffeetafel grillabend kraeuterspirale trockenmauer bienenplatz kinderecke werkbank'.split(' ')
+  );
   const url = (id, wann) =>
     DA.has(id) ? ((typeof window !== 'undefined' && window.ASSET_BASE) || '') + `gbau/szenen/${id}-${wann}.jpg` : '';
   const TON = {

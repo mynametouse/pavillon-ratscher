@@ -298,6 +298,18 @@ test('a corner at a wall brings lamps for the wall, and they are in its price', 
   }
 });
 
+test('the pictures of the shelf: two for each corner that says it has them, small, none blank, none left over', () => {
+  const D = path.join(HERE, '../../extra/natur-szenen/dist/gbau/szenen'),
+    da = fs.existsSync(D) ? fs.readdirSync(D) : [],
+    soll = G.LISTE.flatMap(Z => ['tag', 'abend'].filter(w => GGSZBILD.url(Z.id, w)).map(w => GGSZBILD.url(Z.id, w).split('/').pop()));
+  assert.deepEqual(da.slice().sort(), soll.slice().sort());
+  assert.ok(soll.length % 2 === 0);
+  for (const f of da) {
+    const b = fs.readFileSync(path.join(D, f));
+    assert.ok(b[0] === 0xff && b[1] === 0xd8 && b.length > 7000 && b.length <= 38000, f + ': ' + b.length + ' bytes');
+  }
+});
+
 test('without a picture a corner is drawn from above, day and evening', () => {
   for (const Z of G.LISTE) for (const a of [false, true]) {
     const s = GGSZBILD.skizze(G.baue(Z.id, { g: 1, k: 0 }), a);
