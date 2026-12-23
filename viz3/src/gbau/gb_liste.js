@@ -223,6 +223,8 @@ export const GBLISTE = (() => {
         ['Torbeschlag', 48, false],
         ['Lesesteine', 55, false],
         ['Polsterstauden', 3.4, false],
+        ['Clematis', 19, false],
+        ['Lavendel', 3.4, false],
         // garten-wasser2: the spring stone with what belongs to it, by its class (gb_bau.js QUELLE)
         ['Quellstein 40', 95, false],
         ['Quellstein 50', 150, false],

@@ -1193,7 +1193,7 @@ export const GB3D = (() => {
         m = new THREE.Mesh(e.g, mat(e.m, B.o));
       m.castShadow = !glass && !wire && !(own && FLAT.has(e.m)) && e.m !== 'pflanze' && e.m !== 'heckelaub';
       m.receiveShadow = !glass && !wire;
-      if (e.m.startsWith('ln_laub')) m.castShadow = false; // natur-linien: the leaves' body throws the shadow
+      if (/^ln_(laub|bluet|beere)/.test(e.m)) m.castShadow = false; // natur-linien: the leaves' body throws the shadow
       if (e.m.startsWith('weg_')) m.castShadow = GBWEG3D.schatten(e.m); // natur-wege
       if (glass) m.renderOrder = 2;
       else if (wire) m.renderOrder = 1;
