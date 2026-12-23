@@ -8,7 +8,7 @@
 //   vergleich  photo and model side by side with a slider, one through the other, or all photos of the standpoint as a time-lapse that ends with
 //              „so soll es werden“; the model as it is today or with the draft, in the light of the day the photo was taken.
 // No shader, no texture, no light of its own; a spot in the model is found on the processor (rays into what stands near).
-//   GGTBBLICK.finden({ bild, w, h, fov, sicher, start, standpunkte, frueher?: { bild, w, h, kam, wort }, entwurf?, stand?, titel, fertig(r), ab(stand) })
+//   GGTBBLICK.finden({ bild, w, h, fov, sicher, start, platz?, standpunkte, frueher?: { bild, w, h, kam, wort }, entwurf?, stand?, titel, fertig(r), ab(stand) })
 //                                                                r: { kam, sp | null, name, tiefe, paare }
 //   GGTBBLICK.vergleich({ fotos: [{ id, w, h, kam, tag, zeit, wort }], i, hole(id, klein), titel, neu(), ausrichten(i), hin(), zu() })
 //   GGTBBLICK.karte(w, h) → { M, h }: the garden of today as SVG and its measure (gg/gg_ansicht_rein.js miniMass)
@@ -89,6 +89,7 @@ export const GGTBBLICK = (() => {
     mini: null,
     vorlage: null, // an earlier photo from here instead of the model: { bild, w, h, kam, wort }
     zk: null, // … the camera the photos are laid into: { kam, w, h }
+    platz: false, // it is known about where one stood
     schub: [0, 0],
     schnapp: null, // the model's picture for the magnifying glass
     zeiger: null,
@@ -769,6 +770,7 @@ export const GGTBBLICK = (() => {
     S.q.mix.value = S.mix;
     S.fs = { sp: o.sp || null, name: '', tief: 0 };
     const k = o.start || anfang(o);
+    S.platz = !!o.platz;
     S.hoch = clamp(k.z - boden(k.x, k.y), 0.2, 12);
     seiteBau();
     lege();
@@ -876,6 +878,7 @@ export const GGTBBLICK = (() => {
         S.mz = { p };
         S.flug = null;
         S.basis = null;
+        S.platz = true;
         setze({ ...S.k, x: w[0], y: w[1], z: boden(w[0], w[1]) + S.hoch });
         seiteStand();
       });
@@ -892,6 +895,7 @@ export const GGTBBLICK = (() => {
         S.mz = null;
         if (S.paare.length) loese(true);
         else seiteStand();
+        sageStand();
       };
       m.addEventListener('pointerup', los);
       m.addEventListener('pointercancel', los);
@@ -959,6 +963,7 @@ export const GGTBBLICK = (() => {
     if (E.guete === 'hand') return 'Von Hand verschoben. Ziehst du eine Stelle zurecht, rechnet der Garten neu.';
     if (E.zweifel >= 0)
       return `Stelle ${E.zweifel + 1} passt nicht zu den anderen. Nimm sie heraus oder zieh sie zurecht.`;
+    if (!S.platz) return 'Zeig noch im Plan, wo du ungefähr gestanden hast. Dann rechnet der Garten neu.';
     if (E.spanne < 0.12) return 'Die Stellen liegen zu nah beieinander. Nimm eine, die weiter weg ist.';
     if (E.guete === 'fast') return 'Fast. Eine dritte Stelle macht es genau.';
     if (E.weg > 4.5)
@@ -972,6 +977,7 @@ export const GGTBBLICK = (() => {
       wort(
         `<b>Dieselbe Stelle ${S.vorlage ? 'im früheren Foto' : 'im Modell'}</b> anklicken <span class="gg-key">Esc</span>`
       );
+    else if (!n && !S.platz) wort('Zuerst links im Plan: <b>Wo hast du gestanden?</b>');
     else if (!n)
       wort(`Eine feste Stelle <b>im ${S.vorlage ? 'neuen ' : ''}Foto</b> anklicken, zum Beispiel eine Hausecke`);
     else if (n === 1)
@@ -1635,6 +1641,8 @@ export const GGTBBLICK = (() => {
       S.fs.sp = s.id;
       S.fs.fest = true;
       S.basis = null;
+      S.platz = true;
+      sageStand();
       S.hoch = clamp(s.kam.z - boden(s.kam.x, s.kam.y), 0.1, 30);
       fliege({ ...s.kam, fov: S.o.sicher ? S.o.fov : s.kam.fov });
       return seiteStand();
@@ -1757,6 +1765,10 @@ export const GGTBBLICK = (() => {
           x1 = S.k.x + (Math.sin(y) * f + Math.cos(y) * s) * v,
           y1 = S.k.y + (Math.cos(y) * f - Math.sin(y) * s) * v;
         vonHand({ ...S.k, x: x1, y: y1, z: boden(x1, y1) + S.hoch });
+        if (!S.platz) {
+          S.platz = true;
+          sageStand();
+        }
       }
     }
     if (S.art === 'vergleich' && wahl.art === 'film' && S.film.an) {

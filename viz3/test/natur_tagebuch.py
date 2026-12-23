@@ -170,6 +170,7 @@ with lib.browser() as b:
     def finden():
         druck('#ggtb [data-tb="richte"]'); warte("GGTBBLICK.an && GGTBBLICK.S.art === 'finden' && GGTBBLICK.S.q.a.naturalWidth > 0"); steps(4); lib.settle_light(pg)
         ck('the garden of today behind the photo, in the light of that day', E("GGANSICHT.vorherAn") and E("DN.e0 + Math.floor(CLOCK.t / 1440)") == E("Date.UTC(2026, 4, 9) / 864e5"), '')
+        w = E("document.querySelector('#ggtbk .gg-tbk-wort').textContent"); ck('it leads: first where one stood, then a spot in the photo', 'Wo hast du gestanden' in w, w)
         ausrichten(0, True, '06_finden'); n = E("document.querySelector('#ggtbk [data-tbk-name]').value"); pg.fill('#ggtbk [data-tbk-name]', 'Blick zur Laube'); druck('#ggtbk [data-tbk="fertig"]')
         warte("!GGTBBLICK.an && GGTAGEBUCH.standpunkte().length === 1 && document.querySelector('#ggtb .gg-tb-ort b')"); s = J("GGTAGEBUCH.standpunkte()[0]"); W = Z['kam'][0]
         ck('the standpoint is kept where one stood', s['name'] == 'Blick zur Laube' and math.hypot(s['kam']['x'] - W['x'], s['kam']['y'] - W['y']) < 1.6 and n.startswith('Blick '), json.dumps([n, s['kam']]))

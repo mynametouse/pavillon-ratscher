@@ -673,6 +673,26 @@ test('the booklet: a cover, a sheet per day with a photo, days without one toget
   assert.ok(h.includes('blob:soll') && h.includes('Mai bis Oktober 2026') && h.includes('1.840 €'));
   assert.equal((h.match(/<section class="b /g) || []).length, 8);
   assert.deepEqual(H.plane({ eintraege: [], standpunkte: [], plan }).blaetter, []);
+  // a short day without a photo stands under the one before; an upright photo has its few words beside it
+  const K = H.plane({
+      eintraege: [
+        e('e001', '2026-05-09', { fotos: [foto('f001', null)], text: 'Kies hinein.' }),
+        e('e002', '2026-05-16', { titel: 'Holz geholt', text: 'Zwei Fuhren.' }),
+        e('e003', '2026-05-23', { fotos: [foto('f003', null, { w: 1200, h: 1600 })], text: 'Feierabend.' }),
+      ],
+      standpunkte: [],
+      plan,
+    }),
+    hK = H.html(K, id => 'blob:' + id);
+  assert.deepEqual(
+    K.blaetter.map(b => [b.art, (b.L || []).length, !!b.neben]),
+    [
+      ['titel', 0, false],
+      ['tag', 1, false],
+      ['tag', 0, true],
+    ]
+  );
+  assert.ok(hK.includes('class="danach"') && hK.includes('Zwei Fuhren.') && hK.includes('class="neben"'));
   // a page may hold eight photos: the booklet leaves none of them out
   const acht = Array.from({ length: 8 }, (_, i) => foto('f10' + i, null)),
     V = H.plane({

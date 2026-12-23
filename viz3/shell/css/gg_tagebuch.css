@@ -181,7 +181,7 @@ body[data-ggtb] :is(#ggtop,#ggbib,#ggeig,#gghebel,#ggwerk,#gghin,#ggpop,#ggproj,
 .gg-tb-gesamt b{display:block;font:600 38px/1.05 var(--se);letter-spacing:-.01em}
 .gg-tb-gesamt span{font-size:13.5px;color:var(--ti2)}
 /* (bars 20 px wide on one line; the number stands on the bar) */
-.gg-tb-monate{flex:none;display:flex;gap:4px;height:136px;margin:8px 0 26px;padding-bottom:34px;position:relative}
+.gg-tb-monate{flex:none;display:flex;gap:4px;width:min(100%,calc(var(--n)*62px));height:136px;margin:8px 0 26px;padding-bottom:34px;position:relative}
 .gg-tb-monate::after{content:"";position:absolute;left:0;right:0;bottom:33px;height:1px;background:#cfc4aa}
 .gg-tb-monate span{position:relative;flex:1 1 0;max-width:58px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
 .gg-tb-monate b{flex:none;margin-bottom:4px;font:600 13px/1 var(--se);color:var(--ti)}
@@ -215,6 +215,7 @@ body[data-ggtb] :is(#ggtop,#ggbib,#ggeig,#gghebel,#ggwerk,#gghin,#ggpop,#ggproj,
 .gg-tb-sag{position:absolute;z-index:4;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:min(640px,80%);padding:10px 18px;border-radius:10px;background:#2b2822;color:#f3efe4;box-shadow:0 8px 26px rgba(0,0,0,.45);font-size:13.5px;line-height:1.4}
 .gg-tb-sag[hidden]{display:none}
 #ggtb .gg-tb-sag button{flex:none;padding:0;border:0;background:none;color:#f0c98d;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media (max-height:760px){.gg-tbk-mini{width:214px;height:208px;margin-left:auto;margin-right:auto}}
 @media (max-height:700px){.gg-tb-s,.gg-tb-s.links{padding-top:26px}.gg-tb-s.rechts{padding-top:20px}.gg-tb-s h2{font-size:25px}.gg-tb-leiste{height:50px}.gg-tb-leiste img,.gg-tb-leiste button>span{height:32px}}
 @media (max-width:1180px){.gg-tb-s{padding-left:24px;padding-right:28px}.gg-tb-s.rechts{padding-left:34px;padding-right:26px}#ggtb .gg-tb-kopf .gg-tb-l{padding:0 6px}}
 
@@ -325,7 +326,7 @@ body[data-ggtbk] #stage>canvas{transform:translate(var(--gg-tbk-x,0),var(--gg-tb
 #ggtbk[data-art="vergleich"] .gg-tbk-fuss{height:132px;display:flex;flex-direction:column;gap:6px;padding:10px 18px 8px}
 .gg-tbk-arten{display:flex;align-items:center;justify-content:center;gap:6px;min-height:30px}
 .gg-tbk-arten .gg-chip{background:rgba(255,255,255,.08);border-color:transparent;color:#e9e3d4}
-.gg-tbk-arten .gg-chip:hover:not(:disabled){background:rgba(255,255,255,.18)}
+.gg-tbk-arten .gg-chip:hover:not(:disabled,.on){background:rgba(255,255,255,.18)}
 .gg-tbk-arten .gg-chip.on{background:var(--pa);color:var(--ti)}
 .gg-tbk-arten .gg-tbk-regler,.gg-tbk-film{margin-left:22px}
 #ggtbk:not([data-vart="blende"]) .gg-tbk-arten .gg-tbk-regler,#ggtbk:not([data-vart="film"]) .gg-tbk-film{visibility:hidden;width:0;margin:0;overflow:hidden}

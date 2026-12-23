@@ -519,6 +519,7 @@ export const GGTAGEBUCH = (() => {
         fov: fov || 53,
         sicher: !!fov,
         start: halb ? halb.k : nah ? { ...nah, fov: alt && f.kam ? nah.fov : fov || nah.fov || 53 } : null,
+        platz: !!(halb || alt),
         sp: f.sp,
         standpunkte: S,
         tiefe: s0 && s0.tiefe,
@@ -1193,7 +1194,16 @@ export const GGTAGEBUCH = (() => {
         `<path d="M${X} ${Y}L${(x + (p.re ? -5 : 5)).toFixed(1)} ${p.y.toFixed(1)}"/><circle cx="${X}" cy="${Y}" r="10.5"/><text x="${X}" y="${Y}" dy=".35em" class="n">${p.n}</text>` +
         `<text x="${x.toFixed(1)}" y="${p.y.toFixed(1)}" dy=".34em"${p.re ? '' : ' text-anchor="end"'}>${esc(p.s.name)}</text></g>`;
     }
-    return `<svg class="gg-tb-plan" viewBox="0 0 ${w} ${h}" role="group" aria-label="Der Garten mit allen Standpunkten">${K.h}${k}${t}</svg>`;
+    // (the brook goes on beyond the garden: it fades out before the paper ends)
+    const a = Math.max(0, l - 84),
+      b = Math.min(w, r + 84),
+      f = (50 / Math.max(1, b - a)).toFixed(3),
+      S0 = (o, d) => `<stop offset="${o}" stop-color="#fff" stop-opacity="${d}"/>`;
+    return (
+      `<svg class="gg-tb-plan" viewBox="0 0 ${w} ${h}" role="group" aria-label="Der Garten mit allen Standpunkten">` +
+      `<defs><linearGradient id="ggtb-aus">${S0(0, 0)}${S0(f, 1)}${S0((1 - f).toFixed(3), 1)}${S0(1, 0)}</linearGradient><mask id="ggtb-rand" maskUnits="userSpaceOnUse" x="${a.toFixed(1)}" y="-20" width="${(b - a).toFixed(1)}" height="${h + 40}"><rect x="${a.toFixed(1)}" y="-20" width="${(b - a).toFixed(1)}" height="${h + 40}" fill="url(#ggtb-aus)"/></mask></defs>` +
+      `<g mask="url(#ggtb-rand)">${K.h}</g>${k}${t}</svg>`
+    );
   }
   function zeitraum(a, b) {
     const n = R.tageZwischen(a, b);
@@ -1230,7 +1240,7 @@ export const GGTAGEBUCH = (() => {
     const Z = L.slice(-12),
       max = Math.max(...Z.map(q => q.stunden), 1),
       jahre = new Set(Z.map(q => q.m.slice(0, 4))).size > 1;
-    return `<h3>Stunden je Monat</h3><div class="gg-tb-monate" role="list">${Z.map((q, i) => {
+    return `<h3>Stunden je Monat</h3><div class="gg-tb-monate" role="list" style="--n:${Z.length}">${Z.map((q, i) => {
       const lang = `${R.monat(q.m + '-01')} ${q.m.slice(0, 4)}`,
         jahr = jahre && (!i || q.m.endsWith('-01')) ? `<u>${q.m.slice(0, 4)}</u>` : '';
       return `<span role="listitem" title="${lang}: ${q.stunden ? esc(R.std(q.stunden)) : 'keine Stunden'}"><b>${q.stunden ? R.de(q.stunden, 1) : ''}</b><i style="--h:${(q.stunden / max).toFixed(3)}"></i><small>${R.monat(q.m + '-01').slice(0, 3)}${jahr}</small></span>`;

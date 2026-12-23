@@ -1,5 +1,5 @@
 // ===================== natur-tagebuch: the diary as a booklet to print – pure (GGTBHEFT) =====================
-// A4 sheets, each with everything in its place: a cover, a sheet per day with its photo, days without a photo together, a sheet per standpoint with
+// A4 sheets, each with everything in its place: a cover, a sheet per day with its photo, days without a photo where there is room, a sheet per standpoint with
 // all photos through the months and „so soll es werden“, hours and costs per building beside the plan. Every sheet has a fixed height and nothing may
 // run over it: long texts are measured in lines and go on to the next sheet at the end of a word.
 //   GGTBHEFT.plane({ eintraege, standpunkte: [{ id, name, R }], plan, heute }) → { blaetter: [{ art, … }], bilder: [ids] }
@@ -76,45 +76,48 @@ export const GGTBHEFT = (() => {
       bis: E[E.length - 1].tag,
       ges: S.ges,
     });
-    // days without a photo gather on a sheet until it is full
-    let klein = null;
-    const zu = () => {
-      if (klein) B.push(klein);
-      klein = null;
+    // the last sheet and the lines still free on it: a day without a photo goes there if it fits, else it begins a sheet
+    let offen = null;
+    const blatt = (b, rest) => {
+      B.push(b);
+      offen = { b, rest };
     };
     for (const e of E) {
       if (!e.fotos.length) {
-        const n = zeilen(e.text || '') + 5;
+        const n = zeilen(e.text || '') + 6;
         if (n <= ZEILEN) {
-          if (klein && klein.n + n > ZEILEN) zu();
-          klein = klein || { art: 'worte', n: 0, L: [] };
-          klein.n += n;
-          klein.L.push({ e, text: e.text, werte: werte(e, T.plan) });
+          if (!offen || n > offen.rest) blatt({ art: 'worte', L: [] }, ZEILEN);
+          (offen.b.L = offen.b.L || []).push({ e, text: e.text, werte: werte(e, T.plan) });
+          offen.rest -= n;
           continue;
         }
       }
-      zu();
       const f = e.fotos[0],
-        // how high the photo stands on the sheet (mm): the text keeps at least a third of it
+        // how high the photo stands on the sheet (mm): as broad as the text when the words are few
         nT = zeilen(e.text || ''),
         breit = f ? f.w / f.h : 1,
-        max = nT > 14 ? 96 : 122,
+        max = breit < 1 ? 122 : nT > 14 ? 96 : 134,
         hoch = f ? Math.min(max, 178 / breit) : 0,
+        // an upright one has its words beside it when they fit there
+        neben = !!f && breit < 1 && zeilen(e.text || '', 34) <= 17,
         weitere = e.fotos.slice(1), // small, four in a row
         reihen = Math.ceil(weitere.length / 4),
         frei = Math.max(3, ZEILEN - Math.ceil((hoch + (f ? 9 : 0) + (reihen ? reihen * 34 + 2 : 0)) / 5.35)),
-        teile = umbrich(e.text, ZEICHEN, frei, ZEILEN);
-      B.push({
-        art: 'tag',
-        e,
-        bild: f ? { id: nimm(f.id), f, hoch: Math.round(hoch * 10) / 10 } : null,
-        weitere: weitere.map(q => ({ id: nimm(q.id), f: q })),
-        text: teile[0] || '',
-        werte: werte(e, T.plan),
-      });
-      for (const t of teile.slice(1)) B.push({ art: 'weiter', e, text: t });
+        teile = neben ? [e.text || ''] : umbrich(e.text, ZEICHEN, frei, ZEILEN);
+      blatt(
+        {
+          art: 'tag',
+          e,
+          bild: f ? { id: nimm(f.id), f, hoch: Math.round(hoch * 10) / 10 } : null,
+          neben,
+          weitere: weitere.map(q => ({ id: nimm(q.id), f: q })),
+          text: teile[0] || '',
+          werte: werte(e, T.plan),
+        },
+        frei - (neben ? 0 : zeilen(teile[0] || ''))
+      );
+      for (const t of teile.slice(1)) blatt({ art: 'weiter', e, text: t }, ZEILEN - zeilen(t));
     }
-    zu();
     for (const s of T.standpunkte || []) {
       if (s.R.length < 2) continue;
       const W = R.reihenWorte(s.R);
@@ -137,7 +140,7 @@ body{margin:0;background:#d9d5ca;color:#2d2b26;font:400 11.5pt/5.35mm "Iowan Old
 h1{margin:0;font-weight:600;font-size:38pt;line-height:1.08;letter-spacing:-.01em}h2{margin:2mm 0 3mm;font-weight:600;font-size:21pt;line-height:1.16;overflow-wrap:anywhere}h3{margin:0;font-weight:600;font-size:13.5pt;line-height:1.2}
 p{margin:0;overflow-wrap:anywhere}.t p:empty::after{content:"\\00a0"}
 figure{margin:0}figure img{display:block;width:100%;height:100%;object-fit:cover;background:#eee8da}
-.foto{margin:0 auto 5mm}.foto.hochkant{margin-left:0}.w{display:flex;flex-wrap:wrap;gap:1mm 6mm;margin:0 0 4mm;color:#6e6757;font-size:11pt}
+.foto{margin:0 0 5mm}.neben{display:flex;gap:8mm;align-items:flex-start}.neben .foto{flex:none;margin:0}.neben>div{flex:1;min-width:0}.neben .w{flex-direction:column;gap:.4mm}.danach{margin-top:9mm;padding-top:7mm;border-top:.3mm solid #ddd4c0}.w{display:flex;flex-wrap:wrap;gap:1mm 6mm;margin:0 0 4mm;color:#6e6757;font-size:11pt}
 .wt{display:flex;flex-wrap:wrap;gap:4mm;margin:5mm 0 0}.wt figure{flex:none}
 .titel{display:flex;flex-direction:column}.titel .foto{width:178mm;height:133mm;margin:16mm 0 12mm}.titel .u{margin-top:3mm;font-size:16pt;line-height:1.3;color:#6e6757}
 .z{display:flex;gap:14mm;margin-top:auto}.z b{display:block;font-weight:600;font-size:24pt;line-height:1.1}.z span{color:#6e6757;font-size:10.5pt}
@@ -166,38 +169,42 @@ td{padding:2.6mm 2mm 2.6mm 0;border-bottom:.2mm solid #ddd4c0;vertical-align:top
       return u ? `<img src="${esc(u)}" alt="">` : '';
     };
     const kopf = e => `<div class="d">${esc(R.lang(e.tag))}${e.zeit ? ' · ' + e.zeit + ' Uhr' : ''}</div>`,
-      w = L => (L.length ? `<div class="w">${L.map(q => `<span>${esc(q)}</span>`).join('')}</div>` : '');
+      w = L => (L.length ? `<div class="w">${L.map(q => `<span>${esc(q)}</span>`).join('')}</div>` : ''),
+      // days without a photo, one below the other
+      kurze = L =>
+        L.map(
+          q =>
+            `<section class="k">${kopf(q.e)}<h3>${esc(q.e.titel || R.datum(q.e.tag))}</h3>${w(q.werte)}${absatz(q.text)}</section>`
+        ).join(''),
+      danach = b => (b.L && b.L.length ? `<div class="danach">${kurze(b.L)}</div>` : '');
     const A = {
       titel: b =>
         `<div class="d">Garten bei Ratscher</div><h1>Bautagebuch</h1><div class="u">${zeitspanne(b.von, b.bis)}</div>${b.bild ? `<figure class="foto">${bild(b.bild.id)}</figure>` : ''}<div class="z"><div><b>${b.ges.tage}</b><span>${b.ges.tage === 1 ? 'Tag' : 'Tage'}</span></div><div><b>${b.ges.fotos}</b><span>${b.ges.fotos === 1 ? 'Foto' : 'Fotos'}</span></div>${b.ges.stunden ? `<div><b>${R.de(b.ges.stunden)}</b><span>Stunden</span></div>` : ''}${b.ges.kosten ? `<div><b>${R.eur(b.ges.kosten)}</b><span>ausgegeben</span></div>` : ''}</div>`,
       tag: b => {
         const f = b.bild && b.bild.f,
-          br = f ? Math.min(178, b.bild.hoch * (f.w / f.h)) : 0;
+          br = f ? Math.min(178, b.bild.hoch * (f.w / f.h)) : 0,
+          foto = f
+            ? `<figure class="foto" style="width:${br.toFixed(1)}mm;height:${b.bild.hoch}mm">${bild(b.bild.id)}</figure>`
+            : '',
+          text = w(b.werte) + absatz(b.text);
         return (
           kopf(b.e) +
           `<h2>${esc(b.e.titel || R.datum(b.e.tag))}</h2>` +
-          (f
-            ? `<figure class="foto${f.h > f.w ? ' hochkant' : ''}" style="width:${br.toFixed(1)}mm;height:${b.bild.hoch}mm">${bild(b.bild.id)}</figure>`
-            : '') +
-          w(b.werte) +
-          absatz(b.text) +
+          (b.neben ? `<div class="neben">${foto}<div>${text}</div></div>` : foto + text) +
           (b.weitere.length
             ? `<div class="wt">${b.weitere
                 .map(q => {
                   const r = q.f.w / q.f.h,
-                    br = Math.min(41, 30 * r);
-                  return `<figure style="width:${br.toFixed(1)}mm;height:${(br / r).toFixed(1)}mm">${bild(q.id)}</figure>`;
+                    k = Math.min(41, 30 * r);
+                  return `<figure style="width:${k.toFixed(1)}mm;height:${(k / r).toFixed(1)}mm">${bild(q.id)}</figure>`;
                 })
                 .join('')}</div>`
-            : '')
+            : '') +
+          danach(b)
         );
       },
-      weiter: b => kopf(b.e) + `<h2>${esc(b.e.titel || R.datum(b.e.tag))}</h2>` + absatz(b.text),
-      worte: b =>
-        b.L.map(
-          q =>
-            `<section class="k">${kopf(q.e)}<h3>${esc(q.e.titel || R.datum(q.e.tag))}</h3>${w(q.werte)}${absatz(q.text)}</section>`
-        ).join(''),
+      weiter: b => kopf(b.e) + `<h2>${esc(b.e.titel || R.datum(b.e.tag))}</h2>` + absatz(b.text) + danach(b),
+      worte: b => kurze(b.L),
       reihe: b =>
         `<div class="d">Von derselben Stelle</div><h2>${esc(b.s.name)}</h2><div class="g">${b.L.map(q => {
           const m = q.soll
