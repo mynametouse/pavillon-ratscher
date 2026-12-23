@@ -103,7 +103,12 @@ export const STIMLAMPEN = (() => {
       if (hoch < 0.25 || Math.hypot(x, y) > 45) return;
       if (o.material === MAT.glass) {
         for (const l of GB3D.LIVE.values())
-          if (l.B && l.B.innen && l.group === o.parent) return void neu.push([o, null]);
+          if (
+            l.B &&
+            l.B.innen &&
+            (l.group === o.parent || l.group === o.parent?.parent || l.group === o.parent?.parent?.parent)
+          )
+            return void neu.push([o, null]);
       }
       if (cp && Math.hypot(x - cp[0], y - cp[1]) < 1.2) return void neu.push([o, 'wohnwagen']);
       for (const [lampe, key] of Object.entries(HAUS))

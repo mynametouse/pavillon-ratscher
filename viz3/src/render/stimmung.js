@@ -190,6 +190,9 @@ export const STIMMUNG = (() => {
     L.tint[0] *= 1 - 0.09 * q.tief;
     L.tint[1] *= 1 - 0.02 * q.tief;
     L.tint[2] *= 1 + 0.1 * q.tief;
+    // … and in the blue hour the photographed dusk is violet: towards the blue
+    L.tint[0] *= 1 - 0.2 * q.blau;
+    L.tint[1] *= 1 + 0.03 * q.blau;
     // moonlight one can find one's way by
     s.moonI *= 1 + 1.6 * q.nacht;
     s.env *= 1 + 0.5 * q.nacht;

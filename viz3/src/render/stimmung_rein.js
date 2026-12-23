@@ -66,9 +66,9 @@ export const STIMREIN = (() => {
       heller = 1 + 0.03 * tag + 0.15 * tief + 0.02 * blau + 0.12 * nacht;
     // the sky: tint at the horizon towards the sun, away from it, at the zenith; how much
     const abends = clamp(blau + nacht, 0, 1),
-      hH = mix3(mix3([1.02, 1.01, 0.98], [1.3, 0.86, 0.55], tief), [1.12, 0.92, 0.82], blau),
-      hG = mix3(mix3([1, 1, 1], [1.06, 0.9, 0.95], tief), [0.72, 0.88, 1.18], blau),
-      hZ = mix3(mix3([0.78, 0.89, 1.06], [0.74, 0.85, 1.05], tief), [0.6, 0.86, 1.3], abends),
+      hH = mix3(mix3([1.02, 1.01, 0.98], [1.3, 0.86, 0.55], tief), [1.25, 0.95, 0.74], blau),
+      hG = mix3(mix3([1, 1, 1], [1.06, 0.9, 0.95], tief), [0.6, 0.9, 1.16], blau),
+      hZ = mix3(mix3([0.78, 0.89, 1.06], [0.74, 0.85, 1.05], tief), [0.46, 0.84, 1.3], abends),
       himmel = clamp(Math.max(tief, 0.85 * tag * offen, 0.95 * abends), 0, 1);
     return {
       tief,
@@ -124,7 +124,7 @@ export const STIMREIN = (() => {
       tipp: 'Nach Sonnenuntergang im August: Lampen, Fenster, Glut',
       m: 8,
       d: 20,
-      unter: 0.75,
+      unter: 0.95,
       w: 'still',
       lampen: true,
     },

@@ -67,12 +67,12 @@ export const STIMDINGE = (() => {
           if (uBox > 0.0) {
             // a grain of dew: its place wraps round the eye; it flashes where its own little mirror meets the eye
             vec2 c = cameraPosition.xz, q = aS.xy * uBox; q = c + mod(q - c + 0.5 * uBox, uBox) - 0.5 * uBox;
-            p = vec3(q.x, uZ + 0.02 + 0.17 * aS.z * aS.z, q.y);
+            p = vec3(q.x, uZ + 0.05 + 0.2 * aS.z, q.y);
             vec3 v = cameraPosition - p; float d = length(v); v /= d;
             float f = fract(dot(v, vec3(37.0, 23.0, 31.0) * (0.4 + aS.w)) + aS.z * 17.0);
-            float g = smoothstep(0.86, 1.0, f), b = 0.45 + 1.1 * pow(max(dot(-v, uS), 0.0), 2.0);
-            vA = uK * b * (0.1 + 0.9 * g) * (1.0 - smoothstep(0.32 * uBox, 0.5 * uBox, d)) * smoothstep(0.5, 1.2, d);
-            px = clamp(uPx * 0.006 / d, 1.2, 4.0) * (0.75 + 0.7 * g);
+            float g = smoothstep(0.7, 0.97, f), b = 0.45 + 1.1 * pow(max(dot(-v, uS), 0.0), 2.0);
+            vA = uK * b * (0.3 + 1.6 * g) * (1.0 - smoothstep(0.32 * uBox, 0.5 * uBox, d)) * smoothstep(0.5, 1.2, d);
+            px = clamp(uPx * 0.009 / d, 1.5, 5.5) * (0.6 + 0.9 * g);
           } else {
             // a drip: it gathers at the eaves, hangs, falls (aS: a phase, the height it falls, how often, a size)
             float T = sqrt(aS.y / 4.9), u = fract(uT * aS.z + aS.x) / aS.z - 0.9; p = position;
@@ -128,8 +128,8 @@ export const STIMDINGE = (() => {
         c.stroke();
       }
       const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, 60);
-      g.addColorStop(0, 'rgba(255,255,255,.4)');
-      g.addColorStop(0.55, 'rgba(255,255,255,.2)');
+      g.addColorStop(0, 'rgba(255,255,255,.1)');
+      g.addColorStop(0.55, 'rgba(255,255,255,.07)');
       g.addColorStop(1, 'rgba(255,255,255,0)');
       c.fillStyle = g;
       c.fillRect(0, 0, w, w);
@@ -187,7 +187,7 @@ export const STIMDINGE = (() => {
     DAMPF = null;
   function tau() {
     if (TAU) return TAU;
-    const n = 3600,
+    const n = 5200,
       s = [];
     for (let i = 0; i < n * 4; i++) s.push(rnd());
     return (TAU = punkte(new Array(n * 3).fill(0), s, punktMat(), 'stimmung-tau'));
@@ -300,7 +300,7 @@ export const STIMDINGE = (() => {
             x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t + (rnd() - 0.5) * 0.3,
             y = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t + (rnd() - 0.5) * 0.3;
           if ((st.buildings || []).some(b => b.foot && innen(x, y, b.foot, 0.5))) continue;
-          lache(x, y, boden(x, y) + 0.018, 0.16 + 0.22 * rnd());
+          lache(x, y, boden(x, y) + 0.018, 0.2 + 0.34 * rnd() * rnd());
         }
       }
     // planned gravel and stone
@@ -327,7 +327,7 @@ export const STIMDINGE = (() => {
     PF = still(
       new THREE.Mesh(
         BufferGeometryUtils.mergeGeometries(L),
-        PFM || (PFM = plain({ color: 0x24251f, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.8 }))
+        PFM || (PFM = plain({ color: 0x9aa0a2, roughness: 0.05, metalness: 0.9, transparent: true, opacity: 0.62 }))
       )
     );
     PF.receiveShadow = true;
@@ -484,14 +484,14 @@ export const STIMDINGE = (() => {
         u.uK.value = 0.95 * Q.tau * hell();
         u.uS.value.copy(sunDir).normalize();
         const c = sun.color,
-          h = 1.1 + 0.5 * sun.intensity;
+          h = 1.6 + 0.8 * sun.intensity;
         u.uC.value.setRGB(0.5 * h + 0.5 * h * c.r, 0.5 * h + 0.5 * h * c.g, 0.55 * h + 0.45 * h * c.b);
       }
       if (td && Q.tau > 0.2) netze();
       schau(NETZ, td && Q.tau > 0.2);
       if (NETZ && NETZ.visible) {
-        NETZ.material.opacity = 0.62 * Q.tau;
-        NETZ.material.color.setScalar(0.35 + 0.85 * hell());
+        NETZ.material.opacity = 0.5 * Q.tau;
+        NETZ.material.color.setScalar(0.3 + 0.7 * hell());
       }
       // mist over the brook
       const nb = Q.nebel > 0.12;
@@ -505,7 +505,7 @@ export const STIMDINGE = (() => {
       const pn = nass > 0.45;
       if (pn && (neu || !PF)) pfuetzen();
       schau(PF, pn);
-      if (PF && pn) PFM.opacity = 0.82 * sst(0.45, 0.8, nass);
+      if (PF && pn) PFM.opacity = 0.62 * sst(0.45, 0.8, nass);
       // drips
       const tr = walk && nass > 0.35 && (rain > 0.1 || nass > 0.5);
       if (tr && (neu || !TROPF)) traufen();
