@@ -13,11 +13,13 @@ import { warmUp } from '../render/render.js';
 import { boardLeaf, COL, DOORS, glassLeaf, hingeDoor, rectCorners, siteUV, WALK } from '../core/geo.js';
 import { boardMat, MATS as SM } from '../garden/site_base.js';
 import { FENCE_MAT } from '../garden/fences.js';
-import { rebuildGrids } from '../game/walkable.js';
+import { floorAt, rebuildGrids } from '../game/walkable.js'; // (floorAt: natur-versorgung)
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBKARTEN } from './gb_karten.js';
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
+import { VSWBILD } from '../vs/vs_wasser_bild.js'; // natur-wasser: the picture and the materials of pumps, filters, taps
+import { VSWFORM } from '../vs/vs_wasser_form.js'; // natur-wasser: their shapes
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 export const GB3D = (() => {
@@ -57,6 +59,27 @@ export const GB3D = (() => {
     moebel: () => MAT.larch,
     liner: () => dimIndoor(boardMat(0xecc98f, 0.09, false, { wear: 0.03 }), 0.6, 0.35),
     ofen: () => MAT.blacksteel,
+    // natur-waerme (to the end mark): plain colours, no new programs
+    vsw_stein: () => P(0x8f8a80, { roughness: 0.75 }), // soapstone
+    vsw_putz: () => P(0xe6dcc6, { roughness: 0.95 }), // lime plaster
+    vsw_kachel: () => P(0x2f6d63, { roughness: 0.28 }),
+    vsw_kachel2: () => P(0x3f8476, { roughness: 0.28 }),
+    vsw_schiefer: () => MAT.slate,
+    vsw_email: () => P(0xe9e4d4, { roughness: 0.3 }),
+    vsw_kupfer: () => P(0xb8703f, { metalness: 0.75, roughness: 0.38 }),
+    vsw_blech: () => P(0x5d6f78, { metalness: 0.2, roughness: 0.5 }),
+    vsw_mantel: () => P(0xb9bfc2, { roughness: 0.7 }),
+    vsw_scheit2: () => P(0xb48d5e, { roughness: 0.95 }),
+    vsw_holzfaser: () => P(0xa67c4c, { roughness: 1 }),
+    vsw_hanf: () => P(0xb6a47c, { roughness: 1 }),
+    vsw_zellulose: () => P(0x8b8984, { roughness: 1 }),
+    vsw_weich: () => P(0x8a6238, { roughness: 1 }),
+    vsw_bahn: () => P(0xb9cfd6, { roughness: 0.45 }),
+    vsw_band: () => P(0x2f5f8a, { roughness: 0.5 }),
+    vsw_scheibe: () =>
+      P(0x15110d, { roughness: 0.12, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }), // the pane of a stove
+    vsw_flamme: () => P(0x401a06, { emissive: 0xffa23a, emissiveIntensity: 1.7, roughness: 1 }),
+    // natur-waerme end
     ofenstein: () => P(0x7b766f, { roughness: 1 }),
     glut: () => P(0x2a1208, { emissive: 0xff6a1a, emissiveIntensity: 1.1 }),
     ton: () => MAT.pot,
@@ -180,6 +203,10 @@ export const GB3D = (() => {
     pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
     heckekern: () => GBKARTEN.kernMaterial(),
+    // natur-wasser
+    vsw: () => VSWBILD.fest(),
+    vsw_klar: () => VSWBILD.klar(),
+    vsw_nass: () => VSWBILD.nass(),
   };
   // natur-strom: the face of a module – 6 × 18 half cells, almost black, a hair of blue that differs from cell to cell, ten fine wires on each,
   // the gap in the middle, the pale corners of the cells; u runs along the module's long side
@@ -625,6 +652,15 @@ export const GB3D = (() => {
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
   function geoOf(p) {
     let g;
+    if (p.vsw) {
+      // natur-wasser: a turned, bent or softened shape – its triangles come from vs/vs_wasser_form.js
+      const n = VSWFORM.netz(p);
+      g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(n.pos, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(n.nor, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(n.uv, 2));
+      return g;
+    }
     if (p.t === 'box') {
       const [x0, x1, y0, y1, z0, z1] = p.a,
         w = x1 - x0,
@@ -1053,6 +1089,12 @@ export const GB3D = (() => {
     const z = KERN.ground ? KERN.ground(x, y) : 0;
     return Number.isFinite(z) ? z : 0;
   };
+  // natur-versorgung: a device stands on the floor of the building it is in
+  const boden = it => {
+    const z = ground(it.x, it.y),
+      T = GBKAT.typ(it.typ);
+    return T && T.vs ? Math.max(z, Math.min(z + 0.9, floorAt(it.x, it.y, z + 0.5))) : z;
+  };
   // no lawn under a building: garden/grass.js GRASS.bare(id, rect | null) – the vegetation template follows
   function bare(L, on) {
     klasse(L, on);
@@ -1123,7 +1165,7 @@ export const GB3D = (() => {
   function pose(L, quick) {
     const it = L.it;
     L.r = rotOf(it);
-    L.gz = ground(it.x, it.y);
+    L.gz = boden(it);
     L.group.position.copy(V(it.x, it.y, L.gz));
     L.group.rotation.y = (-(it.az - 90) * Math.PI) / 180;
     L.group.updateMatrixWorld(true);
@@ -1300,6 +1342,8 @@ export const GB3D = (() => {
     if (changed) {
       teichEbene(); // garten-wasser (V21f): the pieces of one pond at one level
       setCols();
+      // natur-versorgung: (the floors of planned buildings are there only now)
+      for (const L of LIVE.values()) if (Math.abs(boden(L.it) - L.gz) > 0.01 && GBKAT.typ(L.it.typ).vs) pose(L);
       S.n = LIVE.size;
       S.tris = 0;
       for (const L of LIVE.values()) S.tris += L.tris;

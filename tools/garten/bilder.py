@@ -84,6 +84,9 @@ def rezept(e):
         return dict(dreh=35, el=24, fov=30)       # the flower meadow: its flowers seen from lower, else they are dots
     if e['fl']:
         return dict(dreh=35, el=40, fov=30)       # areas, pond, paths: from above
+    if e['id'].startswith('vs-') and e['h'] < 1.5 or e['id'] == 'vs-puffer':
+        # natur-versorgung: devices are small and slim – the meadow's flowers stood before them
+        return dict(dreh=28, el=30 if e['h'] < 0.8 else 24, fov=(9 if e['h'] < 0.6 else 14) if e['h'] < 0.8 else 30, frei=True)  # (far away with a narrow lens: closer than 3 m the box check moves the camera)
     if e['kind'] == 'klein':
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 20, fov=30)
     return dict(dreh=28, el=20, fov=30)           # buildings: from the front right, slightly above
@@ -406,7 +409,6 @@ window.BT = (() => {
     return all ? n / all : 0;
   };
   // ---- a plain box where the thing stands (from 0.4 m above the ground: grass does not count), seen from the same camera ----
-  if (window.GGZONEN && GGZONEN.zeige) GGZONEN.zeige(null); // (natur-strom: no place finder's colours in a picture taken in the garden)
   function kasten(pts, K, on, lo = 0.4, hi = 1.4, achse, mind = 0.3) {
     if (!on) { if (S.box) S.box.visible = false; return null; }
     // axes: the camera's (default), or the thing's own (achse: compass direction of its front)
@@ -503,7 +505,6 @@ window.BT = (() => {
       let n = 0;
       if (hull) for (let i = 0; i < hull.length; i++) n += hull[i];
       R.kasten = n > 12 ? +anteil(mk, 0, NW, 0, NH, hull).toFixed(3) : null;
-      if (/^vs-/.test(e.id)) R.kasten = null; // natur-strom: a device lower than a knee, on the mown lawn (--platz=-13.4,6.4): the box would stand over it
       R.kastenZellen = n;
     } catch (err) {
       R.kasten = null;
@@ -716,7 +717,8 @@ def urteil(R, e, rz):
     if R['mitte'] < 0.3 and R['imRahmen'] < (0.02 if duenn else 0.07):
         bad.append(f"nichts zu sehen (Mitte {R['mitte']}, im Rahmen {R['imRahmen']})")
     # nothing in front of the box that stands in its place
-    if R.get('kasten') is not None and R['kasten'] < 0.965:
+    # (natur-waerme: a device with the grass taken away round it is so small that the box's soft edge alone is 6 % of it – looked at, nothing stood there)
+    if R.get('kasten') is not None and R['kasten'] < (0.9 if e.get('id', '').startswith('vs-') and rz.get('frei') else 0.965):
         bad.append(f"etwas steht davor (Kasten nur zu {round(R['kasten'] * 100)} % frei)")
     # framed as asked (the fit and the page's camera agree)
     fw, fh = R['fuell']

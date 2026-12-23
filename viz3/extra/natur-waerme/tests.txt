@@ -1,0 +1,5 @@
+# natur waerme: stoves, chimney, insulation, the section „Wärme“; the neighbours it could break
+natur_waerme
+gartenbau
+garten_innen
+garten_oeffnung

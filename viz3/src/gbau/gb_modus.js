@@ -27,6 +27,7 @@ import { GBLAGE } from './gb_lage.js';
 import { GBRAHMEN } from './gb_rahmen.js';
 import { GBREGELN } from './gb_regeln.js';
 import { VSKERN } from '../vs/vs_kern.js'; // natur-versorgung
+import { VSWORT } from '../vs/vs_waerme_ort.js'; // natur-waerme
 import { GBLISTE } from './gb_liste.js';
 import { GBBEST } from './gb_bestand.js';
 import { GBANBAU } from './gb_anbau.js';
@@ -397,6 +398,7 @@ export const GBAU = (() => {
     GBBEST.setze(ST.best);
     anbauten();
     if (window.VSORTE) VSORTE.anlegen(ST.items); // natur-strom: modules drawn over a roof lie down on it, at a wall they hang on it
+    VSWORT.passe(ST.items, GPLAN.site ? GPLAN.site() : null); // natur-waerme: a stove takes floor, roof and chimney from its building
     // natur-versorgung: cables and pipes follow their devices, those without an end go
     if (ST.items.some(it => it.typ === 'leitung')) {
       const w = VSKERN.folge(ST.items, GPLAN.site ? GPLAN.site() : null).weg;
@@ -442,6 +444,18 @@ export const GBAU = (() => {
     U.tab = 'bau';
     changed();
     return it.id;
+  }
+  // natur-versorgung: several things and lines in one step of „Rückgängig“: fn(add) – add({ typ, x, y, az, o }) → id
+  function mehrere(fn) {
+    snap();
+    const ids = [];
+    fn(e => {
+      ST.items.push({ id: ST.nid, typ: e.typ, x: e.x, y: e.y, az: e.az, o: Object.assign({}, e.o) });
+      ids.push(ST.nid);
+      return ST.nid++;
+    });
+    changed();
+    return ids;
   }
   // ---------------- ready-made groups (GBKAT.VORLAGEN): set with one tap, every part its own afterwards ----------------
   const vorOf = a => (typeof a === 'string' && a.startsWith('v:') ? GBKAT.vorlage(a.slice(2)) : null);
@@ -2080,6 +2094,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     listText,
     massplan,
     addGroup,
+    mehrere, // natur-versorgung
     draft,
     draftCopy,
     built,
