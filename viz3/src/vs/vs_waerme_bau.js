@@ -1482,7 +1482,12 @@ export const VSWBAU = (() => {
     };
     const sattel = R.kind === 'sattel',
       halb = R.ax === 'y' ? hw : hd; // half the span inside
-    for (const k of ['v', 'h', 'l', 'r']) {
+    // what the room has already: boards or plaster of its own choice (gbau/gb_innen_raum.js), the lining a bigger budget brings (gbau/gb_budget_bau.js)
+    const hat = n => K.P.find(p => p.bt === n),
+      wandDa = !!hat('Innenverkleidung'),
+      deckeDa = !!hat('Innendecke'),
+      farbe = hat('Deckenbretter');
+    for (const k of wandDa ? [] : ['v', 'h', 'l', 'r']) {
       const W = WALLS[k],
         h = W.run === 'x' ? hw : hd,
         ops = (OPS[k] || []).map(e => ({ a0: e.a0 - 0.01, a1: e.a1 + 0.01, s: e.s - 0.01, h: e.h + 0.01 })),
@@ -1493,7 +1498,7 @@ export const VSWBAU = (() => {
     // the triangles of the gables, the wedges of a mono-pitch roof
     const u = b => RF.under(b) - 0.018,
       ende = R.ax === 'y' ? hd : hw;
-    for (const s of [-1, 1]) {
+    for (const s of wandDa ? [] : [-1, 1]) {
       const a = s > 0 ? ende - D : -ende,
         z = zE - 0.02;
       if (sattel)
@@ -1526,11 +1531,12 @@ export const VSWBAU = (() => {
           N
         );
     }
-    // under the rafters
+    // under the rafters, in the colour chosen for the ceiling
+    if (deckeDa) return void K.phase(8);
     const dach = Object.assign({ decke: true }, N);
     const flach = (b0, b1) =>
       K.prism(
-        'liner',
+        farbe ? farbe.m : 'liner',
         R.ax,
         -ende,
         ende,
@@ -1546,6 +1552,7 @@ export const VSWBAU = (() => {
       flach(-halb, 0);
       flach(0, halb);
     } else flach(-halb, halb);
+    K.phase(8);
   }
   return {
     klein: {

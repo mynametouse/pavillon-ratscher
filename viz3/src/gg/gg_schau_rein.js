@@ -1259,19 +1259,20 @@ export const GGSCHREIN = (() => {
             P.karren.push({ x: c[0], y: c[1], az: q.az });
         }
     }
-    // natur waerme: a device inside a house – nothing was stored in there, but one walks in: o.innen(x, y) → the height of its floor (0 the
-    // strip round it), -1 a piece of furniture (one gets past in need), null outside
-    if (o.innen) {
-      const G = P.G;
-      G.innen = new Float32Array(G.nx * G.ny);
-      for (let k = 0; k < G.innen.length; k++) {
-        const c = mitteVon(G, k),
-          h = o.innen(c[0], c[1]);
-        if (h == null) continue;
-        G.welt[k] = 0;
-        if (h < 0) G.lager[k] = 1;
-        else G.innen[k] = h;
-      }
+    return P;
+  }
+  // natur waerme: a device inside a house – nothing was stored in there, but one walks in: innen(x, y) → the height of its floor (0 the strip
+  // round it), -1 a piece of furniture (one gets past in need), null outside
+  function drinnen(P, innen) {
+    const G = P.G;
+    G.innen = new Float32Array(G.nx * G.ny);
+    for (let k = 0; k < G.innen.length; k++) {
+      const c = mitteVon(G, k),
+        h = innen(c[0], c[1]);
+      if (h == null) continue;
+      G.welt[k] = 0;
+      if (h < 0) G.lager[k] = 1;
+      else G.innen[k] = h;
     }
     return P;
   }
@@ -1345,6 +1346,7 @@ export const GGSCHREIN = (() => {
     aufWeg,
     gang,
     plane,
+    drinnen,
     stelleUm,
     achseVon,
     lage,

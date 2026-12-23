@@ -7,6 +7,7 @@
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { VSWHAUS } from './vs_waerme_haus.js';
+import { VSWART } from './vs_waerme_arten.js';
 export const VSWORT = (() => {
   const TAN = d => Math.tan((d * Math.PI) / 180),
     r2 = v => Math.round(v * 100) / 100,
@@ -15,6 +16,13 @@ export const VSWORT = (() => {
     neig >= 20 ? first + 0.4 : Math.max(first, traufe + halb * TAN(20)) + 0.4;
   // in a planned building: (lx, ly) in its own frame
   function geplant(T, o, lx, ly) {
+    if (T.ganz) {
+      // a yurt, a wagon, a barrel: round, arched or with a ridge
+      const M = VSWART.mass(T, o),
+        b = Math.min(1, (M.form === 'rund' ? Math.hypot(lx, ly) : Math.abs(M.quer ? ly : lx)) / M.halb),
+        zd = M.traufe + (M.first - M.traufe) * (M.form === 'bogen' ? Math.sqrt(1 - b * b) : 1 - b);
+      return { zb: M.zb, zd, zk: M.first + 0.4, first: M.first };
+    }
     const zb = 0.247,
       zE = zb + o.h,
       tan = TAN(o.neig);
@@ -131,9 +139,10 @@ export const VSWORT = (() => {
     }
     for (const it of items) {
       const T = GBKAT.typ(it.typ);
-      if (!T || T.kind !== 'haus' || !!(it.o && it.o.innenhaut) === warm.has(it.id)) continue;
+      const haut = !!T && !T.ganz && warm.has(it.id);
+      if (!T || T.kind !== 'haus' || !!(it.o && it.o.innenhaut) === haut) continue;
       it.o = Object.assign({}, it.o);
-      if (warm.has(it.id)) it.o.innenhaut = true;
+      if (haut) it.o.innenhaut = true;
       else delete it.o.innenhaut;
       neu = true;
     }

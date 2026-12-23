@@ -4,6 +4,7 @@
 //    temperatures from inside to outside with the dew point. All numbers from vs/vs_waerme*.js.
 // 2. The stoves of the plan burn: lay wood, light it, put more on (GGFEUER: light, crackle, smoke from the chimney); flames only while it burns.
 // Nothing is computed before a section is shown, nothing runs per frame without a stove in the plan.
+import * as THREE from 'three';
 import { GG } from './gg_rahmen.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
@@ -197,15 +198,27 @@ export const GGWAERME = (() => {
       rm = Q.length ? J.rm : m.rm / 0.78;
     let h = '';
     if (S.kabine) {
-      h += `<p class="gg-wa-satz">Eine Sauna wird kurz und kräftig geheizt: <b>rund 12 kg Holz</b> für einen Abend. Die 5 cm Dämmung hinter der Schalung ist schon dabei.</p>`;
+      h += `<p class="gg-wa-satz">Eine Sauna wird kurz und kräftig geheizt: <b>rund ${S.art ? 10 : 12} kg Holz</b> für einen Abend. ${S.art ? 'Das Fass hat keine Dämmung, dafür ist der Raum klein: Nach einer guten halben Stunde kann es losgehen.' : 'Die 5 cm Dämmung hinter der Schalung ist schon dabei.'}</p>`;
       h += `<p class="gg-wa-satz">Im Jahr etwa <b>${de(J.rm, 1)} Raummeter</b> (${esc(wer)}).</p>`;
       return h;
+    }
+    // a house for the warm half of the year: why no stove, where the warmth would go, what one does instead
+    if (S.sommer) {
+      h += `<p class="gg-wa-satz"><b>Ein Platz für die warme Zeit.</b> ${esc(S.sommer)}</p>`;
+      h += `<div class="gg-mono">Wo die Wärme hinginge</div>${balken(V)}<p class="gg-wa-satz">Bei 0 °C draußen wären <b>${de((V.h * 20) / 1000, 1)} kW</b> nötig, für ${de(S.grund)} m².</p>`;
+      return h + hilft(S, V) + annahmen(S);
     }
     // --- the morning ---
     const A = morgen(S, gedacht),
       A0 = morgen(S0, gedacht),
       zu = !!D;
-    h += `<div class="gg-mono">Ein Januarmorgen</div><p class="gg-wa-satz">${satz(A, ofen ? `mit ${de(ofen.kw, 1)} kW` : 'mit einem Ofen von 4 kW')}${zu && A0.min !== A.min ? `. Ohne Dämmung: ${A0.min == null ? 'nie' : zeit(A0)}` : ''}.</p>`;
+    // clay and a storage stove: slow, and warm for long
+    const traege = S.art && A.min == null && gedacht.art === 'speicher';
+    h += `<div class="gg-mono">Ein Januarmorgen</div><p class="gg-wa-satz">${
+      traege
+        ? `<b>Lehm wird langsam warm.</b> Am ersten Tag bleibt es kühl, nach etwa ${de(Math.max(2, (S.cwirk / V.h / 24) * 2.5))} Tagen mit Feuer morgens und abends ist die Wand warm. Dann hält das Haus 20 Grad, bis es draußen ${de(20 - (gedacht.kw * 1000) / V.h)} °C hat`
+        : `${satz(A, ofen ? `mit ${de(ofen.kw, 1)} kW` : 'mit einem Ofen von 4 kW')}${zu && A0.min !== A.min ? `. ${S0.schon ? 'So wie gebaut' : 'Ohne Dämmung'}: ${A0.min == null ? 'nie' : zeit(A0)}` : ''}`
+    }.</p>`;
     h += kurve(
       zu
         ? [
@@ -216,20 +229,15 @@ export const GGWAERME = (() => {
       18,
       TA
     );
-    if (!ofen) h += `<div class="gg-row">${ofenDazu}</div>`;
+    if (!ofen)
+      h += S.art
+        ? '<p class="gg-wa-satz">Leer geräumt hat es keinen Ofen. Mit der Einrichtung kommt er wieder.</p>'
+        : `<div class="gg-row">${ofenDazu}</div>`;
     // --- where it goes ---
     h += `<div class="gg-mono">Wo die Wärme hingeht</div>${balken(V)}`;
-    h += `<p class="gg-wa-satz">Bei 0 °C draußen braucht es <b>${de((V.h * 20) / 1000, 1)} kW</b>, bei −15 °C ${de(last, 1)} kW.${ofen && last > ofen.kw * 1.1 ? ` Der Ofen hält 20 Grad bis ${de(20 - (ofen.kw * 1000) / V.h)} °C.` : ''}</p>`;
-    // --- insulation ---
-    const w = D ? D.o : null,
-      chip = (cm, t) =>
-        `<button type="button" class="gg-chip sm${(w ? String(w.cm) : '0') === cm ? ' on' : ''}" data-wa="cm" data-v="${cm}">${t}</button>`;
-    h += `<div class="gg-mono">Dämmen</div><div class="gg-row">${chip('0', 'ohne')}${VSWHAUS.DICK.map(c => chip(String(c), c + ' cm')).join('')}</div>`;
-    if (D) {
-      const spar = VSWHAUS.verlust(S0).h / V.h;
-      h += `<div class="gg-row">${['holzfaser', 'hanf', 'zellulose'].map(k => `<button type="button" class="gg-chip sm${w.stoff === k ? ' on' : ''}" data-wa="stoff" data-v="${k}">${esc(VSWHAUS.STOFF[k].name)}</button>`).join('')}</div>`;
-      h += `<p class="gg-wa-satz">Es geht nur noch <b>${bruch(spar)}</b> der Wärme verloren. Material etwa ${de(kosten(D.id))} €.</p>`;
-    }
+    h += `<p class="gg-wa-satz">Bei 0 °C draußen braucht es <b>${de((V.h * 20) / 1000, 1)} kW</b>, bei −15 °C ${de(last, 1)} kW.${ofen && last > ofen.kw * 1.1 && !traege ? ` Der Ofen hält 20 Grad bis ${de(20 - (ofen.kw * 1000) / V.h)} °C.` : ''}</p>`;
+    // --- insulation, or what helps a house of another kind ---
+    h += S.art ? hilft(S, V) : daemmen(S0, V, D);
     // --- the year ---
     const wald = VSWHOLZ.wald();
     h += `<div class="gg-mono">Holz im Jahr</div><p class="gg-wa-satz"><b>${rm < 0.05 ? 'fast keins' : de(rm, 1) + ' Raummeter Fichte'}</b> · ${esc(wer)}${rm > 0.2 ? `, rund ${de(Math.max(2, VSWHOLZ.arbeit(rm).h))} Stunden Arbeit` : ''}. Die Klinge gibt jedes Jahr etwa ${de(wald.rm)} Raummeter Brennholz her, ohne weniger zu werden.</p>`;
@@ -244,10 +252,45 @@ export const GGWAERME = (() => {
     const Ta = -5,
       hh = (-S.cwirk / V.h) * Math.log((0 - Ta) / (18 - Ta));
     h += `<details class="gg-wa-mehr"><summary>Wenn niemand da ist</summary><p>Geht das Feuer bei −5 °C aus, friert es hier drinnen nach etwa <b>${de(hh)} Stunden</b>. Vor der Abfahrt Wasser ablassen: Pumpe, Filter, Boiler, Hähne.</p><p>Ein Akku darf unter 0 °C nicht geladen werden. Eine Kiste mit 5 cm Dämmung hält ihn mit rund ${de(VSWHAUS.frostfrei(1.7, 0.65, -10))} Watt auch bei −10 °C frostfrei. Einfacher: im Winter mit nach Hause nehmen.</p></details>`;
-    if (S.annahme && S.annahme.length)
-      h += `<details class="gg-wa-mehr"><summary>Annahmen</summary><p>${S.annahme.map(esc).join('. ')}.</p><p>Gerechnet nach DIN EN ISO 6946 und DIN EN 12831, Wetter vom Deutschen Wetterdienst.</p></details>`;
+    if (S.art && ofen)
+      h +=
+        '<p class="gg-wa-satz">Vor dem ersten Feuer nimmt der Schornsteinfeger den Ofen ab. In den Raum gehört ein Kohlenmonoxid-Melder, er kostet um 40 €.</p>';
+    return h + annahmen(S);
+  }
+  const annahmen = S =>
+    S.annahme && S.annahme.length
+      ? `<details class="gg-wa-mehr"><summary>Annahmen</summary><p>${S.annahme.map(esc).join('. ')}.</p><p>Gerechnet nach DIN EN ISO 6946 und DIN EN 12831, Wetter vom Deutschen Wetterdienst.</p></details>`
+      : '';
+  // the chips of the insulation; walls that have some from the start say so
+  function daemmen(S0, V, D) {
+    const w = D ? D.o : null,
+      chip = (cm, t) =>
+        `<button type="button" class="gg-chip sm${(w ? String(w.cm) : '0') === cm ? ' on' : ''}" data-wa="cm" data-v="${cm}">${t}</button>`;
+    let h = `<div class="gg-mono">Dämmen</div><div class="gg-row">${chip('0', S0.schon ? 'wie gebaut' : 'ohne')}${VSWHAUS.DICK.filter(
+      c => !S0.schon || c > 6
+    )
+      .map(c => chip(String(c), c + ' cm'))
+      .join('')}</div>`;
+    if (S0.schon && !D)
+      h +=
+        '<p class="gg-wa-satz">In Wänden und Dach stecken schon 6 cm Holzfaser. Der Boden ist noch kalt: Mehr Dämmung nimmt ihn mit.</p>';
+    if (D) {
+      const spar = VSWHAUS.verlust(S0).h / V.h;
+      h += `<div class="gg-row">${['holzfaser', 'hanf', 'zellulose'].map(k => `<button type="button" class="gg-chip sm${w.stoff === k ? ' on' : ''}" data-wa="stoff" data-v="${k}">${esc(VSWHAUS.STOFF[k].name)}</button>`).join('')}</div>`;
+      h += `<p class="gg-wa-satz">Es geht nur noch <b>${bruch(spar)}</b> der Wärme verloren. Material etwa ${de(kosten(D.id))} €.</p>`;
+    }
     return h;
   }
+  // what makes a yurt, a wagon, a round house warmer (vs/vs_waerme_arten.js), and by how much
+  const hilft = (S, V) =>
+    S.hilft && S.hilft.length
+      ? `<div class="gg-mono">Was hilft</div><ul class="gg-wa-hilft">${S.hilft
+          .map(e => {
+            const p = e.S ? (1 - VSWHAUS.verlust(e.S).h / V.h) * 100 : 0;
+            return `<li>${esc(e.text)}${e.S ? `: <b>${de(p)} % weniger</b> Wärme verloren` : ''}.</li>`;
+          })
+          .join('')}</ul>`
+      : '';
   const bruch = v =>
     [
       'fast alles',
@@ -627,10 +670,20 @@ export const GGWAERME = (() => {
     OFFEN.weg = [];
     OFFEN.id = hid;
     const l = hid && GB3D.LIVE.get(hid);
+    // (rooms drawn in one piece, gg/gg_innen_buendel.js, come apart while the house is open)
+    if (window.GGINNENBUENDEL && window.GGINNENBUENDEL.schalte) window.GGINNENBUENDEL.schalte(!hid);
     if (l) {
-      const boden = ['boden', 'beton', 'platte'].map(k => GB3D.mat(k, l.B.o));
+      const boden = ['boden', 'beton', 'platte'].map(k => GB3D.mat(k, l.B.o)),
+        it = item(H.S.id),
+        zf = l.group.position.y + ((it.o && it.o.zb) || 0.25),
+        // the floor and what lies under it; whatever is higher goes
+        tief = c => {
+          if (boden.includes(c.material)) return true;
+          const b = c.geometry && (c.geometry.boundingBox || (c.geometry.computeBoundingBox(), c.geometry.boundingBox));
+          return !!b && l.group.position.y + b.max.y < zf + 0.12;
+        };
       for (const c of l.group.children)
-        if (c.visible && !(c.isMesh && boden.includes(c.material))) {
+        if (c.visible && !(c.isMesh && tief(c)) && !(c.name || '').startsWith('gginnen:')) {
           c.visible = false;
           OFFEN.weg.push(c);
         }
@@ -694,7 +747,13 @@ export const GGWAERME = (() => {
         name: 'Wärme',
         wert: s => {
           const L = lage(s);
-          return L ? (L.S.kabine ? 'Sauna' : `${de((VSWHAUS.verlust(L.S).h * 20) / 1000, 1)} kW bei 0 °C`) : '';
+          return L
+            ? L.S.kabine
+              ? 'Sauna'
+              : L.S.sommer
+                ? 'für die warme Zeit'
+                : `${de((VSWHAUS.verlust(L.S).h * 20) / 1000, 1)} kW bei 0 °C`
+            : '';
         },
         offen: false,
       },
