@@ -139,7 +139,8 @@ export const FFELD = (() => {
           const a = LX[i].art,
             b = LY[j].art;
           if ((a !== 'w' && b !== 'w') || a === 's' || b === 's') continue;
-          Q[j * nx + i] = Q[(b === 'w' ? j + (j < ny / 2 ? 1 : -1) : j) * nx + (a === 'w' ? i + (i < nx / 2 ? 1 : -1) : i)];
+          Q[j * nx + i] =
+            Q[(b === 'w' ? j + (j < ny / 2 ? 1 : -1) : j) * nx + (a === 'w' ? i + (i < nx / 2 ? 1 : -1) : i)];
         }
     }
     kopien(Z.A, 0, nx, 0, ny);
