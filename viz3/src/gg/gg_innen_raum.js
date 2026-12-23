@@ -301,7 +301,9 @@ export const GGINNENRAUM = (() => {
         el = 45;
       }
     }
-    const hell = DN.mode === 'night' ? 0 : Math.max(0, Math.min(1, (el + 3) / 14));
+    // (v25-drinnen: where the room has its own light, worked out from its windows, no lamp has to stand for the day)
+    const eigen = hier && window.RAUMLICHT && window.RAUMLICHT.in === hier[0],
+      hell = DN.mode === 'night' || eigen ? 0 : Math.max(0, Math.min(1, (el + 3) / 14));
     if (!hier || hell <= 0.02) {
       if (tag.id) {
         tag.id = 0;

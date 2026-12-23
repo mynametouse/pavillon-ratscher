@@ -336,6 +336,17 @@ export const HRUNDHAUS = (() => {
     }
     K.fl('Boden', 'Dielen 27 mm', r2(Math.PI * Ri * Ri));
     K.fl('Boden', 'Blähton als trockene Schüttung', r2(Math.PI * Ri * Ri));
+    // (v25-drinnen: oiled boards inside, not the terrace's grey ones)
+    H.tafel(
+      'diele_oel',
+      Array.from({ length: 48 }, (_, i) => [
+        (Ri + 0.02) * Math.cos((i / 24) * Math.PI),
+        (Ri + 0.02) * Math.sin((i / 24) * Math.PI),
+      ]),
+      { o: [0, 0, ZF - 0.002], eu: [1, 0, 0], ev: [0, 1, 0] },
+      0.0035,
+      { uvd: true }
+    );
     H.rundboden([0, 0], Ri + 0.02, ZF, 13);
     // the threshold stone and a step of one broad stone before the door
     K.teil('Schwellenstein');
@@ -1457,7 +1468,7 @@ export const HRUNDHAUS = (() => {
       extra: { flue: O ? O.flue : null },
       innen: innenL,
       licht: D.licht,
-      lichtRaum: { rund: [0, 0, Ri + 0.03, ZF - 0.005, zU(ro) + 0.03] },
+      lichtRaum: { rund: [0, 0, Ri + 0.03, ZF - 0.005, zU(ro) + 0.03], kegel: [zU(Ri), zU(0)] }, // (kegel: v25-drinnen, the roof at the wall and over the middle)
       phasen: phasen(q, o, eing),
       bau: bauweise(q, o, eing, { R, Ra, dW, dH, gross, ro, zR: r3(zR - 0.12) }),
       rat: () => [

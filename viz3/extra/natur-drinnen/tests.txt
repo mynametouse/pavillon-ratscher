@@ -1,0 +1,4 @@
+# v25-drinnen: every room with its own light, by day and in the evening
+natur_drinnen:heute
+natur_drinnen:neu
+natur_drinnen:geplant

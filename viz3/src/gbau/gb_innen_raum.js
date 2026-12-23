@@ -24,7 +24,7 @@ export const GBINNENRAUM = (() => {
     { id: 'flach', name: 'Flach, helle Fichte', hex: 0xe2c398, mat: 'ic_hell', flach: true },
   ];
   const BODEN = [
-    { id: 'roh', name: 'Rohe Dielen', hex: 0x8c7a66 },
+    { id: 'roh', name: 'Rohe Dielen', hex: 0xc3a27a },
     { id: 'geoelt', name: 'Geölte Dielen', hex: 0xb5814f },
     { id: 'hell', name: 'Dielen, hell geseift', hex: 0xd8c6a8 },
     { id: 'dunkel', name: 'Dielen, dunkel', hex: 0x5d4533 },
@@ -56,6 +56,23 @@ export const GBINNENRAUM = (() => {
     return out;
   }
   function baue(K, T0, o, B, T, L) {
+    // v25-drinnen: the boards of the floor as they look inside (1 mm over the ones that carry, which are the terrace's: weathered) – the sauna's too
+    if (
+      T0.kind === 'haus' &&
+      !T0.ganz &&
+      B.zf &&
+      !o.qBoden &&
+      !['orangerie', 'gewaechshaus'].includes(o.innen) &&
+      o.wand !== 'glas'
+    ) {
+      if (look(o, L).boden === 'roh' || o.innen === 'sauna') {
+        K.phase(2);
+        K.teil('Diele');
+        K.box('diele_innen', -o.w / 2 + T, o.w / 2 - T, -o.d / 2 + T, o.d / 2 - T, B.zf - 0.004, B.zf + 0.0012, 'x', {
+          cast: false,
+        });
+      }
+    }
     if (!kann(T0, o) || !B.WALLS || !B.OPS) return 0;
     // natur-budget: an insulated house is lined already, under its rafters too (gb_budget_bau.js daemmung) – those boards get the finish, no second skin
     // before them; and a floor one paid more for stays unless another is asked for
