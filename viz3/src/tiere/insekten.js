@@ -1211,7 +1211,7 @@ export const INSEKTEN = (() => {
     } else if (Q.stufe < 2) {
       const m = Q.stufe++ ? Q.B.fern : Q.B.nah;
       m.visible = true;
-      warmUp(m);
+      warmUp(m, true); // (it comes at a time of its own, made here and not in the frame that shows it)
       m.visible = false;
       Q.wart = 0;
     } else {

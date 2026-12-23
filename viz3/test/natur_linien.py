@@ -23,7 +23,7 @@ HELP = r"""window.LT = {
     return { teile: o, n: Object.keys(o).length, lang: L.B.facts.lang, name: L.B.facts.name, cols: L.B.cols.length }; },
   zaehl() { const R = GAME.R, rbd = R.renderBufferDirect, I = [0, 0, 0, 0]; R.renderBufferDirect = function (c, s, g, m, o, gr) { const n = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0; const k = s ? 0 : 2;
       I[k]++; I[k + 1] += Math.round(Math.min(n, g.drawRange.count) / 3) * (o.isInstancedMesh ? o.count : 1); return rbd.call(this, c, s, g, m, o, gr); };
-    try { R.shadowMap.needsUpdate = true; GAME.shot(); } finally { R.renderBufferDirect = rbd; } return { calls: I[0], tris: I[1], shCalls: I[2], shTris: I[3], programs: R.info.programs.length }; },
+    try { R.shadowMap.needsUpdate = true; GAME.shot(); } finally { R.renderBufferDirect = rbd; } return { calls: I[0], tris: I[1], shCalls: I[2], shTris: I[3], programs: R.info.programs.filter(p => !p.pavAnkunft).length }; },
   // walks from (x0, y0) towards (x1, y1) for t seconds → how far along that way he came
   geh(x0, y0, x1, y1, t = 3) { const P = GAME.P, l = Math.hypot(x1 - x0, y1 - y0); P.mode = 'walk'; P.x = x0; P.y = y0; P.feet = KERN.ground(x0, y0); P.vz = 0; P.yaw = P.body = Math.atan2(x1 - x0, y1 - y0) * 180 / Math.PI; P.pitch = 0;
     GAME.sim(1, 0, 0, t); return +(((P.x - x0) * (x1 - x0) + (P.y - y0) * (y1 - y0)) / l).toFixed(2); },
