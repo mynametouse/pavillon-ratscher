@@ -812,7 +812,7 @@ export const WOHNEN = (() => {
             s.position.copy(V(x, ey + 0.082, zh - 0.085));
             s.rotation.x = -0.72;
           }
-          for (const x of [1.66, 1.93, 2.2]) {
+          for (const x of [1.66, 1.92, 2.155]) {
             zyl(G, x, ey + 0.028, zf + 1.595, zf + 1.625, 0.011, MAT.brass, 8);
             draht(
               G,
@@ -843,13 +843,13 @@ export const WOHNEN = (() => {
               futter: 0x6a5a30,
             })
           );
-          hier(G, 1.93, ey + 0.022, zf + 1.592, -2, q =>
+          hier(G, 1.92, ey + 0.022, zf + 1.592, -2, q =>
             HS.jacke(q, 'flanell', { w: 0.28, l: 0.68, seed: 5, knoepfe: 0xe6dcc4 })
           );
-          hier(G, 2.2, ey + 0.022, zf + 1.592, -3, q =>
+          hier(G, 2.155, ey + 0.022, zf + 1.592, -3, q =>
             HS.jacke(q, 'loden', { w: 0.29, l: 0.84, seed: 9, knoepfe: 0x6b4a2a, offen: 0.02 })
           );
-          hier(G, 2.2, ey + 0.03, zf + 1.612, 0, q => HS.schal(q, 'strick2', 0.56, 0.085));
+          hier(G, 2.155, ey + 0.03, zf + 1.612, 0, q => HS.schal(q, 'strick2', 0.56, 0.085));
           // on the board: the straw hat, a felt hat, a woollen cap
           hier(G, 1.72, ey + 0.13, zh + 0.0145, 24, q =>
             HS.hut(q, D(0xd6bb78, 0.95), F(0x7a2f2a, 0.8), { r: 0.165, rk: 0.088, welle: 0.008 })
@@ -998,7 +998,7 @@ export const WOHNEN = (() => {
           }
         });
         hier(G, AX - 0.15, -2.95, zf + 0.685, 150, q => vogel(q));
-        hier(G, AX - 0.13, -2.755, zf + 0.685, 0, q => HI.topf(q, 0.07, 0.115, 'lilie', 6, F(0xe6e0d2, 0.4)));
+        hier(G, AX - 0.13, -2.755, zf + 0.685, 0, q => HI.topf(q, 0.07, 0.115, 'lilie', 6, F(0xe6e0d2, 0.4), 0.118));
         HI.amBoden(G, AX - 0.25, AX, -3.32, -2.46, zf + 0.685, 0.001, 3, 0.1);
         HI.wandKante(G, 'y', AX - 0.258, -1, -3.3, -2.48, zf + 0.66, zf + 0.6, 2);
       },
@@ -1651,13 +1651,23 @@ export const WOHNEN = (() => {
   }
   function bungalow(K) {
     holzwerk(K);
-    schatten(K);
-    kueche(K);
-    tisch(K);
-    garderobe(K);
-    lesen(K);
-    schlafen(K);
-    ecken(K);
+    HI.imRaum(
+      [
+        [K.xi0, K.xi1, -2.4, K.yi1],
+        [K.xi0, K.AX, K.AY, K.yi1],
+      ],
+      K.zf,
+      K.zw - 0.02,
+      () => {
+        schatten(K);
+        kueche(K);
+        tisch(K);
+        garderobe(K);
+        lesen(K);
+        schlafen(K);
+        ecken(K);
+      }
+    );
     fensterbank(K);
     teppiche(K);
   }

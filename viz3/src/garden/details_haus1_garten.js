@@ -628,7 +628,16 @@ export const WERKEL = (() => {
         const R = rng(88);
         for (const s of [-1, 1])
           for (let i = 0; i < 12; i++)
-            unkraut(G, -hx + 0.08 + i * 0.165 + R() * 0.06, s * (hy + 0.045), 0, 5, 0.13, R, i === 4 && s > 0);
+            unkraut(
+              G,
+              -hx + 0.08 + i * 0.165 + R() * 0.06,
+              s * (hy + (i === 4 && s > 0 ? 0.17 : 0.06)),
+              0,
+              5,
+              0.13,
+              R,
+              i === 4 && s > 0
+            );
         for (const s of [-1, 1]) spur(G, 'moos', s > 0 ? '+y' : '-y', -0.2 * s, s * hy, 0.07, 1.3, 0.09, { ab: 0.002 });
       },
       { cast: false }
@@ -1024,18 +1033,20 @@ export const WERKEL = (() => {
         G.add(s);
         hier(s, 0, 0, 0, 90, q => HD.besen(q));
         // shadows of what stands there
-        HI.amBoden(G, xi - 0.55, xi - 0.12, -0.12, 0.12, zf, 0.12, 0);
-        HI.amBoden(G, -0.45, 0.1, -yi, -yi + 0.4, zf, 0.13, 0);
-        HI.amBoden(G, 0.56, 0.88, 0.46, 0.74, zf, 0.1, 0);
-        HI.rund(G, -xi + 0.2, yi - 0.2, 0.13, zf, 0.08, 1);
-        for (const [run, c, d, a0, a1] of [
-          ['x', -yi, 1, -xi, xi],
-          ['x', yi, -1, -xi, xi],
-          ['y', xi, -1, -yi, yi],
-          ['y', -xi, 1, -yi, -0.4],
-          ['y', -xi, 1, 0.4, yi],
-        ])
-          HI.bodenKante(G, run, a0, a1, c, c + d * 0.3, zf, 1);
+        HI.imRaum([[-xi, xi, -yi, yi]], zf, 2, () => {
+          HI.amBoden(G, xi - 0.55, xi - 0.12, -0.12, 0.12, zf, 0.12, 0);
+          HI.amBoden(G, -0.45, 0.1, -yi, -yi + 0.4, zf, 0.13, 0);
+          HI.amBoden(G, 0.56, 0.88, 0.46, 0.74, zf, 0.1, 0);
+          HI.rund(G, -xi + 0.2, yi - 0.2, 0.13, zf, 0.08, 1);
+          for (const [run, c, d, a0, a1] of [
+            ['x', -yi, 1, -xi, xi],
+            ['x', yi, -1, -xi, xi],
+            ['y', xi, -1, -yi, yi],
+            ['y', -xi, 1, -yi, -0.4],
+            ['y', -xi, 1, 0.4, yi],
+          ])
+            HI.bodenKante(G, run, a0, a1, c, c + d * 0.3, zf, 1);
+        });
         HI.bodenKante(G, 'x', -0.47, 0.12, -yi, -yi + 0.16, z0 + 0.83, 1);
         spur(G, 'tritt', 'auf', -0.55, 0.05, zf, 0.3, 0.5, { dreh: 1.6 });
       },

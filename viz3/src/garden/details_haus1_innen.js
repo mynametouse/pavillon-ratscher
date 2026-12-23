@@ -98,7 +98,7 @@ export const HI = (() => {
       raetsel: [0, 400, 90, 110],
       platte: [92, 400, 100, 100],
       heft: [194, 400, 78, 108],
-      wecker: [436, 164, 32, 32],
+      wecker: [70, 314, 32, 32],
     };
   RUECKEN.forEach((r, i) => (DR['r' + i] = [i * 17, 0, 16, 96]));
   ETIKETT.forEach((r, i) => (DR['e' + i] = [144 + (i % 7) * 49, 332 + Math.floor(i / 7) * 26, 48, 24]));
@@ -749,26 +749,63 @@ export const HI = (() => {
       [a - m, a, c - m, c, 1, 0, 1, 0],
     ];
   };
+  // the room a shadow stays in: rectangles [x0, x1, y0, y1] on the floor (a room round a corner has two), its floor and ceiling; whatever reaches
+  // out of it is cut off – a shadow under a cupboard must not come out of the wall behind it
+  let RAUM = null;
+  const imRaum = (R, z0, z1, fn) => {
+    const alt = RAUM;
+    RAUM = { R, z0, z1 };
+    fn();
+    RAUM = alt;
+  };
+  // the pieces L [p0, p1, q0, q1, u0, u1, v0, v1] cut to p between a0 and a1, q between b0 and b1
+  const schneide = (L, a0, a1, b0, b1) =>
+    L.map(([p0, p1, q0, q1, u0, u1, v0, v1]) => {
+      const P0 = Math.max(p0, a0),
+        P1 = Math.min(p1, a1),
+        Q0 = Math.max(q0, b0),
+        Q1 = Math.min(q1, b1);
+      if (P1 - P0 < 1e-4 || Q1 - Q0 < 1e-4) return [0, 0, 0, 0, 0, 0, 0, 0];
+      const u = p => u0 + ((u1 - u0) * (p - p0)) / (p1 - p0),
+        v = q => v0 + ((v1 - v0) * (q - q0)) / (q1 - q0);
+      return [P0, P1, Q0, Q1, u(P0), u(P1), v(Q0), v(Q1)];
+    });
+  // of the room's rectangles the one that takes most of x0 … x1, y0 … y1
+  const teilRaum = (x0, x1, y0, y1) => {
+    let best = null,
+      f = -1;
+    for (const r of RAUM.R) {
+      const a =
+        Math.max(0, Math.min(x1, r[1]) - Math.max(x0, r[0])) * Math.max(0, Math.min(y1, r[3]) - Math.max(y0, r[2]));
+      if (a > f) {
+        f = a;
+        best = r;
+      }
+    }
+    return best;
+  };
   // under something on the floor (or a table) at the height z: x0 … x1, y0 … y1, fading over m; st 0 (dark) … 3 (faint)
-  const amBoden = (g, x0, x1, y0, y1, z, m = 0.12, st = 1, i = 0.02) =>
-    schattenTeile(
-      g,
-      kasten(x0, x1, y0, y1, m, Math.min(i, (x1 - x0) / 2.2, (y1 - y0) / 2.2)),
-      (a, b) => [a, b, z + 0.002],
-      [0, 0, 1],
-      st
-    );
+  const amBoden = (g, x0, x1, y0, y1, z, m = 0.12, st = 1, i = 0.02) => {
+    const L = kasten(x0, x1, y0, y1, m, Math.min(i, (x1 - x0) / 2.2, (y1 - y0) / 2.2));
+    schattenTeile(g, RAUM ? schneide(L, ...teilRaum(x0, x1, y0, y1)) : L, (a, b) => [a, b, z + 0.002], [0, 0, 1], st);
+  };
   const rund = (g, x, y, r, z, m = 0.06, st = 1) =>
     amBoden(g, x - r * 0.62, x + r * 0.62, y - r * 0.62, y + r * 0.62, z, r * 0.38 + m, st, 0);
   // on a wall: an 'x' wall runs along x at y = c (its room side towards dir ±1), a 'y' wall along y at x = c. Behind a thing …
-  const anWand = (g, run, c, dir, a0, a1, z0, z1, m = 0.08, st = 2, i = 0.02) =>
+  const anWand = (g, run, c, dir, a0, a1, z0, z1, m = 0.08, st = 2, i = 0.02) => {
+    let L = kasten(a0, a1, z0, z1, m, Math.min(i, (a1 - a0) / 2.2, (z1 - z0) / 2.2));
+    if (RAUM) {
+      const r = run === 'x' ? teilRaum(a0, a1, c - 0.1, c + 0.1) : teilRaum(c - 0.1, c + 0.1, a0, a1);
+      L = schneide(L, ...(run === 'x' ? r.slice(0, 2) : r.slice(2)), RAUM.z0, RAUM.z1);
+    }
     schattenTeile(
       g,
-      kasten(a0, a1, z0, z1, m, Math.min(i, (a1 - a0) / 2.2, (z1 - z0) / 2.2)),
+      L,
       (a, b) => (run === 'x' ? [a, c + dir * 0.002, b] : [c + dir * 0.002, a, b]),
       run === 'x' ? [0, dir, 0] : [dir, 0, 0],
       st
     );
+  };
   // … or along an edge: dark at z0, gone at z1 (z1 below z0: from above downwards)
   const wandKante = (g, run, c, dir, a0, a1, z0, z1, st = 2) =>
     schattenTeile(
@@ -997,7 +1034,8 @@ export const HI = (() => {
   // ---------------- what grows in the pots indoors ----------------
   // foot of the plant at 0, 0, 0 (the soil), r about its half width: basilikum (pairs of full leaves), petersilie (curly heads on many stems),
   // schnittlauch (thin blades), lilie (a spider plant: long striped leaves that arch over)
-  function kraut(g, r, art, seed) {
+  // (wand: how far it is to a wall at +x – leaves that way stay shorter)
+  function kraut(g, r, art, seed, wand = 9) {
     const R = rng(seed * 53 + 11),
       m1 = F(0x55833a, 0.8, 0, true),
       m2 = F(0x6f9c4a, 0.8, 0, true),
@@ -1019,7 +1057,7 @@ export const HI = (() => {
     if (art === 'lilie') {
       for (let i = 0; i < 24; i++) {
         const a = i * 2.4 + R() * 0.4,
-          l = r * (1.5 + R() * 0.9),
+          l = Math.min(r * (1.5 + R() * 0.9), wand / Math.max(0.05, Math.cos(a))),
           hoch = r * (0.75 + R() * 0.7),
           fall = 0.5 + R() * 0.6,
           b = 0.0085 + R() * 0.003,
@@ -1079,11 +1117,11 @@ export const HI = (() => {
     }
   }
   // a pot of clay on its saucer with such a plant, its foot at 0, 0, 0
-  function topf(g, r, h, art, seed, m = KM.terracotta) {
+  function topf(g, r, h, art, seed, m = KM.terracotta, wand = 9) {
     HD.untersetzer(g, r * 0.95);
     const z = pot(g, 0, 0, 0.006, r, h, m);
     zyl(g, 0, 0, z - 0.012, z + 0.001, r * 0.88, HD.ERDE, 14);
-    hier(g, 0, 0, z, 0, q => kraut(q, r * (art === 'lilie' ? 1.5 : 1.25), art, seed));
+    hier(g, 0, 0, z, 0, q => kraut(q, r * (art === 'lilie' ? 1.5 : 1.25), art, seed, wand));
   }
   // a teapot of porcelain: its foot at 0, 0, 0, the spout to +x
   function teekanne(g, m, s = 1) {
@@ -1333,6 +1371,7 @@ export const HI = (() => {
     blatt,
     liegt,
     schattenM,
+    imRaum,
     amBoden,
     rund,
     anWand,
