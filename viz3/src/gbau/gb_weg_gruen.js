@@ -122,12 +122,12 @@ export const GBWEGGRUEN = (() => {
     });
     return out;
   }
-  // about 9 000 triangles to a way of 15 m, 20 000 to one of 60 m: the longer it is, the fewer blades to the plant
+  // about 11 000 triangles to a way of 15 m: the longer it is, the fewer blades to the plant
   const teil = liste => ({
     t: 'gruen',
     m: 'gruen',
     ph: 0,
-    fein: Math.max(0.36, Math.min(0.95, Math.sqrt(100 / Math.max(1, liste.length)))),
+    fein: Math.max(0.36, Math.min(0.95, Math.sqrt(70 / Math.max(1, liste.length)))),
     liste,
   });
   return { ARTEN, SAUM, saum, fugen, teil };

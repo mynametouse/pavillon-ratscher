@@ -411,7 +411,7 @@ export const GBAUFBAU = (() => {
     if (!B || !B.o) return [];
     const T = GBKAT.typ(B.typ),
       key = B.typ + '|' + JSON.stringify(B.o);
-    if (!T || T.fl) return [];
+    if (!T || (T.fl && !B.phasen)) return []; // natur-linien: a hedge, a fence along a curve bring their own steps
     if (CACHE.has(key)) return CACHE.get(key);
     const nums = [...new Set([...B.parts, ...B.list].map(e => e.ph | 0))].filter(n => n > 0).sort((a, b) => a - b),
       DEF = T.kind === 'haus' ? HAUS : T.kind === 'offen' ? OFFEN : null,

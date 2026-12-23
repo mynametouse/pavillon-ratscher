@@ -362,7 +362,8 @@ vec2 wgU2 = vec2( 0.0 );
   }
   // where in the drawn geometry one plant of a part ends and the next begins: built once more, plant by plant, only where a way meets it
   function pflanzen(L) {
-    const w = L.key + GBKARTEN.doy();
+    const doy = L.doy ?? GBKARTEN.doy(),
+      w = L.key + doy;
     if (L.pflIdx && L.pflIdx.w === w) return L.pflIdx;
     const Q = [];
     let v = 0;
@@ -371,7 +372,7 @@ vec2 wgU2 = vec2( 0.0 );
       const G = GBGRUEN.neu();
       for (const e of p.liste) {
         const v0 = v + G.v;
-        GBGRUEN.netz([e], { G, tag: p.tag ?? GBKARTEN.doy(), fein: p.fein ?? 1, schnitt: p.schnitt });
+        GBGRUEN.netz([e], { G, tag: p.tag ?? doy, fein: p.fein ?? 1, schnitt: p.schnitt });
         Q.push([e.x, e.y, v0, v + G.v]);
       }
       v += G.v;
@@ -396,10 +397,11 @@ vec2 wgU2 = vec2( 0.0 );
           stoff: o.belag || '',
           platz: /^platz/.test(L.it.typ),
           E: weg ? site([p[0], p[p.length - 1]]) : [],
-          deckt:
-            (L.own.some(e => FLUR[e.m] && e.m !== 'weg_erde') || !!L.B.deckt) &&
-            o.belag !== 'gras' &&
-            !/^(beet|wiese|rasen)/.test(L.it.typ),
+          // does it cover the ground (a mown path, single stones do not; soil and plants of beds and meadows are no way either)
+          deckt: weg
+            ? !/^(gras|tritt)$/.test(o.belag)
+            : (L.own.some(e => FLUR[e.m] && e.m !== 'weg_erde') || !!L.B.deckt) &&
+              !/^(beet|wiese|rasen|huegel)/.test(L.it.typ),
           // (single stones cover only their own places)
           steine:
             weg && o.belag === 'tritt' ? L.B.foot.bareForm.map(site).map(S => ({ P: S, K: GBFORM.kasten(S) })) : null,

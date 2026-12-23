@@ -1,0 +1,211 @@
+// natur-insekten: who hums when, and how each kind flies (tiere/insekten_rein.js). Pure, no browser.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { INSREIN } from '../../src/tiere/insekten_rein.js';
+
+const { ARTEN, aktiv, klima, lockt, neu, schritt, istFalter, laut, doppler, WELLEN, drin, verstellt } = INSREIN;
+const L = (doy, o = {}) => ({ doy, el: 50, T: 20, regen: 0, wind: 1, wolken: 0, ...o });
+const TAGS = ['biene', 'hummel', 'schwebfliege', ...Object.keys(ARTEN).filter(istFalter)];
+function zufall(s) {
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// a bed of blossoms, some of them faces that stand upright
+function welt(seed, n = 50) {
+  const R = zufall(seed),
+    orte = [];
+  for (let i = 0; i < n; i++) {
+    const w = R() * 6.283;
+    orte.push({
+      x: R() * 6 - 3,
+      y: R() * 6 - 3,
+      z: 0.3 + R() * 0.4,
+      n: i % 2 ? [0, 0, 1] : [Math.cos(w), Math.sin(w), 0],
+      r: 0.01,
+    });
+  }
+  return {
+    R,
+    orte,
+    boden: () => 0,
+    beob: [0, 0, 1.6],
+    wind: [0.3, 0.1],
+    sonne: [0.3, -0.6, 0.74],
+    weg: [-0.7, 0.7, 0],
+    stoert: () => false,
+    wahl(a, weit) {
+      const f = orte.filter(o => !o.frei && o !== a.site);
+      f.sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y));
+      return f[Math.floor(R() * (weit ? f.length : 5))] || null;
+    },
+  };
+}
+
+test('nobody in winter, nobody in the rain, no day insect at night', () => {
+  for (const id of Object.keys(ARTEN))
+    for (const d of [1, 20, 40, 325, 345, 365])
+      for (const el of [50, 0, -20]) assert.equal(aktiv(id, L(d, { T: 12, el })), 0, id + ' day ' + d);
+  for (const id of TAGS) {
+    assert.equal(aktiv(id, L(175, { regen: 0.8 })), 0, id + ' in the rain');
+    assert.equal(aktiv(id, L(175, { el: -8 })), 0, id + ' at night');
+  }
+});
+
+test('bees from about ten degrees, bumblebees earlier; both on a June day', () => {
+  assert.equal(aktiv('biene', L(120, { T: 8 })), 0);
+  assert.ok(aktiv('biene', L(120, { T: 11.5 })) > 0.05);
+  assert.ok(aktiv('biene', L(120, { T: 11.5 })) < aktiv('biene', L(120, { T: 16 })));
+  assert.ok(aktiv('hummel', L(120, { T: 8 })) > 0.3);
+  for (const id of ['biene', 'hummel', 'schwebfliege']) assert.ok(aktiv(id, L(160)) > 0.95, id);
+});
+
+test('each butterfly in its own weeks; wind and clouds keep them down', () => {
+  assert.ok(aktiv('zitronenfalter', L(95, { T: 15 })) > 0.8);
+  assert.ok(aktiv('pfauenauge', L(155)) < 0.1);
+  assert.ok(aktiv('pfauenauge', L(215)) > 0.9);
+  assert.ok(aktiv('blaeuling', L(160)) > 0.9);
+  assert.ok(aktiv('weissling', L(210, { wind: 8 })) < 0.25);
+  assert.ok(aktiv('fuchs_kl', L(210, { wolken: 1 })) < 0.35);
+});
+
+test('a usual temperature: cold in January, warm in July, the afternoon warmer than the morning', () => {
+  assert.ok(klima(15, 720) < 5);
+  assert.ok(klima(200, 900) > 21 && klima(200, 900) < 28);
+  assert.ok(klima(105, 720) > 9 && klima(105, 720) < 16);
+  for (const d of [20, 110, 200, 290]) assert.ok(klima(d, 900) > klima(d, 300) + 3, 'day ' + d);
+  for (let d = 1; d < 366; d += 7) for (let m = 0; m < 1440; m += 60) assert.ok(Number.isFinite(klima(d, m)));
+  // no jump over midnight
+  assert.ok(Math.abs(klima(180, 1439) - klima(181, 0)) < 0.3);
+});
+
+test('what blooms draws them differently: lavender the bees, a begonia nobody, yarrow the hoverflies', () => {
+  assert.ok(lockt('lavendel', 'biene') > 0.9 && lockt('begonie', 'biene') < 0.05);
+  assert.ok(lockt('schafgarbe', 'schwebfliege') > lockt('schafgarbe', 'biene'));
+  assert.ok(lockt('sommerflieder', 'pfauenauge') > lockt('sommerflieder', 'biene'));
+  assert.equal(lockt('apfel-topaz', 'biene'), 1);
+});
+
+test('they fly: finite, above the ground, never faster than their kind, and they come to the blossoms', () => {
+  for (const id of TAGS)
+    for (const seed of [3, 11]) {
+      const W = welt(seed),
+        a = neu(id, 3, 2, 1.4, W.R),
+        A = ARTEN[id];
+      let sitzt = 0,
+        vm = 0,
+        blueten = 0;
+      for (let i = 0; i < 60 * 60 && !a.weg; i++) {
+        schritt(a, 1 / 60, W);
+        const v = Math.hypot(a.vx, a.vy, a.vz);
+        assert.ok([a.x, a.y, a.z, v, ...a.f, ...a.u, a.fl].every(Number.isFinite), id + ' finite');
+        assert.ok(a.z > 0, id + ' above the ground');
+        assert.ok(Math.abs(Math.hypot(...a.f) - 1) < 1e-6 && Math.abs(Math.hypot(...a.u) - 1) < 1e-6, id + ' axes');
+        assert.ok(Math.abs(a.f[0] * a.u[0] + a.f[1] * a.u[1] + a.f[2] * a.u[2]) < 1e-6, id + ' square');
+        vm = Math.max(vm, v);
+        if (a.st === 'sitz') {
+          sitzt++;
+          const o = a.site;
+          assert.ok(o, id + ' sits on something');
+          assert.ok(Math.hypot(a.x - o.x, a.y - o.y, a.z - o.z) < 0.06, id + ' sits at its blossom');
+        }
+        blueten = Math.max(blueten, a.blueten);
+      }
+      assert.ok(vm < A.v * 1.8 + 1.2, id + ' speed ' + vm);
+      assert.ok(blueten >= 1 && sitzt > 60, id + ' visits blossoms: ' + blueten + ', sat ' + sitzt);
+    }
+});
+
+test('the flight is the kind’s own: a hoverfly stands still and shoots away, a butterfly tumbles', () => {
+  const W = welt(5),
+    h = neu('schwebfliege', 0, 0, 1, W.R);
+  let still = 0,
+    steht = 0,
+    schnell = 0;
+  for (let i = 0; i < 60 * 40 && !h.weg; i++) {
+    schritt(h, 1 / 60, W);
+    const v = Math.hypot(h.vx, h.vy, h.vz);
+    if (h.st === 'steht') {
+      steht++;
+      if (v < 0.12) still++;
+    }
+    if (v > 1.5) schnell++;
+  }
+  assert.ok(steht > 300 && still / steht > 0.9, 'stands still ' + still + ' of ' + steht);
+  assert.ok(schnell > 10, 'and shoots away ' + schnell);
+  // a butterfly: up and down again and again, never on a straight line
+  const f = neu('weissling', 3, 3, 1.2, W.R);
+  let wechsel = 0,
+    alt = 0,
+    flug = 0;
+  for (let i = 0; i < 60 * 30 && !f.weg; i++) {
+    schritt(f, 1 / 60, W);
+    if (f.st !== 'flug') continue;
+    flug++;
+    const s = Math.sign(f.vz);
+    if (s && s !== alt) wechsel++;
+    alt = s;
+  }
+  assert.ok(wechsel / (flug / 60) > 1, 'turns up and down ' + (wechsel / (flug / 60)).toFixed(2) + ' times a second');
+});
+
+test('a long frame flies like short ones: nothing leaps', () => {
+  for (const id of TAGS) {
+    const W = welt(9),
+      a = neu(id, 1, 1, 1, W.R);
+    let x = a.x,
+      y = a.y,
+      z = a.z;
+    for (let i = 0; i < 400 && !a.weg; i++) {
+      schritt(a, 0.1, W);
+      assert.ok(Math.hypot(a.x - x, a.y - y, a.z - z) < (ARTEN[id].v * 1.8 + 1.2) * 0.12, id + ' leaps');
+      x = a.x;
+      y = a.y;
+      z = a.z;
+    }
+  }
+});
+
+test('a house is flown round or over, never through', () => {
+  // a hut of 4 × 3 m, turned by 30 degrees, in the middle of the flowers
+  const w = Math.PI / 6,
+    H = [{ x: 0, y: 0, c: Math.cos(w), s: Math.sin(w), hx: 2, hy: 1.5, z0: -1, z1: 2.8 }];
+  assert.ok(drin(0, 0, 1, H) && !drin(0, 0, 3, H) && !drin(3, 0, 1, H));
+  assert.ok(verstellt(-4, 0, 4, 0, 1, H), 'the hut stands between');
+  assert.ok(!verstellt(-4, 0, 4, 0, 3.2, H), 'above the roof the way is free');
+  assert.ok(!verstellt(-4, 3.4, 4, 3.4, 1, H), 'beside it too');
+  for (const id of TAGS) {
+    const W = welt(21, 80);
+    W.haus = H;
+    for (const o of W.orte) {
+      // (the flowers stand outside)
+      o.x += Math.sign(o.x) * 2.6;
+      o.y += Math.sign(o.y) * 2.6;
+    }
+    const a = neu(id, 4, 4, 1.2, W.R);
+    for (let i = 0; i < 60 * 60 && !a.weg; i++) {
+      schritt(a, 1 / 60, W);
+      assert.ok(!drin(a.x, a.y, a.z, H), id + ' in the hut at ' + [a.x, a.y, a.z].map(v => v.toFixed(2)));
+    }
+  }
+});
+
+test('the sound: softer with the distance, gone after five metres, higher when it comes', () => {
+  assert.ok(laut(0.2) > laut(1) && laut(1) > laut(2) && laut(2) > laut(4));
+  assert.equal(laut(5.1), 0);
+  assert.ok(laut(0.05) < 0.25, 'never loud');
+  assert.ok(doppler(4) > 1.02 && doppler(-4) < 0.98 && doppler(0) === 1);
+  for (const [k, w] of Object.entries(WELLEN)) assert.ok(w.o.length >= 6 && Math.max(...w.o) <= 1, k);
+  assert.ok(ARTEN.hummel.hz < ARTEN.biene.hz);
+});
+
+test('every kind has its page in the book: a name, one plain sentence, where and when', () => {
+  for (const [id, A] of Object.entries(ARTEN)) {
+    for (const k of ['name', 'latin', 'text', 'wo', 'wann'])
+      assert.ok(typeof A[k] === 'string' && A[k].length > 3, id + '.' + k);
+    assert.ok(A.text.length < 130 && /[.!]$/.test(A.text), id + ': ' + A.text);
+  }
+});
