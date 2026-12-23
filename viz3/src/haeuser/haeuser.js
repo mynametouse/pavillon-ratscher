@@ -108,6 +108,12 @@ export const HAEUSER = (() => {
     return !!S.doors;
   }
   S.list = () => (warm(1e9) ? S.doors : []);
+  // v27-nachbarn: a house was put right (gbau/gb_fernhaus.js): its plan and its door anew, those of the others are kept
+  S.neu = id => {
+    if (!ZIPLAN.forget(id)) return;
+    ZINNEN.neu();
+    S.doors = S.todo = null;
+  };
   // the door one stands at: the nearest within reach in front of it (a grid lookup, a few times a second)
   function nearDoor(x, y, feet) {
     if (!S.grid) return null;

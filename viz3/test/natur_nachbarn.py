@@ -23,6 +23,8 @@ def ruhe(pg, n=14):
 
 def bild(pg, name):
     # (the picture alone, without the panels: what the comparison needs)
+    # (without the people and the goats: they go their ways, a picture later they are somewhere else – on a layer no camera sees)
+    pg.evaluate("for (const q of [...Object.values(NPC.NPCS), ...NPC.GOATS]) for (const f of [q.fig, q.root, q.g]) if (f && f.traverse) f.traverse(o => o.layers.set(30)); 0")
     d = pg.evaluate("(() => { GAME.R.shadowMap.needsUpdate = true; GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/png'); })()"); lib.shot(pg, OUT, name); return d
 
 def anders(pg, a, b, name=None):
