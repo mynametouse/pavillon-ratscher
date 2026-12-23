@@ -2,7 +2,8 @@
 #ggjahre{position:absolute;z-index:7;top:70px;left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(620px,calc(100% - 24px));display:flex;flex-direction:column;gap:6px;padding:8px 12px 9px}
 #ggjahre[hidden]{display:none}
 #ggjahre button:focus-visible,#ggjahre input:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
-#ggjahre .gj-z1,#ggjahre .gj-z2{display:flex;align-items:center;gap:9px}
+#ggjahre .gg-kopf-d{gap:9px;overflow:visible}
+#ggjahre .gj-z2{display:flex;align-items:center;gap:9px}
 #ggjahre .gj-play{background:var(--larch);border-color:var(--larch);color:#fff;border-radius:50%}
 #ggjahre .gj-r{flex:1;min-width:0}
 #ggjahre .gj-r input{display:block;width:100%;height:16px;margin:0;accent-color:var(--larch)}

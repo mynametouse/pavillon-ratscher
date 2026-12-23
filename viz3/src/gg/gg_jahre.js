@@ -36,6 +36,7 @@ import { GBPROJ } from '../gbau/gb_projekte.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GGJAHREHEUTE as HEUTE } from './gg_jahre_heute.js';
+import { GGORD } from './gg_ordnung.js';
 export const GGJAHRE = (() => {
   const KEY = 'pav-gjahre-v1',
     DAUER = 20, // seconds for the ten years
@@ -1155,8 +1156,13 @@ export const GGJAHRE = (() => {
     el.hidden = true;
     el.setAttribute('role', 'group');
     el.setAttribute('aria-label', 'Der Garten über die Jahre');
+    // v26-praxis: the head of all windows, the slider in it
     el.innerHTML =
-      `<div class="gj-z1"><button type="button" class="gg-sq gj-play" data-j="play"></button><div class="gj-r"><input type="range" min="0" max="${J.JAHRE}" step="0.01" value="0" aria-label="Zeit"><i><span>heute</span><span>5 Jahre</span><span>10 Jahre</span></i></div><b class="gj-wann" aria-live="off"></b><button type="button" class="gg-sq sm" data-j="zu" title="Zurück zu heute" aria-label="Schließen">✕</button></div>` +
+      GGORD.kopf(
+        'jahre',
+        'data-j="zu"',
+        `<button type="button" class="gg-sq gj-play" data-j="play"></button><div class="gj-r"><input type="range" min="0" max="${J.JAHRE}" step="0.01" value="0" aria-label="Zeit"><i><span>heute</span><span>5 Jahre</span><span>10 Jahre</span></i></div><b class="gj-wann" aria-live="off"></b>`
+      ) +
       `<div class="gj-z2"><span class="gg-leise">Pflege</span><span class="gj-st" role="group" aria-label="Wie viel Pflege"></span><span class="gj-t"></span><button type="button" class="gg-chip sm" data-j="mehr">Mehr</button></div>`;
     (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(el);
     el.addEventListener('click', e => {

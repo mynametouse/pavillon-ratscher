@@ -14,7 +14,7 @@ OUT = lib.out('v26_werkzeuge')
 ck = lib.Checks('v26_werkzeuge')
 W, H = 1280, 631
 EL = {'entwurf': 'ggreiter', 'vorher': 'ggreiter', 'luftbild': 'ggluft', 'gaeste': 'gggaeste', 'sonne': 'ggsonne', 'zonen': 'ggreiter', 'pfade': 'ggpfade', 'bluete': 'ggbluete', 'arbeiten': 'ggarbeiten',
-      'ernte': 'ggernte', 'wochenende': 'ggwochenende', 'projekte': 'ggproj', 'tagebuch': 'ggtb', 'pflege': 'ggpflege', 'versorgung': 'ggvs', 'fertigung': 'ggfertigung'}
+      'ernte': 'ggernte', 'wochenende': 'ggwochenende', 'projekte': 'ggproj', 'tagebuch': 'ggtb', 'pflege': 'ggpflege', 'versorgung': 'ggvs', 'fertigung': 'ggfertigung', 'jahre': 'ggjahre'}
 # the head of every window that can be seen: its name, its tabs, its ×, where the window stands; what sticks out of the head
 KOPF = """(() => { const L = []; for (const id of %s) { const e = document.getElementById(id); if (!e || e.hidden || !e.getClientRects().length) continue;
   const k = e.querySelector('.gg-kopf, .gg-tb-kopf'), r = e.getBoundingClientRect(), q = k && k.getBoundingClientRect(), x = k && k.querySelector('.gg-kopf-x, .gg-tb-x'), xr = x && x.getBoundingClientRect();
@@ -106,6 +106,12 @@ with lib.browser() as b:
             n = 0
             while n < 4 and J(KOPF): pg.keyboard.press('Escape'); n += 1; lande()
             if J(KOPF) or n > 2 or E("!!HUD.open"): rot.append([g, 'Esc', n]); E("HUD.setMenu && HUD.setMenu(false)")
+        # the tools of one window: the same head without tabs
+        for t in ('jahre', 'fertigung'):
+            frei(); menue(); pg.click(f'#ggpop [data-w="{t}"], #ggpop [data-knopf="{t}"]'); lande(); K = J(KOPF)
+            if [k['id'] for k in K] != [EL[t]] or K[0]['name'] != J(f"GGORD.WERKZEUG['{t}'].name"): rot.append([t, 'shows', K]); continue
+            koepfe.append(K[0]); bild(f'1_{t}'); pg.keyboard.press('Escape'); lande()
+            if J(KOPF): rot.append([t, 'Esc'])
         ck('a click on the name opens a tool, on a tab its neighbour; one window at a time, the tab marked, Esc closes', not rot, json.dumps(rot, ensure_ascii=False)[:900])
         for g, s in stellen.items(): print('places', g, json.dumps(s), flush=True)
         schief = [[k['id'], k.get('raus'), k.get('zeilen'), k.get('schrift')] for k in koepfe if k['id'] != 'ggtb' and (not k.get('x') or k.get('raus') or k.get('zeilen', 0) > 60 or k.get('schrift') != '16px')]

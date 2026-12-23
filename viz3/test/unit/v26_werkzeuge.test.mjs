@@ -98,6 +98,7 @@ test('one head for all windows: name, tabs, one ×; the tab one stands on is mar
     ['gg/gg_luftbild.js', 'luftbild'],
     ['gg/gg_gaeste_fenster.js', 'gaeste'],
     ['gg/gg_fertigung.js', 'fertigung'],
+    ['gg/gg_jahre.js', 'jahre'],
   ])
     assert.match(lies(f), new RegExp(`GGORD\\.(kopf|reiter)\\(\\s*'${id}'`), f);
 });
