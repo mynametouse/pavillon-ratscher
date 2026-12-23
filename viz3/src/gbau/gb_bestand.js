@@ -404,6 +404,8 @@ export const GBBEST = (() => {
   // garten-bestand2: one that does not stand in reality is away like a felled one – in every draft, in „Vorher“ and in the game; one
   // whose size was put right is drawn larger or smaller from its foot.
   const rV0 = v => (LAGE.an ? Math.round(v * 1e4) / 1e4 : v); // lage
+  let baumText = null, // v27-arten: baumKey as it was written last
+    baumTextG = '';
   const FELL = new Set(),
     RUECK = new Map(), // idx → [dx, dy] it is shown away from where it was built (put right, or a drag on its way)
     GRUND = new Map(), // idx → [dx, dy] put right (kept in the plan of the site)
@@ -511,6 +513,7 @@ export const GBBEST = (() => {
     if (!(window.BAUMREG && window.BAUMREG.has(idx)) || weg === FELL.has(idx)) return false;
     if (weg) FELL.add(idx);
     else FELL.delete(idx);
+    baumText = null;
     baumZeigen(idx);
     return true;
   }
@@ -610,6 +613,7 @@ export const GBBEST = (() => {
       const weg = FELL.has(idx);
       neuWeg(idx);
       if (weg) FELL.add(idx);
+      baumText = null;
       R = null;
     }
     if (!R) {
@@ -646,6 +650,7 @@ export const GBBEST = (() => {
     COLFREI.push(R.col);
     window.BAUMREG.delete(idx);
     FELL.delete(idx);
+    baumText = null;
     RUECK.delete(idx);
     C0.delete(idx);
     M0.delete(mk(R.im, R.i));
@@ -728,6 +733,7 @@ export const GBBEST = (() => {
       if (anders) markDirty(o.schatten !== false);
       return anders;
     }
+    baumText = null;
     GRUND.clear();
     for (const [i, d] of Z.M) GRUND.set(i, d);
     if (!nurOrte) {
@@ -765,6 +771,7 @@ export const GBBEST = (() => {
         }
       }
       NR = Math.max(Z.nr | 0, ...[...NEUB.values()].map(t => t.id + 1), 0);
+      baumText = null;
       for (const i of zeig) baumZeigen(i);
       kugeln();
     }
@@ -1313,20 +1320,27 @@ export const GBBEST = (() => {
       return [...FELL].sort((a, b) => a - b);
     },
     // felled trees and trees put right as a text (gplan/gplan.js: its picture of the site is kept until this changes)
+    // v27-arten: written once a change (it is asked many times a picture) – and of the added trees only those at the garden, as GPLAN.site() names them: two hundred
+    // set at the neighbours' make neither the sun map nor the trodden ground (garden/boden_echt.js) work anything out anew
     get baumKey() {
-      return (
-        [...FELL].sort((a, b) => a - b).join(',') +
-        ';' +
-        [...GRUND]
-          .sort((a, b) => a[0] - b[0])
-          .map(([i, d]) => i + ':' + d[0] + ',' + d[1])
-          .join('|') +
-        // garten-bestand2: sizes, trees that do not stand, added trees
-        (GROSS.size || GFEHLT.size || NEUB.size
-          ? ';' + JSON.stringify(GBBESTREIN.baumListe({ M: new Map(), G: GROSS, F: GFEHLT, N: NEUB, nr: 0 }, BAUM0))
-          : '') +
-        GBFERN.key // v27-ferne
-      );
+      const g = GBLAGE.grenzeKey;
+      if (baumText === null || baumTextG !== g) {
+        const P = GBLAGE.garten,
+          hier = new Map([...NEUB].filter(([, q]) => !P || GBFERNREIN.innen(P, q.x, q.y, 10)));
+        baumTextG = g;
+        baumText =
+          [...FELL].sort((a, b) => a - b).join(',') +
+          ';' +
+          [...GRUND]
+            .sort((a, b) => a[0] - b[0])
+            .map(([i, d]) => i + ':' + d[0] + ',' + d[1])
+            .join('|') +
+          // garten-bestand2: sizes, trees that do not stand, added trees
+          (GROSS.size || GFEHLT.size || hier.size
+            ? ';' + JSON.stringify(GBBESTREIN.baumListe({ M: new Map(), G: GROSS, F: GFEHLT, N: hier, nr: 0 }, BAUM0))
+            : '');
+      }
+      return baumText + GBFERN.key; // v27-ferne
     },
     name: k =>
       NAMEN[k] ||

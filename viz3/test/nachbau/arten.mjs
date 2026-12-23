@@ -200,6 +200,15 @@ const laden = ms('GBBEST.grund(L200); GBBAUMART.jetzt(); 0'),
   Z2 = J('GBBAUMART.zustand()');
 console.log(`     200 Bäume aus 12 Arten: ${laden} ms bis sie stehen, ${Z2.netze} Netze gezeichnet`);
 ok('two hundred trees of twelve kinds: at most seventy nets', Z2.baeume === 200 && Z2.netze <= 72, Z2.netze);
+// who works something out anew when the garden's trees change asks this text (GPLAN.site, the trodden ground): trees at the neighbours' leave it as it is
+{
+  E(`GBBEST.grund([]); window.K0 = GBBEST.baumKey; GBBEST.grund([['neu', 0, 250, 120, 'eiche', 15, 6]]); window.K1 = GBBEST.baumKey; GBBEST.grund([['neu', 0, 250, 120, 'eiche', 15, 6], ['neu', 1, 4, 8, 'eiche', 15, 6]]); window.K2 = GBBEST.baumKey; GBBEST.grund([['neu', 0, 250, 120, 'eiche', 15, 6], ['neu', 1, 4, 9, 'eiche', 15, 6]]); window.K3 = GBBEST.baumKey; 0`);
+  ok('a tree far outside changes nothing for the advisers, one in the garden does, and so does moving it', J('K0 === K1') && J('K1 !== K2') && J('K2 !== K3'), JSON.stringify(J('[K0, K1, K2, K3]')).slice(0, 300));
+  const n = J('GPLAN.site().trees.length');
+  E('GBBEST.grund(L200); 0');
+  const oft = ms('for (let i = 0; i < 200; i++) GPLAN.site(); 0');
+  ok('with two hundred of them the picture of the site is asked two hundred times in a few ms', oft < 25 && J('GPLAN.site().trees.length') >= n - 1, oft + ' ms');
+}
 const einer = ms(`GBBEST.baumNeu('birch', 200 + Math.random() * 50, 100, 12, 3); 0`, 10),
   gang = ms(`GAME.cam.position.x += 3; GBBAUMART.jetzt(); 0`, 20);
 console.log(`     einer mehr dazu: ${einer} ms · ein Schritt weiter gegangen: ${gang} ms`);
