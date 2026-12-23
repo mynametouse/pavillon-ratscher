@@ -265,6 +265,12 @@ void bwBlade( out vec3 P, out vec3 N ) {
   vec2 q = t0 + b * Sz;
   float zr = mix( mix( iT.z, iT.w, b.x ), mix( iU.x, iU.y, b.x ), b.y );
   float rT = fract( aB.z + th * 7.31 ), rH = fract( aB.w + th * 3.17 ), rR = fract( aV.z + th * 5.13 );
+  vec2 cm = vec2( cameraPosition.x, - cameraPosition.z );
+  float d = distance( q, cm );
+  // a ring comes and goes by thinning (blades drop out evenly), the outermost also by shrinking into the ground
+  float fade = smoothstep( uBwR.x, uBwR.y, d ) * ( 1.0 - smoothstep( uBwR.z, uBwR.w, d ) ) * uBwQ.z;
+  // v25-blick: what has thinned out here is done with at once, before the maps are asked (the outer half of a ring holds most of its blades; no density is over 1.6)
+  if ( rT > 1.6 * fade ) { P = vec3( q.x, zr - 0.05, - q.y ); N = vec3( 0.0, 1.0, 0.0 ); vBwC = vec3( 0.0 ); vBwL = vec2( 1.0 ); return; }
   float site;
   float code = bwCode( q, site );
   int cls = int( mod( code, 32.0 ) );
@@ -314,10 +320,6 @@ void bwBlade( out vec3 P, out vec3 N ) {
       col = mix( col, pc * ( dot( col, vec3( 0.3, 0.59, 0.11 ) ) / max( lp, 0.01 ) ), 0.3 );
     }
   }
-  vec2 cm = vec2( cameraPosition.x, - cameraPosition.z );
-  float d = distance( q, cm );
-  // a ring comes and goes by thinning (blades drop out evenly), the outermost also by shrinking into the ground
-  float fade = smoothstep( uBwR.x, uBwR.y, d ) * ( 1.0 - smoothstep( uBwR.z, uBwR.w, d ) );
   dens *= fade;
   float h = bwHeight( cls, q ) * mix( 0.55, 1.35, rH ) * mix( 0.72, 1.22, bwNoise( q * 0.37 + 5.3 ) ) * mix( k5.z, k5.w, vig );
   h *= ( 1.0 - 0.62 * smoothstep( 0.05, 0.6, bM.g ) ) * ( 1.0 + 0.8 * bM.b ) * ( 1.0 - 0.4 * bZ.x ) + ( h > 0.004 ? bM.b * mix( 0.04, 0.36, rH * rH ) * ( 1.0 - 0.5 * uBoJ.w ) : 0.0 ); // natur-boden
@@ -444,7 +446,7 @@ void bwBlade( out vec3 P, out vec3 N ) {
     const P = patch(K, near, cap, turf),
       ringU = {
         uBwR: { value: new THREE.Vector4(0, 0, 0, 0) },
-        uBwQ: { value: new THREE.Vector4(near ? 0 : 1, turf ? 1 : 0, 0, 0) },
+        uBwQ: { value: new THREE.Vector4(near ? 0 : 1, turf ? 1 : 0, 1, 0) }, // x the outer ring, y the turf, z how much of it stands
       },
       mat = material(tag, ringU),
       mesh = new THREE.Mesh(P.g, mat);
@@ -508,7 +510,7 @@ void bwBlade( out vec3 P, out vec3 N ) {
     // v25-blick: the turf at one's feet; the ground between its leaves lies in their shade (garden/boden_glsl.js: uBoR)
     const T = spec.turf;
     if (T) S.rings.push(makeRing('rasen', true, T.k, T.r, 0, 1, cap(T.r, 1), true));
-    BODENGLSL.U.uBoR.value.set(T ? T.r * 0.45 : 0, T ? T.r : 1, T ? 1 : 0, 0);
+    BODENGLSL.U.uBoR.value.set(T ? T.r * 0.45 : 0, T ? T.r : 1, 0, 0);
     update(true);
     if (S.onBuild) S.onBuild(); // the flowers on the same tiles (bw_blume.js)
     markDirty();
@@ -689,6 +691,21 @@ void bwBlade( out vec3 P, out vec3 N ) {
         if (Math.hypot(i * s - cx, j * s - cy) > 90) S.z.delete(k);
       }
     }
+    // v25-blick: from higher up single blades are finer than a pixel: the turf goes first (3 to 6 m), then the near rings (10 to 18 m; their tiles stay listed –
+    // the flowers stand on them); in a moving car the turf thins out before its ring is left out. The ground gets its light back as the turf goes
+    for (const R of S.rings) {
+      if (!R.near) continue;
+      const turf = R.tag === 'rasen',
+        z =
+          1 -
+          THREE.MathUtils.smoothstep(camH, turf ? 3 : 10, turf ? 6 : 18) -
+          (turf ? THREE.MathUtils.smoothstep(SP.v, 5, 8.5) : 0);
+      R.ringU.uBwQ.value.z = Math.max(0, z);
+      R.P.g.instanceCount = z > 0.01 ? R.n : 0;
+      if (turf)
+        BODENGLSL.U.uBoR.value.z =
+          R.mesh.visible && !R.fast ? Math.max(0, z) * Math.min(1, U.uBwP.value.y) * (1 - U.uBwP.value.z) : 0;
+    }
     if (ch) markDirty();
   }
   // the class table for a day (BWPHAENO) → the texture; the heights for the tile test
@@ -701,7 +718,8 @@ void bwBlade( out vec3 P, out vec3 N ) {
     markDirty();
   }
   function stats() {
-    const rings = S.rings.map(R => ({ tag: R.tag, tiles: R.n, blades: R.n * R.K, tris: R.n * R.P.tris, r: R.r }));
+    const drawn = R => R.P.g.instanceCount, // (v25-blick: from high up the near rings are listed, not drawn)
+      rings = S.rings.map(R => ({ tag: R.tag, tiles: R.n, blades: drawn(R) * R.K, tris: drawn(R) * R.P.tris, r: R.r }));
     return {
       rings,
       blades: rings.reduce((a, r) => a + r.blades, 0),
