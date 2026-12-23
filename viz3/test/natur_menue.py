@@ -310,7 +310,7 @@ with lib.browser() as b:
                 for q in werk:
                     if q['id'] in ('messen', 'zonen', 'musik', 'rundgang', 'tagebuch', 'verweilen', 'neu', 'schau', 'selbst'): continue
                     frei()
-                    try: oeffne(q['id']); settle(5)
+                    try: oeffne(q['id']); settle(5); lande()  # (the aerial photo flies to the plan first and opens there)
                     except Exception as ex: rot.append([q['id'], repr(ex)[:60]]); continue
                     m = J("MN.mass()")
                     if schlecht(m): rot.append([q['id'], schlecht(m)])
