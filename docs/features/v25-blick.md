@@ -31,14 +31,14 @@ Mähroboter, bei Tag, im Abendlicht, mit Lampen und im Schnee; dazu die Bilder d
 | Nachbarwiese von oben | schwarze Punkte | ruhige Wiese | Wildblumen und Halme, feiner als ein Bildpunkt, wurden auch aus 50 m Höhe gezeichnet |
 | Westseite des Gartens | Brennnesseln und Wiesenkerbel im Gänsemarsch quer über den gemähten Rasen | Rasen; hohes Gras nur an der echten Grenze | ein halber Meter Saum an der Grenze der alten Zeichnung |
 | Schafgarbe und Zierlauch | gelber Pfannkuchen, glatte lila Kugel | gewölbte Dolden aus kleinen Bündeln in zwei Gelbtönen, verschieden groß; Kugel aus Sternen mit Luft dazwischen | eine Scheibe je Dolde, zwei Kuppeln mit aufgemaltem Bild |
-| Baumhaus-Eiche im Winter | Äste enden in Stacheln | feine Zweige wie an den Bäumen im Garten | das Zweigbild fehlte |
+| Baumhaus-Eiche im Winter | Äste enden in Stacheln | feine Zweige wie an den Bäumen im Garten | sie trug den Stoff aus dem Baukasten, der die Jahreszeit nicht kennt |
 | Hohes Gras im Gegenlicht | schwarze Stäbe vor der Sonne | grüne Halme, durch die das Licht scheint | jeder Halm wurde nur von einer Seite beleuchtet |
 | Bretterstapel unter der Plane | weißer Kasten | Tuch mit Falten, Schnüren, Staub und ein paar Blättern | ein Quader mit einer Farbe |
 | Felder neben dem Garten von oben | eine grüne oder gelbe Fläche | Fahrgassen: alle 18 m zwei Radspuren, in der Richtung, in der auf dem Luftbild gedrillt ist | auf dem Foto sind die Felder frisch gesät und kahl |
 | Dorf und Felder von oben | blaugraues Gras neben dem warmen Grün des Gartens | ein Grün | Luftbild vom April, aus dem Flugzeug bläulich |
-| Wiesen und Beete im Schnee | Grasnarbe geplanter Wiesen und Seggen sattgrün auf dem Schnee | Narbe unter dem Schnee, auf steilen Blättern kleine Hauben | Schnee lag nur auf dem Rasen |
+| Wiesen und Beete im Schnee | Grasnarbe geplanter Wiesen und Seggen sattgrün auf dem Schnee | Narbe unter dem Schnee, Seggen stumpf und bestäubt | Schnee lag nur auf dem Rasen |
 | Kieswege im Schnee | ein im Winter gelegter Weg blieb sechs Sekunden dunkel; ein im Winter entfernter kam im Sommer weiß wieder | sofort weiß, im Sommer kiesfarben | neue Flächen wurden nur alle sechs Sekunden gesucht, alte nicht zurückgestellt (Fund von `sinn`) |
-| Stufen zum Bach | fünf scharfe Quader, die über der Böschung schweben | abgetretene Platten mit gebrochenen Kanten und Moos, jede auf etwas Erde, die ins Gras ausläuft | unter jeder Vorderkante fehlten 8 cm Boden |
+| Stufen und Terrasse am Bach | fünf scharfe Quader, die über der Böschung schweben; daneben blanke Fliesen | abgetretene Platten mit gebrochenen Kanten und Moos, die Stufen auf etwas Erde, die ins Gras ausläuft | unter jeder Vorderkante fehlten 8 cm Boden, jede Platte hatte eine Farbe |
 | Herbst | die Luft leer | im Oktober und November fällt bei Wind ab und zu ein Blatt | gab es nicht |
 
 Bilder (links vorher, rechts nachher): `v25-blick/*.jpg`.
@@ -69,7 +69,16 @@ Bilder (links vorher, rechts nachher): `v25-blick/*.jpg`.
 
 ## Was es kostet
 
-@@KOSTEN@@
+Dieselben 32 Ansichten vorher (Lauf 51254192650) und jetzt (Lauf 51278346091), 1280 × 760, Stufe „mittel“:
+
+| je Bild im Mittel | vorher | jetzt |
+|---|---|---|
+| Zeichenaufrufe | 509 | 514 |
+| Dreiecke | 2,30 Mio. | 2,38 Mio. |
+| Shader-Programme | 193 | 191 |
+
+Zu Fuß im Rasen kommen bis zu 0,18 Mio. Dreiecke dazu (die Narbe um die Füße), von oben sind es bis zu 0,14 Mio. weniger. Grafikspeicher: 5 MB mehr für die fernen Bäume. Rechenzeit der Seite: Blätterfall
+0,14 ms je Takt, nur im Herbst. Bildraten auf echter Grafik habe ich nicht gemessen, die Prüfrechner zeichnen auf dem Prozessor.
 
 Neue Shader-Programme: keines. Zwei sind weggefallen: Die Halmringe teilen sich jetzt eines statt drei.
 
