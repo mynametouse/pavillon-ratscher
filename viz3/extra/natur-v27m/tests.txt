@@ -1,4 +1,3 @@
-# feat/natur-v27m: V27b, die Nachprüfung vor dem Livegang – was im gemeinsamen Lauf 51420481076 (7d329d5cb, 21 Themen) rot war, mit berichtigten Tests, und die Taste V zu Fuß
-garten_ansicht_gg
-v27_insel:garten
-v27_insel:inseln
+# feat/natur-v27m: V27c, die Portalfräse wie sie ist – Bilder und Kartenbild (Lead)
+natur_fertigung:fraese
+garten_bilder_rechnen:--nur+bau-fert-fraese
