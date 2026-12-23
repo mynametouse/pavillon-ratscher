@@ -644,6 +644,43 @@ export const GBSZENEN = (() => {
   };
   // v27-insel: how far from the boundary the neighbour law wants it (regeln.json, m) – a shrub 1 m, these more
   const GRENZE = { 'apfel-rebella': 2, 'apfel-rewena': 2, mispel: 2, schwarzerle: 2, salweide: 1.5 };
+  // v27-insel: where it is darker than a small plant bears – share of a June day without sun –, its like for the shade takes its place
+  const IM_DUNKELN = {
+    maedesuess: ['straussenfarn', 0.74],
+    minze: ['lungenkraut', 0.74],
+    'beinwell-bocking-14': ['funkie', 0.74],
+    akelei: ['lungenkraut', 0.74],
+    narzisse: ['schluesselblume', 0.74],
+    'ewiger-kohl': ['guter-heinrich', 0.74],
+    zaunwicke: ['gundermann', 0.74],
+    rotklee: ['gundermann', 0.46],
+    fetthenne: ['taubnessel', 0.46],
+  };
+  // what those shrubs shade themselves, as GPSUN takes it
+  const kronen = L =>
+    L.filter(q => (WUCHS[q.id] || 0) >= 0.7).map(q => {
+      const w = WUCHS[q.id];
+      return { q, x: q.x, y: q.y, c: { zb: 0.25 * w, zc: 1.3 * w, a: 1.05 * w, r: w } };
+    });
+  // is it too dark for one of the island's shrubs there? (the alder buckthorn does with little)
+  const LICHTARM = new Set(['faulbaum', 'hasel']);
+  function imDunkeln(L, U) {
+    const K = U.schatten ? kronen(L) : [];
+    return L.some(p => {
+      const w = WUCHS[p.id] || 0;
+      if (w < 0.5 || p.id === 'faulbaum') return false;
+      if (U.schatten)
+        return (
+          U.schatten(
+            p.x,
+            p.y,
+            1.15 * w,
+            K.filter(k => k.q !== p)
+          ) > (LICHTARM.has(p.id) ? 0.86 : 0.78)
+        );
+      return (U.baeume || []).some(t => (t.h || 5) > 3.5 && hypot(t.x - p.x, t.y - p.y) < (t.R || 1.5) * 0.9);
+    });
+  }
   // v27-insel: what an animal moves into wants the sun or the lee: in an island its front turns to within 22° of that compass direction
   const FRONT = { insektenhotel: 165, steinhaufen: 180, igelhaus: 130, nistkasten: 112 };
   function nachHimmel(t, S, U) {
@@ -757,18 +794,27 @@ export const GBSZENEN = (() => {
         L.pflanzen.some(
           q => q.baum && (U.baeume || []).some(t => hypot(t.x - welt(S, q.x, q.y)[0], t.y - welt(S, q.x, q.y)[1]) < 2.6)
         );
+    const versetzt = new Set();
     let ohneB = 0; // (v27-insel: the corner's own tree is not missed where one stands)
     L.pflanzen.forEach((q, i) => {
       if (q.baum && hatBaum) return void ohneB++;
-      const z = vonDerWand([q.x, q.y], WUCHS[q.id] || 0.2, H);
+      // (v27-insel: an island's tree is grown up in ten years: its whole crown keeps off the house)
+      const z = vonDerWand([q.x, q.y], (WUCHS[q.id] || 0.2) * (q.fest ? 1.24 : 1), H);
       if (!z) return;
-      const p0 = welt(S, z[0], z[1]),
+      const insel = (BY.get(L.id) || {}).gruppe === 'insel',
+        p0 = welt(S, z[0], z[1]),
         p = g ? vonDerGrenze(q.id, p0, S, g, U.bach) : p0;
       if (!p) return;
-      // (moved off the border it does not end up in its neighbour)
+      // (v27-insel: nothing where one drives over the bridge)
+      if (insel && U.bruecke && (inP(p, U.bruecke) || randD(p, U.bruecke) < 0.75)) return;
+      // (moved off the border it does not end up in its neighbour – v27-insel: nor in one that was moved before, or moved off a wall)
+      const vor = hypot(p[0] - p0[0], p[1] - p0[1]) + (insel ? hypot(z[0] - q.x, z[1] - q.y) : 0) > 0.05;
       if (
-        hypot(p[0] - p0[0], p[1] - p0[1]) > 0.05 &&
-        pflanzen.some(o => hypot(o.x - p[0], o.y - p[1]) < 0.75 * ((WUCHS[o.id] || 0.2) + (WUCHS[q.id] || 0.2)))
+        pflanzen.some(
+          o =>
+            (vor || versetzt.has(o)) &&
+            hypot(o.x - p[0], o.y - p[1]) < 0.75 * ((WUCHS[o.id] || 0.2) + (WUCHS[q.id] || 0.2))
+        )
       )
         return;
       const z1 = lokal(S, p[0], p[1]);
@@ -776,7 +822,15 @@ export const GBSZENEN = (() => {
       // (the trails of today are 1.2 m wide: nothing is planted in one)
       if ((U.wege || []).some(w => w.some((a, j) => j + 1 < w.length && segD(p, a, w[j + 1]) < 0.77))) return;
       pflanzen.push({ id: q.id, x: r2(p[0]), y: r2(p[1]), i });
+      if (vor && insel) versetzt.add(pflanzen[pflanzen.length - 1]);
     });
+    if (U.schatten && (BY.get(L.id) || {}).gruppe === 'insel') {
+      const K = kronen(pflanzen);
+      for (const q of pflanzen) {
+        const s = IM_DUNKELN[q.id];
+        if (s && U.schatten(q.x, q.y, 0.3, K) > s[1]) q.id = s[0];
+      }
+    }
     // how it fits, in one line
     const fall = U.boden ? gefaelle(S, L.r * 0.7, U) : 0,
       n = L.teile.filter(t => !t.fl).length || 1;
@@ -1124,7 +1178,7 @@ export const GBSZENEN = (() => {
           if (a.fang === 'wand' && U.docke) U.docke(L, S);
           const r = setze(L, S, U, a.baum ? { baum: a.baum } : null);
           if (r.lv > (best.length ? 0 : knappst)) continue;
-          (Z.hell && r.pflanzen.some(unterKrone) ? dunkel : best).push({
+          (Z.hell && imDunkeln(r.pflanzen, U) ? dunkel : best).push({
             x: r2(a.x),
             y: r2(a.y),
             az: w.az,
@@ -1136,13 +1190,6 @@ export const GBSZENEN = (() => {
         if (!best.length && dunkel.length) best.push(...dunkel.slice(0, n));
         if (best.length) break;
       }
-    }
-    function unterKrone(p) {
-      return (
-        (WUCHS[p.id] || 0) >= 0.5 &&
-        p.id !== 'faulbaum' &&
-        (U.baeume || []).some(t => (t.h || 5) > 3.5 && hypot(t.x - p.x, t.y - p.y) < (t.R || 1.5) * 0.9)
-      );
     }
   }
   const HIMMEL = [

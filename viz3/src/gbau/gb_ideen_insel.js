@@ -367,7 +367,7 @@ export const GBIDINSEL = X => {
         });
         if (c) pflanz(W, sammler[i], c.x, c.y, st);
       }
-      fussbeet(W, t, i, (O.beet || ['essbar'])[0], st);
+      fussbeet(W, t, i, (O.beet || ['essbar'])[0], st, { weit: true });
     }
     if (!B.length) return false;
     W.lichtung.baeume = B;
@@ -540,6 +540,9 @@ export const GBIDINSEL = X => {
     const mai = W.baeume.filter(t => t.id === 'maibeere');
     if (mai.length === 1 && mai[0].st === st) entferne(W, mai[0]);
     if (out.filter(t => t.woody).length < 2) return false;
+    if ((W.organ.fuss || {}).weit)
+      for (const [i, t] of out.entries())
+        if (t.woody && t.r > 1.4) fussbeet(W, t, i, 'waldboden', st, { weit: true, bach: 6 });
     W.stuecke.push(st);
     satz(
       W,
@@ -552,21 +555,30 @@ export const GBIDINSEL = X => {
   // (the ten gardens and eight styles looked through as a forest gardener would, with gplan/gp_waldgarten.js: nothing starves and nothing stands in the dark, but the
   // ground under the young fruit trees was bare lawn – grass takes a young tree's water and nitrogen – and nowhere was a piece of dead wood.) At the very end, so that
   // nothing else of a garden moves. organ.fuss: { art: the planting that suits the style, n: how many trees, nord: on their shaded side, strauch: under large shrubs too }
+  // (q.weit: as wide as the crown is after five years, moved to where there is room – the stem stays in it; else a small round one at the stem)
   function fussbeet(W, t, i, art, st, q = {}) {
-    return [2.7, 2.3, 1.9].some(w => {
-      const P = F.rund(w, w * 0.84, W.seed * 5 + i, { wellig: 0.13 }).map(p => [
-        t.x + p[0],
-        t.y + p[1] + (q.nord ? 0.55 : -0.12),
-      ]);
-      if (!passtForm(W, 'stauden', N.umriss('beet', P), { fuge: 0.15, luft: 0.25, rand: 0.7, stammOk: true }))
-        return false;
-      // (nothing in it that belongs to another piece)
-      const U = N.umriss('beet', P);
-      if (W.baeume.some(b => b !== t && b.st !== t.st && inP([b.x, b.y], U))) return false;
-      if ((W.L.site.busch || []).some(b => inP([b[0], b[1]], U) && edgeDist(b[0], b[1], U) > 0.15)) return false;
-      legForm(W, 'beet', P, { pflanzung: art, rand: W.organ.beetRand || 'weich' }, st, { pad: 0.35 });
-      return true;
-    });
+    const nord = q.nord ? 0.55 : -0.12,
+      B = t.tree ? clamp(1.15 * t.r, 2.3, 3.6) : clamp(1.75 * t.r, 1.8, 3.4),
+      weg = q.weit
+        ? [[0, nord], [0.6, 0.2], [-0.6, 0.2], [0, -0.6], [0, 0.9], [0.8, -0.5], [-0.8, -0.5]] // prettier-ignore
+        : [[0, nord]];
+    return (q.weit ? [B, 0.8 * B, 0.62 * B, 0.5 * B] : [2.7, 2.3, 1.9]).some((w, nr) =>
+      weg.some(z => {
+        if (w < 1.5 || hypot(z[0], z[1]) > 0.42 * w) return false;
+        const P = F.rund(w, w * 0.84, W.seed * 5 + i + (q.weit ? 40 * nr : 0), { wellig: 0.13 }).map(p => [
+            t.x + p[0] + z[0],
+            t.y + p[1] + z[1],
+          ]),
+          U = N.umriss('beet', P);
+        if (!passtForm(W, 'stauden', U, { fuge: 0.15, luft: 0.25, rand: 0.7, stammOk: true, bach: q.bach }))
+          return false;
+        // (nothing in it that belongs to another piece)
+        if (W.baeume.some(b => b !== t && b.st !== t.st && inP([b.x, b.y], U))) return false;
+        if ((W.L.site.busch || []).some(b => inP([b[0], b[1]], U) && edgeDist(b[0], b[1], U) > 0.15)) return false;
+        legForm(W, 'beet', P, { pflanzung: art, rand: W.organ.beetRand || 'weich' }, st, { pad: 0.35 });
+        return true;
+      })
+    );
   }
   STUECK.baumfuss = W => {
     const q = W.organ.fuss,
@@ -575,8 +587,10 @@ export const GBIDINSEL = X => {
     const m = W.ankerE ? [W.ankerE.cx, W.ankerE.cy] : W.L.tor,
       // (strauch: large shrubs too – hazel, elder)
       T = W.baeume
-        .filter(t => t.tree || (q.strauch && t.woody && t.r > 1.5))
-        .sort((a, b) => weit([a.x, a.y], m) - weit([b.x, b.y], m)),
+        .filter(t => t.tree || (q.strauch && t.woody && t.r > (q.weit ? 0.85 : 1.5)))
+        .sort((a, b) => weit([a.x, a.y], m) - weit([b.x, b.y], m))
+        // (what stands in a bed already has its ground)
+        .filter(t => !q.weit || !W.flaechen.some(e => e.art === 'beet' && inP([t.x, t.y], e.poly))),
       da = [];
     for (const [i, t] of T.entries()) {
       if (da.length >= (q.n || 3)) break;
@@ -594,6 +608,45 @@ export const GBIDINSEL = X => {
     return true;
   };
   STUECK.waldfuss = W => STUECK.baumfuss(W); // (the same before the meadows are laid: they go round it)
+  // what a garden is not one without, in every mixture (organ.altholz): what found no room where it belongs lies somewhere else in the shade, away from seats and
+  // ways. Last of all, so that nothing else moves
+  STUECK.altholz = W => {
+    const st = 'altholz',
+      E = umwelt(W),
+      box = W.L.box,
+      sitz = W.stand.filter(s => /bank|stuhl|sessel|liege|tisch|tafel/.test(s.d || s.typ)),
+      neu = [];
+    for (const id of W.organ.altholz || []) {
+      if (W.items.some(it => it.o && it.o.moebel && it.o.moebel[0].d === id)) continue;
+      const C = [];
+      for (let y = Math.ceil(box[2]); y <= box[3]; y += 1)
+        for (let x = Math.ceil(box[0]); x <= box[1]; x += 1) {
+          if (E.innen(x, y) < 1 || E.bach(x, y) < 10.6 || E.klar(x, y) < 0.5) continue;
+          if (sitz.some(s => weit([s.cx, s.cy], [x, y]) < 3)) continue;
+          // (mushrooms want it dark and damp, beetles half shade)
+          const s6 = feld(W, 's6', x, y);
+          C.push({
+            x,
+            y,
+            v:
+              (id === 'sz-pilzstaemme' ? -0.5 * s6 : -0.3 * abs(s6 - 6)) +
+              1.2 * feld(W, 'ruhe', x, y) -
+              0.1 * abs(feld(W, 'dG', x, y) - 2.4),
+          });
+        }
+      C.sort((a, b) => b.v - a.v);
+      if (C.some(c => [20, 80, 140].some(a => ding(W, [id], c.x, c.y, a, { st, spiel: 0.25, luft: 0.1 }))))
+        neu.push(id);
+    }
+    if (!neu.length) return false;
+    W.stuecke.push(st);
+    satz(
+      W,
+      1,
+      'Altes Holz darf liegen bleiben: In dem einen Stamm wohnen Käfer und Wildbienen, auf dem anderen wachsen Pilze.'
+    );
+    return true;
+  };
   STUECK.totholz = W => {
     const st = 'totholz',
       sitz = W.stand.filter(s => /bank|stuhl|sessel|liege|tisch|tafel/.test(s.d || s.typ)),
