@@ -139,6 +139,7 @@ export const GGORD = (() => {
     heute: {
       baeume: 'Bäume von heute',
       gebaeude: 'Gebäude',
+      grenze: 'Grenze und Zäune',
       kleines: 'Kleines von heute',
       nachbarn: 'Nachbarn',
       richtig: 'Richtiggestellt',
@@ -691,7 +692,7 @@ export const GGORD = (() => {
       g: 'vergleichen',
       name: 'Luftbild',
       satz: 'Das echte Foto von oben, Häuser richtigstellen',
-      such: 'satellit karte foto richtigstellen grenze',
+      such: 'satellit karte foto richtigstellen grenze zaun zaeune verschieben grundstueck',
     },
     // v25-erleben: the finished garden shows itself (gg/gg_rundgang.js) – a film that has the page to itself
     rundgang: {

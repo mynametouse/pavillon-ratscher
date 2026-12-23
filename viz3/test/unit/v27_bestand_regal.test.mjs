@@ -33,12 +33,13 @@ test('its strip has parts: every kind is in one of them, none is empty, none hol
   for (const [id, A] of ARTEN) assert.ok(A.name && A.name.length <= 26, id + ': ' + A.name);
 });
 
-test('the shelf „Heute“: trees first, then the buildings, small things, the neighbours, what was put right', () => {
+test('the shelf „Heute“: trees first, then the buildings, border and fences, small things, the neighbours, what was put right', () => {
   const wo = e => GGORD.platz(Object.assign({ regal: 'bestand', regalName: 'Bestand' }, e)),
     G = Object.values(GGORD.GRUPPE.heute);
-  assert.deepEqual(G, ['Bäume von heute', 'Gebäude', 'Kleines von heute', 'Nachbarn', 'Richtiggestellt']);
+  assert.deepEqual(G, ['Bäume von heute', 'Gebäude', 'Grenze und Zäune', 'Kleines von heute', 'Nachbarn', 'Richtiggestellt']);
   assert.equal(wo(karte('birch')).gruppe, 'Bäume von heute');
   assert.equal(wo({ id: 'garage', name: 'Garage' }).gruppe, 'Gebäude');
+  assert.equal(wo({ id: 'grenze-luft', art: 'weg', name: 'Grenze verschieben', gruppe: 'Grenze und Zäune' }).gruppe, 'Grenze und Zäune');
   assert.equal(wo({ id: 'h:tisch', name: 'Tisch', gruppe: 'Kleines von heute' }).gruppe, 'Kleines von heute');
   assert.equal(wo({ id: 'h:nb-werk', name: 'Huberts Werkstatt', gruppe: 'Nachbarn' }).gruppe, 'Nachbarn');
   assert.equal(wo({ id: 'r:1', art: 'richtig', name: 'Birke', gruppe: 'Richtiggestellt' }).gruppe, 'Richtiggestellt');
