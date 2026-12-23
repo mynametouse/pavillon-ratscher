@@ -278,6 +278,14 @@ window.SAVE = SAVE;
     null,
     v => v === null || (obj(v) && v.v === 1 && obj(v.an) && obj(v.abz) && Array.isArray(v.alt))
   ); // echt-bauen spiel
+  // natur-verweilen: the mood of the music chosen last (gg/gg_musik.js registers the same key itself with a closer check)
+  K(
+    'pav-ggmusik-v1',
+    'Musik im Garten: die gewählte Stimmung',
+    'json',
+    null,
+    v => v === null || (obj(v) && v.v === 1 && typeof v.s === 'string')
+  );
   for (const h of [
     'pav-v14',
     'pav-v15',
