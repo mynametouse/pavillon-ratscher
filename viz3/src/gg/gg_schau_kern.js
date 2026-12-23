@@ -291,6 +291,14 @@ export const GGSCHKERN = (() => {
       }
     } else if (e.art === 'latte')
       L.push({ t: 'box', m: 'schal', a: [-0.03, 0.03, -e.l / 2 + 0.1, e.l / 2 - 0.1, 0, e.h] });
+    else if (e.art === 'zwinge') {
+      // a screw clamp: the bar upright beside the timbers, two jaws across, the spindle with its wooden grip
+      L.push({ t: 'box', m: 'stahl', a: [0.052, 0.062, -0.012, 0.012, -0.13, 0.16] });
+      L.push({ t: 'box', m: 'stahl', a: [-0.05, 0.062, -0.011, 0.011, 0.078, 0.1] });
+      L.push({ t: 'box', m: 'stahl', a: [-0.05, 0.062, -0.011, 0.011, -0.1, -0.078] });
+      L.push({ t: 'stab', m: 'stahl', von: [-0.04, 0, -0.2], bis: [-0.04, 0, -0.05], q: [0.011, 0.011] });
+      L.push({ t: 'stab', m: 'holz', von: [-0.04, 0, -0.31], bis: [-0.04, 0, -0.2], q: [0.028, 0.028] });
+    }
     const G = new THREE.Group(),
       by = new Map();
     for (const p of L) {
@@ -602,7 +610,10 @@ export const GGSCHKERN = (() => {
       _pos = [0, 0, 0, 0],
       _n = [0, 0],
       _zi = [0, 0, 0],
-      _gr = { an: _an, n: _n, teil: null, dauer: 0, boden: 0, ziel: null },
+      _ort = [0, 0],
+      _zu = [0, 0, 0],
+      // ort: where he stands, zu: the head of the one he does it with (natur-trupp)
+      _gr = { an: _an, n: _n, teil: null, dauer: 0, boden: 0, ziel: null, ort: _ort, zu: null, becher: false },
       _hd = { l: _l, r: _r };
     const zuWelt = (p, o) => {
       o[0] = ort.x + p[0] * c - p[1] * s;
@@ -653,14 +664,24 @@ export const GGSCHKERN = (() => {
         // (looking and checking: from the ground, however high it is)
         if (g.art === 'schauen') _an[2] = Math.min(_an[2], z + 1.55);
         _gr.teil = g.teil;
-        _gr.dauer = g.b - g.a;
+        _gr.dauer = g.film || g.b - g.a; // (natur-trupp: a sign takes the film's seconds, not those of the time lapse)
         _gr.boden = z;
+        _ort[0] = q[0];
+        _ort[1] = q[1];
+        _gr.becher = !!g.becher;
+        const p2 = g.mit && g.mit.length ? S.leute[g.mit[0]] : null;
+        _gr.zu = null;
+        if (p2 && !rang) {
+          zuWelt([p2.x, p2.y, 0], _zu);
+          _zu[2] = fuss(p2.x, p2.y, p2.z) + R.LEUTE[g.mit[0]].h * 0.93;
+          _gr.zu = _zu;
+        }
         // where the middle of a part being set will be: how near and how high its people stand
         _gr.ziel =
           (g.art === 'setzen' || g.art === 'legen') && g.teil && P.M.has(g.teil)
             ? zuWelt(R.masseJetzt(P, g.teil, B.i).c, _zi)
             : null;
-        f.griff(g.art, _gr, o.t);
+        f.griff(g.art, _gr, g.film ? (o.t / Math.max(0.1, g.b - g.a)) * g.film : o.t);
       } else if (o.tut !== 'geh') {
         const hoch = U.blick && U.blick(); // echt-bauen spiel: at the topping-out who has nothing to do looks up to the wreath
         if (hoch) f.ruhe(hoch);
@@ -748,7 +769,8 @@ export const GGSCHKERN = (() => {
       bau(i);
       if (HOF.visible !== !B.fertig) HOF.visible = !B.fertig;
       U.dirty(true);
-      if (vor && neu && vor.phase !== neu.phase && weiter) melde('schau:phase', { von: vor.phase, zu: neu.phase });
+      if (vor && neu && vor.phase !== neu.phase && weiter)
+        melde('schau:phase', { von: vor.phase, zu: neu.phase, rast: !!(B.D && B.D.rast) }); // natur-trupp: rast
       if (B.fertig) {
         if (weiter && vor) melde('schau:phase', { von: vor.phase, zu: '' });
       } else melde('schau:schritt', { nr: i + 1, n: N, schritt: neu, sprung: !weiter });

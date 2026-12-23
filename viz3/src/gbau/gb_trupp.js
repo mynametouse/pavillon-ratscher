@@ -7,6 +7,8 @@
 //   dauer(W, s, o)   → minutes on the clock for this step with this crew
 //   rat(W, s, n)     → { art, text } what to do where hands are missing – or who is in the way when there are too many; null: nothing special
 //   haende(kg, m)    → how many people carry a part of this weight and length
+//   vergleich(W, o)  → the same work with one … six: [{ n, tage, stunden, ganz (working days with a clock) }], alsText: „Allein etwa 21 Tage, zu
+//                      zweit 12, zu dritt 9“   hilfe(W, o) → the steps for which one alone needs somebody or a trick: [{ i, s, n, kg, text, muss }]
 // All numbers are assumed (rules of thumb for people who do not build every day) and are called so where they are shown.
 export const GBTRUPP = (() => {
   const MAX = 6;
@@ -136,7 +138,10 @@ export const GBTRUPP = (() => {
       if (g.an && !g.ort && !stellen.some(p => Math.hypot(p[0] - g.an[0], p[1] - g.an[1]) < 1.1)) stellen.push(g.an);
     }
     for (const k in anteil) anteil[k] /= summe || 1;
-    const fest = setzt.filter(T => T.lager !== 'schuett');
+    // (what is let in, filled or stands there as a solid block of the model is carried by nobody)
+    const fest = setzt.filter(
+      T => T.lager !== 'schuett' && !/wasser|sand|erde/i.test(T.m || '') && !((T.kg || 0) > 300)
+    );
     let hebt = 1,
       kg = 0,
       teil = null,
@@ -238,6 +243,11 @@ export const GBTRUPP = (() => {
     }
     if (n < q.hebt && T) {
       const platte = T.lager === 'glas' || T.lager === 'platten' || T.lager === 'blech';
+      if (T.tuer || /^tür/i.test(name) || (/^tür\b/i.test(s.titel) && q.kg > 15))
+        return {
+          art: 'keil',
+          text: `${name}, ${kilo(T.kg)}: auf zwei Keile stellen und mit dem Fuß anheben, bis die Bänder ineinandergreifen.`,
+        };
       if (q.kg > 60)
         return {
           art: 'rolle',
@@ -251,6 +261,17 @@ export const GBTRUPP = (() => {
           art: 'karre',
           text: `${name} wiegt ${kilo(T.kg)}: kippen statt heben, die letzten Meter mit der Schubkarre.`,
         };
+      // long, but light: only the far end is missing a hand
+      if (q.kg <= 15)
+        return q.hoch > 1.7
+          ? {
+              art: 'haken',
+              text: 'Ein Nagel oder Haken trägt das ferne Ende, solange du das andere ausrichtest und festschraubst.',
+            }
+          : {
+              art: 'mitte',
+              text: 'In der Mitte fassen und auf der Schulter tragen. Am Ziel erst das eine Ende ablegen, dann das andere.',
+            };
       if (platte)
         return {
           art: 'gurt',
@@ -260,6 +281,11 @@ export const GBTRUPP = (() => {
         return {
           art: 'stuetze',
           text: 'Eine Stütze mit Knagge neben den Pfosten schrauben: erst das eine Ende auflegen, dann hinübergehen und das andere heben.',
+        };
+      if (q.lang < 2.3)
+        return {
+          art: 'teile',
+          text: `Zusammengebaut wiegt das ${kilo(T.kg)}: in Teilen hintragen und erst am Platz zusammenschrauben.`,
         };
       return {
         art: 'ziehen',
@@ -431,6 +457,63 @@ export const GBTRUPP = (() => {
       : h < 1.25
         ? 'einer Stunde'
         : String(Math.round(h * 2) / 2).replace('.', ',') + ' Stunden';
+  // ---------------------------------------------------------------- one … six beside each other ----------------------------------------------------------------
+  const VERGL = new WeakMap();
+  function vergleich(W, o = {}) {
+    const c = wahl(o),
+      k = [c.tempo, c.werkzeug, c.wetter, c.start].join();
+    let e = VERGL.get(W);
+    if (!e || e.k !== k) {
+      const L = [];
+      for (let n = 1; n <= MAX; n++) {
+        const E = plan(W, { ...c, n });
+        L.push({ n, tage: E.tage, stunden: E.stunden, kalender: E.kalender });
+      }
+      VERGL.set(W, (e = { k, L }));
+    }
+    return e.L;
+  }
+  // „Allein etwa 21 Tage, zu zweit 12, zu dritt und zu viert 9, zu sechst 8.“ – who does not make it faster is not named
+  function alsText(W, o) {
+    const L = vergleich(W, o),
+      tage = L[0].tage > 2,
+      wert = e => (tage ? e.tage : Math.max(0.5, Math.round(e.stunden * 2) / 2)),
+      A = [];
+    for (const e of L) {
+      const v = A[A.length - 1];
+      if (v && wert(v.e) <= wert(e)) continue;
+      A.push({ e, t: ZU[e.n].toLowerCase() });
+    }
+    const zahl = v => String(v).replace('.', ',');
+    return (
+      A.map(({ e, t }, k) =>
+        k
+          ? `${t} ${zahl(wert(e))}`
+          : `Allein etwa ${zahl(wert(e))} ${tage ? mehrzahl(wert(e), 'Tag', 'Tage').replace(/^\S+ /, '') : wert(e) === 1 ? 'Stunde' : 'Stunden'}`
+      ).join(', ') + '.'
+    );
+  }
+  // what one alone cannot do as it stands in the plan: for these steps somebody has to come, or a trick (rat)
+  function hilfe(W) {
+    const L = [];
+    W.schritte.forEach((s, i) => {
+      const q = schau(W, s);
+      if (q.hebt < 2) return;
+      const r = rat(W, s, 1);
+      if (!r) return;
+      L.push({
+        i,
+        s,
+        n: q.hebt,
+        kg: q.rahmen || q.kg,
+        lang: q.lang,
+        art: r.art,
+        text: r.text,
+        muss: r.art === 'rolle',
+      });
+    });
+    return L;
+  }
   // the hours of work of one thing, whatever the crew
   const arbeit = (W, o) => {
     const c = wahl({ ...o, n: 1 }),
@@ -460,6 +543,9 @@ export const GBTRUPP = (() => {
     rat,
     plan,
     satz,
+    vergleich,
+    alsText,
+    hilfe,
     arbeit,
     uhrText,
     tageszeit,

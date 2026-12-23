@@ -47,7 +47,22 @@ export const GGTRUPP = (() => {
   // the row of heads with what it means for this building
   function zeile(W) {
     const E = plan(W);
-    return `<div class="gg-trupp">${GGSCHUI.koepfe(wahl().n, GGSCHREIN.trupp(6, ich()))}<p title="Angenommen: Faustwerte für Leute, die nicht jeden Tag bauen">${E ? GGSCHUI.esc(E.satz) : ''}</p></div>`;
+    return `<div class="gg-trupp">${GGSCHUI.koepfe(wahl().n, GGSCHREIN.trupp(6, ich()), werte(W))}<p title="Angenommen: Faustwerte für Leute, die nicht jeden Tag bauen">${E ? GGSCHUI.esc(E.satz) : ''}</p></div>`;
+  }
+  // under every head: how long with so many – days, for something small hours
+  function werte(W) {
+    if (!W || !W.schritte) return null;
+    const L = GBTRUPP.vergleich(W, wahl()),
+      tage = L[0].tage > 2,
+      V = L.map(e => {
+        const v = tage ? e.tage : Math.max(1, Math.round(e.stunden));
+        return {
+          kurz: String(v),
+          lang: v + (tage ? (v === 1 ? ' Tag' : ' Tage') : v === 1 ? ' Stunde' : ' Stunden'),
+        };
+      });
+    V.einheit = tage ? 'Tage' : 'Std.';
+    return V;
   }
   // a click somewhere: on one of the heads?
   function klick(t) {

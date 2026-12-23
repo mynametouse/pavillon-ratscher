@@ -1042,7 +1042,8 @@ export const GGLEBEN = (() => {
     // the last step is done (the show itself goes on until it is closed)
     if (!d.zu) return schluss();
     if (S.feier) return;
-    if (d.von && Math.random() < 0.4) pause();
+    // natur-trupp: they take their break when it is to be seen (building by hand nobody goes to the table: now and then)
+    if (d.rast || (S.art === 'selbst' && d.von && Math.random() < 0.4)) pause();
     else spruch({ moment: 'phase', phase: zuP }, { nach: danach(0.7) });
   }
   function geschafft(p) {

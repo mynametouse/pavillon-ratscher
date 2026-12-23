@@ -31,6 +31,7 @@ import * as THREE from 'three';
 import { GGRIG } from './gg_hand_rig.js';
 import { GGWERKZEUG } from './gg_werkzeug.js';
 import { GGGRIFFE } from './gg_hand_griffe.js';
+import './gg_hand_gesten.js'; // natur-trupp: drinking, signs (they join GGGRIFFE.ART)
 export const GGHAND = (() => {
   const { clamp, glatt, SEITEN } = GGRIG;
   const V3 = THREE.Vector3,
@@ -1069,6 +1070,8 @@ export const GGHAND = (() => {
         W2: null,
         A: new V3(),
         S: new V3(),
+        Z: new V3(), // natur-trupp: the head of the one he does it with …
+        zu: false, // … if there is one
         spitze: null,
         dH: null,
         fr: null,
@@ -1198,6 +1201,7 @@ export const GGHAND = (() => {
       const o = K.o;
       rahmen(K.fr.x, K.fr.y, K.fr.z, K.fr.az);
       hin(o.an[0], o.an[1], o.an[2], K.A);
+      if ((K.zu = !!o.zu)) hin(o.zu[0], o.zu[1], o.zu[2], K.Z);
       haltungLeer(H);
       if (T) teilRahmen();
       K.D.bewege(K, t, H, GGGRIFFE);
@@ -1293,6 +1297,7 @@ export const GGHAND = (() => {
         R.wirbel = [R.n.Spine1, R.n.Spine2];
         R.guertel = [R.n.Neck, R.n.LeftShoulder, R.n.LeftArm, R.n.RightShoulder, R.n.RightArm];
         R.nase = new V3(0, 0, 1).applyQuaternion(R.n.Head.wq.clone().invert());
+        R.scheitel = new V3(0, 1, 0).applyQuaternion(R.n.Head.wq.clone().invert()); // natur-trupp
         R.lies(BAS);
         model.traverse(x => {
           if (x.isMesh) {

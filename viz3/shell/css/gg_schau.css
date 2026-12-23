@@ -117,6 +117,12 @@ body[data-ggschau="mit"] #actrow{left:12px!important;right:12px!important;margin
 .gg-koepfe:hover button:not(.da){opacity:.55}
 .gg-koepfe button:hover{opacity:1!important;filter:none}
 .gg-koepfe button:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
+/* … and under every head what it means in days */
+.gg-koepfe.mit{position:relative;margin-bottom:15px}
+.gg-koepfe.mit button{position:relative;overflow:visible}
+.gg-koepfe i{position:absolute;left:-4px;right:-4px;top:29px;font:500 10.5px/1 var(--f-body);font-variant-numeric:tabular-nums;text-align:center;color:var(--muted)}
+.gg-koepfe button.bis i{color:var(--ink);font-weight:700}
+.gg-koepfe em{position:absolute;left:100%;top:31px;margin-left:3px;font:400 10.5px/1 var(--f-body);color:var(--muted)}
 .gg-schau-trupp{padding:9px 16px 0}
 .gg-schau-trupp:empty{display:none}
 .gg-schau-trupp .gg-trupp{flex-wrap:wrap;gap:5px 9px}

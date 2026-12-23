@@ -1240,6 +1240,7 @@ export const GGSCHREIN = (() => {
       ...[...P.M].filter(([id]) => P.gesetzt.has(id) && !P.T.get(id).hilf).map(([, m]) => m.box[5])
     );
     const r = [P.bauH[0] - 9.5, P.bauH[1] + 9.5, P.bauH[2] - 9.5, P.bauH[3] + 9.5];
+    P.rast = pausen(W); // natur-trupp
     P.G = gitter(r, o.frei || (() => true));
     P.stapel = lagere(P);
     P.saege = P.stapel.find(s => s.saege);
@@ -1266,6 +1267,18 @@ export const GGSCHREIN = (() => {
         }
     }
     return P;
+  }
+  // natur-trupp: the steps before which all of them take a break: between two parts of the work, not oftener than every seventh step, never in
+  // the first steps nor before the last ones
+  function pausen(W) {
+    const R2 = new Set();
+    let v = 0;
+    W.schritte.forEach((s, i) => {
+      if (i < 4 || i - v < 7 || i > W.schritte.length - 3 || s.phase === W.schritte[i - 1].phase) return;
+      R2.add(i);
+      v = i;
+    });
+    return R2;
   }
   // natur-trupp: other people on the same site: their places are found anew, the stacks stay
   function besetze(P, da) {
